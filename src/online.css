@@ -23,7 +23,12 @@
 #roomCar strong,#opponent strong { display:block; font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
 #roomCar span,#opponent span { color:#d5d1ef;display:block;font-size:12px;font-weight:500;white-space:normal }
 #roomCar span:before,#opponent span:before { content:'';background:var(--alloy);display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px }
-#room #format {display:grid;grid-template-columns:1fr 1fr 1.24fr 1fr 1.22fr;gap:4px}
+#room #format {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#room #tandemRules {display:flex;gap:6px;margin-top:8px}
+#room #tandemRules button {display:flex;align-items:center;justify-content:space-between;font-size:13px;gap:4px;min-width:0}
+#room #tandemRules b {min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--mint)}
+#room #format [data-len="-3"] {border-color:#ff8add85}
+#room #format [data-len="-3"][aria-pressed=true] {background:#632656;color:#ffdbeb;border-color:#ff82b7}
 #room #format button {padding:0 2px;font-size:13px;min-width:0}
 #room #stage,#room #raceRules button {display:flex;justify-content:space-between;align-items:center;margin-top:9px;min-width:0;width:100%;font-size:13px}
 #room #stage b,#traffic b,#collisions b {color:var(--mint)}

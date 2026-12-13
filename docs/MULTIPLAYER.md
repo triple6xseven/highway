@@ -25,6 +25,16 @@ The host keeps driving while the app advertises a vacant seat. Joining drivers r
 - Offer **1 km**, **3 km** or **Drift**. The other player has 30 seconds to accept. The host then prepares the agreed format. Review the rules, tap **Ready** on the guest device, and start the duel on the host. A declined or expired offer leaves the ride running.
 - Anyone who can reach the open LAN room can take the vacant seat. A local nickname is not a verified identity. Use the manual room when you want to check the joining player first.
 
+### Tandem
+
+Choose **Tandem** with a single partner. The host can tap **Touge** to reverse the route, **Lead** to switch roles or **Run** to change from Practice to Challenge. A change clears Ready. Both cars use Sport with stock settings and no contact. Your model and paint carry over.
+
+- Start together. Keep the leader 5–24 m ahead in Practice or 5–16 m in Challenge. Aim for 7.5 m. The pink diamond under your white angle needle shows the other driver’s slip.
+- Both cars must sustain a clean slide above 36 km/h. Match speed, lateral position, heading and angle. The guide turns mint in formation. A linked switch within 0.55 s in Practice or 0.35 s in Challenge adds 160 points.
+- Practice repeats the course. Challenge ends when both cars finish or reach six minutes. Both drivers need to finish for a local team record. Return to the lobby to swap roles. Tandem does not change MMR.
+
+Each device simulates both cars at 120 Hz from the same quantized commands. [Tandem](../src/tandem.js) compares matching ticks independently of the visible remote car’s smoothing. A bounded three-second queue waits for a slow partner before overwriting unmatched input. Each side acknowledges the final commands before leaving the race. Results are local and rely on honest devices. A modified client could send synthetic inputs. An independent verifier could replay both input streams with the same rules, profiles and route version.
+
 ### Wi-Fi LAN with approval
 
 1. Open **Online → Wi-Fi LAN**. Pick a nickname of up to 14 characters, a hero and a garage setup. Players see your name, badge, model, paint, rims and stripes.
@@ -122,6 +132,7 @@ The game uses several independent version identifiers. These are useful when ins
 | Feature | Identifier |
 | --- | --- |
 | [LAN discovery](../src/lan.js) and [party](../src/party.js) | `hw-lan-v1`, with `party: 1` for multi-guest support |
+| [Tandem](../src/tandem.js) | `t1` with the route and physics ruleset versions |
 | [Nearby presence](../src/presence.js) | `hw-live-v1` |
 | [Short code](../src/quick-link.js) | `hw-afterglow-2` |
 | [QR and manual exchange](../src/peer.js) | `highway-v1`, `HW1O.` and `HW1A.` |
@@ -141,6 +152,7 @@ For browser tests, follow the [build and preview steps](../README.md#development
 | `node tests/online.mjs --lan` | Discovery, host approval and a duel. |
 | `node tests/arcade-online.mjs` | Two-driver parking, collision settings, passing and reunion in traffic. |
 | `node tests/open-lan.mjs --lap` | Join a moving host, leave, rejoin, make friends, chat, start a duel and pass a full Free Drift lap. |
+| `node tests/tandem.mjs` | Two real WebRTC peers with a local signalling fixture. Use `--public` for live discovery. |
 | `node tests/crew.mjs` | Four drivers, manual refresh, readiness, looking back, catching up, shared pause and departures. |
 | `node tests/social.mjs` | Friends, invitations, saved ghosts, MMR and restoring a missing result after reload. |
 

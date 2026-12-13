@@ -20,6 +20,7 @@ Open **Online** on each device. Pick a nickname, hero and car. Your paint, rims 
 | **1 km** or **3 km** | 2 | Cross the line first. Distance decides if both drivers crash out. |
 | **Last car** | 2 | Outdistance the other driver in traffic. |
 | **Drift** | 2 | Score the most points in one lap of Switchback. |
+| **Tandem** | 2 | Share a drift chain through the hairpins of Midnight Touge. |
 | **Ghost · 1 km** | 1 | Beat the fastest replay saved on this device. |
 
 ### Start driving while a friend joins
@@ -110,6 +111,12 @@ In Sport and Pro Drift, steer and pull down beyond full brake for a one-thumb E-
 Choose **Explore → Touge**. Pick a direction and drive 2.4 km of mountain switchbacks through two tunnels, lantern-lit bridges and a shrine district. The road drops 139 m on the descent. Use your own setup in **Free practice** or run a fixed Sport setup in **Time attack** and **Drift challenge**. Tap gas to start. Each guardrail hit adds two seconds in Time Attack. The fastest local run in each direction leaves a ghost you can chase on retry.
 
 ![Moon Gate at the top of Midnight Touge](docs/touge.webp)
+
+### Tandem
+
+Choose **Online → Room rules → Tandem**. Tap **Lead** to swap jobs. Lead sets the line and Chase follows about two car lengths back. Match your white angle marker with your partner’s pink diamond and switch sides together for a 160-point bonus. Learn the route in endless practice, then try a 2.4 km team challenge uphill or downhill. [How to drive together](docs/MULTIPLAYER.md#tandem).
+
+![Chasing a friend through the lantern gate in Tandem](docs/tandem.webp)
 
 ![Crossing Firefly Bridge on the descent](docs/firefly.webp)
 

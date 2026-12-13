@@ -89,6 +89,9 @@ export function installTouge(saved,{launch,close,school,menu}) {
   let event='practice',direction=1,cache=null
   const modes=[...panel.querySelectorAll('[data-event]')]
   const sides=[...panel.querySelectorAll('[data-side]')]
+  const partner=document.createElement('b')
+  partner.id='partnerAngle'
+  get('angleMeter').querySelector('i').append(partner)
   const turn=get('passTurn'),section=get('passSection'),progress=get('passProgress'),lead=get('passLead')
   function refresh(read=false){
     if(read){
@@ -121,6 +124,7 @@ export function installTouge(saved,{launch,close,school,menu}) {
     guide.hidden=phase!=='drive'||!race.course
     get('hud').classList.toggle('passRoad',!!race.course)
     get('hud').classList.toggle('timed',race.pass?.event==='attack')
+    get('hud').classList.toggle('formation',!!race.match?.tandem)
     if(!panel.hidden)refresh(true)
     if(!result.hidden) {
       const r=race.pass
@@ -142,8 +146,18 @@ export function installTouge(saved,{launch,close,school,menu}) {
     }
     const side=best>0?'Right':'Left'
     text(turn,Math.abs(best)<.003?'Straight':side+(Math.abs(best)>.026?' hairpin':Math.abs(best)>.015?' bend':' sweep'))
-    text(section,c.section(p.s).name+' · '+Math.floor(here)+' m')
-    progress.style.transform='scaleX('+here/c.length+')'
+    const end=race.match?.mine?.done && p.s>=c.length-.05
+    text(section,end?'Finish':c.section(p.s).name+' · '+Math.floor(here)+' m')
+    progress.style.transform='scaleX('+(end?1:here/c.length)+')'
+    if(race.match?.tandem){
+      const m=race.match,t=m.team
+      partner.style.left=(50+Math.max(-48,Math.min(48,64*m.remote.slip)))+'%'
+      guide.classList.toggle('synced',t.streak>.06)
+      text(lead,m.waiting?'Syncing with partner…':m.mine.done?'Waiting for '+m.friend.nick:
+        m.theirs.done?'Partner finished':t.reason+'  ·  '+Math.round(Math.abs(t.gap))+' m'+
+          (t.streak>.1?'  ·  '+Math.round(t.quality*100)+'%':''))
+      return
+    }
     const gap=run?.lead
     text(lead,run&&!run.started?'Gas to start':run?.invalid?'Unranked · Practice only':gap!=null?(gap>=0?'+':'')+Math.round(gap)+' m vs ghost':run?.event==='attack'?'Penalty +'+2*race.hits+' s':'')
   }

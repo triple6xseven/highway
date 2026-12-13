@@ -46,6 +46,7 @@
 #room #readyState.live {color:#7bffb4;background:#13383e}
 #readyState.live::before {background:#56ffa7;box-shadow:0 0 12px #42ff92}
 #room #readyRace.live {
+  color:#112139;transition:box-shadow .16s,transform .15s;
   background:linear-gradient(114deg,#3bffb2,#7cffda);border-color:#c5fff3;
   box-shadow:0 3px #1f9987,0 0 22px #38ffb590,inset 0 0 9px #fff8
 }
@@ -111,3 +112,21 @@
 #room #extraJoin:not([hidden]) {position:sticky;bottom:0;z-index:5}
 #room #matchActions {position:sticky;bottom:0;z-index:4;padding:5px 0;background:#130b2bf5;box-shadow:0 -4px 12px #130b2b86}
 #room:has(#extraJoin:not([hidden])) #matchActions {position:static}
+#room:has(#matchActions:not([hidden])):not(:has(#extraJoin:not([hidden]))) #connectInfo {
+  position:sticky;bottom:51px;z-index:4;padding:4px 0;margin-top:3px;
+  background:#130b2bf5;border-radius:10px 10px 0 0
+}
+#room #matchActions {margin-top:0}
+@media (orientation:landscape) and (max-height:430px) {
+  #room #format button,#room #pairRoles,#room #pairChallenge,#room #stage {height:35px;min-height:35px}
+  #room #stage,#room #tandemRules {margin-top:6px}
+  #room #ruleHint {font-size:12px}
+  #room #matchActions button {height:41px}
+  #room #connectInfo #network {margin-top:0}
+  #room #lobby:has(#matchActions:not([hidden])) .club #heroes button {height:35px;min-height:35px}
+  #room #lobby:has(#matchActions:not([hidden])) :is(#opponent,#roomCar) {min-height:38px;margin-top:3px;padding-block:2px}
+  #room #lobby:has(#matchActions:not([hidden])) #friendBar {margin-top:3px}
+  #room #lobby:has(#matchActions:not([hidden])) #friendBar button {min-height:33px;height:33px}
+  #room #lobby:has(#matchActions:not([hidden])) #nick {height:33px}
+  #room #lobby:has(#matchActions:not([hidden])) .club small {margin-top:5px}
+}

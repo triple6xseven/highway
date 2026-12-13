@@ -30,6 +30,26 @@
 #passGuide i,#passGuide em {display:block;height:3px;background:#673e80;border-radius:2px;margin-top:5px}
 #passGuide em {background:var(--mint);transform-origin:left}
 #passGuide small:not(:empty) {margin-top:6px;color:#99fff1}
+#hud.formation #passGuide {top:calc(var(--t) + 52px);left:auto;right:var(--r);text-align:right}
+#hud.formation #count {top:34%}
+#hud.formation #passLead {color:var(--mint)}
+#partnerAngle {display:none}
+#hud.formation #partnerAngle {display:block;position:absolute;top:11px;width:9px;height:9px;margin-left:-4.5px;transform:rotate(45deg);background:#ff568b;border:1px solid #fff;box-shadow:0 0 6px #f30068}
+#hud.formation #driftNote {display:none}
+#hud.formation #passGuide.synced {border-color:var(--mint);background:#0b373be8;box-shadow:0 0 18px #3cf9df50}
+#hud.formation #passGuide.synced b {color:#b4ffdc}
+@media(max-width:670px) {
+  #hud.formation #passGuide {top:calc(var(--t) + 143px);left:50%;right:auto;transform:translateX(-50%);text-align:center;max-width:90vw}
+  #hud.formation #passGuide b {display:inline;margin-right:8px}
+  #hud.formation #angleMeter {top:calc(var(--t) + 84px)}
+  #hud.formation #flow {top:calc(var(--t) + 55px)}
+  #hud.formation #count {top:42%}
+  #hud.formation #driftNote {display:none!important}
+}
+@media(max-width:670px) and (orientation:landscape) {
+  #hud.formation #passGuide {top:calc(var(--t) + 42px);left:auto;right:var(--r);transform:none;text-align:right;max-width:30vw}
+  #hud.formation #angleMeter,#hud.formation #flow {left:52%;right:auto;transform:translateX(-50%)}
+}
 #hud.passRoad #hint,#hud.timed :is(#flow,#angleMeter) {display:none!important}
 #hud.passRoad .stats b {font-variant-numeric:tabular-nums}
 @media(min-width:660px) and (orientation:landscape) {
