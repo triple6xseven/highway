@@ -12,3 +12,52 @@ export function trafficOverlap(dx,dz,c,s){
   return Math.abs(dx)<.93+.94*b+2.11*a&&Math.abs(dz)<2.06+2.11*b+.94*a&&
     Math.abs(dx*c-dz*s)<.94+.93*b+2.06*a&&Math.abs(dx*s+dz*c)<2.11+2.06*b+.93*a
 }
+
+// A rounded body meets the mountain rail at a bumper or along the sill.
+// Resolve normal and friction impulses at the point of contact. The centre
+// velocity and yaw momentum change together. Never assign a new body angle.
+export function railContact(race){
+  const p=race.player,d=p.dynamics
+  const side=Math.sign(p.x)
+  const c=Math.cos(p.yaw),s=Math.sin(p.yaw)
+  const radius=.37,width=.63,length=1.79
+  const extent=radius+width*Math.abs(c)+length*Math.abs(s)
+  const depth=Math.abs(p.x)+extent-race.course.halfWidth
+  if(depth<0)return false
+  const {mass,inertia}=race.setup
+  const inv=1/mass
+  // At parallel contact the patch spans the whole sill. Move the centre
+  // of pressure continuously toward the arriving corner as the car turns.
+  const forward=length*side*s/Math.sqrt(s*s+.0019)
+  const across=width*side*c/Math.sqrt(c*c+.0019)
+  const arm=forward*c-across*s
+  const reach=side*extent
+  const omega=d.yawRate-race.curvature*p.v/Math.max(.5,1-race.curvature*p.x)
+  const approach=Math.max(0,side*(p.vx+arm*omega))
+  const bounce=.055+.19*approach/(approach+7)
+  const j=(1+bounce)*approach/(inv+arm*arm/inertia)
+  p.vx-=side*j*inv
+  d.yawRate-=side*arm*j/inertia
+  const glide=p.v-reach*d.yawRate
+  const limit=j*.22
+  const drag=Math.max(-limit,Math.min(limit,glide/(inv+reach*reach/inertia)))
+  p.v=Math.max(0,p.v-drag*inv)
+  d.yawRate+=reach*drag/inertia
+  // Penetration correction is purely geometric. Do not bounce again during
+  // a sustained scrape or kick the car a fixed distance away from the rail.
+  p.x-=side*depth
+  p.heading=Math.atan2(p.vx,p.v)
+  p.slip=Math.atan2(Math.sin(p.yaw-p.heading),Math.cos(p.yaw-p.heading))
+  d.longitudinal=p.v*c+p.vx*s
+  d.lateral=p.vx*c-p.v*s
+  if(race.cooldown<=0){
+    race.hits++
+    p.impactSpeed=approach
+    p.impact=race.impactPeak=Math.min(1,.08+approach*.074)
+    race.resetChain()
+  }
+  p.rollRate+=side*Math.min(.92,j*inv*.072)
+  p.pitchRate-=Math.max(-.62,Math.min(.62,drag*inv*.11))
+  race.cooldown=.62
+  return true
+}

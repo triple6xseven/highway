@@ -1,7 +1,7 @@
 // Midnight Touge. s is horizontal arc length, x is positive to the right.
 // Uphill follows the same centreline in reverse. Each 2.4 km extension is
 // a translated copy with the same tangent and grade at both endpoints.
-export const tougeVersion=1
+export const tougeVersion=2
 export const tougeLength=2400
 export const tougeHalfWidth=5.2
 const L=tougeLength, step=.5, samples=L/step

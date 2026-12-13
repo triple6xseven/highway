@@ -1,5 +1,5 @@
 import { driveCourse } from './physics/session.js'
-import { settleImpact } from './physics/collision.js'
+import { railContact,settleImpact } from './physics/collision.js'
 import { scoreDrift } from './physics/drift-score.js'
 import { curvatureAt } from './drift-track.js'
 
@@ -122,6 +122,7 @@ export class Drift {
   }
 
   guardrail() {
+    if(this.course&&this.handling)return railContact(this)
     const p = this.player
     const extent = Math.abs(Math.cos(p.yaw)) + 2.16*Math.abs(Math.sin(p.yaw))
     const limit = (this.course?.halfWidth??8.4)-extent

@@ -67,6 +67,27 @@ const clock=new TickClock()
 let flow=0, combo=0, sincePass=100, last=0, idleTime=0, frames=0, elapsed=0
 let recordAtStart=0, nextSave=0, alone=false
 const radio=new Radio()
+const channelLabels={music:'Music',engine:'Engine',tyres:'Tyres',wind:'Wind & water',boost:'Nitro',impacts:'Hits & landings',signals:'Chimes',horn:'Horn'}
+saved.levels=Object.fromEntries(Object.keys(channelLabels).map(id=>{
+  const n=saved.levels?.[id]
+  return [id,Number.isFinite(n)?Math.min(100,Math.max(0,Math.round(n))):100]
+}))
+saved.muted=saved.muted===true
+for(const [id,title] of Object.entries(channelLabels)){
+  const row=document.createElement('label')
+  row.innerHTML=`<span>${title}</span><input type="range" min="0" max="100" step="1" id="vol-${id}" aria-label="${title} volume"><output></output>`
+  const slider=row.querySelector('input'),readout=row.lastElementChild
+  slider.value=saved.levels[id]
+  text(readout,slider.value+'%')
+  slider.oninput=()=>{
+    saved.levels[id]=slider.valueAsNumber
+    text(readout,slider.value+'%')
+    radio.setMix(saved.levels)
+    save()
+  }
+  el('mixBoard').append(row)
+}
+radio.setMix(saved.levels)
 const playing=()=>phase==='drive'
 const control=()=>motion||saved.useMotion?'motion':saved.control
 const drift=()=>race instanceof Drift
@@ -247,8 +268,11 @@ function sync(){
   text(el('camera').querySelector('b'),saved.view==='chase'?'Chase':'Cockpit')
   text(el('steering').querySelector('b'),control()==='motion'?'Motion':control()==='thumb'?'Thumb':'Arrows')
   el('steering').querySelector('use').setAttribute('href',control()==='motion'?'#i-phone':'#i-wheel')
-  el('sound').querySelector('use').setAttribute('href',saved.music||saved.effects?'#i-sound':'#i-muted')
-  el('sound').setAttribute('aria-label',saved.music||saved.effects?'Mute sound':'Enable sound')
+  const audible=!saved.muted&&(saved.music||saved.effects)
+  el('sound').querySelector('use').setAttribute('href',audible?'#i-sound':'#i-muted')
+  el('sound').setAttribute('aria-label',audible?'Mute sound':'Enable sound')
+  el('muteAll').setAttribute('aria-pressed',String(!audible))
+  text(el('muteAll'),audible?'Mute all':'Unmute')
   el('rear').hidden=!match?.arcade
   el('speed').hidden=saved.view==='cockpit'&&!race.lookBack
   fps.hidden=!saved.meter||!playing()
@@ -290,7 +314,7 @@ function sync(){
     text(el('thumbGuide').firstElementChild,'↑ Gas')
   }
   radio.setTrack(saved.track)
-  radio.set(saved.music,saved.effects)
+  radio.set(!saved.muted&&saved.music,!saved.muted&&saved.effects)
 }
 function screenChange(next){
   setRear(false)
@@ -677,6 +701,7 @@ for(const button of el('dashboard').children)button.onclick=()=>{
 for(const button of el('track').children)button.onclick=()=>{
   saved.track=button.dataset.value
   saved.music=true
+  saved.muted=false
   sync()
   save()
   radio.unlock()
@@ -695,12 +720,14 @@ for(const button of el('quality').children)button.onclick=()=>{
   save()
   sync()
 }
-for(const id of ['music','effects','meter','smooth','sound'])click(id,()=>{
-  if(id==='sound')saved.music=saved.effects=!(saved.music||saved.effects)
-  else saved[id]=!saved[id]
+for(const id of ['music','effects','meter','smooth','sound','muteAll'])click(id,()=>{
+  if(id==='sound'||id==='muteAll'){
+    if(!saved.music&&!saved.effects){saved.music=saved.effects=true;saved.muted=false}
+    else saved.muted=!saved.muted
+  }else saved[id]=!saved[id]
   save()
   sync()
-  if(id==='music'||id==='effects'||id==='sound')radio.unlock()
+  if(id!=='meter'&&id!=='smooth')radio.unlock()
 })
 window.addEventListener('keydown',e=>{
   if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||e.target?.id==='rideMessage')return
@@ -806,7 +833,7 @@ function run(dt){
     if(!playing())return
   }
   if(race.city){
-    if(race.hits>lastHits){radio.crash();lastHits=race.hits}
+    if(race.hits>lastHits){radio.crash(Math.min(1,.12+p.impactSpeed*.04));lastHits=race.hits}
     if(p.landings>lastLanding){
       lastLanding=p.landings
       if(p.flightLength>6){radio.pass();celebrate('Flight · '+Math.round(p.flightLength)+' m')}
@@ -829,7 +856,7 @@ function run(dt){
   const hits=drift()?race.hits:p.hits
   if(hits>lastHits){
     lastHits=hits
-    radio.crash()
+    radio.crash(race.course?Math.min(1,.17+p.impactSpeed*.075):1)
     if(drift())celebrate(race.pass?.event==='attack'||match?.versus&&!match.practice?'+2 s penalty':'Chain lost')
     else if(arcade())celebrate(p.cause==='rival'?'Bumper hit':'Impact  ·  Recover')
     else celebrate('Shield  2s')

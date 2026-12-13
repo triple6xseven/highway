@@ -110,6 +110,7 @@ export async function makeWorld(canvas,dash){
   scene.add(groundShadow)
   const skyFog=new T.Color(0xf478a3),deepFog=new T.Color(0x263679)
   let land=0,landings=0,air=0
+  let kick=0,kickRate=0,shock=0,shockRate=0,impacts=0
   const bots=tint.slice(0,3).map(color=>makeCar(color,'rival',0,u))
   // A slot owns its materials so two identical models can have different
   // paint. Geometry is shared by makeCar. Reuse the three single-mesh bots
@@ -259,6 +260,8 @@ export async function makeWorld(canvas,dash){
       launch=!course&&!race.lesson&&!match&&!arcade&&lastView==='menu'&&!fp&&!reduced
       chaseX=p.x
       land=yaw=tilt=elasticity=0
+      kick=kickRate=shock=shockRate=0
+      impacts=race.hits??p.hits??0
       air=p.airY
       landings=p.landings
     }
@@ -276,9 +279,26 @@ export async function makeWorld(canvas,dash){
     u.finishIn.value=course?course.length-s:race.trial?1000-s:match?.rules.length>0?match.rules.length-s:-200
     const eco=quality==='eco'||budget.level>=2
     const power=menu?0:p.nitro
-    if(p.landings>landings)land=1
+    const hits=race.hits??p.hits??0
+    if(hits>impacts&&!reduced){
+      const power=clamp(p.impactSpeed/15,.12,1)
+      kickRate+=Math.sign(p.x)*power*4.8
+      shockRate-=power*2.7
+    }
+    impacts=hits
+    if(p.landings>landings)shockRate-=reduced?0:4.15
     landings=p.landings
-    land=damp(land,0,9,dt)
+    // Time-domain impulse response stays smooth even at very high road
+    // speeds. Two damped axes settle independently of the wheel rack.
+    if(reduced)kick=kickRate=shock=shockRate=0
+    const elapsed=Math.min(dt,.1)
+    for(let n=Math.ceil(elapsed*120),step=elapsed/Math.max(1,n);n>0;n--){
+      kickRate-=step*(16*kickRate+188*kick)
+      shockRate-=step*(21*shockRate+363*shock)
+      kick=clamp(kick+step*kickRate,-.27,.27)
+      shock=clamp(shock+step*shockRate,-.17,.17)
+    }
+    land=-shock*6
     air=damp(air,p.airY,13,dt)
     u.flow.value=flow
     u.nitro.value=power
@@ -320,7 +340,8 @@ export async function makeWorld(canvas,dash){
     groundShadow.rotation.set(grade,-p.yaw,0,'YXZ')
     groundShadow.scale.setScalar(1+air*.057)
     groundShadow.material.uniforms.shade.value=1-.138*air
-    hero.userData.drive(rack.angle,rack.frontSpin,p.brake,p.roll,p.pitch-land*.05,rack.rearSpin)
+    hero.children[0].position.y=.347+shock*.47
+    hero.userData.drive(rack.angle,rack.frontSpin,p.brake,p.roll,p.pitch+shock*.19,rack.rearSpin)
     hero.userData.lamps(u.lampOrigin.value,u.lampSpread.value)
     effects.update(hero,p,dt,fp,reduced,menu,eco,wet)
     driver.visible=shade.visible=menu
@@ -387,7 +408,7 @@ export async function makeWorld(canvas,dash){
       const span=portrait?Math.max(1.18,.715/aspect):1
       const zoom=1+(arcade?.047+comfort*elasticity*.082:0)+(drifting?.086+Math.abs(p.slip)*.08:0)+comfort*(elasticity*.137+power*.116+flow*.032-land*.07)
       camera.fov=2*Math.atan(span*(fp?.571:.493)*zoom)*180/Math.PI
-      const heave=comfort*(((p.impact||0)*.14*Math.sin(s*3.))+.011*Math.sin(s*.42)+.006*Math.sin(s*.68)+power*.016*Math.sin(s*1.14)-.14*land)
+      const heave=comfort*(.011*Math.sin(s*.42)+.006*Math.sin(s*.68)+power*.016*Math.sin(s*1.14)+shock*.75)
       if(fp){
         camera.position.set(p.x-.28,1.116+heave*.43+p.airY+.38*Math.tan(grade),-.38)
         horizon=.432+p.pitch*.51*comfort-.25*p.airPitch*comfort-.013*p.airY
@@ -405,6 +426,8 @@ export async function makeWorld(canvas,dash){
       }
       if(rear)camera.rotation.set(-grade*.88,Math.PI-yaw,-tilt*.38*comfort,'YXZ')
       else camera.rotation.set(grade*(fp?.88:.81),-yaw,tilt*(fp?.51:.43)*comfort,'YXZ')
+      camera.position.x+=kick*(fp?.24:.74)
+      camera.rotation.z+=kick*(fp?.154:.087)
       u.sun.value=.5+((course?.12*Math.cos(heading(s)):drifting?-.22*headingAt(s):0)+.082*Math.sin(s*.0047)+.043*Math.sin(s*.0012)-yaw*.83)/Math.max(1,aspect)
     }
     // Ease out of the title shot without delaying input or the physics clock.

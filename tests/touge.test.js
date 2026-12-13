@@ -102,6 +102,15 @@ test('Both directions, all five stock cars, zero contacts, reproducible input gh
   }
 })
 test('A direct rail impact records its penalty and the best run drives alongside the player',()=>{
+  const touch=new Drift(668,0)
+  startPass(touch,'practice',1)
+  const p=touch.player
+  Object.assign(p,{v:30,vx:6,yaw:.31,x:3.85})
+  assert(touch.guardrail())
+  near(p.yaw,.31)
+  assert(p.dynamics.yawRate<0 && p.v>26 && p.v<30)
+  const energy=p.v**2+p.vx**2+touch.setup.inertia/touch.setup.mass*p.dynamics.yawRate**2
+  assert(energy<30**2+6**2)
   const game=drive(1,0,1,true)
   assert.equal(game.hits,1)
   const json=encodePass(game)

@@ -33,6 +33,7 @@ export function makeCityView(u,lens,camera,cockpit,dash){
     u.carEye.value.set(p.brake,0,0)
     rack.update(p,dt,reset,reduced,g.time,g.setup.radius)
     hero.visible=!fp
+    hero.children[0].position.y=.347
     hero.position.set(p.x,p.altitude+p.strut,p.z)
     hero.rotation.set(p.airPitch,-p.azimuth,p.bank,'YXZ')
     hero.userData.shadow.visible=p.airY<.1

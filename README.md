@@ -111,7 +111,7 @@ In Sport and Pro Drift, steer and pull down beyond full brake for a one-thumb E-
 
 ### Midnight Touge
 
-Choose **Downhill** on the title screen. For two drivers, choose **Downhill → Online** or select Downhill in the room. Tap **Run** to switch between a timed duel and free practice. Pick a direction and drive 2.4 km of mountain switchbacks through two tunnels, lantern-lit bridges and a shrine district. The road drops 139 m on the descent. Use your own setup in **Free practice** or run a fixed Sport setup in **Time attack** and **Drift challenge**. Tap gas to start. Each guardrail hit adds two seconds in Time Attack. The fastest local run in each direction leaves a ghost you can chase on retry.
+Choose **Downhill** on the title screen. For two drivers, choose **Downhill → Online** or select Downhill in the room. Tap **Run** to switch between a timed duel and free practice. Pick a direction and drive 2.4 km of mountain switchbacks through two tunnels, lantern-lit bridges and a shrine district. The road drops 139 m on the descent. Use your own setup in **Free practice** or run a fixed Sport setup in **Time attack** and **Drift challenge**. Tap gas to start. A brush against a barrier scrubs speed and rolls the suspension. A corner impact rotates the car around its centre of mass. Each guardrail hit adds two seconds in Time Attack. The fastest local run in each direction leaves a ghost you can chase on retry.
 
 ![Moon Gate at the top of Midnight Touge](docs/touge.webp)
 
@@ -167,7 +167,7 @@ Choose **Settings → Cockpit dashboard → Emerald** for green electronic instr
 
 Solo runs save on pause and every eight seconds. Choose **Save & exit** and then **Continue** in the main menu. One run is stored per browser profile. Starting a fresh solo run or restarting replaces it. Online sessions and ghost sprints preserve the solo save. Driving assists start off after loading a save. Settings, garage choices, roster visibility, driver identity, friends, replays and records live in browser storage. Clearing site data removes them. Use the same browser profile to sync shared records on reconnect.
 
-Choose **Settings → Audio → Classic** for the original 100 BPM soundtrack or **Afterglow** for the newer 126 BPM mix. Both play through the same audio graph.
+Choose **Settings → Audio → Classic** for the original 100 BPM soundtrack or **Afterglow** for the newer 126 BPM mix. Both play through the same audio graph. **Mute all** keeps the saved levels. Open **Volume mixer** to set music, engine, tyres, wind and water, nitro, impacts and landings, chimes and horn independently. Set any slider to zero to silence it.
 
 ## iPhone and graphics
 

@@ -70,6 +70,8 @@ function buildGraph(ctx, track) {
   radio.connect(dry)
   const effects = gain(master)
   const motor = gain(effects)
+  const buses={engine:gain(motor,1),tyres:gain(motor,1),wind:gain(motor,1),boost:gain(motor,1),
+    impacts:gain(effects,1),signals:gain(effects,1),horn:gain(effects,1)}
   const noise = ctx.createBufferSource()
   const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
   const samples = buffer.getChannelData(0)
@@ -85,20 +87,20 @@ function buildGraph(ctx, track) {
   }
 
   // Engine cycle at half crank speed, with a pronounced firing harmonic.
-  const engine = tone(motor, timbre([0, .48, 1, .2, .65, .11, .13, .08, .27, .05, .06, .04, .08]))
+  const engine = tone(buses.engine, timbre([0, .48, 1, .2, .65, .11, .13, .08, .27, .05, .06, .04, .08]))
   const drift = tone(engine.detune, 'sine', 4)
   drift.pitch.value = 6.25
-  const wind = hiss(motor, 'lowpass', 480)
-  const tyres = hiss(motor, 'bandpass', 1800, 1.4)
-  const jet = hiss(motor, 'bandpass', 1100, 0.64)
-  const spool = tone(motor, timbre([0, 1, .14, .11, .13]))
-  const ignite = tone(motor, 'triangle')
-  const landing = hiss(motor, 'lowpass', 380, 0.75)
-  const splash = hiss(motor, 'bandpass', 900, 0.65)
-  const swish = hiss(effects, 'bandpass', 750, 0.8)
-  const bell = tone(effects)
-  const crash = tone(effects, 'triangle')
-  const crunch = hiss(effects, 'lowpass', 2000)
+  const wind = hiss(buses.wind, 'lowpass', 480)
+  const tyres = hiss(buses.tyres, 'bandpass', 1800, 1.4)
+  const jet = hiss(buses.boost, 'bandpass', 1100, 0.64)
+  const spool = tone(buses.boost, timbre([0, 1, .14, .11, .13]))
+  const ignite = tone(buses.boost, 'triangle')
+  const landing = hiss(buses.impacts, 'lowpass', 380, 0.75)
+  const splash = hiss(buses.wind, 'bandpass', 900, 0.65)
+  const swish = hiss(buses.signals, 'bandpass', 750, 0.8)
+  const bell = tone(buses.signals)
+  const crash = tone(buses.impacts, timbre([0,1,.28,.16,.07,.075]))
+  const crunch = hiss(buses.impacts, 'lowpass', 2000)
 
   // Spread the sustained voices and echo the plucked melody to the far side.
   function pan(position) {
@@ -130,7 +132,7 @@ function buildGraph(ctx, track) {
   const snare = hiss(radio, 'bandpass', 1550, 0.65)
   const hat = hiss(radio, 'highpass', 7600)
   const musicVoices = [...pads, bass, lead, kick, classicKick, snare, hat, shimmer, chime]
-  return { radio, effects, motor, engine, wind, tyres, swish, bell, crash, crunch,
+  return { radio, effects, buses, motor, engine, wind, tyres, swish, bell, crash, crunch,
     dry, wet, echo, classicKick, musicVoices,
     pads, bass, lead, kick, snare, hat, jet, spool, ignite, landing, water, splash, shimmer, chime }
 }
@@ -244,6 +246,11 @@ export class Radio {
     }
   }
 
+  volumes={}
+  setMix(volumes){
+    this.volumes=volumes
+    this.mix()
+  }
   set(music, sfx) {
     if (this.music === music && this.sfx === sfx) return
     this.music = music
@@ -275,7 +282,10 @@ export class Radio {
   mix() {
     if (!this.g) return
     const t = this.ctx.currentTime
-    this.g.radio.gain.setTargetAtTime(this.music && this.driving ? 0.85 : 0, t, 0.09)
+    for(const [name,bus] of Object.entries(this.g.buses)){
+      bus.gain.setTargetAtTime((this.volumes[name]??100)/100,t,.024)
+    }
+    this.g.radio.gain.setTargetAtTime(this.music && this.driving ? .85*(this.volumes.music??100)/100 : 0, t, 0.06)
     this.g.effects.gain.setTargetAtTime(this.sfx ? 1 : 0, t, 0.025)
     this.g.motor.gain.setTargetAtTime(this.driving ? 1 : 0, t, 0.06)
   }
@@ -372,7 +382,7 @@ export class Radio {
       gain.gain.linearRampToValueAtTime(level,start+.012)
       gain.gain.exponentialRampToValueAtTime(.0001,start+1.18)
       voice.connect(gain)
-      gain.connect(this.g.effects)
+      gain.connect(this.g.buses.signals)
       voice.onended=()=>{voice.disconnect();gain.disconnect()}
       voice.start(start)
       voice.stop(start+1.2)
@@ -384,7 +394,7 @@ export class Radio {
     const t=this.ctx.currentTime
     const gain=this.ctx.createGain()
     gain.gain.value=0
-    gain.connect(this.g.effects)
+    gain.connect(this.g.buses.horn)
     for(const f of [390,489]){
       const tone=this.ctx.createOscillator()
       tone.type='triangle'
@@ -403,16 +413,21 @@ export class Radio {
     }
   }
 
-  crash() {
+  crash(force=1) {
     if (!this.g || !this.sfx) return
     const t = this.ctx.currentTime
     const { crash, crunch } = this.g
-    crash.pitch.setValueAtTime(149, t)
-    crash.pitch.exponentialRampToValueAtTime(31, t + 0.29)
-    envelope(crash.volume, t, 0.41, 0.18, 0.002)
-    crunch.pitch.setValueAtTime(5400, t)
-    crunch.pitch.exponentialRampToValueAtTime(300, t + 0.45)
-    envelope(crunch.volume, t, 0.49, 0.23, 0.004)
+    const power=Math.min(1,Math.max(.06,force))
+    for(const voice of [crash,crunch]){
+      voice.pitch.cancelScheduledValues(t)
+      voice.volume.cancelScheduledValues(t)
+    }
+    crash.pitch.setValueAtTime(84+45*power, t)
+    crash.pitch.exponentialRampToValueAtTime(35, t+.18+power*.13)
+    envelope(crash.volume,t,.48*power,.13+.08*power,.004)
+    crunch.pitch.setValueAtTime(1280+1330*power,t)
+    crunch.pitch.exponentialRampToValueAtTime(227,t+.4)
+    envelope(crunch.volume,t,.31*power,.16+.10*power,.009)
   }
 
   suspend() {
