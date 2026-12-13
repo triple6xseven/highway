@@ -89,6 +89,20 @@ test('A complete uphill challenge verifies the other vehicle and finishes once o
     assert.equal(m.sent,m.local)
   }
 })
+test('Both drivers resolve a downhill duel from inputs, time and guardrail penalties',()=>{
+  const {frame,matches,results,cars}=duo({length:-4},62,[1,3])
+  assert.deepEqual(cars.map(c=>c.player.x),[-1.8,1.8])
+  for(let i=0;i<12000&&!matches.every(m=>m.finished);i++)
+    frame((car,n,j)=>followRoad(car,car.course.curvature,j?14:16))
+  const [a,b]=matches.map(m=>m.result)
+  assert.deepEqual(results,[1,1])
+  assert(a.local.finished&&a.remote.finished)
+  assert.deepEqual(a.local,b.remote)
+  assert.deepEqual(b.local,a.remote)
+  assert.equal(a.winner,0)
+  assert.equal(b.winner,1)
+})
+
 test('Stationary peers, opposite slides, lane overlap, poor pace and contact cannot accumulate tandem points',()=>{
   const team=new Formation(false)
   const lead={impact:false,drifting:true,x:0,s:10,v:18,vx:0,heading:0,slip:.26,transition:-1}

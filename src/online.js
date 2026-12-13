@@ -1,5 +1,5 @@
 import { convoy } from './convoy.js'
-import { Tandem,tandemProtocol } from './tandem.js'
+import { MountainMatch,tandemProtocol,descentVersion } from './tandem.js'
 import { openCard, openVersion, liveSnapshot, validSnapshot } from './open-ride.js'
 import { installSocialRide } from './social-ride.js'
 import './social-ride.css'
@@ -45,6 +45,7 @@ const markup=`
       <div id="format" class="group">
         <button data-len="1000">1 km</button><button data-len="3000">3 km</button>
         <button data-len="0">Last car</button><button data-len="-1">Drift</button>
+        <button data-len="-4">Downhill</button>
         <button data-len="-2">Free Roam</button><button data-len="-3">Tandem</button>
       </div>
       <button id="stage">World <b></b></button>
@@ -108,7 +109,7 @@ const markup=`
   <footer><button id="abortLink">Back</button><button id="qrInstead">Hotspot QR</button></footer>
 </div>`
 
-export function online(saved,{save,openGarage,launch,stop,live,activeRace,exit,finish,teamFinish,arrived,horn,pause,resume,unlock,available,notify,ghost,friends,paired=()=>{}}){
+export function online(saved,{save,openGarage,launch,stop,live,activeRace,exit,finish,teamFinish,passFinish,arrived,horn,pause,resume,unlock,available,notify,ghost,friends,paired=()=>{}}){
   document.documentElement.style.setProperty('--portrait','url("'+new URL('./zxc.webp',document.baseURI).href+'")')
   const room=document.createElement('section')
   room.id='room'
@@ -127,7 +128,7 @@ export function online(saved,{save,openGarage,launch,stop,live,activeRace,exit,f
   let method=navigator.onLine===false?'qr':'lan'
   let discovery=null,invited=null,inviteTimer
   nick.value=saved.nick||'Driver '+String(random()%900+100)
-  let peer=null,friend=null,friendArcade=false,friendTandem=false,host=true,clean=null,ready=false,match=null,inside=false
+  let peer=null,friend=null,friendArcade=false,friendTandem=false,friendDescent=false,host=true,clean=null,ready=false,match=null,inside=false
   let rules=matchRules(saved.rules||{abyss:saved.abyss})
   let ping=0,timer,rtt=0,offset=0
   let revision=0,pending=null,lastRx=0,alarm
@@ -139,7 +140,7 @@ export function online(saved,{save,openGarage,launch,stop,live,activeRace,exit,f
   const social=installSocialRide({
     friends,notify,send:data=>!!match?.openLAN&&send({type:'social',id:match.id,data}),
     challenge(length){
-      if(!host||!match?.openLAN||![-1,1000,3000].includes(length))return
+      if(!host||!match?.openLAN||![-4,-1,1000,3000].includes(length))return
       stop()
       edit({length})
       notify('Duel agreed · Check the rules, then Ready.')
@@ -184,7 +185,7 @@ export function online(saved,{save,openGarage,launch,stop,live,activeRace,exit,f
     notify('Guest left · Your ride is open')
   }
   function sendProfile(){
-    const data={type:'profile',tandem:tandemProtocol,arcade:true,friends:true,driverId:records.id,data:me()}
+    const data={type:'profile',tandem:tandemProtocol,descent:descentVersion,arcade:true,friends:true,driverId:records.id,data:me()}
     if(host&&peer?.multi){
       for(const seat of peer.seats)peer.sendTo(seat,{...data,friends:seat===peer.primary})
       peer.refreshPreview()
@@ -251,8 +252,8 @@ export function online(saved,{save,openGarage,launch,stop,live,activeRace,exit,f
     statsOpen(get('duoStats').hidden)
     room.scrollTop=0
   }
-  const incompatible=()=>!!friend&&((rules.length===-2&&!friendArcade)||(rules.length===-3&&!friendTandem))
-  const versionHint=()=>rules.length===-3?'Update both games for Tandem.':updateArcade
+  const incompatible=()=>!!friend&&((rules.length===-2&&!friendArcade)||(rules.length===-3&&!friendTandem)||(rules.length===-4&&!friendDescent))
+  const versionHint=()=>rules.length===-4?'Update both games for Downhill.':rules.length===-3?'Update both games for Tandem.':updateArcade
   function paintCard(el,who){
     const paint=paints[who.paint],rim=rims[who.rim]
     el.style.setProperty('--coat',hex(paint[1]))
@@ -273,13 +274,16 @@ export function online(saved,{save,openGarage,launch,stop,live,activeRace,exit,f
       paintCard(get('opponent'),friend)
     }
     const drift=rules.length===-1,arcade=rules.length===-2,tandem=rules.length===-3
+    const versus=rules.length===-4,pass=tandem||versus
+    const slope=rules.direction===-1?'Uphill':'Downhill'
     const locked=!host||pending!==null
-    get('roomMode').textContent=tandem?'Tandem':arcade?'Free Roam':'1 vs 1'
-    get('raceRules').hidden=drift||tandem
-    get('tandemRules').hidden=!tandem
-    if(tandem){
+    get('roomMode').textContent=versus?slope:tandem?'Tandem':arcade?'Free Roam':'1 vs 1'
+    get('raceRules').hidden=drift||pass
+    get('tandemRules').hidden=!pass
+    get('pairRoles').hidden=versus
+    if(pass){
       get('pairRoles').querySelector('b').textContent=host===rules.hostLead?'You':friend?.nick||'Guest'
-      get('pairChallenge').querySelector('b').textContent=rules.challenge?'Challenge':'Practice'
+      get('pairChallenge').querySelector('b').textContent=rules.challenge?(versus?'Duel':'Challenge'):'Practice'
     }
     get('ruleBox').inert=locked
     get('roomTitle').textContent=connected?(host?'Your rules':'Host rules'):'Room rules'
@@ -287,9 +291,10 @@ export function online(saved,{save,openGarage,launch,stop,live,activeRace,exit,f
     for(const b of get('format').children){
       b.setAttribute('aria-pressed',String(rules.length===+b.dataset.len))
       b.disabled=group&&b.dataset.len!=='-2'
+      if(b.dataset.len==='-4')b.textContent=versus?slope:'Downhill'
     }
-    get('stage').firstChild.textContent=tandem?'Touge ':'World '
-    get('stage').querySelector('b').textContent=tandem?(rules.direction===1?'Downhill':'Uphill'):worldName(rules.abyss)
+    get('stage').firstChild.textContent=pass?'Touge ':'World '
+    get('stage').querySelector('b').textContent=pass?slope:worldName(rules.abyss)
     get('lives').hidden=arcade
     get('lives').querySelector('b').textContent=arcade?'':rules.lives===3?'♥ ♥ ♥':'♥'
     get('collisions').hidden=!arcade
@@ -300,6 +305,7 @@ export function online(saved,{save,openGarage,launch,stop,live,activeRace,exit,f
       button.disabled=locked||(id==='traffic'?!rules.length:!arcade)
     }
     get('ruleHint').textContent=incompatible()?versionHint():
+      versus?(rules.challenge?'2.4 km · Fastest time wins. +2 s per rail hit. Stock Sport.':'Endless mountain runs together. Stock Sport · No MMR.'):
       tandem?(rules.challenge?'2.4 km or 6 min · Local team score · No MMR.':'Endless practice · Match slides 5–24 m apart.')+(host?' Stock Sport. Tap Lead to swap.':' Stock Sport. Host sets roles.'):
       arcade?'Tap Meet while parked. '+(rules.collisions?'You can bump each other.':'You pass through each other.'):
       drift?'Switchback · One lap. Most drift points wins. Wall hits break your chain.':
@@ -319,7 +325,7 @@ export function online(saved,{save,openGarage,launch,stop,live,activeRace,exit,f
     get('readyState').classList.toggle('live',n>0)
     get('readyRace').classList.toggle('live',n>0)
     get('readyRace').disabled=pending!==null||host&&!ready||incompatible()
-    const action=tandem?'Start tandem':arcade?'Start ride':'Start duel'
+    const action=versus?'Start '+slope:tandem?'Start tandem':arcade?'Start ride':'Start duel'
     get('readyRace').textContent=pending!==null?'Syncing…':host?(ready?action:'Waiting…'):ready?'Unready':'Ready'
     get('roomCar').disabled=nick.disabled=get('heroes').inert=pending!==null||ready&&!host
     if(connected){
@@ -340,7 +346,8 @@ export function online(saved,{save,openGarage,launch,stop,live,activeRace,exit,f
     if(!host||match||pending!==null||crew.members.size>1&&data.length!=null&&data.length!==-2)return
     if(data.length===-2&&friend&&!friendArcade){notify(updateArcade);return}
     if(data.length===-3 && friend&&!friendTandem){notify('Update both games for Tandem.');return}
-    const base=rules.length===-3&&data.length!=null&&data.length!==-3?{abyss:saved.abyss}:rules
+    if(data.length===-4&&friend&&!friendDescent){notify('Update both games for Downhill.');return}
+    const base=rules.length<=-3&&data.length!=null&&data.length!==rules.length?{abyss:saved.abyss}:rules
     rules=matchRules({...base,...data})
     if(rules.length===0)rules.traffic=true
     saved.rules=rules
@@ -382,7 +389,7 @@ export function online(saved,{save,openGarage,launch,stop,live,activeRace,exit,f
     friend=match=null
     paired(false)
     statsOpen(false)
-    friendArcade=friendTandem=false
+    friendArcade=friendTandem=friendDescent=false
     ready=false
     host=true
     rtt=offset=0
@@ -411,8 +418,14 @@ export function online(saved,{save,openGarage,launch,stop,live,activeRace,exit,f
     ready=false
     extraRequest(null)
     statsOpen(false)
-    if(rules.length===-3){
-      match=new Tandem(id,rules,host,friend,at,send,teamFinish,()=>rtt)
+    if(rules.length===-3||rules.length===-4){
+      match=new MountainMatch(id,rules,host,friend,at,send,game=>{
+        if(game.tandem)teamFinish(game)
+        else{
+          const {local,remote,winner}=game.result
+          passFinish(game,local.finished||remote.finished?records.finish(winner):null)
+        }
+      },()=>rtt)
       launch(match)
       return
     }
@@ -478,6 +491,7 @@ export function online(saved,{save,openGarage,launch,stop,live,activeRace,exit,f
       friend=profile(m.data)
       friendArcade=m.arcade===true
       friendTandem=m.tandem===tandemProtocol
+      friendDescent=m.descent===descentVersion
       records.connect(m.driverId,friend.nick,send)
       friends.pair(m.friends?m.driverId:null,friend.nick,send)
       if(!open&&m.friends!==false)ghost.connect(m.driverId,friend,send)
@@ -656,7 +670,7 @@ export function online(saved,{save,openGarage,launch,stop,live,activeRace,exit,f
       const mode=matchRules(info.rules)
       const arcade=mode.length===-2
       const rolling=openCard(info)
-      const format=mode.length===-3?'Tandem · '+(mode.challenge?'Challenge':'Practice'):rolling?(arcade?'Free Roam · Open':'Free Drift · Open'):arcade?'Free Roam '+(info.max===4?Math.min(4,Number(info.size)||1)+'/4':''):mode.length===-1?'Drift':mode.length?mode.length/1000+' km':'Last car'
+      const format=mode.length===-4?(mode.direction===-1?'Uphill':'Downhill')+(mode.challenge?' · Duel':' · Practice'):mode.length===-3?'Tandem · '+(mode.challenge?'Challenge':'Practice'):rolling?(arcade?'Free Roam · Open':'Free Drift · Open'):arcade?'Free Roam '+(info.max===4?Math.min(4,Number(info.size)||1)+'/4':''):mode.length===-1?'Drift':mode.length?mode.length/1000+' km':'Last car'
       const detail=arcade?'\nTraffic '+(mode.traffic?'on':'off')+' · Collisions '+(mode.collisions?'on':'off'):''
       const button=document.createElement('button')
       button.className='nearbyDriver'
@@ -664,7 +678,7 @@ export function online(saved,{save,openGarage,launch,stop,live,activeRace,exit,f
       button.innerHTML='<i class="pilot"></i><strong></strong><span></span><b>Join ›</b>'
       button.classList.toggle('live',rolling)
       if(rolling)button.querySelector('b').textContent='Ride ›'
-      showDriver(button,who,format+' · '+(mode.length===-3?'Midnight Touge':worldName(mode.abyss))+detail)
+      showDriver(button,who,format+' · '+(mode.length<=-3?'Midnight Touge':worldName(mode.abyss))+detail)
       button.onclick=()=>{
         if(!discovery||peer)return
         unlock()
@@ -771,7 +785,7 @@ export function online(saved,{save,openGarage,launch,stop,live,activeRace,exit,f
   get('roomCar').onclick=openGarage
   for(const b of get('heroes').children)b.onclick=()=>{saved.hero=+b.dataset.hero;update()}
   for(const b of get('format').children)b.onclick=()=>edit({length:+b.dataset.len})
-  get('stage').onclick=()=>edit(rules.length===-3?{direction:-rules.direction}:{abyss:nextWorld(rules.abyss)})
+  get('stage').onclick=()=>edit(rules.length<=-3?{direction:-rules.direction}:{abyss:nextWorld(rules.abyss)})
   get('pairRoles').onclick=()=>edit({hostLead:!rules.hostLead})
   get('pairChallenge').onclick=()=>edit({challenge:!rules.challenge})
   get('lives').onclick=()=>edit({lives:rules.lives===1?3:1})
@@ -805,6 +819,7 @@ export function online(saved,{save,openGarage,launch,stop,live,activeRace,exit,f
   })
   return {
     standDown,
+    choose:edit,
     hostInvite(){if(!peer&&inside&&method==='lan')advertise()},
     joinInvite(token){
       if(peer||!inside||method!=='lan')return

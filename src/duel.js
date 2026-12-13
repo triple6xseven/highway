@@ -15,13 +15,13 @@ export function profile(data){
 }
 
 export function matchRules(data){
-  const length=[1000,3000,0,-1,-2,-3].includes(data?.length)?data.length:1000
+  const length=[1000,3000,0,-1,-2,-3,-4].includes(data?.length)?data.length:1000
   const rules={abyss:data?.abyss==='crown'?'crown':data?.abyss===true,lives:data?.lives===1?1:3,
     traffic:data?.traffic!==false,length}
   if(length===-2)rules.collisions=data.collisions===true
-  if(length===-3){
+  if(length===-3||length===-4){
     rules.direction=data.direction===-1?-1:1
-    rules.challenge=data.challenge===true
+    rules.challenge=length===-4?data.challenge!==false:data.challenge===true
     rules.hostLead=data.hostLead!==false
     rules.traffic=false
     rules.lives=1

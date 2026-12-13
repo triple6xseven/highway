@@ -104,7 +104,7 @@ export function installRoster(hud, saved, save) {
     const now = performance.now()
     if (now < nextPaint) return
     nextPaint = now + 100
-    const drift = match && slide
+    const drift = match && slide && !match.versus
     const hearts = match?.rules.lives > 1 && !drift && !arcade
     const p = race.player
     const name = saved.nick || p.name || 'You'
@@ -118,7 +118,7 @@ export function installRoster(hud, saved, save) {
         if (row.badge.className!==badge) row.badge.className=badge
         paint(row, rival.previous?.car ?? rival.remote, rival.friend.nick, rival.remoteDistance,
           drift ? rival.theirs?.value ?? 0 : null, rival.theirs ?? rival.remote, hearts,
-          arcade, arcade ? rival.remoteDistance - p.s : null)
+          arcade, arcade||match.versus ? rival.remoteDistance - p.s : null)
       }
     } else if (!arcade) {
       for (let i = 0; i < entries.length - 1; i++) {

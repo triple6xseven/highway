@@ -358,6 +358,27 @@ export class Radio {
     envelope(bell.volume, t + 0.10, 0.038, 0.14)
   }
 
+  // Short, pitched replies to road and exploration events. No streaming
+  // assets or permanent oscillators. Each note owns its decay.
+  chord(notes,level=.079,step=.115){
+    if(!this.g||!this.sfx)return
+    const t=this.ctx.currentTime
+    notes.forEach((note,i)=>{
+      const start=t+i*step
+      const voice=this.ctx.createOscillator(),gain=this.ctx.createGain()
+      voice.type=i===0?'triangle':'sine'
+      voice.frequency.value=hz(note)
+      gain.gain.setValueAtTime(0,start)
+      gain.gain.linearRampToValueAtTime(level,start+.012)
+      gain.gain.exponentialRampToValueAtTime(.0001,start+1.18)
+      voice.connect(gain)
+      gain.connect(this.g.effects)
+      voice.onended=()=>{voice.disconnect();gain.disconnect()}
+      voice.start(start)
+      voice.stop(start+1.2)
+    })
+  }
+
   horn(level=1) {
     if(!this.g||!this.sfx)return
     const t=this.ctx.currentTime

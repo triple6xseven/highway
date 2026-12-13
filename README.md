@@ -20,6 +20,7 @@ Open **Online** on each device. Pick a nickname, hero and car. Your paint, rims 
 | **1 km** or **3 km** | 2 | Cross the line first. Distance decides if both drivers crash out. |
 | **Last car** | 2 | Outdistance the other driver in traffic. |
 | **Drift** | 2 | Score the most points in one lap of Switchback. |
+| **Downhill** | 2 | Drive the pass together or race against the clock with guardrail penalties. |
 | **Tandem** | 2 | Share a drift chain through the hairpins of Midnight Touge. |
 | **Ghost · 1 km** | 1 | Beat the fastest replay saved on this device. |
 
@@ -100,7 +101,7 @@ The cockpit wheel and the visible front wheels share a damped steering animation
 
 ### Drift Academy
 
-Choose **Explore** for eight short lessons. Practice an entry, catch the rear, connect two corners and match a cyan pace car. **Perfect lap** challenges you to cover all 1.68 km without touching a barrier. Steer to start, tap the circular arrow to retry, or use **Pause → Lessons**. **Show inputs** displays steering, throttle, brakes and yaw rate. Taking a lesson keeps your saved run and personal records intact. Sport is used when Classic is selected.
+Choose **Academy** for eight short lessons. Practice an entry, catch the rear, connect two corners and match a cyan pace car. **Perfect lap** challenges you to cover all 1.68 km without touching a barrier. Steer to start, tap the circular arrow to retry, or use **Pause → Lessons**. **Show inputs** displays steering, throttle, brakes and yaw rate. Taking a lesson keeps your saved run and personal records intact. Sport is used when Classic is selected.
 
 In Sport and Pro Drift, steer and pull down beyond full brake for a one-thumb E-brake. Slide back up to countersteer under power. Disable **Pull for E-brake in Drift** in advanced settings for conventional braking only.
 
@@ -108,7 +109,7 @@ In Sport and Pro Drift, steer and pull down beyond full brake for a one-thumb E-
 
 ### Midnight Touge
 
-Choose **Explore → Touge**. Pick a direction and drive 2.4 km of mountain switchbacks through two tunnels, lantern-lit bridges and a shrine district. The road drops 139 m on the descent. Use your own setup in **Free practice** or run a fixed Sport setup in **Time attack** and **Drift challenge**. Tap gas to start. Each guardrail hit adds two seconds in Time Attack. The fastest local run in each direction leaves a ghost you can chase on retry.
+Choose **Downhill** on the title screen. For two drivers, choose **Downhill → Online** or select Downhill in the room. Tap **Run** to switch between a timed duel and free practice. Pick a direction and drive 2.4 km of mountain switchbacks through two tunnels, lantern-lit bridges and a shrine district. The road drops 139 m on the descent. Use your own setup in **Free practice** or run a fixed Sport setup in **Time attack** and **Drift challenge**. Tap gas to start. Each guardrail hit adds two seconds in Time Attack. The fastest local run in each direction leaves a ghost you can chase on retry.
 
 ![Moon Gate at the top of Midnight Touge](docs/touge.webp)
 

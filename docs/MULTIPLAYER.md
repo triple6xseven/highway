@@ -25,6 +25,12 @@ The host keeps driving while the app advertises a vacant seat. Joining drivers r
 - Offer **1 km**, **3 km** or **Drift**. The other player has 30 seconds to accept. The host then prepares the agreed format. Review the rules, tap **Ready** on the guest device, and start the duel on the host. A declined or expired offer leaves the ride running.
 - Anyone who can reach the open LAN room can take the vacant seat. A local nickname is not a verified identity. Use the manual room when you want to check the joining player first.
 
+### Downhill
+
+Open **Downhill → Online** or select **Downhill** in a two-driver lobby. **Touge** reverses the course. Tap **Run** to switch between endless Practice and a timed Duel. A participant can also offer a Downhill duel in an open ride.
+
+Drivers start side by side and pass through each other. Each uses stock Sport. Every hit adds two seconds. Both clients simulate the opponent's commands on the same road, including the penalty. The lower corrected time wins. If neither driver finishes in six minutes, distance breaks the tie and MMR stays unchanged. As with other LAN results, ratings rely on honest clients.
+
 ### Tandem
 
 Choose **Tandem** with a single partner. The host can tap **Touge** to reverse the route, **Lead** to switch roles or **Run** to change from Practice to Challenge. A change clears Ready. Both cars use Sport with stock settings and no contact. Your model and paint carry over.

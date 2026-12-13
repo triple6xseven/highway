@@ -1,4 +1,4 @@
-const formats = new Map([[1000,'1 km'], [3000,'3 km'], [-1,'Drift']])
+const formats = new Map([[1000,'1 km'], [3000,'3 km'], [-1,'Drift'],[-4,'Downhill']])
 const validId = id => Number.isInteger(id) && id >= 0 && id <= 0xffffffff
 const clean = value => typeof value === 'string' && value.length <= 120
   ? value.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, ' ').trim() : ''
@@ -109,7 +109,7 @@ export function installSocialRide({send, friends, notify, challenge, lobby, leav
       <button id="rideSend">Send</button></form>
     </div>
     <small id="rideStatus" role="status">Invite to a duel</small>
-    <div id="rideDuels"><button data-length="1000">1 km</button><button data-length="3000">3 km</button><button data-length="-1">Drift</button></div>
+    <div id="rideDuels"><button data-length="1000">1 km</button><button data-length="3000">3 km</button><button data-length="-1">Drift</button><button data-length="-4">Downhill</button></div>
     <div id="rideReply" hidden><button id="rideAccept">Accept</button><button id="rideDecline">Decline</button></div>
     <button id="rideLeave" hidden>Leave ride</button>`
   document.body.append(panel)

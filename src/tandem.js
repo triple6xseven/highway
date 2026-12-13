@@ -3,6 +3,7 @@ import { setupPass } from './touge-run.js'
 import { tougeVersion } from './touge-track.js'
 import { ruleset,stepSeconds as dt } from './physics/version.js'
 
+export const descentVersion='d1-'+tougeVersion+'-'+ruleset
 export const tandemProtocol='t1-'+tougeVersion+'-'+ruleset
 export const tandemBuffer=360
 const batch=60
@@ -109,16 +110,18 @@ export class Formation {
   }
 }
 
-function place(race,direction,lead){
+function place(race,direction,lead,versus){
   if(!setupPass(race,direction))throw Error('Tandem requires a fresh mountain run')
-  race.player.s=race.judge.s=lead?8:0
+  if(versus)race.player.x=lead?-1.8:1.8
+  else race.player.s=race.judge.s=lead?8:0
   race.curvature=race.course.curvature(race.player.s)
 }
 const displayFields=['s','x','v','vx','yaw','steer','slip','roll','pitch','brake','nitro','impact','heading']
 const resultState=()=>({value:0,time:0,alive:true,done:false})
 
-export class Tandem {
-  tandem=true
+// Downhill and Tandem run the same input-replicated mountain stage.
+export class MountainMatch {
+  mountain=true
   arcade=false
   drift=true
   finished=false
@@ -151,18 +154,21 @@ export class Tandem {
     this.send=send
     this.onFinish=onFinish
     this.latency=latency
-    this.lead=host===rules.hostLead
+    this.versus=rules.length===-4
+    this.tandem=!this.versus
+    this.version=this.versus?descentVersion:tandemProtocol
+    this.lead=this.versus?host:host===rules.hostLead
     this.practice=!rules.challenge
     this.team=new Formation(this.practice)
     this.peer=new Drift(id,friend.variant)
-    place(this.peer,rules.direction,!this.lead)
+    place(this.peer,rules.direction,!this.lead,this.versus)
     const {dynamics,...remote}=this.peer.player
     this.remote={...remote}
     this.previous={car:this.peer.player}
     this.remoteDistance=remote.s
   }
   setup(race){
-    place(race,this.rules.direction,this.lead)
+    place(race,this.rules.direction,this.lead,this.versus)
     race.match=this
   }
   ended(race,tick) {
@@ -178,7 +184,7 @@ export class Tandem {
     const slot=n%tandemBuffer
     this.inputs[slot]=packDrive(command)
     race.step(dt,unpackDrive(this.inputs[slot],this.cmd))
-    carSample(race,this.history[slot])
+    if(this.tandem)carSample(race,this.history[slot])
     this.local++
     this.mine.value=race.score
     this.mine.time=Math.round(race.time*1000)
@@ -186,7 +192,7 @@ export class Tandem {
   }
 
   receive(m) {
-    if(this.finished || m?.type!=='tandem' || m.id!==this.id || m.version!==tandemProtocol ||
+    if(this.finished || m?.type!=='tandem' || m.id!==this.id || m.version!==this.version ||
       m.from!==this.received || !Number.isInteger(m.ack) || m.ack<this.confirmed || m.ack>this.sent ||
       !Array.isArray(m.inputs) || (!m.inputs.length && m.ack===this.confirmed) ||
       m.inputs.length>batch || !m.inputs.every(valid) ||
@@ -203,7 +209,7 @@ export class Tandem {
     if(!n && this.consumed===this.acknowledged)return
     const inputs=new Array(n)
     for(let i=0;i<n;i++)inputs[i]=this.inputs[(this.sent+i)%tandemBuffer]
-    if(this.send({type:'tandem',version:tandemProtocol,id:this.id,from:this.sent,ack:this.consumed,inputs,end:this.mine.done&&this.sent+n===this.local})){
+    if(this.send({type:'tandem',version:this.version,id:this.id,from:this.sent,ack:this.consumed,inputs,end:this.mine.done&&this.sent+n===this.local})){
       this.acknowledged=this.consumed
       this.sent+=n
       this.lastSend=now
@@ -223,7 +229,7 @@ export class Tandem {
       this.theirs.time=Math.round(this.peer.time*1000)
       this.theirs.done=this.ended(this.peer,this.consumed) ||
         (this.peerFinal===this.consumed&&this.remoteDistance>=this.peer.course.length-.05)
-      if(this.consumed<=this.local){
+      if(this.tandem && this.consumed<=this.local){
         const local=this.history[i],remote=carSample(this.peer,this.peerSample)
         this.team.step(this.lead?local:remote,this.lead?remote:local,this.consumed*dt)
       }
@@ -242,7 +248,19 @@ export class Tandem {
     if(this.mine.done && this.theirs.done && this.confirmed===this.local &&
        this.sent===this.local && this.acknowledged===this.received){
       this.finished=true
+      if(this.versus){
+        const result=(run,ticks)=>({
+          finished:run.player.s>=run.course.length-.05,
+          position:Math.floor(run.player.s),penalty:run.hits*2,ticks:ticks+run.hits*240
+        })
+        const a=result(race,this.local),b=result(this.peer,Math.round(this.peer.time/dt))
+        const delta=a.finished&&b.finished?b.ticks-a.ticks:a.position-b.position
+        const winner=a.finished!==b.finished?(a.finished?0:1):delta===0?-1:delta>0?0:1
+        this.result={winner,local:a,remote:b}
+      }
       this.onFinish(this)
     }
   }
 }
+
+export { MountainMatch as Tandem }

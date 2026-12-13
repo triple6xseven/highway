@@ -1,3 +1,23 @@
+#menu #grid #modes {
+  display:grid;grid-template-columns:1.28fr .75fr 1fr 1fr;gap:6px
+}
+#menu #grid #modes button:not(#online) {padding:0 3px;min-width:0;height:clamp(40px,4.6vh,52px);font-size:clamp(12px,min(1.15vw,3vw),17px)}
+#menu #modes #online {grid-column:1/-1}
+#menu #modes #downhill {color:#ffd9be;border-color:#ffa880ae;background:linear-gradient(115deg,#431b40ee,#271630ee)}
+#menu #modes #downhill svg {color:#ff997a}
+#menu #modes #downhill:hover {background:#6e2b54}
+#tougeMenu #passOnline {background:#ffcd83;color:#261332;border-color:#ffeab5}
+#tougeMenu #startPass {flex:1.6;font-size:clamp(12px,3.55vw,16px);padding:0 6px}
+#tougeMenu footer button {padding:0 6px}
+#room #rideDuels, #ridePanel #rideDuels {grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:1180px),(max-height:710px) {
+  #menu #grid #modes button:not(#online) svg {display:none}
+}
+@media (max-width:370px),(orientation:landscape) and (max-height:370px){
+  #menu #grid #modes {gap:4px}
+  #menu #grid #modes button:not(#online) {font-size:11px;height:36px}
+  #tougeMenu footer button {font-size:12px;padding:0 5px}
+}
 #academyMenu #choosePass {
   flex:none;align-items:center;gap:7px;margin-left:auto;border-color:#94fff488;
   background:linear-gradient(115deg,#20375d,#3d1a50);color:#affff1;white-space:nowrap
@@ -68,7 +88,9 @@
 @media(max-width:600px) {
   #passGuide {left:50%;transform:translateX(-50%);top:calc(var(--t) + 154px);width:max-content;max-width:90vw;text-align:center;padding:6px 12px}
   #passGuide b {display:inline;margin-right:8px}
-  #hud.timed #passGuide {top:calc(var(--t) + 54px)}
+  #hud.timed:not(.formation) #passGuide {top:calc(var(--t) + 54px)}
+  #hud.formation.timed.roster-open #passGuide {top:calc(var(--t) + 124px)}
+  #hud.formation.timed:not(.roster-open) #passGuide {top:calc(var(--t) + 55px)}
   #hud.passRoad #pass {top:calc(var(--t) + 229px)}
 }
 @media(max-width:380px) {

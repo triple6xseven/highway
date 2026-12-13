@@ -27,6 +27,10 @@
 #room #tandemRules {display:flex;gap:6px;margin-top:8px}
 #room #tandemRules button {display:flex;align-items:center;justify-content:space-between;font-size:13px;gap:4px;min-width:0}
 #room #tandemRules b {min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--mint)}
+#room #lobby #format {grid-template-columns:repeat(4,minmax(0,1fr))}
+#room #lobby #format button {font-size:clamp(11px,3vw,13px)}
+#room #format [data-len="-4"] {border-color:#f5ae9388;color:#ffd9bc}
+#room #format [data-len="-4"][aria-pressed=true] {background:#632444;color:white;border-color:#ffc273}
 #room #format [data-len="-3"] {border-color:#ff8add85}
 #room #format [data-len="-3"][aria-pressed=true] {background:#632656;color:#ffdbeb;border-color:#ff82b7}
 #room #format button {padding:0 2px;font-size:13px;min-width:0}

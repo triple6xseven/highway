@@ -51,7 +51,7 @@ function writeBest(race,style){
   }catch{return 'Storage full · Run not saved'}
 }
 
-export function installTouge(saved,{launch,close,school,menu}) {
+export function installTouge(saved,{launch,close,school,menu,online}) {
   const panel=document.createElement('section')
   panel.id='tougeMenu'
   panel.className='panel'
@@ -66,7 +66,7 @@ export function installTouge(saved,{launch,close,school,menu}) {
     </div>
     <div id="passEvents">${events.map((name,i)=>`<button data-event="${name}">${labels[i]}<strong></strong></button>`).join('')}
     <p id="passHint"></p><small id="passConfig"></small></div></div>
-    <footer><button id="goSchool">Academy</button><button class="primary" id="startPass">Drive</button></footer>`
+    <footer><button id="passOnline">Online</button><button id="goSchool">Academy</button><button class="primary" id="startPass">Drive</button></footer>`
   const result=document.createElement('section')
   result.id='passResult'
   result.className='panel'
@@ -115,6 +115,7 @@ export function installTouge(saved,{launch,close,school,menu}) {
   for(const button of modes)button.onclick=()=>{event=button.dataset.event;refresh()}
   get('leavePass').onclick=close
   get('goSchool').onclick=school
+  get('passOnline').onclick=()=>online(direction)
   get('choosePass').onclick=get('passBack').onclick=menu
   const start=()=>launch(event,direction,cache)
   get('startPass').onclick=get('passRetry').onclick=start
@@ -123,8 +124,10 @@ export function installTouge(saved,{launch,close,school,menu}) {
     result.hidden=phase!=='passResult'
     guide.hidden=phase!=='drive'||!race.course
     get('hud').classList.toggle('passRoad',!!race.course)
-    get('hud').classList.toggle('timed',race.pass?.event==='attack')
-    get('hud').classList.toggle('formation',!!race.match?.tandem)
+    get('hud').classList.toggle('timed',race.pass?.event==='attack'||!!race.match?.versus&&!race.match.practice)
+    get('hud').classList.toggle('formation',!!race.match?.mountain)
+    partner.hidden=!race.match?.tandem
+    guide.classList.remove('synced')
     if(!panel.hidden)refresh(true)
     if(!result.hidden) {
       const r=race.pass
@@ -149,6 +152,13 @@ export function installTouge(saved,{launch,close,school,menu}) {
     const end=race.match?.mine?.done && p.s>=c.length-.05
     text(section,end?'Finish':c.section(p.s).name+' · '+Math.floor(here)+' m')
     progress.style.transform='scaleX('+(end?1:here/c.length)+')'
+    if(race.match?.versus){
+      const m=race.match,gap=m.remote.s-p.s
+      text(lead,m.waiting?'Syncing…':m.mine.done?'Waiting for '+m.friend.nick:
+        m.theirs.done?'Partner finished':Math.abs(gap)<1?'Side by side':
+        Math.round(Math.abs(gap))+' m '+(gap<0?'ahead':'behind'))
+      return
+    }
     if(race.match?.tandem){
       const m=race.match,t=m.team
       partner.style.left=(50+Math.max(-48,Math.min(48,64*m.remote.slip)))+'%'
@@ -161,5 +171,5 @@ export function installTouge(saved,{launch,close,school,menu}) {
     const gap=run?.lead
     text(lead,run&&!run.started?'Gas to start':run?.invalid?'Unranked · Practice only':gap!=null?(gap>=0?'+':'')+Math.round(gap)+' m vs ghost':run?.event==='attack'?'Penalty +'+2*race.hits+' s':'')
   }
-  return {show,render,start}
+  return {show,render,start,descent(){direction=1;event='practice'}}
 }
