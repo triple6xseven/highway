@@ -461,6 +461,24 @@ export class Arcade {
   catchUp(now){
     const friend=this.catchTarget(now),p=this.player
     if(!friend)return false
+    return this.regroup(friend,true)
+  }
+
+  joinRide(friend,time){
+    this.time=time
+    if(friend.s>=45)return this.regroup(friend,false)
+    const p=this.player
+    p.s=Math.max(0,friend.s-9)
+    p.x=friend.x>=0?-5.7:5.7
+    p.invulnerable=2
+    p.v=friend.v
+    this.skipped=p.s
+    sharedTraffic(this)
+    return true
+  }
+
+  regroup(friend,warp){
+    const p=this.player
     const from=p.s
     p.s=friend.s-22
     p.v=clamp(friend.v,0,84)
@@ -496,7 +514,7 @@ export class Arcade {
       pitch:0,roll:0,rollRate:0,pitchRate:0,brake:0,boost:0,nitro:0,shift:0,gear:1})
     while(p.gear<6&&p.v>gears[p.gear-1])p.gear++
     this.skipped+=p.s-from
-    this.warps++
+    if(warp)this.warps++
     this.collectedInSet=this.combo=this.comboTime=0
     this.multiplier=1
     this.match.lastSend=-Infinity

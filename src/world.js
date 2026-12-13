@@ -20,6 +20,7 @@ import { makeArcadeCity } from './arcade-city.js'
 import { makePrisms } from './prisms.js'
 import { FrameBudget } from './frame-budget.js'
 import { createCockpit } from './cockpit.js'
+import { SteeringPose } from './steering-pose.js'
 
 const clamp=T.MathUtils.clamp
 const tint=[0x4cd5fa,0xffbb33,0xc17afa]
@@ -107,7 +108,7 @@ export async function makeWorld(canvas,dash){
   // paint. Geometry is shared by makeCar. Reuse the three single-mesh bots
   // for distant drivers instead of drawing wheels at subpixel sizes.
   const slots=bots.map(bot=>({
-    cache:[],model:null,display:bot,friend:null,jet:null,
+    cache:[],model:null,display:bot,friend:null,jet:null,rack:new SteeringPose(),
     farPaint:bot.children[0].children[0].material.uniforms.paintColor.value,
     x:0,y:0,tag:false
   }))
@@ -152,6 +153,7 @@ export async function makeWorld(canvas,dash){
   const traffic=makeTraffic(scene,u,at)
   scene.add(...cars,...bots)
   const cockpit=createCockpit(dash)
+  const rack=new SteeringPose()
   const tmp=new T.Vector3()
   let chaseX=-1.9, yaw=0, tilt=0, elasticity=0
   let w=1,h=1,aspect=1,quality='auto',scale=2.1,dirty=false
@@ -206,7 +208,7 @@ export async function makeWorld(canvas,dash){
   resize()
   window.addEventListener('resize',resize)
   let rear=false,lastWarps=0
-  function pose(model,car,s){
+  function pose(model,car,s,steering){
     const d=car.s-s
     const depth=rear?-d:d
     model.visible=depth>=-15 && depth<300 && car.alive!==false
@@ -216,7 +218,7 @@ export async function makeWorld(canvas,dash){
     model.position.y+=car.airY||0
     model.userData.shadow.visible=!car.airY
     model.rotation.set(Math.atan(tmp.y)+(car.airPitch||0),-Math.atan2(tmp.x,-tmp.z)-(car.yaw||0),0,'YXZ')
-    model.userData.drive(car.steer,car.s/.345,car.brake,car.roll,car.pitch)
+    model.userData.drive(steering?.angle,steering?.frontSpin,car.brake,car.roll,car.pitch,steering?.rearSpin)
   }
   let lastView='',lastRace
   const startPos=new T.Vector3()
@@ -232,6 +234,8 @@ export async function makeWorld(canvas,dash){
     const nextView=menu?'menu':rear?'rear':view
     const warped=lastRace===race&&lastWarps!==(race.warps||0)
     const changed=lastView!==nextView||warped
+    const resetRack=lastRace!==race||warped||menu
+    rack.update(p,dt,resetRack,reduced,race.time,race.setup?.radius)
     if(!menu && (lastRace!==race||warped)){
       launch=!match&&!arcade&&lastView==='menu'&&!fp&&!reduced
       chaseX=p.x
@@ -288,7 +292,7 @@ export async function makeWorld(canvas,dash){
     groundShadow.rotation.set(grade,-p.yaw,0,'YXZ')
     groundShadow.scale.setScalar(1+air*.057)
     groundShadow.material.uniforms.shade.value=1-.138*air
-    hero.userData.drive(p.steer,s/.345,p.brake,p.roll,p.pitch-land*.05)
+    hero.userData.drive(rack.angle,rack.frontSpin,p.brake,p.roll,p.pitch-land*.05,rack.rearSpin)
     effects.update(hero,p,dt,fp,reduced,menu,eco,wet)
     driver.visible=shade.visible=menu
     for(let i=0;i<3;i++){
@@ -302,6 +306,7 @@ export async function makeWorld(canvas,dash){
         continue
       }
       const car=driver.remote
+      slot.rack.update(car,dt,resetRack,reduced,race.time)
       const depth=(car.s-s)*u.direction.value
       const dx=Math.abs(car.x-p.x)
       const overlap=Math.abs(depth)<4.4&&dx<1.9&&Math.abs(car.airY-p.airY)<1.2
@@ -309,7 +314,7 @@ export async function makeWorld(canvas,dash){
       const distant=!echo&&depth>(eco?42:78)
       slot.display.visible=false
       const model=slot.display=distant?bots[i]:slot.model
-      if(!overlap&&!behind&&!flicker(car))pose(model,car,s)
+      if(!overlap&&!behind&&!flicker(car))pose(model,car,s,slot.rack)
       if(echo)model.userData.shadow.visible=false
       const noJet=echo||distant||!model.visible||depth<0||!car.nitro
       slot.jet?.update(model,car,dt,false,reduced,noJet,eco,wet)
@@ -343,7 +348,11 @@ export async function makeWorld(canvas,dash){
       elasticity=damp(elasticity,boost,3,dt)
       chaseX=damp(chaseX,p.x,arcade?11:9,dt)
       const look=drifting ? (headingAt(s+20)-headingAt(s))*.41 : 0
-      const nose=drifting ? (fp?p.yaw*.45:p.heading*.28+p.slip*.075)+look : p.yaw*(fp?.47:arcade?.28:.19)
+      // Wrapped body angles can jump by 2π during a full spin. Following
+      // their lateral projection keeps both cameras continuous across it.
+      const body=p.dynamics?Math.sin(p.yaw):p.yaw
+      const slide=p.dynamics?Math.sin(p.slip):p.slip
+      const nose=drifting ? (fp?body*.45:p.heading*.28+slide*.075)+look : body*(fp?.47:arcade?.28:.19)
       yaw=damp(yaw,nose,drifting?8:6,dt)
       tilt=damp(tilt,p.roll,5.5,dt)
       const span=portrait?Math.max(1.18,.715/aspect):1
@@ -386,7 +395,7 @@ export async function makeWorld(canvas,dash){
     lens.draw(scene,camera)
     if(fp){
       if(dash.hidden)cockpit.resize(w,h,devicePixelRatio,quality)
-      cockpit.draw(p.steer,p.v*3.6,p.rpm,p.gear,p.roll*comfort,p.pitch*comfort,emerald,p)
+      cockpit.draw(rack.angle,p.v*3.6,p.rpm,p.gear,p.roll*comfort,p.pitch*comfort,emerald,p)
     }
     dash.hidden=!fp
   }
@@ -429,6 +438,7 @@ export async function makeWorld(canvas,dash){
   return {renderer,draw,customize,markers,adapt,setQuality,report(){
     const {memory,render,programs}=renderer.info
     return {...memory,shaders:programs.length,draws:render.calls,triangles:render.triangles,
+      rackAngle:rack.angle,rackRate:rack.rate,
       resolution:[canvas.width,canvas.height],quality,loadLevel:budget.level,samples:lens.samples()}
   }}
 }

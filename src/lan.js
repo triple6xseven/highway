@@ -4,7 +4,8 @@ import { LanParty, maxDrivers, sendPacket as send } from './party.js'
 
 // Signalling only names a small group of Highway rooms. A matching gateway
 // is a hint, never permission to join. Exchange previews over a direct,
-// host-candidate-only channel, then wait for both players' explicit consent.
+// host-candidate-only channel. A public ride has explicit advance consent
+// for one compatible guest. All standard rooms still require approval.
 const protocol='hw-lan-v1'
 const slots=3
 const offline='Discovery needs internet. Use Hotspot QR for offline play.'
@@ -37,6 +38,7 @@ export class LanLink extends QuickLink {
     if(!this.host||this.closed||!this.lobby)return
     if(this.connected&&(!this.multi||this.party.size>=maxDrivers))return
     const info=this.events.preview()
+    if(info.openRide===1)return this.connected?undefined:{...info,size:1,max:2}
     const arcade=info.rules?.length===-2&&!!this.events.extraRequest
     if(this.connected&&!arcade)return
     return {...info,size:this.party.size,max:arcade?maxDrivers:2}
@@ -103,7 +105,9 @@ export class LanLink extends QuickLink {
     peer.on('open',()=>{
       if(!active())return
       clearTimeout(this.timer)
-      this.timer=setTimeout(()=>this.fail(this.host?'Room expired. Create a new room.':'Search paused. Tap Refresh to look again.'),180000)
+      if(!this.host||this.events.preview?.()?.openRide!==1){
+        this.timer=setTimeout(()=>this.fail(this.host?'Room expired. Create a new room.':'Search paused. Tap Refresh to look again.'),180000)
+      }
       this.events.ready()
       if(this.host)return
       const search=()=>{
@@ -157,13 +161,18 @@ export class LanLink extends QuickLink {
       if(this.host){
         if(msg.type!=='knock'||!msg.data||this.requested===c)return
         if(this.requested){send(c,{type:'busy'});return}
-        if(!this.preview()||(this.connected&&msg.party!==1)){send(c,{type:'deny'});return}
+        const info=this.preview()
+        const open=info?.openRide===1
+        if(!info||(this.connected&&msg.party!==1)||
+          (open&&(msg.party!==1||msg.rideId!==info.rideId||msg.openRide!==1))||
+          (!open&&msg.openRide===1)){send(c,{type:'deny'});return}
         this.requested=c
         entry.driver=msg.data
         entry.multi=msg.party===1&&!!this.events.extraRequest
         clearTimeout(entry.timeout)
         entry.timeout=setTimeout(()=>this.decline(),30000)
-        this.request(msg.data)
+        if(open)this.accept()
+        else this.request(msg.data)
       }else if(!this.requested&&msg.type==='preview'&&msg.data){
         clearTimeout(entry.timeout)
         entry.card=msg.data
@@ -193,7 +202,8 @@ export class LanLink extends QuickLink {
     if(this.host||this.closed||this.requested||this.connected||
       this.connections.get(entry.c.peer)!==entry||!entry.card||!entry.c.open)return false
     this.requested=entry.c
-    if(!send(entry.c,{type:'knock',party:1,data:me})){this.requested=null;return false}
+    const ticket=entry.card.openRide===1?{openRide:1,rideId:entry.card.rideId}:null
+    if(!send(entry.c,{type:'knock',party:1,...ticket,data:me})){this.requested=null;return false}
     clearTimeout(this.timer)
     this.timer=setTimeout(()=>this.fail('No answer. Choose a room to try again.'),33000)
     return true
@@ -250,7 +260,16 @@ export class LanLink extends QuickLink {
     if(this.closed)return
     if(this.host&&entry.seat){
       this.party.links.delete(entry.seat)
-      if(!this.primary)return this.fail('Your friend left the room.')
+      if(!this.primary){
+        if(this.events.vacant&&this.events.preview()?.openRide===1){
+          this.link=null
+          this.connected=false
+          this.events.vacant()
+          this.refreshPreview()
+          return
+        }
+        return this.fail('Your friend left the room.')
+      }
       this.link=this.party.links.get(this.primary)
       this.events.left(entry.seat,this.primary)
       this.refreshPreview()

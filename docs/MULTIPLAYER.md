@@ -1,4 +1,4 @@
-# Multiplayer guide · v6
+# Multiplayer guide · Highway Afterglow
 
 [Play Highway](https://triple6xseven.github.io/highway/) · [All controls](../README.md#controls) · [Verification](#verification)
 
@@ -13,14 +13,26 @@ Use the same build on every device. For an installed PWA, open it online, let th
 | **Hotspot QR** | 2 | A local connection between the phones. Cache the game ahead of time to play offline. |
 | **Ghost · 1 km** | 1 | A local replay or a first attempt. You can run it outside a live room. |
 
-### Wi-Fi LAN
+### Open LAN rides
+
+Under **Online → Wi-Fi LAN**, the host taps **Open Free Roam** or **Open Free Drift**. Driving starts immediately. Choose the world first. To configure traffic and collisions, select Free Roam under Room rules first. A card marked **Open** accepts one compatible nearby guest without a second approval or Ready check. The guest taps **Ride**. Use **Create LAN** below for manual admission or groups of up to four.
+
+The host keeps driving while the app advertises a vacant seat. Joining drivers receive the course seed, rules, time and a bounded host pose. Free Roam places a guest behind the host with temporary protection, excluding the starting offset from travel. Free Drift has no lap limit. Both use Classic and leave solo saves and MMR untouched. Open rides keep no paired distance record. They exchange a local driver ID and paired stats but skip automatic ghost exchange until a normal pairing.
+
+**LAN · Solo** opens a collapsible panel. **Lobby** ends the solo advertisement and returns to room setup. Once joined, **LAN · 2** opens the friend controls and challenges. A guest can tap **Leave ride** to release the seat while the host stays on the road. Choosing **Lobby** together retains the connection and lets the host change rules. Pausing pauses both players.
+
+- Tap **+ Add friend** and accept on the second device. A verified friend can send a short message over the direct link. The last 24 messages stay in memory during the ride. Messages are limited to 120 characters, one per 800 ms. Reconnecting checks possession of the saved friendship key.
+- Offer **1 km**, **3 km** or **Drift**. The other player has 30 seconds to accept. The host then prepares the agreed format. Review the rules, tap **Ready** on the guest device, and start the duel on the host. A declined or expired offer leaves the ride running.
+- Anyone who can reach the open LAN room can take the vacant seat. A local nickname is not a verified identity. Use the manual room when you want to check the joining player first.
+
+### Wi-Fi LAN with approval
 
 1. Open **Online → Wi-Fi LAN**. Pick a nickname of up to 14 characters, a hero and a garage setup. Players see your name, badge, model, paint, rims and stripes.
 2. The host chooses the game format and world, then taps **Create LAN**. Choose **Free Roam** to admit more than one guest. The card shows seats in use, including the host, plus traffic and player collision settings.
 3. Each guest taps the host’s room. The host accepts or declines **one request at a time**. Check the nickname before admitting anyone. A pending request expires after 30 seconds. If another guest is joining, refresh and try again after approval.
 4. When everyone is in, guests tap **Ready**. A lit button means at least one guest is ready. The host waits for **1/1**, **2/2** or **3/3**, then taps **Start ride** or **Start duel**. A guest can tap **Unready** before the start. Reconfirm after changes to the rules or guest list.
 
-The browser checks up to three room slots every eight seconds. Tap the circular arrow to retry immediately. An idle search or a room with no accepted guests expires after three minutes. Refresh a paused search or create a fresh room. Admissions close at the start of a ride. Return to the lobby to admit more drivers. Competitive modes are available when only one guest remains.
+The browser checks up to three room slots every eight seconds. Tap the circular arrow to retry immediately. An idle search or a manual room with no accepted guests expires after three minutes. Refresh a paused search or create a fresh room. Admissions close at the start of a ride. Return to the lobby to admit more drivers. Competitive modes are available when only one guest remains.
 
 ### Short code
 
@@ -105,7 +117,7 @@ LAN and presence data channels use WebRTC without configured ICE servers. The LA
 
 The [host](../src/online.js) admits each guest, assigns a seat and waits for every guest to acknowledge the current rules and match before the countdown. [Crew](../src/crew.js) forwards guest positions through the host using the sender’s assigned seat. Clients run physics at 120 Hz and normally send a car state every 40 ms. The host resolves duel results and optional Free Roam contact. Clients generate traffic locally and adjust timing against the host. A delayed packet can briefly change a remote pose or traffic path.
 
-The v6 feature set uses several independent version identifiers. These are useful when inspecting cached clients.
+The game uses several independent version identifiers. These are useful when inspecting cached clients.
 
 | Feature | Identifier |
 | --- | --- |
@@ -128,6 +140,7 @@ For browser tests, follow the [build and preview steps](../README.md#development
 | `node tests/online.mjs --short` | Pairing through a short code. |
 | `node tests/online.mjs --lan` | Discovery, host approval and a duel. |
 | `node tests/arcade-online.mjs` | Two-driver parking, collision settings, passing and reunion in traffic. |
+| `node tests/open-lan.mjs --lap` | Join a moving host, leave, rejoin, make friends, chat, start a duel and pass a full Free Drift lap. |
 | `node tests/crew.mjs` | Four drivers, manual refresh, readiness, looking back, catching up, shared pause and departures. |
 | `node tests/social.mjs` | Friends, invitations, saved ghosts, MMR and restoring a missing result after reload. |
 

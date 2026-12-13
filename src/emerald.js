@@ -280,8 +280,10 @@ export function createEmerald({ gradient, vertical, radial, shape, arc, box, tex
     grain(c,.046)
   }
   function draw(c, speed, rpm, gear, steer, p) {
-    const rev = Math.max(0, Math.min(9000, Math.round(rpm)))
-    const lit = Math.round(rev / 200)
+    // The 45-segment bar ends at 9,000. Vesper can rev past the last
+    // marking, so only the four-digit field sets the numeric limit.
+    const rev = Math.max(0, Math.min(9999, Math.round(rpm)))
+    const lit = Math.min(45, Math.round(rev / 200))
     if (lit) stamp(c, 17, 81, lit * 8 + 4, 29, -183, -153)
     digits(c, Math.round(speed), 3, -56, -114, 1)
     digits(c, rev, 4, -132, -94, .42, true)

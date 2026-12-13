@@ -1,4 +1,5 @@
 import { createEmerald } from './emerald.js'
+import { columnAngle } from './steering-pose.js'
 
 // The dashboard and rotating leather wheel are baked separately on demand.
 // All instruments use the same local coordinates, in units of 1/200 wheel radius.
@@ -358,7 +359,7 @@ export function createCockpit(canvas) {
     theme = emerald
   }
 
-  function draw(steer, speedKmh, rpm, gear, roll, pitch, emerald = false, player) {
+  function draw(rack, speedKmh, rpm, gear, roll, pitch, emerald = false, player) {
     if (!scale) return
     if (theme !== emerald) bake(emerald)
     c.resetTransform()
@@ -366,10 +367,10 @@ export function createCockpit(canvas) {
     c.translate(cx + Math.max(-16, Math.min(16, 200 * roll)) * scale, cy + Math.max(-14, Math.min(14, 210 * pitch)) * scale)
     c.drawImage(dash, -dash.width / 2, -300 * scale)
     c.scale(scale, scale)
-    if (emerald) digital.draw(c, speedKmh, rpm, gear, steer, player)
+    if (emerald) digital.draw(c, speedKmh, rpm, gear, player?.steer ?? 0, player)
     else instruments(c, speedKmh, rpm, gear)
     c.scale(emerald ? 1.15 : 1, emerald ? 0.84 : 0.88)
-    c.rotate(steer * (emerald ? 0.435 : 0.9))
+    c.rotate(columnAngle(rack, emerald))
     const size = rim.width / scale
     c.drawImage(rim, -size / 2, -size / 2, size, size)
   }

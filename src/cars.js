@@ -1090,15 +1090,20 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
     }
   }
 
-  car.userData.drive = (steer=0, wheelRadians=0, brake=0, roll=0, pitch=0) => {
+  car.userData.drive = (rack=0, frontSpin=0, brake=0, roll=0, pitch=0, rearSpin=frontSpin) => {
     suspension.rotation.z=roll
     suspension.rotation.x=pitch
     material.uniforms.braking.value=brake
     if(!hero) return
     glow.material.opacity=.57+brake*.41
+    // Both front tyres share a turning centre on the rear axle. The wheel
+    // inside the turn takes the sharper angle. Mesh axes are +X and -Z.
+    const turn=Math.tan(rack)
     for(const rim of wheels) {
-      rim.rotation.x=-wheelRadians
-      if(rim.position.z<0) rim.rotation.y=-steer*.36
+      if(rim.position.z<0) {
+        rim.rotation.x=-frontSpin
+        rim.rotation.y=-Math.atan2(turn,1-turn*rim.position.x/2.76)
+      } else rim.rotation.x=-rearSpin
     }
   }
   car.userData.drive()

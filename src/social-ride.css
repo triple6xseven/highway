@@ -1,0 +1,71 @@
+#rideSocial {
+  position:absolute;z-index:3;top:calc(var(--t) + clamp(53px,4vw + 10px,70px));
+  right:var(--r);min-height:44px;padding:0 12px;color:#90ffdc;background:#110d30e6;
+  border:1px solid #6affc69e;border-radius:16px;font-size:13px;font-weight:700
+}
+#rideSocial::before {
+  content:"";width:7px;height:7px;margin-right:7px;border-radius:50%;
+  background:#68ffc0;box-shadow:0 0 10px #53f7ad
+}
+#rideSocial.live {color:#ffd9eb;background:#691951;border-color:#ff72c3}
+#rideSocial.live::before {background:#ff84d2;box-shadow:0 0 12px #f25fca}
+#hud:has(#warp:not([hidden])) #rideSocial {top:calc(var(--t) + clamp(106px,4vw + 63px,123px))}
+#hud:has(#rideSocial:not([hidden])) ~ #fps {top:calc(var(--t) + 115px)}
+#hud:has(#rideSocial:not([hidden])):has(#warp:not([hidden])) ~ #fps {top:calc(var(--t) + 164px)}
+#ridePanel {
+  --edge:max(8px,env(safe-area-inset-top));
+  position:fixed;z-index:10;top:var(--edge);right:max(10px,env(safe-area-inset-right));
+  width:min(336px,calc(100vw - 20px));max-height:calc(100% - var(--edge) - max(env(safe-area-inset-bottom),8px));
+  padding:12px 14px 14px;border:1px solid #b798ef99;border-radius:20px;
+  background:linear-gradient(130deg,#291642fa,#100c2bfa);box-shadow:0 12px 36px #07021d8c;
+  overflow:auto;overscroll-behavior:contain;scrollbar-width:thin
+}
+#ridePanel,#ridePanel * {touch-action:pan-y}
+#ridePanel :is(.rideHead,form,#rideDuels,#rideReply) {display:flex;align-items:center;gap:7px}
+#ridePanel button {
+  min-height:42px;padding:0 11px;background:#ffffff0b;
+  border:1px solid #e6d5ff51;border-radius:12px;font-size:13px;flex:1
+}
+#ridePanel small {color:#baabeb;font-size:11px}
+#ridePanel .rideHead strong {
+  min-width:0;flex:1;unicode-bidi:isolate;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+#ridePanel .rideHead button {flex:none}
+#ridePanel #rideClose {width:42px;padding:0;border-radius:50%}
+#ridePanel :is(#rideSend,#rideAccept,#friendBar button:first-child) {
+  color:var(--mint);background:#144053;border-color:#68dfcba8
+}
+#ridePanel button:active {background:#714a97}
+#ridePanel #friendBar:not(:empty) {margin:8px 0}
+#ridePanel #friendBar button {padding:0 6px}
+#ridePanel #friendBar b {color:#81ffcd;font-size:13px}
+#rideStatus {margin:12px 0 7px}
+#ridePanel #rideMessage {
+  min-width:0;flex:1;min-height:42px;padding:6px 10px;border-radius:12px;border:1px solid #cfb8fa6e;
+  color:#fff;background:#080821a3;font:inherit;font-size:16px;touch-action:pan-x pan-y;
+  user-select:text;-webkit-user-select:text;-webkit-touch-callout:default
+}
+#ridePanel #rideSend {flex:none}
+#rideLog {
+  margin:8px 0;padding:0;max-height:clamp(64px,18vh,152px);list-style:none;
+  overflow:auto;overscroll-behavior:contain;scrollbar-width:thin
+}
+#rideLog li {
+  width:fit-content;max-width:90%;font-size:14px;line-height:1.28;unicode-bidi:isolate;
+  overflow-wrap:anywhere;border-radius:12px;padding:7px 10px;margin:3px 0;background:#4a2d68
+}
+#rideLog .mine {margin-left:auto;background:#17566a;color:#c3fff4}
+
+/* Compact HUD layouts place the score over the same corner as LAN. */
+@media(max-width:670px) and (orientation:portrait) {
+  #hud.slide #rideSocial,#hud.arcade:not(.duel) #rideSocial {top:calc(var(--t) + 122px)}
+  #hud.slide:has(#rideSocial:not([hidden])) #angleMeter {top:calc(var(--t) + 85px)}
+  #hud.slide:has(#rideSocial:not([hidden])) :is(#hint,#pass) {top:calc(var(--t) + 170px)}
+  #hud:is(.slide,.arcade:not(.duel)):has(#rideSocial:not([hidden])) ~ #fps {top:calc(var(--t) + 165px)}
+}
+@media(max-width:670px) and (orientation:landscape) {
+  #hud:has(#rideSocial:not([hidden])) :is(#angleMeter,#flow) {left:50%;right:auto;transform:translateX(-50%)}
+  #hud.slide:has(#rideSocial:not([hidden])) #flow {top:calc(var(--t) + 48px)}
+  #hud.slide:has(#rideSocial:not([hidden])) #angleMeter {top:calc(var(--t) + 73px)}
+  #hud:has(#warp:not([hidden])) #rideSocial {top:calc(var(--t) + 53px);right:calc(var(--r) + 128px)}
+}

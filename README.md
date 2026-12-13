@@ -14,6 +14,7 @@ Open **Online** on each device. Pick a nickname, hero and car. Your paint, rims 
 
 | Mode | Drivers | Goal |
 | --- | --- | --- |
+| **Open Free Roam** or **Open Free Drift** | 1–2 | Start immediately and let a nearby guest drop in. |
 | **Free Roam** over Wi-Fi LAN | 2–4 | Ride together, jump ramps and link passes. Unlimited hits and no finish line. |
 | **Free Roam** over Short code or Hotspot QR | 2 | The same free ride for a pair. |
 | **1 km** or **3 km** | 2 | Cross the line first. Distance decides if both drivers crash out. |
@@ -21,7 +22,13 @@ Open **Online** on each device. Pick a nickname, hero and car. Your paint, rims 
 | **Drift** | 2 | Score the most points in one lap of Switchback. |
 | **Ghost · 1 km** | 1 | Beat the fastest replay saved on this device. |
 
-### Start a group ride
+### Start driving while a friend joins
+
+Choose **Open Free Roam** or **Open Free Drift** in Wi-Fi LAN. One nearby player can tap **Ride** to join you without an approval step. Tap the **LAN** pill while driving to open or collapse the social controls. Add each other to chat, or offer a 1 km, 3 km or Drift duel. Accepting returns you to the rules screen for Ready and Start. **Leave ride** lets a guest go without stopping the host. **Lobby** keeps a pair connected to change rules.
+
+![Two friends chatting and choosing a duel while driving](docs/open-ride.webp)
+
+### Start a group ride with approval
 
 1. Join the same Wi-Fi and keep Highway open. Use **Online → Wi-Fi LAN**. Discovery needs internet. Update every device before pairing.
 2. The host chooses **Free Roam**, the world and the **Traffic** and **Collisions** switches, then taps **Create LAN**. Player contact starts off.
@@ -81,6 +88,8 @@ Tap the world name to cycle through **Sunset Isles**, **Neon Deep** and the sunk
 ![The eight-lane Free Roam route](docs/arcade.webp)
 
 **Race** pits you against three bots. Cruise is automatic. Pass again within nine seconds to build **Flow**. Passes restore 6% nitro, or 22% for a close call. Hit a ramp or a moving carrier to clear traffic. The longest distance wins. Outlast all rivals and keep chasing your personal best.
+
+The cockpit wheel and the visible front wheels share a damped steering animation. During countersteer the animation follows the slide and the inside wheel turns more sharply. **Low motion** removes the extra visual travel.
 
 **Drift** takes you to the 1.68 km Switchback course. Steer into the first right-hander, tap the handbrake, then add gas to hold the slide. Countersteer to catch the rear. Link opposite turns within 1.55 seconds to build up to a 5× multiplier. A wall hit breaks the chain and costs speed. Keep driving.
 

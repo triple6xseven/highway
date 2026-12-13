@@ -24,6 +24,7 @@ export function normalizeAnalog(value) {
 // A lower release threshold prevents jitter when hovering at the dead zone.
 // The gain changes fine control while keeping full travel available at every setting.
 export function analogAxis(raw, previous, dead, gain, curve = 1) {
+  if (!Number.isFinite(raw)) return 0
   const magnitude = Math.abs(raw)
   if (magnitude >= 1) return Math.sign(raw)
   const release = dead * .6
@@ -39,6 +40,7 @@ export function startPad(drag, saved, guide) {
   drag.rangeY = 46 * scale
   if (!saved.analog.fixedPad || drag.burn) return
   const box = guide.getBoundingClientRect()
+  if (!box.width || !box.height) return
   const x = box.left + box.width/2, y = box.top + box.height/2
   // Only a touch within the pinned pad starts offset from neutral.
   if (Math.abs(drag.x-x) <= box.width/2 && Math.abs(drag.y-y) <= box.height/2) {

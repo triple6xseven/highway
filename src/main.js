@@ -1,3 +1,4 @@
+import { placeGuest } from './open-ride.js'
 import { configureDrive, recordStore } from './physics/session.js'
 import { TickClock,stepSeconds,presetName,ruleset } from './physics/version.js'
 import { telemetry } from './physics/telemetry.js'
@@ -73,7 +74,18 @@ const friends=installFriends(saved,{notify,create:()=>room.hostInvite(),join:tok
 const trial=()=>begin(false,null,true,true)
 const ghost=createGhost(saved,notify,trial)
 const room=online(saved,{
-  ghost,friends,
+  ghost,friends,activeRace:()=>race,
+  live(open,match,start){
+    if(open.host&&race.openLAN&&race.seed===open.id){
+      // Attach and detach a guest without touching the host's moving car.
+      race.match=match
+      if(!match){setRear(false);el('warp').hidden=true}
+      sync()
+      room.driveVisible(playing())
+      return
+    }
+    begin(open.rules.length===-1,match,open.rules.length===-2,false,open,start)
+  },
   save,paired:connected=>presence.update(phase,connected),openGarage(){garageFromRoom=true;screenChange('garage')},
   launch(match){begin(match.drift,match,match.arcade)},stop:toRoom,exit:home,finish:duelResults,
   pause,resume,unlock(){radio.unlock();restoreMotion()},available:()=>!!world&&!lost&&!document.hidden,notify
@@ -81,7 +93,7 @@ const room=online(saved,{
 ghost.install()
 const presence=installPresence(friends)
 presence.update(phase)
-const underwater=()=>race.match?.rules.abyss??saved.abyss
+const underwater=()=>race.match?.rules.abyss??race.openLAN?.rules.abyss??saved.abyss
 const workshop=garage(saved,(...args)=>{world?.customize(...args);save()})
 const meter=el('nitro').querySelector('em')
 const amount=el('nitro').querySelector('b')
@@ -154,10 +166,10 @@ function sync(){
   text(el('thumbGuide').lastElementChild,slide&&!analog?'↓ E-brake':'↓ Brake')
   text(el('nitro').querySelector('strong'),slide&&!analog?'E-brake':'Nitro')
   el('nitro').setAttribute('aria-label',slide&&!analog?'Hold handbrake':'Hold for nitro')
-  text(el('home'),match||race.trial?'Lobby':'Save & exit')
+  text(el('home'),race.openLAN&&!match?'End LAN':match||race.trial?'Lobby':'Save & exit')
   text(el('retry'),match?'Lobby':'Race again')
   text(el('back'),match?'Leave room':'Menu')
-  el('restart').hidden=!(slide||wide)||!!match
+  el('restart').hidden=!(slide||wide)||!!match||!!race.openLAN
   el('driftSummary').hidden=!(slide||wide)
   if(wide)text(el('driftSummary'),'Free Roam · Best '+number(recordStore(saved,race).arcadeBest)+' pts · Hits '+race.hits+' · Prisms '+race.prisms+' · Top chain '+race.bestCombo)
   if(slide)text(el('driftSummary'),'Switchback · '+number(race.score)+' pts · Best chain '+number(Math.max(race.bestChain,recordStore(saved,race).driftBest)))
@@ -198,6 +210,7 @@ function sync(){
     text(el('guide'),(control()==='thumb'?'Drag sideways to steer.':'Use the arrows or tilt to steer.')+' Hold E-brake to break rear grip. Use Nitro for extra power.'+
       (coarse?'':' WASD or arrows · Space for E-brake · Shift or N for nitro · F for gas lock · C for camera · Esc to pause.'))
   }
+  if(race.openLAN)text(el('objective'),slide?'Free Drift · Endless laps. Tap LAN for friends and duels.':'Open Free Roam · Tap LAN for friends, messages and duels. Use Lobby to change rules.')
   radio.setTrack(saved.track)
   radio.set(saved.music,saved.effects)
 }
@@ -209,6 +222,7 @@ function screenChange(next){
   presence.update(next,room.paired)
   if(next==='menu')offerSave()
   room.show(next==='room')
+  room.driveVisible(playing())
   input.clear()
   el('menu').hidden=next!=='menu' && next!=='settings'
   el('menu').inert=next!=='menu'
@@ -239,7 +253,7 @@ function clearRun(){
   try{localStorage.removeItem(runKey)}catch{}
 }
 function storeRun(){
-  if(race.match||race.trial||!race.player.alive)return
+  if(race.openLAN||race.match||race.trial||!race.player.alive)return
   const json=checkpoint(race,{flow,combo,sincePass,recordAtStart,abyss:saved.abyss})
   if(json)try{localStorage.setItem(runKey,json);return}catch{}
   notify('Run could not be saved. Check device storage.')
@@ -277,7 +291,7 @@ function continueRun(){
   hud()
 }
 function persist(){
-  if(race.trial)return
+  if(race.trial||race.openLAN)return
   const personal=recordStore(saved,race)
   if(arcade()){
     if(race.score>personal.arcadeBest){personal.arcadeBest=race.score;save()}
@@ -290,24 +304,27 @@ function persist(){
   if(race.match&&!race.match.rules.traffic)return
   if(race.player.s>saved.best){saved.best=race.player.s;save()}
 }
-function begin(slide=false,match=null,wide=false,ghostRun=false){
+function begin(slide=false,match=null,wide=false,ghostRun=false,open=null,start=null){
   if(!world||lost)return
   if(!match)restoreMotion()
   radio.unlock()
-  const seed=ghostRun?314159:match?.id??crypto.getRandomValues(new Uint32Array(1))[0]
+  const seed=ghostRun?314159:open?.id??match?.id??crypto.getRandomValues(new Uint32Array(1))[0]
   assisted=false
   nextCheckpoint=8
-  if(!match&&!ghostRun)clearRun()
-  const rules=ghostRun?{seat:0,traffic:false}:match?{...match.rules,seat:match.seat??(match.host?0:1)}:null
+  if(!open&&!match&&!ghostRun)clearRun()
+  const rules=open?{...open.rules,seat:open.host?0:1}:ghostRun?{seat:0,traffic:false}:match?{...match.rules,seat:match.seat??(match.host?0:1)}:null
   race=wide?new Arcade(seed,saved.variant,rules):slide?new Drift(seed,saved.variant):new Race(seed,saved.variant,rules)
   race.match=match
-  if(!match&&!ghostRun&&(slide||wide)){
+  if(open)race.openLAN=open
+  if(!open&&!match&&!ghostRun&&(slide||wide)){
     configureDrive(race,saved.handling,saved.tuning?.[saved.variant],saved.analog)
   }
   if(ghostRun)ghost.start(race)
-  if(match&&slide)race.player.x=match.host?-1.9:1.9
-  countdown=match?3:0
-  lastHits=lastLink=lap=0
+  if((open||match)&&slide)race.player.x=(open??match).host?-1.9:1.9
+  if(start)placeGuest(race,start)
+  countdown=match&&!open?3:0
+  lastHits=lastLink=0
+  lap=slide?Math.floor(race.player.s/courseLength):0
   lastPass=lastClose=lastLanding=splashUntil=0
   zone=underwater()
   recordAtStart=saved.best
@@ -454,7 +471,7 @@ click('restart',()=>race.trial?trial():begin(drift(),null,arcade()))
 click('online',toRoom)
 click('retry',()=>race.trial?trial():race.match?toRoom():begin())
 click('back',()=>{if(race.trial)toRoom();else if(race.match)room.leave();else home()})
-click('home',()=>race.match||race.trial?toRoom():home())
+click('home',()=>race.openLAN||race.match||race.trial?toRoom():home())
 click('pause',()=>pause())
 click('settings',()=>screenChange('settings'))
 click('close',()=>phase==='pause'?resume():screenChange('menu'))
@@ -505,7 +522,7 @@ for(const id of ['music','effects','meter','smooth','sound'])click(id,()=>{
   if(id==='music'||id==='effects'||id==='sound')radio.unlock()
 })
 window.addEventListener('keydown',e=>{
-  if(e.repeat||e.metaKey||e.ctrlKey||e.altKey)return
+  if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||e.target?.id==='rideMessage')return
   if(phase==='room'){
     if(e.code==='Escape')room.leave()
     return
@@ -581,7 +598,7 @@ function run(dt){
     if(!playing())return
   }
   if(!p.alive){if(!match)finish();return}
-  if(!match&&!race.trial&&race.time>=nextCheckpoint){
+  if(!match&&!race.openLAN&&!race.trial&&race.time>=nextCheckpoint){
     persist()
     storeRun()
     nextCheckpoint=race.time+8
@@ -750,7 +767,7 @@ async function start(){
     setup:race.setup?{name:race.setup.name,preset:race.tune?.preset??'street',grip:race.setup.grip,finalDrive:race.setup.finalDrive}:null,
     metres:race.player.s,x:race.player.x,speed:race.player.v,steer:race.player.steer,flow,air:race.player.airY,jumps:race.player.landings,nitro:race.player.nitro,
     tank:race.player.tank,control:control(),variant:saved.variant,tune:{...saved.tunes[saved.variant]},wet:depthAt(race.player.s,underwater()),world:worldName(worldAt(race.player.s,underwater())),
-    trial:!!race.trial,ghost:!!race.ghost,drivers:race.match?2+(race.match.extras?.length??0):1,
+    openLAN:!!race.openLAN,trial:!!race.trial,ghost:!!race.ghost,drivers:race.match?2+(race.match.extras?.length??0):1,
     arcade:arcade(),assisted,track:saved.track,dashboard:saved.dashboard,lookBack:!!race.lookBack,warps:race.warps??0,skipped:race.skipped??0,controlSize:saved.controlSize,arcadeBest:recordStore(saved,race).arcadeBest,prisms:race.prisms,triples:race.triples,
     drift:drift(),score:race.score,slip:race.player.slip,hits:drift()?race.hits:race.player.hits,duel:!!race.match,
     lives:race.player.lives,shield:race.player.invulnerable,peer:race.match?.friend.nick,remote:race.match?.remoteDistance,

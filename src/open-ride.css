@@ -1,0 +1,18 @@
+#ridePanel #rideLeave {margin-top:12px;width:100%;min-height:38px;color:#ffbfd6}
+#ridePanel #rideSolo {margin:14px 0 2px;color:#ddd5f7;font-size:14px;line-height:1.4}
+#room #format {grid-template-columns:1fr 1fr 1.15fr 1fr 1.35fr}
+#room #format button:last-child {line-height:1.04;white-space:normal}
+#openRides {margin:10px 0 8px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#room #openRides button {color:#bafff7;background:linear-gradient(112deg,#123b50,#26204a);border-color:#58f8ef7a;
+  gap:7px;min-height:44px;font-weight:700;font-size:clamp(12px,3vw,15px);padding:0 6px}
+#room #openRides #openDrift {color:#ffe0f4;background:linear-gradient(112deg,#431b53,#312158);border-color:#fd74c990}
+#openRides button::after {content:'›';font-size:20px;line-height:1;font-style:italic}
+#room #openHint {font-size:12px;line-height:1.3;color:#dfdcfa;text-align:center;margin:0 0 9px}
+#room .nearbyDriver.live {background:linear-gradient(105deg,#172e41,#231a42 72%,#14414c);border-color:#5dffe381;border-left-color:var(--coat)}
+#room #lanHost {line-height:1.15}
+#room .nearbyDriver.live b {font-size:12px}
+@media (max-width:380px){#room #format button {font-size:11px}}
+@media (max-height:430px) and (orientation:landscape){
+  #openRides {margin:6px 0}
+  #room #openRides button {min-height:38px}
+}

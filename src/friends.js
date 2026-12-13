@@ -22,7 +22,7 @@ function button(label,action){
 }
 
 export function installFriends(saved,{notify,create,join,storage}){
-  let loaded=false,pair=null,token
+  let loaded=false,pair=null,token,onPairChange
   const friends=new Map(),nearby=new Map()
   function load(){
     if(loaded||!valid(saved.driverId))return
@@ -49,9 +49,35 @@ export function installFriends(saved,{notify,create,join,storage}){
     if(!ok)notify('Could not send. Check the connection.')
     return ok
   }
+  // A nickname or saved ID alone cannot unlock ride chat. Each new paired
+  // connection must prove possession of the shared friend secret in both directions.
+  function verify(){
+    if(!pair||pair.nonce||!friends.has(pair.id)||!crypto.subtle)return
+    pair.nonce=random()
+    if(!pair.send({type:'friends',action:'verify',request:pair.nonce}))pair.nonce=null
+  }
+  async function checkProof(m,friend){
+    const current=pair
+    if(!crypto.subtle)return
+    if(m.action==='verify'&&!current.answered){
+      current.answered=true
+      const signature=await proof(friend.secret,'ride|'+saved.driverId+'|'+current.id+'|'+m.request)
+      if(current===pair&&friends.get(current.id)===friend){
+        current.send({type:'friends',action:'verified',request:m.request,signature})
+      }
+    }else if(m.action==='verified'&&valid(m.signature)&&m.request===current.nonce&&!current.checked){
+      current.checked=true
+      const expected=await proof(friend.secret,'ride|'+current.id+'|'+saved.driverId+'|'+m.request)
+      if(current===pair&&friends.get(current.id)===friend&&m.signature===expected){
+        current.verified=true
+        controls()
+      }
+    }
+  }
   function add(secret){
     friends.set(pair.id,{id:pair.id,nick:pair.nick,secret})
     pair.incoming=pair.outgoing=null
+    verify()
     notify(pair.nick+' added to friends')
     save()
   }
@@ -61,6 +87,7 @@ export function installFriends(saved,{notify,create,join,storage}){
     if(send('accept',{request:pair.incoming,secret}))add(secret)
   }
   function controls(){
+    onPairChange?.()
     const bar=get('friendBar')
     if(!bar)return
     bar.replaceChildren()
@@ -89,6 +116,11 @@ export function installFriends(saved,{notify,create,join,storage}){
   }
   function forget(friend){
     if(friend.confirm){
+      if(pair?.id===friend.id){
+        if(pair.verified)pair.send({type:'friends',action:'unlink',request:pair.nonce})
+        pair.nonce=null
+        pair.verified=pair.checked=pair.answered=false
+      }
       friends.delete(friend.id)
       save()
     }else{
@@ -150,6 +182,8 @@ export function installFriends(saved,{notify,create,join,storage}){
   }
   return {
     get token(){return token},
+    get mutual(){return !!pair?.verified&&friends.has(pair.id)},
+    observePair(fn){onPairChange=fn},
     pair(id,nick,transport){
       if(!valid(id)||id===saved.driverId||pair&&pair.id!==id)return
       load()
@@ -158,11 +192,18 @@ export function installFriends(saved,{notify,create,join,storage}){
       pair.nick=nick
       const old=friends.get(id)
       if(old&&old.nick!==nick){old.nick=nick;save()}
+      verify()
       controls()
     },
     unpair(){token=pair=null;render()},
     receive(m){
-      if(!pair||friends.has(pair.id)||!valid(m?.request))return
+      if(!pair||!valid(m?.request))return
+      const friend=friends.get(pair.id)
+      if(friend){
+        if(m.action==='unlink'){pair.verified=false;controls()}
+        else return checkProof(m,friend).catch(()=>{})
+        return
+      }
       if(m.action==='request'){
         if(friends.size>=maxFriends){send('decline',{request:m.request});return}
         if(pair.incoming)return

@@ -1,3 +1,7 @@
+import { openCard, openVersion, liveSnapshot, validSnapshot } from './open-ride.js'
+import { installSocialRide } from './social-ride.js'
+import './social-ride.css'
+import './open-ride.css'
 import { worldName,nextWorld } from './districts.js'
 import { Peer } from './peer.js'
 import { LanLink } from './lan.js'
@@ -56,6 +60,11 @@ const markup=`
     <button id="pairMode" data-method="qr">Hotspot QR</button>
   </div>
   <div id="lanPanel" hidden>
+    <div id="openRides">
+      <button id="openRoam">Open Free Roam</button>
+      <button id="openDrift">Open Free Drift</button>
+    </div>
+    <p id="openHint">Drive now · One nearby player can join without approval.</p>
     <div id="lanControls">
       <div><button id="lanRefresh" aria-label="Refresh nearby rooms"><svg viewBox="0 0 24 24"><path d="M20 5v6h-6M4 19v-6h6M20 11a8 8 0 0 0-15-3m-1 5a8 8 0 0 0 15 3"/></svg></button>
         <span><b id="lanState" role="status"></b><small>Same Wi-Fi · Internet for discovery</small></span></div>
@@ -93,7 +102,7 @@ const markup=`
   <footer><button id="abortLink">Back</button><button id="qrInstead">Hotspot QR</button></footer>
 </div>`
 
-export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resume,unlock,available,notify,ghost,friends,paired=()=>{}}){
+export function online(saved,{save,openGarage,launch,stop,live,activeRace,exit,finish,pause,resume,unlock,available,notify,ghost,friends,paired=()=>{}}){
   document.documentElement.style.setProperty('--portrait','url("'+new URL('./zxc.webp',document.baseURI).href+'")')
   const room=document.createElement('section')
   room.id='room'
@@ -120,6 +129,49 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
   const spread=m=>host&&peer?.multi?peer.broadcast(m):send(m)
   const privateSend=seat=>m=>peer?.sendTo(seat,m)===true
   const me=()=>profile({nick:nick.value,hero:saved.hero,variant:saved.variant,...saved.tunes[saved.variant]})
+  let open=null
+  const social=installSocialRide({
+    friends,notify,send:data=>!!match?.openLAN&&send({type:'social',id:match.id,data}),
+    challenge(length){
+      if(!host||!match?.openLAN||![-1,1000,3000].includes(length))return
+      stop()
+      edit({length})
+      notify('Duel agreed · Check the rules, then Ready.')
+    },
+    lobby:stop,leave:()=>close()
+  })
+  function endOpen(){
+    if(!open)return
+    open=null
+    social.reset()
+  }
+  function connectRide(start){
+    const game=new Duel(open.id,rules,host,friend,0,send,()=>{},()=>rtt)
+    game.openLAN=true
+    game.seat=host?0:1
+    game.remoteSeat=host?1:0
+    game.drivers=[game]
+    game.extras=[]
+    if(host&&!send(liveSnapshot(open.id,activeRace())))return close('Could not sync this ride.')
+    match=game
+    live(open,game,start)
+    notify(friend.nick+' joined · Tap LAN for friends and duels')
+  }
+  // Release only the departed guest. The owner keeps driving on the
+  // same timeline and the newly vacant seat becomes discoverable again.
+  function vacant(){
+    clearInterval(timer)
+    friend=match=null
+    records.reset()
+    crew.clear()
+    ghost.disconnect()
+    friends.unpair()
+    paired(false)
+    ready=false
+    social.reset()
+    live(open,null)
+    notify('Guest left · Your ride is open')
+  }
   function sendProfile(){
     const data={type:'profile',arcade:true,friends:true,driverId:records.id,data:me()}
     if(host&&peer?.multi){
@@ -297,7 +349,8 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
     teardown()
     peer?.close()
     peer=null
-    const inGame=!!match
+    const inGame=!!match||!!open
+    endOpen()
     ghost.disconnect()
     friends.unpair()
     invited=null
@@ -314,7 +367,10 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
     rtt=offset=0
     rules=matchRules(saved.rules||{abyss:saved.abyss})
     draw()
-    if(inGame)stop()
+    if(inGame){
+      stop()
+      if(reason)notify(reason)
+    }
     if(method==='lan'&&inside){
       if(reason)nearbyStatus(reason)
       else if(restart)search()
@@ -396,19 +452,29 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
       friendArcade=m.arcade===true
       records.connect(m.driverId,friend.nick,send)
       friends.pair(m.friends?m.driverId:null,friend.nick,send)
-      if(m.friends!==false)ghost.connect(m.driverId,friend,send)
+      if(!open&&m.friends!==false)ghost.connect(m.driverId,friend,send)
+      if(host&&open&&!match){
+        connectRide()
+        return
+      }
       if(incompatible())standDown()
       else draw()
       return
     }
     if(!friend)return
+    if(m.type==='live'&&!host&&open&&!match){
+      if(!validSnapshot(m,open.id)||rules.length!==open.rules.length)return close('This ride has changed. Join again.')
+      connectRide(m)
+      return
+    }
+    if(m.type==='social'&&match?.openLAN&&m.id===match.id){social.receive(m.data);return}
     if(host&&peer?.multi&&from!==peer.primary){
-      if(m.type==='duo'&&!match){crew.members.get(from)?.book?.receive(m);return}
+      if(m.type==='duo'&&(!match||match.openLAN)){crew.members.get(from)?.book?.receive(m);return}
       if(m.type==='friends'||m.type==='ghost')return
     }
     if(m.type==='friends'){friends.receive(m);return}
     if(m.type==='ghost'){ghost.receive(m);return}
-    if(m.type==='duo'&&!match){
+    if(m.type==='duo'&&(!match||match.openLAN)){
       records.receive(m)
       draw()
       return
@@ -451,6 +517,7 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
       const delay=rtt?Math.max(300,Math.min(3500,m.at-offset-now)):2900
       startMatch(m.id,now+delay)
     }else if(m.type==='lobby'&&match&&match.id===m.id){
+      endOpen()
       if(host)spread({type:'lobby',id:m.id})
       records.leaveRide()
       crew.reset()
@@ -559,12 +626,15 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
       const who=profile(info.driver)
       const mode=matchRules(info.rules)
       const arcade=mode.length===-2
-      const format=arcade?'Free Roam '+(info.max===4?Math.min(4,Number(info.size)||1)+'/4':''):mode.length===-1?'Drift':mode.length?mode.length/1000+' km':'Last car'
+      const rolling=openCard(info)
+      const format=rolling?(arcade?'Free Roam · Open':'Free Drift · Open'):arcade?'Free Roam '+(info.max===4?Math.min(4,Number(info.size)||1)+'/4':''):mode.length===-1?'Drift':mode.length?mode.length/1000+' km':'Last car'
       const detail=arcade?'\nTraffic '+(mode.traffic?'on':'off')+' · Collisions '+(mode.collisions?'on':'off'):''
       const button=document.createElement('button')
       button.className='nearbyDriver'
       button.classList.toggle('arcade',arcade)
       button.innerHTML='<i class="pilot"></i><strong></strong><span></span><b>Join ›</b>'
+      button.classList.toggle('live',rolling)
+      if(rolling)button.querySelector('b').textContent='Ride ›'
       showDriver(button,who,format+' · '+worldName(mode.abyss)+detail)
       button.onclick=()=>{
         if(!discovery||peer)return
@@ -574,9 +644,10 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
         invited=null
         clearTimeout(inviteTimer)
         host=false
+        if(rolling)open={id:info.rideId,rules:mode,host:false}
         peer=discovery
         discovery=null
-        waitForLan('Joining '+who.nick,'Waiting for the driver to accept your request.')
+        waitForLan('Joining '+who.nick,rolling?'Matching the road and traffic…':'Waiting for the driver to accept your request.')
       }
       return button
     })
@@ -597,16 +668,22 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
     nearbyStatus('Finding your network…')
     discovery.start(false)
   }
-  function advertise(){
+  function advertise(free=false){
     if(peer||method!=='lan')return
+    const rolling=free===-1||free===-2
     stopSearch()
     unlock()
     update()
     host=true
-    waitForLan('Creating room…','Stay on the same Wi-Fi network as your friend.')
-    const ready=()=>waitForLan('Room open','Ask your friend to open Online → Wi-Fi LAN and tap '+me().nick+'.')
+    if(rolling){
+      rules=matchRules({...rules,length:free})
+      open={id:random(),rules,host:true}
+    }else waitForLan('Creating room…','Stay on the same Wi-Fi network as your friend.')
+    const ready=()=>open?notify('LAN open · One guest can join now'):
+      waitForLan('Room open','Ask your friend to open Online → Wi-Fi LAN and tap '+me().nick+'.')
     peer=makeLink(LanLink,{
-      preview:()=>({driver:me(),rules,invite:friends.token}),
+      preview:()=>open?{driver:me(),rules,openRide:openVersion,rideId:open.id}:{driver:me(),rules,invite:friends.token},
+      vacant,
       extraRequest,joined,left,
       ready,
       request(data){
@@ -618,6 +695,7 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
         card.hidden=false
       }
     })
+    if(rolling)live(open,null)
     peer.start(true)
   }
   function setMethod(next){
@@ -628,7 +706,9 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
     if(next==='lan')search()
   }
   for(const button of get('methods').children)button.onclick=()=>setMethod(button.dataset.method)
-  get('lanHost').onclick=advertise
+  get('openRoam').onclick=()=>advertise(-2)
+  get('openDrift').onclick=()=>advertise(-1)
+  get('lanHost').onclick=()=>advertise()
   const refresh=get('lanRefresh')
   let flashTimer
   refresh.onclick=()=>{
@@ -707,6 +787,10 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
     get paired(){return !!friend},
     get match(){return match},
     enter(){
+      if(open&&!match){
+        endOpen()
+        close(null,false)
+      }else endOpen()
       friends.refresh()
       inside=true
       if(match){
@@ -728,6 +812,12 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
       if(!visible)stopSearch()
     },
     leave,
+    driveVisible(visible){
+      if(!open)return
+      if(visible)social.show(friend?.nick,host)
+      else social.hide()
+      if(host&&!match)peer?.setLobby?.(visible)
+    },
     setPaused(paused){
       if(!match||match.finished)return
       if(paused)records.flush()

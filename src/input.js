@@ -117,7 +117,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     button.oncontextmenu=e=>e.preventDefault()
   }
   window.addEventListener('keydown',e=>{
-    if(!playing()||!bindings[e.code]||e.metaKey||e.ctrlKey||e.altKey)return
+    if(!playing()||!bindings[e.code]||e.metaKey||e.ctrlKey||e.altKey||e.target?.id==='rideMessage')return
     e.preventDefault()
     if(!e.repeat){
       const space=analog()?'handbrake':drift()?'nitro':'brake'
@@ -176,6 +176,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     const modern=analog()
     let sensorTarget=0
     if(enabled&&performance.now()-lastReading<800){
+      if(modern&&!Number.isFinite(sensitivity))sensitivity=100
       sensorTarget=modern?clamp(tilt*sensitivity/1950)
         :clamp(Math.sign(tilt)*Math.max(0,Math.abs(tilt)-1.75)*sensitivity/1950)
     }

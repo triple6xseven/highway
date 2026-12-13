@@ -95,7 +95,7 @@ export class Duel {
     this.animateRemote(race,dt,now)
     for(const entry of this.extras??[])entry.animateRemote(race,dt,now)
     const distance=this.drift?courseLength:this.rules.length
-    const done=!this.arcade&&(!p.alive || (distance>0 && p.s>=distance))
+    const done=!this.openLAN&&!this.arcade&&(!p.alive || (distance>0 && p.s>=distance))
     const value=this.drift?race.score:Math.floor(p.s)
     const state={value,done,alive:p.alive,time:Math.round(race.time*1000)}
     if(!this.mine?.done && (done||now-this.lastSend>=40)){
@@ -122,7 +122,7 @@ export class Duel {
       this.contact.receive(o)
       return
     }
-    if(o.type==='result'&&!this.arcade&&!this.host&&Number.isInteger(o.winner)&&[-1,0,1].includes(o.winner)){
+    if(o.type==='result'&&!this.openLAN&&!this.arcade&&!this.host&&Number.isInteger(o.winner)&&[-1,0,1].includes(o.winner)){
       this.finished=true
       this.onFinish(o.winner===-1?-1:1-o.winner,limit(o.away,0,1e8),limit(o.home,0,1e8))
       return
@@ -130,7 +130,7 @@ export class Duel {
     if(o.type!=='state'||this.theirs?.done||!o.car||!Number.isFinite(o.time)||o.time<(this.theirs?.time??0))return
     const car=pose(o.car,this.arcade)
     const value=this.drift?limit(o.value,0,1e8):Math.floor(car.s)
-    this.theirs={value,done:!this.arcade&&o.done===true,alive:this.arcade||o.alive===true,time:limit(o.time,0,this.arcade?1e15:1e9)}
+    this.theirs={value,done:!this.openLAN&&!this.arcade&&o.done===true,alive:!!this.openLAN||this.arcade||o.alive===true,time:limit(o.time,0,this.arcade?1e15:1e9)}
     if(this.arcade){
       for(const field of ['travel','hits','jumps','points','warps']){
         this.theirs[field]=Math.floor(limit(o[field],0,1e12))
@@ -146,7 +146,7 @@ export class Duel {
   }
 
   check(){
-    if(this.arcade||!this.host||this.finished||!this.mine||!this.theirs)return
+    if(this.openLAN||this.arcade||!this.host||this.finished||!this.mine||!this.theirs)return
     const a=this.mine,b=this.theirs
     let winner=-1
     if(this.drift){
