@@ -9,14 +9,15 @@ export function createEmerald({ gradient, vertical, radial, shape, arc, box, tex
     density = 0
   }
 
-  function bake(bg, rim, half, bottom, scale) {
+  function bake(bg, rim, half, bottom, scale, columnX=0, columnY=0, fullRim=false) {
     density = Math.min(3, Math.max(1.5, scale))
     panel.width = Math.ceil(400 * density)
     panel.height = Math.ceil(148 * density)
     const lcd = panel.getContext('2d')
     lcd.scale(density, density)
     atlas(lcd)
-    dashboard(bg, half, bottom)
+    dashboard(bg, half, bottom, columnX, columnY)
+    if(fullRim)bridge(rim)
     wheel(rim)
   }
 
@@ -169,7 +170,7 @@ export function createEmerald({ gradient, vertical, radial, shape, arc, box, tex
     c.restore()
   }
 
-  function dashboard(c, half, bottom) {
+  function dashboard(c, half, bottom, columnX, columnY) {
     const left=-half-28,right=-left
     // Low bonnet, reflected sky and the two A-pillars framing the road.
     shape(c,`M${left} -73 Q0 -186 ${right} -73 V30 H${left}Z`,
@@ -209,7 +210,9 @@ export function createEmerald({ gradient, vertical, radial, shape, arc, box, tex
     shape(c,'M-236 -151 L-210 -179 H210 L236 -151',null,'#b4ecd4',1.8)
     shape(c,'M-247 -23 L-227 -155 -208 -173 H208 L227 -155 247 -23',null,'#080c14',5)
     face(c)
-    // The column sits below the speed readout so it stays legible at lock.
+    c.save()
+    c.translate(columnX,columnY)
+    if(columnX)c.scale(.67,.67)
     arc(c,0,77,102,radial(c,0,74,45,103,'#05080f','#182331','#080b11'))
     for(const side of [-1,1]){
       c.save()
@@ -221,7 +224,23 @@ export function createEmerald({ gradient, vertical, radial, shape, arc, box, tex
       text(c,side===1?'+':'−',171,-27,18,mint)
       c.restore()
     }
+    c.restore()
     grain(c,.038)
+  }
+
+  // A continuous top grip for thumb rotation on the touch version of the yoke.
+  function bridge(c){
+    c.save()
+    c.lineCap='round'
+    const hoop='M-176 -59 C-124 -220 124 -220 176 -59'
+    shape(c,hoop,null,'#030910',40)
+    shape(c,hoop,null,vertical(c,-196,-82,'#819795','#284140','#0b1720','#1b2b37'),34)
+    shape(c,'M-165 -56 C-117 -209 117 -209 165 -56',null,'#07151c',6)
+    c.setLineDash([4,3])
+    shape(c,'M-166 -56 C-117 -207 117 -207 166 -56',null,'#60eeab',1.45)
+    c.setLineDash([])
+    shape(c,'M-8 -198H8L7 -163H-7Z',vertical(c,-197,-166,'#e5fff7','#6dffba','#258561'))
+    c.restore()
   }
 
   function wheel(c) {
@@ -287,7 +306,8 @@ export function createEmerald({ gradient, vertical, radial, shape, arc, box, tex
     if (lit) stamp(c, 17, 81, lit * 8 + 4, 29, -183, -153)
     digits(c, Math.round(speed), 3, -56, -114, 1)
     digits(c, rev, 4, -132, -94, .42, true)
-    digits(c, gear, 1, 84, -98, .81)
+    if(p?.reverse)text(c,'R',95,-78,33,mint)
+    else digits(c, gear, 1, 84, -98, .81)
     const tank = Math.max(0, Math.min(10, Math.round((p?.tank ?? 1) * 10)))
     if (tank) stamp(c, 124, 122, tank * 9, 12, -136.7, -54, .68)
     if (p?.nitro > .2) box(c, -136, -46, 60, 2, '#57fffa')

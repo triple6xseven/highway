@@ -30,7 +30,7 @@ const clamp=T.MathUtils.clamp
 const tint=[0x4cd5fa,0xffbb33,0xc17afa]
 const damp=T.MathUtils.damp
 
-export async function makeWorld(canvas,dash){
+export async function makeWorld(canvas,dash,rim){
   const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'})
   const [art, islands, {instance}]=await Promise.all([
     new T.TextureLoader().loadAsync('./zxc.webp'),
@@ -164,7 +164,7 @@ export async function makeWorld(canvas,dash){
   }
   const traffic=makeTraffic(scene,u,at,visibility)
   scene.add(...cars,...bots)
-  const cockpit=createCockpit(dash)
+  const cockpit=createCockpit(dash,rim)
   const rack=new SteeringPose()
   const tmp=new T.Vector3()
   let chaseX=-1.9, yaw=0, tilt=0, elasticity=0
@@ -239,6 +239,7 @@ export async function makeWorld(canvas,dash){
   const startPos=new T.Vector3()
   let startAngle=0,startFov=0,startX=.5,startHorizon=0,startSun=0,launch=false
   function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null){
+    if(rim)rim.visible=false
     visibility.update(dt,quality,budget.level)
     if(race.city&&!menu){
       cityView3D??=makeCityView(u,lens,camera,cockpit,dash,visibility)
@@ -534,7 +535,7 @@ export async function makeWorld(canvas,dash){
   }
   return {renderer,draw,customize,markers,adapt,setQuality,setRange,report(){
     const {memory,render,programs}=renderer.info
-    return {...memory,drawDistance:visibility.report(),shaders:programs.length,draws:render.calls,triangles:render.triangles,
+    return {...memory,wheel:rim?.report(),drawDistance:visibility.report(),shaders:programs.length,draws:render.calls,triangles:render.triangles,
       rackAngle:rack.angle,rackRate:rack.rate,
       resolution:[canvas.width,canvas.height],quality,loadLevel:budget.level,samples:lens.samples()}
   }}

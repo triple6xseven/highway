@@ -24,6 +24,7 @@ import { installHearts } from './hearts.js'
 import { Radio } from './audio.js'
 import { garage,models } from './garage.js'
 import { depthAt,worldAt,worldName,nextWorld,magicAt } from './districts.js'
+import { RimInput } from './rim-input.js'
 import { createInput } from './input.js'
 
 import { Arcade } from './arcade.js'
@@ -90,12 +91,20 @@ for(const [id,title] of Object.entries(channelLabels)){
 }
 radio.setMix(saved.levels)
 const playing=()=>phase==='drive'
-const control=()=>motion||saved.useMotion?'motion':saved.control
+const wheel=new RimInput()
+if(!['left','right','center'].includes(saved.wheelSide))saved.wheelSide=coarse&&!saved.analog?.leftHanded?'right':'left'
+if(!['thumb','touch','wheel'].includes(saved.control))saved.control='thumb'
+const choice=()=>{
+  if(motion||saved.useMotion)return 'motion'
+  if(coarse&&saved.control==='thumb'&&!saved.keepThumb&&saved.view==='cockpit')return 'wheel'
+  return saved.control
+}
+const control=()=>choice()==='wheel'&&(saved.view!=='cockpit'||race.lookBack)?'thumb':choice()
 const drift=()=>race instanceof Drift
 const arcade=()=>race instanceof Arcade
 let assisted=false,nextCheckpoint=0,dirtyFrame=true
 const roster=installRoster(el('hud'),saved,save)
-const input=createInput(playing,notify,on=>{motion=saved.useMotion=on;save();sync()},()=>race.player,control,()=>drift()||!!race.city,arcade,()=>race.handling||'classic',saved)
+const input=createInput(playing,notify,on=>{motion=saved.useMotion=on;save();sync()},()=>race.player,control,()=>drift()||!!race.city,arcade,()=>race.handling||'classic',saved,wheel)
 installAnalog(saved,save)
 function restoreMotion(){
   if(!motion&&saved.useMotion)input.motion(true)
@@ -196,6 +205,20 @@ function applyPhysics(preset){
   storeRun()
   sync()
 }
+function cameraControls(){
+  const fp=saved.view==='cockpit'&&!race.lookBack
+  const mode=control()
+  wheel.side=saved.wheelSide
+  wheel.enabled=fp&&(mode==='thumb'||mode==='wheel')
+  wheel.clean=mode==='wheel'
+  el('hud').classList.toggle('cockpit',fp)
+  el('hud').dataset.control=mode
+  el('arrows').hidden=el('pedals').hidden=mode==='thumb'||mode==='wheel'
+  el('thumbGuide').hidden=mode!=='thumb'||fp
+  el('wheelGuide').hidden=choice()!=='wheel'
+  el('padLabel').hidden=choice()!=='thumb'
+  el('speed').hidden=fp
+}
 function sync(){
   const slide=drift(),wide=arcade(),match=race.match
   dirtyFrame=true
@@ -257,20 +280,18 @@ function sync(){
     match?'Outdistance your friend. Your cars can pass through each other. Pausing stops both cars.':'Race three rivals or pick Free Roam for eight lanes, hills and unlimited hits. Tap the drivers to hide the standings.')
   text(el('best'),distance(recordStore(saved,{handling:saved.handling==='classic'?null:saved.handling}).best))
   for(const id of ['music','effects','smooth','meter'])el(id).setAttribute('aria-pressed',String(saved[id]))
-  for(const id of ['quality','drawDistance','controls','track','dashboard']){
+  for(const id of ['quality','drawDistance','controls','track','dashboard','wheelSide']){
     for(const button of el(id).children){
-      const value=id==='controls'?control():saved[id]
+      const value=id==='controls'?choice():saved[id]
       button.setAttribute('aria-pressed',String(button.dataset.value===value))
     }
   }
   el('sensor').hidden=!motion
   text(el('route').querySelector('span'),worldName(saved.abyss))
-  el('hud').dataset.control=control()
-  el('arrows').hidden=el('pedals').hidden=control()==='thumb'
-  el('thumbGuide').hidden=control()!=='thumb'
+  cameraControls()
   el('sensitivity').value=saved.sensitivity
   text(el('camera').querySelector('b'),saved.view==='chase'?'Chase':'Cockpit')
-  text(el('steering').querySelector('b'),control()==='motion'?'Motion':control()==='thumb'?'Thumb':'Arrows')
+  text(el('steering').querySelector('b'),({motion:'Motion',thumb:'Thumb',wheel:'Wheel',touch:'Arrows'})[choice()])
   el('steering').querySelector('use').setAttribute('href',control()==='motion'?'#i-phone':'#i-wheel')
   const audible=!saved.muted&&(saved.music||saved.effects)
   el('sound').querySelector('use').setAttribute('href',audible?'#i-sound':'#i-muted')
@@ -319,6 +340,9 @@ function sync(){
     text(el('objective'),'Drive anywhere. Hold brake at rest to reverse. Tap the district name to change spots. Retry spot returns to the approach.')
     text(el('thumbGuide').firstElementChild,'↑ Gas')
   }
+  const handbrakeOnly=slide&&!analog
+  text(el('wheelGuide'),'Turn the rim to steer. Hold for gas, pull in to brake'+(handbrakeOnly?' and pull to the hub while turning for E-brake.':' and push out for nitro.')+' Lift to '+(analog||wide?'coast':'release')+'. Chase view uses Thumb.')
+  if(choice()==='wheel')text(el('guide'),el('wheelGuide').textContent)
   radio.setTrack(saved.track)
   radio.set(!saved.muted&&saved.music,!saved.muted&&saved.effects)
 }
@@ -628,6 +652,7 @@ function finish(){
   screenChange('results')
 }
 function camera(){
+  input.changeView()
   setRear(false)
   saved.view=saved.view==='chase'?'cockpit':'chase'
   save()
@@ -636,11 +661,12 @@ function camera(){
 let rearTouch=null
 function setRear(on){
   const active=!!(playing()&&(race.match?.arcade||race.city)&&on)
+  if(!!race.lookBack!==active)input.changeView()
   if(race.city)race.lookBack=active
   if(race.match?.arcade)race.updateRear(active)
   el('rear').setAttribute('aria-pressed',String(active))
   el('rearLabel').hidden=!active
-  el('speed').hidden=saved.view==='cockpit'&&!active
+  cameraControls()
 }
 const rearButton=el('rear')
 rearButton.onpointerdown=e=>{
@@ -730,6 +756,12 @@ for(const button of el('handlingMode').children)button.onclick=()=>{
   save()
   sync()
 }
+for(const button of el('wheelSide').children)button.onclick=()=>{
+  saved.wheelSide=button.dataset.value
+  saved.view='cockpit'
+  save()
+  sync()
+}
 for(const button of el('dashboard').children)button.onclick=()=>{
   saved.dashboard=button.dataset.value
   saved.view='cockpit'
@@ -747,6 +779,9 @@ for(const button of el('track').children)button.onclick=()=>{
 el('sensitivity').oninput=e=>{saved.sensitivity=+e.target.value;save()}
 for(const button of el('controls').children)button.onclick=()=>{
   const mode=button.dataset.value
+  input.clear()
+  if(mode==='wheel')saved.view='cockpit'
+  if(mode!=='motion')saved.keepThumb=mode==='thumb'
   if(mode!=='motion'){saved.control=mode;save()}
   input.motion(mode==='motion')
 }
@@ -1013,8 +1048,8 @@ function hud(){
   if(race.city){
     text(el('cityStop').firstElementChild,zones[race.district].name)
     if(match)text(el('rival').querySelector('b'),Number.isFinite(match.gap)?distance(match.gap):'…')
-    hint.hidden=p.v>6||splashUntil>race.time
-    if(!hint.hidden)text(hint,p.reverse?'Reverse · Gas to stop':p.s<1?'Slide up for gas · Hold brake to reverse':'Hold brake to reverse')
+    hint.hidden=p.v>6||splashUntil>race.time||wheel.id!==null
+    if(!hint.hidden)text(hint,p.reverse?'Reverse · Gas to stop':wheel.clean?'Turn the rim · Pull in to brake':!coarse?'W for gas · Hold S to reverse':p.s<1?'Slide up for gas · Hold brake to reverse':'Hold brake to reverse')
     return
   }
   if(match?.mine?.done){
@@ -1022,6 +1057,11 @@ function hud(){
     hint.hidden=false
     el('pass').hidden=true
     text(hint,'Waiting for '+match.friend.nick+' · '+metric(match.theirs?.value??0,slide))
+    return
+  }
+  if(wheel.clean){
+    hint.hidden=p.s>25||wheel.id!==null||!!countdown||splashUntil>race.time
+    if(!hint.hidden)text(hint,slide&&!race.handling?'Turn the rim · Pull in for E-brake':'Turn the rim · In to brake · Out for nitro')
     return
   }
   if(slide){
@@ -1069,7 +1109,7 @@ function animate(now){
 async function start(){
   offerSave()
   sync()
-  world=await makeWorld(el('canvas'),el('dash'))
+  world=await makeWorld(el('canvas'),el('dash'),wheel)
   workshop.refresh()
   world.setQuality(saved.quality,true)
   world.setRange(saved.drawDistance)

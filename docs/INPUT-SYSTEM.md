@@ -4,6 +4,10 @@ Select Classic, Sport or Pro in Settings. Solo Race, Free Roam and Drift also al
 
 ## Thumb
 
+In **Wheel** the cockpit reports the projected rim in CSS pixels. A pointer captures that ellipse at first contact. The input adapter unwraps successive polar angles, ignores rotation inside the hub and rebases immediately at either lock. A 68° arc gives full steering. Walking the finger inward changes throttle to coast and then braking. Extending to 132% of the starting radius activates nitro with a separate release threshold. A deep inward pull with steering uses the existing drift handbrake option. Pointer loss, blur, camera changes and resizing clear the gesture.
+
+One pointer controls the visible column directly. The front tyres continue to obey the selected car, speed sensitivity and countersteer settings. On release the wheel blends back to the physical rack over 180 ms. The two sides and Center apply to both dashboards. Narrow screens put the rim below the instruments. The four small analog dials show throttle, brake, slip and nitro. The explicit Wheel setting restores Thumb in chase view. A separate Thumb selection retains the pad in cockpit view.
+
 Start a drag anywhere clear of a button. In Sport and Pro, move sideways to steer, up to feed in throttle and down to brake. Diagonal movement controls both axes independently. At the end of travel the neutral point follows your finger, so moving back immediately starts to unwind the steering. Lift to coast. Gas lock keeps the throttle open until you brake or use the handbrake.
 
 Hold Nitro explicitly. You can start a steering drag from Nitro or hold it with a second finger. Hold E-brake to release rear grip. Slide upward while holding a pedal button to ease off. Full release takes 60 CSS pixels.

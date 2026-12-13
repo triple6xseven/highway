@@ -159,6 +159,8 @@
           <div class="switches"><button id="smooth">Low motion</button><button id="meter">FPS</button></div>
           <small>Cockpit dashboard</small>
           <div class="group" id="dashboard" role="group" aria-label="Cockpit dashboard"><button data-value="classic">Classic</button><button data-value="emerald">Emerald</button></div>
+          <small>Wheel position</small>
+          <div class="group" id="wheelSide" role="group" aria-label="Wheel position"><button data-value="left">Left</button><button data-value="center">Center</button><button data-value="right">Right</button></div>
           <small>Audio</small>
           <button id="muteAll" aria-pressed="false">Mute all</button>
           <div class="switches"><button id="music">Music</button><button id="effects">Effects</button></div>
@@ -167,7 +169,8 @@
         </div>
         <div>
           <small>Steering</small>
-          <div class="group" id="controls"><button data-value="thumb">Thumb</button><button data-value="touch">Arrows</button><button data-value="motion">Motion</button></div>
+          <div class="group" id="controls"><button data-value="thumb">Thumb</button><button data-value="wheel">Wheel</button><button data-value="touch">Arrows</button><button data-value="motion">Motion</button></div>
+          <p id="wheelGuide" hidden>Turn the rim to steer. Hold for gas, pull in to brake and push out for nitro. Lift to coast. Chase view uses Thumb.</p>
           <label id="padLabel" for="controlSize">Thumb size <input id="controlSize" type="range" min="90" max="400" step="5"><output id="padValue"></output></label>
           <div id="sensor" hidden>
             <label>Sensitivity<input id="sensitivity" type="range" min="55" max="170" step="5"></label>

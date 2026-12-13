@@ -24,7 +24,7 @@ export function thumbSteer(target,car){
 }
 
 export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>false,arcade=()=>false,
-  getHandling=()=>'classic',saved={}){
+  getHandling=()=>'classic',saved={},wheel=null){
   const analog=()=>{
     const preset=getHandling()
     return preset==='sport'||preset==='pro'
@@ -35,6 +35,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   const stick=document.getElementById('stick')
   let drag=null, target=null
   function move(e){
+    if(wheel?.id===e.pointerId)return wheel.move(e.pointerId,e.clientX,e.clientY,saved.analog,drift())
     if(!drag||drag.id!==e.pointerId)return
     if(analog())return movePad(drag,e.clientX,e.clientY,saved.analog,stick,drift())
     const dx=e.clientX-drag.x, up=drag.y-e.clientY
@@ -55,7 +56,16 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     stick.classList.toggle('hot',drag.burn||(drift()?up< -32:up>=44))
   }
   hud.addEventListener('pointerdown',e=>{
-    if(!playing()||e.button!==0||getMode()!=='thumb'||drag||e.target.closest('.tools, #roster'))return
+    if(!playing()||e.button!==0||drag||wheel?.id!=null||e.target.closest('.tools, #roster'))return
+    if(!e.target.closest('button')&&wheel?.begin(e.pointerId,e.clientX,e.clientY,saved.analog,drift())){
+      e.preventDefault()
+      target=null
+      stick.hidden=true
+      hud.classList.add('gripping')
+      hud.setPointerCapture(e.pointerId)
+      return
+    }
+    if(getMode()!=='thumb')return
     const burn=!!e.target.closest('#nitro')
     if(!burn&&e.target.closest('button'))return
     e.preventDefault()
@@ -69,6 +79,11 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   })
   hud.addEventListener('pointermove',move)
   for(const event of ['pointerup','pointercancel','lostpointercapture'])hud.addEventListener(event,e=>{
+    if(wheel?.id===e.pointerId){
+      wheel.cancel()
+      hud.classList.remove('gripping')
+      return
+    }
     if(drag?.id!==e.pointerId)return
     if(event==='pointerup')move(e)
     target=analog()||drift()||arcade()?null:targetLane(target)
@@ -92,6 +107,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   function down(action){return pressure(action)>0}
   function clear(){
     held.clear()
+    if(wheel){wheel.cancel();hud.classList.remove('gripping')}
     drag=target=null
     stick.hidden=true
     filtered=0
@@ -182,31 +198,39 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     }
     filtered+=(sensorTarget-filtered)*(1-Math.exp(-dt*17))
     const manual=Number(down('right'))-Number(down('left'))
+    const rim=wheel?.id!=null?wheel:null
     if(modern){
       const options=saved.analog
-      const pedal=drag?.pedal??0
-      axes.steer=manual||(drag?.steer??analogAxis(filtered,axes.steer,options.deadZone,options.steerSensitivity,options.steerCurve))
+      const pedal=rim?.pedal??drag?.pedal??0
+      axes.steer=manual||(rim?.steer??drag?.steer??analogAxis(filtered,axes.steer,options.deadZone,options.steerSensitivity,options.steerCurve))
       axes.throttle=Math.max(pressure('gas'),pedal)
       axes.brake=Math.max(pressure('brake'),-pedal)
-      axes.handbrake=Math.max(pressure('handbrake'),drag?.handbrake??0)
-      axes.nitro=!!drag?.burn||down('nitro')
+      axes.handbrake=Math.max(pressure('handbrake'),rim?.handbrake??drag?.handbrake??0)
+      axes.nitro=!!rim?.burn||!!drag?.burn||down('nitro')
       return axes
     }
     if(manual||getMode()!=='thumb')target=null
-    const up=drag?.up??0
+    const up=rim?rim.pedal*26:drag?.up??0
     if(drift()){
-      state.steer=manual||(drag?.steer??filtered)
-      state.nitro=!!drag?.burn||down('nitro')||up<=-32
+      state.steer=manual||(rim?.steer??drag?.steer??filtered)
+      state.nitro=rim?.handbrake>.3||!!drag?.burn||down('nitro')||up<=-32
       state.brake=down('brake')||(up< -12&&up> -32&&!state.nitro)
       state.boost=down('gas')||up>=14
       return state
     }
     const steer=arcade()?drag?.steer:target!=null?thumbSteer(target,getPlayer()):null
-    state.steer=manual||(steer??filtered)
+    state.steer=manual||(rim?.steer??steer??filtered)
     state.brake=down('brake')||up< -22
-    state.nitro=(down('nitro')||up>=44||!!drag?.burn)&&!state.brake
+    state.nitro=(down('nitro')||up>=44||!!drag?.burn||!!rim?.burn)&&!state.brake
     state.boost=down('gas')||up>=14||state.nitro
     return state
   }
-  return {clear,motion,recenter,sample}
+  function changeView(){
+    // Release just the pointer so switching the camera keeps held keys alive.
+    if(wheel){wheel.cancel();hud.classList.remove('gripping')}
+    drag=target=null
+    stick.hidden=true
+  }
+  window.addEventListener('resize',changeView)
+  return {clear,motion,recenter,sample,changeView}
 }

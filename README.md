@@ -136,7 +136,9 @@ See [the track and input verification notes](docs/TOUGE.md) for the geometry, co
 
 ## Controls
 
-**Thumb** is the default. Drag diagonally to steer and work the pedals together. Lift to settle into the nearest lane in Race. Free Roam and Drift use direct steering. Adjust **Thumb size** from 90% to 400% in settings. The ring and action buttons have screen-dependent limits so they leave room to drive.
+**Wheel** lets you drive from the cockpit with no floating pad or pedal buttons. On touchscreens it takes over when switching from the default Thumb setup to Cockpit. You can also tap **Settings → Steering → Wheel**. Hold the rim to accelerate, turn it with one finger, slide toward the hub to brake and push outward for nitro. In Classic Drift, pull to the hub while turning for the handbrake. Lift to release. Choose **Wheel position → Left, Center or Right**. Emerald adds a top grip for a continuous arc. Selecting **Thumb** explicitly keeps the pad in Cockpit. You can still grab the visible rim.
+
+**Thumb** is the default chase control. Drag diagonally to steer and work the pedals together. Lift to settle into the nearest lane in Race. Free Roam and Drift use direct steering. Adjust **Thumb size** from 90% to 400% in settings. The ring and action buttons have screen-dependent limits so they leave room to drive.
 
 Tap the **drivers icon** or a standings row to hide the list. Tap the icon again to reopen it. The list sorts by live progress and keeps the final distance of a crashed driver. A temporary hit and a permanent crash have different indicators.
 

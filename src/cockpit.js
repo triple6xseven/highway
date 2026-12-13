@@ -154,12 +154,7 @@ function instrumentHood(c) {
       arc(c, x, y, 20, '#192126')
       arc(c, x, y, 16, ivory, 1.6, 3.4, 5.9)
       arc(c, x, y, 16, scarlet, 3, 5.5, 5.9)
-      text(c, ['OIL', '°C', 'V', 'FUEL'][j + (side + 1)], x, y + 9, 6)
-      c.save()
-      c.translate(x, y)
-      c.rotate(side * (0.3 + j * 0.48))
-      box(c, -1, -15, 2, 18, scarlet)
-      c.restore()
+      text(c, ['GAS', 'BRAKE', 'SLIP', 'N₂O'][j + (side + 1)], x, y + 9, 6)
     }
   }
 }
@@ -184,7 +179,7 @@ function vents(c, x, count) {
   c.restore()
 }
 
-function dashboard(c, halfWidth, bottom) {
+function dashboard(c, halfWidth, bottom, columnX, columnY) {
   const left = -halfWidth - 32
   const width = -left * 2
   // The bonnet catches a thin line of sunset beyond the windshield seal.
@@ -219,7 +214,9 @@ function dashboard(c, halfWidth, bottom) {
     arc(c, x, 55, 24, vertical(c, 29, 79, '#3e4345', '#121619'))
     arc(c, x, 55, 26, scarlet, 4, 3.3 + i, 3.46 + i)
   }
-  instrumentHood(c)
+  c.save()
+  c.translate(columnX,columnY)
+  if(columnX)c.scale(.77,.77)
   arc(c, 0, 36, 90, vertical(c, -53, 56, '#24292c', '#040508'))
   for (const side of [-1, 1]) {
     c.save()
@@ -230,6 +227,8 @@ function dashboard(c, halfWidth, bottom) {
     for (let j = 0; j < 4; j++) box(c, 218 + j * 5, -8, 2, 30, '#101316')
     c.restore()
   }
+  c.restore()
+  instrumentHood(c)
   grain(c, 0.044)
 }
 
@@ -307,7 +306,17 @@ function needle(c, x, value) {
   c.restore()
 }
 
-function instruments(c, speed, rpm, gear) {
+function instruments(c, speed, rpm, gear, player) {
+  // Secondary instruments are live, too. The scale of the slip dial is 45°.
+  for(let i=0;i<4;i++){
+    const amount=i===0?player?.boost:i===1?player?.brake:i===2?Math.abs(player?.slip||0)*4/Math.PI:player?.tank
+    const a=3.4+2.5*Math.max(0,Math.min(1,amount||0))
+    c.save()
+    c.translate(i<2?-177:177,i%2?-53:-100)
+    c.rotate(a)
+    box(c,-3,-1,18,2,scarlet)
+    c.restore()
+  }
   needle(c, -dialX, rpm / 9000)
   needle(c, dialX, speed / 320)
   text(c, Math.round(speed), 0, -97, 34, '#ebfff9')
@@ -318,28 +327,52 @@ function instruments(c, speed, rpm, gear) {
   }
 }
 
-export function createCockpit(canvas) {
+export function createCockpit(canvas, touch) {
   const c = canvas.getContext('2d')
   const dash = document.createElement('canvas')
   const rim = document.createElement('canvas')
   const digital = createEmerald({ gradient, vertical, radial, shape, arc, box, text, grain })
   let scale = 0, cx, cy, clearFrom, theme
+  let columnX=0,columnY=0,rimScale=1,cssX=1,cssY=1,side,clean
 
   function resize(width, height, dpr = 1, quality = "auto") {
     // Keep a single set of bounded surfaces, independent of graphics preset history.
     const ratio = Math.min(dpr, quality==='ultra'?3:2, Math.sqrt((quality==='ultra'?3400000:1500000) / Math.max(1, width * height)))
     const w = Math.max(1, Math.round(width * ratio)), h = Math.max(1, Math.round(height * ratio))
-    if (scale && canvas.width === w && canvas.height === h) return
+    cssX=width/w
+    cssY=height/h
+    if (scale && canvas.width === w && canvas.height === h && side===touch?.side) return
     if (canvas.width !== w) canvas.width = w
     if (canvas.height !== h) canvas.height = h
     cx = w / 2
     const radius = Math.min(0.318 * h, 0.418 * w)
     cy = h * 0.665 + radius * 0.88
     scale = radius / 200
-    clearFrom = Math.max(0, Math.floor(cy - scale * 327))
-    theme = undefined
+    layout()
   }
 
+  function layout(){
+    side=touch?.side
+    clean=touch?.clean
+    const half=cx/scale,sign=side==='right'?1:side==='left'?-1:0
+    const h=canvas.height
+    const stacked=half<436
+    cy=h*.665+scale*176
+    if(stacked&&sign){
+      // A portrait phone has no room beside the dials. Put the grips
+      // below them and bias the hub towards the chosen hand.
+      cy=Math.min(cy,h-205*scale)
+      columnX=sign*half*.336
+      columnY=128
+      rimScale=.78
+    }else{
+      columnX=sign*Math.min(477,(half+217)*.5)
+      columnY=sign?-29:0
+      rimScale=sign?Math.min(.94,Math.max(.61,(half-194)/400)):1
+    }
+    clearFrom=Math.max(0,Math.floor(cy-scale*327))
+    theme=undefined
+  }
   function bake(emerald) {
     const w = canvas.width, h = canvas.height
     dash.width = Math.ceil(w + 52 * scale)
@@ -350,10 +383,10 @@ export function createCockpit(canvas) {
     const fg = rim.getContext('2d')
     fg.setTransform(scale, 0, 0, scale, rim.width / 2, rim.height / 2)
     if (emerald) {
-      digital.bake(bg, fg, cx / scale, (h - cy) / scale, scale)
+      digital.bake(bg, fg, cx / scale, (h - cy) / scale, scale,columnX,columnY,clean)
     } else {
       digital.release()
-      dashboard(bg, cx / scale, (h - cy) / scale)
+      dashboard(bg, cx / scale, (h - cy) / scale,columnX,columnY)
       wheel(fg)
     }
     theme = emerald
@@ -361,16 +394,25 @@ export function createCockpit(canvas) {
 
   function draw(rack, speedKmh, rpm, gear, roll, pitch, emerald = false, player) {
     if (!scale) return
+    if(side!==touch?.side||clean!==touch?.clean)layout()
     if (theme !== emerald) bake(emerald)
     c.resetTransform()
     c.clearRect(0, clearFrom, canvas.width, canvas.height - clearFrom)
-    c.translate(cx + Math.max(-16, Math.min(16, 200 * roll)) * scale, cy + Math.max(-14, Math.min(14, 210 * pitch)) * scale)
+    const offsetX=cx+Math.max(-16,Math.min(16,200*roll))*scale
+    const offsetY=cy+Math.max(-14,Math.min(14,210*pitch))*scale
+    c.translate(offsetX,offsetY)
     c.drawImage(dash, -dash.width / 2, -300 * scale)
     c.scale(scale, scale)
     if (emerald) digital.draw(c, speedKmh, rpm, gear, player?.steer ?? 0, player)
-    else instruments(c, speedKmh, rpm, gear)
-    c.scale(emerald ? 1.15 : 1, emerald ? 0.84 : 0.88)
-    c.rotate(columnAngle(rack, emerald))
+    else instruments(c, speedKmh, rpm, player?.reverse?'R':gear,player)
+    const sx=(emerald?(columnX?1.04:1.15):1)*rimScale
+    const sy=(emerald?.84:.88)*rimScale
+    c.translate(columnX,columnY)
+    c.scale(sx,sy)
+    const physical=columnAngle(rack,emerald)
+    const angle=touch?touch.project((offsetX+columnX*scale)*cssX,(offsetY+columnY*scale)*cssY,
+      185*sx*scale*cssX,185*sy*scale*cssY,emerald,physical):physical
+    c.rotate(angle)
     const size = rim.width / scale
     c.drawImage(rim, -size / 2, -size / 2, size, size)
   }

@@ -95,3 +95,11 @@
   #hud[data-control=thumb]:not(.analog) #nitro {transform:scale(min(var(--padScale),1.6))}
   #hud[data-control=thumb]:not(.analog) #speed {left:calc(50% - clamp(0px,(var(--padScale) - 1.24) * 9vw,3.24vw))}
 }
+
+/* The rendered wheel is the hit target. No floating stick or overlaid
+   buttons cover the rim while steering. */
+#hud:is([data-control=wheel],.gripping) :is(#stick,#thumbGuide,#nitro,#autoDrive,#handbrake,#arrows,#pedals) {display:none!important}
+#options #controls button {min-width:0;padding:0 3px}
+#controls [data-value=wheel][aria-pressed=true] {border-color:#ffe296;color:#ffe9ad;background:#473346}
+#wheelGuide {margin:9px 3px 4px;color:#e5defc;font-size:13px;line-height:1.4}
+@media (max-width:380px){#options #controls button {font-size:12px}}
