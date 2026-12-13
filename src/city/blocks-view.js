@@ -1,17 +1,55 @@
 import * as T from 'three'
-import {chunks} from './blocks.js'
+import {chunks,obstacles} from './blocks.js'
 import {wrap,hash,elevation,ramps,rampLevel} from './atlas.js'
 import {environment} from './paving.js'
 
-const fragment=environment+`
+// Both levels converge on the same shaded silhouette. Distant buildings
+// are cheap, opaque and present before a detailed street tile is submitted.
+const skyline=environment+`
+  vec3 skylinePaint(vec3 n,float d){
+    float facing=.48+.14*n.z-.1*n.x+.16*n.y;
+    vec3 base=zenith*.62+vec3(.023,.011,.078)+accent*.065;
+    return mix(base,haze,mix(facing,1.,smoothstep(.59*reach,horizonRange,d)));
+  }
+`
+function distantCity(scene,u){
+  const mat=new T.ShaderMaterial({uniforms:u,vertexShader:`
+    varying vec3 v,n;
+    void main(){
+      v=(instanceMatrix*vec4(position,1.)).xyz;
+      v.xz+=1920.*floor((cameraPosition.xz-instanceMatrix[3].xz)/1920.+.5);
+      n=normal;
+      gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
+    }`,fragmentShader:skyline+`
+    varying vec3 v,n;
+    void main(){
+      float dist=length(v-cameraPosition);
+      if(dist<reach*.55||dissolve(dist,.76*horizonRange,horizonRange))discard;
+      gl_FragColor=sRGBTransferEOTF(vec4(skylinePaint(n,dist),1.));
+    }`})
+  const mesh=new T.InstancedMesh(new T.BoxGeometry(),mat,obstacles.length)
+  mesh.count=0
+  mesh.frustumCulled=false
+  const transform=new T.Matrix4()
+  for(const b of obstacles){
+    if(b.top<5)continue
+    transform.makeScale(b.w*.997,b.h*.998,b.d*.997).setPosition(b.x,b.y+b.h*.5,b.z)
+    mesh.setMatrixAt(mesh.count++,transform)
+  }
+  // Draw last to let the depth buffer reject covered fragments.
+  mesh.renderOrder=3
+  scene.add(mesh)
+}
+const fragment=skyline+`
   varying vec3 v,paint;
+  varying vec2 streetUV;
   flat varying float kind;
   void main(){
     float dist=length(v-cameraPosition);
     vec3 n=normalize(cross(dFdx(v),dFdy(v)));
     vec3 color=paint;
     float light=.54+.3*n.y+.18*n.z-.12*n.x;
-    vec2 wall=vec2(abs(n.z)>.5?v.x:v.z,v.y);
+    vec2 wall=vec2(abs(n.z)>.5?streetUV.x:streetUV.y,v.y);
     float rim=1.-abs(dot(n,normalize(cameraPosition-v)));
     if(kind<.5)color*=light;
     else if(kind<1.5){
@@ -30,7 +68,12 @@ const fragment=environment+`
       color+=vec3(.31,.98,1.)*stripe*(1.-smoothstep(3.,4.,dx));
       color+=vec3(.81,.23,.55)*line(dx-6.57,.14);
     }else color*=light+.13*texture2D(rough,wall/24.).g;
-    gl_FragColor=sRGBTransferEOTF(vec4(fogCity(color,dist),1.));
+    bool structure=kind==1.||kind==4.||kind==0.;
+    float cutoff=structure?reach:.88*reach;
+    if(dissolve(dist,cutoff*.76,cutoff))discard;
+    vec3 silhouette=structure?skylinePaint(n,dist):haze;
+    vec3 lit=mix(color,silhouette,smoothstep(reach*.22,cutoff*.94,dist));
+    gl_FragColor=sRGBTransferEOTF(vec4(lit,1.));
   }
 `
 export class Geometry {
@@ -108,12 +151,15 @@ function jump(m,r){
   m.box(r.x,r.base,r.z,r.w,r.h,.14,0x152151)
 }
 export function makeBlocks(scene,u){
+  distantCity(scene,u)
   const mat=new T.ShaderMaterial({uniforms:u,side:T.DoubleSide,
     vertexShader:`attribute vec4 tint;
       varying vec3 v,paint;
+      varying vec2 streetUV;
       flat varying float kind;
       void main(){
         v=(modelMatrix*vec4(position,1.)).xyz;
+        streetUV=position.xz;
         paint=tint.rgb/255.;
         kind=tint.w;
         gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
@@ -131,6 +177,7 @@ export function makeBlocks(scene,u){
       mesh.box(x,y+7,z,.22,.14,3,side===1?0x48fbff:0xff408e,2)
     }
     const item=new T.Mesh(mesh.finish(),mat)
+    item.geometry.computeBoundingSphere()
     scene.add(item)
     return item
   })
@@ -138,8 +185,10 @@ export function makeBlocks(scene,u){
     for(let i=0;i<chunks.length;i++){
       const c=chunks[i],mesh=list[i]
       const dx=wrap(c.x-p.x),dz=wrap(c.z-p.z)
-      mesh.visible=dx*dx+dz*dz<(u.reach.value+129)**2
-      if(mesh.visible)mesh.position.set(p.x+dx-c.x,0,p.z+dz-c.z)
+      const sphere=mesh.geometry.boundingSphere
+      mesh.position.set(p.x+dx-c.x,0,p.z+dz-c.z)
+      const x=dx+sphere.center.x-c.x,z=dz+sphere.center.z-c.z
+      mesh.visible=x*x+z*z<(u.reach.value+sphere.radius+13)**2
     }
   }
 }

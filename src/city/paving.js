@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {coverageGLSL} from '../visibility.js'
 import {chunks} from './blocks.js'
 import {wrap} from './atlas.js'
 import {reflection} from '../illumination.js'
@@ -21,18 +22,12 @@ const terrain=`
     return sin(u*12.56637)*wave*wave*83.;
   }
 `
-export const environment=`
+export const environment=coverageGLSL+`
   uniform vec3 zenith,haze,accent,marker;
   uniform float clock,submerged,reach,horizonRange,twilight,detail;
   uniform sampler2D rough;
   vec3 fogCity(vec3 c, float range){
     return mix(c,haze,smoothstep(reach*.23,reach*.91,range)*.85+smoothstep(reach*.68,reach,range)*.15);
-  }
-  // Fade fine features into fog without transparency sorting or extra passes.
-  // Interleaved gradient noise is stationary in screen space, including in MSAA.
-  bool dissolve(float distanceM,float start,float end){
-    float fade=smoothstep(start,end,distanceM);
-    return fade>fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
   }
   float line(float d,float w){
     float aa=.001+.62*fwidth(d);

@@ -1,3 +1,4 @@
+import { Visibility,ranges,opacityAt } from './visibility.js'
 import { makeCityView } from './city/view.js'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -42,6 +43,8 @@ export async function makeWorld(canvas,dash){
   const lens=makeLens(renderer)
   const road=surface(scene,instance.exports)
   const {u,at}=road
+  const visibility=new Visibility(u)
+  u.rough.value.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy())
   // Scenery generators scan increasing kilometre marks. Move their starting
   // point back, then translate their offsets to the same signed road coordinates
   // as the cars. The same bridges, islands and gates remain at the same stations.
@@ -51,6 +54,7 @@ export async function makeWorld(canvas,dash){
     function sample(d,x,out){return at(d-offset,x,out)}
     function roadside(d,x,out){return sample(d,x+Math.sign(x)*u.wide.value*7.6,out)}
     roadside.yaw=d=>at.yaw(d-offset)
+    roadside.depth=sample.depth=d=>Math.abs(d-offset)
     return {sample,roadside,from(p,span){
       offset=span
       if(!offset)return p
@@ -60,23 +64,23 @@ export async function makeWorld(canvas,dash){
       return origin
     }}
   }
-  const cityView=scenery(),lifeView=scenery()
+  const cityView=scenery(),lifeView=scenery(),abbeyView=scenery()
   const original=new T.Group(),mountains=new T.Group()
   scene.add(original,mountains)
   let touge,plaza
   const centre=new T.Vector3(),eye=new T.Vector3()
-  const coast=coastline(original,islands.scene,{u,at:cityView.roadside})
+  const coast=coastline(original,islands.scene,{u,at:cityView.roadside,visibility})
   const prisms=makePrisms(scene,u,at)
-  const city=makeArcadeCity(original,u,cityView.sample)
+  const city=makeArcadeCity(original,u,cityView.sample,visibility)
   const sky=makeHorizon(original,u)
-  const districts=makeDistricts(original,u,cityView.roadside,islands.scene.getObjectByName('Palm').geometry)
+  const districts=makeDistricts(original,u,cityView.roadside,islands.scene.getObjectByName('Palm').geometry,visibility)
   const animals=makeFauna(original,u,lifeView.sample)
-  const abbey=makeAbbey(original,u,lifeView.roadside)
+  const abbey=makeAbbey(original,u,abbeyView.roadside)
   const spirits=makeWraiths(original,u,lifeView.roadside)
   const nightFog=new T.Color(0x063452)
   const nightSky=new T.Vector3(.025,.205,.322)
   const effects=makeEffects(scene)
-  const ramps=makeRamps(scene,at)
+  const ramps=makeRamps(scene,at,visibility)
   const skid=makeSkid(scene,at)
   const cars=[makeCar(0xff3721,'hero',0,u)]
   let hero=cars[0]
@@ -158,7 +162,7 @@ export async function makeWorld(canvas,dash){
       mat.uniforms.replay.value=echo?1:0
     }
   }
-  const traffic=makeTraffic(scene,u,at)
+  const traffic=makeTraffic(scene,u,at,visibility)
   scene.add(...cars,...bots)
   const cockpit=createCockpit(dash)
   const rack=new SteeringPose()
@@ -216,15 +220,17 @@ export async function makeWorld(canvas,dash){
   resize()
   window.addEventListener('resize',resize)
   let rear=false,lastWarps=0
-  function pose(model,car,s,steering){
+  function pose(model,car,s,steering,low=0,high=1){
     const d=car.s-s
     const depth=rear?-d:d
-    model.visible=depth>=-15 && depth<300 && car.alive!==false
+    const cover=Math.min(high,opacityAt(depth,visibility.traffic,.73))
+    model.visible=depth>=-15 && cover>low+.001 && car.alive!==false
     if(!model.visible)return
+    model.userData.coverage.set(low,cover)
     at(d,car.x,model.position)
     at(d+1,car.x,tmp).sub(model.position)
     model.position.y+=car.airY||0
-    model.userData.shadow.visible=!car.airY
+    model.userData.shadow.visible=!car.airY&&low===0
     model.rotation.set(Math.atan(tmp.y)+(car.airPitch||0),-Math.atan2(tmp.x,-tmp.z)-(car.yaw||0),0,'YXZ')
     model.userData.drive(steering?.angle,steering?.frontSpin,car.brake,car.roll,car.pitch,steering?.rearSpin)
   }
@@ -233,8 +239,9 @@ export async function makeWorld(canvas,dash){
   const startPos=new T.Vector3()
   let startAngle=0,startFov=0,startX=.5,startHorizon=0,startSun=0,launch=false
   function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null){
+    visibility.update(dt,quality,budget.level)
     if(race.city&&!menu){
-      cityView3D??=makeCityView(u,lens,camera,cockpit,dash)
+      cityView3D??=makeCityView(u,lens,camera,cockpit,dash,visibility)
       lastView='city'
       return cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,quality==='eco'||budget.level>=2)
     }
@@ -306,7 +313,7 @@ export async function makeWorld(canvas,dash){
     u.submerged.value=wet
     u.horizonColor.value.set(.968-.834*wet,.429-.218*wet,.63-.136*wet).lerp(nightSky,magic)
     scene.fog.color.copy(skyFog).lerp(deepFog,wet).lerp(nightFog,magic)
-    scene.fog.far=course?214:338-108*wet
+    scene.fog.far=course?visibility.valley*.95:visibility.road*(.98-.19*wet)
     if(course){
       scene.fog.color.setHex(0x443965)
       u.horizonColor.value.set(.266,.223,.397)
@@ -316,18 +323,18 @@ export async function makeWorld(canvas,dash){
     u.lift.value=air
     road.update(s,seed,drifting,arcade,rear,course)
     u.plaza.value=showMeet&&s<230?1:0
-    if(showMeet&&s<40)plaza??=makeMeetPlaza(original,at)
+    if(showMeet&&s<(rear?251:40))plaza??=makeMeetPlaza(original,at)
     plaza?.(showMeet,s,rear,!!studio)
     prisms(race,arcade&&!rear)
     skid(p,dt,wet,!warped&&(drifting||arcade||!!match),eco,reduced)
     if(!course){
-      const skyline=cityView.from(p,rear?(eco?180:290):0)
+      const skyline=cityView.from(p,rear?visibility.road:0)
       const local=lifeView.from(p,rear?(eco?127:157):0)
       city(skyline,arcade,eco,reduced)
       coast(skyline.s,seed,menu,eco,abyss)
       districts(skyline,abyss,menu,eco)
       animals(local,Math.max(0,wet-magic),eco,menu)
-      abbey(local,magic,eco,menu)
+      abbey(abbeyView.from(p,rear?visibility.abbey:0),magic,eco,menu,visibility.abbey)
       spirits(local,magic,eco,menu)
     }
     ramps(race,menu,wet,rear)
@@ -362,13 +369,17 @@ export async function makeWorld(canvas,dash){
       const dx=Math.abs(car.x-p.x)
       const overlap=Math.abs(depth)<4.4&&dx<1.9&&Math.abs(car.airY-p.airY)<1.2
       const behind=!studio&&arcade&&!fp&&depth< -3.85&&dx<2.06
-      const distant=!echo&&depth>(eco?42:78)
-      slot.display.visible=false
-      const model=slot.display=distant?bots[i]:slot.model
-      if(!overlap&&!behind&&!flicker(car))pose(model,car,s,slot.rack)
-      if(echo)model.userData.shadow.visible=false
-      const noJet=echo||distant||!model.visible||depth<0||!car.nitro
-      slot.jet?.update(model,car,dt,false,reduced,noJet,eco,wet)
+      const detail=echo?1:opacityAt(depth,60+50*visibility.factor,.68)
+      const close=slot.model,far=bots[i]
+      close.visible=far.visible=false
+      slot.display=detail>=.5?close:far
+      if(!overlap&&!behind&&!flicker(car)){
+        if(detail>.001)pose(close,car,s,slot.rack,0,detail)
+        if(detail<.999)pose(far,car,s,slot.rack,detail)
+      }
+      if(echo)close.userData.shadow.visible=false
+      const noJet=echo||detail<.5||!close.visible||depth<0||!car.nitro
+      slot.jet?.update(close,car,dt,false,reduced,noJet,eco,wet)
     }
     traffic(race.traffic,p,menu,eco,arcade,rear,race.rearTraffic)
     let targetX=.5, horizon=.406
@@ -517,9 +528,13 @@ export async function makeWorld(canvas,dash){
       label.style.transform='translate('+slot.x+'px,'+slot.y+'px) translate(-50%,-100%)'
     }
   }
-  return {renderer,draw,customize,markers,adapt,setQuality,report(){
+  function setRange(mode){
+    visibility.mode=ranges.includes(mode)?mode:'auto'
+    dirty=true
+  }
+  return {renderer,draw,customize,markers,adapt,setQuality,setRange,report(){
     const {memory,render,programs}=renderer.info
-    return {...memory,shaders:programs.length,draws:render.calls,triangles:render.triangles,
+    return {...memory,drawDistance:visibility.report(),shaders:programs.length,draws:render.calls,triangles:render.triangles,
       rackAngle:rack.angle,rackRate:rack.rate,
       resolution:[canvas.width,canvas.height],quality,loadLevel:budget.level,samples:lens.samples()}
   }}

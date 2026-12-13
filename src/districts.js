@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {fadeBatch,put,flush} from './visibility.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 const {smoothstep}=T.MathUtils
@@ -78,7 +79,7 @@ function crest(){
   return g
 }
 const base=`
-  uniform float clock,submerged,nitro,detail;
+  uniform float clock,submerged,nitro,detail,roadRange;
   uniform vec3 horizonColor;
   uniform sampler2D rough;
   varying vec2 coord;
@@ -112,7 +113,7 @@ function shader(u,body,offset=''){
     void main(){
       vec3 color=vec3(0.);
       ${body}
-      float haze=smoothstep(33.,325.,depth);
+      float haze=smoothstep(33.,roadRange,depth);
       gl_FragColor=sRGBTransferEOTF(vec4(mix(color,horizonColor,haze),1.));
     }`})
 }
@@ -136,7 +137,7 @@ const water=`
 `
 
 
-export function makeDistricts(scene,u,at,palmGeometry){
+export function makeDistricts(scene,u,at,palmGeometry,visibility){
   const pools=[]
   function batch(geometry,material,count){
     const mesh=new T.InstancedMesh(geometry,material,count)
@@ -144,10 +145,10 @@ export function makeDistricts(scene,u,at,palmGeometry){
     mesh.count=0
     mesh.frustumCulled=false
     scene.add(mesh)
-    pools.push(mesh)
+    pools.push(fadeBatch(mesh))
     return mesh
   }
-  const palms=batch(palmGeometry,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}),25)
+  const palms=batch(palmGeometry,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}),54)
   const rings=batch(portal(),new T.MeshBasicMaterial({vertexColors:true}),5)
   const cliffs=batch(basalt(),shader(u,`
     vec3 n=normalize(normalV);
@@ -157,10 +158,10 @@ export function makeDistricts(scene,u,at,palmGeometry){
     float terrace=smoothstep(.115,.24,vLocal.y);
     color=mix(color,vec3(.045,.15,.27)+lit*vec3(.07,.26,.23),terrace);
     color+=vec3(.03,.61,.89)*smoothstep(.213,.231,vLocal.y);
-  `),45)
+  `),52)
   const falls=batch(curtain(),shader(u,water+`
     if(foam+.2<abs(coord.x-.5)*.98)discard;
-  `,`p.x+=.027*sin(clock*1.1+coord.y*6.28);`),44)
+  `,`p.x+=.027*sin(clock*1.1+coord.y*6.28);`),52)
   const waves=batch(crest(),shader(u,water+`
     float lip=texture2D(rough,vec2(coord.x*.31+clock*.009,.0)).g;
     float froth=texture2D(rough,coord*vec2(.76,.19)+vec2(0.,-.06*clock)).g;
@@ -195,7 +196,7 @@ export function makeDistricts(scene,u,at,palmGeometry){
     color+=glow*(smoothstep(.937,.96,edge)+step(.982,coord.y));
     color+=vec3(.83,.38,.84)*bars(facade.y,.966,.034)*.48;
     color+=glow*exp(-abs(coord.y-.86)*47.);
-  `),260)
+  `),544)
   const billboards=batch(new T.BoxGeometry(1,1,.28),shader(u,`
     vec2 p=coord-.5;
     vec3 glow=mix(vec3(1.,.028,.45),vec3(.11,.91,1.),step(.0,center.x));
@@ -206,30 +207,32 @@ export function makeDistricts(scene,u,at,palmGeometry){
     color+=glow*bars(chevrons,.37,.31)*(1.-smoothstep(.352-aa,.352+aa,frame));
     color+=glow*(1.-smoothstep(.028-aa,.028+aa,abs(frame-.452)));
     color+=glow*nitro*.33;
-  `),54)
+  `),75)
   const bubbles=batch(new T.IcosahedronGeometry(1,0),shader(u,`
     vec3 n=normalize(normalV);
     color=mix(vec3(.086,.38,.68),vec3(.37,1.,1.),1.-abs(n.z));
     color+=vec3(.8,.19,.41)*pow(max(0.,n.y),5.);
-  `),220)
+  `),242)
   const obj=new T.Object3D()
-  function place(mesh,d,x,y,w,h=w,l=w,yaw=0){
-    if(d< -42||d>318||mesh.count>=mesh.instanceMatrix.count)return
+  function place(mesh,d,x,y,w,h=w,l=w,yaw=0,end=visibility.road,gain=1){
+    const depth=at.depth(d)
+    if(d< -42||depth>=end||mesh.count>=mesh.instanceMatrix.count)return
     at(d,x,obj.position)
     obj.position.y+=y
     obj.scale.set(mesh===rings&&u.wide.value?w*1.85:w,h,l)
     obj.rotation.y=yaw+at.yaw(d)
     obj.updateMatrix()
-    mesh.setMatrixAt(mesh.count++,obj.matrix)
+    put(mesh,obj.matrix,depth,end,gain)
   }
   return function update(p,abyss,menu,eco){
     const s=p.s
     for(const pool of pools)pool.count=0
     const t=u.clock.value
-    const end=eco?214:308
-    const high=u.detail.value>0
-    const ultra=u.detail.value>1
-    for(let i=Math.floor((s-42)/35);i*35<s+end;i++){
+    const end=visibility.road
+    const middle=smoothstep(visibility.detail,.05,.95)
+    const high=menu?1:smoothstep(visibility.detail,1.05,1.95)
+    const ultra=smoothstep(visibility.detail,2.05,2.95)
+    for(let i=Math.floor((s-42)/35);i*35<s+end+15;i++){
       const d=i*35-s
       const wet=depthAt(i*35,abyss)
       const neon=weight(i*35,abyss,1)
@@ -238,21 +241,22 @@ export function makeDistricts(scene,u,at,palmGeometry){
         const n=hash(index+4)
         if(wet>.2){
           const rise=smoothstep(neon,.1,.97)
-          for(let j=0;rise>0&&j<(eco?3:ultra?9:6);j++){
+          for(let j=0;rise>0&&j<(ultra?9:middle?6:3);j++){
+            const alpha=j<3?1:j<6?middle:ultra
             const rand=hash(index+j*31)
             const x=sign*(19+rand*19+j*6)
             const height=(14+hash(index+j*41)*56)*rise
             const width=3+rand*8
             const z=d+hash(index+31*j)*34
-            place(towers,z,x,height*.5-6,width,height,width*.84)
-            place(towers,z,x,height-6,width*.29,rand*16,width*.42)
+            place(towers,z,x,height*.5-6,width,height,width*.84,0,end,alpha)
+            place(towers,z,x,height-6,width*.29,rand*16,width*.42,0,end,alpha)
             if(j===0||j===2)place(billboards,z-width*.44-.1,x,height*.53-5,width*.58,Math.min(height*.49,16),1)
           }
-          if(d<150){
+          if(at.depth(d)<190){
             for(let j=0;j<(eco?6:14);j++){
               const ht=(hash(index*11+j)*20+t*1.75)%22
               const x=sign*(9.6+hash(index*7+j)*6)+.8*Math.sin(ht)
-              place(bubbles,d+j*2,x,ht-1,.035+.126*hash(index*3+j))
+              place(bubbles,d+j*2,x,ht-1,.035+.126*hash(index*3+j),undefined,undefined,0,158)
             }
           }
         }
@@ -264,11 +268,11 @@ export function makeDistricts(scene,u,at,palmGeometry){
           const radius=7+hash(index+13)*7
           place(cliffs,z,x,h,radius,radius*.92,radius*.76)
           place(cliffs,z+3,x+radius*.42,h-2,radius*.54,radius*.87,radius*.46)
-          if(!eco||z<140)place(palms,z,x-1,h+.16*radius,1.05)
-          if(high||menu){
-            place(palms,z+2,x+radius*.42,h+.2*radius,.76,.76,.76,2.4)
-            place(palms,z,x-radius*.52,h+.19*radius,.56,.56,.56,1.7)
-            place(cliffs,z+5,x-1.25*radius,h*.74,radius*.21,radius*.47,radius*.27)
+          place(palms,z,x-1,h+.16*radius,1.05,1.05,1.05,0,169+visibility.factor*242)
+          if(high){
+            place(palms,z+2,x+radius*.42,h+.2*radius,.76,.76,.76,2.4,end,high)
+            place(palms,z,x-radius*.52,h+.19*radius,.56,.56,.56,1.7,end,high)
+            place(cliffs,z+5,x-1.25*radius,h*.74,radius*.21,radius*.47,radius*.27,0,end,high)
           }
           for(let k=0;k<3;k++){
             const dx=(k-1)*radius*.29
@@ -282,9 +286,6 @@ export function makeDistricts(scene,u,at,palmGeometry){
     for(const trigger of [start+470,start+1260,start+2100,start+cycle+470]){
       for(let j=-1;j<=1;j++)place(rings,trigger-s+j*7.5,0,0,1)
     }
-    for(const pool of pools){
-      pool.visible=pool.count>0
-      if(pool.visible)pool.instanceMatrix.needsUpdate=true
-    }
+    for(const pool of pools)flush(pool)
   }
 }

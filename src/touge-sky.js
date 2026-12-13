@@ -87,7 +87,7 @@ export function passSky(parent,u) {
     g.setAttribute('position',new T.Float32BufferAttribute(points,3))
     g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
     g.setIndex(face)
-    const m=new T.Mesh(g,new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,fog:false}))
+    const m=new T.Mesh(g,new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,fog:false,depthWrite:false}))
     m.renderOrder=-10+l
     layers.push(m)
     parent.add(m)

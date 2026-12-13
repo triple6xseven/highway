@@ -1,3 +1,4 @@
+import {fadeBatch,put,flush} from './visibility.js'
 import { curvatureAt } from './drift-track.js'
 import { depthAt } from './districts.js'
 import * as T from 'three'
@@ -9,7 +10,7 @@ function batch(scene,geometry,capacity,material){
   mesh.count=0
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   scene.add(mesh)
-  return mesh
+  return fadeBatch(mesh)
 }
 
 function hash(n){
@@ -60,14 +61,14 @@ function landmark(kind){
   return mergeGeometries(parts)
 }
 
-export function coastline(scene,assets,{u,at}){
+export function coastline(scene,assets,{u,at,visibility}){
   const matrix=new T.Object3D()
   const lit=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
-  const palm=batch(scene,assets.getObjectByName('Palm').geometry,72,lit)
+  const palm=batch(scene,assets.getObjectByName('Palm').geometry,96,lit)
   const lamps=batch(scene,landmark('lamp'),26,lit)
   const gates=batch(scene,landmark('gate'),28,lit)
   const bridges=batch(scene,landmark('bridge'),6,lit)
-  const marker=batch(scene,new T.BoxGeometry(.15,.43,.24),138,
+  const marker=batch(scene,new T.BoxGeometry(.15,.43,.24),182,
     new T.MeshBasicMaterial({color:0xffe7a9}))
   const wing=lit.clone()
   wing.onBeforeCompile=shader=>{
@@ -81,7 +82,7 @@ export function coastline(scene,assets,{u,at}){
         transformed.y+=max(0.,position.z-2.)*.19*sin(phase-position.z);
       `)
   }
-  const rays=batch(scene,assets.getObjectByName('Manta').geometry,6,wing)
+  const rays=batch(scene,assets.getObjectByName('Manta').geometry,10,wing)
   const signs=batch(scene,new T.PlaneGeometry(5,1.58),65,new T.ShaderMaterial({
     uniforms:u,side:T.DoubleSide,
     vertexShader:`
@@ -106,15 +107,16 @@ export function coastline(scene,assets,{u,at}){
       }`
   }))
   const props=[palm,lamps,gates,bridges,marker,rays,signs]
-  function place(mesh,d,x,y,scale,angle=0,roll=0){
-    if(d< -28 || d>353 || mesh.count>=mesh.instanceMatrix.count)return
+  function place(mesh,d,x,y,scale,angle=0,roll=0,end=visibility.road,gain=1){
+    const depth=at.depth(d)
+    if(d< -28||depth>=end||mesh.count>=mesh.instanceMatrix.count)return
     at(d,x,matrix.position)
     matrix.position.y+=y
     matrix.rotation.set(0,angle+at.yaw(d),roll,'YXZ')
     matrix.scale.setScalar(scale)
     if(u.wide.value&&(mesh===gates||mesh===lamps||mesh===bridges))matrix.scale.x*=1.87
     matrix.updateMatrix()
-    mesh.setMatrixAt(mesh.count++,matrix.matrix)
+    put(mesh,matrix.matrix,depth,end,gain)
   }
   // Fireflies glint in the sea mist. They share one wrap-around volume.
   const positions=new Float32Array(330*3)
@@ -147,7 +149,7 @@ export function coastline(scene,assets,{u,at}){
   return function update(s,seed,menu,eco,abyss){
     for(const mesh of props)mesh.count=0
     motes.visible=!eco
-    const end=eco ? 230 : 350
+    const end=visibility.road
     if(u.circuit.value){
       for(let i=Math.floor((s-12)/8);i*8<s+184;i++){
         const d=i*8-s
@@ -160,7 +162,7 @@ export function coastline(scene,assets,{u,at}){
         matrix.rotation.set(0,at.yaw(d)+sign*1.03,0)
         matrix.scale.set(sign,1,1)
         matrix.updateMatrix()
-        signs.setMatrixAt(signs.count++,matrix.matrix)
+        put(signs,matrix.matrix,at.depth(d),184)
       }
     }
     for(let i=Math.floor((s-15)/5.5);i*5.5<s+end;i++){
@@ -187,25 +189,26 @@ export function coastline(scene,assets,{u,at}){
           const size=i<3 ? (side>0 ? .98:1.13) : .59+hash(key+5)*.81
           place(palm,depth-s,side*(9.53+hash(key+8)*1.1),-.8,size,
             i===1 ? (side>0?Math.PI:0):hash(key+6)*6.28,side*.075)
-          if(hash(key+2)>.5 && (!eco || d<115))
-            place(palm,depth-s+6,side*11,-1,size*.75,hash(key+7)*6.28)
+          if(hash(key+2)>.5)
+            place(palm,depth-s+6,side*11,-1,size*.75,hash(key+7)*6.28,0,124+visibility.factor*270)
         }
       }
     }
     if(!menu){
-      const school=Math.floor((s+338)/465)
-      const d=school*465+70*hash(seed+school)-s
-      const dir=school%2 ? 1:-1
       const wave=u.flow.value
-      for(let i=0;i<3;i++){
-        place(rays,d+18*i,dir*(d*.34-23+i*6),17+3*Math.sin(u.clock.value*.54+i)-i*1.9,
-          2.75-i*.58,dir*1.35,.17*Math.cos(u.clock.value*.61+i))
+      for(let school=Math.floor((s-96)/465);school*465<s+end;school++){
+        const d=school*465+70*hash(seed+school)-s
+        const dir=school%2?1:-1
+        for(let i=0;i<3;i++){
+          place(rays,d+18*i,dir*(d*.34-23+i*6),17+3*Math.sin(u.clock.value*.54+i)-i*1.9,
+            2.75-i*.58,dir*1.35,.17*Math.cos(u.clock.value*.61+i))
+        }
       }
       if(wave>.01){
         const x=(91*(1.-wave)-24)+11*Math.sin(u.clock.value*.32)
-        for(let i=0;i<3;i++)place(rays,48+13*i,x-i*6,12+Math.sin(u.clock.value+i)+i*3.4,1.35-i*.19,-.46,.22)
+        for(let i=0;i<3;i++)place(rays,48+13*i,x-i*6,12+Math.sin(u.clock.value+i)+i*3.4,1.35-i*.19,-.46,.22,end,Math.min(1,wave*4))
       }
     }
-    for(const mesh of props)mesh.instanceMatrix.needsUpdate=true
+    for(const mesh of props)flush(mesh)
   }
 }

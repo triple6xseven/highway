@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {fadeBatch,put,flush} from './visibility.js'
 
 // All pieces are authored in metres. Bake their colours and lamp circuits
 // into the geometry so an entire viaduct costs one instanced draw.
@@ -136,7 +137,7 @@ function atlas(){
   return map
 }
 
-export function makeArcadeCity(scene,u,at){
+export function makeArcadeCity(scene,u,at,visibility){
   const uniforms={
     clock:u.clock,magic:u.magic,submerged:u.submerged,horizonColor:u.horizonColor,
     boost:{value:0},calm:{value:0},haze:{value:300},letters:{value:atlas()}
@@ -231,7 +232,7 @@ export function makeArcadeCity(scene,u,at){
     mesh.count=0
     mesh.visible=mesh.frustumCulled=false
     scene.add(mesh)
-    pools.push(mesh)
+    pools.push(fadeBatch(mesh))
     return mesh
   }
   const deck=batch(flyover(),shade,3)
@@ -241,13 +242,18 @@ export function makeArcadeCity(scene,u,at){
   const plateInfo=new T.InstancedBufferAttribute(new Float32Array(4*8),4)
   plates.geometry.setAttribute('board',plateInfo.setUsage(T.DynamicDrawUsage))
   const transform=new T.Object3D(),base=new T.Vector3()
-  function place(mesh,x,y,z,yaw=0,w=1,h=1,reverse=false){
+  let depth
+  function anchor(d){
+    depth=at.depth(d)
+    at(d,0,base)
+  }
+  function place(mesh,x,y,z,yaw=0,w=1,h=1,reverse=false,gain=1){
     const c=Math.cos(yaw),s=Math.sin(yaw)
     transform.position.set(base.x+c*x+s*z,base.y+y,base.z-s*x+c*z)
     transform.rotation.y=reverse?yaw+Math.PI:yaw
     transform.scale.set(w,h,1)
     transform.updateMatrix()
-    mesh.setMatrixAt(mesh.count++,transform.matrix)
+    put(mesh,transform.matrix,depth,visibility.road,gain)
   }
   return function update(player,enabled,eco,reduced){
     if(!enabled){
@@ -255,7 +261,8 @@ export function makeArcadeCity(scene,u,at){
       return
     }
     const s=player.s
-    const end=eco?198:317
+    const end=visibility.road
+    const regular=T.MathUtils.smoothstep(visibility.detail,.03,.96)
     uniforms.haze.value=end
     uniforms.boost.value=reduced?0:player.nitro||0
     uniforms.calm.value=Number(reduced)
@@ -263,7 +270,7 @@ export function makeArcadeCity(scene,u,at){
     for(let i=Math.max(0,Math.floor((s-250)/350));i*350<s+end;i++){
       const d=161+350*i+48*Math.sin(i*9.137)-s
       if(d< -27||d>end)continue
-      at(d,0,base)
+      anchor(d)
       const yaw=.122*Math.sin(i*2.7+.61)
       const y=13.1+(i%3)*1.44
       place(deck,0,y,0,yaw)
@@ -271,35 +278,33 @@ export function makeArcadeCity(scene,u,at){
         const row=(i*3+(side<0?0:1))%destinations.length
         plateInfo.setXYZW(plates.count,row,side>0?1:0,0,0)
         place(plates,side*8,y-2.16,4.52,yaw,11.52,2.52)
-        const n=eco?6:10
+        const n=10
         const speed=(side>0?19:24)*(reduced?.65:1)
         for(let j=0;j<n;j++){
+          if(!regular&&j%2)continue
           const phase=(j+.21*Math.sin(j*23+side*7))*152/n
           const x=((phase+u.clock.value*speed+152+i*61+3*side)%152-76)*side
-          place(cars,x,y,side*1.74,yaw,1,1,side<0)
+          place(cars,x,y,side*1.74,yaw,1,1,side<0,j%2?regular:1)
         }
       }
     }
     // Clusters, gaps and stretched intervals give a changing sense of speed.
     for(let i=Math.floor((s-18)/13);i*13<s+end;i++){
       const d=i*13-s
-      if(i<0||i%15>9||eco&&i%2===1)continue
-      at(d,0,base)
-      for(const side of sides)place(lights,side*16.72,0,0)
+      if(i<0||i%15>9||!regular&&i%2===1)continue
+      anchor(d)
+      for(const side of sides)place(lights,side*16.72,0,0,0,1,1,false,i%2?regular:1)
     }
     const km=Math.max(1,Math.ceil((s-18)/1000))
     const d=km*1000-s
     if(d<end){
-      at(d,0,base)
+      anchor(d)
       const side=km%2===0?-1:1
       place(lights,side*18.6,-.36,0)
       plateInfo.setXYZW(plates.count,0,Number(side>0),1,km%10000)
       place(plates,side*18.6,2.37,.64,-side*.29,4.8,1.74)
     }
     if(plates.count)plateInfo.needsUpdate=true
-    for(const mesh of pools){
-      mesh.visible=mesh.count>0
-      if(mesh.visible)mesh.instanceMatrix.needsUpdate=true
-    }
+    for(const mesh of pools)flush(mesh)
   }
 }

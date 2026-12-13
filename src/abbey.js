@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {fadeBatch,put,flush} from './visibility.js'
 
 // Each stone, pointed arch and sheet of glass is baked into the prototype.
 // The glass carries its own local coordinates for the cut lead and tracery.
@@ -224,11 +225,11 @@ export function makeAbbey(scene,u,at){
     const mesh=new T.InstancedMesh(g,material,n)
     mesh.frustumCulled=false
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
-    pools.push(mesh)
+    pools.push(fadeBatch(mesh))
     scene.add(mesh)
     return mesh
   }
-  const nave=batch(basilica(),17),tower=batch(belfry(),49),arch=batch(choir(),3)
+  const nave=batch(basilica(),22),tower=batch(belfry(),52),arch=batch(choir(),4)
   const matrix=new T.Object3D()
   let far=0,lift=0
   function place(mesh,d,x,h,w,yaw,roll=0){
@@ -239,13 +240,13 @@ export function makeAbbey(scene,u,at){
     matrix.scale.setScalar(w)
     if(mesh===arch&&u.wide.value)matrix.scale.x*=1.85
     matrix.updateMatrix()
-    mesh.setMatrixAt(mesh.count++,matrix.matrix)
+    put(mesh,matrix.matrix,at.depth(d),far)
   }
-  return function update(player,strength,eco,menu){
+  return function update(player,strength,eco,menu,range){
     for(const mesh of pools){mesh.count=0;mesh.visible=strength>.002}
     if(strength<=.002)return
     uniforms.strength.value=strength
-    uniforms.range.value=far=eco?165:249
+    uniforms.range.value=far=range
     lift=-53*(1-strength)*(1-strength)
     const s=player.s
     if(menu){
@@ -256,7 +257,7 @@ export function makeAbbey(scene,u,at){
         place(nave,91,side===1?52:side*25,-2,1.43,-side*.45)
       }
     }else{
-      for(let i=Math.floor((s-52)/39);i*39<s+far;i++){
+      for(let i=Math.floor((s-52)/39);i*39<s+far+16;i++){
         for(let side=-1;side<=1;side+=2){
           const d=i*39+side*7-s
           const r=.5+.5*Math.sin(i*19.02+side*3.86)
@@ -270,9 +271,6 @@ export function makeAbbey(scene,u,at){
         if(i%4===2||i%4===-2)place(arch,i*39+15-s,0,0,1,0)
       }
     }
-    for(const mesh of pools){
-      mesh.visible=mesh.count>0
-      if(mesh.visible)mesh.instanceMatrix.needsUpdate=true
-    }
+    for(const mesh of pools)flush(mesh)
   }
 }

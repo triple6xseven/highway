@@ -1,3 +1,4 @@
+import { coverageGLSL } from './visibility.js'
 import { reflection } from './illumination.js'
 import * as T from 'three'
 import { arcadeHeight } from './arcade-track.js'
@@ -55,7 +56,8 @@ const common=`
   }
 `
 
-const roadShader=common+`
+const roadShader=common+coverageGLSL+`
+  uniform float roadRange,valleyRange;
   varying float along;
   uniform float circuit, lapPosition, direction, passRoad, plaza;
   varying vec2 crossSection;
@@ -78,7 +80,13 @@ const roadShader=common+`
     neon+=nitro*(.2+.65*lights)*vec3(.3,.75,1.);
     float deep=submerged;
     neon=mix(neon,vec3(.18,1.,.84),flow*(.63+.32*beat));
-    float fog=smoothstep(52.,mix(350.,228.,passRoad),abs(d));
+    // On a hairpin, a distant station can be right across the valley.
+    float eye=length(local-cameraPosition);
+    float limit=mix(roadRange,valleyRange,passRoad);
+    float dist=mix(abs(d),eye,passRoad);
+    float end=mix(roadRange,442.,passRoad);
+    if(dissolve(abs(d),end*.81,end) || (passRoad>.5 && dissolve(eye,.82*limit,limit)))discard;
+    float fog=smoothstep(52.,.97*limit,dist);
     if(passRoad>.5)neon=mix(vec3(.96,.24,.25),vec3(.39,.75,.99),float(x>0.));
     vec3 col;
     if (a>8.3999+7.6*wide-3.2*passRoad && h>.0001){

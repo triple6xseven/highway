@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {fadeBatch,put,flush} from './visibility.js'
 
 // Vertices are in the frame of the jump lip, with positive Z toward the
 // approaching driver. A single batch contains the deck, trim and running gear.
@@ -113,7 +114,7 @@ function rampGeometry(truck) {
   return geo
 }
 
-export function makeRamps(scene,at) {
+export function makeRamps(scene,at,visibility) {
   const clock={value:0},depthMix={value:0}
   const material=new T.ShaderMaterial({
     uniforms:{clock,depthMix},side:T.DoubleSide,
@@ -144,7 +145,7 @@ export function makeRamps(scene,at) {
     mesh.frustumCulled=false
     mesh.count=0
     scene.add(mesh)
-    return mesh
+    return fadeBatch(mesh)
   })
   const matrix=new T.Matrix4(),lip=new T.Vector3(),foot=new T.Vector3()
   return function update(race,menu,submerged=0,rear=false) {
@@ -154,7 +155,10 @@ export function makeRamps(scene,at) {
     if(!menu)for(const ramp of race.ramps){
       const d=ramp.s-race.player.s
       const depth=rear?-d:d
-      if(depth< -18||depth>289)continue
+      // In a solo Race the safety check schedules a fixed ramp exactly
+      // 206 m ahead. Start its reveal there, even on a long draw setting.
+      const end=race.roads&&!race.duel&&!ramp.truck?205:Math.min(328,visibility.road)
+      if(depth< -18||depth>=end)continue
       const mesh=pools[Number(ramp.truck)]
       if(mesh.count>=mesh.instanceMatrix.count)continue
       at(d,ramp.x,lip)
@@ -162,11 +166,8 @@ export function makeRamps(scene,at) {
       // Shear along the chord to match the road's exact lip and foot.
       const dx=(foot.x-lip.x)/ramp.length,dy=(foot.y-lip.y)/ramp.length
       matrix.set(1,0,dx,lip.x, 0,ramp.height/1.15,dy,lip.y, 0,0,ramp.length/(ramp.truck?12:9),lip.z, 0,0,0,1)
-      mesh.setMatrixAt(mesh.count++,matrix)
+      put(mesh,matrix,depth,end)
     }
-    for(const mesh of pools){
-      mesh.visible=mesh.count>0
-      if(mesh.visible)mesh.instanceMatrix.needsUpdate=true
-    }
+    for(const mesh of pools)flush(mesh)
   }
 }

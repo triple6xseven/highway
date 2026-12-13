@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {opacityAt} from '../visibility.js'
 import {makeAtmosphere} from './air.js'
 import {makeGround} from './paving.js'
 import {makeBlocks} from './blocks-view.js'
@@ -9,7 +10,7 @@ import {makeCar} from '../cars.js'
 import {paints,rims} from '../garage.js'
 import {SteeringPose} from '../steering-pose.js'
 
-export function makeCityView(u,lens,camera,cockpit,dash){
+export function makeCityView(u,lens,camera,cockpit,dash,visibility){
   const scene=new T.Scene()
   const sky=makeAtmosphere(scene,u)
   u.groundTint={value:new T.Vector3()}
@@ -37,7 +38,9 @@ export function makeCityView(u,lens,camera,cockpit,dash){
       const car=slot.model,p=peer.remote
       slot.rack.update(p,dt,slot.peer!==peer,reduced,game.time)
       slot.peer=peer
-      car.visible=peer.gap>1.25
+      const coverage=opacityAt(peer.gap,u.reach.value,.6)*opacityAt(performance.now()-peer.lastReceived,1700,.48)
+      car.userData.coverage.set(0,coverage)
+      car.visible=peer.gap>1.25&&coverage>.001
       car.position.set(game.player.x+wrap(p.x-game.player.x),p.altitude,game.player.z+wrap(p.z-game.player.z))
       car.rotation.set(p.airPitch,-p.azimuth,0,'YXZ')
       car.userData.shadow.visible=p.airY<.1
@@ -55,8 +58,8 @@ export function makeCityView(u,lens,camera,cockpit,dash){
     const comfort=reduced?0:1,portrait=w/h<1
     if(hero.parent!==scene)scene.add(hero)
     u.clock.value+=dt
-    u.reach.value=eco?290:405
-    u.horizonRange.value=eco?640:819
+    u.reach.value=visibility.city
+    u.horizonRange.value=visibility.skyline
     camera.far=915
     u.passRoad.value=0
     u.distanceM.value=p.s%960

@@ -178,6 +178,8 @@ The game suppresses page double-tap and pinch gestures where the browser allows 
 
 Graphics **Auto** targets 60 FPS. **Eco** reduces resolution and scenery distance. **High** and **Ultra** add bloom and up to 4× MSAA over FXAA. Ultra can render at 2688 × 1242 on a full-screen iPhone XS Max. All presets reuse one scene and renderer. Rapid changes trigger a single delayed resize. All modes temporarily reduce rendering load after sustained frame drops. The game restores detail in stages after stable performance returns. It uses frame timing and does not read device temperature. Paused scenes redraw on changes. Settings include **FPS** and **Low motion**.
 
+**Draw distance** has its own Near, Auto and Far switch. Auto eases out distant detail under sustained load. Far keeps road scenery out to 428 m and simple city silhouettes out to 856 m, with fine street detail closer to the car. These are fade limits, not the distance at which a hazard first becomes visible. [Rendering notes](docs/PERFORMANCE.md).
+
 ## Development
 
 Use Node.js 24 and npm. The production build targets Safari 16 and requires WebGL 2. See [package.json](package.json) for the pinned Three.js, Vite and Playwright versions.

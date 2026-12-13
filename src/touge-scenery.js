@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { routePoint,tougeHeading,tougeGrade,tougeLength,isTunnel,isBridge,isLookout } from './touge-track.js'
+import { radialFade } from './visibility.js'
 import { passSky } from './touge-sky.js'
 
 // Terrain is authored in route coordinates and batched into 120 m sections.
@@ -8,6 +9,7 @@ import { passSky } from './touge-sky.js'
 const span=120,count=tougeLength/span
 const vertex=`
   uniform vec2 resolution;
+  uniform float valleyRange;
   attribute float extent;
   attribute vec3 tint;
   varying vec3 hue;
@@ -15,7 +17,7 @@ const vertex=`
     vec4 pos=modelViewMatrix*vec4(position,1.);
     float d=max(.05,-pos.z);
     gl_PointSize=clamp(resolution.y*extent*projectionMatrix[1][1]*.5/d,1.,86.);
-    hue=tint*(1.-smoothstep(80.,225.,d));
+    hue=tint*(1.-smoothstep(66.,.92*valleyRange,length(pos.xyz)));
     gl_Position=projectionMatrix*pos;
   }
 `
@@ -196,6 +198,10 @@ function bake(index,solid,halo){
       box(5.69*side,1.87+.22*k,.1,.53,.2,.08,0xffb355,-side*.206*k)
     }
   }
+  // A low-cost deck keeps the road connected across the ravine, including
+  // parts outside the dynamic ribbon or behind the driver in a hairpin.
+  band(first,end,-5.27,-.19,5.27,-.19,0x211c39,0x333059)
+  for(const k of [-1,1])band(first,end,5.15*k,-.18,5.27*k,-.18,k===1?0x4a9cbc:0xc35065)
   for(let s=first;s<end;s+=8){
     const tube=isTunnel(s)
     if(tube){
@@ -337,29 +343,48 @@ export function makeTouge(scene,u){
   scene.add(valley,skyRoot)
   const sky=passSky(skyRoot,u)
   const chunks=Array(count)
-  const solid=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true})
+  const solid=radialFade(new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),u.valleyRange)
   const halo=new T.ShaderMaterial({uniforms:u,transparent:true,blending:T.AdditiveBlending,
     depthWrite:false,vertexShader:vertex,fragmentShader:fragment})
   const lap=routePoint(tougeLength,0,new T.Vector3())
-  const p=new T.Vector3()
-  return function update(camera,course,s,eco){
+  const p=new T.Vector3(),eye=new T.Vector3(),delta=new T.Vector3()
+  const centres=chunks.fill(null).map((_,i)=>routePoint((i+.5)*span,0,new T.Vector3()))
+  const up=new T.Vector3(0,1,0)
+  const period=lap.lengthSq()
+  function build(index){
+    const chunk=chunks[index]=bake(index,solid,halo)
+    chunk.visible=false
+    valley.add(chunk)
+    return chunk
+  }
+  return function update(camera,course,s){
     const station=course.station(s),theta=course.heading(s)
     routePoint(station,0,p)
     valley.rotation.y=theta
     valley.position.copy(p).multiplyScalar(-1).applyQuaternion(valley.quaternion)
-    const i=Math.floor(station/span)
-    for(let n=0;n<count;n++)if(chunks[n])chunks[n].visible=false
-    for(let j=-1;j<=(eco?2:3);j++){
-      const cell=i+j*course.direction
-      const k=((cell%count)+count)%count
-      if(!chunks[k]){
-        chunks[k]=bake(k,solid,halo)
-        valley.add(chunks[k])
+    eye.copy(camera.position).applyAxisAngle(up,-theta).add(p)
+    const range=u.valleyRange.value
+    // A bend can bring several different sections into the same view.
+    // Find their nearest translated lap in world space, in both directions.
+    // The guard covers half a section plus the outermost valley windows.
+    let warm=-1,best=(range+250)**2
+    for(let k=0;k<count;k++){
+      delta.subVectors(eye,centres[k])
+      const cycle=Math.round(delta.dot(lap)/period)
+      const d2=delta.addScaledVector(lap,-cycle).lengthSq()
+      let chunk=chunks[k]
+      if(d2>(range+154)**2){
+        if(chunk)chunk.visible=false
+        else if(d2<best){warm=k;best=d2}
+        continue
       }
-      const chunk=chunks[k]
-      chunk.visible=true
-      chunk.position.copy(lap).multiplyScalar(Math.floor(cell/count))
+      if(!chunk)chunk=build(k)
+      chunk.position.copy(lap).multiplyScalar(cycle)
+      const sphere=chunk.children[0].geometry.boundingSphere
+      delta.subVectors(eye,chunk.position)
+      chunk.visible=delta.distanceToSquared(sphere.center)<(range+sphere.radius+4)**2
     }
+    if(warm!==-1)build(warm)
     sky(camera,theta,station)
   }
 }

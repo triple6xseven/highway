@@ -16,6 +16,11 @@ const vertex=`
     gl_Position=projectionMatrix*viewMatrix*world;
   }`
 
+// Keep the decorative horizon behind all playable geometry. A large sun
+// or a tall ridge no longer clips approaching buildings with its depth.
+function backdrop(depth){
+  return vertex.replace('viewMatrix*world;', 'viewMatrix*world; gl_Position.z='+depth+'*gl_Position.w;')
+}
 // The sky shell, mountains, solar sphere and wave mesh have separate depth.
 // Clouds advect independently of the camera and the water ripples below it.
 export function makeHorizon(scene,u){
@@ -97,7 +102,7 @@ export function makeHorizon(scene,u){
   }))
   sky.renderOrder=90
   const sun=new T.Mesh(new T.SphereGeometry(1,72,48),new T.ShaderMaterial({
-    uniforms:u,vertexShader:vertex,
+    uniforms:u,vertexShader:backdrop(.99999),
     fragmentShader:vars+`
     varying vec3 vWorld;
     void main(){
@@ -182,7 +187,7 @@ export function makeHorizon(scene,u){
       v.setY(j,v.getY(j)>0 ? 1+w*a : -13)
     }
     const ridge=new T.Mesh(g,new T.ShaderMaterial({
-      uniforms:u,side:T.DoubleSide,vertexShader:vertex,
+      uniforms:u,side:T.DoubleSide,vertexShader:backdrop(i?.999956:.999975),
       fragmentShader:vars+`
         varying vec3 vWorld;
         void main(){

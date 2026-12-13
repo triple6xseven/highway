@@ -137,12 +137,13 @@ function group(scene,uniforms,large,count){
           vPaint*=1.+.32*cos(n+clock*3.);
         #endif
         vec4 mv=modelViewMatrix*instanceMatrix*vec4(p,1.);
-        horizonFade=(1.-smoothstep(46.,193.,-mv.z))*smoothstep(.05,.76,depthMix);
+        horizonFade=(1.-smoothstep(46.,158.,length(mv.xyz)))*smoothstep(.05,.76,depthMix);
         gl_Position=projectionMatrix*mv;
       }
     `,
     fragmentShader:varyings+`
       void main(){
+        if(horizonFade<.003)discard;
         vec3 c=vPaint;
         #ifdef WHALE
           if(skin.x>.5){

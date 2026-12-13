@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {fadeBatch,opacityAt,flush} from './visibility.js'
 
 // One atlas, one box batch for the building and one for the luminous panels.
 // The deck follows the same road sampler as the cars, including the rear view.
@@ -135,7 +136,7 @@ export function makeMeetPlaza(scene,at){
   const ranges=[[.504,.492],[.275,.194],[.021,.213]]
   display.geometry.setAttribute('atlas',new T.InstancedBufferAttribute(Float32Array.from(panels.flatMap(p=>ranges[p[6]])),2))
   building.frustumCulled=display.frustumCulled=false
-  lot.add(building,display)
+  lot.add(fadeBatch(building),fadeBatch(display))
   const t=new T.Object3D(),ahead=new T.Vector3(),color=new T.Color()
   for(let i=0;i<frames.length;i++)building.setColorAt(i,color.setHex(frames[i][6]).multiplyScalar(1.48))
   const place=(data,i,mesh,offset)=>{
@@ -154,17 +155,19 @@ export function makeMeetPlaza(scene,at){
     // Keep the near truss out of a wide group portrait.
     if(wasStudio&&Math.abs(s)<=12&&(wasRear?s>0:s<0)&&y>4.1&&Math.abs(x)<12)t.scale.setScalar(0)
     t.updateMatrix()
+    mesh.geometry.attributes.hwOpacity.setX(i,wasRear?opacityAt(offset-s,223,.68):1)
     mesh.setMatrixAt(i,t.matrix)
   }
   let lastS,wasRear,wasStudio
   return function update(on,s,rear,studio){
-    lot.visible=on&&s<(rear?185:39)
+    lot.visible=on&&s<(rear?251:39)
     if(!lot.visible || s===lastS && rear===wasRear && wasStudio===studio)return
     lastS=s
     wasRear=rear
     wasStudio=studio
     for(let i=0;i<frames.length;i++)place(frames[i],i,building,s)
     for(let i=0;i<panels.length;i++)place(panels[i],i,display,s)
-    building.instanceMatrix.needsUpdate=display.instanceMatrix.needsUpdate=true
+    flush(building)
+    flush(display)
   }
 }

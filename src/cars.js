@@ -1,4 +1,5 @@
 import { lampAnchor, optics } from './illumination.js'
+import {fadeBatch,put,flush} from './visibility.js'
 import { belowDeck } from './arcade-track.js'
 import * as THREE from 'three'
 
@@ -34,6 +35,7 @@ function bodyMaterial(color, sky) {
       rimColor: { value: new THREE.Color(0xa6b6bf) },
       stripe: { value: 0 },
       braking: { value: 0 },
+      coverage: { value: new THREE.Vector2(0,1) },
       passRoad: sky.passRoad ?? { value: 0 },
       submerged: sky.submerged ?? { value: 0 },
       distanceM: sky.distanceM ?? { value: 0 },
@@ -89,9 +91,14 @@ function bodyMaterial(color, sky) {
       varying vec4 coat;
       varying vec2 panel;
       uniform float stripe, submerged, distanceM, detail, clock, passRoad;
+      uniform vec2 coverage;
       varying vec3 eye;
       varying vec3 n;
       void main(){
+        if(coverage.x>0.||coverage.y<1.){
+          float sampleAt=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+          if(sampleAt<coverage.x||sampleAt>=coverage.y)discard;
+        }
         // Analytic reflections keep the wet-road horizon and warm sky in
         // the paint without a cube map, second camera or offscreen pass.
         vec3 N = normalize(n);
@@ -964,7 +971,7 @@ function contact(capacity=0) {
 
 // Each traffic silhouette has one draw and one per-car paint/brake buffer.
 // The driver, online opponent and racers keep their independent suspensions.
-export function makeTraffic(scene,sky,at) {
+export function makeTraffic(scene,sky,at,visibility) {
   const capacity=40
   const colors=[0xddddff,0x4973a6,0xc6749a,0x348e92].map(hex=>new THREE.Color(hex))
   const material=bodyMaterial(0xffffff,sky)
@@ -977,6 +984,7 @@ export function makeTraffic(scene,sky,at) {
   const shadows=contact(capacity)
   const batches=[...bodies,shadows]
   for(const mesh of batches){
+    if(mesh!==shadows)fadeBatch(mesh)
     mesh.count=0
     mesh.visible=mesh.frustumCulled=false
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
@@ -992,13 +1000,13 @@ export function makeTraffic(scene,sky,at) {
     // Both streams feed the same batches. Nearby vehicles already present
     // in the simulation have priority over distant followers.
     const total=menu?0:traffic.length+(rear&&rearTraffic?rearTraffic.length:0)
-    const end=eco?(rear?240:190):300
+    const end=visibility.traffic
     for(let i=0;i<total;i++){
       const car=i<traffic.length?traffic[i]:rearTraffic[i-traffic.length]
       if(arcade&&belowDeck(car))continue
       const d=car.s-player.s
       const depth=rear?-d:d
-      if(depth< -15||depth>=300||depth>end||car.alive===false)continue
+      if(depth< -15||depth>=end||car.alive===false)continue
       if(arcade&&depth< -3.8&&Math.abs(car.x-player.x)<2.06)continue
       at(d,car.x,pose.position)
       at(d+1,car.x,tangent).sub(pose.position)
@@ -1011,7 +1019,7 @@ export function makeTraffic(scene,sky,at) {
       const mesh=bodies[slot%3]
       const {r,g,b}=colors[slot%4]
       mesh.geometry.attributes.livery.setXYZW(mesh.count,r,g,b,car.brake||0)
-      mesh.setMatrixAt(mesh.count++,pose.matrix)
+      put(mesh,pose.matrix,depth,end)
       if(!car.airY&&depth<116){
         shadow.multiplyMatrices(pose.matrix,ground)
         shadows.setMatrixAt(shadows.count++,shadow)
@@ -1019,10 +1027,14 @@ export function makeTraffic(scene,sky,at) {
       if(++visible===capacity)break
     }
     for(const mesh of batches){
-      mesh.visible=mesh.count>0
-      if(!mesh.visible)continue
-      mesh.instanceMatrix.needsUpdate=true
-      if(mesh!==shadows)mesh.geometry.attributes.livery.needsUpdate=true
+      // Shadow material is shared with the hero and already fades by depth.
+      if(mesh===shadows){
+        mesh.visible=mesh.count>0
+        if(mesh.visible)mesh.instanceMatrix.needsUpdate=true
+      }else{
+        flush(mesh)
+        if(mesh.visible)mesh.geometry.attributes.livery.needsUpdate=true
+      }
     }
   }
 }
@@ -1069,6 +1081,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
   const mesh = new THREE.Mesh(geometry,material)
   mesh.position.y=-.347
   suspension.add(mesh)
+  car.userData.coverage=material.uniforms.coverage.value
   car.userData.shadow=contact()
   car.add(suspension,car.userData.shadow)
 
@@ -1106,7 +1119,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
     suspension.rotation.x=pitch
     material.uniforms.braking.value=brake
     if(!hero) return
-    glow.material.opacity=.57+brake*.41
+    glow.material.opacity=(.57+brake*.41)*material.uniforms.coverage.value.y
     // Both front tyres share a turning centre on the rear axle. The wheel
     // inside the turn takes the sharper angle. Mesh axes are +X and -Z.
     const turn=Math.tan(rack)

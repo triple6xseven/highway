@@ -52,6 +52,7 @@ const saved={best:0,driftBest:0,arcadeBest:0,track:'classic',dashboard:'classic'
   variant:0,abyss:false,control:'thumb',meter:false,music:true,effects:true,sensitivity:100}
 try { Object.assign(saved,JSON.parse(localStorage.getItem(prefKey)||'{}')) }catch{}
 saved.handling=presetName(saved.handling)
+if(!['near','auto','far'].includes(saved.drawDistance))saved.drawDistance='auto'
 saved.controlSize=Number.isFinite(saved.controlSize)?Math.max(90,Math.min(400,saved.controlSize)):120
 function save(){try{localStorage.setItem(prefKey,JSON.stringify(saved))}catch{}}
 let noticeTimer
@@ -256,7 +257,7 @@ function sync(){
     match?'Outdistance your friend. Your cars can pass through each other. Pausing stops both cars.':'Race three rivals or pick Free Roam for eight lanes, hills and unlimited hits. Tap the drivers to hide the standings.')
   text(el('best'),distance(recordStore(saved,{handling:saved.handling==='classic'?null:saved.handling}).best))
   for(const id of ['music','effects','smooth','meter'])el(id).setAttribute('aria-pressed',String(saved[id]))
-  for(const id of ['quality','controls','track','dashboard']){
+  for(const id of ['quality','drawDistance','controls','track','dashboard']){
     for(const button of el(id).children){
       const value=id==='controls'?control():saved[id]
       button.setAttribute('aria-pressed',String(button.dataset.value===value))
@@ -749,6 +750,12 @@ for(const button of el('controls').children)button.onclick=()=>{
   if(mode!=='motion'){saved.control=mode;save()}
   input.motion(mode==='motion')
 }
+for(const button of el('drawDistance').children)button.onclick=()=>{
+  saved.drawDistance=button.dataset.value
+  world?.setRange(saved.drawDistance)
+  save()
+  sync()
+}
 for(const button of el('quality').children)button.onclick=()=>{
   const q=button.dataset.value
   if(q===saved.quality)return
@@ -1065,6 +1072,7 @@ async function start(){
   world=await makeWorld(el('canvas'),el('dash'))
   workshop.refresh()
   world.setQuality(saved.quality,true)
+  world.setRange(saved.drawDistance)
   el('canvas').addEventListener('webglcontextlost',event=>{
     event.preventDefault()
     lost=true
