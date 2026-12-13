@@ -1,0 +1,119 @@
+/* Enamel dial, with a clear centre line for the car and the next corner. */
+#relic,#keyStrip{display:none}
+.desktop #hud{
+  --aura:#67ffeb;
+  --gilt:#ffdcbb;
+  background:radial-gradient(ellipse at 50% 49%,transparent 55%,#14031e2e 80%,#15041983 100%),
+    linear-gradient(#09041f73,transparent 16%,transparent 80%,#10072173)
+}
+.desktop #hud :is(#speed,#thumbGuide,#stick,#nitro,#autoDrive,#handbrake,#arrows,#pedals){display:none!important}
+.desktop #hud:not(.cockpit) #relic{
+  display:block;position:absolute;bottom:1.75vh;right:1.25vw;pointer-events:none;
+  width:clamp(222px,min(22vw,40vh),405px);height:auto;fill:none;stroke:none;stroke-width:1;
+  filter:drop-shadow(0 3px 4px #0e0218a8)
+}
+#relic text{font-weight:700;text-anchor:middle;font-variant-numeric:tabular-nums}
+#relic text:not([fill]){fill:white}
+#relic #pcSpeed{font-weight:700;text-shadow:0 2px 6px #ff8faa63}
+#relic #boostArc,#relic #revArc{stroke-linecap:butt}
+.desktop #hud.atLimit #pcGear{fill:#fff0c1;text-shadow:0 0 7px red}
+.desktop #hud.atLimit #revArc{stroke:#ff4765}
+.desktop #hud.burning #boostArc{stroke:#f6fffe;filter:drop-shadow(0 0 5px #43ffed)}
+.desktop #hud.burning:not(.calm) #relic{filter:drop-shadow(0 0 9px #0b0323) drop-shadow(0 0 6px #48fdec77)}
+.desktop #hud:not(.cockpit) #keyStrip{
+  display:flex;flex-flow:row wrap;gap:7px 18px;position:absolute;bottom:3.45vh;left:var(--l);
+  align-items:center;padding:11px 22px 11px 14px;pointer-events:none;
+  background:linear-gradient(90deg,#0b071de8,#1b0c28ca 82%,transparent);
+  color:#f9efff;font-size:clamp(12px,.86vw,17px);text-shadow:0 1px 3px #100719;
+  font-weight:700;border-left:2px solid var(--gilt);max-width:48vw
+}
+#keyStrip::before,#keyStrip::after{
+  content:'';position:absolute;left:0;right:0;height:1px;top:0;
+  background:linear-gradient(90deg,var(--gilt),#ec85ae88,transparent)
+}
+#keyStrip::after{top:auto;bottom:0}
+#keyStrip div{display:flex;align-items:center;gap:7px}
+#keyStrip kbd,.desktop #hud .tools [data-key]::after{
+  font:700 .88em 'Space Grotesk',sans-serif;line-height:1;letter-spacing:.04em;
+  color:#ffe0cc;border:1px solid #ffc8ab88;border-bottom-width:2px;
+  background:#281326;border-radius:4px;padding:4px 6px
+}
+#keyStrip div.pressed kbd,.desktop #hud.burning #shiftKey kbd{
+  background:var(--aura);border-color:white;color:#0b0c1c;text-shadow:none
+}
+.desktop #hud .tools{gap:15px}
+.desktop #hud .tools button,.desktop #menu>header .round{
+  position:relative;background:radial-gradient(ellipse at top,#411f3d,#120a1ee6 68%);
+  border:1px solid #f5bbafab;color:#ffe1ce;
+  box-shadow:inset 0 0 0 3px #0a0318,inset 0 0 0 4px #dd908955,0 3px 9px #09031e61
+}
+.desktop #hud .tools [data-key]::after{
+  position:absolute;content:attr(data-key);bottom:-7px;right:-4px;line-height:1;
+  font-size:11px;border-bottom-width:1px;padding:3px 4px;min-width:13px
+}
+.desktop #hud .tools button:is(:hover,[aria-pressed=true]),.desktop #menu header .round:hover{
+  border-color:#ffe6cc;color:white;background:#752349;box-shadow:0 0 16px #f6347980
+}
+.desktop #hud #cityStop,.desktop #hud .stats{
+  background:linear-gradient(100deg,#130b20ed,#371330de 62%,#211129a8);
+  padding:7px 20px 8px 26px;border-radius:3px 16px 3px 16px;border:1px solid #d88a8880;
+  box-shadow:inset 0 0 0 3px #1207186b,0 3px 13px #0d04183d;
+  top:var(--t);left:var(--l)
+}
+.desktop #hud #cityStop::before,.desktop #hud .stats::before{
+  content:'';position:absolute;top:50%;left:-6px;width:13px;height:13px;transform:translateY(-50%) rotate(45deg);
+  border:1px solid var(--gilt);background:linear-gradient(135deg,#fff1ce,#ee2255 40%,#670b3d);
+  box-shadow:0 0 0 3px #230d1e,0 0 11px #ff116e
+}
+.desktop #hud .stats small{color:var(--gilt)}
+.desktop #hud #cityStop{font-size:clamp(17px,1.35vw,25px);min-height:57px}
+.desktop #hud #cityStop:hover{border-color:var(--aura)}
+.desktop #hud #cityStop small{color:var(--aura);font-size:clamp(11px,.73vw,15px)}
+.desktop #hud #passGuide{top:calc(var(--t) + clamp(73px,4.6vw,92px))}
+.desktop #hud.city:not([hidden])~#notice{top:var(--t);bottom:auto;max-width:38vw;color:var(--mint)}
+.desktop #hud #pass{text-shadow:0 0 18px #ee368e,0 2px 4px #0a0219}
+.desktop #hud #hint{
+  padding:7px 24px;border-radius:2px;background:linear-gradient(90deg,transparent,#16091ef2 12% 88%,transparent);
+  color:#fff1e0;font-size:clamp(14px,1vw,18px)
+}
+.desktop #menu{
+  background:linear-gradient(90deg,#13062278,transparent 48%),linear-gradient(11deg,#190823ab,transparent 38%),
+    radial-gradient(ellipse at 54% 46%,transparent 60%,#25072177)
+}
+@media(min-height:681px) and (orientation:landscape){
+  .desktop #menu #grid{width:clamp(395px,min(36vw,66vh),643px);bottom:6.25vh}
+  .desktop #menu #grid::before{
+    content:'';z-index:-1;position:absolute;inset:-1.6vh -1.1vw;
+    background:linear-gradient(115deg,#100922d9,#290e24a6 56%,#130824b3);
+    box-shadow:inset 0 0 0 4px #160c1ea8,inset 0 0 0 5px #e8919126,0 4px 19px #14071e55;
+    border:1px solid #eb969275;border-radius:27px 4px;pointer-events:none
+  }
+  .desktop #menu #grid{isolation:isolate}
+  .desktop #menu #grid::after{
+    content:'';position:absolute;right:calc(-1.1vw - 5px);top:calc(-1.6vh - 5px);z-index:1;
+    width:10px;height:10px;transform:rotate(45deg);pointer-events:none;
+    background:linear-gradient(135deg,#ffe2cc,#f32e57,#58062f);box-shadow:0 0 12px #fb397977;
+    border:1px solid #fabea0
+  }
+  .desktop #menu #freeRides header strong{
+    display:flex;align-items:center;gap:10px;color:#ffe0be;letter-spacing:.15em;font-style:normal
+  }
+  .desktop #menu #freeRides header strong::before{
+    content:'';background:#f44476;width:7px;height:7px;border:1px solid #ffcaab;
+    transform:rotate(45deg);box-shadow:0 0 8px #f84770
+  }
+  .desktop #menu #grid #destinations{gap:9px}
+  .desktop #menu #grid #destinations button{height:clamp(83px,12.4vh,166px);border-radius:14px 3px 14px 3px}
+  .desktop #menu #grid #destinations button:not(:hover,:focus-visible,#city){border-color:#ffbeacaa}
+  .desktop #menu #grid #destinations button:hover{box-shadow:0 0 18px #62ffdb82;transform:translateY(-2px)}
+  .desktop #menu #grid #modes #online{background:linear-gradient(115deg,#b93177,#6e1d77);border-color:#ffb1b1}
+  .desktop #menu #grid #modes button,.desktop #menu #grid nav button{border-radius:4px 12px}
+  .desktop #menu #grid #modes button:hover,.desktop #menu #grid nav button:hover{filter:brightness(1.25);border-color:#ffdbbe}
+}
+@media(max-height:550px),(max-width:1040px){
+  .desktop #hud:not(.cockpit) #keyStrip{display:grid;grid-template-columns:repeat(2,1fr);gap:5px 12px}
+  .desktop #hud:not(.cockpit) #relic{width:min(27vw,46vh)}
+}
+@media(prefers-reduced-motion:reduce){
+  .desktop #menu #grid #destinations button::before,.desktop #menu #grid #destinations button{transition:none}
+}

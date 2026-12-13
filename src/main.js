@@ -40,6 +40,7 @@ import './arcade.css'
 import './presence.css'
 import './ride.css'
 import './tuning.css'
+import {desktop} from './desktop.js'
 
 installViewport()
 const el=id=>document.getElementById(id)
@@ -165,6 +166,7 @@ const label=[...el('names').children]
 const spd=el('speed').querySelector('b')
 const streak=el('flow').querySelector('b')
 const fps=el('fps')
+const pcHud=desktop(el('hud'))
 
 function showAssist(on){
   assisted=on
@@ -1001,6 +1003,8 @@ function run(dt){
 function hud(){
   const p=race.player
   const match=race.match,slide=drift(),wide=arcade()
+  const accent=race.city?zones[race.district].color:race.course?'#ff8daa':zone==='crown'?'#86b4ff':'#76fff0'
+  pcHud(race,slide,wide,assisted,accent,saved.smooth)
   meet.update(race,wide&&!race.trial&&!countdown)
   if(race.lesson)academy.render(race,control()==='thumb'&&saved.analog.driftPull)
   if(!race.city)roster(race,true,wide,slide)

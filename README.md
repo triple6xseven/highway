@@ -136,6 +136,10 @@ See [the track and input verification notes](docs/TOUGE.md) for the geometry, co
 
 ## Controls
 
+On a desktop with a keyboard and mouse, the chase view puts speed, gear, engine RPM and boost in a winged dial on the right. The shortcut strip shows the current mode's controls. Cockpit uses the instruments in the car. A touch on a hybrid screen brings the touch controls back.
+
+![Keyboard chase view in Glassline](docs/glassline.webp)
+
 **Wheel** lets you drive from the cockpit with no floating pad or pedal buttons. On touchscreens it takes over when switching from the default Thumb setup to Cockpit. You can also tap **Settings → Steering → Wheel**. Hold the rim to accelerate, turn it with one finger, slide toward the hub to brake and push outward for nitro. In Classic Drift, pull to the hub while turning for the handbrake. Lift to release. Choose **Wheel position → Left, Center or Right**. Emerald adds a top grip for a continuous arc. Selecting **Thumb** explicitly keeps the pad in Cockpit. You can still grab the visible rim.
 
 **Thumb** is the default chase control. Drag diagonally to steer and work the pedals together. Lift to settle into the nearest lane in Race. Free Roam and Drift use direct steering. Adjust **Thumb size** from 90% to 400% in settings. The ring and action buttons have screen-dependent limits so they leave room to drive.
