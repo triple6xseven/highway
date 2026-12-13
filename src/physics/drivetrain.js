@@ -36,6 +36,12 @@ export function drivetrain(p,d,setup,road,dt) {
   const traction = 1-mode*clamp((spin-.095)*4,0,1)
   d.torque = throttle*limiter*traction*(p.shift?.09:1)*(1+.52*p.nitro)
   d.axleTorque = d.torque*ratio*finalDrive*setup.efficiency
+  if(road.reverse){
+    const backing=Math.max(0,-d.longitudinal)
+    d.torque=-.47*throttle*clamp((10-backing)*.6,0,1)
+    d.axleTorque=d.torque*ratio*finalDrive*setup.efficiency
+    p.rpm+=((idle+backing*265)-p.rpm)*Math.min(1,dt*24)
+  }
   d.overrun = setup.engineBrake*ratio*finalDrive*(1-p.boost)*
     clamp((p.rpm-idle)/(redline-idle),0,1)*(p.shift?.1:1)/radius
 }

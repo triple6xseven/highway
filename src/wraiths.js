@@ -85,7 +85,7 @@ const vertex=varyings+`
       p.y=(.84+.13*pulse)*cos(t*1.79)+.088;
       p.y+=rim*(.061*petal+.045*sin(a*5.+wave)+.027*sin(20.*a+wave));
       vec3 n=normalize(vec3(p.x,1.14*cos(t*1.79),p.z));
-      vec3 toward=normalize(cameraPosition-instanceMatrix[3].xyz);
+      vec3 toward=normalize(cameraPosition-(modelMatrix*instanceMatrix[3]).xyz);
       edge=1.-abs(dot(normalize(mat3(instanceMatrix)*n),toward));
     }else if(kind==5.){
       float a=pi*x+.27*wave;

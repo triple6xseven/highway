@@ -1,0 +1,253 @@
+import {chooseDrive} from '../physics/session.js'
+import {stepVehicle} from '../physics/vehicle.js'
+import {clamp,wrap,angle,elevation,ramps,rampGrade,rampLevel,region,street,eventById} from './atlas.js'
+import {solidsAt} from './blocks.js'
+
+const still={}
+const follow=(a,b,hz,dt)=>a+(b-a)*(1-Math.exp(-dt*hz))
+const probes=[-1.23,1.23,0]
+
+// All ramps are solid lengthwise from the painted entry to the very last
+// metre. A wheel may also land on a roof from either side. Use the higher
+// end of a flight step for swept contact on the way down.
+export function floorAt(x,z,altitude,out={}){
+  const ground=elevation(x,z)
+  out.y=ground
+  out.structure=null
+  out.ramp=null
+  for(const slab of solidsAt(x,z)){
+    if(slab.top<=out.y||slab.top>altitude+.27)continue
+    if(Math.abs(wrap(x-slab.x))<=slab.w*.5&&Math.abs(wrap(z-slab.z))<=slab.d*.5){
+      out.y=slab.top
+      out.structure=slab
+    }
+  }
+  for(const r of ramps){
+    const l=wrap(z-r.z)
+    if(l<0||l>r.d||Math.abs(wrap(x-r.x))>r.w*.5)continue
+    const y=rampLevel(r,z)
+    if(y>=out.y-.02&&y<=altitude+.68){
+      out.ramp=r
+      out.y=y
+    }
+  }
+  if(out.ramp){
+    out.gx=0
+    out.gz=rampGrade(out.ramp,z)
+  }else if(out.structure){
+    out.gx=out.gz=0
+  }else{
+    out.gx=.5*(elevation(x+1,z)-elevation(x-1,z))
+    out.gz=.5*(elevation(x,z+1)-elevation(x,z-1))
+  }
+  return out
+}
+
+function hit(race,nx,nz,penetration,arm){
+  const p=race.player,d=p.dynamics
+  p.x=wrap(p.x+nx*penetration)
+  p.z=wrap(p.z+nz*penetration)
+  const speed=-p.mx*nx-p.mz*nz
+  if(speed<=0)return
+  const impulse=1.19*speed
+  // Preserve speed tangential to a wall, but lose a little in a glancing hit.
+  const retain=1-Math.min(.17,.007*speed)
+  p.mx=(p.mx+nx*impulse)*retain
+  p.mz=(p.mz+nz*impulse)*retain
+  d.yawRate=clamp(.65*d.yawRate+clamp(arm*impulse*.084,-1.7,1.7),-4,4)
+  if(speed>2.6&&p.invulnerable<=0){
+    p.impactSpeed=speed
+    p.impact=clamp(speed/17,.22,1)
+    p.invulnerable=.42
+    p.hits++
+    race.hits++
+    race.bump=p.s
+  }
+}
+
+// Three longitudinal body samples allow rotating and scraping along a
+// wall without changing a parked heading or snapping back to a road axis.
+function walls(race,previousY){
+  const p=race.player
+  const fx=Math.sin(p.azimuth),fz=-Math.cos(p.azimuth)
+  for(const b of solidsAt(p.x,p.z)){
+    const hw=b.w*.5,hd=b.d*.5
+    if(Math.abs(wrap(p.x-b.x))>hw+2.25||Math.abs(wrap(p.z-b.z))>hd+2.25||
+      p.altitude>=b.top-.035||p.altitude+1.35<=b.y)continue
+    if(previousY+1.35<=b.y&&p.airV>0){
+      p.altitude=b.y-1.36
+      p.airV=-p.airV*.32
+      p.pitchRate-=.36
+      continue
+    }
+    for(const f of probes){
+      const x=wrap(p.x+f*fx-b.x),z=wrap(p.z+f*fz-b.z)
+      const dx=x-clamp(x,-hw,hw),dz=z-clamp(z,-hd,hd)
+      const r2=dx*dx+dz*dz
+      if(r2>=.8836)continue
+      let nx,nz,gap
+      if(r2>1e-10){
+        const len=Math.sqrt(r2)
+        nx=dx/len;nz=dz/len;gap=.94-len
+      }else if(hw-Math.abs(x)<hd-Math.abs(z)){
+        nx=Math.sign(x)||1;nz=0;gap=hw-Math.abs(x)+.94
+      }else{
+        nx=0;nz=Math.sign(z)||1;gap=hd-Math.abs(z)+.94
+      }
+      hit(race,nx,nz,gap+.001,f*(fx*nz-fz*nx))
+    }
+  }
+}
+
+function pedals(p,surface,command,dt,out){
+  const brake=command.brake||0
+  p.backTimer=brake>.32&&p.v<.36&&!p.airborne?p.backTimer+dt:0
+  if(p.backTimer>.38)p.reverse=true
+  if(p.reverse&&p.v<.4&&brake<.15)p.reverse=false
+  surface.reverse=p.reverse
+  if(!p.reverse)return command
+  out.steer=command.steer||0
+  out.throttle=brake
+  out.brake=command.nitro?1:command.throttle||0
+  out.handbrake=command.handbrake||0
+  return out
+}
+
+function motion(game,dt,command,ground){
+  const p=game.player,r=game.surface
+  const x=p.x,z=p.z,s=p.s,a=p.azimuth,c=Math.cos(a),sn=Math.sin(a)
+  r.slope=ground.gx*sn-ground.gz*c
+  r.crossSlope=ground.gx*c+ground.gz*sn
+  r.grip=(street(x,z)<13||ground.structure||ground.ramp?1:.86)*game.grip
+  r.vertical=ground.ramp?.004:0
+  const cmd=pedals(p,r,command,dt,game.reverseCommand)
+  // Rotate velocity into the body's frame, run the Downhill tyre model, then
+  // transform the signed displacement and final velocity back into the map.
+  p.v=p.mx*sn-p.mz*c
+  p.vx=p.mx*c+p.mz*sn
+  p.x=p.s=p.yaw=p.heading=0
+  stepVehicle(p,dt,cmd,game.setup,r)
+  p.mx=p.v*sn+p.vx*c
+  p.mz=p.vx*sn-p.v*c
+  p.azimuth=angle(a+p.yaw)
+  const dx=p.x*c+p.s*sn,dz=p.x*sn-p.s*c
+  p.s=s+Math.hypot(dx,dz)
+  p.x=wrap(x+dx)
+  p.z=wrap(z+dz)
+}
+
+function flight(game,dt,prior,next){
+  const p=game.player
+  const edge=prior.ramp&&!next.ramp||prior.structure&&prior.structure!==next.structure&&!next.ramp
+  const vy=prior.gx*p.mx+prior.gz*p.mz
+  const leaving=edge&&p.altitude-next.y>.12 || p.altitude+dt*vy-next.y>.115
+  if(!p.airborne&&leaving){
+    p.airborne=true
+    p.airV=vy
+    p.launchX=p.x;p.launchZ=p.z;p.launchAt=p.s
+    p.launch=prior.ramp?.name||'Drop'
+    p.flight=0
+    p.airPitch=p.grade
+  }
+  const oldY=p.altitude
+  if(p.airborne){
+    p.flight+=dt
+    p.altitude+=dt*(p.airV-4.905*dt)
+    p.airV-=9.81*dt
+    p.airPitch=follow(p.airPitch,clamp(Math.atan2(p.airV,Math.max(8,Math.hypot(p.mx,p.mz)))*.65,-.42,.41),4.3,dt)
+    if(p.altitude<=next.y&&next.y<=oldY+.34){
+      const impact=Math.max(0,next.gx*p.mx+next.gz*p.mz-p.airV)
+      p.landings++
+      p.landAt=game.time
+      p.flightLength=Math.hypot(wrap(p.x-p.launchX),wrap(p.z-p.launchZ))
+      p.airborne=false
+      p.airV=0
+      p.dynamics.preLanding=impact
+      p.strutRate=-Math.min(3.2,impact*.209)
+      p.pitchRate+=clamp((p.airPitch-p.grade)*4.5,-1.05,1.05)
+      p.rollRate+=clamp(.048*impact*Math.sin(p.slip),-.75,.75)
+      const loss=Math.min(.135,.0017*impact+.00027*impact*impact)
+      p.mx*=1-loss
+      p.mz*=1-loss
+    }
+  }
+  if(!p.airborne){
+    p.altitude=next.y
+    p.airV=0
+    p.grade=follow(p.grade,Math.atan(next.gx*Math.sin(p.azimuth)-next.gz*Math.cos(p.azimuth)),25,dt)
+    p.bank=follow(p.bank,Math.atan(next.gx*Math.cos(p.azimuth)+next.gz*Math.sin(p.azimuth)),19,dt)
+    p.airPitch=follow(p.airPitch,p.grade,14,dt)
+  }
+  const w=game.setup.stiffness*1.17
+  p.strutRate-=dt*(w*w*p.strut+1.03*w*p.strutRate)
+  p.strut=clamp(p.strut+p.strutRate*dt,-.175,.12)
+  walls(game,oldY)
+  p.airY=Math.max(0,p.altitude-next.y)
+  p.v=Math.hypot(p.mx,p.mz)
+  p.heading=p.v>.18?Math.atan2(p.mx,-p.mz):p.azimuth
+  p.yaw=p.azimuth
+  p.slip=p.v>.18?angle(p.azimuth-p.heading):0
+  if(p.reverse)p.slip=angle(p.slip-Math.sign(p.slip)*Math.PI)
+  p.vx=p.mx*Math.cos(p.azimuth)+p.mz*Math.sin(p.azimuth)
+}
+
+export class City {
+  city=true
+  time=0
+  score=0
+  bots=[]
+  traffic=[]
+  ramps=[]
+  warps=0
+  hits=0
+  bump=-1
+  grip=1
+  reverseCommand={}
+  constructor(seed,variant=0,preset='sport',tuning=null,analog={},match=null,open=null){
+    this.seed=seed
+    this.match=match
+    this.openLAN=open
+    this.player={variant,alive:true,name:'You'}
+    chooseDrive(this,preset==='pro'?'pro':'sport',tuning,analog)
+    this.surface.free=true
+    this.ground={}
+    this.future={}
+    this.travel('orbital',match?.seat??0)
+    this.warps=0
+  }
+  travel(id,seat=0,destination=null){
+    const goal=eventById[id]??eventById.orbital
+    const p=this.player
+    const a=destination?.azimuth??goal.angle
+    const x=wrap(destination?.x??goal.x+[0,4,-4,7.5][seat])
+    const z=wrap(destination?.z??goal.z+(seat?7:0))
+    const y=destination?.altitude??elevation(x,z)
+    const ground=floorAt(x,z,y,this.ground)
+    this.warps++
+    this.district=region(x,z)
+    Object.assign(p,{x,z,altitude:ground.y,mx:0,mz:0,v:0,vx:0,heading:a,azimuth:a,yaw:a,slip:0,brake:0,boost:0,
+      backTimer:0,reverse:false,roll:0,rollRate:0,pitchRate:0,pitch:0,steer:0,handbrake:0,gear:1,shift:0,rpm:900,
+      airY:0,airV:0,airPitch:0,grade:0,bank:0,airborne:false,flight:0,landings:p.landings||0,landAt:-12,
+      strut:0,strutRate:0,hitTime:0,impact:0,hits:this.hits,passes:0,closePasses:0,invulnerable:0,
+      impactSpeed:0,launch:'',launchAt:p.s,nitro:0,flightLength:0})
+    for(const key in p.dynamics)p.dynamics[key]=0
+    this.bump=-1
+    this.lastStop=id
+    this.events?.reset(this)
+  }
+  step(dt,command=still){
+    const p=this.player
+    this.time+=dt
+    p.invulnerable=Math.max(0,p.invulnerable-dt)
+    p.impact=Math.max(0,p.impact-2.6*dt)
+    const prior=this.ground
+    const x=p.x,z=p.z
+    motion(this,dt,command,prior)
+    const next=floorAt(p.x,p.z,p.altitude,this.future)
+    flight(this,dt,prior,next)
+    this.ground=next
+    this.future=prior
+    this.district=region(p.x,p.z)
+    this.events?.tick(this,x,z,dt)
+  }
+}

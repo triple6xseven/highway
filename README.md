@@ -81,6 +81,8 @@ Tap the world name to cycle through **Sunset Isles**, **Neon Deep** and the sunk
 
 ![Moonfall's submerged Gothic skyline](docs/moon.webp)
 
+**Chertogi Goroda · 3D Demo** starts on the Glassline runway. Accelerate straight ahead without nitro to fly through the building. Tap **Next spot** for the three roofs, the submerged boulevard and other starting points. **Pause → Retry spot** returns to the approach. Hold the brake at rest to reverse. This first playable build is solo with Sport by default. It leaves the highway checkpoint intact. Routes wrap across a 1.92 km square. Challenges and multiplayer for the city are in development.
+
 **Free Roam** starts at rest. Hold gas to climb the hills, brake to a complete stop or coast between jumps. Your car gets light on the crests. Brake into a turn to step the rear out, then ease off and steer back to straighten up. A hit costs speed and breaks your chain. You can keep driving after any number of hits.
 
 - Link passes, close calls, jumps and gold prisms within five seconds to build a multiplier up to 5×.

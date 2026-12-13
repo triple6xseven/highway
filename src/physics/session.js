@@ -50,7 +50,7 @@ export function restoreDrive(race,config){
 export function chooseDrive(race,preset,tuning,analog={},inProgress=false){
   if(!race?.player||race.trial||race.lesson||race.match?.mountain)return false
   preset=presetName(preset)
-  if(race.course&&preset==='classic')return false
+  if((race.course||race.city)&&preset==='classic')return false
   if((race.handling||'classic')===preset)return true
   const p=race.player
   if(inProgress)Object.defineProperty(race,'mixed',{value:true,configurable:true})

@@ -5,6 +5,9 @@ import { installTouge } from './touge-ui.js'
 import { activateLesson, judgeLesson, startLesson } from './academy.js'
 import { installAcademy } from './academy-ui.js'
 import { placeGuest } from './open-ride.js'
+import { City } from './city/drive.js'
+import { zones,activities,eventById } from './city/atlas.js'
+import './city/city.css'
 import { chooseDrive, recordStore } from './physics/session.js'
 import { TickClock,stepSeconds,presetName,rulesetFor } from './physics/version.js'
 import { driftFeedback } from './physics/drift-score.js'
@@ -70,7 +73,7 @@ const drift=()=>race instanceof Drift
 const arcade=()=>race instanceof Arcade
 let assisted=false,nextCheckpoint=0,dirtyFrame=true
 const roster=installRoster(el('hud'),saved,save)
-const input=createInput(playing,notify,on=>{motion=saved.useMotion=on;save();sync()},()=>race.player,control,drift,arcade,()=>race.handling||'classic',saved)
+const input=createInput(playing,notify,on=>{motion=saved.useMotion=on;save();sync()},()=>race.player,control,()=>drift()||!!race.city,arcade,()=>race.handling||'classic',saved)
 installAnalog(saved,save)
 function restoreMotion(){
   if(!motion&&saved.useMotion)input.motion(true)
@@ -155,7 +158,7 @@ function selectablePhysics(){
     if(!freeHandling(rules.length)&&!race.openLAN)return []
     if(rules.physics!=='personal'&&!(race.openLAN??race.match).host)return []
   }
-  return driveOptions(race.course?-4:rules?.length).filter(id=>id!=='personal')
+  return driveOptions(race.course||race.city?-4:rules?.length).filter(id=>id!=='personal')
 }
 function appliedPreset(rules){
   if(!rules||rules.physics==='personal')return saved.handling
@@ -277,6 +280,15 @@ function sync(){
     el('driftSummary').hidden=true
   }
   if(race.openLAN)text(el('objective'),slide?'Free Drift · Endless laps. Tap LAN for friends and duels.':'Open Free Roam · Tap LAN for friends, messages and duels. Use Lobby to change rules.')
+  hud.classList.toggle('city',!!race.city)
+  el('cityStop').hidden=!race.city
+  if(race.city){
+    text(el('home'),'Menu')
+    text(el('restart'),'Retry spot')
+    el('restart').hidden=false
+    text(el('objective'),'Drive anywhere. Hold brake at rest to reverse. Tap the district name to change spots. Retry spot returns to the approach.')
+    text(el('thumbGuide').firstElementChild,'↑ Gas')
+  }
   radio.setTrack(saved.track)
   radio.set(saved.music,saved.effects)
 }
@@ -322,7 +334,7 @@ function clearRun(){
   try{localStorage.removeItem(runKey)}catch{}
 }
 function storeRun(){
-  if(race.course||race.lesson||race.openLAN||race.match||race.trial||!race.player.alive)return
+  if(race.city||race.course||race.lesson||race.openLAN||race.match||race.trial||!race.player.alive)return
   const json=checkpoint(race,{flow,combo,sincePass,recordAtStart,abyss:saved.abyss,mixed:!!race.mixed})
   if(json)try{localStorage.setItem(runKey,json);return}catch{}
   notify('Run could not be saved. Check device storage.')
@@ -361,7 +373,7 @@ function continueRun(){
   hud()
 }
 function persist(){
-  if(race.course||race.lesson||race.trial||race.openLAN||race.mixed)return
+  if(race.city||race.course||race.lesson||race.trial||race.openLAN||race.mixed)return
   const personal=recordStore(saved,race)
   if(arcade()){
     if(race.score>personal.arcadeBest){personal.arcadeBest=race.score;save()}
@@ -374,6 +386,28 @@ function persist(){
   if(race.match&&!race.match.rules.traffic)return
   if(race.player.s>personal.best){personal.best=race.player.s;save()}
 }
+const demoSpots=['glass','roofs','choir','long','lyra','orbital','drift','slalom','seeds','seals']
+function goSpot(id){
+  if(!race.city)return
+  race.travel(id)
+  clock.reset()
+  lastLanding=race.player.landings
+  lastHits=race.hits
+  input.clear()
+  showAssist(false)
+  radio.chord(zones[race.district].chord)
+  screenChange('drive')
+  notify(eventById[id].title,1150)
+}
+click('city',()=>{
+  if(!world||lost)return
+  restoreMotion()
+  radio.unlock()
+  race=new City(101,saved.variant,saved.cityHandling,saved.tuning?.[saved.variant],saved.analog)
+  countdown=combo=flow=splashUntil=0
+  goSpot('glass')
+})
+click('cityStop',()=>goSpot(demoSpots[(demoSpots.indexOf(race.lastStop)+1)%demoSpots.length]))
 function begin({slide=false,match=null,wide=false,ghostRun=false,open=null,start=null,lesson=null,route=null}={}){
   if(!world||lost)return
   if(!match)restoreMotion()
@@ -603,7 +637,7 @@ click('downhill',()=>{mountain.descent();passMenu()})
 click('arcade',()=>begin({wide:true}))
 click('autoDrive',toggleAssist)
 click('continueRun',continueRun)
-click('restart',()=>race.pass?mountain.start():race.lesson?practice(race.lesson.index):race.trial?trial():begin({slide:drift(),wide:arcade()}))
+click('restart',()=>race.city?goSpot(race.lastStop):race.pass?mountain.start():race.lesson?practice(race.lesson.index):race.trial?trial():begin({slide:drift(),wide:arcade()}))
 click('online',toRoom)
 click('retry',()=>race.trial?trial():race.match?toRoom():begin())
 click('back',()=>{if(race.trial)toRoom();else if(race.match)room.leave();else home()})
@@ -623,7 +657,8 @@ for(const button of el('handlingMode').children)button.onclick=()=>{
     if(!selectablePhysics().includes(preset)||preset===(race.handling||'classic'))return
     const rules=activeRules()
     if(rules&&rules.physics!=='personal')return room.switchHandling(preset)
-    saved.handling=preset
+    if(race.city)saved.cityHandling=preset
+    else saved.handling=preset
     save()
     applyPhysics(preset)
     return
@@ -770,6 +805,16 @@ function run(dt){
     match.update(race,dt,performance.now())
     if(!playing())return
   }
+  if(race.city){
+    if(race.hits>lastHits){radio.crash();lastHits=race.hits}
+    if(p.landings>lastLanding){
+      lastLanding=p.landings
+      if(p.flightLength>6){radio.pass();celebrate('Flight · '+Math.round(p.flightLength)+' m')}
+    }
+    const sea=race.district===1
+    radio.tick(dt,p,0,true,sea?1:0,sea?1:0)
+    return
+  }
   if(!p.alive){if(!match)finish();return}
   if(!match&&!race.course&&!race.lesson&&!race.openLAN&&!race.trial&&race.time>=nextCheckpoint){
     persist()
@@ -850,7 +895,7 @@ function hud(){
   const match=race.match,slide=drift(),wide=arcade()
   meet.update(race,wide&&!race.trial&&!countdown)
   if(race.lesson)academy.render(race,control()==='thumb'&&saved.analog.driftPull)
-  roster(race,true,wide,slide)
+  if(!race.city)roster(race,true,wide,slide)
   if(match?.arcade){
     const leader=!countdown&&race.catchTarget(performance.now())
     el('warp').hidden=!leader
@@ -892,6 +937,12 @@ function hud(){
   el('hud').classList.toggle('burning',slide&&!race.handling?p.handbrake>.1:p.nitro>.1)
   el('hud').classList.toggle('braking',p.brake>.28)
   el('pass').hidden=race.time>=splashUntil||saved.smooth
+  if(race.city){
+    text(el('cityStop').firstElementChild,zones[race.district].name)
+    hint.hidden=p.v>6||splashUntil>race.time
+    if(!hint.hidden)text(hint,p.reverse?'Reverse · Gas to stop':p.s<1?'Slide up for gas · Hold brake to reverse':'Hold brake to reverse')
+    return
+  }
   if(match?.mine?.done){
     if(match.mountain){hint.hidden=true;return}
     hint.hidden=false
@@ -931,7 +982,7 @@ function animate(now){
   world.draw(race,menu,saved.view,playing()?dt:showroom?Math.min(.06,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard==='emerald',meet.studio)
   if(playing()){
     hud()
-    world.markers(label)
+    if(!race.city)world.markers(label)
   }
   elapsed+=step
   frames++
@@ -963,7 +1014,7 @@ async function start(){
   world.draw(race,true,saved.view,0,0,saved.smooth,saved.abyss)
   world.renderer.setAnimationLoop(animate)
   text(el('start').querySelector('span'),'Race')
-  el('downhill').disabled=el('explore').disabled=el('arcade').disabled=el('continueRun').disabled=false
+  el('city').disabled=el('downhill').disabled=el('explore').disabled=el('arcade').disabled=el('continueRun').disabled=false
   el('start').disabled=false
   // Read-only counters for smoke tests and on-device diagnostics.
   window.highwayReport=()=>({...world.report(),phase,view:saved.view,motion,lost,
@@ -973,6 +1024,7 @@ async function start(){
     metres:race.player.s,x:race.player.x,speed:race.player.v,steer:race.player.steer,flow,air:race.player.airY,jumps:race.player.landings,nitro:race.player.nitro,
     tank:race.player.tank,control:control(),variant:saved.variant,tune:{...saved.tunes[saved.variant]},wet:race.course?0:depthAt(race.player.s,underwater()),world:race.course?'Midnight Touge':worldName(worldAt(race.player.s,underwater())),
     meet:!!meet.studio,drafting:!!race.match?.draft&&race.match.linkTime>=.55,convoyAt:Number.isFinite(race.match?.convoy?.roll)?race.match.convoy.roll:null,openLAN:!!race.openLAN,trial:!!race.trial,ghost:!!race.ghost,drivers:race.match?2+(race.match.extras?.length??0):1,
+    city:race.city?{x:race.player.x,z:race.player.z,spot:race.lastStop,y:race.player.altitude,region:race.district,jumps:race.player.landings,reverse:race.player.reverse}:null,
     arcade:arcade(),assisted,track:saved.track,dashboard:saved.dashboard,lookBack:!!race.lookBack,warps:race.warps??0,skipped:race.skipped??0,controlSize:saved.controlSize,arcadeBest:recordStore(saved,race).arcadeBest,prisms:race.prisms,triples:race.triples,
     course:race.course?{id:race.course.id,direction:race.course.direction,event:race.match?.versus?(race.match.practice?'cruise':'duel'):race.pass?.event,version:race.course.version,section:race.course.section(race.player.s).name,grade:race.course.grade(race.player.s),finished:race.pass?.finished}:null,
     tandem:race.match?.tandem?{...race.match.team,lead:race.match.lead,waiting:race.match.waiting,local:race.match.local,confirmed:race.match.consumed,practice:race.match.practice}:null,

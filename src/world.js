@@ -1,3 +1,4 @@
+import { makeCityView } from './city/view.js'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { makeMeetPlaza } from './meet-plaza.js'
@@ -226,10 +227,17 @@ export async function makeWorld(canvas,dash){
     model.rotation.set(Math.atan(tmp.y)+(car.airPitch||0),-Math.atan2(tmp.x,-tmp.z)-(car.yaw||0),0,'YXZ')
     model.userData.drive(steering?.angle,steering?.frontSpin,car.brake,car.roll,car.pitch,steering?.rearSpin)
   }
+  let cityView3D
   let lastView='',lastRace
   const startPos=new T.Vector3()
   let startAngle=0,startFov=0,startX=.5,startHorizon=0,startSun=0,launch=false
   function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null){
+    if(race.city&&!menu){
+      cityView3D??=makeCityView(u,lens,camera,cockpit,dash)
+      lastView='city'
+      return cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,quality==='eco'||budget.level>=2)
+    }
+    if(hero.parent!==scene)scene.add(hero)
     const p=race.player,s=p.s
     const match=race.match??race.ghost
     const arcade=!menu&&race instanceof Arcade

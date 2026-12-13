@@ -81,7 +81,7 @@ export function stepVehicle(p,dt,command=empty,setup,road=empty) {
   const keep=1-clamp(resistance*dt/Math.max(.001,speed),0,1)
   // Static hold keeps a parked vehicle on an incline. At walking speed
   // after a spin, turn it forward before re-engaging the drivetrain.
-  if (Math.abs(p.yaw)>1.15) d.recovering=1
+  if (!road.free&&Math.abs(p.yaw)>1.15) d.recovering=1
   if (!p.airborne && speed<.28) {
     if (d.recovering || (p.boost<.01 && (p.brake>.03 || p.handbrake>.03 || speed<.05))) {
       p.v=p.vx=p.heading=d.longitudinal=d.lateral=d.frontWheel=d.rearWheel=d.yawRate=0
@@ -94,7 +94,20 @@ export function stepVehicle(p,dt,command=empty,setup,road=empty) {
     }
   }
   const forward=v*keep+dt*(d.ax*cs-d.ay*sn+d.gradeForce/setup.mass)
-  const right=vx*keep+dt*(d.ay*cs+d.ax*sn)
+  const right=vx*keep+dt*(d.ay*cs+d.ax*sn-(road.crossSlope||0)*9.81)
+  // The city advances both axes in the body's initial tangent, including
+  // signed reverse travel. Its caller rotates the displacement back to XZ.
+  if(road.free){
+    p.yaw=wrap(.5*(yawRate+d.yawRate)*dt)
+    p.v=forward
+    p.vx=right
+    p.x+=.5*(vx+right)*dt
+    p.s+=.5*(v+forward)*dt
+    const c=Math.cos(p.yaw),s=Math.sin(p.yaw)
+    d.longitudinal=forward*c+right*s
+    d.lateral=right*c-forward*s
+    return p
+  }
   const k=road.curvature||0
   const ds=Math.max(0,.5*(v+forward)*dt/Math.max(.2,1-k*p.x))
   const turn=k*ds
