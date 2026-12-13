@@ -10,6 +10,10 @@ const fraction=value=>Number.isFinite(value)?Math.min(1,Math.max(0,value)):1
 // setup fields or torque tables from local storage or an incoming packet.
 export function configureDrive(race,preset,tuning,analog={},version=ruleset){
   if(presetName(preset)==='classic'||race.duel||race.match||race.trial||race.roads)return false
+  return installDrive(race,preset,tuning,analog,version)
+}
+
+function installDrive(race,preset,tuning,analog,version=ruleset){
   const p=race.player
   const tune=validateTuning(tuning)
   const setup=getSetup(p.variant,tune)
@@ -17,7 +21,8 @@ export function configureDrive(race,preset,tuning,analog={},version=ruleset){
     speedAssist:fraction(analog.speedAssist),lockAssist:fraction(analog.lockAssist),
     counterAssist:fraction(analog.counterAssist)}
   Object.defineProperties(race,{
-    handling:{value:preset}, setup:{value:setup}, tune:{value:tune}, surface:{value:road}
+    handling:{value:preset,configurable:true}, setup:{value:setup,configurable:true},
+    tune:{value:tune,configurable:true}, surface:{value:road,configurable:true}
   })
   if(!('empty' in p)){p.empty=false;p.tank=1}
   initVehicle(p)
@@ -35,7 +40,58 @@ export function restoreDrive(race,config){
   for(const name of ['speedAssist','lockAssist','counterAssist']){
     if(fraction(config[name])!==config[name])return false
   }
-  return configureDrive(race,config.preset,config.tune,config,config.version) && config.version===rulesetFor(race)
+  if(presetName(config.preset)==='classic')return false
+  return installDrive(race,config.preset,config.tune,config,config.version) && config.version===rulesetFor(race)
+}
+
+// Only an explicit game or lobby selection can cross the Classic boundary.
+// Keep the body at its current position and carry forward the actual velocity.
+// A mixed run stays playable and resumable but cannot claim either record.
+export function chooseDrive(race,preset,tuning,analog={},inProgress=false){
+  if(!race?.player||race.trial||race.lesson||race.match?.mountain)return false
+  preset=presetName(preset)
+  if(race.course&&preset==='classic')return false
+  if((race.handling||'classic')===preset)return true
+  const p=race.player
+  if(inProgress)Object.defineProperty(race,'mixed',{value:true,configurable:true})
+  // Assistance changes preserve wheel speed, yaw rate and weight transfer.
+  if(race.handling&&preset!=='classic'){
+    Object.defineProperty(race,'handling',{value:preset,configurable:true})
+    race.surface.preset=preset
+    return true
+  }
+  const drift='bestChain' in race
+  if(drift){
+    race.resetChain()
+    delete race.judge
+    p.wheel=p.steer
+    p.rearGrip=1
+    p.slipRate=0
+  }
+  if(p.dynamics){
+    delete p.dynamics
+    for(const key of ['handling','setup','tune','surface'])delete race[key]
+  }
+  if(preset==='classic'){
+    if(drift){
+      delete p.empty
+      p.v=Math.min(43,Math.max(5,p.v))
+      p.slip=Math.max(-.7,Math.min(.7,p.slip))
+      p.heading=Math.asin(Math.max(-.55,Math.min(.55,p.vx/p.v)))
+      p.yaw=p.heading+p.slip
+      p.nitro=0
+    }else if(race.roads){
+      p.v=Math.max(26.5,Math.min(82,p.v))
+      p.yaw=Math.atan2(p.vx,p.v)
+      for(const field of ['heading','handbrake','slip'])delete p[field]
+    }else{
+      p.slip=Math.min(.75,Math.max(-.75,p.slip))
+      p.yaw=p.heading+p.slip
+    }
+    return true
+  }
+  const lock=!!race.match||!!race.openLAN
+  return installDrive(race,preset,lock?null:tuning,lock?{}:analog)
 }
 
 export function driveArcade(race,dt,command){
@@ -56,8 +112,7 @@ export function driveCourse(race,dt,command){
   stepVehicle(race.player,dt,command,race.setup,race.surface)
 }
 
-// Personal records are partitioned by handling and ruleset. LAN, ghosts
-// and Race continue using their original, fixed rules.
+// Track the selected handling separately. A mid-run change is unranked.
 export function recordStore(saved,race){
   if(!race.handling)return saved
   const key=rulesetFor(race)+'-'+race.handling
@@ -66,5 +121,7 @@ export function recordStore(saved,race){
   if(!entry||![entry.driftBest,entry.arcadeBest].every(n=>Number.isSafeInteger(n)&&n>=0)){
     saved.records[key]={driftBest:0,arcadeBest:0}
   }
-  return saved.records[key]
+  const entryForRun=saved.records[key]
+  if(!Number.isFinite(entryForRun.best)||entryForRun.best<0)entryForRun.best=0
+  return entryForRun
 }

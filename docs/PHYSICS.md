@@ -1,6 +1,6 @@
 # Vehicle dynamics · Physics 2.0
 
-**Sport** and **Pro** share one nonlinear bicycle model for solo Arcade and Drift. Sport adds throttle reduction during wheelspin, stronger speed-sensitive steering and steering help on release. Pro allows more lock and wheelspin. In both, countersteering acts through the front tyres. You can still spin. Classic remains available. Race, multiplayer and Ghost use the original fixed rules.
+**Sport** and **Pro** share one nonlinear bicycle model for Race, Free Roam, Drift and Midnight Touge. Sport adds throttle reduction during wheelspin, stronger speed-sensitive steering and steering help on release. Pro allows more lock and wheelspin. In both, countersteering acts through the front tyres. You can still spin. Classic remains available. The host chooses room physics. Ghost sprints keep the original fixed rules. A mid-run change excludes the drive from personal records.
 
 ## Driver practice
 

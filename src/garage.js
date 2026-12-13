@@ -60,7 +60,7 @@ function installPanels(saved,commit){
         <p id="carAdvice" aria-live="polite"></p>
       </div>
       <div id="tunePanel" hidden>
-        <div class="tuneTitle active">Sport &amp; Pro only · Solo Free Roam and Drift</div>
+        <div class="tuneTitle active">Sport &amp; Pro · Solo driving and practice</div>
         <div id="tunePresets" role="group" aria-label="Setup preset"></div>
         <div id="tuneControls">
           <select id="tuneField" aria-label="Tuning parameter"></select>

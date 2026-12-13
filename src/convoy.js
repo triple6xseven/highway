@@ -1,3 +1,4 @@
+import { travelLimit } from './physics/version.js'
 import { warpGap } from './arcade.js'
 
 // Cabin signals go through the seated host. The owner chooses and reserves
@@ -5,7 +6,7 @@ import { warpGap } from './arcade.js'
 const valid=n=>Number.isSafeInteger(n)&&n>=1&&n<=0x7fffffff
 const fresh=(driver,now)=>driver.previous&&now-driver.lastReceived<650
 const active=(race,match)=>race.match===match&&match.arcade&&!match.finished&&!match.paused
-const available=(car,race)=>car&&car.s<=race.time*86+200&&car.s>=0&&car.s<4e6
+const available=(car,race)=>car&&car.s<=race.time*travelLimit(race.match?.rules?.physics)+200&&car.s>=0&&car.s<4e6
 const message=(match,kind,seq)=>({type:'convoy',id:match.id,kind,seq})
 
 export function convoy(match,{send,spread,direct,current,notify,horn,arrived}){
@@ -100,7 +101,7 @@ export function convoy(match,{send,spread,direct,current,notify,horn,arrived}){
       pending=0
       const {slot,lead,lane,time}=m
       const validSlot=m.kind==='arrive'&&slot&&[slot.x,slot.s,slot.v,lead,lane,time].every(Number.isFinite)&&
-        Math.abs(lane)<=16&&Math.abs(time-race.time)<.8&&lead<=race.time*86+200&&
+        Math.abs(lane)<=16&&Math.abs(time-race.time)<.8&&lead<=race.time*travelLimit(race.match?.rules?.physics)+200&&
         slot.v>=0&&slot.v<=84&&lead-race.player.s>=warpGap-36&&
         match.drivers.some(link=>fresh(link,performance.now())&&Math.abs(link.previous.car.s-lead)<74)
       if(validSlot){

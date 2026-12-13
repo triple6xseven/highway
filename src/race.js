@@ -1,3 +1,6 @@
+import { stepVehicle } from './physics/vehicle.js'
+import { settleImpact,trafficOverlap } from './physics/collision.js'
+
 // All distances are road-relative metres, all velocities metres per second.
 const lanes = [-5.7, -1.9, 1.9, 5.7]
 const flow = 19.5
@@ -181,12 +184,13 @@ function crash(car, cause) {
     if (car.lives > 0) {
       car.invulnerable = 2
       car.impactSpeed = car.v
-      car.v = Math.max(minSpeed, car.v * .63)
+      car.v = Math.max(car.dynamics?0:minSpeed, car.v * .63)
       car.nitro = car.boost = 0
       if (cause !== 'rail') {
         car.vx = -car.vx * .26
         car.pitchRate = -.36
       }
+      if(car.dynamics)settleImpact(car)
       return
     }
   }
@@ -200,6 +204,7 @@ function crash(car, cause) {
 function touches(car, other) {
   const dz = other.s - car.s
   if (Math.abs(dz) > 4.12) return false
+  if(car.dynamics)return trafficOverlap(other.x-car.x,dz,Math.cos(car.yaw),Math.sin(car.yaw))
   const dx = car.x - other.x + 0.35 * dz * car.yaw
   return Math.abs(dx) < 1.93 - Math.max(0, Math.abs(dz) - 3.6) * 0.55
 }
@@ -233,10 +238,11 @@ function rampContact(car, ramp, dt, previousY) {
   const past = car.s - ramp.s
   if (past < -ramp.length || past > 5.6 || car.airborne) return
   const dx = car.x - ramp.x
-  const c = Math.cos(car.yaw), sn = Math.sin(car.yaw)
+  const c = Math.abs(Math.cos(car.yaw)), sn = Math.sin(car.yaw)
   // Either tyre track can catch the painted edge. Interpolate to the lip
   // on the crossing tick, so turning at speed cannot skip the launch.
   const approach = car.v - ramp.v
+  if(approach<=0)return
   const offset = Math.abs(dx - car.vx * clamp(past / approach, 0, dt))
   const onDeck = offset <= deckHalfWidth + wheelTrackHalf*c &&
     (past < 0 || (previousY > .075 && past <= (approach + ramp.v*.13)*dt + 1e-7))
@@ -451,10 +457,12 @@ export class Race {
         }
         car.input.steer = clamp((lanes[car.lane] - car.x - 0.29 * car.vx) * 0.49, -1, 1)
       }
-      drive(car, dt, i ? car.input : input)
+      if(!i&&this.handling)stepVehicle(car,dt,input,this.setup,this.surface)
+      else drive(car, dt, i ? car.input : input)
       jump(car, this.fixed, road.trucks, dt)
       if (!car.alive) continue
-      if (Math.abs(car.x) + 0.88 + 1.3 * Math.abs(car.yaw) >= 8.4) {
+      const extent=car.dynamics?.94*Math.abs(Math.cos(car.yaw))+2.11*Math.abs(Math.sin(car.yaw)):.88+1.3*Math.abs(car.yaw)
+      if (Math.abs(car.x) + extent >= 8.4) {
         crash(car, 'rail')
         continue
       }

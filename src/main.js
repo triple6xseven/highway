@@ -5,7 +5,7 @@ import { installTouge } from './touge-ui.js'
 import { activateLesson, judgeLesson, startLesson } from './academy.js'
 import { installAcademy } from './academy-ui.js'
 import { placeGuest } from './open-ride.js'
-import { configureDrive, recordStore } from './physics/session.js'
+import { chooseDrive, recordStore } from './physics/session.js'
 import { TickClock,stepSeconds,presetName,rulesetFor } from './physics/version.js'
 import { driftFeedback } from './physics/drift-score.js'
 import { telemetry } from './physics/telemetry.js'
@@ -16,7 +16,7 @@ import { Race } from './race.js'
 import { Drift } from './drift.js'
 import { courseLength } from './drift-track.js'
 import { online } from './online.js'
-import { metric,number } from './duel.js'
+import { metric,number,driveOptions,freeHandling } from './duel.js'
 import { installHearts } from './hearts.js'
 import { Radio } from './audio.js'
 import { garage,models } from './garage.js'
@@ -96,6 +96,7 @@ const meet=installMeet({
 })
 const room=online(saved,{
   ghost,friends,activeRace:()=>race,arrived,horn:level=>radio.horn(level),
+  onPhysics:applyPhysics,
   live(open,match,start){
     if(open.host&&race.openLAN&&race.seed===open.id){
       // Attach and detach a guest without touching the host's moving car.
@@ -145,6 +146,28 @@ function sizeControl(){
   text(el('padValue'),saved.controlSize+'%')
   el('hud').style.setProperty('--padScale',saved.controlSize/100)
 }
+function activeRules(){return race.openLAN?.rules??race.match?.rules}
+function selectablePhysics(){
+  if(phase!=='pause')return driveOptions(-1)
+  if(race.lesson||race.trial||race.match?.mountain||race.pass&&race.pass.event!=='practice')return []
+  const rules=activeRules()
+  if(rules){
+    if(!freeHandling(rules.length)&&!race.openLAN)return []
+    if(rules.physics!=='personal'&&!(race.openLAN??race.match).host)return []
+  }
+  return driveOptions(race.course?-4:rules?.length).filter(id=>id!=='personal')
+}
+function appliedPreset(rules){
+  if(!rules||rules.physics==='personal')return saved.handling
+  return rules.physics??driveOptions(rules.length)[0]
+}
+function applyPhysics(preset){
+  if(!chooseDrive(race,preset,saved.tuning?.[saved.variant],saved.analog,true))return
+  input.clear()
+  showAssist(false)
+  storeRun()
+  sync()
+}
 function sync(){
   const slide=drift(),wide=arcade(),match=race.match
   dirtyFrame=true
@@ -158,11 +181,17 @@ function sync(){
     sport:'Progressive pedals and weight transfer with steering help.',
     pro:'Minimal assists. Balance the throttle and catch slides yourself.'
   }
+  const modes=selectablePhysics()
+  const policy=phase==='pause'&&activeRules()
+  const personal=policy?.physics==='personal'
+  const context=!modes.length?policy?'Set by host in lobby':'Fixed for this event':
+    policy?personal?'Personal · Only you':'Host · Changes everyone':phase==='pause'?'This drive':'Default handling'
+  text(el('handlingTitle'),context)
   for(const button of el('handlingMode').children){
     button.setAttribute('aria-pressed',String(button.dataset.value===prefs))
-    button.disabled=phase==='pause'
+    button.disabled=!modes.includes(button.dataset.value)
   }
-  text(el('handlingInfo'),info[prefs]+(phase==='pause'?' Change in menu settings.':' Race, highway LAN and ghosts use Classic. Tandem uses Sport.'))
+  text(el('handlingInfo'),info[prefs]+(phase!=='pause'?' LAN has its own room setting.':policy?' Stock setup.':race.mixed?' Mixed run · Records off.':modes.length&&!race.course?' Changing mid-run disables new records.':''))
   el('analogSettings').hidden=prefs==='classic'
   hud.classList.toggle('analog',analog)
   el('handbrake').hidden=!analog
@@ -198,7 +227,7 @@ function sync(){
   text(el('objective'),race.trial?'Ghost sprint · Reach 1 km. The clock starts when you move. Auto is disabled.':wide&&match?
     'Brake to wait. Pause stops the group. Tap the mirror (R) to look back. Catch up (T) appears 160 m behind. Player collisions are '+(match.rules.collisions?'on.':'off.'):wide?'Collect three gold prisms to refill nitro. Link jumps and close passes within 5s. Hits break your chain. Auto steers and drives. Brake to cancel.':slide?'Switchback · Turn in and tap the handbrake. Add gas to hold the slide. Countersteer to catch it. Wall hits break your chain.':
     match?'Outdistance your friend. Your cars can pass through each other. Pausing stops both cars.':'Race three rivals or pick Free Roam for eight lanes, hills and unlimited hits. Tap the drivers to hide the standings.')
-  text(el('best'),distance(saved.best))
+  text(el('best'),distance(recordStore(saved,{handling:saved.handling==='classic'?null:saved.handling}).best))
   for(const id of ['music','effects','smooth','meter'])el(id).setAttribute('aria-pressed',String(saved[id]))
   for(const id of ['quality','controls','track','dashboard']){
     for(const button of el(id).children){
@@ -294,7 +323,7 @@ function clearRun(){
 }
 function storeRun(){
   if(race.course||race.lesson||race.openLAN||race.match||race.trial||!race.player.alive)return
-  const json=checkpoint(race,{flow,combo,sincePass,recordAtStart,abyss:saved.abyss})
+  const json=checkpoint(race,{flow,combo,sincePass,recordAtStart,abyss:saved.abyss,mixed:!!race.mixed})
   if(json)try{localStorage.setItem(runKey,json);return}catch{}
   notify('Run could not be saved. Check device storage.')
 }
@@ -304,6 +333,7 @@ function continueRun(){
   race=run.race
   const {player:p}=race
   const extra=run.extra
+  if(extra.mixed===true)Object.defineProperty(race,'mixed',{value:true,configurable:true})
   saved.variant=p.variant
   if([true,false,'crown'].includes(extra.abyss))saved.abyss=extra.abyss
   workshop.refresh()
@@ -331,7 +361,7 @@ function continueRun(){
   hud()
 }
 function persist(){
-  if(race.course||race.lesson||race.trial||race.openLAN)return
+  if(race.course||race.lesson||race.trial||race.openLAN||race.mixed)return
   const personal=recordStore(saved,race)
   if(arcade()){
     if(race.score>personal.arcadeBest){personal.arcadeBest=race.score;save()}
@@ -342,7 +372,7 @@ function persist(){
     return
   }
   if(race.match&&!race.match.rules.traffic)return
-  if(race.player.s>saved.best){saved.best=race.player.s;save()}
+  if(race.player.s>personal.best){personal.best=race.player.s;save()}
 }
 function begin({slide=false,match=null,wide=false,ghostRun=false,open=null,start=null,lesson=null,route=null}={}){
   if(!world||lost)return
@@ -360,9 +390,9 @@ function begin({slide=false,match=null,wide=false,ghostRun=false,open=null,start
   if(open)race.openLAN=open
   if(route){
     startPass(race,route.event,route.direction,{preset:saved.handling,tuning:saved.tuning?.[saved.variant],analog:saved.analog},route.ghost)
-  }else if(!open&&!match&&!ghostRun&&(slide||wide)){
-    const preset=lesson!==null && saved.handling==='classic'?'sport':saved.handling
-    configureDrive(race,preset,saved.tuning?.[saved.variant],saved.analog)
+  }else if(!ghostRun&&!match?.mountain){
+    const preset=lesson!==null&&saved.handling==='classic'?'sport':appliedPreset(rules)
+    chooseDrive(race,preset,saved.tuning?.[saved.variant],saved.analog)
     if(lesson!==null)startLesson(race,lesson)
   }
   if(ghostRun)ghost.start(race)
@@ -373,7 +403,7 @@ function begin({slide=false,match=null,wide=false,ghostRun=false,open=null,start
   lap=slide?Math.floor(race.player.s/courseLength):0
   lastPass=lastClose=lastLanding=splashUntil=0
   zone=underwater()
-  recordAtStart=saved.best
+  recordAtStart=recordStore(saved,race).best
   nextSave=200
   alone=false
   clock.reset()
@@ -459,7 +489,7 @@ function teamFinish(match) {
 
 function solveTeamBest(match,team) {
   const valid=race.player.s>=race.course.length-.05 && match.remoteDistance>=race.course.length-.05
-  const key=rulesetFor(race)+'-'+race.course.direction
+  const key=rulesetFor(race)+'-'+race.course.direction+(race.handling==='pro'?'-pro':'')
   if(!saved.tandem||typeof saved.tandem!=='object'||Array.isArray(saved.tandem))saved.tandem={}
   const previous=saved.tandem[key]
   const best=Number.isSafeInteger(previous)&&previous>=0&&previous<=1e7?previous:0
@@ -499,7 +529,7 @@ function finish(){
   const crash={rail:'Guardrail',rival:'Rival contact',traffic:'Traffic contact'}[p.cause]
   text(el('scorecard'),p.passes+' passes  ·  '+p.closePasses+' close  ·  '+p.landings+' jumps')
   text(el('cause'),crash+' · '+Math.round(p.impactSpeed*3.6)+' km/h')
-  text(el('resultsTitle'),rank===0?'Victory':p.s>recordAtStart?'New best':'Run over')
+  text(el('resultsTitle'),rank===0?'Victory':!race.mixed&&p.s>recordAtStart?'New best':'Run over')
   const rows=standings.map((car,i)=>{
     const row=document.createElement('div')
     if(car===p)row.className='you'
@@ -588,8 +618,18 @@ click('steering',()=>input.motion(control()!=='motion'))
 click('center',()=>{input.recenter();notify('Hold steady. Center reset.')})
 el('controlSize').oninput=e=>{saved.controlSize=+e.target.value;sizeControl();save()}
 for(const button of el('handlingMode').children)button.onclick=()=>{
+  const preset=presetName(button.dataset.value)
+  if(phase==='pause'){
+    if(!selectablePhysics().includes(preset)||preset===(race.handling||'classic'))return
+    const rules=activeRules()
+    if(rules&&rules.physics!=='personal')return room.switchHandling(preset)
+    saved.handling=preset
+    save()
+    applyPhysics(preset)
+    return
+  }
   if(phase!=='settings')return
-  saved.handling=presetName(button.dataset.value)
+  saved.handling=preset
   save()
   sync()
 }
@@ -686,7 +726,7 @@ function run(dt){
     notify('Drive paused after a long interruption.')
     return
   }
-  if(race.handling&&(!race.course||race.pass?.event==='practice')){
+  if(race.handling&&!match&&!race.openLAN&&(!race.course||race.pass?.event==='practice')){
     const road=race.surface
     road.speedAssist=saved.analog.speedAssist
     road.lockAssist=saved.analog.lockAssist
@@ -927,7 +967,7 @@ async function start(){
   el('start').disabled=false
   // Read-only counters for smoke tests and on-device diagnostics.
   window.highwayReport=()=>({...world.report(),phase,view:saved.view,motion,lost,
-    handling:race.handling||'classic',selection:saved.handling,ruleset:race.handling?rulesetFor(race):'classic',
+    handling:race.handling||'classic',selection:saved.handling,roomPhysics:activeRules()?.physics,ruleset:race.handling?rulesetFor(race):'classic',
     physics:telemetry(race.player),ticks:clock.ticks,interruptions:clock.interruptions,
     setup:race.setup?{name:race.setup.name,preset:race.tune?.preset??'street',grip:race.setup.grip,finalDrive:race.setup.finalDrive}:null,
     metres:race.player.s,x:race.player.x,speed:race.player.v,steer:race.player.steer,flow,air:race.player.airY,jumps:race.player.landings,nitro:race.player.nitro,

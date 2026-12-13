@@ -238,7 +238,7 @@ export async function makeWorld(canvas,dash){
     mountains.visible=!!course
     const heading=course?course.heading:headingAt
     const grade=course?Math.atan(course.grade(s)):arcade?Math.atan((arcadeHeight(s+1)-arcadeHeight(s-1))*.5):0
-    const drifting=!menu&&!arcade&&p.slip!=null
+    const drifting=!menu&&!arcade&&race.bestChain!=null
     const showMeet=arcade&&!race.trial
     rear=studio?Math.cos(studio.angle)<0:arcade&&!!match&&lookBack
     const fp=!menu&&!studio&&!rear&&view==='cockpit'

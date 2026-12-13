@@ -12,6 +12,9 @@ export const firstRuleset='2.1.1.1.1.1.2'
 export const rulesetFor=race=>race.course?ruleset+'-'+race.course.id+race.course.version:race.judge?ruleset:firstRuleset
 export const presetName=value=>value==='sport'||value==='pro'?value:'classic'
 export const stepSeconds=1/120
+// Classic snapshots retain their tighter bound. Tuned modern cars can exceed
+// 85 m/s with a long downhill run and boost.
+export const travelLimit=physics=>['sport','pro','personal'].includes(physics)?140:86
 
 // Accumulate fractional ticks even on 90 Hz screens. A suspension isn't a
 // series of fresh inputs. The caller pauses the session when this returns -1.

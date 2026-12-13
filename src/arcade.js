@@ -1,3 +1,4 @@
+import { travelLimit } from './physics/version.js'
 import { driveArcade } from './physics/session.js'
 import { settleImpact, trafficOverlap } from './physics/collision.js'
 import { arcadeHeight,gravity,belowDeck } from './arcade-track.js'
@@ -450,7 +451,7 @@ export class Arcade {
     let best=null
     for(const m of this.match.drivers??[this.match]){
       const b=m.previous?.car
-      if(b&&now-m.lastReceived<650&&b.s-this.player.s>=warpGap&&b.s<=this.time*86+200&&
+      if(b&&now-m.lastReceived<650&&b.s-this.player.s>=warpGap&&b.s<=this.time*travelLimit(this.match.rules?.physics)+200&&
         (!best||best.s<b.s))best=b
     }
     return best
@@ -532,6 +533,11 @@ export class Arcade {
       recovery:.45,impact:0,cause:null,invulnerable:2,vx:0,heading:0,steer:0,slip:0,yaw:0,
       pitch:0,roll:0,rollRate:0,pitchRate:0,brake:0,boost:0,nitro:0,shift:0,gear:1})
     while(p.gear<6&&p.v>gears[p.gear-1])p.gear++
+    if(this.handling){
+      settleImpact(p)
+      p.dynamics.frontWheel=p.dynamics.rearWheel=p.v
+      p.dynamics.preLanding=p.dynamics.landing=p.dynamics.recovering=0
+    }
     this.skipped+=p.s-from
     if(warp)this.warps++
     this.collectedInSet=this.combo=this.comboTime=0

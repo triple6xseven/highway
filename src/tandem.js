@@ -110,8 +110,8 @@ export class Formation {
   }
 }
 
-function place(race,direction,lead,versus){
-  if(!setupPass(race,direction))throw Error('Tandem requires a fresh mountain run')
+function place(race,direction,lead,versus,preset){
+  if(!setupPass(race,direction,{preset}))throw Error('Tandem requires a fresh mountain run')
   if(versus)race.player.x=lead?-1.8:1.8
   else race.player.s=race.judge.s=lead?8:0
   race.curvature=race.course.curvature(race.player.s)
@@ -156,19 +156,19 @@ export class MountainMatch {
     this.latency=latency
     this.versus=rules.length===-4
     this.tandem=!this.versus
-    this.version=this.versus?descentVersion:tandemProtocol
+    this.version=(this.versus?descentVersion:tandemProtocol)+(rules.physics==='pro'?'-pro':'')
     this.lead=this.versus?host:host===rules.hostLead
     this.practice=!rules.challenge
     this.team=new Formation(this.practice)
     this.peer=new Drift(id,friend.variant)
-    place(this.peer,rules.direction,!this.lead,this.versus)
+    place(this.peer,rules.direction,!this.lead,this.versus,rules.physics)
     const {dynamics,...remote}=this.peer.player
     this.remote={...remote}
     this.previous={car:this.peer.player}
     this.remoteDistance=remote.s
   }
   setup(race){
-    place(race,this.rules.direction,this.lead,this.versus)
+    place(race,this.rules.direction,this.lead,this.versus,this.rules.physics)
     race.match=this
   }
   ended(race,tick) {

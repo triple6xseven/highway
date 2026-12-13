@@ -17,7 +17,7 @@ Use the same build on every device. For an installed PWA, open it online, let th
 
 Under **Online → Wi-Fi LAN**, the host taps **Open Free Roam** or **Open Free Drift**. Driving starts immediately. Choose the world first. To configure traffic and collisions, select Free Roam under Room rules first. A card marked **Open** accepts one compatible nearby guest without a second approval or Ready check. The guest taps **Ride**. Use **Create LAN** below for manual admission or groups of up to four.
 
-The host keeps driving while the app advertises a vacant seat. Joining drivers receive the course seed, rules, time and a bounded host pose. Free Roam places a guest behind the host with temporary protection, excluding the starting offset from travel. Free Drift has no lap limit. Both use Classic and leave solo saves and MMR untouched. Open rides keep no paired distance record. They exchange a local driver ID and paired stats but skip automatic ghost exchange until a normal pairing.
+The host keeps driving while the app advertises a vacant seat. Joining drivers receive the course seed, rules, time and a bounded host pose. Free Roam places a guest behind the host with temporary protection, excluding the starting offset from travel. Free Drift has no lap limit. These rides leave solo saves and MMR untouched. The host can change shared handling during a pause. Free Roam also offers Personal handling. Open rides keep no paired distance record. They exchange a local driver ID and paired stats but skip automatic ghost exchange until a normal pairing.
 
 **LAN · Solo** opens a collapsible panel. **Lobby** ends the solo advertisement and returns to room setup. Once joined, **LAN · 2** opens the friend controls and challenges. A guest can tap **Leave ride** to release the seat while the host stays on the road. Choosing **Lobby** together retains the connection and lets the host change rules. Pausing pauses both players.
 
@@ -33,7 +33,7 @@ Drivers start side by side and pass through each other. Each uses stock Sport. E
 
 ### Tandem
 
-Choose **Tandem** with a single partner. The host can tap **Touge** to reverse the route, **Lead** to switch roles or **Run** to change from Practice to Challenge. A change clears Ready. Both cars use Sport with stock settings and no contact. Your model and paint carry over.
+Choose **Tandem** with a single partner. The host can tap **Touge** to reverse the route, **Lead** to switch roles or **Run** to change from Practice to Challenge. A change clears Ready. Both cars use the selected stock handling (Sport or Pro) with no contact. Your model and paint carry over.
 
 - Start together. Keep the leader 5–24 m ahead in Practice or 5–16 m in Challenge. Aim for 7.5 m. The pink diamond under your white angle needle shows the other driver’s slip.
 - Both cars must sustain a clean slide above 36 km/h. Match speed, lateral position, heading and angle. The guide turns mint in formation. A linked switch within 0.55 s in Practice or 0.35 s in Challenge adds 160 points.
@@ -135,7 +135,7 @@ GitHub Pages serves the build. Discovery uses PeerJS Cloud for signalling. Googl
 
 LAN and presence data channels use WebRTC without configured ICE servers. The LAN host keeps its signalling connection so others can find a joinable lobby. Short-code connections use STUN and disconnect from signalling once paired. Hotspot QR exchanges connection details directly and uses STUN only when the browser reports an online connection. No method uses a TURN relay. A direct path to the host is required.
 
-The [host](../src/online.js) admits each guest, assigns a seat and waits for every guest to acknowledge the current rules and match before the countdown. [Crew](../src/crew.js) forwards guest positions through the host using the sender’s assigned seat. Clients run physics at 120 Hz and normally send a car state every 40 ms. The host resolves duel results and optional Free Roam contact. Clients generate traffic locally and adjust timing against the host. A delayed packet can briefly change a remote pose or traffic path.
+The [host](../src/online.js) admits each guest, assigns a seat and waits for every guest to acknowledge the current rules and match before the countdown. The **Physics** button cycles the available stock profiles. Changing a rule resets readiness. A shared mid-drive change requires a paused free ride and an ordered, host-issued revision with the active session ID. Personal mode uses local preferences without changing other drivers. Competitive matches lock the shared profile until the next lobby. [Crew](../src/crew.js) forwards guest positions through the host using the sender’s assigned seat. Clients run physics at 120 Hz and normally send a car state every 40 ms. The host resolves duel results and optional Free Roam contact. Clients generate traffic locally and adjust timing against the host. A delayed packet can briefly change a remote pose or traffic path.
 
 The game uses several independent version identifiers. These are useful when inspecting cached clients.
 

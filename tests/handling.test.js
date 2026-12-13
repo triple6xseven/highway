@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { configureDrive,recordStore } from '../src/physics/session.js'
+import { chooseDrive,configureDrive,recordStore } from '../src/physics/session.js'
 import { TickClock,stepSeconds } from '../src/physics/version.js'
 import { Arcade } from '../src/arcade.js'
 import { Drift } from '../src/drift.js'
@@ -8,6 +8,23 @@ import { Race } from '../src/race.js'
 import { checkpoint,restoreCheckpoint } from '../src/checkpoint.js'
 import { selectPreset } from '../src/physics/profiles.js'
 import { trafficOverlap } from '../src/physics/collision.js'
+
+test('Pause can switch handling in all solo modes and preserve a resumable state',()=>{
+  for(const Game of [Race,Drift,Arcade]){
+    const game=new Game(152,1)
+    for(const preset of ['sport','pro','classic']){
+      const position=[game.player.x,game.player.s]
+      const vehicle=game.player.dynamics
+      assert(chooseDrive(game,preset,null,{},true))
+      assert.deepEqual([game.player.x,game.player.s],position)
+      if(preset==='pro')assert.equal(game.player.dynamics,vehicle)
+      game.step(stepSeconds,{throttle:.6})
+      const resumed=restoreCheckpoint(checkpoint(game,{mixed:game.mixed}))
+      assert.equal(resumed.race.handling??'classic',preset)
+      assert(resumed.extra.mixed)
+    }
+  }
+})
 
 const input=tick=>({
   throttle:tick%1100<900?.93:0, brake:tick%1100<900?0:.75, handbrake:tick%770<24?.68:0,

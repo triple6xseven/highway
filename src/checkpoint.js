@@ -122,7 +122,10 @@ function restoreRoads(race, state) {
     // synchronous spawn loop on the first frame back. Dead bots stop updating.
     if (driver.alive) {
       const expected = driver.s - state.time * road.cars[0].v + road.ahead
-      requireValid(Math.abs(data.next - expected) < 150)
+      // The player can stop while earlier traffic keeps moving. The cursor
+      // cannot be behind the active window or beyond the furthest odometer.
+      requireValid(data.next > expected-150 && data.next <= driver.s+road.ahead+150)
+      if(i)requireValid(data.next < expected+150)
     }
     for (const car of data.cars) validateShape(car, road.cars[0])
     for (const truck of data.trucks) {

@@ -57,7 +57,7 @@ See the [multiplayer guide](docs/MULTIPLAYER.md) for QR pairing without internet
 
 ## Choose how the car feels
 
-Open **Settings → Solo handling** before a new Free Roam or Drift run. A saved drive resumes with its original handling and tune. Race, 1 km ghost sprints and highway multiplayer run Classic. The three handling presets keep separate personal records.
+Open **Settings → Default handling** for Race, Free Roam and Drift. You can also switch in Pause. A mixed run can be resumed but cannot claim a record. Each preset has separate records. The 1 km ghost sprint uses Classic. The host can tap **Physics** in Online to set stock handling for the room. In Free Roam, choose **Personal** to let each player switch independently. Downhill and Tandem offer Sport or Pro.
 
 - **Classic** keeps the original lane guidance and pedal gestures. The table below describes these controls.
 - **Sport** uses independent tyre forces and yaw, with more help catching a slide. Try a short tap of E-brake on corner entry and ease the throttle back in.

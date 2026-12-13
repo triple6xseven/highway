@@ -1,6 +1,6 @@
 # Driving controls
 
-Select Classic, Sport or Pro in Settings. Sport and Pro apply to solo Free Roam and Drift. Race, ghosts and LAN retain Classic. The active preset stays fixed for a run.
+Select Classic, Sport or Pro in Settings. Solo Race, Free Roam and Drift also allow changes in Pause. In LAN the host selects common physics or, in Free Roam, allows personal selection. Ghost sprints keep Classic. Ranked events lock the preset until the end of the run.
 
 ## Thumb
 

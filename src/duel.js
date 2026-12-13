@@ -14,10 +14,19 @@ export function profile(data){
     paint:choice(data?.paint,paints),rim:choice(data?.rim,rims),stripe:data?.stripe===true}
 }
 
+export const mountainMode=n=>n===-3||n===-4
+export const freeHandling=n=>n===-2||n===-5
+export const driveOptions=n=>mountainMode(n)?['sport','pro']:n===-5?['sport','pro','personal']:freeHandling(n)?['classic','sport','pro','personal']:['classic','sport','pro']
+export const driveLabel=id=>({classic:'Classic',sport:'Sport',pro:'Pro',personal:'Personal'})[id]??'Classic'
+
 export function matchRules(data){
   const length=[1000,3000,0,-1,-2,-3,-4].includes(data?.length)?data.length:1000
   const rules={abyss:data?.abyss==='crown'?'crown':data?.abyss===true,lives:data?.lives===1?1:3,
     traffic:data?.traffic!==false,length}
+  if(data?.physics!==undefined){
+    const choices=driveOptions(length)
+    rules.physics=choices.includes(data.physics)?data.physics:choices[0]
+  }
   if(length===-2)rules.collisions=data.collisions===true
   if(length===-3||length===-4){
     rules.direction=data.direction===-1?-1:1
@@ -31,15 +40,14 @@ export function matchRules(data){
 }
 export const number=n=>Math.floor(n).toLocaleString('en-US')
 export const metric=(n,drift)=>number(n)+(drift?' pts':' m')
-const keys={s:[0,1e8],x:[-8,8],v:[0,85],vx:[-20,20],yaw:[-1.6,1.6],steer:[-1,1],
+const keys={s:[0,1e8],x:[-8,8],v:[0,140],vx:[-140,140],yaw:[-Math.PI,Math.PI],steer:[-1,1],
   airY:[0,9],airPitch:[-.65,.65],pitch:[-.5,.5],roll:[-.6,.6],brake:[0,1],nitro:[0,1],
-  invulnerable:[0,3],lives:[0,3],impact:[0,1],slip:[-.8,.8]}
+  invulnerable:[0,3],lives:[0,3],impact:[0,1],slip:[-Math.PI,Math.PI]}
 function pose(p,arcade=false){
   const o={}
   for(const [k,range] of Object.entries(keys))o[k]=Math.round(limit(p?.[k]??0,...range)*1000)*.001
   if(arcade){
     o.x=limit(p?.x,-15.1,15.1)
-    o.yaw=limit(p?.yaw,-1.2,1.2)
     if(p?.airborne===true&&Number.isFinite(p.airV)){
       o.airborne=true
       o.airV=limit(p.airV,-80,80)
@@ -91,7 +99,8 @@ export class Duel {
       for(const key of Object.keys(keys)){
         const target=key==='airY'&&this.arcade?predictLift(o.car,t):
           o.car[key]+(key==='s'?o.car.v*t:key==='x'?o.car.vx*t:0)
-        this.remote[key]+=(target-this.remote[key])*weight
+        const delta=target-this.remote[key]
+        this.remote[key]+=((key==='yaw'||key==='slip')?Math.atan2(Math.sin(delta),Math.cos(delta)):delta)*weight
       }
       this.remote.alive=o.alive
     }

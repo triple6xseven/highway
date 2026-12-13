@@ -34,7 +34,11 @@
 #room #format [data-len="-3"] {border-color:#ff8add85}
 #room #format [data-len="-3"][aria-pressed=true] {background:#632656;color:#ffdbeb;border-color:#ff82b7}
 #room #format button {padding:0 2px;font-size:13px;min-width:0}
-#room #stage,#room #raceRules button {display:flex;justify-content:space-between;align-items:center;margin-top:9px;min-width:0;width:100%;font-size:13px}
+#room #conditions{display:grid;grid-template-columns:1.13fr 1fr;gap:6px}
+#room #conditions button{padding:0 8px;gap:3px;font-size:clamp(11px,3vw,13px)}
+#room #roomPhysics b{color:#ffa3de}
+#room #roomPhysics:disabled{opacity:1}
+#room #conditions button,#room #raceRules button {display:flex;justify-content:space-between;align-items:center;margin-top:9px;min-width:0;width:100%;font-size:13px}
 #room #stage b,#traffic b,#collisions b {color:var(--mint)}
 #raceRules [aria-pressed=false] b {color:#dfd3f2}
 #lives b {color:#ff548e;text-shadow:0 0 7px #ff288e}
