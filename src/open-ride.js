@@ -4,7 +4,7 @@ import { travelLimit } from './physics/version.js'
 export const openVersion=1
 const uint=n=>Number.isSafeInteger(n)&&n>=0&&n<=0xffffffff
 export function openCard(card){
-  return card?.openRide===openVersion && uint(card.rideId) && [-1,-2].includes(card.rules?.length)
+  return card?.openRide===openVersion && uint(card.rideId) && ([-1,-2,-5].includes(card.rules?.length)||card.rules?.length===-4&&!card.rules.challenge)
 }
 export function liveSnapshot(id,race){
   const {s,v,x}=race.player
@@ -23,7 +23,9 @@ export function placeGuest(race,start){
     race.time=start.time
     race.player.s=Math.max(0,start.s-9)
     race.player.x=start.x<0?1.9:-1.9
-    race.player.v=Math.max(5,Math.min(41,start.v))
+    race.player.v=Math.max(race.handling?0:5,Math.min(48,start.v))
+    if(race.judge){race.judge.s=race.player.s;race.judge.x=race.player.x}
+    if(race.course)race.curvature=race.course.curvature(race.player.s)
   }
   Object.assign(race.match.remote,{s:start.s,x:start.x,v:start.v})
   race.match.remoteDistance=start.s

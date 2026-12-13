@@ -69,8 +69,8 @@ const rgb=c=>new T.Vector3((c>>16)/255,(c>>8&255)/255,(c&255)/255)
 const colours=zones.map(z=>[rgb(z.sky),rgb(z.haze),rgb(parseInt(z.color.slice(1),16))])
 export function makeAtmosphere(scene,u){
   Object.assign(u,{zenith:{value:new T.Vector3()},haze:{value:new T.Vector3()},accent:{value:new T.Vector3()},
-    twilight:{value:0},reach:{value:338},marker:{value:new T.Vector3()},stunt:{value:0}})
-  const sky=new T.Mesh(new T.SphereGeometry(390,32,14),new T.ShaderMaterial({
+    twilight:{value:0},horizonRange:{value:780},reach:{value:380},marker:{value:new T.Vector3()},stunt:{value:0}})
+  const sky=new T.Mesh(new T.SphereGeometry(875,32,14),new T.ShaderMaterial({
     uniforms:u,side:T.BackSide,depthWrite:false,
     vertexShader:`varying vec3 v;
       void main(){

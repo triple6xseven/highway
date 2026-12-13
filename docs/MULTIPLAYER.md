@@ -167,3 +167,9 @@ For browser tests, follow the [build and preview steps](../README.md#development
 | `node tests/social.mjs` | Friends, invitations, saved ghosts, MMR and restoring a missing result after reload. |
 
 These scripts use desktop Chromium processes. Windows Playwright WebKit lacks WebRTC. On physical phones, check iPhone–Android pairing, QR camera access, a cached offline start, motion steering and sustained frame rates. With four phones, confirm that everyone sees the same parked cars, catch-up moves and roster changes. Test reconnecting with the same profiles after closing a room.
+
+## City and mountain drop-in
+
+The title screen opens a two-seat public ride only when the owner selects Open LAN. A guest receives a snapshot and joins an already moving car. Downhill shares the pass direction in practice. A scheduled duel still uses input replication and Ready. In the city the joining car starts on a safe surface behind the owner. The owner keeps speed, location and camera. Solo and city practice keep the existing highway save intact.
+
+The standard 3D City lobby supports four drivers with the same seat authority as Free Roam. City poses use a separate version, monotone sequence and travel marker. The sender sends up to 25 updates per second. The host checks a bounded set of numeric fields before forwarding a pose with its channel seat. Clients take the short path around the world seam, predict up to 115 ms and snap only for travel or a large discontinuity. A stale car disappears after 1.7 seconds. This is a local social session with no contact, rating or trusted distance. A first-use graphics stall can invalidate a timed attempt without pausing all social drivers.

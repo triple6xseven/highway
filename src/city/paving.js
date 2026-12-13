@@ -23,10 +23,16 @@ const terrain=`
 `
 export const environment=`
   uniform vec3 zenith,haze,accent,marker;
-  uniform float clock,submerged,reach,twilight,detail;
+  uniform float clock,submerged,reach,horizonRange,twilight,detail;
   uniform sampler2D rough;
   vec3 fogCity(vec3 c, float range){
-    return mix(c,haze,smoothstep(reach*.19,reach*.99,range)*.86+smoothstep(reach*.71,reach,range)*.14);
+    return mix(c,haze,smoothstep(reach*.23,reach*.91,range)*.85+smoothstep(reach*.68,reach,range)*.15);
+  }
+  // Fade fine features into fog without transparency sorting or extra passes.
+  // Interleaved gradient noise is stationary in screen space, including in MSAA.
+  bool dissolve(float distanceM,float start,float end){
+    float fade=smoothstep(start,end,distanceM);
+    return fade>fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
   }
   float line(float d,float w){
     float aa=.001+.62*fwidth(d);
@@ -61,6 +67,7 @@ const fragment=environment+reflection+`
   void main(){
     vec2 p=coord;
     float dist=length(v-cameraPosition);
+    if(dist>reach||dissolve(dist,.79*reach,reach))discard;
     float phase=mod(p.x+960.,1920.)-320.;
     if(abs(phase)<113.)p.x-=laneShift;
     vec2 lane=abs(mod(p+80.,160.)-80.);

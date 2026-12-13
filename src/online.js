@@ -1,3 +1,4 @@
+import { CityMatch,cityAdmission,cityProtocol,introduction } from './city/session.js'
 import { convoy } from './convoy.js'
 import { MountainMatch,tandemProtocol,descentVersion } from './tandem.js'
 import { openCard, openVersion, liveSnapshot, validSnapshot } from './open-ride.js'
@@ -48,7 +49,7 @@ const markup=`
         <button data-len="1000">1 km</button><button data-len="3000">3 km</button>
         <button data-len="0">Last car</button><button data-len="-1">Drift</button>
         <button data-len="-4">Downhill</button>
-        <button data-len="-2">Free Roam</button><button data-len="-3">Tandem</button>
+        <button data-len="-2">Free Roam</button><button data-len="-3">Tandem</button><button data-len="-5">3D City</button>
       </div>
       <div id="conditions">
         <button id="stage">World <b></b></button>
@@ -75,6 +76,8 @@ const markup=`
     <div id="openRides">
       <button id="openRoam">Open Free Roam</button>
       <button id="openDrift">Open Free Drift</button>
+      <button id="openCity">Open 3D City</button>
+      <button id="openMountain">Open Downhill</button>
     </div>
     <p id="openHint">Drive now · One guest can join. Park in Free Roam and tap Meet.</p>
     <div id="lanControls">
@@ -134,7 +137,7 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
   let discovery=null,invited=null,inviteTimer
   nick.value=saved.nick||'Driver '+String(random()%900+100)
   let peer=null,friend=null,friendArcade=false,friendTandem=false,friendDescent=false,host=true,clean=null,ready=false,match=null,inside=false
-  let friendHandles=false
+  let friendHandles=false,friendCity=false
   const preferences=()=>matchRules({abyss:saved.abyss,physics:saved.handling,...saved.rules})
   let rules=preferences()
   let ping=0,timer,rtt=0,offset=0
@@ -164,7 +167,16 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
       direct:(seat,data)=>peer?.multi?privateSend(seat)(data):send(data)})
   }
   function connectRide(start){
+    if(rules.length===-5){
+      const game=new CityMatch(open.id,rules,host,friend,0,peer,crew.members,true)
+      if(host&&!send(introduction(open.id,activeRace())))return close('Could not sync this city.')
+      match=game
+      live(open,game,start)
+      notify(friend.nick+' joined Chertogi Goroda')
+      return
+    }
     const game=new Duel(open.id,rules,host,friend,0,send,()=>{},()=>rtt)
+    if(rules.length===-4)game.drift=true
     game.openLAN=true
     game.seat=host?0:1
     game.remoteSeat=host?1:0
@@ -192,7 +204,7 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
     notify('Guest left · Your ride is open')
   }
   function sendProfile(){
-    const data={type:'profile',drive:handlingProtocol,tandem:tandemProtocol,descent:descentVersion,arcade:true,friends:true,driverId:records.id,data:me()}
+    const data={type:'profile',city:cityProtocol,drive:handlingProtocol,tandem:tandemProtocol,descent:descentVersion,arcade:true,friends:true,driverId:records.id,data:me()}
     if(host&&peer?.multi){
       for(const seat of peer.seats)peer.sendTo(seat,{...data,friends:seat===peer.primary})
       peer.refreshPreview()
@@ -239,6 +251,7 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
       entry.book=records
       friend=entry.who
       friendHandles=entry.handles
+      friendCity=entry.city
       friendArcade=entry.arcade
       friendTandem=entry.tandem
       friendDescent=entry.descent
@@ -265,8 +278,8 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
   }
   const compatibleDrive=()=>friendHandles&&(!host||[...crew.members.values()].every(item=>item.handles===true))
   const needsDrive=()=>!!rules.physics&&rules.physics!==driveOptions(rules.length)[0]
-  const incompatible=()=>!!friend&&(needsDrive()&&!compatibleDrive()||(rules.length===-2&&!friendArcade)||(rules.length===-3&&!friendTandem)||(rules.length===-4&&!friendDescent))
-  const versionHint=()=>needsDrive()&&!compatibleDrive()?'Update all games for shared physics.':rules.length===-4?'Update both games for Downhill.':rules.length===-3?'Update both games for Tandem.':updateArcade
+  const incompatible=()=>!!friend&&(rules.length===-5&&(!friendCity||host&&[...crew.members.values()].some(e=>!e.city))||needsDrive()&&!compatibleDrive()||(rules.length===-2&&!friendArcade)||(rules.length===-3&&!friendTandem)||(rules.length===-4&&!friendDescent))
+  const versionHint=()=>rules.length===-5?'Update all games for Chertogi Goroda.':needsDrive()&&!compatibleDrive()?'Update all games for shared physics.':rules.length===-4?'Update both games for Downhill.':rules.length===-3?'Update both games for Tandem.':updateArcade
   function paintCard(el,who){
     const paint=paints[who.paint],rim=rims[who.rim]
     el.style.setProperty('--coat',hex(paint[1]))
@@ -287,11 +300,11 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
       paintCard(get('opponent'),friend)
     }
     const drift=rules.length===-1,arcade=rules.length===-2,tandem=rules.length===-3
-    const versus=rules.length===-4,pass=tandem||versus
+    const versus=rules.length===-4,pass=tandem||versus,city=rules.length===-5
     const slope=rules.direction===-1?'Uphill':'Downhill'
     const locked=!host||pending!==null
-    get('roomMode').textContent=versus?slope:tandem?'Tandem':arcade?'Free Roam':'1 vs 1'
-    get('raceRules').hidden=drift||pass
+    get('roomMode').textContent=city?'3D City':versus?slope:tandem?'Tandem':arcade?'Free Roam':'1 vs 1'
+    get('raceRules').hidden=drift||pass||city
     get('tandemRules').hidden=!pass
     get('pairRoles').hidden=versus
     if(pass){
@@ -303,11 +316,12 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
     const group=crew.members.size>1
     for(const b of get('format').children){
       b.setAttribute('aria-pressed',String(rules.length===+b.dataset.len))
-      b.disabled=group&&b.dataset.len!=='-2'
+      b.disabled=group&&!freeHandling(+b.dataset.len)
       if(b.dataset.len==='-4')b.textContent=versus?slope:'Downhill'
     }
-    get('stage').firstChild.textContent=pass?'Touge ':'World '
-    get('stage').querySelector('b').textContent=pass?slope:worldName(rules.abyss)
+    get('stage').disabled=city
+    get('stage').firstChild.textContent=city?'Map ':pass?'Touge ':'World '
+    get('stage').querySelector('b').textContent=city?'Chertogi':pass?slope:worldName(rules.abyss)
     const physics=rules.physics??driveOptions(rules.length)[0]
     get('roomPhysics').querySelector('b').textContent=driveLabel(physics)
     get('roomPhysics').disabled=locked
@@ -321,6 +335,7 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
       button.disabled=locked||(id==='traffic'?!rules.length:!arcade)
     }
     get('ruleHint').textContent=incompatible()?versionHint():
+      city?'Chertogi Goroda · Free drive together with up to 4 cars.':
       versus?(rules.challenge?'2.4 km · Fastest time wins. +2 s per rail hit.':'Endless mountain runs together · No MMR.'):
       tandem?(rules.challenge?'2.4 km or 6 min · Local team score · No MMR.':'Endless practice · Match slides 5–24 m apart.')+(host?' Tap Lead to swap.':' Host sets roles.'):
       arcade?'Tap Meet while parked. '+(rules.collisions?'You can bump each other.':'You pass through each other.'):
@@ -342,11 +357,11 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
     get('readyState').classList.toggle('live',n>0)
     get('readyRace').classList.toggle('live',n>0)
     get('readyRace').disabled=pending!==null||host&&!ready||incompatible()
-    const action=versus?'Start '+slope:tandem?'Start tandem':arcade?'Start ride':'Start duel'
+    const action=city?'Enter city':versus?'Start '+slope:tandem?'Start tandem':arcade?'Start ride':'Start duel'
     get('readyRace').textContent=pending!==null?'Syncing…':host?(ready?action:'Waiting…'):ready?'Unready':'Ready'
     get('roomCar').disabled=nick.disabled=get('heroes').inert=pending!==null||ready&&!host
     if(connected){
-      const hint=group?(host?('Free Roam · '+(crew.members.size+1)+'/4'):'Host · '+friend.nick):host?(ready?friend.nick+' ready':'Waiting for '+friend.nick):
+      const hint=group?(host?((city?'3D City · ':'Free Roam · ')+(crew.members.size+1)+'/4'):'Host · '+friend.nick):host?(ready?friend.nick+' ready':'Waiting for '+friend.nick):
         ready?'You are ready':arcade?'Tap Ready to ride':'Tap Ready to race'
       status((lan?'LAN · ':'Connected · ')+(rtt?Math.round(rtt)+' ms · ':'')+hint)
     }
@@ -360,12 +375,14 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
     draw()
   }
   function edit(data){
-    if(!host||match||pending!==null||crew.members.size>1&&data.length!=null&&data.length!==-2)return
+    if(!host||match||pending!==null||crew.members.size>1&&data.length!=null&&!freeHandling(data.length))return
     if(data.length===-2&&friend&&!friendArcade){notify(updateArcade);return}
     if(data.length===-3 && friend&&!friendTandem){notify('Update both games for Tandem.');return}
     if(data.length===-4&&friend&&!friendDescent){notify('Update both games for Downhill.');return}
-    const base=mountainMode(rules.length)&&data.length!=null&&data.length!==rules.length?{abyss:saved.abyss}:rules
-    rules=matchRules({physics:saved.handling,...base,...data})
+    const changed=data.length!=null&&data.length!==rules.length
+    const base=(mountainMode(rules.length)||rules.length===-5)&&changed?{abyss:saved.abyss}:rules
+    const physics=changed&&data.length===-5?saved.cityHandling??'sport':base.physics??saved.handling
+    rules=matchRules({...base,physics,...data})
     if(rules.length===0)rules.traffic=true
     saved.rules=rules
     save()
@@ -439,7 +456,7 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
     ready=false
     host=true
     rtt=offset=0
-    friendHandles=false
+    friendHandles=friendCity=false
     rules=preferences()
     draw()
     if(inGame){
@@ -465,6 +482,11 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
     ready=false
     extraRequest(null)
     statsOpen(false)
+    if(rules.length===-5){
+      match=new CityMatch(id,rules,host,friend,at,peer,crew.members)
+      launch(match)
+      return
+    }
     if(rules.length===-3||rules.length===-4){
       match=new MountainMatch(id,rules,host,friend,at,send,game=>{
         if(game.tandem)teamFinish(game)
@@ -529,6 +551,7 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
         const entry=crew.members.get(from)
         entry.id=m.driverId
         entry.handles=m.drive===handlingProtocol
+        entry.city=m.city===cityProtocol
         entry.arcade=m.arcade===true
         entry.descent=m.descent===descentVersion
         entry.tandem=m.tandem===tandemProtocol
@@ -541,6 +564,7 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
       }
       friend=profile(m.data)
       friendHandles=m.drive===handlingProtocol
+      friendCity=m.city===cityProtocol
       friendArcade=m.arcade===true
       friendTandem=m.tandem===tandemProtocol
       friendDescent=m.descent===descentVersion
@@ -559,7 +583,8 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
     if(!friend)return
     if(m.type==='live'&&!host&&open&&!match){
       if(incompatible())return close(versionHint())
-      if(!validSnapshot(m,open.id,rules.physics)||rules.length!==open.rules.length)return close('This ride has changed. Join again.')
+      const valid=rules.length===-5?cityAdmission(m,open.id):validSnapshot(m,open.id,rules.physics)
+      if(!valid||rules.length!==open.rules.length)return close('This ride has changed. Join again.')
       open.rules=rules
       connectRide(m)
       return
@@ -637,6 +662,7 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
       if(host&&(m.type==='pause'||m.type==='resume'))spread({type:m.type,id:m.id})
       if(m.type==='pause'){match.paused=true;pause(true)}
       else if(m.type==='resume'){match.paused=false;resume(true)}
+      else if(match.city)match.receiveCity(m,from,activeRace())
       else match.receive(m)
     }
   }
@@ -732,7 +758,7 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
       const mode=matchRules(info.rules)
       const arcade=mode.length===-2
       const rolling=openCard(info)
-      const format=mode.length===-4?(mode.direction===-1?'Uphill':'Downhill')+(mode.challenge?' · Duel':' · Practice'):mode.length===-3?'Tandem · '+(mode.challenge?'Challenge':'Practice'):rolling?(arcade?'Free Roam · Open':'Free Drift · Open'):arcade?'Free Roam '+(info.max===4?Math.min(4,Number(info.size)||1)+'/4':''):mode.length===-1?'Drift':mode.length?mode.length/1000+' km':'Last car'
+      const format=mode.length===-5?'3D City · '+(rolling?'Open':(info.size||1)+'/4'):mode.length===-4?(mode.direction===-1?'Uphill':'Downhill')+(mode.challenge?' · Duel':' · Practice'):mode.length===-3?'Tandem · '+(mode.challenge?'Challenge':'Practice'):rolling?(arcade?'Free Roam · Open':'Free Drift · Open'):arcade?'Free Roam '+(info.max===4?Math.min(4,Number(info.size)||1)+'/4':''):mode.length===-1?'Drift':mode.length?mode.length/1000+' km':'Last car'
       const detail=arcade?'\nTraffic '+(mode.traffic?'on':'off')+' · Collisions '+(mode.collisions?'on':'off'):''
       const button=document.createElement('button')
       button.className='nearbyDriver'
@@ -740,7 +766,7 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
       button.innerHTML='<i class="pilot"></i><strong></strong><span></span><b>Join ›</b>'
       button.classList.toggle('live',rolling)
       if(rolling)button.querySelector('b').textContent='Ride ›'
-      showDriver(button,who,format+' · '+(mountainMode(mode.length)?'Midnight Touge':worldName(mode.abyss))+' · '+driveLabel(mode.physics??driveOptions(mode.length)[0])+detail)
+      showDriver(button,who,format+' · '+(mode.length===-5?'Chertogi Goroda':mountainMode(mode.length)?'Midnight Touge':worldName(mode.abyss))+' · '+driveLabel(mode.physics??driveOptions(mode.length)[0])+detail)
       button.onclick=()=>{
         if(!discovery||peer)return
         unlock()
@@ -775,13 +801,16 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
   }
   function advertise(free=false){
     if(peer||method!=='lan')return
-    const rolling=free===-1||free===-2
+    const rolling=[-1,-2,-4,-5].includes(free)
     stopSearch()
     unlock()
     update()
     host=true
     if(rolling){
-      rules=matchRules({...rules,length:free})
+      const keeping=rules.length===free
+      const choice=free===-5?saved.cityHandling??'sport':saved.handling
+      const physics=keeping?rules.physics??choice:choice
+      rules=matchRules({...(keeping?rules:{abyss:saved.abyss}),length:free,challenge:false,direction:1,physics})
       open={id:random(),rules,host:true}
     }else waitForLan('Creating room…','Stay on the same Wi-Fi network as your friend.')
     const ready=()=>open?notify('LAN open · One guest can join now'):
@@ -813,6 +842,8 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
   for(const button of get('methods').children)button.onclick=()=>setMethod(button.dataset.method)
   get('openRoam').onclick=()=>advertise(-2)
   get('openDrift').onclick=()=>advertise(-1)
+  get('openCity').onclick=()=>advertise(-5)
+  get('openMountain').onclick=()=>advertise(-4)
   get('lanHost').onclick=()=>advertise()
   const refresh=get('lanRefresh')
   let flashTimer
@@ -885,6 +916,13 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
   })
   return {
     standDown,switchHandling,
+    quickDrive(length){
+      if(peer||!navigator.onLine||!available())return false
+      method='lan'
+      rules=preferences()
+      advertise(length)
+      return true
+    },
     choose:edit,
     hostInvite(){if(!peer&&inside&&method==='lan')advertise()},
     joinInvite(token){

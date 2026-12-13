@@ -5,6 +5,8 @@ import {makeBlocks} from './blocks-view.js'
 import {angle,clamp,elevation,wrap} from './atlas.js'
 import {insideSolid} from './blocks.js'
 import {makeEffects} from '../effects.js'
+import {makeCar} from '../cars.js'
+import {paints,rims} from '../garage.js'
 import {SteeringPose} from '../steering-pose.js'
 
 export function makeCityView(u,lens,camera,cockpit,dash){
@@ -14,8 +16,37 @@ export function makeCityView(u,lens,camera,cockpit,dash){
   u.carEye={value:new T.Vector3()}
   const ground=makeGround(scene,u),blocks=makeBlocks(scene,u),jets=makeEffects(scene)
   const rack=new SteeringPose()
+  const riders=Array.from({length:3},()=>({rack:new SteeringPose(),cache:[]}))
+  function friends(game,dt,eco,reduced){
+    for(let i=0;i<riders.length;i++){
+      const slot=riders[i],peer=game.match?.drivers?.[i]
+      const visible=peer?.previous&&peer.gap<u.reach.value&&performance.now()-peer.lastReceived<1700
+      if(slot.model)slot.model.visible=false
+      if(!visible){slot.jet?.update(slot.model,{},0,false,true,true,true);continue}
+      const friend=peer.friend
+      if(slot.peer!==peer){
+        const id=friend.variant
+        if(!slot.cache[id]){
+          slot.cache[id]=makeCar(0xffffff,'hero',id,u)
+          scene.add(slot.cache[id])
+        }
+        slot.model=slot.cache[id]
+        slot.jet??=makeEffects(scene,true)
+        slot.model.userData.customize(paints[friend.paint][1],friend.stripe,rims[friend.rim][1])
+      }
+      const car=slot.model,p=peer.remote
+      slot.rack.update(p,dt,slot.peer!==peer,reduced,game.time)
+      slot.peer=peer
+      car.visible=peer.gap>1.25
+      car.position.set(game.player.x+wrap(p.x-game.player.x),p.altitude,game.player.z+wrap(p.z-game.player.z))
+      car.rotation.set(p.airPitch,-p.azimuth,0,'YXZ')
+      car.userData.shadow.visible=p.airY<.1
+      car.userData.drive(slot.rack.angle,slot.rack.frontSpin,p.brake,p.roll,p.pitch,slot.rack.rearSpin)
+      slot.jet.update(car,p,dt,false,reduced,!car.visible,eco,u.submerged.value)
+    }
+  }
   const frustum=new T.Frustum(),matrix=new T.Matrix4(),target=new T.Vector3()
-  let yaw=0,base=0,last=null,warp=-1,previousView=''
+  let push=0,drive=0,yaw=0,base=0,last=null,warp=-1,previousView=''
   return (g,hero,view,w,h,quality,dt,flow,reduced,emerald,eco)=>{
     const p=g.player
     const reset=g!==last||g.warps!==warp||view!==previousView
@@ -24,7 +55,9 @@ export function makeCityView(u,lens,camera,cockpit,dash){
     const comfort=reduced?0:1,portrait=w/h<1
     if(hero.parent!==scene)scene.add(hero)
     u.clock.value+=dt
-    u.reach.value=eco?250:370
+    u.reach.value=eco?290:405
+    u.horizonRange.value=eco?640:819
+    camera.far=915
     u.passRoad.value=0
     u.distanceM.value=p.s%960
     u.flow.value=flow
@@ -47,15 +80,17 @@ export function makeCityView(u,lens,camera,cockpit,dash){
       base=T.MathUtils.damp(base,vertical,p.airborne?13:19,dt)
     }
     const sn=Math.sin(yaw),cs=Math.cos(yaw)
-    const speed=clamp(p.v/66,0,1)
+    const speed=clamp((p.v-5)/48,0,1)
+    drive=reset?speed:T.MathUtils.damp(drive,speed,5,dt)
+    push=reset?p.nitro:T.MathUtils.damp(push,p.nitro,p.nitro>push?13:5.8,dt)
     camera.clearViewOffset()
-    camera.fov=(fp?64:portrait?63:53)+comfort*(7*speed+5*p.nitro)
+    camera.fov=(fp?64:portrait?64:53)+comfort*(12*drive+10.5*push)
     if(fp){
       camera.position.set(p.x+.41*sn,p.altitude+1.23+p.strut*.52,p.z-.41*cs)
       camera.rotation.set(p.airPitch*.8,-yaw,(p.bank+p.roll)*.35*comfort,'YXZ')
     }else{
-      let length=(portrait?8.8:6.96)+.83*speed
-      const height=(portrait?3.29:2.79)+.27*speed
+      let length=(portrait?9:7.39)+comfort*(.59*push+.23*drive)
+      const height=(portrait?3.27:2.86)-comfort*(.31*drive+.12*push)
       for(let d=1.5;d<=length;d+=.42){
         if(insideSolid(p.x-d*sn,base+1+(height-1)*d/length,p.z+d*cs,.24)){
           length=Math.max(1.3,d-.52)
@@ -73,10 +108,11 @@ export function makeCityView(u,lens,camera,cockpit,dash){
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     sky(p,camera,eco)
     u.groundTint.value.copy(u.haze.value).multiplyScalar(.52)
+    friends(g,dt,eco,reduced)
     blocks(p)
     ground(p,frustum)
     jets.update(hero,p,dt,fp,reduced,false,eco,u.submerged.value)
-    lens.draw(scene,camera)
+    lens.draw(scene,camera,eco?0:comfort*(.25*drive+.75*push))
     if(fp){
       if(dash.hidden)cockpit.resize(w,h,devicePixelRatio,quality)
       cockpit.draw(rack.angle,p.v*3.6,p.rpm,p.gear,p.roll*comfort,p.pitch*comfort,emerald,p)

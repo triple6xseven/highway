@@ -58,17 +58,26 @@
       <span>Afterglow<svg viewBox="0 0 290 21" aria-hidden="true"><path fill="currentColor" d="M2 19Q86-9 286 6 120 2 21 21l8-6z"/></svg></span>
     </h1>
     <div id="grid">
+      <section id="freeRides" aria-label="Quick drive">
+        <header><strong>Free Roam</strong>
+          <div id="rideType" role="group" aria-label="Quick drive connection">
+            <button data-mode="solo" aria-pressed="true">Solo</button>
+            <button data-mode="lan">Open LAN</button>
+          </div>
+        </header>
+        <div id="destinations">
+          <button id="arcade" disabled><b>Highway</b></button>
+          <button id="city" disabled><small>3D</small><b>Chertogi Goroda</b></button>
+          <button id="downhill" disabled><b>Downhill</b></button>
+        </div>
+      </section>
       <div id="modes">
-      <button id="route" aria-label="Change starting world"><svg><use href="#i-wave"/></svg><span>Sunset Isles</span><svg><use href="#i-next"/></svg></button>
-      <button id="drift"><svg viewBox="0 0 24 24"><path d="M4 20c0-11 13-7 13-15M10 20c0-8 12-4 12-16M3 9l2-4 5 1M9 10 5 5"/></svg>Drift</button>
-      <button id="explore" disabled><svg viewBox="0 0 24 24"><path d="M5 21V4C11 1 11 7 19 3v10c-7 4-8-2-14 1"/></svg>Academy</button>
-      <button id="downhill" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 19l7-12 5 7 3-10 7 15zM5 13l3 1 2-3"/></svg>Downhill</button>
-      <button id="city" disabled>Chertogi Goroda <small>3D Demo</small></button>
-      <button id="online"><svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0m-11 4a6 6 0 0 1 8 0"/><circle cx="12" cy="20" r="1"/></svg>Online</button>
-      </div>
-      <div class="raceModes">
+        <button id="route" aria-label="Change starting world"><svg><use href="#i-wave"/></svg><span>Sunset Isles</span><svg><use href="#i-next"/></svg></button>
+        <button id="drift"><svg viewBox="0 0 24 24"><path d="M4 20c0-11 13-7 13-15M10 20c0-8 12-4 12-16M3 9l2-4 5 1M9 10 5 5"/></svg>Drift</button>
+        <button id="explore" disabled><svg viewBox="0 0 24 24"><path d="M5 21V4C11 1 11 7 19 3v10c-7 4-8-2-14 1"/></svg>Academy</button>
+        <button id="tougeEvents" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 19l7-12 5 7 3-10 7 15zM5 13l3 1 2-3"/></svg>Touge</button>
         <button id="start" disabled class="primary"><span>Loading</span><svg><use href="#i-go"/></svg></button>
-        <button id="arcade" disabled class="primary"><svg viewBox="0 0 24 24"><path d="M1 17l7-9 4 5 4-5 7 9M6 17l2-3m10 3-2-3"/></svg>Free Roam</button>
+        <button id="online"><svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0m-11 4a6 6 0 0 1 8 0"/><circle cx="12" cy="20" r="1"/></svg>Online</button>
       </div>
       <nav aria-label="Run setup">
         <button id="openGarage" aria-label="Open garage"><svg><use href="#i-car"/></svg><span><small>Garage</small><b>Veloce</b></span></button>

@@ -20,7 +20,7 @@ export const driveOptions=n=>mountainMode(n)?['sport','pro']:n===-5?['sport','pr
 export const driveLabel=id=>({classic:'Classic',sport:'Sport',pro:'Pro',personal:'Personal'})[id]??'Classic'
 
 export function matchRules(data){
-  const length=[1000,3000,0,-1,-2,-3,-4].includes(data?.length)?data.length:1000
+  const length=[1000,3000,0,-1,-2,-3,-4,-5].includes(data?.length)?data.length:1000
   const rules={abyss:data?.abyss==='crown'?'crown':data?.abyss===true,lives:data?.lives===1?1:3,
     traffic:data?.traffic!==false,length}
   if(data?.physics!==undefined){
@@ -28,6 +28,7 @@ export function matchRules(data){
     rules.physics=choices.includes(data.physics)?data.physics:choices[0]
   }
   if(length===-2)rules.collisions=data.collisions===true
+  if(length===-5){rules.lives=1;rules.traffic=rules.abyss=false;rules.physics??='sport'}
   if(length===-3||length===-4){
     rules.direction=data.direction===-1?-1:1
     rules.challenge=length===-4?data.challenge!==false:data.challenge===true

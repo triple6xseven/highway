@@ -27,9 +27,20 @@ export function makeLens(renderer){
   const material=new T.ShaderMaterial({
     uniforms:T.UniformsUtils.clone(FXAAShader.uniforms),
     vertexShader:FXAAShader.vertexShader,
-    fragmentShader:'uniform sampler2D bloom; uniform float amount;\n'+FXAAShader.fragmentShader.replace(
+    fragmentShader:'uniform sampler2D bloom; uniform float amount, rush;\n'+FXAAShader.fragmentShader.replace(
       'gl_FragColor = ApplyFXAA( tDiffuse, resolution.xy, vUv );',
       `vec4 image=ApplyFXAA(tDiffuse,resolution.xy,vUv);
+      if(rush>.002){
+        vec2 delta=vUv-vec2(.5,.53);
+        float edge=smoothstep(.115,.34,dot(delta,delta))*rush;
+        if(edge>.01){
+          vec2 dir=delta*edge*.036;
+          vec3 a=texture2D(tDiffuse,vUv-dir).rgb;
+          vec3 b=texture2D(tDiffuse,vUv-dir*2.).rgb;
+          image.rgb=mix(image.rgb,(image.rgb+a+b)/3.,edge*.88);
+          image.rb+=vec2(.031,.085)*edge*edge;
+        }
+      }
       if(amount>0.){
         vec2 p=resolution*6.;
         vec2 q=vec2(p.x,-p.y);
@@ -48,6 +59,7 @@ export function makeLens(renderer){
   material.uniforms.tDiffuse.value=target.texture
   material.uniforms.bloom={value:bloom.texture}
   material.uniforms.amount={value:0}
+  material.uniforms.rush={value:0}
   renderer.info.autoReset=false
   function resize(w,h,quality){
     const samples=quality==='high'||quality==='ultra'?Math.min(4,renderer.capabilities.maxSamples):0
@@ -61,7 +73,8 @@ export function makeLens(renderer){
     lighting.uniforms.texel.value.set(1.7/w,1.7/h)
     material.uniforms.resolution.value.set(1/w,1/h)
   }
-  function draw(scene,view){
+  function draw(scene,view,rush=0){
+    material.uniforms.rush.value=rush
     renderer.info.reset()
     renderer.setRenderTarget(target)
     renderer.render(scene,view)

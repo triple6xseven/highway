@@ -34,7 +34,10 @@ export function drivetrain(p,d,setup,road,dt) {
   const mode = road.preset==='pro'?0:.70
   const spin = (driven-d.longitudinal)/Math.max(4,Math.abs(d.longitudinal))
   const traction = 1-mode*clamp((spin-.095)*4,0,1)
-  d.torque = throttle*limiter*traction*(p.shift?.09:1)*(1+.52*p.nitro)
+  // A shorter power delivery in the city helps sprint between intersections.
+  // The extra torque still flows through the differential and tyre circles.
+  const sprint=road.free?1.15+.14*clamp((Math.abs(d.longitudinal)-18)/26,0,1):1
+  d.torque = throttle*limiter*traction*(p.shift?.09:1)*sprint*(1+(road.free?.93:.52)*p.nitro)
   d.axleTorque = d.torque*ratio*finalDrive*setup.efficiency
   if(road.reverse){
     const backing=Math.max(0,-d.longitudinal)

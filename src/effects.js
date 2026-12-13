@@ -44,7 +44,7 @@ function ribbons(scene, uniforms, layers, capacity, vertex, fragment, order, ove
 const shared = `
   uniform vec3 pipes[4];
   uniform int pipeCount;
-  uniform float power, speed, clock, travel, road, depthMix, grounded;
+  uniform float power, speed, clock, travel, road, depthMix, grounded, afterburn;
   varying vec2 uvFx;
 `
 
@@ -58,7 +58,7 @@ const jetVertex = `
     float phase=scatter.x*6.283;
     layerSeed=vec2(position.z,phase);
     float pulse=.95+.074*sin(clock*34.+phase)+.055*cos(clock*47.-phase);
-    float reach=(.22+1.66*power)*pulse;
+    float reach=(.22+1.66*power)*pulse*(1.+.69*afterburn);
     if(position.z<.5){
       // Soft, broken reflections lie on the road and move under the jets.
       p.x+=x*.46*grounded;
@@ -69,8 +69,8 @@ const jetVertex = `
       p+=vec3(.39*x,.36*(2.*t-1.),.065);
     }else{
       float w=15.*t-clock*30.+phase;
-      p.x+=x*(.225+.13*t)+t*(.026*sin(w)+.046*sin(.53*w));
-      p.y+=t*(.042+.037*cos(w))+.017;
+      p.x+=x*(.225+.13*t)*(1.+.63*afterburn)+t*(.026*sin(w)+.046*sin(.53*w));
+      p.y+=t*(.042+.037*cos(w)+.23*afterburn)+.017;
       p.z+=t*reach+.014;
     }
     gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
@@ -105,6 +105,7 @@ const jetFragment = `
       vec3 arc=mix(vec3(.016,.68,1.),mix(vec3(1.,.36,.018),vec3(.045,1.,.68),depthMix),heat);
       vec3 color=arc*flame+vec3(.98,1.,1.)*core*(.65+.78*diamonds);
       color+=mix(blue,orange,heat)*exp(-5.*x*x)*fade*.37;
+      color+=afterburn*(.38*arc*flame+vec3(.39,.92,1.)*core+.22*blue*exp(-3.*x*x)*fade);
       gl_FragColor=vec4(color*power,flame*power*.92);
     }
   }
@@ -119,7 +120,7 @@ const sparkVertex = `
     vec3 p=tip;
     p.x+=path*(scatter.y-.5)*1.44+position.x*(.011+.016*scatter.w);
     p.y+=path*(.06+.88*scatter.z)-.52*path*path;
-    p.z+=(.59+path*2.7)*power;
+    p.z+=(.59+path*2.7)*power*(1.+.62*afterburn);
     uvFx=position.xy;
     tint=mix(vec3(1.,.28,.028),vec3(1.,.83,.41),scatter.y);
     tint=mix(tint,vec3(.13,1.,.88),depthMix);
@@ -142,7 +143,7 @@ const rushVertex = `
     float t=fract(travel*(1.+floor(scatter.z*3.)*.25)+scatter.x);
     vec2 axis=edge-center;
     vec2 lateral=normalize(vec2(-axis.y,axis.x*aspect.x))/aspect;
-    float size=(.08+.31*scatter.z)*(.53+.65*power);
+    float size=(.08+.31*scatter.z)*(.53+.65*power+.31*afterburn);
     float radius=.47+t*t*.85+size*position.y;
     float width=(.0028+.008*scatter.w)*min(1.,aspect.x)*(.68+power*.54);
     vec2 clip=center+axis*radius+lateral*position.x*width;
@@ -169,7 +170,7 @@ const streakFragment = `
 export function makeEffects(scene, rival = false) {
   const uniforms = {
     pipes: { value: Array.from({ length: 4 }, () => new T.Vector3()) },
-    pipeCount: { value: 1 }, power: { value: 0 }, speed: { value: 0 },
+    afterburn: {value:0}, pipeCount: { value: 1 }, power: { value: 0 }, speed: { value: 0 },
     depthMix: { value: 0 }, grounded: { value: 1 },
     clock: { value: 0 }, travel: { value: 0 }, road: { value: 0 }
   }
@@ -180,7 +181,9 @@ export function makeEffects(scene, rival = false) {
 
   function update(hero, player, dt, fp, reduced, menu, eco, submerged = 0) {
     const power = player.nitro || 0
-    const speed = T.MathUtils.smoothstep(player.v, 22, 65)
+    const city=player.azimuth!=null
+    const speed = T.MathUtils.smoothstep(player.v,city?11:22,city?49:65)
+    uniforms.afterburn.value=city&&!reduced?power:0
     const emitters = hero.userData.exhaust
     const count = Math.min(4, emitters?.length || 0)
     const firing = !menu && !fp && power > .015 && count > 0
@@ -191,11 +194,11 @@ export function makeEffects(scene, rival = false) {
 
     uniforms.power.value = power
     uniforms.depthMix.value = submerged
-    uniforms.grounded.value = 1 - T.MathUtils.smoothstep(hero.position.y, 0, .24)
-    uniforms.speed.value = .38 * speed + .50 * power
+    uniforms.grounded.value = 1 - T.MathUtils.smoothstep(city?player.airY:hero.position.y, 0, .24)
+    uniforms.speed.value = city?.63*speed+.89*power:.38*speed+.5*power
     uniforms.clock.value += dt * (reduced ? .36 : 1)
     uniforms.road.value = (player.s * 23) % (2 * Math.PI)
-    uniforms.travel.value = (uniforms.travel.value + dt * (.41 + player.v * .014 + .59 * power)) % 4
+    uniforms.travel.value = (uniforms.travel.value + dt * (.41 + player.v * (city?.024:.014) + .59 * power)) % 4
     rush.geometry.instanceCount = eco ? 72 : 136
     embers.geometry.instanceCount = eco ? 20 : 48
     if (!firing) return

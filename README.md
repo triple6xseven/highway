@@ -14,7 +14,8 @@ Open **Online** on each device. Pick a nickname, hero and car. Your paint, rims 
 
 | Mode | Drivers | Goal |
 | --- | --- | --- |
-| **Open Free Roam** or **Open Free Drift** | 1–2 | Start immediately and let a nearby guest drop in. |
+| **Open LAN** | 1–2 | Start Highway, Chertogi Goroda, Downhill or Free Drift and let one guest join mid-drive. |
+| **Chertogi Goroda** over Wi-Fi LAN | 2–4 | Cruise the seamless city and take the glass tower jump together. |
 | **Free Roam** over Wi-Fi LAN | 2–4 | Ride together, jump ramps and link passes. Unlimited hits and no finish line. |
 | **Free Roam** over Short code or Hotspot QR | 2 | The same free ride for a pair. |
 | **1 km** or **3 km** | 2 | Cross the line first. Distance decides if both drivers crash out. |
@@ -26,7 +27,7 @@ Open **Online** on each device. Pick a nickname, hero and car. Your paint, rims 
 
 ### Start driving while a friend joins
 
-Choose **Open Free Roam** or **Open Free Drift** in Wi-Fi LAN. One nearby player can tap **Ride** to join you without an approval step. Tap the **LAN** pill while driving to open or collapse the social controls. Add each other to chat, or offer a 1 km, 3 km or Drift duel. Accepting returns you to the rules screen for Ready and Start. **Leave ride** lets a guest go without stopping the host. **Lobby** keeps a pair connected to change rules.
+On the title screen, choose **Solo** or **Open LAN** and tap the Highway, Chertogi Goroda or Downhill preview. This choice is saved. The Wi-Fi LAN panel also offers **Open Free Drift**. One nearby player can tap **Ride** to join you without an approval step. Tap the **LAN** pill while driving to open or collapse the social controls. Add each other to chat, or offer a 1 km, 3 km or Drift duel. Accepting returns you to the rules screen for Ready and Start. **Leave ride** lets a guest go without stopping the host. **Lobby** keeps a pair connected to change rules.
 
 ![Two friends chatting and choosing a duel while driving](docs/open-ride.webp)
 
@@ -57,7 +58,7 @@ See the [multiplayer guide](docs/MULTIPLAYER.md) for QR pairing without internet
 
 ## Choose how the car feels
 
-Open **Settings → Default handling** for Race, Free Roam and Drift. You can also switch in Pause. A mixed run can be resumed but cannot claim a record. Each preset has separate records. The 1 km ghost sprint uses Classic. The host can tap **Physics** in Online to set stock handling for the room. In Free Roam, choose **Personal** to let each player switch independently. Downhill and Tandem offer Sport or Pro.
+Open **Settings → Default handling** for Race, Free Roam and Drift. You can also switch in Pause. A mixed run can be resumed but cannot claim a record. Each preset has separate records. The 1 km ghost sprint uses Classic. The host can tap **Physics** in Online to set stock handling for the room. In Free Roam or Chertogi Goroda, choose **Personal** to let each player switch independently. Downhill and Tandem offer Sport or Pro.
 
 - **Classic** keeps the original lane guidance and pedal gestures. The table below describes these controls.
 - **Sport** uses independent tyre forces and yaw, with more help catching a slide. Try a short tap of E-brake on corner entry and ease the throttle back in.
@@ -81,7 +82,7 @@ Tap the world name to cycle through **Sunset Isles**, **Neon Deep** and the sunk
 
 ![Moonfall's submerged Gothic skyline](docs/moon.webp)
 
-**Chertogi Goroda · 3D Demo** starts on the Glassline runway. Accelerate straight ahead without nitro to fly through the building. Tap **Next spot** for the three roofs, the submerged boulevard and other starting points. **Pause → Retry spot** returns to the approach. Hold the brake at rest to reverse. This first playable build is solo with Sport by default. It leaves the highway checkpoint intact. Routes wrap across a 1.92 km square. Challenges and multiplayer for the city are in development.
+**Chertogi Goroda** starts on the Glassline runway. Accelerate straight ahead without nitro to fly through the building. Tap **Next spot** for the three roofs, the submerged boulevard and other starting points. **Pause → Retry spot** returns to the approach. Hold the brake at rest to reverse. The default is Sport, shared with Downhill. The city has a shorter boost response, a wider speed-dependent chase view and stronger exhaust flares. Low motion calms the lens. Routes wrap across a 1.92 km square. Riders share positions, including flights and roof landings. Cars pass through one another in this mode. The city leaves your highway checkpoint intact.
 
 **Free Roam** starts at rest. Hold gas to climb the hills, brake to a complete stop or coast between jumps. Your car gets light on the crests. Brake into a turn to step the rear out, then ease off and steer back to straighten up. A hit costs speed and breaks your chain. You can keep driving after any number of hits.
 
@@ -111,7 +112,7 @@ In Sport and Pro Drift, steer and pull down beyond full brake for a one-thumb E-
 
 ### Midnight Touge
 
-Choose **Downhill** on the title screen. For two drivers, choose **Downhill → Online** or select Downhill in the room. Tap **Run** to switch between a timed duel and free practice. Pick a direction and drive 2.4 km of mountain switchbacks through two tunnels, lantern-lit bridges and a shrine district. The road drops 139 m on the descent. Use your own setup in **Free practice** or run a fixed Sport setup in **Time attack** and **Drift challenge**. Tap gas to start. A brush against a barrier scrubs speed and rolls the suspension. A corner impact rotates the car around its centre of mass. Each guardrail hit adds two seconds in Time Attack. The fastest local run in each direction leaves a ghost you can chase on retry.
+Choose **Downhill** to start a practice descent instantly. **Touge** opens the full course selector. For two drivers, choose **Open LAN → Downhill** to cruise or select Downhill in a room to set up a duel. Tap **Run** to switch between a timed duel and free practice. Pick a direction and drive 2.4 km of mountain switchbacks through two tunnels, lantern-lit bridges and a shrine district. The road drops 139 m on the descent. Use your own setup in **Free practice** or run a fixed Sport setup in **Time attack** and **Drift challenge**. Tap gas to start. A brush against a barrier scrubs speed and rolls the suspension. A corner impact rotates the car around its centre of mass. Each guardrail hit adds two seconds in Time Attack. The fastest local run in each direction leaves a ghost you can chase on retry.
 
 ![Moon Gate at the top of Midnight Touge](docs/touge.webp)
 

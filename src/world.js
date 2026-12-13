@@ -239,6 +239,7 @@ export async function makeWorld(canvas,dash){
       return cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,quality==='eco'||budget.level>=2)
     }
     if(hero.parent!==scene)scene.add(hero)
+    if(camera.far!==520){camera.far=520;camera.updateProjectionMatrix()}
     const p=race.player,s=p.s
     const match=race.match??race.ghost
     const arcade=!menu&&race instanceof Arcade

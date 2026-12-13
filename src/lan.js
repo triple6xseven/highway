@@ -39,7 +39,7 @@ export class LanLink extends QuickLink {
     if(this.connected&&(!this.multi||this.party.size>=maxDrivers))return
     const info=this.events.preview()
     if(info.openRide===1)return this.connected?undefined:{...info,size:1,max:2}
-    const arcade=info.rules?.length===-2&&!!this.events.extraRequest
+    const arcade=[-2,-5].includes(info.rules?.length)&&!!this.events.extraRequest
     if(this.connected&&!arcade)return
     return {...info,size:this.party.size,max:arcade?maxDrivers:2}
   }
