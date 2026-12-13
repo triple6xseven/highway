@@ -1,0 +1,29 @@
+# Midnight Touge
+
+## Route and coordinates
+
+The [course](../src/touge-track.js) is a 2,400 m open pass. Station is horizontal centreline arc length. Right is positive lateral offset. The downhill heading is clockwise from negative Z. Increasing a positive heading turns the car to the right. A centreline point has tangent (sin θ, −cos θ) and lateral vector (cos θ, sin θ). Positive Y points up. Uphill evaluates the same route at 2400 − s, reverses curvature and grade, and adds π to heading.
+
+A cubic interpolation between authored heading knots has a continuous first derivative. Curvature is its derivative. Five tight reversals exceed 150°. The sharpest radius is about 29.37 m. The 10.4 m wide driveable surface and its rotated vehicle bounds fit inside that radius. A 2 m sweep across the course and its endpoints found the nearest pair of samples more than 50 m apart along the road at 45.9 m horizontal separation. No junctions or backward travel are supported.
+
+The elevation profile drops 139.2 m with three superimposed sine waves. Peak absolute grade is about 9.9%. Elevation, first and second derivatives feed camera pitch, gravity and tyre loading. A 0.5 m midpoint-integrated lookup table stores the centreline. The renderer translates and rotates vertices into the current tangent frame. The route can extend indefinitely in practice by translating the existing geometry by its endpoint vector.
+
+## Scene budget
+
+Twenty sections of 120 m each are created on demand. A visible section contains one coloured scenery mesh and one lamp batch. Only four or five are enabled. The moon, sky and three ridges turn with the mountain frame. Existing worlds stay available and their scenery updates stop during a mountain run. The same renderer, asphalt texture, cars and cockpit remain in use.
+
+A desktop Chromium sweep in an 850 × 420 viewport with high quality and the Veloce showed 18–24 submissions and 45,454–71,999 primitives reported as triangles by Three.js in the sampled chase views. The count of geometries reached 50 and stayed there on the return route. These are sample counts, not phone frame-rate measurements.
+
+## Time and records
+
+Practice permits saved Sport or Pro tuning. Time Attack and Drift Challenge use the selected car's stock Sport configuration and default steering assists. Timed input begins at the first positive throttle or nitro command. A run over six minutes, an unexplained discontinuity or a single render interruption over 0.5 seconds is ineligible for a record. Practice and timed events leave existing solo checkpoints intact.
+
+A time is the finishing tick count divided by 120 plus two seconds per rail impact. Each tick records exactly five bytes for steering, gas, brake, handbrake and nitro. The time trial actually consumes those quantized controls. Storage is bounded to 216,000 input bytes per run before base64 encoding. Other modes never allocate this input buffer. Direction, track, ghost, physics, tuning, scoring and conditions versions accompany each ghost.
+
+A new best is re-simulated from rest before storage and checked on load. The verifier checks the first crossing of the finish, hit count, shape, checksum and version. The cyan chase car runs a second simulation from those same controls. An edited client can fabricate a run. Local records are for friends and personal competition. There is no global authority.
+
+## Reproduce
+
+Run `node --test tests/touge.test.js` for rails, geometry, reversal, slope derivatives, long-distance precision, ten clean runs, rider penalties, invalid input logs and replay agreement. Use `npm run build` and `npm run preview -- --port 5183`, then `node tests/pass.mjs` or `node tests/pass.mjs http://127.0.0.1:5183/ webkit`.
+
+The browser test steers with one captured pointer at an accelerated test cadence. It uses live telemetry and a map of the upcoming curvature. It must finish with zero hits, save a verified best, load a ghost, start uphill in the cockpit and return to Classic Drift. Its synthetic cadence tests integration, not real-time performance or how a driver learns the road.

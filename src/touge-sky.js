@@ -1,0 +1,106 @@
+import * as T from 'three'
+
+// A world-locked moon and stars. The pass rotates below them as the road
+// changes heading. The layers of mountain silhouettes are separate 3D meshes.
+export function passSky(parent,u) {
+  const sky=new T.Mesh(new T.SphereGeometry(478,32,18),new T.ShaderMaterial({
+    uniforms:u,side:T.BackSide,depthWrite:false,
+    vertexShader:`
+      varying vec3 ray;
+      void main(){
+        ray=position;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }
+    `,
+    fragmentShader:`
+      uniform sampler2D rough;
+      uniform float clock;
+      varying vec3 ray;
+      float hash(vec2 p){
+        vec3 a=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));
+        a+=dot(a,a.yzx+33.33);
+        return fract((a.x+a.y)*a.z);
+      }
+      void main(){
+        vec3 r=normalize(ray);
+        float y=max(.0,r.y);
+        vec2 st=vec2(atan(r.x,-r.z)*.15915494,r.y);
+        vec3 sky=mix(vec3(.94,.28,.52),vec3(.32,.23,.55),smoothstep(-.045,.16,r.y));
+        sky=mix(sky,vec3(.039,.042,.17),smoothstep(.055,.32,y));
+        sky=mix(sky,vec3(.006,.009,.054),smoothstep(.24,.84,y));
+        vec2 a=st*vec2(7.,2.);
+        float n=texture2D(rough,a+vec2(.0016*clock,0.)).g;
+        float b=texture2D(rough,vec2(a.x,5.*a.y+.018*n)).b;
+        float veil=exp(-abs(r.y-.32-.12*sin(st.x*12.5663706+clock*.033)+.08*(b-.5))*15.);
+        sky+=mix(vec3(.074,.36,.51),vec3(.46,.114,.45),smoothstep(.12,.78,n))*veil*(n*.86+b*.43);
+        vec2 stars=st*vec2(638.,112.);
+        float h=hash(floor(stars));
+        float dotStar=1.-smoothstep(.027,.16,length(fract(stars)-.5));
+        sky+=vec3(.8,.92,1.)*step(.928,h)*dotStar*(.55+.45*sin(clock*1.6+120.*h))*smoothstep(.06,.3,y);
+        vec3 axis=normalize(vec3(.071,.192,-1.));
+        float d=distance(axis,r);
+        float rim=exp(-abs(d-.113)*205.);
+        sky+=vec3(.41,.44,.68)*exp(-9.*d)+vec3(.29,.12,.32)*rim;
+        vec2 q=(r.xy-axis.xy)*4.45+.5;
+        float maria=texture2D(rough,q*.33).b*.7+texture2D(rough,q*.64).g*.3;
+        vec3 moon=mix(vec3(1.,.58,.65),vec3(.91,.97,1.),q.y)*(.89+.22*maria);
+        moon-=vec3(.08,.14,.08)*smoothstep(.52,.75,maria);
+        sky=mix(sky,moon,1.-smoothstep(.110,.112,d));
+        sky+=vec3(.56,.26,.38)*exp(-abs(d-.143)*530.)*.83;
+        float cloud=texture2D(rough,vec2(st.x*4.+.002*clock,st.y*2.35)).b;
+        float silk=smoothstep(.57,.76,.62*cloud+.38*b)*(1.-smoothstep(.11,.34,y));
+        sky=mix(sky,vec3(.61,.36,.64)+.25*cloud,silk*.69);
+        gl_FragColor=sRGBTransferEOTF(vec4(sky,1.));
+      }
+    `
+  }))
+  sky.renderOrder=-12
+  parent.add(sky)
+  const layers=[]
+  for(let l=0;l<3;l++) {
+    const radius=355-49*l
+    const points=[],colors=[],face=[]
+    const color=new T.Color()
+    const sample=(a,y,col,scale=1)=>{
+      points.push(Math.sin(a)*radius,y,-Math.cos(a)*radius)
+      color.setHex(col).multiplyScalar(scale)
+      colors.push(color.r,color.g,color.b)
+    }
+    const N=288
+    for(let i=0;i<=N;i++) {
+      const t=2*Math.PI*i/N
+      const peak=1-Math.min(1,Math.abs(Math.atan2(Math.sin(t+.26),Math.cos(t+.26)))*2.1)
+      const wave=10*Math.sin(t*5+l)+7*Math.cos(t*10+3*l)+4*Math.cos(23*t)+2*Math.cos(t*71+5*l)
+      const top=(l===0?36+peak*48:22-l*5)+wave*(l===0?.73:.97)
+      const snow=l===0 && peak>.65
+      sample(t,top,snow?0xfac7e7:[0x7962a0,0x443e7b,0x23284d][l])
+      sample(t,top-(snow?6+3*Math.sin(t*93):2),snow?0xf194ba:[0x685b92,0x3e3972,0x262956][l])
+      sample(t,top-18,[0x614980,0x35336c,0x161b45][l])
+      sample(t,-26,[0xac6396,0x65558d,0x35306b][l])
+      sample(t,-200,0x15163d)
+      if(i)for(let k=0;k<4;k++){
+        const j=(i-1)*5+k
+        face.push(j,j+5,j+1,j+1,j+5,j+6)
+      }
+    }
+    const g=new T.BufferGeometry()
+    g.setAttribute('position',new T.Float32BufferAttribute(points,3))
+    g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+    g.setIndex(face)
+    const m=new T.Mesh(g,new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,fog:false}))
+    m.renderOrder=-10+l
+    layers.push(m)
+    parent.add(m)
+  }
+
+  return function update(camera,heading,s){
+    sky.position.copy(camera.position)
+    sky.rotation.y=heading
+    for(let i=0;i<layers.length;i++){
+      const m=layers[i]
+      m.rotation.y=heading
+      const offset=Math.sin(s*.00095)*i*7
+      m.position.set(offset*Math.cos(heading),0,-offset*Math.sin(heading))
+    }
+  }
+}

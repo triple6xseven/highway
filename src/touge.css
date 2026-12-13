@@ -1,0 +1,64 @@
+#academyMenu #choosePass {
+  flex:none;align-items:center;gap:7px;margin-left:auto;border-color:#94fff488;
+  background:linear-gradient(115deg,#20375d,#3d1a50);color:#affff1;white-space:nowrap
+}
+#academyMenu #choosePass svg {width:20px!important}
+#tougeMenu {width:min(650px,100%);background:linear-gradient(144deg,#251543fc,#111634fc 62%,#211435fd)}
+#tougeMenu .heading {margin:0 0 16px}
+#tougeMenu h2,#passResult h2 {font-size:clamp(23px,6.2vw,34px);letter-spacing:-.03em}
+#tougeMenu .heading small {margin:0 0 4px;color:#ffa6c9}
+#routeArt {padding:14px;background:radial-gradient(ellipse at 86% 37%,#ff56ab31,transparent 58%),linear-gradient(120deg,#223653,#131531 80%);border:1px solid var(--line);border-radius:16px}
+#passLabels,#passDirection {display:flex;justify-content:space-between;align-items:center;gap:6px}
+#passLabels {color:var(--mint);font-size:12px;font-weight:700}
+#passLabels span+span {color:#ffa1c7}
+#routeArt.ascent #passLabels {flex-direction:row-reverse}
+#routeArt #routeMap {display:block;width:100%!important;height:auto!important;max-height:128px;margin:6px auto 10px}
+#routeArt.ascent #routeMap {transform:scaleX(-1)}
+#passEvents {display:flex;flex-direction:column;gap:6px;margin-top:12px}
+#passEvents button {flex:auto;height:45px;padding:0 14px;justify-content:space-between}
+#passEvents strong {font-variant-numeric:tabular-nums;color:#e3ddff}
+#passEvents p {margin:5px 0 0;color:#ddd5f7;min-height:2.55em}
+#passEvents small {letter-spacing:.04em;margin:0;color:#ffbe97}
+#tougeMenu footer,#passResult footer {margin:15px 0 0}
+#passResult {width:min(100%,414px)}
+#passResult small {color:var(--mint);margin-top:0}
+#passBest {color:#ffb4cc}
+#passGuide {position:absolute;left:var(--l);top:calc(var(--t) + 52px);min-width:184px;max-width:45vw;color:#fff;pointer-events:none;
+  padding:9px 12px;border-radius:12px;background:#100b2bcf;border:1px solid #c7b1ee47}
+#passGuide b {display:block;color:#ffb581;font-size:15px}
+#passGuide span {color:#ddd5ea;font-size:12px}
+#passGuide i,#passGuide em {display:block;height:3px;background:#673e80;border-radius:2px;margin-top:5px}
+#passGuide em {background:var(--mint);transform-origin:left}
+#passGuide small:not(:empty) {margin-top:6px;color:#99fff1}
+#hud.passRoad #hint,#hud.timed :is(#flow,#angleMeter) {display:none!important}
+#hud.passRoad .stats b {font-variant-numeric:tabular-nums}
+@media(min-width:660px) and (orientation:landscape) {
+  #tougeMenu {width:min(800px,100%)}
+  .passBody {display:grid;align-items:center;grid-template-columns:1.04fr 1fr;gap:22px}
+  #passEvents {margin:0}
+  #passEvents button,#passDirection button {height:39px}
+}
+@media(orientation:landscape) and (max-height:430px) {
+  #tougeMenu .heading {margin-bottom:5px}
+  #tougeMenu h2 {font-size:24px}
+  #tougeMenu footer {margin-top:8px}
+  #passEvents button {height:35px}
+  #passEvents p {font-size:13px}
+}
+@media(max-width:600px) {
+  #passGuide {left:50%;transform:translateX(-50%);top:calc(var(--t) + 154px);width:max-content;max-width:90vw;text-align:center;padding:6px 12px}
+  #passGuide b {display:inline;margin-right:8px}
+  #hud.timed #passGuide {top:calc(var(--t) + 54px)}
+  #hud.passRoad #pass {top:calc(var(--t) + 229px)}
+}
+@media(max-width:380px) {
+  #academyMenu .heading {gap:6px}
+  #academyMenu #academyTitle {font-size:21px}
+  #academyMenu #choosePass {padding:0 7px}
+  #academyMenu #choosePass svg {display:none}
+}
+@media(max-width:680px) and (orientation:landscape) {
+  #passGuide {top:calc(var(--t) + 40px);left:var(--l);transform:none;padding:5px 7px;min-width:0;max-width:31vw}
+  #passGuide b {display:block;font-size:13px}
+  #passGuide span {font-size:11px}
+}

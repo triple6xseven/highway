@@ -49,6 +49,10 @@ export function driveArcade(race,dt,command){
 }
 export function driveCourse(race,dt,command){
   race.surface.curvature=race.curvature
+  if(race.course){
+    race.surface.slope=race.course.grade(race.player.s)
+    race.surface.vertical=race.course.vertical(race.player.s)
+  }
   stepVehicle(race.player,dt,command,race.setup,race.surface)
 }
 

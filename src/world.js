@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { makeTouge } from './touge-scenery.js'
 import { surface } from './surface.js'
 import { coastline } from './coast.js'
 import { paints,rims } from './garage.js'
@@ -58,14 +59,17 @@ export async function makeWorld(canvas,dash){
     }}
   }
   const cityView=scenery(),lifeView=scenery()
-  const coast=coastline(scene,islands.scene,{u,at:cityView.roadside})
+  const original=new T.Group(),mountains=new T.Group()
+  scene.add(original,mountains)
+  let touge
+  const coast=coastline(original,islands.scene,{u,at:cityView.roadside})
   const prisms=makePrisms(scene,u,at)
-  const city=makeArcadeCity(scene,u,cityView.sample)
-  const sky=makeHorizon(scene,u)
-  const districts=makeDistricts(scene,u,cityView.roadside,islands.scene.getObjectByName('Palm').geometry)
-  const animals=makeFauna(scene,u,lifeView.sample)
-  const abbey=makeAbbey(scene,u,lifeView.roadside)
-  const spirits=makeWraiths(scene,u,lifeView.roadside)
+  const city=makeArcadeCity(original,u,cityView.sample)
+  const sky=makeHorizon(original,u)
+  const districts=makeDistricts(original,u,cityView.roadside,islands.scene.getObjectByName('Palm').geometry)
+  const animals=makeFauna(original,u,lifeView.sample)
+  const abbey=makeAbbey(original,u,lifeView.roadside)
+  const spirits=makeWraiths(original,u,lifeView.roadside)
   const nightFog=new T.Color(0x063452)
   const nightSky=new T.Vector3(.025,.205,.322)
   const effects=makeEffects(scene)
@@ -227,7 +231,11 @@ export async function makeWorld(canvas,dash){
     const p=race.player,s=p.s
     const match=race.match??race.ghost
     const arcade=!menu&&race instanceof Arcade
-    const grade=arcade?Math.atan((arcadeHeight(s+1)-arcadeHeight(s-1))*.5):0
+    const course=menu?null:race.course
+    original.visible=!course
+    mountains.visible=!!course
+    const heading=course?course.heading:headingAt
+    const grade=course?Math.atan(course.grade(s)):arcade?Math.atan((arcadeHeight(s+1)-arcadeHeight(s-1))*.5):0
     const drifting=!menu&&!arcade&&p.slip!=null
     rear=arcade&&!!match&&lookBack
     const fp=!menu&&!rear&&view==='cockpit'
@@ -237,7 +245,7 @@ export async function makeWorld(canvas,dash){
     const resetRack=lastRace!==race||warped||menu
     rack.update(p,dt,resetRack,reduced,race.time,race.setup?.radius)
     if(!menu && (lastRace!==race||warped)){
-      launch=!race.lesson&&!match&&!arcade&&lastView==='menu'&&!fp&&!reduced
+      launch=!course&&!race.lesson&&!match&&!arcade&&lastView==='menu'&&!fp&&!reduced
       chaseX=p.x
       land=yaw=tilt=elasticity=0
       air=p.airY
@@ -250,11 +258,11 @@ export async function makeWorld(canvas,dash){
     const seed=menu?54:race.seed
     const portrait=aspect<.94
     u.clock.value+=dt
-    const wet=depthAt(s,abyss)
-    const magic=magicAt(s,abyss)
+    const wet=course?0:depthAt(s,abyss)
+    const magic=course?0:magicAt(s,abyss)
     u.magic.value=magic
     u.dream.value+=dt*(reduced?.14:1+.83*flow+1.4*p.nitro)
-    u.finishIn.value=race.trial?1000-s:match?.rules.length>0?match.rules.length-s:-200
+    u.finishIn.value=course?course.length-s:race.trial?1000-s:match?.rules.length>0?match.rules.length-s:-200
     const eco=quality==='eco'||budget.level>=2
     const power=menu?0:p.nitro
     if(p.landings>landings)land=1
@@ -266,21 +274,27 @@ export async function makeWorld(canvas,dash){
     u.submerged.value=wet
     u.horizonColor.value.set(.968-.834*wet,.429-.218*wet,.63-.136*wet).lerp(nightSky,magic)
     scene.fog.color.copy(skyFog).lerp(deepFog,wet).lerp(nightFog,magic)
-    scene.fog.far=338-108*wet
+    scene.fog.far=course?214:338-108*wet
+    if(course){
+      scene.fog.color.setHex(0x443965)
+      u.horizonColor.value.set(.266,.223,.397)
+    }
     u.dusk.value=.5-.5*Math.cos(s*.00264)
     u.tail.value.set(p.x,p.yaw,p.brake)
     u.lift.value=air
-    road.update(s,seed,drifting,arcade,rear)
-    const skyline=cityView.from(p,rear?(eco?180:290):0)
-    const local=lifeView.from(p,rear?(eco?127:157):0)
-    city(skyline,arcade,eco,reduced)
+    road.update(s,seed,drifting,arcade,rear,course)
     prisms(race,arcade&&!rear)
     skid(p,dt,wet,!warped&&(drifting||arcade||!!match),eco,reduced)
-    coast(skyline.s,seed,menu,eco,abyss)
-    districts(skyline,abyss,menu,eco)
-    animals(local,Math.max(0,wet-magic),eco,menu)
-    abbey(local,magic,eco,menu)
-    spirits(local,magic,eco,menu)
+    if(!course){
+      const skyline=cityView.from(p,rear?(eco?180:290):0)
+      const local=lifeView.from(p,rear?(eco?127:157):0)
+      city(skyline,arcade,eco,reduced)
+      coast(skyline.s,seed,menu,eco,abyss)
+      districts(skyline,abyss,menu,eco)
+      animals(local,Math.max(0,wet-magic),eco,menu)
+      abbey(local,magic,eco,menu)
+      spirits(local,magic,eco,menu)
+    }
     ramps(race,menu,wet,rear)
     const flicker=car=>!reduced&&car.invulnerable>0&&Math.cos(car.invulnerable*25)<-.47
     hero.visible=!fp&&!flicker(p)
@@ -347,7 +361,7 @@ export async function makeWorld(canvas,dash){
       if(changed){chaseX=p.x;yaw=tilt=0;elasticity=boost}
       elasticity=damp(elasticity,boost,3,dt)
       chaseX=damp(chaseX,p.x,arcade?11:9,dt)
-      const look=drifting ? (headingAt(s+20)-headingAt(s))*.41 : 0
+      const look=drifting ? (heading(s+(course?14:20))-heading(s))*(course?.57:.41) : 0
       // Wrapped body angles can jump by 2π during a full spin. Following
       // their lateral projection keeps both cameras continuous across it.
       const body=p.dynamics?Math.sin(p.yaw):p.yaw
@@ -370,13 +384,13 @@ export async function makeWorld(canvas,dash){
         horizon=(portrait?.414:.363)-air*.012
       }else{
         const depth=(portrait?8.97:7.91)+comfort*(power*.58+air*.27)
-        const lateral=drifting?clamp(chaseX-depth*Math.sin(yaw)*.82,-7.12,7.12):arcade?clamp(chaseX-depth*Math.sin(yaw)*.49,-15.1,15.1):chaseX
+        const lateral=course?clamp(chaseX-depth*Math.sin(yaw)*.76,-4.18,4.18):drifting?clamp(chaseX-depth*Math.sin(yaw)*.82,-7.12,7.12):arcade?clamp(chaseX-depth*Math.sin(yaw)*.49,-15.1,15.1):chaseX
         camera.position.set(lateral,Math.min(3.84,(arcade?2.79:drifting?2.74:2.35)*span)+heave+air*.94-depth*Math.tan(grade)*.89,depth)
         horizon=(portrait?.428:.399)-air*.012
       }
       if(rear)camera.rotation.set(-grade*.88,Math.PI-yaw,-tilt*.38*comfort,'YXZ')
       else camera.rotation.set(grade*(fp?.88:.81),-yaw,tilt*(fp?.51:.43)*comfort,'YXZ')
-      u.sun.value=.5+((drifting?-.22*headingAt(s):0)+.082*Math.sin(s*.0047)+.043*Math.sin(s*.0012)-yaw*.83)/Math.max(1,aspect)
+      u.sun.value=.5+((course?.12*Math.cos(heading(s)):drifting?-.22*headingAt(s):0)+.082*Math.sin(s*.0047)+.043*Math.sin(s*.0012)-yaw*.83)/Math.max(1,aspect)
     }
     // Ease out of the title shot without delaying input or the physics clock.
     if(!menu && launch && race.time<1.12){
@@ -391,7 +405,10 @@ export async function makeWorld(canvas,dash){
     u.scale.value=Math.max(portrait ? 1.12:1.31,aspect*(1+Math.abs(.5-u.sun.value)*2.1))
     u.horizon.value=1-horizon-Math.tan(camera.rotation.x)*.5/Math.tan(camera.fov*Math.PI/360)
     camera.setViewOffset(w,h,(.5-targetX)*w,(.5-horizon)*h,w,h)
-    sky(camera,s)
+    if(course){
+      touge??=makeTouge(mountains,u)
+      touge(camera,course,s,eco)
+    }else sky(camera,s)
     lens.draw(scene,camera)
     if(fp){
       if(dash.hidden)cockpit.resize(w,h,devicePixelRatio,quality)

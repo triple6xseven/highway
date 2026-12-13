@@ -1,0 +1,149 @@
+// Midnight Touge. s is horizontal arc length, x is positive to the right.
+// Uphill follows the same centreline in reverse. Each 2.4 km extension is
+// a translated copy with the same tangent and grade at both endpoints.
+export const tougeVersion=1
+export const tougeLength=2400
+export const tougeHalfWidth=5.2
+const L=tougeLength, step=.5, samples=L/step
+const phase=s=>s-L*Math.floor(s/L)
+const radians=2*Math.PI/L
+const knots=[
+  [0,0],[68,0],[180,.88],[270,1.42],[396,-1.41],[462,-1.41],[584,1.36],
+  [714,.44],[778,.44],[866,-.72],[1010,.54],[1124,1.39],[1256,-1.4],[1314,-1.4],
+  [1422,-.44],[1518,.22],[1604,.22],[1718,-1.41],[1848,1.43],[1928,1.43],
+  [2052,-1.38],[2176,-.55],[2264,.45],[2362,0],[L,0]
+]
+const sectors=[
+  [0,'Moon Gate'],[180,'Cedar Steps'],[600,'Firefly Bridge'],[780,'Wind Chimes'],
+  [976,'Lantern Hollow'],[1120,'Serpent Pass'],[1424,'Blue Hour'],[1632,'Twin Needles'],
+  [2080,'Valley Lights'],[2310,'Lower Shrine']
+].map(([start,name])=>Object.freeze({start,name}))
+export function tougeSection(s) {
+  const d=phase(s)
+  let i=sectors.length-1
+  while(i && d<sectors[i].start)i--
+  return sectors[i]
+}
+export const isTunnel=s=>{
+  const d=phase(s)
+  return d>=976&&d<1096 || d>=1488&&d<1624
+}
+export const isBridge=s=>{
+  const d=phase(s)
+  return d>=600&&d<776 || d>=2112&&d<2224
+}
+export const isLookout=s=>{
+  const d=phase(s)
+  return d<176 || d>=1272&&d<1400 || d>=2224
+}
+
+function segment(d){
+  let a=0,b=knots.length-1
+  while(b-a>1){
+    const c=(a+b)>>1
+    if(knots[c][0]<=d)a=c
+    else b=c
+  }
+  return a
+}
+export function tougeHeading(s){
+  const d=phase(s),i=segment(d),a=knots[i],b=knots[i+1]
+  const t=(d-a[0])/(b[0]-a[0])
+  return a[1]+(b[1]-a[1])*t*t*(3-2*t)
+}
+export function tougeCurvature(s){
+  const d=phase(s),i=segment(d),a=knots[i],b=knots[i+1]
+  const t=(d-a[0])/(b[0]-a[0])
+  return (b[1]-a[1])*6*t*(1-t)/(b[0]-a[0])
+}
+
+export function tougeHeight(s) {
+  const q=phase(s)*radians
+  return -.058*s+3.1*Math.sin(3*q)+1.4*Math.sin(6*q)-.46*Math.sin(13*q)
+}
+export function tougeGrade(s) {
+  const q=phase(s)*radians
+  return -.058+radians*(9.3*Math.cos(3*q)+8.4*Math.cos(6*q)-5.98*Math.cos(13*q))
+}
+export function tougeVertical(s) {
+  const q=phase(s)*radians
+  return radians*radians*(-27.9*Math.sin(3*q)-50.4*Math.sin(6*q)+77.74*Math.sin(13*q))
+}
+
+let xMap,zMap
+function buildTable(){
+  xMap=new Float64Array(samples+1)
+  zMap=new Float64Array(samples+1)
+  for(let i=1;i<=samples;i++){
+    const a=tougeHeading((i-.5)*step)
+    xMap[i]=xMap[i-1]+step*Math.sin(a)
+    zMap[i]=zMap[i-1]-step*Math.cos(a)
+  }
+}
+
+// The baked scenery and dynamic ribbon both read this bounded lookup table.
+// Use a lane-relative position and a re-centred transform for a small GPU range.
+export function routePoint(s,x,out) {
+  if(!xMap)buildTable()
+  const lap=Math.floor(s/L),f=(s-lap*L)/step
+  const i=Math.min(samples-1,Math.max(0,Math.floor(f))),t=f-i
+  const theta=tougeHeading(s)
+  out.x=lap*xMap[samples]+xMap[i]+(xMap[i+1]-xMap[i])*t+x*Math.cos(theta)
+  out.y=tougeHeight(s)
+  out.z=lap*zMap[samples]+zMap[i]+(zMap[i+1]-zMap[i])*t+x*Math.sin(theta)
+  return out
+}
+
+function defineCourse(direction){
+  const station=s=>direction===1?s:L-s
+  return Object.freeze({
+    id:'touge',version:tougeVersion,length:L,halfWidth:tougeHalfWidth,direction,station,
+    heading:s=>tougeHeading(station(s))+(direction===1?0:Math.PI),
+    curvature:s=>direction*tougeCurvature(station(s)),
+    height:s=>tougeHeight(station(s)),
+    grade:s=>direction*tougeGrade(station(s)),
+    vertical:s=>tougeVertical(station(s)),
+    section:s=>tougeSection(station(s)-(direction<0?1e-6:0)),
+    tunnel:s=>isTunnel(station(s)),
+    bridge:s=>isBridge(station(s))
+  })
+}
+export const downhill=defineCourse(1),uphill=defineCourse(-1)
+export const tougeCourse=direction=>direction===-1?uphill:downhill
+
+export function mountainRibbon(template,n,rows) {
+  const vertices=template.slice()
+  const origin={x:0,y:0,z:0},pos={x:0,y:0,z:0}
+  let course=downhill,station=0,theta=0,c=1,b=0
+  for(let i=3;i<vertices.length;i+=5)vertices[i]-=Math.sign(vertices[i])*(8.4-tougeHalfWidth)
+  function local(d,x){
+    routePoint(course.station(station+d),course.direction*x,pos)
+    const dx=pos.x-origin.x,dz=pos.z-origin.z
+    pos.x=dx*c+dz*b
+    pos.y-=origin.y
+    pos.z=dz*c-dx*b
+  }
+  function update(s,route){
+    course=route
+    station=s
+    theta=course.heading(s)
+    c=Math.cos(theta)
+    b=Math.sin(theta)
+    routePoint(course.station(s),0,origin)
+    for(let row=0;row<rows;row++){
+      const d=(row-16)*2
+      local(d,0)
+      const yaw=course.heading(s+d)-theta,co=Math.cos(yaw),sn=Math.sin(yaw)
+      for(let i=5*row*n;i<5*(row+1)*n;i+=5){
+        vertices[i]=pos.x+co*vertices[i+3]
+        vertices[i+1]=pos.y+vertices[i+4]
+        vertices[i+2]=pos.z+sn*vertices[i+3]
+      }
+    }
+  }
+  function at(d,x,out){
+    local(d,x)
+    return out.set(pos.x,pos.y,pos.z)
+  }
+  return {vertices,update,at,yaw:d=>theta-course.heading(station+d)}
+}

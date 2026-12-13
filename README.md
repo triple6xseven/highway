@@ -55,7 +55,7 @@ See the [multiplayer guide](docs/MULTIPLAYER.md) for QR pairing without internet
 
 ## Choose how the car feels
 
-Open **Settings → Solo handling** before a new Free Roam or Drift run. A saved drive resumes with its original handling and tune. Race, ghosts and online sessions run Classic. The three handling presets keep separate personal records.
+Open **Settings → Solo handling** before a new Free Roam or Drift run. A saved drive resumes with its original handling and tune. Race, 1 km ghost sprints and highway multiplayer run Classic. The three handling presets keep separate personal records.
 
 - **Classic** keeps the original lane guidance and pedal gestures. The table below describes these controls.
 - **Sport** uses independent tyre forces and yaw, with more help catching a slide. Try a short tap of E-brake on corner entry and ease the throttle back in.
@@ -99,11 +99,21 @@ The cockpit wheel and the visible front wheels share a damped steering animation
 
 ### Drift Academy
 
-Choose **Academy** for eight short lessons. Practice an entry, catch the rear, connect two corners and match a cyan pace car. **Perfect lap** challenges you to cover all 1.68 km without touching a barrier. Steer to start, tap the circular arrow to retry, or use **Pause → Lessons**. **Show inputs** displays steering, throttle, brakes and yaw rate. Taking a lesson keeps your saved run and personal records intact. Sport is used when Classic is selected.
+Choose **Explore** for eight short lessons. Practice an entry, catch the rear, connect two corners and match a cyan pace car. **Perfect lap** challenges you to cover all 1.68 km without touching a barrier. Steer to start, tap the circular arrow to retry, or use **Pause → Lessons**. **Show inputs** displays steering, throttle, brakes and yaw rate. Taking a lesson keeps your saved run and personal records intact. Sport is used when Classic is selected.
 
 In Sport and Pro Drift, steer and pull down beyond full brake for a one-thumb E-brake. Slide back up to countersteer under power. Disable **Pull for E-brake in Drift** in advanced settings for conventional braking only.
 
 ![Matching the cyan pace ghost in Drift Academy](docs/academy.webp)
+
+### Midnight Touge
+
+Choose **Explore → Touge**. Pick a direction and drive 2.4 km of mountain switchbacks through two tunnels, lantern-lit bridges and a shrine district. The road drops 139 m on the descent. Use your own setup in **Free practice** or run a fixed Sport setup in **Time attack** and **Drift challenge**. Tap gas to start. Each guardrail hit adds two seconds in Time Attack. The fastest local run in each direction leaves a ghost you can chase on retry.
+
+![Moon Gate at the top of Midnight Touge](docs/touge.webp)
+
+![Crossing Firefly Bridge on the descent](docs/firefly.webp)
+
+See [the track and input verification notes](docs/TOUGE.md) for the geometry, course rules and test instructions.
 
 ## Controls
 

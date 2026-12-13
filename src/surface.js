@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { arcadeHeight } from './arcade-track.js'
+import { mountainRibbon } from './touge-track.js'
 import { driftRibbon } from './drift-track.js'
 
 // Single repeating, trilinear noise field for the asphalt grain, puddles,
@@ -54,7 +55,7 @@ const common=`
 
 const roadShader=common+`
   varying float along;
-  uniform float circuit, lapPosition, direction;
+  uniform float circuit, lapPosition, direction, passRoad;
   varying vec2 crossSection;
   varying vec3 local;
   float stripe(float x,float width){
@@ -75,9 +76,10 @@ const roadShader=common+`
     neon+=nitro*(.2+.65*lights)*vec3(.3,.75,1.);
     float deep=submerged;
     neon=mix(neon,vec3(.18,1.,.84),flow*(.63+.32*beat));
-    float fog=smoothstep(52.,350.,abs(d));
+    float fog=smoothstep(52.,mix(350.,228.,passRoad),abs(d));
+    if(passRoad>.5)neon=mix(vec3(.96,.24,.25),vec3(.39,.75,.99),float(x>0.));
     vec3 col;
-    if (a>8.3999+7.6*wide && h>.0001){
+    if (a>8.3999+7.6*wide-3.2*passRoad && h>.0001){
       float seam=stripe(mod(s,4.)-2.,.044);
       col=vec3(.105,.077,.202)+.048*sin(h*31.);
       col+=vec3(.34,.18,.25)*smoothstep(.76,.80,h);
@@ -137,7 +139,30 @@ const roadShader=common+`
       float dash=stripe(mod(s+5.,10.)-5.,1.89);
       float marks=max(stripe(min(a,lane),.072)*dash,stripe(a-7.66-7.6*wide,.08));
       col=mix(col,vec3(.97,.82,.8)+.22*fleck+.16*neon,marks*(.84+.16*wet)*(1.-circuit));
-      if(circuit>.5){
+      if(passRoad>.5){
+        // Worn twin amber lines, rumble paint and passing pools of lantern light.
+        float blue=exp(-abs(x+.7)*.8)*.16;
+        float red=exp(-abs(x-3.65)*1.32)*.28;
+        float shine=.48+.65*wet+.33*fleck;
+        float lantern=pow(max(0.,cos(s*.392699)),6.);
+        float curb=clamp(smoothstep(4.44,4.52,a),0.,1.);
+        float tire=1.-smoothstep(.1,.72,abs(abs(a-2.28)-.88));
+        vec3 rock=vec3(.068,.056,.12)+vec3(.075,.086,.117)*(grain.g+fleck*.55);
+        vec3 ice=vec3(.17,.34,.61)*(.23+blue+.15*wet);
+        vec3 ember=vec3(.88,.16,.28)*red;
+        float reach=smoothstep(.2,3.8,d)*(1.-smoothstep(8.,39.,d));
+        float light=exp(-pow(abs(x-tail.x-sin(tail.y)*d*.42)/(2.3+.04*max(0.,d)),2.))*reach;
+        col=rock+(ice+ember)*shine+vec3(.159,.175,.157)*light;
+        col*=1.-.19*tire;
+        col+=neon*exp(-abs(a-4.81)*1.21)*shine*(.36+.56*lantern);
+        col+=vec3(.97,.37,.11)*stripe(a-.12,.045)*(.81+.19*grain.g);
+        col+=vec3(.65,.77,.94)*stripe(a-4.26,.072);
+        col=mix(col,vec3(.21,.17,.27)+.14*fleck,.67*curb);
+        col+=curb*stripe(mod(s,4.)-2.,.64)*neon*.47;
+        col+=stripe(a-.30,.04)*stripe(mod(s,9.)-4.5,.18)*vec3(1.,.86,.52);
+        if(abs(d+lapPosition)<1.||abs(d+lapPosition-2400.)<1.)
+          col=mix(vec3(.05),vec3(.99),mod(floor(2.*x)+floor(2.*s),2.));
+      }else if(circuit>.5){
         float edge=smoothstep(7.11,7.16,a);
         vec3 curb=mix(vec3(.99,.06,.33),vec3(.98,.95,1.),stripe(mod(s,4.)-2.,1.));
         col=mix(col,curb*(.75+fleck*.12),edge*.95);
@@ -173,7 +198,7 @@ const roadShader=common+`
 export function surface(scene,wasm){
   const u={}
   for(const [name,value] of Object.entries({
-    wide:0,magic:0,dream:0,finishIn:-200,circuit:0,lapPosition:0,lift:0,detail:0,rough:asphalt(),horizonColor:new T.Vector3(),submerged:0,nitro:0,run:0,resolution:new T.Vector2(),aspect:1,clock:0,horizon:.5,sun:.5,
+    passRoad:0,wide:0,magic:0,dream:0,finishIn:-200,circuit:0,lapPosition:0,lift:0,detail:0,rough:asphalt(),horizonColor:new T.Vector3(),submerged:0,nitro:0,run:0,resolution:new T.Vector2(),aspect:1,clock:0,horizon:.5,sun:.5,
     scale:1,distanceM:0,flow:0,tail:new T.Vector3(),dusk:0,direction:1
   }))u[name]={value}
   const n=wasm.columns(), rows=wasm.rows()
@@ -195,6 +220,7 @@ export function surface(scene,wasm){
     }
   }
   const track=driftRibbon(data,n,rows)
+  let mountain=null,active=track
   const strip=new T.InterleavedBuffer(data,5).setUsage(T.DynamicDrawUsage)
   const ribbon=new T.BufferGeometry()
   const longitudinal=Float32Array.from({length:rows*n},(_,i)=>Math.floor(i/n)*2-32)
@@ -229,23 +255,26 @@ export function surface(scene,wasm){
   scene.add(road)
 
   function at(d,x,out){
-    if(u.circuit.value)return track.at(d,x,out)
+    if(u.circuit.value)return active.at(d,x,out)
     const row=(d*u.direction.value+32)*.5
     const a=Math.max(0,Math.min(rows-2,Math.floor(row)))
     const i=5*(a*n+n/2), j=i+n*5, t=row-a
     const q=strip.array
     return out.set(x-q[i+3]+q[i]+(q[j]-q[i])*t,q[i+1]+(q[j+1]-q[i+1])*t,-d)
   }
-  at.yaw=d=>u.circuit.value?track.yaw(d):0
-  return {u,at,update(s,seed,drift=false,arcade=false,rear=false){
+  at.yaw=d=>u.circuit.value?active.yaw(d):0
+  return {u,at,update(s,seed,drift=false,arcade=false,rear=false,course=null){
     u.direction.value=rear?-1:1
     u.wide.value=Number(arcade)
     u.circuit.value=Number(drift)
-    u.lapPosition.value=s%1680
-    if(drift)track.update(s)
+    u.passRoad.value=course?1:0
+    u.lapPosition.value=s%(course?.length??1680)
+    if(course&&!mountain)mountain=mountainRibbon(data,n,rows)
+    active=course?mountain:track
+    if(drift)active.update(s,course)
     else wasm.update(s,seed,Number(rear))
     if(arcade)eightLanes(s)
-    strip.array=drift?track.vertices:arcade?wide:data
+    strip.array=drift?active.vertices:arcade?wide:data
     strip.needsUpdate=true
     // 960 is a common multiple of the longitudinal texture and stripe periods.
     u.distanceM.value=s%960

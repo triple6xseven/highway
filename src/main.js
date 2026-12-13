@@ -1,3 +1,5 @@
+import { startPass,activatePass,passCommand,stepPass,formatTime } from './touge-run.js'
+import { installTouge } from './touge-ui.js'
 import { activateLesson, judgeLesson, startLesson } from './academy.js'
 import { installAcademy } from './academy-ui.js'
 import { placeGuest } from './open-ride.js'
@@ -78,6 +80,8 @@ const trial=()=>begin({wide:true,ghostRun:true})
 const practice=index=>begin({slide:true,lesson:index})
 const lessonsMenu=()=>{race=new Race();flow=0;screenChange('academy')}
 const academy=installAcademy(saved,save,{leave:home,play:practice,back:lessonsMenu})
+const passMenu=()=>{race=new Race();flow=0;screenChange('touge')}
+const mountain=installTouge(saved,{launch:(event,direction,ghost)=>begin({slide:true,route:{event,direction,ghost}}),close:home,school:lessonsMenu,menu:passMenu})
 const ghost=createGhost(saved,notify,trial)
 const room=online(saved,{
   ghost,friends,activeRace:()=>race,
@@ -173,13 +177,13 @@ function sync(){
   text(el('thumbGuide').lastElementChild,slide&&!analog?'↓ E-brake':'↓ Brake')
   text(el('nitro').querySelector('strong'),slide&&!analog?'E-brake':'Nitro')
   el('nitro').setAttribute('aria-label',slide&&!analog?'Hold handbrake':'Hold for nitro')
-  text(el('home'),race.lesson?'Lessons':race.openLAN&&!match?'End LAN':match||race.trial?'Lobby':'Save & exit')
+  text(el('home'),race.pass?'Touge':race.lesson?'Lessons':race.openLAN&&!match?'End LAN':match||race.trial?'Lobby':'Save & exit')
   text(el('retry'),match?'Lobby':'Race again')
   text(el('back'),match?'Leave room':'Menu')
   el('restart').hidden=!(slide||wide)||!!match||!!race.openLAN
   el('driftSummary').hidden=!(slide||wide)
   if(wide)text(el('driftSummary'),'Free Roam · Best '+number(recordStore(saved,race).arcadeBest)+' pts · Hits '+race.hits+' · Prisms '+race.prisms+' · Top chain '+race.bestCombo)
-  if(slide&&!race.lesson)text(el('driftSummary'),'Switchback · '+number(race.score)+' pts · Best chain '+number(Math.max(race.bestChain,recordStore(saved,race).driftBest)))
+  if(slide&&!race.lesson&&!race.course)text(el('driftSummary'),'Switchback · '+number(race.score)+' pts · Best chain '+number(Math.max(race.bestChain,recordStore(saved,race).driftBest)))
   text(el('objective'),race.trial?'Ghost sprint · Reach 1 km. The clock starts when you move. Auto is disabled.':wide&&match?
     'Brake to wait. Pause stops the group. Tap the mirror (R) to look back. Catch up (T) appears 160 m behind. Player collisions are '+(match.rules.collisions?'on.':'off.'):wide?'Collect three gold prisms to refill nitro. Link jumps and close passes within 5s. Hits break your chain. Auto steers and drives. Brake to cancel.':slide?'Switchback · Turn in and tap the handbrake. Add gas to hold the slide. Countersteer to catch it. Wall hits break your chain.':
     match?'Outdistance your friend. Your cars can pass through each other. Pausing stops both cars.':'Race three rivals or pick Free Roam for eight lanes, hills and unlimited hits. Tap the drivers to hide the standings.')
@@ -223,6 +227,13 @@ function sync(){
     text(el('objective'),'Drift Academy · Tap the circular arrow to retry. Practice leaves your saved drive and records intact.')
     text(el('restart'),'Retry')
   }else text(el('restart'),'Restart')
+  if(race.course){
+    const timed=race.pass?.event==='attack'
+    text(el('distance').previousElementSibling,timed?'Time':'Score')
+    text(el('rank').previousElementSibling,timed?'Hits':'Route')
+    text(el('objective'),'Midnight Touge · '+(race.course.direction===1?'Downhill':'Uphill')+' · '+(timed?'Each hit adds 2 seconds.':'Brake before hairpins and accelerate out.'))
+    el('driftSummary').hidden=true
+  }
   if(race.openLAN)text(el('objective'),slide?'Free Drift · Endless laps. Tap LAN for friends and duels.':'Open Free Roam · Tap LAN for friends, messages and duels. Use Lobby to change rules.')
   radio.setTrack(saved.track)
   radio.set(saved.music,saved.effects)
@@ -235,6 +246,7 @@ function screenChange(next){
   presence.update(next,room.paired)
   if(next==='menu')offerSave()
   academy.show(next,race,models[saved.variant][0])
+  mountain.show(next,race)
   room.show(next==='room')
   room.driveVisible(playing())
   input.clear()
@@ -267,7 +279,7 @@ function clearRun(){
   try{localStorage.removeItem(runKey)}catch{}
 }
 function storeRun(){
-  if(race.lesson||race.openLAN||race.match||race.trial||!race.player.alive)return
+  if(race.course||race.lesson||race.openLAN||race.match||race.trial||!race.player.alive)return
   const json=checkpoint(race,{flow,combo,sincePass,recordAtStart,abyss:saved.abyss})
   if(json)try{localStorage.setItem(runKey,json);return}catch{}
   notify('Run could not be saved. Check device storage.')
@@ -305,7 +317,7 @@ function continueRun(){
   hud()
 }
 function persist(){
-  if(race.lesson||race.trial||race.openLAN)return
+  if(race.course||race.lesson||race.trial||race.openLAN)return
   const personal=recordStore(saved,race)
   if(arcade()){
     if(race.score>personal.arcadeBest){personal.arcadeBest=race.score;save()}
@@ -318,19 +330,21 @@ function persist(){
   if(race.match&&!race.match.rules.traffic)return
   if(race.player.s>saved.best){saved.best=race.player.s;save()}
 }
-function begin({slide=false,match=null,wide=false,ghostRun=false,open=null,start=null,lesson=null}={}){
+function begin({slide=false,match=null,wide=false,ghostRun=false,open=null,start=null,lesson=null,route=null}={}){
   if(!world||lost)return
   if(!match)restoreMotion()
   radio.unlock()
   const seed=ghostRun?314159:open?.id??match?.id??crypto.getRandomValues(new Uint32Array(1))[0]
   assisted=false
   nextCheckpoint=8
-  if(!open&&!match&&!ghostRun&&lesson===null)clearRun()
+  if(!route&&!open&&!match&&!ghostRun&&lesson===null)clearRun()
   const rules=open?{...open.rules,seat:open.host?0:1}:ghostRun?{seat:0,traffic:false}:match?{...match.rules,seat:match.seat??(match.host?0:1)}:null
   race=wide?new Arcade(seed,saved.variant,rules):slide?new Drift(seed,saved.variant):new Race(seed,saved.variant,rules)
   race.match=match
   if(open)race.openLAN=open
-  if(!open&&!match&&!ghostRun&&(slide||wide)){
+  if(route){
+    startPass(race,route.event,route.direction,{preset:saved.handling,tuning:saved.tuning?.[saved.variant],analog:saved.analog},route.ghost)
+  }else if(!open&&!match&&!ghostRun&&(slide||wide)){
     const preset=lesson!==null && saved.handling==='classic'?'sport':saved.handling
     configureDrive(race,preset,saved.tuning?.[saved.variant],saved.analog)
     if(lesson!==null)startLesson(race,lesson)
@@ -484,11 +498,11 @@ click('explore',lessonsMenu)
 click('arcade',()=>begin({wide:true}))
 click('autoDrive',toggleAssist)
 click('continueRun',continueRun)
-click('restart',()=>race.lesson?practice(race.lesson.index):race.trial?trial():begin({slide:drift(),wide:arcade()}))
+click('restart',()=>race.pass?mountain.start():race.lesson?practice(race.lesson.index):race.trial?trial():begin({slide:drift(),wide:arcade()}))
 click('online',toRoom)
 click('retry',()=>race.trial?trial():race.match?toRoom():begin())
 click('back',()=>{if(race.trial)toRoom();else if(race.match)room.leave();else home()})
-click('home',()=>race.lesson?lessonsMenu():race.openLAN||race.match||race.trial?toRoom():home())
+click('home',()=>race.pass?passMenu():race.lesson?lessonsMenu():race.openLAN||race.match||race.trial?toRoom():home())
 click('pause',()=>pause())
 click('settings',()=>screenChange('settings'))
 click('close',()=>phase==='pause'?resume():screenChange('menu'))
@@ -547,7 +561,8 @@ window.addEventListener('keydown',e=>{
   if(e.code==='Escape'){
     if(playing())pause()
     else if(phase==='pause')resume()
-    else if(phase==='settings'||phase==='academy')screenChange('menu')
+    else if(phase==='passResult')passMenu()
+    else if(phase==='settings'||phase==='academy'||phase==='touge')screenChange('menu')
     else if(phase==='lessonResult')lessonsMenu()
     else if(phase==='garage')leaveGarage()
   }
@@ -579,18 +594,19 @@ function run(dt){
   const state=input.sample(dt,saved.sensitivity)
   if(race.lesson&&!activateLesson(race,state))return
   let ticks=clock.add(dt)
-  if(ticks<0&&!match&&!race.trial){
+  if(ticks<0&&!match&&!race.trial&&(!race.pass||race.pass.event==='practice')){
     // No remote clock to chase in solo play. Resume after an OS or shader
     // stall with a fresh step. The interruption remains visible in diagnostics.
     dt=step
     ticks=clock.add(step)
   }
   if(ticks<0){
+    if(race.pass)race.pass.invalid=true
     pause()
     notify('Drive paused after a long interruption.')
     return
   }
-  if(race.handling){
+  if(race.handling&&(!race.course||race.pass?.event==='practice')){
     const road=race.surface
     road.speedAssist=saved.analog.speedAssist
     road.lockAssist=saved.analog.lockAssist
@@ -601,10 +617,18 @@ function run(dt){
     else if(race.handling)state.throttle=1
     else assist(race,state,arcade(),drift())
   }
+  if(race.pass&&!activatePass(race,state))return
   const score=race.score
   const contactTime=match?.contact?performance.now():0
   for(let tick=0;tick<ticks&&p.alive;tick++){
-    race.step(step,state)
+    race.step(step,race.pass?passCommand(race,state):state)
+    if(race.pass){
+      stepPass(race)
+      if(race.pass.finished){
+        screenChange('passResult')
+        return
+      }
+    }
     if(race.lesson){
       judgeLesson(race,step,state)
       if(race.lesson.failed||race.lesson.complete){
@@ -626,7 +650,7 @@ function run(dt){
     if(!playing())return
   }
   if(!p.alive){if(!match)finish();return}
-  if(!match&&!race.lesson&&!race.openLAN&&!race.trial&&race.time>=nextCheckpoint){
+  if(!match&&!race.course&&!race.lesson&&!race.openLAN&&!race.trial&&race.time>=nextCheckpoint){
     persist()
     storeRun()
     nextCheckpoint=race.time+8
@@ -640,15 +664,15 @@ function run(dt){
   if(hits>lastHits){
     lastHits=hits
     radio.crash()
-    if(drift())celebrate('Chain lost')
+    if(drift())celebrate(race.pass?.event==='attack'?'+2 s penalty':'Chain lost')
     else if(arcade())celebrate(p.cause==='rival'?'Bumper hit':'Impact  ·  Recover')
     else celebrate('Shield  2s')
   }
   if(drift()){
     if(race.switches>lastLink){lastLink=race.switches;celebrate('Linked  ×'+race.multiplier);radio.pass()}
-    if(p.s>=(lap+1)*courseLength){lap++;celebrate('Lap '+(lap+1));persist()}
+    if(p.s>=(lap+1)*(race.course?.length??courseLength)){lap++;celebrate((race.course?'Pass ':'Lap ')+(lap+1));persist()}
     flow+=((race.drifting?Math.min(1,.22+.17*race.multiplier):0)-flow)*(1-Math.exp(-dt*3))
-    radio.tick(dt,p,flow,true,depthAt(p.s,underwater()),magicAt(p.s,underwater()))
+    radio.tick(dt,p,flow,true,race.course?0:depthAt(p.s,underwater()),race.course?0:magicAt(p.s,underwater()))
     return
   }
   if(arcade()){
@@ -700,6 +724,12 @@ function hud(){
   }
   text(el('distance'),slide?number(race.score):distance(p.s))
   text(el('rank'),slide?lap+1:wide?number(race.score):match?match.rules.length?match.rules.length/1000+' km':'Last':(race.bots.reduce((pos,b)=>pos+Number(b.s>p.s),1))+' / 4')
+  if(race.course){
+    mountain.render(race)
+    const timed=race.pass?.event==='attack'
+    if(timed)text(el('distance'),formatTime(race.pass.ticks))
+    text(el('rank'),timed?race.hits:Math.floor(p.s%race.course.length*100/race.course.length)+'%')
+  }
   text(spd,countdown?0:Math.round(p.v*3.6))
   el('flow').hidden=slide?false:wide?!race.combo:!combo
   el('flow').classList.toggle('live',slide&&race.drifting)
@@ -752,7 +782,7 @@ function animate(now){
   const step=idleTime
   idleTime=0
   if(playing())run(delta)
-  const menu=showroom||phase==='settings'||phase==='room'||phase==='academy'
+  const menu=showroom||phase==='settings'||phase==='room'||phase==='academy'||phase==='touge'
   world.draw(race,menu,saved.view,playing()?dt:showroom?Math.min(.06,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard==='emerald')
   if(playing()){
     hud()
@@ -796,9 +826,10 @@ async function start(){
     physics:telemetry(race.player),ticks:clock.ticks,interruptions:clock.interruptions,
     setup:race.setup?{name:race.setup.name,preset:race.tune?.preset??'street',grip:race.setup.grip,finalDrive:race.setup.finalDrive}:null,
     metres:race.player.s,x:race.player.x,speed:race.player.v,steer:race.player.steer,flow,air:race.player.airY,jumps:race.player.landings,nitro:race.player.nitro,
-    tank:race.player.tank,control:control(),variant:saved.variant,tune:{...saved.tunes[saved.variant]},wet:depthAt(race.player.s,underwater()),world:worldName(worldAt(race.player.s,underwater())),
+    tank:race.player.tank,control:control(),variant:saved.variant,tune:{...saved.tunes[saved.variant]},wet:race.course?0:depthAt(race.player.s,underwater()),world:race.course?'Midnight Touge':worldName(worldAt(race.player.s,underwater())),
     openLAN:!!race.openLAN,trial:!!race.trial,ghost:!!race.ghost,drivers:race.match?2+(race.match.extras?.length??0):1,
     arcade:arcade(),assisted,track:saved.track,dashboard:saved.dashboard,lookBack:!!race.lookBack,warps:race.warps??0,skipped:race.skipped??0,controlSize:saved.controlSize,arcadeBest:recordStore(saved,race).arcadeBest,prisms:race.prisms,triples:race.triples,
+    course:race.course?{id:race.course.id,direction:race.course.direction,event:race.pass?.event,version:race.course.version,section:race.course.section(race.player.s).name,grade:race.course.grade(race.player.s),finished:race.pass?.finished}:null,
     lesson:race.lesson?{index:race.lesson.index,complete:race.lesson.complete,failed:race.lesson.failed,progress:race.lesson.progress,started:race.lesson.started}:null,
     judge:race.judge?{...race.judge,feedback:driftFeedback(race),chain:race.chain,multiplier:race.multiplier}:null,
     drift:drift(),score:race.score,slip:race.player.slip,hits:drift()?race.hits:race.player.hits,duel:!!race.match,

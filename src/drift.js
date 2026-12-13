@@ -124,7 +124,7 @@ export class Drift {
   guardrail() {
     const p = this.player
     const extent = Math.abs(Math.cos(p.yaw)) + 2.16*Math.abs(Math.sin(p.yaw))
-    const limit = 8.4-extent
+    const limit = (this.course?.halfWidth??8.4)-extent
     if (Math.abs(p.x)<limit) return
     const side = Math.sign(p.x)
     p.x = side*(limit-.045)
@@ -144,10 +144,11 @@ export class Drift {
     p.yaw = p.heading+p.slip
     p.rearGrip = .92
     if(this.handling)settleImpact(p)
+    return true
   }
 
-  award(dt) {
-    if(this.judge)return scoreDrift(this,dt)
+  award(dt,rail=false) {
+    if(this.judge)return scoreDrift(this,dt,rail)
     const p = this.player
     const slip = Math.abs(p.slip)
     const sign = Math.sign(p.slip)
@@ -189,8 +190,8 @@ export class Drift {
       const accel = drive(p, setup, input, dt)
       turn(p, this.curvature, setup, dt, accel)
     }
-    this.curvature = curvatureAt(p.s)
-    this.guardrail()
-    this.award(dt)
+    this.curvature = this.course?this.course.curvature(p.s):curvatureAt(p.s)
+    const rail=this.guardrail()
+    this.award(dt,rail)
   }
 }

@@ -32,6 +32,7 @@ function bodyMaterial(color, sky) {
       rimColor: { value: new THREE.Color(0xa6b6bf) },
       stripe: { value: 0 },
       braking: { value: 0 },
+      passRoad: sky.passRoad ?? { value: 0 },
       submerged: sky.submerged ?? { value: 0 },
       distanceM: sky.distanceM ?? { value: 0 },
       detail: sky.detail ?? { value: 0 },
@@ -85,7 +86,7 @@ function bodyMaterial(color, sky) {
       #include <fog_pars_fragment>
       varying vec4 coat;
       varying vec2 panel;
-      uniform float stripe, submerged, distanceM, detail, clock;
+      uniform float stripe, submerged, distanceM, detail, clock, passRoad;
       varying vec3 eye;
       varying vec3 n;
       void main(){
@@ -130,6 +131,12 @@ function bodyMaterial(color, sky) {
           float edge = 1.-smoothstep(.008-aa,.008+aa,abs(x-.222));
           vec3 ink = stripe < 0. ? vec3(.007,.005,.015) : vec3(.78,.86,1.);
           base = mix(base,ink * (.63+.37*abs(N.y)),max(bands,edge)*.966);
+        }
+        if(passRoad>.5){
+          float l=pow(.5+.5*cos(.392699*(distanceM-eye.z-cameraPosition.z+5.*R.z)),6.);
+          env=mix(env,vec3(.026,.075,.27)+vec3(.10,.22,.46)*sky+.33*rail,.68);
+          env+=vec3(.91,.34,.08)*l*smoothstep(.04,.79,abs(R.x));
+          base*=vec3(.76,.80,.97)+vec3(.19,.084,.013)*l;
         }
         gl_FragColor = vec4(base + coat.a * env * (.31+rim*rim),1.);
         #include <tonemapping_fragment>

@@ -1,0 +1,365 @@
+import * as T from 'three'
+import { routePoint,tougeHeading,tougeGrade,tougeLength,isTunnel,isBridge,isLookout } from './touge-track.js'
+import { passSky } from './touge-sky.js'
+
+// Terrain is authored in route coordinates and batched into 120 m sections.
+// Each section is built once on first approach. On a new lap the mesh moves
+// as a whole, keeping the visible road and all its landmarks in one frame.
+const span=120,count=tougeLength/span
+const vertex=`
+  uniform vec2 resolution;
+  attribute float extent;
+  attribute vec3 tint;
+  varying vec3 hue;
+  void main(){
+    vec4 pos=modelViewMatrix*vec4(position,1.);
+    float d=max(.05,-pos.z);
+    gl_PointSize=clamp(resolution.y*extent*projectionMatrix[1][1]*.5/d,1.,86.);
+    hue=tint*(1.-smoothstep(80.,225.,d));
+    gl_Position=projectionMatrix*pos;
+  }
+`
+const fragment=`
+  varying vec3 hue;
+  void main(){
+    float d=distance(gl_PointCoord,vec2(.5));
+    float glow=exp(-d*10.)+.17*(1.-smoothstep(.0,.47,d));
+    gl_FragColor=vec4(hue,glow);
+  }
+`
+
+function bake(index,solid,halo){
+  const first=index*span,end=first+span
+  let seed=(index+1)*8087
+  const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+  const coords=[],tones=[],faces=[],points=[],sizes=[],tints=[]
+  const dye=new T.Color(),origin=new T.Vector3()
+  let cos=1,sin=0,grade=0
+
+  function anchor(s,x=0){
+    routePoint(s,x,origin)
+    const a=tougeHeading(s)
+    cos=Math.cos(a)
+    sin=Math.sin(a)
+    grade=tougeGrade(s)
+  }
+  function v(x,y,z,col,shade=1){
+    const id=coords.length/3
+    coords.push(origin.x+x*cos+z*sin,origin.y+y+grade*z,origin.z+x*sin-z*cos)
+    dye.setHex(col).multiplyScalar(shade)
+    tones.push(dye.r,dye.g,dye.b)
+    return id
+  }
+  function glow(x,y,z,col,size){
+    points.push(origin.x+x*cos+z*sin,origin.y+y+grade*z,origin.z+x*sin-z*cos)
+    sizes.push(size)
+    dye.setHex(col)
+    tints.push(dye.r,dye.g,dye.b)
+  }
+  function quad(a,b,c,d){faces.push(a,b,c,a,c,d)}
+  function box(x,y,z,w,h,d,col,slant=0){
+    w*=.5;h*=.5;d*=.5
+    const a=v(x-w,y-h-slant,z-d,col,.60)
+    v(x+w,y-h+slant,z-d,col,.79)
+    v(x+w,y+h+slant,z-d,col,1.04)
+    v(x-w,y+h-slant,z-d,col,.94)
+    v(x-w,y-h-slant,z+d,col,.49)
+    v(x+w,y-h+slant,z+d,col,.78)
+    v(x+w,y+h+slant,z+d,col,1.12)
+    v(x-w,y+h-slant,z+d,col,1.28)
+    quad(a,a+1,a+2,a+3)
+    quad(a+4,a+7,a+6,a+5)
+    quad(a+3,a+2,a+6,a+7)
+    quad(a,a+4,a+5,a+1)
+    quad(a,a+3,a+7,a+4)
+    quad(a+1,a+5,a+6,a+2)
+  }
+  // Extrude a profile along the real curved road, including tunnel ceilings.
+  function band(s0,s1,x0,y0,x1,y1,col,next=col){
+    let a=-1
+    const parts=Math.max(1,Math.ceil((s1-s0)/2))
+    for(let i=0;i<=parts;i++){
+      const s=s0+(s1-s0)*i/parts
+      anchor(s)
+      const b=v(x0,y0,0,col)
+      v(x1,y1,0,next)
+      if(a>=0)quad(a,a+1,b+1,b)
+      a=b
+    }
+  }
+  function cone(x,y,z,r,h,col,side=6) {
+    const a=v(x,y+h,z,col,1.52)
+    for(let i=0;i<side;i++){
+      const t=2*Math.PI*i/side
+      const b=v(x+r*Math.sin(t),y+.08*Math.sin(3*t),z+r*Math.cos(t),col,.5+.30*Math.cos(t))
+      faces.push(a,b,i+1===side?a+1:b+1)
+    }
+  }
+  function wire(s,x,y,t,u,w,col,size=.034){
+    const a=routePoint(s,x,new T.Vector3())
+    const b=routePoint(t,u,new T.Vector3())
+    const id=coords.length/3
+    coords.push(a.x,a.y+y-size,a.z,a.x,a.y+y+size,a.z,b.x,b.y+w+size,b.z,b.x,b.y+w-size,b.z)
+    dye.setHex(col)
+    for(let i=0;i<4;i++)tones.push(dye.r,dye.g,dye.b)
+    quad(id,id+1,id+2,id+3)
+  }
+  function cedar(s,x,large){
+    anchor(s,x)
+    const h=(large?8:4.7)+rng()*8
+    box(0,.08*h-2.7,0,.32,.72*h+5.4,.3,0x211730)
+    const k=rng()
+    const pine=k<.5?0x162948:k<.79?0x203865:0x432450
+    for(let i=0;i<5;i++){
+      const radius=h*(.18-i*.028),y=h*(.12+i*.146)
+      const peak=v(0,y+.34*h,0,pine,1.49)
+      for(let j=0;j<16;j++){
+        const a=j*Math.PI/8+.32*i,r=radius*(j%2?.66:1+.16*rng())
+        const id=v(r*Math.cos(a),y+(j%2?h*.07:0)+.07*rng()*h,r*Math.sin(a),pine,.35+rng()*.52)
+        faces.push(peak,id,j===15?peak+1:id+1)
+      }
+    }
+  }
+  function blossom(s,x){
+    anchor(s,x)
+    const direction=Math.sign(x)
+    const h=3.6+1.6*rng()
+    box(0,h*.4-1.6,0,.48,h*1.35+3.2,.46,0x351b36)
+    for(const k of [-1,1])box(k*.93,h*.83,0,2.1,.19,.28,0x3c1e39,k*.86)
+    for(let j=0;j<7;j++){
+      const tx=direction*(-2+3.8*rng()),z=4*rng()-2
+      const y=h+2*rng()
+      const c=[0xff70ae,0xad427c,0x72346e,0xffa5ba][Math.floor(rng()*4)]
+      const r=1.1+rng()*.85
+      cone(tx,y,z,r,1+rng(),c,7)
+      cone(tx,y,z,r,-1,c,7)
+      for(let i=0;i<7;i++){
+        const a=2*Math.PI*i/7,bx=tx+r*.85*Math.sin(a),bz=z+r*.83*Math.cos(a)
+        const cy=y-.59+rng()*1.32
+        const hue=i%3===1?0xff8cb8:c
+        cone(bx,cy,bz,r*.49,.48,hue,5)
+        cone(bx,cy,bz,r*.49,-.51,hue,5)
+      }
+    }
+  }
+  function lantern(x,y,z){
+    box(x,y,z,.42,.69,.42,0xff9458)
+    box(x,y+.4,z,.58,.11,.58,0x271728)
+    box(x,y-.4,z,.47,.12,.48,0x501737)
+    box(x,y,z,.43,.47,.43,0xffd686)
+    glow(x,y,z-.24,0xff6623,3.8)
+    glow(x,y,z+.24,0xff7946,3.8)
+  }
+  function gate(s){
+    anchor(s)
+    for(const side of [-1,1]){
+      const x=side*5.96
+      box(x,3.4,0,.62,7.3,.62,0xbb2744)
+      box(x,.42,0,.83,1.34,.83,0x201836)
+      box(x,6.45,0,1.14,.24,.98,0xffbd62)
+      box(6.11*side,7.34,0,4.72,.38,1.22,0x301834,.26*side)
+      box(6.1*side,7.04,0,4.69,.13,1.17,0xff596c,.26*side)
+      box(4.54*side,4.95,0,.06,1.2,.06,0x572048)
+      lantern(4.54*side,4.3,0)
+    }
+    box(0,5.6,0,14.4,.37,.45,0xd53556)
+    box(0,6.62,0,15.2,.38,.76,0xdc2549)
+    box(0,7.02,0,7.6,.38,1.27,0x2a193e)
+    box(0,6.11,0,1,.95,.6,0xffb05b)
+    box(0,6.11,0,.85,.82,.62,0x391834)
+    for(const a of [-1,1])box(a*.13,6.13,0,.30,.076,.65,0xffce81,a*.145)
+  }
+  function pagoda(s,x){
+    anchor(s,x)
+    box(0,-4,0,8,11,8,0x252044)
+    for(let i=0;i<4;i++){
+      const y=i*3+1.2,w=8-i*.91
+      box(0,y+1.15,0,w*.71,2.4,w*.71,0x7d2352)
+      box(0,y+1.53,0,w*.72,.55,w*.72,0xffab59)
+      box(0,y+2.42,0,w+1,.32,w+1,0xca4168)
+      for(const k of [-1,1])box(k*(w*.5-.3),y+2.52,0,1.92,.17,w+1.1,0xff9a62,k*.27)
+      cone(0,y+2.57,0,w*.87,1.95,0x372355,4)
+      glow(0,y+1.5,-w*.37,0xf3224b,8)
+    }
+    box(0,15.5,0,.14,4.2,.14,0xffc478)
+    glow(0,17.6,0,0xffca8b,4)
+  }
+  function chevron(s){
+    const turn=tougeHeading(s+8)-tougeHeading(s-8)
+    const side=turn>0?-1:1
+    if(Math.abs(turn)<.23)return
+    anchor(s)
+    box(5.69*side,1.2,0,.11,2.24,.19,0x181632)
+    box(5.69*side,1.87,0,1.08,1.34,.16,0x171632)
+    for(const k of [-1,1]){
+      box(5.69*side,1.87+.22*k,-.1,.53,.2,.08,0xffb355,side*.206*k)
+      box(5.69*side,1.87+.22*k,.1,.53,.2,.08,0xffb355,-side*.206*k)
+    }
+  }
+  for(let s=first;s<end;s+=8){
+    const tube=isTunnel(s)
+    if(tube){
+      for(const k of [-1,1]){
+        band(s,s+8,5.74*k,-.4,5.74*k,3.5,0x13142c,0x3c3458)
+        band(s,s+8,5.74*k,3.5,3.51*k,5.86,0x28213e,0x171533)
+        band(s,s+8,5.7*k,1.21,5.7*k,1.33,k===1?0x64f7ff:0xff388c)
+        band(s,s+8,4.51*k,4.75,4.39*k,4.89,0xaca6ff)
+        anchor(s)
+        box(k*5.63,1.73,0,.22,3.6,.34,0x282046)
+        box(k*2.7,5.76,1,.26,.1,3.7,0xffd6a5)
+        glow(k*2.7,5.45,0,0xffaa6b,4.2)
+      }
+      band(s,s+8,-3.51,5.86,3.51,5.86,0x111028)
+      if(!isTunnel(s-1)||!isTunnel(s+8)){
+        const portal=isTunnel(s-1)?s+8:s
+        anchor(portal+(s===portal?12:-12))
+        for(const k of [-1,1]){
+          cone(k*19,-3.6,0,14,24,0x312c4a,10)
+          cone(k*11,7.13,0,19,10.8,0x211f3e,9)
+          anchor(portal)
+          box(k*6.23,3.8,0,.21,7.8,1.21,0x983957)
+          for(let t=0;t<11;t++)box(k*(7.04+.39*t),3.12,0,.19,7.41,.94,0x433456)
+          anchor(portal+(s===portal?12:-12))
+        }
+        anchor(isTunnel(s-1)?s+8:s)
+        for(const k of [-1,1])box(k*9.72,2.04,0,8.2,9.3,.8,0x302343)
+        box(0,7.5,0,27.5,3.4,.8,0x2b254c)
+        box(0,5.86,0,11.8,.14,.95,0x86eaff)
+        for(const k of [-1,1])box(k*5.56,2.78,0,.12,5.7,.98,0xff5091)
+      }
+      continue
+    }
+    if(isBridge(s)){
+      for(const k of [-1,1]){
+        band(s,s+8,k*5.52,-2.36,k*5.52,.04,0x1b153a,0x953454)
+        anchor(s)
+        box(k*5.87,1.72,0,.24,4.3,.25,0xe03155)
+        box(k*5.92,1.26,4,.09,.13,8.4,0xf36174)
+        box(k*5.92,1.66,4,.07,.07,8.4,0xff9673)
+        lantern(k*5.87,3.39,0)
+        if(s%32===0){
+          box(k*6.28,5,0,.94,16,1.23,0xcb2853)
+          box(k*6.28,-8,0,1.84,20,1.84,0x3d294c)
+          box(0,11.6,0,13,.83,1,0xa93358)
+          box(0,11.16,0,13,.12,1,0x85e6ff)
+          if(isBridge(s+32)){
+            const cable=m=>6.93+5*((m-16)/16)**2
+            for(let off=0;off<32;off+=4){
+              wire(s+off,k*6.27,cable(off),s+off+4,k*6.27,cable(off+4),0xff8b71,.075)
+              anchor(s+off,k*6.27)
+              box(0,cable(off)*.5,0,.063,cable(off),.063,0xd9475b)
+              glow(0,cable(off),0,0xff8159,1.16)
+            }
+          }
+        }
+      }
+      continue
+    }
+    for(const k of [-1,1]){
+      const shoulder=k===1&&(!isLookout(s)||s<120)
+      const tall=shoulder&&!isLookout(s)&&!isTunnel(s+16)
+      const h=tall?7+Math.sin(s*.022)*3:-3
+      band(s,s+8,k*5.22,-.12,k*7.23,-.33,0x2a1c39,0x202442)
+      band(s,s+8,k*7.23,-.33,k*13,h,0x241d38,0x413654)
+      band(s,s+8,k*13,h,k*21,h-16,0x413654,0x19142f)
+      if(tall){
+        anchor(s+4,k*13.4)
+        cone(0,-2.5,0,5.7,9+rng()*6,0x352943,8)
+        cone(0,-2.1,0,4.7,7+rng()*4,0x4c3655,7)
+      }
+      if(!isLookout(s)||k>0){
+        anchor(s+4,k*7.9)
+        for(let j=0;j<5;j++){
+          const r=.82+rng()*.85
+          cone(k*.9,-.95,1.7*j-3.7,r,2.24+rng(),j%2?0x232e48:0x342c51,7)
+        }
+      }
+      anchor(s)
+      if(s%32===0 && k>0 && !isTunnel(s+32)&&!isBridge(s+32)){
+        box(6.78,4.5,0,.17,10.5,.18,0x20182f)
+        for(const t of [8.52,9.25]){
+          box(6.78,t,0,1.57,.14,.12,0x24162e)
+          for(const d of [6.28,7.28])for(let off=0;off<32;off+=8){
+            const sag=v=>t-.99+.99*((v-16)/16)**2
+            wire(s+off,d,sag(off),s+off+8,d,sag(off+8),0x241631,.018)
+          }
+        }
+      }
+      if(s%16===0 && (k===-1||s%32===0)){
+        box(k*5.89,1.72,0,.11,3.92,.14,0x2c2240)
+        box(k*5.89,3.5,0,.82,.09,.12,0xff805d)
+        lantern(k*5.65,2.91,0)
+      }
+      if(!isLookout(s)||s%32===0||k===1){
+        if((s+16*(k+1))%56===0 || s<72&&s%24===0)blossom(s+1,k*8.6)
+        else cedar(s+1.2*rng(),k*(8.9+1.4*rng()),tall)
+      }
+      if(tall)cedar(s+4,k*(12.5+2*rng()),true)
+    }
+    chevron(s)
+  }
+  for(const s of [28,174,866,1392,2028,2336])if(s>=first&&s<end)gate(s)
+  for(const s of [77,562,1364,2278])if(s>=first&&s<end)pagoda(s,s===77||s===1364?-18:18)
+
+  // A low valley of warm windows visible from the exposed shoulders.
+  for(let s=first;s<end;s+=13){
+    if(isTunnel(s))continue
+    for(let j=0;j<4;j++){
+      const k=j===3?1:-1
+      const x=k*(31+rng()*48)
+      const y=-13-rng()*17
+      anchor(s+rng()*9,x)
+      box(0,y-7,0,4+rng()*4,14,5,0x241b44)
+      for(let m=-1;m<=1;m++)glow(m*1.5,y-.53,-2.62,rng()<.47?0xffb252:0x82cfff,1.8)
+    }
+  }
+
+  const part=new T.Group()
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(coords,3))
+  geo.setAttribute('color',new T.Float32BufferAttribute(tones,3))
+  geo.setIndex(faces)
+  geo.computeBoundingSphere()
+  part.add(new T.Mesh(geo,solid))
+  const lamps=new T.BufferGeometry()
+  lamps.setAttribute('position',new T.Float32BufferAttribute(points,3))
+  lamps.setAttribute('extent',new T.Float32BufferAttribute(sizes,1))
+  lamps.setAttribute('tint',new T.Float32BufferAttribute(tints,3))
+  lamps.computeBoundingSphere()
+  const glowCloud=new T.Points(lamps,halo)
+  glowCloud.renderOrder=2
+  part.add(glowCloud)
+  return part
+}
+
+export function makeTouge(scene,u){
+  const valley=new T.Group(),skyRoot=new T.Group()
+  scene.add(valley,skyRoot)
+  const sky=passSky(skyRoot,u)
+  const chunks=Array(count)
+  const solid=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true})
+  const halo=new T.ShaderMaterial({uniforms:u,transparent:true,blending:T.AdditiveBlending,
+    depthWrite:false,vertexShader:vertex,fragmentShader:fragment})
+  const lap=routePoint(tougeLength,0,new T.Vector3())
+  const p=new T.Vector3()
+  return function update(camera,course,s,eco){
+    const station=course.station(s),theta=course.heading(s)
+    routePoint(station,0,p)
+    valley.rotation.y=theta
+    valley.position.copy(p).multiplyScalar(-1).applyQuaternion(valley.quaternion)
+    const i=Math.floor(station/span)
+    for(let n=0;n<count;n++)if(chunks[n])chunks[n].visible=false
+    for(let j=-1;j<=(eco?2:3);j++){
+      const cell=i+j*course.direction
+      const k=((cell%count)+count)%count
+      if(!chunks[k]){
+        chunks[k]=bake(k,solid,halo)
+        valley.add(chunks[k])
+      }
+      const chunk=chunks[k]
+      chunk.visible=true
+      chunk.position.copy(lap).multiplyScalar(Math.floor(cell/count))
+    }
+    sky(camera,theta,station)
+  }
+}

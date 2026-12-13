@@ -32,7 +32,7 @@ function breakChain(race,reason) {
   if(reason)explain(race,reason,.6)
 }
 
-export function scoreDrift(race,dt) {
+export function scoreDrift(race,dt,hitRail=false) {
   const p=race.player,d=p.dynamics,j=race.judge
   const ds=p.s-j.s, dx=p.x-j.x, angle=Math.abs(p.slip)
   const delta=p.slip-j.slip
@@ -47,7 +47,10 @@ export function scoreDrift(race,dt) {
     Math.cos(p.yaw-p.heading-p.slip)>.99992
   if(!plausible || race.cooldown>0 || !p.alive || p.airborne || d.recovering ||
      angle>1.08 || Math.abs(d.yawRate)>3.6 || p.v<5 || Math.abs(p.heading)>.65) {
-    if(!plausible){j.lockout=.8;j.rejoin=true}
+    // Side impacts project the car onto the rail after integration. The
+    // normal impulse can change pose discontinuously, never forward progress.
+    const impact=hitRail && ds>=0 && ds<=dt*155 && Math.abs(dx)<dt*155+.2
+    if(!plausible && !impact){j.lockout=.8;j.rejoin=true}
     breakChain(race,race.cooldown>0?8:!plausible?11:angle>1.08||d.recovering?9:0)
     return
   }
