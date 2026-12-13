@@ -1,0 +1,157 @@
+import { Race } from './race.js'
+import { Drift } from './drift.js'
+import { Arcade } from './arcade.js'
+
+const version = 1
+const limit = 65536
+const object = value => value !== null && typeof value === 'object' && !Array.isArray(value)
+const integer = (n, min, max) => Number.isSafeInteger(n) && n >= min && n <= max
+
+// Each mutable object has one owner on disk. A race's public lists are views
+// of those objects and must point at the same instances again after loading.
+function stateOf(race) {
+  const state = { ...race }
+  delete state.match
+  if (race instanceof Race) {
+    delete state.racers
+    delete state.traffic
+    delete state.ramps
+  }
+  return state
+}
+
+export function checkpoint(race, extra = {}) {
+  if (!(race instanceof Race || race instanceof Drift || race instanceof Arcade) || race.duel || race.match ||
+      !race.player?.alive || !object(extra)) return ''
+  try {
+    const json = JSON.stringify({
+      version, mode: race instanceof Drift ? 'drift' : race instanceof Arcade ? 'arcade' : 'race',
+      state: stateOf(race), matchSlot: race.match === null, extra
+    })
+    return json.length <= limit ? json : ''
+  } catch {
+    return ''
+  }
+}
+
+function requireValid(value) {
+  if (!value) throw new Error('Invalid run checkpoint')
+}
+
+// Only keys declared by a fresh simulation can become simulation properties.
+// The mutable arrays on Traffic have variable lengths and are checked below.
+function validateShape(data, model) {
+  requireValid(object(data) && Object.keys(data).length === Object.keys(model).length)
+  for (const [key, reference] of Object.entries(model)) {
+    requireValid(Object.hasOwn(data, key))
+    const value = data[key]
+    if (Array.isArray(reference)) requireValid(Array.isArray(value))
+    else if (object(reference)) validateShape(value, reference)
+    else if (key === 'cause') requireValid([null, 'rail', 'rival', 'traffic'].includes(value))
+    else if (key === 'lastMove') requireValid(['', 'Jump', 'Clean pass', 'Near miss', 'Air pass', 'Prism', 'Prism sweep'].includes(value))
+    else if (typeof reference === 'number') requireValid(Number.isFinite(value) && Math.abs(value) <= 1e12)
+    else if (typeof reference === 'boolean') requireValid(typeof value === 'boolean')
+    else requireValid(value === reference)
+  }
+}
+
+function validateDriver(car, arcade = false) {
+  requireValid(car.s >= 0 && Math.abs(car.x) <= (arcade ? 16 : 9) && car.v >= 0 && car.v <= 85 &&
+    integer(car.variant, 0, 2) && integer(car.gear, 1, 6) && car.tank >= 0 && car.tank <= 1 &&
+    (arcade ? car.alive && car.cause !== 'rival' : car.alive === (car.cause === null)))
+}
+
+function validateArcade(race, state) {
+  const { player, traffic, ramps, nextRamp, rampId, combo, bestCombo } = state
+  requireValid(!state.bots.length && traffic.length === race.traffic.length &&
+    integer(state.prisms, 0, 1e10) && integer(state.collectedInSet, 0, 3) &&
+    integer(state.triples, 0, state.prisms / 3) &&
+    state.hits === player.hits && integer(state.hits, 0, 1e10) &&
+    integer(state.score, 0, 1e12) && integer(combo, 0, bestCombo) && integer(bestCombo, 0, 1e10) &&
+    integer(state.multiplier, 1, 5) && state.comboTime >= 0 && state.comboTime <= 5)
+  // Lane-local lookups use the position of each permanent slot in this array.
+  for (let i = 0; i < traffic.length; i++) {
+    const car = traffic[i], model = race.traffic[i]
+    validateShape(car, model)
+    requireValid(car.id === i && car.lane === model.lane && Math.abs(car.x - model.x) < .25 &&
+      integer(car.generation, 1, 1e10) && car.v >= 0 && car.v <= car.speed &&
+      car.speed >= 13 && car.speed <= 36 && car.s <= player.s + 410)
+  }
+  // Bound the spawn cursor before the ramp generator can run on resume.
+  requireValid(integer(ramps.length, 1, 4) && integer(rampId, ramps.length, 1e10) &&
+    nextRamp >= player.s + 358 && nextRamp <= player.s + 606)
+  const model = race.ramps[0]
+  for (let i = 0; i < ramps.length; i++) {
+    const lip = ramps[i]
+    validateShape(lip, model)
+    requireValid(lip.id === rampId - ramps.length + i && !lip.truck && lip.v === 0 &&
+      lip.length === model.length && lip.height === model.height && Math.abs(lip.x) < 14 &&
+      lip.s >= player.s - 42 && lip.s < player.s + 358)
+  }
+}
+
+function restoreRoads(race, state) {
+  const ramp = race.fixed[0]
+  requireValid(state.roads.length === 4 && state.bots.length === 3 && state.fixed.length <= 4)
+  for (const lip of state.fixed) {
+    validateShape(lip, ramp)
+    requireValid(!lip.truck && lip.length === ramp.length)
+  }
+  for (let i = 0; i < race.roads.length; i++) {
+    const road = race.roads[i], data = state.roads[i]
+    const driver = i ? state.bots[i - 1] : state.player
+    if (i) {
+      validateShape(driver, race.bots[i - 1])
+      validateDriver(driver)
+    }
+    validateShape(data, road)
+    requireValid(integer(driver.lane, 0, 3) && data.seed === race.seed && data.ahead === road.ahead &&
+      data.firstDodge === road.firstDodge && data.cars.length <= 24 && data.trucks.length <= 4 &&
+      data.remaining.length <= 4 && data.remaining.every(n => integer(n, 0, 3)) &&
+      integer(data.wave, 0, 1e10) && data.next > 0)
+    // A corrupted cursor far behind the player would otherwise cause a huge
+    // synchronous spawn loop on the first frame back. Dead bots stop updating.
+    if (driver.alive) {
+      const expected = driver.s - state.time * road.cars[0].v + road.ahead
+      requireValid(Math.abs(data.next - expected) < 150)
+    }
+    for (const car of data.cars) validateShape(car, road.cars[0])
+    for (const truck of data.trucks) {
+      validateShape(truck, ramp)
+      requireValid(truck.truck && truck.length > 0)
+    }
+    Object.assign(road, data)
+  }
+  state.roads = race.roads
+  race.racers = [state.player, ...state.bots]
+  race.traffic = state.roads[0].cars
+  race.ramps = [...state.fixed, ...state.roads[0].trucks]
+}
+
+export function restoreCheckpoint(json) {
+  if (typeof json !== 'string' || !json || json.length > limit) return null
+  try {
+    const snapshot = JSON.parse(json, (key, value) => {
+      requireValid(key !== '__proto__' && key !== 'prototype' && key !== 'constructor')
+      if (typeof value === 'number') requireValid(Number.isFinite(value))
+      return value
+    })
+    const { mode, state, extra, matchSlot } = snapshot
+    requireValid(snapshot.version === version && (mode === 'race' || mode === 'drift' || mode === 'arcade') &&
+      object(extra) && typeof matchSlot === 'boolean' && Number.isSafeInteger(state.seed) &&
+      state.time >= 0 && state.player.alive === true)
+    validateDriver(state.player, mode === 'arcade')
+    const Simulation = mode === 'drift' ? Drift : mode === 'arcade' ? Arcade : Race
+    const race = new Simulation(state.seed, state.player.variant)
+    validateShape(state, stateOf(race))
+    if (mode === 'race') restoreRoads(race, state)
+    else if (mode === 'arcade') validateArcade(race, state)
+    else requireValid(!state.bots.length && !state.traffic.length && !state.ramps.length &&
+      integer(state.multiplier, 1, 5) && state.score === Math.floor(state.points))
+    Object.assign(race, state)
+    if (matchSlot) race.match = null
+    return { race, extra }
+  } catch {
+    return null
+  }
+}

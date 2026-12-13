@@ -60,6 +60,15 @@ test('invalid codes, mixed rooms and arbitrary SDP cannot reach the peer connect
   }
 })
 
+test('pasting wrapped, doubled and markdown-escaped separators preserves the session',()=>{
+  for(const kind of ['offer','answer']){
+    const code=packSignal(description(kind,[candidate,reflexive]),key)
+    const copy=code.replaceAll('~','~~').replace('~~s,u','\\~s,u').replace('.local','.\nlocal')
+    assert.deepEqual(unpackSignal(' '+copy+'\u200B',kind,key),unpackSignal(code,kind,key))
+    assert.throws(()=>unpackSignal(copy.replace('~~5000~~','~~66000~~'),kind,key))
+  }
+})
+
 test('channel handles bounded messages and cleans up once on disconnect',()=>{
   const received=[],closed=[],sent=[]
   const peer=new Peer({onMessage:obj=>received.push(obj),onClose:e=>closed.push(e)})

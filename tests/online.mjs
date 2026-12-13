@@ -5,6 +5,7 @@ import { mkdir } from 'node:fs/promises'
 // Two independent profiles and browser processes, real ICE, real data channel.
 // Import a screenshot just as a guest would. No camera or clipboard access.
 const url=process.argv[2]||'http://127.0.0.1:5183/'
+const quick=process.argv.includes('--short')
 const options=process.platform==='win32'?
   {channel:'chromium',args:['--enable-gpu','--use-angle=d3d11']}:
   {args:['--enable-unsafe-swiftshader']}
@@ -60,16 +61,27 @@ try{
   await tap(host,'stage')
   await tap(host,'traffic')
   await shot(host,'room')
-  await Promise.all([tap(host,'hostRoom'),tap(guest,'joinRoom')])
-  await visible(host,'#pairQR')
-  await Promise.all([shot(host,'invite'),shot(guest,'join')])
-  const qr=await host.locator('#pairQR').screenshot()
-  await guest.locator('#pairFile').setInputFiles({name:'room.png',mimeType:'image/png',buffer:qr})
-  await visible(guest,'#pairQR')
-  await shot(guest,'reply')
-  await tap(host,'readAnswer')
-  await host.locator('#pairCode').fill(await guest.locator('#shareCode').inputValue())
-  await tap(host,'applyCode')
+  if(quick){
+    await tap(host,'hostRoom')
+    await host.waitForFunction(()=>document.querySelector('#roomState').textContent.startsWith('Room open'))
+    const name=await host.locator('#invite').textContent()
+    assert.match(name,/^[A-Z2-9]{5}$/)
+    await guest.locator('#shortCode').fill(name.toLowerCase())
+    await tap(guest,'joinRoom')
+  }else{
+    await both(p=>tap(p,'pairMode'))
+    await Promise.all([tap(host,'hostRoom'),tap(guest,'joinRoom')])
+    await visible(host,'#pairQR')
+    await Promise.all([shot(host,'invite'),shot(guest,'join')])
+    const qr=await host.locator('#pairQR').screenshot()
+    await guest.locator('#pairFile').setInputFiles({name:'room.png',mimeType:'image/png',buffer:qr})
+    await visible(guest,'#pairQR')
+    await shot(guest,'reply')
+    await tap(host,'readAnswer')
+    const text=await guest.locator('#shareCode').inputValue()
+    await host.locator('#pairCode').fill(text.replaceAll('~','~~').replace('~~h,u','\\~h,u'))
+    await tap(host,'applyCode')
+  }
   await both(p=>visible(p,'#matchActions'))
   await card(guest,'Vega · ZXC','Kaido · Sakura · Ice · Stripes',0)
   await card(host,'Aiko · Manta','Veloce · Flare · Silver',1)
@@ -81,7 +93,7 @@ try{
   assert.equal(await guest.locator('#traffic b').textContent(),'Off')
   assert.equal(await guest.locator('#lives b').textContent(),'♥ ♥ ♥')
   assert(await guest.locator('#ruleBox').evaluate(el=>el.inert))
-  console.log('QR import, direct connection, profiles and rules passed')
+  console.log(quick?'Short code':'QR and text import','direct connection, profiles and rules passed')
   await ready()
   await Promise.all([shot(host,'lobby'),shot(guest,'portrait')])
   await tap(host,'readyRace')
@@ -89,6 +101,8 @@ try{
   await both(async p=>{
     await visible(p,'#count')
     await visible(p,'#rival')
+    assert.equal(await p.locator('#roster .roster-row:visible').count(),2)
+    assert.equal(await p.locator('#rival span').textContent(),p===host?'Nami':'Vega')
     assert.equal(await p.locator('.duel-life:visible').count(),3)
     const snapshot=await report(p)
     assert(snapshot.duel&&snapshot.lives===3&&snapshot.wet===1)
@@ -104,6 +118,7 @@ try{
   await host.keyboard.down('ArrowLeft')
   await host.waitForFunction(()=>highwayReport().lives===2)
   await host.keyboard.up('ArrowLeft')
+  await visible(guest,'#rival[data-state=Hit]')
   await shot(host,'hit')
   assert.equal(await host.locator('.duel-life.life-empty').count(),1)
   assert((await report(host)).shield>0)

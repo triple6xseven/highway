@@ -1,0 +1,14 @@
+/* Keep native vertical scrolling inside the options, garage and online panels.
+   The driving surface already uses touch-action: none for pointer steering. */
+html, body, #veil, #workshop { touch-action:pan-y }
+#menu, #menu *, #garage .garageHeading, .panel input[type=range] { touch-action:none }
+
+/* A small input can make Safari zoom the whole game on focus. Leave selection
+   and the system paste menu available when entering a name or pairing code. */
+#veil .panel :is(input:not([type=range]),textarea,select) {
+  font-size:max(16px,1rem);
+  -webkit-touch-callout:default;
+  -webkit-user-select:text;
+  user-select:text;
+  touch-action:pan-x pan-y;
+}

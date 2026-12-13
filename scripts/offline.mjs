@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto'
-import { readdir, readFile, writeFile } from 'node:fs/promises'
+import { copyFile, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url))
 const worker = await readFile(new URL('./worker.js', import.meta.url), 'utf8')
+await copyFile(new URL('../LICENSE', import.meta.url), join(dist, 'license.txt'))
 const entries = await readdir(dist, { recursive: true, withFileTypes: true })
 const files = entries.filter(entry => entry.isFile())
   .map(entry => relative(dist, join(entry.parentPath, entry.name)).split(sep).join('/'))

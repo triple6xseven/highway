@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { makeCar } from '../src/cars.js'
+import { makeCar, makeTraffic } from '../src/cars.js'
 import { makeRamps } from '../src/ramps.js'
 
 test('three distinct hero bodies, bounded mesh count and shared geometry',()=>{
@@ -40,6 +40,69 @@ test('three distinct hero bodies, bounded mesh count and shared geometry',()=>{
     assert.equal(stripe.value,-1)
     assert.equal(body(second).material.uniforms.paintColor.value.getHex(),0xff3721)
   }
+})
+
+test('traffic keeps the three bodies, independent paint and brakes within four draws',()=>{
+  const scene=new T.Scene()
+  const at=(d,x,out)=>out.set(x+d*.17,.08*d,-d)
+  const update=makeTraffic(scene,{},at)
+  const player={s:1000,x:0}
+  const traffic=Array.from({length:40},(_,id)=>({
+    id,x:(id%8-3.5)*3.8,s:player.s+12+id,brake:id%2,
+    airY:id===6?1.32:0,airPitch:id===6?.21:0
+  }))
+  update(traffic,player,false,false,true)
+  assert.equal(scene.children.length,4)
+  assert(scene.children.every(mesh=>mesh.visible&&mesh.isInstancedMesh))
+  const [a,b,c,shadow]=scene.children
+  assert.deepEqual(scene.children.map(mesh=>mesh.count),[14,13,13,39])
+  const palette=[0xddddff,0x4973a6,0xc6749a,0x348e92]
+  for(const [shape,mesh] of [a,b,c].entries()){
+    const body=makeCar(0xffffff,'traffic',shape).children[0].children[0]
+    assert.deepEqual(mesh.geometry.attributes.position.array,body.geometry.attributes.position.array)
+    const tint=mesh.geometry.attributes.livery
+    for(let i=0;i<mesh.count;i++){
+      const car=traffic[3*i+shape]
+      assert.equal(new T.Color().fromBufferAttribute(tint,i).getHex(),palette[car.id%4])
+      assert.equal(tint.getW(i),car.brake)
+      const m=new T.Matrix4()
+      mesh.getMatrixAt(i,m)
+      const d=car.s-player.s
+      const pos=at(d,car.x,new T.Vector3())
+      pos.y+=car.airY
+      const expected=new T.Matrix4().makeRotationFromEuler(new T.Euler(
+        Math.atan(.08)+car.airPitch,-Math.atan(.17),0,'YXZ')).setPosition(pos)
+      assert(m.elements.every((v,n)=>Math.abs(v-expected.elements[n])<1e-5))
+    }
+  }
+  assert.equal(shadow.renderOrder,-2)
+  const buffers=scene.children.map(mesh=>[mesh.instanceMatrix,mesh.geometry.attributes.livery])
+  for(let i=0;i<120;i++)update(traffic,player,i%3===0,i%2===0,true)
+  update(traffic,player,true)
+  scene.children.forEach((mesh,i)=>{
+    assert.equal(mesh.visible,false)
+    assert.equal(mesh.instanceMatrix,buffers[i][0])
+    assert.equal(mesh.geometry.attributes.livery,buffers[i][1])
+  })
+})
+
+test('traffic clips distant shadows, Eco traffic and cars obscuring an Arcade player',()=>{
+  const scene=new T.Scene()
+  const update=makeTraffic(scene,{},(d,x,out)=>out.set(x,0,-d))
+  const player={s:500,x:-1.9}
+  const cars=[-16,-15,-5,-3,115,116,190,191,299,300].map((d,id)=>({
+    id:40+id,x:id===1?1.9:player.x,s:player.s+d
+  }))
+  function counts(eco,arcade){
+    update(cars,player,false,eco,arcade)
+    const [a,b,c,shadow]=scene.children
+    return [a.count+b.count+c.count,shadow.count]
+  }
+  assert.deepEqual(counts(false,false),[8,4])
+  assert.deepEqual(counts(false,true),[7,3])
+  assert.deepEqual(counts(true,true),[5,3])
+  update([],player,false)
+  assert(scene.children.every(mesh=>!mesh.visible))
 })
 
 test('fixed and moving jump batches match the road at both ends and reuse their buffers',()=>{

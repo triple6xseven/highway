@@ -1,5 +1,6 @@
 import { worldName,nextWorld } from './districts.js'
 import { Peer } from './peer.js'
+import { QuickLink,normalizeRoom,randomRoom } from './quick-link.js'
 import { pairing } from './pairing.js'
 import { models,paints,rims } from './garage.js'
 import { Duel,profile,matchRules,heroes } from './duel.js'
@@ -37,11 +38,20 @@ const markup=`
       <p id="ruleHint"></p>
     </div>
   </div>
-  <p id="network" role="status"></p>
-  <footer id="pairActions"><button id="joinRoom">Join room</button><button id="hostRoom" class="primary">Create room</button></footer>
+  <div id="connectInfo"><p id="network" role="status"></p><button id="pairMode">Hotspot QR</button></div>
+  <footer id="pairActions">
+    <input id="shortCode" type="text" aria-label="Room code" placeholder="Code · ZXC" spellcheck="false" autocorrect="off" autocomplete="off" enterkeyhint="go" autocapitalize="characters">
+    <button id="joinRoom">Join room</button><button id="hostRoom" class="primary">Create room</button>
+  </footer>
   <footer id="matchActions" hidden><button id="disconnect">Leave room</button><button id="readyRace" class="primary">Ready</button></footer>
 </div>
-<div id="pairArea" hidden></div>`
+<div id="pairArea" hidden></div>
+<div id="quickWait" hidden>
+  <small id="roomState" role="status">Creating room…</small>
+  <output id="invite"></output>
+  <p id="inviteInfo">Keep this window open.</p>
+  <footer><button id="abortLink">Back</button><button id="qrInstead">Hotspot QR</button></footer>
+</div>`
 
 export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resume,unlock,available,notify}){
   document.documentElement.style.setProperty('--portrait','url("'+new URL('./zxc.webp',document.baseURI).href+'")')
@@ -54,6 +64,8 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
   room.innerHTML=markup
   get('veil').append(room)
   const nick=get('nick')
+  const code=get('shortCode')
+  let quick=navigator.onLine!==false
   nick.value=saved.nick||'Driver '+String(random()%900+100)
   let peer=null,friend=null,host=true,clean=null,ready=false,match=null,inside=false
   let rules=matchRules(saved.rules||{abyss:saved.abyss})
@@ -91,12 +103,15 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
     get('ruleHint').textContent=drift?'Switchback · One lap. Most drift points wins. Wall hits break your chain.':
       (rules.length?'First across the line wins.':'Last car · Outdistance your friend.')+' Cars can pass through each other.'
     get('pairActions').hidden=connected
+    get('pairMode').hidden=connected
+    get('pairMode').textContent=quick?'Hotspot QR':'Short code'
+    code.hidden=!quick
     get('matchActions').hidden=!connected
     get('readyRace').disabled=pending!==null||host&&!ready
     get('readyRace').textContent=pending!==null?'Syncing…':host?(ready?'Start duel':'Waiting…'):ready?'Unready':'Ready'
     get('roomCar').disabled=nick.disabled=get('heroes').inert=pending!==null||ready&&!host
     if(connected)status('Connected · '+(rtt?Math.round(rtt)+' ms · ':'')+(host?(ready?'Rival ready':'Waiting for your rival'):ready?'Waiting for the host':'Tap Ready to race'))
-    else status('Use the same hotspot or Wi-Fi. Create a room on one phone and join on the other. Exchange two QR codes.')
+    else status(quick?'Pick a shared code or leave it blank to create one. Uses PeerJS online.':'Same Wi-Fi or hotspot. Exchange two QR codes without a room service.')
   }
   function update(){
     saved.nick=nick.value
@@ -118,6 +133,7 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
     clean?.()
     clean=null
     get('pairArea').hidden=true
+    get('quickWait').hidden=true
     get('lobby').hidden=false
   }
   function close(reason){
@@ -225,10 +241,18 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
     }
   }
   function pair(asHost){
+    if(peer)return
+    const name=normalizeRoom(code.value)||(asHost&&!code.value.trim()?randomRoom():'')
+    if(quick&&!name){
+      status(/^HW1[AO]\./.test(code.value.trim())?'Long code? Tap Hotspot QR, then Join room.':'Use 3–8 letters or digits. Enter the code the host picked.')
+      code.focus()
+      return
+    }
     unlock()
     update()
     host=asHost
-    const link=peer=new Peer({
+    const Link=quick?QuickLink:Peer
+    const link=peer=new Link({
       onMessage:receive,onClose:reason=>close(reason),
       onOpen(){
         if(peer!==link)return
@@ -253,10 +277,27 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
       }
     })
     get('lobby').hidden=true
-    get('pairArea').hidden=false
     room.scrollTop=0
+    if(quick){
+      code.value=name
+      get('quickWait').hidden=false
+      get('invite').textContent=name
+      get('roomState').textContent=host?'Creating room…':'Joining room…'
+      get('inviteInfo').textContent='Connecting through PeerJS. Keep this window open.'
+      clean=()=>{get('quickWait').hidden=true}
+      link.start(host,name,()=>{
+        get('roomState').textContent='Room open · Waiting for a friend'
+        get('inviteInfo').textContent='On the other device, enter this code and tap Join room. Only share it with your friend.'
+      })
+      return
+    }
+    get('pairArea').hidden=false
     clean=pairing(get('pairArea'),link,host,()=>close())
   }
+  get('pairMode').onclick=()=>{quick=!quick;draw()}
+  get('abortLink').onclick=()=>close()
+  get('qrInstead').onclick=()=>{const role=host;close();quick=false;pair(role)}
+  code.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();pair(false)}}
   get('hostRoom').onclick=()=>pair(true)
   get('joinRoom').onclick=()=>pair(false)
   get('quitOnline').onclick=leave

@@ -223,6 +223,11 @@ export function makeSkid(scene,at){
     oldAmount=amount
     oldSlip=slip
     if(amount>.001)lastSkid=elapsed
+    // On a tight GPU budget skip the billboards closest to the camera.
+    // Their opacity fades out, but those pixels still cost two texture
+    // reads each. Keep the full tyre history for instant quality changes.
+    const reach=eco?3.85:10
+    const duration=eco?.37:.61
     let clouds=0,strength=0
     for(let i=0;elapsed-lastSkid<2.4 && i<=used;i++){
       const index=(first+1-i+samples)%samples
@@ -233,7 +238,8 @@ export function makeSkid(scene,at){
       strength=Math.max(strength,opacity)
       axes(d,h.x)
       const c=Math.cos(h.yaw),sn=Math.sin(h.yaw)
-      const puff=opacity>.025 && i>0 && -d<10 && age<.61 && index%(eco?2:1)===0
+      const puff=opacity>.025 && i>0 && -d<reach && age<duration && (!eco||index%4===0)
+      const alpha=puff ? opacity*(1-fade(age,eco?.12:.1,duration))*(1-fade(-d,reach*.5,reach)) : 0
       for(let j=0;j<2;j++){
         const side=j*2-1
         tire(side,c,sn)
@@ -243,16 +249,17 @@ export function makeSkid(scene,at){
             wheel.y+.022,wheel.z+sign*.17*(c*right.z-sn*forward.z))
           marks.trace.setXYZ(k,sign,h.s%512,opacity*.94)
         }
-        if(!puff)continue
+        if(!puff||(eco&&alpha<.025))continue
         const phase=index*2.39+side*2.18
         const rise=age*(3.25+Math.cos(phase)*.91)
         const drift=age*(side*1.04+Math.sin(phase)*1.45-2.7*h.slip)
-        const radius=(.27+age*3.86+Math.min(1,-d*.24)*.23)*(.88+.21*Math.sin(phase))
-        const alpha=opacity*(1-fade(age,.1,.61))*(1-fade(-d,5,10))
+        const radius=eco
+          ? Math.min(.86,(.35+age*3.25-d*.05)*(.95+.14*Math.sin(phase)))
+          : (.27+age*3.86+Math.min(1,-d*.24)*.23)*(.88+.21*Math.sin(phase))
         cloud.origin.setXYZW(clouds,wheel.x+right.x*drift,wheel.y+.19+rise,
           wheel.z+right.z*drift,radius)
         cloud.params.setXYZW(clouds,phase+age*side*2.6,
-          alpha*(eco ? .54 : .38)*(reduced ? .51 : 1),j,.5+.48*Math.sin(phase*3.81))
+          alpha*(eco ? .63 : .38)*(reduced ? .51 : 1),j,.5+.48*Math.sin(phase*3.81))
         clouds++
       }
     }

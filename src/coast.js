@@ -112,6 +112,7 @@ export function coastline(scene,assets,{u,at}){
     matrix.position.y+=y
     matrix.rotation.set(0,angle+at.yaw(d),roll,'YXZ')
     matrix.scale.setScalar(scale)
+    if(u.wide.value&&(mesh===gates||mesh===lamps||mesh===bridges))matrix.scale.x*=1.87
     matrix.updateMatrix()
     mesh.setMatrixAt(mesh.count++,matrix.matrix)
   }

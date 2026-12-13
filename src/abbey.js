@@ -237,6 +237,7 @@ export function makeAbbey(scene,u,at){
     matrix.position.y+=h+lift
     matrix.rotation.set(0,yaw+at.yaw(d),roll,'YXZ')
     matrix.scale.setScalar(w)
+    if(mesh===arch&&u.wide.value)matrix.scale.x*=1.85
     matrix.updateMatrix()
     mesh.setMatrixAt(mesh.count++,matrix.matrix)
   }

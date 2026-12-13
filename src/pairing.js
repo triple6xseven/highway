@@ -47,7 +47,7 @@ export function pairing(container,peer,host,cancel){
             <input id="pairFile" type="file" accept="image/*" hidden>
           </div>
           <div class="pair-row">
-            <input id="pairCode" type="text" placeholder="Paste ${noun} code" aria-label="Paste ${noun} code" maxlength="1400" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="off" enterkeyhint="go">
+            <input id="pairCode" type="text" placeholder="Paste ${noun} code" aria-label="Paste ${noun} code" maxlength="2800" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="off" enterkeyhint="go">
             <button id="applyCode">Use code</button>
           </div>
           <button id="pairReshow" ${host?'':'hidden'}>Show my room code</button>

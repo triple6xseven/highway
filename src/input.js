@@ -21,30 +21,31 @@ export function thumbSteer(target,car){
   return clamp((target-car.x-car.vx*.15)*.65)
 }
 
-export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>false){
+export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>false,arcade=()=>false){
   const hud=document.getElementById('hud')
   const stick=document.getElementById('stick')
   let drag=null, target=null
   function move(e){
     if(!drag||drag.id!==e.pointerId)return
     const dx=e.clientX-drag.x, up=drag.y-e.clientY
-    if(drift()){
+    if(drift()||arcade()){
       // Relative steering remains reversible even at the edge of the pad.
       const offset=clamp(dx/60)
       drag.x+=dx-offset*60
       drag.steer=Math.sign(offset)*Math.max(0,(Math.abs(offset)-.045)/.955)
+    }else{
+      // Rebase at the outer lanes so reversing the swipe always works.
+      const dest=drag.start+dx*.084
+      target=Math.max(-5.7,Math.min(5.7,dest))
+      drag.start+=target-dest
     }
-    // Rebase at the outer lanes so reversing the swipe always works.
-    const dest=drag.start+dx*.084
-    target=Math.max(-5.7,Math.min(5.7,dest))
-    drag.start+=target-dest
     drag.up=up
     stick.style.setProperty('--dx',clamp(dx/46)*32+'px')
     stick.style.setProperty('--dy',clamp(-up/46)*32+'px')
     stick.classList.toggle('hot',drag.burn||(drift()?up< -32:up>=44))
   }
   hud.addEventListener('pointerdown',e=>{
-    if(!playing()||e.button!==0||getMode()!=='thumb'||drag||e.target.closest('.tools'))return
+    if(!playing()||e.button!==0||getMode()!=='thumb'||drag||e.target.closest('.tools, #roster'))return
     const burn=!!e.target.closest('#nitro')
     if(!burn&&e.target.closest('button'))return
     e.preventDefault()
@@ -59,7 +60,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   for(const event of ['pointerup','pointercancel','lostpointercapture'])hud.addEventListener(event,e=>{
     if(drag?.id!==e.pointerId)return
     if(event==='pointerup')move(e)
-    target=drift()?null:targetLane(target)
+    target=drift()||arcade()?null:targetLane(target)
     drag=null
     stick.hidden=true
   })
@@ -161,7 +162,8 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
       state.boost=down('gas')||up>=14
       return state
     }
-    state.steer=manual||(target!=null?thumbSteer(target,getPlayer()):filtered)
+    const steer=arcade()?drag?.steer:target!=null?thumbSteer(target,getPlayer()):null
+    state.steer=manual||(steer??filtered)
     state.brake=down('brake')||up< -22
     state.nitro=(down('nitro')||up>=44||!!drag?.burn)&&!state.brake
     state.boost=down('gas')||up>=14||state.nitro

@@ -32,6 +32,28 @@
 #room #network {font-size:14px;color:#8efbf2;margin-top:14px}
 #room footer {margin-top:13px}
 #room #readyRace,#room #hostRoom {flex:1.55}
+#connectInfo { display:flex;gap:8px;align-items:center;margin-top:10px }
+#room #connectInfo p {margin:0;flex:1}
+#room #pairMode {flex:none;min-height:36px;height:36px;color:#ffd2ed;background:#431946;border-color:#bc499b}
+#room #shortCode {width:33%;letter-spacing:.1em;text-transform:uppercase;text-align:center;border-color:#7bfff5a8;background:#080e25}
+#room #shortCode::placeholder {letter-spacing:.01em;text-transform:none;font-weight:500; color:#b5c3de}
+#quickWait {text-align:center;padding:clamp(12px,4vh,30px)}
+#room #roomState {display:block;color:var(--mint);letter-spacing:.17em}
+#invite {display:block;font-weight:700;font-size:clamp(31px,8vw,76px);letter-spacing:.12em;color:white;text-shadow:0 3px #f41ba9,0 0 25px #e718a483;margin:12px auto}
+#room #inviteInfo {max-width:385px;margin:9px auto 19px}
+#room #quickWait footer {max-width:330px;margin:auto}
+@media(max-width:500px){
+  #room #pairActions {gap:5px}
+  #room #pairActions button {min-width:0;padding:0 5px;font-size:12px}
+  #room #shortCode {padding:0 4px;letter-spacing:0}
+  #room #shortCode::placeholder {font-size:13px}
+  #room #connectInfo p {font-size:12px}
+}
+@media(max-height:425px) and (orientation:landscape){
+  #room #connectInfo {margin-top:5px}
+  #room #pairMode {min-height:32px;height:32px;font-size:12px}
+  #room #pairActions {margin-top:5px}
+}
 #count {position:absolute;top:31%;left:50%;transform:translateX(-50%) skewX(-10deg);color:white;font-weight:700; font-size:clamp(50px,11vh,90px);text-shadow:0 3px #fa187c,0 6px #7821c6,0 0 22px #fe22a8;pointer-events:none}
 #rival {position:absolute;top:calc(var(--t) + 52px);left:var(--l);display:flex;align-items:center;gap:6px;background:#110d30bf;border-radius:16px;padding:4px 9px 4px 4px;font-size:13px;font-weight:700; pointer-events:none}
 #rival .pilot {width:23px;height:23px}

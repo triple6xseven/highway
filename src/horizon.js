@@ -1,7 +1,7 @@
 import * as T from 'three'
 
 const vars=`
-  uniform float detail, horizon, sun, scale, aspect, clock, distanceM, run, flow, dusk, submerged, magic, dream;
+  uniform float wide, detail, horizon, sun, scale, aspect, clock, distanceM, run, flow, dusk, submerged, magic, dream;
   uniform vec2 resolution;
   uniform vec3 horizonColor;
   uniform sampler2D rough;
@@ -135,7 +135,7 @@ export function makeHorizon(scene,u){
         vec3 p=position;
         p.z-=204.;
         float t=p.z-run;
-        p.y=-3.6+sin(t*.58904862+clock*1.54+p.x*.18)*.28
+        p.y=-3.6-55.*wide+sin(t*.58904862+clock*1.54+p.x*.18)*.28
           +sin(t*.19634954+p.x*.45-clock*1.2)*.31;
         vWorld=p;
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);

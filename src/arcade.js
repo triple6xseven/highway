@@ -1,0 +1,377 @@
+import { arcadeHeight } from './arcade-track.js'
+
+// Distances and velocities are measured in metres and seconds. Positive x
+// and yaw point right, independently of the bend under the car.
+const lanes = [-13.3,-9.5,-5.7,-1.9,1.9,5.7,9.5,13.3]
+const pace = [17,24,29,34,32,28,21,15]
+const builds = [
+  { power:1, grip:26, steering:18, sweep:10.1, loose:.44, top:66 },
+  { power:1.04, grip:29, steering:22, sweep:11, loose:.39, top:64 },
+  { power:1.14, grip:23, steering:16, sweep:9.7, loose:.53, top:69 }
+]
+const gears = [16,25,35,47,62,81]
+const clamp = (x,lo,hi) => Math.min(hi,Math.max(lo,x))
+const damp = (x,to,k,dt) => x + (to-x)*(1-Math.exp(-k*dt))
+const idle = {}
+const gravity = 21
+
+function sample(seed,key){
+  let x=seed^Math.imul(key+1,0x9e3779b9)
+  x=Math.imul(x^x>>>16,0x7feb352d)
+  x=Math.imul(x^x>>>15,0x846ca68b)
+  return ((x^x>>>16)>>>0)/4294967296
+}
+
+// Each sector contains a three-note line. Sample by index in both the
+// renderer and simulation, with no mutable world objects to rewind on load.
+export function prismStation(i){
+  return 212+Math.floor(i/3)*415+(i%3)*78
+}
+export function prismLane(seed,i){
+  const sector=Math.floor(i/3)
+  if(!sector)return lanes[3+i]
+  const centre=1+Math.floor(sample(seed+967,sector)*6)
+  const dir=sample(seed+397,sector)>.5?1:-1
+  const offset=i%3===2&&sample(seed+189,sector)>.57?-1:i%3-1
+  return lanes[centre+dir*offset]
+}
+
+function drive(p,dt,input){
+  const setup=builds[p.variant]
+  p.steer=damp(p.steer,clamp(input.steer||0,-1,1),setup.steering,dt)
+  p.brake=damp(p.brake,input.brake?1:0,21,dt)
+  const throttle=!input.brake&&(input.boost||input.nitro)
+  p.boost=damp(p.boost,throttle?1:0,throttle?13:19,dt)
+  if(!input.nitro||input.brake){
+    p.empty=false
+    p.tank=Math.min(1,p.tank+dt/15)
+  }
+  const burn=input.nitro&&!input.brake&&!p.empty&&p.tank>0
+  if(burn){
+    p.tank=Math.max(0,p.tank-dt/3.3)
+    if(p.tank<1e-8){p.tank=0;p.empty=true}
+  }
+  p.nitro=damp(p.nitro,burn?1:0,burn?16:12,dt)
+  p.shift=Math.max(0,p.shift-dt)
+  if(!p.shift){
+    const g=p.gear
+    if(g<6&&p.v>gears[g-1])p.gear++
+    if(g>1&&p.v<gears[g-2]*.82)p.gear--
+    if(g!==p.gear)p.shift=.09
+  }
+  const revs=7700*p.v/gears[p.gear-1]+p.boost*(p.airborne?1800:520)
+  p.rpm=damp(p.rpm,clamp(revs,960,8250),18,dt)
+
+  const ground=arcadeHeight(p.s)
+  const before=arcadeHeight(p.s-1),after=arcadeHeight(p.s+1)
+  const slope=(after-before)*.5
+  const curvature=before+after-2*ground
+  p.crestLoad=p.v ? -curvature*p.v*p.v : 0
+  const engine=setup.power*Math.min(13.8,528/Math.max(1,p.v))*(p.shift?.26:1)
+  const load=clamp(1+curvature*p.v*p.v/gravity,.32,1.26)
+  // Engine braking always wins at zero throttle, even down a steep hill.
+  const drag=Math.max(.85,1.35+.00116*p.v*p.v+slope*5.5)
+  const thrust=engine*p.boost+17*p.nitro
+  const target=setup.top+14*p.nitro
+  const accel=p.airborne?.55*p.nitro-.34:
+    Math.min(thrust-drag,2.1*(target-p.v))-17*p.brake-.007*p.vx*p.vx
+  const v=p.v
+  p.v=clamp(v+accel*dt,0,84)
+  p.s+=(p.v+v)*.5*dt
+
+  // Braking unloads the back axle. The steering wheel controls the path
+  // while the chassis swings a little farther and takes time to settle.
+  const steer=p.steer*(.76+.24*Math.abs(p.steer))
+  const speed=clamp((p.v-11)/16,0,1)
+  p.handbrake=p.brake*speed
+  const slide=p.handbrake*clamp(steer*1.72,-1,1)*setup.loose
+  p.slip=damp(p.slip,slide,p.airborne?1.6:p.slip*steer<0?14:slide?9:5.7,dt)
+  const desired=steer*Math.min(setup.sweep,p.v*.36)
+  const brakeLoad=clamp(accel,-18,12)*.6
+  const budget=Math.sqrt(setup.grip**2-brakeLoad**2)
+  const catchUp=Math.abs(desired)<Math.abs(p.vx)?1.21:1
+  const cap=budget*catchUp*(p.airborne?.23:Math.sqrt(load))
+  const ay=clamp((desired-p.vx)*10,-cap,cap)
+  p.vx=p.v ? clamp(p.vx+ay*dt,-p.v*.47,p.v*.47) : 0
+  p.x+=p.vx*dt
+  p.heading=Math.atan2(p.vx,Math.max(3,p.v))
+  p.yaw=p.heading+p.slip
+  p.rollRate+=((ay*.0038-p.roll)*132-17*p.rollRate)*dt
+  p.roll+=p.rollRate*dt
+  p.pitchRate+=((clamp((p.v-v)/dt,-17,14)*.0039-p.pitch)*114-15*p.pitchRate)*dt
+  p.pitch+=p.pitchRate*dt
+  return slope
+}
+
+function jump(p,dt,ramps,slope){
+  const ground=arcadeHeight(p.s)
+  p.recovery=Math.max(0,p.recovery-dt)
+  if(p.airborne){
+    p.flight+=dt
+    // Let the car leave a convex crest, then ease it back toward the
+    // descending ribbon before a fast downhill jump loses sight of traffic.
+    const heightLoad=Math.max(0,p.airY-3)
+    const pull=gravity+heightLoad*(7+Math.max(0,p.airV-slope*p.v)*1.45)
+    p.altitude+=(p.airV-.5*pull*dt)*dt
+    p.airV-=pull*dt
+    p.airY=Math.max(0,p.altitude-ground)
+    p.airPitch=damp(p.airPitch,clamp(Math.atan2(p.airV,p.v)-Math.atan(slope),-.21,.19),6,dt)
+    if(!p.airY){
+      p.airborne=false
+      if(p.flight>.18)p.landings++
+      p.pitchRate=-clamp((slope*p.v-p.airV)*.042,0,.7)
+      p.airV=0
+      p.recovery=.42
+    }
+    return
+  }
+  const old=p.airY
+  p.airY=0
+  p.airPitch=damp(p.airPitch,0,18,dt)
+  for(const ramp of ramps){
+    const d=p.s-ramp.s
+    if(d< -ramp.length||d>p.v*dt+1e-5||Math.abs(p.x-ramp.x)>1.65)continue
+    p.airY=Math.min(old+dt*16,ramp.height*(1+Math.min(0,d)/ramp.length))
+    p.airPitch=Math.atan2(ramp.height,ramp.length)*clamp(p.airY/.36,0,1)
+    if(d<0||!p.v)return
+    p.airV=slope*p.v+Math.min(11.9,p.v*.24)
+    p.airborne=true
+    break
+  }
+  if(!p.airborne&&old>.01){
+    // Crossing the side of a ramp drops the car without the launch impulse.
+    p.airY=old
+    p.airV=slope*p.v
+    p.airborne=true
+  }
+  if(!p.airborne&&p.v>48&&!p.recovery&&p.crestLoad>gravity*1.12){
+    p.airV=slope*p.v+.64
+    p.airborne=true
+  }
+  if(p.airborne){p.altitude=ground+p.airY;p.flight=0}
+}
+
+// Cars in a lane form one ordered stream. Five permanent slots per lane
+// recycle outside the camera, with a different gap and pace on each visit.
+function recycle(car,s,seed){
+  const key=car.id+40*car.generation++
+  car.speed=pace[car.lane]+sample(seed,key)*4-2
+  car.v=car.speed
+  car.s=s
+  car.x=lanes[car.lane]+(sample(seed+91,key)-.5)*.24
+  car.brake=car.airY=car.airPitch=0
+  car.passed=false
+  car.closest=20
+  car.over=false
+}
+
+function moveTraffic(race,dt){
+  const {traffic,player:p,ramps,seed}=race
+  const width=1.94+1.6*Math.abs(Math.sin(p.yaw))
+  for(let i=0;i<traffic.length;i++){
+    const c=traffic[i]
+    const d=c.s-p.s
+    const base=c.lane*5
+    let gap=400,nearest=0
+    if(d<0&&Math.abs(c.x-p.x)<width&&p.airY<1.38){
+      gap=-d
+      nearest=p.v
+    }
+    let front=-1e9,back=1e9
+    for(let j=base;j<base+5;j++){
+      if(j===i)continue
+      const other=traffic[j]
+      if(other.s>front)front=other.s
+      if(other.s<back)back=other.s
+      if(other.s>c.s&&other.s-c.s<gap){
+        gap=other.s-c.s
+        nearest=other.v
+      }
+    }
+    if(d< -36&&front<p.s+337){
+      const gapAhead=43+sample(seed+79,c.id+40*c.generation)*51
+      recycle(c,clamp(front+gapAhead,p.s+301,p.s+364),seed)
+      continue
+    }
+    if(d>365){
+      recycle(c,Math.min(back-8,p.s-25-sample(seed+79,c.id+40*c.generation)*5),seed)
+      c.passed=true
+      continue
+    }
+    const target=clamp(nearest+(gap-7)*.64,0,c.speed)
+    c.brake=target<c.v-.9?1:0
+    c.v+=clamp(target-c.v,-10*dt,4*dt)
+    c.v=Math.min(c.v,Math.max(0,nearest+(gap-6)/dt))
+    c.s+=c.v*dt
+    // Ambient drivers also ride the ramps instead of clipping the decks.
+    c.airY=c.airPitch=0
+    for(const ramp of ramps){
+      if(ramp.x!==lanes[c.lane])continue
+      const past=c.s-ramp.s
+      if(past< -ramp.length||past>35)continue
+      if(past<0){
+        c.airY=ramp.height*(1+past/ramp.length)
+        c.airPitch=.117
+      }else{
+        const t=past/Math.max(c.v,8)
+        c.airY=Math.max(0,ramp.height+4.4*t-.5*gravity*t*t)
+        if(c.airY)c.airPitch=.11-.48*t
+      }
+    }
+  }
+}
+
+function touches(dx,dz,c,s){
+  // Four separating axes for the rotated player and road-aligned traffic.
+  const a=Math.abs(s)
+  return Math.abs(dx)<.93+.94*c+2.11*a&&Math.abs(dz)<2.06+2.11*c+.94*a&&
+    Math.abs(dx*c-dz*s)<.94+.93*c+2.06*a&&Math.abs(dx*s+dz*c)<2.11+2.06*c+.93*a
+}
+
+export class Arcade {
+  constructor(seed=1,variant=0){
+    this.seed=seed
+    this.time=this.score=this.hits=this.lastAward=0
+    this.lastMove=''
+    this.combo=this.bestCombo=this.comboTime=0
+    this.multiplier=1
+    this.bots=[]
+    this.traffic=[]
+    this.ramps=[]
+    this.prisms=this.triples=this.collectedInSet=0
+    this.nextRamp=115
+    this.rampId=0
+    this.player={
+      name:'You',variant,alive:true,cause:null,x:-1.9,s:0,v:0,vx:0,steer:0,
+      yaw:0,heading:0,slip:0,roll:0,rollRate:0,pitch:0,pitchRate:0,
+      gear:1,rpm:960,shift:0,brake:0,handbrake:0,boost:0,nitro:0,tank:1,empty:false,
+      airY:0,airV:0,airPitch:0,airborne:false,altitude:0,flight:0,landings:0,
+      recovery:0,crestLoad:0,hits:0,impact:0,impactSpeed:0,invulnerable:0,
+      passes:0,closePasses:0
+    }
+    for(let lane=0;lane<8;lane++){
+      const first=lane===3?125:31+sample(seed,lane+94)*64
+      for(let j=0;j<5;j++){
+        const car={lane,id:5*lane+j,generation:0}
+        recycle(car,first+j*65+sample(seed,car.id+787)*16,seed)
+        this.traffic.push(car)
+      }
+    }
+    this.updateRamps()
+  }
+
+  updateRamps(){
+    const s=this.player.s
+    if(this.ramps.length&&this.ramps[0].s<s-42)this.ramps.shift()
+    while(this.nextRamp<s+358){
+      const id=this.rampId++
+      const lane=id===0?3:Math.floor(sample(this.seed,103+id)*8)
+      this.ramps.push({id,s:this.nextRamp,x:lanes[lane],v:0,truck:false,height:1.15,length:9})
+      this.nextRamp+=168+sample(this.seed,id+182)*80
+    }
+  }
+
+  award(move,base){
+    this.lastMove=move
+    this.combo++
+    this.bestCombo=Math.max(this.combo,this.bestCombo)
+    this.comboTime=5
+    this.multiplier=Math.min(5,1+Math.floor((this.combo-1)/3))
+    this.lastAward=Math.round(base*this.multiplier)
+    this.score+=this.lastAward
+  }
+
+  collect(start){
+    const p=this.player
+    const base=3*Math.floor((p.s-212)/415)
+    if(base<0)return
+    for(let i=base;i<base+3;i++){
+      const s=prismStation(i)
+      if(start>=s||p.s<s)continue
+      if(i===base)this.collectedInSet=0
+      if(p.invulnerable||Math.abs(p.x-prismLane(this.seed,i))>1.55)return
+      this.prisms++
+      this.collectedInSet++
+      const triple=this.collectedInSet===3
+      if(triple)this.triples++
+      p.tank=Math.min(1,p.tank+(triple?.4:.12))
+      p.empty=false
+      this.award(triple?'Prism sweep':'Prism',triple?450:80)
+      return
+    }
+  }
+
+  impact(side,cause){
+    const p=this.player
+    if(p.invulnerable>0)return
+    this.collectedInSet=0
+    p.hits++
+    this.hits=p.hits
+    p.impact=1
+    p.impactSpeed=p.v
+    p.cause=cause
+    p.invulnerable=1.48
+    p.v*=cause==='rail'?.66:.57
+    p.vx=side*Math.min(5,p.v*.32)
+    p.nitro=p.boost=p.slip=0
+    p.pitchRate=-.49
+    p.steer*=.32
+    this.combo=this.comboTime=0
+    this.multiplier=1
+  }
+
+  step(dt,input=idle){
+    const p=this.player
+    this.time+=dt
+    this.comboTime=Math.max(0,this.comboTime-dt)
+    if(!this.comboTime){this.combo=0;this.multiplier=1}
+    p.impact=Math.max(0,p.impact-dt/.33)
+    p.invulnerable=Math.max(0,p.invulnerable-dt)
+    const start=p.s
+    const landings=p.landings
+    const slope=drive(p,dt,input)
+    this.updateRamps()
+    jump(p,dt,this.ramps,slope)
+    moveTraffic(this,dt)
+    const c=Math.cos(p.yaw),s=Math.sin(p.yaw)
+    const extent=.94*c+2.11*Math.abs(s)
+    if(Math.abs(p.x)+extent>=16){
+      const side=-Math.sign(p.x)
+      p.x=-side*(16-extent-.05)
+      p.vx=side*Math.min(p.v*.36,2.8+.41*Math.abs(p.vx))
+      this.impact(side,'rail')
+      p.heading=Math.atan2(p.vx,Math.max(3,p.v))
+      p.yaw=p.heading+p.slip
+      const limit=16-.94*Math.cos(p.yaw)-2.11*Math.abs(Math.sin(p.yaw))
+      p.x=-side*Math.min(Math.abs(p.x),limit-.05)
+    }
+    if(!p.invulnerable&&p.landings>landings)this.award('Jump',125+Math.min(100,75*p.flight))
+    for(const car of this.traffic){
+      const dz=car.s-p.s
+      if(Math.abs(dz)>6)continue
+      const dx=car.x-p.x
+      if(Math.abs(dz)<4.4){
+        if(p.invulnerable)car.passed=true
+        else if(p.airY>car.airY+1.2)car.over=true
+        else if(car.airY<p.airY+1.2){
+          if(touches(dx,dz,c,s)&&(dz> -1.6||p.v>car.v)&&p.v>1){
+            this.impact(dx>0?-1:1,'traffic')
+            car.passed=true
+          }
+          if(!car.passed)car.closest=Math.min(car.closest,Math.abs(dx))
+        }
+      }
+      if(!car.passed&&dz<=-4.4&&p.v>car.v){
+        car.passed=true
+        if(p.invulnerable||Math.abs(dx)>6.5)continue
+        const aerial=car.over&&Math.abs(dx)<2.8
+        const near=!aerial&&car.closest<2.86
+        p.passes++
+        if(near)p.closePasses++
+        p.tank=Math.min(1,p.tank+(near?.22:aerial?.15:.06))
+        this.award(aerial?'Air pass':near?'Near miss':'Clean pass',aerial?260:near?180:45)
+      }
+    }
+    this.collect(start)
+  }
+}

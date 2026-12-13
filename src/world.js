@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { surface } from './surface.js'
 import { coastline } from './coast.js'
 import { paints,rims } from './garage.js'
-import { makeCar } from './cars.js'
+import { makeCar,makeTraffic } from './cars.js'
 import { makeHorizon } from './horizon.js'
 import { makeLens } from './lens.js'
 import { makeFauna } from './fauna.js'
@@ -14,10 +14,15 @@ import { makeDistricts,depthAt,magicAt } from './districts.js'
 import { makeAbbey } from './abbey.js'
 import { makeWraiths } from './wraiths.js'
 import { makeEffects } from './effects.js'
+import { Arcade } from './arcade.js'
+import { arcadeHeight } from './arcade-track.js'
+import { makeArcadeCity } from './arcade-city.js'
+import { makePrisms } from './prisms.js'
+import { FrameBudget } from './frame-budget.js'
 import { createCockpit } from './cockpit.js'
 
 const clamp=T.MathUtils.clamp
-const tint=[0x4cd5fa,0xffbb33,0xc17afa,0xddddff,0x4973a6,0xc6749a,0x348e92]
+const tint=[0x4cd5fa,0xffbb33,0xc17afa]
 const damp=T.MathUtils.damp
 
 export async function makeWorld(canvas,dash){
@@ -32,12 +37,16 @@ export async function makeWorld(canvas,dash){
   scene.fog=new T.Fog(0xf478a3,45,338)
   const lens=makeLens(renderer)
   const road=surface(scene,instance.exports)
-  const coast=coastline(scene,islands.scene,road)
   const {u,at}=road
+  function roadside(d,x,out){return at(d,x+Math.sign(x)*u.wide.value*7.6,out)}
+  roadside.yaw=at.yaw
+  const coast=coastline(scene,islands.scene,{u,at:roadside})
+  const prisms=makePrisms(scene,u,at)
+  const city=makeArcadeCity(scene,u,at)
   const sky=makeHorizon(scene,u)
-  const districts=makeDistricts(scene,u,at,islands.scene.getObjectByName('Palm').geometry)
+  const districts=makeDistricts(scene,u,roadside,islands.scene.getObjectByName('Palm').geometry)
   const animals=makeFauna(scene,u,at)
-  const abbey=makeAbbey(scene,u,at)
+  const abbey=makeAbbey(scene,u,roadside)
   const spirits=makeWraiths(scene,u,at)
   const nightFog=new T.Color(0x063452)
   const nightSky=new T.Vector3(.025,.205,.322)
@@ -89,28 +98,28 @@ export async function makeWorld(canvas,dash){
   const skyFog=new T.Color(0xf478a3),deepFog=new T.Color(0x263679)
   let land=0,landings=0,air=0
   const bots=tint.slice(0,3).map(color=>makeCar(color,'rival',0,u))
-  const traffic=Array.from({length:24},(_,i)=>makeCar(tint[3+i%4],'traffic',i,u))
-  scene.add(...cars,...bots,...traffic)
+  const traffic=makeTraffic(scene,u,at)
+  scene.add(...cars,...bots)
   const cockpit=createCockpit(dash)
   const tmp=new T.Vector3()
   let chaseX=-1.9, yaw=0, tilt=0, elasticity=0
   let w=1,h=1,aspect=1,quality='auto',scale=2.1,dirty=false
-  let pending=0,sampleTime=0,samples=0,good=0,cooldown=0
+  const budget=new FrameBudget()
+  let pending=0
   // Reuse a single scene, multisample target and anti-alias pass.
   // Coalesce rapid presets so the driver sees one buffer resize at rest.
   function size(){
     const cap=quality==='eco' ? 930000 : quality==='ultra'?4200000:quality==='high' ? 3000000 : 2600000
-    const ratio=Math.min(Math.max(quality==='ultra'?2:1.25,devicePixelRatio),scale,Math.sqrt(cap/(w*h)))
+    const ratio=budget.scale(Math.min(Math.max(quality==='ultra'?2:1.25,devicePixelRatio),scale,Math.sqrt(cap/(w*h))))
     const width=Math.round(w*ratio),height=Math.round(h*ratio)
     if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false)
-    lens.resize(width,height,quality)
+    lens.resize(width,height,budget.level>=2?'eco':quality)
     u.resolution.value.set(width,height)
     if(!dash.hidden)cockpit.resize(w,h,devicePixelRatio,quality)
-    u.detail.value=quality==='ultra'?2:quality==='high'||(quality==='auto'&&scale>=1.8)?1:0
+    u.detail.value=budget.level>=2?0:quality==='ultra'?2:quality==='high'||(quality==='auto'&&scale>=1.8)?1:0
     dirty=true
     pending=0
-    sampleTime=samples=good=0
-    cooldown=1.6
+    budget.rest()
   }
   function resize(){
     if(w===innerWidth && h===innerHeight)return
@@ -123,6 +132,7 @@ export async function makeWorld(canvas,dash){
   }
   function setQuality(q,immediate=false){
     quality=q
+    budget.reset()
     scale=q==='auto' ? 2.1 : q==='eco' ? 1.1 : q==='ultra' ? 3 : 2.32
     if(immediate)size()
     else pending=.24
@@ -139,18 +149,8 @@ export async function makeWorld(canvas,dash){
       if(pending<=0)size()
       return
     }
-    if(!driving||quality!=='auto')return
-    if(cooldown>0){cooldown-=dt;return}
-    samples++
-    sampleTime+=dt
-    if(sampleTime<1.6)return
-    const fps=samples/sampleTime
-    const ceiling=Math.min(2.5,Math.max(1.25,devicePixelRatio),Math.sqrt(2600000/(w*h)))
-    const next=fps<52 ? Math.max(.92,Math.min(scale,ceiling)-.16) :
-      fps>58.6 && ++good>=4 ? Math.min(ceiling,scale+.08) : scale
-    if(fps<=58.6)good=0
-    samples=sampleTime=0
-    if(Math.abs(next-scale)>.02){scale=next;size()}
+    if(!driving)budget.rest()
+    else if(budget.sample(dt))size()
   }
   resize()
   window.addEventListener('resize',resize)
@@ -172,11 +172,13 @@ export async function makeWorld(canvas,dash){
     const p=race.player,s=p.s
     const match=race.match
     if(challenger!==match?.friend)setChallenger(match?.friend)
-    const drifting=!menu&&p.slip!=null
+    const arcade=!menu&&race instanceof Arcade
+    const grade=arcade?Math.atan((arcadeHeight(s+1)-arcadeHeight(s-1))*.5):0
+    const drifting=!menu&&!arcade&&p.slip!=null
     const fp=!menu&&view==='cockpit'
     const changed=lastView!==(menu?'menu':view)
     if(!menu && lastRace!==race){
-      launch=!match&&lastView==='menu'&&!fp&&!reduced
+      launch=!match&&!arcade&&lastView==='menu'&&!fp&&!reduced
       chaseX=p.x
       land=air=landings=yaw=tilt=elasticity=0
     }
@@ -191,7 +193,7 @@ export async function makeWorld(canvas,dash){
     u.magic.value=magic
     u.dream.value+=dt*(reduced?.14:1+.83*flow+1.4*p.nitro)
     u.finishIn.value=match?.rules.length>0?match.rules.length-s:-200
-    const eco=quality==='eco'
+    const eco=quality==='eco'||budget.level>=2
     const power=menu?0:p.nitro
     if(p.landings>landings)land=1
     landings=p.landings
@@ -206,8 +208,10 @@ export async function makeWorld(canvas,dash){
     u.dusk.value=.5-.5*Math.cos(s*.00264)
     u.tail.value.set(p.x,p.yaw,p.brake)
     u.lift.value=air
-    road.update(s,seed,drifting)
-    skid(p,dt,wet,drifting||!!match,eco,reduced)
+    road.update(s,seed,drifting,arcade)
+    city(p,arcade,eco,reduced)
+    prisms(race,arcade)
+    skid(p,dt,wet,drifting||arcade||!!match,eco,reduced)
     coast(s,seed,menu,eco,abyss)
     districts(p,abyss,menu,eco)
     animals(p,Math.max(0,wet-magic),eco,menu)
@@ -223,11 +227,11 @@ export async function makeWorld(canvas,dash){
     }
     jet.update(other||hero,match?.remote||p,dt,false,reduced,!other?.visible||match.remote.s<s||match.remote.s>s+80,eco,wet)
     hero.position.set(p.x,p.airY,0)
-    hero.rotation.set(p.airPitch,-p.yaw,0,'YXZ')
+    hero.rotation.set(grade+p.airPitch,-p.yaw,0,'YXZ')
     hero.userData.shadow.visible=p.airY<.1
     groundShadow.visible=!menu&&p.airY>=.1
     groundShadow.position.x=p.x
-    groundShadow.rotation.y=-p.yaw
+    groundShadow.rotation.set(grade,-p.yaw,0,'YXZ')
     groundShadow.scale.setScalar(1+air*.057)
     groundShadow.material.uniforms.shade.value=1-.138*air
     hero.userData.drive(p.steer,s/.345,p.brake,p.roll,p.pitch-land*.05)
@@ -237,8 +241,7 @@ export async function makeWorld(canvas,dash){
       if(menu||!race.bots[i])bots[i].visible=false
       else pose(bots[i],race.bots[i],s)
     }
-    for(const model of traffic)model.visible=false
-    if(!menu)for(const car of race.traffic)pose(traffic[car.id%traffic.length],car,s)
+    traffic(race.traffic,p,menu,eco,arcade)
     let targetX=.5, horizon=.406
     const comfort=reduced?0:1
     if(menu){
@@ -265,25 +268,25 @@ export async function makeWorld(canvas,dash){
       const boost=clamp((p.v-25)/49,0,1)
       if(changed){chaseX=p.x;yaw=tilt=0;elasticity=boost}
       elasticity=damp(elasticity,boost,3,dt)
-      chaseX=damp(chaseX,p.x,9,dt)
+      chaseX=damp(chaseX,p.x,arcade?11:9,dt)
       const look=drifting ? (headingAt(s+20)-headingAt(s))*.41 : 0
-      const nose=drifting ? (fp?p.yaw*.45:p.heading*.28+p.slip*.075)+look : p.yaw*(fp?.47:.19)
+      const nose=drifting ? (fp?p.yaw*.45:p.heading*.28+p.slip*.075)+look : p.yaw*(fp?.47:arcade?.28:.19)
       yaw=damp(yaw,nose,drifting?8:6,dt)
       tilt=damp(tilt,p.roll,5.5,dt)
       const span=portrait?Math.max(1.18,.715/aspect):1
-      const zoom=1+(drifting?.086+Math.abs(p.slip)*.08:0)+comfort*(elasticity*.137+power*.116+flow*.032-land*.07)
+      const zoom=1+(arcade?.047+comfort*elasticity*.082:0)+(drifting?.086+Math.abs(p.slip)*.08:0)+comfort*(elasticity*.137+power*.116+flow*.032-land*.07)
       camera.fov=2*Math.atan(span*(fp?.571:.493)*zoom)*180/Math.PI
       const heave=comfort*(((p.impact||0)*.14*Math.sin(s*3.))+.011*Math.sin(s*.42)+.006*Math.sin(s*.68)+power*.016*Math.sin(s*1.14)-.14*land)
       if(fp){
-        camera.position.set(p.x-.28,1.116+heave*.43+p.airY,-.38)
+        camera.position.set(p.x-.28,1.116+heave*.43+p.airY+.38*Math.tan(grade),-.38)
         horizon=.432+p.pitch*.51*comfort-.25*p.airPitch*comfort-.013*p.airY
       }else{
         const depth=(portrait?8.97:7.91)+comfort*(power*.58+air*.27)
-        const lateral=drifting?clamp(chaseX-depth*Math.sin(yaw)*.82,-7.12,7.12):chaseX
-        camera.position.set(lateral,Math.min(3.84,(drifting?2.74:2.35)*span)+heave+air*.94,depth)
+        const lateral=drifting?clamp(chaseX-depth*Math.sin(yaw)*.82,-7.12,7.12):arcade?clamp(chaseX-depth*Math.sin(yaw)*.49,-15.1,15.1):chaseX
+        camera.position.set(lateral,Math.min(3.84,(arcade?2.79:drifting?2.74:2.35)*span)+heave+air*.94-depth*Math.tan(grade)*.89,depth)
         horizon=(portrait?.428:.399)-air*.012
       }
-      camera.rotation.set(0,-yaw,tilt*(fp?.51:.43)*comfort,'YXZ')
+      camera.rotation.set(grade*(fp?.88:.81),-yaw,tilt*(fp?.51:.43)*comfort,'YXZ')
       u.sun.value=.5+((drifting?-.22*headingAt(s):0)+.082*Math.sin(s*.0047)+.043*Math.sin(s*.0012)-yaw*.83)/Math.max(1,aspect)
     }
     // Ease out of the title shot without delaying input or the physics clock.
@@ -297,7 +300,7 @@ export async function makeWorld(canvas,dash){
       u.sun.value=T.MathUtils.lerp(u.sun.value,startSun,blend)
     }
     u.scale.value=Math.max(portrait ? 1.12:1.31,aspect*(1+Math.abs(.5-u.sun.value)*2.1))
-    u.horizon.value=1-horizon
+    u.horizon.value=1-horizon-Math.tan(camera.rotation.x)*.5/Math.tan(camera.fov*Math.PI/360)
     camera.setViewOffset(w,h,(.5-targetX)*w,(.5-horizon)*h,w,h)
     sky(camera,s)
     lens.draw(scene,camera)
@@ -322,6 +325,6 @@ export async function makeWorld(canvas,dash){
   return {renderer,draw,customize,markers,adapt,setQuality,report(){
     const {memory,render,programs}=renderer.info
     return {...memory,shaders:programs.length,draws:render.calls,triangles:render.triangles,
-      resolution:[canvas.width,canvas.height],quality,samples:lens.samples()}
+      resolution:[canvas.width,canvas.height],quality,loadLevel:budget.level,samples:lens.samples()}
   }}
 }

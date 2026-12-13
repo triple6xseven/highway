@@ -2,19 +2,25 @@
 
 [**Play in your browser**](https://triple6xseven.github.io/highway/) · [Open the iPhone QR code](docs/iphone.png)
 
-Race a friend over a hotspot, dodge traffic with three rivals, or practice drifting on Switchback.
+Race a friend, weave through traffic with three rivals, drift on Switchback or chase a perfect line down the eight lanes of Arcade.
 
 ![Highway at sunset](docs/highway.webp)
 
-## Online · Two phones, two scans
+## Online · Race a friend
 
-1. Connect the second phone to the first phone’s hotspot or join the same Wi-Fi. Open [Highway](https://triple6xseven.github.io/highway/) on both and tap **Online**.
-2. Pick nicknames and hero badges. **Garage** lets you change cars, paint, rims and stripes. Both players see the choices.
-3. The host picks the rules and taps **Create room**. The guest taps **Join room → Scan QR** and scans the host’s screen.
-4. The guest shows the reply QR. The host taps **Read reply → Scan QR** and scans the guest’s screen.
-5. The guest taps **Ready**. The host taps **Start duel**. Changing the rules resets readiness. Either player can pause both cars. Choose **Lobby** for a rematch.
+1. Open [Highway](https://triple6xseven.github.io/highway/) on both devices and tap **Online**. Pick nicknames, badges and a car in **Garage**. Your paint, rims and stripes travel with you.
+2. The host picks the rules and enters a code like **ZXC** or leaves it blank for a random five-character code. Tap **Create room** and keep the game open.
+3. The guest enters the same code and taps **Join room**. Codes accept 3–8 English letters or digits, ignoring case. Short codes need internet. The first guest can join, so use a fresh code and check the other driver’s name.
+4. The guest taps **Ready** and the host taps **Start duel**. Changing the rules resets readiness. Either player can pause both cars. Choose **Lobby** for a rematch.
 
-At either step, **Photo** reads a screenshot. For text pairing, tap **Copy**, paste the code on the other phone and tap **Use code**. Camera frames stay on your phone. Only share codes with your opponent.
+### Hotspot QR · Pair without a room service
+
+Connect the devices to the same Wi-Fi or personal hotspot. Cache the game ahead of time if the network has no internet. Select **Hotspot QR** on both devices if you see the short code field.
+
+1. The host taps **Create room**. The guest taps **Join room → Scan QR** and scans the host’s screen.
+2. The host taps **Read reply → Scan QR** and scans the guest’s reply. Continue with **Ready** and **Start duel**.
+
+**Photo** reads a screenshot. To enter a long code, tap **Copy**, paste it on the other device and tap **Use code**. The reader handles line breaks, doubled tildes and escaped separators. Camera frames stay on your phone. Only share codes with your opponent.
 
 ![A two-player duel with three lives](docs/duel.webp)
 
@@ -30,7 +36,7 @@ The host chooses the starting world and one or three lives for highway races. Tr
 
 Keep both games open. Try Safari on iPhone and Chrome on Android. Allow local network access if prompted. If the hotspot isolates devices, switch to another Wi-Fi network and create a fresh room.
 
-GitHub Pages serves the files. Game data flows directly over WebRTC. When online, Google STUN helps discover addresses. There is no TURN relay. With the game cached on both phones, pairing can work without internet access if the browsers can connect locally.
+GitHub Pages serves the files. Short codes use [PeerJS Cloud](https://peerjs.com/client/getting-started) for room discovery and connection metadata. The signalling link closes once the data channel opens. Both methods send match data directly over WebRTC. When online, Google STUN helps discover addresses. There is no TURN relay. A direct connection depends on the network and browser.
 
 ## Solo driving
 
@@ -38,7 +44,15 @@ Tap the world name to cycle through **Sunset Isles**, **Neon Deep** and the sunk
 
 ![Moonfall's submerged Gothic skyline](docs/moon.webp)
 
-**Start race** pits you against three bots. Cruise is automatic. Pass again within nine seconds to build **Flow**. Passes restore 6% nitro, or 22% for a close call. Hit a ramp or a moving carrier to clear traffic. The longest distance wins. Outlast all rivals and keep chasing your personal best.
+**Arcade** starts at rest. Hold gas to climb the hills, brake to a complete stop or coast between jumps. Your car gets light on the crests. Brake into a turn to step the rear out, then ease off and steer back to straighten up. A hit costs speed and breaks your chain. You can keep driving after any number of hits.
+
+- Link passes, close calls, jumps and gold prisms within five seconds to build a multiplier up to 5×.
+- Follow the slalom across adjacent lanes. Collect all three prisms in a set for a 450-point sweep before multipliers. The first two refill 12% nitro each and the third refills 40%.
+- Tap **Auto** once to let the car pick gaps and pace traffic. Steer to override its line. Brake to take over completely. Auto can still crash.
+
+![The eight-lane Arcade route](docs/arcade.webp)
+
+**Race** pits you against three bots. Cruise is automatic. Pass again within nine seconds to build **Flow**. Passes restore 6% nitro, or 22% for a close call. Hit a ramp or a moving carrier to clear traffic. The longest distance wins. Outlast all rivals and keep chasing your personal best.
 
 **Drift** takes you to the 1.68 km Switchback course. Steer into the first right-hander, tap the handbrake, then add gas to hold the slide. Countersteer to catch the rear. Link opposite turns within 1.55 seconds to build up to a 5× multiplier. A wall hit breaks the chain and costs speed. Keep driving.
 
@@ -46,13 +60,18 @@ Tap the world name to cycle through **Sunset Isles**, **Neon Deep** and the sunk
 
 ## Controls
 
-**Thumb** is the default. Drag diagonally to steer and work the pedals together. Lift to settle into the nearest highway lane. Drift uses direct steering.
+**Thumb** is the default. Drag diagonally to steer and work the pedals together. Lift to settle into the nearest lane in Race. Arcade and Drift use direct steering. Adjust **Thumb size** from 90% to 160% in settings to resize the pad and the Nitro or E-brake button.
+
+Tap the **drivers icon** or a standings row to hide the list. Tap the icon again to reopen it. The list sorts by live progress and keeps the final distance of a crashed driver. A temporary hit and a permanent crash have different indicators.
+
+![Live distances and driver status in Race](docs/standings.webp)
 
 | Action | Thumb | Keyboard |
 | --- | --- | --- |
 | Steer | Drag left or right | A / D or ← / → |
 | Add gas | Slide up | W or ↑ |
 | Brake | Slide down gently | S or ↓, also Space on the highway |
+| Auto in Arcade, gas lock in Race and Drift | Tap **Auto** or **Gas lock** once. Brake to cancel. | F |
 | Highway nitro | Slide farther up or hold **Nitro** | Shift or N |
 | Drift handbrake | Slide farther down or hold **E-brake** | Space, Shift or N |
 | Switch Chase / Cockpit | Tap the camera | C |
@@ -60,15 +79,23 @@ Tap the world name to cycle through **Sunset Isles**, **Neon Deep** and the sunk
 | Browse cars | Swipe or use the garage arrows | ← / → |
 | Start, retry or return to an online lobby | Tap the action button | Enter |
 
-Tap **Steering** for **Motion**. Allow sensor access and hold steady to set neutral. Pause for sensitivity and **Recenter**. **Settings → Steering** also offers **Arrows** with separate pedals. Esc closes settings or the garage and backs out of pairing or the lobby.
+Tap **Steering** for **Motion**. Allow sensor access and hold steady to set neutral. If you have enabled Motion, the next launch restores it when you tap to play. Pause for sensitivity and **Recenter**. **Settings → Steering** also offers **Arrows** with separate pedals. Esc closes settings or the garage and backs out of pairing or the lobby.
 
 ![Cockpit view with an animated wheel and gauges](docs/cockpit.webp)
+
+## Progress and sound
+
+Solo runs save on pause and every eight seconds. Choose **Save & exit** and then **Continue** in the main menu. One run is stored per browser profile. Starting a fresh solo run or restarting replaces it. Duels do not overwrite it. Driving assists start off after loading a save. Settings, garage choices, roster visibility and records stay on the device. Clearing site data removes them.
+
+Choose **Settings → Audio → Classic** for the original 100 BPM soundtrack or **Afterglow** for the newer 126 BPM mix. Both play through the same audio graph.
 
 ## iPhone and graphics
 
 In Safari, choose **Share → Add to Home Screen**. Launch online once and let the game cache. Both orientations work. Landscape gives a wider view. For updates, open online, let the new version download, close every Highway tab and the standalone app, then reopen. Reconnect if iOS clears site storage. Records and preferences stay local.
 
-**Auto** adjusts resolution toward 60 FPS. **Eco** reduces resolution and scenery distance. **High** and **Ultra** add bloom and up to 4× MSAA over FXAA. Ultra can render at 2688 × 1242 on a full-screen iPhone XS Max. All presets reuse one scene and renderer. Rapid changes trigger a single delayed resize. Settings include **FPS** and **Low motion**.
+The game suppresses page double-tap and pinch gestures where the browser allows it. Device accessibility controls are independent.
+
+Graphics **Auto** targets 60 FPS. **Eco** reduces resolution and scenery distance. **High** and **Ultra** add bloom and up to 4× MSAA over FXAA. Ultra can render at 2688 × 1242 on a full-screen iPhone XS Max. All presets reuse one scene and renderer. Rapid changes trigger a single delayed resize. All modes temporarily reduce rendering load after sustained frame drops. The game restores detail in stages after stable performance returns. It uses frame timing and does not read device temperature. Paused scenes redraw on changes. Settings include **FPS** and **Low motion**.
 
 ## Development
 
@@ -93,15 +120,22 @@ In another terminal, run the solo and two-player checks.
 ```sh
 npm run smoke
 npm run smoke -- http://127.0.0.1:5183/ webkit
+node tests/arcade-smoke.mjs
 node tests/online.mjs
+node tests/online.mjs http://127.0.0.1:5183/ --short
 ```
 
-Tests cover physics, road continuity, input, 132 graphics switches, offline restart and Chromium WebGL recovery. Two desktop Chromium processes test online play. Windows Playwright WebKit lacks WebRTC. Physical iPhone and Android pairing, sensor feel, sustained frame rates and heat still need device tests. Inspect `window.highwayReport()` for live diagnostics.
+The short-code test uses the public signalling service. Tests cover physics, road continuity, input, save restoration, 132 graphics switches, offline restart and Chromium WebGL recovery. Two desktop Chromium processes test online play. Windows Playwright WebKit lacks WebRTC. Physical iPhone and Android pairing, sensor feel, sustained frame rates and heat still need device tests. Inspect `window.highwayReport()` for live diagnostics.
 
-- The race and drift simulations run at 120 Hz. Both peers share the course seed, simulate locally and exchange car states. The host resolves the result.
+- [Race](src/race.js), [Arcade](src/arcade.js) and [Drift](src/drift.js) run at 120 Hz independently of rendering. To port the handling, feed the same steering axis and gas, brake and nitro flags to `step(dt, input)`. Read the road-relative pose, slip and suspension state after each tick. Distances are in metres, angles in radians and time in seconds. The tests exercise the simulations without a browser. An Unreal port would need a native implementation and coordinate conversion.
+- Both peers share the course seed, simulate locally and exchange car states. The host resolves the result.
 - Three.js and WebGL 2 draw the world. Canvas 2D handles the wheel and gauges. Web Audio synthesizes the music and driving sounds.
 - [Rust](scripts/road.rs) generates the highway ribbon in fixed WebAssembly memory. The compiled [module](public/road.wasm) is included. Rebuild with `rustup target add wasm32-unknown-unknown` and `npm run road`.
 - Rebuild the palm and manta meshes with `blender --background --factory-startup --python scripts/islands.py` using Blender 5.3. The [ZXC sprite](public/zxc.webp) depicts a 27-year-old driver created with OpenAI ImageGen using [this prompt](scripts/driver.txt).
 - GitHub Actions tests and builds `main` and publishes `dist` to GitHub Pages. The service worker verifies each release before replacing the cached version.
 
-Third-party notices cover [Three.js](public/three-license.txt), [Space Grotesk](public/space-grotesk-license.txt), [Mr Dafoe](public/mr-dafoe-license.txt) and [qrcode, dijkstrajs and jsQR](public/qr-licenses.txt).
+## License
+
+The [Personal Play and Source Viewing License](LICENSE) permits personal, noncommercial play and source inspection. Modification, redistribution, sale and commercial use of covered material require written permission. GitHub’s [public repository terms](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service#5-license-grant-to-other-users) and third-party rights still apply.
+
+Third-party notices cover [Three.js](public/three-license.txt), [Space Grotesk](public/space-grotesk-license.txt), [Mr Dafoe](public/mr-dafoe-license.txt), [qrcode, dijkstrajs and jsQR](public/qr-licenses.txt) and [PeerJS and its dependencies](public/peer-licenses.txt).

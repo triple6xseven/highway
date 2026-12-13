@@ -1,0 +1,108 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Radio } from '../src/audio.js'
+
+// Keep a history of calls, including future events which a track change
+// must remove. No sound device is needed for these scheduler tests.
+class Parameter {
+  events = []
+  setTargetAtTime(value,t,decay) { this.events.push({value,t,decay}) }
+  setValueAtTime(value,t) { this.events.push({value,t}) }
+  exponentialRampToValueAtTime(value,t) { this.events.push({value,t}) }
+  cancelScheduledValues(time) { this.events = this.events.filter(e=>e.t<time) }
+}
+
+class Audio {
+  currentTime = 0
+  state = 'running'
+  sampleRate = 64
+  nodes = 0
+  node(props) { this.nodes++; return {...props,connect(){},start(){}} }
+  createGain() { return this.node({gain:new Parameter()}) }
+  createBiquadFilter() { return this.node({frequency:new Parameter(),Q:{}}) }
+  createOscillator() { return this.node({frequency:new Parameter(),detune:{},setPeriodicWave(){}}) }
+  createDelay() { return this.node({delayTime:new Parameter()}) }
+  createStereoPanner() { return this.node({pan:{}}) }
+  createBufferSource() { return this.node() }
+  createBuffer() { return {getChannelData:()=>new Float32Array(2*this.sampleRate)} }
+  createPeriodicWave() {}
+}
+
+function player(t,track) {
+  const prev = Object.getOwnPropertyDescriptor(globalThis,'window')
+  Object.defineProperty(globalThis,'window',{value:{AudioContext:Audio},configurable:true})
+  t.after(()=>{
+    if(prev)Object.defineProperty(globalThis,'window',prev)
+    else delete globalThis.window
+  })
+  const radio = new Radio()
+  if(track)radio.setTrack(track)
+  radio.unlock()
+  assert.ok(radio.g)
+  return radio
+}
+
+const car = {v:42,rpm:5000,brake:0,steer:0,nitro:1,variant:1}
+
+test('Classic defaults to the opening 100 BPM pattern even during submerged nitro',t=>{
+  const radio=player(t)
+  const g=radio.g
+  assert.equal(radio.track,'classic')
+  assert.equal(g.dry.gain.value,.75)
+  assert.equal(g.wet.gain.value,0)
+  assert.equal(g.echo.delayTime.value,60/100/4*3)
+  for(let i=0;i<30;i++){
+    radio.ctx.currentTime=i/60
+    radio.tick(1/60,car,0,true,1,1)
+  }
+  assert.equal(g.pads[0].volume.events[1].t,14*60/100/4)
+  assert.deepEqual(g.classicKick.pitch.events.map(e=>e.value),[171,48,171,48])
+  assert.ok(Math.abs(g.classicKick.pitch.events[2].t-.6)<1e-8)
+  assert.equal(g.kick.volume.events.length,0)
+  assert.equal(g.shimmer.volume.events.length,0)
+  assert.equal(g.chime.volume.events.length,0)
+  assert.ok(g.jet.volume.events.some(e=>e.value>0))
+})
+
+test('Afterglow retains its 126 BPM kick, underwater theme and Moonfall chime',t=>{
+  const radio=player(t,'afterglow')
+  const g=radio.g
+  assert.equal(g.echo.delayTime.value,60/126/4*3)
+  radio.tick(1/60,car,.4,true,1,1)
+  assert.deepEqual(g.kick.pitch.events.map(e=>e.value),[171,52])
+  assert.equal(g.classicKick.volume.events.length,0)
+  assert.ok(g.shimmer.volume.events.some(e=>e.value>0))
+  assert.ok(g.chime.volume.events.some(e=>e.value>0))
+  assert.equal(g.dry.gain.value,0)
+  assert.equal(g.wet.gain.value,1)
+})
+
+test('rapid track changes reuse all voices, release pending notes and keep motor automation bounded',t=>{
+  const radio=player(t)
+  const {ctx,g}=radio
+  const nodes=ctx.nodes
+  for(let i=0;i<240;i++){
+    ctx.currentTime=i/60
+    radio.tick(1/60,car,.5,true,1,1)
+    const activeStep=radio.step
+    radio.setTrack(radio.track)
+    assert.equal(radio.step,activeStep)
+    radio.setTrack(i%2?'classic':'afterglow')
+    for(const v of g.musicVoices){
+      assert.equal(v.volume.events.at(-1).value,0)
+      assert.ok(v.pitch.events.every(e=>e.t<=ctx.currentTime))
+    }
+    radio.unlock()
+  }
+  assert.equal(radio.ctx,ctx)
+  assert.equal(ctx.nodes,nodes)
+  assert.equal(g.engine.pitch.events.length,1)
+  assert.equal(g.jet.volume.events.length,1)
+  assert.equal(g.water.frequency.events.length,1)
+  radio.tick(0,car,0,false)
+  ctx.currentTime=3600
+  radio.tick(1/60,{...car,rpm:6100},0,true)
+  assert.equal(g.engine.pitch.events.length,2)
+  assert.ok(radio.step<=3)
+  assert.ok(radio.next>3600)
+})

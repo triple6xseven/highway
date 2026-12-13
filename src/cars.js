@@ -42,19 +42,31 @@ function bodyMaterial(color, sky) {
     vertexShader: `
       #include <fog_pars_vertex>
       attribute vec4 finish;
-      uniform vec3 paintColor;
+      #ifdef USE_INSTANCING
+        attribute vec4 livery;
+      #else
+        uniform vec3 paintColor;
+        uniform float braking;
+      #endif
       uniform vec3 rimColor;
-      uniform float braking;
       varying vec4 coat;
       varying vec2 panel;
       varying vec3 eye;
       varying vec3 n;
       void main(){
-        vec4 mvPosition = modelViewMatrix * vec4(position,1.);
+        vec4 p = vec4(position,1.);
+        vec3 axis = normal;
+        #ifdef USE_INSTANCING
+          vec3 paintColor = livery.rgb;
+          float braking = livery.a;
+          p = instanceMatrix * p;
+          axis = mat3(instanceMatrix) * axis;
+        #endif
+        vec4 mvPosition = modelViewMatrix * p;
         gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
-        n = mat3(modelMatrix) * normal;
-        eye = (modelMatrix * vec4(position,1.)).xyz - cameraPosition;
+        n = mat3(modelMatrix) * axis;
+        eye = (modelMatrix * p).xyz - cameraPosition;
         panel = vec2(position.x, finish.w < 0. ? position.y : 0.);
         vec3 base = finish.w < 0. ? finish.rgb * paintColor : finish.rgb;
         if(finish.w < 0.) {
@@ -831,7 +843,7 @@ function shared(key, build) {
   return bank.get(key)
 }
 
-function contact() {
+function contact(capacity=0) {
   const geo=shared('contact',()=>new THREE.PlaneGeometry(3.21,5.81).rotateX(-Math.PI/2))
   const mat=shared('shade',()=>new THREE.ShaderMaterial({
     transparent:true, depthWrite:false,
@@ -840,7 +852,11 @@ function contact() {
       varying float opacity;
       void main(){
         coord = uv-.5;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
+        vec4 p = vec4(position,1.);
+        #ifdef USE_INSTANCING
+          p = instanceMatrix * p;
+        #endif
+        gl_Position = projectionMatrix * modelViewMatrix * p;
         opacity = 1.-smoothstep(42.,116.,gl_Position.w);
       }
     `,
@@ -854,10 +870,68 @@ function contact() {
       }
     `
   }))
-  const shadow=new THREE.Mesh(geo,mat)
-  shadow.position.y=.018
+  const shadow=capacity ? new THREE.InstancedMesh(geo,mat,capacity) : new THREE.Mesh(geo,mat)
+  if(!capacity)shadow.position.y=.018
   shadow.renderOrder=-2
   return shadow
+}
+
+// Each traffic silhouette has one draw and one per-car paint/brake buffer.
+// The driver, online opponent and racers keep their independent suspensions.
+export function makeTraffic(scene,sky,at) {
+  const capacity=40
+  const colors=[0xddddff,0x4973a6,0xc6749a,0x348e92].map(hex=>new THREE.Color(hex))
+  const material=bodyMaterial(0xffffff,sky)
+  const bodies=[0,1,2].map(shape=>{
+    const geometry=distantCar(false,shape)
+    const livery=new THREE.InstancedBufferAttribute(new Float32Array(4*capacity),4)
+    geometry.setAttribute('livery',livery.setUsage(THREE.DynamicDrawUsage))
+    return new THREE.InstancedMesh(geometry,material,capacity)
+  })
+  const shadows=contact(capacity)
+  const batches=[...bodies,shadows]
+  for(const mesh of batches){
+    mesh.count=0
+    mesh.visible=mesh.frustumCulled=false
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+    scene.add(mesh)
+  }
+  const pose=new THREE.Object3D()
+  const tangent=new THREE.Vector3()
+  const ground=new THREE.Matrix4().makeTranslation(0,.018,0)
+  const shadow=new THREE.Matrix4()
+  return function update(traffic,player,menu,eco,arcade){
+    for(const mesh of batches)mesh.count=0
+    let visible=0
+    if(!menu)for(const car of traffic){
+      const d=car.s-player.s
+      if(d< -15||d>=300||(eco&&d>190)||car.alive===false)continue
+      if(arcade&&d< -3.8&&Math.abs(car.x-player.x)<2.06)continue
+      at(d,car.x,pose.position)
+      at(d+1,car.x,tangent).sub(pose.position)
+      pose.position.y+=car.airY||0
+      pose.rotation.set(Math.atan(tangent.y)+(car.airPitch||0),
+        -Math.atan2(tangent.x,-tangent.z)-(car.yaw||0),0,'YXZ')
+      pose.updateMatrix()
+      // Keep the original fleet's appearance when race IDs wrap past 39.
+      const slot=car.id%capacity
+      const mesh=bodies[slot%3]
+      const {r,g,b}=colors[slot%4]
+      mesh.geometry.attributes.livery.setXYZW(mesh.count,r,g,b,car.brake||0)
+      mesh.setMatrixAt(mesh.count++,pose.matrix)
+      if(!car.airY&&d<116){
+        shadow.multiplyMatrices(pose.matrix,ground)
+        shadows.setMatrixAt(shadows.count++,shadow)
+      }
+      if(++visible===capacity)break
+    }
+    for(const mesh of batches){
+      mesh.visible=mesh.count>0
+      if(!mesh.visible)continue
+      mesh.instanceMatrix.needsUpdate=true
+      if(mesh!==shadows)mesh.geometry.attributes.livery.needsUpdate=true
+    }
+  }
 }
 
 function tailGlow(shape) {

@@ -1,0 +1,123 @@
+#rosterToggle {
+  width:44px;
+  flex:none;
+}
+#rosterToggle[aria-expanded=true] {
+  color:var(--mint);
+  border-color:#68fff2a1;
+  background:#102547d9;
+  box-shadow:inset 0 0 13px #40e9ff21,0 0 12px #00dbff24;
+}
+#rosterToggle svg { width:21px; height:21px }
+#roster {
+  position:absolute;
+  top:calc(100% + 6px);
+  left:0;
+  display:flex;
+  flex-direction:column;
+  width:clamp(204px,16vw,244px);
+  font-size:clamp(12px,.94vw,15px);
+  font-weight:700;
+  color:white;
+  background:linear-gradient(112deg,#0b0c2ae8,#281043c2);
+  border:1px solid #d5ccff38;
+  border-radius:10px;
+  box-shadow:0 3px 14px #15032b36;
+  overflow:hidden;
+  cursor:pointer;
+  isolation:isolate;
+}
+#roster .roster-row, #hud #roster #rival {
+  --accent:#ffc0ed;
+  position:static;
+  display:grid;
+  grid-template-columns:22px minmax(0,1fr) auto auto;
+  gap:0 6px;
+  align-items:center;
+  max-width:none;
+  pointer-events:auto;
+  padding:5px 8px;
+  background:transparent;
+  font-size:inherit;
+  border-radius:0;
+  white-space:nowrap;
+}
+#roster .roster-you {
+  --accent:var(--mint);
+  background:linear-gradient(105deg,#32e5d831,#478dff15);
+  box-shadow:inset 2px 0 var(--mint);
+}
+#roster i:not(.pilot) {
+  padding:2px 0;
+  font-size:9px;
+  font-style:normal;
+  text-transform:uppercase;
+  text-align:center;
+  border-radius:4px;
+  color:var(--accent);
+  background:#ffffff12;
+}
+#roster span {
+  overflow:hidden;
+  text-overflow:ellipsis;
+  color:var(--accent);
+  unicode-bidi:isolate;
+}
+#roster em {
+  font-size:.8em;
+  font-style:normal;
+  color:#d5cdec;
+}
+#roster b, #roster #rival b {
+  font-size:inherit;
+  color:white;
+  justify-self:end;
+  grid-area:1 / 4;
+  min-width:46px;
+  text-align:right;
+}
+#roster strong { display:none }
+#roster [data-state=Crashed] em { color:#ff8bae }
+#roster [data-state=Hit] em { color:#ffda69 }
+#roster [data-state=Finished] em { color:var(--mint) }
+#hud.duel #roster .roster-row, #hud.duel #roster #rival {
+  grid-template-columns:22px minmax(0,1fr) auto;
+  grid-template-rows:auto auto;
+}
+#hud.duel #roster i { grid-row:1 / 3 }
+#hud.duel #roster b { grid-column:3 }
+#hud.duel #roster em { grid-area:2 / 2 }
+#hud.duel #roster strong {
+  display:block;
+  grid-area:2 / 3;
+  justify-self:end;
+  color:#f8bcde;
+  font-size:.86em;
+}
+@media(max-width:800px) {
+  #roster { width:min(183px,52vw); font-size:11px }
+  #roster .roster-row, #hud #roster #rival { padding:4px 6px; column-gap:4px }
+  #hud.roster-open #hint, #hud.roster-open #pass { top:max(21%,calc(var(--t) + 154px)) }
+  #hud.roster-open.duel #hint, #hud.roster-open.duel #pass { top:calc(var(--t) + 131px) }
+}
+@media(max-width:670px) {
+  #hud.arcade .stats { gap:9px }
+  #hud.arcade .stats > div > b { font-size:clamp(14px,4.4vw,21px) }
+  #hud.roster-open #flow, #hud.roster-open .duel-lives, #hud.roster-open.duel #angleMeter {
+    left:auto;
+    right:var(--r);
+    transform:none;
+    top:calc(var(--t) + 54px);
+  }
+  #hud.roster-open ~ #fps { top:calc(var(--t) + 96px) }
+}
+@media(orientation:landscape) and (max-height:520px) {
+  #hud.roster-open.duel #count:not([hidden]) ~ #hint { visibility:hidden }
+}
+@media(max-width:380px) {
+  #hud .stats { gap:9px }
+  #hud .stats > div > b { font-size:18px }
+  #hud.roster-open #angleMeter i { width:112px }
+  #roster { width:min(176px,52vw) }
+  #roster b { min-width:38px }
+}

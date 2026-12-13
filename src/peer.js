@@ -65,8 +65,13 @@ export function packSignal(description,key,late=[]){
 }
 
 export function unpackSignal(text,type,expectedKey){
-  check(typeof text==='string' && text.length<=maxCode)
-  const [header,user,password,hash,mid,setup,sctp,limit,...candidates]=text.trim().split('~')
+  // Messengers sometimes escape tildes, mark strikethrough with doubled
+  // separators, or wrap the text mid-field. Validate every recovered field.
+  check(typeof text==='string' && text.length<=maxCode*2)
+  const cleaned=text.trim().replace(/[\s\u200B-\u200D\uFEFF]/gu,'')
+    .replace(/\\~/g,'~').replace(/~{2,}/g,'~')
+  check(cleaned.length<=maxCode)
+  const [header,user,password,hash,mid,setup,sctp,limit,...candidates]=cleaned.split('~')
   const offer=type==='offer'
   check(header.startsWith(offer?'HW1O.':'HW1A.'),offer?
     'Scan the room code on the host phone.':'Scan the reply code on the joining phone.')

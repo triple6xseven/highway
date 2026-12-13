@@ -4,9 +4,9 @@ const flow = 19.5
 const redline = [22.5, 30.5, 39.5, 49, 61, 81]
 // Top speed, lateral grip and turn-in rate trade off across the three builds.
 const setups = [
-  { speed: 0, power: 1, grip: 19, turn: 17, lateral: 9.2 },
-  { speed: -1.6, power: 1.03, grip: 22.8, turn: 22, lateral: 10 },
-  { speed: 2.4, power: 1.13, grip: 17.4, turn: 15, lateral: 8.9 }
+  { speed: 0, power: 1, grip: 20.4, turn: 21, lateral: 9.25 },
+  { speed: -1.6, power: 1.03, grip: 24.9, turn: 26, lateral: 10.1 },
+  { speed: 2.4, power: 1.13, grip: 19.8, turn: 18, lateral: 9.3 }
 ]
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x))
 const follow = (x, target, rate, dt) => x + (target - x) * (1 - Math.exp(-rate * dt))
@@ -148,8 +148,8 @@ function drive(car, dt, input) {
   // steering authority. Hard braking still understeers slightly.
   const load = clamp(ax, -15.5, 11) * .65
   const grip = Math.sqrt(setup.grip * setup.grip - load * load)
-  const limit = grip * (Math.abs(desired) < Math.abs(car.vx) ? 1.25 : 1)
-  const ay = clamp((desired - car.vx) * 9, -limit, limit)
+  const limit = grip * (Math.abs(desired) < Math.abs(car.vx) ? 1.35 : 1)
+  const ay = clamp((desired - car.vx) * 11, -limit, limit)
   car.vx += ay * dt
   car.x += car.vx * dt
   car.yaw = Math.atan2(car.vx + 0.055 * ay, car.v)

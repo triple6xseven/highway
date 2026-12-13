@@ -217,7 +217,7 @@ export function makeDistricts(scene,u,at,palmGeometry){
     if(d< -42||d>318||mesh.count>=mesh.instanceMatrix.count)return
     at(d,x,obj.position)
     obj.position.y+=y
-    obj.scale.set(w,h,l)
+    obj.scale.set(mesh===rings&&u.wide.value?w*1.85:w,h,l)
     obj.rotation.y=yaw+at.yaw(d)
     obj.updateMatrix()
     mesh.setMatrixAt(mesh.count++,obj.matrix)

@@ -1,6 +1,7 @@
 // A fixed-size Web Audio graph. The score is sequenced on the audio clock,
 // so graphics changes and race restarts don't allocate voices or loop timers.
-const stepLength = 60 / 126 / 4
+const stepLength = { classic: 60 / 100 / 4, afterglow: 60 / 126 / 4 }
+const enginePitches = [1, 1.24, .78]
 const hz = note => 440 * 2 ** ((note - 69) / 12)
 
 // Bass, four sustained voices, and the lead's syncopated sixteenth-note entries.
@@ -20,7 +21,17 @@ function envelope(param, t, peak, decay, attack = 0.008) {
   param.setTargetAtTime(0, t + attack, decay)
 }
 
-function buildGraph(ctx) {
+// A constant throttle, empty nitro tank, or steady water level needs one
+// automation event, even when the game continues to sample at 120 Hz.
+const targets = new WeakMap()
+function follow(param, value, t, decay, tolerance = .0001) {
+  const previous = targets.get(param)
+  if (previous === value || (value !== 0 && previous !== undefined && Math.abs(previous - value) <= tolerance)) return
+  targets.set(param, value)
+  param.setTargetAtTime(value, t, decay)
+}
+
+function buildGraph(ctx, track) {
   function gain(out, volume = 0) {
     const node = ctx.createGain()
     node.gain.value = volume
@@ -51,7 +62,12 @@ function buildGraph(ctx) {
   // across dives, including rapid transitions at the water line.
   const water = filter(ctx.destination, 'lowpass', 18000, 0.52)
   const master = gain(water, 0.68)
-  const radio = gain(master)
+  // The original mix goes straight to the speakers at its original level.
+  // Afterglow and the engine both follow the water filter.
+  const dry = gain(ctx.destination, track === 'classic' ? .75 : 0)
+  const wet = gain(master, track === 'afterglow' ? 1 : 0)
+  const radio = gain(wet)
+  radio.connect(dry)
   const effects = gain(master)
   const motor = gain(effects)
   const noise = ctx.createBufferSource()
@@ -101,7 +117,7 @@ function buildGraph(ctx) {
   const bass = tone(radio, timbre([0, 1, .76, .33, .17, .08, .06, .04]))
   const pluck = gain(pan(-0.2), 1)
   const echo = ctx.createDelay()
-  echo.delayTime.value = stepLength * 3
+  echo.delayTime.value = stepLength[track] * 3
   pluck.connect(echo)
   const tape = filter(gain(pan(0.55), 0.48), 'lowpass', 2200)
   echo.connect(tape)
@@ -110,13 +126,45 @@ function buildGraph(ctx) {
   const shimmer = tone(pluck, timbre([0, 1, .12, .25, .02]))
   const chime = tone(pluck, timbre([0,1,.028,.23,.09,.38,.01,.05,.1]))
   const kick = tone(radio, timbre([0, 1, .35, .29, .15]))
+  const classicKick = tone(radio)
   const snare = hiss(radio, 'bandpass', 1550, 0.65)
   const hat = hiss(radio, 'highpass', 7600)
+  const musicVoices = [...pads, bass, lead, kick, classicKick, snare, hat, shimmer, chime]
   return { radio, effects, motor, engine, wind, tyres, swish, bell, crash, crunch,
+    dry, wet, echo, classicKick, musicVoices,
     pads, bass, lead, kick, snare, hat, jet, spool, ignite, landing, water, splash, shimmer, chime }
 }
 
-function playStep(g, step, t, flow, nitro, submerged, magic) {
+function playClassic(g, step, t, flow) {
+  const section = Math.floor(step / 16)
+  const [root, chord, tune] = score[section % score.length]
+  const i = step % 16
+  if (!i) {
+    g.pads.forEach((v, j) => {
+      v.pitch.setValueAtTime(hz(chord[j]), t)
+      v.volume.setTargetAtTime(0.061, t, 0.13)
+      v.volume.setTargetAtTime(0, t + 14 * stepLength.classic, 0.07)
+    })
+  }
+  if (i % 4 === 0) {
+    g.classicKick.pitch.setValueAtTime(171, t)
+    g.classicKick.pitch.exponentialRampToValueAtTime(48, t + 0.083)
+    envelope(g.classicKick.volume, t, 0.30, 0.085, 0.003)
+  }
+  if (i % 8 === 4) {
+    envelope(g.snare.volume, t, 0.18, 0.072, 0.004)
+  }
+  if (i % 2 === 0 || flow > 0.64) {
+    envelope(g.hat.volume, t, i % 4 === 2 ? 0.055 : 0.018, i % 8 === 6 ? 0.055 : 0.019, 0.002)
+  }
+  if (i % 4 === 2 || i === 0 || i === 13) {
+    g.bass.pitch.setValueAtTime(hz(root + (i === 13 ? 12 : 0)), t)
+    envelope(g.bass.volume, t, i === 0 ? 0.115 : 0.18, 0.13)
+  }
+  playLead(g, section, tune, i, t, flow, 0)
+}
+
+function playAfterglow(g, step, t, flow, nitro, submerged, magic) {
   const section = Math.floor(step / 16)
   const [root, chord, tune] = score[section % score.length]
   const i = step % 16
@@ -155,6 +203,10 @@ function playStep(g, step, t, flow, nitro, submerged, magic) {
     g.shimmer.pitch.setValueAtTime(hz(accent + (submerged > .5 ? 0 : 12)), t)
     envelope(g.shimmer.volume, t, .025 + .024 * flow + .042 * nitro + .05 * submerged, .1, .009)
   }
+  playLead(g, section, tune, i, t, flow, magic)
+}
+
+function playLead(g, section, tune, i, t, flow, magic) {
   for (const [pos, note] of tune) {
     if (pos !== i) continue
     const variation = section >= score.length && i >= 8
@@ -164,6 +216,7 @@ function playStep(g, step, t, flow, nitro, submerged, magic) {
 }
 
 export class Radio {
+  track = 'classic'
   music = true
   sfx = true
   driving = false
@@ -181,7 +234,7 @@ export class Radio {
     try {
       if (!this.ctx) {
         this.ctx = new Audio()
-        this.g = buildGraph(this.ctx)
+        this.g = buildGraph(this.ctx, this.track)
         this.mix()
       }
       if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {})
@@ -196,6 +249,27 @@ export class Radio {
     this.music = music
     this.sfx = sfx
     this.mix()
+  }
+
+  setTrack(track) {
+    if (track !== 'afterglow') track = 'classic'
+    if (track === this.track) return
+    this.track = track
+    this.step = this.next = 0
+    if (!this.g) return
+    const t = this.ctx.currentTime
+    const { musicVoices, echo, dry, wet } = this.g
+    // Cancel old lookahead notes and the long pad releases before reusing
+    // the same voices. Keep the motor and one-shot effects uninterrupted.
+    for (const {pitch, volume} of musicVoices) {
+      pitch.cancelScheduledValues(t)
+      volume.cancelScheduledValues(t)
+      volume.setTargetAtTime(0, t, .015)
+    }
+    dry.gain.setTargetAtTime(track === 'classic' ? .75 : 0, t, .025)
+    wet.gain.setTargetAtTime(track === 'afterglow' ? 1 : 0, t, .025)
+    echo.delayTime.setTargetAtTime(stepLength[track] * 3, t, .025)
+    this.next = t + .09
   }
 
   mix() {
@@ -223,14 +297,15 @@ export class Radio {
       // Discard missed beats after a pause instead of replaying them in a burst.
       if (this.next < t) this.next = t + 0.02
       while (this.next < t + 0.32) {
-        playStep(this.g, this.step, this.next, flow, nitro, water, magic)
+        if (this.track === 'classic') playClassic(this.g, this.step, this.next, flow)
+        else playAfterglow(this.g, this.step, this.next, flow, nitro, water, magic)
         this.step = (this.step + 1) % (score.length * 32)
-        this.next += stepLength
+        this.next += stepLength[this.track]
       }
     }
     if (t < this.updateAt) return
     this.updateAt = t + 0.025
-    this.g.water.frequency.setTargetAtTime(18000 * Math.pow(.078, water), t, .085)
+    follow(this.g.water.frequency, 18000 * Math.pow(.078, water), t, .085, 1)
     if (!this.sfx) return
     const { engine, wind, tyres, jet, spool, ignite, landing, splash } = this.g
     if (water > .38 && !this.underwater) {
@@ -252,32 +327,33 @@ export class Radio {
     }
     this.landings = player.landings
     const speed = Math.min(1, player.v / 81)
-    jet.pitch.setTargetAtTime(540 + speed * 2850, t, .085)
-    jet.volume.setTargetAtTime(.28 * nitro, t, .043)
-    spool.pitch.setTargetAtTime(180 + 480 * speed + 210 * nitro, t, .16)
-    spool.volume.setTargetAtTime(.043 * nitro, t, .055)
+    follow(jet.pitch, 540 + speed * 2850, t, .085, 1)
+    follow(jet.volume, .28 * nitro, t, .043)
+    follow(spool.pitch, 180 + 480 * speed + 210 * nitro, t, .16, .15)
+    follow(spool.volume, .043 * nitro, t, .055)
     const load = (1 - player.brake) * (player.shift ? 0.12 : 1)
-    const enginePitch = [1, 1.24, .78][player.variant] || 1
-    engine.pitch.setTargetAtTime((player.rpm / 120 + (player.airborne ? 7 : 0)) * enginePitch, t, 0.037)
-    engine.volume.setTargetAtTime(0.06 + load * (0.076 + 0.053 * (player.boost || 0)), t, 0.04)
-    wind.pitch.setTargetAtTime(240 + 1130 * speed + 1100 * nitro, t, 0.15)
-    wind.volume.setTargetAtTime(0.18 * speed + (player.airborne ? .12 : 0), t, 0.13)
+    const enginePitch = enginePitches[player.variant] || 1
+    follow(engine.pitch, (player.rpm / 120 + (player.airborne ? 7 : 0)) * enginePitch, t, .037, .02)
+    follow(engine.volume, .06 + load * (.076 + .053 * (player.boost || 0)), t, .04)
+    follow(wind.pitch, 240 + 1130 * speed + 1100 * nitro, t, .15, .5)
+    follow(wind.volume, .18 * speed + (player.airborne ? .12 : 0), t, .13)
     const slip = player.slip != null
       ? Math.min(1.65, (2.9*Math.abs(player.slip)+.48*player.handbrake)*Math.min(1,player.v/17))
       : player.airborne ? 0 : player.steer ** 2 * speed + player.brake
-    tyres.pitch.setTargetAtTime(1250 + (player.slip != null ? 780 : 500) * slip, t, 0.09)
-    tyres.volume.setTargetAtTime(0.095 * slip, t, 0.07)
+    follow(tyres.pitch, 1250 + (player.slip != null ? 780 : 500) * slip, t, .09, .5)
+    follow(tyres.volume, .095 * slip, t, .07)
   }
 
-  pass() {
+  pass(prism = 0) {
     if (!this.g || !this.sfx) return
     const t = this.ctx.currentTime
     const { swish, bell } = this.g
     swish.pitch.setValueAtTime(1400, t)
     swish.pitch.exponentialRampToValueAtTime(265, t + 0.32)
     envelope(swish.volume, t, 0.26, 0.11, 0.05)
-    bell.pitch.setValueAtTime(hz(76), t)
-    bell.pitch.setValueAtTime(hz(83), t + 0.10)
+    const note = [76, 76, 79, 83][prism] ?? 76
+    bell.pitch.setValueAtTime(hz(note), t)
+    bell.pitch.setValueAtTime(hz(note + (prism === 3 ? 12 : 7)), t + 0.10)
     envelope(bell.volume, t, 0.05, 0.04)
     envelope(bell.volume, t + 0.10, 0.038, 0.14)
   }
