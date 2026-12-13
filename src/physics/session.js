@@ -1,13 +1,14 @@
 import { arcadeHeight } from '../arcade-track.js'
 import { initVehicle, stepVehicle } from './vehicle.js'
 import { getSetup, validateTuning } from './profiles.js'
-import { presetName, ruleset } from './version.js'
+import { createJudge } from './drift-score.js'
+import { firstRuleset, presetName, ruleset, rulesetFor } from './version.js'
 
 const fraction=value=>Number.isFinite(value)?Math.min(1,Math.max(0,value)):1
 
 // Only reconstruct configuration from the registry. Never hydrate executable
 // setup fields or torque tables from local storage or an incoming packet.
-export function configureDrive(race,preset,tuning,analog={}){
+export function configureDrive(race,preset,tuning,analog={},version=ruleset){
   if(presetName(preset)==='classic'||race.duel||race.match||race.trial||race.roads)return false
   const p=race.player
   const tune=validateTuning(tuning)
@@ -20,20 +21,21 @@ export function configureDrive(race,preset,tuning,analog={}){
   })
   if(!('empty' in p)){p.empty=false;p.tank=1}
   initVehicle(p)
+  if(version===ruleset && 'bestChain' in race)race.judge=createJudge(p)
   return true
 }
 
 export function driveConfig(race){
   if(!race.handling)return null
   const {speedAssist,lockAssist,counterAssist}=race.surface
-  return {version:ruleset,preset:race.handling,tune:race.tune,speedAssist,lockAssist,counterAssist}
+  return {version:rulesetFor(race),preset:race.handling,tune:race.tune,speedAssist,lockAssist,counterAssist}
 }
 export function restoreDrive(race,config){
-  if(config?.version!==ruleset||(config.tune!==null&&!validateTuning(config.tune)))return false
+  if(![firstRuleset,ruleset].includes(config?.version)||(config.tune!==null&&!validateTuning(config.tune)))return false
   for(const name of ['speedAssist','lockAssist','counterAssist']){
     if(fraction(config[name])!==config[name])return false
   }
-  return configureDrive(race,config.preset,config.tune,config)
+  return configureDrive(race,config.preset,config.tune,config,config.version) && config.version===rulesetFor(race)
 }
 
 export function driveArcade(race,dt,command){
@@ -54,7 +56,7 @@ export function driveCourse(race,dt,command){
 // and Race continue using their original, fixed rules.
 export function recordStore(saved,race){
   if(!race.handling)return saved
-  const key=ruleset+'-'+race.handling
+  const key=rulesetFor(race)+'-'+race.handling
   if(!saved.records||typeof saved.records!=='object'||Array.isArray(saved.records))saved.records={}
   const entry=saved.records[key]
   if(!entry||![entry.driftBest,entry.arcadeBest].every(n=>Number.isSafeInteger(n)&&n>=0)){

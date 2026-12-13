@@ -1,6 +1,7 @@
 import { placeGuest } from './open-ride.js'
 import { configureDrive, recordStore } from './physics/session.js'
-import { TickClock,stepSeconds,presetName,ruleset } from './physics/version.js'
+import { TickClock,stepSeconds,presetName,rulesetFor } from './physics/version.js'
+import { driftFeedback } from './physics/drift-score.js'
 import { telemetry } from './physics/telemetry.js'
 import { installAnalog } from './analog.js'
 import './analog.css'
@@ -150,6 +151,7 @@ function sync(){
   hud.classList.toggle('duel',!!match)
   hearts(race.player.lives,match?.rules.lives,saved.smooth,!!match&&!slide&&!wide&&playing())
   el('angleMeter').hidden=!slide
+  el('driftNote').hidden=!race.judge
   el('rival').hidden=!match
   if(match){
     el('rival').querySelector('i').className='pilot p'+match.friend.hero
@@ -676,6 +678,7 @@ function hud(){
   el('flow').classList.toggle('live',slide&&race.drifting)
   if(slide){
     text(streak,'×'+race.multiplier+(race.chain?'  +'+number(race.chain):''))
+    if(race.judge)text(el('driftNote'),splashUntil>race.time&&!saved.smooth?'':driftFeedback(race))
     text(el('angleMeter').firstElementChild,Math.round(Math.abs(p.slip)*180/Math.PI)+'°')
     el('angleMeter').querySelector('em').style.transform='translateX('+Math.max(-67,Math.min(67,90*p.slip))+'px)'
   }else if(wide&&race.combo){
@@ -695,7 +698,7 @@ function hud(){
     return
   }
   if(slide){
-    hint.hidden=race.time>4.5||splashUntil>race.time
+    hint.hidden=race.time>4.5||splashUntil>race.time||!!driftFeedback(race)
     if(!hint.hidden)text(hint,race.time<2.1?'Switchback  ·  First bend right  ›':!coarse?'Turn in  ·  Tap Space  ·  Add gas':control()==='thumb'&&!race.handling?'Turn in  ·  Flick down, then up for gas':'Turn in  ·  Tap E-brake, then Gas')
     return
   }
@@ -762,13 +765,14 @@ async function start(){
   el('start').disabled=false
   // Read-only counters for smoke tests and on-device diagnostics.
   window.highwayReport=()=>({...world.report(),phase,view:saved.view,motion,lost,
-    handling:race.handling||'classic',selection:saved.handling,ruleset:race.handling?ruleset:'classic',
+    handling:race.handling||'classic',selection:saved.handling,ruleset:race.handling?rulesetFor(race):'classic',
     physics:telemetry(race.player),ticks:clock.ticks,interruptions:clock.interruptions,
     setup:race.setup?{name:race.setup.name,preset:race.tune?.preset??'street',grip:race.setup.grip,finalDrive:race.setup.finalDrive}:null,
     metres:race.player.s,x:race.player.x,speed:race.player.v,steer:race.player.steer,flow,air:race.player.airY,jumps:race.player.landings,nitro:race.player.nitro,
     tank:race.player.tank,control:control(),variant:saved.variant,tune:{...saved.tunes[saved.variant]},wet:depthAt(race.player.s,underwater()),world:worldName(worldAt(race.player.s,underwater())),
     openLAN:!!race.openLAN,trial:!!race.trial,ghost:!!race.ghost,drivers:race.match?2+(race.match.extras?.length??0):1,
     arcade:arcade(),assisted,track:saved.track,dashboard:saved.dashboard,lookBack:!!race.lookBack,warps:race.warps??0,skipped:race.skipped??0,controlSize:saved.controlSize,arcadeBest:recordStore(saved,race).arcadeBest,prisms:race.prisms,triples:race.triples,
+    judge:race.judge?{...race.judge,feedback:driftFeedback(race),chain:race.chain,multiplier:race.multiplier}:null,
     drift:drift(),score:race.score,slip:race.player.slip,hits:drift()?race.hits:race.player.hits,duel:!!race.match,
     lives:race.player.lives,shield:race.player.invulnerable,peer:race.match?.friend.nick,remote:race.match?.remoteDistance,
     remoteSpeed:race.match?.previous?.car.v??0,remoteX:race.match?.remote.x,

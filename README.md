@@ -91,7 +91,9 @@ Tap the world name to cycle through **Sunset Isles**, **Neon Deep** and the sunk
 
 The cockpit wheel and the visible front wheels share a damped steering animation. During countersteer the animation follows the slide and the inside wheel turns more sharply. **Low motion** removes the extra visual travel.
 
-**Drift** takes you to the 1.68 km Switchback course. Steer into the first right-hander, tap the handbrake, then add gas to hold the slide. Countersteer to catch the rear. Link opposite turns within 1.55 seconds to build up to a 5× multiplier. A wall hit breaks the chain and costs speed. Keep driving.
+**Drift** takes you to the 1.68 km Switchback course. Steer into the first right-hander, tap the handbrake, then add gas to hold the slide. Countersteer to catch the rear. Link opposite turns within 1.55 seconds in Classic to build up to a 5× multiplier. A wall hit breaks the chain and costs speed. Keep driving.
+
+**Sport and Pro** use [Drift scoring 2.0](docs/DRIFT-SCORING.md). Slide smoothly through the inside of a turn, hold the angle and reverse your steering for the next bend. Watch the angle gauge for clip zones, transitions and clean sectors. A 1.6 second grace window keeps the chain alive between slides. Older saves retain their scoring and records.
 
 ![A slide on Switchback](docs/drift.webp)
 

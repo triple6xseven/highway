@@ -1,5 +1,6 @@
 import { driveCourse } from './physics/session.js'
 import { settleImpact } from './physics/collision.js'
+import { scoreDrift } from './physics/drift-score.js'
 import { curvatureAt } from './drift-track.js'
 
 // All angles are radians, positive to the right. The velocity heading and
@@ -146,6 +147,7 @@ export class Drift {
   }
 
   award(dt) {
+    if(this.judge)return scoreDrift(this,dt)
     const p = this.player
     const slip = Math.abs(p.slip)
     const sign = Math.sign(p.slip)

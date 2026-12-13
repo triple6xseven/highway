@@ -1,4 +1,5 @@
 import { driveConfig, restoreDrive } from './physics/session.js'
+import { validJudge } from './physics/drift-score.js'
 import { versions } from './physics/version.js'
 import { Race } from './race.js'
 import { Drift } from './drift.js'
@@ -158,6 +159,7 @@ export function restoreCheckpoint(json) {
     else if (mode === 'arcade') validateArcade(race, state)
     else requireValid(!state.bots.length && !state.traffic.length && !state.ramps.length &&
       integer(state.multiplier, 1, 5) && state.score === Math.floor(state.points))
+    if(race.judge)requireValid(validJudge(state))
     Object.assign(race, state)
     if (matchSlot) race.match = null
     return { race, extra }
