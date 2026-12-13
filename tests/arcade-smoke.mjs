@@ -36,7 +36,7 @@ try{
   await shot('portrait')
   assert.equal(await page.locator('#roster .roster-you em').textContent(),'Parked')
   await page.locator('#roster .roster-you').tap()
-  assert(await page.locator('#roster').isHidden())
+  await page.locator('#roster').waitFor({state:'hidden',timeout:2000})
   assert(await page.evaluate(()=>{
     const hud=document.querySelector('#hud')
     const events=[new MouseEvent('dblclick',{bubbles:true,cancelable:true}),
@@ -77,7 +77,7 @@ try{
   assert(after.score>0&&after.arcadeBest>=after.score)
   assert(await page.locator('#roster').isHidden())
   await tap('rosterToggle')
-  assert(await page.locator('#roster').isVisible())
+  await page.locator('#roster').waitFor({state:'visible',timeout:2000})
   await page.keyboard.press('f')
   await page.waitForFunction(()=>highwayReport().assisted&&highwayReport().speed>12)
   await tap('switchView')
@@ -126,7 +126,7 @@ try{
   await page.waitForFunction(s=>highwayReport().metres>s,seeded.player.s+30)
   assert.equal(await crashed.locator('b').textContent(),finalDistance)
   await crashed.tap()
-  assert(await page.locator('#roster').isHidden())
+  await page.locator('#roster').waitFor({state:'hidden',timeout:2000})
   assert.deepEqual(issues,[])
   console.log(engine,'Arcade, roster, manual stop, assists, retry, Classic and Afterglow, saved progress passed',url)
 }finally{await browser.close()}

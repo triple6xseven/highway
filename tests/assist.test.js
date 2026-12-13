@@ -55,6 +55,25 @@ test('manual steering, nitro and braking take priority in Arcade',()=>{
   assert.deepEqual(brake,{...idle(),brake:true})
 })
 
+test('Auto avoids a parked player when collisions are on and leaves ghost cars alone',()=>{
+  for(const collisions of [true,false]){
+    const race=new Arcade(17,0,{seat:0,traffic:false,collisions})
+    const car={s:80,v:0,x:race.player.x}
+    race.match={contact:collisions?{}:null,previous:{car}}
+    let clearance=Infinity
+    for(let frame=0;frame<6*60;frame++){
+      const state=idle()
+      assist(race,state,true,false)
+      race.step(1/120,state)
+      race.step(1/120,state)
+      if(Math.abs(race.player.s-car.s)<5)clearance=Math.min(clearance,Math.abs(race.player.x-car.x))
+    }
+    assert(race.player.s>car.s+20)
+    assert(collisions?clearance>2.2:clearance<.1)
+    assert.equal(race.traffic.length,0)
+  }
+})
+
 test('the Arcade pilot brakes when a full row blocks the road',()=>{
   const race=new Arcade()
   race.player.v=42

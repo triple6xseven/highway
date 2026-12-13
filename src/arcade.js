@@ -1,4 +1,4 @@
-import { arcadeHeight } from './arcade-track.js'
+import { arcadeHeight,gravity } from './arcade-track.js'
 
 // Distances and velocities are measured in metres and seconds. Positive x
 // and yaw point right, independently of the bend under the car.
@@ -13,7 +13,6 @@ const gears = [16,25,35,47,62,81]
 const clamp = (x,lo,hi) => Math.min(hi,Math.max(lo,x))
 const damp = (x,to,k,dt) => x + (to-x)*(1-Math.exp(-k*dt))
 const idle = {}
-const gravity = 21
 
 function sample(seed,key){
   let x=seed^Math.imul(key+1,0x9e3779b9)
@@ -203,20 +202,93 @@ function moveTraffic(race,dt){
     c.v+=clamp(target-c.v,-10*dt,4*dt)
     c.v=Math.min(c.v,Math.max(0,nearest+(gap-6)/dt))
     c.s+=c.v*dt
-    // Ambient drivers also ride the ramps instead of clipping the decks.
-    c.airY=c.airPitch=0
-    for(const ramp of ramps){
-      if(ramp.x!==lanes[c.lane])continue
-      const past=c.s-ramp.s
-      if(past< -ramp.length||past>35)continue
-      if(past<0){
-        c.airY=ramp.height*(1+past/ramp.length)
-        c.airPitch=.117
-      }else{
-        const t=past/Math.max(c.v,8)
-        c.airY=Math.max(0,ramp.height+4.4*t-.5*gravity*t*t)
-        if(c.airY)c.airPitch=.11-.48*t
+    poseTraffic(c,ramps)
+  }
+}
+
+function poseTraffic(c,ramps){
+  c.airY=c.airPitch=0
+  for(const ramp of ramps){
+    if(Math.abs(ramp.x-c.x)>1.65)continue
+    const past=c.s-ramp.s
+    if(past< -ramp.length||past>35)continue
+    if(past<0){
+      c.airY=ramp.height*(1+past/ramp.length)
+      c.airPitch=.117
+    }else{
+      const t=past/Math.max(c.v,8)
+      c.airY=Math.max(0,ramp.height+4.4*t-.5*gravity*t*t)
+      if(c.airY)c.airPitch=.11-.48*t
+    }
+  }
+}
+
+// Compress the eight streams around one or two stationary drivers. Assign
+// lanes left/between/right in road order, preserving clearance at the rails.
+function bypass(lane,a,b=a){
+  const left=Math.min(a.x,b.x),right=Math.max(a.x,b.x)
+  const gap=2.55,edge=14.7
+  const maxLeft=Math.max(0,Math.floor((left+edge)/gap))
+  const maxRight=Math.max(0,Math.floor((edge-right)/gap))
+  const maxMiddle=Math.max(0,Math.floor((right-left)/gap)-1)
+  const middle=clamp(Math.round((right-left)/3.8),Math.max(0,8-maxLeft-maxRight),maxMiddle)
+  const count=clamp(Math.round(4+(left+right)/7.6-middle*.5),
+    Math.max(0,8-middle-maxRight),Math.min(8-middle,maxLeft))
+  const x=lanes[lane]
+  if(lane<count)return Math.min(x,left-(count-lane)*gap)
+  if(lane<count+middle)return clamp(x,left+(lane-count+1)*gap,right-(count+middle-lane)*gap)
+  return Math.max(x,right+(lane-count-middle+1)*gap)
+}
+
+function diversion(driver,s){
+  const u=clamp((37-Math.abs(s-driver.s))/29,0,1)
+  return u*u*(3-2*u)*clamp((12-driver.v)/8,0,1)
+}
+
+const grid=[{s:0,v:0,x:-1.9},{s:0,v:0,x:1.9}]
+
+// Index a moving grid in world coordinates. The same ordinal always maps to
+// the same slot (and paint) on both phones, even after long stops or gaps.
+// The local driver only determines which five ordinals in each lane to draw.
+function sharedTraffic(race){
+  const {traffic,seed,time,player:p,ramps}=race
+  if(!traffic.length)return
+  const remote=race.match?.previous?.car??(p.s===0?grid[race.duel.seat===1?0:1]:null)
+  const a=p.v<12?p:null,b=remote?.v<12?remote:null
+  const paired=a&&b&&Math.abs(a.s-b.s)<42
+  for(let lane=0;lane<8;lane++){
+    const middle=lane===3||lane===4
+    const phase=sample(seed+94,lane)
+    const speed=pace[lane]+sample(seed+23,lane)*4-2
+    const origin=(middle?48+phase*6:35+phase*18)+speed*time
+    const first=Math.ceil((p.s-origin-50)/82)||0
+    const centre=lanes[lane]
+    const local=a?bypass(lane,a)-centre:0
+    const other=b?bypass(lane,b)-centre:0
+    const both=paired?bypass(lane,a,b)-centre:0
+    for(let n=first;n<first+5;n++){
+      const c=traffic[5*lane+((n%5+5)%5)]
+      if(c.generation!==n){
+        const key=8*n+lane
+        c.generation=n
+        // A wider opening in the two start lanes keeps the first jumps clear.
+        c.offset=middle&&n===0?31:middle&&n===-1?-24:sample(seed,key)*26-13
+        c.centre=centre+(sample(seed+91,key)-.5)*.24
+        c.passed=c.over=c.yielding=c.seen=false
+        c.closest=20
       }
+      c.s=origin+n*82+c.offset
+      c.v=c.speed=speed
+      const u=a?diversion(a,c.s):0,v=b?diversion(b,c.s):0
+      c.x=c.centre+(paired?both*Math.max(u,v):(local*u+other*v)/Math.max(1,u+v))
+      c.brake=0
+      poseTraffic(c,ramps)
+      // Cars coming from behind yield until clear. A phone can briefly
+      // disagree on a lane change without charging another crash on restart.
+      const dz=c.s-p.s
+      if(dz>0)c.seen=true
+      if(Math.abs(dz)>6)c.yielding=false
+      else if((dz< -1.6&&p.v<=c.v)||p.v<4)c.yielding=true
     }
   }
 }
@@ -229,7 +301,7 @@ function touches(dx,dz,c,s){
 }
 
 export class Arcade {
-  constructor(seed=1,variant=0){
+  constructor(seed=1,variant=0,duel=null){
     this.seed=seed
     this.time=this.score=this.hits=this.lastAward=0
     this.lastMove=''
@@ -249,6 +321,16 @@ export class Arcade {
       recovery:0,crestLoad:0,hits:0,impact:0,impactSpeed:0,invulnerable:0,
       passes:0,closePasses:0
     }
+    if(duel){
+      this.duel=duel
+      if(duel.seat===1)this.player.x=1.9
+      this.updateRamps()
+      if(duel.traffic!==false){
+        for(let id=0;id<40;id++)this.traffic.push({id,lane:Math.floor(id/5)})
+        sharedTraffic(this)
+      }
+      return
+    }
     for(let lane=0;lane<8;lane++){
       const first=lane===3?125:31+sample(seed,lane+94)*64
       for(let j=0;j<5;j++){
@@ -262,11 +344,16 @@ export class Arcade {
 
   updateRamps(){
     const s=this.player.s
-    if(this.ramps.length&&this.ramps[0].s<s-42)this.ramps.shift()
-    while(this.nextRamp<s+358){
+    const behind=s-(this.duel?100:42)
+    while(this.ramps.length&&this.ramps[0].s<behind)this.ramps.shift()
+    while(this.nextRamp<s+(this.duel?405:358)){
       const id=this.rampId++
       const lane=id===0?3:Math.floor(sample(this.seed,103+id)*8)
-      this.ramps.push({id,s:this.nextRamp,x:lanes[lane],v:0,truck:false,height:1.15,length:9})
+      if(this.nextRamp>=behind){
+        const ramp={id,s:this.nextRamp,x:lanes[lane],v:0,truck:false,height:1.15,length:9}
+        this.ramps.push(ramp)
+        if(this.duel&&id===0)this.ramps.push({...ramp,id:-1,x:1.9})
+      }
       this.nextRamp+=168+sample(this.seed,id+182)*80
     }
   }
@@ -332,7 +419,8 @@ export class Arcade {
     const slope=drive(p,dt,input)
     this.updateRamps()
     jump(p,dt,this.ramps,slope)
-    moveTraffic(this,dt)
+    if(this.duel)sharedTraffic(this)
+    else moveTraffic(this,dt)
     const c=Math.cos(p.yaw),s=Math.sin(p.yaw)
     const extent=.94*c+2.11*Math.abs(s)
     if(Math.abs(p.x)+extent>=16){
@@ -354,14 +442,15 @@ export class Arcade {
         if(p.invulnerable)car.passed=true
         else if(p.airY>car.airY+1.2)car.over=true
         else if(car.airY<p.airY+1.2){
-          if(touches(dx,dz,c,s)&&(dz> -1.6||p.v>car.v)&&p.v>1){
+          if(!car.yielding&&touches(dx,dz,c,s)&&(dz> -1.6||p.v>car.v)&&p.v>1){
             this.impact(dx>0?-1:1,'traffic')
             car.passed=true
+            if(this.duel)car.yielding=true
           }
           if(!car.passed)car.closest=Math.min(car.closest,Math.abs(dx))
         }
       }
-      if(!car.passed&&dz<=-4.4&&p.v>car.v){
+      if(!car.passed&&dz<=-4.4&&p.v>car.v&&(!this.duel||car.seen)){
         car.passed=true
         if(p.invulnerable||Math.abs(dx)>6.5)continue
         const aerial=car.over&&Math.abs(dx)<2.8

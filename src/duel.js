@@ -1,5 +1,7 @@
-// Both phones simulate the same traffic. The other car is a non-contact
-// challenger, so a late network packet can never cause a collision.
+// Races and drift duels use non-contact rivals. Free rides can opt into
+// host-resolved impacts, with a separate packet from the rendered poses.
+import { predictLift } from './arcade-track.js'
+import { RideContact } from './ride-contact.js'
 import { courseLength } from './drift-track.js'
 import { models,paints,rims } from './garage.js'
 
@@ -13,32 +15,46 @@ export function profile(data){
 }
 
 export function matchRules(data){
-  return {abyss:data?.abyss==='crown'?'crown':data?.abyss===true,lives:data?.lives===1?1:3,
-    traffic:data?.traffic!==false,length:[1000,3000,0,-1].includes(data?.length)?data.length:1000}
+  const length=[1000,3000,0,-1,-2].includes(data?.length)?data.length:1000
+  const rules={abyss:data?.abyss==='crown'?'crown':data?.abyss===true,lives:data?.lives===1?1:3,
+    traffic:data?.traffic!==false,length}
+  if(length===-2)rules.collisions=data.collisions===true
+  return rules
 }
 export const number=n=>Math.floor(n).toLocaleString('en-US')
 export const metric=(n,drift)=>number(n)+(drift?' pts':' m')
 const keys={s:[0,1e8],x:[-8,8],v:[0,85],vx:[-20,20],yaw:[-1.6,1.6],steer:[-1,1],
   airY:[0,9],airPitch:[-.65,.65],pitch:[-.5,.5],roll:[-.6,.6],brake:[0,1],nitro:[0,1],
   invulnerable:[0,3],lives:[0,3],impact:[0,1],slip:[-.8,.8]}
-function pose(p){
+function pose(p,arcade=false){
   const o={}
   for(const [k,range] of Object.entries(keys))o[k]=Math.round(limit(p?.[k]??0,...range)*1000)*.001
-  o.s=limit(p?.s,0,1e8)
+  if(arcade){
+    o.x=limit(p?.x,-15.1,15.1)
+    o.yaw=limit(p?.yaw,-1.2,1.2)
+    if(p?.airborne===true&&Number.isFinite(p.airV)){
+      o.airborne=true
+      o.airV=limit(p.airV,-80,80)
+    }
+  }
+  o.s=limit(p?.s,0,arcade?1e12:1e8)
   return o
 }
 
 export class Duel {
-  constructor(id,rules,host,friend,goAt,send,onFinish){
+  constructor(id,rules,host,friend,goAt,send,onFinish,latency=()=>0){
     this.id=id
     this.rules=matchRules(rules)
-    this.drift=rules.length===-1
+    this.drift=this.rules.length===-1
+    this.arcade=this.rules.length===-2
+    this.latency=latency
+    if(this.rules.collisions)this.contact=new RideContact()
     this.host=host
     this.friend=friend
     this.goAt=goAt
     this.send=send
     this.onFinish=onFinish
-    this.remote={...pose({v:this.drift?22:31.5,x:host?1.9:-1.9,lives:rules.lives}),alive:true}
+    this.remote={...pose({v:this.arcade?0:this.drift?22:31.5,x:host?1.9:-1.9,lives:rules.lives}),alive:true}
     this.previous=null
     this.lastSend=-1e6
     this.remoteDistance=0
@@ -49,23 +65,36 @@ export class Duel {
 
   update(race,dt,now){
     const p=race.player
-    if(this.finished)return
+    if(this.finished||this.paused)return
     if(this.previous){
       const o=this.previous
-      const t=o.done?0:Math.min(.12,Math.max(0,(now-this.lastReceived)*.001))
-      const weight=1-Math.exp(-dt*22)
+      const age=Math.max(0,(now-this.lastReceived)*.001)
+      if(this.arcade&&!this.host&&age<.22){
+        // Keep the shared traffic timeline aligned across different display
+        // rates. Slew gradually, never change the distance either car earned.
+        const clock=o.time*.001+age+limit(this.latency(),0,200)*.0005
+        const error=clock-race.time
+        if(Math.abs(error)>.008)race.time+=limit(error*.12,-dt*.15,dt*.15)
+      }
+      const t=o.done?0:Math.min(.12,this.arcade?Math.max(0,race.time-o.time*.001):age)
+      const weight=1-Math.exp(-dt*(this.arcade?29:22))
+      if(this.arcade&&age<.12){
+        this.remote.s+=this.remote.v*dt
+        this.remote.x+=this.remote.vx*dt
+      }
       for(const key of Object.keys(keys)){
-        const target=o.car[key]+(key==='s'?o.car.v*t:key==='x'?o.car.vx*t:0)
+        const target=key==='airY'&&this.arcade?predictLift(o.car,t):
+          o.car[key]+(key==='s'?o.car.v*t:key==='x'?o.car.vx*t:0)
         this.remote[key]+=(target-this.remote[key])*weight
       }
       this.remote.alive=o.alive
     }
     const distance=this.drift?courseLength:this.rules.length
-    const done=!p.alive || (distance>0 && p.s>=distance)
+    const done=!this.arcade&&(!p.alive || (distance>0 && p.s>=distance))
     const value=this.drift?race.score:Math.floor(p.s)
     const state={value,done,alive:p.alive,time:Math.round(race.time*1000)}
     if(!this.mine?.done && (done||now-this.lastSend>=40)){
-      if(this.send({type:'state',id:this.id,...state,car:pose(p)})){
+      if(this.send({type:'state',id:this.id,...state,car:pose(p,this.arcade)})){
         this.lastSend=now
         this.mine=state
       }
@@ -75,15 +104,19 @@ export class Duel {
 
   receive(o){
     if(o.id!==this.id||this.finished)return
-    if(o.type==='result'&&!this.host&&Number.isInteger(o.winner)&&[-1,0,1].includes(o.winner)){
+    if(o.type==='bump'&&this.contact&&!this.host){
+      this.contact.receive(o)
+      return
+    }
+    if(o.type==='result'&&!this.arcade&&!this.host&&Number.isInteger(o.winner)&&[-1,0,1].includes(o.winner)){
       this.finished=true
       this.onFinish(o.winner===-1?-1:1-o.winner,limit(o.away,0,1e8),limit(o.home,0,1e8))
       return
     }
     if(o.type!=='state'||this.theirs?.done||!o.car||!Number.isFinite(o.time)||o.time<(this.theirs?.time??0))return
-    const car=pose(o.car)
+    const car=pose(o.car,this.arcade)
     const value=this.drift?limit(o.value,0,1e8):Math.floor(car.s)
-    this.theirs={value,done:o.done===true,alive:o.alive===true,time:limit(o.time,0,1e9)}
+    this.theirs={value,done:!this.arcade&&o.done===true,alive:this.arcade||o.alive===true,time:limit(o.time,0,this.arcade?1e15:1e9)}
     this.previous={...this.theirs,car}
     this.remoteDistance=car.s
     this.lastReceived=performance.now()
@@ -91,7 +124,7 @@ export class Duel {
   }
 
   check(){
-    if(!this.host||this.finished||!this.mine||!this.theirs)return
+    if(this.arcade||!this.host||this.finished||!this.mine||!this.theirs)return
     const a=this.mine,b=this.theirs
     let winner=-1
     if(this.drift){

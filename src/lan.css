@@ -20,6 +20,7 @@
 #room #lanControls small {font-size:11px;letter-spacing:.015em;margin:2px 0 0;color:#d4cbeb;text-transform:none}
 #room #lanHost {flex:0 0 37%}
 #nearbyRooms {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),1fr));gap:7px}
+#nearbyRooms:has(.arcade) {grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
 #room .nearbyDriver {
   margin-top:9px;text-align:left;display:grid;grid-template-columns:auto minmax(0,1fr) auto;
   background:linear-gradient(110deg,#30184c,#191636 70%,#2f1654);padding:7px 10px;
@@ -30,6 +31,7 @@
 .nearbyDriver b {grid-column:3;color:var(--mint);font-style:italic;letter-spacing:.02em;text-transform:uppercase}
 .nearbyDriver strong,.nearbyDriver span {grid-column:2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;unicode-bidi:isolate}
 .nearbyDriver span {color:#edd3ff;font-size:12px}
+.nearbyDriver.arcade span {white-space:pre-line;line-height:1.35}
 .nearbyDriver strong {font-size:15px}
 #lanWait {text-align:center;max-width:378px;margin:auto;padding:20px 10px}
 #lanWait h2 {font-size:clamp(23px,3.8vw,33px);overflow-wrap:anywhere}

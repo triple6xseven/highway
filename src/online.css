@@ -23,10 +23,11 @@
 #roomCar strong,#opponent strong { display:block; font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
 #roomCar span,#opponent span { color:#d5d1ef;display:block;font-size:12px;font-weight:500;white-space:normal }
 #roomCar span:before,#opponent span:before { content:'';background:var(--alloy);display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px }
-#room #format {gap:5px}
-#room #format button {padding:0 6px;font-size:13px}
+#room #format {display:grid;grid-template-columns:1fr 1fr 1.24fr 1fr 1.22fr;gap:4px}
+#room #format button {padding:0 2px;font-size:13px;min-width:0}
 #room #stage,#room #raceRules button {display:flex;justify-content:space-between;align-items:center;margin-top:9px;min-width:0;width:100%;font-size:13px}
-#room #stage b,#traffic b {color:var(--mint)}
+#room #stage b,#traffic b,#collisions b {color:var(--mint)}
+#raceRules [aria-pressed=false] b {color:#dfd3f2}
 #lives b {color:#ff548e;text-shadow:0 0 7px #ff288e}
 #room #ruleHint {font-size:13px;margin:12px 0 0;color:#ddd5f7}
 #room #network {font-size:14px;color:#8efbf2;margin-top:14px}
@@ -83,6 +84,11 @@
   #room #nick {height:37px}
   #room label,#room small {margin-bottom:4px}
   #room #roomTitle {margin-bottom:4px}
-  #room #format button {font-size:12px;padding:0 4px}
+  #room #format button {font-size:12px}
   #room .club {gap:14px}
+}
+@media(max-width:370px), (orientation:landscape) and (max-width:620px){
+  #room #format {gap:3px}
+  #room #format button {font-size:11px;padding:0}
+  #room #raceRules button {font-size:12px;padding:0 7px}
 }

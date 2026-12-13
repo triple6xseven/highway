@@ -1,5 +1,14 @@
 // Position along the road in metres. The same profile feeds the vehicle
 // and the renderer so suspension loads match the crests visible ahead.
+export const gravity=21
 export function arcadeHeight(s){
   return 8.6*Math.sin(s*.018-.6)+4.9*Math.sin(s*.033+.7)+12*Math.cos(s*.0087)
+}
+
+// airV is vertical speed in the world. The clearance underneath the car
+// also changes with the road height as it travels over a crest.
+export function predictLift(car,lead){
+  if(!lead||!Number.isFinite(car.airV))return car.airY
+  const rise=car.airV*lead-.5*gravity*lead*lead
+  return Math.max(0,car.airY+rise+arcadeHeight(car.s)-arcadeHeight(car.s+car.v*lead))
 }

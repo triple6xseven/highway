@@ -11,10 +11,11 @@ import './lan.css'
 const get=id=>document.getElementById(id)
 const random=()=>crypto.getRandomValues(new Uint32Array(1))[0]
 const hex=n=>'#'+n.toString(16).padStart(6,'0')
+const updateArcade='Update both games for Arcade.'
 const badge=(i)=>`<i class="pilot p${i}" aria-hidden="true"></i>`
 const markup=`
 <div id="lobby">
-  <div class="heading"><h2>Online <em>1 vs 1</em></h2>
+  <div class="heading"><h2>Online <em id="roomMode">1 vs 1</em></h2>
     <button class="round" id="quitOnline" aria-label="Leave room"><svg><use href="#i-close"/></svg></button>
   </div>
   <div class="club">
@@ -31,11 +32,13 @@ const markup=`
       <div id="format" class="group">
         <button data-len="1000">1 km</button><button data-len="3000">3 km</button>
         <button data-len="0">Last car</button><button data-len="-1">Drift</button>
+        <button data-len="-2">Arcade</button>
       </div>
       <button id="stage">World <b></b></button>
       <div id="raceRules">
         <button id="lives">Lives <b></b></button>
         <button id="traffic">Traffic <b></b></button>
+        <button id="collisions" hidden>Collisions <b></b></button>
       </div>
       <p id="ruleHint"></p>
     </div>
@@ -94,12 +97,14 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
   let method=navigator.onLine===false?'qr':'lan'
   let discovery=null
   nick.value=saved.nick||'Driver '+String(random()%900+100)
-  let peer=null,friend=null,host=true,clean=null,ready=false,match=null,inside=false
+  let peer=null,friend=null,friendArcade=false,host=true,clean=null,ready=false,match=null,inside=false
   let rules=matchRules(saved.rules||{abyss:saved.abyss})
   let ping=0,timer,rtt=0,offset=0
   let revision=0,pending=null,lastRx=0,alarm
   const send=message=>peer?.send(message)===true
   const me=()=>profile({nick:nick.value,hero:saved.hero,variant:saved.variant,...saved.tunes[saved.variant]})
+  const sendProfile=()=>send({type:'profile',arcade:true,data:me()})
+  const incompatible=()=>!!friend&&rules.length===-2&&!friendArcade
   function paintCard(el,who){
     const paint=paints[who.paint],rim=rims[who.rim]
     el.style.setProperty('--coat',hex(paint[1]))
@@ -118,16 +123,26 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
       get('opponent').querySelector('i').className='pilot p'+friend.hero
       paintCard(get('opponent'),friend)
     }
-    const drift=rules.length===-1
+    const drift=rules.length===-1,arcade=rules.length===-2
+    const locked=!host||pending!==null
+    get('roomMode').textContent=arcade?'Free ride':'1 vs 1'
     get('raceRules').hidden=drift
-    get('ruleBox').inert=!host||pending!==null
+    get('ruleBox').inert=locked
     get('roomTitle').textContent=connected?(host?'Your rules':'Host rules'):'Room rules'
     for(const b of get('format').children)b.setAttribute('aria-pressed',String(rules.length===+b.dataset.len))
     get('stage').querySelector('b').textContent=worldName(rules.abyss)
-    get('lives').querySelector('b').textContent=rules.lives===3?'♥ ♥ ♥':'♥'
-    get('traffic').querySelector('b').textContent=rules.traffic?'On':'Off'
-    get('traffic').disabled=!rules.length
-    get('ruleHint').textContent=drift?'Switchback · One lap. Most drift points wins. Wall hits break your chain.':
+    get('lives').hidden=arcade
+    get('lives').querySelector('b').textContent=arcade?'':rules.lives===3?'♥ ♥ ♥':'♥'
+    get('collisions').hidden=!arcade
+    for(const id of ['traffic','collisions']){
+      const button=get(id)
+      button.querySelector('b').textContent=rules[id]?'On':'Off'
+      button.setAttribute('aria-pressed',String(!!rules[id]))
+      button.disabled=locked||(id==='traffic'?!rules.length:!arcade)
+    }
+    get('ruleHint').textContent=incompatible()?updateArcade:
+      arcade?'Eight lanes · Unlimited hits. '+(rules.collisions?'You can bump each other.':'You pass through each other.'):
+      drift?'Switchback · One lap. Most drift points wins. Wall hits break your chain.':
       (rules.length?'First across the line wins.':'Last car · Outdistance your friend.')+' Cars can pass through each other.'
     get('methods').hidden=connected
     const lan=method==='lan'
@@ -137,20 +152,27 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
     get('connectInfo').hidden=!connected&&lan
     code.hidden=method!=='code'
     get('matchActions').hidden=!connected
-    get('readyRace').disabled=pending!==null||host&&!ready
-    get('readyRace').textContent=pending!==null?'Syncing…':host?(ready?'Start duel':'Waiting…'):ready?'Unready':'Ready'
+    get('readyRace').disabled=pending!==null||host&&!ready||incompatible()
+    const action=arcade?'Start ride':'Start duel'
+    get('readyRace').textContent=pending!==null?'Syncing…':host?(ready?action:'Waiting…'):ready?'Unready':'Ready'
     get('roomCar').disabled=nick.disabled=get('heroes').inert=pending!==null||ready&&!host
-    if(connected)status((lan?'LAN · ':'Connected · ')+(rtt?Math.round(rtt)+' ms · ':'')+(host?(ready?'Rival ready':'Waiting for your rival'):ready?'Waiting for the host':'Tap Ready to race'))
+    if(connected){
+      const driver=arcade?'friend':'rival'
+      const hint=host?(ready?(arcade?'Friend ready':'Rival ready'):'Waiting for your '+driver):
+        ready?'Waiting for the host':arcade?'Tap Ready to ride':'Tap Ready to race'
+      status((lan?'LAN · ':'Connected · ')+(rtt?Math.round(rtt)+' ms · ':'')+hint)
+    }
     else if(!lan)status(method==='code'?'Pick a shared code or leave it blank to create one. Uses PeerJS online.':'Same Wi-Fi or hotspot. Exchange two QR codes without a room service.')
   }
   function update(){
     saved.nick=nick.value
     save()
-    if(friend)send({type:'profile',data:me()})
+    if(friend)sendProfile()
     draw()
   }
   function edit(data){
-    if(!host||match)return
+    if(!host||match||pending!==null)return
+    if(data.length===-2&&friend&&!friendArcade){notify(updateArcade);return}
     rules=matchRules({...rules,...data})
     if(rules.length===0)rules.traffic=true
     saved.rules=rules
@@ -183,6 +205,7 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
     peer=null
     const inGame=!!match
     friend=match=null
+    friendArcade=false
     ready=false
     host=true
     rtt=offset=0
@@ -204,7 +227,7 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
     clearTimeout(alarm)
     pending=null
     ready=false
-    match=new Duel(id,rules,host,friend,at,send,finish)
+    match=new Duel(id,rules,host,friend,at,send,finish,()=>rtt)
     launch(match)
   }
   function standDown(){
@@ -233,7 +256,9 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
     }
     if(m.type==='profile'&&!match){
       friend=profile(m.data)
-      draw()
+      friendArcade=m.arcade===true
+      if(incompatible())standDown()
+      else draw()
       return
     }
     if(!friend)return
@@ -243,14 +268,14 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
       ready=false
       draw()
     }else if(m.type==='ready'&&host&&!match&&revision===m.revision){
-      ready=m.yes===true
+      ready=m.yes===true&&!incompatible()
       if(!ready&&pending!==null)standDown()
       draw()
     }else if(m.type==='cancel'&&!match&&m.id===pending){
       pending=null
       standDown()
     }else if(m.type==='prepare'&&!host&&!match&&Number.isInteger(m.id)){
-      if(!ready||revision!==m.revision||!inside||!available()){
+      if(!ready||incompatible()||revision!==m.revision||!inside||!available()){
         send({type:'cancel',id:m.id})
         return
       }
@@ -290,7 +315,7 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
       onOpen(){
         if(peer!==link)return
         teardown()
-        send({type:'profile',data:me()})
+        sendProfile()
         if(host)send({type:'rules',data:rules,revision})
         lastRx=performance.now()
         function check(){
@@ -369,11 +394,14 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
     const buttons=list.map(({info,join})=>{
       const who=profile(info.driver)
       const mode=matchRules(info.rules)
-      const format=mode.length===-1?'Drift':mode.length?mode.length/1000+' km':'Last car'
+      const arcade=mode.length===-2
+      const format=arcade?'Arcade':mode.length===-1?'Drift':mode.length?mode.length/1000+' km':'Last car'
+      const detail=arcade?'\nTraffic '+(mode.traffic?'on':'off')+' · Collisions '+(mode.collisions?'on':'off'):''
       const button=document.createElement('button')
       button.className='nearbyDriver'
+      button.classList.toggle('arcade',arcade)
       button.innerHTML='<i class="pilot"></i><strong></strong><span></span><b>Join ›</b>'
-      showDriver(button,who,format+' · '+worldName(mode.abyss))
+      showDriver(button,who,format+' · '+worldName(mode.abyss)+detail)
       button.onclick=()=>{
         if(!discovery||peer)return
         unlock()
@@ -448,8 +476,10 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
   get('stage').onclick=()=>edit({abyss:nextWorld(rules.abyss)})
   get('lives').onclick=()=>edit({lives:rules.lives===1?3:1})
   get('traffic').onclick=()=>edit({traffic:!rules.traffic})
+  get('collisions').onclick=()=>{if(rules.length===-2)edit({collisions:!rules.collisions})}
   get('readyRace').onclick=()=>{
     if(!friend||match||!available()||pending!==null)return
+    if(incompatible()){notify(updateArcade);return}
     unlock()
     if(host&&ready){
       const id=random()

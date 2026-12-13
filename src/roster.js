@@ -18,10 +18,15 @@ function row(list, rival) {
     value:el.querySelector('b'), state, detail}
 }
 
-function paint(row, car, name, metres, score, result, lives, parked = false) {
+function gapLabel(gap) {
+  const metres = Math.round(Math.abs(gap))
+  return metres ? format.format(metres) + (gap > 0 ? ' m ahead' : ' m behind') : '0 m apart'
+}
+
+function paint(row, car, name, metres, score, result, lives, arcade = false, gap = null) {
   const alive = result?.alive ?? car.alive
-  const status = !alive ? 'Crashed' : result?.done ? 'Finished' :
-    car.invulnerable > 0 || car.impact > 0 ? 'Hit' : parked ? 'Parked' : 'Rolling'
+  const status = !arcade && !alive ? 'Crashed' : !arcade && result?.done ? 'Finished' :
+    car.invulnerable > 0 || car.impact > 0 ? 'Hit' : arcade && car.v < .14 ? 'Parked' : 'Rolling'
   if (row.state.textContent !== status) {
     row.state.textContent = status
     row.el.dataset.state = status
@@ -29,7 +34,7 @@ function paint(row, car, name, metres, score, result, lives, parked = false) {
   text(row.name, name)
   const distance = format.format(Math.floor(metres)) + ' m'
   text(row.value, score == null ? distance : format.format(Math.floor(score)) + ' pts')
-  text(row.detail, score != null ? distance : lives ? '♥ ' + Math.round(car.lives) : '')
+  text(row.detail, gap != null ? gapLabel(gap) : score != null ? distance : lives ? '♥ ' + Math.round(car.lives) : '')
   row.progress = score ?? metres
 }
 
@@ -93,15 +98,15 @@ export function installRoster(hud, saved, save) {
     if (now < nextPaint) return
     nextPaint = now + 100
     const drift = match && slide
-    const hearts = match?.rules.lives > 1 && !drift
+    const hearts = match?.rules.lives > 1 && !drift && !arcade
     const p = race.player
     const name = saved.nick || p.name || 'You'
     text(me.badge, /^you$/i.test(name) ? '★' : 'You')
-    paint(me, p, name, p.s, drift ? race.score : null, match?.mine, hearts,
-      arcade && Math.round(p.v * 3.6) === 0)
+    paint(me, p, name, p.s, drift ? race.score : null, match?.mine, hearts, arcade)
     if (match) {
       paint(peer, match.previous?.car ?? match.remote, match.friend.nick, match.remoteDistance,
-        drift ? match.theirs?.value ?? 0 : null, match.theirs ?? match.remote, hearts)
+        drift ? match.theirs?.value ?? 0 : null, match.theirs ?? match.remote, hearts,
+        arcade, arcade ? match.remoteDistance - p.s : null)
     } else if (!arcade) {
       for (let i = 0; i < entries.length - 1; i++) {
         const car = race.bots[i]

@@ -223,7 +223,10 @@ export async function makeWorld(canvas,dash){
     if(other){
       pose(other,match.remote,s)
       const close=Math.abs(match.remote.s-s)<4.4&&Math.abs(match.remote.x-p.x)<1.9
-      other.visible=other.visible&&!close&&!flicker(match.remote)
+      // A following car must not cover the parked driver in chase view.
+      const behind=arcade&&!fp&&match.remote.s<s-3.85&&Math.abs(match.remote.x-p.x)<2.06
+      const ghost=close&&Math.abs(match.remote.airY-p.airY)<1.2
+      other.visible=other.visible&&!ghost&&!behind&&!flicker(match.remote)
     }
     jet.update(other||hero,match?.remote||p,dt,false,reduced,!other?.visible||match.remote.s<s||match.remote.s>s+80,eco,wet)
     hero.position.set(p.x,p.airY,0)

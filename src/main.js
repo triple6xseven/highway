@@ -55,7 +55,7 @@ const hearts=installHearts(el('hud'))
 let garageFromRoom=false,lastHits=0,lastLink=0,lap=0,countdown=0
 const room=online(saved,{
   save,openGarage(){garageFromRoom=true;screenChange('garage')},
-  launch(match){begin(match.drift,match)},stop:toRoom,exit:home,finish:duelResults,
+  launch(match){begin(match.drift,match,match.arcade)},stop:toRoom,exit:home,finish:duelResults,
   pause,resume,unlock(){radio.unlock();restoreMotion()},available:()=>!!world&&!lost&&!document.hidden,notify
 })
 const underwater=()=>race.match?.rules.abyss??saved.abyss
@@ -98,7 +98,7 @@ function sync(){
   hud.classList.toggle('slide',slide)
   hud.classList.toggle('arcade',wide)
   hud.classList.toggle('duel',!!match)
-  hearts(race.player.lives,match?.rules.lives,saved.smooth,!!match&&!slide&&playing())
+  hearts(race.player.lives,match?.rules.lives,saved.smooth,!!match&&!slide&&!wide&&playing())
   el('angleMeter').hidden=!slide
   el('rival').hidden=!match
   if(match){
@@ -121,7 +121,8 @@ function sync(){
   el('driftSummary').hidden=!(slide||wide)
   if(wide)text(el('driftSummary'),'Arcade · Best '+number(saved.arcadeBest)+' pts · Hits '+race.hits+' · Prisms '+race.prisms+' · Top chain '+race.bestCombo)
   if(slide)text(el('driftSummary'),'Switchback · '+number(race.score)+' pts · Best chain '+number(Math.max(race.bestChain,saved.driftBest)))
-  text(el('objective'),wide?'Collect three gold prisms to refill nitro. Link jumps and close passes within 5s. Hits break your chain. Auto steers and drives. Brake to cancel.':slide?'Switchback · Turn in and tap the handbrake. Add gas to hold the slide. Countersteer to catch it. Wall hits break your chain.':
+  text(el('objective'),wide&&match?
+    'Ride together for as long as you like. Brake to park and wait. Pause stops both drivers. Player collisions are '+(match.rules.collisions?'on.':'off.'):wide?'Collect three gold prisms to refill nitro. Link jumps and close passes within 5s. Hits break your chain. Auto steers and drives. Brake to cancel.':slide?'Switchback · Turn in and tap the handbrake. Add gas to hold the slide. Countersteer to catch it. Wall hits break your chain.':
     match?'Outdistance your friend. Your cars can pass through each other. Pausing stops both cars.':'Race three rivals or pick Arcade for eight lanes, hills and unlimited hits. Tap the drivers to hide the standings.')
   text(el('best'),distance(saved.best))
   for(const id of ['music','effects','smooth','meter'])el(id).setAttribute('aria-pressed',String(saved[id]))
@@ -244,7 +245,8 @@ function begin(slide=false,match=null,wide=false){
   assisted=false
   nextCheckpoint=8
   if(!match)clearRun()
-  race=wide?new Arcade(seed,saved.variant):slide?new Drift(seed,saved.variant):new Race(seed,saved.variant,match?{...match.rules,seat:match.host?0:1}:null)
+  const rules=match?{...match.rules,seat:match.host?0:1}:null
+  race=wide?new Arcade(seed,saved.variant,rules):slide?new Drift(seed,saved.variant):new Race(seed,saved.variant,rules)
   race.match=match
   if(match&&slide)race.player.x=match.host?-1.9:1.9
   countdown=match?3:0
@@ -431,9 +433,11 @@ function run(dt){
     else assist(race,state,arcade(),drift())
   }
   const score=race.score
+  const contactTime=match?.contact?performance.now():0
   acc+=dt
   while(acc>=step && p.alive){
     race.step(step,state)
+    match?.contact?.step(race,match,contactTime)
     acc-=step
   }
   if(match){
@@ -456,7 +460,7 @@ function run(dt){
     lastHits=hits
     radio.crash()
     if(drift())celebrate('Chain lost')
-    else if(arcade())celebrate('Impact  ·  Recover')
+    else if(arcade())celebrate(p.cause==='rival'?'Bumper hit':'Impact  ·  Recover')
     else celebrate('Shield  2s')
   }
   if(drift()){
@@ -505,7 +509,7 @@ function hud(){
   el('count').hidden=!countdown
   if(countdown)text(el('count'),countdown)
   if(match){
-    hearts(p.lives,match.rules.lives,saved.smooth,!slide)
+    hearts(p.lives,match.rules.lives,saved.smooth,!slide&&!wide)
   }
   text(el('distance'),slide?number(race.score):distance(p.s))
   text(el('rank'),slide?lap+1:wide?number(race.score):match?match.rules.length?match.rules.length/1000+' km':'Last':(race.bots.reduce((pos,b)=>pos+Number(b.s>p.s),1))+' / 4')
@@ -538,7 +542,7 @@ function hud(){
     return
   }
   if(wide){
-    hint.hidden=p.v>6||p.s>1||splashUntil>race.time
+    hint.hidden=!!countdown||p.v>6||p.s>1||splashUntil>race.time
     if(!hint.hidden)text(hint,!coarse?'W for gas  ·  F for Auto':control()==='thumb'?'Slide up for gas  ·  Higher for nitro':'Hold Gas or tap Auto')
     return
   }
@@ -601,7 +605,9 @@ async function start(){
     tank:race.player.tank,control:control(),variant:saved.variant,tune:{...saved.tunes[saved.variant]},wet:depthAt(race.player.s,underwater()),world:worldName(worldAt(race.player.s,underwater())),
     arcade:arcade(),assisted,track:saved.track,controlSize:saved.controlSize,arcadeBest:saved.arcadeBest,prisms:race.prisms,triples:race.triples,
     drift:drift(),score:race.score,slip:race.player.slip,hits:drift()?race.hits:race.player.hits,duel:!!race.match,
-    lives:race.player.lives,shield:race.player.invulnerable,peer:race.match?.friend.nick,remote:race.match?.remoteDistance})
+    lives:race.player.lives,shield:race.player.invulnerable,peer:race.match?.friend.nick,remote:race.match?.remoteDistance,
+    remoteSpeed:race.match?.previous?.car.v??0,remoteX:race.match?.remote.x,
+    contacts:race.match?.contact?.count??0,collisions:!!race.match?.rules.collisions,trafficEnabled:race.match?.rules.traffic})
   if(import.meta.env.PROD&&'serviceWorker' in navigator){
     navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>notify('Offline save unavailable'))
   }

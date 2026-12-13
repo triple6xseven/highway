@@ -7,7 +7,7 @@ const centre=i=>(i-3.5)*3.8
 const lane=x=>Math.max(0,Math.min(7,Math.round(x/3.8+3.5)))
 const cruise=47
 
-function plan(race,memory){
+function plan(race,memory,friend){
   const p=race.player
   const from=lane(p.x)
   const speed=p.v
@@ -20,7 +20,8 @@ function plan(race,memory){
     const length=Math.abs(target-p.x)
     const span=length/6.6+.24
     let clear=4
-    for(const car of race.traffic){
+    for(let i=friend?-1:0;i<race.traffic.length;i++){
+      const car=i<0?friend:race.traffic[i]
       if(car.x<min||car.x>max)continue
       const d=car.s-p.s
       const closing=speed-car.v
@@ -68,8 +69,11 @@ export function assist(race,state,arcade,slide){
     if(Math.abs(state.steer)>.012)return
   }
   memory.last=time
+  // Include a waiting driver in gap checks only when the cars can touch.
+  // Never add a remote vehicle to the shared traffic pool.
+  const friend=race.match?.contact?race.match.previous?.car:null
   if(time>=memory.planAt&&!p.airborne){
-    plan(race,memory)
+    plan(race,memory,friend)
     memory.planAt=time+.125
   }
   const target=centre(memory.lane)
@@ -78,7 +82,8 @@ export function assist(race,state,arcade,slide){
   // Don't pin the accelerator against a pack. Ease off first and brake
   // only if the closing distance is shorter than the stopping margin.
   let gas=p.v<cruise
-  for(const car of race.traffic){
+  for(let i=friend?-1:0;i<race.traffic.length;i++){
+    const car=i<0?friend:race.traffic[i]
     const d=car.s-p.s
     if(d<0||d>100)continue
     if(Math.abs(car.x-target)>2.15&&Math.abs(car.x-p.x)>2.15)continue
