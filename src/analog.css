@@ -11,6 +11,7 @@
 #analogSettings input {flex:1;min-width:56px;width:50%;height:38px;accent-color:var(--mint);margin:0}
 #analogSettings p {font-size:12px;color:#d9d3ec}
 #analogSettings .switches button {font-size:12px;padding:0 4px;white-space:nowrap}
+#stick.pulled::after {content:"E-BRAKE";position:absolute;left:50%;bottom:100%;margin-bottom:5px;transform:translateX(-50%);white-space:nowrap;border-radius:20px;background:#ff92bf;color:#140e2a;padding:3px 8px;font-size:12px;font-weight:700}
 #analogReset {width:100%;margin:12px 0}
 
 /* Arrows and motion use a second row over the pedals. */
@@ -47,7 +48,7 @@
   --reachX:max(82px,18vw);
   --reachY:calc(var(--b) + var(--btnH) + 54px)
 }
-#hud.analog[data-control=thumb] #nitro {transform:none}
+#hud.analog[data-control=thumb] #nitro {transform:none;transition:background .16s,color .16s,box-shadow .16s}
 #hud.analog[data-control=thumb] #handbrake {bottom:calc(var(--b) + var(--btnH) + 8px)}
 #hud.analog[data-control=thumb] :is(#handbrake,#nitro),
 #hud.analog[data-control=thumb].leftHanded #autoDrive {right:auto;left:var(--l)}

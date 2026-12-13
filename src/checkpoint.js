@@ -24,7 +24,7 @@ function stateOf(race) {
 }
 
 export function checkpoint(race, extra = {}) {
-  if (!(race instanceof Race || race instanceof Drift || race instanceof Arcade) || race.duel || race.match ||
+  if (!(race instanceof Race || race instanceof Drift || race instanceof Arcade) || race.lesson || race.duel || race.match ||
       !race.player?.alive || !object(extra)) return ''
   try {
     const json = JSON.stringify({

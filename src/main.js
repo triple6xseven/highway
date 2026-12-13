@@ -1,3 +1,5 @@
+import { activateLesson, judgeLesson, startLesson } from './academy.js'
+import { installAcademy } from './academy-ui.js'
 import { placeGuest } from './open-ride.js'
 import { configureDrive, recordStore } from './physics/session.js'
 import { TickClock,stepSeconds,presetName,rulesetFor } from './physics/version.js'
@@ -13,7 +15,7 @@ import { online } from './online.js'
 import { metric,number } from './duel.js'
 import { installHearts } from './hearts.js'
 import { Radio } from './audio.js'
-import { garage } from './garage.js'
+import { garage,models } from './garage.js'
 import { depthAt,worldAt,worldName,nextWorld,magicAt } from './districts.js'
 import { createInput } from './input.js'
 
@@ -72,7 +74,10 @@ function restoreMotion(){
 const hearts=installHearts(el('hud'))
 let garageFromRoom=false,lastHits=0,lastLink=0,lap=0,countdown=0
 const friends=installFriends(saved,{notify,create:()=>room.hostInvite(),join:token=>room.joinInvite(token)})
-const trial=()=>begin(false,null,true,true)
+const trial=()=>begin({wide:true,ghostRun:true})
+const practice=index=>begin({slide:true,lesson:index})
+const lessonsMenu=()=>{race=new Race();flow=0;screenChange('academy')}
+const academy=installAcademy(saved,save,{leave:home,play:practice,back:lessonsMenu})
 const ghost=createGhost(saved,notify,trial)
 const room=online(saved,{
   ghost,friends,activeRace:()=>race,
@@ -85,10 +90,10 @@ const room=online(saved,{
       room.driveVisible(playing())
       return
     }
-    begin(open.rules.length===-1,match,open.rules.length===-2,false,open,start)
+    begin({slide:open.rules.length===-1,match,wide:open.rules.length===-2,open,start})
   },
   save,paired:connected=>presence.update(phase,connected),openGarage(){garageFromRoom=true;screenChange('garage')},
-  launch(match){begin(match.drift,match,match.arcade)},stop:toRoom,exit:home,finish:duelResults,
+  launch(match){begin({slide:match.drift,match,wide:match.arcade})},stop:toRoom,exit:home,finish:duelResults,
   pause,resume,unlock(){radio.unlock();restoreMotion()},available:()=>!!world&&!lost&&!document.hidden,notify
 })
 ghost.install()
@@ -168,13 +173,13 @@ function sync(){
   text(el('thumbGuide').lastElementChild,slide&&!analog?'↓ E-brake':'↓ Brake')
   text(el('nitro').querySelector('strong'),slide&&!analog?'E-brake':'Nitro')
   el('nitro').setAttribute('aria-label',slide&&!analog?'Hold handbrake':'Hold for nitro')
-  text(el('home'),race.openLAN&&!match?'End LAN':match||race.trial?'Lobby':'Save & exit')
+  text(el('home'),race.lesson?'Lessons':race.openLAN&&!match?'End LAN':match||race.trial?'Lobby':'Save & exit')
   text(el('retry'),match?'Lobby':'Race again')
   text(el('back'),match?'Leave room':'Menu')
   el('restart').hidden=!(slide||wide)||!!match||!!race.openLAN
   el('driftSummary').hidden=!(slide||wide)
   if(wide)text(el('driftSummary'),'Free Roam · Best '+number(recordStore(saved,race).arcadeBest)+' pts · Hits '+race.hits+' · Prisms '+race.prisms+' · Top chain '+race.bestCombo)
-  if(slide)text(el('driftSummary'),'Switchback · '+number(race.score)+' pts · Best chain '+number(Math.max(race.bestChain,recordStore(saved,race).driftBest)))
+  if(slide&&!race.lesson)text(el('driftSummary'),'Switchback · '+number(race.score)+' pts · Best chain '+number(Math.max(race.bestChain,recordStore(saved,race).driftBest)))
   text(el('objective'),race.trial?'Ghost sprint · Reach 1 km. The clock starts when you move. Auto is disabled.':wide&&match?
     'Brake to wait. Pause stops the group. Tap the mirror (R) to look back. Catch up (T) appears 160 m behind. Player collisions are '+(match.rules.collisions?'on.':'off.'):wide?'Collect three gold prisms to refill nitro. Link jumps and close passes within 5s. Hits break your chain. Auto steers and drives. Brake to cancel.':slide?'Switchback · Turn in and tap the handbrake. Add gas to hold the slide. Countersteer to catch it. Wall hits break your chain.':
     match?'Outdistance your friend. Your cars can pass through each other. Pausing stops both cars.':'Race three rivals or pick Free Roam for eight lanes, hills and unlimited hits. Tap the drivers to hide the standings.')
@@ -212,6 +217,12 @@ function sync(){
     text(el('guide'),(control()==='thumb'?'Drag sideways to steer.':'Use the arrows or tilt to steer.')+' Hold E-brake to break rear grip. Use Nitro for extra power.'+
       (coarse?'':' WASD or arrows · Space for E-brake · Shift or N for nitro · F for gas lock · C for camera · Esc to pause.'))
   }
+  if(slide&&analog&&control()==='thumb'&&saved.analog.driftPull)text(el('guide'),'Steer and pull beyond full brake for E-brake. Slide up to release and add gas. '+(coarse?'':'WASD · Space for E-brake · Shift for nitro · C for camera · Esc to pause.'))
+  if(race.lesson){
+    el('driftSummary').hidden=true
+    text(el('objective'),'Drift Academy · Tap the circular arrow to retry. Practice leaves your saved drive and records intact.')
+    text(el('restart'),'Retry')
+  }else text(el('restart'),'Restart')
   if(race.openLAN)text(el('objective'),slide?'Free Drift · Endless laps. Tap LAN for friends and duels.':'Open Free Roam · Tap LAN for friends, messages and duels. Use Lobby to change rules.')
   radio.setTrack(saved.track)
   radio.set(saved.music,saved.effects)
@@ -223,6 +234,7 @@ function screenChange(next){
   phase=next
   presence.update(next,room.paired)
   if(next==='menu')offerSave()
+  academy.show(next,race,models[saved.variant][0])
   room.show(next==='room')
   room.driveVisible(playing())
   input.clear()
@@ -255,7 +267,7 @@ function clearRun(){
   try{localStorage.removeItem(runKey)}catch{}
 }
 function storeRun(){
-  if(race.openLAN||race.match||race.trial||!race.player.alive)return
+  if(race.lesson||race.openLAN||race.match||race.trial||!race.player.alive)return
   const json=checkpoint(race,{flow,combo,sincePass,recordAtStart,abyss:saved.abyss})
   if(json)try{localStorage.setItem(runKey,json);return}catch{}
   notify('Run could not be saved. Check device storage.')
@@ -293,7 +305,7 @@ function continueRun(){
   hud()
 }
 function persist(){
-  if(race.trial||race.openLAN)return
+  if(race.lesson||race.trial||race.openLAN)return
   const personal=recordStore(saved,race)
   if(arcade()){
     if(race.score>personal.arcadeBest){personal.arcadeBest=race.score;save()}
@@ -306,20 +318,22 @@ function persist(){
   if(race.match&&!race.match.rules.traffic)return
   if(race.player.s>saved.best){saved.best=race.player.s;save()}
 }
-function begin(slide=false,match=null,wide=false,ghostRun=false,open=null,start=null){
+function begin({slide=false,match=null,wide=false,ghostRun=false,open=null,start=null,lesson=null}={}){
   if(!world||lost)return
   if(!match)restoreMotion()
   radio.unlock()
   const seed=ghostRun?314159:open?.id??match?.id??crypto.getRandomValues(new Uint32Array(1))[0]
   assisted=false
   nextCheckpoint=8
-  if(!open&&!match&&!ghostRun)clearRun()
+  if(!open&&!match&&!ghostRun&&lesson===null)clearRun()
   const rules=open?{...open.rules,seat:open.host?0:1}:ghostRun?{seat:0,traffic:false}:match?{...match.rules,seat:match.seat??(match.host?0:1)}:null
   race=wide?new Arcade(seed,saved.variant,rules):slide?new Drift(seed,saved.variant):new Race(seed,saved.variant,rules)
   race.match=match
   if(open)race.openLAN=open
   if(!open&&!match&&!ghostRun&&(slide||wide)){
-    configureDrive(race,saved.handling,saved.tuning?.[saved.variant],saved.analog)
+    const preset=lesson!==null && saved.handling==='classic'?'sport':saved.handling
+    configureDrive(race,preset,saved.tuning?.[saved.variant],saved.analog)
+    if(lesson!==null)startLesson(race,lesson)
   }
   if(ghostRun)ghost.start(race)
   if((open||match)&&slide)race.player.x=(open??match).host?-1.9:1.9
@@ -465,15 +479,16 @@ click('leaveGarage',leaveGarage)
 click('select',leaveGarage)
 click('route',()=>{saved.abyss=nextWorld(saved.abyss);save();sync()})
 click('start',()=>begin())
-click('drift',()=>begin(true))
-click('arcade',()=>begin(false,null,true))
+click('drift',()=>begin({slide:true}))
+click('explore',lessonsMenu)
+click('arcade',()=>begin({wide:true}))
 click('autoDrive',toggleAssist)
 click('continueRun',continueRun)
-click('restart',()=>race.trial?trial():begin(drift(),null,arcade()))
+click('restart',()=>race.lesson?practice(race.lesson.index):race.trial?trial():begin({slide:drift(),wide:arcade()}))
 click('online',toRoom)
 click('retry',()=>race.trial?trial():race.match?toRoom():begin())
 click('back',()=>{if(race.trial)toRoom();else if(race.match)room.leave();else home()})
-click('home',()=>race.openLAN||race.match||race.trial?toRoom():home())
+click('home',()=>race.lesson?lessonsMenu():race.openLAN||race.match||race.trial?toRoom():home())
 click('pause',()=>pause())
 click('settings',()=>screenChange('settings'))
 click('close',()=>phase==='pause'?resume():screenChange('menu'))
@@ -532,7 +547,8 @@ window.addEventListener('keydown',e=>{
   if(e.code==='Escape'){
     if(playing())pause()
     else if(phase==='pause')resume()
-    else if(phase==='settings')screenChange('menu')
+    else if(phase==='settings'||phase==='academy')screenChange('menu')
+    else if(phase==='lessonResult')lessonsMenu()
     else if(phase==='garage')leaveGarage()
   }
   if(phase==='garage'&&!e.target.matches('input,select')&&(e.code==='ArrowRight'||e.code==='ArrowLeft'))workshop.change(e.code==='ArrowRight'?1:-1)
@@ -560,6 +576,8 @@ function run(dt){
     if(countdown||match.paused)return
     if(match.mine?.done){match.update(race,dt,now);return}
   }
+  const state=input.sample(dt,saved.sensitivity)
+  if(race.lesson&&!activateLesson(race,state))return
   let ticks=clock.add(dt)
   if(ticks<0&&!match&&!race.trial){
     // No remote clock to chase in solo play. Resume after an OS or shader
@@ -572,7 +590,6 @@ function run(dt){
     notify('Drive paused after a long interruption.')
     return
   }
-  const state=input.sample(dt,saved.sensitivity)
   if(race.handling){
     const road=race.surface
     road.speedAssist=saved.analog.speedAssist
@@ -588,6 +605,15 @@ function run(dt){
   const contactTime=match?.contact?performance.now():0
   for(let tick=0;tick<ticks&&p.alive;tick++){
     race.step(step,state)
+    if(race.lesson){
+      judgeLesson(race,step,state)
+      if(race.lesson.failed||race.lesson.complete){
+        if(race.lesson.complete)radio.pass()
+        else if(race.hits)radio.crash()
+        screenChange('lessonResult')
+        return
+      }
+    }
     if(race.trial&&ghost.step(race)){
       screenChange('results')
       ghost.results()
@@ -600,7 +626,7 @@ function run(dt){
     if(!playing())return
   }
   if(!p.alive){if(!match)finish();return}
-  if(!match&&!race.openLAN&&!race.trial&&race.time>=nextCheckpoint){
+  if(!match&&!race.lesson&&!race.openLAN&&!race.trial&&race.time>=nextCheckpoint){
     persist()
     storeRun()
     nextCheckpoint=race.time+8
@@ -660,6 +686,7 @@ function run(dt){
 function hud(){
   const p=race.player
   const match=race.match,slide=drift(),wide=arcade()
+  if(race.lesson)academy.render(race,control()==='thumb'&&saved.analog.driftPull)
   roster(race,true,wide,slide)
   if(match?.arcade){
     const leader=!countdown&&race.catchTarget(performance.now())
@@ -725,7 +752,7 @@ function animate(now){
   const step=idleTime
   idleTime=0
   if(playing())run(delta)
-  const menu=showroom||phase==='settings'||phase==='room'
+  const menu=showroom||phase==='settings'||phase==='room'||phase==='academy'
   world.draw(race,menu,saved.view,playing()?dt:showroom?Math.min(.06,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard==='emerald')
   if(playing()){
     hud()
@@ -761,7 +788,7 @@ async function start(){
   world.draw(race,true,saved.view,0,0,saved.smooth,saved.abyss)
   world.renderer.setAnimationLoop(animate)
   text(el('start').querySelector('span'),'Race')
-  el('arcade').disabled=el('continueRun').disabled=false
+  el('explore').disabled=el('arcade').disabled=el('continueRun').disabled=false
   el('start').disabled=false
   // Read-only counters for smoke tests and on-device diagnostics.
   window.highwayReport=()=>({...world.report(),phase,view:saved.view,motion,lost,
@@ -772,6 +799,7 @@ async function start(){
     tank:race.player.tank,control:control(),variant:saved.variant,tune:{...saved.tunes[saved.variant]},wet:depthAt(race.player.s,underwater()),world:worldName(worldAt(race.player.s,underwater())),
     openLAN:!!race.openLAN,trial:!!race.trial,ghost:!!race.ghost,drivers:race.match?2+(race.match.extras?.length??0):1,
     arcade:arcade(),assisted,track:saved.track,dashboard:saved.dashboard,lookBack:!!race.lookBack,warps:race.warps??0,skipped:race.skipped??0,controlSize:saved.controlSize,arcadeBest:recordStore(saved,race).arcadeBest,prisms:race.prisms,triples:race.triples,
+    lesson:race.lesson?{index:race.lesson.index,complete:race.lesson.complete,failed:race.lesson.failed,progress:race.lesson.progress,started:race.lesson.started}:null,
     judge:race.judge?{...race.judge,feedback:driftFeedback(race),chain:race.chain,multiplier:race.multiplier}:null,
     drift:drift(),score:race.score,slip:race.player.slip,hits:drift()?race.hits:race.player.hits,duel:!!race.match,
     lives:race.player.lives,shield:race.player.invulnerable,peer:race.match?.friend.nick,remote:race.match?.remoteDistance,

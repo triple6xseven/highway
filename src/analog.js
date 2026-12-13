@@ -13,7 +13,7 @@ const ranges = {
 }
 
 export function normalizeAnalog(value) {
-  const clean = {leftHanded:value?.leftHanded === true, fixedPad:value?.fixedPad === true}
+  const clean = {leftHanded:value?.leftHanded === true, fixedPad:value?.fixedPad === true, driftPull:value?.driftPull !== false}
   for (const [key, [,min,max,,fallback]] of Object.entries(ranges)) {
     const n = value?.[key]
     clean[key] = Number.isFinite(n) ? Math.min(max/100, Math.max(min/100, n)) : fallback/100
@@ -51,14 +51,21 @@ export function startPad(drag, saved, guide) {
   }
 }
 
-export function movePad(drag, x, y, options, stick) {
+export function movePad(drag, x, y, options, stick, drift=false) {
   const dx = Math.max(-1, Math.min(1, (x-drag.x) / drag.rangeX))
-  const up = Math.max(-1, Math.min(1, (drag.y-y) / drag.rangeY))
+  const pull = drift && options.driftPull && !drag.burn
+  const up = Math.max(pull?-1.28:-1, Math.min(1, (drag.y-y) / drag.rangeY))
   // Slide the saturated axis under the finger so reversing never needs a fresh touch.
   drag.x = x - dx * drag.rangeX
   drag.y = y + up * drag.rangeY
   drag.steer = analogAxis(dx, drag.steer, options.deadZone, options.steerSensitivity, options.steerCurve)
-  drag.pedal = analogAxis(up, drag.pedal, options.deadZone, up > 0 ? options.throttleSensitivity : options.brakeSensitivity)
+  // The extra travel beyond full service braking blends into the handbrake.
+  // Leave straight stops alone and keep the slide active while countersteering.
+  if(pull && up<=-1.04 && Math.abs(drag.steer)>.12)drag.pulled=true
+  if(!pull || up>-.94)drag.pulled=false
+  drag.handbrake=drag.pulled?Math.min(1,Math.max(0,(-up-.94)/.32)):0
+  drag.pedal = analogAxis(Math.max(-1,up), drag.pedal, options.deadZone, up > 0 ? options.throttleSensitivity : options.brakeSensitivity)*(1-drag.handbrake)
+  stick.classList.toggle('pulled',drag.handbrake>.12)
   stick.style.setProperty('--originX', drag.x + 'px')
   stick.style.setProperty('--originY', drag.y + 'px')
   stick.style.setProperty('--dx', dx * drag.rangeX * .55 + 'px')
@@ -88,6 +95,8 @@ export function installAnalog(saved, save) {
     <p>100% keeps the preset’s assistance. Reduce it to take more control.</p>
     <small>Thumb layout</small>
     <div class="switches"><button id="leftHanded">Left hand</button><button id="fixedPad">Pin pad</button></div>
+    <div class="switches"><button id="driftPull">Pull for E-brake in Drift</button></div>
+    <p>Steer and pull past full brake to slide. Move up to release and add gas.</p>
     <div id="padPosition">
       ${slider('padX')}${slider('padY')}
       <p>Touch inside the pad to start off-center. Touch elsewhere to start at neutral.</p>

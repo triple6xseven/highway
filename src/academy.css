@@ -1,0 +1,79 @@
+#modes #explore {color:#81ffec;border-color:#72ffeb77;gap:4px;flex:1.04}
+#modes #explore svg {width:17px!important}
+@media (orientation:landscape) and (min-height:320px), (max-aspect-ratio:3/5) and (min-height:720px) {
+  #grid #modes {grid-template-columns:1.45fr 1fr 1.05fr}
+  #modes #explore {height:clamp(39px,4.6vh,52px)}
+}
+@media(orientation:landscape) and (max-height:360px) {
+  #modes #explore {height:35px}
+}
+@media(max-width:1020px) and (orientation:landscape), (max-aspect-ratio:3/5) and (max-width:400px) {
+  #modes #explore svg,#modes #route svg:last-child {display:none}
+}
+@media(orientation:portrait) and (min-aspect-ratio:3/5), (orientation:portrait) and (max-height:719px), (max-height:319px) {
+  #modes button svg {display:none}
+  #modes {gap:4px}
+  #modes button {font-size:clamp(11px,3vw,15px);padding:0 3px}
+  #modes #online {font-size:clamp(12px,3.2vw,16px)}
+}
+#academyMenu {width:min(725px,100%);background:radial-gradient(ellipse at 90% 0,#45204fbb,transparent 58%),linear-gradient(140deg,#221342f9,#0b0c24fc)}
+#academyMenu h2,#lessonResult h2 {margin:0;font-size:clamp(24px,6.8vw,40px);font-style:italic;letter-spacing:-.03em}
+#academyMenu .heading {margin:0 0 16px}
+#academyCount,#lessonName {color:var(--mint);margin:0 0 4px;white-space:pre}
+#lessons {display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#lessons button {height:auto;min-height:72px;justify-content:flex-start;gap:12px;padding:11px 13px;background:#1a1239a6;
+  text-align:left;border-radius:14px;border:1px solid #e8c1f436;line-height:1.2}
+#lessons button:hover,#lessons button:focus-visible {background:#382854;border-color:#e4e6ff99}
+#lessons svg {color:#ff81b8;width:27px!important;height:27px!important;filter:drop-shadow(0 0 6px #ff50919e)}
+#lessons span {flex:1}
+#lessons b {font-size:16px}
+#lessons i {align-self:center;color:#e4d6ff96;font-size:15px}
+#lessons em {color:#d4caec;font-size:12px;font-style:normal;font-weight:500;display:block;margin-top:3px}
+#lessons button.passed {background:linear-gradient(105deg,#27677673,#221739);border-color:#65ffd76b}
+#lessons .passed i,#lessons .passed svg {color:var(--mint)}
+#academyMenu footer,#lessonResult footer {display:flex;align-items:center;margin-top:14px;gap:8px}
+#academyMenu #academyData {flex:none;min-width:122px}
+#academyCar {flex:1;font-size:14px;font-weight:700;color:#e7dafc}
+#lessonResult {width:min(100%,440px)}
+#lessonFeedback {margin:12px 0 18px;font-size:15px;line-height:1.4}
+#lessonResult footer button {height:46px}
+#academyHud {position:absolute;top:calc(var(--t) + 52px);left:var(--l);pointer-events:none;display:flex;align-items:center;gap:8px}
+#academyHud div {background:#100c2ada;border:1px solid var(--line);border-radius:12px;padding:8px 11px;text-align:left}
+#academyHud small {color:var(--mint);font-size:10px;letter-spacing:.04em}
+#academyHud b {display:block;font-size:13px;margin:2px 0 6px}
+#academyHud i,#academyHud em {display:block;height:4px;border-radius:8px;background:#695592}
+#academyHud em {background:linear-gradient(90deg,#ff509a,#51fff3);transform-origin:left}
+#lessonData {color:#eee2ff;display:block;margin-top:5px;font:700 11px/1.35 'Space Grotesk',sans-serif;white-space:pre}
+#academyRetry {pointer-events:auto}
+#hud.practice :is(#pass,#hint,#roster,#rosterToggle,#driftNote) {display:none!important}
+@media(max-width:830px) {
+  #hud.practice #academyHud {top:calc(var(--t) + 134px);left:50%;transform:translateX(-50%);width:max-content;max-width:92vw}
+  #hud.practice #academyHud button {flex:none}
+  #hud.practice #academyHud div {min-width:214px;max-width:calc(92vw - 52px)}
+}
+@media(max-width:610px) {
+  #lessons {grid-template-columns:1fr;gap:6px}
+  #lessons button {min-height:56px;padding:9px 13px}
+  #lessons svg {width:24px!important;height:24px!important}
+}
+@media(orientation:landscape) and (max-height:520px) {
+  #academyMenu .heading {margin-bottom:8px}
+  #academyMenu h2,#lessonResult h2 {font-size:24px}
+  #academyMenu footer {margin-top:7px}
+  #academyCount {font-size:10px;margin-bottom:0}
+  #lessons {grid-template-columns:1fr 1fr;gap:6px}
+  #lessons button {min-height:48px;padding:6px 12px;gap:10px}
+  #lessons b {font-size:14px}
+  #lessons em {margin-top:2px}
+  #hud.practice #academyHud {top:calc(var(--t) + 46px);left:var(--l);transform:none;max-width:calc(50vw - 91px)}
+  #academyHud div,#hud.practice #academyHud div {min-width:0;padding:7px}
+  #academyHud small {font-size:10px}
+  #academyHud b {font-size:12px}
+  #lessonData {font-size:10px;white-space:normal}
+}
+@media(orientation:landscape) and (max-width:730px) {
+  #hud.practice #academyHud {top:calc(var(--t) + 44px);max-width:42vw}
+  #hud.practice #angleMeter {top:calc(var(--t) + 28px);left:56%}
+  #hud.practice #angleMeter i {width:112px}
+  #lessons button svg {display:none}
+}

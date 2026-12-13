@@ -97,6 +97,14 @@ The cockpit wheel and the visible front wheels share a damped steering animation
 
 ![A slide on Switchback](docs/drift.webp)
 
+### Drift Academy
+
+Choose **Academy** for eight short lessons. Practice an entry, catch the rear, connect two corners and match a cyan pace car. **Perfect lap** challenges you to cover all 1.68 km without touching a barrier. Steer to start, tap the circular arrow to retry, or use **Pause → Lessons**. **Show inputs** displays steering, throttle, brakes and yaw rate. Taking a lesson keeps your saved run and personal records intact. Sport is used when Classic is selected.
+
+In Sport and Pro Drift, steer and pull down beyond full brake for a one-thumb E-brake. Slide back up to countersteer under power. Disable **Pull for E-brake in Drift** in advanced settings for conventional braking only.
+
+![Matching the cyan pace ghost in Drift Academy](docs/academy.webp)
+
 ## Controls
 
 **Thumb** is the default. Drag diagonally to steer and work the pedals together. Lift to settle into the nearest lane in Race. Free Roam and Drift use direct steering. Adjust **Thumb size** from 90% to 400% in settings. The ring and action buttons have screen-dependent limits so they leave room to drive.

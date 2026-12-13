@@ -3,6 +3,38 @@ import assert from 'node:assert/strict'
 import { analogAxis, normalizeAnalog } from '../src/analog.js'
 import { createInput } from '../src/input.js'
 
+test('A deep diagonal pulls the handbrake with one thumb and releases into throttle',t=>{
+  const {pointer,read}=controls(t,{drift:true})
+  pointer('down')
+  pointer('move',0,80)
+  assert.equal(read().handbrake,0)
+  assert.equal(read().brake,1)
+  pointer('up')
+  pointer('down')
+  pointer('move',40,45)
+  assert.equal(read().handbrake,0)
+  assert(read().brake>.6)
+  pointer('move',40,72)
+  assert.equal(read().handbrake,1)
+  assert.equal(read().brake,0)
+  assert(read().steer>.4)
+  pointer('move',-37,72)
+  assert.equal(read().handbrake,1)
+  assert(read().steer<-.4)
+  pointer('move',-35,-48)
+  assert.equal(read().handbrake,0)
+  assert(read().throttle>.8)
+  pointer('cancel')
+  assert.deepEqual(read(),neutral)
+})
+
+test('One-thumb handbrake can be disabled for regular service braking',t=>{
+  const {pointer,read}=controls(t,{drift:true,analog:{driftPull:false}})
+  pointer('down')
+  pointer('move',70,110)
+  assert.deepEqual(read(),{...neutral,brake:1,steer:1})
+})
+
 const neutral = {steer:0, throttle:0, brake:0, handbrake:0, nitro:false}
 
 // Mirror the browser event surfaces while using the live adapters and sampling code.

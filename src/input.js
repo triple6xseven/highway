@@ -36,7 +36,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   let drag=null, target=null
   function move(e){
     if(!drag||drag.id!==e.pointerId)return
-    if(analog())return movePad(drag,e.clientX,e.clientY,saved.analog,stick)
+    if(analog())return movePad(drag,e.clientX,e.clientY,saved.analog,stick,drift())
     const dx=e.clientX-drag.x, up=drag.y-e.clientY
     if(drift()||arcade()){
       // Relative steering remains reversible even at the edge of the pad.
@@ -188,7 +188,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
       axes.steer=manual||(drag?.steer??analogAxis(filtered,axes.steer,options.deadZone,options.steerSensitivity,options.steerCurve))
       axes.throttle=Math.max(pressure('gas'),pedal)
       axes.brake=Math.max(pressure('brake'),-pedal)
-      axes.handbrake=pressure('handbrake')
+      axes.handbrake=Math.max(pressure('handbrake'),drag?.handbrake??0)
       axes.nitro=!!drag?.burn||down('nitro')
       return axes
     }

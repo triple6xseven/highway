@@ -237,7 +237,7 @@ export async function makeWorld(canvas,dash){
     const resetRack=lastRace!==race||warped||menu
     rack.update(p,dt,resetRack,reduced,race.time,race.setup?.radius)
     if(!menu && (lastRace!==race||warped)){
-      launch=!match&&!arcade&&lastView==='menu'&&!fp&&!reduced
+      launch=!race.lesson&&!match&&!arcade&&lastView==='menu'&&!fp&&!reduced
       chaseX=p.x
       land=yaw=tilt=elasticity=0
       air=p.airY

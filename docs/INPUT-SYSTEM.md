@@ -37,6 +37,12 @@ Open **Advanced driving** with Sport or Pro selected.
 
 Settings persist in the existing local profile. Reset advanced controls restores the response, assists and layout. The shared thumb size and motion sensitivity have their own sliders.
 
+## One-thumb drift
+
+Sport and Pro Drift include extra downward travel. Steer at least 12% while moving past 104% of the normal brake range. The pad progressively transfers braking to the rear axle, reaching full handbrake at 126%. It remains active when steering passes through centre. A return below 94% brake travel releases it. Straight stops, Free Roam, Classic and touches that start on Nitro retain normal behaviour. Disable this in advanced driving settings.
+
+In Academy, the first non-trivial input releases the rolling start. The eight lessons use real simulation ticks and write a separate completion mask. The cyan pace car replays scripted steering and pedal commands through a second Sport Kaido. It cannot award points to the player. Run `node --test tests/academy.test.js` and `node tests/academy.mjs` with a preview on port 5183. The last browser test accepts a URL and optional `webkit` argument.
+
 ## Integration and checks
 
 `createInput(..., getHandling, saved)` reads the live run’s preset. `sample(dt, sensitivity)` returns a reused command object. Copy it before recording a sequence. Sport and Pro expose signed `steer` in [−1, 1], `throttle`, `brake` and `handbrake` in [0, 1], and boolean `nitro`. Classic exposes `steer` plus boolean `boost`, `brake` and `nitro`. Vehicle assistance and powertrain logic run after input sampling.
