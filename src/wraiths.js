@@ -35,7 +35,7 @@ const varyings=`
   uniform float clock, strength, farLimit;
   varying vec2 coord;
   varying vec4 pigment;
-  varying float kind;
+  flat varying float kind;
   varying float edge;
 `
 
@@ -131,6 +131,8 @@ const fragment=varyings+`
     vec3 pearl=mix(vec3(.29,1.,.86),vec3(.78,.45,1.),pigment.x);
     vec3 light;
     float alpha=0.;
+    // The part ID is constant across the triangle. Perspective interpolation
+    // can otherwise turn a halo (4) into the opaque jewel on some mobile GPUs.
     if(kind<.5 || kind==4. || kind>5.5){
       vec2 q=vec2(x,2.*t-1.);
       float r=dot(q,q);
@@ -142,6 +144,7 @@ const fragment=varyings+`
       }else{
         light=(.23+.72*edge)*(gold*exp(-5.*r)+vec3(1.,.88,.5)*exp(-27.*r));
       }
+      light*=1.-smoothstep(.64,1.,r);
     }else if(kind<=2.){
       float f=1.-x*x;
       float w=smoothstep(.86,1.,edge);

@@ -313,6 +313,7 @@ export async function makeWorld(canvas,dash){
     groundShadow.scale.setScalar(1+air*.057)
     groundShadow.material.uniforms.shade.value=1-.138*air
     hero.userData.drive(rack.angle,rack.frontSpin,p.brake,p.roll,p.pitch-land*.05,rack.rearSpin)
+    hero.userData.lamps(u.lampOrigin.value,u.lampSpread.value)
     effects.update(hero,p,dt,fp,reduced,menu,eco,wet)
     driver.visible=shade.visible=menu
     for(let i=0;i<3;i++){

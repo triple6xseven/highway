@@ -1,3 +1,4 @@
+import { lampAnchor, optics } from './illumination.js'
 import { belowDeck } from './arcade-track.js'
 import * as THREE from 'three'
 
@@ -1032,14 +1033,14 @@ function tailGlow(shape) {
     const colors=[]
     const radius=[0,.42,.67,1]
     const strength=[.81,.42,.046,0]
-    for(const s of signs) {
-      const pt=(i,r) => [s*.586+r*.603*Math.cos(i*tau/24),(shape ? .701:.649)+r*(shape ? .247:.183)*Math.sin(i*tau/24),2.285]
+    for(const s of signs) for(const [x,y,z,rx,ry,gain] of optics[shape]) {
+      const pt=(i,r) => [s*x+r*rx*Math.cos(i*tau/24),y+r*ry*Math.sin(i*tau/24),z]
       for(let i=0;i<24;i++) {
         for(let j=0;j<3;j++) {
           const a=radius[j], b=radius[j+1]
           p.quad(red,pt(i,b),pt(i+1,b),pt(i+1,a),pt(i,a))
           for(const k of [j+1,j+1,j,j]) {
-            const v=strength[k]
+            const v=strength[k]*gain
             colors.push(v,v*.032,v*.018)
           }
         }
@@ -1085,6 +1086,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
       const {r,g,b}=paintColor.value
       stripe.value=stripes ? (r*.213+g*.715+b*.072>.37 ? -1:1) : 0
     }
+    car.userData.lamps=lampAnchor(mesh,shape)
     glow=tailGlow(shape)
     mesh.add(glow)
     for (const z of [-1.38,1.38]) {

@@ -69,7 +69,7 @@ Open **Garage → Specs** for measured straight-line figures. Tap a value for it
 
 ## Cars and solo driving
 
-Tap the world name to cycle through **Sunset Isles**, **Neon Deep** and the sunken spires of **Moonfall**. Each car remembers its finish. Tap **Speed**, **Power**, **Grip** or **Slide** in **Garage** for an explanation of the Free Roam values.
+Tap the world name to cycle through **Sunset Isles**, **Neon Deep** and the sunken spires of **Moonfall**. Each car remembers its finish. Its individual tail lamps cast light on the road as the body rolls and slides. Tap **Speed**, **Power**, **Grip** or **Slide** in **Garage** for an explanation of the Free Roam values.
 
 | Car | Handling in Free Roam |
 | --- | --- |

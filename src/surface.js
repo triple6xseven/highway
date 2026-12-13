@@ -1,3 +1,4 @@
+import { reflection } from './illumination.js'
 import * as T from 'three'
 import { arcadeHeight } from './arcade-track.js'
 import { mountainRibbon } from './touge-track.js'
@@ -43,6 +44,7 @@ const common=`
   uniform float horizon, sun, scale, aspect, clock, distanceM, flow, dusk;
   uniform vec2 resolution;
   uniform vec3 tail;
+  ${reflection}
   uniform vec3 horizonColor;
   vec3 sky(vec2 screen){
     vec2 p=vec2((screen.x-sun)*aspect,screen.y-horizon)/scale;
@@ -198,11 +200,7 @@ const roadShader=common+`
       }
       col+=neon*flow*exp(-abs(lane-1.10)*5.)*max(beat,0.)*.29;
       // Wet tarmac catches the two tail lamps and the underbody.
-      float back=local.z-1.65;
-      float lamp=abs(x-tail.x+tail.y*back+.13*fleck)-.64;
-      float bounce=exp(-lamp*lamp*7.-abs(back)*.45)*smoothstep(-.6,.68,back);
-      col+=vec3(1.,.03,.095)*bounce*exp(-lift)*(.66+.48*wet+.52*fleck+tail.z*.54);
-      col+=vec3(.05,.76,.95)*(flow+nitro*.88)*exp(-abs(abs(x-tail.x)-1.)*6.-abs(back)*.24);
+      col+=rearLight(local.xz,fleck,wet,tail.z,lift,flow+nitro*.88);
       // The rear camera sees the pair of lights spilling onto wet asphalt.
       if(direction<0. && d>1.8 && d<8.){
         float offset=abs(x-tail.x-sin(tail.y)*d+.09*fleck)-.61;
@@ -218,6 +216,7 @@ export function surface(scene,wasm){
   const u={}
   for(const [name,value] of Object.entries({
     passRoad:0,plaza:0,wide:0,magic:0,dream:0,finishIn:-200,circuit:0,lapPosition:0,lift:0,detail:0,rough:asphalt(),horizonColor:new T.Vector3(),submerged:0,nitro:0,run:0,resolution:new T.Vector2(),aspect:1,clock:0,horizon:.5,sun:.5,
+    lampOrigin:new T.Vector4(),lampSpread:new T.Vector3(),
     scale:1,distanceM:0,flow:0,tail:new T.Vector3(),dusk:0,direction:1
   }))u[name]={value}
   const n=wasm.columns(), rows=wasm.rows()
