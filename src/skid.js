@@ -1,0 +1,291 @@
+import * as T from 'three'
+
+// One repeatable, tileable density field. Two moving samples give the smoke
+// a rolling surface without allocating a render target for each wheel.
+function densityMap() {
+  const size=128
+  const pixels=new Uint8Array(size*size)
+  let seed=341
+  const rng=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
+  const ease=t=>t*t*(3-2*t)
+  for(const [cells,weight] of [[4,108],[8,66],[16,45],[32,24],[64,12]]){
+    const grid=Float32Array.from({length:cells*cells},rng)
+    for(let i=0;i<pixels.length;i++){
+      const u=(i%size)*cells/size,v=(i>>7)*cells/size
+      const x=u|0,y=v|0,n=(x+1)%cells,a=y*cells,b=(y+1)%cells*cells
+      const t=ease(u-x),s=ease(v-y)
+      pixels[i]+=weight*((grid[a+x]*(1-t)+grid[a+n]*t)*(1-s)+(grid[b+x]*(1-t)+grid[b+n]*t)*s)
+    }
+  }
+  const texture=new T.DataTexture(pixels,size,size,T.RedFormat)
+  texture.wrapS=texture.wrapT=T.RepeatWrapping
+  texture.magFilter=T.LinearFilter
+  texture.minFilter=T.LinearMipmapLinearFilter
+  texture.generateMipmaps=true
+  texture.needsUpdate=true
+  return texture
+}
+
+function particles(count){
+  const g=new T.InstancedBufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3))
+  g.setIndex([0,1,2,0,2,3])
+  for(const id of ['origin','params']){
+    const field=new T.InstancedBufferAttribute(new Float32Array(count*4),4)
+    g.setAttribute(id,field.setUsage(T.DynamicDrawUsage))
+  }
+  g.instanceCount=0
+  return g
+}
+
+const puffVertex=`
+  attribute vec4 origin,params;
+  varying vec2 uvSmoke;
+  varying vec4 mist;
+  void main(){
+    vec4 center=modelViewMatrix*vec4(origin.xyz,1.);
+    float rotation=params.x;
+    float c=cos(rotation),s=sin(rotation);
+    uvSmoke=mat2(c,s,-s,c)*position.xy;
+    // Near-camera wisps dissolve before crossing the lens in tight bends.
+    mist=vec4(params.y*smoothstep(1.,3.45,-center.z),params.zw,params.x);
+    center.xy+=position.xy*origin.w*vec2(1.13,.91);
+    gl_Position=projectionMatrix*center;
+  }
+`
+const puffFragment=`
+  uniform sampler2D clouds;
+  uniform float wet;
+  varying vec2 uvSmoke;
+  varying vec4 mist;
+  void main(){
+    vec2 p=uvSmoke, q=mix(vec2(.19,.59),vec2(.48,.26),mist.z);
+    float a=texture2D(clouds,.37*p+q+mist.w*.09).r;
+    float b=texture2D(clouds,.76*p+a*.16+q.yx-mist.w*.13).r;
+    float cloud=.61*a+.39*b;
+    float r=dot(p,p);
+    float alpha=(1.-smoothstep(.0,.96,r))*smoothstep(.17,.65,cloud-.24*r+.06)*mist.x;
+    vec3 reflected=mix(vec3(.74,.16,.51),vec3(.11,.47,.97),mist.y);
+    vec3 smoke=mix(reflected,vec3(.68,.73,.92),.28+.61*cloud);
+    smoke=mix(smoke,vec3(.18,.75,1.),wet*.68);
+    gl_FragColor=vec4(smoke*(.48+.85*cloud),alpha);
+  }
+`
+const sparkVertex=`
+  attribute vec4 origin,params;
+  varying vec2 uvSpark;
+  varying vec4 glow;
+  void main(){
+    vec4 start=modelViewMatrix*vec4(origin.xyz,1.);
+    vec3 dir=mat3(modelViewMatrix)*params.xyz;
+    vec2 side=vec2(-dir.y,dir.x)/max(.001,length(dir.xy));
+    start.xyz+=dir*position.y;
+    start.xy+=origin.w*position.x*side;
+    glow=vec4(mix(vec3(1.,.12,.018),vec3(1.,.88,.37),params.w),params.w);
+    uvSpark=position.xy;
+    gl_Position=projectionMatrix*start;
+  }
+`
+const sparkFragment=`
+  varying vec2 uvSpark;
+  varying vec4 glow;
+  void main(){
+    float line=max(0.,1.-abs(uvSpark.x));
+    float light=line*(1.-uvSpark.y*uvSpark.y);
+    gl_FragColor=vec4(glow.rgb*light,glow.a*light);
+  }
+`
+const markVertex=`
+  attribute vec3 trace;
+  varying vec3 vTrace;
+  void main(){
+    vTrace=trace;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+  }
+`
+const markFragment=`
+  varying vec3 vTrace;
+  void main(){
+    float x=abs(vTrace.x);
+    float cut=smoothstep(.04,.087,abs(x-.36));
+    float tread=.79+.095*cos(vTrace.y*62.+x*9.)+.1*cos(x*33.);
+    float alpha=(1.-smoothstep(.72,1.,x))*(.45+.55*cut)*tread*vTrace.z;
+    gl_FragColor=vec4(.003,.002,.009,alpha);
+  }
+`
+
+const samples=52,spacing=.34,maxSparks=38
+const fade=T.MathUtils.smoothstep,lerp=T.MathUtils.lerp
+
+function tracks(){
+  const g=new T.BufferGeometry()
+  const indices=[]
+  for(let i=0;i<samples;i++){
+    for(let k=i*4;k<=i*4+2;k+=2)indices.push(k,k+1,k+4,k+4,k+1,k+5)
+  }
+  g.setIndex(indices)
+  for(const name of ['position','trace']){
+    const data=new T.BufferAttribute(new Float32Array((samples+1)*12),3)
+    g.setAttribute(name,data.setUsage(T.DynamicDrawUsage))
+  }
+  return g
+}
+
+// Samples are stored in road coordinates. World positions are reconstructed
+// from the *current* bend every frame, including after the origin moves.
+export function makeSkid(scene,at){
+  const uniforms={clouds:{value:densityMap()},wet:{value:0}}
+  function layer(geometry,vertexShader,fragmentShader,order){
+    const mesh=new T.Mesh(geometry,new T.ShaderMaterial({
+      uniforms,vertexShader,fragmentShader,transparent:true,depthWrite:false,
+      side:T.DoubleSide,forceSinglePass:true,
+      blending:order===6?T.AdditiveBlending:T.NormalBlending
+    }))
+    mesh.frustumCulled=false
+    mesh.renderOrder=order
+    mesh.visible=false
+    scene.add(mesh)
+    return mesh
+  }
+  const tread=layer(tracks(),markVertex,markFragment,-3)
+  const smoke=layer(particles(2*samples),puffVertex,puffFragment,1)
+  const sparks=layer(particles(maxSparks),sparkVertex,sparkFragment,6)
+  const marks=tread.geometry.attributes,cloud=smoke.geometry.attributes,fire=sparks.geometry.attributes
+  const history=Array.from({length:samples},()=>({s:0,x:0,yaw:0,slip:0,amount:0,stamp:0}))
+  const pool=Array.from({length:maxSparks},()=>({s:0,x:0,side:1,start:-5,life:0,rise:0,length:0,drift:0}))
+  const base=new T.Vector3(),forward=new T.Vector3(),right=new T.Vector3(),wheel=new T.Vector3()
+  let elapsed=0,lastSkid=-5,first=0,used=0,previous=null,cursor=0,impact=0,lastSpark=-1
+  let oldS=0,oldX=0,oldYaw=0,oldSlip=0,oldAmount=0,seed=917
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
+  function axes(d,x){
+    at(d,x,base)
+    at(d+1,x,forward).sub(base).normalize()
+    right.set(-forward.z,0,forward.x).normalize()
+  }
+  function tire(side,c,s){
+    wheel.copy(base).addScaledVector(right,side*.865*c-1.38*s)
+      .addScaledVector(forward,-side*.865*s-1.38*c)
+  }
+  function burst(p,count){
+    const side=p.x<0?-1:1
+    for(let i=0;i<count;i++){
+      const spark=pool[cursor++%maxSparks]
+      spark.s=p.s+side*Math.sin(p.yaw)*1.5+(random()-.5)*.8
+      spark.x=p.x+side*.96
+      spark.side=side
+      spark.start=elapsed
+      spark.life=.095+.19*random()
+      spark.rise=1.6+random()*5.6
+      spark.length=.085+.33*random()
+      spark.drift=.2+random()*5.6
+    }
+  }
+  function update(p,dt,wet,enabled,eco,reduced){
+    if(!enabled){
+      tread.visible=smoke.visible=sparks.visible=false
+      previous=null
+      return
+    }
+    const s=p.s,slip=p.slip||0
+    const amount=fade(Math.abs(slip),.062,.45)*fade(p.v,3,18)
+    const reset=previous!==p||s<oldS||s-oldS>16
+    if(reset){
+      previous=p
+      elapsed=used=first=cursor=impact=0
+      lastSkid=-5
+      lastSpark=-1
+      for(const spark of pool)spark.start=-5
+      oldS=s
+      oldX=p.x
+      oldYaw=p.yaw
+      oldSlip=slip
+      oldAmount=amount
+    }else if(!dt)return
+    elapsed+=dt
+    uniforms.wet.value=wet
+    let next=used?history[first].s+spacing:s
+    while(next<=s){
+      const blend=s>oldS?Math.min(1,(next-oldS)/(s-oldS)):1
+      first=(first+1)%samples
+      const h=history[first]
+      h.s=next
+      h.x=lerp(oldX,p.x,blend)
+      h.yaw=lerp(oldYaw,p.yaw,blend)
+      h.slip=lerp(oldSlip,slip,blend)
+      h.amount=lerp(oldAmount,amount,blend)
+      h.stamp=elapsed-dt*(1-blend)
+      used=Math.min(samples,used+1)
+      next+=spacing
+    }
+    oldS=s
+    oldX=p.x
+    oldYaw=p.yaw
+    oldAmount=amount
+    oldSlip=slip
+    if(amount>.001)lastSkid=elapsed
+    let clouds=0,strength=0
+    for(let i=0;elapsed-lastSkid<2.4 && i<=used;i++){
+      const index=(first+1-i+samples)%samples
+      const h=i?history[index]:p
+      const d=h.s-s,wear=i?h.amount:amount
+      const age=i?elapsed-h.stamp:0
+      const opacity=wear*(1-fade(-d,10,16.9))*(1-fade(age,1.3,2.4))
+      strength=Math.max(strength,opacity)
+      axes(d,h.x)
+      const c=Math.cos(h.yaw),sn=Math.sin(h.yaw)
+      const puff=opacity>.025 && i>0 && -d<10 && age<.61 && index%(eco?2:1)===0
+      for(let j=0;j<2;j++){
+        const side=j*2-1
+        tire(side,c,sn)
+        for(let edge=0;edge<2;edge++){
+          const sign=edge*2-1,k=i*4+j*2+edge
+          marks.position.setXYZ(k,wheel.x+sign*.17*(c*right.x-sn*forward.x),
+            wheel.y+.022,wheel.z+sign*.17*(c*right.z-sn*forward.z))
+          marks.trace.setXYZ(k,sign,h.s%512,opacity*.94)
+        }
+        if(!puff)continue
+        const phase=index*2.39+side*2.18
+        const rise=age*(3.25+Math.cos(phase)*.91)
+        const drift=age*(side*1.04+Math.sin(phase)*1.45-2.7*h.slip)
+        const radius=(.27+age*3.86+Math.min(1,-d*.24)*.23)*(.88+.21*Math.sin(phase))
+        const alpha=opacity*(1-fade(age,.1,.61))*(1-fade(-d,5,10))
+        cloud.origin.setXYZW(clouds,wheel.x+right.x*drift,wheel.y+.19+rise,
+          wheel.z+right.z*drift,radius)
+        cloud.params.setXYZW(clouds,phase+age*side*2.6,
+          alpha*(eco ? .54 : .38)*(reduced ? .51 : 1),j,.5+.48*Math.sin(phase*3.81))
+        clouds++
+      }
+    }
+    tread.visible=strength>.001 && used>0
+    if(tread.visible){
+      tread.geometry.setDrawRange(0,12*used)
+      marks.position.needsUpdate=marks.trace.needsUpdate=true
+    }
+    smoke.visible=clouds>0
+    smoke.geometry.instanceCount=clouds
+    if(clouds)cloud.origin.needsUpdate=cloud.params.needsUpdate=true
+
+    const hit=p.impact||0
+    if(hit>.12 && dt>0 && !reduced){
+      if(hit>impact+.075)burst(p,eco?12:26)
+      else if(hit>.42 && elapsed-lastSpark>.041)burst(p,eco?2:4)
+      if(hit>impact+.075 || elapsed-lastSpark>.041)lastSpark=elapsed
+    }
+    impact=hit
+    let hot=0
+    for(const spark of pool){
+      const age=elapsed-spark.start
+      if(age>=spark.life||reduced)continue
+      const height=.34+spark.rise*age-9.4*age*age
+      axes(spark.s-s-age*5.6,spark.x-spark.side*age*spark.drift)
+      fire.origin.setXYZW(hot,base.x,base.y+Math.max(.034,height),base.z,.033)
+      const len=spark.length
+      fire.params.setXYZW(hot,len*forward.x,len*(.49*age-.13),len*forward.z,1-age/spark.life)
+      hot++
+    }
+    sparks.visible=hot>0
+    sparks.geometry.instanceCount=hot
+    if(hot)fire.origin.needsUpdate=fire.params.needsUpdate=true
+  }
+  return update
+}

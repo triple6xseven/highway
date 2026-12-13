@@ -1,0 +1,67 @@
+#room { width:min(100%,720px);padding:clamp(15px,2.1vw,28px); background:linear-gradient(130deg,#281354fb,#100b2afc 55%,#120c2cfa);border:1px solid #d5ccff59 }
+#room h2 em { color:var(--mint); font-size:.55em; margin-left:.25em }
+#room button:not(.round) { padding:0 10px; white-space:nowrap; min-height:41px }
+#room button:disabled { opacity:.58;cursor:default }
+#room input { font:inherit; font-weight:700; color:white; width:100%; min-width:0; border-radius:10px; border:1px solid #cdd7ff47; background:#09091ebe; height:43px; padding:0 12px; user-select:text; -webkit-user-select:text; touch-action:manipulation }
+#room label,#room small { color:#bfb5ea; text-transform:uppercase; font-weight:700;letter-spacing:.115em; font-size:11px; margin:11px 0 7px }
+#room #roomTitle,#room label {margin-top:0}
+#room .heading {margin:0 0 13px}
+.club { display:grid;grid-template-columns:1fr 1.18fr;gap:22px }
+.club>div {min-width:0}
+#heroes,#raceRules { display:flex;gap:6px }
+#heroes button {flex-direction:column; padding:4px 1px!important;font-size:12px;gap:3px;height:65px }
+.pilot { display:inline-block; width:36px;height:36px; border-radius:50%; flex:none; background:#fa6292; box-shadow:0 0 12px #fb38a947 }
+.p0 { background:#fa7f98 var(--portrait) 55% 0% / 282% auto no-repeat }
+.p1 { background:linear-gradient(30deg,#6f58ff,#40ffe5) }
+.p2 { background:linear-gradient(120deg,#ff4646,#ffe055) }
+.p1::after,.p2::after { content:'';display:block;width:100%;height:100%;background:#120a38 }
+.p1::after { clip-path:polygon(5% 29%,40% 40%,50% 31%,60% 40%,95% 29%,77% 52%,57% 62%,50% 95%,45% 62%,23% 52%) }
+.p2::after { clip-path:polygon(6% 52%,19% 40%,41% 38%,57% 21%,58% 39%,76% 44%,91% 30%,86% 49%,91% 61%,75% 53%,59% 57%,31% 63%,26% 57%,48% 51%,17% 54%) }
+#room #roomCar,#opponent { display:flex;align-items:center;justify-content:flex-start;gap:8px; width:100%; margin-top:10px; height:auto; min-height:52px; text-align:left;padding:6px 10px; border:1px solid #d3bfff59;border-left:5px solid var(--coat);border-radius:11px }
+#opponent {background:#08072475}
+#roomCar div,#opponent div {overflow:hidden;flex:1}
+#roomCar strong,#opponent strong { display:block; font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+#roomCar span,#opponent span { color:#d5d1ef;display:block;font-size:12px;font-weight:500;white-space:normal }
+#roomCar span:before,#opponent span:before { content:'';background:var(--alloy);display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px }
+#room #format {gap:5px}
+#room #format button {padding:0 6px;font-size:13px}
+#room #stage,#room #raceRules button {display:flex;justify-content:space-between;align-items:center;margin-top:9px;min-width:0;width:100%;font-size:13px}
+#room #stage b,#traffic b {color:var(--mint)}
+#lives b {color:#ff548e;text-shadow:0 0 7px #ff288e}
+#room #ruleHint {font-size:13px;margin:12px 0 0;color:#ddd5f7}
+#room #network {font-size:14px;color:#8efbf2;margin-top:14px}
+#room footer {margin-top:13px}
+#room #readyRace,#room #hostRoom {flex:1.55}
+#count {position:absolute;top:31%;left:50%;transform:translateX(-50%) skewX(-10deg);color:white;font-weight:700; font-size:clamp(50px,11vh,90px);text-shadow:0 3px #fa187c,0 6px #7821c6,0 0 22px #fe22a8;pointer-events:none}
+#rival {position:absolute;top:calc(var(--t) + 52px);left:var(--l);display:flex;align-items:center;gap:6px;background:#110d30bf;border-radius:16px;padding:4px 9px 4px 4px;font-size:13px;font-weight:700; pointer-events:none}
+#rival .pilot {width:23px;height:23px}
+#rival b {color:var(--mint)}
+#hud.duel #flow {display:none}
+#hud.duel #angleMeter {top:var(--t)}
+#hud.duel #hint,#hud.duel #pass {top:calc(var(--t) + 88px)}
+@media(max-width:670px) and (orientation:portrait){
+  .club{grid-template-columns:100%;gap:16px}
+  #room #heroes button {flex-direction:row;height:48px;gap:5px}
+  #room #network {margin-top:10px}
+  #room .heading{margin-bottom:6px}
+  #room #format button{font-size:12px}
+  #room #readyRace,#room #hostRoom {font-size:13px}
+  #hud.duel #angleMeter {top:calc(var(--t) + 88px)}
+  #hud.duel.slide #hint,#hud.duel.slide #pass {top:calc(var(--t) + 131px)}
+  #hud.duel #rival {font-size:11px;max-width:42%;overflow:hidden}
+  #rival span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-height:500px) and (orientation:landscape){
+  #room .heading {margin:0 0 4px}
+  #room #heroes button {flex-direction:row;height:42px}
+  #room .pilot {width:26px;height:26px}
+  #room #network,#room #ruleHint {font-size:12px;margin:7px 0 0}
+  #room {padding:10px 18px}
+  #room #roomCar,#opponent {min-height:42px;padding:3px 8px;margin-top:6px}
+  #room footer {margin-top:8px}
+  #room #nick {height:37px}
+  #room label,#room small {margin-bottom:4px}
+  #room #roomTitle {margin-bottom:4px}
+  #room #format button {font-size:12px;padding:0 4px}
+  #room .club {gap:14px}
+}

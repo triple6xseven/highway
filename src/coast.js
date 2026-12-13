@@ -1,3 +1,5 @@
+import { curvatureAt } from './drift-track.js'
+import { depthAt } from './districts.js'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
@@ -80,12 +82,35 @@ export function coastline(scene,assets,{u,at}){
       `)
   }
   const rays=batch(scene,assets.getObjectByName('Manta').geometry,6,wing)
-  const props=[palm,lamps,gates,bridges,marker,rays]
+  const signs=batch(scene,new T.PlaneGeometry(5,1.58),65,new T.ShaderMaterial({
+    uniforms:u,side:T.DoubleSide,
+    vertexShader:`
+      varying vec2 p;
+      void main(){
+        p=uv;
+        gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 p;
+      uniform float clock;
+      void main(){
+        vec2 q=vec2(p.x,abs(p.y-.5));
+        float a=q.x*3.+q.y*.87;
+        float aa=fwidth(a);
+        float mark=1.-smoothstep(.17-aa,.17+aa,abs(fract(a)-.70));
+        vec3 chevron=mix(vec3(.02,.84,1.),vec3(1.,.34,.04),gl_FrontFacing?1.:0.);
+        float flash=.78+.22*sin(9.*p.x-clock*6.);
+        vec3 color=mix(vec3(.014,.007,.062),chevron*flash,mark);
+        if(q.y>.455||abs(q.x-.5)>.49)color=chevron;
+        gl_FragColor=vec4(color,1.);
+      }`
+  }))
+  const props=[palm,lamps,gates,bridges,marker,rays,signs]
   function place(mesh,d,x,y,scale,angle=0,roll=0){
     if(d< -28 || d>353 || mesh.count>=mesh.instanceMatrix.count)return
     at(d,x,matrix.position)
     matrix.position.y+=y
-    matrix.rotation.set(0,angle,roll,'YXZ')
+    matrix.rotation.set(0,angle+at.yaw(d),roll,'YXZ')
     matrix.scale.setScalar(scale)
     matrix.updateMatrix()
     mesh.setMatrixAt(mesh.count++,matrix.matrix)
@@ -118,17 +143,32 @@ export function coastline(scene,assets,{u,at}){
     `}))
   motes.frustumCulled=false
   scene.add(motes)
-  return function update(s,seed,menu,eco){
+  return function update(s,seed,menu,eco,abyss){
     for(const mesh of props)mesh.count=0
     motes.visible=!eco
     const end=eco ? 230 : 350
+    if(u.circuit.value){
+      for(let i=Math.floor((s-12)/8);i*8<s+184;i++){
+        const d=i*8-s
+        const k=curvatureAt(i*8+9)
+        if(Math.abs(k)<.006)continue
+        const sign=Math.sign(k)
+        // The fabric faces oncoming cars, mirrored on left-handers.
+        at(d,-9.6*sign,matrix.position)
+        matrix.position.y=1.77
+        matrix.rotation.set(0,at.yaw(d)+sign*1.03,0)
+        matrix.scale.set(sign,1,1)
+        matrix.updateMatrix()
+        signs.setMatrixAt(signs.count++,matrix.matrix)
+      }
+    }
     for(let i=Math.floor((s-15)/5.5);i*5.5<s+end;i++){
       place(marker,i*5.5-s,8.62,.92,1)
       place(marker,i*5.5-s,-8.62,.92,1)
     }
     for(let i=Math.floor((s-28)/21);i*21<s+end;i++){
       const sector=Math.floor(i/9)
-      const type=sector<=0 ? 0 : hash(seed+sector*721)
+      const type=u.circuit.value?.48:depthAt(i*21,abyss)>.52 ? .43 : sector<=0 ? 0 : hash(seed+sector*721)
       const d=i*21-s
       if(type>.80){
         if(i%4===0)place(bridges,d,0,0,1)
@@ -139,7 +179,7 @@ export function coastline(scene,assets,{u,at}){
         if(i>(menu?4:2) && (type>.31 || i%3===0))place(lamps,d,0,0,1)
         for(let side of [-1,1]){
           const key=i*51+side*23+seed
-          if(i<=0|| (i>2&&hash(key)<type*.88))continue
+          if(depthAt(i*21,abyss)>.47||i<=0|| (i>2&&hash(key)<type*.88))continue
           if(menu && side===1 && i>=2 && i<=4)continue
           const spacing=i<3 ? 0 : hash(key+4)*13
           const depth=i===1 ? (side<0 ? 24:14) : d+s+spacing

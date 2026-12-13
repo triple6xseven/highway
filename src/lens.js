@@ -1,0 +1,78 @@
+import * as T from 'three'
+import { FXAAShader } from 'three/addons/shaders/FXAAShader.js'
+
+// Resolve one bounded buffer into the canvas. FXAA only processes the 3D
+// image. Dashboard typography and the thumb controls retain their native edges.
+export function makeLens(renderer){
+  const target=new T.WebGLRenderTarget(1,1,{depthBuffer:true})
+  // A small fixed light buffer softens the hottest neon and exhaust on
+  // the two higher settings. No effect composers or per-preset scenes.
+  const bloom=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
+  const lighting=new T.ShaderMaterial({
+    uniforms:{frame:{value:target.texture},texel:{value:new T.Vector2()}},
+    vertexShader:FXAAShader.vertexShader,depthTest:false,depthWrite:false,
+    fragmentShader:`
+      uniform sampler2D frame;
+      uniform vec2 texel;
+      varying vec2 vUv;
+      void main(){
+        vec3 total=vec3(0.);
+        for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+          vec3 p=texture2D(frame,vUv+vec2(float(i),float(j))*texel).rgb;
+          total+=smoothstep(.42,.88,max(p.r,max(p.g,p.b)))*p;
+        }
+        gl_FragColor=vec4(total/9.,1.);
+      }`
+  })
+  const material=new T.ShaderMaterial({
+    uniforms:T.UniformsUtils.clone(FXAAShader.uniforms),
+    vertexShader:FXAAShader.vertexShader,
+    fragmentShader:'uniform sampler2D bloom; uniform float amount;\n'+FXAAShader.fragmentShader.replace(
+      'gl_FragColor = ApplyFXAA( tDiffuse, resolution.xy, vUv );',
+      `vec4 image=ApplyFXAA(tDiffuse,resolution.xy,vUv);
+      if(amount>0.){
+        vec2 p=resolution*6.;
+        vec2 q=vec2(p.x,-p.y);
+        vec3 hot=texture2D(bloom,vUv).rgb*.38;
+        hot+=.155*(texture2D(bloom,vUv+p).rgb+texture2D(bloom,vUv-p).rgb+
+          texture2D(bloom,vUv+q).rgb+texture2D(bloom,vUv-q).rgb);
+        image.rgb+=amount*hot*(1.-image.rgb);
+      }
+      gl_FragColor=sRGBTransferOETF(image);`
+    ),
+    depthWrite:false,depthTest:false
+  })
+  const camera=new T.OrthographicCamera(-1,1,1,-1,0,2)
+  const quad=new T.Mesh(new T.PlaneGeometry(2,2),material)
+  quad.frustumCulled=false
+  material.uniforms.tDiffuse.value=target.texture
+  material.uniforms.bloom={value:bloom.texture}
+  material.uniforms.amount={value:0}
+  renderer.info.autoReset=false
+  function resize(w,h,quality){
+    const samples=quality==='high'||quality==='ultra'?Math.min(4,renderer.capabilities.maxSamples):0
+    // Release the old framebuffer with its original multisample configuration.
+    if(target.width!==w||target.height!==h)target.setSize(w,h)
+    else if(target.samples!==samples)target.dispose()
+    target.samples=samples
+    const glow=quality==='ultra'||quality==='high'
+    material.uniforms.amount.value=glow?.175:0
+    bloom.setSize(glow?Math.ceil(w/5):1,glow?Math.ceil(h/5):1)
+    lighting.uniforms.texel.value.set(1.7/w,1.7/h)
+    material.uniforms.resolution.value.set(1/w,1/h)
+  }
+  function draw(scene,view){
+    renderer.info.reset()
+    renderer.setRenderTarget(target)
+    renderer.render(scene,view)
+    if(material.uniforms.amount.value){
+      quad.material=lighting
+      renderer.setRenderTarget(bloom)
+      renderer.render(quad,camera)
+      quad.material=material
+    }
+    renderer.setRenderTarget(null)
+    renderer.render(quad,camera)
+  }
+  return {draw,resize,samples:()=>target.samples}
+}

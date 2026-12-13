@@ -1,10 +1,23 @@
 // All distances are road-relative metres, all velocities metres per second.
 const lanes = [-5.7, -1.9, 1.9, 5.7]
 const flow = 19.5
-const redline = [22.5, 30.5, 39.5, 47.5, 57.5, 72]
+const redline = [22.5, 30.5, 39.5, 49, 61, 81]
+// Top speed, lateral grip and turn-in rate trade off across the three builds.
+const setups = [
+  { speed: 0, power: 1, grip: 19, turn: 17, lateral: 9.2 },
+  { speed: -1.6, power: 1.03, grip: 22.8, turn: 22, lateral: 10 },
+  { speed: 2.4, power: 1.13, grip: 17.4, turn: 15, lateral: 8.9 }
+]
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x))
 const follow = (x, target, rate, dt) => x + (target - x) * (1 - Math.exp(-rate * dt))
-const idle = { steer: 0, boost: false, brake: false }
+const idle = { steer: 0, boost: false, brake: false, nitro: false }
+const minSpeed = 26.5
+const maxSpeed = 82
+const gravity = 22.5
+const launchWidth = 1.7
+const lip = (id, x, s, truck = false) => ({
+  id, x, s, origin: s, truck, length: truck ? 12 : 9, height: 1.15, v: truck ? flow : 0
+})
 
 // Sample by wave number so separate views of the same stretch always agree.
 function sample(seed, key) {
@@ -15,15 +28,19 @@ function sample(seed, key) {
 }
 
 // The traffic moves together. Every wave has at least one open middle lane.
-// After the tutorial pair, each group of four waves covers all four lanes.
+// After the opening three waves, each group of four covers all four lanes.
 class Traffic {
-  constructor(seed, ahead) {
+  constructor(seed, ahead, duel) {
     this.seed = seed
     this.ahead = ahead
+    // Both seats see the same waves. Vary which starting lane needs
+    // the first dodge so the right-hand driver has no permanent advantage.
+    this.firstDodge = duel && sample(seed, -23) < .5 ? 2 : 1
     this.cars = []
+    this.trucks = []
     this.remaining = []
     this.wave = 0
-    this.next = 95
+    this.next = duel?.traffic === false ? Infinity : 47
     this.update(0, 0)
   }
 
@@ -31,8 +48,8 @@ class Traffic {
     const i = this.wave++
     const r = n => sample(this.seed, i * 8 + n)
     let main
-    if (i === 0) main = [0, 2, 3][Math.floor(r(0) * 3)]
-    else if (i === 1) main = 1
+    if (i < 2) main = r(0) < .5 ? 0 : 3
+    else if (i === 2) main = this.firstDodge
     else {
       if (!this.remaining.length) this.remaining = [0, 1, 2, 3]
       main = this.remaining.splice(Math.floor(r(0) * this.remaining.length), 1)[0]
@@ -43,12 +60,19 @@ class Traffic {
     const density = r(3)
     const add = lane => this.cars.push({
       id: i * 4 + lane, x: lanes[lane], v: flow, s: 0,
-      origin: this.next + (r(lane + 4) - 0.5) * 10
+      origin: this.next + (r(lane + 4) - 0.5) * 10,
+      passed: false, closest: 20
     })
     add(main)
-    if (i >= 3 && density < Math.min(0.9, 0.18 + i * 0.026)) add(extras[0])
-    if (density < Math.min(0.5, (i - 8) * 0.026)) add(extras[1])
-    this.next += i === 0 ? 185 : Math.max(74, 150 - i * 2.5)
+    if (i >= 3 && density < Math.min(0.91, 0.43 + i * 0.018)) add(extras[0])
+    if (density < Math.min(0.46, (i - 6) * 0.025)) add(extras[1])
+    // The carrier occupies the open lane 18 m before this wave, so even
+    // a slow jumper has a clear landing in the same lane. A fast jump
+    // spans the wave, leaving room before the next possible obstacle.
+    if (i % 4 === 3) this.trucks.push(lip(i, lanes[open], this.next - 18, true))
+    // At full nitro the player still needs time to switch middle lanes
+    // between adjacent waves. Keep a minimum clear corridor of 66 m.
+    this.next += i < 2 ? 78 : Math.max(i % 4 === 3 ? 105 : 85, 114 - i * 1.4) + r(2) * 10
   }
 
   update(s, time) {
@@ -57,23 +81,43 @@ class Traffic {
     while (this.next < near + this.ahead) this.spawn()
     while (this.cars.length && this.cars[0].origin < near - 55) this.cars.shift()
     for (const car of this.cars) car.s = car.origin + offset
+    while (this.trucks.length && this.trucks[0].origin < near - 55) this.trucks.shift()
+    for (const truck of this.trucks) truck.s = truck.origin + offset
   }
 }
 
-function racer(name, lane, s, pace = 0) {
+function racer(name, lane, s, pace = 0, variant = 0) {
   return {
-    name, x: lanes[lane], s, v: 20, vx: 0, steer: 0, yaw: 0,
+    name, variant, x: lanes[lane], s, v: 31.5, vx: 0, steer: 0, yaw: 0,
     roll: 0, rollRate: 0, pitch: 0, pitchRate: 0,
-    rpm: 6800, gear: 1, shift: 0, brake: 0, boost: 0,
+    rpm: 6140, gear: 3, shift: 0, brake: 0, boost: 0,
+    tank: 1, nitro: 0, passes: 0, closePasses: 0, empty: false,
+    airY: 0, airPitch: 0, airV: 0, airborne: false, landings: 0, flight: 0, launchPitch: 0,
     alive: true, cause: null, impactSpeed: 0,
     lane, pace, think: 0, input: { ...idle }
   }
 }
 
 function drive(car, dt, input) {
-  car.steer = follow(car.steer, clamp(input.steer || 0, -1, 1), 14, dt)
+  const setup = setups[car.variant] || setups[0]
+  car.steer = follow(car.steer, clamp(input.steer || 0, -1, 1), setup.turn, dt)
   car.brake = follow(car.brake, input.brake ? 1 : 0, 15, dt)
   car.boost = follow(car.boost, input.boost && !input.brake ? 1 : 0, 6, dt)
+  // A dry tank stays latched until the button is released, preventing
+  // tiny pulses on every pass when the driver keeps holding nitro.
+  if (!input.nitro || input.brake) {
+    car.tank = Math.min(1, car.tank + dt / 12)
+    car.empty = false
+  }
+  const burning = input.nitro && !input.brake && !car.empty && car.tank > 0
+  if (burning) {
+    car.tank = Math.max(0, car.tank - dt / 3.25)
+    if (car.tank < 1e-8) {
+      car.tank = 0
+      car.empty = true
+    }
+  }
+  car.nitro = follow(car.nitro, burning ? 1 : 0, burning ? 15 : 10, dt)
 
   // Automatic gearbox with hysteresis and a short torque cut during shifts.
   car.shift = Math.max(0, car.shift - dt)
@@ -81,28 +125,29 @@ function drive(car, dt, input) {
     const gear = car.gear
     if (gear < 6 && car.v > redline[gear - 1]) car.gear++
     if (gear > 1 && car.v < redline[gear - 2] * 0.83) car.gear--
-    if (gear !== car.gear) car.shift = 0.14
+    if (gear !== car.gear) car.shift = 0.095
   }
   const rpm = 7700 * car.v / redline[car.gear - 1]
   car.rpm = follow(car.rpm, clamp(rpm, 1000, 8400), 16, dt)
 
-  const cruise = 41.5 + 14 * Math.min(1, car.s / 4000) + car.pace
-  const drag = 0.28 + 0.00095 * car.v * car.v
-  const thrust = Math.min(7.4, 225 / car.v) + car.boost * 3.1
-  const target = cruise + 12 * car.boost
-  const gas = clamp((target - car.v) * 1.5, -drag, (car.shift ? 0 : thrust) - drag)
-  // Keep the rolling start moving up to the minimum cruise speed even if
-  // brake is held from the grid. Otherwise the traffic is almost stationary.
-  const brake = clamp((24.5 - car.v) * 2.5, -11.5, 1.6)
+  const cruise = 48.5 + 10 * Math.min(1, car.s / 3300) + car.pace + setup.speed
+  const drag = 0.28 + 0.00118 * car.v * car.v
+  const thrust = Math.min(10, 391 / car.v) * setup.power + car.boost * 4.2
+  const target = cruise + 10 * car.boost + (79 + setup.speed - cruise - 10 * car.boost) * car.nitro
+  const gas = clamp((target - car.v) * 2, -drag, (car.shift ? 0 : thrust) + 18 * car.nitro - drag)
+  const brake = clamp((minSpeed - car.v) * 2.9, -15.5, 0)
   const ax = (gas - 0.008 * car.vx * car.vx) * (1 - car.brake) + brake * car.brake
-  car.v = Math.max(20, car.v + ax * dt)
+  car.v = Math.max(minSpeed, car.v + ax * dt)
   car.s += car.v * dt
 
   // Steering commands a slip-limited lateral velocity. Braking and cornering
   // share available grip. On release the tyres straighten the car automatically.
   const stick = car.steer * (0.72 + 0.28 * Math.abs(car.steer))
-  const desired = stick * Math.min(8.7, car.v * 0.26)
-  const grip = Math.sqrt(15 * 15 - ax * ax)
+  const desired = stick * Math.min(setup.lateral, car.v * 0.29)
+  // Exclude the extra jet thrust from tyre load so nitro never steals
+  // steering authority. Hard braking still understeers slightly.
+  const load = clamp(ax, -15.5, 11) * .65
+  const grip = Math.sqrt(setup.grip * setup.grip - load * load)
   const limit = grip * (Math.abs(desired) < Math.abs(car.vx) ? 1.25 : 1)
   const ay = clamp((desired - car.vx) * 9, -limit, limit)
   car.vx += ay * dt
@@ -110,15 +155,41 @@ function drive(car, dt, input) {
   car.yaw = Math.atan2(car.vx + 0.055 * ay, car.v)
   // Damped body motion follows load transfer, not the steering input.
   car.rollRate += ((ay * 0.004 - car.roll) * 125 - 17 * car.rollRate) * dt
-  car.pitchRate += ((ax * 0.0038 - car.pitch) * 100 - 15 * car.pitchRate) * dt
+  car.pitchRate += ((clamp(ax, -14, 14) * 0.0038 - car.pitch) * 100 - 15 * car.pitchRate) * dt
   car.roll += car.rollRate * dt
   car.pitch += car.pitchRate * dt
 }
 
 function crash(car, cause) {
+  if (car.lives != null) {
+    if (cause === 'rail') {
+      // The shield only phases through moving vehicles. A rail always
+      // pushes the car back on the road, even during the recovery window.
+      const side = Math.sign(car.x)
+      car.x = side * 7
+      car.vx = -side * (2.8 + .26 * Math.abs(car.vx))
+      car.yaw = Math.atan2(car.vx, car.v)
+      car.steer = 0
+    }
+    if (car.invulnerable > 0) return
+    car.hits++
+    car.impact = 1
+    car.lives--
+    if (car.lives > 0) {
+      car.invulnerable = 2
+      car.impactSpeed = car.v
+      car.v = Math.max(minSpeed, car.v * .63)
+      car.nitro = car.boost = 0
+      if (cause !== 'rail') {
+        car.vx = -car.vx * .26
+        car.pitchRate = -.36
+      }
+      return
+    }
+  }
   car.alive = false
   car.impactSpeed = car.v
-  car.v = car.vx = 0
+  car.v = car.vx = car.nitro = 0
   car.cause = cause
 }
 
@@ -130,10 +201,77 @@ function touches(car, other) {
   return Math.abs(dx) < 1.93 - Math.max(0, Math.abs(dz) - 3.6) * 0.55
 }
 
+function scorePass(player, other) {
+  if (other.passed) return
+  const dz = player.s - other.s
+  if (Math.abs(dz) <= 3.6) {
+    other.closest = Math.min(other.closest, Math.abs(player.x - other.x - .35 * dz * player.yaw))
+  }
+  if (dz < 4.12) return
+  other.passed = true
+  player.passes++
+  const close = other.closest < 2.88
+  if (close) player.closePasses++
+  player.tank = Math.min(1, player.tank + (close ? .22 : .06))
+}
+
+function rampContact(car, ramp, dt, previousY) {
+  const past = car.s - ramp.s
+  if (past < -ramp.length || past > 5.2) return
+  const offset = Math.abs(car.x - ramp.x)
+  if (offset > launchWidth) return
+  if (past > (car.v - ramp.v) * dt + 1e-7) {
+    // Entering from the side beyond the launch lip misses the ramp.
+    if (ramp.truck && past < 4.9) crash(car, 'traffic')
+    return
+  }
+  const t = Math.min(1, 1 + past / ramp.length)
+  // A diagonal entry partway up the deck shouldn't snap the camera up.
+  car.airY = Math.min(ramp.height * t, previousY + 15 * dt)
+  car.airPitch = Math.atan2(ramp.height, ramp.length) * Math.min(1, t * 3)
+  if (past < 0) return
+  car.airborne = true
+  car.flight = 0
+  car.launchPitch = car.airPitch
+  car.airV = 10.1 + (car.v - minSpeed) * .032
+}
+
+function jump(car, ramps, trucks, dt) {
+  if (car.airborne) {
+    car.flight += dt
+    car.airY += (car.airV - .5 * gravity * dt) * dt
+    car.airV -= gravity * dt
+    car.airPitch = car.launchPitch + .044 * Math.sin(car.flight * 4.7) - car.flight * .155
+    if (car.airY <= 0) {
+      car.airborne = false
+      car.airY = car.airV = 0
+      car.landings++
+    }
+    return
+  }
+  const previousY = car.airY
+  car.airY = 0
+  car.airPitch = follow(car.airPitch, 0, 20, dt)
+  for (const ramp of ramps) rampContact(car, ramp, dt, previousY)
+  for (const truck of trucks) rampContact(car, truck, dt, previousY)
+  if (previousY > .075 && car.airY === 0 && car.alive) {
+    // Dropping off an edge before reaching the lip gives no launch boost.
+    car.airborne = true
+    car.flight = car.airV = 0
+    car.airY = previousY
+    car.launchPitch = car.airPitch
+  }
+}
+
 function chooseLane(bot, road, racers, seed) {
   const x = lanes[bot.lane]
   const closing = bot.v - flow
   bot.input.brake = false
+  // Rivals use the same throttle and tank rules as the player. A trailing
+  // driver can sprint to close a gap, then has to refill through passes.
+  const gap = racers[0].s - bot.s
+  bot.input.boost = gap > -5 || (gap > -24 && sample(seed, Math.floor(bot.s / 125)) > .56)
+  bot.input.nitro = !bot.empty && (bot.input.nitro ? gap > 6 : gap > 28 && bot.tank > .32)
   // Each hazard gets one seeded reaction roll. As a run progresses the risk
   // of missing a decision grows to 100%. The lane rotation guarantees a
   // collision once the driver stops reacting, so settlement remains finite.
@@ -143,7 +281,7 @@ function chooseLane(bot, road, racers, seed) {
   let blocked = false
   for (const car of road) {
     const gap = car.s - bot.s
-    if (car.x !== x || gap < 0 || gap > closing * 2.15 + 8) continue
+    if (car.x !== x || gap < 0 || gap > closing * 1.74 + 8) continue
     if (sample(seed, car.id) < risk) return
     blocked = true
     break
@@ -183,23 +321,82 @@ function chooseLane(bot, road, racers, seed) {
     }
   }
   bot.input.brake = destination === bot.lane
+  bot.input.nitro = false
   bot.lane = destination
 }
 
 export class Race {
-  constructor(seed = 1) {
+  constructor(seed = 1, variant = 0, duel = null) {
     this.seed = seed
     this.time = 0
-    this.player = racer('You', 1, 0)
-    this.bots = [racer('Nova', 0, 7, 0.8), racer('Kiro', 2, 14, 1.9), racer('Sol', 3, 2, -1)]
+    this.duel = duel
+    this.player = racer('You', duel?.seat === 1 ? 2 : 1, 0, 0, variant)
+    if (duel) Object.assign(this.player, {
+      lives: duel.lives === 3 ? 3 : 1, invulnerable: 0, hits: 0, impact: 0
+    })
+    this.bots = duel ? [] : [racer('Nova', 0, 7, 0.8), racer('Kiro', 2, 14, 1.9), racer('Sol', 3, 2, -1)]
     this.racers = [this.player, ...this.bots]
     // A window per driver keeps memory bounded even if they are miles apart.
-    this.roads = this.racers.map((_, i) => new Traffic(seed, i ? 160 : 360))
+    this.roads = this.racers.map((_, i) => new Traffic(seed, i ? 160 : 360, duel))
     this.traffic = this.roads[0].cars
+    this.fixed = [lip(-1, lanes[1], 120)]
+    this.nextRamp = 270
+    this.rampId = -2
+    if (duel) {
+      this.fixed.push(lip(this.rampId--, lanes[2], 120))
+      this.nextRamp = duel.traffic === false ? 312 : Infinity
+      this.pairedRamps(0)
+    }
+    this.ramps = [...this.fixed, ...this.roads[0].trucks]
+  }
+
+  // Never use local speed or elapsed time to place duel ramps. With traffic
+  // enabled only the opening pair and the seeded moving carriers are used.
+  pairedRamps(s) {
+    while (this.nextRamp < s + 340) {
+      const x = sample(this.seed, this.rampId) < .5 ? 1.9 : 5.7
+      this.fixed.push(lip(this.rampId--, -x, this.nextRamp), lip(this.rampId--, x, this.nextRamp))
+      this.nextRamp += 164 + Math.floor(52 * sample(this.seed, this.rampId - 1))
+    }
+  }
+
+  updateRamps() {
+    const s = this.player.s
+    const trucks = this.roads[0].trucks
+    while (this.fixed.length && this.fixed[0].s < s - 55) this.fixed.shift()
+    if (this.duel) {
+      this.pairedRamps(s)
+    } else if (s >= this.nextRamp) {
+      // Check the whole range of arrival times. No same-lane traffic can
+      // intersect the deck or landing zone, even under sustained braking.
+      const ahead = 206
+      const start = s + ahead * (1 - flow / minSpeed) - 25
+      const end = s + ahead * (1 - flow / maxSpeed) + 115
+      this.nextRamp = s + 42
+      if (!trucks.some(r => r.s >= start - 65 && r.s <= end)) {
+        const first = Math.floor(sample(this.seed, this.rampId) * 4)
+        for (let j = 0; j < 4; j++) {
+          const x = lanes[(first + j) % 4]
+          if (this.traffic.some(v => v.x === x && v.s >= start && v.s <= end)) continue
+          this.fixed.push(lip(this.rampId--, x, s + ahead))
+          this.nextRamp = s + 485
+          break
+        }
+      }
+    }
+    let active = 0
+    for (const ramp of this.fixed) this.ramps[active++] = ramp
+    for (const truck of trucks) this.ramps[active++] = truck
+    this.ramps.length = active
   }
 
   step(dt, input = idle) {
     if (!this.player.alive) return
+    if (this.duel) {
+      const p = this.player
+      p.invulnerable = p.invulnerable > dt + 1e-9 ? p.invulnerable - dt : 0
+      p.impact = Math.max(0, p.impact - dt / .35)
+    }
     this.time += dt
     this.advance(dt, input, this.time)
   }
@@ -210,6 +407,7 @@ export class Race {
       if (!car.alive) continue
       const road = this.roads[i]
       road.update(car.s, time)
+      if (!i) this.updateRamps()
       if (i) {
         car.think -= dt
         if (car.think <= 0) {
@@ -219,15 +417,20 @@ export class Race {
         car.input.steer = clamp((lanes[car.lane] - car.x - 0.29 * car.vx) * 0.49, -1, 1)
       }
       drive(car, dt, i ? car.input : input)
+      jump(car, this.fixed, road.trucks, dt)
+      if (!car.alive) continue
       if (Math.abs(car.x) + 0.88 + 1.3 * Math.abs(car.yaw) >= 8.4) {
         crash(car, 'rail')
         continue
       }
       for (const vehicle of road.cars) {
-        if (touches(car, vehicle)) {
+        if (car.airY < 1.18 && touches(car, vehicle)) {
+          // Passing through a vehicle during recovery is not a clean pass.
+          if (this.duel) vehicle.passed = true
           crash(car, 'traffic')
           break
         }
+        if (car.airY < 1.18 || car.s > vehicle.s + 4.12) scorePass(car, vehicle)
       }
     }
 
@@ -235,7 +438,7 @@ export class Race {
       const a = this.racers[i]
       for (let j = i + 1; j < this.racers.length; j++) {
         const b = this.racers[j]
-        if (!a.alive || !b.alive || !touches(a, b)) continue
+        if (!a.alive || !b.alive || Math.abs(a.airY - b.airY) > 1.16 || !touches(a, b)) continue
         // Rivals cannot eliminate the player by coming up behind or cutting
         // across a blind spot. A direct rear-end hit still counts.
         const rearEnd = b.s - a.s > 3.3 && a.v > b.v + 1 && Math.abs(b.vx) < 1.2

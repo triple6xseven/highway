@@ -316,9 +316,9 @@ export function createCockpit(canvas) {
   const rim = document.createElement('canvas')
   let scale = 0, cx, cy, clearFrom
 
-  function resize(width, height, dpr = 1) {
+  function resize(width, height, dpr = 1, quality = "auto") {
     // Keep a single set of bounded surfaces, independent of graphics preset history.
-    const ratio = Math.min(dpr, 2, Math.sqrt(1500000 / Math.max(1, width * height)))
+    const ratio = Math.min(dpr, quality==='ultra'?3:2, Math.sqrt((quality==='ultra'?3400000:1500000) / Math.max(1, width * height)))
     const w = Math.max(1, Math.round(width * ratio)), h = Math.max(1, Math.round(height * ratio))
     if (scale && canvas.width === w && canvas.height === h) return
     if (canvas.width !== w) canvas.width = w

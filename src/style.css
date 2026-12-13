@@ -144,3 +144,149 @@ footer { margin-top:18px }
   #standings div { padding:6px }
 }
 @media(prefers-reduced-motion:reduce){ button { transition:none } }
+
+/* Car selection, one-thumb steering and nitro */
+#route { background:#100b2bc9; gap:9px; font-size:clamp(14px,1.3vw,20px); padding:0 12px; height:clamp(40px,6.1vh,56px); border:1px solid var(--line); border-radius:12px; margin-bottom:clamp(10px,1.7vh,18px) }
+#route svg:first-child { color:#ff81bb }
+#route svg:last-child {width:15px!important}
+nav { gap:6px }
+nav button { padding:0 2.5%; justify-content:center; gap:6px; min-width:0; font-size:clamp(14px,1.15vw,19px) }
+nav button svg:not(:first-child) { display:none }
+nav button small { font-size:clamp(9px,.68vw,11px); letter-spacing:.075em }
+nav button svg:first-child { width:21px!important }
+#garage { position:fixed;inset:0; touch-action:none; background:linear-gradient(100deg,#0d062879,transparent 58%) }
+.garageHeading { position:absolute;top:var(--t);left:var(--l);right:var(--r);display:flex;align-items:center;justify-content:space-between;text-shadow:0 2px 6px #060220 }
+.garageHeading h2 { font-size:clamp(27px,5.5vh,58px); letter-spacing:.015em }
+#workshop { position:absolute;top:52%;transform:translateY(-42%);left:var(--l);width:min(35%,445px);min-width:306px;padding:clamp(14px,2vw,26px);border:1px solid #dacbff40;background:linear-gradient(135deg,#100d30f5,#25123ce8);border-radius:20px;box-shadow:0 10px 38px #0e052c66 }
+.chooser,.finishRow,.swatches { display:flex;align-items:center;justify-content:space-between }
+.chooser { text-align:center; border-bottom:1px solid var(--line); padding-bottom:14px; margin-bottom:12px }
+.chooser button { width:39px;height:53px;color:var(--mint);border-radius:10px }
+#prev svg { transform:rotate(180deg) }
+#edition { color:var(--mint);letter-spacing:.18em }
+#model { display:block;font-size:clamp(26px,4.2vh,46px);text-transform:uppercase;font-style:italic;line-height:1.18 }
+#handling { font-size:clamp(12px,.95vw,16px);color:#cfc8e7 }
+.finishRow { gap:6px; height:clamp(43px,6.3vh,64px) }
+.finishRow small { width:15%;letter-spacing:.075em;color:#d4cbef }
+.swatches { flex:1 }
+.swatches button { background:transparent; height:42px;width:100%;isolation:isolate }
+.swatches button::before { content:'';border-radius:50%;background:var(--swatch);width:clamp(22px,1.95vw,30px);aspect-ratio:1;box-shadow:inset 0 2px 4px #ffffff57,inset 0 -3px 4px #00000047 }
+.swatches button[aria-pressed=true]::before { outline:2px solid white;outline-offset:3px }
+#stripes { height:34px;font-size:13px;border:1px solid var(--line);border-radius:8px;gap:6px;padding:0 9px;width:33% }
+#stripes[aria-pressed=true] { border-color:var(--mint);color:var(--mint) }
+#stripes i { width:10px;height:13px;transform:skew(-22deg);border-inline:4px solid currentColor }
+#workshop footer { border-top:1px solid var(--line);padding-top:16px;margin-top:12px;gap:14px }
+#workshop footer button { height:clamp(41px,6.4vh,58px);font-size:clamp(14px,1.2vw,19px);flex:1;border-radius:10px }
+#workshop #select { flex:2.5 }
+#resetCar { color:#cec4e4 }
+#nitro { position:absolute;z-index:2;bottom:calc(var(--b) + clamp(76px,16vh,120px) + 10px);right:var(--r);background:#160a30e3;gap:5px;border:1.5px solid #ff69ac;color:#ff73bb;min-width:110px;padding:9px 13px;border-radius:17px;font-size:14px;text-transform:uppercase;font-style:italic;box-shadow:0 0 18px #ff228031 }
+#nitro span { text-align:left }
+#nitro i {display:block;width:100%;height:5px;border-radius:1px;transform:skew(-14deg);background:#73699380;margin-top:3px;overflow:hidden}
+#nitro em {display:block;width:100%;height:100%;background:currentColor;transform-origin:left}
+#nitro b {display:inline-block;text-align:right;font-size:12px;min-width:25px;color:white}
+#hud[data-control=thumb] #nitro { bottom:var(--b);height:clamp(57px,8vh,80px) }
+#hud.burning #nitro { background:#1b306beb;color:var(--mint);border-color:#7cfff2;box-shadow:0 0 24px #13fff66b }
+#thumbGuide { position:absolute;left:var(--l);bottom:var(--b);padding:7px 12px;text-align:center;background:#100829a8;border-radius:16px;border:1px solid #f4e3ff47;pointer-events:none;text-transform:uppercase;font-size:11px;letter-spacing:.045em;font-weight:700;line-height:1.2 }
+#thumbGuide b { display:block;font-size:16px;word-spacing:5px;line-height:1.5 }
+#thumbGuide span { color:var(--mint) }
+#thumbGuide span:last-child { color:#ff9ac9 }
+.braking #thumbGuide { box-shadow:0 0 22px #ff0089 }
+#stick,#stick i { position:absolute;pointer-events:none;border-radius:50%;background:#16073354;border:1px solid #fff9;width:82px;height:82px;transform:translate(-50%,-50%) }
+#stick i { width:34px;height:34px;top:50%;left:50%;background:#60ffedbf;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) }
+#stick.hot { box-shadow:0 0 14px #ff349d;border-color:#ff64ae }
+#pass { position:absolute;top:21%;left:50%;transform:translateX(-50%) rotate(-5deg);white-space:nowrap;font-size:clamp(23px,3vw,47px);font-weight:700;font-style:italic;color:white;text-shadow:0 2px #f41d90,0 1px 9px #0b0328,0 1px 25px #ff358b;text-transform:uppercase;pointer-events:none }
+#scorecard { font-size:14px;color:#c7c5df }
+#quality button,#controls button { padding:0 5px }
+#hint {pointer-events:none}
+@media (max-aspect-ratio:94/100) {
+  #grid { bottom:var(--b) }
+  #route { height:clamp(38px,5vh,48px);margin-bottom:1.6vh }
+  #workshop { top:auto;bottom:var(--b);left:50%;transform:translateX(-50%);width:min(92%,440px);padding:16px }
+  .chooser { padding-bottom:10px;margin-bottom:8px }
+  .finishRow { height:44px }
+  #workshop footer { padding-top:11px;margin-top:9px }
+  #workshop footer button { height:44px }
+}
+@media (max-width:760px) and (orientation:landscape) {
+  nav button svg:first-child { display:none }
+  #workshop { left:3vw;min-width:275px }
+  #grid { width:36vw }
+}
+@media (max-height:520px) and (orientation:landscape) {
+  #workshop { top:auto;bottom:var(--b);transform:none;padding:11px 15px }
+  .chooser { padding-bottom:8px;margin-bottom:3px }
+  .finishRow { height:39px }
+  #workshop footer { padding-top:10px;margin-top:5px }
+  #route { height:38px }
+  #quality,#controls { gap:5px }
+  nav button { gap:4px }
+  nav button svg:first-child { width:17px!important }
+}
+@media (max-height:355px) and (orientation:landscape) {
+  .garageHeading h2 { font-size:22px }
+  #workshop { padding:8px 14px;bottom:6px;max-height:calc(100% - 51px);overflow-y:auto;touch-action:pan-y }
+  #grid { bottom:var(--b) }
+  nav {margin-top:9px}
+  h1 { width:31vw;font-size:5.5vw;top:7% }
+  #route { height:33px;margin-bottom:7px }
+}
+@media (max-height:760px) and (orientation:portrait){
+  #workshop { padding:10px 15px;bottom:calc(9px + env(safe-area-inset-bottom)) }
+  #grid { bottom:calc(7px + env(safe-area-inset-bottom)) }
+  #route { margin:0 auto 9px }
+  nav { margin-top:10px }
+  nav button { height:46px }
+  #model { font-size:25px }
+  .finishRow { height:38px }
+  .chooser { padding-bottom:6px;margin-bottom:3px }
+}
+@media(max-width:600px){
+  #nitro { right:var(--r);bottom:calc(var(--b) + 20vw + 10px);padding:8px;min-width:95px;font-size:12px }
+  #thumbGuide { font-size:10px;padding:6px 10px }
+  #thumbGuide b { font-size:14px }
+  #hud[data-control=thumb] #speed { bottom:calc(var(--b) + 6px) }
+}
+@media(max-width:380px){
+  nav button svg:first-child {display:none}
+  nav button {text-align:center}
+}
+
+
+/* Mode shortcuts stay within the same thumb reach in either orientation. */
+#modes { display:flex; gap:7px; margin-bottom:clamp(8px,1.6vh,18px) }
+#modes button { flex:1; padding:0 6px; background:#0e092de6; border-radius:11px; height:clamp(42px,6vh,58px); margin:0; gap:5px; border:1px solid var(--line); font-size:clamp(13px,1.1vw,18px); white-space:nowrap }
+#modes svg { width:17px!important; height:17px!important }
+#modes #route { flex:1.55 }
+#modes #route svg:first-child { display:none }
+#modes #route svg:last-child { color:#bfb5e5;width:13px!important }
+#modes #drift { border-color:#ff68bca6 }
+#drift svg { color:#ff7fbc }
+#online svg { color:var(--mint) }
+#modes button:hover { background:#312050 }
+#modes #online { background:linear-gradient(115deg,#9931aa,#622293);border-color:#ff93e3;box-shadow:0 2px 14px #f224bd50,inset 0 1px #fff3 }
+#modes #online:hover { background:#952a9d }
+#modes #online svg { color:#fff }
+#nitro strong { font-weight:700 }
+#driftSummary { margin-top:12px; color:var(--mint); font-weight:700; font-size:14px }
+#angleMeter { position:absolute; top:calc(var(--t) + 32px);left:50%;transform:translateX(-50%); text-align:center; font-size:16px; font-weight:700; text-shadow:0 1px 5px #090126; pointer-events:none }
+#angleMeter i { display:block;position:relative;width:140px;height:7px;border-radius:4px;margin-top:3px;background:linear-gradient(90deg,#fa4897,#50ffef 30%,#ffffff57 41%,#ffffff57 59%,#50ffef 70%,#fa4897);box-shadow:0 1px 6px #0f0527 }
+#angleMeter em { position:absolute;left:50%;top:-4px;width:5px;height:15px;margin-left:-2.5px;background:white;border-radius:3px;box-shadow:0 0 6px #300434 }
+#hud.slide #hint,#hud.slide #pass { top:calc(var(--t) + 77px) }
+#hud.slide #nitro { min-width:106px; padding:9px 10px }
+#hud.slide #nitro b { display:none }
+#hud.slide #nitro svg { width:17px!important }
+#hud.slide #flow { font-size:20px; color:var(--mint) }
+#hud.slide #flow.live { color:#ffdf68 }
+@media(max-width:740px) and (orientation:landscape){
+  #modes button { font-size:12px;gap:3px;padding:0 4px }
+  #modes { gap:4px }
+  #modes #route svg:last-child {display:none}
+}
+@media(max-width:600px){
+  #angleMeter { top:calc(var(--t) + 86px) }
+  #hud.slide #hint,#hud.slide #pass { top:calc(var(--t) + 132px) }
+  #hud.slide #nitro { min-width:89px;gap:2px }
+}
+@media(max-height:360px) and (orientation:landscape){
+  #modes button {height:35px}
+  #modes {margin-bottom:6px}
+}

@@ -1,6 +1,7 @@
 const clamp=x=>Math.min(1,Math.max(-1,x))
 const rad=Math.PI/180
 const bindings={
+  ShiftLeft:'nitro',ShiftRight:'nitro',KeyN:'nitro',
   ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',
   ArrowDown:'brake',KeyS:'brake',Space:'brake',ArrowUp:'gas',KeyW:'gas'
 }
@@ -13,8 +14,56 @@ export function horizontalTilt(beta,gamma,angle){
   return Math.asin(clamp(x*Math.cos(angle*rad)+y*Math.sin(angle*rad)))/rad
 }
 
-export function createInput(playing,notify,onMotion){
-  const buttons=['left','right','brake','gas'].map(id=>document.getElementById(id))
+export function targetLane(x){
+  return Math.max(-1.5,Math.min(1.5,Math.round(x/3.8+1.5)-1.5))*3.8
+}
+export function thumbSteer(target,car){
+  return clamp((target-car.x-car.vx*.15)*.65)
+}
+
+export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>false){
+  const hud=document.getElementById('hud')
+  const stick=document.getElementById('stick')
+  let drag=null, target=null
+  function move(e){
+    if(!drag||drag.id!==e.pointerId)return
+    const dx=e.clientX-drag.x, up=drag.y-e.clientY
+    if(drift()){
+      // Relative steering remains reversible even at the edge of the pad.
+      const offset=clamp(dx/60)
+      drag.x+=dx-offset*60
+      drag.steer=Math.sign(offset)*Math.max(0,(Math.abs(offset)-.045)/.955)
+    }
+    // Rebase at the outer lanes so reversing the swipe always works.
+    const dest=drag.start+dx*.084
+    target=Math.max(-5.7,Math.min(5.7,dest))
+    drag.start+=target-dest
+    drag.up=up
+    stick.style.setProperty('--dx',clamp(dx/46)*32+'px')
+    stick.style.setProperty('--dy',clamp(-up/46)*32+'px')
+    stick.classList.toggle('hot',drag.burn||(drift()?up< -32:up>=44))
+  }
+  hud.addEventListener('pointerdown',e=>{
+    if(!playing()||e.button!==0||getMode()!=='thumb'||drag||e.target.closest('.tools'))return
+    const burn=!!e.target.closest('#nitro')
+    if(!burn&&e.target.closest('button'))return
+    e.preventDefault()
+    hud.setPointerCapture(e.pointerId)
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,up:0,start:target??getPlayer().x,burn}
+    stick.style.left=drag.x+'px'
+    stick.style.top=drag.y+'px'
+    stick.hidden=false
+    move(e)
+  })
+  hud.addEventListener('pointermove',move)
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])hud.addEventListener(event,e=>{
+    if(drag?.id!==e.pointerId)return
+    if(event==='pointerup')move(e)
+    target=drift()?null:targetLane(target)
+    drag=null
+    stick.hidden=true
+  })
+  const buttons=['left','right','brake','gas','nitro'].map(id=>document.getElementById(id))
   const held=new Map()
   let center=null, tilt=0, filtered=0, enabled=false, serial=0, timeout
   let lastReading=0
@@ -29,12 +78,14 @@ export function createInput(playing,notify,onMotion){
   }
   function clear(){
     held.clear()
+    drag=target=null
+    stick.hidden=true
     filtered=0
     for(const button of buttons)button.classList.remove('active')
   }
   for(const button of buttons){
     button.onpointerdown=e=>{
-      if(!playing()||e.button!==0)return
+      if(!playing()||e.button!==0||getMode()==='thumb')return
       e.preventDefault()
       button.setPointerCapture(e.pointerId)
       press(e.pointerId,button.id)
@@ -45,7 +96,7 @@ export function createInput(playing,notify,onMotion){
   window.addEventListener('keydown',e=>{
     if(!playing()||!bindings[e.code]||e.metaKey||e.ctrlKey||e.altKey)return
     e.preventDefault()
-    if(!e.repeat)press(e.code,bindings[e.code])
+    if(!e.repeat)press(e.code,drift()&&e.code==='Space'?'nitro':bindings[e.code])
   })
   window.addEventListener('keyup',e=>press(e.code))
   function recenter(){center=null;tilt=filtered=0}
@@ -93,17 +144,27 @@ export function createInput(playing,notify,onMotion){
   }
   window.addEventListener('orientationchange',()=>{clear();recenter()})
   screen.orientation?.addEventListener('change',()=>{clear();recenter()})
-  const state={steer:0,brake:false,boost:false}
+  const state={steer:0,brake:false,boost:false,nitro:false}
   function sample(dt,sensitivity){
-    let target=0
+    let sensorTarget=0
     if(enabled&&performance.now()-lastReading<800){
-      target=clamp(Math.sign(tilt)*Math.max(0,Math.abs(tilt)-1.75)*sensitivity/1950)
+      sensorTarget=clamp(Math.sign(tilt)*Math.max(0,Math.abs(tilt)-1.75)*sensitivity/1950)
     }
-    filtered+=(target-filtered)*(1-Math.exp(-dt*17))
+    filtered+=(sensorTarget-filtered)*(1-Math.exp(-dt*17))
     const manual=Number(down('right'))-Number(down('left'))
-    state.steer=manual||filtered
-    state.brake=down('brake')
-    state.boost=down('gas')
+    if(manual||getMode()!=='thumb')target=null
+    const up=drag?.up??0
+    if(drift()){
+      state.steer=manual||(drag?.steer??filtered)
+      state.nitro=!!drag?.burn||down('nitro')||up<=-32
+      state.brake=down('brake')||(up< -12&&up> -32&&!state.nitro)
+      state.boost=down('gas')||up>=14
+      return state
+    }
+    state.steer=manual||(target!=null?thumbSteer(target,getPlayer()):filtered)
+    state.brake=down('brake')||up< -22
+    state.nitro=(down('nitro')||up>=44||!!drag?.burn)&&!state.brake
+    state.boost=down('gas')||up>=14||state.nitro
     return state
   }
   return {clear,motion,recenter,sample}

@@ -1,0 +1,219 @@
+import * as T from 'three'
+
+// One fixed pool each for the exhaust plumes, embers, and peripheral streaks.
+// A quad's X runs across the effect and Y runs downstream. The third component
+// identifies the layer in the plume shader. All motion happens on the GPU.
+function ribbons(scene, uniforms, layers, capacity, vertex, fragment, order, overlay = false) {
+  const geo = new T.InstancedBufferGeometry()
+  const positions = [], indices = []
+  for (let layer = 0; layer < layers.length; layer++) {
+    const n = layers[layer]
+    for (let i = 0; i <= n; i++) {
+      const k = positions.length / 3
+      positions.push(-1, i / n, layer, 1, i / n, layer)
+      if (i < n) indices.push(k, k + 1, k + 2, k + 2, k + 1, k + 3)
+    }
+  }
+  geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+  geo.setIndex(indices)
+  // Deterministic phase offsets. No per-frame particle allocation or uploads.
+  let seed = 267911
+  const scatter = Float32Array.from({ length: capacity * 4 }, () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    return seed / 4294967296
+  })
+  geo.setAttribute('scatter', new T.InstancedBufferAttribute(scatter, 4))
+  geo.instanceCount = capacity
+  const mesh = new T.Mesh(geo, new T.ShaderMaterial({
+    uniforms,
+    vertexShader: shared + 'attribute vec4 scatter;\n' + vertex,
+    fragmentShader: shared + fragment,
+    transparent: true, depthWrite: false, depthTest: !overlay,
+    side: T.DoubleSide, forceSinglePass: true,
+    // Premultiplied light. Zero-alpha fragments add glow, opaque fragments
+    // preserve the flame's blue-to-orange gradient against bright lane paint.
+    blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor
+  }))
+  mesh.renderOrder = order
+  mesh.frustumCulled = false
+  mesh.visible = false
+  scene.add(mesh)
+  return mesh
+}
+
+const shared = `
+  uniform vec3 pipes[4];
+  uniform int pipeCount;
+  uniform float power, speed, clock, travel, road, depthMix, grounded;
+  varying vec2 uvFx;
+`
+
+const jetVertex = `
+  varying vec2 layerSeed;
+  void main(){
+    float x=position.x, t=position.y;
+    uvFx=position.xy;
+    vec3 tip=pipes[gl_InstanceID];
+    vec3 p=tip;
+    float phase=scatter.x*6.283;
+    layerSeed=vec2(position.z,phase);
+    float pulse=.95+.074*sin(clock*34.+phase)+.055*cos(clock*47.-phase);
+    float reach=(.22+1.66*power)*pulse;
+    if(position.z<.5){
+      // Soft, broken reflections lie on the road and move under the jets.
+      p.x+=x*.46*grounded;
+      p.y=.022;
+      p.z+=(t*3.3-.62)*(.45+.55*power);
+    }else if(position.z<1.5){
+      // A soft halo over the nozzle and rear valance.
+      p+=vec3(.39*x,.36*(2.*t-1.),.065);
+    }else{
+      float w=15.*t-clock*30.+phase;
+      p.x+=x*(.225+.13*t)+t*(.026*sin(w)+.046*sin(.53*w));
+      p.y+=t*(.042+.037*cos(w))+.017;
+      p.z+=t*reach+.014;
+    }
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+  }
+`
+
+const jetFragment = `
+  varying vec2 layerSeed;
+  void main(){
+    float x=uvFx.x, t=uvFx.y, seed=layerSeed.y;
+    vec3 blue=vec3(.038,.42,1.);
+    vec3 orange=mix(vec3(1.,.235,.028),vec3(.06,1.,.72),depthMix);
+    if(layerSeed.x<.5){
+      float wet=.66+.16*sin(71.*t+road)+.17*sin(143.*t+seed+8.*x+road);
+      float a=exp(-x*x*4.5-6.*(t-.42)*(t-.42))*smoothstep(0.,.21,t)*(1.-smoothstep(.59,1.,t));
+      gl_FragColor=vec4(mix(blue,orange,smoothstep(.22,.62,t))*a*wet*power*.64*grounded,0.);
+    }else if(layerSeed.x<1.5){
+      vec2 d=vec2(x,2.*t-1.);
+      gl_FragColor=vec4(blue*exp(-dot(d,d)*5.5)*power*.63,0.);
+    }else{
+      // Moving shock diamonds inside a turbulent, tapered shear layer.
+      float wake=clock*29.-t*18.+seed;
+      float detail=sin(wake+6.*x)+.52*cos(1.81*wake-13.*x);
+      float diamonds=.5+.5*cos(t*34.+seed+clock*3.);
+      float shape=.29+.18*sin(3.9*t)-.22*t*t;
+      float shell=max(.012,shape*(1.+.22*detail+.13*diamonds));
+      float dist=abs(x+t*.052*sin(2.5*wake));
+      float fade=1.-smoothstep(.62,1.,t);
+      float flame=(1.-smoothstep(shell*.49,shell*1.17+.018,dist))*fade;
+      float core=(1.-smoothstep(.0,.68*shell+.005,dist))*(1.-smoothstep(.18,.79,t));
+      float heat=smoothstep(.19,.62,t+.09*detail+.13*dist);
+      vec3 arc=mix(vec3(.016,.68,1.),mix(vec3(1.,.36,.018),vec3(.045,1.,.68),depthMix),heat);
+      vec3 color=arc*flame+vec3(.98,1.,1.)*core*(.65+.78*diamonds);
+      color+=mix(blue,orange,heat)*exp(-5.*x*x)*fade*.37;
+      gl_FragColor=vec4(color*power,flame*power*.92);
+    }
+  }
+`
+
+const sparkVertex = `
+  varying vec3 tint;
+  void main(){
+    float t=fract(scatter.x+clock*(2.5+floor(scatter.w*4.)*.5));
+    float path=t+position.y*(.033+.092*scatter.z);
+    vec3 tip=pipes[gl_InstanceID%pipeCount];
+    vec3 p=tip;
+    p.x+=path*(scatter.y-.5)*1.44+position.x*(.011+.016*scatter.w);
+    p.y+=path*(.06+.88*scatter.z)-.52*path*path;
+    p.z+=(.59+path*2.7)*power;
+    uvFx=position.xy;
+    tint=mix(vec3(1.,.28,.028),vec3(1.,.83,.41),scatter.y);
+    tint=mix(tint,vec3(.13,1.,.88),depthMix);
+    tint*=power*smoothstep(.02,.26,t)*(1.-smoothstep(.43,1.,t));
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+  }
+`
+
+const rushVertex = `
+  varying vec3 tint;
+  void main(){
+    vec2 aspect=vec2(projectionMatrix[1][1]/projectionMatrix[0][0],1.);
+    vec2 center=clamp(-projectionMatrix[2].xy,vec2(-.2,-.08),vec2(.2,.26));
+    // Keep the central driving corridor unobstructed. Bias particles towards
+    // the sides with a few thinner, longer flashes low over the pavement.
+    float side=gl_InstanceID%2==0 ? -1. : 1.;
+    vec2 edge=vec2(side,(scatter.y-.5)*2.1);
+    if(gl_InstanceID%4==0 || gl_InstanceID%4==3)
+      edge=vec2(side*scatter.y,scatter.x<.27 ? 1. : -1.);
+    float t=fract(travel*(1.+floor(scatter.z*3.)*.25)+scatter.x);
+    vec2 axis=edge-center;
+    vec2 lateral=normalize(vec2(-axis.y,axis.x*aspect.x))/aspect;
+    float size=(.08+.31*scatter.z)*(.53+.65*power);
+    float radius=.47+t*t*.85+size*position.y;
+    float width=(.0028+.008*scatter.w)*min(1.,aspect.x)*(.68+power*.54);
+    vec2 clip=center+axis*radius+lateral*position.x*width;
+    gl_Position=vec4(clip,0.,1.);
+    uvFx=position.xy;
+    vec3 hue=side>0. ? vec3(.2,.84,1.) : vec3(1.,.31,.66);
+    tint=mix(hue,vec3(1.,.98,.86),scatter.w*scatter.w);
+    tint=mix(tint,vec3(.14,.81,1.),depthMix*.68);
+    tint*=smoothstep(.07,.59,t)*(.34+.68*scatter.w)*speed;
+  }
+`
+
+const streakFragment = `
+  varying vec3 tint;
+  void main(){
+    float x=uvFx.x, t=uvFx.y;
+    float mask=(1.-x*x);
+    mask*=mask;
+    mask*=smoothstep(0.,.61,t)*(1.-smoothstep(.78,1.,t));
+    gl_FragColor=vec4(tint*mask,0.);
+  }
+`
+
+export function makeEffects(scene, rival = false) {
+  const uniforms = {
+    pipes: { value: Array.from({ length: 4 }, () => new T.Vector3()) },
+    pipeCount: { value: 1 }, power: { value: 0 }, speed: { value: 0 },
+    depthMix: { value: 0 }, grounded: { value: 1 },
+    clock: { value: 0 }, travel: { value: 0 }, road: { value: 0 }
+  }
+  const plumes = ribbons(scene, uniforms, [1, 1, 16], 4, jetVertex, jetFragment, 3)
+  const embers = ribbons(scene, uniforms, [1], 48, sparkVertex, streakFragment, 4)
+  const rush = ribbons(scene, uniforms, [1], 136, rushVertex, streakFragment, 5, true)
+  const suspension = new T.Euler()
+
+  function update(hero, player, dt, fp, reduced, menu, eco, submerged = 0) {
+    const power = player.nitro || 0
+    const speed = T.MathUtils.smoothstep(player.v, 22, 65)
+    const emitters = hero.userData.exhaust
+    const count = Math.min(4, emitters?.length || 0)
+    const firing = !menu && !fp && power > .015 && count > 0
+    plumes.visible = firing
+    embers.visible = firing && !reduced && power > .22
+    rush.visible = !rival && !menu && !reduced && (speed > .03 || power > .01)
+    if (menu) return
+
+    uniforms.power.value = power
+    uniforms.depthMix.value = submerged
+    uniforms.grounded.value = 1 - T.MathUtils.smoothstep(hero.position.y, 0, .24)
+    uniforms.speed.value = .38 * speed + .50 * power
+    uniforms.clock.value += dt * (reduced ? .36 : 1)
+    uniforms.road.value = (player.s * 23) % (2 * Math.PI)
+    uniforms.travel.value = (uniforms.travel.value + dt * (.41 + player.v * .014 + .59 * power)) % 4
+    rush.geometry.instanceCount = eco ? 72 : 136
+    embers.geometry.instanceCount = eco ? 20 : 48
+    if (!firing) return
+
+    uniforms.pipeCount.value = plumes.geometry.instanceCount = count
+    // The coupe body rotates around the axle line. Apply suspension before
+    // the shared rigid transform so jets stay attached under acceleration.
+    suspension.set(player.pitch, 0, player.roll)
+    for (let i = 0; i < count; i++) {
+      const tip = uniforms.pipes.value[i].fromArray(emitters[i])
+      tip.y -= .347
+      tip.applyEuler(suspension)
+      tip.y += .347
+    }
+    plumes.position.copy(hero.position)
+    plumes.quaternion.copy(hero.quaternion)
+    embers.position.copy(hero.position)
+    embers.quaternion.copy(hero.quaternion)
+  }
+  return { update }
+}

@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Highway">
-  <meta name="description" content="Race three rivals above an ocean of levitating waves. An endless vaporwave racing game with tilt steering and two cameras.">
+  <meta name="description" content="Jump traffic and race three rivals from sunset islands to a submerged neon city. Steer with one thumb or tilt your phone.">
   <link rel="icon" href="./icon.svg">
   <link rel="apple-touch-icon" href="./apple.png">
   <link rel="manifest" href="./manifest.webmanifest">
@@ -16,6 +16,9 @@
 </head>
 <body>
   <svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-car" viewBox="0 0 24 24"><path d="M4 10 6 5q.5-1 2-1h8q1.5 0 2 1l2 5m0 0H4l-2 2v6h20v-6ZM3 20h3m12 0h3M5 14h2m10 0h2M4 10 2 8m18 2 2-2"/></symbol>
+    <symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 14q2-3 5 0t5 0 5 0 5 0M2 19q2-3 5 0t5 0 5 0 5 0M6 9a6 6 0 0 1 12 0"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M11 1h10l-7 9h6L5 24l4-11H3Z"/></symbol>
     <symbol id="i-gear" viewBox="0 0 24 24"><path d="M10 2h4l.7 2.4 2 .9L19 4.1l2.8 3-1.3 2.2.7 1.8 2.1.7v3.5l-2.4.6-.9 1.7 1 2.3-2.8 2.6-2.2-1.3-1.9.5-.8 2.3H9.7L9 21.7l-2-.9-2.2 1.1L2 19.1l1.2-2.3-.7-1.9L.3 14v-3.5l2.3-.8.9-1.9-1-2.2 2.9-2.7 2.1 1.3 1.8-.5Z" transform="translate(1 0) scale(.92)"/><circle cx="12" cy="12" r="3.6"/></symbol>
     <symbol id="i-cup" viewBox="0 0 24 24"><path d="M6 3h12v5c0 4-2.7 7-6 7s-6-3-6-7zM6 5H2v1c0 4 2 6 6 6M18 5h4v1c0 4-2 6-6 6M12 15v4m-4 2h8"/></symbol>
     <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
@@ -54,13 +57,32 @@
       <span>Afterglow<svg viewBox="0 0 290 21" aria-hidden="true"><path fill="currentColor" d="M2 19Q86-9 286 6 120 2 21 21l8-6z"/></svg></span>
     </h1>
     <div id="grid">
+      <div id="modes">
+      <button id="route" aria-label="Change starting world"><svg><use href="#i-wave"/></svg><span>Sunset Isles</span><svg><use href="#i-next"/></svg></button>
+      <button id="drift"><svg viewBox="0 0 24 24"><path d="M4 20c0-11 13-7 13-15M10 20c0-8 12-4 12-16M3 9l2-4 5 1M9 10 5 5"/></svg>Drift</button>
+      <button id="online"><svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0m-11 4a6 6 0 0 1 8 0"/><circle cx="12" cy="20" r="1"/></svg>Online</button>
+      </div>
       <button id="start" disabled class="primary"><span>Loading</span><svg><use href="#i-go"/></svg></button>
       <nav aria-label="Run setup">
+        <button id="openGarage" aria-label="Open garage"><svg><use href="#i-car"/></svg><span><small>Garage</small><b>Veloce</b></span></button>
         <button id="steering"><svg><use href="#i-wheel"/></svg><span><small>Steering</small><b>Touch</b></span><svg><use href="#i-next"/></svg></button>
         <button id="camera"><svg><use href="#i-camera"/></svg><span><small>Camera</small><b>Chase</b></span><svg><use href="#i-next"/></svg></button>
       </nav>
     </div>
   </main>
+  <section id="garage" hidden aria-label="Garage">
+    <div class="garageHeading"><h2>Garage</h2><button class="round" id="leaveGarage" aria-label="Close garage"><svg><use href="#i-close"/></svg></button></div>
+    <div id="workshop">
+      <div class="chooser">
+        <button id="prev" aria-label="Previous car"><svg><use href="#i-next"/></svg></button>
+        <div aria-live="polite"><small id="edition"></small><b id="model"></b><span id="handling"></span></div>
+        <button id="next" aria-label="Next car"><svg><use href="#i-next"/></svg></button>
+      </div>
+      <div class="finishRow"><small>Paint</small><div class="swatches" id="paints"></div></div>
+      <div class="finishRow"><small>Rims</small><div class="swatches" id="wheels"></div><button id="stripes"><i></i> Stripes</button></div>
+      <footer><button id="resetCar">Reset</button><button id="select" class="primary">Select car</button></footer>
+    </div>
+  </section>
   <section id="hud" hidden aria-label="Race">
     <div class="stats">
       <div><small>Distance</small><b id="distance">0 m</b></div>
@@ -71,8 +93,17 @@
       <button id="switchView" class="round" aria-label="Switch camera"><svg><use href="#i-camera"/></svg></button>
       <button id="pause" class="round" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
     </div>
+    <div id="count" hidden></div>
+    <div id="rival" hidden><i class="pilot"></i><span></span><b></b></div>
+    <div id="angleMeter" hidden><span>0°</span><i><em></em></i></div>
     <div id="names"><i>Nova</i><i>Kiro</i><i>Sol</i></div>
     <div id="hint"></div>
+    <div id="pass" hidden></div>
+    <button id="nitro" aria-label="Hold for nitro"><svg><use href="#i-bolt"/></svg>
+      <span><strong>Nitro</strong> <b>100</b><i><em></em></i></span>
+    </button>
+    <div id="thumbGuide"><span>↑ Nitro</span><b>‹  Drag  ›</b><span>↓ Brake</span></div>
+    <div id="stick" hidden><i></i></div>
     <div id="speed"><b>72</b> <small>km/h</small></div>
     <div id="arrows">
       <button id="left" aria-label="Steer left"><svg><use href="#i-next"/></svg></button>
@@ -89,27 +120,29 @@
       <div class="options">
         <div>
           <small>Graphics</small>
-          <div class="group" id="quality"><button data-value="eco">Eco</button><button data-value="auto">Auto</button><button data-value="high">High</button></div>
+          <div class="group" id="quality"><button data-value="eco">Eco</button><button data-value="auto">Auto</button><button data-value="high">High</button><button data-value="ultra">Ultra</button></div>
           <div class="switches"><button id="smooth">Low motion</button><button id="meter">FPS</button></div>
           <small>Audio</small>
           <div class="switches"><button id="music">Music</button><button id="effects">Effects</button></div>
         </div>
         <div>
           <small>Steering</small>
-          <div class="group" id="controls"><button data-value="touch">Touch</button><button data-value="motion">Motion</button></div>
+          <div class="group" id="controls"><button data-value="thumb">Thumb</button><button data-value="touch">Arrows</button><button data-value="motion">Motion</button></div>
           <div id="sensor" hidden>
             <label>Sensitivity<input id="sensitivity" type="range" min="55" max="170" step="5"></label>
             <button id="center">Recenter</button>
           </div>
           <small>How to play</small>
-          <p>Beat three rivals on distance. Pass traffic to build flow. Keep driving after the last rival drops out.</p>
+          <p id="objective">Outdistance three rivals. Hit ramps to fly. Close passes refill more nitro.</p>
           <p id="guide"></p>
         </div>
       </div>
-      <footer hidden id="pauseButtons"><button id="home">Exit run</button><button id="resume" class="primary">Resume</button></footer>
+      <div id="driftSummary" hidden></div>
+      <footer hidden id="pauseButtons"><button id="home">Exit run</button><button id="restart" hidden>Restart</button><button id="resume" class="primary">Resume</button></footer>
     </section>
     <section class="panel" role="dialog" aria-modal="true" aria-labelledby="resultsTitle" id="results" hidden>
       <small id="cause"></small><h2 id="resultsTitle"></h2>
+      <div id="scorecard"></div>
       <div id="standings"></div>
       <footer><button id="back">Menu</button><button id="retry" class="primary">Race again</button></footer>
     </section>

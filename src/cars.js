@@ -7,9 +7,10 @@ const lerp = THREE.MathUtils.lerp
 const tau = Math.PI * 2
 const bank = new Map()
 
-// The fourth component encodes clearcoat strength. Negative values select
-// the driver's paint, values above 1 select the live brake-light circuit.
+// Negative finishes are body paint. Ranges [0,1], (1,2], and (2,3]
+// distinguish fixed trim, the brake circuit and configurable rim metals.
 const paint = (light = 1, gloss = .42) => [light, light, light, -gloss]
+const alloy = (light,gloss) => [light,light,light,2+gloss]
 function trim(hex, gloss = 0) {
   return [...new THREE.Color(hex).toArray(), gloss]
 }
@@ -23,12 +24,18 @@ const filament = trim(0xff6147, 2)
 const lamp = trim(0xffefd7)
 const tire = trim(0x0d0a1c, .012)
 
-function bodyMaterial(color) {
+function bodyMaterial(color, sky) {
   return new THREE.ShaderMaterial({
     uniforms: {
       ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
       paintColor: { value: new THREE.Color(color) },
-      braking: { value: 0 }
+      rimColor: { value: new THREE.Color(0xa6b6bf) },
+      stripe: { value: 0 },
+      braking: { value: 0 },
+      submerged: sky.submerged ?? { value: 0 },
+      distanceM: sky.distanceM ?? { value: 0 },
+      detail: sky.detail ?? { value: 0 },
+      clock: sky.clock ?? { value: 0 }
     },
     fog: true,
     side: THREE.DoubleSide,
@@ -36,8 +43,10 @@ function bodyMaterial(color) {
       #include <fog_pars_vertex>
       attribute vec4 finish;
       uniform vec3 paintColor;
+      uniform vec3 rimColor;
       uniform float braking;
       varying vec4 coat;
+      varying vec2 panel;
       varying vec3 eye;
       varying vec3 n;
       void main(){
@@ -46,6 +55,7 @@ function bodyMaterial(color) {
         #include <fog_vertex>
         n = mat3(modelMatrix) * normal;
         eye = (modelMatrix * vec4(position,1.)).xyz - cameraPosition;
+        panel = vec2(position.x, finish.w < 0. ? position.y : 0.);
         vec3 base = finish.w < 0. ? finish.rgb * paintColor : finish.rgb;
         if(finish.w < 0.) {
           float facing = abs(n.y);
@@ -54,13 +64,16 @@ function bodyMaterial(color) {
           base += vec3(.038,.002,.023) * (1.-facing);
           base += vec3(.052,.031,.003) * facing;
         }
-        if(finish.w > 1.) base += braking * vec3(.6,.21,.095);
+        if(finish.w > 1. && finish.w <= 2.) base += braking * vec3(.6,.21,.095);
         coat = vec4(base, finish.w > 1. ? 0. : abs(finish.w));
+        if(finish.w > 2.) coat = vec4(finish.rgb * rimColor, finish.w-2.);
       }
     `,
     fragmentShader: `
       #include <fog_pars_fragment>
       varying vec4 coat;
+      varying vec2 panel;
+      uniform float stripe, submerged, distanceM, detail, clock;
       varying vec3 eye;
       varying vec3 n;
       void main(){
@@ -84,7 +97,29 @@ function bodyMaterial(color) {
         env += vec3(.81,.29,.07)*band*band;
         env += rail * (.51*streak + .87*(1.-smoothstep(.0,.105,beam)));
         env += vec3(.99,.33,.13)*glare*glare*glare;
-        gl_FragColor = vec4(coat.rgb + coat.a * env * (.31+rim*rim),1.);
+        // Carry the reflected skyline across the glass as the car dives.
+        vec3 city = mix(vec3(.019,.011,.09),vec3(.025,.25,.5),sky);
+        city += vec3(.08,.72,1.) * (band*band+.82*glare*glare);
+        city += rail * (.66*streak+.9*(1.-smoothstep(.0,.105,beam)));
+        env = mix(env,city,submerged);
+        if(detail>.5){
+          float s = distanceM - eye.z - cameraPosition.z;
+          float phase = (s + 16.*R.z + 8.*R.x)*.19634954 + .23*clock;
+          float strip = pow(.5+.5*cos(phase),8.);
+          float wash = (1.-smoothstep(.18,.95,abs(R.y)))*strip;
+          env += rail*wash*(.18+.71*submerged);
+          env += vec3(.08,.58,.86)*sky*pow(.5+.5*sin(phase+12.*R.y),5.)*.46*submerged;
+        }
+        vec3 base = coat.rgb * mix(vec3(1.),vec3(.83,.96,1.08),submerged);
+        if(stripe != 0. && panel.y > .26) {
+          float x = abs(panel.x);
+          float aa = max(.001, fwidth(panel.x)*.65);
+          float bands = 1.-smoothstep(.087-aa,.087+aa,abs(x-.112));
+          float edge = 1.-smoothstep(.008-aa,.008+aa,abs(x-.222));
+          vec3 ink = stripe < 0. ? vec3(.007,.005,.015) : vec3(.78,.86,1.);
+          base = mix(base,ink * (.63+.37*abs(N.y)),max(bands,edge)*.966);
+        }
+        gl_FragColor = vec4(base + coat.a * env * (.31+rim*rim),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         #include <fog_fragment>
@@ -160,10 +195,10 @@ const shoulder = [
   [1.71,1.023,.848],[1.98,1.009,.832],[2.12,.978,.815]
 ]
 
-function station(z) {
-  const j = shoulder.findIndex(p => p[0] >= z)
-  if (j <= 0) return shoulder[j === 0 ? 0 : shoulder.length-1].slice(1)
-  const [a, u, v] = shoulder[j-1], [b, w, h] = shoulder[j]
+function station(z,profile=shoulder) {
+  const j = profile.findIndex(p => p[0] >= z)
+  if (j <= 0) return profile[j === 0 ? 0 : profile.length-1].slice(1)
+  const [a, u, v] = profile[j-1], [b, w, h] = profile[j]
   const t = (z-a)/(b-a)
   return [lerp(u,w,t), lerp(v,h,t)]
 }
@@ -351,14 +386,22 @@ function deck(p) {
     p.sweep(wing,[paint(.97),paint(.93,.56),paint(1.17,.54),paint(.66,.23),carbon,carbon])
     p.quad(paint(.84),wing[3][0],wing[3][1],wing[3][3],wing[3][4])
   }
-  // Enamel emblem and a backlit, geometry-only plate.
+  badge(p,.61,2.224)
+  plate(p,.384,2.245)
+}
+
+// Enamel emblem and a backlit, geometry-only plate.
+function badge(p,y,z) {
   for(let i=-1;i<=1;i++) {
     const x=i*.042
-    p.quad(silver,[x-.029,.61,2.224],[x-.003,.61,2.224],[x+.029,.672,2.224],[x+.003,.672,2.224])
+    p.quad(silver,[x-.029,y,z],[x-.003,y,z],[x+.029,y+.062,z],[x+.003,y+.062,z])
   }
-  p.box(black,0,.384,2.245,.502,.187,.021)
-  p.box(steel,0,.384,2.257,.438,.137,.011)
-  p.box(lamp,0,.384,2.264,.421,.123,.007)
+}
+
+function plate(p,y0,z0) {
+  p.box(black,0,y0,z0,.502,.187,.021)
+  p.box(steel,0,y0,z0+.012,.438,.137,.011)
+  p.box(lamp,0,y0,z0+.019,.421,.123,.007)
   const glyphs = {
     H: [[0,0,0,6],[3,0,3,6],[0,3,3,3]],
     I: [[.3,6,2.7,6],[1.5,6,1.5,0],[.3,0,2.7,0]],
@@ -368,7 +411,7 @@ function deck(p) {
     Y: [[0,6,1.5,3,3,6],[1.5,3,1.5,0]]
   }
   for(const [j,glyph] of [...'HIGHWAY'].entries()) {
-    const point=(x,y)=>[(j-3)*.055+(x-1.5)*.0104,.384+(y-3)*.0109,2.269]
+    const point=(x,y)=>[(j-3)*.055+(x-1.5)*.0104,y0+(y-3)*.0109,z0+.024]
     for (const path of glyphs[glyph]) {
       for (let i=2;i<path.length;i+=2) {
         const [u,v,x,y]=path.slice(i-2,i+2)
@@ -381,9 +424,284 @@ function deck(p) {
   }
 }
 
+// Both coupes share the same wheelbase and collision envelope as the wedge.
+// Stations encode Z, body half-width, and height of the shoulder crease.
+const tunerProfile = [
+  [-2.117,.932,.689],[-1.95,.961,.728],[-1.67,.982,.797],[-1.36,.98,.828],
+  [-1.12,.956,.845],[-.86,.92,.839],[.22,.921,.858],[.78,.939,.887],
+  [1.046,.975,.909],[1.365,1.008,.929],[1.72,.995,.942],[2.114,.949,.936]
+]
+const muscleProfile = [
+  [-2.117,.948,.774],[-1.84,.981,.788],[-1.381,1.013,.825],[-1.109,.986,.82],
+  [-.726,.948,.826],[.018,.932,.846],[.531,.957,.873],[.971,1.002,.95],
+  [1.206,1.035,.989],[1.42,1.048,.991],[1.75,1.023,.958],[2.114,.987,.928]
+]
+
+function coupeBody(p,s,gt) {
+  const shape=gt ? tunerProfile:muscleProfile
+  const stations=shape.map(row=>row[0])
+  for(const z of [-1.38,1.38]) {
+    for(let i=0;i<=18;i++) stations.push(z-.38*Math.cos(i*Math.PI/18))
+    stations.push(z-.39,z+.39)
+  }
+  const belt=stations.sort((a,b)=>a-b).map(z=>{
+    const [w,h]=station(z,shape)
+    const dz=Math.abs(Math.abs(z)-1.38)
+    const cut=dz<=.38001
+    const base=cut ? .342+Math.sqrt(Math.max(0,.38*.38-dz*dz)):.14
+    const edge=cut ? w+.019:w-.052
+    const pt=(x,y)=>[x*s,y,z]
+    const fold=h-(gt ? .116 : .082)
+    const flare=cut ? w+.02:w-.024
+    return [
+      pt(edge-.258,.149),pt(edge-.258,base),pt(edge,base),
+      pt(edge+.001,base+.023),pt(flare,lerp(base,fold,.256)),
+      pt(w-.032,lerp(base,fold,.5)),pt(w-.017,fold-.076),pt(w,fold-.032),
+      pt(w+.004,fold-.007),pt(w,fold),pt(w-.024,h-.024),
+      pt(w-.092,h),pt(.788,h-.018),pt(.738,h-.033),pt(0,h-.033)
+    ]
+  })
+  p.sweep(belt,[black,black,gt ? carbon : paint(.64),paint(.84),paint(.38,.28),
+    paint(.52,.36),paint(.77,.44),paint(.91),paint(1.13,.66),paint(.85),
+    paint(1.07,.6),paint(.95),paint(.79),paint(.96)])
+  const side=(mat,...pts)=>p.quad(mat,...pts.map(([z,y,off=0])=>[s*(station(z,shape)[0]+off),y,z]))
+  // Lower carbon skirt with a polished edge, joined to the wheel arches.
+  side(carbon,[-1.006,.115,.04],[1.005,.115,.04],[1.006,.205,.034],[-1.006,.185,.021])
+  side(paint(.95),[-1.006,.182,.027],[1.003,.202,.04],[.995,.262,-.013],[-1.006,.222,-.012])
+  side(steel,[-.993,.117,.042],[1,.117,.043],[1,.133,.043],[-.993,.128,.043])
+  const cut=gt?.548:.624
+  const y=station(cut,shape)[1]
+  side(carbon,[cut,.232,-.009],[cut+.013,.232,-.009],[cut+.078,y-.063],[cut+.066,y-.063])
+  side(carbon,[-.892,.228,-.017],[-.88,.228,-.017],[-.724,.788,.003],[-.735,.788,.003])
+  side(carbon,[cut-.179,y-.094,.006],[cut+.004,y-.093,.006],[cut+.004,y-.052,.006],[cut-.18,y-.053,.006])
+  side(silver,[cut-.15,y-.074,.009],[cut-.018,y-.074,.009],[cut-.018,y-.062,.01],[cut-.15,y-.062,.01])
+  if(gt) {
+    // Riveted flares, small vertical cuts in the front quarter.
+    for(let i=0;i<3;i++){
+      const z=-.978+i*.062
+      side(carbon,[z,.35],[z+.026,.36],[z+.078,.611],[z+.042,.601])
+    }
+    for(const z of [-1.38,1.38])for(let i=0;i<=6;i++){
+      const a=i*Math.PI/6
+      const center=z+.381*Math.cos(a),y=.354+.381*Math.sin(a)
+      p.box(steel,s*(station(center,shape)[0]+.018),y,center,.018,.016,.018)
+    }
+  }else{
+    // Sculpted air inlet ahead of the rear wheels.
+    side(carbon,[.768,.259],[.966,.318,.012],[.97,.693,.012],[.675,.654,.013])
+    side(paint(.96),[.724,.255],[.76,.265,.013],[.683,.648,.018],[.56,.618,.013])
+    for(let i=0;i<3;i++){
+      const y=.38+i*.094
+      side(steel,[.75,y,.013],[.948,y+.015,.014],[.955,y+.039,.014],[.75,y+.012,.014])
+    }
+    // Raised power bulge down the length of the hood.
+    const scoop=[-2.117,-1.84,-1.381,-1.109,-.726].map((z,i)=>{
+      const h=station(z,shape)[1]-.03
+      const r=[.008,.024,.062,.074,.057][i]
+      return [[0,h+r,z],[s*.31,h+r,z],[s*.376,h+.004,z]]
+    })
+    p.sweep(scoop,[paint(1.06),paint(.63)])
+    p.quad(carbon,[0,.751,-2.116],[s*.313,.751,-2.116],[s*.31,.797,-2.116],[0,.797,-2.116])
+  }
+}
+
+function coupeRoof(p,s,gt) {
+  const shape=gt?tunerProfile:muscleProfile
+  // Different greenhouse profiles, pillar widths and glass rake.
+  const stations=gt ? [
+    [-1.088,.76,.831],[-.758,.699,1.07],[-.349,.635,1.323],[-.217,.632,1.358],
+    [.15,.627,1.383],[.578,.646,1.359],[.741,.65,1.302],[1.46,.771,.934]
+  ] : [
+    [-.891,.78,.821],[-.427,.683,1.102],[-.116,.637,1.254],[.055,.634,1.293],
+    [.282,.629,1.301],[.478,.645,1.283],[.77,.674,1.201],[1.774,.773,.945]
+  ]
+  const sections=stations.map(([z,x,y])=>{
+    const sill=station(z,shape)[1]-.016
+    const outer=gt?.805:.832
+    const pt=(width,h)=>[s*width,h,z]
+    return [pt(0,y),pt(x-.075,y-.013),pt(x-.064,y-.018),pt(x-.017,y-.028),
+      pt(x,y-.05),pt(x+.009,y-.066),pt(outer-.009,sill+.019),
+      pt(outer,sill+.004),pt(outer+.015,sill-.067)]
+  })
+  p.sweep(sections.slice(0,4),[glass,black,paint(.78),paint(.91),carbon,glass,carbon,paint(.67)])
+  p.sweep(sections.slice(3,6),[paint(1),paint(.97),paint(.93),paint(.8),black,glass,carbon,paint(.67)])
+  p.sweep(sections.slice(5,7),[glass,black,paint(.83),paint(.91),black,glass,carbon,paint(.67)])
+  p.sweep(sections.slice(6),[glass,black,paint(.91),paint(.83),paint(.84),paint(.85),paint(.91),paint(.67)])
+  const q=(mat,...pts)=>p.quad(mat,...pts.map(([x,y,z])=>[x*s,y,z]))
+  const y=gt?1.325:1.248, x=gt?.804:.832
+  q(black,[.646,y,.195],[.648,y,.263],[x,.842,.35],[x,.842,.252])
+  q(paint(.89),[.642,y,.226],[.644,y,.24],[x,.842,.318],[x,.842,.296])
+  // Small far-side quarter window and thick rear pillar.
+  q(glass,[.682,gt?1.204:1.157,.647],[.689,gt?1.204:1.154,.727],
+    [x-.02,gt?.937:.985,gt?1.122:1.087],[x,.878,.557])
+  const [z0,w0,h0]=stations[6], [z1,w1,h1]=stations[7]
+  for(let i=1;i<=7;i++){
+    const t=i/8,z=lerp(z0,z1,t), width=lerp(w0,w1,t)-.074, y=lerp(h0,h1,t)+.006
+    if(gt)q(trim(0x39263e),[0,y,z],[width,y-.013,z],[width,y-.016,z+.006],[0,y-.003,z+.006])
+    else{
+      // Deep rear window louvers, painted endplates and inset dark blades.
+      q(carbon,[0,y+.021,z-.047],[width,y+.011,z-.047],[width,y+.004,z+.043],[0,y+.013,z+.043])
+      q(steel,[0,y+.013,z+.043],[width,y+.004,z+.043],[width,y-.011,z+.044],[0,y-.002,z+.044])
+    }
+  }
+  q(carbon,[0,h1,z1],[w1-.07,h1-.009,z1],[.731,h1-.071,z1],[0,h1-.068,z1])
+  q(red,[0,h1-.001,z1+.004],[.241,h1-.005,z1+.004],[.24,h1+.018,z1+.008],[0,h1+.019,z1+.008])
+  // Aerodynamic mirror stalk, casing and inset glass.
+  p.box(carbon,s*.864,.881,-.593,.219,.039,.081)
+  const mirror=[[-.718,.917,1.041,.889,.933],[-.646,.902,1.102,.865,.959],
+    [-.572,.907,1.114,.868,.966],[-.529,.924,1.107,.877,.949]].map(([z,u,v,a,b])=>
+    [[s*u,b,z],[s*v,b,z],[s*v,a,z],[s*u,a,z],[s*u,b,z]])
+  p.sweep(mirror,[paint(1.05),paint(.78),black,paint(.54)])
+  p.quad(paint(.75),...mirror[0].slice(0,4))
+  p.quad(black,...mirror[3].slice(0,4))
+  q(trim(0x777e9b,.71),[.935,.939,-.526],[1.094,.939,-.526],[1.094,.884,-.526],[.935,.884,-.526])
+}
+
+
+// Lathed concentric lamp lenses and polished exhaust pipes face along Z.
+function lens(p,x,y,profile,materials,steps=24) {
+  const ring=[]
+  for(let i=0;i<=steps;i++){
+    const a=tau*i/steps, u=Math.cos(a), v=Math.sin(a)
+    ring.push(profile.map(([r,z])=>[x+r*u,y+r*v,z]))
+  }
+  p.sweep(ring,materials)
+}
+
+function coupeEnd(p,s,gt,front) {
+  const dir=front?-1:1, z=dir*(front?2.117:2.114)
+  const [w,h]=station(z,gt?tunerProfile:muscleProfile)
+  const end=dir*2.236
+  const corner=[[w-.024,z-dir*.073],[w,z],[w-.032,end-dir*.058],
+    [w-.092,end-dir*.012],[w-.172,end],[0,end]]
+  const cap=corner.map(([x,t],i)=>{
+    const pt=(d,y)=>[s*(i===5?0:x+d*.52),y,t+dir*d]
+    return [
+      pt(-.117,.114),pt(-.053,.145),pt(-.031,.252),pt(.004,.295),
+      pt(.012,h*.451),pt(.013,h*.56),pt(-.012,h*.596),pt(-.041,h*.63),
+      pt(-.042,h*.867),pt(-.014,h*.898),pt(-.002,h*.933),pt(-.017,h-.027),
+      [s*(i===5?0:x-.09),h-.022,t-dir*.065],
+      [s*(i===5?0:x-.095),h-.034,z-dir*.051]
+    ]
+  })
+  p.sweep(cap,[carbon,black,paint(.51),paint(.67),paint(.78),paint(.74),carbon,
+    front||!gt?black:paint(.49,.19),carbon,paint(.85),paint(.99),paint(1.05),paint(.93)])
+  p.quad(paint(.88),[s*(w-.224),h-.011,z-dir*.112],[s*(w-.035),h-.017,z-dir*.112],
+    [s*(w-.056),h-.022,z+dir*.049],[s*(w-.224),h-.011,z+dir*.049])
+  const face=(m,a,b,bottom,top,z,lean=0)=>p.quad(m,[s*a,bottom,z],[s*b,bottom,z],
+    [s*(b+lean),top,z],[s*(a+lean),top,z])
+  if(front) {
+    // Splitter and slotted radiator surround.
+    p.box(carbon,s*.446,.115,-2.208,.895,.041,.19)
+    p.box(black,s*.36,.263,-2.254,.708,.178,.017)
+    for(let i=0;i<5;i++)face(steel,0,.7,.21+i*.027,.217+i*.027,-2.264)
+    if(gt) {
+      face(lamp,.473,.852,.465,.579,-2.218,.026)
+      face(trim(0xec7934),.813,.85,.468,.551,-2.222,.025)
+      face(trim(0xa6c1ec),.474,.852,.475,.492,-2.226,.019)
+    }else{
+      for(const x of [.523,.748])
+        lens(p,s*x,.581,[[.104,-2.188],[.099,-2.222],[.082,-2.226],[.059,-2.229],[0,-2.232]],
+          [black,silver,lamp,trim(0xd0eeff)],18)
+    }
+    return
+  }
+  // Diffuser, centre reverse lamp and lower corner reflectors.
+  p.box(carbon,s*.412,.178,2.142,.825,.145,.153)
+  for(const x of [.083,.24,.397,.846]){
+    p.box(black,s*x,.176,2.105,.024,.139,.264)
+    p.box(steel,s*x,.181,2.239,.016,.072,.005)
+  }
+  face(trim(0xff3333,2),0,.09,.158,.206,2.236)
+  face(carbon,.619,.824,.364,.416,2.251,.009)
+  face(red,.636,.81,.372,.398,2.254,.012)
+  if(gt) {
+    // Turbine-like round lamps with a bright outer filament and a dark core.
+    for(const [x,r] of [[.444,.111],[.701,.132]]){
+      const shape=[[1.03,2.19],[1,2.222],[.937,2.23],[.883,2.237],[.782,2.24],
+        [.701,2.24],[.614,2.238],[.546,2.236],[.455,2.235],[.263,2.237],[0,2.24]]
+      lens(p,s*x,.707,shape.map(([scale,z])=>[scale*r,z]),
+        [carbon,steel,trim(0xb6001e),red,trim(0xffddbe,2),filament,red,
+          trim(0x760724,.11),trim(0x290d21,.23),x<.5?lamp:trim(0x570920,.32)],32)
+    }
+    for(let i=0;i<4;i++)face(steel,0,.243,.642+i*.032,.651+i*.032,2.198)
+    face(carbon,.344,.53,.369,.436,2.253)
+    face(lamp,.354,.52,.382,.425,2.258)
+    // Anodized blue lip on the wide bore outlets.
+    p.box(black,s*.716,.233,2.184,.259,.196,.063)
+    lens(p,s*.716,.222,[[.084,2.163],[.095,2.241],[.098,2.282],[.093,2.29],[.079,2.29],[.074,2.242],[0,2.227]],
+      [steel,trim(0x31589e,.71),trim(0x60b1ed,.61),silver,trim(0x433458,.29),black])
+  }else{
+    // Three deep, raked light blades per side, each with a separate reflector.
+    for(let i=0;i<3;i++){
+      const x=.307+.166*i
+      face(steel,x-.012,x+.125,.564,.823,2.231,.075)
+      face(trim(0x710717),x-.003,x+.118,.572,.815,2.235,.075)
+      face(red,x+.008,x+.106,.584,.806,2.24,.075)
+      face(filament,x+.01,x+.054,.593,.798,2.243,.069)
+      face(trim(0xffd5a5,2),x+.016,x+.039,.606,.786,2.246,.065)
+      face(trim(0xff9a70,2),x+.066,x+.094,.592,.798,2.244,.065)
+      face(black,x+.127,x+.146,.579,.815,2.243,.074)
+    }
+    face(silver,.326,.56,.365,.381,2.251)
+    face(carbon,.319,.545,.394,.41,2.251)
+    p.box(black,s*.646,.224,2.181,.374,.163,.056)
+    for(const x of [.562,.731]){
+      lens(p,s*x,.221,[[.076,2.163],[.078,2.246],[.075,2.28],[.061,2.28],[.056,2.245],[0,2.236]],
+        [steel,silver,trim(0x93a2af,.56),trim(0x302744,.16),black])
+    }
+  }
+}
+
+function coupeSpoiler(p,s,gt) {
+  if(gt){
+    // Separate slanted stanchions with painted feet and a curved carbon wing.
+    p.box(paint(.84),s*.61,.934,1.917,.118,.074,.318)
+    const upright=[[.61,.95,1.827,2.016],[.641,1.148,1.927,2.044],[.659,1.222,1.878,2.09]]
+      .map(([x,y,a,b])=>[[s*(x-.027),y,a],[s*(x+.027),y,a],[s*(x+.027),y,b],[s*(x-.027),y,b],[s*(x-.027),y,a]])
+    p.sweep(upright,[black,steel,carbon,carbon])
+    p.box(trim(0xffaf46),s*.646,1.111,2.044,.02,.081,.013)
+    const wing=[[0,1.202],[.618,1.224],[.973,1.262]].map(([x,y])=>[
+      [s*x,y,1.819],[s*x,y+.023,1.86],[s*x,y+.044,2.111],
+      [s*x,y+.012,2.124],[s*x,y-.018,1.883],[s*x,y,1.819]
+    ])
+    p.sweep(wing,[steel,carbon,paint(.97),black,carbon])
+    const fin=[.964,.994].map(x=>[[s*x,1.186,1.834],[s*x,1.207,2.144],
+      [s*x,1.393,2.126],[s*x,1.338,1.814],[s*x,1.186,1.834]])
+    p.sweep(fin,[black,paint(1.01),paint(1.09),paint(.71)])
+    for(const row of fin)p.quad(carbon,...row.slice(0,4))
+    p.quad(paint(1.05),[s*.996,1.201,1.834],[s*.996,1.227,2.141],[s*.996,1.258,2.14],[s*.996,1.227,1.828])
+  }else{
+    // Broad ducktail blended into the trunk with a black trailing lip.
+    const wing=[[0,1.018],[.632,1.024],[.846,1.042],[.939,.956]].map(([x,y])=>[
+      [s*x,.874,1.916],[s*x,y,2.175],[s*x,y+.019,2.241],[s*x,y-.014,2.262],
+      [s*x,.868,2.205],[s*x,.874,1.916]
+    ])
+    p.sweep(wing,[paint(.97),carbon,steel,paint(.74),carbon])
+    p.quad(carbon,wing[3][0],wing[3][1],wing[3][3],wing[3][4])
+  }
+}
+
+function coupe(gt) {
+  const p=new Panels()
+  p.box(black,0,.163,0,1.557,.076,4.24)
+  for(const s of signs) {
+    coupeBody(p,s,gt)
+    coupeRoof(p,s,gt)
+    coupeEnd(p,s,gt,true)
+    coupeEnd(p,s,gt,false)
+    coupeSpoiler(p,s,gt)
+  }
+  if(!gt)lens(p,0,.7,[[.105,2.19],[.108,2.226],[.093,2.229],[0,2.23]],[carbon,silver,black])
+  badge(p,.666,gt ? 2.209 : 2.237)
+  plate(p,.411,2.256)
+  return p.geometry()
+}
+
+
 // Local axle along X. Rotate the spinning assembly separately from the
 // suspended body so tyre contact stays fixed under roll and dive.
-function wheel() {
+function wheel(shape) {
   const p = new Panels()
   const at = (angle,r,x) => [x,r*Math.sin(angle),r*Math.cos(angle)]
   const ring = []
@@ -393,14 +711,16 @@ function wheel() {
       pt(.324,.132),pt(.293,.143),pt(.256,.143),pt(.247,.142),pt(.234,.148),
       pt(.225,.135),pt(.219,.086),pt(0,.086)])
   }
-  p.sweep(ring,[tire,tire,tire,carbon,tire,tire,carbon,silver,steel,steel,carbon])
-  for(let i=0;i<5;i++) {
-    const t=tau*i/5
+  p.sweep(ring,[tire,tire,tire,carbon,tire,tire,carbon,alloy(1.33,.53),alloy(.4,.32),steel,carbon])
+  const count=[5,9,5][shape], span=[1,.52,1.3][shape]
+  for(let i=0;i<count;i++) {
+    const t=tau*i/count
     for(const s of signs) {
-      p.quad(trim(0x70818e,.63),at(t,.039,.151),at(t+s*.346,.058,.15),
-        at(t+s*.236,.228,.119),at(t+s*.085,.222,.12))
-      p.quad(silver,at(t+s*.346,.058,.151),at(t+s*.36,.072,.149),
-        at(t+s*.241,.228,.127),at(t+s*.21,.225,.129))
+      const a=s*span
+      p.quad(alloy(.69,.46),at(t,.039,.151),at(t+a*.346,.058,.15),
+        at(t+a*.236,.228,.119),at(t+a*.085,.222,.12))
+      p.quad(alloy(1.18,.53),at(t+a*.346,.058,.151),at(t+a*.36,.072,.149),
+        at(t+a*.241,.228,.127),at(t+a*.21,.225,.129))
     }
     p.quad(steel,at(t-.42,.057,.154),at(t+.84,.057,.154),at(t+1.1,.008,.155),at(t-.6,.008,.155))
   }
@@ -540,14 +860,14 @@ function contact() {
   return shadow
 }
 
-function tailGlow() {
-  const geom=shared('glow',()=>{
+function tailGlow(shape) {
+  const geom=shared('glow'+shape,()=>{
     const p = new Panels()
     const colors=[]
     const radius=[0,.42,.67,1]
     const strength=[.81,.42,.046,0]
     for(const s of signs) {
-      const pt=(i,r) => [s*.586+r*.603*Math.cos(i*tau/24),.649+r*.183*Math.sin(i*tau/24),2.285]
+      const pt=(i,r) => [s*.586+r*.603*Math.cos(i*tau/24),(shape ? .701:.649)+r*(shape ? .247:.183)*Math.sin(i*tau/24),2.285]
       for(let i=0;i<24;i++) {
         for(let j=0;j<3;j++) {
           const a=radius[j], b=radius[j+1]
@@ -569,29 +889,40 @@ function tailGlow() {
   }))
 }
 
-export function makeCar(color = 0xff4021, detail = 'hero', variant = 0) {
+export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}) {
   const car = new THREE.Group()
   const hero = detail === 'hero'
   const rival = detail === 'rival'
   const shape = Math.abs(Math.trunc(variant) % 3) || 0
-  const key = hero ? 'hero' : rival ? 'rival' : 'traffic'+shape
-  const geometry = shared(key,hero ? heroCar : ()=>distantCar(rival,shape))
-  const material = bodyMaterial(color)
+  const key = hero ? 'hero'+shape : rival ? 'rival' : 'traffic'+shape
+  const geometry = shared(key,hero ? (shape ? ()=>coupe(shape===1) : heroCar) : ()=>distantCar(rival,shape))
+  const material = bodyMaterial(color,sky)
   const suspension = new THREE.Group()
   suspension.position.y=.347
   const mesh = new THREE.Mesh(geometry,material)
   mesh.position.y=-.347
   suspension.add(mesh)
-  car.add(suspension,contact())
+  car.userData.shadow=contact()
+  car.add(suspension,car.userData.shadow)
 
   const wheels=[]
   let glow
   if(hero) {
-    glow=tailGlow()
+    const outlets=[[[.587,.213,2.28],[.737,.213,2.28]],[[.716,.222,2.29]],
+      [[.562,.221,2.28],[.731,.221,2.28]]][shape]
+    car.userData.exhaust=signs.flatMap(s=>outlets.map(([x,y,z])=>[s*x,y,z]))
+    const {paintColor,rimColor,stripe}=material.uniforms
+    car.userData.customize=(hex,stripes=false,rims=0xa6b6bf)=>{
+      paintColor.value.setHex(hex)
+      rimColor.value.setHex(rims)
+      const {r,g,b}=paintColor.value
+      stripe.value=stripes ? (r*.213+g*.715+b*.072>.37 ? -1:1) : 0
+    }
+    glow=tailGlow(shape)
     mesh.add(glow)
     for (const z of [-1.38,1.38]) {
       for(const s of signs) {
-        const rim = new THREE.Mesh(shared('wheel',wheel),material)
+        const rim = new THREE.Mesh(shared('wheel'+shape,()=>wheel(shape)),material)
         rim.scale.x = s*(z<0 ? .922 : 1.068)
         rim.position.set(s*(z<0 ? .849 : .87),.339,z)
         rim.rotation.order='YXZ'

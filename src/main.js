@@ -1,6 +1,13 @@
 import { makeWorld } from './world.js'
 import { Race } from './race.js'
+import { Drift } from './drift.js'
+import { courseLength } from './drift-track.js'
+import { online } from './online.js'
+import { metric,number } from './duel.js'
+import { installHearts } from './hearts.js'
 import { Radio } from './audio.js'
+import { garage } from './garage.js'
+import { depthAt,worldAt,worldName,nextWorld,magicAt } from './districts.js'
 import { createInput } from './input.js'
 
 const el=id=>document.getElementById(id)
@@ -9,8 +16,8 @@ const click=(id,fn)=>el(id).addEventListener('click',fn)
 const distance=s=>Math.floor(s).toLocaleString('en-US')+' m'
 const prefKey='highway.afterglow.v1'
 const coarse=matchMedia('(pointer:coarse)').matches
-const saved={best:0,quality:'auto',view:'chase',smooth:matchMedia('(prefers-reduced-motion: reduce)').matches,
-  meter:false,music:true,effects:true,sensitivity:100}
+const saved={best:0,driftBest:0,quality:'auto',view:'chase',smooth:matchMedia('(prefers-reduced-motion: reduce)').matches,
+  variant:0,abyss:false,control:'thumb',meter:false,music:true,effects:true,sensitivity:100}
 try { Object.assign(saved,JSON.parse(localStorage.getItem(prefKey)||'{}')) }catch{}
 function save(){try{localStorage.setItem(prefKey,JSON.stringify(saved))}catch{}}
 let noticeTimer
@@ -26,42 +33,95 @@ let acc=0, flow=0, combo=0, sincePass=100, last=0, idleTime=0, frames=0, elapsed
 let recordAtStart=0, nextSave=0, alone=false
 const radio=new Radio()
 const playing=()=>phase==='drive'
-const input=createInput(playing,notify,on=>{motion=on;sync()})
+const control=()=>motion?'motion':saved.control
+const drift=()=>race instanceof Drift
+const input=createInput(playing,notify,on=>{motion=on;sync()},()=>race.player,control,drift)
+const hearts=installHearts(el('hud'))
+let garageFromRoom=false,lastHits=0,lastLink=0,lap=0,countdown=0
+const room=online(saved,{
+  save,openGarage(){garageFromRoom=true;screenChange('garage')},
+  launch(match){begin(match.drift,match)},stop:toRoom,exit:home,finish:duelResults,
+  pause,resume,unlock(){radio.unlock()},available:()=>!!world&&!lost&&!document.hidden,notify
+})
+const underwater=()=>race.match?.rules.abyss??saved.abyss
+const workshop=garage(saved,(...args)=>{world?.customize(...args);save()})
+const meter=el('nitro').querySelector('em')
+const amount=el('nitro').querySelector('b')
+let lastPass=0, lastClose=0, lastLanding=0, splashUntil=0, zone=false
+function celebrate(message){
+  text(el('pass'),message)
+  splashUntil=race.time+1.06
+}
 const label=[...el('names').children]
 const spd=el('speed').querySelector('b')
 const streak=el('flow').querySelector('b')
 const fps=el('fps')
 
 function sync(){
+  const slide=drift(),match=race.match
+  const hud=el('hud')
+  hud.classList.toggle('slide',slide)
+  hud.classList.toggle('duel',!!match)
+  hearts(race.player.lives,match?.rules.lives,saved.smooth,!!match&&!slide&&playing())
+  el('angleMeter').hidden=!slide
+  el('rival').hidden=!match
+  if(match){
+    el('rival').querySelector('i').className='pilot p'+match.friend.hero
+    text(el('rival').querySelector('span'),match.friend.nick)
+  }
+  text(label[0],match?.friend.nick??'Nova')
+  text(el('distance').previousElementSibling,slide?'Score':'Distance')
+  text(el('rank').previousElementSibling,slide?'Lap':match?'Goal':'Place')
+  text(el('flow').querySelector('span'),slide?'Drift':'Flow')
+  text(el('thumbGuide').firstElementChild,slide?'↑ Gas':'↑ Nitro')
+  text(el('thumbGuide').lastElementChild,slide?'↓ E-brake':'↓ Brake')
+  text(el('nitro').querySelector('strong'),slide?'E-brake':'Nitro')
+  el('nitro').setAttribute('aria-label',slide?'Hold handbrake':'Hold for nitro')
+  text(el('home'),match?'Lobby':'Exit run')
+  text(el('retry'),match?'Lobby':'Race again')
+  text(el('back'),match?'Leave room':'Menu')
+  el('restart').hidden=!slide||!!match
+  el('driftSummary').hidden=!slide
+  if(slide)text(el('driftSummary'),'Switchback · '+number(race.score)+' pts · Best chain '+number(Math.max(race.bestChain,saved.driftBest)))
+  text(el('objective'),slide?'Switchback · Turn in and tap the handbrake. Add gas to hold the slide. Countersteer to catch it. Wall hits break your chain.':
+    match?'Outdistance your friend. Your cars can pass through each other. Pausing stops both cars.':'Outdistance three rivals. Hit ramps to fly. Close passes refill more nitro.')
   text(el('best'),distance(saved.best))
   for(const id of ['music','effects','smooth','meter'])el(id).setAttribute('aria-pressed',String(saved[id]))
   for(const id of ['quality','controls']){
     for(const button of el(id).children){
-      const value=id==='quality'?saved.quality:motion?'motion':'touch'
+      const value=id==='quality'?saved.quality:control()
       button.setAttribute('aria-pressed',String(button.dataset.value===value))
     }
   }
   el('sensor').hidden=!motion
+  text(el('route').querySelector('span'),worldName(saved.abyss))
+  el('hud').dataset.control=control()
+  el('arrows').hidden=el('pedals').hidden=control()==='thumb'
+  el('thumbGuide').hidden=control()!=='thumb'
   el('sensitivity').value=saved.sensitivity
   text(el('camera').querySelector('b'),saved.view==='chase'?'Chase':'Cockpit')
-  text(el('steering').querySelector('b'),motion?'Motion':coarse?'Touch':'Keys')
+  text(el('steering').querySelector('b'),motion?'Motion':control()==='thumb'?'Thumb':'Arrows')
   el('steering').querySelector('use').setAttribute('href',motion?'#i-phone':'#i-wheel')
   el('sound').querySelector('use').setAttribute('href',saved.music||saved.effects?'#i-sound':'#i-muted')
   el('sound').setAttribute('aria-label',saved.music||saved.effects?'Mute sound':'Enable sound')
   el('speed').hidden=saved.view==='cockpit'
   fps.hidden=!saved.meter
-  text(el('guide'),motion?'Hold steady at the start. Tilt to steer. Touch arrows override tilt. Gas adds speed, Brake slows you down.':
-    coarse?'Hold the arrows to steer. Release to straighten. Cruise is automatic. Hold Gas for speed or Brake to slow down.':
-    'A / D or ← / → to steer. Auto cruise. W / ↑ for gas, S / ↓ or Space to brake. C changes camera. Esc pauses.')
+  const guide=motion?'Tilt to steer. Hold Nitro to boost. Tap Recenter to reset tilt.':
+    control()==='thumb'?'Drag anywhere to steer. Slide up for gas, higher for nitro, down to brake. Lift to settle into the nearest lane.':
+    'Hold arrows to steer, Gas to accelerate or Brake to slow down. Hold Nitro to boost.'
+  const slideHelp=control()==='thumb'?'Drag to steer, up for gas, slightly down to brake, further down for the handbrake.':'Tilt or hold arrows to steer. Hold Gas and tap E-brake to slide.'
+  text(el('guide'),(slide?slideHelp:guide)+(coarse?'':' WASD or arrows · '+(slide?'Space, N or Shift for handbrake':'Shift or N for nitro · Space to brake')+' · C for camera · Esc to pause · Enter to race.'))
   radio.set(saved.music,saved.effects)
 }
 function screenChange(next){
   phase=next
+  room.show(next==='room')
   input.clear()
   el('menu').hidden=next!=='menu' && next!=='settings'
   el('menu').inert=next!=='menu'
+  el('garage').hidden=next!=='garage'
   el('hud').hidden=!playing()
-  el('veil').hidden=next==='menu'||playing()
+  el('veil').hidden=next==='menu'||next==='garage'||playing()
   el('options').hidden=next!=='settings'&&next!=='pause'
   el('results').hidden=next!=='results'
   el('pauseButtons').hidden=next!=='pause'
@@ -75,12 +135,24 @@ function screenChange(next){
   sync()
 }
 function persist(){
+  if(drift()){
+    if(race.bestChain>saved.driftBest){saved.driftBest=race.bestChain;save()}
+    return
+  }
+  if(race.match&&!race.match.rules.traffic)return
   if(race.player.s>saved.best){saved.best=race.player.s;save()}
 }
-function begin(){
+function begin(slide=false,match=null){
   if(!world||lost)return
   radio.unlock()
-  race=new Race(crypto.getRandomValues(new Uint32Array(1))[0])
+  const seed=match?.id??crypto.getRandomValues(new Uint32Array(1))[0]
+  race=slide?new Drift(seed,saved.variant):new Race(seed,saved.variant,match?{...match.rules,seat:match.host?0:1}:null)
+  race.match=match
+  if(match&&slide)race.player.x=match.host?-1.9:1.9
+  countdown=match?3:0
+  lastHits=lastLink=lap=0
+  lastPass=lastClose=lastLanding=splashUntil=0
+  zone=underwater()
   recordAtStart=saved.best
   nextSave=200
   alone=false
@@ -91,13 +163,16 @@ function begin(){
   screenChange('drive')
   hud()
 }
-function pause(){
+function pause(remote=false){
   if(!playing())return
+  if(!remote)room.setPaused(true)
   persist()
   screenChange('pause')
 }
-function resume(){
-  if(phase!=='pause'||lost)return
+function resume(remote=false){
+  if(phase!=='pause')return
+  if(document.hidden||lost){room.setPaused(true);return}
+  if(!remote)room.setPaused(false)
   radio.unlock()
   input.recenter()
   screenChange('drive')
@@ -107,12 +182,38 @@ function home(){
   flow=0
   screenChange('menu')
 }
+function toRoom(){
+  if(race.match)persist()
+  race=new Race()
+  flow=0
+  garageFromRoom=false
+  screenChange('room')
+  room.enter()
+}
+function duelResults(winner,mine,theirs){
+  if(!race.match)return
+  persist()
+  text(el('resultsTitle'),winner===0?'Victory':winner===1?'Rival wins':'Draw')
+  text(el('cause'),drift()?'Switchback · Drift duel':'Highway · Online duel')
+  text(el('scorecard'),drift()?'Best chain '+number(race.bestChain):race.player.hits+' hits · '+race.player.passes+' passes')
+  const rows=[saved.nick||'You',race.match.friend.nick].map((name,i)=>{
+    const row=document.createElement('div')
+    if(i===0)row.className='you'
+    const score=document.createElement('b')
+    text(score,metric(i?theirs:mine,drift()))
+    row.append((winner===i?'★ ':'')+name,score)
+    return row
+  })
+  el('standings').replaceChildren(...(winner===1?rows.reverse():rows))
+  screenChange('results')
+}
 function finish(){
   const p=race.player
   persist()
   const standings=race.finish()
   const rank=standings.indexOf(p)
   const crash={rail:'Guardrail',rival:'Rival contact',traffic:'Traffic contact'}[p.cause]
+  text(el('scorecard'),p.passes+' passes  ·  '+p.closePasses+' close  ·  '+p.landings+' jumps')
   text(el('cause'),crash+' · '+Math.round(p.impactSpeed*3.6)+' km/h')
   text(el('resultsTitle'),rank===0?'Victory':p.s>recordAtStart?'New best':'Run over')
   const rows=standings.map((car,i)=>{
@@ -132,20 +233,32 @@ function camera(){
   save()
   sync()
 }
-click('start',begin)
-click('retry',begin)
-click('back',home)
-click('home',home)
-click('pause',pause)
+click('openGarage',()=>{garageFromRoom=false;screenChange('garage')})
+function leaveGarage(){if(garageFromRoom)toRoom();else screenChange('menu')}
+click('leaveGarage',leaveGarage)
+click('select',leaveGarage)
+click('route',()=>{saved.abyss=nextWorld(saved.abyss);save();sync()})
+click('start',()=>begin())
+click('drift',()=>begin(true))
+click('restart',()=>begin(true))
+click('online',toRoom)
+click('retry',()=>race.match?toRoom():begin())
+click('back',()=>{if(race.match)room.leave();else home()})
+click('home',()=>race.match?toRoom():home())
+click('pause',()=>pause())
 click('settings',()=>screenChange('settings'))
 click('close',()=>phase==='pause'?resume():screenChange('menu'))
-click('resume',resume)
+click('resume',()=>resume())
 click('camera',camera)
 click('switchView',camera)
 click('steering',()=>input.motion(!motion))
 click('center',()=>{input.recenter();notify('Hold steady. Center reset.')})
 el('sensitivity').oninput=e=>{saved.sensitivity=+e.target.value;save()}
-for(const button of el('controls').children)button.onclick=()=>input.motion(button.dataset.value==='motion')
+for(const button of el('controls').children)button.onclick=()=>{
+  const mode=button.dataset.value
+  if(mode!=='motion'){saved.control=mode;save()}
+  input.motion(mode==='motion')
+}
 for(const button of el('quality').children)button.onclick=()=>{
   const q=button.dataset.value
   if(q===saved.quality)return
@@ -163,15 +276,21 @@ for(const id of ['music','effects','meter','smooth','sound'])click(id,()=>{
 })
 window.addEventListener('keydown',e=>{
   if(e.repeat||e.metaKey||e.ctrlKey||e.altKey)return
+  if(phase==='room'){
+    if(e.code==='Escape')room.leave()
+    return
+  }
   if(e.code==='Escape'){
     if(playing())pause()
     else if(phase==='pause')resume()
     else if(phase==='settings')screenChange('menu')
+    else if(phase==='garage')leaveGarage()
   }
+  if(phase==='garage'&&(e.code==='ArrowRight'||e.code==='ArrowLeft'))workshop.change(e.code==='ArrowRight'?1:-1)
   if(e.code==='KeyC'&&(playing()||phase==='menu'))camera()
-  if(e.code==='Enter'&&document.activeElement===document.body&&(phase==='menu'||phase==='results'))begin()
+  if(e.code==='Enter'&&document.activeElement===document.body&&(phase==='menu'||phase==='results'))race.match?toRoom():begin()
 })
-window.addEventListener('blur',pause)
+window.addEventListener('blur',()=>pause())
 function hide(){
   pause()
   radio.suspend()
@@ -182,55 +301,114 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)hide();last
 function run(dt){
   const step=1/120
   const p=race.player
+  const match=race.match
+  if(match){
+    const now=performance.now()
+    countdown=Math.max(0,Math.ceil((match.goAt-now)/1000))
+    if(countdown||match.paused)return
+    if(match.mine?.done){match.update(race,dt,now);return}
+  }
   const state=input.sample(dt,saved.sensitivity)
   acc+=dt
   while(acc>=step && p.alive){
     race.step(step,state)
     acc-=step
   }
-  if(!p.alive){finish();return}
-  if(!alone && race.bots.every(b=>!b.alive)){
+  if(match){
+    match.update(race,dt,performance.now())
+    if(!playing())return
+  }
+  if(!p.alive){if(!match)finish();return}
+  if(!match&&!drift()&&!alone && race.bots.every(b=>!b.alive)){
     alone=true
     notify('Last driver rolling. Chase your record!')
   }
   if(p.s>nextSave){persist(); nextSave=p.s+200}
+  const hits=drift()?race.hits:p.hits
+  if(hits>lastHits){
+    lastHits=hits
+    radio.crash()
+    if(drift())celebrate('Chain lost')
+    else celebrate('Shield  2s')
+  }
+  if(drift()){
+    if(race.switches>lastLink){lastLink=race.switches;celebrate('Linked  ×'+race.multiplier);radio.pass()}
+    if(p.s>=(lap+1)*courseLength){lap++;celebrate('Lap '+(lap+1));persist()}
+    flow+=((race.drifting?Math.min(1,.22+.17*race.multiplier):0)-flow)*(1-Math.exp(-dt*3))
+    radio.tick(dt,p,flow,true,depthAt(p.s,underwater()),magicAt(p.s,underwater()))
+    return
+  }
   sincePass+=dt
   if(sincePass>9)combo=0
-  for(const car of race.traffic){
-    if(!car.passed&&car.s<p.s-4.25){
-      car.passed=true
-      combo++
-      sincePass=0
-      radio.pass()
-    }
+  if(p.passes>lastPass){
+    combo+=p.passes-lastPass
+    sincePass=0
+    radio.pass()
+    if(p.closePasses>lastClose)celebrate('Close pass  +22%')
+    lastPass=p.passes
+    lastClose=p.closePasses
+  }
+  if(p.landings>lastLanding){lastLanding=p.landings;celebrate('Touchdown')}
+  if(zone!==worldAt(p.s,underwater())){
+    zone=worldAt(p.s,underwater())
+    celebrate(worldName(zone))
   }
   const target=Math.min(1,combo*.32)*Math.min(1,Math.max(0,(9-sincePass)*.34))
   flow+=(target-flow)*(1-Math.exp(-dt*2))
-  radio.tick(dt,p,flow,true)
+  radio.tick(dt,p,flow,true,depthAt(p.s,underwater()),magicAt(p.s,underwater()))
 }
 function hud(){
   const p=race.player
-  text(el('distance'),distance(p.s))
-  text(el('rank'),(race.bots.reduce((pos,b)=>pos+Number(b.s>p.s),1))+' / 4')
-  text(spd,Math.round(p.v*3.6))
-  el('flow').hidden=!combo
-  if(combo)text(streak,'×'+combo)
+  const match=race.match,slide=drift()
+  el('count').hidden=!countdown
+  if(countdown)text(el('count'),countdown)
+  if(match){
+    hearts(p.lives,match.rules.lives,saved.smooth,!slide)
+    text(el('rival').querySelector('b'),metric(match.theirs?.value??0,slide))
+  }
+  text(el('distance'),slide?number(race.score):distance(p.s))
+  text(el('rank'),slide?lap+1:match?match.rules.length?match.rules.length/1000+' km':'Last':(race.bots.reduce((pos,b)=>pos+Number(b.s>p.s),1))+' / 4')
+  text(spd,countdown?0:Math.round(p.v*3.6))
+  el('flow').hidden=slide?false:!combo
+  el('flow').classList.toggle('live',slide&&race.drifting)
+  if(slide){
+    text(streak,'×'+race.multiplier+(race.chain?'  +'+number(race.chain):''))
+    text(el('angleMeter').firstElementChild,Math.round(Math.abs(p.slip)*180/Math.PI)+'°')
+    el('angleMeter').querySelector('em').style.transform='translateX('+90*p.slip+'px)'
+  }else if(combo)text(streak,'×'+combo)
   const hint=el('hint')
-  hint.hidden=race.time>3.1
-  if(!hint.hidden)text(hint,motion?'Tilt to steer  ·  Auto cruise':coarse?'Hold arrows to steer  ·  Auto cruise':'A / D to steer  ·  W for gas  ·  S to brake')
+  meter.style.transform='scaleX('+(slide?p.handbrake:p.tank)+')'
+  text(amount,Math.round(p.tank*100))
+  el('hud').classList.toggle('burning',slide?p.handbrake>.1:p.nitro>.1)
+  el('hud').classList.toggle('braking',p.brake>.28)
+  el('pass').hidden=race.time>=splashUntil||saved.smooth
+  if(match?.mine?.done){
+    hint.hidden=false
+    el('pass').hidden=true
+    text(hint,'Waiting for '+match.friend.nick+' · '+metric(match.theirs?.value??0,slide))
+    return
+  }
+  if(slide){
+    hint.hidden=race.time>4.5||splashUntil>race.time
+    if(!hint.hidden)text(hint,race.time<2.1?'Switchback  ·  First bend right  ›':!coarse?'Turn in  ·  Tap Space  ·  Add gas':control()==='thumb'?'Turn in  ·  Flick down, then up for gas':'Turn in  ·  Tap E-brake, then Gas')
+    return
+  }
+  hint.hidden=race.time>1.96||splashUntil>race.time
+  if(!hint.hidden)text(hint,motion?'Tilt to steer  ·  Hold Nitro':!coarse?'A / D to steer  ·  Shift for nitro':control()==='thumb'?'Drag to steer  ·  Slide up for nitro':'Steer with arrows  ·  Hold Nitro')
 }
 function animate(now){
   if(lost||document.hidden)return
   const dt=last?Math.max(.0001,Math.min(.1,(now-last)/1000)):1/60
   last=now
-  world.adapt(dt,playing())
+  const resized=world.adapt(dt,playing())
   idleTime+=dt
-  if(!playing()&&idleTime<(phase==='menu'?1/30-.001:.12))return
+  const showroom=phase==='menu'||phase==='garage'
+  if(!resized&&!playing()&&idleTime<(showroom?1/30-.001:.12))return
   const step=idleTime
   idleTime=0
   if(playing())run(dt)
-  const menu=phase==='menu'||phase==='settings'
-  world.draw(race,menu,saved.view,playing()?dt:phase==='menu'?Math.min(.06,step):0,flow,saved.smooth)
+  const menu=showroom||phase==='settings'||phase==='room'
+  world.draw(race,menu,saved.view,playing()?dt:showroom?Math.min(.06,step):0,flow,saved.smooth,underwater(),phase==='garage')
   if(playing()){
     hud()
     world.markers(label)
@@ -246,10 +424,12 @@ function animate(now){
 async function start(){
   sync()
   world=await makeWorld(el('canvas'),el('dash'))
+  workshop.refresh()
   world.setQuality(saved.quality,true)
   el('canvas').addEventListener('webglcontextlost',event=>{
     event.preventDefault()
     lost=true
+    room.standDown()
     pause()
     notify('Restoring graphics…',30000)
   })
@@ -258,13 +438,16 @@ async function start(){
     last=0
     notify('Graphics restored')
   })
-  world.draw(race,true,saved.view,0,0,saved.smooth)
+  world.draw(race,true,saved.view,0,0,saved.smooth,saved.abyss)
   world.renderer.setAnimationLoop(animate)
   text(el('start').querySelector('span'),'Start race')
   el('start').disabled=false
   // Read-only counters for smoke tests and on-device diagnostics.
   window.highwayReport=()=>({...world.report(),phase,view:saved.view,motion,lost,
-    metres:race.player.s,x:race.player.x,speed:race.player.v,steer:race.player.steer,flow})
+    metres:race.player.s,x:race.player.x,speed:race.player.v,steer:race.player.steer,flow,air:race.player.airY,jumps:race.player.landings,nitro:race.player.nitro,
+    tank:race.player.tank,control:control(),variant:saved.variant,tune:{...saved.tunes[saved.variant]},wet:depthAt(race.player.s,underwater()),world:worldName(worldAt(race.player.s,underwater())),
+    drift:drift(),score:race.score,slip:race.player.slip,hits:drift()?race.hits:race.player.hits,duel:!!race.match,
+    lives:race.player.lives,shield:race.player.invulnerable,peer:race.match?.friend.nick,remote:race.match?.remoteDistance})
   if(import.meta.env.PROD&&'serviceWorker' in navigator){
     navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>notify('Offline save unavailable'))
   }

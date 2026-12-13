@@ -2,7 +2,18 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { surface } from './surface.js'
 import { coastline } from './coast.js'
+import { paints,rims } from './garage.js'
 import { makeCar } from './cars.js'
+import { makeHorizon } from './horizon.js'
+import { makeLens } from './lens.js'
+import { makeFauna } from './fauna.js'
+import { makeSkid } from './skid.js'
+import { headingAt } from './drift-track.js'
+import { makeRamps } from './ramps.js'
+import { makeDistricts,depthAt,magicAt } from './districts.js'
+import { makeAbbey } from './abbey.js'
+import { makeWraiths } from './wraiths.js'
+import { makeEffects } from './effects.js'
 import { createCockpit } from './cockpit.js'
 
 const clamp=T.MathUtils.clamp
@@ -10,35 +21,93 @@ const tint=[0x4cd5fa,0xffbb33,0xc17afa,0xddddff,0x4973a6,0xc6749a,0x348e92]
 const damp=T.MathUtils.damp
 
 export async function makeWorld(canvas,dash){
-  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
-  const [skyMap, islands, {instance}]=await Promise.all([
-    new T.TextureLoader().loadAsync('./sea.webp'),
+  const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'})
+  const [art, islands, {instance}]=await Promise.all([
+    new T.TextureLoader().loadAsync('./zxc.webp'),
     new GLTFLoader().loadAsync('./islands.glb'),
     fetch('./road.wasm').then(r=>r.arrayBuffer()).then(b=>WebAssembly.instantiate(b))
   ])
   const scene=new T.Scene()
   const camera=new T.PerspectiveCamera(54,1,.1,520)
   scene.fog=new T.Fog(0xf478a3,45,338)
-  const road=surface(scene,instance.exports,skyMap)
+  const lens=makeLens(renderer)
+  const road=surface(scene,instance.exports)
   const coast=coastline(scene,islands.scene,road)
   const {u,at}=road
-  const hero=makeCar(0xff3721,'hero')
-  const bots=tint.slice(0,3).map(color=>makeCar(color,'rival'))
-  const traffic=Array.from({length:24},(_,i)=>makeCar(tint[3+i%4],'traffic',i))
-  scene.add(hero,...bots,...traffic)
+  const sky=makeHorizon(scene,u)
+  const districts=makeDistricts(scene,u,at,islands.scene.getObjectByName('Palm').geometry)
+  const animals=makeFauna(scene,u,at)
+  const abbey=makeAbbey(scene,u,at)
+  const spirits=makeWraiths(scene,u,at)
+  const nightFog=new T.Color(0x063452)
+  const nightSky=new T.Vector3(.025,.205,.322)
+  const effects=makeEffects(scene)
+  const jet=makeEffects(scene,true)
+  const ramps=makeRamps(scene,at)
+  const skid=makeSkid(scene,at)
+  const cars=[0,1,2].map(n=>makeCar(0xff3721,'hero',n,u))
+  let hero=cars[0]
+  // Keep the entire remote fleet bounded, including repeated rematches.
+  const rivals=[]
+  let other=null,challenger=null
+  function setChallenger(friend){
+    if(other)other.visible=false
+    challenger=friend
+    other=null
+    if(!friend)return
+    const n=friend.variant
+    if(!rivals[n]){
+      rivals[n]=makeCar(0xffffff,'hero',n,u)
+      scene.add(rivals[n])
+    }
+    other=rivals[n]
+    other.userData.customize(paints[friend.paint][1],friend.stripe,rims[friend.rim][1])
+  }
+  function customize(index,color,stripe,rims){
+    hero=cars[index]
+    for(const car of cars)car.visible=car===hero
+    hero.userData.customize(color,stripe,rims)
+  }
+  customize(0,0xff3527,false,0xffffff)
+  art.colorSpace=T.SRGBColorSpace
+  const driver=new T.Mesh(new T.PlaneGeometry(.947,1.894),new T.MeshBasicMaterial({
+    map:art,transparent:true,alphaTest:.02,depthWrite:false,fog:false
+  }))
+  const shade=new T.Mesh(new T.PlaneGeometry(1.4,.74).rotateX(-Math.PI/2),new T.ShaderMaterial({
+    transparent:true,depthWrite:false,
+    vertexShader:'varying vec2 p;void main(){p=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:'varying vec2 p;void main(){gl_FragColor=vec4(.006,.002,.024,.91*(1.-smoothstep(.0,.5,distance(p,vec2(.5)))));}'
+  }))
+  driver.renderOrder=4
+  shade.renderOrder=2
+  scene.add(driver,shade)
+  const groundShadow=hero.userData.shadow.clone()
+  groundShadow.material=groundShadow.material.clone()
+  groundShadow.material.uniforms.shade={value:1}
+  groundShadow.material.fragmentShader='uniform float shade;\n'+groundShadow.material.fragmentShader.replace('.93*opacity','.78*shade*opacity')
+  scene.add(groundShadow)
+  const skyFog=new T.Color(0xf478a3),deepFog=new T.Color(0x263679)
+  let land=0,landings=0,air=0
+  const bots=tint.slice(0,3).map(color=>makeCar(color,'rival',0,u))
+  const traffic=Array.from({length:24},(_,i)=>makeCar(tint[3+i%4],'traffic',i,u))
+  scene.add(...cars,...bots,...traffic)
   const cockpit=createCockpit(dash)
   const tmp=new T.Vector3()
   let chaseX=-1.9, yaw=0, tilt=0, elasticity=0
-  let w=1,h=1,aspect=1,quality='auto',scale=1.36
+  let w=1,h=1,aspect=1,quality='auto',scale=2.1,dirty=false
   let pending=0,sampleTime=0,samples=0,good=0,cooldown=0
-  // No render targets and no scene reconstruction when changing quality.
+  // Reuse a single scene, multisample target and anti-alias pass.
   // Coalesce rapid presets so the driver sees one buffer resize at rest.
   function size(){
-    const cap=quality==='eco' ? 850000 : quality==='high' ? 2500000 : 1850000
-    const ratio=Math.min(Math.max(1,devicePixelRatio),scale,Math.sqrt(cap/(w*h)))
+    const cap=quality==='eco' ? 930000 : quality==='ultra'?4200000:quality==='high' ? 3000000 : 2600000
+    const ratio=Math.min(Math.max(quality==='ultra'?2:1.25,devicePixelRatio),scale,Math.sqrt(cap/(w*h)))
     const width=Math.round(w*ratio),height=Math.round(h*ratio)
     if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false)
+    lens.resize(width,height,quality)
     u.resolution.value.set(width,height)
+    if(!dash.hidden)cockpit.resize(w,h,devicePixelRatio,quality)
+    u.detail.value=quality==='ultra'?2:quality==='high'||(quality==='auto'&&scale>=1.8)?1:0
+    dirty=true
     pending=0
     sampleTime=samples=good=0
     cooldown=1.6
@@ -49,19 +118,26 @@ export async function makeWorld(canvas,dash){
     h=Math.max(1,innerHeight)
     aspect=w/h; u.aspect.value=aspect
     camera.aspect=aspect
-    if(!dash.hidden)cockpit.resize(w,h,devicePixelRatio)
+    if(!dash.hidden)cockpit.resize(w,h,devicePixelRatio,quality)
     size()
   }
   function setQuality(q,immediate=false){
     quality=q
-    scale=q==='auto' ? 1.42 : q==='eco' ? 1 : 2
+    scale=q==='auto' ? 2.1 : q==='eco' ? 1.1 : q==='ultra' ? 3 : 2.32
     if(immediate)size()
     else pending=.24
   }
   function adapt(dt,driving){
+    adaptResolution(dt,driving)
+    const resized=dirty
+    dirty=false
+    return resized
+  }
+  function adaptResolution(dt,driving){
     if(pending){
       pending-=dt
       if(pending<=0)size()
+      return
     }
     if(!driving||quality!=='auto')return
     if(cooldown>0){cooldown-=dt;return}
@@ -69,8 +145,8 @@ export async function makeWorld(canvas,dash){
     sampleTime+=dt
     if(sampleTime<1.6)return
     const fps=samples/sampleTime
-    const ceiling=Math.min(1.55,Math.max(1,devicePixelRatio),Math.sqrt(1850000/(w*h)))
-    const next=fps<52 ? Math.max(.78,Math.min(scale,ceiling)-.16) :
+    const ceiling=Math.min(2.5,Math.max(1.25,devicePixelRatio),Math.sqrt(2600000/(w*h)))
+    const next=fps<52 ? Math.max(.92,Math.min(scale,ceiling)-.16) :
       fps>58.6 && ++good>=4 ? Math.min(ceiling,scale+.08) : scale
     if(fps<=58.6)good=0
     samples=sampleTime=0
@@ -84,20 +160,25 @@ export async function makeWorld(canvas,dash){
     if(!model.visible)return
     at(d,car.x,model.position)
     at(d+1,car.x,tmp).sub(model.position)
-    model.rotation.set(Math.atan(tmp.y),-Math.atan(tmp.x)-(car.yaw||0),0,'YXZ')
+    model.position.y+=car.airY||0
+    model.userData.shadow.visible=!car.airY
+    model.rotation.set(Math.atan(tmp.y)+(car.airPitch||0),-Math.atan2(tmp.x,-tmp.z)-(car.yaw||0),0,'YXZ')
     model.userData.drive(car.steer,car.s/.345,car.brake,car.roll,car.pitch)
   }
   let lastView='',lastRace
   const startPos=new T.Vector3()
   let startAngle=0,startFov=0,startX=.5,startHorizon=0,startSun=0,launch=false
-  function draw(race,menu,view,dt,flow,reduced){
+  function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false){
     const p=race.player,s=p.s
+    const match=race.match
+    if(challenger!==match?.friend)setChallenger(match?.friend)
+    const drifting=!menu&&p.slip!=null
     const fp=!menu&&view==='cockpit'
     const changed=lastView!==(menu?'menu':view)
     if(!menu && lastRace!==race){
-      launch=lastView==='menu'&&!fp&&!reduced
+      launch=!match&&lastView==='menu'&&!fp&&!reduced
       chaseX=p.x
-      yaw=tilt=elasticity=0
+      land=air=landings=yaw=tilt=elasticity=0
     }
     if(fp||reduced)launch=false
     lastRace=race
@@ -105,17 +186,55 @@ export async function makeWorld(canvas,dash){
     const seed=menu?54:race.seed
     const portrait=aspect<.94
     u.clock.value+=dt
+    const wet=depthAt(s,abyss)
+    const magic=magicAt(s,abyss)
+    u.magic.value=magic
+    u.dream.value+=dt*(reduced?.14:1+.83*flow+1.4*p.nitro)
+    u.finishIn.value=match?.rules.length>0?match.rules.length-s:-200
+    const eco=quality==='eco'
+    const power=menu?0:p.nitro
+    if(p.landings>landings)land=1
+    landings=p.landings
+    land=damp(land,0,9,dt)
+    air=damp(air,p.airY,13,dt)
     u.flow.value=flow
+    u.nitro.value=power
+    u.submerged.value=wet
+    u.horizonColor.value.set(.968-.834*wet,.429-.218*wet,.63-.136*wet).lerp(nightSky,magic)
+    scene.fog.color.copy(skyFog).lerp(deepFog,wet).lerp(nightFog,magic)
+    scene.fog.far=338-108*wet
     u.dusk.value=.5-.5*Math.cos(s*.00264)
     u.tail.value.set(p.x,p.yaw,p.brake)
-    road.update(s,seed)
-    coast(s,seed,menu,quality==='eco')
-    hero.visible=!fp
-    hero.position.set(p.x,0,0)
-    hero.rotation.y=-p.yaw
-    hero.userData.drive(p.steer,s/.345,p.brake,p.roll,p.pitch)
+    u.lift.value=air
+    road.update(s,seed,drifting)
+    skid(p,dt,wet,drifting||!!match,eco,reduced)
+    coast(s,seed,menu,eco,abyss)
+    districts(p,abyss,menu,eco)
+    animals(p,Math.max(0,wet-magic),eco,menu)
+    abbey(p,magic,eco,menu)
+    spirits(p,magic,eco,menu)
+    ramps(race,menu,wet)
+    const flicker=car=>!reduced&&car.invulnerable>0&&Math.cos(car.invulnerable*25)<-.47
+    hero.visible=!fp&&!flicker(p)
+    if(other){
+      pose(other,match.remote,s)
+      const close=Math.abs(match.remote.s-s)<4.4&&Math.abs(match.remote.x-p.x)<1.9
+      other.visible=other.visible&&!close&&!flicker(match.remote)
+    }
+    jet.update(other||hero,match?.remote||p,dt,false,reduced,!other?.visible||match.remote.s<s||match.remote.s>s+80,eco,wet)
+    hero.position.set(p.x,p.airY,0)
+    hero.rotation.set(p.airPitch,-p.yaw,0,'YXZ')
+    hero.userData.shadow.visible=p.airY<.1
+    groundShadow.visible=!menu&&p.airY>=.1
+    groundShadow.position.x=p.x
+    groundShadow.rotation.y=-p.yaw
+    groundShadow.scale.setScalar(1+air*.057)
+    groundShadow.material.uniforms.shade.value=1-.138*air
+    hero.userData.drive(p.steer,s/.345,p.brake,p.roll,p.pitch-land*.05)
+    effects.update(hero,p,dt,fp,reduced,menu,eco,wet)
+    driver.visible=shade.visible=menu
     for(let i=0;i<3;i++){
-      if(menu)bots[i].visible=false
+      if(menu||!race.bots[i])bots[i].visible=false
       else pose(bots[i],race.bots[i],s)
     }
     for(const model of traffic)model.visible=false
@@ -124,15 +243,18 @@ export async function makeWorld(canvas,dash){
     const comfort=reduced?0:1
     if(menu){
       const pan=Math.sin(u.clock.value*.23)*.025*comfort
-      const angle=portrait?.156+pan:.338+pan
+      const angle=portrait?.173+pan:.38+pan
       const depth=portrait ? 7.8:7.03
-      const span=portrait ? Math.max(5.65,4.27/aspect):Math.max(4.02,6.45/aspect)
+      const span=portrait ? Math.max(6.7,5.04/aspect):Math.max(4.04,8.05/aspect)
       camera.fov=2*Math.atan(span/(2*depth))*180/Math.PI
       camera.position.set(p.x-depth*Math.sin(angle),portrait?1.64:1.26,depth*Math.cos(angle))
       camera.rotation.set(0,-angle,0,'YXZ')
-      targetX=portrait?.433:innerWidth<740?.626:.59
-      horizon=portrait?.474:.455
-      u.sun.value=portrait?.50:.535
+      targetX=portrait?.568:aspect<1.38?.679:.67
+      horizon=portrait?(garage?clamp(.416-(aspect-.46)*.6,.245,.43):clamp(.466-(aspect-.46)*.15,.42,.466)):.455
+      u.sun.value=portrait?.50:.575
+      driver.position.set(p.x-(portrait?1.59:1.58),.953,portrait?1.14:.93)
+      driver.rotation.y=-angle
+      shade.position.set(driver.position.x-.055,.008,driver.position.z)
       startPos.copy(camera.position)
       startAngle=angle
       startFov=camera.fov
@@ -140,26 +262,29 @@ export async function makeWorld(canvas,dash){
       startHorizon=horizon
       startSun=u.sun.value
     }else{
-      const boost=clamp((p.v-22)/42,0,1)
+      const boost=clamp((p.v-25)/49,0,1)
       if(changed){chaseX=p.x;yaw=tilt=0;elasticity=boost}
       elasticity=damp(elasticity,boost,3,dt)
       chaseX=damp(chaseX,p.x,9,dt)
-      yaw=damp(yaw,p.yaw*(fp?.47:.19),6,dt)
+      const look=drifting ? (headingAt(s+20)-headingAt(s))*.41 : 0
+      const nose=drifting ? (fp?p.yaw*.45:p.heading*.28+p.slip*.075)+look : p.yaw*(fp?.47:.19)
+      yaw=damp(yaw,nose,drifting?8:6,dt)
       tilt=damp(tilt,p.roll,5.5,dt)
       const span=portrait?Math.max(1.18,.715/aspect):1
-      const zoom=1+elasticity*.095*comfort
+      const zoom=1+(drifting?.086+Math.abs(p.slip)*.08:0)+comfort*(elasticity*.137+power*.116+flow*.032-land*.07)
       camera.fov=2*Math.atan(span*(fp?.571:.493)*zoom)*180/Math.PI
-      const heave=comfort*(.011*Math.sin(s*.42)+.006*Math.sin(s*.68))
+      const heave=comfort*(((p.impact||0)*.14*Math.sin(s*3.))+.011*Math.sin(s*.42)+.006*Math.sin(s*.68)+power*.016*Math.sin(s*1.14)-.14*land)
       if(fp){
-        camera.position.set(p.x-.28,1.116+heave*.43,-.38)
-        horizon=.432+p.pitch*.51*comfort
+        camera.position.set(p.x-.28,1.116+heave*.43+p.airY,-.38)
+        horizon=.432+p.pitch*.51*comfort-.25*p.airPitch*comfort-.013*p.airY
       }else{
-        const depth=portrait?9.35:8.45
-        camera.position.set(chaseX,Math.min(3.95,2.58*span)+heave,depth)
-        horizon=portrait?.418:.384
+        const depth=(portrait?8.97:7.91)+comfort*(power*.58+air*.27)
+        const lateral=drifting?clamp(chaseX-depth*Math.sin(yaw)*.82,-7.12,7.12):chaseX
+        camera.position.set(lateral,Math.min(3.84,(drifting?2.74:2.35)*span)+heave+air*.94,depth)
+        horizon=(portrait?.428:.399)-air*.012
       }
-      camera.rotation.set(0,-yaw,tilt*(fp?.41:.29)*comfort,'YXZ')
-      u.sun.value=.5+(.082*Math.sin(s*.0047)+.043*Math.sin(s*.0012)-yaw*.83)/Math.max(1,aspect)
+      camera.rotation.set(0,-yaw,tilt*(fp?.51:.43)*comfort,'YXZ')
+      u.sun.value=.5+((drifting?-.22*headingAt(s):0)+.082*Math.sin(s*.0047)+.043*Math.sin(s*.0012)-yaw*.83)/Math.max(1,aspect)
     }
     // Ease out of the title shot without delaying input or the physics clock.
     if(!menu && launch && race.time<1.12){
@@ -174,16 +299,17 @@ export async function makeWorld(canvas,dash){
     u.scale.value=Math.max(portrait ? 1.12:1.31,aspect*(1+Math.abs(.5-u.sun.value)*2.1))
     u.horizon.value=1-horizon
     camera.setViewOffset(w,h,(.5-targetX)*w,(.5-horizon)*h,w,h)
-    renderer.render(scene,camera)
+    sky(camera,s)
+    lens.draw(scene,camera)
     if(fp){
-      if(dash.hidden)cockpit.resize(w,h,devicePixelRatio)
+      if(dash.hidden)cockpit.resize(w,h,devicePixelRatio,quality)
       cockpit.draw(p.steer,p.v*3.6,p.rpm,p.gear,p.roll*comfort,p.pitch*comfort)
     }
     dash.hidden=!fp
   }
   function markers(labels){
     for(let i=0;i<3;i++){
-      const model=bots[i],label=labels[i]
+      const model=i===0&&other?other:bots[i],label=labels[i]
       tmp.copy(model.position)
       tmp.y+=1.55
       tmp.project(camera)
@@ -193,9 +319,9 @@ export async function makeWorld(canvas,dash){
       if(show)label.style.transform='translate('+((tmp.x+1)*w*.5)+'px,'+((1-tmp.y)*h*.5)+'px) translate(-50%,-100%)'
     }
   }
-  return {renderer,draw,markers,adapt,setQuality,report(){
+  return {renderer,draw,customize,markers,adapt,setQuality,report(){
     const {memory,render,programs}=renderer.info
     return {...memory,shaders:programs.length,draws:render.calls,triangles:render.triangles,
-      resolution:[canvas.width,canvas.height],quality}
+      resolution:[canvas.width,canvas.height],quality,samples:lens.samples()}
   }}
 }
