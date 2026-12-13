@@ -89,7 +89,7 @@ export function opacityAt(distance,end,ratio=.69){
 }
 export function put(mesh,matrix,distance,end,gain=1){
   const coverage=gain*opacityAt(distance,end)
-  if(coverage<=.001||mesh.count>=mesh.instanceMatrix.count)return
+  if(coverage<=0||mesh.count>=mesh.instanceMatrix.count)return
   mesh.geometry.attributes.hwOpacity.setX(mesh.count,coverage)
   mesh.setMatrixAt(mesh.count++,matrix)
 }

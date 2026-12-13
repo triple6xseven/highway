@@ -1000,7 +1000,7 @@ export function makeTraffic(scene,sky,at,visibility) {
     // Both streams feed the same batches. Nearby vehicles already present
     // in the simulation have priority over distant followers.
     const total=menu?0:traffic.length+(rear&&rearTraffic?rearTraffic.length:0)
-    const end=visibility.traffic
+    const end=visibility?.traffic??(eco?(rear?241:191):300)
     for(let i=0;i<total;i++){
       const car=i<traffic.length?traffic[i]:rearTraffic[i-traffic.length]
       if(arcade&&belowDeck(car))continue

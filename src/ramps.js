@@ -157,7 +157,7 @@ export function makeRamps(scene,at,visibility) {
       const depth=rear?-d:d
       // In a solo Race the safety check schedules a fixed ramp exactly
       // 206 m ahead. Start its reveal there, even on a long draw setting.
-      const end=race.roads&&!race.duel&&!ramp.truck?205:Math.min(328,visibility.road)
+      const end=race.roads&&!race.duel&&!ramp.truck?205:Math.min(328,visibility?.road??290)
       if(depth< -18||depth>=end)continue
       const mesh=pools[Number(ramp.truck)]
       if(mesh.count>=mesh.instanceMatrix.count)continue
