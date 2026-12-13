@@ -1,0 +1,25 @@
+{
+  "name": "highway",
+  "description": "A vaporwave endurance racer above a floating ocean.",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build && node scripts/offline.mjs",
+    "test": "node --test tests/*.test.js",
+    "preview": "vite preview",
+    "smoke": "node tests/smoke.mjs",
+    "road": "rustc scripts/road.rs --target wasm32-unknown-unknown --crate-type cdylib -C opt-level=3 -C panic=abort -C strip=symbols -o public/road.wasm"
+  },
+  "dependencies": {
+    "@fontsource/mr-dafoe": "5.3.1",
+    "@fontsource/space-grotesk": "5.3.1",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0",
+    "sharp": "0.35.6",
+    "vite": "8.4.2"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "Highway • Afterglow",
+  "short_name": "Highway",
+  "description": "A vaporwave endurance racer above a floating ocean.",
+  "id": "./",
+  "scope": "./",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#110c2d",
+  "theme_color": "#110c2d",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

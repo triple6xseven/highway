@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="theme-color" content="#110c2d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Highway">
+  <meta name="description" content="Race three rivals above an ocean of levitating waves. An endless vaporwave racing game with tilt steering and two cameras.">
+  <link rel="icon" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./apple.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <title>Highway • Afterglow</title>
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+  <svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M10 2h4l.7 2.4 2 .9L19 4.1l2.8 3-1.3 2.2.7 1.8 2.1.7v3.5l-2.4.6-.9 1.7 1 2.3-2.8 2.6-2.2-1.3-1.9.5-.8 2.3H9.7L9 21.7l-2-.9-2.2 1.1L2 19.1l1.2-2.3-.7-1.9L.3 14v-3.5l2.3-.8.9-1.9-1-2.2 2.9-2.7 2.1 1.3 1.8-.5Z" transform="translate(1 0) scale(.92)"/><circle cx="12" cy="12" r="3.6"/></symbol>
+    <symbol id="i-cup" viewBox="0 0 24 24"><path d="M6 3h12v5c0 4-2.7 7-6 7s-6-3-6-7zM6 5H2v1c0 4 2 6 6 6M18 5h4v1c0 4-2 6-6 6M12 15v4m-4 2h8"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="i-muted" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5"/></symbol>
+    <symbol id="i-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M3 10c6-1.4 12-1.4 18 0m-18 2c6 0 7 3 7 9m11-9c-6 0-7 3-7 9"/><circle cx="12" cy="12" r=".65"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.2" transform="rotate(22 12 12)"/><path d="M3 11q0-5 3-7m15 9q0 5-3 7M9 17l2 .8"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><rect x="2" y="6" width="13.5" height="12" rx="2"/><path d="M15.5 10 22 6v12l-6.5-4z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5v14m7-14v14" stroke-width="4"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-go" viewBox="0 0 36 24"><path fill="currentColor" stroke="none" d="M0 1h10l10 11-10 11H0l10-11zm15 0h10l10 11-10 11H15l10-11z"/></symbol>
+  </svg>
+  <canvas id="canvas" aria-hidden="true"></canvas>
+  <canvas id="dash" hidden aria-hidden="true"></canvas>
+  <main id="menu">
+    <header>
+      <div class="record"><svg><use href="#i-cup"/></svg><div><small>Best distance</small><b id="best">0 m</b></div></div>
+      <button class="round" id="sound" aria-label="Mute sound"><svg><use href="#i-sound"/></svg></button>
+      <button class="round" id="settings" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+    </header>
+    <h1 aria-label="Highway Afterglow">
+      <svg class="logo" viewBox="0 0 556 87" aria-hidden="true">
+        <defs>
+          <linearGradient id="metal" x1="0" x2="0" y1="0" y2="1">
+            <stop stop-color="#fff"/><stop offset=".5" stop-color="#fff"/><stop offset=".52" stop-color="#bcaeff"/><stop offset="1" stop-color="#f8f6ff"/>
+          </linearGradient>
+        </defs>
+        <g transform="translate(28 4) skewX(-17)" fill="url(#metal)" stroke="#fffcff" stroke-width="1">
+          <path d="M0 0h22v28h27V0h22v75H49V46H22v29H0zM80 0h22v75H80z"/>
+          <path d="M127 0h58v17h-48l-4 4v33l4 4h27V46h-15V31h36v44h-61l-13-13V15z"/>
+          <path d="M194 0h22v28h27V0h22v75h-22V46h-27v29h-22zM272 0h21l4 51 18-51h20l5 51 16-51h21l-27 75h-26l-4-40-16 40h-26z"/>
+          <path fill-rule="evenodd" d="M390 0h35l16 75h-22l-2-12h-30l-5 12h-22zm15 15-12 32h21l-5-32z"/>
+          <path d="M434 0h24l17 29 21-29h25l-37 47v28h-22V47z"/>
+        </g>
+      </svg>
+      <span>Afterglow<svg viewBox="0 0 290 21" aria-hidden="true"><path fill="currentColor" d="M2 19Q86-9 286 6 120 2 21 21l8-6z"/></svg></span>
+    </h1>
+    <div id="grid">
+      <button id="start" disabled class="primary"><span>Loading</span><svg><use href="#i-go"/></svg></button>
+      <nav aria-label="Run setup">
+        <button id="steering"><svg><use href="#i-wheel"/></svg><span><small>Steering</small><b>Touch</b></span><svg><use href="#i-next"/></svg></button>
+        <button id="camera"><svg><use href="#i-camera"/></svg><span><small>Camera</small><b>Chase</b></span><svg><use href="#i-next"/></svg></button>
+      </nav>
+    </div>
+  </main>
+  <section id="hud" hidden aria-label="Race">
+    <div class="stats">
+      <div><small>Distance</small><b id="distance">0 m</b></div>
+      <div><small>Place</small><b id="rank">4 / 4</b></div>
+    </div>
+    <div id="flow" hidden><span>Flow</span> <b></b></div>
+    <div class="tools">
+      <button id="switchView" class="round" aria-label="Switch camera"><svg><use href="#i-camera"/></svg></button>
+      <button id="pause" class="round" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
+    </div>
+    <div id="names"><i>Nova</i><i>Kiro</i><i>Sol</i></div>
+    <div id="hint"></div>
+    <div id="speed"><b>72</b> <small>km/h</small></div>
+    <div id="arrows">
+      <button id="left" aria-label="Steer left"><svg><use href="#i-next"/></svg></button>
+      <button id="right" aria-label="Steer right"><svg><use href="#i-next"/></svg></button>
+    </div>
+    <div id="pedals">
+      <button id="brake"><strong>Brake</strong></button>
+      <button id="gas"><svg><use href="#i-go"/></svg>Gas</button>
+    </div>
+  </section>
+  <div id="veil" hidden>
+    <section class="panel" id="options" role="dialog" aria-modal="true" aria-labelledby="optsTitle" hidden>
+      <div class="heading"><h2 id="optsTitle">Settings</h2><button class="round" id="close" aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
+      <div class="options">
+        <div>
+          <small>Graphics</small>
+          <div class="group" id="quality"><button data-value="eco">Eco</button><button data-value="auto">Auto</button><button data-value="high">High</button></div>
+          <div class="switches"><button id="smooth">Low motion</button><button id="meter">FPS</button></div>
+          <small>Audio</small>
+          <div class="switches"><button id="music">Music</button><button id="effects">Effects</button></div>
+        </div>
+        <div>
+          <small>Steering</small>
+          <div class="group" id="controls"><button data-value="touch">Touch</button><button data-value="motion">Motion</button></div>
+          <div id="sensor" hidden>
+            <label>Sensitivity<input id="sensitivity" type="range" min="55" max="170" step="5"></label>
+            <button id="center">Recenter</button>
+          </div>
+          <small>How to play</small>
+          <p>Beat three rivals on distance. Pass traffic to build flow. Keep driving after the last rival drops out.</p>
+          <p id="guide"></p>
+        </div>
+      </div>
+      <footer hidden id="pauseButtons"><button id="home">Exit run</button><button id="resume" class="primary">Resume</button></footer>
+    </section>
+    <section class="panel" role="dialog" aria-modal="true" aria-labelledby="resultsTitle" id="results" hidden>
+      <small id="cause"></small><h2 id="resultsTitle"></h2>
+      <div id="standings"></div>
+      <footer><button id="back">Menu</button><button id="retry" class="primary">Race again</button></footer>
+    </section>
+  </div>
+  <div role="status" id="notice" hidden></div>
+  <output id="fps" hidden></output>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
