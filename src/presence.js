@@ -180,13 +180,16 @@ export function installPresence(friends) {
   let phase, paired, pageHidden = false, session, controller, retry, failures = 0
   function stop() {
     clearTimeout(retry)
+    retry=undefined
     controller?.abort()
     controller = null
     session?.close()
     session = null
     failures = 0
   }
+  const retryDelay=()=>Math.min(60000,1500 * 2 ** Math.min(failures++,6)) + Math.random()*1300
   async function start() {
+    retry=undefined
     const job = controller = new AbortController()
     const again = delay => {
       if (job.signal.aborted) return
@@ -198,8 +201,8 @@ export function installPresence(friends) {
       session = new NearbyPlayers(Peer,key,count => {
         if (count) failures = 0
         display(count)
-      },() => again(Math.min(60000,1500 * 2 ** Math.min(failures++,6)) + Math.random()*1300),friends)
-    } catch { again(60000) }
+      },() => again(retryDelay()),friends)
+    } catch { if(!job.signal.aborted)again(retryDelay()) }
   }
   function refresh() {
     const lan = phase === 'room' && !paired && get('methodLan')?.getAttribute('aria-pressed') === 'true'
@@ -213,6 +216,11 @@ export function installPresence(friends) {
   window.addEventListener('pageshow',() => { pageHidden = false;refresh() },options)
   window.addEventListener('offline',stop,options)
   window.addEventListener('online',refresh,options)
+  // A transient discovery failure should not make a returning friend wait a
+  // full backoff interval. Never tear down a healthy direct connection.
+  get('lanRefresh')?.addEventListener('click',()=>{
+    if(retry!==undefined){stop();refresh()}
+  },options)
   const method = new MutationObserver(refresh)
   if (get('methodLan')) method.observe(get('methodLan'),{attributeFilter:['aria-pressed']})
   return {

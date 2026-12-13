@@ -14,7 +14,7 @@ import './lan.css'
 const get=id=>document.getElementById(id)
 const random=()=>crypto.getRandomValues(new Uint32Array(1))[0]
 const hex=n=>'#'+n.toString(16).padStart(6,'0')
-const updateArcade='Update both games for Arcade.'
+const updateArcade='Update both games for Free Roam.'
 const badge=(i)=>`<i class="pilot p${i}" aria-hidden="true"></i>`
 const markup=`
 <div id="lobby">
@@ -39,7 +39,7 @@ const markup=`
       <div id="format" class="group">
         <button data-len="1000">1 km</button><button data-len="3000">3 km</button>
         <button data-len="0">Last car</button><button data-len="-1">Drift</button>
-        <button data-len="-2">Arcade</button>
+        <button data-len="-2">Free Roam</button>
       </div>
       <button id="stage">World <b></b></button>
       <div id="raceRules">
@@ -210,7 +210,7 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
     }
     const drift=rules.length===-1,arcade=rules.length===-2
     const locked=!host||pending!==null
-    get('roomMode').textContent=arcade?'Free ride':'1 vs 1'
+    get('roomMode').textContent=arcade?'Free Roam':'1 vs 1'
     get('raceRules').hidden=drift
     get('ruleBox').inert=locked
     get('roomTitle').textContent=connected?(host?'Your rules':'Host rules'):'Room rules'
@@ -252,7 +252,7 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
     get('readyRace').textContent=pending!==null?'Syncing…':host?(ready?action:'Waiting…'):ready?'Unready':'Ready'
     get('roomCar').disabled=nick.disabled=get('heroes').inert=pending!==null||ready&&!host
     if(connected){
-      const hint=group?(host?('Free ride · '+(crew.members.size+1)+'/4'):'Host · '+friend.nick):host?(ready?friend.nick+' ready':'Waiting for '+friend.nick):
+      const hint=group?(host?('Free Roam · '+(crew.members.size+1)+'/4'):'Host · '+friend.nick):host?(ready?friend.nick+' ready':'Waiting for '+friend.nick):
         ready?'You are ready':arcade?'Tap Ready to ride':'Tap Ready to race'
       status((lan?'LAN · ':'Connected · ')+(rtt?Math.round(rtt)+' ms · ':'')+hint)
     }
@@ -559,7 +559,7 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
       const who=profile(info.driver)
       const mode=matchRules(info.rules)
       const arcade=mode.length===-2
-      const format=arcade?'Arcade '+(info.max===4?Math.min(4,Number(info.size)||1)+'/4':''):mode.length===-1?'Drift':mode.length?mode.length/1000+' km':'Last car'
+      const format=arcade?'Free Roam '+(info.max===4?Math.min(4,Number(info.size)||1)+'/4':''):mode.length===-1?'Drift':mode.length?mode.length/1000+' km':'Last car'
       const detail=arcade?'\nTraffic '+(mode.traffic?'on':'off')+' · Collisions '+(mode.collisions?'on':'off'):''
       const button=document.createElement('button')
       button.className='nearbyDriver'

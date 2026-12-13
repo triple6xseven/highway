@@ -1,0 +1,59 @@
+# Vehicle profiles
+
+[profiles.js](../src/physics/profiles.js) contains the five immutable Physics 2.0 configurations. Vehicle IDs follow the existing garage order. Sport and Pro use this registry for solo Free Roam and Drift. Classic keeps the original Free Roam builds. Race, multiplayer and ghost challenges keep their original handling rules.
+
+## Street configuration
+
+These figures describe the fictional cars configured in the simulation. Peak mechanical horsepower comes from the maximum of torque × angular velocity across each piecewise linear engine curve, before drivetrain losses. The test suite checks it independently at one-RPM intervals.
+
+| ID | Model | Layout | Mass (kg) | Static front load | Wheelbase (m) | Peak (N·m) | Peak (hp) | Dry grip μ | Lock |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 0 | Veloce | RWD V12 | 1460 | 43% | 2.64 | 680 | 689 | 1.22 | 34° |
+| 1 | Kaido | RWD turbo six | 1210 | 51% | 2.52 | 505 | 424 | 1.14 | 39° |
+| 2 | Riot | RWD supercharged V8 | 1790 | 55% | 2.83 | 810 | 583 | 1.10 | 36° |
+| 3 | Orbit | AWD turbo wagon | 1835 | 56% | 2.88 | 675 | 522 | 1.17 | 33° |
+| 4 | Vesper | RWD V10 | 1265 | 46% | 2.57 | 555 | 641 | 1.33 | 31° |
+
+Veloce carries more weight over its driven rear wheels. Kaido combines the lowest yaw inertia with the most steering travel. Riot delivers strong torque from low RPM and needs space to change direction. Orbit sends 42% of drive torque forward. Vesper combines the highest dry grip with the shortest steering travel and fastest rack.
+
+Each profile supplies engine torque fractions by RPM, six forward gear ratios, final drive, wheel radius, efficiency, engine braking, turbo response time and shift duration. Geometry uses metres, yaw inertia uses kg·m², drag uses CdA in m², steering uses radians and radians per second, and suspension uses natural angular frequency in rad/s and a dimensionless damping ratio.
+
+## Garage measurements
+
+The Specs page shows Street reference runs, even with a custom tune selected. The test drives Sport at full throttle for two minutes on a flat, dry road without nitro. At the first simulation tick at or above 100 km/h, the benchmark copies the complete car and applies full braking until the copy stops. The distance includes brake actuation and residual throttle from the launch. The original continues to measure peak speed over the full run.
+
+| Model | 0–100 km/h (s) | Peak (km/h) | 100–0 km/h (m) |
+|---|---:|---:|---:|
+| Veloce | 3.93 | 319 | 36.6 |
+| Kaido | 4.86 | 268 | 38.6 |
+| Riot | 5.53 | 269 | 40.2 |
+| Orbit | 3.69 | 301 | 37.8 |
+| Vesper | 3.74 | 284 | 33.8 |
+
+Run `node --test tests/garage-bench.test.js` to check the numbers shown in the garage. [bench.js](../src/physics/bench.js) includes the command to print the full fleet. The phone reads the stored measurements without running the benchmark in the game.
+
+## Tuning
+
+Choose a car, open Tuning, then tap a preset or choose a parameter and move the slider. Changes switch to Custom. Reset tune restores Street and clears that car's saved Custom setup. Reset paint restores its factory paint, stripe and wheels independently.
+
+Street uses the stock configuration. Drift moves grip forward, locks the differential more and increases steering travel. Grip stiffens the suspension and opens the differential for cornering. Highway reduces steering travel and lengthens the gearing. Custom keeps its own values when switching between presets. No preset changes peak engine output.
+
+| Offset | Range | Raising the value |
+|---|---:|---|
+| Grip balance | ±8 percentage points | More front grip, less rear grip |
+| Brake bias | ±8 percentage points | More braking on the front tires, less front grip available for turning |
+| Differential lock | ±25 percentage points | Stronger coupling under power, less freedom for the wheels to turn at different rates |
+| Steering lock | ±8° | More travel for catching slides, more sensitivity at large inputs |
+| Final drive | ±12% | More torque at the wheels, lower speed at the same RPM |
+| Spring frequency | ±18% | Faster body response, less compliance over bumps |
+| Damping ratio | ±14 percentage points | Less oscillation, slower recovery at high damping |
+
+## Persistence and validation
+
+The garage stores cosmetics in `saved.tunes` and performance settings in `saved.tuning[vehicleId]`. The latter contains a version, a lowercase preset name and optionally a complete custom offset map. Preset names are `street`, `drift`, `grip`, `highway` and `custom`. Only integer offsets within the table bounds are accepted. The custom preset requires a complete map.
+
+`validateTuning(value)` returns a frozen defensive copy or null. Unknown keys, versions, incomplete maps, non-numeric entries and out-of-range values fail validation. `getSetup(id, tuning)` reconstructs the setup from the registry, falling back to Street on malformed local data. Callers handling incoming or replay data should reject invalid tuning before requesting a setup. LAN currently carries cosmetics only.
+
+Increment `PROFILE_VERSION` when the stock registry changes and `TUNING_VERSION` when offset units, ranges, presets or the saved tuning schema change. Both participate in the physics ruleset. Keep IDs stable across save versions.
+
+Run `node --test tests/profiles.test.js` to check profile invariants, horsepower, preset changes, serialization, validation and the boundaries of every control.

@@ -14,8 +14,8 @@ Open **Online** on each device. Pick a nickname, hero and car. Your paint, rims 
 
 | Mode | Drivers | Goal |
 | --- | --- | --- |
-| **Arcade** over Wi-Fi LAN | 2–4 | Ride together, jump ramps and link passes. Unlimited hits and no finish line. |
-| **Arcade** over Short code or Hotspot QR | 2 | The same free ride for a pair. |
+| **Free Roam** over Wi-Fi LAN | 2–4 | Ride together, jump ramps and link passes. Unlimited hits and no finish line. |
+| **Free Roam** over Short code or Hotspot QR | 2 | The same free ride for a pair. |
 | **1 km** or **3 km** | 2 | Cross the line first. Distance decides if both drivers crash out. |
 | **Last car** | 2 | Outdistance the other driver in traffic. |
 | **Drift** | 2 | Score the most points in one lap of Switchback. |
@@ -24,7 +24,7 @@ Open **Online** on each device. Pick a nickname, hero and car. Your paint, rims 
 ### Start a group ride
 
 1. Join the same Wi-Fi and keep Highway open. Use **Online → Wi-Fi LAN**. Discovery needs internet. Update every device before pairing.
-2. The host chooses **Arcade**, the world and the **Traffic** and **Collisions** switches, then taps **Create LAN**. Player contact starts off.
+2. The host chooses **Free Roam**, the world and the **Traffic** and **Collisions** switches, then taps **Create LAN**. Player contact starts off.
 3. Guests tap **Join** beside the host’s name, one at a time. The list refreshes every eight seconds. Tap the circular arrow for an immediate refresh. The host checks each nickname and taps **Accept** or **Decline**.
 4. Once everyone is in, each guest taps **Ready**. The counter lights up on the first confirmation. **Ready 3/3** means all three guests are ready. The host taps **Start ride**. Changing the rules or group membership resets readiness.
 
@@ -32,7 +32,7 @@ Open **Online** on each device. Pick a nickname, hero and car. Your paint, rims 
 
 Brake to a stop and release to wait for friends. Traffic steers around parked cars. Tap the **mirror** to look back, or hold it for a quick glance. If a driver gets at least **160 m** ahead, use **Catch up** to rejoin behind the leader with two seconds of protection. It ends your chain and switches off Auto. Skipped metres earn no points or driving distance in your stats. **Pause** stops the whole group. **Lobby** brings everyone back to the room.
 
-![Two drivers on the eight-lane Arcade grid at sunset](docs/free-ride.webp)
+![Two drivers on the eight-lane Free Roam grid at sunset](docs/free-ride.webp)
 
 ### Duels, friends and ghosts
 
@@ -40,17 +40,29 @@ For a duel, choose a competitive format with one guest and tap **Start duel** on
 
 In a two-driver lobby, tap **+ Add friend** and have the other driver tap **Accept friend**. Next time, open **Online → Wi-Fi LAN** and tap **Invite**. Your friend taps **Accept invite** and you approve the join request.
 
-For a solo time trial, open **Online → Ghost · 1 km** outside a room. Hit **Start sprint** and move to start the clock. The course is fixed and traffic-free. Meet in a two-driver lobby to exchange personal bests automatically, then leave and choose **Race ghost** to compete later. First place is the fastest time on your device. Ghost sprints and Arcade leave MMR unchanged.
+For a solo time trial, open **Online → Ghost · 1 km** outside a room. Hit **Start sprint** and move to start the clock. The course is fixed and traffic-free. Meet in a two-driver lobby to exchange personal bests automatically, then leave and choose **Race ghost** to compete later. First place is the fastest time on your device. Ghost sprints and Free Roam leave MMR unchanged.
 
 See the [multiplayer guide](docs/MULTIPLAYER.md) for QR pairing without internet, short codes, shared records, data exchange and troubleshooting.
 
 ![A two-player duel with three lives](docs/duel.webp)
 
+## Choose how the car feels
+
+Open **Settings → Solo handling** before a new Free Roam or Drift run. A saved drive resumes with its original handling and tune. Race, ghosts and online sessions run Classic. The three handling presets keep separate personal records.
+
+- **Classic** keeps the original lane guidance and pedal gestures. The table below describes these controls.
+- **Sport** uses independent tyre forces and yaw, with more help catching a slide. Try a short tap of E-brake on corner entry and ease the throttle back in.
+- **Pro** reduces steering and traction assistance. Too much throttle while turning can spin the car.
+
+In Sport and Pro, drag diagonally for progressive throttle or braking while steering. Lift to coast. Use the separate **E-brake** and **Nitro** buttons. On a keyboard use WASD or arrows, Space for the handbrake, Shift or N for nitro and F for gas lock. Braking cancels gas lock. Advanced controls include a left-handed layout, a pinned pad, sensitivity curves, dead zone and assist sliders.
+
+Open **Garage → Specs** for measured straight-line figures. Tap a value for its test conditions. **Tuning** saves Street, Drift, Grip, Highway or custom settings independently for each car. Performance changes apply to solo Sport and Pro. See [physics](docs/PHYSICS.md) and [vehicle profiles](docs/VEHICLE-PROFILES.md) for the equations, trade-offs and reproduction steps.
+
 ## Cars and solo driving
 
-Tap the world name to cycle through **Sunset Isles**, **Neon Deep** and the sunken spires of **Moonfall**. Each car remembers its finish. Tap **Speed**, **Power**, **Grip** or **Slide** in **Garage** for an explanation of the Arcade values.
+Tap the world name to cycle through **Sunset Isles**, **Neon Deep** and the sunken spires of **Moonfall**. Each car remembers its finish. Tap **Speed**, **Power**, **Grip** or **Slide** in **Garage** for an explanation of the Free Roam values.
 
-| Car | Handling in Arcade |
+| Car | Handling in Free Roam |
 | --- | --- |
 | Veloce | Balanced V12 and the baseline for the power gauge. |
 | Kaido | Quick steering and plenty of grip for slaloms. |
@@ -60,13 +72,13 @@ Tap the world name to cycle through **Sunset Isles**, **Neon Deep** and the sunk
 
 ![Moonfall's submerged Gothic skyline](docs/moon.webp)
 
-**Arcade** starts at rest. Hold gas to climb the hills, brake to a complete stop or coast between jumps. Your car gets light on the crests. Brake into a turn to step the rear out, then ease off and steer back to straighten up. A hit costs speed and breaks your chain. You can keep driving after any number of hits.
+**Free Roam** starts at rest. Hold gas to climb the hills, brake to a complete stop or coast between jumps. Your car gets light on the crests. Brake into a turn to step the rear out, then ease off and steer back to straighten up. A hit costs speed and breaks your chain. You can keep driving after any number of hits.
 
 - Link passes, close calls, jumps and gold prisms within five seconds to build a multiplier up to 5×.
 - Follow the slalom across adjacent lanes. Collect all three prisms in a set for a 450-point sweep before multipliers. The first two refill 12% nitro each and the third refills 40%.
 - Tap **Auto** once to let the car pick gaps and pace traffic. Steer to override its line. Brake to take over completely. Auto can still crash.
 
-![The eight-lane Arcade route](docs/arcade.webp)
+![The eight-lane Free Roam route](docs/arcade.webp)
 
 **Race** pits you against three bots. Cruise is automatic. Pass again within nine seconds to build **Flow**. Passes restore 6% nitro, or 22% for a close call. Hit a ramp or a moving carrier to clear traffic. The longest distance wins. Outlast all rivals and keep chasing your personal best.
 
@@ -76,7 +88,7 @@ Tap the world name to cycle through **Sunset Isles**, **Neon Deep** and the sunk
 
 ## Controls
 
-**Thumb** is the default. Drag diagonally to steer and work the pedals together. Lift to settle into the nearest lane in Race. Arcade and Drift use direct steering. Adjust **Thumb size** from 90% to 160% in settings to resize the pad and the Nitro or E-brake button.
+**Thumb** is the default. Drag diagonally to steer and work the pedals together. Lift to settle into the nearest lane in Race. Free Roam and Drift use direct steering. Adjust **Thumb size** from 90% to 400% in settings. The ring and action buttons have screen-dependent limits so they leave room to drive.
 
 Tap the **drivers icon** or a standings row to hide the list. Tap the icon again to reopen it. The list sorts by live progress and keeps the final distance of a crashed driver. A temporary hit and a permanent crash have different indicators.
 
@@ -87,12 +99,12 @@ Tap the **drivers icon** or a standings row to hide the list. Tap the icon again
 | Steer | Drag left or right | A / D or ← / → |
 | Add gas | Slide up | W or ↑ |
 | Brake | Slide down gently | S or ↓, also Space on the highway |
-| Auto in Arcade, gas lock in Race and Drift | Tap **Auto** or **Gas lock** once. Brake to cancel. | F |
+| Auto in Free Roam, gas lock in Race and Drift | Tap **Auto** or **Gas lock** once. Brake to cancel. | F |
 | Highway nitro | Slide farther up or hold **Nitro** | Shift or N |
 | Drift handbrake | Slide farther down or hold **E-brake** | Space, Shift or N |
 | Switch Chase / Cockpit | Tap the camera | C |
-| Look back in online Arcade | Tap the mirror to toggle, or hold and release | R to toggle |
-| Catch up in online Arcade | Tap **Catch up** when it appears | T |
+| Look back in online Free Roam | Tap the mirror to toggle, or hold and release | R to toggle |
+| Catch up in online Free Roam | Tap **Catch up** when it appears | T |
 | Pause or resume | Tap pause or **Resume** | Esc |
 | Browse cars | Swipe or use the garage arrows | ← / → |
 | Start, retry or return to an online lobby | Tap the action button | Enter |
@@ -148,8 +160,8 @@ The Node suite includes ramp edges and landings, all five builds, shared traffic
 
 ### Technical notes
 
-- [Race](src/race.js), [Arcade](src/arcade.js) and [Drift](src/drift.js) run at 120 Hz independently of rendering. To port the handling, feed the same steering axis and gas, brake and nitro flags to `step(dt, input)`. Read the road-relative pose, slip and suspension state after each tick. Distances are in metres, angles in radians and time in seconds. The tests exercise the simulations without a browser. An Unreal port would need a native implementation and coordinate conversion.
-- Clients share the course seed and simulate locally. In a group the host forwards guest car states. The host resolves competitive results. In Arcade the host also resolves [player contact](src/ride-contact.js) and sends each impact once. A shared clock keeps the traffic moving even when one driver stops. Network delay can cause brief differences in how traffic steers around a driver.
+- [Race](src/race.js), [Free Roam](src/arcade.js) and [Drift](src/drift.js) run at 120 Hz independently of rendering. To port the handling, feed the same steering axis and gas, brake and nitro flags to `step(dt, input)`. Read the road-relative pose, slip and suspension state after each tick. Distances are in metres, angles in radians and time in seconds. The tests exercise the simulations without a browser. An Unreal port would need a native implementation and coordinate conversion.
+- Clients share the course seed and simulate locally. In a group the host forwards guest car states. The host resolves competitive results. In Free Roam the host also resolves [player contact](src/ride-contact.js) and sends each impact once. A shared clock keeps the traffic moving even when one driver stops. Network delay can cause brief differences in how traffic steers around a driver.
 - Three.js and WebGL 2 draw the world. Canvas 2D handles the wheel and gauges. Web Audio synthesizes the music and driving sounds.
 - [Rust](scripts/road.rs) generates the highway ribbon in fixed WebAssembly memory. The compiled [module](public/road.wasm) is included. Rebuild with `rustup target add wasm32-unknown-unknown` and `npm run road`.
 - Rebuild the palm and manta meshes with `blender --background --factory-startup --python scripts/islands.py` using Blender 5.3. The [ZXC sprite](public/zxc.webp) depicts a 27-year-old driver created with OpenAI ImageGen using [this prompt](scripts/driver.txt).

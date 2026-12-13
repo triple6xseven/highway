@@ -8,7 +8,7 @@ Use the same build on every device. For an installed PWA, open it online, let th
 
 | Method in Online | Drivers, including host | What you need |
 | --- | --- | --- |
-| **Wi-Fi LAN** | 2–4 in Arcade, 2 in a duel | Shared Wi-Fi, internet for discovery and a direct WebRTC connection to the host. |
+| **Wi-Fi LAN** | 2–4 in Free Roam, 2 in a duel | Shared Wi-Fi, internet for discovery and a direct WebRTC connection to the host. |
 | **Short code** | 2 | Internet for setup and a working direct connection. Useful when the room list is empty. |
 | **Hotspot QR** | 2 | A local connection between the phones. Cache the game ahead of time to play offline. |
 | **Ghost · 1 km** | 1 | A local replay or a first attempt. You can run it outside a live room. |
@@ -16,7 +16,7 @@ Use the same build on every device. For an installed PWA, open it online, let th
 ### Wi-Fi LAN
 
 1. Open **Online → Wi-Fi LAN**. Pick a nickname of up to 14 characters, a hero and a garage setup. Players see your name, badge, model, paint, rims and stripes.
-2. The host chooses the game format and world, then taps **Create LAN**. Choose **Arcade** to admit more than one guest. The card shows seats in use, including the host, plus traffic and player collision settings.
+2. The host chooses the game format and world, then taps **Create LAN**. Choose **Free Roam** to admit more than one guest. The card shows seats in use, including the host, plus traffic and player collision settings.
 3. Each guest taps the host’s room. The host accepts or declines **one request at a time**. Check the nickname before admitting anyone. A pending request expires after 30 seconds. If another guest is joining, refresh and try again after approval.
 4. When everyone is in, guests tap **Ready**. A lit button means at least one guest is ready. The host waits for **1/1**, **2/2** or **3/3**, then taps **Start ride** or **Start duel**. A guest can tap **Unready** before the start. Reconfirm after changes to the rules or guest list.
 
@@ -46,7 +46,7 @@ For mutual friend requests and ghost exchange, pair directly with the intended d
 
 ## Driving together
 
-### Arcade
+### Free Roam
 
 Start at rest across the middle lanes. Two ramps sit 115 m ahead in the central lanes. Every driver can collect the same gold prisms. There is no timer, finish line or hit limit.
 
@@ -74,15 +74,15 @@ In highway duels the host selects one or three lives. A hit consumes a heart. Su
 
 ## Ghost sprint and local rankings
 
-Open **Online → Ghost · 1 km** before joining a room. Tap **Start sprint** to set a time or select an entry and choose **Race ghost** or **Race your best**. The first entry is the current local leader. The clock starts on movement. Every attempt uses the same eight-lane Arcade course without traffic or Auto. The HUD shows the time and gap. At the finish, **Try again** repeats the attempt and **Lobby** takes you back.
+Open **Online → Ghost · 1 km** before joining a room. Tap **Start sprint** to set a time or select an entry and choose **Race ghost** or **Race your best**. The first entry is the current local leader. The clock starts on movement. Every attempt uses the same eight-lane Free Roam course without traffic or Auto. The HUD shows the time and gap. At the finish, **Try again** repeats the attempt and **Lobby** takes you back.
 
 A browser profile keeps its own fastest run and the fastest 24 other drivers, one result per driver. Connecting directly in a two-player lobby automatically shares your personal best, including its recorded route and car appearance. This can happen before a friend request. The game does not forward the rest of the board. Reconnect to exchange improvements. You can challenge saved replays after disconnecting. First place is local to this collection.
 
 ## Shared records and MMR
 
-Tap the trophy with your rating in **Online**. Completed duels count towards `max(0, 1000 + 20 × (wins − losses))`. Draws, unfinished duels, Arcade and ghost runs leave the rating unchanged. Ratings are for friendly competition. There is no central ranking or independent result verification.
+Tap the trophy with your rating in **Online**. Completed duels count towards `max(0, 1000 + 20 × (wins − losses))`. Draws, unfinished duels, Free Roam and ghost runs leave the rating unchanged. Ratings are for friendly competition. There is no central ranking or independent result verification.
 
-Each host–guest pair keeps both drivers’ wins, draws, ride count, metres driven, best Arcade score, jumps and hits. In a group the host stores a separate history for each guest. Guests see their history with the host. On reconnect, each side shares that pair’s counters and aggregate wins and losses elsewhere for rating display. For each shared counter the larger saved value wins, so reopening a lobby does not add a win or kilometre twice.
+Each host–guest pair keeps both drivers’ wins, draws, ride count, metres driven, best Free Roam score, jumps and hits. In a group the host stores a separate history for each guest. Guests see their history with the host. On reconnect, each side shares that pair’s counters and aggregate wins and losses elsewhere for rating display. For each shared counter the larger saved value wins, so reopening a lobby does not add a win or kilometre twice.
 
 Nicknames can change without losing history. Identity comes from a random ID in the browser profile. Clearing site data, switching browsers or opening a new private session can create a different ID. Reconnect using the original profiles to repair a stale copy. If the browser blocks storage, changes can last only for the current session.
 
@@ -91,11 +91,11 @@ Nicknames can change without losing history. Identity comes from a random ID in 
 | Symptom | What to try |
 | --- | --- |
 | No rooms or nearby players | Keep the games in front on the same Wi-Fi. Allow local network access if prompted. Check internet access and tap the circular arrow. VPNs, separate gateways and browser privacy settings can change discovery. Try **Short code** for two drivers. |
-| A room appears but you cannot join | Wait for a pending request to finish. Check that the host is in the lobby with a free seat. For a third or fourth driver, choose **Arcade** over **Wi-Fi LAN** and update every device. |
+| A room appears but you cannot join | Wait for a pending request to finish. Check that the host is in the lobby with a free seat. For a third or fourth driver, choose **Free Roam** over **Wi-Fi LAN** and update every device. |
 | Rooms are unavailable offline | Cache the current build on both phones beforehand. Pair using **Hotspot QR**. |
 | QR codes scan but the link fails | Start a fresh exchange. Use Safari on iPhone or Chrome on Android. If the access point isolates clients, try another Wi-Fi network. |
 | A friend is offline | Both players should open **Wi-Fi LAN** outside a paired room. Check the browser profiles used to add each other. Pair again if necessary. |
-| The catch-up button disappears | Check that you are in a live Arcade ride, the leader is at least 160 m ahead and their position is still updating. |
+| The catch-up button disappears | Check that you are in a live Free Roam ride, the leader is at least 160 m ahead and their position is still updating. |
 
 ## Implementation and compatibility
 
@@ -103,7 +103,7 @@ GitHub Pages serves the build. Discovery uses PeerJS Cloud for signalling. Googl
 
 LAN and presence data channels use WebRTC without configured ICE servers. The LAN host keeps its signalling connection so others can find a joinable lobby. Short-code connections use STUN and disconnect from signalling once paired. Hotspot QR exchanges connection details directly and uses STUN only when the browser reports an online connection. No method uses a TURN relay. A direct path to the host is required.
 
-The [host](../src/online.js) admits each guest, assigns a seat and waits for every guest to acknowledge the current rules and match before the countdown. [Crew](../src/crew.js) forwards guest positions through the host using the sender’s assigned seat. Clients run physics at 120 Hz and normally send a car state every 40 ms. The host resolves duel results and optional Arcade contact. Clients generate traffic locally and adjust timing against the host. A delayed packet can briefly change a remote pose or traffic path.
+The [host](../src/online.js) admits each guest, assigns a seat and waits for every guest to acknowledge the current rules and match before the countdown. [Crew](../src/crew.js) forwards guest positions through the host using the sender’s assigned seat. Clients run physics at 120 Hz and normally send a car state every 40 ms. The host resolves duel results and optional Free Roam contact. Clients generate traffic locally and adjust timing against the host. A delayed packet can briefly change a remote pose or traffic path.
 
 The v6 feature set uses several independent version identifiers. These are useful when inspecting cached clients.
 

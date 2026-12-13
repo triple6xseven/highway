@@ -326,7 +326,7 @@ export async function makeWorld(canvas,dash){
       camera.position.set(p.x-depth*Math.sin(angle),portrait?1.64:1.26,depth*Math.cos(angle))
       camera.rotation.set(0,-angle,0,'YXZ')
       targetX=portrait?.568:aspect<1.38?.679:.67
-      horizon=portrait?(garage?clamp(.416-(aspect-.46)*.6,.245,.43):clamp(.466-(aspect-.46)*.15,.42,.466)):.455
+      horizon=portrait?(garage?clamp(.228-(aspect-.46)*.5,.14,.24):clamp(.466-(aspect-.46)*.15,.42,.466)):.455
       u.sun.value=portrait?.50:.575
       driver.position.set(p.x-(portrait?1.59:1.58),.953,portrait?1.14:.93)
       driver.rotation.y=-angle

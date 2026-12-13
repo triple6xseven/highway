@@ -1,0 +1,143 @@
+#garage #workshop {
+  display:flex;
+  flex-direction:column;
+  max-height:calc(100% - var(--t) - var(--b) - 48px);
+  overflow:visible;
+}
+#workshop .chooser {margin-bottom:0;border-bottom:0;padding-bottom:10px}
+#workshop .chooser button {width:44px}
+#garagePages, #tunePresets {display:flex;gap:3px}
+#garagePages {
+  border-radius:11px;
+  padding:3px;
+  background:#09071ea3;
+  box-shadow:inset 0 0 0 1px #ddbcff26;
+}
+#garagePages button, #tunePresets button {
+  flex:1;
+  min-height:38px;
+  font-size:clamp(13px,1vw,16px);
+  border-radius:8px;
+  color:#d5cdec;
+}
+#garagePages button[aria-pressed=true] {
+  background:linear-gradient(112deg,#583669,#392b61);
+  color:#fff;
+  box-shadow:inset 0 -2px #ff69ac;
+}
+#carPanels {
+  min-height:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  margin-top:10px;
+}
+#carPanels > div {min-height:188px}
+#carPanels .tuneTitle {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  color:#d8d0f7;
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:.02em;
+  line-height:1.28;
+  margin:0 0 6px;
+}
+.tuneTitle::before {
+  content:"";
+  display:block;
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:#ff8bbc;
+}
+#carPanels .tuneTitle.active::before {background:var(--mint)}
+#carPanels p {font-size:13px;color:#e3ddfe;line-height:1.3;margin:7px 0 0}
+#carPanels #specNote {margin-bottom:6px}
+#carPanels #carAdvice {min-height:3.9em}
+.carFacts {display:flex;gap:4px}
+.carFacts button {
+  flex:1;
+  flex-direction:column;
+  gap:2px;
+  min-height:45px;
+  border-radius:8px;
+  color:#d5cdfa;
+  border:1px solid #ffffff20;
+  background:#ffffff0b;
+  font-size:11px;
+  white-space:nowrap;
+}
+.carFacts b {color:#fff;font-size:clamp(12px,1vw,16px)}
+.carFacts button[aria-pressed=true], #tunePresets button[aria-pressed=true] {
+  border-color:var(--mint);
+  color:var(--mint);
+  background:#47ffe622;
+}
+#carPanels #setupTitle {margin-top:8px}
+#tunePresets button {border:1px solid #ffffff24;font-size:clamp(11px,.94vw,14px)}
+#tunePresets button[data-preset=highway], #tunePresets button[data-preset=custom] {flex:1.35}
+#tuneControls, #tuneSlider {display:flex;align-items:center;gap:9px}
+#tuneControls {margin-top:8px}
+#tuneField {
+  min-width:0;
+  flex:1;
+  font:inherit;
+  font-weight:700;
+  font-size:14px;
+  color:white;
+  padding:0 6px;
+  height:37px;
+  border:1px solid #edd1ff50;
+  border-radius:9px;
+  background:#191735;
+}
+#tuneControls output {font-size:14px;color:var(--mint);font-weight:bold;font-variant-numeric:tabular-nums}
+#tuneSlider button {font-size:24px;width:40px;height:40px;color:var(--mint);border-radius:8px}
+#tuneSlider input[type=range] {
+  flex:1;
+  min-width:0;
+  padding:0;
+  margin:0;
+  height:42px;
+  cursor:pointer;
+  accent-color:var(--mint);
+  touch-action:none;
+}
+#workshop #resetCar {min-width:80px;font-size:13px}
+@media(min-aspect-ratio:94/100) {
+  #garage #workshop {top:calc(50% + 24px);transform:translateY(-50%);bottom:auto}
+}
+@media(max-aspect-ratio:94/100) {
+  #garage #workshop {max-height:58%;min-width:0}
+}
+@media(max-height:650px), (max-width:380px) {
+  #garage #workshop {padding:9px 12px}
+  #workshop .chooser {padding-bottom:5px}
+  #garagePages button {min-height:32px}
+  #carPanels {margin-top:6px}
+  #carPanels > div {min-height:151px}
+  #carPanels .tuneTitle {margin-bottom:3px}
+  #carPanels p {font-size:12px;margin:4px 0 0}
+  #carPanels #specNote {margin-bottom:0}
+  #carPanels #setupTitle {margin-top:4px}
+  .carFacts button {min-height:38px;font-size:10px}
+  .carFacts b {font-size:11px}
+  #tunePresets button {min-height:35px}
+  #tuneControls {margin-top:5px}
+  #tuneField {height:33px;font-size:13px}
+  #tuneSlider input[type=range], #tuneSlider button {height:36px}
+  #workshop footer {gap:7px;margin-top:5px;padding-top:6px}
+}
+@media(max-height:420px) and (orientation:landscape) {
+  #garage #workshop {top:auto;bottom:var(--b);transform:none;max-height:calc(100% - var(--t) - var(--b) - 39px)}
+  #workshop .chooser button {height:44px}
+  #workshop #model {font-size:23px}
+  #workshop #handling {line-height:1;display:block;margin-top:1px}
+}
+@media(max-height:401px) and (orientation:landscape) {
+  #garage .garageHeading h2 {display:none}
+  #garage .garageHeading {justify-content:flex-end}
+  #garage #workshop {max-height:calc(100% - var(--t) - var(--b))}
+}

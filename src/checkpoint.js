@@ -1,3 +1,5 @@
+import { driveConfig, restoreDrive } from './physics/session.js'
+import { versions } from './physics/version.js'
 import { Race } from './race.js'
 import { Drift } from './drift.js'
 import { Arcade,builds } from './arcade.js'
@@ -25,7 +27,8 @@ export function checkpoint(race, extra = {}) {
       !race.player?.alive || !object(extra)) return ''
   try {
     const json = JSON.stringify({
-      version, mode: race instanceof Drift ? 'drift' : race instanceof Arcade ? 'arcade' : 'race',
+      version:race.handling?versions.save:version, physics:driveConfig(race)??undefined,
+      mode: race instanceof Drift ? 'drift' : race instanceof Arcade ? 'arcade' : 'race',
       state: stateOf(race), matchSlot: race.match === null, extra
     })
     return json.length <= limit ? json : ''
@@ -55,8 +58,13 @@ function validateShape(data, model) {
   }
 }
 
-function validateDriver(car, arcade = false) {
-  requireValid(car.s >= 0 && Math.abs(car.x) <= (arcade ? 16 : 9) && car.v >= 0 && car.v <= 85 &&
+function validateDriver(car, arcade = false, modern = false) {
+  if(modern){
+    requireValid(Math.abs(car.vx)<=150 && Math.abs(car.yaw)<=Math.PI+.01 && Math.abs(car.slip)<=Math.PI+.01 &&
+      object(car.dynamics) && Math.abs(car.dynamics.yawRate)<=100 &&
+      Object.values(car.dynamics).every(n=>Number.isFinite(n)&&Math.abs(n)<1e7))
+  }
+  requireValid(car.s >= 0 && Math.abs(car.x) <= (arcade ? 16 : 9) && car.v >= 0 && car.v <= (modern?150:85) &&
     integer(car.variant, 0, builds.length-1) && integer(car.gear, 1, 6) && car.tank >= 0 && car.tank <= 1 &&
     (arcade ? car.alive && car.cause !== 'rival' : car.alive === (car.cause === null)))
 }
@@ -137,12 +145,14 @@ export function restoreCheckpoint(json) {
       return value
     })
     const { mode, state, extra, matchSlot } = snapshot
-    requireValid(snapshot.version === version && (mode === 'race' || mode === 'drift' || mode === 'arcade') &&
+    const modern=snapshot.version===versions.save
+    requireValid((modern || snapshot.version === version) && (mode === 'race' || mode === 'drift' || mode === 'arcade') &&
       object(extra) && typeof matchSlot === 'boolean' && Number.isSafeInteger(state.seed) &&
       state.time >= 0 && state.player.alive === true)
-    validateDriver(state.player, mode === 'arcade')
+    validateDriver(state.player, mode === 'arcade',modern)
     const Simulation = mode === 'drift' ? Drift : mode === 'arcade' ? Arcade : Race
     const race = new Simulation(state.seed, state.player.variant)
+    if(modern)requireValid(restoreDrive(race,snapshot.physics))
     validateShape(state, stateOf(race))
     if (mode === 'race') restoreRoads(race, state)
     else if (mode === 'arcade') validateArcade(race, state)

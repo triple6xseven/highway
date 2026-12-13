@@ -1,0 +1,172 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { analogAxis, normalizeAnalog } from '../src/analog.js'
+import { createInput } from '../src/input.js'
+
+const neutral = {steer:0, throttle:0, brake:0, handbrake:0, nitro:false}
+
+// Mirror the browser event surfaces while using the live adapters and sampling code.
+function controls(t, {preset='sport', mode='thumb', size=120, analog, drift=false}={}) {
+  const elements = {}
+  for (const id of ['hud','stick','thumbGuide','gas','brake','handbrake','left','right','nitro']) {
+    elements[id] = Object.assign(new EventTarget(), {
+      id, closest:() => null, setPointerCapture() {},
+      classList:{toggle(){},remove(){}}, style:{setProperty(){}},
+      getBoundingClientRect:() => ({left:70, top:140, width:260, height:220})
+    })
+  }
+  const surfaces = {
+    document:{getElementById:id => elements[id]},
+    window:Object.assign(new EventTarget(), {isSecureContext:true, DeviceOrientationEvent:{}}),
+    screen:{}
+  }
+  for (const [name,value] of Object.entries(surfaces)) {
+    const old = Object.getOwnPropertyDescriptor(globalThis,name)
+    Object.defineProperty(globalThis, name, {configurable:true, value})
+    t.after(() => old ? Object.defineProperty(globalThis,name,old) : delete globalThis[name])
+  }
+  const saved = {controlSize:size, analog}
+  const input = createInput(() => true, () => {}, () => {}, () => ({x:0}), () => mode,
+    () => drift, () => !drift, () => preset, saved)
+  const pointer = (type,x=0,y=0,id=1) => elements.hud.dispatchEvent(Object.assign(new Event('pointer'+type),
+    {button:0, pointerId:id, clientX:200+x, clientY:250+y}))
+  const button = (name,type,y=0,id=2) => elements[name]['onpointer'+type]({
+    pointerId:id, button:0, clientY:250+y, preventDefault(){}
+  })
+  const key = (code,type='keydown') => window.dispatchEvent(Object.assign(new Event(type),{code}))
+  const tilt = gamma => window.dispatchEvent(Object.assign(new Event('deviceorientation'),{beta:0,gamma}))
+  return {input, saved, pointer, button, key, tilt, read:(hz=60) => ({...input.sample(1/hz,100)})}
+}
+
+test('preferences recover from corrupt saves and preserve zero assist', () => {
+  const clean = normalizeAnalog({deadZone:4, steerCurve:NaN, speedAssist:0, counterAssist:-1,
+    lockAssist:Infinity, fixedPad:'false', leftHanded:true, padX:null, unknown:1})
+  assert.equal(clean.deadZone,.24)
+  assert.equal(clean.steerCurve,1.3)
+  assert.equal(clean.speedAssist,0)
+  assert.equal(clean.counterAssist,0)
+  assert.equal(clean.lockAssist,1)
+  assert.equal(clean.fixedPad,false)
+  assert.equal(clean.leftHanded,true)
+  assert.equal(clean.padX,.24)
+  assert(!('unknown' in clean))
+  assert.deepEqual(normalizeAnalog(JSON.parse(JSON.stringify(clean))),clean)
+})
+
+test('dead zone has hysteresis and sensitivity preserves full travel and symmetry', () => {
+  assert.equal(analogAxis(.07,0,.08,1),0)
+  assert(analogAxis(.07,.1,.08,1)>0)
+  assert.equal(analogAxis(.07,-.1,.08,1),0)
+  assert.equal(analogAxis(.04,.1,.08,1),0)
+  assert(analogAxis(.5,0,.08,1.7)>analogAxis(.5,0,.08,.6))
+  assert(analogAxis(.5,0,.08,1,1.8)<analogAxis(.5,0,.08,1,1))
+  for (const gain of [.6,1,1.7]) for (const curve of [.85,1.3,2]) {
+    let previous = 0
+    for (let i=0;i<=120;i++) {
+      const positive = analogAxis(i/100, previous, .08, gain, curve)
+      assert(positive>=previous && positive<=1)
+      assert(positive === -analogAxis(-i/100,-previous,.08,gain,curve))
+      previous=positive
+    }
+    assert.equal(previous,1)
+  }
+})
+
+for (const preset of ['sport','pro']) {
+  test(preset+' keeps diagonal control, reverses past saturation and coasts on release', t => {
+    const {pointer,read} = controls(t,{preset})
+    for (const hz of [30,60,90,120]) {
+      pointer('down')
+      pointer('move',2,-3)
+      assert.deepEqual(read(hz),neutral)
+      pointer('move',31,-27)
+      const half = read(hz)
+      assert(half.steer>.3 && half.steer<.45 && half.throttle>.4 && half.throttle<.55)
+      pointer('move',180,-180)
+      assert.deepEqual(read(hz),{...neutral,steer:1,throttle:1})
+      pointer('move',50,-60)
+      assert.deepEqual(read(hz),{...neutral,steer:-1,brake:1})
+      pointer('up',50,-60)
+      assert.deepEqual(read(hz),neutral)
+    }
+  })
+}
+
+test('400% pinned pad accepts wide starts and keeps an attainable steering throw', t => {
+  const {pointer,read} = controls(t,{size:400,analog:{fixedPad:true,leftHanded:true}})
+  pointer('down',120,-100)
+  assert.deepEqual(read(),{...neutral,steer:1,throttle:1})
+  pointer('cancel')
+  assert.deepEqual(read(),neutral)
+  pointer('down',-148,0)
+  assert.deepEqual(read(),neutral)
+  pointer('move',-43,93)
+  assert.deepEqual(read(),{...neutral,steer:1,brake:1})
+})
+
+test('independent hold buttons never steal the steering finger or trigger implicit nitro', t => {
+  const {pointer,button,read,input} = controls(t)
+  pointer('down')
+  pointer('move',29,-70)
+  const driving=read()
+  assert(driving.steer>0 && driving.throttle===1 && !driving.nitro)
+  button('nitro','down')
+  button('handbrake','down',0,3)
+  button('handbrake','move',-30,3)
+  assert.deepEqual(read(),{...driving,handbrake:.5,nitro:true})
+  button('handbrake','cancel',-30,3)
+  button('nitro','up')
+  assert.deepEqual(read(),driving)
+  input.clear()
+  assert.deepEqual(read(),neutral)
+})
+
+test('keyboard and conventional buttons share independent pressure channels', t => {
+  const {key,button,read} = controls(t,{mode:'touch',preset:'pro',drift:true})
+  key('Space')
+  key('KeyW')
+  key('ArrowLeft')
+  assert.deepEqual(read(),{...neutral,steer:-1,throttle:1,handbrake:1})
+  key('ShiftLeft')
+  key('KeyW','keyup')
+  key('Space','keyup')
+  button('gas','down')
+  button('gas','move',-45)
+  assert.deepEqual(read(),{...neutral,steer:-1,throttle:.25,nitro:true})
+  button('gas','up')
+  key('ShiftLeft','keyup')
+  key('ArrowLeft','keyup')
+  button('right','down')
+  button('brake','down',0,3)
+  button('brake','move',-15,3)
+  assert.deepEqual(read(),{...neutral,steer:1,brake:.75})
+  window.dispatchEvent(new Event('orientationchange'))
+  assert.deepEqual(read(),neutral)
+})
+
+test('motion recenters and filters equivalent tilt intervals at different frame rates', async t => {
+  const {input,tilt,button,read} = controls(t,{mode:'motion'})
+  await input.motion(true)
+  button('gas','down')
+  const results=[]
+  for (const hz of [30,60,90,120]) {
+    input.recenter()
+    tilt(4)
+    assert.deepEqual(read(hz),{...neutral,throttle:1})
+    tilt(14)
+    for (let i=0;i<hz/5;i++) read(hz)
+    results.push(input.sample(0,100).steer)
+  }
+  assert(results.every(value => value>0 && value<1 && Math.abs(results[0]-value)<1e-8))
+  await input.motion(false)
+})
+
+test('Classic keeps its legacy keys and thresholds even at 400%', t => {
+  const {key,read,pointer} = controls(t,{preset:'classic',size:400,analog:{fixedPad:true}})
+  pointer('down')
+  pointer('move',60,-44)
+  assert.deepEqual(read(),{steer:1,boost:true,brake:false,nitro:true})
+  pointer('up',60,-44)
+  key('Space')
+  assert.deepEqual(read(),{steer:0,boost:false,brake:true,nitro:false})
+})

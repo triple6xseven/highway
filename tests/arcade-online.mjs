@@ -36,7 +36,7 @@ try{
   const stages=phase=>both(p=>stage(p,phase))
   await host.locator(arcade).tap()
   await tap(host,'lanHost')
-  await guest.locator('#nearbyRooms button').filter({hasText:'Vela'}).filter({hasText:'Arcade'}).tap()
+  await guest.locator('#nearbyRooms button').filter({hasText:'Vela'}).filter({hasText:'Free Roam'}).tap()
   await host.locator('#lanRequest').filter({hasText:'Riko'}).waitFor({state:'visible'})
   await tap(host,'lanAccept')
   await both(p=>p.locator('#matchActions').waitFor({state:'visible'}))

@@ -1,0 +1,44 @@
+# Driving controls
+
+Select Classic, Sport or Pro in Settings. Sport and Pro apply to solo Free Roam and Drift. Race, ghosts and LAN retain Classic. The active preset stays fixed for a run.
+
+## Thumb
+
+Start a drag anywhere clear of a button. In Sport and Pro, move sideways to steer, up to feed in throttle and down to brake. Diagonal movement controls both axes independently. At the end of travel the neutral point follows your finger, so moving back immediately starts to unwind the steering. Lift to coast. Gas lock keeps the throttle open until you brake or use the handbrake.
+
+Hold Nitro explicitly. You can start a steering drag from Nitro or hold it with a second finger. Hold E-brake to release rear grip. Slide upward while holding a pedal button to ease off. Full release takes 60 CSS pixels.
+
+Classic retains lane targeting in Race, the original gas and nitro thresholds in Free Roam and the downward handbrake gesture in Drift. Its keyboard and touch bindings are unchanged.
+
+## Other controls in Sport and Pro
+
+| Action | Keyboard | Buttons or motion |
+| --- | --- | --- |
+| Steer | A / D or left / right | Arrows or tilt |
+| Accelerate | W or up | Gas |
+| Brake | S or down | Brake |
+| Handbrake | Space | E-brake |
+| Nitro | Shift or N | Nitro |
+| Hold throttle | F | Gas lock |
+
+Motion takes the first reading as neutral. Use Recenter after changing your grip. The projected gravity vector follows screen orientation. Filtering uses elapsed seconds and stops following stale sensor data after 800 ms.
+
+## Fine tuning
+
+Thumb size runs from 90% to 400%. The ring fits inside the shorter screen dimension. Large sizes also expand the pinned touch target, subject to safe screen margins and space for the pedals. Sport and Pro cap the required finger travel at 104 CSS pixels horizontally and 92 vertically. Changing the ring size leaves Classic gesture thresholds intact.
+
+Open **Advanced driving** with Sport or Pro selected.
+
+- Steering, throttle and braking sensitivity adjust partial inputs on the pad. Full travel always reaches full input.
+- The steering curve shapes the pad and motion response. Values above 100% soften the center.
+- The dead zone suppresses small unintentional movements. An active axis returns to neutral at 60% of the activation threshold.
+- Speed assist limits steering angle at speed. Countersteer helps recover from a slide. Steering lock reduces maximum steering travel. Each slider scales its preset’s assistance from zero to the preset default.
+- Left hand mirrors the controls. Pin pad places an adjustable starting area. A touch inside starts relative to its center. A touch outside starts at neutral under your finger.
+
+Settings persist in the existing local profile. Reset advanced controls restores the response, assists and layout. The shared thumb size and motion sensitivity have their own sliders.
+
+## Integration and checks
+
+`createInput(..., getHandling, saved)` reads the live run’s preset. `sample(dt, sensitivity)` returns a reused command object. Copy it before recording a sequence. Sport and Pro expose signed `steer` in [−1, 1], `throttle`, `brake` and `handbrake` in [0, 1], and boolean `nitro`. Classic exposes `steer` plus boolean `boost`, `brake` and `nitro`. Vehicle assistance and powertrain logic run after input sampling.
+
+Run `node --test tests/analog.test.js tests/thumb.test.js tests/tilt.test.js` for normalization, pressure, cancellation, tilt, large targets and Classic regressions. Real-device validation still needs physical phone tilt, hand reach and simultaneous touches in both orientations.

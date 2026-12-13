@@ -1,0 +1,128 @@
+// Input preferences are stored as fractions. Sliders display percentages.
+const ranges = {
+  steerSensitivity:['Steering', 60, 170, 5, 100],
+  throttleSensitivity:['Throttle', 60, 170, 5, 100],
+  brakeSensitivity:['Braking', 60, 170, 5, 100],
+  steerCurve:['Steering curve', 85, 200, 5, 130],
+  deadZone:['Dead zone', 0, 24, 1, 8],
+  speedAssist:['Speed assist', 0, 100, 5, 100],
+  counterAssist:['Countersteer', 0, 100, 5, 100],
+  lockAssist:['Steering lock', 0, 100, 5, 100],
+  padX:['From side', 16, 40, 2, 24],
+  padY:['From bottom', 16, 42, 2, 26]
+}
+
+export function normalizeAnalog(value) {
+  const clean = {leftHanded:value?.leftHanded === true, fixedPad:value?.fixedPad === true}
+  for (const [key, [,min,max,,fallback]] of Object.entries(ranges)) {
+    const n = value?.[key]
+    clean[key] = Number.isFinite(n) ? Math.min(max/100, Math.max(min/100, n)) : fallback/100
+  }
+  return clean
+}
+
+// A lower release threshold prevents jitter when hovering at the dead zone.
+// The gain changes fine control while keeping full travel available at every setting.
+export function analogAxis(raw, previous, dead, gain, curve = 1) {
+  const magnitude = Math.abs(raw)
+  if (magnitude >= 1) return Math.sign(raw)
+  const release = dead * .6
+  if (magnitude <= (raw * previous > 0 ? release : dead)) return 0
+  const t = (magnitude - release) / (1 - release)
+  return Math.sign(raw) * Math.pow(t * gain / (1 + t * (gain - 1)), curve)
+}
+
+export function startPad(drag, saved, guide) {
+  // Above 200% increase the contact target without requiring a two-hand swipe.
+  const scale = Number.isFinite(saved.controlSize) ? Math.max(.9, Math.min(2, saved.controlSize / 100)) : 1.2
+  drag.rangeX = 52 * scale
+  drag.rangeY = 46 * scale
+  if (!saved.analog.fixedPad || drag.burn) return
+  const box = guide.getBoundingClientRect()
+  const x = box.left + box.width/2, y = box.top + box.height/2
+  // Only a touch within the pinned pad starts offset from neutral.
+  if (Math.abs(drag.x-x) <= box.width/2 && Math.abs(drag.y-y) <= box.height/2) {
+    drag.rangeX = Math.min(drag.rangeX, box.width/2)
+    drag.rangeY = Math.min(drag.rangeY, box.height/2)
+    drag.x = x
+    drag.y = y
+  }
+}
+
+export function movePad(drag, x, y, options, stick) {
+  const dx = Math.max(-1, Math.min(1, (x-drag.x) / drag.rangeX))
+  const up = Math.max(-1, Math.min(1, (drag.y-y) / drag.rangeY))
+  // Slide the saturated axis under the finger so reversing never needs a fresh touch.
+  drag.x = x - dx * drag.rangeX
+  drag.y = y + up * drag.rangeY
+  drag.steer = analogAxis(dx, drag.steer, options.deadZone, options.steerSensitivity, options.steerCurve)
+  drag.pedal = analogAxis(up, drag.pedal, options.deadZone, up > 0 ? options.throttleSensitivity : options.brakeSensitivity)
+  stick.style.setProperty('--originX', drag.x + 'px')
+  stick.style.setProperty('--originY', drag.y + 'px')
+  stick.style.setProperty('--dx', dx * drag.rangeX * .55 + 'px')
+  stick.style.setProperty('--dy', -up * drag.rangeY * .6 + 'px')
+  stick.classList.toggle('hot', drag.burn || drag.pedal < 0)
+}
+
+export function installAnalog(saved, save) {
+  saved.analog = normalizeAnalog(saved.analog)
+  const hud = document.getElementById('hud')
+  const panel = document.createElement('details')
+  panel.id = 'analogSettings'
+  function slider(key) {
+    const [label,min,max,step] = ranges[key]
+    return `<label for="analog-${key}">${label}
+      <input id="analog-${key}" type="range" min="${min}" max="${max}" step="${step}" data-key="${key}">
+      <output for="analog-${key}"></output></label>`
+  }
+  panel.innerHTML = `
+    <summary>Advanced driving</summary>
+    <small>Sport &amp; Pro · Response</small>
+    ${slider('steerSensitivity')}${slider('throttleSensitivity')}${slider('brakeSensitivity')}
+    ${slider('steerCurve')}${slider('deadZone')}
+    <p>A higher curve softens small steering movements. On Gas, Brake or E-brake, slide up while holding to ease off.</p>
+    <small>Steering assists</small>
+    ${slider('speedAssist')}${slider('counterAssist')}${slider('lockAssist')}
+    <p>100% keeps the preset’s assistance. Reduce it to take more control.</p>
+    <small>Thumb layout</small>
+    <div class="switches"><button id="leftHanded">Left hand</button><button id="fixedPad">Pin pad</button></div>
+    <div id="padPosition">
+      ${slider('padX')}${slider('padY')}
+      <p>Touch inside the pad to start off-center. Touch elsewhere to start at neutral.</p>
+    </div>
+    <button id="analogReset">Reset advanced controls</button>`
+  document.getElementById('sensor').after(panel)
+  const sliders = panel.querySelectorAll('input')
+  const switches = panel.querySelectorAll('.switches button')
+  function refresh() {
+    const options = saved.analog
+    for (const input of sliders) {
+      input.value = Math.round(options[input.dataset.key]*100)
+      input.nextElementSibling.value = input.value + '%'
+    }
+    for (const button of switches) button.setAttribute('aria-pressed', options[button.id])
+    panel.querySelector('#padPosition').hidden = !options.fixedPad
+    hud.classList.toggle('leftHanded', options.leftHanded)
+    hud.classList.toggle('fixedPad', options.fixedPad)
+    hud.style.setProperty('--padX', options.padX*100 + 'vw')
+    hud.style.setProperty('--padY', options.padY*100 + 'vh')
+  }
+  for (const input of sliders) {
+    input.oninput = () => {
+      saved.analog[input.dataset.key] = input.valueAsNumber/100
+      refresh()
+    }
+    input.onchange = () => save()
+  }
+  for (const button of switches) button.onclick = () => {
+    saved.analog[button.id] = !saved.analog[button.id]
+    refresh()
+    save()
+  }
+  panel.querySelector('#analogReset').onclick = () => {
+    Object.assign(saved.analog, normalizeAnalog())
+    refresh()
+    save()
+  }
+  refresh()
+}

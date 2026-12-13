@@ -1,0 +1,114 @@
+import { clamp, controls } from './assists.js'
+import { drivetrain } from './drivetrain.js'
+import { tire } from './tires.js'
+import { loadAxles, suspend } from './suspension.js'
+
+const empty = Object.freeze({})
+const wrap = a => a>Math.PI ? a-2*Math.PI : a< -Math.PI ? a+2*Math.PI : a
+
+// All transient state belongs to this car. Reinitialising a restored
+// checkpoint leaves the tyre speeds, yaw inertia and transmission intact.
+export function initVehicle(p) {
+  p.v??=0
+  p.vx??=0
+  p.x??=0
+  p.s??=0
+  p.heading??=Math.atan2(p.vx,p.v)
+  p.yaw??=p.heading
+  p.slip??=wrap(p.yaw-p.heading)
+  p.roll??=0
+  p.rollRate??=0
+  p.pitch??=0
+  p.pitchRate??=0
+  p.steer??=0
+  p.boost??=0
+  p.brake??=0
+  p.handbrake??=0
+  p.nitro??=0
+  p.tank??=1
+  p.empty??=false
+  p.rpm??=900
+  p.gear??=1
+  p.shift??=0
+  if (!p.dynamics) {
+    const u=p.v*Math.cos(p.yaw)+p.vx*Math.sin(p.yaw)
+    p.dynamics = {
+      longitudinal:u, lateral:p.vx*Math.cos(p.yaw)-p.v*Math.sin(p.yaw), yawRate:0,
+      wheelAngle:0, ax:0, ay:0, frontSlip:0, rearSlip:0, frontLongSlip:0, rearLongSlip:0,
+      frontLoad:0, rearLoad:0, transfer:0, frontLimit:0, rearLimit:0,
+      frontFx:0, frontFy:0, rearFx:0, rearFy:0, frontWheel:u, rearWheel:u,
+      turbo:0, torque:0, axleTorque:0, overrun:0, gradeForce:0, preLanding:0, landing:0, recovering:0
+    }
+  }
+  return p
+}
+
+// Vehicle body and velocity are independent. In the road frame p.v runs
+// forward, p.vx right. Positive yaw and curvature both turn right.
+export function stepVehicle(p,dt,command=empty,setup,road=empty) {
+  if (!p.dynamics) initVehicle(p)
+  const d=p.dynamics
+  const cs=Math.cos(p.yaw), sn=Math.sin(p.yaw)
+  const v=p.v, vx=p.vx
+  const u=v*cs+vx*sn, w=vx*cs-v*sn
+  // Collisions and catch-up can change speed discontinuously between ticks.
+  if (Math.abs(u-d.longitudinal)>3) d.frontWheel=d.rearWheel=u
+  d.longitudinal=u
+  d.lateral=w
+  controls(p,d,command,setup,road,dt)
+  drivetrain(p,d,setup,road,dt)
+  loadAxles(p,d,setup,road,dt)
+  const b=setup.wheelbase*setup.frontWeight
+  const a=setup.wheelbase-b
+  const steer=d.wheelAngle
+  const c=Math.cos(steer), s=Math.sin(steer)
+  const side=w+a*d.yawRate
+  tire(d,p,setup,road,true,u*c+side*s,side*c-u*s,dt)
+  tire(d,p,setup,road,false,u,w-b*d.yawRate,dt)
+
+  const frontY=d.frontFy*c+d.frontFx*s
+  d.ax=(d.frontFx*c-d.frontFy*s+d.rearFx)/setup.mass
+  d.ay=(frontY+d.rearFy)/setup.mass
+  const moment=a*frontY-b*d.rearFy
+  const yawRate=d.yawRate
+  d.yawRate+=moment/setup.inertia*dt
+  suspend(p,d,setup,dt)
+
+  // Resolve forces in a fixed tangent before rotating into the next road
+  // frame. Rotating velocity exactly avoids adding energy in tight bends.
+  const speed=Math.sqrt(v*v+vx*vx)
+  const resistance=(.6125*setup.drag*speed*speed+.014*(d.frontLoad+d.rearLoad))/setup.mass
+  const keep=1-clamp(resistance*dt/Math.max(.001,speed),0,1)
+  // Static hold keeps a parked vehicle on an incline. At walking speed
+  // after a spin, turn it forward before re-engaging the drivetrain.
+  if (Math.abs(p.yaw)>1.15) d.recovering=1
+  if (!p.airborne && speed<.28) {
+    if (d.recovering || (p.boost<.01 && (p.brake>.03 || p.handbrake>.03 || speed<.05))) {
+      p.v=p.vx=p.heading=d.longitudinal=d.lateral=d.frontWheel=d.rearWheel=d.yawRate=0
+      if (d.recovering) {
+        p.yaw-=clamp(p.yaw,-3*dt,3*dt)
+        if (!p.yaw) d.recovering=0
+      }
+      p.slip=p.yaw
+      return p
+    }
+  }
+  const forward=v*keep+dt*(d.ax*cs-d.ay*sn+d.gradeForce/setup.mass)
+  const right=vx*keep+dt*(d.ay*cs+d.ax*sn)
+  const k=road.curvature||0
+  const ds=Math.max(0,.5*(v+forward)*dt/Math.max(.2,1-k*p.x))
+  const turn=k*ds
+  const cos=Math.cos(turn), sin=Math.sin(turn)
+  p.yaw=wrap(p.yaw+.5*(yawRate+d.yawRate)*dt-turn)
+  p.v=Math.max(0,forward*cos+right*sin)
+  p.vx=right*cos-forward*sin
+  p.x+=.5*(vx+p.vx)*dt
+  p.s+=ds
+
+  p.heading=Math.atan2(p.vx,p.v)
+  p.slip=wrap(p.yaw-p.heading)
+  const endC=Math.cos(p.yaw), endS=Math.sin(p.yaw)
+  d.longitudinal=p.v*endC+p.vx*endS
+  d.lateral=p.vx*endC-p.v*endS
+  return p
+}

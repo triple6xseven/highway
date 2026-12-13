@@ -1,0 +1,96 @@
+#analogSettings {
+  margin:8px 0 2px;padding:0 10px;border:1px solid var(--line);border-radius:12px;
+  background:linear-gradient(130deg,#47ffed0f,#b335c708)
+}
+#analogSettings summary {
+  cursor:pointer;min-height:44px;line-height:44px;font-weight:700;font-size:14px;color:var(--mint)
+}
+#analogSettings[open] summary {border-bottom:1px solid var(--line)}
+#analogSettings label {font-size:12px;gap:6px;white-space:nowrap;font-weight:700}
+#analogSettings output {color:var(--mint);min-width:36px;text-align:right;font-variant-numeric:tabular-nums}
+#analogSettings input {flex:1;min-width:56px;width:50%;height:38px;accent-color:var(--mint);margin:0}
+#analogSettings p {font-size:12px;color:#d9d3ec}
+#analogSettings .switches button {font-size:12px;padding:0 4px;white-space:nowrap}
+#analogReset {width:100%;margin:12px 0}
+
+/* Arrows and motion use a second row over the pedals. */
+#hud.analog {
+  --btnW:clamp(88px,19vw,108px);
+  --btnH:clamp(45px,6vh,60px);
+  --rowY:calc(var(--b) + clamp(76px,16vh,120px) + 10px)
+}
+#hud.analog[data-control] :is(#nitro,#autoDrive,#handbrake) {
+  position:absolute;bottom:var(--rowY);width:var(--btnW);min-width:0;height:var(--btnH);
+  padding:0 4px;gap:3px;letter-spacing:.015em;font-size:clamp(10px,2.4vw,12px);z-index:2
+}
+#hud.analog #handbrake {
+  right:calc(var(--r) + var(--btnW) + 7px);font-style:italic;text-transform:uppercase;
+  background:#391336dd;border-radius:15px;color:#ffbfd6;border:1.5px solid #ff7baf
+}
+#hud.analog #handbrake.active {background:#ff84b4;color:#140e2a;box-shadow:0 0 17px #fa5c9e8c}
+#hud.analog #nitro svg {width:16px!important}
+#hud.analog #nitro b {min-width:20px;font-size:10px}
+#hud.analog.leftHanded :is(#pedals,#nitro) {left:var(--l);right:auto}
+#hud.analog.leftHanded #pedals {flex-direction:row-reverse}
+#hud.analog.leftHanded #handbrake {left:calc(var(--l) + var(--btnW) + 7px);right:auto}
+#hud.analog.leftHanded :is(#arrows,#autoDrive) {left:auto;right:var(--r)}
+@media(max-width:600px){
+  #hud.analog {--rowY:calc(var(--b) + 20vw + 10px)}
+  #hud.analog #nitro svg {display:none}
+}
+
+/* Keep the steering thumb clear of the two hold buttons in either layout. */
+#hud.analog[data-control=thumb] {
+  --btnH:clamp(46px,calc(46px * var(--padScale)),70px);
+  --btnW:clamp(88px,calc(90px * var(--padScale)),min(32vw,143px));
+  --rowY:var(--b);
+  --reachX:max(82px,18vw);
+  --reachY:calc(var(--b) + var(--btnH) + 54px)
+}
+#hud.analog[data-control=thumb] #nitro {transform:none}
+#hud.analog[data-control=thumb] #handbrake {bottom:calc(var(--b) + var(--btnH) + 8px)}
+#hud.analog[data-control=thumb] :is(#handbrake,#nitro),
+#hud.analog[data-control=thumb].leftHanded #autoDrive {right:auto;left:var(--l)}
+#hud.analog[data-control=thumb].leftHanded :is(#handbrake,#nitro),
+#hud.analog[data-control=thumb] #autoDrive {left:auto;right:var(--r)}
+#hud.analog[data-control=thumb] #speed {left:50%}
+#hud.analog[data-control=thumb] #thumbGuide {
+  left:auto;right:var(--reachX);bottom:var(--reachY);transform:translate(50%,50%);
+  display:flex;flex-direction:column;justify-content:center;align-items:center;white-space:nowrap
+}
+#hud.analog[data-control=thumb].leftHanded #thumbGuide {
+  right:auto;left:var(--reachX);transform:translate(-50%,50%)
+}
+#hud.analog[data-control=thumb].fixedPad #thumbGuide {
+  --padW:min(calc(104px * var(--padScale)),calc(100vw - var(--l) - var(--r) - var(--btnW) - 12px),65vh,276px);
+  --padH:min(calc(92px * var(--padScale)),calc(100vh - var(--b) - max(var(--btnH),64px) - 86px),260px);
+  --inset:calc(max(var(--l),var(--r)) + .5 * var(--padW));
+  --reachX:clamp(var(--inset),var(--padX),calc(100vw - var(--inset) - var(--btnW) - 8px));
+  --reachY:max(var(--padY),calc(var(--b) + max(var(--btnH),64px) + 6px + .5 * var(--padH)));
+  width:var(--padW);height:var(--padH);border-radius:32%;
+  border-color:#81fff1a8;background:radial-gradient(#13123895,#11284a36)
+}
+#hud.analog:has(#stick:not([hidden])) #thumbGuide {visibility:hidden}
+
+/* The floating ring scales to 400%. Keep its indicator, buttons and speed
+   readout on screen even when a swipe starts on the edge of a short phone. */
+#hud[data-control=thumb] #stick {
+  --diameter:min(calc(82px * var(--padScale)),92vmin);
+  --radius:calc(.5 * var(--diameter) + 1px);
+  max-width:var(--diameter);max-height:var(--diameter);
+  left:clamp(var(--radius),var(--originX),calc(100% - var(--radius)));
+  top:clamp(var(--radius),var(--originY),calc(100% - var(--radius)));
+  opacity:clamp(.46,calc(1.36 - .225 * var(--padScale)),1)
+}
+#hud[data-control=thumb] #stick i {
+  width:41.5%;height:41.5%;
+  --travel:clamp(1,calc(var(--padScale) * .6),2.4);
+  --limit:calc(.55 * var(--radius));
+  transform:translate(calc(-50% + clamp(-1 * var(--limit),var(--dx) * var(--travel),var(--limit))),
+    calc(-50% + clamp(-1 * var(--limit),var(--dy) * var(--travel),var(--limit))))
+}
+#hud[data-control=thumb]:not(.analog) #nitro {transform:scale(min(var(--padScale),1.8))}
+@media(max-width:600px){
+  #hud[data-control=thumb]:not(.analog) #nitro {transform:scale(min(var(--padScale),1.6))}
+  #hud[data-control=thumb]:not(.analog) #speed {left:calc(50% - clamp(0px,(var(--padScale) - 1.24) * 9vw,3.24vw))}
+}

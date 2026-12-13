@@ -1,0 +1,145 @@
+// Array order is the existing garage, save and network vehicle ID.
+export const PROFILE_VERSION = 1
+export const TUNING_VERSION = 1
+const radians = Math.PI / 180
+
+// Peak mechanical horsepower from a piecewise linear torque curve. Power
+// can peak inside a segment when torque drops faster than RPM climbs.
+function horsepower({torque, curve}) {
+  let peak = 0
+  for (let i = 1; i < curve.length; i++) {
+    const [a, u] = curve[i - 1], [b, v] = curve[i]
+    const slope = (v - u) / (b - a)
+    const rpm = slope < 0 ? Math.max(a, Math.min(b, (a - u / slope) / 2)) : b
+    peak = Math.max(peak, rpm * (u + slope * (rpm - a)))
+  }
+  return Math.round(peak * torque * Math.PI / 30 / 745.699872)
+}
+
+function define(config) {
+  config.curve.forEach(Object.freeze)
+  Object.freeze(config.curve)
+  Object.freeze(config.gears)
+  return Object.freeze({...config, hp:horsepower(config)})
+}
+
+export const profiles = Object.freeze([
+  define({
+    name:'Veloce', description:'Mid-engine V12', style:'Brake in a straight line. Feed in power as the road opens.',
+    drift:'Quick to rotate on lift-off. Unwind the wheel early to catch a slide.',
+    mass:1460, wheelbase:2.64, frontWeight:.43, cgHeight:.46, track:1.67, inertia:2100,
+    drive:'RWD', driveFront:0, torque:680, idle:900, redline:8400,
+    curve:[[900,.49],[2400,.73],[4200,.90],[6100,1],[7600,.95],[8400,.81]],
+    gears:[3.05,2.13,1.58,1.24,1.01,.84], finalDrive:3.85, radius:.345, efficiency:.90,
+    engineBrake:74, turbo:0, shiftTime:.125, diff:.46,
+    grip:1.22, balance:0, brakeBias:.58, lock:34*radians, steeringRate:3.25,
+    stiffness:11.5, damping:.72, drag:.66
+  }),
+  define({
+    name:'Kaido', description:'Twin-turbo six', style:'Use short throttle pulses to link corners in this light coupe.',
+    drift:'Low inertia helps reverse a slide quickly. Soften your inputs on the way out.',
+    mass:1210, wheelbase:2.52, frontWeight:.51, cgHeight:.48, track:1.55, inertia:1540,
+    drive:'RWD', driveFront:0, torque:505, idle:850, redline:7800,
+    curve:[[850,.39],[2100,.67],[3200,.94],[4100,1],[5700,.98],[6800,.88],[7800,.72]],
+    gears:[3.42,2.23,1.62,1.27,1.03,.86], finalDrive:3.92, radius:.325, efficiency:.89,
+    engineBrake:56, turbo:.21, shiftTime:.16, diff:.61,
+    grip:1.14, balance:0, brakeBias:.61, lock:39*radians, steeringRate:3.65,
+    stiffness:10.3, damping:.66, drag:.63
+  }),
+  define({
+    name:'Riot', description:'Supercharged V8', style:'Give this heavy coupe room to slow down and turn in.',
+    drift:'Strong low-end torque breaks rear grip. Countersteer early to manage its inertia.',
+    mass:1790, wheelbase:2.83, frontWeight:.55, cgHeight:.55, track:1.64, inertia:3060,
+    drive:'RWD', driveFront:0, torque:810, idle:800, redline:6800,
+    curve:[[800,.66],[1700,.88],[2800,.98],[3700,1],[5000,.95],[6100,.84],[6800,.71]],
+    gears:[2.91,2.01,1.48,1.16,.94,.77], finalDrive:3.36, radius:.35, efficiency:.88,
+    engineBrake:86, turbo:0, shiftTime:.205, diff:.58,
+    grip:1.10, balance:0, brakeBias:.64, lock:36*radians, steeringRate:2.3,
+    stiffness:9.4, damping:.62, drag:.79
+  }),
+  define({
+    name:'Orbit', description:'Twin-turbo wagon', style:'Use the driven front wheels to pull out of a bend under power.',
+    drift:'All-wheel drive helps straighten slides. Try a short handbrake entry.',
+    mass:1835, wheelbase:2.88, frontWeight:.56, cgHeight:.56, track:1.65, inertia:3210,
+    drive:'AWD', driveFront:.42, torque:675, idle:800, redline:7400,
+    curve:[[800,.43],[1900,.79],[2900,1],[4700,1],[5900,.92],[6800,.81],[7400,.68]],
+    gears:[3.5,2.27,1.65,1.29,1.03,.83], finalDrive:3.63, radius:.342, efficiency:.84,
+    engineBrake:72, turbo:.27, shiftTime:.145, diff:.38,
+    grip:1.17, balance:0, brakeBias:.65, lock:33*radians, steeringRate:2.65,
+    stiffness:9.8, damping:.78, drag:.76
+  }),
+  define({
+    name:'Vesper', description:'Track V10', style:'Carry speed into the apex with precise steering and smooth braking.',
+    drift:'High grip and short steering travel leave little room to rescue a wide slide.',
+    mass:1265, wheelbase:2.57, frontWeight:.46, cgHeight:.41, track:1.69, inertia:1630,
+    drive:'RWD', driveFront:0, torque:555, idle:1050, redline:9250,
+    curve:[[1050,.38],[3000,.61],[4900,.80],[6500,.95],[7400,1],[8750,.94],[9250,.86]],
+    gears:[3.18,2.27,1.74,1.37,1.13,.97], finalDrive:4.08, radius:.339, efficiency:.91,
+    engineBrake:69, turbo:0, shiftTime:.10, diff:.42,
+    grip:1.33, balance:0, brakeBias:.59, lock:31*radians, steeringRate:3.8,
+    stiffness:13.6, damping:.74, drag:.73
+  })
+])
+
+// Integer offsets relative to each car's Street setup. Units are percentage
+// points for fractions, degrees for lock and percent for ratios / frequency.
+export const tuningRanges = Object.freeze({
+  balance:8, brakeBias:8, diff:25, lock:8, finalDrive:12, stiffness:18, damping:14
+})
+const keys = Object.keys(tuningRanges)
+export const tuningPresets = Object.freeze({
+  street: Object.freeze({balance:0, brakeBias:0, diff:0, lock:0, finalDrive:0, stiffness:0, damping:0}),
+  drift: Object.freeze({balance:5, brakeBias:2, diff:21, lock:7, finalDrive:8, stiffness:-4, damping:-5}),
+  grip: Object.freeze({balance:-1, brakeBias:1, diff:-12, lock:-2, finalDrive:3, stiffness:12, damping:6}),
+  highway: Object.freeze({balance:-3, brakeBias:3, diff:-8, lock:-5, finalDrive:-10, stiffness:-9, damping:4})
+})
+const street = Object.freeze({version:TUNING_VERSION, preset:'street'})
+const record = value => value !== null && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype
+const has = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key)
+
+// Validate at the save boundary, never on a simulation tick. The optional
+// custom slot survives a switch back and forth between named presets.
+export function validateTuning(value) {
+  if (!record(value) || !has(value,'version') || value.version !== TUNING_VERSION ||
+      !has(value,'preset') || typeof value.preset !== 'string') return null
+  const {preset} = value
+  const custom = has(value,'custom')
+  if (preset === 'custom' ? !custom : !has(tuningPresets,preset)) return null
+  if (Object.keys(value).length !== (custom ? 3 : 2)) return null
+  if (!custom) return Object.freeze({version:TUNING_VERSION, preset})
+  const offsets = value.custom
+  if (!record(offsets) || Object.keys(offsets).length !== keys.length) return null
+  for (const key of keys) {
+    if (!has(offsets,key) || !Number.isInteger(offsets[key]) || Math.abs(offsets[key]) > tuningRanges[key]) return null
+  }
+  return Object.freeze({version:TUNING_VERSION, preset, custom:Object.freeze({...offsets})})
+}
+
+export function selectPreset(tuning, preset) {
+  const prior = validateTuning(tuning) ?? street
+  const value = {...prior, preset}
+  if (preset === 'custom' && !prior.custom) value.custom = tuningPresets[prior.preset]
+  return validateTuning(value)
+}
+
+export function tuneCustom(tuning, changes) {
+  const prior = validateTuning(tuning) ?? street
+  const base = tuningPresets[prior.preset] ?? prior.custom
+  return validateTuning({version:TUNING_VERSION, preset:'custom', custom:{...base, ...changes}})
+}
+
+export function getSetup(variant, tuning) {
+  const base = Number.isInteger(variant) && profiles[variant] || profiles[0]
+  const valid = validateTuning(tuning)
+  if (!valid || valid.preset === 'street') return base
+  const offsets = tuningPresets[valid.preset] ?? valid.custom
+  return Object.freeze({...base,
+    balance:base.balance + offsets.balance/100,
+    brakeBias:base.brakeBias + offsets.brakeBias/100,
+    diff:base.diff + offsets.diff/100,
+    lock:base.lock + offsets.lock*radians,
+    finalDrive:base.finalDrive * (1 + offsets.finalDrive/100),
+    stiffness:base.stiffness * (1 + offsets.stiffness/100),
+    damping:base.damping + offsets.damping/100
+  })
+}

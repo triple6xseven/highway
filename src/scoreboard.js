@@ -11,7 +11,7 @@ export function showRecords(panel,records){
   const total=records.totals()
   panel.replaceChildren()
   add(panel,'div',total.rating+' MMR   ·   '+total.wins+' W  /  '+total.losses+' L  /  '+total.draws+' D','duoTotal')
-  add(panel,'p','Start at 1,000 MMR. A win earns 20, a loss costs 20. Draws, unfinished duels and Arcade leave your rating unchanged.')
+  add(panel,'p','Start at 1,000 MMR. A win earns 20, a loss costs 20. Draws, unfinished duels and Free Roam leave your rating unchanged.')
   const list=records.list()
   if(!list.length)add(panel,'p','Connect to a friend to start your shared history.')
   for(const entry of list){
@@ -27,7 +27,7 @@ export function showRecords(panel,records){
     }
     line('Head to head','You',entry.nick)
     line('Wins',entry.mine.wins,entry.other.wins)
-    add(block,'p',entry.draws+' draws   ·   '+entry.rides+' Arcade rides')
+    add(block,'p',entry.draws+' draws   ·   '+entry.rides+' Free Roam rides')
     for(const [field,label] of [['metres','Driven (m)'],['best','Best score'],['jumps','Jumps'],['hits','Hits']]){
       line(label,number(entry.mine[field]),number(entry.other[field]))
     }

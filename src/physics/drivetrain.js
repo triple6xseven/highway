@@ -1,0 +1,41 @@
+import { clamp } from './assists.js'
+
+export function torqueFraction(curve,rpm) {
+  for (let i=1;i<curve.length;i++) {
+    const next=curve[i], prior=curve[i-1]
+    if (rpm<=next[0]) return prior[1]+(next[1]-prior[1])*clamp((rpm-prior[0])/(next[0]-prior[0]),0,1)
+  }
+  return curve[curve.length-1][1]
+}
+
+// Automatic transmission with a slipping launch clutch. Shift decisions
+// use road speed, so a spinning tyre alone cannot walk through six gears.
+export function drivetrain(p,d,setup,road,dt) {
+  const {gears,finalDrive,radius,redline,idle,driveFront} = setup
+  const scale = 30/Math.PI*finalDrive/radius
+  const base = Math.max(0,d.longitudinal)*scale
+  const driven = Math.max(0,d.frontWheel*driveFront+d.rearWheel*(1-driveFront))
+  let gear = p.gear
+  p.shift = Math.max(0,p.shift-dt)
+  if (!p.shift && !p.airborne) {
+    while (gear<gears.length && gears[gear-1]*base>redline*.954) gear++
+    while (gear>1 && gears[gear-2]*base<redline*.77) gear--
+    if (gear!==p.gear) p.shift=setup.shiftTime
+    p.gear=gear
+  }
+  const ratio = gears[gear-1]
+  const clutch = idle+p.boost*(.34*redline-idle)
+  const revs = Math.max(clutch, driven*scale*ratio)
+  p.rpm += (clamp(revs,idle,redline)-p.rpm)*(1-Math.exp(-30*dt))
+  const limiter = clamp((redline-revs)/(.035*redline),0,1)
+  d.turbo += (p.boost-d.turbo)*(setup.turbo ? 1-Math.exp(-dt/setup.turbo) : 1)
+  const air = setup.turbo ? .60+.40*d.turbo : 1
+  const throttle = setup.torque*torqueFraction(setup.curve,p.rpm)*air*p.boost
+  const mode = road.preset==='pro'?0:.70
+  const spin = (driven-d.longitudinal)/Math.max(4,Math.abs(d.longitudinal))
+  const traction = 1-mode*clamp((spin-.095)*4,0,1)
+  d.torque = throttle*limiter*traction*(p.shift?.09:1)*(1+.52*p.nitro)
+  d.axleTorque = d.torque*ratio*finalDrive*setup.efficiency
+  d.overrun = setup.engineBrake*ratio*finalDrive*(1-p.boost)*
+    clamp((p.rpm-idle)/(redline-idle),0,1)*(p.shift?.1:1)/radius
+}

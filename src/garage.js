@@ -1,18 +1,179 @@
 import { builds } from './arcade.js'
-export const models=[
-  ['Veloce','Balanced · rear-mid V12',0,0],
-  ['Kaido','Agile · twin-turbo six',2,2],
-  ['Riot','High torque · supercharged V8',1,1],
-  ['Orbit','AWD sport wagon · twin turbo',5,1],
-  ['Vesper','Track special · high-rev V10',3,3]
+import {
+  profiles, getSetup, validateTuning, selectPreset, tuneCustom, tuningRanges, tuningPresets
+} from './physics/profiles.js'
+const finishes=[[0,0],[2,2],[1,1],[5,1],[3,3]]
+export const models=profiles.map(({name,description,drive},i)=>[name,description+' · '+drive,...finishes[i]])
+
+// Sport + Street, level dry road. Reproduce with measureFleet() in physics/bench.js.
+// The garage reads the snapshot to avoid running 72,000 physics ticks on a phone.
+export const streetBench=[
+  {name:'Veloce',secondsTo100:3.93,peakKmh:319,stopMetres:36.6},
+  {name:'Kaido',secondsTo100:4.86,peakKmh:268,stopMetres:38.6},
+  {name:'Riot',secondsTo100:5.53,peakKmh:269,stopMetres:40.2},
+  {name:'Orbit',secondsTo100:3.69,peakKmh:301,stopMetres:37.8},
+  {name:'Vesper',secondsTo100:3.74,peakKmh:284,stopMetres:33.8}
 ]
 export const paints=[['Flare',0xff3527],['Solar',0xffb521],['Lagoon',0x1af9ec],['Plasma',0x8841ff],['Sakura',0xff319e],['Pearl',0xfffaff],['Onyx',0x222033]]
 export const rims=[['Silver',0xffffff],['Graphite',0x414358],['Gold',0xffbe5c],['Ice',0x70fffb]]
 const get=id=>document.getElementById(id)
 const stock=i=>({paint:models[i][2],rim:models[i][3],stripe:false})
+const title=s=>s[0].toUpperCase()+s.slice(1)
+const percent=n=>Math.round(n*100)+'%'
+const tuningFields={
+  balance:['Grip balance',n=>n===0?'Neutral':percent(Math.abs(n))+(n>0?' front':' rear'),
+    'Shift grip forward to turn in sooner or rearward to steady the car on exits.'],
+  brakeBias:['Front brake bias',percent,
+    'More front braking steadies the rear but leaves less front grip for turning.'],
+  diff:['Differential lock',percent,
+    'More lock helps both driven wheels push together. Less lock makes tight turns easier.'],
+  lock:['Steering lock',n=>Math.round(n*180/Math.PI)+'°',
+    'Extra steering travel helps catch a slide. A shorter rack makes large inputs gentler.'],
+  finalDrive:['Final drive',n=>n.toFixed(2)+'∶1',
+    'A higher ratio multiplies wheel torque but reaches the rev limit sooner.'],
+  stiffness:['Spring frequency',n=>n.toFixed(1)+' rad/s',
+    'Firmer springs respond faster. Softer springs let the body settle over uneven roads.'],
+  damping:['Damping ratio',percent,
+    'Higher damping reduces bounce. Lower damping lets the suspension move more freely.']
+}
+
+function installPanels(saved,commit){
+  const shop=get('workshop'), footer=shop.querySelector('footer')
+  const finish=[get('specs'),get('specNote'),...shop.querySelectorAll('.finishRow')]
+  footer.insertAdjacentHTML('beforebegin',`
+    <div id="garagePages" role="group" aria-label="Garage pages">
+      <button id="garageFinish" aria-controls="finishPanel">Finish</button>
+      <button id="garageSpecs" aria-controls="specPanel">Specs</button>
+      <button id="garageTuning" aria-controls="tunePanel">Tuning</button>
+    </div>
+    <div id="carPanels">
+      <div id="finishPanel"><div class="tuneTitle">Classic Free Roam · Factory setup</div></div>
+      <div id="specPanel" hidden>
+        <div class="tuneTitle">Measured in Sport · Street setup</div>
+        <div class="carFacts">
+          <button>0–100 km/h<b></b></button><button>Top speed<b></b></button><button>100–0 km/h<b></b></button>
+        </div>
+        <div class="tuneTitle active" id="setupTitle"></div>
+        <div class="carFacts">
+          <button>Engine<b></b></button><button>Mass<b></b></button><button>Grip<b></b></button><button>Drive<b></b></button>
+        </div>
+        <p id="carAdvice" aria-live="polite"></p>
+      </div>
+      <div id="tunePanel" hidden>
+        <div class="tuneTitle active">Sport &amp; Pro only · Solo Free Roam and Drift</div>
+        <div id="tunePresets" role="group" aria-label="Setup preset"></div>
+        <div id="tuneControls">
+          <select id="tuneField" aria-label="Tuning parameter"></select>
+          <output id="tuneReadout" for="tuneValue"></output>
+        </div>
+        <div id="tuneSlider">
+          <button id="tuneLess" aria-label="Decrease setting">−</button>
+          <input type="range" id="tuneValue" step="1" aria-describedby="tuneHint">
+          <button id="tuneMore" aria-label="Increase setting">+</button>
+        </div>
+        <p id="tuneHint"></p>
+      </div>
+    </div>`)
+  get('finishPanel').append(...finish)
+  const pages=[...get('garagePages').children]
+  const facts=[...get('specPanel').querySelectorAll('button')]
+  const reset=get('resetCar'), field=get('tuneField'), range=get('tuneValue')
+  const presets=get('tunePresets')
+  const tuning=()=>saved.tuning[saved.variant]
+  let page=0, fact=-1
+  function describeSetup(){
+    const config=getSetup(saved.variant,tuning())
+    const bench=streetBench[saved.variant]
+    const figures=[bench.secondsTo100.toFixed(2)+' s',bench.peakKmh+' km/h',bench.stopMetres.toFixed(1)+' m',
+      config.hp+' hp',config.mass+' kg',config.grip.toFixed(2)+' μ',config.drive]
+    const details=[
+      'Time from rest to 100 km/h on a dry, level road at full throttle without nitro.',
+      'Peak speed in a two-minute simulated run on a dry, level road without nitro.',
+      'Distance from the first tick at 100 km/h to a full stop under maximum braking.',
+      config.torque+' N·m peak torque. Power comes from the engine curve before drivetrain losses.',
+      percent(config.frontWeight)+' front weight · '+config.wheelbase.toFixed(2)+' m wheelbase · '+config.drag.toFixed(2)+' m² drag area.',
+      'Base dry tire friction before grip balance and load changes. '+config.drift,
+      percent(config.driveFront)+' drive to front · Final drive '+config.finalDrive.toFixed(2)+' · Gears '+config.gears.join(' / ')+'.'
+    ]
+    get('setupTitle').textContent='Configuration · '+title(tuning().preset)+' setup'
+    facts.forEach((button,i)=>{
+      button.querySelector('b').textContent=figures[i]
+      button.setAttribute('aria-pressed',String(i===fact))
+    })
+    get('carAdvice').textContent=details[fact]??config.style+' '+config.drift
+  }
+  function describeTuning(){
+    const current=tuning()
+    const offsets=tuningPresets[current.preset]??current.custom
+    const key=field.value
+    const [label,format,info]=tuningFields[key]
+    const value=format(getSetup(saved.variant,current)[key])
+    for(const button of presets.children)button.setAttribute('aria-pressed',String(button.dataset.preset===current.preset))
+    range.min=-tuningRanges[key]
+    range.max=tuningRanges[key]
+    range.value=offsets[key]
+    range.setAttribute('aria-label',label)
+    range.setAttribute('aria-valuetext',value)
+    get('tuneReadout').textContent=value
+    get('tuneHint').textContent=info
+  }
+  function redraw(){
+    if(page===1)describeSetup()
+    if(page===2)describeTuning()
+  }
+  function open(index){
+    page=index
+    pages.forEach((button,i)=>{
+      button.setAttribute('aria-pressed',String(i===page))
+      get(button.getAttribute('aria-controls')).hidden=i!==page
+    })
+    reset.textContent=['Reset paint','Overview','Reset tune'][index]
+    get('carPanels').scrollTop=0
+    redraw()
+  }
+  function apply(value,persist=true){
+    if(!value)return
+    saved.tuning[saved.variant]=value
+    describeTuning()
+    if(persist)commit()
+  }
+  for(const name of [...Object.keys(tuningPresets),'custom']){
+    const button=document.createElement('button')
+    button.textContent=title(name)
+    button.dataset.preset=name
+    button.onclick=()=>apply(selectPreset(tuning(),name))
+    presets.append(button)
+  }
+  for(const [key,[label]] of Object.entries(tuningFields))field.add(new Option(label,key))
+  field.onchange=describeTuning
+  const adjust=(offset,persist)=>apply(tuneCustom(tuning(),{[field.value]:offset}),persist)
+  range.oninput=()=>adjust(range.valueAsNumber,false)
+  range.onchange=commit
+  get('tuneLess').onclick=()=>adjust(range.valueAsNumber-1)
+  get('tuneMore').onclick=()=>adjust(range.valueAsNumber+1)
+  facts.forEach((button,i)=>button.onclick=()=>{fact=fact===i?-1:i;describeSetup()})
+  pages.forEach((button,i)=>button.onclick=()=>open(i))
+  reset.onclick=()=>{
+    if(page===2)apply(selectPreset(null,'street'))
+    else if(page===1){fact=-1;describeSetup()}
+    else {saved.tunes[saved.variant]=stock(saved.variant);commit()}
+  }
+  open(0)
+  return redraw
+}
+
 export function garage(saved,update){
-  saved.variant=models[saved.variant]?saved.variant:0
-  saved.tunes=models.map((_,i)=>saved.tunes?.[i]??stock(i))
+  saved.variant=Number.isInteger(saved.variant)&&models[saved.variant]?saved.variant:0
+  saved.tunes=models.map((_,i)=>{
+    const item=saved.tunes?.[i]
+    const result=stock(i)
+    if(Number.isInteger(item?.paint)&&paints[item.paint])result.paint=item.paint
+    if(Number.isInteger(item?.rim)&&rims[item.rim])result.rim=item.rim
+    result.stripe=item?.stripe===true
+    return result
+  })
+  saved.tuning=models.map((_,i)=>validateTuning(saved.tuning?.[i])??selectPreset(null,'street'))
+  const redraw=installPanels(saved,refresh)
   const tabs=[...get('specs').children]
   let selected=0
   function describe(){
@@ -20,9 +181,9 @@ export function garage(saved,update){
     const {power,grip,loose,top}=builds[n]
     const values=[Math.round(top*3.6)+' km/h',Math.round(power*100)+'%',grip+' m/s²',Math.round(loose*180/Math.PI)+'°']
     const details=[
-      'Arcade speed limit before nitro. Hills and steering affect your pace.',
+      'Free Roam speed limit before nitro. Hills and steering affect your pace.',
       'Acceleration compared with Veloce. Higher power gets you up to speed sooner.',
-      'Lateral grip in Arcade. More grip helps you change direction faster.',
+      'Lateral grip in Free Roam. More grip helps you change direction faster.',
       'Maximum rear slip under braking. A wider slide takes more countersteering.'
     ]
     tabs.forEach((b,i)=>{
@@ -34,6 +195,7 @@ export function garage(saved,update){
   tabs.forEach((b,i)=>b.onclick=()=>{selected=i;describe()})
   function refresh(){
     describe()
+    redraw()
     const n=saved.variant
     const tune=saved.tunes[n]
     get('edition').textContent='0'+(n+1)+' / 0'+models.length
@@ -68,7 +230,6 @@ export function garage(saved,update){
     tune.stripe=!tune.stripe
     refresh()
   }
-  get('resetCar').onclick=()=>{saved.tunes[saved.variant]=stock(saved.variant);refresh()}
   let drag
   get('garage').addEventListener('pointerdown',e=>{
     drag=e.target.closest('button,#workshop')?null:e.clientX

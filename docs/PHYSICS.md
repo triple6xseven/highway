@@ -1,0 +1,45 @@
+# Vehicle dynamics · Physics 2.0
+
+**Sport** and **Pro** share one nonlinear bicycle model for solo Arcade and Drift. Sport adds throttle reduction during wheelspin, stronger speed-sensitive steering and steering help on release. Pro allows more lock and wheelspin. In both, countersteering acts through the front tyres. You can still spin. Classic remains available. Race, multiplayer and Ghost use the original fixed rules.
+
+## Driver practice
+
+Start on a straight in Sport. Use part throttle, steer gently and release. A short countersteer brings the car parallel to the road sooner. In Drift, turn in at 70–85 km/h and apply the handbrake briefly. Release it as the rear starts sliding. Steer against the rotation and ease back onto the throttle. Holding opposite lock can start a slide in the other direction.
+
+Compare Riot and Orbit with similar steering and throttle. The rear-driven Riot tends to spend its rear grip on acceleration and rotate. Orbit shares drive torque with the front wheels and can push wide instead. Moving to Pro makes abrupt throttle changes and late countersteering harder to recover from.
+
+## Integration contract
+
+[Session setup](../src/physics/session.js) selects a [vehicle profile and validated tune](../src/physics/profiles.js) once. Initialise the existing player with `initVehicle(p)`. Each fixed tick calls `stepVehicle(p, dt, command, setup, road)`. The functions update and return the player. A flat numeric `p.dynamics` object holds wheel speeds, axle forces, load, transmission and yaw state. Reinitialising a restored player preserves it.
+
+| Input | Meaning |
+| --- | --- |
+| `dt` | 1/120 second. Consume a long frame as multiple fixed steps. |
+| `command` | Signed steering in [−1, 1], throttle, brake and handbrake in [0, 1], plus a nitro flag. |
+| `road` | Curvature in 1/m, slope as rise/run, vertical second derivative in 1/m, grip multiplier, preset and normalised speed, lock and countersteering assistance. |
+| `setup` | A trusted registry profile. SI units with RPM for the engine and unitless transmission ratios. |
+
+The [tick clock](../src/physics/version.js) carries fractional ticks across render frames, including 90 Hz screens. The game samples input for the frame and uses it for the ticks due. A delay over half a second counts as an interruption. Solo play resumes with one fresh tick. A live match or ghost sprint pauses. A hidden document suspends rendering. Online Classic uses its own shared start time, guest clock correction and traffic synchronisation. Sport and Pro records are partitioned by handling preset and ruleset. A setup is part of the solo checkpoint.
+
+## Coordinates and units
+
+- The road centreline has world tangent **T** and right vector **R**. Position is centreline(`s`) + `x R`, plus road elevation and jump clearance. Both `s` and `x` are metres. Positive curvature bends right.
+- `v` and `vx` are velocity components along **T** and **R** in m/s. The vehicle frame rotates right by `yaw` radians. Its forward component is `u = v cos(yaw) + vx sin(yaw)`. Its lateral component is `w = vx cos(yaw) − v sin(yaw)`. The velocity direction is `heading = atan2(vx, v)`. Signed body slip is the wrapped difference `yaw − heading`.
+- Centreline advance uses `ds/dt = v / (1 − curvature × x)` with a safety floor on the denominator. The solver integrates forces in the current road tangent, rotates the resulting velocity into the next tangent and subtracts the road turn from body yaw. Angular wrapping preserves spins. The highway allows forward station progress only.
+- Rendering looks down the local negative Z axis. A positive offset is positive X, and positive driver yaw becomes a negative Three.js Y rotation. The road renderer supplies the local tangent and elevation. The tyre model never consumes a camera matrix.
+
+## What happens on a tick
+
+1. [Assists](../src/physics/assists.js) filter pedals, limit steering rack velocity and apply the selected steering help. Sport reduces steering at speed and gently unwinds the turn on release. An opposite steering input restores available lock as slip builds.
+2. The [drivetrain](../src/physics/drivetrain.js) interpolates engine torque from the RPM table. The launch clutch, turbo response, limiter, gear ratios, final drive, efficiency, engine braking and shift interruption determine wheel torque. A separate input can hold the throttle. The engine has no target cruise speed. Nitro adds torque before the tyre calculation.
+3. [Suspension](../src/physics/suspension.js) uses mass, static axle split, CG height, wheelbase, track, spring frequency and damping to estimate front, rear and side loads. Previous contact acceleration and spring reactions split immediate and delayed load transfer. Crests unload the tyres. Landing adds a decaying load impulse from the preceding vertical closing speed. The game mode owns jump height, flight and impact events.
+4. [Tyres](../src/physics/tires.js) sample each axle’s contact velocity, including yaw rate. Front forces rotate with the steering rack. Lateral force follows a smooth sine/arctangent curve with a peak and sliding region. Longitudinal slip uses two equivalent wheel inertias and an implicit stiffness step. A finite reference speed regularises slip near rest. Surface grip, load, tyre balance and wheelspin set each friction circle. A simplified differential scales usable torque with lateral load imbalance. Service brakes reduce pressure near lock. The handbrake can lock the rear wheels.
+5. The [vehicle](../src/physics/vehicle.js) integrates the moment `a × frontSideForce − b × rearSideForce` over yaw inertia. Here `a` and `b` are the CG distances to the front and rear axles. In flight, tyre forces vanish and yaw momentum remains. Drag, rolling resistance and grade act on translation. Static hold keeps a parked vehicle on a slope. After a spin, the stopped car rotates forward at up to 3 rad/s before driving away.
+
+This is a two-axle approximation. It has no separate wheel-by-wheel differential, independent contact patches, tyre temperature model or reverse gear. The spring model handles body roll and pitch. The road and mode logic still own vertical travel, guardrails and collision recovery.
+
+## Verification
+
+Run `node --test tests/physics.test.js` from the source checkout. The tests cover starts, stops, grip limits, transient transfer, airborne motion, torque split, countersteering, full spins, checkpoint continuity, frame schedules and named tuning presets. They compare repeated tick inputs on the same runtime. Use numerical tolerances for cross-device comparisons.
+
+The [garage bench](../src/physics/bench.js) measures straight-line acceleration, peak speed and stopping distance on a flat dry surface. In a running session inspect `window.highwayReport().physics` for an on-demand [telemetry sample](../src/physics/telemetry.js). Classic returns `null`. Speeds are in m/s, including the equivalent tread speeds `frontWheel` and `rearWheel`. Angles are in radians, yaw rate in rad/s, loads and tyre forces in newtons, engine and axle torque in N·m. The browser’s diagnostic sample is a copy.

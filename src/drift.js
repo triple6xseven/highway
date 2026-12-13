@@ -1,3 +1,5 @@
+import { driveCourse } from './physics/session.js'
+import { settleImpact } from './physics/collision.js'
 import { curvatureAt } from './drift-track.js'
 
 // All angles are radians, positive to the right. The velocity heading and
@@ -130,7 +132,7 @@ export class Drift {
       this.hits++
       p.impactSpeed = p.v
       p.impact = this.impactPeak = impact
-      p.v = Math.max(5, p.v*(.78-.24*impact))
+      p.v = Math.max(this.handling?0:5, p.v*(.78-.24*impact))
       this.resetChain()
     }
     this.cooldown = .62
@@ -140,6 +142,7 @@ export class Drift {
     p.slip *= .24
     p.yaw = p.heading+p.slip
     p.rearGrip = .92
+    if(this.handling)settleImpact(p)
   }
 
   award(dt) {
@@ -148,7 +151,7 @@ export class Drift {
     const sign = Math.sign(p.slip)
     // Reject parking manoeuvres and steering chatter. A committed transfer
     // must pass through neutral and hold the new side before it earns a link.
-    const valid = this.cooldown<=0 && p.v>12 && slip>.145 && Math.abs(p.heading)<.48
+    const valid = (!this.handling||slip<1.17) && this.cooldown<=0 && p.v>12 && slip>.145 && Math.abs(p.heading)<.48
     this.entry = valid ? this.entry+dt : 0
     this.drifting = this.entry>=.10
     if (!this.drifting) {
@@ -178,9 +181,12 @@ export class Drift {
     this.time += dt
     this.cooldown = Math.max(0, this.cooldown-dt)
     p.impact = Math.max(0, p.impact-this.impactPeak*dt/.32)
-    const setup = setups[p.variant] || setups[0]
-    const accel = drive(p, setup, input, dt)
-    turn(p, this.curvature, setup, dt, accel)
+    if(this.handling)driveCourse(this,dt,input)
+    else {
+      const setup = setups[p.variant] || setups[0]
+      const accel = drive(p, setup, input, dt)
+      turn(p, this.curvature, setup, dt, accel)
+    }
     this.curvature = curvatureAt(p.s)
     this.guardrail()
     this.award(dt)

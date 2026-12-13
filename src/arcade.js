@@ -1,3 +1,5 @@
+import { driveArcade } from './physics/session.js'
+import { settleImpact, trafficOverlap } from './physics/collision.js'
 import { arcadeHeight,gravity } from './arcade-track.js'
 
 // Distances and velocities are measured in metres and seconds. Positive x
@@ -121,7 +123,7 @@ function jump(p,dt,ramps,slope,start){
     // Reconnect the tyres to the actual deck when descending onto it.
     for(const ramp of ramps){
       const d=p.s-ramp.s
-      if(d< -ramp.length||start>ramp.s||Math.abs(p.x-ramp.x)>1.677+.84*Math.cos(p.yaw))continue
+      if(d< -ramp.length||start>ramp.s||Math.abs(p.x-ramp.x)>1.677+.84*Math.abs(Math.cos(p.yaw)))continue
       const surface=ramp.height*(1+Math.min(0,d)/ramp.length)
       if(p.airY>surface)continue
       p.airborne=false
@@ -150,7 +152,7 @@ function jump(p,dt,ramps,slope,start){
     const d=p.s-ramp.s
     if(d< -ramp.length||start>ramp.s)continue
     const x=p.x-(d>0?p.vx*dt*d/Math.max(.0001,p.s-start):0)
-    if(Math.abs(x-ramp.x)>1.677+.84*Math.cos(p.yaw))continue
+    if(Math.abs(x-ramp.x)>1.677+.84*Math.abs(Math.cos(p.yaw)))continue
     if(d>=0&&old<=.075)continue
     p.airY=ramp.height*(1+Math.min(0,d)/ramp.length)
     p.airPitch=Math.atan2(ramp.height,ramp.length)*clamp(p.airY/.36,0,1)
@@ -371,13 +373,6 @@ function sharedTraffic(race){
   }
 }
 
-function touches(dx,dz,c,s){
-  // Four separating axes for the rotated player and road-aligned traffic.
-  const a=Math.abs(s)
-  return Math.abs(dx)<.93+.94*c+2.11*a&&Math.abs(dz)<2.06+2.11*c+.94*a&&
-    Math.abs(dx*c-dz*s)<.94+.93*c+2.06*a&&Math.abs(dx*s+dz*c)<2.11+2.06*c+.93*a
-}
-
 export class Arcade {
   constructor(seed=1,variant=0,duel=null){
     this.seed=seed
@@ -555,6 +550,7 @@ export class Arcade {
     p.v*=cause==='rail'?.66:.57
     p.vx=side*Math.min(5,p.v*.32)
     p.nitro=p.boost=p.slip=0
+    if(this.handling)settleImpact(p)
     p.pitchRate=-.49
     p.steer*=.32
     this.combo=this.comboTime=0
@@ -570,18 +566,19 @@ export class Arcade {
     p.invulnerable=Math.max(0,p.invulnerable-dt)
     const start=p.s
     const landings=p.landings
-    const slope=drive(p,dt,input)
+    const slope=this.handling?driveArcade(this,dt,input):drive(p,dt,input)
     this.updateRamps()
     jump(p,dt,this.ramps,slope,start)
     if(this.duel)sharedTraffic(this)
     else moveTraffic(this,dt)
     const c=Math.cos(p.yaw),s=Math.sin(p.yaw)
-    const extent=.94*c+2.11*Math.abs(s)
+    const extent=.94*Math.abs(c)+2.11*Math.abs(s)
     if(Math.abs(p.x)+extent>=16){
       const side=-Math.sign(p.x)
       p.x=-side*(16-extent-.05)
       p.vx=side*Math.min(p.v*.36,2.8+.41*Math.abs(p.vx))
       this.impact(side,'rail')
+      if(this.handling)settleImpact(p)
       p.heading=Math.atan2(p.vx,Math.max(3,p.v))
       p.yaw=p.heading+p.slip
       const limit=16-.94*Math.cos(p.yaw)-2.11*Math.abs(Math.sin(p.yaw))
@@ -596,7 +593,7 @@ export class Arcade {
         if(p.invulnerable)car.passed=true
         else if(p.airY>car.airY+1.2)car.over=true
         else if(car.airY<p.airY+1.2){
-          if(!car.yielding&&touches(dx,dz,c,s)&&(dz> -1.6||p.v>car.v)&&p.v>1){
+          if(!car.yielding&&trafficOverlap(dx,dz,c,s)&&(dz> -1.6||p.v>car.v)&&p.v>1){
             this.impact(dx>0?-1:1,'traffic')
             car.passed=true
             if(this.duel)car.yielding=true
