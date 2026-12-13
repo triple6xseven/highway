@@ -79,6 +79,8 @@
 #roster strong { display:none }
 #roster [data-state=Crashed] em { color:#ff8bae }
 #roster [data-state=Hit] em { color:#ffda69 }
+#roster .packLead span::before {content:'◆';color:#ffdc76;margin-right:5px;font-size:.81em}
+#roster [data-state=Drafting] em {color:var(--mint)}
 #roster [data-state=Parked] em { color:#b6c8ff }
 #roster [data-state=Finished] em { color:var(--mint) }
 #hud.duel #roster .roster-row, #hud.duel #roster #rival {

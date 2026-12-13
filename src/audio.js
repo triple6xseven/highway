@@ -358,6 +358,30 @@ export class Radio {
     envelope(bell.volume, t + 0.10, 0.038, 0.14)
   }
 
+  horn(level=1) {
+    if(!this.g||!this.sfx)return
+    const t=this.ctx.currentTime
+    const gain=this.ctx.createGain()
+    gain.gain.value=0
+    gain.connect(this.g.effects)
+    for(const f of [390,489]){
+      const tone=this.ctx.createOscillator()
+      tone.type='triangle'
+      tone.frequency.setValueAtTime(f,t)
+      tone.frequency.exponentialRampToValueAtTime(f*.982,t+.43)
+      tone.connect(gain)
+      tone.start(t)
+      tone.stop(t+.54)
+      tone.onended=()=>{tone.disconnect();gain.disconnect()}
+    }
+    for(const start of [t,t+.2]){
+      gain.gain.setValueAtTime(0,start)
+      gain.gain.linearRampToValueAtTime(.148*level,start+.012)
+      gain.gain.setValueAtTime(.137*level,start+.094)
+      gain.gain.linearRampToValueAtTime(0,start+.128)
+    }
+  }
+
   crash() {
     if (!this.g || !this.sfx) return
     const t = this.ctx.currentTime

@@ -1,3 +1,5 @@
+import { draft } from './convoy.js'
+import { installMeet } from './meet.js'
 import { startPass,activatePass,passCommand,stepPass,formatTime } from './touge-run.js'
 import { installTouge } from './touge-ui.js'
 import { activateLesson, judgeLesson, startLesson } from './academy.js'
@@ -83,8 +85,16 @@ const academy=installAcademy(saved,save,{leave:home,play:practice,back:lessonsMe
 const passMenu=()=>{race=new Race();flow=0;screenChange('touge')}
 const mountain=installTouge(saved,{launch:(event,direction,ghost)=>begin({slide:true,route:{event,direction,ghost}}),close:home,school:lessonsMenu,menu:passMenu})
 const ghost=createGhost(saved,notify,trial)
+const meet=installMeet({
+  saved,notify,
+  clear(){input.clear();showAssist(false)},
+  signal(type){
+    if(race.match?.convoy)race.match.convoy.action(type)
+    else if(type==='horn')radio.horn()
+  }
+})
 const room=online(saved,{
-  ghost,friends,activeRace:()=>race,
+  ghost,friends,activeRace:()=>race,arrived,horn:level=>radio.horn(level),
   live(open,match,start){
     if(open.host&&race.openLAN&&race.seed===open.id){
       // Attach and detach a guest without touching the host's moving car.
@@ -151,7 +161,7 @@ function sync(){
     button.setAttribute('aria-pressed',String(button.dataset.value===prefs))
     button.disabled=phase==='pause'
   }
-  text(el('handlingInfo'),info[prefs]+(phase==='pause'?' Change in menu settings.':' Race, LAN and ghosts use Classic.'))
+  text(el('handlingInfo'),info[prefs]+(phase==='pause'?' Change in menu settings.':' Race, highway LAN and ghosts use Classic. Tandem uses Sport.'))
   el('analogSettings').hidden=prefs==='classic'
   hud.classList.toggle('analog',analog)
   el('handbrake').hidden=!analog
@@ -244,6 +254,7 @@ function screenChange(next){
   rearTouch=null
   el('warp').hidden=true
   phase=next
+  meet.update(race,false)
   presence.update(next,room.paired)
   if(next==='menu')offerSave()
   academy.show(next,race,models[saved.variant][0])
@@ -340,6 +351,7 @@ function begin({slide=false,match=null,wide=false,ghostRun=false,open=null,start
   nextCheckpoint=8
   if(!route&&!open&&!match&&!ghostRun&&lesson===null)clearRun()
   const rules=open?{...open.rules,seat:open.host?0:1}:ghostRun?{seat:0,traffic:false}:match?{...match.rules,seat:match.seat??(match.host?0:1)}:null
+  if(wide&&rules&&!ghostRun)rules.plaza=true
   race=wide?new Arcade(seed,saved.variant,rules):slide?new Drift(seed,saved.variant):new Race(seed,saved.variant,rules)
   if(match?.tandem)match.setup(race)
   else race.match=match
@@ -511,7 +523,11 @@ rearButton.onlostpointercapture=rearButton.onpointercancel=e=>{
 rearButton.onclick=e=>{if(e.detail===0&&!e.pointerType)setRear(!race.lookBack)}
 rearButton.oncontextmenu=e=>e.preventDefault()
 function catchUp(){
-  if(!playing()||!race.match?.arcade||countdown||!race.catchUp(performance.now()))return
+  if(!playing()||!race.match?.arcade||countdown)return
+  race.match.convoy?.action('catch')
+}
+function arrived(){
+  meet.close()
   setRear(false)
   showAssist(false)
   flow=0
@@ -587,6 +603,10 @@ for(const id of ['music','effects','meter','smooth','sound'])click(id,()=>{
 })
 window.addEventListener('keydown',e=>{
   if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||e.target?.id==='rideMessage')return
+  if(meet.studio){
+    if(e.code==='Escape')meet.back()
+    return
+  }
   if(phase==='room'){
     if(e.code==='Escape')room.leave()
     return
@@ -614,6 +634,7 @@ function hide(){
 window.addEventListener('pagehide',hide)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hide();last=0})
 
+const parked={steer:0,throttle:0,brake:1,handbrake:0,boost:false,nitro:false}
 function run(dt){
   const step=stepSeconds
   const p=race.player
@@ -624,7 +645,7 @@ function run(dt){
     if(countdown||match.paused)return
     if(match.mine?.done){match.update(race,dt,now);return}
   }
-  const state=input.sample(dt,saved.sensitivity)
+  const state=meet.studio?parked:input.sample(dt,saved.sensitivity)
   if(race.lesson&&!activateLesson(race,state))return
   let ticks=clock.add(dt)
   if(ticks<0&&!match&&!race.trial&&(!race.pass||race.pass.event==='practice')){
@@ -716,12 +737,16 @@ function run(dt){
     return
   }
   if(arcade()){
+    if(match&&draft(race,dt,performance.now())){
+      celebrate('Slipstream  ·  Nitro +')
+      radio.pass(2)
+    }
     if(race.score!==score){
       const prize=race.lastMove==='Prism'?'Prism '+race.collectedInSet+'/3':race.lastMove
       celebrate(prize+'  +'+race.lastAward)
       radio.pass(race.lastMove.startsWith('Prism')?race.collectedInSet:0)
     }
-    const target=Math.min(1,race.combo*.2)*Math.min(1,race.comboTime)
+    const target=Math.max(match?.draft&&match.linkTime>=.55?.46:0,Math.min(1,race.combo*.2)*Math.min(1,race.comboTime))
     flow+=(target-flow)*(1-Math.exp(-dt*3))
     const stage=worldAt(p.s,underwater())
     if(zone!==stage){zone=stage;celebrate(worldName(zone))}
@@ -750,6 +775,7 @@ function run(dt){
 function hud(){
   const p=race.player
   const match=race.match,slide=drift(),wide=arcade()
+  meet.update(race,wide&&!race.trial&&!countdown)
   if(race.lesson)academy.render(race,control()==='thumb'&&saved.analog.driftPull)
   roster(race,true,wide,slide)
   if(match?.arcade){
@@ -829,7 +855,7 @@ function animate(now){
   idleTime=0
   if(playing())run(delta)
   const menu=showroom||phase==='settings'||phase==='room'||phase==='academy'||phase==='touge'
-  world.draw(race,menu,saved.view,playing()?dt:showroom?Math.min(.06,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard==='emerald')
+  world.draw(race,menu,saved.view,playing()?dt:showroom?Math.min(.06,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard==='emerald',meet.studio)
   if(playing()){
     hud()
     world.markers(label)
@@ -873,7 +899,7 @@ async function start(){
     setup:race.setup?{name:race.setup.name,preset:race.tune?.preset??'street',grip:race.setup.grip,finalDrive:race.setup.finalDrive}:null,
     metres:race.player.s,x:race.player.x,speed:race.player.v,steer:race.player.steer,flow,air:race.player.airY,jumps:race.player.landings,nitro:race.player.nitro,
     tank:race.player.tank,control:control(),variant:saved.variant,tune:{...saved.tunes[saved.variant]},wet:race.course?0:depthAt(race.player.s,underwater()),world:race.course?'Midnight Touge':worldName(worldAt(race.player.s,underwater())),
-    openLAN:!!race.openLAN,trial:!!race.trial,ghost:!!race.ghost,drivers:race.match?2+(race.match.extras?.length??0):1,
+    meet:!!meet.studio,drafting:!!race.match?.draft&&race.match.linkTime>=.55,convoyAt:Number.isFinite(race.match?.convoy?.roll)?race.match.convoy.roll:null,openLAN:!!race.openLAN,trial:!!race.trial,ghost:!!race.ghost,drivers:race.match?2+(race.match.extras?.length??0):1,
     arcade:arcade(),assisted,track:saved.track,dashboard:saved.dashboard,lookBack:!!race.lookBack,warps:race.warps??0,skipped:race.skipped??0,controlSize:saved.controlSize,arcadeBest:recordStore(saved,race).arcadeBest,prisms:race.prisms,triples:race.triples,
     course:race.course?{id:race.course.id,direction:race.course.direction,event:race.pass?.event,version:race.course.version,section:race.course.section(race.player.s).name,grade:race.course.grade(race.player.s),finished:race.pass?.finished}:null,
     tandem:race.match?.tandem?{...race.match.team,lead:race.match.lead,waiting:race.match.waiting,local:race.match.local,confirmed:race.match.consumed,practice:race.match.practice}:null,

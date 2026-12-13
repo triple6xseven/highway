@@ -70,7 +70,11 @@ For mutual friend requests and ghost exchange, pair directly with the intended d
 
 ### Free Roam
 
-Start at rest across the middle lanes. Two ramps sit 115 m ahead in the central lanes. Every driver can collect the same gold prisms. There is no timer, finish line or hit limit.
+Start at rest across the four illuminated bays of Midnight Car Meet. Traffic uses the outer lanes until the service gate. Tap **Meet** before leaving or **Park** at any stop to inspect your car. A driver stopped within 12 m along the road appears in the car selector. Tap **Group** for the lineup, **Close** for details or drag to orbit. Tap the camera for a clean JPEG. Sharing depends on the device. Horns reach other drivers within 95 m.
+
+Use **Open Free Roam** to let one driver drop into your meet or send an invitation from Wi-Fi LAN before starting a group. **Roll out** on the host sends a three-second cue. Each driver controls their own throttle. The gold diamond in the roster tracks the furthest driver. Follow 6–32 m back at more than 50 km/h on a similar line and pace for a slipstream bonus. Lift off nitro for a faster refill. There are no extra points for staying in formation.
+
+Two ramps sit 115 m ahead in the central lanes. Every driver can collect the same gold prisms. There is no timer, finish line or hit limit.
 
 | Action | Touch | Keyboard | Effect |
 | --- | --- | --- | --- |
@@ -80,7 +84,7 @@ Start at rest across the middle lanes. Two ramps sit 115 m ahead in the central 
 | Check gaps | Tap the drivers icon or a row | Use the on-screen toggle | Switches the list of distances, gaps and **Parked**, **Rolling** or **Hit** states. |
 | Pause | Tap pause | Esc | Stops the entire group. Choose **Resume** or **Lobby**. |
 
-**Catch up** matches the leader’s speed and places you 15–38 m behind them. The game checks other cars and ramps when choosing a lane. You get two seconds of protection. Your points and remaining nitro stay intact. The chain and unfinished prism set reset, Auto turns off and the camera faces forward. The road position changes immediately. Skipped metres and passes add nothing to your driving record or score.
+**Catch up** matches the leader’s speed and places you 15–38 m behind them. The host checks recent positions, traffic and ramps, then reserves a lane for the requesting driver. The guest checks the lane again on arrival. Retry if the gap closes. You get two seconds of protection. Your points and remaining nitro stay intact. The chain and unfinished prism set reset, Auto turns off and the camera faces forward. The road position changes immediately. Skipped metres and passes add nothing to your driving record or score.
 
 **Traffic** and **Collisions** are independent. Traffic uses a shared seed and timeline, including ramps, rear views and detours around parked drivers. Network delay can briefly shift a lane change between screens. Player collisions start disabled. When enabled, the host resolves contact and sends impacts to the affected drivers. A hit costs speed and breaks a chain. A short recovery period limits repeat hits.
 
@@ -153,7 +157,7 @@ For browser tests, follow the [build and preview steps](../README.md#development
 | `node tests/arcade-online.mjs` | Two-driver parking, collision settings, passing and reunion in traffic. |
 | `node tests/open-lan.mjs --lap` | Join a moving host, leave, rejoin, make friends, chat, start a duel and pass a full Free Drift lap. |
 | `node tests/tandem.mjs` | Two real WebRTC peers with a local signalling fixture. Use `--public` for live discovery. |
-| `node tests/crew.mjs` | Four drivers, manual refresh, readiness, looking back, catching up, shared pause and departures. |
+| `node tests/crew.mjs --local` | Four drivers, a car meet, countdown, looking back, host and guest catch-up, shared pause and departures. Omit `--local` for live discovery. |
 | `node tests/social.mjs` | Friends, invitations, saved ghosts, MMR and restoring a missing result after reload. |
 
 These scripts use desktop Chromium processes. Windows Playwright WebKit lacks WebRTC. On physical phones, check iPhone–Android pairing, QR camera access, a cached offline start, motion steering and sustained frame rates. With four phones, confirm that everyone sees the same parked cars, catch-up moves and roster changes. Test reconnecting with the same profiles after closing a room.

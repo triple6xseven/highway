@@ -1,6 +1,6 @@
 import { driveArcade } from './physics/session.js'
 import { settleImpact, trafficOverlap } from './physics/collision.js'
-import { arcadeHeight,gravity } from './arcade-track.js'
+import { arcadeHeight,gravity,belowDeck } from './arcade-track.js'
 
 // Distances and velocities are measured in metres and seconds. Positive x
 // and yaw point right, independently of the bend under the car.
@@ -469,7 +469,7 @@ export class Arcade {
     if(friend.s>=45)return this.regroup(friend,false)
     const p=this.player
     p.s=Math.max(0,friend.s-9)
-    p.x=friend.x>=0?-5.7:5.7
+    p.x=this.duel.plaza&&friend.s<4?(friend.x>=0?-1.9:1.9):friend.x>=0?-5.7:5.7
     p.invulnerable=2
     p.v=friend.v
     this.skipped=p.s
@@ -478,12 +478,22 @@ export class Arcade {
   }
 
   regroup(friend,warp){
-    const p=this.player
-    const from=p.s
+    const slot=this.landing(friend)
+    return !!slot&&this.place(slot,warp)
+  }
+
+  // A separate sweep lets the host choose a bay for any seat without
+  // shifting its own traffic, ramp stream, challenge state or odometer.
+  landing(friend,drivers=this.match.drivers??[],reserved=[],approved=null){
+    if(!this.duel||friend.s<45||friend.s>4e6)return null
+    const probe=new Arcade(this.seed,0,this.duel)
+    const p=probe.player
     p.s=friend.s-22
     p.v=clamp(friend.v,0,84)
-    this.updateRamps()
-    sharedTraffic(this)
+    probe.match={drivers,extras:drivers.slice(1),previous:drivers[0]?.previous}
+    probe.time=this.time
+    probe.updateRamps()
+    sharedTraffic(probe)
     // Prefer a neighbour of the leader's lane with a clear braking distance.
     // A speed-matched rolling start keeps a fast pair together. The protective
     // window covers a late lane change or a vehicle that catches up from behind.
@@ -492,24 +502,33 @@ export class Arcade {
       for(const gap of [22,30,15,38]){
         const s=friend.s-gap
         let score=-Math.abs(Math.abs(lane-friend.x)-3.8)*1.6-Math.abs(22-gap)*.35
-        for(const c of this.traffic){
-          if(Math.abs(c.x-lane)>2.6)continue
+        if(approved&&(Math.abs(approved.s-s)>.01||approved.x!==lane))continue
+        for(const c of probe.traffic){
+          if(belowDeck(c)||Math.abs(c.x-lane)>2.65)continue
           const d=c.s-s
           if(Math.abs(d)<7)score-=1000
           else if(d>0&&d<10+Math.max(0,p.v-c.v)*1.8)score-=75-d*.3
           else if(d<0&&-d<10+Math.max(0,c.v-p.v)*.7)score-=18
         }
-        for(const peer of this.match.drivers??[]){
-          const c=peer.previous?.car
-          if(c&&Math.abs(c.x-lane)<2.7&&Math.abs(c.s-s)<12)score-=1500
+        for(const peer of drivers){
+          const c=peer.previous?.car??peer.remote
+          if(c&&Math.abs(c.x-lane)<3.15&&Math.abs(c.s-s)<12)score-=1500
         }
-        for(const r of this.ramps){
+        for(const other of reserved)if(Math.abs(other.x-lane)<3.15&&Math.abs(other.s-s)<12)score-=1500
+        for(const r of probe.ramps){
           if(r.x===lane&&r.s-s>=-3&&r.s-s<=r.length+5)score-=500
         }
-        if(score>best){best=score;slot={s,x:lane}}
+        if(score>best){best=score;slot={s,x:lane,v:p.v}}
       }
     }
-    Object.assign(p,slot,{airY:0,airV:0,airPitch:0,airborne:false,flight:0,altitude:arcadeHeight(slot.s),
+    return best>-430?slot:null
+  }
+
+  place(slot,warp=true){
+    const p=this.player,from=p.s
+    if(slot.s<=from||!lanes.includes(slot.x)||!Number.isFinite(slot.s)||slot.s>4e6||
+       !Number.isFinite(slot.v)||slot.v<0||slot.v>84)return false
+    Object.assign(p,{s:slot.s,x:slot.x,v:slot.v,airY:0,airV:0,airPitch:0,airborne:false,flight:0,altitude:arcadeHeight(slot.s),
       recovery:.45,impact:0,cause:null,invulnerable:2,vx:0,heading:0,steer:0,slip:0,yaw:0,
       pitch:0,roll:0,rollRate:0,pitchRate:0,brake:0,boost:0,nitro:0,shift:0,gear:1})
     while(p.gear<6&&p.v>gears[p.gear-1])p.gear++
@@ -604,6 +623,7 @@ export class Arcade {
     }
     if(!p.invulnerable&&p.landings>landings)this.award('Jump',125+Math.min(100,75*p.flight))
     for(const car of this.traffic){
+      if(belowDeck(car))continue
       const dz=car.s-p.s
       if(Math.abs(dz)>6)continue
       const dx=car.x-p.x

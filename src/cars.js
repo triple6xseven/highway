@@ -1,3 +1,4 @@
+import { belowDeck } from './arcade-track.js'
 import * as THREE from 'three'
 
 // The models are swept sections in metres. Bake their trim into a single
@@ -993,6 +994,7 @@ export function makeTraffic(scene,sky,at) {
     const end=eco?(rear?240:190):300
     for(let i=0;i<total;i++){
       const car=i<traffic.length?traffic[i]:rearTraffic[i-traffic.length]
+      if(arcade&&belowDeck(car))continue
       const d=car.s-player.s
       const depth=rear?-d:d
       if(depth< -15||depth>=300||depth>end||car.alive===false)continue

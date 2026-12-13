@@ -126,6 +126,13 @@ export function installRoster(hud, saved, save) {
         paint(bots[i], car, car.name, car.s)
       }
     }
+    let front=me
+    for(const entry of entries)if(entry.progress>front.progress)front=entry
+    for(const entry of entries)entry.el.classList.toggle('packLead',!!match&&arcade&&front===entry&&front.progress>9)
+    if(match&&arcade&&match.draft&&match.linkTime>=.55){
+      text(me.state,'Drafting')
+      me.el.dataset.state='Drafting'
+    }
     // Stable tie order. Only change layout when a driver actually overtakes.
     for (const entry of entries) {
       let order = 0

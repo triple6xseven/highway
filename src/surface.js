@@ -55,7 +55,7 @@ const common=`
 
 const roadShader=common+`
   varying float along;
-  uniform float circuit, lapPosition, direction, passRoad;
+  uniform float circuit, lapPosition, direction, passRoad, plaza;
   varying vec2 crossSection;
   varying vec3 local;
   float stripe(float x,float width){
@@ -139,6 +139,25 @@ const roadShader=common+`
       float dash=stripe(mod(s+5.,10.)-5.,1.89);
       float marks=max(stripe(min(a,lane),.072)*dash,stripe(a-7.66-7.6*wide,.08));
       col=mix(col,vec3(.97,.82,.8)+.22*fleck+.16*neon,marks*(.84+.16*wet)*(1.-circuit));
+      if(plaza>.5 && s<28.){
+        // Numbered light bays are painted in stable road coordinates.
+        float rear=1.-smoothstep(3.2,3.8,abs(s));
+        float tile=abs(mod(x,3.8)-1.9);
+        float outer=stripe(tile-1.54,.038)*rear;
+        float bracket=(1.-smoothstep(1.48,1.58,tile))*stripe(abs(s)-3.21,.055)*smoothstep(.42,.51,tile);
+        vec3 hue=mix(vec3(.99,.16,.52),vec3(.16,.91,.93),step(0.,x));
+        vec3 deck=vec3(.069,.061,.14)+.065*fleck+grit.g*.08;
+        float grid=max(stripe(mod(s,2.)-1.,.017),stripe(mod(x,1.9)-.95,.016));
+        deck*=1.-.52*grid;
+        deck+=hue*(.14+.26*wet+.08*fleck)*exp(-abs(tile-1.54)*2.1);
+        deck+=vec3(.75,.31,.48)*(.3+.23*fleck)*exp(-abs(abs(s)-6.)*1.35);
+        deck+=hue*(.64+.27*grain.r)*(bracket+outer);
+        deck+=hue*stripe(abs(s)-10.,.082)*.65;
+        float arrows=stripe(mod(s+tile*.65,3.)-1.5,.115);
+        deck+=arrows*(.21+.53*max(0.,sin(s*.7-clock*2.7)))*hue*
+          smoothstep(5.,6.,s)*(1.-smoothstep(.96,1.01,tile));
+        col=mix(deck,col,smoothstep(12.,28.,abs(s)));
+      }
       if(passRoad>.5){
         // Worn twin amber lines, rumble paint and passing pools of lantern light.
         float blue=exp(-abs(x+.7)*.8)*.16;
@@ -198,7 +217,7 @@ const roadShader=common+`
 export function surface(scene,wasm){
   const u={}
   for(const [name,value] of Object.entries({
-    passRoad:0,wide:0,magic:0,dream:0,finishIn:-200,circuit:0,lapPosition:0,lift:0,detail:0,rough:asphalt(),horizonColor:new T.Vector3(),submerged:0,nitro:0,run:0,resolution:new T.Vector2(),aspect:1,clock:0,horizon:.5,sun:.5,
+    passRoad:0,plaza:0,wide:0,magic:0,dream:0,finishIn:-200,circuit:0,lapPosition:0,lift:0,detail:0,rough:asphalt(),horizonColor:new T.Vector3(),submerged:0,nitro:0,run:0,resolution:new T.Vector2(),aspect:1,clock:0,horizon:.5,sun:.5,
     scale:1,distanceM:0,flow:0,tail:new T.Vector3(),dusk:0,direction:1
   }))u[name]={value}
   const n=wasm.columns(), rows=wasm.rows()

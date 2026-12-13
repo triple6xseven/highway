@@ -112,6 +112,14 @@ Choose **Explore → Touge**. Pick a direction and drive 2.4 km of mountain swit
 
 ![Moon Gate at the top of Midnight Touge](docs/touge.webp)
 
+### Midnight Car Meet
+
+Start Free Roam alone or with friends. Tap **Meet** in the starting bays or **Park** at a roadside stop. Drag to orbit and change the camera height. Switch between nearby cars to see the paint, wheels and factory engine specs. **Group** fits the parked convoy in one frame. Use the camera icon to save or share a photo without the HUD. Tap the horn to say hello.
+
+The host can tap **Roll out** for a shared three-second countdown. Accelerate when you’re ready. Chase the gold diamond in the driver list and hold a close line behind the leader to refill nitro faster.
+
+![A four-car lineup at Midnight Car Meet](docs/meet.webp)
+
 ### Tandem
 
 Choose **Online → Room rules → Tandem**. Tap **Lead** to swap jobs. Lead sets the line and Chase follows about two car lengths back. Match your white angle marker with your partner’s pink diamond and switch sides together for a 160-point bonus. Learn the route in endless practice, then try a 2.4 km team challenge uphill or downhill. [How to drive together](docs/MULTIPLAYER.md#tandem).
@@ -135,6 +143,7 @@ Tap the **drivers icon** or a standings row to hide the list. Tap the icon again
 | Steer | Drag left or right | A / D or ← / → |
 | Add gas | Slide up | W or ↑ |
 | Brake | Slide down gently | S or ↓, also Space on the highway |
+| Inspect parked cars | Tap **Meet** or **Park** and drag the view | Esc to return |
 | Auto in Free Roam, gas lock in Race and Drift | Tap **Auto** or **Gas lock** once. Brake to cancel. | F |
 | Highway nitro | Slide farther up or hold **Nitro** | Shift or N |
 | Drift handbrake | Slide farther down or hold **E-brake** | Space, Shift or N |

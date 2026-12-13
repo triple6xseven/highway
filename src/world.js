@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { makeMeetPlaza } from './meet-plaza.js'
 import { makeTouge } from './touge-scenery.js'
 import { surface } from './surface.js'
 import { coastline } from './coast.js'
@@ -61,7 +62,8 @@ export async function makeWorld(canvas,dash){
   const cityView=scenery(),lifeView=scenery()
   const original=new T.Group(),mountains=new T.Group()
   scene.add(original,mountains)
-  let touge
+  let touge,plaza
+  const centre=new T.Vector3(),eye=new T.Vector3()
   const coast=coastline(original,islands.scene,{u,at:cityView.roadside})
   const prisms=makePrisms(scene,u,at)
   const city=makeArcadeCity(original,u,cityView.sample)
@@ -227,7 +229,7 @@ export async function makeWorld(canvas,dash){
   let lastView='',lastRace
   const startPos=new T.Vector3()
   let startAngle=0,startFov=0,startX=.5,startHorizon=0,startSun=0,launch=false
-  function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false){
+  function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null){
     const p=race.player,s=p.s
     const match=race.match??race.ghost
     const arcade=!menu&&race instanceof Arcade
@@ -237,8 +239,9 @@ export async function makeWorld(canvas,dash){
     const heading=course?course.heading:headingAt
     const grade=course?Math.atan(course.grade(s)):arcade?Math.atan((arcadeHeight(s+1)-arcadeHeight(s-1))*.5):0
     const drifting=!menu&&!arcade&&p.slip!=null
-    rear=arcade&&!!match&&lookBack
-    const fp=!menu&&!rear&&view==='cockpit'
+    const showMeet=arcade&&!race.trial
+    rear=studio?Math.cos(studio.angle)<0:arcade&&!!match&&lookBack
+    const fp=!menu&&!studio&&!rear&&view==='cockpit'
     const nextView=menu?'menu':rear?'rear':view
     const warped=lastRace===race&&lastWarps!==(race.warps||0)
     const changed=lastView!==nextView||warped
@@ -283,6 +286,9 @@ export async function makeWorld(canvas,dash){
     u.tail.value.set(p.x,p.yaw,p.brake)
     u.lift.value=air
     road.update(s,seed,drifting,arcade,rear,course)
+    u.plaza.value=showMeet&&s<230?1:0
+    if(showMeet&&s<40)plaza??=makeMeetPlaza(original,at)
+    plaza?.(showMeet,s,rear,!!studio)
     prisms(race,arcade&&!rear)
     skid(p,dt,wet,!warped&&(drifting||arcade||!!match),eco,reduced)
     if(!course){
@@ -324,7 +330,7 @@ export async function makeWorld(canvas,dash){
       const depth=(car.s-s)*u.direction.value
       const dx=Math.abs(car.x-p.x)
       const overlap=Math.abs(depth)<4.4&&dx<1.9&&Math.abs(car.airY-p.airY)<1.2
-      const behind=arcade&&!fp&&depth< -3.85&&dx<2.06
+      const behind=!studio&&arcade&&!fp&&depth< -3.85&&dx<2.06
       const distant=!echo&&depth>(eco?42:78)
       slot.display.visible=false
       const model=slot.display=distant?bots[i]:slot.model
@@ -401,6 +407,32 @@ export async function makeWorld(canvas,dash){
       targetX=T.MathUtils.lerp(targetX,startX,blend)
       horizon=T.MathUtils.lerp(horizon,startHorizon,blend)
       u.sun.value=T.MathUtils.lerp(u.sun.value,startSun,blend)
+    }
+    if(studio){
+      // Frame the selected parked car in road space. Keep the camera above
+      // the deck when circling the front of a car on an uphill section.
+      const group=studio.wide&&studio.group
+      const vehicle=group||studio.car||p
+      const d=vehicle.s-s
+      at(d,vehicle.x,centre)
+      centre.y+=.71+vehicle.airY
+      const cs=Math.cos(studio.angle),sn=Math.sin(studio.angle)
+      let radius=studio.distance*(portrait?1.37:1)
+      let span=portrait?Math.max(.5,.3/aspect):.355
+      if(group){
+        const width=group.width*Math.abs(cs)+group.depth*Math.abs(sn)
+        const depth=group.width*Math.abs(sn)+group.depth*Math.abs(cs)
+        radius=clamp(2+depth*.5+width/(2*span*aspect),8,16)
+        span=Math.max(span,width/(2*Math.max(3,radius-depth*.5)*aspect))
+      }
+      at(d-cs*radius,clamp(vehicle.x+sn*radius,-15,15),eye)
+      eye.y+=studio.height+vehicle.airY
+      if(studio.wide&&Math.abs(vehicle.x)<8)eye.y=Math.min(eye.y,centre.y+4.25)
+      camera.position.copy(eye)
+      camera.lookAt(centre)
+      camera.fov=2*Math.atan(span)*180/Math.PI
+      horizon=portrait?.5:group?.54:.47
+      u.sun.value=.5-.39*sn
     }
     u.scale.value=Math.max(portrait ? 1.12:1.31,aspect*(1+Math.abs(.5-u.sun.value)*2.1))
     u.horizon.value=1-horizon-Math.tan(camera.rotation.x)*.5/Math.tan(camera.fov*Math.PI/360)

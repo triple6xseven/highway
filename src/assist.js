@@ -1,3 +1,4 @@
+import { belowDeck } from './arcade-track.js'
 import { thumbSteer } from './input.js'
 
 // An assist remembers one lane per live race, never a reference to a past
@@ -8,7 +9,10 @@ const lane=x=>Math.max(0,Math.min(7,Math.round(x/3.8+3.5)))
 const cruise=47
 
 function obstacle(race,index){
-  if(index>=0)return race.traffic[index]
+  if(index>=0){
+    const car=race.traffic[index]
+    return race.ramps&&race.player.crestLoad!==undefined&&belowDeck(car)?null:car
+  }
   const match=race.match
   return (index===-1?match:match.extras[-index-2]).previous?.car
 }
@@ -28,7 +32,7 @@ function plan(race,memory,first){
     let clear=4
     for(let i=first;i<race.traffic.length;i++){
       const car=obstacle(race,i)
-      if(!car)continue
+      if(!car||car.alive===false)continue
       if(car.x<min||car.x>max)continue
       const d=car.s-p.s
       const closing=speed-car.v
@@ -91,7 +95,7 @@ export function assist(race,state,arcade,slide){
   let gas=p.v<cruise
   for(let i=first;i<race.traffic.length;i++){
     const car=obstacle(race,i)
-    if(!car)continue
+    if(!car||car.alive===false)continue
     const d=car.s-p.s
     if(d<0||d>100)continue
     if(Math.abs(car.x-target)>2.15&&Math.abs(car.x-p.x)>2.15)continue

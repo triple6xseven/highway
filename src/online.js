@@ -1,3 +1,4 @@
+import { convoy } from './convoy.js'
 import { Tandem,tandemProtocol } from './tandem.js'
 import { openCard, openVersion, liveSnapshot, validSnapshot } from './open-ride.js'
 import { installSocialRide } from './social-ride.js'
@@ -69,7 +70,7 @@ const markup=`
       <button id="openRoam">Open Free Roam</button>
       <button id="openDrift">Open Free Drift</button>
     </div>
-    <p id="openHint">Drive now · One nearby player can join without approval.</p>
+    <p id="openHint">Drive now · One guest can join. Park in Free Roam and tap Meet.</p>
     <div id="lanControls">
       <div><button id="lanRefresh" aria-label="Refresh nearby rooms"><svg viewBox="0 0 24 24"><path d="M20 5v6h-6M4 19v-6h6M20 11a8 8 0 0 0-15-3m-1 5a8 8 0 0 0 15 3"/></svg></button>
         <span><b id="lanState" role="status"></b><small>Same Wi-Fi · Internet for discovery</small></span></div>
@@ -107,7 +108,7 @@ const markup=`
   <footer><button id="abortLink">Back</button><button id="qrInstead">Hotspot QR</button></footer>
 </div>`
 
-export function online(saved,{save,openGarage,launch,stop,live,activeRace,exit,finish,teamFinish,pause,resume,unlock,available,notify,ghost,friends,paired=()=>{}}){
+export function online(saved,{save,openGarage,launch,stop,live,activeRace,exit,finish,teamFinish,arrived,horn,pause,resume,unlock,available,notify,ghost,friends,paired=()=>{}}){
   document.documentElement.style.setProperty('--portrait','url("'+new URL('./zxc.webp',document.baseURI).href+'")')
   const room=document.createElement('section')
   room.id='room'
@@ -150,6 +151,10 @@ export function online(saved,{save,openGarage,launch,stop,live,activeRace,exit,f
     open=null
     social.reset()
   }
+  function setupConvoy(game){
+    game.convoy=convoy(game,{send,spread,current:activeRace,notify,horn,arrived,
+      direct:(seat,data)=>peer?.multi?privateSend(seat)(data):send(data)})
+  }
   function connectRide(start){
     const game=new Duel(open.id,rules,host,friend,0,send,()=>{},()=>rtt)
     game.openLAN=true
@@ -157,6 +162,7 @@ export function online(saved,{save,openGarage,launch,stop,live,activeRace,exit,f
     game.remoteSeat=host?1:0
     game.drivers=[game]
     game.extras=[]
+    if(game.arcade)setupConvoy(game)
     if(host&&!send(liveSnapshot(open.id,activeRace())))return close('Could not sync this ride.')
     match=game
     live(open,game,start)
@@ -295,7 +301,7 @@ export function online(saved,{save,openGarage,launch,stop,live,activeRace,exit,f
     }
     get('ruleHint').textContent=incompatible()?versionHint():
       tandem?(rules.challenge?'2.4 km or 6 min · Local team score · No MMR.':'Endless practice · Match slides 5–24 m apart.')+(host?' Stock Sport. Tap Lead to swap.':' Stock Sport. Host sets roles.'):
-      arcade?'Eight lanes · Unlimited hits. '+(rules.collisions?'You can bump each other.':'You pass through each other.'):
+      arcade?'Tap Meet while parked. '+(rules.collisions?'You can bump each other.':'You pass through each other.'):
       drift?'Switchback · One lap. Most drift points wins. Wall hits break your chain.':
       (rules.length?'First across the line wins.':'Last car · Outdistance your friend.')+' Cars can pass through each other.'
     get('methods').hidden=connected
@@ -417,6 +423,7 @@ export function online(saved,{save,openGarage,launch,stop,live,activeRace,exit,f
       records.startRide()
       match.records=records
       crew.attach(match,peer)
+      setupConvoy(match)
     }
     launch(match)
   }
@@ -549,6 +556,7 @@ export function online(saved,{save,openGarage,launch,stop,live,activeRace,exit,f
       stop()
       draw()
     }else if(match&&m.id===match.id&&!match.finished){
+      if(m.type==='convoy'){match.convoy?.receive(m,from);return}
       if(crew.route(peer,match,m,from))return
       if(host&&(m.type==='pause'||m.type==='resume'))spread({type:m.type,id:m.id})
       if(m.type==='pause'){match.paused=true;pause(true)}
