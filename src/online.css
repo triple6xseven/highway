@@ -34,7 +34,6 @@
 #room #readyRace,#room #hostRoom {flex:1.55}
 #connectInfo { display:flex;gap:8px;align-items:center;margin-top:10px }
 #room #connectInfo p {margin:0;flex:1}
-#room #pairMode {flex:none;min-height:36px;height:36px;color:#ffd2ed;background:#431946;border-color:#bc499b}
 #room #shortCode {width:33%;letter-spacing:.1em;text-transform:uppercase;text-align:center;border-color:#7bfff5a8;background:#080e25}
 #room #shortCode::placeholder {letter-spacing:.01em;text-transform:none;font-weight:500; color:#b5c3de}
 #quickWait {text-align:center;padding:clamp(12px,4vh,30px)}

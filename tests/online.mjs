@@ -4,8 +4,10 @@ import { mkdir } from 'node:fs/promises'
 
 // Two independent profiles and browser processes, real ICE, real data channel.
 // Import a screenshot just as a guest would. No camera or clipboard access.
-const url=process.argv[2]||'http://127.0.0.1:5183/'
+const url=process.argv.slice(2).find(arg=>!arg.startsWith('--'))||'http://127.0.0.1:5183/'
 const quick=process.argv.includes('--short')
+const lan=process.argv.includes('--lan')
+assert(!(lan&&quick),'Choose one connection method per run')
 const options=process.platform==='win32'?
   {channel:'chromium',args:['--enable-gpu','--use-angle=d3d11']}:
   {args:['--enable-unsafe-swiftshader']}
@@ -13,6 +15,11 @@ await mkdir('.local',{recursive:true})
 const browsers=[],issues=[]
 const shot=(p,name)=>p.screenshot({path:'.local/duel-'+name+'.png',scale:'css'})
 const tap=(p,id)=>p.locator('#'+id).tap()
+// A failed Playwright fill normally includes the whole invite in its call log.
+async function enterInvite(p,id,value){
+  try{await p.locator('#'+id).fill(value)}
+  catch{throw new Error('Could not fill '+id)}
+}
 const report=p=>p.evaluate(()=>highwayReport())
 const stage=(p,name)=>p.waitForFunction(n=>highwayReport().phase===n,name)
 const visible=(p,selector)=>p.locator(selector).waitFor({state:'visible'})
@@ -21,8 +28,8 @@ async function phone(name,width,height){
   browsers.push(b)
   const p=await b.newPage({viewport:{width,height},deviceScaleFactor:3,hasTouch:true})
   p.setDefaultTimeout(25000)
-  p.on('pageerror',e=>issues.push([name,e.message]))
-  p.on('console',m=>{if(m.type()==='error')issues.push([name,m.text().slice(-600)])})
+  p.on('pageerror',()=>issues.push([name,'page error']))
+  p.on('console',m=>{if(m.type()==='error')issues.push([name,'console error'])})
   await p.goto(url)
   await p.waitForFunction(()=>window.highwayReport?.().draws>0)
   await p.evaluate(()=>document.fonts.ready)
@@ -60,26 +67,29 @@ try{
   await customize(host,'next',4,3)
   await tap(host,'stage')
   await tap(host,'traffic')
-  await shot(host,'room')
-  if(quick){
+  if(lan){
+    await tap(host,'lanHost')
+    await guest.locator('#nearbyRooms button').filter({hasText:'Vega'}).tap()
+    await host.locator('#lanRequest').filter({hasText:'Aiko'}).waitFor({state:'visible'})
+    await tap(host,'lanAccept')
+  }else if(quick){
+    await both(p=>tap(p,'methodCode'))
     await tap(host,'hostRoom')
     await host.waitForFunction(()=>document.querySelector('#roomState').textContent.startsWith('Room open'))
     const name=await host.locator('#invite').textContent()
-    assert.match(name,/^[A-Z2-9]{5}$/)
-    await guest.locator('#shortCode').fill(name.toLowerCase())
+    assert.ok(/^[A-Z2-9]{5}$/.test(name),'Expected a five-character invite')
+    await enterInvite(guest,'shortCode',name.toLowerCase())
     await tap(guest,'joinRoom')
   }else{
     await both(p=>tap(p,'pairMode'))
     await Promise.all([tap(host,'hostRoom'),tap(guest,'joinRoom')])
     await visible(host,'#pairQR')
-    await Promise.all([shot(host,'invite'),shot(guest,'join')])
     const qr=await host.locator('#pairQR').screenshot()
     await guest.locator('#pairFile').setInputFiles({name:'room.png',mimeType:'image/png',buffer:qr})
     await visible(guest,'#pairQR')
-    await shot(guest,'reply')
     await tap(host,'readAnswer')
     const text=await guest.locator('#shareCode').inputValue()
-    await host.locator('#pairCode').fill(text.replaceAll('~','~~').replace('~~h,u','\\~h,u'))
+    await enterInvite(host,'pairCode',text.replaceAll('~','~~').replace('~~h,u','\\~h,u'))
     await tap(host,'applyCode')
   }
   await both(p=>visible(p,'#matchActions'))
@@ -93,7 +103,7 @@ try{
   assert.equal(await guest.locator('#traffic b').textContent(),'Off')
   assert.equal(await guest.locator('#lives b').textContent(),'♥ ♥ ♥')
   assert(await guest.locator('#ruleBox').evaluate(el=>el.inert))
-  console.log(quick?'Short code':'QR and text import','direct connection, profiles and rules passed')
+  console.log(lan?'Wi-Fi discovery':quick?'Short code':'QR and text import','direct connection, profiles and rules passed')
   await ready()
   await Promise.all([shot(host,'lobby'),shot(guest,'portrait')])
   await tap(host,'readyRace')
@@ -190,11 +200,11 @@ try{
   await stages('room')
   console.log('One-heart sprint, Moonfall transition and finish passed')
   await tap(guest,'disconnect')
-  await both(p=>visible(p,'#pairActions'))
+  await both(p=>visible(p,lan?'#lanPanel':'#pairActions'))
   await both(p=>tap(p,'quitOnline'))
   await stages('menu')
   assert.deepEqual(issues,[])
-  console.log('Rematch with drift, lobby and disconnect passed',url)
+  console.log('Rematch with drift, lobby and disconnect passed')
 }finally{
   if(issues.length)console.error(issues)
   await Promise.all(browsers.map(b=>b.close()))

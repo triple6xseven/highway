@@ -1,10 +1,12 @@
 import { worldName,nextWorld } from './districts.js'
 import { Peer } from './peer.js'
+import { LanLink } from './lan.js'
 import { QuickLink,normalizeRoom,randomRoom } from './quick-link.js'
 import { pairing } from './pairing.js'
 import { models,paints,rims } from './garage.js'
 import { Duel,profile,matchRules,heroes } from './duel.js'
 import './online.css'
+import './lan.css'
 
 const get=id=>document.getElementById(id)
 const random=()=>crypto.getRandomValues(new Uint32Array(1))[0]
@@ -38,7 +40,20 @@ const markup=`
       <p id="ruleHint"></p>
     </div>
   </div>
-  <div id="connectInfo"><p id="network" role="status"></p><button id="pairMode">Hotspot QR</button></div>
+  <div id="methods" role="group" aria-label="Connect a friend">
+    <button id="methodLan" data-method="lan"><svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0m-11 4a6 6 0 0 1 8 0"/><circle cx="12" cy="20" r="1"/></svg>Wi-Fi LAN</button>
+    <button id="methodCode" data-method="code">Short code</button>
+    <button id="pairMode" data-method="qr">Hotspot QR</button>
+  </div>
+  <div id="lanPanel" hidden>
+    <div id="lanControls">
+      <div><button id="lanRefresh" aria-label="Refresh nearby rooms"><svg viewBox="0 0 24 24"><path d="M20 5v6h-6M4 19v-6h6M20 11a8 8 0 0 0-15-3m-1 5a8 8 0 0 0 15 3"/></svg></button>
+        <span><b id="lanState" role="status"></b><small>Same Wi-Fi · Internet for discovery</small></span></div>
+      <button id="lanHost" class="primary">Create LAN</button>
+    </div>
+    <div id="nearbyRooms" aria-label="Nearby rooms"></div>
+  </div>
+  <div id="connectInfo"><p id="network" role="status"></p></div>
   <footer id="pairActions">
     <input id="shortCode" type="text" aria-label="Room code" placeholder="Code · ZXC" spellcheck="false" autocorrect="off" autocomplete="off" enterkeyhint="go" autocapitalize="characters">
     <button id="joinRoom">Join room</button><button id="hostRoom" class="primary">Create room</button>
@@ -46,6 +61,17 @@ const markup=`
   <footer id="matchActions" hidden><button id="disconnect">Leave room</button><button id="readyRace" class="primary">Ready</button></footer>
 </div>
 <div id="pairArea" hidden></div>
+<div id="lanWait" hidden>
+  <div class="radar"><svg><use href="#i-car"/></svg></div>
+  <small id="lanLabel">Wi-Fi LAN</small>
+  <h2 id="lanTitle" role="status"></h2>
+  <p id="lanHint"></p>
+  <div id="lanRequest" hidden>
+    <div class="nearbyDriver"><i class="pilot"></i><strong></strong><span></span></div>
+    <footer><button id="lanDecline">Decline</button><button class="primary" id="lanAccept">Accept</button></footer>
+  </div>
+  <footer><button id="lanCancel">Back</button><button id="lanQR">Hotspot QR</button></footer>
+</div>
 <div id="quickWait" hidden>
   <small id="roomState" role="status">Creating room…</small>
   <output id="invite"></output>
@@ -65,7 +91,8 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
   get('veil').append(room)
   const nick=get('nick')
   const code=get('shortCode')
-  let quick=navigator.onLine!==false
+  let method=navigator.onLine===false?'qr':'lan'
+  let discovery=null
   nick.value=saved.nick||'Driver '+String(random()%900+100)
   let peer=null,friend=null,host=true,clean=null,ready=false,match=null,inside=false
   let rules=matchRules(saved.rules||{abyss:saved.abyss})
@@ -102,16 +129,19 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
     get('traffic').disabled=!rules.length
     get('ruleHint').textContent=drift?'Switchback · One lap. Most drift points wins. Wall hits break your chain.':
       (rules.length?'First across the line wins.':'Last car · Outdistance your friend.')+' Cars can pass through each other.'
-    get('pairActions').hidden=connected
-    get('pairMode').hidden=connected
-    get('pairMode').textContent=quick?'Hotspot QR':'Short code'
-    code.hidden=!quick
+    get('methods').hidden=connected
+    const lan=method==='lan'
+    for(const b of get('methods').children)b.setAttribute('aria-pressed',String(method===b.dataset.method))
+    get('lanPanel').hidden=connected||!lan
+    get('pairActions').hidden=connected||lan
+    get('connectInfo').hidden=!connected&&lan
+    code.hidden=method!=='code'
     get('matchActions').hidden=!connected
     get('readyRace').disabled=pending!==null||host&&!ready
     get('readyRace').textContent=pending!==null?'Syncing…':host?(ready?'Start duel':'Waiting…'):ready?'Unready':'Ready'
     get('roomCar').disabled=nick.disabled=get('heroes').inert=pending!==null||ready&&!host
-    if(connected)status('Connected · '+(rtt?Math.round(rtt)+' ms · ':'')+(host?(ready?'Rival ready':'Waiting for your rival'):ready?'Waiting for the host':'Tap Ready to race'))
-    else status(quick?'Pick a shared code or leave it blank to create one. Uses PeerJS online.':'Same Wi-Fi or hotspot. Exchange two QR codes without a room service.')
+    if(connected)status((lan?'LAN · ':'Connected · ')+(rtt?Math.round(rtt)+' ms · ':'')+(host?(ready?'Rival ready':'Waiting for your rival'):ready?'Waiting for the host':'Tap Ready to race'))
+    else if(!lan)status(method==='code'?'Pick a shared code or leave it blank to create one. Uses PeerJS online.':'Same Wi-Fi or hotspot. Exchange two QR codes without a room service.')
   }
   function update(){
     saved.nick=nick.value
@@ -129,14 +159,21 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
     send({type:'rules',data:rules,revision:++revision})
     draw()
   }
+  function stopSearch(){
+    discovery?.close()
+    discovery=null
+    get('nearbyRooms').replaceChildren()
+  }
   function teardown(){
+    get('lanWait').hidden=true
     clean?.()
     clean=null
     get('pairArea').hidden=true
     get('quickWait').hidden=true
     get('lobby').hidden=false
   }
-  function close(reason){
+  function close(reason,restart=true){
+    stopSearch()
     clearInterval(timer)
     clearTimeout(alarm)
     pending=null
@@ -151,12 +188,15 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
     rtt=offset=0
     rules=matchRules(saved.rules||{abyss:saved.abyss})
     draw()
-    if(reason)status(reason)
-    if(inGame){stop();if(reason)status(reason)}
+    if(inGame)stop()
+    if(method==='lan'&&inside){
+      if(reason)nearbyStatus(reason)
+      else if(restart)search()
+    }else if(reason)status(reason)
   }
   function leave(){
     if(clean){close();return}
-    close()
+    close(null,false)
     exit()
   }
   function startMatch(id,at){
@@ -240,20 +280,13 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
       else match.receive(m)
     }
   }
-  function pair(asHost){
-    if(peer)return
-    const name=normalizeRoom(code.value)||(asHost&&!code.value.trim()?randomRoom():'')
-    if(quick&&!name){
-      status(/^HW1[AO]\./.test(code.value.trim())?'Long code? Tap Hotspot QR, then Join room.':'Use 3–8 letters or digits. Enter the code the host picked.')
-      code.focus()
-      return
-    }
-    unlock()
-    update()
-    host=asHost
-    const Link=quick?QuickLink:Peer
-    const link=peer=new Link({
-      onMessage:receive,onClose:reason=>close(reason),
+  function makeLink(Link,extra={}){
+    const link=new Link({
+      ...extra,
+      onMessage:receive,onClose:reason=>{
+        if(link===discovery){stopSearch();nearbyStatus(reason)}
+        else if(link===peer)close(reason)
+      },
       onOpen(){
         if(peer!==link)return
         teardown()
@@ -276,8 +309,26 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
         timer=setInterval(check,3000)
       }
     })
+    return link
+  }
+  function hideLobby(){
     get('lobby').hidden=true
     room.scrollTop=0
+  }
+  function pair(asHost){
+    if(peer||method==='lan')return
+    const quick=method==='code'
+    const name=normalizeRoom(code.value)||(asHost&&!code.value.trim()?randomRoom():'')
+    if(quick&&!name){
+      status(/^HW1[AO]\./.test(code.value.trim())?'Long code? Tap Hotspot QR, then Join room.':'Use 3–8 letters or digits. Enter the code the host picked.')
+      code.focus()
+      return
+    }
+    unlock()
+    update()
+    host=asHost
+    const link=peer=makeLink(quick?QuickLink:Peer)
+    hideLobby()
     if(quick){
       code.value=name
       get('quickWait').hidden=false
@@ -294,9 +345,97 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
     get('pairArea').hidden=false
     clean=pairing(get('pairArea'),link,host,()=>close())
   }
-  get('pairMode').onclick=()=>{quick=!quick;draw()}
+  function nearbyStatus(message){
+    get('lanState').textContent=message
+    get('lanPanel').classList.toggle('scanning',!!discovery)
+  }
+  function showDriver(node,who,description){
+    node.querySelector('i').className='pilot p'+who.hero
+    node.querySelector('strong').textContent=who.nick
+    node.querySelector('span').textContent=description
+    node.style.setProperty('--coat',hex(paints[who.paint][1]))
+  }
+  function waitForLan(title,hint){
+    hideLobby()
+    get('lanWait').hidden=false
+    get('lanRequest').hidden=true
+    get('lanTitle').textContent=title
+    get('lanHint').textContent=hint
+    clean=()=>{get('lanWait').hidden=true}
+  }
+  function presentRooms(list){
+    if(!discovery)return
+    nearbyStatus(list.length?list.length===1?'1 nearby room':list.length+' nearby rooms':'Looking for rooms…')
+    const buttons=list.map(({info,join})=>{
+      const who=profile(info.driver)
+      const mode=matchRules(info.rules)
+      const format=mode.length===-1?'Drift':mode.length?mode.length/1000+' km':'Last car'
+      const button=document.createElement('button')
+      button.className='nearbyDriver'
+      button.innerHTML='<i class="pilot"></i><strong></strong><span></span><b>Join ›</b>'
+      showDriver(button,who,format+' · '+worldName(mode.abyss))
+      button.onclick=()=>{
+        if(!discovery||peer)return
+        unlock()
+        update()
+        if(!join(me())){search();return}
+        host=false
+        peer=discovery
+        discovery=null
+        waitForLan('Joining '+who.nick,'Waiting for the driver to accept your request.')
+      }
+      return button
+    })
+    get('nearbyRooms').replaceChildren(...buttons)
+    if(buttons.length&&!room.querySelector('input:focus')){
+      buttons[0].scrollIntoView({block:'nearest'})
+    }
+  }
+  function search(){
+    if(!inside||method!=='lan'||peer||document.hidden)return
+    stopSearch()
+    discovery=makeLink(LanLink,{ready:()=>nearbyStatus('Looking for rooms…'),rooms:presentRooms})
+    nearbyStatus('Finding your network…')
+    discovery.start(false)
+  }
+  function advertise(){
+    if(peer||method!=='lan')return
+    stopSearch()
+    unlock()
+    update()
+    host=true
+    waitForLan('Creating room…','Stay on the same Wi-Fi network as your friend.')
+    const ready=()=>waitForLan('Room open','Ask your friend to open Online → Wi-Fi LAN and tap '+me().nick+'.')
+    peer=makeLink(LanLink,{
+      preview:()=>({driver:me(),rules}),
+      ready,
+      request(data){
+        if(!data){ready();return}
+        const who=profile(data)
+        waitForLan('Join request','Only accept the friend you expect.')
+        const card=get('lanRequest')
+        showDriver(card,who,models[who.variant][0]+' · '+heroes[who.hero])
+        card.hidden=false
+      }
+    })
+    peer.start(true)
+  }
+  function setMethod(next){
+    if(peer)return
+    stopSearch()
+    method=next
+    draw()
+    if(next==='lan')search()
+  }
+  for(const button of get('methods').children)button.onclick=()=>setMethod(button.dataset.method)
+  get('lanHost').onclick=advertise
+  get('lanRefresh').onclick=search
+  get('lanCancel').onclick=()=>close()
+  get('lanAccept').onclick=()=>peer?.accept()
+  get('lanDecline').onclick=()=>peer?.decline()
+  get('lanQR').onclick=()=>{const role=host;close(null,false);setMethod('qr');pair(role)}
   get('abortLink').onclick=()=>close()
-  get('qrInstead').onclick=()=>{const role=host;close();quick=false;pair(role)}
+  get('qrInstead').onclick=get('lanQR').onclick
   code.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();pair(false)}}
   get('hostRoom').onclick=()=>pair(true)
   get('joinRoom').onclick=()=>pair(false)
@@ -323,9 +462,12 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
   }
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){
+      stopSearch()
       if(!host||pending!==null)standDown()
+    }else{
+      lastRx=performance.now()
+      search()
     }
-    else lastRx=performance.now()
   })
   return {
     standDown,
@@ -339,8 +481,13 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
       }
       room.scrollTop=0
       update()
+      if(!discovery)search()
     },
-    show(visible){room.hidden=!visible;inside=visible},
+    show(visible){
+      room.hidden=!visible
+      inside=visible
+      if(!visible)stopSearch()
+    },
     leave,
     setPaused(paused){
       if(!match||match.finished)return

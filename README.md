@@ -8,14 +8,26 @@ Race a friend, weave through traffic with three rivals, drift on Switchback or c
 
 ## Online · Race a friend
 
-1. Open [Highway](https://triple6xseven.github.io/highway/) on both devices and tap **Online**. Pick nicknames, badges and a car in **Garage**. Your paint, rims and stripes travel with you.
-2. The host picks the rules and enters a code like **ZXC** or leaves it blank for a random five-character code. Tap **Create room** and keep the game open.
-3. The guest enters the same code and taps **Join room**. Codes accept 3–8 English letters or digits, ignoring case. Short codes need internet. The first guest can join, so use a fresh code and check the other driver’s name.
-4. The guest taps **Ready** and the host taps **Start duel**. Changing the rules resets readiness. Either player can pause both cars. Choose **Lobby** for a rematch.
+Open [Highway](https://triple6xseven.github.io/highway/) on both devices and tap **Online**. Pick nicknames, badges and a car in **Garage**. Your paint, rims and stripes travel with you.
+
+### Wi-Fi LAN · Automatic discovery
+
+1. Join the same router’s Wi-Fi and keep both games open. **Online** opens on **Wi-Fi LAN** when internet is available.
+2. One player chooses the rules, then taps **Create LAN**. The other player stays in the room list. It refreshes automatically every eight seconds. Tap the circular arrow to refresh immediately.
+3. The guest taps **Join** beside the host’s name. The host checks the guest’s nickname and taps **Accept** or **Decline**. Only accept someone you expect.
+4. Once paired, the guest taps **Ready** and the host taps **Start duel**. Changing the rules resets readiness. Either player can pause both cars. Choose **Lobby** for a rematch.
+
+![Two rooms discovered over Wi-Fi](docs/lan.webp)
+
+Discovery uses internet during setup. It can show up to three rooms, each for two drivers. Searches and unpaired rooms expire after three minutes. Tap refresh or create the room again to resume. Only hosts advertise a driver profile and rules. Joining sends your profile to the selected host for approval.
+
+### Short code
+
+Select **Short code** on both devices. Enter a code like **ZXC** or leave the field blank for a random five-character code, then tap **Create room**. The guest enters the same code and taps **Join room**. Codes accept 3–8 English letters or digits, ignoring case. Short codes need internet. The first guest can join, so use a fresh code and check the other driver’s name.
 
 ### Hotspot QR · Pair without a room service
 
-Connect the devices to the same Wi-Fi or personal hotspot. Cache the game ahead of time if the network has no internet. Select **Hotspot QR** on both devices if you see the short code field.
+Connect the devices to the same Wi-Fi or personal hotspot. Cache the game ahead of time if the network has no internet. Select **Hotspot QR** on both devices. It opens by default if the browser reports that it is offline.
 
 1. The host taps **Create room**. The guest taps **Join room → Scan QR** and scans the host’s screen.
 2. The host taps **Read reply → Scan QR** and scans the guest’s reply. Continue with **Ready** and **Start duel**.
@@ -36,7 +48,9 @@ The host chooses the starting world and one or three lives for highway races. Tr
 
 Keep both games open. Try Safari on iPhone and Chrome on Android. Allow local network access if prompted. If the hotspot isolates devices, switch to another Wi-Fi network and create a fresh room.
 
-GitHub Pages serves the files. Short codes use [PeerJS Cloud](https://peerjs.com/client/getting-started) for room discovery and connection metadata. The signalling link closes once the data channel opens. Both methods send match data directly over WebRTC. When online, Google STUN helps discover addresses. There is no TURN relay. A direct connection depends on the network and browser.
+GitHub Pages serves the files. Wi-Fi LAN and short codes use [PeerJS Cloud](https://peerjs.com/client/getting-started) for signalling. When online, Google STUN helps discover addresses. LAN discovery derives a temporary room prefix from a hash of the shared public IPv4 address or IPv6 network prefix. No network identifier is saved by the game. A shared address does not establish identity. VPNs, separate gateways, network isolation and browser privacy settings can prevent discovery. Try **Short code** to bypass network matching or **Hotspot QR** to bypass the room service.
+
+The LAN list shows rooms only after a direct WebRTC connection using host candidates succeeds. No Wi-Fi name, router login or port scan is needed. The signalling connection closes once paired. All three methods send game data directly over WebRTC. There is no TURN relay.
 
 ## Solo driving
 
@@ -122,10 +136,11 @@ npm run smoke
 npm run smoke -- http://127.0.0.1:5183/ webkit
 node tests/arcade-smoke.mjs
 node tests/online.mjs
-node tests/online.mjs http://127.0.0.1:5183/ --short
+node tests/online.mjs --short
+node tests/online.mjs --lan
 ```
 
-The short-code test uses the public signalling service. Tests cover physics, road continuity, input, save restoration, 132 graphics switches, offline restart and Chromium WebGL recovery. Two desktop Chromium processes test online play. Windows Playwright WebKit lacks WebRTC. Physical iPhone and Android pairing, sensor feel, sustained frame rates and heat still need device tests. Inspect `window.highwayReport()` for live diagnostics.
+The LAN and short-code tests use the public signalling service. Tests cover physics, road continuity, input, save restoration, 132 graphics switches, offline restart and Chromium WebGL recovery. Two desktop Chromium processes test online play. Windows Playwright WebKit lacks WebRTC. Physical iPhone and Android pairing, sensor feel, sustained frame rates and heat still need device tests. Inspect `window.highwayReport()` for live diagnostics.
 
 - [Race](src/race.js), [Arcade](src/arcade.js) and [Drift](src/drift.js) run at 120 Hz independently of rendering. To port the handling, feed the same steering axis and gas, brake and nitro flags to `step(dt, input)`. Read the road-relative pose, slip and suspension state after each tick. Distances are in metres, angles in radians and time in seconds. The tests exercise the simulations without a browser. An Unreal port would need a native implementation and coordinate conversion.
 - Both peers share the course seed, simulate locally and exchange car states. The host resolves the result.

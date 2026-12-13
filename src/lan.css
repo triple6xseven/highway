@@ -1,0 +1,68 @@
+#methods {
+  display:flex;gap:6px;padding:4px;
+  margin-top:14px;background:#0a0926ad;border:1px solid #978ad344;border-radius:13px;
+}
+#room #methods button {
+  min-width:0;gap:6px;min-height:38px;height:40px;padding:0 6px;
+  font-size:14px;color:#dfdbff;background:transparent;border:1px solid transparent;
+}
+#room #methods button[aria-pressed=true] {
+  background:linear-gradient(116deg,#176366bd,#442362);box-shadow:0 0 13px #31ffef1a;
+  color:#89fff0;border-color:#76fff291
+}
+#methods svg,#lanRefresh svg {width:18px!important;height:18px!important}
+#lanControls,#lanControls>div {display:flex;align-items:center;gap:9px}
+#lanControls {justify-content:space-between;margin-top:12px}
+#lanControls>div {min-width:0}
+#room #lanRefresh {border-radius:50%;width:40px;height:40px;flex:none;color:#c5bbf0}
+.scanning #lanRefresh {color:var(--mint)!important;box-shadow:0 0 13px #3fffd733 inset;border-color:#52ffe980!important}
+#lanState {font-size:14px;color:var(--mint)}
+#room #lanControls small {font-size:11px;letter-spacing:.015em;margin:2px 0 0;color:#d4cbeb;text-transform:none}
+#room #lanHost {flex:0 0 37%}
+#nearbyRooms {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),1fr));gap:7px}
+#room .nearbyDriver {
+  margin-top:9px;text-align:left;display:grid;grid-template-columns:auto minmax(0,1fr) auto;
+  background:linear-gradient(110deg,#30184c,#191636 70%,#2f1654);padding:7px 10px;
+  column-gap:9px;border-radius:11px;border:1px solid #ce8cde88;
+  border-left:4px solid var(--coat);min-height:50px;height:auto
+}
+.nearbyDriver i,.nearbyDriver b {align-self:center;grid-row:1 / 3}
+.nearbyDriver b {grid-column:3;color:var(--mint);font-style:italic;letter-spacing:.02em;text-transform:uppercase}
+.nearbyDriver strong,.nearbyDriver span {grid-column:2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;unicode-bidi:isolate}
+.nearbyDriver span {color:#edd3ff;font-size:12px}
+.nearbyDriver strong {font-size:15px}
+#lanWait {text-align:center;max-width:378px;margin:auto;padding:20px 10px}
+#lanWait h2 {font-size:clamp(23px,3.8vw,33px);overflow-wrap:anywhere}
+#lanWait p {overflow-wrap:anywhere}
+#lanWait #lanLabel {font-style:italic;color:var(--mint);letter-spacing:.25em}
+.radar {
+  margin:auto;display:grid;place-items:center;width:90px;aspect-ratio:1;border-radius:50%;
+  border:1px solid #73ffdc9e;background:radial-gradient(circle,#33185e 38%,#dd4ee7a1 40%,#38124877 42%,#9ef 69%,transparent 71%);
+  color:var(--mint);box-shadow:0 0 22px #00d9f445
+}
+.radar svg {width:34px!important;height:34px!important}
+#lanWait:has(#lanRequest:not([hidden])) .radar {display:none}
+#room #lanAccept {color:#06122f}
+@media (orientation:landscape) and (max-height:520px){
+  #methods {margin-top:8px;padding:2px}
+  #room #methods button {height:35px;min-height:35px}
+  #lanControls {margin-top:8px}
+  #room #lanControls small {font-size:10px}
+  #lanWait {padding:4px 6px 6px}
+  .radar {width:65px}
+  #room #lanPanel .nearbyDriver {margin-top:5px}
+}
+@media(max-width:500px){
+  #room #methods button {font-size:12px;padding:0 3px}
+  #methods {gap:3px}
+  #methods svg {width:15px!important}
+  #lanState {font-size:12px}
+  #room #lanHost {font-size:12px;min-width:0;padding:0 5px}
+  #lanControls,#lanControls>div {gap:6px}
+  #room #lanControls small {font-size:10px}
+  #room #lanRefresh {width:36px;height:36px;min-height:36px}
+}
+@media(max-width:380px){
+  #methods svg {display:none}
+  #room #methods button {font-size:11px}
+}
