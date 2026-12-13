@@ -5,7 +5,9 @@ import { curvatureAt } from './drift-track.js'
 const setups = [
   { turn: .88, grip: 20.8, rear: 9.2, recovery: 3.65, top: 39, power: 1 },
   { turn: .95, grip: 21.8, rear: 9.5, recovery: 4.1, top: 38, power: 1.02 },
-  { turn: .84, grip: 20.1, rear: 8.5, recovery: 3.2, top: 40, power: 1.11 }
+  { turn: .84, grip: 20.1, rear: 8.5, recovery: 3.2, top: 40, power: 1.11 },
+  { turn: .81, grip: 24.7, rear: 11.1, recovery: 4.9, top: 36.5, power: 1.21 },
+  { turn: 1.05, grip: 19.5, rear: 7.6, recovery: 2.95, top: 41, power: 1.07 }
 ]
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
 const follow = (x, target, rate, dt) => x + (target - x) * (1 - Math.exp(-rate * dt))

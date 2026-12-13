@@ -64,13 +64,16 @@ pub extern "C" fn rows() -> usize {
 }
 
 #[no_mangle]
-pub extern "C" fn update(s: f64, seed: u32) -> *const f32 {
+pub extern "C" fn update(s: f64, seed: u32, reverse: i32) -> *const f32 {
     let ribbon = unsafe { &mut *DATA.0.get() };
     let p = path(s, seed);
     let a = path(s - 1., seed);
     let b = path(s + 1., seed);
+    // Keep the frame centred at the driver even when the visible 448 m
+    // extend backwards. The side rails and spline both retain their handedness.
+    let direction = if reverse == 0 { 1. } else { -1. };
     for row in 0..ROWS {
-        let d = row as f64 * 2. - 32.;
+        let d = (row as f64 * 2. - 32.) * direction;
         let q = path(s + d, seed);
         let x = (q[0] - p[0] - (b[0] - a[0]) * d * 0.5) as f32;
         let y = (q[1] - p[1] - (b[1] - a[1]) * d * 0.5) as f32;

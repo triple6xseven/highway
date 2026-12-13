@@ -1,0 +1,79 @@
+// Run against the existing dist/ bundle, mounted as it is on GitHub Pages.
+import assert from 'node:assert/strict'
+import { readdir } from 'node:fs/promises'
+import { join, relative, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { chromium } from 'playwright'
+import { preview } from 'vite'
+
+const root = new URL('../', import.meta.url)
+const dist = fileURLToPath(new URL('dist/', root))
+const files = await readdir(dist, {recursive:true, withFileTypes:true})
+const server = await preview({
+  root:fileURLToPath(root), base:'/highway/',
+  preview:{host:'127.0.0.1', port:0, strictPort:true, open:false}
+})
+let browser
+try {
+  const [url] = server.resolvedUrls.local
+  browser = await chromium.launch({
+    args:['--enable-webgl', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--disable-dev-shm-usage']
+  })
+  const context = await browser.newContext({hasTouch:true, viewport:{width:720,height:360}})
+  // Suppress automatic nearby-player discovery during the first local load.
+  await context.addInitScript(() => Object.defineProperty(navigator, 'onLine', {value:false}))
+  await context.route('**/*', route => route.request().url().startsWith(url) ? route.continue() : route.abort())
+  const page = await context.newPage()
+  page.setDefaultTimeout(90000)
+  const errors = []
+  function issue(message) {
+    console.error(message)
+    errors.push(message)
+  }
+  page.on('pageerror', error => issue(error.stack ?? error.message))
+  page.on('console', message => {
+    if (message.type() === 'error') issue(message.text())
+  })
+  page.on('response', response => {
+    if (response.status() >= 400) issue(response.status() + ' ' + response.url())
+  })
+  const ready = () => page.waitForFunction(() => window.highwayReport?.().draws > 0)
+
+  console.log('Loading', url)
+  await page.goto(url)
+  await ready()
+  await page.waitForFunction(async () => (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated')
+  const cached = await page.evaluate(async () => {
+    const {scope} = await navigator.serviceWorker.ready
+    const name = (await caches.keys()).find(key => key.startsWith('highway:' + scope + ':'))
+    if (!name) throw new Error('No Highway cache for ' + scope)
+    const cache = await caches.open(name)
+    return (await cache.keys()).map(request => request.url)
+  })
+  const expected = files.filter(entry => entry.isFile())
+    .map(entry => relative(dist, join(entry.parentPath, entry.name)))
+    .filter(path => path !== 'sw.js')
+    .map(path => new URL(path.split(sep).map(encodeURIComponent).join('/'), url).href)
+  assert.deepEqual(cached.sort(), expected.sort(), 'Incomplete offline cache')
+  console.log('Verified', cached.length, 'cached release assets')
+
+  await context.setOffline(true)
+  const response = await page.reload({waitUntil:'domcontentloaded'})
+  assert(response?.ok() && response.fromServiceWorker(), 'Offline navigation must be served by the PWA')
+  await ready()
+  await page.locator('#arcade').tap()
+  assert.equal(await page.evaluate(() => highwayReport().speed), 0, 'Arcade starts parked')
+  await page.locator('#autoDrive').tap()
+  await page.waitForFunction(() => highwayReport().metres > 10)
+  const frame = await page.evaluate(() => {
+    const gl = document.querySelector('#canvas').getContext('webgl2')
+    return {...highwayReport(), webgl2:!!gl && !gl.isContextLost()}
+  })
+  assert(frame.arcade && frame.phase === 'drive' && frame.assisted && frame.speed > 0, 'Arcade did not accelerate')
+  assert(frame.webgl2 && !frame.lost, 'No active WebGL 2 context')
+  assert(frame.draws > 0 && frame.triangles > 0 && frame.shaders > 0, 'Empty WebGL scene')
+  assert.deepEqual(errors, [])
+  console.log('Offline Arcade running in WebGL 2:', Math.floor(frame.metres), 'm,', frame.draws, 'draws,', frame.triangles, 'triangles')
+} finally {
+  await Promise.all([browser?.close(), server.close()])
+}

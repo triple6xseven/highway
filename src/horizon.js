@@ -131,9 +131,10 @@ export function makeHorizon(scene,u){
     uniforms:u,side:T.DoubleSide,
     vertexShader:vars+`
       varying vec3 vWorld;
+      uniform float direction;
       void main(){
         vec3 p=position;
-        p.z-=204.;
+        p.z-=204.*direction;
         float t=p.z-run;
         p.y=-3.6-55.*wide+sin(t*.58904862+clock*1.54+p.x*.18)*.28
           +sin(t*.19634954+p.x*.45-clock*1.2)*.31;
@@ -192,7 +193,6 @@ export function makeHorizon(scene,u){
           gl_FragColor=sRGBTransferEOTF(vec4(col,1.));
         }`
     }))
-    ridge.position.z=-290+i*47
     ranges.push(ridge)
     scene.add(ridge)
   }
@@ -214,6 +214,9 @@ export function makeHorizon(scene,u){
       .addScaledVector(up,k*u.scale.value*(moon?.086:.046+.24*u.submerged.value))
     sun.scale.setScalar(size*(moon?1:1-.46*u.submerged.value))
     sun.visible=moon||u.submerged.value<.998
-    for(let i=0;i<ranges.length;i++)ranges[i].position.x=sun.position.x*.81+Math.sin(s*.00091+i)*32
+    for(let i=0;i<ranges.length;i++){
+      ranges[i].position.x=sun.position.x*.81+Math.sin(s*.00091+i)*32
+      ranges[i].position.z=(-290+i*47)*u.direction.value
+    }
   }
 }

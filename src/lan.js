@@ -1,5 +1,6 @@
 import { QuickLink } from './quick-link.js'
 import { networkKey } from './network-key.js'
+import { LanParty, maxDrivers, sendPacket as send } from './party.js'
 
 // Signalling only names a small group of Highway rooms. A matching gateway
 // is a hint, never permission to join. Exchange previews over a direct,
@@ -10,10 +11,6 @@ const offline='Discovery needs internet. Use Hotspot QR for offline play.'
 const unavailable='Discovery unavailable. Retry or use Short code or Hotspot QR.'
 const lost='The room closed. Search again to reconnect.'
 const nextId=()=>Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(36)).join('')
-const send=(c,data)=>{
-  if(!c.open)return false
-  try { c.send(JSON.stringify(data));return true } catch {return false}
-}
 
 export class LanLink extends QuickLink {
   constructor(callbacks){
@@ -21,6 +18,42 @@ export class LanLink extends QuickLink {
     this.events=callbacks
     this.connections=new Map()
     this.cancel=new AbortController()
+    this.party=new LanParty()
+    this.lobby=true
+    this.seat=0
+  }
+  get primary(){return this.party.primary}
+  get seats(){return this.party.seats}
+  sendTo(seat,message){
+    if(!this.connected)return false
+    return this.host?this.party.sendTo(seat,message):seat===0&&this.send(message)
+  }
+  broadcast(message,exceptSeat){
+    return !!(this.connected&&this.host&&this.party.broadcast(message,exceptSeat))
+  }
+  // An accepted pair may switch modes in the lobby. Keep the host's
+  // directory connection separate from whether it advertises a room.
+  preview(){
+    if(!this.host||this.closed||!this.lobby)return
+    if(this.connected&&(!this.multi||this.party.size>=maxDrivers))return
+    const info=this.events.preview()
+    const arcade=info.rules?.length===-2&&!!this.events.extraRequest
+    if(this.connected&&!arcade)return
+    return {...info,size:this.party.size,max:arcade?maxDrivers:2}
+  }
+  setLobby(open){
+    this.lobby=!!open
+    this.refreshPreview()
+  }
+  refreshPreview(){
+    if(!this.host||this.closed)return
+    const data=this.preview()
+    if(!data&&this.requested)this.decline()
+    for(const {c,seat} of this.connections.values()){
+      if(seat)continue
+      if(!data)this.drop(c)
+      else if(c.open)send(c,{type:'preview',data})
+    }
   }
   async start(host){
     this.host=host
@@ -60,7 +93,7 @@ export class LanLink extends QuickLink {
     })
     peer.on('disconnected',()=>{if(active())this.fail(unavailable)})
     peer.on('connection',c=>{
-      if(!active()||!this.host||this.connections.size>=6||this.connections.has(c.peer)||
+      if(this.peer!==peer||!this.preview()||this.connections.size>=6+this.party.links.size||this.connections.has(c.peer)||
         c.label!==protocol||c.serialization!=='json'||!c.peer.startsWith(protocol+'-guest-')){
         c.close()
         return
@@ -84,6 +117,14 @@ export class LanLink extends QuickLink {
           }catch{return this.fail(unavailable)}
         }
       }
+      this.rescan=()=>{
+        // Reuse the live connection to the directory. Keep valid cards in
+        // place and retry missing slots without waiting for the next tick.
+        for(const entry of this.connections.values())if(!entry.c.open)this.drop(entry.c)
+        search()
+        clearTimeout(this.manual)
+        this.manual=setTimeout(()=>this.list(),800)
+      }
       search()
       this.refresh=setInterval(search,8000)
     })
@@ -92,10 +133,11 @@ export class LanLink extends QuickLink {
     const entry={c,card:null,timeout:setTimeout(()=>this.drop(c),7300)}
     this.connections.set(c.peer,entry)
     c.on('open',()=>{
-      if(this.closed||this.connected||this.connections.get(c.peer)!==entry)return
+      if(this.closed||this.connections.get(c.peer)!==entry)return
       if(this.host){
         clearTimeout(entry.timeout)
-        send(c,{type:'preview',data:this.events.preview()})
+        const data=this.preview()
+        if(!data||!send(c,{type:'preview',data}))this.drop(c)
       }
     })
     c.on('data',raw=>{
@@ -103,24 +145,35 @@ export class LanLink extends QuickLink {
       let msg
       try{msg=JSON.parse(raw)}catch{return}
       if(!msg||typeof msg!=='object')return
-      if(this.connected){
-        if(this.link===c)this.receive(msg)
+      if(!c.open)return
+      if(this.host&&entry.seat){
+        this.receive(msg,entry.seat)
         return
       }
-      if(!c.open)return
+      if(!this.host&&this.connected){
+        if(this.link===c)this.receive(msg,0)
+        return
+      }
       if(this.host){
         if(msg.type!=='knock'||!msg.data||this.requested===c)return
         if(this.requested){send(c,{type:'busy'});return}
+        if(!this.preview()||(this.connected&&msg.party!==1)){send(c,{type:'deny'});return}
         this.requested=c
+        entry.driver=msg.data
+        entry.multi=msg.party===1&&!!this.events.extraRequest
         clearTimeout(entry.timeout)
         entry.timeout=setTimeout(()=>this.decline(),30000)
-        this.events.request(msg.data)
-      }else if(!this.requested&&msg.type==='preview'&&!entry.card&&msg.data){
+        this.request(msg.data)
+      }else if(!this.requested&&msg.type==='preview'&&msg.data){
         clearTimeout(entry.timeout)
         entry.card=msg.data
         this.list()
       }else if(this.requested===c){
-        if(msg.type==='allow')this.admit(c)
+        if(msg.type==='allow'){
+          this.seat=Number.isInteger(msg.seat)&&msg.seat>=1&&msg.seat<maxDrivers?msg.seat:1
+          this.multi=msg.party===1
+          this.admit(c)
+        }
         if(msg.type==='busy')this.fail('Another driver is joining. Choose a different room.')
         if(msg.type==='deny')this.fail('The host declined or the request timed out.')
       }
@@ -140,35 +193,53 @@ export class LanLink extends QuickLink {
     if(this.host||this.closed||this.requested||this.connected||
       this.connections.get(entry.c.peer)!==entry||!entry.card||!entry.c.open)return false
     this.requested=entry.c
-    if(!send(entry.c,{type:'knock',data:me})){this.requested=null;return false}
+    if(!send(entry.c,{type:'knock',party:1,data:me})){this.requested=null;return false}
     clearTimeout(this.timer)
     this.timer=setTimeout(()=>this.fail('No answer. Choose a room to try again.'),33000)
     return true
   }
+  request(profile){
+    if(this.connected)this.events.extraRequest(profile)
+    else this.events.request(profile)
+  }
   decline(){
-    if(this.closed||!this.host||!this.requested||this.connected)return
+    if(this.closed||!this.host||!this.requested)return
     const c=this.requested
     this.requested=null
     clearTimeout(this.connections.get(c.peer)?.timeout)
     send(c,{type:'deny'})
-    this.events.request(null)
+    this.request(null)
   }
   accept(){
-    if(this.closed||!this.host||!this.requested||this.connected)return
-    const c=this.requested
-    if(send(c,{type:'allow'}))this.admit(c)
-    else this.drop(c)
+    if(this.closed||!this.host||!this.requested)return
+    const c=this.requested,entry=this.connections.get(c.peer)
+    const seat=this.party.free()
+    if(!seat||!this.preview()||(this.connected&&!entry.multi))return this.decline()
+    if(!send(c,{type:'allow',seat,party:entry.multi?1:0}))return this.drop(c)
+    entry.seat=seat
+    this.party.links.set(seat,c)
+    if(!this.connected)this.multi=entry.multi
+    this.admit(c)
   }
   admit(c){
+    const first=!this.connected
     this.connected=true
-    this.link=c
+    if(first)this.link=c
     this.requested=null
     clearTimeout(this.timer)
+    clearTimeout(this.manual)
     clearInterval(this.refresh)
-    clearTimeout(this.connections.get(c.peer).timeout)
-    for(const {c:other} of this.connections.values())if(c!==other)this.drop(other)
-    this.peer.disconnect()
-    this.open()
+    const entry=this.connections.get(c.peer)
+    clearTimeout(entry.timeout)
+    if(!this.host||!this.multi){
+      for(const {c:other} of this.connections.values())if(c!==other)this.drop(other)
+      this.peer.disconnect()
+    }else this.refreshPreview()
+    if(first)this.open()
+    else{
+      this.events.extraRequest(null)
+      this.events.joined(entry.seat,entry.driver)
+    }
   }
   drop(c){
     const entry=this.connections.get(c.peer)
@@ -177,20 +248,30 @@ export class LanLink extends QuickLink {
     clearTimeout(entry.timeout)
     c.close()
     if(this.closed)return
+    if(this.host&&entry.seat){
+      this.party.links.delete(entry.seat)
+      if(!this.primary)return this.fail('Your friend left the room.')
+      this.link=this.party.links.get(this.primary)
+      this.events.left(entry.seat,this.primary)
+      this.refreshPreview()
+      return
+    }
     if(c===this.link)return this.fail('Your friend left the room.')
     if(this.requested===c){
       this.requested=null
       if(!this.host)return this.fail(lost)
-      this.events.request(null)
+      this.request(null)
     }
     if(entry.card)this.list()
   }
   close(){
     if(this.closed)return
     this.cancel.abort()
+    clearTimeout(this.manual)
     clearInterval(this.refresh)
     const entries=[...this.connections.values()]
     this.connections.clear()
+    this.party.links.clear()
     super.close()
     for(const entry of entries){
       clearTimeout(entry.timeout)

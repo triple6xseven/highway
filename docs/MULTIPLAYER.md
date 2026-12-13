@@ -1,0 +1,134 @@
+# Multiplayer guide · v6
+
+[Play Highway](https://triple6xseven.github.io/highway/) · [All controls](../README.md#controls) · [Verification](#verification)
+
+Use the same build on every device. For an installed PWA, open it online, let the update download, close every Highway window and reopen. Keep the game in front while connecting and driving. Use separate browser profiles for different drivers.
+
+## Choose a connection
+
+| Method in Online | Drivers, including host | What you need |
+| --- | --- | --- |
+| **Wi-Fi LAN** | 2–4 in Arcade, 2 in a duel | Shared Wi-Fi, internet for discovery and a direct WebRTC connection to the host. |
+| **Short code** | 2 | Internet for setup and a working direct connection. Useful when the room list is empty. |
+| **Hotspot QR** | 2 | A local connection between the phones. Cache the game ahead of time to play offline. |
+| **Ghost · 1 km** | 1 | A local replay or a first attempt. You can run it outside a live room. |
+
+### Wi-Fi LAN
+
+1. Open **Online → Wi-Fi LAN**. Pick a nickname of up to 14 characters, a hero and a garage setup. Players see your name, badge, model, paint, rims and stripes.
+2. The host chooses the game format and world, then taps **Create LAN**. Choose **Arcade** to admit more than one guest. The card shows seats in use, including the host, plus traffic and player collision settings.
+3. Each guest taps the host’s room. The host accepts or declines **one request at a time**. Check the nickname before admitting anyone. A pending request expires after 30 seconds. If another guest is joining, refresh and try again after approval.
+4. When everyone is in, guests tap **Ready**. A lit button means at least one guest is ready. The host waits for **1/1**, **2/2** or **3/3**, then taps **Start ride** or **Start duel**. A guest can tap **Unready** before the start. Reconfirm after changes to the rules or guest list.
+
+The browser checks up to three room slots every eight seconds. Tap the circular arrow to retry immediately. An idle search or a room with no accepted guests expires after three minutes. Refresh a paused search or create a fresh room. Admissions close at the start of a ride. Return to the lobby to admit more drivers. Competitive modes are available when only one guest remains.
+
+### Short code
+
+Choose **Short code** on both devices. Enter a shared code such as **ZXC** or leave the host field blank to generate five characters. The host taps **Create room** and the guest enters the code and taps **Join room**. Codes accept 3–8 English letters or digits and ignore case. An unclaimed code expires after three minutes. Share it privately. The first guest connects without a separate approval step. Leave if you see an unexpected name.
+
+### Hotspot QR
+
+1. Connect the phones to the same Wi-Fi or personal hotspot. Open **Online → Hotspot QR**. This method opens by default if the browser reports that it is offline.
+2. The host taps **Create room**. The guest taps **Join room → Scan QR** and scans the host’s screen.
+3. The host taps **Read reply → Scan QR** and scans the guest’s reply. Keep the original room open until connected.
+
+Use **Photo** to read a screenshot. For text, use **Copy** on one device, paste on the other and tap **Use code**. The guest reads the `HW1O.` offer. The host reads the matching `HW1A.` answer. Paste these in Hotspot QR. The reader accepts line breaks, doubled tildes and escaped separators. Codes contain connection details and expire. Share them only with the intended driver. Camera frames are processed locally.
+
+## Friends and nearby players
+
+A green **online** count shows other reachable game sessions in the foreground on the main menu or in unpaired Wi-Fi LAN screens. It excludes your own session. Other tabs can count separately. The number can fall when a driver connects to a room, starts solo play or locks the phone. It covers up to eight nearby links. The driving limit is four.
+
+- **Make friends.** Pair in a two-driver lobby. Tap **+ Add friend** and ask the other driver to tap **Accept friend**. Both profiles save the relationship. Each list holds up to 64 friends.
+- **Invite.** Open **Online → Wi-Fi LAN** on both devices. Choose the rules before tapping **Invite** beside an available friend. This opens a room. Your friend taps **Accept invite** within a minute, then you approve the join request. An invite helps locate the room. Other nearby drivers can still request admission.
+- **Remove.** Tap **×** beside the friend, then **Remove?** to confirm locally. This leaves saved records and replays intact.
+
+For mutual friend requests and ghost exchange, pair directly with the intended driver. In a larger lobby the host’s first active guest is the primary partner. Other guests can join the ride and sync their own stats with the host. There is no guest-to-guest friends list exchange, global account, remote invite inbox or background notification service.
+
+## Driving together
+
+### Arcade
+
+Start at rest across the middle lanes. Two ramps sit 115 m ahead in the central lanes. Every driver can collect the same gold prisms. There is no timer, finish line or hit limit.
+
+| Action | Touch | Keyboard | Effect |
+| --- | --- | --- | --- |
+| Wait for a friend | Slide down to a stop, then release | Hold S or ↓, then release | Cancels Auto. Everyone else keeps driving. |
+| Check behind | Tap the mirror to toggle, or hold for a glance | R to toggle | Shows approaching players and traffic. Switching camera faces forward. |
+| Rejoin | Tap **Catch up** | T | Appears when the furthest driver with a fresh position is at least 160 m ahead. |
+| Check gaps | Tap the drivers icon or a row | Use the on-screen toggle | Switches the list of distances, gaps and **Parked**, **Rolling** or **Hit** states. |
+| Pause | Tap pause | Esc | Stops the entire group. Choose **Resume** or **Lobby**. |
+
+**Catch up** matches the leader’s speed and places you 15–38 m behind them. The game checks other cars and ramps when choosing a lane. You get two seconds of protection. Your points and remaining nitro stay intact. The chain and unfinished prism set reset, Auto turns off and the camera faces forward. The road position changes immediately. Skipped metres and passes add nothing to your driving record or score.
+
+**Traffic** and **Collisions** are independent. Traffic uses a shared seed and timeline, including ramps, rear views and detours around parked drivers. Network delay can briefly shift a lane change between screens. Player collisions start disabled. When enabled, the host resolves contact and sends impacts to the affected drivers. A hit costs speed and breaks a chain. A short recovery period limits repeat hits.
+
+Anyone can return the group to the lobby. If one guest leaves during a group ride, the remaining drivers return to the lobby and ready up again. Losing the host or the last guest closes the room. Create a new room to reconnect. Online rides do not replace the solo checkpoint.
+
+### Competitive duels
+
+- **1 km** and **3 km** use finish time. If both cars crash out, distance decides. The host can turn traffic off.
+- **Last car** requires traffic. Outdistance the other driver to win.
+- **Drift** compares points after both drivers complete one lap of Switchback. Wall hits break a chain.
+
+In highway duels the host selects one or three lives. A hit consumes a heart. Surviving cars flash during two seconds of protection. Players pass through each other in all competitive modes.
+
+## Ghost sprint and local rankings
+
+Open **Online → Ghost · 1 km** before joining a room. Tap **Start sprint** to set a time or select an entry and choose **Race ghost** or **Race your best**. The first entry is the current local leader. The clock starts on movement. Every attempt uses the same eight-lane Arcade course without traffic or Auto. The HUD shows the time and gap. At the finish, **Try again** repeats the attempt and **Lobby** takes you back.
+
+A browser profile keeps its own fastest run and the fastest 24 other drivers, one result per driver. Connecting directly in a two-player lobby automatically shares your personal best, including its recorded route and car appearance. This can happen before a friend request. The game does not forward the rest of the board. Reconnect to exchange improvements. You can challenge saved replays after disconnecting. First place is local to this collection.
+
+## Shared records and MMR
+
+Tap the trophy with your rating in **Online**. Completed duels count towards `max(0, 1000 + 20 × (wins − losses))`. Draws, unfinished duels, Arcade and ghost runs leave the rating unchanged. Ratings are for friendly competition. There is no central ranking or independent result verification.
+
+Each host–guest pair keeps both drivers’ wins, draws, ride count, metres driven, best Arcade score, jumps and hits. In a group the host stores a separate history for each guest. Guests see their history with the host. On reconnect, each side shares that pair’s counters and aggregate wins and losses elsewhere for rating display. For each shared counter the larger saved value wins, so reopening a lobby does not add a win or kilometre twice.
+
+Nicknames can change without losing history. Identity comes from a random ID in the browser profile. Clearing site data, switching browsers or opening a new private session can create a different ID. Reconnect using the original profiles to repair a stale copy. If the browser blocks storage, changes can last only for the current session.
+
+## Connection problems
+
+| Symptom | What to try |
+| --- | --- |
+| No rooms or nearby players | Keep the games in front on the same Wi-Fi. Allow local network access if prompted. Check internet access and tap the circular arrow. VPNs, separate gateways and browser privacy settings can change discovery. Try **Short code** for two drivers. |
+| A room appears but you cannot join | Wait for a pending request to finish. Check that the host is in the lobby with a free seat. For a third or fourth driver, choose **Arcade** over **Wi-Fi LAN** and update every device. |
+| Rooms are unavailable offline | Cache the current build on both phones beforehand. Pair using **Hotspot QR**. |
+| QR codes scan but the link fails | Start a fresh exchange. Use Safari on iPhone or Chrome on Android. If the access point isolates clients, try another Wi-Fi network. |
+| A friend is offline | Both players should open **Wi-Fi LAN** outside a paired room. Check the browser profiles used to add each other. Pair again if necessary. |
+| The catch-up button disappears | Check that you are in a live Arcade ride, the leader is at least 160 m ahead and their position is still updating. |
+
+## Implementation and compatibility
+
+GitHub Pages serves the build. Discovery uses PeerJS Cloud for signalling. Google STUN helps derive a temporary hash from a public IPv4 address or IPv6 /64 network. A matching hash helps games find each other. It cannot prove identity or proximity. The game does not save the network key. The game menu can start this lookup before a player opens Online.
+
+LAN and presence data channels use WebRTC without configured ICE servers. The LAN host keeps its signalling connection so others can find a joinable lobby. Short-code connections use STUN and disconnect from signalling once paired. Hotspot QR exchanges connection details directly and uses STUN only when the browser reports an online connection. No method uses a TURN relay. A direct path to the host is required.
+
+The [host](../src/online.js) admits each guest, assigns a seat and waits for every guest to acknowledge the current rules and match before the countdown. [Crew](../src/crew.js) forwards guest positions through the host using the sender’s assigned seat. Clients run physics at 120 Hz and normally send a car state every 40 ms. The host resolves duel results and optional Arcade contact. Clients generate traffic locally and adjust timing against the host. A delayed packet can briefly change a remote pose or traffic path.
+
+The v6 feature set uses several independent version identifiers. These are useful when inspecting cached clients.
+
+| Feature | Identifier |
+| --- | --- |
+| [LAN discovery](../src/lan.js) and [party](../src/party.js) | `hw-lan-v1`, with `party: 1` for multi-guest support |
+| [Nearby presence](../src/presence.js) | `hw-live-v1` |
+| [Short code](../src/quick-link.js) | `hw-afterglow-2` |
+| [QR and manual exchange](../src/peer.js) | `highway-v1`, `HW1O.` and `HW1A.` |
+| [Friends](../src/friends.js) and [records](../src/records.js) | `highway.afterglow.v1.friends` and `highway.afterglow.v1.duos` |
+| [Ghost sprint](../src/ghost.js) | Format 1, seed 314159, up to 480 samples of 9 bytes per replay |
+
+## Verification
+
+Run `npm test` from the project root for deterministic checks. The suite covers traffic continuity, contact, catch-up accounting, presence, party seats, records, ghost packing and replay validation.
+
+For browser tests, follow the [build and preview steps](../README.md#development). Run these commands separately against the preview at `http://127.0.0.1:5183/`. Keep other Highway sessions on the same gateway closed for the exact nearby count in the social test. LAN, short codes and nearby presence use live discovery services.
+
+| Command | Coverage |
+| --- | --- |
+| `node tests/online.mjs` | Two Chromium profiles exchange QR screenshots and run a duel. |
+| `node tests/online.mjs --short` | Pairing through a short code. |
+| `node tests/online.mjs --lan` | Discovery, host approval and a duel. |
+| `node tests/arcade-online.mjs` | Two-driver parking, collision settings, passing and reunion in traffic. |
+| `node tests/crew.mjs` | Four drivers, manual refresh, readiness, looking back, catching up, shared pause and departures. |
+| `node tests/social.mjs` | Friends, invitations, saved ghosts, MMR and restoring a missing result after reload. |
+
+These scripts use desktop Chromium processes. Windows Playwright WebKit lacks WebRTC. On physical phones, check iPhone–Android pairing, QR camera access, a cached offline start, motion steering and sustained frame rates. With four phones, confirm that everyone sees the same parked cars, catch-up moves and roster changes. Test reconnecting with the same profiles after closing a room.

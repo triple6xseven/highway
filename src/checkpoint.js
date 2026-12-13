@@ -1,6 +1,6 @@
 import { Race } from './race.js'
 import { Drift } from './drift.js'
-import { Arcade } from './arcade.js'
+import { Arcade,builds } from './arcade.js'
 
 const version = 1
 const limit = 65536
@@ -57,7 +57,7 @@ function validateShape(data, model) {
 
 function validateDriver(car, arcade = false) {
   requireValid(car.s >= 0 && Math.abs(car.x) <= (arcade ? 16 : 9) && car.v >= 0 && car.v <= 85 &&
-    integer(car.variant, 0, 2) && integer(car.gear, 1, 6) && car.tank >= 0 && car.tank <= 1 &&
+    integer(car.variant, 0, builds.length-1) && integer(car.gear, 1, 6) && car.tank >= 0 && car.tank <= 1 &&
     (arcade ? car.alive && car.cause !== 'rival' : car.alive === (car.cause === null)))
 }
 

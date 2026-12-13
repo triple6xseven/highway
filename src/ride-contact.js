@@ -102,3 +102,41 @@ export class RideContact {
     apply(race,hit.host)
   }
 }
+
+// Resolve every pair once in a 3–4 driver free ride. The sequence for each
+// guest is independent, so two simultaneous hits cannot overwrite one another.
+export class CrewContact {
+  count=0
+  sequence=[0,0,0,0]
+  last=[-Infinity,-Infinity,-Infinity,-Infinity]
+  constructor(sendTo){this.sendTo=sendTo}
+  step(race,match,now){
+    const time=race.time
+    const drivers=match.drivers
+    for(let i=-1;i<drivers.length-1;i++){
+      const left=drivers[i]
+      const a=i<0?race.player:left.previous?.car
+      const sa=i<0?0:left.remoteSeat
+      if(!a||a.invulnerable||time-this.last[sa]<1.48)continue
+      if(left&&(now-left.lastReceived>230||Math.abs(time-left.previous.time*.001)>.33))continue
+      for(let j=i+1;j<drivers.length;j++){
+        const right=drivers[j],b=right.previous?.car,sb=right.remoteSeat
+        if(!b||b.invulnerable||time-this.last[sb]<1.48||now-right.lastReceived>230)continue
+        const lag=time-right.previous.time*.001
+        if(Math.abs(lag)>.33)continue
+        const dt=left?clamp(time-left.previous.time*.001,0,.115):0
+        if(Math.abs(a.s+a.v*dt-b.s-b.v*clamp(lag,0,.115))>5)continue
+        const pose=dt?{...a,s:a.s+a.v*dt,x:a.x+a.vx*dt,airY:predictLift(a,dt)}:a
+        const hit=contact(pose,b,clamp(lag,0,.115))
+        if(!hit)continue
+        const send=(seat,impulse)=>this.sendTo(seat,{type:'bump',id:match.id,
+          time:Math.round(time*1000),seq:++this.sequence[seat],...impulse})
+        if(!send(sb,hit.guest))continue
+        if(sa)send(sa,hit.host)
+        else {apply(race,hit.host);this.count++}
+        this.last[sa]=this.last[sb]=time
+        break
+      }
+    }
+  }
+}

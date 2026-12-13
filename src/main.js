@@ -15,7 +15,13 @@ import { assist } from './assist.js'
 import { installViewport } from './viewport.js'
 import { installRoster } from './roster.js'
 import { checkpoint,restoreCheckpoint } from './checkpoint.js'
+import { installFriends } from './friends.js'
+import { createGhost } from './ghost.js'
+import './ghost.css'
+import { installPresence } from './presence.js'
 import './arcade.css'
+import './presence.css'
+import './ride.css'
 
 installViewport()
 const el=id=>document.getElementById(id)
@@ -25,7 +31,7 @@ const distance=s=>Math.floor(s).toLocaleString('en-US')+' m'
 const prefKey='highway.afterglow.v1'
 const coarse=matchMedia('(pointer:coarse)').matches
 const runKey=prefKey+'.checkpoint'
-const saved={best:0,driftBest:0,arcadeBest:0,track:'classic',controlSize:120,quality:'auto',view:'chase',smooth:matchMedia('(prefers-reduced-motion: reduce)').matches,
+const saved={best:0,driftBest:0,arcadeBest:0,track:'classic',dashboard:'classic',controlSize:120,quality:'auto',view:'chase',smooth:matchMedia('(prefers-reduced-motion: reduce)').matches,
   variant:0,abyss:false,control:'thumb',meter:false,music:true,effects:true,sensitivity:100}
 try { Object.assign(saved,JSON.parse(localStorage.getItem(prefKey)||'{}')) }catch{}
 function save(){try{localStorage.setItem(prefKey,JSON.stringify(saved))}catch{}}
@@ -53,11 +59,18 @@ function restoreMotion(){
 }
 const hearts=installHearts(el('hud'))
 let garageFromRoom=false,lastHits=0,lastLink=0,lap=0,countdown=0
+const friends=installFriends(saved,{notify,create:()=>room.hostInvite(),join:token=>room.joinInvite(token)})
+const trial=()=>begin(false,null,true,true)
+const ghost=createGhost(saved,notify,trial)
 const room=online(saved,{
-  save,openGarage(){garageFromRoom=true;screenChange('garage')},
+  ghost,friends,
+  save,paired:connected=>presence.update(phase,connected),openGarage(){garageFromRoom=true;screenChange('garage')},
   launch(match){begin(match.drift,match,match.arcade)},stop:toRoom,exit:home,finish:duelResults,
   pause,resume,unlock(){radio.unlock();restoreMotion()},available:()=>!!world&&!lost&&!document.hidden,notify
 })
+ghost.install()
+const presence=installPresence(friends)
+presence.update(phase)
 const underwater=()=>race.match?.rules.abyss??saved.abyss
 const workshop=garage(saved,(...args)=>{world?.customize(...args);save()})
 const meter=el('nitro').querySelector('em')
@@ -80,7 +93,7 @@ function showAssist(on){
   text(button.lastElementChild,on?'On':'Off')
 }
 function toggleAssist(){
-  if(!playing())return
+  if(!playing()||race.trial)return
   showAssist(!assisted)
   celebrate(assisted?(arcade()?'Auto drive':'Gas locked'):'Manual')
 }
@@ -106,7 +119,9 @@ function sync(){
     text(el('rival').querySelector('span'),match.friend.nick)
   }
   roster(race,playing(),wide,slide)
-  text(label[0],match?.friend.nick??'Nova')
+  text(label[0],match?.friend.nick??race.ghost?.friend.nick??'Nova')
+  el('autoDrive').hidden=!!race.trial
+  for(let i=1;i<=2;i++)text(label[i],match?.extras?.[i-1]?.friend.nick??(i===1?'Kiro':'Sol'))
   text(el('distance').previousElementSibling,slide?'Score':'Distance')
   text(el('rank').previousElementSibling,slide?'Lap':wide?'Score':match?'Goal':'Place')
   text(el('flow').querySelector('span'),slide?'Drift':wide?'Chain':'Flow')
@@ -114,19 +129,19 @@ function sync(){
   text(el('thumbGuide').lastElementChild,slide?'↓ E-brake':'↓ Brake')
   text(el('nitro').querySelector('strong'),slide?'E-brake':'Nitro')
   el('nitro').setAttribute('aria-label',slide?'Hold handbrake':'Hold for nitro')
-  text(el('home'),match?'Lobby':'Save & exit')
+  text(el('home'),match||race.trial?'Lobby':'Save & exit')
   text(el('retry'),match?'Lobby':'Race again')
   text(el('back'),match?'Leave room':'Menu')
   el('restart').hidden=!(slide||wide)||!!match
   el('driftSummary').hidden=!(slide||wide)
   if(wide)text(el('driftSummary'),'Arcade · Best '+number(saved.arcadeBest)+' pts · Hits '+race.hits+' · Prisms '+race.prisms+' · Top chain '+race.bestCombo)
   if(slide)text(el('driftSummary'),'Switchback · '+number(race.score)+' pts · Best chain '+number(Math.max(race.bestChain,saved.driftBest)))
-  text(el('objective'),wide&&match?
-    'Ride together for as long as you like. Brake to park and wait. Pause stops both drivers. Player collisions are '+(match.rules.collisions?'on.':'off.'):wide?'Collect three gold prisms to refill nitro. Link jumps and close passes within 5s. Hits break your chain. Auto steers and drives. Brake to cancel.':slide?'Switchback · Turn in and tap the handbrake. Add gas to hold the slide. Countersteer to catch it. Wall hits break your chain.':
+  text(el('objective'),race.trial?'Ghost sprint · Reach 1 km. The clock starts when you move. Auto is disabled.':wide&&match?
+    'Brake to wait. Pause stops the group. Tap the mirror (R) to look back. Catch up (T) appears 160 m behind. Player collisions are '+(match.rules.collisions?'on.':'off.'):wide?'Collect three gold prisms to refill nitro. Link jumps and close passes within 5s. Hits break your chain. Auto steers and drives. Brake to cancel.':slide?'Switchback · Turn in and tap the handbrake. Add gas to hold the slide. Countersteer to catch it. Wall hits break your chain.':
     match?'Outdistance your friend. Your cars can pass through each other. Pausing stops both cars.':'Race three rivals or pick Arcade for eight lanes, hills and unlimited hits. Tap the drivers to hide the standings.')
   text(el('best'),distance(saved.best))
   for(const id of ['music','effects','smooth','meter'])el(id).setAttribute('aria-pressed',String(saved[id]))
-  for(const id of ['quality','controls','track']){
+  for(const id of ['quality','controls','track','dashboard']){
     for(const button of el(id).children){
       const value=id==='controls'?control():saved[id]
       button.setAttribute('aria-pressed',String(button.dataset.value===value))
@@ -143,7 +158,8 @@ function sync(){
   el('steering').querySelector('use').setAttribute('href',control()==='motion'?'#i-phone':'#i-wheel')
   el('sound').querySelector('use').setAttribute('href',saved.music||saved.effects?'#i-sound':'#i-muted')
   el('sound').setAttribute('aria-label',saved.music||saved.effects?'Mute sound':'Enable sound')
-  el('speed').hidden=saved.view==='cockpit'
+  el('rear').hidden=!match?.arcade
+  el('speed').hidden=saved.view==='cockpit'&&!race.lookBack
   fps.hidden=!saved.meter||!playing()
   const guide=control()==='motion'?'Tilt to steer. Hold Nitro to boost. Tap Recenter to reset tilt.':
     control()==='thumb'?'Drag anywhere to steer. Slide up for gas, higher for nitro, down to brake. Lift to settle into the nearest lane.':
@@ -156,7 +172,11 @@ function sync(){
   radio.set(saved.music,saved.effects)
 }
 function screenChange(next){
+  setRear(false)
+  rearTouch=null
+  el('warp').hidden=true
   phase=next
+  presence.update(next,room.paired)
   if(next==='menu')offerSave()
   room.show(next==='room')
   input.clear()
@@ -189,7 +209,7 @@ function clearRun(){
   try{localStorage.removeItem(runKey)}catch{}
 }
 function storeRun(){
-  if(race.match||!race.player.alive)return
+  if(race.match||race.trial||!race.player.alive)return
   const json=checkpoint(race,{flow,combo,sincePass,recordAtStart,abyss:saved.abyss})
   if(json)try{localStorage.setItem(runKey,json);return}catch{}
   notify('Run could not be saved. Check device storage.')
@@ -226,6 +246,7 @@ function continueRun(){
   hud()
 }
 function persist(){
+  if(race.trial)return
   if(arcade()){
     if(race.score>saved.arcadeBest){saved.arcadeBest=race.score;save()}
     return
@@ -237,17 +258,18 @@ function persist(){
   if(race.match&&!race.match.rules.traffic)return
   if(race.player.s>saved.best){saved.best=race.player.s;save()}
 }
-function begin(slide=false,match=null,wide=false){
+function begin(slide=false,match=null,wide=false,ghostRun=false){
   if(!world||lost)return
   if(!match)restoreMotion()
   radio.unlock()
-  const seed=match?.id??crypto.getRandomValues(new Uint32Array(1))[0]
+  const seed=ghostRun?314159:match?.id??crypto.getRandomValues(new Uint32Array(1))[0]
   assisted=false
   nextCheckpoint=8
-  if(!match)clearRun()
-  const rules=match?{...match.rules,seat:match.host?0:1}:null
+  if(!match&&!ghostRun)clearRun()
+  const rules=ghostRun?{seat:0,traffic:false}:match?{...match.rules,seat:match.seat??(match.host?0:1)}:null
   race=wide?new Arcade(seed,saved.variant,rules):slide?new Drift(seed,saved.variant):new Race(seed,saved.variant,rules)
   race.match=match
+  if(ghostRun)ghost.start(race)
   if(match&&slide)race.player.x=match.host?-1.9:1.9
   countdown=match?3:0
   lastHits=lastLink=lap=0
@@ -284,6 +306,7 @@ function home(){
   screenChange('menu')
 }
 function toRoom(){
+  if(race.trial)ghost.exit()
   if(race.match)persist()
   race=new Race()
   flow=0
@@ -291,9 +314,11 @@ function toRoom(){
   screenChange('room')
   room.enter()
 }
-function duelResults(winner,mine,theirs){
+function duelResults(winner,mine,theirs,rating){
   if(!race.match)return
   persist()
+  el('ratingChange').hidden=!rating
+  if(rating)text(el('ratingChange'),rating.rating+' MMR  ·  '+(rating.delta>0?'+':'')+rating.delta)
   text(el('resultsTitle'),winner===0?'Victory':winner===1?'Rival wins':'Draw')
   text(el('cause'),drift()?'Switchback · Drift duel':'Highway · Online duel')
   text(el('scorecard'),drift()?'Best chain '+number(race.bestChain):race.player.hits+' hits · '+race.player.passes+' passes')
@@ -312,6 +337,7 @@ function duelResults(winner,mine,theirs){
   screenChange('results')
 }
 function finish(){
+  el('ratingChange').hidden=true
   const p=race.player
   persist()
   clearRun()
@@ -336,10 +362,48 @@ function finish(){
   screenChange('results')
 }
 function camera(){
+  setRear(false)
   saved.view=saved.view==='chase'?'cockpit':'chase'
   save()
   sync()
 }
+let rearTouch=null
+function setRear(on){
+  const active=!!(playing()&&race.match?.arcade&&on)
+  if(race.match?.arcade)race.updateRear(active)
+  el('rear').setAttribute('aria-pressed',String(active))
+  el('rearLabel').hidden=!active
+  el('speed').hidden=saved.view==='cockpit'&&!active
+}
+const rearButton=el('rear')
+rearButton.onpointerdown=e=>{
+  if(e.button!==0||rearTouch||!playing())return
+  rearButton.setPointerCapture(e.pointerId)
+  rearTouch={id:e.pointerId,at:performance.now(),was:race.lookBack}
+  setRear(true)
+}
+rearButton.onpointerup=e=>{
+  if(rearTouch?.id!==e.pointerId)return
+  setRear(!rearTouch.was&&performance.now()-rearTouch.at<325)
+  rearTouch=null
+}
+rearButton.onlostpointercapture=rearButton.onpointercancel=e=>{
+  if(rearTouch?.id!==e.pointerId)return
+  setRear(false)
+  rearTouch=null
+}
+rearButton.onclick=e=>{if(e.detail===0&&!e.pointerType)setRear(!race.lookBack)}
+rearButton.oncontextmenu=e=>e.preventDefault()
+function catchUp(){
+  if(!playing()||!race.match?.arcade||countdown||!race.catchUp(performance.now()))return
+  setRear(false)
+  showAssist(false)
+  flow=0
+  zone=worldAt(race.player.s,underwater())
+  celebrate('Caught up  ·  Shield 2s')
+  radio.pass()
+}
+click('warp',catchUp)
 click('openGarage',()=>{garageFromRoom=false;screenChange('garage')})
 function leaveGarage(){if(garageFromRoom)toRoom();else screenChange('menu')}
 click('leaveGarage',leaveGarage)
@@ -350,11 +414,11 @@ click('drift',()=>begin(true))
 click('arcade',()=>begin(false,null,true))
 click('autoDrive',toggleAssist)
 click('continueRun',continueRun)
-click('restart',()=>begin(drift(),null,arcade()))
+click('restart',()=>race.trial?trial():begin(drift(),null,arcade()))
 click('online',toRoom)
-click('retry',()=>race.match?toRoom():begin())
-click('back',()=>{if(race.match)room.leave();else home()})
-click('home',()=>race.match?toRoom():home())
+click('retry',()=>race.trial?trial():race.match?toRoom():begin())
+click('back',()=>{if(race.trial)toRoom();else if(race.match)room.leave();else home()})
+click('home',()=>race.match||race.trial?toRoom():home())
 click('pause',()=>pause())
 click('settings',()=>screenChange('settings'))
 click('close',()=>phase==='pause'?resume():screenChange('menu'))
@@ -364,6 +428,12 @@ click('switchView',camera)
 click('steering',()=>input.motion(control()!=='motion'))
 click('center',()=>{input.recenter();notify('Hold steady. Center reset.')})
 el('controlSize').oninput=e=>{saved.controlSize=+e.target.value;sizeControl();save()}
+for(const button of el('dashboard').children)button.onclick=()=>{
+  saved.dashboard=button.dataset.value
+  saved.view='cockpit'
+  save()
+  sync()
+}
 for(const button of el('track').children)button.onclick=()=>{
   saved.track=button.dataset.value
   saved.music=true
@@ -405,9 +475,11 @@ window.addEventListener('keydown',e=>{
     else if(phase==='garage')leaveGarage()
   }
   if(phase==='garage'&&(e.code==='ArrowRight'||e.code==='ArrowLeft'))workshop.change(e.code==='ArrowRight'?1:-1)
+  if(e.code==='KeyT')catchUp()
+  if(e.code==='KeyR'&&playing()&&race.match?.arcade)setRear(!race.lookBack)
   if(e.code==='KeyF')toggleAssist()
   if(e.code==='KeyC'&&(playing()||phase==='menu'))camera()
-  if(e.code==='Enter'&&document.activeElement===document.body&&(phase==='menu'||phase==='results'))race.match?toRoom():begin()
+  if(e.code==='Enter'&&document.activeElement===document.body&&(phase==='menu'||phase==='results'))race.trial?trial():race.match?toRoom():begin()
 })
 window.addEventListener('blur',()=>pause())
 function hide(){
@@ -437,6 +509,11 @@ function run(dt){
   acc+=dt
   while(acc>=step && p.alive){
     race.step(step,state)
+    if(race.trial&&ghost.step(race)){
+      screenChange('results')
+      ghost.results()
+      return
+    }
     match?.contact?.step(race,match,contactTime)
     acc-=step
   }
@@ -445,7 +522,7 @@ function run(dt){
     if(!playing())return
   }
   if(!p.alive){if(!match)finish();return}
-  if(!match&&race.time>=nextCheckpoint){
+  if(!match&&!race.trial&&race.time>=nextCheckpoint){
     persist()
     storeRun()
     nextCheckpoint=race.time+8
@@ -506,6 +583,11 @@ function hud(){
   const p=race.player
   const match=race.match,slide=drift(),wide=arcade()
   roster(race,true,wide,slide)
+  if(match?.arcade){
+    const leader=!countdown&&race.catchTarget(performance.now())
+    el('warp').hidden=!leader
+    if(leader)text(el('warp').querySelector('b'),distance(leader.s-p.s))
+  }
   el('count').hidden=!countdown
   if(countdown)text(el('count'),countdown)
   if(match){
@@ -562,7 +644,7 @@ function animate(now){
   idleTime=0
   if(playing())run(dt)
   const menu=showroom||phase==='settings'||phase==='room'
-  world.draw(race,menu,saved.view,playing()?dt:showroom?Math.min(.06,step):0,flow,saved.smooth,underwater(),phase==='garage')
+  world.draw(race,menu,saved.view,playing()?dt:showroom?Math.min(.06,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard==='emerald')
   if(playing()){
     hud()
     world.markers(label)
@@ -603,7 +685,8 @@ async function start(){
   window.highwayReport=()=>({...world.report(),phase,view:saved.view,motion,lost,
     metres:race.player.s,x:race.player.x,speed:race.player.v,steer:race.player.steer,flow,air:race.player.airY,jumps:race.player.landings,nitro:race.player.nitro,
     tank:race.player.tank,control:control(),variant:saved.variant,tune:{...saved.tunes[saved.variant]},wet:depthAt(race.player.s,underwater()),world:worldName(worldAt(race.player.s,underwater())),
-    arcade:arcade(),assisted,track:saved.track,controlSize:saved.controlSize,arcadeBest:saved.arcadeBest,prisms:race.prisms,triples:race.triples,
+    trial:!!race.trial,ghost:!!race.ghost,drivers:race.match?2+(race.match.extras?.length??0):1,
+    arcade:arcade(),assisted,track:saved.track,dashboard:saved.dashboard,lookBack:!!race.lookBack,warps:race.warps??0,skipped:race.skipped??0,controlSize:saved.controlSize,arcadeBest:saved.arcadeBest,prisms:race.prisms,triples:race.triples,
     drift:drift(),score:race.score,slip:race.player.slip,hits:drift()?race.hits:race.player.hits,duel:!!race.match,
     lives:race.player.lives,shield:race.player.invulnerable,peer:race.match?.friend.nick,remote:race.match?.remoteDistance,
     remoteSpeed:race.match?.previous?.car.v??0,remoteX:race.match?.remote.x,

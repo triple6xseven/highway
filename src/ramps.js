@@ -147,13 +147,14 @@ export function makeRamps(scene,at) {
     return mesh
   })
   const matrix=new T.Matrix4(),lip=new T.Vector3(),foot=new T.Vector3()
-  return function update(race,menu,submerged=0) {
+  return function update(race,menu,submerged=0,rear=false) {
     clock.value=race.time%512
     depthMix.value=submerged
     for(const mesh of pools)mesh.count=0
     if(!menu)for(const ramp of race.ramps){
       const d=ramp.s-race.player.s
-      if(d< -18||d>289)continue
+      const depth=rear?-d:d
+      if(depth< -18||depth>289)continue
       const mesh=pools[Number(ramp.truck)]
       if(mesh.count>=mesh.instanceMatrix.count)continue
       at(d,ramp.x,lip)

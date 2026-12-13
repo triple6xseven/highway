@@ -694,6 +694,83 @@ function coupeSpoiler(p,s,gt) {
   }
 }
 
+// Orbit carries its cabin right to the tailgate. Vesper's low canopy ends
+// in a central spine between two separate power tunnels.
+function concept(wagon){
+  const p=new Panels()
+  const tone=trim(wagon?0x5effec:0xc782ff,.08)
+  const sections=wagon?[
+    [-1.17,.77,.71],[-.68,.721,1.176],[-.43,.694,1.356],[-.23,.692,1.392],
+    [.33,.705,1.41],[.45,.71,1.41],[1.32,.724,1.39],[1.46,.724,1.38],
+    [1.73,.71,1.35],[1.84,.723,1.31],[2.09,.812,.88],[2.12,.816,.791]
+  ]:[
+    [-1.35,.48,.721],[-.86,.544,.94],[-.52,.55,1.053],[-.36,.537,1.089],
+    [.04,.511,1.125],[.36,.482,1.104],[.63,.449,1.032],[.76,.41,.991],
+    [1.12,.314,.913],[1.49,.192,.873],[1.9,.135,.841],[2.11,.115,.826]
+  ]
+  p.box(black,0,.159,0,1.55,.075,4.27)
+  for(const s of signs){
+    shell(p,s)
+    fascia(p,s,true)
+    const wrap=sections.map(([z,w,h])=>{
+      const y=station(z)[1]-.023
+      return [[0,h,z],[s*w*.86,h-.008,z],[s*w,h-.05,z],[s*.793,y,z],[s*.8,y-.05,z]]
+    })
+    for(let i=1;i<wrap.length;i++){
+      const cap=wagon?(i>=3&&i<=9):(i>=4&&i<=5)
+      const post=wagon?[3,5,7,9,11].includes(i):i>=7
+      p.sweep([wrap[i-1],wrap[i]],[cap?paint(1.05):i>7&&!wagon?carbon:glass,
+        cap?paint(.96):glass,post?paint(.84):glass,carbon])
+    }
+    p.box(carbon,s*.892,.819,-.585,.29,.038,.052)
+    p.box(paint(1.07),s*1.03,.86,-.59,.188,.095,.135)
+    p.box(steel,s*1.04,.856,-.515,.156,.06,.008)
+    p.box(tone,s*.963,.16,0,.036,.024,1.94)
+    if(wagon){
+      p.box(steel,s*.532,1.41,.647,.034,.037,1.92)
+      p.box(carbon,s*.947,.576,.01,.038,.026,1.93)
+      p.box(silver,s*.949,.668,.452,.028,.033,.184)
+      p.box(black,s*.673,1.337,1.869,.083,.045,.346)
+      const rail=[[.666,1.285,1.882],[.765,.947,2.088],[.802,.815,2.16]].map(([x,y,z])=>
+        [[s*(x-.06),y,z],[s*(x-.028),y,z+.005],[s*(x+.024),y,z+.006],[s*(x+.058),y,z]])
+      p.sweep(rail,[carbon,red,carbon])
+      for(let j=0;j<3;j++)p.box(steel,s*.764,.374+j*.058,2.206,.251,.021,.054)
+    }else{
+      const spine=[[.563,.797,.53],[.636,1.004,1.13],[.744,1.089,1.81],[.766,.878,2.14]]
+        .map(([x,y,z])=>[[s*(x-.192),.805,z],[s*(x-.057),y,z],[s*x,y+.02,z],
+          [s*(x+.076),y-.014,z],[s*(x+.182),.769,z]])
+      p.sweep(spine,[carbon,paint(.86),paint(1.13),paint(.93)])
+      for(let j=0;j<6;j++)p.box(steel,s*.28,.943-j*.015,1.08+j*.143,.354,.026,.067)
+      p.box(black,s*.723,.968,1.976,.037,.365,.071)
+      p.box(paint(1),s*.971,1.16,2.014,.042,.197,.49)
+      p.box(tone,s*.971,1.234,2.018,.046,.023,.47)
+      for(let j=0;j<4;j++)p.box(red,s*(.415+j*.116),.666,2.211,.056,.17,.028)
+    }
+    for(const offset of [0,.151]){
+      const x=wagon?.575+offset:.467+offset
+      lens(p,s*x,.214,[[.082,2.13],[.08,2.269],[.067,2.282],[.059,2.274],[0,2.263]],[steel,silver,carbon,black],15)
+    }
+    for(let j=0;j<3;j++)p.box(carbon,s*(.158+j*.102),.156,2.09,.031,.127,.416)
+  }
+  p.box(wagon?paint(.94):carbon,0,wagon?1.369:1.152,wagon?1.852:2.018,wagon?1.575:1.969,.049,wagon?.35:.379)
+  p.box(red,0,wagon?1.355:1.139,wagon?2.034:2.213,.785,.02,.025)
+  p.box(paint(.79),0,.538,2.112,1.91,.54,.128)
+  p.box(carbon,0,.672,2.179,1.841,.241,.044)
+  p.box(carbon,0,.229,2.117,1.82,.169,.186)
+  p.box(paint(.85),0,.328,2.18,1.897,.046,.087)
+  if(wagon){
+    p.box(red,0,.739,2.214,1.789,.049,.048)
+    p.box(filament,0,.73,2.24,1.76,.013,.012)
+    for(const s of signs)p.box(red,s*.707,.635,2.21,.38,.06,.024)
+  }else{
+    p.box(tone,0,.666,2.214,.65,.017,.024)
+    p.box(carbon,0,.406,2.195,1.366,.122,.043)
+  }
+  plate(p,.429,2.241)
+  badge(p,.65,2.25)
+  return p.geometry()
+}
+
 function coupe(gt) {
   const p=new Panels()
   p.box(black,0,.163,0,1.557,.076,4.24)
@@ -724,7 +801,7 @@ function wheel(shape) {
       pt(.225,.135),pt(.219,.086),pt(0,.086)])
   }
   p.sweep(ring,[tire,tire,tire,carbon,tire,tire,carbon,alloy(1.33,.53),alloy(.4,.32),steel,carbon])
-  const count=[5,9,5][shape], span=[1,.52,1.3][shape]
+  const count=[5,9,5,7,12][shape], span=[1,.52,1.3,.81,.38][shape]
   for(let i=0;i<count;i++) {
     const t=tau*i/count
     for(const s of signs) {
@@ -900,13 +977,19 @@ export function makeTraffic(scene,sky,at) {
   const tangent=new THREE.Vector3()
   const ground=new THREE.Matrix4().makeTranslation(0,.018,0)
   const shadow=new THREE.Matrix4()
-  return function update(traffic,player,menu,eco,arcade){
+  return function update(traffic,player,menu,eco,arcade,rear=false,rearTraffic){
     for(const mesh of batches)mesh.count=0
     let visible=0
-    if(!menu)for(const car of traffic){
+    // Both streams feed the same batches. Nearby vehicles already present
+    // in the simulation have priority over distant followers.
+    const total=menu?0:traffic.length+(rear&&rearTraffic?rearTraffic.length:0)
+    const end=eco?(rear?240:190):300
+    for(let i=0;i<total;i++){
+      const car=i<traffic.length?traffic[i]:rearTraffic[i-traffic.length]
       const d=car.s-player.s
-      if(d< -15||d>=300||(eco&&d>190)||car.alive===false)continue
-      if(arcade&&d< -3.8&&Math.abs(car.x-player.x)<2.06)continue
+      const depth=rear?-d:d
+      if(depth< -15||depth>=300||depth>end||car.alive===false)continue
+      if(arcade&&depth< -3.8&&Math.abs(car.x-player.x)<2.06)continue
       at(d,car.x,pose.position)
       at(d+1,car.x,tangent).sub(pose.position)
       pose.position.y+=car.airY||0
@@ -919,7 +1002,7 @@ export function makeTraffic(scene,sky,at) {
       const {r,g,b}=colors[slot%4]
       mesh.geometry.attributes.livery.setXYZW(mesh.count,r,g,b,car.brake||0)
       mesh.setMatrixAt(mesh.count++,pose.matrix)
-      if(!car.airY&&d<116){
+      if(!car.airY&&depth<116){
         shadow.multiplyMatrices(pose.matrix,ground)
         shadows.setMatrixAt(shadows.count++,shadow)
       }
@@ -967,9 +1050,9 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
   const car = new THREE.Group()
   const hero = detail === 'hero'
   const rival = detail === 'rival'
-  const shape = Math.abs(Math.trunc(variant) % 3) || 0
+  const shape = Math.abs(Math.trunc(variant) % (hero?5:3)) || 0
   const key = hero ? 'hero'+shape : rival ? 'rival' : 'traffic'+shape
-  const geometry = shared(key,hero ? (shape ? ()=>coupe(shape===1) : heroCar) : ()=>distantCar(rival,shape))
+  const geometry = shared(key,hero ? (shape>=3 ? ()=>concept(shape===3) : shape ? ()=>coupe(shape===1) : heroCar) : ()=>distantCar(rival,shape))
   const material = bodyMaterial(color,sky)
   const suspension = new THREE.Group()
   suspension.position.y=.347
@@ -983,7 +1066,8 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
   let glow
   if(hero) {
     const outlets=[[[.587,.213,2.28],[.737,.213,2.28]],[[.716,.222,2.29]],
-      [[.562,.221,2.28],[.731,.221,2.28]]][shape]
+      [[.562,.221,2.28],[.731,.221,2.28]],[[.575,.214,2.29],[.726,.214,2.29]],
+      [[.467,.214,2.29],[.618,.214,2.29]]][shape]
     car.userData.exhaust=signs.flatMap(s=>outlets.map(([x,y,z])=>[s*x,y,z]))
     const {paintColor,rimColor,stripe}=material.uniforms
     car.userData.customize=(hex,stripes=false,rims=0xa6b6bf)=>{

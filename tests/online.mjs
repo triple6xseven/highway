@@ -98,7 +98,7 @@ try{
   await guest.locator('#nick').fill('Nami')
   await guest.locator('[data-hero="2"]').tap()
   await customize(guest,'prev',2,2)
-  await card(host,'Nami · Shark','Riot · Lagoon · Gold · Stripes',2)
+  await card(host,'Nami · Shark','Vesper · Lagoon · Gold · Stripes',2)
   assert.equal(await guest.locator('#stage b').textContent(),'Neon Deep')
   assert.equal(await guest.locator('#traffic b').textContent(),'Off')
   assert.equal(await guest.locator('#lives b').textContent(),'♥ ♥ ♥')

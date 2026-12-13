@@ -4,10 +4,10 @@ import * as T from 'three'
 import { makeCar, makeTraffic } from '../src/cars.js'
 import { makeRamps } from '../src/ramps.js'
 
-test('three distinct hero bodies, bounded mesh count and shared geometry',()=>{
-  const models=[0,1,2].map(i=>makeCar(0xff3721,'hero',i))
+test('five distinct hero bodies, bounded mesh count and shared geometry',()=>{
+  const models=[0,1,2,3,4].map(i=>makeCar(0xff3721,'hero',i))
   const body=model=>model.children[0].children[0]
-  assert.equal(new Set(models.map(car=>body(car).geometry)).size,3)
+  assert.equal(new Set(models.map(car=>body(car).geometry)).size,5)
   for(const [i,car] of models.entries()){
     const second=makeCar(0xff3721,'hero',i)
     assert.equal(body(car).geometry,body(second).geometry)

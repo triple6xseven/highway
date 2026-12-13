@@ -55,10 +55,12 @@ export function installRoster(hud, saved, save) {
   const me = row(list)
   me.el.classList.add('roster-you')
   const peer = row(list, hud.querySelector('#rival'))
+  const opponents = [peer,row(list),row(list)]
+  for (const opponent of opponents) opponent.el.classList.add('roster-driver')
   const bots = Array.from({length:3}, () => row(list))
   for (const bot of bots) bot.badge.textContent = 'AI'
 
-  let current = null, entries = [], nextPaint = 0
+  let current = null, entries = [], nextPaint = 0, seats = 0
   function visibility() {
     toggle.hidden = !current
     list.hidden = !current || saved.rosterCollapsed === true
@@ -78,14 +80,19 @@ export function installRoster(hud, saved, save) {
 
   return function update(race, playing, arcade, slide) {
     const match = race?.match
-    const active = playing && (!slide || match || arcade) ? race : null
-    if (active !== current) {
+    const active = playing && !race?.trial && (!slide || match || arcade) ? race : null
+    const count = match ? 1 + (match.extras?.length ?? 0) : 0
+    if (active !== current || count !== seats) {
       current = active
+      seats = count
+      hud.classList.toggle('convoy', !!current && seats>1)
       visibility()
       if (current) {
         entries = [me]
-        peer.el.hidden = !match
-        if (match) entries.push(peer)
+        opponents.forEach((opponent,i) => {
+          opponent.el.hidden = i>=seats
+          if (!opponent.el.hidden) entries.push(opponent)
+        })
         bots.forEach((bot, i) => {
           bot.el.hidden = !!match || arcade || !race.bots[i]
           if (!bot.el.hidden) entries.push(bot)
@@ -104,9 +111,15 @@ export function installRoster(hud, saved, save) {
     text(me.badge, /^you$/i.test(name) ? '★' : 'You')
     paint(me, p, name, p.s, drift ? race.score : null, match?.mine, hearts, arcade)
     if (match) {
-      paint(peer, match.previous?.car ?? match.remote, match.friend.nick, match.remoteDistance,
-        drift ? match.theirs?.value ?? 0 : null, match.theirs ?? match.remote, hearts,
-        arcade, arcade ? match.remoteDistance - p.s : null)
+      for (let i=0;i<seats;i++) {
+        const rival = i===0 ? match : match.extras[i-1]
+        const row = opponents[i]
+        const badge = 'pilot p'+rival.friend.hero
+        if (row.badge.className!==badge) row.badge.className=badge
+        paint(row, rival.previous?.car ?? rival.remote, rival.friend.nick, rival.remoteDistance,
+          drift ? rival.theirs?.value ?? 0 : null, rival.theirs ?? rival.remote, hearts,
+          arcade, arcade ? rival.remoteDistance - p.s : null)
+      }
     } else if (!arcade) {
       for (let i = 0; i < entries.length - 1; i++) {
         const car = race.bots[i]

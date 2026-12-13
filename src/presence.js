@@ -1,0 +1,230 @@
+import { networkKey } from './network-key.js'
+
+const label = 'hw-live-v1'
+const maxLinks = 8
+const pulse = 6000
+const randomId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), n => n.toString(16).padStart(2,'0')).join('')
+
+// Both ends check their own selected local host candidate before saying hello.
+// Chromium can report the other host as peer-reflexive while its mDNS name
+// resolves. No STUN or TURN servers are configured for these channels.
+function direct(local,remote) {
+  return local === 'host' && (remote === 'host' || remote === 'prflx')
+}
+
+export async function hostPair(pc) {
+  try {
+    const pair = pc.sctp?.transport?.iceTransport?.getSelectedCandidatePair?.()
+    if (pair) return direct(pair.local?.type,pair.remote?.type)
+    const stats = await pc.getStats()
+    let selected, nominated
+    stats.forEach(report => {
+      if (report.type === 'transport' && report.selectedCandidatePairId) selected = report.selectedCandidatePairId
+      if (report.type === 'candidate-pair' && report.nominated && report.state === 'succeeded') nominated = report
+    })
+    const active = selected ? stats.get(selected) : nominated
+    return active?.state === 'succeeded' &&
+      direct(stats.get(active.localCandidateId)?.candidateType,stats.get(active.remoteCandidateId)?.candidateType)
+  } catch { return false }
+}
+
+// A single rendezvous ID per gateway, distinct from every game/room ID.
+// The first client introduces visitors using transient IDs only. Every client
+// counts its own verified links, never a total supplied by somebody else.
+export class NearbyPlayers {
+  constructor(Peer, key, change, retry, friends) {
+    this.friends = friends
+    this.Peer = Peer
+    this.hub = label + '-' + key.slice(0,32)
+    this.change = change
+    this.retry = retry
+    this.links = new Map()
+    this.timer = setInterval(() => this.tick(),pulse)
+    this.register(true)
+  }
+  register(leader) {
+    this.leader = leader
+    this.started = performance.now()
+    const id = leader ? this.hub : this.hub + '-' + randomId()
+    let peer
+    try { peer = new this.Peer(id,{secure:true,debug:0,config:{iceServers:[]}}) }
+    catch { this.lost();return }
+    this.peer = peer
+    peer.on('error', error => {
+      if (this.peer !== peer) return
+      if (leader && error.type === 'unavailable-id') {
+        this.peer = null
+        peer.destroy()
+        this.register(false)
+      } else if (error.type !== 'peer-unavailable' && error.type !== 'webrtc') this.lost()
+    })
+    peer.on('disconnected', () => { if (this.peer === peer) this.lost() })
+    peer.on('open', () => { if (this.peer === peer && !leader) this.dial(this.hub) })
+    peer.on('connection', c => {
+      if (this.peer !== peer || !this.visitor(c.peer) || c.label !== label || c.serialization !== 'json' ||
+        this.links.has(c.peer) || this.links.size >= maxLinks) return c.close()
+      this.watch(c)
+    })
+  }
+  visitor(id) {
+    return typeof id === 'string' && id !== this.peer.id && id.startsWith(this.hub + '-') &&
+      /^[a-f0-9]{16}$/.test(id.slice(this.hub.length+1))
+  }
+  dial(id) {
+    if (this.links.has(id) || this.links.size >= maxLinks) return
+    try {
+      const c = this.peer.connect(id,{label,serialization:'json',reliable:true})
+      if (c) this.watch(c)
+    } catch { if (id === this.hub) this.lost() }
+  }
+  watch(c) {
+    const link = {c, verified:false, active:false, seen:performance.now()}
+    const current = () => this.links.get(c.peer) === link
+    this.links.set(c.peer,link)
+    c.on('open', async () => {
+      const direct = await hostPair(c.peerConnection)
+      if (!current()) return
+      if (!direct) return this.drop(link)
+      link.verified = true
+      this.send(link,'+')
+      if (link.received) this.activate(link)
+    })
+    c.on('data', data => {
+      if (!current() || !c.open || typeof data !== 'string' || data.length > 2500) return
+      if (data === '+') {
+        link.received = true
+        link.seen = performance.now()
+        if (link.verified && !link.active) this.activate(link)
+      } else if (link.active && c.peer === this.hub && this.visitor(data)) this.dial(data)
+      else if (link.active && data.startsWith('{')) {
+        try { this.friends?.message(link,JSON.parse(data)) } catch {}
+      }
+    })
+    c.on('close', () => this.drop(link))
+    c.on('error', () => this.drop(link))
+  }
+  activate(link) {
+    if (this.leader) {
+      for (const other of this.links.values()) if (other.active) this.send(link,other.c.peer)
+    }
+    link.active = true
+    this.publish()
+    this.friends?.nearby(link,this.peer.id,candidate => this.send(link,JSON.stringify(candidate)))
+  }
+  send(link, payload) {
+    try {
+      if (link.c.open && !link.c.bufferSize) {link.c.send(payload);return true}
+    } catch { this.drop(link) }
+  }
+  publish() {
+    let count = 0
+    for (const link of this.links.values()) if (link.active) count++
+    this.change(count)
+  }
+  tick() {
+    const now = performance.now()
+    if ((!this.peer.open || (!this.leader && !this.links.has(this.hub))) && now-this.started > 12000) {
+      this.lost()
+      return
+    }
+    for (const link of this.links.values()) {
+      if (now-link.seen > 2.5*pulse) this.drop(link)
+      else if (link.verified) this.send(link,'+')
+    }
+  }
+  drop(link) {
+    if (this.links.get(link.c.peer) !== link) return
+    this.links.delete(link.c.peer)
+    this.friends?.offline(link)
+    link.c.close()
+    if (link.c.peer === this.hub) this.lost()
+    else if (link.active) this.publish()
+  }
+  lost() {
+    this.close()
+    this.retry()
+  }
+  close() {
+    const peer = this.peer
+    this.peer = null
+    clearInterval(this.timer)
+    for (const link of this.links.values()) this.friends?.offline(link)
+    this.links.clear()
+    peer?.destroy()
+    this.change(0)
+  }
+}
+
+export function installPresence(friends) {
+  const get = id => document.getElementById(id)
+  const online = get('online')
+  const menu = document.createElement('span')
+  menu.id = 'menuOnline'
+  online.append(menu)
+  const waiting = document.createElement('span')
+  waiting.id = 'waitOnline'
+  get('lanLabel')?.after(waiting)
+  const badges = [menu,get('lanOnline'),waiting].filter(Boolean)
+  for (const badge of badges) {
+    badge.classList.add('nearby-count')
+    badge.setAttribute('role','status')
+  }
+  function display(count) {
+    for (const badge of badges) {
+      badge.hidden = !count
+      badge.textContent = count ? count + ' online' : ''
+    }
+    online.setAttribute('aria-label',count ? 'Online, ' + count + ' nearby' : 'Online')
+  }
+  display(0)
+  let phase, paired, pageHidden = false, session, controller, retry, failures = 0
+  function stop() {
+    clearTimeout(retry)
+    controller?.abort()
+    controller = null
+    session?.close()
+    session = null
+    failures = 0
+  }
+  async function start() {
+    const job = controller = new AbortController()
+    const again = delay => {
+      if (job.signal.aborted) return
+      retry = setTimeout(start,delay)
+    }
+    try {
+      const [key,{Peer}] = await Promise.all([networkKey(job.signal), import('peerjs')])
+      if (job.signal.aborted) return
+      session = new NearbyPlayers(Peer,key,count => {
+        if (count) failures = 0
+        display(count)
+      },() => again(Math.min(60000,1500 * 2 ** Math.min(failures++,6)) + Math.random()*1300),friends)
+    } catch { again(60000) }
+  }
+  function refresh() {
+    const lan = phase === 'room' && !paired && get('methodLan')?.getAttribute('aria-pressed') === 'true'
+    if (pageHidden || document.hidden || !navigator.onLine || (phase !== 'menu' && !lan)) stop()
+    else if (!controller) start()
+  }
+  const visibility = new AbortController()
+  const options = {signal:visibility.signal}
+  document.addEventListener('visibilitychange',refresh,options)
+  window.addEventListener('pagehide',() => { pageHidden = true;stop() },options)
+  window.addEventListener('pageshow',() => { pageHidden = false;refresh() },options)
+  window.addEventListener('offline',stop,options)
+  window.addEventListener('online',refresh,options)
+  const method = new MutationObserver(refresh)
+  if (get('methodLan')) method.observe(get('methodLan'),{attributeFilter:['aria-pressed']})
+  return {
+    update(next,connected = false) {
+      phase = next
+      paired = connected
+      refresh()
+    },
+    destroy() {
+      method.disconnect()
+      visibility.abort()
+      stop()
+    }
+  }
+}

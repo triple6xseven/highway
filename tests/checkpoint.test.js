@@ -30,7 +30,7 @@ function checkViews(race) {
 }
 
 test('a solo highway checkpoint preserves the opening jump and the next traffic windows', () => {
-  for (const variant of [0, 1, 2]) {
+  for (const variant of [0, 1, 2, 3, 4]) {
     const source = new Race(0xffffffff, variant)
     source.match = null
     for (let i = 0; i < 460 && !source.player.airborne; i++) {
@@ -73,7 +73,7 @@ test('traffic generation stays deterministic through multiple saves and eliminat
 })
 
 test('drift preserves an active chain, direction transfers and rebounds', () => {
-  for (const variant of [0, 1, 2]) {
+  for (const variant of [0, 1, 2, 3, 4]) {
     const source = new Drift(801, variant)
     for (let i = 0; i < 43; i++) source.step(dt, { steer: .95, nitro: true })
     assert(source.drifting && source.score > 0)
@@ -92,7 +92,7 @@ test('drift preserves an active chain, direction transfers and rebounds', () => 
 
 test('Arcade resumes on a jump, during a combo, at impact and after stopping in an outside lane', () => {
   const causes = new Set()
-  for (const variant of [0, 1, 2]) {
+  for (const variant of [0, 1, 2, 3, 4]) {
     const source = new Arcade(11, variant)
     source.match = null
     const p = source.player
@@ -155,7 +155,7 @@ test('invalid, oversized or incompatible data cannot overwrite simulation protot
     v => v.version++,
     v => { v.mode = 'other' },
     v => { v.state.player.alive = false },
-    v => { v.state.player.variant = 3 },
+    v => { v.state.player.variant = 5 },
     v => { v.state.bots[0].lane = 4 },
     v => { v.state.roads[1].next = -1e20 },
     v => { v.state.roads[0].cars[0].s = '0' },

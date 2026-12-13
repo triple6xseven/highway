@@ -82,6 +82,10 @@
         <div aria-live="polite"><small id="edition"></small><b id="model"></b><span id="handling"></span></div>
         <button id="next" aria-label="Next car"><svg><use href="#i-next"/></svg></button>
       </div>
+      <div id="specs" role="group" aria-label="Arcade performance">
+        <button>Speed<b></b></button><button>Power<b></b></button><button>Grip<b></b></button><button>Slide<b></b></button>
+      </div>
+      <p id="specNote" aria-live="polite"></p>
       <div class="finishRow"><small>Paint</small><div class="swatches" id="paints"></div></div>
       <div class="finishRow"><small>Rims</small><div class="swatches" id="wheels"></div><button id="stripes"><i></i> Stripes</button></div>
       <footer><button id="resetCar">Reset</button><button id="select" class="primary">Select car</button></footer>
@@ -94,9 +98,12 @@
     </div>
     <div id="flow" hidden><span>Flow</span> <b></b></div>
     <div class="tools">
+      <button id="rear" hidden class="round" aria-pressed="false" aria-label="Look back" title="Look back (R)"><svg viewBox="0 0 24 24"><path d="M3 9h18l-1 8H4L3 9Zm9 0V6M7 13h3m5 0h2M4 5 2 7m18-2 2 2"/></svg></button>
       <button id="switchView" class="round" aria-label="Switch camera"><svg><use href="#i-camera"/></svg></button>
       <button id="pause" class="round" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
     </div>
+    <button id="warp" hidden title="Catch up (T)"><svg viewBox="0 0 36 24"><use href="#i-go"/></svg><span>Catch up<b></b></span></button>
+    <div id="rearLabel" hidden>Rear view</div>
     <div id="count" hidden></div>
     <div id="rival" hidden><i class="pilot"></i><span></span><b></b></div>
     <div id="angleMeter" hidden><span>0°</span><i><em></em></i></div>
@@ -127,6 +134,8 @@
           <small>Graphics</small>
           <div class="group" id="quality"><button data-value="eco">Eco</button><button data-value="auto">Auto</button><button data-value="high">High</button><button data-value="ultra">Ultra</button></div>
           <div class="switches"><button id="smooth">Low motion</button><button id="meter">FPS</button></div>
+          <small>Cockpit dashboard</small>
+          <div class="group" id="dashboard" role="group" aria-label="Cockpit dashboard"><button data-value="classic">Classic</button><button data-value="emerald">Emerald</button></div>
           <small>Audio</small>
           <div class="switches"><button id="music">Music</button><button id="effects">Effects</button></div>
           <div class="group" id="track" role="group" aria-label="Soundtrack"><button data-value="classic">Classic</button><button data-value="afterglow">Afterglow</button></div>
@@ -150,6 +159,7 @@
     <section class="panel" role="dialog" aria-modal="true" aria-labelledby="resultsTitle" id="results" hidden>
       <small id="cause"></small><h2 id="resultsTitle"></h2>
       <div id="scorecard"></div>
+      <div id="ratingChange" hidden></div>
       <div id="standings"></div>
       <footer><button id="back">Menu</button><button id="retry" class="primary">Race again</button></footer>
     </section>

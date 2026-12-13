@@ -5,6 +5,9 @@ import { QuickLink,normalizeRoom,randomRoom } from './quick-link.js'
 import { pairing } from './pairing.js'
 import { models,paints,rims } from './garage.js'
 import { Duel,profile,matchRules,heroes } from './duel.js'
+import { Crew } from './crew.js'
+import { createRecords } from './records.js'
+import { showRecords } from './scoreboard.js'
 import './online.css'
 import './lan.css'
 
@@ -15,9 +18,12 @@ const updateArcade='Update both games for Arcade.'
 const badge=(i)=>`<i class="pilot p${i}" aria-hidden="true"></i>`
 const markup=`
 <div id="lobby">
-  <div class="heading"><h2>Online <em id="roomMode">1 vs 1</em></h2>
+  <div class="heading"><h2>Online <em id="roomMode">1 vs 1</em><span id="lanOnline" hidden></span></h2>
+    <button id="statsToggle" aria-controls="duoStats" aria-expanded="false" title="Driver stats"><svg><use href="#i-cup"/></svg><span></span></button>
     <button class="round" id="quitOnline" aria-label="Leave room"><svg><use href="#i-close"/></svg></button>
   </div>
+  <section id="duoStats" hidden aria-label="Driver stats"></section>
+  <div id="roomSetup">
   <div class="club">
     <div>
       <label for="nick">Nickname</label>
@@ -26,6 +32,7 @@ const markup=`
       <div id="heroes">${heroes.map((name,i)=>`<button data-hero="${i}">${badge(i)}${name}</button>`).join('')}</div>
       <button id="roomCar"><div><strong></strong><span></span></div><svg><use href="#i-next"/></svg></button>
       <div id="opponent" hidden><i class="pilot"></i><div><strong></strong><span></span></div></div>
+      <div id="friendBar"></div>
     </div>
     <div id="ruleBox">
       <small id="roomTitle">Room rules</small>
@@ -55,8 +62,12 @@ const markup=`
       <button id="lanHost" class="primary">Create LAN</button>
     </div>
     <div id="nearbyRooms" aria-label="Nearby rooms"></div>
+    <div id="friendList"></div>
   </div>
-  <div id="connectInfo"><p id="network" role="status"></p></div>
+  </div>
+  <div id="extraJoin" hidden><span></span><button id="declineGuest">Decline</button><button id="acceptGuest" class="primary">Accept</button></div>
+  <div id="crewList" hidden></div>
+  <div id="connectInfo"><p id="network" role="status"></p><span id="readyState" hidden role="status"></span></div>
   <footer id="pairActions">
     <input id="shortCode" type="text" aria-label="Room code" placeholder="Code · ZXC" spellcheck="false" autocorrect="off" autocomplete="off" enterkeyhint="go" autocapitalize="characters">
     <button id="joinRoom">Join room</button><button id="hostRoom" class="primary">Create room</button>
@@ -82,7 +93,7 @@ const markup=`
   <footer><button id="abortLink">Back</button><button id="qrInstead">Hotspot QR</button></footer>
 </div>`
 
-export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resume,unlock,available,notify}){
+export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resume,unlock,available,notify,ghost,friends,paired=()=>{}}){
   document.documentElement.style.setProperty('--portrait','url("'+new URL('./zxc.webp',document.baseURI).href+'")')
   const room=document.createElement('section')
   room.id='room'
@@ -92,18 +103,91 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
   room.setAttribute('aria-label','Online')
   room.innerHTML=markup
   get('veil').append(room)
+  let storage
+  try{storage=localStorage}catch{}
+  const records=createRecords(saved,save,storage,notify)
+  const crew=new Crew(records)
   const nick=get('nick')
   const code=get('shortCode')
   let method=navigator.onLine===false?'qr':'lan'
-  let discovery=null
+  let discovery=null,invited=null,inviteTimer
   nick.value=saved.nick||'Driver '+String(random()%900+100)
   let peer=null,friend=null,friendArcade=false,host=true,clean=null,ready=false,match=null,inside=false
   let rules=matchRules(saved.rules||{abyss:saved.abyss})
   let ping=0,timer,rtt=0,offset=0
   let revision=0,pending=null,lastRx=0,alarm
   const send=message=>peer?.send(message)===true
+  const spread=m=>host&&peer?.multi?peer.broadcast(m):send(m)
+  const privateSend=seat=>m=>peer?.sendTo(seat,m)===true
   const me=()=>profile({nick:nick.value,hero:saved.hero,variant:saved.variant,...saved.tunes[saved.variant]})
-  const sendProfile=()=>send({type:'profile',arcade:true,data:me()})
+  function sendProfile(){
+    const data={type:'profile',arcade:true,friends:true,driverId:records.id,data:me()}
+    if(host&&peer?.multi){
+      for(const seat of peer.seats)peer.sendTo(seat,{...data,friends:seat===peer.primary})
+      peer.refreshPreview()
+    }else send(data)
+  }
+  function ruleSync(){
+    crew.reset()
+    ready=false
+    spread({type:'rules',data:rules,revision:++revision})
+    crew.write(peer)
+    peer?.refreshPreview?.()
+  }
+  function extraRequest(data){
+    const row=get('extraJoin')
+    row.hidden=!data
+    if(!data)return
+    statsOpen(false)
+    row.querySelector('span').textContent=profile(data).nick+' wants to join'
+    row.scrollIntoView({block:'nearest'})
+  }
+  function joined(seat,driver){
+    crew.add(seat,driver,peer.primary)
+    sendProfile()
+    ruleSync()
+    draw()
+  }
+  function left(seat,primary){
+    const promoted=seat===crew.primary
+    if(pending!==null)standDown()
+    if(match){
+      spread({type:'lobby',id:match.id})
+      records.leaveRide()
+      match=null
+      stop()
+    }
+    crew.members.get(seat)?.book?.reset()
+    crew.members.delete(seat)
+    if(promoted){
+      const entry=crew.members.get(primary)
+      if(!entry){close('Room closed.');return}
+      friends.unpair()
+      ghost.disconnect()
+      entry.book.reset()
+      entry.book=records
+      friend=entry.who
+      crew.primary=primary
+      records.connect(entry.id,friend.nick,send)
+      friends.pair(entry.id,friend.nick,send)
+      ghost.connect(entry.id,friend,send)
+    }
+    peer.setLobby(true)
+    sendProfile()
+    ruleSync()
+    draw()
+  }
+  function statsOpen(open){
+    get('duoStats').hidden=!open
+    get('roomSetup').hidden=open
+    get('statsToggle').setAttribute('aria-expanded',String(open))
+    get('statsToggle').querySelector('span').textContent=open?'Back':records.totals().rating+' MMR'
+    if(open)showRecords(get('duoStats'),records)
+  }
+  get('statsToggle').onclick=()=>{
+    statsOpen(get('duoStats').hidden)
+    room.scrollTop=0
+  }
   const incompatible=()=>!!friend&&rules.length===-2&&!friendArcade
   function paintCard(el,who){
     const paint=paints[who.paint],rim=rims[who.rim]
@@ -115,6 +199,7 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
   function status(msg){get('network').textContent=msg}
   function draw(){
     const self=me()
+    statsOpen(!get('duoStats').hidden)
     for(const b of get('heroes').children)b.setAttribute('aria-pressed',String(+b.dataset.hero===self.hero))
     paintCard(get('roomCar'),self)
     const connected=!!friend
@@ -129,7 +214,11 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
     get('raceRules').hidden=drift
     get('ruleBox').inert=locked
     get('roomTitle').textContent=connected?(host?'Your rules':'Host rules'):'Room rules'
-    for(const b of get('format').children)b.setAttribute('aria-pressed',String(rules.length===+b.dataset.len))
+    const group=crew.members.size>1
+    for(const b of get('format').children){
+      b.setAttribute('aria-pressed',String(rules.length===+b.dataset.len))
+      b.disabled=group&&b.dataset.len!=='-2'
+    }
     get('stage').querySelector('b').textContent=worldName(rules.abyss)
     get('lives').hidden=arcade
     get('lives').querySelector('b').textContent=arcade?'':rules.lives===3?'♥ ♥ ♥':'♥'
@@ -152,17 +241,23 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
     get('connectInfo').hidden=!connected&&lan
     code.hidden=method!=='code'
     get('matchActions').hidden=!connected
+    get('readyState').hidden=!connected
+    crew.paint(get('crewList'))
+    const n=group?crew.approved.size:Number(ready)
+    get('readyState').textContent='Ready '+n+'/'+(group?crew.members.size:1)
+    get('readyState').classList.toggle('live',n>0)
+    get('readyRace').classList.toggle('live',n>0)
     get('readyRace').disabled=pending!==null||host&&!ready||incompatible()
     const action=arcade?'Start ride':'Start duel'
     get('readyRace').textContent=pending!==null?'Syncing…':host?(ready?action:'Waiting…'):ready?'Unready':'Ready'
     get('roomCar').disabled=nick.disabled=get('heroes').inert=pending!==null||ready&&!host
     if(connected){
-      const driver=arcade?'friend':'rival'
-      const hint=host?(ready?(arcade?'Friend ready':'Rival ready'):'Waiting for your '+driver):
-        ready?'Waiting for the host':arcade?'Tap Ready to ride':'Tap Ready to race'
+      const hint=group?(host?('Free ride · '+(crew.members.size+1)+'/4'):'Host · '+friend.nick):host?(ready?friend.nick+' ready':'Waiting for '+friend.nick):
+        ready?'You are ready':arcade?'Tap Ready to ride':'Tap Ready to race'
       status((lan?'LAN · ':'Connected · ')+(rtt?Math.round(rtt)+' ms · ':'')+hint)
     }
     else if(!lan)status(method==='code'?'Pick a shared code or leave it blank to create one. Uses PeerJS online.':'Same Wi-Fi or hotspot. Exchange two QR codes without a room service.')
+    ghost.room(connected,!get('duoStats').hidden)
   }
   function update(){
     saved.nick=nick.value
@@ -171,14 +266,13 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
     draw()
   }
   function edit(data){
-    if(!host||match||pending!==null)return
+    if(!host||match||pending!==null||crew.members.size>1&&data.length!=null&&data.length!==-2)return
     if(data.length===-2&&friend&&!friendArcade){notify(updateArcade);return}
     rules=matchRules({...rules,...data})
     if(rules.length===0)rules.traffic=true
     saved.rules=rules
     save()
-    ready=false
-    send({type:'rules',data:rules,revision:++revision})
+    ruleSync()
     draw()
   }
   function stopSearch(){
@@ -204,7 +298,16 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
     peer?.close()
     peer=null
     const inGame=!!match
+    ghost.disconnect()
+    friends.unpair()
+    invited=null
+    clearTimeout(inviteTimer)
+    records.reset()
+    crew.clear()
+    extraRequest(null)
     friend=match=null
+    paired(false)
+    statsOpen(false)
     friendArcade=false
     ready=false
     host=true
@@ -218,6 +321,8 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
     }else if(reason)status(reason)
   }
   function leave(){
+    if(ghost.back())return
+    if(!get('duoStats').hidden){statsOpen(false);return}
     if(clean){close();return}
     close(null,false)
     exit()
@@ -227,13 +332,27 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
     clearTimeout(alarm)
     pending=null
     ready=false
-    match=new Duel(id,rules,host,friend,at,send,finish,()=>rtt)
+    extraRequest(null)
+    statsOpen(false)
+    match=new Duel(id,rules,host,friend,at,m=>m.type==='state'?spread(m):send(m),(winner,mine,other)=>{
+      finish(winner,mine,other,records.finish(winner))
+    },()=>rtt)
+    if(match.arcade){
+      records.startRide()
+      match.records=records
+      crew.attach(match,peer)
+    }
     launch(match)
   }
   function standDown(){
     if(!friend||match)return
-    if(pending!==null)send({type:'cancel',id:pending})
+    if(pending!==null)spread({type:'cancel',id:pending})
     else if(!host&&ready)send({type:'ready',yes:false,revision})
+    if(host){
+      crew.reset()
+      crew.write(peer)
+      peer?.setLobby?.(true)
+    }
     ready=false
     pending=null
     clearTimeout(alarm)
@@ -245,9 +364,16 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
     alarm=setTimeout(standDown,5500)
     draw()
   }
-  function receive(m){
+  function receive(m,from=host?1:0){
     lastRx=performance.now()
-    if(m.type==='ping'){send({type:'pong',t:m.t,clock:performance.now()});return}
+    const direct=host&&peer?.multi?privateSend(from):send
+    if(m.type==='ping'){direct({type:'pong',t:m.t,clock:performance.now()});return}
+    if(!host&&m.type==='crew'&&!match&&peer?.multi){
+      crew.read(m.list)
+      ready=crew.approved.has(peer.seat)
+      draw()
+      return
+    }
     if(m.type==='pong'&&m.t===ping&&Number.isFinite(m.clock)){
       rtt=performance.now()-ping
       offset=m.clock-ping-rtt*.5
@@ -255,20 +381,48 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
       return
     }
     if(m.type==='profile'&&!match){
+      if(host&&peer?.multi){
+        crew.add(from,m.data,peer.primary)
+        const entry=crew.members.get(from)
+        entry.id=m.driverId
+        crew.write(peer)
+        if(from!==peer.primary){
+          entry.book.connect(m.driverId,entry.who.nick,direct)
+          draw()
+          return
+        }
+      }
       friend=profile(m.data)
       friendArcade=m.arcade===true
+      records.connect(m.driverId,friend.nick,send)
+      friends.pair(m.friends?m.driverId:null,friend.nick,send)
+      if(m.friends!==false)ghost.connect(m.driverId,friend,send)
       if(incompatible())standDown()
       else draw()
       return
     }
     if(!friend)return
+    if(host&&peer?.multi&&from!==peer.primary){
+      if(m.type==='duo'&&!match){crew.members.get(from)?.book?.receive(m);return}
+      if(m.type==='friends'||m.type==='ghost')return
+    }
+    if(m.type==='friends'){friends.receive(m);return}
+    if(m.type==='ghost'){ghost.receive(m);return}
+    if(m.type==='duo'&&!match){
+      records.receive(m)
+      draw()
+      return
+    }
     if(m.type==='rules'&&!host&&!match&&Number.isInteger(m.revision)){
       revision=m.revision
       rules=matchRules(m.data)
       ready=false
       draw()
     }else if(m.type==='ready'&&host&&!match&&revision===m.revision){
-      ready=m.yes===true&&!incompatible()
+      if(m.yes===true&&!incompatible())crew.approved.add(from)
+      else crew.approved.delete(from)
+      ready=peer?.multi?peer.seats.every(s=>crew.approved.has(s)):crew.approved.has(from)
+      crew.write(peer)
       if(!ready&&pending!==null)standDown()
       draw()
     }else if(m.type==='cancel'&&!match&&m.id===pending){
@@ -282,8 +436,10 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
       waitForPeer(m.id)
       send({type:'ack',id:m.id})
     }else if(m.type==='ack'&&host&&ready&&m.id===pending&&pending!==null){
+      crew.ack.add(from)
+      if(peer?.multi&&!peer.seats.every(s=>crew.ack.has(s)))return
       const at=performance.now()+3000
-      if(inside&&available()&&send({type:'start',id:m.id,at}))startMatch(m.id,at)
+      if(inside&&available()&&spread({type:'start',id:m.id,at}))startMatch(m.id,at)
       else standDown()
     }else if(m.type==='start'&&!host&&!match&&Number.isInteger(m.id)&&Number.isFinite(m.at)){
       if(!ready||m.id!==pending||!inside||!available()){
@@ -295,11 +451,18 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
       const delay=rtt?Math.max(300,Math.min(3500,m.at-offset-now)):2900
       startMatch(m.id,now+delay)
     }else if(m.type==='lobby'&&match&&match.id===m.id){
+      if(host)spread({type:'lobby',id:m.id})
+      records.leaveRide()
+      crew.reset()
+      peer?.setLobby?.(true)
+      crew.write(peer)
       match=null
       ready=false
       stop()
       draw()
     }else if(match&&m.id===match.id&&!match.finished){
+      if(crew.route(peer,match,m,from))return
+      if(host&&(m.type==='pause'||m.type==='resume'))spread({type:m.type,id:m.id})
       if(m.type==='pause'){match.paused=true;pause(true)}
       else if(m.type==='resume'){match.paused=false;resume(true)}
       else match.receive(m)
@@ -315,6 +478,7 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
       onOpen(){
         if(peer!==link)return
         teardown()
+        paired(true)
         sendProfile()
         if(host)send({type:'rules',data:rules,revision})
         lastRx=performance.now()
@@ -328,7 +492,7 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
             pause(false)
             notify('Connection interrupted. Waiting for your friend.')
           }
-          send({type:'ping',t:ping})
+          spread({type:'ping',t:ping})
         }
         check()
         timer=setInterval(check,3000)
@@ -395,7 +559,7 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
       const who=profile(info.driver)
       const mode=matchRules(info.rules)
       const arcade=mode.length===-2
-      const format=arcade?'Arcade':mode.length===-1?'Drift':mode.length?mode.length/1000+' km':'Last car'
+      const format=arcade?'Arcade '+(info.max===4?Math.min(4,Number(info.size)||1)+'/4':''):mode.length===-1?'Drift':mode.length?mode.length/1000+' km':'Last car'
       const detail=arcade?'\nTraffic '+(mode.traffic?'on':'off')+' · Collisions '+(mode.collisions?'on':'off'):''
       const button=document.createElement('button')
       button.className='nearbyDriver'
@@ -407,6 +571,8 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
         unlock()
         update()
         if(!join(me())){search();return}
+        invited=null
+        clearTimeout(inviteTimer)
         host=false
         peer=discovery
         discovery=null
@@ -415,7 +581,12 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
       return button
     })
     get('nearbyRooms').replaceChildren(...buttons)
-    if(buttons.length&&!room.querySelector('input:focus')){
+    if(invited){
+      const idx=list.findIndex(({info})=>info.invite===invited)
+      if(idx>=0){buttons[idx].click();return}
+      nearbyStatus('Joining friend…')
+    }
+    if(buttons.length&&!room.querySelector('input:focus,.invited')){
       buttons[0].scrollIntoView({block:'nearest'})
     }
   }
@@ -435,7 +606,8 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
     waitForLan('Creating room…','Stay on the same Wi-Fi network as your friend.')
     const ready=()=>waitForLan('Room open','Ask your friend to open Online → Wi-Fi LAN and tap '+me().nick+'.')
     peer=makeLink(LanLink,{
-      preview:()=>({driver:me(),rules}),
+      preview:()=>({driver:me(),rules,invite:friends.token}),
+      extraRequest,joined,left,
       ready,
       request(data){
         if(!data){ready();return}
@@ -457,9 +629,26 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
   }
   for(const button of get('methods').children)button.onclick=()=>setMethod(button.dataset.method)
   get('lanHost').onclick=advertise
-  get('lanRefresh').onclick=search
+  const refresh=get('lanRefresh')
+  let flashTimer
+  refresh.onclick=()=>{
+    if(peer||!inside||method!=='lan')return
+    clearTimeout(flashTimer)
+    refresh.classList.remove('refreshing')
+    void refresh.offsetWidth
+    refresh.classList.add('refreshing')
+    flashTimer=setTimeout(()=>refresh.classList.remove('refreshing'),740)
+    if(discovery?.rescan){
+      nearbyStatus('Refreshing rooms…')
+      discovery.rescan()
+    }else{
+      search()
+      if(discovery)nearbyStatus('Refreshing rooms…')
+    }
+  }
   get('lanCancel').onclick=()=>close()
-  get('lanAccept').onclick=()=>peer?.accept()
+  get('lanAccept').onclick=get('acceptGuest').onclick=()=>peer?.accept()
+  get('declineGuest').onclick=()=>peer?.decline()
   get('lanDecline').onclick=()=>peer?.decline()
   get('lanQR').onclick=()=>{const role=host;close(null,false);setMethod('qr');pair(role)}
   get('abortLink').onclick=()=>close()
@@ -483,7 +672,10 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
     unlock()
     if(host&&ready){
       const id=random()
-      if(send({type:'prepare',id,revision}))waitForPeer(id)
+      crew.ack.clear()
+      peer?.setLobby?.(false)
+      if(spread({type:'prepare',id,revision}))waitForPeer(id)
+      else standDown()
     }else if(!host){
       ready=!ready
       send({type:'ready',yes:ready,revision})
@@ -492,6 +684,7 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
   }
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){
+      records.flush()
       stopSearch()
       if(!host||pending!==null)standDown()
     }else{
@@ -501,11 +694,27 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
   })
   return {
     standDown,
+    hostInvite(){if(!peer&&inside&&method==='lan')advertise()},
+    joinInvite(token){
+      if(peer||!inside||method!=='lan')return
+      get('notice').hidden=true
+      invited=token
+      clearTimeout(inviteTimer)
+      inviteTimer=setTimeout(()=>{invited=null;notify('Room unavailable. Try another invitation.')},24000)
+      search()
+      nearbyStatus('Joining friend…')
+    },
+    get paired(){return !!friend},
     get match(){return match},
     enter(){
+      friends.refresh()
       inside=true
       if(match){
-        send({type:'lobby',id:match.id})
+        records.leaveRide()
+        crew.reset()
+        spread({type:'lobby',id:match.id})
+        peer?.setLobby?.(true)
+        crew.write(peer)
         match=null
         ready=false
       }
@@ -521,8 +730,9 @@ export function online(saved,{save,openGarage,launch,stop,exit,finish,pause,resu
     leave,
     setPaused(paused){
       if(!match||match.finished)return
+      if(paused)records.flush()
       match.paused=paused
-      send({type:paused?'pause':'resume',id:match.id})
+      spread({type:paused?'pause':'resume',id:match.id})
     }
   }
 }

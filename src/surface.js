@@ -54,7 +54,7 @@ const common=`
 
 const roadShader=common+`
   varying float along;
-  uniform float circuit, lapPosition;
+  uniform float circuit, lapPosition, direction;
   varying vec2 crossSection;
   varying vec3 local;
   float stripe(float x,float width){
@@ -75,7 +75,7 @@ const roadShader=common+`
     neon+=nitro*(.2+.65*lights)*vec3(.3,.75,1.);
     float deep=submerged;
     neon=mix(neon,vec3(.18,1.,.84),flow*(.63+.32*beat));
-    float fog=smoothstep(52.,350.,d);
+    float fog=smoothstep(52.,350.,abs(d));
     vec3 col;
     if (a>8.3999+7.6*wide && h>.0001){
       float seam=stripe(mod(s,4.)-2.,.044);
@@ -147,7 +147,7 @@ const roadShader=common+`
         if(abs(d+lapPosition)<1.||abs(d+lapPosition-1680.)<1.)col=mix(vec3(.05),vec3(.99),flag);
       }
       col+=neon*stripe(a-7.99-7.6*wide,.052)*.95;
-      if(abs(d-finishIn)<1.6){
+      if(finishIn>-200. && abs(d-finishIn)<1.6){
         float checker=mod(floor(1.5*x)+floor((d-finishIn)*1.5),2.);
         col=mix(vec3(.069,.026,.153),vec3(1.),checker);
         col+=vec3(.03,1.,.75)*step(1.33,abs(d-finishIn));
@@ -159,6 +159,12 @@ const roadShader=common+`
       float bounce=exp(-lamp*lamp*7.-abs(back)*.45)*smoothstep(-.6,.68,back);
       col+=vec3(1.,.03,.095)*bounce*exp(-lift)*(.66+.48*wet+.52*fleck+tail.z*.54);
       col+=vec3(.05,.76,.95)*(flow+nitro*.88)*exp(-abs(abs(x-tail.x)-1.)*6.-abs(back)*.24);
+      // The rear camera sees the pair of lights spilling onto wet asphalt.
+      if(direction<0. && d>1.8 && d<8.){
+        float offset=abs(x-tail.x-sin(tail.y)*d+.09*fleck)-.61;
+        float beam=exp(-offset*offset*11.-(d-1.8)*.72-lift);
+        col+=vec3(.77,.94,1.)*beam*(.27+.54*wet+.25*fleck);
+      }
     }
     gl_FragColor=sRGBTransferEOTF(vec4(mix(col,horizonColor,fog),1.));
   }
@@ -168,7 +174,7 @@ export function surface(scene,wasm){
   const u={}
   for(const [name,value] of Object.entries({
     wide:0,magic:0,dream:0,finishIn:-200,circuit:0,lapPosition:0,lift:0,detail:0,rough:asphalt(),horizonColor:new T.Vector3(),submerged:0,nitro:0,run:0,resolution:new T.Vector2(),aspect:1,clock:0,horizon:.5,sun:.5,
-    scale:1,distanceM:0,flow:0,tail:new T.Vector3(),dusk:0
+    scale:1,distanceM:0,flow:0,tail:new T.Vector3(),dusk:0,direction:1
   }))u[name]={value}
   const n=wasm.columns(), rows=wasm.rows()
   const data=new Float32Array(wasm.memory.buffer,wasm.update(0,0),n*rows*5)
@@ -177,12 +183,13 @@ export function surface(scene,wasm){
   function eightLanes(s){
     const base=arcadeHeight(s)
     for(let row=0;row<rows;row++){
-      const d=2*row-32
+      const d=(2*row-32)*u.direction.value
       const h=arcadeHeight(s+d)-base
       for(let i=0,k=row*n*5;i<n;i++,k+=5){
         const off=i<n/2?-7.6:7.6
         wide[k]=data[k]+off
         wide[k+1]=h+data[k+4]
+        wide[k+2]=-d
         wide[k+3]=data[k+3]+off
       }
     }
@@ -206,11 +213,12 @@ export function surface(scene,wasm){
     uniforms:u,side:T.DoubleSide,
     vertexShader:`
       attribute float station;
+      uniform float direction;
       varying float along;
       varying vec2 crossSection;
       varying vec3 local;
       void main(){
-        along=station;
+        along=station*direction;
         crossSection=uv;
         local=position;
         gl_Position=projectionMatrix * modelViewMatrix * vec4(position,1.);
@@ -222,19 +230,20 @@ export function surface(scene,wasm){
 
   function at(d,x,out){
     if(u.circuit.value)return track.at(d,x,out)
-    const row=(d+32)*.5
+    const row=(d*u.direction.value+32)*.5
     const a=Math.max(0,Math.min(rows-2,Math.floor(row)))
     const i=5*(a*n+n/2), j=i+n*5, t=row-a
     const q=strip.array
     return out.set(x-q[i+3]+q[i]+(q[j]-q[i])*t,q[i+1]+(q[j+1]-q[i+1])*t,-d)
   }
   at.yaw=d=>u.circuit.value?track.yaw(d):0
-  return {u,at,update(s,seed,drift=false,arcade=false){
+  return {u,at,update(s,seed,drift=false,arcade=false,rear=false){
+    u.direction.value=rear?-1:1
     u.wide.value=Number(arcade)
     u.circuit.value=Number(drift)
     u.lapPosition.value=s%1680
     if(drift)track.update(s)
-    else wasm.update(s,seed)
+    else wasm.update(s,seed,Number(rear))
     if(arcade)eightLanes(s)
     strip.array=drift?track.vertices:arcade?wide:data
     strip.needsUpdate=true

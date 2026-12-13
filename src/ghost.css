@@ -1,0 +1,50 @@
+#lobby.ghostMode :is(#pairActions,#connectInfo,#matchActions,#roomSetup,#statsToggle) {display:none}
+#ruleBox { position:relative }
+#room #ghostOpen {
+  position:absolute;right:0;top:-11px;min-height:32px;height:32px;padding:0 6px;
+  color:#b6fff1;background:none;border:0;font-size:12px;letter-spacing:.02em;
+}
+#ghostOpen::before {content:'››';font-size:20px;letter-spacing:-.08em;margin-right:6px;color:#ff88c8}
+#room #ghostOpen:hover {color:white}
+#ghostBoard {padding:3px 0}
+#ghostBoard .ghostTitle {display:flex;align-items:center;justify-content:space-between;gap:6px}
+.ghostTitle b {font-weight:700;font-size:clamp(18px,4vw,25px);font-style:italic;letter-spacing:-.025em}
+#ghostBest {font-size:13px;font-weight:700;color:var(--mint);font-variant-numeric:tabular-nums}
+#ghostRows {max-height:37vh;overflow:auto;display:grid;gap:5px;margin:12px 0}
+#ghostRows p {
+  background:linear-gradient(90deg,#ff66c116,#58f8ef17);
+  padding:13px 15px;border-radius:10px;border:1px dashed #c175f28a
+}
+#room #ghostRows button {
+  display:grid;grid-template-columns:24px minmax(0,1fr) minmax(48px,auto) auto;
+  align-items:center;gap:10px;text-align:left;background:#110d30bf;width:100%
+}
+#room #ghostRows button[aria-pressed=true] {
+  background:linear-gradient(105deg,#25504fc7,#20204dc9);box-shadow:inset 4px 0 0 #67f8b4
+}
+#ghostRows button b {color:#ff95c3;font-size:12px}
+#ghostRows button span {overflow:hidden;text-overflow:ellipsis;unicode-bidi:isolate}
+#ghostRows button em {color:#bbbceb;font-size:12px;font-style:normal}
+#ghostRows button strong {font-variant-numeric:tabular-nums}
+#ghostHud {
+  position:absolute;top:var(--t);left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;
+  background:linear-gradient(110deg,#110e2ed9,#281638d9);
+  font-size:12px;font-weight:700;color:#f6cbf2;border-radius:12px;
+  padding:6px 12px;border:1px solid #61ffcb66;pointer-events:none;white-space:nowrap
+}
+#ghostHud b {color:var(--mint);font-size:19px;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+#ghostHud span {max-width:128px;overflow:hidden;text-overflow:ellipsis}
+#hud.trial #rank,#hud.trial #rosterToggle,#hud.trial #roster,#hud.trial #flow,
+#hud.trial #autoDrive,#hud.trial .stats>div:nth-child(2){display:none}
+@media(max-height:500px) and (orientation:landscape){
+  #room #ghostOpen{top:-12px}
+  #ghostRows {max-height:29vh}
+}
+@media(max-width:370px){
+  #room #ghostRows button{padding:0 6px;font-size:12px;gap:6px}
+  #ghostHud {padding:6px}
+  #ghostHud b {font-size:15px}
+  #ghostHud span {max-width:94px}
+  #room #ghostOpen{font-size:11px}
+}

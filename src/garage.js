@@ -1,7 +1,10 @@
+import { builds } from './arcade.js'
 export const models=[
   ['Veloce','Balanced · rear-mid V12',0,0],
   ['Kaido','Agile · twin-turbo six',2,2],
-  ['Riot','Top speed · supercharged V8',1,1]
+  ['Riot','High torque · supercharged V8',1,1],
+  ['Orbit','AWD sport wagon · twin turbo',5,1],
+  ['Vesper','Track special · high-rev V10',3,3]
 ]
 export const paints=[['Flare',0xff3527],['Solar',0xffb521],['Lagoon',0x1af9ec],['Plasma',0x8841ff],['Sakura',0xff319e],['Pearl',0xfffaff],['Onyx',0x222033]]
 export const rims=[['Silver',0xffffff],['Graphite',0x414358],['Gold',0xffbe5c],['Ice',0x70fffb]]
@@ -10,10 +13,30 @@ const stock=i=>({paint:models[i][2],rim:models[i][3],stripe:false})
 export function garage(saved,update){
   saved.variant=models[saved.variant]?saved.variant:0
   saved.tunes=models.map((_,i)=>saved.tunes?.[i]??stock(i))
+  const tabs=[...get('specs').children]
+  let selected=0
+  function describe(){
+    const n=saved.variant
+    const {power,grip,loose,top}=builds[n]
+    const values=[Math.round(top*3.6)+' km/h',Math.round(power*100)+'%',grip+' m/s²',Math.round(loose*180/Math.PI)+'°']
+    const details=[
+      'Arcade speed limit before nitro. Hills and steering affect your pace.',
+      'Acceleration compared with Veloce. Higher power gets you up to speed sooner.',
+      'Lateral grip in Arcade. More grip helps you change direction faster.',
+      'Maximum rear slip under braking. A wider slide takes more countersteering.'
+    ]
+    tabs.forEach((b,i)=>{
+      b.querySelector('b').textContent=values[i]
+      b.setAttribute('aria-pressed',String(i===selected))
+    })
+    get('specNote').textContent=details[selected]
+  }
+  tabs.forEach((b,i)=>b.onclick=()=>{selected=i;describe()})
   function refresh(){
+    describe()
     const n=saved.variant
     const tune=saved.tunes[n]
-    get('edition').textContent='0'+(n+1)+' / 03'
+    get('edition').textContent='0'+(n+1)+' / 0'+models.length
     get('model').textContent=models[n][0]
     get('handling').textContent=models[n][1]
     get('openGarage').querySelector('b').textContent=models[n][0]

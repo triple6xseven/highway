@@ -1,7 +1,7 @@
 // A fixed-size Web Audio graph. The score is sequenced on the audio clock,
 // so graphics changes and race restarts don't allocate voices or loop timers.
 const stepLength = { classic: 60 / 100 / 4, afterglow: 60 / 126 / 4 }
-const enginePitches = [1, 1.24, .78]
+const enginePitches = [1, 1.24, .78, .92, 1.42]
 const hz = note => 440 * 2 ** ((note - 69) / 12)
 
 // Bass, four sustained voices, and the lead's syncopated sixteenth-note entries.

@@ -38,43 +38,48 @@ export async function makeWorld(canvas,dash){
   const lens=makeLens(renderer)
   const road=surface(scene,instance.exports)
   const {u,at}=road
-  function roadside(d,x,out){return at(d,x+Math.sign(x)*u.wide.value*7.6,out)}
-  roadside.yaw=at.yaw
-  const coast=coastline(scene,islands.scene,{u,at:roadside})
+  // Scenery generators scan increasing kilometre marks. Move their starting
+  // point back, then translate their offsets to the same signed road coordinates
+  // as the cars. The same bridges, islands and gates remain at the same stations.
+  function scenery(){
+    let offset=0
+    const origin={s:0,airY:0,nitro:0}
+    function sample(d,x,out){return at(d-offset,x,out)}
+    function roadside(d,x,out){return sample(d,x+Math.sign(x)*u.wide.value*7.6,out)}
+    roadside.yaw=d=>at.yaw(d-offset)
+    return {sample,roadside,from(p,span){
+      offset=span
+      if(!offset)return p
+      origin.s=p.s-offset
+      origin.airY=p.airY
+      origin.nitro=p.nitro
+      return origin
+    }}
+  }
+  const cityView=scenery(),lifeView=scenery()
+  const coast=coastline(scene,islands.scene,{u,at:cityView.roadside})
   const prisms=makePrisms(scene,u,at)
-  const city=makeArcadeCity(scene,u,at)
+  const city=makeArcadeCity(scene,u,cityView.sample)
   const sky=makeHorizon(scene,u)
-  const districts=makeDistricts(scene,u,roadside,islands.scene.getObjectByName('Palm').geometry)
-  const animals=makeFauna(scene,u,at)
-  const abbey=makeAbbey(scene,u,roadside)
-  const spirits=makeWraiths(scene,u,at)
+  const districts=makeDistricts(scene,u,cityView.roadside,islands.scene.getObjectByName('Palm').geometry)
+  const animals=makeFauna(scene,u,lifeView.sample)
+  const abbey=makeAbbey(scene,u,lifeView.roadside)
+  const spirits=makeWraiths(scene,u,lifeView.roadside)
   const nightFog=new T.Color(0x063452)
   const nightSky=new T.Vector3(.025,.205,.322)
   const effects=makeEffects(scene)
-  const jet=makeEffects(scene,true)
   const ramps=makeRamps(scene,at)
   const skid=makeSkid(scene,at)
-  const cars=[0,1,2].map(n=>makeCar(0xff3721,'hero',n,u))
+  const cars=[makeCar(0xff3721,'hero',0,u)]
   let hero=cars[0]
-  // Keep the entire remote fleet bounded, including repeated rematches.
-  const rivals=[]
-  let other=null,challenger=null
-  function setChallenger(friend){
-    if(other)other.visible=false
-    challenger=friend
-    other=null
-    if(!friend)return
-    const n=friend.variant
-    if(!rivals[n]){
-      rivals[n]=makeCar(0xffffff,'hero',n,u)
-      scene.add(rivals[n])
-    }
-    other=rivals[n]
-    other.userData.customize(paints[friend.paint][1],friend.stripe,rims[friend.rim][1])
-  }
   function customize(index,color,stripe,rims){
+    hero.visible=false
+    if(!cars[index]){
+      cars[index]=makeCar(0xff3721,'hero',index,u)
+      scene.add(cars[index])
+    }
     hero=cars[index]
-    for(const car of cars)car.visible=car===hero
+    hero.visible=true
     hero.userData.customize(color,stripe,rims)
   }
   customize(0,0xff3527,false,0xffffff)
@@ -98,6 +103,52 @@ export async function makeWorld(canvas,dash){
   const skyFog=new T.Color(0xf478a3),deepFog=new T.Color(0x263679)
   let land=0,landings=0,air=0
   const bots=tint.slice(0,3).map(color=>makeCar(color,'rival',0,u))
+  // A slot owns its materials so two identical models can have different
+  // paint. Geometry is shared by makeCar. Reuse the three single-mesh bots
+  // for distant drivers instead of drawing wheels at subpixel sizes.
+  const slots=bots.map(bot=>({
+    cache:[],model:null,display:bot,friend:null,jet:null,
+    farPaint:bot.children[0].children[0].material.uniforms.paintColor.value,
+    x:0,y:0,tag:false
+  }))
+  function setChallenger(slot,i,friend,echo){
+    if(slot.model)slot.model.visible=false
+    slot.friend=friend
+    slot.model=null
+    slot.display=bots[i]
+    slot.farPaint.setHex(friend?paints[friend.paint][1]:tint[i])
+    if(!friend)return
+    const n=friend.variant
+    let car=slot.cache[n]
+    if(!car){
+      car=slot.cache[n]=makeCar(0xffffff,'hero',n,u)
+      car.visible=false
+      scene.add(car)
+    }
+    car.userData.customize(paints[friend.paint][1],friend.stripe,rims[friend.rim][1])
+    slot.model=car
+    if(!echo&&!slot.jet)slot.jet=makeEffects(scene,true)
+    // The light mesh is a child of the suspended body. Suppress it on
+    // replays, with a luminous cyan edge and screen-space scanlines instead.
+    const body=car.children[0].children[0]
+    body.children[0].visible=!echo
+    if(i===0){
+      const mat=body.material
+      if(!mat.uniforms.replay){
+        mat.uniforms.replay={value:0}
+        mat.fragmentShader='uniform float replay;\n'+mat.fragmentShader.replace(
+          '#include <tonemapping_fragment>',`
+          if(replay>.5){
+            float band=mod(gl_FragCoord.y,5.);
+            if(band<1.) discard;
+            gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.09,.91,1.),.38)
+              +vec3(.08,.52,.56)*(rim+step(4.,band)*.35);
+          }
+          #include <tonemapping_fragment>`)
+      }
+      mat.uniforms.replay.value=echo?1:0
+    }
+  }
   const traffic=makeTraffic(scene,u,at)
   scene.add(...cars,...bots)
   const cockpit=createCockpit(dash)
@@ -154,9 +205,11 @@ export async function makeWorld(canvas,dash){
   }
   resize()
   window.addEventListener('resize',resize)
+  let rear=false,lastWarps=0
   function pose(model,car,s){
     const d=car.s-s
-    model.visible=d>=-15 && d<300 && car.alive!==false
+    const depth=rear?-d:d
+    model.visible=depth>=-15 && depth<300 && car.alive!==false
     if(!model.visible)return
     at(d,car.x,model.position)
     at(d+1,car.x,tmp).sub(model.position)
@@ -168,23 +221,28 @@ export async function makeWorld(canvas,dash){
   let lastView='',lastRace
   const startPos=new T.Vector3()
   let startAngle=0,startFov=0,startX=.5,startHorizon=0,startSun=0,launch=false
-  function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false){
+  function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false){
     const p=race.player,s=p.s
-    const match=race.match
-    if(challenger!==match?.friend)setChallenger(match?.friend)
+    const match=race.match??race.ghost
     const arcade=!menu&&race instanceof Arcade
     const grade=arcade?Math.atan((arcadeHeight(s+1)-arcadeHeight(s-1))*.5):0
     const drifting=!menu&&!arcade&&p.slip!=null
-    const fp=!menu&&view==='cockpit'
-    const changed=lastView!==(menu?'menu':view)
-    if(!menu && lastRace!==race){
+    rear=arcade&&!!match&&lookBack
+    const fp=!menu&&!rear&&view==='cockpit'
+    const nextView=menu?'menu':rear?'rear':view
+    const warped=lastRace===race&&lastWarps!==(race.warps||0)
+    const changed=lastView!==nextView||warped
+    if(!menu && (lastRace!==race||warped)){
       launch=!match&&!arcade&&lastView==='menu'&&!fp&&!reduced
       chaseX=p.x
-      land=air=landings=yaw=tilt=elasticity=0
+      land=yaw=tilt=elasticity=0
+      air=p.airY
+      landings=p.landings
     }
     if(fp||reduced)launch=false
     lastRace=race
-    lastView=menu?'menu':view
+    lastView=nextView
+    lastWarps=race.warps||0
     const seed=menu?54:race.seed
     const portrait=aspect<.94
     u.clock.value+=dt
@@ -192,7 +250,7 @@ export async function makeWorld(canvas,dash){
     const magic=magicAt(s,abyss)
     u.magic.value=magic
     u.dream.value+=dt*(reduced?.14:1+.83*flow+1.4*p.nitro)
-    u.finishIn.value=match?.rules.length>0?match.rules.length-s:-200
+    u.finishIn.value=race.trial?1000-s:match?.rules.length>0?match.rules.length-s:-200
     const eco=quality==='eco'||budget.level>=2
     const power=menu?0:p.nitro
     if(p.landings>landings)land=1
@@ -208,27 +266,20 @@ export async function makeWorld(canvas,dash){
     u.dusk.value=.5-.5*Math.cos(s*.00264)
     u.tail.value.set(p.x,p.yaw,p.brake)
     u.lift.value=air
-    road.update(s,seed,drifting,arcade)
-    city(p,arcade,eco,reduced)
-    prisms(race,arcade)
-    skid(p,dt,wet,drifting||arcade||!!match,eco,reduced)
-    coast(s,seed,menu,eco,abyss)
-    districts(p,abyss,menu,eco)
-    animals(p,Math.max(0,wet-magic),eco,menu)
-    abbey(p,magic,eco,menu)
-    spirits(p,magic,eco,menu)
-    ramps(race,menu,wet)
+    road.update(s,seed,drifting,arcade,rear)
+    const skyline=cityView.from(p,rear?(eco?180:290):0)
+    const local=lifeView.from(p,rear?(eco?127:157):0)
+    city(skyline,arcade,eco,reduced)
+    prisms(race,arcade&&!rear)
+    skid(p,dt,wet,!warped&&(drifting||arcade||!!match),eco,reduced)
+    coast(skyline.s,seed,menu,eco,abyss)
+    districts(skyline,abyss,menu,eco)
+    animals(local,Math.max(0,wet-magic),eco,menu)
+    abbey(local,magic,eco,menu)
+    spirits(local,magic,eco,menu)
+    ramps(race,menu,wet,rear)
     const flicker=car=>!reduced&&car.invulnerable>0&&Math.cos(car.invulnerable*25)<-.47
     hero.visible=!fp&&!flicker(p)
-    if(other){
-      pose(other,match.remote,s)
-      const close=Math.abs(match.remote.s-s)<4.4&&Math.abs(match.remote.x-p.x)<1.9
-      // A following car must not cover the parked driver in chase view.
-      const behind=arcade&&!fp&&match.remote.s<s-3.85&&Math.abs(match.remote.x-p.x)<2.06
-      const ghost=close&&Math.abs(match.remote.airY-p.airY)<1.2
-      other.visible=other.visible&&!ghost&&!behind&&!flicker(match.remote)
-    }
-    jet.update(other||hero,match?.remote||p,dt,false,reduced,!other?.visible||match.remote.s<s||match.remote.s>s+80,eco,wet)
     hero.position.set(p.x,p.airY,0)
     hero.rotation.set(grade+p.airPitch,-p.yaw,0,'YXZ')
     hero.userData.shadow.visible=p.airY<.1
@@ -241,10 +292,29 @@ export async function makeWorld(canvas,dash){
     effects.update(hero,p,dt,fp,reduced,menu,eco,wet)
     driver.visible=shade.visible=menu
     for(let i=0;i<3;i++){
-      if(menu||!race.bots[i])bots[i].visible=false
-      else pose(bots[i],race.bots[i],s)
+      const driver=i===0?match:match?.extras?.[i-1]
+      const slot=slots[i],echo=!!race.ghost
+      if(slot.friend!==driver?.friend)setChallenger(slot,i,driver?.friend,echo)
+      if(!driver){
+        if(menu||match||!race.bots[i])bots[i].visible=false
+        else pose(bots[i],race.bots[i],s)
+        slot.jet?.update(hero,p,dt,false,reduced,true,eco,wet)
+        continue
+      }
+      const car=driver.remote
+      const depth=(car.s-s)*u.direction.value
+      const dx=Math.abs(car.x-p.x)
+      const overlap=Math.abs(depth)<4.4&&dx<1.9&&Math.abs(car.airY-p.airY)<1.2
+      const behind=arcade&&!fp&&depth< -3.85&&dx<2.06
+      const distant=!echo&&depth>(eco?42:78)
+      slot.display.visible=false
+      const model=slot.display=distant?bots[i]:slot.model
+      if(!overlap&&!behind&&!flicker(car))pose(model,car,s)
+      if(echo)model.userData.shadow.visible=false
+      const noJet=echo||distant||!model.visible||depth<0||!car.nitro
+      slot.jet?.update(model,car,dt,false,reduced,noJet,eco,wet)
     }
-    traffic(race.traffic,p,menu,eco,arcade)
+    traffic(race.traffic,p,menu,eco,arcade,rear,race.rearTraffic)
     let targetX=.5, horizon=.406
     const comfort=reduced?0:1
     if(menu){
@@ -283,13 +353,20 @@ export async function makeWorld(canvas,dash){
       if(fp){
         camera.position.set(p.x-.28,1.116+heave*.43+p.airY+.38*Math.tan(grade),-.38)
         horizon=.432+p.pitch*.51*comfort-.25*p.airPitch*comfort-.013*p.airY
+      }else if(rear){
+        const depth=portrait?8.7:7.6
+        const lateral=clamp(chaseX+depth*Math.sin(yaw)*.5,-15.1,15.1)
+        const height=Math.min(4.4,3.15*span)+air*.94+heave
+        camera.position.set(lateral,height+arcadeHeight(s+depth)-arcadeHeight(s),-depth)
+        horizon=(portrait?.414:.363)-air*.012
       }else{
         const depth=(portrait?8.97:7.91)+comfort*(power*.58+air*.27)
         const lateral=drifting?clamp(chaseX-depth*Math.sin(yaw)*.82,-7.12,7.12):arcade?clamp(chaseX-depth*Math.sin(yaw)*.49,-15.1,15.1):chaseX
         camera.position.set(lateral,Math.min(3.84,(arcade?2.79:drifting?2.74:2.35)*span)+heave+air*.94-depth*Math.tan(grade)*.89,depth)
         horizon=(portrait?.428:.399)-air*.012
       }
-      camera.rotation.set(grade*(fp?.88:.81),-yaw,tilt*(fp?.51:.43)*comfort,'YXZ')
+      if(rear)camera.rotation.set(-grade*.88,Math.PI-yaw,-tilt*.38*comfort,'YXZ')
+      else camera.rotation.set(grade*(fp?.88:.81),-yaw,tilt*(fp?.51:.43)*comfort,'YXZ')
       u.sun.value=.5+((drifting?-.22*headingAt(s):0)+.082*Math.sin(s*.0047)+.043*Math.sin(s*.0012)-yaw*.83)/Math.max(1,aspect)
     }
     // Ease out of the title shot without delaying input or the physics clock.
@@ -309,20 +386,44 @@ export async function makeWorld(canvas,dash){
     lens.draw(scene,camera)
     if(fp){
       if(dash.hidden)cockpit.resize(w,h,devicePixelRatio,quality)
-      cockpit.draw(p.steer,p.v*3.6,p.rpm,p.gear,p.roll*comfort,p.pitch*comfort)
+      cockpit.draw(p.steer,p.v*3.6,p.rpm,p.gear,p.roll*comfort,p.pitch*comfort,emerald,p)
     }
     dash.hidden=!fp
   }
   function markers(labels){
     for(let i=0;i<3;i++){
-      const model=i===0&&other?other:bots[i],label=labels[i]
+      const slot=slots[i],model=slot.display,label=labels[i]
+      slot.tag=false
+      if(!model.visible){label.hidden=true;continue}
       tmp.copy(model.position)
       tmp.y+=1.55
       tmp.project(camera)
-      const show=model.visible && model.position.z<-.75 && model.position.z>-55 &&
+      const depth=-model.position.z*u.direction.value
+      // Keep the follower's marker on screen even when a steep grade
+      // temporarily takes their car above the horizon or past the bonnet.
+      if(rear&&slot.friend){
+        tmp.y=clamp(tmp.y,-.24,.54)
+        tmp.x=clamp(tmp.x,-.74,.74)
+      }
+      const show=depth>(rear?-.5:.75) && depth<(rear?300:55) &&
         Math.abs(tmp.x)<.92 && tmp.y<.56 && tmp.z<1
       label.hidden=!show
-      if(show)label.style.transform='translate('+((tmp.x+1)*w*.5)+'px,'+((1-tmp.y)*h*.5)+'px) translate(-50%,-100%)'
+      if(!show)continue
+      slot.x=(tmp.x+1)*w*.5
+      slot.y=(1-tmp.y)*h*.5
+      slot.tag=true
+      if(slot.friend){
+        // Pack overlapping labels vertically without reading DOM geometry.
+        if(label.textContent!==slot.friend.nick)label.textContent=slot.friend.nick
+        for(let j=0;j<i;j++){
+          const prev=slots[j]
+          if(prev.tag&&Math.abs(prev.x-slot.x)<95&&Math.abs(prev.y-slot.y)<20){
+            slot.y=prev.y-21
+            j=-1
+          }
+        }
+      }
+      label.style.transform='translate('+slot.x+'px,'+slot.y+'px) translate(-50%,-100%)'
     }
   }
   return {renderer,draw,customize,markers,adapt,setQuality,report(){

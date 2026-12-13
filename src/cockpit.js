@@ -1,4 +1,6 @@
-// The dashboard and rotating leather wheel are baked separately on resize.
+import { createEmerald } from './emerald.js'
+
+// The dashboard and rotating leather wheel are baked separately on demand.
 // All instruments use the same local coordinates, in units of 1/200 wheel radius.
 const TAU = Math.PI * 2
 const ivory = '#fff2d6'
@@ -62,7 +64,7 @@ function text(c, value, x, y, size, color = ivory, weight = 'bold') {
 }
 
 // Small, repeatable grain. Use source-atop so the windshield remains transparent.
-function grain(c, strength) {
+function noiseTile() {
   const tile = document.createElement('canvas')
   tile.width = tile.height = 96
   const pixels = tile.getContext('2d')
@@ -74,14 +76,19 @@ function grain(c, strength) {
     im.data[i+3] = 255
   }
   pixels.putImageData(im, 0, 0)
+  return tile
+}
+
+let noise
+function grain(c, strength) {
+  noise ??= noiseTile()
   c.save()
   c.resetTransform()
   c.globalCompositeOperation = 'source-atop'
   c.globalAlpha = strength
-  c.fillStyle = c.createPattern(tile, 'repeat')
+  c.fillStyle = c.createPattern(noise, 'repeat')
   c.fillRect(0, 0, c.canvas.width, c.canvas.height)
   c.restore()
-  tile.width = tile.height = 1
 }
 
 function dialAngle(fraction) {
@@ -314,7 +321,8 @@ export function createCockpit(canvas) {
   const c = canvas.getContext('2d')
   const dash = document.createElement('canvas')
   const rim = document.createElement('canvas')
-  let scale = 0, cx, cy, clearFrom
+  const digital = createEmerald({ gradient, vertical, radial, shape, arc, box, text, grain })
+  let scale = 0, cx, cy, clearFrom, theme
 
   function resize(width, height, dpr = 1, quality = "auto") {
     // Keep a single set of bounded surfaces, independent of graphics preset history.
@@ -328,27 +336,40 @@ export function createCockpit(canvas) {
     cy = h * 0.665 + radius * 0.88
     scale = radius / 200
     clearFrom = Math.max(0, Math.floor(cy - scale * 327))
+    theme = undefined
+  }
+
+  function bake(emerald) {
+    const w = canvas.width, h = canvas.height
     dash.width = Math.ceil(w + 52 * scale)
     dash.height = Math.ceil(h - cy + scale * 332)
     const bg = dash.getContext('2d')
     bg.setTransform(scale, 0, 0, scale, dash.width / 2, 300 * scale)
-    dashboard(bg, cx / scale, (h - cy) / scale)
     rim.width = rim.height = Math.ceil(410 * scale)
     const fg = rim.getContext('2d')
     fg.setTransform(scale, 0, 0, scale, rim.width / 2, rim.height / 2)
-    wheel(fg)
+    if (emerald) {
+      digital.bake(bg, fg, cx / scale, (h - cy) / scale, scale)
+    } else {
+      digital.release()
+      dashboard(bg, cx / scale, (h - cy) / scale)
+      wheel(fg)
+    }
+    theme = emerald
   }
 
-  function draw(steer, speedKmh, rpm, gear, roll, pitch) {
+  function draw(steer, speedKmh, rpm, gear, roll, pitch, emerald = false, player) {
     if (!scale) return
+    if (theme !== emerald) bake(emerald)
     c.resetTransform()
     c.clearRect(0, clearFrom, canvas.width, canvas.height - clearFrom)
     c.translate(cx + Math.max(-16, Math.min(16, 200 * roll)) * scale, cy + Math.max(-14, Math.min(14, 210 * pitch)) * scale)
     c.drawImage(dash, -dash.width / 2, -300 * scale)
     c.scale(scale, scale)
-    instruments(c, speedKmh, rpm, gear)
-    c.scale(1, 0.88)
-    c.rotate(steer * 0.9)
+    if (emerald) digital.draw(c, speedKmh, rpm, gear, steer, player)
+    else instruments(c, speedKmh, rpm, gear)
+    c.scale(emerald ? 1.15 : 1, emerald ? 0.84 : 0.88)
+    c.rotate(steer * (emerald ? 0.435 : 0.9))
     const size = rim.width / scale
     c.drawImage(rim, -size / 2, -size / 2, size, size)
   }

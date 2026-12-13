@@ -95,10 +95,27 @@
   color:#f8bcde;
   font-size:.86em;
 }
-#hud.arcade.duel #roster #rival strong {
+#roster .roster-driver .pilot {width:22px;height:22px}
+#hud.arcade.duel #roster .roster-driver strong {
   color:#bffff6;
   grid-column:2 / 4;
   margin-left:38px;
+}
+#hud.convoy #roster .roster-row {
+  padding-block:3px;
+}
+#hud.convoy #roster .roster-driver:nth-child(3){--accent:#bbcdff}
+#hud.convoy #roster .roster-driver:nth-child(4){--accent:#fff19e}
+@media(orientation:portrait) {
+  #hud.roster-open.arcade.duel.convoy #hint,
+  #hud.roster-open.arcade.duel.convoy #pass {top:calc(var(--t) + 211px)}
+}
+@media(orientation:landscape) and (max-height:380px) {
+  #hud.convoy #roster .roster-row, #hud.convoy #roster #rival {
+    font-size:10px;
+    padding-block:2px;
+  }
+  #hud.convoy #roster {width:162px}
 }
 @media(max-width:800px) {
   #roster { width:min(183px,52vw); font-size:11px }

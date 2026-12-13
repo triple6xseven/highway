@@ -2,11 +2,13 @@
 const lanes = [-5.7, -1.9, 1.9, 5.7]
 const flow = 19.5
 const redline = [22.5, 30.5, 39.5, 49, 61, 81]
-// Top speed, lateral grip and turn-in rate trade off across the three builds.
+// Top speed, lateral grip and turn-in rate trade off across the five builds.
 const setups = [
   { speed: 0, power: 1, grip: 20.4, turn: 21, lateral: 9.25 },
   { speed: -1.6, power: 1.03, grip: 24.9, turn: 26, lateral: 10.1 },
-  { speed: 2.4, power: 1.13, grip: 19.8, turn: 18, lateral: 9.3 }
+  { speed: 2.4, power: 1.13, grip: 19.8, turn: 18, lateral: 9.3 },
+  { speed: -2.7, power: 1.22, grip: 27.1, turn: 19, lateral: 9.1 },
+  { speed: 3.2, power: 1.08, grip: 18.5, turn: 28, lateral: 10.6 }
 ]
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x))
 const follow = (x, target, rate, dt) => x + (target - x) * (1 - Math.exp(-rate * dt))
@@ -14,7 +16,8 @@ const idle = { steer: 0, boost: false, brake: false, nitro: false }
 const minSpeed = 26.5
 const maxSpeed = 82
 const gravity = 22.5
-const launchWidth = 1.7
+const deckHalfWidth = 1.677
+const wheelTrackHalf = .84
 const lip = (id, x, s, truck = false) => ({
   id, x, s, origin: s, truck, length: truck ? 12 : 9, height: 1.15, v: truck ? flow : 0
 })
@@ -215,14 +218,30 @@ function scorePass(player, other) {
   player.tank = Math.min(1, player.tank + (close ? .22 : .06))
 }
 
+// The carrier cab runs from the lip to the forward bumper at 3.25 m.
+// Test both rectangles on all four face normals to catch diagonal clips.
+function touchesCab(dx, past, c, sn) {
+  const dz = past - 1.625
+  const a = Math.abs(sn), w = .93, l = 2.09
+  return Math.abs(dx) < 1.36 + w*c + l*a &&
+    Math.abs(dz) < 1.625 + w*a + l*c &&
+    Math.abs(dx*c - dz*sn) < w + 1.36*c + 1.625*a &&
+    Math.abs(dx*sn + dz*c) < l + 1.36*a + 1.625*c
+}
+
 function rampContact(car, ramp, dt, previousY) {
   const past = car.s - ramp.s
-  if (past < -ramp.length || past > 5.2) return
-  const offset = Math.abs(car.x - ramp.x)
-  if (offset > launchWidth) return
-  if (past > (car.v - ramp.v) * dt + 1e-7) {
-    // Entering from the side beyond the launch lip misses the ramp.
-    if (ramp.truck && past < 4.9) crash(car, 'traffic')
+  if (past < -ramp.length || past > 5.6 || car.airborne) return
+  const dx = car.x - ramp.x
+  const c = Math.cos(car.yaw), sn = Math.sin(car.yaw)
+  // Either tyre track can catch the painted edge. Interpolate to the lip
+  // on the crossing tick, so turning at speed cannot skip the launch.
+  const approach = car.v - ramp.v
+  const offset = Math.abs(dx - car.vx * clamp(past / approach, 0, dt))
+  const onDeck = offset <= deckHalfWidth + wheelTrackHalf*c &&
+    (past < 0 || (previousY > .075 && past <= (approach + ramp.v*.13)*dt + 1e-7))
+  if (!onDeck) {
+    if (ramp.truck && touchesCab(dx, past, c, sn)) crash(car, 'traffic')
     return
   }
   const t = Math.min(1, 1 + past / ramp.length)
@@ -343,6 +362,7 @@ export class Race {
     this.nextRamp = 270
     this.rampId = -2
     if (duel) {
+      this.trafficOffset = 0
       this.fixed.push(lip(this.rampId--, lanes[2], 120))
       this.nextRamp = duel.traffic === false ? 312 : Infinity
       this.pairedRamps(0)
@@ -398,7 +418,22 @@ export class Race {
       p.impact = Math.max(0, p.impact - dt / .35)
     }
     this.time += dt
-    this.advance(dt, input, this.time)
+    // Keep the host's moving waves and carriers aligned on the guest.
+    // The local send and receive timestamps share a clock. Comparing those
+    // two samples avoids reading wall time inside the fixed-step simulation.
+    // Hold the final correction if the host stops transmitting at the finish.
+    const m = this.match
+    let time = this.time
+    if (this.duel && m && !m.host && this.duel.traffic !== false) {
+      if (m.mine && m.previous && !m.previous.done && Math.abs(m.lastSend - m.lastReceived) < 220) {
+        const transit = clamp(m.latency(), 0, 200) * .5
+        const target = (m.previous.time + transit - m.lastReceived + m.lastSend - m.mine.time) * .001
+        const error = target - this.trafficOffset
+        if (Math.abs(error) > .005) this.trafficOffset += clamp(error * .08, -dt*.12, dt*.12)
+      }
+      time += this.trafficOffset
+    }
+    this.advance(dt, input, time)
   }
 
   advance(dt, input, time) {

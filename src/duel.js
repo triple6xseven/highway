@@ -63,9 +63,7 @@ export class Duel {
     this.paused=false
   }
 
-  update(race,dt,now){
-    const p=race.player
-    if(this.finished||this.paused)return
+  animateRemote(race,dt,now){
     if(this.previous){
       const o=this.previous
       const age=Math.max(0,(now-this.lastReceived)*.001)
@@ -89,11 +87,27 @@ export class Duel {
       }
       this.remote.alive=o.alive
     }
+  }
+
+  update(race,dt,now){
+    const p=race.player
+    if(this.finished||this.paused)return
+    this.animateRemote(race,dt,now)
+    for(const entry of this.extras??[])entry.animateRemote(race,dt,now)
     const distance=this.drift?courseLength:this.rules.length
     const done=!this.arcade&&(!p.alive || (distance>0 && p.s>=distance))
     const value=this.drift?race.score:Math.floor(p.s)
     const state={value,done,alive:p.alive,time:Math.round(race.time*1000)}
     if(!this.mine?.done && (done||now-this.lastSend>=40)){
+      if(this.arcade){
+        state.travel=Math.floor(p.s-race.skipped)
+        state.hits=p.hits
+        state.jumps=p.landings
+        state.points=race.score
+        state.warps=race.warps
+        this.records?.sample(race.time,state,this.theirs)
+        for(const entry of this.extras??[])entry.records?.sample(race.time,state,entry.theirs)
+      }
       if(this.send({type:'state',id:this.id,...state,car:pose(p,this.arcade)})){
         this.lastSend=now
         this.mine=state
@@ -117,6 +131,14 @@ export class Duel {
     const car=pose(o.car,this.arcade)
     const value=this.drift?limit(o.value,0,1e8):Math.floor(car.s)
     this.theirs={value,done:!this.arcade&&o.done===true,alive:this.arcade||o.alive===true,time:limit(o.time,0,this.arcade?1e15:1e9)}
+    if(this.arcade){
+      for(const field of ['travel','hits','jumps','points','warps']){
+        this.theirs[field]=Math.floor(limit(o[field],0,1e12))
+      }
+      if(this.theirs.warps>(this.previous?.warps??0)||Math.abs(car.s-this.remote.s)>95){
+        Object.assign(this.remote,car)
+      }
+    }
     this.previous={...this.theirs,car}
     this.remoteDistance=car.s
     this.lastReceived=performance.now()

@@ -74,6 +74,16 @@ test('Auto avoids a parked player when collisions are on and leaves ghost cars a
   }
 })
 
+test('Auto checks the last guest even before other drivers send their first sample',()=>{
+  const race=new Arcade(17,0,{seat:0,traffic:false,collisions:true})
+  const car={s:13,v:0,x:race.player.x}
+  race.player.v=38
+  race.match={contact:{},extras:[{}, {previous:{car}}]}
+  const state=idle()
+  assist(race,state,true,false)
+  assert(state.brake&&!state.boost)
+})
+
 test('the Arcade pilot brakes when a full row blocks the road',()=>{
   const race=new Arcade()
   race.player.v=42
