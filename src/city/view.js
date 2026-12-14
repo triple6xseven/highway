@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {opacityAt} from '../visibility.js'
 import {makeAtmosphere} from './air.js'
+import {makeMarkers} from './markers.js'
 import {makeGround} from './paving.js'
 import {makeBlocks} from './blocks-view.js'
 import {angle,clamp,elevation,wrap} from './atlas.js'
@@ -16,6 +17,7 @@ export function makeCityView(u,lens,camera,cockpit,dash,visibility){
   u.groundTint={value:new T.Vector3()}
   u.carEye={value:new T.Vector3()}
   const ground=makeGround(scene,u),blocks=makeBlocks(scene,u),jets=makeEffects(scene)
+  const markers=makeMarkers(scene,u)
   const rack=new SteeringPose()
   const riders=Array.from({length:3},()=>({rack:new SteeringPose(),cache:[]}))
   function friends(game,dt,eco,reduced){
@@ -114,6 +116,7 @@ export function makeCityView(u,lens,camera,cockpit,dash,visibility){
     friends(g,dt,eco,reduced)
     blocks(p)
     ground(p,frustum)
+    markers(g,frustum,eco,reduced)
     jets.update(hero,p,dt,fp,reduced,false,eco,u.submerged.value)
     lens.draw(scene,camera,eco?0:comfort*(.25*drive+.75*push))
     if(fp){

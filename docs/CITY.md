@@ -1,0 +1,27 @@
+# Chertogi Goroda
+
+Tap the district name in the upper left or press **M**. Select one of the nine districts to see its starting points. **Go now** returns you to a safe approach at rest. **Guide me** points straight to the next goal, including across the nearest map edge. The arrow shows a bearing and leaves route choice to the driver. **Clear guide** hides it. Tap **Records** to browse the local boards.
+
+| District | Stops and lines |
+| --- | --- |
+| Glassline | Accelerate through the Skyglass window or make three clean roof contacts on Roof runner. |
+| Helios Plaza | Go under the orbital radar in either direction. |
+| Signal East | Cross nine alternating openings in order or take the midnight speed trap. |
+| Asterion | Cross either way with 10–72° of slip above 9 m/s. Link the gold arches without a hit. Try the Dawn radar on the parallel road. |
+| Abyss Choir | Play five cyan gates in order to finish the chord. |
+| Mount Lyra | Follow seven lanterns down the pass and land the shrine jump. |
+| Tape Beach | Use the long runway and land cleanly to measure your flight. |
+| Orchid Maze | Find three moon seeds in any order. |
+| Night Basilica | Approach four seals around the ring of spires. |
+
+### Results
+
+One latest result per nickname stays on each board. Nicknames are case insensitive. Each category holds up to 32 entries in arrival order, sorted by result on display. A separate local record keeps the longest clean jump. Results use local browser storage scoped to city, physics and scoring versions. Drivers with the same nickname share one row. The nickname field is in Online.
+
+The judge tests crossings against the segment between physics ticks. The slalom clock interpolates the first and last crossing times. It expires after two minutes or a missed gate. Contact resets a run. Drift points reward speed, angle and the centre of a gate. At the final gate or after seven seconds the chain is banked. A jump needs a ramp launch, at least 0.25 seconds airborne and 8 m of horizontal displacement measured across the nearest map seam. Heading to another stop, switching profile or losing the simulation clock clears active attempts.
+
+### Rendering and networking
+
+The square wraps every 1,920 metres on each axis. Position and peer interpolation use the shortest displacement in each coordinate. The same gate data supplies judging and rendering. Mesh instances are filtered against the current view and distance range. Eco skips the extra glow pass. A marker is a trigger and can be driven through. Buildings and roof surfaces use the solid map.
+
+A local result may be shared only in a live city session. No account is involved. Peers can invent a plausible result, so the boards carry no rating and do not claim independent verification. **Challenges** applies to this device. Existing records stay readable while it is off.

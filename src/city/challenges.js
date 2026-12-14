@@ -1,0 +1,231 @@
+import {eventById,gates,wrap,distance,clamp} from './atlas.js'
+import {cityScoring,validScore,boards} from './records.js'
+import {cityProtocol} from './session.js'
+
+const notes=[50,57,65,72,76]
+const scales=[57,60,64,69,72,76,81,84,88]
+const radians=180/Math.PI
+const flat=(p)=>!p.airborne&&!p.reverse&&p.impact<.1&&p.invulnerable<=0
+const gateCount=id=>eventById[id].gates.length
+const bit=i=>1<<i
+const recorded=(match,seq,kind,value)=>({type:'cityEvent',v:cityScoring,version:cityProtocol,id:match.id,seq,kind,value})
+
+// The visual markers use the same metre-wide apertures as this judge.
+// All timing is fixed-step game time. Local scores are social and unranked.
+export class CityChallenges{
+  enabled=true
+  seq=0
+  pulses=new Float32Array(gates.length)
+  touched=new Float32Array(gates.length)
+  goal='glass'
+  result=null
+  status=''
+  timer=0
+  constructor(book,nick,enabled,play){
+    this.book=book
+    this.nick=nick
+    this.enabled=enabled
+    this.play=play
+  }
+  reset(game){
+    const p=game.player
+    this.now=game.time
+    this.hits=game.hits
+    this.landings=p.landings
+    this.inFlight=p.airborne
+    this.flightOK=false
+    this.clearLines()
+    this.roofs=this.lyra=this.choir=this.seeds=this.seals=0
+    this.glass=false
+    this.touched.fill(-100)
+    this.pulses.fill(-100)
+    this.timer=this.resultUntil=0
+    this.result=null
+    this.target(game.lastStop)
+  }
+  clearLines(){
+    this.slalom=this.drift=this.score=this.turn=this.lastDrift=0
+    this.slalomAt=0
+  }
+  toggle(game,on){
+    this.enabled=on
+    this.reset(game)
+  }
+  target(id){
+    if(!Object.hasOwn(eventById,id))return
+    this.goal=this.enabled?id:''
+    this.status=eventById[id].help
+    this.timer=this.now+3.1
+  }
+  focus(){
+    const a=eventById[this.goal]
+    if(!this.enabled||!a)return null
+    if(a.id==='lyra'&&this.lyra===7)return a
+    if(a.id==='seeds'||a.id==='seals')return a.gates.find(g=>!(this[a.id]&bit(g.order)))??a.gates[0]
+    if(a.id==='drift'&&this.drift)return a.gates[this.drift-1+this.turn]??a.gates[0]
+    if(a.gates.length)return a.gates[this[a.id]||0]??a.gates[0]
+    return a
+  }
+  hint(text,duration=1.5){
+    this.status=text
+    this.timer=this.now+duration
+  }
+  prize(id,title){
+    const first=this.book.discover(id)
+    this.hint((first?'✦ ':'')+title,2.4)
+    this.play([62,69,74,81],.064,.083)
+    if(this.goal===id)this.goal=''
+  }
+  podium(kind,name,value,local){
+    const best=local&&kind==='jump'&&value>this.book.flight
+    if(!this.book.put(kind,name,value,local))return
+    if(local||this.now>this.resultUntil||!this.result?.local){
+      this.result={kind,name,value,local,best}
+      this.resultUntil=this.now+(local?4.7:3.1)
+    }
+  }
+  post(game,kind,value,spot){
+    if(!validScore(kind,value))return
+    if(spot){
+      this.book.discover(spot)
+      if(this.goal===spot)this.goal=''
+    }
+    this.podium(kind,this.nick,value,true)
+    this.play(kind==='drift'?[60,67,72,79]:[62,69,76],.064,.075)
+    const m=game.match
+    if(m?.city)m.send(recorded(m,++this.seq,kind,value))
+  }
+  receive(link,m,now,match){
+    if(m.v!==cityScoring||!validScore(m.kind,m.value)||!Number.isSafeInteger(m.seq)||
+      m.seq<1||m.seq<=(link.lastScore??0)||now-(link.lastEvent??-1000)<160)return
+    link.lastEvent=now
+    link.lastScore=m.seq
+    // Rebuild using the admitted driver's seat. A host with challenges off
+    // still relays clean packets to other drivers. No local UI or writes.
+    if(match.host&&match.extras.length)match.send({...recorded(match,m.seq,m.kind,m.value),via:link.remoteSeat},link.remoteSeat)
+    if(this.enabled)this.podium(m.kind,link.friend.nick,m.value,false)
+  }
+  tick(game,x,z,dt){
+    if(!this.enabled)return
+    const p=game.player,t=this.now=game.time
+    const dx=wrap(p.x-x),dz=wrap(p.z-z)
+    if(dx*dx+dz*dz>4){this.reset(game);return}
+    if(game.hits!==this.hits){
+      this.hits=game.hits
+      if(this.slalom||this.score)this.hint('Impact · Run reset')
+      this.clearLines()
+      this.flightOK=this.glass=false
+      this.roofs=this.lyra=0
+    }
+    if(this.slalom&&t-this.slalomAt>120){this.slalom=0;this.hint('Slalom · Out of time')}
+    if(this.score&&t-this.lastDrift>7)this.bank(game)
+    if(p.airborne!==this.inFlight){
+      this.inFlight=p.airborne
+      if(p.airborne)this.flightOK=!p.impact&&p.launch&&p.launch!=='Drop'
+    }
+    if(p.landings!==this.landings){
+      this.landings=p.landings
+      if(this.flightOK&&p.impact===0&&p.flight>=.25&&p.flightLength>=8){
+        this.post(game,'jump',Math.round(p.flightLength*10),p.launch==='Long jump'?'long':null)
+        if(p.launch==='Moonshot'&&this.lyra===7)this.prize('lyra','Lantern run · Seven flames')
+      }
+      this.flightOK=false
+    }
+    if(Math.abs(wrap(p.x-640))<9&&p.altitude>=8.35&&p.altitude<23.6&&z>=104&&p.z<104&&!p.impact)this.glass=true
+    if(this.glass&&z>=32&&p.z<32){
+      if(Math.abs(p.x-640)<10&&p.altitude>8.3&&!p.impact)this.prize('glass','Through the glass')
+      this.glass=false
+    }
+    const slab=game.ground.structure
+    if(slab?.kind==='roof'&&!p.airborne&&p.mz<0&&!p.impact){
+      const n=slab.z>0?1:slab.z> -100?2:3
+      if(n===this.roofs+1){
+        this.roofs=n
+        if(n===3)this.prize('roofs','Three rooftops · Clean line')
+        else this.hint(`Rooftops · ${n}/3`)
+      }
+    }
+    if(this.roofs&&Math.abs(wrap(p.x-800))>36)this.roofs=0
+    if(Math.abs(dx)+Math.abs(dz)<1e-7)return
+    for(const g of gates){
+      const id=g.event
+      const diff=wrap(g.z-z)
+      if(id==='seeds'||id==='seals'){
+        if(Math.abs(diff)<8&&distance(p.x,p.z,g.x,g.z)<g.width*.5&&flat(p))this.collect(g)
+        continue
+      }
+      if(!dz||(dz<0?diff>0||diff<=dz:diff<0||diff>=dz))continue
+      const fraction=diff/dz
+      const offset=wrap(x-g.x+dx*fraction)
+      const passed=Math.abs(offset)<=g.width*.5
+      if(id==='slalom'&&this.slalom===g.order&&this.slalom>0&&dz<0&&!passed){
+        this.slalom=0
+        this.hint('Missed gate · Retry Slalom')
+      }
+      if(!passed||!flat(p)||t-this.touched[g.index]<1.1)continue
+      this.touched[g.index]=t
+      this.cross(game,g,dz<0?1:-1,t-dt*(1-fraction),offset)
+    }
+  }
+  collect(g){
+    const id=g.event
+    if(this[id]&bit(g.order))return
+    this.goal=id
+    this[id]|=bit(g.order)
+    this.pulses[g.index]=this.now
+    const count=gateCount(id)
+    if(this[id]===(1<<count)-1){
+      this.prize(id,id==='seals'?'Black sun · Eclipse awakened':'Moon garden · Full bloom')
+    }else{
+      const n=this[id].toString(2).split('1').length-1
+      this.play([scales[n],scales[n]+7],.07,.08)
+      this.hint(`${id==='seals'?'Eclipse seals':'Moon seeds'} · ${n}/${count}`)
+    }
+  }
+  cross(game,g,dir,t,offset){
+    const {event:id,order:i}=g,p=game.player
+    if(id==='slalom'){
+      if(dir<0||p.v<1||(i&&i!==this.slalom))return
+      if(!i){this.slalomAt=t;this.slalom=0}
+      this.goal=id
+      this.slalom++
+      if(this.slalom===gateCount(id)){
+        this.post(game,'slalom',Math.round((t-this.slalomAt)*1000),id)
+        this.slalom=0
+      }else this.play([scales[i]],.054)
+    }else if(id==='drift'){
+      const degrees=Math.abs(p.slip)*radians
+      if(degrees<10||degrees>72||p.v<9||Math.abs(p.mz)<6){
+        if(this.score)this.bank(game)
+        this.hint(degrees<10?'Slide at 10° or more':'Hold the line above 33 km/h')
+        return
+      }
+      if(this.score&&(this.turn!==dir||i!==this.drift-1+dir))this.bank(game)
+      const addition=Math.round(Math.min(55,degrees)*clamp(p.v,9,80)*(1-.55*Math.abs(offset)/g.width))
+      this.score+=addition
+      this.lastDrift=t
+      this.goal=id
+      this.drift=i+1
+      this.turn=dir
+      this.hint(`${Math.round(degrees)}° · +${addition} · ${boards.drift.format(this.score)}`,2)
+      if(!eventById.drift.gates[i+dir])this.bank(game)
+      else this.play([60+i*3,67+i*3],.056,.04)
+    }else if(id==='choir'||id==='lyra'){
+      if(dir<0||(i&&i!==this[id]))return
+      this.goal=id
+      this[id]=i+1
+      this.play([id==='choir'?notes[i]:scales[i]],.1)
+      this.hint(id==='choir'?`Abyss Choir · ${i+1}/5`:`Lantern run · ${i+1}/7`)
+      if(id==='choir'&&i===4){this.prize('choir','Abyss Choir · Chord complete');this.choir=0}
+    }else{
+      if(p.v<10/3.6||Math.abs(p.mz)<p.v*.5)return
+      this.post(game,'radar',Math.round(p.v*36),id)
+      this.hint(eventById[id].title)
+    }
+    this.pulses[g.index]=this.now
+  }
+  bank(game){
+    this.post(game,'drift',this.score,'drift')
+    this.score=this.drift=this.turn=0
+  }
+}

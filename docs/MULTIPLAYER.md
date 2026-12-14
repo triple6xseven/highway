@@ -76,6 +76,12 @@ For mutual friend requests and ghost exchange, pair directly with the intended d
 
 ## Driving together
 
+### City exploration
+
+Use the district name or **M** in Chertogi Goroda. Moving between starts never stops another player. With the map open your car brakes locally and the other drivers keep moving. Green dots are connected cars. A white triangle marks your car and heading. Nearby drivers also appear with a relative direction and distance in the HUD.
+
+City records travel over the same LAN session. The receiver derives each name from its admitted peer. The host checks the category, version, sequence, rate and possible score range, then relays accepted events. The results are unverified social scores. No city result changes MMR. The local **Challenges** switch hides gates, pauses judging and stops new record writes on that device. A host with the switch off still forwards valid results between guests. See [city stops and scoring](CITY.md).
+
 ### Free Roam
 
 Start at rest across the four illuminated bays of Midnight Car Meet. Traffic uses the outer lanes until the service gate. Tap **Meet** before leaving or **Park** at any stop to inspect your car. A driver stopped within 12 m along the road appears in the car selector. Tap **Group** for the lineup, **Close** for details or drag to orbit. Tap the camera for a clean JPEG. Sharing depends on the device. Horns reach other drivers within 95 m.

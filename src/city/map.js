@@ -1,0 +1,288 @@
+import {activities,eventById,zones,wrap,angle,distance,hairpin,half,size} from './atlas.js'
+import {CityChallenges} from './challenges.js'
+import {boardIds,boards,identity,localBook} from './records.js'
+import './map.css'
+
+const get=id=>document.getElementById(id)
+const text=(el,msg)=>{if(el.textContent!==String(msg))el.textContent=msg}
+const styles=[
+  'M12 18C6 18 2 15 2 9Q11 10 12 18M12 18Q13 10 22 9Q22 18 12 18L12 22M8 11Q9 5 12 2Q15 6 16 11',
+  'M4 13A8 8 0 0 1 20 13L4 13M7 13C4 16 10 20 5 22M12 13Q9 16 12 19M17 13Q15 17 20 21',
+  'M3 20L3 10H7V20M10 20V4L15 2V20M18 20V8H22V20M1 21H23',
+  'M2 8L12 2L22 8ZM6 10V18M12 10V18M18 10V18M3 21H21',
+  'M1 12Q12 -2 23 12Q12 26 1 12ZM9 12A3 3 0 1 0 15 12A3 3 0 0 0 9 12',
+  'M2 20V4H10V20M14 20V4H22V20M1 14L20 8M15 5L20 8L17 14',
+  'M1 19L8 7L13 14L16 4L23 19ZM6 12L9 14L11 12',
+  'M4 13A8 8 0 0 1 20 13M1 13H23M4 17H20M8 21H16',
+  'M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9Z'
+]
+const icons=styles.map(d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`)
+const group=i=>activities.filter(a=>a.zone===i)
+const point=x=>100*(wrap(x)+half)/size+'%'
+function roads(){
+  const lines=[]
+  for(let i=0;i<12;i++){
+    const a=160*i
+    lines.push(`M0 ${a}h1920`)
+    if(i===2){
+      lines.push('M320 0')
+      for(let z=0;z<=1920;z+=8)lines.push(`L${320+hairpin(z-half)} ${z}`)
+    }else lines.push(`M${a} 0v1920`)
+  }
+  return `<svg id="mapStreets" viewBox="0 0 1920 1920" aria-hidden="true"><path d="${lines.join('')}"/></svg>`
+}
+const markup=`
+  <div class="heading">
+    <h2>Chertogi Goroda</h2>
+    <button id="leaveMap" class="round" aria-label="Close map"><svg><use href="#i-close"/></svg></button>
+  </div>
+  <div class="mapActions">
+    <button id="mapView" aria-pressed="true">Map</button>
+    <button id="bookView" aria-pressed="false">Records</button>
+    <button id="allowEvents" role="switch" aria-checked="true" aria-label="City challenges on this device">Challenges<i></i></button>
+  </div>
+  <div id="mapBody">
+    <div id="districtGrid">
+      ${roads()}
+      ${zones.map(z=>`<button data-zone="${z.id}" style="--ink:${z.color}">${icons[z.id]}<span>${z.name}</span><b></b></button>`).join('')}
+      <i id="mapMe"></i><i id="mapTarget"></i>
+      <i class="mapPeer"></i><i class="mapPeer"></i><i class="mapPeer"></i>
+    </div>
+    <div id="mapAside">
+      <small id="districtName"></small>
+      <div id="mapSites"></div>
+      <p id="siteTip"></p>
+      <p id="mapHint"></p>
+      <div class="mapActions" id="routeActions">
+        <button id="markSpot">Guide me</button>
+        <button id="travelSpot" class="primary">Go now</button>
+      </div>
+    </div>
+  </div>
+  <section id="cityBook" hidden>
+    <div class="group" id="bookTabs">${boardIds.map(k=>`<button data-kind="${k}">${k==='radar'?'Radar':k==='drift'?'Drift':k==='jump'?'Jump':'Slalom'}</button>`).join('')}</div>
+    <div class="bookTitle"><b></b><small></small></div>
+    <ol id="bookRows"></ol>
+    <p id="personalFlight"></p>
+    <p>Latest result per nickname on this device. LAN results are shared by nearby drivers and carry no rating.</p>
+  </section>`
+const cards=`
+  <div id="spotHint" hidden><i>↑</i><div><b></b><span></span></div></div>
+  <div id="cityResult" hidden role="status"><b></b><ol></ol></div>
+  <div id="cityCrew" hidden></div>`
+function leaderboard(list,book,kind,who,compact){
+  const rank=book.rank(kind),local=identity(who)
+  const target=rank.findIndex(row=>identity(row.name)===local)
+  const items=[]
+  for(let i=0;i<rank.length;i++){
+    if(compact&&i>=(target>=3?2:3)&&i!==target)continue
+    const data=rank[i]
+    const row=document.createElement('li')
+    if(i===target)row.className='isMe'
+    const pos=document.createElement('em'),name=document.createElement('span'),score=document.createElement('b')
+    pos.textContent=String(i+1).padStart(2,'0')
+    name.textContent=data.name
+    score.textContent=boards[kind].format(data.value)
+    row.append(pos,name,score)
+    items.push(row)
+  }
+  if(!items.length){
+    const row=document.createElement('li')
+    row.textContent='Finish a run to set the first mark.'
+    items.push(row)
+  }
+  list.replaceChildren(...items)
+}
+function move(el,x,z,a){
+  el.style.left=point(x)
+  el.style.top=point(z)
+  if(a!==undefined)el.style.transform=`translate(-50%,-50%) rotate(${a}rad)`
+}
+function position(a){
+  return [a.targetX??a.x,a.targetZ??a.z]
+}
+function alignArrow(el,p,x,z){
+  const bearing=angle(Math.atan2(wrap(x-p.x),-wrap(z-p.z))-p.azimuth)
+  el.style.transform=`rotate(${bearing}rad)`
+}
+const metres=m=>m>=1000?(m/1000).toFixed(2)+' km':Math.round(m)+' m'
+
+export function installCityMap({saved,save,game,park,travel,radio,notify}){
+  const panel=document.createElement('dialog')
+  panel.className='panel'
+  panel.id='cityMap'
+  panel.setAttribute('aria-label','City map and local records')
+  panel.innerHTML=markup
+  document.body.append(panel)
+  get('hud').insertAdjacentHTML('beforeend',cards)
+  const result=get('cityResult'),hint=get('spotHint'),crew=get('cityCrew')
+  const peers=Array.from(panel.querySelectorAll('.mapPeer'))
+  const buttons=Array.from(panel.querySelectorAll('[data-zone]'))
+  const bookTabs=Array.from(get('bookTabs').children)
+  const bookTitle=panel.querySelector('.bookTitle')
+  const self=get('mapMe'),flag=get('mapTarget')
+  const items=peers.map(()=>{
+    const row=document.createElement('div')
+    row.innerHTML='<i>↑</i><span></span><b></b>'
+    crew.append(row)
+    return row
+  })
+  let storage
+  try{storage=localStorage}catch{}
+  const book=localBook(storage,()=>notify('City records unavailable · Device storage'))
+  let active,selected,tab='radar',stamp=-1,revision=-1,lastResult=null,lastCrew=-1
+  const clear=()=>{
+    result.hidden=hint.hidden=crew.hidden=true
+    stamp=lastCrew=revision=-1
+    lastResult=null
+  }
+  function attach(g){
+    if(!saved.nick){saved.nick=get('nick').value;save()}
+    active=new CityChallenges(book,saved.nick,saved.cityChallenges!==false,(...args)=>radio.chord(...args))
+    g.events=active
+    clear()
+  }
+  function select(a){
+    selected=a
+    const district=zones[a.zone]
+    panel.style.setProperty('--ink',district.color)
+    for(const button of buttons){
+      const id=+button.dataset.zone
+      button.setAttribute('aria-pressed',String(id===a.zone))
+      const wins=group(id).filter(s=>book.found.has(s.id))
+      button.lastElementChild.textContent=wins.length?'✦':''
+    }
+    text(get('districtName'),district.name)
+    const sites=group(a.zone)
+    const options=sites.map(site=>{
+      const b=document.createElement('button')
+      b.dataset.spot=site.id
+      b.textContent=(book.found.has(site.id)?'✓ ':'')+site.title
+      b.setAttribute('aria-pressed',String(a===site))
+      b.onclick=()=>select(site)
+      return b
+    })
+    get('mapSites').replaceChildren(...options)
+    text(get('siteTip'),active.enabled?a.help:'Free drive · Challenges are off on this device.')
+    text(get('mapHint'),active.enabled?`${book.found.size} / ${activities.length} stops cleared · Go now moves your car to the approach.`:
+      'Go now moves only your car. Other drivers can keep playing.')
+    text(get('markSpot'),active.goal===a.id?'Clear guide':'Guide me')
+    get('markSpot').hidden=!active.enabled
+    get('allowEvents').setAttribute('aria-checked',String(active.enabled))
+    move(flag,...position(a))
+    if(a.card)tab=a.card
+  }
+  function showBook(kind){
+    tab=kind
+    revision=book.revision
+    for(const b of bookTabs)b.setAttribute('aria-pressed',String(b.dataset.kind===tab))
+    leaderboard(get('bookRows'),book,tab,active.nick,false)
+    text(bookTitle.firstElementChild,boards[tab].title)
+    text(bookTitle.lastElementChild,tab==='slalom'?'Fastest first':'Highest first')
+    text(get('personalFlight'),book.flight?'Your longest flight · '+boards.jump.format(book.flight):'')
+  }
+  function page(records){
+    get('bookView').setAttribute('aria-pressed',String(records))
+    get('mapView').setAttribute('aria-pressed',String(!records))
+    get('mapBody').hidden=records
+    get('cityBook').hidden=!records
+    if(records)showBook(tab)
+    panel.scrollTop=0
+  }
+  function open(){
+    const g=game()
+    if(!g.city||panel.open||!active)return
+    park()
+    const nearby=group(g.district)
+    const focus=eventById[active.goal]??eventById[g.lastStop]
+    select(focus?.zone===g.district?focus:nearby[0])
+    page(false)
+    panel.showModal()
+    stamp=-1
+    update(g)
+  }
+  function close(){
+    if(panel.open){panel.close();park();stamp=-1}
+  }
+  for(const button of buttons)button.onclick=()=>select(group(+button.dataset.zone)[0])
+  for(const b of bookTabs)b.onclick=()=>showBook(b.dataset.kind)
+  get('cityStop').onclick=open
+  get('leaveMap').onclick=close
+  get('markSpot').onclick=()=>{
+    if(active.goal===selected.id){active.goal='';active.timer=0}
+    else active.target(selected.id)
+    close()
+  }
+  get('travelSpot').onclick=()=>{close();travel(selected.id)}
+  get('mapView').onclick=()=>page(false)
+  get('bookView').onclick=()=>page(true)
+  get('allowEvents').onclick=()=>{
+    const enabled=!active.enabled
+    saved.cityChallenges=enabled
+    save()
+    active.toggle(game(),enabled)
+    clear()
+    select(selected)
+  }
+  panel.oncancel=e=>{e.preventDefault();close()}
+  panel.addEventListener('click',e=>{
+    if(e.target!==panel)return
+    const box=panel.getBoundingClientRect()
+    if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)close()
+  })
+  function update(g){
+    if(!active)return
+    const p=g.player
+    if(g.time>=stamp&&g.time-stamp<.074)return
+    stamp=g.time
+    if(panel.open){
+      move(self,p.x,p.z,p.azimuth)
+      if(!get('cityBook').hidden&&revision!==book.revision)showBook(tab)
+    }
+    const group=g.match?.drivers
+    if(group||lastCrew!==0){
+      const now=performance.now()
+      let visible=0
+      for(let i=0;i<items.length;i++){
+        const d=group?.[i],row=items[i]
+        row.hidden=peers[i].hidden=!d?.previous||now-d.lastReceived>1700||!Number.isFinite(d.gap)
+        if(row.hidden)continue
+        visible++
+        if(panel.open)move(peers[i],d.remote.x,d.remote.z)
+        alignArrow(row.firstElementChild,p,d.remote.x,d.remote.z)
+        text(row.children[1],d.friend.nick)
+        text(row.lastChild,metres(d.gap))
+      }
+      lastCrew=visible
+      crew.hidden=!visible
+    }
+    if(!active.enabled){hint.hidden=result.hidden=true;return}
+    const a=active.focus()
+    const info=active.timer>g.time
+    hint.hidden=g.lookBack||!info&&!a
+    if(!hint.hidden){
+      let message='',label=''
+      const arrow=hint.firstElementChild
+      arrow.hidden=!a
+      if(a){
+        const x=a.targetX??a.x,z=a.targetZ??a.z
+        alignArrow(arrow,p,x,z)
+        label=eventById[active.goal].title+' · '+metres(distance(p.x,p.z,x,z))
+      }
+      if(active.slalom)message=`${active.slalom}/9 · ${(g.time-active.slalomAt).toFixed(2)} s`
+      else if(info)message=active.status
+      text(hint.lastChild.firstChild,label||message)
+      text(hint.lastChild.lastChild,label?message:'')
+    }
+    result.hidden=g.time>=active.resultUntil||!active.result
+    if(!result.hidden&&(lastResult!==active.result||revision!==book.revision)){
+      lastResult=active.result
+      revision=book.revision
+      const {kind,best}=active.result
+      text(result.firstElementChild,best?'Personal best · Flight':boards[kind].title+' · Local')
+      leaderboard(result.lastElementChild,book,kind,active.nick,true)
+      tab=kind
+    }
+  }
+  return {attach,open,close,update,clear,get visible(){return panel.open},book}
+}

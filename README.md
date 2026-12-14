@@ -88,7 +88,11 @@ Tap **Settings → Drive → Highway world** or the world name in **Events** to 
 
 ![Moonfall's submerged Gothic skyline](docs/moon.webp)
 
-**Chertogi Goroda** starts on the Glassline runway. Accelerate straight ahead without nitro to fly through the building. Tap **Next spot** for the three roofs, the submerged boulevard and other starting points. **Pause → Retry spot** returns to the approach. Hold the brake at rest to reverse. The default is Sport, shared with Downhill. The city has a shorter boost response, a wider speed-dependent chase view and stronger exhaust flares. Low motion calms the lens. Routes wrap across a 1.92 km square. Riders share positions, including flights and roof landings. Cars pass through one another in this mode. The city leaves your highway checkpoint intact.
+**Chertogi Goroda** starts on the Glassline runway. Accelerate straight ahead without nitro to fly through the building. Tap the district name or press **M** for the city map. Select a district, choose a stop and tap **Go now** to start there, or **Guide me** for a bearing. **Clear guide** removes it. **Pause → Retry spot** returns to the approach. Hold the brake at rest to reverse. The default is Sport, shared with Downhill. The city has a shorter boost response, a wider speed-dependent chase view and stronger exhaust flares. Low motion calms the lens. Routes wrap across a 1.92 km square. Riders share positions, including flights and roof landings. Cars pass through one another in this mode. The city leaves your highway checkpoint intact.
+
+The [city map](docs/CITY.md) includes twelve stops across nine districts. Run nine gates at Signal East, drift through Asterion, measure a jump, play a chord in Abyss Choir or go through a scanning eye at speed. Open **Map → Records** for local results. **Challenges** turns off the markers, judging and result notifications on this device. Your friends can keep playing.
+
+![City map and local radar board](docs/city-guide.webp)
 
 **Free Roam** starts at rest. Hold gas to climb the hills, brake to a complete stop or coast between jumps. Your car gets light on the crests. Brake into a turn to step the rear out, then ease off and steer back to straighten up. A hit costs speed and breaks your chain. You can keep driving after any number of hits.
 
@@ -164,6 +168,7 @@ Tap the **drivers icon** or a standings row to hide the list. Tap the icon again
 | Highway nitro | Slide farther up or hold **Nitro** | Shift or N |
 | Drift handbrake | Slide farther down or hold **E-brake** | Space, Shift or N |
 | Switch Chase / Cockpit | Tap the camera | C |
+| Open or close the city map | Tap the district name or close button | M |
 | Look back in online Free Roam | Tap the mirror to toggle, or hold and release | R to toggle |
 | Catch up in online Free Roam | Tap **Catch up** when it appears | T |
 | Pause or resume | Tap pause or **Resume** | Esc |

@@ -25,7 +25,7 @@ export const zones=[
   {name:'Glassline',sub:'Fly through the tower or jump the rooftops',color:'#79d4ff',sky:0x0d0e41,haze:0x794ada,land:0x26255f,chord:[45,52,60,67]},
   {name:'Mount Lyra',sub:'Descend the lantern pass to the sky ramp',color:'#ff9973',sky:0x111949,haze:0x8263a8,land:0x272748,chord:[50,53,60,69]},
   {name:'Tape Beach',sub:'Launch off the sunset runway',color:'#ffcd8b',sky:0x6034a3,haze:0xff9579,land:0xc16b7c,chord:[55,62,69,71]},
-  {name:'Night Basilica',sub:'Reach the four orbiting seals',color:'#d7b4ff',sky:0x090529,haze:0x733882,land:0x351847,chord:[45,52,59,62,69]}
+  {name:'Night Basilica',sub:'Find the four orbiting seals',color:'#d7b4ff',sky:0x090529,haze:0x733882,land:0x351847,chord:[45,52,59,62,69]}
 ]
 zones.forEach((v,i)=>{v.id=i;v.x=(i%3-1)*district;v.z=(Math.floor(i/3)-1)*district})
 export const region=(x,z)=>Math.round(wrap(x)/district)+3*Math.round(wrap(z)/district)+4
@@ -91,17 +91,17 @@ export const activities=[
   step('glass','Through the glass',5,640,301,640,130,'Aim north · Clear the window at 115–190 km/h'),
   step('roofs','Roof runner',5,800,301,800,130,'Line up the three rooftops · 120–180 km/h'),
   step('slalom','Signal slalom',2,640,-378,640,-443,'Cross nine gates in order · Fastest time','slalom'),
-  step('drift','Temple drift',3,-640,241,-640,148,'Slide across the gold gates · 10° or more','drift'),
+  step('drift','Temple drift',3,-640,241,-640,148,'Slide through gold gates at 10° or more','drift'),
   step('seeds','Moon garden',0,-640,-413,-640,-497,'Find three seeds under the giant orchids'),
   step('long','Sunset flight',7,0,777,0,545,'Keep the car straight through the landing','jump'),
-  step('lyra','Lantern run',6,-640,875,-640,410,'Follow the winding descent and jump the shrine'),
+  step('lyra','Lantern run',6,-640,875,-640,410,'Clear seven lanterns and jump from the shrine'),
   step('seals','Black sun',8,640,871,640,754,'Collect all four seals around the cathedral'),
   step('beam','Midnight radar',2,800,-388,800,-739,'Stay between the violet beams','radar'),
   step('dawn','Dawn radar',3,-800,214,-800,-148,'Go flat out past the marble columns','radar')
 ]
 export const gates=[]
 function gate(event,x,z,width=8){
-  gates.push({event,x,z,width,order:gates.filter(g=>g.event===event).length})
+  gates.push({event,x,z,width,index:gates.length,order:gates.filter(g=>g.event===event).length})
 }
 for(const a of activities)if(a.card==='radar')gate(a.id,a.targetX,a.targetZ,14)
 for(let i=0;i<9;i++)gate('slalom',640+(i?i%2?5.7:-5.7:0),-443-46*i,8.9)
@@ -109,6 +109,7 @@ for(let i=0;i<3;i++)gate('drift',-640+[0,6,-6][i],148-118*i,19)
 for(let i=0;i<5;i++)gate('choir',[0,4.7,0,-4.7,0][i],-454-81*i,11)
 for(const [x,z] of [[-640,-497],[-797,-640],[-482,-750]])gate('seeds',x,z,14)
 for(const [x,z] of [[640,754],[532,640],[640,525],[751,640]])gate('seals',x,z,14)
+for(const z of [832,767,702,637,572,507,438])gate('lyra',-640+hairpin(z),z,23)
 for(const a of activities)a.gates=gates.filter(g=>g.event===a.id)
 export const eventById=Object.fromEntries(activities.map(a=>[a.id,a]))
 export const category=id=>eventById[id]?.card||id
