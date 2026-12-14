@@ -28,6 +28,7 @@ import { online } from './online.js'
 import { metric,number,driveOptions,freeHandling } from './duel.js'
 import { installHearts } from './hearts.js'
 import { Radio } from './audio.js'
+import {installRev} from './rev.js'
 import { garage,models } from './garage.js'
 import { depthAt,worldAt,worldName,nextWorld,magicAt } from './districts.js'
 import {instantReplay} from './replay/ui.js'
@@ -199,7 +200,8 @@ const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpo
   park(){input.clear();setRear(false);showAssist(false)}
 })
 const underwater=()=>race.match?.rules.abyss??race.openLAN?.rules.abyss??saved.abyss
-const workshop=garage(saved,(...args)=>{world?.customize(...args);save()})
+const rev=installRev(saved,radio)
+const workshop=garage(saved,(...args)=>{world?.customize(...args);rev.refresh();save()})
 const meter=el('nitro').querySelector('em')
 const amount=el('nitro').querySelector('b')
 let lastPass=0, lastClose=0, lastLanding=0, splashUntil=0, zone=false
@@ -431,6 +433,8 @@ function sync(){
   radio.set(!saved.muted&&saved.music,!saved.muted&&saved.effects)
 }
 function screenChange(next){
+  if(phase==='garage'&&next!=='garage')rev.stop()
+  if(next==='garage')rev.refresh()
   replay.show(next,race)
   cityMap.close()
   cityMap.clear()
@@ -967,6 +971,7 @@ window.addEventListener('keydown',e=>{
 })
 window.addEventListener('blur',()=>pause())
 function hide(){
+  rev.stop()
   if(replay.active)replay.close()
   pause()
   radio.suspend()
@@ -1229,6 +1234,7 @@ function animate(now){
   const delta=last?Math.max(0,(now-last)/1000):1/60
   const dt=Math.max(.0001,Math.min(.1,delta))
   last=now
+  if(phase==='garage')rev.tick(dt)
   if(phase==='pause'&&race.match?.localAway){
     idleDrive(race,clock,now)
     if(phase==='pause'&&race.match?.resumePending)resume()
@@ -1252,7 +1258,7 @@ function animate(now){
   idleTime=0
   const submit=performance.now()
   const menu=showroom||phase==='events'||phase==='settings'||phase==='room'||phase==='academy'||phase==='touge'
-  world.draw(race,menu,saved.view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard==='emerald',meet.studio)
+  world.draw(race,menu,saved.view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard==='emerald',meet.studio,rev.car)
   if(playing()){
     stats.record(now,performance.now()-submit)
     if(!driveStats.hidden)stats.overlay(now,driveStats,world,race.player,room.ping)

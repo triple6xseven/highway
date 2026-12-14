@@ -183,19 +183,38 @@ export function makeEffects(scene, rival = false) {
   const rush = ribbons(scene, uniforms, [1], 136, rushVertex, streakFragment, 5, true)
   const suspension = new T.Euler()
 
-  function update(hero, player, dt, fp, reduced, menu, eco, submerged = 0) {
-    const power = player.nitro || 0
+  // Brief lift and shift flames use the same nozzles as boost. These run
+  // from vehicle state, so muting the speakers never disables the effect.
+  let previous=null,charge=0,gear=0,cut=0,flame=0
+  function update(hero, player, dt, fp, reduced, menu, eco, submerged = 0, preview = false) {
+    const load=player.boost||0
+    if(reduced||menu||fp||player.airborne||previous!==player){
+      charge=flame=0
+      cut=0
+    }else{
+      const changed=gear&&player.gear>gear
+      if(!cut&&charge>.49&&(changed||charge-load>.36&&player.rpm>4000)){
+        flame=.136
+        cut=.17
+      }
+      cut=Math.max(0,cut-dt)
+      charge=Math.max(load,charge-dt*3)
+    }
+    previous=player
+    gear=player.gear
+    const power=Math.max(player.nitro||0,flame*1.95)
+    flame=Math.max(0,flame-dt)
     const city=player.azimuth!=null
     const speed = T.MathUtils.smoothstep(player.v,city?11:22,city?49:65)
     uniforms.afterburn.value=city&&!reduced?power:0
     uniforms.surge.value=player.adrenaline&&!reduced?power*(1+.72*(player.afterglow||0)):0
     const emitters = hero.userData.exhaust
     const count = Math.min(4, emitters?.length || 0)
-    const firing = !menu && !fp && power > .015 && count > 0
+    const firing = (!menu || preview) && !fp && power > .015 && count > 0
     plumes.visible = firing
     embers.visible = firing && !reduced && power > .22
     rush.visible = !rival && !menu && !reduced && (speed > .03 || power > .01)
-    if (menu) return
+    if (menu && !firing) return
 
     uniforms.power.value = power
     uniforms.depthMix.value = submerged

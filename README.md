@@ -80,6 +80,8 @@ Open **Settings → Drive** or **Pause → Drive**. New players start on Sport. 
 
 In Sport and Pro, drag diagonally for progressive throttle or braking while steering. Lift to coast. Use the separate **E-brake** and **Nitro** buttons. On a keyboard use WASD or arrows, Space for the handbrake, Shift or N for nitro and F for gas lock. Braking cancels gas lock. Advanced controls include a left-handed layout, a pinned pad, sensitivity curves, dead zone and assist sliders.
 
+In **Garage**, hold **Hold to rev** or **W** to hear the selected car in neutral. Tap for a quick throttle blip. Release at high RPM to hear the exhaust on overrun. Reduced motion keeps the car still and suppresses the flash. This preview uses the Engine volume slider.
+
 Open **Garage → Specs** for measured straight-line figures. Tap a value for its test conditions. **Tuning** saves Street, Drift, Grip, Highway or custom settings independently for each car. Performance changes apply to solo Sport and Pro. See [physics](docs/PHYSICS.md) and [vehicle profiles](docs/VEHICLE-PROFILES.md) for the equations, trade-offs and reproduction steps.
 
 ## Cars and solo driving
@@ -205,7 +207,9 @@ Choose **Settings → View → Cockpit dashboard → Emerald** for green electro
 
 Solo runs save on pause and every eight seconds. Choose **Save & exit** and then **Continue** in the main menu. One run is stored per browser profile. Starting a fresh solo run or restarting replaces it. Online sessions and ghost sprints preserve the solo save. Driving assists start off after loading a save. Settings, garage choices, roster visibility, driver identity, friends, saved challenge ghosts and records live in browser storage. Clearing site data removes them. Use the same browser profile to sync shared records on reconnect.
 
-Choose **Settings → Audio → Classic** for the original 100 BPM soundtrack or **Afterglow** for the newer 126 BPM mix. Both play through the same audio graph. **Mute all** keeps the saved levels. Open **Volume mixer** to set music, engine, tyres, wind and water, nitro, impacts and landings, chimes and horn independently. Set any slider to zero to silence it.
+Each car has a synthesized two-revolution firing pattern, with separate exhaust, intake and mechanical noise. Engine load and RPM drive the mix. Kaido and Orbit vent their turbos on lift, Riot adds a belt-driven whine and the V10 and V12 climb through different harmonics. This is procedural audio. Playback needs Web Audio.
+
+Choose **Settings → Sound → Classic** for the original 100 BPM soundtrack or **Afterglow** for the newer 126 BPM mix. Both play through the same audio graph. **Mute all** keeps the saved levels. Open **Volume mixer** to set music, engine, tyres, wind and water, nitro, impacts and landings, chimes and horn independently. Set any slider to zero to silence it.
 
 ## Phones and graphics
 

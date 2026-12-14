@@ -106,3 +106,24 @@ test('rapid track changes reuse all voices, release pending notes and keep motor
   assert.ok(radio.step<=3)
   assert.ok(radio.next>3600)
 })
+
+test('Garage revs share a bounded engine graph, respect mute and leave no sound after closing',t=>{
+  const radio=player(t)
+  const {ctx,g}=radio
+  const nodes=ctx.nodes
+  radio.setMix({engine:53})
+  for (let n=0;n<40;n++) {
+    ctx.currentTime+=.1
+    radio.preview({...car,variant:n%5,boost:1,rpm:3000+n*100})
+    assert.equal(g.engineGate.gain.events.at(-1).value,1)
+    assert.equal(g.buses.engine.gain.events.at(-1).value,.53)
+    assert.equal(g.radio.gain.events.at(-1).value,0)
+    assert.equal(g.motor.gain.events.at(-1).value,0)
+  }
+  assert.equal(ctx.nodes,nodes)
+  assert.equal(g.engine.pitch.events.at(-1).value,6900/120)
+  radio.set(false,false)
+  assert.equal(g.effects.gain.events.at(-1).value,0)
+  radio.preview(null)
+  assert.equal(g.engineGate.gain.events.at(-1).value,0)
+})

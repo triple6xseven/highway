@@ -277,7 +277,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   let lastView='',lastRace
   const startPos=new T.Vector3()
   let startAngle=0,startFov=0,startX=.5,startHorizon=0,startSun=0,launch=false
-  function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null){
+  function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null,preview=null){
     if(rim)rim.visible=false
     visibility.update(dt,plan.eco?'eco':quality,budget.level)
     if(race.city&&!menu){
@@ -393,9 +393,10 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     groundShadow.scale.setScalar(1+air*.057)
     groundShadow.material.uniforms.shade.value=1-.138*air
     hero.children[0].position.y=.347+shock*.47
-    hero.userData.drive(rack.angle,rack.frontSpin,p.brake,p.roll,p.pitch+shock*.19,rack.rearSpin)
+    const rev=garage&&preview&&!reduced?preview:null
+    hero.userData.drive(rack.angle,rack.frontSpin,p.brake,p.roll+(rev?.roll||0),p.pitch+shock*.19+(rev?.pitch||0),rack.rearSpin)
     hero.userData.lamps(u.lampOrigin.value,u.lampSpread.value)
-    effects.update(hero,p,dt,fp||race.shot==='rear',reduced,menu,eco,wet)
+    effects.update(hero,rev||p,dt,fp||race.shot==='rear',reduced,menu,eco,wet,!!rev)
     driver.visible=shade.visible=menu
     for(let i=0;i<3;i++){
       const driver=i===0?match:match?.extras?.[i-1]

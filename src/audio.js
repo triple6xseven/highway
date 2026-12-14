@@ -1,7 +1,8 @@
+import {makePowertrain} from './powertrain-sound.js'
+
 // A fixed-size Web Audio graph. The score is sequenced on the audio clock,
 // so graphics changes and race restarts don't allocate voices or loop timers.
 const stepLength = { classic: 60 / 100 / 4, afterglow: 60 / 126 / 4 }
-const enginePitches = [1, 1.24, .78, .92, 1.42]
 const hz = note => 440 * 2 ** ((note - 69) / 12)
 
 // Bass, four sustained voices, and the lead's syncopated sixteenth-note entries.
@@ -53,7 +54,7 @@ function buildGraph(ctx, track) {
     const level = gain(out, volume)
     node.connect(level)
     node.start()
-    return { pitch: node.frequency, volume: level.gain, detune: node.detune }
+    return { node, pitch: node.frequency, volume: level.gain, detune: node.detune }
   }
   function timbre(harmonics) {
     return ctx.createPeriodicWave(new Float32Array(harmonics.length), Float32Array.from(harmonics))
@@ -70,7 +71,8 @@ function buildGraph(ctx, track) {
   radio.connect(dry)
   const effects = gain(master)
   const motor = gain(effects)
-  const buses={engine:gain(motor,1),tyres:gain(motor,1),wind:gain(motor,1),boost:gain(motor,1),
+  const engineGate = gain(effects)
+  const buses={engine:gain(engineGate,1),tyres:gain(motor,1),wind:gain(motor,1),boost:gain(motor,1),
     impacts:gain(effects,1),signals:gain(effects,1),horn:gain(effects,1)}
   const noise = ctx.createBufferSource()
   const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
@@ -86,12 +88,7 @@ function buildGraph(ctx, track) {
     return { volume: level.gain, pitch: band.frequency }
   }
 
-  // Engine cycle at half crank speed, with a pronounced firing harmonic.
-  const engine = tone(buses.engine, timbre([0, .48, 1, .2, .65, .11, .13, .08, .27, .05, .06, .04, .08]))
-  const overtone = tone(buses.engine, timbre([0, .35, 1, .32, .76, .2, .08, .11, .38, .14]))
-  const wastegate = hiss(buses.engine, 'bandpass', 2400, 1.15)
-  const drift = tone(engine.detune, 'sine', 4)
-  drift.pitch.value = 6.25
+  const motorSound=makePowertrain(ctx,buses.engine,{tone,filter,hiss,follow,envelope})
   const wind = hiss(buses.wind, 'lowpass', 480)
   const tyres = hiss(buses.tyres, 'bandpass', 1800, 1.4)
   const jet = hiss(buses.boost, 'bandpass', 1100, 0.64)
@@ -134,7 +131,7 @@ function buildGraph(ctx, track) {
   const snare = hiss(radio, 'bandpass', 1550, 0.65)
   const hat = hiss(radio, 'highpass', 7600)
   const musicVoices = [...pads, bass, lead, kick, classicKick, snare, hat, shimmer, chime]
-  return { radio, effects, buses, motor, engine, overtone, wastegate, wind, tyres, swish, bell, crash, crunch,
+  return { radio, effects, buses, motor, engineGate, motorSound, engine:motorSound.engine, wind, tyres, swish, bell, crash, crunch,
     dry, wet, echo, classicKick, musicVoices,
     pads, bass, lead, kick, snare, hat, jet, spool, ignite, landing, water, splash, shimmer, chime }
 }
@@ -308,13 +305,30 @@ export class Radio {
     this.g.radio.gain.setTargetAtTime(this.music && this.driving ? .85*(this.volumes.music??100)/100 : 0, t, 0.06)
     this.g.effects.gain.setTargetAtTime(this.sfx ? 1 : 0, t, 0.025)
     this.g.motor.gain.setTargetAtTime(this.driving ? 1 : 0, t, 0.06)
+    this.g.engineGate.gain.setTargetAtTime(this.driving || this.previewing ? 1 : 0, t, .026)
+  }
+
+  preview(car) {
+    if (!this.g || this.driving) return
+    const t=this.ctx.currentTime
+    if (!!car!==!!this.previewing) {
+      this.previewing=!!car
+      this.g.motorSound.reset()
+      this.mix()
+      this.updateAt=0
+      if(car) follow(this.g.water.frequency,18000,t,.02,1)
+    }
+    if (!car || !this.sfx || this.ctx.state!=='running' || t<this.updateAt) return
+    this.updateAt=t+.014
+    this.g.motorSound.play(car,t)
   }
 
   tick(dt, player, flow = 0, driving, submerged = 0, magic = 0, rain = 0) {
     if (!this.g) return
     if (this.driving !== driving) {
       this.driving = driving
-      this.burning = this.shifting = false
+      this.burning = false
+      this.g.motorSound.reset()
       this.landings = player.landings || 0
       this.underwater = false
       this.mix()
@@ -338,7 +352,7 @@ export class Radio {
     this.updateAt = t + 0.025
     follow(this.g.water.frequency, 18000 * Math.pow(.078, water), t, .085, 1)
     if (!this.sfx) return
-    const { engine, wind, tyres, jet, spool, ignite, landing, splash } = this.g
+    const { wind, tyres, jet, spool, ignite, landing, splash } = this.g
     if (water > .38 && !this.underwater) {
       this.underwater = true
       splash.pitch.setValueAtTime(3100, t)
@@ -362,24 +376,7 @@ export class Radio {
     follow(jet.volume, (rush?.39:.28) * nitro, t, .043)
     follow(spool.pitch, 180 + (rush?910:480) * speed + 210 * nitro, t, rush?.075:.16, .15)
     follow(spool.volume, .043 * nitro, t, .055)
-    const load = (1 - player.brake) * (player.shift ? 0.12 : 1)
-    const enginePitch = enginePitches[player.variant] || 1
-    follow(engine.pitch, (player.rpm / 120 + (player.airborne ? 7 : 0)) * enginePitch, t, .037, .02)
-    follow(engine.volume, .06 + load * (.076 + .053 * (player.boost || 0)), t, .04)
-    const rev = Math.min(1,player.rpm/8100)
-    const push = player.boost||0
-    // Separate intake harmonics and a brief pressure release on loaded shifts.
-    // The existing engine and nitro sliders own both layers in live and replay.
-    const {overtone,wastegate}=this.g
-    const engineOrder=[4,2,3.98,2.52,3][player.variant]??3
-    follow(overtone.pitch,player.rpm/60*engineOrder,t,.027,.05)
-    follow(overtone.volume,player.dynamics?load*(.012+push*rev*(rush?.089:.056)):0,t,.035)
-    if(player.dynamics&&player.shift>0&&!this.shifting&&push>.46&&!player.airborne){
-      wastegate.pitch.setValueAtTime(rush?4100:2820,t)
-      wastegate.pitch.exponentialRampToValueAtTime(415,t+.17)
-      envelope(wastegate.volume,t,rush?.19:.115,.14,.006)
-    }
-    this.shifting=player.shift>0
+    this.g.motorSound.play(player,t)
     const rainLevel=rain*(1-.82*water)
     follow(wind.pitch, 240 + 1130 * speed + 1100 * nitro + 2450*rainLevel, t, .15, .5)
     follow(wind.volume, .093*rainLevel + .18 * speed + (player.airborne ? .12 : 0), t, .13)
@@ -467,7 +464,7 @@ export class Radio {
   }
 
   suspend() {
-    this.driving = false
+    this.previewing = this.driving = false
     this.mix()
     this.ctx?.suspend().catch(() => {})
   }

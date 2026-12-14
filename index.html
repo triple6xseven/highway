@@ -80,7 +80,15 @@
     </div>
   </main>
   <section id="garage" hidden aria-label="Garage">
-    <div class="garageHeading"><h2>Garage</h2><button class="round" id="leaveGarage" aria-label="Close garage"><svg><use href="#i-close"/></svg></button></div>
+    <div class="garageHeading">
+      <h2>Garage</h2>
+      <button type="button" id="revEngine" title="Hold to rev (W)" aria-label="Hold to rev the engine" aria-keyshortcuts="W">
+        <svg viewBox="0 0 30 30" aria-hidden="true"><path d="M4.6 23a12.7 12.7 0 1 1 20.8 0M6 17h2m1-7 1.5 1.5M15 7v2m6 1-1.5 1.5M22 17h2"/>
+          <g><path d="M15 17 7 20"/><circle cx="15" cy="17" r="1.5"/></g></svg>
+        <span><b>Hold to rev</b><i aria-hidden="true"></i><small></small></span>
+      </button>
+      <button class="round" id="leaveGarage" aria-label="Close garage"><svg><use href="#i-close"/></svg></button>
+    </div>
     <div id="workshop">
       <div class="chooser">
         <button id="prev" aria-label="Previous car"><svg><use href="#i-next"/></svg></button>
@@ -227,6 +235,7 @@
         <div class="optionPage" id="helpPage" role="tabpanel" aria-labelledby="helpTab" hidden>
           <section><small>Goal</small><p id="objective">Outdistance three rivals. Hit ramps to fly. Close passes refill more nitro.</p><div id="driftSummary" hidden></div></section>
           <section><small>Controls</small><p id="guide"></p></section>
+          <section><small>Garage</small><p>Hold the rev button or W to hear the current engine. Use the side arrows to change cars.</p></section>
         </div>
       </div>
       <footer hidden id="pauseButtons"><button id="home">Exit run</button><button id="restart" hidden>Restart</button><button id="resume" class="primary">Resume</button></footer>
