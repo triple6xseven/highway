@@ -140,3 +140,14 @@
   #room #format button {font-size:11px;padding:0}
   #room #raceRules button {font-size:12px;padding:0 7px}
 }
+
+#options:has(#pauseHint:not([hidden])) #optsTitle{font-size:clamp(20px,6.1vw,32px);line-height:1.04}
+#options #pauseHint{
+  font-size:clamp(12px,1vw,15px);line-height:1.35;color:#9bffec;
+  padding:9px 12px;border:1px solid #65ffdd42;border-radius:11px;
+  background:linear-gradient(112deg,#18334d,#291d50);margin:-4px 0 12px
+}
+#hud #roster .roster-driver[data-state="Paused"] em{color:#a7fff5}
+@media(orientation:landscape) and (max-height:480px){
+  #options #pauseHint{margin:-5px 0 5px;padding:4px 9px}
+}

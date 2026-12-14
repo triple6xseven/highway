@@ -63,8 +63,10 @@ try{
   assert.equal(states[0].tandem.score,states[1].tandem.score)
   await shot(host,'formation')
   await tap(guest,'pause')
-  await stage('pause')
-  await tap(host,'home')
+  await guest.waitForFunction(()=>highwayReport().ghostPause)
+  const before=(await report(host)).tandem.confirmed
+  await host.waitForFunction(t=>highwayReport().pausedDrivers===1&&highwayReport().tandem.confirmed>t+65,before)
+  await tap(guest,'home')
   await stage('room')
   await tap(guest,'readyRace')
   await host.locator('#readyState.live').waitFor()
@@ -86,7 +88,7 @@ try{
   assert.equal(g.handling,'sport')
   assert.equal(g.tandem.score,0)
   await tap(host,'pause')
-  await stage('pause')
+  await guest.waitForFunction(()=>highwayReport().phase==='drive'&&highwayReport().pausedDrivers===1)
   await tap(host,'home')
   await stage('room')
   await tap(host,'format [data-len="1000"]')
@@ -94,7 +96,7 @@ try{
   await tap(host,'disconnect')
   await guest.locator('#lanHost').waitFor()
   assert.deepEqual(issues,[])
-  console.log(isolated?'Test directory':'Public discovery','Tandem input replication, practice, shared pause, ready reset, uphill challenge, role swap, duel lobby and disconnect passed')
+  console.log(isolated?'Test directory':'Public discovery','Tandem input replication, practice, live input while paused, ready reset, uphill challenge, role swap, duel lobby and disconnect passed')
 }catch(e){
   await all(async(p,i)=>{
     await shot(p,'error-'+i)

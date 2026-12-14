@@ -23,9 +23,9 @@ function gapLabel(gap) {
   return metres ? format.format(metres) + (gap > 0 ? ' m ahead' : ' m behind') : '0 m apart'
 }
 
-function paint(row, car, name, metres, score, result, lives, arcade = false, gap = null) {
+function paint(row, car, name, metres, score, result, lives, arcade = false, gap = null, away = false) {
   const alive = result?.alive ?? car.alive
-  const status = !arcade && !alive ? 'Crashed' : !arcade && result?.done ? 'Finished' :
+  const status = !arcade && !alive ? 'Crashed' : !arcade && result?.done ? 'Finished' : away ? 'Paused' :
     car.invulnerable > 0 || car.impact > 0 ? 'Hit' : arcade && car.v < .14 ? 'Parked' : 'Rolling'
   if (row.state.textContent !== status) {
     row.state.textContent = status
@@ -118,7 +118,7 @@ export function installRoster(hud, saved, save) {
         if (row.badge.className!==badge) row.badge.className=badge
         paint(row, rival.previous?.car ?? rival.remote, rival.friend.nick, rival.remoteDistance,
           drift ? rival.theirs?.value ?? 0 : null, rival.theirs ?? rival.remote, hearts,
-          arcade, arcade||match.versus ? rival.remoteDistance - p.s : null)
+          arcade, arcade||match.versus ? rival.remoteDistance - p.s : null, rival.away)
       }
     } else if (!arcade) {
       for (let i = 0; i < entries.length - 1; i++) {

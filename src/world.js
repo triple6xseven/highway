@@ -1,3 +1,4 @@
+import {ghostCoverage} from './online-pause.js'
 import { Visibility,ranges,opacityAt } from './visibility.js'
 import { cityShell,makeCityView } from './city/view.js'
 import * as T from 'three'
@@ -417,11 +418,12 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       close.visible=far.visible=false
       slot.display=detail>=.5?close:far
       if(!overlap&&!behind&&!flicker(car)){
-        if(detail>.001)pose(close,car,s,slot.rack,0,detail)
-        if(detail<.999)pose(far,car,s,slot.rack,detail)
+        const alpha=driver?ghostCoverage(driver,performance.now()):1
+        if(detail>.001)pose(close,car,s,slot.rack,0,detail*alpha)
+        if(detail<.999)pose(far,car,s,slot.rack,detail*alpha,alpha)
       }
-      if(echo)close.userData.shadow.visible=false
-      const noJet=echo||detail<.5||!close.visible||depth<0||!car.nitro
+      if(echo||driver?.away)close.userData.shadow.visible=false
+      const noJet=echo||driver?.away||detail<.5||!close.visible||depth<0||!car.nitro
       slot.jet?.update(close,car,dt,false,reduced,noJet,eco,wet)
     }
     visibleTraffic=traffic(race.traffic,p,menu,eco,arcade,rear,race.rearTraffic)

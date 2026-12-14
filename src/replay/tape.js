@@ -4,7 +4,7 @@ import {sampleWeather} from '../conditions.js'
 
 // Disposable visual samples. This is deliberately separate from a validated
 // competitive ghost. No method on a playback frame can send, score or save.
-export const replayVersion=2
+export const replayVersion=3
 const sampleTicks=6,rate=120/sampleTicks,seconds=30
 const slots=seconds*rate+1
 const head=26,carFields=[
@@ -202,12 +202,14 @@ export class ReplayTape{
     src[i+15]=Number(input?.brake)||0
     src[i+16]=Number(flick?input?.nitro:input?.handbrake)||0
     src[i+17]=+!!(!flick&&input?.nitro)
+    src[i+24]=0 // three-bit mask of parked or braking online drivers
     paintCar(src,i+head,p,1)
     for(let n=0;n<3;n++){
       const other=n?others?.extras?.[n-1]:others
       const car=others?other?.remote:game.bots[n]
       const ref=car&&(!game.city||other.previous&&performance.now()-other.lastReceived<1700)?
         this.referenceFor(other?.friend):0
+      if(other?.away)src[i+24]|=1<<n
       const slot=i+head+(n+1)*width
       if(ref)paintCar(src,slot,car,ref)
       else src[slot]=0
@@ -233,7 +235,6 @@ export class ReplayTape{
     src[i+21]=game.events?.seeds||0
     src[i+22]=game.events?.seals||0
     src[i+23]=game.multiplier||1
-    src[i+24]=game.judge?.angle||0
     src[i+25]=game.city?stops.get(game.lastStop)??-1:-1
     for(let n=0;n<lips;n++){
       const c=game.ramps[n],j=i+rampStart+5*n
@@ -297,6 +298,7 @@ export class ReplayTape{
       }else if(ref){
         const driver=this.peers[group.drivers.length]
         driver.friend=this.drivers[ref-1].copy
+        driver.away=!!(data[a+24]&(1<<i))
         const remote=readCar(data,a+k,b+k,t,driver.remote,g.city)
         group.drivers.push(driver)
         if(driver!==group)group.extras.push(driver)

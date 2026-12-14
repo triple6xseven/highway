@@ -119,7 +119,8 @@ try{
     return s.phase==='drive'&&s.duel&&s.openLAN===false&&s.drivers===2&&!s.arcade&&!s.drift&&s.metres>5&&s.remote>0
   }))
   await tap(host,'pause')
-  await stages('pause')
+  await stage(host,'pause')
+  await guest.waitForFunction(()=>highwayReport().phase==='drive'&&highwayReport().pausedDrivers===1)
   await tap(host,'home')
   await stages('room')
   await disconnect()

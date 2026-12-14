@@ -4,7 +4,7 @@ import { warpGap } from './arcade.js'
 // Cabin signals go through the seated host. The owner chooses and reserves
 // catch-up locations, and the receiving device checks the lane again.
 const valid=n=>Number.isSafeInteger(n)&&n>=1&&n<=0x7fffffff
-const fresh=(driver,now)=>driver.previous&&now-driver.lastReceived<650
+const fresh=(driver,now)=>!driver.away&&driver.previous&&now-driver.lastReceived<650
 const active=(race,match)=>race.match===match&&match.arcade&&!match.finished&&!match.paused
 const available=(car,race)=>car&&car.s<=race.time*travelLimit(race.match?.rules?.physics)+200&&car.s>=0&&car.s<4e6
 const message=(match,kind,seq)=>({type:'convoy',id:match.id,kind,seq})
@@ -31,7 +31,7 @@ export function convoy(match,{send,spread,direct,current,notify,horn,arrived}){
     const caller=seat===0?null:lookup(seat)
     if(seat!==0&&(!caller||!fresh(caller,now)))return false
     const p=caller?caller.previous.car:race.player
-    let leader=race.player
+    let leader=match.localAway?p:race.player
     if(!available(p,race))return false
     const cars=[]
     if(caller)cars.push({previous:{car:race.player}})
@@ -84,7 +84,7 @@ export function convoy(match,{send,spread,direct,current,notify,horn,arrived}){
     const race=current()
     if(!active(race,match)||m.id!==match.id||!valid(m.seq))return
     if(match.host){
-      if(!lookup(from)||m.seq<=received[from])return
+      if(!lookup(from)||lookup(from).away||m.seq<=received[from])return
       received[from]=m.seq
       if(m.kind==='horn'){
         if(honk(from))spread({...message(match,'horn',++seq),seat:from})
@@ -97,7 +97,7 @@ export function convoy(match,{send,spread,direct,current,notify,horn,arrived}){
       return
     }
     if(m.kind==='arrive'||m.kind==='blocked'){
-      if(m.seq!==pending||performance.now()-requestAt>1250)return
+      if(match.localAway||m.seq!==pending||performance.now()-requestAt>1250)return
       pending=0
       const {slot,lead,lane,time}=m
       const validSlot=m.kind==='arrive'&&slot&&[slot.x,slot.s,slot.v,lead,lane,time].every(Number.isFinite)&&

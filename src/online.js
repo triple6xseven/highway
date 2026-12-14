@@ -1,6 +1,7 @@
 import { handlingFor,quickRules } from './drive-profile.js'
 import { CityMatch,cityAdmission,cityProtocol,introduction } from './city/session.js'
 import { convoy } from './convoy.js'
+import {pauseVersion,receiveAway,setAway} from './online-pause.js'
 import { MountainMatch,tandemProtocol,descentVersion } from './tandem.js'
 import { openCard, openVersion, liveSnapshot, validSnapshot } from './open-ride.js'
 import { installSocialRide } from './social-ride.js'
@@ -129,7 +130,7 @@ const markup=`
   <footer><button id="abortLink">Back</button><button id="qrInstead">Hotspot QR</button></footer>
 </div>`
 
-export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhysics,activeRace,exit,finish,teamFinish,passFinish,arrived,horn,pause,resume,unlock,available,notify,ghost,friends,networkChanged=()=>{},paired=()=>{}}){
+export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhysics,activeRace,exit,finish,teamFinish,passFinish,arrived,horn,pause,unlock,available,notify,ghost,friends,networkChanged=()=>{},paired=()=>{}}){
   document.documentElement.style.setProperty('--portrait','url("'+new URL('./zxc.webp',document.baseURI).href+'")')
   const room=document.createElement('section')
   room.id='room'
@@ -152,7 +153,7 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
   let discovery=null,invited=null,inviteTimer
   nick.value=saved.nick||'Driver '+String(random()%900+100)
   let peer=null,friend=null,friendArcade=false,friendTandem=false,friendDescent=false,host=true,clean=null,ready=false,match=null,inside=false
-  let friendHandles=false,friendCity=false,friendSky=false
+  let friendHandles=false,friendCity=false,friendSky=false,friendPause=false
   const preferences=()=>matchRules({abyss:saved.abyss,physics:saved.handling,...saved.rules})
   let rules=preferences()
   let ping=0,timer,rtt=0,offset=0
@@ -249,7 +250,7 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
     notify('Guest left · Your ride is open')
   }
   function sendProfile(){
-    const data={type:'profile',sky:weatherVersion,city:cityProtocol,drive:handlingProtocol,tandem:tandemProtocol,descent:descentVersion,arcade:true,friends:true,driverId:records.id,data:me()}
+    const data={type:'profile',pause:pauseVersion,sky:weatherVersion,city:cityProtocol,drive:handlingProtocol,tandem:tandemProtocol,descent:descentVersion,arcade:true,friends:true,driverId:records.id,data:me()}
     if(host&&peer?.multi){
       for(const seat of peer.seats)peer.sendTo(seat,{...data,friends:seat===peer.primary})
       peer.refreshPreview()
@@ -297,6 +298,7 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
       entry.book.reset()
       entry.book=records
       friend=entry.who
+      friendPause=entry.ghostPause
       friendHandles=entry.handles
       friendSky=entry.sky
       friendCity=entry.city
@@ -327,8 +329,9 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
   const compatibleDrive=()=>friendHandles&&(!host||[...crew.members.values()].every(item=>item.handles===true))
   const needsDrive=()=>!!rules.physics&&rules.physics!==driveOptions(rules.length)[0]
   const sharedSky=()=>!rules.weather||friendSky&&(!host||[...crew.members.values()].every(item=>item.sky))
-  const incompatible=()=>!!friend&&(!sharedSky()||rules.length===-5&&(!friendCity||host&&[...crew.members.values()].some(e=>!e.city))||needsDrive()&&!compatibleDrive()||(rules.length===-2&&!friendArcade)||(rules.length===-3&&!friendTandem)||(rules.length===-4&&!friendDescent))
-  const versionHint=()=>!sharedSky()?'Update all games for shared weather.':rules.length===-5?'Update all games for Chertogi Goroda.':needsDrive()&&!compatibleDrive()?'Update all games for shared physics.':rules.length===-4?'Update both games for Downhill.':rules.length===-3?'Update both games for Tandem.':updateArcade
+  const sharedPause=()=>friendPause&&(!host||[...crew.members.values()].every(item=>item.ghostPause))
+  const incompatible=()=>!!friend&&(!sharedPause()||!sharedSky()||rules.length===-5&&(!friendCity||host&&[...crew.members.values()].some(e=>!e.city))||needsDrive()&&!compatibleDrive()||(rules.length===-2&&!friendArcade)||(rules.length===-3&&!friendTandem)||(rules.length===-4&&!friendDescent))
+  const versionHint=()=>!sharedPause()?'Update all games for Ghost pause.':!sharedSky()?'Update all games for shared weather.':rules.length===-5?'Update all games for Chertogi Goroda.':needsDrive()&&!compatibleDrive()?'Update all games for shared physics.':rules.length===-4?'Update both games for Downhill.':rules.length===-3?'Update both games for Tandem.':updateArcade
   function paintCard(el,who){
     const paint=paints[who.paint],rim=rims[who.rim]
     el.style.setProperty('--coat',hex(paint[1]))
@@ -484,7 +487,7 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
     notify(driveLabel(preset)+' · Room physics')
   }
   function canSwitch(value){
-    return (open||match)&&(freeHandling(rules.length)||open)&&(!match||match.paused)&&
+    return (open||match)&&(freeHandling(rules.length)||open)&&(!match||(host?match.localAway:match.away))&&
       rules.physics!=='personal'&&value!=='personal'&&driveOptions(rules.length).includes(value)
   }
   function switchHandling(value){
@@ -540,7 +543,7 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
     nextLag=0
     pings.clear()
     badge.hidden=true
-    friendHandles=friendCity=friendSky=false
+    friendHandles=friendCity=friendSky=friendPause=false
     rules=preferences()
     draw()
     if(continueSolo){
@@ -643,6 +646,7 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
         crew.add(from,m.data,peer.primary)
         const entry=crew.members.get(from)
         entry.id=m.driverId
+        entry.ghostPause=m.pause===pauseVersion
         entry.handles=m.drive===handlingProtocol
         entry.sky=m.sky===weatherVersion
         entry.city=m.city===cityProtocol
@@ -657,6 +661,7 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
         }
       }
       friend=profile(m.data)
+      friendPause=m.pause===pauseVersion
       friendHandles=m.drive===handlingProtocol
       friendSky=m.sky===weatherVersion
       friendCity=m.city===cityProtocol
@@ -754,9 +759,7 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
       }
       if(m.type==='convoy'){match.convoy?.receive(m,from);return}
       if(crew.route(peer,match,m,from))return
-      if(host&&(m.type==='pause'||m.type==='resume'))spread({type:m.type,id:m.id})
-      if(m.type==='pause'){match.paused=true;pause(true)}
-      else if(m.type==='resume'){match.paused=false;resume(true)}
+      if(m.type==='away')receiveAway(match,m,from,(data,except)=>peer.broadcast(data,except),performance.now())
       else if(match.city)match.receiveCity(m,from,activeRace())
       else match.receive(m)
     }
@@ -781,7 +784,7 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
             close('Connection lost. Check your hotspot and create a new room.')
             return
           }
-          if(match&&!match.finished&&!match.paused&&ping-lastRx>10000){
+          if(match&&!match.finished&&!match.localAway&&ping-lastRx>10000){
             pause(false)
             notify('Connection interrupted. Waiting for your friend.')
           }
@@ -1114,8 +1117,7 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
     setPaused(paused){
       if(!match||match.finished)return
       if(paused)records.flush()
-      match.paused=paused
-      spread({type:paused?'pause':'resume',id:match.id})
+      setAway(match,activeRace(),paused,spread,performance.now())
     }
   }
 }

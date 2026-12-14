@@ -1,4 +1,5 @@
 import { draft } from './convoy.js'
+import {freePause,idleDrive} from './online-pause.js'
 import { installMeet } from './meet.js'
 import { startPass,activatePass,passCommand,stepPass,formatTime } from './touge-run.js'
 import { installTouge } from './touge-ui.js'
@@ -173,6 +174,7 @@ const room=online(saved,{
     if(open.host&&race.openLAN&&race.seed===open.id){
       // Attach and detach a guest without touching the host's moving car.
       race.match=match
+      if(match&&phase==='pause')room.setPaused(true)
       if(!match){setRear(false);el('warp').hidden=true}
       sync()
       room.driveVisible(playing())
@@ -185,7 +187,7 @@ const room=online(saved,{
   },
   save,paired:connected=>presence.update(phase,connected),openGarage(){garageFromRoom=true;screenChange('garage')},
   launch(match){if(match.city)beginCity(match);else begin({slide:match.drift,match,wide:match.arcade})},stop:toRoom,exit:home,finish:duelResults,teamFinish,passFinish,
-  pause,resume,unlock(){radio.unlock();restoreMotion()},available:()=>!!world&&!lost&&!document.hidden,notify
+  pause,unlock(){radio.unlock();restoreMotion()},available:()=>!!world&&!lost&&!document.hidden,notify
 })
 ghost.install()
 const presence=installPresence(friends,()=>saved.quickMode!=='solo',
@@ -453,7 +455,12 @@ function screenChange(next){
   el('options').hidden=next!=='settings'&&next!=='pause'
   el('results').hidden=next!=='results'
   el('pauseButtons').hidden=next!=='pause'
-  text(el('optsTitle'),next==='pause'?'Paused':'Settings')
+  const onlinePause=next==='pause'&&(race.openLAN||race.match)
+  text(el('optsTitle'),onlinePause?'Ghost pause':next==='pause'?'Paused':'Settings')
+  el('pauseHint').hidden=!onlinePause
+  if(onlinePause)text(el('pauseHint'),!race.match||freePause(race.match)?
+    'Your car is a ghost. Others keep driving. Resume here with brief contact protection.':
+    'The race continues. Your car brakes and the clock keeps running.')
   el('options').scrollTop=0
   last=0
   frames=elapsed=0
@@ -617,17 +624,24 @@ function begin({slide=false,match=null,wide=false,ghostRun=false,open=null,start
   screenChange('drive')
   hud()
 }
-function pause(remote=false){
+function pause(){
   if(!playing())return
-  if(!remote)room.setPaused(true)
+  room.setPaused(true)
+  if(race.match||race.openLAN)showAssist(false)
   persist()
   storeRun()
   screenChange('pause')
 }
-function resume(remote=false){
+function resume(){
   if(phase!=='pause')return
   if(document.hidden||lost){room.setPaused(true);return}
-  if(!remote)room.setPaused(false)
+  if(idleDrive(race,clock,performance.now(),true)){
+    race.match.resumePending=true
+    notify('Catching up with the race…',1300)
+    return
+  }
+  if(phase!=='pause')return
+  room.setPaused(false)
   radio.unlock()
   input.recenter()
   screenChange('drive')
@@ -1215,6 +1229,10 @@ function animate(now){
   const delta=last?Math.max(0,(now-last)/1000):1/60
   const dt=Math.max(.0001,Math.min(.1,delta))
   last=now
+  if(phase==='pause'&&race.match?.localAway){
+    idleDrive(race,clock,now)
+    if(phase==='pause'&&race.match?.resumePending)resume()
+  }
   if(replay.active){replay.draw(dt,world.adapt(dt,false));return}
   idleTime+=dt
   if(playing()){
@@ -1299,7 +1317,8 @@ async function start(){
     lesson:race.lesson?{index:race.lesson.index,complete:race.lesson.complete,failed:race.lesson.failed,progress:race.lesson.progress,started:race.lesson.started}:null,
     judge:race.judge?{...race.judge,feedback:driftFeedback(race),chain:race.chain,multiplier:race.multiplier}:null,
     drift:drift(),score:race.score,slip:race.player.slip,hits:drift()?race.hits:race.player.hits,duel:!!race.match,
-    lives:race.player.lives,shield:race.player.invulnerable,peer:race.match?.friend.nick,remote:race.match?.remoteDistance,
+    ghostPause:!!race.match?.localAway,pausedDrivers:race.match?.drivers?.filter(d=>d.away).length??Number(!!race.match?.away),
+    rideTime:race.time,lives:race.player.lives,shield:race.player.invulnerable,peer:race.match?.friend.nick,remote:race.match?.remoteDistance,
     gaps:race.city?race.match?.drivers.map(peer=>peer.gap):undefined,gap:race.match?.gap,remoteSpeed:race.match?.remote.v??0,remoteX:race.match?.remote.x,
     contacts:race.match?.contact?.count??0,collisions:!!race.match?.rules.collisions,trafficEnabled:race.match?.rules.traffic})
   if(import.meta.env.PROD&&'serviceWorker' in navigator){

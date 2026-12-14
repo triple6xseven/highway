@@ -54,7 +54,7 @@ Start driving immediately. A matching driver can tap **Ride** to take the open s
 
 ![Two rooms discovered over Wi-Fi](docs/lan.webp)
 
-Brake to a stop and release to wait for friends. Traffic steers around parked cars. Tap the **mirror** to look back, or hold it for a quick glance. If a driver gets at least **160 m** ahead, use **Catch up** to rejoin behind the leader with two seconds of protection. It ends your chain and switches off Auto. Skipped metres earn no points or driving distance in your stats. **Pause** stops the whole group. **Lobby** brings everyone back to the room.
+Brake to a stop and release to wait for friends. Traffic steers around parked cars. Tap the **mirror** to look back, or hold it for a quick glance. If a driver gets at least **160 m** ahead, use **Catch up** to rejoin behind the leader with two seconds of protection. It ends your chain and switches off Auto. Skipped metres earn no points or driving distance in your stats. **Ghost pause** stops your car in free rides. Friends can keep driving through it while you use the menu or watch a replay. On return, contact with players is disabled for 1.25 seconds. In races and Tandem the brakes engage and the clock keeps running. **Lobby** still brings everyone back to the room.
 
 ![Two drivers on the eight-lane Free Roam grid at sunset](docs/free-ride.webp)
 
@@ -191,7 +191,7 @@ Tap the **drivers icon** or a standings row to hide the list. Tap the icon again
 | Open or close the city map | Tap the district name or close button | M |
 | Look back in online Free Roam | Tap the mirror to toggle, or hold and release | R to toggle |
 | Catch up in online Free Roam | Tap **Catch up** when it appears | T |
-| Pause or resume | Tap pause or **Resume** | Esc |
+| Pause or resume. Online pauses are personal | Tap pause or **Resume** | Esc |
 | Browse cars | Swipe or use the garage arrows | ← / → |
 | Start, retry or return to an online lobby | Tap the action button | Enter |
 

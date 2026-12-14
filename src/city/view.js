@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {ghostCoverage} from '../online-pause.js'
 import {positionShot} from '../replay/cameras.js'
 import {opacityAt} from '../visibility.js'
 import {makeKeep} from './keep.js'
@@ -59,14 +60,14 @@ export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm,rain,she
       slot.rack.update(p,dt,slot.peer!==peer,reduced,game.time)
       slot.peer=peer
       const coverage=opacityAt(peer.gap,u.reach.value,.6)*opacityAt(performance.now()-peer.lastReceived,1700,.48)
-      car.userData.coverage.set(0,coverage)
+      car.userData.coverage.set(0,coverage*ghostCoverage(peer,performance.now()))
       car.visible=peer.gap>1.25&&coverage>.001
       car.position.set(game.player.x+wrap(p.x-game.player.x),p.altitude,game.player.z+wrap(p.z-game.player.z))
       car.rotation.set(p.airPitch,-p.azimuth,0,'YXZ')
-      car.userData.shadow.visible=peer.gap<u.shadowRange.value&&p.airY<.1
+      car.userData.shadow.visible=!peer.away&&peer.gap<u.shadowRange.value&&p.airY<.1
       car.userData.drive(slot.rack.angle,slot.rack.frontSpin,p.brake,p.roll,p.pitch,slot.rack.rearSpin)
-      slot.skid(p,dt,u.submerged.value,car.visible&&peer.gap<(eco?36:78),true,reduced,game.player)
-      slot.jet.update(car,p,dt,false,reduced,!car.visible,eco,u.submerged.value)
+      slot.skid(p,dt,u.submerged.value,!peer.away&&car.visible&&peer.gap<(eco?36:78),true,reduced,game.player)
+      slot.jet.update(car,p,dt,false,reduced,!car.visible||peer.away,eco,u.submerged.value)
     }
   }
   const frustum=new T.Frustum(),matrix=new T.Matrix4(),target=new T.Vector3()

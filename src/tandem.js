@@ -3,8 +3,8 @@ import { setupPass } from './touge-run.js'
 import { tougeVersion } from './touge-track.js'
 import { ruleset,stepSeconds as dt } from './physics/version.js'
 
-export const descentVersion='d1-'+tougeVersion+'-'+ruleset
-export const tandemProtocol='t1-'+tougeVersion+'-'+ruleset
+export const descentVersion='d2-'+tougeVersion+'-'+ruleset
+export const tandemProtocol='t2-'+tougeVersion+'-'+ruleset
 export const tandemBuffer=360
 const batch=60
 const runLimit=6*60*120
@@ -26,7 +26,10 @@ export function unpackDrive(bits,out) {
   out.nitro=(bits&0x20000000)!==0
   return out
 }
-const valid=bits=>Number.isInteger(bits)&&bits>=0&&bits<0x40000000&&(bits&255)!==255
+// A reserved 31st-bit command brakes and disables formation credit on
+// precisely the same tick for both seats. No other extended input is valid.
+const awayBrake=0x4000007f|(127<<15)
+const valid=bits=>bits===awayBrake||Number.isInteger(bits)&&bits>=0&&bits<0x40000000&&(bits&255)!==255
 
 export function carSample(race,out) {
   const p=race.player
@@ -182,9 +185,12 @@ export class MountainMatch {
     this.waiting=n-this.sent>=tandemBuffer-1 || (!this.theirs.done && n-this.consumed>=tandemBuffer-1)
     if(this.waiting)return
     const slot=n%tandemBuffer
-    this.inputs[slot]=packDrive(command)
+    this.inputs[slot]=this.localAway?awayBrake:packDrive(command)
     race.step(dt,unpackDrive(this.inputs[slot],this.cmd))
-    if(this.tandem)carSample(race,this.history[slot])
+    if(this.tandem){
+      const recorded=carSample(race,this.history[slot])
+      if(this.localAway)recorded.drifting=false
+    }
     this.local++
     this.mine.value=race.score
     this.mine.time=Math.round(race.time*1000)
@@ -231,6 +237,7 @@ export class MountainMatch {
         (this.peerFinal===this.consumed&&this.remoteDistance>=this.peer.course.length-.05)
       if(this.tandem && this.consumed<=this.local){
         const local=this.history[i],remote=carSample(this.peer,this.peerSample)
+        if(this.pending[i]===awayBrake)remote.drifting=false
         this.team.step(this.lead?local:remote,this.lead?remote:local,this.consumed*dt)
       }
     }

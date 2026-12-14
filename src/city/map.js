@@ -262,7 +262,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
         if(panel.open)move(peers[i],d.remote.x,d.remote.z)
         alignArrow(row.firstElementChild,p,d.remote.x,d.remote.z)
         text(row.children[1],d.friend.nick)
-        text(row.lastChild,metres(d.gap))
+        text(row.lastChild,d.away?'Paused':metres(d.gap))
       }
       lastCrew=visible
       crew.hidden=!visible

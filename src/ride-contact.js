@@ -1,4 +1,5 @@
 import { predictLift } from './arcade-track.js'
+import {protectedSelf,protectedDriver} from './online-pause.js'
 
 // Road coordinates are metres. n points from the host to the guest.
 // The four face normals cover corner strikes as well as rear-end hits.
@@ -72,6 +73,7 @@ export class RideContact {
 
   step(race,match,now){
     const p=race.player
+    if(protectedSelf(match,now)){this.pending=null;return}
     if(!match.host){
       const packet=this.pending
       if(!packet)return
@@ -83,7 +85,7 @@ export class RideContact {
       return
     }
     const other=match.previous
-    if(!other||now-match.lastReceived>230)return
+    if(!other||protectedDriver(match,now)||now-match.lastReceived>230)return
     const b=other.car
     const lag=race.time-other.time*.001
     if(Math.abs(lag)>.33)return
@@ -115,13 +117,14 @@ export class CrewContact {
     const drivers=match.drivers
     for(let i=-1;i<drivers.length-1;i++){
       const left=drivers[i]
+      if(left?protectedDriver(left,now):protectedSelf(match,now))continue
       const a=i<0?race.player:left.previous?.car
       const sa=i<0?0:left.remoteSeat
       if(!a||a.invulnerable||time-this.last[sa]<1.48)continue
       if(left&&(now-left.lastReceived>230||Math.abs(time-left.previous.time*.001)>.33))continue
       for(let j=i+1;j<drivers.length;j++){
         const right=drivers[j],b=right.previous?.car,sb=right.remoteSeat
-        if(!b||b.invulnerable||time-this.last[sb]<1.48||now-right.lastReceived>230)continue
+        if(!b||protectedDriver(right,now)||b.invulnerable||time-this.last[sb]<1.48||now-right.lastReceived>230)continue
         const lag=time-right.previous.time*.001
         if(Math.abs(lag)>.33)continue
         const dt=left?clamp(time-left.previous.time*.001,0,.115):0

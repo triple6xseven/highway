@@ -19,9 +19,10 @@ function readPose(data){
   for(const key of poseKeys)p[key]=data[key]
   return p
 }
-function snapshot(p){
+function snapshot(p,parked=false){
   const out={adrenaline:p.adrenaline===true}
   for(const key of poseKeys)out[key]=Math.round(p[key]*1000)/1000
+  if(parked)out.mx=out.mz=out.nitro=out.afterglow=0
   return out
 }
 export function introduction(id,race){
@@ -84,6 +85,7 @@ export class CityMatch {
     if(!link)return
     const now=performance.now()
     if(m.type==='cityEvent'){
+      if(link.away)return
       race.events?.receive?.(link,m,now,this)
       return
     }
@@ -106,8 +108,8 @@ export class CityMatch {
     // launch or a warp always restores the fast cadence immediately.
     if(!this.rest||Math.hypot(p.mx,p.mz)>.08||p.airY>.01||p.impact>.02||this.lastWarp!==race.warps)this.rest=now
     this.lastWarp=race.warps
-    if(now-this.lastSend>=(now-this.rest>1350?240:40)&&this.send({type:'cityPose',version:cityProtocol,id:this.id,
-      seq:++this.seq,clock:this.host&&race.weather?Math.round(race.time*1000):undefined,warp:race.warps,car:snapshot(p)}))this.lastSend=now
+    if(now-this.lastSend>=(this.localAway||now-this.rest>1350?240:40)&&this.send({type:'cityPose',version:cityProtocol,id:this.id,
+      seq:++this.seq,clock:this.host&&race.weather?Math.round(race.time*1000):undefined,warp:race.warps,car:snapshot(p,this.localAway)}))this.lastSend=now
     if(!this.host&&this.previous?.clock!=null)alignWeather(race,this.previous.clock*.001,(now-this.lastReceived)*.001,dt)
     const mix=1-Math.exp(-Math.min(.1,dt)*26)
     for(const entry of this.drivers){

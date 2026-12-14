@@ -119,7 +119,8 @@ export class Duel {
     const done=!this.openLAN&&!this.arcade&&(!p.alive || (distance>0 && p.s>=distance))
     const value=this.drift?race.score:Math.floor(p.s)
     const state={value,done,alive:p.alive,time:Math.round(race.time*1000)}
-    if(!this.mine?.done && (done||now-this.lastSend>=40)){
+    const parked=this.localAway&&(this.arcade||this.openLAN)
+    if(!this.mine?.done && (done||now-this.lastSend>=(parked?230:40))){
       if(this.arcade){
         state.travel=Math.floor(p.s-race.skipped)
         state.hits=p.hits
@@ -129,7 +130,13 @@ export class Duel {
         this.records?.sample(race.time,state,this.theirs)
         for(const entry of this.extras??[])entry.records?.sample(race.time,state,entry.theirs)
       }
-      if(this.send({type:'state',id:this.id,...state,car:pose(p,this.arcade)})){
+      const car=pose(p,this.arcade)
+      if(parked){
+        car.v=car.vx=car.nitro=0
+        delete car.airborne
+        delete car.airV
+      }
+      if(this.send({type:'state',id:this.id,...state,car})){
         this.lastSend=now
         this.mine=state
       }

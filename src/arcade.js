@@ -317,7 +317,7 @@ function sharedTraffic(race){
   const {traffic,seed,time,player:p,ramps}=race
   if(!traffic.length)return
   const remote=race.match?.previous?.car??(p.s===0?grid[race.duel.seat===1?0:1]:null)
-  const a=p.v<12?p:null,b=remote?.v<12?remote:null
+  const a=p.v<12&&!race.match?.localAway?p:null,b=remote?.v<12&&!race.match?.away?remote:null
   const paired=a&&b&&Math.abs(a.s-b.s)<42
   const group=race.match?.extras?.length
   let slow
@@ -327,7 +327,7 @@ function sharedTraffic(race){
     if(a)slow.push(a)
     for(const entry of race.match.drivers){
       const car=entry.previous?.car??entry.remote
-      if(car.v>=12)continue
+      if(entry.away||car.v>=12)continue
       let i=slow.length
       while(i>0&&slow[i-1].x>car.x){slow[i]=slow[i-1];i--}
       slow[i]=car
@@ -452,7 +452,7 @@ export class Arcade {
     let best=null
     for(const m of this.match.drivers??[this.match]){
       const b=m.previous?.car
-      if(b&&now-m.lastReceived<650&&b.s-this.player.s>=warpGap&&b.s<=this.time*travelLimit(this.match.rules?.physics)+200&&
+      if(b&&!m.away&&now-m.lastReceived<650&&b.s-this.player.s>=warpGap&&b.s<=this.time*travelLimit(this.match.rules?.physics)+200&&
         (!best||best.s<b.s))best=b
     }
     return best
@@ -633,6 +633,12 @@ export class Arcade {
     for(const car of this.traffic){
       if(belowDeck(car))continue
       const dz=car.s-p.s
+      // Only clear traffic already occupying the re-entry position. A
+      // driver cannot collect a near miss by pausing through a pass.
+      if(this.match?.checkReentry&&Math.abs(dz)<=5.2&&Math.abs(car.x-p.x)<3){
+        car.passed=car.yielding=true
+        continue
+      }
       if(Math.abs(dz)>6)continue
       const dx=car.x-p.x
       if(Math.abs(dz)<4.4){
@@ -658,6 +664,7 @@ export class Arcade {
         this.award(aerial?'Air pass':near?'Near miss':'Clean pass',aerial?260:near?180:45)
       }
     }
+    if(this.match?.checkReentry)this.match.checkReentry=false
     this.collect(start)
   }
 }
