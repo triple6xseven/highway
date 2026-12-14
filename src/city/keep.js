@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {abbeyKit} from '../abbey.js'
 import {fadeBatch,put,flush} from '../visibility.js'
-import {hash,wrap,smooth,eventById} from './atlas.js'
+import {size,hash,wrap,smooth,eventById} from './atlas.js'
 import {lights} from './nightlife.js'
 import {keep,bells} from './keep-plan.js'
 
@@ -126,20 +126,20 @@ export function makeKeep(scene,u,brush){
   const glint=candles.glow
   for(const s of signs){
     for(let i=0;i<8;i++){
-      const z=432+i*16
-      glint(640+10.94*s,4.73,z,amber,9)
-      glint(640+6.37*s,10.66,z,amber,7)
-      brush(640+s*9.41,z,6,9,3,.99)
-      brush(640+s*6.5,z+6,3,7,2,.81)
+      const z=272+i*16
+      glint(480+10.94*s,4.73,z,amber,9)
+      glint(480+6.37*s,10.66,z,amber,7)
+      brush(480+s*9.41,z,6,9,3,.99)
+      brush(480+s*6.5,z+6,3,7,2,.81)
     }
     for(const z of bells){
-      if(z!==489&&z!==640)glint(640+11*s,7.3,z+2,iris,18)
-      brush(640+8*s,z,6,12,2,.9)
+      if(z!==329&&z!==480)glint(480+11*s,7.3,z+2,iris,18)
+      brush(480+8*s,z,6,12,2,.9)
     }
-    for(const z of [424,552,795]){
-      glint(640,27.8,z+s*4.77,iris,44)
-      glint(640,16.54,z+s*2.4,amber,16)
-      glint(640+13*s,42.52,z,seaglass,23)
+    for(const z of [264,392,606]){
+      glint(480,27.8,z+s*4.77,iris,44)
+      glint(480,16.54,z+s*2.4,amber,16)
+      glint(480+13*s,42.52,z,seaglass,23)
     }
   }
   const aura=candles.finish()
@@ -153,7 +153,7 @@ export function makeKeep(scene,u,brush){
   return (g,frustum,eco,reduced)=>{
     const p=g.player
     const radius=Math.min(546,u.reach.value*1.23)
-    const dx=wrap(640-p.x),dz=wrap(640-p.z)
+    const dx=wrap(480-p.x),dz=wrap(480-p.z)
     const near=Math.abs(dx)<radius+201&&Math.abs(dz)<radius+284
     const local=near&&Math.abs(dx)<244&&Math.abs(dz)<379
     aura.visible=local
@@ -175,7 +175,7 @@ export function makeKeep(scene,u,brush){
       if(dist>radius||eco&&model==='spire')continue
       const invert=model==='inverted'
       const height=invert?133+Math.sin(g.time*.47+z)*3:0
-      const lower=reduced?0:smooth(77,Math.min(360,radius*.84),dist)
+      const lower=reduced?0:smooth(77,Math.min(269,radius*.84),dist)
       const y=height+(invert?19:-33)*scale*rise*lower*lower
       orb.radius=site.radius+4
       orb.center.set(p.x+a,y+(invert?-1:1)*scale*mesh.geometry.boundingSphere.center.y,p.z+b)
@@ -207,8 +207,8 @@ function makeMotes(scene,u){
       void main(){
         float t=ritual;
         float f=fract(position.z+t*(.031+.041*position.y));
-        vec3 p=vec3(640.+(position.x-.5)*36.+2.*sin(t+position.y*106.),21.*f,400.+position.y*471.);
-        p.xz+=1920.*floor((cameraPosition.xz-p.xz)/1920.+.5);
+        vec3 p=vec3(480.+(position.x-.5)*36.+2.*sin(t+position.y*106.),21.*f,240.+position.y*459.);
+        p.xz+=${size}.*floor((cameraPosition.xz-p.xz)/${size}.+.5);
         vec4 v=viewMatrix*vec4(p,1.);
         gl_Position=projectionMatrix*v;
         float fade=(1.-smoothstep(37.,113.,-v.z))*smoothstep(.0,.11,f)*(1.-smoothstep(.7,1.,f));

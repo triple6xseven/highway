@@ -11,7 +11,7 @@ The shared controller in [visibility.js](../src/visibility.js) separates where d
 | Road and major roadside objects | 284 | 428 | Station along the strip |
 | Touge valley | 213 | 335 | From the camera in 3D |
 | City streets and facades | 292 | 464 | From the camera in 3D |
-| City skyline | 643 | 856 | Nearest periodic copy |
+| City skyline | 643 | 680 | Nearest periodic copy within the smaller city |
 
 Auto filters sustained frame pressure. It eases changes over time while active. Near and Far pin the geometric range. The load controller may still reduce detail and rendering resolution. There is one frame target independent of how often the player changes these options.
 

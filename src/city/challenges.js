@@ -1,4 +1,4 @@
-import {eventById,gates,wrap,distance,clamp} from './atlas.js'
+import {glass,roofLane,eventById,gates,wrap,distance,clamp} from './atlas.js'
 import {cityScoring,validScore,boards} from './records.js'
 import {cityProtocol} from './session.js'
 
@@ -139,21 +139,21 @@ export class CityChallenges{
       }
       this.flightOK=false
     }
-    if(Math.abs(wrap(p.x-640))<9&&p.altitude>=8.35&&p.altitude<23.6&&z>=104&&p.z<104&&!p.impact)this.glass=true
-    if(this.glass&&z>=32&&p.z<32){
-      if(Math.abs(p.x-640)<10&&p.altitude>8.3&&!p.impact)this.prize('glass','Through the glass')
+    if(Math.abs(wrap(p.x-glass.x))<9&&p.altitude>=8.35&&p.altitude<23.6&&z>=glass.z+glass.d*.5&&p.z<glass.z+glass.d*.5&&!p.impact)this.glass=true
+    if(this.glass&&z>=glass.z-glass.d*.5&&p.z<glass.z-glass.d*.5){
+      if(Math.abs(p.x-glass.x)<10&&p.altitude>8.3&&!p.impact)this.prize('glass','Through the glass')
       this.glass=false
     }
     const slab=game.ground.structure
     if(slab?.kind==='roof'&&!p.airborne&&p.mz<0&&!p.impact){
-      const n=slab.z>0?1:slab.z> -100?2:3
+      const n=slab.stage
       if(n===this.roofs+1){
         this.roofs=n
         if(n===3)this.prize('roofs','Three rooftops · Clean line')
         else this.hint(`Rooftops · ${n}/3`)
       }
     }
-    if(this.roofs&&Math.abs(wrap(p.x-800))>36)this.roofs=0
+    if(this.roofs&&Math.abs(wrap(p.x-roofLane))>36)this.roofs=0
     if(Math.abs(dx)+Math.abs(dz)<1e-7)return
     for(const g of gates){
       const id=g.event

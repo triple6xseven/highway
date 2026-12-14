@@ -67,7 +67,7 @@ export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm,rain){
     if(hero.parent!==scene)scene.add(hero)
     u.clock.value+=dt
     u.reach.value=visibility.city
-    u.horizonRange.value=visibility.skyline
+    u.horizonRange.value=Math.min(680,visibility.skyline)
     camera.far=915
     u.passRoad.value=0
     u.distanceM.value=p.s%960
@@ -114,12 +114,12 @@ export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm,rain){
       target.set(p.x+5*sn,base+.91+5*p.grade,p.z-5*cs)
       // Raise the gaze on the long castle approach. The road and bonnet
       // stay aligned while the upper gallery enters the top of the frame.
-      const court=Math.abs(wrap(p.x-640))
+      const court=Math.abs(wrap(p.x-480))
       if(court<65&&!g.lookBack){
-        const dz=wrap(p.z-640)
-        const arrival=T.MathUtils.smoothstep(dz,110,254)*(1-T.MathUtils.smoothstep(dz,299,394))
+        const dz=wrap(p.z-480)
+        const arrival=T.MathUtils.smoothstep(dz,76,200)*(1-T.MathUtils.smoothstep(dz,238,298))
         const facing=T.MathUtils.smoothstep(cs,.38,.97)
-        target.y+=1.36*arrival*facing*(1-T.MathUtils.smoothstep(court,14,65))
+        target.y+=1.74*arrival*facing*(1-T.MathUtils.smoothstep(court,14,65))
       }
       camera.lookAt(target)
       camera.rotateZ(p.roll*comfort*.34)

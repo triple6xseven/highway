@@ -1,25 +1,14 @@
 import * as T from 'three'
 import {coverageGLSL} from '../visibility.js'
 import {chunks} from './blocks.js'
-import {wrap} from './atlas.js'
+import {wrap,size,block,half,district,cell,tiles,heights,bends} from './atlas.js'
 import {reflection} from '../illumination.js'
 
 const terrain=`
-  float wrap(float x){return mod(x+960.,1920.)-960.;}
-  float peak(float v,float a,float b){return 1.-smoothstep(a,b,abs(v));}
-  float heightAt(vec2 xy){
-    float x=wrap(xy.x),z=wrap(xy.y);
-    float y=peak(wrap(x+640.),70.,315.)*peak(wrap(z-792.),12.,313.)*64.;
-    float road=mod(x+80.,160.)-80.;
-    float garden=peak(wrap(x+587.),0.,406.)*peak(wrap(z+603.),0.,324.);
-    float swells=peak(x,0.,320.)*peak(wrap(z-636.),0.,315.);
-    return y+garden*(9.+6.*sin(.028*x)*cos(.025*z))+
-      swells*(.5+.5*cos(.037*z))*(2.5+3.*sin(.025*x))*smoothstep(17.,70.,abs(road));
-  }
-  float hairpin(float z){
-    float u=clamp((wrap(z)-480.)/391.,0.,1.);
-    float wave=sin(u*3.141593);
-    return sin(u*12.56637)*wave*wave*83.;
+  uniform sampler2D heightField,bendField;
+  const float extent=${size}.;
+  vec2 fieldUV(vec2 p){
+    return (p+${half}.+${cell*.5})/extent;
   }
 `
 export const environment=coverageGLSL+`
@@ -47,10 +36,11 @@ const vertex=terrain+`
   varying float laneShift;
   void main(){
     vec4 p=instanceMatrix*vec4(position,1.);
-    p.y=heightAt(p.xz);
+    vec2 uv=fieldUV(p.xz);
+    p.y=texture2D(heightField,uv).r;
     v=p.xyz;
     coord=p.xz;
-    laneShift=hairpin(p.z);
+    laneShift=texture2D(bendField,vec2(uv.y,.5)).r;
     gl_Position=projectionMatrix*viewMatrix*p;
   }
 `
@@ -63,17 +53,21 @@ const fragment=environment+reflection+`
   uniform vec3 carEye;
   uniform float lift,flow,nitro,courtPulse;
   void main(){
+    const float span=${size}.,edge=${half}.,area=${district}.,pitch=${block}.;
     vec2 p=coord;
     float dist=length(v-cameraPosition);
     if(dist>reach||dissolve(dist,.79*reach,reach))discard;
-    float phase=mod(p.x+960.,1920.)-320.;
-    if(abs(phase)<113.)p.x-=laneShift;
-    vec2 lane=abs(mod(p+80.,160.)-80.);
+    float phase=mod(p.x+edge+area,span)-edge;
+    vec2 lane=abs(mod(p+pitch*.5,pitch)-pitch*.5);
+    if(abs(phase)<pitch*1.5){
+      lane.x=min(abs(phase-laneShift),abs(abs(phase)-pitch));
+      if(abs(phase-laneShift)<abs(abs(phase)-pitch))p.x-=laneShift;
+    }
     float a=min(lane.x,lane.y);
     float s=lane.x<lane.y?p.y:p.x;
-    float focus=length(mod(coord+960.,1920.)-960.);
-    float radius=length(mod(coord-640.+960.,1920.)-960.);
-    vec2 greek=mod(coord+vec2(1600.,960.),1920.)-960.;
+    float focus=length(mod(coord+edge,span)-edge);
+    float radius=length(mod(coord-area+edge,span)-edge);
+    vec2 greek=mod(coord+vec2(area+edge,edge),span)-edge;
     float plaza=1.-smoothstep(72.,73.,focus);
     float orbit=1.-smoothstep(135.,136.,radius);
     float track=1.-smoothstep(19.,19.43,abs(greek.x));
@@ -84,15 +78,15 @@ const fragment=environment+reflection+`
     float wet=texture2D(rough,coord/vec2(80.,160.)+vec2(.003*clock,0.)).g;
     float fleck=n.r-.47;
     float glow=pow(max(0.,1.-abs(n.g-.48)*2.),3.);
-    vec4 lighting=texture2D(cityInk,coord/1920.+.5);
+    vec4 lighting=texture2D(cityInk,coord/span+.5);
     vec3 ink=lighting.rgb;
     vec3 stone=groundTint*(.27+.29*n.g+.21*wet+.21*fleck);
     stone+=accent*.083*stripe(p.x+p.y,4.,.025);
     float grid=max(stripe(p.x,4.,.031),stripe(p.y,4.,.031));
     stone*=1.-.48*grid;
-    vec2 local=mod(coord+960.,1920.)-960.;
-    float coast=(1.-smoothstep(193.,314.,abs(local.x)))*(1.-smoothstep(193.,314.,abs(abs(local.y)-640.)));
-    float woods=(1.-smoothstep(185.,308.,abs(local.x+640.)))*(1.-smoothstep(195.,312.,abs(abs(local.y)-640.)));
+    vec2 local=mod(coord+edge,span)-edge;
+    float coast=(1.-smoothstep(143.,233.,abs(local.x)))*(1.-smoothstep(143.,233.,abs(abs(local.y)-area)));
+    float woods=(1.-smoothstep(151.,236.,abs(local.x+area)))*(1.-smoothstep(147.,230.,abs(abs(local.y)-area)));
     if(coast>.01){
       float tide=sin(.59*local.y+.3*clock+13.*wet);
       float gleam=smoothstep(.57,.98,tide)*smoothstep(.41,.7,n.b);
@@ -106,7 +100,7 @@ const fragment=environment+reflection+`
     }
     float curb=1.-smoothstep(11.,13.,a);
     stone=mix(stone,haze*.52+.21*fleck,curb*.7);
-    vec3 neon=mix(vec3(.98,.093,.48),vec3(.078,.93,1.),step(80.,mod(lane.x<lane.y?p.x:p.y,160.)));
+    vec3 neon=mix(vec3(.98,.093,.48),vec3(.078,.93,1.),step(pitch*.5,mod(lane.x<lane.y?p.x:p.y,pitch)));
     float lamp=exp(-abs(a-10.38)*.7);
     vec3 asphalt=mix(vec3(.096,.071,.172),vec3(.025,.092,.146),submerged);
     vec3 view=normalize(cameraPosition-v);
@@ -148,9 +142,9 @@ const fragment=environment+reflection+`
     // The Drowned Court has a mirror-wet night procession inlaid with
     // brass. The bearing and repeating seams use the same local metres as
     // the crossing judge, including on the far side of the map boundary.
-    vec2 cathedral=mod(coord+320.,1920.)-960.;
+    vec2 cathedral=mod(coord-area+edge,span)-edge;
     float path=abs(cathedral.x),along=abs(cathedral.y);
-    float court=(1.-smoothstep(153.,218.,path))*(1.-smoothstep(240.,312.,along));
+    float court=(1.-smoothstep(153.,218.,path))*(1.-smoothstep(213.,249.,along));
     if(court>.0){
       float hall=1.-smoothstep(10.,12.,path);
       float nave=max(1.-smoothstep(99.,138.,radius),hall);
@@ -169,11 +163,11 @@ const fragment=environment+reflection+`
       pavement+=vec3(.03,.54,.88)*exp(-abs(bands-5.8)*.89)*gleam*.58;
       pavement+=vec3(.82,.36,.19)*exp(-abs(x)*.94)*(.12+.37*glow)*shine;
       pavement+=vec3(.31,.28,.54)*pow(max(0.,2.*pools-1.),3.)*.52;
-      float edge=line(path-9.47,.098)+.48*line(path-9.06,.044)+.67*line(path-8.67,.031);
+      float trim=line(path-9.47,.098)+.48*line(path-9.06,.044)+.67*line(path-8.67,.031);
       float chain=abs(1.-abs(path-8.98)-abs(mod(cathedral.y+1.6,3.2)-1.6));
       vec3 gold=vec3(1.,.59,.182);
       vec3 cool=vec3(.31,.89,1.);
-      pavement+=gold*(edge+.68*line(chain,.074))*.87;
+      pavement+=gold*(trim+.68*line(chain,.074))*.87;
       float mid=abs(mod(cathedral.y+16.,32.)-16.);
       float orb=length(vec2(path,mid));
       float fold=abs(atan(path,mid+.001));
@@ -208,20 +202,28 @@ const fragment=environment+reflection+`
 `
 
 export function makeGround(scene,u){
-  const grid=new T.PlaneGeometry(160,160,40,40).rotateX(-Math.PI*.5)
+  function field(data,height){
+    const t=new T.DataTexture(data,tiles,height,T.RedFormat,T.FloatType)
+    t.wrapS=t.wrapT=T.RepeatWrapping
+    t.needsUpdate=true
+    return {value:t}
+  }
+  u.heightField=field(heights,tiles)
+  u.bendField=field(bends,1)
+  const grid=new T.PlaneGeometry(block,block,block/cell,block/cell).rotateX(-Math.PI*.5)
   const material=new T.ShaderMaterial({uniforms:u,vertexShader:vertex,fragmentShader:fragment})
-  const mesh=new T.InstancedMesh(grid,material,64)
+  const mesh=new T.InstancedMesh(grid,material,chunks.length)
   mesh.frustumCulled=false
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
-  const matrix=new T.Matrix4(),sphere=new T.Sphere(new T.Vector3(),121)
+  const matrix=new T.Matrix4(),sphere=new T.Sphere(new T.Vector3(),93)
   scene.add(mesh)
   return (p,frustum)=>{
     mesh.count=0
     for(const c of chunks){
       const x=wrap(c.x-p.x),z=wrap(c.z-p.z)
-      if(x*x+z*z>(u.reach.value+120)**2)continue
+      if(x*x+z*z>(u.reach.value+sphere.radius)**2)continue
       sphere.center.set(p.x+x,26,p.z+z)
-      if(frustum.intersectsSphere(sphere)&&mesh.count<64){
+      if(frustum.intersectsSphere(sphere)){
         mesh.setMatrixAt(mesh.count++,matrix.makeTranslation(p.x+x,0,p.z+z))
       }
     }

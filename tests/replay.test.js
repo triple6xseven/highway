@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {ReplayTape} from '../src/replay/tape.js'
 import {linkToRide,parseRide} from '../src/replay/route.js'
 import {City} from '../src/city/drive.js'
-import {wrap} from '../src/city/atlas.js'
+import {wrap,half} from '../src/city/atlas.js'
 
 test('Replay wraps continuously, cuts on jumps between spots and cannot drive the live car',()=>{
   const game=new City(101)
@@ -11,18 +11,18 @@ test('Replay wraps continuously, cuts on jumps between spots and cannot drive th
   const advance=()=>{for(let n=0;n<6;n++)tape.tick(game,{throttle:.65})}
   game.travel('glass')
   for(let n=0;n<750;n++)advance()
-  game.player.x=959
+  game.player.x=half-1
   advance()
-  game.player.x=-959
+  game.player.x=1-half
   advance()
   game.travel('slalom')
   advance()
   const initial=structuredClone(game.player)
   assert.equal(tape.duration,30)
   assert(tape.bytes<2*1024*1024)
-  assert.equal(wrap(tape.read(29.925).player.x),-960)
+  assert.equal(wrap(tape.read(29.925).player.x),-half)
   const before=tape.read(29.99)
-  assert.equal(before.player.x,-959)
+  assert.equal(before.player.x,1-half)
   assert.equal(before.lastStop,'glass')
   const after=tape.read(30)
   assert.equal(after.player.x,game.player.x)

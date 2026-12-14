@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {hash,elevation,wrap} from './atlas.js'
+import {block,size,hash,elevation,wrap} from './atlas.js'
 import {environment} from './paving.js'
 
 // One small sign sheet for the entire district, also used on the skybridges.
@@ -79,7 +79,7 @@ export function lights(scene,u){
         varying vec3 hue;
         void main(){
           vec3 q=position;
-          q.xz+=1920.*floor((cameraPosition.xz-q.xz)/1920.+.5);
+          q.xz+=${size}.*floor((cameraPosition.xz-q.xz)/${size}.+.5);
           vec4 pos=viewMatrix*vec4(q,1.);
           float d=length(pos.xyz);
           float fade=(1.-smoothstep(.21*reach,.64*reach,d))*smoothstep(1.,5.,d);
@@ -140,14 +140,14 @@ export function makePalms(scene,u,geometry,brush){
   }
   for(const s of [-1,1]){
     for(let i=0;i<26;i++){
-      const z=352+23*i
-      if(Math.abs(z-Math.round(z/160)*160)>12)palm(s*(16+5*hash(i)),z,i*s)
+      const z=264+17*i
+      if(Math.abs(z-Math.round(z/block)*block)>12)palm(s*(16+5*hash(i)),z,i*s)
     }
     for(let i=0;i<8;i++){
       const z=17+i*21
       if(z<148)palm(s*(i<3?74-i*9:17),z,71+i*s)
       if(i<6)palm(s*107,-16-i*22,23+i*s)
-      if(i<7)palm(-640+36*s,-186+57*i,45+i*s)
+      if(i<7)palm(-480+36*s,-186+57*i,45+i*s)
     }
   }
   const visible=[],matrix=new T.Matrix4(),scale=new T.Vector3(),sphere=new T.Sphere(new T.Vector3(),14)

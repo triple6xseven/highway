@@ -1,11 +1,11 @@
 import {sanctumWalls} from './keep-plan.js'
 import {block,half,wrap,elevation,region,hash,roofs,hairpin,street} from './atlas.js'
 
-// Group static solids into the same 160 m sections the renderer uses. A
+// Group static solids into the same 120 m sections the renderer uses. A
 // slightly generous border makes wall checks local even at the world seam.
 export const chunkIndex=(x,z)=>Math.floor((wrap(x)+half)/block)+12*Math.floor((wrap(z)+half)/block)
 export const chunks=Array.from({length:144},(_,i)=>({
-  x:i%12*block-half+80,z:Math.floor(i/12)*block-half+80,solids:[],nearby:[]
+  x:i%12*block-half+block*.5,z:Math.floor(i/12)*block-half+block*.5,solids:[],nearby:[]
 }))
 export const obstacles=[]
 function add(item){
@@ -17,7 +17,7 @@ function add(item){
   item.area=region(x,z)
   obstacles.push(item)
   chunks[chunkIndex(x,z)].solids.push(item)
-  for(const c of chunks)if(Math.abs(wrap(x-c.x))<w*.5+85&&Math.abs(wrap(z-c.z))<d*.5+85)c.nearby.push(item)
+  for(const c of chunks)if(Math.abs(wrap(x-c.x))<w*.5+block*.5+5&&Math.abs(wrap(z-c.z))<d*.5+block*.5+5)c.nearby.push(item)
 }
 for(const v of roofs)add({...v})
 for(let i=0;i<chunks.length;i++){
@@ -25,17 +25,17 @@ for(let i=0;i<chunks.length;i++){
   const roll=j=>hash(157*i+8731*j+17)
   const grid=n===5||n===2
   for(let j=0;j<4;j++){
-    const x=c.x+(j%2?34:-34)+(roll(j+12)-.5)*9
-    const z=c.z+(j<2?33:-33)+(roll(j+39)-.5)*8
-    if(Math.hypot(x,z)<130||n===1&&Math.abs(x)<74||n===6&&Math.abs(x+640-hairpin(z))<70)continue
-    if(n===8&&Math.abs(x-640)<157&&z>345)continue
-    if(n===5&&Math.abs(x-719)<145&&z> -227&&z<211&&Math.abs(x-640)<42)continue
-    if(n===3&&Math.abs(x+640)<78&&Math.abs(z)<240)continue
-    if(n===7&&Math.abs(x)<130)continue
+    const x=c.x+(j%2?26:-26)+(roll(j+12)-.5)*6
+    const z=c.z+(j<2?26:-26)+(roll(j+39)-.5)*6
+    if(Math.hypot(x,z)<101||n===1&&Math.abs(x)<58||n===6&&Math.abs(x+480-hairpin(z))<50)continue
+    if(n===8&&Math.abs(x-480)<169&&z>234)continue
+    if(n===5&&z> -273&&z<169&&Math.abs(x-480)<46)continue
+    if(n===3&&Math.abs(x+480)<63&&Math.abs(z)<230)continue
+    if(n===7&&Math.abs(x)<75)continue
     const chance=roll(j)
     const town=grid||n===4
-    if(chance>[.22,.31,.94,.46,.59,.98,.15,.25,.38][n])continue
-    const w=town?24+roll(j+101)*27:12+roll(j+97)*14
+    if(chance>[.34,.42,.98,.71,.83,.98,.24,.64,.59][n])continue
+    const w=town?18+roll(j+101)*17:12+roll(j+97)*14
     const d=w*(.71+.30*roll(j+34))
     if(roofs.some(r=>Math.abs(x-r.x)<(r.w+w)*.5+5&&Math.abs(z-r.z)<(r.d+d)*.5+6))continue
     const h=7+roll(j+25)**2*(grid?137:n===4?71:n===8?62:n===3?17:19)
@@ -46,16 +46,16 @@ for(let i=0;i<chunks.length;i++){
 }
 // Interventions along the principal roads leave a full drift lane clear.
 for(let i=0;i<13;i++)for(const side of [-1,1]){
-  const z=-224+i*33
-  if(street(-640+side*22,z)>10)add({x:-640+side*22,z,y:0,w:3.1,d:3.1,h:14,kind:'column'})
+  const z=-213+i*34
+  if(street(-480+side*22,z)>10)add({x:-480+side*22,z,y:0,w:3.1,d:3.1,h:14,kind:'column'})
 }
 for(let i=0;i<12;i++){
   const a=(i+.5)/6*Math.PI
-  const x=640+Math.cos(a)*62,z=640+Math.sin(a)*62
+  const x=480+Math.cos(a)*62,z=480+Math.sin(a)*62
   add({x,z,y:0,w:7,d:7,h:21+9*Math.sin(a*3),kind:'spire'})
 }
 for(const side of [-1,1])for(let i=0;i<8;i++){
-  const z=-414-i*61
+  const z=-306-i*52
   add({x:side*(21+6*Math.cos(i)),z,y:0,w:4,d:4,h:23+5*Math.sin(i),kind:'column'})
 }
 sanctumWalls(add)

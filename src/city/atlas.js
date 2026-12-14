@@ -3,8 +3,8 @@ import {bells} from './keep-plan.js'
 // Chertogi Goroda. Metres, +X east, +Z south. Heading is clockwise from
 // north. All positions, including camera offsets and LAN distances, live
 // on the same square torus. Render tiles use the nearest periodic image.
-export const cityVersion=1
-export const block=160, district=640, size=1920, half=size/2
+export const cityVersion=2
+export const block=120, district=4*block, size=3*district, half=size/2
 export const wrap=n=>n-size*Math.floor((n+half)/size)
 export const angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
 export const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n))
@@ -31,40 +31,75 @@ export const zones=[
 ]
 zones.forEach((v,i)=>{v.id=i;v.x=(i%3-1)*district;v.z=(Math.floor(i/3)-1)*district})
 export const region=(x,z)=>Math.round(wrap(x)/district)+3*Math.round(wrap(z)/district)+4
+// Height samples describe both the road mesh and contact surface. Build a
+// periodic 3 m lattice from separable curves, one set of samples per axis.
+// The two triangles in a cell use the same diagonal as THREE.PlaneGeometry.
+export const cell=3, tiles=size/cell
+export const heights=new Float32Array(tiles*tiles)
+export const bends=new Float32Array(tiles)
 const peak=(v,start,end)=>1-smooth(start,end,Math.abs(v))
+function relief(){
+  const east=[],south=[]
+  for(let i=0;i<tiles;i++){
+    const a=cell*i-half
+    const u=clamp((a-333)/339,0,1)
+    bends[i]=Math.sin(u*Math.PI*4)*Math.sin(u*Math.PI)**2*57
+    const lyra=a<0?a+size:a
+    east.push({
+      ridge:peak(wrap(a+district),66,223),
+      garden:peak(wrap(a+444),0,264),
+      petal:Math.sin(.034*a),
+      dune:peak(a,0,205)*smooth(16,54,Math.abs(a-block*Math.round(a/block)))*(3+2*Math.sin(.041*a)),
+      west:peak(wrap(a+238),24,121),
+      east:peak(wrap(a-245),19,137),
+      boulevard:peak(wrap(a+120),0,54)+peak(wrap(a-120),0,67)
+    })
+    south.push({
+      ridge:smooth(316,649,lyra)*(1-smooth(683,940,lyra))*59,
+      garden:peak(wrap(a+432),0,235),
+      petal:Math.cos(.028*a),
+      dune:peak(wrap(a-493),0,217)*(.5+.5*Math.cos(.045*a)),
+      west:peak(wrap(a-21),0,201)*18+peak(wrap(a+282),0,172)*12,
+      east:peak(wrap(a+156),32,217)*27+peak(wrap(a-365),0,171)*13,
+      boulevard:peak(a,0,286)*(4.2+3.1*Math.sin(.047*a))+peak(wrap(a+521),0,210)*13
+    })
+  }
+  for(let j=0;j<tiles;j++)for(let i=0;i<tiles;i++){
+    const x=east[i],z=south[j]
+    heights[i+tiles*j]=x.ridge*z.ridge+x.garden*z.garden*(10+5.5*x.petal*z.petal)+
+      x.dune*z.dune+x.west*z.west+x.east*z.east+x.boulevard*z.boulevard
+  }
+}
+relief()
 export function hairpin(z){
-  const u=clamp((wrap(z)-480)/391,0,1)
-  const wave=Math.sin(u*Math.PI)
-  return Math.sin(u*Math.PI*4)*wave*wave*83
+  const v=(wrap(z)+half)/cell,j=Math.floor(v)
+  return bends[j%tiles]+(bends[(j+1)%tiles]-bends[j%tiles])*(v-j)
 }
 export function elevation(x,z){
-  x=wrap(x);z=wrap(z)
-  const sx=wrap(x+640)
-  const ridge=peak(sx,70,315)
-  const y=ridge*peak(wrap(z-792),12,313)*64
-  const road=x-160*Math.round(x/160)
-  const garden=peak(wrap(x+587),0,406)*peak(wrap(z+603),0,324)
-  const swells=peak(x,0,320)*peak(wrap(z-636),0,315)
-  return y+garden*(9+6*Math.sin(.028*x)*Math.cos(.025*z))+
-    swells*(.5+.5*Math.cos(.037*z))*(2.5+3*Math.sin(.025*x))*smooth(17,70,Math.abs(road))
+  const u=(wrap(x)+half)/cell,v=(wrap(z)+half)/cell
+  const i=Math.floor(u),j=Math.floor(v)
+  const left=i%tiles,top=j%tiles*tiles,right=(i+1)%tiles,bottom=(j+1)%tiles*tiles
+  const a=u-i,b=v-j
+  const edge=a*heights[top+right]+b*heights[bottom+left]
+  if(a+b<=1)return edge+heights[top+left]*(1-a-b)
+  return (1-b)*heights[top+right]+(1-a)*heights[bottom+left]+(a+b-1)*heights[bottom+right]
 }
 export function street(x,z){
-  const column=block*Math.round(x/block)
-  const e=wrap(column)===-640
-  const dx=Math.abs(x-column-(e?hairpin(z):0))
-  const dz=Math.abs(z-block*Math.round(z/block))
-  return Math.min(dx,dz)
+  const phase=wrap(x+district)
+  const dx=Math.abs(phase)<block*1.5?Math.min(Math.abs(phase-hairpin(z)),Math.abs(Math.abs(phase)-block)):
+    Math.abs(x-block*Math.round(x/block))
+  return Math.min(dx,Math.abs(z-block*Math.round(z/block)))
 }
 
 // On the two launch streets the buildings are solid below the windows.
 // Every ramp and floor is shared by the road mesh, tyres and crash solver.
 export const ramps=[
-  {name:'Skyglass',x:640,z:130,w:15,d:34,h:5.35,base:0},
-  {name:'Roofline',x:800,z:130,w:15,d:39,h:5.08,base:0},
-  {name:'Lift',x:800,z:48,w:29,d:17,h:2.26,base:8},
-  {name:'Lift',x:800,z:-65,w:28,d:19,h:2.55,base:8},
-  {name:'Long jump',x:0,z:545,w:20,d:38,h:6.7,base:0},
-  {name:'Moonshot',x:-640,z:410,w:15,d:23,h:4,base:0}
+  {name:'Skyglass',x:480,z:54,w:15,d:34,h:5.35,base:0},
+  {name:'Roofline',x:600,z:54,w:15,d:39,h:5.08,base:0},
+  {name:'Lift',x:600,z:-28,w:29,d:17,h:2.26,base:8},
+  {name:'Lift',x:600,z:-141,w:28,d:19,h:2.55,base:8},
+  {name:'Long jump',x:0,z:434,w:20,d:38,h:6.7,base:0},
+  {name:'Moonshot',x:-480,z:293,w:15,d:23,h:4,base:0}
 ]
 for(const ramp of ramps)ramp.base+=elevation(ramp.x,ramp.z)
 export function rampLevel(r,z){
@@ -76,44 +111,46 @@ export function rampGrade(r,z){
   return -r.h*(.14+1.72*t)/r.d
 }
 export const roofs=[
-  {x:640,z:68,w:42,d:72,h:8.5,kind:'atrium'},
-  {x:640,z:68,w:42,d:72,y:25,h:93,kind:'crown'},
-  {x:640-15,z:68,w:12,d:72,y:8.5,h:16.5,kind:'rib'},
-  {x:640+15,z:68,w:12,d:72,y:8.5,h:16.5,kind:'rib'},
-  {x:800,z:76,w:36,d:56,h:8,kind:'roof'},
-  {x:800,z:-21,w:35,d:88,h:8,kind:'roof'},
-  {x:800,z:-132,w:39,d:82,h:10,kind:'roof'}
+  {x:480,z:-8,w:42,d:72,h:8.5,kind:'atrium'},
+  {x:480,z:-8,w:42,d:72,y:25,h:93,kind:'crown'},
+  {x:480-15,z:-8,w:12,d:72,y:8.5,h:16.5,kind:'rib'},
+  {x:480+15,z:-8,w:12,d:72,y:8.5,h:16.5,kind:'rib'},
+  {x:600,z:0,stage:1,w:36,d:56,h:8,kind:'roof'},
+  {x:600,z:-97,stage:2,w:35,d:88,h:8,kind:'roof'},
+  {x:600,z:-208,stage:3,w:39,d:82,h:10,kind:'roof'}
 ]
+export const glass=roofs.find(item=>item.kind==='atrium')
+export const roofLane=roofs.find(item=>item.stage===1).x
 const step=(id,title,zone,x,z,targetX,targetZ,help,card='')=>({
   id,title,zone,x,z,targetX,targetZ,help,card,angle:0
 })
 export const activities=[
   step('orbital','Orbital radar',4,0,127,0,-203,'Pass beneath the scanning eye at speed','radar'),
-  step('choir','Abyss Choir',1,0,-375,0,-454,'Follow the cyan notes to play the chord'),
-  step('glass','Through the glass',5,640,301,640,130,'Aim north · Clear the window at 115–190 km/h'),
-  step('roofs','Roof runner',5,800,301,800,130,'Line up the three rooftops · 120–180 km/h'),
-  step('slalom','Signal slalom',2,640,-378,640,-443,'Cross nine gates in order · Fastest time','slalom'),
-  step('drift','Temple drift',3,-640,241,-640,148,'Slide through gold gates at 10° or more','drift'),
-  step('seeds','Moon garden',0,-640,-413,-640,-497,'Find three seeds under the giant orchids'),
-  step('long','Sunset flight',7,0,777,0,545,'Keep the car straight through the landing','jump'),
-  step('lyra','Lantern run',6,-640,875,-640,410,'Clear seven lanterns and jump from the shrine'),
-  step('keep','Drowned Court',8,640,921,640,848,'Keep north through seven bells · Reach the far gate'),
-  step('seals','Black sun',8,640,871,640,754,'Collect all four seals around the cathedral'),
-  step('beam','Midnight radar',2,800,-388,800,-739,'Stay between the violet beams','radar'),
-  step('dawn','Dawn radar',3,-800,214,-800,-148,'Go flat out past the marble columns','radar')
+  step('choir','Abyss Choir',1,0,-279,0,-340,'Follow the cyan notes to play the chord'),
+  step('glass','Through the glass',5,480,225,480,54,'Aim north · Clear the window at 115–190 km/h'),
+  step('roofs','Roof runner',5,600,225,600,54,'Line up the three rooftops · 120–180 km/h'),
+  step('slalom','Signal slalom',2,480,-293,480,-345,'Cross nine gates in order · Fastest time','slalom'),
+  step('drift','Temple drift',3,-480,220,-480,148,'Slide through gold gates at 10° or more','drift'),
+  step('seeds','Moon garden',0,-480,-299,-480,-374,'Find three seeds under the giant orchids'),
+  step('long','Sunset flight',7,0,666,0,434,'Keep the car straight through the landing','jump'),
+  step('lyra','Lantern run',6,-480,688,-480,293,'Clear seven lanterns and jump from the shrine'),
+  step('keep','Drowned Court',8,480,707,480,bells[0],'Keep north through seven bells · Reach the far gate'),
+  step('seals','Black sun',8,480,672,480,594,'Collect all four seals around the cathedral'),
+  step('beam','Midnight radar',2,600,-301,600,-637,'Stay between the violet beams','radar'),
+  step('dawn','Dawn radar',3,-600,214,-600,-148,'Go flat out past the marble columns','radar')
 ]
 export const gates=[]
 function gate(event,x,z,width=8){
   gates.push({event,x,z,width,index:gates.length,order:gates.filter(g=>g.event===event).length})
 }
 for(const a of activities)if(a.card==='radar')gate(a.id,a.targetX,a.targetZ,14)
-for(let i=0;i<9;i++)gate('slalom',640+(i?i%2?5.7:-5.7:0),-443-46*i,8.9)
-for(let i=0;i<3;i++)gate('drift',-640+[0,6,-6][i],148-118*i,19)
-for(let i=0;i<5;i++)gate('choir',[0,4.7,0,-4.7,0][i],-454-81*i,11)
-for(const [x,z] of [[-640,-497],[-797,-640],[-482,-750]])gate('seeds',x,z,14)
-for(const [x,z] of [[640,754],[532,640],[640,525],[751,640]])gate('seals',x,z,14)
-for(const z of [832,767,702,637,572,507,438])gate('lyra',-640+hairpin(z),z,23)
-for(const z of bells)gate('keep',640,z,19)
+for(let i=0;i<9;i++)gate('slalom',480+(i?i%2?5.7:-5.7:0),-345-41*i,8.9)
+for(let i=0;i<3;i++)gate('drift',-480+[0,6,-6][i],148-118*i,19)
+for(let i=0;i<5;i++)gate('choir',[0,4.7,0,-4.7,0][i],-340-73*i,11)
+for(const [x,z] of [[-480,-374],[-600,-480],[-360,-579]])gate('seeds',x,z,14)
+for(const [x,z] of [[480,594],[372,480],[480,365],[591,480]])gate('seals',x,z,14)
+for(const z of [658,602,546,490,434,378,322])gate('lyra',-480+hairpin(z),z,23)
+for(const z of bells)gate('keep',480,z,19)
 for(const a of activities)a.gates=gates.filter(g=>g.event===a.id)
 export const eventById=Object.fromEntries(activities.map(a=>[a.id,a]))
 export const category=id=>eventById[id]?.card||id

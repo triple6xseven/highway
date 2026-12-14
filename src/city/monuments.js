@@ -1,7 +1,7 @@
 // Silhouettes sit in the street tiles. Base footprints come from blocks.js.
 // All ornament above the main carriageway starts above the driving envelope.
 import {statues} from './keep-plan.js'
-import {hash,gates,elevation,region,hairpin} from './atlas.js'
+import {block,hash,gates,elevation,region,hairpin} from './atlas.js'
 const pi=Math.PI,sides=[-1,1]
 const gold=0xffc868,ivory=0xffe6ce,black=0x211831,rose=0xff469c,aqua=0x59fbff
 const circle=(x,y,z,r,a,depth=r)=>[x+r*Math.cos(a),y,z+depth*Math.sin(a)]
@@ -131,7 +131,7 @@ export function carved(m,b){
 function basilica(m){
   for(let i=0;i<12;i++){
     const a=pi*(i+.5)/6
-    const point=(u,y,r=62)=>circle(640,y,640,r,a+u*pi/6)
+    const point=(u,y,r=62)=>circle(480,y,480,r,a+u*pi/6)
     const center=point(.5,33)
     for(const s of [-1,1]){
       const root=point(.5+.5*s,8)
@@ -150,17 +150,17 @@ function basilica(m){
     line(m,point(0,12,62),point(0,43,33),1.25,0x623170,4)
     line(m,point(0,43,33),point(0,53,18),.44,0xf494ff)
   }
-  arc(m,640,35,640,47,.42,0xff5bb4,1.41)
-  arc(m,640,34,640,46,.14,0x9fe5ff,1.41)
-  for(const r of [12,16,19,23])arc(m,640,31,640,r,r===16?.5:.2,r===16?0xff94d3:0x935dec,.1,0,pi*2,52)
+  arc(m,480,35,480,47,.42,0xff5bb4,1.41)
+  arc(m,480,34,480,46,.14,0x9fe5ff,1.41)
+  for(const r of [12,16,19,23])arc(m,480,31,480,r,r===16?.5:.2,r===16?0xff94d3:0x935dec,.1,0,pi*2,52)
   for(let i=0;i<12;i++){
-    const a=i*pi/6,x=640+Math.cos(a)*17,y=31+Math.sin(a)*17
-    arc(m,x,y,640,4.33,.16,0xfc9cff,0,0,pi*2,16)
-    gem(m,x,y,640,1.3,2.46,0xca41ff)
+    const a=i*pi/6,x=480+Math.cos(a)*17,y=31+Math.sin(a)*17
+    arc(m,x,y,480,4.33,.16,0xfc9cff,0,0,pi*2,16)
+    gem(m,x,y,480,1.3,2.46,0xca41ff)
   }
-  gem(m,640,31,640,11,14,0x210f3b)
-  gem(m,640,31,649,2,8,0xff7ac4)
-  m.glow(640,31,651,0xff2eab,42)
+  gem(m,480,31,480,11,14,0x210f3b)
+  gem(m,480,31,489,2,8,0xff7ac4)
+  m.glow(480,31,491,0xff2eab,42)
 }
 function flower(m,x,z,h,color,turn){
   const y=elevation(x,z)
@@ -347,11 +347,11 @@ function guardian(m,{x,z,side:s}){
   m.brush(lamp,z+1.94,8,11,3,1)
 }
 export function streetscape(m,c){
-  const here=(x,z)=>x>=c.x-80&&x<c.x+80&&z>=c.z-80&&z<c.z+80
-  if(here(640,640))basilica(m)
+  const here=(x,z)=>x>=c.x-block*.5&&x<c.x+block*.5&&z>=c.z-block*.5&&z<c.z+block*.5
+  if(here(480,480))basilica(m)
   for(const s of statues)if(here(s.x,s.z))guardian(m,s)
-  for(const side of sides)for(const z of [498,703,781,869]){
-    const x=640+side*(z===703?87:104)
+  for(const side of sides)for(const z of [338,531,594,666]){
+    const x=480+side*(z===531?87:104)
     if(!here(x,z))continue
     liftIsland(m,x,52+8*Math.sin(.71*z),z,10+6*hash(z*side))
   }
@@ -362,35 +362,35 @@ export function streetscape(m,c){
       if(here(x,z))flower(m,x,z,(s>0?32:22)+g.order*3,[0xff75da,0xc17bff,0x72ffff][g.order],g.order+s)
     }
   }
-  if(here(-640,0)){
-    arc(m,-640,19,0,19,.47,gold,.136,0,pi,38)
-    arc(m,-640,19,0,20,.14,ivory,.136,0,pi,38)
-    for(const side of sides)line(m,[-640+side*19,19,0],[-640+side*22,14,0],1.28,ivory,4)
-    gem(m,-640,30,0,2.4,6,gold)
-    m.glow(-640,30,3,0xffbd41,20)
+  if(here(-480,0)){
+    arc(m,-480,19,0,19,.47,gold,.136,0,pi,38)
+    arc(m,-480,19,0,20,.14,ivory,.136,0,pi,38)
+    for(const side of sides)line(m,[-480+side*19,19,0],[-480+side*22,14,0],1.28,ivory,4)
+    gem(m,-480,30,0,2.4,6,gold)
+    m.glow(-480,30,3,0xffbd41,20)
   }
-  for(const [x,z,y,r] of [[-71,535,32,14],[81,461,46,19],[38,670,29,11],
-    [-87,762,39,19],[118,866,32,8],[-742,36,49,22],[-573,-17,29,11],[-572,151,35,15]]){
+  for(const [x,z,y,r] of [[-64,414,32,14],[79,351,46,19],[38,502,29,11],
+    [-82,575,39,19],[118,644,32,8],[-572,36,49,22],[-419,-17,29,11],[-412,151,35,15]]){
     if(here(x,z))liftIsland(m,x,y,z,r)
   }
-  for(const z of [847,640,475])if(here(-640+hairpin(z),z))shrine(m,-640+hairpin(z),z,elevation(-640+hairpin(z),z),13)
+  for(const z of [656,480,329])if(here(-480+hairpin(z),z))shrine(m,-480+hairpin(z),z,elevation(-480+hairpin(z),z),13)
   for(let j=0;j<4;j++){
-    const z=-426-j*138
-    if(here(640,z))overpass(m,640,z,j)
-    if(here(800,z))overpass(m,800,z,j+1)
+    const z=-322-j*102
+    if(here(480,z))overpass(m,480,z,j)
+    if(here(600,z))overpass(m,600,z,j+1)
   }
   const zone=region(c.x,c.z)
   if(zone===6){
     for(let i=0;i<42;i++){
-      const z=c.z-79+158*hash(i+301*c.x-17*c.z),t=hash(c.x+67*i-3*c.z)
-      const x=c.x+157*(t-.5)
-      if(Math.abs(x+640-hairpin(z))<15||Math.abs(z-Math.round(z/160)*160)<12||Math.abs(x-Math.round(x/160)*160)<13)continue
+      const z=c.z-59+118*hash(i+301*c.x-17*c.z),t=hash(c.x+67*i-3*c.z)
+      const x=c.x+117*(t-.5)
+      if(Math.abs(x+480-hairpin(z))<15||Math.abs(z-Math.round(z/block)*block)<12||Math.abs(x-Math.round(x/block)*block)<13)continue
       grove(m,x,z,hash(c.x-17*c.z-81*i))
     }
     for(let j=0;j<10;j++)for(const side of sides){
-      const z=c.z-76+j*16
-      const x=-640+hairpin(z)+side*(16+4*Math.sin(z*.26))
-      if(here(x,z)&&Math.abs(z-160*Math.round(z/160))>12)grove(m,x,z,hash(Math.floor(34*x+z)))
+      const z=c.z-56+j*12
+      const x=-480+hairpin(z)+side*(16+4*Math.sin(z*.26))
+      if(here(x,z)&&Math.abs(z-block*Math.round(z/block))>12)grove(m,x,z,hash(Math.floor(34*x+z)))
     }
   }
   if(zone===0)for(let i=0;i<3;i++){

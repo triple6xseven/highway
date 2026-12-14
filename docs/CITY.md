@@ -44,12 +44,15 @@ Watch for the hanging petals around Orchid Maze, the stained glass and suspended
 
 ### Results
 
-Each weather preset has its own boards and personal jump record. Cleared stops follow you across presets. The Clear board retains the original dry records. One latest result per nickname stays on each board. Nicknames are case insensitive. Each category holds up to 32 entries in arrival order, sorted by result on display. A separate local record keeps the longest clean jump. Results use local browser storage scoped to city, physics and scoring versions. Drivers with the same nickname share one row. The nickname field is in Online.
+Each weather preset has its own boards and personal jump record. Cleared stops follow you across presets. The original map's marks stay in the local archive. Stops carry forward when you move to the new map. Speed, flight, slalom and drift scores start fresh on the shorter layout. One latest result per nickname stays on each board. Nicknames are case insensitive. Each category holds up to 32 entries in arrival order, sorted by result on display. A separate local record keeps the longest clean jump. Results use local browser storage scoped to city, physics and scoring versions. Drivers with the same nickname share one row. The nickname field is in Online.
 
 The judge tests crossings against the segment between physics ticks. The slalom clock interpolates the first and last crossing times. It expires after two minutes or a missed gate. Contact resets a run. Drift points reward speed, angle and the centre of a gate. At the final gate or after seven seconds the chain is banked. A jump needs a ramp launch, at least 0.25 seconds airborne and 8 m of horizontal displacement measured across the nearest map seam. Heading to another stop, switching profile or losing the simulation clock clears active attempts.
 
 ### Rendering and networking
 
-The square wraps every 1,920 metres on each axis. Position and peer interpolation use the shortest displacement in each coordinate. The same gate data supplies judging and rendering. Mesh instances are filtered against the current view and distance range. Eco skips the extra glow pass. A marker is a trigger and can be driven through. Buildings and roof surfaces use the solid map.
+The second layout wraps every 1,440 metres on each axis. A block spans 120 m. The nine districts occupy 56.25% of the original area. Try the secondary roads immediately east and west of the centre for a series of short crests and a long climb. A 59 m high ridge feeds the lantern pass.
+
+The wheel probes and road vertices use the same periodic 3 m height field. CPU interpolation follows the terrain mesh diagonal. The turn offsets for the pass come from a second 1D field. The street grid, light atlas and periodic world transforms use the same block size. The city protocol includes the layout version. Clients need the same map to join.
+ Position and peer interpolation use the shortest displacement in each coordinate. The same gate data supplies judging and rendering. Mesh instances are filtered against the current view and distance range. Eco skips the extra glow pass. A marker is a trigger and can be driven through. Buildings and roof surfaces use the solid map.
 
 A local result may be shared only in a live city session. No account is involved. Peers can invent a plausible result, so the boards carry no rating and do not claim independent verification. **Challenges** applies to this device. Existing records stay readable while it is off.

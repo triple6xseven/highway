@@ -3,8 +3,10 @@ import assert from 'node:assert/strict'
 import {City} from '../src/city/drive.js'
 import {CityChallenges} from '../src/city/challenges.js'
 import {localBook} from '../src/city/records.js'
-import {wrap,size} from '../src/city/atlas.js'
+import {wrap,size,eventById,roofs} from '../src/city/atlas.js'
 
+const deck=roofs.find(r=>r.stage===3)
+const roofFinish=deck.z-deck.d*.5
 test('Adrenaline launches at least three times faster in the city and clears all roofs on boost',()=>{
   function time(car,style){
     const game=new City(101,car,style)
@@ -19,7 +21,7 @@ test('Adrenaline launches at least three times faster in the city and clears all
     const game=new City(101,i,'adrenaline')
     game.events=new CityChallenges(localBook(undefined,()=>{},'clear',true),'Nori',true,()=>{})
     game.travel('roofs')
-    for(let n=0;n<1500&&game.player.z> -205;n++)game.step(1/120,{throttle:1,nitro:true})
+    for(let n=0;n<1500&&game.player.z>roofFinish-32;n++)game.step(1/120,{throttle:1,nitro:true})
     assert(game.events.book.found.has('roofs'))
     assert.equal(game.hits,0)
   }
@@ -32,8 +34,8 @@ test('All five stock cars clear Glassline and the three rooftops at full throttl
     race.travel(id)
     assert.equal(race.handling,'sport')
     const p=race.player
-    for(let n=0;n<2400&&p.z> -170;n++)race.step(1/120,{throttle:1})
-    assert(p.z<=-170&&p.hits===0)
+    for(let n=0;n<2400&&p.z>roofFinish;n++)race.step(1/120,{throttle:1})
+    assert(p.z<=roofFinish&&p.hits===0)
     if(id==='roofs')assert.equal(p.landings,3)
     assert(race.events.book.found.has(id))
     assert(Math.abs(wrap(p.z+size)-p.z)<1e-8)
@@ -53,7 +55,7 @@ test('City scores replace a nickname, survive reload and respect local opt-out a
   book.put('radar','nori',1035)
   assert.deepEqual(localBook(store).rank('radar'),[{name:'nori',value:1035}])
   race.travel('slalom')
-  for(let i=0;i<900&&race.player.z> -452;i++)race.step(1/120,go)
+  for(let i=0;i<900&&race.player.z>eventById.slalom.targetZ-9;i++)race.step(1/120,go)
   assert.equal(events.slalom,1)
   race.travel('long')
   assert.equal(events.slalom,0)

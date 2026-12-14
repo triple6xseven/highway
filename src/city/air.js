@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {wrap,region,zones,smooth,clamp} from './atlas.js'
+import {district,wrap,region,zones,smooth,clamp} from './atlas.js'
 import {makeWraiths} from '../wraiths.js'
 import {makeFauna} from '../fauna.js'
 
@@ -94,10 +94,10 @@ export function makeAtmosphere(scene,u){
     sky.position.copy(camera.position)
     let wet=0,night=0
     for(const c of blend)c.setScalar(0)
-    const col0=Math.floor(p.x/640),row0=Math.floor(p.z/640)
-    const fx=smooth(.23,.77,p.x/640-col0),fz=smooth(.23,.77,p.z/640-row0)
+    const col0=Math.floor(p.x/district),row0=Math.floor(p.z/district)
+    const fx=smooth(.23,.77,p.x/district-col0),fz=smooth(.23,.77,p.z/district-row0)
     for(let i=0;i<4;i++){
-      const n=region((col0+i%2)*640,(row0+(i>>1))*640)
+      const n=region((col0+i%2)*district,(row0+(i>>1))*district)
       const w=(i%2?fx:1-fx)*(i>1?fz:1-fz)
       for(let j=0;j<blend.length;j++)blend[j].addScaledVector(colours[n][j],w)
       wet+=w*(n===1?1:n===8?.77:n===0?.37:n===5?.21:0)
@@ -110,10 +110,10 @@ export function makeAtmosphere(scene,u){
     u.magic.value=clamp(wet*1.24,0,1)
     u.twilight.value=night
     u.horizonColor.value.copy(u.haze.value)
-    const presence=1-smooth(213,367,Math.hypot(wrap(p.x),wrap(p.z+640)))
+    const presence=1-smooth(155,284,Math.hypot(wrap(p.x),wrap(p.z+district)))
     shoal.visible=presence>.002
     if(shoal.visible){
-      diver.s=655-wrap(p.z+640)
+      diver.s=655-wrap(p.z+district)
       shoal.position.set(p.x-wrap(p.x),0,p.z)
       medusae(diver,presence,eco,false)
       flock(diver,presence*.88,eco,false)

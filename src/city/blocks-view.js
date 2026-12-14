@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {chunks,obstacles} from './blocks.js'
-import {wrap,hash,elevation,ramps,rampLevel} from './atlas.js'
+import {size,block,wrap,hash,elevation,ramps,rampLevel} from './atlas.js'
 import {environment} from './paving.js'
 import {carved,streetscape,marquee} from './monuments.js'
 import {lightbox,lights} from './nightlife.js'
@@ -19,7 +19,7 @@ function distantCity(scene,u){
     varying vec3 v,n;
     void main(){
       v=(instanceMatrix*vec4(position,1.)).xyz;
-      v.xz+=1920.*floor((cameraPosition.xz-instanceMatrix[3].xz)/1920.+.5);
+      v.xz+=${size}.*floor((cameraPosition.xz-instanceMatrix[3].xz)/${size}.+.5);
       n=normal;
       gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
     }`,fragmentShader:skyline+`
@@ -74,7 +74,7 @@ const fragment=skyline+`
       }
     }else if(kind<2.5)color*=1.22;
     else if(kind<3.5){
-      float dx=abs(mod(v.x+80.,160.)-80.);
+      float dx=abs(mod(v.x+${block/2}.,${block}.)-${block/2}.);
       float stripe=1.-smoothstep(.085,.35,abs(mod(v.z-.59*dx+clock*4.,4.)-2.));
       color+=vec3(.31,.98,1.)*stripe*(1.-smoothstep(3.,4.,dx));
       color+=vec3(.81,.23,.55)*line(dx-6.57,.14);
@@ -231,11 +231,11 @@ export function makeBlocks(scene,u,brush){
     mesh.brush=brush
     streetscape(mesh,c)
     for(const b of c.solids)obstacle(mesh,b)
-    for(const r of ramps)if(r.x>=c.x-80&&r.x<c.x+80&&r.z>=c.z-80&&r.z<c.z+80)jump(mesh,r)
+    for(const r of ramps)if(r.x>=c.x-block*.5&&r.x<c.x+block*.5&&r.z>=c.z-block*.5&&r.z<c.z+block*.5)jump(mesh,r)
     for(let i=0;i<4;i++){
       const side=i%2?1:-1
-      const x=c.x+side*67.5,z=c.z+(i<2?41:-41)
-      if(x< -500&&z>390||Math.abs(x+640)<19&&Math.abs(z)<215||Math.hypot(x-640,z-640)<121||Math.hypot(x,z)<76)continue
+      const x=c.x+side*47.5,z=c.z+(i<2?28:-28)
+      if(x< -355&&z>275||Math.abs(x+480)<19&&Math.abs(z)<215||(Math.abs(x-480)<28&&z>229||Math.hypot(x-480,z-480)<121)||Math.hypot(x,z)<76)continue
       const y=elevation(x,z)
       mesh.box(x,y,z,.19,7,.19,0x211549)
       const col=side===1?0x48fbff:0xff408e
