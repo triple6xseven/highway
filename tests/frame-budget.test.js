@@ -1,11 +1,33 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { FrameBudget } from '../src/frame-budget.js'
+import {detectDevice,normalizeGraphics,renderPlan,Pacer} from '../src/graphics.js'
 function stream(b,fps,seconds){
   let changes=0
   for(let i=0;i<fps*seconds;i++)changes+=Number(b.sample(1/fps))
   return changes
 }
+test('a budget Android starts light, honours overrides and counts 30 FPS as healthy',()=>{
+  const device=detectDevice({userAgent:'Mozilla (Linux Google Android)',deviceMemory:4,hardwareConcurrency:8})
+  const g=normalizeGraphics({aa:'other',resolution:NaN})
+  const plan=renderPlan(device,'auto',g)
+  assert.equal(plan.target,30)
+  assert.equal(plan.scale,1.18)
+  assert.equal(g.resolution,100)
+  assert.equal(g.aa,'auto')
+  assert.equal(renderPlan(device,'ultra',g).scale,3)
+  assert.equal(renderPlan(detectDevice({userAgent:'iPhone'}),'auto',g).scale,2.1)
+  const b=new FrameBudget()
+  b.reset(plan.target,.68)
+  assert.equal(stream(b,30,12),0)
+  assert.ok(stream(b,22,6)>0)
+  for(const hz of [60,90,120]){
+    const p=new Pacer()
+    let submitted=0
+    for(let n=0;n<hz*4;n++)submitted+=Number(p.due(1000*n/hz,30))
+    assert.equal(submitted,120)
+  }
+})
 test('isolated stutters and a short stall do not lower resolution',()=>{
   const b=new FrameBudget()
   stream(b,60,8)

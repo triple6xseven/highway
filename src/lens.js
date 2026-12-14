@@ -27,9 +27,9 @@ export function makeLens(renderer){
   const material=new T.ShaderMaterial({
     uniforms:T.UniformsUtils.clone(FXAAShader.uniforms),
     vertexShader:FXAAShader.vertexShader,
-    fragmentShader:'uniform sampler2D bloom; uniform float amount, rush; uniform vec4 sky;\n'+FXAAShader.fragmentShader.replace(
+    fragmentShader:'uniform sampler2D bloom; uniform float amount, rush, filtered; uniform vec4 sky;\n'+FXAAShader.fragmentShader.replace(
       'gl_FragColor = ApplyFXAA( tDiffuse, resolution.xy, vUv );',
-      `vec4 image=ApplyFXAA(tDiffuse,resolution.xy,vUv);
+      `vec4 image=filtered>.5?ApplyFXAA(tDiffuse,resolution.xy,vUv):texture2D(tDiffuse,vUv);
       if(rush>.002){
         vec2 delta=vUv-vec2(.5,.53);
         float edge=smoothstep(.115,.34,dot(delta,delta))*rush;
@@ -68,9 +68,12 @@ export function makeLens(renderer){
   material.uniforms.bloom={value:bloom.texture}
   material.uniforms.amount={value:0}
   material.uniforms.rush={value:0}
+  material.uniforms.filtered={value:1}
   renderer.info.autoReset=false
-  function resize(w,h,quality){
-    const samples=quality==='high'||quality==='ultra'?Math.min(4,renderer.capabilities.maxSamples):0
+  function resize(w,h,quality,aa='auto'){
+    const requested=aa==='msaa'?2:aa==='auto'&&(quality==='high'||quality==='ultra')?4:0
+    const samples=Math.min(requested,renderer.capabilities.maxSamples)
+    material.uniforms.filtered.value=aa==='none'?0:1
     // Release the old framebuffer with its original multisample configuration.
     if(target.width!==w||target.height!==h)target.setSize(w,h)
     else if(target.samples!==samples)target.dispose()

@@ -207,13 +207,15 @@ Solo runs save on pause and every eight seconds. Choose **Save & exit** and then
 
 Choose **Settings → Audio → Classic** for the original 100 BPM soundtrack or **Afterglow** for the newer 126 BPM mix. Both play through the same audio graph. **Mute all** keeps the saved levels. Open **Volume mixer** to set music, engine, tyres, wind and water, nitro, impacts and landings, chimes and horn independently. Set any slider to zero to silence it.
 
-## iPhone and graphics
+## Phones and graphics
 
 In Safari, choose **Share → Add to Home Screen**. Launch online once and let the game cache. Both orientations work. Landscape gives a wider view. For updates, open online, let the new version download, close every Highway tab and the standalone app, then reopen. Reconnect if iOS clears site storage. Records and preferences stay local.
 
 The game suppresses page double-tap and pinch gestures where the browser allows it. Device accessibility controls are independent.
 
-Graphics **Auto** targets 60 FPS. **Eco** reduces resolution and scenery distance. **High** and **Ultra** add bloom and up to 4× MSAA over FXAA. Ultra can render at 2688 × 1242 on a full-screen iPhone XS Max. All presets reuse one scene and renderer. Rapid changes trigger a single delayed resize. All modes temporarily reduce rendering load after sustained frame drops. The game restores detail in stages after stable performance returns. It uses frame timing and does not read device temperature. Paused scenes redraw on changes. Settings include **FPS** and **Low motion**.
+**Auto** aims for smooth motion and starts at a lighter 30 FPS profile on Android phones reporting up to 4 GB of memory or four logical cores. When hardware hints are missing, Android starts with a moderate pixel budget. Other phones can fall back to 30 FPS under sustained load. The simulation still runs at 120 Hz. **Eco** reduces resolution and scenery distance. **High** and **Ultra** add bloom and up to 4× MSAA over FXAA.
+
+Open **Settings → View → Performance** to change the frame rate, resolution scale, anti-aliasing, car shadows, wet reflections or effects. **Battery saver** limits driving to 30 FPS and the showroom to 12 FPS. **Telemetry** shows frame times, rendering load, slip, yaw and online latency. The game adapts to frame timing. It cannot measure device temperature. Paused scenes redraw on changes. Rapid changes share a delayed resize and one renderer.
 
 **Draw distance** has its own Near, Auto and Far switch. Auto eases out distant detail under sustained load. Far keeps road scenery out to 428 m and simple city silhouettes out to 680 m, with fine street detail closer to the car. These are fade limits, not the distance at which a hazard first becomes visible. [Rendering notes](docs/PERFORMANCE.md).
 

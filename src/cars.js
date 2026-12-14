@@ -1020,7 +1020,7 @@ export function makeTraffic(scene,sky,at,visibility) {
       const {r,g,b}=colors[slot%4]
       mesh.geometry.attributes.livery.setXYZW(mesh.count,r,g,b,car.brake||0)
       put(mesh,pose.matrix,depth,end)
-      if(!car.airY&&depth<116){
+      if(!car.airY&&Math.abs(depth)<(sky.shadowRange?.value??116)){
         shadow.multiplyMatrices(pose.matrix,ground)
         shadows.setMatrixAt(shadows.count++,shadow)
       }
@@ -1036,6 +1036,7 @@ export function makeTraffic(scene,sky,at,visibility) {
         if(mesh.visible)mesh.geometry.attributes.livery.needsUpdate=true
       }
     }
+    return visible
   }
 }
 

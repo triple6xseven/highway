@@ -25,6 +25,7 @@ import { arcadeHeight } from './arcade-track.js'
 import { makeArcadeCity } from './arcade-city.js'
 import { makePrisms } from './prisms.js'
 import { FrameBudget } from './frame-budget.js'
+import {detectDevice,normalizeGraphics,renderPlan} from './graphics.js'
 import { createCockpit } from './cockpit.js'
 import { SteeringPose } from './steering-pose.js'
 
@@ -32,7 +33,8 @@ const clamp=T.MathUtils.clamp
 const tint=[0x4cd5fa,0xffbb33,0xc17afa]
 const damp=T.MathUtils.damp
 
-export async function makeWorld(canvas,dash,rim){
+export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=normalizeGraphics(),initialQuality='auto'){
+  let plan=renderPlan(device,initialQuality,graphics)
   const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'})
   const [art, islands, {instance}]=await Promise.all([
     new T.TextureLoader().loadAsync('./zxc.webp'),
@@ -47,7 +49,7 @@ export async function makeWorld(canvas,dash,rim){
   const {u,at}=road
   const rain=rainCurtain(u,lens)
   const visibility=new Visibility(u)
-  u.rough.value.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy())
+  u.rough.value.anisotropy=Math.min(device.tier==='compact'?2:4,renderer.capabilities.getMaxAnisotropy())
   // Scenery generators scan increasing kilometre marks. Move their starting
   // point back, then translate their offsets to the same signed road coordinates
   // as the cars. The same bridges, islands and gates remain at the same stations.
@@ -171,20 +173,30 @@ export async function makeWorld(canvas,dash,rim){
   const rack=new SteeringPose()
   const tmp=new T.Vector3()
   let chaseX=-1.9, yaw=0, tilt=0, elasticity=0
-  let w=1,h=1,aspect=1,quality='auto',scale=2.1,dirty=false
+  let w=1,h=1,aspect=1,quality=initialQuality,dirty=false,visibleTraffic=0,visibleVehicles=0,lightFx=false
   const budget=new FrameBudget()
-  let pending=0
+  let pending=0,adaptive30=false
+  function resetBudget(){
+    adaptive30=false
+    budget.reset(plan.target,(device.tier==='compact'||graphics.saver) ? .68 : .8)
+  }
+  resetBudget()
+  const dashDpr=()=>plan.eco?Math.min(devicePixelRatio,1.35):devicePixelRatio
   // Reuse a single scene, multisample target and anti-alias pass.
   // Coalesce rapid presets so the driver sees one buffer resize at rest.
   function size(){
-    const cap=quality==='eco' ? 930000 : quality==='ultra'?4200000:quality==='high' ? 3000000 : 2600000
-    const ratio=budget.scale(Math.min(Math.max(quality==='ultra'?2:1.25,devicePixelRatio),scale,Math.sqrt(cap/(w*h))))
+    const base=Math.min(Math.max(quality==='ultra'?2:1.25,devicePixelRatio),plan.scale,Math.sqrt(plan.cap/(w*h)))
+    const ratio=budget.scale(base*plan.resolution)
     const width=Math.round(w*ratio),height=Math.round(h*ratio)
     if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false)
-    lens.resize(width,height,budget.level>=2?'eco':quality)
+    const pressure=budget.level>=2
+    lightFx=plan.lowFx||pressure
+    lens.resize(width,height,pressure||plan.eco?'eco':quality,pressure&&plan.aa!=='none'?'fxaa':plan.aa)
     u.resolution.value.set(width,height)
-    if(!dash.hidden)cockpit.resize(w,h,devicePixelRatio,quality)
-    u.detail.value=budget.level>=2?0:quality==='ultra'?2:quality==='high'||(quality==='auto'&&scale>=1.8)?1:0
+    if(!dash.hidden)cockpit.resize(w,h,dashDpr(),quality)
+    u.detail.value=pressure||plan.eco?0:quality==='ultra'?2:quality==='high'||(quality==='auto'&&plan.scale>=1.8)?1:0
+    u.fullMirror.value=pressure||plan.simple?0:1
+    u.shadowRange.value=plan.shadows==='off'?0:pressure||plan.eco||plan.shadows==='near'?38:116
     dirty=true
     pending=0
     budget.rest()
@@ -198,13 +210,13 @@ export async function makeWorld(canvas,dash,rim){
     h=Math.max(1,y)
     aspect=w/h; u.aspect.value=aspect
     camera.aspect=aspect
-    if(!dash.hidden)cockpit.resize(w,h,devicePixelRatio,quality)
+    if(!dash.hidden)cockpit.resize(w,h,dashDpr(),quality)
     size()
   }
   function setQuality(q,immediate=false){
     quality=q
-    budget.reset()
-    scale=q==='auto' ? 2.1 : q==='eco' ? 1.1 : q==='ultra' ? 3 : 2.32
+    plan=renderPlan(device,q,graphics)
+    resetBudget()
     if(immediate)size()
     else pending=.24
   }
@@ -221,7 +233,14 @@ export async function makeWorld(canvas,dash,rim){
       return
     }
     if(!driving)budget.rest()
-    else if(budget.sample(dt))size()
+    else if(budget.sample(dt)){
+      if(!adaptive30&&budget.level===4&&graphics.target==='auto'&&plan.target!==30){
+        // Keep the 120 Hz clock running. Pace only the expensive drawing.
+        adaptive30=true
+        budget.target=30
+      }
+      size()
+    }
   }
   resize()
   window.addEventListener('resize',resize)
@@ -236,7 +255,7 @@ export async function makeWorld(canvas,dash,rim){
     at(d,car.x,model.position)
     at(d+1,car.x,tmp).sub(model.position)
     model.position.y+=car.airY||0
-    model.userData.shadow.visible=!car.airY&&low===0
+    model.userData.shadow.visible=!car.airY&&low===0&&u.shadowRange.value>Math.abs(d)
     model.rotation.set(Math.atan(tmp.y)+(car.airPitch||0),-Math.atan2(tmp.x,-tmp.z)-(car.yaw||0),0,'YXZ')
     model.userData.drive(steering?.angle,steering?.frontSpin,car.brake,car.roll,car.pitch,steering?.rearSpin)
   }
@@ -246,13 +265,15 @@ export async function makeWorld(canvas,dash,rim){
   let startAngle=0,startFov=0,startX=.5,startHorizon=0,startSun=0,launch=false
   function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null){
     if(rim)rim.visible=false
-    visibility.update(dt,quality,budget.level)
+    visibility.update(dt,plan.eco?'eco':quality,budget.level)
     if(race.city&&!menu){
       cityView3D??=makeCityView(u,lens,camera,cockpit,dash,visibility,islands.scene.getObjectByName('Palm').geometry,rain)
       lastView='city'
-      return cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,quality==='eco'||budget.level>=2)
+      visibleTraffic=0
+      visibleVehicles=cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,lightFx,dashDpr())
+      return
     }
-    rain.apply(scene,menu?null:race,quality==='eco'||budget.level>=2,reduced)
+    rain.apply(scene,menu?null:race,lightFx,reduced)
     if(hero.parent!==scene)scene.add(hero)
     if(camera.far!==520){camera.far=520;camera.updateProjectionMatrix()}
     const p=race.player,s=p.s
@@ -293,7 +314,7 @@ export async function makeWorld(canvas,dash,rim){
     u.magic.value=magic
     u.dream.value+=dt*(reduced?.14:1+.83*flow+1.4*p.nitro)
     u.finishIn.value=course?course.length-s:race.trial?1000-s:match?.rules.length>0?match.rules.length-s:-200
-    const eco=quality==='eco'||budget.level>=2
+    const eco=lightFx
     const power=menu?0:p.nitro
     const hits=race.hits??p.hits??0
     if(hits>impacts&&!reduced){
@@ -351,8 +372,8 @@ export async function makeWorld(canvas,dash,rim){
     hero.visible=!fp&&race.shot!=='rear'&&!flicker(p)
     hero.position.set(p.x,p.airY,0)
     hero.rotation.set(grade+p.airPitch,-p.yaw,0,'YXZ')
-    hero.userData.shadow.visible=p.airY<.1
-    groundShadow.visible=!menu&&p.airY>=.1&&race.shot!=='rear'
+    hero.userData.shadow.visible=u.shadowRange.value>0&&p.airY<.1
+    groundShadow.visible=u.shadowRange.value>0&&!menu&&p.airY>=.1&&race.shot!=='rear'
     groundShadow.position.x=p.x
     groundShadow.rotation.set(grade,-p.yaw,0,'YXZ')
     groundShadow.scale.setScalar(1+air*.057)
@@ -390,7 +411,9 @@ export async function makeWorld(canvas,dash,rim){
       const noJet=echo||detail<.5||!close.visible||depth<0||!car.nitro
       slot.jet?.update(close,car,dt,false,reduced,noJet,eco,wet)
     }
-    traffic(race.traffic,p,menu,eco,arcade,rear,race.rearTraffic)
+    visibleTraffic=traffic(race.traffic,p,menu,eco,arcade,rear,race.rearTraffic)
+    visibleVehicles=visibleTraffic+Number(hero.visible)
+    for(let i=0;i<3;i++)if(bots[i].visible||slots[i].model?.visible)visibleVehicles++
     let targetX=.5, horizon=.406
     const comfort=reduced?0:1
     if(menu){
@@ -500,7 +523,7 @@ export async function makeWorld(canvas,dash,rim){
     }else sky(camera,s)
     lens.draw(scene,camera)
     if(fp){
-      if(dash.hidden)cockpit.resize(w,h,devicePixelRatio,quality)
+      if(dash.hidden)cockpit.resize(w,h,dashDpr(),quality)
       cockpit.draw(rack.angle,p.v*3.6,p.rpm,p.gear,p.roll*comfort,p.pitch*comfort,emerald,p)
     }
     dash.hidden=!fp
@@ -546,10 +569,14 @@ export async function makeWorld(canvas,dash,rim){
     dirty=true
   }
   return {renderer,draw,customize,markers,adapt,setQuality,setRange,weatherEffects:rain.enable,
+    get target(){return adaptive30?30:plan.target},
+    get load(){return budget.level},
     format(value){filmFormat=value;resize()},report(){
     const {memory,render,programs}=renderer.info
     return {...memory,wheel:rim?.report(),drawDistance:visibility.report(),shaders:programs.length,draws:render.calls,triangles:render.triangles,
-      rackAngle:rack.angle,rackRate:rack.rate,
+      rackAngle:rack.angle,rackRate:rack.rate,visibleTraffic,visibleVehicles,
+      device:{...device},targetFps:this.target||'display',adaptive30,lightFx,
+      renderScale:plan.resolution,shadows:u.shadowRange.value,reflections:!!u.fullMirror.value,aa:plan.aa,
       resolution:[canvas.width,canvas.height],quality,loadLevel:budget.level,samples:lens.samples()}
   }}
 }

@@ -55,7 +55,7 @@ export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm,rain){
       car.visible=peer.gap>1.25&&coverage>.001
       car.position.set(game.player.x+wrap(p.x-game.player.x),p.altitude,game.player.z+wrap(p.z-game.player.z))
       car.rotation.set(p.airPitch,-p.azimuth,0,'YXZ')
-      car.userData.shadow.visible=p.airY<.1
+      car.userData.shadow.visible=peer.gap<u.shadowRange.value&&p.airY<.1
       car.userData.drive(slot.rack.angle,slot.rack.frontSpin,p.brake,p.roll,p.pitch,slot.rack.rearSpin)
       slot.skid(p,dt,u.submerged.value,car.visible&&peer.gap<(eco?36:78),true,reduced,game.player)
       slot.jet.update(car,p,dt,false,reduced,!car.visible,eco,u.submerged.value)
@@ -63,7 +63,7 @@ export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm,rain){
   }
   const frustum=new T.Frustum(),matrix=new T.Matrix4(),target=new T.Vector3()
   let push=0,drive=0,yaw=0,base=0,last=null,warp=-1,previousView=''
-  return (g,hero,view,w,h,quality,dt,flow,reduced,emerald,eco)=>{
+  return (g,hero,view,w,h,quality,dt,flow,reduced,emerald,eco,dashDpr)=>{
     const p=g.player
     const reset=g!==last||g.warps!==warp||view!==previousView
     last=g;warp=g.warps;previousView=view
@@ -85,7 +85,7 @@ export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm,rain){
     hero.children[0].position.y=.347
     hero.position.set(p.x,p.altitude+p.strut,p.z)
     hero.rotation.set(p.airPitch,-p.azimuth,p.bank,'YXZ')
-    hero.userData.shadow.visible=p.airY<.1
+    hero.userData.shadow.visible=u.shadowRange.value>0&&p.airY<.1
     hero.userData.drive(rack.angle,rack.frontSpin,p.brake,p.roll,p.pitch,rack.rearSpin)
     hero.userData.lamps(u.lampOrigin.value,u.lampSpread.value)
     const direction=p.azimuth-(fp||p.reverse?0:clamp(p.slip,-1.2,1.2)*.44)+(g.lookBack?Math.PI:0)
@@ -145,9 +145,12 @@ export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm,rain){
     jets.update(hero,p,dt,fp||g.shot==='rear',reduced,false,eco,u.submerged.value)
     lens.draw(scene,camera,eco?0:comfort*(.25*drive+.75*push))
     if(fp){
-      if(dash.hidden)cockpit.resize(w,h,devicePixelRatio,quality)
+      if(dash.hidden)cockpit.resize(w,h,dashDpr,quality)
       cockpit.draw(rack.angle,p.v*3.6,p.rpm,p.gear,p.roll*comfort,p.pitch*comfort,emerald,p)
     }
     dash.hidden=!fp
+    let visible=Number(hero.visible)
+    for(const rider of riders)if(rider.model?.visible)visible++
+    return visible
   }
 }

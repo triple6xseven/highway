@@ -15,6 +15,9 @@ import { TickClock,stepSeconds,presetName,rulesetFor } from './physics/version.j
 import { driftFeedback } from './physics/drift-score.js'
 import { telemetry } from './physics/telemetry.js'
 import { installAnalog } from './analog.js'
+import {detectDevice,installGraphics,normalizeGraphics,Pacer} from './graphics.js'
+import {FrameStats} from './frame-stats.js'
+import './graphics.css'
 import './analog.css'
 import { makeWorld } from './world.js'
 import { Race } from './race.js'
@@ -61,6 +64,9 @@ const saved={best:0,driftBest:0,arcadeBest:0,track:'classic',dashboard:'classic'
   variant:0,abyss:false,control:'thumb',meter:false,music:true,effects:true,sensitivity:100}
 try { Object.assign(saved,JSON.parse(localStorage.getItem(prefKey)||'{}')) }catch{}
 loadDriveProfile(saved)
+const device=detectDevice(navigator),pacer=new Pacer(),stats=new FrameStats()
+if(!['auto','eco','high','ultra'].includes(saved.quality))saved.quality='auto'
+saved.graphics=normalizeGraphics(saved.graphics)
 if(!skies.includes(saved.weather))saved.weather='cycle'
 saved.rainFX=saved.rainFX!==false
 if(!['near','auto','far'].includes(saved.drawDistance))saved.drawDistance='auto'
@@ -116,6 +122,16 @@ let assisted=false,nextCheckpoint=0,dirtyFrame=true
 const roster=installRoster(el('hud'),saved,save)
 const input=createInput(()=>playing()&&!cityMap.visible,notify,on=>{motion=saved.useMotion=on;save();sync()},()=>race.player,control,()=>drift()||!!race.city,arcade,()=>race.handling||'classic',saved,wheel)
 installAnalog(saved,save)
+const driveStats=document.createElement('output')
+driveStats.id='driveStats'
+driveStats.hidden=true
+driveStats.setAttribute('aria-hidden','true')
+el('hud').append(driveStats)
+const showGraphics=installGraphics(saved,device,(resize=true)=>{
+  if(resize)world?.setQuality(saved.quality)
+  save()
+  sync()
+})
 function restoreMotion(){
   if(!motion&&saved.useMotion)input.motion(true)
 }
@@ -358,7 +374,9 @@ function sync(){
   text(el('muteAll'),audible?'Mute all':'Unmute')
   el('rear').hidden=!(match?.arcade||race.city)
   el('speed').hidden=saved.view==='cockpit'&&!race.lookBack
-  fps.hidden=!saved.meter||!playing()
+  showGraphics()
+  driveStats.hidden=!saved.graphics.telemetry||!playing()
+  fps.hidden=!saved.meter||!playing()||!driveStats.hidden
   const guide=control()==='motion'?'Tilt to steer. Hold Nitro to boost. Tap Recenter to reset tilt.':
     control()==='thumb'?'Drag anywhere to steer. Slide up for gas, higher for nitro, down to brake. Lift to settle into the nearest lane.':
     'Hold arrows to steer, Gas to accelerate or Brake to slow down. Hold Nitro to boost.'
@@ -439,7 +457,8 @@ function screenChange(next){
   el('options').scrollTop=0
   last=0
   frames=elapsed=0
-  idleTime=.12
+  if(playing())stats.reset()
+  idleTime=playing()?0:.12
   if(!playing())radio.tick(0,race.player,flow,false)
   document.activeElement?.blur()
   sync()
@@ -1196,18 +1215,29 @@ function animate(now){
   const delta=last?Math.max(0,(now-last)/1000):1/60
   const dt=Math.max(.0001,Math.min(.1,delta))
   last=now
-  const resized=world.adapt(dt,playing())
-  if(replay.active){replay.draw(dt,resized);return}
+  if(replay.active){replay.draw(dt,world.adapt(dt,false));return}
   idleTime+=dt
+  if(playing()){
+    // The local input, peer clock and 120 Hz accumulator run on every
+    // animation callback, including frames that do not submit GPU work.
+    const before=performance.now(),ticks=clock.ticks
+    run(delta)
+    stats.simulation(performance.now()-before,clock.ticks-ticks)
+    if(playing()&&!pacer.due(now,world.target)&&!dirtyFrame)return
+  }
+  const resized=world.adapt(playing()?Math.min(.15,idleTime):dt,playing())
   const showroom=phase==='menu'||phase==='garage'
-  if(!resized&&!dirtyFrame&&!playing()&&(!showroom||idleTime<1/24-.001))return
+  const menuFps=saved.graphics.saver?12:device.tier==='compact'?18:24
+  if(!resized&&!dirtyFrame&&!playing()&&(!showroom||idleTime<1/menuFps-.001))return
   dirtyFrame=false
   const step=idleTime
   idleTime=0
-  if(playing())run(delta)
+  const submit=performance.now()
   const menu=showroom||phase==='events'||phase==='settings'||phase==='room'||phase==='academy'||phase==='touge'
-  world.draw(race,menu,saved.view,playing()?dt:showroom?Math.min(.06,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard==='emerald',meet.studio)
+  world.draw(race,menu,saved.view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard==='emerald',meet.studio)
   if(playing()){
+    stats.record(now,performance.now()-submit)
+    if(!driveStats.hidden)stats.overlay(now,driveStats,world,race.player,room.ping)
     hud()
     if(!race.city)world.markers(label)
   }
@@ -1222,9 +1252,8 @@ function animate(now){
 async function start(){
   offerSave()
   sync()
-  world=await makeWorld(el('canvas'),el('dash'),wheel)
+  world=await makeWorld(el('canvas'),el('dash'),wheel,device,saved.graphics,saved.quality)
   workshop.refresh()
-  world.setQuality(saved.quality,true)
   world.setRange(saved.drawDistance)
   el('canvas').addEventListener('webglcontextlost',event=>{
     event.preventDefault()
@@ -1246,7 +1275,8 @@ async function start(){
   el('tougeEvents').disabled=el('city').disabled=el('downhill').disabled=el('explore').disabled=el('arcade').disabled=el('continueRun').disabled=false
   el('start').disabled=false
   // Read-only counters for smoke tests and on-device diagnostics.
-  window.highwayReport=()=>({...world.report(),phase,view:saved.view,motion,lost,
+  window.highwayReport=()=>({...world.report(),...stats.report(),phase,view:saved.view,motion,lost,
+    activeTraffic:race.traffic?.length||0,
     replay:replay.report(),quickMode:saved.quickMode,networkPath:room.path,ping:room.ping,customGroup:!!(saved.quickMode==='global'?saved.globalGroup:saved.lanGroup),lanFallback:!!race.lanFallback,
     weather:race.weather?{...race.weather,fx:saved.rainFX}:{mode:'clear',grip:1,fx:saved.rainFX},
     handling:race.handling||'classic',selection:saved.handling,roomPhysics:activeRules()?.physics,ruleset:race.handling?rulesetFor(race):'classic',

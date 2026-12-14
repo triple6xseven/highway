@@ -14,7 +14,7 @@ const terrain=`
 export const environment=coverageGLSL+`
   uniform vec4 storm;
   uniform vec3 zenith,haze,accent,marker;
-  uniform float clock,submerged,reach,horizonRange,twilight,detail;
+  uniform float clock,submerged,reach,horizonRange,twilight,detail,fullMirror;
   uniform sampler2D rough;
   vec3 fogCity(vec3 c, float range){
     float r=reach*(1.-.44*storm.z);
@@ -106,12 +106,12 @@ const fragment=environment+reflection+`
     vec3 view=normalize(cameraPosition-v);
     float shine=pow(1.-clamp(view.y,0.,1.),3.);
     vec2 farUV=coord/vec2(30.,240.);
-    float pools=texture2D(rough,farUV+vec2(.035*n.g,0.)).g;
+    float pools=fullMirror>.5?texture2D(rough,farUV+vec2(.035*n.g,0.)).g:.23+.24*n.b;
     asphalt+=.16*fleck+.13*wet+.04*n.g;
     asphalt+=haze*shine*(.14+.49*pools+.13*wet);
     asphalt+=neon*lamp*(.4+.49*n.g);
     asphalt+=mix(haze,accent,pools)*.11*glow;
-    if(storm.y>.001){
+    if(storm.y>.001&&fullMirror>.5){
       float smear=pow(max(0.,pools+.25*wet),3.);
       vec3 mirror=mix(neon,accent,.19)*(.32*exp(-abs(a-7.24))+.17*smear);
       asphalt=mix(asphalt,asphalt*.72+mirror+vec3(.14,.28,.46)*smear*shine,storm.y);

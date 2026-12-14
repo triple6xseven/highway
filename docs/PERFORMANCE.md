@@ -18,9 +18,19 @@ Auto filters sustained frame pressure. It eases changes over time while active. 
 - The last Wasm sample is 448 m ahead. The renderer fades the strip before that sample. Instanced palms, scenery, traffic and ramps receive scalar coverage per placement. The fragment pattern is fixed in screen space, so there is no transparency sort or additional pass. Secondary details disappear before the silhouette. The cost is a fine pattern in the transition band.
 - Rear-view placements measure from the same driver as the forward view. The spawn window limits traffic coverage to 298 m. Solo Race only places a fixed ramp when its lane safety check passes 206 m ahead. It fades in from 205 m. Nearby hazard positions, simulation and collisions are unchanged.
 - The city sends one extra instanced draw of simple boxes. A shader selects the nearest copy of each obstacle on the torus. Larger street tiles are culled against their true bounds. Facades converge to matching colours before disappearing. Road grain uses mipmaps and up to 4× anisotropy when supported.
-- City ornament is part of the existing 160 m block meshes. The 1,024² periodic ground texture bakes static shadows and two channels of light spill. Signs use a shared 512 × 1,024 atlas. An optional point pass adds halos. Palm crowns reuse the highway model and the nearest 48 visible slots, or 22 under pressure.
+- City ornament is part of the 120 m block meshes. The 1,024² periodic ground texture bakes static shadows and three channels of light spill. Signs use a shared 512 × 1,024 atlas. An optional point pass adds halos. Palm crowns reuse the highway model and the nearest 48 visible slots, or 22 under pressure.
 - Touge chooses among 20 cached sections by camera position on the nearest lap. It prebuilds one extra nearby section per frame. A secondary curved deck closes gaps when you can see a different segment across a hairpin. The full-detail driving strip remains centred on the player.
 - The original game uses one multisample target and a post-processing pass. Pressure changes are based on frame intervals, not a sensor for temperature or GPU execution time.
+
+## Phone budgets and frame pacing
+
+[Graphics](../src/graphics.js) chooses the starting budget locally. A reported Android platform with device memory at or below 4 GB or up to four logical cores starts Auto at a 1.18 pixel ratio ceiling, 610,000 pixels before user scaling, 30 FPS, FXAA, nearby shadows and simple reflections. Missing hints or five to six cores use a 1.52 ceiling and 1,210,000 pixels. These hints are approximate. There is no device database, fingerprint or remote lookup. Manual quality presets can override the starting profile. Battery saver caps the ratio at 1 and the unscaled area at 480,000 pixels.
+
+Input sampling, network updates and fixed simulation ticks stay on the animation callback. A separate deadline selects which frames to submit. At a requested 30 FPS a smooth second should average four 120 Hz ticks per drawn frame. Rate limits cannot overcome the device refresh rate. Frame pressure is measured against a 30 or 60 FPS budget. A sustained overload at maximum reduction can move an automatic profile to 30 FPS.
+
+The View panel includes a compact telemetry overlay. The report retains 180 frame intervals and computes percentiles on request. `frameMs` is the interval between submitted frames, `simulationAndGameMs` includes the other game work since the previous draw, and `renderSubmissionMs` measures CPU time in the drawing call. GPU completion time is unknown. A large first frame can indicate shader startup. `visibleVehicles` counts placed visible models before GPU occlusion.
+
+A desktop Chromium test with Android hints of 3 GB, four cores, DPR 3 and an 896 × 414 viewport selected a 1057 × 489 buffer. Battery saver used 896 × 414 and averaged 4.00 simulation steps per frame at 30.01 FPS. The graphics switching smoke check ended with the same live framebuffer, renderbuffer, texture and buffer counts after 132 changes. These observations test routing, pacing and resource reuse on desktop. Battery life, sustained FPS and browser gestures still need real phones.
 
 ## Inspection
 

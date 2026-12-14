@@ -1,0 +1,12 @@
+#renderOptions{margin-top:10px;padding:0 10px 6px;border:1px solid #8277b34f;background:#130e2f80;border-radius:13px}
+#renderOptions summary{cursor:pointer;min-height:44px;line-height:44px;color:#75f3e8;font-size:14px;font-weight:700}
+#renderOptions summary b{float:right;color:#c6bde4;font-size:12px}
+#renderOptions label{font-size:13px;gap:8px;white-space:nowrap;display:flex;align-items:center;font-weight:600}
+#renderOptions input{flex:1;min-width:50px;width:50%;height:39px;accent-color:#7bffe2;margin:0}
+#renderOptions output{color:#7bffe2;min-width:38px;text-align:right;font-size:12px}
+#renderOptions p{font-size:12px;color:#c4bcdc;margin:10px 0}
+#renderOptions button[data-value][aria-pressed=true]{color:#10203a;background:var(--mint)}
+#renderOptions .group button{font-size:12px;padding:0 4px;line-height:1.12}
+#renderOptions small{margin-top:10px}
+#graphicsReset{width:100%;margin-bottom:5px}
+#driveStats{position:absolute;z-index:2;pointer-events:none;top:31%;left:var(--l);margin:0;padding:7px 9px;border-radius:8px;white-space:pre;line-height:1.42;font-size:11px;font-weight:600;letter-spacing:0;font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums;background:#120d25dc;color:#b1faed;border:1px solid #85f6e33d}

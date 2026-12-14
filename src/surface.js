@@ -41,7 +41,7 @@ function asphalt() {
 const common=`
   uniform float submerged, nitro, run, magic, dream, finishIn;
   uniform sampler2D rough;
-  uniform float detail, lift, wide;
+  uniform float detail, lift, wide, fullMirror;
   uniform vec4 storm;
   uniform float horizon, sun, scale, aspect, clock, distanceM, flow, dusk;
   uniform vec2 resolution;
@@ -110,7 +110,7 @@ const roadShader=common+coverageGLSL+`
       float glare=exp(-abs(scr.x-sun)*aspect*5.);
       vec2 reflected=vec2(scr.x+(grit.g-.5)*.12+(grain.g-.5)*.047,
         2.*horizon-scr.y+.084*fleck);
-      vec3 reflection=sky(reflected);
+      vec3 reflection=fullMirror>.5?sky(reflected):horizonColor*(.56+.21*glare);
       col=vec3(.069,.065,.139)+vec3(.073,.071,.105)*grain.g;
       col+=vec3(.06,.046,.09)*(grooves*.27+fleck+grit.g);
       wet=mix(wet,1.,storm.y*.79);
@@ -231,7 +231,7 @@ export function surface(scene,wasm){
   const u={}
   for(const [name,value] of Object.entries({
     passRoad:0,plaza:0,wide:0,magic:0,dream:0,finishIn:-200,circuit:0,lapPosition:0,lift:0,detail:0,rough:asphalt(),horizonColor:new T.Vector3(),submerged:0,nitro:0,run:0,resolution:new T.Vector2(),aspect:1,clock:0,horizon:.5,sun:.5,
-    lampOrigin:new T.Vector4(),lampSpread:new T.Vector3(),
+    fullMirror:1,shadowRange:116,lampOrigin:new T.Vector4(),lampSpread:new T.Vector3(),
     scale:1,distanceM:0,flow:0,tail:new T.Vector3(),dusk:0,direction:1
   }))u[name]={value}
   const n=wasm.columns(), rows=wasm.rows()
