@@ -1,5 +1,5 @@
 import { Visibility,ranges,opacityAt } from './visibility.js'
-import { makeCityView } from './city/view.js'
+import { cityShell,makeCityView } from './city/view.js'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { makeMeetPlaza } from './meet-plaza.js'
@@ -259,7 +259,19 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     model.rotation.set(Math.atan(tmp.y)+(car.airPitch||0),-Math.atan2(tmp.x,-tmp.z)-(car.yaw||0),0,'YXZ')
     model.userData.drive(steering?.angle,steering?.frontSpin,car.brake,car.roll,car.pitch,steering?.rearSpin)
   }
-  let cityView3D
+  let cityView3D,shell
+  function warmCity(){
+    if(shell||!renderer.extensions.has('KHR_parallel_shader_compile'))return
+    shell=cityShell(u)
+    const preview=new T.Mesh(new T.BufferGeometry(),shell.facade)
+    shell.scene.add(preview)
+    try{
+      lens.warm(shell.scene,camera).catch(()=>{}) // A restored context recompiles at draw time.
+    }finally{
+      shell.scene.remove(preview)
+      preview.geometry.dispose()
+    }
+  }
   let lastView='',lastRace
   const startPos=new T.Vector3()
   let startAngle=0,startFov=0,startX=.5,startHorizon=0,startSun=0,launch=false
@@ -267,7 +279,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     if(rim)rim.visible=false
     visibility.update(dt,plan.eco?'eco':quality,budget.level)
     if(race.city&&!menu){
-      cityView3D??=makeCityView(u,lens,camera,cockpit,dash,visibility,islands.scene.getObjectByName('Palm').geometry,rain)
+      cityView3D??=makeCityView(u,lens,camera,cockpit,dash,visibility,islands.scene.getObjectByName('Palm').geometry,rain,shell??=cityShell(u))
       lastView='city'
       visibleTraffic=0
       visibleVehicles=cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,lightFx,dashDpr())
@@ -568,7 +580,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     visibility.mode=ranges.includes(mode)?mode:'auto'
     dirty=true
   }
-  return {renderer,draw,customize,markers,adapt,setQuality,setRange,weatherEffects:rain.enable,
+  return {renderer,draw,warmCity,customize,markers,adapt,setQuality,setRange,weatherEffects:rain.enable,
     get target(){return adaptive30?30:plan.target},
     get load(){return budget.level},
     format(value){filmFormat=value;resize()},report(){

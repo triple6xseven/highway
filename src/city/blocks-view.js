@@ -207,11 +207,8 @@ function jump(m,r){
   }
   m.box(r.x,r.base,r.z,r.w,r.h,.14,0x152151)
 }
-export function makeBlocks(scene,u,brush){
-  distantCity(scene,u)
-  const light=lights(scene,u)
-  u.adverts={value:lightbox()}
-  const mat=new T.ShaderMaterial({uniforms:u,side:T.DoubleSide,
+export function facadeMaterial(u){
+  return new T.ShaderMaterial({uniforms:u,side:T.DoubleSide,
     vertexShader:`attribute vec4 tint;
       varying vec3 v,paint;
       varying vec2 streetUV,tile;
@@ -225,6 +222,11 @@ export function makeBlocks(scene,u,brush){
         kind=tint.w;
         gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
       }`,fragmentShader:fragment})
+}
+export function makeBlocks(scene,u,brush,mat){
+  distantCity(scene,u)
+  const light=lights(scene,u)
+  u.adverts={value:lightbox()}
   const list=chunks.map(c=>{
     const mesh=new Geometry()
     mesh.glow=light.glow

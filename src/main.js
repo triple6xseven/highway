@@ -1271,6 +1271,11 @@ async function start(){
   })
   world.draw(race,true,saved.view,0,0,saved.smooth,saved.abyss)
   world.renderer.setAnimationLoop(animate)
+  const warm=()=>{
+    if(!lost&&!document.hidden&&phase==='menu'&&!saved.graphics.saver)world.warmCity()
+  }
+  if(window.requestIdleCallback)requestIdleCallback(warm,{timeout:1600})
+  else setTimeout(warm,350)
   el('events').disabled=false
   el('tougeEvents').disabled=el('city').disabled=el('downhill').disabled=el('explore').disabled=el('arcade').disabled=el('continueRun').disabled=false
   el('start').disabled=false

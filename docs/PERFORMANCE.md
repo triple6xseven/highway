@@ -32,6 +32,10 @@ The View panel includes a compact telemetry overlay. The report retains 180 fram
 
 A desktop Chromium test with Android hints of 3 GB, four cores, DPR 3 and an 896 × 414 viewport selected a 1057 × 489 buffer. Battery saver used 896 × 414 and averaged 4.00 simulation steps per frame at 30.01 FPS. The graphics switching smoke check ended with the same live framebuffer, renderbuffer, texture and buffer counts after 132 changes. These observations test routing, pacing and resource reuse on desktop. Battery life, sustained FPS and browser gestures still need real phones.
 
+## City startup
+
+On a browser exposing parallel shader compilation, one idle task in the menu asks the renderer to prepare the road, facades, sky and activity markers for the city. Battery saver skips this. Buildings, the lighting atlas and the castle wait for entry. A desktop Chromium trace attributed most of a cold 1,150 ms frame interval to shader work. After spending 2.6 seconds in the menu, a repeat with the preparation pass measured 483 ms. The first draw still has synchronous work. Immediate entry, different drivers and thermal pressure can change this substantially.
+
 ## Inspection
 
 Select **Settings → View → Draw distance** and inspect `window.highwayReport().drawDistance`. The object reports budgets before frustum culling. Before district decoration, at the launch of the city runway in desktop Chromium, example frames at Eco + Near submitted 25 draws and 52,254 triangles. High + Far submitted 29 draws and 85,112 triangles. Those samples use different quality presets and viewports. They are useful to check scale, not a controlled comparison of frame times.

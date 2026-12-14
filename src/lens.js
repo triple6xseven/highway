@@ -98,5 +98,12 @@ export function makeLens(renderer){
     renderer.setRenderTarget(null)
     renderer.render(quad,camera)
   }
-  return {draw,resize,storm(value){material.uniforms.sky={value}},samples:()=>target.samples}
+  function warm(scene,view){
+    const previous=renderer.getRenderTarget()
+    try{
+      renderer.setRenderTarget(target)
+      return renderer.compileAsync(scene,view)
+    }finally{renderer.setRenderTarget(previous)}
+  }
+  return {draw,resize,warm,storm(value){material.uniforms.sky={value}},samples:()=>target.samples}
 }

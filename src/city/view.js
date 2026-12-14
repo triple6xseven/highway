@@ -7,7 +7,7 @@ import {makeMarkers} from './markers.js'
 import {bakeStreetLight} from './ink.js'
 import {makeGround} from './paving.js'
 import {makePalms} from './nightlife.js'
-import {makeBlocks} from './blocks-view.js'
+import {makeBlocks,facadeMaterial} from './blocks-view.js'
 import {angle,clamp,elevation,wrap} from './atlas.js'
 import {insideSolid} from './blocks.js'
 import {makeSkid} from '../skid.js'
@@ -16,15 +16,23 @@ import {makeCar} from '../cars.js'
 import {paints,rims} from '../garage.js'
 import {SteeringPose} from '../steering-pose.js'
 
-export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm,rain){
+// Link the slowest programs while the driver is still in the menu.
+// Delay the tiled city, lighting atlas and full building meshes until entry.
+export function cityShell(u){
   const scene=new T.Scene()
   u.groundTint={value:new T.Vector3()}
   const sky=makeAtmosphere(scene,u)
   u.carEye={value:new T.Vector3()}
+  const ground=makeGround(scene,u),markers=makeMarkers(scene,u)
+  const facade=facadeMaterial(u)
+  return {scene,sky,ground,markers,facade}
+}
+export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm,rain,shell){
+  const {scene,sky,ground,markers,facade}=shell
   const brush=bakeStreetLight(u)
   const keep=makeKeep(scene,u,brush)
-  const ground=makeGround(scene,u),blocks=makeBlocks(scene,u,brush),jets=makeEffects(scene)
-  const markers=makeMarkers(scene,u),palms=makePalms(scene,u,palm,brush)
+  const blocks=makeBlocks(scene,u,brush,facade),jets=makeEffects(scene)
+  const palms=makePalms(scene,u,palm,brush)
   const space={wrap,angle}
   const skid=makeSkid(scene,null,space)
   const rack=new SteeringPose()
