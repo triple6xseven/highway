@@ -1,4 +1,5 @@
 import { clamp } from './assists.js'
+import {launchTorque} from './adrenaline.js'
 
 export function torqueFraction(curve,rpm) {
   for (let i=1;i<curve.length;i++) {
@@ -12,7 +13,8 @@ export function torqueFraction(curve,rpm) {
 // use road speed, so a spinning tyre alone cannot walk through six gears.
 export function drivetrain(p,d,setup,road,dt) {
   const {gears,finalDrive,radius,redline,idle,driveFront} = setup
-  const scale = 30/Math.PI*finalDrive/radius
+  const hot=road.preset==='adrenaline'&&!road.reverse
+  const scale = 30/Math.PI*finalDrive/radius*(hot?.84:1)
   const base = Math.max(0,d.longitudinal)*scale
   const driven = Math.max(0,d.frontWheel*driveFront+d.rearWheel*(1-driveFront))
   let gear = p.gear
@@ -20,11 +22,11 @@ export function drivetrain(p,d,setup,road,dt) {
   if (!p.shift && !p.airborne) {
     while (gear<gears.length && gears[gear-1]*base>redline*.954) gear++
     while (gear>1 && gears[gear-2]*base<redline*.77) gear--
-    if (gear!==p.gear) p.shift=setup.shiftTime
+    if (gear!==p.gear) p.shift=setup.shiftTime*(hot?.38:1)
     p.gear=gear
   }
   const ratio = gears[gear-1]
-  const clutch = idle+p.boost*(.34*redline-idle)
+  const clutch = idle+p.boost*((hot?.54:.34)*redline-idle)
   const revs = Math.max(clutch, driven*scale*ratio)
   p.rpm += (clamp(revs,idle,redline)-p.rpm)*(1-Math.exp(-30*dt))
   const limiter = clamp((redline-revs)/(.035*redline),0,1)
@@ -39,6 +41,7 @@ export function drivetrain(p,d,setup,road,dt) {
   const sprint=road.free?1.15+.14*clamp((Math.abs(d.longitudinal)-18)/26,0,1):1
   d.torque = throttle*limiter*traction*(p.shift?.09:1)*sprint*(1+(road.free?.93:.52)*p.nitro)
   d.axleTorque = d.torque*ratio*finalDrive*setup.efficiency
+  if(hot&&!p.airborne)launchTorque(p,d,setup,ratio*.84)
   if(road.reverse){
     const backing=Math.max(0,-d.longitudinal)
     d.torque=-.47*throttle*clamp((10-backing)*.6,0,1)

@@ -3,7 +3,7 @@ import {cityVersion,angle,wrap,clamp,half,elevation,distance} from './atlas.js'
 import {floorAt} from './drive.js'
 import {insideSolid} from './blocks.js'
 
-export const cityProtocol='cg'+cityVersion
+export const cityProtocol='cg'+cityVersion+'-a1'
 const bounded=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max
 const flags=['brake','nitro','impact']
 const poseKeys=['x','z','altitude','azimuth','mx','mz','slip','steer','pitch','roll','airPitch','airY',...flags]
@@ -15,12 +15,12 @@ function readPose(data){
      !bounded(data.slip,-3.15,3.15)||!bounded(data.steer,-1,1)||
      !bounded(data.pitch,-.8,.8)||!bounded(data.roll,-.8,.8)||!bounded(data.airPitch,-1,1)||
      !flags.every(k=>bounded(data[k],0,1)))return null
-  const p={}
+  const p={adrenaline:data.adrenaline===true}
   for(const key of poseKeys)p[key]=data[key]
   return p
 }
 function snapshot(p){
-  const out={}
+  const out={adrenaline:p.adrenaline===true}
   for(const key of poseKeys)out[key]=Math.round(p[key]*1000)/1000
   return out
 }
@@ -116,6 +116,7 @@ export class CityMatch {
         }else if(key==='azimuth'||key==='slip')o[key]=angle(o[key]+mix*angle(b[key]-o[key]))
         else o[key]+=mix*(b[key]-o[key])
       }
+      o.adrenaline=b.adrenaline
       o.v=Math.hypot(o.mx,o.mz)
       o.yaw=o.azimuth
       o.s+=o.v*dt

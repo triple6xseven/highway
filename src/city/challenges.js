@@ -8,7 +8,7 @@ const radians=180/Math.PI
 const flat=(p)=>!p.airborne&&!p.reverse&&p.impact<.1&&p.invulnerable<=0
 const gateCount=id=>eventById[id].gates.length
 const bit=i=>1<<i
-const recorded=(match,seq,kind,value)=>({type:'cityEvent',v:cityScoring,version:cityProtocol,id:match.id,seq,kind,value})
+const recorded=(match,seq,kind,value,adrenaline)=>({adrenaline,type:'cityEvent',v:cityScoring,version:cityProtocol,id:match.id,seq,kind,value})
 
 // The visual markers use the same metre-wide apertures as this judge.
 // All timing is fixed-step game time. Local scores are social and unranked.
@@ -93,21 +93,29 @@ export class CityChallenges{
     this.podium(kind,this.nick,value,true)
     this.play(kind==='drift'?[60,67,72,79]:[62,69,76],.064,.075)
     const m=game.match
-    if(m?.city)m.send(recorded(m,++this.seq,kind,value))
+    if(m?.city)m.send(recorded(m,++this.seq,kind,value,this.book.adrenaline))
   }
   receive(link,m,now,match){
-    if(m.v!==cityScoring||!validScore(m.kind,m.value)||!Number.isSafeInteger(m.seq)||
+    if(typeof m.adrenaline!=='boolean'||m.v!==cityScoring||!validScore(m.kind,m.value)||!Number.isSafeInteger(m.seq)||
       m.seq<1||m.seq<=(link.lastScore??0)||now-(link.lastEvent??-1000)<160)return
     link.lastEvent=now
     link.lastScore=m.seq
     // Rebuild using the admitted driver's seat. A host with challenges off
     // still relays clean packets to other drivers. No local UI or writes.
-    if(match.host&&match.extras.length)match.send({...recorded(match,m.seq,m.kind,m.value),via:link.remoteSeat},link.remoteSeat)
-    if(this.enabled)this.podium(m.kind,link.friend.nick,m.value,false)
+    if(match.host&&match.extras.length)match.send({...recorded(match,m.seq,m.kind,m.value,m.adrenaline),via:link.remoteSeat},link.remoteSeat)
+    if(this.enabled&&m.adrenaline===this.book.adrenaline)this.podium(m.kind,link.friend.nick,m.value,false)
   }
   tick(game,x,z,dt){
     if(!this.enabled)return
     const p=game.player,t=this.now=game.time
+    if(game.settle){
+      if(p.v>16||p.airborne){
+        this.hint('Slow below 58 km/h to rearm records',.25)
+        return
+      }
+      game.settle=false
+      this.reset(game)
+    }
     const dx=wrap(p.x-x),dz=wrap(p.z-z)
     if(dx*dx+dz*dz>4){this.reset(game);return}
     if(game.hits!==this.hits){

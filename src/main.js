@@ -219,14 +219,19 @@ function selectablePhysics(){
     if(!freeHandling(rules.length)&&!race.openLAN)return []
     if(rules.physics!=='personal'&&!(race.openLAN??race.match).host)return []
   }
-  return driveOptions(race.course||race.city?-4:rules?.length).filter(id=>id!=='personal')
+  return driveOptions(race.city?-5:race.course?-4:rules?.length).filter(id=>id!=='personal')
 }
 function appliedPreset(rules){
   if(!rules||rules.physics==='personal')return saved.handling
   return rules.physics??driveOptions(rules.length)[0]
 }
 function applyPhysics(preset){
+  const exitingRush=race.handling==='adrenaline'&&preset!=='adrenaline'
   if(!chooseDrive(race,preset,saved.tuning?.[saved.variant],saved.analog,true))return
+  if(race.city){
+    if(exitingRush)race.settle=race.player.v>16||race.player.airborne
+    cityMap.attach(race)
+  }
   race.events?.reset(race)
   input.clear()
   showAssist(false)
@@ -256,11 +261,16 @@ function sync(){
   const analog=!!race.handling
   const prefs=phase==='pause'?race.handling||'classic':saved.handling
   const info={
-    classic:'Lane assist and Auto on the highway. City and mountain use '+(handlingFor(saved,-5)==='pro'?'Pro':'Sport')+'.',
+    classic:'Lane assist and Auto on the highway. Mountain practice uses '+(handlingFor(saved,-4)==='pro'?'Pro':'Sport')+'.',
+    adrenaline:'City launch motors, active wing and fast-charging nitro. Separate records.',
     sport:'Steering help with full control of the gas and brakes.',
     pro:'Less steering help. Catch slides with countersteer.'
   }
   const modes=selectablePhysics()
+  el('hotCity').hidden=phase!=='settings'
+  el('hotCity').setAttribute('aria-checked',String(saved.adrenaline))
+  el('city').classList.toggle('charged',saved.adrenaline)
+  if(!el('city').classList.contains('sharedRide'))text(el('city').querySelector('span'),saved.adrenaline?'Adrenaline':'Open city')
   const policy=phase==='pause'&&activeRules()
   const shared=policy&&policy.physics!=='personal'
   const context=!modes.length?policy?'Host rules':'Event rules':shared?'Handling · Applies to everyone':'Driving style'
@@ -804,13 +814,19 @@ for(const button of el('camera').children)button.onclick=()=>{
 click('switchView',camera)
 click('center',()=>{input.recenter();notify('Hold steady. Center reset.')})
 el('controlSize').oninput=e=>{saved.controlSize=+e.target.value;sizeControl();save()}
+click('hotCity',()=>{
+  saved.adrenaline=!saved.adrenaline
+  save()
+  sync()
+})
 for(const button of el('handlingMode').children)button.onclick=()=>{
-  const preset=presetName(button.dataset.value)
+  const preset=phase==='pause'&&race.city&&button.dataset.value==='adrenaline'?'adrenaline':presetName(button.dataset.value)
   if(phase==='pause'){
     if(!selectablePhysics().includes(preset)||preset===(race.handling||'classic'))return
     const rules=activeRules()
     if(rules&&rules.physics!=='personal')return room.switchHandling(preset)
-    selectHandling(saved,preset)
+    if(race.city)saved.adrenaline=preset==='adrenaline'
+    if(preset!=='adrenaline')selectHandling(saved,preset)
     save()
     applyPhysics(preset)
     return

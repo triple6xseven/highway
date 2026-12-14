@@ -4,6 +4,7 @@ import {presetName} from './physics/version.js'
 // lobby owns its rules separately. Classic needs a road with lane assistance.
 export function loadDriveProfile(saved){
   saved.quickMode=saved.quickMode==='solo'?'solo':'lan'
+  saved.adrenaline=saved.adrenaline===true
   const legacy=saved.cityHandling
   saved.handling=['sport','classic','pro'].includes(saved.handling)?saved.handling:legacy==='pro'?'pro':'sport'
   if(saved.handling==='classic'&&legacy==='pro')saved.freeHandling='pro'
@@ -15,6 +16,7 @@ export function selectHandling(saved,value){
   if(saved.handling!=='classic')saved.freeHandling=saved.handling
 }
 export function handlingFor(saved,length){
+  if(length===-5&&saved.adrenaline)return 'adrenaline'
   const choice=presetName(saved.handling)
   if(choice==='classic'&&[-5,-4,-3].includes(length))return saved.freeHandling==='pro'?'pro':'sport'
   return choice

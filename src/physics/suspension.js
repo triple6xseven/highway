@@ -27,7 +27,9 @@ export function loadAxles(p,d,setup,road,dt) {
   const damper = 2*setup.stiffness*setup.damping
   const pitch = .62*d.ax*setup.cgHeight+.38*pitchInertia(setup)*(spring*p.pitch+damper*p.pitchRate)
   const roll = .62*d.ay*setup.cgHeight+.38*rollInertia(setup)*(spring*p.roll+damper*p.rollRate)
-  const front = clamp(setup.frontWeight*normal-pitch/setup.wheelbase,
+  // Active anti-squat keeps both axles loaded under the city launch motor.
+  const lever=road.preset==='adrenaline'?.31:1
+  const front = clamp(setup.frontWeight*normal-lever*pitch/setup.wheelbase,
     .055*normal,.945*normal)
   d.frontLoad = setup.mass*front
   d.rearLoad = setup.mass*(normal-front)

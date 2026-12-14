@@ -44,7 +44,7 @@ function ribbons(scene, uniforms, layers, capacity, vertex, fragment, order, ove
 const shared = `
   uniform vec3 pipes[4];
   uniform int pipeCount;
-  uniform float power, speed, clock, travel, road, depthMix, grounded, afterburn;
+  uniform float power, speed, clock, travel, road, depthMix, grounded, afterburn, surge;
   varying vec2 uvFx;
 `
 
@@ -58,15 +58,15 @@ const jetVertex = `
     float phase=scatter.x*6.283;
     layerSeed=vec2(position.z,phase);
     float pulse=.95+.074*sin(clock*34.+phase)+.055*cos(clock*47.-phase);
-    float reach=(.22+1.66*power)*pulse*(1.+.69*afterburn);
+    float reach=(.22+1.66*power)*pulse*(1.+.69*afterburn+.49*surge);
     if(position.z<.5){
       // Soft, broken reflections lie on the road and move under the jets.
-      p.x+=x*.46*grounded;
+      p.x+=x*(.46+.33*surge)*grounded;
       p.y=.022;
       p.z+=(t*3.3-.62)*(.45+.55*power);
     }else if(position.z<1.5){
       // A soft halo over the nozzle and rear valance.
-      p+=vec3(.39*x,.36*(2.*t-1.),.065);
+      p+=vec3(.39*x,.36*(2.*t-1.),.065)*(1.+surge*.7);
     }else{
       float w=15.*t-clock*30.+phase;
       p.x+=x*(.225+.13*t)*(1.+.63*afterburn)+t*(.026*sin(w)+.046*sin(.53*w));
@@ -106,6 +106,9 @@ const jetFragment = `
       vec3 color=arc*flame+vec3(.98,1.,1.)*core*(.65+.78*diamonds);
       color+=mix(blue,orange,heat)*exp(-5.*x*x)*fade*.37;
       color+=afterburn*(.38*arc*flame+vec3(.39,.92,1.)*core+.22*blue*exp(-3.*x*x)*fade);
+      // A violet outer cone separates the launch flames from the hot core.
+      float corona=exp(-19.*abs(dist-shell*.93))*fade;
+      color+=surge*(vec3(.61,.07,.87)*corona+vec3(.26,.65,.87)*core);
       gl_FragColor=vec4(color*power,flame*power*.92);
     }
   }
@@ -124,6 +127,7 @@ const sparkVertex = `
     uvFx=position.xy;
     tint=mix(vec3(1.,.28,.028),vec3(1.,.83,.41),scatter.y);
     tint=mix(tint,vec3(.13,1.,.88),depthMix);
+    tint=mix(tint,mix(vec3(.13,.96,1.),vec3(.96,.27,1.),scatter.z),surge);
     tint*=power*smoothstep(.02,.26,t)*(1.-smoothstep(.43,1.,t));
     gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
   }
@@ -170,7 +174,7 @@ const streakFragment = `
 export function makeEffects(scene, rival = false) {
   const uniforms = {
     pipes: { value: Array.from({ length: 4 }, () => new T.Vector3()) },
-    afterburn: {value:0}, pipeCount: { value: 1 }, power: { value: 0 }, speed: { value: 0 },
+    surge:{value:0},afterburn: {value:0}, pipeCount: { value: 1 }, power: { value: 0 }, speed: { value: 0 },
     depthMix: { value: 0 }, grounded: { value: 1 },
     clock: { value: 0 }, travel: { value: 0 }, road: { value: 0 }
   }
@@ -184,6 +188,7 @@ export function makeEffects(scene, rival = false) {
     const city=player.azimuth!=null
     const speed = T.MathUtils.smoothstep(player.v,city?11:22,city?49:65)
     uniforms.afterburn.value=city&&!reduced?power:0
+    uniforms.surge.value=player.adrenaline&&!reduced?power:0
     const emitters = hero.userData.exhaust
     const count = Math.min(4, emitters?.length || 0)
     const firing = !menu && !fp && power > .015 && count > 0
@@ -195,7 +200,7 @@ export function makeEffects(scene, rival = false) {
     uniforms.power.value = power
     uniforms.depthMix.value = submerged
     uniforms.grounded.value = 1 - T.MathUtils.smoothstep(city?player.airY:hero.position.y, 0, .24)
-    uniforms.speed.value = city?.63*speed+.89*power:.38*speed+.5*power
+    uniforms.speed.value = city?.63*speed+.89*power+.52*uniforms.surge.value:.38*speed+.5*power
     uniforms.clock.value += dt * (reduced ? .36 : 1)
     uniforms.road.value = (player.s * 23) % (2 * Math.PI)
     uniforms.travel.value = (uniforms.travel.value + dt * (.41 + player.v * (city?.024:.014) + .59 * power)) % 4

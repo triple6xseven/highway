@@ -19,8 +19,8 @@ export const identity=name=>driver(name).normalize('NFC').toLowerCase()
 export function validScore(kind,value){
   return boardIds.includes(kind)&&Number.isSafeInteger(value)&&value>=boards[kind].min&&value<=boards[kind].max
 }
-export function localBook(storage,fail=()=>{},mode='clear'){
-  const key=cityRecordKey+conditionKey(mode)
+export function localBook(storage,fail=()=>{},mode='clear',adrenaline=false){
+  const key=cityRecordKey+conditionKey(mode)+(adrenaline?'.adrenaline1':'')
   const stamps=cityRecordKey+'.stops'
   const lists=Object.fromEntries(boardIds.map(k=>[k,[]]))
   const found=new Set()
@@ -56,7 +56,7 @@ export function localBook(storage,fail=()=>{},mode='clear'){
     catch{if(!warning)fail();warning=true}
   }
   return {
-    mode,get flight(){return flight},get revision(){return revision},found,
+    mode,adrenaline,get flight(){return flight},get revision(){return revision},found,
     discover(spot){
       if(found.has(spot)||!activities.some(a=>a.id===spot))return false
       found.add(spot)

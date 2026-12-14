@@ -149,12 +149,18 @@ function flight(game,dt,prior,next){
     p.launch=prior.ramp?.name||'Drop'
     p.flight=0
     p.airPitch=p.grade
+    // Roof transfers have short landing zones. The active wing produces
+    // speed-squared downforce on these ramps. The open jump keeps full range.
+    const assisted=prior.ramp?.name
+    const aero=assisted==='Skyglass'?49:assisted==='Roofline'||assisted==='Lift'?38:0
+    p.downforce=p.adrenaline&&aero?Math.max(0,vy>0?9.81*((p.mz/aero)**2-1):0):0
   }
   const oldY=p.altitude
   if(p.airborne){
     p.flight+=dt
-    p.altitude+=dt*(p.airV-4.905*dt)
-    p.airV-=9.81*dt
+    const gravity=9.81+p.downforce
+    p.altitude+=dt*(p.airV-.5*gravity*dt)
+    p.airV-=gravity*dt
     p.airPitch=follow(p.airPitch,clamp(Math.atan2(p.airV,Math.max(8,Math.hypot(p.mx,p.mz)))*.65,-.42,.41),4.3,dt)
     if(p.altitude<=next.y&&next.y<=oldY+.34){
       const impact=Math.max(0,next.gx*p.mx+next.gz*p.mz-p.airV)
@@ -163,11 +169,13 @@ function flight(game,dt,prior,next){
       p.flightLength=Math.hypot(wrap(p.x-p.launchX),wrap(p.z-p.launchZ))
       p.airborne=false
       p.airV=0
-      p.dynamics.preLanding=impact
-      p.strutRate=-Math.min(3.2,impact*.209)
+      // A loaded wing settles as the suspension takes over.
+      const shock=impact/Math.sqrt(gravity/9.81)
+      p.dynamics.preLanding=shock
+      p.strutRate=-Math.min(3.2,shock*.209)
       p.pitchRate+=clamp((p.airPitch-p.grade)*4.5,-1.05,1.05)
       p.rollRate+=clamp(.048*impact*Math.sin(p.slip),-.75,.75)
-      const loss=Math.min(.135,.0017*impact+.00027*impact*impact)
+      const loss=Math.min(.135,.0017*shock+.00027*shock*shock)
       p.mx*=1-loss
       p.mz*=1-loss
     }
@@ -209,7 +217,7 @@ export class City {
     this.match=match
     this.openLAN=open
     this.player={variant,alive:true,name:'You'}
-    chooseDrive(this,preset==='pro'?'pro':'sport',tuning,analog)
+    chooseDrive(this,['pro','adrenaline'].includes(preset)?preset:'sport',tuning,analog)
     this.surface.free=true
     this.ground={}
     this.future={}
@@ -225,10 +233,11 @@ export class City {
     const y=destination?.altitude??elevation(x,z)
     const ground=floorAt(x,z,y,this.ground)
     this.warps++
+    this.settle=false
     this.district=region(x,z)
     Object.assign(p,{x,z,altitude:ground.y,mx:0,mz:0,v:0,vx:0,heading:a,azimuth:a,yaw:a,slip:0,brake:0,boost:0,
       backTimer:0,reverse:false,roll:0,rollRate:0,pitchRate:0,pitch:0,steer:0,handbrake:0,gear:1,shift:0,rpm:900,
-      airY:0,airV:0,airPitch:0,grade:0,bank:0,airborne:false,flight:0,landings:p.landings||0,landAt:-12,
+      airY:0,airV:0,downforce:0,airPitch:0,grade:0,bank:0,airborne:false,flight:0,landings:p.landings||0,landAt:-12,
       strut:0,strutRate:0,hitTime:0,impact:0,hits:this.hits,passes:0,closePasses:0,invulnerable:0,
       impactSpeed:0,launch:'',launchAt:p.s,nitro:0,flightLength:0})
     for(const key in p.dynamics)p.dynamics[key]=0

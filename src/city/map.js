@@ -141,12 +141,14 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
   function attach(g){
     if(!saved.nick){saved.nick=get('nick').value;save()}
     const mode=g.weather?.mode??'clear'
-    if(book.mode!==mode){
+    const hot=g.handling==='adrenaline'
+    if(book.mode!==mode||book.adrenaline!==hot){
       const prior=book
-      book=localBook(storage,storageFail,mode)
+      book=localBook(storage,storageFail,mode,hot)
       for(const id of prior.found)book.found.add(id)
     }
     active=new CityChallenges(book,saved.nick,saved.cityChallenges!==false,(...args)=>radio.chord(...args))
+    active.seq=g.events?.seq||0
     g.events=active
     clear()
   }
@@ -185,7 +187,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     revision=book.revision
     for(const b of bookTabs)b.setAttribute('aria-pressed',String(b.dataset.kind===tab))
     leaderboard(get('bookRows'),book,tab,active.nick,false)
-    text(bookTitle.firstElementChild,boards[tab].title+' · '+weatherName(book.mode))
+    text(bookTitle.firstElementChild,boards[tab].title+' · '+weatherName(book.mode)+(book.adrenaline?' · Adrenaline':''))
     text(bookTitle.lastElementChild,tab==='slalom'?'Fastest first':'Highest first')
     text(get('personalFlight'),book.flight?'Your longest flight · '+boards.jump.format(book.flight):'')
   }

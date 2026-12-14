@@ -1,12 +1,15 @@
 import { clamp } from './assists.js'
 import { gravity } from './suspension.js'
+import {frontShare,longitudinalGrip} from './adrenaline.js'
 
 // One equivalent driven/braked wheel per axle. Wheel speeds are tangential
 // speeds at the tread (angular velocity times tyre radius), in m/s.
 export function tire(d,p,setup,road,front,u,v,dt) {
   const load = front?d.frontLoad:d.rearLoad
   const rest = setup.mass*gravity*(front?setup.frontWeight:1-setup.frontWeight)
-  const fraction = front?setup.driveFront:1-setup.driveFront
+  const hot=road.preset==='adrenaline'&&!road.reverse
+  const split=hot?frontShare(d,setup):setup.driveFront
+  const fraction = front?split:1-split
   const bias = front?setup.brakeBias:1-setup.brakeBias
   const balance = front?1+setup.balance:1-setup.balance
   const total = d.frontLoad+d.rearLoad
@@ -17,15 +20,19 @@ export function tire(d,p,setup,road,front,u,v,dt) {
   const wheel = front?d.frontWheel:d.rearWheel
   const scale = Math.sqrt(u*u+12)
   const spinning = clamp((Math.abs(wheel-u)/scale-.14)*2,0,1)
-  const limit = load*setup.grip*clamp(road.grip??1,0,2)*balance*loadFactor*(1-.12*spinning)
+  const contact=load*setup.grip*clamp(road.grip??1,0,2)*balance*loadFactor*(1-.12*spinning)
+  const limit=hot?contact*longitudinalGrip(p,d):contact
+  const corner=hot?contact*(1.72-.16*p.nitro):contact
   const alpha = Math.atan2(v,scale)
   const side = -Math.sin(1.43*Math.atan((front?9.5:10.4)*alpha))
   const hand = front?0:p.handbrake
-  const torque = d.axleTorque*fraction*(1-hand)*(1-(1-setup.diff)*skew)
+  let torque = d.axleTorque*fraction*(1-hand)*(1-(1-setup.diff)*skew)
+  // Limit launch spin without erasing the driver's ability to kick out the rear.
+  if(hot&&total>0)torque=Math.min(torque,setup.radius*limit*(.98-.48*side*side+.19*hand))
   // Service brakes release pressure before lock. The hydraulic handbrake
   // bypasses this regulation and can stop the rear wheels altogether.
-  const service = setup.mass*gravity*1.63*bias*p.brake+d.overrun*fraction
-  const brake = Math.min(service,limit*(.96-.39*side*side))+setup.mass*gravity*hand
+  const service = setup.mass*gravity*(hot?3.4:1.63)*bias*p.brake+d.overrun*fraction
+  const brake = Math.min(service,limit*(.96-.39*side*side))+setup.mass*gravity*hand*(hot?3.1:1)
   const mass = .024*setup.mass
   // The implicit linear longitudinal stiffness keeps wheel inertia stable
   // near rest. A finite reference speed also regularises the slip angles.
@@ -36,8 +43,9 @@ export function tire(d,p,setup,road,front,u,v,dt) {
   const demand = spring*(braked-u)/(1+dt*spring/mass)
   // Smooth peak followed by a lower sliding force. Both inputs use the
   // same friction circle. Sustained wheelspin or lock-up costs side grip.
-  const lateral = side*limit
-  const combined = demand*demand+lateral*lateral
+  const lateral = side*corner
+  const sideDemand = side*limit
+  const combined = demand*demand+sideDemand*sideDemand
   const share = combined>limit*limit ? limit/Math.sqrt(combined) : 1
   const fx = demand*share
   const fy = lateral*share

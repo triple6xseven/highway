@@ -39,7 +39,7 @@ function paintCar(dst,i,p,ref){
     const val=key==='alive'?p.alive!==false:p[key]
     dst[i++]=typeof val==='boolean'?+val:unit(val)
   }
-  dst[i++]=p.dynamics?1:0
+  dst[i++]=p.adrenaline?2:p.dynamics?1:0
   for(const key of dataFields)dst[i++]=unit(p.dynamics?.[key])
 }
 function readCar(data,a,b,t,car,city){
@@ -50,7 +50,9 @@ function readCar(data,a,b,t,car,city){
     car[name]=bools.has(name)?!!u:ints.has(name)?u:angles.has(name)?direction(u,v,t):
       city&&(name==='x'||name==='z')?wrap(u+wrap(v-u)*t):mix(u,v,t)
   }
-  if(data[a++]){
+  const style=data[a++]
+  car.adrenaline=style===2
+  if(style){
     b++
     car.dynamics??={}
     for(const k of dataFields)car.dynamics[k]=mix(data[a++],data[b++],t)

@@ -50,11 +50,13 @@ export function restoreDrive(race,config){
 // A mixed run stays playable and resumable but cannot claim either record.
 export function chooseDrive(race,preset,tuning,analog={},inProgress=false){
   if(!race?.player||race.trial||race.lesson||race.match?.mountain)return false
-  preset=presetName(preset)
+  if(preset==='adrenaline'&&!race.city)return false
+  if(preset!=='adrenaline')preset=presetName(preset)
   if((race.course||race.city)&&preset==='classic')return false
   if((race.handling||'classic')===preset)return true
   const p=race.player
   if(inProgress)Object.defineProperty(race,'mixed',{value:true,configurable:true})
+  if(race.city)p.adrenaline=preset==='adrenaline'
   // Assistance changes preserve wheel speed, yaw rate and weight transfer.
   if(race.handling&&preset!=='classic'){
     Object.defineProperty(race,'handling',{value:preset,configurable:true})

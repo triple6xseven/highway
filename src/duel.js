@@ -17,8 +17,8 @@ export function profile(data){
 
 export const mountainMode=n=>n===-3||n===-4
 export const freeHandling=n=>n===-2||n===-5
-export const driveOptions=n=>mountainMode(n)?['sport','pro']:n===-5?['sport','pro','personal']:freeHandling(n)?['classic','sport','pro','personal']:['classic','sport','pro']
-export const driveLabel=id=>({classic:'Classic',sport:'Sport',pro:'Pro',personal:'Personal'})[id]??'Classic'
+export const driveOptions=n=>mountainMode(n)?['sport','pro']:n===-5?['sport','pro','adrenaline','personal']:freeHandling(n)?['classic','sport','pro','personal']:['classic','sport','pro']
+export const driveLabel=id=>({classic:'Classic',sport:'Sport',pro:'Pro',adrenaline:'Adrenaline',personal:'Personal'})[id]??'Classic'
 
 export function matchRules(data){
   const length=[1000,3000,0,-1,-2,-3,-4,-5].includes(data?.length)?data.length:1000

@@ -14,6 +14,22 @@ Tap the district name in the upper left or press **M**. Select one of the nine d
 | Orchid Maze | Find three moon seeds in any order. |
 | Night Basilica | Approach four seals around the ring of spires. |
 
+### Adrenaline
+
+**Settings → Drive → City Adrenaline** remembers a city-only preference. In the city choose **Pause → Drive → Sport, Pro or Adrenaline**. The first two share the original board. Instant LAN lets each driver choose. A custom room can require Adrenaline for everyone. Deactivating the launch system while moving requires slowing below 58 km/h before posting to the original board.
+
+A fantasy electric axle fills torque on launch, then hands more of the drive back to the original differential. It uses separate longitudinal and lateral scales in a combined tyre ellipse. Wet pavement still costs grip. The active wing adds speed-dependent downforce for the window and roof transfers only. Long jump keeps its open trajectory. Nitro pulls for 3.7 seconds at full charge, charges from empty in 6.6 seconds with the button released, and changes the exhaust, audio and camera response. Try a short handbrake tap before a turn. A long hold can spin the car.
+
+These are game measurements on dry pavement from rest at the Orbital start, with factory cars, full throttle and no nitro. Measure the first 120 Hz tick above 100 km/h. The ratio compares elapsed time, not maximum speed.
+
+| Car | Sport | Adrenaline | Launch time ratio |
+| --- | ---: | ---: | ---: |
+| Veloce | 3.91 s | 0.85 s | 4.60× |
+| Kaido | 4.84 s | 0.94 s | 5.14× |
+| Riot | 5.54 s | 0.94 s | 5.88× |
+| Orbit | 3.40 s | 0.97 s | 3.52× |
+| Vesper | 3.76 s | 0.85 s | 4.42× |
+
 ### Streetscape
 
 Watch for the hanging petals around Orchid Maze, the stained glass and suspended rose of Night Basilica, and the reliefs over the Asterion drift road. A blue song gate and a pink slalom target have different silhouettes. At Tape Beach, palm crowns frame the sky ramp. In Helios Plaza the rings above the roundabout mark the centre of the entire map. Most decoration is passable. Building blocks, columns and landing decks have physical surfaces.

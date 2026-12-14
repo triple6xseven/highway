@@ -105,6 +105,25 @@
 #options small{color:#e1d5f8}
 #options #controls button{white-space:nowrap}
 #options #handlingMode button[aria-pressed=true]:disabled{opacity:1;cursor:default}
+#options #handlingMode button{min-width:0;padding-inline:5px}
+#options #handlingMode [data-value=adrenaline]{flex-grow:1.55;color:#ffca80}
+#options #handlingMode [data-value=adrenaline][aria-pressed=true]{background:linear-gradient(112deg,#ff6d9d,#ffb764);color:#271133}
+#destinations #city.charged{border-color:#ffb579;box-shadow:0 0 16px #f28a553c}
+#destinations #city.charged span{color:#ffd297;font-weight:800}
+#options #hotCity{
+  width:100%;margin:12px 0 6px;min-height:53px;padding:8px 11px;gap:8px;
+  justify-content:flex-start;border-radius:14px;background:linear-gradient(113deg,#72255652,#3d265752);
+  border:1px solid #ffc98854;text-align:left
+}
+#hotCity svg{color:#ffa56d;width:21px}
+#hotCity span{min-width:0;display:block}
+#options #hotCity small{display:block;color:#ecd5e9;font-size:12px;line-height:1.2;font-weight:500;
+  letter-spacing:0;text-transform:none;margin:3px 0 0}
+#hotCity i{flex:none;margin-left:auto;width:34px;border-radius:14px;background:#64517e;padding:3px}
+#hotCity i::before{content:'';display:block;background:white;width:15px;height:15px;border-radius:50%;transition:transform .14s}
+#hotCity[aria-checked=true] i{background:#ff9353;box-shadow:0 0 12px #fb734e66}
+#hotCity[aria-checked=true] i::before{transform:translateX(13px);background:#300c34}
+#hotCity[aria-checked=true] b{color:#ffd392}
 #options #pauseButtons{position:static;margin-top:10px;padding:0;box-shadow:none;background:none}
 #options #mixBoard{margin-top:14px}
 @media(min-height:680px) and (orientation:portrait){

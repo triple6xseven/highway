@@ -88,6 +88,8 @@ function buildGraph(ctx, track) {
 
   // Engine cycle at half crank speed, with a pronounced firing harmonic.
   const engine = tone(buses.engine, timbre([0, .48, 1, .2, .65, .11, .13, .08, .27, .05, .06, .04, .08]))
+  const overtone = tone(buses.engine, timbre([0, .35, 1, .32, .76, .2, .08, .11, .38, .14]))
+  const wastegate = hiss(buses.engine, 'bandpass', 2400, 1.15)
   const drift = tone(engine.detune, 'sine', 4)
   drift.pitch.value = 6.25
   const wind = hiss(buses.wind, 'lowpass', 480)
@@ -132,7 +134,7 @@ function buildGraph(ctx, track) {
   const snare = hiss(radio, 'bandpass', 1550, 0.65)
   const hat = hiss(radio, 'highpass', 7600)
   const musicVoices = [...pads, bass, lead, kick, classicKick, snare, hat, shimmer, chime]
-  return { radio, effects, buses, motor, engine, wind, tyres, swish, bell, crash, crunch,
+  return { radio, effects, buses, motor, engine, overtone, wastegate, wind, tyres, swish, bell, crash, crunch,
     dry, wet, echo, classicKick, musicVoices,
     pads, bass, lead, kick, snare, hat, jet, spool, ignite, landing, water, splash, shimmer, chime }
 }
@@ -312,7 +314,7 @@ export class Radio {
     if (!this.g) return
     if (this.driving !== driving) {
       this.driving = driving
-      this.burning = false
+      this.burning = this.shifting = false
       this.landings = player.landings || 0
       this.underwater = false
       this.mix()
@@ -320,6 +322,7 @@ export class Radio {
     if (!driving || this.ctx.state !== 'running') return
     const t = this.ctx.currentTime
     const nitro = player.nitro || 0
+    const rush = player.adrenaline===true
     const water = Math.min(1, Math.max(0, submerged))
     if (this.music) {
       // Discard missed beats after a pause instead of replaying them in a burst.
@@ -344,9 +347,9 @@ export class Radio {
     } else if (water < .15) this.underwater = false
     if (nitro > .2 && !this.burning) {
       this.burning = true
-      ignite.pitch.setValueAtTime(196, t)
+      ignite.pitch.setValueAtTime(rush?285:196, t)
       ignite.pitch.exponentialRampToValueAtTime(53, t + .24)
-      envelope(ignite.volume, t, .28, .15, .006)
+      envelope(ignite.volume, t, rush?.43:.28, rush?.28:.15, .006)
     } else if (nitro < .07) this.burning = false
     if (player.landings > this.landings) {
       landing.pitch.setValueAtTime(1100, t)
@@ -356,13 +359,27 @@ export class Radio {
     this.landings = player.landings
     const speed = Math.min(1, player.v / 81)
     follow(jet.pitch, 540 + speed * 2850, t, .085, 1)
-    follow(jet.volume, .28 * nitro, t, .043)
-    follow(spool.pitch, 180 + 480 * speed + 210 * nitro, t, .16, .15)
+    follow(jet.volume, (rush?.39:.28) * nitro, t, .043)
+    follow(spool.pitch, 180 + (rush?910:480) * speed + 210 * nitro, t, rush?.075:.16, .15)
     follow(spool.volume, .043 * nitro, t, .055)
     const load = (1 - player.brake) * (player.shift ? 0.12 : 1)
     const enginePitch = enginePitches[player.variant] || 1
     follow(engine.pitch, (player.rpm / 120 + (player.airborne ? 7 : 0)) * enginePitch, t, .037, .02)
     follow(engine.volume, .06 + load * (.076 + .053 * (player.boost || 0)), t, .04)
+    const rev = Math.min(1,player.rpm/8100)
+    const push = player.boost||0
+    // Separate intake harmonics and a brief pressure release on loaded shifts.
+    // The existing engine and nitro sliders own both layers in live and replay.
+    const {overtone,wastegate}=this.g
+    const engineOrder=[4,2,3.98,2.52,3][player.variant]??3
+    follow(overtone.pitch,player.rpm/60*engineOrder,t,.027,.05)
+    follow(overtone.volume,player.dynamics?load*(.012+push*rev*(rush?.089:.056)):0,t,.035)
+    if(player.dynamics&&player.shift>0&&!this.shifting&&push>.46&&!player.airborne){
+      wastegate.pitch.setValueAtTime(rush?4100:2820,t)
+      wastegate.pitch.exponentialRampToValueAtTime(415,t+.17)
+      envelope(wastegate.volume,t,rush?.19:.115,.14,.006)
+    }
+    this.shifting=player.shift>0
     const rainLevel=rain*(1-.82*water)
     follow(wind.pitch, 240 + 1130 * speed + 1100 * nitro + 2450*rainLevel, t, .15, .5)
     follow(wind.volume, .093*rainLevel + .18 * speed + (player.airborne ? .12 : 0), t, .13)

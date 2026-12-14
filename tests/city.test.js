@@ -5,6 +5,26 @@ import {CityChallenges} from '../src/city/challenges.js'
 import {localBook} from '../src/city/records.js'
 import {wrap,size} from '../src/city/atlas.js'
 
+test('Adrenaline launches at least three times faster in the city and clears all roofs on boost',()=>{
+  function time(car,style){
+    const game=new City(101,car,style)
+    for(let i=1;i<=1200;i++){
+      game.step(1/120,{throttle:1})
+      if(game.player.v>=100/3.6)return i
+    }
+    assert.fail('Could not reach 100 km/h')
+  }
+  for(let i=0;i<5;i++){
+    assert(3*time(i,'adrenaline')<=time(i,'sport'))
+    const game=new City(101,i,'adrenaline')
+    game.events=new CityChallenges(localBook(undefined,()=>{},'clear',true),'Nori',true,()=>{})
+    game.travel('roofs')
+    for(let n=0;n<1500&&game.player.z> -205;n++)game.step(1/120,{throttle:1,nitro:true})
+    assert(game.events.book.found.has('roofs'))
+    assert.equal(game.hits,0)
+  }
+})
+
 test('All five stock cars clear Glassline and the three rooftops at full throttle',()=>{
   for(let i=0;i<5;i++)for(const id of ['glass','roofs']){
     const race=new City(101,i)
