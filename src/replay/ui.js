@@ -1,0 +1,302 @@
+import {depthAt,magicAt} from '../districts.js'
+import {ReplayTape} from './tape.js'
+import {cameraNames,shots} from './cameras.js'
+import {clipRecorder} from './export.js'
+import {linkToRide} from './route.js'
+import {snapshot,saveMedia,shareMedia} from '../capture.js'
+import './ui.css'
+
+const get=id=>document.getElementById(id)
+const stamp=t=>Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0')
+const speeds=[1,.5,.25]
+const mark='<svg viewBox="0 0 24 24"><path d="M4 10a8.6 8.6 0 1 1 1.4 7.3M4 4v6h6"/><path d="m10 9 5 3-5 3z" fill="currentColor"/></svg>'
+const icon=id=>`<svg><use href="#i-${id}"/></svg>`
+const text=(el,value)=>{if(el.textContent!==value)el.textContent=value}
+const formats=[0,9/16,16/9]
+
+export function instantReplay(saved,renderer,invalidate,radio){
+  const tape=new ReplayTape()
+  const canvas=get('canvas'),dash=get('dash')
+  const panel=document.createElement('dialog')
+  panel.id='cinema'
+  panel.setAttribute('aria-label','Instant replay')
+  panel.innerHTML=`
+    <button id="filmStage" aria-label="Show or hide replay controls"></button>
+    <div id="filmHeader">
+      <button id="filmExit" class="round" aria-label="Back to drive menu">${icon('close')}</button>
+      <span class="filmLabel"><small>Highway</small>Replay</span>
+      <button id="filmMark" hidden></button>
+      <button id="filmClean" aria-label="Hide controls"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/></svg></button>
+      <button id="filmExport" aria-expanded="false">Export <svg viewBox="0 0 24 24"><path d="M12 14V3m-4 4 4-4 4 4M5 11H3v9h18v-9h-2"/></svg></button>
+    </div>
+    <div id="filmTools">
+      <div id="filmScrub"><input id="filmTime" type="range" min="0" max="30" step=".01" value="0" aria-label="Playback position"><div id="filmPins"></div></div>
+      <div id="filmBar">
+        <button id="filmPlay" aria-label="Pause replay"></button><b id="filmStamp"></b>
+        <button id="filmSpeed" aria-label="Playback speed">1×</button>
+        <label id="filmShot">${icon('camera')}<select id="filmCamera" aria-label="Replay camera">
+          ${shots.map(name=>`<option value="${name}">${cameraNames[name]}</option>`).join('')}
+        </select></label>
+      </div>
+    </div>
+    <div id="filmPanel" hidden>
+      <div class="filmRow"><b>Frame</b><button id="filmPanelExit" aria-label="Close export">${icon('close')}</button></div>
+      <div class="filmRow" id="filmFrame"><button>Screen</button><button>9:16</button><button>16:9</button></div>
+      <div class="filmRow"><button id="filmLogo" aria-pressed="false">Watermark</button><button id="filmLink">Copy route</button></div>
+      <div class="filmRow"><button id="filmPhoto">Photo</button><button id="filmVideo">Record</button></div>
+      <p id="filmStatus" role="status"></p>
+      <div id="filmSave" class="filmRow" hidden><button id="filmShare">Share</button><button id="filmDownload" class="primary">Save</button></div>
+    </div>
+    <button id="filmStop" hidden><i></i><span>Stop recording</span></button>`
+  document.body.append(panel)
+  const slider=get('filmTime'),play=get('filmPlay'),shot=get('filmCamera'),rate=get('filmSpeed')
+  const menu=get('filmPanel'),markButton=get('filmMark'),clean=get('filmClean')
+  const exportButton=get('filmExport'),stopButton=get('filmStop'),status=get('filmStatus')
+  const buttons=[]
+  for(const key of ['options','results','passResult','lessonResult']){
+    const b=document.createElement('button')
+    b.hidden=true
+    b.className='watchFilm'
+    b.id='watch'+key
+    b.innerHTML=mark+'Replay'
+    b.onclick=open
+    const host=get(key)
+    if(key==='options')get('close').before(b)
+    else host.querySelector('footer').before(b)
+    buttons.push(b)
+  }
+  let time=0,speed=1,running=false,dirty=false,cut=false,marks=[],next=0
+  let frame=0,stampOn=false,asset=null,filename='',serial=0
+  const capture=clipRecorder(canvas,dash,receive,unsupported,radio)
+  get('filmVideo').hidden=!capture.ready
+  function unsupported(){
+    stopButton.hidden=true
+    showExport(true)
+    get('filmVideo').hidden=true
+    playback(false)
+    status.textContent='Video unavailable. Save a photo or hide controls and use screen recording.'
+  }
+  function receive(blob,ext='jpg'){
+    if(!panel.open)return
+    playback(false)
+    stopButton.hidden=true
+    asset=blob
+    filename='highway-'+Date.now()+'.'+ext
+    get('filmSave').hidden=false
+    get('filmShare').hidden=!navigator.share||!navigator.canShare?.({files:[new File([asset],filename,{type:blob.type})]})
+    showExport(true)
+    status.textContent=ext.toUpperCase()+' ready · '+(blob.size/1048576).toFixed(2)+' MB'
+  }
+  function showExport(visible){
+    menu.hidden=!visible
+    exportButton.setAttribute('aria-expanded',String(visible))
+    if(visible){
+      panel.classList.remove('clean')
+      if(!asset)status.textContent=capture.ready&&!get('filmVideo').hidden?
+        'Record from here · Up to 30 s. Sound follows your mix where supported.':'Save a photo or hide controls and use screen recording.'
+    }
+  }
+  function playback(on){
+    running=on
+    if(!on)radio.tick(0,tape.scene?.player??{},0,false)
+    play.innerHTML=on?icon('pause'):time>=tape.duration?mark:'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4v16l13-8Z"/></svg>'
+    play.setAttribute('aria-label',on?'Pause replay':'Play replay')
+  }
+  function updateTime(){
+    slider.value=String(time)
+    const pc=100*time/Math.max(.05,tape.duration)
+    slider.style.setProperty('--pos',pc+'%')
+    text(get('filmStamp'),stamp(time)+' / '+stamp(tape.duration))
+  }
+  function seek(t){
+    time=Math.max(0,Math.min(tape.duration,t))
+    dirty=cut=true
+    updateTime()
+  }
+  function frameFormat(i){
+    frame=i
+    for(const [j,b] of [...get('filmFrame').children].entries())b.setAttribute('aria-pressed',String(i===j))
+    renderer().format(formats[i])
+    dirty=cut=true
+  }
+  function changeCamera(name){
+    shot.value=name
+    dirty=cut=true
+  }
+  function changeSpeed(){
+    speed=speeds[(speeds.indexOf(speed)+1)%speeds.length]
+    rate.textContent=speed+'×'
+  }
+  function pick(i){
+    const hit=marks[i]
+    if(!hit)return
+    markButton.textContent=hit.title+' ›'
+    markButton.setAttribute('aria-label','Next highlight. Current highlight '+hit.title)
+    next=(i+1)%marks.length
+    seek(hit.at-2.36)
+    playback(true)
+    showExport(false)
+  }
+  function open(){
+    if(panel.open||tape.duration<.4)return
+    serial++
+    document.body.classList.add('reviewing')
+    radio.unlock()
+    panel.showModal()
+    panel.classList.remove('clean')
+    frameFormat(0)
+    speed=1
+    rate.textContent='1×'
+    slider.max=String(tape.duration)
+    marks=tape.marks()
+    const rail=get('filmPins')
+    rail.replaceChildren()
+    markButton.hidden=!marks.length
+    let best=-1
+    for(let i=0;i<marks.length;i++){
+      const m=marks[i]
+      const pin=document.createElement('i')
+      pin.style.left=100*m.at/tape.duration+'%'
+      rail.append(pin)
+      if(best<0||m.weight>=marks[best].weight)best=i
+    }
+    if(best>=0)pick(best)
+    else seek(Math.max(0,tape.duration-12))
+    changeCamera(saved.smooth?'chase':'orbit')
+    showExport(false)
+    playback(true)
+    draw(0)
+  }
+  function close(){
+    if(!panel.open)return
+    serial++
+    capture.stop(true)
+    playback(false)
+    asset=null
+    get('filmSave').hidden=true
+    stopButton.hidden=true
+    frameFormat(0)
+    document.body.classList.remove('reviewing')
+    panel.close()
+    invalidate()
+  }
+  function show(phase,race){
+    if(panel.open)close()
+    const valid=tape.owner===race&&tape.duration>=.4
+    if(valid&&(phase==='results'||phase==='passResult')&&race.player.alive)tape.note(7)
+    for(const b of buttons)b.hidden=!valid||!['pause','results','passResult','lessonResult'].includes(phase)
+    if(tape.owner&&tape.owner!==race)tape.clear()
+  }
+  function draw(dt,force=false){
+    if(!panel.open||(!running&&!dirty&&!force))return
+    if(running)time=Math.min(tape.duration,time+dt*speed)
+    const scene=tape.read(time,cut)
+    scene.shot=shot.value
+    scene.lookBack=shot.value==='rear'
+    const view=shot.value==='cockpit'?'cockpit':'chase'
+    renderer().draw(scene,false,view,cut?0:dt*speed,scene.flow,saved.smooth,scene.abyss,false,false,saved.dashboard==='emerald')
+    if(running){
+      const p=scene.player
+      const water=scene.city?Number(scene.district===1):scene.course?0:depthAt(p.s,scene.abyss)
+      const deep=scene.city?Number(scene.district===8):scene.course?0:magicAt(p.s,scene.abyss)
+      radio.tick(dt,p,scene.flow,true,water,deep,scene.weather?.rain)
+    }
+    capture.frame()
+    if(time>=tape.duration&&running){
+      playback(false)
+      if(capture.recording)capture.stop()
+    }
+    dirty=cut=false
+    updateTime()
+  }
+  function toggle(){
+    if(!running&&time>=tape.duration)seek(0)
+    playback(!running)
+  }
+  play.onclick=toggle
+  slider.oninput=()=>{playback(false);seek(+slider.value)}
+  markButton.onclick=()=>pick(next)
+  shot.onchange=()=>changeCamera(shot.value)
+  rate.onclick=changeSpeed
+  get('filmStage').onclick=()=>{
+    if(capture.recording)return
+    if(!menu.hidden){showExport(false);return}
+    panel.classList.toggle('clean')
+  }
+  clean.onclick=()=>{showExport(false);panel.classList.add('clean')}
+  get('filmExit').onclick=close
+  get('filmPanelExit').onclick=()=>showExport(false)
+  panel.oncancel=e=>{e.preventDefault();close()}
+  exportButton.onclick=()=>{playback(false);showExport(menu.hidden)}
+  for(const [i,b] of [...get('filmFrame').children].entries())b.onclick=()=>frameFormat(i)
+  get('filmLogo').onclick=e=>{
+    stampOn=!stampOn
+    e.currentTarget.setAttribute('aria-pressed',String(stampOn))
+  }
+  get('filmPhoto').onclick=async()=>{
+    playback(false)
+    draw(0,true)
+    const id=serial
+    try{
+      const blob=await snapshot(canvas,dash,0,stampOn)
+      if(id===serial)receive(blob)
+    }catch{status.textContent='Could not save this view. Try screen recording.'}
+  }
+  get('filmVideo').onclick=()=>{
+    if(time>=tape.duration-.36)seek(0)
+    get('filmSave').hidden=true
+    asset=null
+    draw(0,true)
+    radio.unlock()
+    if(capture.recording)return
+    stopButton.hidden=false
+    showExport(false)
+    panel.classList.add('clean')
+    stopButton.lastElementChild.textContent='Preparing · Cancel'
+    capture.begin(stampOn,()=>{
+      stopButton.lastElementChild.textContent='Stop recording'
+      draw(0,true)
+      playback(true)
+    })
+  }
+  stopButton.onclick=()=>{
+    playback(false)
+    capture.stop()
+    stopButton.hidden=true
+    showExport(true)
+    status.textContent=capture.recording?'Finishing clip…':'Recording cancelled.'
+  }
+  get('filmDownload').onclick=()=>{if(asset)saveMedia(asset,filename)}
+  get('filmShare').onclick=async()=>{
+    if(!asset)return
+    try{await shareMedia(asset,filename)}catch{status.textContent='Use Save to keep the file.'}
+  }
+  get('filmLink').onclick=async()=>{
+    const url=linkToRide(tape.scene,location.href)
+    try{
+      await navigator.clipboard.writeText(url)
+      status.textContent='Route link copied. Your friend will see the highlighted ride.'
+    }catch{status.textContent=url}
+  }
+  window.addEventListener('keydown',e=>{
+    if(!panel.open||e.altKey||e.ctrlKey||e.metaKey)return
+    e.stopImmediatePropagation()
+    if(e.code==='Escape'){
+      e.preventDefault()
+      if(!menu.hidden)showExport(false)
+      else close()
+      return
+    }
+    if(capture.recording)return
+    if((e.target===shot||e.target===slider)&&e.code.startsWith('Arrow'))return
+    if(e.code==='Space'){e.preventDefault();if(!e.repeat)toggle()}
+    if(e.code==='KeyC')changeCamera(shots[(shots.indexOf(shot.value)+1)%shots.length])
+    if(e.code==='KeyH')panel.classList.toggle('clean')
+    if(e.code==='ArrowRight'||e.code==='ArrowLeft'){e.preventDefault();seek(time+(e.code==='ArrowLeft'?-1:1))}
+  },true)
+  return {
+    tape,show,draw,close,get active(){return panel.open},
+    report:()=>({...tape.report(),active:panel.open,playing:running,position:time,speed,camera:shot.value,
+      format:formats[frame],recording:capture.recording,video:capture.ready&&!get('filmVideo').hidden})
+  }
+}

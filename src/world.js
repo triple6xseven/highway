@@ -9,6 +9,7 @@ import { coastline } from './coast.js'
 import { paints,rims } from './garage.js'
 import { makeCar,makeTraffic } from './cars.js'
 import { makeHorizon } from './horizon.js'
+import {rearFacing,positionShot} from './replay/cameras.js'
 import {rainCurtain} from './rain.js'
 import { makeLens } from './lens.js'
 import { makeFauna } from './fauna.js'
@@ -188,10 +189,13 @@ export async function makeWorld(canvas,dash,rim){
     pending=0
     budget.rest()
   }
+  let filmFormat=0
   function resize(){
-    if(w===innerWidth && h===innerHeight)return
-    w=Math.max(1,innerWidth)
-    h=Math.max(1,innerHeight)
+    const x=filmFormat?filmFormat>1?1024:576:innerWidth
+    const y=filmFormat?filmFormat>1?576:1024:innerHeight
+    if(w===x&&h===y)return
+    w=Math.max(1,x)
+    h=Math.max(1,y)
     aspect=w/h; u.aspect.value=aspect
     camera.aspect=aspect
     if(!dash.hidden)cockpit.resize(w,h,devicePixelRatio,quality)
@@ -253,7 +257,7 @@ export async function makeWorld(canvas,dash,rim){
     if(camera.far!==520){camera.far=520;camera.updateProjectionMatrix()}
     const p=race.player,s=p.s
     const match=race.match??race.ghost
-    const arcade=!menu&&race instanceof Arcade
+    const arcade=!menu&&(race instanceof Arcade||race.freeway===true)
     const course=menu?null:race.course
     original.visible=!course
     mountains.visible=!!course
@@ -261,15 +265,15 @@ export async function makeWorld(canvas,dash,rim){
     const grade=course?Math.atan(course.grade(s)):arcade?Math.atan((arcadeHeight(s+1)-arcadeHeight(s-1))*.5):0
     const drifting=!menu&&!arcade&&race.bestChain!=null
     const showMeet=arcade&&!race.trial
-    rear=studio?Math.cos(studio.angle)<0:arcade&&!!match&&lookBack
+    rear=race.cinematic?rearFacing(race):studio?Math.cos(studio.angle)<0:arcade&&!!match&&lookBack
     const fp=!menu&&!studio&&!rear&&view==='cockpit'
-    const nextView=menu?'menu':rear?'rear':view
+    const nextView=race.shot|| (menu?'menu':rear?'rear':view)
     const warped=lastRace===race&&lastWarps!==(race.warps||0)
-    const changed=lastView!==nextView||warped
+    const changed=lastView!==nextView||warped||lastRace!==race
     const resetRack=lastRace!==race||warped||menu
     rack.update(p,dt,resetRack,reduced,race.time,race.setup?.radius)
     if(!menu && (lastRace!==race||warped)){
-      launch=!course&&!race.lesson&&!match&&!arcade&&lastView==='menu'&&!fp&&!reduced
+      launch=!race.cinematic&&!course&&!race.lesson&&!match&&!arcade&&lastView==='menu'&&!fp&&!reduced
       chaseX=p.x
       land=yaw=tilt=elasticity=0
       kick=kickRate=shock=shockRate=0
@@ -344,11 +348,11 @@ export async function makeWorld(canvas,dash,rim){
     }
     ramps(race,menu,wet,rear)
     const flicker=car=>!reduced&&car.invulnerable>0&&Math.cos(car.invulnerable*25)<-.47
-    hero.visible=!fp&&!flicker(p)
+    hero.visible=!fp&&race.shot!=='rear'&&!flicker(p)
     hero.position.set(p.x,p.airY,0)
     hero.rotation.set(grade+p.airPitch,-p.yaw,0,'YXZ')
     hero.userData.shadow.visible=p.airY<.1
-    groundShadow.visible=!menu&&p.airY>=.1
+    groundShadow.visible=!menu&&p.airY>=.1&&race.shot!=='rear'
     groundShadow.position.x=p.x
     groundShadow.rotation.set(grade,-p.yaw,0,'YXZ')
     groundShadow.scale.setScalar(1+air*.057)
@@ -356,7 +360,7 @@ export async function makeWorld(canvas,dash,rim){
     hero.children[0].position.y=.347+shock*.47
     hero.userData.drive(rack.angle,rack.frontSpin,p.brake,p.roll,p.pitch+shock*.19,rack.rearSpin)
     hero.userData.lamps(u.lampOrigin.value,u.lampSpread.value)
-    effects.update(hero,p,dt,fp,reduced,menu,eco,wet)
+    effects.update(hero,p,dt,fp||race.shot==='rear',reduced,menu,eco,wet)
     driver.visible=shade.visible=menu
     for(let i=0;i<3;i++){
       const driver=i===0?match:match?.extras?.[i-1]
@@ -373,7 +377,7 @@ export async function makeWorld(canvas,dash,rim){
       const depth=(car.s-s)*u.direction.value
       const dx=Math.abs(car.x-p.x)
       const overlap=Math.abs(depth)<4.4&&dx<1.9&&Math.abs(car.airY-p.airY)<1.2
-      const behind=!studio&&arcade&&!fp&&depth< -3.85&&dx<2.06
+      const behind=!race.cinematic&&!studio&&arcade&&!fp&&depth< -3.85&&dx<2.06
       const detail=echo?1:opacityAt(depth,60+50*visibility.factor,.68)
       const close=slot.model,far=bots[i]
       close.visible=far.visible=false
@@ -483,6 +487,10 @@ export async function makeWorld(canvas,dash,rim){
       horizon=portrait?.5:group?.54:.47
       u.sun.value=.5-.39*sn
     }
+    if(race.cinematic&&race.shot!=='chase'&&race.shot!=='cockpit'){
+      positionShot(camera,race,at)
+      horizon=targetX=.5
+    }
     u.scale.value=Math.max(portrait ? 1.12:1.31,aspect*(1+Math.abs(.5-u.sun.value)*2.1))
     u.horizon.value=1-horizon-Math.tan(camera.rotation.x)*.5/Math.tan(camera.fov*Math.PI/360)
     camera.setViewOffset(w,h,(.5-targetX)*w,(.5-horizon)*h,w,h)
@@ -537,7 +545,8 @@ export async function makeWorld(canvas,dash,rim){
     visibility.mode=ranges.includes(mode)?mode:'auto'
     dirty=true
   }
-  return {renderer,draw,customize,markers,adapt,setQuality,setRange,weatherEffects:rain.enable,report(){
+  return {renderer,draw,customize,markers,adapt,setQuality,setRange,weatherEffects:rain.enable,
+    format(value){filmFormat=value;resize()},report(){
     const {memory,render,programs}=renderer.info
     return {...memory,wheel:rim?.report(),drawDistance:visibility.report(),shaders:programs.length,draws:render.calls,triangles:render.triangles,
       rackAngle:rack.angle,rackRate:rack.rate,

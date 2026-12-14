@@ -1,3 +1,23 @@
+// A shared compositor keeps video framing, live gauges and photographs aligned.
+export function drawMedia(ctx,canvas,dash,stamp=false){
+  const width=ctx.canvas.width,height=ctx.canvas.height
+  const factor=Math.max(width/canvas.width,height/canvas.height)
+  const w=canvas.width*factor,h=canvas.height*factor
+  const x=(width-w)*.5,y=(height-h)*.5
+  ctx.drawImage(canvas,x,y,w,h)
+  if(dash&&!dash.hidden)ctx.drawImage(dash,x,y,w,h)
+  if(!stamp)return
+  ctx.save()
+  const size=Math.round(Math.min(width,height)*.044)
+  ctx.font='italic 900 '+size+'px Arial, sans-serif'
+  ctx.textAlign='right'
+  ctx.fillStyle='rgba(255,255,255,.82)'
+  ctx.shadowColor='#210937'
+  ctx.shadowBlur=6
+  ctx.fillText('HIGHWAY',width*.96,height*.94)
+  ctx.restore()
+}
+
 // Capture the frame in the same task as the WebGL draw. The live renderer
 // can discard its back buffer normally between draws.
 export function snapshot(canvas,dash,ratio=0,stamp=false){
@@ -8,18 +28,7 @@ export function snapshot(canvas,dash,ratio=0,stamp=false){
   copy.width=width
   copy.height=height
   const ctx=copy.getContext('2d',{alpha:false})
-  ctx.drawImage(canvas,(width-w)/2,(height-h)/2)
-  if(dash&&!dash.hidden)ctx.drawImage(dash,(width-w)/2,(height-h)/2,w,h)
-  if(stamp){
-    ctx.save()
-    ctx.font='italic 900 '+Math.round(Math.min(width,height)*.044)+'px Arial, sans-serif'
-    ctx.textAlign='right'
-    ctx.fillStyle='rgba(255,255,255,.82)'
-    ctx.shadowColor='#210937'
-    ctx.shadowBlur=6
-    ctx.fillText('HIGHWAY',width*.96,height*.94)
-    ctx.restore()
-  }
+  drawMedia(ctx,canvas,dash,stamp)
   return new Promise((resolve,reject)=>copy.toBlob(blob=>{
     copy.width=copy.height=1
     if(blob)resolve(blob)

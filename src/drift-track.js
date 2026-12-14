@@ -34,18 +34,19 @@ export function driftRibbon(template,n,rows){
   const vertices=template.slice()
   const lateral=new Float32Array(rows*4)
   const origin=16
-  let station=0, angle=0
-  function update(s){
+  let station=0, angle=0, direction=1
+  function update(s,course,rear=false){
+    direction=rear?-1:1
     station=s
     angle=headingAt(s)
     for(const sign of [-1,1]){
       let x=0,z=0
       for(let row=origin;row>=0&&row<rows;row+=sign){
-        const d=(row-origin)*2
+        const d=(row-origin)*2*direction
         if(d){
-          const mid=headingAt(s+d-sign)-angle
-          x+=2*sign*Math.sin(mid)
-          z-=2*sign*Math.cos(mid)
+          const mid=headingAt(s+d-sign*direction)-angle
+          x+=2*sign*direction*Math.sin(mid)
+          z-=2*sign*direction*Math.cos(mid)
         }
         const phi=headingAt(s+d)-angle
         const c=Math.cos(phi),a=Math.sin(phi)
@@ -62,7 +63,7 @@ export function driftRibbon(template,n,rows){
     }
   }
   function at(d,x,out){
-    const row=origin+d*.5
+    const row=origin+d*direction*.5
     const a=Math.max(0,Math.min(rows-2,Math.floor(row)))
     const i=4*a,t=row-a
     const c=lateral[i+2]+t*(lateral[i+6]-lateral[i+2])

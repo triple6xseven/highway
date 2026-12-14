@@ -304,7 +304,7 @@ export function surface(scene,wasm){
     u.lapPosition.value=s%(course?.length??1680)
     if(course&&!mountain)mountain=mountainRibbon(data,n,rows)
     active=course?mountain:track
-    if(drift)active.update(s,course)
+    if(drift)active.update(s,course,rear)
     else wasm.update(s,seed,Number(rear))
     if(arcade)eightLanes(s)
     strip.array=drift?active.vertices:arcade?wide:data

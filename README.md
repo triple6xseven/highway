@@ -146,6 +146,14 @@ Choose **Online → Rules → Tandem**. Tap **Lead** to swap jobs. Lead sets the
 
 See [the track and input verification notes](docs/TOUGE.md) for the geometry, course rules and test instructions.
 
+## Instant replay
+
+Open **Pause → Replay** or use Replay after a run. Revisit jumps, near misses and slides from eight camera angles. Drag the timeline, tap a highlight or switch to half or quarter speed. Tap the picture to hide the controls. On a keyboard use **C** for camera, **H** for controls, **Space** for play, arrows to seek and **Esc** to return.
+
+**Export** frames a photo or clip for a phone, landscape video or your screen. **Copy route** shares a link such as [Signal slalom](https://triple6xseven.github.io/highway/#ride/city/slalom). Video and sound depend on browser support. Use a photo or native screen recording when Record is unavailable. The [replay guide](docs/REPLAY-SYSTEM.md) explains the 30-second buffer, framing, sound and privacy.
+
+![Midnight Touge in the instant replay timeline](docs/instant-replay.webp)
+
 ## Controls
 
 On a desktop with a keyboard and mouse, the chase view puts speed, gear, engine RPM and boost in a winged dial on the right. The shortcut strip shows the current mode's controls. Cockpit uses the instruments in the car. A touch on a hybrid screen brings the touch controls back.
@@ -185,7 +193,7 @@ Choose **Settings → View → Cockpit dashboard → Emerald** for green electro
 
 ## Progress and sound
 
-Solo runs save on pause and every eight seconds. Choose **Save & exit** and then **Continue** in the main menu. One run is stored per browser profile. Starting a fresh solo run or restarting replaces it. Online sessions and ghost sprints preserve the solo save. Driving assists start off after loading a save. Settings, garage choices, roster visibility, driver identity, friends, replays and records live in browser storage. Clearing site data removes them. Use the same browser profile to sync shared records on reconnect.
+Solo runs save on pause and every eight seconds. Choose **Save & exit** and then **Continue** in the main menu. One run is stored per browser profile. Starting a fresh solo run or restarting replaces it. Online sessions and ghost sprints preserve the solo save. Driving assists start off after loading a save. Settings, garage choices, roster visibility, driver identity, friends, saved challenge ghosts and records live in browser storage. Clearing site data removes them. Use the same browser profile to sync shared records on reconnect.
 
 Choose **Settings → Audio → Classic** for the original 100 BPM soundtrack or **Afterglow** for the newer 126 BPM mix. Both play through the same audio graph. **Mute all** keeps the saved levels. Open **Volume mixer** to set music, engine, tyres, wind and water, nitro, impacts and landings, chimes and horn independently. Set any slider to zero to silence it.
 

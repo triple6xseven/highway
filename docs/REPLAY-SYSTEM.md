@@ -1,0 +1,20 @@
+# Instant replay
+
+Open **Pause → Replay** after driving for half a second, or open Replay on a result screen. The timeline covers the last 30 seconds of driving. The first shot starts shortly before the highest-priority recent highlight. Tap its name to visit the other highlights, or drag the timeline to a specific frame.
+
+## Framing a shot
+
+- Tap the picture or press **H** to hide or restore the controls. Space plays or pauses. Left and Right seek one second. Escape returns to the previous panel.
+- The camera list and **C** cycle between chase, orbit, tracking, low road, front, trackside, rear and cockpit. Trackside holds a camera near the middle of a two-second section, then picks another point. Orbit turns around the car over time.
+- Tap **1×** for half or quarter speed. Open **Export** to pause, choose Screen, portrait 9:16 or landscape 16:9, and optionally add a small Highway mark. Changing format recomputes the projection and instrument layout.
+- **Photo** produces a JPEG. **Record** starts at the selected point and runs until Stop, the end of the replay or about 30 seconds of output. **Save** downloads the result. **Share** appears on devices that accept the file through the system share sheet. Save before closing Replay.
+- **Copy route** shares a game URL. Opening it highlights a ride in the menu. A city link also selects the recorded starting spot when the recipient taps the city preview. The fragment accepts known routes and stops only. It carries no contact data, session token, score, video or tuning.
+- When browser recording is unavailable, choose a photo or hide the controls and use the device screen recorder. Some browsers support photographs but cannot record a canvas stream with sound. The game checks support at runtime.
+
+## Data path
+
+The simulation samples its output every six ticks at 120 Hz. A fixed circular buffer holds 601 poses at 20 Hz, including both endpoints. The typed arrays allocate 2,079,460 bytes at the first drive. A separate bounded set holds 24 participant descriptions and 16 highlights. Sampled data includes controls, driver pose and dynamics, three other drivers, up to 72 traffic cars, nine ramps, weather time, camera and event state. Large road distances use 64-bit stations. Angles and both edges of the city use shortest-path interpolation. Warps cut to the next shot. This is a visual record, separate from the input-verified challenges.
+
+Playback uses its own car, traffic, weather and peer objects. It reads track geometry and runs the same renderer as live driving, without ticking the race, judging a score or forwarding input. The encoder receives only the completed WebGL image and cockpit layer. A temporary canvas caps output at a 1,280-pixel long edge and requests 30 frames per second. Browser encoding speed and hardware determine the actual cadence. A temporary Web Audio destination can mix the game's own audio without access to the microphone. The engine, atmosphere and music are synthesized during playback. They can differ from the original moment. Particles, changes in traffic visibility and short sounds can also vary.
+
+The buffer lives in memory for the current run. Closing Replay restores the live view. A new run or reload discards the old timeline. Video export requires a supported MediaRecorder, canvas stream and codec. Chromium on Windows produced WebM with VP8 and Opus. MP4 is probed where supported. Native iPhone and Android recording, sharing and sustained frame rates still require device verification.

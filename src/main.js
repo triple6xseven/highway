@@ -26,6 +26,8 @@ import { installHearts } from './hearts.js'
 import { Radio } from './audio.js'
 import { garage,models } from './garage.js'
 import { depthAt,worldAt,worldName,nextWorld,magicAt } from './districts.js'
+import {instantReplay} from './replay/ui.js'
+import {markRide} from './replay/route.js'
 import {setWeather,weatherName,skies} from './conditions.js'
 import { RimInput } from './rim-input.js'
 import { createInput } from './input.js'
@@ -128,6 +130,7 @@ const passMenu=()=>{race=new Race();flow=0;screenChange('touge')}
 const mountain=installTouge(saved,{launch:(event,direction,ghost)=>begin({slide:true,route:{event,direction,ghost}}),close:eventMenu,school:lessonsMenu,menu:passMenu,
   online(direction){toRoom();room.choose({length:-4,direction,challenge:true})}})
 const ghost=createGhost(saved,notify,trial)
+const replay=instantReplay(saved,()=>world,()=>{last=0;dirtyFrame=true},radio)
 const meet=installMeet({
   saved,notify,
   clear(){input.clear();showAssist(false)},
@@ -171,6 +174,7 @@ ghost.install()
 const presence=installPresence(friends,()=>saved.quickMode==='lan')
 presence.update(phase)
 const showNavigation=navigation(saved,save,presence)
+const linkedSpot=markRide()
 const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,
   park(){input.clear();setRear(false);showAssist(false)}
 })
@@ -390,6 +394,7 @@ function sync(){
   radio.set(!saved.muted&&saved.music,!saved.muted&&saved.effects)
 }
 function screenChange(next){
+  replay.show(next,race)
   cityMap.close()
   cityMap.clear()
   setRear(false)
@@ -510,7 +515,8 @@ function beginCity(match=null,open=null,start=null){
   cityMap.attach(race)
   combo=flow=splashUntil=0
   countdown=match&&!open?3:0
-  goSpot('glass')
+  const linked=(!open&&!match||open?.host&&open.instant)?linkedSpot():null
+  goSpot(linked||'glass')
   if(start)match.pair(race,start)
 }
 function quickDrive(mode){
@@ -905,6 +911,7 @@ window.addEventListener('keydown',e=>{
 })
 window.addEventListener('blur',()=>pause())
 function hide(){
+  if(replay.active)replay.close()
   pause()
   radio.suspend()
 }
@@ -956,8 +963,10 @@ function run(dt){
   const score=race.score
   const contactTime=match?.contact?performance.now():0
   for(let tick=0;tick<ticks&&p.alive;tick++){
+    const command=race.pass?passCommand(race,state):state
     if(match?.mountain)match.advance(race,state)
-    else race.step(step,race.pass?passCommand(race,state):state)
+    else race.step(step,command)
+    replay.tape.tick(race,command,flow,underwater(),saved.view)
     if(race.pass){
       stepPass(race)
       if(race.pass.finished){
@@ -1164,6 +1173,7 @@ function animate(now){
   const dt=Math.max(.0001,Math.min(.1,delta))
   last=now
   const resized=world.adapt(dt,playing())
+  if(replay.active){replay.draw(dt,resized);return}
   idleTime+=dt
   const showroom=phase==='menu'||phase==='garage'
   if(!resized&&!dirtyFrame&&!playing()&&(!showroom||idleTime<1/24-.001))return
@@ -1195,6 +1205,7 @@ async function start(){
   el('canvas').addEventListener('webglcontextlost',event=>{
     event.preventDefault()
     lost=true
+    if(replay.active)replay.close()
     room.standDown()
     pause()
     notify('Restoring graphics…',30000)
@@ -1212,7 +1223,7 @@ async function start(){
   el('start').disabled=false
   // Read-only counters for smoke tests and on-device diagnostics.
   window.highwayReport=()=>({...world.report(),phase,view:saved.view,motion,lost,
-    quickMode:saved.quickMode,lanFallback:!!race.lanFallback,
+    replay:replay.report(),quickMode:saved.quickMode,lanFallback:!!race.lanFallback,
     weather:race.weather?{...race.weather,fx:saved.rainFX}:{mode:'clear',grip:1,fx:saved.rainFX},
     handling:race.handling||'classic',selection:saved.handling,roomPhysics:activeRules()?.physics,ruleset:race.handling?rulesetFor(race):'classic',
     physics:telemetry(race.player),ticks:clock.ticks,interruptions:clock.interruptions,

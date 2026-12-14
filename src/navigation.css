@@ -32,6 +32,15 @@
 #destinations button span{font-size:clamp(11px,.83vw,14px);color:#e9dcff;font-weight:500;letter-spacing:0;margin-top:4px}
 #destinations button:hover::before{transform:scale(1.09)}
 #destinations button:hover{border-color:var(--mint)}
+#menu button.sharedRide,#eventList button.sharedRide{
+  border-color:#7dffe7;box-shadow:0 0 16px #2cf2e366,inset 0 0 11px #00f7d433
+}
+#destinations .sharedRide span{color:#7dffe7;font-weight:800}
+#destinations .sharedRide::after{
+  content:"SHARED";text-align:left;padding:7px 8px;color:#90ffec;letter-spacing:.08em;
+  font-size:10px;font-weight:900;text-shadow:0 1px 5px #090424;
+  background:linear-gradient(0deg,#0d0927 0%,#120728b8 25%,transparent 65%,#0d0927e0)
+}
 #destinations #arcade{--art:url('/ride-highway.webp')}
 #destinations #downhill{--art:url('/ride-touge.webp')}
 #destinations #city{--art:url('/ride-city.webp');border-color:#76fff9cc;box-shadow:0 1px 13px #47fff93b}

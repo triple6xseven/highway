@@ -1,0 +1,356 @@
+import {activities,wrap,angle} from '../city/atlas.js'
+import {versions} from '../physics/version.js'
+import {sampleWeather} from '../conditions.js'
+
+// Disposable visual samples. This is deliberately separate from a validated
+// competitive ghost. No method on a playback frame can send, score or save.
+export const replayVersion=1
+const sampleTicks=6,rate=120/sampleTicks,seconds=30
+const slots=seconds*rate+1
+const head=26,carFields=[
+  's','x','z','altitude','azimuth','yaw','heading','slip','v','vx','mx','mz',
+  'steer','brake','handbrake','boost','nitro','rpm','gear','roll','pitch','bank',
+  'airY','airV','airPitch','grade','strut','landings','impact','impactSpeed',
+  'invulnerable','tank','reverse','airborne','alive','hits','passes','closePasses',
+  'crestLoad','shift','flight','slipRate','recovery','landAt','flightLength'
+]
+const dataFields=['wheelAngle','frontWheel','rearWheel','yawRate','rpm','ax','ay']
+const width=carFields.length+dataFields.length+2,drivers=4
+const length=8,traffic=72,ramps=9
+const flowStart=head+drivers*width
+const rampStart=flowStart+length*traffic
+const stride=rampStart+ramps*5
+const codes=['','Air time','Close pass','Drift chain','Transition','Contact','Tandem','Finish','Recovery','New district','Speed trap','Nitro']
+const weights=[0,5,4,6,6,2,7,5,5,2,4,3]
+const bools=new Set(['reverse','airborne','alive'])
+const ints=new Set(['gear','landings','hits','passes','closePasses'])
+const angles=new Set(['azimuth','yaw','heading','slip'])
+const mix=(a,b,t)=>a+(b-a)*t
+const unit=(v)=>Number.isFinite(v)?v:0
+const pool=(n,fn)=>Array.from({length:n},fn)
+const stops=new Map(activities.map((spot,i)=>[spot.id,i]))
+const inputFields=['steer','throttle','brake','handbrake','nitro']
+const peers=()=>({remote:{},friend:null,gap:0,lastReceived:0,previous:true})
+const mod=(n)=>((n%slots)+slots)%slots
+const direction=(a,b,t)=>angle(a+angle(b-a)*t)
+function paintCar(dst,i,p,ref){
+  dst[i++]=ref
+  for(const key of carFields){
+    const val=key==='alive'?p.alive!==false:p[key]
+    dst[i++]=typeof val==='boolean'?+val:unit(val)
+  }
+  dst[i++]=p.dynamics?1:0
+  for(const key of dataFields)dst[i++]=unit(p.dynamics?.[key])
+}
+function readCar(data,a,b,t,car,city){
+  if(data[a]!==data[b]||Math.abs(data[a+1]-data[b+1])>32)t=0
+  a++;b++
+  for(const name of carFields){
+    const u=data[a++],v=data[b++]
+    car[name]=bools.has(name)?!!u:ints.has(name)?u:angles.has(name)?direction(u,v,t):
+      city&&(name==='x'||name==='z')?wrap(u+wrap(v-u)*t):mix(u,v,t)
+  }
+  if(data[a++]){
+    b++
+    car.dynamics??={}
+    for(const k of dataFields)car.dynamics[k]=mix(data[a++],data[b++],t)
+  }else car.dynamics=null
+  return car
+}
+function baseScene(game){
+  // Keep the vehicle registry and track definition read-only. Renderers need
+  // the mode identity but must not receive the simulation or its arrays.
+  const scene={
+    city:!!game.city,setup:game.setup,course:game.course,seed:game.seed,roads:!!game.roads,
+    duel:!!game.duel,trial:!!game.trial,bestChain:game.bestChain,player:{variant:game.player.variant},
+    lesson:!!game.lesson,trialRoute:game.course?.direction===-1||game.pass?.event&&game.pass.event!=='practice',
+    traffic:[],ramps:[],bots:[],match:null,ghost:null,warps:0,cinematic:true,
+    controls:{},weather:game.weather?{...game.weather}:null
+  }
+  scene.freeway=!game.city&&'prisms' in game
+  return scene
+}
+
+export class ReplayTape{
+  data=null
+  stations=null
+  drivers=[]
+  constructor(){this.clear()}
+  clear(){
+    this.size=this.next=this.ticks=this.elapsed=0
+    this.owner=this.scene=null
+    this.drivers.length=0
+    this.highlights=[]
+    this.generation=0
+    this.cursor=-1
+  }
+  get duration(){return Math.max(0,(this.size-1)/rate)}
+  get bytes(){return this.data?this.data.byteLength+this.stations.byteLength:0}
+  offset(index){return mod(this.next-this.size+index)}
+  begin(game){
+    this.clear()
+    this.data??=new Float32Array(stride*slots)
+    this.stations??=new Float64Array(slots)
+    this.owner=game
+    this.scene=baseScene(game)
+    this.scene.anchor={}
+    this.cars=pool(traffic,()=>({}))
+    this.jumps=pool(ramps,()=>({}))
+    this.bots=pool(3,()=>({}))
+    this.peers=pool(3,peers)
+    this.rivals={...this.peers[0],extras:[],drivers:[],rules:{length:0}}
+    this.rivals.drivers.push(this.rivals)
+    this.peers[0]=this.rivals
+    const p=game.player
+    this.hits=p.hits||0
+    this.jumpsMade=p.landings||0
+    this.misses=p.closePasses||0
+    this.links=game.switches||0
+    this.area=game.district
+    this.warps=game.warps||0
+    this.sustained=0
+    this.sliding=false
+    this.boosting=false
+    this.team=false
+    this.recovery=0
+    this.result=null
+  }
+  referenceFor(friend){
+    if(!friend)return -1
+    let i=this.drivers.findIndex(d=>d.source===friend)
+    if(i>=0)return i+1
+    if(this.drivers.length===24)return 0
+    this.drivers.push({source:friend,copy:{nick:friend.nick,variant:friend.variant,paint:friend.paint,rim:friend.rim,stripe:friend.stripe,hero:friend.hero}})
+    return this.drivers.length
+  }
+  note(code,weight=weights[code]){
+    const at=this.elapsed
+    const previous=this.highlights.at(-1)
+    if(previous&&at-previous.at<1.6){
+      if(previous.weight>weight)return
+      this.highlights.pop()
+    }
+    if(this.highlights.length>=16)this.highlights.shift()
+    this.highlights.push({at,code,weight,title:codes[code]})
+  }
+  observe(g){
+    const p=g.player
+    if((g.warps||0)!==this.warps){
+      this.warps=g.warps||0
+      this.sliding=false
+      this.sustained=this.recovery=0
+      this.area=g.district
+    }
+    if(Math.max(p.hits||0,g.hits||0)>this.hits||p.alive===false){
+      this.note(5)
+      this.recovery=this.elapsed+1.55
+    }
+    if(this.recovery&&this.elapsed>=this.recovery){
+      if(p.v>12&&Math.abs(p.slip||0)<.24)this.note(8)
+      this.recovery=0
+    }
+    if(p.landings>this.jumpsMade)this.note(1,5+Math.min(3,p.flight||0))
+    if(p.closePasses>this.misses)this.note(2)
+    if(g.switches>this.links)this.note(4)
+    if(g.district!==this.area&&this.area!==undefined)this.note(9)
+    if(g.events?.result!==this.result&&g.events?.result?.local&&g.events.result.kind==='radar')this.note(10)
+    if(p.nitro>.72&&!this.boosting)this.note(11)
+    this.boosting=p.nitro>.42
+    const slide=Math.abs(p.slip||0)>.19&&p.v>11&&!p.airborne&&p.impact<.15
+    if(slide){
+      if(!this.sliding)this.sustained=this.elapsed
+      if(this.elapsed-this.sustained>1.3){this.note(3);this.sustained=this.elapsed+2}
+    }
+    this.sliding=slide
+    const pair=g.match?.tandem&&g.match.team?.score>0&&slide
+    if(pair&&!this.team)this.note(6)
+    this.team=!!pair
+    this.hits=Math.max(p.hits||0,g.hits||0)
+    this.misses=p.closePasses||0
+    this.jumpsMade=p.landings||0
+    this.links=g.switches||0
+    this.area=g.district
+    this.result=g.events?.result??null
+  }
+  tick(game,input,flow=0,abyss=false,view='chase'){
+    if(this.owner!==game)this.begin(game)
+    if(this.ticks++%sampleTicks!==0&&game.player.alive!==false)return
+    this.elapsed=Math.ceil((this.ticks-1)/sampleTicks)/rate
+    const src=this.data,i=this.next*stride,p=game.player
+    const others=game.match??game.ghost
+    this.observe(game)
+    while(this.highlights[0]?.at<this.elapsed-seconds)this.highlights.shift()
+    this.stations[this.next]=p.s||0
+    src[i]=game.time
+    src[i+1]=game.warps||0
+    src[i+2]=flow
+    src[i+3]=abyss==='crown'?2:Number(!!abyss)
+    src[i+4]=game.score||0
+    src[i+5]=game.hits||0
+    src[i+6]=game.district||0
+    src[i+7]=game.weather?.offset||0
+    src[i+8]=game.ghost?2:game.match?1:0
+    src[i+9]=others?.rules?.length??0
+    src[i+10]=view==='cockpit'?1:0
+    src[i+11]=+!!game.lookBack
+    src[i+12]=game.chain||0
+    const flick=game.bestChain!=null&&input?.handbrake==null
+    src[i+13]=unit(input?.steer)
+    src[i+14]=Number(input?.throttle??input?.boost)||0
+    src[i+15]=Number(input?.brake)||0
+    src[i+16]=Number(flick?input?.nitro:input?.handbrake)||0
+    src[i+17]=+!!(!flick&&input?.nitro)
+    paintCar(src,i+head,p,1)
+    for(let n=0;n<3;n++){
+      const other=n?others?.extras?.[n-1]:others
+      const car=others?other?.remote:game.bots[n]
+      const ref=car&&(!game.city||other.previous&&performance.now()-other.lastReceived<1700)?
+        this.referenceFor(other?.friend):0
+      const slot=i+head+(n+1)*width
+      if(ref)paintCar(src,slot,car,ref)
+      else src[slot]=0
+    }
+    const rear=game.lookBack&&game.rearTraffic?game.rearTraffic:null
+    const count=Math.min(traffic,game.traffic.length+(rear?.length??0))
+    src[i+18]=count
+    for(let n=0;n<count;n++){
+      const c=n<game.traffic.length?game.traffic[n]:rear[n-game.traffic.length]
+      const j=i+flowStart+length*n
+      src[j]=c.id
+      src[j+1]=c.s-p.s
+      src[j+2]=c.x
+      src[j+3]=c.yaw||0
+      src[j+4]=c.brake||0
+      src[j+5]=c.airY||0
+      src[j+6]=c.airPitch||0
+      src[j+7]=c.alive===false?-2:c.lane??-1
+    }
+    const lips=Math.min(ramps,game.ramps.length)
+    src[i+19]=lips
+    src[i+20]=game.events?.enabled?1:0
+    src[i+21]=game.events?.seeds||0
+    src[i+22]=game.events?.seals||0
+    src[i+23]=game.multiplier||1
+    src[i+24]=game.judge?.angle||0
+    src[i+25]=game.city?stops.get(game.lastStop)??-1:-1
+    for(let n=0;n<lips;n++){
+      const c=game.ramps[n],j=i+rampStart+5*n
+      src[j]=c.s-p.s
+      src[j+1]=c.x
+      src[j+2]=c.length
+      src[j+3]=c.height
+      src[j+4]=Number(!!c.truck)
+    }
+    this.next=(this.next+1)%slots
+    this.size=Math.min(slots,this.size+1)
+  }
+  read(time,cut=false){
+    if(!this.size)return null
+    const f=Math.min(Math.max(0,time*rate),this.size-1)
+    const n=Math.floor(f),index=this.offset(n),next=this.offset(Math.min(this.size-1,n+1))
+    const a=index*stride,b=next*stride,data=this.data,g=this.scene
+    const t=data[a+1]!==data[b+1]?0:f-n
+    if(cut||this.cursor<0||this.cursor>time||Math.abs(this.cursor-time)>.28)this.generation++
+    this.cursor=time
+    // Lock a roadside camera to the middle of a short continuous shot.
+    // Re-select the anchor on a warp, never interpolate through the map.
+    const middle=Math.floor(f/40)*40+20
+    let site=this.offset(Math.min(this.size-1,middle))
+    if(data[site*stride+1]!==data[a+1])site=index
+    const location=site*stride+head+1
+    const anchor=g.anchor
+    anchor.s=this.stations[site]
+    anchor.x=data[location+1]
+    anchor.z=data[location+2]
+    anchor.altitude=data[location+3]
+    anchor.azimuth=data[location+4]
+    g.presentAt=time
+    g.time=mix(data[a],data[b],t)
+    g.warps=this.generation*1000000+data[a+1]
+    g.flow=mix(data[a+2],data[b+2],t)
+    g.abyss=data[a+3]===2?'crown':!!data[a+3]
+    g.score=data[a+4]
+    g.hits=data[a+5]
+    g.district=data[a+6]
+    if(g.weather){
+      g.weather.offset=data[a+7]
+      sampleWeather(g.weather,g.time)
+    }
+    const p=readCar(data,a+head,b+head,t,g.player,g.city)
+    p.s=mix(this.stations[index],this.stations[next],t)
+    g.view=data[a+10]?'cockpit':'chase'
+    g.lookBack=!!data[a+11]
+    g.chain=data[a+12]
+    g.multiplier=data[a+23]
+    for(let i=0;i<inputFields.length;i++)g.controls[inputFields[i]]=data[a+13+i]
+    const group=this.rivals
+    group.rules.length=data[a+9]
+    group.drivers.length=group.extras.length=g.bots.length=0
+    g.match=g.ghost=null
+    for(let i=0;i<3;i++){
+      const k=head+(i+1)*width
+      const ref=data[a+k]
+      if(ref<0){
+        g.bots.push(readCar(data,a+k,b+k,t,this.bots[i],false))
+      }else if(ref){
+        const driver=this.peers[group.drivers.length]
+        driver.friend=this.drivers[ref-1].copy
+        const remote=readCar(data,a+k,b+k,t,driver.remote,g.city)
+        group.drivers.push(driver)
+        if(driver!==group)group.extras.push(driver)
+        if(g.city){
+          driver.gap=Math.hypot(wrap(remote.x-p.x),wrap(remote.z-p.z))
+          driver.lastReceived=performance.now()
+        }
+      }
+    }
+    if(group.drivers.length){
+      if(data[a+8]===2)g.ghost=group
+      else g.match=group
+    }
+    const cars=data[a+18]
+    g.traffic.length=cars
+    for(let i=0;i<cars;i++){
+      const o=this.cars[i]
+      const u=a+flowStart+i*length,v=b+flowStart+i*length
+      const k=i<data[b+18]&&data[u]===data[v]&&Math.abs(data[v+1]-data[u+1])<19?t:0
+      o.id=data[u]
+      o.s=p.s+mix(data[u+1],data[v+1],k)
+      o.x=mix(data[u+2],data[v+2],k)
+      o.yaw=mix(data[u+3],data[v+3],k)
+      o.brake=mix(data[u+4],data[v+4],k)
+      o.airY=mix(data[u+5],data[v+5],k)
+      o.airPitch=mix(data[u+6],data[v+6],k)
+      o.lane=data[u+7]
+      o.alive=o.lane!==-2
+      g.traffic[i]=o
+    }
+    g.ramps.length=data[a+19]
+    for(let i=0;i<g.ramps.length;i++){
+      const u=a+rampStart+i*5,v=b+rampStart+i*5,o=this.jumps[i]
+      const same=i<data[b+19]&&Math.abs(data[v]-data[u])<18&&data[u+1]===data[v+1]
+      o.s=same?p.s+mix(data[u],data[v],t):this.stations[index]+data[u]
+      o.x=data[u+1]
+      o.length=data[u+2]
+      o.height=data[u+3]
+      o.truck=!!data[u+4]
+      g.ramps[i]=o
+    }
+    if(g.city){
+      g.events??={pulses:new Float32Array(64).fill(-100),focus:()=>null}
+      g.lastStop=activities[data[a+25]]?.id
+      g.events.enabled=!!data[a+20]
+      g.events.seeds=data[a+21]
+      g.events.seals=data[a+22]
+    }
+    return g
+  }
+  marks(){
+    const t0=this.elapsed-this.duration
+    return this.highlights.filter(hit=>hit.at>=t0).map(hit=>({...hit,at:hit.at-t0}))
+  }
+  report(){
+    return {version:replayVersion,physics:versions.physics,samples:this.size,seconds:this.duration,bytes:this.bytes,
+      highlights:this.marks()}
+  }
+}

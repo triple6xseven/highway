@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {positionShot} from '../replay/cameras.js'
 import {opacityAt} from '../visibility.js'
 import {makeAtmosphere} from './air.js'
 import {makeMarkers} from './markers.js'
@@ -73,7 +74,7 @@ export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm,rain){
     u.lift.value=p.airY
     u.carEye.value.set(p.brake,0,0)
     rack.update(p,dt,reset,reduced,g.time,g.setup.radius)
-    hero.visible=!fp
+    hero.visible=!fp&&g.shot!=='rear'
     hero.children[0].position.y=.347
     hero.position.set(p.x,p.altitude+p.strut,p.z)
     hero.rotation.set(p.airPitch,-p.azimuth,p.bank,'YXZ')
@@ -111,6 +112,7 @@ export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm,rain){
       camera.lookAt(target)
       camera.rotateZ(p.roll*comfort*.34)
     }
+    if(g.cinematic)positionShot(camera,g)
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
@@ -121,7 +123,7 @@ export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm,rain){
     palms(p,frustum,eco)
     ground(p,frustum)
     markers(g,frustum,eco,reduced)
-    jets.update(hero,p,dt,fp,reduced,false,eco,u.submerged.value)
+    jets.update(hero,p,dt,fp||g.shot==='rear',reduced,false,eco,u.submerged.value)
     lens.draw(scene,camera,eco?0:comfort*(.25*drive+.75*push))
     if(fp){
       if(dash.hidden)cockpit.resize(w,h,devicePixelRatio,quality)

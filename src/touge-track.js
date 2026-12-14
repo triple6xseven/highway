@@ -123,7 +123,7 @@ export function mountainRibbon(template,n,rows) {
     pos.y-=origin.y
     pos.z=dz*c-dx*b
   }
-  function update(s,route){
+  function update(s,route,rear=false){
     course=route
     station=s
     theta=course.heading(s)
@@ -131,7 +131,7 @@ export function mountainRibbon(template,n,rows) {
     b=Math.sin(theta)
     routePoint(course.station(s),0,origin)
     for(let row=0;row<rows;row++){
-      const d=(row-16)*2
+      const d=(row-16)*(rear?-2:2)
       local(d,0)
       const yaw=course.heading(s+d)-theta,co=Math.cos(yaw),sn=Math.sin(yaw)
       for(let i=5*row*n;i<5*(row+1)*n;i+=5){

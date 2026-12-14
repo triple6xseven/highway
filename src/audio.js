@@ -246,6 +246,24 @@ export class Radio {
     }
   }
 
+  // Duplicate the two final game outputs only while encoding a replay.
+  // No microphone, speaker-loopback permission or live capture is required.
+  clipAudio(){
+    if(!this.g||(!this.music&&!this.sfx)||!this.ctx?.createMediaStreamDestination)return null
+    const {dry,water}=this.g
+    const dest=this.ctx.createMediaStreamDestination()
+    const close=()=>{
+      try{water.disconnect(dest)}catch{}
+      try{dry.disconnect(dest)}catch{}
+      for(const track of dest.stream.getTracks())track.stop()
+    }
+    try{
+      dry.connect(dest)
+      water.connect(dest)
+      return {track:dest.stream.getAudioTracks()[0],close}
+    }catch{close();return null}
+  }
+
   volumes={}
   setMix(volumes){
     this.volumes=volumes
