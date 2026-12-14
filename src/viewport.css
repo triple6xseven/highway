@@ -27,3 +27,75 @@ html, body, #veil, #workshop { touch-action:pan-y }
   user-select:text;
   touch-action:pan-x pan-y;
 }
+
+/* Edge-to-edge scenery. Keep all touch targets inside the safe rectangle. */
+html.installed :is(#canvas,#dash,#hud,#veil,#menu,#garage){
+  height:var(--stageHeight,100%);bottom:auto
+}
+html.installed #hud,html.installed{
+  --t:max(12px,calc(env(safe-area-inset-top) + 7px));
+  --b:max(16px,calc(env(safe-area-inset-bottom) + 9px))
+}
+html.installed #hud{
+  --l:max(12px,calc(env(safe-area-inset-left) + 10px));
+  --r:max(12px,calc(env(safe-area-inset-right) + 10px))
+}
+@media(orientation:portrait){
+  html.installed.edgePhone,html.installed.edgePhone #hud{
+    --t:max(53px,calc(env(safe-area-inset-top) + 7px));
+    --b:max(43px,calc(env(safe-area-inset-bottom) + 9px))
+  }
+  html.installed #hud{--r:3.75vw;--l:3.75vw}
+  html.installed #hud :is(.tools,#arrows,#pedals){gap:clamp(7px,2vw,10px)}
+  html.installed #menu>header{left:var(--l);right:var(--l)}
+  html.installed #menu #grid{bottom:var(--b)}
+  html.installed #hud.city #cityStop{
+    padding:6px 12px;max-width:calc(100% - var(--l) - var(--r) - 155px);
+    min-height:44px;font-size:clamp(13px,3.8vw,16px)
+  }
+  html.installed #hud.city #cityStop small{font-size:clamp(9px,2.38vw,10px);letter-spacing:.065em}
+  html.installed #hud .round{background:linear-gradient(160deg,#32204be0,#100928ed)}
+  html.installed #hud.analog:not([data-control=thumb]){--btnW:clamp(79px,20.2vw,100px)}
+  html.installed #hud :is(#pedals,#arrows) button{font-size:clamp(11px,3vw,14px)}
+  html.installed #hud #speed b{font-size:clamp(26px,7vw,34px)}
+  html.installed #hud #rearLabel{top:calc(var(--t) + 116px)}
+}
+@media(orientation:landscape){
+  html.installed.edgePhone,html.installed.edgePhone #hud{
+    --l:max(50px,calc(env(safe-area-inset-left) + 7px));
+    --r:max(50px,calc(env(safe-area-inset-right) + 7px));
+    --b:max(25px,calc(env(safe-area-inset-bottom) + 7px))
+  }
+}
+
+@media(orientation:portrait) and (max-width:670px){
+  #hud.arcade:has(#rideSocial:not([hidden])) {
+    --rideY:calc(var(--t) + 53px);
+    --meetY:calc(var(--rideY) + 55px)
+  }
+  #hud.arcade:has(#rideSocial:not([hidden])):has(#warp:not([hidden])){
+    --rideY:calc(var(--t) + 106px)
+  }
+  #hud.arcade:not(.duel):has(#rideSocial:not([hidden])) #rideSocial,
+  #hud.arcade:has(#rideSocial:not([hidden])) #rideSocial{top:var(--rideY)}
+  #hud.arcade:has(#rideSocial:not([hidden])) #meet,
+  #hud.arcade:has(#rideSocial:not([hidden])):has(#warp:not([hidden])) #meet{
+    right:var(--r);top:var(--meetY);height:44px
+  }
+  #hud.arcade:has(#rideSocial:not([hidden])):has(#meet:not([hidden])) #hint{
+    top:calc(var(--meetY) + 53px);font-size:13px
+  }
+  #hud.arcade:has(#rideSocial:not([hidden])) #flow{
+    right:var(--r);left:auto;top:var(--meetY);transform:none;font-size:15px
+  }
+  #hud.arcade:has(#rideSocial:not([hidden])):has(#meet:not([hidden])) #flow{visibility:hidden}
+  #hud.passRoad.slide:has(#rideSocial:not([hidden])) #passGuide{top:calc(var(--t) + 181px)}
+  #hud:not([hidden]) ~ #notice{bottom:calc(var(--b) + clamp(148px,23vh,208px));font-size:13px}
+  #hud:not([hidden]):has(#ridePing:not([hidden])) ~ #fps{
+    top:auto!important;bottom:calc(var(--b) + 57px);right:50%;transform:translateX(50%);
+    padding:3px 6px;font-size:10px
+  }
+}
+@media (orientation:landscape) and (max-height:520px){
+  #hud:not([hidden]) ~ #notice{bottom:calc(var(--b) + 74px);max-width:42vw;font-size:12px;padding:5px 8px}
+}

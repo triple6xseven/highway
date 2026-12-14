@@ -35,7 +35,28 @@ function shortcut(event){
   if(['+','=','-','_'].includes(event.key)||['Equal','Minus','NumpadAdd','NumpadSubtract'].includes(event.code))prevent(event)
 }
 
+// Some Home Screen windows report a layout viewport ending just above the
+// home indicator even with viewport-fit=cover. Extend only a matching phone
+// screen, never a keyboard, split view, embedded browser or desktop window.
+function fitPhone(){
+  const root=document.documentElement
+  const app=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches
+  root.classList.toggle('installed',app)
+  if(!app)return
+  const portrait=innerWidth<innerHeight
+  const sw=portrait?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height)
+  const sh=portrait?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height)
+  const iphone=navigator.standalone===true&&/iPhone/.test(navigator.userAgent)&&Math.abs(sw-innerWidth)<=2
+  const full=iphone&&sh>=innerHeight&&sh-innerHeight<=63
+  root.classList.toggle('edgePhone',full&&Math.max(sw,sh)/Math.min(sw,sh)>2)
+  root.style.setProperty('--stageHeight',(full?sh:innerHeight)+'px')
+}
+
 export function installViewport(){
+  fitPhone()
+  window.addEventListener('resize',fitPhone)
+  window.addEventListener('pageshow',fitPhone)
+  matchMedia('(display-mode: standalone)').addEventListener?.('change',fitPhone)
   const options={capture:true,passive:false}
   window.addEventListener('gesturestart',prevent,options)
   window.addEventListener('gesturechange',prevent,options)

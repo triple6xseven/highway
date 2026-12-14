@@ -159,24 +159,29 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
   const pings=new Map(),badge=get('ridePing')
   let nextLag=0
   function lag(){
-    if(!peer||!friend)return null
+    if(!peer||!friend)return open?.host?peer?.hubPing??null:null
     if(!host||!peer.multi)return rtt>0?Math.round(rtt):null
     let worst=0
     for(const seat of peer.seats)worst=Math.max(worst,pings.get(seat)||0)
     return worst?Math.round(worst):null
   }
   function drawPing(enabled){
-    const show=!!(enabled&&peer?.connected&&friend)
+    const show=!!(enabled&&peer&&(open||peer.connected&&friend))
     if(badge.hidden===show)badge.hidden=!show
     if(!show)return
     const now=performance.now()
     if(now<nextLag)return
     nextLag=now+350
-    const ms=lag(),lost=now-lastRx>6000
+    const social=get('rideSocial')
+    const parent=open&&!social.hidden?social:get('hud')
+    if(badge.parentElement!==parent)parent.append(badge)
+    const ms=lag(),lost=!!friend&&now-lastRx>6000
     badge.dataset.quality=lost||ms>175?'bad':ms>85?'fair':'good'
     badge.querySelector('b').textContent=lost?'…':ms===null?'—':Math.max(1,ms)+' ms'
-    const path=peer.path
-    badge.querySelector('small').textContent=host&&peer.multi&&peer.seats.length>1?'MAX':path==='bridge'?world()?'GLOBAL':'BRIDGE':method==='lan'?'LAN':'P2P'
+    badge.querySelector('small').textContent=!friend?(peer.hasHub?'Hub':'Wait'):
+      host&&peer.multi&&peer.seats.length>1?'Max':host?'Peer':'Host'
+    badge.title=lost?'Connection interrupted':!friend?peer.hasHub?'Room server round trip':'Waiting for another driver':
+      host&&peer.multi&&peer.seats.length>1?'Slowest driver round trip':peer.path==='bridge'?'Player round trip via bridge':'Direct player round trip'
   }
   let revision=0,pending=null,lastRx=0,alarm
   const send=message=>peer?.send(message)===true
@@ -905,7 +910,7 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
       rules=matchRules(instant?quickRules(saved,free):{...(keeping?rules:{abyss:saved.abyss}),length:free,challenge:false,direction:1,physics,weather:keeping&&freeHandling(free)?rules.weather:saved.weather})
       open={id:random(),rules,host:true,instant}
     }else waitForLan('Creating room…',world()?'Opening your Global room…':'Looking for both Wi-Fi routers.')
-    const ready=()=>open?notify(network()+' open · One guest can join now'):
+    const ready=()=>open?drawPing(true):
       waitForLan('Room open','Choose '+network()+', open Online and tap '+me().nick+'.')
     peer=makeLink(LanLink,{
       group:saved[groupKey()],world:world(),
@@ -1066,6 +1071,7 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
     },
     drawPing,
     get ping(){return lag()},
+    get pingTarget(){return !peer?'':!friend?open?.host&&peer.hasHub?'hub':'':host&&peer.multi&&peer.seats.length>1?'max':host?'peer':'host'},
     get paired(){return !!friend},
     get path(){return peer?.path||''},
     get match(){return match},
@@ -1098,6 +1104,8 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
     },
     leave,
     driveVisible(visible){
+      nextLag=0
+      if(!visible)badge.hidden=true
       if(!open)return
       if(visible)social.show(friend?.nick,host,world())
       else social.hide()

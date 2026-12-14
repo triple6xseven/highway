@@ -204,7 +204,8 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   let filmFormat=0
   function resize(){
     const x=filmFormat?filmFormat>1?1024:576:innerWidth
-    const y=filmFormat?filmFormat>1?576:1024:innerHeight
+    const stage=document.documentElement.classList.contains('installed')?canvas.clientHeight||innerHeight:innerHeight
+    const y=filmFormat?filmFormat>1?576:1024:stage
     if(w===x&&h===y)return
     w=Math.max(1,x)
     h=Math.max(1,y)

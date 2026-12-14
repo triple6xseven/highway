@@ -1129,7 +1129,7 @@ function hud(){
   const p=race.player
   const match=race.match,slide=drift(),wide=arcade()
   const accent=race.city?zones[race.district].color:race.course?'#ff8daa':zone==='crown'?'#86b4ff':'#76fff0'
-  room.drawPing(!!match)
+  room.drawPing(!!match||!!race.openLAN)
   pcHud(race,slide,wide,assisted,accent,saved.smooth)
   meet.update(race,wide&&!race.trial&&!countdown)
   if(race.lesson)academy.render(race,control()==='thumb'&&saved.analog.driftPull)
@@ -1282,7 +1282,7 @@ async function start(){
   // Read-only counters for smoke tests and on-device diagnostics.
   window.highwayReport=()=>({...world.report(),...stats.report(),phase,view:saved.view,motion,lost,
     activeTraffic:race.traffic?.length||0,
-    replay:replay.report(),quickMode:saved.quickMode,networkPath:room.path,ping:room.ping,customGroup:!!(saved.quickMode==='global'?saved.globalGroup:saved.lanGroup),lanFallback:!!race.lanFallback,
+    replay:replay.report(),quickMode:saved.quickMode,networkPath:room.path,ping:room.ping,pingTarget:room.pingTarget,customGroup:!!(saved.quickMode==='global'?saved.globalGroup:saved.lanGroup),lanFallback:!!race.lanFallback,
     weather:race.weather?{...race.weather,fx:saved.rainFX}:{mode:'clear',grip:1,fx:saved.rainFX},
     handling:race.handling||'classic',selection:saved.handling,roomPhysics:activeRules()?.physics,ruleset:race.handling?rulesetFor(race):'classic',
     physics:telemetry(race.player),ticks:clock.ticks,interruptions:clock.interruptions,

@@ -39,7 +39,7 @@ Open **Online** on each device. Pick a nickname, hero and car. Your paint, rims 
 - **LAN** tries a direct connection first. If a second router or an isolated access point blocks the route, the game can use an encrypted online bridge.
 - **Global online** lists public rooms through the bridge. Anyone can join an open ride. To meet friends separately, open **Online → Use a shared group** and set the same unique 3–16 letter or digit name. Both LAN and Global have their own remembered group. A name is a discovery filter. Choose a manual room to approve guests.
 
-Start driving immediately. A matching driver can tap **Ride** to take the open seat. Tap **LAN** or **Global** in the ride to add each other, chat or challenge a friend. The small signal meter shows network round-trip time in milliseconds. **Leave ride** lets a guest go without stopping the host. **Lobby** keeps a pair connected to change rules.
+Start driving immediately. A matching driver can tap **Ride** to take the open seat. Tap **LAN** or **Global** in the ride to add each other, chat or challenge a friend. **Ping Hub** measures the room server while you are alone. Once someone joins, **Ping Host** or **Ping Peer** shows the actual round trip between players. **Ping Max** shows the slowest guest. A dash means no sample is available. **Leave ride** lets a guest go without stopping the host. **Lobby** keeps a pair connected to change rules.
 
 ![Four Global drivers in Chertogi Goroda with a live latency meter](docs/global-city.webp)
 

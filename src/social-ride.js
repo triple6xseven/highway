@@ -89,6 +89,8 @@ export function rideSession({send, friends, notify, challenge, changed, message,
 export function installSocialRide({send, friends, notify, challenge, lobby, leave}) {
   const button=document.createElement('button')
   button.id='rideSocial'
+  const label=document.createElement('span')
+  button.append(label)
   button.hidden=true
   button.setAttribute('aria-controls','ridePanel')
   document.getElementById('hud').append(button)
@@ -121,7 +123,7 @@ export function installSocialRide({send, friends, notify, challenge, lobby, leav
   function render() {
     const {pending}=session
     const attention=pending?.incoming || unread>0
-    button.textContent=network+' · '+(!nick?'Open':pending?.incoming?'Duel':unread||2)
+    label.textContent=network+' · '+(!nick?'Open':pending?.incoming?'Duel':unread||2)
     button.classList.toggle('live',attention)
     button.setAttribute('aria-expanded',String(!panel.hidden))
     get('rideChat').hidden=!friends.mutual

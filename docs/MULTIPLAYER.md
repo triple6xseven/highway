@@ -22,7 +22,7 @@ Choose **Solo**, **LAN** or **Global online** on the title screen. New profiles 
 
 **Privacy.** Anyone with the group name can discover matching rooms. Avoid passwords or personal details. Use manual admission to check names. Global uses WebSockets without exchanging WebRTC candidates with strangers. Internet availability, the bridge quota and the network's WebSocket policy can affect access.
 
-**Latency.** The in-game widget shows measured round-trip time to the host or guest. A host with several guests sees the highest sampled value marked MAX. BRIDGE means the local route needed help. GLOBAL indicates internet rooms. Colour changes above 85 and 175 ms. The number includes the browser's event handling. Short interruptions show an ellipsis.
+**Latency.** In an open ride, the signal meter shares the LAN or Global button. With no guest, Ping Hub measures the actual WebSocket heartbeat to the directory. A missing directory or a first packet still in flight leaves a dash. No simulated estimate is shown. On pairing, a three-second echo between players replaces the server reading. The target becomes Host or Peer. A host with several guests sees the highest sample marked Max. Colour changes above 85 and 175 ms. The number includes browser event handling. Short interruptions show an ellipsis. Inspect `highwayReport().pingTarget` and `networkPath` for details.
 
 For a custom open ride, go to **Online → Rules**, select the format and tap **Open … now**. For manual admission or groups of up to four, choose **Create LAN** or **Create room**. Edit your nickname in the first field. Tap the car beside it to change the hero and garage setup.
 

@@ -25,6 +25,8 @@ export class LanLink extends QuickLink {
     this.seat=0
   }
   get primary(){return this.party.primary}
+  get hubPing(){return this.peer?.bridge?.hubPing??null}
+  get hasHub(){return !!this.peer?.bridge?.open}
   get path(){return this.connections.get(this.link?.peer)?.path||''}
   get seats(){return this.party.seats}
   sendTo(seat,message){

@@ -130,8 +130,8 @@ export class Bridge extends Events{
     const socket=this.socket=new WebSocket(url)
     this.pulse=setInterval(()=>{
       if(Date.now()-this.reply>56000||socket.readyState!==1){this.fail('timeout');return}
-      socket.send('?')
-    },21500)
+      this.probe()
+    },wire[0]==='r'?7600:21500)
     this.timeout=setTimeout(()=>this.fail('timeout'),8900)
     socket.onclose=socket.onerror=()=>this.fail('offline')
     socket.onmessage=({data})=>{
@@ -142,12 +142,32 @@ export class Bridge extends Events{
       if(data==='ready'){
         clearTimeout(this.timeout)
         this.open=true
+        if(wire[0]==='r')this.probe()
         this.emit('open',this.id)
         return
       }
-      if(!this.open||data==='!')return
+      if(!this.open)return
+      if(data==='!'){
+        const now=performance.now()
+        if(this.probing!==undefined&&now-this.probing<6000){
+          this.measured=now
+          this.delay=Math.max(1,Math.round(now-this.probing))
+        }
+        this.probing=undefined
+        return
+      }
       try{this.route(JSON.parse(data))}catch{this.fail('protocol')}
     }
+  }
+  // The directory answers heartbeats without waking the room. Keep this
+  // measurement separate from actual peer RTT and the driving clock.
+  probe(){
+    if(!this.open||this.socket.readyState!==1||this.probing!==undefined&&performance.now()-this.probing<30000)return
+    this.probing=performance.now()
+    try{this.socket.send('?')}catch{this.fail('offline')}
+  }
+  get hubPing(){
+    return this.open&&this.delay&&performance.now()-this.measured<17500?this.delay:null
   }
   route(frame){
     if(!Array.isArray(frame))return
