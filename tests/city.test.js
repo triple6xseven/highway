@@ -68,3 +68,27 @@ test('City scores replace a nickname, survive reload and respect local opt-out a
   assert.equal(book.flight,0)
   assert.equal(book.rank('radar')[0].value,1035)
 })
+
+test('An Adrenaline transition charges one exit and banks a clean city line',()=>{
+  const game=new City(101,1,'adrenaline')
+  const book=localBook(undefined,()=>{},'clear',true)
+  game.events=new CityChallenges(book,'Nori',true,()=>{})
+  game.travel('orbital')
+  let left=0,right=0,links=0,surge=0
+  for(let i=-108;i<490;i++){
+    const handbrake=+(i>=0&&(i<15||i>=99&&i<109))
+    const steer=i<0?0:i<98?.936:i<218?-.94:0
+    const throttle=i<0?1:handbrake?0:i<216?.64:.44
+    game.step(1/120,{throttle,steer,handbrake,nitro:i>=270&&i<350})
+    left=Math.min(left,game.player.slip)
+    right=Math.max(right,game.player.slip)
+    links=Math.max(links,game.line.links)
+    surge=Math.max(surge,game.player.afterglow)
+  }
+  assert(left<-.31&&right>.31)
+  assert.equal(links,1)
+  assert.equal(surge,1)
+  assert.equal(game.hits,0)
+  assert(game.score>300&&book.rank('flow')[0].value===game.score)
+  assert(Math.abs(game.player.slip)<.06)
+})

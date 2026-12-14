@@ -188,7 +188,7 @@ export function makeEffects(scene, rival = false) {
     const city=player.azimuth!=null
     const speed = T.MathUtils.smoothstep(player.v,city?11:22,city?49:65)
     uniforms.afterburn.value=city&&!reduced?power:0
-    uniforms.surge.value=player.adrenaline&&!reduced?power:0
+    uniforms.surge.value=player.adrenaline&&!reduced?power*(1+.72*(player.afterglow||0)):0
     const emitters = hero.userData.exhaust
     const count = Math.min(4, emitters?.length || 0)
     const firing = !menu && !fp && power > .015 && count > 0

@@ -61,7 +61,7 @@ const markup=`
     </div>
   </div>
   <section id="cityBook" hidden>
-    <div class="group" id="bookTabs">${boardIds.map(k=>`<button data-kind="${k}">${k==='radar'?'Radar':k==='drift'?'Drift':k==='jump'?'Jump':'Slalom'}</button>`).join('')}</div>
+    <div class="group" id="bookTabs">${boardIds.map(k=>`<button data-kind="${k}">${k==='radar'?'Radar':k==='drift'?'Drift':k==='jump'?'Jump':k==='flow'?'Flow':'Slalom'}</button>`).join('')}</div>
     <div class="bookTitle"><b></b><small></small></div>
     <ol id="bookRows"></ol>
     <p id="personalFlight"></p>
@@ -206,6 +206,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     const nearby=group(g.district)
     const focus=eventById[active.goal]??eventById[g.lastStop]
     select(focus?.zone===g.district?focus:nearby[0])
+    if(active.result)tab=active.result.kind
     page(false)
     panel.showModal()
     stamp=-1
@@ -269,7 +270,11 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     if(!active.enabled){hint.hidden=result.hidden=true;return}
     const a=active.focus()
     const info=active.timer>g.time
-    hint.hidden=g.lookBack||!info&&!a
+    const line=g.line
+    const flowing=line?.time>.19&&!active.slalom&&!active.score
+    hint.hidden=g.lookBack||!info&&!a&&!flowing
+    hint.classList.toggle('flowing',flowing)
+    hint.classList.toggle('primed',flowing&&line.ready>0)
     if(!hint.hidden){
       let message='',label=''
       const arrow=hint.firstElementChild
@@ -281,6 +286,15 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
       }
       if(active.slalom)message=`${active.slalom}/9 · ${(g.time-active.slalomAt).toFixed(2)} s`
       else if(info)message=active.status
+      if(flowing){
+        const multiple=(1+.25*line.links).toFixed(2).replace(/0$/,'')
+        arrow.hidden=true
+        label=`${Math.round(line.points)} PTS  ×${multiple}  ·  ${Math.round(Math.abs(p.slip)*57.296)}°`
+        message=line.ready>0?'Tap nitro · Catch the exit':
+          line.reward>g.time?line.surge?'Afterglow · Exit boost':'Switch · +'+(90+line.links*35):
+          line.deadline-g.time<1.2?'Link another turn':'Street line · '+metres(line.distance)
+        hint.style.setProperty('--charge',String(line.ready?line.ready/.87:Math.min(1,(line.deadline-g.time)/1.34)))
+      }
       text(hint.lastChild.firstChild,label||message)
       text(hint.lastChild.lastChild,label?message:'')
     }

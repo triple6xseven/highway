@@ -4,6 +4,33 @@ export const clamp = (x,lo,hi) => Math.min(hi,Math.max(lo,x))
 const unit = x => Number.isFinite(x) ? clamp(x,0,1) : 0
 const mix = (x,target,rate,dt) => x + (target-x)*(1-Math.exp(-rate*dt))
 
+// The front rack casters into the local flow. Fast rotation asks for
+// opposite lock, while lateral load and drive torque free the rear axle.
+// The wheel is still rate limited and the tyres generate the yaw moment.
+function streetRack(p,d,road,steer,limit,setup,dt){
+  const u=Math.max(0,d.longitudinal)
+  const speed=unit((u-3)/10)
+  const slip=Math.abs(p.slip)
+  const load=unit((Math.abs(d.ay)-4)/10)
+  const flick=unit(-steer*d.ay*.10)
+  const turn=unit((Math.abs(steer)-.43)*2.1)
+  const pressure=unit(p.boost*.95+.7*p.brake+.68*p.handbrake+.27)
+  const work=unit((slip-.021)*7.5+.72*load)
+  const heat=Math.max(p.handbrake,Math.max(flick*.82,turn*pressure)*work)*speed
+  d.breakaway=mix(d.breakaway||0,heat,heat>(d.breakaway||0)?17:3.1,dt)
+  const caster=unit(road.counterAssist??1)*speed
+  const slide=unit(slip*4.2)
+  const lock=setup.lock+slide*.178
+  const base=Math.min(setup.lock,limit*(1+.33*turn)+turn*.042)
+  // As the wheels self-align the driver can hold the pedal down through the
+  // turn or countersteer further to unwind before the next apex.
+  const effort=steer*(base+(Math.min(.20,base*1.95)-base)*slide)
+  const flow=(1.008+.10*unit((slip-.345)*4.3))*p.slip+(.05+.018*slide)*d.yawRate
+  const catchUp=unit(slip*3.3)*unit(steer*-Math.sign(p.slip))
+  const request=effort-caster*flow-.19*catchUp*Math.sign(p.slip)
+  return clamp(request,-lock,lock)
+}
+
 export function controls(p,d,command,setup,road,dt) {
   const pro = road.preset==='pro'
   const hot = road.preset==='adrenaline'
@@ -20,10 +47,10 @@ export function controls(p,d,command,setup,road,dt) {
   // This can still run wide at the limit and never targets a lane.
   const unwind = pro?0:clamp(.42*p.heading,-.075,.075)*unit(1-4*Math.abs(steer))
   const reaction = (p.slip+.13*d.yawRate+unwind)*counter*unit((p.v-2)/6)
-  const target = clamp(request-reaction*(1-.65*Math.abs(steer)),-setup.lock,setup.lock)
-  const step = setup.steeringRate*dt*(hot?1.55:1)
+  const target = hot&&!road.reverse?streetRack(p,d,road,steer,limit,setup,dt):clamp(request-reaction*(1-.65*Math.abs(steer)),-setup.lock,setup.lock)
+  const step = setup.steeringRate*dt*(hot?2.36:1)
   d.wheelAngle += clamp((target-d.wheelAngle)*Math.min(1,dt*(hot?44:29)),-step,step)
-  p.steer = d.wheelAngle/setup.lock
+  p.steer = clamp(d.wheelAngle/setup.lock,-1,1)
   const brake = unit(command.brake)
   const gas = command.nitro && !brake ? 1 : unit(command.throttle)
   p.boost = mix(p.boost,gas*(1-brake),hot?51:22,dt)

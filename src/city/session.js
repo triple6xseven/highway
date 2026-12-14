@@ -3,9 +3,9 @@ import {cityVersion,angle,wrap,clamp,half,elevation,distance} from './atlas.js'
 import {floorAt} from './drive.js'
 import {insideSolid} from './blocks.js'
 
-export const cityProtocol='cg'+cityVersion+'-a2'
+export const cityProtocol='cg'+cityVersion+'-a3'
 const bounded=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max
-const flags=['brake','nitro','impact']
+const flags=['brake','nitro','impact','afterglow']
 const poseKeys=['x','z','altitude','azimuth','mx','mz','slip','steer','pitch','roll','airPitch','airY',...flags]
 const unit=()=>Object.fromEntries(poseKeys.map(name=>[name,0]))
 function readPose(data){

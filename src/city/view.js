@@ -10,6 +10,7 @@ import {makePalms} from './nightlife.js'
 import {makeBlocks} from './blocks-view.js'
 import {angle,clamp,elevation,wrap} from './atlas.js'
 import {insideSolid} from './blocks.js'
+import {makeSkid} from '../skid.js'
 import {makeEffects} from '../effects.js'
 import {makeCar} from '../cars.js'
 import {paints,rims} from '../garage.js'
@@ -24,6 +25,8 @@ export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm,rain){
   const keep=makeKeep(scene,u,brush)
   const ground=makeGround(scene,u),blocks=makeBlocks(scene,u,brush),jets=makeEffects(scene)
   const markers=makeMarkers(scene,u),palms=makePalms(scene,u,palm,brush)
+  const space={wrap,angle}
+  const skid=makeSkid(scene,null,space)
   const rack=new SteeringPose()
   const riders=Array.from({length:3},()=>({rack:new SteeringPose(),cache:[]}))
   function friends(game,dt,eco,reduced){
@@ -31,7 +34,7 @@ export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm,rain){
       const slot=riders[i],peer=game.match?.drivers?.[i]
       const visible=peer?.previous&&peer.gap<u.reach.value&&performance.now()-peer.lastReceived<1700
       if(slot.model)slot.model.visible=false
-      if(!visible){slot.jet?.update(slot.model,{},0,false,true,true,true);continue}
+      if(!visible){slot.skid?.(null,0,0,false);slot.jet?.update(slot.model,{},0,false,true,true,true);continue}
       const friend=peer.friend
       if(slot.peer!==peer){
         const id=friend.variant
@@ -41,6 +44,7 @@ export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm,rain){
         }
         slot.model=slot.cache[id]
         slot.jet??=makeEffects(scene,true)
+        slot.skid??=makeSkid(scene,null,space)
         slot.model.userData.customize(paints[friend.paint][1],friend.stripe,rims[friend.rim][1])
       }
       const car=slot.model,p=peer.remote
@@ -53,6 +57,7 @@ export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm,rain){
       car.rotation.set(p.airPitch,-p.azimuth,0,'YXZ')
       car.userData.shadow.visible=p.airY<.1
       car.userData.drive(slot.rack.angle,slot.rack.frontSpin,p.brake,p.roll,p.pitch,slot.rack.rearSpin)
+      slot.skid(p,dt,u.submerged.value,car.visible&&peer.gap<(eco?36:78),true,reduced,game.player)
       slot.jet.update(car,p,dt,false,reduced,!car.visible,eco,u.submerged.value)
     }
   }
@@ -96,7 +101,7 @@ export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm,rain){
     drive=reset?speed:T.MathUtils.damp(drive,speed,5,dt)
     push=reset?p.nitro:T.MathUtils.damp(push,p.nitro,p.nitro>push?(hot?20:13):5.8,dt)
     camera.clearViewOffset()
-    camera.fov=(fp?64:portrait?64:53)+comfort*(12*drive+(hot?16.8:10.5)*push)
+    camera.fov=(fp?64:portrait?64:53)+comfort*(12*drive+(hot?16.8+5*(p.afterglow||0):10.5)*push)
     if(fp){
       camera.position.set(p.x+.41*sn,p.altitude+1.23+p.strut*.52,p.z-.41*cs)
       camera.rotation.set(p.airPitch*.8,-yaw,(p.bank+p.roll)*.35*comfort,'YXZ')
@@ -136,6 +141,7 @@ export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm,rain){
     palms(p,frustum,eco)
     ground(p,frustum)
     markers(g,frustum,eco,reduced)
+    skid(p,dt,u.submerged.value,!reset,eco,reduced)
     jets.update(hero,p,dt,fp||g.shot==='rear',reduced,false,eco,u.submerged.value)
     lens.draw(scene,camera,eco?0:comfort*(.25*drive+.75*push))
     if(fp){

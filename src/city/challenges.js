@@ -29,6 +29,7 @@ export class CityChallenges{
   }
   reset(game){
     const p=game.player
+    game.line?.reset(p)
     this.now=game.time
     this.hits=game.hits
     this.landings=p.landings
@@ -91,7 +92,7 @@ export class CityChallenges{
       if(this.goal===spot)this.goal=''
     }
     this.podium(kind,this.nick,value,true)
-    this.play(kind==='drift'?[60,67,72,79]:[62,69,76],.064,.075)
+    this.play(kind==='flow'?[55,67,74]:kind==='drift'?[60,67,72,79]:[62,69,76],.064,.075)
     const m=game.match
     if(m?.city)m.send(recorded(m,++this.seq,kind,value,this.book.adrenaline))
   }

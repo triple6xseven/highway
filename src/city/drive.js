@@ -1,3 +1,4 @@
+import {StreetLine} from './line.js'
 import {stepWeather} from '../conditions.js'
 import {chooseDrive} from '../physics/session.js'
 import {stepVehicle} from '../physics/vehicle.js'
@@ -58,6 +59,8 @@ function hit(race,nx,nz,penetration,arm){
   d.yawRate=clamp(.65*d.yawRate+clamp(arm*impulse*.084,-1.7,1.7),-4,4)
   if(speed>2.6&&p.invulnerable<=0){
     p.impactSpeed=speed
+    p.hitArm=arm
+    p.hitSide=-Math.sign(nx*Math.cos(p.azimuth)+nz*Math.sin(p.azimuth))
     p.impact=clamp(speed/17,.22,1)
     p.invulnerable=.42
     p.hits++
@@ -212,6 +215,7 @@ export class City {
   bump=-1
   grip=1
   reverseCommand={}
+  line=new StreetLine()
   constructor(seed,variant=0,preset='sport',tuning=null,analog={},match=null,open=null){
     this.seed=seed
     this.match=match
@@ -243,6 +247,7 @@ export class City {
     for(const key in p.dynamics)p.dynamics[key]=0
     this.bump=-1
     this.lastStop=id
+    this.line.reset(p)
     this.events?.reset(this)
   }
   step(dt,command=still){
@@ -260,5 +265,6 @@ export class City {
     this.future=prior
     this.district=region(p.x,p.z)
     this.events?.tick(this,x,z,dt)
+    this.line.tick(this,dt,command,x,z)
   }
 }

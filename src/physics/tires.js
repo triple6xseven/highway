@@ -1,6 +1,6 @@
 import { clamp } from './assists.js'
 import { gravity } from './suspension.js'
-import {frontShare,longitudinalGrip} from './adrenaline.js'
+import {frontShare,longitudinalGrip,driftGrip,linePressure} from './adrenaline.js'
 
 // One equivalent driven/braked wheel per axle. Wheel speeds are tangential
 // speeds at the tread (angular velocity times tyre radius), in m/s.
@@ -22,10 +22,10 @@ export function tire(d,p,setup,road,front,u,v,dt) {
   const spinning = clamp((Math.abs(wheel-u)/scale-.14)*2,0,1)
   const contact=load*setup.grip*clamp(road.grip??1,0,2)*balance*loadFactor*(1-.12*spinning)
   const limit=hot?contact*longitudinalGrip(p,d):contact
-  const corner=hot?contact*(1.72-.16*p.nitro):contact
+  const corner=hot?contact*driftGrip(d,p,setup,front):contact
   const alpha = Math.atan2(v,scale)
   const side = -Math.sin(1.43*Math.atan((front?9.5:10.4)*alpha))
-  const hand = front?0:p.handbrake
+  const hand = front?0:hot?linePressure(d,p):p.handbrake
   let torque = d.axleTorque*fraction*(1-hand)*(1-(1-setup.diff)*skew)
   // Limit launch spin without erasing the driver's ability to kick out the rear.
   if(hot&&total>0)torque=Math.min(torque,setup.radius*limit*(.98-.48*side*side+.19*hand))

@@ -10,6 +10,7 @@ export const boards={
   radar:{title:'Speed traps',min:100,max:5100,format:n=>(n/10).toFixed(1)+' km/h'},
   slalom:{title:'Slalom',min:2550,max:120000,format:n=>(n/1000).toFixed(3)+' s'},
   drift:{title:'Drift gates',min:5,max:30000,format:n=>n.toLocaleString('en-US')+' pts'},
+  flow:{title:'Street line',min:85,max:999999,format:n=>n.toLocaleString('en-US')+' pts'},
   jump:{title:'Flight',min:80,max:9000,format:n=>(n/10).toFixed(1)+' m'}
 }
 export const boardIds=Object.keys(boards)
@@ -20,7 +21,7 @@ export function validScore(kind,value){
   return boardIds.includes(kind)&&Number.isSafeInteger(value)&&value>=boards[kind].min&&value<=boards[kind].max
 }
 export function localBook(storage,fail=()=>{},mode='clear',adrenaline=false){
-  const key=cityRecordKey+conditionKey(mode)+(adrenaline?'.adrenaline1':'')
+  const key=cityRecordKey+conditionKey(mode)+(adrenaline?'.adrenaline2':'')
   const stamps=cityRecordKey+'.stops'
   const lists=Object.fromEntries(boardIds.map(k=>[k,[]]))
   const found=new Set()

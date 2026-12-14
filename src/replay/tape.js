@@ -4,7 +4,7 @@ import {sampleWeather} from '../conditions.js'
 
 // Disposable visual samples. This is deliberately separate from a validated
 // competitive ghost. No method on a playback frame can send, score or save.
-export const replayVersion=1
+export const replayVersion=2
 const sampleTicks=6,rate=120/sampleTicks,seconds=30
 const slots=seconds*rate+1
 const head=26,carFields=[
@@ -12,7 +12,7 @@ const head=26,carFields=[
   'steer','brake','handbrake','boost','nitro','rpm','gear','roll','pitch','bank',
   'airY','airV','airPitch','grade','strut','landings','impact','impactSpeed',
   'invulnerable','tank','reverse','airborne','alive','hits','passes','closePasses',
-  'crestLoad','shift','flight','slipRate','recovery','landAt','flightLength'
+  'crestLoad','shift','flight','slipRate','recovery','landAt','flightLength','afterglow'
 ]
 const dataFields=['wheelAngle','frontWheel','rearWheel','yawRate','rpm','ax','ay']
 const width=carFields.length+dataFields.length+2,drivers=4
@@ -20,8 +20,8 @@ const length=8,traffic=72,ramps=9
 const flowStart=head+drivers*width
 const rampStart=flowStart+length*traffic
 const stride=rampStart+ramps*5
-const codes=['','Air time','Close pass','Drift chain','Transition','Contact','Tandem','Finish','Recovery','New district','Speed trap','Nitro']
-const weights=[0,5,4,6,6,2,7,5,5,2,4,3]
+const codes=['','Air time','Close pass','Drift chain','Transition','Contact','Tandem','Finish','Recovery','New district','Speed trap','Nitro','Afterglow']
+const weights=[0,5,4,6,6,2,7,5,5,2,4,3,7]
 const bools=new Set(['reverse','airborne','alive'])
 const ints=new Set(['gear','landings','hits','passes','closePasses'])
 const angles=new Set(['azimuth','yaw','heading','slip'])
@@ -153,10 +153,10 @@ export class ReplayTape{
     }
     if(p.landings>this.jumpsMade)this.note(1,5+Math.min(3,p.flight||0))
     if(p.closePasses>this.misses)this.note(2)
-    if(g.switches>this.links)this.note(4)
+    if((g.line?.links??g.switches)>this.links)this.note(4)
     if(g.district!==this.area&&this.area!==undefined)this.note(9)
     if(g.events?.result!==this.result&&g.events?.result?.local&&g.events.result.kind==='radar')this.note(10)
-    if(p.nitro>.72&&!this.boosting)this.note(11)
+    if(p.nitro>.72&&!this.boosting)this.note(p.afterglow>.5?12:11)
     this.boosting=p.nitro>.42
     const slide=Math.abs(p.slip||0)>.19&&p.v>11&&!p.airborne&&p.impact<.15
     if(slide){
@@ -170,7 +170,7 @@ export class ReplayTape{
     this.hits=Math.max(p.hits||0,g.hits||0)
     this.misses=p.closePasses||0
     this.jumpsMade=p.landings||0
-    this.links=g.switches||0
+    this.links=g.line?.links??g.switches??0
     this.area=g.district
     this.result=g.events?.result??null
   }

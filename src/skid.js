@@ -2,7 +2,9 @@ import * as T from 'three'
 
 // One repeatable, tileable density field. Two moving samples give the smoke
 // a rolling surface without allocating a render target for each wheel.
+let sharedDensity
 function densityMap() {
+  if(sharedDensity)return sharedDensity
   const size=128
   const pixels=new Uint8Array(size*size)
   let seed=341
@@ -23,7 +25,7 @@ function densityMap() {
   texture.minFilter=T.LinearMipmapLinearFilter
   texture.generateMipmaps=true
   texture.needsUpdate=true
-  return texture
+  return sharedDensity=texture
 }
 
 function particles(count){
@@ -55,7 +57,7 @@ const puffVertex=`
 `
 const puffFragment=`
   uniform sampler2D clouds;
-  uniform float wet;
+  uniform float wet,charged;
   varying vec2 uvSmoke;
   varying vec4 mist;
   void main(){
@@ -68,6 +70,7 @@ const puffFragment=`
     vec3 reflected=mix(vec3(.74,.16,.51),vec3(.11,.47,.97),mist.y);
     vec3 smoke=mix(reflected,vec3(.68,.73,.92),.28+.61*cloud);
     smoke=mix(smoke,vec3(.18,.75,1.),wet*.68);
+    smoke+=charged*(reflected*.43+vec3(.08,.013,.047))*cloud;
     gl_FragColor=vec4(smoke*(.48+.85*cloud),alpha);
   }
 `
@@ -133,8 +136,8 @@ function tracks(){
 
 // Samples are stored in road coordinates. World positions are reconstructed
 // from the *current* bend every frame, including after the origin moves.
-export function makeSkid(scene,at){
-  const uniforms={clouds:{value:densityMap()},wet:{value:0}}
+export function makeSkid(scene,at,space=null){
+  const uniforms={charged:{value:0},clouds:{value:densityMap()},wet:{value:0}}
   function layer(geometry,vertexShader,fragmentShader,order){
     const mesh=new T.Mesh(geometry,new T.ShaderMaterial({
       uniforms,vertexShader,fragmentShader,transparent:true,depthWrite:false,
@@ -151,10 +154,11 @@ export function makeSkid(scene,at){
   const smoke=layer(particles(2*samples),puffVertex,puffFragment,1)
   const sparks=layer(particles(maxSparks),sparkVertex,sparkFragment,6)
   const marks=tread.geometry.attributes,cloud=smoke.geometry.attributes,fire=sparks.geometry.attributes
-  const history=Array.from({length:samples},()=>({s:0,x:0,yaw:0,slip:0,amount:0,stamp:0}))
-  const pool=Array.from({length:maxSparks},()=>({s:0,x:0,side:1,start:-5,life:0,rise:0,length:0,drift:0}))
+  const history=Array.from({length:samples},()=>({s:0,x:0,z:0,altitude:0,bank:0,grade:0,yaw:0,slip:0,amount:0,stamp:0}))
+  const pool=Array.from({length:maxSparks},()=>({s:0,x:0,z:0,y:0,yaw:0,side:1,start:-5,life:0,rise:0,length:0,drift:0}))
   const base=new T.Vector3(),forward=new T.Vector3(),right=new T.Vector3(),wheel=new T.Vector3()
   let elapsed=0,lastSkid=-5,first=0,used=0,previous=null,cursor=0,impact=0,lastSpark=-1
+  let oldZ=0,oldY=0,oldBank=0,oldGrade=0
   let oldS=0,oldX=0,oldYaw=0,oldSlip=0,oldAmount=0,seed=917
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
   function axes(d,x){
@@ -167,11 +171,18 @@ export function makeSkid(scene,at){
       .addScaledVector(forward,-side*.865*s-1.38*c)
   }
   function burst(p,count){
-    const side=p.x<0?-1:1
+    const side=space?p.hitSide||1:p.x<0?-1:1
     for(let i=0;i<count;i++){
       const spark=pool[cursor++%maxSparks]
       spark.s=p.s+side*Math.sin(p.yaw)*1.5+(random()-.5)*.8
       spark.x=p.x+side*.96
+      if(space){
+        const across=side*.98,along=(p.hitArm??1)+(random()-.5)*.8
+        spark.yaw=p.yaw
+        spark.x=p.x+across*Math.cos(p.yaw)+along*Math.sin(p.yaw)
+        spark.z=p.z+across*Math.sin(p.yaw)-along*Math.cos(p.yaw)
+        spark.y=p.altitude
+      }
       spark.side=side
       spark.start=elapsed
       spark.life=.095+.19*random()
@@ -180,15 +191,16 @@ export function makeSkid(scene,at){
       spark.drift=.2+random()*5.6
     }
   }
-  function update(p,dt,wet,enabled,eco,reduced){
+  function update(p,dt,wet,enabled,eco,reduced,eye=p){
     if(!enabled){
       tread.visible=smoke.visible=sparks.visible=false
       previous=null
       return
     }
     const s=p.s,slip=p.slip||0
-    const amount=fade(Math.abs(slip),.062,.45)*fade(p.v,3,18)
-    const reset=previous!==p||s<oldS||s-oldS>16
+    const amount=space&&p.airY>.05?0:fade(Math.abs(slip),.062,.45)*fade(p.v,3,18)
+    const reset=previous!==p||s<oldS||s-oldS>16||
+      space&&(Math.abs(space.wrap(p.z-oldZ))>16||Math.abs(space.wrap(p.x-oldX))>16)
     if(reset){
       previous=p
       elapsed=used=first=cursor=impact=0
@@ -196,6 +208,7 @@ export function makeSkid(scene,at){
       lastSpark=-1
       for(const spark of pool)spark.start=-5
       oldS=s
+      if(space){oldZ=p.z;oldY=p.altitude;oldGrade=p.grade??p.airPitch;oldBank=p.bank||0}
       oldX=p.x
       oldYaw=p.yaw
       oldSlip=slip
@@ -203,14 +216,24 @@ export function makeSkid(scene,at){
     }else if(!dt)return
     elapsed+=dt
     uniforms.wet.value=wet
+    uniforms.charged.value=p.adrenaline&&!reduced?1:0
     let next=used?history[first].s+spacing:s
     while(next<=s){
       const blend=s>oldS?Math.min(1,(next-oldS)/(s-oldS)):1
       first=(first+1)%samples
       const h=history[first]
       h.s=next
-      h.x=lerp(oldX,p.x,blend)
-      h.yaw=lerp(oldYaw,p.yaw,blend)
+      if(space){
+        h.x=oldX+space.wrap(p.x-oldX)*blend
+        h.z=oldZ+space.wrap(p.z-oldZ)*blend
+        h.yaw=oldYaw+space.angle(p.yaw-oldYaw)*blend
+        h.altitude=lerp(oldY,p.altitude,blend)
+        h.grade=lerp(oldGrade,p.grade??p.airPitch,blend)
+        h.bank=lerp(oldBank,p.bank||0,blend)
+      }else{
+        h.x=lerp(oldX,p.x,blend)
+        h.yaw=lerp(oldYaw,p.yaw,blend)
+      }
       h.slip=lerp(oldSlip,slip,blend)
       h.amount=lerp(oldAmount,amount,blend)
       h.stamp=elapsed-dt*(1-blend)
@@ -218,6 +241,7 @@ export function makeSkid(scene,at){
       next+=spacing
     }
     oldS=s
+    if(space){oldZ=p.z;oldY=p.altitude;oldGrade=p.grade??p.airPitch;oldBank=p.bank||0}
     oldX=p.x
     oldYaw=p.yaw
     oldAmount=amount
@@ -236,13 +260,20 @@ export function makeSkid(scene,at){
       const age=i?elapsed-h.stamp:0
       const opacity=wear*(1-fade(-d,10,16.9))*(1-fade(age,1.3,2.4))
       strength=Math.max(strength,opacity)
-      axes(d,h.x)
+      if(space){
+        base.set(eye.x+space.wrap(h.x-eye.x),h.altitude,eye.z+space.wrap(h.z-eye.z))
+        forward.set(0,0,-1)
+        right.set(1,0,0)
+      }else axes(d,h.x)
       const c=Math.cos(h.yaw),sn=Math.sin(h.yaw)
       const puff=opacity>.025 && i>0 && -d<reach && age<duration && (!eco||index%4===0)
       const alpha=puff ? opacity*(1-fade(age,eco?.12:.1,duration))*(1-fade(-d,reach*.5,reach)) : 0
       for(let j=0;j<2;j++){
         const side=j*2-1
         tire(side,c,sn)
+        if(space){
+          wheel.y+=side*.865*Math.tan(h.bank||0)-1.38*Math.tan(h.grade??h.airPitch)
+        }
         for(let edge=0;edge<2;edge++){
           const sign=edge*2-1,k=i*4+j*2+edge
           marks.position.setXYZ(k,wheel.x+sign*.17*(c*right.x-sn*forward.x),
@@ -284,7 +315,13 @@ export function makeSkid(scene,at){
       const age=elapsed-spark.start
       if(age>=spark.life||reduced)continue
       const height=.34+spark.rise*age-9.4*age*age
-      axes(spark.s-s-age*5.6,spark.x-spark.side*age*spark.drift)
+      if(space){
+        const a=spark.yaw
+        forward.set(Math.sin(a),0,-Math.cos(a))
+        right.set(-forward.z,0,forward.x)
+        base.set(eye.x+space.wrap(spark.x-eye.x),spark.y,eye.z+space.wrap(spark.z-eye.z))
+          .addScaledVector(forward,-age*5.6).addScaledVector(right,-spark.side*age*spark.drift)
+      }else axes(spark.s-s-age*5.6,spark.x-spark.side*age*spark.drift)
       fire.origin.setXYZW(hot,base.x,base.y+Math.max(.034,height),base.z,.033)
       const len=spark.length
       fire.params.setXYZW(hot,len*forward.x,len*(.49*age-.13),len*forward.z,1-age/spark.life)
