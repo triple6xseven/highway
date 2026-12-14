@@ -9,6 +9,7 @@ import './open-ride.css'
 import { worldName,nextWorld } from './districts.js'
 import { Peer } from './peer.js'
 import { LanLink } from './lan.js'
+import {homeWord} from './lan-route.js'
 import { QuickLink,normalizeRoom,randomRoom } from './quick-link.js'
 import { pairing } from './pairing.js'
 import { models,paints,rims } from './garage.js'
@@ -86,9 +87,16 @@ const markup=`
   <div id="lanPanel" hidden>
     <div id="lanControls">
       <div><button id="lanRefresh" aria-label="Refresh nearby rooms"><svg viewBox="0 0 24 24"><path d="M20 5v6h-6M4 19v-6h6M20 11a8 8 0 0 0-15-3m-1 5a8 8 0 0 0 15 3"/></svg></button>
-        <span><b id="lanState" role="status"></b><small>Same Wi-Fi · Internet for discovery</small></span></div>
+        <span><b id="lanState" role="status"></b><small id="lanScope">Auto · Wi-Fi and extenders</small></span></div>
       <button id="lanHost" class="primary">Create LAN</button>
     </div>
+    <details id="homeGroup">
+      <summary>Two routers? <b>Use a shared group</b></summary>
+      <p>Auto tries both routers first. Still missing a friend? Set the same group on both devices once. Anyone with the name can see open rides. Use a unique name, never a Wi-Fi password.</p>
+      <div><input id="homeWord" aria-label="LAN group" placeholder="Group name" maxlength="16" spellcheck="false" autocorrect="off" autocomplete="off" autocapitalize="characters" enterkeyhint="go">
+        <button id="homeSave">Use group</button><button id="homeAuto">Auto</button></div>
+      <small id="homeNote">3–16 letters or digits · Internet for discovery</small>
+    </details>
     <div id="nearbyRooms" aria-label="Nearby rooms"></div>
     <div id="friendList"></div>
   </div>
@@ -121,7 +129,7 @@ const markup=`
   <footer><button id="abortLink">Back</button><button id="qrInstead">Hotspot QR</button></footer>
 </div>`
 
-export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhysics,activeRace,exit,finish,teamFinish,passFinish,arrived,horn,pause,resume,unlock,available,notify,ghost,friends,paired=()=>{}}){
+export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhysics,activeRace,exit,finish,teamFinish,passFinish,arrived,horn,pause,resume,unlock,available,notify,ghost,friends,networkChanged=()=>{},paired=()=>{}}){
   document.documentElement.style.setProperty('--portrait','url("'+new URL('./zxc.webp',document.baseURI).href+'")')
   const room=document.createElement('section')
   room.id='room'
@@ -137,6 +145,9 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
   const crew=new Crew(records)
   const nick=get('nick')
   const code=get('shortCode')
+  const world=()=>saved.quickMode==='global'
+  const groupKey=()=>world()?'globalGroup':'lanGroup'
+  const network=()=>world()?'Global':'LAN'
   let method=navigator.onLine===false?'qr':'lan'
   let discovery=null,invited=null,inviteTimer
   nick.value=saved.nick||'Driver '+String(random()%900+100)
@@ -145,6 +156,28 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
   const preferences=()=>matchRules({abyss:saved.abyss,physics:saved.handling,...saved.rules})
   let rules=preferences()
   let ping=0,timer,rtt=0,offset=0
+  const pings=new Map(),badge=get('ridePing')
+  let nextLag=0
+  function lag(){
+    if(!peer||!friend)return null
+    if(!host||!peer.multi)return rtt>0?Math.round(rtt):null
+    let worst=0
+    for(const seat of peer.seats)worst=Math.max(worst,pings.get(seat)||0)
+    return worst?Math.round(worst):null
+  }
+  function drawPing(enabled){
+    const show=!!(enabled&&peer?.connected&&friend)
+    if(badge.hidden===show)badge.hidden=!show
+    if(!show)return
+    const now=performance.now()
+    if(now<nextLag)return
+    nextLag=now+350
+    const ms=lag(),lost=now-lastRx>6000
+    badge.dataset.quality=lost||ms>175?'bad':ms>85?'fair':'good'
+    badge.querySelector('b').textContent=lost?'…':ms===null?'—':Math.max(1,ms)+' ms'
+    const path=peer.path
+    badge.querySelector('small').textContent=host&&peer.multi&&peer.seats.length>1?'MAX':path==='bridge'?world()?'GLOBAL':'BRIDGE':method==='lan'?'LAN':'P2P'
+  }
   let revision=0,pending=null,lastRx=0,alarm
   const send=message=>peer?.send(message)===true
   const spread=m=>host&&peer?.multi?peer.broadcast(m):send(m)
@@ -190,12 +223,15 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
     if(host&&!send(liveSnapshot(open.id,activeRace())))return close('Could not sync this ride.')
     match=game
     live(open,game,start)
-    notify(friend.nick+' joined · Tap LAN for friends and duels')
+    notify(friend.nick+' joined · Open the ride panel for duels')
   }
   // Release only the departed guest. The owner keeps driving on the
   // same timeline and the newly vacant seat becomes discoverable again.
   function vacant(){
     clearInterval(timer)
+    rtt=offset=nextLag=0
+    pings.clear()
+    badge.hidden=true
     friend=match=null
     records.reset()
     crew.clear()
@@ -236,6 +272,7 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
     draw()
   }
   function left(seat,primary){
+    pings.delete(seat)
     const promoted=seat===crew.primary
     if(pending!==null)standDown()
     if(match){
@@ -247,6 +284,7 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
     crew.members.get(seat)?.book?.reset()
     crew.members.delete(seat)
     if(promoted){
+      rtt=pings.get(primary)||0
       const entry=crew.members.get(primary)
       if(!entry){close('Room closed.');return}
       friends.unpair()
@@ -377,6 +415,9 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
     if(!incompatible())get('ruleHint').textContent+=' '+(physics==='personal'?'Each driver chooses in Pause.':'Stock '+driveLabel(physics)+' for everyone.')
     get('methods').hidden=connected
     const lan=method==='lan'
+    get('methodLan').lastChild.textContent=world()?'Global':'Wi-Fi LAN'
+    get('lanHost').textContent=world()?'Create room':'Create LAN'
+    get('lanLabel').textContent=world()?'Global online':'Wi-Fi LAN'
     for(const b of get('methods').children)b.setAttribute('aria-pressed',String(method===b.dataset.method))
     get('lanPanel').hidden=connected||!lan
     get('pairActions').hidden=connected||lan
@@ -396,7 +437,7 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
     if(connected){
       const hint=group?(host?((city?'3D City · ':'Free Roam · ')+(crew.members.size+1)+'/4'):'Host · '+friend.nick):host?(ready?friend.nick+' ready':'Waiting for '+friend.nick):
         ready?'You are ready':arcade?'Tap Ready to ride':'Tap Ready to race'
-      status((lan?'LAN · ':'Connected · ')+(rtt?Math.round(rtt)+' ms · ':'')+hint)
+      status((lan?network()+' · ':'Connected · ')+(rtt?Math.round(rtt)+' ms · ':'')+hint)
     }
     else if(!lan)status(method==='code'?'Pick a shared code or leave it blank to create one. Uses PeerJS online.':'Same Wi-Fi or hotspot. Exchange two QR codes without a room service.')
     ghost.room(connected,!get('duoStats').hidden)
@@ -491,6 +532,9 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
     ready=false
     host=true
     rtt=offset=0
+    nextLag=0
+    pings.clear()
+    badge.hidden=true
     friendHandles=friendCity=friendSky=false
     rules=preferences()
     draw()
@@ -571,7 +615,7 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
   function receive(m,from=host?1:0){
     lastRx=performance.now()
     const direct=host&&peer?.multi?privateSend(from):send
-    if(m.type==='ping'){direct({type:'pong',t:m.t,clock:performance.now()});return}
+    if(m.type==='ping'){if(Number.isFinite(m.t))direct({type:'pong',t:m.t,clock:performance.now()});return}
     if(!host&&m.type==='crew'&&!match&&peer?.multi){
       crew.read(m.list)
       ready=crew.approved.has(peer.seat)
@@ -579,8 +623,13 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
       return
     }
     if(m.type==='pong'&&m.t===ping&&Number.isFinite(m.clock)){
-      rtt=performance.now()-ping
-      offset=m.clock-ping-rtt*.5
+      const sample=performance.now()-ping
+      if(sample<0||sample>30000)return
+      pings.set(from,sample)
+      if(!host||!peer?.multi||from===peer.primary){
+        rtt=sample
+        offset=m.clock-ping-rtt*.5
+      }
       if(inside&&!match&&friend)draw()
       return
     }
@@ -793,13 +842,15 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
   }
   function presentRooms(list){
     if(!discovery)return
-    nearbyStatus(list.length?list.length===1?'1 nearby room':list.length+' nearby rooms':'Looking for rooms…')
-    const buttons=list.map(({info,join})=>{
+    const location=world()?'global':'nearby'
+    nearbyStatus(list.length?list.length+' '+location+(list.length===1?' room':' rooms'):'Looking for rooms…')
+    const buttons=list.map(({info,path,join})=>{
       const who=profile(info.driver)
       const mode=matchRules(info.rules)
+      const seats=Number.isInteger(info.size)&&info.size>=1&&info.size<=4?info.size:1
       const arcade=mode.length===-2
       const rolling=openCard(info)
-      const format=mode.length===-5?'3D City · '+(rolling?'Open':(info.size||1)+'/4'):mode.length===-4?(mode.direction===-1?'Uphill':'Downhill')+(mode.challenge?' · Duel':' · Practice'):mode.length===-3?'Tandem · '+(mode.challenge?'Challenge':'Practice'):rolling?(arcade?'Free Roam · Open':'Free Drift · Open'):arcade?'Free Roam '+(info.max===4?Math.min(4,Number(info.size)||1)+'/4':''):mode.length===-1?'Drift':mode.length?mode.length/1000+' km':'Last car'
+      const format=mode.length===-5?'3D City · '+(rolling?'Open':seats+'/4'):mode.length===-4?(mode.direction===-1?'Uphill':'Downhill')+(mode.challenge?' · Duel':' · Practice'):mode.length===-3?'Tandem · '+(mode.challenge?'Challenge':'Practice'):rolling?(arcade?'Free Roam · Open':'Free Drift · Open'):arcade?'Free Roam '+(info.max===4?seats+'/4':''):mode.length===-1?'Drift':mode.length?mode.length/1000+' km':'Last car'
       const detail=arcade?'\nTraffic '+(mode.traffic?'on':'off')+' · Collisions '+(mode.collisions?'on':'off'):''
       const button=document.createElement('button')
       button.className='nearbyDriver'
@@ -807,7 +858,7 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
       button.innerHTML='<i class="pilot"></i><strong></strong><span></span><b>Join ›</b>'
       button.classList.toggle('live',rolling)
       if(rolling)button.querySelector('b').textContent='Ride ›'
-      showDriver(button,who,format+' · '+(mode.length===-5?'Chertogi Goroda':mountainMode(mode.length)?'Midnight Touge':worldName(mode.abyss))+' · '+driveLabel(mode.physics??driveOptions(mode.length)[0])+detail)
+      showDriver(button,who,(!world()&&path==='bridge'?'Bridge · ':path==='routed'?'Routed · ':'')+format+' · '+(mode.length===-5?'Chertogi Goroda':mountainMode(mode.length)?'Midnight Touge':worldName(mode.abyss))+' · '+driveLabel(mode.physics??driveOptions(mode.length)[0])+detail)
       button.onclick=()=>{
         if(!discovery||peer)return
         unlock()
@@ -836,8 +887,8 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
   function search(){
     if(!inside||method!=='lan'||peer||document.hidden)return
     stopSearch()
-    discovery=makeLink(LanLink,{ready:()=>nearbyStatus('Looking for rooms…'),rooms:presentRooms})
-    nearbyStatus('Finding your network…')
+    discovery=makeLink(LanLink,{group:saved[groupKey()],world:world(),ready:()=>nearbyStatus('Looking for rooms…'),rooms:presentRooms})
+    nearbyStatus(world()?'Opening global rooms…':'Finding your network…')
     discovery.start(false)
   }
   function advertise(free=false,instant=false){
@@ -853,10 +904,11 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
       const physics=keeping?rules.physics??choice:choice
       rules=matchRules(instant?quickRules(saved,free):{...(keeping?rules:{abyss:saved.abyss}),length:free,challenge:false,direction:1,physics,weather:keeping&&freeHandling(free)?rules.weather:saved.weather})
       open={id:random(),rules,host:true,instant}
-    }else waitForLan('Creating room…','Stay on the same Wi-Fi network as your friend.')
-    const ready=()=>open?notify('LAN open · One guest can join now'):
-      waitForLan('Room open','Ask your friend to open Online → Wi-Fi LAN and tap '+me().nick+'.')
+    }else waitForLan('Creating room…',world()?'Opening your Global room…':'Looking for both Wi-Fi routers.')
+    const ready=()=>open?notify(network()+' open · One guest can join now'):
+      waitForLan('Room open','Choose '+network()+', open Online and tap '+me().nick+'.')
     peer=makeLink(LanLink,{
+      group:saved[groupKey()],world:world(),
       preview:()=>open?{driver:me(),rules,openRide:openVersion,rideId:open.id}:{driver:me(),rules,invite:friends.token},
       vacant,
       extraRequest,joined,left,
@@ -883,6 +935,42 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
   for(const button of get('methods').children)button.onclick=()=>setMethod(button.dataset.method)
   get('startOpen').onclick=()=>advertise(rules.length)
   get('lanHost').onclick=()=>advertise()
+  const groupName=get('homeWord')
+  function showScope(){
+    const word=homeWord(saved[groupKey()])
+    groupName.setAttribute('aria-label',network()+' group')
+    groupName.value=word
+    get('lanScope').textContent=word?'Group · '+word:world()?'Worldwide · Public':'Auto · Wi-Fi and extenders'
+    get('homeAuto').textContent=world()?'Public':'Auto'
+    get('homeGroup').querySelector('p').textContent=world()?'Enter the same group name to meet across countries. Anyone who knows it can see open rides. Use a unique name.':'Auto tries both routers first. Still missing a friend? Set the same group on both devices once. Use a unique name, never a Wi-Fi password.'
+    get('homeGroup').querySelector('summary').innerHTML=word?'Shared group <b>Change or reset</b>':world()?'Meet friends <b>Use a shared group</b>':'Two routers? <b>Use a shared group</b>'
+    get('homeNote').textContent='3–16 letters or digits · Internet for discovery'
+    get('homeAuto').disabled=!word
+  }
+  function applyScope(auto){
+    if(peer||!inside||method!=='lan')return
+    const word=auto?'':homeWord(groupName.value)
+    if(!auto&&!word){
+      get('homeNote').textContent='Enter 3–16 letters A–Z or digits 0–9.'
+      groupName.focus()
+      return
+    }
+    saved[groupKey()]=word
+    save()
+    groupName.blur()
+    get('homeGroup').open=false
+    showScope()
+    invited=null
+    clearTimeout(inviteTimer)
+    networkChanged()
+    search()
+  }
+  saved.lanGroup=homeWord(saved.lanGroup)
+  saved.globalGroup=homeWord(saved.globalGroup)
+  showScope()
+  get('homeSave').onclick=()=>applyScope(false)
+  get('homeAuto').onclick=()=>applyScope(true)
+  groupName.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();applyScope(false)}}
   const refresh=get('lanRefresh')
   let flashTimer
   refresh.onclick=()=>{
@@ -976,9 +1064,13 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
     endSoloRide(){
       if(open?.host&&!match){close(null,false,true);exit()}
     },
+    drawPing,
+    get ping(){return lag()},
     get paired(){return !!friend},
+    get path(){return peer?.path||''},
     get match(){return match},
     enter(){
+      showScope()
       if(!peer&&!friend)rules=preferences()
       if(open&&!match){
         endOpen()
@@ -1007,7 +1099,7 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
     leave,
     driveVisible(visible){
       if(!open)return
-      if(visible)social.show(friend?.nick,host)
+      if(visible)social.show(friend?.nick,host,world())
       else social.hide()
       if(host&&!match)peer?.setLobby?.(visible)
     },

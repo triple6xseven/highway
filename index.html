@@ -60,9 +60,11 @@
       <section id="freeRides" aria-label="Quick drive">
         <header>
           <div><strong>Free Roam</strong><span id="rideHelp">Nearby drivers can join</span></div>
-          <button id="rideType" role="switch" aria-label="Open LAN" aria-describedby="rideHelp" aria-checked="true">
-            LAN <i aria-hidden="true"></i>
-          </button>
+          <div id="rideType" role="group" aria-label="Driving network" aria-describedby="rideHelp">
+            <button type="button" data-net="solo" aria-pressed="false">Solo</button>
+            <button type="button" data-net="lan" aria-pressed="true">LAN</button>
+            <button type="button" data-net="global" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg> Global online</button>
+          </div>
         </header>
         <div id="destinations">
           <button id="arcade" disabled><b>Highway</b><span id="highwayWorld">Sunset Isles</span></button>
@@ -99,6 +101,7 @@
       <div><small>Distance</small><b id="distance">0 m</b></div>
       <div><small>Place</small><b id="rank">4 / 4</b></div>
     </div>
+    <div id="ridePing" hidden><i aria-hidden="true"></i><b></b><small></small></div>
     <button id="cityStop" hidden title="City map (M)"><span></span><small>Map · Records ›</small></button>
     <div id="flow" hidden><span>Flow</span> <b></b></div>
     <div class="tools">

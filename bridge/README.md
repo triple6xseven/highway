@@ -1,0 +1,28 @@
+# Highway Link
+
+The game stays on GitHub Pages. This small, separately deployed Worker gives an isolated phone a way to join without opening router ports. There is no billing integration, user database, persistent connection log or TURN allocation.
+
+## Routes
+
+- `GET /health` checks deployment. A successful response identifies `highway-link` and protocol version 1.
+- `wss://highway-link.triple6xseven.workers.dev/v1/{scope}/{endpoint}` upgrades WebSockets from the game's GitHub Pages origin. A scope is the first half of a SHA-256 digest. LAN Auto derives it from a network hint. Named LAN groups, named Global groups and the Global public room list use separate inputs. No raw address or group name appears in the path. Short names and many gateway addresses are guessable.
+- Each scope has one **Lobby** Durable Object with hibernating WebSockets. The built-in auto-response handles idle keepalive. Only socket attachments are used. SQLite backing permits the Free plan. No SQL or KV writes are needed.
+- The room owner holds authority over seats, rules and game events. The bridge only knows endpoint IDs, contacts, occupancy, rate counters and ciphertext lengths. It may still observe transport metadata, including source addresses and timing. A browser origin check limits casual embedding. It cannot authenticate a player or prevent custom clients.
+- Public Global deliberately skips WebRTC. LAN races a direct channel against a delayed fallback. The first open channel wins before joining. A disconnected ride must be rejoined. If the bridge is offline, a direct LAN session can still work.
+- Each link uses ephemeral P-256 ECDH, HKDF-SHA-256 with direction-specific information and a per-channel salt, then AES-GCM with increasing counters. The bridge does not receive session keys. The handshake has no authenticated identity, so use manual admission when the peer matters. Local results and nicknames are unverified.
+
+## Capacity
+
+An instant ride admits one guest. Manual Highway and 3D City rooms hold up to four people. Each group can list up to twelve Global or three LAN rooms. A scope accepts at most 96 sockets, including presence and discovery. Each socket has a bounded contact list, message size and per-second envelope and byte limits. Sockets are not a driver count.
+
+A host batches forwarded poses from several seats into one uplink frame about every 49 ms. Pings and handshakes bypass the wait. In a short four-browser Global city drive, observed uplink rates ranged from 17.4 to 19.2 frames/s per device. A moving pair approached 21 each. A parked city car settled near 4.5. These are sample counts, not a throughput guarantee.
+
+[Durable Objects Free pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/) gives 100,000 compute requests and 13,000 GB-s per account per UTC day. Each socket setup consumes a request. Twenty inbound WebSocket messages count as one request for compute billing. Outgoing frames are free. [Workers Free limits](https://developers.cloudflare.com/workers/platform/limits/) also apply to upgrades. For a rough estimate, budget 20 inbound frames per moving player per second. Before signalling and other usage, that gives about 28 player-hours per day shared across the account. Two drivers could use about 13–14 hours, four about 6–7, or fewer with concurrent groups. Direct WebRTC game data bypasses that quota. Quota exhaustion can interrupt the bridge until the next reset at 00:00 UTC.
+
+## Deploy and reproduce
+
+Use the Cloudflare Workers API for the `highway-link` module `worker.js`. Bind `LOBBY` to the same script's `Lobby` class with a durable_object_namespace binding. On the first deployment only, use a `v1` migration with `new_sqlite_classes: ["Lobby"]`. Compatibility date is `2026-12-08`. Enable the workers.dev route and leave preview URLs off. Do not embed account credentials in the client or source. A production rollout can interrupt open sockets.
+
+The game only enables the production endpoint on its GitHub Pages origin. For local work, serve a separate copy of the module with `site` changed to your exact development origin using Miniflare with a SQLite-backed Lobby. Set `VITE_HIGHWAY_BRIDGE` to its WebSocket base including the trailing `/v1/`. Use **two distinct browser profiles**, select Global and open Online. Verify presence, then host Chertogi Goroda while browsing from the other profile. Join, drive, inspect the latency badge, leave and rejoin. For LAN, use the same flow with host ICE candidates suppressed at the signalling fixture. Check `highwayReport().networkPath` for `bridge`. Repeat with candidates restored and check for `local` or `routed`.
+
+No standalone server needs to run on a player's device. See the [player guide](../docs/MULTIPLAYER.md) for QR and direct pairing.

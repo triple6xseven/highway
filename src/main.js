@@ -140,7 +140,7 @@ const meet=installMeet({
   }
 })
 const room=online(saved,{
-  ghost,friends,activeRace:()=>race,arrived,horn:level=>radio.horn(level),
+  ghost,friends,networkChanged:()=>presence.networkChanged(),activeRace:()=>race,arrived,horn:level=>radio.horn(level),
   onPhysics:applyPhysics,
   rideOffline(){
     // Shared traffic stays on its current clock. An abandoned network run
@@ -150,7 +150,7 @@ const room=online(saved,{
     race.lanFallback=true
     el('warp').hidden=true
     sync()
-    notify('LAN unavailable · Continuing solo')
+    notify('Network unavailable · Continuing solo')
   },
   live(open,match,start){
     if(open.host&&race.openLAN&&race.seed===open.id){
@@ -171,7 +171,8 @@ const room=online(saved,{
   pause,resume,unlock(){radio.unlock();restoreMotion()},available:()=>!!world&&!lost&&!document.hidden,notify
 })
 ghost.install()
-const presence=installPresence(friends,()=>saved.quickMode==='lan')
+const presence=installPresence(friends,()=>saved.quickMode!=='solo',
+  ()=>saved.quickMode==='global'?saved.globalGroup:saved.lanGroup,()=>saved.quickMode==='global')
 presence.update(phase)
 const showNavigation=navigation(saved,save,presence)
 const linkedSpot=markRide()
@@ -310,7 +311,7 @@ function sync(){
   text(el('thumbGuide').lastElementChild,slide&&!analog?'↓ E-brake':'↓ Brake')
   text(el('nitro').querySelector('strong'),slide&&!analog?'E-brake':'Nitro')
   el('nitro').setAttribute('aria-label',slide&&!analog?'Hold handbrake':'Hold for nitro')
-  text(el('home'),race.pass?'Touge':race.lesson?'Lessons':race.openLAN&&!match?'End LAN':match||race.trial?'Lobby':'Save & exit')
+  text(el('home'),race.pass?'Touge':race.lesson?'Lessons':race.openLAN&&!match?'End ride':match||race.trial?'Lobby':'Save & exit')
   text(el('retry'),match?'Lobby':'Race again')
   text(el('back'),match?'Leave room':'Menu')
   el('restart').hidden=!(slide||wide)||!!match||!!race.openLAN
@@ -383,9 +384,9 @@ function sync(){
     if(match?.tandem)text(el('objective'),'Tandem · '+(match.lead?'Lead and set the line.':'Follow your friend’s line.')+' Hold matching slides '+(match.practice?'5–24':'5–16')+' m apart. Line up your white marker with the pink partner marker. Swap roles in Lobby.')
     el('driftSummary').hidden=true
   }
-  if(race.openLAN&&race.course)text(el('home'),match?'Lobby':'End LAN')
-  if(race.openLAN&&race.course)text(el('objective'),'Open Downhill · Tap LAN for friends, messages or a timed duel.')
-  else if(race.openLAN)text(el('objective'),slide?'Free Drift · Endless laps. Tap LAN for friends and duels.':'Open Free Roam · Tap LAN for friends, messages and duels. Use Lobby to change rules.')
+  if(race.openLAN&&race.course)text(el('home'),match?'Lobby':'End ride')
+  if(race.openLAN&&race.course)text(el('objective'),'Open Downhill · Open the ride panel for friends, messages or a timed duel.')
+  else if(race.openLAN)text(el('objective'),slide?'Free Drift · Endless laps. Open the ride panel for friends and duels.':'Open Free Roam · Open the ride panel for friends, messages and duels. Use Lobby to change rules.')
   hud.classList.toggle('city',!!race.city)
   el('cityStop').hidden=!race.city
   if(race.city){
@@ -399,7 +400,7 @@ function sync(){
   text(el('wheelGuide'),'Turn the rim to steer. Hold for gas, pull in to brake'+(handbrakeOnly?' and pull to the hub while turning for E-brake.':' and push out for nitro.')+' Lift to '+(analog||wide?'coast':'release')+'. Chase view uses Thumb.')
   if(choice()==='wheel')text(el('guide'),el('wheelGuide').textContent)
   if(race.lanFallback||race.quickStart)text(el('home'),'Menu')
-  if(race.openLAN?.host&&!match)text(el('home'),'End LAN')
+  if(race.openLAN?.host&&!match)text(el('home'),'End ride')
   radio.setTrack(saved.track)
   radio.set(!saved.muted&&saved.music,!saved.muted&&saved.effects)
 }
@@ -531,7 +532,7 @@ function beginCity(match=null,open=null,start=null){
 }
 function quickDrive(mode){
   if(!world||lost)return
-  const lan=saved.quickMode==='lan'
+  const lan=saved.quickMode!=='solo'
   if(lan&&room.quickDrive(mode))return
   if(mode===-1)begin({slide:true})
   else if(mode===-5)beginCity()
@@ -540,7 +541,7 @@ function quickDrive(mode){
     begin({slide:true,route:{event:'practice',direction:1,quick:true}})
   }
   else begin({wide:true})
-  if(lan&&navigator.onLine)notify('LAN unavailable · Driving solo')
+  if(lan&&navigator.onLine)notify('Network unavailable · Driving solo')
 }
 click('city',()=>quickDrive(-5))
 function begin({slide=false,match=null,wide=false,ghostRun=false,open=null,start=null,lesson=null,route=null}={}){
@@ -1103,6 +1104,7 @@ function hud(){
   const p=race.player
   const match=race.match,slide=drift(),wide=arcade()
   const accent=race.city?zones[race.district].color:race.course?'#ff8daa':zone==='crown'?'#86b4ff':'#76fff0'
+  room.drawPing(!!match)
   pcHud(race,slide,wide,assisted,accent,saved.smooth)
   meet.update(race,wide&&!race.trial&&!countdown)
   if(race.lesson)academy.render(race,control()==='thumb'&&saved.analog.driftPull)
@@ -1239,7 +1241,7 @@ async function start(){
   el('start').disabled=false
   // Read-only counters for smoke tests and on-device diagnostics.
   window.highwayReport=()=>({...world.report(),phase,view:saved.view,motion,lost,
-    replay:replay.report(),quickMode:saved.quickMode,lanFallback:!!race.lanFallback,
+    replay:replay.report(),quickMode:saved.quickMode,networkPath:room.path,ping:room.ping,customGroup:!!(saved.quickMode==='global'?saved.globalGroup:saved.lanGroup),lanFallback:!!race.lanFallback,
     weather:race.weather?{...race.weather,fx:saved.rainFX}:{mode:'clear',grip:1,fx:saved.rainFX},
     handling:race.handling||'classic',selection:saved.handling,roomPhysics:activeRules()?.physics,ruleset:race.handling?rulesetFor(race):'classic',
     physics:telemetry(race.player),ticks:clock.ticks,interruptions:clock.interruptions,

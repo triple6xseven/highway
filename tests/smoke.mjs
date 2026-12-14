@@ -53,7 +53,7 @@ try{
   await ready()
   await shot('portrait')
   assert.equal((await report()).control,'thumb')
-  await tap('rideType')
+  await tap('rideType [data-net="solo"]')
   await tap('settings')
   await tap('handlingMode [data-value=classic]')
   await tap('close')

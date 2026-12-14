@@ -5,20 +5,23 @@ const get=id=>document.getElementById(id)
 // Keep the direct launches outside the event picker. Wi-Fi discovery only
 // runs in the menu when enabled, or when entering the explicit Wi-Fi lobby.
 export function navigation(saved,save,presence){
-  const button=get('rideType')
+  const modes=get('rideType')
   function refresh(){
-    const enabled=saved.quickMode==='lan'
-    button.setAttribute('aria-checked',String(enabled))
-    button.classList.toggle('offline',enabled&&!navigator.onLine)
-    get('rideHelp').textContent=!enabled?'Solo drive':navigator.onLine?'Nearby drivers can join':'Offline · Driving solo'
-    get('drift').querySelector('small').textContent='Switchback · '+(enabled&&navigator.onLine?'Open LAN':'Solo')
+    const mode=saved.quickMode
+    const enabled=mode!=='solo',world=mode==='global'
+    for(const choice of modes.children)choice.setAttribute('aria-pressed',String(mode===choice.dataset.net))
+    modes.classList.toggle('offline',enabled&&!navigator.onLine)
+    const group=world?saved.globalGroup:saved.lanGroup
+    get('rideHelp').textContent=!enabled?'Solo drive':!navigator.onLine?'Offline · Solo':group?'Shared group':world?'Public rooms':'Nearby drivers'
+    get('drift').querySelector('small').textContent='Switchback · '+(enabled&&navigator.onLine?world?'Global online':'Open LAN':'Solo')
   }
   refresh()
-  button.addEventListener('click',()=>{
-    saved.quickMode=saved.quickMode==='lan'?'solo':'lan'
+  for(const button of modes.children)button.addEventListener('click',()=>{
+    if(saved.quickMode===button.dataset.net)return
+    saved.quickMode=button.dataset.net
     save()
     refresh()
-    presence.update('menu')
+    presence.networkChanged()
   })
   window.addEventListener('online',refresh)
   window.addEventListener('offline',refresh)
@@ -43,6 +46,7 @@ export function navigation(saved,save,presence){
     }
   })
   return phase=>{
+    if(phase==='menu')refresh()
     if(phase==='pause'||phase==='settings')select(0)
     get('worldChoice').hidden=phase!=='settings'
     get('eventPanel').hidden=phase!=='events'

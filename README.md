@@ -20,9 +20,9 @@ Open **Online** on each device. Pick a nickname, hero and car. Your paint, rims 
 
 | Mode | Drivers | Goal |
 | --- | --- | --- |
-| **Open LAN** | 1–2 | Start Highway, Chertogi Goroda, Downhill or Free Drift and let one guest join mid-drive. |
-| **Chertogi Goroda** over Wi-Fi LAN | 2–4 | Cruise the seamless city and take the glass tower jump together. |
-| **Free Roam** over Wi-Fi LAN | 2–4 | Ride together, jump ramps and link passes. Unlimited hits and no finish line. |
+| **Open LAN or Global** | 1–2 | Start Highway, Chertogi Goroda, Downhill or Free Drift and let one guest join mid-drive. |
+| **Chertogi Goroda** over LAN or Global | 2–4 | Cruise the seamless city and take the glass tower jump together. |
+| **Free Roam** over LAN or Global | 2–4 | Ride together, jump ramps and link passes. Unlimited hits and no finish line. |
 | **Free Roam** over Short code or Hotspot QR | 2 | The same free ride for a pair. |
 | **1 km** or **3 km** | 2 | Cross the line first. Distance decides if both drivers crash out. |
 | **Last car** | 2 | Outdistance the other driver in traffic. |
@@ -33,14 +33,22 @@ Open **Online** on each device. Pick a nickname, hero and car. Your paint, rims 
 
 ### Start driving while a friend joins
 
-**LAN is on for a new profile.** The switch applies to all three previews and **Events → Free Drift**. Turn it off once for solo driving. The browser remembers either choice, including the previous version's saved Solo preference. Solo stops nearby discovery on the title screen. Opening Online still lets you join a room. Offline starts remain playable. If discovery fails while you are driving alone, your car stays on the road. One nearby player can tap **Ride** to join you without an approval step. Tap the **LAN** pill while driving to open or collapse the social controls. Add each other to chat, or offer a 1 km, 3 km or Drift duel. Accepting returns you to the rules screen for Ready and Start. **Leave ride** lets a guest go without stopping the host. **Lobby** keeps a pair connected to change rules.
+**Solo · LAN · Global online** controls all three preview cards and **Events → Free Drift**. New players start on LAN. The game remembers your choice, including existing Solo saves.
+
+- **Solo** turns off title-screen discovery. Offline drives still work.
+- **LAN** tries a direct connection first. If a second router or an isolated access point blocks the route, the game can use an encrypted online bridge.
+- **Global online** lists public rooms through the bridge. Anyone can join an open ride. To meet friends separately, open **Online → Use a shared group** and set the same unique 3–16 letter or digit name. Both LAN and Global have their own remembered group. A name is a discovery filter. Choose a manual room to approve guests.
+
+Start driving immediately. A matching driver can tap **Ride** to take the open seat. Tap **LAN** or **Global** in the ride to add each other, chat or challenge a friend. The small signal meter shows network round-trip time in milliseconds. **Leave ride** lets a guest go without stopping the host. **Lobby** keeps a pair connected to change rules.
+
+![Four Global drivers in Chertogi Goroda with a live latency meter](docs/global-city.webp)
 
 ![Two friends chatting and choosing a duel while driving](docs/open-ride.webp)
 
 ### Start a group ride with approval
 
-1. Join the same Wi-Fi and keep Highway open. Use **Online → Wi-Fi LAN**. Discovery needs internet. Update every device before pairing.
-2. The host opens **Rules**, chooses **Highway**, the world and the **Traffic** and **Collisions** switches, then taps **Create LAN**. Player contact starts off.
+1. Update every device and keep Highway open. Select **LAN** for the same Wi-Fi or **Global online** for internet play. Open **Online**.
+2. The host opens **Rules**, chooses **Highway**, the world and the **Traffic** and **Collisions** switches, then taps **Create LAN** or **Create room**. Player contact starts off.
 3. Guests tap **Join** beside the host’s name, one at a time. The list refreshes every eight seconds. Tap the circular arrow for an immediate refresh. The host checks each nickname and taps **Accept** or **Decline**.
 4. Once everyone is in, each guest taps **Ready**. The counter lights up on the first confirmation. **Ready 3/3** means all three guests are ready. The host taps **Start ride**. Changing the rules or group membership resets readiness.
 
@@ -64,7 +72,7 @@ See the [multiplayer guide](docs/MULTIPLAYER.md) for QR pairing without internet
 
 ## Choose how the car feels
 
-Open **Settings → Drive** or **Pause → Drive**. New players start on Sport. One driving style follows you between rides. City and mountain practice require free steering, so Classic uses the last Sport or Pro choice there. Earlier Classic profiles keep their lane assistance on the original roads. A mixed run can be resumed but cannot claim a record. Each preset has separate records. The 1 km ghost sprint uses Classic. Instant LAN Highway and city rides use each driver's own style. In a custom room the host sets **Online → Rules → Handling** for the session. In Free Roam or Chertogi Goroda, choose **Personal** to let each player switch independently. Downhill and Tandem offer Sport or Pro.
+Open **Settings → Drive** or **Pause → Drive**. New players start on Sport. One driving style follows you between rides. City and mountain practice require free steering, so Classic uses the last Sport or Pro choice there. Earlier Classic profiles keep their lane assistance on the original roads. A mixed run can be resumed but cannot claim a record. Each preset has separate records. The 1 km ghost sprint uses Classic. Instant LAN and Global highway and city rides use each driver's own style. In a custom room the host sets **Online → Rules → Handling** for the session. In Free Roam or Chertogi Goroda, choose **Personal** to let each player switch independently. Downhill and Tandem offer Sport or Pro.
 
 - **Classic** keeps the original lane guidance and pedal gestures. The table below describes these controls.
 - **Sport** uses independent tyre forces and yaw, with more help catching a slide. Try a short tap of E-brake on corner entry and ease the throttle back in.

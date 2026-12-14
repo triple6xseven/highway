@@ -1,18 +1,19 @@
-import { networkKey } from './network-key.js'
+import {Bridge,randomWire} from './link/bridge.js'
+import {linkTransport} from './link/route-peer.js'
+import {directConfig,lanScope,pathType} from './lan-route.js'
 
 const label = 'hw-live-v1'
 const maxLinks = 8
 const pulse = 6000
 const randomId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), n => n.toString(16).padStart(2,'0')).join('')
 
-// Both ends check their own selected local host candidate before saying hello.
-// Chromium can report the other host as peer-reflexive while its mDNS name
-// resolves. No STUN or TURN servers are configured for these channels.
-function direct(local,remote) {
-  return local === 'host' && (remote === 'host' || remote === 'prflx')
-}
-
-export async function hostPair(pc) {
+// Only a scoped rendezvous may count a connection over a second router.
+// Never let an unselected candidate, a relay or a claimed count add a dot.
+export async function hostPair(pc,routed=false) {
+  function direct(local,remote){
+    const type=pathType(local,remote)
+    return type==='local'||routed&&type==='routed'
+  }
   try {
     const pair = pc.sctp?.transport?.iceTransport?.getSelectedCandidatePair?.()
     if (pair) return direct(pair.local?.type,pair.remote?.type)
@@ -32,10 +33,11 @@ export async function hostPair(pc) {
 // The first client introduces visitors using transient IDs only. Every client
 // counts its own verified links, never a total supplied by somebody else.
 export class NearbyPlayers {
-  constructor(Peer, key, change, retry, friends) {
+  constructor(Peer, key, change, retry, friends, scope=null) {
+    this.scope=scope
     this.friends = friends
-    this.Peer = Peer
-    this.hub = label + '-' + key.slice(0,32)
+    this.hub = label + (scope?'-r-':'-') + key.slice(0,32)
+    this.Peer=scope?linkTransport(Peer,scope,label,this.hub):Peer
     this.change = change
     this.retry = retry
     this.links = new Map()
@@ -47,7 +49,7 @@ export class NearbyPlayers {
     this.started = performance.now()
     const id = leader ? this.hub : this.hub + '-' + randomId()
     let peer
-    try { peer = new this.Peer(id,{secure:true,debug:0,config:{iceServers:[]}}) }
+    try { peer = new this.Peer(id,{secure:true,debug:0,config:this.scope?directConfig():{iceServers:[]}}) }
     catch { this.lost();return }
     this.peer = peer
     peer.on('error', error => {
@@ -61,8 +63,12 @@ export class NearbyPlayers {
     peer.on('disconnected', () => { if (this.peer === peer) this.lost() })
     peer.on('open', () => { if (this.peer === peer && !leader) this.dial(this.hub) })
     peer.on('connection', c => {
-      if (this.peer !== peer || !this.visitor(c.peer) || c.label !== label || c.serialization !== 'json' ||
-        this.links.has(c.peer) || this.links.size >= maxLinks) return c.close()
+      if (this.peer !== peer || (this.scope && c.metadata?.group!==this.scope.tag) || !this.visitor(c.peer) || c.label !== label || c.serialization !== 'json') return c.close()
+      // PeerJS announces a candidate before ICE finishes. When the router
+      // isolates peers that half-open offer must not block their fallback.
+      const pending=this.links.get(c.peer)
+      if (pending && c.relay && !pending.c.open && !pending.active) this.drop(pending)
+      if (this.links.has(c.peer) || this.links.size >= maxLinks) return c.close()
       this.watch(c)
     })
   }
@@ -73,7 +79,7 @@ export class NearbyPlayers {
   dial(id) {
     if (this.links.has(id) || this.links.size >= maxLinks) return
     try {
-      const c = this.peer.connect(id,{label,serialization:'json',reliable:true})
+      const c = this.peer.connect(id,{label,metadata:{group:this.scope?.tag},serialization:'json',reliable:true})
       if (c) this.watch(c)
     } catch { if (id === this.hub) this.lost() }
   }
@@ -82,7 +88,7 @@ export class NearbyPlayers {
     const current = () => this.links.get(c.peer) === link
     this.links.set(c.peer,link)
     c.on('open', async () => {
-      const direct = await hostPair(c.peerConnection)
+      const direct = (this.scope&&c.relay)||await hostPair(c.peerConnection,!!this.scope)
       if (!current()) return
       if (!direct) return this.drop(link)
       link.verified = true
@@ -113,7 +119,7 @@ export class NearbyPlayers {
   }
   send(link, payload) {
     try {
-      if (link.c.open && !link.c.bufferSize) {link.c.send(payload);return true}
+      if (link.c.open && (!link.c.bufferSize || link.c.relay && link.c.bufferSize < maxLinks + 2)) {link.c.send(payload);return true}
     } catch { this.drop(link) }
   }
   publish() {
@@ -155,7 +161,7 @@ export class NearbyPlayers {
   }
 }
 
-export function installPresence(friends,enabled=()=>true) {
+export function installPresence(friends,enabled=()=>true,group=()=>undefined,world=()=>false) {
   const get = id => document.getElementById(id)
   const online = get('online')
   const menu = document.createElement('span')
@@ -196,12 +202,21 @@ export function installPresence(friends,enabled=()=>true) {
       retry = setTimeout(start,delay)
     }
     try {
-      const [key,{Peer}] = await Promise.all([networkKey(job.signal), import('peerjs')])
+      const [scope,{Peer}] = await Promise.all([lanScope(group(),job.signal,world()), world()?{}:import('peerjs')])
       if (job.signal.aborted) return
-      session = new NearbyPlayers(Peer,key,count => {
+      if(scope.world){
+        const counter=new Bridge(scope,'u'+randomWire().slice(0,16),'count')
+        const retry=()=>{display(0);again(retryDelay())}
+        counter.on('disconnected',retry)
+        counter.on('error',retry)
+        counter.on('count',n=>{failures=0;display(n)})
+        session={close(){counter.destroy();display(0)}}
+        return
+      }
+      session = new NearbyPlayers(Peer,scope.id,count => {
         if (count) failures = 0
         display(count)
-      },() => again(retryDelay()),friends)
+      },() => again(retryDelay()),friends,scope)
     } catch { if(!job.signal.aborted)again(retryDelay()) }
   }
   function refresh() {
@@ -224,6 +239,7 @@ export function installPresence(friends,enabled=()=>true) {
   const method = new MutationObserver(refresh)
   if (get('methodLan')) method.observe(get('methodLan'),{attributeFilter:['aria-pressed']})
   return {
+    networkChanged(){stop();refresh()},
     update(next,connected = false) {
       phase = next
       paired = connected

@@ -3,7 +3,7 @@ import {presetName} from './physics/version.js'
 // A single driver preference is used by solo and instant LAN rides. A custom
 // lobby owns its rules separately. Classic needs a road with lane assistance.
 export function loadDriveProfile(saved){
-  saved.quickMode=saved.quickMode==='solo'?'solo':'lan'
+  saved.quickMode=['solo','global'].includes(saved.quickMode)?saved.quickMode:'lan'
   saved.adrenaline=saved.adrenaline===true
   const legacy=saved.cityHandling
   saved.handling=['sport','classic','pro'].includes(saved.handling)?saved.handling:legacy==='pro'?'pro':'sport'

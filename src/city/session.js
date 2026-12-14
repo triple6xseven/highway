@@ -102,7 +102,11 @@ export class CityMatch {
   update(race,dt,now){
     if(this.paused)return
     const p=race.player
-    if(now-this.lastSend>=40&&this.send({type:'cityPose',version:cityProtocol,id:this.id,
+    // Parked cars stay visible without flooding the room. Movement, a
+    // launch or a warp always restores the fast cadence immediately.
+    if(!this.rest||Math.hypot(p.mx,p.mz)>.08||p.airY>.01||p.impact>.02||this.lastWarp!==race.warps)this.rest=now
+    this.lastWarp=race.warps
+    if(now-this.lastSend>=(now-this.rest>1350?240:40)&&this.send({type:'cityPose',version:cityProtocol,id:this.id,
       seq:++this.seq,clock:this.host&&race.weather?Math.round(race.time*1000):undefined,warp:race.warps,car:snapshot(p)}))this.lastSend=now
     if(!this.host&&this.previous?.clock!=null)alignWeather(race,this.previous.clock*.001,(now-this.lastReceived)*.001,dt)
     const mix=1-Math.exp(-Math.min(.1,dt)*26)

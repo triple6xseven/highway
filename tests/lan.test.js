@@ -2,6 +2,19 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { LanLink } from '../src/lan.js'
+import {homeWord,lanScope,pathType} from '../src/lan-route.js'
+
+test('named groups bypass gateway lookup and stay separate from the worldwide list',async()=>{
+  assert.equal(homeWord(' a '),'')
+  assert.equal(homeWord(' /not/a/room '),'')
+  const lan=await lanScope(' coral8 ')
+  assert.deepEqual(lan,await lanScope('CORAL8'))
+  const world=await lanScope('coral8',undefined,true)
+  assert.notEqual(world.id,lan.id)
+  assert.notEqual((await lanScope('',undefined,true)).id,world.id)
+  assert.equal(pathType('srflx','prflx'),'routed')
+  assert.equal(pathType('relay','host'),'')
+})
 import { normalizeRoom,randomRoom } from '../src/quick-link.js'
 
 function setup(t,host){

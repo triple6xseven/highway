@@ -22,7 +22,7 @@ try{
   await page.goto(url)
   await ready()
   assert.equal((await report()).track,'classic')
-  await tap('rideType')
+  await tap('rideType [data-net="solo"]')
   await tap('settings')
   await tap('handlingMode [data-value="classic"]')
   await page.locator('#controlSize').fill('160')

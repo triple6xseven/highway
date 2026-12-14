@@ -68,3 +68,35 @@
   #methods svg {display:none}
   #room #methods button {font-size:11px}
 }
+
+#homeGroup {margin:4px 0 0;text-align:left;color:#c9c6eb}
+#homeGroup summary {font-size:13px;font-weight:600;cursor:pointer;padding:9px 0}
+#homeGroup summary b {color:#81f5e1}
+#room #homeGroup p {font-size:13px;line-height:1.28;margin:0 0 9px}
+#homeGroup>div {display:flex;gap:6px;align-items:center}
+#room #homeGroup button {font-size:13px;min-height:42px;width:auto;flex:none;padding:0 10px}
+#room #homeSave {color:var(--mint);border-color:#72ffeb9e}
+#room #homeWord {flex:1;min-width:0;height:42px;text-transform:uppercase;letter-spacing:.04em;font-size:16px}
+#room #homeNote {font-size:11px;margin:6px 0 11px;text-transform:none;color:#b9b6d6}
+#room #lanScope {overflow-wrap:anywhere}
+
+#ridePing{
+  position:absolute;z-index:2;right:var(--r);top:calc(var(--t) + clamp(53px,4vw + 10px,70px));
+  display:grid;grid-template-columns:12px auto;grid-template-rows:auto auto;align-items:center;
+  gap:1px 5px;padding:5px 8px;line-height:1;border:1px solid #999ac455;
+  border-radius:11px;color:#83ffd8;background:#100b29e6;font-variant-numeric:tabular-nums;
+  pointer-events:none;letter-spacing:0;font-size:12px
+}
+#ridePing[data-quality=fair]{color:#ffdc81}
+#ridePing[data-quality=bad]{color:#ff78ac}
+#ridePing small{grid-column:2;font-size:9px;color:#ccc4ed;letter-spacing:.045em;font-weight:700}
+#ridePing i{
+  grid-row:1/3;background:currentColor;height:13px;width:11px;
+  clip-path:polygon(0 100%,0 66%,22% 66%,22% 100%,38% 100%,38% 38%,61% 38%,61% 100%,78% 100%,78% 0,100% 0,100% 100%)
+}
+#hud:has(#rideSocial:not([hidden])) #ridePing,#hud:has(#meet:not([hidden])) #ridePing{top:calc(var(--t) + clamp(101px,4vw + 58px,118px))}
+#hud:has(#warp:not([hidden])) #ridePing{top:calc(var(--t) + clamp(105px,4vw + 62px,122px))}
+#hud:has(#warp:not([hidden])):has(#rideSocial:not([hidden])) #ridePing{top:calc(var(--t) + clamp(152px,4vw + 109px,169px))}
+@media(orientation:portrait){
+  #hud:has(#rideSocial:not([hidden])):has(#meet:not([hidden])) #ridePing{right:calc(var(--r) + 77px)}
+}

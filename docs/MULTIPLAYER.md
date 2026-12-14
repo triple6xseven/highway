@@ -8,24 +8,31 @@ Use the same build on every device. For an installed PWA, open it online, let th
 
 | Method in Online | Drivers, including host | What you need |
 | --- | --- | --- |
-| **Wi-Fi LAN** | 2–4 in Free Roam, 2 in a duel | Shared Wi-Fi, internet for discovery and a direct WebRTC connection to the host. |
+| **Wi-Fi LAN** | 2–4 in Highway and 3D City, 2 in a duel | Shared Wi-Fi, internet discovery and WebRTC or the Highway bridge. |
+| **Global online** | Same as LAN | Internet and the public Highway bridge. Choose Global on the title screen before opening Online. |
 | **Short code** | 2 | Internet for setup and a working direct connection. Useful when the room list is empty. |
 | **Hotspot QR** | 2 | A local connection between the phones. Cache the game ahead of time to play offline. |
 | **Ghost · 1 km** | 1 | A local replay or a first attempt. You can run it outside a live room. |
 
-### Open LAN rides
+### Open rides
 
-New profiles start with the **LAN** switch on. Tap Highway, Chertogi Goroda, Downhill or **Events → Free Drift** to start a ride immediately. Nearby drivers see an **Open** card. One compatible guest can tap **Ride** without a Ready check or a second approval. The setting is stored locally. Turning LAN off stops title-screen discovery and opens these drives solo. Opening **Online** explicitly still scans on the Wi-Fi LAN tab.
+Choose **Solo**, **LAN** or **Global online** on the title screen. New profiles start on LAN. Each device remembers its selection. Solo disables automatic title-screen networking. Opening Online explicitly still allows pairing. In LAN or Global, tap Highway, Chertogi Goroda, Downhill or **Events → Free Drift** to start a ride immediately. One compatible guest can tap **Ride** without a Ready check or a second approval.
 
-For a custom open ride, go to **Online → Rules**, select the format and tap **Open … now**. For manual admission or groups of up to four, choose **Create LAN**. Edit your nickname in the first field. Tap the car beside it to change the hero and garage setup.
+**Two routers or different networks.** On the same internet connection start with LAN Auto. The game tries a local route, then a mapped WebRTC path or the encrypted bridge. If you see different room lists, open **Online → Use a shared group** on both devices, enter the same unique 3–16 letters or digits and tap **Use group**. The name bypasses gateway detection and works even when a VPN or carrier changes the apparent network. Use **Auto** to reset LAN or **Public** to return to the worldwide list. Each mode saves its group separately.
+
+**Privacy.** Anyone with the group name can discover matching rooms. Avoid passwords or personal details. Use manual admission to check names. Global uses WebSockets without exchanging WebRTC candidates with strangers. Internet availability, the bridge quota and the network's WebSocket policy can affect access.
+
+**Latency.** The in-game widget shows measured round-trip time to the host or guest. A host with several guests sees the highest sampled value marked MAX. BRIDGE means the local route needed help. GLOBAL indicates internet rooms. Colour changes above 85 and 175 ms. The number includes the browser's event handling. Short interruptions show an ellipsis.
+
+For a custom open ride, go to **Online → Rules**, select the format and tap **Open … now**. For manual admission or groups of up to four, choose **Create LAN** or **Create room**. Edit your nickname in the first field. Tap the car beside it to change the hero and garage setup.
 
 If discovery fails before a guest connects, the host continues solo on the same road, preserving the previous offline checkpoint. The host keeps driving while the app advertises a vacant seat. Joining drivers receive the course seed, rules, time and a bounded host pose. Free Roam places a guest behind the host with temporary protection, excluding the starting offset from travel. Free Drift has no lap limit. These rides leave solo saves and MMR untouched. The host can change shared handling during a pause. Free Roam also offers Personal handling. Open rides keep no paired distance record. They exchange a local driver ID and paired stats but skip automatic ghost exchange until a normal pairing.
 
 **LAN · Solo** opens a collapsible panel. **Lobby** ends the solo advertisement and returns to room setup. Once joined, **LAN · 2** opens the friend controls and challenges. A guest can tap **Leave ride** to release the seat while the host stays on the road. Choosing **Lobby** together retains the connection and lets the host change rules. Pausing pauses both players.
 
-- Tap **+ Add friend** and accept on the second device. A verified friend can send a short message over the direct link. The last 24 messages stay in memory during the ride. Messages are limited to 120 characters, one per 800 ms. Reconnecting checks possession of the saved friendship key.
+- Tap **+ Add friend** and accept on the second device. A verified friend can send a short message over the session link. The last 24 messages stay in memory during the ride. Messages are limited to 120 characters, one per 800 ms. Reconnecting checks possession of the saved friendship key.
 - Offer **1 km**, **3 km** or **Drift**. The other player has 30 seconds to accept. The host then prepares the agreed format. Review the rules, tap **Ready** on the guest device, and start the duel on the host. A declined or expired offer leaves the ride running.
-- Anyone who can reach the open LAN room can take the vacant seat. A local nickname is not a verified identity. Use the manual room when you want to check the joining player first.
+- Anyone who can reach the open room can take the vacant seat. A local nickname is not a verified identity. Use the manual room when you want to check the joining player first.
 
 ### Downhill
 
@@ -50,7 +57,7 @@ Each device simulates both cars at 120 Hz from the same quantized commands. [Tan
 3. Each guest taps the host’s room. The host accepts or declines **one request at a time**. Check the nickname before admitting anyone. A pending request expires after 30 seconds. If another guest is joining, refresh and try again after approval.
 4. When everyone is in, guests tap **Ready**. A lit button means at least one guest is ready. The host waits for **1/1**, **2/2** or **3/3**, then taps **Start ride** or **Start duel**. A guest can tap **Unready** before the start. Reconfirm after changes to the rules or guest list.
 
-The browser checks up to three room slots every eight seconds. Tap the circular arrow to retry immediately. An idle search or a manual room with no accepted guests expires after three minutes. Refresh a paused search or create a fresh room. Admissions close at the start of a ride. Return to the lobby to admit more drivers. Competitive modes are available when only one guest remains.
+The browser checks up to three LAN slots or twelve Global slots per group every eight seconds. Tap the circular arrow to retry immediately. An idle search or a manual room with no accepted guests expires after three minutes. Refresh a paused search or create a fresh room. Admissions close at the start of a ride. Return to the lobby to admit more drivers. Competitive modes are available when only one guest remains.
 
 ### Short code
 
@@ -66,7 +73,7 @@ Use **Photo** to read a screenshot. For text, use **Copy** on one device, paste 
 
 ## Friends and nearby players
 
-A green **online** count shows other reachable game sessions in the foreground on the main menu or in unpaired Wi-Fi LAN screens. It excludes your own session. Other tabs can count separately. The number can fall when a driver connects to a room, starts solo play or locks the phone. It covers up to eight nearby links. The driving limit is four.
+A green **online** count shows other reachable game sessions in the foreground on the main menu or in unpaired Wi-Fi LAN screens. It excludes your own session. Other tabs can count separately. The number can fall when a driver connects to a room, starts solo play or locks the phone. It covers up to eight nearby links. Global counts active directory viewers, hosts and admitted guests in the selected scope. The driving limit is four.
 
 - **Make friends.** Pair in a two-driver lobby. Tap **+ Add friend** and ask the other driver to tap **Accept friend**. Both profiles save the relationship. Each list holds up to 64 friends.
 - **Invite.** Open **Online → Wi-Fi LAN** on both devices. Choose the rules before tapping **Invite** beside an available friend. This opens a room. Your friend taps **Accept invite** within a minute, then you approve the join request. An invite helps locate the room. Other nearby drivers can still request admission.
@@ -130,7 +137,7 @@ Nicknames can change without losing history. Identity comes from a random ID in 
 
 | Symptom | What to try |
 | --- | --- |
-| No rooms or nearby players | Keep the games in front on the same Wi-Fi. Allow local network access if prompted. Check internet access and tap the circular arrow. VPNs, separate gateways and browser privacy settings can change discovery. Try **Short code** for two drivers. |
+| No rooms or nearby players | Use the same mode and group, keep both games in front and refresh. If Auto fails under a second router, set a shared group. Global bypasses WebRTC discovery. |
 | A room appears but you cannot join | Wait for a pending request to finish. Check that the host is in the lobby with a free seat. For a third or fourth driver, choose **Free Roam** over **Wi-Fi LAN** and update every device. |
 | Rooms are unavailable offline | Cache the current build on both phones beforehand. Pair using **Hotspot QR**. |
 | QR codes scan but the link fails | Start a fresh exchange. Use Safari on iPhone or Chrome on Android. If the access point isolates clients, try another Wi-Fi network. |
@@ -139,9 +146,9 @@ Nicknames can change without losing history. Identity comes from a random ID in 
 
 ## Implementation and compatibility
 
-GitHub Pages serves the build. Discovery uses PeerJS Cloud for signalling. Google STUN helps derive a temporary hash from a public IPv4 address or IPv6 /64 network. A matching hash helps games find each other. It cannot prove identity or proximity. The game does not save the network key. The game menu can start this lookup before a player opens Online.
+GitHub Pages serves the build. LAN discovery uses PeerJS Cloud for signalling and a WebSocket directory on the production site. Google STUN helps derive a temporary hash from a public IPv4 address or IPv6 /64 network in Auto. A matching hash helps games find each other. It cannot prove identity or proximity. The game does not save the network key. The game menu can start this lookup before a player opens Online. A named group bypasses gateway discovery.
 
-LAN and presence data channels use WebRTC without configured ICE servers. The LAN host keeps its signalling connection so others can find a joinable lobby. Short-code connections use STUN and disconnect from signalling once paired. Hotspot QR exchanges connection details directly and uses STUN only when the browser reports an online connection. No method uses a TURN relay. A direct path to the host is required.
+LAN data channels use Google and Cloudflare STUN for WebRTC. The host listens for both routes. If direct ICE negotiation stalls for about two seconds, the guest can complete the channel via [Highway Link](../bridge/README.md). A new room appearing after a vacant slot gets a fresh direct offer. The first open transport owns the connection. Global uses the bridge from the start. Short codes and Hotspot QR still need direct WebRTC and never use the bridge. No TURN service is required.
 
 The [host](../src/online.js) admits each guest, assigns a seat and waits for every guest to acknowledge the current rules and match before the countdown. The **Physics** button cycles the available stock profiles. Changing a rule resets readiness. A shared mid-drive change requires a paused free ride and an ordered, host-issued revision with the active session ID. Personal mode uses local preferences without changing other drivers. Competitive matches lock the shared profile until the next lobby. [Crew](../src/crew.js) forwards guest positions through the host using the sender’s assigned seat. Clients run physics at 120 Hz and normally send a car state every 40 ms. The host resolves duel results and optional Free Roam contact. Clients generate traffic locally and adjust timing against the host. A delayed packet can briefly change a remote pose or traffic path.
 
@@ -149,7 +156,7 @@ The game uses several independent version identifiers. These are useful when ins
 
 | Feature | Identifier |
 | --- | --- |
-| [LAN discovery](../src/lan.js) and [party](../src/party.js) | `hw-lan-v1`, with `party: 1` for multi-guest support |
+| [LAN discovery](../src/lan.js) and [party](../src/party.js) | `hw-lan-v2`, with `party: 1` for multi-guest support |
 | [Tandem](../src/tandem.js) | `t1` with the route and physics ruleset versions |
 | [Nearby presence](../src/presence.js) | `hw-live-v1` |
 | [Short code](../src/quick-link.js) | `hw-afterglow-2` |
@@ -178,9 +185,9 @@ These scripts use desktop Chromium processes. Windows Playwright WebKit lacks We
 
 ## City and mountain drop-in
 
-The title screen opens a two-seat public ride when the LAN switch is on. Quick Highway and city sessions use Personal handling. A separate lobby can enforce stock handling for everyone. A guest receives a snapshot and joins an already moving car. Downhill shares the pass direction in practice. A scheduled duel still uses input replication and Ready. In the city the joining car starts on a safe surface behind the owner. The owner keeps speed, location and camera. Solo and city practice keep the existing highway save intact.
+The title screen opens a two-seat public ride in LAN or Global mode. Quick Highway and city sessions use Personal handling. A separate lobby can enforce stock handling for everyone. A guest receives a snapshot and joins an already moving car. Downhill shares the pass direction in practice. A scheduled duel still uses input replication and Ready. In the city the joining car starts on a safe surface behind the owner. The owner keeps speed, location and camera. Solo and city practice keep the existing highway save intact.
 
-The standard 3D City lobby supports four drivers with the same seat authority as Free Roam. City poses use a separate version, monotone sequence and travel marker. The sender sends up to 25 updates per second. The host checks a bounded set of numeric fields before forwarding a pose with its channel seat. Clients take the short path around the world seam, predict up to 115 ms and snap only for travel or a large discontinuity. A stale car disappears after 1.7 seconds. This is a local social session with no contact, rating or trusted distance. A first-use graphics stall can invalidate a timed attempt without pausing all social drivers.
+The standard 3D City lobby supports four drivers with the same seat authority as Free Roam. City poses use a separate version, monotone sequence and travel marker. Moving cars send up to 25 updates per second. Parked cars drop to about four per second after 1.35 seconds. The host checks a bounded set of numeric fields before forwarding a pose with its channel seat. Clients take the short path around the world seam, predict up to 115 ms and snap only for travel or a large discontinuity. A stale car disappears after 1.7 seconds. This is a local social session with no contact, rating or trusted distance. A first-use graphics stall can invalidate a timed attempt without pausing all social drivers.
 
 ### Free ride conditions
 

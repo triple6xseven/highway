@@ -65,7 +65,7 @@ export function rideSession({send, friends, notify, challenge, changed, message,
         return
       }
       setPending({id:m.id,length:m.length,incoming:true})
-      notify(formats.get(m.length)+' duel offered · Open LAN')
+      notify(formats.get(m.length)+' duel offered · Open ride panel')
     } else if (pending?.id===m.id) {
       if (m.action==='decline') {
         setPending(null)
@@ -101,7 +101,7 @@ export function installSocialRide({send, friends, notify, challenge, lobby, leav
       <button id="rideLobby">Lobby</button>
       <button id="rideClose" aria-label="Close LAN panel"><svg><use href="#i-close"/></svg></button>
     </div>
-    <p id="rideSolo" hidden>One nearby player can join you on this road. Open the lobby to end this ride and change the rules.</p>
+    <p id="rideSolo" hidden>One player can join you on this road. Open the lobby to end this ride and change the rules.</p>
     <div id="rideFriends"></div>
     <div id="rideChat" hidden>
       <ol id="rideLog" role="log" aria-label="Ride messages"></ol>
@@ -116,12 +116,12 @@ export function installSocialRide({send, friends, notify, challenge, lobby, leav
   const get=id=>document.getElementById(id)
   const bar=get('friendBar'), home=document.createComment('Friend controls')
   const log=get('rideLog'), field=get('rideMessage')
-  let nick='', unread=0
+  let nick='', unread=0, network='LAN'
   const session=rideSession({send,friends,notify,challenge,changed:render,message})
   function render() {
     const {pending}=session
     const attention=pending?.incoming || unread>0
-    button.textContent=!nick?'LAN · Solo':pending?.incoming?'LAN · Duel':unread?'LAN · '+unread:'LAN · 2'
+    button.textContent=network+' · '+(!nick?'Open':pending?.incoming?'Duel':unread||2)
     button.classList.toggle('live',attention)
     button.setAttribute('aria-expanded',String(!panel.hidden))
     get('rideChat').hidden=!friends.mutual
@@ -188,7 +188,9 @@ export function installSocialRide({send, friends, notify, challenge, lobby, leav
     log.replaceChildren()
   }
   return {
-    show(name,host) {
+    show(name,host,world=false) {
+      network=world?'Global':'LAN'
+      panel.querySelector('small').textContent=network
       nick=clean(name)
       if (nick) session.show(host)
       else reset()

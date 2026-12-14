@@ -1,13 +1,14 @@
+import {linkTransport} from './link/route-peer.js'
 import { QuickLink } from './quick-link.js'
-import { networkKey } from './network-key.js'
+import {directConfig,lanScope,selectedPath} from './lan-route.js'
 import { LanParty, maxDrivers, sendPacket as send } from './party.js'
 
 // Signalling only names a small group of Highway rooms. A matching gateway
-// is a hint, never permission to join. Exchange previews over a direct,
-// host-candidate-only channel. A public ride has explicit advance consent
+// is a hint, never permission to join. Exchange previews over the chosen
+// direct or bridge channel. A public ride has explicit advance consent
 // for one compatible guest. All standard rooms still require approval.
-const protocol='hw-lan-v1'
-const slots=3
+const protocol='hw-lan-v2'
+const slots=3,worldSlots=12
 const offline='Discovery needs internet. Use Hotspot QR for offline play.'
 const unavailable='Discovery unavailable. Retry or use Short code or Hotspot QR.'
 const lost='The room closed. Search again to reconnect.'
@@ -24,6 +25,7 @@ export class LanLink extends QuickLink {
     this.seat=0
   }
   get primary(){return this.party.primary}
+  get path(){return this.connections.get(this.link?.peer)?.path||''}
   get seats(){return this.party.seats}
   sendTo(seat,message){
     if(!this.connected)return false
@@ -50,6 +52,7 @@ export class LanLink extends QuickLink {
   refreshPreview(){
     if(!this.host||this.closed)return
     const data=this.preview()
+    this.peer?.bridge?.advertise(!!data)
     if(!data&&this.requested)this.decline()
     for(const {c,seat} of this.connections.values()){
       if(seat)continue
@@ -62,19 +65,21 @@ export class LanLink extends QuickLink {
     if(navigator.onLine===false)return this.fail(offline)
     this.timer=setTimeout(()=>this.fail(unavailable),16000)
     try{
-      const [key,{Peer}]=await Promise.all([networkKey(this.cancel.signal),import('peerjs')])
+      const [scope,{Peer}]=await Promise.all([lanScope(this.events.group,this.cancel.signal,!!this.events.world),this.events.world?{}:import('peerjs')])
       if(this.closed)return
-      this.prefix=protocol+'-'+key.slice(0,32)+'-'
-      this.register(Peer,0)
+      this.scope=scope
+      this.prefix=protocol+'-'+scope.id+'-'
+      this.limit=scope.world?worldSlots:slots
+      this.register(linkTransport(Peer,scope,protocol,this.prefix),0)
     }catch{
       if(!this.closed)this.fail(unavailable)
     }
   }
   register(Peer,slot){
     if(this.closed)return
-    if(slot>=slots)return this.fail('Nearby rooms are full. Try a short code.')
+    if(slot>=this.limit)return this.fail('Room list full. Use a group or short code.')
     const id=this.host?this.prefix+slot:protocol+'-guest-'+nextId()
-    const peer=this.peer=new Peer(id,{secure:true,debug:0,config:{iceServers:[]}})
+    const peer=this.peer=new Peer(id,{secure:true,debug:0,config:directConfig()})
     const active=()=>!this.closed&&!this.connected&&this.peer===peer
     peer.on('error',error=>{
       if(!active())return
@@ -96,7 +101,7 @@ export class LanLink extends QuickLink {
     peer.on('disconnected',()=>{if(active())this.fail(unavailable)})
     peer.on('connection',c=>{
       if(this.peer!==peer||!this.preview()||this.connections.size>=6+this.party.links.size||this.connections.has(c.peer)||
-        c.label!==protocol||c.serialization!=='json'||!c.peer.startsWith(protocol+'-guest-')){
+        c.metadata?.group!==this.scope.tag||c.label!==protocol||c.serialization!=='json'||!c.peer.startsWith(protocol+'-guest-')){
         c.close()
         return
       }
@@ -112,11 +117,11 @@ export class LanLink extends QuickLink {
       if(this.host)return
       const search=()=>{
         if(!active()||this.requested||document.hidden)return
-        for(let i=0;i<slots;i++){
+        for(let i=0;i<this.limit;i++){
           const target=this.prefix+i
           if(this.connections.has(target))continue
           try{
-            const c=peer.connect(target,{label:protocol,serialization:'json',reliable:true})
+            const c=peer.connect(target,{label:protocol,metadata:{group:this.scope.tag},serialization:'json',reliable:true})
             if(c)this.watch(c)
           }catch{return this.fail(unavailable)}
         }
@@ -134,10 +139,16 @@ export class LanLink extends QuickLink {
     })
   }
   watch(c){
-    const entry={c,card:null,timeout:setTimeout(()=>this.drop(c),7300)}
+    const entry={c,card:null,timeout:setTimeout(()=>this.drop(c),12200)}
     this.connections.set(c.peer,entry)
     c.on('open',()=>{
       if(this.closed||this.connections.get(c.peer)!==entry)return
+      if(c.relay)entry.path='bridge'
+      if(c.peerConnection)selectedPath(c.peerConnection).then(path=>{
+        if(this.closed||this.connections.get(c.peer)!==entry)return
+        entry.path=path
+        if(entry.card)this.list()
+      })
       if(this.host){
         clearTimeout(entry.timeout)
         const data=this.preview()
@@ -194,7 +205,7 @@ export class LanLink extends QuickLink {
     if(this.closed||this.connected||this.host||this.requested)return
     const rooms=[]
     for(const entry of this.connections.values()){
-      if(entry.card&&entry.c.open)rooms.push({info:entry.card,join:me=>this.knock(entry,me)})
+      if(entry.card&&entry.c.open)rooms.push({info:entry.card,path:entry.path,join:me=>this.knock(entry,me)})
     }
     this.events.rooms(rooms)
   }
@@ -243,6 +254,8 @@ export class LanLink extends QuickLink {
     clearTimeout(entry.timeout)
     if(!this.host||!this.multi){
       for(const {c:other} of this.connections.values())if(c!==other)this.drop(other)
+      if(!this.host)this.peer.bridge?.admitted()
+      else this.peer.bridge?.advertise(false)
       this.peer.disconnect()
     }else this.refreshPreview()
     if(first)this.open()

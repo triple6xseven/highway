@@ -19,7 +19,7 @@ try{
   await load()
   assert.equal((await report()).selection,'sport')
   assert.equal((await report()).quickMode,'lan')
-  await tap('rideType')
+  await tap('rideType [data-net="solo"]')
   await shot('menu')
   await tap('settings')
   await tap('handlingMode [data-value="sport"]')
