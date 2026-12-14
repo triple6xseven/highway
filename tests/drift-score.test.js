@@ -93,7 +93,7 @@ test('A stable inside line clips only once and a clean sector requires sustained
   assert.equal(wrong.judge.clips,0)
   assert(clean.score>outside.score && outside.score>wrong.score)
 })
-test('v1 modern checkpoints keep their old judge and personal best, Classic and Free Roam are unchanged',()=>{
+test('v1 checkpoints keep their judge and personal best, fresh Sport runs use the new board',()=>{
   const old=make(1,'sport',firstRuleset)
   play(old,0,96)
   const resume=restoreCheckpoint(checkpoint(old)).race
@@ -107,7 +107,14 @@ test('v1 modern checkpoints keep their old judge and personal best, Classic and 
   recordStore(saved,resume).driftBest=551
   assert.equal(recordStore(saved,fresh).driftBest,0)
   assert.equal(recordStore(saved,new Drift()).driftBest,91)
-  assert.equal(rulesetFor(free),firstRuleset)
+  const olderFree=new Arcade()
+  configureDrive(olderFree,'sport',null,{},firstRuleset)
+  assert.equal(rulesetFor(olderFree),firstRuleset)
+  const previous=restoreCheckpoint(checkpoint(olderFree)).race
+  assert.equal(rulesetFor(previous),firstRuleset)
+  assert.equal(rulesetFor(free),ruleset)
+  recordStore(saved,previous).arcadeBest=734
+  assert.equal(recordStore(saved,free).arcadeBest,0)
   assert.equal(rulesetFor(fresh),ruleset)
   for(const change of [s=>s.physics.version=firstRuleset,s=>s.state.judge.reason=999,
      s=>s.state.judge.s+=8,s=>s.state.judge.smooth=-.1,s=>s.state.links=80]){

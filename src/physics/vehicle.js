@@ -8,7 +8,7 @@ const wrap = a => a>Math.PI ? a-2*Math.PI : a< -Math.PI ? a+2*Math.PI : a
 
 // All transient state belongs to this car. Reinitialising a restored
 // checkpoint leaves the tyre speeds, yaw inertia and transmission intact.
-export function initVehicle(p) {
+export function initVehicle(p,modern=true) {
   p.v??=0
   p.vx??=0
   p.x??=0
@@ -39,8 +39,16 @@ export function initVehicle(p) {
       frontFx:0, frontFy:0, rearFx:0, rearFy:0, frontWheel:u, rearWheel:u,
       turbo:0, torque:0, axleTorque:0, overrun:0, gradeForce:0, preLanding:0, landing:0, recovering:0
     }
+    if(modern) resetContact(p.dynamics)
   }
   return p
+}
+
+// Keep the old snapshot shapes intact. City warps clear the same transient
+// states as a new launch. A normal spin or a pause keeps tyre memory.
+export function resetContact(d){
+  d.deflection=d.heaveRate=d.touchSpeed=d.airTime=d.flightGravity=0
+  d.frontFlex=d.rearFlex=d.frontSlide=d.rearSlide=d.support=0
 }
 
 // Vehicle body and velocity are independent. In the road frame p.v runs
@@ -94,7 +102,8 @@ export function stepVehicle(p,dt,command=empty,setup,road=empty) {
     }
   }
   const forward=v*keep+dt*(d.ax*cs-d.ay*sn+d.gradeForce/setup.mass)
-  const right=vx*keep+dt*(d.ay*cs+d.ax*sn-(road.crossSlope||0)*9.81)
+  const bank=p.airborne&&d.deflection!=null?0:(road.crossSlope||0)
+  const right=vx*keep+dt*(d.ay*cs+d.ax*sn-bank*9.81)
   // The city advances both axes in the body's initial tangent, including
   // signed reverse travel. Its caller rotates the displacement back to XZ.
   if(road.free){

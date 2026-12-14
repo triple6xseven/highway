@@ -80,7 +80,9 @@ Open **Settings → Drive** or **Pause → Drive**. New players start on Sport. 
 
 In Sport and Pro, drag diagonally for progressive throttle or braking while steering. Lift to coast. Use the separate **E-brake** and **Nitro** buttons. On a keyboard use WASD or arrows, Space for the handbrake, Shift or N for nitro and F for gas lock. Braking cancels gas lock. Advanced controls include a left-handed layout, a pinned pad, sensitivity curves, dead zone and assist sliders.
 
-In **Garage**, hold **Hold to rev** or **W** to hear the selected car in neutral. Tap for a quick throttle blip. Release at high RPM to hear the exhaust on overrun. Reduced motion keeps the car still and suppresses the flash. This preview uses the Engine volume slider.
+In **Garage**, hold the rev button or **W** to hear the selected car in neutral. Tap for a quick throttle blip. Release at high RPM to hear the exhaust on overrun. Reduced motion keeps the car still and suppresses the flash. This preview uses the Engine volume slider.
+
+In Sport and Pro, use the throttle to unload the suspension over a crest. The car keeps its heading momentum in flight. Straighten the wheels before touchdown to limit scrub. For a sequence of natural jumps in **Chertogi Goroda**, drive north along the first avenue east or west of Helios Plaza. Adrenaline uses the same road contact and landing system.
 
 Open **Garage → Specs** for measured straight-line figures. Tap a value for its test conditions. **Tuning** saves Street, Drift, Grip, Highway or custom settings independently for each car. Performance changes apply to solo Sport and Pro. See [physics](docs/PHYSICS.md) and [vehicle profiles](docs/VEHICLE-PROFILES.md) for the equations, trade-offs and reproduction steps.
 

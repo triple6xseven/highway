@@ -235,7 +235,7 @@ export function makeEffects(scene, rival = false) {
       const tip = uniforms.pipes.value[i].fromArray(emitters[i])
       tip.y -= .347
       tip.applyEuler(suspension)
-      tip.y += .347
+      tip.y += hero.children[0]?.position.y??.347
     }
     plumes.position.copy(hero.position)
     plumes.quaternion.copy(hero.quaternion)

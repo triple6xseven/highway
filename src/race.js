@@ -1,4 +1,5 @@
 import { stepVehicle } from './physics/vehicle.js'
+import { touchdown } from './physics/suspension.js'
 import { settleImpact,trafficOverlap } from './physics/collision.js'
 
 // All distances are road-relative metres, all velocities metres per second.
@@ -268,6 +269,11 @@ function jump(car, ramps, trucks, dt) {
     car.airV -= gravity * dt
     car.airPitch = car.launchPitch + .044 * Math.sin(car.flight * 4.7) - car.flight * .155
     if (car.airY <= 0) {
+      if(car.dynamics?.deflection!=null){
+        const loss=touchdown(car,-car.airV,car.airPitch)
+        car.v*=1-loss
+        car.vx*=1-loss
+      }
       car.airborne = false
       car.airY = car.airV = 0
       car.landings++

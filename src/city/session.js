@@ -3,15 +3,15 @@ import {cityVersion,angle,wrap,clamp,half,elevation,distance} from './atlas.js'
 import {floorAt} from './drive.js'
 import {insideSolid} from './blocks.js'
 
-export const cityProtocol='cg'+cityVersion+'-a3'
+export const cityProtocol='cg'+cityVersion+'-a4'
 const bounded=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max
 const flags=['brake','nitro','impact','afterglow']
-const poseKeys=['x','z','altitude','azimuth','mx','mz','slip','steer','pitch','roll','airPitch','airY',...flags]
+const poseKeys=['x','z','altitude','azimuth','mx','mz','slip','steer','pitch','roll','airPitch','airY','strut',...flags]
 const unit=()=>Object.fromEntries(poseKeys.map(name=>[name,0]))
 function readPose(data){
   if(!data||typeof data!=='object'||!bounded(data.x,-half,half)||!bounded(data.z,-half,half)||
      !bounded(data.altitude,-15,205)||!bounded(data.azimuth,-3.15,3.15)||
-     !bounded(data.mx,-145,145)||!bounded(data.mz,-145,145)||!bounded(data.airY,0,140)||
+     !bounded(data.mx,-145,145)||!bounded(data.mz,-145,145)||!bounded(data.airY,0,140)||!bounded(data.strut,-.14,.09)||
      !bounded(data.slip,-3.15,3.15)||!bounded(data.steer,-1,1)||
      !bounded(data.pitch,-.8,.8)||!bounded(data.roll,-.8,.8)||!bounded(data.airPitch,-1,1)||
      !flags.every(k=>bounded(data[k],0,1)))return null

@@ -1,7 +1,7 @@
 // Midnight Touge. s is horizontal arc length, x is positive to the right.
 // Uphill follows the same centreline in reverse. Each 2.4 km extension is
 // a translated copy with the same tangent and grade at both endpoints.
-export const tougeVersion=2
+export const tougeVersion=3
 export const tougeLength=2400
 export const tougeHalfWidth=5.2
 const L=tougeLength, step=.5, samples=L/step
@@ -57,17 +57,33 @@ export function tougeCurvature(s){
   return (b[1]-a[1])*6*t*(1-t)/(b[0]-a[0])
 }
 
+// Raised bridge joints and old mountain pavement. Each rounded crest
+// meets the original profile with zero height, slope AND curvature.
+const swells=[[52,17,.47],[685,19,.47],[851,17,.51],[1587,18,.53],[2310,21,.58]]
+function swell(station,order){
+  const d=phase(station)
+  for(let i=0;i<swells.length;i++){
+    const row=swells[i],offset=d-row[0],w=row[1]
+    if(Math.abs(offset)>=w)continue
+    const x=offset/w,b=1-x*x
+    if(!order)return row[2]*b*b*b
+    if(order===1)return -6*row[2]*x*b*b/w
+    return -6*row[2]*b*(1-5*x*x)/(w*w)
+  }
+  return 0
+}
+
 export function tougeHeight(s) {
   const q=phase(s)*radians
-  return -.058*s+3.1*Math.sin(3*q)+1.4*Math.sin(6*q)-.46*Math.sin(13*q)
+  return -.058*s+3.1*Math.sin(3*q)+1.4*Math.sin(6*q)-.46*Math.sin(13*q)+swell(s,0)
 }
 export function tougeGrade(s) {
   const q=phase(s)*radians
-  return -.058+radians*(9.3*Math.cos(3*q)+8.4*Math.cos(6*q)-5.98*Math.cos(13*q))
+  return -.058+radians*(9.3*Math.cos(3*q)+8.4*Math.cos(6*q)-5.98*Math.cos(13*q))+swell(s,1)
 }
 export function tougeVertical(s) {
   const q=phase(s)*radians
-  return radians*radians*(-27.9*Math.sin(3*q)-50.4*Math.sin(6*q)+77.74*Math.sin(13*q))
+  return radians*radians*(-27.9*Math.sin(3*q)-50.4*Math.sin(6*q)+77.74*Math.sin(13*q))+swell(s,2)
 }
 
 let xMap,zMap

@@ -36,7 +36,7 @@ The [tick clock](../src/physics/version.js) carries fractional ticks across rend
 4. [Tyres](../src/physics/tires.js) sample each axle’s contact velocity, including yaw rate. Front forces rotate with the steering rack. Lateral force follows a smooth sine/arctangent curve with a peak and sliding region. Longitudinal slip uses two equivalent wheel inertias and an implicit stiffness step. A finite reference speed regularises slip near rest. Surface grip, load, tyre balance and wheelspin set each friction circle. A simplified differential scales usable torque with lateral load imbalance. Service brakes reduce pressure near lock. The handbrake can lock the rear wheels.
 5. The [vehicle](../src/physics/vehicle.js) integrates the moment `a × frontSideForce − b × rearSideForce` over yaw inertia. Here `a` and `b` are the CG distances to the front and rear axles. In flight, tyre forces vanish and yaw momentum remains. Drag, rolling resistance and grade act on translation. Static hold keeps a parked vehicle on a slope. After a spin, the stopped car rotates forward at up to 3 rad/s before driving away.
 
-This is a two-axle approximation. It has no separate wheel-by-wheel differential, independent contact patches, tyre temperature model or reverse gear. The spring model handles body roll and pitch. The road and mode logic still own vertical travel, guardrails and collision recovery.
+This is a two-axle approximation. It has no separate wheel-by-wheel differential, independent contact patches, tyre temperature model or a full reverse gearbox. City reverse is a short, torque-limited drive mode. The spring model handles body roll, pitch and heave. The road and mode logic still own vertical travel, guardrails and collision recovery.
 
 ## Verification
 
@@ -49,3 +49,13 @@ The [garage bench](../src/physics/bench.js) measures straight-line acceleration,
 Weather version 1 takes the seed and simulated seconds as input. A 152–224 s cycle eases through cloud, rain, a delayed wet road and mist. Grip is `1 − 0.205 × wetness`. Wetness rises behind the rain and persists after it stops. Sport and Pro apply it to the shared tyre limit. Classic Free Roam also scales the available drive, brake and lateral budget. There is no standing-water model.
 
 The repeatable check in `tests/conditions.test.js` starts a Sport Veloce at 100 km/h on the Highway approach, seed 17. On this build the stopping distance was 36.12 m dry and 44.57 m in steady rain, measured until speed was at most 0.14 m/s. These are game measurements on this route. Race, challenges on the closed mountain course and verified input ghosts continue to use a fixed dry surface. Free ride records use separate keys by weather preset. Cycles can vary between seeds, so those records remain informal.
+
+## Road contact and terrain flight
+
+Dynamics revision 3 adds tyre relaxation. Front and rear lateral forces build with distance travelled. After the driver reverses lock the patch releases its old flex, and a sliding tyre regains full cornering grip over several ticks. The force vector still shares the axle's combined grip limit.
+
+Body travel uses a damped spring with an angular frequency of 1.22 times the profile stiffness. Compression from terrain acceleration and touchdown changes axle support. A drooping suspension extends in flight. Terrain supplies no horizontal force to an airborne car. The closing speed against the arriving surface determines the landing load, lost speed, pitch, roll, chassis travel and effect volume. The wheel centres stay on the ground through suspension compression.
+
+Chertogi Goroda samples curvature in the velocity direction over a 4.5–9 m span. A convex road can release a car when its vertical acceleration exceeds available support. A speed-dependent wing moderates flight on rolling streets. Skyglass, Lift and Roofline retain their own take-off geometry. On Highway the modern tyres release over softer crests than Classic. Midnight Touge revision 3 adds five smooth rises shared by collisions, graphics, multiplayer and verified runs.
+
+Prior Sport and Pro checkpoints retain their original solver and score key. Classic uses its original handling. New records and verified Touge ghosts use the current revision. Old city board values stay in storage and discovered stops carry across.

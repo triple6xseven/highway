@@ -6,6 +6,7 @@ export function settleImpact(p){
   p.slip=0
   p.yaw=heading
   p.dynamics.yawRate=0
+  if(p.dynamics.deflection!=null)p.dynamics.frontFlex=p.dynamics.rearFlex=0
 }
 export function trafficOverlap(dx,dz,c,s){
   const a=Math.abs(s),b=Math.abs(c)

@@ -366,9 +366,10 @@ export class Radio {
       envelope(ignite.volume, t, rush?.43:.28, rush?.28:.15, .006)
     } else if (nitro < .07) this.burning = false
     if (player.landings > this.landings) {
-      landing.pitch.setValueAtTime(1100, t)
+      const strength=player.dynamics?.touchSpeed ? Math.min(1.3,.24+player.dynamics.touchSpeed*.077) : 1
+      landing.pitch.setValueAtTime(780+320*strength, t)
       landing.pitch.exponentialRampToValueAtTime(145, t + .17)
-      envelope(landing.volume, t, .65, .12, .003)
+      envelope(landing.volume, t, .65*strength, .075+.045*strength, .003)
     }
     this.landings = player.landings
     const speed = Math.min(1, player.v / 81)

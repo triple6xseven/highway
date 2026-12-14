@@ -36,7 +36,7 @@ const direction=(a,b,t)=>angle(a+angle(b-a)*t)
 function paintCar(dst,i,p,ref){
   dst[i++]=ref
   for(const key of carFields){
-    const val=key==='alive'?p.alive!==false:p[key]
+    const val=key==='alive'?p.alive!==false:key==='strut'?p.dynamics?.deflection??p.strut:p[key]
     dst[i++]=typeof val==='boolean'?+val:unit(val)
   }
   dst[i++]=p.adrenaline?2:p.dynamics?1:0

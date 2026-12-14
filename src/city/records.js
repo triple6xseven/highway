@@ -27,7 +27,7 @@ export function localBook(storage,fail=()=>{},mode='clear',adrenaline=false){
   const found=new Set()
   let flight=0,revision=0,warning=false
   try{
-    const discoveries=storage?.getItem(stamps)??storage?.getItem('highway.city.1.2.1.stops')
+    const discoveries=storage?.getItem(stamps)??storage?.getItem('highway.city.2.2.1.stops')??storage?.getItem('highway.city.1.2.1.stops')
     if(discoveries&&discoveries.length<1024){
       const ids=discoveries.split(',')
       for(const a of activities)if(ids.includes(a.id))found.add(a.id)

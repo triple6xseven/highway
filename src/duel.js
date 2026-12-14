@@ -44,16 +44,19 @@ export function matchRules(data){
 export const number=n=>Math.floor(n).toLocaleString('en-US')
 export const metric=(n,drift)=>number(n)+(drift?' pts':' m')
 const keys={s:[0,1e8],x:[-8,8],v:[0,140],vx:[-140,140],yaw:[-Math.PI,Math.PI],steer:[-1,1],
-  airY:[0,9],airPitch:[-.65,.65],pitch:[-.5,.5],roll:[-.6,.6],brake:[0,1],nitro:[0,1],
+  strut:[-.14,.09],airY:[0,16],airPitch:[-.65,.65],pitch:[-.5,.5],roll:[-.6,.6],brake:[0,1],nitro:[0,1],
   invulnerable:[0,3],lives:[0,3],impact:[0,1],slip:[-Math.PI,Math.PI]}
 function pose(p,arcade=false){
   const o={}
   for(const [k,range] of Object.entries(keys))o[k]=Math.round(limit(p?.[k]??0,...range)*1000)*.001
+  if(p?.dynamics?.deflection!=null)o.strut=limit(p.dynamics.deflection,-.14,.09)
   if(arcade){
     o.x=limit(p?.x,-15.1,15.1)
     if(p?.airborne===true&&Number.isFinite(p.airV)){
       o.airborne=true
       o.airV=limit(p.airV,-80,80)
+      const gravity=p?.dynamics?.flightGravity??p.flightGravity
+      if(Number.isFinite(gravity)&&gravity>0)o.flightGravity=limit(gravity,9.81,30)
     }
   }
   o.s=limit(p?.s,0,arcade?1e12:1e8)
@@ -135,6 +138,7 @@ export class Duel {
         car.v=car.vx=car.nitro=0
         delete car.airborne
         delete car.airV
+        delete car.flightGravity
       }
       if(this.send({type:'state',id:this.id,...state,car})){
         this.lastSend=now

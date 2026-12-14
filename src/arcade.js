@@ -1,6 +1,8 @@
 import { travelLimit } from './physics/version.js'
 import { stepWeather } from './conditions.js'
 import { driveArcade } from './physics/session.js'
+import {resetContact} from './physics/vehicle.js'
+import {gravity as roadGravity,touchdown} from './physics/suspension.js'
 import { settleImpact, trafficOverlap } from './physics/collision.js'
 import { arcadeHeight,gravity,belowDeck } from './arcade-track.js'
 
@@ -110,13 +112,15 @@ function drive(p,dt,input,traction){
 
 function jump(p,dt,ramps,slope,start){
   const ground=arcadeHeight(p.s)
+  const modern=p.dynamics?.deflection!=null
   p.recovery=Math.max(0,p.recovery-dt)
   if(p.airborne){
     p.flight+=dt
     // Let the car leave a convex crest, then ease it back toward the
     // descending ribbon before a fast downhill jump loses sight of traffic.
     const heightLoad=Math.max(0,p.airY-3)
-    const pull=gravity+heightLoad*(7+Math.max(0,p.airV-slope*p.v)*1.45)
+    const base=modern&&p.dynamics.flightGravity||gravity
+    const pull=base+heightLoad*(7+Math.max(0,p.airV-slope*p.v)*1.45)
     p.altitude+=(p.airV-.5*pull*dt)*dt
     p.airV-=pull*dt
     p.airY=Math.max(0,p.altitude-ground)
@@ -129,6 +133,7 @@ function jump(p,dt,ramps,slope,start){
       const surface=ramp.height*(1+Math.min(0,d)/ramp.length)
       if(p.airY>surface)continue
       p.airborne=false
+      if(modern)p.dynamics.flightGravity=0
       p.airY=surface
       p.airV=p.flight=0
       if(d>=0&&p.v){
@@ -141,7 +146,12 @@ function jump(p,dt,ramps,slope,start){
     if(!p.airY){
       p.airborne=false
       if(p.flight>.18)p.landings++
-      p.pitchRate=-clamp((slope*p.v-p.airV)*.042,0,.7)
+      if(modern){
+        const loss=touchdown(p,slope*p.v-p.airV,p.airPitch)
+        p.v*=1-loss
+        p.vx*=1-loss
+        p.dynamics.flightGravity=0
+      }else p.pitchRate=-clamp((slope*p.v-p.airV)*.042,0,.7)
       p.airV=0
       p.recovery=.42
     }
@@ -169,8 +179,10 @@ function jump(p,dt,ramps,slope,start){
     p.airV=slope*p.v
     p.airborne=true
   }
-  if(!p.airborne&&p.v>48&&!p.recovery&&p.crestLoad>gravity*1.12){
-    p.airV=slope*p.v+.64
+  const g=modern?roadGravity+.00048*p.v*p.v:gravity
+  if(!p.airborne&&p.v>(modern?22:48)&&!p.recovery&&p.crestLoad>g*1.12){
+    if(modern)p.dynamics.flightGravity=g
+    p.airV=slope*p.v+(modern?clamp(p.dynamics.heaveRate,.12,.58):.64)
     p.airborne=true
   }
   if(p.airborne){p.altitude=ground+p.airY;p.flight=0}
@@ -536,6 +548,7 @@ export class Arcade {
     while(p.gear<6&&p.v>gears[p.gear-1])p.gear++
     if(this.handling){
       settleImpact(p)
+      if(p.dynamics.deflection!=null)resetContact(p.dynamics)
       p.dynamics.frontWheel=p.dynamics.rearWheel=p.v
       p.dynamics.preLanding=p.dynamics.landing=p.dynamics.recovering=0
     }

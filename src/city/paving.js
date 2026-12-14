@@ -51,7 +51,7 @@ const fragment=environment+reflection+`
   uniform vec3 groundTint;
   uniform sampler2D cityInk;
   uniform vec3 carEye;
-  uniform float lift,flow,nitro,courtPulse;
+  uniform float lift,flow,nitro,courtPulse,shadowRange;
   void main(){
     const float span=${size}.,edge=${half}.,area=${district}.,pitch=${block}.;
     vec2 p=coord;
@@ -197,6 +197,14 @@ const fragment=environment+reflection+`
     float side=abs(dot(delta,lampOrigin.zw));
     color+=vec3(.78,.93,1.)*exp(-.073*abs(front)-abs(side-.72)/max(.4,.1*front+.32))*smoothstep(1.,3.,front)*(.29+.29*twilight)*exp(-lift);
     color+=rearLight(coord,fleck,wet,carEye.x,lift,flow+nitro*.88);
+    // Keep an anchor on the actual terrain through the arc of a jump.
+    // The projected contact softens and spreads with wheel clearance.
+    if(lift>=.1&&lift<18.&&shadowRange>0.){
+      float blur=.86+.31*lift;
+      vec2 patchDist=max(vec2(side,abs(front+2.15))-vec2(.68,1.63),vec2(0.));
+      float shade=(1.-smoothstep(.06,blur,length(patchDist)))*.77*exp(-.158*lift);
+      color*=1.-shade*(1.-smoothstep(10.,18.,lift));
+    }
     gl_FragColor=sRGBTransferEOTF(vec4(fogCity(color,dist),1.));
   }
 `

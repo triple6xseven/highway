@@ -2,14 +2,16 @@ import { PROFILE_VERSION, TUNING_VERSION } from './profiles.js'
 
 // Classic uses the original checkpoint layout. Keep that format readable.
 export const versions=Object.freeze({
-  physics:2, profiles:PROFILE_VERSION, tuning:TUNING_VERSION, course:1,
+  physics:3, profiles:PROFILE_VERSION, tuning:TUNING_VERSION, course:1,
   scoring:2, conditions:1, save:2
 })
 export const ruleset=Object.values(versions).join('.')
-// The Free Roam score and pre-v2 Switchback checkpoints still use the
-// original board. A resumed run keeps the scoring algorithm it began with.
+// A resumed run keeps the axle model and scoring board it began with.
+// Revision 2 used separate keys before and after the Drift judge shipped.
 export const firstRuleset='2.1.1.1.1.1.2'
-export const rulesetFor=race=>race.course?ruleset+'-'+race.course.id+race.course.version:race.judge?ruleset:firstRuleset
+export const previousRuleset='2.1.1.1.2.1.2'
+export const rulesetFor=race=>race.course?ruleset+'-'+race.course.id+race.course.version:
+  race.surface?.version||firstRuleset
 export const presetName=value=>value==='sport'||value==='pro'?value:'classic'
 export const stepSeconds=1/120
 // Classic snapshots retain their tighter bound. Tuned modern cars can exceed

@@ -92,3 +92,25 @@ test('An Adrenaline transition charges one exit and banks a clean city line',()=
   assert(game.score>300&&book.rank('flow')[0].value===game.score)
   assert(Math.abs(game.player.slip)<.06)
 })
+
+test('A natural crest releases the tyres, preserves momentum and compresses the suspension on return',()=>{
+  const game=new City(101)
+  game.travel('orbital',0,{x:120,z:304,azimuth:0})
+  const p=game.player,d=p.dynamics
+  let height=0,compression=0,free=0
+  for(let n=0;n<2000&&p.z> -70;n++){
+    game.step(1/120,{throttle:1,nitro:true})
+    if(p.airborne&&p.flight>.04){
+      assert.equal(p.launch,'Crest')
+      assert.equal(d.frontLoad+d.rearLoad,0)
+      assert.equal(d.gradeForce,0)
+      assert(p.mz<0)
+      height=Math.max(height,p.airY)
+      free++
+    }
+    if(p.landings)compression=Math.min(compression,d.deflection)
+  }
+  assert(height>.5&&free>24)
+  assert(p.landings>0&&compression<-.035&&d.touchSpeed>2)
+  assert.equal(p.hits,0)
+})

@@ -119,7 +119,7 @@ function place(race,direction,lead,versus,preset){
   else race.player.s=race.judge.s=lead?8:0
   race.curvature=race.course.curvature(race.player.s)
 }
-const displayFields=['s','x','v','vx','yaw','steer','slip','roll','pitch','brake','nitro','impact','heading']
+const displayFields=['s','x','v','vx','yaw','steer','slip','roll','pitch','brake','nitro','impact','heading','airY','airPitch']
 const resultState=()=>({value:0,time:0,alive:true,done:false})
 
 // Downhill and Tandem run the same input-replicated mountain stage.
@@ -166,7 +166,7 @@ export class MountainMatch {
     this.peer=new Drift(id,friend.variant)
     place(this.peer,rules.direction,!this.lead,this.versus,rules.physics)
     const {dynamics,...remote}=this.peer.player
-    this.remote={...remote}
+    this.remote={...remote,strut:0}
     this.previous={car:this.peer.player}
     this.remoteDistance=remote.s
   }
@@ -244,6 +244,7 @@ export class MountainMatch {
     const ahead=this.theirs.done?0:Math.min(.10,Math.max(0,(this.local-this.consumed)*dt))
     const weight=1-Math.exp(-elapsed*29)
     const actual=this.peer.player
+    this.remote.strut+=(actual.dynamics.deflection-this.remote.strut)*weight
     for(const k of displayFields){
       let target=actual[k]+(k==='s'?actual.v*ahead:k==='x'?actual.vx*ahead:0)
       if(k==='x')target=clamp(target,-4.18,4.18)

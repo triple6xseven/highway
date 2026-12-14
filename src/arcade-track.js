@@ -11,6 +11,7 @@ export function arcadeHeight(s){
 // also changes with the road height as it travels over a crest.
 export function predictLift(car,lead){
   if(!lead||!Number.isFinite(car.airV))return car.airY
-  const rise=car.airV*lead-.5*gravity*lead*lead
+  const g=car.dynamics?.flightGravity||car.flightGravity||gravity
+  const rise=car.airV*lead-.5*g*lead*lead
   return Math.max(0,car.airY+rise+arcadeHeight(car.s)-arcadeHeight(car.s+car.v*lead))
 }

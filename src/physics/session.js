@@ -1,9 +1,10 @@
 import {conditionKey} from '../conditions.js'
 import { arcadeHeight } from '../arcade-track.js'
 import { initVehicle, stepVehicle } from './vehicle.js'
+import {gravity,touchdown} from './suspension.js'
 import { getSetup, validateTuning } from './profiles.js'
 import { createJudge } from './drift-score.js'
-import { firstRuleset, presetName, ruleset, rulesetFor } from './version.js'
+import { firstRuleset, previousRuleset, presetName, ruleset, rulesetFor } from './version.js'
 
 const fraction=value=>Number.isFinite(value)?Math.min(1,Math.max(0,value)):1
 
@@ -18,7 +19,7 @@ function installDrive(race,preset,tuning,analog,version=ruleset){
   const p=race.player
   const tune=validateTuning(tuning)
   const setup=getSetup(p.variant,tune)
-  const road={preset,curvature:0,slope:0,vertical:0,grip:1,
+  const road={preset,version,curvature:0,slope:0,vertical:0,grip:1,
     speedAssist:fraction(analog.speedAssist),lockAssist:fraction(analog.lockAssist),
     counterAssist:fraction(analog.counterAssist)}
   Object.defineProperties(race,{
@@ -26,8 +27,8 @@ function installDrive(race,preset,tuning,analog,version=ruleset){
     tune:{value:tune,configurable:true}, surface:{value:road,configurable:true}
   })
   if(!('empty' in p)){p.empty=false;p.tank=1}
-  initVehicle(p)
-  if(version===ruleset && 'bestChain' in race)race.judge=createJudge(p)
+  initVehicle(p,version===ruleset)
+  if(version!==firstRuleset && 'bestChain' in race)race.judge=createJudge(p)
   return true
 }
 
@@ -37,7 +38,8 @@ export function driveConfig(race){
   return {version:rulesetFor(race),preset:race.handling,tune:race.tune,speedAssist,lockAssist,counterAssist}
 }
 export function restoreDrive(race,config){
-  if(![firstRuleset,ruleset].includes(config?.version)||(config.tune!==null&&!validateTuning(config.tune)))return false
+  if(config?.version===previousRuleset&&!('bestChain' in race))return false
+  if(![firstRuleset,previousRuleset,ruleset].includes(config?.version)||(config.tune!==null&&!validateTuning(config.tune)))return false
   for(const name of ['speedAssist','lockAssist','counterAssist']){
     if(fraction(config[name])!==config[name])return false
   }
@@ -107,12 +109,35 @@ export function driveArcade(race,dt,command){
   return road.slope
 }
 export function driveCourse(race,dt,command){
+  const course=race.course,p=race.player,s=p.s
   race.surface.curvature=race.curvature
-  if(race.course){
+  if(course){
     race.surface.slope=race.course.grade(race.player.s)
     race.surface.vertical=race.course.vertical(race.player.s)
   }
-  stepVehicle(race.player,dt,command,race.setup,race.surface)
+  stepVehicle(p,dt,command,race.setup,race.surface)
+  if(course)passCrest(p,course,s,race.surface,dt)
+}
+
+function passCrest(p,course,from,road,dt){
+  const grade=course.grade(p.s)
+  if(!p.airborne&&p.v>19&&road.vertical*p.v*p.v<-1.08*gravity&&p.dynamics.support<.3){
+    p.airborne=true
+    p.airV=p.v*road.slope+Math.min(.37,Math.max(0,p.dynamics.heaveRate))
+  }
+  if(p.airborne){
+    p.airY+=course.height(from)-course.height(p.s)+(p.airV-.5*gravity*dt)*dt
+    p.airV-=gravity*dt
+    const attitude=Math.atan2(p.airV,Math.max(p.v,5))-Math.atan(grade)
+    p.airPitch+=(attitude-p.airPitch)*(1-Math.exp(-7*dt))
+    if(p.airY<=0){
+      const relative=grade*p.v-p.airV
+      if(p.dynamics.airTime>.09)p.landings++
+      p.v*=1-touchdown(p,relative,p.airPitch)
+      p.airV=p.airY=0
+      p.airborne=false
+    }
+  }else p.airPitch*=Math.exp(-dt*12)
 }
 
 // Track the selected handling separately. A mid-run change is unranked.

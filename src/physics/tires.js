@@ -20,11 +20,27 @@ export function tire(d,p,setup,road,front,u,v,dt) {
   const wheel = front?d.frontWheel:d.rearWheel
   const scale = Math.sqrt(u*u+12)
   const spinning = clamp((Math.abs(wheel-u)/scale-.14)*2,0,1)
-  const contact=load*setup.grip*clamp(road.grip??1,0,2)*balance*loadFactor*(1-.12*spinning)
+  const alpha = Math.atan2(v,scale)
+  let response=alpha,recovery=1
+  if(d.deflection!=null){
+    // Integrate lateral tread flex over distance. Release old flex on a
+    // reversal before building force in the other direction. No lateral
+    // work can be supplied by a contact pushing in the slip direction.
+    const length=(front ? .46 : .68)*(.67+.33*setup.mass/1460)
+    const k=1-Math.exp(-dt*Math.max(11,Math.abs(u))/length)
+    const stored=front?d.frontFlex:d.rearFlex
+    response=(alpha*stored>0?stored:0)*(1-k)+k*alpha
+    const scrub=clamp((Math.abs(alpha)-.087)*4.3,0,1)*clamp((Math.abs(u)-2)/8,0,1)
+    const before=front?d.frontSlide:d.rearSlide
+    const sliding=before+(scrub-before)*(1-Math.exp(-dt*(scrub>before?12:4.7)))
+    recovery-=sliding*(hot ? .043 : front ? .063 : .086)
+    if(front){d.frontFlex=load>0?response:0;d.frontSlide=sliding}
+    else{d.rearFlex=load>0?response:0;d.rearSlide=sliding}
+  }
+  const contact=load*setup.grip*recovery*clamp(road.grip??1,0,2)*balance*loadFactor*(1-.12*spinning)
   const limit=hot?contact*longitudinalGrip(p,d):contact
   const corner=hot?contact*driftGrip(d,p,setup,front):contact
-  const alpha = Math.atan2(v,scale)
-  const side = -Math.sin(1.43*Math.atan((front?9.5:10.4)*alpha))
+  const side = -Math.sin(1.43*Math.atan((front?9.5:10.4)*response))
   const hand = front?0:hot?linePressure(d,p):p.handbrake
   let torque = d.axleTorque*fraction*(1-hand)*(1-(1-setup.diff)*skew)
   // Limit launch spin without erasing the driver's ability to kick out the rear.

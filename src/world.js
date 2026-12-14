@@ -257,6 +257,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     at(d,car.x,model.position)
     at(d+1,car.x,tmp).sub(model.position)
     model.position.y+=car.airY||0
+    model.children[0].position.y=.347+(car.dynamics?.deflection??car.strut??0)
     model.userData.shadow.visible=!car.airY&&low===0&&u.shadowRange.value>Math.abs(d)
     model.rotation.set(Math.atan(tmp.y)+(car.airPitch||0),-Math.atan2(tmp.x,-tmp.z)-(car.yaw||0),0,'YXZ')
     model.userData.drive(steering?.angle,steering?.frontSpin,car.brake,car.roll,car.pitch,steering?.rearSpin)
@@ -337,7 +338,9 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       shockRate-=power*2.7
     }
     impacts=hits
-    if(p.landings>landings)shockRate-=reduced?0:4.15
+    const travel=p.dynamics?.deflection??p.strut??0
+    if(p.landings>landings&&!reduced)shockRate-=p.dynamics?.touchSpeed?
+      clamp(.245*p.dynamics.touchSpeed,.4,4.2):4.15
     landings=p.landings
     // Time-domain impulse response stays smooth even at very high road
     // speeds. Two damped axes settle independently of the wheel rack.
@@ -391,8 +394,8 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     groundShadow.position.x=p.x
     groundShadow.rotation.set(grade,-p.yaw,0,'YXZ')
     groundShadow.scale.setScalar(1+air*.057)
-    groundShadow.material.uniforms.shade.value=1-.138*air
-    hero.children[0].position.y=.347+shock*.47
+    groundShadow.material.uniforms.shade.value=Math.exp(-.162*air)
+    hero.children[0].position.y=.347+travel+shock*(p.dynamics ? .15 : .47)
     const rev=garage&&preview&&!reduced?preview:null
     hero.userData.drive(rack.angle,rack.frontSpin,p.brake,p.roll+(rev?.roll||0),p.pitch+shock*.19+(rev?.pitch||0),rack.rearSpin)
     hero.userData.lamps(u.lampOrigin.value,u.lampSpread.value)
@@ -468,7 +471,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       const span=portrait?Math.max(1.18,.715/aspect):1
       const zoom=1+(arcade?.047+comfort*elasticity*.082:0)+(drifting?.086+Math.abs(p.slip)*.08:0)+comfort*(elasticity*.137+power*.116+flow*.032-land*.07)
       camera.fov=2*Math.atan(span*(fp?.571:.493)*zoom)*180/Math.PI
-      const heave=comfort*(.011*Math.sin(s*.42)+.006*Math.sin(s*.68)+power*.016*Math.sin(s*1.14)+shock*.75)
+      const heave=comfort*(.011*Math.sin(s*.42)+.006*Math.sin(s*.68)+power*.016*Math.sin(s*1.14)+shock*.75+travel*.39)
       if(fp){
         camera.position.set(p.x-.28,1.116+heave*.43+p.airY+.38*Math.tan(grade),-.38)
         horizon=.432+p.pitch*.51*comfort-.25*p.airPitch*comfort-.013*p.airY

@@ -2,6 +2,7 @@ import {StreetLine} from './line.js'
 import {stepWeather} from '../conditions.js'
 import {chooseDrive} from '../physics/session.js'
 import {stepVehicle} from '../physics/vehicle.js'
+import {gravity,touchdown} from '../physics/suspension.js'
 import {clamp,wrap,angle,elevation,ramps,rampGrade,rampLevel,region,street,eventById} from './atlas.js'
 import {solidsAt} from './blocks.js'
 
@@ -117,13 +118,36 @@ function pedals(p,surface,command,dt,out){
   return out
 }
 
+// Sample the direction of travel, including sideways drift, rather than
+// the heading of the bonnet. Span multiple 3 m terrain cells to avoid
+// treating a single triangle edge as a take-off ramp.
+function groundLoad(p,r,ground){
+  const v=Math.hypot(p.mx,p.mz)
+  r.normalAccel=0
+  r.launch=0
+  if(p.airborne||v<4||ground.structure&&!ground.ramp)return
+  if(ground.ramp){
+    r.normalAccel=ground.ramp.h*1.72*(p.mz/ground.ramp.d)**2
+    return
+  }
+  const span=clamp(.104*v,4.5,9)
+  const dx=p.mx*span/v,dz=p.mz*span/v
+  const forward=elevation(p.x+dx,p.z+dz),back=elevation(p.x-dx,p.z-dz)
+  const grade=(forward-back)/(2*span)
+  r.normalAccel=(forward+back-2*ground.y)*(v/span)**2/(1+grade*grade)**1.5
+  // The wing limits high-speed flight on rolling streets. It has no
+  // authority over deliberate jumps, roof edges or long-jump records.
+  const g=gravity+(p.adrenaline ? .00132 : .00055)*v*v
+  if(v>18&&r.normalAccel<-1.085*g&&p.dynamics.support<.3)r.launch=g
+}
+
 function motion(game,dt,command,ground){
   const p=game.player,r=game.surface
   const x=p.x,z=p.z,s=p.s,a=p.azimuth,c=Math.cos(a),sn=Math.sin(a)
   r.slope=ground.gx*sn-ground.gz*c
   r.crossSlope=ground.gx*c+ground.gz*sn
   r.grip=(street(x,z)<13||ground.structure||ground.ramp?1:.86)*game.grip*(game.weather?.grip??1)
-  r.vertical=ground.ramp?.004:0
+  groundLoad(p,r,ground)
   const cmd=pedals(p,r,command,dt,game.reverseCommand)
   // Rotate velocity into the body's frame, run the Downhill tyre model, then
   // transform the signed displacement and final velocity back into the map.
@@ -145,40 +169,41 @@ function flight(game,dt,prior,next){
   const edge=prior.ramp&&!next.ramp||prior.structure&&prior.structure!==next.structure&&!next.ramp
   const vy=prior.gx*p.mx+prior.gz*p.mz
   const leaving=edge&&p.altitude-next.y>.12 || p.altitude+dt*vy-next.y>.115
-  if(!p.airborne&&leaving){
+  const crest=!edge&&game.surface.launch&&game.time-p.landAt>.32&&!next.structure&&!next.ramp
+  if(!p.airborne&&(leaving||crest)){
     p.airborne=true
-    p.airV=vy
+    // At a crest the springs unload through their last few centimetres.
+    // The rebound contribution is bounded by the stored suspension speed.
+    p.airV=crest?Math.max(vy,(next.y-p.altitude)/dt)+clamp(p.dynamics.heaveRate,.12,.58):vy
     p.launchX=p.x;p.launchZ=p.z;p.launchAt=p.s
-    p.launch=prior.ramp?.name||'Drop'
+    p.launch=prior.ramp?.name||(crest?'Crest':'Drop')
     p.flight=0
     p.airPitch=p.grade
     // Roof transfers have short landing zones. The active wing produces
     // speed-squared downforce on these ramps. The open jump keeps full range.
     const assisted=prior.ramp?.name
     const aero=assisted==='Skyglass'?49:assisted==='Roofline'||assisted==='Lift'?38:0
-    p.downforce=p.adrenaline&&aero?Math.max(0,vy>0?9.81*((p.mz/aero)**2-1):0):0
+    p.downforce=crest?game.surface.launch-gravity:p.adrenaline&&aero?Math.max(0,vy>0?gravity*((p.mz/aero)**2-1):0):0
   }
   const oldY=p.altitude
   if(p.airborne){
     p.flight+=dt
-    const gravity=9.81+p.downforce
-    p.altitude+=dt*(p.airV-.5*gravity*dt)
-    p.airV-=gravity*dt
+    const g=gravity+p.downforce
+    p.altitude+=dt*(p.airV-.5*g*dt)
+    p.airV-=g*dt
     p.airPitch=follow(p.airPitch,clamp(Math.atan2(p.airV,Math.max(8,Math.hypot(p.mx,p.mz)))*.65,-.42,.41),4.3,dt)
+    p.grade=follow(p.grade,p.airPitch,5.6,dt)
     if(p.altitude<=next.y&&next.y<=oldY+.34){
       const impact=Math.max(0,next.gx*p.mx+next.gz*p.mz-p.airV)
-      p.landings++
+      if(p.flight>.085||impact>2||p.launch!=='Crest')p.landings++
       p.landAt=game.time
       p.flightLength=Math.hypot(wrap(p.x-p.launchX),wrap(p.z-p.launchZ))
       p.airborne=false
       p.airV=0
       // A loaded wing settles as the suspension takes over.
-      const shock=impact/Math.sqrt(gravity/9.81)
-      p.dynamics.preLanding=shock
-      p.strutRate=-Math.min(3.2,shock*.209)
-      p.pitchRate+=clamp((p.airPitch-p.grade)*4.5,-1.05,1.05)
-      p.rollRate+=clamp(.048*impact*Math.sin(p.slip),-.75,.75)
-      const loss=Math.min(.135,.0017*shock+.00027*shock*shock)
+      const shock=impact/Math.sqrt(g/gravity)
+      const grade=Math.atan(next.gx*Math.sin(p.azimuth)-next.gz*Math.cos(p.azimuth))
+      const loss=touchdown(p,shock,p.airPitch-grade)
       p.mx*=1-loss
       p.mz*=1-loss
     }
@@ -190,9 +215,8 @@ function flight(game,dt,prior,next){
     p.bank=follow(p.bank,Math.atan(next.gx*Math.cos(p.azimuth)+next.gz*Math.sin(p.azimuth)),19,dt)
     p.airPitch=follow(p.airPitch,p.grade,14,dt)
   }
-  const w=game.setup.stiffness*1.17
-  p.strutRate-=dt*(w*w*p.strut+1.03*w*p.strutRate)
-  p.strut=clamp(p.strut+p.strutRate*dt,-.175,.12)
+  p.strut=p.dynamics.deflection
+  p.strutRate=p.dynamics.heaveRate
   walls(game,oldY)
   p.airY=Math.max(0,p.altitude-next.y)
   p.v=Math.hypot(p.mx,p.mz)

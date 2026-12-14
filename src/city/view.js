@@ -65,6 +65,7 @@ export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm,rain,she
       car.position.set(game.player.x+wrap(p.x-game.player.x),p.altitude,game.player.z+wrap(p.z-game.player.z))
       car.rotation.set(p.airPitch,-p.azimuth,0,'YXZ')
       car.userData.shadow.visible=!peer.away&&peer.gap<u.shadowRange.value&&p.airY<.1
+      car.children[0].position.y=.347+(p.strut||0)
       car.userData.drive(slot.rack.angle,slot.rack.frontSpin,p.brake,p.roll,p.pitch,slot.rack.rearSpin)
       slot.skid(p,dt,u.submerged.value,!peer.away&&car.visible&&peer.gap<(eco?36:78),true,reduced,game.player)
       slot.jet.update(car,p,dt,false,reduced,!car.visible||peer.away,eco,u.submerged.value)
@@ -91,8 +92,8 @@ export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm,rain,she
     u.carEye.value.set(p.brake,0,0)
     rack.update(p,dt,reset,reduced,g.time,g.setup.radius)
     hero.visible=!fp&&g.shot!=='rear'
-    hero.children[0].position.y=.347
-    hero.position.set(p.x,p.altitude+p.strut,p.z)
+    hero.children[0].position.y=.347+p.strut
+    hero.position.set(p.x,p.altitude,p.z)
     hero.rotation.set(p.airPitch,-p.azimuth,p.bank,'YXZ')
     hero.userData.shadow.visible=u.shadowRange.value>0&&p.airY<.1
     hero.userData.drive(rack.angle,rack.frontSpin,p.brake,p.roll,p.pitch,rack.rearSpin)
@@ -112,7 +113,7 @@ export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm,rain,she
     camera.clearViewOffset()
     camera.fov=(fp?64:portrait?64:53)+comfort*(12*drive+(hot?16.8+5*(p.afterglow||0):10.5)*push)
     if(fp){
-      camera.position.set(p.x+.41*sn,p.altitude+1.23+p.strut*.52,p.z-.41*cs)
+      camera.position.set(p.x+.41*sn,p.altitude+1.23+p.strut*.52*comfort,p.z-.41*cs)
       camera.rotation.set(p.airPitch*.8,-yaw,(p.bank+p.roll)*.35*comfort,'YXZ')
     }else{
       let length=(portrait?9:7.39)+comfort*((hot?1.18:.59)*push+.23*drive)
