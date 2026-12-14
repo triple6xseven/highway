@@ -28,6 +28,19 @@ test('A deep diagonal pulls the handbrake with one thumb and releases into throt
   assert.deepEqual(read(),neutral)
 })
 
+test('a second push at full gas starts nitro and easing back releases it',t=>{
+  const {pointer,read}=controls(t)
+  pointer('down')
+  pointer('move',6,-59)
+  assert.equal(read().nitro,false)
+  pointer('move',12,-83)
+  assert.equal(read().nitro,true)
+  pointer('move',0,-73)
+  assert.equal(read().nitro,false)
+  pointer('cancel')
+  assert.deepEqual(read(),neutral)
+})
+
 test('One-thumb handbrake can be disabled for regular service braking',t=>{
   const {pointer,read}=controls(t,{drift:true,analog:{driftPull:false}})
   pointer('down')

@@ -15,6 +15,10 @@ test('A rim grip crosses nine o’clock, ignores bounce and releases without lea
   assert.ok(Math.abs(wheel.angle-2*Math.atan2(9,89))<1e-8&&wheel.steer>0)
   wheel.move(5,135,234,opts,false)
   assert.ok(wheel.burn)
+  wheel.move(5,135,366-89*1.11,opts,false)
+  assert.ok(wheel.burn)
+  wheel.move(5,135,366-89,opts,false)
+  assert.ok(!wheel.burn&&wheel.pedal===1)
   const lock=wheel.angle
   wheel.move(5,135,366,opts,false)
   assert.equal(wheel.angle,lock)

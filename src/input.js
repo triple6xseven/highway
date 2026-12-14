@@ -1,4 +1,4 @@
-import { analogAxis, movePad, normalizeAnalog, startPad } from './analog.js'
+import { analogAxis, movePad, normalizeAnalog, startPad, touchRack } from './analog.js'
 
 const clamp=x=>Math.min(1,Math.max(-1,x))
 const rad=Math.PI/180
@@ -33,7 +33,21 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   const guide=document.getElementById('thumbGuide')
   const hud=document.getElementById('hud')
   const stick=document.getElementById('stick')
-  let drag=null, target=null
+  let drag=null, target=null, filteredTouch=0
+  // Cancel native press-and-hold actions on drive surfaces only. Text
+  // inputs, chat, menu buttons, the map and photo sharing stay native.
+  const surfaces='#arrows,#pedals,#nitro,#autoDrive,#handbrake'
+  function driveContact(e){
+    return playing()&&(e.target===hud||e.target.closest?.(surfaces))
+  }
+  for(const name of ['touchstart','selectstart','contextmenu','dragstart']){
+    hud.addEventListener(name,e=>{
+      if(e.cancelable&&driveContact(e))e.preventDefault()
+    },{passive:false,capture:true})
+  }
+  const capture=(surface,e)=>{
+    try{surface.setPointerCapture(e.pointerId)}catch{}
+  }
   function move(e){
     if(wheel?.id===e.pointerId)return wheel.move(e.pointerId,e.clientX,e.clientY,saved.analog,drift())
     if(!drag||drag.id!==e.pointerId)return
@@ -62,14 +76,14 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
       target=null
       stick.hidden=true
       hud.classList.add('gripping')
-      hud.setPointerCapture(e.pointerId)
+      capture(hud,e)
       return
     }
     if(getMode()!=='thumb')return
     const burn=!!e.target.closest('#nitro')
     if(!burn&&e.target.closest('button'))return
     e.preventDefault()
-    hud.setPointerCapture(e.pointerId)
+    capture(hud,e)
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,up:0,start:target??getPlayer().x,burn}
     if(analog())startPad(drag,saved,guide)
     stick.style.setProperty('--originX',drag.x+'px')
@@ -81,6 +95,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   for(const event of ['pointerup','pointercancel','lostpointercapture'])hud.addEventListener(event,e=>{
     if(wheel?.id===e.pointerId){
       wheel.cancel()
+      filteredTouch=0
       hud.classList.remove('gripping')
       return
     }
@@ -88,6 +103,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     if(event==='pointerup')move(e)
     target=analog()||drift()||arcade()?null:targetLane(target)
     drag=null
+    filteredTouch=0
     stick.hidden=true
   })
   const buttons=['left','right','brake','gas','nitro','handbrake'].map(id=>document.getElementById(id)).filter(Boolean)
@@ -110,7 +126,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     if(wheel){wheel.cancel();hud.classList.remove('gripping')}
     drag=target=null
     stick.hidden=true
-    filtered=0
+    filtered=filteredTouch=0
     for(const button of buttons)button.classList.remove('active')
   }
   for(const button of buttons){
@@ -119,7 +135,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
       // An initial Nitro touch can still steer. A second touch is independent.
       if(getMode()==='thumb'&&!(analog()&&(button.id==='handbrake'||(button.id==='nitro'&&drag))))return
       e.preventDefault()
-      button.setPointerCapture(e.pointerId)
+      capture(button,e)
       press(e.pointerId,button.id,e.clientY)
     }
     button.onpointermove=e=>{
@@ -132,6 +148,22 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>press(e.pointerId)
     button.oncontextmenu=e=>e.preventDefault()
   }
+  // A system gesture or a lost capture can send the final event to a
+  // different element. Release just that pointer and preserve held keys.
+  for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>{
+    if(held.has(e.pointerId))press(e.pointerId)
+    if(!hud.contains?.(e.target)&&(drag?.id===e.pointerId||wheel?.id===e.pointerId))changeView()
+  },true)
+  function releaseTouches(e){
+    if(e.touches?.length)return
+    for(const id of held.keys())if(typeof id==='number')press(id)
+    if(drag||wheel?.id!=null)changeView()
+  }
+  window.addEventListener('touchend',releaseTouches,{passive:true})
+  window.addEventListener('touchcancel',releaseTouches,{passive:true})
+  window.addEventListener('blur',clear)
+  window.addEventListener('pagehide',clear)
+  document.addEventListener?.('visibilitychange',()=>{if(document.hidden)clear()})
   window.addEventListener('keydown',e=>{
     if(!playing()||!bindings[e.code]||e.metaKey||e.ctrlKey||e.altKey||e.target?.id==='rideMessage')return
     e.preventDefault()
@@ -202,11 +234,14 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     if(modern){
       const options=saved.analog
       const pedal=rim?.pedal??drag?.pedal??0
-      axes.steer=manual||(rim?.steer??drag?.steer??analogAxis(filtered,axes.steer,options.deadZone,options.steerSensitivity,options.steerCurve))
+      const touch=rim||drag
+      if(touch)filteredTouch=touchRack(touch.steer,filteredTouch,getPlayer(),options.steady,dt)
+      else filteredTouch=0
+      axes.steer=manual||(touch?filteredTouch:analogAxis(filtered,axes.steer,options.deadZone,options.steerSensitivity,options.steerCurve))
       axes.throttle=Math.max(pressure('gas'),pedal)
       axes.brake=Math.max(pressure('brake'),-pedal)
       axes.handbrake=Math.max(pressure('handbrake'),rim?.handbrake??drag?.handbrake??0)
-      axes.nitro=!!rim?.burn||!!drag?.burn||down('nitro')
+      axes.nitro=!!rim?.burn||!!drag?.burn||!!drag?.nitro||down('nitro')
       return axes
     }
     if(manual||getMode()!=='thumb')target=null
@@ -229,6 +264,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     // Release just the pointer so switching the camera keeps held keys alive.
     if(wheel){wheel.cancel();hud.classList.remove('gripping')}
     drag=target=null
+    filteredTouch=0
     stick.hidden=true
   }
   window.addEventListener('resize',changeView)

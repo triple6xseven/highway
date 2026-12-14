@@ -6,7 +6,7 @@ Quick LAN Highway and city rides use personal handling. Custom rooms and officia
 
 ## Wheel
 
-In **Wheel** the cockpit reports the projected rim in CSS pixels. A pointer captures that ellipse at first contact. The input adapter unwraps successive polar angles, ignores rotation inside the hub and rebases immediately at either lock. A 68° arc gives full steering. Walking the finger inward changes throttle to coast and then braking. Extending to 132% of the starting radius activates nitro with a separate release threshold. A deep inward pull with steering uses the existing drift handbrake option. Pointer loss, blur, camera changes and resizing clear the gesture.
+In **Wheel** the cockpit reports the projected rim in CSS pixels. A pointer captures that ellipse at first contact. The input adapter unwraps successive polar angles, ignores rotation inside the hub and rebases immediately at either lock. A 68° arc gives full steering. Walking the finger inward changes throttle to coast and then braking. Push 14–24 CSS pixels beyond the rim to activate nitro, depending on screen size. The arc above the wheel shows pedal input, nitro travel and remaining charge. Bring the finger back to the rim to release boost. The first touch can never activate it. A deep inward pull with steering uses the existing drift handbrake option. Pointer loss, blur, camera changes and resizing clear the gesture.
 
 One pointer controls the visible column directly. The front tyres continue to obey the selected car, speed sensitivity and countersteer settings. On release the wheel blends back to the physical rack over 180 ms. The two sides and Center apply to both dashboards. Narrow screens put the rim below the instruments. The four small analog dials show throttle, brake, slip and nitro. The explicit Wheel setting restores Thumb in chase view. A separate Thumb selection retains the pad in cockpit view.
 
@@ -14,9 +14,11 @@ Start a drag anywhere clear of a button. In Sport and Pro, move sideways to stee
 
 ## Thumb and separate pedals
 
-Hold Nitro explicitly. You can start a steering drag from Nitro or hold it with a second finger. Hold E-brake to release rear grip. Slide upward while holding a pedal button to ease off. Full release takes 60 CSS pixels.
+At full throttle, push another 22 CSS pixels upward to use nitro. Ease back or lift to stop. A single extreme position still gives ordinary full throttle. Disable the second push under Advanced driving or start a steering drag from Nitro. A second finger can also hold the separate control. Hold E-brake to release rear grip. Slide upward while holding a pedal button to ease off. Full release takes 60 CSS pixels.
 
-Classic retains lane targeting in Race, the original gas and nitro thresholds in Free Roam and the downward handbrake gesture in Drift. Its keyboard and touch bindings are unchanged.
+Classic retains lane targeting in Race, the original gas and nitro thresholds in Free Roam and the downward handbrake gesture in Drift.
+
+Swipe **up** at least 42 CSS pixels on the dedicated Gas lock or Auto switch to engage. Tap to disengage. The Gas pedal can never engage it. Releasing the last touch, losing capture or switching away clears momentary input. Driving controls suppress native selection and callouts. Text entry and photo sharing keep their system menus.
 
 ## Other controls in Sport and Pro
 
@@ -27,11 +29,13 @@ Classic retains lane targeting in Race, the original gas and nitro thresholds in
 | Brake | S or down | Brake |
 | Handbrake | Space | E-brake |
 | Nitro | Shift or N | Nitro |
-| Hold throttle | F | Gas lock |
+| Hold throttle | F | Swipe up on Gas lock |
 
 Motion takes the first reading as neutral. Use Recenter after changing your grip. The projected gravity vector follows screen orientation. Filtering uses elapsed seconds and stops following stale sensor data after 800 ms.
 
 ## Fine tuning
+
+**Steady touch** softens small changes and rapid steering input between 6 and 35 m/s. Releasing, reversing direction and recovering a slide stay responsive. It affects analog Thumb and Wheel only. Zero restores the raw response.
 
 Thumb size runs from 90% to 400%. The ring fits inside the shorter screen dimension. Large sizes also expand the pinned touch target, subject to safe screen margins and space for the pedals. Sport and Pro cap the required finger travel at 104 CSS pixels horizontally and 92 vertically. Changing the ring size leaves Classic gesture thresholds intact.
 

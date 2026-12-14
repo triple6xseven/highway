@@ -1,4 +1,5 @@
 // Run against the existing dist/ bundle, mounted as it is on GitHub Pages.
+import { swipeLock } from './lock-gesture.js'
 import assert from 'node:assert/strict'
 import { readdir } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
@@ -63,7 +64,7 @@ try {
   await ready()
   await page.locator('#arcade').tap()
   assert.equal(await page.evaluate(() => highwayReport().speed), 0, 'Arcade starts parked')
-  await page.locator('#autoDrive').tap()
+  await swipeLock(page)
   await page.waitForFunction(() => highwayReport().metres > 10)
   const frame = await page.evaluate(() => {
     const gl = document.querySelector('#canvas').getContext('webgl2')

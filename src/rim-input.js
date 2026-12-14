@@ -16,6 +16,7 @@ export class RimInput {
   pedal=0
   handbrake=0
   burn=false
+  push=0
   returnAt=0
   frame={x:0,y:0,rx:0,ry:0,emerald:false}
   grab={}
@@ -38,6 +39,7 @@ export class RimInput {
     this.id=null
     this.steer=this.pedal=this.handbrake=0
     this.burn=false
+    this.push=0
     this.inHub=false
   }
   begin(id,x,y,options,drift){
@@ -56,8 +58,12 @@ export class RimInput {
     Object.assign(this.grab,f)
     this.id=id
     this.last=Math.atan2(b,a)
-    this.inHub=r<.32
-    this.startRadius=clamp(r,.82,1.14)
+    this.inHub=r<.46
+    this.startRadius=clamp(r,.82,1.65)
+    // Set boost travel in screen pixels. Starting near the outer edge
+    // must not trigger nitro. A new grip resets the whole gesture.
+    this.travel=clamp(f.ry*.195,14,24)
+    this.boostOrigin=Math.max(.96,r)
     this.move(id,x,y,options,drift)
     return true
   }
@@ -66,8 +72,8 @@ export class RimInput {
     const f=this.grab
     const a=(x-f.x)/f.rx,b=(y-f.y)/f.ry
     const r=Math.hypot(a,b)
-    if(r<.25)this.inHub=true
-    else if(r>.32||!this.inHub){
+    if(r<.43)this.inHub=true
+    else if(r>.52||!this.inHub){
       const theta=Math.atan2(b,a)
       const change=theta-this.last
       // Unwrap across the seam at nine o'clock. Rebase at either stop so
@@ -77,14 +83,16 @@ export class RimInput {
       this.last=theta
     }
     this.steer=analogAxis(this.angle/lock,this.steer,Math.min(.08,options.deadZone),options.steerSensitivity,options.steerCurve)
-    const reach=r/this.startRadius
-    const gas=clamp((reach-.68)/.25),brake=clamp((.59-reach)/.27)
+    const reach=r/Math.min(1.05,this.startRadius)
+    const gas=clamp((reach-.65)/.24),brake=clamp((.58-reach)/.29)
     this.pedal=analogAxis(gas-brake,this.pedal,.025,gas>0?options.throttleSensitivity:options.brakeSensitivity)
-    this.burn=reach>(this.burn?1.18:1.32)
+    const outward=(r-this.boostOrigin)*Math.min(f.rx,f.ry)
+    this.push=clamp(outward/this.travel)
+    this.burn=this.burn?outward>this.travel*.37:outward>=this.travel
     this.handbrake=drift&&options.driftPull&&Math.abs(this.steer)>.15?clamp((.35-reach)/.14):0
   }
   report(){
     return this.visible?{...this.frame,side:this.side,angle:this.angle,held:this.id!==null,steer:this.steer,
-      pedal:this.pedal,handbrake:this.handbrake,nitro:this.burn}:null
+      pedal:this.pedal,handbrake:this.handbrake,nitro:this.burn,push:this.push}:null
   }
 }

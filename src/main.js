@@ -34,6 +34,7 @@ import { createInput } from './input.js'
 
 import { Arcade } from './arcade.js'
 import { assist } from './assist.js'
+import { gasLock } from './gas-lock.js'
 import { installViewport } from './viewport.js'
 import { installRoster } from './roster.js'
 import { checkpoint,restoreCheckpoint } from './checkpoint.js'
@@ -199,7 +200,8 @@ function showAssist(on){
   const button=el('autoDrive')
   button.setAttribute('aria-pressed',String(on))
   text(button.firstElementChild,arcade()&&!race.handling?'Auto':'Gas lock')
-  text(button.lastElementChild,on?'On':'Off')
+  text(button.lastElementChild,on?'On':'↑')
+  button.setAttribute('aria-label',on?'Tap to turn off cruise':'Swipe up to enable cruise or press F')
 }
 function toggleAssist(){
   if(!playing()||race.trial)return
@@ -397,8 +399,12 @@ function sync(){
     text(el('thumbGuide').firstElementChild,'↑ Gas')
   }
   const handbrakeOnly=slide&&!analog
-  text(el('wheelGuide'),'Turn the rim to steer. Hold for gas, pull in to brake'+(handbrakeOnly?' and pull to the hub while turning for E-brake.':' and push out for nitro.')+' Lift to '+(analog||wide?'coast':'release')+'. Chase view uses Thumb.')
+  text(el('wheelGuide'),'Hold the rim for gas. Turn to steer and pull in to brake.'+(handbrakeOnly?' Pull to the hub while turning for E-brake.':' Push slightly beyond the rim for nitro. Return to the rim to stop boosting.')+' Lift to '+(analog||wide?'coast':'release')+'. Chase view uses Thumb.')
   if(choice()==='wheel')text(el('guide'),el('wheelGuide').textContent)
+  else if(coarse&&!race.trial){
+    if(analog&&control()==='thumb'&&saved.analog.pushNitro)text(el('guide'),el('guide').textContent+' At full gas, push farther up for nitro.')
+    text(el('guide'),el('guide').textContent+' Swipe up on '+(wide&&!analog?'Auto':'Gas lock')+' to cruise. Tap it or brake to stop cruise.')
+  }
   if(race.lanFallback||race.quickStart)text(el('home'),'Menu')
   if(race.openLAN?.host&&!match)text(el('home'),'End ride')
   radio.setTrack(saved.track)
@@ -785,7 +791,7 @@ click('explore',lessonsMenu)
 click('tougeEvents',()=>{mountain.descent();passMenu()})
 click('downhill',()=>quickDrive(-4))
 click('arcade',()=>quickDrive(-2))
-click('autoDrive',toggleAssist)
+gasLock(el('autoDrive'),()=>assisted,toggleAssist)
 click('continueRun',continueRun)
 click('restart',()=>{
   if(race.city)return goSpot(race.lastStop)
@@ -922,7 +928,7 @@ window.addEventListener('keydown',e=>{
   if(phase==='garage'&&!e.target.matches('input,select')&&(e.code==='ArrowRight'||e.code==='ArrowLeft'))workshop.change(e.code==='ArrowRight'?1:-1)
   if(e.code==='KeyT')catchUp()
   if(e.code==='KeyR'&&playing()&&(race.match?.arcade||race.city))setRear(!race.lookBack)
-  if(e.code==='KeyF')toggleAssist()
+  if(e.code==='KeyF'&&!e.repeat)toggleAssist()
   if(e.code==='KeyC'&&(playing()||phase==='menu'))camera()
   if(e.code==='Enter'&&document.activeElement===document.body&&(phase==='menu'||phase==='results'))race.trial?trial():race.match?toRoom():begin()
 })
@@ -1155,7 +1161,7 @@ function hud(){
     text(el('cityStop').firstElementChild,zones[race.district].name)
     if(match)text(el('rival').querySelector('b'),Number.isFinite(match.gap)?distance(match.gap):'…')
     hint.hidden=p.v>6||splashUntil>race.time||wheel.id!==null
-    if(!hint.hidden)text(hint,p.reverse?'Reverse · Gas to stop':wheel.clean?'Turn the rim · Pull in to brake':!coarse?'W for gas · Hold S to reverse':p.s<1?'Slide up for gas · Hold brake to reverse':'Hold brake to reverse')
+    if(!hint.hidden)text(hint,p.reverse?'Reverse · Gas to stop':wheel.clean?'Hold for gas · Push out for nitro':!coarse?'W for gas · Hold S to reverse':p.s<1?'Slide up for gas · Hold brake to reverse':'Hold brake to reverse')
     return
   }
   if(match?.mine?.done){
@@ -1167,7 +1173,7 @@ function hud(){
   }
   if(wheel.clean){
     hint.hidden=p.s>25||wheel.id!==null||!!countdown||splashUntil>race.time
-    if(!hint.hidden)text(hint,slide&&!race.handling?'Turn the rim · Pull in for E-brake':'Turn the rim · In to brake · Out for nitro')
+    if(!hint.hidden)text(hint,slide&&!race.handling?'Turn the rim · Pull in for E-brake':'Hold for gas · Pull in to brake · Push out for nitro')
     return
   }
   if(slide){
@@ -1179,7 +1185,7 @@ function hud(){
     hint.hidden=!!countdown||p.v>6||p.s>1||splashUntil>race.time
     if(!hint.hidden)text(hint,race.handling||race.trial?
       (!coarse?'W for gas  ·  Shift for nitro':control()==='thumb'?'Slide up for gas  ·  Down to brake':'Hold Gas to drive'):
-      !coarse?'W for gas  ·  F for Auto':control()==='thumb'?'Slide up for gas  ·  Higher for nitro':'Hold Gas or tap Auto')
+      !coarse?'W for gas  ·  F for Auto':control()==='thumb'?analog&&!saved.analog.pushNitro?'Slide up for gas · Hold Nitro':'Slide up for gas  ·  Higher for nitro':'Hold Gas · Swipe ↑ on lock')
     return
   }
   hint.hidden=race.time>1.96||splashUntil>race.time

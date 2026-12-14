@@ -1,3 +1,4 @@
+import { swipeLock } from './lock-gesture.js'
 import { chromium,webkit } from 'playwright'
 import { Race } from '../src/race.js'
 import { checkpoint } from '../src/checkpoint.js'
@@ -58,7 +59,7 @@ try{
   await page.waitForFunction(()=>highwayReport().jumps>=1)
   await page.mouse.up()
   await shot('landing')
-  await tap('autoDrive')
+  await swipeLock(page)
   assert.equal((await report()).assisted,true)
   await page.waitForFunction(()=>highwayReport().metres>313)
   await shot('hill')
@@ -103,7 +104,7 @@ try{
   await tap('start')
   await page.waitForSelector('#roster:visible')
   assert.equal(await page.locator('#roster .roster-row:visible').count(),4)
-  await tap('autoDrive')
+  await swipeLock(page)
   assert((await report()).assisted)
   await shot('rolling')
   await tap('pause')

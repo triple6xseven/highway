@@ -232,6 +232,43 @@ function dashboard(c, halfWidth, bottom, columnX, columnY) {
   grain(c, 0.044)
 }
 
+// Input feedback lives on the column. Render only while the driver is
+// touching it, above the leather and outside the rotating spokes.
+function rimFeedback(c,touch,player){
+  const braking=touch.pedal<-.025
+  const tank=Math.max(0,Math.min(1,player?.tank??1))
+  const boost=touch.burn&&tank>0
+  const colour=braking?'#ff7b96':boost?'#ff8edb':'#75ffef'
+  const start=-Math.PI*.73,arc=Math.PI*.46
+  const stroke=(r,w,f,color)=>{
+    if(!f)return
+    c.beginPath()
+    c.strokeStyle=color
+    c.lineWidth=w
+    c.arc(0,0,r,start,start+arc*f)
+    c.stroke()
+  }
+  c.save()
+  c.lineCap='round'
+  stroke(208,17,1,'#0b0925db')
+  stroke(208,6,1,'#756280')
+  stroke(208,6,Math.abs(touch.pedal),colour)
+  if(!braking){
+    stroke(219,4,tank,'#ffb0dd')
+    stroke(219,7,touch.push,'#fff7fb')
+  }
+  c.fillStyle='#0a0a23ee'
+  c.beginPath()
+  c.roundRect(-59,-231,118,32,14)
+  c.fill()
+  c.textAlign='center'
+  c.textBaseline='middle'
+  c.font='800 21px "Space Grotesk",sans-serif'
+  c.fillStyle=colour
+  c.fillText(touch.handbrake>.15?'E-BRAKE':braking?'BRAKE':touch.burn?(tank>0?'NITRO':'EMPTY'):touch.pedal>.08?(touch.push>.22?'↑ NITRO':'GAS'):'COAST',0,-214)
+  c.restore()
+}
+
 function wheel(c) {
   // Brushed spokes with inset oval cutouts, recessed horn and six mounting screws.
   for (const angle of [0, Math.PI, Math.PI / 2]) {
@@ -412,9 +449,12 @@ export function createCockpit(canvas, touch) {
     const physical=columnAngle(rack,emerald)
     const angle=touch?touch.project((offsetX+columnX*scale)*cssX,(offsetY+columnY*scale)*cssY,
       185*sx*scale*cssX,185*sy*scale*cssY,emerald,physical):physical
+    c.save()
     c.rotate(angle)
     const size = rim.width / scale
     c.drawImage(rim, -size / 2, -size / 2, size, size)
+    c.restore()
+    if(touch?.id!=null)rimFeedback(c,touch,player)
   }
 
   return { resize, draw }

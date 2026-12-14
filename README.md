@@ -110,7 +110,7 @@ The [city map](docs/CITY.md) includes thirteen stops across nine districts. Driv
 
 - Link passes, close calls, jumps and gold prisms within five seconds to build a multiplier up to 5×.
 - Follow the slalom across adjacent lanes. Collect all three prisms in a set for a 450-point sweep before multipliers. The first two refill 12% nitro each and the third refills 40%.
-- Tap **Auto** once to let the car pick gaps and pace traffic. Steer to override its line. Brake to take over completely. Auto can still crash.
+- Swipe up on **Auto** in Classic to let the car pick gaps and pace traffic. Steer to override its line. Brake to take over completely. Auto can still crash.
 
 ![The eight-lane Free Roam route](docs/arcade.webp)
 
@@ -172,7 +172,7 @@ On a desktop with a keyboard and mouse, the chase view puts speed, gear, engine 
 
 **Wheel** lets you drive from the cockpit with no floating pad or pedal buttons. On touchscreens it takes over when switching from the default Thumb setup to Cockpit. You can also tap **Settings → Drive → Steering → Wheel**. Hold the rim to accelerate, turn it with one finger, slide toward the hub to brake and push outward for nitro. In Classic Drift, pull to the hub while turning for the handbrake. Lift to release. Choose **Wheel position → Left, Center or Right**. Emerald adds a top grip for a continuous arc. Selecting **Thumb** explicitly keeps the pad in Cockpit. You can still grab the visible rim.
 
-**Thumb** is the default chase control. Drag diagonally to steer and work the pedals together. In Classic Race, lift to settle into the nearest lane. Free Roam and Drift use direct steering. Adjust **Thumb size** from 90% to 400% in settings. The ring and action buttons have screen-dependent limits so they leave room to drive.
+**Thumb** is the default chase control. At full gas, push up again without lifting for nitro. Ease back to stop boosting. **Settings → Drive → Advanced driving → Steady touch** adjusts how much a small swipe changes the line at speed. Drag diagonally to steer and work the pedals together. In Classic Race, lift to settle into the nearest lane. Free Roam and Drift use direct steering. Adjust **Thumb size** from 90% to 400% in settings. The ring and action buttons have screen-dependent limits so they leave room to drive.
 
 Tap the **drivers icon** or a standings row to hide the list. Tap the icon again to reopen it. The list sorts by live progress and keeps the final distance of a crashed driver. A temporary hit and a permanent crash have different indicators.
 
@@ -184,7 +184,7 @@ Tap the **drivers icon** or a standings row to hide the list. Tap the icon again
 | Add gas | Slide up | W or ↑ |
 | Brake | Slide down gently | S or ↓, also Space on the highway |
 | Inspect parked cars | Tap **Meet** or **Park** and drag the view | Esc to return |
-| Auto in Free Roam, gas lock in Race and Drift | Tap **Auto** or **Gas lock** once. Brake to cancel. | F |
+| Auto in Free Roam, gas lock in Race and Drift | Swipe up on **Auto** or **Gas lock**. Tap it or brake to cancel. | F |
 | Highway nitro | Slide farther up or hold **Nitro** | Shift or N |
 | Drift handbrake | Slide farther down or hold **E-brake** | Space, Shift or N |
 | Switch Chase / Cockpit | Tap the camera | C |
