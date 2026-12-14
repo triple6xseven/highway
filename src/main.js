@@ -1056,6 +1056,10 @@ function run(dt){
     if(!playing())return
   }
   if(race.city){
+    if(race.streets.audio){
+      radio.debris(race.streets.audio)
+      race.streets.audio=null
+    }
     if(race.hits>lastHits){radio.crash(Math.min(1,.12+p.impactSpeed*.04));lastHits=race.hits}
     if(p.landings>lastLanding){
       lastLanding=p.landings
@@ -1315,7 +1319,7 @@ async function start(){
     tank:race.player.tank,control:control(),variant:saved.variant,tune:{...saved.tunes[saved.variant]},wet:race.course?0:depthAt(race.player.s,underwater()),world:race.course?'Midnight Touge':worldName(worldAt(race.player.s,underwater())),
     meet:!!meet.studio,drafting:!!race.match?.draft&&race.match.linkTime>=.55,convoyAt:Number.isFinite(race.match?.convoy?.roll)?race.match.convoy.roll:null,openLAN:!!race.openLAN,trial:!!race.trial,ghost:!!race.ghost,drivers:race.match?2+(race.match.extras?.length??0):1,
     city:race.city?{x:race.player.x,z:race.player.z,spot:race.lastStop,y:race.player.altitude,region:race.district,jumps:race.player.landings,reverse:race.player.reverse,
-      map:cityMap.visible,enabled:race.events?.enabled,target:race.events?.goal,slalom:race.events?.slalom,
+      breaks:race.streets.total,damaged:race.streets.active.size,map:cityMap.visible,enabled:race.events?.enabled,target:race.events?.goal,slalom:race.events?.slalom,
       drift:race.events?.score,line:Math.round(race.line.points),links:race.line.links,exit:race.line.ready,afterglow:race.player.afterglow,discovered:[...cityMap.book.found],flight:cityMap.book.flight,result:race.events?.result}:null,
     arcade:arcade(),assisted,track:saved.track,dashboard:saved.dashboard,lookBack:!!race.lookBack,warps:race.warps??0,skipped:race.skipped??0,controlSize:saved.controlSize,arcadeBest:recordStore(saved,race).arcadeBest,prisms:race.prisms,triples:race.triples,
     course:race.course?{id:race.course.id,direction:race.course.direction,event:race.match?.versus?(race.match.practice?'cruise':'duel'):race.pass?.event,version:race.course.version,section:race.course.section(race.player.s).name,grade:race.course.grade(race.player.s),finished:race.pass?.finished}:null,

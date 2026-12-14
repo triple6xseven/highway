@@ -1,4 +1,5 @@
 import {StreetLine} from './line.js'
+import {StreetState} from './street.js'
 import {stepWeather} from '../conditions.js'
 import {chooseDrive} from '../physics/session.js'
 import {stepVehicle} from '../physics/vehicle.js'
@@ -240,6 +241,7 @@ export class City {
   grip=1
   reverseCommand={}
   line=new StreetLine()
+  streets=new StreetState()
   constructor(seed,variant=0,preset='sport',tuning=null,analog={},match=null,open=null){
     this.seed=seed
     this.match=match
@@ -288,6 +290,7 @@ export class City {
     this.ground=next
     this.future=prior
     this.district=region(p.x,p.z)
+    this.streets.tick(this,dt)
     this.events?.tick(this,x,z,dt)
     this.line.tick(this,dt,command,x,z)
   }

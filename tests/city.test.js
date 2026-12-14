@@ -1,9 +1,40 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {StreetReplay,StreetState} from '../src/city/street.js'
 import {City} from '../src/city/drive.js'
 import {CityChallenges} from '../src/city/challenges.js'
 import {localBook} from '../src/city/records.js'
 import {wrap,size,eventById,roofs} from '../src/city/atlas.js'
+
+test('Street impacts are local, validated, shared once and rewind independently',()=>{
+  const game=new City(1,1,'adrenaline')
+  const road=new StreetReplay(),remote=new StreetState(),peer={}
+  game.travel('orbital',0,{x:13.5,z:127,azimuth:0})
+  while(game.time<2&&!game.streets.total)game.step(1/120,{throttle:1})
+  assert.equal(game.streets.total,1)
+  assert.equal(game.hits,0)
+  const packet=game.streets.outgoing(game.time)
+  const t=game.time
+  assert.equal(remote.receive(packet,{...game.player,x:99},t,peer),undefined)
+  assert.equal(remote.receive([[packet[0][0],0,NaN]],game.player,t,peer),undefined)
+  assert.deepEqual(remote.receive(packet,game.player,t,peer),packet)
+  assert.equal(remote.receive(packet,game.player,t+.02,peer),undefined)
+  assert.equal(remote.total,0)
+  const late=new StreetState()
+  late.join(remote.snapshot(t+.3),t+.3)
+  assert.equal(late.active.size,1)
+  road.record(game.streets,t)
+  road.seek(t-.1)
+  assert.equal(road.active.size,0)
+  road.seek(t+.01)
+  assert.equal(road.audio.sound,'glass')
+  road.seek(t+17)
+  assert.equal(road.active.size,0)
+  road.seek(t+.25,true)
+  assert.equal(road.active.size,1)
+  assert.equal(road.audio,null)
+  assert.equal(game.streets.active.size,1)
+})
 
 const deck=roofs.find(r=>r.stage===3)
 const roofFinish=deck.z-deck.d*.5

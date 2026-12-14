@@ -100,6 +100,22 @@ const fragment=environment+reflection+`
     }
     float curb=1.-smoothstep(11.,13.,a);
     stone=mix(stone,haze*.52+.21*fleck,curb*.7);
+    if(a>10.42&&a<22.&&dist<110.){
+      // Alternating offset paving stones, bevels and slotted storm drains.
+      float path=(1.-max(coast,woods))*(1.-smoothstep(15.,22.,a))*(1.-smoothstep(55.,110.,dist));
+      float row=floor((a-10.87)*1.5);
+      float u=s+row*.742;
+      float seam=max(stripe(a-10.87,.66667,.014),stripe(u,1.484,.012));
+      float rim=max(stripe(a-10.89,.66667,.016),stripe(u+.018,1.484,.011));
+      vec3 slab=groundTint*(.57+.24*fleck)+.16*haze+.041*glow;
+      slab*=.95+.054*sin(row*132.+floor(u/1.484)*13.);
+      slab+=.13*rim;
+      slab*=1.-.74*seam;
+      float gutter=line(a-11.02,.16)*stripe(s-4.,12.,.67);
+      slab=mix(slab,vec3(.039,.042,.082)+.24*stripe(s,.091,.014),gutter);
+      slab+=line(a-11.55,.064)*stripe(s,3.,.5)*vec3(.85,.51,.19);
+      stone=mix(stone,slab,path);
+    }
     vec3 neon=mix(vec3(.98,.093,.48),vec3(.078,.93,1.),step(pitch*.5,mod(lane.x<lane.y?p.x:p.y,pitch)));
     float lamp=exp(-abs(a-10.38)*.7);
     vec3 asphalt=mix(vec3(.096,.071,.172),vec3(.025,.092,.146),submerged);

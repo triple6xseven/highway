@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {shopSheet,storefront} from './shopfronts.js'
 import {chunks,obstacles} from './blocks.js'
 import {size,block,wrap,hash,elevation,ramps,rampLevel} from './atlas.js'
 import {environment} from './paving.js'
@@ -45,7 +46,7 @@ function distantCity(scene,u){
 const fragment=skyline+`
   varying vec3 v,paint;
   varying vec2 streetUV,tile;
-  uniform sampler2D adverts;
+  uniform sampler2D adverts,stores;
   flat varying float kind;
   void main(){
     float dist=length(v-cameraPosition);
@@ -103,6 +104,11 @@ const fragment=skyline+`
     }else if(kind<10.5){
       color*=.45+.53*tile.y+.17*rim+.1*sin(1.7*clock+.4*v.y);
       color+=.13*accent*pow(tile.x,3.);
+    }else if(kind>19.5){
+      vec2 panel=vec2(tile.x,1.-(kind-20.+.015+.97*(1.-tile.y))*.25);
+      color=texture2D(stores,panel).rgb;
+      float gleam=pow(max(0.,cos(tile.x*18.+tile.y*1.5+dot(normalize(v-cameraPosition).xz,vec2(4.,2.)))),12.);
+      color=color*(1.-rim*.37)+.23*haze*(rim+gleam);
     }else{
       vec2 panel=vec2(tile.x,1.-(kind-12.+(1.-tile.y))*.125);
       color=texture2D(adverts,panel).rgb;
@@ -227,12 +233,13 @@ export function makeBlocks(scene,u,brush,mat){
   distantCity(scene,u)
   const light=lights(scene,u)
   u.adverts={value:lightbox()}
+  u.stores={value:shopSheet()}
   const list=chunks.map(c=>{
     const mesh=new Geometry()
     mesh.glow=light.glow
     mesh.brush=brush
     streetscape(mesh,c)
-    for(const b of c.solids)obstacle(mesh,b)
+    for(const b of c.solids){obstacle(mesh,b);storefront(mesh,b)}
     for(const r of ramps)if(r.x>=c.x-block*.5&&r.x<c.x+block*.5&&r.z>=c.z-block*.5&&r.z<c.z+block*.5)jump(mesh,r)
     for(let i=0;i<4;i++){
       const side=i%2?1:-1

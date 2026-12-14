@@ -3,7 +3,7 @@ import {cityVersion,angle,wrap,clamp,half,elevation,distance} from './atlas.js'
 import {floorAt} from './drive.js'
 import {insideSolid} from './blocks.js'
 
-export const cityProtocol='cg'+cityVersion+'-a4'
+export const cityProtocol='cg'+cityVersion+'-a5'
 const bounded=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max
 const flags=['brake','nitro','impact','afterglow']
 const poseKeys=['x','z','altitude','azimuth','mx','mz','slip','steer','pitch','roll','airPitch','airY','strut',...flags]
@@ -26,7 +26,7 @@ function snapshot(p,parked=false){
   return out
 }
 export function introduction(id,race){
-  return {type:'live',id,version:cityProtocol,car:snapshot(race.player),time:race.time,spot:race.lastStop}
+  return {type:'live',id,version:cityProtocol,car:snapshot(race.player),time:race.time,spot:race.lastStop,street:race.streets?.snapshot(race.time)}
 }
 export const cityAdmission=(m,id)=>m.id===id&&m.version===cityProtocol&&bounded(m.time,0,1e7)&&!!readPose(m.car)
 
@@ -76,6 +76,7 @@ export class CityMatch {
     const dest=rendezvous(pose)
     if(dest)race.travel(race.lastStop,this.seat,dest)
     race.time=m.time
+    race.streets?.join(m.street,m.time)
     Object.assign(this.remote,pose)
   }
   receiveCity(m,from,race){
@@ -94,6 +95,7 @@ export class CityMatch {
     const car=readPose(m.car)
     if(!car)return
     const packet={type:'cityPose',version:cityProtocol,id:this.id,car,seq:m.seq,warp:m.warp}
+    if(!link.away&&m.street)packet.street=race.streets?.receive(m.street,car,race.time,link)
     if(!this.host&&seat===0&&bounded(m.clock,0,1e10))packet.clock=m.clock
     const o=link.remote
     if(!link.previous||link.previous.warp!==m.warp||distance(o.x,o.z,car.x,car.z)>48)Object.assign(o,car)
@@ -109,6 +111,7 @@ export class CityMatch {
     if(!this.rest||Math.hypot(p.mx,p.mz)>.08||p.airY>.01||p.impact>.02||this.lastWarp!==race.warps)this.rest=now
     this.lastWarp=race.warps
     if(now-this.lastSend>=(this.localAway||now-this.rest>1350?240:40)&&this.send({type:'cityPose',version:cityProtocol,id:this.id,
+      street:this.localAway?undefined:race.streets?.outgoing(race.time),
       seq:++this.seq,clock:this.host&&race.weather?Math.round(race.time*1000):undefined,warp:race.warps,car:snapshot(p,this.localAway)}))this.lastSend=now
     if(!this.host&&this.previous?.clock!=null)alignWeather(race,this.previous.clock*.001,(now-this.lastReceived)*.001,dt)
     const mix=1-Math.exp(-Math.min(.1,dt)*26)

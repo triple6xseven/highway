@@ -2,6 +2,11 @@ import {makePowertrain} from './powertrain-sound.js'
 
 // A fixed-size Web Audio graph. The score is sequenced on the audio clock,
 // so graphics changes and race restarts don't allocate voices or loop timers.
+// Resonant body, decay, impact noise, noise decay, overtone ratio.
+const materials={
+  tin:[540,.122,1806,.055,2.42],wood:[196,.044,683,.079,1.66],
+  stone:[124,.062,1200,.103,3.54],glass:[1738,.084,6470,.109,1.55]
+}
 const stepLength = { classic: 60 / 100 / 4, afterglow: 60 / 126 / 4 }
 const hz = note => 440 * 2 ** ((note - 69) / 12)
 
@@ -100,6 +105,9 @@ function buildGraph(ctx, track) {
   const bell = tone(buses.signals)
   const crash = tone(buses.impacts, timbre([0,1,.28,.16,.07,.075]))
   const crunch = hiss(buses.impacts, 'lowpass', 2000)
+  const clack = hiss(buses.impacts, 'bandpass', 540, 1.65)
+  const bodyHit = tone(buses.impacts,'triangle')
+  const tink = tone(buses.impacts)
 
   // Spread the sustained voices and echo the plucked melody to the far side.
   function pan(position) {
@@ -131,7 +139,7 @@ function buildGraph(ctx, track) {
   const snare = hiss(radio, 'bandpass', 1550, 0.65)
   const hat = hiss(radio, 'highpass', 7600)
   const musicVoices = [...pads, bass, lead, kick, classicKick, snare, hat, shimmer, chime]
-  return { radio, effects, buses, motor, engineGate, motorSound, engine:motorSound.engine, wind, tyres, swish, bell, crash, crunch,
+  return { radio, effects, buses, motor, engineGate, motorSound, engine:motorSound.engine, wind, tyres, swish, bell, crash, crunch, clack, bodyHit, tink,
     dry, wet, echo, classicKick, musicVoices,
     pads, bass, lead, kick, snare, hat, jet, spool, ignite, landing, water, splash, shimmer, chime }
 }
@@ -444,6 +452,33 @@ export class Radio {
       gain.gain.linearRampToValueAtTime(.148*level,start+.012)
       gain.gain.setValueAtTime(.137*level,start+.094)
       gain.gain.linearRampToValueAtTime(0,start+.128)
+    }
+  }
+
+  debris(hit) {
+    if(!this.g||!this.sfx||!hit?.sound)return
+    const t=this.ctx.currentTime
+    if(t<this.debrisAt)return
+    this.debrisAt=t+.045
+    const {clack,bodyHit,tink}=this.g
+    const [pitch,decay,noise,tail,ratio]=materials[hit.sound]
+    const amplitude=Math.min(1,.17+Math.hypot(hit.vx,hit.vz)*.034)
+    const tune=pitch*(.89+.027*(hit.id%9))
+    for(const voice of [clack,bodyHit,tink]){
+      voice.pitch.cancelScheduledValues(t)
+      voice.volume.cancelScheduledValues(t)
+    }
+    bodyHit.pitch.setValueAtTime(tune,t)
+    bodyHit.pitch.exponentialRampToValueAtTime(tune*(pitch>500 ? .92:.52),t+.091)
+    envelope(bodyHit.volume,t,(pitch>500 ? .079:.18)*amplitude,decay,.002)
+    clack.pitch.setValueAtTime(noise,t)
+    clack.pitch.exponentialRampToValueAtTime(noise*.47,t+.133)
+    envelope(clack.volume,t,.48*amplitude,tail,.004)
+    tink.pitch.setValueAtTime(tune*ratio,t+.027)
+    envelope(tink.volume,t+.027,.047*amplitude,decay*1.14,.001)
+    if(pitch>=500){
+      tink.pitch.setValueAtTime(tune*1.27,t+.088)
+      envelope(tink.volume,t+.088,.032*amplitude,decay*.68,.003)
     }
   }
 

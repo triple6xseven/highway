@@ -1,0 +1,194 @@
+import * as T from 'three'
+import {block,wrap,hash} from './atlas.js'
+import {chunks} from './blocks.js'
+import {districts,sites,streetKinds} from './street-plan.js'
+import {streetModel} from './street-models.js'
+import {regrow} from './street.js'
+import {environment} from './paving.js'
+import {lights} from './nightlife.js'
+
+// Every model is assembled in local space. The same vertices become
+// ballistic pieces when a wheel reaches the prop. Seeking the replay only
+// changes elapsed time, so fragments never enter the vehicle simulation.
+const vertex=`
+  attribute vec4 hinge,tint,event;
+  varying vec3 v,paint;
+  varying vec2 tile;
+  flat varying float kind,cover;
+  float noise1(float n){return fract(sin(n*29.12+71.7)*4712.83);}
+  vec3 rollPart(vec3 p,vec3 axis,float angle){
+    float c=cos(angle),s=sin(angle);
+    return p*c+cross(axis,p)*s+axis*dot(axis,p)*(1.-c);
+  }
+  void main(){
+    vec3 part=position;
+    float age=event.x;
+    vec3 delta=vec3(0.);
+    if(age>=0.){
+      float a=noise1(hinge.w+instanceMatrix[1].w);
+      float b=noise1(hinge.w+7.13);
+      float speed=length(event.yz);
+      vec2 along=event.yz/max(1.,speed);
+      float drive=min(1.,speed*.033);
+      vec2 velocity=along*(.92+drive*(2.+a*7.))+
+        vec2(-along.y,along.x)*((b-.5)*(3.+6.*drive));
+      vec3 axis=normalize(vec3(a-.51,b-.49,.3));
+      float v0=.6+(2.+drive*6.)*b;
+      float first=(v0+sqrt(v0*v0+26.*max(.05,hinge.y)))/13.;
+      float t=max(0.,age-first);
+      float bounce=max(0.,t*(first*2.7-6.5*t));
+      float height=age<first?hinge.y+age*(v0-6.5*age):bounce;
+      float spin=(age-.68*t)*(3.+9.*a);
+      part=rollPart(position-hinge.xyz,axis,spin)+hinge.xyz;
+      delta.xz=velocity*(1.-exp(-1.28*age));
+      delta.y=height-hinge.y+.074*smoothstep(.0,.2,age)
+        +dot(delta.xz,vec2(instanceMatrix[0].w,instanceMatrix[2].w));
+    }
+    v=(instanceMatrix*vec4(part,1.)).xyz+delta;
+    cover=event.w;
+    if(age>=0.){
+      vec3 center=(instanceMatrix*vec4(hinge.xyz,1.)).xyz+delta;
+      cover*=smoothstep(1.7,4.6,distance(center,cameraPosition));
+    }
+    paint=tint.rgb/255.;
+    kind=tint.w;
+    if(kind==1.)paint=instanceColor.rgb;
+    int corner=gl_VertexID%4;
+    tile=vec2((corner==1||corner==2)?1.:0.,corner>1?1.:0.);
+    gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
+  }
+`
+const fragment=environment+`
+  uniform sampler2D adverts;
+  varying vec3 v,paint;
+  varying vec2 tile;
+  flat varying float kind,cover;
+  void main(){
+    if(cover<.999&&coverageThreshold()>cover)discard;
+    vec3 normal=normalize(cross(dFdx(v),dFdy(v)));
+    float light=.67+.24*normal.y+.17*normal.z-.137*normal.x;
+    float rim=1.-abs(dot(normal,normalize(cameraPosition-v)));
+    vec3 hue=paint*max(.3,light)+.099*accent*rim+.061*haze;
+    if(kind==2.)hue=paint*1.14;
+    if(kind==3.)hue=texture2D(adverts,vec2(tile.x,1.-(5.+1.-tile.y)*.125)).rgb;
+    gl_FragColor=sRGBTransferEOTF(vec4(fogCity(hue,length(v-cameraPosition)),1.));
+  }
+`
+const pigments=[0xff5eaf,0x68d3ff,0xd95189,0x52d5de,0xff8f72,0x976fef,0xf09f47,0xff536c,0x886395]
+
+export function makeStreetProps(scene,u,brush){
+  const mat=new T.ShaderMaterial({uniforms:u,vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide})
+  const instances={}
+  for(const name of streetKinds){
+    const geometry=streetModel(name)
+    const capacity=name==='lamp'||name==='pot'?130:70
+    const mesh=new T.InstancedMesh(geometry,mat,capacity)
+    const state=new T.InstancedBufferAttribute(new Float32Array(4*capacity),4)
+    state.setUsage(T.DynamicDrawUsage)
+    geometry.setAttribute('event',state)
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(capacity*3),3)
+    mesh.instanceColor.setUsage(T.DynamicDrawUsage)
+    mesh.frustumCulled=false
+    mesh.count=0
+    scene.add(mesh)
+    instances[name]={mesh,state,capacity}
+  }
+  const batches=Object.values(instances)
+  const matrix=new T.Matrix4(),sphere=new T.Sphere(new T.Vector3(),4)
+  const bulbs=lights(scene,u),bulbIndex=new Map()
+  const palette=new Float32Array(sites.length*3)
+  for(const o of sites){
+    const {x,y,z,id,kind}=o
+    const paint=pigments[(o.zone+(hash(o.seed+345)>.65?2:0))%pigments.length]
+    palette.set([(paint>>16)/255,(paint>>8&255)/255,(paint&255)/255],id*3)
+    brush(x,z,1.8,1.55,0,.61)
+    if(kind==='lamp'||kind==='kiosk'){
+      const lamp=kind==='lamp'
+      const l=lamp?1.4:.59,bx=x+o.sn*l,bz=z+o.cs*l
+      bulbIndex.set(id,bulbIndex.size)
+      bulbs.glow(bx,y+(lamp?4.8:1.75),bz,lamp?0xffbe61:0xff6694,lamp?5.8:2.79)
+      brush(bx+o.sn*2,bz+o.cs*2,lamp?6.7:3.3,lamp?6.7:3.3,lamp?3:1,lamp ? .79 : .45)
+    }
+  }
+  const glows=bulbs.finish()
+  const point=glows.geometry.getAttribute('position')
+  point.setUsage(T.DynamicDrawUsage)
+  const burning=new Set()
+  function updateLights(damage,time,eco){
+    glows.visible=!eco
+    if(eco)return
+    let dirty=false
+    for(const id of burning){
+      const event=damage?.get(id)
+      if(!event||time-event.at>=regrow){
+        point.setY(bulbIndex.get(id),sites[id].y+(sites[id].kind==='lamp'?4.8:1.75))
+        dirty=true
+        burning.delete(id)
+      }
+    }
+    if(damage)for(const [id,event] of damage){
+      if(!bulbIndex.has(id)||burning.has(id)||time-event.at>=regrow)continue
+      burning.add(id)
+      point.setY(bulbIndex.get(id),-4000)
+      dirty=true
+    }
+    if(dirty)point.needsUpdate=true
+  }
+  return (g,camera,frustum,eco,reduced)=>{
+    const p=camera.position,time=g.time,damage=g.streets?.active
+    updateLights(damage,time,eco)
+    const car=g.player,ax=wrap(car.x-p.x),az=wrap(car.z-p.z)
+    const radius2=ax*ax+az*az
+    const range=u.reach.value*(eco ? .33 : .456)
+    for(const {mesh} of batches)mesh.count=0
+    for(let i=0;i<chunks.length;i++){
+      const c=chunks[i]
+      const extent=.5*block+range*1.33
+      if(Math.abs(wrap(c.x-p.x))>extent||Math.abs(wrap(c.z-p.z))>extent)continue
+      for(const o of districts[i]){
+        const {id,cs,sn,kind}=o
+        const reach=range*(kind==='lamp'?1.31:(kind==='bin'||kind==='cone') ? .76 : 1)
+        const x=wrap(o.x-p.x),z=wrap(o.z-p.z)
+        const d2=x*x+z*z
+        if(d2>=reach*reach)continue
+        const event=damage?.get(id)
+        const age=event?time-event.at:regrow+3
+        const broken=age>=0&&age<regrow
+        if(broken&&(reduced||age>2.65))continue
+        sphere.radius=broken?16:kind==='lamp'?4.1:3.14
+        sphere.center.set(p.x+x,o.y+o.h*.5,p.z+z)
+        if(!frustum.intersectsSphere(sphere))continue
+        const {mesh,state,capacity}=instances[kind]
+        if(mesh.count>=capacity)continue
+        let opacity=Math.min(1,(1-d2/(reach*reach))*1.95)
+        // Keep a parasol or a pole between the bumper and the chase
+        // camera from filling the screen while parking on the sidewalk.
+        if(!broken&&d2<radius2+25){
+          const q=radius2>.5?T.MathUtils.clamp((x*ax+z*az)/radius2,0,1):0
+          const height=p.y+(car.altitude+.9-p.y)*q-o.y
+          const limit=kind==='table'?3.32:o.h
+          if(height>-.55&&height<limit+.72){
+            const r=kind==='table'?2.46:kind==='lamp'?1.61:o.radius+.46
+            const gap=(x-q*ax)**2+(z-q*az)**2
+            opacity*=T.MathUtils.smoothstep(gap,r*r*.62,r*r*1.41)
+          }
+        }
+        if(opacity<.001)continue
+        if(broken)opacity*=1-T.MathUtils.smoothstep(age,1.74,2.65)
+        else if(event)opacity*=T.MathUtils.smoothstep(age,regrow,regrow+.56)
+        const n=mesh.count++
+        const riseX=o.gx*cs-o.gz*sn,riseZ=o.gx*sn+o.gz*cs
+        matrix.set(cs,0,sn,p.x+x,riseX,1,riseZ,o.y,-sn,0,cs,p.z+z,o.gx,id*.039,o.gz,1)
+        mesh.setMatrixAt(n,matrix)
+        mesh.instanceColor.setXYZ(n,palette[id*3],palette[id*3+1],palette[id*3+2])
+        state.setXYZW(n,broken?age:-1,event?.vx||0,event?.vz||0,opacity)
+      }
+    }
+    for(const {mesh,state} of batches){
+      mesh.visible=mesh.count>0
+      if(!mesh.count)continue
+      mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=state.needsUpdate=true
+    }
+  }
+}

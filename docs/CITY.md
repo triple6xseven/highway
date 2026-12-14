@@ -46,6 +46,16 @@ Watch for the hanging petals around Orchid Maze, the stained glass and suspended
 
 ![Night Basilica seen from the southern approach](city-rose.webp)
 
+### After hours
+
+On the Glassline runway, look for Little Sun on your left and Orbit Records on your right. Drive into Helios Plaza from the south and take either sidewalk to scatter chairs, parasols, cans and signs. The road stays open. The closest shopfronts share a painted atlas with Moonflower and the Blue Hour reef club.
+
+Ten kinds of breakable furniture occupy 2,447 seeded positions. Each contact takes a little momentum according to the object's mass. A cone barely registers. A vending machine hits much harder. Buildings stay solid. Only your original contact changes motion. The pieces fly apart and bounce in the vertex shader. They cannot score points, damage another car or break other objects. Low motion hides the fragments. Furniture starts to reappear after 16 seconds.
+
+City pose revision a5 includes up to four nearby impacts for 160 ms. Guests receive up to 48 recent breaks on a drop-in. A peer verifies the known object ID, height, speed, proximity to the sender's recent path, age and rate. Each device tracks up to 128 simultaneous breaks. A delayed or missing packet can leave a prop visible on one screen until it returns. The server stores no permanent damage.
+
+![Glassline stores at the start of a city ride](city-street.webp)
+
 ### Results
 
 Each weather preset has its own boards and personal jump record. Cleared stops follow you across presets. The original map's marks stay in the local archive. Stops carry forward when you move to the new map. Speed, flight, slalom and drift scores start fresh on the shorter layout. One latest result per nickname stays on each board. Nicknames are case insensitive. Each category holds up to 32 entries in arrival order, sorted by result on display. A separate local record keeps the longest clean jump. Results use local browser storage scoped to city, physics and scoring versions. Drivers with the same nickname share one row. The nickname field is in Online.
@@ -57,6 +67,7 @@ The judge tests crossings against the segment between physics ticks. The slalom 
 The second layout wraps every 1,440 metres on each axis. A block spans 120 m. The nine districts occupy 56.25% of the original area. Try the secondary roads immediately east and west of the centre for a series of short crests and a long climb. A 59 m high ridge feeds the lantern pass.
 
 The wheel probes and road vertices use the same periodic 3 m height field. CPU interpolation follows the terrain mesh diagonal. The turn offsets for the pass come from a second 1D field. The street grid, light atlas and periodic world transforms use the same block size. The city protocol includes the layout version. Clients need the same map to join.
- Position and peer interpolation use the shortest displacement in each coordinate. The same gate data supplies judging and rendering. Mesh instances are filtered against the current view and distance range. Eco skips the extra glow pass. A marker is a trigger and can be driven through. Buildings and roof surfaces use the solid map.
+
+Position and peer interpolation use the shortest displacement in each coordinate. The same gate data supplies judging and rendering. Mesh instances are filtered against the current view and distance range. Eco skips the extra glow pass. A marker is a trigger and can be driven through. Buildings and roof surfaces use the solid map.
 
 A local result may be shared only in a live city session. No account is involved. Peers can invent a plausible result, so the boards carry no rating and do not claim independent verification. **Challenges** applies to this device. Existing records stay readable while it is off.

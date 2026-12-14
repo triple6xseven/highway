@@ -1,10 +1,11 @@
+import {StreetReplay} from '../city/street.js'
 import {activities,wrap,angle} from '../city/atlas.js'
 import {versions} from '../physics/version.js'
 import {sampleWeather} from '../conditions.js'
 
 // Disposable visual samples. This is deliberately separate from a validated
 // competitive ghost. No method on a playback frame can send, score or save.
-export const replayVersion=3
+export const replayVersion=4
 const sampleTicks=6,rate=120/sampleTicks,seconds=30
 const slots=seconds*rate+1
 const head=26,carFields=[
@@ -20,8 +21,8 @@ const length=8,traffic=72,ramps=9
 const flowStart=head+drivers*width
 const rampStart=flowStart+length*traffic
 const stride=rampStart+ramps*5
-const codes=['','Air time','Close pass','Drift chain','Transition','Contact','Tandem','Finish','Recovery','New district','Speed trap','Nitro','Afterglow']
-const weights=[0,5,4,6,6,2,7,5,5,2,4,3,7]
+const codes=['','Air time','Close pass','Drift chain','Transition','Contact','Tandem','Finish','Recovery','New district','Speed trap','Nitro','Afterglow','Street break']
+const weights=[0,5,4,6,6,2,7,5,5,2,4,3,7,4]
 const bools=new Set(['reverse','airborne','alive'])
 const ints=new Set(['gear','landings','hits','passes','closePasses'])
 const angles=new Set(['azimuth','yaw','heading','slip'])
@@ -95,6 +96,7 @@ export class ReplayTape{
     this.stations??=new Float64Array(slots)
     this.owner=game
     this.scene=baseScene(game)
+    if(game.city)this.scene.streets=new StreetReplay()
     this.scene.anchor={}
     this.cars=pool(traffic,()=>({}))
     this.jumps=pool(ramps,()=>({}))
@@ -105,6 +107,7 @@ export class ReplayTape{
     this.peers[0]=this.rivals
     const p=game.player
     this.hits=p.hits||0
+    this.broken=game.streets?.total||0
     this.jumpsMade=p.landings||0
     this.misses=p.closePasses||0
     this.links=game.switches||0
@@ -151,6 +154,10 @@ export class ReplayTape{
       if(p.v>12&&Math.abs(p.slip||0)<.24)this.note(8)
       this.recovery=0
     }
+    if(g.streets?.total>this.broken){
+      this.note(13)
+      this.broken=g.streets.total
+    }
     if(p.landings>this.jumpsMade)this.note(1,5+Math.min(3,p.flight||0))
     if(p.closePasses>this.misses)this.note(2)
     if((g.line?.links??g.switches)>this.links)this.note(4)
@@ -181,6 +188,7 @@ export class ReplayTape{
     const src=this.data,i=this.next*stride,p=game.player
     const others=game.match??game.ghost
     this.observe(game)
+    this.scene.streets?.record(game.streets,game.time)
     while(this.highlights[0]?.at<this.elapsed-seconds)this.highlights.shift()
     this.stations[this.next]=p.s||0
     src[i]=game.time
@@ -269,6 +277,7 @@ export class ReplayTape{
     anchor.azimuth=data[location+4]
     g.presentAt=time
     g.time=mix(data[a],data[b],t)
+    g.streets?.seek(g.time,cut)
     g.warps=this.generation*1000000+data[a+1]
     g.flow=mix(data[a+2],data[b+2],t)
     g.abyss=data[a+3]===2?'crown':!!data[a+3]
@@ -355,6 +364,6 @@ export class ReplayTape{
   }
   report(){
     return {version:replayVersion,physics:versions.physics,samples:this.size,seconds:this.duration,bytes:this.bytes,
-      highlights:this.marks()}
+      streetEvents:this.scene?.streets?.log.length||0,highlights:this.marks()}
   }
 }

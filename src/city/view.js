@@ -3,6 +3,7 @@ import {ghostCoverage} from '../online-pause.js'
 import {positionShot} from '../replay/cameras.js'
 import {opacityAt} from '../visibility.js'
 import {makeKeep} from './keep.js'
+import {makeStreetProps} from './street-view.js'
 import {makeAtmosphere} from './air.js'
 import {makeMarkers} from './markers.js'
 import {bakeStreetLight} from './ink.js'
@@ -34,6 +35,7 @@ export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm,rain,she
   const keep=makeKeep(scene,u,brush)
   const blocks=makeBlocks(scene,u,brush,facade),jets=makeEffects(scene)
   const palms=makePalms(scene,u,palm,brush)
+  const props=makeStreetProps(scene,u,brush)
   const space={wrap,angle}
   const skid=makeSkid(scene,null,space)
   const rack=new SteeringPose()
@@ -149,6 +151,7 @@ export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm,rain,she
     blocks(p,eco)
     keep(g,frustum,eco,reduced)
     palms(p,frustum,eco)
+    props(g,camera,frustum,eco,reduced)
     ground(p,frustum)
     markers(g,frustum,eco,reduced)
     skid(p,dt,u.submerged.value,!reset,eco,reduced)
