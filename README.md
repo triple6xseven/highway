@@ -94,7 +94,7 @@ Tap **Settings → Drive → Highway world** or the world name in **Events** to 
 
 **Chertogi Goroda** starts on the Glassline runway. Accelerate straight ahead without nitro to fly through the building. Tap the district name or press **M** for the city map. Select a district, choose a stop and tap **Go now** to start there, or **Guide me** for a bearing. **Clear guide** removes it. **Pause → Retry spot** returns to the approach. Hold the brake at rest to reverse. The default is Sport, shared with Downhill. The city has a shorter boost response, a wider speed-dependent chase view and stronger exhaust flares. Low motion calms the lens. Routes wrap across a 1.92 km square. Riders share positions, including flights and roof landings. Cars pass through one another in this mode. The city leaves your highway checkpoint intact. The rose window, island waterfalls, street signs and giant orchids double as landmarks.
 
-The [city map](docs/CITY.md) includes twelve stops across nine districts. Run nine gates at Signal East, drift through Asterion, measure a jump, play a chord in Abyss Choir or go through a scanning eye at speed. Open **Map → Records** for local results. **Challenges** turns off the markers, judging and result notifications on this device. Your friends can keep playing.
+The [city map](docs/CITY.md) includes thirteen stops across nine districts. Drive through Drowned Court to ring the seven bells. Run nine gates at Signal East, drift through Asterion, measure a jump, play a chord in Abyss Choir or go through a scanning eye at speed. Open **Map → Records** for local results. **Challenges** turns off the markers, judging and result notifications on this device. Your friends can keep playing.
 
 ![City map and local radar board](docs/city-guide.webp)
 

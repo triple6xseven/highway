@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {positionShot} from '../replay/cameras.js'
 import {opacityAt} from '../visibility.js'
+import {makeKeep} from './keep.js'
 import {makeAtmosphere} from './air.js'
 import {makeMarkers} from './markers.js'
 import {bakeStreetLight} from './ink.js'
@@ -20,6 +21,7 @@ export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm,rain){
   const sky=makeAtmosphere(scene,u)
   u.carEye={value:new T.Vector3()}
   const brush=bakeStreetLight(u)
+  const keep=makeKeep(scene,u,brush)
   const ground=makeGround(scene,u),blocks=makeBlocks(scene,u,brush),jets=makeEffects(scene)
   const markers=makeMarkers(scene,u),palms=makePalms(scene,u,palm,brush)
   const rack=new SteeringPose()
@@ -110,6 +112,15 @@ export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm,rain){
       const x=p.x-length*sn,z=p.z+length*cs
       camera.position.set(x,Math.max(elevation(x,z)+.71,base+height-p.grade*length),z)
       target.set(p.x+5*sn,base+.91+5*p.grade,p.z-5*cs)
+      // Raise the gaze on the long castle approach. The road and bonnet
+      // stay aligned while the upper gallery enters the top of the frame.
+      const court=Math.abs(wrap(p.x-640))
+      if(court<65&&!g.lookBack){
+        const dz=wrap(p.z-640)
+        const arrival=T.MathUtils.smoothstep(dz,110,254)*(1-T.MathUtils.smoothstep(dz,299,394))
+        const facing=T.MathUtils.smoothstep(cs,.38,.97)
+        target.y+=1.36*arrival*facing*(1-T.MathUtils.smoothstep(court,14,65))
+      }
       camera.lookAt(target)
       camera.rotateZ(p.roll*comfort*.34)
     }
@@ -121,6 +132,7 @@ export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm,rain){
     sky(p,camera,eco)
     friends(g,dt,eco,reduced)
     blocks(p,eco)
+    keep(g,frustum,eco,reduced)
     palms(p,frustum,eco)
     ground(p,frustum)
     markers(g,frustum,eco,reduced)

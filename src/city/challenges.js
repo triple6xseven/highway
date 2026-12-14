@@ -35,7 +35,7 @@ export class CityChallenges{
     this.inFlight=p.airborne
     this.flightOK=false
     this.clearLines()
-    this.roofs=this.lyra=this.choir=this.seeds=this.seals=0
+    this.keep=this.roofs=this.lyra=this.choir=this.seeds=this.seals=0
     this.glass=false
     this.touched.fill(-100)
     this.pulses.fill(-100)
@@ -123,7 +123,7 @@ export class CityChallenges{
       if(this.slalom||this.score)this.hint('Impact · Run reset')
       this.clearLines()
       this.flightOK=this.glass=false
-      this.roofs=this.lyra=0
+      this.keep=this.roofs=this.lyra=0
     }
     if(this.slalom&&t-this.slalomAt>120){this.slalom=0;this.hint('Slalom · Out of time')}
     if(this.score&&t-this.lastDrift>7)this.bank(game)
@@ -178,7 +178,7 @@ export class CityChallenges{
   collect(g){
     const id=g.event
     if(this[id]&bit(g.order))return
-    this.goal=id
+    if(!this.keep||id!=='seals')this.goal=id
     this[id]|=bit(g.order)
     this.pulses[g.index]=this.now
     const count=gateCount(id)
@@ -218,6 +218,17 @@ export class CityChallenges{
       this.hint(`${Math.round(degrees)}° · +${addition} · ${boards.drift.format(this.score)}`,2)
       if(!eventById.drift.gates[i+dir])this.bank(game)
       else this.play([60+i*3,67+i*3],.056,.04)
+    }else if(id==='keep'){
+      if(dir<0||i>0&&i!==this.keep)return
+      this.keep=i+1
+      this.goal=id
+      this.pulses[g.index]=this.now
+      const bell=[45,52,59,64,62,69,76][i]
+      this.play([bell,bell+12,bell+19],.059,.063)
+      if(this.keep===gateCount(id)){
+        this.prize('keep','Drowned Court · Seven bells')
+        this.keep=0
+      }else this.hint(`Seven bells · ${this.keep}/7`,.93)
     }else if(id==='choir'||id==='lyra'){
       if(dir<0||(i&&i!==this[id]))return
       this.goal=id

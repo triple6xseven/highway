@@ -1,5 +1,6 @@
 // Silhouettes sit in the street tiles. Base footprints come from blocks.js.
 // All ornament above the main carriageway starts above the driving envelope.
+import {statues} from './keep-plan.js'
 import {hash,gates,elevation,region,hairpin} from './atlas.js'
 const pi=Math.PI,sides=[-1,1]
 const gold=0xffc868,ivory=0xffe6ce,black=0x211831,rose=0xff469c,aqua=0x59fbff
@@ -129,7 +130,7 @@ export function carved(m,b){
 // Concentric ribs around the central sanctuary join the twelve solid spires.
 function basilica(m){
   for(let i=0;i<12;i++){
-    const a=pi*i/6
+    const a=pi*(i+.5)/6
     const point=(u,y,r=62)=>circle(640,y,640,r,a+u*pi/6)
     const center=point(.5,33)
     for(const s of [-1,1]){
@@ -290,9 +291,70 @@ export function marquee(m,x,y,z,w,h,sign,dir=1){
   const a=w*.5*dir
   m.quad([x-a,y,z],[x+a,y,z],[x+a,y+h,z],[x-a,y+h,z],0xffffff,12+sign)
 }
+// Robed lantern bearers frame the causeway. Three folded rows of bronze
+// feathers turn toward the road, with an empty hood above a hanging censer.
+function guardian(m,{x,z,side:s}){
+  const plum=0x251739,ash=0x595879,rim=0xffce81
+  band(m,x,-.16,z,2.77,2.37,1.18,8,plum,4)
+  band(m,x,.97,z,2.36,2.18,.18,8,rim,2)
+  band(m,x,1.1,z,2.17,1.84,1.19,8,0x44405f,4)
+  m.brush(x,z,6,6,0,.91)
+  const v=(a,h,l)=>[x+a*s,h,z+l]
+  const robe=(i,k)=>{
+    const a=pi*i/10
+    const l=(k?.91:1.75)*(i%2?.87:1)
+    return v(l*Math.cos(a)-.36*k,2.17+5.23*k,l*Math.sin(a)-k*.29)
+  }
+  for(let i=0;i<20;i++)m.quad(robe(i,0),robe(i+1,0),robe(i+1,1),robe(i,1),i%2?plum:ash,4)
+  for(const dir of sides){
+    const a=v(dir*.84,7.63,0),b=v(dir*.51-.91,6.35,1.48)
+    line(m,a,b,1.25,ash,4)
+    line(m,b,v(-1.32,6.77,1.86),.85,plum,4)
+    line(m,v(dir*1.04-.36,7.65,.21),v(-1.37,6.29,1.9),.139,rim)
+    const hood=v(-.93+dir*.94,8.46,.32)
+    const tip=v(-.68,9.82,-.24)
+    m.quad(v(dir*1.17-.33,7.17,.23),hood,tip,v(.77*dir,7.56,-.88),0x55406f,4)
+    line(m,hood,tip,.11,rim)
+    line(m,hood,v(-.44+dir*1.01,7.19,.86),.11,rim)
+  }
+  band(m,x-.8*s,7.67,z,1.03,.49,1.73,8,0x100c27,4)
+  arc(m,x-.68*s,9.02,z-.12,1.71,.064,rim,0,0,2*pi,26)
+  arc(m,x-.68*s,9.02,z-.19,1.95,.031,0xbd87fd,0,0,2*pi,27)
+  for(let i=0;i<13;i++){
+    const a=pi*(i-2)/8
+    line(m,circle(x-.68*s,9.02,z-.09,1.72,a,0).map((w,j)=>j===1?w+1.72*Math.sin(a):w),
+      [x-.68*s+2.42*Math.cos(a),9.02+2.42*Math.sin(a),z-.09],.063,rim)
+  }
+  // The leading edge is taller and curved. Each feather has a raised rib.
+  for(let row=0;row<3;row++)for(let i=0;i<9;i++){
+    const h=14.44-.72*i-1.42*row
+    const reach=4.36+3.99*Math.sin(.28*i)-.64*row
+    const a=v(.18,5.96-.19*row,-.76)
+    const b=v(reach*.49,h*.64+1.04,-1.47+.65*row)
+    const c=v(reach,h,-1.72+row*.65-1.2*Math.cos(i*.51))
+    const d=v(reach*.45,h*.64+2.13,-1.33+.65*row)
+    const e=v(reach*.42,h*.64+1.39,-1.17+.65*row)
+    m.quad(a,b,c,e,row===2?0x997bb6:0x594b78,4)
+    m.quad(a,d,c,e,row===2?0x473669:0x261939,4)
+    line(m,b,c,i%3?.066:.118,i%3?0x9989e6:rim)
+  }
+  const lamp=x-s*1.49
+  line(m,[lamp,6.55,z+1.94],[lamp,4.91,z+1.94],.09,rim)
+  gem(m,lamp,4.88,z+1.94,.56,1.34,0xffb55b)
+  band(m,lamp,4.07,z+1.94,.42,.66,.23,7,rim,2)
+  m.glow(lamp,4.88,z+2,0xffa335,9.5)
+  m.glow(x-.68*s,9.02,z,0xc979ff,12)
+  m.brush(lamp,z+1.94,8,11,3,1)
+}
 export function streetscape(m,c){
   const here=(x,z)=>x>=c.x-80&&x<c.x+80&&z>=c.z-80&&z<c.z+80
   if(here(640,640))basilica(m)
+  for(const s of statues)if(here(s.x,s.z))guardian(m,s)
+  for(const side of sides)for(const z of [498,703,781,869]){
+    const x=640+side*(z===703?87:104)
+    if(!here(x,z))continue
+    liftIsland(m,x,52+8*Math.sin(.71*z),z,10+6*hash(z*side))
+  }
   if(here(0,0))observatory(m,0,0)
   for(const g of gates)if(g.event==='seeds'){
     for(const s of sides){

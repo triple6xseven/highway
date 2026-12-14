@@ -63,7 +63,7 @@ function sculpture(){
     g.computeVertexNormals()
     return g
   }
-  return {column,rib,glass,pinnacle,finish}
+  return {column,rib,glass,pinnacle,quad,tri,finish}
 }
 
 function basilica(){
@@ -158,6 +158,9 @@ const fragment=`
   varying vec3 pane, normalV, world;
   uniform vec3 horizonColor;
   uniform float strength,clock,range,detail;
+  #ifdef DROWNED_COURT
+  uniform float bellStrike;
+  #endif
   uniform sampler2D rough;
   void main(){
     float dist=length(world-cameraPosition);
@@ -211,11 +214,29 @@ const fragment=`
       color=mix(color,vec3(1.,.89,.51),1.-smoothstep(.015,.065+aa,edge));
       color*=.39+.61*smoothstep(.014-aa,.026+aa,lead);
     }
+    #ifdef DROWNED_COURT
+      float v=.5+.5*cos(.097*world.y+clock*.4);
+      float lantern=pow(max(0.,1.-abs(world.y-3.)/12.),2.)*(.54+.46*cos(world.z*.39269));
+      if(pane.z<2.5){
+        vec2 uv=vec2(world.x+world.z,world.y)*vec2(.52,.98);
+        uv.x+=.5*mod(floor(uv.y),2.);
+        vec2 edge=abs(fract(uv)-.5);
+        color*=1.-.33*smoothstep(.441,.505,max(edge.x,edge.y))*(1.-smoothstep(16.,65.,dist));
+        color+=vec3(.11,.031,.13)*rim+vec3(.12,.02,.15)*v*.39;
+        color+=vec3(.33,.145,.041)*lantern;
+      }else if(pane.z>3.5){
+        color=mix(color,vec3(color.b,color.r*.43,color.g),v*.64);
+        color+=vec3(.31,.18,.23)*bellStrike;
+      }else color+=vec3(.93,.43,.13)*(.26+bellStrike);
+    #endif
     float fog=smoothstep(14.,range,dist);
     vec3 sky=mix(color,horizonColor,1.-strength*(1.-fog));
     gl_FragColor=sRGBTransferEOTF(vec4(sky,1.));
   }
 `
+
+// City landmarks use the same stonework, tracery and lighting as Moonfall.
+export const abbeyKit={sculpture,basilica,belfry,choir,vertex,fragment,rock,slate,brass,light,lancet,rose}
 
 export function makeAbbey(scene,u,at){
   const uniforms={...u,strength:{value:0},range:{value:249}}

@@ -34,7 +34,7 @@ function distantCity(scene,u){
   mesh.frustumCulled=false
   const transform=new T.Matrix4()
   for(const b of obstacles){
-    if(b.top<5)continue
+    if(b.top<5||b.kind==='keep')continue
     transform.makeScale(b.w*.997,b.h*.998,b.d*.997).setPosition(b.x,b.y+b.h*.5,b.z)
     mesh.setMatrixAt(mesh.count++,transform)
   }
@@ -146,6 +146,7 @@ export class Geometry {
   }
 }
 function obstacle(m,b){
+  if(b.kind==='keep')return
   const {x,y,z,w,d,h,kind,top:t,serial:i}=b
   const neon=[0xff538e,0x68ffed,0xffbc62,0x66ccff,0xd18aff][i%5]
   if(carved(m,b))return

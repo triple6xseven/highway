@@ -61,7 +61,7 @@ const fragment=environment+reflection+`
   uniform vec3 groundTint;
   uniform sampler2D cityInk;
   uniform vec3 carEye;
-  uniform float lift,flow,nitro;
+  uniform float lift,flow,nitro,courtPulse;
   void main(){
     vec2 p=coord;
     float dist=length(v-cameraPosition);
@@ -84,7 +84,8 @@ const fragment=environment+reflection+`
     float wet=texture2D(rough,coord/vec2(80.,160.)+vec2(.003*clock,0.)).g;
     float fleck=n.r-.47;
     float glow=pow(max(0.,1.-abs(n.g-.48)*2.),3.);
-    vec3 ink=texture2D(cityInk,coord/1920.+.5).rgb;
+    vec4 lighting=texture2D(cityInk,coord/1920.+.5);
+    vec3 ink=lighting.rgb;
     vec3 stone=groundTint*(.27+.29*n.g+.21*wet+.21*fleck);
     stone+=accent*.083*stripe(p.x+p.y,4.,.025);
     float grid=max(stripe(p.x,4.,.031),stripe(p.y,4.,.031));
@@ -144,6 +145,54 @@ const fragment=environment+reflection+`
     color+=vec3(1.,.29,.49)*plaza*(line(focus-21.,.224)+.63*line(focus-21.7,.082));
     color+=vec3(1.,.67,.31)*line(abs(greek.x)-17.,.19)*track;
     color+=accent*line(abs(radius-108.)-6.,.18)*orbit;
+    // The Drowned Court has a mirror-wet night procession inlaid with
+    // brass. The bearing and repeating seams use the same local metres as
+    // the crossing judge, including on the far side of the map boundary.
+    vec2 cathedral=mod(coord+320.,1920.)-960.;
+    float path=abs(cathedral.x),along=abs(cathedral.y);
+    float court=(1.-smoothstep(153.,218.,path))*(1.-smoothstep(240.,312.,along));
+    if(court>.0){
+      float hall=1.-smoothstep(10.,12.,path);
+      float nave=max(1.-smoothstep(99.,138.,radius),hall);
+      float x=cathedral.x+.18*fleck+.16*wet;
+      float z=cathedral.y+.48*fleck;
+      vec2 block=vec2(x+2.*floor(z/2.),z);
+      float seam=max(stripe(block.x,4.,.026),stripe(block.y,2.,.026));
+      float ripple=texture2D(rough,vec2(x/24.,z/94.)+.047*n.rg).b;
+      vec3 pavement=vec3(.044,.018,.112)+.033*fleck+vec3(.045,.018,.09)*glow;
+      pavement+=vec3(.025,.076,.139)*ripple;
+      pavement*=(1.-.44*seam);
+      float gleam=.23+.4*shine+.62*pools+.31*n.g;
+      float bands=abs(x+fleck*.71);
+      float soaked=(.66+.48*cos(z*.3927-1.6*wet))*gleam;
+      pavement+=vec3(.72,.19,.68)*exp(-abs(bands-7.9)*.81)*soaked;
+      pavement+=vec3(.03,.54,.88)*exp(-abs(bands-5.8)*.89)*gleam*.58;
+      pavement+=vec3(.82,.36,.19)*exp(-abs(x)*.94)*(.12+.37*glow)*shine;
+      pavement+=vec3(.31,.28,.54)*pow(max(0.,2.*pools-1.),3.)*.52;
+      float edge=line(path-9.47,.098)+.48*line(path-9.06,.044)+.67*line(path-8.67,.031);
+      float chain=abs(1.-abs(path-8.98)-abs(mod(cathedral.y+1.6,3.2)-1.6));
+      vec3 gold=vec3(1.,.59,.182);
+      vec3 cool=vec3(.31,.89,1.);
+      pavement+=gold*(edge+.68*line(chain,.074))*.87;
+      float mid=abs(mod(cathedral.y+16.,32.)-16.);
+      float orb=length(vec2(path,mid));
+      float fold=abs(atan(path,mid+.001));
+      float petal=2.62+.51*cos(12.*fold);
+      float emblem=line(orb-petal,.052)+line(orb-3.54,.02)+line(orb-3.65,.057)+.58*line(orb-1.24,.037);
+      emblem+=line(path,.058)*smoothstep(3.66,4.2,orb)*.88;
+      pavement+=mix(gold,cool,.46+.38*cos(.11*clock-z*.11))*emblem*(.55+1.8*courtPulse);
+      float echo=exp(-abs(mod(z+8.-clock*4.,16.)-8.)*2.);
+      pavement+=vec3(.46,.22,.71)*echo*(.23+courtPulse)*glow;
+      vec3 moat=mix(vec3(.015,.039,.096),vec3(.12,.19,.34),ripple);
+      moat+=vec3(.046,.37,.45)*pow(max(0.,2.*wet-.25),3.)*.11;
+      moat+=vec3(.42,.095,.33)*pow(abs(.5+.5*cos(.7*x+.41*n.g)),8.)*pools;
+      float causeway=max(1.-smoothstep(11.,14.,a),nave);
+      color=mix(color,mix(moat,pavement,causeway)*(1.-.47*ink.r),court);
+      color+=court*cool*(.56*line(radius-45.,.113)+.33*line(radius-42.,.061)+.74*line(radius-73.,.181));
+      color+=court*gold*line(radius-44.,.06);
+    }
+    // Warm lamps use the remaining channel of the existing shadow atlas.
+    color+=vec3(1.,.55,.144)*lighting.a*(.175+.4*pools+.16*wet+.25*shine)*(1.+.33*storm.y);
     if(submerged>.15){
       float wave=texture2D(rough,coord/40.+vec2(.001,.007)*clock).b;
       float caustic=abs(sin(3.2*wave+.33*coord.x+.5*clock)+cos(.45*coord.y+5.*n.g+.27*clock));

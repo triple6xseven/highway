@@ -32,7 +32,7 @@ export function bakeStreetLight(uniforms){
   }
   for(const b of obstacles){
     const {x,z,w,d,h,kind}=b
-    if(kind==='crown'||kind==='rib')continue
+    if(kind==='crown'||kind==='rib'||kind==='keep'&&b.y>0)continue
     const radius=Math.min(.81*h,27)
     for(let i=0;i<5;i++){
       const f=i*.23

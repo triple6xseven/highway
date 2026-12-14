@@ -1,3 +1,4 @@
+import {sanctumWalls} from './keep-plan.js'
 import {block,half,wrap,elevation,region,hash,roofs,hairpin,street} from './atlas.js'
 
 // Group static solids into the same 160 m sections the renderer uses. A
@@ -27,7 +28,7 @@ for(let i=0;i<chunks.length;i++){
     const x=c.x+(j%2?34:-34)+(roll(j+12)-.5)*9
     const z=c.z+(j<2?33:-33)+(roll(j+39)-.5)*8
     if(Math.hypot(x,z)<130||n===1&&Math.abs(x)<74||n===6&&Math.abs(x+640-hairpin(z))<70)continue
-    if(n===8&&Math.abs(x-640)<148&&Math.abs(z-640)<148)continue
+    if(n===8&&Math.abs(x-640)<157&&z>345)continue
     if(n===5&&Math.abs(x-719)<145&&z> -227&&z<211&&Math.abs(x-640)<42)continue
     if(n===3&&Math.abs(x+640)<78&&Math.abs(z)<240)continue
     if(n===7&&Math.abs(x)<130)continue
@@ -49,7 +50,7 @@ for(let i=0;i<13;i++)for(const side of [-1,1]){
   if(street(-640+side*22,z)>10)add({x:-640+side*22,z,y:0,w:3.1,d:3.1,h:14,kind:'column'})
 }
 for(let i=0;i<12;i++){
-  const a=i/6*Math.PI
+  const a=(i+.5)/6*Math.PI
   const x=640+Math.cos(a)*62,z=640+Math.sin(a)*62
   add({x,z,y:0,w:7,d:7,h:21+9*Math.sin(a*3),kind:'spire'})
 }
@@ -57,6 +58,7 @@ for(const side of [-1,1])for(let i=0;i<8;i++){
   const z=-414-i*61
   add({x:side*(21+6*Math.cos(i)),z,y:0,w:4,d:4,h:23+5*Math.sin(i),kind:'column'})
 }
+sanctumWalls(add)
 export const solidsAt=(x,z)=>chunks[chunkIndex(x,z)].nearby
 export function insideSolid(x,y,z,margin=0){
   return solidsAt(x,z).some(b=>y>b.y&&y<b.top&&Math.abs(wrap(x-b.x))<b.w*.5+margin&&Math.abs(wrap(z-b.z))<b.d*.5+margin)

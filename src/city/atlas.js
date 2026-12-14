@@ -1,3 +1,5 @@
+import {bells} from './keep-plan.js'
+
 // Chertogi Goroda. Metres, +X east, +Z south. Heading is clockwise from
 // north. All positions, including camera offsets and LAN distances, live
 // on the same square torus. Render tiles use the nearest periodic image.
@@ -25,7 +27,7 @@ export const zones=[
   {name:'Glassline',sub:'Fly through the tower or jump the rooftops',color:'#79d4ff',sky:0x0d0e41,haze:0x794ada,land:0x26255f,chord:[45,52,60,67]},
   {name:'Mount Lyra',sub:'Descend the lantern pass to the sky ramp',color:'#ff9973',sky:0x111949,haze:0x8263a8,land:0x272748,chord:[50,53,60,69]},
   {name:'Tape Beach',sub:'Launch off the sunset runway',color:'#ffcd8b',sky:0x6034a3,haze:0xff9579,land:0xc16b7c,chord:[55,62,69,71]},
-  {name:'Night Basilica',sub:'Find the four orbiting seals',color:'#d7b4ff',sky:0x090529,haze:0x733882,land:0x351847,chord:[45,52,59,62,69]}
+  {name:'Night Basilica',sub:'Find the four orbiting seals',color:'#d7b4ff',sky:0x080422,haze:0x49266f,land:0x351847,chord:[45,52,59,62,69]}
 ]
 zones.forEach((v,i)=>{v.id=i;v.x=(i%3-1)*district;v.z=(Math.floor(i/3)-1)*district})
 export const region=(x,z)=>Math.round(wrap(x)/district)+3*Math.round(wrap(z)/district)+4
@@ -95,6 +97,7 @@ export const activities=[
   step('seeds','Moon garden',0,-640,-413,-640,-497,'Find three seeds under the giant orchids'),
   step('long','Sunset flight',7,0,777,0,545,'Keep the car straight through the landing','jump'),
   step('lyra','Lantern run',6,-640,875,-640,410,'Clear seven lanterns and jump from the shrine'),
+  step('keep','Drowned Court',8,640,921,640,848,'Keep north through seven bells · Reach the far gate'),
   step('seals','Black sun',8,640,871,640,754,'Collect all four seals around the cathedral'),
   step('beam','Midnight radar',2,800,-388,800,-739,'Stay between the violet beams','radar'),
   step('dawn','Dawn radar',3,-800,214,-800,-148,'Go flat out past the marble columns','radar')
@@ -110,6 +113,7 @@ for(let i=0;i<5;i++)gate('choir',[0,4.7,0,-4.7,0][i],-454-81*i,11)
 for(const [x,z] of [[-640,-497],[-797,-640],[-482,-750]])gate('seeds',x,z,14)
 for(const [x,z] of [[640,754],[532,640],[640,525],[751,640]])gate('seals',x,z,14)
 for(const z of [832,767,702,637,572,507,438])gate('lyra',-640+hairpin(z),z,23)
+for(const z of bells)gate('keep',640,z,19)
 for(const a of activities)a.gates=gates.filter(g=>g.event===a.id)
 export const eventById=Object.fromEntries(activities.map(a=>[a.id,a]))
 export const category=id=>eventById[id]?.card||id

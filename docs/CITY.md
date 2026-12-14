@@ -12,7 +12,13 @@ Tap the district name in the upper left or press **M**. Select one of the nine d
 | Mount Lyra | Follow seven lanterns down the pass and land the shrine jump. |
 | Tape Beach | Use the long runway and land cleanly to measure your flight. |
 | Orchid Maze | Find three moon seeds in any order. |
-| Night Basilica | Approach four seals around the ring of spires. |
+| Night Basilica | Approach four seals around the ring of spires or play the seven bells of Drowned Court. |
+
+### Drowned Court
+
+![The two winged guardians at the castle entrance](city-court.webp)
+
+Choose **Night Basilica → Drowned Court → Go now** and head straight between the winged lanterns. The towers rise from the water on approach. Take the glowing circles in sequence through the three gates, the open crossing and the vaulted gallery. Each one rings a bell. Walls and piers are solid, so stay under the central arch. The courtyard also has east and west exits for free driving.
 
 ### Adrenaline
 

@@ -1,0 +1,231 @@
+import * as T from 'three'
+import {abbeyKit} from '../abbey.js'
+import {fadeBatch,put,flush} from '../visibility.js'
+import {hash,wrap,smooth,eventById} from './atlas.js'
+import {lights} from './nightlife.js'
+import {keep,bells} from './keep-plan.js'
+
+const {rock,slate,brass,light,lancet,rose}=abbeyKit
+const signs=[-1,1]
+const pi=Math.PI
+const amber=0xffac53,iris=0xdb71ff,seaglass=0x44fff6
+
+// A peaked portal with a stained-glass drum and two stair towers. The
+// stone lintel and piers leave a full road through the gate at grade.
+function gatehouse(){
+  const {column,rib,glass,pinnacle,quad,tri,finish}=abbeyKit.sculpture()
+  column(0,20,0,29,17,6.6,rock)
+  column(0,36.8,0,31,.71,7.3,slate)
+  column(0,37.51,0,31,.22,7.44,brass)
+  for(const s of signs){
+    const x=s*13
+    column(x,-2,0,4.7,30,7.7,slate,.77,8)
+    column(x,27.7,0,4.39,1,7.98,brass,1,8)
+    column(x,28.7,0,3.98,13.7,6.68,rock,.91,8)
+    for(const z of signs){
+      glass(x,4,3.96*z,2.52,17,lancet)
+      glass(x,29,3.38*z,2.2,12,lancet)
+      for(let j=0;j<3;j++){
+        const xx=(10.7+1.48*j)*s
+        column(xx,-1,4.16*z,.59,22+1.22*j,.62,slate)
+        column(xx,2.4,4.16*z,.87,.22,.93,brass)
+        pinnacle(xx,21+j*1.22,4.16*z,.72,5.7)
+      }
+      for(let j=0;j<3;j++){
+        const xx=s*(6.55+1.81*j)
+        glass(xx,21.5,3.35*z,1.52,13.72)
+        column(xx-.87*s,20.23,3.43*z,.27,16.3,.77,brass)
+      }
+    }
+    pinnacle(x,42.4,0,4.52,18.42)
+    column(s*10.91,0,0,.79,10.15,8.35,brass)
+    column(s*11.3,.23,0,1.91,.54,9.12,slate)
+    for(const z of signs){
+      const zz=z*3.4
+      tri([0,47,zz],[s*14.36,37.75,zz],[0,37.75,zz],slate)
+      if(z>0)quad([0,47,-3.4],[0,47,3.4],[s*14.36,37.75,3.4],[s*14.36,37.75,-3.4],slate)
+      quad([0,47.55,zz],[0,47,zz],[s*14.36,37.75,zz],[s*14.36,38.3,zz],brass)
+    }
+    for(let i=0;i<5;i++)pinnacle((i+1)*s*2.08,45.55-i*1.34,0,.51,3.7)
+  }
+  for(const z of signs){
+    glass(0,21.77,3.59*z,11.86,11.86,rose)
+    glass(0,36.43,3.53*z,5.44,5.44,rose)
+    rib(0,10.1,3.81*z,10.64,10.22,.93,.61,slate,16)
+    rib(0,10.1,4.59*z,10.7,10.28,.116,0,light,16)
+    rib(0,28.13,3.77*z,5.91,8.41,.4,.14,brass,12)
+  }
+  // Facing the underside of the arch, the bell is visible from both ends.
+  column(0,16.47,0,4.31,2.8,4.31,brass,.55,12)
+  column(0,16.4,0,4.61,.26,4.61,light,1,12)
+  column(0,19.27,0,1.26,.94,1.26,slate,1,8)
+  column(0,15.54,0,.35,1.75,.35,brass,1,6)
+  column(0,15.48,0,.95,.77,.95,light,.59,8)
+  pinnacle(0,47,0,1.87,11.37)
+  return finish()
+}
+
+// Repeating galleries form a drive-through nave. A stone ceiling, transverse
+// vaults and ribs in perspective keep the inside distinct from the facade.
+function gallery(){
+  const {column,rib,glass,quad,pinnacle,finish}=abbeyKit.sculpture()
+  const zz=[-7,-3.54,0,3.54,7]
+  for(const s of signs){
+    column(s*13.85,-1,0,3.77,24,16,rock)
+    column(s*12.18,.21,0,1.29,.88,16,slate)
+    column(s*12,1.05,0,1.58,.21,16,brass)
+    column(s*12.04,15.67,0,1.09,.49,16,brass)
+    for(const z of zz)glass(s*11.93,2.12,z,2.64,12.41,lancet,s)
+    for(let j=0;j<=4;j++){
+      const z=4*j-8
+      column(11.51*s,0,z,.68,13.21,.68,slate,.85,6)
+      column(11.51*s,9.61,z,.72,.26,.72,brass,1,6)
+      if(j===2){
+        column(s*10.94,1,z,1.22,3.61,1.22,brass,.51,6)
+        column(s*10.94,4.51,z,1.33,.32,1.33,light,.85,6)
+      }
+    }
+    for(let j=0;j<9;j++){
+      const p=(a,z)=>[s*(23.5*Math.cos(a*pi/27)-11.75),10+15*Math.sin(a*pi/27),z]
+      quad(p(j,-8),p(j,8),p(j+1,8),p(j+1,-8),rock)
+      for(const z of signs){
+        const edge=i=>z*8*(1-i/9)
+        const inner=(i,a)=>{const v=p(i,a);v[1]-=.12;return v}
+        quad(inner(j,edge(j)-.29),inner(j,edge(j)+.29),inner(j+1,edge(j+1)+.29),inner(j+1,edge(j+1)-.29),brass)
+      }
+    }
+    pinnacle(12.05*s,22.58,1,1.77,8.11)
+    column(s*6.37,10.32,0,.061,12,.061,brass)
+    column(s*6.37,10.14,0,.37,1.44,.37,light,.7,6)
+  }
+  rib(0,10,-8,11.1,12.2,.72,.82,slate,13)
+  rib(0,10,-7.16,11.13,12.16,.09,0,light,13)
+  return finish()
+}
+
+// The two directions are built from the same sculpture, so an entrance can
+// also be an exit. Only visible instances inside the horizon enter the batch.
+export function makeKeep(scene,u,brush){
+  u.courtPulse={value:0}
+  const uniforms={...u,strength:{value:1},range:{value:446},bellStrike:{value:0}}
+  const mat=new T.ShaderMaterial({uniforms,side:T.DoubleSide,defines:{DROWNED_COURT:1},
+    vertexShader:abbeyKit.vertex,fragmentShader:abbeyKit.fragment})
+  const pools=[]
+  function batch(geometry,n){
+    const mesh=fadeBatch(new T.InstancedMesh(geometry,mat,n))
+    mesh.frustumCulled=false
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    scene.add(mesh)
+    pools.push(mesh)
+    return mesh
+  }
+  const tower=batch(abbeyKit.belfry(),64)
+  const models={tower,spire:tower,inverted:tower,nave:batch(abbeyKit.basilica(),33),
+    gate:batch(gatehouse(),3),arch:batch(abbeyKit.choir(),6),vault:batch(gallery(),8)}
+  const candles=lights(scene,u)
+  const glint=candles.glow
+  for(const s of signs){
+    for(let i=0;i<8;i++){
+      const z=432+i*16
+      glint(640+10.94*s,4.73,z,amber,9)
+      glint(640+6.37*s,10.66,z,amber,7)
+      brush(640+s*9.41,z,6,9,3,.99)
+      brush(640+s*6.5,z+6,3,7,2,.81)
+    }
+    for(const z of bells){
+      if(z!==489&&z!==640)glint(640+11*s,7.3,z+2,iris,18)
+      brush(640+8*s,z,6,12,2,.9)
+    }
+    for(const z of [424,552,795]){
+      glint(640,27.8,z+s*4.77,iris,44)
+      glint(640,16.54,z+s*2.4,amber,16)
+      glint(640+13*s,42.52,z,seaglass,23)
+    }
+  }
+  const aura=candles.finish()
+  const orb=new T.Sphere(new T.Vector3(),1),m=new T.Object3D()
+  const sites=keep.map(site=>{
+    const mesh=models[site.model]
+    if(!mesh.geometry.boundingSphere)mesh.geometry.computeBoundingSphere()
+    return {...site,mesh,radius:mesh.geometry.boundingSphere.radius*site.scale}
+  })
+  const motes=makeMotes(scene,u)
+  return (g,frustum,eco,reduced)=>{
+    const p=g.player
+    const radius=Math.min(546,u.reach.value*1.23)
+    const dx=wrap(640-p.x),dz=wrap(640-p.z)
+    const near=Math.abs(dx)<radius+201&&Math.abs(dz)<radius+284
+    const local=near&&Math.abs(dx)<244&&Math.abs(dz)<379
+    aura.visible=local
+    motes(g,local&&!reduced,eco)
+    for(const pool of pools){pool.count=0;pool.visible=false}
+    if(!near){u.courtPulse.value=0;return}
+    uniforms.range.value=radius
+    const score=g.events
+    let bell=0
+    if(score?.enabled)for(const gate of eventById.keep.gates){
+      const ago=g.time-score.pulses[gate.index]
+      if(ago>=0&&ago<1.6)bell=Math.max(bell,Math.exp(-2.7*ago))
+    }
+    uniforms.bellStrike.value=u.courtPulse.value=reduced?0:bell
+    for(const site of sites){
+      const {x,z,scale,turn,model,mesh,rise}=site
+      const a=wrap(x-p.x),b=wrap(z-p.z)
+      const dist=Math.sqrt(a*a+b*b)
+      if(dist>radius||eco&&model==='spire')continue
+      const invert=model==='inverted'
+      const height=invert?133+Math.sin(g.time*.47+z)*3:0
+      const lower=reduced?0:smooth(77,Math.min(360,radius*.84),dist)
+      const y=height+(invert?19:-33)*scale*rise*lower*lower
+      orb.radius=site.radius+4
+      orb.center.set(p.x+a,y+(invert?-1:1)*scale*mesh.geometry.boundingSphere.center.y,p.z+b)
+      if(!frustum.intersectsSphere(orb))continue
+      m.position.set(p.x+a,y,p.z+b)
+      m.rotation.set(0,turn,invert?pi:0,'YXZ')
+      m.scale.setScalar(scale)
+      m.updateMatrix()
+      put(mesh,m.matrix,dist,radius)
+    }
+    for(const pool of pools)flush(pool)
+  }
+}
+
+function makeMotes(scene,u){
+  const n=472,coords=new Float32Array(3*n)
+  for(let i=0;i<n;i++){
+    coords[3*i]=hash(73*i+3)
+    coords[3*i+1]=hash(37*i+63)
+    coords[3*i+2]=hash(13*i+800)
+  }
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.BufferAttribute(coords,3))
+  const material=new T.ShaderMaterial({uniforms:{...u,ritual:{value:0}},depthWrite:false,transparent:true,
+    blending:T.AdditiveBlending,vertexShader:`
+      uniform float ritual;
+      uniform vec2 resolution;
+      varying vec3 hue;
+      void main(){
+        float t=ritual;
+        float f=fract(position.z+t*(.031+.041*position.y));
+        vec3 p=vec3(640.+(position.x-.5)*36.+2.*sin(t+position.y*106.),21.*f,400.+position.y*471.);
+        p.xz+=1920.*floor((cameraPosition.xz-p.xz)/1920.+.5);
+        vec4 v=viewMatrix*vec4(p,1.);
+        gl_Position=projectionMatrix*v;
+        float fade=(1.-smoothstep(37.,113.,-v.z))*smoothstep(.0,.11,f)*(1.-smoothstep(.7,1.,f));
+        hue=mix(vec3(.16,.71,1.),vec3(1.,.51,.13),step(.65,position.y))*fade*(.75+.25*sin(5.*t+position.y*173.));
+        gl_PointSize=clamp(.19*resolution.y/max(2.,-v.z),1.,22.);
+      }`,fragmentShader:`
+      varying vec3 hue;
+      void main(){
+        float r=length(gl_PointCoord-.5);
+        gl_FragColor=vec4(hue,1.-smoothstep(.04,.48,r));
+      }`})
+  const mesh=new T.Points(geo,material)
+  mesh.frustumCulled=false
+  scene.add(mesh)
+  return (g,active,eco)=>{
+    mesh.visible=active
+    material.uniforms.ritual.value=g.time
+    geo.setDrawRange(0,eco?190:n)
+  }
+}
