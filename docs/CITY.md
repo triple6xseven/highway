@@ -14,6 +14,12 @@ Tap the district name in the upper left or press **M**. Select one of the nine d
 | Orchid Maze | Find three moon seeds in any order. |
 | Night Basilica | Approach four seals around the ring of spires. |
 
+### Streetscape
+
+Watch for the hanging petals around Orchid Maze, the stained glass and suspended rose of Night Basilica, and the reliefs over the Asterion drift road. A blue song gate and a pink slalom target have different silhouettes. At Tape Beach, palm crowns frame the sky ramp. In Helios Plaza the rings above the roundabout mark the centre of the entire map. Most decoration is passable. Building blocks, columns and landing decks have physical surfaces.
+
+![Night Basilica seen from the southern approach](city-rose.webp)
+
 ### Results
 
 One latest result per nickname stays on each board. Nicknames are case insensitive. Each category holds up to 32 entries in arrival order, sorted by result on display. A separate local record keeps the longest clean jump. Results use local browser storage scoped to city, physics and scoring versions. Drivers with the same nickname share one row. The nickname field is in Online.

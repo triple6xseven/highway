@@ -66,7 +66,7 @@ const dome=`
 `
 
 const rgb=c=>new T.Vector3((c>>16)/255,(c>>8&255)/255,(c&255)/255)
-const colours=zones.map(z=>[rgb(z.sky),rgb(z.haze),rgb(parseInt(z.color.slice(1),16))])
+const colours=zones.map(z=>[rgb(z.sky),rgb(z.haze),rgb(parseInt(z.color.slice(1),16)),rgb(z.land)])
 export function makeAtmosphere(scene,u){
   Object.assign(u,{zenith:{value:new T.Vector3()},haze:{value:new T.Vector3()},accent:{value:new T.Vector3()},
     twilight:{value:0},horizonRange:{value:780},reach:{value:380},marker:{value:new T.Vector3()},stunt:{value:0}})
@@ -89,7 +89,7 @@ export function makeAtmosphere(scene,u){
   const medusae=makeWraiths(shoal,u,at)
   const flock=makeFauna(shoal,u,at)
   const diver={s:0,nitro:0,airY:0}
-  const blend=[u.zenith.value,u.haze.value,u.accent.value]
+  const blend=[u.zenith.value,u.haze.value,u.accent.value,u.groundTint.value]
   return (p,camera,eco)=>{
     sky.position.copy(camera.position)
     let wet=0,night=0
@@ -99,7 +99,7 @@ export function makeAtmosphere(scene,u){
     for(let i=0;i<4;i++){
       const n=region((col0+i%2)*640,(row0+(i>>1))*640)
       const w=(i%2?fx:1-fx)*(i>1?fz:1-fz)
-      for(let j=0;j<3;j++)blend[j].addScaledVector(colours[n][j],w)
+      for(let j=0;j<blend.length;j++)blend[j].addScaledVector(colours[n][j],w)
       wet+=w*(n===1?1:n===8?.77:n===0?.37:n===5?.21:0)
       night+=w*([1,2,5,6,8].includes(n)?1:0)
     }

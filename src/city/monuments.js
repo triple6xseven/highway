@@ -1,0 +1,338 @@
+// Silhouettes sit in the street tiles. Base footprints come from blocks.js.
+// All ornament above the main carriageway starts above the driving envelope.
+import {hash,gates,elevation,region,hairpin} from './atlas.js'
+const pi=Math.PI,sides=[-1,1]
+const gold=0xffc868,ivory=0xffe6ce,black=0x211831,rose=0xff469c,aqua=0x59fbff
+const circle=(x,y,z,r,a,depth=r)=>[x+r*Math.cos(a),y,z+depth*Math.sin(a)]
+function band(m,x,y,z,lower,upper,h,n,color,k=0,ratio=1,spin=0){
+  let a=spin
+  for(let i=1;i<=n;i++){
+    const b=spin+2*pi*i/n
+    m.quad(circle(x,y,z,lower,a,lower*ratio),circle(x,y,z,lower,b,lower*ratio),
+      circle(x,y+h,z,upper,b,upper*ratio),circle(x,y+h,z,upper,a,upper*ratio),color,k)
+    a=b
+  }
+}
+function line(m,a,b,width,color,k=2){
+  const [x,y,z]=a,[X,Y,Z]=b
+  const dx=X-x,dy=Y-y,dz=Z-z
+  const scale=width*.5/Math.max(.0001,Math.hypot(dx,dy,dz))
+  const ox=scale*(Math.abs(dx)>Math.abs(dz)?dy:0),oy=-scale*(Math.abs(dx)>Math.abs(dz)?dx:dz)
+  const oz=scale*(Math.abs(dx)>Math.abs(dz)?0:dy)
+  const v=([u,v,w],t)=>[u+ox*t,v+oy*t,w+oz*t]
+  m.quad(v(a,-1),v(b,-1),v(b,1),v(a,1),color,k)
+}
+function arc(m,x,y,z,r,w,color,tilt=0,cut=0,span=pi*2,n=36,ratio=1,k=2){
+  const v=(a,s)=>[x+(r+s)*Math.cos(a),y+ratio*(r+s)*Math.sin(a)*Math.cos(tilt),z+ratio*(r+s)*Math.sin(a)*Math.sin(tilt)]
+  for(let i=0;i<n;i++){
+    const a=cut+span*i/n,b=cut+span*(i+1)/n
+    m.quad(v(a,-w),v(a,w),v(b,w),v(b,-w),color,k)
+  }
+}
+function gem(m,x,y,z,w,h,color,k=7){
+  for(let i=0;i<6;i++)m.quad([x,y-h,z],circle(x,y,z,w,i*pi/3),[x,y+h,z],circle(x,y,z,w,(i+1)*pi/3),color,k)
+}
+function olympian(m,x,y,z,r,h,night){
+  const stone=night?0x49446e:ivory,trim=night?aqua:gold
+  const lift=.48*r
+  m.box(x,y,z,2.52*r,lift,2.52*r,stone,4)
+  band(m,x,y+lift,z,1.22*r,.98*r,r*.45,12,stone,4)
+  band(m,x,y+.9*r,z,r,.79*r,h-2.03*r,14,stone,5)
+  for(const a of [y+.91*r,y+h-1.21*r])band(m,x,a,z,r,r,.14*r,14,trim,2)
+  band(m,x,y+h-1.09*r,z,.85*r,1.37*r,.74*r,12,stone,4)
+  m.box(x,y+h-r*.4,z,2.82*r,.34*r,2.82*r,stone,4)
+  m.box(x,y+h-r*.11,z,2.6*r,.11*r,2.6*r,trim,2)
+}
+function temple(m,b){
+  const {x,y,z,w,d,h,kind,top:t,area}=b
+  if(kind==='column'){
+    const deep=area===1
+    olympian(m,x,y,z,.47*w,h,deep)
+    if(deep){
+      gem(m,x,t+2,z,1.58,4,0x77edff)
+      m.glow(x,t+2,z,aqua,12)
+      const dir=Math.sign(x)
+      for(let j=0;j<3;j++){
+        const s0=[x,t-2.4*j,z],t0=[dir*(7+j*3),t+9-2.8*j,z]
+        line(m,s0,t0,.66,0x7bb3de,4)
+        line(m,t0,[0,t0[1]+1.5,z],.41,aqua)
+      }
+    }else{
+      m.box(x,t,z,3.8,.85,15,ivory,4)
+      m.box(x,t+.66,z,4.14,.2,15,gold,2)
+      gem(m,x,t+2,z,.86,1.8,gold)
+      m.glow(x,t+2,z,0xff9834,8)
+    }
+    return
+  }
+  m.box(x,y,z,w,h,d,0xf5caaa,4)
+  m.box(x,t-.09,z,w*1.03,.86,d*1.03,ivory,4)
+  const r=Math.min(w,d)*.05
+  for(const side of sides){
+    const zz=z+side*d*.5
+    for(let i=-2;i<=2;i++){
+      const xx=x+w*i*.205
+      band(m,xx,y,zz,r,r*.79,h,8,ivory,5)
+    }
+    m.quad([x-w*.554,t+.44,zz],[x+w*.554,t+.44,zz],[x+.6,t+4.8,zz],[x-.6,t+4.8,zz],0xefad72,4)
+    for(const dir of sides){
+      const zz0=zz+side*.3
+      line(m,[x,t+4.68,zz0],[x+w*.54*dir,t+.64,zz0],.48,ivory)
+    }
+    gem(m,x,t+2.28,zz,.92,1.44,gold)
+  }
+  for(const dir of sides)m.quad([x,t+4.9,z-d*.555],[x+dir*w*.56,t+.74,z-d*.555],
+    [x+dir*w*.56,t+.74,z+d*.555],[x,t+4.9,z+d*.555],0x773455,4)
+}
+function spire(m,b){
+  const {x,y,z,w,d,h,top:t}=b
+  const r=w*.52
+  m.box(x,y,z,w,h,d,0x2d1f48,4)
+  band(m,x,t,z,r*1.3,0,Math.min(w*2.85,24),8,0x40245d,4,d/w,pi/8)
+  m.box(x,t-.18,z,w*1.12,.39,d*1.12,0xdb80ef,2)
+  for(const side of sides){
+    const zz=z+side*(d*.5+.034)
+    for(const dir of sides){
+      const xx=x+dir*w*.47
+      m.box(xx,y,zz,.094*w,h+1,.12*d,0x312a56,4)
+      gem(m,xx,t+1,zz,.062*w,.71*w,0xba79fa)
+    }
+    const top=t-h*.18
+    const l=w*.33
+    m.quad([x-l,y,zz],[x+l,y,zz],[x+l,top,zz],[x-l,top,zz],0xd742db,6)
+    for(const dir of sides)line(m,[x+l*dir,top,zz],[x,t-.61,zz],.23,0xee99ff)
+  }
+}
+function truncatedRock(m,b){
+  const {x,y,z,w,h,d,top:t,area,serial:s}=b
+  const floral=area===0,purple=area===6
+  const tint=purple?0x39365f:floral?0x75468d:0x16568a
+  const r=w*.56
+  band(m,x,y,z,r*1.12,r*.88,h*.84,8,tint,4,d/w)
+  band(m,x,t-.16*h,z,.88*r,.62*r,h*.16,8,tint,4,d/w)
+  band(m,x,t,z,.62*r,0,0,8,purple?0x675483:0x306c84,4,d/w)
+  for(let i=0;i<4;i++){
+    const a=pi*.5*i+.4
+    const xx=x+Math.sin(a)*.37*w,zz=z+Math.cos(a)*.37*d
+    const l=(.31+hash(s*9+i)*.76)*h
+    if(purple)band(m,xx,y,zz,r*.49,0,l,5,0x343150,4)
+    else gem(m,xx,t-.27*h,zz,r*.23,l*.72,floral?0xc278ec:0x00cefe)
+  }
+}
+export function carved(m,b){
+  if(b.kind==='marble'||b.kind==='column')temple(m,b)
+  else if(b.kind==='spire')spire(m,b)
+  else if(b.kind==='rock')truncatedRock(m,b)
+  else return false
+  return true
+}
+// Concentric ribs around the central sanctuary join the twelve solid spires.
+function basilica(m){
+  for(let i=0;i<12;i++){
+    const a=pi*i/6
+    const point=(u,y,r=62)=>circle(640,y,640,r,a+u*pi/6)
+    const center=point(.5,33)
+    for(const s of [-1,1]){
+      const root=point(.5+.5*s,8)
+      const shoulder=point(.5+.4*s,24)
+      const middle=point(.5+.25*s,30)
+      for(const [p,q] of [[root,shoulder],[shoulder,middle],[middle,center]]){
+        line(m,p,q,2.64,0x412558,4)
+        line(m,[p[0],p[1]-1.35,p[2]],[q[0],q[1]-1.35,q[2]],.14,0xff78d3)
+      }
+    }
+    const tip=point(0,39,62)
+    gem(m,...tip,.53,5,0xab52e2)
+    gem(m,...center,1.3,3.29,0xbb64ff)
+    m.glow(...center,0xfc6cff,10)
+    // Swept flying buttress.
+    line(m,point(0,12,62),point(0,43,33),1.25,0x623170,4)
+    line(m,point(0,43,33),point(0,53,18),.44,0xf494ff)
+  }
+  arc(m,640,35,640,47,.42,0xff5bb4,1.41)
+  arc(m,640,34,640,46,.14,0x9fe5ff,1.41)
+  for(const r of [12,16,19,23])arc(m,640,31,640,r,r===16?.5:.2,r===16?0xff94d3:0x935dec,.1,0,pi*2,52)
+  for(let i=0;i<12;i++){
+    const a=i*pi/6,x=640+Math.cos(a)*17,y=31+Math.sin(a)*17
+    arc(m,x,y,640,4.33,.16,0xfc9cff,0,0,pi*2,16)
+    gem(m,x,y,640,1.3,2.46,0xca41ff)
+  }
+  gem(m,640,31,640,11,14,0x210f3b)
+  gem(m,640,31,649,2,8,0xff7ac4)
+  m.glow(640,31,651,0xff2eab,42)
+}
+function flower(m,x,z,h,color,turn){
+  const y=elevation(x,z)
+  m.brush(x,z,h*.42,h*.55,0,.8)
+  m.brush(x,z,h*.41,h*.45,1,.93)
+  const top=y+h
+  const w=h*.57
+  const teal=0x35b9ac
+  band(m,x,y-1,z,h*.065,h*.037,h+1,7,0x337984,4)
+  for(let j=0;j<2;j++)for(let i=0;i<7;i++){
+    const a=i*2*pi/7+turn+j*.36
+    const pt=(d,v,t=0)=>circle(x,top+h*(v-.14*j),z,d*w*(1-.18*j),a+t)
+    const tint=j?0x496cc2:color
+    const o=pt(.025,0),b=pt(.51,.17),tip=pt(1,.1+Math.sin(i*17+turn)*.1)
+    for(const s of sides){
+      const l=pt(.58,.093,s*.39)
+      m.quad(o,l,pt(.86,.06,s*.21),tip,tint,10)
+      m.quad(o,b,tip,l,j?0x604ac4:0xff7fef,10)
+    }
+    line(m,o,tip,.037*h,j?0x564fbd:0xffcbfa)
+    if(!j){
+      const drop=pt(.95,-(.14+.24*hash(112*x+i)))
+      line(m,tip,drop,.046,0xe67bfa)
+      gem(m,...drop,.28,.84,color)
+      m.glow(...drop,color,3.8)
+      const mid=pt(.02,-.45)
+      const leaf=pt(.83,-.27)
+      m.quad(mid,pt(.45,-.27,.32),leaf,pt(.47,-.28,-.35),teal,10)
+      const head=pt(.54,-.58),f=pt(.31,-.48,.21)
+      m.quad(pt(.01,-.8),f,head,pt(.36,-.63,-.17),0x6bbfa0,10)
+    }
+  }
+  gem(m,x,top+.018*h,z,.15*h,.31*h,0xffbc69)
+  m.glow(x,top-1,z,0xff71db,h)
+}
+function shrine(m,x,z,y,w){
+  for(const s of sides){
+    m.brush(x+w*s,z,3.8,6,0,.9)
+    m.box(x+w*s,y-1,z,.84,10.96,.97,0xcd2c3b,4)
+    m.box(x+w*s,y,z,1.24,2.2,1.45,0x25183c)
+    m.box(x+w*s,y+8.96,z,1.15,.42,1.4,gold,2)
+    for(let j=0;j<3;j++){
+      const a=[x+w*s*(1+j*.162),y+10+.107*j*j,z]
+      const b=[x+w*s*(1+(j+1)*.162),y+10+.107*(j+1)*(j+1),z]
+      line(m,a,b,.87,black,4)
+      line(m,[a[0],a[1]-.46,z],[b[0],b[1]-.46,z],.18,rose)
+    }
+  }
+  m.box(x,y+7.86,z,w*2.41,.63,1.12,0xe74646,4)
+  m.box(x,y+9.36,z,w*2.45,.82,1.2,0xdf4347,4)
+  m.box(x,y+9.94,z,2*w,.39,1.4,black,4)
+  m.box(x,y+7.92,z,1.6,2.1,1.52,0x261532)
+  gem(m,x,y+8.85,z+.8,.53,.9,gold)
+  m.glow(x,y+8.8,z+1,0xff733e,5)
+}
+function grove(m,x,z,g){
+  const y=elevation(x,z)-.9,h=6+10*g
+  m.brush(x+1,z+2,h*.33,h*.42,0,.85)
+  m.box(x,y,z,.32,h*.65,.31,0x211735)
+  for(let i=0;i<4;i++){
+    const r=(.24-i*.036)*h
+    const base=y+(.19+i*.166)*h
+    const pt=j=>circle(x,base+(j%2?.089*h:0),z,r*(j%2?.62:1),j*pi/6+i*.35)
+    const high=[x,base+.376*h,z]
+    for(let j=0;j<12;j+=2){
+      m.quad(pt(j),pt(j+1),high,pt(j+11),i===3?0x2d3d69:j%4?0x202c55:0x171f46,4)
+    }
+  }
+}
+function liftIsland(m,x,y,z,r){
+  band(m,x,y,z,r,.61*r,-.63*r,9,0x733868,4)
+  band(m,x,y-.63*r,z,.61*r,.048*r,-r*.51,9,0x442d56,4)
+  band(m,x,y-.06*r,z,r,1.02*r,.13*r,9,0xff55ad,2)
+  band(m,x,y+.07*r,z,1.02*r,0,.03*r,9,0x457775)
+  for(let i=0;i<3;i++){
+    const a=pi*.2+i*.64
+    const start=circle(x,y+.06*r,z,r*1.04,a)
+    const end=circle(x,y+.06*r,z,r*1.04,a+.37)
+    const fall=([px,py,pz])=>[.09*(px-x)+px,py-y+1,.09*(pz-z)+pz]
+    m.quad(fall(start),fall(end),end,start,0x348acf,9)
+    m.glow(...start,aqua,4)
+  }
+  for(const s of [-1,0,1])gem(m,x+r*s*.49,y+r*.25,z,r*.23,r*(s?.56:.78),s?rose:aqua)
+}
+function observatory(m,x,z){
+  for(const r of [43,48,53]){
+    arc(m,x,25,z,r,r===48?.79:.26,r===43?aqua:r===48?0x2e1744:rose,pi*.55,0,pi*2,64)
+  }
+  for(let i=0;i<16;i++){
+    const a=i*pi/8,xx=x+48*Math.cos(a),zz=z+48*Math.sin(a)
+    const y=25+48*Math.sin(a)*Math.cos(pi*.55)
+    gem(m,xx,y,zz,i%4?.8:2,i%4?3.5:6.8,i%2?rose:aqua)
+    m.glow(xx,y,zz,i%2?rose:aqua,9)
+  }
+  // An armillary sculpture visible from each of the four approaches.
+  for(const f of [.37,1.78,-.32])arc(m,x,27,z,15,.27,f>1?aqua:gold,f)
+  gem(m,x,27,z,7,13,rose)
+  gem(m,x,27,z+4,3.8,8,0xffcb65)
+  m.glow(x,27,z+7,0xff5348,38)
+}
+function overpass(m,x,z,index){
+  // The footbridges leave a clear view of the next slalom gate.
+  for(const side of sides){
+    const c=side===1?aqua:rose
+    const y=13+(index%2)*2
+    m.brush(x+side*13,z,7,10,side===1?2:1,.95)
+    m.box(x+side*15,-.6,z,1.5,y+5,2.1,black,4)
+    m.box(x+side*14.37,0,z,.38,y+3.3,2.27,c,2)
+    m.box(x+side*13.8,y+1,z,6.3,2,.81,black)
+    m.box(x,y,z+1.6*side,37,1.2,.19,0x552c62,4)
+    m.box(x,y,z+1.73*side,37,.14,.15,c,2)
+    for(let i=0;i<5;i++){
+      const d=x+side*(4+i*1.98)
+      line(m,[d,y+1,z+1.72],[d+side,y,z+1.72],.37,c)
+      line(m,[d+side,y,z+1.72],[d+side*2,y+1,z+1.72],.11,c)
+    }
+    m.box(x+side*15,y+4.38,z,1.47,.41,2,c,2)
+    m.glow(x+side*14.2,y,z+2,c,12)
+    m.glow(x+side*14.2,2,z+1,c,8)
+    if(side===1){
+      m.box(x,y-.25,z,37,.34,3.39,black)
+      m.box(x,y+1.18,z,37,.27,3.39,black)
+      marquee(m,x,y-.82,z+1.91,8.7,3.1,index%2?1:0)
+    }
+  }
+}
+export function marquee(m,x,y,z,w,h,sign,dir=1){
+  const a=w*.5*dir
+  m.quad([x-a,y,z],[x+a,y,z],[x+a,y+h,z],[x-a,y+h,z],0xffffff,12+sign)
+}
+export function streetscape(m,c){
+  const here=(x,z)=>x>=c.x-80&&x<c.x+80&&z>=c.z-80&&z<c.z+80
+  if(here(640,640))basilica(m)
+  if(here(0,0))observatory(m,0,0)
+  for(const g of gates)if(g.event==='seeds'){
+    for(const s of sides){
+      const x=g.x+s*(18+3*g.order),z=g.z+6*s
+      if(here(x,z))flower(m,x,z,(s>0?32:22)+g.order*3,[0xff75da,0xc17bff,0x72ffff][g.order],g.order+s)
+    }
+  }
+  if(here(-640,0)){
+    arc(m,-640,19,0,19,.47,gold,.136,0,pi,38)
+    arc(m,-640,19,0,20,.14,ivory,.136,0,pi,38)
+    for(const side of sides)line(m,[-640+side*19,19,0],[-640+side*22,14,0],1.28,ivory,4)
+    gem(m,-640,30,0,2.4,6,gold)
+    m.glow(-640,30,3,0xffbd41,20)
+  }
+  for(const [x,z,y,r] of [[-71,535,32,14],[81,461,46,19],[38,670,29,11],
+    [-87,762,39,19],[118,866,32,8],[-742,36,49,22],[-573,-17,29,11],[-572,151,35,15]]){
+    if(here(x,z))liftIsland(m,x,y,z,r)
+  }
+  for(const z of [847,640,475])if(here(-640+hairpin(z),z))shrine(m,-640+hairpin(z),z,elevation(-640+hairpin(z),z),13)
+  for(let j=0;j<4;j++){
+    const z=-426-j*138
+    if(here(640,z))overpass(m,640,z,j)
+    if(here(800,z))overpass(m,800,z,j+1)
+  }
+  const zone=region(c.x,c.z)
+  if(zone===6){
+    for(let i=0;i<42;i++){
+      const z=c.z-79+158*hash(i+301*c.x-17*c.z),t=hash(c.x+67*i-3*c.z)
+      const x=c.x+157*(t-.5)
+      if(Math.abs(x+640-hairpin(z))<15||Math.abs(z-Math.round(z/160)*160)<12||Math.abs(x-Math.round(x/160)*160)<13)continue
+      grove(m,x,z,hash(c.x-17*c.z-81*i))
+    }
+    for(let j=0;j<10;j++)for(const side of sides){
+      const z=c.z-76+j*16
+      const x=-640+hairpin(z)+side*(16+4*Math.sin(z*.26))
+      if(here(x,z)&&Math.abs(z-160*Math.round(z/160))>12)grove(m,x,z,hash(Math.floor(34*x+z)))
+    }
+  }
+  if(zone===0)for(let i=0;i<3;i++){
+    const x=c.x+(hash(c.x+63*c.z+17*i)-.5)*101,z=c.z+(hash(73*c.x+i+c.z)-.5)*113
+    flower(m,x,z,6+hash(i+751*c.z+c.x)*14,i===1?0x9fe5ff:0xff9bfa,c.x*.35)
+  }
+}

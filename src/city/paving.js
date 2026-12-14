@@ -57,6 +57,7 @@ const fragment=environment+reflection+`
   varying vec2 coord;
   varying float laneShift;
   uniform vec3 groundTint;
+  uniform sampler2D cityInk;
   uniform vec3 carEye;
   uniform float lift,flow,nitro;
   void main(){
@@ -81,9 +82,25 @@ const fragment=environment+reflection+`
     float wet=texture2D(rough,coord/vec2(80.,160.)+vec2(.003*clock,0.)).g;
     float fleck=n.r-.47;
     float glow=pow(max(0.,1.-abs(n.g-.48)*2.),3.);
-    vec3 stone=groundTint*(.45+.33*n.g+.23*wet+.25*fleck);
+    vec3 ink=texture2D(cityInk,coord/1920.+.5).rgb;
+    vec3 stone=groundTint*(.27+.29*n.g+.21*wet+.21*fleck);
     stone+=accent*.083*stripe(p.x+p.y,4.,.025);
-    stone*=1.-.33*max(stripe(p.x,4.,.022),stripe(p.y,4.,.023));
+    float grid=max(stripe(p.x,4.,.031),stripe(p.y,4.,.031));
+    stone*=1.-.48*grid;
+    vec2 local=mod(coord+960.,1920.)-960.;
+    float coast=(1.-smoothstep(193.,314.,abs(local.x)))*(1.-smoothstep(193.,314.,abs(abs(local.y)-640.)));
+    float woods=(1.-smoothstep(185.,308.,abs(local.x+640.)))*(1.-smoothstep(195.,312.,abs(abs(local.y)-640.)));
+    if(coast>.01){
+      float tide=sin(.59*local.y+.3*clock+13.*wet);
+      float gleam=smoothstep(.57,.98,tide)*smoothstep(.41,.7,n.b);
+      vec3 pools=mix(zenith*.34,haze*.82,.19+.64*wet+.11*tide)+.31*gleam*accent;
+      stone=mix(stone,pools,coast*smoothstep(12.,16.,a));
+    }
+    if(woods>.01){
+      vec3 soil=mix(vec3(.066,.043,.15),accent*.35,n.b*n.b);
+      soil+=.18*groundTint*glow+.21*accent*smoothstep(.66,.83,n.g);
+      stone=mix(stone,soil,woods*smoothstep(10.9,13.,a));
+    }
     float curb=1.-smoothstep(11.,13.,a);
     stone=mix(stone,haze*.52+.21*fleck,curb*.7);
     vec3 neon=mix(vec3(.98,.093,.48),vec3(.078,.93,1.),step(80.,mod(lane.x<lane.y?p.x:p.y,160.)));
@@ -100,10 +117,15 @@ const fragment=environment+reflection+`
     float tracks=exp(-abs(abs(a-4.9)-.92)*1.6);
     asphalt*=1.-tracks*.13;
     vec3 color=mix(stone,asphalt,max(yard,road));
+    color*=1.-.56*ink.r;
+    color+=(vec3(1.,.017,.38)*ink.g+vec3(.024,.63,.94)*ink.b)*(.18+.43*pools+.15*fleck);
     float inter=smoothstep(10.,11.,max(lane.x,lane.y));
     float markings=inter*(1.-yard);
     color+=line(a-10.32,.095)*neon*markings*1.1;
     color+=line(a-9.69,.105)*vec3(.66,.83,.97)*markings;
+    color+=neon*line(a-10.,.15)*stripe(s,3.2,.43)*markings;
+    color+=neon*line(a-10.87,.13)*stripe(s,6.4,.74)*markings;
+    color*=1.-(.34-.18*glow)*stripe(a-9.2,45.,.33)*stripe(s,1.1,.29)*markings;
     color+=line(a-5.,.077)*stripe(s,11.,2.15)*vec3(.62,.67,.91)*markings;
     color+=line(a-.166,.058)*vec3(1.,.72,.23)*markings;
     float crossing=line(max(lane.x,lane.y)-12.,1.62)*stripe(lane.x<lane.y?p.x:p.y,1.3,.34)*road;

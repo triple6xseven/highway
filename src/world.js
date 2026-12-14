@@ -242,7 +242,7 @@ export async function makeWorld(canvas,dash,rim){
     if(rim)rim.visible=false
     visibility.update(dt,quality,budget.level)
     if(race.city&&!menu){
-      cityView3D??=makeCityView(u,lens,camera,cockpit,dash,visibility)
+      cityView3D??=makeCityView(u,lens,camera,cockpit,dash,visibility,islands.scene.getObjectByName('Palm').geometry)
       lastView='city'
       return cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,quality==='eco'||budget.level>=2)
     }

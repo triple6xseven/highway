@@ -2,6 +2,8 @@ import * as T from 'three'
 import {chunks,obstacles} from './blocks.js'
 import {wrap,hash,elevation,ramps,rampLevel} from './atlas.js'
 import {environment} from './paving.js'
+import {carved,streetscape,marquee} from './monuments.js'
+import {lightbox,lights} from './nightlife.js'
 
 // Both levels converge on the same shaded silhouette. Distant buildings
 // are cheap, opaque and present before a detailed street tile is submitted.
@@ -42,7 +44,8 @@ function distantCity(scene,u){
 }
 const fragment=skyline+`
   varying vec3 v,paint;
-  varying vec2 streetUV;
+  varying vec2 streetUV,tile;
+  uniform sampler2D adverts;
   flat varying float kind;
   void main(){
     float dist=length(v-cameraPosition);
@@ -60,6 +63,14 @@ const fragment=skyline+`
         float glass=stripe(wall.x,2.4,.78)*stripe(wall.y,3.8,1.);
         color+=mix(accent,vec3(1.,.51,.77),step(.74,a))*glass*(.055+.42*step(.61,a));
         color+=paint*stripe(wall.y,3.8,.12)*.57;
+        float door=step(.16,v.y)*(1.-step(4.32,v.y));
+        if(door>0.){
+          float glass=.34+.24*sin(floor(wall.x/5.)*3.);
+          color=mix(zenith*.18,accent*.68+.24*paint,glass);
+          color*=1.-.88*max(stripe(wall.x,2.4,.079),stripe(v.y,3.52,.066));
+          color+=accent*.32*line(v.y-1.6,.044);
+        }
+        color+=accent*.77*line(v.y-4.39,.077);
       }
     }else if(kind<2.5)color*=1.22;
     else if(kind<3.5){
@@ -67,8 +78,38 @@ const fragment=skyline+`
       float stripe=1.-smoothstep(.085,.35,abs(mod(v.z-.59*dx+clock*4.,4.)-2.));
       color+=vec3(.31,.98,1.)*stripe*(1.-smoothstep(3.,4.,dx));
       color+=vec3(.81,.23,.55)*line(dx-6.57,.14);
-    }else color*=light+.13*texture2D(rough,wall/24.).g;
-    bool structure=kind==1.||kind==4.||kind==0.;
+    }else if(kind<4.5)color*=light+.19*texture2D(rough,wall/24.).g;
+    else if(kind<5.5){
+      float ribs=.5+.5*cos(tile.x*12.566);
+      color*=light+.15+.09*texture2D(rough,wall/8.).g-.26*ribs;
+      color+=rim*.12*haze;
+    }else if(kind<6.5){
+      vec2 uv=2.*tile-1.;
+      vec2 q=vec2(uv.x*2.7,uv.y*4.4);
+      float arch=length(vec2(uv.x,max(0.,2.*uv.y-1.)));
+      float lead=1.-max(stripe(q.x+q.y,.72,.035),stripe(q.x-q.y,.72,.035));
+      float shard=.52+.43*cos(floor((q.x+q.y)/.72)*2.+floor((q.x-q.y)/.72));
+      color=mix(zenith,paint*(.43+.75*shard)+vec3(.11,.04,.32),lead*(1.-smoothstep(.88,.96,arch)));
+      color+=vec3(.64,.42,.13)*line(arch-.924,.018);
+    }else if(kind<7.5){
+      float flash=.14*sin(2.7*clock+.31*v.y);
+      color*=(.65+rim*.54+abs(n.x)*.22+flash);
+      color+=vec3(.22,.2,.26)*pow(rim,2.);
+    }else if(kind<9.5){
+      vec2 water=vec2(tile.x*1.5,v.y*.023+clock*.24);
+      float flow=texture2D(rough,water).b+texture2D(rough,2.*water).g;
+      float gleam=pow(abs(tile.x-.5)*2.,4.);
+      color+=vec3(.47,.36,.15)*flow*flow+.39*gleam;
+    }else if(kind<10.5){
+      color*=.45+.53*tile.y+.17*rim+.1*sin(1.7*clock+.4*v.y);
+      color+=.13*accent*pow(tile.x,3.);
+    }else{
+      vec2 panel=vec2(tile.x,1.-(kind-12.+(1.-tile.y))*.125);
+      color=texture2D(adverts,panel).rgb;
+      float scan=.91+.09*sin(tile.y*104.+clock*3.);
+      color*=mix(scan,1.,smoothstep(20.,100.,dist));
+    }
+    bool structure=kind<1.5||kind==4.||kind==5.;
     float cutoff=structure?reach:.88*reach;
     if(dissolve(dist,cutoff*.76,cutoff))discard;
     vec3 silhouette=structure?skylinePaint(n,dist):haze;
@@ -106,18 +147,31 @@ export class Geometry {
 function obstacle(m,b){
   const {x,y,z,w,d,h,kind,top:t,serial:i}=b
   const neon=[0xff538e,0x68ffed,0xffbc62,0x66ccff,0xd18aff][i%5]
-  const stone=kind==='column'||kind==='marble'
+  if(carved(m,b))return
   const city=['tower','crown','rib','roof','atrium'].includes(kind)
-  if(stone){
-    m.box(x,y,z,w,h,d,0xffe6d1,4)
-    for(const a of [y+.12,t-.8])m.box(x,a,z,w+1,.84,d+1,0xecc298)
-    m.box(x,t-.99,z,w+.14,.21,d+.14,0xffcd7f,2)
-  }else if(city){
+  if(city){
     m.box(x,y,z,w,h,d,[0x30285d,0x301b49,0x143457,0x1e2346][i%4],1)
     m.box(x,t-.49,z,w+.12,.38,d+.12,neon,2)
     if(kind==='crown'||kind==='tower'){
       m.box(x,t,z,w*.63,4,d*.78,0x28214b,1)
       m.box(x,t+4,z,.3,7,.3,neon,2)
+      m.glow(x,t+11,z,neon,5.7)
+      const id=b.area===2?[0,1,7,4][i%4]:b.area===5?[2,4,7][i%3]:[3,7,5,3][i%4]
+      if(h>40&&i%3!==0){
+        const spire=h*(.13+.06*hash(i+233))
+        m.box(x,t+3.9,z,w*.36,spire,d*.43,0x231944,1)
+        m.box(x,t+3.9+spire,z,w*.36,.64,d*.43,neon,2)
+      }
+      for(const s of [-1,1]){
+        const hh=Math.min(h*.29,w*.237)
+        const py=y+Math.max(3,Math.min(h*.45,14+hash(i)*12))
+        if(py+hh<t-1&&(i%4===0||hash(i*529+s*73)>.61))marquee(m,x,py,z+s*(d*.5+.047),w*.88,hh,id,s)
+        if(b.kind==='tower'&&h>15){
+          const c=x+s*w*.5
+          m.box(c,y+8,z,.48,.41,d*1.04,neon,2)
+          m.box(c,y+7.13,z,.44,.47,d*1.04,0x231832,4)
+        }
+      }
     }
     for(const side of [-1,1]){
       m.box(x+side*(w/2-.57),y,z,.28,h,d+.1,neon,2)
@@ -134,6 +188,7 @@ function obstacle(m,b){
     m.box(x,y,z,w,h,d,0x354070)
     m.box(x,t,z,.7*w,.28*h,.7*d,0x2d1f58)
     m.box(x,t,z,w+.08,.45,d+.08,neon,2)
+    marquee(m,x,t-3,z+d*.5+.05,11,2.7,5)
   }
 }
 function jump(m,r){
@@ -150,38 +205,51 @@ function jump(m,r){
   }
   m.box(r.x,r.base,r.z,r.w,r.h,.14,0x152151)
 }
-export function makeBlocks(scene,u){
+export function makeBlocks(scene,u,brush){
   distantCity(scene,u)
+  const light=lights(scene,u)
+  u.adverts={value:lightbox()}
   const mat=new T.ShaderMaterial({uniforms:u,side:T.DoubleSide,
     vertexShader:`attribute vec4 tint;
       varying vec3 v,paint;
-      varying vec2 streetUV;
+      varying vec2 streetUV,tile;
       flat varying float kind;
       void main(){
         v=(modelMatrix*vec4(position,1.)).xyz;
         streetUV=position.xz;
+        int corner=gl_VertexID%4;
+        tile=vec2((corner==1||corner==2)?1.:0.,corner>1?1.:0.);
         paint=tint.rgb/255.;
         kind=tint.w;
         gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
       }`,fragmentShader:fragment})
   const list=chunks.map(c=>{
     const mesh=new Geometry()
+    mesh.glow=light.glow
+    mesh.brush=brush
+    streetscape(mesh,c)
     for(const b of c.solids)obstacle(mesh,b)
     for(const r of ramps)if(r.x>=c.x-80&&r.x<c.x+80&&r.z>=c.z-80&&r.z<c.z+80)jump(mesh,r)
     for(let i=0;i<4;i++){
       const side=i%2?1:-1
       const x=c.x+side*67.5,z=c.z+(i<2?41:-41)
-      if(x< -500&&z>390)continue
+      if(x< -500&&z>390||Math.abs(x+640)<19&&Math.abs(z)<215||Math.hypot(x-640,z-640)<121||Math.hypot(x,z)<76)continue
       const y=elevation(x,z)
       mesh.box(x,y,z,.19,7,.19,0x211549)
-      mesh.box(x,y+7,z,.22,.14,3,side===1?0x48fbff:0xff408e,2)
+      const col=side===1?0x48fbff:0xff408e
+      mesh.box(x,y+7,z,.22,.14,3,col,2)
+      mesh.box(x,y+.27,z,.27,.39,.27,col,2)
+      mesh.glow(x,y+6.84,z,col,6.4)
+      brush(x,z+1,3.8,9,side===1?2:1,1)
     }
     const item=new T.Mesh(mesh.finish(),mat)
     item.geometry.computeBoundingSphere()
     scene.add(item)
     return item
   })
-  return p=>{
+  const glow=light.finish()
+  return (p,eco)=>{
+    glow.visible=!eco
     for(let i=0;i<chunks.length;i++){
       const c=chunks[i],mesh=list[i]
       const dx=wrap(c.x-p.x),dz=wrap(c.z-p.z)

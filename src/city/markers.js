@@ -225,7 +225,7 @@ export function makeMarkers(scene,uniforms){
         const solved=g.event==='seals'||g.event==='seeds'?!!(events[g.event]&(1<<g.order)):elapsed<1.6
         matrix.makeTranslation(sphere.center.x,g.y,sphere.center.z)
         if(solved&&elapsed>.5&&(g.event==='seals'||g.event==='seeds'))continue
-        state.setXYZW(count,focus?.index===g.index?1:0,clamp(1-2*elapsed,0,1),solved?clamp(elapsed*2,0,1):0,g.index%4)
+        state.setXYZW(count,focus?.index===g.index?1:0,clamp(1-2*elapsed,0,1),solved?clamp(elapsed*2,0,1):0,g.event==='slalom'?2*(g.order%2):g.order*.23)
         models[0].setMatrixAt(count,matrix)
         count++
       }

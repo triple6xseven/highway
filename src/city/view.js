@@ -2,7 +2,9 @@ import * as T from 'three'
 import {opacityAt} from '../visibility.js'
 import {makeAtmosphere} from './air.js'
 import {makeMarkers} from './markers.js'
+import {bakeStreetLight} from './ink.js'
 import {makeGround} from './paving.js'
+import {makePalms} from './nightlife.js'
 import {makeBlocks} from './blocks-view.js'
 import {angle,clamp,elevation,wrap} from './atlas.js'
 import {insideSolid} from './blocks.js'
@@ -11,13 +13,14 @@ import {makeCar} from '../cars.js'
 import {paints,rims} from '../garage.js'
 import {SteeringPose} from '../steering-pose.js'
 
-export function makeCityView(u,lens,camera,cockpit,dash,visibility){
+export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm){
   const scene=new T.Scene()
-  const sky=makeAtmosphere(scene,u)
   u.groundTint={value:new T.Vector3()}
+  const sky=makeAtmosphere(scene,u)
   u.carEye={value:new T.Vector3()}
-  const ground=makeGround(scene,u),blocks=makeBlocks(scene,u),jets=makeEffects(scene)
-  const markers=makeMarkers(scene,u)
+  const brush=bakeStreetLight(u)
+  const ground=makeGround(scene,u),blocks=makeBlocks(scene,u,brush),jets=makeEffects(scene)
+  const markers=makeMarkers(scene,u),palms=makePalms(scene,u,palm,brush)
   const rack=new SteeringPose()
   const riders=Array.from({length:3},()=>({rack:new SteeringPose(),cache:[]}))
   function friends(game,dt,eco,reduced){
@@ -112,9 +115,9 @@ export function makeCityView(u,lens,camera,cockpit,dash,visibility){
     camera.updateMatrixWorld()
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     sky(p,camera,eco)
-    u.groundTint.value.copy(u.haze.value).multiplyScalar(.52)
     friends(g,dt,eco,reduced)
-    blocks(p)
+    blocks(p,eco)
+    palms(p,frustum,eco)
     ground(p,frustum)
     markers(g,frustum,eco,reduced)
     jets.update(hero,p,dt,fp,reduced,false,eco,u.submerged.value)
