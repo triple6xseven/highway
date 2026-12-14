@@ -1,5 +1,6 @@
 // Races and drift duels use non-contact rivals. Free rides can opt into
 // host-resolved impacts, with a separate packet from the rendered poses.
+import { alignWeather,skies } from './conditions.js'
 import { predictLift } from './arcade-track.js'
 import { RideContact } from './ride-contact.js'
 import { courseLength } from './drift-track.js'
@@ -27,6 +28,7 @@ export function matchRules(data){
     const choices=driveOptions(length)
     rules.physics=choices.includes(data.physics)?data.physics:choices[0]
   }
+  if([-1,-2,-4,-5].includes(length)&&skies.includes(data?.weather)&&data.weather!=='clear')rules.weather=data.weather
   if(length===-2)rules.collisions=data.collisions===true
   if(length===-5){rules.lives=1;rules.traffic=rules.abyss=false;rules.physics??='sport'}
   if(length===-3||length===-4){
@@ -84,6 +86,7 @@ export class Duel {
     if(this.previous){
       const o=this.previous
       const age=Math.max(0,(now-this.lastReceived)*.001)
+      if(this.openLAN&&!this.arcade&&!this.host)alignWeather(race,o.time*.001,age,dt)
       if(this.arcade&&!this.host&&age<.22){
         // Keep the shared traffic timeline aligned across different display
         // rates. Slew gradually, never change the distance either car earned.

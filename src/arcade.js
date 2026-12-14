@@ -1,4 +1,5 @@
 import { travelLimit } from './physics/version.js'
+import { stepWeather } from './conditions.js'
 import { driveArcade } from './physics/session.js'
 import { settleImpact, trafficOverlap } from './physics/collision.js'
 import { arcadeHeight,gravity,belowDeck } from './arcade-track.js'
@@ -40,7 +41,7 @@ export function prismLane(seed,i){
   return lanes[centre+dir*offset]
 }
 
-function drive(p,dt,input){
+function drive(p,dt,input,traction){
   const setup=builds[p.variant]
   p.steer=damp(p.steer,clamp(input.steer||0,-1,1),setup.steering,dt)
   p.brake=damp(p.brake,input.brake?1:0,21,dt)
@@ -78,7 +79,7 @@ function drive(p,dt,input){
   const thrust=engine*p.boost+17*p.nitro
   const target=setup.top+14*p.nitro
   const accel=p.airborne?.55*p.nitro-.34:
-    Math.min(thrust-drag,2.1*(target-p.v))-17*p.brake-.007*p.vx*p.vx
+    Math.min(thrust*traction-drag,2.1*(target-p.v))-17*p.brake*traction-.007*p.vx*p.vx
   const v=p.v
   p.v=clamp(v+accel*dt,0,84)
   p.s+=(p.v+v)*.5*dt
@@ -92,7 +93,7 @@ function drive(p,dt,input){
   p.slip=damp(p.slip,slide,p.airborne?1.6:p.slip*steer<0?14:slide?9:5.7,dt)
   const desired=steer*Math.min(setup.sweep,p.v*.36)
   const brakeLoad=clamp(accel,-18,12)*.6
-  const budget=Math.sqrt(setup.grip**2-brakeLoad**2)
+  const budget=Math.sqrt(Math.max(0,(setup.grip*traction)**2-brakeLoad**2))
   const catchUp=Math.abs(desired)<Math.abs(p.vx)?1.21:1
   const cap=budget*catchUp*(p.airborne?.23:Math.sqrt(load))
   const ay=clamp((desired-p.vx)*10,-cap,cap)
@@ -609,7 +610,8 @@ export class Arcade {
     p.invulnerable=Math.max(0,p.invulnerable-dt)
     const start=p.s
     const landings=p.landings
-    const slope=this.handling?driveArcade(this,dt,input):drive(p,dt,input)
+    const traction=stepWeather(this)
+    const slope=this.handling?driveArcade(this,dt,input):drive(p,dt,input,traction)
     this.updateRamps()
     jump(p,dt,this.ramps,slope,start)
     if(this.duel)sharedTraffic(this)

@@ -290,7 +290,7 @@ export class Radio {
     this.g.motor.gain.setTargetAtTime(this.driving ? 1 : 0, t, 0.06)
   }
 
-  tick(dt, player, flow = 0, driving, submerged = 0, magic = 0) {
+  tick(dt, player, flow = 0, driving, submerged = 0, magic = 0, rain = 0) {
     if (!this.g) return
     if (this.driving !== driving) {
       this.driving = driving
@@ -345,8 +345,9 @@ export class Radio {
     const enginePitch = enginePitches[player.variant] || 1
     follow(engine.pitch, (player.rpm / 120 + (player.airborne ? 7 : 0)) * enginePitch, t, .037, .02)
     follow(engine.volume, .06 + load * (.076 + .053 * (player.boost || 0)), t, .04)
-    follow(wind.pitch, 240 + 1130 * speed + 1100 * nitro, t, .15, .5)
-    follow(wind.volume, .18 * speed + (player.airborne ? .12 : 0), t, .13)
+    const rainLevel=rain*(1-.82*water)
+    follow(wind.pitch, 240 + 1130 * speed + 1100 * nitro + 2450*rainLevel, t, .15, .5)
+    follow(wind.volume, .093*rainLevel + .18 * speed + (player.airborne ? .12 : 0), t, .13)
     const slip = player.slip != null
       ? Math.min(1.65, (2.9*Math.abs(player.slip)+.48*player.handbrake)*Math.min(1,player.v/17))
       : player.airborne ? 0 : player.steer ** 2 * speed + player.brake

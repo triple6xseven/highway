@@ -1,3 +1,4 @@
+import {stepWeather} from '../conditions.js'
 import {chooseDrive} from '../physics/session.js'
 import {stepVehicle} from '../physics/vehicle.js'
 import {clamp,wrap,angle,elevation,ramps,rampGrade,rampLevel,region,street,eventById} from './atlas.js'
@@ -118,7 +119,7 @@ function motion(game,dt,command,ground){
   const x=p.x,z=p.z,s=p.s,a=p.azimuth,c=Math.cos(a),sn=Math.sin(a)
   r.slope=ground.gx*sn-ground.gz*c
   r.crossSlope=ground.gx*c+ground.gz*sn
-  r.grip=(street(x,z)<13||ground.structure||ground.ramp?1:.86)*game.grip
+  r.grip=(street(x,z)<13||ground.structure||ground.ramp?1:.86)*game.grip*(game.weather?.grip??1)
   r.vertical=ground.ramp?.004:0
   const cmd=pedals(p,r,command,dt,game.reverseCommand)
   // Rotate velocity into the body's frame, run the Downhill tyre model, then
@@ -238,6 +239,7 @@ export class City {
   step(dt,command=still){
     const p=this.player
     this.time+=dt
+    stepWeather(this)
     p.invulnerable=Math.max(0,p.invulnerable-dt)
     p.impact=Math.max(0,p.impact-2.6*dt)
     const prior=this.ground

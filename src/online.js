@@ -12,6 +12,7 @@ import { LanLink } from './lan.js'
 import { QuickLink,normalizeRoom,randomRoom } from './quick-link.js'
 import { pairing } from './pairing.js'
 import { models,paints,rims } from './garage.js'
+import {weatherVersion,weatherName,nextWeather} from './conditions.js'
 import { ruleset } from './physics/version.js'
 import { Duel,profile,matchRules,heroes,driveOptions,driveLabel,freeHandling,mountainMode } from './duel.js'
 import { Crew } from './crew.js'
@@ -62,6 +63,7 @@ const markup=`
       </div>
       <div id="conditions">
         <button id="stage">World <b></b></button>
+        <button id="roomWeather" hidden>Weather <b></b></button>
         <button id="roomPhysics" aria-label="Room physics">Handling <b></b></button>
       </div>
       <div id="tandemRules" hidden>
@@ -139,7 +141,7 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
   let discovery=null,invited=null,inviteTimer
   nick.value=saved.nick||'Driver '+String(random()%900+100)
   let peer=null,friend=null,friendArcade=false,friendTandem=false,friendDescent=false,host=true,clean=null,ready=false,match=null,inside=false
-  let friendHandles=false,friendCity=false
+  let friendHandles=false,friendCity=false,friendSky=false
   const preferences=()=>matchRules({abyss:saved.abyss,physics:saved.handling,...saved.rules})
   let rules=preferences()
   let ping=0,timer,rtt=0,offset=0
@@ -206,7 +208,7 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
     notify('Guest left · Your ride is open')
   }
   function sendProfile(){
-    const data={type:'profile',city:cityProtocol,drive:handlingProtocol,tandem:tandemProtocol,descent:descentVersion,arcade:true,friends:true,driverId:records.id,data:me()}
+    const data={type:'profile',sky:weatherVersion,city:cityProtocol,drive:handlingProtocol,tandem:tandemProtocol,descent:descentVersion,arcade:true,friends:true,driverId:records.id,data:me()}
     if(host&&peer?.multi){
       for(const seat of peer.seats)peer.sendTo(seat,{...data,friends:seat===peer.primary})
       peer.refreshPreview()
@@ -253,6 +255,7 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
       entry.book=records
       friend=entry.who
       friendHandles=entry.handles
+      friendSky=entry.sky
       friendCity=entry.city
       friendArcade=entry.arcade
       friendTandem=entry.tandem
@@ -280,8 +283,9 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
   }
   const compatibleDrive=()=>friendHandles&&(!host||[...crew.members.values()].every(item=>item.handles===true))
   const needsDrive=()=>!!rules.physics&&rules.physics!==driveOptions(rules.length)[0]
-  const incompatible=()=>!!friend&&(rules.length===-5&&(!friendCity||host&&[...crew.members.values()].some(e=>!e.city))||needsDrive()&&!compatibleDrive()||(rules.length===-2&&!friendArcade)||(rules.length===-3&&!friendTandem)||(rules.length===-4&&!friendDescent))
-  const versionHint=()=>rules.length===-5?'Update all games for Chertogi Goroda.':needsDrive()&&!compatibleDrive()?'Update all games for shared physics.':rules.length===-4?'Update both games for Downhill.':rules.length===-3?'Update both games for Tandem.':updateArcade
+  const sharedSky=()=>!rules.weather||friendSky&&(!host||[...crew.members.values()].every(item=>item.sky))
+  const incompatible=()=>!!friend&&(!sharedSky()||rules.length===-5&&(!friendCity||host&&[...crew.members.values()].some(e=>!e.city))||needsDrive()&&!compatibleDrive()||(rules.length===-2&&!friendArcade)||(rules.length===-3&&!friendTandem)||(rules.length===-4&&!friendDescent))
+  const versionHint=()=>!sharedSky()?'Update all games for shared weather.':rules.length===-5?'Update all games for Chertogi Goroda.':needsDrive()&&!compatibleDrive()?'Update all games for shared physics.':rules.length===-4?'Update both games for Downhill.':rules.length===-3?'Update both games for Tandem.':updateArcade
   function paintCard(el,who){
     const paint=paints[who.paint],rim=rims[who.rim]
     el.style.setProperty('--coat',hex(paint[1]))
@@ -341,6 +345,10 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
       if(b.dataset.len==='-4')b.textContent=versus?slope:'Downhill'
     }
     get('stage').disabled=city
+    get('stage').hidden=city
+    get('roomWeather').hidden=!arcade&&!city
+    get('roomWeather').disabled=locked
+    get('roomWeather').querySelector('b').textContent=weatherName(rules.weather)
     get('stage').firstChild.textContent=city?'Map ':pass?'Touge ':'World '
     get('stage').querySelector('b').textContent=city?'Chertogi':pass?slope:worldName(rules.abyss)
     const physics=rules.physics??driveOptions(rules.length)[0]
@@ -407,7 +415,8 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
     const changed=data.length!=null&&data.length!==rules.length
     const base=(mountainMode(rules.length)||rules.length===-5)&&changed?{abyss:saved.abyss}:rules
     const physics=changed?handlingFor(saved,data.length):base.physics??saved.handling
-    rules=matchRules({...base,physics,...data})
+    const weather=changed?(freeHandling(data.length)?saved.weather:undefined):base.weather
+    rules=matchRules({...base,physics,weather,...data})
     if(rules.length===0)rules.traffic=true
     saved.rules=rules
     save()
@@ -482,7 +491,7 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
     ready=false
     host=true
     rtt=offset=0
-    friendHandles=friendCity=false
+    friendHandles=friendCity=friendSky=false
     rules=preferences()
     draw()
     if(continueSolo){
@@ -581,6 +590,7 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
         const entry=crew.members.get(from)
         entry.id=m.driverId
         entry.handles=m.drive===handlingProtocol
+        entry.sky=m.sky===weatherVersion
         entry.city=m.city===cityProtocol
         entry.arcade=m.arcade===true
         entry.descent=m.descent===descentVersion
@@ -594,6 +604,7 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
       }
       friend=profile(m.data)
       friendHandles=m.drive===handlingProtocol
+      friendSky=m.sky===weatherVersion
       friendCity=m.city===cityProtocol
       friendArcade=m.arcade===true
       friendTandem=m.tandem===tandemProtocol
@@ -840,7 +851,7 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
       const keeping=rules.length===free
       const choice=handlingFor(saved,free)
       const physics=keeping?rules.physics??choice:choice
-      rules=matchRules(instant?quickRules(saved,free):{...(keeping?rules:{abyss:saved.abyss}),length:free,challenge:false,direction:1,physics})
+      rules=matchRules(instant?quickRules(saved,free):{...(keeping?rules:{abyss:saved.abyss}),length:free,challenge:false,direction:1,physics,weather:keeping&&freeHandling(free)?rules.weather:saved.weather})
       open={id:random(),rules,host:true,instant}
     }else waitForLan('Creating room…','Stay on the same Wi-Fi network as your friend.')
     const ready=()=>open?notify('LAN open · One guest can join now'):
@@ -909,6 +920,7 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
     const options=driveOptions(rules.length)
     edit({physics:options[(options.indexOf(rules.physics??options[0])+1)%options.length]})
   }
+  get('roomWeather').onclick=()=>edit({weather:nextWeather(rules.weather??'clear')})
   get('stage').onclick=()=>edit(mountainMode(rules.length)?{direction:-rules.direction}:{abyss:nextWorld(rules.abyss)})
   get('pairRoles').onclick=()=>edit({hostLead:!rules.hostLead})
   get('pairChallenge').onclick=()=>edit({challenge:!rules.challenge})

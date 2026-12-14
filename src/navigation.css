@@ -88,6 +88,10 @@
 #optionBody{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 2px 4px}
 .optionPage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:start}
 .optionPage section{min-width:0}
+#weatherMode button{flex:1;padding-inline:3px}
+#viewPage .switches button{flex:1 0 auto;padding-inline:4px;font-size:clamp(11px,3vw,14px)}
+#weatherTip{margin-bottom:3px}
+#weatherOptions{margin-top:8px}
 #options p{color:#e5def7;font-size:13px;line-height:1.43}
 #options small{color:#e1d5f8}
 #options #controls button{white-space:nowrap}

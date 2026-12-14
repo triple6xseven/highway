@@ -1,3 +1,4 @@
+import { stepWeather } from './conditions.js'
 import { driveCourse } from './physics/session.js'
 import { railContact,settleImpact } from './physics/collision.js'
 import { scoreDrift } from './physics/drift-score.js'
@@ -21,7 +22,7 @@ const smooth = (a, b, x) => {
 const gears = [14, 21, 29, 38, 48, 57]
 const idle = {}
 
-function drive(p, setup, input, dt) {
+function drive(p, setup, input, dt, traction) {
   p.wheel = follow(p.wheel, clamp(input.steer || 0, -1, 1), 14, dt)
   p.handbrake = follow(p.handbrake, input.nitro ? 1 : 0, 19, dt)
   p.brake = follow(p.brake, input.brake || input.nitro ? 1 : 0, 19, dt)
@@ -31,7 +32,7 @@ function drive(p, setup, input, dt) {
   const thrust = (5.2 + 3.65*p.boost) * setup.power * (p.shift ? .45 : 1)
   const power = clamp(1.7*(target - p.v), -3.1, thrust)
   const resistance = 3.7*Math.abs(p.slip) + 1.45*p.wheel*p.wheel
-  const accel = input.brake ? -12 : power*(1-p.handbrake) - 8*p.handbrake - resistance
+  const accel = input.brake ? -12*traction : power*traction*(1-p.handbrake) - 8*p.handbrake*traction - resistance
   p.v = clamp(p.v + accel*dt, 5, setup.top)
   p.shift = Math.max(0, p.shift-dt)
   if (!p.shift) {
@@ -45,7 +46,7 @@ function drive(p, setup, input, dt) {
   return accel
 }
 
-function turn(p, k, setup, dt, accel) {
+function turn(p, k, setup, dt, accel, traction) {
   const wheel = p.wheel*(.82+.18*Math.abs(p.wheel))
   const force = wheel*p.v*Math.min(setup.turn, .046*p.v)
   const speed = smooth(9, 21, p.v)
@@ -54,7 +55,7 @@ function turn(p, k, setup, dt, accel) {
   // Rear breakaway builds quickly. Lifting restores traction progressively,
   // while power keeps an already sliding rear axle loose.
   const hold = smooth(.08, .32, angle)*p.boost
-  const capacity = setup.rear * (1 - .27*p.boost - .16*hold - .58*p.handbrake - .1*p.brake)
+  const capacity = setup.rear * traction * (1 - .27*p.boost - .16*hold - .58*p.handbrake - .1*p.brake)
   const load = Math.abs(force)*.53 / Math.max(1.3, capacity)
   const loose = speed * Math.max(smooth(.74, 1.48, load), p.handbrake)
   const catchSlide = p.wheel*p.slip < -.012
@@ -81,7 +82,7 @@ function turn(p, k, setup, dt, accel) {
   const assist = (.23+entryAssist)*clamp(demand,-17,17)
   const feed = p.slip * (1-.7*p.handbrake) * 7.6
   const damp = p.heading*p.v*(1.77-.54*Math.abs(wheel))
-  const grip = setup.grip*(.86+.14*p.rearGrip-.12*p.handbrake)
+  const grip = setup.grip*traction*(.86+.14*p.rearGrip-.12*p.handbrake)
   const lateral = clamp(force + assist + feed - damp, -grip, grip)
   p.heading = clamp(p.heading + (lateral-demand)/p.v*dt, -.59, .59)
   p.yaw = p.heading+p.slip
@@ -185,11 +186,12 @@ export class Drift {
     this.time += dt
     this.cooldown = Math.max(0, this.cooldown-dt)
     p.impact = Math.max(0, p.impact-this.impactPeak*dt/.32)
+    const traction=stepWeather(this)
     if(this.handling)driveCourse(this,dt,input)
     else {
       const setup = setups[p.variant] || setups[0]
-      const accel = drive(p, setup, input, dt)
-      turn(p, this.curvature, setup, dt, accel)
+      const accel = drive(p, setup, input, dt, traction)
+      turn(p, this.curvature, setup, dt, accel, traction)
     }
     this.curvature = this.course?this.course.curvature(p.s):curvatureAt(p.s)
     const rail=this.guardrail()

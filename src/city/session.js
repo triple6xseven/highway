@@ -1,3 +1,4 @@
+import {alignWeather} from '../conditions.js'
 import {cityVersion,angle,wrap,clamp,half,elevation,distance} from './atlas.js'
 import {floorAt} from './drive.js'
 import {insideSolid} from './blocks.js'
@@ -91,6 +92,7 @@ export class CityMatch {
     const car=readPose(m.car)
     if(!car)return
     const packet={type:'cityPose',version:cityProtocol,id:this.id,car,seq:m.seq,warp:m.warp}
+    if(!this.host&&seat===0&&bounded(m.clock,0,1e10))packet.clock=m.clock
     const o=link.remote
     if(!link.previous||link.previous.warp!==m.warp||distance(o.x,o.z,car.x,car.z)>48)Object.assign(o,car)
     link.previous=packet
@@ -101,7 +103,8 @@ export class CityMatch {
     if(this.paused)return
     const p=race.player
     if(now-this.lastSend>=40&&this.send({type:'cityPose',version:cityProtocol,id:this.id,
-      seq:++this.seq,warp:race.warps,car:snapshot(p)}))this.lastSend=now
+      seq:++this.seq,clock:this.host&&race.weather?Math.round(race.time*1000):undefined,warp:race.warps,car:snapshot(p)}))this.lastSend=now
+    if(!this.host&&this.previous?.clock!=null)alignWeather(race,this.previous.clock*.001,(now-this.lastReceived)*.001,dt)
     const mix=1-Math.exp(-Math.min(.1,dt)*26)
     for(const entry of this.drivers){
       if(!entry.previous)continue

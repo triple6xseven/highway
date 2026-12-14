@@ -22,7 +22,7 @@ Watch for the hanging petals around Orchid Maze, the stained glass and suspended
 
 ### Results
 
-One latest result per nickname stays on each board. Nicknames are case insensitive. Each category holds up to 32 entries in arrival order, sorted by result on display. A separate local record keeps the longest clean jump. Results use local browser storage scoped to city, physics and scoring versions. Drivers with the same nickname share one row. The nickname field is in Online.
+Each weather preset has its own boards and personal jump record. Cleared stops follow you across presets. The Clear board retains the original dry records. One latest result per nickname stays on each board. Nicknames are case insensitive. Each category holds up to 32 entries in arrival order, sorted by result on display. A separate local record keeps the longest clean jump. Results use local browser storage scoped to city, physics and scoring versions. Drivers with the same nickname share one row. The nickname field is in Online.
 
 The judge tests crossings against the segment between physics ticks. The slalom clock interpolates the first and last crossing times. It expires after two minutes or a missed gate. Contact resets a run. Drift points reward speed, angle and the centre of a gate. At the final gate or after seven seconds the chain is banked. A jump needs a ramp launch, at least 0.25 seconds airborne and 8 m of horizontal displacement measured across the nearest map seam. Heading to another stop, switching profile or losing the simulation clock clears active attempts.
 

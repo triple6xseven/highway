@@ -27,7 +27,7 @@ function distantCity(scene,u){
     void main(){
       float dist=length(v-cameraPosition);
       if(dist<reach*.55||dissolve(dist,.76*horizonRange,horizonRange))discard;
-      gl_FragColor=sRGBTransferEOTF(vec4(skylinePaint(n,dist),1.));
+      gl_FragColor=sRGBTransferEOTF(vec4(mix(skylinePaint(n,dist),haze,.88*storm.z),1.));
     }`})
   const mesh=new T.InstancedMesh(new T.BoxGeometry(),mat,obstacles.length)
   mesh.count=0
@@ -114,6 +114,7 @@ const fragment=skyline+`
     if(dissolve(dist,cutoff*.76,cutoff))discard;
     vec3 silhouette=structure?skylinePaint(n,dist):haze;
     vec3 lit=mix(color,silhouette,smoothstep(reach*.22,cutoff*.94,dist));
+    lit=mix(lit,haze,storm.z*smoothstep(21.,.55*reach,dist)*.88);
     gl_FragColor=sRGBTransferEOTF(vec4(lit,1.));
   }
 `

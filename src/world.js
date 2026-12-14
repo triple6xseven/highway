@@ -9,6 +9,7 @@ import { coastline } from './coast.js'
 import { paints,rims } from './garage.js'
 import { makeCar,makeTraffic } from './cars.js'
 import { makeHorizon } from './horizon.js'
+import {rainCurtain} from './rain.js'
 import { makeLens } from './lens.js'
 import { makeFauna } from './fauna.js'
 import { makeSkid } from './skid.js'
@@ -43,6 +44,7 @@ export async function makeWorld(canvas,dash,rim){
   const lens=makeLens(renderer)
   const road=surface(scene,instance.exports)
   const {u,at}=road
+  const rain=rainCurtain(u,lens)
   const visibility=new Visibility(u)
   u.rough.value.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy())
   // Scenery generators scan increasing kilometre marks. Move their starting
@@ -242,10 +244,11 @@ export async function makeWorld(canvas,dash,rim){
     if(rim)rim.visible=false
     visibility.update(dt,quality,budget.level)
     if(race.city&&!menu){
-      cityView3D??=makeCityView(u,lens,camera,cockpit,dash,visibility,islands.scene.getObjectByName('Palm').geometry)
+      cityView3D??=makeCityView(u,lens,camera,cockpit,dash,visibility,islands.scene.getObjectByName('Palm').geometry,rain)
       lastView='city'
       return cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,quality==='eco'||budget.level>=2)
     }
+    rain.apply(scene,menu?null:race,quality==='eco'||budget.level>=2,reduced)
     if(hero.parent!==scene)scene.add(hero)
     if(camera.far!==520){camera.far=520;camera.updateProjectionMatrix()}
     const p=race.player,s=p.s
@@ -314,7 +317,8 @@ export async function makeWorld(canvas,dash,rim){
     u.submerged.value=wet
     u.horizonColor.value.set(.968-.834*wet,.429-.218*wet,.63-.136*wet).lerp(nightSky,magic)
     scene.fog.color.copy(skyFog).lerp(deepFog,wet).lerp(nightFog,magic)
-    scene.fog.far=course?visibility.valley*.95:visibility.road*(.98-.19*wet)
+    scene.fog.near=45-26*u.storm.value.z
+    scene.fog.far=(course?visibility.valley*.95:visibility.road*(.98-.19*wet))*(1-.46*u.storm.value.z)
     if(course){
       scene.fog.color.setHex(0x443965)
       u.horizonColor.value.set(.266,.223,.397)
@@ -533,7 +537,7 @@ export async function makeWorld(canvas,dash,rim){
     visibility.mode=ranges.includes(mode)?mode:'auto'
     dirty=true
   }
-  return {renderer,draw,customize,markers,adapt,setQuality,setRange,report(){
+  return {renderer,draw,customize,markers,adapt,setQuality,setRange,weatherEffects:rain.enable,report(){
     const {memory,render,programs}=renderer.info
     return {...memory,wheel:rim?.report(),drawDistance:visibility.report(),shaders:programs.length,draws:render.calls,triangles:render.triangles,
       rackAngle:rack.angle,rackRate:rack.rate,

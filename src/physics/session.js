@@ -1,3 +1,4 @@
+import {conditionKey} from '../conditions.js'
 import { arcadeHeight } from '../arcade-track.js'
 import { initVehicle, stepVehicle } from './vehicle.js'
 import { getSetup, validateTuning } from './profiles.js'
@@ -114,8 +115,8 @@ export function driveCourse(race,dt,command){
 
 // Track the selected handling separately. A mid-run change is unranked.
 export function recordStore(saved,race){
-  if(!race.handling)return saved
-  const key=rulesetFor(race)+'-'+race.handling
+  if(!race.handling&&!race.weather)return saved
+  const key=rulesetFor(race)+'-'+(race.handling||'classic')+conditionKey(race.weather?.mode)
   if(!saved.records||typeof saved.records!=='object'||Array.isArray(saved.records))saved.records={}
   const entry=saved.records[key]
   if(!entry||![entry.driftBest,entry.arcadeBest].every(n=>Number.isSafeInteger(n)&&n>=0)){

@@ -13,7 +13,7 @@ import {makeCar} from '../cars.js'
 import {paints,rims} from '../garage.js'
 import {SteeringPose} from '../steering-pose.js'
 
-export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm){
+export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm,rain){
   const scene=new T.Scene()
   u.groundTint={value:new T.Vector3()}
   const sky=makeAtmosphere(scene,u)
@@ -114,6 +114,7 @@ export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm){
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    rain.apply(scene,g,eco,reduced)
     sky(p,camera,eco)
     friends(g,dt,eco,reduced)
     blocks(p,eco)

@@ -1,5 +1,6 @@
 import {activities,eventById,zones,wrap,angle,distance,hairpin,half,size} from './atlas.js'
 import {CityChallenges} from './challenges.js'
+import {weatherName} from '../conditions.js'
 import {boardIds,boards,identity,localBook} from './records.js'
 import './map.css'
 
@@ -129,7 +130,8 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
   })
   let storage
   try{storage=localStorage}catch{}
-  const book=localBook(storage,()=>notify('City records unavailable · Device storage'))
+  const storageFail=()=>notify('City records unavailable · Device storage')
+  let book=localBook(storage,storageFail)
   let active,selected,tab='radar',stamp=-1,revision=-1,lastResult=null,lastCrew=-1
   const clear=()=>{
     result.hidden=hint.hidden=crew.hidden=true
@@ -138,6 +140,12 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
   }
   function attach(g){
     if(!saved.nick){saved.nick=get('nick').value;save()}
+    const mode=g.weather?.mode??'clear'
+    if(book.mode!==mode){
+      const prior=book
+      book=localBook(storage,storageFail,mode)
+      for(const id of prior.found)book.found.add(id)
+    }
     active=new CityChallenges(book,saved.nick,saved.cityChallenges!==false,(...args)=>radio.chord(...args))
     g.events=active
     clear()
@@ -177,7 +185,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     revision=book.revision
     for(const b of bookTabs)b.setAttribute('aria-pressed',String(b.dataset.kind===tab))
     leaderboard(get('bookRows'),book,tab,active.nick,false)
-    text(bookTitle.firstElementChild,boards[tab].title)
+    text(bookTitle.firstElementChild,boards[tab].title+' · '+weatherName(book.mode))
     text(bookTitle.lastElementChild,tab==='slalom'?'Fastest first':'Highest first')
     text(get('personalFlight'),book.flight?'Your longest flight · '+boards.jump.format(book.flight):'')
   }
@@ -284,5 +292,5 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
       tab=kind
     }
   }
-  return {attach,open,close,update,clear,get visible(){return panel.open},book}
+  return {attach,open,close,update,clear,get visible(){return panel.open},get book(){return book}}
 }

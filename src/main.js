@@ -26,6 +26,7 @@ import { installHearts } from './hearts.js'
 import { Radio } from './audio.js'
 import { garage,models } from './garage.js'
 import { depthAt,worldAt,worldName,nextWorld,magicAt } from './districts.js'
+import {setWeather,weatherName,skies} from './conditions.js'
 import { RimInput } from './rim-input.js'
 import { createInput } from './input.js'
 
@@ -57,6 +58,8 @@ const saved={best:0,driftBest:0,arcadeBest:0,track:'classic',dashboard:'classic'
   variant:0,abyss:false,control:'thumb',meter:false,music:true,effects:true,sensitivity:100}
 try { Object.assign(saved,JSON.parse(localStorage.getItem(prefKey)||'{}')) }catch{}
 loadDriveProfile(saved)
+if(!skies.includes(saved.weather))saved.weather='cycle'
+saved.rainFX=saved.rainFX!==false
 if(!['near','auto','far'].includes(saved.drawDistance))saved.drawDistance='auto'
 saved.controlSize=Number.isFinite(saved.controlSize)?Math.max(90,Math.min(400,saved.controlSize)):120
 function save(){try{localStorage.setItem(prefKey,JSON.stringify(saved))}catch{}}
@@ -304,7 +307,18 @@ function sync(){
     'Brake to wait. Pause stops the group. Tap the mirror (R) to look back. Catch up (T) appears 160 m behind. Player collisions are '+(match.rules.collisions?'on.':'off.'):wide?'Collect three gold prisms to refill nitro. Link jumps and close passes within 5s. Hits break your chain. Auto steers and drives. Brake to cancel.':slide?'Switchback · Turn in and tap the handbrake. Add gas to hold the slide. Countersteer to catch it. Wall hits break your chain.':
     match?'Outdistance your friend. Your cars can pass through each other. Pausing stops both cars.':'Race three rivals or pick Free Roam for eight lanes, hills and unlimited hits. Tap the drivers to hide the standings.')
   text(el('best'),distance(recordStore(saved,{handling:saved.handling==='classic'?null:saved.handling}).best))
-  for(const id of ['music','effects','smooth','meter'])el(id).setAttribute('aria-pressed',String(saved[id]))
+  const fixed=phase==='pause'
+  const skiesNow=fixed?race.weather?.mode??'clear':saved.weather
+  text(el('weatherLabel'),fixed?'This ride · '+weatherName(skiesNow):'Free ride weather')
+  el('weatherMode').hidden=fixed
+  for(const b of el('weatherMode').children)b.setAttribute('aria-pressed',String(b.dataset.value===skiesNow))
+  const weatherTip=fixed?'Road grip '+Math.round((race.weather?.grip??1)*100)+'% · Set weather before starting.':
+    skiesNow==='cycle'?'Sunset, showers, mist and dawn. The host sets the weather.':
+    skiesNow==='rain'?'Wet road · Brake early and ease onto the gas.':
+    skiesNow==='mist'?'Low visibility and slightly less grip.':'Dry road with full grip. Matches and lessons stay dry.'
+  text(el('weatherTip'),weatherTip)
+  world?.weatherEffects(saved.rainFX)
+  for(const id of ['music','effects','smooth','meter','rainFX'])el(id).setAttribute('aria-pressed',String(saved[id]))
   for(const id of ['quality','drawDistance','controls','track','dashboard','wheelSide']){
     for(const button of el(id).children){
       const value=id==='controls'?choice():saved[id]
@@ -492,6 +506,7 @@ function beginCity(match=null,open=null,start=null){
   const policy=(open??match)?.rules.physics
   const preset=!policy||policy==='personal'?handlingFor(saved,-5):policy
   race=new City(open?.id??match?.id??101,saved.variant,preset,saved.tuning?.[saved.variant],saved.analog,match,open)
+  setWeather(race,open||match?(open??match).rules.weather:saved.weather)
   cityMap.attach(race)
   combo=flow=splashUntil=0
   countdown=match&&!open?3:0
@@ -542,6 +557,8 @@ function begin({slide=false,match=null,wide=false,ghostRun=false,open=null,start
   if(ghostRun)ghost.start(race)
   if((open||match)&&slide&&!match?.mountain)race.player.x=(open??match).host?-1.9:1.9
   if(start)placeGuest(race,start)
+  const cruise=!ghostRun&&lesson===null&&!match?.mountain&&(wide||slide&&(!route||route.event==='practice')&&(!match||open))
+  if(cruise)setWeather(race,rules?rules.weather:saved.weather)
   countdown=match&&!open?3:0
   lastHits=lastLink=0
   lap=slide?Math.floor(race.player.s/courseLength):0
@@ -840,14 +857,20 @@ for(const button of el('quality').children)button.onclick=()=>{
   save()
   sync()
 }
-for(const id of ['music','effects','meter','smooth','sound','muteAll'])click(id,()=>{
+for(const b of el('weatherMode').children)b.onclick=()=>{
+  if(phase!=='settings'||!skies.includes(b.dataset.value))return
+  saved.weather=b.dataset.value
+  save()
+  sync()
+}
+for(const id of ['music','effects','meter','smooth','sound','muteAll','rainFX'])click(id,()=>{
   if(id==='sound'||id==='muteAll'){
     if(!saved.music&&!saved.effects){saved.music=saved.effects=true;saved.muted=false}
     else saved.muted=!saved.muted
   }else saved[id]=!saved[id]
   save()
   sync()
-  if(id!=='meter'&&id!=='smooth')radio.unlock()
+  if(!['meter','smooth','rainFX'].includes(id))radio.unlock()
 })
 window.addEventListener('keydown',e=>{
   if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||e.target?.id==='rideMessage')return
@@ -973,7 +996,7 @@ function run(dt){
       radio.chord(zones[zone].chord,.052,.125)
     }
     const sea=race.district===1
-    radio.tick(dt,p,0,true,sea?1:0,sea?1:0)
+    radio.tick(dt,p,0,true,sea?1:0,sea?1:0,race.weather?.rain)
     return
   }
   if(!p.alive){if(!match)finish();return}
@@ -1012,7 +1035,7 @@ function run(dt){
     }else if(race.switches>lastLink){lastLink=race.switches;celebrate('Linked  ×'+race.multiplier);radio.pass()}
     if(!match?.rules?.challenge&&p.s>=(lap+1)*(race.course?.length??courseLength)){lap++;celebrate((race.course?'Pass ':'Lap ')+(lap+1));persist()}
     flow+=((race.drifting?Math.min(1,.22+.17*race.multiplier):0)-flow)*(1-Math.exp(-dt*3))
-    radio.tick(dt,p,flow,true,race.course?0:depthAt(p.s,underwater()),race.course?0:magicAt(p.s,underwater()))
+    radio.tick(dt,p,flow,true,race.course?0:depthAt(p.s,underwater()),race.course?0:magicAt(p.s,underwater()),race.weather?.rain)
     return
   }
   if(arcade()){
@@ -1029,7 +1052,7 @@ function run(dt){
     flow+=(target-flow)*(1-Math.exp(-dt*3))
     const stage=worldAt(p.s,underwater())
     if(zone!==stage){zone=stage;celebrate(worldName(zone))}
-    radio.tick(dt,p,flow,true,depthAt(p.s,underwater()),magicAt(p.s,underwater()))
+    radio.tick(dt,p,flow,true,depthAt(p.s,underwater()),magicAt(p.s,underwater()),race.weather?.rain)
     return
   }
   sincePass+=dt
@@ -1049,7 +1072,7 @@ function run(dt){
   }
   const target=Math.min(1,combo*.32)*Math.min(1,Math.max(0,(9-sincePass)*.34))
   flow+=(target-flow)*(1-Math.exp(-dt*2))
-  radio.tick(dt,p,flow,true,depthAt(p.s,underwater()),magicAt(p.s,underwater()))
+  radio.tick(dt,p,flow,true,depthAt(p.s,underwater()),magicAt(p.s,underwater()),race.weather?.rain)
 }
 function hud(){
   const p=race.player
@@ -1190,6 +1213,7 @@ async function start(){
   // Read-only counters for smoke tests and on-device diagnostics.
   window.highwayReport=()=>({...world.report(),phase,view:saved.view,motion,lost,
     quickMode:saved.quickMode,lanFallback:!!race.lanFallback,
+    weather:race.weather?{...race.weather,fx:saved.rainFX}:{mode:'clear',grip:1,fx:saved.rainFX},
     handling:race.handling||'classic',selection:saved.handling,roomPhysics:activeRules()?.physics,ruleset:race.handling?rulesetFor(race):'classic',
     physics:telemetry(race.player),ticks:clock.ticks,interruptions:clock.interruptions,
     setup:race.setup?{name:race.setup.name,preset:race.tune?.preset??'street',grip:race.setup.grip,finalDrive:race.setup.finalDrive}:null,

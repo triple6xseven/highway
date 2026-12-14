@@ -1,3 +1,4 @@
+import {setWeather,weatherVersion,skies} from './conditions.js'
 import { driveConfig, restoreDrive } from './physics/session.js'
 import { validJudge } from './physics/drift-score.js'
 import { versions } from './physics/version.js'
@@ -30,6 +31,7 @@ export function checkpoint(race, extra = {}) {
     const json = JSON.stringify({
       version:race.handling?versions.save:version, physics:driveConfig(race)??undefined,
       mode: race instanceof Drift ? 'drift' : race instanceof Arcade ? 'arcade' : 'race',
+      sky:race.weather?{v:weatherVersion,mode:race.weather.mode}:undefined,
       state: stateOf(race), matchSlot: race.match === null, extra
     })
     return json.length <= limit ? json : ''
@@ -164,6 +166,10 @@ export function restoreCheckpoint(json) {
       integer(state.multiplier, 1, 5) && state.score === Math.floor(state.points))
     if(race.judge)requireValid(validJudge(state))
     Object.assign(race, state)
+    if(snapshot.sky!==undefined){
+      requireValid(mode!=='race'&&snapshot.sky?.v===weatherVersion&&skies.includes(snapshot.sky.mode))
+      setWeather(race,snapshot.sky.mode)
+    }
     if (matchSlot) race.match = null
     return { race, extra }
   } catch {

@@ -42,6 +42,7 @@ const common=`
   uniform float submerged, nitro, run, magic, dream, finishIn;
   uniform sampler2D rough;
   uniform float detail, lift, wide;
+  uniform vec4 storm;
   uniform float horizon, sun, scale, aspect, clock, distanceM, flow, dusk;
   uniform vec2 resolution;
   uniform vec3 tail;
@@ -86,7 +87,7 @@ const roadShader=common+coverageGLSL+`
     float dist=mix(abs(d),eye,passRoad);
     float end=mix(roadRange,442.,passRoad);
     if(dissolve(abs(d),end*.81,end) || (passRoad>.5 && dissolve(eye,.82*limit,limit)))discard;
-    float fog=smoothstep(52.,.97*limit,dist);
+    float fog=smoothstep(52.-34.*storm.z,(.97-.47*storm.z)*limit,dist);
     if(passRoad>.5)neon=mix(vec3(.96,.24,.25),vec3(.39,.75,.99),float(x>0.));
     vec3 col;
     if (a>8.3999+7.6*wide-3.2*passRoad && h>.0001){
@@ -112,6 +113,7 @@ const roadShader=common+coverageGLSL+`
       vec3 reflection=sky(reflected);
       col=vec3(.069,.065,.139)+vec3(.073,.071,.105)*grain.g;
       col+=vec3(.06,.046,.09)*(grooves*.27+fleck+grit.g);
+      wet=mix(wet,1.,storm.y*.79);
       float gleam=.085+.33*wet+.285*max(.0,1.-(horizon-scr.y)*5.);
       col+=reflection*gleam*vec3(.93,.73,1.)*(.76+fleck*.55);
       col+=glare*vec3(.73,.18,.08)*(.12+wet*.28+fleck*.18);
@@ -208,6 +210,11 @@ const roadShader=common+coverageGLSL+`
       }
       col+=neon*flow*exp(-abs(lane-1.10)*5.)*max(beat,0.)*.29;
       // Wet tarmac catches the two tail lamps and the underbody.
+      if(storm.y>.001){
+        float spark=pow(max(0.,grain.b-.16),3.);
+        vec3 reflections=neon*exp(-abs(a-4.32-7.6*wide)*.53);
+        col=mix(col,col*.76+reflections*(.16+.2*wet)+vec3(.19,.47,.74)*spark,storm.y);
+      }
       col+=rearLight(local.xz,fleck,wet,tail.z,lift,flow+nitro*.88);
       // The rear camera sees the pair of lights spilling onto wet asphalt.
       if(direction<0. && d>1.8 && d<8.){

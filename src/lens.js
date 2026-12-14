@@ -27,7 +27,7 @@ export function makeLens(renderer){
   const material=new T.ShaderMaterial({
     uniforms:T.UniformsUtils.clone(FXAAShader.uniforms),
     vertexShader:FXAAShader.vertexShader,
-    fragmentShader:'uniform sampler2D bloom; uniform float amount, rush;\n'+FXAAShader.fragmentShader.replace(
+    fragmentShader:'uniform sampler2D bloom; uniform float amount, rush; uniform vec4 sky;\n'+FXAAShader.fragmentShader.replace(
       'gl_FragColor = ApplyFXAA( tDiffuse, resolution.xy, vUv );',
       `vec4 image=ApplyFXAA(tDiffuse,resolution.xy,vUv);
       if(rush>.002){
@@ -48,6 +48,14 @@ export function makeLens(renderer){
         hot+=.155*(texture2D(bloom,vUv+p).rgb+texture2D(bloom,vUv-p).rgb+
           texture2D(bloom,vUv+q).rgb+texture2D(bloom,vUv-q).rgb);
         image.rgb+=amount*hot*(1.-image.rgb);
+      }
+      // Tint the existing resolve. Keep bright lamps legible in the dark.
+      if(sky.w+sky.z>.002){
+        float band=1.-smoothstep(.015,.39,abs(vUv.y-.54));
+        float hot=smoothstep(.35,.91,max(max(image.r,image.g),image.b));
+        vec3 grade=image.rgb*vec3(.39,.5,.75)+vec3(.007,.009,.035);
+        image.rgb=mix(image.rgb,grade,(1.-.85*hot)*sky.w*.89);
+        image.rgb=mix(image.rgb,vec3(.19,.168,.34),(.061+.21*band)*sky.z*(1.-.69*hot));
       }
       gl_FragColor=sRGBTransferOETF(image);`
     ),
@@ -87,5 +95,5 @@ export function makeLens(renderer){
     renderer.setRenderTarget(null)
     renderer.render(quad,camera)
   }
-  return {draw,resize,samples:()=>target.samples}
+  return {draw,resize,storm(value){material.uniforms.sky={value}},samples:()=>target.samples}
 }

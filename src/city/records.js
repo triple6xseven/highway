@@ -1,3 +1,4 @@
+import {conditionKey} from '../conditions.js'
 import {cityVersion,activities} from './atlas.js'
 import {versions} from '../physics/version.js'
 
@@ -18,12 +19,19 @@ export const identity=name=>driver(name).normalize('NFC').toLowerCase()
 export function validScore(kind,value){
   return boardIds.includes(kind)&&Number.isSafeInteger(value)&&value>=boards[kind].min&&value<=boards[kind].max
 }
-export function localBook(storage,fail=()=>{}){
+export function localBook(storage,fail=()=>{},mode='clear'){
+  const key=cityRecordKey+conditionKey(mode)
+  const stamps=cityRecordKey+'.stops'
   const lists=Object.fromEntries(boardIds.map(k=>[k,[]]))
   const found=new Set()
   let flight=0,revision=0,warning=false
   try{
-    const raw=storage?.getItem(cityRecordKey)
+    const discoveries=storage?.getItem(stamps)
+    if(discoveries&&discoveries.length<1024){
+      const ids=discoveries.split(',')
+      for(const a of activities)if(ids.includes(a.id))found.add(a.id)
+    }
+    const raw=storage?.getItem(key)
     if(raw&&raw.length<=32000){
       const book=JSON.parse(raw)
       if(validScore('jump',book?.flight))flight=book.flight
@@ -40,11 +48,15 @@ export function localBook(storage,fail=()=>{}){
   }catch{warning=true;fail()}
   function save(){
     revision++
-    try{storage?.setItem(cityRecordKey,JSON.stringify({lists,flight,found:[...found]}))}
+    try{
+      const stops=[...found]
+      storage?.setItem(stamps,stops.join(','))
+      storage?.setItem(key,JSON.stringify({lists,flight,found:stops}))
+    }
     catch{if(!warning)fail();warning=true}
   }
   return {
-    get flight(){return flight},get revision(){return revision},found,
+    mode,get flight(){return flight},get revision(){return revision},found,
     discover(spot){
       if(found.has(spot)||!activities.some(a=>a.id===spot))return false
       found.add(spot)

@@ -43,3 +43,9 @@ This is a two-axle approximation. It has no separate wheel-by-wheel differential
 Run `node --test tests/physics.test.js` from the source checkout. The tests cover starts, stops, grip limits, transient transfer, airborne motion, torque split, countersteering, full spins, checkpoint continuity, frame schedules and named tuning presets. They compare repeated tick inputs on the same runtime. Use numerical tolerances for cross-device comparisons.
 
 The [garage bench](../src/physics/bench.js) measures straight-line acceleration, peak speed and stopping distance on a flat dry surface. In a running session inspect `window.highwayReport().physics` for an on-demand [telemetry sample](../src/physics/telemetry.js). Classic returns `null`. Speeds are in m/s, including the equivalent tread speeds `frontWheel` and `rearWheel`. Angles are in radians, yaw rate in rad/s, loads and tyre forces in newtons, engine and axle torque in N·m. The browser’s diagnostic sample is a copy.
+
+## Weather and road grip
+
+Weather version 1 takes the seed and simulated seconds as input. A 152–224 s cycle eases through cloud, rain, a delayed wet road and mist. Grip is `1 − 0.205 × wetness`. Wetness rises behind the rain and persists after it stops. Sport and Pro apply it to the shared tyre limit. Classic Free Roam also scales the available drive, brake and lateral budget. There is no standing-water model.
+
+The repeatable check in `tests/conditions.test.js` starts a Sport Veloce at 100 km/h on the Highway approach, seed 17. On this build the stopping distance was 36.12 m dry and 44.57 m in steady rain, measured until speed was at most 0.14 m/s. These are game measurements on this route. Race, challenges on the closed mountain course and verified input ghosts continue to use a fixed dry surface. Free ride records use separate keys by weather preset. Cycles can vary between seeds, so those records remain informal.

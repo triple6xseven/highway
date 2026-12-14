@@ -23,11 +23,13 @@ const terrain=`
   }
 `
 export const environment=coverageGLSL+`
+  uniform vec4 storm;
   uniform vec3 zenith,haze,accent,marker;
   uniform float clock,submerged,reach,horizonRange,twilight,detail;
   uniform sampler2D rough;
   vec3 fogCity(vec3 c, float range){
-    return mix(c,haze,smoothstep(reach*.23,reach*.91,range)*.85+smoothstep(reach*.68,reach,range)*.15);
+    float r=reach*(1.-.44*storm.z);
+    return mix(c,haze,smoothstep(r*.23,r*.91,range)*.85+smoothstep(r*.68,r,range)*.15);
   }
   float line(float d,float w){
     float aa=.001+.62*fwidth(d);
@@ -114,6 +116,11 @@ const fragment=environment+reflection+`
     asphalt+=haze*shine*(.14+.49*pools+.13*wet);
     asphalt+=neon*lamp*(.4+.49*n.g);
     asphalt+=mix(haze,accent,pools)*.11*glow;
+    if(storm.y>.001){
+      float smear=pow(max(0.,pools+.25*wet),3.);
+      vec3 mirror=mix(neon,accent,.19)*(.32*exp(-abs(a-7.24))+.17*smear);
+      asphalt=mix(asphalt,asphalt*.72+mirror+vec3(.14,.28,.46)*smear*shine,storm.y);
+    }
     float tracks=exp(-abs(abs(a-4.9)-.92)*1.6);
     asphalt*=1.-tracks*.13;
     vec3 color=mix(stone,asphalt,max(yard,road));

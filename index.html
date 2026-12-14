@@ -166,6 +166,14 @@
               <small>Highway world</small>
               <button id="route" aria-label="Change starting world"><svg><use href="#i-wave"/></svg><span>Sunset Isles</span><svg><use href="#i-next"/></svg></button>
             </div>
+            <div id="weatherOptions">
+              <small id="weatherLabel">Free ride weather</small>
+              <div id="weatherMode" class="group" role="group" aria-labelledby="weatherLabel">
+                <button data-value="cycle">Cycle</button><button data-value="clear">Clear</button>
+                <button data-value="rain">Rain</button><button data-value="mist">Mist</button>
+              </div>
+              <p id="weatherTip"></p>
+            </div>
           </section>
           <section>
             <small>Steering</small>
@@ -195,7 +203,7 @@
             <div class="group" id="quality"><button data-value="eco">Eco</button><button data-value="auto">Auto</button><button data-value="high">High</button><button data-value="ultra">Ultra</button></div>
             <small>Draw distance</small>
             <div id="drawDistance" class="group" role="group" aria-label="Draw distance"><button data-value="near">Near</button><button data-value="auto">Auto</button><button data-value="far">Far</button></div>
-            <div class="switches"><button id="smooth">Low motion</button><button id="meter">FPS</button></div>
+            <div class="switches"><button id="smooth">Low motion</button><button id="meter">FPS</button><button id="rainFX">Rain FX</button></div>
           </section>
         </div>
         <div class="optionPage" id="soundPage" role="tabpanel" aria-labelledby="soundTab" hidden>

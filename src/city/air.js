@@ -103,6 +103,9 @@ export function makeAtmosphere(scene,u){
       wet+=w*(n===1?1:n===8?.77:n===0?.37:n===5?.21:0)
       night+=w*([1,2,5,6,8].includes(n)?1:0)
     }
+    const cloud=u.storm.value
+    u.zenith.value.multiplyScalar(1-.48*cloud.w)
+    u.haze.value.lerp(u.accent.value,.18*cloud.z).multiplyScalar(1-.22*cloud.w)
     u.submerged.value=wet
     u.magic.value=clamp(wet*1.24,0,1)
     u.twilight.value=night
