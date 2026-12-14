@@ -1,3 +1,4 @@
+import { handlingFor,quickRules } from './drive-profile.js'
 import { CityMatch,cityAdmission,cityProtocol,introduction } from './city/session.js'
 import { convoy } from './convoy.js'
 import { MountainMatch,tandemProtocol,descentVersion } from './tandem.js'
@@ -33,27 +34,35 @@ const markup=`
   </div>
   <section id="duoStats" hidden aria-label="Driver stats"></section>
   <div id="roomSetup">
-  <div class="club">
-    <div>
-      <label for="nick">Nickname</label>
-      <input id="nick" type="text" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Driver">
+  <div id="driverRow">
+    <input id="nick" aria-label="Nickname" type="text" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Nickname">
+    <button id="driverToggle" aria-controls="driverEditor" aria-expanded="false" aria-label="Hero and car">
+      <i class="pilot"></i><b></b><svg><use href="#i-next"/></svg>
+    </button>
+  </div>
+  <div id="driverEditor" hidden>
       <small>Hero</small>
       <div id="heroes">${heroes.map((name,i)=>`<button data-hero="${i}">${badge(i)}${name}</button>`).join('')}</div>
       <button id="roomCar"><div><strong></strong><span></span></div><svg><use href="#i-next"/></svg></button>
-      <div id="opponent" hidden><i class="pilot"></i><div><strong></strong><span></span></div></div>
-      <div id="friendBar"></div>
-    </div>
-    <div id="ruleBox">
+  </div>
+  <div id="opponent" hidden><i class="pilot"></i><div><strong></strong><span></span></div></div>
+  <div id="friendBar"></div>
+  <div id="roomTools">
+    <button id="ruleToggle" aria-controls="ruleBox" aria-expanded="false">
+      <svg><use href="#i-gear"/></svg>Rules <b></b><svg><use href="#i-next"/></svg>
+    </button>
+  </div>
+  <div id="ruleBox" hidden>
       <small id="roomTitle">Room rules</small>
       <div id="format" class="group">
         <button data-len="1000">1 km</button><button data-len="3000">3 km</button>
         <button data-len="0">Last car</button><button data-len="-1">Drift</button>
         <button data-len="-4">Downhill</button>
-        <button data-len="-2">Free Roam</button><button data-len="-3">Tandem</button><button data-len="-5">3D City</button>
+        <button data-len="-2">Highway</button><button data-len="-3">Tandem</button><button data-len="-5">3D City</button>
       </div>
       <div id="conditions">
         <button id="stage">World <b></b></button>
-        <button id="roomPhysics" aria-label="Room physics">Physics <b></b></button>
+        <button id="roomPhysics" aria-label="Room physics">Handling <b></b></button>
       </div>
       <div id="tandemRules" hidden>
         <button id="pairRoles">Lead <b></b></button>
@@ -65,7 +74,7 @@ const markup=`
         <button id="collisions" hidden>Collisions <b></b></button>
       </div>
       <p id="ruleHint"></p>
-    </div>
+    <button id="startOpen" hidden></button>
   </div>
   <div id="methods" role="group" aria-label="Connect a friend">
     <button id="methodLan" data-method="lan"><svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0m-11 4a6 6 0 0 1 8 0"/><circle cx="12" cy="20" r="1"/></svg>Wi-Fi LAN</button>
@@ -73,13 +82,6 @@ const markup=`
     <button id="pairMode" data-method="qr">Hotspot QR</button>
   </div>
   <div id="lanPanel" hidden>
-    <div id="openRides">
-      <button id="openRoam">Open Free Roam</button>
-      <button id="openDrift">Open Free Drift</button>
-      <button id="openCity">Open 3D City</button>
-      <button id="openMountain">Open Downhill</button>
-    </div>
-    <p id="openHint">Drive now · One guest can join. Park in Free Roam and tap Meet.</p>
     <div id="lanControls">
       <div><button id="lanRefresh" aria-label="Refresh nearby rooms"><svg viewBox="0 0 24 24"><path d="M20 5v6h-6M4 19v-6h6M20 11a8 8 0 0 0-15-3m-1 5a8 8 0 0 0 15 3"/></svg></button>
         <span><b id="lanState" role="status"></b><small>Same Wi-Fi · Internet for discovery</small></span></div>
@@ -117,7 +119,7 @@ const markup=`
   <footer><button id="abortLink">Back</button><button id="qrInstead">Hotspot QR</button></footer>
 </div>`
 
-export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeRace,exit,finish,teamFinish,passFinish,arrived,horn,pause,resume,unlock,available,notify,ghost,friends,paired=()=>{}}){
+export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhysics,activeRace,exit,finish,teamFinish,passFinish,arrived,horn,pause,resume,unlock,available,notify,ghost,friends,paired=()=>{}}){
   document.documentElement.style.setProperty('--portrait','url("'+new URL('./zxc.webp',document.baseURI).href+'")')
   const room=document.createElement('section')
   room.id='room'
@@ -288,8 +290,24 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
     el.querySelector('span').textContent=(el.id==='roomCar'?'':models[who.variant][0]+' · ')+paint[0]+' · '+rim[0]+(who.stripe?' · Stripes':'')
   }
   function status(msg){get('network').textContent=msg}
+  function togglePanel(button,panel){
+    panel.hidden=!panel.hidden
+    button.setAttribute('aria-expanded',String(!panel.hidden))
+    if(!panel.hidden){
+      panel.scrollIntoView({block:'nearest'})
+      const other=button===get('ruleToggle')?get('driverToggle'):get('ruleToggle')
+      if(!friend){
+        other.setAttribute('aria-expanded','false')
+        get(other.getAttribute('aria-controls')).hidden=true
+      }
+    }
+  }
+  get('driverToggle').onclick=()=>togglePanel(get('driverToggle'),get('driverEditor'))
+  get('ruleToggle').onclick=()=>togglePanel(get('ruleToggle'),get('ruleBox'))
   function draw(){
     const self=me()
+    get('driverToggle').querySelector('i').className='pilot p'+self.hero
+    get('driverToggle').querySelector('b').textContent=models[self.variant][0]
     statsOpen(!get('duoStats').hidden)
     for(const b of get('heroes').children)b.setAttribute('aria-pressed',String(+b.dataset.hero===self.hero))
     paintCard(get('roomCar'),self)
@@ -303,6 +321,9 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
     const versus=rules.length===-4,pass=tandem||versus,city=rules.length===-5
     const slope=rules.direction===-1?'Uphill':'Downhill'
     const locked=!host||pending!==null
+    get('roomMode').hidden=!connected
+    get('roomTools').hidden=connected
+    get('ruleBox').hidden=!connected&&get('ruleToggle').getAttribute('aria-expanded')!=='true'
     get('roomMode').textContent=city?'3D City':versus?slope:tandem?'Tandem':arcade?'Free Roam':'1 vs 1'
     get('raceRules').hidden=drift||pass||city
     get('tandemRules').hidden=!pass
@@ -325,6 +346,10 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
     const physics=rules.physics??driveOptions(rules.length)[0]
     get('roomPhysics').querySelector('b').textContent=driveLabel(physics)
     get('roomPhysics').disabled=locked
+    const format=get('format').querySelector('[aria-pressed=true]').textContent
+    get('ruleToggle').querySelector('b').textContent=format+' · '+driveLabel(physics)
+    get('startOpen').hidden=connected||method!=='lan'||!(arcade||city||drift||versus&&rules.direction===1)
+    get('startOpen').textContent='Open '+(drift?'Free Drift':format)+' now · 1 guest can join'
     get('lives').hidden=arcade
     get('lives').querySelector('b').textContent=arcade?'':rules.lives===3?'♥ ♥ ♥':'♥'
     get('collisions').hidden=!arcade
@@ -381,7 +406,7 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
     if(data.length===-4&&friend&&!friendDescent){notify('Update both games for Downhill.');return}
     const changed=data.length!=null&&data.length!==rules.length
     const base=(mountainMode(rules.length)||rules.length===-5)&&changed?{abyss:saved.abyss}:rules
-    const physics=changed&&data.length===-5?saved.cityHandling??'sport':base.physics??saved.handling
+    const physics=changed?handlingFor(saved,data.length):base.physics??saved.handling
     rules=matchRules({...base,physics,...data})
     if(rules.length===0)rules.traffic=true
     saved.rules=rules
@@ -431,7 +456,7 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
     get('quickWait').hidden=true
     get('lobby').hidden=false
   }
-  function close(reason,restart=true){
+  function close(reason,restart=true,returnHome=false){
     stopSearch()
     clearInterval(timer)
     clearTimeout(alarm)
@@ -441,6 +466,7 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
     peer?.close()
     peer=null
     const inGame=!!match||!!open
+    const continueSolo=!!reason&&open?.host&&!match&&activeRace().openLAN===open
     endOpen()
     ghost.disconnect()
     friends.unpair()
@@ -459,7 +485,11 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
     friendHandles=friendCity=false
     rules=preferences()
     draw()
-    if(inGame){
+    if(continueSolo){
+      rideOffline()
+      return
+    }
+    if(inGame&&!returnHome){
       stop()
       if(reason)notify(reason)
     }
@@ -788,7 +818,7 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
       if(idx>=0){buttons[idx].click();return}
       nearbyStatus('Joining friend…')
     }
-    if(buttons.length&&!room.querySelector('input:focus,.invited')){
+    if(buttons.length&&get('driverEditor').hidden&&get('ruleBox').hidden&&!room.querySelector('input:focus,.invited')){
       buttons[0].scrollIntoView({block:'nearest'})
     }
   }
@@ -799,7 +829,7 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
     nearbyStatus('Finding your network…')
     discovery.start(false)
   }
-  function advertise(free=false){
+  function advertise(free=false,instant=false){
     if(peer||method!=='lan')return
     const rolling=[-1,-2,-4,-5].includes(free)
     stopSearch()
@@ -808,10 +838,10 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
     host=true
     if(rolling){
       const keeping=rules.length===free
-      const choice=free===-5?saved.cityHandling??'sport':saved.handling
+      const choice=handlingFor(saved,free)
       const physics=keeping?rules.physics??choice:choice
-      rules=matchRules({...(keeping?rules:{abyss:saved.abyss}),length:free,challenge:false,direction:1,physics})
-      open={id:random(),rules,host:true}
+      rules=matchRules(instant?quickRules(saved,free):{...(keeping?rules:{abyss:saved.abyss}),length:free,challenge:false,direction:1,physics})
+      open={id:random(),rules,host:true,instant}
     }else waitForLan('Creating room…','Stay on the same Wi-Fi network as your friend.')
     const ready=()=>open?notify('LAN open · One guest can join now'):
       waitForLan('Room open','Ask your friend to open Online → Wi-Fi LAN and tap '+me().nick+'.')
@@ -840,10 +870,7 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
     if(next==='lan')search()
   }
   for(const button of get('methods').children)button.onclick=()=>setMethod(button.dataset.method)
-  get('openRoam').onclick=()=>advertise(-2)
-  get('openDrift').onclick=()=>advertise(-1)
-  get('openCity').onclick=()=>advertise(-5)
-  get('openMountain').onclick=()=>advertise(-4)
+  get('startOpen').onclick=()=>advertise(rules.length)
   get('lanHost').onclick=()=>advertise()
   const refresh=get('lanRefresh')
   let flashTimer
@@ -920,7 +947,7 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
       if(peer||!navigator.onLine||!available())return false
       method='lan'
       rules=preferences()
-      advertise(length)
+      advertise(length,true)
       return true
     },
     choose:edit,
@@ -933,6 +960,9 @@ export function online(saved,{save,openGarage,launch,stop,live,onPhysics,activeR
       inviteTimer=setTimeout(()=>{invited=null;notify('Room unavailable. Try another invitation.')},24000)
       search()
       nearbyStatus('Joining friend…')
+    },
+    endSoloRide(){
+      if(open?.host&&!match){close(null,false,true);exit()}
     },
     get paired(){return !!friend},
     get match(){return match},

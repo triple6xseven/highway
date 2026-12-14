@@ -155,7 +155,7 @@ export class NearbyPlayers {
   }
 }
 
-export function installPresence(friends) {
+export function installPresence(friends,enabled=()=>true) {
   const get = id => document.getElementById(id)
   const online = get('online')
   const menu = document.createElement('span')
@@ -206,7 +206,7 @@ export function installPresence(friends) {
   }
   function refresh() {
     const lan = phase === 'room' && !paired && get('methodLan')?.getAttribute('aria-pressed') === 'true'
-    if (pageHidden || document.hidden || !navigator.onLine || (phase !== 'menu' && !lan)) stop()
+    if (pageHidden || document.hidden || !navigator.onLine || (!(phase === 'menu' && enabled()) && !lan)) stop()
     else if (!controller) start()
   }
   const visibility = new AbortController()

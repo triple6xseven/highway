@@ -24,10 +24,6 @@ svg:not(.logo):not(.defs):not(h1 span svg){width:24px;height:24px;fill:none;stro
 small { display:block; font-size:clamp(10px,.78vw,14px); font-weight:700; text-transform:uppercase; letter-spacing:.12em }
 main { background:linear-gradient(112deg,#0e032f80,transparent 42%),linear-gradient(20deg,#0c082b9c,transparent 42%),linear-gradient(0deg,#14082754,transparent 18%) }
 header,.tools,.stats { position:absolute; top:var(--t); right:var(--r); display:flex; align-items:center; gap:clamp(8px,1vw,18px) }
-.record { display:flex; align-items:center; gap:12px; margin-right:12px; text-shadow:0 2px 6px #160537,0 1px 14px #110328; line-height:1.18 }
-.record small { font-size:clamp(10px,.8vw,13px) }
-.record b { font-size:clamp(19px,1.7vw,32px) }
-.record svg { color:#ffe987; filter:drop-shadow(0 2px 6px #260d2c) }
 .round { width:clamp(44px,4vw,60px);aspect-ratio:1;border:1px solid var(--line);border-radius:50%;background:#0b0c2dbd;box-shadow:0 4px 16px #0f062b30 }
 h1 { margin:0; position:absolute; top:10%; left:var(--l); width:min(38vw,76vh); transform:rotate(-5deg); line-height:1; font-size:min(6.65vw,13.3vh); filter:drop-shadow(0 .07em .03em #16093ded) drop-shadow(0 0 .24em #17052db5) }
 .logo { display:block; width:100%; filter:drop-shadow(0 .038em 0 #6947bb) drop-shadow(0 .016em 0 #5edee7) }
@@ -35,9 +31,6 @@ h1 span { position:absolute; font-family:'Mr Dafoe',cursive; font-weight:400; co
 h1 span svg { position:absolute; width:113%; height:auto; bottom:-.1em; right:-10%; color:#ff4ba2 }
 #grid { position:absolute; bottom:calc(var(--b) + 2.5vh); left:var(--l); width:clamp(305px,min(31vw,63vh),530px) }
 .primary { background:var(--mint); color:#0d1030; text-transform:uppercase; font-weight:700; border-radius:12px; box-shadow:0 3px 0 #259cb3,0 6px 26px #23ffed38; letter-spacing:.035em }
-#start { width:100%; height:clamp(55px,9vh,95px); justify-content:space-between; padding:0 7.3%; font-size:clamp(23px,min(2.2vw,4.6vh),41px); transform:skew(-9deg); margin-left:1.7%; border-top:2px solid #ffffffa6 }
-#start:active { transform:skew(-9deg) scale(.96) }
-#start svg { width:1.26em!important; height:1em!important }
 nav { display:flex; gap:10px; margin-top:clamp(14px,2.4vh,24px) }
 nav button { flex:1; justify-content:space-between; text-align:left; height:clamp(54px,8vh,80px); padding:0 3% 0 4%; gap:9px; background:#0f0b2bd9; border:1px solid var(--line); border-radius:12px; font-size:clamp(16px,1.36vw,22px); line-height:1.3 }
 nav small { font-size:clamp(9px,.73vw,12px); color:#d5ceed }
@@ -54,17 +47,14 @@ nav button svg:last-child { color:#bdb9db; width:17px!important }
   nav { gap:7px; margin-top:12px }
   nav button { gap:6px; height:48px; border-radius:9px }
   nav button svg:first-child { width:20px!important }
-  #start { height:49px; font-size:22px; border-radius:9px }
   h1 { width:37vw; font-size:6.4vw; top:12% }
 }
 @media(max-aspect-ratio:94/100){
   :root { --b:max(4.4vh,calc(env(safe-area-inset-bottom) + 16px)); --t:max(2.8vh,calc(env(safe-area-inset-top) + 6px)); --r:5.5vw }
   main { background:linear-gradient(0deg,#090824de,transparent 34%),linear-gradient(#1306309e,transparent 42%) }
   header { left:var(--r); gap:10px }
-  .record { margin-right:auto }
   h1 { top:calc(var(--t) + 8.6vh); left:10%; width:80%; font-size:14vw }
   #grid { width:min(86vw,410px); left:50%; transform:translateX(-50%); bottom:var(--b) }
-  #start { margin:auto; height:clamp(48px,7vh,65px); font-size:24px }
   nav { margin-top:1.8vh }
   nav button { height:clamp(48px,6.6vh,64px) }
 }
@@ -113,7 +103,6 @@ nav button svg:last-child { color:#bdb9db; width:17px!important }
 h2 { text-transform:uppercase; font-weight:700; font-style:italic; margin:0; font-size:clamp(26px,4.6vh,40px); letter-spacing:-.04em }
 .panel small { color:#ccc4ea; font-size:11px; margin:14px 0 8px }
 .panel p { font-size:14px; margin:6px 0; color:#eceaff; line-height:1.34 }
-.options { display:grid;grid-template-columns:1fr 1fr; gap:6% }
 .panel button:not(.round) { font-size:14px; border-radius:10px; border:1px solid var(--line); flex:1; height:43px; padding:0 10px }
 .panel button[aria-pressed=true] { border-color:var(--mint); color:var(--mint); background:#284059 }
 .switches,#sensor { margin-top:9px }
@@ -130,7 +119,6 @@ footer { margin-top:18px }
 #standings div.you { color:var(--mint); background:#51ffea16; border-radius:8px }
 #standings div b { margin-left:auto }
 @media (max-width:640px) and (orientation:portrait){
-  .options { grid-template-columns:1fr; gap:0 }
   .panel { padding:18px }
 }
 @media (orientation:landscape) and (max-height:520px){
@@ -251,20 +239,6 @@ nav button svg:first-child { width:21px!important }
 }
 
 
-/* Mode shortcuts stay within the same thumb reach in either orientation. */
-#modes { display:flex; gap:7px; margin-bottom:clamp(8px,1.6vh,18px) }
-#modes button { flex:1; padding:0 6px; background:#0e092de6; border-radius:11px; height:clamp(42px,6vh,58px); margin:0; gap:5px; border:1px solid var(--line); font-size:clamp(13px,1.1vw,18px); white-space:nowrap }
-#modes svg { width:17px!important; height:17px!important }
-#modes #route { flex:1.55 }
-#modes #route svg:first-child { display:none }
-#modes #route svg:last-child { color:#bfb5e5;width:13px!important }
-#modes #drift { border-color:#ff68bca6 }
-#drift svg { color:#ff7fbc }
-#online svg { color:var(--mint) }
-#modes button:hover { background:#312050 }
-#modes #online { background:linear-gradient(115deg,#9931aa,#622293);border-color:#ff93e3;box-shadow:0 2px 14px #f224bd50,inset 0 1px #fff3 }
-#modes #online:hover { background:#952a9d }
-#modes #online svg { color:#fff }
 #nitro strong { font-weight:700 }
 #driftSummary { margin-top:12px; color:var(--mint); font-weight:700; font-size:14px }
 #angleMeter { position:absolute; top:calc(var(--t) + 32px);left:50%;transform:translateX(-50%); text-align:center; font-size:16px; font-weight:700; text-shadow:0 1px 5px #090126; pointer-events:none }
@@ -277,20 +251,13 @@ nav button svg:first-child { width:21px!important }
 #hud.slide #nitro svg { width:17px!important }
 #hud.slide #flow { font-size:20px; color:var(--mint) }
 #hud.slide #flow.live { color:#ffdf68 }
-@media(max-width:740px) and (orientation:landscape){
-  #modes button { font-size:12px;gap:3px;padding:0 4px }
-  #modes { gap:4px }
-  #modes #route svg:last-child {display:none}
-}
+
 @media(max-width:600px){
   #angleMeter { top:calc(var(--t) + 86px) }
   #hud.slide #hint,#hud.slide #pass { top:calc(var(--t) + 132px) }
   #hud.slide #nitro { min-width:89px;gap:2px }
 }
-@media(max-height:360px) and (orientation:landscape){
-  #modes button {height:35px}
-  #modes {margin-bottom:6px}
-}
+
 
 #options #muteAll{width:100%;margin-top:5px;height:36px;font-size:13px;border:1px solid #6378aa}
 #options #muteAll[aria-pressed=true]{color:var(--mint);background:#193239}

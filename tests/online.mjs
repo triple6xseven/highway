@@ -63,8 +63,10 @@ try{
     await visible(host,'#readyRace:enabled')
     assert.equal(await host.locator('#readyRace').textContent(),'Start duel')
   }
+  await both(p=>tap(p,'driverToggle'))
   await guest.locator('[data-hero="1"]').tap()
   await customize(host,'next',4,3)
+  await tap(host,'ruleToggle')
   await tap(host,'stage')
   await tap(host,'traffic')
   if(lan){

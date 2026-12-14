@@ -1,0 +1,28 @@
+import {presetName} from './physics/version.js'
+
+// A single driver preference is used by solo and instant LAN rides. A custom
+// lobby owns its rules separately. Classic needs a road with lane assistance.
+export function loadDriveProfile(saved){
+  saved.quickMode=saved.quickMode==='solo'?'solo':'lan'
+  const legacy=saved.cityHandling
+  saved.handling=['sport','classic','pro'].includes(saved.handling)?saved.handling:legacy==='pro'?'pro':'sport'
+  if(saved.handling==='classic'&&legacy==='pro')saved.freeHandling='pro'
+  delete saved.cityHandling
+}
+export function selectHandling(saved,value){
+  saved.handling=presetName(value)
+  // Retain the last free-steering profile when revisiting Classic.
+  if(saved.handling!=='classic')saved.freeHandling=saved.handling
+}
+export function handlingFor(saved,length){
+  const choice=presetName(saved.handling)
+  if(choice==='classic'&&[-5,-4,-3].includes(length))return saved.freeHandling==='pro'?'pro':'sport'
+  return choice
+}
+
+export function quickRules(saved,length){
+  // Instant sessions never inherit a custom match's map, restrictions or
+  // collision switch. Each driver may use their own setup on open maps.
+  return {length,abyss:saved.abyss,challenge:false,direction:1,
+    physics:length===-2||length===-5?'personal':handlingFor(saved,length)}
+}

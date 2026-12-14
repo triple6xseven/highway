@@ -6,8 +6,44 @@
 #room label,#room small { color:#bfb5ea; text-transform:uppercase; font-weight:700;letter-spacing:.115em; font-size:11px; margin:11px 0 7px }
 #room #roomTitle,#room label {margin-top:0}
 #room .heading {margin:0 0 13px}
-.club { display:grid;grid-template-columns:1fr 1.18fr;gap:22px }
-.club>div {min-width:0}
+#driverRow,#roomTools{display:flex;align-items:center;gap:8px}
+#driverRow #nick{flex:1}
+#driverRow #driverToggle{display:flex;gap:9px;justify-content:space-between;flex:0 1 43%;min-width:0}
+#driverToggle .pilot{width:28px;height:28px}
+#driverToggle b{overflow:hidden;text-overflow:ellipsis}
+#roomTools{margin:8px 0 0}
+#room #ruleToggle{gap:7px;flex:auto;min-width:0;justify-content:flex-start}
+#ruleToggle b{margin-left:auto;color:var(--mint)}
+#ruleToggle svg:first-child{width:17px!important;color:#e5bee9}
+#driverToggle svg:last-child,#ruleToggle svg:last-child{width:14px!important;color:#d9bded;transition:transform .16s}
+:is(#driverToggle,#ruleToggle)[aria-expanded=true] svg:last-child{transform:rotate(90deg)}
+#room #driverEditor,#room #ruleBox{padding:10px 11px 12px;border-radius:12px;background:#0b07295c;border:1px solid #e5bcf63d;margin-top:8px}
+#room #driverEditor small{margin-top:0}
+#room #driverEditor{display:grid;grid-template-columns:1fr 1.08fr;gap:0 12px;align-items:end}
+#room #driverEditor small{grid-column:1/-1}
+#room #driverEditor #roomCar{margin:0;height:100%}
+#room #lobby #lanHost{background:linear-gradient(110deg,#78ffec,#65eaff)}
+#room #roomTools #ghostOpen{position:static;min-height:43px;flex:none;padding:0 8px;gap:2px;letter-spacing:0;border:1px solid #ff85d060;color:#ffcaee}
+@media(max-width:540px){
+  #room #driverEditor{display:block}
+  #room #driverEditor #roomCar{margin:8px 0 0}
+  #room #ruleToggle{padding:0 7px;gap:5px;font-size:13px}
+  #room #roomTools #ghostOpen{padding:0 7px}
+}
+@media(max-width:399px){
+  #ruleToggle svg:first-child,#room #roomTools #ghostOpen::before{display:none}
+  #room #ruleToggle b{overflow:hidden;text-overflow:ellipsis}
+  #room #lobby #startOpen{white-space:normal;height:auto;padding:6px}
+}
+@media(max-height:520px) and (orientation:landscape){
+  #room #lobby #ruleBox{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}
+  #room #lobby #roomTitle{grid-column:1/-1;margin:0}
+  #room #lobby #format{grid-row:2/4}
+  #room #lobby #conditions button,#room #lobby #raceRules button,#room #lobby #tandemRules{margin-top:0}
+  #room #lobby #ruleHint{grid-column:1/-1;margin:1px 0}
+  #room #lobby #startOpen{grid-column:1/-1;margin-top:1px}
+  #room #lobby #format button{white-space:normal;font-size:11px}
+}
 #heroes,#raceRules { display:flex;gap:6px }
 #heroes button {flex-direction:column; padding:4px 1px!important;font-size:12px;gap:3px;height:65px }
 .pilot { display:inline-block; width:36px;height:36px; border-radius:50%; flex:none; background:#fa6292; box-shadow:0 0 12px #fb38a947 }
@@ -75,7 +111,6 @@
 #hud.duel #angleMeter {top:var(--t)}
 #hud.duel #hint,#hud.duel #pass {top:calc(var(--t) + 88px)}
 @media(max-width:670px) and (orientation:portrait){
-  .club{grid-template-columns:100%;gap:16px}
   #room #heroes button {flex-direction:row;height:48px;gap:5px}
   #room #network {margin-top:10px}
   #room .heading{margin-bottom:6px}
@@ -98,7 +133,6 @@
   #room label,#room small {margin-bottom:4px}
   #room #roomTitle {margin-bottom:4px}
   #room #format button {font-size:12px}
-  #room .club {gap:14px}
 }
 @media(max-width:370px), (orientation:landscape) and (max-width:620px){
   #room #format {gap:3px}

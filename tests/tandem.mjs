@@ -34,6 +34,7 @@ async function phone(name,width,height){
 }
 try{
   const host=await phone('Hana',896,414)
+  await tap(host,'ruleToggle')
   await tap(host,'format [data-len="-3"]')
   await tap(host,'lanHost')
   const guest=await phone('Vega',414,896)

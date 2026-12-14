@@ -8,6 +8,12 @@ Cruise an eight-lane highway with up to three friends, chase their ghosts when t
 
 ![Highway at sunset](docs/highway.webp)
 
+## Start driving
+
+Tap a picture to leave immediately. **Highway** opens the eight-lane road, **Chertogi Goroda** opens the 3D city and **Downhill** starts mountain practice. **Events** contains Race, Free Drift, Mountain trials and Drift Academy. **Garage** opens the car collection. The settings gear groups controls under Drive, View, Sound and Help.
+
+![Title screen, driving profile and nearby room discovery](docs/drive-menu.webp)
+
 ## Play together
 
 Open **Online** on each device. Pick a nickname, hero and car. Your paint, rims and stripes appear on the other screens. A green dot and **1 online** mean one other game is visible nearby. The count can change when a driver joins a room or backgrounds the game.
@@ -27,14 +33,14 @@ Open **Online** on each device. Pick a nickname, hero and car. Your paint, rims 
 
 ### Start driving while a friend joins
 
-On the title screen, choose **Solo** or **Open LAN** and tap the Highway, Chertogi Goroda or Downhill preview. This choice is saved. The Wi-Fi LAN panel also offers **Open Free Drift**. One nearby player can tap **Ride** to join you without an approval step. Tap the **LAN** pill while driving to open or collapse the social controls. Add each other to chat, or offer a 1 km, 3 km or Drift duel. Accepting returns you to the rules screen for Ready and Start. **Leave ride** lets a guest go without stopping the host. **Lobby** keeps a pair connected to change rules.
+**LAN is on for a new profile.** The switch applies to all three previews and **Events → Free Drift**. Turn it off once for solo driving. The browser remembers either choice, including the previous version's saved Solo preference. Solo stops nearby discovery on the title screen. Opening Online still lets you join a room. Offline starts remain playable. If discovery fails while you are driving alone, your car stays on the road. One nearby player can tap **Ride** to join you without an approval step. Tap the **LAN** pill while driving to open or collapse the social controls. Add each other to chat, or offer a 1 km, 3 km or Drift duel. Accepting returns you to the rules screen for Ready and Start. **Leave ride** lets a guest go without stopping the host. **Lobby** keeps a pair connected to change rules.
 
 ![Two friends chatting and choosing a duel while driving](docs/open-ride.webp)
 
 ### Start a group ride with approval
 
 1. Join the same Wi-Fi and keep Highway open. Use **Online → Wi-Fi LAN**. Discovery needs internet. Update every device before pairing.
-2. The host chooses **Free Roam**, the world and the **Traffic** and **Collisions** switches, then taps **Create LAN**. Player contact starts off.
+2. The host opens **Rules**, chooses **Highway**, the world and the **Traffic** and **Collisions** switches, then taps **Create LAN**. Player contact starts off.
 3. Guests tap **Join** beside the host’s name, one at a time. The list refreshes every eight seconds. Tap the circular arrow for an immediate refresh. The host checks each nickname and taps **Accept** or **Decline**.
 4. Once everyone is in, each guest taps **Ready**. The counter lights up on the first confirmation. **Ready 3/3** means all three guests are ready. The host taps **Start ride**. Changing the rules or group membership resets readiness.
 
@@ -58,7 +64,7 @@ See the [multiplayer guide](docs/MULTIPLAYER.md) for QR pairing without internet
 
 ## Choose how the car feels
 
-Open **Settings → Default handling** for Race, Free Roam and Drift. You can also switch in Pause. A mixed run can be resumed but cannot claim a record. Each preset has separate records. The 1 km ghost sprint uses Classic. The host can tap **Physics** in Online to set stock handling for the room. In Free Roam or Chertogi Goroda, choose **Personal** to let each player switch independently. Downhill and Tandem offer Sport or Pro.
+Open **Settings → Drive** or **Pause → Drive**. New players start on Sport. One driving style follows you between rides. City and mountain practice require free steering, so Classic uses the last Sport or Pro choice there. Earlier Classic profiles keep their lane assistance on the original roads. A mixed run can be resumed but cannot claim a record. Each preset has separate records. The 1 km ghost sprint uses Classic. Instant LAN Highway and city rides use each driver's own style. In a custom room the host sets **Online → Rules → Handling** for the session. In Free Roam or Chertogi Goroda, choose **Personal** to let each player switch independently. Downhill and Tandem offer Sport or Pro.
 
 - **Classic** keeps the original lane guidance and pedal gestures. The table below describes these controls.
 - **Sport** uses independent tyre forces and yaw, with more help catching a slide. Try a short tap of E-brake on corner entry and ease the throttle back in.
@@ -70,7 +76,7 @@ Open **Garage → Specs** for measured straight-line figures. Tap a value for it
 
 ## Cars and solo driving
 
-Tap the world name to cycle through **Sunset Isles**, **Neon Deep** and the sunken spires of **Moonfall**. Each car remembers its finish. Its individual tail lamps cast light on the road as the body rolls and slides. Tap **Speed**, **Power**, **Grip** or **Slide** in **Garage** for an explanation of the Free Roam values.
+Tap **Settings → Drive → Highway world** or the world name in **Events** to cycle through **Sunset Isles**, **Neon Deep** and the sunken spires of **Moonfall**. Each car remembers its finish. Its individual tail lamps cast light on the road as the body rolls and slides. Tap **Speed**, **Power**, **Grip** or **Slide** in **Garage** for an explanation of the Free Roam values.
 
 | Car | Handling in Free Roam |
 | --- | --- |
@@ -96,7 +102,7 @@ Tap the world name to cycle through **Sunset Isles**, **Neon Deep** and the sunk
 
 The cockpit wheel and the visible front wheels share a damped steering animation. During countersteer the animation follows the slide and the inside wheel turns more sharply. **Low motion** removes the extra visual travel.
 
-**Drift** takes you to the 1.68 km Switchback course. Steer into the first right-hander, tap the handbrake, then add gas to hold the slide. Countersteer to catch the rear. Link opposite turns within 1.55 seconds in Classic to build up to a 5× multiplier. A wall hit breaks the chain and costs speed. Keep driving.
+**Events → Free Drift** takes you to the 1.68 km Switchback course. Steer into the first right-hander, tap the handbrake, then add gas to hold the slide. Countersteer to catch the rear. Link opposite turns within 1.55 seconds in Classic to build up to a 5× multiplier. A wall hit breaks the chain and costs speed. Keep driving.
 
 **Sport and Pro** use [Drift scoring 2.0](docs/DRIFT-SCORING.md). Slide smoothly through the inside of a turn, hold the angle and reverse your steering for the next bend. Watch the angle gauge for clip zones, transitions and clean sectors. A 1.6 second grace window keeps the chain alive between slides. Older saves retain their scoring and records.
 
@@ -104,7 +110,7 @@ The cockpit wheel and the visible front wheels share a damped steering animation
 
 ### Drift Academy
 
-Choose **Academy** for eight short lessons. Practice an entry, catch the rear, connect two corners and match a cyan pace car. **Perfect lap** challenges you to cover all 1.68 km without touching a barrier. Steer to start, tap the circular arrow to retry, or use **Pause → Lessons**. **Show inputs** displays steering, throttle, brakes and yaw rate. Taking a lesson keeps your saved run and personal records intact. Sport is used when Classic is selected.
+Choose **Events → Drift Academy** for eight short lessons. Practice an entry, catch the rear, connect two corners and match a cyan pace car. **Perfect lap** challenges you to cover all 1.68 km without touching a barrier. Steer to start, tap the circular arrow to retry, or use **Pause → Lessons**. **Show inputs** displays steering, throttle, brakes and yaw rate. Taking a lesson keeps your saved run and personal records intact. Sport is used when Classic is selected.
 
 In Sport and Pro Drift, steer and pull down beyond full brake for a one-thumb E-brake. Slide back up to countersteer under power. Disable **Pull for E-brake in Drift** in advanced settings for conventional braking only.
 
@@ -112,7 +118,7 @@ In Sport and Pro Drift, steer and pull down beyond full brake for a one-thumb E-
 
 ### Midnight Touge
 
-Choose **Downhill** to start a practice descent instantly. **Touge** opens the full course selector. For two drivers, choose **Open LAN → Downhill** to cruise or select Downhill in a room to set up a duel. Tap **Run** to switch between a timed duel and free practice. Pick a direction and drive 2.4 km of mountain switchbacks through two tunnels, lantern-lit bridges and a shrine district. The road drops 139 m on the descent. Use your own setup in **Free practice** or run a fixed Sport setup in **Time attack** and **Drift challenge**. Tap gas to start. A brush against a barrier scrubs speed and rolls the suspension. A corner impact rotates the car around its centre of mass. Each guardrail hit adds two seconds in Time Attack. The fastest local run in each direction leaves a ghost you can chase on retry.
+Choose **Downhill** to start a practice descent instantly. **Events → Mountain trials** opens the full course selector. For two drivers, choose **LAN → Downhill** to cruise or select Downhill in a room to set up a duel. Tap **Run** to switch between a timed duel and free practice. Pick a direction and drive 2.4 km of mountain switchbacks through two tunnels, lantern-lit bridges and a shrine district. The road drops 139 m on the descent. Use your own setup in **Free practice** or run a fixed Sport setup in **Time attack** and **Drift challenge**. Tap gas to start. A brush against a barrier scrubs speed and rolls the suspension. A corner impact rotates the car around its centre of mass. Each guardrail hit adds two seconds in Time Attack. The fastest local run in each direction leaves a ghost you can chase on retry.
 
 ![Moon Gate at the top of Midnight Touge](docs/touge.webp)
 
@@ -126,7 +132,7 @@ The host can tap **Roll out** for a shared three-second countdown. Accelerate wh
 
 ### Tandem
 
-Choose **Online → Room rules → Tandem**. Tap **Lead** to swap jobs. Lead sets the line and Chase follows about two car lengths back. Match your white angle marker with your partner’s pink diamond and switch sides together for a 160-point bonus. Learn the route in endless practice, then try a 2.4 km team challenge uphill or downhill. [How to drive together](docs/MULTIPLAYER.md#tandem).
+Choose **Online → Rules → Tandem**. Tap **Lead** to swap jobs. Lead sets the line and Chase follows about two car lengths back. Match your white angle marker with your partner’s pink diamond and switch sides together for a 160-point bonus. Learn the route in endless practice, then try a 2.4 km team challenge uphill or downhill. [How to drive together](docs/MULTIPLAYER.md#tandem).
 
 ![Chasing a friend through the lantern gate in Tandem](docs/tandem.webp)
 
@@ -140,9 +146,9 @@ On a desktop with a keyboard and mouse, the chase view puts speed, gear, engine 
 
 ![Keyboard chase view in Glassline](docs/glassline.webp)
 
-**Wheel** lets you drive from the cockpit with no floating pad or pedal buttons. On touchscreens it takes over when switching from the default Thumb setup to Cockpit. You can also tap **Settings → Steering → Wheel**. Hold the rim to accelerate, turn it with one finger, slide toward the hub to brake and push outward for nitro. In Classic Drift, pull to the hub while turning for the handbrake. Lift to release. Choose **Wheel position → Left, Center or Right**. Emerald adds a top grip for a continuous arc. Selecting **Thumb** explicitly keeps the pad in Cockpit. You can still grab the visible rim.
+**Wheel** lets you drive from the cockpit with no floating pad or pedal buttons. On touchscreens it takes over when switching from the default Thumb setup to Cockpit. You can also tap **Settings → Drive → Steering → Wheel**. Hold the rim to accelerate, turn it with one finger, slide toward the hub to brake and push outward for nitro. In Classic Drift, pull to the hub while turning for the handbrake. Lift to release. Choose **Wheel position → Left, Center or Right**. Emerald adds a top grip for a continuous arc. Selecting **Thumb** explicitly keeps the pad in Cockpit. You can still grab the visible rim.
 
-**Thumb** is the default chase control. Drag diagonally to steer and work the pedals together. Lift to settle into the nearest lane in Race. Free Roam and Drift use direct steering. Adjust **Thumb size** from 90% to 400% in settings. The ring and action buttons have screen-dependent limits so they leave room to drive.
+**Thumb** is the default chase control. Drag diagonally to steer and work the pedals together. In Classic Race, lift to settle into the nearest lane. Free Roam and Drift use direct steering. Adjust **Thumb size** from 90% to 400% in settings. The ring and action buttons have screen-dependent limits so they leave room to drive.
 
 Tap the **drivers icon** or a standings row to hide the list. Tap the icon again to reopen it. The list sorts by live progress and keeps the final distance of a crashed driver. A temporary hit and a permanent crash have different indicators.
 
@@ -164,9 +170,9 @@ Tap the **drivers icon** or a standings row to hide the list. Tap the icon again
 | Browse cars | Swipe or use the garage arrows | ← / → |
 | Start, retry or return to an online lobby | Tap the action button | Enter |
 
-Tap **Steering** for **Motion**. Allow sensor access and hold steady to set neutral. If you have enabled Motion, the next launch restores it when you tap to play. Pause for sensitivity and **Recenter**. **Settings → Steering** also offers **Arrows** with separate pedals. Esc closes settings or the garage and backs out of pairing or the lobby.
+Tap **Settings → Drive → Steering → Motion**. Allow sensor access and hold steady to set neutral. If you have enabled Motion, the next launch restores it when you tap to play. Pause for sensitivity and **Recenter**. **Settings → Drive → Steering** also offers **Arrows** with separate pedals. Esc closes settings or the garage and backs out of pairing or the lobby.
 
-Choose **Settings → Cockpit dashboard → Emerald** for green electronic instruments or **Classic** for analogue gauges. The choice is saved locally. Switch to **Cockpit** to see it.
+Choose **Settings → View → Cockpit dashboard → Emerald** for green electronic instruments or **Classic** for analogue gauges. The choice is saved locally. Switch to **Cockpit** to see it.
 
 ![Cockpit view with an animated wheel and gauges](docs/cockpit.webp)
 

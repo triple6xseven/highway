@@ -106,9 +106,9 @@
   .desktop #menu #grid #destinations button{height:clamp(83px,12.4vh,166px);border-radius:14px 3px 14px 3px}
   .desktop #menu #grid #destinations button:not(:hover,:focus-visible,#city){border-color:#ffbeacaa}
   .desktop #menu #grid #destinations button:hover{box-shadow:0 0 18px #62ffdb82;transform:translateY(-2px)}
-  .desktop #menu #grid #modes #online{background:linear-gradient(115deg,#b93177,#6e1d77);border-color:#ffb1b1}
-  .desktop #menu #grid #modes button,.desktop #menu #grid nav button{border-radius:4px 12px}
-  .desktop #menu #grid #modes button:hover,.desktop #menu #grid nav button:hover{filter:brightness(1.25);border-color:#ffdbbe}
+  .desktop #menu #grid #launchBar #online{background:linear-gradient(115deg,#b93177,#6e1d77);border-color:#ffb1b1}
+  .desktop #menu #grid nav button{border-radius:4px 12px}
+  .desktop #menu #grid nav button:hover{filter:brightness(1.25);border-color:#ffdbbe}
 }
 @media(max-height:550px),(max-width:1040px){
   .desktop #hud:not(.cockpit) #keyStrip{display:grid;grid-template-columns:repeat(2,1fr);gap:5px 12px}

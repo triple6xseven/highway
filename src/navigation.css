@@ -1,0 +1,146 @@
+/* Places launch immediately. Structured runs and room setup are one level down. */
+#menu>header{justify-content:flex-end}
+#menu #grid{width:clamp(355px,min(36vw,66vh),605px)}
+#freeRides header{
+  position:static;display:flex;align-items:center;justify-content:space-between;margin:0 0 8px 2px;
+  line-height:1.1;text-shadow:0 1px 5px #100729,0 1px 15px #100729
+}
+#freeRides header strong{display:block;font-size:clamp(16px,1.3vw,23px);text-transform:uppercase;letter-spacing:.065em;font-style:italic}
+#rideHelp{display:block;margin-top:3px;font-size:clamp(12px,.88vw,16px);font-weight:700;color:#f4edff}
+#rideType{
+  flex:none;display:flex;align-items:center;gap:9px;height:clamp(44px,5vh,56px);
+  padding:0 9px 0 16px;font-size:clamp(14px,1vw,18px);font-weight:700;letter-spacing:.05em;
+  border-radius:32px;background:#120d29e8;color:#e1d6f7;border:1px solid #d5beff75;box-shadow:0 2px 8px #10062460
+}
+#rideType i{display:block;position:relative;width:43px;height:25px;border-radius:20px;background:#56466d;transition:background .15s}
+#rideType i::before{content:'';position:absolute;left:3px;top:3px;width:19px;height:19px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0e051c88;transition:transform .16s ease-out}
+#rideType[aria-checked=true]{border-color:#69ffde88;color:var(--mint)}
+#rideType[aria-checked=true] i{background:#5fffdc;box-shadow:0 0 14px #40ffcd55}
+#rideType[aria-checked=true] i::before{transform:translateX(18px);background:#130e2f}
+#rideType.offline{border-color:#ffc78488;color:#ffddad}
+#rideType.offline i{background:#ffe0a6;box-shadow:none}
+#destinations{display:grid;grid-template-columns:1fr 1.28fr 1fr;gap:7px}
+#destinations button{
+  position:relative;isolation:isolate;overflow:hidden;padding:0 2px 10px;line-height:1.1;
+  height:clamp(90px,13vh,166px);min-width:0;border:1px solid #d5b9efb0;border-radius:13px;
+  background:#231641;box-shadow:0 3px 14px #0b032742;flex-direction:column;justify-content:flex-end;
+  font-size:clamp(13px,1.22vw,20px);color:white;letter-spacing:-.02em;text-shadow:0 1px 4px #130a1b
+}
+#destinations button::before,#destinations button::after{content:'';position:absolute;inset:0;z-index:-1}
+#destinations button::before{background:var(--art) center center/cover;transition:transform .35s ease}
+#destinations button::after{background:linear-gradient(0deg,#0d0927 0%,#120728b8 25%,transparent 73%);box-shadow:inset 0 0 16px #2c0f5a3d}
+#destinations button span{font-size:clamp(11px,.83vw,14px);color:#e9dcff;font-weight:500;letter-spacing:0;margin-top:4px}
+#destinations button:hover::before{transform:scale(1.09)}
+#destinations button:hover{border-color:var(--mint)}
+#destinations #arcade{--art:url('/ride-highway.webp')}
+#destinations #downhill{--art:url('/ride-touge.webp')}
+#destinations #city{--art:url('/ride-city.webp');border-color:#76fff9cc;box-shadow:0 1px 13px #47fff93b}
+#destinations #city span{color:#9ffbff}
+#launchBar{display:grid;grid-template-columns:1fr 1fr 1.13fr;gap:7px;margin-top:9px}
+#launchBar button{
+  position:relative;display:flex;justify-content:center;height:clamp(50px,6.6vh,74px);gap:8px;
+  padding:0 5px;line-height:1.1;border-color:#ffc1f86e;font-size:clamp(15px,1.1vw,20px);
+  background:linear-gradient(120deg,#241241f7,#0e0b2cee)
+}
+#launchBar #openGarage span{flex:none}
+#launchBar #openGarage small{margin-bottom:3px}
+#launchBar #events svg{color:#ffdc94}
+#launchBar #online{
+  background:linear-gradient(115deg,#64ffeb,#7ad9ff);
+  color:#110c2d;border-color:#baffff;box-shadow:0 2px 16px #39e0ff36
+}
+#launchBar #online svg{color:inherit}
+#launchBar #online:has(.nearby-count:not([hidden])){flex-flow:column;gap:2px}
+#launchBar #online:has(.nearby-count:not([hidden])) svg{display:none}
+#launchBar #menuOnline{position:static;font-size:11px;padding:2px 7px}
+#launchBar button:hover{filter:brightness(1.18);border-color:#fff}
+#eventPanel,#options{background:radial-gradient(ellipse at 93% -26%,#85236666,transparent 58%),linear-gradient(128deg,#241846fa,#0c0a23fc)}
+#eventPanel{width:min(490px,100%)}
+#eventList{display:grid;gap:8px}
+#eventList button{
+  padding:8px 13px;gap:12px;width:100%;margin:0;min-height:64px;
+  justify-content:flex-start;background:#150d32a8;border-color:#d0aeff55;text-align:left;font-size:17px
+}
+#eventList span{flex:1}
+#eventList svg:first-child{color:var(--event,var(--mint))}
+#eventList svg:last-child{color:#cab5eb;width:15px!important}
+#eventList small{margin:4px 0 0;letter-spacing:0;text-transform:none;font-weight:500;font-size:13px;color:#e3daf7}
+#eventList #start{background:linear-gradient(118deg,#2c515d,#1b2241);border-color:#6bfce5b5}
+#eventList #best{color:var(--mint);font-size:14px}
+#eventList #tougeEvents{--event:#ffbb83}
+#eventList #drift{--event:#ff84ce}
+#eventList #explore{--event:#adb2ff}
+#eventList button:hover{border-color:var(--event,var(--mint));filter:brightness(1.2)}
+#eventPanel #eventWorld,#options #route{
+  width:100%;display:flex;gap:10px;justify-content:flex-start;margin:0;min-height:42px;font-size:14px
+}
+#eventPanel #eventWorld{margin-top:12px}
+#eventWorld b,#options #route span{margin-left:auto;color:var(--mint)}
+#eventWorld svg:last-child{width:15px!important}
+#options{display:flex;flex-flow:column;overflow:hidden;width:min(760px,100%)}
+#options .heading,#optionTabs,#options #pauseButtons{flex:none}
+#optionTabs{
+  display:flex;align-items:center;gap:4px;border-radius:15px;padding:4px;background:#0a092488;
+  border:1px solid #6f5da080;margin:0 0 4px
+}
+#optionTabs button{flex:1;border:1px solid transparent;height:39px;color:#e7dafa;min-width:0}
+#optionTabs button[aria-selected=true]{background:#76ffe7;color:#100d2e;box-shadow:0 0 11px #59ffd936}
+#optionBody{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 2px 4px}
+.optionPage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:start}
+.optionPage section{min-width:0}
+#options p{color:#e5def7;font-size:13px;line-height:1.43}
+#options small{color:#e1d5f8}
+#options #controls button{white-space:nowrap}
+#options #handlingMode button[aria-pressed=true]:disabled{opacity:1;cursor:default}
+#options #pauseButtons{position:static;margin-top:10px;padding:0;box-shadow:none;background:none}
+#options #mixBoard{margin-top:14px}
+@media(min-height:680px) and (orientation:portrait){
+  #menu #grid{width:min(92vw,490px)}
+  #destinations button{font-size:clamp(13px,3.55vw,18px);height:clamp(91px,12.6vh,146px)}
+  #launchBar button{font-size:clamp(14px,3.7vw,18px)}
+}
+@media(max-width:680px){
+  .optionPage{grid-template-columns:minmax(0,1fr);gap:0}
+  #options{width:min(490px,100%);padding:16px}
+}
+@media(orientation:landscape) and (max-height:680px){
+  #menu #grid{width:clamp(301px,40vw,451px);bottom:var(--b)}
+  #menu h1{width:min(36vw,62vh);font-size:min(6.3vw,11vh);top:calc(var(--t) + 1vh)}
+  #freeRides header{margin-bottom:5px}
+  #destinations button{height:clamp(71px,19.5vh,100px);font-size:13px;padding-bottom:7px}
+  #destinations button span{font-size:10px}
+  #launchBar{margin-top:6px;gap:6px}
+  #launchBar button{height:45px;font-size:14px;gap:6px}
+  #launchBar button svg{width:18px!important}
+}
+@media(orientation:landscape) and (max-height:525px){
+  #eventPanel{width:min(640px,100%)}
+  #eventList{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #eventList button{padding:7px 9px;font-size:15px;gap:7px}
+  #eventList small{font-size:12px}
+  #eventPanel #eventWorld{margin-top:7px}
+  #options{padding:11px 20px}
+  #options h2,#eventPanel h2{font-size:24px}
+  #options .heading{margin:0 0 5px}
+  #options #optionTabs button{height:32px}
+  #options #pauseButtons{margin-top:6px}
+  #options p{font-size:12px}
+  #options #route{min-height:36px}
+}
+@media(orientation:portrait) and (max-height:679px),(max-width:370px){
+  #menu #grid{width:min(92vw,455px)}
+  #destinations button{font-size:12px;height:clamp(74px,13vh,94px);padding-bottom:7px}
+  #destinations button span{font-size:10px}
+  #launchBar button{height:46px;font-size:13px}
+  #freeRides header strong{font-size:14px}
+  #freeRides header{margin-bottom:4px}
+  #launchBar{margin-top:6px}
+  #eventPanel #eventWorld{padding:0 7px;gap:5px;font-size:13px;white-space:nowrap}
+  #eventPanel #eventWorld svg:first-child{display:none}
+  #options .group{gap:4px}
+  #options #pauseButtons button{padding:0 4px;font-size:13px}
+  #options #wheelSide button{padding:0 3px}
+}
+@media(prefers-reduced-motion:reduce){
+  #rideType i,#rideType i::before,#destinations button::before{transition:none}
+}

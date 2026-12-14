@@ -74,7 +74,9 @@ try{
     await both(p=>visible(p,'#lanPanel'))
   }
 
-  await tap(host,'openRoam')
+  await tap(host,'ruleToggle')
+  await tap(host,'format [data-len="-2"]')
+  await tap(host,'startOpen')
   await stage(host,'drive')
   await host.keyboard.down('w')
   try{await host.waitForFunction(()=>highwayReport().metres>75)}
@@ -123,7 +125,9 @@ try{
   await disconnect()
   console.log('Friendship, two-way messages, accepted 1 km challenge and normal duel passed')
 
-  await tap(host,'openDrift')
+  if(!await host.locator('#ruleBox').isVisible())await tap(host,'ruleToggle')
+  await tap(host,'format [data-len="-1"]')
+  await tap(host,'startOpen')
   await stage(host,'drive')
   await join('Free Drift')
   await both(p=>p.waitForFunction(distance=>{

@@ -8,6 +8,7 @@ import { placeGuest } from './open-ride.js'
 import { City } from './city/drive.js'
 import { zones,activities,eventById } from './city/atlas.js'
 import './city/city.css'
+import { loadDriveProfile,selectHandling,handlingFor } from './drive-profile.js'
 import { chooseDrive, recordStore } from './physics/session.js'
 import { TickClock,stepSeconds,presetName,rulesetFor } from './physics/version.js'
 import { driftFeedback } from './physics/drift-score.js'
@@ -41,6 +42,7 @@ import './presence.css'
 import './ride.css'
 import './tuning.css'
 import {desktop} from './desktop.js'
+import {navigation} from './navigation.js'
 
 installViewport()
 const el=id=>document.getElementById(id)
@@ -53,7 +55,7 @@ const runKey=prefKey+'.checkpoint'
 const saved={best:0,driftBest:0,arcadeBest:0,track:'classic',dashboard:'classic',controlSize:120,quality:'auto',view:'chase',smooth:matchMedia('(prefers-reduced-motion: reduce)').matches,
   variant:0,abyss:false,control:'thumb',meter:false,music:true,effects:true,sensitivity:100}
 try { Object.assign(saved,JSON.parse(localStorage.getItem(prefKey)||'{}')) }catch{}
-saved.handling=presetName(saved.handling)
+loadDriveProfile(saved)
 if(!['near','auto','far'].includes(saved.drawDistance))saved.drawDistance='auto'
 saved.controlSize=Number.isFinite(saved.controlSize)?Math.max(90,Math.min(400,saved.controlSize)):120
 function save(){try{localStorage.setItem(prefKey,JSON.stringify(saved))}catch{}}
@@ -115,10 +117,11 @@ let garageFromRoom=false,lastHits=0,lastLink=0,lap=0,countdown=0
 const friends=installFriends(saved,{notify,create:()=>room.hostInvite(),join:token=>room.joinInvite(token)})
 const trial=()=>begin({wide:true,ghostRun:true})
 const practice=index=>begin({slide:true,lesson:index})
+const eventMenu=()=>{race=new Race();flow=0;screenChange('events')}
 const lessonsMenu=()=>{race=new Race();flow=0;screenChange('academy')}
-const academy=installAcademy(saved,save,{leave:home,play:practice,back:lessonsMenu})
+const academy=installAcademy(saved,save,{leave:eventMenu,play:practice,back:lessonsMenu})
 const passMenu=()=>{race=new Race();flow=0;screenChange('touge')}
-const mountain=installTouge(saved,{launch:(event,direction,ghost)=>begin({slide:true,route:{event,direction,ghost}}),close:home,school:lessonsMenu,menu:passMenu,
+const mountain=installTouge(saved,{launch:(event,direction,ghost)=>begin({slide:true,route:{event,direction,ghost}}),close:eventMenu,school:lessonsMenu,menu:passMenu,
   online(direction){toRoom();room.choose({length:-4,direction,challenge:true})}})
 const ghost=createGhost(saved,notify,trial)
 const meet=installMeet({
@@ -132,6 +135,16 @@ const meet=installMeet({
 const room=online(saved,{
   ghost,friends,activeRace:()=>race,arrived,horn:level=>radio.horn(level),
   onPhysics:applyPhysics,
+  rideOffline(){
+    // Shared traffic stays on its current clock. An abandoned network run
+    // must not replace a solo checkpoint or become a ranked solo run.
+    if(!race.openLAN)return
+    race.match=race.openLAN=null
+    race.lanFallback=true
+    el('warp').hidden=true
+    sync()
+    notify('LAN unavailable · Continuing solo')
+  },
   live(open,match,start){
     if(open.host&&race.openLAN&&race.seed===open.id){
       // Attach and detach a guest without touching the host's moving car.
@@ -151,8 +164,9 @@ const room=online(saved,{
   pause,resume,unlock(){radio.unlock();restoreMotion()},available:()=>!!world&&!lost&&!document.hidden,notify
 })
 ghost.install()
-const presence=installPresence(friends)
+const presence=installPresence(friends,()=>saved.quickMode==='lan')
 presence.update(phase)
+const showNavigation=navigation(saved,save,presence)
 const underwater=()=>race.match?.rules.abyss??race.openLAN?.rules.abyss??saved.abyss
 const workshop=garage(saved,(...args)=>{world?.customize(...args);save()})
 const meter=el('nitro').querySelector('em')
@@ -230,21 +244,25 @@ function sync(){
   const analog=!!race.handling
   const prefs=phase==='pause'?race.handling||'classic':saved.handling
   const info={
-    classic:'Original steering, lane help and Auto.',
-    sport:'Progressive pedals and weight transfer with steering help.',
-    pro:'Minimal assists. Balance the throttle and catch slides yourself.'
+    classic:'Lane assist and Auto on the highway. City and mountain use '+(handlingFor(saved,-5)==='pro'?'Pro':'Sport')+'.',
+    sport:'Steering help with full control of the gas and brakes.',
+    pro:'Less steering help. Catch slides with countersteer.'
   }
   const modes=selectablePhysics()
   const policy=phase==='pause'&&activeRules()
-  const personal=policy?.physics==='personal'
-  const context=!modes.length?policy?'Set by host in lobby':'Fixed for this event':
-    policy?personal?'Personal · Only you':'Host · Changes everyone':phase==='pause'?'This drive':'Default handling'
+  const shared=policy&&policy.physics!=='personal'
+  const context=!modes.length?policy?'Host rules':'Event rules':shared?'Handling · Applies to everyone':'Driving style'
   text(el('handlingTitle'),context)
   for(const button of el('handlingMode').children){
-    button.setAttribute('aria-pressed',String(button.dataset.value===prefs))
-    button.disabled=!modes.includes(button.dataset.value)
+    const value=button.dataset.value
+    button.setAttribute('aria-pressed',String(value===prefs))
+    button.disabled=!modes.includes(value)
+    button.hidden=button.disabled&&value!==prefs
   }
-  text(el('handlingInfo'),info[prefs]+(phase!=='pause'?' LAN has its own room setting.':policy?' Stock setup.':race.mixed?' Mixed run · Records off.':modes.length&&!race.course?' Changing mid-run disables new records.':''))
+  const ranking=phase==='pause'&&!policy&&!race.course&&!race.city&&!race.lesson&&!race.trial&&!race.lanFallback
+  const note=ranking?(race.mixed?' Records off for this run.':' Changing style turns records off for this run.'):
+    shared?' Stock car setup.':policy?' Only your car changes.':''
+  text(el('handlingInfo'),info[prefs]+note)
   el('analogSettings').hidden=prefs==='classic'
   hud.classList.toggle('analog',analog)
   el('handbrake').hidden=!analog
@@ -289,12 +307,14 @@ function sync(){
     }
   }
   el('sensor').hidden=!motion
-  text(el('route').querySelector('span'),worldName(saved.abyss))
+  const location=worldName(saved.abyss)
+  text(el('route').querySelector('span'),location)
+  text(el('highwayWorld'),location)
+  text(el('eventWorld').querySelector('b'),location)
+  el('arcade').dataset.world=saved.abyss==='crown'?'moon':saved.abyss?'neon':'isles'
   cameraControls()
   el('sensitivity').value=saved.sensitivity
-  text(el('camera').querySelector('b'),saved.view==='chase'?'Chase':'Cockpit')
-  text(el('steering').querySelector('b'),({motion:'Motion',thumb:'Thumb',wheel:'Wheel',touch:'Arrows'})[choice()])
-  el('steering').querySelector('use').setAttribute('href',control()==='motion'?'#i-phone':'#i-wheel')
+  for(const button of el('camera').children)button.setAttribute('aria-pressed',String(button.dataset.value===saved.view))
   const audible=!saved.muted&&(saved.music||saved.effects)
   el('sound').querySelector('use').setAttribute('href',audible?'#i-sound':'#i-muted')
   el('sound').setAttribute('aria-label',audible?'Mute sound':'Enable sound')
@@ -345,6 +365,8 @@ function sync(){
   const handbrakeOnly=slide&&!analog
   text(el('wheelGuide'),'Turn the rim to steer. Hold for gas, pull in to brake'+(handbrakeOnly?' and pull to the hub while turning for E-brake.':' and push out for nitro.')+' Lift to '+(analog||wide?'coast':'release')+'. Chase view uses Thumb.')
   if(choice()==='wheel')text(el('guide'),el('wheelGuide').textContent)
+  if(race.lanFallback||race.quickStart)text(el('home'),'Menu')
+  if(race.openLAN?.host&&!match)text(el('home'),'End LAN')
   radio.setTrack(saved.track)
   radio.set(!saved.muted&&saved.music,!saved.muted&&saved.effects)
 }
@@ -361,7 +383,8 @@ function screenChange(next){
   room.show(next==='room')
   room.driveVisible(playing())
   input.clear()
-  el('menu').hidden=next!=='menu' && next!=='settings'
+  showNavigation(next)
+  el('menu').hidden=next!=='menu' && next!=='settings' && next!=='events'
   el('menu').inert=next!=='menu'
   el('garage').hidden=next!=='garage'
   el('hud').hidden=!playing()
@@ -390,7 +413,7 @@ function clearRun(){
   try{localStorage.removeItem(runKey)}catch{}
 }
 function storeRun(){
-  if(race.city||race.course||race.lesson||race.openLAN||race.match||race.trial||!race.player.alive)return
+  if(race.city||race.course||race.lesson||race.openLAN||race.match||race.trial||race.lanFallback||!race.player.alive)return
   const json=checkpoint(race,{flow,combo,sincePass,recordAtStart,abyss:saved.abyss,mixed:!!race.mixed})
   if(json)try{localStorage.setItem(runKey,json);return}catch{}
   notify('Run could not be saved. Check device storage.')
@@ -429,7 +452,7 @@ function continueRun(){
   hud()
 }
 function persist(){
-  if(race.city||race.course||race.lesson||race.trial||race.openLAN||race.mixed)return
+  if(race.city||race.course||race.lesson||race.trial||race.openLAN||race.lanFallback||race.mixed)return
   const personal=recordStore(saved,race)
   if(arcade()){
     if(race.score>personal.arcadeBest){personal.arcadeBest=race.score;save()}
@@ -460,7 +483,7 @@ function beginCity(match=null,open=null,start=null){
   restoreMotion()
   radio.unlock()
   const policy=(open??match)?.rules.physics
-  const preset=!policy||policy==='personal'?saved.cityHandling:policy
+  const preset=!policy||policy==='personal'?handlingFor(saved,-5):policy
   race=new City(open?.id??match?.id??101,saved.variant,preset,saved.tuning?.[saved.variant],saved.analog,match,open)
   combo=flow=splashUntil=0
   countdown=match&&!open?3:0
@@ -471,10 +494,14 @@ function quickDrive(mode){
   if(!world||lost)return
   const lan=saved.quickMode==='lan'
   if(lan&&room.quickDrive(mode))return
-  if(mode===-5)beginCity()
-  else if(mode===-4){mountain.descent();begin({slide:true,route:{event:'practice',direction:1}})}
+  if(mode===-1)begin({slide:true})
+  else if(mode===-5)beginCity()
+  else if(mode===-4){
+    mountain.descent()
+    begin({slide:true,route:{event:'practice',direction:1,quick:true}})
+  }
   else begin({wide:true})
-  if(lan)notify('LAN discovery unavailable · Driving solo')
+  if(lan&&navigator.onLine)notify('LAN unavailable · Driving solo')
 }
 click('city',()=>quickDrive(-5))
 click('cityStop',()=>goSpot(demoSpots[(demoSpots.indexOf(race.lastStop)+1)%demoSpots.length]))
@@ -493,7 +520,8 @@ function begin({slide=false,match=null,wide=false,ghostRun=false,open=null,start
   else if(!route)race.match=match
   if(open)race.openLAN=open
   if(route){
-    const setup=open?{preset:open.rules.physics}:{preset:saved.handling,tuning:saved.tuning?.[saved.variant],analog:saved.analog}
+    race.quickStart=!!route.quick||open?.instant===true
+    const setup=open?{preset:open.rules.physics}:{preset:handlingFor(saved,-4),tuning:saved.tuning?.[saved.variant],analog:saved.analog}
     startPass(race,route.event,route.direction,setup,route.ghost)
     if(open){
       race.match=match
@@ -707,38 +735,43 @@ click('openGarage',()=>{garageFromRoom=false;screenChange('garage')})
 function leaveGarage(){if(garageFromRoom)toRoom();else screenChange('menu')}
 click('leaveGarage',leaveGarage)
 click('select',leaveGarage)
-click('route',()=>{saved.abyss=nextWorld(saved.abyss);save();sync()})
+for(const id of ['route','eventWorld'])click(id,()=>{saved.abyss=nextWorld(saved.abyss);save();sync()})
+click('events',eventMenu)
+click('leaveEvents',home)
 click('start',()=>begin())
-click('drift',()=>begin({slide:true}))
+click('drift',()=>quickDrive(-1))
 click('explore',lessonsMenu)
 click('tougeEvents',()=>{mountain.descent();passMenu()})
 click('downhill',()=>quickDrive(-4))
 click('arcade',()=>quickDrive(-2))
-function quickMode(mode){
-  saved.quickMode=mode==='lan'?'lan':'solo'
-  for(const button of el('rideType').querySelectorAll('button')){
-    button.setAttribute('aria-pressed',String(button.dataset.mode===saved.quickMode))
-  }
-}
-quickMode(saved.quickMode)
-for(const button of el('rideType').querySelectorAll('button'))button.onclick=()=>{
-  quickMode(button.dataset.mode)
-  save()
-}
 click('autoDrive',toggleAssist)
 click('continueRun',continueRun)
-click('restart',()=>race.city?goSpot(race.lastStop):race.pass?mountain.start():race.lesson?practice(race.lesson.index):race.trial?trial():begin({slide:drift(),wide:arcade()}))
+click('restart',()=>{
+  if(race.city)return goSpot(race.lastStop)
+  if(race.quickStart)return begin({slide:true,route:{event:'practice',direction:1,quick:true}})
+  if(race.pass)return mountain.start()
+  if(race.lesson)return practice(race.lesson.index)
+  if(race.trial)return trial()
+  begin({slide:drift(),wide:arcade()})
+})
 click('online',toRoom)
 click('retry',()=>race.trial?trial():race.match?toRoom():begin())
 click('back',()=>{if(race.trial)toRoom();else if(race.match)room.leave();else home()})
-click('home',()=>race.openLAN||race.match||race.trial?toRoom():race.pass?passMenu():race.lesson?lessonsMenu():home())
+click('home',()=>{
+  if(race.openLAN?.host&&!race.match)return room.endSoloRide()
+  if(race.openLAN||race.match||race.trial)return toRoom()
+  if(race.pass&&!race.quickStart&&!race.lanFallback)return passMenu()
+  if(race.lesson)return lessonsMenu()
+  home()
+})
 click('pause',()=>pause())
 click('settings',()=>screenChange('settings'))
 click('close',()=>phase==='pause'?resume():screenChange('menu'))
 click('resume',()=>resume())
-click('camera',camera)
+for(const button of el('camera').children)button.onclick=()=>{
+  if(button.dataset.value!==saved.view)camera()
+}
 click('switchView',camera)
-click('steering',()=>input.motion(control()!=='motion'))
 click('center',()=>{input.recenter();notify('Hold steady. Center reset.')})
 el('controlSize').oninput=e=>{saved.controlSize=+e.target.value;sizeControl();save()}
 for(const button of el('handlingMode').children)button.onclick=()=>{
@@ -747,14 +780,13 @@ for(const button of el('handlingMode').children)button.onclick=()=>{
     if(!selectablePhysics().includes(preset)||preset===(race.handling||'classic'))return
     const rules=activeRules()
     if(rules&&rules.physics!=='personal')return room.switchHandling(preset)
-    if(race.city)saved.cityHandling=preset
-    else saved.handling=preset
+    selectHandling(saved,preset)
     save()
     applyPhysics(preset)
     return
   }
   if(phase!=='settings')return
-  saved.handling=preset
+  selectHandling(saved,preset)
   save()
   sync()
 }
@@ -824,7 +856,8 @@ window.addEventListener('keydown',e=>{
     if(playing())pause()
     else if(phase==='pause')resume()
     else if(phase==='passResult')passMenu()
-    else if(phase==='settings'||phase==='academy'||phase==='touge')screenChange('menu')
+    else if(phase==='academy'||phase==='touge')eventMenu()
+    else if(phase==='settings'||phase==='events')screenChange('menu')
     else if(phase==='lessonResult')lessonsMenu()
     else if(phase==='garage')leaveGarage()
   }
@@ -1096,7 +1129,7 @@ function animate(now){
   const step=idleTime
   idleTime=0
   if(playing())run(delta)
-  const menu=showroom||phase==='settings'||phase==='room'||phase==='academy'||phase==='touge'
+  const menu=showroom||phase==='events'||phase==='settings'||phase==='room'||phase==='academy'||phase==='touge'
   world.draw(race,menu,saved.view,playing()?dt:showroom?Math.min(.06,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard==='emerald',meet.studio)
   if(playing()){
     hud()
@@ -1132,11 +1165,12 @@ async function start(){
   })
   world.draw(race,true,saved.view,0,0,saved.smooth,saved.abyss)
   world.renderer.setAnimationLoop(animate)
-  text(el('start').querySelector('span'),'Race')
+  el('events').disabled=false
   el('tougeEvents').disabled=el('city').disabled=el('downhill').disabled=el('explore').disabled=el('arcade').disabled=el('continueRun').disabled=false
   el('start').disabled=false
   // Read-only counters for smoke tests and on-device diagnostics.
   window.highwayReport=()=>({...world.report(),phase,view:saved.view,motion,lost,
+    quickMode:saved.quickMode,lanFallback:!!race.lanFallback,
     handling:race.handling||'classic',selection:saved.handling,roomPhysics:activeRules()?.physics,ruleset:race.handling?rulesetFor(race):'classic',
     physics:telemetry(race.player),ticks:clock.ticks,interruptions:clock.interruptions,
     setup:race.setup?{name:race.setup.name,preset:race.tune?.preset??'street',grip:race.setup.grip,finalDrive:race.setup.finalDrive}:null,
@@ -1159,8 +1193,8 @@ async function start(){
 }
 start().catch(error=>{
   console.error(error)
-  text(el('start').querySelector('span'),'Reload')
-  el('start').disabled=false
-  el('start').onclick=()=>location.reload()
+  text(el('events'),'Reload')
+  el('events').disabled=false
+  el('events').addEventListener('click',()=>location.reload())
   notify('Unable to load the scene. Check your connection and WebGL 2 support.',30000)
 })

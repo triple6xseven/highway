@@ -177,7 +177,7 @@ export function createGhost(saved,notify,launch){
   }
   function install(){
     ready()
-    open=add(get('roomTitle').parentNode,'button','Ghost · 1 km')
+    open=add(get('roomTools'),'button','Ghost · 1 km')
     open.id='ghostOpen'
     open.setAttribute('aria-controls','ghostBoard')
     board=add(get('lobby'),'section','')
