@@ -221,6 +221,19 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   const state={steer:0,brake:false,boost:false,nitro:false}
   const axes={steer:0,throttle:0,brake:0,handbrake:0,nitro:false}
   function sample(dt,sensitivity=100){
+    // Safari exposes paired Bluetooth controllers after the first button press.
+    // Read the current snapshot each tick so disconnects release every control.
+    const pads=navigator.getGamepads?.()
+    let pad
+    if(pads)for(const candidate of pads){
+      if(candidate?.connected&&candidate.mapping==='standard'){pad=candidate;break}
+    }
+    const stickX=pad?.axes[0]||0
+    const padSteer=Math.sign(stickX)*Math.min(1,Math.max(0,(Math.abs(stickX)-.12)/.88))
+    const gas=pad?.buttons[7]?.value||0
+    const brake=pad?.buttons[6]?.value||0
+    const nitro=!!pad?.buttons[0]?.pressed
+    const handbrake=!!pad?.buttons[2]?.pressed
     const modern=analog()
     let sensorTarget=0
     if(enabled&&performance.now()-lastReading<800){
@@ -237,27 +250,27 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
       const touch=rim||drag
       if(touch)filteredTouch=touchRack(touch.steer,filteredTouch,getPlayer(),options.steady,dt)
       else filteredTouch=0
-      axes.steer=manual||(touch?filteredTouch:analogAxis(filtered,axes.steer,options.deadZone,options.steerSensitivity,options.steerCurve))
-      axes.throttle=Math.max(pressure('gas'),pedal)
-      axes.brake=Math.max(pressure('brake'),-pedal)
-      axes.handbrake=Math.max(pressure('handbrake'),rim?.handbrake??drag?.handbrake??0)
-      axes.nitro=!!rim?.burn||!!drag?.burn||!!drag?.nitro||down('nitro')
+      axes.steer=manual||padSteer||(touch?filteredTouch:analogAxis(filtered,axes.steer,options.deadZone,options.steerSensitivity,options.steerCurve))
+      axes.throttle=Math.max(pressure('gas'),pedal,gas)
+      axes.brake=Math.max(pressure('brake'),-pedal,brake)
+      axes.handbrake=Math.max(Number(handbrake),pressure('handbrake'),rim?.handbrake??drag?.handbrake??0)
+      axes.nitro=!!rim?.burn||!!drag?.burn||!!drag?.nitro||nitro||down('nitro')
       return axes
     }
     if(manual||getMode()!=='thumb')target=null
     const up=rim?rim.pedal*26:drag?.up??0
     if(drift()){
-      state.steer=manual||(rim?.steer??drag?.steer??filtered)
-      state.nitro=rim?.handbrake>.3||!!drag?.burn||down('nitro')||up<=-32
-      state.brake=down('brake')||(up< -12&&up> -32&&!state.nitro)
-      state.boost=down('gas')||up>=14
+      state.steer=manual||padSteer||(rim?.steer??drag?.steer??filtered)
+      state.nitro=rim?.handbrake>.3||!!drag?.burn||nitro||down('nitro')||up<=-32
+      state.brake=brake>.15||down('brake')||(up< -12&&up> -32&&!state.nitro)
+      state.boost=gas>.15||down('gas')||up>=14
       return state
     }
     const steer=arcade()?drag?.steer:target!=null?thumbSteer(target,getPlayer()):null
-    state.steer=manual||(rim?.steer??steer??filtered)
-    state.brake=down('brake')||up< -22
-    state.nitro=(down('nitro')||up>=44||!!drag?.burn||!!rim?.burn)&&!state.brake
-    state.boost=down('gas')||up>=14||state.nitro
+    state.steer=manual||padSteer||(rim?.steer??steer??filtered)
+    state.brake=brake>.15||down('brake')||up< -22
+    state.nitro=(nitro||down('nitro')||up>=44||!!drag?.burn||!!rim?.burn)&&!state.brake
+    state.boost=gas>.15||down('gas')||up>=14||state.nitro
     return state
   }
   function changeView(){

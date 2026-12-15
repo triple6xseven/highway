@@ -270,3 +270,7 @@ The Node suite includes ramp edges and landings, all five builds, shared traffic
 The [Personal Play and Source Viewing License](LICENSE) permits viewing the source and playing unmodified copies for personal, noncommercial purposes. Modification, redistribution, sale and commercial use of covered material require written permission.
 
 Third-party notices cover [Three.js](public/three-license.txt), [Space Grotesk](public/space-grotesk-license.txt), [Mr Dafoe](public/mr-dafoe-license.txt), [qrcode, dijkstrajs and jsQR](public/qr-licenses.txt) and [PeerJS and its dependencies](public/peer-licenses.txt).
+
+### Bluetooth controller
+
+Pair a DualShock 4 in iPhone Bluetooth settings, open the game and press a controller button. Use the left stick to steer, R2 to accelerate, L2 to brake, Cross for nitro and Square for handbrake in analog driving modes.
