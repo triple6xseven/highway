@@ -220,8 +220,12 @@ export function facadeMaterial(u){
       varying vec2 streetUV,tile;
       flat varying float kind;
       void main(){
-        v=(modelMatrix*vec4(position,1.)).xyz;
-        streetUV=position.xz;
+        vec4 local=vec4(position,1.);
+        #ifdef USE_INSTANCING
+          local=instanceMatrix*local;
+        #endif
+        v=(modelMatrix*local).xyz;
+        streetUV=local.xz;
         int corner=gl_VertexID%4;
         tile=vec2((corner==1||corner==2)?1.:0.,corner>1?1.:0.);
         paint=tint.rgb/255.;

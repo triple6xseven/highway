@@ -1,3 +1,4 @@
+import {makeCityTraffic} from './traffic-view.js'
 import {liveShot} from '../cabin.js'
 import * as T from 'three'
 import {ghostCoverage} from '../online-pause.js'
@@ -40,6 +41,7 @@ export function makeCityView(u,lens,camera,cabin,visibility,palm,rain,shell){
   const space={wrap,angle}
   const skid=makeSkid(scene,null,space)
   const rack=new SteeringPose()
+  const traffic=makeCityTraffic(scene,facade,u)
   const riders=Array.from({length:3},()=>({rack:new SteeringPose(),cache:[]}))
   function friends(game,dt,eco,reduced){
     for(let i=0;i<riders.length;i++){
@@ -158,10 +160,12 @@ export function makeCityView(u,lens,camera,cabin,visibility,palm,rain,shell){
     palms(p,frustum,eco)
     props(g,camera,frustum,eco,reduced)
     ground(p,frustum)
+    traffic(g,camera,frustum,eco)
     markers(g,frustum,eco,reduced)
     skid(p,dt,u.submerged.value,!reset,eco,reduced)
     jets.update(hero,p,dt,fp||g.shot==='rear',reduced,false,eco,u.submerged.value)
-    lens.draw(scene,camera,eco?0:comfort*(.25*drive+.75*push),
+    const trafficRush=g.trafficFlow?Math.min(.18,g.trafficFlow.combo*.033)*clamp(g.trafficFlow.until-g.trafficFlow.clock,0,1):0
+    lens.draw(scene,camera,eco?0:comfort*(.25*drive+.75*push+trafficRush),
       fp?renderer=>cabin(renderer,p,rack.angle,emerald,w,h,reduced,g.time):undefined)
     let visible=Number(hero.visible)
     for(const rider of riders)if(rider.model?.visible)visible++

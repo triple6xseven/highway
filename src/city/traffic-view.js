@@ -1,0 +1,65 @@
+import * as T from 'three'
+import {Geometry} from './blocks-view.js'
+import {elevation,wrap} from './atlas.js'
+import {visitTraffic} from './traffic.js'
+
+function body(truck,paint){
+  const m=new Geometry()
+  const box=(...args)=>m.box(...args)
+  const black=0x1b1935,glass=0x426580,trim=0x727d9f
+  const w=truck?2.45:1.92,len=truck?10.4:4.11
+  box(0,.35,0,w,.57,len,paint)
+  if(truck){
+    box(0,.91,.89,w,2.57,8.52,paint)
+    box(0,.91,-4.3,w,2.08,1.77,paint)
+    box(0,1.91,-5.195,2.11,.7,.035,glass)
+    box(0,1.04,5.21,2.30,2.34,.04,trim)
+    for(const s of [-1,1])box(s*.33,1.12,5.24,.052,2.18,.05,black)
+  }else{
+    box(0,.92,-.17,1.64,.53,1.91,glass)
+    box(0,1.45,-.17,1.57,.072,1.86,paint)
+    box(0,.35,2.067,1.8,.24,.055,black)
+  }
+  for(const s of [-1,1]){
+    for(const z of truck?[-3.72,2.75,4.01]:[-1.28,1.29])box(s*w*.47,.055,z,.28,.61,.69,black)
+    box(s*w*.35,.62,len*.5+.022,.27,.15,.051,0xff2649,2)
+    box(s*w*.35,.67,-len*.5-.022,.28,.15,.051,0xe9f9ff,2)
+    if(truck)for(let i=0;i<5;i++)box(s*1.231,.88,-2+i*1.67,.022,.079,.20,0xffb255,2)
+  }
+  return m.finish()
+}
+
+export function makeCityTraffic(scene,material,u){
+  const batches=[0xdd735f,0x68b4c7,0xd1a8cd,0x8188b3,0x7f9abb,0xdcae83].map((paint,i)=>{
+    const mesh=new T.InstancedMesh(body(i>=4,paint),material,28)
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    mesh.count=0
+    mesh.frustumCulled=false
+    scene.add(mesh)
+    return mesh
+  })
+  const matrix=new T.Matrix4(),sphere=new T.Sphere()
+  return (g,camera,frustum,eco)=>{
+    const time=g.trafficFlow?.clock??g.time,p=g.player
+    const range=Math.min(u.reach.value*.84,eco?170:267)
+    for(const m of batches)m.count=0
+    visitTraffic(p,time,range,(car,z)=>{
+      const x=p.x+wrap(car.x-p.x)
+      const y=elevation(x,z)
+      sphere.center.set(x,y+1,z)
+      sphere.radius=car.truck?6:2.6
+      if(!frustum.intersectsSphere(sphere))return
+      const m=batches[car.truck?4+car.id%2:car.id%4]
+      if(m.count===m.instanceMatrix.count)return
+      matrix.makeRotationY(car.speed>0?Math.PI:0).setPosition(x,y,z)
+      m.setMatrixAt(m.count++,matrix)
+    })
+    for(const m of batches){
+      m.visible=m.count>0
+      if(!m.visible)continue
+      m.instanceMatrix.clearUpdateRanges()
+      m.instanceMatrix.addUpdateRange(0,m.count*16)
+      m.instanceMatrix.needsUpdate=true
+    }
+  }
+}

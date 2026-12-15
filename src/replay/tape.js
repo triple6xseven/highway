@@ -238,6 +238,7 @@ export class ReplayTape{
       src[j+7]=c.alive===false?-2:c.lane??-1
     }
     const lips=Math.min(ramps,game.ramps.length)
+    if(game.city)src[i+flowStart+95]=game.trafficOffset||0
     src[i+19]=lips
     src[i+20]=game.events?.enabled?1:0
     src[i+21]=game.events?.seeds||0
@@ -350,6 +351,8 @@ export class ReplayTape{
       g.ramps[i]=o
     }
     if(g.city){
+      g.trafficFlow??={clock:0}
+      g.trafficFlow.clock=g.time+mix(data[a+flowStart+95],data[b+flowStart+95],t)
       g.events??={pulses:new Float32Array(64).fill(-100),focus:()=>null}
       g.lastStop=activities[data[a+25]]?.id
       g.events.enabled=!!data[a+20]

@@ -1,3 +1,4 @@
+import {TrafficPasses} from './traffic.js'
 import {StreetLine} from './line.js'
 import {StreetState} from './street.js'
 import {stepWeather} from '../conditions.js'
@@ -47,11 +48,11 @@ export function floorAt(x,z,altitude,out={}){
   return out
 }
 
-function hit(race,nx,nz,penetration,arm){
+function hit(race,nx,nz,penetration,arm,otherZ=0){
   const p=race.player,d=p.dynamics
   p.x=wrap(p.x+nx*penetration)
   p.z=wrap(p.z+nz*penetration)
-  const speed=-p.mx*nx-p.mz*nz
+  const speed=-p.mx*nx-(p.mz-otherZ)*nz
   if(speed<=0)return
   const impulse=1.19*speed
   // Preserve speed tangential to a wall, but lose a little in a glancing hit.
@@ -148,6 +149,8 @@ function motion(game,dt,command,ground){
   r.slope=ground.gx*sn-ground.gz*c
   r.crossSlope=ground.gx*c+ground.gz*sn
   r.grip=(street(x,z)<13||ground.structure||ground.ramp?1:.86)*game.grip*(game.weather?.grip??1)
+  const stunt=Math.abs(wrap(x-480))<13||Math.abs(wrap(x-600))<13
+  r.citySport=game.handling==='sport'&&!stunt
   groundLoad(p,r,ground)
   const cmd=pedals(p,r,command,dt,game.reverseCommand)
   // Rotate velocity into the body's frame, run the Downhill tyre model, then
@@ -242,6 +245,8 @@ export class City {
   reverseCommand={}
   line=new StreetLine()
   streets=new StreetState()
+  trafficFlow=new TrafficPasses()
+  trafficOffset=0
   constructor(seed,variant=0,preset='sport',tuning=null,analog={},match=null,open=null){
     this.seed=seed
     this.match=match
@@ -273,6 +278,7 @@ export class City {
     for(const key in p.dynamics)p.dynamics[key]=0
     this.bump=-1
     this.lastStop=id
+    this.trafficFlow.combo=this.trafficFlow.until=0
     this.line.reset(p)
     this.events?.reset(this)
   }
@@ -290,6 +296,11 @@ export class City {
     this.ground=next
     this.future=prior
     this.district=region(p.x,p.z)
+    const priorHits=this.trafficHits??this.hits
+    this.trafficFlow.clock=this.time+this.trafficOffset
+    this.trafficFlow.update(this,x,z,dt,hit)
+    if(this.hits!==priorHits)this.trafficFlow.combo=0
+    this.trafficHits=this.hits
     this.streets.tick(this,dt)
     this.events?.tick(this,x,z,dt)
     this.line.tick(this,dt,command,x,z)

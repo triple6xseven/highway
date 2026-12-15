@@ -1,0 +1,69 @@
+import {elevation,hash,size,wrap,clamp} from './atlas.js'
+
+// Global, periodic lane schedules. Joining a room mid-ride produces the
+// same vehicles without updating, transmitting or saving a fleet of bots.
+const roads=[-360,-240,-120,240]
+const lanes=[-7,-2.8,2.8,7]
+const fleet=[]
+for(const road of roads)for(let l=0;l<lanes.length;l++){
+  const lane=lanes[l],dir=lane>0?-1:1
+  const count=l===0||l===3?11:13,space=size/count
+  const speed=dir*(l===0||l===3?12.5:19)
+  for(let i=0;i<count;i++){
+    const id=fleet.length
+    const truck=(l===0||l===3)&&hash(id*81+29)<.47
+    const phase=i*space+hash(id*37+28)*space*.61+(l%2?54:0)+(road===240?14:road*.31)
+    fleet.push({id,x:road+lane,phase,speed,truck,width:truck?1.26:.96,length:truck?5.3:2.08})
+  }
+}
+export function visitTraffic(p,time,range,visit){
+  for(const car of fleet){
+    if(Math.abs(wrap(car.x-p.x))>range)continue
+    const z=wrap(car.phase+car.speed*time)
+    const gap=wrap(z-p.z)
+    if(Math.abs(gap)>range)continue
+    visit(car,p.z+gap,gap)
+  }
+}
+
+export class TrafficPasses{
+  combo=0
+  until=0
+  reward=0
+  serial=0
+  last=new Float64Array(fleet.length).fill(-100)
+  clock=0
+  update(game,x,z,dt,hit){
+    const p=game.player,t=this.clock
+    if(t>=this.until)this.combo=0
+    const heading=p.azimuth,c=Math.cos(heading),s=Math.sin(heading)
+    const halfX=.88*Math.abs(c)+1.88*Math.abs(s)
+    const halfZ=1.88*Math.abs(c)+.88*Math.abs(s)
+    visitTraffic(p,t,16,(car,at,dz)=>{
+      const dx=wrap(car.x-p.x),ground=elevation(car.x,at)
+      if(p.altitude>ground+(car.truck?3.4:1.55)||p.altitude+.9<ground)return
+      const clearance=Math.abs(dx)-car.width-halfX
+      const overlap=car.length+halfZ-Math.abs(dz)
+      if(clearance<0&&overlap>0){
+        this.combo=0
+        this.last[car.id]=t
+        if(overlap<-clearance)hit(game,0,dz>0?-1:1,overlap+.012,-dx,car.speed)
+        else hit(game,dx>0?-1:1,0,-clearance+.012,clamp(-dz,-1.7,1.7),car.speed)
+        return
+      }
+      const before=wrap(at-car.speed*dt-z)
+      const sameDirection=p.mz*car.speed>0
+      const limit=sameDirection?1.12:.60
+      if(before*dz>0||before===dz||clearance<.03||clearance>limit||
+        p.v<16||Math.abs(p.mz-car.speed)<6||p.invulnerable>0||t-this.last[car.id]<9)return
+      this.last[car.id]=t
+      this.combo=Math.min(20,this.combo+1)
+      this.until=t+6.5
+      this.reward=Math.min(26,11+3*this.combo)
+      this.serial++
+      p.closePasses++
+      p.tank=Math.min(1,p.tank+this.reward/100)
+      if(p.tank>=.14)p.empty=false
+    })
+  }
+}

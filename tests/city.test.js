@@ -145,3 +145,21 @@ test('A natural crest releases the tyres, preserves momentum and compresses the 
   assert(p.landings>0&&compression<-.035&&d.touchSpeed>2)
   assert.equal(p.hits,0)
 })
+
+test('Rush Hour rewards close passes and preserves a solid lane collision',()=>{
+  function drive(x){
+    const game=new City(1,1,'sport')
+    game.travel('rush',0,{x,z:212,azimuth:0})
+    for(let i=0;i<1500;i++){
+      const p=game.player
+      const steer=Math.max(-.55,Math.min(.55,(x-p.x)*.13-p.azimuth*1.1-.041*p.mx))
+      game.step(1/120,{throttle:1,steer})
+    }
+    return game
+  }
+  const clean=drive(244.95),contact=drive(247)
+  assert(clean.trafficFlow.serial>=2)
+  assert.equal(clean.hits,0)
+  assert(contact.hits>0)
+  assert.equal(contact.trafficFlow.combo,0)
+})

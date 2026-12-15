@@ -1087,6 +1087,13 @@ function run(dt){
       race.streets.audio=null
     }
     if(race.hits>lastHits){radio.crash(Math.min(1,.12+p.impactSpeed*.04));lastHits=race.hits}
+    if(p.closePasses<lastClose)lastClose=p.closePasses
+    if(p.closePasses>lastClose){
+      lastClose=p.closePasses
+      const {combo,reward}=race.trafficFlow
+      celebrate('Close pass  ×'+Math.max(1,combo)+'  ·  +'+reward+'% nitro')
+      radio.pass(Math.min(3,combo))
+    }
     if(p.landings>lastLanding){
       lastLanding=p.landings
       if(race.events?.enabled&&p.flightLength>6)radio.pass()
@@ -1225,6 +1232,13 @@ function hud(){
   el('hud').classList.toggle('braking',p.brake>.28)
   el('pass').hidden=race.time>=splashUntil||saved.smooth
   if(race.city){
+    const chain=race.trafficFlow.combo
+    if(chain){
+      el('flow').hidden=false
+      el('flow').classList.add('live')
+      text(streak,'TRAFFIC ×'+chain)
+      el('flow').style.setProperty('--comboTime',Math.max(0,race.trafficFlow.until-race.trafficFlow.clock)/6.5)
+    }
     cityMap.update(race)
     text(el('cityStop').firstElementChild,zones[race.district].name)
     if(match)text(el('rival').querySelector('b'),Number.isFinite(match.gap)?distance(match.gap):'…')
@@ -1346,7 +1360,7 @@ async function start(){
     tank:race.player.tank,control:control(),variant:saved.variant,tune:{...saved.tunes[saved.variant]},wet:race.course?0:depthAt(race.player.s,underwater()),world:race.course?'Midnight Touge':worldName(worldAt(race.player.s,underwater())),
     meet:!!meet.studio,drafting:!!race.match?.draft&&race.match.linkTime>=.55,convoyAt:Number.isFinite(race.match?.convoy?.roll)?race.match.convoy.roll:null,openLAN:!!race.openLAN,trial:!!race.trial,ghost:!!race.ghost,drivers:race.match?2+(race.match.extras?.length??0):1,
     city:race.city?{x:race.player.x,z:race.player.z,spot:race.lastStop,y:race.player.altitude,region:race.district,jumps:race.player.landings,reverse:race.player.reverse,
-      breaks:race.streets.total,damaged:race.streets.active.size,map:cityMap.visible,enabled:race.events?.enabled,target:race.events?.goal,slalom:race.events?.slalom,
+      trafficCombo:race.trafficFlow.combo,closePasses:race.player.closePasses,breaks:race.streets.total,damaged:race.streets.active.size,map:cityMap.visible,enabled:race.events?.enabled,target:race.events?.goal,slalom:race.events?.slalom,
       drift:race.events?.score,line:Math.round(race.line.points),links:race.line.links,exit:race.line.ready,afterglow:race.player.afterglow,discovered:[...cityMap.book.found],flight:cityMap.book.flight,result:race.events?.result}:null,
     arcade:arcade(),assisted,track:saved.track,dashboard:saved.dashboard,lookBack:!!race.lookBack,warps:race.warps??0,skipped:race.skipped??0,controlSize:saved.controlSize,arcadeBest:recordStore(saved,race).arcadeBest,prisms:race.prisms,triples:race.triples,
     course:race.course?{id:race.course.id,direction:race.course.direction,event:race.match?.versus?(race.match.practice?'cruise':'duel'):race.pass?.event,version:race.course.version,section:race.course.section(race.player.s).name,grade:race.course.grade(race.player.s),finished:race.pass?.finished}:null,

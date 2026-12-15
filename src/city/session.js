@@ -3,7 +3,7 @@ import {cityVersion,angle,wrap,clamp,half,elevation,distance} from './atlas.js'
 import {floorAt} from './drive.js'
 import {insideSolid} from './blocks.js'
 
-export const cityProtocol='cg'+cityVersion+'-a5'
+export const cityProtocol='cg'+cityVersion+'-a6'
 const bounded=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max
 const flags=['brake','nitro','impact','afterglow']
 const poseKeys=['x','z','altitude','azimuth','mx','mz','slip','steer','pitch','roll','airPitch','airY','strut',...flags]
@@ -112,8 +112,13 @@ export class CityMatch {
     this.lastWarp=race.warps
     if(now-this.lastSend>=(this.localAway||now-this.rest>1350?240:40)&&this.send({type:'cityPose',version:cityProtocol,id:this.id,
       street:this.localAway?undefined:race.streets?.outgoing(race.time),
-      seq:++this.seq,clock:this.host&&race.weather?Math.round(race.time*1000):undefined,warp:race.warps,car:snapshot(p,this.localAway)}))this.lastSend=now
+      seq:++this.seq,clock:this.host?Math.round(race.time*1000):undefined,warp:race.warps,car:snapshot(p,this.localAway)}))this.lastSend=now
     if(!this.host&&this.previous?.clock!=null)alignWeather(race,this.previous.clock*.001,(now-this.lastReceived)*.001,dt)
+    if(!this.host&&this.previous?.clock!=null){
+      const age=Math.min(.28,Math.max(0,(now-this.lastReceived)*.001))
+      const error=this.previous.clock*.001+age-race.time-race.trafficOffset
+      if(Math.abs(error)<1)race.trafficOffset+=clamp(error*.55,-.25,.25)*dt
+    }
     const mix=1-Math.exp(-Math.min(.1,dt)*26)
     for(const entry of this.drivers){
       if(!entry.previous)continue

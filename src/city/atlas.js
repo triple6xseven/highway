@@ -125,6 +125,7 @@ const step=(id,title,zone,x,z,targetX,targetZ,help,card='')=>({
   id,title,zone,x,z,targetX,targetZ,help,card,angle:0
 })
 export const activities=[
+  step('rush','Rush Hour',4,240,212,240,-522,'Thread traffic on the east boulevard · Close passes refill nitro'),
   step('pulse','Pulse Run',4,120,265,120,208,'Chase the pink gates · Clean passes recharge nitro','pulse'),
   step('orbital','Orbital radar',4,0,127,0,-203,'Pass beneath the scanning eye at speed','radar'),
   step('choir','Abyss Choir',1,0,-279,0,-340,'Follow the cyan notes to play the chord'),

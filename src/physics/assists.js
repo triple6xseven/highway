@@ -35,7 +35,7 @@ export function controls(p,d,command,setup,road,dt) {
   const pro = road.preset==='pro'
   const hot = road.preset==='adrenaline'
   const steer = clamp(Number.isFinite(command.steer)?command.steer:0,-1,1)
-  const speed = unit(road.speedAssist??1)*(pro?.74:hot?.953:.91)
+  const speed = unit(road.speedAssist??1)*(pro?.74:hot?.953:road.citySport?.83:.91)
   const lock = unit(road.lockAssist??1)*(pro?.035:.14)
   const counter = unit(road.counterAssist??1)*(pro?.12:hot?.94:.74)
   const travel = p.v*p.v
@@ -48,12 +48,12 @@ export function controls(p,d,command,setup,road,dt) {
   const unwind = pro?0:clamp(.42*p.heading,-.075,.075)*unit(1-4*Math.abs(steer))
   const reaction = (p.slip+.13*d.yawRate+unwind)*counter*unit((p.v-2)/6)
   const target = hot&&!road.reverse?streetRack(p,d,road,steer,limit,setup,dt):clamp(request-reaction*(1-.65*Math.abs(steer)),-setup.lock,setup.lock)
-  const step = setup.steeringRate*dt*(hot?2.36:1)
+  const step = setup.steeringRate*dt*(hot?2.36:road.citySport?1.46:1)
   d.wheelAngle += clamp((target-d.wheelAngle)*Math.min(1,dt*(hot?44:29)),-step,step)
   p.steer = clamp(d.wheelAngle/setup.lock,-1,1)
   const brake = unit(command.brake)
   const gas = command.nitro && !brake ? 1 : unit(command.throttle)
-  p.boost = mix(p.boost,gas*(1-brake),hot?51:22,dt)
+  p.boost = mix(p.boost,gas*(1-brake),hot?51:road.citySport?36:22,dt)
   p.brake = mix(p.brake,brake,32,dt)
   p.handbrake = mix(p.handbrake,unit(command.handbrake),26,dt)
   if (!command.nitro || brake) {
