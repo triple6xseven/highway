@@ -3,7 +3,7 @@ import {eventById,wrap} from './atlas.js'
 const dayMs=86400000
 const schedule=[
   ['pulse','Pink Circuit',5],['choir','Reef Relay',4],['slalom','Signal Sprint',5],
-  ['keep','Midnight Bells',4],['lyra','Lantern Descent',4],['pulse','Helios Dash',6],
+  ['keep','Midnight Bells',4],['keep','Drowned Court Dash',5],['pulse','Helios Dash',6],
   ['slalom','Neon Switchback',6]
 ]
 export function dailyRide(now=Date.now()){
