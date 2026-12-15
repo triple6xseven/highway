@@ -72,6 +72,25 @@ export function districtArt(mesh,tile){
     mesh.glow(x,base+4.7,z,mint,8.2)
     mesh.brush(x,z,r,r,2,.77)
   }
+  // Signal East uses folded relay fins. The reef has freestanding
+  // antennae beyond the shoulder that pick up its existing blue light.
+  for(const [x,z,height,ink] of [[454,-360,15,rose],[507,-360,12,mint],[453,-470,11,rose],
+    [-24,-395,10,mint],[25,-450,13,blue],[-25,-505,8,mint]]){
+    if(!here(x,z))continue
+    const base=elevation(x,z)
+    mesh.box(x,base-.12,z,3.8,.53,3.8,steel,4)
+    for(const side of [-1,1]){
+      const root=[x+side*1.58,base+.38,z]
+      const tip=[x+side*.37,base+height,z+side*.91]
+      rib(mesh,root,tip,.21,ivory)
+      rib(mesh,[root[0],root[1],root[2]+.32],[tip[0],tip[1],tip[2]+.32],.062,ink,2)
+      mesh.quad(root,tip,[x+side*2.7,base+height*.63,z+side*1.65],
+        [x+side*2.2,base+height*.34,z+side*1.17],steel,4)
+    }
+    arc(mesh,x,base+height*.77,z,.84,1.63,ink,.055,12)
+    mesh.glow(x,base+height*.79,z,ink,5.1)
+    mesh.brush(x,z,4.2,4.4,ink===rose?1:2,.77)
+  }
   // The train guideway runs across the north face of the glass district.
   const railZ=182
   if(Math.abs(tile.z-railZ)<60&&tile.x>=300&&tile.x<=660){

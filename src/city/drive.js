@@ -303,6 +303,7 @@ export class City {
     this.trafficHits=this.hits
     this.streets.tick(this,dt)
     this.events?.tick(this,x,z,dt)
+    this.daily?.tick(this,x,z,dt)
     this.line.tick(this,dt,command,x,z)
   }
 }

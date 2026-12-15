@@ -129,7 +129,15 @@ export const roofLane=roofs.find(item=>item.stage===1).x
 const step=(id,title,zone,x,z,targetX,targetZ,help,card='')=>({
   id,title,zone,x,z,targetX,targetZ,help,card,angle:0
 })
+export const meetSpots=[
+  {id:'promenade',title:'Sunset Club Meet',zone:7,x:33,z:535,ink:0xff7c9f,accent:0xffbf76},
+  {id:'marble',title:'Marble Arcade Meet',zone:3,x:-447,z:40,ink:0xffbb61,accent:0x9ffff0},
+  {id:'orchids',title:'Orchid Garden Meet',zone:0,x:-447,z:-369,ink:0xce77ff,accent:0x62ffd7},
+  {id:'lanterns',title:'Lantern Terrace Meet',zone:6,x:-449,z:590,ink:0xffa360,accent:0xf275bc},
+  {id:'violet',title:'Violet Vigil Meet',zone:8,x:529,z:562,ink:0xad8fff,accent:0xffba70}
+]
 export const activities=[
+  ...meetSpots.map(m=>step(m.id,m.title,m.zone,m.x,m.z+10,m.x,m.z,'Park by the lanterns · Meet nearby drivers')),
   step('rush','Rush Hour',4,240,212,240,-522,'Thread traffic on the east boulevard · Close passes refill nitro'),
   step('pulse','Pulse Run',4,120,265,120,208,'Chase the pink gates · Clean passes recharge nitro','pulse'),
   step('orbital','Orbital radar',4,0,127,0,-203,'Pass beneath the scanning eye at speed','radar'),

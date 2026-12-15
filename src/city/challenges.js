@@ -1,4 +1,4 @@
-import {glass,roofLane,eventById,gates,wrap,distance,clamp} from './atlas.js'
+import {glass,roofLane,eventById,gates,meetSpots,wrap,distance,clamp} from './atlas.js'
 import {cityScoring,validScore,boards} from './records.js'
 import {cityProtocol} from './session.js'
 
@@ -37,6 +37,7 @@ export class CityChallenges{
     this.flightOK=false
     this.clearLines()
     this.keep=this.roofs=this.lyra=this.choir=this.seeds=this.seals=0
+    this.parkedAt=null
     this.glass=false
     this.touched.fill(-100)
     this.pulses.fill(-100)
@@ -157,6 +158,14 @@ export class CityChallenges{
       }
     }
     if(this.roofs&&Math.abs(wrap(p.x-roofLane))>36)this.roofs=0
+    // Meeting lots are saved as discoveries as soon as the driver parks.
+    // Nearby stationary players can earn the same mark by driving there.
+    if(p.v<.7&&!p.airborne&&(!game.daily||game.daily.status==='done'||game.daily.status==='failed')){
+      const meet=meetSpots.find(m=>distance(p.x,p.z,m.x,m.z)<12)
+      if(!meet)this.parkedAt=null
+      else if(this.parkedAt?.id!==meet.id)this.parkedAt={id:meet.id,at:t}
+      else if(t-this.parkedAt.at>1.3&&!this.book.found.has(meet.id))this.prize(meet.id,meet.title+' · Checked in')
+    }else this.parkedAt=null
     if(Math.abs(dx)+Math.abs(dz)<1e-7)return
     for(const g of gates){
       const id=g.event

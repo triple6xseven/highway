@@ -66,6 +66,12 @@ The Pearl Gates mark Glassline, and a lighted shuttle crosses its elevated guide
 
 **Rush Hour** puts the driver on a street with moving cars and trucks. Close passes grant nitro. Contact scatters fragments without stopping the player and resets the close-pass combo. Break effects and temporary vehicle removal are local to the driver.
 
+### Night meets and daily routes
+
+Meet lots appear in Tape Beach, Asterion, Orchid Maze, Mount Lyra and Night Basilica. Park within the marked lot for about a second to check in. A city room can use the same lots for player gatherings. The parked display cars are scenery. Cars only render near a lot and inside the camera view.
+
+The button on the map starts a daily sprint at an existing route. Four to six gates are timed from the first crossing to the last. Missing an aperture, a collision with the city, moving to another spot or a long simulation interruption ends the attempt. The route rotates at 00:00 UTC, and the device stores up to fourteen best times. These records are personal and local.
+
 ### Results
 
 Each weather preset has its own boards and personal jump record. Cleared stops follow you across presets. The original map's marks stay in the local archive. Stops carry forward when you move to the new map. Speed, flight, slalom and drift scores start fresh on the shorter layout. One latest result per nickname stays on each board. Nicknames are case insensitive. Each category holds up to 32 entries in arrival order, sorted by result on display. A separate local record keeps the longest clean jump. Results use local browser storage scoped to city, physics and scoring versions. Drivers with the same nickname share one row. The nickname field is in Online.

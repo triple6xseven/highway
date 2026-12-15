@@ -108,7 +108,7 @@ Tap **Settings → Drive → Highway world** or the world name in **Events** to 
 
 Look for the record store and noodle bar on the starting street. In Helios Plaza you can knock over a cafe table, send cans flying from a vending machine or clip a bench. Friends see the same street breaks. **Pause → Replay** marks the moment for slow motion.
 
-The [city map](docs/CITY.md) includes sixteen stops across nine districts. Drive through Drowned Court to ring the seven bells. Run nine gates at Signal East, drift through Asterion, measure a jump, play a chord in Abyss Choir or go through a scanning eye at speed. Open **Map → Records** for local results. The **Flow** tab tracks freestyle city drift lines outside the gates. **Challenges** turns off the markers, judging and result notifications on this device. Your friends can keep playing.
+The [city map](docs/CITY.md) includes twenty-one stops across nine districts. Drive through Drowned Court to ring the seven bells. Run nine gates at Signal East, drift through Asterion, measure a jump, play a chord in Abyss Choir or go through a scanning eye at speed. Open **Map → Records** for local results. The **Flow** tab tracks freestyle city drift lines outside the gates. **Challenges** turns off the markers, judging and result notifications on this device. Your friends can keep playing.
 
 ![City map and local radar board](docs/city-guide.webp)
 
@@ -286,3 +286,5 @@ If a controller starts the game before the browser allows audio, tap **Tap to en
 In solo city rides, choose **Mount Lyra → Canyon Pass → Enter canyon** to descend Midnight Touge. **Pause → Return to city** brings you back to the pass entrance.
 
 Glassline now has the Pearl Gates and an animated sky shuttle. Around Helios Plaza, look for the inlaid fountains and lanterns. The garage also has two original bodies. **Aurelia** is a bronze-trimmed V8 grand tourer. **Ione** is a turbine-assisted AWD concept with a split tail. Both have their own measured setup and engine sound.
+
+The city map now offers a short **Daily sprint** across existing gates. It rotates at 00:00 UTC, starts timing at the first gate, and keeps your best time on this device. **Join meet** at Sunset Club, Marble Arcade, Orchid Garden, Lantern Terrace or Violet Vigil. Park under the lights to mark the spot as visited, or join the same stop with friends in a city room.

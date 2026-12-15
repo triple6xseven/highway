@@ -1,3 +1,4 @@
+import {paintMeet} from './meet-view.js'
 import {districtArt} from './district-art.js'
 import * as T from 'three'
 import {shopSheet,storefront} from './shopfronts.js'
@@ -311,6 +312,7 @@ export function makeBlocks(scene,u,brush,mat){
     if(c.x===-420&&c.z===660)canyonArch(mesh)
     streetscape(mesh,c)
     districtArt(mesh,c)
+    paintMeet(mesh,c)
     for(const b of c.solids){obstacle(mesh,b);storefront(mesh,b)}
     for(const r of ramps)if(r.x>=c.x-block*.5&&r.x<c.x+block*.5&&r.z>=c.z-block*.5&&r.z<c.z+block*.5)jump(mesh,r)
     for(let i=0;i<4;i++){

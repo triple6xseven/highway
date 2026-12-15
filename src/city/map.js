@@ -1,4 +1,5 @@
-import {activities,eventById,zones,wrap,angle,distance,hairpin,block,half,size} from './atlas.js'
+import {dailyBook,dailyRide,DailyAttempt} from './daily.js'
+import {activities,eventById,zones,wrap,angle,distance,hairpin,block,half,size,meetSpots} from './atlas.js'
 import {CityChallenges} from './challenges.js'
 import {weatherName} from '../conditions.js'
 import {boardIds,boards,identity,localBook} from './records.js'
@@ -50,6 +51,7 @@ const markup=`
       <i class="mapPeer"></i><i class="mapPeer"></i><i class="mapPeer"></i>
     </div>
     <div id="mapAside">
+      <button id="dailyRide" class="primary"><b>Daily sprint</b><small></small></button>
       <small id="districtName"></small>
       <div id="mapSites"></div>
       <p id="siteTip"></p>
@@ -132,6 +134,13 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
   try{storage=localStorage}catch{}
   const storageFail=()=>notify('City records unavailable · Device storage')
   let book=localBook(storage,storageFail)
+  const daily=dailyBook(storage),dailyButton=get('dailyRide')
+  const showDaily=()=>{
+    const route=dailyRide(), best=daily.best(route.day)
+    text(dailyButton.firstElementChild,route.title)
+    text(dailyButton.lastElementChild,best===null?route.gates.length+' gates · Daily sprint':'Today · Best '+(best/1000).toFixed(2)+' s')
+    dailyButton.disabled=!active?.enabled
+  }
   let active,selected,tab='radar',stamp=-1,revision=-1,lastResult=null,lastCrew=-1
   const clear=()=>{
     result.hidden=hint.hidden=crew.hidden=true
@@ -154,6 +163,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
   }
   function select(a){
     selected=a
+    showDaily()
     const district=zones[a.zone]
     panel.style.setProperty('--ink',district.color)
     for(const button of buttons){
@@ -176,7 +186,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     text(get('siteTip'),active.enabled?a.help:'Free drive · Challenges are off on this device.')
     text(get('mapHint'),active.enabled?`${book.found.size} / ${activities.length} stops cleared · Go now moves your car to the approach.`:
       'Go now moves only your car. Other drivers can keep playing.')
-    text(get('travelSpot'),a.id==='canyon'?'Enter canyon':'Go now')
+    text(get('travelSpot'),a.id==='canyon'?'Enter canyon':meetSpots.some(meet=>meet.id===a.id)?'Join meet':'Go now')
     text(get('markSpot'),active.goal===a.id?'Clear guide':'Guide me')
     get('markSpot').hidden=!active.enabled
     get('allowEvents').setAttribute('aria-checked',String(active.enabled))
@@ -226,12 +236,21 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     close()
   }
   get('travelSpot').onclick=()=>{close();travel(selected.id)}
+  dailyButton.onclick=()=>{
+    if(!active?.enabled)return
+    const route=dailyRide()
+    close()
+    travel(route.spot)
+    const city=game()
+    if(city?.city)city.daily=new DailyAttempt(route,city,daily)
+  }
   get('mapView').onclick=()=>page(false)
   get('bookView').onclick=()=>page(true)
   get('allowEvents').onclick=()=>{
     const enabled=!active.enabled
     saved.cityChallenges=enabled
     save()
+    if(!enabled)game()?.daily?.fail(game().time,'Challenges off')
     active.toggle(game(),enabled)
     clear()
     select(selected)
@@ -269,6 +288,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
       crew.hidden=!visible
     }
     if(!active.enabled){hint.hidden=result.hidden=true;return}
+    const sprint=g.daily
     const a=active.focus()
     const info=active.timer>g.time
     const line=g.line
@@ -299,6 +319,19 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
       }
       text(hint.lastChild.firstChild,label||message)
       text(hint.lastChild.lastChild,label?message:'')
+    }
+    if(sprint&&(sprint.target&&sprint.status!=='failed'||g.time-sprint.finishedAt<4)){
+      const arrow=hint.firstElementChild,target=sprint.target
+      hint.hidden=g.lookBack
+      hint.classList.remove('flowing','primed')
+      arrow.hidden=!target||sprint.status==='failed'
+      if(!arrow.hidden)alignArrow(arrow,p,target.x,target.z)
+      text(hint.lastChild.firstChild,'Daily · '+sprint.route.title)
+      const elapsed=sprint.elapsed.toFixed(2)+' s'
+      const message=sprint.status==='done'?(sprint.record?'New best · ':'')+elapsed:
+        sprint.status==='failed'?sprint.reason+' · Retry from map':
+        sprint.status==='ready'?'Start through the first gate':sprint.next+'/'+sprint.route.gates.length+' · '+elapsed
+      text(hint.lastChild.lastChild,message)
     }
     result.hidden=g.time>=active.resultUntil||!active.result
     if(!result.hidden&&(lastResult!==active.result||revision!==book.revision)){

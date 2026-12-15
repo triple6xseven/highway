@@ -212,7 +212,7 @@ export function makeMarkers(scene,uniforms){
   const matrix=new T.Matrix4(),sphere=new T.Sphere(new T.Vector3(),17)
   return (game,frustum,eco,reduced)=>{
     const events=game.events,p=game.player
-    const focus=events?.focus()
+    const focus=game.daily?.status==='ready'||game.daily?.status==='running'?game.daily.target:events?.focus()
     if(!reduced)u.markerTime.value=uniforms.clock.value
     for(const {nodes,models,state} of types){
       let count=0

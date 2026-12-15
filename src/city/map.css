@@ -143,3 +143,6 @@
 #spotHint.primed::after{background:#53ffe1}
 #cityMap #bookTabs{flex-wrap:wrap}
 #cityMap #bookTabs button{min-width:0;font-size:clamp(11px,3vw,15px)}
+
+#dailyRide{display:grid;justify-items:start;gap:3px;width:100%;margin-bottom:8px;padding:8px 11px;text-align:left;border-color:#76ffdc}
+#dailyRide small{font-size:.77em;opacity:.8}
