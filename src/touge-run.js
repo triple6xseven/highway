@@ -1,3 +1,4 @@
+import {profiles} from './physics/profiles.js'
 import { Drift } from './drift.js'
 import { configureDrive } from './physics/session.js'
 import { stepSeconds,ruleset } from './physics/version.js'
@@ -112,7 +113,7 @@ export function decodePass(json,direction) {
     const {format,course,ruleset:version,direction:d,ticks,hits,profile,check,inputs}=JSON.parse(json)
     if(format!==ghostVersion || course!==tougeVersion || version!==ruleset ||
        direction!==d || ![1,-1].includes(d) || !range(ticks,2400,frameLimit)||!range(hits,0,Math.floor(ticks/60)) ||
-       !range(profile.variant,0,4)||!range(profile.rim,0,3)||!range(profile.paint,0,6)||
+       !range(profile.variant,0,profiles.length-1)||!range(profile.rim,0,3)||!range(profile.paint,0,6)||
        typeof profile.stripe!=='boolean'||typeof inputs!=='string'||
        inputs.length!==4*Math.ceil(ticks*5/3))return null
     const binary=atob(inputs)

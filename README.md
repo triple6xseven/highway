@@ -284,3 +284,5 @@ In the city, select **Helios Plaza → Rush Hour** to join the east boulevard. C
 If a controller starts the game before the browser allows audio, tap **Tap to enable sound** once to resume the engine and radio. The current drive stays open.
 
 In solo city rides, choose **Mount Lyra → Canyon Pass → Enter canyon** to descend Midnight Touge. **Pause → Return to city** brings you back to the pass entrance.
+
+Glassline now has the Pearl Gates and an animated sky shuttle. Around Helios Plaza, look for the inlaid fountains and lanterns. The garage also has two original bodies. **Aurelia** is a bronze-trimmed V8 grand tourer. **Ione** is a turbine-assisted AWD concept with a split tail. Both have their own measured setup and engine sound.

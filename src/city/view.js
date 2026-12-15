@@ -1,3 +1,4 @@
+import {cityShuttle} from './district-art.js'
 import {makeCityTraffic} from './traffic-view.js'
 import * as T from 'three'
 import {ghostCoverage} from '../online-pause.js'
@@ -45,6 +46,7 @@ export function makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain
   const skid=makeSkid(scene,null,space)
   const rack=new SteeringPose()
   const traffic=makeCityTraffic(scene,u)
+  const shuttle=cityShuttle(scene,facade)
   const riders=Array.from({length:3},()=>({rack:new SteeringPose(),cache:[]}))
   function friends(game,dt,eco,reduced){
     for(let i=0;i<riders.length;i++){
@@ -165,6 +167,7 @@ export function makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain
     tide(g,camera.position,frustum,eco,reduced)
     ground(p,frustum)
     traffic(g,frustum,eco,reduced)
+    shuttle(g,eco)
     markers(g,frustum,eco,reduced)
     skid(p,dt,u.submerged.value,!reset,eco,reduced)
     jets.update(hero,p,dt,fp||g.shot==='rear',reduced,false,eco,u.submerged.value)

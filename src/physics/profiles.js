@@ -23,7 +23,7 @@ function define(config) {
   return Object.freeze({...config, hp:horsepower(config)})
 }
 
-export const profiles = Object.freeze([
+const stockProfiles = [
   define({
     name:'Veloce', description:'Mid-engine V12', style:'Brake in a straight line. Feed in power as the road opens.',
     drift:'Quick to rotate on lift-off. Unwind the wheel early to catch a slide.',
@@ -79,6 +79,19 @@ export const profiles = Object.freeze([
     grip:1.33, balance:0, brakeBias:.59, lock:31*radians, steeringRate:3.8,
     stiffness:13.6, damping:.74, drag:.73
   })
+]
+
+export const profiles=Object.freeze([...stockProfiles,
+  define({...stockProfiles[2],name:'Aurelia',description:'Coachbuilt V8 grand tourer',style:'Brake early and let the long chassis settle before committing to the throttle.',
+    drift:'The rear axle slides progressively, but the heavier chassis carries more momentum.',
+    mass:1560,wheelbase:2.76,frontWeight:.52,inertia:2110,cgHeight:.48,
+    torque:700,idle:780,redline:7300,curve:[[780,.47],[2300,.77],[3900,1],[5200,.96],[6600,.87],[7300,.72]],
+    gears:[2.98,2.14,1.58,1.23,1,.82],finalDrive:3.72,grip:1.21,lock:36*radians,steeringRate:3.45,drag:.78}),
+  define({...stockProfiles[3],name:'Ione',description:'AWD turbine concept',style:'Use the driven front axle to follow tight openings, then straighten before deploying nitro.',
+    drift:'The low centre of mass limits roll, and front drive helps pull the car out of a wide slide.',
+    mass:1370,wheelbase:2.76,frontWeight:.46,inertia:1720,cgHeight:.36,
+    driveFront:.30,torque:520,idle:1100,redline:9100,curve:[[1100,.36],[2800,.73],[4500,.92],[6800,1],[8200,.96],[9100,.81]],
+    gears:[3.29,2.31,1.75,1.40,1.13,.91],finalDrive:3.80,grip:1.28,lock:32*radians,steeringRate:4.20,drag:.65})
 ])
 
 // Integer offsets relative to each car's Street setup. Units are percentage

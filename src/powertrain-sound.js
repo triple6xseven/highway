@@ -14,7 +14,11 @@ const engines=[
   {name:'Orbit',voice:'Twin-turbo V6',bank:[1,.37,.79,.43,.96,.58],delay:.121,
     pipe:1.74,throat:642,cutoff:1490,volume:.45,blow:.72,whine:0,flare:.45},
   {name:'Vesper',voice:'V10',bank:[1,.46,.81,.38,.96,.49,.9,.42,1,.51],delay:.07,
-    pipe:.93,throat:1560,cutoff:3750,volume:.31,blow:0,whine:0,flare:1.13}
+    pipe:.93,throat:1560,cutoff:3750,volume:.31,blow:0,whine:0,flare:1.13},
+  {name:'Aurelia',voice:'Touring V8',bank:[1,.34,.94,.76,.31,.89,.41,.39],delay:.131,
+    pipe:1.84,throat:620,cutoff:2090,volume:.40,blow:0,whine:.3,flare:1},
+  {name:'Ione',voice:'Turbine-assisted V6',bank:[1,.72,.84,.63,.94,.41],delay:.037,
+    pipe:.69,throat:1400,cutoff:3680,volume:.32,blow:.5,whine:.92,flare:1.12}
 ]
 const unit=n=>Math.min(1,Math.max(0,n||0))
 const tau=Math.PI*2

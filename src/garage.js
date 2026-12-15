@@ -2,7 +2,7 @@ import { builds } from './arcade.js'
 import {
   profiles, getSetup, validateTuning, selectPreset, tuneCustom, tuningRanges, tuningPresets
 } from './physics/profiles.js'
-const finishes=[[0,0],[2,2],[1,1],[5,1],[3,3]]
+const finishes=[[0,0],[2,2],[1,1],[5,1],[3,3],[6,2],[5,3]]
 export const models=profiles.map(({name,description,drive},i)=>[name,description+' · '+drive,...finishes[i]])
 
 // Sport + Street, level dry road. Reproduce with measureFleet() in physics/bench.js.
@@ -12,7 +12,9 @@ export const streetBench=[
   {name:'Kaido',secondsTo100:4.86,peakKmh:268,stopMetres:38.6},
   {name:'Riot',secondsTo100:5.53,peakKmh:269,stopMetres:40.2},
   {name:'Orbit',secondsTo100:3.69,peakKmh:301,stopMetres:37.8},
-  {name:'Vesper',secondsTo100:3.74,peakKmh:284,stopMetres:33.8}
+  {name:'Vesper',secondsTo100:3.74,peakKmh:284,stopMetres:33.8},
+  {name:'Aurelia',secondsTo100:4.75,peakKmh:296,stopMetres:36.6},
+  {name:'Ione',secondsTo100:3.46,peakKmh:322,stopMetres:34.7}
 ]
 export const paints=[['Flare',0xff3527],['Solar',0xffb521],['Lagoon',0x1af9ec],['Plasma',0x8841ff],['Sakura',0xff319e],['Pearl',0xfffaff],['Onyx',0x222033]]
 export const rims=[['Silver',0xffffff],['Graphite',0x414358],['Gold',0xffbe5c],['Ice',0x70fffb]]
@@ -84,7 +86,7 @@ function installPanels(saved,commit){
   function describeSetup(){
     const config=getSetup(saved.variant,tuning())
     const bench=streetBench[saved.variant]
-    const figures=[bench.secondsTo100.toFixed(2)+' s',bench.peakKmh+' km/h',bench.stopMetres.toFixed(1)+' m',
+    const figures=[bench?bench.secondsTo100.toFixed(2)+' s':'—',bench?bench.peakKmh+' km/h':'—',bench?bench.stopMetres.toFixed(1)+' m':'—',
       config.hp+' hp',config.mass+' kg',config.grip.toFixed(2)+' μ',config.drive]
     const details=[
       'Time from rest to 100 km/h on a dry, level road at full throttle without nitro.',

@@ -15,7 +15,9 @@ export const builds = [
   { power:1.04, grip:29, steering:22, sweep:11, loose:.39, top:64 },
   { power:1.14, grip:23, steering:16, sweep:9.7, loose:.53, top:69 },
   { power:1.23, grip:32, steering:17, sweep:9.3, loose:.29, top:61 },
-  { power:1.08, grip:21, steering:25, sweep:11.6, loose:.64, top:70 }
+  { power:1.08, grip:21, steering:25, sweep:11.6, loose:.64, top:70 },
+  { power:1.15, grip:25, steering:18, sweep:10.4, loose:.51, top:69 },
+  { power:1.21, grip:31, steering:23, sweep:10.9, loose:.37, top:71 }
 ]
 const gears = [16,25,35,47,62,81]
 const clamp = (x,lo,hi) => Math.min(hi,Math.max(lo,x))

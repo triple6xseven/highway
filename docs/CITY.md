@@ -56,6 +56,10 @@ City pose revision a5 includes up to four nearby impacts for 160 ms. Guests rece
 
 ![Glassline stores at the start of a city ride](city-street.webp)
 
+### Looking up
+
+The Pearl Gates mark Glassline, and a lighted shuttle crosses its elevated guideway. Helios Plaza has terraced fountains with stone rims, lanterns and suspended rings. Pedestrian corners blend fabric awnings, illuminated stalls and roadside furniture.
+
 ### Routes from the city
 
 **Canyon Pass** on the Mount Lyra map leads into Midnight Touge in solo. Pause and choose **Return to city** to park at the entrance. Eight-lane Highway and other city rooms remain separate.

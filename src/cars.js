@@ -795,6 +795,99 @@ function concept(wagon){
   return p.geometry()
 }
 
+// Two original silhouettes share the same wheel positions and paint
+// pipeline. Their section rails define different beltlines, glass and tails.
+function coachbuilt(isIone){
+  const p=new Panels()
+  const accent=trim(isIone?0x75fff7:0xffc475,.52)
+  const sections=isIone?[
+    [-2.24,.81,.41],[-2.15,.91,.495],[-1.95,.96,.58],[-1.65,1.005,.68],[-1.38,1.035,.74],
+    [-1.12,1.01,.70],[-.83,.99,.65],[-.48,.962,.64],[0,.975,.68],[.58,1.02,.755],
+    [1.12,1.06,.83],[1.38,1.061,.86],[1.65,1.042,.84],[1.94,1.007,.79],[2.21,.95,.75]
+  ]:[
+    [-2.24,.82,.59],[-2.14,.91,.68],[-1.92,.963,.75],[-1.65,.995,.77],[-1.38,.998,.78],
+    [-1.12,.972,.773],[-.70,.924,.754],[-.27,.924,.752],[.21,.923,.755],[.70,.96,.78],
+    [1.12,1.006,.82],[1.38,1.024,.836],[1.67,1.012,.817],[1.95,.982,.776],[2.21,.91,.695]
+  ]
+  const canopy=isIone?[
+    [-1.13,.53,.688],[-.81,.61,.848],[-.56,.615,1.04],[-.30,.583,1.103],[.21,.542,1.096],
+    [.76,.537,.981],[1.27,.521,.796],[1.97,.46,.776]
+  ]:[
+    [-.86,.607,.758],[-.49,.664,.97],[-.11,.687,1.209],[.20,.679,1.27],[.58,.65,1.252],
+    [.88,.61,1.18],[1.24,.57,.99],[1.71,.56,.792]
+  ]
+  const roofTop=isIone?0x192a3a:0x1c122a
+  const roof=trim(roofTop,.8)
+  for(const s of signs){
+    const rows=sections.map(([z,w,y])=>{
+      const dz=Math.min(Math.abs(z+1.38),Math.abs(z-1.38))
+      const arch=dz<.395?.35+Math.sqrt(.395*.395-dz*dz):.21
+      return [[0,y+.024,z],[s*w*.49,y+.032,z],[s*w*.88,y,z],
+        [s*w,y-.064,z],[s*w*.976,Math.max(arch,y-.115),z],[s*w*.918,arch,z],[s*w*.76,.14,z]]
+    })
+    for(let i=1;i<rows.length;i++){
+      const window=[rows[i-1],rows[i]]
+      // Leave the last quarter of the cross-section open in the wheel wells.
+      const arch=rows[i-1][5][1]>.22||rows[i][5][1]>.22
+      p.sweep(window,[paint(1.05),paint(1.03),paint(.9),paint(.72),paint(.67),arch?null:carbon])
+    }
+    const glassRows=canopy.map(([z,w,y])=>{
+      const base=sections.reduce((near,point)=>Math.abs(point[0]-z)<Math.abs(near[0]-z)?point:near)[2]
+      return [[0,y,z],[s*w*.77,y-.007,z],[s*w*.96,y-.05,z],[s*(w+.147),Math.min(y-.015,base+.005),z]]
+    })
+    for(let i=1;i<glassRows.length;i++){
+      const solid=isIone?i===4:i>=3&&i<=5
+      p.sweep([glassRows[i-1],glassRows[i]],[solid?roof:glass,solid?accent:glass,i===4?paint(.77):glass])
+    }
+    // Close the swept nose and tail. The lamps sit in front of this
+    // fascia, so the far wheel and road cannot show through the trim.
+    for(const rear of [false,true]){
+      const row=rows[rear?rows.length-1:0]
+      const end=rear?2.23:-2.255
+      const outer=row[3]
+      p.quad(paint(.93),row[0],row[1],row[2],[0,row[0][1]-.029,end])
+      p.quad(paint(.79),[0,row[0][1]-.029,end],row[2],outer,[s*.88,outer[1]-.035,end])
+      p.quad(paint(.54),[0,row[0][1]-.029,end],[s*.88,outer[1]-.035,end],[s*.84,.24,end],[0,.24,end])
+    }
+    for(const z of [-2.25,2.229]){
+      const rear=z>0,h=rear?.70:isIone?.44:.64
+      p.box(carbon,s*.46,h-.15,z,.91,.22,.043)
+      if(rear){
+        p.box(red,s*.68,isIone?.645:.698,z+.012,.46,isIone?.023:.05,.023)
+        p.box(filament,s*.864,isIone?.65:.706,z+.024,.081,.073,.02)
+        p.box(accent,s*.52,h-.082,z+.011,.78,.024,.027)
+      }else{
+        p.box(lamp,s*.68,h-.025,z-.012,.41,.035,.034)
+        p.box(accent,s*.843,h-.065,z-.006,.13,.024,.028)
+      }
+    }
+    p.box(carbon,s*.95,.166,0,.115,.065,1.84)
+    p.box(accent,s*.963,.222,0,.025,.021,1.89)
+    p.box(steel,s*.927,.683,-.54,.18,.04,.055)
+    p.box(paint(1.08),s*1.014,.73,-.60,.19,.068,.142)
+    p.box(silver,s*1.021,.739,-.527,.139,.04,.006)
+    if(isIone){
+      // A split rear spine and six separate slats following the body.
+      p.sweep([[.34,.64,1.05],[.48,.92,1.22],[.56,1.10,1.63],[.61,.91,2.18]].map(([x,y,z])=>
+        [[s*x,.78,z],[s*x,y,z],[s*(x+.067),y-.016,z],[s*(x+.067),.781,z]]),[carbon,accent,paint(.86)])
+      for(let i=0;i<6;i++)p.box(carbon,s*.35,.825,1.01+i*.152,.52,.025,.042)
+      for(let i=0;i<4;i++)p.box(carbon,s*(.25+i*.12),.196,2.13,.025,.112,.29)
+    }else{
+      // Beaded, bronze side intake and a broad chrome tail.
+      for(let i=0;i<4;i++)p.box(accent,s*.921,.465+i*.039,-.96,.049,.015,.326-i*.018)
+      p.box(accent,s*.49,.395,2.234,.90,.033,.052)
+      p.box(paint(.93),s*.77,.781,1.91,.355,.053,.445)
+    }
+    p.box(carbon,s*.59,.216,2.216,.256,.122,.134)
+    p.box(accent,s*.59,.214,2.275,.221,.067,.039)
+    p.box(black,s*.59,.211,2.297,.173,.038,.006)
+  }
+  p.box(carbon,0,.155,0,1.53,.042,4.27)
+  p.box(accent,0,isIone?.491:.653,-2.262,.12,.044,.035)
+  plate(p,.464,2.271)
+  return p.geometry()
+}
+
 function coupe(gt) {
   const p=new Panels()
   p.box(black,0,.163,0,1.557,.076,4.24)
@@ -825,7 +918,7 @@ function wheel(shape) {
       pt(.225,.135),pt(.219,.086),pt(0,.086)])
   }
   p.sweep(ring,[tire,tire,tire,carbon,tire,tire,carbon,alloy(1.33,.53),alloy(.4,.32),steel,carbon])
-  const count=[5,9,5,7,12][shape], span=[1,.52,1.3,.81,.38][shape]
+  const count=[5,9,5,7,12,8,6][shape], span=[1,.52,1.3,.81,.38,.48,.96][shape]
   for(let i=0;i<count;i++) {
     const t=tau*i/count
     for(const s of signs) {
@@ -1081,9 +1174,9 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
   const car = new THREE.Group()
   const hero = detail === 'hero'
   const rival = detail === 'rival'
-  const shape = Math.abs(Math.trunc(variant) % (hero?5:3)) || 0
+  const shape = Math.abs(Math.trunc(variant) % (hero?optics.length:3)) || 0
   const key = hero ? 'hero'+shape : rival ? 'rival' : 'traffic'+shape
-  const geometry = shared(key,hero ? (shape>=3 ? ()=>concept(shape===3) : shape ? ()=>coupe(shape===1) : heroCar) : ()=>distantCar(rival,shape))
+  const geometry = shared(key,hero ? (shape>=5 ? ()=>coachbuilt(shape===6) : shape>=3 ? ()=>concept(shape===3) : shape ? ()=>coupe(shape===1) : heroCar) : ()=>distantCar(rival,shape))
   const material = bodyMaterial(color,sky)
   const suspension = new THREE.Group()
   suspension.position.y=.347
@@ -1099,7 +1192,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
   if(hero) {
     const outlets=[[[.587,.213,2.28],[.737,.213,2.28]],[[.716,.222,2.29]],
       [[.562,.221,2.28],[.731,.221,2.28]],[[.575,.214,2.29],[.726,.214,2.29]],
-      [[.467,.214,2.29],[.618,.214,2.29]]][shape]
+      [[.467,.214,2.29],[.618,.214,2.29]],[[.59,.214,2.299]],[[.59,.214,2.299]]][shape]
     car.userData.exhaust=signs.flatMap(s=>outlets.map(([x,y,z])=>[s*x,y,z]))
     const {paintColor,rimColor,stripe}=material.uniforms
     car.userData.customize=(hex,stripes=false,rims=0xa6b6bf)=>{
