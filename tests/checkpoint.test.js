@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Race } from '../src/race.js'
 import { Drift } from '../src/drift.js'
-import { Arcade } from '../src/arcade.js'
+import { Arcade,builds } from '../src/arcade.js'
 import { checkpoint, restoreCheckpoint } from '../src/checkpoint.js'
 
 const dt = 1 / 120
@@ -155,7 +155,7 @@ test('invalid, oversized or incompatible data cannot overwrite simulation protot
     v => v.version++,
     v => { v.mode = 'other' },
     v => { v.state.player.alive = false },
-    v => { v.state.player.variant = 5 },
+    v => { v.state.player.variant = builds.length },
     v => { v.state.bots[0].lane = 4 },
     v => { v.state.roads[1].next = -1e20 },
     v => { v.state.roads[0].cars[0].s = '0' },

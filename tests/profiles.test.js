@@ -8,12 +8,12 @@ import {
 const preset = name => ({version:TUNING_VERSION, preset:name})
 const roundTrip = data => JSON.parse(JSON.stringify(data))
 
-test('registry order, units and immutable mechanical data agree across all five cars', () => {
+test('registry order, units and immutable mechanical data agree across all seven cars', () => {
   assert.ok(Number.isInteger(PROFILE_VERSION) && PROFILE_VERSION > 0)
-  assert.deepEqual(profiles.map(car=>car.name), ['Veloce','Kaido','Riot','Orbit','Vesper'])
+  assert.deepEqual(profiles.map(car=>car.name), ['Veloce','Kaido','Riot','Orbit','Vesper','Aurelia','Ione'])
   for (const [i,car] of profiles.entries()) {
     assert.equal(getSetup(i),car)
-    assert.equal(car.drive, i===3 ? 'AWD' : 'RWD')
+    assert.equal(car.drive, (i===3||i===6) ? 'AWD' : 'RWD')
     assert.ok(car.drive==='AWD' ? car.driveFront>0 && car.driveFront<1 : car.driveFront===0)
     assert.ok(car.mass>1000 && car.frontWeight>.4 && car.frontWeight<.6)
     assert.ok(car.wheelbase>2 && car.wheelbase<3 && car.cgHeight<car.track/2)

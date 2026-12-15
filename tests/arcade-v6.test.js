@@ -10,8 +10,8 @@ const dt = 1/120
 const run = (variant = 0, seat = 0, traffic = false) => new Arcade(321,variant,{seat,traffic})
 const peer = (s,v=0,x=1.9,age=0) => ({lastReceived:1000-age,previous:{car:{s,v,x}}})
 
-test('all five builds take the outside edge of each launch ramp, but clear misses stay on the road', () => {
-  assert.equal(models.length,5)
+test('all seven builds take the outside edge of each launch ramp, but clear misses stay on the road', () => {
+  assert.equal(models.length,7)
   assert.equal(builds.length,models.length)
   for(const [variant] of models.entries()){
     assert.equal(profile({variant}).variant,variant)
@@ -60,7 +60,7 @@ test('Orbit accelerates hardest and Vesper rotates further under braking', () =>
     for(let i=0;i<26;i++)corner.step(dt,{brake:true,steer:1})
     return {speed,slip:corner.player.slip}
   })
-  assert.equal(new Set(values.map(v=>v.speed)).size,5)
+  assert.equal(new Set(values.map(v=>v.speed)).size,models.length)
   assert.equal(values[3].speed,Math.max(...values.map(v=>v.speed)))
   assert.equal(values[3].slip,Math.min(...values.map(v=>v.slip)))
   assert.equal(values[4].slip,Math.max(...values.map(v=>v.slip)))
