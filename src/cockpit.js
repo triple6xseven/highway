@@ -197,6 +197,9 @@ function dashboard(c, halfWidth, bottom, columnX, columnY) {
   shape(c, `M${left} -48 Q0 -208 ${-left} -48 V-18 H${left}Z`,
     vertical(c, -128, -60, '#080708', '#584e48', '#414144', '#1c2127'), '#171518', 5)
   box(c, left, -73, width, 62, vertical(c, -73, -10, '#554d49', '#22262d', '#11171b'))
+  // Two inked planes give the near sill a separate silhouette.
+  shape(c,`M${left} -73 L${left*.77} -65 Q${left*.48} -53 ${left*.24} -69 L${left*.17} -64
+    Q${left*.56} -44 ${left*.79} -54 L${left} -62Z`,'#92837b63','#15161d',1.8)
   box(c, left, -59, width, 2, '#0b1014')
   c.setLineDash([6, 4])
   shape(c, `M${left} -54 H${-left}`, null, '#b37154aa', 1.7)
@@ -412,7 +415,7 @@ export function createCockpit(canvas, touch) {
   }
   function bake(emerald) {
     const w = canvas.width, h = canvas.height
-    dash.width = Math.ceil(w + 52 * scale)
+    dash.width = Math.ceil(w + 114 * scale)
     dash.height = Math.ceil(h - cy + scale * 332)
     const bg = dash.getContext('2d')
     bg.setTransform(scale, 0, 0, scale, dash.width / 2, 300 * scale)
@@ -435,7 +438,10 @@ export function createCockpit(canvas, touch) {
     if (theme !== emerald) bake(emerald)
     c.resetTransform()
     c.clearRect(0, clearFrom, canvas.width, canvas.height - clearFrom)
-    const offsetX=cx+Math.max(-16,Math.min(16,200*roll))*scale
+    // The cockpit is an asymmetric foreground cel. The nearby steering
+    // column shifts more than the instrument panel beneath the windshield.
+    const perspective=Math.min(canvas.width*.035,scale*38)
+    const offsetX=cx+perspective+Math.max(-16,Math.min(16,200*roll))*scale
     const offsetY=cy+Math.max(-14,Math.min(14,210*pitch))*scale
     c.translate(offsetX,offsetY)
     c.drawImage(dash, -dash.width / 2, -300 * scale)
@@ -444,10 +450,11 @@ export function createCockpit(canvas, touch) {
     else instruments(c, speedKmh, rpm, player?.reverse?'R':gear,player)
     const sx=(emerald?(columnX?1.04:1.15):1)*rimScale
     const sy=(emerald?.84:.88)*rimScale
-    c.translate(columnX,columnY)
+    const wheelX=columnX+(columnX>0?-1:1)*Math.min(21,perspective/scale*.55)
+    c.translate(wheelX,columnY)
     c.scale(sx,sy)
     const physical=columnAngle(rack,emerald)
-    const angle=touch?touch.project((offsetX+columnX*scale)*cssX,(offsetY+columnY*scale)*cssY,
+    const angle=touch?touch.project((offsetX+wheelX*scale)*cssX,(offsetY+columnY*scale)*cssY,
       185*sx*scale*cssX,185*sy*scale*cssY,emerald,physical):physical
     c.save()
     c.rotate(angle)

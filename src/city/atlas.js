@@ -17,10 +17,29 @@ export const hash=n=>{
   n=Math.imul(n^(n>>>15),0x846ca68b)
   return ((n^(n>>>16))>>>0)/4294967296
 }
-// The same gradual dive controls light absorption, marine life and sound.
+// The reclaimed reef sits inside a rounded pressure barrier. The same
+// boundary anchors the mesh, the refracted lighting and the audio mix.
+const reefX=188,reefZ=190,reefCorner=32
+export function reefBoundary(x,z){
+  const a=Math.abs(wrap(x))-reefX+reefCorner
+  const b=Math.abs(wrap(z+district))-reefZ+reefCorner
+  return Math.hypot(Math.max(a,0),Math.max(b,0))+Math.min(Math.max(a,b),0)-reefCorner
+}
+export function reefOutline(){
+  const ring=[]
+  for(let quarter=0;quarter<4;quarter++){
+    const start=quarter*Math.PI/2
+    const x=(reefX-reefCorner)*Math.sign(Math.cos(start+Math.PI/4))
+    const z=(reefZ-reefCorner)*Math.sign(Math.sin(start+Math.PI/4))-district
+    for(let i=0;i<=10;i++){
+      const a=start+i*Math.PI/20
+      ring.push([x+reefCorner*Math.cos(a),z+reefCorner*Math.sin(a)])
+    }
+  }
+  return [...ring,ring[0]]
+}
 export function oceanDepth(x,z){
-  const u=Math.abs(wrap(x)),v=Math.abs(wrap(z+district))
-  return (1-smooth(112,248,u))*(1-smooth(178,299,v))
+  return 1-smooth(-20,5,reefBoundary(x,z))
 }
 export const distance=(x,z,a,b)=>Math.hypot(wrap(x-a),wrap(z-b))
 export const zones=[

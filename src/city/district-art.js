@@ -91,6 +91,26 @@ export function districtArt(mesh,tile){
     mesh.glow(x,base+height*.79,z,ink,5.1)
     mesh.brush(x,z,4.2,4.4,ink===rose?1:2,.77)
   }
+  // Pressure locks mark the entrances to the suspended reef. The
+  // openings are large enough for traffic and never act as colliders.
+  for(const z of [-290,-670])if(here(0,z)){
+    const ground=elevation(0,z)
+    for(const side of [-1,1]){
+      const x=side*12.7,y=elevation(x,z)
+      mesh.box(x,y-.18,z,3.8,.68,4.7,steel,4)
+      mesh.box(x,y+.44,z,2.1,8.75,2.62,ivory,4)
+      mesh.box(x-side*.95,y+.82,z+.43,.23,8.10,.77,mint,2)
+      rib(mesh,[x,y+8.8,z],[side*7.7,ground+12.6,z],.41,ivory)
+      rib(mesh,[x,y+8.5,z+.42],[side*7.7,ground+12.3,z+.42],.105,mint,2)
+      mesh.box(x,y+3.1,z+.02,2.44,.34,2.91,steel)
+      mesh.glow(x,y+5.9,z,mint,7)
+      mesh.brush(x,z,7,9,2,.81)
+    }
+    mesh.box(0,ground+12.22,z,15.9,.75,1.26,steel)
+    mesh.box(0,ground+11.92,z+.37,15.7,.085,.19,mint,2)
+    arc(mesh,0,ground+12.46,z+.72,1.17,1.17,mint,.086,16)
+    arc(mesh,0,ground+12.46,z+.74,.84,.84,lemon,.031,16)
+  }
   // The train guideway runs across the north face of the glass district.
   const railZ=182
   if(Math.abs(tile.z-railZ)<60&&tile.x>=300&&tile.x<=660){

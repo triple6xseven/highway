@@ -69,7 +69,11 @@ function gliders(scene,u,geometry){
       mesh.setMatrixAt(mesh.count++,pose.matrix)
     }
     mesh.visible=mesh.count>0
-    mesh.instanceMatrix.needsUpdate=true
+    if(mesh.visible){
+      mesh.instanceMatrix.clearUpdateRanges()
+      mesh.instanceMatrix.addUpdateRange(0,mesh.count*16)
+      mesh.instanceMatrix.needsUpdate=true
+    }
   }
 }
 

@@ -196,7 +196,12 @@ export function makeGarden(scene,u,brush){
     }
     for(const mesh of batches){
       mesh.visible=mesh.count>0
-      if(mesh.visible)mesh.instanceMatrix.needsUpdate=true
+      if(mesh.visible){
+        const matrices=mesh.instanceMatrix
+        matrices.clearUpdateRanges()
+        matrices.addUpdateRange(0,mesh.count*16)
+        matrices.needsUpdate=true
+      }
     }
   }
 }

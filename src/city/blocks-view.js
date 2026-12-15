@@ -169,15 +169,24 @@ function sidewalk(mesh,tile){
     return [x,elevation(x,z)+h,z]
   }
   for(const axis of [0,1])for(const side of [-1,1]){
-    for(let i=0;i<8;i++){
-      const a=-47+i*11.75,b=a+11.75
-      const liftA=i===0?.025:.135,liftB=i===7?.025:.135
+    for(let i=0;i<16;i++){
+      const a=-47+i*5.875,b=a+5.875
+      const liftA=i===0?.032:.224,liftB=i===15?.032:.224
       mesh.quad(p(axis,side,a,49.57,.013),p(axis,side,b,49.57,.013),
         p(axis,side,b,49.38,liftB),p(axis,side,a,49.38,liftA),0x55476b)
       mesh.quad(p(axis,side,a,49.38,liftA),p(axis,side,b,49.38,liftB),
         p(axis,side,b,48.55,liftB-.012),p(axis,side,a,48.55,liftA-.012),i%4===0?0x927887:0x735f82)
       mesh.quad(p(axis,side,a,48.55,liftA-.012),p(axis,side,b,48.55,liftB-.012),
-        p(axis,side,b,44.5,.018),p(axis,side,a,44.5,.018),i%2?0x423652:0x493856,4)
+        p(axis,side,b,45.04,liftB*.42),p(axis,side,a,45.04,liftA*.42),i%2?0x423652:0x493856,4)
+      if(i%4===2){
+        const x=tile.x+(axis?side*49.11:a+2)
+        const z=tile.z+(axis?a+2:side*49.11)
+        mesh.box(x,elevation(x,z)+.202,z,axis?.42:.67,.037,axis?.67:.42,0x717185)
+        for(let k=0;k<4;k++){
+          const slot=k*.134-.20
+          mesh.box(x+(axis?0:slot),elevation(x,z)+.24,z+(axis?slot:0),axis?.31:.039,.008,axis?.039:.31,0x23182e)
+        }
+      }
     }
   }
 }

@@ -84,7 +84,7 @@ const dome=ocean+`
 `
 
 const rgb=c=>new T.Vector3((c>>16)/255,(c>>8&255)/255,(c&255)/255)
-const waterTint=[.37,1,0,0,0,.21,0,0,.77],moonlight=[0,1,1,0,0,1,1,0,1]
+const waterTint=[.37,0,0,0,0,.21,0,0,.77],moonlight=[0,1,1,0,0,1,1,0,1]
 const colours=zones.map(z=>[rgb(z.sky),rgb(z.haze),rgb(parseInt(z.color.slice(1),16)),rgb(z.land)])
 export function makeAtmosphere(scene,u){
   Object.assign(u,{zenith:{value:new T.Vector3()},haze:{value:new T.Vector3()},accent:{value:new T.Vector3()},
@@ -136,7 +136,7 @@ export function makeAtmosphere(scene,u){
     u.magic.value=clamp(wet*1.24,0,1)
     u.twilight.value=night
     u.horizonColor.value.copy(u.haze.value)
-    const presence=1-smooth(155,284,Math.hypot(wrap(p.x),wrap(p.z+district)))
+    const presence=depth*(1-smooth(155,284,Math.hypot(wrap(p.x),wrap(p.z+district))))
     shoal.visible=presence>.002
     if(shoal.visible){
       diver.s=655-wrap(p.z+district)

@@ -1,3 +1,4 @@
+import {makeReefBoundary} from './reef-boundary.js'
 import {buildMeets} from './meet-view.js'
 import {cityShuttle} from './district-art.js'
 import {makeCityTraffic} from './traffic-view.js'
@@ -43,6 +44,7 @@ export function makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain
   const palms=makePalms(scene,u,islands.getObjectByName('Palm').geometry,brush)
   const props=makeStreetProps(scene,u,brush)
   const tide=makeTide(scene,u,islands,brush)
+  const boundary=makeReefBoundary(scene,u)
   const space={wrap,angle}
   const skid=makeSkid(scene,null,space)
   const rack=new SteeringPose()
@@ -128,7 +130,8 @@ export function makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain
     camera.fov=(fp?64:portrait?64:53)+comfort*(12*drive+(hot?16.8+5*(p.afterglow||0):10.5)*push)
     if(fp||bonnet){
       const forward=bonnet?1.65:.30
-      camera.position.set(p.x+forward*sn,p.altitude+(bonnet?.88:1.23)+p.strut*.42*comfort,p.z-forward*cs)
+      const seat=fp&&emerald!=='3d'?-.43:0
+      camera.position.set(p.x+forward*sn+seat*cs,p.altitude+(bonnet?.88:1.23)+p.strut*.42*comfort,p.z-forward*cs+seat*sn)
       camera.rotation.set(p.airPitch*.8,-yaw,(p.bank+p.roll)*.35*comfort,'YXZ')
     }else{
       let length=(close?(portrait?6.2:5.2):portrait?9:7.39)+comfort*((hot?1.18:.59)*push+.23*drive)
@@ -167,6 +170,7 @@ export function makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain
     palms(p,frustum,eco)
     props(g,camera,frustum,eco,reduced)
     tide(g,camera.position,frustum,eco,reduced)
+    boundary(p)
     ground(p,frustum)
     traffic(g,frustum,eco,reduced)
     shuttle(g,eco)

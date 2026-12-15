@@ -56,6 +56,10 @@ City pose revision a5 includes up to four nearby impacts for 160 ms. Guests rece
 
 ![Glassline stores at the start of a city ride](city-street.webp)
 
+### A border of water
+
+Abyss Choir sits inside a rounded pressure barrier. Cyan pylons mark the openings on the main boulevard. The animated wall encloses the reef on all sides. Cross it from any direction to see the caustic light and hear the underwater mix come in over the next 20 metres. The membrane is a single world-space draw that is hidden elsewhere.
+
 ### Looking up
 
 The Pearl Gates mark Glassline, and a lighted shuttle crosses its elevated guideway. Helios Plaza has terraced fountains with stone rims, lanterns and suspended rings. Pedestrian corners blend fabric awnings, illuminated stalls and roadside furniture.
