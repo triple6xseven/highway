@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {ocean} from './ocean.js'
 import {coverageGLSL} from '../visibility.js'
 import {surfaceTiles} from './surface-tiles.js'
 import {size,block,half,district,cell,tiles,heights,bends} from './atlas.js'
@@ -11,14 +12,20 @@ const terrain=`
     return (p+${half}.+${cell*.5})/extent;
   }
 `
-export const environment=coverageGLSL+`
+export const environment=coverageGLSL+ocean+`
   uniform vec4 storm;
   uniform vec3 zenith,haze,accent,marker;
   uniform float clock,submerged,reach,horizonRange,twilight,detail,fullMirror;
   uniform sampler2D rough;
   vec3 fogCity(vec3 c, float range){
     float r=reach*(1.-.44*storm.z);
-    return mix(c,haze,smoothstep(r*.23,r*.91,range)*.85+smoothstep(r*.68,r,range)*.15);
+    vec3 dry=mix(c,haze,smoothstep(r*.23,r*.91,range)*.85+smoothstep(r*.68,r,range)*.15);
+    if(abyss<.001)return dry;
+    vec3 scatter=vec3(.061,.48,.61)+.31*haze;
+    float depth=1.-exp(-.009*max(range-5.,0.));
+    vec3 tinted=c*mix(vec3(1.),vec3(.21,.76,.92),depth);
+    vec3 wet=mix(tinted,mix(scatter,haze,smoothstep(59.,199.,range)),depth);
+    return mix(dry,wet,abyss);
   }
   float line(float d,float w){
     float aa=.001+.62*fwidth(d);
@@ -45,6 +52,8 @@ const vertex=terrain+`
   }
 `
 const fragment=environment+reflection+`
+  uniform vec4 sonar;
+  uniform float choirChord;
   varying vec3 v;
   varying vec2 coord;
   varying float laneShift;
@@ -211,7 +220,16 @@ const fragment=environment+reflection+`
     }
     // Warm lamps use the remaining channel of the existing shadow atlas.
     color+=vec3(1.,.55,.144)*lighting.a*(.175+.4*pools+.16*wet+.25*shine)*(1.+.33*storm.y);
-    if(submerged>.15){
+    if(abyss>.006){
+      float ripple=filteredSun(v);
+      float liquid=texture2D(rough,coord/22.+clock*vec2(.011,-.016)).b;
+      color*=mix(vec3(1.),vec3(.53,.71,.83),abyss);
+      color+=abyss*vec3(.27,.96,1.)*ripple*(.39+.38*liquid)*(1.-.33*road)*(1.-smoothstep(42.,122.,dist));
+      color+=abyss*vec3(.013,.18,.195)*glow*liquid;
+      float echo=abs(distance(v.xz,sonar.xy)-sonar.z);
+      color+=sonar.w*(.44*exp(-echo*1.6)+.14*exp(-echo*.21))*vec3(.32,.98,1.);
+      color+=choirChord*.42*vec3(.85,.21,.76)*(.53+ripple);
+    }else if(submerged>.15){
       float wave=texture2D(rough,coord/40.+vec2(.001,.007)*clock).b;
       float caustic=abs(sin(3.2*wave+.33*coord.x+.5*clock)+cos(.45*coord.y+5.*n.g+.27*clock));
       color+=vec3(.19,.89,1.)*pow(submerged,2.)*(.25*exp(-caustic*6.)+.059*glow);

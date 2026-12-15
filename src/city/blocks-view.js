@@ -115,6 +115,12 @@ const fragment=skyline+`
       float scan=.91+.09*sin(tile.y*104.+clock*3.);
       color*=mix(scan,1.,smoothstep(20.,100.,dist));
     }
+    if(abyss>.01){
+      float pattern=filteredSun(v+vec3(v.y*.44,0.,v.y*.07));
+      color+=abyss*vec3(.18,.79,1.)*pattern*(.3+.44*max(0.,n.y)+.38*rim);
+      color*=mix(vec3(1.),vec3(.61,.8,.97),abyss);
+      color=mix(color,fogCity(color,dist),abyss);
+    }
     bool structure=kind<1.5||kind==4.||kind==5.;
     float cutoff=structure?reach:.88*reach;
     if(dissolve(dist,cutoff*.76,cutoff))discard;

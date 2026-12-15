@@ -3,7 +3,7 @@ import * as T from 'three'
 // One shared surface, ordered from the faint outer aureole to the hanging
 // ribbons, hood and jewels. The parameters encode material coordinates rather
 // than frozen vertex positions so all the parts share the same contraction.
-function medusa() {
+function medusa(far=false) {
   const pos=[], params=[], indices=[]
   function grid(n,m,kind,phase=0,length=0){
     for(let i=0;i<=m;i++){
@@ -18,11 +18,11 @@ function medusa() {
   grid(1,1,0) // dispersed light behind the hood
   for(let i=0;i<24;i++){
     const t=i*Math.PI/12
-    grid(1,20,i%4===0?2:1,t,i%4===0?1.69+.38*Math.cos(3*t):2.19+.57*Math.sin(t*7))
+    grid(1,far?9:20,i%4===0?2:1,t,i%4===0?1.69+.38*Math.cos(3*t):2.19+.57*Math.sin(t*7))
   }
-  grid(80,16,3) // scalloped bell
+  grid(far?40:80,far?8:16,3) // scalloped bell
   grid(1,1,4)   // warm inner halo
-  grid(10,6,5)  // faceted heart
+  grid(10,far?3:6,5)  // faceted heart
   for(let i=0;i<12;i++)grid(1,1,6,i*Math.PI/6,1.3+.64*Math.cos(i*13.8))
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
@@ -247,34 +247,41 @@ export function makeWraiths(scene,u,at){
     transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
     blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor
   })
-  const spirits=new T.InstancedMesh(medusa(),material,12)
-  spirits.frustumCulled=false
-  spirits.instanceMatrix.setUsage(T.DynamicDrawUsage)
-  spirits.renderOrder=-4
-  scene.add(spirits)
+  function school(low){
+    const mesh=new T.InstancedMesh(medusa(low),material,12)
+    mesh.frustumCulled=false
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    mesh.renderOrder=low?-5:-4
+    scene.add(mesh)
+    return mesh
+  }
+  const spirits=school(false),distant=school(true)
+  let near=44
   const dust=apparition(scene,uniforms)
   const anchor=new T.Object3D()
   let time=0
   function place(d,x,h,r,seed){
-    if(d< -6||d>uniforms.farLimit.value+6||spirits.count>=12)return
+    if(d< -6||d>uniforms.farLimit.value+6||spirits.count+distant.count>=12)return
     const a=seed+time*.49
     at(d+.97*Math.sin(a),x+.77*Math.cos(a*.81),anchor.position)
     anchor.position.y+=h+.57*Math.sin(a*1.48)+.09*r*Math.sin(time*(1.46+.128*r)+r*7.451)
     anchor.rotation.set(.16*Math.sin(a),seed+time*.079,.174*Math.cos(a*1.31),'YXZ')
     anchor.scale.setScalar(r)
     anchor.updateMatrix()
-    spirits.setMatrixAt(spirits.count++,anchor.matrix)
+    const pool=d>near+6*r?distant:spirits
+    pool.setMatrixAt(pool.count++,anchor.matrix)
   }
   return function update(player,strength,eco,menu){
     const s=player.s
     time=u.clock.value
-    spirits.visible=dust.visible=strength>.002
+    spirits.visible=distant.visible=dust.visible=strength>.002
     if(!spirits.visible)return
     uniforms.strength.value=strength
     uniforms.farLimit.value=eco?139:186
     uniforms.station.value=s%92
     dust.geometry.setDrawRange(0,eco?87:178)
-    spirits.count=0
+    near=eco?21:44
+    spirits.count=distant.count=0
     if(menu){
       const portrait=u.aspect.value<.94
       place(95,-8,13,4.12,3)
@@ -293,6 +300,7 @@ export function makeWraiths(scene,u,at){
         place(d,x,height,center?4.71:2.32+r*1.42,i*4.76+.15)
       }
     }
-    spirits.instanceMatrix.needsUpdate=true
+    spirits.visible=spirits.instanceMatrix.needsUpdate=spirits.count>0
+    distant.visible=distant.instanceMatrix.needsUpdate=distant.count>0
   }
 }

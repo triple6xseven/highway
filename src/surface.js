@@ -230,6 +230,7 @@ const roadShader=common+coverageGLSL+`
 export function surface(scene,wasm){
   const u={}
   for(const [name,value] of Object.entries({
+    abyss:0,tideTime:0,tideMap:null,
     passRoad:0,plaza:0,wide:0,magic:0,dream:0,finishIn:-200,circuit:0,lapPosition:0,lift:0,detail:0,rough:asphalt(),horizonColor:new T.Vector3(),submerged:0,nitro:0,run:0,resolution:new T.Vector2(),aspect:1,clock:0,horizon:.5,sun:.5,
     fullMirror:1,shadowRange:116,lampOrigin:new T.Vector4(),lampSpread:new T.Vector3(),
     scale:1,distanceM:0,flow:0,tail:new T.Vector3(),dusk:0,direction:1

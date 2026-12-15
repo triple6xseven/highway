@@ -1,5 +1,5 @@
 import {StreetReplay} from '../city/street.js'
-import {activities,wrap,angle} from '../city/atlas.js'
+import {activities,wrap,angle,gates} from '../city/atlas.js'
 import {versions} from '../physics/version.js'
 import {sampleWeather} from '../conditions.js'
 
@@ -238,6 +238,10 @@ export class ReplayTape{
       src[j+7]=c.alive===false?-2:c.lane??-1
     }
     const lips=Math.min(ramps,game.ramps.length)
+    // The open city has no road traffic. Reserve the unused traffic
+    // slots for the latest gate timestamps without extending the tape.
+    if(game.city&&!count)for(let k=0;k<gates.length;k++)
+      src[i+flowStart+k]=game.events?.pulses?.[k]??-100
     if(game.city)src[i+flowStart+95]=game.trafficOffset||0
     src[i+19]=lips
     src[i+20]=game.events?.enabled?1:0
@@ -353,7 +357,8 @@ export class ReplayTape{
     if(g.city){
       g.trafficFlow??={clock:0}
       g.trafficFlow.clock=g.time+mix(data[a+flowStart+95],data[b+flowStart+95],t)
-      g.events??={pulses:new Float32Array(64).fill(-100),focus:()=>null}
+      g.events??={pulses:new Float32Array(gates.length).fill(-100),focus:()=>null}
+      for(let k=0;k<gates.length;k++)g.events.pulses[k]=data[a+18]===0?data[a+flowStart+k]:-100
       g.lastStop=activities[data[a+25]]?.id
       g.events.enabled=!!data[a+20]
       g.events.seeds=data[a+21]

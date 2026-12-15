@@ -1,3 +1,4 @@
+import {oceanDepth} from '../city/atlas.js'
 import {depthAt,magicAt} from '../districts.js'
 import {ReplayTape} from './tape.js'
 import {cameraNames,shots} from './cameras.js'
@@ -197,8 +198,8 @@ export function instantReplay(saved,renderer,invalidate,radio){
     renderer().draw(scene,false,view,cut?0:dt*speed,scene.flow,saved.smooth,scene.abyss,false,false,saved.dashboard)
     if(running){
       const p=scene.player
-      const water=scene.city?Number(scene.district===1):scene.course?0:depthAt(p.s,scene.abyss)
-      const deep=scene.city?Number(scene.district===8):scene.course?0:magicAt(p.s,scene.abyss)
+      const water=scene.city?oceanDepth(p.x,p.z):scene.course?0:depthAt(p.s,scene.abyss)
+      const deep=scene.city?(scene.district===8?1:water):scene.course?0:magicAt(p.s,scene.abyss)
       radio.tick(dt,p,scene.flow,true,water,deep,scene.weather?.rain)
       if(scene.streets?.audio)radio.debris(scene.streets.audio)
     }

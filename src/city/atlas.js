@@ -17,6 +17,11 @@ export const hash=n=>{
   n=Math.imul(n^(n>>>15),0x846ca68b)
   return ((n^(n>>>16))>>>0)/4294967296
 }
+// The same gradual dive controls light absorption, marine life and sound.
+export function oceanDepth(x,z){
+  const u=Math.abs(wrap(x)),v=Math.abs(wrap(z+district))
+  return (1-smooth(112,248,u))*(1-smooth(178,299,v))
+}
 export const distance=(x,z,a,b)=>Math.hypot(wrap(x-a),wrap(z-b))
 export const zones=[
   {name:'Orchid Maze',sub:'Find the three moon seeds under the caps',color:'#dc8bff',sky:0x492484,haze:0xff9ede,land:0x502779,chord:[57,64,69,76]},

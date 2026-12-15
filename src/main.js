@@ -9,7 +9,7 @@ import { activateLesson, judgeLesson, startLesson } from './academy.js'
 import { installAcademy } from './academy-ui.js'
 import { placeGuest } from './open-ride.js'
 import { City } from './city/drive.js'
-import { zones,eventById } from './city/atlas.js'
+import { zones,eventById,oceanDepth } from './city/atlas.js'
 import { installCityMap } from './city/map.js'
 import './city/city.css'
 import { loadDriveProfile,selectHandling,handlingFor } from './drive-profile.js'
@@ -153,6 +153,7 @@ driveStats.setAttribute('aria-hidden','true')
 el('hud').append(driveStats)
 const showGraphics=installGraphics(saved,device,(resize=true)=>{
   if(resize)world?.setQuality(saved.quality)
+  if(!saved.graphics.telemetry)stats.gpu.reset()
   save()
   sync()
 })
@@ -1154,8 +1155,8 @@ function run(dt){
       zone=race.district
       radio.chord(zones[zone].chord,.052,.125)
     }
-    const sea=race.district===1
-    radio.tick(dt,p,0,true,sea?1:0,sea?1:0,race.weather?.rain)
+    const sea=oceanDepth(p.x,p.z)
+    radio.tick(dt,p,0,true,sea,race.district===8?1:sea,race.weather?.rain)
     return
   }
   if(!p.alive){if(!match)finish();return}
@@ -1358,9 +1359,11 @@ function animate(now){
   dirtyFrame=false
   const step=idleTime
   idleTime=0
+  const timed=!driveStats.hidden&&playing()&&stats.gpu.begin(world.renderer)
   const submit=performance.now()
   const menu=showroom||phase==='events'||phase==='settings'||phase==='room'||phase==='academy'||phase==='touge'
   world.draw(race,menu,saved.view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard,meet.studio,rev.car)
+  if(timed)stats.gpu.end()
   if(playing()){
     stats.record(now,performance.now()-submit)
     if(!driveStats.hidden)stats.overlay(now,driveStats,world,race.player,room.ping)
@@ -1384,6 +1387,7 @@ async function start(){
   el('canvas').addEventListener('webglcontextlost',event=>{
     event.preventDefault()
     lost=true
+    stats.gpu.reset()
     if(replay.active)replay.close()
     room.standDown()
     pause()

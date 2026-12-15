@@ -1,3 +1,4 @@
+import {ocean} from './city/ocean.js'
 import { lampAnchor, optics } from './illumination.js'
 import {fadeBatch,put,flush} from './visibility.js'
 import { belowDeck } from './arcade-track.js'
@@ -37,6 +38,7 @@ function bodyMaterial(color, sky) {
       braking: { value: 0 },
       coverage: { value: new THREE.Vector2(0,1) },
       passRoad: sky.passRoad ?? { value: 0 },
+      abyss:sky.abyss??{value:0},tideTime:sky.tideTime??{value:0},tideMap:sky.tideMap??{value:null},
       submerged: sky.submerged ?? { value: 0 },
       distanceM: sky.distanceM ?? { value: 0 },
       detail: sky.detail ?? { value: 0 },
@@ -86,7 +88,7 @@ function bodyMaterial(color, sky) {
         if(finish.w > 2.) coat = vec4(finish.rgb * rimColor, finish.w-2.);
       }
     `,
-    fragmentShader: `
+    fragmentShader: ocean+`
       #include <fog_pars_fragment>
       varying vec4 coat;
       varying vec2 panel;
@@ -146,6 +148,12 @@ function bodyMaterial(color, sky) {
           env=mix(env,vec3(.026,.075,.27)+vec3(.10,.22,.46)*sky+.33*rail,.68);
           env+=vec3(.91,.34,.08)*l*smoothstep(.04,.79,abs(R.x));
           base*=vec3(.76,.80,.97)+vec3(.19,.084,.013)*l;
+        }
+        if(abyss>.01){
+          float shimmer=filteredSun(eye+cameraPosition);
+          vec3 wash=vec3(.16,.76,.98)*shimmer*(.23+.72*max(0.,N.y));
+          base=mix(base,base*vec3(.64,.89,1.04)+wash*(.19+.57*coat.a),abyss);
+          env+=abyss*(.55*wash+vec3(.02,.13,.15)*sky);
         }
         gl_FragColor = vec4(base + coat.a * env * (.31+rim*rim),1.);
         #include <tonemapping_fragment>

@@ -1,9 +1,10 @@
 import * as T from 'three'
-import {district,wrap,region,zones,smooth,clamp} from './atlas.js'
+import {ocean} from './ocean.js'
+import {district,wrap,region,zones,smooth,clamp,oceanDepth} from './atlas.js'
 import {makeWraiths} from '../wraiths.js'
 import {makeFauna} from '../fauna.js'
 
-const dome=`
+const dome=ocean+`
   uniform float clock,submerged,magic;
   uniform vec3 zenith,haze,accent;
   uniform float twilight;
@@ -61,11 +62,29 @@ const dome=`
     float ridge=sin(uv.x*52.)*.011+sin(uv.y*26.)*.026+sin(uv.x*19.)*.038+.039;
     col=mix(col,haze*.69,smoothstep(h-.004,h+.004,ridge)*.73);
     col=mix(haze,col,smoothstep(-.075,.055,ray.y));
+    if(abyss>.002){
+      // Project rays through the underside of a slowly heaving ceiling.
+      float lift=1./max(.067,h+.021);
+      vec2 point=cameraPosition.xz+ray.xz*(39.-min(30.,cameraPosition.y))*lift;
+      vec3 warp=waterPattern(point*.64);
+      float swell=noise(point*.003+vec2(.01,-.007)*tideTime);
+      float membrane=pow(clamp(.7*warp.g+.36*swell+.45*warp.r,0.,1.),2.);
+      float through=smoothstep(.04,.77,h);
+      vec3 water=mix(vec3(.015,.092,.225),vec3(.11,.52,.71),through);
+      water+=vec3(.05,.46,.44)*(.53*swell+.65*membrane);
+      water+=vec3(.23,.71,.87)*membrane*through;
+      float aperture=1.-smoothstep(.067,.18,r);
+      float tide=abyss*smoothstep(.045,.32,h)*(1.-.78*aperture);
+      col=mix(col,water,tide*.88);
+      col+=abyss*vec3(.12,.52,.67)*membrane*through;
+      col+=abyss*vec3(.1,.51,.57)*exp(-17.*abs(r-.175));
+    }
     gl_FragColor=sRGBTransferEOTF(vec4(col,1.));
   }
 `
 
 const rgb=c=>new T.Vector3((c>>16)/255,(c>>8&255)/255,(c&255)/255)
+const waterTint=[.37,1,0,0,0,.21,0,0,.77],moonlight=[0,1,1,0,0,1,1,0,1]
 const colours=zones.map(z=>[rgb(z.sky),rgb(z.haze),rgb(parseInt(z.color.slice(1),16)),rgb(z.land)])
 export function makeAtmosphere(scene,u){
   Object.assign(u,{zenith:{value:new T.Vector3()},haze:{value:new T.Vector3()},accent:{value:new T.Vector3()},
@@ -80,6 +99,7 @@ export function makeAtmosphere(scene,u){
       }`,
     fragmentShader:dome
   }))
+  // Opaque roads and buildings now reject covered sky pixels by depth.
   sky.renderOrder=90
   sky.frustumCulled=false
   scene.add(sky)
@@ -87,8 +107,10 @@ export function makeAtmosphere(scene,u){
   scene.add(shoal)
   // Reuse the sculpted creatures from Moonfall in fixed world space.
   const at=(d,x,to)=>to.set(x*1.52,5,-d)
-  const medusae=makeWraiths(shoal,u,at)
-  const flock=makeFauna(shoal,u,at)
+  const clock={...u,clock:u.tideTime}
+  const medusae=makeWraiths(shoal,clock,at)
+  const flock=makeFauna(shoal,clock,at)
+  const oceanHaze=rgb(0x085d86)
   const diver={s:0,nitro:0,airY:0}
   const blend=[u.zenith.value,u.haze.value,u.accent.value,u.groundTint.value]
   return (p,camera,eco)=>{
@@ -101,10 +123,13 @@ export function makeAtmosphere(scene,u){
       const n=region((col0+i%2)*district,(row0+(i>>1))*district)
       const w=(i%2?fx:1-fx)*(i>1?fz:1-fz)
       for(let j=0;j<blend.length;j++)blend[j].addScaledVector(colours[n][j],w)
-      wet+=w*(n===1?1:n===8?.77:n===0?.37:n===5?.21:0)
-      night+=w*([1,2,5,6,8].includes(n)?1:0)
+      wet+=w*waterTint[n]
+      night+=w*moonlight[n]
     }
+    const depth=u.abyss.value=oceanDepth(p.x,p.z)
     const cloud=u.storm.value
+    u.haze.value.lerp(oceanHaze,depth*.84)
+    wet=Math.max(wet,depth)
     u.zenith.value.multiplyScalar(1-.48*cloud.w)
     u.haze.value.lerp(u.accent.value,.18*cloud.z).multiplyScalar(1-.22*cloud.w)
     u.submerged.value=wet
@@ -115,6 +140,8 @@ export function makeAtmosphere(scene,u){
     shoal.visible=presence>.002
     if(shoal.visible){
       diver.s=655-wrap(p.z+district)
+      diver.nitro=p.nitro||0
+      diver.airY=p.airY||0
       shoal.position.set(p.x-wrap(p.x),0,p.z)
       medusae(diver,presence,eco,false)
       flock(diver,presence*.88,eco,false)

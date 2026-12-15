@@ -5,6 +5,8 @@ import {positionShot} from '../replay/cameras.js'
 import {opacityAt} from '../visibility.js'
 import {makeKeep} from './keep.js'
 import {makeStreetProps} from './street-view.js'
+import {makeTide} from './tide.js'
+import {tideField} from './ocean.js'
 import {makeAtmosphere} from './air.js'
 import {makeMarkers} from './markers.js'
 import {bakeStreetLight} from './ink.js'
@@ -30,13 +32,15 @@ export function cityShell(u){
   const facade=facadeMaterial(u)
   return {scene,sky,ground,markers,facade}
 }
-export function makeCityView(u,lens,camera,cabin,overlay,visibility,palm,rain,shell){
+export function makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell){
   const {scene,sky,ground,markers,facade}=shell
   const brush=bakeStreetLight(u)
+  u.tideMap.value=tideField()
   const keep=makeKeep(scene,u,brush)
   const blocks=makeBlocks(scene,u,brush,facade),jets=makeEffects(scene)
-  const palms=makePalms(scene,u,palm,brush)
+  const palms=makePalms(scene,u,islands.getObjectByName('Palm').geometry,brush)
   const props=makeStreetProps(scene,u,brush)
+  const tide=makeTide(scene,u,islands,brush)
   const space={wrap,angle}
   const skid=makeSkid(scene,null,space)
   const rack=new SteeringPose()
@@ -151,12 +155,14 @@ export function makeCityView(u,lens,camera,cabin,overlay,visibility,palm,rain,sh
     camera.updateMatrixWorld()
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     rain.apply(scene,g,eco,reduced)
+    u.tideTime.value=g.time*(reduced ? .31 : 1)
     sky(p,camera,eco)
     friends(g,dt,eco,reduced)
     blocks(p,eco)
     keep(g,frustum,eco,reduced)
     palms(p,frustum,eco)
     props(g,camera,frustum,eco,reduced)
+    tide(g,camera.position,frustum,eco,reduced)
     ground(p,frustum)
     traffic(g,frustum,eco,reduced)
     markers(g,frustum,eco,reduced)

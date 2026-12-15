@@ -108,7 +108,7 @@ Tap **Settings → Drive → Highway world** or the world name in **Events** to 
 
 Look for the record store and noodle bar on the starting street. In Helios Plaza you can knock over a cafe table, send cans flying from a vending machine or clip a bench. Friends see the same street breaks. **Pause → Replay** marks the moment for slow motion.
 
-The [city map](docs/CITY.md) includes thirteen stops across nine districts. Drive through Drowned Court to ring the seven bells. Run nine gates at Signal East, drift through Asterion, measure a jump, play a chord in Abyss Choir or go through a scanning eye at speed. Open **Map → Records** for local results. The **Flow** tab tracks freestyle city drift lines outside the gates. **Challenges** turns off the markers, judging and result notifications on this device. Your friends can keep playing.
+The [city map](docs/CITY.md) includes sixteen stops across nine districts. Drive through Drowned Court to ring the seven bells. Run nine gates at Signal East, drift through Asterion, measure a jump, play a chord in Abyss Choir or go through a scanning eye at speed. Open **Map → Records** for local results. The **Flow** tab tracks freestyle city drift lines outside the gates. **Challenges** turns off the markers, judging and result notifications on this device. Your friends can keep playing.
 
 ![City map and local radar board](docs/city-guide.webp)
 

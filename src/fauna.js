@@ -193,7 +193,8 @@ export function makeFauna(scene,u,at){
     mesh.setMatrixAt(mesh.count++,dummy.matrix)
   }
   return function update(player,submerged,eco,menu){
-    const t=u.clock.value, dt=Math.min(.1,t-lastTime)
+    const t=u.clock.value, dt=Math.min(.1,Math.max(0,t-lastTime))
+    if(t<lastTime||t-lastTime>.5)scatter=0
     lastTime=t
     whales.visible=shoals.visible=submerged>.05
     if(!whales.visible){scatter=0;return}

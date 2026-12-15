@@ -8,7 +8,7 @@ Tap the district name in the upper left or press **M**. Select one of the nine d
 | Helios Plaza | Go under the orbital radar in either direction. |
 | Signal East | Cross nine alternating openings in order or take the midnight speed trap. |
 | Asterion | Cross either way with 10–72° of slip above 9 m/s. Link the gold arches without a hit. Try the Dawn radar on the parallel road. |
-| Abyss Choir | Play five cyan gates in order to finish the chord. |
+| Abyss Choir | Drive under the reef and play five cyan gates. Clean crossings send light across the seabed. |
 | Mount Lyra | Follow seven lanterns down the pass and land the shrine jump. |
 | Tape Beach | Use the long runway and land cleanly to measure your flight. |
 | Orchid Maze | Find three moon seeds in any order. |
@@ -55,6 +55,12 @@ Ten kinds of breakable furniture occupy 2,447 seeded positions. Each contact tak
 City pose revision a5 includes up to four nearby impacts for 160 ms. Guests receive up to 48 recent breaks on a drop-in. A peer verifies the known object ID, height, speed, proximity to the sender's recent path, age and rate. Each device tracks up to 128 simultaneous breaks. A delayed or missing packet can leave a prop visible on one screen until it returns. The server stores no permanent damage.
 
 ![Glassline stores at the start of a city ride](city-street.webp)
+
+### Routes from the city
+
+**Canyon Pass** on the Mount Lyra map leads into Midnight Touge in solo. Pause and choose **Return to city** to park at the entrance. Eight-lane Highway and other city rooms remain separate.
+
+**Rush Hour** puts the driver on a street with moving cars and trucks. Close passes grant nitro. Contact scatters fragments without stopping the player and resets the close-pass combo. Break effects and temporary vehicle removal are local to the driver.
 
 ### Results
 

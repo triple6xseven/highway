@@ -288,7 +288,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     dash.hidden=true
     visibility.update(dt,plan.eco?'eco':quality,budget.level)
     if(race.city&&!menu){
-      cityView3D??=makeCityView(u,lens,camera,cabin,overlay,visibility,islands.scene.getObjectByName('Palm').geometry,rain,shell??=cityShell(u))
+      cityView3D??=makeCityView(u,lens,camera,cabin,overlay,visibility,islands.scene,rain,shell??=cityShell(u))
       lastView='city'
       visibleTraffic=0
       visibleVehicles=cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,lightFx)
@@ -364,6 +364,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     air=damp(air,p.airY,13,dt)
     u.flow.value=flow
     u.nitro.value=power
+    u.abyss.value=0
     u.submerged.value=wet
     u.horizonColor.value.set(.968-.834*wet,.429-.218*wet,.63-.136*wet).lerp(nightSky,magic)
     scene.fog.color.copy(skyFog).lerp(deepFog,wet).lerp(nightFog,magic)
