@@ -1,3 +1,4 @@
+import { installGamepad } from './gamepad.js'
 import { draft } from './convoy.js'
 import {freePause,idleDrive} from './online-pause.js'
 import { installMeet } from './meet.js'
@@ -112,7 +113,9 @@ const playing=()=>phase==='drive'
 const wheel=new RimInput()
 if(!['left','right','center'].includes(saved.wheelSide))saved.wheelSide=coarse&&!saved.analog?.leftHanded?'right':'left'
 if(!['thumb','touch','wheel'].includes(saved.control))saved.control='thumb'
+let gamepadActive=false
 const choice=()=>{
+  if(gamepadActive)return 'gamepad'
   if(motion||saved.useMotion)return 'motion'
   if(coarse&&saved.control==='thumb'&&!saved.keepThumb&&saved.view==='cockpit')return 'wheel'
   return saved.control
@@ -214,6 +217,26 @@ const spd=el('speed').querySelector('b')
 const streak=el('flow').querySelector('b')
 const fps=el('fps')
 const pcHud=desktop(el('hud'))
+const pollGamepad=installGamepad({
+  driving:()=>playing()&&!cityMap.visible&&!meet.studio&&!replay.active,
+  connected(on){
+    gamepadActive=on
+    pcHud.gamepad(on)
+    input.clear()
+    sync()
+    dirtyFrame=true
+  },
+  action(index){
+    if(index===3)camera()
+    if(index===4&&(race.match?.arcade||race.city))setRear(!race.lookBack)
+    if(index===5)toggleAssist()
+    if(index===8&&race.city)cityMap.open()
+    if(index===9)pause()
+    if(index===12&&race.city)cityMap.open()
+    if(index===13)catchUp()
+    if(index===14)el('meetHorn')?.click()
+  }
+})
 
 function showAssist(on){
   assisted=on
@@ -1235,6 +1258,7 @@ function hud(){
 }
 function animate(now){
   if(lost||document.hidden)return
+  pollGamepad(now)
   const delta=last?Math.max(0,(now-last)/1000):1/60
   const dt=Math.max(.0001,Math.min(.1,delta))
   last=now

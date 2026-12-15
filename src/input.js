@@ -1,3 +1,4 @@
+import { drivingPad } from './gamepad.js'
 import { analogAxis, movePad, normalizeAnalog, startPad, touchRack } from './analog.js'
 
 const clamp=x=>Math.min(1,Math.max(-1,x))
@@ -221,13 +222,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   const state={steer:0,brake:false,boost:false,nitro:false}
   const axes={steer:0,throttle:0,brake:0,handbrake:0,nitro:false}
   function sample(dt,sensitivity=100){
-    // Safari exposes paired Bluetooth controllers after the first button press.
-    // Read the current snapshot each tick so disconnects release every control.
-    const pads=navigator.getGamepads?.()
-    let pad
-    if(pads)for(const candidate of pads){
-      if(candidate?.connected&&candidate.mapping==='standard'){pad=candidate;break}
-    }
+    const pad=drivingPad()
     const stickX=pad?.axes[0]||0
     const padSteer=Math.sign(stickX)*Math.min(1,Math.max(0,(Math.abs(stickX)-.12)/.88))
     const gas=pad?.buttons[7]?.value||0
@@ -236,11 +231,12 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     const handbrake=!!pad?.buttons[2]?.pressed
     const modern=analog()
     let sensorTarget=0
-    if(enabled&&performance.now()-lastReading<800){
+    if(!pad&&enabled&&performance.now()-lastReading<800){
       if(modern&&!Number.isFinite(sensitivity))sensitivity=100
       sensorTarget=modern?clamp(tilt*sensitivity/1950)
         :clamp(Math.sign(tilt)*Math.max(0,Math.abs(tilt)-1.75)*sensitivity/1950)
     }
+    if(pad)filtered=0
     filtered+=(sensorTarget-filtered)*(1-Math.exp(-dt*17))
     const manual=Number(down('right'))-Number(down('left'))
     const rim=wheel?.id!=null?wheel:null

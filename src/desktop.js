@@ -61,7 +61,7 @@ export function desktop(hud){
   const media=matchMedia('(pointer:fine) and (hover:hover) and (min-width:760px)')
   const body=document.documentElement
   const get=id=>document.getElementById(id)
-  let active=false,ready=false
+  let active=false,ready=false,controller=false
   const pad=()=>body.classList.toggle('desktop',active)
   function setup(){
     if(ready)return
@@ -84,16 +84,17 @@ export function desktop(hud){
     pad()
   }
   toggle(media.matches)
-  media.addEventListener('change',()=>toggle(media.matches))
+  media.addEventListener('change',()=>toggle(controller||media.matches))
   // On a hybrid device the last active input determines which controls
   // are presented. Never remove the only visible pedals on a phone.
   window.addEventListener('pointerdown',e=>{
+    if(controller)return
     if(e.pointerType==='touch')toggle(false)
     else if(e.pointerType==='mouse'&&media.matches)toggle(true)
   },{capture:true,passive:true})
   window.addEventListener('keydown',e=>{if(media.matches&&!e.repeat)toggle(true)})
   let shade=''
-  return (race,slide,wide,assisted,accent,quiet)=>{
+  function draw(race,slide,wide,assisted,accent,quiet){
     if(!active)return
     if(accent!==shade){shade=accent;hud.style.setProperty('--aura',accent)}
     const p=race.player
@@ -110,11 +111,23 @@ export function desktop(hud){
     bar(get('boostArc'),cap)
     hud.classList.toggle('atLimit',rpm>red*.94)
     hud.classList.toggle('calm',quiet)
-    if(get('shiftKey').hidden!==classicSlide)get('shiftKey').hidden=classicSlide
+    get('shiftKey').hidden=!controller&&classicSlide
     if(get('lockKey').hidden!==!!race.trial)get('lockKey').hidden=!!race.trial
     txt(get('lockKey').lastElementChild,wide&&!race.handling?'Auto':'Gas lock')
     txt(get('spaceKey').lastElementChild,slide||race.handling?'E-brake':'Brake')
     get('spaceKey').classList.toggle('pressed',(slide||race.handling?p.handbrake:p.brake)>.1)
     get('lockKey').classList.toggle('pressed',assisted)
   }
+  draw.gamepad=on=>{
+    controller=on
+    toggle(on||media.matches)
+    if(!ready)return
+    const keys=get('keyStrip').querySelectorAll('kbd')
+    const labels=on?['LS / R2','□ / L2','✕','R1']:['WASD','Space','Shift','F']
+    keys.forEach((key,i)=>txt(key,labels[i]))
+    get('pause').dataset.key=on?'Options':'Esc'
+    get('switchView').dataset.key=on?'△':'C'
+    get('rear').dataset.key=on?'L1':'R'
+  }
+  return draw
 }

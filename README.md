@@ -274,3 +274,5 @@ Third-party notices cover [Three.js](public/three-license.txt), [Space Grotesk](
 ### Bluetooth controller
 
 Pair a DualShock 4 in iPhone Bluetooth settings, open the game and press a controller button. Use the left stick to steer, R2 to accelerate, L2 to brake, Cross for nitro and Square for handbrake in analog driving modes.
+
+The controller automatically switches the game to the desktop HUD. Use the D-pad or left stick to move through menus, Cross to select, and Circle to go back. In a ride, Triangle switches camera, L1 looks back where available, R1 toggles gas lock, Options pauses, D-pad Up opens the city map, Down catches up to a friend, and Left sounds the car-meet horn. Press R3 to navigate the available on-screen driving controls and press it again to return to driving. Use the iPhone keyboard for text entry.

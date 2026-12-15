@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {coverageGLSL} from '../visibility.js'
-import {chunks} from './blocks.js'
-import {wrap,size,block,half,district,cell,tiles,heights,bends} from './atlas.js'
+import {surfaceTiles} from './surface-tiles.js'
+import {size,block,half,district,cell,tiles,heights,bends} from './atlas.js'
 import {reflection} from '../illumination.js'
 
 const terrain=`
@@ -234,23 +234,6 @@ export function makeGround(scene,u){
   }
   u.heightField=field(heights,tiles)
   u.bendField=field(bends,1)
-  const grid=new T.PlaneGeometry(block,block,block/cell,block/cell).rotateX(-Math.PI*.5)
   const material=new T.ShaderMaterial({uniforms:u,vertexShader:vertex,fragmentShader:fragment})
-  const mesh=new T.InstancedMesh(grid,material,chunks.length)
-  mesh.frustumCulled=false
-  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
-  const matrix=new T.Matrix4(),sphere=new T.Sphere(new T.Vector3(),93)
-  scene.add(mesh)
-  return (p,frustum)=>{
-    mesh.count=0
-    for(const c of chunks){
-      const x=wrap(c.x-p.x),z=wrap(c.z-p.z)
-      if(x*x+z*z>(u.reach.value+sphere.radius)**2)continue
-      sphere.center.set(p.x+x,26,p.z+z)
-      if(frustum.intersectsSphere(sphere)){
-        mesh.setMatrixAt(mesh.count++,matrix.makeTranslation(p.x+x,0,p.z+z))
-      }
-    }
-    mesh.instanceMatrix.needsUpdate=true
-  }
+  return surfaceTiles(scene,material,u)
 }
