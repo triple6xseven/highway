@@ -134,6 +134,14 @@ const fragment=environment+reflection+`
     }
     float tracks=exp(-abs(abs(a-4.9)-.92)*1.6);
     asphalt*=1.-tracks*.13;
+    // A sequence of repaired joints and a recessed gutter break up the
+    // regular asphalt tiles. Use signed metres so it stays stable at speed.
+    float suburb=(1.-yard)*smoothstep(10.3,12.7,max(lane.x,lane.y));
+    float repair=stripe(s+8.,29.,1.4)*stripe(a+.21,2.61,.51);
+    float seams=line(abs(a-9.78),.092);
+    asphalt*=1.-suburb*(.13*repair+.32*seams);
+    asphalt+=suburb*stripe(s-1.4,6.6,.38)*line(a-9.95,.13)*vec3(.39,.28,.23);
+    stone*=1.-suburb*.22*line(a-10.7,.76);
     vec3 color=mix(stone,asphalt,max(yard,road));
     color*=1.-.56*ink.r;
     color+=(vec3(1.,.017,.38)*ink.g+vec3(.024,.63,.94)*ink.b)*(.18+.43*pools+.15*fleck);

@@ -277,8 +277,10 @@ Pair a DualShock 4 in iPhone Bluetooth settings, open the game and press a contr
 
 The controller automatically switches the game to the desktop HUD. Use the D-pad or left stick to move through menus, Cross to select, and Circle to go back. In a ride, Triangle switches camera, L1 looks back where available, R1 toggles gas lock, Options pauses, D-pad Up opens the city map, Down catches up to a friend, and Left sounds the car-meet horn. Press R3 to navigate the available on-screen driving controls and press it again to return to driving. Use the iPhone keyboard for text entry.
 
-Press C, Triangle or the camera button to cycle through Chase, Cockpit 3D, Low bumper, Side tracking, Orbit and Front tracking. Choose a specific angle in Settings → View → Camera. The cockpit has a three-dimensional dashboard and wheel, with live speed, gear, engine and boost readouts.
+Press C, Triangle or the camera button to cycle through Chase, Close chase, Bonnet and Cockpit. Orbit and tracking shots are available in Replay. Choose a specific angle in Settings → View → Camera. Choose Classic, Emerald or 3D interior under Settings → View → Cockpit dashboard.
 
-In the city, select **Helios Plaza → Rush Hour** to join the east boulevard. Cars and trucks travel in both directions. Close, clean passes above 58 km/h build a 6.5-second combo and restore 14–26% nitro. Impacts break the combo. The Pulse Run and stunt approaches have their own clear lanes. LAN and Global city sessions use the host clock for traffic. Refresh every device before pairing.
+In the city, select **Helios Plaza → Rush Hour** to join the east boulevard. Cars and trucks travel in both directions. Close, clean passes above 58 km/h build a 6.5-second combo and restore 14–26% nitro. Driving through traffic breaks the combo and scatters debris without stopping your car. The Pulse Run and stunt approaches have their own clear lanes. LAN and Global city sessions use the host clock for traffic. Refresh every device before pairing.
 
 If a controller starts the game before the browser allows audio, tap **Tap to enable sound** once to resume the engine and radio. The current drive stays open.
+
+In solo city rides, choose **Mount Lyra → Canyon Pass → Enter canyon** to descend Midnight Touge. **Pause → Return to city** brings you back to the pass entrance.

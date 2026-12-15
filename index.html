@@ -209,13 +209,11 @@
             <div class="group" id="camera" role="group" aria-label="Camera">
               <button data-value="chase">Chase</button>
               <button data-value="cockpit">Cockpit 3D</button>
-              <button data-value="road">Low bumper</button>
-              <button data-value="side">Side tracking</button>
-              <button data-value="orbit">Orbit</button>
-              <button data-value="front">Front tracking</button>
+              <button data-value="close">Close chase</button>
+              <button data-value="bonnet">Bonnet</button>
             </div>
             <small>Cockpit dashboard</small>
-            <div class="group" id="dashboard" role="group" aria-label="Cockpit dashboard"><button data-value="classic">Classic</button><button data-value="emerald">Emerald</button></div>
+            <div class="group" id="dashboard" role="group" aria-label="Cockpit dashboard"><button data-value="classic">Classic</button><button data-value="emerald">Emerald</button><button data-value="3d">3D interior</button></div>
             <small>Wheel position</small>
             <div class="group" id="wheelSide" role="group" aria-label="Wheel position"><button data-value="left">Left</button><button data-value="center">Center</button><button data-value="right">Right</button></div>
           </section>
@@ -242,7 +240,7 @@
           <section><small>Garage</small><p>Hold the rev button or W to hear the current engine. Use the side arrows to change cars.</p></section>
         </div>
       </div>
-      <footer hidden id="pauseButtons"><button id="home">Exit run</button><button id="restart" hidden>Restart</button><button id="resume" class="primary">Resume</button></footer>
+      <footer hidden id="pauseButtons"><button id="home">Exit run</button><button id="restart" hidden>Restart</button><button id="returnCity" hidden>Return to city</button><button id="resume" class="primary">Resume</button></footer>
     </section>
     <section class="panel" role="dialog" aria-modal="true" aria-labelledby="resultsTitle" id="results" hidden>
       <small id="cause"></small><h2 id="resultsTitle"></h2>

@@ -1,4 +1,4 @@
-import {rideCameras} from './cabin.js'
+import {drivingView,rideCameras} from './cabin.js'
 import { installGamepad } from './gamepad.js'
 import { draft } from './convoy.js'
 import {freePause,idleDrive} from './online-pause.js'
@@ -111,6 +111,8 @@ for(const [id,title] of Object.entries(channelLabels)){
 }
 radio.setMix(saved.levels)
 const playing=()=>phase==='drive'
+let trafficSound=0,trafficRace=null
+let canyonReturn=null
 const audioGate=document.createElement('button')
 audioGate.id='audioGate'
 audioGate.type='button'
@@ -121,9 +123,11 @@ audioGate.onclick=()=>radio.unlock()
 let audioCheck=0
 function wakeAudio(event){
   if(!event.isTrusted||event.repeat)return
-  if(gamepadActive||radio.ctx&&radio.ctx.state!=='running')radio.unlock()
+  if(!radio.ctx||radio.ctx.state!=='running')radio.unlock()
 }
 window.addEventListener('pointerup',wakeAudio,true)
+window.addEventListener('touchend',wakeAudio,{capture:true,passive:true})
+window.addEventListener('click',wakeAudio,true)
 window.addEventListener('keydown',wakeAudio,true)
 const wheel=new RimInput()
 if(!['left','right','center'].includes(saved.wheelSide))saved.wheelSide=coarse&&!saved.analog?.leftHanded?'right':'left'
@@ -214,7 +218,7 @@ const presence=installPresence(friends,()=>saved.quickMode!=='solo',
 presence.update(phase)
 const showNavigation=navigation(saved,save,presence)
 const linkedSpot=markRide()
-const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,
+const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:travelCity,
   park(){input.clear();setRear(false);showAssist(false)}
 })
 const underwater=()=>race.match?.rules.abyss??race.openLAN?.rules.abyss??saved.abyss
@@ -300,6 +304,7 @@ function applyPhysics(preset){
   sync()
 }
 function cameraControls(){
+  saved.view=drivingView(saved.view)
   const fp=saved.view==='cockpit'&&!race.lookBack
   const mode=control()
   wheel.side=saved.wheelSide
@@ -315,6 +320,7 @@ function cameraControls(){
 }
 function sync(){
   const slide=drift(),wide=arcade(),match=race.match
+  el('returnCity').hidden=!(phase==='pause'&&race.course&&canyonReturn)
   dirtyFrame=true
   sizeControl()
   showAssist(assisted)
@@ -576,6 +582,21 @@ function persist(){
   if(race.match&&!race.match.rules.traffic)return
   if(race.player.s>personal.best){personal.best=race.player.s;save()}
 }
+// The mountain road is an adjacent terrain with its own solver, weather
+// and checkpoints. Keep the parked city game in memory for the return.
+function travelCity(id){
+  if(id!=='canyon'){goSpot(id);return}
+  if(race.match||race.openLAN){
+    goSpot(id)
+    notify('Canyon crossing is solo. Exit the room to take the pass.',3200)
+    return
+  }
+  goSpot(id)
+  canyonReturn=race
+  mountain.descent()
+  begin({slide:true,route:{event:'practice',direction:1,quick:true}})
+  notify('Canyon Pass · Midnight Touge',2300)
+}
 function goSpot(id){
   if(!race.city)return
   race.travel(id,race.match?.seat??0)
@@ -689,6 +710,7 @@ function resume(){
   screenChange('drive')
 }
 function home(){
+  canyonReturn=null
   race=new Race()
   flow=0
   screenChange('menu')
@@ -892,6 +914,17 @@ click('pause',()=>pause())
 click('settings',()=>screenChange('settings'))
 click('close',()=>phase==='pause'?resume():screenChange('menu'))
 click('resume',()=>resume())
+click('returnCity',()=>{
+  if(!canyonReturn||!race.course)return
+  race=canyonReturn
+  canyonReturn=null
+  cityMap.attach(race)
+  clock.reset()
+  lastHits=race.hits
+  lastLanding=race.player.landings
+  lastClose=race.player.closePasses
+  screenChange('drive')
+})
 for(const button of el('camera').children)button.onclick=()=>{
   if(button.dataset.value!==saved.view)camera(button.dataset.value)
 }
@@ -1096,6 +1129,11 @@ function run(dt){
     if(!playing())return
   }
   if(race.city){
+    if(trafficRace!==race){trafficRace=race;trafficSound=0}
+    if(race.trafficFlow.destroyed>trafficSound){
+      trafficSound=race.trafficFlow.destroyed
+      radio.crash(.56)
+    }
     if(race.streets.audio){
       radio.debris(race.streets.audio)
       race.streets.audio=null
@@ -1292,7 +1330,8 @@ function animate(now){
   pollGamepad(now)
   if(now>=audioCheck){
     audioCheck=now+200
-    audioGate.hidden=!(gamepadActive&&(radio.music||radio.sfx)&&radio.ctx&&radio.ctx.state!=='running')
+    const wantsAudio=playing()||phase==='garage'||replay.active
+    audioGate.hidden=!(wantsAudio&&(radio.music||radio.sfx)&&radio.ctx&&radio.ctx.state!=='running')
   }
   const delta=last?Math.max(0,(now-last)/1000):1/60
   const dt=Math.max(.0001,Math.min(.1,delta))
@@ -1321,7 +1360,7 @@ function animate(now){
   idleTime=0
   const submit=performance.now()
   const menu=showroom||phase==='events'||phase==='settings'||phase==='room'||phase==='academy'||phase==='touge'
-  world.draw(race,menu,saved.view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard==='emerald',meet.studio,rev.car)
+  world.draw(race,menu,saved.view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard,meet.studio,rev.car)
   if(playing()){
     stats.record(now,performance.now()-submit)
     if(!driveStats.hidden)stats.overlay(now,driveStats,world,race.player,room.ping)
@@ -1378,7 +1417,7 @@ async function start(){
     tank:race.player.tank,control:control(),variant:saved.variant,tune:{...saved.tunes[saved.variant]},wet:race.course?0:depthAt(race.player.s,underwater()),world:race.course?'Midnight Touge':worldName(worldAt(race.player.s,underwater())),
     meet:!!meet.studio,drafting:!!race.match?.draft&&race.match.linkTime>=.55,convoyAt:Number.isFinite(race.match?.convoy?.roll)?race.match.convoy.roll:null,openLAN:!!race.openLAN,trial:!!race.trial,ghost:!!race.ghost,drivers:race.match?2+(race.match.extras?.length??0):1,
     city:race.city?{x:race.player.x,z:race.player.z,spot:race.lastStop,y:race.player.altitude,region:race.district,jumps:race.player.landings,reverse:race.player.reverse,
-      trafficCombo:race.trafficFlow.combo,closePasses:race.player.closePasses,breaks:race.streets.total,damaged:race.streets.active.size,map:cityMap.visible,enabled:race.events?.enabled,target:race.events?.goal,slalom:race.events?.slalom,
+      trafficDestroyed:race.trafficFlow.destroyed,trafficCombo:race.trafficFlow.combo,closePasses:race.player.closePasses,breaks:race.streets.total,damaged:race.streets.active.size,map:cityMap.visible,enabled:race.events?.enabled,target:race.events?.goal,slalom:race.events?.slalom,
       drift:race.events?.score,line:Math.round(race.line.points),links:race.line.links,exit:race.line.ready,afterglow:race.player.afterglow,discovered:[...cityMap.book.found],flight:cityMap.book.flight,result:race.events?.result}:null,
     arcade:arcade(),assisted,track:saved.track,dashboard:saved.dashboard,lookBack:!!race.lookBack,warps:race.warps??0,skipped:race.skipped??0,controlSize:saved.controlSize,arcadeBest:recordStore(saved,race).arcadeBest,prisms:race.prisms,triples:race.triples,
     course:race.course?{id:race.course.id,direction:race.course.direction,event:race.match?.versus?(race.match.practice?'cruise':'duel'):race.pass?.event,version:race.course.version,section:race.course.section(race.player.s).name,grade:race.course.grade(race.player.s),finished:race.pass?.finished}:null,

@@ -65,11 +65,19 @@ export function makeCityTraffic(scene,u){
     return mesh
   })
   const matrix=new T.Matrix4(),sphere=new T.Sphere()
-  return (g,camera,frustum,eco)=>{
+  const chips=new T.InstancedMesh(new T.IcosahedronGeometry(.27,0),
+    new T.MeshBasicMaterial({color:0xffffff}),60)
+  chips.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  chips.frustumCulled=false
+  scene.add(chips)
+  const pose=new T.Object3D()
+  const flare=new T.Color()
+  return (g,frustum,eco,quiet)=>{
     const time=g.trafficFlow?.clock??g.time,p=g.player
     const range=Math.min(u.reach.value*.84,eco?170:267)
     for(const m of batches)m.count=0
     visitTraffic(p,time,range,(car,z)=>{
+      if(time<(g.trafficFlow?.hiddenUntil?.[car.id]||0))return
       const x=p.x+wrap(car.x-p.x)
       const y=elevation(x,z)
       sphere.center.set(x,y+1,z)
@@ -80,6 +88,27 @@ export function makeCityTraffic(scene,u){
       matrix.makeRotationY(car.speed>0?Math.PI:0).setPosition(x,y,z)
       m.setMatrixAt(m.count++,matrix)
     })
+    chips.count=0
+    if(!quiet)for(const burst of g.trafficFlow?.bursts??[]){
+      const age=time-burst.at
+      if(age<0||age>1.25)continue
+      const x=p.x+wrap(burst.x-p.x),z=p.z+wrap(burst.z-p.z)
+      const fragments=eco?5:10
+      for(let i=0;i<fragments;i++){
+        const a=i*2.399+burst.id
+        const reach=age*(3.1+(i%4)*2)
+        const height=Math.max(.08,.58+age*(4.4+i%4)-4.9*age*age)
+        pose.position.set(x+Math.cos(a)*reach,burst.y+height,z+Math.sin(a)*reach+burst.speed*age*.40)
+        pose.rotation.set(age*9+i,a,age*7)
+        pose.scale.setScalar(Math.max(.02,(1-age/1.25))*(i===0?2.45:.73+(i%4)*.21))
+        pose.updateMatrix()
+        flare.setHex(i===0?0xffdc87:i%3===0?0xeb3978:0xff9b54)
+        chips.setMatrixAt(chips.count,pose.matrix)
+        chips.setColorAt(chips.count++,flare)
+      }
+    }
+    chips.visible=chips.count>0
+    if(chips.visible)chips.instanceMatrix.needsUpdate=chips.instanceColor.needsUpdate=true
     for(const m of batches){
       m.visible=m.count>0
       if(!m.visible)continue

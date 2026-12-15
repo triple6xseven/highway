@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {shopSheet,storefront} from './shopfronts.js'
 import {chunks,obstacles} from './blocks.js'
-import {size,block,wrap,hash,elevation,ramps,rampLevel} from './atlas.js'
+import {size,block,wrap,hash,elevation,hairpin,ramps,rampLevel} from './atlas.js'
 import {environment} from './paving.js'
 import {carved,streetscape,marquee} from './monuments.js'
 import {lightbox,lights} from './nightlife.js'
@@ -151,6 +151,44 @@ export class Geometry {
     return g
   }
 }
+function sidewalk(mesh,tile){
+  // Raised bevels end before every junction. Each segment follows actual
+  // ground elevations, including the crowns and dips of the city grid.
+  if(tile.x< -300&&tile.z>250)return
+  const p=(axis,side,s,d,h)=>{
+    const x=tile.x+(axis?d*side:s)
+    const z=tile.z+(axis?s:d*side)
+    return [x,elevation(x,z)+h,z]
+  }
+  for(const axis of [0,1])for(const side of [-1,1]){
+    for(let i=0;i<8;i++){
+      const a=-47+i*11.75,b=a+11.75
+      const liftA=i===0?.025:.135,liftB=i===7?.025:.135
+      mesh.quad(p(axis,side,a,49.57,.013),p(axis,side,b,49.57,.013),
+        p(axis,side,b,49.38,liftB),p(axis,side,a,49.38,liftA),0x55476b)
+      mesh.quad(p(axis,side,a,49.38,liftA),p(axis,side,b,49.38,liftB),
+        p(axis,side,b,48.55,liftB-.012),p(axis,side,a,48.55,liftA-.012),i%4===0?0x927887:0x735f82)
+      mesh.quad(p(axis,side,a,48.55,liftA-.012),p(axis,side,b,48.55,liftB-.012),
+        p(axis,side,b,44.5,.018),p(axis,side,a,44.5,.018),i%2?0x423652:0x493856,4)
+    }
+  }
+}
+
+function canyonArch(mesh){
+  const z=666,x=-480+hairpin(z),y=elevation(x,z)
+  const stone=0x5b455c,trim=0x9c6e70,light=0xfeb86c
+  for(const side of [-1,1]){
+    const x0=x+side*12.7
+    mesh.box(x0,elevation(x0,z)-.35,z,3.15,8.5,3.7,stone,4)
+    mesh.box(x0,y+6.84,z,3.75,.39,4.35,trim)
+    mesh.box(x0,y+7.25,z,2.52,2.37,2.71,stone,4)
+    mesh.box(x0,y+8.94,z,1.61,.39,1.64,light,2)
+    mesh.glow(x0,y+8.95,z,light,6.6)
+  }
+  mesh.box(x,y+7.61,z,25.9,1.07,1.36,stone,4)
+  mesh.box(x,y+7.4,z,25.2,.089,1.42,light,2)
+  marquee(mesh,x,y+7.38,z+.755,8.62,1.42,6,1)
+}
 function obstacle(m,b){
   if(b.kind==='keep')return
   const {x,y,z,w,d,h,kind,top:t,serial:i}=b
@@ -165,6 +203,26 @@ function obstacle(m,b){
       m.box(x,t+4,z,.3,7,.3,neon,2)
       m.glow(x,t+11,z,neon,5.7)
       const id=b.area===2?[0,1,7,4][i%4]:b.area===5?[2,4,7][i%3]:[3,7,5,3][i%4]
+      // Terraces, recessed window bays and lower masonry alter silhouette
+      // and parallax. Keep the approved window and rooftop stunt apertures.
+      if(kind==='tower'&&h>15){
+        const trim=i%3===0?0xb5a6bf:0x49405f
+        const base=Math.min(h*.18,5.2)
+        m.box(x,y+.9,z,w+.19,base,d+.19,0x302a48,4)
+        for(const side of [-1,1]){
+          const face=z+side*d*.503
+          const bay=side*w*.32
+          for(const row of [y+base+4,y+h*.54,y+h*.77]){
+            if(row+1>t-1)continue
+            m.box(x+bay,row,face,w*.27,.33,1.30,trim)
+            m.box(x+bay,row+.33,face+side*.59,w*.25,.22,.07,neon,2)
+            for(const a of [-1,1])m.box(x+bay+a*w*.105,row-1.6,face,.31,1.61,.62,trim)
+          }
+          m.box(x-side*w*.39,y+base,face,.57,h*.61,.79,trim,4)
+        }
+        m.box(x,t+.4,z,w*.78,1.25,d*.84,0x383052,4)
+        for(const side of [-1,1])m.box(x+side*w*.36,t+1.6,z,w*.07,2.1,d*.39,trim)
+      }
       if(h>40&&i%3!==0){
         const spire=h*(.13+.06*hash(i+233))
         m.box(x,t+3.9,z,w*.36,spire,d*.43,0x231944,1)
@@ -242,6 +300,8 @@ export function makeBlocks(scene,u,brush,mat){
     const mesh=new Geometry()
     mesh.glow=light.glow
     mesh.brush=brush
+    sidewalk(mesh,c)
+    if(c.x===-420&&c.z===660)canyonArch(mesh)
     streetscape(mesh,c)
     for(const b of c.solids){obstacle(mesh,b);storefront(mesh,b)}
     for(const r of ramps)if(r.x>=c.x-block*.5&&r.x<c.x+block*.5&&r.z>=c.z-block*.5&&r.z<c.z+block*.5)jump(mesh,r)

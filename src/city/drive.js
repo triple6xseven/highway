@@ -298,7 +298,7 @@ export class City {
     this.district=region(p.x,p.z)
     const priorHits=this.trafficHits??this.hits
     this.trafficFlow.clock=this.time+this.trafficOffset
-    this.trafficFlow.update(this,x,z,dt,hit)
+    this.trafficFlow.update(this,x,z,dt)
     if(this.hits!==priorHits)this.trafficFlow.combo=0
     this.trafficHits=this.hits
     this.streets.tick(this,dt)

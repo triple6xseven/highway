@@ -27,7 +27,8 @@ import { makeArcadeCity } from './arcade-city.js'
 import { makePrisms } from './prisms.js'
 import { FrameBudget } from './frame-budget.js'
 import {detectDevice,normalizeGraphics,renderPlan} from './graphics.js'
-import {makeCabin,liveShot} from './cabin.js'
+import {makeCabin} from './cabin.js'
+import {createCockpit} from './cockpit.js'
 import { SteeringPose } from './steering-pose.js'
 
 const clamp=T.MathUtils.clamp
@@ -170,7 +171,13 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   }
   const traffic=makeTraffic(scene,u,at,visibility)
   scene.add(...cars,...bots)
-  const cabin=makeCabin(rim)
+  const cabin=makeCabin(rim),classicCabin=createCockpit(dash,rim)
+  function overlay(p,angle,theme,quiet){
+    dash.hidden=theme==='3d'
+    if(dash.hidden)return
+    classicCabin.resize(w,h,Math.min(devicePixelRatio,1.65),quality)
+    classicCabin.draw(angle,p.v*3.6,p.rpm,p.gear,quiet?0:p.roll,quiet?0:p.pitch,theme==='emerald',p)
+  }
   dash.hidden=true
   const rack=new SteeringPose()
   const tmp=new T.Vector3()
@@ -278,9 +285,10 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   let startAngle=0,startFov=0,startX=.5,startHorizon=0,startSun=0,launch=false
   function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null,preview=null){
     if(rim)rim.visible=false
+    dash.hidden=true
     visibility.update(dt,plan.eco?'eco':quality,budget.level)
     if(race.city&&!menu){
-      cityView3D??=makeCityView(u,lens,camera,cabin,visibility,islands.scene.getObjectByName('Palm').geometry,rain,shell??=cityShell(u))
+      cityView3D??=makeCityView(u,lens,camera,cabin,overlay,visibility,islands.scene.getObjectByName('Palm').geometry,rain,shell??=cityShell(u))
       lastView='city'
       visibleTraffic=0
       visibleVehicles=cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,lightFx)
@@ -299,8 +307,9 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     const grade=course?Math.atan(course.grade(s)):arcade?Math.atan((arcadeHeight(s+1)-arcadeHeight(s-1))*.5):0
     const drifting=!menu&&!arcade&&race.bestChain!=null
     const showMeet=arcade&&!race.trial
-    const live=!menu&&!studio&&!lookBack&&!race.cinematic?liveShot(view,race,reduced):null
-    rear=race.cinematic?rearFacing(race):live?rearFacing(live):studio?Math.cos(studio.angle)<0:arcade&&!!match&&lookBack
+    rear=race.cinematic?rearFacing(race):studio?Math.cos(studio.angle)<0:arcade&&!!match&&lookBack
+    const bonnet=!menu&&!studio&&!rear&&view==='bonnet'
+    const close=view==='close'&&!rear
     const fp=!menu&&!studio&&!rear&&view==='cockpit'
     const nextView=race.shot|| (menu?'menu':rear?'rear':view)
     const warped=lastRace===race&&lastWarps!==(race.warps||0)
@@ -385,7 +394,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     }
     ramps(race,menu,wet,rear)
     const flicker=car=>!reduced&&car.invulnerable>0&&Math.cos(car.invulnerable*25)<-.47
-    hero.visible=!fp&&race.shot!=='rear'&&!flicker(p)
+    hero.visible=!fp&&!bonnet&&race.shot!=='rear'&&!flicker(p)
     hero.position.set(p.x,p.airY,0)
     hero.rotation.set(grade+p.airPitch,-p.yaw,0,'YXZ')
     hero.userData.shadow.visible=u.shadowRange.value>0&&p.airY<.1
@@ -471,8 +480,8 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       const zoom=1+(arcade?.047+comfort*elasticity*.082:0)+(drifting?.086+Math.abs(p.slip)*.08:0)+comfort*(elasticity*.137+power*.116+flow*.032-land*.07)
       camera.fov=2*Math.atan(span*(fp?.571:.493)*zoom)*180/Math.PI
       const heave=comfort*(.011*Math.sin(s*.42)+.006*Math.sin(s*.68)+power*.016*Math.sin(s*1.14)+shock*.75+travel*.39)
-      if(fp){
-        camera.position.set(p.x-.28,1.116+heave*.43+p.airY+.38*Math.tan(grade),-.38)
+      if(fp||bonnet){
+        camera.position.set(p.x-(bonnet?0:.28),(bonnet?.86:1.116)+heave*.43+p.airY+.38*Math.tan(grade),bonnet?-1.61:-.38)
         horizon=.432+p.pitch*.51*comfort-.25*p.airPitch*comfort-.013*p.airY
       }else if(rear){
         const depth=portrait?8.7:7.6
@@ -481,7 +490,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
         camera.position.set(lateral,height+arcadeHeight(s+depth)-arcadeHeight(s),-depth)
         horizon=(portrait?.414:.363)-air*.012
       }else{
-        const depth=(portrait?8.97:7.91)+comfort*(power*.58+air*.27)
+        const depth=(close?(portrait?6.1:5.15):portrait?8.97:7.91)+comfort*(power*.58+air*.27)
         const lateral=course?clamp(chaseX-depth*Math.sin(yaw)*.76,-4.18,4.18):drifting?clamp(chaseX-depth*Math.sin(yaw)*.82,-7.12,7.12):arcade?clamp(chaseX-depth*Math.sin(yaw)*.49,-15.1,15.1):chaseX
         camera.position.set(lateral,Math.min(3.84,(arcade?2.79:drifting?2.74:2.35)*span)+heave+air*.94-depth*Math.tan(grade)*.89,depth)
         horizon=(portrait?.428:.399)-air*.012
@@ -531,9 +540,6 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     if(race.cinematic&&race.shot!=='chase'&&race.shot!=='cockpit'){
       positionShot(camera,race,at)
       horizon=targetX=.5
-    }else if(live){
-      positionShot(camera,live,at)
-      horizon=targetX=.5
     }
     u.scale.value=Math.max(portrait ? 1.12:1.31,aspect*(1+Math.abs(.5-u.sun.value)*2.1))
     u.horizon.value=1-horizon-Math.tan(camera.rotation.x)*.5/Math.tan(camera.fov*Math.PI/360)
@@ -542,7 +548,9 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       touge??=makeTouge(mountains,u)
       touge(camera,course,s,eco)
     }else sky(camera,s)
-    lens.draw(scene,camera,0,fp?renderer=>cabin(renderer,p,rack.angle,emerald,w,h,reduced,race.time):undefined)
+    const rush=reduced?0:Math.min(.46,.20*power+.0018*p.v)*(bonnet?1.32:1)
+    lens.draw(scene,camera,rush,fp&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,race.time):undefined)
+    if(fp)overlay(p,rack.angle,emerald,reduced)
   }
   function markers(labels){
     for(let i=0;i<3;i++){

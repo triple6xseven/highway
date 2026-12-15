@@ -1,4 +1,4 @@
-import {elevation,hash,size,wrap,clamp} from './atlas.js'
+import {elevation,hash,size,wrap} from './atlas.js'
 
 // Global, periodic lane schedules. Joining a room mid-ride produces the
 // same vehicles without updating, transmitting or saving a fleet of bots.
@@ -37,22 +37,30 @@ export class TrafficPasses{
   serial=0
   last=new Float64Array(fleet.length).fill(-100)
   clock=0
-  update(game,x,z,dt,hit){
+  bursts=[]
+  destroyed=0
+  hiddenUntil=new Float64Array(fleet.length)
+  update(game,x,z,dt){
     const p=game.player,t=this.clock
     if(t>=this.until)this.combo=0
+    while(this.bursts.length&&t-this.bursts[0].at>1.3)this.bursts.shift()
     const heading=p.azimuth,c=Math.cos(heading),s=Math.sin(heading)
     const halfX=.88*Math.abs(c)+1.88*Math.abs(s)
     const halfZ=1.88*Math.abs(c)+.88*Math.abs(s)
     visitTraffic(p,t,16,(car,at,dz)=>{
+      if(t<this.hiddenUntil[car.id])return
       const dx=wrap(car.x-p.x),ground=elevation(car.x,at)
       if(p.altitude>ground+(car.truck?3.4:1.55)||p.altitude+.9<ground)return
       const clearance=Math.abs(dx)-car.width-halfX
       const overlap=car.length+halfZ-Math.abs(dz)
       if(clearance<0&&overlap>0){
+        // Keep the clean-pass reward separate from breaking traffic.
         this.combo=0
         this.last[car.id]=t
-        if(overlap<-clearance)hit(game,0,dz>0?-1:1,overlap+.012,-dx,car.speed)
-        else hit(game,dx>0?-1:1,0,-clearance+.012,clamp(-dz,-1.7,1.7),car.speed)
+        this.hiddenUntil[car.id]=t+7
+        this.destroyed++
+        if(this.bursts.length===6)this.bursts.shift()
+        this.bursts.push({id:car.id,x:car.x,y:ground,z:at,at:t,speed:car.speed})
         return
       }
       const before=wrap(at-car.speed*dt-z)

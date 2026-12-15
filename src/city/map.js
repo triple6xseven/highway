@@ -176,6 +176,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     text(get('siteTip'),active.enabled?a.help:'Free drive · Challenges are off on this device.')
     text(get('mapHint'),active.enabled?`${book.found.size} / ${activities.length} stops cleared · Go now moves your car to the approach.`:
       'Go now moves only your car. Other drivers can keep playing.')
+    text(get('travelSpot'),a.id==='canyon'?'Enter canyon':'Go now')
     text(get('markSpot'),active.goal===a.id?'Clear guide':'Guide me')
     get('markSpot').hidden=!active.enabled
     get('allowEvents').setAttribute('aria-checked',String(active.enabled))
