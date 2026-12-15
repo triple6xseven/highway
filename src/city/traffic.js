@@ -5,6 +5,7 @@ import {elevation,hash,size,wrap,clamp} from './atlas.js'
 const roads=[-360,-240,-120,240]
 const lanes=[-7,-2.8,2.8,7]
 const fleet=[]
+const corridors=new Map(roads.map(road=>[road,[]]))
 for(const road of roads)for(let l=0;l<lanes.length;l++){
   const lane=lanes[l],dir=lane>0?-1:1
   const count=l===0||l===3?11:13,space=size/count
@@ -13,16 +14,19 @@ for(const road of roads)for(let l=0;l<lanes.length;l++){
     const id=fleet.length
     const truck=(l===0||l===3)&&hash(id*81+29)<.47
     const phase=i*space+hash(id*37+28)*space*.61+(l%2?54:0)+(road===240?14:road*.31)
-    fleet.push({id,x:road+lane,phase,speed,truck,width:truck?1.26:.96,length:truck?5.3:2.08})
+    const car={id,x:road+lane,phase,speed,truck,width:truck?1.26:.96,length:truck?5.3:2.08}
+    fleet.push(car)
+    corridors.get(road).push(car)
   }
 }
 export function visitTraffic(p,time,range,visit){
-  for(const car of fleet){
-    if(Math.abs(wrap(car.x-p.x))>range)continue
-    const z=wrap(car.phase+car.speed*time)
-    const gap=wrap(z-p.z)
-    if(Math.abs(gap)>range)continue
-    visit(car,p.z+gap,gap)
+  for(const [road,cars] of corridors){
+    if(Math.abs(wrap(road-p.x))>range+7)continue
+    for(const car of cars){
+      if(Math.abs(wrap(car.x-p.x))>range)continue
+      const gap=wrap(car.phase+car.speed*time-p.z)
+      if(Math.abs(gap)<=range)visit(car,p.z+gap,gap)
+    }
   }
 }
 

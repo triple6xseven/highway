@@ -41,7 +41,7 @@ export function makeCityView(u,lens,camera,cabin,visibility,palm,rain,shell){
   const space={wrap,angle}
   const skid=makeSkid(scene,null,space)
   const rack=new SteeringPose()
-  const traffic=makeCityTraffic(scene,facade,u)
+  const traffic=makeCityTraffic(scene,u)
   const riders=Array.from({length:3},()=>({rack:new SteeringPose(),cache:[]}))
   function friends(game,dt,eco,reduced){
     for(let i=0;i<riders.length;i++){

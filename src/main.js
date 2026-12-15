@@ -111,6 +111,20 @@ for(const [id,title] of Object.entries(channelLabels)){
 }
 radio.setMix(saved.levels)
 const playing=()=>phase==='drive'
+const audioGate=document.createElement('button')
+audioGate.id='audioGate'
+audioGate.type='button'
+audioGate.textContent='Tap to enable sound'
+audioGate.hidden=true
+document.body.append(audioGate)
+audioGate.onclick=()=>radio.unlock()
+let audioCheck=0
+function wakeAudio(event){
+  if(!event.isTrusted||event.repeat)return
+  if(gamepadActive||radio.ctx&&radio.ctx.state!=='running')radio.unlock()
+}
+window.addEventListener('pointerup',wakeAudio,true)
+window.addEventListener('keydown',wakeAudio,true)
 const wheel=new RimInput()
 if(!['left','right','center'].includes(saved.wheelSide))saved.wheelSide=coarse&&!saved.analog?.leftHanded?'right':'left'
 if(!['thumb','touch','wheel'].includes(saved.control))saved.control='thumb'
@@ -1276,6 +1290,10 @@ function hud(){
 function animate(now){
   if(lost||document.hidden)return
   pollGamepad(now)
+  if(now>=audioCheck){
+    audioCheck=now+200
+    audioGate.hidden=!(gamepadActive&&(radio.music||radio.sfx)&&radio.ctx&&radio.ctx.state!=='running')
+  }
   const delta=last?Math.max(0,(now-last)/1000):1/60
   const dt=Math.max(.0001,Math.min(.1,delta))
   last=now

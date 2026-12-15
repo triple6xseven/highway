@@ -7,6 +7,7 @@ import {frontShare,longitudinalGrip,driftGrip,linePressure} from './adrenaline.j
 export function tire(d,p,setup,road,front,u,v,dt) {
   const load = front?d.frontLoad:d.rearLoad
   const rest = setup.mass*gravity*(front?setup.frontWeight:1-setup.frontWeight)
+  const street=road.citySport&&!road.reverse
   const hot=road.preset==='adrenaline'&&!road.reverse
   const split=hot?frontShare(d,setup):setup.driveFront
   const fraction = front?split:1-split
@@ -33,14 +34,18 @@ export function tire(d,p,setup,road,front,u,v,dt) {
     const scrub=clamp((Math.abs(alpha)-.087)*4.3,0,1)*clamp((Math.abs(u)-2)/8,0,1)
     const before=front?d.frontSlide:d.rearSlide
     const sliding=before+(scrub-before)*(1-Math.exp(-dt*(scrub>before?12:4.7)))
-    recovery-=sliding*(hot ? .043 : front ? .063 : .086)
+    recovery-=sliding*(hot ? .043 : street ? (front?.048:.105) : front ? .063 : .086)
     if(front){d.frontFlex=load>0?response:0;d.frontSlide=sliding}
     else{d.rearFlex=load>0?response:0;d.rearSlide=sliding}
   }
   const contact=load*setup.grip*recovery*clamp(road.grip??1,0,2)*balance*loadFactor*(1-.12*spinning)
   const limit=hot?contact*longitudinalGrip(p,d):contact
   const corner=hot?contact*driftGrip(d,p,setup,front):contact
-  const side = -Math.sin(1.43*Math.atan((front?9.5:10.4)*response))
+  // A wider peak gives Sport a progressive slide while keeping the rear
+  // axle sensitive to trail braking and a lift under lateral load.
+  const stiffness=street?(front?10.3:10.15):(front?9.5:10.4)
+  const shape=street?1.35:1.43
+  const side=-Math.sin(shape*Math.atan(stiffness*response))
   const hand = front?0:hot?linePressure(d,p):p.handbrake
   let torque = d.axleTorque*fraction*(1-hand)*(1-(1-setup.diff)*skew)
   // Limit launch spin without erasing the driver's ability to kick out the rear.

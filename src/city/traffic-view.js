@@ -1,3 +1,4 @@
+import {environment} from './paving.js'
 import * as T from 'three'
 import {Geometry} from './blocks-view.js'
 import {elevation,wrap} from './atlas.js'
@@ -29,7 +30,32 @@ function body(truck,paint){
   return m.finish()
 }
 
-export function makeCityTraffic(scene,material,u){
+export function makeCityTraffic(scene,u){
+  // Traffic uses flat paint and emissive lamps. Skip the storefront,
+  // glass tower, texture atlas and advertising branches of the city shader.
+  const material=new T.ShaderMaterial({uniforms:u,side:T.DoubleSide,
+    vertexShader:`
+      attribute vec4 tint;
+      varying vec3 v,paint;
+      flat varying float lamp;
+      void main(){
+        v=(instanceMatrix*vec4(position,1.)).xyz;
+        paint=tint.rgb/255.;
+        lamp=tint.w;
+        gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
+      }
+    `,fragmentShader:environment+`
+      varying vec3 v,paint;
+      flat varying float lamp;
+      void main(){
+        vec3 n=normalize(cross(dFdx(v),dFdy(v)));
+        float light=lamp>1.5?1.2:.54+.30*n.y+.18*n.z-.12*n.x;
+        vec3 color=paint*light;
+        if(lamp<.5)color+=.07*accent*pow(1.-abs(dot(n,normalize(cameraPosition-v))),3.);
+        gl_FragColor=sRGBTransferEOTF(vec4(fogCity(color,distance(v,cameraPosition)),1.));
+      }
+    `})
+
   const batches=[0xdd735f,0x68b4c7,0xd1a8cd,0x8188b3,0x7f9abb,0xdcae83].map((paint,i)=>{
     const mesh=new T.InstancedMesh(body(i>=4,paint),material,28)
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)

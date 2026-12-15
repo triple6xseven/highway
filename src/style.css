@@ -266,3 +266,17 @@ nav button svg:first-child { width:21px!important }
 #mixBoard label{display:grid;grid-template-columns:92px 1fr 36px;font-size:12px;gap:6px;margin:0;height:39px}
 #mixBoard input{min-width:0;width:100%;margin:0;accent-color:var(--mint)}
 #mixBoard output{font-variant-numeric:tabular-nums;color:#fbe2f7;text-align:right}
+
+#audioGate {
+  position: fixed;
+  z-index: 999;
+  left: 50%;
+  bottom: calc(var(--b, 16px) + 10px);
+  transform: translateX(-50%);
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 1px solid #8dffe6;
+  background: #17102c;
+  color: #b6ffef;
+  border-radius: 12px;
+}

@@ -76,10 +76,11 @@ export function makeAtmosphere(scene,u){
       void main(){
         v=position;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(v,1.);
+        gl_Position.z=gl_Position.w;
       }`,
     fragmentShader:dome
   }))
-  sky.renderOrder=-50
+  sky.renderOrder=90
   sky.frustumCulled=false
   scene.add(sky)
   const shoal=new T.Group()
