@@ -5,7 +5,7 @@ import {environment} from './paving.js'
 
 const pi=Math.PI
 const metal=0x211730,edge=0xb998ce
-const palette={radar:0x5ffef9,seeds:0xff9adc,seals:0xbb7eff,drift:0xffb451,slalom:0x63ffe1,choir:0x37e8ff,lyra:0xff693d}
+const palette={radar:0x5ffef9,seeds:0xff9adc,seals:0xbb7eff,drift:0xffb451,slalom:0x63ffe1,pulse:0xff68ba,choir:0x37e8ff,lyra:0xff693d}
 const light=0xfaffec
 // Thin strips and faceted solids are batched by gate type. Only a small
 // local set of transparent strips receives additive blending.

@@ -61,7 +61,7 @@ const markup=`
     </div>
   </div>
   <section id="cityBook" hidden>
-    <div class="group" id="bookTabs">${boardIds.map(k=>`<button data-kind="${k}">${k==='radar'?'Radar':k==='drift'?'Drift':k==='jump'?'Jump':k==='flow'?'Flow':'Slalom'}</button>`).join('')}</div>
+    <div class="group" id="bookTabs">${boardIds.map(k=>`<button data-kind="${k}">${k==='radar'?'Radar':k==='drift'?'Drift':k==='jump'?'Jump':k==='flow'?'Flow':k==='pulse'?'Pulse':'Slalom'}</button>`).join('')}</div>
     <div class="bookTitle"><b></b><small></small></div>
     <ol id="bookRows"></ol>
     <p id="personalFlight"></p>
@@ -188,7 +188,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     for(const b of bookTabs)b.setAttribute('aria-pressed',String(b.dataset.kind===tab))
     leaderboard(get('bookRows'),book,tab,active.nick,false)
     text(bookTitle.firstElementChild,boards[tab].title+' · '+weatherName(book.mode)+(book.adrenaline?' · Adrenaline':''))
-    text(bookTitle.lastElementChild,tab==='slalom'?'Fastest first':'Highest first')
+    text(bookTitle.lastElementChild,['slalom','pulse'].includes(tab)?'Fastest first':'Highest first')
     text(get('personalFlight'),book.flight?'Your longest flight · '+boards.jump.format(book.flight):'')
   }
   function page(records){
@@ -284,7 +284,8 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
         alignArrow(arrow,p,x,z)
         label=eventById[active.goal].title+' · '+metres(distance(p.x,p.z,x,z))
       }
-      if(active.slalom)message=`${active.slalom}/9 · ${(g.time-active.slalomAt).toFixed(2)} s`
+      if(active.pulse)message=active.pulse+'/10 · '+(g.time-active.pulseAt).toFixed(2)+' s'
+      else if(active.slalom)message=`${active.slalom}/9 · ${(g.time-active.slalomAt).toFixed(2)} s`
       else if(info)message=active.status
       if(flowing){
         const multiple=(1+.25*line.links).toFixed(2).replace(/0$/,'')

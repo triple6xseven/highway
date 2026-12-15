@@ -8,6 +8,7 @@ export const cityScoring=1
 export const cityRecordKey=`highway.city.${cityVersion}.${versions.physics}.${cityScoring}`
 export const boards={
   radar:{title:'Speed traps',min:100,max:5100,format:n=>(n/10).toFixed(1)+' km/h'},
+  pulse:{title:'Pulse Run',min:2200,max:45000,format:n=>(n/1000).toFixed(3)+' s'},
   slalom:{title:'Slalom',min:2550,max:120000,format:n=>(n/1000).toFixed(3)+' s'},
   drift:{title:'Drift gates',min:5,max:30000,format:n=>n.toLocaleString('en-US')+' pts'},
   flow:{title:'Street line',min:85,max:999999,format:n=>n.toLocaleString('en-US')+' pts'},
@@ -78,7 +79,7 @@ export function localBook(storage,fail=()=>{},mode='clear',adrenaline=false){
     },
     rank(kind){
       if(!boardIds.includes(kind))return []
-      return lists[kind].slice().sort((a,b)=>kind==='slalom'?a.value-b.value:b.value-a.value)
+      return lists[kind].slice().sort((a,b)=>(kind==='slalom'||kind==='pulse')?a.value-b.value:b.value-a.value)
     }
   }
 }

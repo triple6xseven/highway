@@ -47,6 +47,7 @@ export class CityChallenges{
   clearLines(){
     this.slalom=this.drift=this.score=this.turn=this.lastDrift=0
     this.slalomAt=0
+    this.pulse=this.pulseAt=0
   }
   toggle(game,on){
     this.enabled=on
@@ -121,11 +122,12 @@ export class CityChallenges{
     if(dx*dx+dz*dz>4){this.reset(game);return}
     if(game.hits!==this.hits){
       this.hits=game.hits
-      if(this.slalom||this.score)this.hint('Impact · Run reset')
+      if(this.pulse||this.slalom||this.score)this.hint('Impact · Run reset')
       this.clearLines()
       this.flightOK=this.glass=false
       this.keep=this.roofs=this.lyra=0
     }
+    if(this.pulse&&t-this.pulseAt>45){this.pulse=0;this.hint('Pulse Run · Out of time')}
     if(this.slalom&&t-this.slalomAt>120){this.slalom=0;this.hint('Slalom · Out of time')}
     if(this.score&&t-this.lastDrift>7)this.bank(game)
     if(p.airborne!==this.inFlight){
@@ -171,7 +173,12 @@ export class CityChallenges{
         this.slalom=0
         this.hint('Missed gate · Retry Slalom')
       }
-      if(!passed||!flat(p)||t-this.touched[g.index]<1.1)continue
+      if(id==='pulse'&&this.pulse>0&&this.pulse===g.order&&dz<0&&!passed){
+        this.pulse=0
+        this.hint('Missed gate · Retry Pulse Run',2.4)
+      }
+      const eligible=id==='pulse'?p.airY<4.2&&!p.reverse&&p.impact<.1:flat(p)
+      if(!passed||!eligible||t-this.touched[g.index]<1.1)continue
       this.touched[g.index]=t
       this.cross(game,g,dz<0?1:-1,t-dt*(1-fraction),offset)
     }
@@ -193,7 +200,22 @@ export class CityChallenges{
   }
   cross(game,g,dir,t,offset){
     const {event:id,order:i}=g,p=game.player
-    if(id==='slalom'){
+    if(id==='pulse'){
+      if(dir<0||p.v<4||(i&&i!==this.pulse))return
+      this.goal=id
+      if(!i)this.pulseAt=t
+      this.pulse=i+1
+      const clean=Math.abs(offset)<g.width*.29
+      p.tank=Math.min(1,p.tank+(clean ? .18 : .09))
+      if(p.tank>=.18)p.empty=false
+      if(this.pulse===gateCount(id)){
+        this.post(game,'pulse',Math.round((t-this.pulseAt)*1000),id)
+        this.pulse=0
+      }else{
+        this.hint(clean?'Clean gate · +18% nitro':'+9% nitro',.85)
+        this.play([scales[i%scales.length]],.081)
+      }
+    }else if(id==='slalom'){
       if(dir<0||p.v<1||(i&&i!==this.slalom))return
       if(!i){this.slalomAt=t;this.slalom=0}
       this.goal=id

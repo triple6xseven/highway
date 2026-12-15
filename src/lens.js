@@ -84,11 +84,12 @@ export function makeLens(renderer){
     lighting.uniforms.texel.value.set(1.7/w,1.7/h)
     material.uniforms.resolution.value.set(1/w,1/h)
   }
-  function draw(scene,view,rush=0){
+  function draw(scene,view,rush=0,interior){
     material.uniforms.rush.value=rush
     renderer.info.reset()
     renderer.setRenderTarget(target)
     renderer.render(scene,view)
+    interior?.(renderer)
     if(material.uniforms.amount.value){
       quad.material=lighting
       renderer.setRenderTarget(bloom)

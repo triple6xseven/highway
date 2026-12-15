@@ -125,6 +125,7 @@ const step=(id,title,zone,x,z,targetX,targetZ,help,card='')=>({
   id,title,zone,x,z,targetX,targetZ,help,card,angle:0
 })
 export const activities=[
+  step('pulse','Pulse Run',4,120,265,120,208,'Chase the pink gates · Clean passes recharge nitro','pulse'),
   step('orbital','Orbital radar',4,0,127,0,-203,'Pass beneath the scanning eye at speed','radar'),
   step('choir','Abyss Choir',1,0,-279,0,-340,'Follow the cyan notes to play the chord'),
   step('glass','Through the glass',5,480,225,480,54,'Aim north · Clear the window at 115–190 km/h'),
@@ -144,6 +145,9 @@ function gate(event,x,z,width=8){
   gates.push({event,x,z,width,index:gates.length,order:gates.filter(g=>g.event===event).length})
 }
 for(const a of activities)if(a.card==='radar')gate(a.id,a.targetX,a.targetZ,14)
+const pulseStations=[208,159,116,75,27,-11,-58,-103,-147,-195]
+const pulseOffsets=[0,-5,4,0,5,-4,4,-5,3,0]
+for(let i=0;i<pulseStations.length;i++)gate('pulse',120+pulseOffsets[i],pulseStations[i],i===0?12:8.6)
 for(let i=0;i<9;i++)gate('slalom',480+(i?i%2?5.7:-5.7:0),-345-41*i,8.9)
 for(let i=0;i<3;i++)gate('drift',-480+[0,6,-6][i],148-118*i,19)
 for(let i=0;i<5;i++)gate('choir',[0,4.7,0,-4.7,0][i],-340-73*i,11)

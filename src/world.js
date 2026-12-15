@@ -27,7 +27,7 @@ import { makeArcadeCity } from './arcade-city.js'
 import { makePrisms } from './prisms.js'
 import { FrameBudget } from './frame-budget.js'
 import {detectDevice,normalizeGraphics,renderPlan} from './graphics.js'
-import { createCockpit } from './cockpit.js'
+import {makeCabin,liveShot} from './cabin.js'
 import { SteeringPose } from './steering-pose.js'
 
 const clamp=T.MathUtils.clamp
@@ -170,7 +170,8 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   }
   const traffic=makeTraffic(scene,u,at,visibility)
   scene.add(...cars,...bots)
-  const cockpit=createCockpit(dash,rim)
+  const cabin=makeCabin(rim)
+  dash.hidden=true
   const rack=new SteeringPose()
   const tmp=new T.Vector3()
   let chaseX=-1.9, yaw=0, tilt=0, elasticity=0
@@ -182,7 +183,6 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     budget.reset(plan.target,(device.tier==='compact'||graphics.saver) ? .68 : .8)
   }
   resetBudget()
-  const dashDpr=()=>plan.eco?Math.min(devicePixelRatio,1.35):devicePixelRatio
   // Reuse a single scene, multisample target and anti-alias pass.
   // Coalesce rapid presets so the driver sees one buffer resize at rest.
   function size(){
@@ -194,7 +194,6 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     lightFx=plan.lowFx||pressure
     lens.resize(width,height,pressure||plan.eco?'eco':quality,pressure&&plan.aa!=='none'?'fxaa':plan.aa)
     u.resolution.value.set(width,height)
-    if(!dash.hidden)cockpit.resize(w,h,dashDpr(),quality)
     u.detail.value=pressure||plan.eco?0:quality==='ultra'?2:quality==='high'||(quality==='auto'&&plan.scale>=1.8)?1:0
     u.fullMirror.value=pressure||plan.simple?0:1
     u.shadowRange.value=plan.shadows==='off'?0:pressure||plan.eco||plan.shadows==='near'?38:116
@@ -212,7 +211,6 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     h=Math.max(1,y)
     aspect=w/h; u.aspect.value=aspect
     camera.aspect=aspect
-    if(!dash.hidden)cockpit.resize(w,h,dashDpr(),quality)
     size()
   }
   function setQuality(q,immediate=false){
@@ -282,10 +280,10 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     if(rim)rim.visible=false
     visibility.update(dt,plan.eco?'eco':quality,budget.level)
     if(race.city&&!menu){
-      cityView3D??=makeCityView(u,lens,camera,cockpit,dash,visibility,islands.scene.getObjectByName('Palm').geometry,rain,shell??=cityShell(u))
+      cityView3D??=makeCityView(u,lens,camera,cabin,visibility,islands.scene.getObjectByName('Palm').geometry,rain,shell??=cityShell(u))
       lastView='city'
       visibleTraffic=0
-      visibleVehicles=cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,lightFx,dashDpr())
+      visibleVehicles=cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,lightFx)
       return
     }
     rain.apply(scene,menu?null:race,lightFx,reduced)
@@ -301,7 +299,8 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     const grade=course?Math.atan(course.grade(s)):arcade?Math.atan((arcadeHeight(s+1)-arcadeHeight(s-1))*.5):0
     const drifting=!menu&&!arcade&&race.bestChain!=null
     const showMeet=arcade&&!race.trial
-    rear=race.cinematic?rearFacing(race):studio?Math.cos(studio.angle)<0:arcade&&!!match&&lookBack
+    const live=!menu&&!studio&&!lookBack&&!race.cinematic?liveShot(view,race,reduced):null
+    rear=race.cinematic?rearFacing(race):live?rearFacing(live):studio?Math.cos(studio.angle)<0:arcade&&!!match&&lookBack
     const fp=!menu&&!studio&&!rear&&view==='cockpit'
     const nextView=race.shot|| (menu?'menu':rear?'rear':view)
     const warped=lastRace===race&&lastWarps!==(race.warps||0)
@@ -532,6 +531,9 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     if(race.cinematic&&race.shot!=='chase'&&race.shot!=='cockpit'){
       positionShot(camera,race,at)
       horizon=targetX=.5
+    }else if(live){
+      positionShot(camera,live,at)
+      horizon=targetX=.5
     }
     u.scale.value=Math.max(portrait ? 1.12:1.31,aspect*(1+Math.abs(.5-u.sun.value)*2.1))
     u.horizon.value=1-horizon-Math.tan(camera.rotation.x)*.5/Math.tan(camera.fov*Math.PI/360)
@@ -540,12 +542,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       touge??=makeTouge(mountains,u)
       touge(camera,course,s,eco)
     }else sky(camera,s)
-    lens.draw(scene,camera)
-    if(fp){
-      if(dash.hidden)cockpit.resize(w,h,dashDpr(),quality)
-      cockpit.draw(rack.angle,p.v*3.6,p.rpm,p.gear,p.roll*comfort,p.pitch*comfort,emerald,p)
-    }
-    dash.hidden=!fp
+    lens.draw(scene,camera,0,fp?renderer=>cabin(renderer,p,rack.angle,emerald,w,h,reduced,race.time):undefined)
   }
   function markers(labels){
     for(let i=0;i<3;i++){

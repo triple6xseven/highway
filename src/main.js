@@ -1,3 +1,4 @@
+import {rideCameras} from './cabin.js'
 import { installGamepad } from './gamepad.js'
 import { draft } from './convoy.js'
 import {freePause,idleDrive} from './online-pause.js'
@@ -788,10 +789,12 @@ function finish(){
   radio.crash()
   screenChange('results')
 }
-function camera(){
+function camera(selection){
   input.changeView()
   setRear(false)
-  saved.view=saved.view==='chase'?'cockpit':'chase'
+  const views=Object.keys(rideCameras)
+  saved.view=typeof selection==='string'&&views.includes(selection)?selection:views[(views.indexOf(saved.view)+1)%views.length]
+  el('switchView').title=rideCameras[saved.view]
   save()
   sync()
 }
@@ -876,7 +879,7 @@ click('settings',()=>screenChange('settings'))
 click('close',()=>phase==='pause'?resume():screenChange('menu'))
 click('resume',()=>resume())
 for(const button of el('camera').children)button.onclick=()=>{
-  if(button.dataset.value!==saved.view)camera()
+  if(button.dataset.value!==saved.view)camera(button.dataset.value)
 }
 click('switchView',camera)
 click('center',()=>{input.recenter();notify('Hold steady. Center reset.')})

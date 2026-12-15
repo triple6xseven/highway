@@ -1,3 +1,4 @@
+import {liveShot} from '../cabin.js'
 import * as T from 'three'
 import {ghostCoverage} from '../online-pause.js'
 import {positionShot} from '../replay/cameras.js'
@@ -29,7 +30,7 @@ export function cityShell(u){
   const facade=facadeMaterial(u)
   return {scene,sky,ground,markers,facade}
 }
-export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm,rain,shell){
+export function makeCityView(u,lens,camera,cabin,visibility,palm,rain,shell){
   const {scene,sky,ground,markers,facade}=shell
   const brush=bakeStreetLight(u)
   const keep=makeKeep(scene,u,brush)
@@ -75,7 +76,7 @@ export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm,rain,she
   }
   const frustum=new T.Frustum(),matrix=new T.Matrix4(),target=new T.Vector3()
   let push=0,drive=0,yaw=0,base=0,last=null,warp=-1,previousView=''
-  return (g,hero,view,w,h,quality,dt,flow,reduced,emerald,eco,dashDpr)=>{
+  return (g,hero,view,w,h,quality,dt,flow,reduced,emerald,eco)=>{
     const p=g.player
     const reset=g!==last||g.warps!==warp||view!==previousView
     last=g;warp=g.warps;previousView=view
@@ -142,6 +143,10 @@ export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm,rain,she
       camera.rotateZ(p.roll*comfort*.34)
     }
     if(g.cinematic)positionShot(camera,g)
+    else if(!g.lookBack){
+      const shot=liveShot(view,g,reduced)
+      if(shot)positionShot(camera,shot)
+    }
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
@@ -156,12 +161,8 @@ export function makeCityView(u,lens,camera,cockpit,dash,visibility,palm,rain,she
     markers(g,frustum,eco,reduced)
     skid(p,dt,u.submerged.value,!reset,eco,reduced)
     jets.update(hero,p,dt,fp||g.shot==='rear',reduced,false,eco,u.submerged.value)
-    lens.draw(scene,camera,eco?0:comfort*(.25*drive+.75*push))
-    if(fp){
-      if(dash.hidden)cockpit.resize(w,h,dashDpr,quality)
-      cockpit.draw(rack.angle,p.v*3.6,p.rpm,p.gear,p.roll*comfort,p.pitch*comfort,emerald,p)
-    }
-    dash.hidden=!fp
+    lens.draw(scene,camera,eco?0:comfort*(.25*drive+.75*push),
+      fp?renderer=>cabin(renderer,p,rack.angle,emerald,w,h,reduced,g.time):undefined)
     let visible=Number(hero.visible)
     for(const rider of riders)if(rider.model?.visible)visible++
     return visible

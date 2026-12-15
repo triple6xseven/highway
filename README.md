@@ -276,3 +276,5 @@ Third-party notices cover [Three.js](public/three-license.txt), [Space Grotesk](
 Pair a DualShock 4 in iPhone Bluetooth settings, open the game and press a controller button. Use the left stick to steer, R2 to accelerate, L2 to brake, Cross for nitro and Square for handbrake in analog driving modes.
 
 The controller automatically switches the game to the desktop HUD. Use the D-pad or left stick to move through menus, Cross to select, and Circle to go back. In a ride, Triangle switches camera, L1 looks back where available, R1 toggles gas lock, Options pauses, D-pad Up opens the city map, Down catches up to a friend, and Left sounds the car-meet horn. Press R3 to navigate the available on-screen driving controls and press it again to return to driving. Use the iPhone keyboard for text entry.
+
+Press C, Triangle or the camera button to cycle through Chase, Cockpit 3D, Low bumper, Side tracking, Orbit and Front tracking. Choose a specific angle in Settings → View → Camera. The cockpit has a three-dimensional dashboard and wheel, with live speed, gear, engine and boost readouts.
