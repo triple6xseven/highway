@@ -23,7 +23,7 @@ test('Arcade uses direct thumb steering and coasts after a release',t=>{
     })
   }
   const p={x:12,vx:0}
-  const input=createInput(()=>true,()=>{},()=>{},()=>p,()=>'thumb',()=>false,()=>true)
+  const input=createInput(()=>true,()=>{},()=>{},()=>p,()=>'thumb',()=>false,()=>true,()=>'classic',{analog:{layout:2,fixedPad:false,pushNitro:true}})
   function pointer(type,x,y){
     hud.dispatchEvent(Object.assign(new Event(type),{pointerId:1,button:0,clientX:x,clientY:y}))
     return input.sample(1/60,100)

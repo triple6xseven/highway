@@ -4,7 +4,7 @@ import { analogAxis, normalizeAnalog } from '../src/analog.js'
 import { createInput } from '../src/input.js'
 
 test('A deep diagonal pulls the handbrake with one thumb and releases into throttle',t=>{
-  const {pointer,read}=controls(t,{drift:true})
+  const {pointer,read}=controls(t,{drift:true,analog:{layout:2,driftPull:true}})
   pointer('down')
   pointer('move',0,80)
   assert.equal(read().handbrake,0)
@@ -29,7 +29,7 @@ test('A deep diagonal pulls the handbrake with one thumb and releases into throt
 })
 
 test('a second push at full gas starts nitro and easing back releases it',t=>{
-  const {pointer,read}=controls(t)
+  const {pointer,read}=controls(t,{analog:{layout:2,pushNitro:true}})
   pointer('down')
   pointer('move',6,-59)
   assert.equal(read().nitro,false)
@@ -118,7 +118,7 @@ test('dead zone has hysteresis and sensitivity preserves full travel and symmetr
 })
 
 for (const preset of ['sport','pro']) {
-  test(preset+' keeps diagonal control, reverses past saturation and coasts on release', t => {
+  test(preset+' keeps its origin past saturation, reverses across center and coasts on release', t => {
     const {pointer,read} = controls(t,{preset})
     for (const hz of [30,60,90,120]) {
       pointer('down')
@@ -130,6 +130,11 @@ for (const preset of ['sport','pro']) {
       pointer('move',180,-180)
       assert.deepEqual(read(hz),{...neutral,steer:1,throttle:1})
       pointer('move',50,-60)
+      const returning=read(hz)
+      assert(returning.steer>0&&returning.steer<1&&returning.throttle===1&&!returning.nitro&&!returning.brake)
+      pointer('move',0,0)
+      assert.deepEqual(read(hz),neutral)
+      pointer('move',-80,80)
       assert.deepEqual(read(hz),{...neutral,steer:-1,brake:1})
       pointer('up',50,-60)
       assert.deepEqual(read(hz),neutral)
@@ -206,12 +211,25 @@ test('motion recenters and filters equivalent tilt intervals at different frame 
   await input.motion(false)
 })
 
-test('Classic keeps its legacy keys and thresholds even at 400%', t => {
-  const {key,read,pointer} = controls(t,{preset:'classic',size:400,analog:{fixedPad:true}})
+test('Classic retains explicit boost gestures and legacy keys at 400%', t => {
+  const {key,read,pointer} = controls(t,{preset:'classic',size:400,analog:{layout:2,fixedPad:true,pushNitro:true}})
   pointer('down')
   pointer('move',60,-44)
   assert.deepEqual(read(),{steer:1,boost:true,brake:false,nitro:true})
   pointer('up',60,-44)
   key('Space')
   assert.deepEqual(read(),{steer:0,boost:false,brake:true,nitro:false})
+})
+
+test('Old default gestures migrate once and overshoot cannot change pedals',t=>{
+  const {pointer,read}=controls(t,{drift:true,analog:{fixedPad:false,pushNitro:true,driftPull:true}})
+  pointer('down')
+  for(const [x,y] of [[0,-60],[110,-160],[-95,-210],[25,-48]]){
+    pointer('move',x,y)
+    const a=read()
+    assert.ok(a.throttle>.75&&!a.nitro&&!a.brake&&!a.handbrake)
+  }
+  pointer('move',85,120)
+  assert.equal(read().brake,1)
+  assert.equal(read().handbrake,0)
 })

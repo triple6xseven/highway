@@ -238,9 +238,9 @@ function dashboard(c, halfWidth, bottom, columnX, columnY) {
 // Input feedback lives on the column. Render only while the driver is
 // touching it, above the leather and outside the rotating spokes.
 function rimFeedback(c,touch,player){
-  const braking=touch.pedal<-.025
+  const braking=touch.feedback<-.025
   const tank=Math.max(0,Math.min(1,player?.tank??1))
-  const boost=touch.burn&&tank>0
+  const boost=touch.boosting&&tank>0
   const colour=braking?'#ff7b96':boost?'#ff8edb':'#75ffef'
   const start=-Math.PI*.73,arc=Math.PI*.46
   const stroke=(r,w,f,color)=>{
@@ -255,10 +255,9 @@ function rimFeedback(c,touch,player){
   c.lineCap='round'
   stroke(208,17,1,'#0b0925db')
   stroke(208,6,1,'#756280')
-  stroke(208,6,Math.abs(touch.pedal),colour)
+  stroke(208,6,Math.abs(touch.feedback),colour)
   if(!braking){
     stroke(219,4,tank,'#ffb0dd')
-    stroke(219,7,touch.push,'#fff7fb')
   }
   c.fillStyle='#0a0a23ee'
   c.beginPath()
@@ -268,7 +267,7 @@ function rimFeedback(c,touch,player){
   c.textBaseline='middle'
   c.font='800 21px "Space Grotesk",sans-serif'
   c.fillStyle=colour
-  c.fillText(touch.handbrake>.15?'E-BRAKE':braking?'BRAKE':touch.burn?(tank>0?'NITRO':'EMPTY'):touch.pedal>.08?(touch.push>.22?'↑ NITRO':'GAS'):'COAST',0,-214)
+  c.fillText(touch.sliding?'E-BRAKE':braking?'BRAKE':touch.boosting?(tank>0?'NITRO':'EMPTY'):touch.feedback>.08?'GAS':'COAST',0,-214)
   c.restore()
 }
 

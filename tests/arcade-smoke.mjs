@@ -51,9 +51,11 @@ try{
   await page.setViewportSize({width:896,height:414})
   await page.waitForTimeout(400)
   await shot('start')
-  await page.mouse.move(612,317)
+  const boostButton=await page.locator('#nitro').boundingBox()
+  const boostX=boostButton.x+boostButton.width/2,boostY=boostButton.y+boostButton.height/2
+  await page.mouse.move(boostX,boostY)
   await page.mouse.down()
-  await page.mouse.move(612,251)
+  await page.mouse.move(boostX,boostY-72)
   await page.waitForFunction(()=>highwayReport().nitro>.5 && highwayReport().metres>40)
   await shot('approach')
   await page.waitForFunction(()=>highwayReport().jumps>=1)

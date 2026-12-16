@@ -6,17 +6,17 @@ Quick LAN Highway and city rides use personal handling. Custom rooms and officia
 
 ## Wheel
 
-In **Wheel** the cockpit reports the projected rim in CSS pixels. A pointer captures that ellipse at first contact. The input adapter unwraps successive polar angles, ignores rotation inside the hub and rebases immediately at either lock. A 68° arc gives full steering. Walking the finger inward changes throttle to coast and then braking. Push 14–24 CSS pixels beyond the rim to activate nitro, depending on screen size. The arc above the wheel shows pedal input, nitro travel and remaining charge. Bring the finger back to the rim to release boost. The first touch can never activate it. A deep inward pull with steering uses the existing drift handbrake option. Pointer loss, blur, camera changes and resizing clear the gesture.
+In **Wheel** the cockpit reports the projected rim in CSS pixels. A pointer captures that ellipse at first contact. The input adapter unwraps successive polar angles, ignores rotation inside the hub and rebases immediately at either lock. An 85° arc gives full steering. Grip throttle is constant regardless of radius. Brake, E-brake and nitro have dedicated buttons. Disable grip throttle for separate pedals. Pointer loss, blur, camera changes and resizing clear the gesture.
 
 One pointer controls the visible column directly. The front tyres continue to obey the selected car, speed sensitivity and countersteer settings. On release the wheel blends back to the physical rack over 180 ms. The two sides and Center apply to both dashboards. Narrow screens put the rim below the instruments. The four small analog dials show throttle, brake, slip and nitro. The explicit Wheel setting restores Thumb in chase view. A separate Thumb selection retains the pad in cockpit view.
 
-Start a drag anywhere clear of a button. In Sport and Pro, move sideways to steer, up to feed in throttle and down to brake. Diagonal movement controls both axes independently. At the end of travel the neutral point follows your finger, so moving back immediately starts to unwind the steering. Lift to coast. Gas lock keeps the throttle open until you brake or use the handbrake.
+Start a drag anywhere clear of a button. In Sport and Pro, move sideways to steer, up to feed in throttle and down to brake. Diagonal movement controls both axes independently. The center stays fixed until release. Returning from full throttle to center coasts. Lift to coast. Gas lock keeps the throttle open until you brake or use the handbrake.
 
 ## Thumb and separate pedals
 
-At full throttle, push another 22 CSS pixels upward to use nitro. Ease back or lift to stop. A single extreme position still gives ordinary full throttle. Disable the second push under Advanced driving or start a steering drag from Nitro. A second finger can also hold the separate control. Hold E-brake to release rear grip. Slide upward while holding a pedal button to ease off. Full release takes 60 CSS pixels.
+With optional Push for nitro enabled, at full throttle push another 22 CSS pixels upward to use nitro. Ease back or lift to stop. A single extreme position still gives ordinary full throttle. Disable the second push under Advanced driving or start a steering drag from Nitro. A second finger can also hold the separate control. Hold E-brake to release rear grip. Slide upward while holding a pedal button to ease off. Full release takes 60 CSS pixels.
 
-Classic retains lane targeting in Race, the original gas and nitro thresholds in Free Roam and the downward handbrake gesture in Drift.
+Classic retains lane targeting in Race, gas and optional push nitro thresholds in Free Roam and the optional downward handbrake gesture in Drift.
 
 Swipe **up** at least 42 CSS pixels on the dedicated Gas lock or Auto switch to engage. Tap to disengage. The Gas pedal can never engage it. Releasing the last touch, losing capture or switching away clears momentary input. Driving controls suppress native selection and callouts. Text entry and photo sharing keep their system menus.
 

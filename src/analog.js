@@ -14,7 +14,12 @@ const ranges = {
 }
 
 export function normalizeAnalog(value) {
-  const clean = {leftHanded:value?.leftHanded === true, fixedPad:value?.fixedPad === true, driftPull:value?.driftPull !== false, pushNitro:value?.pushNitro!==false}
+  // Old saves enabled overtravel gestures implicitly. Migrate once.
+  const current=value?.layout===2
+  const clean = {layout:2,leftHanded:value?.leftHanded===true,
+    fixedPad:current?value.fixedPad!==false:value?.fixedPad==null||typeof value.fixedPad==='boolean',
+    gripGas:value?.gripGas!==false,
+    driftPull:current&&value.driftPull===true,pushNitro:current&&value.pushNitro===true}
   for (const [key, [,min,max,,fallback]] of Object.entries(ranges)) {
     const n = value?.[key]
     clean[key] = Number.isFinite(n) ? Math.min(max/100, Math.max(min/100, n)) : fallback/100
@@ -44,12 +49,12 @@ export function touchRack(raw,previous,car,steady,dt){
   const amount=speed*steady*(1-.9*catchSlide)
   if(!amount)return raw
   const magnitude=Math.abs(raw)
-  const target=raw*(1-amount*.63*(1-magnitude*magnitude))
+  const target=raw*(1-amount*(.68-.45*magnitude*magnitude))
   // Cross centre immediately on a reversal. Never continue steering the
   // wrong way while a driver is trying to catch the back of the car.
   const start=raw*previous>0?previous:0
   if(Math.abs(target)<Math.abs(start))return target
-  return target+(start-target)*Math.exp(-Math.max(.001,dt)/(.065*amount))
+  return target+(start-target)*Math.exp(-Math.max(.001,dt)/(.105*amount))
 }
 
 export function startPad(drag, saved, guide) {
@@ -74,19 +79,17 @@ export function movePad(drag, x, y, options, stick, drift=false) {
   const dx = Math.max(-1, Math.min(1, (x-drag.x) / drag.rangeX))
   const pull = drift && options.driftPull && !drag.burn
   const up = Math.max(pull?-1.28:-1, Math.min(1, (drag.y-y) / drag.rangeY))
-  // Slide the saturated axis under the finger so reversing never needs a fresh touch.
-  drag.x = x - dx * drag.rangeX
-  drag.y = y + up * drag.rangeY
+  // Keep the grab origin for the entire contact, even past full travel.
   drag.steer = analogAxis(dx, drag.steer, options.deadZone, options.steerSensitivity, options.steerCurve)
   // The extra travel beyond full service braking blends into the handbrake.
   // Leave straight stops alone and keep the slide active while countersteering.
   if(pull && up<=-1.04 && Math.abs(drag.steer)>.12)drag.pulled=true
   if(!pull || up>-.94)drag.pulled=false
   drag.handbrake=drag.pulled?Math.min(1,Math.max(0,(-up-.94)/.32)):0
-  drag.pedal = analogAxis(Math.max(-1,up), drag.pedal, options.deadZone, up > 0 ? options.throttleSensitivity : options.brakeSensitivity)*(1-drag.handbrake)
+  drag.pedal = analogAxis(Math.max(-1,up), drag.pedal, Math.max(options.deadZone,.14), up > 0 ? options.throttleSensitivity : options.brakeSensitivity)*(1-drag.handbrake)
   // A full diagonal stroke by itself means full gas. A second push
   // beyond that point is deliberate boost. Ease back to return to gas.
-  if(!options.pushNitro||drag.burn||up<.91){
+  if(!options.pushNitro||drag.burn||up<.91||drag.nitro&&y>drag.boostY-15){
     drag.boostY=undefined
     drag.nitro=false
   }else if(up>=.99){
@@ -96,8 +99,6 @@ export function movePad(drag, x, y, options, stick, drift=false) {
   stick.classList.toggle('canBoost',drag.boostY!==undefined&&!drag.nitro)
   stick.classList.toggle('boosting',!!(drag.nitro||drag.burn))
   stick.classList.toggle('pulled',drag.handbrake>.12)
-  stick.style.setProperty('--originX', drag.x + 'px')
-  stick.style.setProperty('--originY', drag.y + 'px')
   stick.style.setProperty('--dx', dx * drag.rangeX * .55 + 'px')
   stick.style.setProperty('--dy', -up * drag.rangeY * .6 + 'px')
   stick.classList.toggle('hot', !!(drag.burn || drag.nitro || drag.pedal < 0))
@@ -116,7 +117,7 @@ export function installAnalog(saved, save) {
   }
   panel.innerHTML = `
     <summary>Advanced driving</summary>
-    <small>Sport &amp; Pro · Response</small>
+    <div id="responseSettings"><small>Steering response</small>
     ${slider('steerSensitivity')}${slider('throttleSensitivity')}${slider('brakeSensitivity')}
     ${slider('steerCurve')}${slider('deadZone')}${slider('steady')}
     <p>Steady touch softens quick thumb and wheel movements at speed. Set it to 0% for raw steering.</p>
@@ -124,10 +125,12 @@ export function installAnalog(saved, save) {
     <small>Steering assists</small>
     ${slider('speedAssist')}${slider('counterAssist')}${slider('lockAssist')}
     <p>100% keeps the preset’s assistance. Reduce it to take more control.</p>
-    <small>Thumb layout</small>
+    </div><small>Thumb layout</small>
     <div class="switches"><button id="leftHanded">Left hand</button><button id="fixedPad">Pin pad</button></div>
     <div class="switches"><button id="driftPull">Pull for E-brake</button><button id="pushNitro">Push for nitro</button></div>
-    <p>In Drift or City, steer and pull past full brake to slide. At full gas, push up a little farther for nitro. Ease back to release.</p>
+    <p>Extra gestures are optional. Push beyond full gas for nitro or pull past full brake while turning for E-brake in Drift and City.</p>
+    <div class="switches"><button id="gripGas">Wheel · Hold rim for gas</button></div>
+    <p>Turn this off to use a separate gas pedal. The wheel never triggers brake or nitro.</p>
     <div id="padPosition">
       ${slider('padX')}${slider('padY')}
       <p>Touch inside the pad to start off-center. Touch elsewhere to start at neutral.</p>
@@ -146,6 +149,7 @@ export function installAnalog(saved, save) {
     panel.querySelector('#padPosition').hidden = !options.fixedPad
     hud.classList.toggle('leftHanded', options.leftHanded)
     hud.classList.toggle('fixedPad', options.fixedPad)
+    hud.classList.toggle('gripGas', options.gripGas)
     hud.style.setProperty('--padX', options.padX*100 + 'vw')
     hud.style.setProperty('--padY', options.padY*100 + 'vh')
   }

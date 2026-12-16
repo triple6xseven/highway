@@ -310,11 +310,12 @@ function cameraControls(){
   const fp=saved.view==='cockpit'&&!race.lookBack
   const mode=control()
   wheel.side=saved.wheelSide
-  wheel.enabled=fp&&(mode==='thumb'||mode==='wheel')
-  wheel.clean=mode==='wheel'
+  wheel.enabled=fp&&mode==='wheel'
   el('hud').classList.toggle('cockpit',fp)
   el('hud').dataset.control=mode
-  el('arrows').hidden=el('pedals').hidden=mode==='thumb'||mode==='wheel'
+  el('hud').dataset.rimSide=wheel.side
+  el('arrows').hidden=mode==='thumb'||mode==='wheel'
+  el('pedals').hidden=mode==='thumb'
   el('thumbGuide').hidden=mode!=='thumb'||fp
   el('wheelGuide').hidden=choice()!=='wheel'
   el('padLabel').hidden=choice()!=='thumb'
@@ -354,7 +355,7 @@ function sync(){
   const note=ranking?(race.mixed?' Records off for this run.':' Changing style turns records off for this run.'):
     shared?' Stock car setup.':policy?' Only your car changes.':''
   text(el('handlingInfo'),info[prefs]+note)
-  el('analogSettings').hidden=prefs==='classic'
+  el('responseSettings').hidden=prefs==='classic'
   hud.classList.toggle('analog',analog)
   el('handbrake').hidden=!analog
   hud.classList.toggle('slide',slide)
@@ -375,8 +376,8 @@ function sync(){
   text(el('distance').previousElementSibling,slide?'Score':'Distance')
   text(el('rank').previousElementSibling,slide?'Lap':wide?'Score':match?'Goal':'Place')
   text(el('flow').querySelector('span'),slide?'Drift':wide?'Chain':'Flow')
-  text(el('thumbGuide').firstElementChild,slide||wide?'↑ Gas':'↑ Nitro')
-  text(el('thumbGuide').lastElementChild,slide&&!analog?'↓ E-brake':'↓ Brake')
+  text(el('thumbGuide').firstElementChild,slide||wide||!saved.analog.pushNitro?'↑ Gas':'↑ Nitro')
+  text(el('thumbGuide').lastElementChild,slide&&!analog&&saved.analog.driftPull?'↓ E-brake':'↓ Brake')
   text(el('nitro').querySelector('strong'),slide&&!analog?'E-brake':'Nitro')
   el('nitro').setAttribute('aria-label',slide&&!analog?'Hold handbrake':'Hold for nitro')
   text(el('home'),race.pass?'Touge':race.lesson?'Lessons':race.openLAN&&!match?'End ride':match||race.trial?'Lobby':'Save & exit')
@@ -428,10 +429,10 @@ function sync(){
   driveStats.hidden=!saved.graphics.telemetry||!playing()
   fps.hidden=!saved.meter||!playing()||!driveStats.hidden
   const guide=control()==='motion'?'Tilt to steer. Hold Nitro to boost. Tap Recenter to reset tilt.':
-    control()==='thumb'?'Drag anywhere to steer. Slide up for gas, higher for nitro, down to brake. Lift to settle into the nearest lane.':
+    control()==='thumb'?'Drag anywhere to steer. Hold Nitro to boost. Slide up for gas, down to brake. Lift to settle into the nearest lane.':
     'Hold arrows to steer, Gas to accelerate or Brake to slow down. Hold Nitro to boost.'
   const slideHelp=control()==='thumb'?'Drag to steer, up for gas, slightly down to brake, further down for the handbrake.':'Tilt or hold arrows to steer. Hold Gas and tap E-brake to slide.'
-  const arcadeHelp=control()==='thumb'?'Slide up for gas, higher for nitro, down to stop. Drag sideways to steer. Lift to coast.':'Steer with arrows or tilt. Hold Gas to drive, Brake to stop.'
+  const arcadeHelp=control()==='thumb'?'Hold Nitro to boost. Slide up for gas, down to stop. Drag sideways to steer. Lift to coast.':'Steer with arrows or tilt. Hold Gas to drive, Brake to stop.'
   text(el('guide'),(slide?slideHelp:wide?arcadeHelp:guide)+(wide?'':' Gas lock holds the throttle until you brake.')+
     (coarse?'':' WASD or arrows · '+(slide?'Space, N or Shift for handbrake':'Shift or N for nitro · Space to brake')+' · F for '+(wide?'Auto':'gas lock')+' · C for camera · Esc to pause · Enter to race.'))
   if(prefs!=='classic'){
@@ -467,7 +468,7 @@ function sync(){
     text(el('thumbGuide').firstElementChild,'↑ Gas')
   }
   const handbrakeOnly=slide&&!analog
-  text(el('wheelGuide'),'Hold the rim for gas. Turn to steer and pull in to brake.'+(handbrakeOnly?' Pull to the hub while turning for E-brake.':' Push slightly beyond the rim for nitro. Return to the rim to stop boosting.')+' Lift to '+(analog||wide?'coast':'release')+'. Chase view uses Thumb.')
+  text(el('wheelGuide'),(saved.analog.gripGas?'Hold the rim for gas. Lift to release.':'Hold Gas to accelerate.')+' Turn the rim to steer. Use the separate Brake and '+(handbrakeOnly?'E-brake':'Nitro')+' buttons. Chase view uses Thumb.')
   if(choice()==='wheel')text(el('guide'),el('wheelGuide').textContent)
   else if(coarse&&!race.trial){
     if(analog&&control()==='thumb'&&saved.analog.pushNitro)text(el('guide'),el('guide').textContent+' At full gas, push farther up for nitro.')

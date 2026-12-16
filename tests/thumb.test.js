@@ -31,6 +31,7 @@ function thumb(t, player) {
     closest: () => null, setPointerCapture() {}
   })
   const pad = {
+    getBoundingClientRect:()=>({width:0,height:0}),
     classList: { toggle() {}, remove() {} },
     style: { setProperty() {} }
   }
@@ -47,7 +48,7 @@ function thumb(t, player) {
       else delete globalThis[name]
     })
   }
-  const input = createInput(() => true, () => {}, () => {}, player, () => 'thumb')
+  const input = createInput(() => true, () => {}, () => {}, player, () => 'thumb', undefined, undefined, undefined, {analog:{layout:2,pushNitro:true}})
   function pointer(type, dx, dy = 0, pointerId = 1) {
     hud.dispatchEvent(Object.assign(new Event(type), {
       pointerId, button: 0, clientX: 180 + dx, clientY: 340 + dy

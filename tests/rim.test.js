@@ -5,7 +5,7 @@ import {RimInput} from '../src/rim-input.js'
 
 test('A rim grip crosses nine o’clock, ignores bounce and releases without leaving a pedal on',()=>{
   const wheel=new RimInput(),opts=normalizeAnalog()
-  wheel.enabled=wheel.clean=true
+  wheel.enabled=true
   wheel.project(135,366,104,89,false,0)
   assert.equal(wheel.begin(1,10,5,opts,false),false)
   assert.ok(wheel.begin(5,31,375,opts,false))
@@ -14,16 +14,30 @@ test('A rim grip crosses nine o’clock, ignores bounce and releases without lea
   wheel.move(5,31,357,opts,false)
   assert.ok(Math.abs(wheel.angle-2*Math.atan2(9,89))<1e-8&&wheel.steer>0)
   wheel.move(5,135,234,opts,false)
-  assert.ok(wheel.burn)
+  assert.ok(!wheel.report().nitro&&wheel.pedal===1)
   wheel.move(5,135,366-89*1.11,opts,false)
-  assert.ok(wheel.burn)
+  assert.ok(!wheel.report().nitro&&wheel.pedal===1)
   wheel.move(5,135,366-89,opts,false)
-  assert.ok(!wheel.burn&&wheel.pedal===1)
+  assert.ok(!wheel.report().nitro&&wheel.pedal===1)
   const lock=wheel.angle
   wheel.move(5,135,366,opts,false)
   assert.equal(wheel.angle,lock)
-  assert.ok(wheel.pedal<-.99&&!wheel.burn)
+  assert.ok(wheel.pedal===1&&!wheel.report().nitro)
   wheel.cancel()
   assert.equal(wheel.pedal,0)
   assert.equal(wheel.steer,0)
+})
+
+test('Separate wheel pedals stay neutral during a full turn and a hub crossing',()=>{
+  const wheel=new RimInput(),opts=normalizeAnalog({gripGas:false})
+  wheel.enabled=true
+  wheel.project(120,140,100,90,false,0)
+  assert.ok(wheel.begin(1,120,50,opts,true))
+  for(const [x,y] of [[180,60],[230,110],[280,155],[120,140],[20,140]]){
+    wheel.move(1,x,y,opts,true)
+    assert.equal(wheel.pedal,0)
+    assert.equal(wheel.report().handbrake,0)
+    assert.equal(wheel.report().nitro,false)
+    assert.ok(wheel.steer>0)
+  }
 })

@@ -55,9 +55,8 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     if(analog())return movePad(drag,e.clientX,e.clientY,saved.analog,stick,drift())
     const dx=e.clientX-drag.x, up=drag.y-e.clientY
     if(drift()||arcade()){
-      // Relative steering remains reversible even at the edge of the pad.
+      // Classic also keeps a stable origin.
       const offset=clamp(dx/60)
-      drag.x+=dx-offset*60
       drag.steer=Math.sign(offset)*Math.max(0,(Math.abs(offset)-.045)/.955)
     }else{
       // Rebase at the outer lanes so reversing the swipe always works.
@@ -68,7 +67,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     drag.up=up
     stick.style.setProperty('--dx',clamp(dx/46)*32+'px')
     stick.style.setProperty('--dy',clamp(-up/46)*32+'px')
-    stick.classList.toggle('hot',drag.burn||(drift()?up< -32:up>=44))
+    stick.classList.toggle('hot',drag.burn||(drift()?saved.analog.driftPull&&up< -32:up>=44&&saved.analog.pushNitro))
   }
   hud.addEventListener('pointerdown',e=>{
     if(!playing()||e.button!==0||drag||wheel?.id!=null||e.target.closest('.tools, #roster'))return
@@ -86,7 +85,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     e.preventDefault()
     capture(hud,e)
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,up:0,start:target??getPlayer().x,burn}
-    if(analog())startPad(drag,saved,guide)
+    if(analog()||saved.analog.fixedPad)startPad(drag,saved,guide)
     stick.style.setProperty('--originX',drag.x+'px')
     stick.style.setProperty('--originY',drag.y+'px')
     stick.hidden=false
@@ -242,30 +241,41 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     const rim=wheel?.id!=null?wheel:null
     if(modern){
       const options=saved.analog
-      const pedal=rim?.pedal??drag?.pedal??0
+      const braking=Math.max(pressure('brake'),brake)
+      const pedal=rim?(braking||down('handbrake')||handbrake?0:rim.pedal):drag?.pedal??0
       const touch=rim||drag
       if(touch)filteredTouch=touchRack(touch.steer,filteredTouch,getPlayer(),options.steady,dt)
       else filteredTouch=0
       axes.steer=manual||padSteer||(touch?filteredTouch:analogAxis(filtered,axes.steer,options.deadZone,options.steerSensitivity,options.steerCurve))
       axes.throttle=Math.max(pressure('gas'),pedal,gas)
-      axes.brake=Math.max(pressure('brake'),-pedal,brake)
-      axes.handbrake=Math.max(Number(handbrake),pressure('handbrake'),rim?.handbrake??drag?.handbrake??0)
-      axes.nitro=!!rim?.burn||!!drag?.burn||!!drag?.nitro||nitro||down('nitro')
+      axes.brake=Math.max(braking,-pedal)
+      axes.handbrake=Math.max(Number(handbrake),pressure('handbrake'),drag?.handbrake??0)
+      axes.nitro=!axes.brake&&(!!drag?.burn||!!drag?.nitro||nitro||down('nitro'))
+      if(rim){
+        rim.feedback=axes.throttle-axes.brake
+        rim.boosting=axes.nitro
+        rim.sliding=axes.handbrake>.15
+      }
       return axes
     }
     if(manual||getMode()!=='thumb')target=null
-    const up=rim?rim.pedal*26:drag?.up??0
+    if(rim){
+      rim.feedback=down('brake')?-1:Math.max(rim.pedal,pressure('gas'))
+      rim.boosting=!drift()&&down('nitro')
+      rim.sliding=drift()&&down('nitro')
+    }
+    const up=rim?(down('brake')?0:rim.pedal*26):drag?.up??0
     if(drift()){
       state.steer=manual||padSteer||(rim?.steer??drag?.steer??filtered)
-      state.nitro=rim?.handbrake>.3||!!drag?.burn||nitro||down('nitro')||up<=-32
-      state.brake=brake>.15||down('brake')||(up< -12&&up> -32&&!state.nitro)
+      state.nitro=down('handbrake')||!!drag?.burn||nitro||down('nitro')||(saved.analog.driftPull&&up<=-32)
+      state.brake=brake>.15||down('brake')||(up< -12&&!state.nitro)
       state.boost=gas>.15||down('gas')||up>=14
       return state
     }
     const steer=arcade()?drag?.steer:target!=null?thumbSteer(target,getPlayer()):null
     state.steer=manual||padSteer||(rim?.steer??steer??filtered)
     state.brake=brake>.15||down('brake')||up< -22
-    state.nitro=(nitro||down('nitro')||up>=44||!!drag?.burn||!!rim?.burn)&&!state.brake
+    state.nitro=(nitro||down('nitro')||(up>=44&&saved.analog.pushNitro)||!!drag?.burn)&&!state.brake
     state.boost=gas>.15||down('gas')||up>=14||state.nitro
     return state
   }

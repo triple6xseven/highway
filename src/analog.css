@@ -62,14 +62,15 @@
 #hud.analog[data-control=thumb].leftHanded :is(#handbrake,#nitro),
 #hud.analog[data-control=thumb] #autoDrive {left:auto;right:var(--r)}
 #hud.analog[data-control=thumb] #speed {left:50%}
-#hud.analog[data-control=thumb] #thumbGuide {
+#hud:not(.analog)[data-control=thumb]{--btnW:88px;--btnH:52px}
+#hud[data-control=thumb] #thumbGuide {
   left:auto;right:var(--reachX);bottom:var(--reachY);transform:translate(50%,50%);
   display:flex;flex-direction:column;justify-content:center;align-items:center;white-space:nowrap
 }
 #hud.analog[data-control=thumb].leftHanded #thumbGuide {
   right:auto;left:var(--reachX);transform:translate(-50%,50%)
 }
-#hud.analog[data-control=thumb].fixedPad #thumbGuide {
+#hud[data-control=thumb].fixedPad #thumbGuide {
   --padW:min(calc(104px * var(--padScale)),calc(100vw - var(--l) - var(--r) - var(--btnW) - 12px),65vh,276px);
   --padH:min(calc(92px * var(--padScale)),calc(100vh - var(--b) - max(var(--btnH),64px) - 86px),260px);
   --inset:calc(max(var(--l),var(--r)) + .5 * var(--padW));
@@ -82,7 +83,7 @@
 #hud:not(.fixedPad) #thumbGuide {visibility:hidden}
 #hud.fixedPad #thumbGuide > * {visibility:hidden}
 #hud.fixedPad #thumbGuide::after {content:"";position:absolute;width:14px;height:14px;border:2px solid #8affedaa;border-radius:50%}
-#hud.analog:has(#stick:not([hidden])) #thumbGuide {visibility:hidden}
+#hud:has(#stick:not([hidden])) #thumbGuide {visibility:hidden}
 
 /* The floating ring scales to 400%. Keep its indicator, buttons and speed
    readout on screen even when a swipe starts on the edge of a short phone. */
@@ -107,9 +108,24 @@
   #hud[data-control=thumb]:not(.analog) #speed {left:calc(50% - clamp(0px,(var(--padScale) - 1.24) * 9vw,3.24vw))}
 }
 
-/* The rendered wheel is the hit target. No floating stick or overlaid
-   buttons cover the rim while steering. */
-#hud:is([data-control=wheel],.gripping) :is(#stick,#thumbGuide,#nitro,#autoDrive,#handbrake,#arrows,#pedals) {display:none!important}
+/* Keep pedals on the side opposite the steering grip. */
+#hud:is([data-control=wheel],.gripping) :is(#stick,#thumbGuide,#arrows),
+#hud[data-control=wheel][data-rim-side] #autoDrive,
+#hud[data-control=wheel][data-rim-side].gripGas #gas {display:none!important}
+#hud[data-control=wheel][data-rim-side] {--rimW:clamp(54px,16vw,80px);--rimH:clamp(46px,12vh,66px)}
+#hud[data-control=wheel][data-rim-side] :is(#pedals,#nitro,#handbrake){
+  left:auto;right:var(--r);position:absolute;transform:none
+}
+#hud[data-control=wheel][data-rim-side=right] :is(#pedals,#nitro,#handbrake){left:var(--l);right:auto}
+#hud[data-control=wheel][data-rim-side] #pedals {bottom:var(--b);gap:6px;flex-direction:column-reverse}
+#hud[data-control=wheel][data-rim-side] :is(#pedals button,#nitro,#handbrake){
+  width:var(--rimW);min-width:0;height:var(--rimH);font-size:10px;padding:2px;border-radius:14px
+}
+#hud[data-control=wheel][data-rim-side] #nitro {bottom:calc(var(--b) + 2 * var(--rimH) + 12px)}
+#hud[data-control=wheel][data-rim-side] #handbrake {bottom:calc(var(--b) + 3 * var(--rimH) + 18px)}
+#hud[data-control=wheel][data-rim-side].gripGas #nitro {bottom:calc(var(--b) + var(--rimH) + 6px)}
+#hud[data-control=wheel][data-rim-side].gripGas #handbrake {bottom:calc(var(--b) + 2 * var(--rimH) + 12px)}
+#hud[data-control=wheel][data-rim-side] :is(#gas,#nitro) svg {display:none}
 #options #controls button {min-width:0;padding:0 3px}
 #controls [data-value=wheel][aria-pressed=true] {border-color:#ffe296;color:#ffe9ad;background:#473346}
 #wheelGuide {margin:9px 3px 4px;color:#e5defc;font-size:13px;line-height:1.4}
