@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {hash,street,elevation,wrap,clamp} from './atlas.js'
-import {insideSolid} from './blocks.js'
+import {insideSolid,chunks,chunkIndex} from './blocks.js'
+import {nearbyCells} from './window.js'
+import {block} from './atlas.js'
 import {environment} from './paving.js'
 
 const pi=Math.PI,tau=2*pi
@@ -147,14 +149,14 @@ export function makeGarden(scene,u,brush){
     scene.add(mesh)
     return mesh
   })
-  const beds=[]
+  const beds=chunks.map(()=>[]),nearby=nearbyCells(block)
   function plant(x,z,big,tag,type,scale=1){
     if(street(x,z)<11.46||insideSolid(x,elevation(x,z)+1.2,z,1.8))return
     const a=hash(tag)*tau
     const group=clamp(.65+.25*Math.sin(.169*z)+.27*Math.cos(z*.135+x*.207),.31,1.19)
     const r=(.57+hash(tag+53)*.91)*(big?1.61:1)*scale*(type===0?group:1)
     const h=[9.4,4.81,2.1][type]*r
-    beds.push({x,z,y:elevation(x,z)-.13,h,type,r,sn:r*Math.sin(a),cs:r*Math.cos(a)})
+    beds[chunkIndex(x,z)].push({x,z,y:elevation(x,z)-.13,h,type,r,sn:r*Math.sin(a),cs:r*Math.cos(a)})
     brush(x,z,r*3.1,r*2.8,0,.83)
     if(type!==0)brush(x,z,r*3.3,r*3.3,type===1?1:2,.71)
   }
@@ -173,13 +175,22 @@ export function makeGarden(scene,u,brush){
     if(Math.abs(x)<27)continue
     for(let j=0;j<2;j++)plant(x+j*2,z+2*j,j===0,i*127+j,j===0?0:1+(i%2),1.23)
   }
+  // Coral shelves fringe the two new outer boulevards. Leave the road clear.
+  for(let i=0;i<1660;i++){
+    const seed=90001+i*31,side=i%2?1:-1
+    const z=wrap(-319-hash(seed)*1038)
+    const x=side*(196+hash(seed+1)*142)
+    const species=hash(seed+4)<.36?2:side===1?1:0
+    plant(x,z,true,seed,species,1.15)
+    plant(x+3,z+1,false,seed+7,2,1.4)
+  }
   // Render only the part of the reef that can enter the view, even at
   // the map seam. Shrinking tips under the silt keep the perimeter soft.
   const sphere=new T.Sphere(),matrix=new T.Matrix4()
   return (cam,frustum,eco)=>{
     const range=eco?76:136
     for(const mesh of batches)mesh.count=0
-    if(u.abyss.value>.003)for(const bed of beds){
+    if(u.abyss.value>.003)for(const i of nearby(cam,range))for(const bed of beds[i]){
       const dx=bed.x-cam.x,dz=wrap(bed.z-cam.z)
       const d2=dx*dx+dz*dz
       if(d2>range*range)continue

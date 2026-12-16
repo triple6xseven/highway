@@ -5,7 +5,7 @@ import {stepWeather} from '../conditions.js'
 import {chooseDrive} from '../physics/session.js'
 import {stepVehicle} from '../physics/vehicle.js'
 import {gravity,touchdown} from '../physics/suspension.js'
-import {clamp,wrap,angle,elevation,ramps,rampGrade,rampLevel,region,street,eventById} from './atlas.js'
+import {clamp,wrap,angle,elevation,ramps,rampGrade,rampLevel,mapDistrict,street,eventById} from './atlas.js'
 import {solidsAt} from './blocks.js'
 
 const still={}
@@ -269,7 +269,7 @@ export class City {
     const ground=floorAt(x,z,y,this.ground)
     this.warps++
     this.settle=false
-    this.district=region(x,z)
+    this.district=mapDistrict(x,z)
     Object.assign(p,{x,z,altitude:ground.y,mx:0,mz:0,v:0,vx:0,heading:a,azimuth:a,yaw:a,slip:0,brake:0,boost:0,
       backTimer:0,reverse:false,roll:0,rollRate:0,pitchRate:0,pitch:0,steer:0,handbrake:0,gear:1,shift:0,rpm:900,
       airY:0,airV:0,downforce:0,airPitch:0,grade:0,bank:0,airborne:false,flight:0,landings:p.landings||0,landAt:-12,
@@ -295,7 +295,7 @@ export class City {
     flight(this,dt,prior,next)
     this.ground=next
     this.future=prior
-    this.district=region(p.x,p.z)
+    this.district=mapDistrict(p.x,p.z)
     const priorHits=this.trafficHits??this.hits
     this.trafficFlow.clock=this.time+this.trafficOffset
     this.trafficFlow.update(this,x,z,dt)

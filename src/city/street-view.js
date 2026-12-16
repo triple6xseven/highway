@@ -71,6 +71,7 @@ const fragment=environment+`
     float rim=1.-abs(dot(normal,normalize(cameraPosition-v)));
     vec3 hue=paint*max(.3,light)+.099*accent*rim+.061*haze;
     if(kind==2.)hue=paint*1.14;
+    if(kind==5.)hue=paint*(1.12+.32*sin(13.*v.y+clock*5.+v.x+v.z));
     if(kind==3.)hue=texture2D(adverts,vec2(tile.x,1.-(5.+1.-tile.y)*.125)).rgb;
     gl_FragColor=sRGBTransferEOTF(vec4(fogCity(hue,length(v-cameraPosition)),1.));
   }
@@ -114,6 +115,9 @@ export function makeStreetProps(scene,u,brush){
     const paint=pigments[(o.zone+(hash(o.seed+345)>.65?2:0))%pigments.length]
     palette.set([(paint>>16)/255,(paint>>8&255)/255,(paint&255)/255],id*3)
     brush(x,z,1.8,1.55,0,.61)
+    if(kind==='phone'||kind==='shelter'||kind==='fountain'){
+      brush(x,z,kind==='fountain'?6:3,4,kind==='phone'?1:2,.62)
+    }
     if(kind==='lamp'||kind==='kiosk'){
       const lamp=kind==='lamp'
       const l=lamp?1.4:.59,bx=x+o.sn*l,bz=z+o.cs*l

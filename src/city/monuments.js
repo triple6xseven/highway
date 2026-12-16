@@ -1,7 +1,7 @@
 // Silhouettes sit in the street tiles. Base footprints come from blocks.js.
 // All ornament above the main carriageway starts above the driving envelope.
 import {statues} from './keep-plan.js'
-import {size,block,street,hash,gates,elevation,region,hairpin} from './atlas.js'
+import {oceanDepth,size,block,street,hash,gates,elevation,region,hairpin} from './atlas.js'
 const pi=Math.PI,sides=[-1,1]
 const gold=0xffc868,ivory=0xffe6ce,black=0x211831,rose=0xff469c,aqua=0x59fbff
 const circle=(x,y,z,r,a,depth=r)=>[x+r*Math.cos(a),y,z+depth*Math.sin(a)]
@@ -397,7 +397,7 @@ export function streetscape(m,c){
 function horizon(m,c,zone){
   const {x,z,seed}=c,phase=hash(seed+961),k=hash(seed*83+11)
   const y=elevation(x,z)+36+phase*38
-  if(Math.abs(x)<188&&(z<-290||z>770)){
+  if(oceanDepth(x,z)>.5){
     // A whale-sized nave curving through the northern seam.
     if(x===60&&Math.abs(z)>670){
       for(const s of sides)for(let j=0;j<4;j++){

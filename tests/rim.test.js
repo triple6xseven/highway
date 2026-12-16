@@ -41,3 +41,20 @@ test('Separate wheel pedals stay neutral during a full turn and a hub crossing',
     assert.ok(wheel.steer>0)
   }
 })
+
+test('A fresh grip ignores column animation and the hub steers linearly',()=>{
+  const wheel=new RimInput(),opts=normalizeAnalog()
+  wheel.enabled=true
+  wheel.project(120,140,100,90,false,1.3)
+  assert.ok(wheel.begin(4,120,140,opts,false))
+  assert.equal(wheel.steer,0)
+  wheel.move(4,190,140,opts,false)
+  assert.ok(wheel.steer>.5)
+  wheel.move(4,50,140,opts,false)
+  assert.ok(wheel.steer<-.5)
+  wheel.cancel()
+  assert.ok(wheel.begin(5,120,50,opts,false))
+  wheel.move(5,120,90,opts,false)
+  assert.equal(wheel.pedal,0)
+  assert.equal(wheel.steer,0)
+})

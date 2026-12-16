@@ -471,7 +471,7 @@ function sync(){
     text(el('thumbGuide').firstElementChild,'↑ Gas')
   }
   const handbrakeOnly=slide&&!analog
-  text(el('wheelGuide'),(saved.analog.gripGas?'Hold the rim for gas. Lift to release.':'Hold Gas to accelerate.')+' Turn the rim to steer. Use the separate Brake and '+(handbrakeOnly?'E-brake':'Nitro')+' buttons. Chase view uses Thumb.')
+  text(el('wheelGuide'),(saved.analog.gripGas?'Hold the rim for gas. Slide inward to coast.':'Hold Gas to accelerate.')+' Turn the rim or drag the hub sideways. Use the separate Brake and '+(handbrakeOnly?'E-brake':'Nitro')+' buttons. Chase view uses Thumb.')
   if(choice()==='wheel')text(el('guide'),el('wheelGuide').textContent)
   else if(coarse&&!race.trial){
     if(analog&&control()==='thumb'&&saved.analog.pushNitro)text(el('guide'),el('guide').textContent+' At full gas, push farther up for nitro.')

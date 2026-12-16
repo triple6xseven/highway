@@ -126,11 +126,12 @@ export function installAnalog(saved, save) {
     ${slider('speedAssist')}${slider('counterAssist')}${slider('lockAssist')}
     <p>100% keeps the preset’s assistance. Reduce it to take more control.</p>
     </div><small>Thumb layout</small>
-    <div class="switches"><button id="leftHanded">Left hand</button><button id="fixedPad">Pin pad</button></div>
+    <div class="switches"><button id="leftHanded">Left hand</button></div><div class="switches"><button id="fixedPad">Fixed pad</button><button id="anyPad">At touch</button></div>
+    <p>At touch places the pad under your finger. Its center stays there until you lift.</p>
     <div class="switches"><button id="driftPull">Pull for E-brake</button><button id="pushNitro">Push for nitro</button></div>
     <p>Extra gestures are optional. Push beyond full gas for nitro or pull past full brake while turning for E-brake in Drift and City.</p>
     <div class="switches"><button id="gripGas">Wheel · Hold rim for gas</button></div>
-    <p>Turn this off to use a separate gas pedal. The wheel never triggers brake or nitro.</p>
+    <p>Slide inward on the rim to ease off. Turn this off to use a separate gas pedal. The wheel never triggers brake or nitro.</p>
     <div id="padPosition">
       ${slider('padX')}${slider('padY')}
       <p>Touch inside the pad to start off-center. Touch elsewhere to start at neutral.</p>
@@ -145,7 +146,7 @@ export function installAnalog(saved, save) {
       input.value = Math.round(options[input.dataset.key]*100)
       input.nextElementSibling.value = input.value + '%'
     }
-    for (const button of switches) button.setAttribute('aria-pressed', options[button.id])
+    for (const button of switches) button.setAttribute('aria-pressed', button.id==='anyPad'?!options.fixedPad:options[button.id])
     panel.querySelector('#padPosition').hidden = !options.fixedPad
     hud.classList.toggle('leftHanded', options.leftHanded)
     hud.classList.toggle('fixedPad', options.fixedPad)
@@ -161,7 +162,8 @@ export function installAnalog(saved, save) {
     input.onchange = () => save()
   }
   for (const button of switches) button.onclick = () => {
-    saved.analog[button.id] = !saved.analog[button.id]
+    if(button.id==='anyPad'||button.id==='fixedPad')saved.analog.fixedPad=button.id==='fixedPad'
+    else saved.analog[button.id] = !saved.analog[button.id]
     refresh()
     save()
   }

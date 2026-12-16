@@ -4,6 +4,12 @@ import {chunks,chunkIndex,insideSolid} from './blocks.js'
 // Width, depth and height of the solid part, mass (kg), sound family.
 // Parasols, overhanging lights and foliage do not stop a passing car.
 const catalogue={
+  shelter:[5.6,1.94,3.12,125,'glass'],
+  phone:[1.28,1.26,2.52,72,'glass'],
+  fountain:[4.6,4.6,2.82,150,'stone'],
+  hedge:[3.35,1.35,1.29,30,'wood'],
+  railing:[4.6,.24,1.13,46,'tin'],
+  timber:[4.6,.28,1.05,29,'wood'],
   bench:[2.64,.78,1.04,39,'wood'],
   bin:[.8,.8,1.17,14,'tin'],
   pot:[1.28,1.28,1.65,33,'stone'],
@@ -49,7 +55,7 @@ function add(kind,x,z,yaw,seed,curated=false){
     Math.abs(wrap(z-ramp.z-(ramp.dir??1)*ramp.d*.5))<ramp.d*.5+4)return
   const bucket=streetsAt(x,z)
   for(const other of bucket){
-    if(Math.abs(x-other.x)<radius+other.radius+1.25&&Math.abs(z-other.z)<radius+other.radius+1.25)return
+    if(Math.abs(x-other.x)<radius+(other.radius??other.w)+1.25&&Math.abs(z-other.z)<radius+(other.radius??other.w)+1.25)return
   }
   const item={id:sites.length,kind,x,y,z,yaw,w:w*.5,d:d*.5,h,radius,mass,sound,zone,seed,
     sn:Math.sin(yaw),cs:Math.cos(yaw),gx:(elevation(x+1,z)-elevation(x-1,z))*.5,
@@ -164,6 +170,49 @@ for(const gate of gates){
   if(['seeds','seals'].includes(type))continue
   posts.set(gate.index,[-1,1].map(side=>obstacle('post',gate.x+side*gate.width*.5,gate.z,
     type==='drift'?.42:.18,4.7,34,'tin').id))
+}
+// Append after legacy IDs so old replays retain the same broken props.
+for(const c of chunks){
+  const roll=n=>hash(c.seed*193+n*127+1097)
+  const zone=region(c.x,c.z)
+  const lush=[0,3,6,7].includes(zone)
+  for(let i=0;i<4;i++){
+    const side=i<2?1:-1,vertical=i%2
+    const base=roll(51+i)*58-29
+    const yaw=vertical?side*Math.PI/2:side>0?0:Math.PI
+    function put(kind,along,inset){
+      const offset=side*(60-inset)
+      const x=c.x+(vertical?offset:base+along),z=c.z+(vertical?base+along:offset)
+      if(street(x,z)<13.4||Math.abs(elevation(x+2,z)-elevation(x-2,z))>.74)return
+      add(kind,x,z,yaw,c.seed*71+i+along)
+    }
+    const n=roll(77+i)
+    if(n<.24){
+      put('shelter',0,14.7)
+      put('phone',6,14.7)
+      put('bin',-5,14.7)
+    }else if(n<.59){
+      const fence=lush?'timber':'railing'
+      for(const d of [-6.1,0,6.1])put(fence,d,14.1)
+      put('hedge',0,18.3)
+    }else{
+      put('hedge',-5,15)
+      put(n<.77?'phone':'bench',0,15)
+      put('hedge',5,15)
+    }
+  }
+  // Place courtyards only on level, unoccupied ground.
+  if(roll(98)>.46&&street(c.x,c.z)>21&&Math.hypot(c.x,c.z)>106){
+    const first=sites.length
+    const type=roll(103)
+    add(type<.39?'fountain':type<.66?'table':lush?'urn':'kiosk',c.x,c.z,0,c.seed)
+    if(sites.length===first)continue
+    c.walk=type
+    for(const s of [-1,1]){
+      add('bench',c.x,c.z+7*s,s>0?Math.PI:0,c.seed)
+      add('hedge',c.x+s*8,c.z,Math.PI/2,c.seed)
+    }
+  }
 }
 // A bumper can reach across a tile or the periodic world seam. Only
 // collision buckets overlap. Rendering keeps exactly one owner per site.

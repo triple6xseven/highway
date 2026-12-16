@@ -20,7 +20,7 @@ export const hash=n=>{
 // The reclaimed reef sits inside a rounded pressure barrier. The same
 // boundary anchors the mesh, the refracted lighting and the audio mix.
 export const reefCenter=840
-const reefX=188,reefZ=550,reefCorner=32
+const reefX=352,reefZ=550,reefCorner=32
 export function reefBoundary(x,z){
   const a=Math.abs(wrap(x))-reefX+reefCorner
   const b=Math.abs(wrap(z+reefCenter))-reefZ+reefCorner
@@ -56,6 +56,8 @@ export const zones=[
 ]
 zones.forEach((v,i)=>{v.id=i;v.x=(i%3-1)*district;v.z=(Math.floor(i/3)-1)*district})
 const band=x=>clamp(Math.round(wrap(x)/district),-1,1)
+// Keep historic building seeds and breakable IDs independent of map labels.
+export const mapDistrict=(x,z)=>Math.floor((wrap(x)+half)/(size/3))+3*Math.floor((wrap(z)+half)/(size/3))
 export const region=(x,z)=>band(x)+3*band(z)+4
 // Height samples describe both the road mesh and contact surface. Build a
 // periodic 3 m lattice from separable curves, one set of samples per axis.

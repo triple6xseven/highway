@@ -95,6 +95,7 @@
   top:clamp(var(--radius),var(--originY),calc(100% - var(--radius)));
   opacity:clamp(.46,calc(1.36 - .225 * var(--padScale)),1)
 }
+#hud[data-control=thumb]:not(.fixedPad) #stick{left:var(--originX);top:var(--originY)}
 #hud[data-control=thumb] #stick i {
   width:41.5%;height:41.5%;
   --travel:clamp(1,calc(var(--padScale) * .6),2.4);
@@ -149,4 +150,8 @@
 }
 #layoutBar button{min-height:44px;font-size:13px;padding:0 12px}
 #layoutBar small{padding:0 6px}
-@media(max-width:390px){#layoutBar small{display:none}}
+#layoutBar button[aria-pressed=true]{color:#102334;background:#77ffea}
+.snapGuide{position:fixed;z-index:82;background:#78fff2;box-shadow:0 0 7px #34efed;pointer-events:none}
+.snapGuide.x{top:0;bottom:0;width:1px}
+.snapGuide.y{left:0;right:0;height:1px}
+@media(max-width:390px){#layoutBar button{padding:0 8px}}

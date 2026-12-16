@@ -274,7 +274,81 @@ function farLamp(m){
   m.tube(0,4.41,1.4,.266,.416,.66,0xffcb70,2,5)
   m.tube(0,4.12,1.4,.043,.31,.29,iron,0,4)
 }
-const recipes={farLamp,bollard,bench,bin,pot,kiosk,table,board,lamp,urn,cone,crates}
+function shelter(m){
+  for(const s of signs){
+    m.group(s*2.52,1,0)
+    m.box(s*2.52,0,-.62,.15,2.82,.18,iron)
+    m.box(s*2.52,1.12,0,.09,1.63,1.39,0x346080)
+    m.box(s*2.52,1.49,0,.12,.08,1.4,gold,2)
+  }
+  m.group(0,1,-.7)
+  m.box(0,.5,-.74,4.94,2.26,.08,0x204361)
+  m.box(0,.44,0,4,.14,.56,walnut)
+  for(const x of [-1.6,1.6])m.box(x,0,0,.1,.45,.44,iron)
+  m.group(0,2.89,0)
+  m.box(0,2.78,0,5.6,.23,2.05,iron)
+  m.box(0,2.8,1.04,5.52,.07,.05,0x72ffff,1)
+  m.box(1.7,1.13,-.65,1.13,1.48,.06,cream)
+  for(let i=0;i<5;i++)m.box(1.61,1.37+.21*i,-.6,.65+.12*(i%2),.079,.03,i%2?iron:walnut)
+}
+function phone(m){
+  const red=0xc62b68
+  m.group(0,1,0)
+  m.box(0,0,0,1.24,.62,1.22,red)
+  m.box(0,.62,0,1.14,1.58,1.14,0x194462)
+  for(const s of signs){
+    m.group(s*.58,1,0)
+    for(const j of signs)m.box(s*.58,.6,j*.58,.09,1.65,.09,red)
+    m.box(0,1.4,s*.59,1.2,.06,.05,red)
+    m.box(s*.59,1.4,0,.05,.06,1.2,red)
+  }
+  m.group(0,2.27,0)
+  m.box(0,2.19,0,1.29,.34,1.29,red)
+  m.box(0,2.25,0,1.31,.15,1.31,cream,1)
+  m.box(-.25,1.04,.61,.09,.52,.06,night)
+  for(const y of [1,1.53])m.box(-.2,y,.62,.23,.12,.08,night)
+}
+function fountain(m){
+  m.group(0,.32,0)
+  m.disc(0,0,0,2.3,.46,iron,0,14)
+  m.disc(0,.46,0,2.21,.09,sand,0,14)
+  m.disc(0,.55,0,2.03,.024,0x42dbff,5,14)
+  m.group(0,1.2,0)
+  m.tube(0,.58,0,.52,.19,1,sky)
+  m.tube(0,1.58,0,.19,1,.41,cream)
+  m.disc(0,1.99,0,1,.05,gold,2)
+  m.tube(0,2,0,.17,.025,.87,0x87faff,5)
+  for(let i=0;i<7;i++){
+    const a=i*tau/7,x=Math.cos(a),z=Math.sin(a)
+    m.group(x,1,z)
+    m.beam([x,2,z],[1.3*x,1.8,1.3*z],.045,sky,5)
+    m.beam([1.3*x,1.8,1.3*z],[1.6*x,.57,1.6*z],.04,0x7ceeff,5)
+  }
+}
+function hedge(m){
+  m.group(0,.2,0)
+  m.box(0,0,0,3.32,.42,1.26,iron)
+  for(let i=0;i<5;i++){
+    const x=(i-2)*.64,h=.54+.25*Math.sin(i*4)
+    m.group(x,.72,0)
+    m.tube(x,.4,0,.69,.34,h, i%2?0x287771:stem,0,6)
+    m.tube(x,.4+h,0,.34,0,.21,0x50ac87,0,6)
+    m.box(x,.46+h,.29,.12,.12,.12,i%2?0xff77bc:sand,2)
+  }
+}
+function fence(m,wood){
+  for(const x of [-2.2,0,2.2]){
+    m.group(x,.5,0)
+    m.box(x,0,0,.15,1.1,.17,wood?walnut:iron)
+    m.box(x,1.1,0,.18,.06,.21,wood?sand:gold,2)
+  }
+  for(const y of [.35,.88]){
+    m.group(0,y,0)
+    m.box(0,y,.07,4.6,wood?.18:.065,.09,wood?walnut:sky)
+  }
+  if(!wood)for(let i=-5;i<=5;i++)m.box(i*.4,.35,0,.032,.54,.04,iron)
+}
+const recipes={phone,hedge,shelter,fountain,timber:m=>fence(m,true),railing:m=>fence(m,false),farLamp,bollard,bench,bin,pot,kiosk,table,board,lamp,urn,cone,crates}
 export function streetModel(kind){
   const model=new Prop()
   recipes[kind](model)

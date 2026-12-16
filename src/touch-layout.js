@@ -9,9 +9,43 @@ export function installLayout(saved,save){
   const toolbar=document.createElement('div')
   toolbar.id='layoutBar'
   toolbar.hidden=true
-  toolbar.innerHTML='<small>Drag controls</small><button>Reset</button><button>Cancel</button><button class="primary">Save</button>'
+  toolbar.innerHTML='<button aria-pressed="true">Snap</button><button>Reset</button><button>Cancel</button><button class="primary">Save</button>'
   document.body.append(toolbar)
-  const [reset,back,done]=toolbar.querySelectorAll('button')
+  const [snap,reset,back,done]=toolbar.querySelectorAll('button')
+  const guides=['x','y'].map(axis=>{
+    const line=document.createElement('i')
+    line.className='snapGuide '+axis
+    line.hidden=true
+    document.body.append(line)
+    return line
+  })
+  const hideLines=()=>{for(const line of guides)line.hidden=true}
+  snap.setAttribute('aria-pressed',saved.snapControls!==false)
+  snap.onclick=()=>{
+    saved.snapControls=snap.getAttribute('aria-pressed')!=='true'
+    snap.setAttribute('aria-pressed',saved.snapControls)
+    hideLines()
+    save()
+  }
+  function align(n,axis,size){
+    const line=guides[axis]
+    line.hidden=true
+    if(saved.snapControls===false)return n
+    let best=9,result=n,mark=0
+    for(const [target,edge] of drag.stops[axis]){
+      const delta=target-n-edge*size/2
+      if(Math.abs(delta)<best){
+        best=Math.abs(delta)
+        result=n+delta
+        mark=target
+      }
+    }
+    if(best<9){
+      line.style[axis?'top':'left']=mark+'px'
+      line.hidden=false
+    }
+    return result
+  }
   const safe=document.createElement('i')
   safe.id='touchBounds'
   hud.append(safe)
@@ -40,6 +74,7 @@ export function installLayout(saved,save){
   }
   function cancel(){
     if(!draft)return
+    hideLines()
     drag=draft=null
     hud.hidden=true
     hud.dataset.control=mode
@@ -62,9 +97,10 @@ export function installLayout(saved,save){
   reset.onclick=()=>{draft={};apply()}
   back.onclick=cancel
   done.onclick=()=>{
-    if(draft.thumbGuide){
+    if(draft.thumbGuide&&draft.thumbGuide!==saved.touchLayouts[key]?.thumbGuide){
       wasPinned=saved.analog.fixedPad=true
       get('fixedPad').setAttribute('aria-pressed','true')
+      get('anyPad').setAttribute('aria-pressed','false')
       get('padPosition').hidden=false
     }
     saved.touchLayouts[key]=draft
@@ -79,16 +115,25 @@ export function installLayout(saved,save){
     e.stopImmediatePropagation()
     const b=node.getBoundingClientRect()
     drag={node,box:b,limit:safe.getBoundingClientRect(),id:e.pointerId,x:e.clientX-b.left-b.width/2,y:e.clientY-b.top-b.height/2}
+    const r=drag.limit
+    const stops=drag.stops=[[[innerWidth/2,0],[r.left,-1],[r.right,1]],[[innerHeight/2,0],[r.top,-1],[r.bottom,1]]]
+    for(const other of controls){
+      if(other===node)continue
+      const rect=other.getBoundingClientRect()
+      if(!rect.width||!rect.height)continue
+      stops[0].push([rect.left+rect.width/2,0],[rect.left,-1],[rect.right,1])
+      stops[1].push([rect.top+rect.height/2,0],[rect.top,-1],[rect.bottom,1])
+    }
     hud.setPointerCapture(e.pointerId)
   },true)
   hud.addEventListener('pointermove',e=>{
     if(drag?.id!==e.pointerId)return
-    const pos=[(e.clientX-drag.x)/innerWidth,(e.clientY-drag.y)/innerHeight]
+    const pos=[align(e.clientX-drag.x,0,drag.box.width)/innerWidth,align(e.clientY-drag.y,1,drag.box.height)/innerHeight]
     draft[drag.node.id]=pos
     place(drag.node,pos,drag)
   })
   for(const name of ['pointerup','pointercancel','lostpointercapture'])hud.addEventListener(name,e=>{
-    if(drag?.id===e.pointerId)drag=null
+    if(drag?.id===e.pointerId){drag=null;hideLines()}
   })
   window.addEventListener('keydown',e=>{
     if(draft&&e.key==='Escape'){e.stopImmediatePropagation();cancel()}

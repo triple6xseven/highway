@@ -33,6 +33,8 @@ For a lobby, open **Online** (or **Join room** in Global) on each device. Pick a
 | **Tandem** | 2 | Share a drift chain through the hairpins of Midnight Touge. |
 | **Ghost · 1 km** | 1 | Beat the fastest replay saved on this device. |
 
+The city map has nine equal districts. Abyss Choir spans five northbound streets, including two outer coral gardens. Look for pedestrian courts, fountains, phone booths, bus shelters and breakable fences off the road.
+
 ### Start driving while a friend joins
 
 **Solo · LAN · Global online** controls all three preview cards and **Events → Free Drift**. New players start on LAN. The game remembers your choice, including existing Solo saves.
@@ -43,7 +45,7 @@ For a lobby, open **Online** (or **Join room** in Global) on each device. Pick a
 
 Use the arrows beside your car in the lobby to switch models. Guests can switch before pressing Ready.
 
-On touchscreens, open **Settings → Drive → Move driving controls**. Drag the pad or individual buttons, then tap **Save**. Layouts are separate for each input mode and orientation. **Reset** followed by **Save** restores default positions. Fast steering and pedal taps are buffered independently between samples.
+On touchscreens, open **Settings → Drive → Move driving controls**. Drag the pad or individual buttons, then tap **Save**. **Snap** aligns centers and edges with other controls, safe margins and screen axes. Tap it to switch to free placement. Layouts are separate for each input mode and orientation. **Reset** followed by **Save** restores default positions. Fast steering and pedal taps are buffered independently between samples.
 
 A matching driver can tap **Ride** to take the open seat. Tap **LAN** or **Global** in the ride to add each other, chat or challenge a friend. **Ping Hub** measures the room server while you are alone. Once someone joins, **Ping Host** or **Ping Peer** shows the actual round trip between players. **Ping Max** shows the slowest guest. A dash means no sample is available. **Leave ride** lets a guest go without stopping the host. **Lobby** keeps a pair connected to change rules.
 
@@ -182,9 +184,9 @@ On a desktop with a keyboard and mouse, the chase view puts speed, gear, engine 
 
 ![Keyboard chase view in Glassline](docs/glassline.webp)
 
-**Wheel** captures the cockpit rim. Rotate to steer. Hold the rim for gas and lift to coast. Use Brake and Nitro on the opposite side. Turn off **Advanced driving → Wheel · Hold rim for gas** for an independent gas pedal. Select **Thumb** explicitly to keep the pad in the cockpit.
+**Wheel** captures the cockpit rim. Rotate to steer or drag the center horizontally. A fresh grip starts neutral. Hold the rim for gas and slide inward to ease off. Use Brake and Nitro on the opposite side. Turn off **Advanced driving → Wheel · Hold rim for gas** for an independent gas pedal. Select **Thumb** explicitly to keep the pad in the cockpit.
 
-**Thumb** is the default chase control. The pad stays anchored throughout the gesture. Hold Nitro to boost. Extra push and pull gestures are opt-in under Advanced driving. **Settings → Drive → Advanced driving → Steady touch** adjusts how much a small swipe changes the line at speed. Drag diagonally to steer and work the pedals together. In Classic Race, lift to settle into the nearest lane. Free Roam and Drift use direct steering. Adjust **Thumb size** from 90% to 400% in settings. The ring and action buttons have screen-dependent limits so they leave room to drive.
+**Thumb** is the default chase control. In **Advanced driving**, choose **Fixed pad** or **At touch**. At touch creates a pad wherever you press on the driving surface. The center stays anchored until release. Hold Nitro to boost. Extra push and pull gestures are opt-in under Advanced driving. **Settings → Drive → Advanced driving → Steady touch** adjusts how much a small swipe changes the line at speed. Drag diagonally to steer and work the pedals together. In Classic Race, lift to settle into the nearest lane. Free Roam and Drift use direct steering. Adjust **Thumb size** from 90% to 400% in settings. The ring and action buttons have screen-dependent limits so they leave room to drive.
 
 Tap the **drivers icon** or a standings row to hide the list. Tap the icon again to reopen it. The list sorts by live progress and keeps the final distance of a crashed driver. A temporary hit and a permanent crash have different indicators.
 

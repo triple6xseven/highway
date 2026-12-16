@@ -32,8 +32,8 @@ function roads(){
     }else lines.push(`M${a} 0v${size}`)
   }
   const reef=reefOutline().map(([x,z])=>(x+half)+','+(z+half)).join(' ')
-  const trails=[[-120,'#ffc868'],[0,'#62faff'],[120,'#ff5199']].map(([x,color])=>
-    `<path stroke="${color}" stroke-width="14" d="M${half+x} 456V0M${half+x} ${size}v-310"/>`).join('')
+  const trails=[[-240,'#7bfade'],[-120,'#ffc868'],[0,'#62faff'],[120,'#ff5199'],[240,'#a8acff']].map(([x,color])=>
+    `<path stroke="${color}" stroke-width="8" opacity=".42" d="M${half+x} 790V0M${half+x} ${size}v-310"/>`).join('')
   return `<svg id="mapStreets" viewBox="0 0 ${size} ${size}" aria-hidden="true"><g stroke="#62faff91" fill="#31dfff26"><polygon points="${reef}"/><polygon points="${reef}" transform="translate(0 ${size})"/></g><path d="${lines.join('')}"/>${trails}</svg>`
 }
 const markup=`

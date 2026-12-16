@@ -168,7 +168,8 @@ test('Rush Hour rewards close passes and lets the player break a traffic vehicle
 test('The extended reef wraps while Orchid Maze stays dry and the southbound jump launches',()=>{
   for(const z of [-480,-900,-1080,1079,800])assert.equal(oceanDepth(0,z),1)
   assert.equal(oceanDepth(0,740),0)
-  assert.equal(oceanDepth(-240,-480),0)
+  for(const x of [-320,-240,240,320])assert.equal(oceanDepth(x,-480),1)
+  for(const x of [-360,360])assert.equal(oceanDepth(x,-480),0)
   assert.equal(oceanDepth(-480,-480),0)
   const game=new City(101)
   game.travel('sunrise')

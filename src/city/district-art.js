@@ -24,7 +24,27 @@ function arc(mesh,x,y,z,rx,ry,color,width,segments=16,mode=2){
 
 // Landmark geometry belongs to its street tile. The open span and all
 // tall suspension pieces sit outside the vehicle envelope.
+function promenade(mesh,c){
+  const wet=Math.abs(c.x)<352&&(c.z<-290||c.z>770)
+  const light=wet?mint:c.walk<.39?lemon:c.walk<.66?rose:blue
+  const p=(x,z,h)=>[c.x+x,elevation(c.x+x,c.z+z)+h,c.z+z]
+  const slab=(x,z,w,d,color,h=.075,k=4)=>mesh.quad(p(x,z,h),p(x+w,z,h),p(x+w,z+d,h),p(x,z+d,h),color,k)
+  for(let i=-3;i<3;i++)for(let j=-3;j<3;j++){
+    const shade=(i+j)%2?0x63536a:0x493956
+    slab(i*4,j*4,3.94,3.94,wet?0x204862:shade)
+  }
+  for(const s of [-1,1]){
+    slab(-11,s*11,22,.12,light,.12,2)
+    slab(s*11,-11,.12,22,light,.12,2)
+    for(let i=0;i<9;i++){
+      const n=s*(14+i*4)
+      if(c.walk<.7)slab(-2.2,n-2,4.4,3.9,i%2?steel:smoke)
+      else slab(n-2,-2.2,3.9,4.4,i%2?steel:smoke)
+    }
+  }
+}
 export function districtArt(mesh,tile){
+  if(tile.walk!==undefined)promenade(mesh,tile)
   const here=(x,z)=>Math.abs(x-tile.x+.001)<block*.5&&Math.abs(z-tile.z+.001)<block*.5
   for(const z of [166,62,-318])if(here(480,z)){
     const y=elevation(480,z),tint=z>100?mint:rose

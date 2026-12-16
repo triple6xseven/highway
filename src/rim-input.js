@@ -47,13 +47,18 @@ export class RimInput {
     if(f.rx<2||f.ry<2)return false
     const a=(x-f.x)/f.rx,b=(y-f.y)/f.ry
     const r=Math.hypot(a,b)
-    if(r<.46||r>1+clamp(29/f.ry,.18,.45))return false
+    if(r>1+clamp(34/f.ry,.21,.46))return false
+    // A hub grip is a linear rack. It never flips across the centre.
+    this.linear=r<.46
+    this.origin=x
+    this.angle=0
     Object.assign(this.grab,f)
     this.id=id
     this.last=Math.atan2(b,a)
     this.inHub=false
     this.previousX=a
     this.previousY=b
+    this.startRadius=Math.min(1,r)
     this.move(id,x,y,options,drift)
     return true
   }
@@ -62,11 +67,18 @@ export class RimInput {
     const f=this.grab
     const a=(x-f.x)/f.rx,b=(y-f.y)/f.ry
     const r=Math.hypot(a,b)
+    if(this.linear){
+      this.angle=lock*clamp((x-this.origin)/clamp(f.rx*.83,56,110),-1,1)
+      this.steer=analogAxis(this.angle/lock,this.steer,Math.min(.08,options.deadZone),options.steerSensitivity,options.steerCurve)
+      this.feedback=this.pedal=options.gripGas?1:0
+      return
+    }
     // A fast chord across the hub has no meaningful rotation.
     const chord=Math.hypot(a-this.previousX,b-this.previousY)
+    const crossing=a*this.previousX+b*this.previousY<0
     this.previousX=a
     this.previousY=b
-    if(r<.46||chord>1.18)this.inHub=true
+    if(r<.46||chord>1.18&&crossing)this.inHub=true
     else if(r>.52||!this.inHub){
       const theta=Math.atan2(b,a)
       const change=theta-this.last
@@ -77,7 +89,9 @@ export class RimInput {
       this.last=theta
     }
     this.steer=analogAxis(this.angle/lock,this.steer,Math.min(.08,options.deadZone),options.steerSensitivity,options.steerCurve)
-    this.feedback=this.pedal=options.gripGas?1:0
+    // Ease off by moving inward without twisting. Hold the last setting
+    // through the hub where the angular direction is ambiguous.
+    if(!this.inHub)this.feedback=this.pedal=options.gripGas?clamp(1-(this.startRadius-r-.08)/clamp(this.startRadius-.59,.09,.33)):0
   }
   report(){
     return this.visible?{...this.frame,side:this.side,angle:this.angle,held:this.id!==null,steer:this.steer,
