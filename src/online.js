@@ -173,9 +173,10 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
     const now=performance.now()
     if(now<nextLag)return
     nextLag=now+350
-    const social=get('rideSocial')
-    const parent=open&&!social.hidden?social:get('hud')
+    const socialButton=get('rideSocial')
+    const parent=open&&!socialButton.hidden?socialButton:get('hud')
     if(badge.parentElement!==parent)parent.append(badge)
+    if(world()&&open?.host&&!friend)social.connected(peer.hasHub)
     const ms=lag(),lost=!!friend&&now-lastRx>6000
     badge.dataset.quality=lost||ms>175?'bad':ms>85?'fair':'good'
     badge.querySelector('b').textContent=lost?'…':ms===null?'—':Math.max(1,ms)+' ms'
@@ -851,7 +852,8 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
   function presentRooms(list){
     if(!discovery)return
     const location=world()?'global':'nearby'
-    nearbyStatus(list.length?list.length+' '+location+(list.length===1?' room':' rooms'):'Looking for rooms…')
+    nearbyStatus(list.length?list.length+' '+location+(list.length===1?' room':' rooms'):world()&&discovery.hasHub?
+      (discovery.peer.bridge.rooms.size?'Connecting to rooms…':'Connected · No open rooms'):'Looking for rooms…')
     const buttons=list.map(({info,path,join})=>{
       const who=profile(info.driver)
       const mode=matchRules(info.rules)
@@ -1110,7 +1112,7 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
       nextLag=0
       if(!visible)badge.hidden=true
       if(!open)return
-      if(visible)social.show(friend?.nick,host,world())
+      if(visible)social.show(friend?.nick,host,world(),peer?.hasHub,!!saved.globalGroup)
       else social.hide()
       if(host&&!match)peer?.setLobby?.(visible)
     },

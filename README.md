@@ -16,7 +16,9 @@ Tap a picture to leave immediately. **Highway** opens the eight-lane road, **Che
 
 ## Play together
 
-Open **Online** on each device. Pick a nickname, hero and car. Your paint, rims and stripes appear on the other screens. A green dot and **1 online** mean one other game is visible nearby. The count can change when a driver joins a room or backgrounds the game.
+For Global free driving, one player selects a map to host. The other selects **Global online → Join room** and taps the host nickname. Two map launches create two separate rooms. If both started driving, one can tap **Global · Host → Find rooms** to leave that empty room and browse. Use Public on both devices or enter the same shared group. The online count includes drivers without an open seat.
+
+For a lobby, open **Online** (or **Join room** in Global) on each device. Pick a nickname, hero and car. Your paint, rims and stripes appear on the other screens. A green dot and **1 online** mean one other game is visible nearby. The count can change when a driver joins a room or backgrounds the game.
 
 | Mode | Drivers | Goal |
 | --- | --- | --- |

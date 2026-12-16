@@ -180,7 +180,7 @@ export function installPresence(friends,enabled=()=>true,group=()=>undefined,wor
       badge.hidden = !count
       badge.textContent = count ? count + ' online' : ''
     }
-    online.setAttribute('aria-label',count ? 'Online, ' + count + ' nearby' : 'Online')
+    online.setAttribute('aria-label',world()?'Join global room'+(count?', '+count+' online':''):count?'Online, '+count+' nearby':'Online')
   }
   display(0)
   let phase, paired, pageHidden = false, session, controller, retry, failures = 0

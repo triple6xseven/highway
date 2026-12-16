@@ -136,6 +136,13 @@ export class LanLink extends QuickLink {
         clearTimeout(this.manual)
         this.manual=setTimeout(()=>this.list(),800)
       }
+      // A room may appear after a previous attempt for its slot expired.
+      // React to the public directory immediately, including an empty list.
+      if(this.scope.world)peer.bridge?.on('rooms',()=>{
+        if(!active()||this.requested)return
+        search()
+        this.list()
+      })
       search()
       this.refresh=setInterval(search,8000)
     })

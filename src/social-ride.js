@@ -118,12 +118,12 @@ export function installSocialRide({send, friends, notify, challenge, lobby, leav
   const get=id=>document.getElementById(id)
   const bar=get('friendBar'), home=document.createComment('Friend controls')
   const log=get('rideLog'), field=get('rideMessage')
-  let nick='', unread=0, network='LAN'
+  let nick='', unread=0, network='LAN', connected=false
   const session=rideSession({send,friends,notify,challenge,changed:render,message})
   function render() {
     const {pending}=session
     const attention=pending?.incoming || unread>0
-    label.textContent=network+' · '+(!nick?'Open':pending?.incoming?'Duel':unread||2)
+    label.textContent=network+' · '+(!nick?(network==='Global'?(connected?'Host':'Linking'):'Open'):pending?.incoming?'Duel':unread||2)
     button.classList.toggle('live',attention)
     button.setAttribute('aria-expanded',String(!panel.hidden))
     get('rideChat').hidden=!friends.mutual
@@ -190,14 +190,27 @@ export function installSocialRide({send, friends, notify, challenge, lobby, leav
     log.replaceChildren()
   }
   return {
-    show(name,host,world=false) {
+    connected(value){
+      if(value===connected)return
+      connected=value
+      render()
+    },
+    show(name,host,world=false,ready=false,group=false) {
+      connected=ready
       network=world?'Global':'LAN'
       panel.querySelector('small').textContent=network
       nick=clean(name)
       if (nick) session.show(host)
       else reset()
       get('rideLeave').hidden=!nick||host||!leave
-      panel.querySelector('strong').textContent=nick||'Open ride'
+      get('rideLobby').textContent=world&&!nick?'Find rooms':'Lobby'
+      panel.setAttribute('aria-label',network+' ride')
+      get('rideClose').setAttribute('aria-label','Close ride panel')
+      get('rideSolo').textContent=world?
+        'You are hosting. Your friend selects Global online → Join room → your nickname. '+(group?'Use the same group name. ':'Both players must use Public. ')+
+        'Find rooms ends this ride and opens the list.':
+        'One player can join you on this road. Open the lobby to end this ride and change the rules.'
+      panel.querySelector('strong').textContent=nick||(world?(group?'Group':'Public'):'Open ride')
       button.hidden=false
       render()
     },
