@@ -94,6 +94,7 @@ export class CityChallenges{
       if(this.goal===spot)this.goal=''
     }
     this.podium(kind,this.nick,value,true)
+    this.submitGlobal?.(kind,value)
     this.play(kind==='flow'?[55,67,74]:kind==='drift'?[60,67,72,79]:[62,69,76],.064,.075)
     const m=game.match
     if(m?.city)m.send(recorded(m,++this.seq,kind,value,this.book.adrenaline))

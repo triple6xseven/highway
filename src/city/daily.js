@@ -38,7 +38,8 @@ export class DailyAttempt{
   status='ready'
   finishedAt=-Infinity
   elapsed=0
-  constructor(route,game,book){
+  constructor(route,game,book,submit){
+    this.submit=submit
     this.route=route
     this.book=book
     this.hits=game.hits
@@ -81,6 +82,7 @@ export class DailyAttempt{
       this.status='done'
       this.finishedAt=time
       this.record=ms>500&&this.book.record(this.route.day,ms)
+      if(ms>500&&ms<=55000)this.submit?.(ms,this.route.day)
     }
   }
 }

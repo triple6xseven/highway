@@ -1,4 +1,5 @@
 import {DurableObject} from 'cloudflare:workers'
+import {boardKey,records,recordsRoute} from './leaderboard.js'
 
 // Each lobby is an independent, hibernating directory. The scope is opaque.
 // There is no account database, stored room list or packet history.
@@ -19,7 +20,9 @@ function end(socket,code=1000){
 const denied=()=>new Response('Highway Link',{status:403})
 export default {
   async fetch(request,env){
-    const {pathname}=new URL(request.url)
+    const url=new URL(request.url)
+    const {pathname}=url
+    if(pathname.startsWith('/records-v1/'))return recordsRoute(request,env.LOBBY,url)
     if(request.method==='GET'&&pathname==='/health')return Response.json({service:'highway-link',version:1},{headers:{'Cache-Control':'no-store'}})
     if(request.method!=='GET'||request.headers.get('Origin')!==site||request.headers.get('Upgrade')?.toLowerCase()!=='websocket')return denied()
     const match=/^\/v1\/([0-9a-f]{32})\/([a-z0-9]{1,37})$/.exec(pathname)
@@ -47,7 +50,10 @@ export class Lobby extends DurableObject{
     for(const s of viewers)send(s,raw)
   }
   fetch(request){
-    const id=new URL(request.url).pathname.split('/').pop(),kind=role(id)
+    const url=new URL(request.url)
+    const board=boardKey(url)
+    if(board)return records(this.ctx.storage,request,board.kind)
+    const id=url.pathname.split('/').pop(),kind=role(id)
     if(!kind)return denied()
     const pair=new WebSocketPair(),client=pair[0],socket=pair[1]
     if(this.sockets('id:'+id).length||this.sockets().length>=96){

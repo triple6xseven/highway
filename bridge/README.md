@@ -6,10 +6,16 @@ The game stays on GitHub Pages. This small, separately deployed Worker gives an 
 
 - `GET /health` checks deployment. A successful response identifies `highway-link` and protocol version 1.
 - `wss://highway-link.triple6xseven.workers.dev/v1/{scope}/{endpoint}` upgrades WebSockets from the game's GitHub Pages origin. A scope is the first half of a SHA-256 digest. LAN Auto derives it from a network hint. Named LAN groups, named Global groups and the Global public room list use separate inputs. No raw address or group name appears in the path. Short names and many gateway addresses are guessable.
-- Each scope has one **Lobby** Durable Object with hibernating WebSockets. The built-in auto-response handles idle keepalive. Only socket attachments are used. SQLite backing permits the Free plan. No SQL or KV writes are needed.
+- Each scope has one **Lobby** Durable Object with hibernating WebSockets. The built-in auto-response handles idle keepalive. Room objects use socket attachments. Separate leaderboard objects use SQLite-backed key-value storage.
 - The room owner holds authority over seats, rules and game events. The bridge only knows endpoint IDs, contacts, occupancy, rate counters and ciphertext lengths. It may still observe transport metadata, including source addresses and timing. A browser origin check limits casual embedding. It cannot authenticate a player or prevent custom clients.
 - Public Global deliberately skips WebRTC. LAN races a direct channel against a delayed fallback. The first open channel wins before joining. A disconnected ride must be rejoined. If the bridge is offline, a direct LAN session can still work.
 - Each link uses ephemeral P-256 ECDH, HKDF-SHA-256 with direction-specific information and a per-channel salt, then AES-GCM with increasing counters. The bridge does not receive session keys. The handshake has no authenticated identity, so use manual admission when the peer matters. Local results and nicknames are unverified.
+
+## Global city records
+
+The HTTPS route `/records-v1/{category}/{weather}/{physics}` uses separate named Lobby objects with transactional storage. Daily sprints append the UTC day. Each board keeps up to 50 entries and the best result per nickname. Only new attempts made in Global mode are submitted. Scores are client reported and nicknames are unauthenticated.
+
+Build the entry module with Rolldown before uploading it using the existing Workers API workflow. Keep `cloudflare:workers` external. The existing `LOBBY` binding and deployed migration stay in place. Verify the records route and the relay health endpoint before publishing the game client.
 
 ## Capacity
 
