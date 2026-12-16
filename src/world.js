@@ -252,6 +252,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   }
   resize()
   window.addEventListener('resize',resize)
+  if(window.ResizeObserver)new ResizeObserver(resize).observe(canvas)
   let rear=false,lastWarps=0
   function pose(model,car,s,steering,low=0,high=1){
     const d=car.s-s
@@ -268,18 +269,36 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     model.rotation.set(Math.atan(tmp.y)+(car.airPitch||0),-Math.atan2(tmp.x,-tmp.z)-(car.yaw||0),0,'YXZ')
     model.userData.drive(steering?.angle,steering?.frontSpin,car.brake,car.roll,car.pitch,steering?.rearSpin)
   }
-  let cityView3D,shell
-  function warmCity(){
-    if(shell||!renderer.extensions.has('KHR_parallel_shader_compile'))return
-    shell=cityShell(u)
-    const preview=new T.Mesh(new T.BufferGeometry(),shell.facade)
-    shell.scene.add(preview)
-    try{
-      lens.warm(shell.scene,camera).catch(()=>{}) // A restored context recompiles at draw time.
-    }finally{
-      shell.scene.remove(preview)
-      preview.geometry.dispose()
+  let cityView3D,shell,preparing
+  const parallel=renderer.extensions.has('KHR_parallel_shader_compile')
+  function prepareCity(deadline){
+    if(cityView3D)return true
+    if(!preparing){
+      shell=cityShell(u)
+      if(deadline&&parallel)lens.warm(shell.scene,camera).catch(()=>{})
+      preparing=makeCityView(u,lens,camera,cabin,overlay,visibility,islands.scene,rain,shell)
     }
+    do{
+      const stage=preparing.next()
+      if(stage.done){
+        cityView3D=stage.value
+        preparing=null
+        // Include buildings, vegetation and water shaders before the first ride.
+        if(deadline&&parallel)lens.warm(shell.scene,camera).catch(()=>{})
+        return true
+      }
+    }while(!deadline||performance.now()<deadline)
+    return false
+  }
+  // Upload large static maps one at a time between menu frames. A quick
+  // start uses the normal renderer path for any outstanding textures.
+  const cityTextures=['heightField','bendField','adverts','stores','cityInk','tideMap']
+  function warmCity(ms=3){
+    if(!prepareCity(performance.now()+ms))return false
+    if(!cityTextures.length)return true
+    const map=u[cityTextures.pop()]?.value
+    if(map?.isTexture)renderer.initTexture(map)
+    return !cityTextures.length
   }
   let lastView='',lastRace
   const startPos=new T.Vector3()
@@ -289,7 +308,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     dash.hidden=true
     visibility.update(dt,plan.eco?'eco':quality,budget.level)
     if(race.city&&!menu){
-      cityView3D??=makeCityView(u,lens,camera,cabin,overlay,visibility,islands.scene,rain,shell??=cityShell(u))
+      if(!cityView3D)prepareCity()
       lastView='city'
       visibleTraffic=0
       visibleVehicles=cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,lightFx)

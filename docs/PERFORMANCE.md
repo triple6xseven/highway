@@ -45,3 +45,9 @@ For a quick visual check, cross the 120 m boundary on Downhill, follow the Cedar
 ### Body geometry and mobile rendering
 
 The seven player cars use indexed strips with split normals at trim boundaries. Positions retain float precision. Normalized 16-bit normals and half-float finish channels reduce vertex bandwidth. The wheels still share one geometry per design. With one hero of each design, summing index and attribute array byte lengths once per unique geometry gives 1,973,328 bytes across 61,848 vertices, down from 3,746,136 bytes across 85,352 vertices at f334c07. This excludes textures, driver allocations and the rest of the scene. It is not a frame-rate measurement.
+
+### City entry and Home Screen sizing
+
+The menu prepares city geometry in small batches and uploads static maps separately. Each batch checks its time budget between builders or street cells. Individual builders and GPU work can exceed the budget. Selecting the city early continues preparation before matchmaking. Direct invitations can still finish remaining work synchronously. Street culling includes the maximum debris radius. No detail or distance settings change.
+
+For a rotation check, emulate standalone WebKit with a 414 × 896 screen and a shortened 896 × 370 viewport. Check both document and canvas bounds after rotating to 414 × 852 and back. Physical iOS compositor coverage still requires a Home Screen device check.

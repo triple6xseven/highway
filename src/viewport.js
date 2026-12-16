@@ -38,24 +38,42 @@ function shortcut(event){
 // Some Home Screen windows report a layout viewport ending just above the
 // home indicator even with viewport-fit=cover. Extend only a matching phone
 // screen, never a keyboard, split view, embedded browser or desktop window.
+let phoneShort=0,phoneLong=0
 function fitPhone(){
   const root=document.documentElement
   const app=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches
   root.classList.toggle('installed',app)
-  if(!app)return
+  if(!app){
+    root.classList.remove('edgePhone')
+    root.style.removeProperty('--stageHeight')
+    return
+  }
   const portrait=innerWidth<innerHeight
   const sw=portrait?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height)
   const sh=portrait?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height)
-  const iphone=navigator.standalone===true&&/iPhone/.test(navigator.userAgent)&&Math.abs(sw-innerWidth)<=2
-  const full=iphone&&sh>=innerHeight&&sh-innerHeight<=63
+  const iphone=(navigator.standalone===true||/iPhone/.test(navigator.userAgent))&&Math.abs(sw-innerWidth)<=3
+  // WebKit can replace screen dimensions with the shorter viewport during
+  // rotation. Keep the largest verified edges for this installed window.
+  if(iphone){
+    phoneShort=Math.max(phoneShort,Math.min(sw,sh))
+    phoneLong=Math.max(phoneLong,Math.max(sw,sh))
+  }
+  let height=Math.max(sh,portrait?phoneLong:phoneShort)
+  // Cold landscape starts may have no previous portrait measurement.
+  if(iphone&&!portrait&&sw===896&&height>=350&&height<414)height=414
+  if(iphone&&portrait&&sw===414&&height>=833&&height<896)height=896
+  const full=iphone&&height>=innerHeight&&height-innerHeight<=63
   root.classList.toggle('edgePhone',full&&Math.max(sw,sh)/Math.min(sw,sh)>2)
-  root.style.setProperty('--stageHeight',(full?sh:innerHeight)+'px')
+  root.style.setProperty('--stageHeight',(full?height:innerHeight)+'px')
 }
 
 export function installViewport(){
   fitPhone()
   window.addEventListener('resize',fitPhone)
   window.addEventListener('pageshow',fitPhone)
+  // Home Screen can settle the visual viewport after the layout resize.
+  window.visualViewport?.addEventListener('resize',fitPhone)
+  window.addEventListener('orientationchange',()=>setTimeout(fitPhone,320))
   matchMedia('(display-mode: standalone)').addEventListener?.('change',fitPhone)
   const options={capture:true,passive:false}
   window.addEventListener('gesturestart',prevent,options)

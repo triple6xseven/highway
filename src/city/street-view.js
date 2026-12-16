@@ -95,6 +95,14 @@ export function makeStreetProps(scene,u,brush){
     scene.add(mesh)
     instances[name]={mesh,state,capacity}
   }
+  // Reject whole streets behind the camera. Include the maximum fragment
+  // sphere and store offsets relative to the cell for toroidal crossings.
+  const bounds=new T.Box3()
+  const streets=districts.map((items,i)=>{
+    const box=new T.Box3(),c=chunks[i],v=new T.Vector3()
+    for(const o of items)box.expandByPoint(v.set(wrap(o.x-c.x),o.y+o.h*.5,wrap(o.z-c.z)))
+    return box.expandByScalar(16)
+  })
   const nearby=nearbyCells(block)
   const batches=Object.values(instances)
   const matrix=new T.Matrix4(),sphere=new T.Sphere(new T.Vector3(),4)
@@ -149,7 +157,10 @@ export function makeStreetProps(scene,u,brush){
     for(const i of nearby(p,block*.5+range*1.33)){
       const c=chunks[i]
       const extent=.5*block+range*1.33
-      if(Math.abs(wrap(c.x-p.x))>extent||Math.abs(wrap(c.z-p.z))>extent)continue
+      const dx=wrap(c.x-p.x),dz=wrap(c.z-p.z)
+      if(!districts[i].length||Math.abs(dx)>extent||Math.abs(dz)>extent)continue
+      bounds.copy(streets[i]).translate(sphere.center.set(p.x+dx,0,p.z+dz))
+      if(!frustum.intersectsBox(bounds))continue
       for(const o of districts[i]){
         const {id,cs,sn,kind}=o
         if(!instances[kind])continue

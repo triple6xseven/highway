@@ -35,33 +35,51 @@ export function cityShell(u){
   const facade=facadeMaterial(u)
   return {scene,sky,ground,markers,facade}
 }
-export function makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell){
+export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell){
   const {scene,sky,ground,markers,facade}=shell
   // The city root is fixed at identity. Skip off-screen subtrees, including
   // parked vehicle variants. Newly visible roots update before submission.
   scene.updateMatrixWorld(true)
   scene.matrixWorldAutoUpdate=false
+  yield
   const brush=bakeStreetLight(u)
+  yield
   u.tideMap.value=tideField()
+  yield
   const keep=makeKeep(scene,u,brush)
-  const blocks=makeBlocks(scene,u,brush,facade),jets=makeEffects(scene)
+  const blocks=yield* makeBlocks(scene,u,brush,facade),jets=makeEffects(scene)
+  yield
   const palms=makePalms(scene,u,islands.getObjectByName('Palm').geometry,brush)
+  yield
   const props=makeStreetProps(scene,u,brush)
+  yield
   const tide=makeTide(scene,u,islands,brush)
+  yield
   const boundary=makeReefBoundary(scene,u)
   const space={wrap,angle}
   const skid=makeSkid(scene,null,space)
   const rack=new SteeringPose()
+  yield
   const traffic=makeCityTraffic(scene,u)
   const shuttle=cityShuttle(scene,facade)
+  yield
   const meets=buildMeets(scene,facade)
   const riders=Array.from({length:3},()=>({rack:new SteeringPose(),cache:[]}))
   function friends(game,dt,eco,reduced){
+    const now=performance.now()
     for(let i=0;i<riders.length;i++){
       const slot=riders[i],peer=game.match?.drivers?.[i]
-      const visible=peer?.previous&&peer.gap<u.reach.value&&performance.now()-peer.lastReceived<1700
+      const visible=peer?.previous&&peer.gap<u.reach.value&&now-peer.lastReceived<1700
       if(slot.model)slot.model.visible=false
-      if(!visible){slot.skid?.(null,0,0,false);slot.jet?.update(slot.model,{},0,false,true,true,true);continue}
+      if(!visible){
+        if(slot.active){
+          slot.skid(null,0,0,false)
+          slot.jet.update(slot.model,{},0,false,true,true,true)
+          slot.active=false
+        }
+        continue
+      }
+      slot.active=true
       const friend=peer.friend
       if(slot.peer!==peer){
         const id=friend.variant
@@ -77,8 +95,8 @@ export function makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain
       const car=slot.model,p=peer.remote
       slot.rack.update(p,dt,slot.peer!==peer,reduced,game.time)
       slot.peer=peer
-      const coverage=opacityAt(peer.gap,u.reach.value,.6)*opacityAt(performance.now()-peer.lastReceived,1700,.48)
-      car.userData.coverage.set(0,coverage*ghostCoverage(peer,performance.now()))
+      const coverage=opacityAt(peer.gap,u.reach.value,.6)*opacityAt(now-peer.lastReceived,1700,.48)
+      car.userData.coverage.set(0,coverage*ghostCoverage(peer,now))
       car.visible=peer.gap>1.25&&coverage>.001
       car.position.set(game.player.x+wrap(p.x-game.player.x),p.altitude,game.player.z+wrap(p.z-game.player.z))
       car.rotation.set(p.airPitch,-p.azimuth,0,'YXZ')

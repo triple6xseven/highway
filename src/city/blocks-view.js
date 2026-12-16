@@ -356,13 +356,14 @@ export function facadeMaterial(u){
         gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
       }`,fragmentShader:fragment})
 }
-export function makeBlocks(scene,u,brush,mat){
+export function* makeBlocks(scene,u,brush,mat){
   const horizon=distantCity(scene,u)
   const light=lights(scene,u)
   u.adverts={value:lightbox()}
   u.stores={value:shopSheet()}
   const indices=new Map()
-  const list=chunks.map(c=>{
+  const list=[]
+  for(const c of chunks){
     const mesh=new Geometry()
     mesh.glow=light.glow
     mesh.brush=brush
@@ -390,8 +391,9 @@ export function makeBlocks(scene,u,brush,mat){
     item.userData.range=-1
     item.frustumCulled=false
     scene.add(item)
-    return item
-  })
+    list.push(item)
+    yield
+  }
   const glow=light.finish()
   const nearby=nearbyCells(block),visible=[]
   let margin=0

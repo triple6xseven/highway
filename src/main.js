@@ -648,7 +648,27 @@ function quickDrive(mode){
   else begin({wide:true})
   if(lan&&navigator.onLine)notify('Network unavailable · Driving solo')
 }
-click('city',()=>quickDrive(-5))
+click('city',()=>{
+  if(!world||lost||phase!=='menu')return
+  radio.unlock()
+  const card=el('city'),caption=card.querySelector('span')
+  const label=caption.textContent,network=saved.quickMode
+  // Yield between batches even if the player picked the city immediately.
+  // Leave the menu responsive and never start a stale selection.
+  card.disabled=true
+  function enter(){
+    const active=phase==='menu'&&!lost&&!document.hidden&&network===saved.quickMode
+    if(active&&!world.warmCity(8)){
+      caption.textContent='Preparing streets…'
+      requestAnimationFrame(enter)
+      return
+    }
+    caption.textContent=label
+    card.disabled=false
+    if(active)quickDrive(-5)
+  }
+  enter()
+})
 function begin({slide=false,match=null,wide=false,ghostRun=false,open=null,start=null,lesson=null,route=null}={}){
   if(!world||lost)return
   if(!match)restoreMotion()
@@ -1407,7 +1427,9 @@ async function start(){
   world.draw(race,true,saved.view,0,0,saved.smooth,saved.abyss)
   world.renderer.setAnimationLoop(animate)
   const warm=()=>{
-    if(!lost&&!document.hidden&&phase==='menu'&&!saved.graphics.saver)world.warmCity()
+    if(lost||document.hidden||phase!=='menu'||saved.graphics.saver||world.warmCity())return
+    if(window.requestIdleCallback)requestIdleCallback(warm,{timeout:100})
+    else requestAnimationFrame(warm)
   }
   if(window.requestIdleCallback)requestIdleCallback(warm,{timeout:1600})
   else setTimeout(warm,350)
