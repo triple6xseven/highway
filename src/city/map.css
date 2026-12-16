@@ -151,11 +151,11 @@
 #bookRows .recordHandling+b{margin-left:3px}
 #cityRadar{
   position:absolute;left:50%;top:calc(var(--t) + 77px);transform:translateX(-50%);
-  width:min(38vw,320px);height:27px;border-top:1px solid #aebffd50;pointer-events:none;
+  width:min(38vw,320px);height:27px;border-top:1px solid #aebffd99;pointer-events:none;z-index:2;
   background:linear-gradient(90deg,transparent,#140d305e 20% 80%,transparent);
 }
 #cityRadar::before{
-  content:'';position:absolute;left:50%;top:-2px;width:1px;height:7px;background:#d3d9ffad
+  content:'';position:absolute;left:50%;top:-2px;width:1px;height:7px;background:#86fff3
 }
 #cityRadar i{
   position:absolute;top:2px;transform:translateX(-50%);color:#afffe8;
@@ -172,3 +172,6 @@
 @media(orientation:portrait){
   #cityRadar{top:calc(var(--t) + 124px);width:min(63vw,300px)}
 }
+
+#hud:not(.city) #cityRadar{display:none}
+#cityRadar::after{content:'';position:absolute;inset:0 0 auto;height:3px;background:repeating-linear-gradient(90deg,#c7eaff77 0 1px,transparent 1px 5%)}

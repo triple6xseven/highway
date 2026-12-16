@@ -40,9 +40,9 @@ export function quarterArt(m,b){
     for(let j=0;j<n;j++)m.quad(p(j,r,0),p(j+1,r,0),p(j+1,r2,up),p(j,r2,up),col)
   }
   if(kind==='fir'){
-    m.box(x,y,z,w,t-y-h*.25,d,0x513047)
+    skirt(y,.58,6+h*.69,.21,0x513047,7)
     for(let j=0;j<4;j++){
-      const r=h*(.36-.064*j),a=base+h*(.12+.19*j)
+      const r=h*(.195-.035*j),a=base+h*(.12+.19*j)
       skirt(a,r,h*.31,.1,j%2?0x175e63:0x124257)
       skirt(a+h*.1,r*.71,h*.22,0,0xe4f6ff)
       for(let k=0;k<6;k++){

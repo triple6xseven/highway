@@ -175,6 +175,16 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     get('mapChallenges').append(marker)
   }
   get('spotRecords').onclick=()=>spotBoard(selected)
+  let nearbyGoal
+  function nearestChallenge(p){
+    let best=Infinity
+    for(const a of activities){
+      if(!a.card)continue
+      const d=wrap(a.targetX-p.x)**2+wrap(a.targetZ-p.z)**2
+      if(d<best){best=d;nearbyGoal=a}
+    }
+    return nearbyGoal
+  }
   function plot(mark,p,x,z,labels){
     const dx=wrap(x-p.x),dz=wrap(z-p.z)
     const bearing=angle(Math.atan2(dx,-dz)-p.azimuth)
@@ -182,7 +192,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     mark.style.left=(50+42*Math.sin(bearing)).toFixed(2)+'%'
     mark.classList.toggle('behind',Math.abs(bearing)>Math.PI/2)
     if(labels||mark.hidden)text(mark,metres(Math.hypot(dx,dz)))
-    mark.hidden=false
+    if(mark.hidden)mark.hidden=false
   }
   const items=peers.map(()=>{
     const row=document.createElement('div')
@@ -353,15 +363,18 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     const refresh=g.time<stamp||g.time-stamp>=.074
     const group=g.match?.drivers
     const now=performance.now()
-    const goal=active.enabled&&(g.daily?.status==='running'?g.daily.target:active.focus())
+    const focus=active.focus()
+    const goal=active.enabled&&(g.daily?.status==='running'?g.daily.target:focus||
+      (refresh||!nearbyGoal?nearestChallenge(p):nearbyGoal))
     for(let i=0;i<3;i++){
       const d=group?.[i],mark=radarMarks[i]
       if(d?.previous&&now-d.lastReceived<=1700&&Number.isFinite(d.gap))plot(mark,p,d.remote.x,d.remote.z,refresh)
-      else mark.hidden=true
+      else if(!mark.hidden)mark.hidden=true
     }
     if(goal)plot(radarMarks[3],p,goal.targetX??goal.x,goal.targetZ??goal.z,refresh)
-    else radarMarks[3].hidden=true
-    radar.hidden=g.lookBack||radarMarks.every(mark=>mark.hidden)
+    else if(!radarMarks[3].hidden)radarMarks[3].hidden=true
+    const hideRadar=!!(saved.hideCityRadar||g.lookBack)
+    if(radar.hidden!==hideRadar)radar.hidden=hideRadar
     if(!refresh)return
     stamp=g.time
     if(panel.open){
@@ -385,7 +398,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     }
     if(!active.enabled){hint.hidden=result.hidden=true;return}
     const sprint=g.daily
-    const a=active.focus()
+    const a=focus
     const info=active.timer>g.time
     hint.hidden=g.lookBack||!info&&!a
     if(!hint.hidden){

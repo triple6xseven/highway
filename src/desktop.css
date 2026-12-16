@@ -131,7 +131,8 @@ html body #menu button#settings{color:#7fffea;aspect-ratio:1.28;width:clamp(54px
 :is(.desktop,.gamepad) :is(#menu,#hud,#veil) button.round:is(:focus-visible,:hover,[aria-pressed=true]){
   color:#fff;background:linear-gradient(125deg,#155768,#201435)!important;box-shadow:inset 0 0 0 2px #66ffeb!important
 }
-#cityDriftToggle{width:100%;margin:8px 0}
+#cityDriftToggle,#cityRadarToggle{width:100%;margin-top:7px}
+#drivePage > :is(label,details){grid-column:1/-1}
 #hud.city:has(#angleMeter:not([hidden])) #flow{
   top:calc(var(--t) + 35px);left:50%;right:auto;transform:translateX(-50%);color:#ffdf68;font-size:12px
 }

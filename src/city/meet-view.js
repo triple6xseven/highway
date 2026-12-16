@@ -91,9 +91,12 @@ export function buildMeets(scene,material){
     scene.add(mesh)
     return mesh
   })
+  const visibleIds=batches.map(()=>new Int32Array(parked.length).fill(-1))
+  const dirty=new Uint8Array(batches.length)
   const matrix=new T.Matrix4(),sphere=new T.Sphere(new T.Vector3(),3.4)
   return (g,frustum,low)=>{
     const p=g.player,r=low?86:135
+    dirty.fill(0)
     for(const mesh of batches)mesh.count=0
     for(const {m,cars} of slots){
       if(Math.hypot(wrap(m.x-p.x),wrap(m.z-p.z))>r+42)continue
@@ -102,14 +105,20 @@ export function buildMeets(scene,material){
         const x=p.x+wrap(car.x-p.x),z=p.z+wrap(car.z-p.z)
         sphere.center.set(x,car.y+.81,z)
         if(!frustum.intersectsSphere(sphere))continue
-        const mesh=batches[car.color]
+        const mesh=batches[car.color],index=mesh.count++
+        // A visible slot can change when a car explodes or the city wraps.
+        const data=mesh.instanceMatrix.array,offset=index*16
+        if(visibleIds[car.color][index]===car.id&&data[offset+12]===Math.fround(x)&&data[offset+14]===Math.fround(z))continue
+        visibleIds[car.color][index]=car.id
+        dirty[car.color]=1
         matrix.makeRotationY(car.angle+(car.side<0?Math.PI:0)).setPosition(x,car.y,z)
-        mesh.setMatrixAt(mesh.count++,matrix)
+        mesh.setMatrixAt(index,matrix)
       }
     }
-    for(const mesh of batches){
+    for(let i=0;i<batches.length;i++){
+      const mesh=batches[i]
       mesh.visible=mesh.count>0
-      if(mesh.visible){
+      if(mesh.visible&&dirty[i]){
         mesh.instanceMatrix.clearUpdateRanges()
         mesh.instanceMatrix.addUpdateRange(0,mesh.count*16)
         mesh.instanceMatrix.needsUpdate=true

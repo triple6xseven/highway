@@ -267,7 +267,16 @@ function driftVisibility(){
   driftToggle.textContent='City drift display · '+(saved.hideCityDrift?'Off':'On')
 }
 driftToggle.onclick=()=>{saved.hideCityDrift=!saved.hideCityDrift;driftVisibility();save()}
-el('drivePage').prepend(driftToggle)
+el('hotCity').after(driftToggle)
+const radarButton=document.createElement('button')
+radarButton.id='cityRadarToggle'
+function showRadarSetting(){
+  radarButton.setAttribute('aria-pressed',String(!saved.hideCityRadar))
+  radarButton.textContent='City radar · '+(saved.hideCityRadar?'Off':'On')
+}
+radarButton.onclick=()=>{saved.hideCityRadar=!saved.hideCityRadar;showRadarSetting();save()}
+driftToggle.after(radarButton)
+showRadarSetting()
 driftVisibility()
 const pollGamepad=installGamepad({
   saved,save,rev:(down,key)=>rev.gamepad(phase==='garage'&&down,key),

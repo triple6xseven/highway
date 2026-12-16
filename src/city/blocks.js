@@ -55,7 +55,7 @@ for(let i=0;i<chunks.length;i++){
     const kind=town?'tower':n===8?'spire':n===3?'marble':n===7?'house':'rock'
     const q=quarter(c.x,c.z)
     if(q===1||q===0&&(j%2===0||j===1)||q===2&&j!==1){
-      const size=q===1?6:9
+      const size=q===0?1.15:q===1?6:9
       add({x,z,w:size,d:size,y:y-6,h:6+(q===1?44:q===0?19:24)*(1+roll(j+23)),kind:['fir','canopy','orbit'][q]})
     }else if(q===0)add({x,z,w,d,y:y-6,h:13+8*roll(j+71),kind:'lodge'})
     else add({x,z,w,d,y:y-6,h:h+6,kind})

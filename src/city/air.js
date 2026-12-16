@@ -31,21 +31,16 @@ const dome=ocean+`
     col+=vec3(.79,.88,1.)*stars*(.61+.28*cos(t*1.3+ray.x*900.))*smoothstep(.035,.31,h);
     vec3 axis=normalize(vec3(-.171,.19,-1.));
     float r=length(ray-axis);
-    float phase=atan(ray.y-axis.y,ray.x-axis.x);
     float disk=1.-smoothstep(.175,.177,r);
     float sunY=(ray.y-axis.y)*2.87+.5;
     float cut=mix(.54,-.05,smoothstep(.0,.56,sunY));
     float bars=smoothstep(cut-.026,cut+.026,fract(sunY*12.));
-    // A striped dusk sun cools to a thin lunar crescent in night districts.
-    vec3 sun=mix(vec3(.94,.025,.35),vec3(1.,.51,.49),smoothstep(.05,.94,sunY));
-    float shade=length(ray-(axis+vec3(.053,.038,0.)));
-    float crescent=smoothstep(.165,.17,shade);
-    vec3 lunar=mix(vec3(.096,.071,.21),vec3(.72,.86,1.),crescent);
-    vec3 rimLight=mix(vec3(1.,.12,.35),vec3(.32,.43,1.),twilight);
-    col+=rimLight*(.23*exp(-6.*r)+.52*exp(-34.*abs(r-.175)))*(1.-deep);
-    col=mix(col,mix(mix(col,sun,bars),lunar,twilight),disk*(1.-deep));
+    vec3 sun=mix(vec3(1.,.017,.38),vec3(1.,.968,.45),smoothstep(.05,.94,sunY));
+    col+=vec3(1.,.24,.17)*(.32*exp(-5.*r)+.52*exp(-20.*abs(r-.175)))*(1.-deep);
+    col=mix(col,sun,disk*bars*(1.-deep));
     // Cyan corona with a slowly circulating veil of suspended particles.
     if(deep>.001){
+      float phase=atan(ray.y-axis.y,ray.x-axis.x);
       float a=noise(vec2(phase*.158,.6*r-.024*t));
       float b=noise(vec2(-phase*.32,.94*r-.017*t));
       float rim=abs(r-.166+.004*sin(phase*13.+t)+.008*(a-.6));
