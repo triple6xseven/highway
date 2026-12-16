@@ -185,7 +185,7 @@ export const activities=[
   step('drift','Temple drift',3,-480,220,-480,148,'Slide through gold gates at 10° or more','drift'),
   step('seeds','Moon garden',0,-480,-299,-480,-374,'Find three seeds under the giant orchids'),
   step('long','Sunset flight',7,0,666,0,434,'Keep the car straight through the landing','jump'),
-  {...step('canyon','Canyon Pass',6,-482,638,-480,666,'Drive south through the arch for Midnight Touge · Solo'),angle:Math.PI},
+  {...step('canyon','Canyon Pass',6,-482,638,-480,666,'Drive south through the arch · Pick a group climb'),angle:Math.PI},
   step('lyra','Lantern run',6,-480,688,-480,293,'Clear seven lanterns and jump from the shrine'),
   step('keep','Drowned Court',8,480,707,480,bells[0],'Keep north through seven bells · Reach the far gate'),
   step('seals','Black sun',8,480,672,480,594,'Collect all four seals around the cathedral'),

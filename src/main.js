@@ -199,6 +199,8 @@ const room=online(saved,{
     notify('Network unavailable · Continuing solo')
   },
   live(open,match,start){
+    if(match?.city)match.onLeg=sharedLeg
+    if(canyonReturn&&race.match?.trip?.direction&&!match)restoreCity()
     if(open.rules.length===-5&&race.city&&race.openLAN?.instant&&open.instant){
       race.openLAN=open
       race.seed=open.id
@@ -353,6 +355,7 @@ function cameraControls(){
 function sync(){
   const slide=drift(),wide=arcade(),match=race.match
   el('turnPass').hidden=!(phase==='pause'&&race.pass?.event==='practice'&&!race.openLAN&&!race.match)
+  text(el('returnCity'),race.match?'Return group':'Return to city')
   el('returnCity').hidden=!(phase==='pause'&&race.course&&canyonReturn)
   dirtyFrame=true
   sizeControl()
@@ -621,9 +624,9 @@ function persist(){
 // and checkpoints. Keep the parked city game in memory for the return.
 function travelCity(id,driving=false){
   if(id!=='canyon'){goSpot(id);return}
-  if(race.match||race.openLAN){
+  if(race.openLAN&&!race.match){
     goSpot(id)
-    notify('Canyon crossing is solo. Exit the room to take the pass.',3200)
+    notify('Waiting for a driver · Choose Solo for a private climb',3200)
     return
   }
   if(!driving)goSpot(id)
@@ -634,19 +637,26 @@ function chooseSummit(city){
   if(city)pause()
   const modal=document.createElement('dialog')
   modal.id='summits'
-  modal.innerHTML='<header><b>CANYON PASS</b><button aria-label="Close">×</button></header><small>'+ (city?'Climb · Summit turn · Return to city':'Downhill · '+(saved.quickMode==='solo'?'Solo practice':saved.quickMode==='lan'?'LAN':'Global online'))+'</small><div></div>'
+  modal.innerHTML='<header><b>CANYON PASS</b><button aria-label="Close">×</button></header><small>'+ (city?(race.match?'Group climb · Wait at summit · Descend together':'Climb · Summit turn · Return to city'):'Downhill · '+(saved.quickMode==='solo'?'Solo practice':saved.quickMode==='lan'?'LAN':'Global online'))+'</small><div></div>'
   modal.querySelector('button').onclick=()=>modal.close()
   for(const [index,[name,angles]] of passes.entries()){
     const button=document.createElement('button')
     const line=angles.map((a,i)=>i*5+','+(16-a*10)).join(' ')
     button.innerHTML='<svg viewBox="0 0 120 32" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="2" points="'+line+'"/></svg>'+name
     button.onclick=()=>{
-      if(city)canyonReturn=race
       modal.onclose=null
       modal.close()
       modal.remove()
       mountain.descent()
       if(!city){saved.mountainPass=index;save();quickDrive(-4);return}
+      if(!race.city)return
+      if(race.match){
+        const m=race.match
+        resume()
+        m.trip.request(index)
+        return
+      }
+      canyonReturn=race
       begin({slide:true,route:{event:'practice',direction:-1,quick:true,pass:index}})
       notify(name+(city?' · Uphill':' · Downhill'),2100)
     }
@@ -655,6 +665,27 @@ function chooseSummit(city){
   modal.onclose=()=>{modal.remove();if(city)resume()}
   document.body.append(modal)
   modal.showModal()
+}
+function sharedLeg(pass,direction){
+  const m=race.match
+  if(!m?.city)return
+  const picker=el('summits')
+  if(picker){picker.onclose=null;picker.close();picker.remove()}
+  room.setPaused(false)
+  input.clear()
+  if(!direction){
+    restoreCity()
+    notify('Canyon Pass · Back in the city')
+    return
+  }
+  if(race.city){
+    race.daily=null
+    race.events?.reset(race)
+    race.line.reset(race.player)
+    canyonReturn=race
+  }
+  begin({slide:true,match:m,open:canyonReturn.openLAN,route:{event:'practice',direction,quick:true,pass,shared:true}})
+  notify(passes[pass][0]+(direction===1?' · Downhill together':' · Climb together'),2100)
 }
 function turnPass(summit=false){
   const direction=-race.course.direction
@@ -686,6 +717,7 @@ function goSpot(id,destination=null){
   if(!race.events?.enabled)notify(zones[eventById[id].zone].name,1150)
 }
 function beginCity(match=null,open=null,start=null){
+  if(match)match.onLeg=sharedLeg
   if(!world||lost)return
   restoreMotion()
   radio.unlock()
@@ -755,7 +787,7 @@ function begin({slide=false,match=null,wide=false,ghostRun=false,open=null,start
     race.quickStart=!!route.quick||open?.instant===true
     const setup=open?{preset:open.rules.physics}:{preset:handlingFor(saved,-4),tuning:saved.tuning?.[saved.variant],analog:saved.analog}
     startPass(race,route.event,route.direction,setup,route.ghost)
-    if(open){
+    if(open||route.shared){
       race.match=match
       race.pass.started=true
     }
@@ -765,11 +797,14 @@ function begin({slide=false,match=null,wide=false,ghostRun=false,open=null,start
     if(lesson!==null)startLesson(race,lesson)
   }
   if(ghostRun)ghost.start(race)
-  if((open||match)&&slide&&!match?.mountain)race.player.x=(open??match).host?-1.9:1.9
+  if(route?.shared){
+    race.player.x=match.seat%2?1.9:-1.9
+    race.player.s=match.seat>=2?0:6
+  }else if((open||match)&&slide&&!match?.mountain)race.player.x=(open??match).host?-1.9:1.9
   if(start)placeGuest(race,start)
   const cruise=!ghostRun&&lesson===null&&!match?.mountain&&(wide||slide&&(!route||route.event==='practice')&&(!match||open))
   if(cruise)setWeather(race,rules?rules.weather:saved.weather)
-  countdown=match&&!open?3:0
+  countdown=match&&!open&&!route?.shared?3:0
   lastHits=lastLink=0
   lap=slide?Math.floor(race.player.s/courseLength):0
   lastPass=lastClose=lastLanding=splashUntil=0
@@ -817,6 +852,8 @@ function home(){
   screenChange('menu')
 }
 function toRoom(){
+  el('summits')?.remove()
+  canyonReturn=null
   rememberCity()
   if(race.trial)ghost.exit()
   if(race.match)persist()
@@ -1011,6 +1048,7 @@ click('partyInvite',()=>{
 click('retry',()=>race.trial?trial():race.match?toRoom():begin())
 click('back',()=>{if(race.trial)toRoom();else if(race.match)room.leave();else home()})
 click('home',()=>{
+  if(race.match?.trip?.direction)return toRoom()
   if(race.city&&race.openLAN?.instant)return room.exitCity()
   if(race.openLAN?.host&&!race.match)return room.endSoloRide()
   if(race.openLAN||race.match||race.trial)return toRoom()
@@ -1024,16 +1062,27 @@ click('close',()=>phase==='pause'?resume():screenChange('menu'))
 click('resume',()=>resume())
 click('turnPass',()=>turnPass())
 click('returnCity',()=>{
+  if(race.match?.trip?.direction){race.match.trip.request(-1);return}
+  restoreCity()
+})
+function restoreCity(){
   if(!canyonReturn||!race.course)return
   race=canyonReturn
   canyonReturn=null
+  if(race.match){
+    race.travel('canyon',race.match.seat)
+    race.player.heading=race.player.yaw=race.player.azimuth=0
+    zone=race.district
+    radio.chord(zones[zone].chord)
+    input.clear()
+  }
   cityMap.attach(race)
   clock.reset()
   lastHits=race.hits
   lastLanding=race.player.landings
   lastClose=race.player.closePasses
   screenChange('drive')
-})
+}
 for(const button of el('camera').children)button.onclick=()=>{
   if(button.dataset.value!==saved.view)camera(button.dataset.value)
 }
@@ -1177,13 +1226,14 @@ function run(dt){
     const now=performance.now()
     countdown=Math.max(0,Math.ceil((match.goAt-now)/1000))
     if(countdown||match.paused)return
+    if(match.trip?.arrived){match.update(race,dt,now);return}
     if(match.mine?.done){match.update(race,dt,now);return}
   }
   if(cityMap.visible)cityPark.brake=p.v>.25&&!p.reverse?1:0
   const state=cityMap.visible?cityPark:meet.studio?parked:input.sample(dt,saved.sensitivity)
   if(race.lesson&&!activateLesson(race,state))return
   let ticks=clock.add(dt)
-  if(ticks<0&&(!match||race.city||race.openLAN)&&!race.trial&&(!race.pass||race.pass.event==='practice')){
+  if(ticks<0&&(!match||race.city||race.openLAN||match.trip?.direction)&&!race.trial&&(!race.pass||race.pass.event==='practice')){
     // A joining phone may compile shaders for longer than the tick budget.
     // Social rides exchange poses, so never freeze the host for this. A
     // pending timed city attempt must start again after a missed interval.
@@ -1217,7 +1267,7 @@ function run(dt){
     const oldZ=p.z
     if(match?.mountain)match.advance(race,state)
     else race.step(step,command)
-    if(race.city&&!match&&!race.openLAN&&oldZ<666&&oldZ>660&&p.z>=666&&Math.abs(p.x+480)<10&&!p.airborne){
+    if(race.city&&oldZ<666&&oldZ>660&&p.z>=666&&Math.abs(p.x+480)<10&&!p.airborne){
       travelCity('canyon',true)
       return
     }
@@ -1225,6 +1275,15 @@ function run(dt){
     if(race.pass){
       stepPass(race)
       if(race.pass.finished||canyonReturn&&p.s>=tougeLength){
+        if(match?.trip?.direction){
+          p.s=tougeLength
+          p.v=p.vx=p.nitro=0
+          match.trip.arrived=true
+          match.lastSend=-Infinity
+          notify('Waiting for the group',3500)
+          match.update(race,dt,performance.now())
+          return
+        }
         if(canyonReturn){
           if(race.course.direction===-1)turnPass(true)
           else el('returnCity').click()

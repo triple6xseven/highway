@@ -372,12 +372,15 @@ export function makeTouge(scene,u){
     valley.add(chunk)
     return chunk
   }
-  return function update(camera,course,s){
+  function release(){
+    valley.traverse(node=>node.geometry?.dispose())
+    valley.clear()
+    chunks.fill(null)
+  }
+  function update(camera,course,s){
     if(active!==passIndex){
       active=passIndex
-      valley.traverse(node=>node.geometry?.dispose())
-      valley.clear()
-      chunks.fill(null)
+      release()
       routePoint(tougeLength,0,lap)
       period=lap.lengthSq()
       centres.forEach((v,i)=>routePoint((i+.5)*span,0,v))
@@ -411,4 +414,6 @@ export function makeTouge(scene,u){
     if(warm!==-1)build(warm)
     sky(camera,theta,station)
   }
+  update.release=release
+  return update
 }

@@ -142,7 +142,8 @@ export function installTouge(saved,{launch,close,school,menu,online}) {
   }
   function render(race) {
     const p=race.player,c=race.course,run=race.pass
-    const here=p.s%c.length
+    const trip=race.match?.trip
+    const here=trip?Math.min(p.s,c.length):p.s%c.length
     let best=0
     for(let d=5;d<=Math.max(28,p.v*2);d+=5){
       const bend=c.curvature(p.s+d)
@@ -153,6 +154,12 @@ export function installTouge(saved,{launch,close,school,menu,online}) {
     const end=race.match?.mine?.done && p.s>=c.length-.05
     text(section,end?'Finish':c.section(p.s).name+' · '+Math.floor(here)+' m')
     progress.style.transform='scaleX('+(end?1:here/c.length)+')'
+    if(trip){
+      const gap=race.match.remoteDistance-p.s
+      const waiting=race.match.drivers.filter(d=>d.previous?.car.s!==c.length).length
+      text(lead,trip.arrived?'Waiting · '+waiting+' left':(trip.direction<0?'Climb':'Descent')+' · '+race.match.friend.nick+' '+(gap>=0?'+':'')+Math.round(gap)+' m')
+      return
+    }
     if(race.match?.versus){
       const m=race.match,gap=m.remote.s-p.s
       text(lead,m.waiting?'Syncing…':m.mine.done?'Waiting for '+m.friend.nick:

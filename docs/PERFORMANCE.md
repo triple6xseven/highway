@@ -55,3 +55,7 @@ For a rotation check, emulate standalone WebKit with a 414 × 896 screen and a s
 ### Garage resource lifetime
 
 The preview and each remote slot retain at most two models. Geometry is released after the last user. In a Chromium garage run across 54 selections, six samples reported 25 geometries, 4 textures and 28 programs each. These renderer counters do not measure total RAM or predict iOS termination. Switching mountain routes disposes the previous route's chunk geometries while retaining shared materials.
+
+### City and pass transitions
+
+A reusable tile writer stages positions as Float32 and tint bytes as Uint8, then copies the active range into each persistent mesh. A side-by-side Chromium build sent every quad through both writers and compared every position and tint component. All 324 tiles (210,098 quads, 13,446,272 attribute bytes) matched. The largest active scratch allocation was 131,072 bytes across the two arrays, excluding final meshes and old allocations pending collection. This is not a measurement of total device RAM or GPU memory. Returning to the city releases the mountain chunk geometries while retaining shared materials.

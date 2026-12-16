@@ -310,6 +310,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     dash.hidden=true
     visibility.update(dt,plan.eco?'eco':quality,budget.level)
     if(race.city&&!menu){
+      if(lastView!=='city')touge?.release()
       if(!cityView3D)prepareCity()
       lastView='city'
       visibleTraffic=0

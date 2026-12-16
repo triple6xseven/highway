@@ -537,6 +537,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     notify(driveLabel(preset)+' · Room physics')
   }
   function canSwitch(value){
+    if(match?.trip?.direction)return false
     return (open||match)&&(freeHandling(rules.length)||open)&&(!match||(host?match.localAway:match.away))&&
       rules.physics!=='personal'&&value!=='personal'&&driveOptions(rules.length).includes(value)
   }
@@ -574,6 +575,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   function close(reason,restart=true,returnHome=false){
     clearTimeout(retryCity)
     const interrupted=quick
+    if(match?.trip?.direction&&open&&reason)match.onLeg?.(-1,0)
     const city=activeRace()
     const recover=!!reason&&world()&&city.city&&city.openLAN?.instant&&(open||interrupted)&&!inside
     finishQuick()

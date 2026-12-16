@@ -1,9 +1,10 @@
+import {Excursion} from './excursion.js'
 import {alignWeather} from '../conditions.js'
 import {cityVersion,angle,wrap,clamp,half,elevation,distance} from './atlas.js'
 import {floorAt} from './drive.js'
 import {insideSolid} from './blocks.js'
 
-export const cityProtocol='cg'+cityVersion+'-a10'
+export const cityProtocol='cg'+cityVersion+'-a11'
 const bounded=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max
 const flags=['brake','nitro','impact','afterglow']
 const poseKeys=['x','z','altitude','azimuth','mx','mz','slip','steer','pitch','roll','airPitch','airY','strut',...flags]
@@ -51,6 +52,7 @@ export function rendezvous(leader,others=[]){
 }
 
 export class CityMatch {
+  trip=new Excursion(this)
   city=true
   paused=false
   finished=false
@@ -80,7 +82,8 @@ export class CityMatch {
     Object.assign(this.remote,pose)
   }
   receiveCity(m,from,race){
-    if(m.id!==this.id||m.version!==cityProtocol)return
+    if(m.type==='passRequest'||m.type==='passLeg'||m.type==='passPose')return this.trip.receive(m,from)
+    if(this.trip.direction||m.id!==this.id||m.version!==cityProtocol)return
     const seat=this.host?from:m.via??0
     const link=this.drivers.find(d=>d.remoteSeat===seat)
     if(!link)return
@@ -105,6 +108,7 @@ export class CityMatch {
   }
   update(race,dt,now){
     if(this.paused)return
+    if(this.trip.direction)return this.trip.update(race,dt,now)
     const p=race.player
     // Parked cars stay visible without flooding the room. Movement, a
     // launch or a warp always restores the fast cadence immediately.

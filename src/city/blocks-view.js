@@ -357,6 +357,37 @@ export function facadeMaterial(u){
         gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
       }`,fragmentShader:fragment})
 }
+// The city generator emits one tile at a time. Reuse typed scratch space
+// instead of growing two JS number arrays for each tile. Only the used
+// prefixes are copied into persistent geometry, in the original formats.
+class TileWriter extends Geometry {
+  p=new Float32Array(12288)
+  c=new Uint8Array(16384)
+  count=0
+  quad(a,b,c,d,hex,mode=0){
+    const i=this.count*12,j=this.count*16
+    if(i===this.p.length){
+      const p=new Float32Array(i*2),t=new Uint8Array(j*2)
+      p.set(this.p);t.set(this.c)
+      this.p=p;this.c=t
+    }
+    const p=this.p,t=this.c
+    p.set(a,i);p.set(b,i+3);p.set(c,i+6);p.set(d,i+9)
+    for(let k=j;k<j+16;k+=4){
+      t[k]=hex>>16;t[k+1]=hex>>8;t[k+2]=hex;t[k+3]=mode
+    }
+    this.count++
+  }
+  finish(cache){
+    const g=new T.BufferGeometry(),n=this.count
+    g.setAttribute('position',new T.BufferAttribute(this.p.slice(0,n*12),3))
+    g.setAttribute('tint',new T.BufferAttribute(this.c.slice(0,n*16),4))
+    g.setIndex(quadIndex(n,cache))
+    g.setDrawRange(0,n*6)
+    this.count=0
+    return g
+  }
+}
 export function* makeBlocks(scene,u,brush,mat){
   const horizon=distantCity(scene,u)
   const light=lights(scene,u)
@@ -364,8 +395,8 @@ export function* makeBlocks(scene,u,brush,mat){
   u.stores={value:shopSheet()}
   const indices=new Map()
   const list=[]
+  const mesh=new TileWriter()
   for(const c of chunks){
-    const mesh=new Geometry()
     mesh.glow=light.glow
     mesh.brush=brush
     sidewalk(mesh,c)
