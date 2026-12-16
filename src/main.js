@@ -18,6 +18,7 @@ import { loadDriveProfile,selectHandling,handlingFor } from './drive-profile.js'
 import { chooseDrive, recordStore } from './physics/session.js'
 import { TickClock,stepSeconds,presetName,rulesetFor } from './physics/version.js'
 import { driftFeedback } from './physics/drift-score.js'
+import { installRideLog } from './ride-log.js'
 import { telemetry } from './physics/telemetry.js'
 import { installLayout } from './touch-layout.js'
 import { installAnalog } from './analog.js'
@@ -1508,7 +1509,18 @@ function hud(){
   }
   hint.hidden=true
 }
+const recordRide=installRideLog(el('rideLogToggle'),el('rideLogCopy'),el('rideLogStatus'),()=>{
+  const p=race.player,city=race.city
+  const report=world?.report()
+  const heap=performance.memory?.usedJSHeapSize
+  return [phase,city?(quarters[quarter(p.x,p.z)]??zones[race.district]?.name):race.course?'Downhill':'Highway',
+    city?Math.round(p.x):null,Math.round(city?p.z:p.s)||0,city?Math.round(100*oceanDepth(p.x,p.z)):0,
+    Math.round(3.6*p.v)||0,Math.round(room.ping)||0,report?.geometries??0,report?.textures??0,
+    report?.cityResident??0,report?.draws??0,Number(lost),heap?Math.round(heap/1048576):null]
+})
+
 function animate(now){
+  recordRide(now)
   if(lost||document.hidden)return
   pollGamepad(now)
   if(radio.audition){
