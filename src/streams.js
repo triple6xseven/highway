@@ -18,6 +18,8 @@ export function installStreams({saved,radio,save,sync,notify,firstLaunch}){
   const panel=document.getElementById('stations')
   const key=document.getElementById('tune')
   const gesture=document.getElementById('radioGesture')
+  const picker=document.getElementById('radioPicker')
+  const rideStations=document.getElementById('rideStations')
   const switchHint=document.getElementById('radioGestureSetting')
   const card=document.getElementById('radioCard')
   const status=document.getElementById('radioStatus')
@@ -176,10 +178,16 @@ export function installStreams({saved,radio,save,sync,notify,firstLaunch}){
     if(!play||current!==id)stop()
     if(play&&!current)start(id)
     if(id&&!play)status.textContent=stations[id]+' · '+(!enabled?'Muted':fallback?'Unavailable · Playing Classic offline':'Ready')
-    for(const button of panel.children)button.setAttribute('aria-pressed',String(button.dataset.id===id))
+    for(const group of [panel,rideStations]){
+      for(const button of group.children){
+        const selected=button.dataset.track?!id&&button.dataset.track===saved.track:button.dataset.id===id
+        button.setAttribute('aria-pressed',String(selected))
+      }
+    }
     key.setAttribute('aria-pressed',String(enabled))
     key.setAttribute('aria-label',(enabled?'Mute':'Play')+' music · '+(stations[id]||saved.track))
     gesture.hidden=saved.hideRadioGesture===true
+    if(phase!=='drive'||gesture.hidden)setPicker(false)
     switchHint.setAttribute('aria-pressed',String(!gesture.hidden))
     if(phase!=='drive'||!enabled){
       card.hidden=true
@@ -201,12 +209,40 @@ export function installStreams({saved,radio,save,sync,notify,firstLaunch}){
     radio.unlock()
     if(phase==='drive')showStation(navigator.onLine===false?'':id)
   }
+  function setPicker(open){
+    picker.hidden=!open
+    gesture.setAttribute('aria-expanded',String(open))
+  }
+  picker.querySelector('button').onclick=()=>setPicker(false)
+  window.addEventListener('keydown',e=>{
+    if(e.code!=='Escape'||picker.hidden)return
+    e.stopImmediatePropagation()
+    setPicker(false)
+    gesture.focus()
+  },true)
+  for(const [track,label] of [['classic','Classic'],['afterglow','Afterglow']]){
+    const button=document.createElement('button')
+    button.dataset.track=track
+    button.textContent=label
+    button.onclick=()=>{
+      saved.track=track
+      setPicker(false)
+      select('')
+    }
+    rideStations.append(button)
+  }
   for(const [id,label] of Object.entries(stations)){
     const button=document.createElement('button')
     button.dataset.id=id
     button.textContent=label
     button.onclick=()=>select(id)
     panel.append(button)
+    const choice=button.cloneNode(true)
+    choice.onclick=()=>{
+      setPicker(false)
+      select(id)
+    }
+    rideStations.append(choice)
   }
   function step(direction=1){
     select(ids[(ids.indexOf(saved.station)+direction+ids.length)%ids.length])
@@ -237,7 +273,7 @@ export function installStreams({saved,radio,save,sync,notify,firstLaunch}){
     }
     button.onclick=e=>{
       if(swiped&&e.detail){swiped=false;return}
-      if(button===gesture)step()
+      if(button===gesture)setPicker(picker.hidden)
       else toggle()
     }
   }

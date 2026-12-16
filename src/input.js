@@ -70,7 +70,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     stick.classList.toggle('hot',drag.burn||(drift()?saved.analog.driftPull&&up< -32:up>=44&&saved.analog.pushNitro))
   }
   hud.addEventListener('pointerdown',e=>{
-    if(!playing()||e.button!==0||drag||wheel?.id!=null||e.target.closest('.tools, #roster'))return
+    if(!playing()||e.button!==0||drag||wheel?.id!=null||e.target.closest('.tools, #roster, #radioPicker'))return
     if(!e.target.closest('button')&&wheel?.begin(e.pointerId,e.clientX,e.clientY,saved.analog,drift())){
       e.preventDefault()
       target=null
