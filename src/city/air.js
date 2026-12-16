@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {ocean} from './ocean.js'
-import {half,district,wrap,region,zones,smooth,clamp,oceanDepth} from './atlas.js'
+import {half,district,wrap,reefCenter,zones,smooth,clamp,oceanDepth} from './atlas.js'
 import {makeWraiths} from '../wraiths.js'
 import {makeFauna} from '../fauna.js'
 
@@ -109,7 +109,7 @@ export function makeAtmosphere(scene,u){
   const at=(d,x,to)=>to.set(x*1.52,5,-d)
   const clock={...u,clock:u.tideTime}
   const medusae=makeWraiths(shoal,clock,at)
-  const flock=makeFauna(shoal,clock,at)
+  const flock=makeFauna(shoal,clock,at,true)
   const oceanHaze=rgb(0x085d86)
   const diver={s:0,nitro:0,airY:0}
   const blend=[u.zenith.value,u.haze.value,u.accent.value,u.groundTint.value]
@@ -140,7 +140,8 @@ export function makeAtmosphere(scene,u){
     const presence=depth
     shoal.visible=presence>.002
     if(shoal.visible){
-      diver.s=655-wrap(p.z+district)
+      diver.s=175+reefCenter-wrap(p.z+reefCenter)
+      diver.x=wrap(p.x)
       diver.nitro=p.nitro||0
       diver.airY=p.airY||0
       shoal.position.set(p.x-wrap(p.x),0,p.z)

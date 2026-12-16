@@ -3,7 +3,7 @@ import {bells} from './keep-plan.js'
 // Chertogi Goroda. Metres, +X east, +Z south. Heading is clockwise from
 // north. All positions, including camera offsets and LAN distances, live
 // on the same square torus. Render tiles use the nearest periodic image.
-export const cityVersion=3
+export const cityVersion=4
 export const block=120, district=4*block, size=3*district+6*block, half=size/2
 export const wrap=n=>n-size*Math.floor((n+half)/size)
 export const angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
@@ -72,6 +72,8 @@ function relief(){
     bends[i]=Math.sin(u*Math.PI*4)*Math.sin(u*Math.PI)**2*57
     const lyra=a<0?a+size:a
     east.push({
+      shelf:peak(a+120,16,82),
+      trench:peak(a-120,17,76),
       ridge:peak(wrap(a+district),66,223),
       garden:peak(wrap(a+444),0,264),
       petal:Math.sin(.034*a),
@@ -81,6 +83,8 @@ function relief(){
       boulevard:peak(wrap(a+120),0,54)+peak(wrap(a-120),0,67)
     })
     south.push({
+      shelf:18*peak(wrap(a+900),42,207)+10*peak(wrap(a-900),12,143),
+      trench:10*peak(wrap(a+780),39,155)+9*peak(wrap(a-1020),36,167),
       ridge:smooth(316,649,lyra)*(1-smooth(683,940,lyra))*59,
       garden:peak(wrap(a+432),0,235),
       petal:Math.cos(.028*a),
@@ -93,7 +97,7 @@ function relief(){
   for(let j=0;j<tiles;j++)for(let i=0;i<tiles;i++){
     const x=east[i],z=south[j]
     heights[i+tiles*j]=x.ridge*z.ridge+x.garden*z.garden*(10+5.5*x.petal*z.petal)+
-      x.dune*z.dune+x.west*z.west+x.east*z.east+x.boulevard*z.boulevard
+      x.shelf*z.shelf-x.trench*z.trench+x.dune*z.dune+x.west*z.west+x.east*z.east+x.boulevard*z.boulevard
   }
 }
 relief()
@@ -165,6 +169,8 @@ export const activities=[
   {...step('sunrise','Sunrise jump',4,6,-189,6,-58,'Drive south into the Helios rings','jump'),angle:Math.PI},
   step('orbital','Orbital radar',4,0,127,0,-203,'Pass beneath the scanning eye at speed','radar'),
   step('choir','Abyss Choir',1,0,-279,0,-340,'Follow the cyan notes to play the chord'),
+  step('orrery','Sunken Observatory',1,-120,-651,-120,835,'Gold route · Climb through the flooded star dome'),
+  step('rift','Pearl Trench',1,120,-621,120,840,'Rose route · Dive through the two drowned halls'),
   step('vault','Whalebone Vault',1,0,-684,0,770,'Head north through the rib arches · Surface at Tape Beach'),
   step('glass','Through the glass',5,480,225,480,54,'Aim north · Clear the window at 115–190 km/h'),
   step('roofs','Roof runner',5,600,225,600,54,'Line up the three rooftops · 120–180 km/h'),

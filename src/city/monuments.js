@@ -412,9 +412,11 @@ function horizon(m,c,zone){
     }
     for(let j=0;j<5;j++){
       const X=x+32*Math.sin(seed+j*5),Z=z+34*Math.cos(seed+j*7)
-      const h=14+hash(seed+j*41)*44,r=3+hash(seed+j*57)*6
+      if(Math.abs(X)>78&&Math.abs(X)<162&&[ -900,-780,1020 ].some(v=>Math.abs(v-Z)<39))continue
+      const base=elevation(X,Z)
+      const h=14+hash(seed+j*41)*44+base,r=3+hash(seed+j*57)*6
       const color=[aqua,0xff85c4,0x8e83ff][j%3]
-      band(m,X,-1,Z,r*.49,.66,h,6,0x245574,5)
+      band(m,X,base-4,Z,r*.49,.66,h-base+3,6,0x245574,5)
       band(m,X,h-1,Z,.65,r,5,8,color,7)
       band(m,X,h+4,Z,r,r*.75,.34,8,ivory,2)
       for(let a=0;a<3;a++)gem(m,X+r*Math.cos(a*2.1),h+7+a*2,Z+r*Math.sin(a*2.1),.59,1+a*.68,color)
@@ -446,5 +448,49 @@ function horizon(m,c,zone){
     band(m,x,y+18,z,8,0,32,8,0x332753,5)
     arc(m,x,y+19,z,11,.31,gold,1.28)
     gem(m,x,y-4,z,1.7,6,rose)
+  }
+}
+
+export function drownedHall(m,b){
+  const {x,y,z,top:t,w,h,d}=b
+  const west=x<0,ink=west?gold:rose,stone=west?0x465075:0x282e5b
+  m.box(x,y,z,w,h,d,stone,4)
+  if(b.kind==='pier'){
+    const face=x+Math.sign(Math.sign(x)*120-x)*7.08
+    for(let i=-2;i<=2;i++){
+      const Z=z+i*11
+      m.box(face,t-10,Z,1,10,1.3,0x748eac,5)
+      m.box(face,t-3,Z,1.5,.34,1.8,ink,2)
+      if(i<2)m.quad([face,t-9,Z+1],[face,t-9,Z+10],[face,t-.7,Z+10],[face,t-.7,Z+1],ink,6)
+    }
+    for(const s of sides){
+      const Z=z+s*29.12
+      m.quad([x-5,t-10,Z],[x+5,t-10,Z],[x+5,t,Z],[x-5,t,Z],ink,6)
+      for(const q of sides)m.box(x+q*6,y,Z,.49,h,.62,0x8e95bf,5)
+    }
+    return
+  }
+  for(const side of sides){
+    const Z=z+side*29.3
+    arc(m,x,y,Z,11.8,.34,ink,0,0,pi,24,.41)
+    gem(m,x,y+2,Z,1.15,1.9,aqua)
+    m.box(x,t-.31,Z,w,.27,.54,ink,2)
+  }
+  for(let i=-3;i<=3;i++){
+    const Z=z+8*i
+    m.box(x,y-.22,Z,24,.29,.8,0x151838)
+    m.box(x,y-.26,Z,23,.06,.24,ink,2)
+    for(const side of sides)line(m,[x+side*11.8,y-4,Z],[x+side*6,y-.24,Z],.46,aqua)
+  }
+  if(west){
+    for(let i=0;i<6;i++)band(m,x,t+3*i,z,Math.sqrt(324-9*i*i),Math.sqrt(324-9*(i+1)**2),3,18,0x3e9da8,7)
+    for(const tilt of [-.62,.62])arc(m,x,t+6,z,24,.29,gold,tilt,0,pi,32)
+    gem(m,x,t+23,z,2,6,gold)
+  }else{
+    for(let j=-2;j<=2;j++){
+      const r=5+3*Math.cos(j+z)
+      band(m,x+j*10,t,z,r,0,3*r,6,0x859dff,7)
+      gem(m,x+j*10,t+3*r+1,z,.87,2,rose)
+    }
   }
 }

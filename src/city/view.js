@@ -165,7 +165,7 @@ export function makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain
     u.tideTime.value=g.time*(reduced ? .31 : 1)
     sky(p,camera,eco)
     friends(g,dt,eco,reduced)
-    blocks(p,eco,frustum)
+    blocks(p,eco,frustum,camera.position)
     keep(g,frustum,eco,reduced)
     palms(g,frustum,eco,reduced)
     props(g,camera,frustum,eco,reduced)

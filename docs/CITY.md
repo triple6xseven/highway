@@ -84,7 +84,7 @@ The judge tests crossings against the segment between physics ticks. The slalom 
 
 ### Rendering and networking
 
-Layout 3 wraps every 2,160 metres on each axis. Three extra 120 m blocks on each side extend the nine districts. The central reef runs 1,100 m from z = -290 through the northern seam to z = +770. Whalebone Vault starts just beyond the fifth note. The new layout uses separate room and city leaderboard versions. Earlier results remain in storage.
+Layout 4 wraps every 2,160 metres on each axis. Three extra 120 m blocks on each side extend the nine districts. The central reef runs 1,100 m from z = -290 through the northern seam to z = +770. Whalebone Vault starts just beyond the fifth note. The new layout uses separate room and city leaderboard versions. Earlier results remain in storage.
 
 Street tiles share quad index buffers. Road, facade and prop passes cache nearby grid indices until the camera crosses a cell or the visibility radius changes. Exact per-tile distance and frustum checks still apply.
  Try the secondary roads immediately east and west of the centre for a series of short crests and a long climb. A 59 m high ridge feeds the lantern pass.
@@ -95,3 +95,9 @@ Position and peer interpolation use the shortest displacement in each coordinate
 
 A local result may be shared only in a live city session. No account is involved. Peers can invent a plausible result, so the boards carry no rating and do not claim independent verification. **Challenges** applies to this device. Existing records stay readable while it is off.
 Cycle weather uses the session seed to vary shower onset, duration, intensity and drying. Solo city drives draw a fresh seed. City protocol a9 separates the new prop layout from older builds. Forecast revision 2 rejects earlier weather snapshots. The vehicle ruleset and stored city discoveries remain unchanged.
+
+### Reef routes
+
+The western road climbs 18 m into the observatory. The eastern road drops 10 m into a pair of flooded galleries. Both use the shared height field, including the wrap at the north edge. The central course stays level. The halls use solid piers and a separate overhead floor with a 24 m opening. Gold, pink and cyan paths are marked on the map. Layout 4 has separate city scores and room compatibility.
+
+The skyline batch filters footprints whenever the camera moves to a different 60 m cell. The conservative radius includes the half diagonal of the cell and the building footprint. Whales share one instanced draw across all three channels. Uploads use the active instance range.

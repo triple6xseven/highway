@@ -194,3 +194,19 @@ test('Tree trunks and metal posts break from either side of a tile edge',()=>{
   }
   for(const o of sites)assert.ok(contactsAt(o.x+2,o.z-2).includes(o))
 })
+
+test('All reef routes cross the seam and clear the sunken halls on throttle',()=>{
+  for(const [id,level] of [['vault',0],['orrery',18],['rift',-10]]){
+    const game=new City(1)
+    game.travel(id)
+    const p=game.player
+    let reached=false
+    for(let i=0;i<2400;i++){
+      game.step(1/120,{throttle:1})
+      if(Math.abs(p.altitude-level)<.05)reached=true
+      if(p.z>0&&p.z<830)break
+    }
+    assert.ok(reached&&p.z>800&&p.z<830,id)
+    assert.equal(game.hits,0,id)
+  }
+})

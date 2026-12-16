@@ -6,7 +6,7 @@ import {shopSheet,storefront} from './shopfronts.js'
 import {chunks,obstacles} from './blocks.js'
 import {size,block,wrap,hash,elevation,hairpin,ramps,rampLevel} from './atlas.js'
 import {environment} from './paving.js'
-import {carved,streetscape,marquee} from './monuments.js'
+import {drownedHall,carved,streetscape,marquee} from './monuments.js'
 import {lightbox,lights} from './nightlife.js'
 
 // Both levels converge on the same shaded silhouette. Distant buildings
@@ -37,14 +37,37 @@ function distantCity(scene,u){
   mesh.count=0
   mesh.frustumCulled=false
   const transform=new T.Matrix4()
+  const sources=[]
   for(const b of obstacles){
     if(b.top<5||b.kind==='keep')continue
     transform.makeScale(b.w*.997,b.h*.998,b.d*.997).setPosition(b.x,b.y+b.h*.5,b.z)
-    mesh.setMatrixAt(mesh.count++,transform)
+    sources.push({x:b.x,z:b.z,matrix:transform.clone(),
+      radius:Math.hypot(b.w,b.d)*.5})
   }
   // Draw last to let the depth buffer reject covered fragments.
   mesh.renderOrder=3
   scene.add(mesh)
+  // Rebuild only on crossing a 60 m camera cell. Cover even its corners
+  // plus each building footprint, so none of the horizon fade is clipped.
+  const attr=mesh.instanceMatrix
+  attr.setUsage(T.DynamicDrawUsage)
+  let lastX,lastZ,lastLimit
+  return eye=>{
+    const pitch=block*.5
+    const x=Math.round(eye.x/pitch)*pitch,z=Math.round(eye.z/pitch)*pitch
+    const limit=Math.ceil(u.horizonRange.value/40)*40
+    if(x===lastX&&z===lastZ&&limit===lastLimit)return
+    lastX=x;lastZ=z;lastLimit=limit
+    mesh.count=0
+    for(const b of sources){
+      const dx=wrap(x-b.x),dz=wrap(z-b.z)
+      if(dx*dx+dz*dz<=(limit+pitch*Math.SQRT1_2+b.radius)**2)
+        mesh.setMatrixAt(mesh.count++,b.matrix)
+    }
+    attr.clearUpdateRanges()
+    attr.addUpdateRange(0,mesh.count*16)
+    attr.needsUpdate=true
+  }
 }
 const fragment=skyline+`
   varying vec3 v,paint;
@@ -228,6 +251,7 @@ function canyonArch(mesh){
 }
 function obstacle(m,b){
   if(b.kind==='keep')return
+  if(b.kind==='pier'||b.kind==='dome')return drownedHall(m,b)
   const {x,y,z,w,d,h,kind,top:t,serial:i}=b
   const neon=[0xff538e,0x68ffed,0xffbc62,0x66ccff,0xd18aff][i%5]
   if(carved(m,b))return
@@ -334,7 +358,7 @@ export function facadeMaterial(u){
       }`,fragmentShader:fragment})
 }
 export function makeBlocks(scene,u,brush,mat){
-  distantCity(scene,u)
+  const horizon=distantCity(scene,u)
   const light=lights(scene,u)
   u.adverts={value:lightbox()}
   u.stores={value:shopSheet()}
@@ -367,7 +391,8 @@ export function makeBlocks(scene,u,brush,mat){
     mesh.matrixAutoUpdate=false
     margin=Math.max(margin,s.radius+13+Math.hypot(s.center.x-c.x,s.center.z-c.z))
   }
-  return (p,eco,frustum)=>{
+  return (p,eco,frustum,eye)=>{
+    horizon(eye)
     glow.visible=!eco
     for(const mesh of visible)mesh.visible=false
     visible.length=0
@@ -375,14 +400,14 @@ export function makeBlocks(scene,u,brush,mat){
       const c=chunks[i],mesh=list[i]
       const dx=wrap(c.x-p.x),dz=wrap(c.z-p.z)
       const sphere=mesh.geometry.boundingSphere
+      const x=dx+sphere.center.x-c.x,z=dz+sphere.center.z-c.z
+      if(x*x+z*z>=(u.reach.value+sphere.radius+13)**2)continue
       const tx=size*Math.round((p.x-c.x)/size),tz=size*Math.round((p.z-c.z)/size)
       if(mesh.position.x!==tx||mesh.position.z!==tz){
         mesh.position.set(tx,0,tz)
         mesh.updateMatrix()
       }
-      const x=dx+sphere.center.x-c.x,z=dz+sphere.center.z-c.z
-      mesh.visible=x*x+z*z<(u.reach.value+sphere.radius+13)**2&&
-        frustum.intersectsBox(mesh.userData.bounds.copy(mesh.geometry.boundingBox).translate(mesh.position))
+      mesh.visible=frustum.intersectsBox(mesh.userData.bounds.copy(mesh.geometry.boundingBox).translate(mesh.position))
       if(mesh.visible)visible.push(mesh)
     }
   }

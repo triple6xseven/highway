@@ -222,6 +222,16 @@ const fragment=environment+reflection+`
     color+=vec3(1.,.55,.144)*lighting.a*(.175+.4*pools+.16*wet+.25*shine)*(1.+.33*storm.y);
     if(abyss>.006){
       float ripple=filteredSun(v);
+      // Route inlays use the existing surface pass. Marks continue across
+      // the periodic seam and fade out before the pressure wall.
+      float lane=abs(local.x)-120.;
+      if(abs(lane)<10. && abs(local.y)>610.){
+        float edgeLight=1.-smoothstep(.08,.27,abs(abs(lane)-8.65));
+        float marks=1.-smoothstep(.1,.34,abs(mod(local.y-abs(lane)*.54,12.)-6.));
+        vec3 hue=local.x<0.?vec3(1.,.61,.12):vec3(1.,.11,.48);
+        color+=hue*abyss*(edgeLight+.46*marks*(1.-smoothstep(1.,2.,abs(lane))))*
+          smoothstep(610.,670.,abs(local.y))*(1.-smoothstep(62.,145.,dist));
+      }
       float liquid=texture2D(rough,coord/22.+clock*vec2(.011,-.016)).b;
       color*=mix(vec3(1.),vec3(.53,.71,.83),abyss);
       color+=abyss*vec3(.27,.96,1.)*ripple*(.39+.38*liquid)*(1.-.33*road)*(1.-smoothstep(42.,122.,dist));

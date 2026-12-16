@@ -178,10 +178,11 @@ function group(scene,uniforms,large,count){
   return mesh
 }
 
-export function makeFauna(scene,u,at){
+export function makeFauna(scene,u,at,reef=false){
   const uniforms={clock:u.clock,depthMix:{value:0}}
-  const whales=group(scene,uniforms,true,3)
+  const whales=group(scene,uniforms,true,reef?9:3)
   const shoals=group(scene,uniforms,false,160)
+  const batches=[whales,shoals]
   const dummy=new T.Object3D()
   let scatter=0,lastTime=0
   function place(mesh,d,x,y,yaw,roll,size){
@@ -206,7 +207,29 @@ export function makeFauna(scene,u,at){
     if(menu){
       place(whales,63,18+6*Math.sin(t*.36),9+1.1*Math.cos(t*.56),.05,.14,1.04)
     }
-    for(let n=Math.floor((s-55)/134);n*134<s+209;n++){
+    if(reef){
+      // Three migration channels, evaluated in world space even when
+      // approaching from the opposite shore. Reuse the same instanced mesh.
+      for(let lane=-1;lane<=1;lane++){
+        const crossing=lane>0?1075:lane<0?955:960
+        const nearest=6+Math.round((s-crossing)/192)
+        for(let n=nearest-1;n<=nearest+1;n++){
+          const phase=t*.093+n*2.4+lane*1.71
+          // Cross the open junctions between roofs at windscreen height.
+          const station=crossing+(n-6)*192
+          const d=station+13*Math.cos(phase)-s
+          if(Math.abs(d)>212)continue
+          const giant=n%2===0
+          const lateral=lane*79+23*Math.sin(phase)
+          // The shader is fully transparent beyond 158 m. Include the
+          // complete tail sweep and the camera's chase offset in the test.
+          if((lateral*1.52-player.x)**2+d*d>224**2)continue
+          const altitude=lane<0?(n===6?13:29):lane>0?10:giant?14:12
+          place(whales,d,lateral,altitude+3*Math.sin(phase*2),
+            Math.atan2(-.49*Math.sin(phase),Math.cos(phase)),.11*Math.sin(phase*3),giant?3.75:1.75)
+        }
+      }
+    }else for(let n=Math.floor((s-55)/134);n*134<s+209;n++){
       const a=t*.22+n*2.399
       const d=n*134+14*Math.cos(a)-s
       if(menu||d< -30 || d>195)continue
@@ -220,6 +243,7 @@ export function makeFauna(scene,u,at){
       const side=n%2===0?1:-1
       const wave=t*.62+n*2.36
       const x=side*(11+4.4*Math.cos(wave))
+      if(reef&&(x*1.52-player.x)**2+d*d>190**2)continue
       const y=6.9+1.9*Math.sin(wave)
       const burst=scatter*(1-T.MathUtils.smoothstep(d,5,74))
       for(let i=0;i<members;i++){
@@ -232,7 +256,13 @@ export function makeFauna(scene,u,at){
           Math.cos(phase+t*2.)*.18+burst*.52,.66+.26*Math.cos(i*13.47+n)+u.flow.value*.15)
       }
     }
-    whales.instanceMatrix.needsUpdate=true
-    shoals.instanceMatrix.needsUpdate=true
+    for(const mesh of batches){
+      mesh.visible=mesh.count>0
+      if(!mesh.visible)continue
+      const attr=mesh.instanceMatrix
+      attr.clearUpdateRanges()
+      attr.addUpdateRange(0,mesh.count*16)
+      attr.needsUpdate=true
+    }
   }
 }

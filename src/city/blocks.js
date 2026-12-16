@@ -21,6 +21,12 @@ function add(item){
   for(const c of chunks)if(Math.abs(wrap(x-c.x))<w*.5+block*.5+5&&Math.abs(wrap(z-c.z))<d*.5+block*.5+5)c.nearby.push(item)
 }
 for(const v of roofs)add({...v})
+// The roof and both abutments are real solids. The full road stays open.
+for(const [x,z,height] of [[-120,-900,17],[120,-780,11],[120,1020,15]]){
+  const y=elevation(x,z)
+  for(const side of [-1,1])add({x:x+side*19,z,w:14,d:58,y:y-8,h:height+8,kind:'pier'})
+  add({x,z,w:52,d:58,y:y+height,h:x<0?6:9,kind:'dome'})
+}
 for(let i=0;i<chunks.length;i++){
   const c=chunks[i],n=region(c.x,c.z)
   const seed=Math.max(Math.abs(c.x),Math.abs(c.z))<720?(c.x+660)/block+12*(c.z+660)/block:144+i
@@ -30,6 +36,7 @@ for(let i=0;i<chunks.length;i++){
   for(let j=0;j<4;j++){
     const x=c.x+(j%2?26:-26)+(roll(j+12)-.5)*6
     const z=c.z+(j<2?26:-26)+(roll(j+39)-.5)*6
+    if(Math.abs(x)<180&&Math.abs(z)>705&&Math.abs(x)>68)continue
     if(Math.hypot(x,z)<101||n===1&&Math.abs(x)<58||n===6&&Math.abs(x+480-hairpin(z))<50)continue
     if(n===8&&Math.abs(x-480)<169&&z>234)continue
     if(n===5&&z> -273&&z<169&&Math.abs(x-480)<46)continue
