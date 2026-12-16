@@ -41,3 +41,7 @@ On a browser exposing parallel shader compilation, one idle task in the menu ask
 Select **Settings → View → Draw distance** and inspect `window.highwayReport().drawDistance`. The object reports budgets before frustum culling. Before district decoration, at the launch of the city runway in desktop Chromium, example frames at Eco + Near submitted 25 draws and 52,254 triangles. High + Far submitted 29 draws and 85,112 triangles. Those samples use different quality presets and viewports. They are useful to check scale, not a controlled comparison of frame times.
 
 For a quick visual check, cross the 120 m boundary on Downhill, follow the Cedar Steps hairpin, drive through the lap line, travel north from Glassline across the map edge and inspect the same road in the mirror. Verify that lights appear through the haze and the near geometry stays put. Check actual battery life, thermal behaviour and long sessions on physical phones.
+
+### Body geometry and mobile rendering
+
+The seven player cars use indexed strips with split normals at trim boundaries. Positions retain float precision. Normalized 16-bit normals and half-float finish channels reduce vertex bandwidth. The wheels still share one geometry per design. With one hero of each design, summing index and attribute array byte lengths once per unique geometry gives 1,973,328 bytes across 61,848 vertices, down from 3,746,136 bytes across 85,352 vertices at f334c07. This excludes textures, driver allocations and the rest of the scene. It is not a frame-rate measurement.
