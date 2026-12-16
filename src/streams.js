@@ -1,8 +1,18 @@
-const stations={nightride:'Synthwave',chillsynth:'Chillsynth',darksynth:'Darksynth'}
+const stations={
+  chillsynth:'Chillsynth',plaza:'Nightwave Plaza',chillhop:'Chillhop',
+  nightride:'Synthwave',datawave:'Datawave',spacesynth:'Spacesynth',
+  'd-notive':'d.notive',darksynth:'Darksynth',horrorsynth:'Horrorsynth',
+  ebsm:'EBSM',rekt:'REKT',rektify:'Rektify',rektory:'Rektory'
+}
+const external={
+  plaza:{name:'Nightwave Plaza',url:'https://radio.plaza.one/mp3'},
+  chillhop:{name:'FluxFM',url:'https://streams.fluxfm.de/Chillhop/mp3-128/streams.fluxfm.de/'}
+}
 const ids=['',...Object.keys(stations)]
+const stationName=id=>id==='plaza'?stations[id]:(external[id]?.name||'Nightride FM')+' · '+stations[id]
 
-export function installStreams({saved,radio,save,sync,notify}){
-  if(!ids.includes(saved.station))saved.station=''
+export function installStreams({saved,radio,save,sync,notify,firstLaunch}){
+  if(!ids.includes(saved.station))saved.station=firstLaunch?'chillsynth':''
   const panel=document.getElementById('stations')
   const key=document.getElementById('tune')
   const gesture=document.getElementById('radioGesture')
@@ -13,7 +23,7 @@ export function installStreams({saved,radio,save,sync,notify}){
   audio.preload='none'
   audio.crossOrigin='anonymous'
   let current='',preview=false,gain,serial=0,timer,blocked=false
-  let phase,cardTimer,metadata,maxCardTime
+  let phase,cardTimer,metadata,maxCardTime,failed='',keepPlaying=false
   function stop(){
     if(!current)return
     clearTimeout(timer)
@@ -36,8 +46,8 @@ export function installStreams({saved,radio,save,sync,notify}){
   function showStation(id){
     metadata?.close()
     clearTimeout(cardTimer)
-    card.firstElementChild.textContent=id?'Nightride FM · '+stations[id]:'Highway Afterglow'
-    card.lastElementChild.textContent=id?'Live radio':saved.track==='classic'?'Original Highway theme':'Afterglow'
+    card.firstElementChild.textContent=id?stationName(id):'Highway Afterglow'
+    card.lastElementChild.textContent=id?'Live radio':failed||navigator.onLine===false&&saved.station||saved.track==='classic'?'Original Highway theme':'Afterglow'
     card.hidden=false
     const hideCard=()=>{
       card.hidden=true
@@ -46,7 +56,18 @@ export function installStreams({saved,radio,save,sync,notify}){
     }
     cardTimer=setTimeout(hideCard,3000)
     maxCardTime=performance.now()+4500
-    if(!id||!window.EventSource)return
+    if(id==='plaza'){
+      const request=new AbortController()
+      metadata={close:()=>request.abort()}
+      fetch('https://radio.plaza.one/status-json.xsl',{signal:request.signal})
+        .then(response=>response.json()).then(data=>{
+          const sources=[data.icestats?.source].flat()
+          const title=sources.find(source=>source?.listenurl?.endsWith('/mp3'))?.title
+          if(title&&!request.signal.aborted)card.lastElementChild.textContent=title
+        }).catch(()=>{})
+      return
+    }
+    if(!id||external[id]||!window.EventSource)return
     // The provider sends current tracks on connection. Close as soon as ours arrives.
     const feed=metadata=new EventSource('https://nightride.fm/meta')
     feed.onerror=()=>feed.close()
@@ -62,6 +83,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     }
   }
   function start(id){
+    keepPlaying=true
     current=id
     const token=++serial
     radio.unlock(true)
@@ -76,12 +98,10 @@ export function installStreams({saved,radio,save,sync,notify}){
     const fail=()=>{
       if(token!==serial)return
       stop()
-      saved.station=''
-      save()
+      failed=id
       sync()
       if(phase==='drive')showStation('')
-      status.textContent='Station offline · Local soundtrack restored'
-      notify('Radio offline · Local soundtrack',2400)
+      notify('Radio unavailable · Classic soundtrack',2400)
     }
     const waiting=()=>{
       clearTimeout(timer)
@@ -90,11 +110,11 @@ export function installStreams({saved,radio,save,sync,notify}){
     }
     audio.onplaying=()=>{
       clearTimeout(timer)
-      status.textContent='Nightride FM · '+stations[id]+' · LIVE'
+      status.textContent=stationName(id)+' · LIVE'
     }
     audio.onerror=audio.onended=fail
     audio.onwaiting=waiting
-    audio.src='https://stream.nightride.fm/'+id+'.mp3'
+    audio.src=external[id]?.url||'https://stream.nightride.fm/'+id+'.mp3'
     waiting()
     audio.play().catch(e=>{
       if(token!==serial)return
@@ -112,14 +132,21 @@ export function installStreams({saved,radio,save,sync,notify}){
   }
   window.addEventListener('click',retry,true)
   window.addEventListener('touchend',retry,{capture:true,passive:true})
+  window.addEventListener('online',()=>{
+    failed=''
+    sync()
+  })
+  window.addEventListener('offline',()=>sync())
   function update(nextPhase){
+    if(nextPhase==='menu'&&phase!=='menu')failed=''
     phase=nextPhase
     const id=saved.station,enabled=saved.music&&!saved.muted
+    const fallback=id&&(failed===id||navigator.onLine===false)
     if(phase!=='settings'&&phase!=='pause')preview=false
-    const play=enabled&&id&&!document.hidden&&(phase==='drive'||preview||phase==='pause'&&current===id)
+    const play=enabled&&id&&!fallback&&!document.hidden&&(phase==='drive'||preview||keepPlaying)
     if(!play||current!==id)stop()
     if(play&&!current)start(id)
-    if(id&&!play)status.textContent=stations[id]+' · '+(enabled?'Ready':'Muted')
+    if(id&&!play)status.textContent=stations[id]+' · '+(!enabled?'Muted':fallback?'Unavailable · Playing Classic offline':'Ready')
     for(const button of panel.children)button.setAttribute('aria-pressed',String(button.dataset.id===id))
     key.setAttribute('aria-pressed',String(enabled))
     key.setAttribute('aria-label',(enabled?'Mute':'Play')+' music · '+(stations[id]||saved.track))
@@ -130,18 +157,20 @@ export function installStreams({saved,radio,save,sync,notify}){
       metadata?.close()
       metadata=null
     }
-    radio.set(enabled&&!id,!saved.muted&&saved.effects)
+    radio.setTrack(fallback?'classic':saved.track)
+    radio.set(enabled&&(!id||!!fallback),!saved.muted&&saved.effects)
   }
   function select(id){
     radio.listen(false)
     preview=true
+    failed=''
     saved.station=id
     saved.music=true
     saved.muted=false
     save()
     sync()
     radio.unlock()
-    if(phase==='drive')showStation(id)
+    if(phase==='drive')showStation(navigator.onLine===false?'':id)
   }
   for(const [id,label] of Object.entries(stations)){
     const button=document.createElement('button')

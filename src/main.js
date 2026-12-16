@@ -70,7 +70,12 @@ const coarse=matchMedia('(pointer:coarse)').matches
 const runKey=prefKey+'.checkpoint'
 const saved={best:0,driftBest:0,arcadeBest:0,track:'classic',dashboard:'classic',controlSize:120,quality:'auto',view:'chase',smooth:matchMedia('(prefers-reduced-motion: reduce)').matches,
   variant:0,abyss:false,control:'thumb',meter:false,music:true,effects:true,sensitivity:100}
-try { Object.assign(saved,JSON.parse(localStorage.getItem(prefKey)||'{}')) }catch{}
+let firstLaunch=true
+try {
+  const preferences=localStorage.getItem(prefKey)
+  firstLaunch=preferences===null
+  Object.assign(saved,JSON.parse(preferences||'{}'))
+}catch{}
 if(!['classic','afterglow'].includes(saved.track))saved.track='classic'
 loadDriveProfile(saved)
 const device=detectDevice(navigator),pacer=new Pacer(),stats=new FrameStats()
@@ -95,7 +100,7 @@ let flow=0, combo=0, sincePass=100, last=0, idleTime=0, frames=0, elapsed=0
 let recordAtStart=0, nextSave=0, alone=false
 import {installStreams} from './streams.js'
 const radio=new Radio()
-const streams=installStreams({saved,radio,save,sync,notify})
+const streams=installStreams({saved,radio,save,sync,notify,firstLaunch})
 const channelLabels={music:'Music',engine:'Engine',tyres:'Tyres',wind:'Wind & water',boost:'Nitro',impacts:'Hits & landings',signals:'Chimes',horn:'Horn'}
 saved.levels=Object.fromEntries(Object.keys(channelLabels).map(id=>{
   const n=saved.levels?.[id]
@@ -525,7 +530,6 @@ function sync(){
   if(race.openLAN?.host&&!match)text(el('home'),'End ride')
   if(race.city&&race.openLAN?.instant)text(el('home'),'Save & exit')
   if(!saved.station)text(el('radioStatus'),saved.track==='classic'?'Original Highway theme · 100 BPM · Default':'Afterglow · 126 BPM · Reactive underwater mix')
-  radio.setTrack(saved.track)
   streams.update(phase)
 }
 function screenChange(next){

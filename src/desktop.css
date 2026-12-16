@@ -135,7 +135,7 @@ html body #menu button#settings{color:#7fffea;aspect-ratio:1.28;width:clamp(54px
 #tune{touch-action:none}
 #tune[aria-pressed=true] .slash{display:none}
 #tune[aria-pressed=true]{color:var(--mint)}
-#stations{gap:5px;margin-top:8px}
+#stations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:8px;max-height:140px;overflow:auto;scrollbar-width:thin}
 #stations button:not(.round){padding:0 3px;font-size:clamp(11px,3vw,14px)}
 #radioGesture{
   position:absolute;z-index:2;left:50%;top:43%;transform:translate(-50%,-50%);

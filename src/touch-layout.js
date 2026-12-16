@@ -3,15 +3,16 @@
 export function installLayout(saved,save){
   const get=id=>document.getElementById(id)
   const hud=get('hud'),veil=get('veil'),pad=get('thumbGuide')
-  const ids=['thumbGuide','left','right','gas','brake','nitro','handbrake','autoDrive']
+  const ids=['thumbGuide','left','right','gas','brake','nitro','handbrake','autoDrive','radioGesture']
   const controls=ids.map(get)
   const button=get('arrangeTouch')
   const toolbar=document.createElement('div')
   toolbar.id='layoutBar'
   toolbar.hidden=true
-  toolbar.innerHTML='<button aria-pressed="true">Snap</button><button>Reset</button><button>Cancel</button><button class="primary">Save</button>'
+  toolbar.innerHTML='<button aria-pressed="true">Snap</button><button>Reset</button><button>Cancel</button><button class="primary">Save</button><small hidden role="status">Leave room for the other HUD controls</small>'
   document.body.append(toolbar)
   const [snap,reset,back,done]=toolbar.querySelectorAll('button')
+  const warning=toolbar.querySelector('small')
   const guides=['x','y'].map(axis=>{
     const line=document.createElement('i')
     line.className='snapGuide '+axis
@@ -75,6 +76,7 @@ export function installLayout(saved,save){
   function cancel(){
     if(!draft)return
     hideLines()
+    clearDrag()
     drag=draft=null
     hud.hidden=true
     hud.dataset.control=mode
@@ -82,6 +84,11 @@ export function installLayout(saved,save){
     hud.classList.toggle('fixedPad',wasPinned)
     toolbar.hidden=true
     veil.hidden=false
+  }
+  function clearDrag(){
+    drag?.node.classList.remove('moving','overlap')
+    drag=null
+    warning.hidden=true
   }
   button.onclick=()=>{
     mode=hud.dataset.control
@@ -109,12 +116,17 @@ export function installLayout(saved,save){
   }
   hud.addEventListener('pointerdown',e=>{
     if(!draft)return
+    e.stopImmediatePropagation()
     const node=e.target.closest('button,#thumbGuide')
     if(!controls.includes(node)||drag)return
     e.preventDefault()
-    e.stopImmediatePropagation()
     const b=node.getBoundingClientRect()
-    drag={node,box:b,limit:safe.getBoundingClientRect(),id:e.pointerId,x:e.clientX-b.left-b.width/2,y:e.clientY-b.top-b.height/2}
+    const protectedHud=[...hud.querySelectorAll('.tools button,#cityStop,#speed,#ridePing,#cityRadar,#spotHint,#warp,.stats')]
+    const occupied=[...controls,...protectedHud,toolbar].filter(other=>other!==node)
+      .map(other=>other.getBoundingClientRect()).filter(rect=>rect.width&&rect.height)
+    drag={node,box:b,limit:safe.getBoundingClientRect(),id:e.pointerId,occupied,
+      x:e.clientX-b.left-b.width/2,y:e.clientY-b.top-b.height/2}
+    node.classList.add('moving')
     const r=drag.limit
     const stops=drag.stops=[[[innerWidth/2,0],[r.left,-1],[r.right,1]],[[innerHeight/2,0],[r.top,-1],[r.bottom,1]]]
     for(const other of controls){
@@ -129,12 +141,21 @@ export function installLayout(saved,save){
   hud.addEventListener('pointermove',e=>{
     if(drag?.id!==e.pointerId)return
     const pos=[align(e.clientX-drag.x,0,drag.box.width)/innerWidth,align(e.clientY-drag.y,1,drag.box.height)/innerHeight]
-    draft[drag.node.id]=pos
     place(drag.node,pos,drag)
+    const rect=drag.node.getBoundingClientRect()
+    const overlap=drag.occupied.some(other=>rect.left<other.right&&rect.right>other.left&&rect.top<other.bottom&&rect.bottom>other.top)
+    drag.node.classList.toggle('overlap',overlap)
+    warning.hidden=!overlap
+    drag.position=overlap?null:pos
   })
   for(const name of ['pointerup','pointercancel','lostpointercapture'])hud.addEventListener(name,e=>{
-    if(drag?.id===e.pointerId){drag=null;hideLines()}
+    if(drag?.id!==e.pointerId)return
+    if(e.type==='pointerup'&&drag.position)draft[drag.node.id]=drag.position
+    clearDrag()
+    hideLines()
+    apply()
   })
+  hud.addEventListener('click',e=>{if(draft)e.stopImmediatePropagation()},true)
   window.addEventListener('keydown',e=>{
     if(draft&&e.key==='Escape'){e.stopImmediatePropagation();cancel()}
   },true)
