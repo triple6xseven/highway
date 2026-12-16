@@ -99,11 +99,17 @@ export function makeLens(renderer){
     renderer.setRenderTarget(null)
     renderer.render(quad,camera)
   }
-  function warm(scene,view){
+  function warm(scene,view,queue){
     const previous=renderer.getRenderTarget()
     try{
       renderer.setRenderTarget(target)
-      return renderer.compileAsync(scene,view)
+      if(!queue)return renderer.compileAsync(scene,view)
+      // Three defers WebGL reflection until first use, even after linking.
+      // Keep programs unique across the hundreds of shared city meshes.
+      for(const material of renderer.compile(scene,view)){
+        const variants=renderer.properties.get(material).programs
+        if(variants)for(const program of variants.values())queue.add(program)
+      }
     }finally{renderer.setRenderTarget(previous)}
   }
   return {draw,resize,warm,storm(value){material.uniforms.sky={value}},samples:()=>target.samples}

@@ -275,6 +275,8 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   }
   let cityView3D,shell,preparing
   const parallel=renderer.extensions.has('KHR_parallel_shader_compile')
+  const cityPrograms=new Set()
+  let warmUntil=0
   function prepareCity(deadline){
     if(cityView3D)return true
     if(!preparing){
@@ -288,7 +290,10 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
         cityView3D=stage.value
         preparing=null
         // Include buildings, vegetation and water shaders before the first ride.
-        if(deadline&&parallel)lens.warm(shell.scene,camera).catch(()=>{})
+        if(deadline){
+          lens.warm(shell.scene,camera,cityPrograms)
+          warmUntil=performance.now()+1500
+        }
         return true
       }
     }while(!deadline||performance.now()<deadline)
@@ -298,11 +303,25 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   // start uses the normal renderer path for any outstanding textures.
   const cityTextures=['heightField','bendField','adverts','stores','cityInk','tideMap']
   function warmCity(ms=3){
-    if(!prepareCity(performance.now()+ms))return false
-    if(!cityTextures.length)return true
+    const deadline=performance.now()+ms
+    if(!prepareCity(deadline))return false
+    // Resolve locations while loading. Never wait indefinitely for a driver
+    // that does not report completion. The normal draw remains the fallback.
+    if(performance.now()>warmUntil)cityPrograms.clear()
+    for(const program of cityPrograms){
+      if(performance.now()>=deadline)return false
+      if(!renderer.info.programs.includes(program)){
+        cityPrograms.delete(program)
+        continue
+      }
+      if(!program.isReady())continue
+      program.getUniforms()
+      cityPrograms.delete(program)
+    }
+    if(!cityTextures.length)return !cityPrograms.size
     const map=u[cityTextures.pop()]?.value
     if(map?.isTexture)renderer.initTexture(map)
-    return !cityTextures.length
+    return !cityTextures.length&&!cityPrograms.size
   }
   let lastView='',lastRace
   const startPos=new T.Vector3()

@@ -71,3 +71,9 @@ Above 12 m/s the renderer projects the camera frustum along the velocity vector 
 Check `highwayReport().cityStream` for cumulative demand loads (cold), speculative submissions (prepared), subsequent uses (hits) and releases (evicted). These are renderer decisions, not GPU timings. Approach a district at speed, turn around and cross the wrapping boundary to exercise eviction and re-entry. A local Chromium simulation covering 2.7 km at 2 m per rendered frame recorded 82 hits from 85 preparations and 66 releases. The test ran alongside two network clients and still encountered long frames.
 
 Remote bodies, exhaust and skid systems can be prepared separately in the 155 m ahead of the visibility threshold. A near join still initializes immediately. No remote driver allocates the player-only speed streak mesh. Check two clients by approaching from opposite sides, leaving view and rejoining. Physical iOS frame pacing and memory pressure remain unverified.
+
+### City shader first use
+
+Link completion alone left program reflection on the first frame of new districts. During city preparation the lens collects unique program variants for the same render target. The warm loop resolves ready programs within its existing slice, with a 1.5 s fallback for pending completion. A single driver call may exceed a slice. Recheck the Three.js material program map and getUniforms behavior when upgrading Three.js.
+
+Local Chromium diagnostic, 414 by 896 viewport, solo chase view, clear weather. Move the render pose along x = 0 from z = 700 by -3 m per submitted frame for 580 frames. Log animation intervals and WebGL getUniformLocation calls after city entry. Frames 30 and 330 took 65.8 and 68.9 ms before, 17.1 and 20.1 ms after. No location queries occurred during the final route. The longest interval was still 32.9 ms. These are individual instrumented desktop samples, not GPU timings or phone measurements.
