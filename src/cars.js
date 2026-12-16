@@ -10,7 +10,19 @@ import * as THREE from 'three'
 const signs = [-1, 1]
 const lerp = THREE.MathUtils.lerp
 const tau = Math.PI * 2
+const users=new Map()
 const bank = new Map()
+// Each display keeps a small independent working set. Shared buffers live
+// until the last city, highway or garage instance releases the shape.
+export function trimCars(cache,current){
+  let kept=0
+  for(let i=0;i<cache.length;i++){
+    if(i===current||!cache[i])continue
+    if(kept++===0)continue
+    cache[i].userData.release()
+    cache[i]=null
+  }
+}
 
 // Negative finishes are body paint. Ranges [0,1], (1,2], and (2,3]
 // distinguish fixed trim, the brake circuit and configurable rim metals.
@@ -1001,8 +1013,9 @@ function coupe(gt) {
 // suspended body so tyre contact stays fixed under roll and dive.
 // Each edition uses its own greenhouse stations, shoulder section,
 // rear light signature and functional aero or cargo surfaces.
-function atelier(id){
-  const {belt:h,height:H,a,b,c,accent}=collection[id]
+function atelier(index){
+  const id=index%10
+  const {belt:h,height:H,a,b,c,accent}=collection[index]
   const p=new Panels(),inlay=trim(accent,.31)
   const square=[1,5,6].includes(id),race=id===3||id===9
   // Waist inset, fore/aft flare, tail taper, deck rise and roof half-width.
@@ -1013,6 +1026,16 @@ function atelier(id){
     [.001,.073,.065,.001,.012,.768],[.025,.022,.052,.041,.086,.693],
     [.003,.046,.09,.003,.067,.623],[.101,.031,.103,.08,.096,.536]
   ][id]
+  if(index>=10)for(const s of signs){
+    const fins=2+id%4
+    for(let i=0;i<fins;i++){
+      p.box(inlay,s*(.42+.061*i),.256,2.214,.032,.136,.084)
+      p.box(carbon,s*.994,h*.64,-.42+.1*i,.047,.18,.043)
+    }
+    p.box(inlay,s*.965,.205,0,.046,.048,1.95)
+    p.box(carbon,s*.46,.155,-2.16,.94,.068,.36)
+    p.box(inlay,s*.91,.194,-2.22,.05,.077,.29)
+  }
   const shoulderAt=z=>{
     const over=Math.max(0,Math.abs(z)-1.44)/.74
     const fender=Math.max(0,1-((Math.abs(z)-1.38)/.74)**2)
@@ -1210,7 +1233,7 @@ function atelier(id){
 }
 
 function wheel(shape) {
-  const id=shape-7
+  const id=(shape-7)%10
   const p = new Panels()
   const at = (angle,r,x) => [x,r*Math.sin(angle),r*Math.cos(angle)]
   const ring = []
@@ -1221,7 +1244,7 @@ function wheel(shape) {
       pt(.225,.135),pt(.219,.086),pt(0,.086)])
   }
   p.sweep(ring,[tire,tire,tire,carbon,tire,tire,carbon,alloy(1.33,.53),alloy(.4,.32),steel,carbon])
-  const count=[5,9,5,7,12,8,6,10,6,16,5,9,4,8,12,3,7][shape], span=[1,.52,1.3,.81,.38,.48,.96,.46,.99,.29,1.36,.58,1.72,.75,.41,2.1,.69][shape]
+  const count=[5,9,5,7,12,8,6,10,6,16,5,9,4,8,12,3,7,8,7,6,10,9,5,8,6,5,10][shape], span=[1,.52,1.3,.81,.38,.48,.96,.46,.99,.29,1.36,.58,1.72,.75,.41,2.1,.69,.52,.71,.83,.44,.53,1.24,.72,.92,1.07,.42][shape]
   for(let i=0;i<count;i++) {
     const t=tau*i/count
     for(const s of signs) {
@@ -1556,5 +1579,21 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
     }
   }
   car.userData.drive()
+  if(hero){
+    users.set(shape,(users.get(shape)||0)+1)
+    car.userData.release=()=>{
+      if(!car.userData.release)return
+      delete car.userData.release
+      car.removeFromParent()
+      material.dispose()
+      glow.material.dispose()
+      const left=users.get(shape)-1
+      users.set(shape,left)
+      if(!left)for(const prefix of ['hero','glow','wheel']){
+        bank.get(prefix+shape)?.dispose()
+        bank.delete(prefix+shape)
+      }
+    }
+  }
   return car
 }

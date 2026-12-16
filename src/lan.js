@@ -139,7 +139,7 @@ export class LanLink extends QuickLink {
       }
       // A room may appear after a previous attempt for its slot expired.
       // React to the public directory immediately, including an empty list.
-      if(this.scope.world)peer.bridge?.on('rooms',()=>{
+      peer.bridge?.on('rooms',()=>{
         if(!active()||this.requested)return
         search()
         this.list()

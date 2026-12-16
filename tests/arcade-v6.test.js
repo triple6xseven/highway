@@ -11,7 +11,7 @@ const run = (variant = 0, seat = 0, traffic = false) => new Arcade(321,variant,{
 const peer = (s,v=0,x=1.9,age=0) => ({lastReceived:1000-age,previous:{car:{s,v,x}}})
 
 test('all seventeen builds take the outside edge of each launch ramp, but clear misses stay on the road', () => {
-  assert.equal(models.length,17)
+  assert.equal(models.length,27)
   assert.equal(builds.length,models.length)
   for(const [variant] of models.entries()){
     assert.equal(profile({variant}).variant,variant)

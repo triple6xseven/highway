@@ -192,3 +192,19 @@
   #garage .garageHeading h2{font-size:20px}
   #revEngine{padding:5px 6px}
 }
+#workshop .chooser #browseCars{display:flex;flex-direction:column;align-items:center;justify-content:center;width:calc(100% - 102px);padding:0;background:transparent;border:0;color:white}
+#partyInvite,#joinPartyLink,#shareGroup{background:#16102ee6;border:1px solid #6affd987;border-radius:12px;padding:8px 10px;color:#8effe3;font-size:13px;min-height:40px}
+#partyInvite{margin-right:auto;white-space:nowrap}
+#joinPartyLink{position:fixed;top:calc(var(--t) + 60px);left:50%;transform:translateX(-50%);z-index:12;white-space:nowrap}
+#catalog{background:linear-gradient(145deg,#2c1649,#0d0a21);color:white;border:1px solid #65f6ed77;border-radius:20px;width:min(94vw,560px);max-height:80vh;padding:14px}
+#catalog::backdrop{background:#08031eb0}
+#catalog header,#padSetup label{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+#catalog section,#partyLaunch div,#quickPhrases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#catalog button,#partyLaunch button,#quickPhrases button,#padSetup select{font-size:13px;border-radius:10px;min-height:42px;padding:4px 6px;background:#28203e;color:white;border:1px solid #918aba66}
+#catalog [aria-pressed=true]{background:#70ffe1;color:#151126}
+#quickChat,#quickPhrases{position:absolute;pointer-events:auto;z-index:6;right:var(--r);top:calc(var(--t) + 116px)}
+#quickChat{width:44px;height:40px;color:var(--mint);border-radius:16px;background:#160f31dd}
+#quickPhrases{top:calc(var(--t) + 160px);grid-template-columns:repeat(2,minmax(0,1fr));width:min(84vw,315px);max-height:42vh;overflow:auto}
+#quickPhrases button{overflow-wrap:anywhere;white-space:normal}
+#partyLaunch,#padSetup{padding:10px;border:1px solid #8776b966;border-radius:12px;margin:6px 0}
+#partyLaunch summary,#padSetup summary{color:#7bffed;cursor:pointer;padding:7px}

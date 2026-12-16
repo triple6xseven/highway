@@ -51,3 +51,7 @@ The seven player cars use indexed strips with split normals at trim boundaries. 
 The menu prepares city geometry in small batches and uploads static maps separately. Each batch checks its time budget between builders or street cells. Individual builders and GPU work can exceed the budget. Selecting the city early continues preparation before matchmaking. Direct invitations can still finish remaining work synchronously. Street culling includes the maximum debris radius. No detail or distance settings change.
 
 For a rotation check, emulate standalone WebKit with a 414 × 896 screen and a shortened 896 × 370 viewport. Check both document and canvas bounds after rotating to 414 × 852 and back. Physical iOS compositor coverage still requires a Home Screen device check.
+
+### Garage resource lifetime
+
+The preview and each remote slot retain at most two models. Geometry is released after the last user. In a Chromium garage run across 54 selections, six samples reported 25 geometries, 4 textures and 28 programs each. These renderer counters do not measure total RAM or predict iOS termination. Switching mountain routes disposes the previous route's chunk geometries while retaining shared materials.

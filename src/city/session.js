@@ -26,7 +26,7 @@ function snapshot(p,parked=false){
   return out
 }
 export function introduction(id,race){
-  return {type:'live',id,version:cityProtocol,car:snapshot(race.player),time:race.time,spot:race.lastStop,street:race.streets?.snapshot(race.time)}
+  return {type:'live',id,version:cityProtocol,car:snapshot(race.player),time:race.time+(race.trafficOffset||0),spot:race.lastStop,street:race.streets?.snapshot(race.time)}
 }
 export const cityAdmission=(m,id)=>m.id===id&&m.version===cityProtocol&&bounded(m.time,0,1e7)&&!!readPose(m.car)
 
@@ -112,7 +112,7 @@ export class CityMatch {
     this.lastWarp=race.warps
     if(now-this.lastSend>=(this.localAway||now-this.rest>1350?240:40)&&this.send({type:'cityPose',version:cityProtocol,id:this.id,
       street:this.localAway?undefined:race.streets?.outgoing(race.time),
-      seq:++this.seq,clock:this.host?Math.round(race.time*1000):undefined,warp:race.warps,car:snapshot(p,this.localAway)}))this.lastSend=now
+      seq:++this.seq,clock:this.host?Math.round((race.time+(race.trafficOffset||0))*1000):undefined,warp:race.warps,car:snapshot(p,this.localAway)}))this.lastSend=now
     if(!this.host&&this.previous?.clock!=null)alignWeather(race,this.previous.clock*.001,(now-this.lastReceived)*.001,dt)
     if(!this.host&&this.previous?.clock!=null){
       const age=Math.min(.28,Math.max(0,(now-this.lastReceived)*.001))

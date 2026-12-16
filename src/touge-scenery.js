@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { routePoint,tougeHeading,tougeGrade,tougeLength,isTunnel,isBridge,isLookout } from './touge-track.js'
+import { passIndex,tougeHalfWidth,routePoint,tougeHeading,tougeGrade,tougeLength,isTunnel,isBridge,isLookout } from './touge-track.js'
 import { radialFade } from './visibility.js'
 import { passSky } from './touge-sky.js'
 
@@ -32,14 +32,15 @@ const fragment=`
 
 function bake(index,solid,halo){
   const first=index*span,end=first+span
-  let seed=(index+1)*8087
+  const width=tougeHalfWidth/5.2
+  let seed=(index+1)*8087+passIndex*17431
   const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   const coords=[],tones=[],faces=[],points=[],sizes=[],tints=[]
   const dye=new T.Color(),origin=new T.Vector3()
   let cos=1,sin=0,grade=0
 
   function anchor(s,x=0){
-    routePoint(s,x,origin)
+    routePoint(s,x*width,origin)
     const a=tougeHeading(s)
     cos=Math.cos(a)
     sin=Math.sin(a)
@@ -47,12 +48,14 @@ function bake(index,solid,halo){
   }
   function v(x,y,z,col,shade=1){
     const id=coords.length/3
+    x*=width
     coords.push(origin.x+x*cos+z*sin,origin.y+y+grade*z,origin.z+x*sin-z*cos)
     dye.setHex(col).multiplyScalar(shade)
     tones.push(dye.r,dye.g,dye.b)
     return id
   }
   function glow(x,y,z,col,size){
+    x*=width
     points.push(origin.x+x*cos+z*sin,origin.y+y+grade*z,origin.z+x*sin-z*cos)
     sizes.push(size)
     dye.setHex(col)
@@ -98,8 +101,8 @@ function bake(index,solid,halo){
     }
   }
   function wire(s,x,y,t,u,w,col,size=.034){
-    const a=routePoint(s,x,new T.Vector3())
-    const b=routePoint(t,u,new T.Vector3())
+    const a=routePoint(s,x*width,new T.Vector3())
+    const b=routePoint(t,u*width,new T.Vector3())
     const id=coords.length/3
     coords.push(a.x,a.y+y-size,a.z,a.x,a.y+y+size,a.z,b.x,b.y+w+size,b.z,b.x,b.y+w-size,b.z)
     dye.setHex(col)
@@ -318,9 +321,16 @@ function bake(index,solid,halo){
     for(let j=0;j<4;j++){
       const k=j===3?1:-1
       const x=k*(31+rng()*48)
-      const y=-13-rng()*17
+      const tower=j===2&&rng()<.28
+      const y=tower?-6-rng()*6:-13-rng()*17
       anchor(s+rng()*9,x)
       box(0,y-7,0,4+rng()*4,14,5,0x241b44)
+      if(tower){
+        const tint=[0xff629a,0xffba57,0x86fff9,0x9dbcff][passIndex%4]
+        box(0,y+.6,0,3.8,1.2,3.8,0x46305e)
+        box(0,y+1.23,0,4,.09,4,tint)
+        glow(0,y+1.4,0,tint,3)
+      }
       for(let m=-1;m<=1;m++)glow(m*1.5,y-.53,-2.62,rng()<.47?0xffb252:0x82cfff,1.8)
     }
   }
@@ -355,7 +365,7 @@ export function makeTouge(scene,u){
   const p=new T.Vector3(),eye=new T.Vector3(),delta=new T.Vector3()
   const centres=chunks.fill(null).map((_,i)=>routePoint((i+.5)*span,0,new T.Vector3()))
   const up=new T.Vector3(0,1,0)
-  const period=lap.lengthSq()
+  let active=passIndex,period=lap.lengthSq()
   function build(index){
     const chunk=chunks[index]=bake(index,solid,halo)
     chunk.visible=false
@@ -363,6 +373,15 @@ export function makeTouge(scene,u){
     return chunk
   }
   return function update(camera,course,s){
+    if(active!==passIndex){
+      active=passIndex
+      valley.traverse(node=>node.geometry?.dispose())
+      valley.clear()
+      chunks.fill(null)
+      routePoint(tougeLength,0,lap)
+      period=lap.lengthSq()
+      centres.forEach((v,i)=>routePoint((i+.5)*span,0,v))
+    }
     const station=course.station(s),theta=course.heading(s)
     routePoint(station,0,p)
     valley.rotation.y=theta

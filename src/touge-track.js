@@ -1,18 +1,37 @@
 // Midnight Touge. s is horizontal arc length, x is positive to the right.
 // Uphill follows the same centreline in reverse. Each 2.4 km extension is
 // a translated copy with the same tangent and grade at both endpoints.
-export const tougeVersion=3
+export const tougeVersion=4
 export const tougeLength=2400
-export const tougeHalfWidth=5.2
+export const tougeHalfWidth=6.4
 const L=tougeLength, step=.5, samples=L/step
 const phase=s=>s-L*Math.floor(s/L)
 const radians=2*Math.PI/L
-const knots=[
+const original=[
   [0,0],[68,0],[180,.88],[270,1.42],[396,-1.41],[462,-1.41],[584,1.36],
   [714,.44],[778,.44],[866,-.72],[1010,.54],[1124,1.39],[1256,-1.4],[1314,-1.4],
   [1422,-.44],[1518,.22],[1604,.22],[1718,-1.41],[1848,1.43],[1928,1.43],
   [2052,-1.38],[2176,-.55],[2264,.45],[2362,0],[L,0]
 ]
+// Bearing targets at the same landmarks keep portals and bridge joints aligned.
+export const passes=[
+  ['Midnight Touge',original.map(k=>k[1])],
+  ['Saffron Ridge',[0,0,-.42,-.95,.36,.36,1.22,.15,.15,-1.13,-.87,.45,1.25,1.25,.25,-.78,-.78,.44,-.68,-.68,.78,1.16,.22,0,0]],
+  ['Foxfire Steps',[0,0,.74,-.35,.86,.86,-1.16,.84,.84,-.36,1.05,-.65,.84,.84,-.57,.82,.82,-1.14,.91,.91,-1.08,.38,-.57,0,0]],
+  ['Pearl Viaduct',[0,0,-.64,-1.18,-.34,-.34,.83,1.19,1.19,.74,-.26,-.95,-1.2,-1.2,-.55,.18,.18,1.13,.53,.53,-.42,-1.07,-.78,0,0]],
+  ['Violet Fang',[0,0,-.91,-1.31,1.35,1.35,-1.16,-.74,-.74,.35,1.01,1.29,-1.24,-1.24,-.14,.73,.73,1.27,-1.29,-1.29,1.34,.78,-.24,0,0]],
+  ['Cloud Orchard',[0,0,.27,.68,.26,.26,-.52,-.96,-.96,.21,.97,.56,-.56,-.56,-1.13,-.73,-.73,.12,.87,.87,1.28,-.38,-.85,0,0]],
+  ['Ember Circuit',[0,0,1.06,.36,-1.25,-1.25,.73,-.83,-.83,.56,-.42,-1.16,1.18,1.18,.38,-.22,-.22,-.97,.65,.65,-.84,.98,.48,0,0]],
+  ['Last Aurora',[0,0,-.31,-.64,-1.13,-1.13,.48,.12,.12,-.79,.65,1.23,.54,.54,-.54,-1.14,-1.14,.93,-1.26,-1.26,1.17,-.87,.47,0,0]]
+]
+export let passIndex=0
+let knots=original
+export function selectPass(index){
+  if(index===passIndex)return
+  passIndex=index
+  knots=original.map(([s],i)=>[s,passes[index][1][i]])
+  xMap=zMap=null
+}
 const sectors=[
   [0,'Moon Gate'],[180,'Cedar Steps'],[600,'Firefly Bridge'],[780,'Wind Chimes'],
   [976,'Lantern Hollow'],[1120,'Serpent Pass'],[1424,'Blue Hour'],[1632,'Twin Needles'],

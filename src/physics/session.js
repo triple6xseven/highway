@@ -115,6 +115,26 @@ export function driveCourse(race,dt,command){
     race.surface.slope=race.course.grade(race.player.s)
     race.surface.vertical=race.course.vertical(race.player.s)
   }
+  // Low-speed reverse in solo practice uses a kinematic bicycle. Keep
+  // signed travel separate from forward speed and the competitive solver.
+  if(course&&race.surface.practice&&!race.match&&!race.openLAN){
+    const backing=p.v<.25&&!p.airborne&&command.brake>.55&&!command.throttle&&!command.handbrake
+    p.reverseHold=backing?(p.reverseHold||0)+dt:0
+    const target=p.reverseHold>.38?5*command.brake:0
+    const last=p.reverseSpeed||0
+    p.reverseSpeed=Math.max(0,last+Math.max(-10*dt,Math.min(4*dt,target-last)))
+    if(p.reverseSpeed>0&&p.s>0){
+      const ds=-Math.min(p.s,p.reverseSpeed*dt)
+      const steer=Math.max(-1,Math.min(1,command.steer||0))
+      p.yaw=Math.max(-.95,Math.min(.95,p.yaw+ds*(Math.tan(.5*steer)/2.65-race.curvature)))
+      p.x+=ds*Math.sin(p.yaw)
+      p.s+=ds*Math.cos(p.yaw)
+      p.v=p.vx=p.heading=p.slip=p.dynamics.longitudinal=p.dynamics.lateral=p.dynamics.yawRate=0
+      p.steer=steer
+      return
+    }
+    if(!p.s)p.reverseSpeed=0
+  }
   stepVehicle(p,dt,command,race.setup,race.surface)
   if(course)passCrest(p,course,s,race.surface,dt)
 }

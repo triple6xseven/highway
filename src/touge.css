@@ -92,3 +92,13 @@
   #passGuide b {display:block;font-size:13px}
   #passGuide span {font-size:11px}
 }
+
+#summits{width:min(92vw,510px);max-height:86dvh;background:linear-gradient(145deg,#24183cf7,#090b21fa);color:white;border:1px solid #67e9ed88;border-radius:22px;padding:18px;margin:auto;overflow:auto;touch-action:pan-y}
+#summits::backdrop{background:#08042399}
+#summits header{display:flex;align-items:center;justify-content:space-between;letter-spacing:.16em}
+#summits small{color:#8efaf1}
+#summits div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+#summits button{background:#d6baff0d;border:1px solid #bea6ef45;color:white;padding:9px;border-radius:12px;font-size:14px;display:grid;place-items:center;gap:4px}
+#summits button:hover,#summits button:focus{border-color:#6bfdf3;background:#60fef421}
+#summits svg{width:110px;height:29px;color:#79f4ff}
+#summits button:nth-child(4n+2) svg,#summits button:nth-child(4n+3) svg{color:#ff81bd}

@@ -7,7 +7,7 @@ const get=id=>document.getElementById(id)
 const text=(el,value)=>{if(el.textContent!==value)el.textContent=value}
 const labels=['Free practice','Time attack','Drift challenge']
 const tips=[
-  'Unlimited runs in your own setup. Stop and restart whenever you like.',
+  'Solo · Hold brake at rest to reverse. Pause to turn around.',
   'Beat your best descent or climb. Race your saved ghost. Every rail hit adds 2 s.',
   'Link clean slides on the way to the finish. Hits break your chain.'
 ]
@@ -149,7 +149,7 @@ export function installTouge(saved,{launch,close,school,menu,online}) {
       if(Math.abs(bend)>Math.abs(best))best=bend
     }
     const side=best>0?'Right':'Left'
-    text(turn,Math.abs(best)<.003?'Straight':side+(Math.abs(best)>.026?' hairpin':Math.abs(best)>.015?' bend':' sweep'))
+    text(turn,p.reverseSpeed>0?'Reverse · '+Math.round(p.reverseSpeed*3.6)+' km/h':Math.abs(best)<.003?'Straight':side+(Math.abs(best)>.026?' hairpin':Math.abs(best)>.015?' bend':' sweep'))
     const end=race.match?.mine?.done && p.s>=c.length-.05
     text(section,end?'Finish':c.section(p.s).name+' · '+Math.floor(here)+' m')
     progress.style.transform='scaleX('+(end?1:here/c.length)+')'

@@ -25,7 +25,17 @@ export const streetBench=[
   {name:'Caldera',secondsTo100:5.22,peakKmh:288,stopMetres:38.9},
   {name:'Alcyon',secondsTo100:3.59,peakKmh:279,stopMetres:35.9},
   {name:'Cassette',secondsTo100:4.81,peakKmh:271,stopMetres:37.6},
-  {name:'Seraph',secondsTo100:3.76,peakKmh:291,stopMetres:34.1}
+  {name:'Seraph',secondsTo100:3.76,peakKmh:291,stopMetres:34.1},
+  {"name":"Vela","secondsTo100":4.15,"peakKmh":271,"stopMetres":36.5},
+  {"name":"Kestrel","secondsTo100":3.83,"peakKmh":265,"stopMetres":36.2},
+  {"name":"Carmine","secondsTo100":5.43,"peakKmh":288,"stopMetres":38.2},
+  {"name":"Parallax","secondsTo100":3.75,"peakKmh":291,"stopMetres":34.6},
+  {"name":"Mist","secondsTo100":3.8,"peakKmh":298,"stopMetres":36.3},
+  {"name":"Tsubaki","secondsTo100":5.41,"peakKmh":255,"stopMetres":39.2},
+  {"name":"Dune","secondsTo100":5.25,"peakKmh":270,"stopMetres":39},
+  {"name":"Nacre","secondsTo100":3.63,"peakKmh":276,"stopMetres":36.8},
+  {"name":"Prism","secondsTo100":5.28,"peakKmh":250,"stopMetres":37.8},
+  {"name":"Requiem","secondsTo100":3.93,"peakKmh":278,"stopMetres":35}
 ]
 export const paints=[['Flare',0xff3527],['Solar',0xffb521],['Lagoon',0x1af9ec],['Plasma',0x8841ff],['Sakura',0xff319e],['Pearl',0xfffaff],['Onyx',0x222033]]
 export const rims=[['Silver',0xffffff],['Graphite',0x414358],['Gold',0xffbe5c],['Ice',0x70fffb]]
@@ -186,6 +196,28 @@ export function garage(saved,update){
     return result
   })
   saved.tuning=models.map((_,i)=>validateTuning(saved.tuning?.[i])??selectPreset(null,'street'))
+  const catalog=document.createElement('dialog')
+  catalog.id='catalog'
+  catalog.innerHTML='<header>Collection <button>Close</button></header><section></section>'
+  document.body.append(catalog)
+  catalog.querySelector('button').onclick=()=>catalog.close()
+  const choices=models.map(([name],i)=>{
+    const button=document.createElement('button')
+    button.textContent=name
+    button.onclick=()=>{saved.variant=i;refresh();catalog.close()}
+    catalog.querySelector('section').append(button)
+    return button
+  })
+  const browse=document.createElement('button')
+  browse.id='browseCars'
+  browse.setAttribute('aria-label','Browse all cars')
+  const title=get('model').parentElement
+  title.replaceWith(browse)
+  browse.append(...title.childNodes)
+  browse.onclick=()=>{
+    catalog.showModal()
+    choices[saved.variant].focus()
+  }
   const redraw=installPanels(saved,refresh)
   const tabs=[...get('specs').children]
   let selected=0
@@ -211,7 +243,8 @@ export function garage(saved,update){
     redraw()
     const n=saved.variant
     const tune=saved.tunes[n]
-    get('edition').textContent=String(n+1).padStart(2,'0')+' / '+models.length
+    choices.forEach((b,i)=>b.setAttribute('aria-pressed',i===n))
+    get('edition').textContent='Browse · '+String(n+1).padStart(2,'0')+' / '+models.length
     get('model').textContent=models[n][0]
     get('handling').textContent=models[n][1]
     get('openGarage').querySelector('b').textContent=models[n][0]

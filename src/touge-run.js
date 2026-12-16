@@ -44,6 +44,7 @@ function read(buffer,index,out) {
 
 export function startPass(race,event,direction,options={},record=null) {
   if(!events.includes(event) || !setupPass(race,direction,event==='practice'?options:{}))return false
+  race.surface.practice=event==='practice'
   race.pass={event,direction,ticks:0,started:false,finished:false,invalid:false,
     command:copyCommand(),input:event==='attack'?new Uint8Array(frameLimit*5):null,
     target:null,lead:null}

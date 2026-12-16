@@ -10,13 +10,14 @@ export function installRev(saved,radio){
   const label=button.querySelector('b'),detail=button.querySelector('small')
   const car={variant:-1,rpm:0,boost:0,v:0,gear:0,brake:0,roll:0,pitch:0,s:0,nitro:0}
   let active=false,held=false,pointer=null,blip=0,tail=0,release=0,uiTime=0
+  let revKey='R2'
   let spec
   const audioAvailable=!!(window.AudioContext||window.webkitAudioContext)
   function readout(){
     const muted=saved.muted||!saved.effects||saved.levels.engine===0
     const ratio=active?car.rpm/spec.redline:0
     const rpm=Math.round(car.rpm/10)*10
-    const main=active?rpm+' RPM':'Hold to rev'
+    const main=active?rpm+' RPM':'Rev · '+revKey
     const status=!audioAvailable?'No audio':muted?'Engine muted':voiceFor(car.variant)
     if(label.textContent!==main)label.textContent=main
     if(detail.textContent!==status)detail.textContent=status
@@ -105,5 +106,13 @@ export function installRev(saved,radio){
     uiTime-=dt
     if(uiTime<=0){readout();uiTime=.04}
   }
-  return {tick,refresh,stop,car}
+  let padHeld=false
+  function gamepad(down,key){
+    if(key!==revKey){revKey=key;readout()}
+    if(down===padHeld)return
+    padHeld=down
+    if(down)start()
+    else if(pointer===null)held=false
+  }
+  return {tick,refresh,stop,car,gamepad}
 }

@@ -111,6 +111,7 @@ const markup=`
     <input id="shortCode" type="text" aria-label="Room code" placeholder="Code · ZXC" spellcheck="false" autocorrect="off" autocomplete="off" enterkeyhint="go" autocapitalize="characters">
     <button id="joinRoom">Join room</button><button id="hostRoom" class="primary">Create room</button>
   </footer>
+  <details id="partyLaunch" hidden><summary>Party · Start together</summary><p>Anyone in this lobby can launch a shared drive.</p><div></div></details>
   <footer id="matchActions" hidden><button id="disconnect">Leave room</button><button id="readyRace" class="primary">Ready</button></footer>
 </div>
 <div id="pairArea" hidden></div>
@@ -193,6 +194,47 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   const privateSend=seat=>m=>peer?.sendTo(seat,m)===true
   const me=()=>profile({nick:nick.value,hero:saved.hero,variant:saved.variant,...saved.tunes[saved.variant]})
   let open=null
+  const quickText=['Teleport to me','Follow me','Wait here','Nice drift!']
+  const chat=document.createElement('button')
+  chat.id='quickChat'
+  chat.hidden=true
+  chat.textContent='•••'
+  chat.setAttribute('aria-label','Quick chat')
+  const chatPanel=document.createElement('div')
+  chatPanel.id='quickPhrases'
+  chatPanel.hidden=true
+  get('hud').append(chat,chatPanel)
+  const custom=document.createElement('input')
+  custom.maxLength=60
+  custom.placeholder='Custom quick message'
+  custom.value=typeof saved.phrase==='string'?saved.phrase.slice(0,60):''
+  custom.onchange=()=>{saved.phrase=custom.value.trim();save()}
+  const field=document.createElement('label')
+  field.textContent='Quick chat '
+  field.append(custom)
+  get('drivePage').append(field)
+  let nextChat=0
+  const received=new Map()
+  chat.onclick=()=>{
+    chatPanel.hidden=!chatPanel.hidden
+    if(chatPanel.hidden)return
+    chatPanel.replaceChildren()
+    const phrases=[...quickText]
+    if(match?.openLAN&&friends.mutual&&saved.phrase)phrases.push(saved.phrase)
+    for(const [index,text] of phrases.entries()){
+      const button=document.createElement('button')
+      button.textContent=text
+      button.onclick=()=>{
+        chatPanel.hidden=true
+        if(!match||performance.now()<nextChat)return
+        nextChat=performance.now()+900
+        if(index<4)spread({type:'quickSay',id:match.id,index})
+        else if(!social.post(text))return
+        notify('You · '+text)
+      }
+      chatPanel.append(button)
+    }
+  }
   const social=installSocialRide({
     friends,notify,send:data=>!!match?.openLAN&&send({type:'social',id:match.id,data}),
     challenge(length){
@@ -215,6 +257,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   function connectRide(start){
     finishQuick()
     if(rules.length===-5){
+      if(activeRace().city)activeRace().retryCount=0
       const game=new CityMatch(open.id,rules,host,friend,0,peer,crew.members,true)
       if(host&&!send(introduction(open.id,activeRace())))return close('Could not sync this city.')
       match=game
@@ -436,6 +479,8 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     get('connectInfo').hidden=!connected&&lan
     code.hidden=method!=='code'
     get('matchActions').hidden=!connected
+    get('partyLaunch').hidden=!connected||!!open||pending!==null
+    for(const b of get('partyLaunch').querySelectorAll('button'))b.disabled=group&&!freeHandling(+b.dataset.len)
     get('readyState').hidden=!connected
     crew.paint(get('crewList'))
     const n=group?crew.approved.size:Number(ready)
@@ -518,8 +563,18 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     get('quickWait').hidden=true
     get('lobby').hidden=false
   }
+  let retryCity
+  function rejoinCity(){
+    const game=activeRace()
+    if(peer||quick||inside||!game.city||!game.openLAN?.instant||!world()||!available()||!navigator.onLine)return
+    findRide(-5)
+  }
+  window.addEventListener('online',rejoinCity)
   function close(reason,restart=true,returnHome=false){
+    clearTimeout(retryCity)
     const interrupted=quick
+    const city=activeRace()
+    const recover=!!reason&&world()&&city.city&&city.openLAN?.instant&&(open||interrupted)&&!inside
     finishQuick()
     stopSearch()
     clearInterval(timer)
@@ -552,6 +607,18 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     friendHandles=friendCity=friendSky=friendPause=false
     rules=preferences()
     draw()
+    if(interrupted?.length===-5&&!recover&&reason){rideOffline();return}
+    if(recover){
+      city.match=null
+      city.openLAN.host=true
+      open=city.openLAN
+      const delay=Math.min(30000,800*2**Math.min(5,city.retryCount||0))
+      city.retryCount=(city.retryCount||0)+1
+      notify('Global · Reconnecting')
+      clearTimeout(retryCity)
+      retryCity=setTimeout(rejoinCity,delay)
+      return
+    }
     if(interrupted){
       if(reason&&available())driveOffline(interrupted.length)
       return
@@ -584,7 +651,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     extraRequest(null)
     statsOpen(false)
     if(rules.length===-5){
-      match=new CityMatch(id,rules,host,friend,at,peer,crew.members)
+      match=new CityMatch(id,rules,host,friend,performance.now(),peer,crew.members)
       launch(match)
       return
     }
@@ -691,12 +758,25 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       return
     }
     if(!friend)return
+    if(m.type==='partyLaunch'&&host&&inside&&!match&&!open&&pending===null&&m.revision===revision){
+      startParty(m.length)
+      return
+    }
     if(m.type==='live'&&!host&&open&&!match){
       if(incompatible())return close(versionHint())
       const valid=rules.length===-5?cityAdmission(m,open.id):validSnapshot(m,open.id,rules.physics)
       if(!valid||rules.length!==open.rules.length)return close('This ride has changed. Join again.')
       open.rules=rules
       connectRide(m)
+      return
+    }
+    if(m.type==='quickSay'&&match&&m.id===match.id&&Number.isInteger(m.index)&&quickText[m.index]){
+      const seat=host?from:m.via??0
+      const driver=match.drivers?.find(d=>d.remoteSeat===seat)
+      if(!driver||performance.now()<(received.get(seat)||0))return
+      received.set(seat,performance.now()+800)
+      notify(driver.friend.nick+' · '+quickText[m.index])
+      if(host&&peer.multi)peer.broadcast({type:'quickSay',id:match.id,index:m.index,via:seat},seat)
       return
     }
     if(m.type==='social'&&match?.openLAN&&m.id===match.id){social.receive(m.data);return}
@@ -727,6 +807,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       pending=null
       standDown()
     }else if(m.type==='prepare'&&!host&&!match&&Number.isInteger(m.id)){
+      if(m.party===true&&inside&&!open&&pending===null&&revision===m.revision)ready=true
       if(!ready||incompatible()||revision!==m.revision||!inside||!available()){
         send({type:'cancel',id:m.id})
         return
@@ -736,7 +817,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     }else if(m.type==='ack'&&host&&ready&&m.id===pending&&pending!==null){
       crew.ack.add(from)
       if(peer?.multi&&!peer.seats.every(s=>crew.ack.has(s)))return
-      const at=performance.now()+3000
+      const at=performance.now()+(rules.length===-5?0:3000)
       if(inside&&available()&&spread({type:'start',id:m.id,at}))startMatch(m.id,at)
       else standDown()
     }else if(m.type==='start'&&!host&&!match&&Number.isInteger(m.id)&&Number.isFinite(m.at)){
@@ -954,9 +1035,9 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       advertise(job.length,true,job)
     }
     const scan=job.scan=makeLink(LanLink,{
-      world:true,group:saved.globalGroup,
+      world:world(),group:saved[groupKey()],
       ready(){
-        if(quick===job&&job.scan===scan)job.timeout=setTimeout(claim,9000)
+        if(quick===job&&job.scan===scan)job.timeout=setTimeout(claim,world()?9000:3400)
       },
       rooms(list){
         if(job!==quick||job.scan!==scan||peer)return
@@ -966,7 +1047,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
         if(!best){
           // City geometry can keep a newly elected host busy for several
           // seconds. An unanswered room is not evidence of an empty map.
-          if(ids&&list.length>=ids.size)claim()
+          if(world()&&ids&&list.length>=ids.size)claim()
           else prompt.textContent='Checking open rides…'
           return
         }
@@ -986,7 +1067,12 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     update()
     const job=quick={length,rules:matchRules(quickRules(saved,length)),retries:0,
       compat:rideCompatibility(length)}
-    picker.showModal()
+    if(length===-5){
+      if(!activeRace().city||!activeRace().openLAN){
+        open={id:random(),rules:job.rules,host:true,instant:true}
+        live(open,null)
+      }
+    }else picker.showModal()
     job.deadline=setTimeout(()=>{if(job===quick)close('Connection timed out')},20000)
     scanQuick(job)
   }
@@ -1010,6 +1096,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     const ready=()=>{
       if(job&&quick===job){
         finishQuick()
+        if(job.length===-5)activeRace().retryCount=0
         live(open,null)
       }
       if(open)drawPing(true)
@@ -1053,6 +1140,28 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   get('startOpen').onclick=()=>advertise(rules.length)
   get('lanHost').onclick=()=>advertise()
   const groupName=get('homeWord')
+  const shareGroup=document.createElement('button')
+  shareGroup.id='shareGroup'
+  shareGroup.textContent='Copy party link'
+  get('homeGroup').before(shareGroup)
+  shareGroup.onclick=async()=>{
+    if(peer||!inside)return
+    if(!saved[groupKey()]){
+      groupName.value=Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>x.toString(16).padStart(2,'0')).join('')
+      applyScope(false)
+    }
+    const group=saved[groupKey()]
+    const url=location.origin+location.pathname+'#party/'+(world()?'global':'lan')+'/'+group
+    try{
+      await navigator.clipboard.writeText(url)
+      notify('Link copied · Select the same city or create a room')
+    }catch{
+      groupName.value=group
+      get('homeGroup').open=true
+      groupName.select()
+      notify('Share this group name on both devices')
+    }
+  }
   function showScope(){
     const word=homeWord(saved[groupKey()])
     groupName.setAttribute('aria-label',network()+' group')
@@ -1063,6 +1172,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     get('homeGroup').querySelector('summary').innerHTML=word?'Shared group <b>Change or reset</b>':world()?'Meet friends <b>Use a shared group</b>':'Two routers? <b>Use a shared group</b>'
     get('homeNote').textContent='3–16 letters or digits · Internet for discovery'
     get('homeAuto').disabled=!word
+    shareGroup.textContent=world()?'Copy party link':'Link home devices · Copy link'
   }
   function applyScope(auto){
     if(peer||!inside||method!=='lan')return
@@ -1140,6 +1250,25 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   get('lives').onclick=()=>edit({lives:rules.lives===1?3:1})
   get('traffic').onclick=()=>edit({traffic:!rules.traffic})
   get('collisions').onclick=()=>{if(rules.length===-2)edit({collisions:!rules.collisions})}
+  const partyModes=new Set([1000,3000,0,-1,-2,-3,-4,-5])
+  function startParty(length){
+    if(!partyModes.has(length)||!inside||!friend||open||match||pending!==null||!available())return
+    if(!host){send({type:'partyLaunch',length,revision});return}
+    if(crew.members.size>1&&!freeHandling(length))return
+    edit({length})
+    if(rules.length!==length||incompatible()){notify(versionHint());return}
+    ready=true
+    const id=random()
+    crew.ack.clear()
+    peer?.setLobby?.(false)
+    if(spread({type:'prepare',party:true,id,revision}))waitForPeer(id)
+    else standDown()
+  }
+  for(const entry of get('format').children){
+    const button=entry.cloneNode(true)
+    button.onclick=()=>startParty(+button.dataset.len)
+    get('partyLaunch').querySelector('div').append(button)
+  }
   get('readyRace').onclick=()=>{
     if(!friend||match||!available()||pending!==null)return
     if(incompatible()){notify(versionHint());return}
@@ -1158,12 +1287,13 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   }
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){
-      if(quick)close()
+      if(quick)close(quick.length===-5?'Backgrounded':undefined)
       records.flush()
       stopSearch()
       if(!host||pending!==null)standDown()
     }else{
       lastRx=performance.now()
+      rejoinCity()
       search()
     }
   })
@@ -1174,11 +1304,23 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       if(peer||!navigator.onLine||!available())return false
       method='lan'
       rules=preferences()
-      if(world())findRide(length)
+      if(world()||length===-5)findRide(length)
       else advertise(length,true)
       return true
     },
     choose:edit,
+    exitCity(){
+      if(!activeRace().city)return
+      close(null,false,true)
+      exit()
+    },
+    inviteParty(){
+      if(!inside||peer)return
+      if(method!=='lan')setMethod('lan')
+      shareGroup.click()
+      edit({length:-5})
+      advertise()
+    },
     hostInvite(){if(!peer&&inside&&method==='lan')advertise()},
     joinInvite(token){
       if(peer||!inside||method!=='lan')return
@@ -1190,7 +1332,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       nearbyStatus('Joining friend…')
     },
     endSoloRide(){
-      if(open?.host&&!match){close(null,false,true);exit()}
+      if(quick?.length===-5||open?.host&&!match){close(null,false,true);exit()}
     },
     drawPing,
     get ping(){return lag()},
@@ -1201,6 +1343,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     enter(){
       showScope()
       if(!peer&&!friend)rules=preferences()
+      if(quick)close(null,false,true)
       if(open&&!match){
         endOpen()
         close(null,false)
@@ -1227,6 +1370,8 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     },
     leave,
     driveVisible(visible){
+      chat.hidden=!visible||!match?.city
+      chatPanel.hidden=true
       nextLag=0
       if(!visible)badge.hidden=true
       if(!open)return

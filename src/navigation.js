@@ -13,8 +13,26 @@ export function navigation(saved,save,presence){
     modes.classList.toggle('offline',enabled&&!navigator.onLine)
     const group=world?saved.globalGroup:saved.lanGroup
     get('rideHelp').textContent=!enabled?'Solo drive':!navigator.onLine?'Offline · Solo':world?(group?'Auto · Group':'Auto join'):group?'Shared group':'Nearby drivers'
-    get('onlineAction').textContent=world?'Join room':'Online'
+    get('onlineAction').textContent='Party'
     get('drift').querySelector('small').textContent='Switchback · '+(enabled&&navigator.onLine?world?'Global online':'Open LAN':'Solo')
+  }
+  const invitation=/^#party\/(lan|global)\/([A-Z0-9]{3,16})$/i.exec(location.hash)
+  if(invitation){
+    const button=document.createElement('button')
+    button.id='joinPartyLink'
+    button.textContent='Join '+invitation[1].toUpperCase()+' group · '+invitation[2]
+    get('menu').append(button)
+    button.onclick=()=>{
+      saved.quickMode=invitation[1].toLowerCase()
+      saved[saved.quickMode==='lan'?'lanGroup':'globalGroup']=invitation[2].toUpperCase()
+      save()
+      refresh()
+      presence.networkChanged()
+      button.remove()
+      history.replaceState(null,'',location.pathname+location.search)
+      if(saved.quickMode==='global')get('online').click()
+    }
+    if(invitation[1].toLowerCase()==='lan')button.click()
   }
   refresh()
   for(const button of modes.children)button.addEventListener('click',()=>{

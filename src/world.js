@@ -8,7 +8,7 @@ import { makeTouge } from './touge-scenery.js'
 import { surface } from './surface.js'
 import { coastline } from './coast.js'
 import { paints,rims } from './garage.js'
-import { makeCar,makeTraffic } from './cars.js'
+import { makeCar,makeTraffic,trimCars } from './cars.js'
 import { makeHorizon } from './horizon.js'
 import {rearFacing,positionShot} from './replay/cameras.js'
 import {rainCurtain} from './rain.js'
@@ -98,6 +98,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       cars[index]=makeCar(0xff3721,'hero',index,u)
     }
     hero=cars[index]
+    trimCars(cars,index)
     if(!hero.parent)scene.add(hero)
     hero.visible=true
     hero.userData.customize(color,stripe,rims)
@@ -147,6 +148,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       scene.add(car)
     }
     car.userData.customize(paints[friend.paint][1],friend.stripe,rims[friend.rim][1])
+    trimCars(slot.cache,n)
     slot.model=car
     if(!echo&&!slot.jet)slot.jet=makeEffects(scene,true)
     // The light mesh is a child of the suspended body. Suppress it on
@@ -388,8 +390,8 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     u.submerged.value=wet
     u.horizonColor.value.set(.968-.834*wet,.429-.218*wet,.63-.136*wet).lerp(nightSky,magic)
     scene.fog.color.copy(skyFog).lerp(deepFog,wet).lerp(nightFog,magic)
-    scene.fog.near=45-26*u.storm.value.z
-    scene.fog.far=(course?visibility.valley*.95:visibility.road*(.98-.19*wet))*(1-.46*u.storm.value.z)
+    scene.fog.near=(course?23:45)-26*u.storm.value.z
+    scene.fog.far=(course?visibility.valley*.84:visibility.road*(.98-.19*wet))*(1-.46*u.storm.value.z)
     if(course){
       scene.fog.color.setHex(0x443965)
       u.horizonColor.value.set(.266,.223,.397)

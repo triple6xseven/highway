@@ -59,7 +59,7 @@ function candidateNetwork(candidate) {
 }
 
 async function gather(signal) {
-  const pc = new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]})
+  const pc = new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]})
   let timer, abort
   try {
     return await new Promise((resolve,reject) => {

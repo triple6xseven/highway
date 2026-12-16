@@ -49,7 +49,7 @@ function fixture(t) {
   replace(t,'RTCPeerConnection',FakePeer)
   t.after(() => {
     for (const pc of peers) {
-      assert.deepEqual(pc.config,{iceServers:[{urls:'stun:stun.l.google.com:19302'}]})
+      assert.deepEqual(pc.config,{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]})
       assert.ok(pc.channel)
       assert.equal(pc.signalingState,'closed')
       assert.equal(pc.onicecandidate,null)

@@ -105,7 +105,7 @@ test('A direct rail impact records its penalty and the best run drives alongside
   const touch=new Drift(668,0)
   startPass(touch,'practice',1)
   const p=touch.player
-  Object.assign(p,{v:30,vx:6,yaw:.31,x:3.85})
+  Object.assign(p,{v:30,vx:6,yaw:.31,x:touch.course.halfWidth-1.35})
   assert(touch.guardrail())
   near(p.yaw,.31)
   assert(p.dynamics.yawRate<0 && p.v>26 && p.v<30)

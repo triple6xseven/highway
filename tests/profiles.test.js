@@ -8,12 +8,12 @@ import {
 const preset = name => ({version:TUNING_VERSION, preset:name})
 const roundTrip = data => JSON.parse(JSON.stringify(data))
 
-test('registry order, units and immutable mechanical data agree across all seventeen cars', () => {
+test('registry order, units and immutable mechanical data agree across all twenty-seven cars', () => {
   assert.ok(Number.isInteger(PROFILE_VERSION) && PROFILE_VERSION > 0)
-  assert.deepEqual(profiles.map(car=>car.name), ["Veloce","Kaido","Riot","Orbit","Vesper","Aurelia","Ione","Solstice","Mistral","Nocturne","Xiphos","Sable","Koi","Caldera","Alcyon","Cassette","Seraph"])
+  assert.deepEqual(profiles.map(car=>car.name), ["Veloce","Kaido","Riot","Orbit","Vesper","Aurelia","Ione","Solstice","Mistral","Nocturne","Xiphos","Sable","Koi","Caldera","Alcyon","Cassette","Seraph","Vela","Kestrel","Carmine","Parallax","Mist","Tsubaki","Dune","Nacre","Prism","Requiem"])
   for (const [i,car] of profiles.entries()) {
     assert.equal(getSetup(i),car)
-    assert.equal(car.drive, [3,6,8,11,14].includes(i) ? 'AWD' : 'RWD')
+    assert.equal(car.drive, [3,6,8,11,14,18,21,24].includes(i) ? 'AWD' : 'RWD')
     assert.ok(car.drive==='AWD' ? car.driveFront>0 && car.driveFront<1 : car.driveFront===0)
     assert.ok(car.mass>1000 && car.frontWeight>.4 && car.frontWeight<.6)
     assert.ok(car.wheelbase>2 && car.wheelbase<3 && car.cgHeight<car.track/2)

@@ -1,4 +1,4 @@
-// Append-only garage IDs 7–16. Family selects the engine, torque curve
+// Append-only garage IDs 7–26. Family selects the engine, torque curve
 // and Classic handling. Roof stations are longitudinal metres and height.
 export const collection=[
   ['Solstice','Open twin-cowl speedster',4,1145,481,1.26,4.19,1,1,.75,1.03,-.39,.18,.84,0x79ffff],
@@ -10,7 +10,17 @@ export const collection=[
   ['Caldera','Wide-track performance pickup',2,1880,786,1.14,3.81,1,1,.94,1.54,-.22,.42,.64,0xff622a],
   ['Alcyon','Glass-roof shooting brake',3,1570,575,1.23,3.92,2,3,.84,1.38,-.31,1.38,2.07,0x65feea],
   ['Cassette','Retractable-light wedge',1,1260,518,1.17,3.87,4,0,.77,1.16,-.19,.52,1.74,0xff99df],
-  ['Seraph','Longtail circuit berlinetta',4,1305,579,1.32,3.99,5,3,.78,1.14,-.58,.27,1.93,0x5bbbff]
+  ['Seraph','Longtail circuit berlinetta',4,1305,579,1.32,3.99,5,3,.78,1.14,-.58,.27,1.93,0x5bbbff],
+  ['Vela','Twin fairing coastal roadster',4,1095,453,1.22,4.27,5,0,.79,1.09,-.26,.26,.95,0xffac69],
+  ['Kestrel','Short roof snow rally special',3,1470,538,1.22,4.14,3,3,.91,1.54,-.54,1.06,1.79,0x68eacf],
+  ['Carmine','Low glass V8 express',2,1590,689,1.15,3.8,0,1,.76,1.18,.13,.69,1.55,0xff7767],
+  ['Parallax','Blade canopy hill climber',0,1194,521,1.29,4.23,4,0,.76,1.12,-.68,.37,1.53,0x87ff62],
+  ['Mist','Panoramic executive saloon',3,1800,635,1.22,3.61,6,3,.91,1.45,-.55,1.17,1.83,0x80eaff],
+  ['Tsubaki','Notchback drift club coupe',1,1185,487,1.12,4.12,1,1,.78,1.22,-.15,.66,1.49,0xff70bc],
+  ['Dune','Desert chase utility',2,1970,798,1.13,4.09,2,2,.97,1.61,-.36,.51,.76,0xffb84f],
+  ['Nacre','Night train aero estate',3,1510,551,1.19,3.98,5,0,.8,1.28,-.43,1.08,1.89,0xac9dff],
+  ['Prism','Glass wedge turbo',1,1175,461,1.16,4.22,3,2,.74,1.11,-.36,.72,1.84,0x7afff9],
+  ['Requiem','Cathedral fin track special',4,1240,544,1.28,4.18,6,1,.74,1.08,-.66,.43,1.69,0xb38aff]
 ].map(([name,description,family,mass,torque,grip,finalDrive,paint,rim,belt,height,a,b,c,accent])=>
   Object.freeze({name,description,family,mass,torque,grip,finalDrive,paint,rim,belt,height,a,b,c,accent}))
 export const familyOf=id=>collection[id-7]?.family??id

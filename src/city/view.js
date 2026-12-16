@@ -20,7 +20,7 @@ import {angle,clamp,elevation,wrap} from './atlas.js'
 import {insideSolid} from './blocks.js'
 import {makeSkid} from '../skid.js'
 import {makeEffects} from '../effects.js'
-import {makeCar} from '../cars.js'
+import {makeCar,trimCars} from '../cars.js'
 import {paints,rims} from '../garage.js'
 import {SteeringPose} from '../steering-pose.js'
 
@@ -65,6 +65,8 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   yield
   const meets=buildMeets(scene,facade)
   const riders=Array.from({length:3},()=>({rack:new SteeringPose(),cache:[]}))
+  const tags=[...document.querySelectorAll('#names i')]
+  const anchor=new T.Vector3()
   function friends(game,dt,eco,reduced){
     const now=performance.now()
     for(let i=0;i<riders.length;i++){
@@ -72,6 +74,8 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       const visible=peer?.previous&&peer.gap<u.reach.value&&now-peer.lastReceived<1700
       if(slot.model)slot.model.visible=false
       if(!visible){
+        if(tags[i]&&!tags[i].hidden)tags[i].hidden=true
+        if(!peer)slot.peer=null
         if(slot.active){
           slot.skid(null,0,0,false)
           slot.jet.update(slot.model,{},0,false,true,true,true)
@@ -87,6 +91,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
           slot.cache[id]=makeCar(0xffffff,'hero',id,u)
           scene.add(slot.cache[id])
         }
+        trimCars(slot.cache,id)
         slot.model=slot.cache[id]
         slot.jet??=makeEffects(scene,true)
         slot.skid??=makeSkid(scene,null,space)
@@ -99,6 +104,20 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       car.userData.coverage.set(0,coverage*ghostCoverage(peer,now))
       car.visible=peer.gap>1.25&&coverage>.001
       car.position.set(game.player.x+wrap(p.x-game.player.x),p.altitude,game.player.z+wrap(p.z-game.player.z))
+      const tag=tags[i]
+      let shown=false
+      if(tag&&car.visible&&peer.gap<110){
+        anchor.copy(car.position)
+        anchor.y+=2.25
+        anchor.project(camera)
+        if(anchor.z<1&&anchor.z>0&&Math.abs(anchor.x)<1&&Math.abs(anchor.y)<1){
+          shown=true
+          const name=friend.nick+(peer.away?' · Ghost':'')
+          if(tag.textContent!==name)tag.textContent=name
+          tag.style.transform='translate('+((1+anchor.x)*50)+'vw,'+((1-anchor.y)*50)+'vh) translate(-50%,-100%)'
+        }
+      }
+      if(tag&&tag.hidden===shown)tag.hidden=!shown
       car.rotation.set(p.airPitch,-p.azimuth,0,'YXZ')
       car.userData.shadow.visible=!peer.away&&peer.gap<u.shadowRange.value&&p.airY<.1
       car.children[0].position.y=.347+(p.strut||0)

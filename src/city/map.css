@@ -102,7 +102,7 @@
   #cityMap #districtGrid button{font-size:10px;gap:3px}
   #spotHint{font-size:12px;padding:6px 9px;max-width:40vw}
   #hud.city #hint{top:20%;bottom:auto}
-  #cityResult:not([hidden])+#cityCrew{display:none}
+  #cityResult:not([hidden])+#cityCrew{top:auto;bottom:40%;z-index:3}
 }
 @media(max-width:699px) and (orientation:landscape){
   #cityMap{--width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 18px)}
@@ -118,7 +118,7 @@
   #cityResult,#cityCrew,.desktop #hud #cityCrew,.desktop #hud #cityResult{
     top:calc(var(--t) + 116px);font-size:12px;left:var(--l)
   }
-  #cityResult:not([hidden])+#cityCrew{display:none}
+  #cityResult:not([hidden])+#cityCrew{top:auto;bottom:40%;z-index:3}
   #hud.city #hint{top:calc(var(--t) + 182px);bottom:auto}
   #hud.city:has(#cityResult:not([hidden])) #hint{display:none}
 }

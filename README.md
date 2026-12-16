@@ -16,9 +16,17 @@ Tap a picture to leave immediately. **Highway** opens the eight-lane road, **Che
 
 ## Play together
 
-For Global free driving, choose the same map on both devices. Highway joins an open ride first and hosts if none is available. Highway and Free Drift match the starting world too. Downhill matches downhill practice only. Use Public on both devices or enter the same shared group to meet specific friends. **Join room** still lets you pick a host manually. The online count includes drivers without an open seat.
+### City, garage and mountain drives
 
-For a lobby, open **Online** (or **Join room** in Global) on each device. Pick a nickname, hero and car. Your paint, rims and stripes appear on the other screens. A green dot and **1 online** mean one other game is visible nearby. The count can change when a driver joins a room or backgrounds the game.
+- Select **LAN → Chertogi Goroda** on both devices. Discovery uses a shared public network identity. For isolated routers with different exits, open **Party → Link home devices · Copy link** once and open the link on each other device. It saves the group automatically in that browser. Anyone with the link can see its rides. Reset under Shared group → Auto. Internet is required for discovery.
+- City quick play starts immediately. The remaining driver in a two-person open ride can continue driving while matchmaking reconnects. An empty ride has no permanent host. Pause ghosts your car. Use **•••** for quick messages. Custom messages require mutual friends in open rides.
+- **+ Invite** creates a group invitation. Once joined, either side can launch an eligible event from Party. Groups of three or four use Highway or City. Local parking is saved on pause and exit when grounded outside daily runs.
+- Tap the vehicle name in Garage to browse 27 models. Hold the throttle binding (R2 by default) to rev. Change driving bindings under Settings → Drive.
+- **Solo → Downhill** offers eight routes. **Solo → Chertogi Goroda → Map → Canyon Pass** starts an uphill round trip with a stop at the summit and a descent back to the city. Hold brake at rest to reverse in solo practice or choose **Pause → Turn around**. Online mountain rides and timed challenges use Midnight Touge. The wider road starts a new record version.
+
+For Global free driving, choose the same map on both devices. Highway joins an open ride first and hosts if none is available. Highway and Free Drift match the starting world too. Downhill matches downhill practice only. Use Public on both devices or enter the same shared group to meet specific friends. **Party** still lets you pick a host manually. The online count includes drivers without an open seat.
+
+For a lobby, open **Party** on each device. Pick a nickname, hero and car. Your paint, rims and stripes appear on the other screens. A green dot and **1 online** mean one other game is visible nearby. The count can change when a driver joins a room or backgrounds the game.
 
 | Mode | Drivers | Goal |
 | --- | --- | --- |
@@ -55,7 +63,7 @@ A matching driver can tap **Ride** to take the open seat. Tap **LAN** or **Globa
 
 ### Start a group ride with approval
 
-1. Update every device and keep Highway open. Select **LAN** for the same Wi-Fi or **Global online** for internet play. Open **Online**.
+1. Update every device and keep Highway open. Select **LAN** for the same Wi-Fi or **Global online** for internet play. Open **Party**.
 2. The host opens **Rules**, chooses **Highway**, the world and the **Traffic** and **Collisions** switches, then taps **Create LAN** or **Create room**. Player contact starts off.
 3. Guests tap **Join** beside the host’s name, one at a time. The list refreshes every eight seconds. Tap the circular arrow for an immediate refresh. The host checks each nickname and taps **Accept** or **Decline**.
 4. Once everyone is in, each guest taps **Ready**. The counter lights up on the first confirmation. **Ready 3/3** means all three guests are ready. The host taps **Start ride**. Changing the rules or group membership resets readiness.

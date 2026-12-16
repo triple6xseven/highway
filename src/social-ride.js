@@ -214,6 +214,6 @@ export function installSocialRide({send, friends, notify, challenge, lobby, leav
       button.hidden=false
       render()
     },
-    hide,reset,receive:session.receive
+    hide,reset,post:session.post,receive:session.receive
   }
 }

@@ -48,14 +48,16 @@ export function controls(p,d,command,setup,road,dt) {
   // This can still run wide at the limit and never targets a lane.
   const unwind = pro?0:clamp(.42*p.heading,-.075,.075)*unit(1-4*Math.abs(steer))
   const reaction = (p.slip+.13*d.yawRate+unwind)*counter*unit((p.v-2)/6)
+  const rescue=(street||road.practice)&&!hot&&!pro&&!road.reverse?unit((Math.abs(p.slip)-.105)*4)*unit((p.v-5)/9)*(1-unit(command.handbrake)):0
   const streetCorrection=street?1-.37*unit(Math.abs(p.slip)*3.2):1
-  const target = hot&&!road.reverse?streetRack(p,d,road,steer,limit,setup,dt):clamp(request-reaction*streetCorrection*(1-.65*Math.abs(steer)),-setup.lock,setup.lock)
-  const step = setup.steeringRate*dt*(hot?2.36:road.citySport?1.46:1)
+  const recovery=rescue*unit(road.counterAssist??1)*(.18*p.slip+.043*d.yawRate)*(1-.55*catchAngle)
+  const target = hot&&!road.reverse?streetRack(p,d,road,steer,limit,setup,dt):clamp(request-recovery-reaction*streetCorrection*(1-.65*Math.abs(steer)),-setup.lock,setup.lock)
+  const step = setup.steeringRate*dt*(1+.19*rescue)*(hot?2.36:road.citySport?1.46:1)
   d.wheelAngle += clamp((target-d.wheelAngle)*Math.min(1,dt*(hot?44:street?36:29)),-step,step)
   p.steer = clamp(d.wheelAngle/setup.lock,-1,1)
   const brake = unit(command.brake)
   const gas = command.nitro && !brake ? 1 : unit(command.throttle)
-  p.boost = mix(p.boost,gas*(1-brake),hot?51:road.citySport?36:22,dt)
+  p.boost = mix(p.boost,gas*(1-brake)*(1-.14*rescue),hot?51:road.citySport?36:22,dt)
   p.brake = mix(p.brake,brake,32,dt)
   p.handbrake = mix(p.handbrake,unit(command.handbrake),26,dt)
   if (!command.nitro || brake) {
