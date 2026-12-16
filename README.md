@@ -213,7 +213,7 @@ Solo runs save on pause and every eight seconds. Choose **Save & exit** and then
 
 Each car has a synthesized two-revolution firing pattern, with separate exhaust, intake and mechanical noise. Engine load and RPM drive the mix. Kaido and Orbit vent their turbos on lift, Riot adds a belt-driven whine and the V10 and V12 climb through different harmonics. This is procedural audio. Playback needs Web Audio.
 
-Choose **Settings → Sound → Classic** for the original 100 BPM soundtrack or **Afterglow** for the newer 126 BPM mix. Both play through the same audio graph. **Mute all** keeps the saved levels. Open **Volume mixer** to set music, engine, tyres, wind and water, nitro, impacts and landings, chimes and horn independently. Set any slider to zero to silence it.
+Choose **Settings → Sound → Classic** for the original 100 BPM soundtrack or **Afterglow** for the newer 126 BPM mix. Classic is the default. Tap a track for a ten-second preview, tap again to stop. The selection stays on this device. Both play through the same audio graph. **Mute all** keeps the saved levels. Open **Volume mixer** to set music, engine, tyres, wind and water, nitro, impacts and landings, chimes and horn independently. Set any slider to zero to silence it.
 
 ## Phones and graphics
 

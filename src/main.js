@@ -67,6 +67,7 @@ const runKey=prefKey+'.checkpoint'
 const saved={best:0,driftBest:0,arcadeBest:0,track:'classic',dashboard:'classic',controlSize:120,quality:'auto',view:'chase',smooth:matchMedia('(prefers-reduced-motion: reduce)').matches,
   variant:0,abyss:false,control:'thumb',meter:false,music:true,effects:true,sensitivity:100}
 try { Object.assign(saved,JSON.parse(localStorage.getItem(prefKey)||'{}')) }catch{}
+if(!['classic','afterglow'].includes(saved.track))saved.track='classic'
 loadDriveProfile(saved)
 const device=detectDevice(navigator),pacer=new Pacer(),stats=new FrameStats()
 if(!['auto','eco','high','ultra'].includes(saved.quality))saved.quality='auto'
@@ -474,10 +475,12 @@ function sync(){
   }
   if(race.lanFallback||race.quickStart)text(el('home'),'Menu')
   if(race.openLAN?.host&&!match)text(el('home'),'End ride')
+  text(el('radioStatus'),saved.track==='classic'?'Original Highway theme · 100 BPM · Default':'Afterglow · 126 BPM · Reactive underwater mix')
   radio.setTrack(saved.track)
   radio.set(!saved.muted&&saved.music,!saved.muted&&saved.effects)
 }
 function screenChange(next){
+  radio.listen(false)
   if(phase==='garage'&&next!=='garage')rev.stop()
   if(next==='garage')rev.refresh()
   replay.show(next,race)
@@ -967,13 +970,18 @@ for(const button of el('dashboard').children)button.onclick=()=>{
   save()
   sync()
 }
+let listenUntil=0
 for(const button of el('track').children)button.onclick=()=>{
+  const stop=radio.audition&&saved.track===button.dataset.value
   saved.track=button.dataset.value
   saved.music=true
   saved.muted=false
+  if(!saved.levels.music)notify('Raise Music in Volume mixer to listen',2600)
   sync()
   save()
   radio.unlock()
+  radio.listen(!stop)
+  listenUntil=performance.now()+10000
 }
 el('sensitivity').oninput=e=>{saved.sensitivity=+e.target.value;save()}
 for(const button of el('controls').children)button.onclick=()=>{
@@ -1046,6 +1054,7 @@ window.addEventListener('keydown',e=>{
 })
 window.addEventListener('blur',()=>pause())
 function hide(){
+  radio.listen(false)
   rev.stop()
   if(replay.active)replay.close()
   pause()
@@ -1336,6 +1345,10 @@ function hud(){
 function animate(now){
   if(lost||document.hidden)return
   pollGamepad(now)
+  if(radio.audition){
+    if(now>=listenUntil||el('soundPage').hidden||!radio.music)radio.listen(false)
+    else radio.sequence(radio.ctx.currentTime)
+  }
   if(now>=audioCheck){
     audioCheck=now+200
     const wantsAudio=playing()||phase==='garage'||replay.active

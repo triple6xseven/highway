@@ -283,9 +283,9 @@ export class Radio {
     this.mix()
   }
 
-  setTrack(track) {
+  setTrack(track, restart=false) {
     if (track !== 'afterglow') track = 'classic'
-    if (track === this.track) return
+    if (track === this.track && !restart) return
     this.track = track
     this.step = this.next = 0
     if (!this.g) return
@@ -310,10 +310,30 @@ export class Radio {
     for(const [name,bus] of Object.entries(this.g.buses)){
       bus.gain.setTargetAtTime((this.volumes[name]??100)/100,t,.024)
     }
-    this.g.radio.gain.setTargetAtTime(this.music && this.driving ? .85*(this.volumes.music??100)/100 : 0, t, 0.06)
+    this.g.radio.gain.setTargetAtTime(this.music && (this.driving || this.audition) ? .85*(this.volumes.music??100)/100 : 0, t, 0.06)
     this.g.effects.gain.setTargetAtTime(this.sfx ? 1 : 0, t, 0.025)
     this.g.motor.gain.setTargetAtTime(this.driving ? 1 : 0, t, 0.06)
     this.g.engineGate.gain.setTargetAtTime(this.driving || this.previewing ? 1 : 0, t, .026)
+  }
+
+  listen(active) {
+    if(active && (!this.g || this.driving || !this.music))return
+    if(!active && !this.audition)return
+    this.audition=active
+    this.setTrack(this.track,true)
+    if(active)this.g.water.frequency.setTargetAtTime(18000,this.ctx.currentTime,.02)
+    this.mix()
+  }
+
+  sequence(t,flow=0,nitro=0,water=0,magic=0) {
+    if(!this.music || this.ctx.state!=='running')return
+    if(this.next<t)this.next=t+.02
+    while(this.next<t+.32){
+      if(this.track==='classic')playClassic(this.g,this.step,this.next,flow)
+      else playAfterglow(this.g,this.step,this.next,flow,nitro,water,magic)
+      this.step=(this.step+1)%(score.length*32)
+      this.next+=stepLength[this.track]
+    }
   }
 
   preview(car) {
@@ -346,16 +366,7 @@ export class Radio {
     const nitro = player.nitro || 0
     const rush = player.adrenaline===true
     const water = Math.min(1, Math.max(0, submerged))
-    if (this.music) {
-      // Discard missed beats after a pause instead of replaying them in a burst.
-      if (this.next < t) this.next = t + 0.02
-      while (this.next < t + 0.32) {
-        if (this.track === 'classic') playClassic(this.g, this.step, this.next, flow)
-        else playAfterglow(this.g, this.step, this.next, flow, nitro, water, magic)
-        this.step = (this.step + 1) % (score.length * 32)
-        this.next += stepLength[this.track]
-      }
-    }
+    this.sequence(t,flow,nitro,water,magic)
     if (t < this.updateAt) return
     this.updateAt = t + 0.025
     follow(this.g.water.frequency, 18000 * Math.pow(.078, water), t, .085, 1)
