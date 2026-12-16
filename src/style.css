@@ -263,6 +263,7 @@ nav button svg:first-child { width:21px!important }
 #options #muteAll[aria-pressed=true]{color:var(--mint);background:#193239}
 #mixBoard{margin:8px 0 11px;background:#0d092da3;border-radius:10px;border:1px solid #9a87dc51;padding:0 10px}
 #mixBoard summary{cursor:pointer;line-height:39px;font-size:13px;font-weight:700;color:var(--mint)}
+#cityCameraShake{width:100%;margin:7px 0}
 #mixBoard label{display:grid;grid-template-columns:92px 1fr 36px;font-size:12px;gap:6px;margin:0;height:39px}
 #mixBoard input{min-width:0;width:100%;margin:0;accent-color:var(--mint)}
 #mixBoard output{font-variant-numeric:tabular-nums;color:#fbe2f7;text-align:right}

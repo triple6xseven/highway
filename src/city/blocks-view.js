@@ -437,7 +437,7 @@ export function* makeBlocks(scene,u,brush,mat){
   for(let i=0;i<list.length;i++){
     const mesh=list[i],s=mesh.geometry.boundingSphere,c=chunks[i]
     mesh.visible=false
-    mesh.matrixAutoUpdate=false
+    mesh.matrixAutoUpdate=mesh.matrixWorldAutoUpdate=false
     margin=Math.max(margin,s.radius+13+Math.hypot(s.center.x-c.x,s.center.z-c.z))
   }
   // Three keeps vertex buffers resident once a block has been drawn. Evict
@@ -447,6 +447,7 @@ export function* makeBlocks(scene,u,brush,mat){
   const stream=u.cityStream={cold:0,prepared:0,hits:0,evicted:0}
   const look=new T.Box3(),shift=new T.Vector3()
   let sweep=0,frame=0,resident=0,pending=null,nextWarm=0
+  const warmDistance=196
   return (p,eco,frustum,eye,busy)=>{
     frame++
     horizon(eye)
@@ -459,10 +460,10 @@ export function* makeBlocks(scene,u,brush,mat){
       pending=null
     }
     const now=performance.now(),speed=Math.hypot(p.mx,p.mz)
-    const lead=!busy&&speed>12&&now>=nextWarm?Math.min(135,speed*1.35):0
+    const lead=!busy&&speed>12&&now>=nextWarm?Math.min(warmDistance,speed*2.15):0
     if(lead)shift.set(-p.mx*lead/speed,0,-p.mz*lead/speed)
     let candidate=null,best=Infinity,cold=false
-    for(const i of nearby(p,u.reach.value+margin+(speed>12?135:0))){
+    for(const i of nearby(p,u.reach.value+margin+(speed>12?warmDistance:0))){
       const c=chunks[i],mesh=list[i]
       const sphere=mesh.geometry.boundingSphere
       const data=mesh.userData
@@ -477,6 +478,7 @@ export function* makeBlocks(scene,u,brush,mat){
       if(mesh.position.x!==tx||mesh.position.z!==tz){
         mesh.position.set(tx,0,tz)
         mesh.updateMatrix()
+        mesh.matrixWorld.copy(mesh.matrix)
         data.bounds.copy(mesh.geometry.boundingBox).translate(mesh.position)
       }
       mesh.visible=d2<data.limit&&frustum.intersectsBox(data.bounds)
@@ -505,10 +507,14 @@ export function* makeBlocks(scene,u,brush,mat){
       data.warm=true
       resident++
       stream.prepared++
-      nextWarm=now+45
+      nextWarm=now+34
     }
     // Reserve one slot for the next predicted crossing at capacity.
     const limit=Math.max(48,visible.length+20)-(candidate&&!cold&&!pending?1:0)
+    if((cold||pending||busy)&&resident<=limit+12){
+      u.cityResident.value=resident
+      return
+    }
     for(let n=0;resident>limit&&n<12;n++){
       const i=sweep++%list.length,m=list[i],data=m.userData
       if(!data.seen||frame-data.seen<100)continue

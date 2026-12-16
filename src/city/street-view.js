@@ -94,7 +94,7 @@ export function makeStreetProps(scene,u,brush){
     mesh.frustumCulled=false
     mesh.count=0
     scene.add(mesh)
-    instances[name]={mesh,state,capacity}
+    instances[name]={mesh,state,capacity,ids:new Int32Array(capacity).fill(-1),first:capacity,last:-1}
   }
   // Reject whole streets behind the camera. Include the maximum fragment
   // sphere and store offsets relative to the cell for toroidal crossings.
@@ -129,7 +129,11 @@ export function makeStreetProps(scene,u,brush){
   const glows=bulbs.finish()
   const point=glows.geometry.getAttribute('position')
   point.setUsage(T.DynamicDrawUsage)
-  const fields=batches.map(({mesh,state})=>[mesh.instanceMatrix,mesh.instanceColor,state])
+  const upload=(field,start,end)=>{
+    field.clearUpdateRanges()
+    field.addUpdateRange(start*field.itemSize,(end-start+1)*field.itemSize)
+    field.needsUpdate=true
+  }
   const burning=new Set()
   function updateLights(damage,time,eco){
     glows.visible=!eco
@@ -157,7 +161,11 @@ export function makeStreetProps(scene,u,brush){
     const car=g.player,ax=wrap(car.x-p.x),az=wrap(car.z-p.z)
     const radius2=ax*ax+az*az
     const range=u.reach.value*(eco ? .33 : .456)
-    for(const {mesh} of batches)mesh.count=0
+    for(const batch of batches){
+      batch.mesh.count=0
+      batch.first=batch.capacity
+      batch.last=-1
+    }
     for(const i of nearby(p,block*.5+range*1.33)){
       const c=chunks[i]
       const extent=.5*block+range*1.33
@@ -180,7 +188,8 @@ export function makeStreetProps(scene,u,brush){
         sphere.center.set(p.x+x,o.y+o.h*.5,p.z+z)
         if(!frustum.intersectsSphere(sphere))continue
         const distant=kind==='lamp'&&!broken&&d2>(eco?52:82)**2
-        const {mesh,state,capacity}=instances[distant?'farLamp':kind]
+        const batch=instances[distant?'farLamp':kind]
+        const {mesh,state,capacity,ids}=batch
         if(mesh.count>=capacity)continue
         let opacity=Math.min(1,(1-d2/(reach*reach))*1.95)
         // Keep a parasol or a pole between the bumper and the chase
@@ -199,22 +208,28 @@ export function makeStreetProps(scene,u,brush){
         if(broken)opacity*=1-T.MathUtils.smoothstep(age,1.74,2.65)
         else if(event)opacity*=T.MathUtils.smoothstep(age,regrow,regrow+.56)
         const n=mesh.count++
-        const riseX=o.gx*cs-o.gz*sn,riseZ=o.gx*sn+o.gz*cs
-        matrix.set(cs,0,sn,p.x+x,riseX,1,riseZ,o.y,-sn,0,cs,p.z+z,o.gx,id*.039,o.gz,1)
-        mesh.setMatrixAt(n,matrix)
-        mesh.instanceColor.setXYZ(n,palette[id*3],palette[id*3+1],palette[id*3+2])
+        const matrixData=mesh.instanceMatrix.array
+        const wx=Math.fround(p.x+x),wz=Math.fround(p.z+z)
+        if(ids[n]!==id||matrixData[n*16+12]!==wx||matrixData[n*16+14]!==wz){
+          ids[n]=id
+          batch.first=Math.min(batch.first,n)
+          batch.last=n
+          const riseX=o.gx*cs-o.gz*sn,riseZ=o.gx*sn+o.gz*cs
+          matrix.set(cs,0,sn,wx,riseX,1,riseZ,o.y,-sn,0,cs,wz,o.gx,id*.039,o.gz,1)
+          mesh.setMatrixAt(n,matrix)
+          mesh.instanceColor.setXYZ(n,palette[id*3],palette[id*3+1],palette[id*3+2])
+        }
         state.setXYZW(n,broken?age:-1,event?.vx||0,event?.vz||0,opacity)
       }
     }
-    for(let i=0;i<batches.length;i++){
-      const {mesh}=batches[i]
+    for(const {mesh,state,first,last} of batches){
       mesh.visible=mesh.count>0
       if(!mesh.count)continue
-      for(const field of fields[i]){
-        field.clearUpdateRanges()
-        field.addUpdateRange(0,mesh.count*field.itemSize)
-        field.needsUpdate=true
+      if(last>=first){
+        upload(mesh.instanceMatrix,first,last)
+        upload(mesh.instanceColor,first,last)
       }
+      upload(state,0,mesh.count-1)
     }
   }
 }

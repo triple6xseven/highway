@@ -274,6 +274,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     model.userData.drive(steering?.angle,steering?.frontSpin,car.brake,car.roll,car.pitch,steering?.rearSpin)
   }
   let cityView3D,shell,preparing
+  let shakeInCity=true
   const parallel=renderer.extensions.has('KHR_parallel_shader_compile')
   const cityPrograms=new Set()
   let warmUntil=0
@@ -335,12 +336,12 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       if(!cityView3D)prepareCity()
       lastView='city'
       visibleTraffic=0
-      visibleVehicles=cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,lightFx)
+      visibleVehicles=cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,lightFx,shakeInCity)
       return
     }
     rain.apply(scene,menu?null:race,lightFx,reduced)
     if(hero.parent!==scene)scene.add(hero)
-    if(camera.far!==520){camera.far=520;camera.updateProjectionMatrix()}
+    if(camera.far!==520){camera.near=.1;camera.far=520;camera.updateProjectionMatrix()}
     const p=race.player,s=p.s
     const match=race.match??race.ghost
     const arcade=!menu&&(race instanceof Arcade||race.freeway===true)
@@ -639,11 +640,12 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     dirty=true
   }
   return {renderer,draw,warmCity,customize,markers,adapt,setQuality,setRange,weatherEffects:rain.enable,
+    cityCameraShake(active){shakeInCity=active},
     get target(){return adaptive30?30:plan.target},
     get load(){return budget.level},
     format(value){filmFormat=value;resize()},report(){
     const {memory,render,programs}=renderer.info
-    return {...memory,cityStream:{...u.cityStream},cityResident:u.cityResident?.value??0,wheel:rim?.report(),drawDistance:visibility.report(),shaders:programs.length,draws:render.calls,triangles:render.triangles,
+    return {...memory,cityStream:{...u.cityStream},cityRiderPrep:u.cityRiders?.prepared??0,cityResident:u.cityResident?.value??0,wheel:rim?.report(),drawDistance:visibility.report(),shaders:programs.length,draws:render.calls,triangles:render.triangles,
       rackAngle:rack.angle,rackRate:rack.rate,visibleTraffic,visibleVehicles,
       device:{...device},targetFps:this.target||'display',adaptive30,lightFx,
       renderScale:plan.resolution,shadows:u.shadowRange.value,reflections:!!u.fullMirror.value,aa:plan.aa,

@@ -73,7 +73,7 @@ function basilica(){
   column(0,15.8,0,12.4,.4,15.4,brass)
   column(0,16.2,0,12,8.4,15,slate,.05)
   column(0,24.5,.1,.76,4.4,.76,brass,0)
-  glass(0,9.3,7.55,6.1,6.1,rose)
+  glass(0,9.3,7.67,6.1,6.1,rose)
   // Four heavy buttresses along the nave carry the pinnacles.
   for(const side of [-1,1]){
     for(let i=0;i<4;i++){
@@ -81,7 +81,7 @@ function basilica(){
       column(6*side,-6,z,1.66,18,1.14,rock,.6)
       column(6*side,12,z,.76,4.5,.83,slate)
       pinnacle(6*side,16.5,z,.86,4.8)
-      if(i<3)glass(5.96*side,3.8,z-2.27,3,10.6,lancet,side)
+      if(i<3)glass(6.07*side,3.8,z-2.27,3,10.6,lancet,side)
     }
     const x=side*4.5
     column(x,-5,7.28,2.38,24,2.65)
@@ -107,9 +107,10 @@ function belfry(){
   column(0,14,0,5.9,.8,5.9,slate,1,8)
   column(0,14.8,0,5.25,.25,5.25,brass,1,8)
   column(0,15.05,0,4.8,6.65,4.8,rock,1,8)
-  glass(0,15.41,2.43,1.85,5.72)
+  // Keep the glass off the masonry even at grazing angles and far from camera.
+  glass(0,15.41,2.56,1.85,5.72)
   for(const s of [-1,1]){
-    glass(s*2.43,15.41,0,1.85,5.72,lancet,s)
+    glass(s*2.56,15.41,0,1.85,5.72,lancet,s)
     for(const t of [-1,1]){
       column(s*1.98,12,t*1.98,.49,9.91,.49,slate)
       pinnacle(s*1.98,21.91,t*1.98,.78,5)
@@ -184,6 +185,8 @@ const fragment=`
     }else if(pane.z<3.5)color=mix(gold,aqua,moon);
     else {
       vec2 p=pane.xy;
+      float footprint=length(fwidth(p));
+      float aa=max(.013,footprint);
       float lead=0.,hot=0.,edge=0.;
       if(pane.z<4.5){
         float x=abs(p.x);
@@ -206,13 +209,19 @@ const fragment=`
         hot=smoothstep(.1,.91,petal)+1.-smoothstep(.0,.28,r);
         edge=1.-r;
       }
-      float aa=max(.013,length(fwidth(pane.xy)));
+      // When tracery is smaller than a pixel, converge to the tint of the
+      // panel instead of alternating between individual lead lines.
+      float pattern=1.-smoothstep(.055,.185,footprint);
       float paneLight=smoothstep(.025-aa,.052+aa,lead);
       color=mix(aqua,vec3(.5,.32,1.),.19+.23*sin(23.*p.y));
-      color=mix(color,gold,min(1.,hot));
-      color*=.64+.33*paneLight+.14*sin(clock*1.21+world.y*.82);
+      color=mix(color,gold,mix(.32,min(1.,hot),pattern));
+      float glow=.64+.33*mix(.68,paneLight,pattern);
+      #ifndef DROWNED_COURT
+        glow+=.14*sin(clock*1.21+world.y*.82);
+      #endif
+      color*=glow;
       color=mix(color,vec3(1.,.89,.51),1.-smoothstep(.015,.065+aa,edge));
-      color*=.39+.61*smoothstep(.014-aa,.026+aa,lead);
+      color*=mix(.78,.39+.61*smoothstep(.014-aa,.026+aa,lead),pattern);
     }
     #ifdef DROWNED_COURT
       float v=.5+.5*cos(.097*world.y+clock*.4);
@@ -225,7 +234,8 @@ const fragment=`
         color+=vec3(.11,.031,.13)*rim+vec3(.12,.02,.15)*v*.39;
         color+=vec3(.33,.145,.041)*lantern;
       }else if(pane.z>3.5){
-        color=mix(color,vec3(color.b,color.r*.43,color.g),v*.64);
+        float stain=.39+.23*cos(.097*world.y);
+        color=mix(color,vec3(color.b,color.r*.43,color.g),stain);
         color+=vec3(.31,.18,.23)*bellStrike;
       }else color+=vec3(.93,.43,.13)*(.26+bellStrike);
     #endif

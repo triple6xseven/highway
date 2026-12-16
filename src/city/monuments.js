@@ -92,7 +92,7 @@ function spire(m,b){
   band(m,x,t,z,r*1.3,0,Math.min(w*2.85,24),8,0x40245d,4,d/w,pi/8)
   m.box(x,t-.18,z,w*1.12,.39,d*1.12,0xdb80ef,2)
   for(const side of sides){
-    const zz=z+side*(d*.5+.034)
+    const zz=z+side*(d*.5+.16)
     for(const dir of sides){
       const xx=x+dir*w*.47
       m.box(xx,y,zz,.094*w,h+1,.12*d,0x312a56,4)

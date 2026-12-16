@@ -35,9 +35,9 @@ export function installRideLog(button,copy,status,read){
     const now=performance.now()
     sample(now)
     const recent=Array.from({length:Math.min(count,capacity)},(_,i)=>rows[(Math.max(0,count-capacity)+i)%capacity])
-    const log='Highway ride log v2\n'+JSON.stringify({
+    const log='Highway ride log v3\n'+JSON.stringify({
       seconds:Math.round((now-start)/1000),samples:count,longFrames50ms:totalLong,peakFrameMs:Math.round(peak),
-      columns:'s,frames,maxMs,long50,phase,area,x,z,water%,kmh,ping,geometries,textures,blocks,draws,contextLost,jsHeapMiB,level,target,width,height,rendered,simMaxMs,submitMaxMs',
+      columns:'s,frames,maxMs,long50,phase,area,x,z,water%,kmh,ping,geometries,textures,blocks,draws,contextLost,jsHeapMiB,level,target,width,height,cityCold,cityWarm,cityEvicted,riderPrep,rendered,simMaxMs,submitMaxMs',
       recent
     })
     copying=true

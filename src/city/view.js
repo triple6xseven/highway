@@ -17,7 +17,7 @@ import {bakeStreetLight} from './ink.js'
 import {makeGround} from './paving.js'
 import {makePalms} from './nightlife.js'
 import {makeBlocks,facadeMaterial} from './blocks-view.js'
-import {angle,clamp,elevation,wrap} from './atlas.js'
+import {angle,clamp,elevation,smooth,wrap} from './atlas.js'
 import {insideSolid} from './blocks.js'
 import {makeSkid} from '../skid.js'
 import {makeEffects} from '../effects.js'
@@ -67,36 +67,87 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   const meets=buildMeets(scene,facade)
   const relics=makeRelics(scene)
   const riders=Array.from({length:3},()=>({rack:new SteeringPose(),cache:[]}))
+  const riderStream=u.cityRiders={prepared:0}
   const tags=[...document.querySelectorAll('#names i')]
   const anchor=new T.Vector3()
+  // Use Three's regular attribute upload path without rendering a second car.
+  // The proxy shares buffers and never disposes the model's attributes.
+  const warmGeometry=new T.BufferGeometry()
+  warmGeometry.setDrawRange(0,0)
+  warmGeometry.boundingSphere=new T.Sphere(new T.Vector3(),1)
+  const warmMesh=new T.Mesh(warmGeometry,facade)
+  warmMesh.visible=warmMesh.frustumCulled=false
+  warmMesh.matrixAutoUpdate=warmMesh.matrixWorldAutoUpdate=false
+  scene.add(warmMesh)
+  const uploaded=new WeakSet()
+  function prepareRider(slot,id){
+    let car=slot.cache[id]
+    if(!car){
+      car=slot.cache[id]=makeCar(0xffffff,'hero',id,u)
+      car.visible=false
+      scene.add(car)
+      trimCars(slot.cache,id)
+      return true
+    }
+    let geometry
+    let material
+    car.traverse(object=>{
+      if(!geometry&&object.isMesh&&!uploaded.has(object.geometry)){
+        geometry=object.geometry
+        material=object.material
+      }
+    })
+    if(geometry){
+      for(const name in geometry.attributes)warmGeometry.setAttribute(name,geometry.attributes[name])
+      warmGeometry.setIndex(geometry.index)
+      warmMesh.material=material
+      warmMesh.visible=true
+      uploaded.add(geometry)
+      return true
+    }
+    if(!slot.jet){
+      slot.jet=makeEffects(scene,true)
+      return true
+    }
+    if(!slot.skid){
+      slot.skid=makeSkid(scene,null,space)
+      return true
+    }
+    slot.ready=car
+    return false
+  }
+  let nextRider=0
   function friends(game,dt,eco,reduced){
     const now=performance.now()
     let prepared=false
+    if(warmMesh.visible){
+      warmMesh.visible=false
+      for(const name in warmGeometry.attributes)warmGeometry.deleteAttribute(name)
+      warmGeometry.setIndex(null)
+      warmMesh.material=facade
+    }
+    for(let n=0;n<riders.length;n++){
+      const i=(nextRider+n)%riders.length
+      const slot=riders[i],peer=game.match?.drivers?.[i]
+      if(!peer?.previous||now-peer.lastReceived>=1700||peer.gap>=u.reach.value+205)continue
+      const id=peer.friend.variant
+      if(slot.ready===slot.cache[id]&&slot.ready)continue
+      if(prepareRider(slot,id)){
+        riderStream.prepared++
+        prepared=true
+        nextRider=(i+1)%riders.length
+        break
+      }
+    }
     for(let i=0;i<riders.length;i++){
       const slot=riders[i],peer=game.match?.drivers?.[i]
-      const visible=peer?.previous&&peer.gap<u.reach.value&&now-peer.lastReceived<1700
+      const friend=peer?.friend
+      const visible=peer?.previous&&peer.gap<u.reach.value&&now-peer.lastReceived<1700&&
+        slot.ready&&slot.ready===slot.cache[friend.variant]
       if(slot.model)slot.model.visible=false
       if(!visible){
         if(tags[i]&&!tags[i].hidden)tags[i].hidden=true
         if(!peer)slot.peer=null
-        // Stage an approaching driver's body and effects on separate frames.
-        // Leave the normal immediate path intact for joins and teleports.
-        if(!prepared&&peer?.previous&&now-peer.lastReceived<1700&&peer.gap<u.reach.value+155){
-          const id=peer.friend.variant
-          if(!slot.cache[id]){
-            const car=slot.cache[id]=makeCar(0xffffff,'hero',id,u)
-            car.visible=false
-            scene.add(car)
-            trimCars(slot.cache,id)
-            prepared=true
-          }else if(!slot.jet){
-            slot.jet=makeEffects(scene,true)
-            prepared=true
-          }else if(!slot.skid){
-            slot.skid=makeSkid(scene,null,space)
-            prepared=true
-          }
-        }
         if(slot.active){
           slot.skid(null,0,0,false)
           slot.jet.update(slot.model,{},0,false,true,true,true)
@@ -105,21 +156,13 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
         continue
       }
       slot.active=true
-      const friend=peer.friend
-      if(slot.peer!==peer){
-        const id=friend.variant
-        if(!slot.cache[id]){
-          slot.cache[id]=makeCar(0xffffff,'hero',id,u)
-          scene.add(slot.cache[id])
-        }
-        trimCars(slot.cache,id)
-        slot.model=slot.cache[id]
-        slot.jet??=makeEffects(scene,true)
-        slot.skid??=makeSkid(scene,null,space)
+      const changed=slot.peer!==peer||slot.model!==slot.ready
+      if(changed){
+        slot.model=slot.ready
         slot.model.userData.customize(paints[friend.paint][1],friend.stripe,rims[friend.rim][1])
       }
       const car=slot.model,p=peer.remote
-      slot.rack.update(p,dt,slot.peer!==peer,reduced,game.time)
+      slot.rack.update(p,dt,changed,reduced,game.time)
       slot.peer=peer
       const coverage=opacityAt(peer.gap,u.reach.value,.6)*opacityAt(now-peer.lastReceived,1700,.48)
       car.userData.coverage.set(0,coverage*ghostCoverage(peer,now))
@@ -149,8 +192,8 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     return prepared
   }
   const frustum=new T.Frustum(),matrix=new T.Matrix4(),target=new T.Vector3()
-  let push=0,drive=0,yaw=0,base=0,last=null,warp=-1,previousView=''
-  return (g,hero,view,w,h,quality,dt,flow,reduced,emerald,eco)=>{
+  let push=0,drive=0,roadRush=0,yaw=0,base=0,last=null,warp=-1,previousView=''
+  return (g,hero,view,w,h,quality,dt,flow,reduced,emerald,eco,shake)=>{
     const p=g.player
     const reset=g!==last||g.warps!==warp||view!==previousView
     last=g;warp=g.warps;previousView=view
@@ -162,6 +205,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     u.clock.value+=dt
     u.reach.value=visibility.city
     u.horizonRange.value=Math.min(680,visibility.skyline)
+    camera.near=fp||bonnet||g.cinematic ? .1 : .23
     camera.far=915
     u.passRoad.value=0
     u.distanceM.value=p.s%960
@@ -189,8 +233,10 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     const speed=clamp((p.v-5)/(hot?65:48),0,1)
     drive=reset?speed:T.MathUtils.damp(drive,speed,5,dt)
     push=reset?p.nitro:T.MathUtils.damp(push,p.nitro,p.nitro>push?(hot?20:13):5.8,dt)
+    const rushing=smooth(27,65,p.v)
+    roadRush=reset?rushing:T.MathUtils.damp(roadRush,rushing,7,dt)
     camera.clearViewOffset()
-    camera.fov=(fp?64:portrait?64:53)+comfort*((fp||bonnet?12:7)*drive+(hot?10+3*(p.afterglow||0):8)*push)
+    camera.fov=(fp?64:portrait?64:53)+comfort*((fp||bonnet?12:7)*drive+4*roadRush+(hot?10+3*(p.afterglow||0):8)*push)
     if(fp||bonnet){
       const forward=bonnet?1.65:.30
       const seat=fp&&emerald!=='3d'?-.43:0
@@ -198,7 +244,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       camera.rotation.set(p.airPitch*.8,-yaw,(p.bank+p.roll)*.35*comfort,'YXZ')
     }else{
       let length=(close?(portrait?6.2:5.2):portrait?7.53:6.14)+comfort*(.16*push-.32*drive)
-      const height=(portrait?2.78:2.32)-comfort*(.28*drive+.09*push)
+      const height=(portrait?2.78:2.32)-comfort*(.28*drive+.09*push+.15*roadRush)
       for(let d=1.5;d<=length;d+=.42){
         if(insideSolid(p.x-d*sn,base+1+(height-1)*d/length,p.z+d*cs,.24)){
           length=Math.max(1.3,d-.52)
@@ -219,6 +265,18 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       }
       camera.lookAt(target)
       camera.rotateZ(p.roll*comfort*.34)
+    }
+    if(shake&&comfort&&!g.cinematic&&!g.lookBack&&roadRush>.008){
+      // Mix two frequencies so the motion feels like road vibration rather
+      // than a regular swing. Keep the cockpit gentler than the chase view.
+      const t=g.time
+      const rumble=roadRush*(fp?.55:1)*(1+.4*push)
+      const bump=.72*Math.sin(t*43)+.28*Math.sin(t*68+.7)
+      const sway=.64*Math.sin(t*31)+.36*Math.sin(t*53)
+      camera.translateY(.064*rumble*bump)
+      camera.translateX(.04*rumble*sway)
+      camera.rotateX(.008*rumble*bump)
+      camera.rotateZ(.009*rumble*sway)
     }
     if(g.cinematic)positionShot(camera,g)
     camera.updateProjectionMatrix()
@@ -243,8 +301,8 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     skid(p,dt,u.submerged.value,!reset,eco,reduced)
     jets.update(hero,p,dt,fp||g.shot==='rear',reduced,false,eco,u.submerged.value)
     const trafficRush=g.trafficFlow?Math.min(.18,g.trafficFlow.combo*.033)*clamp(g.trafficFlow.until-g.trafficFlow.clock,0,1):0
-    for(const root of scene.children)if(root.visible)root.updateMatrixWorld()
-    lens.draw(scene,camera,eco?0:comfort*((bonnet?.43:close?.43:.39)*drive+.78*push+trafficRush),
+    for(const root of scene.children)if(root.visible&&root.matrixWorldAutoUpdate)root.updateMatrixWorld()
+    lens.draw(scene,camera,eco?0:comfort*((bonnet?.43:close?.43:.39)*drive+.18*roadRush+.78*push+trafficRush),
       fp&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,g.time):undefined)
     if(fp)overlay(p,rack.angle,emerald,reduced)
     let visible=Number(hero.visible)
