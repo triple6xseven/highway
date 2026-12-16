@@ -264,7 +264,17 @@ function bollard(m){
   m.box(0,1.81,0,.58,.21,.58,gold,2)
   m.box(0,2.02,0,.69,.14,.69,cream)
 }
-const recipes={bollard,bench,bin,pot,kiosk,table,board,lamp,urn,cone,crates}
+// At boulevard distances the lantern cage is subpixel. Keep the same
+// silhouette, bulb centre and colour with a simpler four-sided mast.
+function farLamp(m){
+  m.tube(0,0,0,.26,.12,1,iron,0,4)
+  m.tube(0,1,0,.16,.10,4.27,iron,0,4)
+  m.beam([0,5.27,-.28],[0,5.27,1.59],.129,iron)
+  m.tube(0,5.07,1.4,.51,.127,.21,gold,0,4)
+  m.tube(0,4.41,1.4,.266,.416,.66,0xffcb70,2,5)
+  m.tube(0,4.12,1.4,.043,.31,.29,iron,0,4)
+}
+const recipes={farLamp,bollard,bench,bin,pot,kiosk,table,board,lamp,urn,cone,crates}
 export function streetModel(kind){
   const model=new Prop()
   recipes[kind](model)

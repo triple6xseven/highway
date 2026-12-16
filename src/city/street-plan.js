@@ -46,7 +46,7 @@ function add(kind,x,z,yaw,seed,curated=false){
   }
   if(insideSolid(x,y+.67,z,radius+1.4))return
   for(const ramp of ramps)if(Math.abs(wrap(x-ramp.x))<ramp.w*.5+radius+2&&
-    Math.abs(wrap(z-ramp.z-ramp.d*.5))<ramp.d*.5+4)return
+    Math.abs(wrap(z-ramp.z-(ramp.dir??1)*ramp.d*.5))<ramp.d*.5+4)return
   const bucket=streetsAt(x,z)
   for(const other of bucket){
     if(Math.abs(x-other.x)<radius+other.radius+1.25&&Math.abs(z-other.z)<radius+other.radius+1.25)return

@@ -165,15 +165,15 @@ test('Rush Hour rewards close passes and lets the player break a traffic vehicle
   assert.equal(contact.hits,0)
   assert(contact.player.v>15)
 })
-test('The vault connects both submerged districts and the crossing stays clear',()=>{
+test('Only the original reef is submerged and the southbound jump launches',()=>{
+  assert.equal(oceanDepth(0,-480),1)
+  assert.equal(oceanDepth(-240,-480),0)
+  assert.equal(oceanDepth(-480,-480),0)
   const game=new City(101)
-  game.travel('vault')
-  for(let i=0;i<1800&&game.player.x>-365;i++){
-    game.step(1/120,{throttle:1})
-    assert.equal(oceanDepth(game.player.x,game.player.z),1)
-  }
-  assert.ok(game.player.x<=-365)
-  assert.equal(game.hits,0)
+  game.travel('sunrise')
+  for(let i=0;i<1800&&!game.player.airborne;i++)game.step(1/120,{throttle:1})
+  assert.equal(game.player.launch,'Sunrise')
+  assert.ok(game.player.mz>0&&game.player.airV>0)
 })
 test('Tree trunks and metal posts break from either side of a tile edge',()=>{
   const game=new City(1)

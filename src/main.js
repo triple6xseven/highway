@@ -1311,8 +1311,7 @@ function hud(){
     cityMap.update(race)
     text(el('cityStop').firstElementChild,zones[race.district].name)
     if(match)text(el('rival').querySelector('b'),Number.isFinite(match.gap)?distance(match.gap):'…')
-    hint.hidden=p.v>6||splashUntil>race.time||wheel.id!==null
-    if(!hint.hidden)text(hint,p.reverse?'Reverse · Gas to stop':wheel.clean?'Hold for gas · Push out for nitro':!coarse?'W for gas · Hold S to reverse':p.s<1?'Slide up for gas · Hold brake to reverse':'Hold brake to reverse')
+    hint.hidden=true
     return
   }
   if(match?.mine?.done){
@@ -1322,25 +1321,7 @@ function hud(){
     text(hint,'Waiting for '+match.friend.nick+' · '+metric(match.theirs?.value??0,slide))
     return
   }
-  if(wheel.clean){
-    hint.hidden=p.s>25||wheel.id!==null||!!countdown||splashUntil>race.time
-    if(!hint.hidden)text(hint,slide&&!race.handling?'Turn the rim · Pull in for E-brake':'Hold for gas · Pull in to brake · Push out for nitro')
-    return
-  }
-  if(slide){
-    hint.hidden=race.time>4.5||splashUntil>race.time||!!driftFeedback(race)
-    if(!hint.hidden)text(hint,race.time<2.1?'Switchback  ·  First bend right  ›':!coarse?'Turn in  ·  Tap Space  ·  Add gas':control()==='thumb'&&!race.handling?'Turn in  ·  Flick down, then up for gas':'Turn in  ·  Tap E-brake, then Gas')
-    return
-  }
-  if(wide){
-    hint.hidden=!!countdown||p.v>6||p.s>1||splashUntil>race.time
-    if(!hint.hidden)text(hint,race.handling||race.trial?
-      (!coarse?'W for gas  ·  Shift for nitro':control()==='thumb'?'Slide up for gas  ·  Down to brake':'Hold Gas to drive'):
-      !coarse?'W for gas  ·  F for Auto':control()==='thumb'?analog&&!saved.analog.pushNitro?'Slide up for gas · Hold Nitro':'Slide up for gas  ·  Higher for nitro':'Hold Gas · Swipe ↑ on lock')
-    return
-  }
-  hint.hidden=race.time>1.96||splashUntil>race.time
-  if(!hint.hidden)text(hint,motion?'Tilt to steer  ·  Hold Nitro':!coarse?'A / D to steer  ·  Shift for nitro':control()==='thumb'?'Drag to steer  ·  Slide up for nitro':'Steer with arrows  ·  Hold Nitro')
+  hint.hidden=true
 }
 function animate(now){
   if(lost||document.hidden)return

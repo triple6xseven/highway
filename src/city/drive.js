@@ -28,7 +28,7 @@ export function floorAt(x,z,altitude,out={}){
     }
   }
   for(const r of ramps){
-    const l=wrap(z-r.z)
+    const l=(r.dir??1)*wrap(z-r.z)
     if(l<0||l>r.d||Math.abs(wrap(x-r.x))>r.w*.5)continue
     const y=rampLevel(r,z)
     if(y>=out.y-.02&&y<=altitude+.68){

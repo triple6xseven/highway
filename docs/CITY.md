@@ -58,7 +58,7 @@ City pose revision a5 includes up to four nearby impacts for 160 ms. Guests rece
 
 ### A border of water
 
-Abyss Choir sits inside a rounded pressure barrier. Cyan pylons mark the openings on the main boulevard. The animated wall encloses the reef on all sides. Cross it from any direction to see the caustic light and hear the underwater mix come in over the next 20 metres. Drive west from **Opal Vault** in Abyss Choir to enter the flooded Orchid Maze. Ribbed arches follow the terrain over 144 metres. The cross street remains open to traffic. The two districts share a membrane mesh with independent visibility. Road reflections approximate the ribs in the pavement shader without a second scene render.
+Abyss Choir sits inside a rounded pressure barrier. Cyan pylons mark the openings on the main boulevard. The animated wall encloses the reef on all sides. Cross it from any direction to see the caustic light and hear the underwater mix come in over the next 20 metres. Orchid Maze stays dry. The Sunrise jump approaches Helios Plaza from the north on the east lane.
 
 ### Looking up
 
@@ -91,4 +91,4 @@ The wheel probes and road vertices use the same periodic 3 m height field. CPU i
 Position and peer interpolation use the shortest displacement in each coordinate. The same gate data supplies judging and rendering. Mesh instances are filtered against the current view and distance range. Eco skips the extra glow pass. A marker is a trigger and can be driven through. Buildings and roof surfaces use the solid map.
 
 A local result may be shared only in a live city session. No account is involved. Peers can invent a plausible result, so the boards carry no rating and do not claim independent verification. **Challenges** applies to this device. Existing records stay readable while it is off.
-Cycle weather uses the session seed to vary shower onset, duration, intensity and drying. Solo city drives draw a fresh seed. City protocol a8 separates the new prop layout from older builds. Forecast revision 2 rejects earlier weather snapshots. The vehicle ruleset and stored city discoveries remain unchanged.
+Cycle weather uses the session seed to vary shower onset, duration, intensity and drying. Solo city drives draw a fresh seed. City protocol a9 separates the new prop layout from older builds. Forecast revision 2 rejects earlier weather snapshots. The vehicle ruleset and stored city discoveries remain unchanged.

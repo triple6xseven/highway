@@ -112,13 +112,6 @@ const fragment=skyline+`
     }else if(kind<10.5){
       color*=.45+.53*tile.y+.17*rim+.1*sin(1.7*clock+.4*v.y);
       color+=.13*accent*pow(tile.x,3.);
-    }else if(kind==11.){
-      vec3 r=reflect(normalize(v-cameraPosition),n);
-      vec2 glass=vec2(v.x*.025,r.z*.42+r.y*.36);
-      float wave=texture2D(rough,glass+clock*vec2(.011,-.019)).g;
-      float echo=stripe(v.x+4.*r.x+.45*wave,8.,.26);
-      color+=vec3(.09,.55,.69)*(.19+wave*wave+.46*rim+echo*.58);
-      color+=vec3(.59,.19,.57)*pow(abs(r.z),8.);
     }else if(kind>19.5){
       vec2 panel=vec2(tile.x,1.-(kind-20.+.015+.97*(1.-tile.y))*.25);
       color=texture2D(stores,panel).rgb;
@@ -289,7 +282,8 @@ function obstacle(m,b){
 function jump(m,r){
   const dark=0x291e55
   for(let i=0;i<18;i++){
-    const a=r.z+i*r.d/18,b=r.z+(i+1)*r.d/18
+    const step=(r.dir??1)*r.d/18
+    const a=r.z+i*step,b=a+step
     const ya=rampLevel(r,a),yb=rampLevel(r,b)
     const l=r.x-r.w/2,h=r.x+r.w/2
     m.quad([l,ya,a],[l,yb,b],[h,yb,b],[h,ya,a],dark,3)

@@ -79,9 +79,9 @@ const pigments=[0xff5eaf,0x68d3ff,0xd95189,0x52d5de,0xff8f72,0x976fef,0xf09f47,0
 export function makeStreetProps(scene,u,brush){
   const mat=new T.ShaderMaterial({uniforms:u,vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide})
   const instances={}
-  for(const name of streetKinds){
+  for(const name of [...streetKinds,'farLamp']){
     const geometry=streetModel(name)
-    const capacity=name==='lamp'||name==='pot'?130:70
+    const capacity=name==='lamp'||name==='farLamp'||name==='pot'?130:70
     const mesh=new T.InstancedMesh(geometry,mat,capacity)
     const state=new T.InstancedBufferAttribute(new Float32Array(4*capacity),4)
     state.setUsage(T.DynamicDrawUsage)
@@ -115,6 +115,7 @@ export function makeStreetProps(scene,u,brush){
   const glows=bulbs.finish()
   const point=glows.geometry.getAttribute('position')
   point.setUsage(T.DynamicDrawUsage)
+  const fields=batches.map(({mesh,state})=>[mesh.instanceMatrix,mesh.instanceColor,state])
   const burning=new Set()
   function updateLights(damage,time,eco){
     glows.visible=!eco
@@ -161,7 +162,8 @@ export function makeStreetProps(scene,u,brush){
         sphere.radius=broken?16:kind==='lamp'?4.1:3.14
         sphere.center.set(p.x+x,o.y+o.h*.5,p.z+z)
         if(!frustum.intersectsSphere(sphere))continue
-        const {mesh,state,capacity}=instances[kind]
+        const distant=kind==='lamp'&&!broken&&d2>(eco?52:82)**2
+        const {mesh,state,capacity}=instances[distant?'farLamp':kind]
         if(mesh.count>=capacity)continue
         let opacity=Math.min(1,(1-d2/(reach*reach))*1.95)
         // Keep a parasol or a pole between the bumper and the chase
@@ -187,10 +189,11 @@ export function makeStreetProps(scene,u,brush){
         state.setXYZW(n,broken?age:-1,event?.vx||0,event?.vz||0,opacity)
       }
     }
-    for(const {mesh,state} of batches){
+    for(let i=0;i<batches.length;i++){
+      const {mesh}=batches[i]
       mesh.visible=mesh.count>0
       if(!mesh.count)continue
-      for(const field of [mesh.instanceMatrix,mesh.instanceColor,state]){
+      for(const field of fields[i]){
         field.clearUpdateRanges()
         field.addUpdateRange(0,mesh.count*field.itemSize)
         field.needsUpdate=true

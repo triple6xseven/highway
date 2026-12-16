@@ -128,7 +128,6 @@ export class CityChallenges{
       this.flightOK=this.glass=false
       this.keep=this.roofs=this.lyra=0
     }
-    if(x>-364&&p.x<=-364&&Math.abs(p.z+480)<11&&!this.book.found.has('vault'))this.prize('vault','Opal Vault · Drowned forest')
     if(z<666&&p.z>=666&&Math.abs(p.x+480)<10&&!this.book.found.has('canyon'))this.prize('canyon','Canyon Pass')
     if(this.pulse&&t-this.pulseAt>45){this.pulse=0;this.hint('Pulse Run · Out of time')}
     if(this.slalom&&t-this.slalomAt>120){this.slalom=0;this.hint('Slalom · Out of time')}
@@ -140,7 +139,7 @@ export class CityChallenges{
     if(p.landings!==this.landings){
       this.landings=p.landings
       if(this.flightOK&&p.impact===0&&p.flight>=.25&&p.flightLength>=8){
-        this.post(game,'jump',Math.round(p.flightLength*10),p.launch==='Long jump'?'long':null)
+        this.post(game,'jump',Math.round(p.flightLength*10),p.launch==='Long jump'?'long':p.launch==='Sunrise'?'sunrise':null)
         if(p.launch==='Moonshot'&&this.lyra===7)this.prize('lyra','Lantern run · Seven flames')
       }
       this.flightOK=false

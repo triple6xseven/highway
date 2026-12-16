@@ -9,7 +9,7 @@ export function makeReefBoundary(scene,u){
   for(let i=0;i<outline.length;i++){
     const [x,z]=outline[i]
     if(i)length+=Math.hypot(x-outline[i-1][0],z-outline[i-1][1])
-    vertices.push(x,-8.2,z,x,43,z)
+    vertices.push(x,-1.2,z,x,43,z)
     along.push(length,length)
     const n=i*2
     if(i)indices.push(n-2,n,n+1,n-2,n+1,n-1)
@@ -38,7 +38,6 @@ export function makeReefBoundary(scene,u){
       void main(){
         float d=distance(v,cameraPosition);
         if(d>179.)discard;
-        if(abs(v.z+480.)<14.&&abs(v.x+240.)<62.&&v.y<12.)discard;
         float t=tideTime,s=uvWall.x,y=uvWall.y;
         float crest=40.+1.2*sin(s*.073+t*.71)+.73*sin(s*.181-t*.92);
         if(y>crest)discard;
@@ -60,13 +59,9 @@ export function makeReefBoundary(scene,u){
   wall.renderOrder=8
   wall.frustumCulled=false
   scene.add(wall)
-  const grove=wall.clone()
-  scene.add(grove)
   return p=>{
-    for(const mesh of [wall,grove]){
-      const x=p.x+(mesh===wall?0:district)
-      mesh.visible=Math.abs(reefBoundary(x,p.z))<182
-      if(mesh.visible)mesh.position.set(p.x-wrap(x),0,p.z-wrap(p.z+district)+district)
-    }
+    wall.visible=Math.abs(reefBoundary(p.x,p.z))<182
+    if(!wall.visible)return
+    wall.position.set(p.x-wrap(p.x),0,p.z-wrap(p.z+district)+district)
   }
 }

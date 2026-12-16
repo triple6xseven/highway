@@ -385,43 +385,9 @@ export function streetscape(m,c){
     if(here(600,z))overpass(m,600,z,j+1)
   }
   const zone=region(c.x,c.z)
-  if(zone===0){
-    // A forest of cathedral-sized bellflowers and suspended seed lanterns.
-    const x=c.x,z=c.z,h=52+hash(x*123+z)*51
-    const y=elevation(x,z)
-    flower(m,x,z,h,hash(x-z*31)>.5?0x918eff:0x50ffe4,x)
-    for(let i=0;i<7;i++){
-      const a=i*2*pi/7+x
-      const top=circle(x,y+h,z,h*.32,a)
-      const bottom=[top[0],y+h*(.37+.39*hash(i+z)),top[2]]
-      line(m,top,bottom,.19,0x68bbce)
-      gem(m,...bottom,1.3,3.8,i%2?rose:aqua)
-      m.glow(...bottom,i%2?rose:aqua,9)
-    }
-  }
-  if(here(-240,-480))vault(m)
   if(zone===0)for(let i=0;i<3;i++){
     const x=c.x+(hash(c.x+63*c.z+17*i)-.5)*101,z=c.z+(hash(73*c.x+i+c.z)-.5)*113
     if(street(x,z)<16)continue
     flower(m,x,z,6+hash(i+751*c.z+c.x)*14,i===1?0x9fe5ff:0xff9bfa,c.x*.35)
-  }
-}
-// The cross street stays open between the two barrel vaults.
-function vault(m){
-  for(let i=0;i<18;i++){
-    const x=-312+i*8
-    const light=i%3?0x72faff:0xff9fef
-    const pt=(x,j,r)=>[x,elevation(x,-480)+2+r*.82*Math.sin(j*pi/16),-480+r*Math.cos(j*pi/16)]
-    for(let j=0;j<16;j++){
-      const a=pt(x,j,14),b=pt(x,j+1,14)
-      m.quad(a,b,pt(x+8,j+1,14),pt(x+8,j,14),0x112046,11)
-      m.quad(pt(x,j,13.8),pt(x,j+1,13.8),pt(x+.42,j+1,13.8),pt(x+.42,j,13.8),0x3f3353,4)
-      m.quad(pt(x,j,13.76),pt(x,j+1,13.76),pt(x+.11,j+1,13.76),pt(x+.11,j,13.76),light,2)
-    }
-    if(Math.abs(x+240)>13)for(const s of sides){
-      const z=-480+s*13.85
-      m.box(x,elevation(x,z)-2,z,.65,5,.65,black)
-      m.brush(x,z,4,9,i%3?2:1,1)
-    }
   }
 }

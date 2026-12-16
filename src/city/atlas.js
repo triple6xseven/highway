@@ -39,8 +39,7 @@ export function reefOutline(){
   return [...ring,ring[0]]
 }
 export function oceanDepth(x,z){
-  const tube=Math.max(Math.abs(wrap(x+240))-84,Math.abs(wrap(z+480))-14)
-  return 1-smooth(-20,5,Math.min(reefBoundary(x,z),reefBoundary(x+district,z),tube*3))
+  return 1-smooth(-20,5,reefBoundary(x,z))
 }
 export const distance=(x,z,a,b)=>Math.hypot(wrap(x-a),wrap(z-b))
 export const zones=[
@@ -123,17 +122,18 @@ export const ramps=[
   {name:'Roofline',x:600,z:54,w:15,d:39,h:5.08,base:0},
   {name:'Lift',x:600,z:-28,w:29,d:17,h:2.26,base:8},
   {name:'Lift',x:600,z:-141,w:28,d:19,h:2.55,base:8},
+  {name:'Sunrise',x:6,z:-58,w:8,d:33,h:5.7,base:0,dir:-1},
   {name:'Long jump',x:0,z:434,w:20,d:38,h:6.7,base:0},
   {name:'Moonshot',x:-480,z:293,w:15,d:23,h:4,base:0}
 ]
 for(const ramp of ramps)ramp.base+=elevation(ramp.x,ramp.z)
 export function rampLevel(r,z){
-  const t=clamp(1-wrap(z-r.z)/r.d,0,1)
+  const t=clamp(1-(r.dir??1)*wrap(z-r.z)/r.d,0,1)
   return r.base+r.h*t*(.14+.86*t)
 }
 export function rampGrade(r,z){
-  const t=clamp(1-wrap(z-r.z)/r.d,0,1)
-  return -r.h*(.14+1.72*t)/r.d
+  const t=clamp(1-(r.dir??1)*wrap(z-r.z)/r.d,0,1)
+  return -(r.dir??1)*r.h*(.14+1.72*t)/r.d
 }
 export const roofs=[
   {x:480,z:-8,w:42,d:72,h:8.5,kind:'atrium'},
@@ -160,14 +160,14 @@ export const activities=[
   ...meetSpots.map(m=>step(m.id,m.title,m.zone,m.x,m.z+10,m.x,m.z,'Park by the lanterns · Meet nearby drivers')),
   step('rush','Rush Hour',4,240,212,240,-522,'Thread traffic on the east boulevard · Close passes refill nitro'),
   step('pulse','Pulse Run',4,120,265,120,208,'Chase the pink gates · Clean passes recharge nitro','pulse'),
+  {...step('sunrise','Sunrise jump',4,6,-189,6,-58,'Drive south into the Helios rings','jump'),angle:Math.PI},
   step('orbital','Orbital radar',4,0,127,0,-203,'Pass beneath the scanning eye at speed','radar'),
   step('choir','Abyss Choir',1,0,-279,0,-340,'Follow the cyan notes to play the chord'),
   step('glass','Through the glass',5,480,225,480,54,'Aim north · Clear the window at 115–190 km/h'),
   step('roofs','Roof runner',5,600,225,600,54,'Line up the three rooftops · 120–180 km/h'),
   step('slalom','Signal slalom',2,480,-293,480,-345,'Cross nine gates in order · Fastest time','slalom'),
   step('drift','Temple drift',3,-480,220,-480,148,'Slide through gold gates at 10° or more','drift'),
-  {...step('vault','Opal Vault',1,-146,-480,-364,-480,'Drive west through the vault into the drowned forest'),angle:-Math.PI/2},
-  step('seeds','Moon garden',0,-480,-299,-480,-374,'Explore the drowned forest under the giant orchids'),
+  step('seeds','Moon garden',0,-480,-299,-480,-374,'Find three seeds under the giant orchids'),
   step('long','Sunset flight',7,0,666,0,434,'Keep the car straight through the landing','jump'),
   {...step('canyon','Canyon Pass',6,-482,638,-480,666,'Drive south through the arch for Midnight Touge · Solo'),angle:Math.PI},
   step('lyra','Lantern run',6,-480,688,-480,293,'Clear seven lanterns and jump from the shrine'),
