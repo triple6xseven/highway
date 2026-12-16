@@ -81,7 +81,7 @@ for(let i=0;i<chunks.length;i++){
     const yaw=dir*Math.PI/2
     const sn=Math.round(Math.sin(yaw)),cs=Math.round(Math.cos(yaw))
     for(let n=0;n<4;n++){
-      const tag=i*257+dir*27+n*5+21
+      const tag=c.seed*257+dir*27+n*5+21
       const roll=hash(tag)
       if((zone===6||zone===0||zone===8||zone===1)&&roll<.51)continue
       const lateral=block*.5-(12.95+hash(tag+3)*1.44)

@@ -1,5 +1,5 @@
 import {dailyBook,dailyRide,DailyAttempt} from './daily.js'
-import {activities,eventById,zones,wrap,angle,distance,hairpin,block,half,size,meetSpots} from './atlas.js'
+import {reefOutline,activities,eventById,zones,wrap,angle,distance,hairpin,block,half,size,meetSpots} from './atlas.js'
 import {CityChallenges} from './challenges.js'
 import {weatherName} from '../conditions.js'
 import {boardIds,boards,identity,localBook} from './records.js'
@@ -23,15 +23,16 @@ const group=i=>activities.filter(a=>a.zone===i)
 const point=x=>100*(wrap(x)+half)/size+'%'
 function roads(){
   const lines=[]
-  for(let i=0;i<12;i++){
+  for(let i=0;i<size/block;i++){
     const a=block*i
     lines.push(`M0 ${a}h${size}`)
-    if(i===2){
-      lines.push(`M${2*block} 0`)
-      for(let z=0;z<=size;z+=6)lines.push(`L${2*block+hairpin(z-half)} ${z}`)
+    if(a===half-480){
+      lines.push(`M${a} 0`)
+      for(let z=0;z<=size;z+=6)lines.push(`L${a+hairpin(z-half)} ${z}`)
     }else lines.push(`M${a} 0v${size}`)
   }
-  return `<svg id="mapStreets" viewBox="0 0 ${size} ${size}" aria-hidden="true"><path d="${lines.join('')}"/></svg>`
+  const reef=reefOutline().map(([x,z])=>(x+half)+','+(z+half)).join(' ')
+  return `<svg id="mapStreets" viewBox="0 0 ${size} ${size}" aria-hidden="true"><g stroke="#62faff91" fill="#31dfff26"><polygon points="${reef}"/><polygon points="${reef}" transform="translate(0 ${size})"/></g><path d="${lines.join('')}"/></svg>`
 }
 const markup=`
   <div class="heading">

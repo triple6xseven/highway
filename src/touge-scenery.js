@@ -183,6 +183,11 @@ function bake(index,solid,halo){
       cone(0,y+2.57,0,w*.87,1.95,0x372355,4)
       glow(0,y+1.5,-w*.37,0xf3224b,8)
     }
+    for(const side of [-1,1])for(let i=0;i<3;i++){
+      const h=3.58+i*3,w=side*(4.4-i*.45)
+      box(w,h-.32,-4,.05,.79,.05,0xffc478)
+      lantern(w,h-.91,-4)
+    }
     box(0,15.5,0,.14,4.2,.14,0xffc478)
     glow(0,17.6,0,0xffca8b,4)
   }

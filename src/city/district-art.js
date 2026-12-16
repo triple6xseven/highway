@@ -93,7 +93,7 @@ export function districtArt(mesh,tile){
   }
   // Pressure locks mark the entrances to the suspended reef. The
   // openings are large enough for traffic and never act as colliders.
-  for(const z of [-290,-670])if(here(0,z)){
+  for(const z of [-290,770])if(here(0,z)){
     const ground=elevation(0,z)
     for(const side of [-1,1]){
       const x=side*12.7,y=elevation(x,z)

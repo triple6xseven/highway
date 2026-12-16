@@ -3,9 +3,10 @@ import {block,half,wrap,elevation,region,hash,roofs,hairpin,street} from './atla
 
 // Group static solids into the same 120 m sections the renderer uses. A
 // slightly generous border makes wall checks local even at the world seam.
-export const chunkIndex=(x,z)=>Math.floor((wrap(x)+half)/block)+12*Math.floor((wrap(z)+half)/block)
-export const chunks=Array.from({length:144},(_,i)=>({
-  x:i%12*block-half+block*.5,z:Math.floor(i/12)*block-half+block*.5,solids:[],nearby:[]
+const count=2*half/block
+export const chunkIndex=(x,z)=>Math.floor((wrap(x)+half)/block)+count*Math.floor((wrap(z)+half)/block)
+export const chunks=Array.from({length:count*count},(_,i)=>({
+  x:i%count*block-half+block*.5,z:Math.floor(i/count)*block-half+block*.5,solids:[],nearby:[]
 }))
 export const obstacles=[]
 function add(item){
@@ -22,7 +23,9 @@ function add(item){
 for(const v of roofs)add({...v})
 for(let i=0;i<chunks.length;i++){
   const c=chunks[i],n=region(c.x,c.z)
-  const roll=j=>hash(157*i+8731*j+17)
+  const seed=Math.max(Math.abs(c.x),Math.abs(c.z))<720?(c.x+660)/block+12*(c.z+660)/block:144+i
+  c.seed=seed
+  const roll=j=>hash(157*seed+8731*j+17)
   const grid=n===5||n===2
   for(let j=0;j<4;j++){
     const x=c.x+(j%2?26:-26)+(roll(j+12)-.5)*6

@@ -3,8 +3,8 @@ import {bells} from './keep-plan.js'
 // Chertogi Goroda. Metres, +X east, +Z south. Heading is clockwise from
 // north. All positions, including camera offsets and LAN distances, live
 // on the same square torus. Render tiles use the nearest periodic image.
-export const cityVersion=2
-export const block=120, district=4*block, size=3*district, half=size/2
+export const cityVersion=3
+export const block=120, district=4*block, size=3*district+6*block, half=size/2
 export const wrap=n=>n-size*Math.floor((n+half)/size)
 export const angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
 export const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n))
@@ -19,10 +19,11 @@ export const hash=n=>{
 }
 // The reclaimed reef sits inside a rounded pressure barrier. The same
 // boundary anchors the mesh, the refracted lighting and the audio mix.
-const reefX=188,reefZ=190,reefCorner=32
+export const reefCenter=840
+const reefX=188,reefZ=550,reefCorner=32
 export function reefBoundary(x,z){
   const a=Math.abs(wrap(x))-reefX+reefCorner
-  const b=Math.abs(wrap(z+district))-reefZ+reefCorner
+  const b=Math.abs(wrap(z+reefCenter))-reefZ+reefCorner
   return Math.hypot(Math.max(a,0),Math.max(b,0))+Math.min(Math.max(a,b),0)-reefCorner
 }
 export function reefOutline(){
@@ -30,7 +31,7 @@ export function reefOutline(){
   for(let quarter=0;quarter<4;quarter++){
     const start=quarter*Math.PI/2
     const x=(reefX-reefCorner)*Math.sign(Math.cos(start+Math.PI/4))
-    const z=(reefZ-reefCorner)*Math.sign(Math.sin(start+Math.PI/4))-district
+    const z=(reefZ-reefCorner)*Math.sign(Math.sin(start+Math.PI/4))-reefCenter
     for(let i=0;i<=10;i++){
       const a=start+i*Math.PI/20
       ring.push([x+reefCorner*Math.cos(a),z+reefCorner*Math.sin(a)])
@@ -54,7 +55,8 @@ export const zones=[
   {name:'Night Basilica',sub:'Find the four orbiting seals',color:'#d7b4ff',sky:0x080422,haze:0x49266f,land:0x351847,chord:[45,52,59,62,69]}
 ]
 zones.forEach((v,i)=>{v.id=i;v.x=(i%3-1)*district;v.z=(Math.floor(i/3)-1)*district})
-export const region=(x,z)=>Math.round(wrap(x)/district)+3*Math.round(wrap(z)/district)+4
+const band=x=>clamp(Math.round(wrap(x)/district),-1,1)
+export const region=(x,z)=>band(x)+3*band(z)+4
 // Height samples describe both the road mesh and contact surface. Build a
 // periodic 3 m lattice from separable curves, one set of samples per axis.
 // The two triangles in a cell use the same diagonal as THREE.PlaneGeometry.
@@ -163,6 +165,7 @@ export const activities=[
   {...step('sunrise','Sunrise jump',4,6,-189,6,-58,'Drive south into the Helios rings','jump'),angle:Math.PI},
   step('orbital','Orbital radar',4,0,127,0,-203,'Pass beneath the scanning eye at speed','radar'),
   step('choir','Abyss Choir',1,0,-279,0,-340,'Follow the cyan notes to play the chord'),
+  step('vault','Whalebone Vault',1,0,-684,0,770,'Head north through the rib arches · Surface at Tape Beach'),
   step('glass','Through the glass',5,480,225,480,54,'Aim north · Clear the window at 115–190 km/h'),
   step('roofs','Roof runner',5,600,225,600,54,'Line up the three rooftops · 120–180 km/h'),
   step('slalom','Signal slalom',2,480,-293,480,-345,'Cross nine gates in order · Fastest time','slalom'),

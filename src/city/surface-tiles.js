@@ -1,3 +1,4 @@
+import {nearbyCells} from './window.js'
 import * as T from 'three'
 import {cell,block,half,tiles,heights,bends,wrap,district} from './atlas.js'
 
@@ -88,13 +89,15 @@ export function surfaceTiles(scene,material,u){
     scene.add(mesh)
     return mesh
   })
+  const nearby=nearbyCells(width)
   const matrix=new T.Matrix4(),bounds=new T.Box3()
   return (p,frustum)=>{
     for(const mesh of levels)mesh.count=0
     const reach=u.reach.value+radius*1.42
     const pixels=u.resolution.value.y
     const tolerance=Math.min(.004,1.42/Math.max(400,pixels))
-    for(const region of cells){
+    for(const index of nearby(p,reach)){
+      const region=cells[index]
       const dx=wrap(region.x-p.x),dz=wrap(region.z-p.z)
       const d2=dx*dx+dz*dz
       if(d2>reach*reach)continue

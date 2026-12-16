@@ -1,7 +1,7 @@
 // Silhouettes sit in the street tiles. Base footprints come from blocks.js.
 // All ornament above the main carriageway starts above the driving envelope.
 import {statues} from './keep-plan.js'
-import {block,street,hash,gates,elevation,region,hairpin} from './atlas.js'
+import {size,block,street,hash,gates,elevation,region,hairpin} from './atlas.js'
 const pi=Math.PI,sides=[-1,1]
 const gold=0xffc868,ivory=0xffe6ce,black=0x211831,rose=0xff469c,aqua=0x59fbff
 const circle=(x,y,z,r,a,depth=r)=>[x+r*Math.cos(a),y,z+depth*Math.sin(a)]
@@ -385,9 +385,66 @@ export function streetscape(m,c){
     if(here(600,z))overpass(m,600,z,j+1)
   }
   const zone=region(c.x,c.z)
+  horizon(m,c,zone)
   if(zone===0)for(let i=0;i<3;i++){
     const x=c.x+(hash(c.x+63*c.z+17*i)-.5)*101,z=c.z+(hash(73*c.x+i+c.z)-.5)*113
     if(street(x,z)<16)continue
     flower(m,x,z,6+hash(i+751*c.z+c.x)*14,i===1?0x9fe5ff:0xff9bfa,c.x*.35)
+  }
+}
+
+// One baked skyline accent per selected block. No extra scene nodes.
+function horizon(m,c,zone){
+  const {x,z,seed}=c,phase=hash(seed+961),k=hash(seed*83+11)
+  const y=elevation(x,z)+36+phase*38
+  if(Math.abs(x)<188&&(z<-290||z>770)){
+    // A whale-sized nave curving through the northern seam.
+    if(x===60&&Math.abs(z)>670){
+      for(const s of sides)for(let j=0;j<4;j++){
+        const at=z-45+j*30,t=at<0?at:at-size
+        const r=24+7*Math.sin(t*.015)
+        const tint=j===0?0xffce88:aqua
+        arc(m,0,2,at,r,1.08,0x285583,0,s>0?0:pi*.59,pi*.41,12,1.32,4)
+        arc(m,0,2,at,r-.99,.109,tint,0,s>0?0:pi*.59,pi*.41,12,1.32)
+        gem(m,s*r*.276,2+r*1.27,at,.95,3.7,tint)
+        if(s>0)gem(m,0,r*.91,at,1.7,4.7,0x9feaff)
+      }
+    }
+    for(let j=0;j<5;j++){
+      const X=x+32*Math.sin(seed+j*5),Z=z+34*Math.cos(seed+j*7)
+      const h=14+hash(seed+j*41)*44,r=3+hash(seed+j*57)*6
+      const color=[aqua,0xff85c4,0x8e83ff][j%3]
+      band(m,X,-1,Z,r*.49,.66,h,6,0x245574,5)
+      band(m,X,h-1,Z,.65,r,5,8,color,7)
+      band(m,X,h+4,Z,r,r*.75,.34,8,ivory,2)
+      for(let a=0;a<3;a++)gem(m,X+r*Math.cos(a*2.1),h+7+a*2,Z+r*Math.sin(a*2.1),.59,1+a*.68,color)
+    }
+    return
+  }
+  if(k<.39)return
+  if(zone===0){
+    for(let j=0;j<4;j++)gem(m,x+j*6,y+9*Math.sin(j),z+j*4,2+j*.4,7+j*2,j%2?rose:aqua)
+  }else if(zone===2||zone===5){
+    const tint=zone===2?rose:aqua
+    for(let j=0;j<3;j++){
+      const X=x+j*6,Y=y+j*4
+      m.box(X,Y,z,3,.54,20+phase*20,black)
+      m.box(X,Y+.56,z,.36,.15,20+phase*20,tint,2)
+    }
+  }else if(zone===3||zone===7){
+    liftIsland(m,x,y,z,8+phase*11)
+    if(zone===3)for(const s of sides)olympian(m,x+s*4,y,z,1.5,12,false)
+    else arc(m,x,y+11,z,9,.35,rose,.35,0,pi,18)
+  }else if(zone===4){
+    arc(m,x,y,z,16,.21,aqua,k,0,2*pi,32)
+    arc(m,x,y,z,12,.35,rose,-k,0,2*pi,28)
+    gem(m,x,y,z,4,10,gold)
+  }else if(zone===6){
+    for(let i=0;i<6;i++)gem(m,x+i*4,y*.63+Math.sin(i)*4,z+i*5,1.25,2.2,gold,2)
+  }else if(zone===8){
+    band(m,x,y,z,0,8,18,8,0x463166,4)
+    band(m,x,y+18,z,8,0,32,8,0x332753,5)
+    arc(m,x,y+19,z,11,.31,gold,1.28)
+    gem(m,x,y-4,z,1.7,6,rose)
   }
 }

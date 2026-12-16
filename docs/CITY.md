@@ -84,7 +84,10 @@ The judge tests crossings against the segment between physics ticks. The slalom 
 
 ### Rendering and networking
 
-The second layout wraps every 1,440 metres on each axis. A block spans 120 m. The nine districts occupy 56.25% of the original area. Try the secondary roads immediately east and west of the centre for a series of short crests and a long climb. A 59 m high ridge feeds the lantern pass.
+Layout 3 wraps every 2,160 metres on each axis. Three extra 120 m blocks on each side extend the nine districts. The central reef runs 1,100 m from z = -290 through the northern seam to z = +770. Whalebone Vault starts just beyond the fifth note. The new layout uses separate room and city leaderboard versions. Earlier results remain in storage.
+
+Street tiles share quad index buffers. Road, facade and prop passes cache nearby grid indices until the camera crosses a cell or the visibility radius changes. Exact per-tile distance and frustum checks still apply.
+ Try the secondary roads immediately east and west of the centre for a series of short crests and a long climb. A 59 m high ridge feeds the lantern pass.
 
 The wheel probes and road vertices use the same periodic 3 m height field. CPU interpolation follows the terrain mesh diagonal. The turn offsets for the pass come from a second 1D field. The street grid, light atlas and periodic world transforms use the same block size. The city protocol includes the layout version. Clients need the same map to join.
 

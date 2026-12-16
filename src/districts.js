@@ -248,8 +248,8 @@ export function makeDistricts(scene,u,at,palmGeometry,visibility){
             const height=(14+hash(index+j*41)*56)*rise
             const width=3+rand*8
             const z=d+hash(index+31*j)*34
-            place(towers,z,x,height*.5-6,width,height,width*.84,0,end,alpha)
-            place(towers,z,x,height-6,width*.29,rand*16,width*.42,0,end,alpha)
+            place(towers,z,x,height*.5-6,width,height,width*(.56+.61*n),0,end,alpha)
+            place(towers,z,x,height-6,width*(.19+.45*rand),2+rand*17,width*(.77-.48*rand),0,end,alpha)
             if(j===0||j===2)place(billboards,z-width*.44-.1,x,height*.53-5,width*.58,Math.min(height*.49,16),1)
           }
           if(at.depth(d)<190){
@@ -266,7 +266,7 @@ export function makeDistricts(scene,u,at,palmGeometry,visibility){
           if(menu && sign===1 && i>3)continue
           const h=11+14*n+Math.sin(t*.51+i)*.78
           const radius=7+hash(index+13)*7
-          place(cliffs,z,x,h,radius,radius*.92,radius*.76)
+          place(cliffs,z,x,h,radius,radius*(.79+.26*n),radius*(.54+.44*n))
           place(cliffs,z+3,x+radius*.42,h-2,radius*.54,radius*.87,radius*.46)
           place(palms,z,x-1,h+.16*radius,1.05,1.05,1.05,0,169+visibility.factor*242)
           if(high){

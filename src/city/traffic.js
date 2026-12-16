@@ -8,12 +8,18 @@ const fleet=[]
 const corridors=new Map(roads.map(road=>[road,[]]))
 for(const road of roads)for(let l=0;l<lanes.length;l++){
   const lane=lanes[l],dir=lane>0?-1:1
-  const count=l===0||l===3?11:13,space=size/count
+  const base=l===0||l===3?11:13,space=1440/base
+  const count=Math.round(size/space)
+  const offset=roads.indexOf(road)*48+[0,11,24,37][l]
   const speed=dir*(l===0||l===3?12.5:19)
   for(let i=0;i<count;i++){
     const id=fleet.length
-    const truck=(l===0||l===3)&&hash(id*81+29)<.47
-    const phase=i*space+hash(id*37+28)*space*.61+(l%2?54:0)+(road===240?14:road*.31)
+    const seed=i<base?offset+i:192+id
+    const truck=(l===0||l===3)&&hash(seed*81+29)<.47
+    // Preserve the inner loop schedule and fill the added 720 metres.
+    const raw=i*space+hash(seed*37+28)*space*.61+(l%2?54:0)+(road===240?14:road*.31)
+    const phase=i<base?raw-1440*Math.floor((raw+720)/1440):
+      720+(i-base+.35+.3*hash(seed*37+28))*(size-1440)/(count-base)
     const car={id,x:road+lane,phase,speed,truck,width:truck?1.26:.96,length:truck?5.3:2.08}
     fleet.push(car)
     corridors.get(road).push(car)

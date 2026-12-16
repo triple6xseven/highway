@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {ocean} from './ocean.js'
-import {district,wrap,region,zones,smooth,clamp,oceanDepth} from './atlas.js'
+import {half,district,wrap,region,zones,smooth,clamp,oceanDepth} from './atlas.js'
 import {makeWraiths} from '../wraiths.js'
 import {makeFauna} from '../fauna.js'
 
@@ -117,10 +117,11 @@ export function makeAtmosphere(scene,u){
     sky.position.copy(camera.position)
     let wet=0,night=0
     for(const c of blend)c.setScalar(0)
-    const col0=Math.floor(p.x/district),row0=Math.floor(p.z/district)
-    const fx=smooth(.23,.77,p.x/district-col0),fz=smooth(.23,.77,p.z/district-row0)
+    const ax=skyAxis(p.x),az=skyAxis(p.z)
+    const col0=Math.floor(ax),row0=Math.floor(az)
+    const fx=smooth(.23,.77,ax-col0),fz=smooth(.23,.77,az-row0)
     for(let i=0;i<4;i++){
-      const n=region((col0+i%2)*district,(row0+(i>>1))*district)
+      const n=(col0+i%2+4)%3+3*((row0+(i>>1)+4)%3)
       const w=(i%2?fx:1-fx)*(i>1?fz:1-fz)
       for(let j=0;j<blend.length;j++)blend[j].addScaledVector(colours[n][j],w)
       wet+=w*waterTint[n]
@@ -136,7 +137,7 @@ export function makeAtmosphere(scene,u){
     u.magic.value=clamp(wet*1.24,0,1)
     u.twilight.value=night
     u.horizonColor.value.copy(u.haze.value)
-    const presence=depth*(1-smooth(155,284,Math.hypot(wrap(p.x),wrap(p.z+district))))
+    const presence=depth
     shoal.visible=presence>.002
     if(shoal.visible){
       diver.s=655-wrap(p.z+district)
@@ -147,4 +148,8 @@ export function makeAtmosphere(scene,u){
       flock(diver,presence*.88,eco,false)
     }
   }
+}
+
+function skyAxis(x){
+  return Math.abs(x)<=district?x/district:Math.sign(x)*(1+.5*(Math.abs(x)-district)/(half-district))
 }

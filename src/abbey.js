@@ -281,9 +281,10 @@ export function makeAbbey(scene,u,at){
       for(let i=Math.floor((s-52)/39);i*39<s+far+16;i++){
         for(let side=-1;side<=1;side+=2){
           const d=i*39+side*7-s
-          const r=.5+.5*Math.sin(i*19.02+side*3.86)
-          place(nave,d,side*(24+5*r),0,.86+.37*r,-side*(.18+r*.39))
-          place(tower,d+19,side*(16.8+3*r),-2,.66+.37*r,-side*.14)
+          const r=.5+.5*Math.sin(i*17.64+side*3.86)
+          const spire=.5+.5*Math.cos(i*2.35-side*.96)
+          place(nave,d,side*(24+8*r),-2+3*spire,.86+.37*r,-side*(.18+r*.39))
+          place(tower,d+19,side*(16.8+4*r),-4+5*spire,.66+.45*spire,-side*(.14+.43*r))
           if(!eco){
             place(tower,d-7,side*(44+r*9),-3,1.23+r*.86,-side*.28)
             if((i+side)%3===0)place(tower,d+5,side*31,65+8*r,.91,-side*.37,Math.PI)

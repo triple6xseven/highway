@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {district,reefBoundary,reefOutline,wrap} from './atlas.js'
+import {reefCenter,reefBoundary,reefOutline,wrap} from './atlas.js'
 import {ocean} from './ocean.js'
 
 export function makeReefBoundary(scene,u){
@@ -62,6 +62,6 @@ export function makeReefBoundary(scene,u){
   return p=>{
     wall.visible=Math.abs(reefBoundary(p.x,p.z))<182
     if(!wall.visible)return
-    wall.position.set(p.x-wrap(p.x),0,p.z-wrap(p.z+district)+district)
+    wall.position.set(p.x-wrap(p.x),0,p.z-wrap(p.z+reefCenter)+reefCenter)
   }
 }

@@ -1,3 +1,4 @@
+import {nearbyCells} from './window.js'
 import * as T from 'three'
 import {block,wrap,hash} from './atlas.js'
 import {chunks} from './blocks.js'
@@ -94,6 +95,7 @@ export function makeStreetProps(scene,u,brush){
     scene.add(mesh)
     instances[name]={mesh,state,capacity}
   }
+  const nearby=nearbyCells(block)
   const batches=Object.values(instances)
   const matrix=new T.Matrix4(),sphere=new T.Sphere(new T.Vector3(),4)
   const bulbs=lights(scene,u),bulbIndex=new Map()
@@ -144,7 +146,7 @@ export function makeStreetProps(scene,u,brush){
     const radius2=ax*ax+az*az
     const range=u.reach.value*(eco ? .33 : .456)
     for(const {mesh} of batches)mesh.count=0
-    for(let i=0;i<chunks.length;i++){
+    for(const i of nearby(p,block*.5+range*1.33)){
       const c=chunks[i]
       const extent=.5*block+range*1.33
       if(Math.abs(wrap(c.x-p.x))>extent||Math.abs(wrap(c.z-p.z))>extent)continue

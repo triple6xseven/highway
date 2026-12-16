@@ -1,3 +1,4 @@
+import {nearbyCells} from './window.js'
 import {paintMeet} from './meet-view.js'
 import {districtArt} from './district-art.js'
 import * as T from 'three'
@@ -63,11 +64,13 @@ const fragment=skyline+`
     else if(kind<1.5){
       color=color*light+.12*zenith+.16*haze*rim;
       if(abs(n.y)<.5){
-        vec2 uv=wall/vec2(2.4,3.8);
+        float style=fract(dot(paint,vec3(3.1,7.3,9.7)));
+        vec2 bay=vec2(1.7+style*2.15,3.1+fract(style*5.)*1.5);
+        vec2 uv=wall/bay+style*14.;
         float a=fract(52.982*fract(dot(floor(uv),vec2(.06711056,.00583715))));
-        float glass=stripe(wall.x,2.4,.78)*stripe(wall.y,3.8,1.);
+        float glass=stripe(uv.x,1.,.21+.21*style)*stripe(uv.y,1.,.34-.18*style);
         color+=mix(accent,vec3(1.,.51,.77),step(.74,a))*glass*(.055+.42*step(.61,a));
-        color+=paint*stripe(wall.y,3.8,.12)*.57;
+        color+=paint*stripe(uv.y,1.,.033)*.57;
         float door=step(.16,v.y)*(1.-step(4.32,v.y));
         if(door>0.){
           float glass=.34+.24*sin(floor(wall.x/5.)*3.);
@@ -138,17 +141,28 @@ const fragment=skyline+`
     gl_FragColor=sRGBTransferEOTF(vec4(lit,1.));
   }
 `
+// Every street quad has identical winding. Reuse index buffers across
+// static tiles in the same scene and submit just each tile's live prefix.
+function quadIndex(count,cache){
+  const n=cache?2**Math.ceil(Math.log2(Math.max(1,count))):count
+  if(cache?.has(n))return cache.get(n)
+  const data=n<=16383?new Uint16Array(n*6):new Uint32Array(n*6)
+  for(let i=0,v=0;i<data.length;i+=6,v+=4){
+    data[i]=v;data[i+1]=v+1;data[i+2]=v+2
+    data[i+3]=v;data[i+4]=v+2;data[i+5]=v+3
+  }
+  const attr=new T.BufferAttribute(data,1)
+  cache?.set(n,attr)
+  return attr
+}
 export class Geometry {
   p=[]
   c=[]
-  index=[]
   quad(a,b,c,d,hex,mode=0){
-    const i=this.p.length/3
     for(const pt of [a,b,c,d]){
       this.p.push(...pt)
       this.c.push(hex>>16,(hex>>8)&255,hex&255,mode)
     }
-    this.index.push(i,i+1,i+2,i,i+2,i+3)
   }
   box(x,y,z,w,h,d,hex,k=0){
     const l=x-w*.5,r=x+w*.5,a=z-d*.5,b=z+d*.5,t=y+h
@@ -157,11 +171,12 @@ export class Geometry {
     this.quad(...top,hex,k)
     this.quad(...base,hex,k)
   }
-  finish(){
+  finish(cache){
     const g=new T.BufferGeometry()
     g.setAttribute('position',new T.Float32BufferAttribute(this.p,3))
     g.setAttribute('tint',new T.Uint8BufferAttribute(this.c,4))
-    g.setIndex(this.index)
+    g.setIndex(quadIndex(this.p.length/12,cache))
+    g.setDrawRange(0,this.p.length/2)
     return g
   }
 }
@@ -221,7 +236,11 @@ function obstacle(m,b){
     m.box(x,y,z,w,h,d,[0x30285d,0x301b49,0x143457,0x1e2346][i%4],1)
     m.box(x,t-.49,z,w+.12,.38,d+.12,neon,2)
     if(kind==='crown'||kind==='tower'){
-      m.box(x,t,z,w*.63,4,d*.78,0x28214b,1)
+      const crown=hash(i+719)
+      m.box(x+(crown-.5)*w*.26,t,z,w*(.45+crown*.26),4,d*(.86-.43*crown),0x28214b,1)
+      if(crown>.58){
+        for(const s of [-1,1])m.box(x+s*w*.32,t-2,z,.49,9+8*crown,.49,neon,2)
+      }else if(crown<.25)m.box(x,t+3.99,z,w*.85,.35,d*.92,neon,2)
       m.box(x,t+4,z,.3,7,.3,neon,2)
       m.glow(x,t+11,z,neon,5.7)
       const id=b.area===2?[0,1,7,4][i%4]:b.area===5?[2,4,7][i%3]:[3,7,5,3][i%4]
@@ -319,6 +338,7 @@ export function makeBlocks(scene,u,brush,mat){
   const light=lights(scene,u)
   u.adverts={value:lightbox()}
   u.stores={value:shopSheet()}
+  const indices=new Map()
   const list=chunks.map(c=>{
     const mesh=new Geometry()
     mesh.glow=light.glow
@@ -330,7 +350,7 @@ export function makeBlocks(scene,u,brush,mat){
     paintMeet(mesh,c)
     for(const b of c.solids){obstacle(mesh,b);storefront(mesh,b)}
     for(const r of ramps)if(r.x>=c.x-block*.5&&r.x<c.x+block*.5&&r.z>=c.z-block*.5&&r.z<c.z+block*.5)jump(mesh,r)
-    const item=new T.Mesh(mesh.finish(),mat)
+    const item=new T.Mesh(mesh.finish(indices),mat)
     item.geometry.computeBoundingSphere()
     item.geometry.computeBoundingBox()
     item.userData.bounds=new T.Box3()
@@ -339,16 +359,31 @@ export function makeBlocks(scene,u,brush,mat){
     return item
   })
   const glow=light.finish()
+  const nearby=nearbyCells(block),visible=[]
+  let margin=0
+  for(let i=0;i<list.length;i++){
+    const mesh=list[i],s=mesh.geometry.boundingSphere,c=chunks[i]
+    mesh.visible=false
+    mesh.matrixAutoUpdate=false
+    margin=Math.max(margin,s.radius+13+Math.hypot(s.center.x-c.x,s.center.z-c.z))
+  }
   return (p,eco,frustum)=>{
     glow.visible=!eco
-    for(let i=0;i<chunks.length;i++){
+    for(const mesh of visible)mesh.visible=false
+    visible.length=0
+    for(const i of nearby(p,u.reach.value+margin)){
       const c=chunks[i],mesh=list[i]
       const dx=wrap(c.x-p.x),dz=wrap(c.z-p.z)
       const sphere=mesh.geometry.boundingSphere
-      mesh.position.set(p.x+dx-c.x,0,p.z+dz-c.z)
+      const tx=size*Math.round((p.x-c.x)/size),tz=size*Math.round((p.z-c.z)/size)
+      if(mesh.position.x!==tx||mesh.position.z!==tz){
+        mesh.position.set(tx,0,tz)
+        mesh.updateMatrix()
+      }
       const x=dx+sphere.center.x-c.x,z=dz+sphere.center.z-c.z
       mesh.visible=x*x+z*z<(u.reach.value+sphere.radius+13)**2&&
         frustum.intersectsBox(mesh.userData.bounds.copy(mesh.geometry.boundingBox).translate(mesh.position))
+      if(mesh.visible)visible.push(mesh)
     }
   }
 }
