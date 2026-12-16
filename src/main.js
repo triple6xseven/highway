@@ -470,8 +470,8 @@ function sync(){
     skiesNow==='mist'?'Low visibility and slightly less grip.':'Dry road with full grip. Matches and lessons stay dry.'
   text(el('weatherTip'),weatherTip)
   world?.weatherEffects(saved.rainFX)
-  world?.cityCameraShake(saved.cityCameraShake!==false)
-  el('cityCameraShake').setAttribute('aria-pressed',String(saved.cityCameraShake!==false))
+  world?.cityCameraShake(saved.cityCameraShake===true)
+  el('cityCameraShake').setAttribute('aria-pressed',String(saved.cityCameraShake===true))
   for(const id of ['music','effects','smooth','meter','rainFX'])el(id).setAttribute('aria-pressed',String(saved[id]))
   for(const id of ['quality','drawDistance','controls','track','dashboard','wheelSide']){
     for(const button of el(id).children){
@@ -1211,7 +1211,7 @@ for(const b of el('weatherMode').children)b.onclick=()=>{
   sync()
 }
 click('cityCameraShake',()=>{
-  saved.cityCameraShake=saved.cityCameraShake===false
+  saved.cityCameraShake=saved.cityCameraShake!==true
   save()
   sync()
 })
@@ -1638,7 +1638,7 @@ async function start(){
   sync()
   world=await makeWorld(el('canvas'),el('dash'),wheel,device,saved.graphics,saved.quality)
   workshop.refresh()
-  world.cityCameraShake(saved.cityCameraShake!==false)
+  world.cityCameraShake(saved.cityCameraShake===true)
   world.setRange(saved.drawDistance)
   el('canvas').addEventListener('webglcontextlost',event=>{
     event.preventDefault()

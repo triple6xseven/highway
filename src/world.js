@@ -274,7 +274,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     model.userData.drive(steering?.angle,steering?.frontSpin,car.brake,car.roll,car.pitch,steering?.rearSpin)
   }
   let cityView3D,shell,preparing
-  let shakeInCity=true
+  let shakeInCity=false
   const parallel=renderer.extensions.has('KHR_parallel_shader_compile')
   const cityPrograms=new Set()
   let warmUntil=0

@@ -192,7 +192,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     return prepared
   }
   const frustum=new T.Frustum(),matrix=new T.Matrix4(),target=new T.Vector3()
-  let push=0,drive=0,roadRush=0,yaw=0,base=0,last=null,warp=-1,previousView=''
+  let vibration=0,phase=0,push=0,drive=0,roadRush=0,yaw=0,base=0,last=null,warp=-1,previousView=''
   return (g,hero,view,w,h,quality,dt,flow,reduced,emerald,eco,shake)=>{
     const p=g.player
     const reset=g!==last||g.warps!==warp||view!==previousView
@@ -266,17 +266,19 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       camera.lookAt(target)
       camera.rotateZ(p.roll*comfort*.34)
     }
-    if(shake&&comfort&&!g.cinematic&&!g.lookBack&&roadRush>.008){
-      // Mix two frequencies so the motion feels like road vibration rather
-      // than a regular swing. Keep the cockpit gentler than the chase view.
-      const t=g.time
-      const rumble=roadRush*(fp?.55:1)*(1+.4*push)
-      const bump=.72*Math.sin(t*43)+.28*Math.sin(t*68+.7)
-      const sway=.64*Math.sin(t*31)+.36*Math.sin(t*53)
-      camera.translateY(.064*rumble*bump)
-      camera.translateX(.04*rumble*sway)
-      camera.rotateX(.008*rumble*bump)
-      camera.rotateZ(.009*rumble*sway)
+    if(reset||!shake||!comfort||g.cinematic||g.lookBack)vibration=0
+    else{
+      // Integrate frequency separately so acceleration never jumps the phase.
+      const speed=T.MathUtils.smoothstep(p.v*3.6,105,245)
+      const amplitude=p.airborne?0:speed*(fp||bonnet?.48:1)
+      const elapsed=Math.min(dt,.05)
+      vibration=T.MathUtils.damp(vibration,amplitude,p.airborne?10:amplitude>vibration?2.1:4,elapsed)
+      phase+=elapsed*(12+9*speed)
+      if(vibration>.001){
+        const bump=.72*Math.sin(phase)+.28*Math.sin(phase*1.63+.7)
+        camera.translateY(.017*vibration*bump)
+        camera.rotateX(.0016*vibration*bump)
+      }
     }
     if(g.cinematic)positionShot(camera,g)
     camera.updateProjectionMatrix()
