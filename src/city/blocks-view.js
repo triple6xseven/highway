@@ -440,14 +440,25 @@ export function* makeBlocks(scene,u,brush,mat){
   // only distant, cold blocks. Preserve the shared index and CPU attributes
   // so a returning driver gets exactly the same mesh without another bake.
   u.cityResident={value:0}
-  let sweep=0,frame=0,resident=0
-  return (p,eco,frustum,eye)=>{
+  const stream=u.cityStream={cold:0,prepared:0,hits:0,evicted:0}
+  const look=new T.Box3(),shift=new T.Vector3()
+  let sweep=0,frame=0,resident=0,pending=null,nextWarm=0
+  return (p,eco,frustum,eye,busy)=>{
     frame++
     horizon(eye)
     glow.visible=!eco
     for(const mesh of visible)mesh.visible=false
     visible.length=0
-    for(const i of nearby(p,u.reach.value+margin)){
+    if(pending){
+      pending.geometry.drawRange.count=pending.userData.fullCount
+      pending.visible=false
+      pending=null
+    }
+    const now=performance.now(),speed=Math.hypot(p.mx,p.mz)
+    const lead=!busy&&speed>12&&now>=nextWarm?Math.min(135,speed*1.35):0
+    if(lead)shift.set(-p.mx*lead/speed,0,-p.mz*lead/speed)
+    let candidate=null,best=Infinity,cold=false
+    for(const i of nearby(p,u.reach.value+margin+(speed>12?135:0))){
       const c=chunks[i],mesh=list[i]
       const sphere=mesh.geometry.boundingSphere
       const data=mesh.userData
@@ -457,20 +468,43 @@ export function* makeBlocks(scene,u,brush,mat){
       }
       const tx=size*Math.round((p.x-c.x)/size),tz=size*Math.round((p.z-c.z)/size)
       const x=tx+sphere.center.x-p.x,z=tz+sphere.center.z-p.z
-      if(x*x+z*z>=data.limit)continue
+      const d2=x*x+z*z
+      if(d2>=data.limit&&(!lead||data.seen||cold))continue
       if(mesh.position.x!==tx||mesh.position.z!==tz){
         mesh.position.set(tx,0,tz)
         mesh.updateMatrix()
         data.bounds.copy(mesh.geometry.boundingBox).translate(mesh.position)
       }
-      mesh.visible=frustum.intersectsBox(data.bounds)
+      mesh.visible=d2<data.limit&&frustum.intersectsBox(data.bounds)
       if(mesh.visible){
-        if(!data.seen)resident++
+        if(!data.seen){resident++;stream.cold++;cold=true}
+        if(data.warm){stream.hits++;data.warm=false}
         data.seen=frame
         visible.push(mesh)
+      }else if(lead&&!cold&&!data.seen&&d2<best){
+        const ahead=(x+shift.x)**2+(z+shift.z)**2
+        if(ahead<d2&&ahead<data.limit&&frustum.intersectsBox(look.copy(data.bounds).translate(shift))){
+          candidate=mesh
+          best=d2
+        }
       }
     }
-    const limit=Math.max(48,visible.length+20)
+    // Three uploads vertex attributes during projection. Submit one empty
+    // range in a slack frame, restoring its exact shared-index range above.
+    if(candidate&&!cold&&resident<Math.max(48,visible.length+20)){
+      pending=candidate
+      const data=pending.userData
+      data.fullCount=pending.geometry.drawRange.count
+      pending.geometry.drawRange.count=0
+      pending.visible=true
+      data.seen=frame
+      data.warm=true
+      resident++
+      stream.prepared++
+      nextWarm=now+45
+    }
+    // Reserve one slot for the next predicted crossing at capacity.
+    const limit=Math.max(48,visible.length+20)-(candidate&&!cold&&!pending?1:0)
     for(let n=0;resident>limit&&n<12;n++){
       const i=sweep++%list.length,m=list[i],data=m.userData
       if(!data.seen||frame-data.seen<100)continue
@@ -482,6 +516,8 @@ export function* makeBlocks(scene,u,brush,mat){
       g.dispose()
       g.setIndex(index)
       data.seen=0
+      data.warm=false
+      stream.evicted++
       resident--
       break
     }

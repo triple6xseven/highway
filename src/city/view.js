@@ -69,6 +69,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   const anchor=new T.Vector3()
   function friends(game,dt,eco,reduced){
     const now=performance.now()
+    let prepared=false
     for(let i=0;i<riders.length;i++){
       const slot=riders[i],peer=game.match?.drivers?.[i]
       const visible=peer?.previous&&peer.gap<u.reach.value&&now-peer.lastReceived<1700
@@ -76,6 +77,24 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       if(!visible){
         if(tags[i]&&!tags[i].hidden)tags[i].hidden=true
         if(!peer)slot.peer=null
+        // Stage an approaching driver's body and effects on separate frames.
+        // Leave the normal immediate path intact for joins and teleports.
+        if(!prepared&&peer?.previous&&now-peer.lastReceived<1700&&peer.gap<u.reach.value+155){
+          const id=peer.friend.variant
+          if(!slot.cache[id]){
+            const car=slot.cache[id]=makeCar(0xffffff,'hero',id,u)
+            car.visible=false
+            scene.add(car)
+            trimCars(slot.cache,id)
+            prepared=true
+          }else if(!slot.jet){
+            slot.jet=makeEffects(scene,true)
+            prepared=true
+          }else if(!slot.skid){
+            slot.skid=makeSkid(scene,null,space)
+            prepared=true
+          }
+        }
         if(slot.active){
           slot.skid(null,0,0,false)
           slot.jet.update(slot.model,{},0,false,true,true,true)
@@ -125,6 +144,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       slot.skid(p,dt,u.submerged.value,!peer.away&&car.visible&&peer.gap<(eco?36:78),true,reduced,game.player)
       slot.jet.update(car,p,dt,false,reduced,!car.visible||peer.away,eco,u.submerged.value)
     }
+    return prepared
   }
   const frustum=new T.Frustum(),matrix=new T.Matrix4(),target=new T.Vector3()
   let push=0,drive=0,yaw=0,base=0,last=null,warp=-1,previousView=''
@@ -205,8 +225,8 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     rain.apply(scene,g,eco,reduced)
     u.tideTime.value=g.time*(reduced ? .31 : 1)
     sky(p,camera,eco)
-    friends(g,dt,eco,reduced)
-    blocks(p,eco,frustum,camera.position)
+    const busy=friends(g,dt,eco,reduced)
+    blocks(p,eco,frustum,camera.position,busy)
     keep(g,frustum,eco,reduced)
     palms(g,frustum,eco,reduced)
     props(g,camera,frustum,eco,reduced)

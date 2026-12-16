@@ -63,3 +63,11 @@ A reusable tile writer stages positions as Float32 and tint bytes as Uint8, then
 ### District residency
 
 City blocks keep CPU geometry for re-entry. Once more than 48 blocks (or the visible count plus 20) have been used, a rolling scan releases at most one far GPU mesh per frame after 100 unseen frames. Index buffers remain shared. Check highwayReport().cityResident. In a Chromium run with 20 map jumps, residency fell from 71 blocks to 48 after four seconds at the last stop. The renderer geometry count fell from 156 to 133. This does not measure total GPU memory. Heap samples after five city-to-pass returns did not establish an unbounded leak. Map jumps still produced long frames.
+
+### Fast city crossings
+
+Above 12 m/s the renderer projects the camera frustum along the velocity vector by up to 1.35 seconds or 135 m. It submits at most one upcoming block with an empty draw range every 45 ms. Three.js uploads the attributes during projection. The original index count is restored before the next visibility pass. Actual visibility wins immediately, including after warps. Speculative blocks share the residency budget above.
+
+Check `highwayReport().cityStream` for cumulative demand loads (cold), speculative submissions (prepared), subsequent uses (hits) and releases (evicted). These are renderer decisions, not GPU timings. Approach a district at speed, turn around and cross the wrapping boundary to exercise eviction and re-entry. A local Chromium simulation covering 2.7 km at 2 m per rendered frame recorded 82 hits from 85 preparations and 66 releases. The test ran alongside two network clients and still encountered long frames.
+
+Remote bodies, exhaust and skid systems can be prepared separately in the 155 m ahead of the visibility threshold. A near join still initializes immediately. No remote driver allocates the player-only speed streak mesh. Check two clients by approaching from opposite sides, leaving view and rejoining. Physical iOS frame pacing and memory pressure remain unverified.

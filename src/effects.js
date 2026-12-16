@@ -180,7 +180,7 @@ export function makeEffects(scene, rival = false) {
   }
   const plumes = ribbons(scene, uniforms, [1, 1, 16], 4, jetVertex, jetFragment, 3)
   const embers = ribbons(scene, uniforms, [1], 48, sparkVertex, streakFragment, 4)
-  const rush = ribbons(scene, uniforms, [1], 136, rushVertex, streakFragment, 5, true)
+  const rush = rival ? null : ribbons(scene, uniforms, [1], 136, rushVertex, streakFragment, 5, true)
   const suspension = new T.Euler()
 
   // Brief lift and shift flames use the same nozzles as boost. These run
@@ -213,7 +213,7 @@ export function makeEffects(scene, rival = false) {
     const firing = (!menu || preview) && !fp && power > .015 && count > 0
     plumes.visible = firing
     embers.visible = firing && !reduced && power > .22
-    rush.visible = !rival && !menu && !reduced && (speed > .03 || power > .01)
+    if(rush)rush.visible = !menu && !reduced && (speed > .03 || power > .01)
     if (menu && !firing) return
 
     uniforms.power.value = power
@@ -223,7 +223,7 @@ export function makeEffects(scene, rival = false) {
     uniforms.clock.value += dt * (reduced ? .36 : 1)
     uniforms.road.value = (player.s * 23) % (2 * Math.PI)
     uniforms.travel.value = (uniforms.travel.value + dt * (.41 + player.v * (city?.024:.014) + .59 * power)) % 4
-    rush.geometry.instanceCount = eco ? 72 : 136
+    if(rush)rush.geometry.instanceCount = eco ? 72 : 136
     embers.geometry.instanceCount = eco ? 20 : 48
     if (!firing) return
 

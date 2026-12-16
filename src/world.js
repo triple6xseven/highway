@@ -624,7 +624,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     get load(){return budget.level},
     format(value){filmFormat=value;resize()},report(){
     const {memory,render,programs}=renderer.info
-    return {...memory,cityResident:u.cityResident?.value??0,wheel:rim?.report(),drawDistance:visibility.report(),shaders:programs.length,draws:render.calls,triangles:render.triangles,
+    return {...memory,cityStream:{...u.cityStream},cityResident:u.cityResident?.value??0,wheel:rim?.report(),drawDistance:visibility.report(),shaders:programs.length,draws:render.calls,triangles:render.triangles,
       rackAngle:rack.angle,rackRate:rack.rate,visibleTraffic,visibleVehicles,
       device:{...device},targetFps:this.target||'display',adaptive30,lightFx,
       renderScale:plan.resolution,shadows:u.shadowRange.value,reflections:!!u.fullMirror.value,aa:plan.aa,
