@@ -175,7 +175,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
       const wins=group(id).filter(s=>book.found.has(s.id))
       button.lastElementChild.textContent=wins.length?'✦':''
     }
-    text(get('districtName'),district.name)
+    text(get('districtName'),district.name+' · R '+game().hunt.remaining(a.zone)+' left')
     const sites=group(a.zone)
     const options=sites.map(site=>{
       const b=document.createElement('button')
@@ -300,7 +300,13 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
       const arrow=hint.firstElementChild
       arrow.hidden=!a
       if(a){
-        const x=a.targetX??a.x,z=a.targetZ??a.z
+        let x=a.targetX??a.x,z=a.targetZ??a.z
+        if(a.id==='deck'&&p.x>374&&p.x<468&&p.z>=136&&p.z<=222){
+          if(p.altitude>13.7){x=420;z=180}
+          else if(p.altitude>6.6&&p.x>445){x=454;z=208}
+          else if(p.altitude>6.6&&p.z<161){x=454;z=154}
+          else if(p.x<395){x=386;z=154}
+        }
         alignArrow(arrow,p,x,z)
         label=eventById[active.goal].title+' · '+metres(distance(p.x,p.z,x,z))
       }

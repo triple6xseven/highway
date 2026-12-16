@@ -1,3 +1,4 @@
+import {parkingSolids,parkingTile} from './parking.js'
 import {sanctumWalls} from './keep-plan.js'
 import {quarter,block,half,wrap,elevation,region,hash,roofs,hairpin,street} from './atlas.js'
 
@@ -31,6 +32,7 @@ for(let i=0;i<chunks.length;i++){
   const c=chunks[i],n=region(c.x,c.z)
   const seed=Math.max(Math.abs(c.x),Math.abs(c.z))<720?(c.x+660)/block+12*(c.z+660)/block:144+i
   c.seed=seed
+  if(parkingTile(c)){parkingSolids(add);continue}
   const roll=j=>hash(157*seed+8731*j+17)
   const grid=n===5||n===2
   for(let j=0;j<4;j++){

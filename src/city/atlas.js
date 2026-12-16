@@ -193,6 +193,7 @@ export const activities=[
   step('solstice','Solstice Square',2,840,-559,840,-793,'Follow the snow lights to the midnight star','radar'),
   step('giant','Little Giant Wood',5,960,205,960,-69,'Race beneath the lantern mushrooms','radar'),
   step('astral','Orrery Court',8,840,925,840,647,'Slip through the golden orbits','radar'),
+  step('deck','Prism Parking',5,386,251,386,220,'Cyan ramp north · Turn right twice · Pink ramp to the drift roof'),
   step('dawn','Dawn radar',3,-600,214,-600,-148,'Go flat out past the marble columns','radar')
 ]
 export const gates=[]

@@ -1,3 +1,4 @@
+import {parkingTile,paintParking} from './parking.js'
 import {nearbyCells} from './window.js'
 import {paintMeet} from './meet-view.js'
 import {quarterArt,winterWalk} from './quarters.js'
@@ -401,12 +402,15 @@ export function* makeBlocks(scene,u,brush,mat){
     mesh.brush=brush
     sidewalk(mesh,c)
     if(c.x===-420&&c.z===660)canyonArch(mesh)
-    streetscape(mesh,c)
-    districtArt(mesh,c)
-    winterWalk(mesh,c)
-    paintMeet(mesh,c)
-    for(const b of c.solids)if(!quarterArt(mesh,b)){obstacle(mesh,b);storefront(mesh,b)}
-    for(const r of ramps)if(r.x>=c.x-block*.5&&r.x<c.x+block*.5&&r.z>=c.z-block*.5&&r.z<c.z+block*.5)jump(mesh,r)
+    if(parkingTile(c))paintParking(mesh,c)
+    else{
+      streetscape(mesh,c)
+      districtArt(mesh,c)
+      winterWalk(mesh,c)
+      paintMeet(mesh,c)
+      for(const b of c.solids)if(!quarterArt(mesh,b)){obstacle(mesh,b);storefront(mesh,b)}
+      for(const r of ramps)if(r.x>=c.x-block*.5&&r.x<c.x+block*.5&&r.z>=c.z-block*.5&&r.z<c.z+block*.5)jump(mesh,r)
+    }
     const item=new T.Mesh(mesh.finish(indices),mat)
     // Reuse the box center instead of rescanning every static vertex for bounds.
     const geometry=item.geometry

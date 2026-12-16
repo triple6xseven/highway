@@ -1,3 +1,4 @@
+import {slots,parked} from './parked.js'
 import {elevation,hash,size,wrap} from './atlas.js'
 
 // Global, periodic lane schedules. Joining a room mid-ride produces the
@@ -46,6 +47,13 @@ export class TrafficPasses{
   bursts=[]
   destroyed=0
   hiddenUntil=new Float64Array(fleet.length)
+  parkedUntil=new Float64Array(parked.length)
+  explode(id,x,y,z,speed){
+    this.combo=0
+    this.destroyed++
+    if(this.bursts.length===6)this.bursts.shift()
+    this.bursts.push({id,x,y,z,at:this.clock,speed})
+  }
   update(game,x,z,dt){
     const p=game.player,t=this.clock
     if(t>=this.until)this.combo=0
@@ -53,6 +61,25 @@ export class TrafficPasses{
     const heading=p.azimuth,c=Math.cos(heading),s=Math.sin(heading)
     const halfX=.88*Math.abs(c)+1.88*Math.abs(s)
     const halfZ=1.88*Math.abs(c)+.88*Math.abs(s)
+    for(const {m,cars} of slots){
+      if(Math.abs(p.x-m.x)>28||Math.abs(p.z-m.z)>42)continue
+      for(const car of cars){
+        if(t<this.parkedUntil[car.id]||Math.abs(p.altitude-car.y)>1.45)continue
+        const x=car.x-p.x,z=car.z-p.z
+        if(Math.abs(x)>5||Math.abs(z)>5)continue
+        const a=Math.sin(car.angle),b=Math.cos(car.angle)
+        const dot=Math.abs(c*b-s*a),cross=Math.abs(s*b+c*a)
+        if(Math.abs(x*b-z*a)>1+.88*dot+1.88*cross||Math.abs(x*a+z*b)>2.1+.88*cross+1.88*dot||
+           Math.abs(c*x+s*z)>.88+dot+2.1*cross||Math.abs(s*x-c*z)>1.88+cross+2.1*dot)continue
+        if(this.parkedUntil[car.id]&&t-this.parkedUntil[car.id]<.05){
+          // Keep the wreck hidden until the player clears the parking bay.
+          this.parkedUntil[car.id]=t+.25
+          continue
+        }
+        this.parkedUntil[car.id]=t+7
+        this.explode(fleet.length+car.id,car.x,car.y,car.z,0)
+      }
+    }
     visitTraffic(p,t,16,(car,at,dz)=>{
       if(t<this.hiddenUntil[car.id])return
       const dx=wrap(car.x-p.x),ground=elevation(car.x,at)
@@ -64,9 +91,7 @@ export class TrafficPasses{
         this.combo=0
         this.last[car.id]=t
         this.hiddenUntil[car.id]=t+7
-        this.destroyed++
-        if(this.bursts.length===6)this.bursts.shift()
-        this.bursts.push({id:car.id,x:car.x,y:ground,z:at,at:t,speed:car.speed})
+        this.explode(car.id,car.x,ground,at,car.speed)
         return
       }
       const before=wrap(at-car.speed*dt-z)

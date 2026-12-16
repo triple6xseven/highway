@@ -1,3 +1,4 @@
+#relicCount{color:#d9bdff;white-space:nowrap;letter-spacing:.03em}
 #hud.city .stats{display:none}
 #cityStop{position:absolute;top:var(--t);left:var(--l);min-height:45px;padding:7px 15px;display:grid;justify-items:start;gap:1px;line-height:1.13;color:#fff;background:#100d2cd9;border:1px solid #6afff8a1;border-radius:12px;pointer-events:auto;font-size:15px}
 #cityStop small{color:var(--mint);letter-spacing:1px;font-size:10px}

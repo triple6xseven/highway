@@ -1,3 +1,5 @@
+import {RelicHunt} from './relics.js'
+import {parkingFloor} from './parking.js'
 import {TrafficPasses} from './traffic.js'
 import {StreetLine} from './line.js'
 import {StreetState} from './street.js'
@@ -45,6 +47,7 @@ export function floorAt(x,z,altitude,out={}){
     out.gx=.5*(elevation(x+1,z)-elevation(x-1,z))
     out.gz=.5*(elevation(x,z+1)-elevation(x,z-1))
   }
+  parkingFloor(x,z,altitude,out)
   return out
 }
 
@@ -78,6 +81,8 @@ function walls(race,previousY){
   const p=race.player
   const fx=Math.sin(p.azimuth),fz=-Math.cos(p.azimuth)
   for(const b of solidsAt(p.x,p.z)){
+    // The front bumper crosses the seam before the axle reaches the deck.
+    if(b.kind==='deck'&&p.altitude>=b.top-.55)continue
     const hw=b.w*.5,hd=b.d*.5
     if(Math.abs(wrap(p.x-b.x))>hw+2.25||Math.abs(wrap(p.z-b.z))>hd+2.25||
       p.altitude>=b.top-.035||p.altitude+1.35<=b.y)continue
@@ -245,6 +250,7 @@ export class City {
   reverseCommand={}
   line=new StreetLine()
   streets=new StreetState()
+  hunt=new RelicHunt()
   trafficFlow=new TrafficPasses()
   trafficOffset=0
   constructor(seed,variant=0,preset='sport',tuning=null,analog={},match=null,open=null){
@@ -301,6 +307,7 @@ export class City {
     this.trafficFlow.update(this,x,z,dt)
     if(this.hits!==priorHits)this.trafficFlow.combo=0
     this.trafficHits=this.hits
+    this.hunt.tick(p)
     this.streets.tick(this,dt)
     this.events?.tick(this,x,z,dt)
     this.daily?.tick(this,x,z,dt)

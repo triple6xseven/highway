@@ -1,3 +1,4 @@
+import {makeRelics} from './relic-view.js'
 import {makeReefBoundary} from './reef-boundary.js'
 import {buildMeets} from './meet-view.js'
 import {cityShuttle} from './district-art.js'
@@ -64,6 +65,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   const shuttle=cityShuttle(scene,facade)
   yield
   const meets=buildMeets(scene,facade)
+  const relics=makeRelics(scene)
   const riders=Array.from({length:3},()=>({rack:new SteeringPose(),cache:[]}))
   const tags=[...document.querySelectorAll('#names i')]
   const anchor=new T.Vector3()
@@ -236,6 +238,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     traffic(g,frustum,eco,reduced)
     shuttle(g,eco)
     meets(g,frustum,eco)
+    relics(g,frustum,reduced)
     markers(g,frustum,eco,reduced)
     skid(p,dt,u.submerged.value,!reset,eco,reduced)
     jets.update(hero,p,dt,fp||g.shot==='rear',reduced,false,eco,u.submerged.value)

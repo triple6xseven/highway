@@ -1,6 +1,6 @@
 import * as T from 'three'
-import {block,elevation,hash,meetSpots,wrap} from './atlas.js'
-import {insideSolid} from './blocks.js'
+import {block,elevation,meetSpots,wrap} from './atlas.js'
+import {slots,parked} from './parked.js'
 import {Geometry} from './blocks-view.js'
 
 const slate=0x342445,ivory=0xccabc2,deep=0x1b1530
@@ -84,30 +84,21 @@ function silhouette(style,color){
 export function buildMeets(scene,material){
   const colors=[0xff627e,0x93f4d0,0x8e77ce,0xeccd80]
   const batches=colors.map((color,i)=>{
-    const mesh=new T.InstancedMesh(silhouette(i%3,color),material,16)
+    const mesh=new T.InstancedMesh(silhouette(i%3,color),material,parked.length)
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
     mesh.frustumCulled=false
     mesh.visible=false
     scene.add(mesh)
     return mesh
   })
-  const slots=meetSpots.map((m,i)=>{
-    const cars=[]
-    for(let n=0;n<6;n++){
-      const side=n%2?1:-1
-      const x=m.x+side*4.85,z=m.z-9+Math.floor(n/2)*7.5
-      const y=elevation(x,z)
-      if(!insideSolid(x,y+.9,z,2.9))cars.push({x,y,z,color:(n+i)%4,angle:side*(.29+hash(i*41+n)*.58),side})
-    }
-    return {m,cars}
-  })
   const matrix=new T.Matrix4(),sphere=new T.Sphere(new T.Vector3(),3.4)
   return (g,frustum,low)=>{
     const p=g.player,r=low?86:135
     for(const mesh of batches)mesh.count=0
     for(const {m,cars} of slots){
-      if(Math.hypot(wrap(m.x-p.x),wrap(m.z-p.z))>r+16)continue
+      if(Math.hypot(wrap(m.x-p.x),wrap(m.z-p.z))>r+42)continue
       for(const car of cars){
+        if(g.trafficFlow?.parkedUntil?.[car.id]>g.trafficFlow.clock)continue
         const x=p.x+wrap(car.x-p.x),z=p.z+wrap(car.z-p.z)
         sphere.center.set(x,car.y+.81,z)
         if(!frustum.intersectsSphere(sphere))continue

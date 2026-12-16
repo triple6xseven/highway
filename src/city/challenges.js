@@ -128,6 +128,7 @@ export class CityChallenges{
       this.flightOK=this.glass=false
       this.keep=this.roofs=this.lyra=0
     }
+    if(p.altitude>=13.9&&!p.airborne&&p.x>394&&p.x<446&&p.z>140&&p.z<220&&(this.goal==='deck'||!this.book.found.has('deck')))this.prize('deck','Prism Parking · Rooftop')
     if(z<666&&p.z>=666&&Math.abs(p.x+480)<10&&!this.book.found.has('canyon'))this.prize('canyon','Canyon Pass')
     if(this.pulse&&t-this.pulseAt>45){this.pulse=0;this.hint('Pulse Run · Out of time')}
     if(this.slalom&&t-this.slalomAt>120){this.slalom=0;this.hint('Slalom · Out of time')}

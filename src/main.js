@@ -1315,6 +1315,11 @@ function run(dt){
     if(!playing())return
   }
   if(race.city){
+    if(race.hunt?.dirty){
+      race.hunt.save()
+      radio.chord([69,76,81,88],.075,.18)
+      celebrate(race.hunt.left?'ReflexCore  ·  '+race.hunt.left+' left':'ReflexCore  ·  Collection complete')
+    }
     if(trafficRace!==race){trafficRace=race;trafficSound=0}
     if(race.trafficFlow.destroyed>trafficSound){
       trafficSound=race.trafficFlow.destroyed
@@ -1488,6 +1493,7 @@ function hud(){
       el('flow').style.setProperty('--comboTime',Math.max(0,race.trafficFlow.until-race.trafficFlow.clock)/6.5)
     }
     cityMap.update(race)
+    text(el('relicCount'),'R · '+(race.hunt?.left??0)+' left')
     text(el('cityStop').firstElementChild,quarters[quarter(p.x,p.z)]??zones[race.district].name)
     if(match)text(el('rival').querySelector('b'),Number.isFinite(match.gap)?distance(match.gap):'…')
     hint.hidden=true

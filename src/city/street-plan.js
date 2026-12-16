@@ -1,4 +1,4 @@
-import {gates,category,meetSpots,block,hash,elevation,wrap,region,ramps,hairpin,street} from './atlas.js'
+import {reefBoundary,gates,category,meetSpots,block,hash,elevation,wrap,region,ramps,hairpin,street} from './atlas.js'
 import {chunks,chunkIndex,insideSolid} from './blocks.js'
 
 // Width, depth and height of the solid part, mass (kg), sound family.
@@ -38,6 +38,7 @@ export const sites=[]
 export const districts=chunks.map(()=>[])
 export const streetsAt=(x,z)=>districts[chunkIndex(x,z)]
 function add(kind,x,z,yaw,seed,curated=false){
+  if(x>376&&x<464&&z>138&&z<229)return
   const zone=region(x,z)
   const [w,d,h,mass,sound]=catalogue[kind]
   const y=elevation(x,z)
@@ -127,6 +128,7 @@ function obstacle(kind,x,z,r,h,mass,sound){
   return site
 }
 function palm(x,z,j){
+  if(reefBoundary(x,z)<10)return
   if(street(x,z)<11.5)return
   const scale=1.04+hash(57*j+77)*1.13
   forest.palm.push({...obstacle('palm',x,z,.29,10*scale,86,'wood'),angle:hash(51*j+23)*6.28,scale})
@@ -145,6 +147,7 @@ for(const s of [-1,1]){
 }
 
 function pine(x,z,g){
+  if(reefBoundary(x,z)<10)return
   const h=6+10*g
   forest.pine.push({...obstacle('pine',x,z,.22,h,97,'wood'),angle:g*6.28,scale:h*.1})
 }
