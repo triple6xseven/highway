@@ -32,6 +32,7 @@ export function matchRules(data){
   if(length===-2)rules.collisions=data.collisions===true
   if(length===-5){rules.lives=1;rules.traffic=rules.abyss=false;rules.physics??='sport'}
   if(length===-3||length===-4){
+    if(length===-4&&Number.isInteger(data.pass)&&data.pass>0&&data.pass<8)rules.pass=data.pass
     rules.direction=data.direction===-1?-1:1
     rules.challenge=length===-4?data.challenge!==false:data.challenge===true
     rules.hostLead=data.hostLead!==false

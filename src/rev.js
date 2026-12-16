@@ -17,7 +17,7 @@ export function installRev(saved,radio){
     const muted=saved.muted||!saved.effects||saved.levels.engine===0
     const ratio=active?car.rpm/spec.redline:0
     const rpm=Math.round(car.rpm/10)*10
-    const main=active?rpm+' RPM':'Rev · '+revKey
+    const main=active?rpm+' RPM':'Rev engine'
     const status=!audioAvailable?'No audio':muted?'Engine muted':voiceFor(car.variant)
     if(label.textContent!==main)label.textContent=main
     if(detail.textContent!==status)detail.textContent=status

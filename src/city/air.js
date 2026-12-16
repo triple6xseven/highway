@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {ocean} from './ocean.js'
-import {half,district,wrap,reefCenter,zones,smooth,clamp,oceanDepth} from './atlas.js'
+import {hash,half,district,wrap,reefCenter,zones,smooth,clamp,oceanDepth} from './atlas.js'
 import {makeWraiths} from '../wraiths.js'
 import {makeFauna} from '../fauna.js'
 
@@ -103,6 +103,29 @@ export function makeAtmosphere(scene,u){
   sky.renderOrder=90
   sky.frustumCulled=false
   scene.add(sky)
+  const quarterSky=[[0x101947,0x829dcf,0xffcf78,0xc0d6ed],[0x181044,0x478880,0xff99ca,0x115358],[0x160e39,0xcf573e,0xffcb70,0x61365a]].map(row=>row.map(rgb))
+  const flakes=new Float32Array(384*3)
+  for(let i=0;i<flakes.length;i++)flakes[i]=hash(i+7531)
+  const snowGeo=new T.BufferGeometry()
+  snowGeo.setAttribute('position',new T.BufferAttribute(flakes,3))
+  const snow=new T.Points(snowGeo,new T.ShaderMaterial({
+    uniforms:{clock:u.clock,fade:{value:0}},depthWrite:false,transparent:true,
+    vertexShader:`uniform float clock; varying float alpha;
+      void main(){
+        vec3 p=position*vec3(54.,24.,54.)-vec3(27.,12.,27.);
+        p.x+=sin(clock+position.y*60.)*1.6;
+        p.y-=clock*(1.8+position.x);
+        p=mod(p-cameraPosition+vec3(27.,12.,27.),vec3(54.,24.,54.))-vec3(27.,12.,27.);
+        alpha=1.-smoothstep(8.,12.,abs(p.y));
+        alpha*=1.-smoothstep(16.,26.,length(p.xz));
+        gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+p,1.);
+        gl_PointSize=clamp(36./max(1.,gl_Position.w),1.,5.);
+      }`,
+    fragmentShader:`uniform float fade; varying float alpha;
+      void main(){gl_FragColor=vec4(.9,.96,1.,alpha*fade*(1.-smoothstep(.2,.5,length(gl_PointCoord-.5))));}`
+  }))
+  snow.frustumCulled=false
+  scene.add(snow)
   const shoal=new T.Group()
   scene.add(shoal)
   // Reuse the sculpted creatures from Moonfall in fixed world space.
@@ -126,6 +149,14 @@ export function makeAtmosphere(scene,u){
       for(let j=0;j<blend.length;j++)blend[j].addScaledVector(colours[n][j],w)
       wet+=w*waterTint[n]
       night+=w*moonlight[n]
+    }
+    const q=Math.max(0,Math.min(2,Math.round((p.z+660)/720)))
+    const strength=1-smooth(112,202,Math.max(Math.abs(wrap(p.x-900)),Math.abs(wrap(p.z+660-720*q))))
+    if(strength)for(let j=0;j<4;j++)blend[j].lerp(quarterSky[q][j],strength)
+    snow.visible=q===0&&strength>.01
+    if(snow.visible){
+      snow.material.uniforms.fade.value=strength
+      snowGeo.setDrawRange(0,eco?128:384)
     }
     const depth=u.abyss.value=oceanDepth(p.x,p.z)
     const cloud=u.storm.value

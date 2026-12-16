@@ -3,7 +3,7 @@ import { setupPass } from './touge-run.js'
 import { tougeVersion } from './touge-track.js'
 import { ruleset,stepSeconds as dt } from './physics/version.js'
 
-export const descentVersion='d2-'+tougeVersion+'-'+ruleset
+export const descentVersion='d3-'+tougeVersion+'-'+ruleset
 export const tandemProtocol='t2-'+tougeVersion+'-'+ruleset
 export const tandemBuffer=360
 const batch=60

@@ -130,17 +130,7 @@
   #cityMap #bookTabs button{font-size:12px}
   #cityMap #districtGrid button{font-size:10px}
 }
-#spotHint.flowing{
-  overflow:hidden;text-align:center;min-width:min(15em,38vw);
-  background:linear-gradient(112deg,#190f36ec,#350d39e3);border-color:#ff92e197;
-  font-variant-numeric:tabular-nums;letter-spacing:.025em;justify-content:center;color:#ffda8b
-}
-#spotHint.flowing::after{
-  content:"";position:absolute;bottom:0;left:0;right:0;height:3px;border-radius:4px;
-  background:linear-gradient(90deg,#ff499a,#ffe4a8);transform:scaleX(var(--charge));transform-origin:left
-}
-#spotHint.primed{border-color:#4effed;color:#6bffe7;box-shadow:0 0 17px #68ffd65e}
-#spotHint.primed::after{background:#53ffe1}
+
 #cityMap #bookTabs{flex-wrap:wrap}
 #cityMap #bookTabs button{min-width:0;font-size:clamp(11px,3vw,15px)}
 

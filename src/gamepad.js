@@ -34,9 +34,56 @@ export function installGamepad({driving,connected,action,saved,save,rev}){
   }
   const reset=document.createElement('button')
   reset.textContent='Reset bindings'
-  reset.onclick=()=>{keys.splice(0,16,...defaults);store()}
   panel.append(reset)
   document.getElementById('drivePage').append(panel)
+  // Some USB and Bluetooth drivers expose raw axes and buttons. Normalise
+  // once at the input boundary and reuse the button objects every frame.
+  const raw={index:-1,axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))}
+  const rawSetup=document.createElement('details')
+  rawSetup.innerHTML='<summary>Generic controller</summary><p>Choose the physical inputs on an unmapped controller. Axis triggers must rest at −1.</p>'
+  panel.append(rawSetup)
+  const sources=Array.from({length:32},(_,i)=>'Button '+(i+1)).concat(Array.from({length:12},(_,i)=>'Axis '+(i+1)))
+  const inputs=[...defaults,32,33]
+  const rawKeys=inputs.map((v,i)=>{
+    const choice=saved.rawPad?.[i]
+    return Number.isInteger(choice)&&choice>=(i<16?0:32)&&choice<sources.length?choice:v
+  })
+  const rawFields=inputs.map((_,i)=>{
+    const row=document.createElement('label')
+    row.textContent=i<16?names[i]:i===16?'Horizontal':'Vertical'
+    const select=document.createElement('select')
+    for(let n=i<16?0:32;n<sources.length;n++)select.add(new Option(sources[n],String(n)))
+    select.value=String(rawKeys[i])
+    select.onchange=()=>{rawKeys[i]=+select.value;saved.rawPad=rawKeys;save()}
+    row.append(select)
+    rawSetup.append(row)
+    return select
+  })
+  reset.onclick=()=>{
+    keys.splice(0,16,...defaults)
+    inputs.forEach((v,i)=>{rawKeys[i]=v;rawFields[i].value=String(v)})
+    saved.rawPad=rawKeys
+    store()
+  }
+  function generic(device){
+    raw.index=device.index
+    raw.axes[0]=device.axes[rawKeys[16]-32]||0
+    raw.axes[1]=device.axes[rawKeys[17]-32]||0
+    for(let i=0;i<16;i++){
+      const n=rawKeys[i],target=raw.buttons[i]
+      const b=device.buttons[n]
+      target.value=n<32?(b?.value??Number(!!b?.pressed)):((device.axes[n-32]??-1)+1)*.5
+      target.pressed=n<32?!!b?.pressed:target.value>.52
+    }
+    return raw
+  }
+  function layout(device){
+    const labels=!device||/dualshock|dualsense|playstation|054c|wireless controller/i.test(device.id||'')?names:
+      /nintendo|joy-con|057e/i.test(device.id||'')?['B','A','Y','X','L','R','ZL','ZR','−','+','LS','RS',...names.slice(12)]:
+      ['A','B','X','Y','LB','RB','LT','RT','View','Menu','LS','RS',...names.slice(12)]
+    for(const select of selects)labels.forEach((name,i)=>select.options[i].text=name)
+    rawSetup.hidden=device?.mapping==='standard'
+  }
   const buttons=new Uint8Array(17)
   let index=-1, direction='', repeatAt=0
   const root=document.documentElement
@@ -75,9 +122,13 @@ export function installGamepad({driving,connected,action,saved,save,rev}){
   return now=>{
     pad=null
     for(const candidate of navigator.getGamepads?.()??[]){
-      if(candidate?.connected&&candidate.mapping==='standard'){pad=candidate;break}
+      if(!candidate?.connected||candidate.mapping==='xr-standard')continue
+      if(candidate.mapping==='standard'){pad=candidate;break}
+      if(!pad&&candidate.axes.length>=2&&candidate.buttons.length>=4)pad=candidate
     }
     const next=pad?.index??-1
+    if(next!==index)layout(pad)
+    if(pad&&pad.mapping!=='standard')pad=generic(pad)
     if(next!==index){
       index=next
       menuMode=false
@@ -118,7 +169,8 @@ export function installGamepad({driving,connected,action,saved,save,rev}){
       }
       direction=key
       if(pressed(1)||pressed(9)){
-        if(menuMode){menuMode=false;current.blur()}
+        if(current.closest('dialog[open]'))current.closest('dialog').close()
+        else if(menuMode){menuMode=false;current.blur()}
         else if(visible(document.getElementById('back')))document.getElementById('back').click()
         else current.dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',bubbles:true,cancelable:true}))
       }else if(pressed(0)){

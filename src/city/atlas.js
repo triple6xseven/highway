@@ -4,6 +4,11 @@ import {bells} from './keep-plan.js'
 // north. All positions, including camera offsets and LAN distances, live
 // on the same square torus. Render tiles use the nearest periodic image.
 export const cityVersion=4
+export const quarters=['Solstice Square','Little Giant Wood','Orrery Court']
+export function quarter(x,z){
+  const i=Math.round((z+660)/720)
+  return x>=720&&x<1080&&i>=0&&i<3&&Math.abs(z+660-720*i)<180?i:-1
+}
 export const block=120, district=4*block, size=3*district+6*block, half=size/2
 export const wrap=n=>n-size*Math.floor((n+half)/size)
 export const angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
@@ -185,6 +190,9 @@ export const activities=[
   step('keep','Drowned Court',8,480,707,480,bells[0],'Keep north through seven bells · Reach the far gate'),
   step('seals','Black sun',8,480,672,480,594,'Collect all four seals around the cathedral'),
   step('beam','Midnight radar',2,600,-301,600,-637,'Stay between the violet beams','radar'),
+  step('solstice','Solstice Square',2,840,-559,840,-793,'Follow the snow lights to the midnight star','radar'),
+  step('giant','Little Giant Wood',5,960,205,960,-69,'Race beneath the lantern mushrooms','radar'),
+  step('astral','Orrery Court',8,840,925,840,647,'Slip through the golden orbits','radar'),
   step('dawn','Dawn radar',3,-600,214,-600,-148,'Go flat out past the marble columns','radar')
 ]
 export const gates=[]

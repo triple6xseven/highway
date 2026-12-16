@@ -1,3 +1,4 @@
+import { passes } from './touge-track.js'
 import { handlingFor,quickRules } from './drive-profile.js'
 import { CityMatch,cityAdmission,cityProtocol,introduction } from './city/session.js'
 import { convoy } from './convoy.js'
@@ -443,7 +444,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     get('roomWeather').disabled=locked
     get('roomWeather').querySelector('b').textContent=weatherName(rules.weather)
     get('stage').firstChild.textContent=city?'Map ':pass?'Touge ':'World '
-    get('stage').querySelector('b').textContent=city?'Chertogi':pass?slope:worldName(rules.abyss)
+    get('stage').querySelector('b').textContent=city?'Chertogi':pass?(rules.pass?passes[rules.pass][0]+' · '+slope:slope):worldName(rules.abyss)
     const physics=rules.physics??driveOptions(rules.length)[0]
     get('roomPhysics').querySelector('b').textContent=driveLabel(physics)
     get('roomPhysics').disabled=locked
@@ -957,7 +958,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       const seats=Number.isInteger(info.size)&&info.size>=1&&info.size<=4?info.size:1
       const arcade=mode.length===-2
       const rolling=openCard(info)
-      const format=mode.length===-5?'3D City · '+(rolling?'Open':seats+'/4'):mode.length===-4?(mode.direction===-1?'Uphill':'Downhill')+(mode.challenge?' · Duel':' · Practice'):mode.length===-3?'Tandem · '+(mode.challenge?'Challenge':'Practice'):rolling?(arcade?'Free Roam · Open':'Free Drift · Open'):arcade?'Free Roam '+(info.max===4?seats+'/4':''):mode.length===-1?'Drift':mode.length?mode.length/1000+' km':'Last car'
+      const format=mode.length===-5?'3D City · '+(rolling?'Open':seats+'/4'):mode.length===-4?passes[mode.pass||0][0]+' · '+(mode.direction===-1?'Uphill':'Downhill')+(mode.challenge?' · Duel':' · Practice'):mode.length===-3?'Tandem · '+(mode.challenge?'Challenge':'Practice'):rolling?(arcade?'Free Roam · Open':'Free Drift · Open'):arcade?'Free Roam '+(info.max===4?seats+'/4':''):mode.length===-1?'Drift':mode.length?mode.length/1000+' km':'Last car'
       const detail=arcade?'\nTraffic '+(mode.traffic?'on':'off')+' · Collisions '+(mode.collisions?'on':'off'):''
       const button=document.createElement('button')
       button.className='nearbyDriver'
@@ -1304,7 +1305,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       if(peer||!navigator.onLine||!available())return false
       method='lan'
       rules=preferences()
-      if(world()||length===-5)findRide(length)
+      if(world()||length===-5||length===-4)findRide(length)
       else advertise(length,true)
       return true
     },

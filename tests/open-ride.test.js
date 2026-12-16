@@ -83,6 +83,8 @@ test('Global quick play matches the selected ride, never a duel or a full room',
   assert(!sameRide({...card,openRide:0},card.rules))
   const down={length:-4,direction:1,challenge:false}
   assert(sameRide({...card,rules:down},down))
+  assert(!sameRide({...card,rules:{...down,pass:7}},down))
+  assert(sameRide({...card,rules:{...down,pass:7}},{...down,pass:7}))
   assert(!sameRide({...card,rules:{...down,direction:-1}},down))
   assert(!sameRide({...card,rules:{...down,challenge:true}},down))
 })

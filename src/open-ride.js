@@ -10,7 +10,7 @@ export function openCard(card){
 export function sameRide(card,wanted){
   if(!openCard(card)||card.rules.length!==wanted.length||card.rules.challenge)return false
   if(card.size!=null&&card.size!==1)return false
-  if(wanted.length===-4)return card.rules.direction===wanted.direction
+  if(wanted.length===-4)return card.rules.direction===wanted.direction&&(card.rules.pass??0)===(wanted.pass??0)
   if(wanted.length===-2||wanted.length===-1)return card.rules.abyss===wanted.abyss
   return true
 }

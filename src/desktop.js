@@ -66,16 +66,7 @@ export function desktop(hud){
   function setup(){
     if(ready)return
     ready=true
-    hud.insertAdjacentHTML('beforeend',dial()+`
-      <div id="keyStrip" aria-hidden="true">
-        <div><kbd>WASD</kbd> Drive</div>
-        <div id="spaceKey"><kbd>Space</kbd><span>Brake</span></div>
-        <div id="shiftKey"><kbd>Shift</kbd> Nitro</div>
-        <div id="lockKey"><kbd>F</kbd><span>Gas lock</span></div>
-      </div>`)
-    for(const [id,key] of [['pause','Esc'],['switchView','C'],['rear','R']]){
-      get(id).dataset.key=key
-    }
+    hud.insertAdjacentHTML('beforeend',dial())
   }
   function toggle(on){
     if(on===active)return
@@ -103,31 +94,18 @@ export function desktop(hud){
     const rpm=p.rpm||0
     const red=race.setup?.redline??(slide?8200:8000)
     const cap=Math.max(0,Math.min(1,load??0))
-    txt(get('pcSpeed'),Math.round(p.v*3.6))
-    txt(get('pcGear'),p.reverse?'R':p.gear??1)
+    txt(get('pcSpeed'),Math.round((p.reverseSpeed||p.v)*3.6))
+    txt(get('pcGear'),p.reverse||p.reverseSpeed?'R':p.gear??1)
     txt(get('pcRev'),Math.round(rpm)+' RPM')
     txt(get('pcBoost'),classicSlide?'E-BRAKE':'NITRO '+Math.round(cap*100))
     bar(get('revArc'),rpm/red)
     bar(get('boostArc'),cap)
     hud.classList.toggle('atLimit',rpm>red*.94)
     hud.classList.toggle('calm',quiet)
-    get('shiftKey').hidden=!controller&&classicSlide
-    if(get('lockKey').hidden!==!!race.trial)get('lockKey').hidden=!!race.trial
-    txt(get('lockKey').lastElementChild,wide&&!race.handling?'Auto':'Gas lock')
-    txt(get('spaceKey').lastElementChild,slide||race.handling?'E-brake':'Brake')
-    get('spaceKey').classList.toggle('pressed',(slide||race.handling?p.handbrake:p.brake)>.1)
-    get('lockKey').classList.toggle('pressed',assisted)
   }
   draw.gamepad=on=>{
     controller=on
     toggle(on||media.matches)
-    if(!ready)return
-    const keys=get('keyStrip').querySelectorAll('kbd')
-    const labels=on?['LS / R2','□ / L2','✕','R1']:['WASD','Space','Shift','F']
-    keys.forEach((key,i)=>txt(key,labels[i]))
-    get('pause').dataset.key=on?'Options':'Esc'
-    get('switchView').dataset.key=on?'△':'C'
-    get('rear').dataset.key=on?'L1':'R'
   }
   return draw
 }

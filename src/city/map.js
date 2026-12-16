@@ -294,11 +294,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     const sprint=g.daily
     const a=active.focus()
     const info=active.timer>g.time
-    const line=g.line
-    const flowing=line?.time>.19&&!active.slalom&&!active.score
-    hint.hidden=g.lookBack||!info&&!a&&!flowing
-    hint.classList.toggle('flowing',flowing)
-    hint.classList.toggle('primed',flowing&&line.ready>0)
+    hint.hidden=g.lookBack||!info&&!a
     if(!hint.hidden){
       let message='',label=''
       const arrow=hint.firstElementChild
@@ -311,22 +307,13 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
       if(active.pulse)message=active.pulse+'/10 · '+(g.time-active.pulseAt).toFixed(2)+' s'
       else if(active.slalom)message=`${active.slalom}/9 · ${(g.time-active.slalomAt).toFixed(2)} s`
       else if(info)message=active.status
-      if(flowing){
-        const multiple=(1+.25*line.links).toFixed(2).replace(/0$/,'')
-        arrow.hidden=true
-        label=`${Math.round(line.points)} PTS  ×${multiple}  ·  ${Math.round(Math.abs(p.slip)*57.296)}°`
-        message=line.ready>0?'Tap nitro · Catch the exit':
-          line.reward>g.time?line.surge?'Afterglow · Exit boost':'Switch · +'+(90+line.links*35):
-          line.deadline-g.time<1.2?'Link another turn':'Street line · '+metres(line.distance)
-        hint.style.setProperty('--charge',String(line.ready?line.ready/.87:Math.min(1,(line.deadline-g.time)/1.34)))
-      }
+
       text(hint.lastChild.firstChild,label||message)
       text(hint.lastChild.lastChild,label?message:'')
     }
     if(sprint&&(sprint.target&&sprint.status!=='failed'||g.time-sprint.finishedAt<4)){
       const arrow=hint.firstElementChild,target=sprint.target
       hint.hidden=g.lookBack
-      hint.classList.remove('flowing','primed')
       arrow.hidden=!target||sprint.status==='failed'
       if(!arrow.hidden)alignArrow(arrow,p,target.x,target.z)
       text(hint.lastChild.firstChild,'Daily · '+sprint.route.title)

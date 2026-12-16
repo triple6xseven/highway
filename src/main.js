@@ -10,7 +10,7 @@ import { activateLesson, judgeLesson, startLesson } from './academy.js'
 import { installAcademy } from './academy-ui.js'
 import { placeGuest } from './open-ride.js'
 import { City } from './city/drive.js'
-import { zones,eventById,oceanDepth } from './city/atlas.js'
+import { zones,eventById,oceanDepth,quarter,quarters } from './city/atlas.js'
 import { installCityMap } from './city/map.js'
 import './city/city.css'
 import { loadDriveProfile,selectHandling,handlingFor } from './drive-profile.js'
@@ -256,6 +256,15 @@ const spd=el('speed').querySelector('b')
 const streak=el('flow').querySelector('b')
 const fps=el('fps')
 const pcHud=desktop(el('hud'))
+const driftToggle=document.createElement('button')
+driftToggle.id='cityDriftToggle'
+function driftVisibility(){
+  driftToggle.setAttribute('aria-pressed',String(!saved.hideCityDrift))
+  driftToggle.textContent='City drift score · '+(saved.hideCityDrift?'Off':'On')
+}
+driftToggle.onclick=()=>{saved.hideCityDrift=!saved.hideCityDrift;driftVisibility();save()}
+el('drivePage').append(driftToggle)
+driftVisibility()
 const pollGamepad=installGamepad({
   saved,save,rev:(down,key)=>rev.gamepad(phase==='garage'&&down,key),
   driving:()=>playing()&&!cityMap.visible&&!meet.studio&&!replay.active,
@@ -454,14 +463,12 @@ function sync(){
     'Hold arrows to steer, Gas to accelerate or Brake to slow down. Hold Nitro to boost.'
   const slideHelp=control()==='thumb'?'Drag to steer, up for gas, slightly down to brake, further down for the handbrake.':'Tilt or hold arrows to steer. Hold Gas and tap E-brake to slide.'
   const arcadeHelp=control()==='thumb'?'Hold Nitro to boost. Slide up for gas, down to stop. Drag sideways to steer. Lift to coast.':'Steer with arrows or tilt. Hold Gas to drive, Brake to stop.'
-  text(el('guide'),(slide?slideHelp:wide?arcadeHelp:guide)+(wide?'':' Gas lock holds the throttle until you brake.')+
-    (coarse?'':' WASD or arrows · '+(slide?'Space, N or Shift for handbrake':'Shift or N for nitro · Space to brake')+' · F for '+(wide?'Auto':'gas lock')+' · C for camera · Esc to pause · Enter to race.'))
+  text(el('guide'),(slide?slideHelp:wide?arcadeHelp:guide)+(wide?'':' Gas lock holds the throttle until you brake.'))
   if(prefs!=='classic'){
     text(el('objective'),slide?'Turn in and tap E-brake. Steer against the slide and feed in gas to hold it.':'Slide up to accelerate, down to brake. Release to coast. Gas lock keeps the throttle open until you brake.')
-    text(el('guide'),(control()==='thumb'?'Drag sideways to steer.':'Use the arrows or tilt to steer.')+' Hold E-brake to break rear grip. Use Nitro for extra power.'+
-      (coarse?'':' WASD or arrows · Space for E-brake · Shift or N for nitro · F for gas lock · C for camera · Esc to pause.'))
+    text(el('guide'),(control()==='thumb'?'Drag sideways to steer.':'Use the arrows or tilt to steer.')+' Hold E-brake to break rear grip. Use Nitro for extra power.')
   }
-  if(slide&&analog&&control()==='thumb'&&saved.analog.driftPull)text(el('guide'),'Steer and pull beyond full brake for E-brake. Slide up to release and add gas. '+(coarse?'':'WASD · Space for E-brake · Shift for nitro · C for camera · Esc to pause.'))
+  if(slide&&analog&&control()==='thumb'&&saved.analog.driftPull)text(el('guide'),'Steer and pull beyond full brake for E-brake. Slide up to release and add gas. ')
   if(race.lesson){
     el('driftSummary').hidden=true
     text(el('objective'),'Drift Academy · Tap the circular arrow to retry. Practice leaves your saved drive and records intact.')
@@ -485,7 +492,7 @@ function sync(){
     text(el('home'),match||race.openLAN?'Lobby':'Menu')
     text(el('restart'),'Retry spot')
     el('restart').hidden=!!match
-    text(el('objective'),'Tap the district name'+(coarse?'':' or press M')+' for the map, local scores and your Challenges switch. Go now returns you to a starting point. Brake at rest to reverse.')
+    text(el('objective'),'Tap the district name for the map, local scores and your Challenges switch. Go now returns you to a starting point. Brake at rest to reverse.')
     text(el('thumbGuide').firstElementChild,'↑ Gas')
   }
   const handbrakeOnly=slide&&!analog
@@ -627,7 +634,7 @@ function chooseSummit(city){
   if(city)pause()
   const modal=document.createElement('dialog')
   modal.id='summits'
-  modal.innerHTML='<header><b>CANYON PASS</b><button aria-label="Close">×</button></header><small>'+ (city?'Climb · Summit turn · Return to city':'Downhill · Solo practice')+'</small><div></div>'
+  modal.innerHTML='<header><b>CANYON PASS</b><button aria-label="Close">×</button></header><small>'+ (city?'Climb · Summit turn · Return to city':'Downhill · '+(saved.quickMode==='solo'?'Solo practice':saved.quickMode==='lan'?'LAN':'Global online'))+'</small><div></div>'
   modal.querySelector('button').onclick=()=>modal.close()
   for(const [index,[name,angles]] of passes.entries()){
     const button=document.createElement('button')
@@ -639,7 +646,8 @@ function chooseSummit(city){
       modal.close()
       modal.remove()
       mountain.descent()
-      begin({slide:true,route:{event:'practice',direction:city?-1:1,quick:true,pass:index}})
+      if(!city){saved.mountainPass=index;save();quickDrive(-4);return}
+      begin({slide:true,route:{event:'practice',direction:-1,quick:true,pass:index}})
       notify(name+(city?' · Uphill':' · Downhill'),2100)
     }
     modal.querySelector('div').append(button)
@@ -702,7 +710,7 @@ function quickDrive(mode){
   else if(mode===-5)beginCity()
   else if(mode===-4){
     mountain.descent()
-    begin({slide:true,route:{event:'practice',direction:1,quick:true}})
+    begin({slide:true,route:{event:'practice',direction:1,quick:true,pass:saved.mountainPass}})
   }
   else begin({wide:true})
   if(lan&&navigator.onLine)notify('Network unavailable · Driving solo')
@@ -739,7 +747,7 @@ function begin({slide=false,match=null,wide=false,ghostRun=false,open=null,start
   const rules=open?{...open.rules,seat:open.host?0:1}:ghostRun?{seat:0,traffic:false}:match?{...match.rules,seat:match.seat??(match.host?0:1)}:null
   if(wide&&rules&&!ghostRun)rules.plaza=true
   race=wide?new Arcade(seed,saved.variant,rules):slide?new Drift(seed,saved.variant):new Race(seed,saved.variant,rules)
-  selectPass(route?.pass??0)
+  selectPass(route?.pass??open?.rules.pass??match?.rules.pass??0)
   if(match?.mountain)match.setup(race)
   else if(!route)race.match=match
   if(open)race.openLAN=open
@@ -982,7 +990,7 @@ click('start',()=>begin())
 click('drift',()=>quickDrive(-1))
 click('explore',lessonsMenu)
 click('tougeEvents',()=>{mountain.descent();passMenu()})
-click('downhill',()=>saved.quickMode==='solo'?chooseSummit(false):quickDrive(-4))
+click('downhill',()=>chooseSummit(false))
 click('arcade',()=>quickDrive(-2))
 gasLock(el('autoDrive'),()=>assisted,toggleAssist)
 click('continueRun',continueRun)
@@ -1379,11 +1387,22 @@ function hud(){
     text(el('rank'),match?.tandem?(match.lead?'Lead':'Chase'):timed?race.hits:Math.floor(p.s%race.course.length*100/race.course.length)+'%')
     if(match?.tandem)text(el('distance'),number(match.team.score))
   }
-  text(spd,countdown?0:Math.round(p.v*3.6))
+  text(spd,countdown?0:Math.round((p.reverseSpeed||p.v)*3.6))
   const trafficChain=race.city&&race.trafficFlow.combo
-  const hideFlow=trafficChain?false:match?.tandem?!match.team.chain:slide?false:wide?!race.combo:!combo
+  const streetSlide=!!(race.city&&!saved.hideCityDrift&&race.events?.enabled&&!race.lookBack&&race.line.time>.19&&!race.events.slalom&&!race.events.score)
+  if(race.city){
+    const gauge=el('angleMeter')
+    if(gauge.hidden===streetSlide)gauge.hidden=!streetSlide
+    text(el('flow').firstElementChild,streetSlide?'Drift':'Flow')
+    if(streetSlide){
+      text(streak,'×'+(1+.25*race.line.links)+'  +'+number(Math.round(race.line.points)))
+      text(gauge.firstElementChild,Math.round(Math.abs(p.slip)*180/Math.PI)+'°')
+      gauge.querySelector('em').style.left=(50+Math.max(-48,Math.min(48,64*p.slip)))+'%'
+    }
+  }
+  const hideFlow=streetSlide||trafficChain?false:match?.tandem?!match.team.chain:slide?false:wide?!race.combo:!combo
   if(el('flow').hidden!==hideFlow)el('flow').hidden=hideFlow
-  el('flow').classList.toggle('live',trafficChain?true:match?.tandem?match.team.streak>0:slide&&race.drifting)
+  el('flow').classList.toggle('live',streetSlide||trafficChain?true:match?.tandem?match.team.streak>0:slide&&race.drifting)
   if(slide){
     if(match?.tandem){
       const team=match.team
@@ -1404,12 +1423,12 @@ function hud(){
   el('pass').hidden=race.time>=splashUntil||saved.smooth
   if(race.city){
     const chain=race.trafficFlow.combo
-    if(chain){
+    if(chain&&!streetSlide){
       text(streak,'TRAFFIC ×'+chain)
       el('flow').style.setProperty('--comboTime',Math.max(0,race.trafficFlow.until-race.trafficFlow.clock)/6.5)
     }
     cityMap.update(race)
-    text(el('cityStop').firstElementChild,zones[race.district].name)
+    text(el('cityStop').firstElementChild,quarters[quarter(p.x,p.z)]??zones[race.district].name)
     if(match)text(el('rival').querySelector('b'),Number.isFinite(match.gap)?distance(match.gap):'…')
     hint.hidden=true
     return
