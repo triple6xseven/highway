@@ -316,4 +316,4 @@ Tap the floating note during a drive to open the full station list and select a 
 
 The station picker has a **Music** slider from 0 to 200% for quick adjustments during a drive. It shares the setting with **Settings → Sound** and leaves effects levels independent.
 
-With touch buttons, hold Gas and slide the same finger to E-brake or Nitro, then back to Gas. Nitro also applies throttle while held.
+With touch buttons, hold Gas and slide the same finger to Brake, E-brake or Nitro, then back to Gas. Nitro also applies throttle while held.

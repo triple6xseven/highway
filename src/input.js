@@ -111,7 +111,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   // Retain a complete tap that fell between two input samples. A cancel,
   // pause or lost capture must never create a new command.
   const taps=new Map()
-  const slidePedals=new Set(['gas','nitro','handbrake'])
+  const slidePedals=new Set(['gas','brake','nitro','handbrake'])
   function release(id,completed){
     const key=held.get(id)
     if(!key)return
