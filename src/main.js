@@ -1516,7 +1516,8 @@ const recordRide=installRideLog(el('rideLogToggle'),el('rideLogCopy'),el('rideLo
   return [phase,city?(quarters[quarter(p.x,p.z)]??zones[race.district]?.name):race.course?'Downhill':'Highway',
     city?Math.round(p.x):null,Math.round(city?p.z:p.s)||0,city?Math.round(100*oceanDepth(p.x,p.z)):0,
     Math.round(3.6*p.v)||0,Math.round(room.ping)||0,report?.geometries??0,report?.textures??0,
-    report?.cityResident??0,report?.draws??0,Number(lost),heap?Math.round(heap/1048576):null]
+    report?.cityResident??0,report?.draws??0,Number(lost),heap?Math.round(heap/1048576):null,
+    report?.loadLevel,report?.targetFps,...(report?.resolution??[0,0])]
 })
 
 function animate(now){
@@ -1547,7 +1548,9 @@ function animate(now){
     // animation callback, including frames that do not submit GPU work.
     const before=performance.now(),ticks=clock.ticks
     run(delta)
-    stats.simulation(performance.now()-before,clock.ticks-ticks)
+    const simMs=performance.now()-before
+    stats.simulation(simMs,clock.ticks-ticks)
+    recordRide(now,simMs)
     if(playing()&&!pacer.due(now,world.target)&&!dirtyFrame)return
   }
   const resized=world.adapt(playing()?Math.min(.15,idleTime):dt,playing())
@@ -1563,7 +1566,9 @@ function animate(now){
   world.draw(race,menu,saved.view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard,meet.studio,rev.car)
   if(timed)stats.gpu.end()
   if(playing()){
-    stats.record(now,performance.now()-submit)
+    const submitMs=performance.now()-submit
+    stats.record(now,submitMs)
+    recordRide(now,0,submitMs)
     if(!driveStats.hidden)stats.overlay(now,driveStats,world,race.player,room.ping)
     hud()
     if(!race.city)world.markers(label)

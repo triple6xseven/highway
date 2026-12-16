@@ -1,6 +1,7 @@
 export function installRideLog(button,copy,status,read){
   const capacity=64, rows=new Array(capacity)
   let active=false, copying=false, start=0, last=0, sampleAt=0, count=0
+  let rendered=0,maxSim=0,maxDraw=0
   let frames=0,worst=0,long=0,totalLong=0,peak=0
   function state(message){
     button.setAttribute('aria-pressed',String(active))
@@ -17,13 +18,15 @@ export function installRideLog(button,copy,status,read){
     if(copying)return
     if(active){stop('Recording discarded.');return}
     active=true
+    rendered=maxSim=maxDraw=0
     start=performance.now()
     last=sampleAt=0
     count=frames=worst=long=totalLong=peak=0
     state('Recording on this device. Return here to copy.')
   }
   function sample(now){
-    rows[count++%capacity]=[Math.round((now-start)/1000),frames,Math.round(worst),long,...read()]
+    rows[count++%capacity]=[Math.round((now-start)/1000),frames,Math.round(worst),long,...read(),rendered,Math.round(maxSim),Math.round(maxDraw)]
+    rendered=maxSim=maxDraw=0
     frames=worst=long=0
     sampleAt=now
   }
@@ -32,9 +35,9 @@ export function installRideLog(button,copy,status,read){
     const now=performance.now()
     sample(now)
     const recent=Array.from({length:Math.min(count,capacity)},(_,i)=>rows[(Math.max(0,count-capacity)+i)%capacity])
-    const log='Highway ride log v1\n'+JSON.stringify({
+    const log='Highway ride log v2\n'+JSON.stringify({
       seconds:Math.round((now-start)/1000),samples:count,longFrames50ms:totalLong,peakFrameMs:Math.round(peak),
-      columns:'s,frames,maxMs,long50,phase,area,x,z,water%,kmh,ping,geometries,textures,blocks,draws,contextLost,jsHeapMiB',
+      columns:'s,frames,maxMs,long50,phase,area,x,z,water%,kmh,ping,geometries,textures,blocks,draws,contextLost,jsHeapMiB,level,target,width,height,rendered,simMaxMs,submitMaxMs',
       recent
     })
     copying=true
@@ -50,7 +53,17 @@ export function installRideLog(button,copy,status,read){
   })
   addEventListener('pagehide',()=>stop('Recording off.'))
   document.addEventListener('visibilitychange',()=>{last=0})
-  return now=>{
+  return (now,sim,draw)=>{
+    if(sim!==undefined){
+      if(active&&!copying){
+        maxSim=Math.max(maxSim,sim)
+        if(draw!==undefined){
+          rendered++
+          maxDraw=Math.max(maxDraw,draw)
+        }
+      }
+      return
+    }
     if(!active||copying||document.hidden)return
     if(last){
       const dt=now-last

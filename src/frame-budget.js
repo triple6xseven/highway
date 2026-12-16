@@ -11,8 +11,19 @@ export class FrameBudget {
   rest(){
     this.elapsed=this.frames=this.slow=this.fast=0
     this.cooldown=1.5
+    this.pressure=0
   }
   sample(dt){
+    // Detect sustained sub-22 FPS even during the post-resume cooldown.
+    // Cap each contribution so a single long callback cannot trigger a resize.
+    if(this.level<4){
+      this.pressure=dt>.045?this.pressure+Math.min(dt,.08):Math.max(0,this.pressure-2*dt)
+      if(this.pressure>=1.15){
+        this.level=Math.min(4,this.level+2)
+        this.rest()
+        return true
+      }
+    }
     if(this.cooldown>0){this.cooldown-=dt;return false}
     this.elapsed+=dt
     this.frames++

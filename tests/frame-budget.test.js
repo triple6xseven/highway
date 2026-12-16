@@ -49,3 +49,12 @@ test('sustained load drops to a bounded budget, recovery is gradual',()=>{
   b.reset()
   assert.equal(b.level,0)
 })
+
+test('sustained severe stalls after resume bypass the normal cooldown',()=>{
+  const b=new FrameBudget()
+  b.rest()
+  assert.equal(stream(b,15,1),0)
+  assert.equal(stream(b,15,.3),1)
+  assert.equal(b.level,2)
+  assert.equal(stream(b,60,4),0)
+})
