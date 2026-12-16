@@ -101,7 +101,7 @@ let flow=0, combo=0, sincePass=100, last=0, idleTime=0, frames=0, elapsed=0
 let recordAtStart=0, nextSave=0, alone=false
 import {installStreams} from './streams.js'
 const radio=new Radio()
-const streams=installStreams({saved,radio,save,sync,notify,firstLaunch})
+const streams=installStreams({saved,radio,save,sync,notify})
 const channelLabels={music:'Music',engine:'Engine',tyres:'Tyres',wind:'Wind & water',boost:'Nitro',impacts:'Hits & landings',signals:'Chimes',horn:'Horn'}
 saved.levels=Object.fromEntries(Object.keys(channelLabels).map(id=>{
   const n=saved.levels?.[id]
@@ -1550,7 +1550,7 @@ function animate(now){
   if(radio.audition){
     if(now>=listenUntil||el('soundPage').hidden||!radio.music)radio.listen(false)
     else radio.sequence(radio.ctx.currentTime)
-  }
+  }else if(radio.menuMusic&&radio.ctx?.state==='running')radio.sequence(radio.ctx.currentTime)
   if(now>=audioCheck){
     audioCheck=now+200
     const wantsAudio=playing()||phase==='garage'||replay.active

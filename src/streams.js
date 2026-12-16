@@ -13,8 +13,8 @@ const external={
 const ids=['',...Object.keys(stations)]
 const stationName=id=>id==='plaza'?stations[id]:(external[id]?.name||'Nightride FM')+' · '+stations[id]
 
-export function installStreams({saved,radio,save,sync,notify,firstLaunch}){
-  if(!ids.includes(saved.station))saved.station=firstLaunch?'chillsynth':''
+export function installStreams({saved,radio,save,sync,notify}){
+  if(!ids.includes(saved.station))saved.station='chillsynth'
   const panel=document.getElementById('stations')
   const key=document.getElementById('tune')
   const gesture=document.getElementById('radioGesture')
@@ -171,7 +171,7 @@ export function installStreams({saved,radio,save,sync,notify,firstLaunch}){
     if(nextPhase==='menu'&&phase!=='menu')failed=''
     phase=nextPhase
     const id=saved.station,enabled=saved.music&&!saved.muted
-    const fallback=id&&(failed===id||navigator.onLine===false)
+    const fallback=!!id&&(failed===id||navigator.onLine===false)
     if(phase!=='settings'&&phase!=='pause')preview=false
     const wantsRadio=enabled&&id&&!fallback&&!document.hidden
     const play=wantsRadio&&(!ios||activated)&&(phase==='menu'||phase==='drive'||preview||keepPlaying)
@@ -195,7 +195,9 @@ export function installStreams({saved,radio,save,sync,notify,firstLaunch}){
       metadata=null
     }
     radio.setTrack(fallback?'classic':saved.track)
-    radio.set(enabled&&(!id||!!fallback),!saved.muted&&saved.effects)
+    const local=enabled&&(!id||fallback)
+    radio.set(local,!saved.muted&&saved.effects)
+    radio.setMenuMusic(local&&phase==='menu')
   }
   function select(id){
     radio.listen(false)

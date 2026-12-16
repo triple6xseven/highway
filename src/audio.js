@@ -229,6 +229,7 @@ export class Radio {
   music = true
   sfx = true
   driving = false
+  menuMusic = false
   step = 0
   next = 0
   updateAt = 0
@@ -283,6 +284,12 @@ export class Radio {
     this.mix()
   }
 
+  setMenuMusic(active){
+    if(this.menuMusic===active)return
+    this.menuMusic=active
+    this.mix()
+  }
+
   setTrack(track, restart=false) {
     if (track !== 'afterglow') track = 'classic'
     if (track === this.track && !restart) return
@@ -310,7 +317,7 @@ export class Radio {
     for(const [name,bus] of Object.entries(this.g.buses)){
       bus.gain.setTargetAtTime((this.volumes[name]??100)/100,t,.024)
     }
-    this.g.radio.gain.setTargetAtTime(this.music && (this.driving || this.audition) ? .85*(this.volumes.music??100)/100 : 0, t, 0.06)
+    this.g.radio.gain.setTargetAtTime(this.music && (this.driving || this.audition || this.menuMusic) ? .85*(this.volumes.music??100)/100 : 0, t, 0.06)
     this.g.effects.gain.setTargetAtTime(this.sfx ? 1 : 0, t, 0.025)
     this.g.motor.gain.setTargetAtTime(this.driving ? 1 : 0, t, 0.06)
     this.g.engineGate.gain.setTargetAtTime(this.driving || this.previewing ? 1 : 0, t, .026)
