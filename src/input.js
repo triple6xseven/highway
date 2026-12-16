@@ -130,7 +130,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     for(const button of buttons)if(button.id===action||button.id===previous)
       button.classList.toggle('active',down(button.id))
     for(const button of buttons)if(button.id==='gas')
-      button.classList.toggle('active',down('gas')||down('nitro')&&!down('brake'))
+      button.classList.toggle('active',down('gas')||touchNitro()&&!down('brake'))
   }
   function pressure(action){
     let level=0
@@ -138,6 +138,10 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     return level
   }
   function down(action){return pressure(action)>0}
+  function touchNitro(){
+    for(const [id,key] of held)if(typeof id==='number'&&key.action==='nitro')return true
+    return !!drag?.burn
+  }
   function clear(){
     held.clear()
     taps.clear()
@@ -158,7 +162,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     }
     button.onpointermove=e=>{
       let key=held.get(e.pointerId)
-      if(key&&slidePedals.has(key.action)&&e.pointerType!=='mouse'){
+      if(key&&slidePedals.has(key.action)&&(e.pointerType==='touch'||e.pointerType==='pen')){
         const next=document.elementFromPoint(e.clientX,e.clientY)?.closest('button')
         if(next&&next.id!==key.action&&slidePedals.has(next.id)){
           press(e.pointerId,next.id,e.clientY)
@@ -280,7 +284,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
       axes.brake=Math.max(braking,-pedal)
       axes.handbrake=Math.max(Number(handbrake),pressure('handbrake'),drag?.handbrake??0)
       axes.nitro=!axes.brake&&(!!drag?.burn||!!drag?.nitro||nitro||down('nitro'))
-      axes.throttle=Math.max(pressure('gas'),pedal,gas,tapGas,Number(axes.nitro))
+      axes.throttle=Math.max(pressure('gas'),pedal,gas,tapGas,Number(axes.nitro&&touchNitro()))
       if(rim){
         rim.feedback=axes.throttle-axes.brake
         rim.boosting=axes.nitro
@@ -299,7 +303,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
       state.steer=manual||padSteer||(rim?.steer??drag?.steer??filtered)
       state.nitro=down('handbrake')||!!drag?.burn||nitro||down('nitro')||(saved.analog.driftPull&&up<=-32)
       state.brake=tapBrake>0||brake>.15||down('brake')||(up< -12&&!state.nitro)
-      state.boost=tapGas>0||gas>.15||down('gas')||up>=14||!state.brake&&(nitro||down('nitro')||!!drag?.burn)
+      state.boost=tapGas>0||gas>.15||down('gas')||up>=14||!state.brake&&touchNitro()
       return state
     }
     const steer=arcade()?drag?.steer:target!=null?thumbSteer(target,getPlayer()):null
