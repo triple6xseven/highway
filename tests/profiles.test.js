@@ -8,12 +8,12 @@ import {
 const preset = name => ({version:TUNING_VERSION, preset:name})
 const roundTrip = data => JSON.parse(JSON.stringify(data))
 
-test('registry order, units and immutable mechanical data agree across all seven cars', () => {
+test('registry order, units and immutable mechanical data agree across all seventeen cars', () => {
   assert.ok(Number.isInteger(PROFILE_VERSION) && PROFILE_VERSION > 0)
-  assert.deepEqual(profiles.map(car=>car.name), ['Veloce','Kaido','Riot','Orbit','Vesper','Aurelia','Ione'])
+  assert.deepEqual(profiles.map(car=>car.name), ["Veloce","Kaido","Riot","Orbit","Vesper","Aurelia","Ione","Solstice","Mistral","Nocturne","Xiphos","Sable","Koi","Caldera","Alcyon","Cassette","Seraph"])
   for (const [i,car] of profiles.entries()) {
     assert.equal(getSetup(i),car)
-    assert.equal(car.drive, (i===3||i===6) ? 'AWD' : 'RWD')
+    assert.equal(car.drive, [3,6,8,11,14].includes(i) ? 'AWD' : 'RWD')
     assert.ok(car.drive==='AWD' ? car.driveFront>0 && car.driveFront<1 : car.driveFront===0)
     assert.ok(car.mass>1000 && car.frontWeight>.4 && car.frontWeight<.6)
     assert.ok(car.wheelbase>2 && car.wheelbase<3 && car.cgHeight<car.track/2)
@@ -112,5 +112,5 @@ test('unknown versions, forged profiles, malformed offsets and unknown keys neve
       assert.equal(tuneCustom(valid,{[key]:bad}),null)
     }
   }
-  for(const variant of [-1,1.5,'1',NaN,10,'toString']) assert.equal(getSetup(variant),profiles[0])
+  for(const variant of [-1,1.5,'1',NaN,profiles.length,'toString']) assert.equal(getSetup(variant),profiles[0])
 })

@@ -1,3 +1,4 @@
+import {familyOf} from './collection.js'
 import { stepWeather } from './conditions.js'
 import { driveCourse } from './physics/session.js'
 import { railContact,settleImpact } from './physics/collision.js'
@@ -189,7 +190,7 @@ export class Drift {
     const traction=stepWeather(this)
     if(this.handling)driveCourse(this,dt,input)
     else {
-      const setup = setups[p.variant] || setups[0]
+      const setup = setups[familyOf(p.variant)] || setups[0]
       const accel = drive(p, setup, input, dt, traction)
       turn(p, this.curvature, setup, dt, accel, traction)
     }

@@ -1,3 +1,4 @@
+import {collection,familyOf} from './collection.js'
 import {ocean} from './city/ocean.js'
 import { lampAnchor, optics } from './illumination.js'
 import {fadeBatch,put,flush} from './visibility.js'
@@ -998,7 +999,175 @@ function coupe(gt) {
 
 // Local axle along X. Rotate the spinning assembly separately from the
 // suspended body so tyre contact stays fixed under roll and dive.
+// Each edition uses its own greenhouse stations, shoulder section,
+// rear light signature and functional aero or cargo surfaces.
+function atelier(id){
+  const {belt:h,height:H,a,b,c,accent}=collection[id]
+  const p=new Panels(),inlay=trim(accent,.31)
+  const square=[1,5,6].includes(id),race=id===3||id===9
+  const shoulderAt=z=>{
+    const over=Math.max(0,Math.abs(z)-1.44)/.74
+    const fender=Math.max(0,1-((Math.abs(z)-1.38)/.74)**2)
+    const w=(square?.987:.93)+fender*(square?.04:race?.135:.091)-over**2*(square?.043:.093)
+    const y=h+fender*(race?.09:.042)-(z<0?over**2*(square?.084:race||id===8?.29:.17):0)
+    return [w,y]
+  }
+  const cuts=[-2.18,-2.14,-2.03,-1.89,-.95,-.74,-.45,0,.43,.69,.94,1.87,2,2.13,2.18]
+  for(const hub of [-1.38,1.38]){
+    for(let i=0;i<=18;i++)cuts.push(hub-.384*Math.cos(i*Math.PI/18))
+    cuts.push(hub-.395,hub+.395)
+  }
+  cuts.sort((x,y)=>x-y)
+  const width=race?.514:square?.728:id===2?.62:.677
+  const start=a-(square?.63:.94)
+  for(const s of signs){
+    const skin=cuts.map(z=>{
+      const [w,y]=shoulderAt(z)
+      const dz=Math.abs(Math.abs(z)-1.38),cut=dz<.38401
+      const arch=cut?.343+Math.sqrt(Math.max(0,.384**2-dz*dz)):.167
+      const lip=cut?w+.018:w-.037,high=Math.max(arch+.057,y)
+      const pt=(x,v)=>[s*x,v,z]
+      return [pt(0,y),pt(.58,y-.007),pt(w-.129,high-.014),pt(w-.044,high-.038),
+        pt(w,high-.064),pt(w+.004,Math.max(arch+.021,high-.123)),
+        pt(lip,arch+.018),pt(lip-.003,arch),pt(.746,arch),pt(.746,.14)]
+    })
+    p.sweep(skin,[paint(1.02),paint(.96),paint(1.12,.65),paint(.98),paint(.89),
+      paint(.64),square?carbon:paint(.92),black,carbon])
+    const roof=id===0?[[start,h],[a-.13,H],[a,H-.012]]:
+      [[start,shoulderAt(start)[1]-.015],[a-.14,H-.063],[a,H],[b,H-.009],
+        [b+.32*(c-b),H-(H-h)*.16],[c,shoulderAt(c)[1]-.009]]
+    const cap=roof.map(([z,y],i)=>{
+      const w=i===0||i===roof.length-1&&id!==0?.787:width
+      const base=shoulderAt(z)[1]-.027
+      return [[0,y,z],[s*w*.84,y-.016,z],[s*w,y-.045,z],[s*(w+.014),y-.07,z],
+        [s*.822,base+.03,z],[s*.841,base,z]]
+    })
+    for(let j=1;j<cap.length;j++){
+      const top=j===3||j===4?([3,7,9].includes(id)?glass:paint(1.03)):glass
+      const post=j===1||j===5
+      p.sweep([cap[j-1],cap[j]],[top,top,carbon,post?paint(.77):glass,steel])
+    }
+    // The window surround follows the sill instead of floating above it.
+    p.sweep(cap.map(row=>{
+      const z=row[0][2],y=shoulderAt(z)[1]
+      return [[s*.835,y+.014,z],[s*.852,y+.009,z],[s*.868,y-.021,z]]
+    }),[id===2||id===4?silver:carbon,paint(.71)])
+    if(id===0){
+      p.box(black,s*.392,h+.025,.085,.57,.084,.88)
+      p.box(carbon,s*.399,h+.129,.431,.41,.26,.161)
+      p.box(inlay,s*.399,h+.244,.439,.31,.053,.17)
+      const cowl=[[.49,.31],[.59,.37],[.79,.325],[1.45,.111],[1.87,.018]].map(([z,t])=>
+        [[s*.13,h,z],[s*.31,h+t,z],[s*.49,h+t,z],[s*.69,h,z]])
+      p.sweep(cowl,[paint(.81),paint(1.14),paint(.9)])
+    }
+    if([1,4,7].includes(id)){
+      p.box(carbon,s*.797,h+.148,.29,.068,.35,.068)
+      p.box(steel,s*.98,h-.142,.706,.027,.032,.17)
+      if(id===7)p.box(inlay,s*.56,H+.008,.51,.035,.036,1.73)
+    }
+    aeroMirror(p,s,h+.04,start+.34)
+    p.box(carbon,s*.931,.144,0,.112,.082,1.96)
+    p.box(inlay,s*.989,.176,0,.012,.014,1.89)
+    const side=(mat,...pts)=>p.quad(mat,...pts.map(([z,y,d])=>[s*(shoulderAt(z)[0]+d),y,z]))
+    if(race||id===8){
+      side(black,[.06,.256,.022],[.966,.242,.039],[.916,h-.091,.022],[.622,h-.164,.017])
+      side(inlay,[-.54,.211,.022],[.16,.247,.037],[.846,h-.113,.048],[.654,h-.15,.032])
+      for(let j=0;j<3;j++)side(carbon,[-1.63+j*.133,.71,.036],[-1.56+j*.133,.71,.036],
+        [-1.48+j*.133,.774,.025],[-1.56+j*.133,.774,.025])
+    }else{
+      for(const z of [-.76,.49])side(black,[z,.204,.004],[z+.008,.204,.004],[z+.11,h-.069,.007],[z+.102,h-.069,.007])
+      p.box(silver,s*(shoulderAt(.43)[0]+.012),h-.128,.43,.022,.021,.162)
+      if(square)side(carbon,[-.96,.29,.033],[.96,.29,.033],[.96,.347,.033],[-.96,.347,.033])
+    }
+    // Rolled corners around the grille, rear bumper and central diffuser.
+    for(const dir of signs){
+      const rear=dir>0,z=dir*2.18,[w,y]=shoulderAt(z)
+      const rows=[0,.35,.74,.91,.97,1].map(t=>{
+        const pt=(height,offset)=>[s*w*t,height,z+dir*offset*(1-t**9)]
+        return [pt(y-.014*t,0),pt(y-.052,.039),pt(y-.198,.041),
+          pt(.301,.05),pt(.243,.019),pt(.141,.042),pt(.139,-.132)]
+      })
+      p.sweep(rows,[paint(1),carbon,paint(.76),paint(.97),black,carbon])
+      const end=skin[rear?skin.length-1:0]
+      const edge=rows.at(-1)
+      p.sweep([[end[0],end[1],end[2],end[3],end[4]],
+        [rows[0][0],rows[1][0],rows[2][0],rows[3][0],edge[0]]],
+        [paint(1),paint(.99),paint(.95),paint(.88)])
+      p.sweep([[end[4],end[5],end[6],end[7],end[8]],
+        [edge[0],edge[2],edge[3],edge[5],edge[6]]],[paint(.76),paint(.62),carbon,black])
+      for(let j=0;j<3;j++){
+        const span=rear?.44:.336
+        p.box(black,s*span*.5,.319+j*.034,dir*2.235,span,.019,.016)
+      }
+      p.box(inlay,s*.47,.258,dir*2.218,.812,.014,.017)
+      if(!rear){
+        if(id===8){
+          p.box(paint(.93),s*.61,.648,-1.866,.365,.124,.224)
+          p.box(lamp,s*.61,.648,-1.984,.31,.073,.015)
+        }else p.box(lamp,s*.646,y-.111,-2.224,.353,square?.08:.027,.017)
+        for(let i=0;i<3;i++)p.box(steel,s*.218,.313+i*.036,-2.233,.427,.013,.012)
+      }
+    }
+    const y=h-.113
+    if([0,2,5].includes(id)){
+      for(const x of [.538,.749])lens(p,s*x,y,[[.104,2.218],[.095,2.247],[.071,2.256],[.053,2.249],[0,2.251]],[steel,red,filament,red],16)
+    }else if([1,6,9].includes(id)){
+      for(let j=0;j<3;j++)p.box(red,s*(.554+.11*j),y,2.233,.057,.151,.031)
+    }else{
+      p.box(red,s*.434,y,2.231,.864,.041,.016)
+      p.box(filament,s*.694,y-.051,2.236,.343,.018,.014)
+    }
+    lens(p,s*.69,.211,[[.085,2.162],[.079,2.287],[.067,2.293],[.059,2.285],[0,2.278]],[steel,silver,carbon,black],16)
+    for(let j=0;j<3;j++)p.box(carbon,s*(.135+j*.143),.136,2.09,.027,.115,.39)
+    if(id===3||id===5||id===9){
+      const top=id===5?1.09:id===9?1.24:1.04
+      p.box(carbon,s*.56,(top+h)/2,1.955,.038,top-h,.145)
+      p.box(id===5?paint(.99):carbon,s*.496,top,1.976,.992,.048,.29)
+      p.box(inlay,s*.972,top,1.987,.027,.16,.381)
+    }
+    if(id===3){
+      p.quad(paint(.97),[s*.739,h,.56],[s*.74,1.084,1.77],[s*.74,1.14,2.16],[s*.739,h,2.16])
+    }
+    if(id===6){
+      p.box(paint(.79),s*.437,h+.081,2.088,.874,.214,.067)
+      p.box(carbon,s*.419,h+.013,1.38,.838,.04,1.34)
+      p.box(paint(.91),s*.882,h+.096,1.384,.127,.218,1.48)
+      for(let j=0;j<4;j++)p.box(steel,s*(.11+j*.19),h+.041,1.38,.031,.018,1.31)
+      p.box(steel,s*.76,h+.23,.824,.064,.47,.057)
+      p.box(steel,s*.38,h+.449,.824,.76,.048,.056)
+    }
+    if(id===4||id===7){
+      side(steel,[-.84,.202,.036],[.88,.202,.044],[.87,.226,.044],[-.83,.21,.036])
+      side(black,[.184,.207,.039],[.192,.207,.039],[.309,h-.064,.016],[.3,h-.064,.016])
+    }
+    if(id===1||id===5){
+      for(const z of [-1.38,1.38]){
+        const arch=Array.from({length:17},(_,j)=>{
+          const u=j*Math.PI/16,v=z+.394*Math.cos(u)
+          const [w]=shoulderAt(v)
+          return [[s*(w+.014),.336+.392*Math.sin(u),v],
+            [s*(w+.041),.345+.403*Math.sin(u),v],
+            [s*(w+.019),.351+.436*Math.sin(u),v]]
+        })
+        p.sweep(arch,[carbon,id===5?paint(.96):black])
+      }
+    }
+    if(id===1||id===7)p.box(carbon,s*.403,H-.018,b+.175,.806,.055,.34)
+    if(id===1)for(const x of [.121,.36])lens(p,s*x,.554,[ [ .108,-2.24],[.101,-2.304],[0,-2.31] ],[black,lamp],12)
+    if(id===2)for(let j=0;j<4;j++)p.box(inlay,s*.977,.524,-.937+j*.055,.053,.164,.014)
+    if(id===8||id===9)for(let j=0;j<6;j++){
+      const t=(j+1)/7
+      p.box(carbon,s*.282,lerp(H-(H-h)*.16,h,t)+.028,lerp(b+.32*(c-b),c,t),.564,.027,.087)
+    }
+  }
+  p.box(black,0,.144,0,1.511,.045,4.27)
+  plate(p,.391,2.244)
+  badge(p,h-.215,2.251)
+  return p.geometry()
+}
+
 function wheel(shape) {
+  shape=familyOf(shape)
   const p = new Panels()
   const at = (angle,r,x) => [x,r*Math.sin(angle),r*Math.cos(angle)]
   const ring = []
@@ -1274,7 +1443,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
   const rival = detail === 'rival'
   const shape = Math.abs(Math.trunc(variant) % (hero?optics.length:3)) || 0
   const key = hero ? 'hero'+shape : rival ? 'rival' : 'traffic'+shape
-  const geometry = shared(key,hero ? (shape>=5 ? ()=>coachbuilt(shape===6) : shape>=3 ? ()=>concept(shape===3) : shape ? ()=>coupe(shape===1) : heroCar) : ()=>distantCar(rival,shape))
+  const geometry = shared(key,hero ? (shape>=7 ? ()=>atelier(shape-7) : shape>=5 ? ()=>coachbuilt(shape===6) : shape>=3 ? ()=>concept(shape===3) : shape ? ()=>coupe(shape===1) : heroCar) : ()=>distantCar(rival,shape))
   const material = bodyMaterial(color,sky)
   const suspension = new THREE.Group()
   suspension.position.y=.347
@@ -1290,7 +1459,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
   if(hero) {
     const outlets=[[[.587,.213,2.28],[.737,.213,2.28]],[[.716,.222,2.29]],
       [[.562,.221,2.28],[.731,.221,2.28]],[[.575,.214,2.29],[.726,.214,2.29]],
-      [[.467,.214,2.29],[.618,.214,2.29]],[[.59,.214,2.299]],[[.59,.214,2.299]]][shape]
+      [[.467,.214,2.29],[.618,.214,2.29]],[[.59,.214,2.299]],[[.59,.214,2.299]]][shape]??[[.69,.211,2.292]]
     car.userData.exhaust=signs.flatMap(s=>outlets.map(([x,y,z])=>[s*x,y,z]))
     const {paintColor,rimColor,stripe}=material.uniforms
     car.userData.customize=(hex,stripes=false,rims=0xa6b6bf)=>{
@@ -1304,7 +1473,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
     mesh.add(glow)
     for (const z of [-1.38,1.38]) {
       for(const s of signs) {
-        const rim = new THREE.Mesh(shared('wheel'+shape,()=>wheel(shape)),material)
+        const rim = new THREE.Mesh(shared('wheel'+familyOf(shape),()=>wheel(shape)),material)
         rim.scale.x = s*(z<0 ? .922 : 1.068)
         rim.position.set(s*(z<0 ? .849 : .87),.339,z)
         rim.rotation.order='YXZ'

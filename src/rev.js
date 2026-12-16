@@ -1,3 +1,4 @@
+import {familyOf} from './collection.js'
 import {profiles} from './physics/profiles.js'
 import {torqueFraction} from './physics/drivetrain.js'
 import {voiceFor} from './powertrain-sound.js'
@@ -88,7 +89,7 @@ export function installRev(saved,radio){
     car.boost+=(load-was)*(1-Math.exp(-dt*30))
     const speed=(car.rpm-idle)/(redline-idle)
     const drive=torque*torqueFraction(curve,car.rpm)
-    const inertia=[.43,.37,.61,.58,.29,.64,.34][car.variant]
+    const inertia=[.43,.37,.61,.58,.29,.64,.34][familyOf(car.variant)]
     const drag=(.1+.65*speed)*spec.engineBrake
     const impulse=(drive*car.boost-drag)/inertia*30/Math.PI
     car.rpm=Math.max(idle,Math.min(redline,car.rpm+dt*impulse))

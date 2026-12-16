@@ -1,3 +1,4 @@
+import {collection} from './collection.js'
 import {profiles} from './physics/profiles.js'
 
 // Amplitude reaching the listener for each pulse over two crank turns.
@@ -20,6 +21,10 @@ const engines=[
   {name:'Ione',voice:'Turbine-assisted V6',bank:[1,.72,.84,.63,.94,.41],delay:.037,
     pipe:.69,throat:1400,cutoff:3680,volume:.32,blow:.5,whine:.92,flare:1.12}
 ]
+for(const {family,name,mass} of collection){
+  const base=engines[family]
+  engines.push({...base,name,pipe:base.pipe*mass/profiles[family].mass})
+}
 const unit=n=>Math.min(1,Math.max(0,n||0))
 const tau=Math.PI*2
 

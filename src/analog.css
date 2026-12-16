@@ -78,6 +78,10 @@
   width:var(--padW);height:var(--padH);border-radius:32%;
   border-color:#81fff1a8;background:radial-gradient(#13123895,#11284a36)
 }
+/* Preserve the fixed pad hit rectangle while driving without labels. */
+#hud:not(.fixedPad) #thumbGuide {visibility:hidden}
+#hud.fixedPad #thumbGuide > * {visibility:hidden}
+#hud.fixedPad #thumbGuide::after {content:"";position:absolute;width:14px;height:14px;border:2px solid #8affedaa;border-radius:50%}
 #hud.analog:has(#stick:not([hidden])) #thumbGuide {visibility:hidden}
 
 /* The floating ring scales to 400%. Keep its indicator, buttons and speed

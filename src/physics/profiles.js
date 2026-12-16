@@ -1,3 +1,4 @@
+import {collection} from '../collection.js'
 // Array order is the existing garage, save and network vehicle ID.
 export const PROFILE_VERSION = 1
 export const TUNING_VERSION = 1
@@ -91,7 +92,13 @@ export const profiles=Object.freeze([...stockProfiles,
     drift:'The low centre of mass limits roll, and front drive helps pull the car out of a wide slide.',
     mass:1370,wheelbase:2.76,frontWeight:.46,inertia:1720,cgHeight:.36,
     driveFront:.30,torque:520,idle:1100,redline:9100,curve:[[1100,.36],[2800,.73],[4500,.92],[6800,1],[8200,.96],[9100,.81]],
-    gears:[3.29,2.31,1.75,1.40,1.13,.91],finalDrive:3.80,grip:1.28,lock:32*radians,steeringRate:4.20,drag:.65})
+    gears:[3.29,2.31,1.75,1.40,1.13,.91],finalDrive:3.80,grip:1.28,lock:32*radians,steeringRate:4.20,drag:.65}),
+  ...collection.map(({name,description,family,mass,torque,grip,finalDrive,height})=>{
+    const donor=stockProfiles[family]
+    return define({...donor,name,description,mass,torque,grip,finalDrive,
+      inertia:Math.round(donor.inertia*mass/donor.mass),cgHeight:height*.37,
+      drag:Math.round((.34+.3*height)*100)/100})
+  })
 ])
 
 // Integer offsets relative to each car's Street setup. Units are percentage

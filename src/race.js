@@ -1,3 +1,4 @@
+import {familyOf} from './collection.js'
 import { stepVehicle } from './physics/vehicle.js'
 import { touchdown } from './physics/suspension.js'
 import { settleImpact,trafficOverlap } from './physics/collision.js'
@@ -106,7 +107,7 @@ function racer(name, lane, s, pace = 0, variant = 0) {
 }
 
 function drive(car, dt, input) {
-  const setup = setups[car.variant] || setups[0]
+  const setup = setups[familyOf(car.variant)] || setups[0]
   car.steer = follow(car.steer, clamp(input.steer || 0, -1, 1), setup.turn, dt)
   car.brake = follow(car.brake, input.brake ? 1 : 0, 15, dt)
   car.boost = follow(car.boost, input.boost && !input.brake ? 1 : 0, 6, dt)

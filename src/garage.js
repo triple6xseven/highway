@@ -1,12 +1,13 @@
+import {collection} from './collection.js'
 import { builds } from './arcade.js'
 import {
   profiles, getSetup, validateTuning, selectPreset, tuneCustom, tuningRanges, tuningPresets
 } from './physics/profiles.js'
-const finishes=[[0,0],[2,2],[1,1],[5,1],[3,3],[6,2],[5,3]]
+const finishes=[[0,0],[2,2],[1,1],[5,1],[3,3],[6,2],[5,3],...collection.map(c=>[c.paint,c.rim])]
 export const models=profiles.map(({name,description,drive},i)=>[name,description+' · '+drive,...finishes[i]])
 
 // Sport + Street, level dry road. Reproduce with measureFleet() in physics/bench.js.
-// The garage reads the snapshot to avoid running 72,000 physics ticks on a phone.
+// The garage reads the snapshot to avoid running the fleet simulation on a phone.
 export const streetBench=[
   {name:'Veloce',secondsTo100:3.93,peakKmh:319,stopMetres:36.6},
   {name:'Kaido',secondsTo100:4.86,peakKmh:268,stopMetres:38.6},
@@ -14,7 +15,17 @@ export const streetBench=[
   {name:'Orbit',secondsTo100:3.69,peakKmh:301,stopMetres:37.8},
   {name:'Vesper',secondsTo100:3.74,peakKmh:284,stopMetres:33.8},
   {name:'Aurelia',secondsTo100:4.75,peakKmh:296,stopMetres:36.6},
-  {name:'Ione',secondsTo100:3.46,peakKmh:322,stopMetres:34.7}
+  {name:'Ione',secondsTo100:3.46,peakKmh:322,stopMetres:34.7},
+  {name:'Solstice',secondsTo100:4.03,peakKmh:277,stopMetres:35.4},
+  {name:'Mistral',secondsTo100:3.92,peakKmh:268,stopMetres:37},
+  {name:'Nocturne',secondsTo100:5.23,peakKmh:307,stopMetres:37.5},
+  {name:'Xiphos',secondsTo100:3.73,peakKmh:305,stopMetres:34.2},
+  {name:'Sable',secondsTo100:3.73,peakKmh:292,stopMetres:36.8},
+  {name:'Koi',secondsTo100:5.18,peakKmh:246,stopMetres:38.2},
+  {name:'Caldera',secondsTo100:5.22,peakKmh:288,stopMetres:38.9},
+  {name:'Alcyon',secondsTo100:3.59,peakKmh:279,stopMetres:35.9},
+  {name:'Cassette',secondsTo100:4.81,peakKmh:271,stopMetres:37.6},
+  {name:'Seraph',secondsTo100:3.76,peakKmh:291,stopMetres:34.1}
 ]
 export const paints=[['Flare',0xff3527],['Solar',0xffb521],['Lagoon',0x1af9ec],['Plasma',0x8841ff],['Sakura',0xff319e],['Pearl',0xfffaff],['Onyx',0x222033]]
 export const rims=[['Silver',0xffffff],['Graphite',0x414358],['Gold',0xffbe5c],['Ice',0x70fffb]]
@@ -200,7 +211,7 @@ export function garage(saved,update){
     redraw()
     const n=saved.variant
     const tune=saved.tunes[n]
-    get('edition').textContent='0'+(n+1)+' / 0'+models.length
+    get('edition').textContent=String(n+1).padStart(2,'0')+' / '+models.length
     get('model').textContent=models[n][0]
     get('handling').textContent=models[n][1]
     get('openGarage').querySelector('b').textContent=models[n][0]

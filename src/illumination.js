@@ -1,3 +1,4 @@
+import {collection} from './collection.js'
 // Rear lamp optics in body coordinates, in metres. The same sockets anchor
 // the lens bloom and the diffuse light falling onto the road below the car.
 // [lateral centre, height, depth, horizontal radius, vertical radius, gain]
@@ -8,12 +9,13 @@ export const optics=[
   [[.448,.737,2.257,.80,.089,.51],[.707,.635,2.235,.335,.094,.72]],
   [[.589,.666,2.24,.395,.168,.75]],
   [[.704,.698,2.235,.34,.11,.82]],
-  [[.713,.645,2.235,.37,.10,.9]]
+  [[.713,.645,2.235,.37,.10,.9]],
+  ...collection.map(c=>[[.639,c.belt-.113,2.241,.35,.125,.79]])
 ]
 
 export function lampAnchor(mesh,shape){
   const lights=optics[shape]
-  const falloff=[7.1,10.8,9.7,7.9,12.7,11.1,13.2][shape]
+  const falloff=[7.1,10.8,9.7,7.9,12.7,11.1,13.2][shape]??10.6
   let x=0,y=0,z=0
   for(const light of lights){
     x+=light[0]/lights.length

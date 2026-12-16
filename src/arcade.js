@@ -1,3 +1,4 @@
+import {collection} from './collection.js'
 import { travelLimit } from './physics/version.js'
 import { stepWeather } from './conditions.js'
 import { driveArcade } from './physics/session.js'
@@ -19,6 +20,10 @@ export const builds = [
   { power:1.15, grip:25, steering:18, sweep:10.4, loose:.51, top:69 },
   { power:1.21, grip:31, steering:23, sweep:10.9, loose:.37, top:71 }
 ]
+for(const spec of collection){
+  const base=builds[spec.family]
+  builds.push({...base,grip:Math.round(22*spec.grip),power:.84+spec.torque/spec.mass*.68})
+}
 const gears = [16,25,35,47,62,81]
 const clamp = (x,lo,hi) => Math.min(hi,Math.max(lo,x))
 const damp = (x,to,k,dt) => x + (to-x)*(1-Math.exp(-k*dt))
