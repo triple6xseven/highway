@@ -151,6 +151,8 @@ html body #menu button#settings{color:#7fffea;aspect-ratio:1.28;width:clamp(54px
 }
 #radioPicker header{position:static;justify-content:space-between;margin-bottom:6px;color:var(--mint)}
 #radioPicker header button{width:38px;height:36px;font-size:22px;border-radius:8px}
+#rideMusicVolume{margin:0 2px 6px}
+#hud #rideMusicVolume input{touch-action:none}
 #rideStations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 #rideStations button{min-height:40px;padding:4px 2px;font-size:12px;border:1px solid #d99cff50;border-radius:8px;background:#291947}
 #rideStations button[aria-pressed=true]{color:#102334;background:var(--mint)}

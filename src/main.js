@@ -103,27 +103,39 @@ import {installStreams} from './streams.js'
 const radio=new Radio()
 const streams=installStreams({saved,radio,save,sync,notify})
 const channelLabels={music:'Music',engine:'Engine',tyres:'Tyres',wind:'Wind & water',boost:'Nitro',impacts:'Hits & landings',signals:'Chimes',horn:'Horn'}
+const maxLevel=id=>id==='music'?200:100
 saved.levels=Object.fromEntries(Object.keys(channelLabels).map(id=>{
   const n=saved.levels?.[id]
-  return [id,Number.isFinite(n)?Math.min(100,Math.max(0,Math.round(n))):100]
+  return [id,Number.isFinite(n)?Math.min(maxLevel(id),Math.max(0,Math.round(n))):100]
 }))
 saved.muted=saved.muted===true
-for(const [id,title] of Object.entries(channelLabels)){
+const musicSliders=[]
+function addVolumeSlider(id,title,parent,sliderId){
   const row=document.createElement('label')
-  row.innerHTML=`<span>${title}</span><input type="range" min="0" max="100" step="1" id="vol-${id}" aria-label="${title} volume"><output></output>`
+  row.innerHTML=`<span>${title}</span><input type="range" min="0" max="${maxLevel(id)}" step="1" id="${sliderId}" aria-label="${title} volume"><output></output>`
   const slider=row.querySelector('input'),readout=row.lastElementChild
+  if(id==='music')musicSliders.push({slider,readout})
   slider.value=saved.levels[id]
   text(readout,slider.value+'%')
   slider.oninput=()=>{
     saved.levels[id]=slider.valueAsNumber
     text(readout,slider.value+'%')
     radio.setMix(saved.levels)
-    streams.volume()
+    if(id==='music'){
+      for(const other of musicSliders){
+        other.slider.value=slider.value
+        text(other.readout,slider.value+'%')
+      }
+      streams.volume()
+    }
     save()
   }
-  if(id==='music')el('musicVolume').append(row)
-  else el('mixBoard').append(row)
+  parent.append(row)
 }
+for(const [id,title] of Object.entries(channelLabels)){
+  addVolumeSlider(id,title,el(id==='music'?'musicVolume':'mixBoard'),'vol-'+id)
+}
+addVolumeSlider('music','Music',el('rideMusicVolume'),'ride-vol-music')
 radio.setMix(saved.levels)
 const playing=()=>phase==='drive'
 let trafficSound=0,trafficRace=null

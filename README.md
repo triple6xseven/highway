@@ -314,4 +314,6 @@ New players start with Chillsynth. **Settings → Sound** offers 13 stations fro
 
 Tap the floating note during a drive to open the full station list and select a source directly. Swipe the same note to tune one station at a time. The last selection is saved on the device. Live radio starts in the main menu once the browser allows audio and keeps playing across menus and pauses. Muting music or hiding the app releases the stream. When a station is unavailable, the built-in Classic soundtrack plays in the main menu and during the drive. The saved station remains selected.
 
+The station picker has a **Music** slider from 0 to 200% for quick adjustments during a drive. It shares the setting with **Settings → Sound** and leaves effects levels independent.
+
 With touch buttons, hold Gas and slide the same finger to E-brake or Nitro, then back to Gas. Nitro also applies throttle while held.
