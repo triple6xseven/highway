@@ -1,3 +1,5 @@
+import {posts} from './street-plan.js'
+import {regrow} from './street.js'
 import * as T from 'three'
 import {Geometry} from './blocks-view.js'
 import {gates,category,elevation,wrap,clamp} from './atlas.js'
@@ -10,6 +12,12 @@ const light=0xfaffec
 // Thin strips and faceted solids are batched by gate type. Only a small
 // local set of transparent strips receives additive blending.
 class Shape extends Geometry{
+  side=0
+  supports=[]
+  quad(...args){
+    super.quad(...args)
+    for(let i=0;i<4;i++)this.supports.push(this.side)
+  }
   strip(a,b,w,color,style=1){
     const dx=b[0]-a[0],dy=b[1]-a[1],s=w*.5/Math.hypot(dx,dy)
     const corner=([x,y,z],k)=>[x-dy*s*k,y+dx*s*k,z]
@@ -34,6 +42,7 @@ class Shape extends Geometry{
   finish(){
     const geo=super.finish(),uv=new Float32Array(this.p.length/3*2)
     for(let i=0;i<uv.length;i+=8)uv.set([-1,-1,1,-1,1,1,-1,1],i)
+    geo.setAttribute('support',new T.Float32BufferAttribute(this.supports,1))
     geo.setAttribute('uv',new T.BufferAttribute(uv,2))
     return geo
   }
@@ -87,10 +96,12 @@ function makeShape(type,width){
   }else if(type==='drift'){
     for(const side of [-1,1]){
       const x0=side*x
+      m.side=side
       m.box(x0,0,0,.84,5.7,.96,metal)
       m.box(x0,5.55,0,1.5,.4,1.3,edge)
       m.box(x0-.34*side,.22,0,.15,5.22,1,c,1)
       m.jewel(x0,6.56,0,.57,1.15,c,1)
+      m.side=0
       m.strip([x0,5.65,0],[0,8.5,0],.3,0xdd8856)
       m.strip([x0,5.98,.12],[0,8.83,.12],.086,light)
       for(let j=0;j<3;j++){
@@ -103,16 +114,20 @@ function makeShape(type,width){
   }else if(type==='lyra'){
     for(const side of [-1,1]){
       const x0=side*x
+      m.side=glow.side=side
       m.box(x0,-2,0,.31,7,.32,metal)
       m.box(x0-side*.75,4.9,0,2.16,.22,.35,0xbd5145)
       m.jewel(x0-side*1.44,3.75,0,.78,1.2,c,2)
       m.jewel(x0-side*1.44,3.75,.28,.52,.88,light,2)
       glow.halo(x0-side*1.44,3.75,.63,2.2,3,c)
+      m.side=glow.side=0
     }
   }else{
     for(const side of [-1,1]){
       const sx=x*side,a=[sx,4.36,0],b=[sx-side*1.31,5.76,0]
+      m.side=side
       m.box(sx,0,0,.32,4.6,.38,metal)
+      m.side=0
       m.strip(a,b,.42,c)
       m.strip([sx-side*1.31,5.76,0],[side*.12,5.76,0],.19,c)
       for(let i=0;i<3;i++){
@@ -126,9 +141,11 @@ function makeShape(type,width){
   }
   if(!['seeds','seals','lyra'].includes(type))for(const side of [-1,1]){
     const a=side*x
+    m.side=glow.side=side
     m.box(a,0,0,.16,4.62,.24,c,1)
     m.jewel(a,.4,0,.46,.59,light,1)
     glow.halo(a,2.13,.37,1,4,c)
+    m.side=glow.side=0
     glow.quad([a-1.6,.09,-trail],[a+1.6,.09,-trail],[a+1.6,.09,trail],[a-1.6,.09,trail],c,10)
   }
   if(type!=='lyra'){
@@ -141,6 +158,7 @@ function makeShape(type,width){
 const vertexShader=`
   uniform float markerTime;
   attribute vec4 tint,fx;
+  attribute float support;
   varying vec3 paint,v;
   varying vec2 uv0;
   flat varying float kind;
@@ -154,6 +172,13 @@ const vertexShader=`
     if(kind==2.)local.y+=.23*sin(phase);
     if(kind==3.)local.x+=.77*sin(.82*phase);
     if(kind==11.)local.z+=.7*sin(phase)*(7.-local.y);
+    if(support!=0.){
+      // Two spare matrix entries carry independent signed fall phases.
+      float fall=support<0.?instanceMatrix[0].w:instanceMatrix[1].w;
+      float theta=clamp(fall,-1.,1.)*1.53;
+      local.yz=mat2(cos(theta),sin(theta),-sin(theta),cos(theta))*local.yz;
+      local.y-=max(0.,abs(fall)-1.)*12.;
+    }
     v=(instanceMatrix*vec4(local,1.)).xyz;
     uv0=uv;
     state=fx.xyz;
@@ -212,6 +237,13 @@ export function makeMarkers(scene,uniforms){
   const matrix=new T.Matrix4(),sphere=new T.Sphere(new T.Vector3(),17)
   return (game,frustum,eco,reduced)=>{
     const events=game.events,p=game.player
+    function phase(id){
+      const hit=game.streets?.active.get(id)
+      if(!hit)return 0
+      const age=game.time-hit.at
+      if(age<0||age>=regrow)return 0
+      return (hit.vz<0?-1:1)*(reduced?2:Math.min(2,age*2.7))
+    }
     const focus=game.daily?.status==='ready'||game.daily?.status==='running'?game.daily.target:events?.focus()
     if(!reduced)u.markerTime.value=uniforms.clock.value
     for(const {nodes,models,state} of types){
@@ -226,6 +258,11 @@ export function makeMarkers(scene,uniforms){
         matrix.makeTranslation(sphere.center.x,g.y,sphere.center.z)
         if(solved&&elapsed>.5&&(g.event==='seals'||g.event==='seeds'))continue
         state.setXYZW(count,focus?.index===g.index?1:0,clamp(1-2*elapsed,0,1),solved?clamp(elapsed*2,0,1):0,g.event==='slalom'?2*(g.order%2):g.order*.23)
+        const ids=posts.get(g.index)
+        if(ids){
+          matrix.elements[3]=phase(ids[0])
+          matrix.elements[7]=phase(ids[1])
+        }
         models[0].setMatrixAt(count,matrix)
         count++
       }

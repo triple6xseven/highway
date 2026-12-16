@@ -1,5 +1,9 @@
 import * as T from 'three'
-import {block,size,hash,elevation,wrap} from './atlas.js'
+import {size,wrap} from './atlas.js'
+import {forest} from './street-plan.js'
+import {regrow} from './street.js'
+import {pineModel} from './monuments.js'
+import {Geometry} from './blocks-view.js'
 import {environment} from './paving.js'
 
 // One small sign sheet for the entire district, also used on the skybridges.
@@ -128,53 +132,78 @@ export function makePalms(scene,u,geometry,brush){
         gl_FragColor=vec4(mix(hue,sRGBTransferEOTF(vec4(haze,1.)).rgb,.88*smoothstep(.03*reach,.64*reach,d)),1.);
       }`
   })
-  const trees=new T.InstancedMesh(geometry,material,48)
-  trees.instanceMatrix.setUsage(T.DynamicDrawUsage)
-  trees.frustumCulled=false
-  scene.add(trees)
-  const sites=[]
-  function palm(x,z,j){
-    brush(x,z,2,2,0,1)
-    brush(x+3,z+5,4.4,6,0,.75)
-    sites.push({x,z,y:elevation(x,z)-.2,angle:hash(51*j+23)*6.28,scale:1.04+hash(57*j+77)*1.13,d:0})
+  const pine=new Geometry()
+  pineModel(pine)
+  const fir=pine.finish(),tint=fir.getAttribute('tint')
+  const rgb=[],color=new T.Color()
+  for(let i=0;i<tint.count;i++){
+    color.setRGB(tint.getX(i)/255,tint.getY(i)/255,tint.getZ(i)/255,T.SRGBColorSpace)
+    rgb.push(color.r,color.g,color.b)
   }
-  for(const s of [-1,1]){
-    for(let i=0;i<26;i++){
-      const z=264+17*i
-      if(Math.abs(z-Math.round(z/block)*block)>12)palm(s*(16+5*hash(i)),z,i*s)
-    }
-    for(let i=0;i<8;i++){
-      const z=17+i*21
-      if(z<148)palm(s*(i<3?74-i*9:17),z,71+i*s)
-      if(i<6)palm(s*107,-16-i*22,23+i*s)
-      if(i<7)palm(-480+36*s,-186+57*i,45+i*s)
-    }
-  }
-  const visible=[],matrix=new T.Matrix4(),scale=new T.Vector3(),sphere=new T.Sphere(new T.Vector3(),14)
-  const nearest=(a,b)=>a.d-b.d
-  return (p,frustum,eco)=>{
-    visible.length=0
-    const limit=(u.reach.value*.61+14)**2
+  fir.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+  const matrix=new T.Matrix4(),axis=new T.Vector3(),tilt=new T.Matrix4()
+  const scale=new T.Vector3(),sphere=new T.Sphere(new T.Vector3(),16)
+  const nearest=(a,b)=>a.range-b.range
+  function batch(geo,sites,cap,base){
+    const trees=new T.InstancedMesh(geo,material,cap)
+    trees.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    trees.frustumCulled=false
+    scene.add(trees)
+    const visible=[]
+    const tiles=new Map()
     for(const tree of sites){
-      const x=wrap(tree.x-p.x),z=wrap(tree.z-p.z)
-      const d=x*x+z*z
-      if(d>limit)continue
-      sphere.center.set(p.x+x,tree.y+tree.scale*5,p.z+z)
-      if(!frustum.intersectsSphere(sphere))continue
-      tree.d=d
-      visible.push(tree)
+      brush(tree.x+1,tree.z+2,tree.scale*3.3,tree.scale*4.2,0,.8)
+      const x=Math.floor(tree.x/120)*120+60,z=Math.floor(tree.z/120)*120+60
+      const key=x*2048+z
+      if(!tiles.has(key))tiles.set(key,{x,z,group:[]})
+      tiles.get(key).group.push(tree)
     }
-    const cap=eco?22:48
-    if(visible.length>cap)visible.sort(nearest)
-    trees.count=Math.min(visible.length,cap)
-    for(let i=0;i<trees.count;i++){
-      const tree=visible[i]
-      matrix.makeRotationY(tree.angle)
-      matrix.scale(scale.setScalar(tree.scale))
-      matrix.setPosition(p.x+wrap(tree.x-p.x),tree.y,p.z+wrap(tree.z-p.z))
-      trees.setMatrixAt(i,matrix)
+    return (g,frustum,eco,reduced)=>{
+      const p=g.player,damage=g.streets?.active
+      visible.length=0
+      const limit=(u.reach.value*.61+16)**2
+      for(const tile of tiles.values()){
+        const dx=wrap(tile.x-p.x),dz=wrap(tile.z-p.z)
+        const span=u.reach.value*.61+76
+        if(Math.abs(dx)>span||Math.abs(dz)>span)continue
+        for(const tree of tile.group){
+          const x=wrap(tree.x-p.x),z=wrap(tree.z-p.z)
+          const d=x*x+z*z
+          if(d>limit)continue
+          sphere.center.set(p.x+x,tree.y+tree.h*.46,p.z+z)
+          if(!frustum.intersectsSphere(sphere))continue
+          const hit=damage?.get(tree.id)
+          const age=hit?g.time-hit.at:-1
+          if(age>=0&&age<regrow&&(age>1.8||reduced))continue
+          tree.range=d
+          visible.push(tree)
+        }
+      }
+      const budget=eco?Math.floor(cap*.65):cap
+      if(visible.length>budget)visible.sort(nearest)
+      trees.count=Math.min(visible.length,budget)
+      trees.visible=trees.count>0
+      if(!trees.visible)return
+      for(let i=0;i<trees.count;i++){
+        const tree=visible[i],hit=damage?.get(tree.id)
+        const age=hit?g.time-hit.at:-1
+        matrix.makeRotationY(tree.angle)
+        let size=tree.scale
+        if(age>=0&&age<regrow){
+          axis.set(hit.vz,0,-hit.vx).normalize()
+          const t=Math.min(1,age*(1.2+Math.min(1,Math.hypot(hit.vx,hit.vz)/50)))
+          matrix.premultiply(tilt.makeRotationAxis(axis,1.54*t*t))
+          size*=1-T.MathUtils.smoothstep(age,1,1.8)
+        }else if(age>=regrow)size*=T.MathUtils.smoothstep(age,regrow,regrow+.5)
+        matrix.scale(scale.setScalar(size))
+        matrix.setPosition(p.x+wrap(tree.x-p.x),tree.y-base*size,p.z+wrap(tree.z-p.z))
+        trees.setMatrixAt(i,matrix)
+      }
+      trees.instanceMatrix.clearUpdateRanges()
+      trees.instanceMatrix.addUpdateRange(0,trees.count*16)
+      trees.instanceMatrix.needsUpdate=true
     }
-    trees.visible=trees.count>0
-    trees.instanceMatrix.needsUpdate=trees.visible
   }
+  const palms=batch(geometry,forest.palm,48,.12),pines=batch(fir,forest.pine,210,.8)
+  return (...args)=>{palms(...args);pines(...args)}
 }

@@ -255,7 +255,16 @@ function crates(m){
   }
 }
 
-const recipes={bench,bin,pot,kiosk,table,board,lamp,urn,cone,crates}
+function bollard(m){
+  m.group(0,.35,0)
+  m.box(0,0,0,.49,.59,.49,iron)
+  m.group(0,1.22,0)
+  m.box(0,.59,0,.37,1.22,.37,iron)
+  m.group(0,2,0)
+  m.box(0,1.81,0,.58,.21,.58,gold,2)
+  m.box(0,2.02,0,.69,.14,.69,cream)
+}
+const recipes={bollard,bench,bin,pot,kiosk,table,board,lamp,urn,cone,crates}
 export function streetModel(kind){
   const model=new Prop()
   recipes[kind](model)

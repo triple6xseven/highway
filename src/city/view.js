@@ -167,7 +167,7 @@ export function makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain
     friends(g,dt,eco,reduced)
     blocks(p,eco,frustum)
     keep(g,frustum,eco,reduced)
-    palms(p,frustum,eco)
+    palms(g,frustum,eco,reduced)
     props(g,camera,frustum,eco,reduced)
     tide(g,camera.position,frustum,eco,reduced)
     boundary(p)

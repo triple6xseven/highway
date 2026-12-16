@@ -14,11 +14,8 @@ function tiles(mesh,m){
   }
   for(const s of [-1,1]){
     for(const z of [-14,-6,6,14]){
-      const x=m.x+7.5*s,Z=m.z+z,y=elevation(x,Z)
-      mesh.box(x,y-.05,Z,.44,2.1,.44,slate,4)
-      mesh.box(x,y+1.81,Z,.58,.21,.58,m.ink,2)
-      mesh.box(x,y+2.01,Z,.69,.14,.69,ivory)
-      mesh.glow(x,y+1.95,Z,m.ink,4.7)
+      const x=m.x+7.5*s,Z=m.z+z
+      // The lantern is an independent breakable street prop.
       mesh.brush(x,Z,4,5,3,.81)
     }
   }

@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {sites,contactsAt} from '../src/city/street-plan.js'
 import {StreetReplay,StreetState} from '../src/city/street.js'
 import {City} from '../src/city/drive.js'
 import {CityChallenges} from '../src/city/challenges.js'
@@ -173,4 +174,22 @@ test('The vault connects both submerged districts and the crossing stays clear',
   }
   assert.ok(game.player.x<=-365)
   assert.equal(game.hits,0)
+})
+test('Tree trunks and metal posts break from either side of a tile edge',()=>{
+  const game=new City(1)
+  for(const kind of ['palm','pine','post','bollard']){
+    const site=sites.find(o=>o.kind===kind)
+    for(const dir of [-1,1]){
+      const z=site.z+1.6*dir
+      assert.ok(contactsAt(site.x,z).includes(site))
+      game.travel('orbital',0,{x:site.x,z,azimuth:dir>0?0:Math.PI})
+      game.events={enabled:true}
+      Object.assign(game.player,{v:27,mz:-27*dir,altitude:site.y})
+      const street=new StreetState()
+      street.tick(game,1/120)
+      assert.ok(street.active.has(site.id))
+      game.events=null
+    }
+  }
+  for(const o of sites)assert.ok(contactsAt(o.x+2,o.z-2).includes(o))
 })

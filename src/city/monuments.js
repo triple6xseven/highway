@@ -216,9 +216,8 @@ function shrine(m,x,z,y,w){
   gem(m,x,y+8.85,z+.8,.53,.9,gold)
   m.glow(x,y+8.8,z+1,0xff733e,5)
 }
-function grove(m,x,z,g){
-  const y=elevation(x,z)-.9,h=6+10*g
-  m.brush(x+1,z+2,h*.33,h*.42,0,.85)
+export function pineModel(m){
+  const x=0,y=0,z=0,h=10
   m.box(x,y,z,.32,h*.65,.31,0x211735)
   for(let i=0;i<4;i++){
     const r=(.24-i*.036)*h
@@ -386,19 +385,6 @@ export function streetscape(m,c){
     if(here(600,z))overpass(m,600,z,j+1)
   }
   const zone=region(c.x,c.z)
-  if(zone===6){
-    for(let i=0;i<42;i++){
-      const z=c.z-59+118*hash(i+301*c.x-17*c.z),t=hash(c.x+67*i-3*c.z)
-      const x=c.x+117*(t-.5)
-      if(Math.abs(x+480-hairpin(z))<15||Math.abs(z-Math.round(z/block)*block)<12||Math.abs(x-Math.round(x/block)*block)<13)continue
-      grove(m,x,z,hash(c.x-17*c.z-81*i))
-    }
-    for(let j=0;j<10;j++)for(const side of sides){
-      const z=c.z-56+j*12
-      const x=-480+hairpin(z)+side*(16+4*Math.sin(z*.26))
-      if(here(x,z)&&Math.abs(z-block*Math.round(z/block))>12)grove(m,x,z,hash(Math.floor(34*x+z)))
-    }
-  }
   if(zone===0){
     // A forest of cathedral-sized bellflowers and suspended seed lanterns.
     const x=c.x,z=c.z,h=52+hash(x*123+z)*51

@@ -1,4 +1,4 @@
-import {block,hash,elevation,wrap,region,ramps,hairpin,street} from './atlas.js'
+import {gates,category,meetSpots,block,hash,elevation,wrap,region,ramps,hairpin,street} from './atlas.js'
 import {chunks,chunkIndex,insideSolid} from './blocks.js'
 
 // Width, depth and height of the solid part, mass (kg), sound family.
@@ -13,6 +13,7 @@ const catalogue={
   lamp:[.38,.38,5.74,63,'tin'],
   urn:[1.12,1.12,1.86,28,'stone'],
   cone:[.58,.58,.86,3,'tin'],
+  bollard:[.48,.48,2.2,42,'tin'],
   crates:[1.55,1,1.41,26,'wood']
 }
 export const streetKinds=Object.keys(catalogue)
@@ -107,3 +108,71 @@ for(let i=0;i<chunks.length;i++){
 for(const c of chunks)for(const side of [-1,1])for(const offset of [-28,28]){
   add('lamp',c.x+side*47.5,c.z+offset,-side*Math.PI/2,c.x+offset)
 }
+for(const m of meetSpots)for(const side of [-1,1])for(const offset of [-14,-6,6,14]){
+  add('bollard',m.x+side*7.5,m.z+offset,0,offset,true)
+}
+
+// Dedicated tree and marker batches share street hit IDs, replay and LAN.
+export const forest={palm:[],pine:[]}
+function obstacle(kind,x,z,r,h,mass,sound){
+  const site={kind,id:sites.length,x,z,y:elevation(x,z),w:r,d:r,h,mass,sound,cs:1,sn:0}
+  sites.push(site)
+  streetsAt(x,z).push(site)
+  return site
+}
+function palm(x,z,j){
+  if(street(x,z)<11.5)return
+  const scale=1.04+hash(57*j+77)*1.13
+  forest.palm.push({...obstacle('palm',x,z,.29,10*scale,86,'wood'),angle:hash(51*j+23)*6.28,scale})
+}
+for(const s of [-1,1]){
+  for(let i=0;i<26;i++){
+    const z=264+17*i
+    if(Math.abs(z-Math.round(z/block)*block)>12)palm(s*(16+5*hash(i)),z,i*s)
+  }
+  for(let i=0;i<8;i++){
+    const z=17+i*21
+    if(z<148)palm(s*(i<3?74-i*9:17),z,71+i*s)
+    if(i<6)palm(s*107,-16-i*22,23+i*s)
+    if(i<7)palm(-480+36*s,-186+57*i,45+i*s)
+  }
+}
+
+function pine(x,z,g){
+  const h=6+10*g
+  forest.pine.push({...obstacle('pine',x,z,.22,h,97,'wood'),angle:g*6.28,scale:h*.1})
+}
+for(const c of chunks)if(region(c.x,c.z)===6){
+  const here=(x,z)=>x>=c.x-60&&x<c.x+60&&z>=c.z-60&&z<c.z+60
+
+  for(let i=0;i<42;i++){
+    const z=c.z-59+118*hash(i+301*c.x-17*c.z),t=hash(c.x+67*i-3*c.z)
+    const x=c.x+117*(t-.5)
+    if(Math.abs(x+480-hairpin(z))<15||Math.abs(z-Math.round(z/block)*block)<12||Math.abs(x-Math.round(x/block)*block)<13)continue
+    pine(x,z,hash(c.x-17*c.z-81*i))
+  }
+  for(let j=0;j<10;j++)for(const side of [-1,1]){
+    const z=c.z-56+j*12
+    const x=-480+hairpin(z)+side*(16+4*Math.sin(z*.26))
+    if(here(x,z)&&Math.abs(z-block*Math.round(z/block))>12)pine(x,z,hash(Math.floor(34*x+z)))
+  }
+}
+
+export const posts=new Map()
+for(const gate of gates){
+  const type=category(gate.event)
+  if(['seeds','seals'].includes(type))continue
+  posts.set(gate.index,[-1,1].map(side=>obstacle('post',gate.x+side*gate.width*.5,gate.z,
+    type==='drift'?.42:.18,4.7,34,'tin').id))
+}
+// A bumper can reach across a tile or the periodic world seam. Only
+// collision buckets overlap. Rendering keeps exactly one owner per site.
+const contacts=districts.map(bucket=>bucket.slice())
+for(const o of sites){
+  const home=chunkIndex(o.x,o.z)
+  for(const dx of [-5,5])for(const dz of [-5,5]){
+    const i=chunkIndex(o.x+dx,o.z+dz)
+    if(i!==home&&!contacts[i].includes(o))contacts[i].push(o)
+  }
+}
+export const contactsAt=(x,z)=>contacts[chunkIndex(x,z)]

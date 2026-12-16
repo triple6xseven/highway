@@ -1,5 +1,5 @@
 import {clamp,wrap} from './atlas.js'
-import {sites,streetsAt} from './street-plan.js'
+import {sites,contactsAt} from './street-plan.js'
 
 export const regrow=16
 const simultaneous=128
@@ -42,7 +42,8 @@ export class StreetState {
     if(p.v<1.6||p.airY>5.8)return
     const f=Math.sin(p.azimuth),c=Math.cos(p.azimuth)
     const reach=1.41+Math.min(.65,p.v*dt*.5)
-    for(const o of streetsAt(p.x,p.z)){
+    for(const o of contactsAt(p.x,p.z)){
+      if(o.kind==='post'&&!game.events?.enabled)continue
       const dx=wrap(o.x-p.x),dz=wrap(o.z-p.z)
       if(Math.abs(dx)>5||Math.abs(dz)>5||p.altitude>o.y+o.h||p.altitude+1.1<o.y)continue
       // Closest point on the moving car's centreline against the oriented

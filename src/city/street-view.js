@@ -100,6 +100,7 @@ export function makeStreetProps(scene,u,brush){
   const palette=new Float32Array(sites.length*3)
   for(const o of sites){
     const {x,y,z,id,kind}=o
+    if(!instances[kind])continue
     const paint=pigments[(o.zone+(hash(o.seed+345)>.65?2:0))%pigments.length]
     palette.set([(paint>>16)/255,(paint>>8&255)/255,(paint&255)/255],id*3)
     brush(x,z,1.8,1.55,0,.61)
@@ -148,6 +149,7 @@ export function makeStreetProps(scene,u,brush){
       if(Math.abs(wrap(c.x-p.x))>extent||Math.abs(wrap(c.z-p.z))>extent)continue
       for(const o of districts[i]){
         const {id,cs,sn,kind}=o
+        if(!instances[kind])continue
         const reach=range*(kind==='lamp'?1.31:(kind==='bin'||kind==='cone') ? .76 : 1)
         const x=wrap(o.x-p.x),z=wrap(o.z-p.z)
         const d2=x*x+z*z
