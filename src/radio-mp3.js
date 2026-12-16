@@ -37,12 +37,13 @@ export async function playMp3(url,context,destination,signal,onPlaying){
         const frame=header(bytes,i)
         if(!frame){i++;continue}
         if(i+frame.size>bytes.length)break
-        frames.push({...frame,bytes:bytes.slice(i,i+frame.size)})
+        frames.push({...frame,bytes:bytes.subarray(i,i+frame.size)})
         i+=frame.size
         seconds+=frame.seconds
-        if(seconds<(next ? .75 : .28))continue
+        // Keep a full decode interval in reserve even on a paced stream.
+        if(seconds<.55)continue
         // A server can send several seconds in its initial burst.
-        while(next-context.currentTime>2&&!signal.aborted){
+        while(next-context.currentTime>2.65&&!signal.aborted){
           await new Promise(resolve=>setTimeout(resolve,150))
         }
         if(signal.aborted)return
@@ -58,7 +59,8 @@ export async function playMp3(url,context,destination,signal,onPlaying){
         node.connect(destination)
         const duration=decoded.duration-skip
         if(duration<=0)throw new Error('Invalid MP3 batch')
-        next=next>context.currentTime?next:context.currentTime+.06
+        // Re-prime after starvation instead of repeating short gaps.
+        if(next<=context.currentTime)next=context.currentTime+(next?1.25:.84)
         node.start(next,skip)
         next+=duration
         playing.add(node)

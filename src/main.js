@@ -493,6 +493,7 @@ function sync(){
   el('sound').setAttribute('aria-label',audible?'Mute sound':'Enable sound')
   el('muteAll').setAttribute('aria-pressed',String(!audible))
   text(el('muteAll'),audible?'Mute all':'Unmute')
+  el('recoverCity').hidden=!race.city
   el('rear').hidden=!(match?.arcade||race.city)
   el('speed').hidden=saved.view==='cockpit'&&!race.lookBack
   showGraphics()
@@ -739,6 +740,13 @@ function rememberCity(){
   save()
 }
 window.addEventListener('pagehide',rememberCity)
+el('recoverCity').onclick=()=>{
+  if(!playing()||!race.city||cityMap.visible||replay.active)return
+  race.daily?.fail(race.time,'Recovered')
+  goSpot(race.lastStop,race.recovery)
+  race.player.invulnerable=2
+  notify('Back on the road',1000)
+}
 function goSpot(id,destination=null){
   if(!race.city)return
   race.travel(id,race.match?.seat??0,destination)

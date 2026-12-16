@@ -8,7 +8,7 @@ import {chooseDrive} from '../physics/session.js'
 import {stepVehicle} from '../physics/vehicle.js'
 import {gravity,touchdown} from '../physics/suspension.js'
 import {clamp,wrap,angle,elevation,ramps,rampGrade,rampLevel,mapDistrict,street,eventById} from './atlas.js'
-import {solidsAt} from './blocks.js'
+import {insideSolid,solidsAt} from './blocks.js'
 
 const still={}
 const follow=(a,b,hz,dt)=>a+(b-a)*(1-Math.exp(-dt*hz))
@@ -144,8 +144,8 @@ function groundLoad(p,r,ground){
   r.normalAccel=(forward+back-2*ground.y)*(v/span)**2/(1+grade*grade)**1.5
   // The wing limits high-speed flight on rolling streets. It has no
   // authority over deliberate jumps, roof edges or long-jump records.
-  const g=gravity+(p.adrenaline ? .00132 : .00055)*v*v
-  if(v>18&&r.normalAccel<-1.085*g&&p.dynamics.support<.3)r.launch=g
+  const g=gravity+(p.adrenaline ? .00043 : .00028)*v*v
+  if(v>14&&r.normalAccel<-g)r.launch=g
 }
 
 function motion(game,dt,command,ground){
@@ -183,7 +183,7 @@ function flight(game,dt,prior,next){
     p.airborne=true
     // At a crest the springs unload through their last few centimetres.
     // The rebound contribution is bounded by the stored suspension speed.
-    p.airV=crest?Math.max(vy,(next.y-p.altitude)/dt)+clamp(p.dynamics.heaveRate,.12,.58):vy
+    p.airV=crest?Math.max(vy,(next.y-p.altitude)/dt)+clamp(p.dynamics.heaveRate,0,.45):vy
     p.launchX=p.x;p.launchZ=p.z;p.launchAt=p.s
     p.launch=prior.ramp?.name||(crest?'Crest':'Drop')
     p.flight=0
@@ -210,7 +210,12 @@ function flight(game,dt,prior,next){
       p.airborne=false
       p.airV=0
       // A loaded wing settles as the suspension takes over.
-      const shock=impact/Math.sqrt(g/gravity)
+      const normal2=1+next.gx**2+next.gz**2
+      const shock=impact/Math.sqrt(normal2*g/gravity)
+      // Project onto the landing plane. A rising bank opposes travel.
+      const impulse=Math.min(impact/normal2,14)
+      p.mx-=next.gx*impulse
+      p.mz-=next.gz*impulse
       const grade=Math.atan(next.gx*Math.sin(p.azimuth)-next.gz*Math.cos(p.azimuth))
       const loss=touchdown(p,shock,p.airPitch-grade)
       p.mx*=1-loss
@@ -273,6 +278,7 @@ export class City {
     const z=wrap(destination?.z??goal.z+(seat?7:0))
     const y=destination?.altitude??elevation(x,z)
     const ground=floorAt(x,z,y,this.ground)
+    this.recovery=null
     this.warps++
     this.settle=false
     this.district=mapDistrict(x,z)
@@ -302,6 +308,11 @@ export class City {
     this.ground=next
     this.future=prior
     this.district=mapDistrict(p.x,p.z)
+    if(!p.airborne&&!next.structure&&!next.ramp&&p.v>6&&!p.impact&&
+       (!this.recovery||p.s-this.recovery.s>24)&&street(p.x,p.z)<8&&
+       !insideSolid(p.x,p.altitude+.7,p.z,2.5)){
+      this.recovery={x:p.x,z:p.z,azimuth:p.azimuth,s:p.s}
+    }
     const priorHits=this.trafficHits??this.hits
     this.trafficFlow.clock=this.time+this.trafficOffset
     this.trafficFlow.update(this,x,z,dt)

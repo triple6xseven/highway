@@ -18,6 +18,8 @@ Tap a picture to leave immediately. **Highway** opens the eight-lane road, **Che
 
 ### City, garage and mountain drives
 
+Tap the circular arrow in the city toolbar to recover on a recently crossed street or at the current starting spot. Recovery interrupts timed attempts. Fast crests unload the tyres and landing forces follow the slope.
+
 - Select **LAN → Chertogi Goroda** on both devices. Discovery uses a shared public network identity. For isolated routers with different exits, open **Party → Link home devices · Copy link** once and open the link on each other device. It saves the group automatically in that browser. Anyone with the link can see its rides. Reset under Shared group → Auto. Internet is required for discovery.
 - City quick play starts immediately. The remaining driver in a two-person open ride can continue driving while matchmaking reconnects. An empty ride has no permanent host. Pause ghosts your car. Use **•••** for quick messages. Custom messages require mutual friends in open rides.
 - **+ Invite** creates a group invitation. Once joined, either side can launch an eligible event from Party. Groups of three or four use Highway or City. Local parking is saved on pause and exit when grounded outside daily runs.

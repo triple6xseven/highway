@@ -1,4 +1,4 @@
-import {reefBoundary,gates,category,meetSpots,block,hash,elevation,wrap,region,ramps,hairpin,street} from './atlas.js'
+import {size,half,reefBoundary,gates,category,meetSpots,block,hash,elevation,wrap,region,ramps,hairpin,street} from './atlas.js'
 import {chunks,chunkIndex,insideSolid} from './blocks.js'
 
 // Width, depth and height of the solid part, mass (kg), sound family.
@@ -219,12 +219,13 @@ for(const c of chunks){
 }
 // A bumper can reach across a tile or the periodic world seam. Only
 // collision buckets overlap. Rendering keeps exactly one owner per site.
-const contacts=districts.map(bucket=>bucket.slice())
+// 20 m cells cover the 5 m probe with at most four references per prop.
+const side=size/20,contacts=new Array(side*side),empty=[]
+const bin=(x,z)=>Math.floor((wrap(x)+half)/20)+side*Math.floor((wrap(z)+half)/20)
 for(const o of sites){
-  const home=chunkIndex(o.x,o.z)
   for(const dx of [-5,5])for(const dz of [-5,5]){
-    const i=chunkIndex(o.x+dx,o.z+dz)
-    if(i!==home&&!contacts[i].includes(o))contacts[i].push(o)
+    const bucket=contacts[bin(o.x+dx,o.z+dz)]??=[]
+    if(bucket[bucket.length-1]!==o)bucket.push(o)
   }
 }
-export const contactsAt=(x,z)=>contacts[chunkIndex(x,z)]
+export const contactsAt=(x,z)=>contacts[bin(x,z)]??empty

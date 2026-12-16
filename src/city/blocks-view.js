@@ -84,7 +84,7 @@ const fragment=skyline+`
     vec3 color=paint;
     float light=.54+.3*n.y+.18*n.z-.12*n.x;
     vec2 wall=vec2(abs(n.z)>.5?streetUV.x:streetUV.y,v.y);
-    float rim=1.-abs(dot(n,normalize(cameraPosition-v)));
+    float rim=1.-abs(dot(n,cameraPosition-v))/max(.001,dist);
     if(kind<.5)color*=light;
     else if(kind<1.5){
       color=color*light+.12*zenith+.16*haze*rim;
@@ -258,16 +258,25 @@ function obstacle(m,b){
   if(carved(m,b))return
   const city=['tower','crown','rib','roof','atrium'].includes(kind)
   if(city){
-    m.box(x,y,z,w,h,d,[0x30285d,0x301b49,0x143457,0x1e2346][i%4],1)
+    // Vary bay spacing and glazing tint per address, stable across map seams.
+    const facade=[0x30285d,0x301b49,0x143457,0x1e2346,0x272d54,0x43204d,0x163948,0x322553]
+    m.box(x,y,z,w,h,d,facade[Math.floor(hash(i+434)*8)%8],1)
     m.box(x,t-.49,z,w+.12,.38,d+.12,neon,2)
     if(kind==='crown'||kind==='tower'){
       const crown=hash(i+719)
       m.box(x+(crown-.5)*w*.26,t,z,w*(.45+crown*.26),4,d*(.86-.43*crown),0x28214b,1)
-      if(crown>.58){
+      if(crown>.82){
+        // Stepped lantern spires and a pair of luminous observation decks.
+        for(let level=0;level<3;level++){
+          const span=Math.min(w,d)*(.42-.11*level),base=t+4+level*3
+          m.box(x,base,z,span,2.7,span,0x202041,4)
+          m.box(x,base+2.7,z,span+.4,.3,span+.4,level===1?0xffbe86:neon,2)
+        }
+      }else if(crown>.58){
         for(const s of [-1,1])m.box(x+s*w*.32,t-2,z,.49,9+8*crown,.49,neon,2)
       }else if(crown<.25)m.box(x,t+3.99,z,w*.85,.35,d*.92,neon,2)
       m.box(x,t+4,z,.3,7,.3,neon,2)
-      m.glow(x,t+11,z,neon,5.7)
+      m.glow(x,t+(crown>.82?13:11),z,neon,5.7)
       const id=b.area===2?[0,1,7,4][i%4]:b.area===5?[2,4,7][i%3]:[3,7,5,3][i%4]
       // Terraces, recessed window bays and lower masonry alter silhouette
       // and parallax. Keep the approved window and rooftop stunt apertures.
