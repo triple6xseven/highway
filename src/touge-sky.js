@@ -1,10 +1,24 @@
 import * as T from 'three'
+import {passIndex} from './touge-track.js'
+
+export const skies=[
+  [0x443965,0xff558c,0x151342,'Moonlit shrines'],
+  [0xc26c49,0xffae51,0x721955,'Sunset mesas'],
+  [0x164945,0x47e9a1,0x03102b,'Firefly bamboo'],
+  [0x397a9e,0x92f4ff,0x092054,'Tidal aqueduct'],
+  [0x482061,0xb43cff,0x0d041b,'Crystal cathedral'],
+  [0x995d90,0xffc7cf,0x575ca7,'Floating gardens'],
+  [0x662337,0xf84514,0x180d20,'Foundry run'],
+  [0x526d90,0x65fdd5,0x101440,'Arctic lights']
+]
+
 
 // A world-locked moon and stars. The pass rotates below them as the road
 // changes heading. The layers of mountain silhouettes are separate 3D meshes.
 export function passSky(parent,u) {
+  const horizon=new T.Color(),night=new T.Color()
   const sky=new T.Mesh(new T.SphereGeometry(478,32,18),new T.ShaderMaterial({
-    uniforms:u,side:T.BackSide,depthWrite:false,
+    uniforms:{rough:u.rough,clock:u.clock,route:{value:0},low:{value:horizon},high:{value:night}},side:T.BackSide,depthWrite:false,
     vertexShader:`
       varying vec3 ray;
       void main(){
@@ -14,7 +28,8 @@ export function passSky(parent,u) {
     `,
     fragmentShader:`
       uniform sampler2D rough;
-      uniform float clock;
+      uniform float clock,route;
+      uniform vec3 low,high;
       varying vec3 ray;
       float hash(vec2 p){
         vec3 a=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));
@@ -50,6 +65,24 @@ export function passSky(parent,u) {
         float cloud=texture2D(rough,vec2(st.x*4.+.002*clock,st.y*2.35)).b;
         float silk=smoothstep(.57,.76,.62*cloud+.38*b)*(1.-smoothstep(.11,.34,y));
         sky=mix(sky,vec3(.61,.36,.64)+.25*cloud,silk*.69);
+        if(route>.5){
+          vec3 atmosphere=mix(low,high,smoothstep(-.05,.42,y));
+          sky=mix(sky,atmosphere,.82)+.12*n;
+          float orb=distance(r,normalize(vec3(.12,.21,sign(r.z))));
+          if(route==1.){
+            float bars=smoothstep(.12,.2,fract(y*54.));
+            sky+=vec3(1.,.51,.18)*(bars*(1.-smoothstep(.187,.19,orb))+.6*exp(-6.*orb));
+          }else if(route==3.){
+            sky+=vec3(.29,.77,.94)*pow(max(0.,1.-abs(n+b-1.)),14.)*.5;
+          }else if(route==4.){
+            sky+=vec3(.95,.31,.78)*exp(-abs(orb-.15)*65.);
+            sky*=smoothstep(.132,.149,orb);
+          }else if(route==7.){
+            float ribbon=abs(y-.26+.12*sin(27.*st.x+clock*.1)+.12*(n-.5));
+            sky+=mix(vec3(.04,1.,.53),vec3(.6,.24,1.),b)*exp(-5.*ribbon)*(.33+.67*n);
+          }else sky+=low*(.4*veil+exp(-abs(orb-.088)*170.));
+          sky+=vec3(.72,.86,1.)*step(.956,h)*dotStar;
+        }
         gl_FragColor=sRGBTransferEOTF(vec4(sky,1.));
       }
     `
@@ -94,11 +127,17 @@ export function passSky(parent,u) {
   }
 
   return function update(camera,heading,s){
+    const palette=skies[passIndex]
+    sky.material.uniforms.route.value=passIndex
+    horizon.setHex(palette[1]).convertLinearToSRGB()
+    night.setHex(palette[2]).convertLinearToSRGB()
     sky.position.copy(camera.position)
     sky.rotation.y=heading
     for(let i=0;i<layers.length;i++){
       const m=layers[i]
-      m.rotation.y=heading
+      m.rotation.y=heading+passIndex*.83
+      if(passIndex)m.material.color.copy(horizon).lerp(night,.28)
+      else m.material.color.setScalar(1)
       const offset=Math.sin(s*.00095)*i*7
       m.position.set(offset*Math.cos(heading),0,-offset*Math.sin(heading))
     }

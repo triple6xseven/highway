@@ -436,7 +436,13 @@ export function* makeBlocks(scene,u,brush,mat){
     mesh.matrixAutoUpdate=false
     margin=Math.max(margin,s.radius+13+Math.hypot(s.center.x-c.x,s.center.z-c.z))
   }
+  // Three keeps vertex buffers resident once a block has been drawn. Evict
+  // only distant, cold blocks. Preserve the shared index and CPU attributes
+  // so a returning driver gets exactly the same mesh without another bake.
+  u.cityResident={value:0}
+  let sweep=0,frame=0,resident=0
   return (p,eco,frustum,eye)=>{
+    frame++
     horizon(eye)
     glow.visible=!eco
     for(const mesh of visible)mesh.visible=false
@@ -458,7 +464,27 @@ export function* makeBlocks(scene,u,brush,mat){
         data.bounds.copy(mesh.geometry.boundingBox).translate(mesh.position)
       }
       mesh.visible=frustum.intersectsBox(data.bounds)
-      if(mesh.visible)visible.push(mesh)
+      if(mesh.visible){
+        if(!data.seen)resident++
+        data.seen=frame
+        visible.push(mesh)
+      }
     }
+    const limit=Math.max(48,visible.length+20)
+    for(let n=0;resident>limit&&n<12;n++){
+      const i=sweep++%list.length,m=list[i],data=m.userData
+      if(!data.seen||frame-data.seen<100)continue
+      const tile=chunks[i]
+      const x=wrap(tile.x-p.x),z=wrap(tile.z-p.z)
+      if(x*x+z*z<(u.reach.value+110)**2)continue
+      const g=m.geometry,index=g.index
+      g.setIndex(null)
+      g.dispose()
+      g.setIndex(index)
+      data.seen=0
+      resident--
+      break
+    }
+    u.cityResident.value=resident
   }
 }

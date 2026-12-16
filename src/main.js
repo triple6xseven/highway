@@ -4,6 +4,7 @@ import { draft } from './convoy.js'
 import {freePause,idleDrive} from './online-pause.js'
 import { installMeet } from './meet.js'
 import { startPass,activatePass,passCommand,stepPass,formatTime } from './touge-run.js'
+import {skies as mountainSkies} from './touge-sky.js'
 import { passes,selectPass,passIndex,tougeLength } from './touge-track.js'
 import { installTouge } from './touge-ui.js'
 import { activateLesson, judgeLesson, startLesson } from './academy.js'
@@ -642,7 +643,7 @@ function chooseSummit(city){
   for(const [index,[name,angles]] of passes.entries()){
     const button=document.createElement('button')
     const line=angles.map((a,i)=>i*5+','+(16-a*10)).join(' ')
-    button.innerHTML='<svg viewBox="0 0 120 32" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="2" points="'+line+'"/></svg>'+name
+    button.innerHTML='<svg viewBox="0 0 120 32" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="2" points="'+line+'"/></svg>'+name+'<small>'+mountainSkies[index][3]+'</small>'
     button.onclick=()=>{
       modal.onclose=null
       modal.close()
@@ -1443,7 +1444,7 @@ function hud(){
     mountain.render(race)
     const timed=race.pass?.event==='attack'||match?.versus&&!match.practice
     if(timed)text(el('distance'),formatTime(match?.versus?match.local+race.hits*240:race.pass.ticks))
-    text(el('rank'),match?.tandem?(match.lead?'Lead':'Chase'):timed?race.hits:Math.floor(p.s%race.course.length*100/race.course.length)+'%')
+    text(el('rank'),match?.tandem?(match.lead?'Lead':'Chase'):timed?race.hits:(match?.trip?.arrived?100:Math.floor(p.s%race.course.length*100/race.course.length))+'%')
     if(match?.tandem)text(el('distance'),number(match.team.score))
   }
   text(spd,countdown?0:Math.round((p.reverseSpeed||p.v)*3.6))

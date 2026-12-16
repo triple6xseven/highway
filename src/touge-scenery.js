@@ -30,12 +30,34 @@ const fragment=`
   }
 `
 
-function bake(index,solid,halo){
+// Each completed chunk owns a copy of the active range. Reuse staging
+// arrays while crossing the mountain instead of expanding JS arrays on bends.
+class Triples{
+  length=0
+  constructor(Type){this.data=new Type(24576)}
+  push(x,y,z){
+    const i=this.length
+    if(i===this.data.length){
+      const next=new this.data.constructor(i*2)
+      next.set(this.data)
+      this.data=next
+    }
+    if(this.data instanceof Uint16Array&&Math.max(x,y,z)>=65535)this.data=new Uint32Array(this.data)
+    this.data[i]=x;this.data[i+1]=y;this.data[i+2]=z
+    this.length+=3
+  }
+  finish(size){
+    const attribute=new T.BufferAttribute(this.data.slice(0,this.length),size)
+    this.length=0
+    return attribute
+  }
+}
+function bake(index,solid,halo,scratch){
   const first=index*span,end=first+span
   const width=tougeHalfWidth/5.2
   let seed=(index+1)*8087+passIndex*17431
   const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
-  const coords=[],tones=[],faces=[],points=[],sizes=[],tints=[]
+  const {coords,tones,faces}=scratch,points=[],sizes=[],tints=[]
   const dye=new T.Color(),origin=new T.Vector3()
   let cos=1,sin=0,grade=0
 
@@ -61,7 +83,7 @@ function bake(index,solid,halo){
     dye.setHex(col)
     tints.push(dye.r,dye.g,dye.b)
   }
-  function quad(a,b,c,d){faces.push(a,b,c,a,c,d)}
+  function quad(a,b,c,d){faces.push(a,b,c);faces.push(a,c,d)}
   function box(x,y,z,w,h,d,col,slant=0){
     w*=.5;h*=.5;d*=.5
     const a=v(x-w,y-h-slant,z-d,col,.60)
@@ -104,17 +126,109 @@ function bake(index,solid,halo){
     const a=routePoint(s,x*width,new T.Vector3())
     const b=routePoint(t,u*width,new T.Vector3())
     const id=coords.length/3
-    coords.push(a.x,a.y+y-size,a.z,a.x,a.y+y+size,a.z,b.x,b.y+w+size,b.z,b.x,b.y+w-size,b.z)
+    coords.push(a.x,a.y+y-size,a.z)
+    coords.push(a.x,a.y+y+size,a.z)
+    coords.push(b.x,b.y+w+size,b.z)
+    coords.push(b.x,b.y+w-size,b.z)
     dye.setHex(col)
     for(let i=0;i<4;i++)tones.push(dye.r,dye.g,dye.b)
     quad(id,id+1,id+2,id+3)
+  }
+  // A single batched silhouette language for each ridge. All bases stay
+  // outside the shoulder and overhead structures clear the driving ribbon.
+  const accent=[0xff8a66,0xffbb4e,0x89ffab,0x7affff,0xd18aff,0xffb1d6,0xff6027,0x94efff][passIndex]
+  function ring(x,y,r,z,tint,flat=1){
+    const point=(i,d)=>[x+Math.cos(i*Math.PI/12)*d,y+Math.sin(i*Math.PI/12)*d*flat,z]
+    for(let i=0;i<24;i++){
+      const n=v(...point(i,r),tint)
+      v(...point(i+1,r),tint);v(...point(i+1,r+.18),tint);v(...point(i,r+.18),tint)
+      quad(n,n+1,n+2,n+3)
+    }
+  }
+  function roadside(s,k,tall){
+    const h=7+rng()*12
+    anchor(s+2,k*(9.6+rng()*1.7))
+    if(passIndex===1){
+      const drift=rng()*.8-.4
+      for(let j=0;j<4;j++){
+        const tint=[0x672b42,0xba5245,0xf0874b,0x933956][j]
+        box(k*1.7+drift*j,j*h*.24-2,0,6.6-j*.72,h*.245,7.9,tint,drift)
+        cone(-k*1.6,-2,j*2-3,1.3,3+rng()*6,tint,7)
+      }
+      box(k*1.7+drift*3,h*.84-2+Math.abs(drift),0,5,.34,8,0xffb675)
+      for(let j=0;j<3;j++)cone(-k*2,-1,j-1,.34,2+rng()*3,0x397268,6)
+    }else if(passIndex===2){
+      for(let j=0;j<6;j++){
+        const dx=k*(rng()*4-1),dz=j*1.25-3,height=h*(.7+rng()*.7)
+        box(dx,height*.5-2,dz,.24,height+4,.26,j%2?0x187769:0x154644)
+        for(let l=0;l<3;l++)box(dx,l*3+2,dz,.31,.14,.31,0x97be65)
+        glow(dx-k*2,.7+rng()*6,dz,0xddff58,1.3+rng())
+      }
+    }else if(passIndex===3){
+      const height=10+Math.sin(s*.024)*3
+      box(0,height*.5-6,0,1.72,height+12,1.72,0x7d9eca)
+      for(const y of [height,height-1,.4])box(0,y,0,2.44,.42,2.44,0xd5e6ff)
+      cone(0,height,0,1.85,3.8,0x1789bb,10)
+      glow(0,height+4,0,accent,5)
+      if(s%24===0){ring(-k*1.7,height+4,2,0,accent);glow(-k*1.7,height+4,0,0xffbcf8,6)}
+    }else if(passIndex===4){
+      for(let j=0;j<4;j++){
+        const x=k*(j-1),peak=h*(.5+rng())
+        cone(x,-4,j-2,1.6,peak+4,j%2?0x5236a5:0xb34ace,5)
+        cone(x,peak-2,j-2,.35,2.5,accent,5)
+        glow(x,peak,j-2,accent,3)
+      }
+    }else if(passIndex===5){
+      blossom(s+1,k*8.6)
+      anchor(s+3,k*15)
+      const y=h+5
+      cone(0,y,0,5,-8,0x573770,9)
+      cone(0,y,0,5,1.4,0x6ab7a1,9)
+      for(const j of [-2,0,2]){
+        box(j,y+2,0,.24,5,.24,0x51263a)
+        cone(j,y+3,0,2.7,3,j?0xff9cb8:0xffe6be,9)
+      }
+      for(let j=0;j<3;j++)box(j*.55,y-5,3,.12,10,.1,0x95ddff)
+    }else if(passIndex===6){
+      box(0,h*.5-1,0,2.4,h+2,3,0x251e35)
+      for(let j=0;j<4;j++)box(0,h-j*1.5,0,2.55,.29,3.14,j===0?accent:0xb64c2f)
+      for(const l of [-1,1])box(l*1.6,4,0,.47,10,.55,0x822e26)
+      glow(0,h+.25,0,accent,9)
+      for(let j=0;j<5;j++)glow(rng()*2,h+rng()*5,j-2,0xff9d42,1.3)
+    }else if(passIndex===7){
+      cedar(s+1,k*10,tall)
+      anchor(s+2,k*8)
+      for(let j=0;j<3;j++)cone(k*j,-1,j-1,1.8,2+rng()*4,j===1?0xbdd9ff:0x70b6db,6)
+    }
+  }
+  function portal(s){
+    anchor(s)
+    if(passIndex===3||passIndex===4||passIndex===7){
+      ring(0,2,7.3,0,accent)
+      ring(0,2,7.62,0,0x413453)
+      if(passIndex===4)for(const k of [-1,1])cone(k*7,-1,0,1.34,18,0x190f29,6)
+    }else if(passIndex===5){
+      for(let i=-4;i<=4;i++)glow(i*1.5,8+i*i*.14,0,accent,6)
+      wire(s,-7,11,s,0,7.8,0x744874)
+      wire(s,0,7.8,s,7,11,0x744874)
+    }else{
+      const metal=passIndex===1?0xa64634:passIndex===2?0x245349:0x342635
+      for(const k of [-1,1]){
+        box(6.6*k,4,0,1,11,1.4,metal)
+        box(5.96*k,6,0,.9,2,1.4,accent,k*1.1)
+        glow(6*k,6,0,accent,4)
+      }
+      box(0,9,0,16,1.4,1.4,metal)
+      box(0,8.2,0,14,.14,1.48,accent)
+      if(passIndex===6)for(let i=-5;i<=5;i++)box(i,9,0,.52,1,1.6,0xff8b38,.4)
+    }
   }
   function cedar(s,x,large){
     anchor(s,x)
     const h=(large?8:4.7)+rng()*8
     box(0,.08*h-2.7,0,.32,.72*h+5.4,.3,0x211730)
     const k=rng()
-    const pine=k<.5?0x162948:k<.79?0x203865:0x432450
+    const pine=passIndex===7?(k<.5?0xc1ebff:0x7094b7):k<.5?0x162948:k<.79?0x203865:0x432450
     for(let i=0;i<5;i++){
       const radius=h*(.18-i*.028),y=h*(.12+i*.146)
       const peak=v(0,y+.34*h,0,pine,1.49)
@@ -273,7 +387,7 @@ function bake(index,solid,halo){
       const shoulder=k===1&&(!isLookout(s)||s<120)
       const tall=shoulder&&!isLookout(s)&&!isTunnel(s+16)
       const h=tall?7+Math.sin(s*.022)*3:-3
-      band(s,s+8,k*5.22,-.12,k*7.23,-.33,0x2a1c39,0x202442)
+      band(s,s+8,k*5.22,-.12,k*7.23,-.33,passIndex===7?0xc6e8ff:0x2a1c39,passIndex===7?0x9cadcf:0x202442)
       band(s,s+8,k*7.23,-.33,k*13,h,0x241d38,0x413654)
       band(s,s+8,k*13,h,k*21,h-16,0x413654,0x19142f)
       if(tall){
@@ -289,7 +403,7 @@ function bake(index,solid,halo){
         }
       }
       anchor(s)
-      if(s%32===0 && k>0 && !isTunnel(s+32)&&!isBridge(s+32)){
+      if((!passIndex||passIndex===6)&&s%32===0 && k>0 && !isTunnel(s+32)&&!isBridge(s+32)){
         box(6.78,4.5,0,.17,10.5,.18,0x20182f)
         for(const t of [8.52,9.25]){
           box(6.78,t,0,1.57,.14,.12,0x24162e)
@@ -302,7 +416,13 @@ function bake(index,solid,halo){
       if(s%16===0 && (k===-1||s%32===0)){
         box(k*5.89,1.72,0,.11,3.92,.14,0x2c2240)
         box(k*5.89,3.5,0,.82,.09,.12,0xff805d)
-        lantern(k*5.65,2.91,0)
+        if(!passIndex)lantern(k*5.65,2.91,0)
+        else{box(k*5.65,2.91,0,.22,.93,.22,accent);glow(k*5.65,2.91,0,accent,4)}
+      }
+      if(passIndex){
+        if(!isLookout(s)||s%24===0||k===1)roadside(s,k,tall)
+        if(k===1&&s%128===0&&s>60)portal(s)
+        continue
       }
       if(!isLookout(s)||s%32===0||k===1){
         if((s+16*(k+1))%56===0 || s<72&&s%24===0)blossom(s+1,k*8.6)
@@ -312,8 +432,8 @@ function bake(index,solid,halo){
     }
     chevron(s)
   }
-  for(const s of [28,174,866,1392,2028,2336])if(s>=first&&s<end)gate(s)
-  for(const s of [77,562,1364,2278])if(s>=first&&s<end)pagoda(s,s===77||s===1364?-18:18)
+  for(const s of [28,174,866,1392,2028,2336])if(s>=first&&s<end)(passIndex?portal:gate)(s)
+  for(const s of [77,562,1364,2278])if(!passIndex&&s>=first&&s<end)pagoda(s,s===77||s===1364?-18:18)
 
   // A low valley of warm windows visible from the exposed shoulders.
   for(let s=first;s<end;s+=13){
@@ -337,9 +457,9 @@ function bake(index,solid,halo){
 
   const part=new T.Group()
   const geo=new T.BufferGeometry()
-  geo.setAttribute('position',new T.Float32BufferAttribute(coords,3))
-  geo.setAttribute('color',new T.Float32BufferAttribute(tones,3))
-  geo.setIndex(faces)
+  geo.setAttribute('position',coords.finish(3))
+  geo.setAttribute('color',tones.finish(3))
+  geo.setIndex(faces.finish(1))
   geo.computeBoundingSphere()
   part.add(new T.Mesh(geo,solid))
   const lamps=new T.BufferGeometry()
@@ -366,8 +486,10 @@ export function makeTouge(scene,u){
   const centres=chunks.fill(null).map((_,i)=>routePoint((i+.5)*span,0,new T.Vector3()))
   const up=new T.Vector3(0,1,0)
   let active=passIndex,period=lap.lengthSq()
+  let scratch
   function build(index){
-    const chunk=chunks[index]=bake(index,solid,halo)
+    scratch??={coords:new Triples(Float32Array),tones:new Triples(Float32Array),faces:new Triples(Uint16Array)}
+    const chunk=chunks[index]=bake(index,solid,halo,scratch)
     chunk.visible=false
     valley.add(chunk)
     return chunk
@@ -375,6 +497,7 @@ export function makeTouge(scene,u){
   function release(){
     valley.traverse(node=>node.geometry?.dispose())
     valley.clear()
+    scratch=null
     chunks.fill(null)
   }
   function update(camera,course,s){

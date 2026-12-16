@@ -97,7 +97,7 @@ html.installed #hud{
     right:var(--r);left:auto;top:var(--meetY);transform:none;font-size:15px
   }
   #hud.arcade:has(#rideSocial:not([hidden])):has(#meet:not([hidden])) #flow{visibility:hidden}
-  #hud.passRoad.slide:has(#rideSocial:not([hidden])) #passGuide{top:calc(var(--t) + 181px)}
+
   #hud:not([hidden]) ~ #notice{bottom:calc(var(--b) + clamp(148px,23vh,208px));font-size:13px}
   #hud:not([hidden]):has(#ridePing:not([hidden])) ~ #fps{
     top:auto!important;bottom:calc(var(--b) + 57px);right:50%;transform:translateX(50%);

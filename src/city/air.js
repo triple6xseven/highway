@@ -26,9 +26,9 @@ const dome=ocean+`
     vec2 uv=ray.xz/(1.1+h);
     float clouds=noise(.36*uv+vec2(.001*t,0.))+.5*noise(.92*uv+vec2(.0017*t,0.));
     float glow=pow(max(0.,1.-1.59*abs(.25-h+clouds*.07)),4.);
-    col+=mix(vec3(.25,.034,.122),vec3(.04,.21,.23),deep)*(clouds-.44)*glow;
+    col+=mix(vec3(.14,.028,.102),vec3(.04,.17,.22),deep)*(clouds-.44)*glow;
     float stars=star(uv*230.)+.41*star(uv*345.);
-    col+=vec3(.79,.88,1.)*stars*(.61+.28*cos(t*1.3+ray.x*900.))*smoothstep(.05,.4,h);
+    col+=vec3(.79,.88,1.)*stars*(.61+.28*cos(t*1.3+ray.x*900.))*smoothstep(.035,.31,h);
     vec3 axis=normalize(vec3(-.171,.19,-1.));
     float r=length(ray-axis);
     float phase=atan(ray.y-axis.y,ray.x-axis.x);
@@ -36,9 +36,14 @@ const dome=ocean+`
     float sunY=(ray.y-axis.y)*2.87+.5;
     float cut=mix(.54,-.05,smoothstep(.0,.56,sunY));
     float bars=smoothstep(cut-.026,cut+.026,fract(sunY*12.));
-    vec3 sun=mix(vec3(1.,.017,.38),vec3(1.,.968,.45),smoothstep(.05,.94,sunY));
-    col+=vec3(1.,.24,.17)*(.32*exp(-5.*r)+.52*exp(-20.*abs(r-.175)))*(1.-deep);
-    col=mix(col,sun,disk*bars*(1.-deep));
+    // A striped dusk sun cools to a thin lunar crescent in night districts.
+    vec3 sun=mix(vec3(.94,.025,.35),vec3(1.,.51,.49),smoothstep(.05,.94,sunY));
+    float shade=length(ray-(axis+vec3(.053,.038,0.)));
+    float crescent=smoothstep(.165,.17,shade);
+    vec3 lunar=mix(vec3(.096,.071,.21),vec3(.72,.86,1.),crescent);
+    vec3 rimLight=mix(vec3(1.,.12,.35),vec3(.32,.43,1.),twilight);
+    col+=rimLight*(.23*exp(-6.*r)+.52*exp(-34.*abs(r-.175)))*(1.-deep);
+    col=mix(col,mix(mix(col,sun,bars),lunar,twilight),disk*(1.-deep));
     // Cyan corona with a slowly circulating veil of suspended particles.
     if(deep>.001){
       float a=noise(vec2(phase*.158,.6*r-.024*t));
@@ -75,7 +80,7 @@ const dome=ocean+`
       water+=vec3(.23,.71,.87)*membrane*through;
       float aperture=1.-smoothstep(.067,.18,r);
       float tide=abyss*smoothstep(.045,.32,h)*(1.-.78*aperture);
-      col=mix(col,water,tide*.88);
+      col=mix(col,water*vec3(.67,.69,.8),tide*.88);
       col+=abyss*vec3(.12,.52,.67)*membrane*through;
       col+=abyss*vec3(.1,.51,.57)*exp(-17.*abs(r-.175));
     }
@@ -162,11 +167,16 @@ export function makeAtmosphere(scene,u){
     const cloud=u.storm.value
     u.haze.value.lerp(oceanHaze,depth*.84)
     wet=Math.max(wet,depth)
-    u.zenith.value.multiplyScalar(1-.48*cloud.w)
+    // Grade ambient light only. Headlights, signs and water retain their emission.
+    const dusk=.34+.66*night
+    u.zenith.value.multiplyScalar((.54-.18*dusk)*(1-.48*cloud.w))
+    const fog=u.haze.value
+    fog.set(fog.x*(.52-.26*dusk)+.014,fog.y*(.36-.10*dusk)+.025,fog.z*(.5-.14*dusk)+.085)
+    u.groundTint.value.multiplyScalar(.64-.17*dusk)
     u.haze.value.lerp(u.accent.value,.18*cloud.z).multiplyScalar(1-.22*cloud.w)
     u.submerged.value=wet
     u.magic.value=clamp(wet*1.24,0,1)
-    u.twilight.value=night
+    u.twilight.value=dusk
     u.horizonColor.value.copy(u.haze.value)
     const presence=depth
     shoal.visible=presence>.002

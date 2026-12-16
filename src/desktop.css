@@ -69,7 +69,6 @@
 .desktop #hud #cityStop{font-size:clamp(17px,1.35vw,25px);min-height:57px}
 .desktop #hud #cityStop:hover{border-color:var(--aura)}
 .desktop #hud #cityStop small{color:var(--aura);font-size:clamp(11px,.73vw,15px)}
-.desktop #hud #passGuide{top:calc(var(--t) + clamp(73px,4.6vw,92px))}
 .desktop #hud.city:not([hidden])~#notice{top:var(--t);bottom:auto;max-width:38vw;color:var(--mint)}
 .desktop #hud #pass{text-shadow:0 0 18px #ee368e,0 2px 4px #0a0219}
 .desktop #hud #hint{

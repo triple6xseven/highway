@@ -77,12 +77,6 @@ export function installTouge(saved,{launch,close,school,menu,online}) {
   result.innerHTML=`<small id="passGoal"></small><h2 id="passTotal"></h2><p id="passStats"></p><b id="passBest"></b>
     <footer><button id="passBack">Touge</button><button id="passRetry" class="primary">Retry</button></footer>`
   get('veil').append(panel,result)
-  const guide=document.createElement('div')
-  guide.id='passGuide'
-  guide.hidden=true
-  guide.innerHTML=`<div><b id="passTurn"></b><span id="passSection"></span></div>
-    <i><em id="passProgress"></em></i><small id="passLead"></small>`
-  get('hud').append(guide)
   const access=document.createElement('button')
   access.id='choosePass'
   access.innerHTML=`<svg viewBox="0 0 24 24"><path d="M1 19l7-12 5 7 3-10 7 15zM5 13l3 1 2-3"/></svg>Touge`
@@ -93,7 +87,6 @@ export function installTouge(saved,{launch,close,school,menu,online}) {
   const partner=document.createElement('b')
   partner.id='partnerAngle'
   get('angleMeter').querySelector('i').append(partner)
-  const turn=get('passTurn'),section=get('passSection'),progress=get('passProgress'),lead=get('passLead')
   function refresh(read=false){
     if(read){
       const time=stored(tougeKey('attack',direction))
@@ -123,12 +116,10 @@ export function installTouge(saved,{launch,close,school,menu,online}) {
   function show(phase,race) {
     panel.hidden=phase!=='touge'
     result.hidden=phase!=='passResult'
-    guide.hidden=phase!=='drive'||!race.course
     get('hud').classList.toggle('passRoad',!!race.course)
     get('hud').classList.toggle('timed',race.pass?.event==='attack'||!!race.match?.versus&&!race.match.practice)
     get('hud').classList.toggle('formation',!!race.match?.mountain)
     partner.hidden=!race.match?.tandem
-    guide.classList.remove('synced')
     if(!panel.hidden)refresh(true)
     if(!result.hidden) {
       const r=race.pass
@@ -141,43 +132,7 @@ export function installTouge(saved,{launch,close,school,menu,online}) {
     }
   }
   function render(race) {
-    const p=race.player,c=race.course,run=race.pass
-    const trip=race.match?.trip
-    const here=trip?Math.min(p.s,c.length):p.s%c.length
-    let best=0
-    for(let d=5;d<=Math.max(28,p.v*2);d+=5){
-      const bend=c.curvature(p.s+d)
-      if(Math.abs(bend)>Math.abs(best))best=bend
-    }
-    const side=best>0?'Right':'Left'
-    text(turn,p.reverseSpeed>0?'Reverse · '+Math.round(p.reverseSpeed*3.6)+' km/h':Math.abs(best)<.003?'Straight':side+(Math.abs(best)>.026?' hairpin':Math.abs(best)>.015?' bend':' sweep'))
-    const end=race.match?.mine?.done && p.s>=c.length-.05
-    text(section,end?'Finish':c.section(p.s).name+' · '+Math.floor(here)+' m')
-    progress.style.transform='scaleX('+(end?1:here/c.length)+')'
-    if(trip){
-      const gap=race.match.remoteDistance-p.s
-      const waiting=race.match.drivers.filter(d=>d.previous?.car.s!==c.length).length
-      text(lead,trip.arrived?'Waiting · '+waiting+' left':(trip.direction<0?'Climb':'Descent')+' · '+race.match.friend.nick+' '+(gap>=0?'+':'')+Math.round(gap)+' m')
-      return
-    }
-    if(race.match?.versus){
-      const m=race.match,gap=m.remote.s-p.s
-      text(lead,m.waiting?'Syncing…':m.mine.done?'Waiting for '+m.friend.nick:
-        m.theirs.done?'Partner finished':Math.abs(gap)<1?'Side by side':
-        Math.round(Math.abs(gap))+' m '+(gap<0?'ahead':'behind'))
-      return
-    }
-    if(race.match?.tandem){
-      const m=race.match,t=m.team
-      partner.style.left=(50+Math.max(-48,Math.min(48,64*m.remote.slip)))+'%'
-      guide.classList.toggle('synced',t.streak>.06)
-      text(lead,m.waiting?'Syncing with partner…':m.mine.done?'Waiting for '+m.friend.nick:
-        m.theirs.done?'Partner finished':t.reason+'  ·  '+Math.round(Math.abs(t.gap))+' m'+
-          (t.streak>.1?'  ·  '+Math.round(t.quality*100)+'%':''))
-      return
-    }
-    const gap=run?.lead
-    text(lead,run&&!run.started?'Gas to start':run?.invalid?'Unranked · Practice only':gap!=null?(gap>=0?'+':'')+Math.round(gap)+' m vs ghost':run?.event==='attack'?'Penalty +'+2*race.hits+' s':'')
+    if(race.match?.tandem)partner.style.left=(50+Math.max(-48,Math.min(48,64*race.match.remote.slip)))+'%'
   }
   return {show,render,start,descent(){direction=1;event='practice'}}
 }

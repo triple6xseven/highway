@@ -59,3 +59,7 @@ The preview and each remote slot retain at most two models. Geometry is released
 ### City and pass transitions
 
 A reusable tile writer stages positions as Float32 and tint bytes as Uint8, then copies the active range into each persistent mesh. A side-by-side Chromium build sent every quad through both writers and compared every position and tint component. All 324 tiles (210,098 quads, 13,446,272 attribute bytes) matched. The largest active scratch allocation was 131,072 bytes across the two arrays, excluding final meshes and old allocations pending collection. This is not a measurement of total device RAM or GPU memory. Returning to the city releases the mountain chunk geometries while retaining shared materials.
+
+### District residency
+
+City blocks keep CPU geometry for re-entry. Once more than 48 blocks (or the visible count plus 20) have been used, a rolling scan releases at most one far GPU mesh per frame after 100 unseen frames. Index buffers remain shared. Check highwayReport().cityResident. In a Chromium run with 20 map jumps, residency fell from 71 blocks to 48 after four seconds at the last stop. The renderer geometry count fell from 156 to 133. This does not measure total GPU memory. Heap samples after five city-to-pass returns did not establish an unbounded leak. Map jumps still produced long frames.

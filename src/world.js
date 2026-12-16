@@ -4,6 +4,8 @@ import { cityShell,makeCityView } from './city/view.js'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { makeMeetPlaza } from './meet-plaza.js'
+import {passIndex} from './touge-track.js'
+import {skies as mountainSkies} from './touge-sky.js'
 import { makeTouge } from './touge-scenery.js'
 import { surface } from './surface.js'
 import { coastline } from './coast.js'
@@ -394,8 +396,9 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     scene.fog.near=(course?23:45)-26*u.storm.value.z
     scene.fog.far=(course?visibility.valley*.84:visibility.road*(.98-.19*wet))*(1-.46*u.storm.value.z)
     if(course){
-      scene.fog.color.setHex(0x443965)
-      u.horizonColor.value.set(.266,.223,.397)
+      const haze=mountainSkies[passIndex][0]
+      scene.fog.color.setHex(haze)
+      u.horizonColor.value.set((haze>>16)/255,(haze>>8&255)/255,(haze&255)/255)
     }
     u.dusk.value=.5-.5*Math.cos(s*.00264)
     u.tail.value.set(p.x,p.yaw,p.brake)
@@ -621,7 +624,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     get load(){return budget.level},
     format(value){filmFormat=value;resize()},report(){
     const {memory,render,programs}=renderer.info
-    return {...memory,wheel:rim?.report(),drawDistance:visibility.report(),shaders:programs.length,draws:render.calls,triangles:render.triangles,
+    return {...memory,cityResident:u.cityResident?.value??0,wheel:rim?.report(),drawDistance:visibility.report(),shaders:programs.length,draws:render.calls,triangles:render.triangles,
       rackAngle:rack.angle,rackRate:rack.rate,visibleTraffic,visibleVehicles,
       device:{...device},targetFps:this.target||'display',adaptive30,lightFx,
       renderScale:plan.resolution,shadows:u.shadowRange.value,reflections:!!u.fullMirror.value,aa:plan.aa,
