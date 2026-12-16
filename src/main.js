@@ -76,6 +76,7 @@ try {
   firstLaunch=preferences===null
   Object.assign(saved,JSON.parse(preferences||'{}'))
 }catch{}
+if(firstLaunch&&coarse)saved.control='touch'
 if(!['classic','afterglow'].includes(saved.track))saved.track='classic'
 loadDriveProfile(saved)
 const device=detectDevice(navigator),pacer=new Pacer(),stats=new FrameStats()
@@ -120,7 +121,8 @@ for(const [id,title] of Object.entries(channelLabels)){
     streams.volume()
     save()
   }
-  el('mixBoard').append(row)
+  if(id==='music')el('musicVolume').append(row)
+  else el('mixBoard').append(row)
 }
 radio.setMix(saved.levels)
 const playing=()=>phase==='drive'

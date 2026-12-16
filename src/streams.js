@@ -1,3 +1,5 @@
+import {playMp3} from './radio-mp3.js'
+
 const stations={
   chillsynth:'Chillsynth',plaza:'Nightwave Plaza',chillhop:'Chillhop',
   nightride:'Synthwave',datawave:'Datawave',spacesynth:'Spacesynth',
@@ -22,6 +24,9 @@ export function installStreams({saved,radio,save,sync,notify,firstLaunch}){
   const audio=new Audio()
   audio.preload='none'
   audio.crossOrigin='anonymous'
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||
+    (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+  let pcm,activated=false
   let current='',preview=false,gain,serial=0,timer,blocked=false
   let phase,cardTimer,metadata,maxCardTime,failed='',keepPlaying=false
   function stop(){
@@ -30,6 +35,8 @@ export function installStreams({saved,radio,save,sync,notify,firstLaunch}){
     serial++
     blocked=false
     current=''
+    pcm?.abort()
+    pcm=null
     audio.onplaying=audio.onerror=audio.onwaiting=audio.onended=null
     audio.pause()
     audio.removeAttribute('src')
@@ -88,10 +95,10 @@ export function installStreams({saved,radio,save,sync,notify,firstLaunch}){
     const token=++serial
     radio.unlock(true)
     if(!gain&&radio.ctx){
-      const source=radio.ctx.createMediaElementSource(audio)
       gain=radio.ctx.createGain()
       gain.gain.value=0
-      source.connect(gain).connect(radio.ctx.destination)
+      gain.connect(radio.ctx.destination)
+      if(!ios)radio.ctx.createMediaElementSource(audio).connect(gain)
       audio.volume=1
     }
     volume()
@@ -108,13 +115,28 @@ export function installStreams({saved,radio,save,sync,notify,firstLaunch}){
       status.textContent=stations[id]+' · Connecting…'
       timer=setTimeout(fail,12000)
     }
-    audio.onplaying=()=>{
+    const playing=()=>{
       clearTimeout(timer)
       status.textContent=stationName(id)+' · LIVE'
     }
+    const url=external[id]?.url||'https://stream.nightride.fm/'+id+'.mp3'
+    if(ios){
+      if(!gain)return fail()
+      pcm=new AbortController()
+      waiting()
+      let heard=false
+      playMp3(url,radio.ctx,gain,pcm.signal,()=>{
+        if(token!==serial)return
+        if(!heard){playing();heard=true}
+        clearTimeout(timer)
+        timer=setTimeout(fail,12000)
+      }).catch(fail)
+      return
+    }
+    audio.onplaying=playing
     audio.onerror=audio.onended=fail
     audio.onwaiting=waiting
-    audio.src=external[id]?.url||'https://stream.nightride.fm/'+id+'.mp3'
+    audio.src=url
     waiting()
     audio.play().catch(e=>{
       if(token!==serial)return
@@ -125,13 +147,19 @@ export function installStreams({saved,radio,save,sync,notify,firstLaunch}){
       notify('Tap to start radio',2500)
     })
   }
-  function retry(){
-    if(!blocked||document.hidden)return
-    stop()
-    start(saved.station)
+  function wake(event){
+    if(!event.isTrusted||event.repeat||document.hidden)return
+    if(!activated){
+      activated=true
+      if(ios&&phase)update(phase)
+    }
+    if(blocked){
+      blocked=false
+      radio.unlock(true)
+      audio.play().catch(()=>{if(current)blocked=true})
+    }
   }
-  window.addEventListener('click',retry,true)
-  window.addEventListener('touchend',retry,{capture:true,passive:true})
+  for(const name of ['click','touchend','pointerup','keydown'])window.addEventListener(name,wake,{capture:true,passive:true})
   window.addEventListener('online',()=>{
     failed=''
     sync()
@@ -143,7 +171,8 @@ export function installStreams({saved,radio,save,sync,notify,firstLaunch}){
     const id=saved.station,enabled=saved.music&&!saved.muted
     const fallback=id&&(failed===id||navigator.onLine===false)
     if(phase!=='settings'&&phase!=='pause')preview=false
-    const play=enabled&&id&&!fallback&&!document.hidden&&(phase==='drive'||preview||keepPlaying)
+    const wantsRadio=enabled&&id&&!fallback&&!document.hidden
+    const play=wantsRadio&&(!ios||activated)&&(phase==='menu'||phase==='drive'||preview||keepPlaying)
     if(!play||current!==id)stop()
     if(play&&!current)start(id)
     if(id&&!play)status.textContent=stations[id]+' · '+(!enabled?'Muted':fallback?'Unavailable · Playing Classic offline':'Ready')

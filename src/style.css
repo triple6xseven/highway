@@ -266,6 +266,9 @@ nav button svg:first-child { width:21px!important }
 #mixBoard label{display:grid;grid-template-columns:92px 1fr 36px;font-size:12px;gap:6px;margin:0;height:39px}
 #mixBoard input{min-width:0;width:100%;margin:0;accent-color:var(--mint)}
 #mixBoard output{font-variant-numeric:tabular-nums;color:#fbe2f7;text-align:right}
+#musicVolume label{display:grid;grid-template-columns:52px minmax(0,1fr) 38px;gap:8px;min-height:44px;font-size:13px}
+#musicVolume input{width:100%;margin:0;accent-color:var(--mint)}
+#musicVolume output{text-align:right;font-variant-numeric:tabular-nums}
 
 #audioGate {
   position: fixed;

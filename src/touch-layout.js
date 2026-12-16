@@ -1,3 +1,9 @@
+// Landscape button layout measured from the in-game reference.
+const landscape={
+  left:[.086,.875],right:[.192,.875],gas:[.879,.865],brake:[.767,.875],
+  handbrake:[.790,.718],nitro:[.910,.715],autoDrive:[.205,.062],radioGesture:[.824,.186]
+}
+
 // Store centers as viewport fractions. Keep orientation and input modes
 // independent, and only override the controls the player actually moved.
 export function installLayout(saved,save){
@@ -68,9 +74,10 @@ export function installLayout(saved,save){
   function apply(){
     button.hidden=hud.dataset.control==='gamepad'||!!document.querySelector('.desktop #hud')
     if(hud.hidden)return
-    const positions=draft||saved.touchLayouts[layoutKey()]
+    const activeKey=layoutKey()
+    const defaults=activeKey==='touch-wide'?landscape:null
+    const positions={...defaults,...(draft||saved.touchLayouts[activeKey])}
     for(const node of controls)node.classList.remove('placed')
-    if(!positions)return
     for(const node of controls)if(node!==pad||hud.classList.contains('fixedPad'))place(node,positions[node.id])
   }
   function cancel(){

@@ -230,7 +230,7 @@ Solo runs save on pause and every eight seconds. Choose **Save & exit** and then
 
 Each car has a synthesized two-revolution firing pattern, with separate exhaust, intake and mechanical noise. Engine load and RPM drive the mix. Kaido and Orbit vent their turbos on lift, Riot adds a belt-driven whine and the V10 and V12 climb through different harmonics. This is procedural audio. Playback needs Web Audio.
 
-Choose **Settings → Sound → Classic** for the original 100 BPM soundtrack or **Afterglow** for the newer 126 BPM mix. Classic is the default. Tap a track for a ten-second preview, tap again to stop. The selection stays on this device. Both play through the same audio graph. **Mute all** keeps the saved levels. Open **Volume mixer** to set music, engine, tyres, wind and water, nitro, impacts and landings, chimes and horn independently. Set any slider to zero to silence it.
+Choose **Settings → Sound → Classic** for the original 100 BPM soundtrack or **Afterglow** for the newer 126 BPM mix. Tap a track for a ten-second preview, tap again to stop. The selection stays on this device. **Mute all** keeps the saved levels. The **Music** slider sets the track or station volume. Open **Volume mixer** to adjust the engine, tyres, wind and water, nitro, impacts and landings, chimes and horn independently. Set any slider to zero to silence it.
 
 ## Phones and graphics
 
@@ -312,4 +312,6 @@ The city map now offers a short **Daily sprint** across existing gates. It rotat
 
 New players start with Chillsynth. **Settings → Sound** offers 13 stations from [Nightride FM](https://nightride.fm/), [Nightwave Plaza](https://plaza.one/) and [FluxFM](https://www.fluxfm.de/). Swipe left or right on either note to cycle through the stations and your selected local track. On a gamepad, use D-pad Right and Circle/B. Tap the top note to mute or resume music. Hide the floating note with **Radio swipe shortcut** or move it in **Settings → Drive → Move driving controls**. The **Music** slider controls both soundtrack and stream volume.
 
-The last selection is saved on the device. Live radio keeps playing across menus and pauses, and uses mobile data. Muting music or hiding the app releases the stream. When a station is unavailable, the built-in Classic soundtrack plays during the drive and the saved station remains selected.
+The last selection is saved on the device. Live radio starts in the main menu once the browser allows audio and keeps playing across menus and pauses. Muting music or hiding the app releases the stream. When a station is unavailable, the built-in Classic soundtrack plays during the drive and the saved station remains selected.
+
+With touch buttons, hold Gas and slide the same finger to E-brake or Nitro, then back to Gas. Nitro also applies throttle while held.
