@@ -263,10 +263,10 @@ const driftToggle=document.createElement('button')
 driftToggle.id='cityDriftToggle'
 function driftVisibility(){
   driftToggle.setAttribute('aria-pressed',String(!saved.hideCityDrift))
-  driftToggle.textContent='City drift score · '+(saved.hideCityDrift?'Off':'On')
+  driftToggle.textContent='City drift display · '+(saved.hideCityDrift?'Off':'On')
 }
 driftToggle.onclick=()=>{saved.hideCityDrift=!saved.hideCityDrift;driftVisibility();save()}
-el('drivePage').append(driftToggle)
+el('drivePage').prepend(driftToggle)
 driftVisibility()
 const pollGamepad=installGamepad({
   saved,save,rev:(down,key)=>rev.gamepad(phase==='garage'&&down,key),

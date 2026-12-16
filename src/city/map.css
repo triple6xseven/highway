@@ -150,7 +150,7 @@
 #bookRows .recordHandling{color:#d8baff;font-size:10px;white-space:nowrap;margin-left:auto}
 #bookRows .recordHandling+b{margin-left:3px}
 #cityRadar{
-  position:absolute;left:50%;top:calc(var(--t) + 52px);transform:translateX(-50%);
+  position:absolute;left:50%;top:calc(var(--t) + 77px);transform:translateX(-50%);
   width:min(38vw,320px);height:27px;border-top:1px solid #aebffd50;pointer-events:none;
   background:linear-gradient(90deg,transparent,#140d305e 20% 80%,transparent);
 }
@@ -170,5 +170,5 @@
 #cityRadar i.radarGoal::before{content:'◆'}
 #cityRadar i.radarGoal.behind::before{content:'◆↓'}
 @media(orientation:portrait){
-  #cityRadar{top:calc(var(--t) + 107px);width:min(63vw,300px)}
+  #cityRadar{top:calc(var(--t) + 124px);width:min(63vw,300px)}
 }

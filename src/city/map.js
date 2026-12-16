@@ -175,12 +175,13 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     get('mapChallenges').append(marker)
   }
   get('spotRecords').onclick=()=>spotBoard(selected)
-  function plot(mark,p,x,z){
+  function plot(mark,p,x,z,labels){
     const dx=wrap(x-p.x),dz=wrap(z-p.z)
     const bearing=angle(Math.atan2(dx,-dz)-p.azimuth)
-    mark.style.left=(50+42*bearing/Math.PI)+'%'
+    // Project lateral bearing continuously, including across directly behind.
+    mark.style.left=(50+42*Math.sin(bearing)).toFixed(2)+'%'
     mark.classList.toggle('behind',Math.abs(bearing)>Math.PI/2)
-    text(mark,metres(Math.hypot(dx,dz)))
+    if(labels||mark.hidden)text(mark,metres(Math.hypot(dx,dz)))
     mark.hidden=false
   }
   const items=peers.map(()=>{
@@ -349,23 +350,31 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
   function update(g){
     if(!active)return
     const p=g.player
-    if(g.time>=stamp&&g.time-stamp<.074)return
+    const refresh=g.time<stamp||g.time-stamp>=.074
+    const group=g.match?.drivers
+    const now=performance.now()
+    const goal=active.enabled&&(g.daily?.status==='running'?g.daily.target:active.focus())
+    for(let i=0;i<3;i++){
+      const d=group?.[i],mark=radarMarks[i]
+      if(d?.previous&&now-d.lastReceived<=1700&&Number.isFinite(d.gap))plot(mark,p,d.remote.x,d.remote.z,refresh)
+      else mark.hidden=true
+    }
+    if(goal)plot(radarMarks[3],p,goal.targetX??goal.x,goal.targetZ??goal.z,refresh)
+    else radarMarks[3].hidden=true
+    radar.hidden=g.lookBack||radarMarks.every(mark=>mark.hidden)
+    if(!refresh)return
     stamp=g.time
     if(panel.open){
       move(self,p.x,p.z,p.azimuth)
       if(!global&&!get('cityBook').hidden&&revision!==book.revision)showBook(tab)
     }
-    const group=g.match?.drivers
-    for(const mark of radarMarks)mark.hidden=true
     if(group||lastCrew!==0){
-      const now=performance.now()
       let visible=0
       for(let i=0;i<items.length;i++){
         const d=group?.[i],row=items[i]
         row.hidden=peers[i].hidden=!d?.previous||now-d.lastReceived>1700||!Number.isFinite(d.gap)
         if(row.hidden)continue
         visible++
-        plot(radarMarks[i],p,d.remote.x,d.remote.z)
         if(panel.open)move(peers[i],d.remote.x,d.remote.z)
         alignArrow(row.firstElementChild,p,d.remote.x,d.remote.z)
         text(row.children[1],d.friend.nick)
@@ -374,9 +383,6 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
       lastCrew=visible
       crew.hidden=!visible
     }
-    const goal=active.enabled&&(g.daily?.status==='running'?g.daily.target:active.focus())
-    if(goal)plot(radarMarks[3],p,goal.targetX??goal.x,goal.targetZ??goal.z)
-    radar.hidden=g.lookBack||radarMarks.every(mark=>mark.hidden)
     if(!active.enabled){hint.hidden=result.hidden=true;return}
     const sprint=g.daily
     const a=active.focus()
@@ -416,7 +422,8 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
         sprint.status==='ready'?'Start through the first gate':sprint.next+'/'+sprint.route.gates.length+' · '+elapsed
       text(hint.lastChild.lastChild,message)
     }
-    result.hidden=g.time>=active.resultUntil||!active.result
+    result.hidden=g.time>=active.resultUntil||!active.result||
+      !!saved.hideCityDrift&&['drift','flow'].includes(active.result.kind)
     if(!result.hidden&&(lastResult!==active.result||revision!==book.revision)){
       lastResult=active.result
       revision=book.revision
