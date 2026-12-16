@@ -2,8 +2,8 @@ import {boards,validScore} from './records.js'
 
 const endpoint=import.meta.env?.VITE_HIGHWAY_RECORDS||'https://highway-link.triple6xseven.workers.dev/records-v1'
 export const globalBoards={...boards,daily:{title:'Daily sprint',format:n=>(n/1000).toFixed(3)+' s'}}
-export async function globalRecords(kind,book,day,score){
-  const suffix=kind==='daily'?'/'+day:''
+export async function globalRecords(kind,book,day,score,spot){
+  const suffix=kind==='daily'?'/'+day:spot?'/'+spot:''
   const url=endpoint+'/'+kind+'/'+book.mode+'/'+(book.adrenaline?'adrenaline':'standard')+suffix
   const response=await fetch(url,{
     ...score&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(score)},

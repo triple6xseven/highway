@@ -51,10 +51,12 @@ const markup=`
     <div id="districtGrid">
       ${roads()}
       ${zones.map(z=>`<button data-zone="${z.id}" style="--ink:${z.color}">${icons[z.id]}<span>${z.name}</span><b></b></button>`).join('')}
+      <div id="mapChallenges"></div>
       <i id="mapMe"></i><i id="mapTarget"></i>
       <i class="mapPeer"></i><i class="mapPeer"></i><i class="mapPeer"></i>
     </div>
     <div id="mapAside">
+      <button id="spotRecords" type="button" hidden>Challenge records</button>
       <button id="dailyRide" class="primary"><b>Daily sprint</b><small></small></button>
       <small id="districtName"></small>
       <div id="mapSites"></div>
@@ -75,6 +77,7 @@ const markup=`
     <p id="bookNote"></p>
   </section>`
 const cards=`
+  <div id="cityRadar" hidden aria-hidden="true"><i></i><i></i><i></i><i class="radarGoal"></i></div>
   <div id="spotHint" hidden><i>↑</i><div><b></b><span></span></div></div>
   <div id="cityResult" hidden role="status"><b></b><ol></ol></div>
   <div id="cityCrew" hidden></div>`
@@ -91,7 +94,14 @@ function leaderboard(list,book,kind,who,compact){
     pos.textContent=String(i+1).padStart(2,'0')
     name.textContent=data.name
     score.textContent=globalBoards[kind].format(data.value)
-    row.append(pos,name,score)
+    row.append(pos,name)
+    if(!compact&&data.handling!==undefined){
+      const mode=document.createElement('small')
+      mode.className='recordHandling'
+      mode.textContent=({sport:'Sport',pro:'Pro',adrenaline:'Adrenaline'})[data.handling]??'Unknown mode'
+      row.append(mode)
+    }
+    row.append(score)
     items.push(row)
   }
   if(!items.length){
@@ -129,15 +139,50 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
   get('bookTabs').insertAdjacentHTML('beforeend','<button data-kind="daily" hidden>Daily</button>')
   const bookTabs=Array.from(get('bookTabs').children)
   const bookScope=get('bookScope')
-  let global=false, loadId=0
-  function submit(kind,value,day){
+  let global=false, loadId=0, recordSpot=null
+  function submit(kind,value,day,spot){
     if(saved.quickMode!=='global')return
     const name=Array.from(active.nick.trim()).slice(0,14).join('')
     if(!name)return
-    globalRecords(kind,book,day,{name,value}).catch(()=>notify('Global record unavailable · Saved on this device'))
+    const score={name,value,handling:game().handling}
+    const writes=[globalRecords(kind,book,day,score)]
+    if(eventById[spot]?.card===kind)writes.push(globalRecords(kind,book,day,score,spot))
+    Promise.all(writes).catch(()=>notify('Some global records could not be uploaded · Local result saved'))
   }
   const bookTitle=panel.querySelector('.bookTitle')
   const self=get('mapMe'),flag=get('mapTarget')
+  const radar=get('cityRadar'),radarMarks=[...radar.children]
+  const symbols={radar:'◉',jump:'↗',drift:'◇',pulse:'ϟ',slalom:'⋈',flow:'≈'}
+  function spotBoard(a){
+    if(!a?.card&&a?.id!=='rush')return
+    global=true
+    recordSpot=a.card?a.id:null
+    tab=a.card||'flow'
+    page(true)
+  }
+  for(const a of activities){
+    const marker=document.createElement('button')
+    marker.type='button'
+    marker.className='challengePin'
+    marker.style.setProperty('--pin',zones[a.zone].color)
+    marker.textContent=symbols[a.card]??(a.id==='rush'?symbols.flow:'·')
+    const label=a.title+(a.card||a.id==='rush'?' · Records':'')
+    marker.title=label
+    marker.setAttribute('aria-label',label)
+    // Keep the tap target inside the chart at the world seam.
+    move(marker,Math.max(-half+68,Math.min(half-68,a.x)),Math.max(-half+68,Math.min(half-68,a.z)))
+    marker.onclick=()=>{select(a);spotBoard(a)}
+    get('mapChallenges').append(marker)
+  }
+  get('spotRecords').onclick=()=>spotBoard(selected)
+  function plot(mark,p,x,z){
+    const dx=wrap(x-p.x),dz=wrap(z-p.z)
+    const bearing=angle(Math.atan2(dx,-dz)-p.azimuth)
+    mark.style.left=(50+42*bearing/Math.PI)+'%'
+    mark.classList.toggle('behind',Math.abs(bearing)>Math.PI/2)
+    text(mark,metres(Math.hypot(dx,dz)))
+    mark.hidden=false
+  }
   const items=peers.map(()=>{
     const row=document.createElement('div')
     row.innerHTML='<i>↑</i><span></span><b></b>'
@@ -157,7 +202,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
   }
   let active,selected,tab='radar',stamp=-1,revision=-1,lastResult=null,lastCrew=-1
   const clear=()=>{
-    result.hidden=hint.hidden=crew.hidden=true
+    result.hidden=hint.hidden=crew.hidden=radar.hidden=true
     stamp=lastCrew=revision=-1
     lastResult=null
   }
@@ -178,6 +223,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
   }
   function select(a){
     selected=a
+    get('spotRecords').hidden=!a.card&&a.id!=='rush'
     showDaily()
     const district=zones[a.zone]
     panel.style.setProperty('--ink',district.color)
@@ -219,14 +265,14 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
       revision=book.revision
       for(const b of bookTabs)b.setAttribute('aria-pressed',String(b.dataset.kind===kind))
       const route=dailyRide()
-      text(bookTitle.firstElementChild,(kind==='daily'?route.title:globalBoards[kind].title)+' · '+weatherName(book.mode)+(book.adrenaline?' · Adrenaline':''))
+      text(bookTitle.firstElementChild,(kind==='daily'?route.title:eventById[recordSpot]?.title??globalBoards[kind].title)+' · '+weatherName(book.mode)+(book.adrenaline?' · Adrenaline':''))
       text(bookTitle.lastElementChild,'Global · Loading…')
       text(get('personalFlight'),'')
       get('bookRows').replaceChildren()
-      globalRecords(kind,book,route.day).then(rows=>{
+      globalRecords(kind,book,route.day,null,recordSpot).then(rows=>{
         if(requestId!==loadId)return
         text(bookTitle.lastElementChild,'Global · Top 50')
-        leaderboard(get('bookRows'),{rank:()=>rows},kind,active.nick,false)
+        leaderboard(get('bookRows'),{rank:()=>rows.map(row=>({...row,handling:row.handling??null}))},kind,active.nick,false)
       }).catch(()=>{
         if(requestId===loadId)text(bookTitle.lastElementChild,'Global records unavailable')
       })
@@ -265,7 +311,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     if(panel.open){panel.close();park();stamp=-1}
   }
   for(const button of buttons)button.onclick=()=>select(group(+button.dataset.zone)[0])
-  for(const b of bookTabs)b.onclick=()=>showBook(b.dataset.kind)
+  for(const b of bookTabs)b.onclick=()=>{recordSpot=null;showBook(b.dataset.kind)}
   get('cityStop').onclick=open
   get('leaveMap').onclick=close
   get('markSpot').onclick=()=>{
@@ -283,8 +329,8 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     if(city?.city)city.daily=new DailyAttempt(route,city,daily,(ms,day)=>submit('daily',ms,day))
   }
   get('mapView').onclick=()=>page(false)
-  get('bookView').onclick=()=>page(true)
-  bookScope.onclick=()=>{global=!global;showBook(tab)}
+  get('bookView').onclick=()=>{recordSpot=null;page(true)}
+  bookScope.onclick=()=>{global=!global;recordSpot=null;showBook(tab)}
   get('allowEvents').onclick=()=>{
     const enabled=!active.enabled
     saved.cityChallenges=enabled
@@ -310,6 +356,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
       if(!global&&!get('cityBook').hidden&&revision!==book.revision)showBook(tab)
     }
     const group=g.match?.drivers
+    for(const mark of radarMarks)mark.hidden=true
     if(group||lastCrew!==0){
       const now=performance.now()
       let visible=0
@@ -318,6 +365,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
         row.hidden=peers[i].hidden=!d?.previous||now-d.lastReceived>1700||!Number.isFinite(d.gap)
         if(row.hidden)continue
         visible++
+        plot(radarMarks[i],p,d.remote.x,d.remote.z)
         if(panel.open)move(peers[i],d.remote.x,d.remote.z)
         alignArrow(row.firstElementChild,p,d.remote.x,d.remote.z)
         text(row.children[1],d.friend.nick)
@@ -326,6 +374,9 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
       lastCrew=visible
       crew.hidden=!visible
     }
+    const goal=active.enabled&&(g.daily?.status==='running'?g.daily.target:active.focus())
+    if(goal)plot(radarMarks[3],p,goal.targetX??goal.x,goal.targetZ??goal.z)
+    radar.hidden=g.lookBack||radarMarks.every(mark=>mark.hidden)
     if(!active.enabled){hint.hidden=result.hidden=true;return}
     const sprint=g.daily
     const a=active.focus()

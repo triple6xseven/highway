@@ -1,3 +1,4 @@
+import {eventById} from '../src/city/atlas.js'
 import {boardIds, identity, validScore} from '../src/city/records.js'
 
 const origin='https://triple6xseven.github.io'
@@ -10,10 +11,12 @@ export function boardKey(url){
   if(!['clear','rain','cycle','mist'].includes(weather)||!['standard','adrenaline'].includes(physics))return null
   if(kind==='daily'){
     if(day!==String(today())&&day!==String(today()-1))return null
-  }else if(!boardIds.includes(kind)||day!==undefined)return null
+  }else if(!boardIds.includes(kind)||(day!==undefined&&(!Object.hasOwn(eventById,day)||eventById[day].card!==kind)))return null
   if(url.pathname!==['','records-v1',kind,weather,physics,...(day===undefined?[]:[day])].join('/'))return null
   return {kind,key:url.pathname}
 }
+
+const kindPhysics=request=>new URL(request.url).pathname.split('/')[4]
 
 export async function records(storage,request,kind){
   if(request.method==='GET')return reply({rows:await storage.get('rows')??[]})
@@ -32,7 +35,7 @@ export async function records(storage,request,kind){
     }
     score=JSON.parse(raw+decoder.decode())
   }catch{return reply({error:'Invalid body'},400)}
-  const {name,value}=score??{}
+  const {name,value,handling}=score??{}
   const nick=typeof name==='string'&&name.length<=32?name.normalize('NFC').replace(/[\p{Cc}\p{Cf}]/gu,'').trim():''
   const valid=kind==='daily'?Number.isSafeInteger(value)&&value>500&&value<=55000:validScore(kind,value)
   if(!nick||Array.from(nick).length>14||!valid)return reply({error:'Invalid record'},400)
@@ -42,7 +45,9 @@ export async function records(storage,request,kind){
     const current=await tx.get('rows')??[]
     const existing=current.find(row=>identity(row.name)===identity(nick))
     const entry={name:nick,value}
-    if(existing&&compare(entry,existing)>=0)return current
+    const modes=kindPhysics(request)==='adrenaline'?['adrenaline']:['sport','pro']
+    if(modes.includes(handling))entry.handling=handling
+    if(existing&&(compare(entry,existing)>0||compare(entry,existing)===0&&(existing.handling||!entry.handling)))return current
     if(!existing&&current.length>=50&&compare(entry,current.at(-1))>=0)return current
     const next=current.filter(row=>row!==existing).concat(entry).sort(compare).slice(0,50)
     await tx.put('rows',next)
