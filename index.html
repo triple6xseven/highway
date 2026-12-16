@@ -119,6 +119,8 @@
       <button id="switchView" class="round" aria-label="Switch camera"><svg><use href="#i-camera"/></svg></button>
       <button id="pause" class="round" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
     </div>
+    <button id="radioGesture" type="button" aria-label="Next station. Swipe left or right to tune" title="Swipe to tune">‹ ♪ ›</button>
+    <div id="radioCard" hidden role="status"><b></b><span></span></div>
     <button id="warp" hidden title="Catch up (T)"><svg viewBox="0 0 36 24"><use href="#i-go"/></svg><span>Catch up<b></b></span></button>
     <div id="rearLabel" hidden>Rear view</div>
     <div id="count" hidden></div>
@@ -237,7 +239,8 @@
             <div class="group" id="track" role="group" aria-label="Soundtrack"><button data-value="classic">Classic · 100</button><button data-value="afterglow">Afterglow · 126</button></div>
             <small>Live radio · Nightride FM</small>
             <div class="group" id="stations" role="group" aria-label="Internet radio"></div>
-            <p>Uses mobile data. Swipe the music note to tune, tap to mute.</p>
+            <p>Swipe over ‹ ♪ › to tune. On a gamepad use D-pad Right or Circle/B. Tap the top note to mute. Live radio uses mobile data.</p>
+            <button type="button" id="radioGestureSetting" aria-pressed="true">Radio swipe shortcut</button>
             <p id="radioStatus" aria-live="polite"></p>
           </section>
           <details id="mixBoard"><summary>Volume mixer</summary></details>

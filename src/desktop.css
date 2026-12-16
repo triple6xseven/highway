@@ -137,6 +137,23 @@ html body #menu button#settings{color:#7fffea;aspect-ratio:1.28;width:clamp(54px
 #tune[aria-pressed=true]{color:var(--mint)}
 #stations{gap:5px;margin-top:8px}
 #stations button:not(.round){padding:0 3px;font-size:clamp(11px,3vw,14px)}
+#radioGesture{
+  position:absolute;z-index:2;left:50%;top:43%;transform:translate(-50%,-50%);
+  min-width:54px;height:34px;padding:0 9px;border-radius:20px;touch-action:none;
+  letter-spacing:.12em;color:#e5c7ff;border:1px solid #d1a1ff50;background:#110d2769;font-size:14px;
+}
+.desktop #radioGesture{display:none}
+#radioCard{
+  position:absolute;z-index:3;left:50%;top:49%;transform:translateX(-50%);
+  width:max-content;max-width:min(300px,78vw);pointer-events:none;padding:8px 14px;
+  text-align:center;border-radius:12px;border:1px solid #d99cff8c;
+  background:linear-gradient(115deg,#11132bef,#29133ded);
+  box-shadow:0 0 18px #cb70ff35;animation:radio-in 180ms ease-out;
+}
+#radioCard b{display:block;color:#9afdf1;font-size:12px}
+#radioCard span{display:block;color:#fff4fd;font-size:13px;margin-top:3px;overflow-wrap:anywhere}
+@keyframes radio-in{from{opacity:0;transform:translate(-50%,5px)}}
+@media(prefers-reduced-motion:reduce){#radioCard{animation:none}}
 @media(max-width:380px){#hud .tools{gap:3px}#hud .tools .round{width:38px}}
 #drivePage > :is(label,details){grid-column:1/-1}
 #hud.city:has(#angleMeter:not([hidden])) #flow{

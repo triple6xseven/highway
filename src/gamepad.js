@@ -4,7 +4,7 @@ export const drivingPad=()=>menuMode?null:pad
 
 export function installGamepad({driving,connected,action,saved,save,rev}){
   const names=['Cross','Circle','Square','Triangle','L1','R1','L2','R2','Share','Options','L3','R3','Up','Down','Left','Right']
-  const actions=['Nitro','Spare','Handbrake','Camera','Rear view','Gas lock','Brake','Throttle / Rev','Map','Pause','Spare','HUD focus','Map','Regroup','Horn','Spare']
+  const actions=['Nitro','Previous station','Handbrake','Camera','Rear view','Gas lock','Brake','Throttle / Rev','Map','Pause','Spare','HUD focus','Map','Regroup','Horn','Next station']
   const defaults=names.map((_,i)=>i)
   const valid=Array.isArray(saved?.padKeys)&&saved.padKeys.length===16&&defaults.every(i=>saved.padKeys.includes(i))
   const keys=valid?saved.padKeys:defaults.slice()
@@ -154,7 +154,7 @@ export function installGamepad({driving,connected,action,saved,save,rev}){
       else document.activeElement?.blur()
     }
     if(onRoad&&!menuMode){
-      for(const i of [3,4,5,8,9,12,13,14])if(pressed(keys[i]))action(i)
+      for(const i of [1,3,4,5,8,9,12,13,14,15])if(pressed(keys[i]))action(i)
     }else{
       const current=document.activeElement
       const horizontal=Number(!!pad.buttons[15]?.pressed)-Number(!!pad.buttons[14]?.pressed)

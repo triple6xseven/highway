@@ -292,6 +292,8 @@ const pollGamepad=installGamepad({
     dirtyFrame=true
   },
   action(index){
+    if(index===1)streams.step(-1)
+    if(index===15)streams.step()
     if(index===3)camera()
     if(index===4&&(race.match?.arcade||race.city))setRear(!race.lookBack)
     if(index===5)toggleAssist()
