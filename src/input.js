@@ -108,12 +108,26 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   })
   const buttons=['left','right','brake','gas','nitro','handbrake'].map(id=>document.getElementById(id)).filter(Boolean)
   const held=new Map()
+  // Retain a complete tap that fell between two input samples. A cancel,
+  // pause or lost capture must never create a new command.
+  const taps=new Map()
+  function release(id,completed){
+    const key=held.get(id)
+    if(!key)return
+    if(completed&&!key.sampled&&typeof id==='number'&&key.action!=='nitro'&&key.action!=='handbrake'){
+      if(key.action==='left'||key.action==='right')taps.delete(key.action==='left'?'right':'left')
+      taps.set(key.action,key.level)
+    }
+    press(id)
+  }
   let center=null, tilt=0, filtered=0, enabled=false, serial=0, timeout
   let lastReading=0
   function press(id,action,startY){
-    if(action)held.set(id,{action,startY,level:1})
+    const previous=held.get(id)?.action
+    if(action)held.set(id,{action,startY,level:1,sampled:false})
     else held.delete(id)
-    for(const button of buttons)button.classList.toggle('active',down(button.id))
+    for(const button of buttons)if(button.id===action||button.id===previous)
+      button.classList.toggle('active',down(button.id))
   }
   function pressure(action){
     let level=0
@@ -123,6 +137,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   function down(action){return pressure(action)>0}
   function clear(){
     held.clear()
+    taps.clear()
     if(wheel){wheel.cancel();hud.classList.remove('gripping')}
     drag=target=null
     stick.hidden=true
@@ -145,18 +160,19 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
       key.level=Math.max(0,Math.min(1,1+(e.clientY-key.startY)/60))
       button.classList.toggle('active',down(key.action))
     }
-    button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>press(e.pointerId)
+    button.onpointerup=e=>release(e.pointerId,true)
+    button.onpointercancel=button.onlostpointercapture=e=>release(e.pointerId,false)
     button.oncontextmenu=e=>e.preventDefault()
   }
   // A system gesture or a lost capture can send the final event to a
   // different element. Release just that pointer and preserve held keys.
   for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>{
-    if(held.has(e.pointerId))press(e.pointerId)
+    if(held.has(e.pointerId))release(e.pointerId,name==='pointerup')
     if(!hud.contains?.(e.target)&&(drag?.id===e.pointerId||wheel?.id===e.pointerId))changeView()
   },true)
   function releaseTouches(e){
     if(e.touches?.length)return
-    for(const id of held.keys())if(typeof id==='number')press(id)
+    for(const id of held.keys())if(typeof id==='number')release(id,e.type==='touchend')
     if(drag||wheel?.id!=null)changeView()
   }
   window.addEventListener('touchend',releaseTouches,{passive:true})
@@ -237,17 +253,21 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     }
     if(pad)filtered=0
     filtered+=(sensorTarget-filtered)*(1-Math.exp(-dt*17))
-    const manual=Number(down('right'))-Number(down('left'))
+    for(const key of held.values())key.sampled=true
+    const tapGas=taps.get('gas')||0,tapBrake=taps.get('brake')||0
+    const tapTurn=Number(taps.has('right'))-Number(taps.has('left'))
+    taps.clear()
+    const manual=tapTurn||Number(down('right'))-Number(down('left'))
     const rim=wheel?.id!=null?wheel:null
     if(modern){
       const options=saved.analog
-      const braking=Math.max(pressure('brake'),brake)
+      const braking=Math.max(pressure('brake'),brake,tapBrake)
       const pedal=rim?(braking||down('handbrake')||handbrake?0:rim.pedal):drag?.pedal??0
       const touch=rim||drag
       if(touch)filteredTouch=touchRack(touch.steer,filteredTouch,getPlayer(),options.steady,dt)
       else filteredTouch=0
       axes.steer=manual||padSteer||(touch?filteredTouch:analogAxis(filtered,axes.steer,options.deadZone,options.steerSensitivity,options.steerCurve))
-      axes.throttle=Math.max(pressure('gas'),pedal,gas)
+      axes.throttle=Math.max(pressure('gas'),pedal,gas,tapGas)
       axes.brake=Math.max(braking,-pedal)
       axes.handbrake=Math.max(Number(handbrake),pressure('handbrake'),drag?.handbrake??0)
       axes.nitro=!axes.brake&&(!!drag?.burn||!!drag?.nitro||nitro||down('nitro'))
@@ -268,15 +288,15 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     if(drift()){
       state.steer=manual||padSteer||(rim?.steer??drag?.steer??filtered)
       state.nitro=down('handbrake')||!!drag?.burn||nitro||down('nitro')||(saved.analog.driftPull&&up<=-32)
-      state.brake=brake>.15||down('brake')||(up< -12&&!state.nitro)
-      state.boost=gas>.15||down('gas')||up>=14
+      state.brake=tapBrake>0||brake>.15||down('brake')||(up< -12&&!state.nitro)
+      state.boost=tapGas>0||gas>.15||down('gas')||up>=14
       return state
     }
     const steer=arcade()?drag?.steer:target!=null?thumbSteer(target,getPlayer()):null
     state.steer=manual||padSteer||(rim?.steer??steer??filtered)
-    state.brake=brake>.15||down('brake')||up< -22
+    state.brake=tapBrake>0||brake>.15||down('brake')||up< -22
     state.nitro=(nitro||down('nitro')||(up>=44&&saved.analog.pushNitro)||!!drag?.burn)&&!state.brake
-    state.boost=gas>.15||down('gas')||up>=14||state.nitro
+    state.boost=tapGas>0||gas>.15||down('gas')||up>=14||state.nitro
     return state
   }
   function changeView(){

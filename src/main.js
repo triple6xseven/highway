@@ -17,6 +17,7 @@ import { chooseDrive, recordStore } from './physics/session.js'
 import { TickClock,stepSeconds,presetName,rulesetFor } from './physics/version.js'
 import { driftFeedback } from './physics/drift-score.js'
 import { telemetry } from './physics/telemetry.js'
+import { installLayout } from './touch-layout.js'
 import { installAnalog } from './analog.js'
 import {detectDevice,installGraphics,normalizeGraphics,Pacer} from './graphics.js'
 import {FrameStats} from './frame-stats.js'
@@ -147,6 +148,7 @@ let assisted=false,nextCheckpoint=0,dirtyFrame=true
 const roster=installRoster(el('hud'),saved,save)
 const input=createInput(()=>playing()&&!cityMap.visible,notify,on=>{motion=saved.useMotion=on;save();sync()},()=>race.player,control,()=>drift()||!!race.city,arcade,()=>race.handling||'classic',saved,wheel)
 installAnalog(saved,save)
+const touchLayout=installLayout(saved,save)
 const driveStats=document.createElement('output')
 driveStats.id='driveStats'
 driveStats.hidden=true
@@ -210,7 +212,7 @@ const room=online(saved,{
     begin({slide:open.rules.length===-1||mountain,match,wide:open.rules.length===-2,open,start,
       route:mountain?{event:'practice',direction:open.rules.direction}:null})
   },
-  save,paired:connected=>presence.update(phase,connected),openGarage(){garageFromRoom=true;screenChange('garage')},
+  save,changeCar:delta=>workshop.change(delta),paired:connected=>presence.update(phase,connected),openGarage(){garageFromRoom=true;screenChange('garage')},
   launch(match){if(match.city)beginCity(match);else begin({slide:match.drift,match,wide:match.arcade})},stop:toRoom,exit:home,finish:duelResults,teamFinish,passFinish,
   pause,unlock(){radio.unlock();restoreMotion()},available:()=>!!world&&!lost&&!document.hidden,notify
 })
@@ -320,6 +322,7 @@ function cameraControls(){
   el('wheelGuide').hidden=choice()!=='wheel'
   el('padLabel').hidden=choice()!=='thumb'
   el('speed').hidden=fp
+  touchLayout.apply()
 }
 function sync(){
   const slide=drift(),wide=arcade(),match=race.match
@@ -481,6 +484,7 @@ function sync(){
   radio.set(!saved.muted&&saved.music,!saved.muted&&saved.effects)
 }
 function screenChange(next){
+  touchLayout.cancel()
   radio.listen(false)
   if(phase==='garage'&&next!=='garage')rev.stop()
   if(next==='garage')rev.refresh()
@@ -1280,13 +1284,14 @@ function hud(){
     if(match?.tandem)text(el('distance'),number(match.team.score))
   }
   text(spd,countdown?0:Math.round(p.v*3.6))
-  el('flow').hidden=slide?false:wide?!race.combo:!combo
-  el('flow').classList.toggle('live',match?.tandem?match.team.streak>0:slide&&race.drifting)
+  const trafficChain=race.city&&race.trafficFlow.combo
+  const hideFlow=trafficChain?false:match?.tandem?!match.team.chain:slide?false:wide?!race.combo:!combo
+  if(el('flow').hidden!==hideFlow)el('flow').hidden=hideFlow
+  el('flow').classList.toggle('live',trafficChain?true:match?.tandem?match.team.streak>0:slide&&race.drifting)
   if(slide){
     if(match?.tandem){
       const team=match.team
       text(streak,team.chain?'+'+number(team.chain):'')
-      el('flow').hidden=!team.chain
     }else text(streak,'×'+race.multiplier+(race.chain?'  +'+number(race.chain):''))
     if(race.judge)text(el('driftNote'),splashUntil>race.time&&!saved.smooth?'':driftFeedback(race))
     text(el('angleMeter').firstElementChild,Math.round(Math.abs(p.slip)*180/Math.PI)+'°')
@@ -1304,8 +1309,6 @@ function hud(){
   if(race.city){
     const chain=race.trafficFlow.combo
     if(chain){
-      el('flow').hidden=false
-      el('flow').classList.add('live')
       text(streak,'TRAFFIC ×'+chain)
       el('flow').style.setProperty('--comboTime',Math.max(0,race.trafficFlow.until-race.trafficFlow.clock)/6.5)
     }

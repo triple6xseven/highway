@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
-import { openCard,liveSnapshot,placeGuest,validSnapshot } from '../src/open-ride.js'
+import { sameRide,openCard,liveSnapshot,placeGuest,validSnapshot } from '../src/open-ride.js'
 import { Arcade } from '../src/arcade.js'
 import { Drift } from '../src/drift.js'
 import { Duel } from '../src/duel.js'
@@ -72,4 +72,17 @@ test('Free Drift passes the lap boundary without an MMR result, including late r
     assert.equal(m.theirs.done,false)
     assert(!m.finished)
   }
+})
+
+test('Global quick play matches the selected ride, never a duel or a full room',()=>{
+  const card={rideId:9,openRide:1,size:1,rules:{length:-2,abyss:'crown'}}
+  assert(sameRide(card,card.rules))
+  assert(!sameRide(card,{length:-2,abyss:true}))
+  assert(!sameRide(card,{length:-5}))
+  assert(!sameRide({...card,size:2},card.rules))
+  assert(!sameRide({...card,openRide:0},card.rules))
+  const down={length:-4,direction:1,challenge:false}
+  assert(sameRide({...card,rules:down},down))
+  assert(!sameRide({...card,rules:{...down,direction:-1}},down))
+  assert(!sameRide({...card,rules:{...down,challenge:true}},down))
 })

@@ -97,7 +97,8 @@ export class LanLink extends QuickLink {
       if(this.host&&error.type==='unavailable-id'){
         this.peer=null
         peer.destroy()
-        this.register(Peer,slot+1)
+        // Another quick driver may have claimed this slot since the scan.
+        if(!this.events.occupied?.(slot))this.register(Peer,slot+1)
       }else this.fail(unavailable)
     })
     peer.on('disconnected',()=>{if(active())this.fail(unavailable)})

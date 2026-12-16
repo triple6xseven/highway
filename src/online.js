@@ -3,7 +3,7 @@ import { CityMatch,cityAdmission,cityProtocol,introduction } from './city/sessio
 import { convoy } from './convoy.js'
 import {pauseVersion,receiveAway,setAway} from './online-pause.js'
 import { MountainMatch,tandemProtocol,descentVersion } from './tandem.js'
-import { openCard, openVersion, liveSnapshot, validSnapshot } from './open-ride.js'
+import { openCard, sameRide, openVersion, liveSnapshot, validSnapshot } from './open-ride.js'
 import { installSocialRide } from './social-ride.js'
 import './social-ride.css'
 import './open-ride.css'
@@ -39,9 +39,11 @@ const markup=`
   <div id="roomSetup">
   <div id="driverRow">
     <input id="nick" aria-label="Nickname" type="text" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Nickname">
+    <button id="carBack" aria-label="Previous car">‹</button>
     <button id="driverToggle" aria-controls="driverEditor" aria-expanded="false" aria-label="Hero and car">
       <i class="pilot"></i><b></b><svg><use href="#i-next"/></svg>
     </button>
+    <button id="carForward" aria-label="Next car">›</button>
   </div>
   <div id="driverEditor" hidden>
       <small>Hero</small>
@@ -130,7 +132,7 @@ const markup=`
   <footer><button id="abortLink">Back</button><button id="qrInstead">Hotspot QR</button></footer>
 </div>`
 
-export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhysics,activeRace,exit,finish,teamFinish,passFinish,arrived,horn,pause,unlock,available,notify,ghost,friends,networkChanged=()=>{},paired=()=>{}}){
+export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOffline,onPhysics,activeRace,exit,finish,teamFinish,passFinish,arrived,horn,pause,unlock,available,notify,ghost,friends,networkChanged=()=>{},paired=()=>{}}){
   document.documentElement.style.setProperty('--portrait','url("'+new URL('./zxc.webp',document.baseURI).href+'")')
   const room=document.createElement('section')
   room.id='room'
@@ -211,6 +213,7 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
       direct:(seat,data)=>peer?.multi?privateSend(seat)(data):send(data)})
   }
   function connectRide(start){
+    finishQuick()
     if(rules.length===-5){
       const game=new CityMatch(open.id,rules,host,friend,0,peer,crew.members,true)
       if(host&&!send(introduction(open.id,activeRace())))return close('Could not sync this city.')
@@ -442,7 +445,7 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
     get('readyRace').disabled=pending!==null||host&&!ready||incompatible()
     const action=city?'Enter city':versus?'Start '+slope:tandem?'Start tandem':arcade?'Start ride':'Start duel'
     get('readyRace').textContent=pending!==null?'Syncing…':host?(ready?action:'Waiting…'):ready?'Unready':'Ready'
-    get('roomCar').disabled=nick.disabled=get('heroes').inert=pending!==null||ready&&!host
+    get('carBack').disabled=get('carForward').disabled=get('roomCar').disabled=nick.disabled=get('heroes').inert=pending!==null||ready&&!host
     if(connected){
       const hint=group?(host?((city?'3D City · ':'Free Roam · ')+(crew.members.size+1)+'/4'):'Host · '+friend.nick):host?(ready?friend.nick+' ready':'Waiting for '+friend.nick):
         ready?'You are ready':arcade?'Tap Ready to ride':'Tap Ready to race'
@@ -516,6 +519,8 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
     get('lobby').hidden=false
   }
   function close(reason,restart=true,returnHome=false){
+    const interrupted=quick
+    finishQuick()
     stopSearch()
     clearInterval(timer)
     clearTimeout(alarm)
@@ -547,6 +552,10 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
     friendHandles=friendCity=friendSky=friendPause=false
     rules=preferences()
     draw()
+    if(interrupted){
+      if(reason&&available())driveOffline(interrupted.length)
+      return
+    }
     if(continueSolo){
       rideOffline()
       return
@@ -769,7 +778,14 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
     const link=new Link({
       ...extra,
       onMessage:receive,onClose:reason=>{
-        if(link===discovery){stopSearch();nearbyStatus(reason)}
+        if(quick&&link===quick.scan){
+          if(peer===link&&!link.link&&quick.retries++<1){
+            peer=null
+            open=null
+            host=true
+            scanQuick(quick)
+          }else close(reason)
+        }else if(link===discovery){stopSearch();nearbyStatus(reason)}
         else if(link===peer)close(reason)
       },
       onOpen(){
@@ -901,7 +917,83 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
     nearbyStatus(world()?'Opening global rooms…':'Finding your network…')
     discovery.start(false)
   }
-  function advertise(free=false,instant=false){
+  // Probe through the same encrypted channel as the manual directory.
+  // Keep the host slot unclaimed until the scan actually found no match.
+  let quick=null
+  const picker=document.createElement('dialog')
+  picker.id='quickPicker'
+  picker.innerHTML='<small>GLOBAL ONLINE</small><strong role="status"></strong><button>Cancel</button>'
+  document.body.append(picker)
+  const prompt=picker.querySelector('strong')
+  function finishQuick(){
+    if(!quick)return
+    clearTimeout(quick.deadline)
+    clearTimeout(quick.timeout)
+    if(quick.scan!==peer)quick.scan?.close()
+    quick=null
+    picker.close()
+  }
+  picker.querySelector('button').onclick=()=>close()
+  picker.oncancel=e=>{e.preventDefault();close()}
+  function driveOffline(length){
+    const local={id:random(),rules:matchRules(quickRules(saved,length)),host:true,instant:true}
+    live(local,null)
+    rideOffline()
+  }
+  function scanQuick(job){
+    clearTimeout(job.timeout)
+    job.scan?.close()
+    prompt.textContent='Finding a driver…'
+    const claim=()=>{
+      if(job!==quick||job.scan!==scan||peer)return
+      clearTimeout(job.timeout)
+      job.seen=new Set(scan.peer?.bridge?.rooms)
+      job.scan=null
+      scan.close()
+      prompt.textContent='Opening your ride…'
+      advertise(job.length,true,job)
+    }
+    const scan=job.scan=makeLink(LanLink,{
+      world:true,group:saved.globalGroup,
+      ready(){
+        if(quick===job&&job.scan===scan)job.timeout=setTimeout(claim,9000)
+      },
+      rooms(list){
+        if(job!==quick||job.scan!==scan||peer)return
+        const ids=scan.peer?.bridge?.rooms
+        const best=list.find(({info})=>sameRide(info,job.rules)&&
+          (!info.compat||info.compat===job.compat))
+        if(!best){
+          // City geometry can keep a newly elected host busy for several
+          // seconds. An unanswered room is not evidence of an empty map.
+          if(ids&&list.length>=ids.size)claim()
+          else prompt.textContent='Checking open rides…'
+          return
+        }
+        if(!best.join(me()))return
+        clearTimeout(job.timeout)
+        host=false
+        peer=scan
+        rules=matchRules(best.info.rules)
+        open={id:best.info.rideId,rules,host:false,instant:true}
+        prompt.textContent='Joining '+profile(best.info.driver).nick+'…'
+      }
+    })
+    scan.start(false)
+  }
+  function findRide(length){
+    unlock()
+    update()
+    const job=quick={length,rules:matchRules(quickRules(saved,length)),retries:0,
+      compat:rideCompatibility(length)}
+    picker.showModal()
+    job.deadline=setTimeout(()=>{if(job===quick)close('Connection timed out')},20000)
+    scanQuick(job)
+  }
+  function rideCompatibility(length){
+    return [pauseVersion,handlingProtocol,weatherVersion,length===-5?cityProtocol:length===-4?descentVersion:''].join('/')
+  }
+  function advertise(free=false,instant=false,job=null){
     if(peer||method!=='lan')return
     const rolling=[-1,-2,-4,-5].includes(free)
     stopSearch()
@@ -915,11 +1007,26 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
       rules=matchRules(instant?quickRules(saved,free):{...(keeping?rules:{abyss:saved.abyss}),length:free,challenge:false,direction:1,physics,weather:keeping&&freeHandling(free)?rules.weather:saved.weather})
       open={id:random(),rules,host:true,instant}
     }else waitForLan('Creating room…',world()?'Opening your Global room…':'Looking for both Wi-Fi routers.')
-    const ready=()=>open?drawPing(true):
-      waitForLan('Room open','Choose '+network()+', open Online and tap '+me().nick+'.')
+    const ready=()=>{
+      if(job&&quick===job){
+        finishQuick()
+        live(open,null)
+      }
+      if(open)drawPing(true)
+      else waitForLan('Room open','Choose '+network()+', open Online and tap '+me().nick+'.')
+    }
     peer=makeLink(LanLink,{
       group:saved[groupKey()],world:world(),
-      preview:()=>open?{driver:me(),rules,openRide:openVersion,rideId:open.id}:{driver:me(),rules,invite:friends.token},
+      occupied(slot){
+        if(!job||quick!==job||job.seen.has('r'+slot)||job.retries>=2)return false
+        job.retries++
+        peer.close()
+        peer=null
+        open=null
+        scanQuick(job)
+        return true
+      },
+      preview:()=>open?{driver:me(),rules,openRide:openVersion,rideId:open.id,compat:rideCompatibility(rules.length)}:{driver:me(),rules,invite:friends.token},
       vacant,
       extraRequest,joined,left,
       ready,
@@ -932,7 +1039,7 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
         card.hidden=false
       }
     })
-    if(rolling)live(open,null)
+    if(rolling&&!job)live(open,null)
     peer.start(true)
   }
   function setMethod(next){
@@ -1012,6 +1119,14 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
   get('disconnect').onclick=()=>close()
   nick.oninput=update
   get('roomCar').onclick=openGarage
+  for(const [id,delta] of [['carBack',-1],['carForward',1]]){
+    get(id).onclick=()=>{
+      if(pending!==null||ready&&!host)return
+      changeCar(delta)
+      update()
+      if(!friend)peer?.refreshPreview?.()
+    }
+  }
   for(const b of get('heroes').children)b.onclick=()=>{saved.hero=+b.dataset.hero;update()}
   for(const b of get('format').children)b.onclick=()=>edit({length:+b.dataset.len})
   get('roomPhysics').onclick=()=>{
@@ -1043,6 +1158,7 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
   }
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){
+      if(quick)close()
       records.flush()
       stopSearch()
       if(!host||pending!==null)standDown()
@@ -1054,10 +1170,12 @@ export function online(saved,{save,openGarage,launch,stop,live,rideOffline,onPhy
   return {
     standDown,switchHandling,
     quickDrive(length){
+      if(quick)return true
       if(peer||!navigator.onLine||!available())return false
       method='lan'
       rules=preferences()
-      advertise(length,true)
+      if(world())findRide(length)
+      else advertise(length,true)
       return true
     },
     choose:edit,

@@ -6,6 +6,14 @@ const uint=n=>Number.isSafeInteger(n)&&n>=0&&n<=0xffffffff
 export function openCard(card){
   return card?.openRide===openVersion && uint(card.rideId) && ([-1,-2,-5].includes(card.rules?.length)||card.rules?.length===-4&&!card.rules.challenge)
 }
+// Open rides only. A highway's starting world is part of the map.
+export function sameRide(card,wanted){
+  if(!openCard(card)||card.rules.length!==wanted.length||card.rules.challenge)return false
+  if(card.size!=null&&card.size!==1)return false
+  if(wanted.length===-4)return card.rules.direction===wanted.direction
+  if(wanted.length===-2||wanted.length===-1)return card.rules.abyss===wanted.abyss
+  return true
+}
 export function liveSnapshot(id,race){
   const {s,v,x}=race.player
   return {type:'live',id,time:race.time,s,v,x}

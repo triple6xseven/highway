@@ -16,7 +16,7 @@ Tap a picture to leave immediately. **Highway** opens the eight-lane road, **Che
 
 ## Play together
 
-For Global free driving, one player selects a map to host. The other selects **Global online → Join room** and taps the host nickname. Two map launches create two separate rooms. If both started driving, one can tap **Global · Host → Find rooms** to leave that empty room and browse. Use Public on both devices or enter the same shared group. The online count includes drivers without an open seat.
+For Global free driving, choose the same map on both devices. Highway joins an open ride first and hosts if none is available. Highway and Free Drift match the starting world too. Downhill matches downhill practice only. Use Public on both devices or enter the same shared group to meet specific friends. **Join room** still lets you pick a host manually. The online count includes drivers without an open seat.
 
 For a lobby, open **Online** (or **Join room** in Global) on each device. Pick a nickname, hero and car. Your paint, rims and stripes appear on the other screens. A green dot and **1 online** mean one other game is visible nearby. The count can change when a driver joins a room or backgrounds the game.
 
@@ -41,7 +41,11 @@ For a lobby, open **Online** (or **Join room** in Global) on each device. Pick a
 - **LAN** tries a direct connection first. If a second router or an isolated access point blocks the route, the game can use an encrypted online bridge.
 - **Global online** lists public rooms through the bridge. Anyone can join an open ride. To meet friends separately, open **Online → Use a shared group** and set the same unique 3–16 letter or digit name. Both LAN and Global have their own remembered group. A name is a discovery filter. Choose a manual room to approve guests.
 
-Start driving immediately. A matching driver can tap **Ride** to take the open seat. Tap **LAN** or **Global** in the ride to add each other, chat or challenge a friend. **Ping Hub** measures the room server while you are alone. Once someone joins, **Ping Host** or **Ping Peer** shows the actual round trip between players. **Ping Max** shows the slowest guest. A dash means no sample is available. **Leave ride** lets a guest go without stopping the host. **Lobby** keeps a pair connected to change rules.
+Use the arrows beside your car in the lobby to switch models. Guests can switch before pressing Ready.
+
+On touchscreens, open **Settings → Drive → Move driving controls**. Drag the pad or individual buttons, then tap **Save**. Layouts are separate for each input mode and orientation. **Reset** followed by **Save** restores default positions. Fast steering and pedal taps are buffered independently between samples.
+
+A matching driver can tap **Ride** to take the open seat. Tap **LAN** or **Global** in the ride to add each other, chat or challenge a friend. **Ping Hub** measures the room server while you are alone. Once someone joins, **Ping Host** or **Ping Peer** shows the actual round trip between players. **Ping Max** shows the slowest guest. A dash means no sample is available. **Leave ride** lets a guest go without stopping the host. **Lobby** keeps a pair connected to change rules.
 
 ![Four Global drivers in Chertogi Goroda with a live latency meter](docs/global-city.webp)
 

@@ -233,3 +233,19 @@ test('Old default gestures migrate once and overshoot cannot change pedals',t=>{
   assert.equal(read().brake,1)
   assert.equal(read().handbrake,0)
 })
+
+test('Rapid steering taps survive between frames with a separate throttle finger',t=>{
+  const {button,read}=controls(t,{mode:'touch'})
+  button('gas','down',0,1)
+  for(let i=0;i<60;i++){
+    const side=i%2?'left':'right'
+    button(side,'down',0,2)
+    button(side,'up',0,2)
+    assert.deepEqual(read(),{...neutral,steer:i%2?-1:1,throttle:1})
+    assert.deepEqual(read(),{...neutral,throttle:1})
+  }
+  button('gas','up',0,1)
+  button('right','down')
+  button('right','cancel')
+  assert.deepEqual(read(),neutral)
+})

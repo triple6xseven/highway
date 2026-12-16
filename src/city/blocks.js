@@ -72,5 +72,10 @@ for(const side of [-1,1])for(let i=0;i<8;i++){
 sanctumWalls(add)
 export const solidsAt=(x,z)=>chunks[chunkIndex(x,z)].nearby
 export function insideSolid(x,y,z,margin=0){
-  return solidsAt(x,z).some(b=>y>b.y&&y<b.top&&Math.abs(wrap(x-b.x))<b.w*.5+margin&&Math.abs(wrap(z-b.z))<b.d*.5+margin)
+  const obstacles=solidsAt(x,z)
+  for(let i=0;i<obstacles.length;i++){
+    const b=obstacles[i]
+    if(y>b.y&&y<b.top&&Math.abs(wrap(x-b.x))<b.w*.5+margin&&Math.abs(wrap(z-b.z))<b.d*.5+margin)return true
+  }
+  return false
 }

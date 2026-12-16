@@ -207,7 +207,7 @@ export function installSocialRide({send, friends, notify, challenge, lobby, leav
       panel.setAttribute('aria-label',network+' ride')
       get('rideClose').setAttribute('aria-label','Close ride panel')
       get('rideSolo').textContent=world?
-        'You are hosting. Your friend selects Global online → Join room → your nickname. '+(group?'Use the same group name. ':'Both players must use Public. ')+
+        'You are hosting. Select the same map to join automatically, or use Join room to pick a driver. '+(group?'Use the same group name. ':'Both players must use Public. ')+
         'Find rooms ends this ride and opens the list.':
         'One player can join you on this road. Open the lobby to end this ride and change the rules.'
       panel.querySelector('strong').textContent=nick||(world?(group?'Group':'Public'):'Open ride')

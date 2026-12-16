@@ -182,10 +182,9 @@ export class Geometry {
   p=[]
   c=[]
   quad(a,b,c,d,hex,mode=0){
-    for(const pt of [a,b,c,d]){
-      this.p.push(...pt)
-      this.c.push(hex>>16,(hex>>8)&255,hex&255,mode)
-    }
+    const r=hex>>16,g=(hex>>8)&255,h=hex&255
+    this.p.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2],d[0],d[1],d[2])
+    this.c.push(r,g,h,mode,r,g,h,mode,r,g,h,mode,r,g,h,mode)
   }
   box(x,y,z,w,h,d,hex,k=0){
     const l=x-w*.5,r=x+w*.5,a=z-d*.5,b=z+d*.5,t=y+h
@@ -375,9 +374,20 @@ export function makeBlocks(scene,u,brush,mat){
     for(const b of c.solids){obstacle(mesh,b);storefront(mesh,b)}
     for(const r of ramps)if(r.x>=c.x-block*.5&&r.x<c.x+block*.5&&r.z>=c.z-block*.5&&r.z<c.z+block*.5)jump(mesh,r)
     const item=new T.Mesh(mesh.finish(indices),mat)
-    item.geometry.computeBoundingSphere()
-    item.geometry.computeBoundingBox()
-    item.userData.bounds=new T.Box3()
+    // Reuse the box center instead of rescanning every static vertex for bounds.
+    const geometry=item.geometry
+    geometry.computeBoundingBox()
+    const sphere=geometry.boundingSphere=new T.Sphere()
+    const center=geometry.boundingBox.getCenter(sphere.center)
+    const points=geometry.attributes.position.array
+    let radius2=0
+    for(let i=0;i<points.length;i+=3){
+      const x=points[i]-center.x,y=points[i+1]-center.y,z=points[i+2]-center.z
+      radius2=Math.max(radius2,x*x+y*y+z*z)
+    }
+    sphere.radius=Math.sqrt(radius2)
+    item.userData.bounds=geometry.boundingBox.clone()
+    item.userData.range=-1
     item.frustumCulled=false
     scene.add(item)
     return item
@@ -398,16 +408,21 @@ export function makeBlocks(scene,u,brush,mat){
     visible.length=0
     for(const i of nearby(p,u.reach.value+margin)){
       const c=chunks[i],mesh=list[i]
-      const dx=wrap(c.x-p.x),dz=wrap(c.z-p.z)
       const sphere=mesh.geometry.boundingSphere
-      const x=dx+sphere.center.x-c.x,z=dz+sphere.center.z-c.z
-      if(x*x+z*z>=(u.reach.value+sphere.radius+13)**2)continue
+      const data=mesh.userData
+      if(data.range!==u.reach.value){
+        data.range=u.reach.value
+        data.limit=(data.range+sphere.radius+13)**2
+      }
       const tx=size*Math.round((p.x-c.x)/size),tz=size*Math.round((p.z-c.z)/size)
+      const x=tx+sphere.center.x-p.x,z=tz+sphere.center.z-p.z
+      if(x*x+z*z>=data.limit)continue
       if(mesh.position.x!==tx||mesh.position.z!==tz){
         mesh.position.set(tx,0,tz)
         mesh.updateMatrix()
+        data.bounds.copy(mesh.geometry.boundingBox).translate(mesh.position)
       }
-      mesh.visible=frustum.intersectsBox(mesh.userData.bounds.copy(mesh.geometry.boundingBox).translate(mesh.position))
+      mesh.visible=frustum.intersectsBox(data.bounds)
       if(mesh.visible)visible.push(mesh)
     }
   }

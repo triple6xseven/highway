@@ -130,3 +130,23 @@
 #controls [data-value=wheel][aria-pressed=true] {border-color:#ffe296;color:#ffe9ad;background:#473346}
 #wheelGuide {margin:9px 3px 4px;color:#e5defc;font-size:13px;line-height:1.4}
 @media (max-width:380px){#options #controls button {font-size:12px}}
+
+#arrangeTouch{width:100%;margin:7px 0}
+#touchBounds{position:absolute;inset:var(--t) var(--r) var(--b) var(--l);pointer-events:none;visibility:hidden}
+#hud .placed{
+  position:fixed!important;left:var(--control-x)!important;top:var(--control-y)!important;
+  right:auto!important;bottom:auto!important;transition:none!important
+}
+#hud #thumbGuide.placed{transform:none!important}
+#hud.editing{z-index:80;background:#080825aa}
+#hud.editing>:not(:is(#thumbGuide,#pedals,#arrows,#nitro,#handbrake,#autoDrive,#touchBounds)){display:none!important}
+#hud.editing :is(button,#thumbGuide){pointer-events:auto;cursor:grab;outline:1px dashed #7ffff0;touch-action:none}
+#hud.editing #thumbGuide{visibility:visible}
+#layoutBar{
+  position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:81;
+  display:flex;align-items:center;gap:6px;border-radius:17px;padding:6px;background:#120d2cf5;
+  border:1px solid #86fff299;color:#84fff2;white-space:nowrap
+}
+#layoutBar button{min-height:44px;font-size:13px;padding:0 12px}
+#layoutBar small{padding:0 6px}
+@media(max-width:390px){#layoutBar small{display:none}}

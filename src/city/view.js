@@ -37,6 +37,10 @@ export function cityShell(u){
 }
 export function makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell){
   const {scene,sky,ground,markers,facade}=shell
+  // The city root is fixed at identity. Skip off-screen subtrees, including
+  // parked vehicle variants. Newly visible roots update before submission.
+  scene.updateMatrixWorld(true)
+  scene.matrixWorldAutoUpdate=false
   const brush=bakeStreetLight(u)
   u.tideMap.value=tideField()
   const keep=makeKeep(scene,u,brush)
@@ -179,6 +183,7 @@ export function makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain
     skid(p,dt,u.submerged.value,!reset,eco,reduced)
     jets.update(hero,p,dt,fp||g.shot==='rear',reduced,false,eco,u.submerged.value)
     const trafficRush=g.trafficFlow?Math.min(.18,g.trafficFlow.combo*.033)*clamp(g.trafficFlow.until-g.trafficFlow.clock,0,1):0
+    for(const root of scene.children)if(root.visible)root.updateMatrixWorld()
     lens.draw(scene,camera,eco?0:comfort*((bonnet?.43:close?.43:.39)*drive+.78*push+trafficRush),
       fp&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,g.time):undefined)
     if(fp)overlay(p,rack.angle,emerald,reduced)

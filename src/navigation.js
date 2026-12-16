@@ -12,7 +12,7 @@ export function navigation(saved,save,presence){
     for(const choice of modes.children)choice.setAttribute('aria-pressed',String(mode===choice.dataset.net))
     modes.classList.toggle('offline',enabled&&!navigator.onLine)
     const group=world?saved.globalGroup:saved.lanGroup
-    get('rideHelp').textContent=!enabled?'Solo drive':!navigator.onLine?'Offline · Solo':world?(group?'Host · Group':'Host a room'):group?'Shared group':'Nearby drivers'
+    get('rideHelp').textContent=!enabled?'Solo drive':!navigator.onLine?'Offline · Solo':world?(group?'Auto · Group':'Auto join'):group?'Shared group':'Nearby drivers'
     get('onlineAction').textContent=world?'Join room':'Online'
     get('drift').querySelector('small').textContent='Switchback · '+(enabled&&navigator.onLine?world?'Global online':'Open LAN':'Solo')
   }
