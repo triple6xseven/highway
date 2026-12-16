@@ -55,7 +55,8 @@ for(let i=0;i<12;i++){
   add({x,z,y:0,w:7,d:7,h:21+9*Math.sin(a*3),kind:'spire'})
 }
 for(const side of [-1,1])for(let i=0;i<8;i++){
-  const z=-306-i*52
+  // Leave the east-west avenue at z=-360 open between the choir columns.
+  const z=i===1?-342:-306-i*52
   add({x:side*(21+6*Math.cos(i)),z,y:0,w:4,d:4,h:23+5*Math.sin(i),kind:'column'})
 }
 sanctumWalls(add)
