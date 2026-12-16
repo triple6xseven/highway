@@ -307,3 +307,7 @@ Glassline now has the Pearl Gates and an animated sky shuttle. Around Helios Pla
 The garage now includes 17 cars. The latest ten are Solstice, Mistral, Nocturne, Xiphos, Sable, Koi, Caldera, Alcyon, Cassette and Seraph. They share five engine families and use individual mass, gearing, torque and grip settings. Garage figures come from the dry Sport simulation.
 
 The city map now offers a short **Daily sprint** across existing gates. It rotates at 00:00 UTC, starts timing at the first gate, and keeps your best time on this device. **Join meet** at Sunset Club, Marble Arcade, Orchid Garden, Lantern Terrace or Violet Vigil. Park under the lights to mark the spot as visited, or join the same stop with friends in a city room.
+
+### Live radio
+
+In **Settings → Sound**, choose Synthwave, Chillsynth or Darksynth from [Nightride FM](https://nightride.fm/). Swipe left or right on the music note while driving to cycle through the three streams and your selected local track. Tap the note to mute or resume music. Station selection is saved locally. Live radio connects directly to the provider and uses mobile data. Muting music or hiding the game releases the stream. If a stream fails, the game returns to the local soundtrack.

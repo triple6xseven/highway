@@ -132,6 +132,12 @@ html body #menu button#settings{color:#7fffea;aspect-ratio:1.28;width:clamp(54px
   color:#fff;background:linear-gradient(125deg,#155768,#201435)!important;box-shadow:inset 0 0 0 2px #66ffeb!important
 }
 #cityDriftToggle,#cityRadarToggle{width:100%;margin-top:7px}
+#tune{touch-action:none}
+#tune[aria-pressed=true] .slash{display:none}
+#tune[aria-pressed=true]{color:var(--mint)}
+#stations{gap:5px;margin-top:8px}
+#stations button:not(.round){padding:0 3px;font-size:clamp(11px,3vw,14px)}
+@media(max-width:380px){#hud .tools{gap:3px}#hud .tools .round{width:38px}}
 #drivePage > :is(label,details){grid-column:1/-1}
 #hud.city:has(#angleMeter:not([hidden])) #flow{
   top:calc(var(--t) + 35px);left:50%;right:auto;transform:translateX(-50%);color:#ffdf68;font-size:12px

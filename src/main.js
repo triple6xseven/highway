@@ -93,7 +93,9 @@ let world, phase='menu', race=new Race(), motion=false, lost=false
 const clock=new TickClock()
 let flow=0, combo=0, sincePass=100, last=0, idleTime=0, frames=0, elapsed=0
 let recordAtStart=0, nextSave=0, alone=false
+import {installStreams} from './streams.js'
 const radio=new Radio()
+const streams=installStreams({saved,radio,save,sync,notify})
 const channelLabels={music:'Music',engine:'Engine',tyres:'Tyres',wind:'Wind & water',boost:'Nitro',impacts:'Hits & landings',signals:'Chimes',horn:'Horn'}
 saved.levels=Object.fromEntries(Object.keys(channelLabels).map(id=>{
   const n=saved.levels?.[id]
@@ -110,6 +112,7 @@ for(const [id,title] of Object.entries(channelLabels)){
     saved.levels[id]=slider.valueAsNumber
     text(readout,slider.value+'%')
     radio.setMix(saved.levels)
+    streams.volume()
     save()
   }
   el('mixBoard').append(row)
@@ -449,7 +452,7 @@ function sync(){
   for(const id of ['music','effects','smooth','meter','rainFX'])el(id).setAttribute('aria-pressed',String(saved[id]))
   for(const id of ['quality','drawDistance','controls','track','dashboard','wheelSide']){
     for(const button of el(id).children){
-      const value=id==='controls'?choice():saved[id]
+      const value=id==='track'&&saved.station?null:id==='controls'?choice():saved[id]
       button.setAttribute('aria-pressed',String(button.dataset.value===value))
     }
   }
@@ -519,9 +522,9 @@ function sync(){
   if(race.lanFallback||race.quickStart)text(el('home'),'Menu')
   if(race.openLAN?.host&&!match)text(el('home'),'End ride')
   if(race.city&&race.openLAN?.instant)text(el('home'),'Save & exit')
-  text(el('radioStatus'),saved.track==='classic'?'Original Highway theme · 100 BPM · Default':'Afterglow · 126 BPM · Reactive underwater mix')
+  if(!saved.station)text(el('radioStatus'),saved.track==='classic'?'Original Highway theme · 100 BPM · Default':'Afterglow · 126 BPM · Reactive underwater mix')
   radio.setTrack(saved.track)
-  radio.set(!saved.muted&&saved.music,!saved.muted&&saved.effects)
+  streams.update(phase)
 }
 function screenChange(next){
   touchLayout.cancel()
@@ -1137,6 +1140,7 @@ for(const button of el('dashboard').children)button.onclick=()=>{
 let listenUntil=0
 for(const button of el('track').children)button.onclick=()=>{
   const stop=radio.audition&&saved.track===button.dataset.value
+  saved.station=''
   saved.track=button.dataset.value
   saved.music=true
   saved.muted=false
@@ -1181,6 +1185,7 @@ for(const id of ['music','effects','meter','smooth','sound','muteAll','rainFX'])
     if(!saved.music&&!saved.effects){saved.music=saved.effects=true;saved.muted=false}
     else saved.muted=!saved.muted
   }else saved[id]=!saved[id]
+  if(id==='music')streams.preview()
   save()
   sync()
   if(!['meter','smooth','rainFX'].includes(id))radio.unlock()
@@ -1218,6 +1223,7 @@ window.addEventListener('keydown',e=>{
 })
 window.addEventListener('blur',()=>pause())
 function hide(){
+  streams.stop()
   radio.listen(false)
   rev.stop()
   if(replay.active)replay.close()
@@ -1225,7 +1231,7 @@ function hide(){
   radio.suspend()
 }
 window.addEventListener('pagehide',hide)
-document.addEventListener('visibilitychange',()=>{if(document.hidden)hide();last=0})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hide();else streams.update(phase);last=0})
 
 const parked={steer:0,throttle:0,brake:1,handbrake:0,boost:false,nitro:false}
 const cityPark={...parked,brake:0}

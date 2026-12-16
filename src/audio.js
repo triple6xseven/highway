@@ -236,8 +236,8 @@ export class Radio {
   landings = 0
   underwater = false
 
-  unlock() {
-    if (!this.music && !this.sfx) return
+  unlock(stream=false) {
+    if (!stream && !this.music && !this.sfx) return
     const Audio = window.AudioContext || window.webkitAudioContext
     if (!Audio) return
     try {
