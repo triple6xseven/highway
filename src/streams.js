@@ -14,7 +14,7 @@ const ids=['',...Object.keys(stations)]
 const stationName=id=>id==='plaza'?stations[id]:(external[id]?.name||'Nightride FM')+' · '+stations[id]
 
 export function installStreams({saved,radio,save,sync,notify}){
-  if(!ids.includes(saved.station))saved.station='chillsynth'
+  saved.station='chillsynth'
   const panel=document.getElementById('stations')
   const key=document.getElementById('tune')
   const gesture=document.getElementById('radioGesture')
