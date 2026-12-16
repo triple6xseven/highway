@@ -188,7 +188,11 @@ export function makeStreetProps(scene,u,brush){
     for(const {mesh,state} of batches){
       mesh.visible=mesh.count>0
       if(!mesh.count)continue
-      mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=state.needsUpdate=true
+      for(const field of [mesh.instanceMatrix,mesh.instanceColor,state]){
+        field.clearUpdateRanges()
+        field.addUpdateRange(0,mesh.count*field.itemSize)
+        field.needsUpdate=true
+      }
     }
   }
 }

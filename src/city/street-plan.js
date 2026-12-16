@@ -102,3 +102,8 @@ for(let i=0;i<chunks.length;i++){
     }
   }
 }
+
+// Append replacements for the old baked columns to preserve existing IDs.
+for(const c of chunks)for(const side of [-1,1])for(const offset of [-28,28]){
+  add('lamp',c.x+side*47.5,c.z+offset,-side*Math.PI/2,c.x+offset)
+}

@@ -50,7 +50,7 @@ Watch for the hanging petals around Orchid Maze, the stained glass and suspended
 
 On the Glassline runway, look for Little Sun on your left and Orbit Records on your right. Drive into Helios Plaza from the south and take either sidewalk to scatter chairs, parasols, cans and signs. The road stays open. The closest shopfronts share a painted atlas with Moonflower and the Blue Hour reef club.
 
-Ten kinds of breakable furniture occupy 2,447 seeded positions. Each contact takes a little momentum according to the object's mass. A cone barely registers. A vending machine hits much harder. Buildings stay solid. Only your original contact changes motion. The pieces fly apart and bounce in the vertex shader. They cannot score points, damage another car or break other objects. Low motion hides the fragments. Furniture starts to reappear after 16 seconds.
+Ten kinds of breakable furniture occupy 2,904 seeded positions including the former fixed boulevard lights. Each contact takes a little momentum according to the object's mass. A cone barely registers. A vending machine hits much harder. Buildings stay solid. Only your original contact changes motion. The pieces fly apart and bounce in the vertex shader. They cannot score points, damage another car or break other objects. Low motion hides the fragments. Furniture starts to reappear after 16 seconds.
 
 City pose revision a5 includes up to four nearby impacts for 160 ms. Guests receive up to 48 recent breaks on a drop-in. A peer verifies the known object ID, height, speed, proximity to the sender's recent path, age and rate. Each device tracks up to 128 simultaneous breaks. A delayed or missing packet can leave a prop visible on one screen until it returns. The server stores no permanent damage.
 
@@ -58,7 +58,7 @@ City pose revision a5 includes up to four nearby impacts for 160 ms. Guests rece
 
 ### A border of water
 
-Abyss Choir sits inside a rounded pressure barrier. Cyan pylons mark the openings on the main boulevard. The animated wall encloses the reef on all sides. Cross it from any direction to see the caustic light and hear the underwater mix come in over the next 20 metres. The membrane is a single world-space draw that is hidden elsewhere.
+Abyss Choir sits inside a rounded pressure barrier. Cyan pylons mark the openings on the main boulevard. The animated wall encloses the reef on all sides. Cross it from any direction to see the caustic light and hear the underwater mix come in over the next 20 metres. Drive west from **Opal Vault** in Abyss Choir to enter the flooded Orchid Maze. Ribbed arches follow the terrain over 144 metres. The cross street remains open to traffic. The two districts share a membrane mesh with independent visibility. Road reflections approximate the ribs in the pavement shader without a second scene render.
 
 ### Looking up
 
@@ -66,7 +66,7 @@ The Pearl Gates mark Glassline, and a lighted shuttle crosses its elevated guide
 
 ### Routes from the city
 
-**Canyon Pass** on the Mount Lyra map leads into Midnight Touge in solo. Pause and choose **Return to city** to park at the entrance. Eight-lane Highway and other city rooms remain separate.
+In solo, drive south under the **Canyon Pass** arch on Mount Lyra or use the map shortcut to start Midnight Touge practice. Northbound traffic continues to the lantern run. Pause and choose **Return to city** to park at the entrance. Eight-lane Highway and other city rooms remain separate.
 
 **Rush Hour** puts the driver on a street with moving cars and trucks. Close passes grant nitro. Contact scatters fragments without stopping the player and resets the close-pass combo. Break effects and temporary vehicle removal are local to the driver.
 
@@ -91,3 +91,4 @@ The wheel probes and road vertices use the same periodic 3 m height field. CPU i
 Position and peer interpolation use the shortest displacement in each coordinate. The same gate data supplies judging and rendering. Mesh instances are filtered against the current view and distance range. Eco skips the extra glow pass. A marker is a trigger and can be driven through. Buildings and roof surfaces use the solid map.
 
 A local result may be shared only in a live city session. No account is involved. Peers can invent a plausible result, so the boards carry no rating and do not claim independent verification. **Challenges** applies to this device. Existing records stay readable while it is off.
+Cycle weather uses the session seed to vary shower onset, duration, intensity and drying. Solo city drives draw a fresh seed. City protocol a7 separates the new prop layout from older builds. Forecast revision 2 rejects earlier weather snapshots. The vehicle ruleset and stored city discoveries remain unchanged.

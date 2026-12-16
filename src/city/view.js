@@ -127,15 +127,15 @@ export function makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain
     drive=reset?speed:T.MathUtils.damp(drive,speed,5,dt)
     push=reset?p.nitro:T.MathUtils.damp(push,p.nitro,p.nitro>push?(hot?20:13):5.8,dt)
     camera.clearViewOffset()
-    camera.fov=(fp?64:portrait?64:53)+comfort*(12*drive+(hot?16.8+5*(p.afterglow||0):10.5)*push)
+    camera.fov=(fp?64:portrait?64:53)+comfort*((fp||bonnet?12:7)*drive+(hot?10+3*(p.afterglow||0):8)*push)
     if(fp||bonnet){
       const forward=bonnet?1.65:.30
       const seat=fp&&emerald!=='3d'?-.43:0
       camera.position.set(p.x+forward*sn+seat*cs,p.altitude+(bonnet?.88:1.23)+p.strut*.42*comfort,p.z-forward*cs+seat*sn)
       camera.rotation.set(p.airPitch*.8,-yaw,(p.bank+p.roll)*.35*comfort,'YXZ')
     }else{
-      let length=(close?(portrait?6.2:5.2):portrait?9:7.39)+comfort*((hot?1.18:.59)*push+.23*drive)
-      const height=(portrait?3.27:2.86)-comfort*(.31*drive+.12*push)
+      let length=(close?(portrait?6.2:5.2):portrait?7.53:6.14)+comfort*(.16*push-.32*drive)
+      const height=(portrait?2.78:2.32)-comfort*(.28*drive+.09*push)
       for(let d=1.5;d<=length;d+=.42){
         if(insideSolid(p.x-d*sn,base+1+(height-1)*d/length,p.z+d*cs,.24)){
           length=Math.max(1.3,d-.52)
@@ -165,7 +165,7 @@ export function makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain
     u.tideTime.value=g.time*(reduced ? .31 : 1)
     sky(p,camera,eco)
     friends(g,dt,eco,reduced)
-    blocks(p,eco)
+    blocks(p,eco,frustum)
     keep(g,frustum,eco,reduced)
     palms(p,frustum,eco)
     props(g,camera,frustum,eco,reduced)
@@ -179,7 +179,7 @@ export function makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain
     skid(p,dt,u.submerged.value,!reset,eco,reduced)
     jets.update(hero,p,dt,fp||g.shot==='rear',reduced,false,eco,u.submerged.value)
     const trafficRush=g.trafficFlow?Math.min(.18,g.trafficFlow.combo*.033)*clamp(g.trafficFlow.until-g.trafficFlow.clock,0,1):0
-    lens.draw(scene,camera,eco?0:comfort*((bonnet?.43:close?.32:.25)*drive+.63*push+trafficRush),
+    lens.draw(scene,camera,eco?0:comfort*((bonnet?.43:close?.43:.39)*drive+.78*push+trafficRush),
       fp&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,g.time):undefined)
     if(fp)overlay(p,rack.angle,emerald,reduced)
     let visible=Number(hero.visible)

@@ -53,6 +53,8 @@ const fragment=skyline+`
   void main(){
     float dist=length(v-cameraPosition);
     vec3 n=normalize(cross(dFdx(v),dFdy(v)));
+    bool solidFace=kind<1.5||kind==4.||kind==5.;
+    if(dist>(solidFace?reach:.88*reach))discard;
     vec3 color=paint;
     float light=.54+.3*n.y+.18*n.z-.12*n.x;
     vec2 wall=vec2(abs(n.z)>.5?streetUV.x:streetUV.y,v.y);
@@ -98,6 +100,10 @@ const fragment=skyline+`
       float flash=.14*sin(2.7*clock+.31*v.y);
       color*=(.65+rim*.54+abs(n.x)*.22+flash);
       color+=vec3(.22,.2,.26)*pow(rim,2.);
+    }else if(kind==8.){
+      float slot=abs(n.x)<.1&&abs(n.z)<.1?max(fwidth(tile.x),fwidth(tile.y)):0.;
+      float axis=abs(mod(streetUV.x+60.,120.)-60.)<12.?tile.x:tile.y;
+      color*=1.-.72*stripe(axis-.2,.2,.04)*(1.-smoothstep(.04,.18,slot));
     }else if(kind<9.5){
       vec2 water=vec2(tile.x*1.5,v.y*.023+clock*.24);
       float flow=texture2D(rough,water).b+texture2D(rough,2.*water).g;
@@ -106,6 +112,13 @@ const fragment=skyline+`
     }else if(kind<10.5){
       color*=.45+.53*tile.y+.17*rim+.1*sin(1.7*clock+.4*v.y);
       color+=.13*accent*pow(tile.x,3.);
+    }else if(kind==11.){
+      vec3 r=reflect(normalize(v-cameraPosition),n);
+      vec2 glass=vec2(v.x*.025,r.z*.42+r.y*.36);
+      float wave=texture2D(rough,glass+clock*vec2(.011,-.019)).g;
+      float echo=stripe(v.x+4.*r.x+.45*wave,8.,.26);
+      color+=vec3(.09,.55,.69)*(.19+wave*wave+.46*rim+echo*.58);
+      color+=vec3(.59,.19,.57)*pow(abs(r.z),8.);
     }else if(kind>19.5){
       vec2 panel=vec2(tile.x,1.-(kind-20.+.015+.97*(1.-tile.y))*.25);
       color=texture2D(stores,panel).rgb;
@@ -117,13 +130,13 @@ const fragment=skyline+`
       float scan=.91+.09*sin(tile.y*104.+clock*3.);
       color*=mix(scan,1.,smoothstep(20.,100.,dist));
     }
-    if(abyss>.01){
+    if(abyss>.01&&dist<reach){
       float pattern=filteredSun(v+vec3(v.y*.44,0.,v.y*.07));
       color+=abyss*vec3(.18,.79,1.)*pattern*(.3+.44*max(0.,n.y)+.38*rim);
       color*=mix(vec3(1.),vec3(.61,.8,.97),abyss);
       color=mix(color,fogCity(color,dist),abyss);
     }
-    bool structure=kind<1.5||kind==4.||kind==5.;
+    bool structure=solidFace;
     float cutoff=structure?reach:.88*reach;
     if(dissolve(dist,cutoff*.76,cutoff))discard;
     vec3 silhouette=structure?skylinePaint(n,dist):haze;
@@ -181,11 +194,9 @@ function sidewalk(mesh,tile){
       if(i%4===2){
         const x=tile.x+(axis?side*49.11:a+2)
         const z=tile.z+(axis?a+2:side*49.11)
-        mesh.box(x,elevation(x,z)+.202,z,axis?.42:.67,.037,axis?.67:.42,0x717185)
-        for(let k=0;k<4;k++){
-          const slot=k*.134-.20
-          mesh.box(x+(axis?0:slot),elevation(x,z)+.24,z+(axis?slot:0),axis?.31:.039,.008,axis?.039:.31,0x23182e)
-        }
+        // One inset grate instead of five complete cuboids per drain.
+        const w=axis?.21:.335,d=axis?.335:.21,y=elevation(x,z)+.245
+        mesh.quad([x-w,y,z-d],[x-w,y,z+d],[x+w,y,z+d],[x+w,y,z-d],0x717185,8)
       }
     }
   }
@@ -205,6 +216,7 @@ function canyonArch(mesh){
   mesh.box(x,y+7.61,z,25.9,1.07,1.36,stone,4)
   mesh.box(x,y+7.4,z,25.2,.089,1.42,light,2)
   marquee(mesh,x,y+7.38,z+.755,8.62,1.42,6,1)
+  marquee(mesh,x,y+7.38,z-.755,8.62,1.42,6,-1)
 }
 function obstacle(m,b){
   if(b.kind==='keep')return
@@ -324,25 +336,16 @@ export function makeBlocks(scene,u,brush,mat){
     paintMeet(mesh,c)
     for(const b of c.solids){obstacle(mesh,b);storefront(mesh,b)}
     for(const r of ramps)if(r.x>=c.x-block*.5&&r.x<c.x+block*.5&&r.z>=c.z-block*.5&&r.z<c.z+block*.5)jump(mesh,r)
-    for(let i=0;i<4;i++){
-      const side=i%2?1:-1
-      const x=c.x+side*47.5,z=c.z+(i<2?28:-28)
-      if(x< -355&&z>275||Math.abs(x+480)<19&&Math.abs(z)<215||(Math.abs(x-480)<28&&z>229||Math.hypot(x-480,z-480)<121)||Math.hypot(x,z)<76)continue
-      const y=elevation(x,z)
-      mesh.box(x,y,z,.19,7,.19,0x211549)
-      const col=side===1?0x48fbff:0xff408e
-      mesh.box(x,y+7,z,.22,.14,3,col,2)
-      mesh.box(x,y+.27,z,.27,.39,.27,col,2)
-      mesh.glow(x,y+6.84,z,col,6.4)
-      brush(x,z+1,3.8,9,side===1?2:1,1)
-    }
     const item=new T.Mesh(mesh.finish(),mat)
     item.geometry.computeBoundingSphere()
+    item.geometry.computeBoundingBox()
+    item.userData.bounds=new T.Box3()
+    item.frustumCulled=false
     scene.add(item)
     return item
   })
   const glow=light.finish()
-  return (p,eco)=>{
+  return (p,eco,frustum)=>{
     glow.visible=!eco
     for(let i=0;i<chunks.length;i++){
       const c=chunks[i],mesh=list[i]
@@ -350,7 +353,8 @@ export function makeBlocks(scene,u,brush,mat){
       const sphere=mesh.geometry.boundingSphere
       mesh.position.set(p.x+dx-c.x,0,p.z+dz-c.z)
       const x=dx+sphere.center.x-c.x,z=dz+sphere.center.z-c.z
-      mesh.visible=x*x+z*z<(u.reach.value+sphere.radius+13)**2
+      mesh.visible=x*x+z*z<(u.reach.value+sphere.radius+13)**2&&
+        frustum.intersectsBox(mesh.userData.bounds.copy(mesh.geometry.boundingBox).translate(mesh.position))
     }
   }
 }

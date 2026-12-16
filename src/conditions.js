@@ -2,7 +2,8 @@ import {versions} from './physics/version.js'
 
 // The session clock and seed are the whole forecast. No random numbers per
 // frame or unverified grip values cross the wire.
-export const weatherVersion=versions.conditions
+// Forecast revisions are independent of vehicle save compatibility.
+export const weatherVersion=versions.conditions+1
 export const skies=['cycle','clear','rain','mist']
 export const weatherName=mode=>({cycle:'Cycle',clear:'Clear',rain:'Rain',mist:'Mist'})[mode]??'Clear'
 export const nextWeather=mode=>skies[(skies.indexOf(mode)+1)%skies.length]
@@ -15,13 +16,20 @@ const ease=u=>{
 export function sampleWeather(w,time){
   let rain=0,fog=0,dusk=0,wet=0
   if(w.mode==='cycle'){
-    // A clear departure, a violet squall, mist over the wet road and sunrise.
-    // The profile is periodic and has a flat dry section across the seam.
-    const t=((time+w.offset)%w.period)/w.period
-    dusk=ease((t-.12)/.27)*(1-ease((t-.55)/.37))
-    fog=.81*ease((t-.29)/.35)*(1-ease((t-.68)/.19))
-    rain=w.strength*ease((t-.21)/.15)*(1-ease((t-.415)/.16))
-    wet=w.strength*ease((t-.22)/.17)*(1-ease((t-.56)/.29))
+    // Each front has its own onset, intensity and drying time. Sampling
+    // stays stateless so a late join or replay seeks to the same shower.
+    const phase=Math.max(0,time+w.offset)/w.period
+    const front=Math.floor(phase),t=phase-front
+    let bits=Math.imul(w.seed+front,0x45d9f3b)
+    bits=Math.imul(bits^(bits>>>16),0x45d9f3b)
+    const start=.04+.37*(bits&255)/255
+    const duration=.12+.24*((bits>>>8)&255)/255
+    const peak=.28+.72*((bits>>>16)&255)/255
+    const end=start+duration
+    rain=peak*ease((t-start)/.065)*(1-ease((t-end)/.08))
+    wet=peak*ease((t-start)/.11)*(1-ease((t-end)/.22))
+    dusk=ease((t-start+.04)/.16)*(1-ease((t-end)/.21))
+    fog=(.22+.62*(bits>>>24)/255)*ease((t-start)/duration)*(1-ease((t-end)/.19))
   }else if(w.mode==='rain'){
     wet=rain=1
     dusk=.88
@@ -45,7 +53,7 @@ export function setWeather(game,mode){
     return
   }
   const seed=Math.imul(game.seed^0xb1a55,0x9e3779b1)>>>0
-  const w={mode,version:weatherVersion,offset:0,period:152+(seed%73),strength:.73+.27*((seed>>>9)%4096)/4095}
+  const w={mode,version:weatherVersion,offset:0,seed,period:121+(seed%67)}
   Object.defineProperty(game,'weather',{value:w,configurable:true})
   const grip=sampleWeather(w,game.time)
   if(game.surface)game.surface.grip=grip

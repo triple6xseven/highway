@@ -39,7 +39,8 @@ export function reefOutline(){
   return [...ring,ring[0]]
 }
 export function oceanDepth(x,z){
-  return 1-smooth(-20,5,reefBoundary(x,z))
+  const tube=Math.max(Math.abs(wrap(x+240))-84,Math.abs(wrap(z+480))-14)
+  return 1-smooth(-20,5,Math.min(reefBoundary(x,z),reefBoundary(x+district,z),tube*3))
 }
 export const distance=(x,z,a,b)=>Math.hypot(wrap(x-a),wrap(z-b))
 export const zones=[
@@ -165,9 +166,10 @@ export const activities=[
   step('roofs','Roof runner',5,600,225,600,54,'Line up the three rooftops · 120–180 km/h'),
   step('slalom','Signal slalom',2,480,-293,480,-345,'Cross nine gates in order · Fastest time','slalom'),
   step('drift','Temple drift',3,-480,220,-480,148,'Slide through gold gates at 10° or more','drift'),
-  step('seeds','Moon garden',0,-480,-299,-480,-374,'Find three seeds under the giant orchids'),
+  {...step('vault','Opal Vault',1,-146,-480,-364,-480,'Drive west through the vault into the drowned forest'),angle:-Math.PI/2},
+  step('seeds','Moon garden',0,-480,-299,-480,-374,'Explore the drowned forest under the giant orchids'),
   step('long','Sunset flight',7,0,666,0,434,'Keep the car straight through the landing','jump'),
-  step('canyon','Canyon Pass',6,-480,688,-480,602,'The old road below Mount Lyra leads to Midnight Touge'),
+  {...step('canyon','Canyon Pass',6,-482,638,-480,666,'Drive south through the arch for Midnight Touge · Solo'),angle:Math.PI},
   step('lyra','Lantern run',6,-480,688,-480,293,'Clear seven lanterns and jump from the shrine'),
   step('keep','Drowned Court',8,480,707,480,bells[0],'Keep north through seven bells · Reach the far gate'),
   step('seals','Black sun',8,480,672,480,594,'Collect all four seals around the cathedral'),

@@ -4,7 +4,7 @@ import {StreetReplay,StreetState} from '../src/city/street.js'
 import {City} from '../src/city/drive.js'
 import {CityChallenges} from '../src/city/challenges.js'
 import {localBook} from '../src/city/records.js'
-import {wrap,size,eventById,roofs} from '../src/city/atlas.js'
+import {wrap,size,eventById,roofs,oceanDepth} from '../src/city/atlas.js'
 
 test('Street impacts are local, validated, shared once and rewind independently',()=>{
   const game=new City(1,1,'adrenaline')
@@ -163,4 +163,14 @@ test('Rush Hour rewards close passes and lets the player break a traffic vehicle
   assert(contact.trafficFlow.destroyed>0)
   assert.equal(contact.hits,0)
   assert(contact.player.v>15)
+})
+test('The vault connects both submerged districts and the crossing stays clear',()=>{
+  const game=new City(101)
+  game.travel('vault')
+  for(let i=0;i<1800&&game.player.x>-365;i++){
+    game.step(1/120,{throttle:1})
+    assert.equal(oceanDepth(game.player.x,game.player.z),1)
+  }
+  assert.ok(game.player.x<=-365)
+  assert.equal(game.hits,0)
 })

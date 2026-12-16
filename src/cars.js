@@ -930,6 +930,13 @@ function wheel(shape) {
     }
     p.quad(steel,at(t-.42,.057,.154),at(t+.84,.057,.154),at(t+1.1,.008,.155),at(t-.6,.008,.155))
   }
+  // Recessed lug seats and machined faces share the wheel draw.
+  for(let i=0;i<5;i++){
+    const a=tau*i/5
+    const y=.037*Math.sin(a),z=.037*Math.cos(a)
+    p.box(carbon,.156,y,z,.007,.017,.017)
+    p.box(alloy(1.25,.5),.161,y,z,.006,.011,.011)
+  }
   p.box(trim(0xff8a30),.159,0,0,.008,.041,.041)
   return p.geometry()
 }

@@ -226,6 +226,10 @@ const fragment=environment+reflection+`
       color*=mix(vec3(1.),vec3(.53,.71,.83),abyss);
       color+=abyss*vec3(.27,.96,1.)*ripple*(.39+.38*liquid)*(1.-.33*road)*(1.-smoothstep(42.,122.,dist));
       color+=abyss*vec3(.013,.18,.195)*glow*liquid;
+      if(abs(local.x+240.)<72.&&abs(local.y+480.)<14.){
+        float reflection=stripe(local.x+view.x*3.+liquid*.68,8.,.48);
+        color+=vec3(.18,.84,1.)*reflection*shine*(.16+.42*liquid);
+      }
       float echo=abs(distance(v.xz,sonar.xy)-sonar.z);
       color+=sonar.w*(.44*exp(-echo*1.6)+.14*exp(-echo*.21))*vec3(.32,.98,1.);
       color+=choirChord*.42*vec3(.85,.21,.76)*(.53+ripple);

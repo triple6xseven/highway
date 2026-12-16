@@ -585,14 +585,15 @@ function persist(){
 }
 // The mountain road is an adjacent terrain with its own solver, weather
 // and checkpoints. Keep the parked city game in memory for the return.
-function travelCity(id){
+function travelCity(id,driving=false){
   if(id!=='canyon'){goSpot(id);return}
   if(race.match||race.openLAN){
     goSpot(id)
     notify('Canyon crossing is solo. Exit the room to take the pass.',3200)
     return
   }
-  goSpot(id)
+  if(!driving)goSpot(id)
+  else race.travel('lyra')
   canyonReturn=race
   mountain.descent()
   begin({slide:true,route:{event:'practice',direction:1,quick:true}})
@@ -617,7 +618,7 @@ function beginCity(match=null,open=null,start=null){
   radio.unlock()
   const policy=(open??match)?.rules.physics
   const preset=!policy||policy==='personal'?handlingFor(saved,-5):policy
-  race=new City(open?.id??match?.id??101,saved.variant,preset,saved.tuning?.[saved.variant],saved.analog,match,open)
+  race=new City(open?.id??match?.id??crypto.getRandomValues(new Uint32Array(1))[0],saved.variant,preset,saved.tuning?.[saved.variant],saved.analog,match,open)
   setWeather(race,open||match?(open??match).rules.weather:saved.weather)
   cityMap.attach(race)
   combo=flow=splashUntil=0
@@ -1100,8 +1101,13 @@ function run(dt){
   const contactTime=match?.contact?performance.now():0
   for(let tick=0;tick<ticks&&p.alive;tick++){
     const command=race.pass?passCommand(race,state):state
+    const oldZ=p.z
     if(match?.mountain)match.advance(race,state)
     else race.step(step,command)
+    if(race.city&&!match&&!race.openLAN&&oldZ<666&&oldZ>660&&p.z>=666&&Math.abs(p.x+480)<10&&!p.airborne){
+      travelCity('canyon',true)
+      return
+    }
     replay.tape.tick(race,command,flow,underwater(),saved.view)
     if(race.pass){
       stepPass(race)

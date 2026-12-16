@@ -128,7 +128,7 @@ export function makeAtmosphere(scene,u){
     }
     const depth=u.abyss.value=oceanDepth(p.x,p.z)
     const cloud=u.storm.value
-    u.haze.value.lerp(oceanHaze,depth*.84)
+    u.haze.value.lerp(oceanHaze,depth*(.84-.5*smooth(180,350,-p.x)))
     wet=Math.max(wet,depth)
     u.zenith.value.multiplyScalar(1-.48*cloud.w)
     u.haze.value.lerp(u.accent.value,.18*cloud.z).multiplyScalar(1-.22*cloud.w)

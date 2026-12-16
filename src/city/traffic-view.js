@@ -18,6 +18,11 @@ function body(truck,paint){
     for(const s of [-1,1])box(s*.33,1.12,5.24,.052,2.18,.05,black)
   }else{
     box(0,.92,-.17,1.64,.53,1.91,glass)
+    for(const dir of [-1,1]){
+      const z=dir*.96-.17,b=dir*1.54-.17
+      m.quad([-.88,.92,b],[.88,.92,b],[.8,1.47,z],[-.8,1.47,z],glass)
+      for(const s of [-1,1])m.quad([s*.88,.92,b],[s*.82,.92,z],[s*.82,1.47,z],[s*.8,1.47,z],paint)
+    }
     box(0,1.45,-.17,1.57,.072,1.86,paint)
     box(0,.35,2.067,1.8,.24,.055,black)
   }
@@ -25,6 +30,24 @@ function body(truck,paint){
     for(const z of truck?[-3.72,2.75,4.01]:[-1.28,1.29])box(s*w*.47,.055,z,.28,.61,.69,black)
     box(s*w*.35,.62,len*.5+.022,.27,.15,.051,0xff2649,2)
     box(s*w*.35,.67,-len*.5-.022,.28,.15,.051,0xe9f9ff,2)
+    const side=(x,z0,z1,y0,y1,color,kind=0)=>{
+      const a=s*x
+      m.quad([a,y0,z0],[a,y0,z1],[a,y1,z1],[a,y1,z0],color,kind)
+    }
+    if(truck){
+      side(1.23,-5.08,-3.83,1.9,2.65,glass)
+      side(1.23,-3.35,5.1,1.06,1.31,black)
+      side(1.234,-3.35,5.1,1.27,1.33,0x6cf8ff,2)
+      side(1.23,-3.35,5.1,3.33,3.44,trim)
+      for(let j=0;j<5;j++){
+        const a=-2+j*.64,b=s*1.24
+        m.quad([b,1.54,a],[b,1.54,a+.34],[b,3.12,a+1.65],[b,3.12,a+1.31],j%2?glass:0xb1eeff)
+      }
+    }else{
+      side(.97,-1.92,1.86,.42,.49,black)
+      side(.83,-.18,-.07,.91,1.46,black)
+      box(s*.928,1.04,-.83,.24,.11,.21,paint)
+    }
     if(truck)for(let i=0;i<5;i++)box(s*1.231,.88,-2+i*1.67,.022,.079,.20,0xffb255,2)
   }
   return m.finish()
@@ -85,7 +108,9 @@ export function makeCityTraffic(scene,u){
       if(!frustum.intersectsSphere(sphere))return
       const m=batches[car.truck?4+car.id%2:car.id%4]
       if(m.count===m.instanceMatrix.count)return
-      matrix.makeRotationY(car.speed>0?Math.PI:0).setPosition(x,y,z)
+      const angle=Math.atan((elevation(x,z+2)-elevation(x,z-2))*.25)
+      pose.rotation.set(-angle,car.speed>0?Math.PI:0,0,'XYZ')
+      matrix.makeRotationFromEuler(pose.rotation).setPosition(x,y,z)
       m.setMatrixAt(m.count++,matrix)
     })
     chips.count=0
