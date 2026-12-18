@@ -205,12 +205,39 @@ export function installPresence(friends,enabled=()=>true,group=()=>undefined,wor
       const [scope,{Peer}] = await Promise.all([lanScope(group(),job.signal,world()), world()?{}:import('peerjs')])
       if (job.signal.aborted) return
       if(scope.world){
-        const counter=new Bridge(scope,'u'+randomWire().slice(0,16),'count')
-        const retry=()=>{display(0);again(retryDelay())}
-        counter.on('disconnected',retry)
-        counter.on('error',retry)
-        counter.on('count',n=>{failures=0;display(n)})
-        session={close(){counter.destroy();display(0)}}
+        let counter,circle,redial,closed=false
+        const dial=()=>{
+          if(closed||job.signal.aborted||!friends?.size)return
+          circle=new NearbyPlayers(null,scope.id,()=>{},()=>{
+            if(!closed&&!job.signal.aborted)redial=setTimeout(dial,8000+Math.random()*3000)
+          },friends,scope)
+        }
+        const close=()=>{
+          if(closed)return
+          closed=true
+          clearTimeout(redial)
+          circle?.close()
+          counter?.destroy()
+          display(0)
+        }
+        const retry=()=>{if(!closed){close();again(retryDelay())}}
+        function count(){
+          // An admitted guest and a host are already counted by the relay.
+          if(paired){
+            const old=counter
+            counter=null
+            old?.destroy()
+            display(0)
+          }else if(!counter&&!closed){
+            const current=counter=new Bridge(scope,'u'+randomWire().slice(0,16),'count')
+            current.on('disconnected',()=>{if(current===counter)retry()})
+            current.on('error',()=>{if(current===counter)retry()})
+            current.on('count',n=>{if(current===counter){failures=0;display(n)}})
+          }
+        }
+        session={close,count}
+        count()
+        dial()
         return
       }
       session = new NearbyPlayers(Peer,scope.id,count => {
@@ -220,9 +247,10 @@ export function installPresence(friends,enabled=()=>true,group=()=>undefined,wor
     } catch { if(!job.signal.aborted)again(retryDelay()) }
   }
   function refresh() {
-    const lan = phase === 'room' && !paired && get('methodLan')?.getAttribute('aria-pressed') === 'true'
+    const lan = phase === 'room' && (!paired||friends?.size>0) && get('methodLan')?.getAttribute('aria-pressed') === 'true'
     if (pageHidden || document.hidden || !navigator.onLine || (!(phase === 'menu' && enabled()) && !lan)) stop()
     else if (!controller) start()
+    else session?.count?.()
   }
   const visibility = new AbortController()
   const options = {signal:visibility.signal}

@@ -54,6 +54,7 @@ const markup=`
   <div id="opponent" hidden><i class="pilot"></i><div><strong></strong><span></span></div></div>
   <div id="friendBar"></div>
   <div id="roomTools">
+    <button id="roomProfile">Profile</button>
     <button id="ruleToggle" aria-controls="ruleBox" aria-expanded="false">
       <svg><use href="#i-gear"/></svg>Rules <b></b><svg><use href="#i-next"/></svg>
     </button>
@@ -125,6 +126,7 @@ const markup=`
     <div class="nearbyDriver"><i class="pilot"></i><strong></strong><span></span></div>
     <footer><button id="lanDecline">Decline</button><button class="primary" id="lanAccept">Accept</button></footer>
   </div>
+  <button id="waitingProfile">Lobby &amp; friends</button>
   <footer><button id="lanCancel">Back</button><button id="lanQR">Hotspot QR</button></footer>
 </div>
 <div id="quickWait" hidden>
@@ -148,12 +150,14 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   try{storage=localStorage}catch{}
   const records=createRecords(saved,save,storage,notify)
   const crew=new Crew(records)
+  friends.roster(id=>[...crew.members.values()].some(entry=>entry.id===id))
   const nick=get('nick')
   const code=get('shortCode')
   const world=()=>saved.quickMode==='global'
   const groupKey=()=>world()?'globalGroup':'lanGroup'
   const network=()=>world()?'Global':'LAN'
   let method=navigator.onLine===false?'qr':'lan'
+  get('methodLan').setAttribute('aria-pressed',String(method==='lan'))
   let discovery=null,invited=null,inviteTimer
   nick.value=saved.nick||'Driver '+String(random()%900+100)
   let peer=null,friend=null,friendArcade=false,friendTandem=false,friendDescent=false,host=true,clean=null,ready=false,match=null,inside=false
@@ -194,7 +198,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   const send=message=>peer?.send(message)===true
   const spread=m=>host&&peer?.multi?peer.broadcast(m):send(m)
   const privateSend=seat=>m=>peer?.sendTo(seat,m)===true
-  const me=()=>profile({nick:nick.value,hero:saved.hero,variant:saved.variant,...saved.tunes[saved.variant]})
+  const me=()=>profile({nick:nick.value,hero:saved.hero,variant:saved.variant,...saved.tunes?.[saved.variant]})
   let open=null
   const quickText=['Teleport to me','Follow me','Wait here','Nice drift!']
   const chat=document.createElement('button')
@@ -339,6 +343,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     }
     crew.members.get(seat)?.book?.reset()
     crew.members.delete(seat)
+    friends.refresh()
     if(promoted){
       rtt=pings.get(primary)||0
       const entry=crew.members.get(primary)
@@ -422,7 +427,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     const slope=rules.direction===-1?'Uphill':'Downhill'
     const locked=!host||pending!==null
     get('roomMode').hidden=!connected
-    get('roomTools').hidden=connected
+    get('ruleToggle').hidden=connected
     get('ruleBox').hidden=!connected&&get('ruleToggle').getAttribute('aria-expanded')!=='true'
     get('roomMode').textContent=city?'3D City':versus?slope:tandem?'Tandem':arcade?'Free Roam':'1 vs 1'
     get('raceRules').hidden=drift||pass||city
@@ -725,6 +730,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
         crew.add(from,m.data,peer.primary)
         const entry=crew.members.get(from)
         entry.id=m.driverId
+        if(from!==peer.primary)friends.refresh()
         entry.ghostPause=m.pause===pauseVersion
         entry.handles=m.drive===handlingProtocol
         entry.sky=m.sky===weatherVersion
@@ -972,7 +978,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
         if(!discovery||peer)return
         unlock()
         update()
-        if(!join(me())){search();return}
+        if(!join(me(),invited&&invited.token===info.invite?invited.ticket:undefined)){search();return}
         invited=null
         clearTimeout(inviteTimer)
         host=false
@@ -985,7 +991,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     })
     get('nearbyRooms').replaceChildren(...buttons)
     if(invited){
-      const idx=list.findIndex(({info})=>info.invite===invited)
+      const idx=list.findIndex(({info})=>info.invite===invited.token)
       if(idx>=0){buttons[idx].click();return}
       nearbyStatus('Joining friend…')
     }
@@ -1115,6 +1121,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
         scanQuick(job)
         return true
       },
+      acceptInvite:ticket=>!open&&friends.consumeInvitation(ticket),
       preview:()=>open?{driver:me(),rules,openRide:openVersion,rideId:open.id,compat:rideCompatibility(rules.length)}:{driver:me(),rules,invite:friends.token},
       vacant,
       extraRequest,joined,left,
@@ -1322,11 +1329,38 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       edit({length:-5})
       advertise()
     },
-    hostInvite(){if(!peer&&inside&&method==='lan')advertise()},
-    joinInvite(token){
+    get profile(){
+      const seat=host?0:peer?.seat||1
+      const members=[]
+      if(friend){
+        members.push({seat:host?peer.primary||1:0,who:friend})
+        for(const entry of crew.members.values()){
+          if(entry.seat!==seat&&entry.seat!==members[0].seat)members.push({seat:entry.seat,who:entry.who})
+        }
+      }
+      const capacity=freeHandling(rules.length)?4:2
+      return {self:me(),totals:records.totals(),host,seat,capacity,members,online:!!peer,network:network(),
+        canInvite:!peer||host&&method==='lan'&&members.length+1<capacity&&!open&&pending===null,
+        busy:pending!==null||!!peer&&!friend&&!host}
+    },
+    rename(value){
+      nick.value=profile({nick:value}).nick
+      update()
+      if(!friend)peer?.refreshPreview?.()
+    },
+    startParty,
+    hostInvite(){
+      if(!inside)return
+      if(!peer){
+        if(method!=='lan')setMethod('lan')
+        edit({length:-5})
+        advertise()
+      }else if(host)peer.refreshPreview?.()
+    },
+    joinInvite(token,ticket){
       if(peer||!inside||method!=='lan')return
       get('notice').hidden=true
-      invited=token
+      invited={token,ticket}
       clearTimeout(inviteTimer)
       inviteTimer=setTimeout(()=>{invited=null;notify('Room unavailable. Try another invitation.')},24000)
       search()

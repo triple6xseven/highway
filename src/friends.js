@@ -22,8 +22,26 @@ function button(label,action){
 }
 
 export function installFriends(saved,{notify,create,join,storage}){
-  let loaded=false,pair=null,token,onPairChange
-  const friends=new Map(),nearby=new Map()
+  let loaded=false,pair=null,token,onPairChange,inLobby=()=>false
+  const friends=new Map(),nearby=new Map(),tickets=new Map()
+  // The lookup token is public on the room card. The one-use admission
+  // ticket is sent only over the authenticated friend channel.
+  function prune(){
+    const now=performance.now()
+    for(const [key,entry] of tickets)if(entry.until<=now||!friends.has(entry.id))tickets.delete(key)
+  }
+  function invite(state){
+    prune()
+    if(!state.id||!friends.has(state.id)||![...nearby.values()].includes(state))return
+    const ticket=random()
+    token??=random()
+    if(!state.send({action:'invite',token,ticket})){notify('Friend unavailable. Try again.');return}
+    for(const [key,entry] of tickets)if(entry.id===state.id)tickets.delete(key)
+    tickets.set(ticket,{id:state.id,until:performance.now()+60000})
+    create()
+    render()
+    setTimeout(()=>{if(tickets.delete(ticket))render()},60000)
+  }
   function load(){
     if(loaded||!valid(saved.driverId))return
     loaded=true
@@ -131,13 +149,27 @@ export function installFriends(saved,{notify,create,join,storage}){
   }
   function render(){
     controls()
-    const list=get('friendList')
+    const pending=[...nearby.values()].filter(state=>state.invite).length
+    const badge=get('driverInvites')
+    if(badge){badge.hidden=!pending;badge.textContent=pending}
+    prune()
+    renderList(get('friendList'),false)
+    renderList(get('profileFriends'),true)
+  }
+  function renderList(list,profile){
     if(!list)return
     list.replaceChildren()
-    if(!friends.size)return
+    if(!friends.size){
+      if(profile){
+        const note=document.createElement('p')
+        note.textContent='Send a lobby link, then use Add friend once you’re connected.'
+        list.append(note)
+      }
+      return
+    }
     const title=document.createElement('small')
     title.textContent='Friends'
-    list.append(title)
+    if(!profile)list.append(title)
     const online=new Map()
     for(const state of nearby.values())if(state.id)online.set(state.id,state)
     const rows=[...friends.values()]
@@ -149,13 +181,20 @@ export function installFriends(saved,{notify,create,join,storage}){
       const name=document.createElement('strong')
       name.textContent=friend.nick
       row.append(name)
-      if(state?.invite){
+      if(pair?.id===friend.id||inLobby(friend.id)){
+        const note=document.createElement('span')
+        note.textContent='In lobby'
+        row.append(note)
+        const remove=button(friend.confirm?'Remove?':'×',()=>forget(friend))
+        remove.setAttribute('aria-label','Remove '+friend.nick)
+        row.append(remove)
+      }else if(state?.invite){
         row.classList.add('invited')
         const invited=state.invite
         row.append(button('Accept invite',()=>{
           state.invite=null
           render()
-          join(invited)
+          join(invited.token,invited.ticket)
         }),button('Decline',()=>{
           state.invite=null
           state.send({action:'decline'})
@@ -163,11 +202,11 @@ export function installFriends(saved,{notify,create,join,storage}){
         }))
       }else{
         if(state){
-          row.append(button('Invite',()=>{
-            token=random()
-            if(state.send({action:'invite',token}))create()
-            else notify('Friend unavailable. Try again.')
-          }))
+          const waiting=[...tickets.values()].some(t=>t.id===friend.id)
+          const b=button(waiting?'Invited':'Invite',()=>invite(state))
+          b.disabled=waiting
+          b.dataset.invite='1'
+          row.append(b)
         }else{
           const offline=document.createElement('span')
           offline.textContent='Offline'
@@ -181,21 +220,29 @@ export function installFriends(saved,{notify,create,join,storage}){
     }
   }
   return {
-    get token(){return token},
+    get token(){prune();return tickets.size?token:undefined},
+    get size(){load();return friends.size},
+    consumeInvitation(ticket){
+      if(!valid(ticket))return false
+      prune()
+      const ok=tickets.delete(ticket)
+      if(ok)render()
+      return ok
+    },
     get mutual(){return !!pair?.verified&&friends.has(pair.id)},
     observePair(fn){onPairChange=fn},
+    roster(fn){inLobby=fn},
     pair(id,nick,transport){
       if(!valid(id)||id===saved.driverId||pair&&pair.id!==id)return
       load()
-      token=null
       pair??={id,send:transport}
       pair.nick=nick
       const old=friends.get(id)
       if(old&&old.nick!==nick){old.nick=nick;save()}
       verify()
-      controls()
+      render()
     },
-    unpair(){token=pair=null;render()},
+    unpair(){token=pair=null;tickets.clear();render()},
     receive(m){
       if(!pair||!valid(m?.request))return
       const friend=friends.get(pair.id)
@@ -250,13 +297,17 @@ export function installFriends(saved,{notify,create,join,storage}){
       }else if(state.id&&friends.has(state.id)){
         const nick=friends.get(state.id).nick
         if(msg.action==='invite'&&valid(msg.token)&&!state.invite){
-          state.invite=msg.token
+          state.invite={token:msg.token,ticket:valid(msg.ticket)?msg.ticket:undefined}
           clearTimeout(state.timer)
           state.timer=setTimeout(()=>{state.invite=null;render()},60000)
           render()
           get('friendList')?.querySelector('.invited')?.scrollIntoView({block:'nearest'})
-          notify(nick+' invited you · Online → Wi-Fi LAN',5500)
-        }else if(msg.action==='decline'&&token)notify(nick+' declined your invite')
+          notify(nick+' invited you · Lobby → Friends',5500)
+        }else if(msg.action==='decline'&&token){
+          for(const [key,entry] of tickets)if(entry.id===state.id)tickets.delete(key)
+          render()
+          notify(nick+' declined your invite')
+        }
       }
     },
     offline(link){

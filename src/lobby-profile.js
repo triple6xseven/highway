@@ -1,0 +1,138 @@
+import {models} from './garage.js'
+import {heroes} from './duel.js'
+import './lobby-profile.css'
+
+const get=id=>document.getElementById(id)
+const markup=`
+  <div class="driverTop">
+    <h2>Lobby <span id="partyScope"></span></h2>
+    <button id="driverClose" aria-label="Close profile" autofocus><svg><use href="#i-close"/></svg></button>
+  </div>
+  <div class="driverBody">
+    <div>
+      <section class="driverPass">
+        <svg class="passArt" viewBox="0 0 310 134" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="passSun" x2="0" y2="1"><stop stop-color="#ffedac"/><stop offset="1" stop-color="#ff4196"/></linearGradient>
+            <clipPath id="passCut"><path d="M170 0H310V36H170zM170 38H310V46H170zM170 49H310V56H170zM170 60H310V66H170zM170 71H310V75H170z"/></clipPath>
+          </defs>
+          <circle cx="260" cy="47" r="44" clip-path="url(#passCut)" fill="url(#passSun)"/>
+          <path fill="#14102a" d="M175 66L200 35 218 63 233 48 247 65 280 42 310 59V134H175z"/>
+          <path stroke="#b65fc9" opacity=".8" d="M175 78H310M170 83H310M160 91H310M155 103H310M145 122H310M255 75L180 134M261 75L242 134M267 75L302 134M273 75L356 134M248 75L114 134"/>
+        </svg>
+        <small>Driver profile</small>
+        <div class="passRow"><i id="driverPortrait" class="pilot"></i>
+          <div><input id="profileNick" aria-label="Nickname" autocomplete="off" spellcheck="false" maxlength="14"><b id="profileCar"></b></div>
+        </div>
+        <div id="driverRating"></div>
+      </section>
+      <div class="crewLine"><b>Drivers</b><span id="profileSeats"></span></div>
+      <div id="profileParty"></div>
+      <div id="profileSocial"></div>
+    </div>
+    <section class="friendDeck">
+      <div class="crewLine"><b>Friends</b><span id="friendCount"></span></div>
+      <div id="profileFriends"></div>
+      <p role="status" id="lobbyStatus"></p>
+      <div id="partyActions">
+        <button id="createLobby" class="primary">Create lobby</button>
+        <button id="profileLink">Copy invite link</button>
+        <button id="launchCity" class="primary">Drive together · City</button>
+        <button id="launchHighway">Highway</button>
+      </div>
+      <button id="advancedLobby">Find rooms &amp; rules ›</button>
+    </section>
+  </div>`
+
+export function installLobby(room,friends,enter,phase,saved){
+  const dialog=document.createElement('dialog')
+  dialog.className='panel'
+  dialog.id='driverProfile'
+  dialog.setAttribute('aria-label','Driver profile and lobby')
+  dialog.innerHTML=markup
+  document.body.append(dialog)
+  const nick=get('profileNick'),bar=get('friendBar'),origin=bar.parentElement,anchor=bar.nextSibling
+  let timer,signature
+  function badge(){
+    const me=room.profile.self
+    get('partyInvite').querySelector('i').className='pilot p'+me.hero
+    get('partyInvite').querySelector('b').textContent=me.nick
+  }
+  function applyName(){
+    if(nick.value!==room.profile.self.nick){
+      room.rename(nick.value)
+      nick.value=room.profile.self.nick
+      badge()
+    }
+  }
+  nick.onchange=applyName
+  nick.onkeydown=e=>{
+    if(e.key==='Enter'){e.preventDefault();nick.blur()}
+    e.stopPropagation()
+  }
+  function draw(){
+    if(!dialog.open)return
+    if(!get('lanRequest').hidden||!get('extraJoin').hidden){dialog.close();return}
+    const {self,totals,host,seat,capacity,members,online,network,canInvite,busy}=room.profile
+    const paired=members.length>0,home=phase()==='menu'
+    const scope=home&&saved.quickMode==='solo'?'Solo':network
+    get('partyScope').textContent=scope+' · '+(paired?(host?'Host':'Guest'):online?host?'Room open':'Joining':'Ready')
+    get('driverPortrait').className='pilot p'+self.hero
+    get('profileCar').textContent=heroes[self.hero]+'  /  '+models[self.variant][0]
+    get('driverRating').textContent=totals.rating+' local MMR   ·   '+totals.wins+' W  '+totals.losses+' L  '+totals.draws+' D'
+    get('profileSeats').textContent=(members.length+1)+' / '+(online?capacity:4)
+    get('friendCount').textContent=friends.size||''
+    const rows=[{seat,who:self},...members].sort((a,b)=>a.seat-b.seat)
+    const key=JSON.stringify([seat,rows])
+    if(signature!==key){
+      signature=key
+      get('profileParty').replaceChildren(...rows.map(({seat:s,who})=>{
+        const el=document.createElement('div')
+        el.innerHTML='<i class="pilot"></i><b></b><small></small>'
+        el.querySelector('i').classList.add('p'+who.hero)
+        el.querySelector('b').textContent=who.nick+(s===seat?' · You':'')
+        el.querySelector('small').textContent=s===0?'Host':models[who.variant][0]
+        return el
+      }))
+    }
+    for(const button of get('profileFriends').querySelectorAll('[data-invite]'))button.hidden=!canInvite
+    get('lobbyStatus').textContent=!navigator.onLine?'Offline · Saved friends are available here.':
+      busy?(paired?'Starting the ride…':'Joining your friend…'):
+      paired?(host?'Map → Drivers → Bring all gathers the lobby in the city.':'Choose a ride to start with the whole lobby.'):
+      online?'Waiting for your crew. Friends can accept from their lobby.':
+      scope==='Solo'?'Creating a lobby switches Solo to Global.':'Invite a friend on the same network or in the same group.'
+    get('createLobby').hidden=get('profileLink').hidden=online
+    get('createLobby').disabled=get('profileLink').disabled=!navigator.onLine
+    get('launchCity').hidden=get('launchHighway').hidden=!paired
+    get('launchCity').disabled=get('launchHighway').disabled=busy
+    get('advancedLobby').textContent=paired?'Room rules & more rides ›':online?'Open waiting room ›':'Find rooms & rules ›'
+  }
+  function show(){
+    if(!dialog.open){
+      nick.value=room.profile.self.nick
+      get('profileSocial').append(bar)
+      dialog.showModal()
+      dialog.scrollTop=0
+      timer=setInterval(draw,600)
+    }
+    friends.refresh()
+    draw()
+  }
+  const close=()=>{if(dialog.open)dialog.close()}
+  dialog.addEventListener('keydown',e=>e.stopPropagation())
+  dialog.onclose=()=>{
+    if(dialog.open)return
+    clearInterval(timer)
+    origin.insertBefore(bar,anchor)
+    badge()
+  }
+  get('driverClose').onclick=close
+  get('roomProfile').onclick=get('waitingProfile').onclick=show
+  get('createLobby').onclick=()=>{enter();room.hostInvite();draw()}
+  get('profileLink').onclick=()=>{enter();room.inviteParty();close()}
+  get('advancedLobby').onclick=()=>{enter();close()}
+  get('launchCity').onclick=()=>{room.startParty(-5);draw()}
+  get('launchHighway').onclick=()=>{room.startParty(-2);draw()}
+  badge()
+  return {show,close,badge}
+}

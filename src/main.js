@@ -51,6 +51,7 @@ import { installViewport } from './viewport.js'
 import { installRoster } from './roster.js'
 import { checkpoint,restoreCheckpoint } from './checkpoint.js'
 import { installFriends } from './friends.js'
+import { installLobby } from './lobby-profile.js'
 import { createGhost } from './ghost.js'
 import './ghost.css'
 import { installPresence } from './presence.js'
@@ -191,7 +192,17 @@ function restoreMotion(){
 }
 const hearts=installHearts(el('hud'))
 let garageFromRoom=false,lastHits=0,lastLink=0,lap=0,countdown=0
-const friends=installFriends(saved,{notify,create:()=>room.hostInvite(),join:token=>room.joinInvite(token)})
+function openParty(){
+  if(phase==='menu'){
+    if(saved.quickMode==='solo')document.querySelector('[data-net=global]').click()
+    toRoom()
+  }
+}
+const friends=installFriends(saved,{
+  notify,
+  create(){openParty();room.hostInvite();lobbyProfile.show()},
+  join(token,ticket){openParty();room.joinInvite(token,ticket);lobbyProfile.show()}
+})
 const trial=()=>begin({wide:true,ghostRun:true})
 const practice=index=>begin({slide:true,lesson:index})
 const eventMenu=()=>{race=new Race();flow=0;screenChange('events')}
@@ -261,6 +272,7 @@ const room=online(saved,{
   pause,unlock(){radio.unlock();restoreMotion()},available:()=>!!world&&!lost&&!document.hidden,notify
 })
 ghost.install()
+const lobbyProfile=installLobby(room,friends,openParty,()=>phase,saved)
 const presence=installPresence(friends,()=>saved.quickMode!=='solo',
   ()=>saved.quickMode==='global'?saved.globalGroup:saved.lanGroup,()=>saved.quickMode==='global')
 presence.update(phase)
@@ -563,6 +575,8 @@ function screenChange(next){
   rearTouch=null
   el('warp').hidden=true
   phase=next
+  if(next!=='room')lobbyProfile.close()
+  if(next==='menu')lobbyProfile.badge()
   meet.update(race,false)
   presence.update(next,room.paired)
   if(next==='menu')offerSave()
@@ -1116,11 +1130,7 @@ click('restart',()=>{
   begin({slide:drift(),wide:arcade()})
 })
 click('online',toRoom)
-click('partyInvite',()=>{
-  if(saved.quickMode==='solo')document.querySelector('[data-net=global]').click()
-  toRoom()
-  room.inviteParty()
-})
+click('partyInvite',lobbyProfile.show)
 click('retry',()=>race.trial?trial():race.match?toRoom():begin())
 click('back',()=>{if(race.trial)toRoom();else if(race.match)room.leave();else home()})
 click('home',()=>{

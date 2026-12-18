@@ -192,7 +192,7 @@ export class LanLink extends QuickLink {
         entry.multi=msg.party===1&&!!this.events.extraRequest
         clearTimeout(entry.timeout)
         entry.timeout=setTimeout(()=>this.decline(),30000)
-        if(open)this.accept()
+        if(open||this.events.acceptInvite?.(msg.invitation))this.accept()
         else this.request(msg.data)
       }else if(!this.requested&&msg.type==='preview'&&msg.data){
         clearTimeout(entry.timeout)
@@ -215,16 +215,16 @@ export class LanLink extends QuickLink {
     if(this.closed||this.connected||this.host||this.requested)return
     const rooms=[]
     for(const entry of this.connections.values()){
-      if(entry.card&&entry.c.open)rooms.push({info:entry.card,path:entry.path,join:me=>this.knock(entry,me)})
+      if(entry.card&&entry.c.open)rooms.push({info:entry.card,path:entry.path,join:(me,invitation)=>this.knock(entry,me,invitation)})
     }
     this.events.rooms(rooms)
   }
-  knock(entry,me){
+  knock(entry,me,invitation){
     if(this.host||this.closed||this.requested||this.connected||
       this.connections.get(entry.c.peer)!==entry||!entry.card||!entry.c.open)return false
     this.requested=entry.c
     const ticket=entry.card.openRide===1?{openRide:1,rideId:entry.card.rideId}:null
-    if(!send(entry.c,{type:'knock',party:1,...ticket,data:me})){this.requested=null;return false}
+    if(!send(entry.c,{type:'knock',party:1,...ticket,invitation,data:me})){this.requested=null;return false}
     clearTimeout(this.timer)
     this.timer=setTimeout(()=>this.fail('No answer. Choose a room to try again.'),33000)
     return true
