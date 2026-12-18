@@ -11,6 +11,7 @@ import {weatherName} from '../conditions.js'
 import {boardIds,boards,carAt,identity,localBook,validCar} from './records.js'
 import './map.css'
 import './chart.css'
+import {weatherPanel,weatherTab,forecastName} from './weather-panel.js'
 
 const get=id=>document.getElementById(id)
 const text=(el,msg)=>{if(el.textContent!==String(msg))el.textContent=msg}
@@ -61,6 +62,7 @@ const markup=`
     <button id="passView" aria-pressed="false">Passes</button>
     <button id="pinView" aria-pressed="false">Pins</button>
     <button id="bookView" aria-pressed="false">Records</button>
+    ${weatherTab}
   </div>
   <div id="mapBody">
     <div id="districtGrid">
@@ -82,6 +84,7 @@ const markup=`
       <div class="passOptions"><button id="passGuide" class="primary" type="button"></button>
         <button id="passStandings" type="button" hidden>Records</button></div>
     </div>
+    <div id="weatherAside" hidden></div>
     <div id="mapAside">
       <button id="spotRecords" type="button" hidden>Challenge records</button>
       <button id="dailyRide" class="primary"><b>Daily sprint</b><small></small></button>
@@ -347,6 +350,8 @@ export function installCityMap({saved,save,game,park,travel,radio,notify,standin
     crew.append(row)
     return row
   })
+  const weatherAside=get('weatherAside'),weatherView=get('weatherView')
+  const mixWeather=weatherPanel(weatherAside,game)
   let storage
   try{storage=localStorage}catch{}
   const storageFail=()=>notify('City records unavailable · Device storage')
@@ -365,16 +370,34 @@ export function installCityMap({saved,save,game,park,travel,radio,notify,standin
     stamp=lastCrew=revision=-1
     lastResult=null
   }
-  function attach(g){
-    guide=''
-    arrival=-1
-    if(!saved.nick){saved.nick=get('nick').value;save()}
+  function assignBook(g){
     const mode=g.weather?.mode??'clear'
     const hot=g.handling==='adrenaline'
     if(book.mode!==mode||book.adrenaline!==hot){
       const prior=book
       book=localBook(storage,storageFail,mode,hot)
       for(const id of prior.found)book.found.add(id)
+    }
+  }
+  function attach(g){
+    guide=''
+    arrival=-1
+    if(!saved.nick){saved.nick=get('nick').value;save()}
+    assignBook(g)
+    g.onClimate=(_,joining)=>{
+      if(g!==game())return
+      assignBook(g)
+      const goal=active.goal
+      active.book=book
+      active.reset(g)
+      active.goal=goal
+      active.timer=0
+      clear()
+      if(panel.open){
+        if(!weatherAside.hidden)mixWeather(g)
+        if(!get('cityBook').hidden)showBook(tab)
+      }
+      if(!joining&&!panel.open)notify('Weather · '+forecastName(g),1750)
     }
     active=new CityChallenges(book,saved.nick,saved.cityChallenges!==false,(...args)=>radio.chord(...args))
     active.submitGlobal=submit
@@ -445,7 +468,10 @@ export function installCityMap({saved,save,game,park,travel,radio,notify,standin
     text(bookTitle.lastElementChild,['slalom','pulse'].includes(tab)?'Fastest first':'Highest first')
     text(get('personalFlight'),book.flight?'Your longest flight · '+boards.jump.format(book.flight):'')
   }
-  function page(records,drivers=false,showPins=false,passes=false){
+  function page(records,drivers=false,showPins=false,passes=false,weather=false){
+    weatherAside.hidden=!weather
+    weatherView.setAttribute('aria-pressed',String(weather))
+    if(weather)mixWeather(game())
     passPage=passes
     panel.classList.toggle('passMode',passes)
     get('passAside').hidden=passPins.hidden=!passes
@@ -462,11 +488,11 @@ export function installCityMap({saved,save,game,park,travel,radio,notify,standin
     panel.classList.toggle('pinMode',pins)
     get('mapChallenges').hidden=!pins
     get('driverAside').hidden=!drivers
-    get('mapAside').hidden=drivers||passes
+    get('mapAside').hidden=drivers||passes||weather
     get('pinView').setAttribute('aria-pressed',String(pins))
     onlineTab.setAttribute('aria-pressed',String(drivers))
     get('bookView').setAttribute('aria-pressed',String(records))
-    get('mapView').setAttribute('aria-pressed',String(!records&&!drivers&&!pins&&!passes))
+    get('mapView').setAttribute('aria-pressed',String(!records&&!drivers&&!pins&&!passes&&!weather))
     get('mapBody').hidden=records
     get('cityBook').hidden=!records
     if(records)showBook(tab)
@@ -494,9 +520,10 @@ export function installCityMap({saved,save,game,park,travel,radio,notify,standin
     if(panel.open){panel.close();park();stamp=-1}
   }
   for(const button of buttons)button.onclick=()=>{
-    if(driversOnly||passPage)page(false)
+    if(driversOnly||passPage||!weatherAside.hidden)page(false)
     select(group(+button.dataset.zone)[0])
   }
+  weatherView.onclick=()=>page(false,false,false,false,true)
   onlineTab.onclick=()=>page(false,true)
   get('passView').onclick=()=>page(false,false,false,true)
   get('pinView').onclick=()=>page(false,false,true)

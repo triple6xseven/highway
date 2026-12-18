@@ -1,0 +1,39 @@
+#weatherView svg,#weatherAside svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round}
+#cityMap>.mapActions #weatherView{display:flex;gap:4px;justify-content:center;align-items:center}
+#weatherAside{min-width:0;display:grid;gap:9px;padding:2px 0}
+#weatherAside .forecastHead,#weatherAside .forecastFoot{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.forecastHead b{font-size:18px}
+.forecastHead span{color:#86ffee;font-size:13px;font-weight:650}
+.forecastPresets{display:flex;gap:4px}
+#cityMap .forecastPresets button{height:36px;font-size:13px;flex:1 1 auto;padding:0 6px;color:#ddd9ff;border:1px solid #d5c9ff26;border-radius:10px;background:#a5a4ec0d}
+#cityMap .forecastPresets button[aria-pressed=true]{color:#ffb0dd;background:#a2447333;border-color:#ff8bc382}
+.forecastMix{padding:4px 10px;background:linear-gradient(112deg,#140f32b3,#0c1025b3);border:1px solid #bfbaff2b;border-radius:14px}
+.forecastMix label{--tint:#68fbef;display:grid;align-items:center;grid-template-columns:21px 55px minmax(0,1fr) 38px;gap:6px;min-height:39px;font-size:13px;font-weight:640;cursor:pointer}
+.forecastMix label:nth-child(2){--tint:#b4dfff}
+.forecastMix label:nth-child(3){--tint:#ff92c4}
+.forecastMix label:nth-child(4){--tint:#bb9cff}
+.forecastMix :is(svg,output){color:var(--tint)}
+.forecastMix output{font-variant-numeric:tabular-nums;text-align:right}
+#weatherAside input[type=range]{appearance:none;-webkit-appearance:none;width:100%;margin:0;padding:0;height:36px;border:0;background:linear-gradient(to right,var(--tint) var(--level),#ffffff24 var(--level)) center/100% 4px no-repeat;touch-action:none;cursor:pointer;accent-color:var(--tint)}
+#weatherAside input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;height:16px;width:16px;border:3px solid var(--tint);border-radius:8px;box-shadow:0 0 10px #d5dfff46;background:#121430}
+.forecastFoot small{color:#bebad9;font-size:12px;line-height:1.25}
+#cityMap .forecastFoot button{height:40px;padding:0 20px;min-width:109px}
+#cityMap .forecastFoot button:disabled{opacity:1;color:#8ee4dc;background:#213043}
+@media(max-width:700px){
+  #cityMap>.mapActions button{font-size:12px;padding:0 2px}
+  #weatherView span{display:none}
+  #cityMap>.mapActions #weatherView{flex:0 0 38px}
+  #cityMap .forecastPresets button{padding:0 3px;font-size:12px}
+}
+@media(max-width:368px){
+  #cityMap>.mapActions button{font-size:11px!important}
+  #cityMap>.mapActions #weatherView{flex-basis:28px}
+}
+@media(max-height:460px),(max-width:380px){
+  #weatherAside{gap:5px}
+  #weatherAside .forecastMix{padding:1px 9px}
+  #weatherAside .forecastMix label{min-height:35px}
+  #weatherAside input[type=range]{height:34px}
+  #cityMap .forecastPresets button{height:32px}
+  #cityMap .forecastFoot button{height:36px}
+}

@@ -1,3 +1,4 @@
+import {localFront,acceptFront,validLayers,validFront} from './climate.js'
 import {CityContact} from './contact.js'
 import {validLocation,stopOnRoad,sampleRoad} from './ridge-road.js'
 import {climbs,ridgeOf,sameRoad,mapPoint,sideAt,crest,end} from './climbs.js'
@@ -8,7 +9,7 @@ import {insideSolid} from './blocks.js'
 import {visitTraffic} from './traffic.js'
 import {parked} from './parked.js'
 
-export const cityProtocol='cg'+cityVersion+'-a15'
+export const cityProtocol='cg'+cityVersion+'-a16'
 const bounded=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max
 const flags=['brake','nitro','impact','afterglow']
 const poseKeys=['x','z','altitude','azimuth','mx','mz','slip','steer','pitch','roll','airPitch','airY','strut','airV',...flags]
@@ -49,9 +50,9 @@ function snapshot(p,parked=false){
   return out
 }
 export function introduction(id,race){
-  return {type:'live',id,version:cityProtocol,car:snapshot(race.player),time:race.time+(race.trafficOffset||0),spot:race.lastStop,street:race.streets?.snapshot(race.time)}
+  return {type:'live',id,version:cityProtocol,car:snapshot(race.player),front:race.front,time:race.time+(race.trafficOffset||0),spot:race.lastStop,street:race.streets?.snapshot(race.time)}
 }
-export const cityAdmission=(m,id)=>m.id===id&&m.version===cityProtocol&&bounded(m.time,0,1e7)&&!!readPose(m.car)
+export const cityAdmission=(m,id)=>m.id===id&&m.version===cityProtocol&&bounded(m.time,0,1e7)&&(m.front===undefined||validFront(m.front,m.time))&&!!readPose(m.car)
 
 function driver(who,seat){
   const remote={...unit(),s:0,v:0,alive:true}
@@ -122,6 +123,7 @@ export class CityMatch {
     const dest=rendezvous(pose,[],m.time)
     if(dest)race.travel(race.lastStop,this.seat,dest)
     race.time=m.time
+    if(m.front)acceptFront(race,m.front,true)
     race.streets?.join(m.street,m.time)
     Object.assign(this.remote,pose)
   }
@@ -176,12 +178,34 @@ export class CityMatch {
     this.onMove?.()
     return true
   }
+  setSky(race,target){
+    if(this.finished||this.localAway||!validLayers(target))return false
+    const now=performance.now()
+    if(now<(this.nextSky??0))return false
+    this.nextSky=now+580
+    if(!this.host)return this.send({type:'skyRequest',id:this.id,version:cityProtocol,
+      target,base:race.front?.rev??0})
+    if(!localFront(race,target))return false
+    this.publishSky(race,now)
+    return true
+  }
+  publishSky(race,now){
+    this.send({type:'citySky',id:this.id,version:cityProtocol,front:race.front})
+    this.repeatSky=now+4500
+  }
   receiveCity(m,from,race){
     if(!m||m.id!==this.id||m.version!==cityProtocol)return
     const seat=this.host?from:m.via??0
     const link=this.drivers.find(d=>d.remoteSeat===seat)
     if(!link)return
     const now=performance.now()
+    if(m.type==='skyRequest'&&this.host&&race.city&&!link.away&&validLayers(m.target)&&
+       Number.isSafeInteger(m.base)&&m.base===(race.front?.rev??0)&&now>=(link.nextSkyRequest??0)){
+      link.nextSkyRequest=now+800
+      if(localFront(race,m.target))this.publishSky(race,now)
+      return
+    }
+    if(m.type==='citySky'&&!this.host&&seat===0)return acceptFront(race,m.front)
     if(m.type==='cityMeet'&&this.host&&race.city&&link.previous&&!link.away&&
       m.warp===link.previous.warp&&now>=(link.nextRequest||0)){
       link.nextRequest=now+800
@@ -198,7 +222,7 @@ export class CityMatch {
     }
     if(m.type==='cityHit')return this.contact.receive(m,this,race,now)
     if(m.type==='cityEvent'){
-      if(link.away)return
+      if(link.away||m.sky!==race.front?.rev)return
       race.events?.receive?.(link,m,now,this)
       return
     }
@@ -221,6 +245,9 @@ export class CityMatch {
   update(race,dt,now){
     if(this.paused)return
     const p=race.player
+    // Also repair a dropped change on an unordered link. No messages for
+    // empty rooms, the default forecast or unconnected drivers.
+    if(this.host&&race.front&&now>=(this.repeatSky||0))this.publishSky(race,now)
     // Parked cars stay visible without flooding the room. Movement, a
     // launch or a warp always restores the fast cadence immediately.
     if(!this.rest||Math.hypot(p.mx,p.mz)>.08||p.airY>.01||p.impact>.02||this.lastWarp!==race.warps)this.rest=now

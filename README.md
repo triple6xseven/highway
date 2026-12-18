@@ -135,7 +135,9 @@ Tap **Settings → Drive → Highway world** or the world name in **Events** to 
 
 ![Moonfall's submerged Gothic skyline](docs/moon.webp)
 
-**Settings → Drive → Free ride weather** selects Cycle, Clear, Rain or Mist. Cycle begins dry, moves into a violet shower and clears through morning mist. Brake earlier in heavy rain and ease onto the gas. **Settings → View → Rain FX** hides the streaks only on your screen. The Wind & water mixer controls the sound. The host sets weather in instant rides. Custom Highway and city rooms have a Weather button under Rules. Duels, lessons, timed runs and ghost sprints stay dry.
+**Settings → Drive → Free ride weather** selects Cycle, Clear, Rain or Mist at launch. In the city, open **Map → Weather** (the rain cloud on narrow screens). Choose a sky or mix rain, snow, thunder and fog. Use **Apply** in Solo or **Set for all** in a shared ride. Any driver in the city can change the weather, including on an attached mountain. Weather changes end active scoring attempts. Custom weather has separate records. Select **Cycle** to return to automatic showers.
+
+Wet and snowy roads reduce grip. **Settings → View → Weather FX** controls rain streaks, falling snow and flashes locally. Reduced motion also suppresses lightning. **Wind & water** controls weather sound. Custom Highway and city rooms can choose a starting forecast under Rules. Duels, lessons, timed runs and ghost sprints stay dry.
 
 **Adrenaline** gives the city a separate, deliberately exaggerated driving style. Enable **Settings → Drive → City Adrenaline** or choose **Pause → Drive → Adrenaline** in the city. Turn hard under throttle to put the rear axle into a slide. Switch sides to link corners. Straighten and tap nitro at the mint prompt for an extra burst. Try it on the three rooftops and on the long Tape Beach ramp. City records stay separate, and the switch leaves your highway and mountain settings in place.
 

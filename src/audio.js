@@ -1,3 +1,4 @@
+import {makeThunder} from './thunder.js'
 import {makePowertrain} from './powertrain-sound.js'
 
 // A fixed-size Web Audio graph. The score is sequenced on the audio clock,
@@ -165,7 +166,7 @@ function buildGraph(ctx, track) {
   const snare = hiss(radio, 'bandpass', 1550, 0.65)
   const hat = hiss(radio, 'highpass', 7600)
   const musicVoices = [...pads, bass, lead, kick, classicKick, snare, hat, shimmer, chime]
-  return { output, radio, effects, buses, motor, engineGate, motorSound, engine:motorSound.engine, wind, tyres, swish, bell, crash, crunch, clack, bodyHit, tink,
+  return { thunder:makeThunder(ctx,buffer,buses.wind), output, radio, effects, buses, motor, engineGate, motorSound, engine:motorSound.engine, wind, tyres, swish, bell, crash, crunch, clack, bodyHit, tink,
     dry, wet, echo, classicKick, musicVoices,
     pads, bass, lead, kick, snare, hat, jet, spool, ignite, landing, water, splash, shimmer, chime }
 }
@@ -384,7 +385,7 @@ export class Radio {
     this.g.motorSound.play(car,t)
   }
 
-  tick(dt, player, flow = 0, driving, submerged = 0, magic = 0, rain = 0) {
+  tick(dt, player, flow = 0, driving, submerged = 0, magic = 0, rain = 0, forecast = null) {
     if (!this.g) return
     if (this.driving !== driving) {
       this.driving = driving
@@ -404,6 +405,7 @@ export class Radio {
     this.updateAt = t + 0.025
     follow(this.g.water.frequency, 18000 * Math.pow(.078, water), t, .085, 1)
     if (!this.sfx) return
+    if(forecast?.thunder)this.g.thunder(forecast)
     const { wind, tyres, jet, spool, ignite, landing, splash } = this.g
     if (water > .38 && !this.underwater) {
       this.underwater = true

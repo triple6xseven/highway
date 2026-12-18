@@ -14,10 +14,27 @@ const terrain=`
   }
 `
 export const environment=coverageGLSL+ocean+`
-  uniform vec4 storm;
+  uniform vec4 storm,squall;
   uniform vec3 zenith,haze,accent,marker;
   uniform float clock,submerged,reach,horizonRange,twilight,detail,fullMirror;
   uniform sampler2D rough;
+  // Advect two banks over the repeating world in whole spatial cycles.
+  // Bright window cores penetrate farther than concrete at street level.
+  vec3 veil(vec3 c, float range, vec3 world){
+    if(storm.z<.002||abyss>.99)return c;
+    vec2 p=world.xz*.002908882;
+    float current=sin(p.x*19.+p.y*11.+clock*.081);
+    float eddy=sin(p.y*33.-p.x*8.-clock*.063);
+    float layer=1.-smoothstep(1.,26.,world.y-cameraPosition.y+current*4.+eddy*3.);
+    float bank=layer*(.62+.23*current+.15*eddy);
+    float reachFog=smoothstep(6.,66.,range);
+    float thick=storm.z*(.25+.75*storm.z)*reachFog*(.26+.54*bank);
+    float hot=smoothstep(.57,1.18,max(c.x,max(c.y,c.z)));
+    vec3 glow=mix(vec3(.21,.49,.59),vec3(.53,.19,.53),.5+.5*current);
+    vec3 cloud=mix(haze,glow,.48+.27*bank);
+    cloud=mix(cloud,haze,smoothstep(.44*reach,.82*reach,range));
+    return mix(c,cloud,thick*(1.-.55*hot)*(1.-abyss));
+  }
   vec3 fogCity(vec3 c, float range){
     float r=reach*(1.-.44*storm.z);
     vec3 dry=mix(c,haze,smoothstep(r*.23,r*.91,range)*.85+smoothstep(r*.68,r,range)*.15);
@@ -261,11 +278,21 @@ const fragment=environment+reflection+`
       float caustic=abs(sin(3.2*wave+.33*coord.x+.5*clock)+cos(.45*coord.y+5.*n.g+.27*clock));
       color+=vec3(.19,.89,1.)*pow(submerged,2.)*(.25*exp(-caustic*6.)+.059*glow);
     }
+    if(squall.x>.002&&abyss<.1){
+      float powder=squall.x*smoothstep(.23,.87,wet+.47*fleck);
+      // Slush gathers beyond the tyre paths. Keep signs and lanes visible.
+      float bank=mix(.78,.14+.14*smoothstep(6.,10.,a),road);
+      color=mix(color,vec3(.63,.73,.92)*(.8+.15*n.b)+.19*ink,powder*bank);
+    }
     vec2 delta=coord-lampOrigin.xy;
     float front=-(delta.y*lampOrigin.z-delta.x*lampOrigin.w)-2.15;
     float side=abs(dot(delta,lampOrigin.zw));
     color+=vec3(.78,.93,1.)*exp(-.073*abs(front)-abs(side-.72)/max(.4,.1*front+.32))*smoothstep(1.,3.,front)*(.29+.29*twilight)*exp(-lift);
     color+=rearLight(coord,fleck,wet,carEye.x,lift,flow+nitro*.88);
+    if(storm.z>.002){
+      float cone=1.-smoothstep(.56,1.,side/(2.4+max(0.,front)*.33));
+      color+=storm.z*(vec3(.13,.21,.25)*cone*smoothstep(.5,6.,front)*(1.-smoothstep(8.,32.,front))+.36*ink);
+    }
     // Keep an anchor on the actual terrain through the arc of a jump.
     // The projected contact softens and spreads with wheel clearance.
     if(lift>=.1&&lift<18.&&shadowRange>0.){
@@ -274,7 +301,7 @@ const fragment=environment+reflection+`
       float shade=(1.-smoothstep(.06,blur,length(patchDist)))*.77*exp(-.158*lift);
       color*=1.-shade*(1.-smoothstep(10.,18.,lift));
     }
-    gl_FragColor=sRGBTransferEOTF(vec4(fogCity(color,dist),1.));
+    gl_FragColor=sRGBTransferEOTF(vec4(veil(fogCity(color,dist),dist,v),1.));
   }
 `
 

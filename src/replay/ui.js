@@ -200,7 +200,7 @@ export function instantReplay(saved,renderer,invalidate,radio){
       const p=scene.player
       const water=p.ridge?0:scene.city?oceanDepth(p.x,p.z):scene.course?0:depthAt(p.s,scene.abyss)
       const deep=p.ridge?0:scene.city?(scene.district===8?1:water):scene.course?0:magicAt(p.s,scene.abyss)
-      radio.tick(dt,p,scene.flow,true,water,deep,scene.weather?.rain)
+      radio.tick(dt,p,scene.flow,true,water,deep,scene.weather?.rain,scene.weather)
       if(scene.streets?.audio)radio.debris(scene.streets.audio)
     }
     capture.frame()

@@ -9,6 +9,7 @@ import { installMeet } from './meet.js'
 import { startPass,activatePass,passCommand,stepPass,formatTime } from './touge-run.js'
 import {skies as mountainSkies} from './touge-sky.js'
 import { passes,selectPass,passIndex,tougeLength } from './touge-track.js'
+import {acceptFront} from './city/climate.js'
 import {passBoards} from './pass-boards.js'
 import { installTouge } from './touge-ui.js'
 import { activateLesson, judgeLesson, startLesson } from './academy.js'
@@ -265,8 +266,14 @@ const room=online(saved,{
         race.trafficOffset=start.time-race.time
         race.streets?.join(start.street,race.time)
       }
-      setWeather(race,open.rules.weather)
-      if(race.weather)race.weather.offset=race.trafficOffset||0
+      if(start?.front)acceptFront(race,start.front,true)
+      else if(start||!race.front){
+        const prior=race.weather?.mode??'clear'
+        race.front=undefined
+        setWeather(race,open.rules.weather)
+        if(race.weather)race.weather.offset=race.trafficOffset||0
+        if(prior!==(race.weather?.mode??'clear'))race.onClimate?.(prior,true)
+      }
       if(match&&phase==='pause')room.setPaused(true)
       sync()
       room.driveVisible(playing())
@@ -597,7 +604,7 @@ function sync(){
   text(el('weatherLabel'),fixed?'This ride · '+weatherName(skiesNow):'Free ride weather')
   el('weatherMode').hidden=fixed
   for(const b of el('weatherMode').children)b.setAttribute('aria-pressed',String(b.dataset.value===skiesNow))
-  const weatherTip=fixed?'Road grip '+Math.round((race.weather?.grip??1)*100)+'% · Set weather before starting.':
+  const weatherTip=fixed?'Road grip '+Math.round((race.weather?.grip??1)*100)+'%'+(race.city?' · Map → Weather':' · Set weather before starting.'):
     skiesNow==='cycle'?'Sunset, showers, mist and dawn. The host sets the weather.':
     skiesNow==='rain'?'Wet road · Brake early and ease onto the gas.':
     skiesNow==='mist'?'Low visibility and slightly less grip.':'Dry road with full grip. Matches and lessons stay dry.'
@@ -1482,7 +1489,7 @@ function run(dt){
       radio.chord(zones[zone].chord,.052,.125)
     }
     const sea=p.ridge?0:oceanDepth(p.x,p.z)
-    radio.tick(dt,p,0,true,sea,!p.ridge&&race.district===8?1:sea,race.weather?.rain)
+    radio.tick(dt,p,0,true,sea,!p.ridge&&race.district===8?1:sea,race.weather?.rain,race.weather)
     return
   }
   if(!p.alive){if(!match)finish();return}

@@ -18,6 +18,7 @@ const head=26,carFields=[
 const dataFields=['wheelAngle','frontWheel','rearWheel','yawRate','rpm','ax','ay']
 const width=carFields.length+dataFields.length+2,drivers=4
 const length=8,traffic=72,ramps=9
+const skyFields=['rain','snow','wet','dusk','fog','thunder','flash','direction','weight','boltAge','delay','bolt']
 const flowStart=head+drivers*width
 const rampStart=flowStart+length*traffic
 const stride=rampStart+ramps*5
@@ -248,7 +249,13 @@ export class ReplayTape{
     // slots for the latest gate timestamps without extending the tape.
     if(game.city&&!count)for(let k=0;k<gates.length;k++)
       src[i+flowStart+k]=game.events?.pulses?.[k]??-100
-    if(game.city)src[i+flowStart+95]=game.trafficOffset||0
+    if(game.city){
+      src[i+flowStart+95]=game.trafficOffset||0
+      // The city uses analytic traffic. Its reserved slots preserve the
+      // actual changing sky and lightning during seeks without growing the tape.
+      for(let j=0;j<skyFields.length;j++)src[i+flowStart+96+j]=game.weather?.[skyFields[j]]??0
+      src[i+flowStart+112]=game.returnAt??-1
+    }
     src[i+19]=lips
     src[i+20]=game.events?.enabled?1:0
     src[i+21]=game.events?.seeds||0
@@ -295,7 +302,14 @@ export class ReplayTape{
     g.score=data[a+4]
     g.hits=data[a+5]
     g.district=data[a+6]
-    if(g.weather){
+    if(g.city){
+      g.weather??={}
+      for(let j=0;j<skyFields.length;j++){
+        const key=skyFields[j],k=flowStart+96+j
+        g.weather[key]=j<7?mix(data[a+k],data[b+k],t):data[a+k]
+      }
+      g.returnAt=data[a+flowStart+112]
+    }else if(g.weather){
       g.weather.offset=data[a+7]
       sampleWeather(g.weather,g.time)
     }

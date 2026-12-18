@@ -117,7 +117,13 @@ The wheel probes and road vertices use the same periodic 3 m height field. CPU i
 Position and peer interpolation use the shortest displacement in each coordinate. The same gate data supplies judging and rendering. Mesh instances are filtered against the current view and distance range. Eco skips the extra glow pass. A marker is a trigger and can be driven through. Buildings and roof surfaces use the solid map.
 
 A local result may be shared only in a live city session. No account is involved. Peers can invent a plausible result, so the boards carry no rating and do not claim independent verification. **Challenges** applies to this device. Existing records stay readable while it is off.
-Cycle weather uses the session seed to vary shower onset, duration, intensity and drying. Solo city drives draw a fresh seed. City protocol a9 separates the new prop layout from older builds. Forecast revision 2 rejects earlier weather snapshots. The vehicle ruleset and stored city discoveries remain unchanged.
+### Street weather
+
+Open **Map → Weather** in a city session. Any driver can set Clear, Neon mist, Snowfall, Storm, a four-layer mix, or restore Cycle. Cycle uses the session seed for shower onset, duration, intensity and drying. Solo city rides draw a fresh seed. Changes last for the current ride. Each mix fades over 1.65 seconds while the surface settles over 4.2 seconds. Full rain costs 20.5% grip. Snow adds a separate grip penalty of up to 10.4 percentage points in addition to surface wetness.
+
+Weather changes invalidate open scoring attempts. Nonzero manual mixes share the Custom division of each local and community board, including the eight mountain descents. Clear and Cycle each keep their own records. Custom scores can reflect different mixes. Previously discovered stops carry across weather changes.
+
+Rain and snow share one existing particle draw with a combined cap of 1120 instances, 286 on Eco and 93 with reduced motion. Layered haze is shaded in the existing facade, sky and road passes. Thunder reuses the motor noise buffer, with one delayed strike per seeded storm cell and a stereo tail. Weather FX controls particles and flashes locally. Reduced motion disables flashes. Replays record the sampled mix and portal transition in reserved city traffic space.
 
 ### Reef routes
 

@@ -9,6 +9,7 @@ const dome=ocean+`
   uniform float clock,submerged,magic;
   uniform vec3 zenith,haze,accent;
   uniform float twilight;
+  uniform vec4 storm,squall;
   uniform sampler2D rough;
   varying vec3 v;
   float noise(vec2 p){return texture2D(rough,p).b;}
@@ -63,6 +64,28 @@ const dome=ocean+`
     float ridge=sin(uv.x*52.)*.011+sin(uv.y*26.)*.026+sin(uv.x*19.)*.038+.039;
     col=mix(col,haze*.69,smoothstep(h-.004,h+.004,ridge)*.73);
     col=mix(haze,col,smoothstep(-.075,.055,ray.y));
+    if(storm.z+squall.w>.001){
+      float sea=1.-smoothstep(.0,.39,h);
+      col=mix(col,haze,(.77*storm.z*sea+.13*squall.w)*(.91+.14*clouds));
+      col*=1.-squall.w*(.14+.24*clouds);
+    }
+    if(squall.y>.002&&deep<.7){
+      vec2 bearing=vec2(sin(squall.z),-cos(squall.z));
+      float side=dot(ray.xz,vec2(-bearing.y,bearing.x));
+      float facing=max(0.,dot(ray.xz,bearing));
+      // A room-wide bearing. A thin hot trunk splits near the skyline.
+      float fill=.23+facing*facing*(.27+.54*clouds);
+      float bolt=0.;
+      if(facing>.56&&abs(side)<.36){
+        float kink=sin(21.*h+squall.z)*.027+sin(62.*h)*.012+sin(135.*h)*.007+sin(284.*h)*.003;
+        float branch=.17-h*.54;
+        float d=abs(side+kink);
+        float fork=abs(side+kink*.72+branch+.01*sin(72.*h));
+        float hot=exp(-196.*d)+.34*exp(-49.*d)+.57*exp(-264.*fork)*(1.-smoothstep(.23,.31,h));
+        bolt=hot*smoothstep(.04,.1,h)*(1.-smoothstep(.38,.57,h));
+      }
+      col+=vec3(.64,.74,1.)*squall.y*(fill+1.6*bolt);
+    }
     if(abyss>.002){
       // Project rays through the underside of a slowly heaving ceiling.
       float lift=1./max(.067,h+.021);

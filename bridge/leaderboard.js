@@ -9,7 +9,7 @@ const today=()=>Math.floor(Date.now()/86400000)
 
 export function boardKey(url){
   const [,kind,weather,physics,day]=url.pathname.split('/').slice(1)
-  if(!forecasts.includes(weather)||!['standard','adrenaline'].includes(physics)||weather==='mix'&&kind!==downhillTable)return null
+  if(!forecasts.includes(weather)||!['standard','adrenaline'].includes(physics))return null
   if(kind===downhillTable){
     if(!/^[0-7]$/.test(day))return null
   }else if(kind==='daily'){

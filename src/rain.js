@@ -5,8 +5,10 @@ import * as T from 'three'
 const limit=1120
 export function rainCurtain(u,lens){
   const storm=new T.Vector4()
+  const squall=new T.Vector4()
   u.storm={value:storm}
-  lens.storm(storm)
+  u.squall={value:squall}
+  lens.storm(storm,squall)
   const geo=new T.InstancedBufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute([-1,0,0,1,0,0,-1,1,0,1,1,0],3))
   geo.setIndex([0,1,2,2,1,3])
@@ -18,20 +20,39 @@ export function rainCurtain(u,lens){
   }
   geo.setAttribute('drop',new T.InstancedBufferAttribute(seeds,4))
   const motion=new T.Vector4()
-  const mat=new T.ShaderMaterial({uniforms:{...u,motion:{value:motion}},
+  const mat=new T.ShaderMaterial({uniforms:{...u,motion:{value:motion},flakes:{value:0}},
     transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,blending:T.AdditiveBlending,
     vertexShader:`
       attribute vec4 drop;
       uniform vec4 motion;
       uniform vec2 resolution;
-      uniform float submerged;
+      uniform float submerged,flakes;
       varying float strength,v;
+      varying vec2 snowUV;
       void main(){
         float t=motion.x;
         float z=1.2+32.*drop.w*drop.w;
         float f=drop.y+t*(.4+floor(40.*drop.x)*.05);
         float speed=motion.y;
         float deep=smoothstep(.22,.96,submerged);
+        snowUV=vec2(0.);
+        // Share one capped instance budget. Each flake has independent
+        // depth, wind drift and parallax relative to the moving camera.
+        if(float(gl_InstanceID)<flakes){
+          float drift=drop.y+t*(.07+.15*drop.z+.085*speed);
+          vec2 pos=vec2(fract(drop.x+floor(drift)*.729+.042*sin(.8*t+z))-.5,.5-fract(drift))*2.35;
+          pos.x-=motion.z*.21*(1.-drop.w);
+          pos+=pos*(.16+.31*speed)*fract(drift);
+          vec2 uv=vec2(position.x,position.y*2.-1.);
+          vec2 scale=vec2(1.,1.+.6*speed);
+          float diameter=1.6+6.6*pow(1.-drop.w,3.);
+          vec4 clip=projectionMatrix*vec4(0.,0.,-z,1.);
+          gl_Position=vec4((pos+scale*uv*diameter/resolution)*clip.w,clip.zw);
+          snowUV=uv;
+          v=-1.;
+          strength=(.21+.53*drop.z)*(1.-deep);
+          return;
+        }
         float fall=mix(-1.,1.,deep);
         vec2 p=vec2(2.4*fract(drop.x+floor(f)*.369987)-1.2,fall*(fract(f)-.5)*2.34);
         vec2 direction=vec2(.17-.54*motion.z,fall);
@@ -46,8 +67,12 @@ export function rainCurtain(u,lens){
       }`,
     fragmentShader:`
       varying float strength,v;
+      varying vec2 snowUV;
       void main(){
-        gl_FragColor=vec4(.55,.78,1.,strength*max(0.,1.-abs(v*2.-1.)));
+        if(v<0.){
+          float r=dot(snowUV,snowUV);
+          gl_FragColor=vec4(.83,.86,1.,strength*(1.-smoothstep(.05,.96,r)));
+        }else gl_FragColor=vec4(.55,.78,1.,strength*max(0.,1.-abs(v*2.-1.)));
       }`})
   const curtain=new T.Mesh(geo,mat)
   curtain.frustumCulled=false
@@ -58,10 +83,14 @@ export function rainCurtain(u,lens){
     if(w)storm.set(w.rain,w.wet,w.fog,w.dusk)
     else storm.set(0,0,0,0)
     const p=game?.player
-    const inside=storm.x>0&&(game.course?.tunnel?.(p.s)||
-      game.city&&Math.abs(p.x-640)<19&&p.z>=33&&p.z<=103&&p.altitude<25)
-    const rain=allowed&&!inside?storm.x:0
-    geo.instanceCount=Math.floor(rain*(reduced?93:eco?286:limit))
+    const inside=!!w&&(game.course?.tunnel?.(p.s)||game.city&&(
+      p.ridge&&p.climb<110||Math.abs(p.x-640)<19&&p.z>=33&&p.z<=103&&p.altitude<25))
+    // Reduced motion and disabled weather effects also suppress lightning.
+    squall.set(w?.snow||0,allowed&&!reduced&&!inside?w?.flash||0:0,w?.direction||0,w?.thunder||0)
+    const budget=allowed&&!inside?reduced?93:eco?286:limit:0
+    const snow=Math.floor(budget*.53*squall.x)
+    mat.uniforms.flakes.value=snow
+    geo.instanceCount=snow+Math.floor(storm.x*(budget-snow))
     curtain.visible=geo.instanceCount>0
     if(curtain.visible){
       if(curtain.parent!==scene)scene.add(curtain)

@@ -36,6 +36,8 @@ test('Global boards partition weather, physics and UTC day',()=>{
   const day=Math.floor(Date.now()/86400000)
   assert.equal(boardKey(new URL(base+'daily/clear/standard/'+day)).kind,'daily')
   assert.equal(boardKey(new URL(base+'radar/clear/standard/orbital')).kind,'radar')
+  assert.notEqual(boardKey(new URL(base+'radar/mix/standard/orbital')).key,boardKey(new URL(base+'radar/clear/standard/orbital')).key)
+  assert.equal(boardKey(new URL(base+'radar/custom/standard/orbital')),null)
   assert.equal(boardKey(new URL(base+'drift/clear/standard/orbital')),null)
   assert.equal(boardKey(new URL(base+'daily/clear/standard/'+(day-7))),null)
   assert.notEqual(boardKey(new URL(base+'drift/clear/adrenaline')).key,boardKey(new URL(base+'drift/clear/standard')).key)

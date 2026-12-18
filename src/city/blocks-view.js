@@ -191,7 +191,13 @@ const fragment=skyline+reflection+`
     if(dissolve(dist,cutoff*.76,cutoff))discard;
     vec3 silhouette=structure?skylinePaint(n,dist):haze;
     vec3 lit=mix(color,silhouette,smoothstep(reach*.22,cutoff*.94,dist));
-    lit=mix(lit,haze,storm.z*smoothstep(21.,.55*reach,dist)*.88);
+    if(storm.z>.001){
+      float bright=smoothstep(.64,1.07,max(lit.x,max(lit.y,lit.z)));
+      lit=mix(lit,haze,storm.z*smoothstep(26.,.55*reach,dist)*(.87-.39*bright));
+      lit=veil(lit,dist,v);
+    }
+    if(squall.x>.001&&n.y>.72&&abyss<.1)
+      lit=mix(lit,vec3(.59,.62,.86),.35*squall.x*(1.-smoothstep(22.,110.,dist)));
     gl_FragColor=sRGBTransferEOTF(vec4(lit,1.));
   }
 `

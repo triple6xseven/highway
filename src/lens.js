@@ -27,7 +27,7 @@ export function makeLens(renderer){
   const material=new T.ShaderMaterial({
     uniforms:T.UniformsUtils.clone(FXAAShader.uniforms),
     vertexShader:FXAAShader.vertexShader,
-    fragmentShader:'uniform sampler2D bloom; uniform float amount, rush, filtered; uniform vec4 sky;\n'+FXAAShader.fragmentShader.replace(
+    fragmentShader:'uniform sampler2D bloom; uniform float amount, rush, filtered; uniform vec4 sky,squall;\n'+FXAAShader.fragmentShader.replace(
       'gl_FragColor = ApplyFXAA( tDiffuse, resolution.xy, vUv );',
       `vec4 image=filtered>.5?ApplyFXAA(tDiffuse,resolution.xy,vUv):texture2D(tDiffuse,vUv);
       if(rush>.002){
@@ -56,6 +56,11 @@ export function makeLens(renderer){
         vec3 grade=image.rgb*vec3(.39,.5,.75)+vec3(.007,.009,.035);
         image.rgb=mix(image.rgb,grade,(1.-.85*hot)*sky.w*.89);
         image.rgb=mix(image.rgb,vec3(.19,.168,.34),(.061+.21*band)*sky.z*(1.-.69*hot));
+      }
+      // Atmospheric fill, never an opaque white frame. This resolve is
+      // already on the critical path and adds no extra framebuffer.
+      if(squall.y>.001){
+        image.rgb+=(vec3(.11,.14,.24)+image.rgb*.21)*(1.-image.rgb)*squall.y;
       }
       gl_FragColor=sRGBTransferOETF(image);`
     ),
@@ -112,5 +117,5 @@ export function makeLens(renderer){
       }
     }finally{renderer.setRenderTarget(previous)}
   }
-  return {draw,resize,warm,storm(value){material.uniforms.sky={value}},samples:()=>target.samples}
+  return {draw,resize,warm,storm(value,squall){material.uniforms.sky={value};material.uniforms.squall={value:squall}},samples:()=>target.samples}
 }
