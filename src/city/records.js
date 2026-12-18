@@ -1,5 +1,6 @@
 import {conditionKey} from '../conditions.js'
 import {cityVersion,activities} from './atlas.js'
+import {profiles} from '../physics/profiles.js'
 import {versions} from '../physics/version.js'
 
 // A speed trap reading is stored in tenths of a km/h, length in decimetres,
@@ -15,6 +16,11 @@ export const boards={
   jump:{title:'Flight',min:80,max:9000,format:n=>(n/10).toFixed(1)+' m'}
 }
 export const boardIds=Object.keys(boards)
+// Store the model name with the run. Garage selection and array order can change.
+const models=new Set(profiles.map(model=>model.name))
+export const validCar=name=>models.has(name)
+export const carAt=variant=>Number.isInteger(variant)?profiles[variant]?.name:undefined
+const attempt=(name,value,car)=>validCar(car)?{name,value,car}:{name,value}
 const capacity=32
 const driver=name=>typeof name==='string'&&name.length<=32?Array.from(name.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,'').trim()).slice(0,14).join(''):''
 export const identity=name=>driver(name).normalize('NFC').toLowerCase()
@@ -42,7 +48,7 @@ export function localBook(storage,fail=()=>{},mode='clear',adrenaline=false){
         for(const row of book.lists[kind].slice(0,capacity)){
           const name=driver(row?.name)
           if(name&&validScore(kind,row.value)&&!lists[kind].some(o=>identity(o.name)===identity(name))){
-            lists[kind].push({name,value:row.value})
+            lists[kind].push(attempt(name,row.value,row.car))
           }
         }
       }
@@ -65,13 +71,13 @@ export function localBook(storage,fail=()=>{},mode='clear',adrenaline=false){
       save()
       return true
     },
-    put(kind,who,value,local=false){
+    put(kind,who,value,local=false,car){
       const name=driver(who)
       if(!name||!validScore(kind,value))return false
       const list=lists[kind],id=identity(name)
       const idx=list.findIndex(v=>identity(v.name)===id)
       if(idx>=0)list.splice(idx,1)
-      list.unshift({name,value})
+      list.unshift(attempt(name,value,car))
       if(list.length>capacity)list.length=capacity
       if(local&&kind==='jump')flight=Math.max(value,flight)
       save()

@@ -10,14 +10,14 @@ export function bridgeUrl(scope,id){
 const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('')
 // Modern WebKit handles both conversions directly. The fallback avoids
 // Array.from's per-character callback and thousands of call arguments.
-function encode(data){
+export function encode(data){
   const u=new Uint8Array(data)
   if(u.toBase64)return u.toBase64()
   let s=''
   for(let i=0;i<u.length;i+=4096)s+=String.fromCharCode.apply(null,u.subarray(i,i+4096))
   return btoa(s)
 }
-function decode(s){
+export function decode(s){
   if(Uint8Array.fromBase64)return Uint8Array.fromBase64(s)
   const raw=atob(s),bytes=new Uint8Array(raw.length)
   for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
@@ -187,7 +187,11 @@ export class Bridge extends Events{
     if(!Array.isArray(frame))return
     const [src,key,op,value]=frame
     if(src==='count'){
-      if(Number.isInteger(key)&&key>=0&&key<=96)this.emit('count',key)
+      if(Number.isInteger(key)&&key>=0&&key<=96)this.emit('count',key,op===1)
+      return
+    }
+    if(src==='recent'){
+      if(this.wire[0]==='u'&&Array.isArray(key)&&key.length<=24)this.emit('recent',key)
       return
     }
     if(src==='rooms'&&Array.isArray(key)){
@@ -211,6 +215,11 @@ export class Bridge extends Events{
     if(c?.key!==key)return
     if(op==='bye')c.close(true)
     else c.accept(op,value)
+  }
+  visit(token,value){
+    if(this.scope.world&&this.wire[0]==='u'&&this.open)try{
+      this.socket.send(JSON.stringify(['visit',token,value]))
+    }catch{this.fail('offline')}
   }
   advertise(visible){
     if(!this.scope.world||this.wire[0]!=='r'||!this.open||this.visible===visible)return

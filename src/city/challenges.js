@@ -1,5 +1,5 @@
 import {glass,roofLane,eventById,gates,meetSpots,wrap,distance,clamp} from './atlas.js'
-import {cityScoring,validScore,boards} from './records.js'
+import {carAt,cityScoring,validScore,boards} from './records.js'
 import {cityProtocol} from './session.js'
 
 const notes=[50,57,65,72,76]
@@ -79,9 +79,9 @@ export class CityChallenges{
     this.play([62,69,74,81],.064,.083)
     if(this.goal===id)this.goal=''
   }
-  podium(kind,name,value,local){
+  podium(kind,name,value,local,car){
     const best=local&&kind==='jump'&&value>this.book.flight
-    if(!this.book.put(kind,name,value,local))return
+    if(!this.book.put(kind,name,value,local,car))return
     if(local||this.now>this.resultUntil||!this.result?.local){
       this.result={kind,name,value,local,best}
       this.resultUntil=this.now+(local?4.7:3.1)
@@ -93,7 +93,7 @@ export class CityChallenges{
       this.book.discover(spot)
       if(this.goal===spot)this.goal=''
     }
-    this.podium(kind,this.nick,value,true)
+    this.podium(kind,this.nick,value,true,carAt(game.player?.variant))
     this.submitGlobal?.(kind,value,undefined,spot)
     this.play(kind==='flow'?[55,67,74]:kind==='drift'?[60,67,72,79]:[62,69,76],.064,.075)
     const m=game.match
@@ -107,7 +107,7 @@ export class CityChallenges{
     // Rebuild using the admitted driver's seat. A host with challenges off
     // still relays clean packets to other drivers. No local UI or writes.
     if(match.host&&match.extras.length)match.send({...recorded(match,m.seq,m.kind,m.value,m.adrenaline),via:link.remoteSeat},link.remoteSeat)
-    if(this.enabled&&m.adrenaline===this.book.adrenaline)this.podium(m.kind,link.friend.nick,m.value,false)
+    if(this.enabled&&m.adrenaline===this.book.adrenaline)this.podium(m.kind,link.friend.nick,m.value,false,carAt(link.friend.variant))
   }
   tick(game,x,z,dt){
     if(!this.enabled)return

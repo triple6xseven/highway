@@ -29,6 +29,17 @@ const markup=`
       <div class="crewLine"><b>Drivers</b><span id="profileSeats"></span></div>
       <div id="profileParty"></div>
       <div id="profileSocial"></div>
+      <section id="recentDrivers" hidden>
+        <button id="recentHead" aria-expanded="false" aria-controls="recentDetails">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v5h5m-5 0a8.6 8.6 0 1 1 1.7 7M12 7v5l3 2"/></svg>
+          <span>Last visits <b id="visitCount"></b></span><i></i>
+        </button>
+        <div id="recentDetails" hidden>
+          <ol id="recentNames" aria-label="Recent Global drivers"></ol>
+          <button id="shareVisit" aria-pressed="true">Show my visits <b></b></button>
+          <small id="visitHint"></small>
+        </div>
+      </section>
     </div>
     <section class="friendDeck">
       <div class="crewLine"><b>Friends</b><span id="friendCount"></span></div>
@@ -44,7 +55,7 @@ const markup=`
     </section>
   </div>`
 
-export function installLobby(room,friends,enter,phase,saved){
+export function installLobby(room,friends,enter,phase,saved,onEdit=()=>{}){
   const dialog=document.createElement('dialog')
   dialog.className='panel'
   dialog.id='driverProfile'
@@ -53,6 +64,43 @@ export function installLobby(room,friends,enter,phase,saved){
   document.body.append(dialog)
   const nick=get('profileNick'),bar=get('friendBar'),origin=bar.parentElement,anchor=bar.nextSibling
   let timer,signature
+  const head=get('recentHead'),details=get('recentDetails'),share=get('shareVisit')
+  const clock=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
+  let recent=null
+  function visits(rows){
+    recent=rows
+    if(!dialog.open)return
+    share.setAttribute('aria-pressed',String(saved.shareVisits!==false))
+    share.querySelector('b').textContent=saved.shareVisits===false?'Off':'On'
+    get('visitCount').textContent=rows?.length||''
+    get('visitHint').textContent=(saved.globalGroup?'This group':'Public Global')+' · Last 7 days · Local time'
+    const list=get('recentNames')
+    if(!rows?.length){
+      list.textContent=rows?'No recent visits':'No recent data yet'
+      return
+    }
+    const items=rows.map(({name,when,self})=>{
+      const li=document.createElement('li'),time=document.createElement('time'),who=document.createElement('bdi')
+      const date=new Date(when)
+      time.dateTime=date.toISOString()
+      time.textContent=clock.format(date)
+      who.textContent=name+(self?' · You':'')
+      if(self)li.className='myVisit'
+      li.append(who,time)
+      return li
+    })
+    list.replaceChildren(...items)
+  }
+  head.onclick=()=>{
+    details.hidden=!details.hidden
+    head.setAttribute('aria-expanded',String(!details.hidden))
+    if(!details.hidden)get('recentDrivers').scrollIntoView({block:'nearest'})
+  }
+  share.onclick=()=>{
+    saved.shareVisits=saved.shareVisits===false
+    visits(null)
+    onEdit()
+  }
   function badge(){
     const me=room.profile.self
     get('partyInvite').querySelector('i').className='pilot p'+me.hero
@@ -61,6 +109,7 @@ export function installLobby(room,friends,enter,phase,saved){
   function applyName(){
     if(nick.value!==room.profile.self.nick){
       room.rename(nick.value)
+      onEdit()
       nick.value=room.profile.self.nick
       badge()
     }
@@ -76,6 +125,7 @@ export function installLobby(room,friends,enter,phase,saved){
     const {self,totals,host,seat,capacity,members,online,network,canInvite,busy,preparing}=room.profile
     const paired=members.length>0,home=phase()==='menu'
     const scope=home&&saved.quickMode==='solo'?'Solo':network
+    get('recentDrivers').hidden=scope!=='Global'
     get('partyScope').textContent=scope+' · '+(paired?(host?'Host':'Guest'):online?host?'Room open':'Joining':'Ready')
     get('driverPortrait').className='pilot p'+self.hero
     get('profileCar').textContent=heroes[self.hero]+'  /  '+models[self.variant][0]
@@ -112,6 +162,7 @@ export function installLobby(room,friends,enter,phase,saved){
       nick.value=room.profile.self.nick
       get('profileSocial').append(bar)
       dialog.showModal()
+      visits(recent)
       dialog.scrollTop=0
       timer=setInterval(draw,600)
     }
@@ -134,5 +185,5 @@ export function installLobby(room,friends,enter,phase,saved){
   get('launchCity').onclick=()=>{room.startParty(-5);draw()}
   get('launchHighway').onclick=()=>{room.startParty(-2);draw()}
   badge()
-  return {show,close,badge}
+  return {show,close,badge,visits}
 }

@@ -1,4 +1,5 @@
 import {DurableObject} from 'cloudflare:workers'
+import {visit,prune} from './visits.js'
 import {boardKey,records,recordsRoute} from './leaderboard.js'
 
 // Each lobby is an independent, hibernating directory. The scope is opaque.
@@ -23,7 +24,7 @@ export default {
     const url=new URL(request.url)
     const {pathname}=url
     if(pathname.startsWith('/records-v1/'))return recordsRoute(request,env.LOBBY,url)
-    if(request.method==='GET'&&pathname==='/health')return Response.json({service:'highway-link',version:1},{headers:{'Cache-Control':'no-store'}})
+    if(request.method==='GET'&&pathname==='/health')return Response.json({service:'highway-link',version:1,visits:1,vehicleRecords:true},{headers:{'Cache-Control':'no-store'}})
     if(request.method!=='GET'||request.headers.get('Origin')!==site||request.headers.get('Upgrade')?.toLowerCase()!=='websocket')return denied()
     const match=/^\/v1\/([0-9a-f]{32})\/([a-z0-9]{1,37})$/.exec(pathname)
     if(!match||!role(match[2]))return denied()
@@ -46,7 +47,7 @@ export class Lobby extends DurableObject{
     const viewers=this.sockets('count')
     if(!viewers.length)return
     const guests=this.sockets('guest').filter(s=>s.deserializeAttachment().driving).length
-    const raw=JSON.stringify(['count',viewers.length+guests+this.sockets('room').length-1])
+    const raw=JSON.stringify(['count',viewers.length+guests+this.sockets('room').length-1,1])
     for(const s of viewers)send(s,raw)
   }
   fetch(request){
@@ -70,9 +71,24 @@ export class Lobby extends DurableObject{
     }
     return new Response(null,{status:101,webSocket:client})
   }
+  alarm(){return prune(this.ctx.storage)}
+  async recent(socket,a,raw){
+    if(raw.length>192||a.visited)return end(socket,4002)
+    a.visited=true
+    socket.serializeAttachment(a)
+    let msg
+    try{msg=JSON.parse(raw)}catch{return end(socket,4002)}
+    const result=await visit(this.ctx.storage,msg)
+    if(!result)return end(socket,4002)
+    const frame=JSON.stringify(['recent',result.rows])
+    for(const s of result.changed?this.sockets('count'):[socket]){
+      if(s.deserializeAttachment()?.visited)send(s,frame)
+    }
+  }
   webSocketMessage(socket,raw){
     const a=socket.deserializeAttachment()
-    if(!a||typeof raw!=='string'||raw.length>maxBytes||a.kind==='count')return end(socket,4002)
+    if(!a||typeof raw!=='string'||raw.length>maxBytes)return end(socket,4002)
+    if(a.kind==='count')return this.recent(socket,a,raw)
     const now=Date.now()
     if(now-a.at>=1000){a.at=now;a.frames=a.bytes=a.messages=0}
     a.bytes+=raw.length

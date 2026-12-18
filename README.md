@@ -64,6 +64,8 @@ On touchscreens, open **Settings → Drive → Move driving controls**. Drag the
 
 A matching driver can tap **Ride** to take the open seat. Tap **LAN** or **Global** in the ride to add each other, chat or challenge a friend. **Ping Hub** measures the room server while you are alone. Once someone joins, **Ping Host** or **Ping Peer** shows the actual round trip between players. **Ping Max** shows the slowest guest. A dash means no sample is available. **Leave ride** lets a guest go without stopping the host. **Lobby** keeps a pair connected to change rules.
 
+Open your **driver badge → Last visits** in Global to see up to 24 recent drivers in the selected group. Times use the clock on your device. **Show my visits** removes your entry from that group on the next successful menu connection and stops new entries when off. City leaderboards keep the model driven for each new result, including Daily sprint in Global. Older scores can have no model.
+
 ![Four Global drivers in Chertogi Goroda with a live latency meter](docs/global-city.webp)
 
 ![Two friends chatting and choosing a duel while driving](docs/open-ride.webp)

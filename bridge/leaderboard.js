@@ -1,5 +1,5 @@
 import {eventById} from '../src/city/atlas.js'
-import {boardIds, identity, validScore} from '../src/city/records.js'
+import {boardIds, identity, validCar, validScore} from '../src/city/records.js'
 
 const origin='https://triple6xseven.github.io'
 const headers={'Access-Control-Allow-Origin':origin,'Cache-Control':'no-store'}
@@ -35,7 +35,7 @@ export async function records(storage,request,kind){
     }
     score=JSON.parse(raw+decoder.decode())
   }catch{return reply({error:'Invalid body'},400)}
-  const {name,value,handling}=score??{}
+  const {name,value,handling,car}=score??{}
   const nick=typeof name==='string'&&name.length<=32?name.normalize('NFC').replace(/[\p{Cc}\p{Cf}]/gu,'').trim():''
   const valid=kind==='daily'?Number.isSafeInteger(value)&&value>500&&value<=55000:validScore(kind,value)
   if(!nick||Array.from(nick).length>14||!valid)return reply({error:'Invalid record'},400)
@@ -47,7 +47,18 @@ export async function records(storage,request,kind){
     const entry={name:nick,value}
     const modes=kindPhysics(request)==='adrenaline'?['adrenaline']:['sport','pro']
     if(modes.includes(handling))entry.handling=handling
-    if(existing&&(compare(entry,existing)>0||compare(entry,existing)===0&&(existing.handling||!entry.handling)))return current
+    if(validCar(car))entry.car=car
+    if(existing){
+      const delta=compare(entry,existing)
+      if(delta>0)return current
+      // Only enrich a matching legacy result. An equal time in a second
+      // car must never reassign the model that set the original record.
+      if(delta===0){
+        if(existing.car||existing.handling&&existing.handling!==entry.handling||
+            !entry.car&&(existing.handling||!entry.handling))return current
+        if(existing.handling)entry.handling=existing.handling
+      }
+    }
     if(!existing&&current.length>=50&&compare(entry,current.at(-1))>=0)return current
     const next=current.filter(row=>row!==existing).concat(entry).sort(compare).slice(0,50)
     await tx.put('rows',next)

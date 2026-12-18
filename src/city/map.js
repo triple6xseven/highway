@@ -3,7 +3,7 @@ import {dailyBook,dailyRide,DailyAttempt} from './daily.js'
 import {mapDistrict,quarter,quarters,reefOutline,activities,eventById,zones,wrap,angle,distance,hairpin,block,half,size,meetSpots} from './atlas.js'
 import {CityChallenges} from './challenges.js'
 import {weatherName} from '../conditions.js'
-import {boardIds,boards,identity,localBook} from './records.js'
+import {boardIds,boards,carAt,identity,localBook,validCar} from './records.js'
 import './map.css'
 import './chart.css'
 
@@ -101,6 +101,12 @@ function leaderboard(list,book,kind,who,compact){
     const pos=document.createElement('em'),name=document.createElement('span'),score=document.createElement('b')
     pos.textContent=String(i+1).padStart(2,'0')
     name.textContent=data.name
+    if(validCar(data.car)){
+      const car=document.createElement('small')
+      car.className='recordCar'
+      car.textContent=data.car
+      name.append(car)
+    }
     score.textContent=globalBoards[kind].format(data.value)
     row.append(pos,name)
     if(!compact&&data.handling!==undefined){
@@ -216,7 +222,8 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     if(saved.quickMode!=='global')return
     const name=Array.from(active.nick.trim()).slice(0,14).join('')
     if(!name)return
-    const score={name,value,handling:game().handling}
+    const run=game()
+    const score={name,value,handling:run.handling,car:carAt(run.player.variant)}
     const writes=[globalRecords(kind,book,day,score)]
     if(eventById[spot]?.card===kind)writes.push(globalRecords(kind,book,day,score,spot))
     Promise.all(writes).catch(()=>notify('Some global records could not be uploaded · Local result saved'))

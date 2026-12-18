@@ -22,6 +22,8 @@ Choose **Solo**, **LAN** or **Global online** on the title screen. New profiles 
 
 **Privacy.** Anyone with the group name can discover matching rooms. Avoid passwords or personal details. Use manual admission to check names. Global uses WebSockets without exchanging WebRTC candidates with strangers. Internet availability, the bridge quota and the network's WebSocket policy can affect access.
 
+**Last visits.** In Global, open your driver badge in the main menu or **Profile** in Online. **Last visits** lists the most recent Global menu connection for up to 24 installations in this group over seven days. The clock uses local time. Reconnecting can update the time. This list is separate from the live online count. Switch **Show my visits** off to remove your nickname from the current group on the next successful menu connection and stop future sharing. A nickname in the default Global group is visible to anyone. Solo and LAN skip this feature.
+
 **Latency.** In an open ride, the signal meter shares the LAN or Global button. With no guest, Ping Hub measures the actual WebSocket heartbeat to the directory. A missing directory or a first packet still in flight leaves a dash. No simulated estimate is shown. On pairing, a three-second echo between players replaces the server reading. The target becomes Host or Peer. A host with several guests sees the highest sample marked Max. Colour changes above 85 and 175 ms. The number includes browser event handling. Short interruptions show an ellipsis. Inspect `highwayReport().pingTarget` and `networkPath` for details.
 
 For a custom open ride, go to **Online → Rules**, select the format and tap **Open … now**. For manual admission or groups of up to four, choose **Create LAN** or **Create room**. Edit your nickname in the first field. Tap the car beside it to change the hero and garage setup.
@@ -91,7 +93,7 @@ For mutual friend requests and ghost exchange, pair directly with the intended d
 
 Use the district name or **M** in Chertogi Goroda. Moving between starts never stops another player. With the map open your car brakes locally and the other drivers keep moving. Green dots are connected cars. A white triangle marks your car and heading. Nearby drivers also appear with a relative direction and distance in the HUD.
 
-City records travel over the same LAN session. The receiver derives each name from its admitted peer. The host checks the category, version, sequence, rate and possible score range, then relays accepted events. The results are unverified social scores. No city result changes MMR. The local **Challenges** switch hides gates, pauses judging and stops new record writes on that device. A host with the switch off still forwards valid results between guests. See [city stops and scoring](CITY.md).
+City records include the vehicle model used at the finish. Changing cars leaves previous results intact. Global keeps personal bests per nickname, while the local board shows the latest attempt. Older results can have no model. City records travel over the same LAN session. The receiver derives each name from its admitted peer. The host checks the category, version, sequence, rate and possible score range, then relays accepted events. The results are unverified social scores. No city result changes MMR. The local **Challenges** switch hides gates, pauses judging and stops new record writes on that device. A host with the switch off still forwards valid results between guests. See [city stops and scoring](CITY.md).
 
 ### Free Roam
 

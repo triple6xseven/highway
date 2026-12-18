@@ -1,3 +1,4 @@
+import {observeVisits} from './link/visits.js'
 import {Bridge,randomWire} from './link/bridge.js'
 import {linkTransport} from './link/route-peer.js'
 import {directConfig,lanScope,pathType} from './lan-route.js'
@@ -161,7 +162,7 @@ export class NearbyPlayers {
   }
 }
 
-export function installPresence(friends,enabled=()=>true,group=()=>undefined,world=()=>false) {
+export function installPresence(friends,enabled=()=>true,group=()=>undefined,world=()=>false,visits) {
   const get = id => document.getElementById(id)
   const online = get('online')
   const menu = document.createElement('span')
@@ -230,6 +231,7 @@ export function installPresence(friends,enabled=()=>true,group=()=>undefined,wor
             display(0)
           }else if(!counter&&!closed){
             const current=counter=new Bridge(scope,'u'+randomWire().slice(0,16),'count')
+            if(visits)observeVisits(current,visits,()=>!closed&&current===counter&&!job.signal.aborted)
             current.on('disconnected',()=>{if(current===counter)retry()})
             current.on('error',()=>{if(current===counter)retry()})
             current.on('count',n=>{if(current===counter){failures=0;display(n)}})
@@ -267,7 +269,7 @@ export function installPresence(friends,enabled=()=>true,group=()=>undefined,wor
   const method = new MutationObserver(refresh)
   if (get('methodLan')) method.observe(get('methodLan'),{attributeFilter:['aria-pressed']})
   return {
-    networkChanged(){stop();refresh()},
+    networkChanged(){visits?.update(null);stop();refresh()},
     update(next,connected = false) {
       phase = next
       paired = connected

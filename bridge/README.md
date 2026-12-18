@@ -1,6 +1,6 @@
 # Highway Link
 
-The game stays on GitHub Pages. This small, separately deployed Worker gives an isolated phone a way to join without opening router ports. There is no billing integration, user database, persistent connection log or TURN allocation.
+The game stays on GitHub Pages. This small, separately deployed Worker gives an isolated phone a way to join without opening router ports. There is no billing integration, user account database, stored packet log or TURN allocation.
 
 ## Routes
 
@@ -11,11 +11,17 @@ The game stays on GitHub Pages. This small, separately deployed Worker gives an 
 - Public Global deliberately skips WebRTC. LAN races a direct channel against a delayed fallback. The first open channel wins before joining. A disconnected ride must be rejoined. If the bridge is offline, a direct LAN session can still work.
 - Each link uses ephemeral P-256 ECDH, HKDF-SHA-256 with direction-specific information and a per-channel salt, then AES-GCM with increasing counters. The bridge does not receive session keys. The handshake has no authenticated identity, so use manual admission when the peer matters. Local results and nicknames are unverified.
 
+## Recent Global visits
+
+The existing Global menu socket sends one optional visit frame after a compatible count response. The scope object keeps the latest 24 sealed nicknames, anonymous write-token digests and server timestamps for up to seven days. It only broadcasts a snapshot to participating count sockets when an entry changes. An alarm removes expired entries. LAN, gameplay, spectator pings and per-frame packets never write this list.
+
+The key comes from the other half of the same group digest. Anyone with the group name can read visits and the public room list is public. Visits show recent menu connections, not continuous play, verified identity or a friendship. A random installation secret derives a separate write capability per group. Disabling **Show my visits** removes that installation's entry from the current group at the next successful menu connection. Offline entries and entries in other groups expire on their own.
+
 ## Global city records
 
-The HTTPS route `/records-v1/{category}/{weather}/{physics}` uses separate named Lobby objects with transactional storage. Daily sprints append the UTC day. Each board keeps up to 50 entries and the best result per nickname. Only new attempts made in Global mode are submitted. Scores are client reported and nicknames are unauthenticated.
+The HTTPS route `/records-v1/{category}/{weather}/{physics}` uses separate named Lobby objects with transactional storage. Daily sprints append the UTC day. Each board keeps up to 50 entries and the best result per nickname. Only new attempts made in Global mode are submitted. Each valid attempt can include the handling preset and a model name from the vehicle registry. Historical rows without these fields stay readable. Scores are client reported and nicknames are unauthenticated.
 
-Build the entry module with Rolldown before uploading it using the existing Workers API workflow. Keep `cloudflare:workers` external. The existing `LOBBY` binding and deployed migration stay in place. Verify the records route and the relay health endpoint before publishing the game client.
+Run `npm run bridge` to build `.local/worker.mjs` with Rolldown before uploading it using the existing Workers API workflow. Keep `cloudflare:workers` external. The existing `LOBBY` binding and deployed migration stay in place. Verify the records route and the relay health endpoint before publishing the game client.
 
 ## Capacity
 

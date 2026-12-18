@@ -293,9 +293,22 @@ const room=online(saved,{
   pause,unlock(){radio.unlock();restoreMotion()},available:()=>!!world&&!lost&&!document.hidden,notify
 })
 ghost.install()
-const lobbyProfile=installLobby(room,friends,openParty,()=>phase,saved)
+const lobbyProfile=installLobby(room,friends,openParty,()=>phase,saved,()=>{
+  save()
+  if(saved.quickMode==='global')presence.networkChanged()
+})
 const presence=installPresence(friends,()=>saved.quickMode!=='solo',
-  ()=>saved.quickMode==='global'?saved.globalGroup:saved.lanGroup,()=>saved.quickMode==='global')
+  ()=>saved.quickMode==='global'?saved.globalGroup:saved.lanGroup,()=>saved.quickMode==='global',{
+    identity(){
+      if(typeof saved.visitSeed!=='string'||!/^[a-f0-9]{32}$/.test(saved.visitSeed)){
+        saved.visitSeed=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
+        save()
+      }
+      return {nick:saved.shareVisits===false?'':room.profile.self.nick,seed:saved.visitSeed}
+    },
+    update:lobbyProfile.visits
+  })
+el('nick').addEventListener('change',()=>{if(saved.quickMode==='global')presence.networkChanged()})
 presence.update(phase)
 const showNavigation=navigation(saved,save,presence)
 const linkedSpot=markRide()
