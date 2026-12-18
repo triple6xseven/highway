@@ -75,14 +75,32 @@ export function makeCabin(rim){
   face.position.set(0,-.316,-1.497)
   cabin.add(face)
   for(const s of [-1,1]){
-    box(cabin,.11,1.52,.16,s*1.44,.20,-1.88,shell).rotation.z=-s*.35
-    box(cabin,.027,1.35,.17,s*1.407,.24,-1.86,bevel).rotation.z=-s*.35
+    // Continue the cowl into the door and headliner. These also frame
+    // the side windows when the driver looks past the windshield pillar.
+    box(cabin,.11,1.96,.16,s*1.413,.31,-1.88,shell).rotation.z=-s*.35
+    box(cabin,.027,1.90,.17,s*1.38,.33,-1.86,bevel).rotation.z=-s*.35
+    box(cabin,.24,.89,2.52,s*1.705,-.94,-.77,leather)
+    box(cabin,.28,.085,2.55,s*1.676,-.492,-.78,shell)
+    box(cabin,.012,.014,2.34,s*1.53,-.547,-.765,glow)
+    box(cabin,.023,.02,2.32,s*1.531,-.583,-.765,metal)
+    box(cabin,.32,.076,.93,s*1.506,-.765,-.78,leather).rotation.x=.132
+    box(cabin,.052,.09,.38,s*1.55,-.646,-.98,bevel)
+    box(cabin,.058,.031,.32,s*1.523,-.634,-.997,metal)
+    box(cabin,.59,.65,.25,s*1.415,-.863,-1.292,shell)
+    for(let i=0;i<16;i++)box(cabin,.01,.006,.027,s*1.566,-.712,-1.246+i*.062,bevel)
+    box(cabin,.072,.062,.77,s*1.6,-.453,-1.568,bevel)
+    box(cabin,.18,.082,2.21,s*1.136,.986,-.99,shell)
     box(cabin,.35,.12,.065,s*.91,-.48,-1.339,metal)
     box(cabin,.323,.095,.006,s*.91,-.48,-1.304,shell)
     for(let i=0;i<4;i++)box(cabin,.30,.008,.021,s*.91,-.512+i*.020,-1.292,bevel)
     box(cabin,.027,.039,.025,s*.91,-.478,-1.279,metal)
   }
-  box(cabin,2.38,.11,.24,0,1.49,-1.97,shell)
+  box(cabin,2.69,.41,.42,0,1.114,-1.895,shell)
+  box(cabin,2.36,.063,.17,0,.91,-1.91,leather)
+  for(const s of [-1,1]){
+    box(cabin,.66,.094,.184,s*.519,.864,-1.83,bevel)
+    box(cabin,.62,.082,.179,s*.519,.853,-1.814,leather)
+  }
   const hoop=new T.Mesh(new T.TorusGeometry(.23,.026,8,48),leather)
   hub.add(hoop)
   const inner=new T.Mesh(new T.TorusGeometry(.211,.005,5,48),metal)
@@ -114,8 +132,10 @@ export function makeCabin(rim){
   }
   const v=new T.Vector3(),center=new T.Vector3()
   let dashKey='',last=-Infinity
-  return (renderer,p,angle,emerald,w,h,quiet,time)=>{
+  return (renderer,p,angle,emerald,w,h,quiet,time,look)=>{
     const aspect=w/h,portrait=aspect<.9
+    camera.rotation.set(-(look?.pitch||0)*.32,-Math.tanh((look?.yaw||0)*.82)*.54,0,'YXZ')
+    camera.updateMatrixWorld()
     camera.aspect=aspect
     camera.fov=portrait?72:54
     camera.updateProjectionMatrix()

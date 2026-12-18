@@ -193,7 +193,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   }
   const frustum=new T.Frustum(),matrix=new T.Matrix4(),target=new T.Vector3()
   let vibration=0,phase=0,push=0,drive=0,roadRush=0,yaw=0,base=0,last=null,warp=-1,previousView=''
-  return (g,hero,view,w,h,quality,dt,flow,reduced,emerald,eco,shake)=>{
+  return (g,hero,view,w,h,quality,dt,flow,reduced,emerald,eco,shake,look)=>{
     const p=g.player
     const reset=g!==last||g.warps!==warp||view!==previousView
     last=g;warp=g.warps;previousView=view
@@ -228,7 +228,9 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       yaw=angle(yaw+angle(direction-yaw)*(1-Math.exp(-dt*(fp?35:10))))
       base=T.MathUtils.damp(base,vertical,p.airborne?13:19,dt)
     }
-    const sn=Math.sin(yaw),cs=Math.cos(yaw)
+    const turn=look?.yaw||0,tilt=look?.pitch||0
+    const bearing=yaw+(fp||bonnet?0:turn)
+    const sn=Math.sin(bearing),cs=Math.cos(bearing)
     const hot=p.adrenaline
     const speed=clamp((p.v-5)/(hot?65:48),0,1)
     drive=reset?speed:T.MathUtils.damp(drive,speed,5,dt)
@@ -241,10 +243,11 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       const forward=bonnet?1.65:.30
       const seat=fp&&emerald!=='3d'?-.43:0
       camera.position.set(p.x+forward*sn+seat*cs,p.altitude+(bonnet?.88:1.23)+p.strut*.42*comfort,p.z-forward*cs+seat*sn)
-      camera.rotation.set(p.airPitch*.8,-yaw,(p.bank+p.roll)*.35*comfort,'YXZ')
+      camera.rotation.set(p.airPitch*.8-tilt*.58,-yaw-Math.tanh(turn*.82)*1.17,(p.bank+p.roll)*.35*comfort,'YXZ')
     }else{
       let length=(close?(portrait?6.2:5.2):portrait?7.53:6.14)+comfort*(.16*push-.32*drive)
-      const height=(portrait?2.78:2.32)-comfort*(.28*drive+.09*push+.15*roadRush)
+      const height=(portrait?2.78:2.32)-comfort*(.28*drive+.09*push+.15*roadRush)+Math.sin(tilt)*length
+      length*=Math.cos(tilt)
       for(let d=1.5;d<=length;d+=.42){
         if(insideSolid(p.x-d*sn,base+1+(height-1)*d/length,p.z+d*cs,.24)){
           length=Math.max(1.3,d-.52)
@@ -252,8 +255,9 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
         }
       }
       const x=p.x-length*sn,z=p.z+length*cs
-      camera.position.set(x,Math.max(elevation(x,z)+.71,base+height-p.grade*length),z)
-      target.set(p.x+5*sn,base+.91+5*p.grade,p.z-5*cs)
+      const grade=p.grade*Math.cos(turn)
+      camera.position.set(x,Math.max(elevation(x,z)+.71,base+height-grade*length),z)
+      target.set(p.x+5*sn,base+.91+5*(grade-Math.sin(tilt)),p.z-5*cs)
       // Raise the gaze on the long castle approach. The road and bonnet
       // stay aligned while the upper gallery enters the top of the frame.
       const court=Math.abs(wrap(p.x-480))
@@ -305,8 +309,8 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     const trafficRush=g.trafficFlow?Math.min(.18,g.trafficFlow.combo*.033)*clamp(g.trafficFlow.until-g.trafficFlow.clock,0,1):0
     for(const root of scene.children)if(root.visible&&root.matrixWorldAutoUpdate)root.updateMatrixWorld()
     lens.draw(scene,camera,eco?0:comfort*((bonnet?.43:close?.43:.39)*drive+.18*roadRush+.78*push+trafficRush),
-      fp&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,g.time):undefined)
-    if(fp)overlay(p,rack.angle,emerald,reduced)
+      fp&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,g.time,look):undefined)
+    if(fp)overlay(p,rack.angle,emerald,reduced,look)
     let visible=Number(hero.visible)
     for(const rider of riders)if(rider.model?.visible)visible++
     return visible

@@ -219,6 +219,7 @@ Tap the **drivers icon** or a standings row to hide the list. Tap the icon again
 | Highway nitro | Hold **Nitro** | Shift or N |
 | Drift handbrake | Slide farther down or hold **E-brake** | Space, Shift or N |
 | Switch Chase / Cockpit | Tap the camera | C |
+| Look around while driving | Drag the upper view, release to recenter | Drag with mouse |
 | Open or close the city map | Tap the district name or close button | M |
 | Look back in online Free Roam | Tap the mirror to toggle, or hold and release | R to toggle |
 | Catch up in online Free Roam | Tap **Catch up** when it appears | T |

@@ -65,7 +65,12 @@ export function installLayout(saved,save){
     if(!box.width||!box.height)return
     const limit=frame?.limit??safe.getBoundingClientRect()
     const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n))
-    const x=clamp(pos[0]*innerWidth,limit.left+box.width/2,limit.right-box.width/2)
+    let left=limit.left
+    if(node.id==='autoDrive'&&pos===landscape.autoDrive&&hud.classList.contains('city')){
+      // The district tab grows with the name and the notch inset.
+      left=Math.max(left,get('cityStop').getBoundingClientRect().right+8)
+    }
+    const x=clamp(pos[0]*innerWidth,left+box.width/2,limit.right-box.width/2)
     const y=clamp(pos[1]*innerHeight,limit.top+box.height/2,limit.bottom-box.height/2)
     node.classList.add('placed')
     node.style.setProperty('--control-x',x-box.width/2+'px')

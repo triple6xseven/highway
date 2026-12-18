@@ -1,3 +1,4 @@
+import { FreeLook } from './free-look.js'
 import { drivingPad } from './gamepad.js'
 import { analogAxis, movePad, normalizeAnalog, startPad, touchRack } from './analog.js'
 
@@ -34,6 +35,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   const guide=document.getElementById('thumbGuide')
   const hud=document.getElementById('hud')
   const stick=document.getElementById('stick')
+  const look=new FreeLook()
   let drag=null, target=null, filteredTouch=0
   // Cancel native press-and-hold actions on drive surfaces only. Text
   // inputs, chat, menu buttons, the map and photo sharing stay native.
@@ -50,6 +52,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     try{surface.setPointerCapture(e.pointerId)}catch{}
   }
   function move(e){
+    if(look.id===e.pointerId)return look.move(e.pointerId,e.clientX,e.clientY)
     if(wheel?.id===e.pointerId)return wheel.move(e.pointerId,e.clientX,e.clientY,saved.analog,drift())
     if(!drag||drag.id!==e.pointerId)return
     if(analog())return movePad(drag,e.clientX,e.clientY,saved.analog,stick,drift())
@@ -70,7 +73,17 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     stick.classList.toggle('hot',drag.burn||(drift()?saved.analog.driftPull&&up< -32:up>=44&&saved.analog.pushNitro))
   }
   hud.addEventListener('pointerdown',e=>{
-    if(!playing()||e.button!==0||drag||wheel?.id!=null||e.target.closest('.tools, #roster, #radioPicker'))return
+    if(!playing()||e.button!==0||e.target.closest('.tools, #roster, #radioPicker'))return
+    // Reserve the upper glass for free look. A second finger can orbit
+    // without stealing an active pedal, floating stick or rim gesture.
+    const ceiling=getMode()==='thumb'&&!drag?0.38:wheel?.enabled?0.43:0.60
+    if(e.target===hud&&look.id===null&&e.clientY<window.innerHeight*ceiling&&
+      look.begin(e.pointerId,e.clientX,e.clientY,window.innerWidth,window.innerHeight)){
+      e.preventDefault()
+      capture(hud,e)
+      return
+    }
+    if(drag||wheel?.id!=null)return
     if(!e.target.closest('button')&&wheel?.begin(e.pointerId,e.clientX,e.clientY,saved.analog,drift())){
       e.preventDefault()
       target=null
@@ -93,6 +106,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   })
   hud.addEventListener('pointermove',move)
   for(const event of ['pointerup','pointercancel','lostpointercapture'])hud.addEventListener(event,e=>{
+    if(look.id===e.pointerId){look.release(e.pointerId);return}
     if(wheel?.id===e.pointerId){
       wheel.cancel()
       filteredTouch=0
@@ -143,6 +157,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     return !!drag?.burn
   }
   function clear(){
+    look.clear()
     held.clear()
     taps.clear()
     if(wheel){wheel.cancel();hud.classList.remove('gripping')}
@@ -314,6 +329,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     return state
   }
   function changeView(){
+    look.clear()
     // Release just the pointer so switching the camera keeps held keys alive.
     if(wheel){wheel.cancel();hud.classList.remove('gripping')}
     drag=target=null
@@ -321,5 +337,5 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     stick.hidden=true
   }
   window.addEventListener('resize',changeView)
-  return {clear,motion,recenter,sample,changeView}
+  return {clear,motion,recenter,sample,changeView,look}
 }

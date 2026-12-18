@@ -431,7 +431,7 @@ export function createCockpit(canvas, touch) {
     theme = emerald
   }
 
-  function draw(rack, speedKmh, rpm, gear, roll, pitch, emerald = false, player) {
+  function draw(rack, speedKmh, rpm, gear, roll, pitch, emerald = false, player, look) {
     if (!scale) return
     if(side!==touch?.side||clean!==touch?.clean)layout()
     if (theme !== emerald) bake(emerald)
@@ -440,8 +440,8 @@ export function createCockpit(canvas, touch) {
     // The cockpit is an asymmetric foreground cel. The nearby steering
     // column shifts more than the instrument panel beneath the windshield.
     const perspective=Math.min(canvas.width*.035,scale*38)
-    const offsetX=cx+perspective+Math.max(-16,Math.min(16,200*roll))*scale
-    const offsetY=cy+Math.max(-14,Math.min(14,210*pitch))*scale
+    const offsetX=cx+Math.max(-55*scale,Math.min(55*scale,perspective+(Math.max(-16,Math.min(16,200*roll))-76*Math.tanh(look?.yaw||0))*scale))
+    const offsetY=cy+Math.max(-14,Math.min(14,210*pitch-42*(look?.pitch||0)))*scale
     c.translate(offsetX,offsetY)
     c.drawImage(dash, -dash.width / 2, -300 * scale)
     c.scale(scale, scale)

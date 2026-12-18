@@ -177,11 +177,11 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   const traffic=makeTraffic(scene,u,at,visibility)
   scene.add(...cars,...bots)
   const cabin=makeCabin(rim),classicCabin=createCockpit(dash,rim)
-  function overlay(p,angle,theme,quiet){
+  function overlay(p,angle,theme,quiet,look){
     dash.hidden=theme==='3d'
     if(dash.hidden)return
     classicCabin.resize(w,h,Math.min(devicePixelRatio,1.65),quality)
-    classicCabin.draw(angle,p.v*3.6,p.rpm,p.gear,quiet?0:p.roll,quiet?0:p.pitch,theme==='emerald',p)
+    classicCabin.draw(angle,p.v*3.6,p.rpm,p.gear,quiet?0:p.roll,quiet?0:p.pitch,theme==='emerald',p,look)
   }
   dash.hidden=true
   const rack=new SteeringPose()
@@ -327,7 +327,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   let lastView='',lastRace
   const startPos=new T.Vector3()
   let startAngle=0,startFov=0,startX=.5,startHorizon=0,startSun=0,launch=false
-  function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null,preview=null){
+  function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null,preview=null,look=null){
     if(rim)rim.visible=false
     dash.hidden=true
     visibility.update(dt,plan.eco?'eco':quality,budget.level)
@@ -336,7 +336,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       if(!cityView3D)prepareCity()
       lastView='city'
       visibleTraffic=0
-      visibleVehicles=cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,lightFx,shakeInCity)
+      visibleVehicles=cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,lightFx,shakeInCity,look)
       return
     }
     rain.apply(scene,menu?null:race,lightFx,reduced)
@@ -423,23 +423,24 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     u.dusk.value=.5-.5*Math.cos(s*.00264)
     u.tail.value.set(p.x,p.yaw,p.brake)
     u.lift.value=air
-    road.update(s,seed,drifting,arcade,rear,course)
+    const behind=rear||!!look&&!fp&&!bonnet&&Math.abs(look.yaw)>1.57
+    road.update(s,seed,drifting,arcade,behind,course)
     u.plaza.value=showMeet&&s<230?1:0
-    if(showMeet&&s<(rear?251:40))plaza??=makeMeetPlaza(original,at)
-    plaza?.(showMeet,s,rear,!!studio)
-    prisms(race,arcade&&!rear)
+    if(showMeet&&s<(behind?251:40))plaza??=makeMeetPlaza(original,at)
+    plaza?.(showMeet,s,behind,!!studio)
+    prisms(race,arcade&&!behind)
     skid(p,dt,wet,!warped&&(drifting||arcade||!!match),eco,reduced)
     if(!course){
-      const skyline=cityView.from(p,rear?visibility.road:0)
-      const local=lifeView.from(p,rear?(eco?127:157):0)
+      const skyline=cityView.from(p,behind?visibility.road:0)
+      const local=lifeView.from(p,behind?(eco?127:157):0)
       city(skyline,arcade,eco,reduced)
       coast(skyline.s,seed,menu,eco,abyss)
       districts(skyline,abyss,menu,eco)
       animals(local,Math.max(0,wet-magic),eco,menu)
-      abbey(abbeyView.from(p,rear?visibility.abbey:0),magic,eco,menu,visibility.abbey)
+      abbey(abbeyView.from(p,behind?visibility.abbey:0),magic,eco,menu,visibility.abbey)
       spirits(local,magic,eco,menu)
     }
-    ramps(race,menu,wet,rear)
+    ramps(race,menu,wet,behind)
     const flicker=car=>!reduced&&car.invulnerable>0&&Math.cos(car.invulnerable*25)<-.47
     hero.visible=!fp&&!bonnet&&race.shot!=='rear'&&!flicker(p)
     hero.position.set(p.x,p.airY,0)
@@ -485,7 +486,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       const noJet=echo||driver?.away||detail<.5||!close.visible||depth<0||!car.nitro
       slot.jet?.update(close,car,dt,false,reduced,noJet,eco,wet)
     }
-    visibleTraffic=traffic(race.traffic,p,menu,eco,arcade,rear,race.rearTraffic)
+    visibleTraffic=traffic(race.traffic,p,menu,eco,arcade,behind,race.rearTraffic)
     visibleVehicles=visibleTraffic+Number(hero.visible)
     for(let i=0;i<3;i++)if(bots[i].visible||slots[i].model?.visible)visibleVehicles++
     let targetX=.5, horizon=.406
@@ -548,6 +549,25 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       camera.rotation.z+=kick*(fp?.154:.087)
       u.sun.value=.5+((course?.12*Math.cos(heading(s)):drifting?-.22*headingAt(s):0)+.082*Math.sin(s*.0047)+.043*Math.sin(s*.0012)-yaw*.83)/Math.max(1,aspect)
     }
+    if(look){
+      // Rotate the tether around the car. Only the viewpoint moves.
+      // Keep rear-view, track heading, input and replay in road space.
+      const turn=fp||bonnet?Math.tanh(look.yaw*.82)*1.17:look.yaw
+      const pitch=look.pitch*(fp||bonnet?.58:.76)
+      if(!fp&&!bonnet){
+        const {x,z}=camera.position
+        const sn=Math.sin(turn),cs=Math.cos(turn)
+        const depth=z*Math.cos(pitch)
+        camera.position.x=p.x+(x-p.x)*cs-depth*sn
+        camera.position.z=(x-p.x)*sn+depth*cs
+        camera.position.y+=z*(Math.sin(pitch)+(1-cs)*Math.tan(grade)*.89)
+        camera.position.y=Math.max(.85,camera.position.y)
+        camera.rotation.x*=cs
+      }
+      camera.rotation.y-=turn
+      camera.rotation.x-=pitch
+      u.sun.value-=Math.sin(turn)*.7/Math.max(1,aspect)
+    }
     // Ease out of the title shot without delaying input or the physics clock.
     if(!menu && launch && race.time<1.12){
       const blend=(1-race.time/1.12)**3
@@ -596,8 +616,8 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       touge(camera,course,s,eco)
     }else sky(camera,s)
     const rush=reduced?0:Math.min(.46,.20*power+.0018*p.v)*(bonnet?1.32:1)
-    lens.draw(scene,camera,rush,fp&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,race.time):undefined)
-    if(fp)overlay(p,rack.angle,emerald,reduced)
+    lens.draw(scene,camera,rush,fp&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,race.time,look):undefined)
+    if(fp)overlay(p,rack.angle,emerald,reduced,look)
   }
   function markers(labels){
     for(let i=0;i<3;i++){
