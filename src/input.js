@@ -76,7 +76,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   }
   hud.addEventListener('pointerdown',e=>{
     const mouse=e.pointerType==='mouse'&&e.target===hud
-    if(!playing()||e.button!==0&&!(mouse&&e.button===2)||e.target.closest('.tools, #roster, #radioPicker, #quickChat, #quickPhrases'))return
+    if(!playing()||e.button!==0&&!(mouse&&e.button===2)||e.target.closest('.tools, #roster, #radioPicker, #quickChat, #quickPhrases, #driveHorn, #streetDuel'))return
     // The projected rim always wins over a glance, including at the top
     // of the wheel on a landscape phone or a zoomed cockpit.
     if(e.button===0&&!drag&&!e.target.closest('button')&&wheel?.begin(e.pointerId,e.clientX,e.clientY,saved.analog,drift())){

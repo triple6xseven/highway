@@ -15,6 +15,7 @@ import {makeStreetProps} from './street-view.js'
 import {makeTide} from './tide.js'
 import {tideField} from './ocean.js'
 import {makeAtmosphere} from './air.js'
+import {raceBeacon} from './beacons.js'
 import {makeMarkers} from './markers.js'
 import {bakeStreetLight} from './ink.js'
 import {makeGround} from './paving.js'
@@ -71,6 +72,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   yield
   const meets=buildMeets(scene,facade)
   const relics=makeRelics(scene)
+  const beacon=raceBeacon(scene,facade,Geometry)
   const town=new T.Group()
   town.add(...scene.children)
   town.matrixAutoUpdate=town.matrixWorldAutoUpdate=false
@@ -312,6 +314,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       sky(p,camera,eco)
     }
     const busy=friends(g,dt,eco,reduced)
+    beacon(g)
     if(town.visible){
       blocks(p,eco,frustum,camera.position,busy)
       keep(g,frustum,eco,reduced)

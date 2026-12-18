@@ -241,10 +241,12 @@ const meet=installMeet({
   saved,notify,
   clear(){input.clear();showAssist(false)},
   signal(type){
-    if(race.match?.convoy)race.match.convoy.action(type)
+    if(type==='horn'&&race.match?.battle)race.match.battle.honk(race)
+    else if(race.match?.convoy)race.match.convoy.action(type)
     else if(type==='horn')radio.horn()
   }
 })
+el('driveHorn').onclick=()=>{if(playing()&&!countdown)el('meetHorn').click()}
 const room=online(saved,{
   ghost,friends,crewProfile:openCrew,warmCity:ms=>world.warmCity(ms),networkChanged:()=>presence.networkChanged(),activeRace:()=>race,arrived,horn:level=>radio.horn(level),
   onPhysics:applyPhysics,recordChange:(i,d)=>standings.refresh(i,d),
@@ -407,7 +409,7 @@ function scrub(dt){
   const down=rewindKey||!!drivingPad()?.buttons[10]?.pressed||rewindTap
   rewindTap=false
   if(!down)rewindConsumed=false
-  const allowed=down&&!rewindConsumed&&!cityMap.visible&&!standings.visible&&!lobbyProfile.visible&&!meet.studio&&!countdown
+  const allowed=down&&!race.match?.battle?.running&&!rewindConsumed&&!cityMap.visible&&!standings.visible&&!lobbyProfile.visible&&!meet.studio&&!countdown
   if(!allowed||rewind.owner!==race||rewind.active&&rewind.match!==race.match){
     finishRewind()
     return false
@@ -1367,6 +1369,7 @@ window.addEventListener('keydown',e=>{
     if(e.code==='Escape')meet.back()
     return
   }
+  if(e.code==='KeyH'&&playing()&&!lobbyProfile.visible&&!replay.active){el('driveHorn').click();return}
   if(phase==='room'){
     if(e.code==='Escape')room.leave()
     return

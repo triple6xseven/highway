@@ -9,14 +9,14 @@ const landscape={
 export function installLayout(saved,save){
   const get=id=>document.getElementById(id)
   const hud=get('hud'),veil=get('veil'),pad=get('thumbGuide')
-  const ids=['thumbGuide','left','right','gas','brake','nitro','handbrake','autoDrive','radioGesture']
+  const ids=['thumbGuide','left','right','gas','brake','nitro','handbrake','autoDrive','driveHorn','radioGesture']
   const touch=ids.map(get)
   const desktopNames={
     relic:'Instruments',tune:'Music',radioGesture:'Station dial',recoverCity:'Recover car',
     rear:'Rear view',switchView:'Camera',pause:'Pause',cityStop:'Map / Distance',
     cityRadar:'Radar',rideSocial:'Connection',quickChat:'Quick chat'
   }
-  const touchNames={thumbGuide:'Thumb',left:'Left',right:'Right',gas:'Gas',brake:'Brake',nitro:'Nitro',handbrake:'E-brake',autoDrive:'Gas lock',radioGesture:'Station dial'}
+  const touchNames={driveHorn:'Horn',thumbGuide:'Thumb',left:'Left',right:'Right',gas:'Gas',brake:'Brake',nitro:'Nitro',handbrake:'E-brake',autoDrive:'Gas lock',radioGesture:'Station dial'}
   const desktopMode=()=>document.documentElement.classList.contains('desktop')
   let controls=touch,editingPC=false,selected=null,previousTime=0,stick=null
   const mobileButton=get('editMobileLayout')

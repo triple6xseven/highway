@@ -10,6 +10,7 @@ import {CityChallenges} from './challenges.js'
 import {weatherName} from '../conditions.js'
 import {boardIds,boards,carAt,identity,localBook,validCar} from './records.js'
 import './map.css'
+import './sprint.css'
 import './chart.css'
 import {weatherPanel,weatherTab,forecastName} from './weather-panel.js'
 
@@ -70,7 +71,7 @@ const markup=`
       ${zones.map(z=>`<button data-zone="${z.id}" style="--ink:${z.color}">${icons[z.id]}<span>${z.name}</span><b></b></button>`).join('')}
       <div id="mapChallenges"></div>
       <div id="passPins" hidden></div>
-      <i id="mapMe"></i><i id="mapTarget"></i>
+      <i id="mapMe"></i><i id="mapTarget"></i><i id="raceFinish" hidden aria-label="Finish flag">⚑</i>
       ${[1,2,3].map(i=>'<button class="mapPeer" type="button" hidden><em>'+i+'</em><strong></strong></button>').join('')}
     </div>
     <div id="driverAside" hidden>
@@ -108,6 +109,10 @@ const markup=`
   </section>`
 const cards=`
   <div id="cityRadar" hidden aria-hidden="true"><i></i><i></i><i></i><i class="radarGoal"></i></div>
+  <div id="streetDuel" hidden>
+    <i>↑</i><div><b></b><small></small></div>
+    <button type="button">Race</button><button type="button" aria-label="Decline">×</button>
+  </div>
   <div id="spotHint" hidden><i>↑</i><div><b></b><span></span></div></div>
   <div id="cityResult" hidden role="status"><b></b><ol></ol></div>
   <div id="cityCrew" hidden></div>`
@@ -169,6 +174,51 @@ export function installCityMap({saved,save,game,park,travel,radio,notify,standin
   document.body.append(panel)
   get('hud').insertAdjacentHTML('beforeend',cards)
   const result=get('cityResult'),hint=get('spotHint'),crew=get('cityCrew')
+  const duel=get('streetDuel'),duelFlag=get('raceFinish')
+  const [arrow,label,accept,pass]=duel.children
+  accept.onclick=()=>game()?.match?.battle?.answer(game(),true)
+  pass.onclick=()=>game()?.match?.battle?.answer(game(),false)
+  let call=''
+  function showDuel(g){
+    const battle=g.match?.battle,d=battle?.current,p=g.player
+    if(!d){
+      call=''
+      if(!duel.hidden)duel.hidden=true
+      if(!duelFlag.hidden)duelFlag.hidden=true
+      return false
+    }
+    const {phase,x,z}=d
+    const remaining=Math.max(0,d.until-g.time-(g.trafficOffset||0))
+    const key=d.key+'-'+phase
+    if(call!==key){
+      call=key
+      duel.dataset.phase=phase
+      duel.hidden=false
+      arrow.hidden=duelFlag.hidden=phase!=='run'
+      accept.hidden=pass.hidden=!battle.incoming
+      if(phase==='run'){
+        move(duelFlag,x,z)
+        radio.chord([62,69,76],.047,.07)
+      }else if(phase==='invite'&&battle.incoming)radio.chord([69,81],.043,.08)
+      else if(phase==='won')radio.chord(d.winner===g.match.seat?[69,74,81,86]:[68,62],.06,.07)
+    }
+    const nick=battle.opponent
+    let title,info
+    if(phase==='invite'){
+      title=battle.incoming?nick+' · Duel?':'Called '+nick
+      info=(battle.incoming?'Honk back':'Awaiting reply')+' · '+Math.ceil(remaining)+' s'
+    }else if(phase==='run'){
+      alignArrow(arrow,p,x,z)
+      title='Finish  ·  '+metres(distance(p.x,p.z,x,z))
+      info=districtName(x,z)+'  /  '+Math.ceil(remaining)+' s'
+    }else if(phase==='won'){
+      title=d.winner===g.match.seat?'You won':nick+' won'
+      info='Street duel  ·  '+d.elapsed.toFixed(2)+' s'
+    }else{title='Duel closed';info='Free roam'}
+    text(label.firstElementChild,title)
+    text(label.lastElementChild,info)
+    return true
+  }
   const peers=Array.from(panel.querySelectorAll('.mapPeer'))
   const onlineTab=get('driverView'),list=get('driverList'),notice=get('crewNotice')
   let driversOnly=false,pins=false,passPage=false,selection=0
@@ -366,7 +416,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify,standin
   }
   let active,selected,tab='radar',stamp=-1,revision=-1,lastResult=null,lastCrew=-1
   const clear=()=>{
-    result.hidden=hint.hidden=crew.hidden=radar.hidden=true
+    call='';duel.hidden=duelFlag.hidden=result.hidden=hint.hidden=crew.hidden=radar.hidden=true
     stamp=lastCrew=revision=-1
     lastResult=null
   }
@@ -576,7 +626,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify,standin
     }
     if(guide&&guide===ridgeOf(p)?.id)guide=''
     const focus=eventById[guide]??active.focus()
-    const goal=!p.ridge&&(g.daily?.status==='running'?g.daily.target:focus||
+    const goal=g.match?.battle?.goal||!p.ridge&&(g.daily?.status==='running'?g.daily.target:focus||
       active.enabled&&(refresh||!nearbyGoal?nearestChallenge(p):nearbyGoal))
     for(let i=0;i<3;i++){
       const d=group?.[i],mark=radarMarks[i]
@@ -621,7 +671,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify,standin
       lastCrew=visible
       if(crew.hidden!==!visible)crew.hidden=!visible
     }
-    if(p.ridge||!active.enabled&&!guide){hint.hidden=result.hidden=true;return}
+    if(showDuel(g)||p.ridge||!active.enabled&&!guide){hint.hidden=result.hidden=true;return}
     const sprint=g.daily
     const a=focus
     const info=active.timer>g.time

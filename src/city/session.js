@@ -1,4 +1,5 @@
 import {localFront,acceptFront,validLayers,validFront} from './climate.js'
+import {StreetDuel} from './sprint.js'
 import {CityContact} from './contact.js'
 import {validLocation,stopOnRoad,sampleRoad} from './ridge-road.js'
 import {climbs,ridgeOf,sameRoad,mapPoint,sideAt,crest,end} from './climbs.js'
@@ -9,7 +10,7 @@ import {insideSolid} from './blocks.js'
 import {visitTraffic} from './traffic.js'
 import {parked} from './parked.js'
 
-export const cityProtocol='cg'+cityVersion+'-a16'
+export const cityProtocol='cg'+cityVersion+'-a17'
 const bounded=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max
 const flags=['brake','nitro','impact','afterglow']
 const poseKeys=['x','z','altitude','azimuth','mx','mz','slip','steer','pitch','roll','airPitch','airY','strut','airV',...flags]
@@ -89,10 +90,11 @@ export class CityMatch {
   finished=false
   lastSend=-1e8
   seq=0
-  constructor(id,rules,host,friend,goAt,peer,members,open=false,latency=()=>0){
+  constructor(id,rules,host,friend,goAt,peer,members,open=false,latency=()=>0,horn){
     this.latency=latency
     this.direct=(seat,packet)=>peer.multi?peer.sendTo(seat,packet):peer.send(packet)
     this.contact=new CityContact(this.direct)
+    this.battle=new StreetDuel(this,horn)
     this.id=id
     this.rules=rules
     this.host=host
@@ -220,6 +222,7 @@ export class CityMatch {
       this.askedUntil=0
       return this.arrive(race,m.dest)
     }
+    if(m.type==='cityDuel')return this.battle.receive(race,m,link,now)
     if(m.type==='cityHit')return this.contact.receive(m,this,race,now)
     if(m.type==='cityEvent'){
       if(link.away||m.sky!==race.front?.rev)return
@@ -245,6 +248,7 @@ export class CityMatch {
   update(race,dt,now){
     if(this.paused)return
     const p=race.player
+    this.battle.tick(race,now)
     // Also repair a dropped change on an unordered link. No messages for
     // empty rooms, the default forecast or unconnected drivers.
     if(this.host&&race.front&&now>=(this.repeatSky||0))this.publishSky(race,now)

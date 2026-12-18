@@ -1,0 +1,42 @@
+#hud #driveHorn{
+  position:absolute;z-index:5;pointer-events:auto;left:var(--l);top:calc(51% - 23px);
+  width:52px;height:46px;padding:8px 11px;touch-action:none;
+  color:#affff6;border:1px solid #6cfee799;border-radius:12px 17px 12px 17px;
+  background:linear-gradient(145deg,#17263cc9,#190e31be);box-shadow:inset 0 1px #deffff28,0 4px 10px #06031c40
+}
+#driveHorn svg{width:28px;height:26px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#hud #driveHorn:active{color:#1b1131;background:var(--mint)}
+.desktop #hud:not(.touchPreview) #driveHorn{display:none}
+#hud.leftHanded #driveHorn:not(.placed){left:auto;right:var(--r)}
+#streetDuel{
+  position:absolute;top:var(--t);left:50%;transform:translateX(-50%);z-index:6;
+  display:flex;align-items:center;gap:8px;max-width:42vw;
+  padding:6px 10px;background:linear-gradient(116deg,#17112ef5,#331438ed);
+  border:1px solid #ff85c6aa;box-shadow:inset 3px 0 #ff56af,0 3px 20px #0005;
+  color:#ffedf8;border-radius:10px;font-size:clamp(12px,1vw,17px);line-height:1.15
+}
+#streetDuel div{min-width:0}
+#streetDuel i{font-size:1.7em;font-style:normal;color:var(--mint)}
+#streetDuel b,#streetDuel small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#streetDuel small{color:#e8cdee;font-size:.88em;margin-top:3px}
+#streetDuel button{pointer-events:auto;min-width:38px;height:38px;background:#ffffff16;border-radius:8px}
+#streetDuel button:first-of-type{background:var(--mint);color:#110c25;padding:0 12px;font-style:italic;letter-spacing:.04em}
+#hud:has(#streetDuel:not([hidden])) #cityRadar{top:calc(var(--t) + 56px)}
+#hud:has(#streetDuel:not([hidden])) #hint{display:none}
+#districtGrid #raceFinish{
+  pointer-events:none;position:absolute;z-index:8;transform:translate(-50%,-50%);display:grid;place-items:center;
+  font:700 19px/1 sans-serif;color:white;width:27px;height:27px;box-shadow:0 0 12px #fb38b4;
+  background:#da2679;border:2px solid #ffd1ed;border-radius:50%
+}
+@media (orientation:portrait),(max-width:689px){
+  #streetDuel{top:calc(var(--t) + 57px);max-width:92vw;width:max-content}
+  #hud:has(#streetDuel:not([hidden])) #cityRadar{top:calc(var(--t) + 116px)}
+}
+@media (orientation:portrait){
+  #hud.city #streetDuel{left:var(--l);transform:none;max-width:calc(100vw - var(--l) - var(--r) - 138px)}
+  #hud.city:has(#streetDuel:not([hidden])) #cityRadar{top:calc(var(--t) + 116px);width:min(54vw,264px)}
+  #hud.city:has(#streetDuel:not([hidden])) #cityCrew{top:calc(var(--t) + 151px)}
+  #streetDuel{gap:4px;padding:5px 7px}
+  #streetDuel button{min-width:36px}
+  #streetDuel button:first-of-type{padding:0 10px}
+}

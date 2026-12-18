@@ -298,7 +298,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     finishQuick()
     if(rules.length===-5){
       if(activeRace().city)activeRace().retryCount=0
-      const game=new CityMatch(open.id,rules,host,friend,0,peer,crew.members,true,latency)
+      const game=new CityMatch(open.id,rules,host,friend,0,peer,crew.members,true,latency,horn)
       game.trusted=()=>friends.mutual
       if(host&&!send(introduction(open.id,activeRace())))return close('Could not sync this city.')
       match=game
@@ -690,7 +690,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     extraRequest(null)
     statsOpen(false)
     if(rules.length===-5){
-      match=new CityMatch(id,rules,host,friend,performance.now(),peer,crew.members,false,latency)
+      match=new CityMatch(id,rules,host,friend,performance.now(),peer,crew.members,false,latency,horn)
       launch(match)
       return
     }
