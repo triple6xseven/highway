@@ -16,6 +16,8 @@ Tap a picture to leave immediately. **Highway** opens the eight-lane road, **Che
 
 ## Play together
 
+**Settings → Help → Ride telemetry** records a temporary performance log. Start recording, drive, then tap **Copy ride log**. It stays off on the next launch. Copying stops it. The summary includes the whole drive, with separate figures for nearby and distant players.
+
 ### Mountain records
 
 Open **Downhill**, pick **↓ Downhill** or **↑ Uphill**, then choose one of eight roads. In the city, drive straight up a pass or take its hidden arch to start from the summit. The same two checkered lines mark both ends of a 2.4 km run. Cross one to start the clock and drift score. Turn around beyond the other line to start a fresh run in the opposite direction.

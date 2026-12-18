@@ -1814,7 +1814,7 @@ function hud(){
   }
   setHudHidden(hint,true)
 }
-const recordRide=installRideLog(el('rideLogToggle'),el('rideLogCopy'),el('rideLogStatus'),()=>{
+const recordRide=installRideLog(el('rideLogToggle'),el('rideLogCopy'),el('rideLogStatus'),now=>{
   const p=race.player,city=race.city
   const report=world?.report()
   const heap=performance.memory?.usedJSHeapSize
@@ -1829,16 +1829,19 @@ const recordRide=installRideLog(el('rideLogToggle'),el('rideLogCopy'),el('rideLo
   const match=race.match
   let peers=0,nearest=Infinity
   if(match){
-    for(const d of match.drivers??[match])if(d.previous&&Number.isFinite(d.gap)){
+    for(const d of match.drivers??[match]){
+      if(!d.lastReceived||now-d.lastReceived>1700)continue
+      const gap=city?d.gap:d.remoteDistance-p.s
+      if(!Number.isFinite(gap))continue
       peers++
-      nearest=Math.min(nearest,Math.abs(d.gap))
+      nearest=Math.min(nearest,Math.abs(gap))
     }
   }
   const details=[Math.round((p.azimuth??p.heading??0)*180/Math.PI),saved.view,peers,
     nearest<Infinity?Math.round(nearest):null,saved.graphics.saver?'saver':report?.quality,
     report?.samples,city&&p.ridge?Math.round(p.climb):null,
     report?.passStream?.resident??0,report?.passStream?.built??0]
-  return {state,details}
+  return {state,details,audio:streams.diagnostics(),transport:transportStats}
 })
 
 function animate(now){
@@ -1898,7 +1901,7 @@ function animate(now){
   if(playing()){
     const submitMs=performance.now()-submit
     stats.record(now,submitMs)
-    recordRide(now,0,submitMs)
+    recordRide(now,0,submitMs,race,world)
     if(!driveStats.hidden)stats.overlay(now,driveStats,world,race.player,room.ping)
     const stamp=recordRide.active?performance.now():0
     hud()

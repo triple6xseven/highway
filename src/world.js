@@ -251,13 +251,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       return
     }
     if(!driving)budget.rest()
-    else if(budget.sample(dt)){
-      if(!budget.reserve&&budget.level===4&&graphics.target==='auto'&&plan.target!==30){
-        // Keep the 120 Hz clock running. Pace only the expensive drawing.
-        budget.capped=true
-      }
-      size()
-    }
+    else if(budget.sample(dt,graphics.target==='auto'))size()
   }
   resize()
   window.addEventListener('resize',resize)
@@ -709,11 +703,12 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     cityCameraShake(active){shakeRoad=active},
     get target(){return budget.capped?30:plan.target},
     get load(){return budget.level},
+    get adaptationVersion(){return budget.revision},
     format(value){filmFormat=value;resize()},report(){
     const {memory,render,programs}=renderer.info
     return {...memory,passStream:{...u.passStream},cityStream:{...u.cityStream},cityRiderPrep:u.cityRiders?.prepared??0,cityResident:u.cityResident?.value??0,wheel:rim?.report(),drawDistance:visibility.report(),shaders:programs.length,draws:render.calls,triangles:render.triangles,
       rackAngle:rack.angle,rackRate:rack.rate,visibleTraffic,visibleVehicles,
-      device:{...device},targetFps:this.target||'display',requestedFps:plan.target||'display',adaptive30:budget.capped,relief:budget.reserve,lightFx,
+      device:{...device},targetFps:this.target||'display',requestedFps:plan.target||'display',adaptive30:budget.capped,adaptation:{revision:budget.revision,reason:budget.reason,fps:budget.rate},relief:budget.reserve,lightFx,
       renderScale:plan.resolution,shadows:u.shadowRange.value,reflections:!!u.fullMirror.value,aa:plan.aa,
       resolution:[canvas.width,canvas.height],quality,loadLevel:budget.level,samples:lens.samples()}
   }}

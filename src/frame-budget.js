@@ -8,7 +8,10 @@ export class FrameBudget {
     this.capped=false
     this.minimum=minimum
     this.level=0
-    this.rest()
+    this.revision=0
+    this.retry=12
+    this.trial=0
+    this.change('initial')
   }
   // A graphics edit changes the ceiling. It does not mean a device
   // struggling on the previous profile can suddenly draw ten times as
@@ -26,14 +29,26 @@ export class FrameBudget {
         else break
       }
     }
+    this.retry=12
+    this.trial=0
+    this.change('profile')
+  }
+  change(reason,fps){
+    this.reason=reason
+    this.rate=fps?Math.round(fps*10)/10:null
+    this.revision++
     this.rest()
   }
   rest(){
-    this.elapsed=this.frames=this.slow=this.fast=0
+    this.elapsed=this.frames=this.slow=this.fast=this.atFloor=0
     this.cooldown=1.5
     this.pressure=this.steady=this.probeTime=this.probeFrames=0
   }
-  sample(dt){
+  sample(dt,automatic=false){
+    if(this.trial>0){
+      this.trial-=dt
+      if(this.trial<=0)this.retry=12
+    }
     // Detect sustained sub-22 FPS even during the post-resume cooldown.
     // Cap each contribution so a single long callback cannot trigger a resize.
     if(this.capped){
@@ -51,7 +66,7 @@ export class FrameBudget {
       }
       if(this.steady>=4.5-1e-6){
         this.capped=false
-        this.rest()
+        this.change('uncap')
         return false
       }
     }
@@ -65,7 +80,7 @@ export class FrameBudget {
           this.reserve++
           this.capped=this.target!==30
         }
-        this.rest()
+        this.change(this.reserve?'reserve':'stall')
         return true
       }
     }
@@ -77,6 +92,14 @@ export class FrameBudget {
     const fps=this.frames/this.elapsed
     this.elapsed=this.frames=0
     const factor=this.target/60
+    // A lower pixel count gets a fresh measurement first. Dropping to 30 Hz
+    // on the same frame as the resize used to hide a successful recovery.
+    this.atFloor=automatic&&this.target!==30&&this.level===4&&fps<38?this.atFloor+1:0
+    if(this.atFloor>=2){
+      this.capped=true
+      this.change('pace30',fps)
+      return false
+    }
     this.slow=fps<52*factor?this.slow+1:0
     // A recovering 40–55 FPS session can afford to leave the last
     // reserve step before reaching the normal 60 FPS recovery target.
@@ -85,10 +108,17 @@ export class FrameBudget {
     if(this.reserve){
       if(this.fast<5)return false
       this.reserve--
-    }else if(this.slow>=2&&this.level<4)this.level=Math.min(4,this.level+(fps<38*factor?2:1))
-    else if(this.fast>=12&&this.level>0)this.level--
-    else return false
-    this.rest()
+      this.change('recover',fps)
+    }else if(this.slow>=2&&this.level<4){
+      if(this.trial>0)this.retry=Math.min(48,this.retry*2)
+      this.trial=0
+      this.level=Math.min(4,this.level+(fps<38*factor?2:1))
+      this.change('smaller',fps)
+    }else if(this.fast>=this.retry&&this.level>0){
+      this.level--
+      this.trial=7
+      this.change('larger',fps)
+    }else return false
     return true
   }
   scale(maximum){

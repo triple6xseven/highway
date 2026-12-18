@@ -144,6 +144,30 @@ test('The reserve can release after irregular 30 Hz pacing and a 48 Hz recovery'
   assert.equal(b.reserve,1)
 })
 
+test('Auto measures the smaller surface before pacing at 30 and backs off a failed upgrade',()=>{
+  const b=new FrameBudget()
+  b.reset(0)
+  const play=(fps,s)=>{for(let i=0;i<fps*s;i++)b.sample(1/fps,true)}
+  play(30,8.5)
+  assert.equal(b.level,4)
+  assert.ok(!b.capped)
+  play(60,17)
+  assert.equal(b.level,3)
+  play(50,4.2)
+  assert.equal(b.level,4)
+  assert.ok(!b.capped)
+  assert.equal(b.reason,'smaller')
+  play(60,18)
+  assert.equal(b.level,4)
+  play(60,14)
+  assert.equal(b.level,3)
+  play(31,9)
+  assert.equal(b.reason,'pace30')
+  assert.ok(b.capped)
+  play(30,5)
+  assert.ok(!b.capped)
+})
+
 test('sustained severe stalls after resume bypass the normal cooldown',()=>{
   const b=new FrameBudget()
   b.rest()
