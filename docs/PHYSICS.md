@@ -1,5 +1,9 @@
 # Vehicle dynamics · Physics 2.0
 
+### Flight attitude
+
+Sport, Pro and Adrenaline carry pitch velocity and suspension rebound off a ramp. Pitch evolves under a damped aerodynamic moment proportional to the difference between flight path and body angle, plus a small wheel torque reaction. The camera and body use the road-relative angle. World velocity still comes from gravity, drag and the launch tangent. Natural highway crests use the initial wing load through flight. Multi-roof stunt ramps retain their tuned downforce. The landing impulse is relative to the arriving surface and longitudinal loss increases with slip.
+
 **Sport** and **Pro** share one nonlinear bicycle model for Race, Free Roam, Drift and Midnight Touge. Sport adds throttle reduction during wheelspin, stronger speed-sensitive steering and steering help on release. Pro allows more lock and wheelspin. In both, countersteering acts through the front tyres. You can still spin. Classic remains available. The host chooses room physics. Ghost sprints keep the original fixed rules. A mid-run change excludes the drive from personal records.
 
 ## Driver practice

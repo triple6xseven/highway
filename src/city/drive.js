@@ -6,7 +6,7 @@ import {StreetState} from './street.js'
 import {stepWeather} from '../conditions.js'
 import {chooseDrive} from '../physics/session.js'
 import {stepVehicle} from '../physics/vehicle.js'
-import {gravity,touchdown} from '../physics/suspension.js'
+import {gravity,touchdown,liftOff,airborneRotation} from '../physics/suspension.js'
 import {clamp,wrap,angle,elevation,ramps,rampGrade,rampLevel,mapDistrict,street,eventById} from './atlas.js'
 import {insideSolid,solidsAt} from './blocks.js'
 
@@ -145,7 +145,7 @@ function groundLoad(p,r,ground){
   // The wing limits high-speed flight on rolling streets. It has no
   // authority over deliberate jumps, roof edges or long-jump records.
   const g=gravity+(p.adrenaline ? .00043 : .00028)*v*v
-  if(v>14&&r.normalAccel<-g)r.launch=g
+  if(v>14&&r.normalAccel<-g*.985)r.launch=g
 }
 
 function motion(game,dt,command,ground){
@@ -188,6 +188,7 @@ function flight(game,dt,prior,next){
     p.launch=prior.ramp?.name||(crest?'Crest':'Drop')
     p.flight=0
     p.airPitch=p.grade
+    liftOff(p)
     // Roof transfers have short landing zones. The active wing produces
     // speed-squared downforce on these ramps. The open jump keeps full range.
     const assisted=prior.ramp?.name
@@ -200,7 +201,7 @@ function flight(game,dt,prior,next){
     const g=gravity+p.downforce
     p.altitude+=dt*(p.airV-.5*g*dt)
     p.airV-=g*dt
-    p.airPitch=follow(p.airPitch,clamp(Math.atan2(p.airV,Math.max(8,Math.hypot(p.mx,p.mz)))*.65,-.42,.41),4.3,dt)
+    airborneRotation(p,dt,Math.hypot(p.mx,p.mz))
     p.grade=follow(p.grade,p.airPitch,5.6,dt)
     if(p.altitude<=next.y&&next.y<=oldY+.34){
       const impact=Math.max(0,next.gx*p.mx+next.gz*p.mz-p.airV)
@@ -218,6 +219,7 @@ function flight(game,dt,prior,next){
       p.mz-=next.gz*impulse
       const grade=Math.atan(next.gx*Math.sin(p.azimuth)-next.gz*Math.cos(p.azimuth))
       const loss=touchdown(p,shock,p.airPitch-grade)
+      p.rollRate+=clamp((p.bank-Math.atan(next.gx*Math.cos(p.azimuth)+next.gz*Math.sin(p.azimuth)))*shock*.38,-.55,.55)
       p.mx*=1-loss
       p.mz*=1-loss
     }

@@ -990,7 +990,8 @@ function finish(){
   const p=race.player
   persist()
   clearRun()
-  const standings=race.finish()
+  const run=race,timer={time:run.time}
+  const standings=run.standings()
   const rank=standings.indexOf(p)
   const crash={rail:'Guardrail',rival:'Rival contact',traffic:'Traffic contact'}[p.cause]
   text(el('scorecard'),p.passes+' passes  ·  '+p.closePasses+' close  ·  '+p.landings+' jumps')
@@ -1009,6 +1010,23 @@ function finish(){
   el('standings').replaceChildren(...rows)
   radio.crash()
   screenChange('results')
+  if(run.bots.some(bot=>bot.alive)){
+    text(el('resultsTitle'),'Finishing…')
+    const settle=()=>{
+      if(run!==race||phase!=='results')return
+      if(!run.settleSlice(timer))return requestAnimationFrame(settle)
+      const board=run.standings()
+      text(el('resultsTitle'),board[0]===p?'Victory':!run.mixed&&p.s>recordAtStart?'New best':'Run over')
+      board.forEach((car,i)=>{
+        const row=rows[standings.indexOf(car)]
+        row.firstChild.nodeValue='0'+(i+1)+'   '+car.name
+        text(row.querySelector('b'),distance(car.s))
+        text(row.querySelector('em'),{rail:'Guardrail',rival:'Rival',traffic:'Traffic'}[car.cause])
+        el('standings').append(row)
+      })
+    }
+    requestAnimationFrame(settle)
+  }
 }
 function camera(selection){
   input.changeView()

@@ -101,7 +101,7 @@ In Sport and Pro, drag diagonally for progressive throttle or braking while stee
 
 In **Garage**, hold the rev button or **W** to hear the selected car in neutral. Tap for a quick throttle blip. Release at high RPM to hear the exhaust on overrun. Reduced motion keeps the car still and suppresses the flash. This preview uses the Engine volume slider.
 
-In Sport and Pro, use the throttle to unload the suspension over a crest. The car keeps its heading momentum in flight. Straighten the wheels before touchdown to limit scrub. For a sequence of natural jumps in **Chertogi Goroda**, drive north along the first avenue east or west of Helios Plaza. Adrenaline uses the same road contact and landing system.
+In Sport and Pro, use the throttle to unload the suspension over a crest. The car keeps its heading and pitch momentum in flight. A little throttle raises the nose and braking tips it down. Landing across the slope loads one side first. Straighten the wheels before touchdown to limit scrub. For a sequence of natural jumps in **Chertogi Goroda**, drive north along the first avenue east or west of Helios Plaza. Adrenaline uses the same road contact and landing system.
 
 Open **Garage → Specs** for measured straight-line figures. Tap a value for its test conditions. **Tuning** saves Street, Drift, Grip, Highway or custom settings independently for each car. Performance changes apply to solo Sport and Pro. See [physics](docs/PHYSICS.md) and [vehicle profiles](docs/VEHICLE-PROFILES.md) for the equations, trade-offs and reproduction steps.
 
@@ -141,7 +141,7 @@ The [city map](docs/CITY.md) includes a southbound **Sunrise jump** at Helios Pl
 
 ![The eight-lane Free Roam route](docs/arcade.webp)
 
-**Race** pits you against three bots. Cruise is automatic. Pass again within nine seconds to build **Flow**. Passes restore 6% nitro, or 22% for a close call. Hit a ramp or a moving carrier to clear traffic. The longest distance wins. Outlast all rivals and keep chasing your personal best.
+**Race** pits you against three bots. They check the mirror, anticipate cut-ins and make room for a faster pass. A side scrape costs speed. A square rear-end collision can end your run. Cruise is automatic. Pass again within nine seconds to build **Flow**. Passes restore 6% nitro, or 22% for a close call. Hit a ramp or a moving carrier to clear traffic. The longest distance wins. Outlast all rivals and keep chasing your personal best.
 
 The cockpit wheel and the visible front wheels share a damped steering animation. During countersteer the animation follows the slide and the inside wheel turns more sharply. **Low motion** removes the extra visual travel.
 

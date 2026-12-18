@@ -3,7 +3,7 @@ import { travelLimit } from './physics/version.js'
 import { stepWeather } from './conditions.js'
 import { driveArcade } from './physics/session.js'
 import {resetContact} from './physics/vehicle.js'
-import {gravity as roadGravity,touchdown} from './physics/suspension.js'
+import {gravity as roadGravity,touchdown,liftOff,airborneRotation} from './physics/suspension.js'
 import { settleImpact, trafficOverlap } from './physics/collision.js'
 import { arcadeHeight,gravity,belowDeck } from './arcade-track.js'
 
@@ -127,11 +127,12 @@ function jump(p,dt,ramps,slope,start){
     // descending ribbon before a fast downhill jump loses sight of traffic.
     const heightLoad=Math.max(0,p.airY-3)
     const base=modern&&p.dynamics.flightGravity||gravity
-    const pull=base+heightLoad*(7+Math.max(0,p.airV-slope*p.v)*1.45)
+    const pull=modern?base:base+heightLoad*(7+Math.max(0,p.airV-slope*p.v)*1.45)
     p.altitude+=(p.airV-.5*pull*dt)*dt
     p.airV-=pull*dt
     p.airY=Math.max(0,p.altitude-ground)
-    p.airPitch=damp(p.airPitch,clamp(Math.atan2(p.airV,p.v)-Math.atan(slope),-.21,.19),6,dt)
+    if(modern)airborneRotation(p,dt,p.v,Math.atan(slope))
+    else p.airPitch=damp(p.airPitch,clamp(Math.atan2(p.airV,p.v)-Math.atan(slope),-.21,.19),6,dt)
     // A natural crest can put a car in flight just before a ramp.
     // Reconnect the tyres to the actual deck when descending onto it.
     for(const ramp of ramps){
@@ -147,6 +148,7 @@ function jump(p,dt,ramps,slope,start){
         p.airborne=true
         p.altitude=ground+p.airY
         p.airV=slope*p.v+Math.min(11.9,p.v*.24)
+        if(modern)liftOff(p,Math.atan(slope))
       }
       return
     }
@@ -192,7 +194,10 @@ function jump(p,dt,ramps,slope,start){
     p.airV=slope*p.v+(modern?clamp(p.dynamics.heaveRate,.12,.58):.64)
     p.airborne=true
   }
-  if(p.airborne){p.altitude=ground+p.airY;p.flight=0}
+  if(p.airborne){
+    p.altitude=ground+p.airY;p.flight=0
+    if(modern)liftOff(p,Math.atan(slope))
+  }
 }
 
 // Cars in a lane form one ordered stream. Five permanent slots per lane
@@ -207,6 +212,20 @@ function recycle(car,s,seed){
   car.passed=false
   car.closest=20
   car.over=false
+}
+
+// A driver seeing a fast car in the mirror leaves the passing side
+// clear. The offset stays inside its lane and fades after the pass.
+function courtesy(x,s,v,other){
+  if(!other||other.airY>1.3)return 0
+  const gap=s-other.s,closing=other.v-v
+  if(gap< -5||gap>44||closing<3)return 0
+  const dx=x-other.x
+  if(Math.abs(dx)>3.25)return 0
+  const toward=(other.vx||0)*clamp(gap/closing,0,.44)
+  const t=clamp((44-gap)/31,0,1)*clamp((gap+5)/9,0,1)
+  const sign=Math.abs(dx)<.32?Math.sign(x):Math.sign(dx)
+  return sign*.55*t*t*(3-2*t)*clamp((closing-3)/12,0,1)*clamp((3.25-Math.abs(dx-toward))*.91,0,1)
 }
 
 function moveTraffic(race,dt){
@@ -242,8 +261,17 @@ function moveTraffic(race,dt){
       c.passed=true
       continue
     }
+    if(Math.abs(d)<47){
+      const centre=lanes[c.lane]
+      const path=centre+courtesy(centre,c.s,c.v,p)
+      c.x+=clamp(path-c.x,-1.85*dt,1.85*dt)
+      if(d<0&&-d<35&&p.airY<1.38&&Math.abs(c.x-p.x-(p.vx||0)*.32)<width&&-d<gap){
+        gap=-d
+        nearest=p.v
+      }
+    }
     const target=clamp(nearest+(gap-7)*.64,0,c.speed)
-    c.brake=target<c.v-.9?1:0
+    c.brake=target<c.v-.9||gap<9&&nearest<2?1:0
     c.v+=clamp(target-c.v,-10*dt,4*dt)
     c.v=Math.min(c.v,Math.max(0,nearest+(gap-6)/dt))
     c.s+=c.v*dt
@@ -383,6 +411,11 @@ function sharedTraffic(race){
       const u=a?diversion(a,c.s):0,v=b?diversion(b,c.s):0
       c.x=c.centre+(group?crewLane(lane,c.s,slow):paired?both*Math.max(u,v):(local*u+other*v)/Math.max(1,u+v))
       c.brake=0
+      if(!group&&!a&&!b){
+        const left=race.match?.localAway?0:courtesy(c.centre,c.s,c.v,p)
+        const right=race.match?.away?0:courtesy(c.centre,c.s,c.v,remote)
+        c.x+=clamp(left+right,-.55,.55)
+      }else if((u||v)&&Math.abs(c.x-c.centre)>.2)c.brake=.58
       poseTraffic(c,ramps)
       // Cars coming from behind yield until clear. A phone can briefly
       // disagree on a lane change without charging another crash on restart.

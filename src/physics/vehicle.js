@@ -48,6 +48,7 @@ export function initVehicle(p,modern=true) {
 // states as a new launch. A normal spin or a pause keeps tyre memory.
 export function resetContact(d){
   d.deflection=d.heaveRate=d.touchSpeed=d.airTime=d.flightGravity=0
+  d.flightAngle=d.flightRate=d.bankRate=0
   d.frontFlex=d.rearFlex=d.frontSlide=d.rearSlide=d.support=0
 }
 

@@ -1,7 +1,7 @@
 import {conditionKey} from '../conditions.js'
 import { arcadeHeight } from '../arcade-track.js'
 import { initVehicle, stepVehicle } from './vehicle.js'
-import {gravity,touchdown} from './suspension.js'
+import {gravity,touchdown,liftOff,airborneRotation} from './suspension.js'
 import { getSetup, validateTuning } from './profiles.js'
 import { createJudge } from './drift-score.js'
 import { firstRuleset, previousRuleset, presetName, ruleset, rulesetFor } from './version.js'
@@ -144,12 +144,12 @@ function passCrest(p,course,from,road,dt){
   if(!p.airborne&&p.v>19&&road.vertical*p.v*p.v<-1.08*gravity&&p.dynamics.support<.3){
     p.airborne=true
     p.airV=p.v*road.slope+Math.min(.37,Math.max(0,p.dynamics.heaveRate))
+    liftOff(p,Math.atan(road.slope))
   }
   if(p.airborne){
     p.airY+=course.height(from)-course.height(p.s)+(p.airV-.5*gravity*dt)*dt
     p.airV-=gravity*dt
-    const attitude=Math.atan2(p.airV,Math.max(p.v,5))-Math.atan(grade)
-    p.airPitch+=(attitude-p.airPitch)*(1-Math.exp(-7*dt))
+    airborneRotation(p,dt,p.v,Math.atan(grade))
     if(p.airY<=0){
       const relative=grade*p.v-p.airV
       if(p.dynamics.airTime>.09)p.landings++

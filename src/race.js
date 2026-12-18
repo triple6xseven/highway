@@ -1,6 +1,6 @@
 import {familyOf} from './collection.js'
 import { stepVehicle } from './physics/vehicle.js'
-import { touchdown } from './physics/suspension.js'
+import { touchdown,liftOff,airborneRotation } from './physics/suspension.js'
 import { settleImpact,trafficOverlap } from './physics/collision.js'
 
 // All distances are road-relative metres, all velocities metres per second.
@@ -18,6 +18,7 @@ const setups = [
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x))
 const follow = (x, target, rate, dt) => x + (target - x) * (1 - Math.exp(-rate * dt))
 const idle = { steer: 0, boost: false, brake: false, nitro: false }
+const alive=car=>car.alive
 const minSpeed = 26.5
 const maxSpeed = 82
 const gravity = 22.5
@@ -261,6 +262,7 @@ function rampContact(car, ramp, dt, previousY) {
   car.flight = 0
   car.launchPitch = car.airPitch
   car.airV = 10.1 + (car.v - minSpeed) * .032
+  if(car.dynamics?.deflection!=null)liftOff(car)
 }
 
 function jump(car, ramps, trucks, dt) {
@@ -268,7 +270,8 @@ function jump(car, ramps, trucks, dt) {
     car.flight += dt
     car.airY += (car.airV - .5 * gravity * dt) * dt
     car.airV -= gravity * dt
-    car.airPitch = car.launchPitch + .044 * Math.sin(car.flight * 4.7) - car.flight * .155
+    if(car.dynamics?.deflection!=null)airborneRotation(car,dt,car.v)
+    else car.airPitch = car.launchPitch + .044 * Math.sin(car.flight * 4.7) - car.flight * .155
     if (car.airY <= 0) {
       if(car.dynamics?.deflection!=null){
         const loss=touchdown(car,-car.airV,car.airPitch)
@@ -292,7 +295,29 @@ function jump(car, ramps, trucks, dt) {
     car.flight = car.airV = 0
     car.airY = previousY
     car.launchPitch = car.airPitch
+    if(car.dynamics?.deflection!=null)liftOff(car)
   }
+}
+
+// Predict both lanes during a cut-in. Keep looking at the actual car
+// when a rival has already committed to changing lanes.
+function evade(bot,player){
+  if(!player.alive||Math.abs(player.airY-bot.airY)>1.16)return 0
+  const gap=player.s-bot.s
+  if(gap>65||gap< -15)return 0
+  const closing=bot.v-player.v
+  const horizon=clamp(gap/(Math.abs(closing)+2),.12,.53)
+  const dx=bot.x-player.x
+  const cross=dx+(bot.vx-player.vx)*horizon
+  if(Math.abs(dx)>2.35&&Math.abs(cross)>2.38&&dx*cross>0)return 0
+  if(gap>0&&gap<5.7+Math.max(0,closing)*.52+Math.max(0,closing)**2/29&&closing>-.5){
+    bot.input.brake=true
+    bot.input.nitro=bot.input.boost=false
+  }
+  if(Math.abs(gap)>7.8||Math.abs(dx)<.1||Math.abs(dx)>3.65)return 0
+  const sign=Math.sign(dx)
+  if(sign*bot.x>5.85)return 0
+  return sign*clamp((3.45-Math.abs(dx))*.44,0,.72)
 }
 
 function chooseLane(bot, road, racers, seed) {
@@ -310,7 +335,14 @@ function chooseLane(bot, road, racers, seed) {
   const fatigue = Math.max(0, (bot.s - 550) / 4850)
   const risk = fatigue * (fatigue + 0.26)
   if (risk >= 1) return
-  let blocked = false
+  const hero=racers[0]
+  const projected=hero.x+clamp(.48*hero.vx,-3.6,3.6)
+  // A fast approach in the mirror prompts a move into a clear lane.
+  // Never start a lane change across a driver already alongside.
+  const behind=bot.s-hero.s
+  const yielding=hero.alive&&behind>7&&behind<Math.max(12,(hero.v-bot.v)*1.8+6)&&
+    hero.v>bot.v+5&&Math.abs(projected-x)<2.05
+  let blocked = hero.alive&&gap>0&&gap<10+Math.max(0,bot.v-hero.v)*1.65&&Math.abs(projected-x)<2.3
   for (const car of road) {
     const gap = car.s - bot.s
     if (car.x !== x || gap < 0 || gap > closing * 1.74 + 8) continue
@@ -323,7 +355,7 @@ function chooseLane(bot, road, racers, seed) {
     const gap = other.s - bot.s
     if (gap > 0 && gap < 9 + Math.max(0, bot.v - other.v) * 2) blocked = true
   }
-  if (!blocked) return
+  if (!blocked&&!yielding) return
 
   // Prefer a short lane change. Check the gaps across the entire manoeuvre,
   // including cars approaching from behind and other rivals' destinations.
@@ -333,6 +365,7 @@ function chooseLane(bot, road, racers, seed) {
     if (lane === bot.lane) continue
     const to = lanes[lane]
     let score = Math.abs(to - bot.x)
+    if(hero.alive&&Math.abs(gap)<22&&Math.abs(projected-to)<2.55)continue
     for (const car of road) {
       if ((car.x - to) * (car.x - bot.x) > 0) continue
       const gap = car.s - bot.s
@@ -352,7 +385,8 @@ function chooseLane(bot, road, racers, seed) {
       destination = lane
     }
   }
-  bot.input.brake = destination === bot.lane
+  bot.input.brake = blocked&&destination === bot.lane
+  if(yielding||bot.input.brake)bot.input.boost=false
   bot.input.nitro = false
   bot.lane = destination
 }
@@ -460,9 +494,10 @@ export class Race {
         car.think -= dt
         if (car.think <= 0) {
           chooseLane(car, road.cars, this.racers, this.seed ^ (i * 9037))
-          car.think = 0.1 + i * 0.013
+          car.think = Math.abs(car.s-this.player.s)<36?.065+i*.009:.118+i*.013
         }
-        car.input.steer = clamp((lanes[car.lane] - car.x - 0.29 * car.vx) * 0.49, -1, 1)
+        const room=evade(car,this.player)
+        car.input.steer = clamp((lanes[car.lane] - car.x - 0.29 * car.vx) * 0.49+room, -1, 1)
       }
       if(!i&&this.handling)stepVehicle(car,dt,input,this.setup,this.surface)
       else drive(car, dt, i ? car.input : input)
@@ -491,6 +526,20 @@ export class Race {
         if (!a.alive || !b.alive || Math.abs(a.airY - b.airY) > 1.16 || !touches(a, b)) continue
         // Rivals cannot eliminate the player by coming up behind or cutting
         // across a blind spot. A direct rear-end hit still counts.
+        const separation=b.x-a.x
+        const closing=(a.vx-b.vx)*Math.sign(separation)
+        if(Math.abs(separation)>1.2&&Math.abs(b.s-a.s)<3.15&&closing<8){
+          // A door scrape leaves both cars running. Push the lighter bot
+          // farther aside and make it reconsider its passing line.
+          const side=Math.sign(separation),loss=clamp(closing*.55,0,4)
+          b.x+=side*.055
+          b.vx+=loss*side
+          b.v=Math.max(minSpeed,b.v-loss*.49)
+          b.think=0
+          a.vx-=loss*side*.42
+          a.rollRate-=loss*side*.025
+          continue
+        }
         const rearEnd = b.s - a.s > 3.3 && a.v > b.v + 1 && Math.abs(b.vx) < 1.2
         crash(i === 0 ? (rearEnd ? a : b) : (a.s < b.s ? a : b), 'rival')
       }
@@ -499,6 +548,19 @@ export class Race {
 
   standings() {
     return this.racers.slice().sort((a, b) => b.s - a.s)
+  }
+
+  settleSlice(timer,budget=2){
+    // Yield to painting and audio between small groups of deterministic
+    // ticks. The race clock and player remain frozen on the crash frame.
+    const until=performance.now()+budget
+    do{
+      for(let n=0;n<40;n++){
+        if(!this.bots.some(alive))return true
+        this.advance(1/120,idle,timer.time+=1/120)
+      }
+    }while(performance.now()<until)
+    return false
   }
 
   finish() {

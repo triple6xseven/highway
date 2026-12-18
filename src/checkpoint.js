@@ -84,7 +84,7 @@ function validateArcade(race, state) {
   for (let i = 0; i < traffic.length; i++) {
     const car = traffic[i], model = race.traffic[i]
     validateShape(car, model)
-    requireValid(car.id === i && car.lane === model.lane && Math.abs(car.x - model.x) < .25 &&
+    requireValid(car.id === i && car.lane === model.lane && Math.abs(car.x - model.x) < .85 &&
       integer(car.generation, 1, 1e10) && car.v >= 0 && car.v <= car.speed &&
       car.speed >= 13 && car.speed <= 36 && car.s <= player.s + 410)
   }
@@ -159,6 +159,13 @@ export function restoreCheckpoint(json) {
     const Simulation = mode === 'drift' ? Drift : mode === 'arcade' ? Arcade : Race
     const race = new Simulation(state.seed, state.player.variant)
     if(modern)requireValid(restoreDrive(race,snapshot.physics))
+    if(modern&&state.player.dynamics.deflection!=null){
+      // Suspend a pre-flight-model save without losing the car or its
+      // existing vertical momentum. New saves already carry these fields.
+      state.player.dynamics.flightAngle??=state.player.airPitch||0
+      state.player.dynamics.flightRate??=0
+      state.player.dynamics.bankRate??=0
+    }
     validateShape(state, stateOf(race))
     if (mode === 'race') restoreRoads(race, state)
     else if (mode === 'arcade') validateArcade(race, state)

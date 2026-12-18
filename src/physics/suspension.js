@@ -22,6 +22,31 @@ function heave(d,setup,dt,accel,free){
   return force
 }
 
+// In flight the nose has its own angular momentum. The body pitches
+// slowly into the slipstream. Wheel torque can trim a jump, but cannot
+// steer the centre of mass or reduce gravity. Road-relative views subtract
+// the grade underneath the car only after integrating world pitch.
+export function liftOff(p,grade=0){
+  const d=p.dynamics
+  d.flightAngle=p.airPitch+grade
+  d.flightRate=clamp(p.pitchRate*.64+d.heaveRate*.058,-.52,.52)
+  d.bankRate=clamp(p.rollRate*.55,-.33,.33)
+}
+export function airborneRotation(p,dt,speed,grade=0){
+  const d=p.dynamics
+  const path=Math.atan2(p.airV,Math.max(9,speed))
+  const flow=clamp(speed*.022,.25,1.9)
+  const trim=(p.boost||0)*.075-p.brake*.29-(p.handbrake||0)*.13
+  const moment=flow*(1.9*(clamp(path,-.53,.53)-d.flightAngle)-1.12*d.flightRate)
+  d.flightRate+=dt*(moment+trim-.095)
+  d.flightAngle=clamp(d.flightAngle+dt*d.flightRate,-.56,.54)
+  p.airPitch=d.flightAngle-grade
+  if(p.bank!=null){
+    d.bankRate+=dt*(-.85*p.bank-1.42*d.bankRate)
+    p.bank=clamp(p.bank+d.bankRate*dt,-.34,.34)
+  }
+}
+
 // Touchdown velocity is relative to the arriving road. Long jumps on a
 // descending road can be kinder than a short jump onto a rising surface.
 export function touchdown(p,closing,pitchError){
@@ -29,7 +54,8 @@ export function touchdown(p,closing,pitchError){
   const shock=clamp(closing,0,32)
   d.preLanding=d.touchSpeed=shock
   const kick=Math.min(1,shock/8)
-  p.pitchRate+=clamp(pitchError*3.1,-.98,.98)*kick
+  p.pitchRate+=clamp(pitchError*3.1+(d.flightRate||0)*.6,-.98,.98)*kick
+  p.rollRate+=clamp(d.bankRate||0,-.28,.28)*kick
   p.rollRate+=clamp(shock*.052*Math.sin(p.slip||0),-.76,.76)
   // Soft compression absorbs most vertical energy. Lateral scrub scales
   // with the difference between the tyre plane and the travel direction.
