@@ -249,7 +249,39 @@ const meet=installMeet({
     else if(type==='horn')radio.horn()
   }
 })
-el('driveHorn').onclick=()=>{if(playing()&&!countdown)el('meetHorn').click()}
+// A secondary finger need not produce a compatibility click on iOS.
+// Trigger on contact, keep pointer ownership independent of pedals, and
+// reserve zero-detail clicks for keys, accessibility and gamepad actions.
+function rideButton(id,start,release=()=>{}){
+  const button=el(id)
+  let finger=null
+  function cancel(e){
+    if(finger===null||e?.pointerId!==undefined&&e.pointerId!==finger)return
+    finger=null
+    button.classList.remove('active')
+    release()
+  }
+  button.onpointerdown=e=>{
+    if(!playing()||e.button!==0||touchLayout.editing||finger!==null)return
+    e.preventDefault()
+    e.stopPropagation()
+    finger=e.pointerId
+    try{button.setPointerCapture(finger)}catch{}
+    button.classList.add('active')
+    start()
+  }
+  button.onclick=e=>{
+    if(e.detail||!playing()||touchLayout.editing)return
+    start()
+    release()
+  }
+  for(const name of ['pointerup','pointercancel'])window.addEventListener(name,cancel,true)
+  button.onlostpointercapture=cancel
+  window.addEventListener('blur',()=>cancel())
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel()})
+  return cancel
+}
+const clearHorn=rideButton('driveHorn',()=>{if(!countdown)el('meetHorn').click()})
 const room=online(saved,{
   ghost,friends,crewProfile:openCrew,warmCity:ms=>world.warmCity(ms),networkChanged:()=>presence.networkChanged(),activeRace:()=>race,arrived,horn:level=>radio.horn(level),
   onPhysics:applyPhysics,recordChange:(i,d)=>standings.refresh(i,d),
@@ -306,7 +338,7 @@ const room=online(saved,{
   pause,unlock(){radio.unlock();restoreMotion()},available:()=>!!world&&!lost&&!document.hidden,notify
 })
 ghost.install()
-function parkCity(){input.clear();setRear(false);showAssist(false)}
+function parkCity(){clearHorn();clearRewind();input.clear();setRear(false);showAssist(false)}
 function openCrew(){
   if(playing()&&race.city&&race.match?.drivers?.length&&!cityMap.visible&&!meet.studio&&!replay.active)lobbyProfile.show()
 }
@@ -393,7 +425,16 @@ const rewindTag=document.createElement('div')
 rewindTag.id='rewindTag'
 rewindTag.hidden=true
 el('hud').append(rewindTag)
-let rewindKey=false,rewindTap=false,rewindConsumed=false
+let rewindKey=false,rewindTap=false,rewindConsumed=false,rewindFinger=false
+const clearRewind=rideButton('driveRewind',()=>{rewindFinger=rewindTap=true},()=>{rewindFinger=false})
+const rewindButton=el('driveRewind')
+function showRewind(){
+  const hide=!allowsRewind(race)||!!(countdown||race.match?.battle?.running||meet.studio)
+  if(hide!==rewindButton.hidden){
+    if(hide)clearRewind()
+    rewindButton.hidden=hide
+  }
+}
 function allowedRecovery(g){
   return (allowsRewind(g)||g.course&&passEnabled(g))&&!rewind.active&&!g.player.airborne
 }
@@ -427,7 +468,7 @@ function finishRewind(){
   dirtyFrame=true
 }
 function scrub(dt){
-  const down=rewindKey||!!drivingPad()?.buttons[10]?.pressed||rewindTap
+  const down=rewindKey||rewindFinger||!!drivingPad()?.buttons[10]?.pressed||rewindTap
   rewindTap=false
   if(!down)rewindConsumed=false
   const allowed=down&&!race.match?.battle?.running&&!rewindConsumed&&!cityMap.visible&&!standings.visible&&!lobbyProfile.visible&&!meet.studio&&!countdown
@@ -708,6 +749,7 @@ function sync(){
   }
   const test=race.city&&race.player.prototype
   hangar.sync(test)
+  showRewind()
   if(test){
     text(el('restart'),'Restart test ride')
     text(el('objective'),rideNames[test]+' · Open the city map and choose Hangar to switch rides or return to your car.')
@@ -728,6 +770,8 @@ function sync(){
 }
 function screenChange(next){
   touchLayout.cancel()
+  clearHorn()
+  clearRewind()
   rewindKey=rewindTap=rewindConsumed=false
   if(rewind.active)finishRewind()
   radio.listen(false)
@@ -1679,6 +1723,7 @@ function hud(){
   pcHud(race,slide,wide,assisted,accent,saved.smooth)
   standings.render(race)
   meet.update(race,wide&&!race.trial&&!countdown)
+  showRewind()
   if(race.lesson)academy.render(race,control()==='thumb'&&saved.analog.driftPull)
   if(!race.city)roster(race,true,wide,slide)
   if(match?.arcade){

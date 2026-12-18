@@ -1,13 +1,22 @@
-#hud #driveHorn{
+#hud :is(#driveHorn,#driveRewind){
   position:absolute;z-index:5;pointer-events:auto;left:var(--l);top:calc(51% - 23px);
   width:52px;height:46px;padding:8px 11px;touch-action:none;
   color:#affff6;border:1px solid #6cfee799;border-radius:12px 17px 12px 17px;
   background:linear-gradient(145deg,#17263cc9,#190e31be);box-shadow:inset 0 1px #deffff28,0 4px 10px #06031c40
 }
+#hud #driveRewind{
+  top:calc(51% - 77px);color:#e0c6ff;border-color:#dfa1ff88;
+  background:linear-gradient(148deg,#3b2268dc,#1a1235bf)
+}
+#hud #driveRewind svg{width:26px;height:24px;fill:currentColor}
+#hud #driveRewind:not(.placed):is(:active,.active),#hud.rewinding #driveRewind{
+  color:#231246;background:#cda8ff;box-shadow:0 0 11px #a062e288;transform:none
+}
+#hud #driveHorn.active{color:#1b1131;background:var(--mint);transform:none}
 #driveHorn svg{width:28px;height:26px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #hud #driveHorn:active{color:#1b1131;background:var(--mint)}
 .desktop #hud:not(.touchPreview) #driveHorn{display:none}
-#hud.leftHanded #driveHorn:not(.placed){left:auto;right:var(--r)}
+#hud.leftHanded :is(#driveHorn,#driveRewind):not(.placed){left:auto;right:var(--r)}
 #streetDuel{
   position:absolute;top:var(--t);left:50%;transform:translateX(-50%);z-index:6;
   display:flex;align-items:center;gap:8px;max-width:42vw;

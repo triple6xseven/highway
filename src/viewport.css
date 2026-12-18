@@ -5,8 +5,8 @@ html, body, #veil, #workshop { touch-action:pan-y }
 /* Keep editable overlays native, even when they are open during a ride.
    The pedal has no selectable text run under the iOS touch magnifier. */
 #gas::after { content:"Gas" }
-#hud :is(#arrows,#pedals,#nitro,#autoDrive,#handbrake),
-#hud :is(#arrows,#pedals,#nitro,#autoDrive,#handbrake) * {
+#hud :is(#arrows,#pedals,#nitro,#autoDrive,#handbrake,#driveHorn,#driveRewind),
+#hud :is(#arrows,#pedals,#nitro,#autoDrive,#handbrake,#driveHorn,#driveRewind) * {
   touch-action:none!important;
   -webkit-touch-callout:none!important;
   -webkit-user-select:none!important;
@@ -14,7 +14,7 @@ html, body, #veil, #workshop { touch-action:pan-y }
   -webkit-user-drag:none;
   -webkit-tap-highlight-color:transparent;
 }
-#hud :is(#arrows button,#pedals button,#nitro,#autoDrive,#handbrake) > * {pointer-events:none}
+#hud :is(#arrows button,#pedals button,#nitro,#autoDrive,#handbrake,#driveHorn,#driveRewind) > * {pointer-events:none}
 #hud #pedals button:active, #hud #pedals button.active {transform:none}
 #menu, #menu *, #garage .garageHeading, .panel input[type=range] { touch-action:none }
 

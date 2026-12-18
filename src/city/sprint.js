@@ -80,9 +80,12 @@ export class StreetDuel {
     this.sound?.(1/(1+.049*r))
   }
   honk(g,now=performance.now()){
-    if(this.m.finished||this.m.localAway||now-this.toneAt<windowMs)return
-    this.toneAt=now
+    if(this.m.finished||this.m.localAway)return
+    if(now-(this.localToneAt??-Infinity)<335)return
+    this.localToneAt=now
     this.sound?.(1)
+    if(now-this.toneAt<windowMs)return
+    this.toneAt=now
     if(this.m.host)this.signal(g,0,this.incoming?this.current.key:0,now)
     else this.m.send(this.packet('honk',{seq:++this.sequence,key:this.incoming?this.current.key:0}))
   }

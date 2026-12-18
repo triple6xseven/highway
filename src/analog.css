@@ -142,13 +142,13 @@
 #wheelMeter::after{content:'';display:block;margin-top:3px;height:3px;background:currentColor;transform:scaleX(var(--load));transform-origin:left}
 #arrangeTouch{width:100%;margin:7px 0}
 #touchBounds{position:absolute;inset:var(--t) var(--r) var(--b) var(--l);pointer-events:none;visibility:hidden}
-#hud .placed,#hud[data-control][data-rim-side] :is(#nitro,#handbrake,#gas,#brake,#left,#right,#thumbGuide,#autoDrive,#driveHorn,#radioGesture).placed{
+#hud .placed,#hud[data-control][data-rim-side] :is(#nitro,#handbrake,#gas,#brake,#left,#right,#thumbGuide,#autoDrive,#driveHorn,#driveRewind,#radioGesture).placed{
   position:fixed!important;left:var(--control-x)!important;top:var(--control-y)!important;
   right:auto!important;bottom:auto!important;transition:none!important
 }
 #hud :is(#thumbGuide,#radioGesture).placed{transform:none!important}
 #hud.editing{z-index:80;background:#080825aa}
-#hud.editing>:not(:is(#thumbGuide,#pedals,#arrows,#nitro,#handbrake,#autoDrive,#touchBounds,#driveHorn,#radioGesture,#speed,.tools,.stats,#cityStop,#ridePing,#cityRadar,#spotHint,#warp,#relic,#quickChat,#rideSocial)){display:none!important}
+#hud.editing>:not(:is(#thumbGuide,#pedals,#arrows,#nitro,#handbrake,#autoDrive,#touchBounds,#driveHorn,#driveRewind,#radioGesture,#speed,.tools,.stats,#cityStop,#ridePing,#cityRadar,#spotHint,#warp,#relic,#quickChat,#rideSocial)){display:none!important}
 #hud.editing :is(button,#thumbGuide){pointer-events:auto;cursor:grab;outline:1px dashed #7ffff0;touch-action:none}
 #hud.editing #thumbGuide{visibility:visible}
 #hud.editing .moving{z-index:83;cursor:grabbing}

@@ -111,7 +111,7 @@ export function installMeet({saved,notify,clear,signal}){
   }
   let lastHorn=-Infinity
   get('meetHorn').onclick=()=>{
-    if(performance.now()-lastHorn<1000)return
+    if(performance.now()-lastHorn<335)return
     lastHorn=performance.now()
     signal('horn')
   }

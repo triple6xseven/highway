@@ -41,7 +41,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   let drag=null, target=null, filteredTouch=0
   // Cancel native press-and-hold actions on drive surfaces only. Text
   // inputs, chat, menu buttons, the map and photo sharing stay native.
-  const surfaces='#arrows,#pedals,#nitro,#autoDrive,#handbrake'
+  const surfaces='#arrows,#pedals,#nitro,#autoDrive,#handbrake,#driveHorn,#driveRewind'
   function driveContact(e){
     return playing()&&(e.target===hud||e.target.closest?.(surfaces))
   }
@@ -76,7 +76,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   }
   hud.addEventListener('pointerdown',e=>{
     const mouse=e.pointerType==='mouse'&&e.target===hud
-    if(!playing()||e.button!==0&&!(mouse&&e.button===2)||e.target.closest('.tools, #roster, #radioPicker, #quickChat, #quickPhrases, #driveHorn, #streetDuel'))return
+    if(!playing()||e.button!==0&&!(mouse&&e.button===2)||e.target.closest('.tools, #roster, #radioPicker, #quickChat, #quickPhrases, #driveHorn, #driveRewind, #streetDuel'))return
     // The projected rim always wins over a glance, including at the top
     // of the wheel on a landscape phone or a zoomed cockpit.
     if(e.button===0&&!drag&&!e.target.closest('button')&&wheel?.begin(e.pointerId,e.clientX,e.clientY,saved.analog,drift())){

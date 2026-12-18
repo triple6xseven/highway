@@ -9,14 +9,14 @@ const landscape={
 export function installLayout(saved,save){
   const get=id=>document.getElementById(id)
   const hud=get('hud'),veil=get('veil'),pad=get('thumbGuide')
-  const ids=['thumbGuide','left','right','gas','brake','nitro','handbrake','autoDrive','driveHorn','radioGesture']
+  const ids=['thumbGuide','left','right','gas','brake','nitro','handbrake','autoDrive','driveHorn','driveRewind','radioGesture']
   const touch=ids.map(get)
   const desktopNames={
-    relic:'Instruments',tune:'Music',radioGesture:'Station dial',recoverCity:'Recover car',
+    driveRewind:'Rewind',relic:'Instruments',tune:'Music',radioGesture:'Station dial',recoverCity:'Recover car',
     rear:'Rear view',switchView:'Camera',pause:'Pause',cityStop:'Map / Distance',
     cityRadar:'Radar',rideSocial:'Connection',quickChat:'Quick chat'
   }
-  const touchNames={driveHorn:'Horn',thumbGuide:'Thumb',left:'Left',right:'Right',gas:'Gas',brake:'Brake',nitro:'Nitro',handbrake:'E-brake',autoDrive:'Gas lock',radioGesture:'Station dial'}
+  const touchNames={driveRewind:'Rewind',driveHorn:'Horn',thumbGuide:'Thumb',left:'Left',right:'Right',gas:'Gas',brake:'Brake',nitro:'Nitro',handbrake:'E-brake',autoDrive:'Gas lock',radioGesture:'Station dial'}
   const desktopMode=()=>document.documentElement.classList.contains('desktop')
   let controls=touch,editingPC=false,selected=null,previousTime=0,stick=null
   const mobileButton=get('editMobileLayout')
@@ -258,6 +258,8 @@ export function installLayout(saved,save){
     guide.textContent=document.documentElement.classList.contains('gamepad')
       ?'D-pad selects · Stick moves · Confirm saves · Back cancels'
       :'Drag or use arrows · Tab selects · Enter saves · Esc cancels'
+    previewHidden.set(get('driveRewind'),get('driveRewind').hidden)
+    get('driveRewind').hidden=false
     if(!desktop&&desktopMode()){
       hud.dataset.control=saved.useMotion?'motion':saved.control
       for(const [id,hidden] of Object.entries({arrows:hud.dataset.control!=='touch',pedals:hud.dataset.control==='thumb',thumbGuide:hud.dataset.control!=='thumb'})){
