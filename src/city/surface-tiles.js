@@ -1,3 +1,4 @@
+import {ChangedRows} from './instance-rows.js'
 import {nearbyCells} from './window.js'
 import * as T from 'three'
 import {cell,block,half,tiles,heights,bends,wrap,district} from './atlas.js'
@@ -84,13 +85,14 @@ export function surfaceTiles(scene,material,u){
   const levels=[0,1,2,4].map(step=>{
     const mesh=new T.InstancedMesh(patch(step),material,cells.length)
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    mesh.rows=new ChangedRows(mesh.instanceMatrix)
     mesh.frustumCulled=false
     mesh.renderOrder=2
     scene.add(mesh)
     return mesh
   })
   const nearby=nearbyCells(width)
-  const matrix=new T.Matrix4(),bounds=new T.Box3()
+  const bounds=new T.Box3()
   return (p,frustum)=>{
     for(const mesh of levels)mesh.count=0
     const reach=u.reach.value+radius*1.42
@@ -111,15 +113,17 @@ export function surfaceTiles(scene,material,u){
         level=region.coarse<max?3:region.full<max?2:1
       }
       const mesh=levels[level]
-      mesh.setMatrixAt(mesh.count++,matrix.makeTranslation(x,0,z))
+      // The grid only translates. Keep the identity basis created by Three.
+      const a=mesh.instanceMatrix.array,row=mesh.count++,i=row*16+12
+      const wx=Math.fround(x),wz=Math.fround(z)
+      if(a[i]===wx&&a[i+2]===wz)continue
+      a[i]=wx
+      a[i+2]=wz
+      mesh.rows.mark(row)
     }
     for(const mesh of levels){
       mesh.visible=mesh.count>0
-      if(!mesh.visible)continue
-      const attr=mesh.instanceMatrix
-      attr.clearUpdateRanges()
-      attr.addUpdateRange(0,mesh.count*16)
-      attr.needsUpdate=true
+      mesh.rows.flush()
     }
   }
 }

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {abbeyKit} from '../abbey.js'
-import {fadeBatch,put,flush} from '../visibility.js'
+import {fadeBatch,opacityAt} from '../visibility.js'
+import {ChangedRows} from './instance-rows.js'
 import {size,hash,wrap,smooth,eventById} from './atlas.js'
 import {lights} from './nightlife.js'
 import {keep,bells} from './keep-plan.js'
@@ -116,6 +117,9 @@ export function* makeKeep(scene,u,brush){
     mesh.frustumCulled=false
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
     scene.add(mesh)
+    mesh.placements=new Array(n)
+    mesh.transforms=new ChangedRows(mesh.instanceMatrix)
+    mesh.coverage=new ChangedRows(mesh.geometry.attributes.hwOpacity)
     pools.push(mesh)
     return mesh
   }
@@ -151,7 +155,10 @@ export function* makeKeep(scene,u,brush){
   const sites=keep.map(site=>{
     const mesh=models[site.model]
     if(!mesh.geometry.boundingSphere)mesh.geometry.computeBoundingSphere()
-    return {...site,mesh,radius:mesh.geometry.boundingSphere.radius*site.scale}
+    m.rotation.set(0,site.turn,site.model==='inverted'?pi:0,'YXZ')
+    m.scale.setScalar(site.scale)
+    m.updateMatrix()
+    return {...site,mesh,basis:m.matrix.clone(),radius:mesh.geometry.boundingSphere.radius*site.scale}
   })
   const motes=makeMotes(scene,u)
   return (g,frustum,eco,reduced)=>{
@@ -173,7 +180,7 @@ export function* makeKeep(scene,u,brush){
     }
     uniforms.bellStrike.value=u.courtPulse.value=reduced?0:bell
     for(const site of sites){
-      const {x,z,scale,turn,model,mesh,rise}=site
+      const {x,z,scale,model,mesh,rise}=site
       const a=wrap(x-p.x),b=wrap(z-p.z)
       const dist=Math.sqrt(a*a+b*b)
       if(dist>radius||eco&&model==='spire')continue
@@ -184,13 +191,25 @@ export function* makeKeep(scene,u,brush){
       orb.radius=site.radius+4
       orb.center.set(p.x+a,y+(invert?-1:1)*scale*mesh.geometry.boundingSphere.center.y,p.z+b)
       if(!frustum.intersectsSphere(orb))continue
-      m.position.set(p.x+a,y,p.z+b)
-      m.rotation.set(0,turn,invert?pi:0,'YXZ')
-      m.scale.setScalar(scale)
-      m.updateMatrix()
-      put(mesh,m.matrix,dist,radius)
+      const coverage=opacityAt(dist,radius)
+      if(!coverage||mesh.count>=mesh.instanceMatrix.count)continue
+      const row=mesh.count++,i=row*16+12,data=mesh.instanceMatrix.array
+      mesh.coverage.scalar(row,coverage)
+      const wx=Math.fround(p.x+a),wy=Math.fround(y),wz=Math.fround(p.z+b)
+      if(mesh.placements[row]!==site){
+        mesh.placements[row]=site
+        mesh.setMatrixAt(row,site.basis)
+      }else if(data[i]===wx&&data[i+1]===wy&&data[i+2]===wz)continue
+      data[i]=wx
+      data[i+1]=wy
+      data[i+2]=wz
+      mesh.transforms.mark(row)
     }
-    for(const pool of pools)flush(pool)
+    for(const pool of pools){
+      pool.visible=pool.count>0
+      pool.transforms.flush()
+      pool.coverage.flush()
+    }
   }
 }
 

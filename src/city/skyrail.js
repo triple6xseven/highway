@@ -1,3 +1,4 @@
+import {ChangedRows} from './instance-rows.js'
 import * as T from 'three'
 import {block,size,wrap} from './atlas.js'
 
@@ -101,6 +102,8 @@ export function skyRail(scene,material,Geometry){
   const matrix=new T.Matrix4(),ink=new T.Color()
   car.setColorAt(0,ink)
   car.instanceColor.setUsage(T.DynamicDrawUsage)
+  const colors=new ChangedRows(car.instanceColor)
+  const palette=new Uint32Array(car.instanceMatrix.count).fill(0xffffffff)
   const u=material.uniforms
   scene.add(car)
   return g=>{
@@ -126,18 +129,23 @@ export function skyRail(scene,material,Geometry){
             const d=dir/Math.sqrt(1+slope*slope),h=slope*d
             if(l.vertical)matrix.set(0,0,-dir,b,h,d*dir,0,y,d,-h*dir,0,a,0,0,0,1)
             else matrix.set(d,-h*dir,0,a,h,d*dir,0,y,0,0,dir,b,0,0,0,1)
-            car.setMatrixAt(car.count,matrix)
-            car.setColorAt(car.count++,ink)
+            const row=car.count++
+            car.setMatrixAt(row,matrix)
+            if(palette[row]!==l.ink){
+              palette[row]=l.ink
+              car.setColorAt(row,ink)
+              colors.mark(row)
+            }
           }
         }
       }
     }
     car.visible=car.count>0
     if(!car.visible)return
-    for(const attr of [car.instanceMatrix,car.instanceColor]){
-      attr.clearUpdateRanges()
-      attr.addUpdateRange(0,car.count*attr.itemSize)
-      attr.needsUpdate=true
-    }
+    colors.flush()
+    const attr=car.instanceMatrix
+    attr.clearUpdateRanges()
+    attr.addUpdateRange(0,car.count*attr.itemSize)
+    attr.needsUpdate=true
   }
 }

@@ -66,7 +66,7 @@ City blocks keep CPU geometry for re-entry. Once more than 48 blocks (or the vis
 
 ### Fast city crossings
 
-Above 12 m/s the renderer projects the camera frustum along the velocity vector by up to 1.35 seconds or 135 m. It submits at most one upcoming block with an empty draw range every 45 ms. Three.js uploads the attributes during projection. The original index count is restored before the next visibility pass. Actual visibility wins immediately, including after warps. Speculative blocks share the residency budget above.
+Above 12 m/s the renderer projects the camera frustum along the velocity vector by up to 2.15 seconds or 196 m. It submits at most one upcoming block with an empty draw range every 34 ms when a peer car is not being prepared. Three.js uploads the attributes during projection. The original index count is restored before the next visibility pass. Actual visibility wins immediately, including after warps. Speculative blocks share the residency budget above.
 
 Check `highwayReport().cityStream` for cumulative demand loads (cold), speculative submissions (prepared), subsequent uses (hits) and releases (evicted). These are renderer decisions, not GPU timings. Approach a district at speed, turn around and cross the wrapping boundary to exercise eviction and re-entry. A local Chromium simulation covering 2.7 km at 2 m per rendered frame recorded 82 hits from 85 preparations and 66 releases. The test ran alongside two network clients and still encountered long frames.
 
@@ -87,3 +87,18 @@ At 100% the live stream still has a pre-mix gain of 0.32. At 200% this rises to 
 City lobby preparation waits for both the driver's street warm-up and the other seats' acknowledgements before sending Start. A 20 second timeout returns a stalled launch to the lobby. Idle preparation can run while the room is visible. Light baking, sign atlases and street geometry yield between batches. Abbey stone meshes share their immutable attributes. Stationary street props keep the last submitted matrices until a visibility or movement change.
 
 One desktop Chromium run through the same districts with three simulated peers showed 533 warm-up slices totalling 646 ms (largest 59 ms), versus 334 / 953 ms (largest 140 ms) previously. During 426 driving frames, main-thread draw submission median changed from 4.6 to 4.3 ms and p95 from 7 to 7.7 ms. The latter remains noisy with large outliers. This measures neither iPhone frame times nor GPU execution. Two real browser clients in an isolated Global group entered the city together and regrouped six metres apart. The sample RTT was 105/112 ms. Repeat on-device using Help's ride log.
+
+### City instance updates
+
+Road tiles, markers, towers, trees, the reef and train colours keep their previous instance data. A changed row extends one contiguous upload range per attribute. A draw can skip that buffer entirely when the quantized data is unchanged. Height, growth, damage, wrapped placement, level of detail and moving trains still update independently. There is no reduction in polygon count or range.
+
+One instrumented desktop Chromium comparison against `a710411` used an 896 × 414 touch viewport at DPR 2, High, clear weather, a chase camera and three simulated peers. Drive south for 45 draws each from (480, 240), (480, 590), (-660, 570) and (0, -780), moving 1.94 m per draw and advancing traffic by 25 ms. Include the three jumps between areas and exclude the initial draw. Count the bytes and calls to WebGL `bufferSubData` during each render.
+
+| 179 draws | Before | After |
+| --- | ---: | ---: |
+| Dynamic buffer bytes | 3,254,200 | 1,915,100 |
+| Dynamic buffer uploads | 4,084 | 2,682 |
+| Draw calls | 14,008 | 14,008 |
+| Triangles | 20,179,302 | 20,179,302 |
+
+Rolling hashes of visible road, marker, keep, train, tree and traffic instance values agreed at precision 0.00001. Static geometry uploads still peaked at 1.60 MB on a map jump. This probe measures WebGL submissions on a fixed path. It cannot predict an iPhone frame rate or real network latency.

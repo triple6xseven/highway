@@ -1,3 +1,4 @@
+import {ChangedRows} from './instance-rows.js'
 import * as T from 'three'
 import {size,wrap} from './atlas.js'
 import {forest} from './street-plan.js'
@@ -149,7 +150,8 @@ export function* makePalms(scene,u,geometry,brush){
     trees.instanceMatrix.setUsage(T.DynamicDrawUsage)
     trees.frustumCulled=false
     scene.add(trees)
-    const visible=[]
+    const visible=[],occupants=new Array(cap)
+    const poses=new ChangedRows(trees.instanceMatrix)
     const tiles=new Map()
     let cursor=0
     for(const tree of sites){
@@ -189,6 +191,12 @@ export function* makePalms(scene,u,geometry,brush){
       for(let i=0;i<trees.count;i++){
         const tree=visible[i],hit=damage?.get(tree.id)
         const age=hit?g.time-hit.at:-1
+        const x=Math.fround(p.x+wrap(tree.x-p.x)),z=Math.fround(p.z+wrap(tree.z-p.z))
+        const data=poses.field.array,at=i*16+12
+        // Never reuse a tilted or growing tree, even if its event was cleared.
+        if(age>=0&&age<regrow+.5)occupants[i]=null
+        else if(occupants[i]===tree&&data[at]===x&&data[at+2]===z)continue
+        else occupants[i]=tree
         matrix.makeRotationY(tree.angle)
         let size=tree.scale
         if(age>=0&&age<regrow){
@@ -198,12 +206,11 @@ export function* makePalms(scene,u,geometry,brush){
           size*=1-T.MathUtils.smoothstep(age,1,1.8)
         }else if(age>=regrow)size*=T.MathUtils.smoothstep(age,regrow,regrow+.5)
         matrix.scale(scale.setScalar(size))
-        matrix.setPosition(p.x+wrap(tree.x-p.x),tree.y-base*size,p.z+wrap(tree.z-p.z))
+        matrix.setPosition(x,tree.y-base*size,z)
         trees.setMatrixAt(i,matrix)
+        poses.mark(i)
       }
-      trees.instanceMatrix.clearUpdateRanges()
-      trees.instanceMatrix.addUpdateRange(0,trees.count*16)
-      trees.instanceMatrix.needsUpdate=true
+      poses.flush()
     }
   }
   const palms=yield* batch(geometry,forest.palm,48,.12)

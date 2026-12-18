@@ -1,3 +1,4 @@
+import {ChangedRows} from './instance-rows.js'
 import {posts} from './street-plan.js'
 import {regrow} from './street.js'
 import * as T from 'three'
@@ -232,9 +233,9 @@ export function makeMarkers(scene,uniforms){
       return mesh
     })
     models[1].instanceMatrix=models[0].instanceMatrix
-    return {nodes,models,state}
+    return {nodes,models,state,poses:new ChangedRows(models[0].instanceMatrix),fx:new ChangedRows(state)}
   })
-  const matrix=new T.Matrix4(),sphere=new T.Sphere(new T.Vector3(),17)
+  const sphere=new T.Sphere(new T.Vector3(),17)
   return (game,frustum,eco,reduced)=>{
     const events=game.events,p=game.player
     function phase(id){
@@ -246,7 +247,7 @@ export function makeMarkers(scene,uniforms){
     }
     const focus=game.daily?.status==='ready'||game.daily?.status==='running'?game.daily.target:events?.focus()
     if(!reduced)u.markerTime.value=uniforms.clock.value
-    for(const {nodes,models,state} of types){
+    for(const {nodes,models,state,poses,fx} of types){
       let count=0
       if(events?.enabled)for(const g of nodes){
         const x=wrap(g.x-p.x),z=wrap(g.z-p.z)
@@ -255,23 +256,31 @@ export function makeMarkers(scene,uniforms){
         if(!frustum.intersectsSphere(sphere))continue
         const elapsed=game.time-events.pulses[g.index]
         const solved=g.event==='seals'||g.event==='seeds'?!!(events[g.event]&(1<<g.order)):elapsed<1.6
-        matrix.makeTranslation(sphere.center.x,g.y,sphere.center.z)
         if(solved&&elapsed>.5&&(g.event==='seals'||g.event==='seeds'))continue
-        state.setXYZW(count,focus?.index===g.index?1:0,clamp(1-2*elapsed,0,1),solved?clamp(elapsed*2,0,1):0,g.event==='slalom'?2*(g.order%2):g.order*.23)
-        const ids=posts.get(g.index)
-        if(ids){
-          matrix.elements[3]=phase(ids[0])
-          matrix.elements[7]=phase(ids[1])
+        const focusFlag=focus?.index===g.index?1:0,glow=Math.fround(clamp(1-2*elapsed,0,1))
+        const fade=solved?Math.fround(clamp(elapsed*2,0,1)):0
+        const beat=Math.fround(g.event==='slalom'?2*(g.order%2):g.order*.23)
+        if(state.getX(count)!==focusFlag||state.getY(count)!==glow||state.getZ(count)!==fade||state.getW(count)!==beat){
+          state.setXYZW(count,focusFlag,glow,fade,beat)
+          fx.mark(count)
         }
-        models[0].setMatrixAt(count,matrix)
+        const ids=posts.get(g.index)
+        const left=ids?Math.fround(phase(ids[0])):0,right=ids?Math.fround(phase(ids[1])):0
+        const wx=Math.fround(sphere.center.x),wz=Math.fround(sphere.center.z),wy=Math.fround(g.y)
+        const a=poses.field.array,j=count*16
+        if(a[j+12]!==wx||a[j+13]!==wy||a[j+14]!==wz||a[j+3]!==left||a[j+7]!==right){
+          a[j+12]=wx;a[j+13]=wy;a[j+14]=wz
+          a[j+3]=left;a[j+7]=right
+          poses.mark(count)
+        }
         count++
       }
-      state.needsUpdate=!!count
+      poses.flush()
+      fx.flush()
       for(let i=0;i<2;i++){
         const m=models[i]
         m.count=count
         m.visible=count>0&&(!i||!eco)
-        if(!i&&m.visible)m.instanceMatrix.needsUpdate=true
       }
     }
   }

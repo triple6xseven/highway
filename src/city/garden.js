@@ -1,3 +1,4 @@
+import {ChangedRows} from './instance-rows.js'
 import * as T from 'three'
 import {hash,street,elevation,wrap,clamp} from './atlas.js'
 import {insideSolid,chunks,chunkIndex} from './blocks.js'
@@ -144,6 +145,8 @@ export function makeGarden(scene,u,brush){
   const batches=kinds.map(geo=>{
     const mesh=new T.InstancedMesh(geo,mat,130)
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    mesh.rows=new ChangedRows(mesh.instanceMatrix)
+    mesh.beds=new Array(mesh.instanceMatrix.count)
     mesh.count=0
     mesh.frustumCulled=false
     scene.add(mesh)
@@ -202,17 +205,17 @@ export function makeGarden(scene,u,brush){
       const mesh=batches[bed.type+(d2>reach*reach?3:0)]
       if(mesh.count>=mesh.instanceMatrix.count)continue
       const f=clamp((1-d2/(range*range))*2.41,0,1)*clamp(u.abyss.value*2.57,0,1)
-      matrix.set(cs,0,sn,x,0,r*f,0,y,-sn,0,cs,z,0,0,0,1)
-      mesh.setMatrixAt(mesh.count++,matrix)
+      const row=mesh.count++,a=mesh.instanceMatrix.array,at=row*16
+      const scale=Math.fround(r*f),wz=Math.fround(z)
+      if(mesh.beds[row]===bed&&a[at+5]===scale&&a[at+14]===wz)continue
+      matrix.set(cs,0,sn,x,0,scale,0,y,-sn,0,cs,wz,0,0,0,1)
+      mesh.setMatrixAt(row,matrix)
+      mesh.beds[row]=bed
+      mesh.rows.mark(row)
     }
     for(const mesh of batches){
       mesh.visible=mesh.count>0
-      if(mesh.visible){
-        const matrices=mesh.instanceMatrix
-        matrices.clearUpdateRanges()
-        matrices.addUpdateRange(0,mesh.count*16)
-        matrices.needsUpdate=true
-      }
+      mesh.rows.flush()
     }
   }
 }
