@@ -1822,11 +1822,23 @@ const recordRide=installRideLog(el('rideLogToggle'),el('rideLogCopy'),el('rideLo
     city?(report?.cityStream?.cold??0):null,city?(report?.cityStream?.prepared??0):null,
     city?(report?.cityStream?.evicted??0):null,city?(report?.cityRiderPrep??0):null,
     report?.triangles,report?.requestedFps,report?.relief,stats.gpu.latest??null]
+},()=>{
+  const p=race.player,match=race.match
+  let peers=0,nearest=Infinity
+  if(match){
+    for(const d of match.drivers??[match])if(d.previous&&Number.isFinite(d.gap)){
+      peers++
+      nearest=Math.min(nearest,Math.abs(d.gap))
+    }
+  }
+  return [Math.round((p.azimuth??p.heading??0)*180/Math.PI),saved.view,peers,
+    nearest<Infinity?Math.round(nearest):null]
 })
 
 function animate(now){
   recordRide(now)
   if(lost||document.hidden)return
+  if(!playing()&&recordRide.active)recordRide.idle()
   pollGamepad(now)
   if(radio.audition){
     if(now>=listenUntil||el('soundPage').hidden||!radio.music)radio.listen(false)
@@ -1877,8 +1889,10 @@ function animate(now){
     stats.record(now,submitMs)
     recordRide(now,0,submitMs)
     if(!driveStats.hidden)stats.overlay(now,driveStats,world,race.player,room.ping)
+    const stamp=recordRide.active?performance.now():0
     hud()
     if(!race.city)world.markers(label)
+    if(stamp)recordRide.hud(now,performance.now()-stamp,world.renderer)
   }
   elapsed+=step
   frames++

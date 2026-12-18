@@ -13,7 +13,7 @@ export class FrameBudget {
   rest(){
     this.elapsed=this.frames=this.slow=this.fast=0
     this.cooldown=1.5
-    this.pressure=this.steady=0
+    this.pressure=this.steady=this.probeTime=this.probeFrames=0
   }
   sample(dt){
     // Detect sustained sub-22 FPS even during the post-resume cooldown.
@@ -21,8 +21,17 @@ export class FrameBudget {
     if(this.capped){
       // Probe the user's original cap again once a 30 Hz presentation is
       // sustainable. Keep the smaller surface during this probe.
-      this.steady=dt<=.038?this.steady+dt:Math.max(0,this.steady-5*dt)
-      if(this.steady>=4.5){
+      // Pacing a 60 Hz panel at 30 can alternate one and three vsyncs.
+      // Judge the pair together, so occasional late callbacks cannot
+      // strand a recovered device in the emergency mode.
+      this.probeTime+=dt
+      this.probeFrames++
+      if(this.probeTime>=.47){
+        const ready=this.probeFrames>=27.5*this.probeTime
+        this.steady=ready?this.steady+this.probeTime:Math.max(0,this.steady-this.probeTime*2)
+        this.probeTime=this.probeFrames=0
+      }
+      if(this.steady>=4.5-1e-6){
         this.capped=false
         this.rest()
         return false
@@ -51,7 +60,10 @@ export class FrameBudget {
     this.elapsed=this.frames=0
     const factor=this.target/60
     this.slow=fps<52*factor?this.slow+1:0
-    this.fast=fps>58.5*factor?this.fast+1:0
+    // A recovering 40–55 FPS session can afford to leave the last
+    // reserve step before reaching the normal 60 FPS recovery target.
+    const recovery=this.reserve===2?Math.min(41,58.5*factor):this.reserve?Math.min(51,58.5*factor):58.5*factor
+    this.fast=fps>recovery?this.fast+1:0
     if(this.reserve){
       if(this.fast<5)return false
       this.reserve--

@@ -96,6 +96,19 @@ test('The 120 FPS profile has a bounded fallback and a way back after a prolonge
   assert.equal(b.reserve,0)
 })
 
+test('The reserve can release after irregular 30 Hz pacing and a 48 Hz recovery',()=>{
+  const b=new FrameBudget()
+  b.reset(120)
+  stream(b,16,6)
+  assert.ok(b.capped&&b.reserve===2)
+  for(let i=0;i<80;i++){b.sample(1/60);b.sample(3/60)}
+  assert.equal(b.capped,false)
+  stream(b,48,9)
+  assert.equal(b.reserve,1)
+  stream(b,48,12)
+  assert.equal(b.reserve,1)
+})
+
 test('sustained severe stalls after resume bypass the normal cooldown',()=>{
   const b=new FrameBudget()
   b.rest()

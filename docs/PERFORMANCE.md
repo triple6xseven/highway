@@ -152,3 +152,9 @@ Desktop Chromium on D3D11, 896 × 414 chase view, 1449 × 669 framebuffer, Ultra
 | Last Aurora at 1,399 m | 45,905 → 41,065 | 2.04 → 1.81 |
 
 For a visibility check, render two consecutive fixed-pose frames with the new range and horizon culling bypassed and enabled. Compare WebGL RGBA readbacks on these poses, the Glassline straight, the pass mouth, the tunnel and the top. In this ten-pose check eight frames matched exactly and two had a maximum difference of 2 and 4 out of 255 per channel. This check covers the culling paths only. No routine gameplay readback is used.
+
+### Recovery and phone diagnostics
+
+The 30 Hz emergency cap uses half-second windows to judge recovery. Alternating one and three refresh intervals at 60 Hz now counts as 30 FPS. The lowest two emergency resolution steps can recover with a sustained 41 or 51 FPS respectively when the original target is 60 FPS or higher. User-selected 30 FPS and battery mode keep their ceiling.
+
+**Settings → Help → Ride telemetry** remains off by default. Version 5 appends the measured sampling interval, maximum submission gap while driving, CPU HUD time, completion probes, heading, camera, remote driver count and nearest reported separation. A zero-timeout WebGL fence checks up to four submissions per second on the next animation callback. A pending fence increments `queueBusy` and is deleted immediately. The count can also include driver or browser buffering. Only a supported timer query populates `gpuMs`. In addition to 64 recent rows the log preserves one older slow driving interval, when available. Copying or leaving the page clears the recording. The game never uploads the log.
