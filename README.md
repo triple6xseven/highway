@@ -22,6 +22,8 @@ Open **Downhill**, pick **↓ Downhill** or **↑ Uphill**, then choose one of e
 
 Tap the time or score to collapse the card without stopping the challenge. Tap the stopwatch to bring it back. The flag opens **Fastest** and **Drift** with independent records for each direction, road, weather and handling division. The HUD compares your nickname’s best on this device with the world best. In standalone practice press **M** or **R1** for standings. In the city use **Map → Passes → Records** after discovering the pass.
 
+On **Cycle · Standard**, the **ReflexCore** times come from a [repeatable Kaido reference driver](docs/TESTING.md#reflexcore-pace-runs) on the connected city roads. The driver uses the same controls and timing lines as a player.
+
 Repeating a corner cannot award distance twice. Joining mid-course, recovering, rewinding or changing setups mid-run makes that attempt practice only. Solo and LAN keep results on this device. Global online also submits completed runs under the in-game nickname, car and handling, then refreshes the board for drivers in the same room. These are unverified community results. Timed duels and Mountain trials keep their own rules.
 
 ### Personal plates and finishes
