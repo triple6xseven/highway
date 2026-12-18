@@ -224,7 +224,7 @@ const room=online(saved,{
     notify('Network unavailable · Continuing solo')
   },
   live(open,match,start){
-    if(match?.city)match.onLeg=sharedLeg
+    if(match?.city)wireCity(match)
     if(canyonReturn&&race.match?.trip?.direction&&!match)restoreCity()
     if(open.rules.length===-5&&race.city&&race.openLAN?.instant&&open.instant){
       race.openLAN=open
@@ -762,8 +762,20 @@ function goSpot(id,destination=null){
   screenChange('drive')
   if(!race.events?.enabled)notify(zones[eventById[id].zone].name,1150)
 }
+function wireCity(match){
+  match.onLeg=sharedLeg
+  match.onMove=()=>{
+    cityMap.close()
+    input.clear()
+    showAssist(false)
+    clock.reset()
+    flow=0
+    lastHits=race.hits
+    notify('Regrouped · '+zones[race.district].name,1600)
+  }
+}
 function beginCity(match=null,open=null,start=null){
-  if(match)match.onLeg=sharedLeg
+  if(match)wireCity(match)
   if(!world||lost)return
   restoreMotion()
   radio.unlock()

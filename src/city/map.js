@@ -1,10 +1,11 @@
 import {globalBoards,globalRecords} from './global-records.js'
 import {dailyBook,dailyRide,DailyAttempt} from './daily.js'
-import {reefOutline,activities,eventById,zones,wrap,angle,distance,hairpin,block,half,size,meetSpots} from './atlas.js'
+import {mapDistrict,quarter,quarters,reefOutline,activities,eventById,zones,wrap,angle,distance,hairpin,block,half,size,meetSpots} from './atlas.js'
 import {CityChallenges} from './challenges.js'
 import {weatherName} from '../conditions.js'
 import {boardIds,boards,identity,localBook} from './records.js'
 import './map.css'
+import './chart.css'
 
 const get=id=>document.getElementById(id)
 const text=(el,msg)=>{if(el.textContent!==String(msg))el.textContent=msg}
@@ -40,12 +41,14 @@ function roads(){
 const markup=`
   <div class="heading">
     <h2>Chertogi Goroda</h2>
+    <small id="mapScale">2.16 KM</small>
     <button id="leaveMap" class="round" aria-label="Close map"><svg><use href="#i-close"/></svg></button>
   </div>
   <div class="mapActions">
-    <button id="mapView" aria-pressed="true">Map</button>
+    <button id="driverView" hidden aria-pressed="false">Drivers</button>
+    <button id="mapView" aria-pressed="true">Explore</button>
+    <button id="pinView" aria-pressed="false">Pins</button>
     <button id="bookView" aria-pressed="false">Records</button>
-    <button id="allowEvents" role="switch" aria-checked="true" aria-label="City challenges on this device">Challenges<i></i></button>
   </div>
   <div id="mapBody">
     <div id="districtGrid">
@@ -53,7 +56,12 @@ const markup=`
       ${zones.map(z=>`<button data-zone="${z.id}" style="--ink:${z.color}">${icons[z.id]}<span>${z.name}</span><b></b></button>`).join('')}
       <div id="mapChallenges"></div>
       <i id="mapMe"></i><i id="mapTarget"></i>
-      <i class="mapPeer"></i><i class="mapPeer"></i><i class="mapPeer"></i>
+      ${[1,2,3].map(i=>'<button class="mapPeer" type="button" hidden><em>'+i+'</em><strong></strong></button>').join('')}
+    </div>
+    <div id="driverAside" hidden>
+      <div class="crewTitle"><b>In the city</b><button type="button" id="gatherCrew">Bring all</button></div>
+      <div id="driverList"></div>
+      <small id="crewNotice" role="status"></small>
     </div>
     <div id="mapAside">
       <button id="spotRecords" type="button" hidden>Challenge records</button>
@@ -61,7 +69,7 @@ const markup=`
       <small id="districtName"></small>
       <div id="mapSites"></div>
       <p id="siteTip"></p>
-      <p id="mapHint"></p>
+      <div class="challengeOptions"><p id="mapHint"></p><button id="allowEvents" role="switch" aria-checked="true" aria-label="City challenges on this device">Challenges<i></i></button></div>
       <div class="mapActions" id="routeActions">
         <button id="markSpot">Guide me</button>
         <button id="travelSpot" class="primary">Go now</button>
@@ -135,6 +143,70 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
   get('hud').insertAdjacentHTML('beforeend',cards)
   const result=get('cityResult'),hint=get('spotHint'),crew=get('cityCrew')
   const peers=Array.from(panel.querySelectorAll('.mapPeer'))
+  const onlineTab=get('driverView'),list=get('driverList'),notice=get('crewNotice')
+  let driversOnly=false,pins=false,selection=0
+  function moveTo(seat,bring){
+    const g=game()
+    if(!g?.match?.meet(g,seat,bring)){
+      text(notice,'No clear space yet. Try again in a moment.')
+    }else if(bring)text(notice,seat===-1?'Crew called to your car.':'Driver called to your car.')
+    else if(panel.open)text(notice,'Finding space beside the driver…')
+  }
+  get('gatherCrew').onclick=()=>moveTo(-1,true)
+  const tiles=peers.map((pin,i)=>{
+    const row=document.createElement('div')
+    row.className='mapDriver'
+    row.innerHTML='<button class="locateDriver"><em></em><span><b></b><small></small></span></button><button class="joinDriver">Join</button><button class="callDriver">Bring</button>'
+    const [locate,join,call]=row.children
+    list.append(row)
+    const find=()=>{
+      selection=i
+      if(!driversOnly)page(false,true)
+      peers.forEach((v,j)=>v.classList.toggle('picked',i===j))
+      for(const [j,child] of Array.from(list.children).entries())child.classList.toggle('picked',i===j)
+    }
+    pin.onclick=locate.onclick=find
+    join.onclick=()=>moveTo(+row.dataset.seat,false)
+    call.onclick=()=>moveTo(+row.dataset.seat,true)
+    return {row,locate,join,call,name:row.querySelector('b'),sub:row.querySelector('small'),number:row.querySelector('em')}
+  })
+  function drawDrivers(g,now){
+    const m=g.match
+    onlineTab.hidden=!m?.drivers?.length
+    if(onlineTab.hidden&&driversOnly)page(false)
+    const gather=g.match?.mayGather
+    get('gatherCrew').hidden=!gather||m.drivers.length<2
+    for(let i=0;i<peers.length;i++){
+      const pin=peers[i],t=tiles[i],d=m?.drivers?.[i]
+      t.row.hidden=!d
+      const available=d?.previous&&now-d.lastReceived<1700&&Number.isFinite(d.gap)
+      pin.hidden=!available
+      if(!d)continue
+      const nick=d.friend.nick
+      const color=['#73ffe3','#ff9bcf','#ffdf87'][i]
+      t.row.dataset.seat=d.remoteSeat
+      t.join.disabled=!available
+      t.call.hidden=!gather
+      t.call.disabled=!available||!!d.away
+      t.row.style.setProperty('--seat',color)
+      pin.style.setProperty('--seat',color)
+      pin.setAttribute('aria-label','Locate '+nick)
+      t.join.setAttribute('aria-label','Teleport to '+nick)
+      t.call.setAttribute('aria-label','Bring '+nick+' here')
+      text(t.number,i+1)
+      text(t.name,nick)
+      text(pin.lastChild,nick)
+      if(!available){text(t.sub,'Connecting…');continue}
+      const {x,z}=d.remote
+      const name=quarters[quarter(x,z)]??zones[mapDistrict(x,z)].name
+      text(t.sub,metres(d.gap)+' · '+(d.away?'Paused':name))
+      pin.style.left='clamp(18px,'+point(x)+',calc(100% - 18px))'
+      pin.style.top='clamp(18px,'+point(z)+',calc(100% - 18px))'
+      pin.classList.toggle('flip',x>0)
+      pin.classList.toggle('picked',selection===i)
+      t.row.classList.toggle('picked',selection===i)
+    }
+  }
   const buttons=Array.from(panel.querySelectorAll('[data-zone]'))
   get('bookTabs').insertAdjacentHTML('beforeend','<button data-kind="daily" hidden>Daily</button>')
   const bookTabs=Array.from(get('bookTabs').children)
@@ -256,8 +328,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     })
     get('mapSites').replaceChildren(...options)
     text(get('siteTip'),active.enabled?a.help:'Free drive · Challenges are off on this device.')
-    text(get('mapHint'),active.enabled?`${book.found.size} / ${activities.length} stops cleared · Go now moves your car to the approach.`:
-      'Go now moves only your car. Other drivers can keep playing.')
+    text(get('mapHint'),book.found.size+' / '+activities.length+' stops cleared')
     text(get('travelSpot'),a.id==='canyon'?'Enter canyon':meetSpots.some(meet=>meet.id===a.id)?'Join meet':'Go now')
     text(get('markSpot'),active.goal===a.id?'Clear guide':'Guide me')
     get('markSpot').hidden=!active.enabled
@@ -296,9 +367,18 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     text(bookTitle.lastElementChild,['slalom','pulse'].includes(tab)?'Fastest first':'Highest first')
     text(get('personalFlight'),book.flight?'Your longest flight · '+boards.jump.format(book.flight):'')
   }
-  function page(records){
+  function page(records,drivers=false,showPins=false){
+    driversOnly=drivers
+    pins=showPins
+    panel.classList.toggle('driversOnly',drivers)
+    panel.classList.toggle('pinMode',pins)
+    get('mapChallenges').hidden=!pins
+    get('driverAside').hidden=!drivers
+    get('mapAside').hidden=drivers
+    get('pinView').setAttribute('aria-pressed',String(pins))
+    onlineTab.setAttribute('aria-pressed',String(drivers))
     get('bookView').setAttribute('aria-pressed',String(records))
-    get('mapView').setAttribute('aria-pressed',String(!records))
+    get('mapView').setAttribute('aria-pressed',String(!records&&!drivers&&!pins))
     get('mapBody').hidden=records
     get('cityBook').hidden=!records
     if(records)showBook(tab)
@@ -312,7 +392,9 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     const focus=eventById[active.goal]??eventById[g.lastStop]
     select(focus?.zone===g.district?focus:nearby[0])
     if(active.result)tab=active.result.kind
-    page(false)
+    selection=0
+    text(notice,'')
+    page(false,!!g.match?.drivers?.length)
     global=saved.quickMode==='global'
     panel.showModal()
     stamp=-1
@@ -321,7 +403,12 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
   function close(){
     if(panel.open){panel.close();park();stamp=-1}
   }
-  for(const button of buttons)button.onclick=()=>select(group(+button.dataset.zone)[0])
+  for(const button of buttons)button.onclick=()=>{
+    if(driversOnly)page(false)
+    select(group(+button.dataset.zone)[0])
+  }
+  onlineTab.onclick=()=>page(false,true)
+  get('pinView').onclick=()=>page(false,false,true)
   for(const b of bookTabs)b.onclick=()=>{recordSpot=null;showBook(b.dataset.kind)}
   get('cityStop').onclick=open
   get('leaveMap').onclick=close
@@ -378,6 +465,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     if(!refresh)return
     stamp=g.time
     if(panel.open){
+      drawDrivers(g,now)
       move(self,p.x,p.z,p.azimuth)
       if(!global&&!get('cityBook').hidden&&revision!==book.revision)showBook(tab)
     }
@@ -385,10 +473,10 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
       let visible=0
       for(let i=0;i<items.length;i++){
         const d=group?.[i],row=items[i]
-        row.hidden=peers[i].hidden=!d?.previous||now-d.lastReceived>1700||!Number.isFinite(d.gap)
+        const hide=!d?.previous||now-d.lastReceived>1700||!Number.isFinite(d.gap)
+        if(row.hidden!==hide)row.hidden=hide
         if(row.hidden)continue
         visible++
-        if(panel.open)move(peers[i],d.remote.x,d.remote.z)
         alignArrow(row.firstElementChild,p,d.remote.x,d.remote.z)
         text(row.children[1],d.friend.nick)
         text(row.lastChild,d.away?'Paused':metres(d.gap))

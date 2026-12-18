@@ -1,3 +1,4 @@
+import './tuner.css'
 import {playMp3} from './radio-mp3.js'
 
 const stations={
@@ -6,6 +7,8 @@ const stations={
   'd-notive':'d.notive',darksynth:'Darksynth',horrorsynth:'Horrorsynth',
   ebsm:'EBSM',rekt:'REKT',rektify:'Rektify',rektory:'Rektory'
 }
+const genres=['Chillwave','Vaporwave','Lo-fi beats','Outrun','Electronica','Cosmic disco','Synth pop','Dark electro','Horror wave','Industrial','Underground','Bass','Electronic']
+const tones=['#63ffeb','#f593dd','#ffa28c','#ff69a7','#9ba5ff','#74ceff','#fb9afa','#db82ff','#ff737a','#ffa875','#91c8ff','#b1ee84','#d0b1ff']
 const external={
   plaza:{name:'Nightwave Plaza',url:'https://radio.plaza.one/mp3'},
   chillhop:{name:'FluxFM',url:'https://streams.fluxfm.de/Chillhop/mp3-128/streams.fluxfm.de/'}
@@ -32,6 +35,30 @@ export function installStreams({saved,radio,save,sync,notify}){
   let pcm,activated=false
   let current='',preview=false,gain,serial=0,timer,blocked=false
   let phase,cardTimer,metadata,maxCardTime,failed='',keepPlaying=false
+  const identity=document.getElementById('radioIdentity')
+  const toggleButton=document.getElementById('toggleFM')
+  let trackLabel='',trackStation='',trackAt=0
+  function reportTrack(id,label){
+    trackLabel=label
+    trackStation=id
+    trackAt=performance.now()
+    card.lastElementChild.textContent=label
+    if(!picker.hidden)renderReceiver()
+  }
+  function renderReceiver(){
+    const id=saved.station,playing=saved.music&&!saved.muted
+    const ix=ids.indexOf(id)-1
+    const offline=!!id&&(failed===id||navigator.onLine===false)
+    const active=!!id&&!offline
+    const name=active?stations[id]:offline||saved.track==='classic'?'Classic':'Afterglow'
+    picker.style.setProperty('--fm',active?tones[ix]:'#ffc786')
+    identity.firstElementChild.textContent=!playing?'MUTED':!active?offline?'OFFLINE · ORIGINAL':'LOCAL SOUNDTRACK':
+      status.textContent.endsWith('LIVE')?'ON AIR · '+(external[id]?.name||'Nightride FM'):'TUNING'
+    identity.children[1].textContent=name
+    identity.lastElementChild.textContent=active?
+      (trackStation===id&&performance.now()-trackAt<110000?trackLabel:genres[ix]):'Highway Afterglow'
+    toggleButton.textContent=playing?'Mute music':'Play music'
+  }
   function stop(){
     if(!current)return
     clearTimeout(timer)
@@ -73,7 +100,7 @@ export function installStreams({saved,radio,save,sync,notify}){
         .then(response=>response.json()).then(data=>{
           const sources=[data.icestats?.source].flat()
           const title=sources.find(source=>source?.listenurl?.endsWith('/mp3'))?.title
-          if(title&&!request.signal.aborted)card.lastElementChild.textContent=title
+          if(title&&!request.signal.aborted)reportTrack(id,title)
         }).catch(()=>{})
       return
     }
@@ -87,7 +114,7 @@ export function installStreams({saved,radio,save,sync,notify}){
       try{track=JSON.parse(e.data).find(item=>item.station===id&&item.title)}catch{return}
       if(!track)return
       feed.close()
-      card.lastElementChild.textContent=[track.artist,track.title].filter(Boolean).join(' · ')
+      reportTrack(id,[track.artist,track.title].filter(Boolean).join(' · '))
       clearTimeout(cardTimer)
       cardTimer=setTimeout(hideCard,Math.max(0,Math.min(3000,maxCardTime-performance.now())))
     }
@@ -121,6 +148,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     const playing=()=>{
       clearTimeout(timer)
       status.textContent=stationName(id)+' · LIVE'
+      if(!picker.hidden)renderReceiver()
     }
     const url=external[id]?.url||'https://stream.nightride.fm/'+id+'.mp3'
     if(ios){
@@ -190,6 +218,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     key.setAttribute('aria-label',(enabled?'Mute':'Play')+' music · '+(stations[id]||saved.track))
     gesture.hidden=saved.hideRadioGesture===true
     if(phase!=='drive'||gesture.hidden)setPicker(false)
+    else if(!picker.hidden)renderReceiver()
     switchHint.setAttribute('aria-pressed',String(!gesture.hidden))
     if(phase!=='drive'||!enabled){
       card.hidden=true
@@ -215,6 +244,11 @@ export function installStreams({saved,radio,save,sync,notify}){
   }
   function setPicker(open){
     picker.hidden=!open
+    if(open){
+      renderReceiver()
+      const playing=rideStations.querySelector('[aria-pressed=true]')
+      if(playing)rideStations.scrollTop=playing.offsetTop-rideStations.clientHeight*.3
+    }
     gesture.setAttribute('aria-expanded',String(open))
   }
   picker.querySelector('button').onclick=()=>setPicker(false)
@@ -248,6 +282,23 @@ export function installStreams({saved,radio,save,sync,notify}){
     }
     rideStations.append(choice)
   }
+  // Keep the list static while driving. Only the selected row and
+  // receiver readout change when tuning, with no external cover requests.
+  for(const choice of [...rideStations.children]){
+    const i=ids.indexOf(choice.dataset.id)-1
+    const label=choice.textContent
+    choice.replaceChildren()
+    const n=document.createElement('em'),name=document.createElement('b'),style=document.createElement('small')
+    n.textContent=i<0?'LP':String(i+1).padStart(2,'0')
+    style.textContent=i<0?'Local soundtrack':genres[i]
+    name.textContent=label
+    choice.style.setProperty('--tone',tones[i]||'#ffc786')
+    choice.append(n,name,style)
+    if(i<0)rideStations.append(choice)
+  }
+  document.getElementById('prevFM').onclick=()=>step(-1)
+  document.getElementById('nextFM').onclick=()=>step(1)
+  toggleButton.onclick=()=>toggle()
   function step(direction=1){
     select(ids[(ids.indexOf(saved.station)+direction+ids.length)%ids.length])
   }

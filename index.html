@@ -123,9 +123,28 @@
     </div>
     <button id="radioGesture" type="button" aria-label="Radio stations. Swipe left or right to tune" title="Tap for stations · Swipe to tune" aria-controls="radioPicker" aria-expanded="false">‹ ♪ ›</button>
     <section id="radioPicker" hidden aria-label="Radio stations">
-      <header><b>Radio</b><button type="button" aria-label="Close radio stations">×</button></header>
-      <div id="rideMusicVolume"></div>
-      <div id="rideStations"></div>
+      <header><b>Afterglow <em>FM</em></b><small>RADIO</small><button type="button" aria-label="Close radio stations">×</button></header>
+      <div id="receiver">
+        <div id="radioArt" aria-hidden="true">
+          <svg viewBox="0 0 270 114" preserveAspectRatio="xMidYMid slice">
+            <defs><linearGradient id="sunsetDial" x2="0" y2="1"><stop stop-color="#ffe4a3"/><stop offset="1" stop-color="var(--fm)"/></linearGradient></defs>
+            <circle cx="166" cy="58" r="44" fill="url(#sunsetDial)"/>
+            <path stroke="#301749" d="M92 56h143M92 62h143M92 69h143M92 77h143M92 86h143" stroke-width="2.7"/>
+            <path d="M0 39l30 1 32 19 9-6 28 16 24-4 38 17 61-24 34-1 14-7v56H0" fill="#341945"/>
+            <path d="M0 60l43-8 56 24 11-2 26 10 34-4 8-7 14 2 47-27 31 12v54H0" fill="#161131"/>
+            <path d="M0 106l108-13h92l87 11M-6 112l114-12h92l83 11M23 114l107-27M72 114l70-27M207 114l-40-27M268 114l-85-27" fill="none" stroke="var(--fm)" opacity=".55"/>
+            <path d="M54 110Q68 70 53 33Q26 32 11 54Q19 27 48 30Q29 19 8 28Q29 7 52 25Q48 12 30 3Q53 3 56 25Q68 3 92 8Q71 11 61 28Q97 16 108 42Q87 26 61 33Q80 41 80 59Q73 45 58 38Q72 82 62 110" fill="#100b29"/>
+          </svg>
+        </div>
+        <div id="radioIdentity"><span></span><b></b><small></small></div>
+        <div class="tuner">
+          <button type="button" id="prevFM" aria-label="Previous station">‹</button>
+          <button type="button" id="toggleFM">Music off</button>
+          <button type="button" id="nextFM" aria-label="Next station">›</button>
+        </div>
+        <div id="rideMusicVolume"></div>
+      </div>
+      <div id="rideStations" aria-label="Station list"></div>
     </section>
     <div id="radioCard" hidden role="status"><b></b><span></span></div>
     <button id="warp" hidden title="Catch up (T)"><svg viewBox="0 0 36 24"><use href="#i-go"/></svg><span>Catch up<b></b></span></button>

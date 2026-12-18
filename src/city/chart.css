@@ -1,0 +1,95 @@
+/* Layer the city plan, activity pins and clickable crew separately. */
+#cityMap{
+  --width:min(calc(100vw - 20px),486px);
+  padding:16px;border:1px solid #ba98fb64;border-radius:22px 8px;
+  background:radial-gradient(ellipse at 92% -12%,#6b234b5c,transparent 58%),linear-gradient(116deg,#191333,#0b0c21 75%);
+  box-shadow:0 24px 80px #040110b5,inset 0 1px #fff2;overflow:auto;scrollbar-width:thin
+}
+#cityMap .heading{display:flex;align-items:center;gap:12px}
+#cityMap .heading h2{flex:1;letter-spacing:-.7px;font-size:clamp(20px,4.7vw,25px)}
+#cityMap #mapScale{color:#c3b4df;letter-spacing:1.6px;font-size:10px;margin:0}
+#cityMap #leaveMap{width:39px;height:39px;border-radius:11px;background:#ffffff0b}
+#cityMap>.mapActions{padding:3px;background:#07071ab5;border:1px solid #8889c329;border-radius:14px;gap:2px}
+#cityMap>.mapActions button{flex:1 1 0;background:none;color:#afa7c3;border:0;height:36px;font-size:14px;border-radius:10px;box-shadow:none}
+#cityMap>.mapActions button[aria-pressed=true]{color:#a1fff1;background:#18414d;box-shadow:inset 0 0 0 1px #79ffeb45}
+#cityMap #districtGrid{
+  border-radius:14px;border:1px solid #78679e85;
+  background:radial-gradient(ellipse at 55% 0%,#181642,#0c1027 75%);box-shadow:inset 0 0 28px #05092199
+}
+#cityMap #mapStreets{stroke:#827ca448;stroke-width:6}
+#cityMap #districtGrid [data-zone]{background:transparent;border:1px solid #e8cdea0f;font-size:12px;border-radius:0}
+#cityMap #districtGrid [data-zone] svg,#cityMap #districtGrid [data-zone] b{display:none}
+#cityMap #districtGrid [data-zone] span{font-size:clamp(10px,2.8vw,13px);line-height:1.09;font-weight:600;opacity:.8;text-shadow:0 1px 5px #030510;max-width:84%}
+#cityMap #districtGrid [data-zone]::before{opacity:.052}
+#cityMap:not(.driversOnly,.pinMode) #districtGrid [aria-pressed=true]{background:color-mix(in srgb,var(--ink) 12%,transparent);box-shadow:inset 0 0 0 1px var(--ink);border:0;border-radius:8px}
+#cityMap.driversOnly #districtGrid [data-zone] span{opacity:.53}
+#cityMap.pinMode #districtGrid [data-zone] span,#cityMap:is(.driversOnly,.pinMode) #mapTarget{display:none}
+#cityMap #mapMe{width:17px;height:19px;z-index:3;background:white}
+#cityMap #districtGrid button.mapPeer{
+  display:grid;place-items:center;position:absolute;z-index:4;transform:translate(-50%,-50%);width:44px;height:44px;
+  border:none;box-shadow:none;background:none;pointer-events:auto;color:var(--seat)
+}
+#cityMap #districtGrid .mapPeer::before{display:none}
+#cityMap #districtGrid .mapPeer em,#driverList em{
+  flex:none;display:grid;place-items:center;border-radius:50%;font:800 13px/1 system-ui;
+  color:#100d29;background:var(--seat);border:2px solid #100c24;width:25px;height:25px;box-shadow:0 0 0 1px var(--seat),0 0 15px #101126
+}
+#cityMap #districtGrid .mapPeer strong{
+  position:absolute;display:none;background:#090e22ed;border:1px solid var(--seat);padding:4px 7px;
+  color:var(--seat);font-size:12px;line-height:14px;border-radius:5px;left:36px;max-width:min(106px,21vw);white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+#cityMap #districtGrid .mapPeer.flip strong{left:auto;right:36px}
+#cityMap #districtGrid .mapPeer.picked{z-index:6}
+#cityMap.driversOnly #districtGrid .mapPeer.picked strong{display:block}
+#cityMap:not(.driversOnly) #districtGrid .mapPeer em{width:18px;height:18px;font-size:11px}
+#cityMap:not(.driversOnly) #districtGrid .mapPeer{width:25px;height:25px}
+#cityMap.pinMode #districtGrid .mapPeer{display:none}
+#cityMap .crewTitle,#cityMap .challengeOptions{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:3px 0 8px}
+#cityMap .crewTitle b{font-size:17px;color:#f6eeff}
+#cityMap .crewTitle button,#cityMap #allowEvents{height:34px;background:#ffffff09;color:#ddd5ec;font-size:12px;border-radius:9px}
+#cityMap .challengeOptions{margin:8px 0}
+#cityMap .mapDriver{display:flex;align-items:center;gap:6px;border:1px solid #b9b0da32;border-radius:12px;padding:5px 7px;margin:5px 0;background:#ffffff05}
+#cityMap .mapDriver.picked{border-color:var(--seat);background:#ffffff0a}
+#cityMap .mapDriver button,#cityMap #gatherCrew{border-radius:8px;font-size:13px;font-weight:700;height:42px}
+#cityMap .mapDriver button:not(.locateDriver){flex:0 0 clamp(58px,16vw,84px);padding:0 3px}
+#cityMap #gatherCrew{flex:0 0 auto;padding:0 16px}
+#cityMap .mapDriver button.locateDriver{flex:1 1 0;justify-content:flex-start;background:none;padding:0 3px;border:0;gap:9px;text-align:left;overflow:hidden}
+#cityMap .locateDriver span{min-width:0}
+#cityMap .locateDriver :is(b,small){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.26}
+#cityMap .locateDriver b{color:#fff;font-size:15px}
+#cityMap .locateDriver small{letter-spacing:.1px;font-size:11px;text-transform:none;color:#c5bbde;margin:2px 0 0}
+#cityMap .mapDriver .joinDriver{color:#0a1326;background:var(--seat);border:none;min-width:60px}
+#cityMap .mapDriver .callDriver{color:#d2c8ea;background:#221d39;border-color:#aaa4ce5e}
+#cityMap #crewNotice{color:#a1fff1;font-size:12px;margin:2px 0}
+#cityMap #crewNotice:empty{display:none}
+#cityMap #mapSites{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:5px}
+#cityMap #mapSites button{min-height:37px;font-size:13px;font-weight:600;padding:5px 7px}
+#cityMap #districtName{display:block;font-size:13px;text-transform:none;letter-spacing:.3px}
+#cityMap #siteTip{color:#ded9f3;font-size:13px;margin:8px 0 0}
+#cityMap #routeActions{margin-top:5px}
+#cityMap #mapHint{margin:0}
+#cityMap #dailyRide{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;color:#91ffed;
+  padding:0 12px;min-height:36px;height:auto;text-transform:none;font-size:14px;
+  background:linear-gradient(110deg,#13383d,#111c34);border:1px solid #65dfd057;border-radius:10px;box-shadow:none
+}
+#cityMap #dailyRide small{font-size:11px;letter-spacing:0;color:#d9fffa;margin:0;text-transform:none}
+@media(min-width:700px) and (orientation:landscape){
+  #cityMap{--width:min(835px,calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 25px))}
+  #mapBody{grid-template-columns:min(46%,52vh) minmax(0,1fr);gap:20px;align-items:center}
+}
+@media(max-height:540px) and (orientation:landscape){
+  #cityMap{padding:9px 13px}
+  #cityMap .heading{position:absolute;right:12px;top:10px;margin:0}
+  #cityMap .heading :is(h2,small){display:none}
+  #cityMap>.mapActions{margin-right:50px}
+  #cityMap #mapBody{grid-template-columns:min(43%,64vh) minmax(0,1fr);gap:15px}
+  #cityMap #districtGrid [data-zone] span{font-size:10px}
+  #cityMap .crewTitle{margin:0}
+  #cityMap .mapDriver{margin:4px 0;padding:3px 6px}
+}
+@media(max-width:379px){
+  #cityMap{padding:10px}
+  #cityMap #mapScale,#driverList em{display:none}
+  #cityMap>.mapActions button{font-size:12px}
+}

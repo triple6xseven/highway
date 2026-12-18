@@ -4,8 +4,10 @@ import {alignWeather} from '../conditions.js'
 import {cityVersion,angle,wrap,clamp,half,elevation,distance} from './atlas.js'
 import {floorAt} from './drive.js'
 import {insideSolid} from './blocks.js'
+import {visitTraffic} from './traffic.js'
+import {parked} from './parked.js'
 
-export const cityProtocol='cg'+cityVersion+'-a13'
+export const cityProtocol='cg'+cityVersion+'-a14'
 const bounded=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max
 const flags=['brake','nitro','impact','afterglow']
 const poseKeys=['x','z','altitude','azimuth','mx','mz','slip','steer','pitch','roll','airPitch','airY','strut','airV',...flags]
@@ -48,7 +50,7 @@ function driver(who,seat){
 
 // Put newcomers near the host on a drivable surface. Never use a remote
 // altitude as an instruction to place the local player in mid-air.
-export function rendezvous(leader,others=[]){
+export function rendezvous(leader,others=[],clock=0){
   const {x,z,azimuth,altitude}=leader
   if(!bounded(x,-half,half)||!bounded(z,-half,half)||!bounded(azimuth,-3.15,3.15)||!bounded(altitude,-15,205))return
   const sn=Math.sin(azimuth),cs=Math.cos(azimuth),contact={}
@@ -57,7 +59,13 @@ export function rendezvous(leader,others=[]){
     floorAt(a,b,altitude,contact)
     if(contact.ramp||insideSolid(a,contact.y+.68,b,2.4)||Math.abs(contact.y-elevation(a,b))>26||
       others.some(p=>distance(p.x,p.z,a,b)<5))continue
-    return {x:a,z:b,altitude:contact.y,azimuth}
+    if(parked.some(p=>Math.abs(p.y-contact.y)<2&&distance(p.x,p.z,a,b)<5))continue
+    let blocked=false
+    visitTraffic({x:a,z:b},clock,18,(car,z,dz)=>{
+      if(Math.abs(wrap(car.x-a))>car.width+2.25||Math.abs(contact.y-elevation(car.x,z))>3.5)return
+      if(Math.abs(dz)<car.length+2.8||Math.abs(dz+car.speed*.4)<car.length+2.8)blocked=true
+    })
+    if(!blocked)return {x:a,z:b,altitude:contact.y,azimuth}
   }
 }
 
@@ -71,7 +79,8 @@ export class CityMatch {
   seq=0
   constructor(id,rules,host,friend,goAt,peer,members,open=false,latency=()=>0){
     this.latency=latency
-    this.contact=new CityContact((seat,packet)=>peer.multi?peer.sendTo(seat,packet):peer.send(packet))
+    this.direct=(seat,packet)=>peer.multi?peer.sendTo(seat,packet):peer.send(packet)
+    this.contact=new CityContact(this.direct)
     this.id=id
     this.rules=rules
     this.host=host
@@ -93,17 +102,61 @@ export class CityMatch {
     // Two first launches can occupy exactly the same saved start. Move
     // only a stationary newcomer. Never pull a moving driver off a route.
     if(distance(p.x,p.z,pose.x,pose.z)<4.6&&Math.abs(p.altitude-pose.altitude)<1.2&&p.v<.1&&!p.airborne){
-      const dest=rendezvous(pose)
+      const dest=rendezvous(pose,[],m.time)
       if(dest)race.travel(race.lastStop,this.seat,dest)
     }
   }
   pair(race,m){
     const pose=readPose(m.car)
-    const dest=rendezvous(pose)
+    const dest=rendezvous(pose,[],m.time)
     if(dest)race.travel(race.lastStop,this.seat,dest)
     race.time=m.time
     race.streets?.join(m.street,m.time)
     Object.assign(this.remote,pose)
+  }
+  // Guests may request a safe move for their own seat. A host in an
+  // admitted party can also gather the crew. A public match requires
+  // mutual friendship for a move initiated by the other seat.
+  get mayGather(){return this.host&&(!this.openLAN||!!this.trusted?.())}
+  meet(race,target,bring=false){
+    if(!race?.city||this.trip.direction||this.finished||this.localAway)return false
+    const now=performance.now()
+    if(now<(this.nextMeet||0)||bring&&!this.mayGather)return false
+    this.nextMeet=now+800
+    if(!this.host)this.askedUntil=now+3500
+    if(!this.host)return this.send({type:'cityMeet',id:this.id,version:cityProtocol,target,warp:race.warps})
+    const occupied=[race.player]
+    for(const d of this.drivers)if(d.previous)occupied.push(d.previous.car)
+    if(!bring)return this.place(race,this.seat,target,occupied,now)
+    let moved=false
+    for(const d of this.drivers)if(target===-1||target===d.remoteSeat){
+      if(this.place(race,d.remoteSeat,this.seat,occupied,now,true))moved=true
+    }
+    return moved
+  }
+  place(race,who,target,occupied,now,summon=false){
+    const find=seat=>this.drivers.find(d=>d.remoteSeat===seat&&d.previous&&now-d.lastReceived<1550)
+    const driver=who===0?null:find(who)
+    if(!this.host||who===target||who!==0&&(!driver||driver.away))return false
+    const leader=target===0?race.player:find(target)?.previous.car
+    if(!leader||!Number.isInteger(target))return false
+    const dest=rendezvous(leader,occupied,race.time+(race.trafficOffset||0))
+    if(!dest)return false
+    occupied.push(dest)
+    if(!driver)return this.arrive(race,dest)
+    return this.direct(who,{type:'cityMove',id:this.id,version:cityProtocol,warp:driver.previous.warp,
+      seq:this.moveSeq=(this.moveSeq||0)+1,dest,summon})
+  }
+  arrive(race,dest){
+    if(!dest||!bounded(dest.x,-half,half)||!bounded(dest.z,-half,half)||
+      !bounded(dest.altitude,-15,205)||!bounded(dest.azimuth,-3.15,3.15))return false
+    const floor=floorAt(dest.x,dest.z,dest.altitude,{})
+    if(floor.ramp||Math.abs(floor.y-dest.altitude)>.35||insideSolid(dest.x,floor.y+.68,dest.z,2.4))return false
+    race.daily?.fail(race.time,'Regrouped')
+    race.travel(race.lastStop,this.seat,dest)
+    this.lastSend=-Infinity
+    this.onMove?.()
+    return true
   }
   receiveCity(m,from,race){
     if(m.type==='passRequest'||m.type==='passLeg'||m.type==='passPose')return this.trip.receive(m,from)
@@ -112,6 +165,20 @@ export class CityMatch {
     const link=this.drivers.find(d=>d.remoteSeat===seat)
     if(!link)return
     const now=performance.now()
+    if(m.type==='cityMeet'&&this.host&&race.city&&link.previous&&!link.away&&
+      m.warp===link.previous.warp&&now>=(link.nextRequest||0)){
+      link.nextRequest=now+800
+      const occupied=[race.player]
+      for(const d of this.drivers)if(d.previous)occupied.push(d.previous.car)
+      return this.place(race,seat,m.target,occupied,now)
+    }
+    if(m.type==='cityMove'&&!this.host&&seat===0&&race.city&&!this.localAway&&
+       Number.isSafeInteger(m.seq)&&m.seq>(this.lastMove||0)&&m.warp===race.warps&&
+       (m.summon===true?(!this.openLAN||this.trusted?.()):now<(this.askedUntil||0))){
+      this.lastMove=m.seq
+      this.askedUntil=0
+      return this.arrive(race,m.dest)
+    }
     if(m.type==='cityHit')return this.contact.receive(m,this,race,now)
     if(m.type==='cityEvent'){
       if(link.away)return

@@ -63,3 +63,28 @@ test('Vertical clearance, map seam and paused city drivers',()=>{
   assert.equal(a.hits,1)
   assert.equal(b.hits,1)
 })
+
+test('Only admitted hosts may call drivers, and a guest can join without gaining distance',()=>{
+  const {games:[a,b],queues,deliver,step}=pair()
+  a.travel('orbital',0,{x:480,z:100,azimuth:0,altitude:0})
+  b.travel('orbital',1,{x:480,z:235,azimuth:0,altitude:0})
+  step()
+  assert.equal(a.match.meet(a,-1,true),false)
+  assert.equal(b.match.meet(b,0,true),false)
+  assert(b.match.meet(b,0))
+  const before=b.player.s,warp=b.warps
+  deliver()
+  assert.equal(b.warps,warp+1)
+  assert.equal(b.player.s,before)
+  assert.equal(b.player.v,0)
+  assert(distance(a.player.x,a.player.z,b.player.x,b.player.z)>=5)
+  assert(distance(a.player.x,a.player.z,b.player.x,b.player.z)<30)
+  b.travel('orbital',1,{x:480,z:300,azimuth:0,altitude:0})
+  a.match.trusted=b.match.trusted=()=>true
+  step()
+  assert(a.match.meet(a,-1,true))
+  queues[1].push(queues[1].at(-1))
+  deliver()
+  assert.equal(b.warps,warp+3)
+  assert(distance(a.player.x,a.player.z,b.player.x,b.player.z)<30)
+})
