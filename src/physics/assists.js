@@ -31,6 +31,27 @@ function streetRack(p,d,road,steer,limit,setup,dt){
   return clamp(request,-lock,lock)
 }
 
+// On city streets, a fully pressed arrow need not keep asking for extra
+// front slip once the rear axle is moving out. Predict the growth of
+// sideslip from the actual lateral acceleration and yaw velocity. Only
+// trim lock in the direction of the spin, leaving opposite lock available.
+function cityCaster(d,p,setup,steer,target,road){
+  const u=d.longitudinal
+  if(u<3||p.airborne||!d.rearLoad)return target
+  const rear=setup.wheelbase*setup.frontWeight
+  const front=setup.wheelbase-rear
+  const rate=d.yawRate-d.ay/Math.max(6,u)
+  const tail=Math.atan2(rear*d.yawRate-d.lateral,u)
+  const trend=tail+.12*rate
+  const strength=unit((Math.abs(trend)-.125)*5.8)*unit((u-3)*.28)*
+    unit(road.counterAssist??1)*(1-.32*p.handbrake)
+  if(!strength)return target
+  const flow=Math.atan2(d.lateral+front*d.yawRate,u)
+  const caster=flow+.14*steer-clamp(.14*rate,-.13,.13)-.12*tail
+  if((target-caster)*trend<0)return target
+  return clamp(target+(caster-target)*strength,-setup.lock,setup.lock)
+}
+
 export function controls(p,d,command,setup,road,dt) {
   const pro = road.preset==='pro'
   const hot = road.preset==='adrenaline'
@@ -52,7 +73,8 @@ export function controls(p,d,command,setup,road,dt) {
   const correcting=street&&road.streetClutch?unit(rescue*(1-steer*Math.sign(p.slip))):0
   const streetCorrection=street?1-(.37-.24*correcting)*unit(Math.abs(p.slip)*3.2):1
   const recovery=rescue*unit(road.counterAssist??1)*(.18*p.slip+.043*d.yawRate)*(1-.55*catchAngle)
-  const target = hot&&!road.reverse?streetRack(p,d,road,steer,limit,setup,dt):clamp(request-recovery-reaction*streetCorrection*(1-.65*Math.abs(steer)),-setup.lock,setup.lock)
+  let target = hot&&!road.reverse?streetRack(p,d,road,steer,limit,setup,dt):clamp(request-recovery-reaction*streetCorrection*(1-.65*Math.abs(steer)),-setup.lock,setup.lock)
+  if(street&&road.streetClutch)target=cityCaster(d,p,setup,steer,target,road)
   const step = setup.steeringRate*dt*(1+.19*rescue)*(hot?2.36:road.citySport?1.46:1)
   d.wheelAngle += clamp((target-d.wheelAngle)*Math.min(1,dt*(hot?44:street?36:29)),-step,step)
   p.steer = clamp(d.wheelAngle/setup.lock,-1,1)

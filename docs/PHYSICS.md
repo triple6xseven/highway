@@ -4,6 +4,8 @@
 
 Sport feathers clutch torque against the instantaneous driven axle grip budget. This fades between 13 and 21 m/s and releases on handbrake. Countersteering lets the rear tread reattach progressively under power. Pro, Adrenaline, the tuned rooftop approaches and the mountain roads keep their own calibration. From rest on the dry x=0, z=200 street heading north with full throttle, no nitro and stock tuning, Bingo reached 60 km/h in 2.57 s (previously 2.84 s) and Emberjack in 2.44 s (previously 2.74 s). These 120 Hz city samples differ from the garage straight.
 
+For street Sport the rack also senses oversteer. A rear contact slip estimate and 120 ms of predicted sideslip growth (yaw rate minus lateral acceleration divided by forward speed) ease excess steering toward the front contact's flow. This never trims steering already opposing the spin. The Countersteer slider scales the correction down to zero. A held handbrake, a wet road or excessive speed can still overwhelm it. This assist is inactive in Pro, Adrenaline, reverse, flight, roof approaches, on ramps and mountain roads. In a dry stock Kaido at 14 m/s, one second of full right and throttle with a 0.23 s handbrake tap at 0.25 s peaked at 31° of sideslip and recovered by 2.7 s. Previously that input spun the car.
+
 Three gravel and sand lines use the same height mesh for light, tyre grade and crest takeoff. Up to 27 mm of local corrugation at each contact patch feeds the suspension. The city flight model applies reaction torque from changing wheel angular momentum, with a damped yaw rate and small sideslip moment. Brake can arrest wheel spin in flight even at zero normal load. The airborne body cannot steer the centre of mass.
 
 ### Flight attitude

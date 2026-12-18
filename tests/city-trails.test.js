@@ -29,6 +29,19 @@ test('Sport can link all trail crests from rest with real tyres, flight and touc
   }
 })
 
+test('City Sport catches a brief brake flick without suppressing the entry or forcing a heading',()=>{
+  const game=new City(1,1,'sport'),p=game.player
+  game.travel('orbital',0,{x:0,z:30,azimuth:0})
+  p.mz=-14;p.v=14
+  let peak=0
+  for(let i=0;i<324;i++){
+    game.step(1/120,{throttle:1,steer:i<120?1:0,handbrake:i>30&&i<59?1:0})
+    peak=Math.max(peak,Math.abs(p.slip))
+  }
+  assert.ok(peak>.36&&peak<.95)
+  assert.ok(p.azimuth>.52&&Math.abs(p.slip)<.08&&p.v>14)
+})
+
 test('Street Sport launch reserves grip and leaves throttle choice to Pro',()=>{
   const speed=[]
   for(const preset of ['sport','pro']){
