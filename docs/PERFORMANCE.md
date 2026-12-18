@@ -115,3 +115,19 @@ Two Chromium instances on one Windows GPU drove in the same private Global room.
 | Second following segment, median / p95 | 19.3 / 29.5 ms | 18.6 / 20.9 ms |
 
 Both first samples ended at 974 × 450. In the second sample the earlier build adapted to 829 × 383 and the newer build kept 974 × 450. The first stall also appeared on the guest. The repeat segment improved, though local GPU scheduling, network conditions and automatic scale make a single pair of runs directional. No physical phone measurements are implied.
+
+### Pass overdraw and severe stalls · 18 December 2026
+
+A device report stayed at normal adaptation level 4, 1478 × 683, 120 FPS requested. Six two-second driving windows counted 31–33 callbacks and identical render counts, with 1 ms peak simulation and 3–6 ms peak CPU submission. These data cannot distinguish GPU saturation, operating-system scheduling, power limits or another interruption. They do show that the old budget had exhausted its options. A second log at the same resolution ranged from 59 to 121 callbacks per two seconds.
+
+The mountain sky now runs after opaque coverage and the ordered background ranges. FXAA uses explicit LOD on its single-level target and defers the four diagonal samples until a pixel passes the original contrast test. Static Foxfire Steps views on desktop Chromium/D3D11, 1449 × 669 render target, 21 draws each, at least 52 non-disjoint WebGL timer samples per view gave these medians.
+
+| Odometer | Before | After | Triangles |
+| --- | ---: | ---: | ---: |
+| 5900 m | 4.00 ms | 2.88 ms | 67,651 |
+| 6268 m | 4.04 ms | 2.80 ms | 74,274 |
+| 6488 m | 3.69 ms | 2.71 ms | 79,489 |
+
+This measures local GPU work. iPhone results still need a device log. Severe sustained stalls at the last normal level have two temporary resolution steps. Drawing can pace at 30 Hz even with an explicit higher ceiling. Simulation, controls and network updates continue. The ceiling reopens first after 4.5 stable seconds, then the 3D buffer recovers in steps. Only the 3D surface changes size. The HUD stays native.
+
+Ride log v4 adds triangles, requested ceiling, reserve step, last supported GPU timer sample and the longest delay between animation timestamp and callback entry. The GPU column is null without a supported measurement. No telemetry leaves the browser on its own. Recording is opt-in and stops on copy or page exit.

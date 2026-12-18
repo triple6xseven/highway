@@ -1,6 +1,18 @@
 import * as T from 'three'
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js'
 
+// The scene target has exactly one mip. Use explicit LOD in the edge
+// search so derivatives remain defined when neighbouring pixels exit at
+// different iterations. Defer the four diagonals until the contrast test.
+// Preserve all taps and weights for the pixels that need smoothing.
+function resolveFilter(source){
+  const diagonals=source.match(/l\.ne = SampleLuminance[\s\S]*?l\.sw = SampleLuminance[^;]+;/)?.[0]
+  const shader=source.replace('texture( tex2D, uv )','textureLod( tex2D, uv, 0.0 )')
+  if(!diagonals||!shader.includes('float pixelBlend ='))return shader
+  return shader.replace(diagonals,'l.ne = l.nw = l.se = l.sw = 0.0;')
+    .replace('float pixelBlend =',diagonals.replaceAll('l.','luminance.')+'\nfloat pixelBlend =')
+}
+
 // Resolve one bounded buffer into the canvas. FXAA only processes the 3D
 // image. Dashboard typography and the thumb controls retain their native edges.
 export function makeLens(renderer){
@@ -27,7 +39,7 @@ export function makeLens(renderer){
   const material=new T.ShaderMaterial({
     uniforms:T.UniformsUtils.clone(FXAAShader.uniforms),
     vertexShader:FXAAShader.vertexShader,
-    fragmentShader:'uniform sampler2D bloom; uniform float amount, rush, filtered; uniform vec4 sky,squall;\n'+FXAAShader.fragmentShader.replace(
+    fragmentShader:'uniform sampler2D bloom; uniform float amount, rush, filtered; uniform vec4 sky,squall;\n'+resolveFilter(FXAAShader.fragmentShader).replace(
       'gl_FragColor = ApplyFXAA( tDiffuse, resolution.xy, vUv );',
       `vec4 image=filtered>.5?ApplyFXAA(tDiffuse,resolution.xy,vUv):texture2D(tDiffuse,vUv);
       if(rush>.002){

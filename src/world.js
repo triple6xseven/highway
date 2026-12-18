@@ -190,9 +190,8 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   let chaseX=-1.9, yaw=0, tilt=0, elasticity=0
   let w=1,h=1,aspect=1,quality=initialQuality,dirty=false,visibleTraffic=0,visibleVehicles=0,lightFx=false
   const budget=new FrameBudget()
-  let pending=0,adaptive30=false
+  let pending=0
   function resetBudget(){
-    adaptive30=false
     budget.reset(plan.target,(device.tier==='compact'||graphics.saver) ? .68 : .8)
   }
   resetBudget()
@@ -247,10 +246,9 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     }
     if(!driving)budget.rest()
     else if(budget.sample(dt)){
-      if(!adaptive30&&budget.level===4&&graphics.target==='auto'&&plan.target!==30){
+      if(!budget.reserve&&budget.level===4&&graphics.target==='auto'&&plan.target!==30){
         // Keep the 120 Hz clock running. Pace only the expensive drawing.
-        adaptive30=true
-        budget.target=30
+        budget.capped=true
       }
       size()
     }
@@ -670,13 +668,13 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   }
   return {renderer,draw,warmCity,customize,markers,adapt,setQuality,setRange,weatherEffects:rain.enable,
     cityCameraShake(active){shakeRoad=active},
-    get target(){return adaptive30?30:plan.target},
+    get target(){return budget.capped?30:plan.target},
     get load(){return budget.level},
     format(value){filmFormat=value;resize()},report(){
     const {memory,render,programs}=renderer.info
     return {...memory,cityStream:{...u.cityStream},cityRiderPrep:u.cityRiders?.prepared??0,cityResident:u.cityResident?.value??0,wheel:rim?.report(),drawDistance:visibility.report(),shaders:programs.length,draws:render.calls,triangles:render.triangles,
       rackAngle:rack.angle,rackRate:rack.rate,visibleTraffic,visibleVehicles,
-      device:{...device},targetFps:this.target||'display',adaptive30,lightFx,
+      device:{...device},targetFps:this.target||'display',requestedFps:plan.target||'display',adaptive30:budget.capped,relief:budget.reserve,lightFx,
       renderScale:plan.resolution,shadows:u.shadowRange.value,reflections:!!u.fullMirror.value,aa:plan.aa,
       resolution:[canvas.width,canvas.height],quality,loadLevel:budget.level,samples:lens.samples()}
   }}

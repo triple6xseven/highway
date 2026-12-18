@@ -1687,13 +1687,14 @@ const recordRide=installRideLog(el('rideLogToggle'),el('rideLogCopy'),el('rideLo
   const p=race.player,city=race.city
   const report=world?.report()
   const heap=performance.memory?.usedJSHeapSize
-  return [phase,city?(ridgeOf(p)?.name??districtName(p.x,p.z)):race.course?'Downhill':'Highway',
+  return [phase,city?(ridgeOf(p)?.name??districtName(p.x,p.z)):race.course?passes[passIndex][0]:'Highway',
     city?Math.round(p.x):null,Math.round(city?p.z:p.s)||0,city&&!p.ridge?Math.round(100*oceanDepth(p.x,p.z)):0,
     Math.round(3.6*p.v)||0,Math.round(room.ping)||0,report?.geometries??0,report?.textures??0,
     report?.cityResident??0,report?.draws??0,Number(lost),heap?Math.round(heap/1048576):null,
     report?.loadLevel,report?.targetFps,...(report?.resolution??[0,0]),
     city?(report?.cityStream?.cold??0):null,city?(report?.cityStream?.prepared??0):null,
-    city?(report?.cityStream?.evicted??0):null,city?(report?.cityRiderPrep??0):null]
+    city?(report?.cityStream?.evicted??0):null,city?(report?.cityRiderPrep??0):null,
+    report?.triangles,report?.requestedFps,report?.relief,stats.gpu.latest??null]
 })
 
 function animate(now){
@@ -1736,7 +1737,7 @@ function animate(now){
   dirtyFrame=false
   const step=idleTime
   idleTime=0
-  const timed=!driveStats.hidden&&playing()&&stats.gpu.begin(world.renderer)
+  const timed=(!driveStats.hidden||recordRide.active)&&playing()&&stats.gpu.begin(world.renderer)
   const submit=performance.now()
   const menu=showroom||phase==='events'||phase==='settings'||phase==='room'||phase==='academy'||phase==='touge'
   if(wheel.enabled||!wheelMeter.hidden)wheelReadout()

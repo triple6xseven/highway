@@ -24,6 +24,7 @@ export function passSky(parent,u) {
       void main(){
         ray=position;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        gl_Position.z=gl_Position.w;
       }
     `,
     fragmentShader:`
@@ -87,7 +88,9 @@ export function passSky(parent,u) {
       }
     `
   }))
-  sky.renderOrder=-12
+  // Paint only the background pixels left by the road, trees and ridges.
+  // Keep the decorative ranges behind the course even on a wide hairpin.
+  sky.renderOrder=94
   parent.add(sky)
   const layers=[]
   for(let l=0;l<3;l++) {
@@ -120,8 +123,14 @@ export function passSky(parent,u) {
     g.setAttribute('position',new T.Float32BufferAttribute(points,3))
     g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
     g.setIndex(face)
-    const m=new T.Mesh(g,new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,fog:false,depthWrite:false}))
-    m.renderOrder=-10+l
+    const backdrop=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,fog:false})
+    backdrop.onBeforeCompile=shader=>{
+      shader.uniforms.skyLayer={value:.999994-l*.000002}
+      shader.vertexShader='uniform float skyLayer;\n'+shader.vertexShader.replace(
+        '#include <project_vertex>', '#include <project_vertex>\n gl_Position.z=gl_Position.w*skyLayer;')
+    }
+    const m=new T.Mesh(g,backdrop)
+    m.renderOrder=93-l
     layers.push(m)
     parent.add(m)
   }

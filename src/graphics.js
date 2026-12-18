@@ -132,7 +132,7 @@ export function installGraphics(saved,device,apply){
     description.lastElementChild.textContent=detail[active]
     panel.querySelector('b').textContent=hz
     get('planInfo').textContent=g.saver?'Your previous setup is saved. Turn Battery saver off to edit it.':
-      'Auto follows '+base+'. Selecting a preset saves manual changes under Custom. Sustained frame drops can temporarily lower rendering cost.'
+      'Auto follows '+base+'. Selecting a preset saves manual changes under Custom. Frame rate is a ceiling. Severe slowdowns can briefly cap drawing at 30 FPS and reduce 3D resolution.'
   }
   for(const button of buttons)button.onclick=()=>{
     if(saved.graphics.saver)return

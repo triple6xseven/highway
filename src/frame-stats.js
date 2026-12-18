@@ -20,6 +20,7 @@ class GpuSamples{
     if(this.current&&!this.gl.isContextLost())this.gl.deleteQuery(this.current)
     this.current=this.gl=null
     this.frames=this.count=this.next=0
+    this.latest=null
   }
   begin(renderer){
     if(this.frames++%6)return false
@@ -36,6 +37,7 @@ class GpuSamples{
       }else{
         const ms=gl.getQueryParameter(this.current,gl.QUERY_RESULT)*1e-6
         if(ms>0&&Number.isFinite(ms)){
+          this.latest=round(ms)
           this.samples[this.next]=ms
           this.next=(this.next+1)%this.samples.length
           this.count=Math.min(this.count+1,this.samples.length)
