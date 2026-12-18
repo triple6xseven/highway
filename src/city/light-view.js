@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {makeEchoBatch} from '../cars.js'
-import {elevation,wrap} from './atlas.js'
+import {angle,clamp,elevation,wrap} from './atlas.js'
+import {curbHeight} from './curbs.js'
 import {captain} from './light-heat.js'
 
 // The arena adds one partial cylinder, shared rival bodies and shadows,
@@ -65,6 +66,67 @@ function badge(Geometry){
   }
   return m.finish()
 }
+// Two narrow tyre marks per nearby rival. All nine trails share one
+// draw and a fixed ring buffer. They are never sent over the network.
+function rubber(){
+  const span=14,capacity=span*9*2*6
+  const mesh=new T.BufferGeometry()
+  const pos=new T.BufferAttribute(new Float32Array(capacity*3),3)
+  const ink=new T.BufferAttribute(new Float32Array(capacity*4),4)
+  mesh.setAttribute('position',pos.setUsage(T.DynamicDrawUsage))
+  mesh.setAttribute('color',ink.setUsage(T.DynamicDrawUsage))
+  const strip=new T.Mesh(mesh,new T.MeshBasicMaterial({
+    vertexColors:true,transparent:true,side:T.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2
+  }))
+  strip.material.forceSinglePass=true
+  strip.frustumCulled=false
+  const memory=Array.from({length:9},()=>new Float32Array(span*8))
+  let count=0
+  function mark(car,id,now,x,z,f,b,slip,edge){
+    const samples=memory[id-4]
+    const slot=car.trace||0
+    const draw=now>=(car.traceAt??0)
+    if(draw){
+      const o=slot*8
+      samples[o]=now
+      samples[o+1]=Math.min(1,Math.max(0,Math.abs(slip)*5-.18)+edge*2)
+      const rx=x-f*1.55,rz=z+b*1.55
+      samples[o+2]=rx;samples[o+3]=rz
+      samples[o+4]=b;samples[o+5]=f
+      for(let side=0;side<2;side++){
+        const d=side?-.8:.8,tx=rx+d*b,tz=rz+d*f
+        samples[o+6+side]=elevation(tx,tz)+curbHeight(tx,tz)+.037
+      }
+      car.trace=(slot+1)%span
+      car.traceAt=now+.053
+      car.traces=Math.min(span,(car.traces||0)+1)
+    }
+    const length=car.traces||0
+    for(let i=1;i<length;i++){
+      const m=((car.trace+span-i)%span)*8,n=((car.trace+span-i-1)%span)*8
+      const fade=1-(now-samples[n])*1.1
+      if(fade<=0||samples[m]-samples[n]>.17)break
+      if(samples[m+1]+samples[n+1]<.04)continue
+      for(let side=0;side<2;side++)for(let v=0;v<6;v++){
+        const o=v===0||v===1||v===4?m:n
+        const d=(side?-.8:.8)+(v===0||v===2||v===3?-.116:.116)
+        pos.setXYZ(count,samples[o+2]+d*samples[o+4],samples[o+6+side],samples[o+3]+d*samples[o+5])
+        ink.setXYZW(count++,.018,.006,.052,.77*fade*samples[o+1])
+      }
+    }
+  }
+  function finish(){
+    strip.visible=count>0
+    if(count){
+      mesh.setDrawRange(0,count)
+      pos.clearUpdateRanges();ink.clearUpdateRanges()
+      pos.addUpdateRange(0,count*3);ink.addUpdateRange(0,count*4)
+      pos.needsUpdate=ink.needsUpdate=true
+    }
+    count=0
+  }
+  return {strip,mark,finish}
+}
 function arenaMeshes(scene,u,Geometry){
   const root=new T.Group()
   scene.add(root)
@@ -86,7 +148,8 @@ function arenaMeshes(scene,u,Geometry){
   const drops=new T.InstancedMesh(jewel(Geometry),mat,7)
   const flags=new T.InstancedMesh(badge(Geometry),mat,9)
   const batches=[cars,shadows,drops,flags]
-  root.add(wall,...batches)
+  const marks=rubber()
+  root.add(wall,marks.strip,...batches)
   for(const batch of batches){
     batch.frustumCulled=false
     batch.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -111,10 +174,27 @@ function arenaMeshes(scene,u,Geometry){
       ball.center.set(x,y+1.5,z)
       ball.radius=3.1
       if(!frustum.intersectsSphere(ball))continue
-      const f=Math.sin(car.azimuth),b=Math.cos(car.azimuth)
-      const grade=Math.atan((elevation(x+f,z-b)-elevation(x-f,z+b))*.5)
-      pose.position.set(x,y,z)
-      pose.rotation.set(grade,-car.azimuth,0,'YXZ')
+      // Pitch over the bevel and let the tail step out under lateral load.
+      // Only the visible pose changes. Judging uses the centre of the path.
+      const dt=g.time-(car.drawn??-1)
+      if(dt<0||dt>.2){
+        car.rate=0
+        car.traceAt=car.traces=0
+      }else if(dt>0){
+        const omega=angle(car.azimuth-car.lastYaw)/dt
+        car.rate+=(omega-car.rate)*(1-Math.exp(-dt*8.2))
+      }
+      car.lastYaw=car.azimuth
+      car.drawn=g.time
+      const lateral=car.rate*c.v
+      const slip=clamp(lateral*.013,-.27,.27)
+      const yaw=car.azimuth+slip,f=Math.sin(yaw),b=Math.cos(yaw)
+      const front=curbHeight(x+f*1.3,z-b*1.3),rear=curbHeight(x-f*1.3,z+b*1.3)
+      const edge=curbHeight(x+.8*b,z+.8*f)-curbHeight(x-.8*b,z-.8*f)
+      const grade=Math.atan((elevation(x+f,z-b)-elevation(x-f,z+b))*.5+(front-rear)*.34)
+      pose.position.set(x,y+.5*(front+rear),z)
+      pose.rotation.set(grade,-yaw,.22*slip+.32*edge,'YXZ')
+      if(dx*dx+dz*dz<132*132&&!reduced)marks.mark(car,c.id,g.time,x,z,f,b,slip,Math.abs(edge))
       pose.updateMatrix()
       const i=cars.count++
       const rival=c.pair&&c.pair===a.mine?.pair
@@ -128,6 +208,7 @@ function arenaMeshes(scene,u,Geometry){
       pose.updateMatrix()
       flags.setMatrixAt(flags.count++,pose.matrix)
     }
+    marks.finish()
     for(const point of h.cells){
       const x=p.x+wrap(point.x-p.x),z=p.z+wrap(point.z-p.z)
       if((x-p.x)**2+(z-p.z)**2>396*396)continue
@@ -154,7 +235,6 @@ export function lastLightView(scene,u,Geometry){
     view??=arenaMeshes(scene,u,Geometry)
     view.root.visible=true
     view.paint(g,camera,frustum,reduced)
-    view.root.updateMatrixWorld()
     return g.arena.field.alive
   }
 }

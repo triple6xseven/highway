@@ -187,22 +187,29 @@ function coupe(p,parts,compact) {
     lens(p,s*.69,.211,[[.105,2.132],[.092,2.286],[.074,2.293],[.064,2.281],[0,2.28]],
       [steel,silver,carbon,black],18)
     if(compact){
-      // Three independent swept foils, each with a rising tip and a
-      // tapered cord. A split truss leaves a sight line across the boot.
-      const arm=(mat,x,z,top)=>p.quad(mat,[s*x,.828,z],[s*x,.818,z+.101],
-        [s*.832,1.789,top+.061],[s*.832,1.789,top])
-      arm(steel,.706,1.668,1.993)
-      arm(carbon,.762,2.064,2.108)
-      arm(mint,.789,2.119,2.139)
-      for(let i=0;i<3;i++){
-        const y=1.106+i*.327,z=1.945+i*.047
-        const plan=[[0,0,0],[.5,.018,.025],[.845,.035,.041],[1.008,.082,.107]].map(([x,v,t])=>{
+      // Five graduating foils share a rear spine and a triangulated
+      // foreleg. Thin highlighted edges keep a view through the rack.
+      const rail=(x,y,z)=>[x*s,y,z]
+      const spine=i=>rail(.758+i*.024,1.085+i*.362,2+i*.05)
+      const toe=i=>rail(.758+i*.024,1.085+i*.362,1.804+i*.062)
+      p.box(carbon,s*.739,.854,1.884,.123,.064,.412)
+      pipe(p,steel,[rail(.713,.842,1.693),toe(0),toe(4)],.032,6)
+      pipe(p,carbon,[rail(.744,.835,2.053),spine(0),spine(4)],.048,6)
+      pipe(p,mint,[rail(.744,.86,2.089),rail(.758,1.1,2.052),rail(.854,2.568,2.245)],.013,5)
+      for(let i=0;i<5;i++){
+        const y=1.086+i*.362,z=1.91+i*.055,tip=.937+i*.043
+        const stripe=[mint,mint,rose,rose,mint][i]
+        if(i<4)pipe(p,i===2?rose:steel,i%2?[toe(i),spine(i+1)]:[spine(i),toe(i+1)],.014,5)
+        const plan=[[0,0,0],[.5,.018,.025],[.758+i*.024,.035,.041],[tip,.073+i*.006,.104]].map(([x,v,t])=>{
           const pt=(r,d)=>[s*x,y+v+r,z+t+d]
           return [pt(-.021,-.088),pt(.01,-.109),pt(.033,-.027),pt(.031,.102),pt(-.002,.108),pt(-.021,-.088)]
         })
-        p.sweep(plan,[carbon,paint(1.12),paint(1.08),i===1?rose:mint,black])
-        p.box(carbon,s*1.003,y+.072,z+.102,.032,.136,.273)
-        p.box(i===1?rose:mint,s*1.022,y+.101,z+.102,.013,.02,.23)
+        p.sweep(plan,[carbon,paint(1.12),paint(1.08),stripe,black])
+        const blade=(x,h,d)=>rail(tip+x,y+.088+h,z+.105+d)
+        p.sweep([-.016,.016].map(x=>[blade(x,-.078,-.163),blade(x,.031,-.108),blade(x,.103,.155),
+          blade(x,-.082,.139),blade(x,-.078,-.163)]),[steel,stripe,carbon,carbon])
+        p.quad(carbon,blade(.016,-.078,-.163),blade(.016,.031,-.108),blade(.016,.103,.155),blade(.016,-.082,.139))
+        p.quad(stripe,blade(.018,-.015,-.113),blade(.018,.012,-.098),blade(.018,.075,.126),blade(.018,.046,.09))
       }
     }else{
       const lip=[0,.692,.868,.947].map(t=>{

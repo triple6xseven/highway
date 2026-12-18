@@ -271,8 +271,9 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       camera.position.set(p.x+forward*sn+seat*cs,p.altitude+(bonnet?.88:1.23)+p.strut*.42*comfort,p.z-forward*cs+seat*sn)
       camera.rotation.set(p.airPitch*.8-tilt*.58,-yaw-Math.tanh(turn*.82)*1.17,(p.bank+p.roll)*.35*comfort,'YXZ')
     }else{
-      let length=(close?(portrait?6.2:5.2):portrait?7.53:6.14)+comfort*(.16*push-.32*drive)
-      const height=(portrait?2.78:2.32)-comfort*(.28*drive+.09*push+.15*roadRush)+Math.sin(tilt)*length
+      const wing=hero.userData.tallWing&&!g.lookBack?1:0
+      let length=(close?(portrait?6.2:5.2):portrait?7.53:6.14)+wing*(portrait?.83:1.54)+comfort*(.16*push-.32*drive)
+      const height=(portrait?2.78:2.32)+wing*(portrait?.94:1.26)-comfort*(.28*drive+.09*push+.15*roadRush)+Math.sin(tilt)*length
       length*=Math.cos(tilt)
       const grade=p.grade*Math.cos(turn)*(g.lookBack?-1:1)
       const want=length
@@ -294,7 +295,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       const x=p.x-length*sn,z=p.z+length*cs
       camera.position.set(x,Math.max(p.ridge?base-2:elevation(x,z)+.71,base+rise),z)
       const ahead=5-3.85*squeezed
-      target.set(p.x+ahead*sn,base+.91+ahead*(grade-Math.sin(tilt)),p.z-ahead*cs)
+      target.set(p.x+ahead*sn,base+.91+wing*.43+ahead*(grade-Math.sin(tilt)),p.z-ahead*cs)
       // Raise the gaze on the long castle approach. The road and bonnet
       // stay aligned while the upper gallery enters the top of the frame.
       const court=Math.abs(wrap(p.x-480))

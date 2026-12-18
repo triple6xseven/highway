@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import {City} from '../src/city/drive.js'
 import {LightHeat,fieldSize} from '../src/city/light-heat.js'
 import {describe,readHeat} from '../src/city/light-wire.js'
-import {street} from '../src/city/atlas.js'
+import {street,elevation} from '../src/city/atlas.js'
+import {insideSolid} from '../src/city/blocks.js'
 import {allowsRewind} from '../src/drive-rewind.js'
 
 const seeded=s=>()=>((s=Math.imul(s,1664525)+1013904223)>>>0)/4294967296
@@ -31,12 +32,20 @@ test('Ten entrants resolve duels on city streets and leave a single Last Light w
   h.advance(1/30,observe)
   assert.ok(h.challenge(0))
   assert.equal(h.challenge(0),false)
-  let final=false
+  let final=false,cuts=0
   for(let i=0;i<230*30&&h.phase!=='done';i++){
     h.advance(1/30,observe)
-    if(i%10===0)for(const p of h.cars)if(p.id>=4&&!p.place)assert.ok(street(p.x,p.z)<10.5)
+    if(i%10===0)for(const p of h.cars)if(p.id>=4&&!p.place){
+      const offset=street(p.x,p.z)
+      if(p.cut&&offset>=10.5){
+        assert.ok(offset<14.3)
+        assert.ok(!insideSolid(p.x,elevation(p.x,p.z)+.7,p.z,1.7))
+        cuts++
+      }else assert.ok(offset<10.5)
+    }
     final||=h.phase==='dash'
   }
+  assert.ok(cuts>0)
   assert.ok(final)
   assert.equal(h.phase,'done')
   assert.equal(h.alive,1)

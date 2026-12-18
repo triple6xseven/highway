@@ -493,16 +493,18 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     for(let i=0;i<3;i++)if(bots[i].visible||slots[i].model?.visible)visibleVehicles++
     let targetX=.5, horizon=.406
     const comfort=reduced?0:1
+    const high=hero.userData.tallWing
     if(menu){
       const pan=Math.sin(u.clock.value*.23)*.025*comfort
       const angle=portrait?.173+pan:.38+pan
-      const depth=portrait ? 7.8:7.03
-      const span=portrait ? Math.max(6.7,5.04/aspect):Math.max(4.04,8.05/aspect)
+      const depth=portrait?7.8:high?7.51:7.03
+      const span=portrait ? Math.max(6.7,5.04/aspect):Math.max(high?5.07:4.04,8.05/aspect)
       camera.fov=2*Math.atan(span/(2*depth))*180/Math.PI
-      camera.position.set(p.x-depth*Math.sin(angle),portrait?1.64:1.26,depth*Math.cos(angle))
+      camera.position.set(p.x-depth*Math.sin(angle),portrait?(high?1.99:1.64):high?1.84:1.26,depth*Math.cos(angle))
       camera.rotation.set(0,-angle,0,'YXZ')
-      targetX=portrait?.568:aspect<1.38?.679:.67
+      targetX=portrait?(high?.539:.568):aspect<1.38?.679:.67
       horizon=portrait?(garage?clamp(.228-(aspect-.46)*.5,.14,.24):clamp(.466-(aspect-.46)*.15,.42,.466)):.455
+      if(garage&&portrait&&high)horizon-=.038
       u.sun.value=portrait?.50:.575
       driver.position.set(p.x-(portrait?1.59:1.58),.953,portrait?1.14:.93)
       driver.rotation.y=-angle
@@ -541,9 +543,9 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
         camera.position.set(lateral,height+arcadeHeight(s+depth)-arcadeHeight(s),-depth)
         horizon=(portrait?.414:.363)-air*.012
       }else{
-        const depth=(close?(portrait?6.1:5.15):portrait?8.97:7.91)+comfort*(power*.58+air*.27)
+        const depth=(close?(portrait?6.1:5.15):portrait?8.97:7.91)+(high?(close?1.65:1.14):0)+comfort*(power*.58+air*.27)
         const lateral=course?clamp(chaseX-depth*Math.sin(yaw)*.76,-4.18,4.18):drifting?clamp(chaseX-depth*Math.sin(yaw)*.82,-7.12,7.12):arcade?clamp(chaseX-depth*Math.sin(yaw)*.49,-15.1,15.1):chaseX
-        camera.position.set(lateral,Math.min(3.84,(arcade?2.79:drifting?2.74:2.35)*span)+heave+air*.94-depth*Math.tan(grade)*.89,depth)
+        camera.position.set(lateral,Math.min(3.84,(arcade?2.79:drifting?2.74:2.35)*span)+(high?.98:0)+heave+air*.94-depth*Math.tan(grade)*.89,depth)
         horizon=(portrait?.428:.399)-air*.012
       }
       if(rear)camera.rotation.set(-grade*.88,Math.PI-yaw,-tilt*.38*comfort,'YXZ')

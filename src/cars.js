@@ -1621,6 +1621,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
   const mesh = new THREE.Mesh(geometry,material)
   mesh.position.y=-.347
   suspension.add(mesh)
+  car.userData.tallWing=hero&&shape===28
   car.userData.coverage=material.uniforms.coverage.value
   car.userData.shadow=contact()
   car.add(suspension,car.userData.shadow)

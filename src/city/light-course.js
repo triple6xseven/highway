@@ -1,5 +1,6 @@
 import {block,clamp,elevation,ramps,street} from './atlas.js'
 import {insideSolid} from './blocks.js'
+import {contactsAt} from './street-plan.js'
 
 // Last Light stays inside the central 1.92 km. Do not send an echo or a
 // finish marker down a jump lane, through a tower, or across a bent road.
@@ -65,7 +66,48 @@ function nextHop(from,to){
   }
   return from
 }
+// Fast rivals use an open corner as a racing line. Test the arc once on
+// approach, with room for the body, the lamp bases and the inside kerb.
+// Arcs never skip a pickup or a required finish at this junction.
+function cornerLine(p,next,exit){
+  const ax=p.x-next.x,az=p.z-next.z
+  const bx=(exit.x-next.x)*.45,bz=(exit.z-next.z)*.45
+  for(let i=8;i<=40;i++){
+    const t=i/48,s=1-t
+    const x=next.x+ax*s*s+bx*t*t,z=next.z+az*s*s+bz*t*t
+    const dist=street(x,z)
+    if(dist<6.4)continue
+    if(dist>14.2||insideSolid(x,elevation(x,z)+.7,z,1.96))return
+    for(const o of contactsAt(x,z)){
+      const radius=1.84+(o.radius??o.w)
+      if((x-o.x)**2+(z-o.z)**2<radius*radius)return
+    }
+    for(const ramp of ramps)if(Math.abs(x-ramp.x)<ramp.w*.5+2&&
+      Math.abs(z-ramp.z-(ramp.dir??1)*ramp.d*.5)<ramp.d*.5+2)return
+  }
+  return {ax,az,bx,bz,t:0,exit}
+}
+function bankTurn(p,target,dt){
+  const c=p.cut,n=p.next
+  const dx=c.bx*c.t-c.ax*(1-c.t),dz=c.bz*c.t-c.az*(1-c.t)
+  // Integrate by arc length. Steering and speed stay continuous when the
+  // next street takes over, regardless of the rendering frame rate.
+  const limit=Math.min(p.pace+(p.rank-1)*1.95,24.8-4.9*Math.sin(Math.PI*c.t))
+  p.v+=clamp(limit-p.v,-10*dt,dt*7.4)
+  const t=c.t=Math.min(1,c.t+dt*p.v/(2*Math.hypot(dx,dz))),s=1-t
+  p.x=n.x+c.ax*s*s+c.bx*t*t
+  p.z=n.z+c.az*s*s+c.bz*t*t
+  p.azimuth=Math.atan2(c.bx*t-c.ax*s,c.az*s-c.bz*t)
+  if(t===1){
+    p.prev=n
+    p.next=c.exit
+    p.approach=target
+    p.then=nextHop(p.next,target)
+    p.cut=p.checked=null
+  }
+}
 export function echoDrive(p,target,dt){
+  if(p.cut)return bankTurn(p,target,dt)
   const next=p.next
   const gap=Math.sqrt(sq(p,next))
   // Lead the turn across the intersection, coasting before the apex.
@@ -76,11 +118,18 @@ export function echoDrive(p,target,dt){
     p.approach=target
     p.then=nextHop(next,target)
   }
-  const corner=p.then!==next&&p.prev&&
-    (p.then.x-next.x)*(next.x-p.prev.x)+(p.then.z-next.z)*(next.z-p.prev.z)<=0
+  const dot=(p.then.x-next.x)*(next.x-p.prev.x)+(p.then.z-next.z)*(next.z-p.prev.z)
+  const corner=p.then!==next&&dot<=0
   const reverse=corner&&p.then===p.prev
+  if(corner&&dot===0&&next!==target&&gap<=55&&gap>=50&&p.checked!==next&&
+     (p.pair||p.id%3===next.id%3)){
+    p.checked=next
+    p.cut=cornerLine(p,next,p.then)
+    if(p.cut)return bankTurn(p,target,dt)
+  }
   const exitSpeed=reverse?7:13
   if(gap<(reverse?2.5:corner?6.6:4)&&p.then!==next){
+    p.checked=null
     p.prev=next
     p.next=p.then
     p.then=nextHop(p.next,target)
