@@ -2,3 +2,17 @@
 #hud.city .stats{display:none}
 #cityStop{position:absolute;top:var(--t);left:var(--l);min-height:45px;padding:7px 15px;display:grid;justify-items:start;gap:1px;line-height:1.13;color:#fff;background:#100d2cd9;border:1px solid #6afff8a1;border-radius:12px;pointer-events:auto;font-size:15px}
 #cityStop small{color:var(--mint);letter-spacing:1px;font-size:10px}
+@media (orientation:portrait) and (max-width:520px){
+  #hud.city{
+    --tool-size:clamp(36px,10.6vw,44px);
+    --tool-gap:clamp(4px,1.65vw,8px)
+  }
+  html :is(#hud.city,.desktop #hud.city) .tools{gap:var(--tool-gap)}
+  html #hud.city .tools button.round:not(.placed){width:var(--tool-size);height:var(--tool-size)}
+  html #hud.city #cityStop:not(.placed){
+    max-width:calc(100vw - var(--l) - var(--r) - 5 * (var(--tool-size) + var(--tool-gap)));
+    padding:6px 8px;grid-template-columns:minmax(0,1fr);font-size:clamp(12px,3.55vw,15px)
+  }
+  #hud.city #cityStop :is(span,small){max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.22}
+  #hud.city #cityStop small{letter-spacing:.03em;font-size:clamp(8px,2.4vw,10px)}
+}

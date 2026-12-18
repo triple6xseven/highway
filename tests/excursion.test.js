@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {CityMatch,introduction,cityAdmission,rendezvous} from '../src/city/session.js'
 import {City} from '../src/city/drive.js'
 import {Exploration} from '../src/city/exploration.js'
-import {climbs,crest,sameRoad,returnGate,entryGate} from '../src/city/climbs.js'
+import {climbs,approach,crest,sameRoad,returnGate,entryGate} from '../src/city/climbs.js'
 import {ridgePoint,validLocation} from '../src/city/ridge-road.js'
 import {wrap,clamp,angle} from '../src/city/atlas.js'
 import {ReplayTape} from '../src/replay/tape.js'
@@ -118,6 +118,15 @@ test('The secret return bay is one-way, leaves the turnaround open and never cre
     for(let i=0;i<8;i++)game.step(1/120)
     assert(game.portalStart&&game.player.climb>crest&&game.player.mz*g.dir<0)
     assert(validLocation(game.player))
+    const downhill=ridgePoint(g,approach+3)
+    downhill.azimuth=angle(downhill.azimuth+Math.PI)
+    game.travel(g.id,0,downhill)
+    const before=game.warps
+    game.player.mz=-34*g.dir
+    for(let i=0;i<640&&game.player.ridge;i++)game.step(1/120)
+    assert.equal(game.player.ridge,0)
+    assert.equal(game.warps,before)
+    assert.equal(game.returnAt,-1)
     game.travel(g.id,0,ridgePoint(g,returnGate.d-1,returnGate.side))
     assert(!discoveries.visit(game))
     game.climbing=game.summit=true

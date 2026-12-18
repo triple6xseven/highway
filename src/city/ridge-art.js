@@ -54,7 +54,22 @@ export function deck(m,g,from,to){
     }
     const w=a.width,W=b.width
     band(-w,.033,w,.033,g.ink,11,-W,W)
-    if(d<crest-44&&d%8<4){
+    if(d===approach){
+      // A real finish line at precisely 2,400 m. Both checker rows are
+      // baked into the last section, with the tunnel visible behind them.
+      const mid=point(g,d+.63),lip=point(g,d+1.26)
+      for(let i=0;i<20;i++){
+        const l=(i-10)*w*.1,r=(i-9)*w*.1
+        m.quad(at(g,a,l,.066),at(g,mid,l,.066),at(g,mid,r,.066),at(g,a,r,.066),i%2?0xfef1ea:0x100b23,i%2?2:4)
+        m.quad(at(g,mid,l,.066),at(g,lip,l,.066),at(g,lip,r,.066),at(g,mid,r,.066),i%2?0x100b23:0xfef1ea,i%2?4:2)
+      }
+      for(const side of [-1,1]){
+        const [x,y,z]=at(g,a,side*(w+.15),0)
+        m.box(x,y,z,.32,4.2,.35,steel,4)
+        m.box(x,y+1,z,.35,3.04,.4,g.ink,2)
+        m.box(x,y+4.16,z,.46,.17,.48,0xffefb5,2)
+      }
+    }else if(d<crest-44&&d%8<4){
       band(-.087,.055,.087,.055,0xffd388,2)
     }
     for(const side of [-1,1]){

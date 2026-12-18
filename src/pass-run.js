@@ -27,6 +27,7 @@ export class PassRun{
   }
   bind(g,index){
     const p=g.player
+    this.result=null
     this.warp=g.warps||0
     this.index=index
     this.city=!!g.city

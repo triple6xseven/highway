@@ -15,12 +15,12 @@ const best=(table,key)=>table?.[key]?.[0]?.[key]
 
 // Retain only the boards recently on screen. Local and Global are independent.
 // One load on approach, one combined finish request, no per-frame traffic.
-export function passBoards(saved,game,park){
+export function passBoards(saved,game,park,announce){
   const chip=document.createElement('button')
   chip.id='descentChip'
   chip.hidden=true
   chip.setAttribute('aria-label','Open downhill standings')
-  chip.innerHTML='<span><b></b><small></small></span><strong></strong><div><span>PB <b></b></span><span>World <b></b></span></div><i></i>'
+  chip.innerHTML='<span><b></b><small></small></span><strong></strong><div><span>PB <b></b><em></em></span><span>World <b></b><em></em></span></div><i></i>'
   root.append(chip)
   const [clock,points,bests,progress]=chip.children
   const panel=document.createElement('dialog')
@@ -41,7 +41,7 @@ export function passBoards(saved,game,park){
   const list=panel.querySelector('ol'),note=panel.querySelector('footer')
   const splits=get('personalSplits').querySelectorAll('b')
   let run,owner,active,detail,key='time',online=false,prior='',lastDeci=-1
-  let lastScore=-1,lastPersonal=-1,lastWorld=-1
+  let lastScore=-1,lastPersonal=-1,lastWorld=-1,lastTime=-1,worldTime=-1
   const cache=new Map()
   function book(index,g){
     const division=passDivision(g),forecast=passForecast(g)
@@ -57,7 +57,17 @@ export function passBoards(saved,game,park){
     cache.set(id,b)
     return b
   }
-  async function fetchBoard(b,entry=null,reload=false){
+  function refresh(index){
+    const g=game()
+    for(const b of cache.values()){
+      if(b.index!==index||b.forecast!==passForecast(g)||b.division!==passDivision(g))continue
+      b.stamp=-Infinity
+      if(b!==detail&&(b!==active||chip.hidden))continue
+      if(b.loading)b.changed=true
+      else fetchBoard(b)
+    }
+  }
+  async function fetchBoard(b,entry=null,reload=false,pilot=null){
     if(!entry&&(b.loading||performance.now()-b.stamp<(reload?1800:35000)))return
     const seq=++b.seq
     b.loading=true
@@ -74,7 +84,10 @@ export function passBoards(saved,game,park){
       if(!Array.isArray(data?.rows?.time)||!Array.isArray(data?.rows?.drift))throw Error('Invalid board')
       if(seq===b.seq){
         b.world=readTable(data.rows,b.division)
-        if(entry)b.failed=false
+        if(entry){
+          b.failed=false
+          announce?.(pilot,b.index)
+        }
       }
     }catch{
       if(seq===b.seq){b.offline=true;if(entry)b.failed=true}
@@ -82,6 +95,11 @@ export function passBoards(saved,game,park){
       if(seq===b.seq){
         b.loading=false
         if(panel.open&&b===detail)draw()
+        if(b.changed){
+          b.changed=false
+          b.stamp=-Infinity
+          if((b===detail||b===active&&!chip.hidden)&&navigator.onLine)fetchBoard(b)
+        }
       }
     }
   }
@@ -98,7 +116,7 @@ export function passBoards(saved,game,park){
       try{localStorage.setItem('highway.'+b.id,JSON.stringify(next))}
       catch{b.storageFailed=true}
     }
-    if(saved.quickMode==='global')fetchBoard(b,entry)
+    if(saved.quickMode==='global')fetchBoard(b,entry,false,g.match)
     else fetchBoard(b,null,true)
     if(panel.open&&b===detail)draw()
   }
@@ -132,8 +150,10 @@ export function passBoards(saved,game,park){
       text(empty,online&&b.loading?'Checking records…':online&&b.offline?'World board offline':key==='time'?'Finish a full descent to set a time':'Finish with a clean slide to set a score')
       list.append(empty)
     }
+    const rank=rows.findIndex(r=>identity(r.name)===own)
+    const position=rank>=0?'You · #'+(rank+1)+' / '+rows.length+'   ·   ':''
     text(note,b.failed?'Upload failed · Check Local':b.storageFailed?'Device storage unavailable':online?
-      'Global online shares completed runs · Unverified scores':'Local · Best runs on this device')
+      position+'Global · Unverified community scores':position+'Best runs on this device')
   }
   function open(index=run?.index){
     if(panel.open||!Number.isInteger(index)||!passes[index])return
@@ -157,7 +177,7 @@ export function passBoards(saved,game,park){
     if(owner===g)return
     owner=g
     active=null
-    prior=''
+    prior=null
     run=descentEnabled(g)?new PassRun(finish):null
     if(run)run.bind(g,g.city?g.player.ridge-1:passIndex)
   }
@@ -188,8 +208,10 @@ export function passBoards(saved,game,park){
     const elapsed=result?result.time:run.elapsed
     const deci=Math.floor(elapsed/100)
     const mode=result?(result.valid?result.pb?'NEW PB':'FINISH':'PRACTICE'):!run.valid&&!run.waiting?'PRACTICE':''
-    const first=mode||Math.ceil(100*(1-Math.min(1,Math.max(0,run.previous/tougeLength))))+'% LEFT'
+    const first=(result?mode:'')||Math.ceil(100*(1-Math.min(1,Math.max(0,run.previous/tougeLength))))+'% LEFT'
     text(clock.lastElementChild,first)
+    const practice=mode==='PRACTICE'&&!result
+    if(chip.classList.contains('practice')!==practice)chip.classList.toggle('practice',practice)
     if(deci!==lastDeci||mode!==prior){
       text(clock.firstElementChild,passTime(elapsed,result?3:1))
       progress.style.transform='scaleX('+(result?1:Math.min(1,Math.max(0,run.previous/tougeLength)))+')'
@@ -201,13 +223,22 @@ export function passBoards(saved,game,park){
     if(chip.classList.contains('finish')!==!!result)chip.classList.toggle('finish',!!result)
     const personal=best(active.local,'drift'),world=active.loading&&!active.world?'…':best(active.world,'drift')
     if(personal!==lastPersonal){
-      text(bests.firstElementChild.lastChild,count(personal))
+      text(bests.firstElementChild.children[0],count(personal))
       lastPersonal=personal
     }
     if(world!==lastWorld){
-      text(bests.lastElementChild.lastChild,world==='…'?world:count(world))
+      text(bests.lastElementChild.children[0],world==='…'?world:count(world))
       lastWorld=world
     }
+    const lap=best(active.local,'time'),global=best(active.world,'time')
+    if(lap!==lastTime){
+      text(bests.firstElementChild.lastChild,passTime(lap))
+      lastTime=lap
+    }
+    if(global!==worldTime){
+      text(bests.lastElementChild.lastChild,passTime(global))
+      worldTime=global
+    }
   }
-  return {open,render,tick,hide,get run(){return run},get visible(){return panel.open},close(){if(panel.open)panel.close()}}
+  return {open,render,tick,hide,refresh,get run(){return run},get visible(){return panel.open},close(){if(panel.open)panel.close()}}
 }

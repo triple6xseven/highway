@@ -1,11 +1,11 @@
 import * as T from 'three'
-import {climbs,approach,crest,entryGate,returnGate} from './climbs.js'
-import {ridgePoint,mouthHeight} from './ridge-road.js'
+import {climbs,crest,entryGate,returnGate} from './climbs.js'
+import {ridgePoint,mouthHeight,drivingUp} from './ridge-road.js'
 import {wrap} from './atlas.js'
 
 // One transparent disc in the left turnout. The city beyond is drawn
 // analytically, without a second viewport, depth texture or screen copy.
-// Reuse the same material for the short re-entry wipe inside the tunnel.
+// Use the full-screen wipe only after an actual portal jump.
 export function makeReturnLens(scene){
   const u={tone:{value:new T.Vector3()},clock:{value:0},wipe:{value:0},aspect:{value:1},calm:{value:0},alpine:{value:0},fade:{value:1}}
   const mat=new T.ShaderMaterial({
@@ -111,39 +111,29 @@ export function makeReturnLens(scene){
       for(const gate of climbs){
         if(Math.abs(gate.x-p.x)>44)continue
         const d=(gate.z-p.z)*gate.dir
-        if(d>0&&d<105){g=gate;break}
+        const heading=Math.abs(p.mz)>.7?p.mz:-Math.cos(p.azimuth)
+        if(d>0&&d<105&&heading*gate.dir>0){g=gate;break}
       }
       if(!g)return
     }
-    const start=!p.ridge||p.climb<=entryGate.d+3&&p.mz*g.dir>=-.4
-    const top=p.climb>crest-160
-    if(!top&&!start&&(p.climb<approach-4||p.climb>approach+180||p.mz*g.dir>.1))return
-    const k=start?entryGate:top?returnGate:null
+    // The lenses face the climbing lane only. A driver launched from
+    // town sees an open road all the way from the summit to the city.
+    const start=!p.ridge||p.climb<=entryGate.d+3
+    if(p.ridge&&(!start&&p.climb<=crest-160||!drivingUp(p)))return
     if(start){
       q.x=g.x-entryGate.side*g.dir
       q.z=g.z+g.dir*entryGate.d
       q.y=mouthHeight(g,entryGate.d,q.x)
-    }else ridgePoint(g,k?.d??approach,k?.side??0,q)
+    }else ridgePoint(g,returnGate.d,returnGate.side,q)
     const x=wrap(q.x-p.x),z=wrap(q.z-p.z)
     const distance=Math.hypot(x,z)
     const reach=start?105:158
     if(distance>=reach)return
     show(g,game,camera,reduced,0,Math.min(1,(reach-distance)/31),start)
-    const scale=start?.55:top?1:1.28
+    const scale=start?.55:1
     mesh.scale.setScalar(scale)
     mesh.position.set(p.x+x,q.y+2.48*scale,p.z+z)
     mesh.rotation.y=g.dir>0?Math.PI:0
   }
-  function practice(game,camera,reduced,at,index){
-    const s=game.player.s,length=game.course.length
-    const d=Math.round(s/length)*length-s
-    mesh.visible=false
-    if(d>168||d<.4||s<length*.5||game.course.direction!==1)return
-    show(climbs[index],game,camera,reduced,0,Math.min(1,(168-d)/38,(d-.4)/3.2))
-    at(d,0,mesh.position)
-    mesh.position.y+=3.14
-    mesh.rotation.y=at.yaw(d)
-    mesh.scale.setScalar(1.28)
-  }
-  return {city,practice}
+  return {city}
 }

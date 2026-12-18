@@ -244,7 +244,7 @@ const meet=installMeet({
 })
 const room=online(saved,{
   ghost,friends,crewProfile:openCrew,warmCity:ms=>world.warmCity(ms),networkChanged:()=>presence.networkChanged(),activeRace:()=>race,arrived,horn:level=>radio.horn(level),
-  onPhysics:applyPhysics,
+  onPhysics:applyPhysics,recordChange:index=>standings.refresh(index),
   rideOffline(){
     // Shared traffic stays on its current clock. An abandoned network run
     // must not replace a solo checkpoint or become a ranked solo run.
@@ -324,7 +324,7 @@ el('nick').addEventListener('change',()=>{if(saved.quickMode==='global')presence
 presence.update(phase)
 const showNavigation=navigation(saved,save,presence)
 const linkedSpot=markRide()
-const standings=passBoards(saved,()=>race,parkCity)
+const standings=passBoards(saved,()=>race,parkCity,(m,i)=>room.recordChange(m,i))
 const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,standings,
   park:parkCity
 })
@@ -950,7 +950,7 @@ function begin({slide=false,match=null,wide=false,ghostRun=false,open=null,start
     race.quickStart=!!route.quick||open?.instant===true
     const setup=open?{preset:open.rules.physics}:{preset:handlingFor(saved,-4),tuning:saved.tuning?.[saved.variant],analog:saved.analog}
     startPass(race,route.event,route.direction,setup,route.ghost)
-    if(open||route.shared){
+    if(open){
       race.match=match
       race.pass.started=true
     }
@@ -960,14 +960,11 @@ function begin({slide=false,match=null,wide=false,ghostRun=false,open=null,start
     if(lesson!==null)startLesson(race,lesson)
   }
   if(ghostRun)ghost.start(race)
-  if(route?.shared){
-    race.player.x=match.seat%2?1.9:-1.9
-    race.player.s=match.seat>=2?0:6
-  }else if((open||match)&&slide&&!match?.mountain)race.player.x=(open??match).host?-1.9:1.9
+  if((open||match)&&slide&&!match?.mountain)race.player.x=(open??match).host?-1.9:1.9
   if(start)placeGuest(race,start)
   const cruise=!ghostRun&&lesson===null&&!match?.mountain&&(wide||slide&&(!route||route.event==='practice')&&(!match||open))
   if(cruise)setWeather(race,rules?rules.weather:saved.weather)
-  countdown=match&&!open&&!route?.shared?3:0
+  countdown=match&&!open?3:0
   lastHits=lastLink=0
   lap=slide?Math.floor(race.player.s/courseLength):0
   lastPass=lastClose=lastLanding=splashUntil=0

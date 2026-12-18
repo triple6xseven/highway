@@ -17,14 +17,19 @@
 #descentChip>strong::after{content:'›';float:right;font-size:16px;color:#ffa2d1;line-height:1.04}
 #descentChip>div{font-size:10px;color:#cebedc;font-weight:500;gap:5px}
 #descentChip>div b{display:block;color:#ffb6db;font-size:12px}
+#descentChip>div span+span{text-align:right}
 #descentChip>div span+span b{color:#ffd988}
+#descentChip>div em{display:block;color:#f6eeff;font:600 10px/1.26 'Space Grotesk',sans-serif;letter-spacing:-.24px;font-variant-numeric:tabular-nums}
+#descentChip.practice>strong::after{content:'Practice';color:#ffdc91;font-size:10px;font-style:normal;line-height:2}
+#hud.passDash.city #cityCrew{top:calc(var(--t) + 157px)}
+.desktop #hud.passDash.city #descentChip{top:calc(var(--t) + 66px)}
 #descentChip i{position:absolute;bottom:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#ff649d,#7bffed);transform-origin:left}
 #hud #descentChip.finish{background:linear-gradient(110deg,#3b1136ed,#173644eb);border-color:#85f9e3}
 #hud #descentChip.finish small{color:#ffdc91}
 #hud #descentChip.finish b{font-size:11px}
 #hud #descentChip.finish small{font-size:9px}
 #hud.passDash #perfStats{top:auto;bottom:calc(var(--b) + 133px);left:var(--l)}
-#hud.passDash.city #cityCrew{top:calc(var(--t) + 147px)}
+
 #descentBoard{
   color:#fff;background:radial-gradient(ellipse at 98% 0%,#59234daf,transparent 58%),linear-gradient(128deg,#1d173b,#0d0e25 75%);
   width:min(440px,calc(100vw - var(--l) - var(--r)));max-width:none;max-height:calc(100% - var(--t) - var(--b));

@@ -7,7 +7,6 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { makeMeetPlaza } from './meet-plaza.js'
 import {passIndex} from './touge-track.js'
 import {skies as mountainSkies} from './touge-sky.js'
-import {makeReturnLens} from './city/return-lens.js'
 import { makeTouge } from './touge-scenery.js'
 import { surface } from './surface.js'
 import { coastline } from './coast.js'
@@ -78,7 +77,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   const cityView=scenery(),lifeView=scenery(),abbeyView=scenery()
   const original=new T.Group(),mountains=new T.Group()
   scene.add(original,mountains)
-  let touge,plaza,finishGate
+  let touge,plaza
   const centre=new T.Vector3(),eye=new T.Vector3()
   const coast=coastline(original,islands.scene,{u,at:cityView.roadside,visibility})
   const prisms=makePrisms(scene,u,at)
@@ -622,8 +621,6 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     if(course){
       touge??=makeTouge(mountains,u)
       touge(camera,course,s)
-      finishGate??=makeReturnLens(mountains)
-      finishGate.practice(race,camera,reduced,at,passIndex)
     }else sky(camera,s)
     const rush=reduced?0:Math.min(.46,.20*power+.0018*p.v)*(bonnet?1.32:1)
     lens.draw(scene,camera,rush,fp&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,race.time,look):undefined)

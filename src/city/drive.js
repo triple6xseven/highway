@@ -1,5 +1,5 @@
 import {enterRoad,roadFloor,railContact,validLocation,portalExit} from './ridge-road.js'
-import {ridgeOf,crest,entryGate,approach} from './climbs.js'
+import {ridgeOf,crest,entryGate} from './climbs.js'
 import {RelicHunt} from './relics.js'
 import {parkingFloor} from './parking.js'
 import {TrafficPasses} from './traffic.js'
@@ -375,8 +375,8 @@ export class City {
     if(p.ridge){
       this.trafficFlow.clock=this.time+this.trafficOffset
       if(this.climbing&&p.climb>=crest&&!p.airborne)this.summit=true
-      // The bottom lens masks the continuous transition back to town.
-      if(was&&prior.d>approach&&p.climb<=approach)this.returnAt=this.time
+      // A descent ends at the painted line. The car keeps rolling through
+      // the approach and back into town without a warp or an arrival flash.
       if(was&&(p.climb>crest||prior.d<entryGate.d&&p.climb>=entryGate.d)){
         const exit=portalExit(this,was,prior,next)
         if(exit){

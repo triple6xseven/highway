@@ -137,7 +137,7 @@ const markup=`
   <footer><button id="abortLink">Back</button><button id="qrInstead">Hotspot QR</button></footer>
 </div>`
 
-export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOffline,onPhysics,activeRace,exit,finish,teamFinish,passFinish,arrived,horn,pause,unlock,available,notify,ghost,friends,crewProfile,warmCity=()=>true,networkChanged=()=>{},paired=()=>{}}){
+export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOffline,onPhysics,activeRace,exit,finish,teamFinish,passFinish,recordChange,arrived,horn,pause,unlock,available,notify,ghost,friends,crewProfile,warmCity=()=>true,networkChanged=()=>{},paired=()=>{}}){
   document.documentElement.style.setProperty('--portrait','url("'+new URL('./zxc.webp',document.baseURI).href+'")')
   const room=document.createElement('section')
   room.id='room'
@@ -907,6 +907,18 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
         }
         return
       }
+      if(m.type==='passBoard'){
+        // A notification can only invalidate a local board. There are no
+        // client scores or URLs on the wire. The worker remains the source.
+        if(!world()||!Number.isInteger(m.index)||m.index<0||m.index>=passes.length||
+          !(match.city||match.rules.length===-4))return
+        const src=match.city?match.drivers.find(d=>d.remoteSeat===from):match
+        if(!src||lastRx<(src.nextBoard??0))return
+        src.nextBoard=lastRx+2000
+        if(host&&match.extras?.length)peer.broadcast({type:'passBoard',id:match.id,index:m.index},from)
+        recordChange?.(m.index)
+        return
+      }
       if(m.type==='convoy'){match.convoy?.receive(m,from);return}
       if(crew.route(peer,match,m,from))return
       if(m.type==='away')receiveAway(match,m,from,(data,except)=>peer.broadcast(data,except),performance.now())
@@ -1358,6 +1370,9 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   })
   return {
     standDown,switchHandling,
+    recordChange(driver,index){
+      if(driver&&driver===match&&!match.finished&&world())spread({type:'passBoard',id:match.id,index})
+    },
     quickDrive(length){
       if(quick)return true
       if(peer||!navigator.onLine||!available())return false
