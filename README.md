@@ -30,6 +30,10 @@ Repeating a corner cannot award distance twice. Use the reset button or Circle t
 
 In **Garage → Finish** press the multicolor **+** and mix RGB channels or enter a six-digit hex color. Apply saves it on this model. A factory swatch replaces the mix. **Plate** accepts up to eight letters, digits and symbols. The crew sees the finish and plate in the lobby and on the car. A nearby tag repeats custom lettering for small screens. In an online lobby, open your car, edit the finish and press **Select car** before starting.
 
+### City signals
+
+Follow the four traffic avenues or try **Rush Hour**. Cars and trucks brake for red and pull away on green. For a **Green start**, stop in your lane just before a red light, wait a moment, then accelerate in the first 0.77 seconds of green. This restores up to 16% nitro in free driving. Watch the poles on the pavement. A hard hit sends the signal arm down and costs some speed.
+
 ### Hangar
 
 Open **Garage → Hangar** or **Events → Hangar** for a solo test ride. In Chertogi Goroda tap the district name, then **Hangar** to switch in your current solo, LAN or Global session. Everyone can choose a different ride. Reopen Hangar to return to the car you parked. Recovery returns a prototype to its launch strip. The test fleet sits outside the road car collection and competitive boards.

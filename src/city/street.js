@@ -54,11 +54,11 @@ export class StreetState {
       const u=Math.max(0,Math.abs(x*o.cs-z*o.sn)-o.w)
       const v=Math.max(0,Math.abs(x*o.sn+z*o.cs)-o.d)
       if(u*u+v*v>.88||!this.knock(o,t,p.mx,p.mz,true))continue
-      const tree=o.kind==='pine'||o.kind==='palm'
+      const tree=o.kind==='pine'||o.kind==='palm',mast=o.kind==='signal'
       const side=clamp(dx*c+dz*f,-1,1)
-      const loss=Math.min(.12,(tree?1.64:1)*o.mass/(game.setup.mass+o.mass))
-      if(tree){
-        const force=clamp(p.v/32,.18,1)
+      const loss=Math.min(.12,(tree?1.64:mast?1.46:1)*o.mass/(game.setup.mass+o.mass))
+      if(tree||mast){
+        const force=clamp(p.v/32,.18,1)*(mast?1.16:1)
         p.dynamics.heaveRate-=.67*force
         p.rollRate+=.39*force*side
         p.pitchRate-=.22*force

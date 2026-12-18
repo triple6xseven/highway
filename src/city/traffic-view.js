@@ -28,7 +28,7 @@ function body(truck,paint){
   }
   for(const s of [-1,1]){
     for(const z of truck?[-3.72,2.75,4.01]:[-1.28,1.29])box(s*w*.47,.055,z,.28,.61,.69,black)
-    box(s*w*.35,.62,len*.5+.022,.27,.15,.051,0xff2649,2)
+    box(s*w*.35,.62,len*.5+.022,.41,.154,.051,0xff2649,2)
     box(s*w*.35,.67,-len*.5-.022,.28,.15,.051,0xe9f9ff,2)
     const side=(x,z0,z1,y0,y1,color,kind=0)=>{
       const a=s*x
@@ -64,6 +64,7 @@ export function makeCityTraffic(scene,u){
       void main(){
         v=(instanceMatrix*vec4(position,1.)).xyz;
         paint=tint.rgb/255.;
+        if(tint.w==2.&&position.z>0.)paint*=.64+instanceMatrix[1].w*.94;
         lamp=tint.w;
         gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
       }
@@ -99,7 +100,7 @@ export function makeCityTraffic(scene,u){
     const time=g.trafficFlow?.clock??g.time,p=g.player
     const range=Math.min(u.reach.value*.84,eco?170:267)
     for(const m of batches)m.count=0
-    visitTraffic(p,time,range,(car,z)=>{
+    visitTraffic(p,time,range,(car,z,gap,speed)=>{
       if(time<(g.trafficFlow?.hiddenUntil?.[car.id]||0))return
       const x=p.x+wrap(car.x-p.x)
       const y=elevation(x,z)
@@ -111,6 +112,8 @@ export function makeCityTraffic(scene,u){
       const angle=Math.atan((elevation(x,z+2)-elevation(x,z-2))*.25)
       pose.rotation.set(-angle,car.speed>0?Math.PI:0,0,'XYZ')
       matrix.makeRotationFromEuler(pose.rotation).setPosition(x,y,z)
+      // The discarded homogeneous component stores brake intensity.
+      matrix.elements[7]=Math.abs(speed)<Math.abs(car.speed)*.94?1:0
       m.setMatrixAt(m.count++,matrix)
     })
     chips.count=0

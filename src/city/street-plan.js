@@ -1,3 +1,4 @@
+import {intersections} from './signals.js'
 import {trailClear} from './trails.js'
 import {climbs} from './climbs.js'
 import {size,half,reefBoundary,gates,category,eventById,meetSpots,block,hash,elevation,wrap,region,ramps,hairpin,street} from './atlas.js'
@@ -22,7 +23,8 @@ const catalogue={
   urn:[1.12,1.12,1.86,28,'stone'],
   cone:[.58,.58,.86,3,'tin'],
   bollard:[.48,.48,2.2,42,'tin'],
-  crates:[1.55,1,1.41,26,'wood']
+  crates:[1.55,1,1.41,26,'wood'],
+  signal:[.46,.46,6.42,93,'tin']
 }
 export const streetKinds=Object.keys(catalogue)
 const groups=[
@@ -67,6 +69,7 @@ function add(kind,x,z,yaw,seed,curated=false){
     gz:(elevation(x,z+1)-elevation(x,z-1))*.5}
   sites.push(item)
   bucket.push(item)
+  return item
 }
 
 // Keep the centre of the plazas and the wide line through Asterion open.
@@ -220,6 +223,24 @@ for(const c of chunks){
     for(const s of [-1,1]){
       add('bench',c.x,c.z+7*s,s>0?Math.PI:0,c.seed)
       add('hedge',c.x+s*8,c.z,Math.PI/2,c.seed)
+    }
+  }
+}
+// The pole is on the far right corner seen from the driver's lane. Its
+// cantilever hangs over that lane with more than four metres of clearance.
+// Append after all legacy IDs so impacts still refer to the same objects.
+for(const {x,z,delay} of intersections){
+  for(let i=0;i<4;i++){
+    const yaw=i*Math.PI*.5,c=Math.round(Math.cos(yaw)),s=Math.round(Math.sin(yaw))
+    for(const radius of [12.26,13.55,14.95,16.42,12.05]){
+      const depth=radius===12.05?16.6:12.32
+      const px=x+c*radius-s*depth,pz=z-s*radius-c*depth
+      if(street(px,pz)<11.46)continue
+      const signal=add('signal',px,pz,yaw,x*31+z+i,true)
+      if(!signal)continue
+      signal.delay=delay
+      signal.across=i%2!==0
+      break
     }
   }
 }

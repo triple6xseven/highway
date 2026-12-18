@@ -146,7 +146,7 @@ for(const [id,title] of Object.entries(channelLabels)){
 addVolumeSlider('music','Music',el('rideMusicVolume'),'ride-vol-music')
 radio.setMix(saved.levels)
 const playing=()=>phase==='drive'
-let trafficSound=0,trafficRace=null
+let trafficSound=0,greenCount=0,trafficRace=null
 const audioGate=document.createElement('button')
 audioGate.id='audioGate'
 audioGate.type='button'
@@ -1608,7 +1608,12 @@ function run(dt){
       radio.chord([69,76,81,88],.075,.18)
       celebrate(race.hunt.left?'ReflexCore  ·  '+race.hunt.left+' left':'ReflexCore  ·  Collection complete')
     }
-    if(trafficRace!==race){trafficRace=race;trafficSound=0}
+    if(trafficRace!==race){trafficRace=race;trafficSound=greenCount=0}
+    if(race.greenStart.count>greenCount){
+      greenCount=race.greenStart.count
+      radio.chord([64,71,78],.047,.082)
+      celebrate('Green start  ·  Nitro +16%')
+    }
     if(race.trafficFlow.destroyed>trafficSound){
       trafficSound=race.trafficFlow.destroyed
       radio.crash(.56)

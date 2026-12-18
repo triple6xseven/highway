@@ -1,3 +1,4 @@
+import {signalAt} from './signals.js'
 import {nearbyCells} from './window.js'
 import * as T from 'three'
 import {block,wrap,hash} from './atlas.js'
@@ -25,7 +26,16 @@ const vertex=`
     vec3 part=position;
     float age=event.x;
     vec3 delta=vec3(0.);
-    if(age>=0.){
+    if(age>=0.&&hinge.w<0.){
+      // Rotate the tall mast around its mounting foot, along the impact.
+      vec2 world=event.yz/max(1.,length(event.yz));
+      vec3 local=transpose(mat3(instanceMatrix))*vec3(world.x,0.,world.y);
+      vec3 axis=normalize(vec3(local.z,.0001,-local.x));
+      float t=age*(1.38+min(.92,.018*length(event.yz)));
+      float swing=1.57*smoothstep(0.,1.,t);
+      if(t>1.)swing-=.27*abs(sin((t-1.)*7.))*exp(-3.6*(t-1.));
+      part=rollPart(position-hinge.xyz,axis,swing)+hinge.xyz;
+    }else if(age>=0.){
       float a=noise1(hinge.w+instanceMatrix[1].w);
       float b=noise1(hinge.w+7.13);
       float speed=length(event.yz);
@@ -54,6 +64,11 @@ const vertex=`
     paint=tint.rgb/255.;
     kind=tint.w;
     if(kind==1.)paint=instanceColor.rgb;
+    if(kind>=6.){
+      if(kind==9.)paint=event.y==6.?vec3(1.,.13,.31):event.y==7.?vec3(1.,.68,.11):vec3(.11,1.,.78);
+      bool on=age<0.&&(kind==event.y||kind==9.);
+      paint=on?paint*1.63:paint*.13;
+    }
     int corner=gl_VertexID%4;
     tile=vec2((corner==1||corner==2)?1.:0.,corner>1?1.:0.);
     gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
@@ -70,7 +85,12 @@ const fragment=environment+`
     float light=.67+.24*normal.y+.17*normal.z-.137*normal.x;
     float rim=1.-abs(dot(normal,normalize(cameraPosition-v)));
     vec3 hue=paint*max(.3,light)+.099*accent*rim+.061*haze;
-    if(kind==2.)hue=paint*1.14;
+    if(kind==2.||kind==9.)hue=paint*1.14;
+    if(kind>=6.&&kind<=8.){
+      vec2 p=tile*2.-1.;
+      float r=dot(p,p);
+      hue=mix(paint+max(0.,1.-r*2.)*paint.gbr*.27,vec3(.106,.09,.16),smoothstep(.59,.85,r));
+    }
     if(kind==5.)hue=paint*(1.12+.32*sin(13.*v.y+clock*5.+v.x+v.z));
     if(kind==3.)hue=texture2D(adverts,vec2(tile.x,1.-(5.+1.-tile.y)*.125)).rgb;
     gl_FragColor=sRGBTransferEOTF(vec4(fogCity(hue,length(v-cameraPosition)),1.));
@@ -185,7 +205,7 @@ export function* makeStreetProps(scene,u,brush){
       for(const o of districts[i]){
         const {id,cs,sn,kind}=o
         if(!instances[kind])continue
-        const reach=range*(kind==='lamp'?1.31:(kind==='bin'||kind==='cone') ? .76 : 1)
+        const reach=range*(kind==='lamp'||kind==='signal'?1.31:(kind==='bin'||kind==='cone') ? .76 : 1)
         const x=wrap(o.x-p.x),z=wrap(o.z-p.z)
         const d2=x*x+z*z
         if(d2>=reach*reach)continue
@@ -193,7 +213,7 @@ export function* makeStreetProps(scene,u,brush){
         const age=event?time-event.at:regrow+3
         const broken=age>=0&&age<regrow
         if(broken&&(reduced||age>2.65))continue
-        sphere.radius=broken?16:kind==='lamp'?4.1:3.14
+        sphere.radius=broken?16:kind==='signal'?7.8:kind==='lamp'?4.1:3.14
         sphere.center.set(p.x+x,o.y+o.h*.5,p.z+z)
         if(!frustum.intersectsSphere(sphere))continue
         const distant=kind==='lamp'&&!broken&&d2>(eco?52:82)**2
@@ -229,7 +249,8 @@ export function* makeStreetProps(scene,u,brush){
           mesh.instanceColor.setXYZ(n,palette[id*3],palette[id*3+1],palette[id*3+2])
         }
         const eventTime=broken?Math.fround(age):-1
-        const vx=Math.fround(event?.vx||0),vz=Math.fround(event?.vz||0),alpha=Math.fround(opacity)
+        const vx=kind==='signal'&&!broken?signalAt(g.trafficFlow?.clock??time,o.delay,o.across):Math.fround(event?.vx||0)
+        const vz=Math.fround(event?.vz||0),alpha=Math.fround(opacity)
         if(state.getX(n)!==eventTime||state.getY(n)!==vx||state.getZ(n)!==vz||state.getW(n)!==alpha){
           state.setXYZW(n,eventTime,vx,vz,alpha)
           batch.eventStart=Math.min(batch.eventStart,n)

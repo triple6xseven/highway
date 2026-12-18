@@ -348,7 +348,41 @@ function fence(m,wood){
   }
   if(!wood)for(let i=-5;i<=5;i++)m.box(i*.4,.35,0,.032,.54,.04,iron)
 }
-const recipes={phone,hedge,shelter,fountain,timber:m=>fence(m,true),railing:m=>fence(m,false),farLamp,bollard,bench,bin,pot,kiosk,table,board,lamp,urn,cone,crates}
+// The mast bends as one piece. Two clamps, the sign frame, visors and
+// individual lenses separate around their own centres when it shears.
+function signal(m){
+  m.group(0,.27,0)
+  m.tube(0,.035,0,.33,.23,.46,iron)
+  m.tube(0,.49,0,.234,.234,.078,gold)
+  m.pivot=[0,.17,0,-1]
+  m.tube(0,.24,0,.145,.096,5.97,0x443b5c,0,7)
+  m.tube(0,1.19,0,.152,.151,.22,night)
+  for(const y of [.82,1.35,5.5])m.tube(0,y,0,.15,.15,.069,0xffcb71,2)
+  m.box(0,5.98,0,.31,.25,.31,sky)
+  m.box(-.11,1.67,.074,.042,3.55,.046,0x93dfff,2)
+  m.group(-1.06,5.41,0)
+  m.beam([0,4.83,0],[-2.48,5.96,0],.083,sky)
+  m.group(-3.2,6,0)
+  m.box(-3.33,5.89,0,6.65,.17,.197,iron)
+  m.box(-3.05,5.89,.1,5.3,.065,.048,0x8ddbeb,9)
+  m.box(-4.5,5.9,0,.16,.17,.24,sky)
+  m.group(-5.95,5.37,0)
+  m.box(-5.95,4.16,.19,1.02,2.24,.35,0x18152b)
+  m.box(-5.95,4.12,-.02,1.11,2.31,.1,gold)
+  m.box(-5.95,5.89,-.091,.85,.063,.071,cream,2)
+  for(const s of signs)m.box(-5.95+s*.47,4.26,.39,.062,2,.09,0x545172)
+  const rgb=[0xff2354,0xffb126,0x1bffc2]
+  for(let j=0;j<3;j++){
+    const x=-5.95,y=5.96-.68*j,r=.334
+    m.group(x,y,.44)
+    m.box(x,y+.315,.535,.8,.049,.4,iron)
+    m.quad([x-r,y-r,.425],[x+r,y-r,.425],[x+r,y+r,.425],[x-r,y+r,.425],rgb[j],6+j)
+  }
+  m.group(.02,2.64,.18)
+  m.box(0,2.23,.14,.56,.95,.27,night)
+  m.box(0,2.6,.295,.42,.23,.031,cream,9)
+}
+const recipes={signal,phone,hedge,shelter,fountain,timber:m=>fence(m,true),railing:m=>fence(m,false),farLamp,bollard,bench,bin,pot,kiosk,table,board,lamp,urn,cone,crates}
 export function streetModel(kind){
   const model=new Prop()
   recipes[kind](model)

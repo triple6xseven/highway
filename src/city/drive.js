@@ -4,6 +4,7 @@ import {bike,rideValid,strip,rideBike,fly} from './test-rides.js'
 import {LastLight} from './last-light.js'
 import {RelicHunt} from './relics.js'
 import {parkingFloor} from './parking.js'
+import {GreenStart} from './signals.js'
 import {TrafficPasses} from './traffic.js'
 import {StreetLine} from './line.js'
 import {dirtWeight,trailAt} from './trails.js'
@@ -258,6 +259,7 @@ export class City {
     this.travel('orbital',match?.seat??0)
     this.warps=0
   }
+  greenStart=new GreenStart()
   testRide(id){
     if((id!==0&&!rideValid(id))||this.player.ridge||this.arena.active||this.match?.battle?.current)return false
     const p=this.player,seat=this.match?.seat??0
@@ -420,6 +422,7 @@ export class City {
     this.trafficHits=this.hits
     this.streets.tick(this,dt)
     if(this.arena.active||p.prototype)return
+    this.greenStart.tryAt(this)
     this.hunt.tick(p)
     this.events?.tick(this,x,z,dt)
     this.daily?.tick(this,x,z,dt)

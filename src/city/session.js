@@ -11,7 +11,7 @@ import {insideSolid} from './blocks.js'
 import {visitTraffic} from './traffic.js'
 import {parked} from './parked.js'
 
-export const cityProtocol='cg'+cityVersion+'-a21'
+export const cityProtocol='cg'+cityVersion+'-a22'
 const bounded=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max
 const flags=['brake','nitro','impact','afterglow']
 const poseKeys=['x','z','altitude','azimuth','mx','mz','slip','steer','pitch','roll','airPitch','airY','strut','airV',...flags]
@@ -83,9 +83,9 @@ export function rendezvous(leader,others=[],clock=0){
       others.some(p=>distance(p.x,p.z,a,b)<5))continue
     if(parked.some(p=>Math.abs(p.y-contact.y)<2&&distance(p.x,p.z,a,b)<5))continue
     let blocked=false
-    visitTraffic({x:a,z:b},clock,18,(car,z,dz)=>{
+    visitTraffic({x:a,z:b},clock,18,(car,z,dz,speed)=>{
       if(Math.abs(wrap(car.x-a))>car.width+2.25||Math.abs(contact.y-elevation(car.x,z))>3.5)return
-      if(Math.abs(dz)<car.length+2.8||Math.abs(dz+car.speed*.4)<car.length+2.8)blocked=true
+      if(Math.abs(dz)<car.length+2.8||Math.abs(dz+speed*.4)<car.length+2.8)blocked=true
     })
     if(!blocked)return {x:a,z:b,altitude:contact.y,azimuth}
   }

@@ -91,6 +91,8 @@ Take the little portal on the left of the ramp to launch above the downhill star
 
 The city solver continues at 120 Hz in the same car and room. Each pass has a continuous arc-length coordinate and a bounded table of centres, tangents, grade and vertical curvature at 2 m intervals. Projection starts at the last contact, so a nearby arm of a hairpin cannot steal the car. A wrapped world offset keeps the driver, other cars and road registered across city seams. The road surface, retaining rails and camera use the same path. The lit tunnel shares the first stretch of pavement between two scenery sets. The renderer switches exterior visibility under the roof, keeps one active valley and sheds one chunk per frame after returning to the streets. Traffic, city scoring and districts on the other side of a mountain are inactive for that car. Separate **Downhill** practice, time attacks and Tandem keep their original events.
 
+At 22 intersections, crossing traffic gets an all-red interval before the next green. Each of four busy avenues has three signals 720 m apart. Each moving lane follows an analytic position curve with braking, dwell and acceleration, or a clear run through the green wave. Replay and live driving sample the same 18.6 s cycle. A falling mast pivots in the impact direction, breaks apart and regrows after 16 s. A free-drive Green start earns up to 16% nitro after a short red-light stop and a prompt launch.
+
 **Rush Hour** puts the driver on a street with moving cars and trucks. Close passes grant nitro. Contact scatters fragments without stopping the player and resets the close-pass combo. Break effects and temporary vehicle removal are local to the driver.
 
 ### Night meets and daily routes
