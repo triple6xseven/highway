@@ -214,6 +214,7 @@
               <svg><use href="#i-bolt"/></svg>
               <span><b>City Adrenaline</b><small>Faster launches and stronger nitro</small></span><i></i>
             </button>
+            <div id="cityDisplays" class="switches" role="group" aria-label="City HUD"></div>
             <div id="weatherOptions">
               <small id="weatherLabel">Free ride weather</small>
               <div id="weatherMode" class="group" role="group" aria-labelledby="weatherLabel">
@@ -240,22 +241,30 @@
             <small>Camera</small>
             <div class="group" id="camera" role="group" aria-label="Camera">
               <button data-value="chase">Chase</button>
-              <button data-value="cockpit">Cockpit 3D</button>
+              <button data-value="cockpit">Cockpit</button>
               <button data-value="close">Close chase</button>
               <button data-value="bonnet">Bonnet</button>
             </div>
-            <button id="cityCameraShake" type="button" aria-pressed="true">Camera shake · All roads</button>
+            <div class="switches" id="motionOptions">
+              <button id="cityCameraShake" type="button" aria-pressed="true">Camera shake</button>
+              <button id="smooth">Low motion</button>
+            </div>
+            <p id="motionNote" hidden>Low motion pauses camera shake on every road.</p>
             <small>Cockpit dashboard</small>
             <div class="group" id="dashboard" role="group" aria-label="Cockpit dashboard"><button data-value="classic">Classic</button><button data-value="emerald">Emerald</button><button data-value="3d">3D interior</button></div>
             <small>Wheel position</small>
             <div class="group" id="wheelSide" role="group" aria-label="Wheel position"><button data-value="left">Left</button><button data-value="center">Center</button><button data-value="right">Right</button></div>
           </section>
           <section>
-            <small>Graphics</small>
+            <small>Graphics preset</small>
             <div class="group" id="quality"><button data-value="eco">Eco</button><button data-value="auto">Auto</button><button data-value="high">High</button><button data-value="ultra">Ultra</button></div>
-            <small>Draw distance</small>
+            <div class="switches" id="profileSwitches">
+              <button id="saver">Battery saver</button><button id="restoreCustom" hidden>Custom</button>
+            </div>
+            <div id="graphicsDescription" role="status"><b></b><span></span></div>
+            <div id="advancedGraphics"></div>
             <div id="drawDistance" class="group" role="group" aria-label="Draw distance"><button data-value="near">Near</button><button data-value="auto">Auto</button><button data-value="far">Far</button></div>
-            <div class="switches"><button id="smooth">Low motion</button><button id="meter">FPS</button><button id="rainFX">Rain FX</button></div>
+            <div class="switches" id="displayOptions"><button id="rainFX">Rain FX</button><button id="meter">FPS</button><button id="telemetry">Telemetry</button></div>
           </section>
         </div>
         <div class="optionPage" id="soundPage" role="tabpanel" aria-labelledby="soundTab" hidden>
@@ -266,16 +275,15 @@
             <div id="musicVolume"></div>
             <small>Soundtrack · Tap to listen</small>
             <div class="group" id="track" role="group" aria-label="Soundtrack"><button data-value="classic">Classic · 100</button><button data-value="afterglow">Afterglow · 126</button></div>
-            <small>Live radio</small>
+            <div id="stationChip"><i></i><div><small>Afterglow FM</small><p id="radioStatus" aria-live="polite"></p></div></div>
             <div class="group" id="stations" role="group" aria-label="Internet radio"></div>
-            <p>Swipe over ‹ ♪ › to tune. On a gamepad use D-pad Right or Circle/B. Tap the top note to mute. Live radio uses mobile data.</p>
             <button type="button" id="radioGestureSetting" aria-pressed="true">Radio swipe shortcut</button>
-            <p id="radioStatus" aria-live="polite"></p>
+            <p>Swipe ‹ ♪ › to tune or tap for stations. D-pad Right or Circle/B changes stations. Streaming uses mobile data.</p>
           </section>
           <details id="mixBoard"><summary>Volume mixer</summary></details>
         </div>
         <div class="optionPage" id="helpPage" role="tabpanel" aria-labelledby="helpTab" hidden>
-          <section><button id="rideLogToggle" type="button" aria-pressed="false">Ride telemetry · Off</button> <button id="rideLogCopy" type="button" disabled>Copy ride log</button><p id="rideLogStatus" role="status">Temporary diagnostic log. Nothing is sent automatically.</p></section>
+          <section id="rideLogPanel"><small>Diagnostics</small><button id="rideLogToggle" type="button" aria-pressed="false">Ride telemetry · Off</button> <button id="rideLogCopy" type="button" disabled>Copy ride log</button><p id="rideLogStatus" role="status">Temporary diagnostic log. Nothing is sent automatically.</p></section>
           <section><small>Goal</small><p id="objective">Outdistance three rivals. Hit ramps to fly. Close passes refill more nitro.</p><div id="driftSummary" hidden></div></section>
           <section><small>Controls</small><p id="guide"></p><p>Drag the upper part of the view to look around. Release to recenter. You can steer and use the pedals at the same time.</p></section>
           <section><small>Garage</small><p>Hold the rev button or W to hear the current engine. Use the side arrows to change cars.</p></section>

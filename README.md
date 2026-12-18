@@ -249,7 +249,9 @@ The game suppresses page double-tap and pinch gestures where the browser allows 
 
 **Auto** aims for smooth motion and starts at a lighter 30 FPS profile on Android phones reporting up to 4 GB of memory or four logical cores. When hardware hints are missing, Android starts with a moderate pixel budget. Other phones can fall back to 30 FPS under sustained load. The simulation still runs at 120 Hz. **Eco** reduces resolution and scenery distance. **High** and **Ultra** add bloom and up to 4× MSAA over FXAA.
 
-Open **Settings → View → Performance** to change the frame rate, resolution scale, anti-aliasing, car shadows, wet reflections or effects. **Battery saver** limits driving to 30 FPS and the showroom to 12 FPS. **Telemetry** shows frame times, rendering load, slip, yaw and online latency. The game adapts to frame timing. It cannot measure device temperature. Paused scenes redraw on changes. Rapid changes share a delayed resize and one renderer.
+Only one graphics setup is active. Choosing a preset saves manual changes under **Custom**. Battery saver temporarily replaces the setup with light effects and a 30 FPS cap. Tap it again to restore the previous setup. Rain FX, camera motion and HUD switches are personal settings independent of the preset.
+
+Open **Settings → View → Advanced graphics** to change the frame rate, resolution scale, anti-aliasing, car shadows, wet reflections or effects. **Battery saver** limits driving to 30 FPS and the showroom to 12 FPS. **Telemetry** shows frame times, rendering load, slip, yaw and online latency. The game adapts to frame timing. It cannot measure device temperature. Paused scenes redraw on changes. Rapid changes share a delayed resize and one renderer.
 
 **Draw distance** has its own Near, Auto and Far switch. Auto eases out distant detail under sustained load. Far keeps road scenery out to 428 m and simple city silhouettes out to 680 m, with fine street detail closer to the car. These are fade limits, not the distance at which a hazard first becomes visible. [Rendering notes](docs/PERFORMANCE.md).
 

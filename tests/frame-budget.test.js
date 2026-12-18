@@ -1,12 +1,34 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { FrameBudget } from '../src/frame-budget.js'
-import {detectDevice,normalizeGraphics,renderPlan,Pacer} from '../src/graphics.js'
+import {detectDevice,normalizeGraphics,renderPlan,Pacer,displayProfile,selectProfile} from '../src/graphics.js'
 function stream(b,fps,seconds){
   let changes=0
   for(let i=0;i<fps*seconds;i++)changes+=Number(b.sample(1/fps))
   return changes
 }
+test('One active graphics profile, one remembered custom setup and reversible battery mode',()=>{
+  const graphics=normalizeGraphics({telemetry:true,aa:'none',effects:'low',resolution:80})
+  const saved={graphics,quality:'ultra',drawDistance:'far'}
+  assert.equal(displayProfile(saved),'custom')
+  selectProfile(saved,'eco')
+  assert.equal(saved.graphics,graphics)
+  assert.equal(graphics.effects,'auto')
+  assert.equal(saved.drawDistance,'auto')
+  assert.ok(graphics.telemetry)
+  selectProfile(saved,'custom')
+  assert.equal(saved.quality,'ultra')
+  assert.equal(saved.graphics.effects,'low')
+  assert.equal(saved.drawDistance,'far')
+  selectProfile(saved,'saver')
+  const plan=renderPlan(detectDevice(),saved.quality,saved.graphics)
+  assert.equal(plan.target,30)
+  assert.equal(plan.resolution,1)
+  selectProfile(saved,'saver')
+  assert.equal(graphics.resolution,80)
+  assert.equal(displayProfile(saved),'custom')
+})
+
 test('a budget Android starts light, honours overrides and counts 30 FPS as healthy',()=>{
   const device=detectDevice({userAgent:'Mozilla (Linux Google Android)',deviceMemory:4,hardwareConcurrency:8})
   const g=normalizeGraphics({aa:'other',resolution:NaN})

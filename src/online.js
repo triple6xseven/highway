@@ -243,9 +243,10 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   custom.value=typeof saved.phrase==='string'?saved.phrase.slice(0,60):''
   custom.onchange=()=>{saved.phrase=custom.value.trim();save()}
   const field=document.createElement('label')
+  field.id='quickMessage'
   field.textContent='Quick chat '
   field.append(custom)
-  get('drivePage').append(field)
+  get('controls').parentNode.append(field)
   let nextChat=0
   const received=new Map()
   chat.onclick=()=>{

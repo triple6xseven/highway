@@ -1,3 +1,29 @@
+#cityDisplays button{flex:1;margin:7px 0 0;width:auto}
+#options #quickMessage{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;color:#c1badd;font-size:13px;font-weight:700}
+#quickMessage input{height:42px;width:100%;min-width:0;padding:0 12px;border:1px solid #9a8ac45e;border-radius:11px;background:#120d2bac;color:#fff;font-size:16px}
+#quickMessage input::placeholder{font-size:13px;color:#cfc6e5bb}
+#options #stationChip{display:flex;align-items:center;gap:10px;padding:10px;margin-top:12px;
+  background:linear-gradient(115deg,#49326596,#1b153659);border-radius:13px;border:1px solid #95649b68}
+#options #stationChip i{display:block;width:32px;height:32px;flex-shrink:0;border-radius:50%;
+  background:repeating-linear-gradient(0deg,#241a43 0 1.4px,transparent 1.4px 5px,transparent 5px 6px),linear-gradient(#ffdf87,#ff6d9d 58%,#b772fc);box-shadow:0 0 18px #d4589866}
+#options #stationChip small{color:#ffabd2;font-size:10px;margin:0;letter-spacing:.13em}
+#options #stationChip p{margin:2px 0 0;color:#fff;font-size:13px;font-weight:700}
+#options #stations{max-height:154px;gap:6px;touch-action:pan-y}
+#options #stations button:not(.round){position:relative;font-size:12px;min-height:44px;padding:3px 4px;line-height:1.15;background:linear-gradient(120deg,#30204360,#16102e);border-color:#8f79c359;color:#e8ddff}
+#options #stations button::after{content:'';position:absolute;bottom:2px;width:22px;height:2px;border-radius:4px;background:var(--tone)}
+#options #stations button[aria-pressed=true]:not(.round){border-color:var(--tone);background:#352553;color:var(--tone);box-shadow:inset 0 0 12px #bbbbff12}
+#options #stations button[aria-pressed=true]::after{width:50%;box-shadow:0 0 8px var(--tone)}
+#options #radioGestureSetting{width:100%;margin-top:10px}
+#options #rideLogPanel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:7px;align-items:center}
+#rideLogPanel :is(p,small){grid-column:1/-1}
+#options #rideLogPanel button{width:auto;min-width:0;font-size:12px;padding:0 7px}
+#renderControls{min-width:0;padding:0;margin:0;border:0}
+#viewPage #motionOptions button,#viewPage #profileSwitches button{width:auto;margin:0;flex:1}
+#viewPage #motionNote{margin:4px 0;font-size:12px;color:#ffddac}
+#graphicsDescription{display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 11px;margin:8px 0 0;
+  background:linear-gradient(100deg,#74e8ee17,#c98af60b);border-left:2px solid #7efdee;border-radius:4px 12px 12px 4px}
+#graphicsDescription b{font-style:italic;letter-spacing:-.02em;color:var(--mint);max-width:118px;font-size:15px;line-height:1.1}
+#graphicsDescription span{font-size:12px;line-height:1.4;color:#e4defb;flex:1}
 #renderOptions{margin-top:10px;padding:0 10px 6px;border:1px solid #8277b34f;background:#130e2f80;border-radius:13px}
 #renderOptions summary{cursor:pointer;min-height:44px;line-height:44px;color:#75f3e8;font-size:14px;font-weight:700}
 #renderOptions summary b{float:right;color:#c6bde4;font-size:12px}

@@ -275,6 +275,7 @@ export function installStreams({saved,radio,save,sync,notify}){
   for(const [id,label] of Object.entries(stations)){
     const button=document.createElement('button')
     button.dataset.id=id
+    button.style.setProperty('--tone',tones[ids.indexOf(id)-1])
     button.textContent=label
     button.onclick=()=>select(id)
     panel.append(button)

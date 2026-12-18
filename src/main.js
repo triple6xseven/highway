@@ -200,7 +200,10 @@ driveStats.hidden=true
 driveStats.setAttribute('aria-hidden','true')
 el('hud').append(driveStats)
 const showGraphics=installGraphics(saved,device,(resize=true)=>{
-  if(resize)world?.setQuality(saved.quality)
+  if(resize){
+    world?.setRange(saved.graphics.saver?'near':saved.drawDistance)
+    world?.setQuality(saved.quality)
+  }
   if(!saved.graphics.telemetry)stats.gpu.reset()
   save()
   sync()
@@ -318,15 +321,15 @@ const driftToggle=document.createElement('button')
 driftToggle.id='cityDriftToggle'
 function driftVisibility(){
   driftToggle.setAttribute('aria-pressed',String(!saved.hideCityDrift))
-  driftToggle.textContent='City drift display · '+(saved.hideCityDrift?'Off':'On')
+  driftToggle.textContent='Drift score'
 }
 driftToggle.onclick=()=>{saved.hideCityDrift=!saved.hideCityDrift;driftVisibility();save()}
-el('hotCity').after(driftToggle)
+el('cityDisplays').append(driftToggle)
 const radarButton=document.createElement('button')
 radarButton.id='cityRadarToggle'
 function showRadarSetting(){
   radarButton.setAttribute('aria-pressed',String(!saved.hideCityRadar))
-  radarButton.textContent='City radar · '+(saved.hideCityRadar?'Off':'On')
+  radarButton.textContent='City radar'
 }
 radarButton.onclick=()=>{saved.hideCityRadar=!saved.hideCityRadar;showRadarSetting();save()}
 driftToggle.after(radarButton)
@@ -502,9 +505,10 @@ function sync(){
   text(el('weatherTip'),weatherTip)
   world?.weatherEffects(saved.rainFX)
   world?.cityCameraShake(saved.cityCameraShake!==false)
-  el('cityCameraShake').setAttribute('aria-pressed',String(saved.cityCameraShake!==false))
+  el('cityCameraShake').setAttribute('aria-pressed',String(saved.cityCameraShake!==false&&!saved.smooth))
+  el('motionNote').hidden=!saved.smooth
   for(const id of ['music','effects','smooth','meter','rainFX'])el(id).setAttribute('aria-pressed',String(saved[id]))
-  for(const id of ['quality','drawDistance','controls','track','dashboard','wheelSide']){
+  for(const id of ['drawDistance','controls','track','dashboard','wheelSide']){
     for(const button of el(id).children){
       const value=id==='track'&&saved.station?null:id==='controls'?choice():saved[id]
       button.setAttribute('aria-pressed',String(button.dataset.value===value))
@@ -1258,14 +1262,6 @@ for(const button of el('drawDistance').children)button.onclick=()=>{
   save()
   sync()
 }
-for(const button of el('quality').children)button.onclick=()=>{
-  const q=button.dataset.value
-  if(q===saved.quality)return
-  saved.quality=q
-  world?.setQuality(q)
-  save()
-  sync()
-}
 for(const b of el('weatherMode').children)b.onclick=()=>{
   if(phase!=='settings'||!skies.includes(b.dataset.value))return
   saved.weather=b.dataset.value
@@ -1273,7 +1269,8 @@ for(const b of el('weatherMode').children)b.onclick=()=>{
   sync()
 }
 click('cityCameraShake',()=>{
-  saved.cityCameraShake=saved.cityCameraShake===false
+  saved.cityCameraShake=saved.smooth||saved.cityCameraShake===false
+  if(saved.cityCameraShake)saved.smooth=false
   save()
   sync()
 })
@@ -1708,7 +1705,7 @@ async function start(){
   world=await makeWorld(el('canvas'),el('dash'),wheel,device,saved.graphics,saved.quality)
   workshop.refresh()
   world.cityCameraShake(saved.cityCameraShake!==false)
-  world.setRange(saved.drawDistance)
+  world.setRange(saved.graphics.saver?'near':saved.drawDistance)
   el('canvas').addEventListener('webglcontextlost',event=>{
     event.preventDefault()
     lost=true

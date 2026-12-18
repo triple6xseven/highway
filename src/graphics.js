@@ -31,7 +31,7 @@ export function renderPlan(device,quality,g){
   const scale=g.saver?1:light?1.18:balanced?1.52:quality==='eco'?1.1:auto?2.1:quality==='ultra'?3:2.32
   const cap=g.saver?480000:light?610000:balanced?1210000:quality==='eco'?930000:quality==='ultra'?4200000:quality==='high'?3000000:2600000
   return {target,eco,scale,cap,light,balanced,lowFx:g.saver||g.effects==='low'||eco&&g.effects!=='full',
-    resolution:g.resolution/100,aa:g.saver&&g.aa!=='none'?'fxaa':g.aa,shadows:g.saver&&g.shadows!=='off'?'near':g.shadows,
+    resolution:g.saver?1:g.resolution/100,aa:g.saver?'fxaa':g.aa,shadows:g.saver?'near':g.shadows,
     simple:g.reflections==='simple'||g.saver||g.reflections==='auto'&&eco}
 }
 
@@ -55,51 +55,105 @@ const groups={
   reflections:{name:'Reflections',choices:[['auto','Auto'],['simple','Simple'],['full','Full']]},
   shadows:{name:'Car shadows',choices:[['auto','Auto'],['near','Nearby'],['off','Off']]}
 }
+const profiles=['eco','auto','high','ultra']
+const title={eco:'Eco',auto:'Auto',high:'High',ultra:'Ultra',custom:'Custom',saver:'Battery saver'}
+const tuning=['resolution',...Object.keys(groups)]
+function modified(saved){
+  return tuning.some(k=>saved.graphics[k]!==defaults[k])||saved.drawDistance!=='auto'
+}
+export function displayProfile(saved){
+  return saved.graphics.saver?'saver':modified(saved)?'custom':saved.quality
+}
+export function selectProfile(saved,id){
+  const g=saved.graphics
+  if(id==='saver'){g.saver=!g.saver;return}
+  if(!profiles.includes(id)&&id!=='custom')return
+  const backup=saved.customGraphics
+  if(id==='custom'&&!profiles.includes(backup?.base))return
+  if(modified(saved)&&id!=='custom'){
+    saved.customGraphics={...g,base:saved.quality,range:saved.drawDistance}
+  }
+  // The world retains this single graphics object. Never replace its
+  // reference, layer multiple profiles or discard diagnostic preferences.
+  const telemetry=g.telemetry
+  Object.assign(g,id==='custom'?normalizeGraphics(backup):defaults,{saver:false,telemetry})
+  saved.quality=id==='custom'?backup.base:id
+  saved.drawDistance=id==='custom'&&['near','far'].includes(backup.range)?backup.range:'auto'
+}
+
 export function installGraphics(saved,device,apply){
   const panel=document.createElement('details')
   panel.id='renderOptions'
-  const label=device.tier==='compact'?'Android · Light start at 30 FPS':device.android?'Android · Adaptive':'Adaptive rendering'
+  const get=id=>document.getElementById(id)
+  const quality=get('quality')
+  const description=get('graphicsDescription')
+  const range=get('drawDistance')
   const rows=Object.entries(groups).map(([id,{name,choices}])=>`<small>${name}</small>
     <div class="group" role="group" aria-label="${name}" data-option="${id}">
       ${choices.map(([value,text])=>`<button data-value="${value}">${text}</button>`).join('')}
     </div>`).join('')
-  panel.innerHTML=`<summary>Performance <b></b></summary>
-    <div class="switches"><button id="saver">Battery saver</button><button id="telemetry">Telemetry</button></div>
+  panel.innerHTML=`<summary>Advanced graphics <b></b></summary>
     <p id="planInfo"></p>
-    <label for="renderScale">Resolution<input type="range" min="60" max="110" step="5" id="renderScale"><output for="renderScale"></output></label>
-    ${rows}
-    <p>Auto adapts to frame time. Battery saver limits drawing to 30 FPS and simplifies lighting. Physics stays at 120 Hz.</p>
-    <button id="graphicsReset">Reset performance</button>`
-  document.getElementById('rainFX').parentNode.after(panel)
+    <fieldset id="renderControls">
+      <label for="renderScale">Resolution<input type="range" min="60" max="110" step="5" id="renderScale"><output for="renderScale"></output></label>
+      ${rows}
+      <small>Draw distance</small>
+    </fieldset>
+    <button id="graphicsReset">Reset to Auto</button>`
+  get('advancedGraphics').append(panel)
   const buttons=panel.querySelectorAll('button[data-value]')
   const slider=panel.querySelector('input')
+  const controls=get('renderControls')
+  controls.append(range)
   function refresh(){
     const g=saved.graphics
+    const active=displayProfile(saved)
     for(const button of buttons){
       const option=button.parentNode.dataset.option
       button.setAttribute('aria-pressed',String(g[option]===button.dataset.value))
     }
-    for(const id of ['saver','telemetry'])document.getElementById(id).setAttribute('aria-pressed',String(g[id]))
+    for(const button of quality.children)button.setAttribute('aria-pressed',String(active===button.dataset.value))
+    get('restoreCustom').hidden=active!=='custom'&&!profiles.includes(saved.customGraphics?.base)
+    get('restoreCustom').setAttribute('aria-pressed',String(active==='custom'))
+    for(const id of ['saver','telemetry'])get(id).setAttribute('aria-pressed',String(g[id]))
+    controls.disabled=g.saver
+    controls.hidden=g.saver
     slider.value=g.resolution
     slider.nextElementSibling.value=g.resolution+'%'
     const plan=renderPlan(device,saved.quality,g)
-    panel.querySelector('b').textContent=g.saver?'Battery · 30':plan.target?plan.target+' FPS':'Adaptive'
-    panel.querySelector('p').textContent='Auto profile · '+label
+    const hz=plan.target?plan.target+' FPS':'Display FPS'
+    const base=title[saved.quality]
+    const profile=active==='custom'?'Custom · '+base:title[active]
+    const detail={eco:'Light effects and simple reflections.',auto:'Starts at a level chosen for this device.',
+      high:'Detailed lighting and extra smoothing.',ultra:'Maximum detail and higher resolution.',
+      saver:'30 FPS, nearby shadows and light effects. Tap again to restore settings.',
+      custom:'Manual settings replace the corresponding '+base+' defaults.'}
+    description.firstElementChild.textContent=profile
+    description.lastElementChild.textContent=detail[active]
+    panel.querySelector('b').textContent=hz
+    get('planInfo').textContent=g.saver?'Your previous setup is saved. Turn Battery saver off to edit it.':
+      'Auto follows '+base+'. Selecting a preset saves manual changes under Custom. Sustained frame drops can temporarily lower rendering cost.'
   }
   for(const button of buttons)button.onclick=()=>{
+    if(saved.graphics.saver)return
     saved.graphics[button.parentNode.dataset.option]=button.dataset.value
-    refresh();apply()
+    apply()
   }
-  for(const id of ['saver','telemetry'])document.getElementById(id).onclick=()=>{
-    saved.graphics[id]=!saved.graphics[id]
-    refresh();apply(id!=='telemetry')
+  for(const button of quality.children)button.onclick=()=>choose(button.dataset.value)
+  function choose(id){
+    if(id===displayProfile(saved)&&id!=='saver')return
+    selectProfile(saved,id)
+    apply()
+  }
+  get('restoreCustom').onclick=()=>choose('custom')
+  get('saver').onclick=()=>choose('saver')
+  get('telemetry').onclick=()=>{
+    saved.graphics.telemetry=!saved.graphics.telemetry
+    apply(false)
   }
   slider.oninput=()=>{slider.nextElementSibling.value=slider.value+'%'}
-  slider.onchange=()=>{saved.graphics.resolution=slider.valueAsNumber;refresh();apply()}
-  panel.querySelector('#graphicsReset').onclick=()=>{
-    Object.assign(saved.graphics,defaults)
-    refresh();apply()
-  }
+  slider.onchange=()=>{saved.graphics.resolution=slider.valueAsNumber;apply()}
+  panel.querySelector('#graphicsReset').onclick=()=>choose('auto')
   refresh()
   return refresh
 }
