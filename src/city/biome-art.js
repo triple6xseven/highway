@@ -1,3 +1,4 @@
+import {trailClear} from './trails.js'
 import {biomes,influence,localBiome} from './biomes.js'
 import {block,elevation,hash,street,wrap} from './atlas.js'
 import {arc,band,gem,line} from './monuments.js'
@@ -166,7 +167,7 @@ export function paintBiome(m,c){
     for(let j=0;j<8;j++){
       const seed=c.seed*128+j*229
       const x=c.x+hash(seed)*86-43,z=c.z+hash(seed+19)*86-43
-      if(street(x,z)<16||hash(seed+18)>weight||c.solids.some(v=>Math.abs(wrap(x-v.x))<v.w*.5+3&&Math.abs(z-v.z)<v.d*.5+3))continue
+      if(street(x,z)<16||trailClear(x,z,6)||hash(seed+18)>weight||c.solids.some(v=>Math.abs(wrap(x-v.x))<v.w*.5+3&&Math.abs(z-v.z)<v.d*.5+3))continue
       const y=elevation(x,z),r=.95+hash(seed+337)*2.1
       if(b.id==='fen'){
         lily(m,x,y-.05,z,r,j,b.ink)

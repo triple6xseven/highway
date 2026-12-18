@@ -1,4 +1,5 @@
 import {block,half,size,glass,roofLane,eventById,gates,meetSpots,wrap,distance,clamp} from './atlas.js'
+import {trailAt} from './trails.js'
 import {carAt,cityScoring,validScore,boards} from './records.js'
 import {cityProtocol} from './session.js'
 
@@ -51,6 +52,8 @@ export class CityChallenges{
     this.target(game.lastStop)
   }
   clearLines(){
+    this.trail=null
+    this.crests=0
     this.slalom=this.drift=this.score=this.turn=this.lastDrift=0
     this.slalomAt=0
     this.pulse=this.pulseAt=0
@@ -68,6 +71,7 @@ export class CityChallenges{
   focus(){
     const a=eventById[this.goal]
     if(!this.enabled||!a)return null
+    if(a.trail)return a.trail.flags[this.trail===a.trail?this.crests:0]
     if(a.biome)return a.gates[this.chime?.id===a.id?this.chime.count:0]
     if(a.id==='lyra'&&this.lyra===7)return a
     if(a.id==='seeds'||a.id==='seals')return a.gates.find(g=>!(this[a.id]&bit(g.order)))??a.gates[0]
@@ -176,6 +180,32 @@ export class CityChallenges{
       else if(t-this.parkedAt.at>1.3&&!this.book.found.has(meet.id))this.prize(meet.id,meet.title+' · Checked in')
     }else this.parkedAt=null
     if(Math.abs(dx)+Math.abs(dz)<1e-7)return
+    const trail=trailAt(p.x,p.z)
+    if(this.trail&&this.trail!==trail){this.trail=null;this.crests=0}
+    if(trail&&dz<0){
+      const i=Math.floor((trail.z-p.z)/block),flag=trail.flags[i]
+      if(flag&&z>=flag.z&&p.z<flag.z&&(i===0||this.trail===trail&&i===this.crests)){
+        if(Math.abs(x+dx*((flag.z-z)/dz)-flag.x)>7.7||p.impact||p.reverse||p.v<4){
+          if(this.crests)this.hint('Missed crest · Retry '+trail.title)
+          this.trail=null
+          this.crests=0
+        }else{
+          this.goal=trail.id
+          this.trail=trail
+          this.crests=i+1
+          p.tank=Math.min(1,p.tank+(p.airborne?.26:.14))
+          if(p.tank>=.18)p.empty=false
+          if(this.crests===trail.flags.length){
+            this.prize(trail.id,trail.title+' · Clean sweep')
+            this.trail=null
+            this.crests=0
+          }else{
+            this.hint(this.crests+'/'+trail.flags.length+(p.airborne?' · Flight +26%':' · Nitro +14%'),1.2)
+            this.play([scales[i],scales[i]+12],.063,.043)
+          }
+        }
+      }
+    }
     for(const g of rows[Math.floor((wrap(p.z)+half)/block)]){
       const id=g.event
       const diff=wrap(g.z-z)

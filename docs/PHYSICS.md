@@ -1,5 +1,11 @@
 # Vehicle dynamics · Physics 2.0
 
+### City launch and loose surfaces
+
+Sport feathers clutch torque against the instantaneous driven axle grip budget. This fades between 13 and 21 m/s and releases on handbrake. Countersteering lets the rear tread reattach progressively under power. Pro, Adrenaline, the tuned rooftop approaches and the mountain roads keep their own calibration. From rest on the dry x=0, z=200 street heading north with full throttle, no nitro and stock tuning, Bingo reached 60 km/h in 2.57 s (previously 2.84 s) and Emberjack in 2.44 s (previously 2.74 s). These 120 Hz city samples differ from the garage straight.
+
+Three gravel and sand lines use the same height mesh for light, tyre grade and crest takeoff. Up to 27 mm of local corrugation at each contact patch feeds the suspension. The city flight model applies reaction torque from changing wheel angular momentum, with a damped yaw rate and small sideslip moment. Brake can arrest wheel spin in flight even at zero normal load. The airborne body cannot steer the centre of mass.
+
 ### Flight attitude
 
 Sport, Pro and Adrenaline carry pitch velocity and suspension rebound off a ramp. Pitch evolves under a damped aerodynamic moment proportional to the difference between flight path and body angle, plus a small wheel torque reaction. The camera and body use the road-relative angle. World velocity still comes from gravity, drag and the launch tangent. Natural highway crests use the initial wing load through flight. Multi-roof stunt ramps retain their tuned downforce. The landing impulse is relative to the arriving surface and longitudinal loss increases with slip.

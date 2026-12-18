@@ -4,6 +4,7 @@ import {RelicHunt} from './relics.js'
 import {parkingFloor} from './parking.js'
 import {TrafficPasses} from './traffic.js'
 import {StreetLine} from './line.js'
+import {dirtWeight,trailAt} from './trails.js'
 import {WheelContact} from './curbs.js'
 import {StreetState} from './street.js'
 import {stepWeather} from '../conditions.js'
@@ -103,9 +104,18 @@ function motion(game,dt,command,ground){
   const x=p.x,z=p.z,s=p.s,a=p.azimuth,c=Math.cos(a),sn=Math.sin(a)
   r.slope=ground.gx*sn-ground.gz*c
   r.crossSlope=ground.gx*c+ground.gz*sn
-  r.grip=(p.ridge||street(x,z)<13||ground.structure||ground.ramp?1:.86)*game.grip*(game.weather?.grip??1)
-  const stunt=Math.abs(wrap(x-480))<13||Math.abs(wrap(x-600))<13
+  const verges=!p.ridge&&!ground.structure&&!ground.ramp?street(x,z):0
+  const trail=verges>12&&trailAt(x,z)
+  p.loose=trail?dirtWeight(trail,x,z,verges):0
+  const grip=verges<13?1:.86
+  r.grip=(p.loose?grip+(trail.grip-grip)*p.loose:grip)*game.grip*(game.weather?.grip??1)
+  // Only the two actual roof approaches use their calibrated launch.
+  // Crossing their longitude on the far side of the city must not change
+  // steering gain. Keep the final approach to a pass on the original tune.
+  const stunt=z<240&&z>-272&&(Math.abs(wrap(x-480))<13||Math.abs(wrap(x-600))<13)
   r.citySport=game.handling==='sport'&&!stunt&&!p.ridge
+  r.streetClutch=r.citySport&&!ground.ramp&&!ground.structure&&
+    !(eventById[game.lastStop]?.climb&&Math.abs(z-eventById[game.lastStop].z)<39&&Math.abs(x-eventById[game.lastStop].x)<20)
   groundLoad(p,r,ground)
   const cmd=pedals(p,r,command,dt,game.reverseCommand)
   // Rotate velocity into the body's frame, run the Downhill tyre model, then
@@ -113,7 +123,22 @@ function motion(game,dt,command,ground){
   p.v=p.mx*sn-p.mz*c
   p.vx=p.mx*c+p.mz*sn
   p.x=p.s=p.yaw=p.heading=0
+  // When the tyres leave the ground, changing their spin reacts against
+  // the chassis. It must not steer the flight path or add lift. Limit the
+  // impulse at a discontinuity (e.g. wheels reset by impact).
+  const d=p.dynamics
+  r.freeFlight=p.airborne&&!p.ridge
+  const spin=d.frontWheel+d.rearWheel
   stepVehicle(p,dt,cmd,game.setup,r)
+  if(r.freeFlight){
+    const {wheelbase,radius,cgHeight}=game.setup
+    const inertia=.28*wheelbase*wheelbase+cgHeight*cgHeight
+    const impulse=.024*radius*(d.frontWheel+d.rearWheel-spin)/inertia
+    d.flightRate+=clamp(impulse,-dt*.62,dt*.62)
+    const wind=clamp(p.v*p.v/2500,0,1.8)
+    d.yawRate*=1-dt*(.09+.16*wind)
+    d.bankRate+=dt*.23*wind*Math.sin(p.slip)
+  }
   p.mx=p.v*sn+p.vx*c
   p.mz=p.vx*sn-p.v*c
   p.azimuth=angle(a+p.yaw)
@@ -247,7 +272,7 @@ export class City {
     Object.assign(p,{x,z,altitude:ground.y,mx:0,mz:0,v:0,vx:0,heading:a,azimuth:a,yaw:a,slip:0,brake:0,boost:0,
       backTimer:0,reverse:false,roll:0,rollRate:0,pitchRate:0,pitch:0,steer:0,handbrake:0,gear:1,shift:0,rpm:900,
       airY:0,airV:0,downforce:0,airPitch:0,grade:0,bank:0,airborne:false,flight:0,landings:p.landings||0,landAt:-12,
-      strut:0,strutRate:0,kerbLift:0,roadPulse:0,roadKick:0,roadSide:0,roadSound:false,hitTime:0,impact:0,hits:this.hits,passes:0,closePasses:0,invulnerable:0,
+      loose:0,strut:0,strutRate:0,kerbLift:0,roadPulse:0,roadKick:0,roadSide:0,roadSound:false,hitTime:0,impact:0,hits:this.hits,passes:0,closePasses:0,invulnerable:0,
       impactSpeed:0,scrape:0,launch:'',launchAt:p.s,nitro:0,flightLength:0})
     for(const key in p.dynamics)p.dynamics[key]=0
     this.bump=-1

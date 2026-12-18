@@ -1,3 +1,4 @@
+import {trails,carveTrails} from './trails.js'
 import {block,district,size,half,wrap} from './grid.js'
 import {climbs,entryGate} from './climbs.js'
 import {biomes,localBiome} from './biomes.js'
@@ -111,6 +112,7 @@ function relief(){
   }
 }
 relief()
+carveTrails(heights,cell,tiles)
 // Cut a shallow shelf into the hillside and the seabed at the two banked
 // gates. Terrain, tyre normals and the GPU displacement field share it.
 for(const g of climbs){
@@ -212,6 +214,8 @@ export const activities=[
   step('astral','Orrery Court',8,840,925,840,647,'Slip through the golden orbits','radar'),
   step('deck','Prism Parking',5,386,251,386,220,'Cyan ramp north · Turn right twice · Pink ramp to the drift roof'),
   step('dawn','Dawn radar',3,-600,214,-600,-148,'Go flat out past the marble columns','radar'),
+  ...trails.map(t=>({...step(t.id,t.title,t.zone,t.x,t.z-6,t.flags[0].x,t.flags[0].z,
+    'Run north through the pennants · Link crests for nitro'),trail:t})),
   ...climbs.map(g=>({...step(g.id,g.name,g.zone,g.x,g.z-g.dir*15,g.x-g.dir*entryGate.side,g.z+g.dir*entryGate.d,
     'Left portal for Downhill · Keep right to climb'),angle:g.dir>0?Math.PI:0,climb:g})),
   ...biomes.map(b=>({...step(b.id,b.title,b.zone,b.x,b.z+174,b.x,b.z+120,b.goal+' · Drive north through all three'),biome:b}))

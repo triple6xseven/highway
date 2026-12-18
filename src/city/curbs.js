@@ -1,3 +1,4 @@
+import {trailAt,ripple} from './trails.js'
 import {gateTile} from './climbs.js'
 import {block,clamp,wrap} from './atlas.js'
 
@@ -10,7 +11,7 @@ export function curbHeight(x,z){
   const dx=Math.abs(x-u),dz=Math.abs(z-v)
   const d=Math.max(dx,dz),s=Math.min(dx,dz)
   if(d>curb.edge||d<curb.back-1||s>curb.end||!paved(wrap(u),wrap(v)))return 0
-  if(dx<curb.end/4&&gateTile(wrap(u),wrap(v))?.dir===Math.sign(v-z))return 0
+  if(dx<curb.end/4&&(trailAt(wrap(u),wrap(v))||gateTile(wrap(u),wrap(v))?.dir===Math.sign(v-z)))return 0
   const high=curb.low+(curb.rise-curb.low)*Math.min(1,(curb.end-s)*8/curb.end)
   if(d>curb.face)return high*(curb.edge-d)/(curb.edge-curb.face)
   if(d>curb.lip)return high-.012*(curb.face-d)/(curb.face-curb.lip)
@@ -40,7 +41,8 @@ export class WheelContact {
     for(let i=0;i<4;i++){
       const side=i&1?1:-1,end=i<2?1:-1
       const x=side*track*.5,z=wheelbase*((end>0?1:0)-frontWeight)
-      const h=curbHeight(p.x+c*x+f*z,p.z+f*x-c*z)
+      const wx=p.x+c*x+f*z,wz=p.z+f*x-c*z
+      const h=curbHeight(wx,wz)+(p.loose?ripple(wx,wz)*p.loose:0)
       const delta=this.ready?h-this.patches[i]:0
       this.patches[i]=h
       height+=h*.25
@@ -63,7 +65,7 @@ export class WheelContact {
     p.strutRate=d.heaveRate
     p.pitchRate+=tilt*.78
     p.rollRate+=bank*1.17
-    const loss=Math.min(.026,energy*.042)
+    const loss=Math.min(.026,energy*(p.loose?.01:.042))
     p.mx*=1-loss
     p.mz*=1-loss
     p.v*=1-loss

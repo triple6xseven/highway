@@ -50,10 +50,21 @@ export function tire(d,p,setup,road,front,u,v,dt) {
   let torque = d.axleTorque*fraction*(1-hand)*(1-(1-setup.diff)*skew)
   // Limit launch spin without erasing the driver's ability to kick out the rear.
   if(hot&&total>0)torque=Math.min(torque,setup.radius*limit*(.98-.48*side*side+.19*hand))
+  // At walking speed the driven axle can spin several times faster than
+  // the car. A progressive city clutch keeps some traction for turning.
+  // The pedal still requests torque and the tyre ellipse still limits it.
+  if(street&&road.streetClutch&&fraction&&total>0&&torque>0){
+    const launch=clamp((21-u)/8,0,1)*clamp(1-Math.abs(p.slip)*4,0,1)
+    const catchSlide=clamp((Math.abs(p.slip)-.105)*3.1,0,1)*
+      clamp(1-p.slip*d.wheelAngle*5,0,1)*clamp(road.counterAssist??1,0,1)
+    const hold=Math.max(launch,catchSlide)*(1-clamp(p.handbrake*5,0,1))
+    const bite=setup.radius*limit*(1.025-.39*side*side-.105*catchSlide)
+    torque-=Math.max(0,torque-bite)*hold
+  }
   // Service brakes release pressure before lock. The hydraulic handbrake
   // bypasses this regulation and can stop the rear wheels altogether.
   const service = setup.mass*gravity*(hot?3.4:1.63)*bias*p.brake+d.overrun*fraction
-  const brake = Math.min(service,limit*(.96-.39*side*side))+setup.mass*gravity*hand*(hot?3.1:1)
+  const brake = (road.freeFlight?service:Math.min(service,limit*(.96-.39*side*side)))+setup.mass*gravity*hand*(hot?3.1:1)
   const mass = .024*setup.mass
   // The implicit linear longitudinal stiffness keeps wheel inertia stable
   // near rest. A finite reference speed also regularises the slip angles.

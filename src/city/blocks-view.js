@@ -1,3 +1,4 @@
+import {paintTrail,trailAt} from './trails.js'
 import {gateTile} from './climbs.js'
 import {paintMouth,passSigns} from './ridge-art.js'
 import {reflection} from '../illumination.js'
@@ -250,7 +251,7 @@ function sidewalk(mesh,tile,gate){
   }
   for(const axis of [0,1])for(const side of [-1,1]){
     for(let i=0;i<16;i++){
-      if(gate&&!axis&&side===-gate.dir&&i>=6&&i<10)continue
+      if(!axis&&i>=6&&i<10&&(gate&&side===-gate.dir||trailAt(tile.x,tile.z)))continue
       const a=-curb.end+i*curb.end/8,b=a+curb.end/8
       const liftA=i===0?curb.low:curb.rise,liftB=i===15?curb.low:curb.rise
       mesh.quad(p(axis,side,a,curb.edge,.013),p(axis,side,b,curb.edge,.013),
@@ -464,6 +465,7 @@ export function* makeBlocks(scene,u,brush,mat){
       streetscape(mesh,c)
       districtArt(mesh,c)
       paintBiome(mesh,c)
+      paintTrail(mesh,c,elevation)
       winterWalk(mesh,c)
       paintMeet(mesh,c)
       for(const b of c.solids)if(b.kind!=='portal'&&!quarterArt(mesh,b)&&!carvedBiome(mesh,b)){obstacle(mesh,b);storefront(mesh,b)}

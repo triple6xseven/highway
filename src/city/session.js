@@ -10,7 +10,7 @@ import {insideSolid} from './blocks.js'
 import {visitTraffic} from './traffic.js'
 import {parked} from './parked.js'
 
-export const cityProtocol='cg'+cityVersion+'-a17'
+export const cityProtocol='cg'+cityVersion+'-a18'
 const bounded=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max
 const flags=['brake','nitro','impact','afterglow']
 const poseKeys=['x','z','altitude','azimuth','mx','mz','slip','steer','pitch','roll','airPitch','airY','strut','airV',...flags]

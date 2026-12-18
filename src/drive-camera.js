@@ -16,6 +16,7 @@ function noise(t){
 
 export class DriveCamera {
   phase=0
+  launch=0
   energy=0
   lift=0
   vertical=0
@@ -24,7 +25,8 @@ export class DriveCamera {
   advance(p,dt,active,reset=false,city=false){
     const hits=p.hits||0,land=p.landings||0,contact=p.roadPulse||0
     if(reset||!active){
-      this.energy=this.lift=this.vertical=this.sway=this.lateral=0
+      this.energy=this.lift=this.vertical=this.sway=this.lateral=this.launch=0
+      this.x=this.y=this.pitch=this.roll=0
       this.hits=hits
       this.land=land
       this.contact=contact
@@ -34,8 +36,13 @@ export class DriveCamera {
     const speed=ease(unit((v-12)/56))
     const airborne=p.airborne||p.airY>.14
     const boost=unit(p.nitro||0)
-    const power=airborne?0:speed*(1+.2*boost)
     const step=Math.min(.09,Math.max(0,dt))
+    const road=city&&!p.ridge&&!airborne
+    const moving=ease(unit(v/4))
+    const surge=road&&p.dynamics?moving*unit((p.dynamics.ax-1)/7)*(1-ease(unit((v-8)/17))):0
+    this.launch=follow(this.launch,surge,surge>this.launch?10:4.7,step)
+    const dirt=road?unit(p.loose||0)*ease(unit(v/26)):0
+    const power=airborne?0:Math.min(1.28,speed*(1+.2*boost)+this.launch*.178+dirt*.38)
     this.energy=follow(this.energy,power,airborne?14:power>this.energy?3.2:5.1,step)
     // Integrate frequency, never multiply absolute time by current speed.
     this.phase+=step*(.62+.49*speed+.08*boost)
@@ -62,9 +69,9 @@ export class DriveCamera {
     const swell=noise(t*3.1+27),tread=noise(t*9.7+153),flutter=noise(t*16.8+58)
     const side=noise(t*5.7+17),lean=noise(t*2.7+71)
     const bob=e*(.54*swell+.38*tread+.18*flutter)
-    this.y=this.lift+.031*bob
+    this.y=this.lift+.031*bob-.017*this.launch
     this.x=this.sway+.012*e*(.71*side+.29*lean)
-    this.pitch=.031*this.lift+e*(.00185*swell+.00115*tread+.00036*flutter)
+    this.pitch=.031*this.lift+.005*this.launch+e*(.00185*swell+.00115*tread+.00036*flutter)
     this.roll=-.065*this.sway+.00195*e*(.67*lean+.33*side)
   }
   apply(camera,p,dt,active,reset,close,city=false){

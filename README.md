@@ -355,6 +355,8 @@ Drag across the upper view on touch, drag the road with either mouse button, mov
 
 Press C, R2 or the camera button to cycle through Chase, Close chase, Bonnet and Cockpit. Orbit and tracking shots are available in Replay. Choose a specific angle in Settings → Camera. Choose Classic, Emerald or 3D interior under Settings → Camera → Cockpit dashboard.
 
+Open the city map and choose **Cinder Spine**, **Orchid Wash** or **Siren Dunes**. Drive north through every pair of pennants in order. A clean gate adds 14% nitro, or 26% in the air. Try starting around 90–110 km/h. Ease off before a steep crest so the next bend is still within reach.
+
 In the city, select **Helios Plaza → Rush Hour** to join the east boulevard. Cars and trucks travel in both directions. Close, clean passes above 58 km/h build a 6.5-second combo and restore 14–26% nitro. Driving through traffic breaks the combo and scatters debris without stopping your car. The Pulse Run and stunt approaches have their own clear lanes. LAN and Global city sessions use the host clock for traffic. Refresh every device before pairing.
 
 If a controller starts the game before the browser allows audio, tap **Tap to enable sound** once to resume the engine and radio. The current drive stays open.

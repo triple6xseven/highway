@@ -237,7 +237,12 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     hero.userData.shadow.visible=u.shadowRange.value>0&&p.airY<.1
     hero.userData.drive(rack.angle,rack.frontSpin,p.brake,p.roll,p.pitch,rack.rearSpin)
     hero.userData.lamps(u.lampOrigin.value,u.lampSpread.value)
-    const direction=p.azimuth-(fp||p.reverse?0:clamp(p.slip,-1.2,1.2)*.44)+(g.lookBack?Math.PI:0)
+    // Heading is unreliable at rest and wraps at a half turn. Weight the
+    // velocity by forward alignment so reversing or a spin never snaps
+    // the chase mount across the tail.
+    const trail=p.ridge?clamp(p.slip,-1.2,1.2):
+      Math.sin(p.slip)*smooth(.9,6.1,p.v)*(1-.52*smooth(1.38,2.7,Math.abs(p.slip)))
+    const direction=p.azimuth-(fp||p.reverse?0:trail*.44)+(g.lookBack?Math.PI:0)
     const vertical=p.altitude+.45*p.strut*comfort
     if(reset){yaw=direction;base=vertical}
     else{

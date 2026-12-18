@@ -1,3 +1,4 @@
+import {trailVertex} from './trails.js'
 import * as T from 'three'
 import {ocean} from './ocean.js'
 import {coverageGLSL} from '../visibility.js'
@@ -55,17 +56,19 @@ export const environment=coverageGLSL+ocean+`
     return (1.-smoothstep(width-aa,width+aa,c))*min(1.,width*2./aa);
   }
 `
-const vertex=terrain+`
+const vertex=terrain+trailVertex+`
   varying vec3 v;
   varying vec2 coord;
   varying float laneShift;
   varying vec4 localInk;
+  varying vec2 trailMark;
   uniform sampler2D gardens;
   void main(){
     vec4 p=instanceMatrix*vec4(position,1.);
     vec2 uv=fieldUV(p.xz);
     p.y=texture2D(heightField,uv).r;
     v=p.xyz;
+    trailMark=dirtRoute(p.xz);
     coord=p.xz;
     localInk=texture2D(gardens,p.xz/extent+.5);
     laneShift=texture2D(bendField,vec2(uv.y,.5)).r;
@@ -79,6 +82,7 @@ const fragment=environment+reflection+`
   varying vec2 coord;
   varying float laneShift;
   varying vec4 localInk;
+  varying vec2 trailMark;
   uniform vec3 groundTint;
   uniform sampler2D cityInk;
   uniform vec3 carEye;
@@ -190,6 +194,17 @@ const fragment=environment+reflection+`
     color+=(vec3(1.,.017,.38)*ink.g+vec3(.024,.63,.94)*ink.b)*(.18+.43*pools+.15*fleck);
     float inter=smoothstep(10.,11.,max(lane.x,lane.y));
     float markings=inter*(1.-yard);
+    if(trailMark.y>.82&&a>10.){
+      // Use the surface atlas for gravel grains and two worn wheel ruts.
+      float q=abs(trailMark.x+n.r*.17-.085);
+      float verge=1.-smoothstep(8.,13.4,q+1.6*n.b);
+      vec3 rock=trailMark.y<1.5?vec3(.29,.103,.112):
+        trailMark.y<2.5?vec3(.227,.118,.292):vec3(.4,.226,.199);
+      float grooves=smoothstep(.35,1.3,abs(q-2.1));
+      vec3 path=rock*(.43+.75*n.r+.36*n.g+.25*grooves);
+      path+=rock*max(0.,n.b-.61)*1.85+vec3(.36,.195,.24)*(1.-smoothstep(.055,.21+.002*dist,abs(q-7.))) * (1.-smoothstep(42.,86.,dist));
+      color=mix(color,path,verge*smoothstep(10.,15.,a));
+    }
     color+=line(a-10.32,.095)*neon*markings*1.1;
     color+=line(a-9.69,.105)*vec3(.66,.83,.97)*markings;
     color+=neon*line(a-10.,.15)*stripe(s,3.2,.43)*markings;

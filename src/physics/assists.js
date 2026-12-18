@@ -49,7 +49,8 @@ export function controls(p,d,command,setup,road,dt) {
   const unwind = pro?0:clamp(.42*p.heading,-.075,.075)*unit(1-4*Math.abs(steer))
   const reaction = (p.slip+.13*d.yawRate+unwind)*counter*unit((p.v-2)/6)
   const rescue=(street||road.practice)&&!hot&&!pro&&!road.reverse?unit((Math.abs(p.slip)-.105)*4)*unit((p.v-5)/9)*(1-unit(command.handbrake)):0
-  const streetCorrection=street?1-.37*unit(Math.abs(p.slip)*3.2):1
+  const correcting=street&&road.streetClutch?unit(rescue*(1-steer*Math.sign(p.slip))):0
+  const streetCorrection=street?1-(.37-.24*correcting)*unit(Math.abs(p.slip)*3.2):1
   const recovery=rescue*unit(road.counterAssist??1)*(.18*p.slip+.043*d.yawRate)*(1-.55*catchAngle)
   const target = hot&&!road.reverse?streetRack(p,d,road,steer,limit,setup,dt):clamp(request-recovery-reaction*streetCorrection*(1-.65*Math.abs(steer)),-setup.lock,setup.lock)
   const step = setup.steeringRate*dt*(1+.19*rescue)*(hot?2.36:road.citySport?1.46:1)

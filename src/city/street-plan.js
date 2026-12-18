@@ -1,3 +1,4 @@
+import {trailClear} from './trails.js'
 import {climbs} from './climbs.js'
 import {size,half,reefBoundary,gates,category,eventById,meetSpots,block,hash,elevation,wrap,region,ramps,hairpin,street} from './atlas.js'
 import {chunks,chunkIndex,insideSolid} from './blocks.js'
@@ -42,6 +43,7 @@ function add(kind,x,z,yaw,seed,curated=false){
   if(x>376&&x<464&&z>138&&z<229)return
   const zone=region(x,z)
   const [w,d,h,mass,sound]=catalogue[kind]
+  if(trailClear(x,z,.5*Math.max(w,d)))return
   const y=elevation(x,z)
   const radius=Math.max(w,d)*.5
   if(!curated){
@@ -149,6 +151,7 @@ for(const s of [-1,1]){
 }
 
 function pine(x,z,g){
+  if(trailClear(x,z,4))return
   for(const a of climbs)if(Math.abs(x-a.x)<11&&Math.abs(z-a.z-43*a.dir)<52)return
   if(reefBoundary(x,z)<10)return
   const h=6+10*g
