@@ -90,7 +90,7 @@ export function surfaceTiles(scene,material,u,inner){
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
     mesh.rows=new ChangedRows(mesh.instanceMatrix)
     mesh.frustumCulled=false
-    mesh.renderOrder=2
+    mesh.renderOrder=i<4?1:2
     scene.add(mesh)
     return mesh
   })

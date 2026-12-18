@@ -9,14 +9,22 @@ function resolveFilter(source){
   const diagonals=source.match(/l\.ne = SampleLuminance[\s\S]*?l\.sw = SampleLuminance[^;]+;/)?.[0]
   const shader=source.replace('texture( tex2D, uv )','textureLod( tex2D, uv, 0.0 )')
   if(!diagonals||!shader.includes('float pixelBlend ='))return shader
+  // A single exit also avoids ANGLE translating the early return into
+  // a possibly uninitialized temporary on D3D11.
   return shader.replace(diagonals,'l.ne = l.nw = l.se = l.sw = 0.0;')
+    .replace(/if \( ShouldSkipPixel\( luminance \) \) \{\s+return Sample\( tex2D, uv \);\s+\}([\s\S]*?)return Sample\( tex2D, uv \);/,
+      'if (!ShouldSkipPixel(luminance)) {$1} return Sample( tex2D, uv );')
     .replace('float pixelBlend =',diagonals.replaceAll('l.','luminance.')+'\nfloat pixelBlend =')
 }
 
 // Resolve one bounded buffer into the canvas. FXAA only processes the 3D
 // image. Dashboard typography and the thumb controls retain their native edges.
 export function makeLens(renderer){
-  const target=new T.WebGLRenderTarget(1,1,{depthBuffer:true})
+  const target=new T.WebGLRenderTarget(1,1,{
+    depthBuffer:true,resolveDepthBuffer:false,storeMultisampledDepthBuffer:false
+  })
+  const gl=renderer.getContext()
+  const transientDepth=[gl.DEPTH_ATTACHMENT]
   // A small fixed light buffer softens the hottest neon and exhaust on
   // the two higher settings. No effect composers or per-preset scenes.
   const bloom=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
@@ -41,7 +49,9 @@ export function makeLens(renderer){
     vertexShader:FXAAShader.vertexShader,
     fragmentShader:'uniform sampler2D bloom; uniform float amount, rush, filtered; uniform vec4 sky,squall;\n'+resolveFilter(FXAAShader.fragmentShader).replace(
       'gl_FragColor = ApplyFXAA( tDiffuse, resolution.xy, vUv );',
-      `vec4 image=filtered>.5?ApplyFXAA(tDiffuse,resolution.xy,vUv):texture2D(tDiffuse,vUv);
+      `vec4 image;
+      if(filtered>.5)image=ApplyFXAA(tDiffuse,resolution.xy,vUv);
+      else image=texture2D(tDiffuse,vUv);
       if(rush>.002){
         vec2 delta=vUv-vec2(.5,.53);
         float edge=smoothstep(.115,.34,dot(delta,delta))*rush;
@@ -107,6 +117,9 @@ export function makeLens(renderer){
     renderer.setRenderTarget(target)
     renderer.render(scene,view)
     interior?.(renderer)
+    // The color resolve is the last consumer. Let tile GPUs retire
+    // this frame's private depth without storing it to system memory.
+    gl.invalidateFramebuffer(gl.DRAW_FRAMEBUFFER,transientDepth)
     if(material.uniforms.amount.value){
       quad.material=lighting
       renderer.setRenderTarget(bloom)

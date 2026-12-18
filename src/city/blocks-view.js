@@ -570,6 +570,9 @@ export function* makeBlocks(scene,u,brush,mat){
         const dx=Math.max(max.x-eye.x,eye.x-min.x),dy=Math.max(max.y-eye.y,eye.y-min.y)
         const dz=Math.max(max.z-eye.z,eye.z-min.z)
         mesh.material=dx*dx+dy*dy+dz*dz<(u.reach.value*.88*.76-.05)**2?inner:mat
+        // Three sorts by material before distance. Keep near, opaque
+        // streets ahead of the surrounding tiles that use discard.
+        mesh.renderOrder=mesh.material===inner?0:1
         if(!data.seen){resident++;stream.cold++;cold=true}
         if(data.warm){stream.hits++;data.warm=false}
         data.seen=frame

@@ -10,6 +10,24 @@ export class FrameBudget {
     this.level=0
     this.rest()
   }
+  // A graphics edit changes the ceiling. It does not mean a device
+  // struggling on the previous profile can suddenly draw ten times as
+  // many pixels. Start close to the last actual surface and use the same
+  // recovery path as ordinary adaptation. No cost on a healthy device.
+  reconfigure(target,minimum,oldMaximum,newMaximum){
+    const safe=this.scale(oldMaximum)
+    this.target=target===30?30:60
+    this.minimum=minimum
+    if(this.target===30)this.capped=false
+    if(this.level&&newMaximum>oldMaximum){
+      while(this.scale(newMaximum)>safe*1.10){
+        if(this.level<4)this.level++
+        else if(this.reserve<2)this.reserve++
+        else break
+      }
+    }
+    this.rest()
+  }
   rest(){
     this.elapsed=this.frames=this.slow=this.fast=0
     this.cooldown=1.5

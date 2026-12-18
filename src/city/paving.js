@@ -46,19 +46,18 @@ export const environment=coverageGLSL+ocean+`
     vec3 wet=mix(tinted,mix(scatter,haze,smoothstep(59.,199.,range)),depth);
     return mix(dry,wet,abyss);
   }
-  float line(float d,float w){
-    float aa=.001+.62*fwidth(d);
+  float edgeInk(float d,float w,float aa){
     return 1.-smoothstep(w-aa,w+aa,abs(d));
   }
-  float stripe(float a,float period,float width){
+  float line(float d,float w){return edgeInk(d,w,.001+.62*fwidth(d));}
+  float dashInk(float a,float period,float width,float aa){
     float c=abs(mod(a+.5*period,period)-.5*period);
-    float aa=.001+.51*fwidth(a);
     return (1.-smoothstep(width-aa,width+aa,c))*min(1.,width*2./aa);
   }
+  float stripe(float a,float period,float width){return dashInk(a,period,width,.001+.51*fwidth(a));}
 `
 const vertex=terrain+trailVertex+`
   varying vec3 v;
-  varying vec2 coord;
   varying float laneShift;
   varying vec4 localInk;
   varying vec2 trailMark;
@@ -69,7 +68,6 @@ const vertex=terrain+trailVertex+`
     p.y=texture2D(heightField,uv).r;
     v=p.xyz;
     trailMark=dirtRoute(p.xz);
-    coord=p.xz;
     localInk=texture2D(gardens,p.xz/extent+.5);
     laneShift=texture2D(bendField,vec2(uv.y,.5)).r;
     gl_Position=projectionMatrix*viewMatrix*p;
@@ -79,7 +77,6 @@ const fragment=environment+reflection+`
   uniform vec4 sonar;
   uniform float choirChord;
   varying vec3 v;
-  varying vec2 coord;
   varying float laneShift;
   varying vec4 localInk;
   varying vec2 trailMark;
@@ -89,7 +86,7 @@ const fragment=environment+reflection+`
   uniform float lift,flow,nitro,courtPulse,shadowRange;
   void main(){
     const float span=${size}.,edge=${half}.,area=${district}.,pitch=${block}.;
-    vec2 p=coord;
+    vec2 coord=v.xz,p=coord;
     float dist=length(v-cameraPosition);
     #ifndef INSIDE_ROAD
       if(dissolve(dist,.79*reach,reach))discard;
@@ -102,9 +99,11 @@ const fragment=environment+reflection+`
     }
     float a=min(lane.x,lane.y);
     float s=lane.x<lane.y?p.y:p.x;
-    float focus=length(mod(coord+edge,span)-edge);
-    float radius=length(mod(coord-area+edge,span)-edge);
-    vec2 greek=mod(coord+vec2(area+edge,edge),span)-edge;
+    vec2 local=mod(coord+edge,span)-edge;
+    vec2 cathedral=mod(coord-area+edge,span)-edge;
+    float focus=length(local);
+    float radius=length(cathedral);
+    vec2 greek=vec2(phase,local.y);
     float plaza=1.-smoothstep(72.,73.,focus);
     float orbit=1.-smoothstep(135.,136.,radius);
     float track=1.-smoothstep(19.,19.43,abs(greek.x));
@@ -114,17 +113,16 @@ const fragment=environment+reflection+`
     vec3 n=texture2D(rough,coord/30.).rgb;
     float wet=texture2D(rough,coord/vec2(80.,160.)+vec2(.003*clock,0.)).g;
     float fleck=n.r-.47;
-    float glow=pow(max(0.,1.-abs(n.g-.48)*2.),3.);
+    float grain=max(0.,1.-abs(n.g-.48)*2.);
+    float glow=grain*grain*grain;
     vec4 lighting=texture2D(cityInk,coord/span+.5);
     vec3 ink=lighting.rgb;
     // The court replaces the full street finish. Only its blend band
     // needs both materials. Road interiors skip the sidewalk pattern.
-    vec2 local=mod(coord+edge,span)-edge;
-    vec3 view=normalize(cameraPosition-v);
-    float shine=pow(1.-clamp(view.y,0.,1.),3.);
+    float glancing=1.-clamp((cameraPosition.y-v.y)/max(dist,.001),0.,1.);
+    float shine=glancing*glancing*glancing;
     vec2 farUV=coord/vec2(30.,240.);
     float pools=fullMirror>.5?texture2D(rough,farUV+vec2(.035*n.g,0.)).g:.23+.24*n.b;
-    vec2 cathedral=mod(coord-area+edge,span)-edge;
     float path=abs(cathedral.x),along=abs(cathedral.y);
     float court=(1.-smoothstep(153.,218.,path))*(1.-smoothstep(213.,249.,along));
     vec3 color=vec3(0.);
@@ -221,15 +219,31 @@ const fragment=environment+reflection+`
         path+=rock*max(0.,n.b-.61)*1.85+vec3(.36,.195,.24)*(1.-smoothstep(.055,.21+.002*dist,abs(q-7.))) * (1.-smoothstep(42.,86.,dist));
         color=mix(color,path,verge*smoothstep(10.,15.,a));
       }
-      color+=line(a-10.32,.095)*neon*markings*1.1;
-      color+=line(a-9.69,.105)*vec3(.66,.83,.97)*markings;
-      color+=neon*line(a-10.,.15)*stripe(s,3.2,.43)*markings;
-      color+=neon*line(a-10.87,.13)*stripe(s,6.4,.74)*markings;
-      color*=1.-(.34-.18*glow)*stripe(a-9.2,45.,.33)*stripe(s,1.1,.29)*markings;
-      color+=line(a-5.,.077)*stripe(s,11.,2.15)*vec3(.62,.67,.91)*markings;
-      color+=line(a-.166,.058)*vec3(1.,.72,.23)*markings;
-      float crossing=line(max(lane.x,lane.y)-12.,1.62)*stripe(lane.x<lane.y?p.x:p.y,1.3,.34)*road;
-      color+=vec3(.59,.62,.65)*crossing*(1.-yard);
+      // Compute footprints before branching. The broad pixel footprint
+      // at a grazing angle may still reach a stripe outside the road.
+      float da=fwidth(a);
+      float ds=.001+.51*fwidth(s);
+      float aa=.001+.62*da;
+      float repeatAA=.001+.51*da;
+      float across=lane.x<lane.y?p.x:p.y;
+      float acrossAA=.001+.51*fwidth(across);
+      float crossAA=.001+.62*fwidth(max(lane.x,lane.y));
+      if(markings>0.){
+        if(abs(a-10.26)<.75+aa){
+          color+=edgeInk(a-10.32,.095,aa)*neon*markings*1.1;
+          color+=edgeInk(a-9.69,.105,aa)*vec3(.66,.83,.97)*markings;
+          color+=neon*edgeInk(a-10.,.15,aa)*dashInk(s,3.2,.43,ds)*markings;
+          color+=neon*edgeInk(a-10.87,.13,aa)*dashInk(s,6.4,.74,ds)*markings;
+        }
+        if(min(abs(a-9.2),abs(a-54.2))<.33+repeatAA)
+          color*=1.-(.34-.18*glow)*dashInk(a-9.2,45.,.33,repeatAA)*dashInk(s,1.1,.29,ds)*markings;
+        if(abs(a-5.)<.077+aa)
+          color+=edgeInk(a-5.,.077,aa)*dashInk(s,11.,2.15,ds)*vec3(.62,.67,.91)*markings;
+        color+=edgeInk(a-.166,.058,aa)*vec3(1.,.72,.23)*markings;
+      }
+      float crossDist=max(lane.x,lane.y)-12.;
+      if(road>0.&&abs(crossDist)<1.62+crossAA)
+        color+=vec3(.59,.62,.65)*edgeInk(crossDist,1.62,crossAA)*dashInk(across,1.3,.34,acrossAA)*road*(1.-yard);
       if(plaza>0.){
         float arc=atan(coord.y,coord.x);
         float dy=abs(focus-44.);
@@ -318,7 +332,7 @@ const fragment=environment+reflection+`
     vec2 delta=coord-lampOrigin.xy;
     float front=-(delta.y*lampOrigin.z-delta.x*lampOrigin.w)-2.15;
     float side=abs(dot(delta,lampOrigin.zw));
-    color+=vec3(.78,.93,1.)*exp(-.073*abs(front)-abs(side-.72)/max(.4,.1*front+.32))*smoothstep(1.,3.,front)*(.29+.29*twilight)*exp(-lift);
+    if(front>1.)color+=vec3(.78,.93,1.)*exp(-.073*front-abs(side-.72)/max(.4,.1*front+.32))*smoothstep(1.,3.,front)*(.29+.29*twilight)*exp(-lift);
     color+=rearLight(coord,fleck,wet,carEye.x,lift,flow+nitro*.88);
     if(storm.z>.002){
       float cone=1.-smoothstep(.56,1.,side/(2.4+max(0.,front)*.33));

@@ -41,7 +41,9 @@ const damp=T.MathUtils.damp
 
 export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=normalizeGraphics(),initialQuality='auto'){
   let plan=renderPlan(device,initialQuality,graphics)
-  const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'})
+  // Only the fullscreen lens touches the default framebuffer. All 3D
+  // passes, including the cockpit, have their own depth attachment.
+  const renderer=new T.WebGLRenderer({canvas,antialias:false,depth:false,alpha:false,powerPreference:'high-performance'})
   const [art, islands, {instance}]=await Promise.all([
     new T.TextureLoader().loadAsync('./zxc.webp'),
     new GLTFLoader().loadAsync('./islands.glb'),
@@ -190,16 +192,22 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   let chaseX=-1.9, yaw=0, tilt=0, elasticity=0
   let w=1,h=1,aspect=1,quality=initialQuality,dirty=false,visibleTraffic=0,visibleVehicles=0,lightFx=false
   const budget=new FrameBudget()
-  let pending=0
-  function resetBudget(){
-    budget.reset(plan.target,(device.tier==='compact'||graphics.saver) ? .68 : .8)
-  }
-  resetBudget()
+  let pending=0,nextQuality
+  const minimum=()=>(device.tier==='compact'||graphics.saver) ? .68 : .8
+  budget.reset(plan.target,minimum())
+  const maximum=()=>Math.min(Math.max(quality==='ultra'?2:1.25,devicePixelRatio),
+    plan.scale,Math.sqrt(plan.cap/(w*h)))*plan.resolution
   // Reuse a single scene, multisample target and anti-alias pass.
   // Coalesce rapid presets so the driver sees one buffer resize at rest.
   function size(){
-    const base=Math.min(Math.max(quality==='ultra'?2:1.25,devicePixelRatio),plan.scale,Math.sqrt(plan.cap/(w*h)))
-    const ratio=budget.scale(base*plan.resolution)
+    if(nextQuality){
+      const previous=maximum()
+      quality=nextQuality
+      nextQuality=null
+      plan=renderPlan(device,quality,graphics)
+      budget.reconfigure(plan.target,minimum(),previous,maximum())
+    }
+    const ratio=budget.scale(maximum())
     const width=Math.round(w*ratio),height=Math.round(h*ratio)
     if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false)
     const pressure=budget.level>=2
@@ -226,9 +234,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     size()
   }
   function setQuality(q,immediate=false){
-    quality=q
-    plan=renderPlan(device,q,graphics)
-    resetBudget()
+    nextQuality=q
     if(immediate)size()
     else pending=.24
   }

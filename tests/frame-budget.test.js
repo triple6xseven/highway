@@ -50,6 +50,25 @@ test('a budget Android starts light, honours overrides and counts 30 FPS as heal
     assert.equal(submitted,120)
   }
 })
+test('switching Eco to Ultra under pressure avoids a full-size allocation on resume',()=>{
+  const b=new FrameBudget()
+  b.reset(0)
+  stream(b,30,10)
+  const eco=1.1,ultra=Math.sqrt(4200000/(1195*552))
+  const before=b.scale(eco)
+  assert.equal(b.level,4)
+  b.reconfigure(0,.8,eco,ultra)
+  assert.ok(b.scale(ultra)<=before*1.1)
+  assert.equal(b.reserve,2)
+  b.reconfigure(30,.68,ultra,1)
+  assert.ok(!b.capped)
+  b.reconfigure(60,.8,1,ultra)
+  stream(b,60,98)
+  assert.equal(b.scale(ultra),ultra)
+  b.reconfigure(120,.8,eco,ultra)
+  assert.equal(b.scale(ultra),ultra)
+})
+
 test('isolated stutters and a short stall do not lower resolution',()=>{
   const b=new FrameBudget()
   stream(b,60,8)
