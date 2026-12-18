@@ -397,6 +397,12 @@ export class Radio {
       landing.pitch.exponentialRampToValueAtTime(145, t + .17)
       envelope(landing.volume, t, .65*strength, .075+.045*strength, .003)
     }
+    if(player.roadSound&&player.roadPulse!==this.roadPulse&&!(player.landings>this.landings)){
+      landing.pitch.setValueAtTime(460,t)
+      landing.pitch.exponentialRampToValueAtTime(102,t+.085)
+      envelope(landing.volume,t,Math.min(.33,Math.abs(player.roadKick)*.28),.056,.003)
+    }
+    this.roadPulse=player.roadPulse
     this.landings = player.landings
     const speed = Math.min(1, player.v / 81)
     follow(jet.pitch, 540 + speed * 2850, t, .085, 1)

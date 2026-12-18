@@ -1,6 +1,7 @@
 import {ghostCoverage} from './online-pause.js'
 import { Visibility,ranges,opacityAt } from './visibility.js'
 import { cityShell,makeCityView } from './city/view.js'
+import {DriveCamera} from './drive-camera.js'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { makeMeetPlaza } from './meet-plaza.js'
@@ -273,7 +274,8 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     model.userData.drive(steering?.angle,steering?.frontSpin,car.brake,car.roll,car.pitch,steering?.rearSpin)
   }
   let cityView3D,shell,preparing
-  let shakeInCity=false
+  const mount=new DriveCamera()
+  let shakeRoad=true
   const parallel=renderer.extensions.has('KHR_parallel_shader_compile')
   const cityPrograms=new Set()
   let warmUntil=0
@@ -336,7 +338,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       if(!cityView3D)prepareCity()
       lastView='city'
       visibleTraffic=0
-      visibleVehicles=cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,lightFx,shakeInCity,look)
+      visibleVehicles=cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,lightFx,shakeRoad,look)
       return
     }
     rain.apply(scene,menu?null:race,lightFx,reduced)
@@ -527,7 +529,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       const span=portrait?Math.max(1.18,.715/aspect):1
       const zoom=1+(arcade?.047+comfort*elasticity*.082:0)+(drifting?.086+Math.abs(p.slip)*.08:0)+comfort*(elasticity*.137+power*.116+flow*.032-land*.07)
       camera.fov=2*Math.atan(span*(fp?.571:.493)*zoom)*180/Math.PI
-      const heave=comfort*(.011*Math.sin(s*.42)+.006*Math.sin(s*.68)+power*.016*Math.sin(s*1.14)+shock*.75+travel*.39)
+      const heave=comfort*(travel*.39+(shakeRoad?shock*.75:0))
       if(fp||bonnet){
         camera.position.set(p.x-(bonnet?0:emerald==='3d'?.28:.49),(bonnet?.86:1.116)+heave*.43+p.airY+.38*Math.tan(grade),bonnet?-1.61:-.38)
         horizon=.432+p.pitch*.51*comfort-.25*p.airPitch*comfort-.013*p.airY
@@ -545,8 +547,10 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       }
       if(rear)camera.rotation.set(-grade*.88,Math.PI-yaw,-tilt*.38*comfort,'YXZ')
       else camera.rotation.set(grade*(fp?.88:.81),-yaw,tilt*(fp?.51:.43)*comfort,'YXZ')
-      camera.position.x+=kick*(fp?.24:.74)
-      camera.rotation.z+=kick*(fp?.154:.087)
+      if(shakeRoad){
+        camera.position.x+=kick*(fp?.24:.74)
+        camera.rotation.z+=kick*(fp?.046:.064)
+      }
       u.sun.value=.5+((course?.12*Math.cos(heading(s)):drifting?-.22*headingAt(s):0)+.082*Math.sin(s*.0047)+.043*Math.sin(s*.0012)-yaw*.83)/Math.max(1,aspect)
     }
     if(look){
@@ -608,6 +612,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       positionShot(camera,race,at)
       horizon=targetX=.5
     }
+    mount.apply(camera,p,dt,shakeRoad&&!menu&&!reduced&&!studio&&!rear&&!race.cinematic,changed,fp||bonnet)
     u.scale.value=Math.max(portrait ? 1.12:1.31,aspect*(1+Math.abs(.5-u.sun.value)*2.1))
     u.horizon.value=1-horizon-Math.tan(camera.rotation.x)*.5/Math.tan(camera.fov*Math.PI/360)
     camera.setViewOffset(w,h,(.5-targetX)*w,(.5-horizon)*h,w,h)
@@ -660,7 +665,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     dirty=true
   }
   return {renderer,draw,warmCity,customize,markers,adapt,setQuality,setRange,weatherEffects:rain.enable,
-    cityCameraShake(active){shakeInCity=active},
+    cityCameraShake(active){shakeRoad=active},
     get target(){return adaptive30?30:plan.target},
     get load(){return budget.level},
     format(value){filmFormat=value;resize()},report(){

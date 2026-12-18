@@ -70,7 +70,7 @@ const distance=s=>Math.floor(s).toLocaleString('en-US')+' m'
 const prefKey='highway.afterglow.v1'
 const coarse=matchMedia('(pointer:coarse)').matches
 const runKey=prefKey+'.checkpoint'
-const saved={best:0,driftBest:0,arcadeBest:0,track:'classic',dashboard:'classic',controlSize:120,quality:'auto',view:'chase',smooth:matchMedia('(prefers-reduced-motion: reduce)').matches,
+const saved={best:0,driftBest:0,arcadeBest:0,track:'classic',dashboard:'classic',controlSize:120,cityCameraShake:true,quality:'auto',view:'chase',smooth:matchMedia('(prefers-reduced-motion: reduce)').matches,
   variant:0,abyss:false,control:'thumb',meter:false,music:true,effects:true,sensitivity:100}
 let firstLaunch=true
 try {
@@ -484,8 +484,8 @@ function sync(){
     skiesNow==='mist'?'Low visibility and slightly less grip.':'Dry road with full grip. Matches and lessons stay dry.'
   text(el('weatherTip'),weatherTip)
   world?.weatherEffects(saved.rainFX)
-  world?.cityCameraShake(saved.cityCameraShake===true)
-  el('cityCameraShake').setAttribute('aria-pressed',String(saved.cityCameraShake===true))
+  world?.cityCameraShake(saved.cityCameraShake!==false)
+  el('cityCameraShake').setAttribute('aria-pressed',String(saved.cityCameraShake!==false))
   for(const id of ['music','effects','smooth','meter','rainFX'])el(id).setAttribute('aria-pressed',String(saved[id]))
   for(const id of ['quality','drawDistance','controls','track','dashboard','wheelSide']){
     for(const button of el(id).children){
@@ -1253,7 +1253,7 @@ for(const b of el('weatherMode').children)b.onclick=()=>{
   sync()
 }
 click('cityCameraShake',()=>{
-  saved.cityCameraShake=saved.cityCameraShake!==true
+  saved.cityCameraShake=saved.cityCameraShake===false
   save()
   sync()
 })
@@ -1686,7 +1686,7 @@ async function start(){
   sync()
   world=await makeWorld(el('canvas'),el('dash'),wheel,device,saved.graphics,saved.quality)
   workshop.refresh()
-  world.cityCameraShake(saved.cityCameraShake===true)
+  world.cityCameraShake(saved.cityCameraShake!==false)
   world.setRange(saved.drawDistance)
   el('canvas').addEventListener('webglcontextlost',event=>{
     event.preventDefault()

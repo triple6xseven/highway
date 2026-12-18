@@ -7,6 +7,7 @@ import * as T from 'three'
 import {shopSheet,storefront} from './shopfronts.js'
 import {chunks,obstacles} from './blocks.js'
 import {size,block,wrap,hash,elevation,hairpin,ramps,rampLevel} from './atlas.js'
+import {curb,paved} from './curbs.js'
 import {environment} from './paving.js'
 import {drownedHall,carved,streetscape,marquee} from './monuments.js'
 import {lightbox,lights} from './nightlife.js'
@@ -207,7 +208,7 @@ export class Geometry {
 function sidewalk(mesh,tile){
   // Raised bevels end before every junction. Each segment follows actual
   // ground elevations, including the crowns and dips of the city grid.
-  if(tile.x< -300&&tile.z>250)return
+  if(!paved(tile.x,tile.z))return
   const p=(axis,side,s,d,h)=>{
     const x=tile.x+(axis?d*side:s)
     const z=tile.z+(axis?s:d*side)
@@ -215,14 +216,14 @@ function sidewalk(mesh,tile){
   }
   for(const axis of [0,1])for(const side of [-1,1]){
     for(let i=0;i<16;i++){
-      const a=-47+i*5.875,b=a+5.875
-      const liftA=i===0?.032:.224,liftB=i===15?.032:.224
-      mesh.quad(p(axis,side,a,49.57,.013),p(axis,side,b,49.57,.013),
-        p(axis,side,b,49.38,liftB),p(axis,side,a,49.38,liftA),0x55476b)
-      mesh.quad(p(axis,side,a,49.38,liftA),p(axis,side,b,49.38,liftB),
-        p(axis,side,b,48.55,liftB-.012),p(axis,side,a,48.55,liftA-.012),i%4===0?0x927887:0x735f82)
-      mesh.quad(p(axis,side,a,48.55,liftA-.012),p(axis,side,b,48.55,liftB-.012),
-        p(axis,side,b,45.04,liftB*.42),p(axis,side,a,45.04,liftA*.42),i%2?0x423652:0x493856,4)
+      const a=-curb.end+i*curb.end/8,b=a+curb.end/8
+      const liftA=i===0?curb.low:curb.rise,liftB=i===15?curb.low:curb.rise
+      mesh.quad(p(axis,side,a,curb.edge,.013),p(axis,side,b,curb.edge,.013),
+        p(axis,side,b,curb.face,liftB),p(axis,side,a,curb.face,liftA),0x55476b)
+      mesh.quad(p(axis,side,a,curb.face,liftA),p(axis,side,b,curb.face,liftB),
+        p(axis,side,b,curb.lip,liftB-.012),p(axis,side,a,curb.lip,liftA-.012),i%4===0?0x927887:0x735f82)
+      mesh.quad(p(axis,side,a,curb.lip,liftA-.012),p(axis,side,b,curb.lip,liftB-.012),
+        p(axis,side,b,curb.back,liftB*.42),p(axis,side,a,curb.back,liftA*.42),i%2?0x423652:0x493856,4)
       if(i%4===2){
         const x=tile.x+(axis?side*49.11:a+2)
         const z=tile.z+(axis?a+2:side*49.11)

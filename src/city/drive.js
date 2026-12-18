@@ -2,6 +2,7 @@ import {RelicHunt} from './relics.js'
 import {parkingFloor} from './parking.js'
 import {TrafficPasses} from './traffic.js'
 import {StreetLine} from './line.js'
+import {WheelContact} from './curbs.js'
 import {StreetState} from './street.js'
 import {stepWeather} from '../conditions.js'
 import {chooseDrive} from '../physics/session.js'
@@ -257,6 +258,7 @@ export class City {
   reverseCommand={}
   line=new StreetLine()
   streets=new StreetState()
+  wheels=new WheelContact()
   hunt=new RelicHunt()
   trafficFlow=new TrafficPasses()
   trafficOffset=0
@@ -282,12 +284,13 @@ export class City {
     const ground=floorAt(x,z,y,this.ground)
     this.recovery=null
     this.warps++
+    this.wheels.clear()
     this.settle=false
     this.district=mapDistrict(x,z)
     Object.assign(p,{x,z,altitude:ground.y,mx:0,mz:0,v:0,vx:0,heading:a,azimuth:a,yaw:a,slip:0,brake:0,boost:0,
       backTimer:0,reverse:false,roll:0,rollRate:0,pitchRate:0,pitch:0,steer:0,handbrake:0,gear:1,shift:0,rpm:900,
       airY:0,airV:0,downforce:0,airPitch:0,grade:0,bank:0,airborne:false,flight:0,landings:p.landings||0,landAt:-12,
-      strut:0,strutRate:0,hitTime:0,impact:0,hits:this.hits,passes:0,closePasses:0,invulnerable:0,
+      strut:0,strutRate:0,kerbLift:0,roadPulse:0,roadKick:0,roadSide:0,roadSound:false,hitTime:0,impact:0,hits:this.hits,passes:0,closePasses:0,invulnerable:0,
       impactSpeed:0,launch:'',launchAt:p.s,nitro:0,flightLength:0})
     for(const key in p.dynamics)p.dynamics[key]=0
     this.bump=-1
@@ -302,11 +305,15 @@ export class City {
     stepWeather(this)
     p.invulnerable=Math.max(0,p.invulnerable-dt)
     p.impact=Math.max(0,p.impact-2.6*dt)
+    // The local wheel patch lift rides above the centreline elevation.
+    p.altitude-=p.kerbLift
+    p.kerbLift=0
     const prior=this.ground
     const x=p.x,z=p.z
     motion(this,dt,command,prior)
     const next=floorAt(p.x,p.z,p.altitude,this.future)
     flight(this,dt,prior,next)
+    this.wheels.update(this,next,dt)
     this.ground=next
     this.future=prior
     this.district=mapDistrict(p.x,p.z)

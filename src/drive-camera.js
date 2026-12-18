@@ -1,0 +1,79 @@
+// The camera sits on a soft mount. Road excitation has a long undulation
+// and two shorter bands, plus a separate spring for actual wheel impacts.
+// Inputs are m/s, seconds and radians. Nothing feeds back into the car.
+const unit=x=>Math.max(0,Math.min(1,x))
+const ease=x=>x*x*(3-2*x)
+const follow=(a,b,k,dt)=>a+(b-a)*-Math.expm1(-k*dt)
+function sample(i){
+  let h=Math.imul(i,0x68e31da4)
+  h=Math.imul(h^(h>>>16),0x1b56c4e9)
+  return (h^(h>>>15))/2147483648
+}
+function noise(t){
+  const n=Math.floor(t)
+  return sample(n)+(sample(n+1)-sample(n))*ease(t-n)
+}
+
+export class DriveCamera {
+  phase=0
+  energy=0
+  lift=0
+  vertical=0
+  sway=0
+  lateral=0
+  advance(p,dt,active,reset=false,city=false){
+    const hits=p.hits||0,land=p.landings||0,contact=p.roadPulse||0
+    if(reset||!active){
+      this.energy=this.lift=this.vertical=this.sway=this.lateral=0
+      this.hits=hits
+      this.land=land
+      this.contact=contact
+      if(!active)return
+    }
+    const v=Math.abs(p.v)
+    const speed=ease(unit((v-12)/56))
+    const airborne=p.airborne||p.airY>.14
+    const boost=unit(p.nitro||0)
+    const power=airborne?0:speed*(1+.2*boost)
+    const step=Math.min(.09,Math.max(0,dt))
+    this.energy=follow(this.energy,power,airborne?14:power>this.energy?3.2:5.1,step)
+    // Integrate frequency, never multiply absolute time by current speed.
+    this.phase+=step*(.62+.49*speed+.08*boost)
+    if(contact!==this.contact){
+      this.vertical+=p.roadKick||0
+      this.lateral+=p.roadSide||0
+    }
+    if(city&&land>this.land)this.vertical-=Math.min(2.4,.26*(p.dynamics?.touchSpeed||4))
+    if(city&&hits>this.hits){
+      const impulse=unit((p.impactSpeed||0)/16)
+      this.lateral-=(p.hitSide||0)*impulse*1.95
+      this.vertical-=impulse*1.34
+    }
+    this.contact=contact
+    this.hits=hits
+    this.land=land
+    for(let i=Math.ceil(step*120),h=step/Math.max(i,1);i>0;i--){
+      this.vertical-=h*(20*this.vertical+382*this.lift)
+      this.lateral-=h*(17*this.lateral+279*this.sway)
+      this.lift=Math.max(-.087,Math.min(.087,this.lift+h*this.vertical))
+      this.sway=Math.max(-.071,Math.min(.071,this.sway+h*this.lateral))
+    }
+    const t=this.phase,e=this.energy
+    const swell=noise(t*3.1+27),tread=noise(t*9.7+153),flutter=noise(t*16.8+58)
+    const side=noise(t*5.7+17),lean=noise(t*2.7+71)
+    const bob=e*(.54*swell+.38*tread+.18*flutter)
+    this.y=this.lift+.031*bob
+    this.x=this.sway+.012*e*(.71*side+.29*lean)
+    this.pitch=.031*this.lift+e*(.00185*swell+.00115*tread+.00036*flutter)
+    this.roll=-.065*this.sway+.00195*e*(.67*lean+.33*side)
+  }
+  apply(camera,p,dt,active,reset,close,city=false){
+    this.advance(p,dt,active,reset,city)
+    if(!active)return
+    const gain=close?.54:1
+    camera.translateY(this.y*gain)
+    camera.translateX(this.x*gain)
+    camera.rotateX(gain*this.pitch)
+    camera.rotateZ(gain*this.roll)
+  }
+}
