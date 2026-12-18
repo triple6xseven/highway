@@ -1,7 +1,8 @@
 import {tougeLength} from './touge-track.js'
-import {approach,crest} from './city/climbs.js'
-import {drivingUp} from './city/ridge-road.js'
+import {approach,crest,ridgeOf} from './city/climbs.js'
+import {drivingUp,ridgePoint} from './city/ridge-road.js'
 import {carAt} from './city/records.js'
+import {wrap} from './city/atlas.js'
 import {stepSeconds} from './physics/version.js'
 
 // Standalone and connected passes share two timing lines, in either direction.
@@ -55,6 +56,48 @@ export class PassRun{
     this.mode=passForecast(g)
     this.revision=g.weather?.revision??0
     this.resetSlide()
+  }
+  // A road reset can move across lanes, never along the timed road. The
+  // warp still cuts pose interpolation and rewind history for all peers.
+  recover(g,resetOnRoad){
+    const p=g.player,gate=ridgeOf(p)
+    if(this.city!==!!g.city||this.index<0||this.city&&gate?.index!==this.index)return false
+    const here=this.distance(p)
+    const same=(g.warps||0)===this.warp&&Math.abs(here-this.previous)<.025
+    if(this.city){
+      const up=this.active&&!this.waiting?this.direction===-1:drivingUp(p)
+      const first=up?1:-1
+      let place
+      for(const lane of [1.65,-1.65,4.35,-4.35,0]){
+        const q=ridgePoint(gate,p.climb,first*lane)
+        if(g.match?.drivers?.some(peer=>{
+          const car=peer.previous?.car
+          return car?.ridge===p.ridge&&Math.abs(car.climb-p.climb)<6&&
+            Math.hypot(wrap(car.x-q.x),wrap(car.z-q.z))<5.35
+        }))continue
+        place=q
+        break
+      }
+      if(!place)return false
+      if(!up)place.azimuth=Math.atan2(-place.fx,place.fz)
+      const {climbing,summit}=g
+      if(!g.travel(gate.id,0,place))return false
+      g.climbing=climbing
+      g.summit=summit
+      g.recovery=place
+      p.invulnerable=1.5
+      if(g.match){
+        g.match.lastSend=-Infinity
+        g.match.localSafeUntil=performance.now()+1500
+      }
+    }else resetOnRoad(g)
+    if(same&&Math.abs(this.distance(p)-here)<.025&&g.warps===this.warp+1){
+      this.warp=g.warps
+      this.slip=p.slip
+      this.hits=g.hits
+      this.resetSlide()
+    }
+    return true
   }
   tick(g){
     const p=g.player

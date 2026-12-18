@@ -10,6 +10,7 @@ import { startPass,activatePass,passCommand,stepPass,formatTime } from './touge-
 import {skies as mountainSkies} from './touge-sky.js'
 import { passes,selectPass,passIndex,tougeLength } from './touge-track.js'
 import {acceptFront} from './city/climate.js'
+import {passEnabled} from './pass-run.js'
 import {passBoards} from './pass-boards.js'
 import { installTouge } from './touge-ui.js'
 import { activateLesson, judgeLesson, startLesson } from './academy.js'
@@ -371,13 +372,15 @@ rewindTag.hidden=true
 el('hud').append(rewindTag)
 let rewindKey=false,rewindTap=false,rewindConsumed=false
 function allowedRecovery(g){
-  return allowsRewind(g)&&!rewind.active&&!g.player.airborne
+  return (allowsRewind(g)||g.course&&passEnabled(g))&&!rewind.active&&!g.player.airborne
 }
 function resetOnRoad(g){
   const p=g.player
   p.yaw=p.heading=p.slip=p.steer=p.vx=p.pitch=p.roll=p.pitchRate=p.rollRate=0
   p.slipRate=p.wheel=p.impact=p.nitro=0
   p.v=g.handling?0:drift()?12:0
+  p.reverseSpeed=p.reverseHold=0
+  p.reverse=false
   p.gear=1
   p.rpm=925
   p.x=Math.sign(p.x||1)*(g.updateRamps?1.9:1.55)
@@ -453,7 +456,7 @@ const pollGamepad=installGamepad({
     if(index===9)pause()
     if(index===10)rewindTap=true
     if(index===12){
-      if(race.city)el('recoverCity').click()
+      if(race.city||race.course)el('recoverCity').click()
       else if(arcade()||drift()){
         if(allowedRecovery(race)){
           resetOnRoad(race)
@@ -637,7 +640,7 @@ function sync(){
   el('sound').setAttribute('aria-label',audible?'Mute sound':'Enable sound')
   el('muteAll').setAttribute('aria-pressed',String(!audible))
   text(el('muteAll'),audible?'Mute all':'Unmute')
-  el('recoverCity').hidden=!race.city
+  el('recoverCity').hidden=!passEnabled(race)
   el('rear').hidden=!(match?.arcade||race.city)
   el('speed').hidden=saved.view==='cockpit'&&!race.lookBack
   showGraphics()
@@ -861,7 +864,15 @@ function rememberCity(){
 }
 window.addEventListener('pagehide',rememberCity)
 el('recoverCity').onclick=()=>{
-  if(!playing()||!race.city||cityMap.visible||replay.active)return
+  if(!playing()||!passEnabled(race)||cityMap.visible||replay.active||rewind.active||countdown)return
+  if(race.course||race.player.ridge){
+    if(!race.city&&!allowedRecovery(race))return
+    if(!standings.run?.recover(race,resetOnRoad)){notify('Wait for a clear lane',1000);return}
+    input.clear()
+    showAssist(false)
+    notify('Back on track · Clock running',1000)
+    return
+  }
   race.daily?.fail(race.time,'Recovered')
   goSpot(race.lastStop,race.recovery)
   race.player.invulnerable=2

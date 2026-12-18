@@ -10,6 +10,26 @@ import {ReplayTape} from '../src/replay/tape.js'
 import {PassRun} from '../src/pass-run.js'
 import {sites} from '../src/city/street-plan.js'
 
+test('Pass recovery keeps the clock and drift score on the same road in either direction',()=>{
+  const gate=climbs[0]
+  for(const direction of [1,-1]){
+    const game=new City(1,1,'sport'),p=game.player
+    const here=ridgePoint(gate,direction===1?crest+.4:approach-.4,1)
+    if(direction===1)here.azimuth=angle(here.azimuth+Math.PI)
+    game.travel(gate.id,0,here)
+    const run=new PassRun()
+    run.bind(game,0)
+    for(let i=0;i<500;i++){game.step(1/120,{throttle:.6});run.tick(game)}
+    assert.ok(run.valid&&run.direction===direction)
+    const {started,high}=run
+    run.score=run.points=310
+    assert(run.recover(game))
+    assert.ok(run.valid&&run.started===started&&run.score===310&&run.high===high)
+    for(let i=0;i<155;i++){game.step(1/120,{throttle:.5});run.tick(game)}
+    assert.ok(run.valid&&run.score>=310&&run.high>high&&run.started===started)
+  }
+})
+
 test('Either driver can climb and descend all eight passes without replacing the connection or moving the other driver',()=>{
   const queue=[]
   const link=seat=>({seat,send:packet=>queue.push({seat,packet})})

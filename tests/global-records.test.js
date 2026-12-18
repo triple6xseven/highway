@@ -99,6 +99,9 @@ test('Each lap has its own drift and clock, with no second payment on reversing 
   drive(800)
   const score=run.score
   assert(score>0)
+  const clock=run.elapsed
+  assert(run.recover(g,game=>{game.warps++;game.player.x=0}))
+  assert(run.valid&&run.score===score&&run.elapsed===clock)
   drive(220,-.2)
   drive(220)
   assert.equal(run.score,score)
