@@ -70,6 +70,7 @@ import './arcade.css'
 import './presence.css'
 import './ride.css'
 import './tuning.css'
+import './vinyl-lab.css'
 import {desktop} from './desktop.js'
 import {navigation} from './navigation.js'
 

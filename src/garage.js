@@ -1,3 +1,5 @@
+import {vinylLab} from './vinyl-lab.js'
+import {isPrint} from './vinyl-book.js'
 import {bodySlots,fitPart,partAt,kitValue} from './body-kit.js'
 import {collection} from './collection.js'
 import { builds } from './arcade.js'
@@ -112,6 +114,16 @@ function installPanels(saved,commit,preview){
     </div>`)
   get('finishPanel').append(...finish)
   const pages=[...get('garagePages').children]
+  const vinylButton=addStudioButton()
+  function addStudioButton(){
+    const b=document.createElement('button')
+    b.id='garageVinyl'
+    b.setAttribute('aria-haspopup','dialog')
+    b.textContent='Vinyl'
+    get('garageBody').after(b)
+    return b
+  }
+  vinylButton.onclick=()=>preview.open()
   const facts=[...get('specPanel').querySelectorAll('button')]
   const reset=get('resetCar'), field=get('tuneField'), range=get('tuneValue')
   const presets=get('tunePresets')
@@ -253,12 +265,13 @@ export function garage(saved,update,preview=update){
     if(validCoat(item?.coat))result.coat=item.coat
     result.plate=plateText(item?.plate)
     result.kit=kitValue(item?.kit)
+    if(isPrint(item?.ink))result.ink=item.ink
     return result
   })
   saved.tuning=models.map((_,i)=>validateTuning(saved.tuning?.[i])??selectPreset(null,'street'))
   const showCoat=paintPicker(saved,hex=>{
     const t=saved.tunes[saved.variant]
-    preview(saved.variant,hex,t.stripe,rims[t.rim][1],t.plate,t.kit)
+    preview(saved.variant,hex,t.stripe,rims[t.rim][1],t.plate,t.kit,t.ink)
   },refresh)
   const plate=get('licencePlate')
   function letter(){
@@ -271,7 +284,7 @@ export function garage(saved,update,preview=update){
       plate.value=value
       plate.setSelectionRange(pos,pos)
     }
-    update(saved.variant,paintOf(t),t.stripe,rims[t.rim][1],t.plate,t.kit)
+    update(saved.variant,paintOf(t),t.stripe,rims[t.rim][1],t.plate,t.kit,t.ink)
   }
   plate.oninput=e=>{if(!e.isComposing)letter()}
   plate.oncompositionend=letter
@@ -308,7 +321,8 @@ export function garage(saved,update,preview=update){
     catalog.showModal()
     choices[saved.variant].focus()
   }
-  const showroom={body:false,turn:0,angle:0}
+  const showroom={body:false,turn:0,angle:0,tilt:0}
+  showroom.open=vinylLab(saved,showroom,(n,t,ink)=>preview(n,paintOf(t),t.stripe,rims[t.rim][1],t.plate,t.kit,ink),refresh)
   const redraw=installPanels(saved,refresh,showroom)
   const tabs=[...get('specs').children]
   let selected=0
@@ -345,7 +359,7 @@ export function garage(saved,update,preview=update){
     }
     showCoat(tune)
     plate.value=tune.plate||''
-    update(n,paintOf(tune),tune.stripe,rims[tune.rim][1],tune.plate,tune.kit)
+    update(n,paintOf(tune),tune.stripe,rims[tune.rim][1],tune.plate,tune.kit,tune.ink)
   }
   function swatches(id,key,colors){
     colors.forEach(([label,color],i)=>{

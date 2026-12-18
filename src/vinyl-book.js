@@ -1,0 +1,133 @@
+import {canvasSheet,cleanLayer} from './vinyl.js'
+
+// The settings record only carries the current revision. Editing hundreds
+// of layers never makes ordinary settings saves or LAN poses more expensive.
+const storageKey=variant=>'highway.vinyl.v1.'+variant
+export const isPrint=id=>typeof id==='string'&&id.length===16&&/^[a-f0-9]+$/.test(id)
+export function readDesign(variant,id){
+  if(isPrint(id))try{
+    const raw=JSON.parse(localStorage.getItem(storageKey(variant)))
+    if(raw?.id===id&&Array.isArray(raw.layers)&&raw.layers.every(cleanLayer))return raw.layers
+  }catch{}
+  return []
+}
+export function saveDesign(variant,layers,canvas){
+  if(!layers.length){
+    localStorage.removeItem(storageKey(variant))
+    return ''
+  }
+  if(!layers.every(cleanLayer))throw Error('Invalid layer')
+  const id=Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>v.toString(16).padStart(2,'0')).join('')
+  // Pay for packing while in the garage, never for every joining guest.
+  const text=printWire(layers,canvas)
+  localStorage.setItem(storageKey(variant),JSON.stringify({id,layers}))
+  prints.put(id,text)
+  return id
+}
+
+// Ordinary builds cross the wire as compact vectors. Flatten unusually
+// large stacks on the author's device. Fixed RGBA4 runs avoid sending a
+// new image format to a decoder. Even incompressible art has a hard bound.
+export const maxPrintBytes=65537
+const vectorLimit=96
+const sides=[512,256,128]
+function flatten(canvas){
+  let image=canvas
+  for(const [index,n] of sides.entries()){
+    if(n!==image.width){
+      const smaller=document.createElement('canvas')
+      smaller.width=smaller.height=n
+      smaller.getContext('2d').drawImage(image,0,0,n,n)
+      image=smaller
+    }
+    const p=image.getContext('2d').getImageData(0,0,n,n).data
+    let bytes='',last=-1,count=0
+    const emit=()=>{bytes+=String.fromCharCode(count-1,last>>8,last&255)}
+    for(let i=0;i<p.length;i+=4){
+      const word=p[i+3]<8?0:(p[i]&240)<<8|(p[i+1]&240)<<4|p[i+2]&240|Math.max(1,p[i+3]>>4)
+      if(word!==last||count===256){
+        if(count)emit()
+        if(bytes.length>49152)break
+        count=0
+        last=word
+      }
+      count++
+    }
+    if(count)emit()
+    if(bytes.length<=49152)return index+btoa(bytes)
+  }
+  return ''
+}
+
+export function printWire(layers,canvas){
+  if(!layers.length)return ''
+  if(layers.length>vectorLimit)return flatten(canvas||canvasSheet(layers))
+  return JSON.stringify(layers)
+}
+function runs(text,render){
+  const n=sides[text[0]]
+  if(!n||!text.slice(1).match(/^[A-Za-z0-9+/]+$/)||text.length%4!==1)return
+  const p=atob(text.slice(1))
+  let count=0
+  for(let i=0;i<p.length;i+=3)count+=p.charCodeAt(i)+1
+  if(count!==n*n)return
+  if(!render)return true
+  const canvas=document.createElement('canvas')
+  canvas.width=canvas.height=n
+  const ctx=canvas.getContext('2d'),image=ctx.createImageData(n,n)
+  let pos=0
+  for(let i=0;i<p.length;i+=3){
+    const len=p.charCodeAt(i)+1,rg=p.charCodeAt(i+1),ba=p.charCodeAt(i+2)
+    for(let j=0;j<len;j++){
+      image.data[pos++]=(rg>>4)*17
+      image.data[pos++]=(rg&15)*17
+      image.data[pos++]=(ba>>4)*17
+      image.data[pos++]=(ba&15)*17
+    }
+  }
+  ctx.putImageData(image,0,0)
+  return canvas
+}
+export function fromWire(text,render=false){
+  if(typeof text!=='string'||!text||text.length>maxPrintBytes)return
+  try{
+    if(text[0]!=='[')return runs(text,render)
+    if(text.length>12288)return
+    const layers=JSON.parse(text)
+    if(layers.length>0&&layers.length<=vectorLimit&&layers.every(cleanLayer)){
+      return render?canvasSheet(layers):true
+    }
+  }catch{}
+}
+
+// Cache only a handful of compact transfer strings, never GPU textures.
+// Mesh owners release their own textures. A late packet updates only the
+// car that is still displaying that revision. No per-frame polling.
+export class PrintCache {
+  records=new Map()
+  waiting=new Map()
+  put(id,text){
+    if(!isPrint(id)||!fromWire(text))return false
+    this.records.delete(id)
+    this.records.set(id,text)
+    if(this.records.size>8)this.records.delete(this.records.keys().next().value)
+    const listeners=this.waiting.get(id)
+    if(listeners){
+      this.waiting.delete(id)
+      for(const draw of listeners)draw(text)
+    }
+    return true
+  }
+  listen(id,draw){
+    const raw=this.records.get(id)
+    if(raw){draw(raw);return}
+    const set=this.waiting.get(id)||new Set()
+    set.add(draw)
+    this.waiting.set(id,set)
+    return ()=>{
+      set.delete(draw)
+      if(!set.size&&this.waiting.get(id)===set)this.waiting.delete(id)
+    }
+  }
+}
+export const prints=new PrintCache()

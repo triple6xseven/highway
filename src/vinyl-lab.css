@@ -1,0 +1,100 @@
+#garage.printing{visibility:hidden}
+#vinylLab {
+  --pane:min(426px,max(322px,36vw));
+  position:fixed;inset:0;
+  box-sizing:border-box;width:100%;height:100%;
+  max-width:none;max-height:none;overflow:hidden;
+  padding:0;border:0;margin:0;
+  background:linear-gradient(108deg,#1007297a,transparent 58%);
+  color:#f8f2ff;touch-action:none;
+  font-size:clamp(12px,1vw,15px);
+}
+#vinylLab::backdrop{background:transparent}
+#vinylLab canvas{position:static;inset:auto;display:block;width:auto;height:auto}
+#vinylLab [data-do=sheet]{pointer-events:auto}
+#vinylLab section {
+  position:absolute;left:var(--l);top:50%;transform:translateY(-50%);
+  display:flex;flex-direction:column;gap:8px;
+  width:var(--pane);max-height:calc(100% - var(--t) - var(--b));
+  box-sizing:border-box;padding:14px;
+  border:1px solid #e1b5ff60;border-radius:20px;
+  background:linear-gradient(141deg,#150d31f7,#291333f5);
+  box-shadow:0 12px 40px #0e052c77;
+}
+#vinylLab header,#vinylLab .inkLine,#vinylLab .inkPosition,#vinylLab .inkSwatches,#vinylLab [data-do=faces],
+#vinylLab [data-do=colors],#vinylLab .inkBar,#vinylLab .orbit{display:flex;align-items:center;gap:4px}
+#vinylLab button{
+  flex:1;min-width:0;height:37px;
+  font-weight:700;color:#e3defc;line-height:1;
+  background:#e9ecff0e;border-radius:9px;
+  box-shadow:inset 0 0 0 1px #e3dcff1c;touch-action:manipulation;
+}
+#vinylLab button:disabled{opacity:.42}
+#vinylLab button[aria-pressed=true]{color:white;background:#7f3b6478;box-shadow:inset 0 -2px #fb6fb5}
+#vinylLab header{position:static;inset:auto}
+#vinylLab header button:first-child{flex:0 0 38px;font-size:23px}
+#vinylLab strong{margin-left:7px;flex:auto;font-weight:900;font-size:clamp(22px,1.8vw,28px);font-style:italic;letter-spacing:-.03em}
+#vinylLab strong i{color:#ff81bb}
+#vinylLab button.primary{background:linear-gradient(117deg,#76ffe5,#62ccff);color:#110b28;flex:0 0 24%;height:38px;border-radius:10px}
+#vinylLab [data-do=scroll] {overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
+#vinylLab [data-do=sets],#vinylLab [data-do=edit],#vinylLab [data-do=position] {display:grid;gap:7px}
+#vinylLab .inkBar button{font-size:clamp(11px,1vw,14px)}
+#vinylLab .inkHint {margin-top:5px;text-align:center;color:#ddd4f7;font-size:12px}
+#vinylLab .inkTiles,#vinylLab [data-do=art]{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+#vinylLab .inkTiles button {display:flex;flex-direction:column;height:auto;gap:5px;
+  font-size:14px;letter-spacing:.02em;overflow:hidden;border-radius:12px;padding:8px 0 12px;
+  background:linear-gradient(167deg,#4c3f75,#231c40 74%);box-shadow:inset 0 -2px var(--tag)}
+#vinylLab .inkTiles canvas{display:block;width:100%;background:#43446a}
+#vinylLab [data-do=art]{grid-template-columns:repeat(4,1fr);gap:4px}
+#vinylLab [data-do=art] button {height:69px;flex-direction:column;gap:3px;font-size:11px}
+#vinylLab [data-do=art] canvas{height:36px;width:62px;max-width:95%}
+#vinylLab [data-do=back],#vinylLab [data-do=removeAll]{width:100%;color:#ffbddb}
+#vinylLab [data-do=back]{margin-top:8px;color:var(--mint)}
+#vinylLab .inkLine span {width:23%;text-align:center;line-height:1;overflow:hidden}
+#vinylLab .inkLine span b {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vinylLab .inkLine small{font-size:10px;color:#a6e5ec;font-variant-numeric:tabular-nums}
+#vinylLab .inkLine button {font-size:19px;color:#9cf4f4}
+#vinylLab .inkLine [data-do=copy]{font-size:12px;flex:1.28}
+#vinylLab .inkLine [data-do=delete]{color:#ff86ae}
+#vinylLab [data-do=faces] button{font-size:12px;height:32px}
+#vinylLab [data-do=type] {min-width:0;color:#fff;font-size:16px;box-sizing:border-box;width:100%;height:34px;
+  padding:0 10px;background:#100d29;border:1px solid #ebcaff55;border-radius:7px;
+  -webkit-user-select:text;user-select:text;touch-action:manipulation}
+#vinylLab [data-do=sheet]{width:100%;max-width:100%;border-radius:8px;touch-action:none;cursor:crosshair;}
+#vinylLab .inkPosition{justify-content:space-between;font-size:11px;color:#d9c8ef}
+#vinylLab [data-do=place]{flex:0 0 auto;padding:0 10px;height:26px;font-variant-numeric:tabular-nums;color:#8effed}
+#vinylLab [data-do=place]::after{content:" ›";margin-left:5px}
+#vinylLab [data-do=colors]{flex:1}
+#vinylLab [data-do=colors] button{position:relative;background:none;box-shadow:none;height:34px}
+#vinylLab [data-do=colors] button::before {content:"";width:clamp(19px,2.1vw,25px);aspect-ratio:1;border-radius:50%;
+  background:var(--swatch);box-shadow:inset 0 0 0 1px #ffffff38}
+#vinylLab [data-do=colors] button[aria-pressed=true]::before {outline:2px solid white;outline-offset:2px}
+#vinylLab [data-do=color]{height:32px;width:33px;padding:2px;background:#edd1f7;border:0;border-radius:7px;cursor:pointer}
+#vinylLab .inkAdjust {display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#vinylLab label {display:block;min-width:0;color:#e7dcff;font-size:12px;font-weight:700}
+#vinylLab output {color:var(--mint);float:right;font-variant-numeric:tabular-nums}
+#vinylLab input[type=range]{accent-color:#70fee7;width:100%;margin:0;height:31px;display:block;touch-action:none}
+#vinylLab .orbit {position:absolute;left:70%;bottom:calc(var(--b) + 10px);transform:translateX(-50%);
+   max-width:49%;width:225px;padding:3px;background:#10071abc;border:1px solid #ecd3ff50;border-radius:13px;
+   font-weight:600;justify-content:center;gap:9px;color:#ffffffe3}
+#vinylLab .orbit button{font-size:20px;color:#85ffed}
+#vinylLab [data-do=message]{color:#ff8baa;font-size:12px}
+@media (max-aspect-ratio:94/100){
+  #vinylLab section{left:50%;top:auto;bottom:var(--b);transform:translateX(-50%);width:min(94%,440px);max-height:57%}
+  #vinylLab .orbit{left:50%;bottom:auto;top:var(--t);width:213px;max-width:84%}
+}
+@media (max-height:500px),(max-width:374px){
+  #vinylLab section{padding:9px 11px;gap:5px}
+  #vinylLab [data-do=edit],#vinylLab [data-do=sets]{gap:4px}
+  #vinylLab [data-do=faces] button{font-size:11px;height:28px}
+  #vinylLab button{height:32px}
+  #vinylLab .inkLine span{font-size:11px}
+  #vinylLab [data-do=art] button{height:60px}
+  #vinylLab .inkAdjust label{font-size:11px}
+  #vinylLab .inkPosition{min-height:24px}
+  #vinylLab [data-do=sheet]{max-width:100%;max-height:76px;justify-self:center;width:auto;height:auto}
+  #vinylLab [data-do=type]{height:29px}
+}
+@media (orientation:landscape) and (max-width:735px){
+  #vinylLab {--pane:min(302px,47vw)}
+}

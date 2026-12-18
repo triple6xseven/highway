@@ -355,6 +355,14 @@ Third-party notices cover [nanomp3-core](public/nanomp3-license.txt), [Three.js]
 
 Go to **Garage → Body** to fit an entire Street, Touring or Rush kit. Mix front splitters, skirts, overfenders and diffusers independently. All four slots include the stock part. Drag the car to turn it or use the two turn buttons. **Reset kit** only clears the body parts. Settings follow each car, including when you change cars from the lobby. Other drivers see the kit at full vehicle detail in LAN and Global. These changes are cosmetic.
 
+### Vinyl Studio
+
+In **Garage → Vinyl**, start with Palm Drive, Night Rally, Bloom or Backfire under **Looks**, or build your own design with **+ Sticker** and **+ Text**. Drag on the grid to place a layer and drag the car to inspect it. Use **Both** for matching sides with readable lettering. Choose **Left**, **Right**, **Top**, **Nose** or **Tail** for an individual panel. Tap the percentage readout for fine placement. Use ‹ and › to select a layer, then ↑ and ↓ to change its order.
+
+**Apply** saves this car's layers on your device. The top × cancels the draft. Picking a look replaces the draft. Each car has its own design, limited by available browser storage. Drivers in LAN and Global see it on your car, so keep private details out of lettering. For a very complex design, peers receive a compressed copy while the original stays editable.
+
+![Night Rally on a Kaido in Vinyl Studio](docs/vinyl.png)
+
 ### Phone feedback
 
 Open **Settings → Drive → Phone feedback** on a touch device. When the browser supports vibration, use **Test** to preview the motor and **Vibration** to switch it off or back on. The choice is saved on this device. Shifts, boost, kerbs, drift initiation, braking, loose ground, landings and collisions have different short pulses. A connected gamepad takes priority. The browser and OS can block or omit vibration. The phone control uses the standard Vibration API.
@@ -395,7 +403,7 @@ If a controller starts the game before the browser allows audio, tap **Tap to en
 
 Glassline now has the Pearl Gates and an animated sky shuttle. Around Helios Plaza, look for the inlaid fountains and lanterns. The garage also has two original bodies. **Aurelia** is a bronze-trimmed V8 grand tourer. **Ione** is a turbine-assisted AWD concept with a split tail. Both have their own measured setup and engine sound.
 
-The garage now includes 17 cars. The latest ten are Solstice, Mistral, Nocturne, Xiphos, Sable, Koi, Caldera, Alcyon, Cassette and Seraph. They share five engine families and use individual mass, gearing, torque and grip settings. Garage figures come from the dry Sport simulation.
+The garage includes 31 road cars. Ten of them are Solstice, Mistral, Nocturne, Xiphos, Sable, Koi, Caldera, Alcyon, Cassette and Seraph. They share five engine families and use individual mass, gearing, torque and grip settings. Garage figures come from the dry Sport simulation.
 
 The city map now offers a short **Daily sprint** across existing gates. It rotates at 00:00 UTC, starts timing at the first gate, and keeps your best time on this device. **Join meet** at Sunset Club, Marble Arcade, Orchid Garden, Lantern Terrace or Violet Vigil. Park under the lights to mark the spot as visited, or join the same stop with friends in a city room.
 

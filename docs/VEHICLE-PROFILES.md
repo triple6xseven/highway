@@ -64,6 +64,12 @@ Four slots use two bits each, least significant first (splitter, side skirt, ove
 
 Removing degenerate triangles at hub centres and the hidden walls of the flush wheel hardware keeps even the full Rush build under 13,000 triangles for every model. Kits do not add a draw, alter the collision hull or confer a driving advantage.
 
+## Body graphics
+
+A 512 × 512 sheet maps to both sides, the top, nose and tail in the existing paint shader. A sticker uses a local motif number, a face, coordinates in thousandths, width, angle and RGB. A text layer adds up to 20 Unicode code points. Glyph shape can vary with platform fonts. The material owner releases the previous texture on revision changes and model eviction. Undecorated vehicles have no sheet. Above 32 layers the editor caches the layers below and above the selection during dragging.
+
+Editable stacks live in separate per-model storage entries. The validated profile carries a 16-character revision. Each receiver pulls 2,304 characters at a time from the owning seat or host, with a retry timer and queue limits. The stream of driving updates carries no layer data. Up to 96 layers use vector parameters. Larger designs use run-length encoded RGBA4, falling back from 512 to 256 or 128 pixels to fit in 65,537 ASCII characters including the size tag. Reject data with inconsistent offsets, dimensions or lengths. A client retains up to eight transfer strings. The owner of a custom design keeps the full local sheet.
+
 ## Persistence and validation
 
 The garage stores cosmetics in `saved.tunes` and performance settings in `saved.tuning[vehicleId]`. The latter contains a version, a lowercase preset name and optionally a complete custom offset map. Preset names are `street`, `drift`, `grip`, `highway` and `custom`. Only integer offsets within the table bounds are accepted. The custom preset requires a complete map.

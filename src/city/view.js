@@ -108,7 +108,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       return true
     }
     if(car.userData.kit!==(friend.kit||0)){
-      car.userData.customize(paintOf(friend),friend.stripe,rims[friend.rim][1],friend.plate,friend.kit)
+      car.userData.customize(paintOf(friend),friend.stripe,rims[friend.rim][1],friend.plate,friend.kit,friend.ink)
       return true
     }
     let geometry
@@ -208,7 +208,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       if(changed||slot.finish!==friend){
         slot.finish=friend
         slot.model=slot.ready
-        slot.model.userData.customize(paintOf(friend),friend.stripe,rims[friend.rim][1],friend.plate,friend.kit)
+        slot.model.userData.customize(paintOf(friend),friend.stripe,rims[friend.rim][1],friend.plate,friend.kit,friend.ink)
       }
       const car=slot.model,p=peer.remote
       slot.rack.update(p,dt,changed,reduced,game.time)

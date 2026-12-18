@@ -1,3 +1,4 @@
+import {printMaterial} from './print-material.js'
 import {tailoredBody,kitValue,partAt} from './body-kit.js'
 import {buildSpecial} from './coachworks.js'
 import {collection} from './collection.js'
@@ -74,6 +75,7 @@ function bodyMaterial(color, sky) {
       signs: { value: new Float32Array(8) },
       plateLength: { value: 7 },
       plateFont: { value: letterTexture() },
+      inked: { value:0 },printMap: { value:null },
       braking: { value: 0 },
       coverage: { value: new THREE.Vector2(0,1) },
       passRoad: sky.passRoad ?? { value: 0 },
@@ -95,6 +97,7 @@ function bodyMaterial(color, sky) {
         uniform float braking;
         uniform float signs[8],plateLength;
       #endif
+      varying vec3 printPanel;
       uniform vec3 rimColor;
       varying vec4 coat;
       varying vec2 panel;
@@ -109,6 +112,7 @@ function bodyMaterial(color, sky) {
           p = instanceMatrix * p;
           axis = mat3(instanceMatrix) * axis;
         #endif
+        printPanel=vec3(position.z,abs(normal.yz));
         #ifndef USE_INSTANCING
         if(finish.w==4.)p.x=finish.x<plateLength?p.x+(8.-plateLength)*.0245:0.;
         #endif
@@ -156,7 +160,9 @@ function bodyMaterial(color, sky) {
       uniform float stripe, submerged, distanceM, detail, clock, passRoad;
       uniform vec2 coverage;
       #ifndef USE_INSTANCING
-      uniform sampler2D plateFont;
+      uniform sampler2D plateFont, printMap;
+      uniform float inked;
+      varying vec3 printPanel;
       #endif
       varying vec3 eye;
       varying vec3 n;
@@ -215,6 +221,23 @@ function bodyMaterial(color, sky) {
           base = mix(base,ink * (.63+.37*abs(N.y)),max(bands,edge)*.966);
         }
         #ifndef USE_INSTANCING
+        // Project in vehicle metres onto the two flanks, upper body
+        // and bumper faces. Paint only. Glass, seals and lamps stay clear.
+        if(inked>.5 && panel.y>0.){
+          float z=printPanel.x;
+          vec2 uv;
+          if(printPanel.z>.63 && abs(z)>1.86){
+            uv=vec2((z>0.?.75:.25)+sign(z)*panel.x/4.64,
+                    .875+.125*clamp((1.05-panel.y)/.97,.012,.988));
+          }else if(printPanel.y>.59 && panel.y>.33){
+            uv=vec2(.5+z/4.9,.6875-.375*panel.x/2.36);
+          }else{
+            uv=vec2(.5-sign(panel.x)*z/4.9,(panel.x<0.?0.:.25)
+                    +.25*clamp((1.28-panel.y)/1.2,.008,.992));
+          }
+          vec4 ink=texture2D(printMap,uv);
+          base=mix(base,ink.rgb*(.64+.34*abs(N.y)),ink.a);
+        }
         if(coat.a == -1.){
           base=mix(vec3(1.,.865,.68),vec3(.004,.002,.014),texture2D(plateFont,panel).a);
           env=vec3(0.);
@@ -1713,7 +1736,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
   car.add(suspension,car.userData.shadow)
 
   const wheels=car.userData.wheels=[]
-  let glow,tyres
+  let glow,tyres,graphics
   if(hero) {
     const outlets=[[[.587,.213,2.28],[.737,.213,2.28]],[[.716,.222,2.29]],
       [[.562,.221,2.28],[.731,.221,2.28]],[[.575,.214,2.29],[.726,.214,2.29]],
@@ -1726,8 +1749,10 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
       plateLength.value=writeGlyphs(signs.value,value)
     }
     setPlate('')
+    graphics=printMaterial(material.uniforms,shape)
     car.userData.kit=0
-    car.userData.customize=(hex,stripes=false,rims=0xa6b6bf,plate='',kit=0)=>{
+    car.userData.customize=(hex,stripes=false,rims=0xa6b6bf,plate='',kit=0,ink)=>{
+      graphics.set(ink)
       const code=kitValue(kit)
       if(code!==car.userData.kit){
         if(mesh.geometry!==geometry)mesh.geometry.dispose()
@@ -1803,6 +1828,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
       car.removeFromParent()
       material.dispose()
       if(mesh.geometry!==geometry)mesh.geometry.dispose()
+      graphics.clear()
       tyres.dispose()
       glow.material.dispose()
       const left=users.get(shape)-1

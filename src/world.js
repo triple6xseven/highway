@@ -95,7 +95,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   const skid=makeSkid(scene,at)
   const cars=[makeCar(0xff3721,'hero',0,u)]
   let hero=cars[0]
-  function customize(index,color,stripe,rims,plate,kit){
+  function customize(index,color,stripe,rims,plate,kit,ink){
     if(hero!==cars[index])hero.removeFromParent()
     hero.visible=false
     if(!cars[index]){
@@ -105,7 +105,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     trimCars(cars,index)
     if(!hero.parent)scene.add(hero)
     hero.visible=true
-    hero.userData.customize(color,stripe,rims,plate,kit)
+    hero.userData.customize(color,stripe,rims,plate,kit,ink)
   }
   customize(0,0xff3527,false,0xffffff)
   art.colorSpace=T.SRGBColorSpace
@@ -151,7 +151,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       car.visible=false
       scene.add(car)
     }
-    car.userData.customize(paintOf(friend),friend.stripe,rims[friend.rim][1],friend.plate,friend.kit)
+    car.userData.customize(paintOf(friend),friend.stripe,rims[friend.rim][1],friend.plate,friend.kit,friend.ink)
     trimCars(slot.cache,n)
     slot.model=car
     if(!echo&&!slot.jet)slot.jet=makeEffects(scene,true)
@@ -508,6 +508,12 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       camera.fov=2*Math.atan(span/(2*depth))*180/Math.PI
       camera.position.set(p.x-depth*Math.sin(angle),portrait?1.64:1.26,depth*Math.cos(angle))
       camera.rotation.set(0,-angle,0,'YXZ')
+      if(fitting&&showroom.tilt){
+        const lift=showroom.tilt
+        camera.position.set(p.x-depth*Math.sin(angle)*Math.cos(lift),.69+depth*Math.sin(lift),
+          depth*Math.cos(angle)*Math.cos(lift))
+        camera.rotation.x=-lift
+      }
       targetX=fitting?(portrait?.5:.704):portrait?.568:aspect<1.38?.679:.67
       horizon=portrait?(garage?clamp(.228-(aspect-.46)*.5,.14,.24):clamp(.466-(aspect-.46)*.15,.42,.466)):.455
       u.sun.value=portrait?.50:.575

@@ -20,6 +20,7 @@ import {paintOf,paintLabel} from './paint.js'
 import {weatherVersion,weatherName,nextWeather} from './conditions.js'
 import { ruleset } from './physics/version.js'
 import { Duel,profile,matchRules,heroes,driveOptions,driveLabel,freeHandling,mountainMode } from './duel.js'
+import { PrintLink } from './vinyl-wire.js'
 import { Crew } from './crew.js'
 import { createRecords } from './records.js'
 import { showRecords } from './scoreboard.js'
@@ -200,6 +201,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   const send=message=>peer?.send(message)===true
   const spread=m=>host&&peer?.multi?peer.broadcast(m):send(m)
   const privateSend=seat=>m=>peer?.sendTo(seat,m)===true
+  const vinyl=new PrintLink((seat,m)=>host&&peer?.multi?peer.sendTo(seat,m):send(m))
   const me=()=>profile({nick:nick.value,hero:saved.hero,variant:saved.variant,...saved.tunes?.[saved.variant]})
   let open=null
   const quickText=['Teleport to me','Follow me','Wait here','Nice drift!']
@@ -329,6 +331,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     friend=match=null
     records.reset()
     crew.clear()
+    vinyl.clear()
     ghost.disconnect()
     friends.unpair()
     paired(false)
@@ -338,6 +341,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     notify('Guest left · Your ride is open')
   }
   function sendProfile(){
+    vinyl.local(me())
     const data={type:'profile',pause:pauseVersion,sky:weatherVersion,city:cityProtocol,drive:handlingProtocol,tandem:tandemProtocol,descent:descentVersion,arcade:true,friends:true,driverId:records.id,data:me()}
     if(host&&peer?.multi){
       for(const seat of peer.seats)peer.sendTo(seat,{...data,friends:seat===peer.primary})
@@ -377,6 +381,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     }
     crew.members.get(seat)?.book?.reset()
     crew.members.delete(seat)
+    vinyl.driver(seat,null)
     friends.refresh()
     if(promoted){
       rtt=pings.get(primary)||0
@@ -632,6 +637,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     clearTimeout(inviteTimer)
     records.reset()
     crew.clear()
+    vinyl.clear()
     extraRequest(null)
     friend=match=null
     paired(false)
@@ -763,9 +769,11 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   function receive(m,from=host?1:0){
     lastRx=performance.now()
     const direct=host&&peer?.multi?privateSend(from):send
+    if(m.type==='print'){vinyl.receive(m,host?from:0,host,lastRx);return}
     if(m.type==='ping'){if(Number.isFinite(m.t))direct({type:'pong',t:m.t,clock:performance.now()});return}
     if(!host&&m.type==='crew'&&!match&&peer?.multi){
       crew.read(m.list)
+      for(let seat=1;seat<=3;seat++)vinyl.driver(seat,peer.seat===seat?null:crew.members.get(seat)?.who,0)
       ready=crew.approved.has(peer.seat)
       draw()
       return
@@ -782,6 +790,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       return
     }
     if(m.type==='profile'&&!match){
+      vinyl.driver(host?from:0,m.data)
       if(host&&peer?.multi){
         crew.add(from,m.data,peer.primary)
         const entry=crew.members.get(from)
