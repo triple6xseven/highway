@@ -54,12 +54,13 @@ export function deck(m,g,from,to){
     }
     const w=a.width,W=b.width
     band(-w,.033,w,.033,g.ink,11,-W,W)
-    if(d===approach){
-      // A real finish line at precisely 2,400 m. Both checker rows are
-      // baked into the last section, with the tunnel visible behind them.
+    if(d===approach||d===crest){
+      // Each timing line serves as the finish and the opposite start.
+      // Continue the checks across the full width of the summit bay.
       const mid=point(g,d+.63),lip=point(g,d+1.26)
-      for(let i=0;i<20;i++){
-        const l=(i-10)*w*.1,r=(i-9)*w*.1
+      const half=Math.round(w/.72)
+      for(let i=-half;i<half;i++){
+        const l=i*w/half,r=(i+1)*w/half
         m.quad(at(g,a,l,.066),at(g,mid,l,.066),at(g,mid,r,.066),at(g,a,r,.066),i%2?0xfef1ea:0x100b23,i%2?2:4)
         m.quad(at(g,mid,l,.066),at(g,lip,l,.066),at(g,lip,r,.066),at(g,mid,r,.066),i%2?0x100b23:0xfef1ea,i%2?4:2)
       }

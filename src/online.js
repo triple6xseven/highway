@@ -912,11 +912,13 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
         // client scores or URLs on the wire. The worker remains the source.
         if(!world()||!Number.isInteger(m.index)||m.index<0||m.index>=passes.length||
           !(match.city||match.rules.length===-4))return
+        const direction=m.direction??1
+        if(direction!==1&&direction!==-1)return
         const src=match.city?match.drivers.find(d=>d.remoteSeat===from):match
         if(!src||lastRx<(src.nextBoard??0))return
         src.nextBoard=lastRx+2000
-        if(host&&match.extras?.length)peer.broadcast({type:'passBoard',id:match.id,index:m.index},from)
-        recordChange?.(m.index)
+        if(host&&match.extras?.length)peer.broadcast({type:'passBoard',id:match.id,index:m.index,direction},from)
+        recordChange?.(m.index,direction)
         return
       }
       if(m.type==='convoy'){match.convoy?.receive(m,from);return}
@@ -1370,8 +1372,8 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   })
   return {
     standDown,switchHandling,
-    recordChange(driver,index){
-      if(driver&&driver===match&&!match.finished&&world())spread({type:'passBoard',id:match.id,index})
+    recordChange(driver,index,direction){
+      if(driver&&driver===match&&!match.finished&&world())spread({type:'passBoard',id:match.id,index,direction})
     },
     quickDrive(length){
       if(quick)return true

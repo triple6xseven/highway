@@ -244,7 +244,7 @@ const meet=installMeet({
 })
 const room=online(saved,{
   ghost,friends,crewProfile:openCrew,warmCity:ms=>world.warmCity(ms),networkChanged:()=>presence.networkChanged(),activeRace:()=>race,arrived,horn:level=>radio.horn(level),
-  onPhysics:applyPhysics,recordChange:index=>standings.refresh(index),
+  onPhysics:applyPhysics,recordChange:(i,d)=>standings.refresh(i,d),
   rideOffline(){
     // Shared traffic stays on its current clock. An abandoned network run
     // must not replace a solo checkpoint or become a ranked solo run.
@@ -324,7 +324,7 @@ el('nick').addEventListener('change',()=>{if(saved.quickMode==='global')presence
 presence.update(phase)
 const showNavigation=navigation(saved,save,presence)
 const linkedSpot=markRide()
-const standings=passBoards(saved,()=>race,parkCity,(m,i)=>room.recordChange(m,i))
+const standings=passBoards(saved,()=>race,parkCity,(m,i,d)=>room.recordChange(m,i,d))
 const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,standings,
   park:parkCity
 })
@@ -810,7 +810,16 @@ function persist(){
 function chooseSummit(){
   const modal=document.createElement('dialog')
   modal.id='summits'
-  modal.innerHTML='<header><b>CANYON PASS</b><button aria-label="Close">×</button></header><small>Downhill · '+(saved.quickMode==='solo'?'Solo practice':saved.quickMode==='lan'?'LAN':'Global online')+'</small><div></div>'
+  modal.innerHTML='<header><b>CANYON PASS</b><small>2.4 km · '+(saved.quickMode==='solo'?'Solo practice':saved.quickMode==='lan'?'LAN':'Global online')+'</small><button aria-label="Close">×</button></header><nav aria-label="Direction"><button data-side="1">↓ Downhill</button><button data-side="-1">↑ Uphill</button></nav><div></div>'
+  let direction=saved.passDirection===-1?-1:1
+  const sides=modal.querySelectorAll('nav button')
+  function choose(value){
+    direction=value
+    modal.classList.toggle('uphill',direction<0)
+    for(const side of sides)side.setAttribute('aria-pressed',String(+side.dataset.side===direction))
+  }
+  for(const side of sides)side.onclick=()=>choose(+side.dataset.side)
+  choose(direction)
   modal.querySelector('button').onclick=()=>modal.close()
   for(const [index,[name,angles]] of passes.entries()){
     const button=document.createElement('button')
@@ -820,7 +829,8 @@ function chooseSummit(){
       modal.onclose=null
       modal.close()
       modal.remove()
-      mountain.descent()
+      mountain.free(direction)
+      saved.passDirection=direction
       saved.mountainPass=index
       save()
       quickDrive(-4)
@@ -904,8 +914,9 @@ function quickDrive(mode){
   if(mode===-1)begin({slide:true})
   else if(mode===-5)beginCity()
   else if(mode===-4){
-    mountain.descent()
-    begin({slide:true,route:{event:'practice',direction:1,quick:true,pass:saved.mountainPass}})
+    const direction=saved.passDirection===-1?-1:1
+    mountain.free(direction)
+    begin({slide:true,route:{event:'practice',direction,quick:true,pass:saved.mountainPass}})
   }
   else begin({wide:true})
   if(lan&&navigator.onLine)notify('Network unavailable · Driving solo')
@@ -1205,7 +1216,7 @@ click('leaveEvents',home)
 click('start',()=>begin())
 click('drift',()=>quickDrive(-1))
 click('explore',lessonsMenu)
-click('tougeEvents',()=>{mountain.descent();passMenu()})
+click('tougeEvents',()=>{mountain.free();passMenu()})
 click('downhill',()=>chooseSummit())
 click('arcade',()=>quickDrive(-2))
 gasLock(el('autoDrive'),()=>assisted,toggleAssist)
@@ -1775,7 +1786,7 @@ async function start(){
     metres:race.player.s,x:race.player.x,speed:race.player.v,steer:race.player.steer,flow,air:race.player.airY,jumps:race.player.landings,nitro:race.player.nitro,
     tank:race.player.tank,control:control(),variant:saved.variant,tune:{...saved.tunes[saved.variant]},wet:race.course?0:depthAt(race.player.s,underwater()),world:race.course?'Midnight Touge':worldName(worldAt(race.player.s,underwater())),
     meet:!!meet.studio,drafting:!!race.match?.draft&&race.match.linkTime>=.55,convoyAt:Number.isFinite(race.match?.convoy?.roll)?race.match.convoy.roll:null,openLAN:!!race.openLAN,trial:!!race.trial,ghost:!!race.ghost,drivers:race.match?2+(race.match.extras?.length??0):1,
-    descent:standings.run?{index:standings.run.index,points:standings.run.score,elapsed:standings.run.elapsed,valid:standings.run.valid,result:standings.run.result}:null,
+    descent:standings.run?{direction:standings.run.direction,folded:standings.folded,index:standings.run.index,points:standings.run.score,elapsed:standings.run.elapsed,valid:standings.run.valid,result:standings.run.result}:null,
     city:race.city?{x:race.player.x,z:race.player.z,spot:race.lastStop,pass:ridgeOf(race.player)?.name,climb:race.player.climb,y:race.player.altitude,region:race.district,jumps:race.player.landings,reverse:race.player.reverse,
       daily:race.daily?{title:race.daily.route.title,stage:race.daily.next,status:race.daily.status}:null,trafficDestroyed:race.trafficFlow.destroyed,trafficCombo:race.trafficFlow.combo,closePasses:race.player.closePasses,breaks:race.streets.total,damaged:race.streets.active.size,map:cityMap.visible,enabled:race.events?.enabled,target:race.events?.goal,slalom:race.events?.slalom,
       drift:race.events?.score,line:Math.round(race.line.points),links:race.line.links,exit:race.line.ready,afterglow:race.player.afterglow,discovered:[...cityMap.book.found],flight:cityMap.book.flight,result:race.events?.result}:null,

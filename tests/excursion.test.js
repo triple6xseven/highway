@@ -7,6 +7,7 @@ import {climbs,approach,crest,sameRoad,returnGate,entryGate} from '../src/city/c
 import {ridgePoint,validLocation} from '../src/city/ridge-road.js'
 import {wrap,clamp,angle} from '../src/city/atlas.js'
 import {ReplayTape} from '../src/replay/tape.js'
+import {PassRun} from '../src/pass-run.js'
 import {sites} from '../src/city/street-plan.js'
 
 test('Either driver can climb and descend all eight passes without replacing the connection or moving the other driver',()=>{
@@ -55,6 +56,8 @@ test('Street, ascent, actual steering turnaround and descent form one continuous
   const g=climbs[0],game=new City(1,0,'sport')
   game.travel(g.id)
   const p=game.player,warps=game.warps
+  const cards=[],run=new PassRun(row=>cards.push(row))
+  run.bind(game,-1)
   let phase=0,entered=false
   for(let i=0;i<43000;i++){
     if(phase===0&&p.climb>=crest+6)phase=1
@@ -64,6 +67,7 @@ test('Street, ascent, actual steering turnaround and descent form one continuous
     const diff=angle(Math.atan2(wrap(aim.x-p.x),-wrap(aim.z-p.z))-p.azimuth)
     const height=p.altitude
     game.step(1/120,{throttle:clamp(.19+(target-p.v)*.17,0,.7),brake:clamp((p.v-target-.04)*.18,0,.54),steer:phase===1?1:clamp(diff*3.1,-.97,.97)})
+    run.tick(game)
     assert(Math.abs(p.altitude-height)<.05)
     if(p.ridge){
       if(!entered)assert(p.v>5)
@@ -72,6 +76,8 @@ test('Street, ascent, actual steering turnaround and descent form one continuous
     }else if(entered)break
   }
   assert.equal(phase,2)
+  assert.deepEqual(cards.map(r=>[r.direction,r.valid]),[[-1,true],[1,true]])
+  for(const r of cards)assert(r.time>130000&&r.time<185000)
   assert.equal(p.ridge,0)
   assert(p.v>10&&p.s>5000)
   assert.equal(game.hits,0)

@@ -1,6 +1,6 @@
-import {PassRun,passDivision,passForecast,descentEnabled} from './pass-run.js'
+import {PassRun,passDivision,passForecast,passEnabled} from './pass-run.js'
 import {passes,passIndex,tougeLength} from './touge-track.js'
-import {downhillTable,passTime,recordFinish,emptyTable,readTable,validFinish} from './pass-standings.js'
+import {passTable,passTime,recordFinish,emptyTable,readTable,validFinish} from './pass-standings.js'
 import {identity} from './city/records.js'
 import {weatherName} from './conditions.js'
 import './pass-boards.css'
@@ -16,26 +16,35 @@ const best=(table,key)=>table?.[key]?.[0]?.[key]
 // Retain only the boards recently on screen. Local and Global are independent.
 // One load on approach, one combined finish request, no per-frame traffic.
 export function passBoards(saved,game,park,announce){
-  const chip=document.createElement('button')
+  const meter=document.createElement('div')
+  meter.id='passMeter'
+  const chip=document.createElement('button'),ranks=document.createElement('button')
   chip.id='descentChip'
-  chip.hidden=true
-  chip.setAttribute('aria-label','Open downhill standings')
+  ranks.id='passRanks'
+  chip.hidden=ranks.hidden=true
+  ranks.setAttribute('aria-label','Open mountain standings')
+  ranks.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M5 22V3c6-4 9 4 15 0v11c-6 4-9-4-15 0"/><path d="M10 3v10m5-8v10M5 8c6-4 9 4 15 0"/></svg>'
   chip.innerHTML='<span><b></b><small></small></span><strong></strong><div><span>PB <b></b><em></em></span><span>World <b></b><em></em></span></div><i></i>'
-  root.append(chip)
+  chip.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 0v4m0 8 3-4m3-2 2-2"/></svg>')
+  meter.append(chip,ranks)
+  root.append(meter)
   const [clock,points,bests,progress]=chip.children
   const panel=document.createElement('dialog')
   panel.id='descentBoard'
   panel.setAttribute('aria-labelledby','descentTitle')
   panel.innerHTML=`
-    <header><div><small>DOWNHILL  /  <span id="descentRules"></span></small><h2 id="descentTitle"></h2></div>
+    <header><div><small id="descentRules"></small><h2 id="descentTitle"></h2></div>
       <button id="leaveDescent" aria-label="Close standings" autofocus><svg><use href="#i-close"/></svg></button>
     </header>
+    <div class="passSides" role="group" aria-label="Direction">
+      <button data-dir="1">↓ Downhill</button><button data-dir="-1">↑ Uphill</button>
+    </div>
     <div class="boardTabs">
       <button data-sort="time">Fastest</button><button data-sort="drift">Drift</button>
       <button id="descentScope" aria-label="Toggle Global and Local standings"></button>
     </div>
     <div id="personalSplits"><span>Your best <b></b></span><span>World best <b></b></span></div>
-    <ol aria-label="Downhill standings"></ol>
+    <ol aria-label="Mountain standings"></ol>
     <footer></footer>`
   document.body.append(panel)
   const list=panel.querySelector('ol'),note=panel.querySelector('footer')
@@ -43,24 +52,25 @@ export function passBoards(saved,game,park,announce){
   let run,owner,active,detail,key='time',online=false,prior='',lastDeci=-1
   let lastScore=-1,lastPersonal=-1,lastWorld=-1,lastTime=-1,worldTime=-1
   const cache=new Map()
-  function book(index,g){
+  const nickname=()=>String(saved.nick||get('nick').value||'Driver').trim()||'Driver'
+  function book(index,g,direction){
     const division=passDivision(g),forecast=passForecast(g)
-    const id=[downhillTable,forecast,division,index].join('/')
+    const id=[passTable(direction),forecast,division,index].join('/')
     if(cache.has(id))return cache.get(id)
     let local=emptyTable()
     try{
       const data=localStorage.getItem('highway.'+id)
       if(data&&data.length<=32000)local=readTable(JSON.parse(data),division)
     }catch{}
-    const b={id,index,division,forecast,local,world:null,seq:0,stamp:-Infinity}
+    const b={id,index,direction,division,forecast,local,world:null,seq:0,stamp:-Infinity}
     if(cache.size>=8)cache.delete(cache.keys().next().value)
     cache.set(id,b)
     return b
   }
-  function refresh(index){
+  function refresh(index,direction=1){
     const g=game()
     for(const b of cache.values()){
-      if(b.index!==index||b.forecast!==passForecast(g)||b.division!==passDivision(g))continue
+      if(b.index!==index||b.direction!==direction||b.forecast!==passForecast(g)||b.division!==passDivision(g))continue
       b.stamp=-Infinity
       if(b!==detail&&(b!==active||chip.hidden))continue
       if(b.loading)b.changed=true
@@ -86,7 +96,7 @@ export function passBoards(saved,game,park,announce){
         b.world=readTable(data.rows,b.division)
         if(entry){
           b.failed=false
-          announce?.(pilot,b.index)
+          announce?.(pilot,b.index,b.direction)
         }
       }
     }catch{
@@ -105,12 +115,11 @@ export function passBoards(saved,game,park,announce){
   }
   function finish(r){
     if(!r.valid)return
-    const g=game(),b=book(r.index,g)
-    const name=String(saved.nick||get('nick').value||'Driver').trim()||'Driver'
-    const entry=validFinish({...r,name},b.division)
+    const g=game(),b=book(r.index,g,r.direction)
+    const entry=validFinish({...r,name:nickname()},b.division)
     if(!entry)return
     const next=recordFinish(b.local,entry,32)
-    r.pb=next.time[0]!==b.local.time[0]||next.drift[0]!==b.local.drift[0]
+    r.pb=next!==b.local
     if(next!==b.local){
       b.local=next
       try{localStorage.setItem('highway.'+b.id,JSON.stringify(next))}
@@ -120,19 +129,28 @@ export function passBoards(saved,game,park,announce){
     else fetchBoard(b,null,true)
     if(panel.open&&b===detail)draw()
   }
+  function personal(b){
+    const name=nickname()
+    if(b.mine?.name!==name||b.mine?.local!==b.local){
+      const id=identity(name),own=row=>identity(row.name)===id
+      b.mine={name,local:b.local,time:b.local.time.find(own)?.time,drift:b.local.drift.find(own)?.drift}
+    }
+    return b.mine
+  }
   function draw(){
     const b=detail,scope=get('descentScope')
     const table=online?b.world:b.local
     const rows=table?.[key]??[]
     text(get('descentTitle'),passes[b.index][0])
     text(get('descentRules'),(b.forecast==='mix'?'Custom':weatherName(b.forecast))+' · '+b.division)
+    for(const el of panel.querySelectorAll('[data-dir]'))el.setAttribute('aria-pressed',String(+el.dataset.dir===b.direction))
     for(const el of panel.querySelectorAll('[data-sort]'))el.setAttribute('aria-pressed',String(el.dataset.sort===key))
     text(scope,online?'Global ▾':'Local ▾')
     const val=table=>best(table,key)?scores(key,best(table,key)):'—'
-    text(splits[0],val(b.local))
+    text(splits[0],personal(b)[key]?scores(key,personal(b)[key]):'—')
     text(splits[1],b.loading&&!b.world?'…':val(b.world))
     list.replaceChildren()
-    const own=identity(saved.nick||get('nick').value||'Driver')
+    const own=identity(nickname())
     for(let i=0;i<rows.length;i++){
       const row=rows[i],item=document.createElement('li')
       item.innerHTML='<i></i><div><b></b><small></small></div><strong></strong>'
@@ -147,7 +165,7 @@ export function passBoards(saved,game,park,announce){
     if(!rows.length){
       const empty=document.createElement('li')
       empty.className='blank'
-      text(empty,online&&b.loading?'Checking records…':online&&b.offline?'World board offline':key==='time'?'Finish a full descent to set a time':'Finish with a clean slide to set a score')
+      text(empty,online&&b.loading?'Checking records…':online&&b.offline?'World board offline':key==='time'?'Finish a full run to set a time':'Finish with a clean slide to set a score')
       list.append(empty)
     }
     const rank=rows.findIndex(r=>identity(r.name)===own)
@@ -158,13 +176,29 @@ export function passBoards(saved,game,park,announce){
   function open(index=run?.index){
     if(panel.open||!Number.isInteger(index)||!passes[index])return
     park()
-    detail=book(index,game())
+    detail=book(index,game(),index===run?.index?run.direction:1)
+    list.scrollTop=0
     online=navigator.onLine
     fetchBoard(detail,null,true)
     draw()
     panel.showModal()
   }
-  chip.onclick=()=>open()
+  function fold(value){
+    chip.classList.toggle('folded',value)
+    chip.setAttribute('aria-expanded',String(!value))
+    chip.setAttribute('aria-label',value?'Show running timer and points':'Hide timer and points, keep scoring')
+    lastDeci=-1
+  }
+  fold(false)
+  chip.onclick=()=>fold(!chip.classList.contains('folded'))
+  ranks.onclick=()=>open()
+  for(const el of panel.querySelectorAll('[data-dir]'))el.onclick=()=>{
+    if(+el.dataset.dir===detail.direction)return
+    detail=book(detail.index,game(),+el.dataset.dir)
+    fetchBoard(detail,null,true)
+    draw()
+    list.scrollTop=0
+  }
   get('leaveDescent').onclick=()=>panel.close()
   panel.onclose=()=>{park();detail=null}
   get('descentScope').onclick=()=>{online=!online;if(online)fetchBoard(detail,null,true);draw()}
@@ -178,7 +212,7 @@ export function passBoards(saved,game,park,announce){
     owner=g
     active=null
     prior=null
-    run=descentEnabled(g)?new PassRun(finish):null
+    run=passEnabled(g)?new PassRun(finish):null
     if(run)run.bind(g,g.city?g.player.ridge-1:passIndex)
   }
   function tick(g){
@@ -187,7 +221,7 @@ export function passBoards(saved,game,park,announce){
   }
   function hide(){
     if(!chip.hidden){
-      chip.hidden=true
+      chip.hidden=ranks.hidden=true
       root.classList.remove('passDash')
     }
   }
@@ -197,19 +231,24 @@ export function passBoards(saved,game,park,announce){
     const result=run.displayUntil>g.time?run.result:null
     if(!run.active&&!result)return hide()
     if(chip.hidden){
-      chip.hidden=false
+      chip.hidden=ranks.hidden=false
       root.classList.add('passDash')
       lastDeci=-1
     }
-    if(!active||active.index!==run.index||active.forecast!==passForecast(g)||active.division!==passDivision(g)){
-      active=book(run.index,g)
+    if(!active||active.index!==run.index||active.direction!==run.direction||active.forecast!==passForecast(g)||active.division!==passDivision(g)){
+      active=book(run.index,g,run.direction)
+      chip.dataset.direction=run.direction===1?'down':'up'
+      lastDeci=-1
       fetchBoard(active)
     }
+    if(chip.classList.contains('folded'))return
     const elapsed=result?result.time:run.elapsed
     const deci=Math.floor(elapsed/100)
     const mode=result?(result.valid?result.pb?'NEW PB':'FINISH':'PRACTICE'):!run.valid&&!run.waiting?'PRACTICE':''
-    const first=(result?mode:'')||Math.ceil(100*(1-Math.min(1,Math.max(0,run.previous/tougeLength))))+'% LEFT'
-    text(clock.lastElementChild,first)
+    const start=run.waiting&&run.previous<0
+    const first=result?mode:start?Math.ceil(-run.previous)+' m START':
+      Math.ceil(100*(1-Math.min(1,Math.max(0,run.previous/tougeLength))))+'% LEFT'
+    text(clock.lastElementChild,(run.direction===1?'↓ ':'↑ ')+first)
     const practice=mode==='PRACTICE'&&!result
     if(chip.classList.contains('practice')!==practice)chip.classList.toggle('practice',practice)
     if(deci!==lastDeci||mode!==prior){
@@ -221,16 +260,16 @@ export function passBoards(saved,game,park,announce){
     const current=result?result.drift:run.score
     if(lastScore!==current){text(points,count(current)+' pts');lastScore=current}
     if(chip.classList.contains('finish')!==!!result)chip.classList.toggle('finish',!!result)
-    const personal=best(active.local,'drift'),world=active.loading&&!active.world?'…':best(active.world,'drift')
-    if(personal!==lastPersonal){
-      text(bests.firstElementChild.children[0],count(personal))
-      lastPersonal=personal
+    const mine=personal(active),world=active.loading&&!active.world?'…':best(active.world,'drift')
+    if(mine.drift!==lastPersonal){
+      text(bests.firstElementChild.children[0],count(mine.drift))
+      lastPersonal=mine.drift
     }
     if(world!==lastWorld){
       text(bests.lastElementChild.children[0],world==='…'?world:count(world))
       lastWorld=world
     }
-    const lap=best(active.local,'time'),global=best(active.world,'time')
+    const lap=mine.time,global=best(active.world,'time')
     if(lap!==lastTime){
       text(bests.firstElementChild.lastChild,passTime(lap))
       lastTime=lap
@@ -240,5 +279,5 @@ export function passBoards(saved,game,park,announce){
       worldTime=global
     }
   }
-  return {open,render,tick,hide,refresh,get run(){return run},get visible(){return panel.open},close(){if(panel.open)panel.close()}}
+  return {open,render,tick,hide,refresh,get run(){return run},get folded(){return chip.classList.contains('folded')},get visible(){return panel.open},close(){if(panel.open)panel.close()}}
 }

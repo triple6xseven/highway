@@ -102,7 +102,7 @@ export function installTouge(saved,{launch,close,school,menu,online}) {
     get('routeArt').classList.toggle('ascent',direction<0)
     text(modes[0].lastElementChild,handlingFor(saved,-4)==='pro'?'Pro':'Sport')
     text(get('passHint'),tips[events.indexOf(event)])
-    text(get('passConfig'),event==='practice'?'Your tune · No records':help)
+    text(get('passConfig'),event==='practice'?'Your tune · Time & drift boards':help)
     text(get('startPass'),direction===1?'Start descent':'Start climb')
   }
   for(const button of sides)button.onclick=()=>{direction=+button.dataset.side;refresh(true)}
@@ -134,5 +134,5 @@ export function installTouge(saved,{launch,close,school,menu,online}) {
   function render(race) {
     if(race.match?.tandem)partner.style.left=(50+Math.max(-48,Math.min(48,64*race.match.remote.slip)))+'%'
   }
-  return {show,render,start,descent(){direction=1;event='practice'}}
+  return {show,render,start,free(side=1){direction=side;event='practice'}}
 }

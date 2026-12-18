@@ -3,7 +3,9 @@ import {identity,validCar} from './city/records.js'
 // The server and offline board accept the same bounded finish card.
 // Rank by driver, not by device ID. A faster car and a better drift can
 // replace different rows and must keep their own model and handling.
-export const downhillTable='descent1'
+export const downhillTable='descent1',uphillTable='ascent1'
+export const passTable=direction=>direction===-1?uphillTable:downhillTable
+export const isMountainBoard=kind=>kind===downhillTable||kind===uphillTable
 export const forecasts=['clear','rain','cycle','mist','mix']
 export const categories=['time','drift']
 export function validFinish(data,division){

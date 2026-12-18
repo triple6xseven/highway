@@ -16,11 +16,13 @@ Tap a picture to leave immediately. **Highway** opens the eight-lane road, **Che
 
 ## Play together
 
-### Downhill records
+### Mountain records
 
-Free **Downhill** and a descent from a city summit measure the same 2.4 km. The small card shows time, road remaining and drift points. Compare personal and world bests for both metrics in the same card. A Global finish refreshes open standings in the same room. Tap it for **Fastest** and **Drift**, with a separate table for each road. In standalone Downhill press **M** or **R1**. In the city use **Map → Passes → Records** after discovering the pass.
+Open **Downhill**, pick **↓ Downhill** or **↑ Uphill**, then choose one of eight roads. In the city, drive straight up a pass or take its hidden arch to start from the summit. The same two checkered lines mark both ends of a 2.4 km run. Cross one to start the clock and drift score. Turn around beyond the other line to start a fresh run in the opposite direction.
 
-Start at the summit and cross the checkered line at the foot of the pass. The next lap has its own clock and drift score. Repeating a corner cannot award distance twice. Joining mid-course, recovering, rewinding or changing setups mid-run makes that attempt practice only. Solo and LAN keep results on this device. Global online also sends a completed run to the public board with the in-game nickname, car and handling. These are unverified community results. Timed duels and Mountain trials keep their own rules.
+Tap the time or score to collapse the card without stopping the challenge. Tap the stopwatch to bring it back. The flag opens **Fastest** and **Drift** with independent records for each direction, road, weather and handling division. The HUD compares your nickname’s best on this device with the world best. In standalone practice press **M** or **R1** for standings. In the city use **Map → Passes → Records** after discovering the pass.
+
+Repeating a corner cannot award distance twice. Joining mid-course, recovering, rewinding or changing setups mid-run makes that attempt practice only. Solo and LAN keep results on this device. Global online also submits completed runs under the in-game nickname, car and handling, then refreshes the board for drivers in the same room. These are unverified community results. Timed duels and Mountain trials keep their own rules.
 
 ### City, garage and mountain drives
 
@@ -181,7 +183,7 @@ In Sport and Pro Drift, steer and pull down beyond full brake for a one-thumb E-
 
 ![Lanterns and cherry trees on the continuous climb out of Chertogi Goroda](docs/connected-pass.png)
 
-Choose **Downhill** to start a practice descent instantly. **Events → Mountain trials** opens the full course selector. For two drivers, choose **LAN → Downhill** to cruise or select Downhill in a room to set up a duel. Tap **Run** to switch between a timed duel and free practice. Pick a direction and drive 2.4 km of mountain switchbacks through two tunnels, lantern-lit bridges and a shrine district. The road drops 139 m on the descent. Use your own setup in **Free practice** or run a fixed Sport setup in **Time attack** and **Drift challenge**. Tap gas to start. A brush against a barrier scrubs speed and rolls the suspension. A corner impact rotates the car around its centre of mass. Each guardrail hit adds two seconds in Time Attack. The fastest local run in each direction leaves a ghost you can chase on retry.
+Choose **Downhill** to pick a direction and a road for free practice. **Events → Mountain trials** opens the full course selector. For two drivers, choose **LAN → Downhill** to cruise or select Downhill in a room to set up a duel. Tap **Run** to switch between a timed duel and free practice. Pick a direction and drive 2.4 km of mountain switchbacks through two tunnels, lantern-lit bridges and a shrine district. The road drops 139 m on the descent. Use your own setup in **Free practice** or run a fixed Sport setup in **Time attack** and **Drift challenge**. Tap gas to start. A brush against a barrier scrubs speed and rolls the suspension. A corner impact rotates the car around its centre of mass. Each guardrail hit adds two seconds in Time Attack. The fastest local run in each direction leaves a ghost you can chase on retry.
 
 ![Moon Gate at the top of Midnight Touge](docs/touge.webp)
 

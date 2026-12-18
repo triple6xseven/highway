@@ -1,14 +1,14 @@
 import {tougeLength} from './touge-track.js'
-import {crest} from './city/climbs.js'
+import {approach,crest} from './city/climbs.js'
 import {drivingUp} from './city/ridge-road.js'
 import {carAt} from './city/records.js'
 import {stepSeconds} from './physics/version.js'
 
-// Both free Downhill and the matching city road have the same endpoints.
+// Standalone and connected passes share two timing lines, in either direction.
 // Keep the odometer, pace clock and points independent of the endless road
 // coordinate. The furthest sample is a watermark, including after reversing.
 const L=tougeLength
-export const descentEnabled=g=>g.city||g.course?.direction===1&&!g.match?.tandem&&
+export const passEnabled=g=>g.city||!!g.course&&!g.match?.tandem&&
   (g.pass?.event==='practice'||g.match?.versus&&g.match.practice)
 export const passDivision=g=>g.handling==='adrenaline'?'adrenaline':'standard'
 export const passForecast=g=>g.weather?.mode??'clear'
@@ -25,6 +25,9 @@ export class PassRun{
   resetSlide(){
     this.side=this.hold=this.lastSide=this.links=this.until=0
   }
+  distance(p){
+    return this.city?(this.direction===-1?p.climb-approach:crest-p.climb):p.s-this.lap*L
+  }
   bind(g,index){
     const p=g.player
     this.result=null
@@ -32,7 +35,8 @@ export class PassRun{
     this.index=index
     this.city=!!g.city
     this.lap=this.city?0:Math.floor(p.s/L)
-    const s=this.city?crest-p.climb:p.s-this.lap*L
+    this.direction=this.city?(index>=0&&drivingUp(p)?-1:1):g.course?.direction===-1?-1:1
+    const s=this.distance(p)
     this.active=!this.city&&s<=.2||this.city&&s<=0&&index>=0
     this.armed=index>=0&&this.active
     this.valid=false
@@ -60,10 +64,25 @@ export class PassRun{
       if(!this.city)this.armed=false
     }
     if(index<0)return
-    const s=this.city?crest-p.climb:p.s-this.lap*L
+    let s=this.distance(p)
+    // A finish is not a new start. Preserve the result through the exit
+    // tunnel. Re-arm only on a real turn beyond the line or a crossing
+    // back over it, including a tight U-turn on the line itself.
+    if(this.city&&this.waiting&&!this.armed&&(s>=L||this.previous>=L)){
+      if(drivingUp(p)===(this.direction===-1)){this.previous=s;this.active=false;return}
+      const prior=L-this.previous
+      this.bind(g,index)
+      s=this.distance(p)
+      if(prior<=0&&s>0&&s-prior<=2.1){
+        this.previous=prior
+        this.armed=true
+      }
+    }
     if(this.city&&s<=0){
-      if(!this.waiting||!this.armed)this.reset(g,s)
-      if(!this.waiting||!this.armed)this.valid=false
+      if(!this.waiting||!this.armed){
+        this.reset(g,s)
+        this.valid=false
+      }
       this.active=this.armed=this.waiting=true
       this.previous=s
       return
@@ -71,7 +90,6 @@ export class PassRun{
     if(s<0){this.valid=false;this.armed=false;return}
     if(this.waiting){
       if(this.city&&s>=L){this.active=false;return}
-      if(!this.armed&&this.city&&drivingUp(p)){this.previous=s;return}
       this.active=true
       if(s<=.001||s<=this.previous+.000001){this.previous=s;return}
       this.valid=this.armed&&s<2&&this.previous<=.21
@@ -116,7 +134,7 @@ export class PassRun{
     if(s<L)return
     this.elapsed=Math.round(1000*(now-this.started-stepSeconds*Math.max(0,Math.min(1,(s-L)/Math.max(ds,.00001)))))
     this.valid=this.valid&&this.elapsed>=14500&&this.elapsed<=1800000
-    this.result={index:this.index,time:this.elapsed,drift:this.score,valid:this.valid,
+    this.result={index:this.index,direction:this.direction,time:this.elapsed,drift:this.score,valid:this.valid,
       handling:this.preset,car:carAt(this.who),forecast:this.mode}
     this.displayUntil=now+4.5
     this.finish?.(this.result)

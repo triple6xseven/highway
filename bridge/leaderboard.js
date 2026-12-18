@@ -1,4 +1,4 @@
-import {downhillTable,forecasts,validFinish,recordFinish,emptyTable} from '../src/pass-standings.js'
+import {isMountainBoard,forecasts,validFinish,recordFinish,emptyTable} from '../src/pass-standings.js'
 import {eventById} from '../src/city/atlas.js'
 import {boardIds, identity, validCar, validScore} from '../src/city/records.js'
 
@@ -10,7 +10,7 @@ const today=()=>Math.floor(Date.now()/86400000)
 export function boardKey(url){
   const [,kind,weather,physics,day]=url.pathname.split('/').slice(1)
   if(!forecasts.includes(weather)||!['standard','adrenaline'].includes(physics))return null
-  if(kind===downhillTable){
+  if(isMountainBoard(kind)){
     if(!/^[0-7]$/.test(day))return null
   }else if(kind==='daily'){
     if(day!==String(today())&&day!==String(today()-1))return null
@@ -22,7 +22,7 @@ export function boardKey(url){
 const kindPhysics=request=>new URL(request.url).pathname.split('/')[4]
 
 export async function records(storage,request,kind){
-  const mountain=kind===downhillTable
+  const mountain=isMountainBoard(kind)
   if(request.method==='GET')return reply({rows:await storage.get('rows')??(mountain?emptyTable():[])})
   let score
   try{
@@ -41,7 +41,7 @@ export async function records(storage,request,kind){
   }catch{return reply({error:'Invalid body'},400)}
   if(mountain){
     const run=validFinish(score,kindPhysics(request))
-    if(!run)return reply({error:'Invalid descent'},400)
+    if(!run)return reply({error:'Invalid pass record'},400)
     const rows=await storage.transaction(async tx=>{
       const current=await tx.get('rows')??emptyTable()
       const next=recordFinish(current,run)

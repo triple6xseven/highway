@@ -1,20 +1,33 @@
 .passDash.passRoad .stats{display:none!important}
+#hud #passMeter{
+  position:absolute;top:var(--t);left:var(--l);z-index:2;
+  display:flex;align-items:flex-start;gap:6px;pointer-events:none
+}
+#hud #passRanks,#hud #descentChip.folded{
+  width:40px;height:40px;display:grid;place-items:center;pointer-events:auto;
+  padding:0;border:1px solid #ac9ce267;background:linear-gradient(112deg,#110d2aeb,#292043dc);
+  color:#ffb1d5;border-radius:12px 4px;touch-action:manipulation
+}
+#hud #passMeter svg{width:21px;height:21px;fill:none;stroke:currentColor}
+#hud #descentChip.folded{color:#7afbea}
+#hud #descentChip.folded>:not(svg),#hud #descentChip:not(.folded)>svg{display:none}
 #hud #descentChip{
-  position:absolute;top:var(--t);left:var(--l);width:139px;padding:8px 10px 9px;
+  position:relative;width:141px;padding:8px 10px 9px;
   color:#fff;background:linear-gradient(112deg,#110d2aeb,#292043dc);
   border:1px solid #ac9ce267;box-shadow:0 4px 16px #0e06162b;
   border-radius:14px 5px 14px 5px;font:700 12px/1.1 'Space Grotesk',sans-serif;
   display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;gap:4px;text-align:left;overflow:hidden;font-variant-numeric:tabular-nums;
   pointer-events:auto;z-index:2;touch-action:manipulation
 }
-#hud.city #descentChip{top:calc(var(--t) + 52px)}
+#hud.city #passMeter{top:calc(var(--t) + 52px)}
 @media(orientation:landscape) and (pointer:coarse){
-  #hud.passRoad #descentChip{top:calc(var(--t) + 52px)}
+  #hud.passRoad #passMeter{top:calc(var(--t) + 52px)}
 }
 #descentChip>span,#descentChip>div{display:flex;justify-content:space-between;align-items:center}
 #descentChip small{font-size:10px;letter-spacing:0;color:#7afbea;font-weight:700}
 #descentChip>strong{font-size:20px;letter-spacing:-.7px;font-style:italic;line-height:1;text-shadow:0 0 10px #ed72df73}
-#descentChip>strong::after{content:'›';float:right;font-size:16px;color:#ffa2d1;line-height:1.04}
+#descentChip[data-direction=up] small{color:#ffc795}
+#descentChip>strong::after{content:'−';float:right;font-size:16px;color:#ffa2d1;line-height:1.04}
 #descentChip>div{font-size:10px;color:#cebedc;font-weight:500;gap:5px}
 #descentChip>div b{display:block;color:#ffb6db;font-size:12px}
 #descentChip>div span+span{text-align:right}
@@ -22,7 +35,7 @@
 #descentChip>div em{display:block;color:#f6eeff;font:600 10px/1.26 'Space Grotesk',sans-serif;letter-spacing:-.24px;font-variant-numeric:tabular-nums}
 #descentChip.practice>strong::after{content:'Practice';color:#ffdc91;font-size:10px;font-style:normal;line-height:2}
 #hud.passDash.city #cityCrew{top:calc(var(--t) + 157px)}
-.desktop #hud.passDash.city #descentChip{top:calc(var(--t) + 66px)}
+.desktop #hud.passDash.city #passMeter{top:calc(var(--t) + 66px)}
 #descentChip i{position:absolute;bottom:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#ff649d,#7bffed);transform-origin:left}
 #hud #descentChip.finish{background:linear-gradient(110deg,#3b1136ed,#173644eb);border-color:#85f9e3}
 #hud #descentChip.finish small{color:#ffdc91}
@@ -46,6 +59,9 @@
 #descentBoard button{background:#110f29bd;height:40px;padding:0 12px;font-size:14px;color:#ede4fb;border-radius:11px;border:1px solid #938bc449}
 #descentBoard #leaveDescent{width:40px;padding:0}
 #descentBoard button[aria-pressed=true]{color:#150b2c;background:#8bffef}
+#descentBoard .passSides{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#descentBoard .passSides button{letter-spacing:.04em}
+#descentBoard .passSides button[aria-pressed=true]{color:#ffb4d7;border-color:#ff8dc5b5;background:linear-gradient(105deg,#ff81c627,#ff94b00d)}
 #descentBoard #descentScope{margin-left:auto;color:#ffabd3}
 #personalSplits span{color:#baabce;font-size:12px}
 #personalSplits b{display:block;color:#ffb4d7;font-size:18px}
@@ -72,6 +88,7 @@
   #descentBoard button{padding:0 9px}
 }
 @media (max-height:380px),(max-width:480px){
-  #hud #descentChip{padding:6px 8px;gap:2px;width:129px}
+  #hud #descentChip:not(.folded){padding:6px 8px;gap:2px;width:133px}
+  #hud #passMeter{gap:4px}
   #hud #descentChip>strong{font-size:17px}
 }

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {PassRun} from '../src/pass-run.js'
-import {downhillTable} from '../src/pass-standings.js'
+import {downhillTable,uphillTable,passTable} from '../src/pass-standings.js'
 import {localBook} from '../src/city/records.js'
 import {visitKey} from '../src/link/visits.js'
 import {applyVisit,expire} from '../bridge/visits.js'
@@ -63,6 +63,11 @@ test('One downhill finish updates independent top time and drift tables on its o
   const base='https://test.invalid/records-v1/'+downhillTable+'/clear/standard/'
   const url=base+'7'
   assert.equal(boardKey(new URL(url)).kind,downhillTable)
+  const reverse=url.replace(downhillTable,passTable(-1))
+  assert.equal(boardKey(new URL(reverse)).kind,uphillTable)
+  assert.notEqual(boardKey(new URL(url)).key,boardKey(new URL(reverse)).key)
+  assert.equal(boardKey(new URL(reverse+'0')),null)
+  assert.equal(boardKey(new URL(reverse.replace(uphillTable,'uphill'))),null)
   for(const id of ['','01','8','1/foo'])assert.equal(boardKey(new URL(base+id)),null)
   let saved
   const store={async get(){return saved},async put(_,rows){saved=rows},async transaction(write){return write(this)}}
