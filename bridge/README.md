@@ -11,6 +11,10 @@ The game stays on GitHub Pages. This small, separately deployed Worker gives an 
 - Public Global deliberately skips WebRTC. LAN races a direct channel against a delayed fallback. The first open channel wins before joining. A disconnected ride must be rejoined. If the bridge is offline, a direct LAN session can still work.
 - Each link uses ephemeral P-256 ECDH, HKDF-SHA-256 with direction-specific information and a per-channel salt, then AES-GCM with increasing counters. The bridge does not receive session keys. The handshake has no authenticated identity, so use manual admission when the peer matters. Local results and nicknames are unverified.
 
+## Downhill finish cards
+
+`GET /records-v1/descent1/{forecast}/{division}/{pass}` returns two top-50 lists in one read. One POST with a name, vehicle, handling, elapsed milliseconds and drift points updates both in a single transaction. A better personal time cannot overwrite the vehicle or points on a driver's best drift. The pass is 0–7. Forecast is clear, cycle, rain, mist or mix. Division is standard or adrenaline. Only the public Global client sends finishes. These are bounded client reports on a casual board. No server replays the driving.
+
 ## Recent Global visits
 
 The existing Global menu socket sends one optional visit frame after a compatible count response. The scope object keeps the latest 24 sealed nicknames, anonymous write-token digests and server timestamps for up to seven days. It only broadcasts a snapshot to participating count sockets when an entry changes. An alarm removes expired entries. LAN, gameplay, spectator pings and per-frame packets never write this list.

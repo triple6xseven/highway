@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {PassRun} from '../src/pass-run.js'
+import {downhillTable} from '../src/pass-standings.js'
 import {localBook} from '../src/city/records.js'
 import {visitKey} from '../src/link/visits.js'
 import {applyVisit,expire} from '../bridge/visits.js'
@@ -53,4 +55,54 @@ test('Global ranking retains the best valid score per normalized nickname',async
   assert.equal((await submit('Mika',20)).status,400)
   const response=await records(store,new Request('https://test.invalid'),'slalom')
   assert.deepEqual((await response.json()).rows,[{name:'Mika',value:4400,handling:'pro',car:'Kaido'},{name:'Nori',value:5000,handling:'sport'}])
+})
+
+test('One downhill finish updates independent top time and drift tables on its own pass',async()=>{
+  const base='https://test.invalid/records-v1/'+downhillTable+'/clear/standard/'
+  const url=base+'7'
+  assert.equal(boardKey(new URL(url)).kind,downhillTable)
+  for(const id of ['','01','8','1/foo'])assert.equal(boardKey(new URL(base+id)),null)
+  let saved
+  const store={async get(){return saved},async put(_,rows){saved=rows},async transaction(write){return write(this)}}
+  const submit=(name,time,drift,car,handling='sport')=>records(store,new Request(url,{method:'POST',
+    body:JSON.stringify({name,time,drift,car,handling})}),downhillTable)
+  await submit('Rain',93000,710,'Riot','pro')
+  await submit('Cam',83000,610,'Kaido')
+  await submit('Rain',78000,150,'Vesper')
+  assert.equal((await submit('Mira',1000,900,'Kaido')).status,400)
+  assert.equal((await submit('Mira',45000,900,'Kaido','adrenaline')).status,400)
+  assert.deepEqual(saved.time.map(o=>o.time),[78000,83000])
+  assert.equal(saved.time[0].car,'Vesper')
+  assert.equal(saved.drift[0].car,'Riot')
+  assert.equal(saved.drift[0].handling,'pro')
+})
+
+test('Each lap has its own drift and clock, with no second payment on reversing or rewinding',()=>{
+  const p={s:0,slip:.29,v:25,variant:0,dynamics:{rearLoad:4400,rearSlip:-.17,longitudinal:24}}
+  const g={player:p,handling:'sport',warps:0,time:0,hits:0,resetChain(){}}
+  const results=[],run=new PassRun(r=>results.push(r))
+  run.bind(g,3)
+  function drive(ticks,d=.2){
+    for(let i=0;i<ticks;i++){
+      p.s+=d
+      g.time+=1/120
+      run.tick(g)
+    }
+  }
+  drive(800)
+  const score=run.score
+  assert(score>0)
+  drive(220,-.2)
+  drive(220)
+  assert.equal(run.score,score)
+  drive(11201)
+  assert.equal(results.length,1)
+  assert(results[0].valid&&results[0].time>100000&&results[0].drift>score)
+  assert(run.score===0&&run.elapsed<100)
+  drive(900)
+  g.warps++
+  p.s-=20
+  drive(11210)
+  assert.equal(results.length,2)
+  assert(!results[1].valid)
 })

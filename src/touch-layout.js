@@ -75,7 +75,7 @@ export function installLayout(saved,save){
   if(!saved.touchLayouts||typeof saved.touchLayouts!=='object'||Array.isArray(saved.touchLayouts))saved.touchLayouts={}
   let draft=null,key,drag=null,mode,wasPinned,pending=null
   const portrait={radioGesture:[.89,.209]}
-  const pinned='.tools button,#cityStop,#speed,#rideSocial,#ridePing,#cityRadar,#spotHint,#warp,#quickChat,.stats,#meet'
+  const pinned='.tools button,#cityStop,#speed,#rideSocial,#ridePing,#cityRadar,#spotHint,#warp,#quickChat,.stats,#descentChip,#meet'
   const dimensions=()=>({w:hud.clientWidth||innerWidth,h:hud.clientHeight||innerHeight})
   const current=()=>hud.clientWidth>hud.clientHeight?'wide':'tall'
   const isPC=()=>draft?editingPC:desktopMode()

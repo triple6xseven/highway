@@ -1,0 +1,72 @@
+.passDash.passRoad .stats{display:none!important}
+#hud #descentChip{
+  position:absolute;top:var(--t);left:var(--l);width:139px;padding:8px 10px 9px;
+  color:#fff;background:linear-gradient(112deg,#110d2aeb,#292043dc);
+  border:1px solid #ac9ce267;box-shadow:0 4px 16px #0e06162b;
+  border-radius:14px 5px 14px 5px;font:700 12px/1.1 'Space Grotesk',sans-serif;
+  display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;gap:4px;text-align:left;overflow:hidden;font-variant-numeric:tabular-nums;
+  pointer-events:auto;z-index:2;touch-action:manipulation
+}
+#hud.city #descentChip{top:calc(var(--t) + 52px)}
+@media(orientation:landscape) and (pointer:coarse){
+  #hud.passRoad #descentChip{top:calc(var(--t) + 52px)}
+}
+#descentChip>span,#descentChip>div{display:flex;justify-content:space-between;align-items:center}
+#descentChip small{font-size:10px;letter-spacing:0;color:#7afbea;font-weight:700}
+#descentChip>strong{font-size:20px;letter-spacing:-.7px;font-style:italic;line-height:1;text-shadow:0 0 10px #ed72df73}
+#descentChip>strong::after{content:'›';float:right;font-size:16px;color:#ffa2d1;line-height:1.04}
+#descentChip>div{font-size:10px;color:#cebedc;font-weight:500;gap:5px}
+#descentChip>div b{display:block;color:#ffb6db;font-size:12px}
+#descentChip>div span+span b{color:#ffd988}
+#descentChip i{position:absolute;bottom:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#ff649d,#7bffed);transform-origin:left}
+#hud #descentChip.finish{background:linear-gradient(110deg,#3b1136ed,#173644eb);border-color:#85f9e3}
+#hud #descentChip.finish small{color:#ffdc91}
+#hud #descentChip.finish b{font-size:11px}
+#hud #descentChip.finish small{font-size:9px}
+#hud.passDash #perfStats{top:auto;bottom:calc(var(--b) + 133px);left:var(--l)}
+#hud.passDash.city #cityCrew{top:calc(var(--t) + 147px)}
+#descentBoard{
+  color:#fff;background:radial-gradient(ellipse at 98% 0%,#59234daf,transparent 58%),linear-gradient(128deg,#1d173b,#0d0e25 75%);
+  width:min(440px,calc(100vw - var(--l) - var(--r)));max-width:none;max-height:calc(100% - var(--t) - var(--b));
+  border:1px solid #9a89ba80;border-radius:20px 6px;padding:16px;margin:auto;
+  font-variant-numeric:tabular-nums;overflow:auto
+}
+#descentBoard[open]{display:flex;flex-direction:column;gap:11px}
+#descentBoard::backdrop{background:#04011794}
+#descentBoard :is(header,.boardTabs,#personalSplits,li){display:flex;align-items:center;gap:10px}
+#descentBoard header{position:static;inset:auto;flex:none}
+#descentBoard header,#descentBoard #personalSplits{justify-content:space-between}
+#descentBoard header small{font-size:10px;color:#a8e7f2;letter-spacing:1.1px;text-transform:uppercase}
+#descentBoard h2{margin:0;line-height:1.1;font-size:24px;font-style:italic}
+#descentBoard button{background:#110f29bd;height:40px;padding:0 12px;font-size:14px;color:#ede4fb;border-radius:11px;border:1px solid #938bc449}
+#descentBoard #leaveDescent{width:40px;padding:0}
+#descentBoard button[aria-pressed=true]{color:#150b2c;background:#8bffef}
+#descentBoard #descentScope{margin-left:auto;color:#ffabd3}
+#personalSplits span{color:#baabce;font-size:12px}
+#personalSplits b{display:block;color:#ffb4d7;font-size:18px}
+#personalSplits span+span b{color:#ffdc93}
+#descentBoard ol{margin:0;padding:0;overflow:auto;min-height:56px;scrollbar-width:thin;touch-action:pan-y;overscroll-behavior:contain}
+#descentBoard li{padding:9px 10px;border-top:1px solid #aeb8ff1f;line-height:1.2;font-size:15px}
+#descentBoard li i{font-weight:bold;font-size:14px;color:#ae9cc9}
+#descentBoard li:first-child :is(strong,i){color:#ffd988}
+#descentBoard li>div{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#descentBoard li small{display:block;color:#d4c7ee;font-size:12px;text-transform:capitalize;letter-spacing:.02em}
+#descentBoard li.mine{background:#73ffe815}
+#descentBoard li>strong{margin-left:auto;white-space:nowrap;color:#90fcee}
+#descentBoard li.blank{padding:13px 0;color:#d4c7ee;font-size:14px}
+#descentBoard footer{font-size:12px;color:#bab4d7}
+@media (max-height:470px){
+  #descentBoard[open]{padding:12px;gap:6px}
+  #descentBoard #personalSplits b{display:inline;margin-left:5px;font-size:15px}
+  #descentBoard h2{font-size:20px}
+  #descentBoard button{height:36px}
+}
+@media (max-width:380px){
+  #descentBoard[open]{padding:12px;gap:8px}
+  #descentBoard .boardTabs{gap:4px}
+  #descentBoard button{padding:0 9px}
+}
+@media (max-height:380px),(max-width:480px){
+  #hud #descentChip{padding:6px 8px;gap:2px;width:129px}
+  #hud #descentChip>strong{font-size:17px}
+}

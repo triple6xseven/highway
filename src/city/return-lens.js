@@ -138,8 +138,8 @@ export function makeReturnLens(scene){
     const s=game.player.s,length=game.course.length
     const d=Math.round(s/length)*length-s
     mesh.visible=false
-    if(d>168||d< -8||s<length*.5||game.course.direction!==1)return
-    show(climbs[index],game,camera,reduced,0,Math.min(1,(168-d)/38))
+    if(d>168||d<.4||s<length*.5||game.course.direction!==1)return
+    show(climbs[index],game,camera,reduced,0,Math.min(1,(168-d)/38,(d-.4)/3.2))
     at(d,0,mesh.position)
     mesh.position.y+=3.14
     mesh.rotation.y=at.yaw(d)

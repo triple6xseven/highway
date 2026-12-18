@@ -79,7 +79,8 @@ const markup=`
     <div id="passAside" hidden>
       <div class="passHeading"><strong></strong><span>2.53 km</span></div>
       <div id="passList"></div>
-      <button id="passGuide" class="primary" type="button"></button>
+      <div class="passOptions"><button id="passGuide" class="primary" type="button"></button>
+        <button id="passStandings" type="button" hidden>Records</button></div>
     </div>
     <div id="mapAside">
       <button id="spotRecords" type="button" hidden>Challenge records</button>
@@ -156,7 +157,7 @@ function alignArrow(el,p,x,z){
   el.style.transform=`rotate(${bearing}rad)`
 }
 
-export function installCityMap({saved,save,game,park,travel,radio,notify}){
+export function installCityMap({saved,save,game,park,travel,radio,notify,standings}){
   const panel=document.createElement('dialog')
   panel.className='panel'
   panel.id='cityMap'
@@ -171,6 +172,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
   let guide='',chosen=null,arrival=-1
   const passList=get('passList'),passPins=get('passPins'),directions=get('passGuide')
   const colour=g=>'#'+g.ink.toString(16).padStart(6,'0')
+  get('passStandings').onclick=()=>{if(chosen&&exploration.passes.has(chosen.id))standings.open(chosen.index)}
   function chooseGate(g){
     chosen=g
     const here=game().player.ridge===g.index+1
@@ -189,6 +191,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
       passList.children[i].classList.toggle('cleared',book.found.has(climbs[i].id))
     }
     directions.disabled=!known
+    get('passStandings').hidden=!known
     text(directions,!known?'Find the entrance by car':here?'Continue on '+g.name:guide===g.id?'Clear guide':'Guide to '+g.name)
     directions.title=known?'Drive down or take the left portal at the summit':'Explore the streets to reveal this pass'
   }

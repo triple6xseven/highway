@@ -24,7 +24,7 @@ export default {
     const url=new URL(request.url)
     const {pathname}=url
     if(pathname.startsWith('/records-v1/'))return recordsRoute(request,env.LOBBY,url)
-    if(request.method==='GET'&&pathname==='/health')return Response.json({service:'highway-link',version:1,visits:1,vehicleRecords:true},{headers:{'Cache-Control':'no-store'}})
+    if(request.method==='GET'&&pathname==='/health')return Response.json({service:'highway-link',version:1,visits:1,vehicleRecords:true,descentBoards:1},{headers:{'Cache-Control':'no-store'}})
     if(request.method!=='GET'||request.headers.get('Origin')!==site||request.headers.get('Upgrade')?.toLowerCase()!=='websocket')return denied()
     const match=/^\/v1\/([0-9a-f]{32})\/([a-z0-9]{1,37})$/.exec(pathname)
     if(!match||!role(match[2]))return denied()

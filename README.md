@@ -16,6 +16,12 @@ Tap a picture to leave immediately. **Highway** opens the eight-lane road, **Che
 
 ## Play together
 
+### Downhill records
+
+Free **Downhill** and a descent from a city summit measure the same 2.4 km. The small card shows time, road remaining, drift points, personal best and world best. Tap it for **Fastest** and **Drift**, with a separate table for each road. In standalone Downhill press **M** or **R1**. In the city use **Map → Passes → Records** after discovering the pass.
+
+Start at the summit and finish at the bottom portal. The next lap has its own clock and drift score. Repeating a corner cannot award distance twice. Joining mid-course, recovering, rewinding or changing setups mid-run makes that attempt practice only. Solo and LAN keep results on this device. Global online also sends a completed run to the public board with the in-game nickname, car and handling. These are unverified community results. Timed duels and Mountain trials keep their own rules.
+
 ### City, garage and mountain drives
 
 Tap the circular arrow in the city toolbar to recover on a recently crossed street or at the current starting spot. Recovery interrupts timed attempts. Fast crests unload the tyres and landing forces follow the slope.

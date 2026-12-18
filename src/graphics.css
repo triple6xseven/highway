@@ -35,4 +35,4 @@
 #renderOptions .group button{font-size:12px;padding:0 4px;line-height:1.12}
 #renderOptions small{margin-top:10px}
 #graphicsReset{width:100%;margin-bottom:5px}
-#driveStats{position:absolute;z-index:2;pointer-events:none;top:31%;left:var(--l);margin:0;padding:7px 9px;border-radius:8px;white-space:pre;line-height:1.42;font-size:11px;font-weight:600;letter-spacing:0;font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums;background:#120d25dc;color:#b1faed;border:1px solid #85f6e33d}
+#perfStats{position:absolute;z-index:2;pointer-events:none;top:31%;left:var(--l);margin:0;padding:7px 9px;border-radius:8px;white-space:pre;line-height:1.42;font-size:11px;font-weight:600;letter-spacing:0;font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums;background:#120d25dc;color:#b1faed;border:1px solid #85f6e33d}

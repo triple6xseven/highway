@@ -1,3 +1,4 @@
+import {downhillTable,forecasts,validFinish,recordFinish,emptyTable} from '../src/pass-standings.js'
 import {eventById} from '../src/city/atlas.js'
 import {boardIds, identity, validCar, validScore} from '../src/city/records.js'
 
@@ -8,8 +9,10 @@ const today=()=>Math.floor(Date.now()/86400000)
 
 export function boardKey(url){
   const [,kind,weather,physics,day]=url.pathname.split('/').slice(1)
-  if(!['clear','rain','cycle','mist'].includes(weather)||!['standard','adrenaline'].includes(physics))return null
-  if(kind==='daily'){
+  if(!forecasts.includes(weather)||!['standard','adrenaline'].includes(physics)||weather==='mix'&&kind!==downhillTable)return null
+  if(kind===downhillTable){
+    if(!/^[0-7]$/.test(day))return null
+  }else if(kind==='daily'){
     if(day!==String(today())&&day!==String(today()-1))return null
   }else if(!boardIds.includes(kind)||(day!==undefined&&(!Object.hasOwn(eventById,day)||eventById[day].card!==kind)))return null
   if(url.pathname!==['','records-v1',kind,weather,physics,...(day===undefined?[]:[day])].join('/'))return null
@@ -19,7 +22,8 @@ export function boardKey(url){
 const kindPhysics=request=>new URL(request.url).pathname.split('/')[4]
 
 export async function records(storage,request,kind){
-  if(request.method==='GET')return reply({rows:await storage.get('rows')??[]})
+  const mountain=kind===downhillTable
+  if(request.method==='GET')return reply({rows:await storage.get('rows')??(mountain?emptyTable():[])})
   let score
   try{
     const reader=request.body?.getReader()
@@ -35,6 +39,17 @@ export async function records(storage,request,kind){
     }
     score=JSON.parse(raw+decoder.decode())
   }catch{return reply({error:'Invalid body'},400)}
+  if(mountain){
+    const run=validFinish(score,kindPhysics(request))
+    if(!run)return reply({error:'Invalid descent'},400)
+    const rows=await storage.transaction(async tx=>{
+      const current=await tx.get('rows')??emptyTable()
+      const next=recordFinish(current,run)
+      if(next!==current)await tx.put('rows',next)
+      return next
+    })
+    return reply({rows})
+  }
   const {name,value,handling,car}=score??{}
   const nick=typeof name==='string'&&name.length<=32?name.normalize('NFC').replace(/[\p{Cc}\p{Cf}]/gu,'').trim():''
   const valid=kind==='daily'?Number.isSafeInteger(value)&&value>500&&value<=55000:validScore(kind,value)
