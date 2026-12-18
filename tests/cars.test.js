@@ -50,6 +50,22 @@ test('thirty-one distinct hero bodies, bounded mesh count and shared geometry',(
     assert.equal(rim.getHex(),0xf6c84a)
     assert.equal(stripe.value,-1)
     assert.equal(body(second).material.uniforms.paintColor.value.getHex(),0xff3721)
+    const stock=body(car).geometry
+    car.userData.customize(0x12f4fe,true,0xf6c84a,'MOON',255)
+    const kit=body(car).geometry
+    assert.notEqual(kit,stock)
+    assert.equal(body(second).geometry,stock)
+    assert.ok(triangles+(kit.index.count-stock.index.count)/3<13000)
+    assert.ok(kit.index.count>stock.index.count)
+    let releases=0
+    kit.addEventListener('dispose',()=>releases++)
+    car.userData.customize(0xff00ff,false,0x444444,'',255)
+    assert.equal(body(car).geometry,kit)
+    car.userData.customize(0xff00ff,false,0x444444,'',999)
+    assert.equal(body(car).geometry,stock)
+    assert.equal(releases,1)
+    car.userData.release()
+    second.userData.release()
   }
 })
 
@@ -152,6 +168,8 @@ test('plates are bounded, per-driver and isolated on the same body mesh',()=>{
   assert.equal(plateText('жук 666★junk'),text)
   assert.equal(profile({plate:'sun-01♥'}).plate,'SUN-01♥')
   assert.equal(plateText({}), '')
+  assert.equal(profile({kit:170}).kit,170)
+  for(const kit of [-1,1.1,'1',256,NaN])assert.equal(profile({kit}).kit,undefined)
   for(const coat of [0,0x24f485,0xffffff]){
     assert.equal(paintOf(profile({paint:nearestPaint(coat),coat})),coat)
   }

@@ -58,6 +58,12 @@ Street uses the stock configuration. Drift moves grip forward, locks the differe
 
 The broad panes on all 31 road cars follow curved rails with a shared tangent at the windscreen centre. Glass reuses the body shader with its own finish tag. View-dependent cabin silhouettes, tint and highlights simulate depth without alpha sorting, extra draws, a cube map or an interior scene. The stock models add 28–96 triangles each and remain below 13,000 including the four wheels. The smaller traffic models use a separate raked cabin with a simpler reflection. The flight canopy keeps its radial cross sections.
 
+## Body kit assembly
+
+Four slots use two bits each, least significant first (splitter, side skirt, overfenders, rear diffuser). Values outside the integer range 0–255 fall back to stock. The first fitting measures bumper reach, arch widths and rocker clearance from the silhouette. New panels share the existing rim metal, carbon and paint tags. Only the driver fitting a kit gets a combined private buffer. Returning to stock, changing kit or releasing the car disposes that buffer. Paint and plate edits keep it intact. The optional profile byte travels with the appearance, never in the movement stream.
+
+Removing degenerate triangles at hub centres and the hidden walls of the flush wheel hardware keeps even the full Rush build under 13,000 triangles for every model. Kits do not add a draw, alter the collision hull or confer a driving advantage.
+
 ## Persistence and validation
 
 The garage stores cosmetics in `saved.tunes` and performance settings in `saved.tuning[vehicleId]`. The latter contains a version, a lowercase preset name and optionally a complete custom offset map. Preset names are `street`, `drift`, `grip`, `highway` and `custom`. Only integer offsets within the table bounds are accepted. The custom preset requires a complete map.

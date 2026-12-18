@@ -285,3 +285,59 @@
   #plateRow label{flex:0 0 auto;font-size:10px}
   #workshop #plateRow button{padding:0 4px;min-width:29px}
 }
+
+/* Compact fittings stay in the scrollable middle of the garage. */
+#bodyPanel {
+  display:grid;
+  gap:6px;
+  align-content:start;
+}
+#bodyKits,#bodyParts>div,.turntable {
+  display:flex;
+  align-items:center;
+  gap:3px;
+}
+#bodyPanel button {
+  flex:1;
+  min-width:0;
+  height:36px;
+  border-radius:7px;
+  font-size:clamp(11px,1vw,14px);
+  color:#e4defd;
+  background:#ffffff0b;
+  box-shadow:inset 0 0 0 1px #e4d7ff1a;
+}
+#bodyKits button {
+  text-transform:uppercase;
+  font-style:italic;
+  letter-spacing:.06em;
+  color:#ffb5d5;
+  background:linear-gradient(125deg,#64245165,#362c645c);
+}
+#bodyParts{display:grid;gap:3px}
+#bodyParts span {
+  width:16%;
+  color:#dfd3f8;
+  font-size:clamp(10px,1vw,13px);
+  font-weight:700;
+}
+#bodyParts button[aria-pressed=true] {
+  background:linear-gradient(115deg,#32757866,#21395499);
+  box-shadow:inset 0 0 0 1px #50e8df8a;
+  color:#74ffed;
+}
+#bodyKits button[aria-pressed=true]{color:white;box-shadow:inset 0 -2px #ff71bc;background:#8b2f6d85}
+.turntable span{flex:2;text-align:center;color:#e3ddfe;font-size:12px}
+#bodyPanel .turntable button{height:31px;color:#8effef;font-size:21px}
+@media (max-height:520px) and (orientation:landscape){
+  #bodyPanel{gap:5px;grid-template-columns:32px 1fr 32px}
+  #bodyKits{grid-column:2;grid-row:1}
+  #bodyParts{grid-column:1/-1}
+  #bodyPanel .turntable{display:contents}
+  #bodyPanel .turntable span{display:none}
+  #bodyPanel .turntable button{grid-row:1}
+  #bodyPanel .turntable button:last-child{grid-column:3}
+  #bodyPanel button,#bodyPanel .turntable button{height:29px}
+  #bodyParts{gap:2px}
+  #bodyParts button{font-size:11px}
+}

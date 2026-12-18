@@ -136,7 +136,7 @@ export class ReplayTape{
     let i=this.drivers.findIndex(d=>d.source===friend)
     if(i>=0)return i+1
     if(this.drivers.length===24)return 0
-    this.drivers.push({source:friend,copy:{nick:friend.nick,variant:friend.variant,paint:friend.paint,coat:friend.coat,rim:friend.rim,stripe:friend.stripe,hero:friend.hero,plate:friend.plate}})
+    this.drivers.push({source:friend,copy:{nick:friend.nick,variant:friend.variant,paint:friend.paint,coat:friend.coat,rim:friend.rim,stripe:friend.stripe,hero:friend.hero,plate:friend.plate,kit:friend.kit}})
     return this.drivers.length
   }
   note(code,weight=weights[code]){

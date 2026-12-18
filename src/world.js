@@ -95,7 +95,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   const skid=makeSkid(scene,at)
   const cars=[makeCar(0xff3721,'hero',0,u)]
   let hero=cars[0]
-  function customize(index,color,stripe,rims,plate){
+  function customize(index,color,stripe,rims,plate,kit){
     if(hero!==cars[index])hero.removeFromParent()
     hero.visible=false
     if(!cars[index]){
@@ -105,7 +105,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     trimCars(cars,index)
     if(!hero.parent)scene.add(hero)
     hero.visible=true
-    hero.userData.customize(color,stripe,rims,plate)
+    hero.userData.customize(color,stripe,rims,plate,kit)
   }
   customize(0,0xff3527,false,0xffffff)
   art.colorSpace=T.SRGBColorSpace
@@ -151,7 +151,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       car.visible=false
       scene.add(car)
     }
-    car.userData.customize(paintOf(friend),friend.stripe,rims[friend.rim][1],friend.plate)
+    car.userData.customize(paintOf(friend),friend.stripe,rims[friend.rim][1],friend.plate,friend.kit)
     trimCars(slot.cache,n)
     slot.model=car
     if(!echo&&!slot.jet)slot.jet=makeEffects(scene,true)
@@ -327,7 +327,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   let lastView='',lastRace
   const startPos=new T.Vector3()
   let startAngle=0,startFov=0,startX=.5,startHorizon=0,startSun=0,launch=false
-  function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null,preview=null,look=null){
+  function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null,preview=null,look=null,showroom=null){
     if(rim)rim.visible=false
     const noDash=menu||!!race.player?.prototype||view!=='cockpit'||emerald==='3d'||!!studio||!!lookBack||!!race.cinematic&&rearFacing(race)
     if(dash.hidden!==noDash)dash.hidden=noDash
@@ -446,7 +446,12 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     const flicker=car=>!reduced&&car.invulnerable>0&&Math.cos(car.invulnerable*25)<-.47
     hero.visible=!fp&&!bonnet&&race.shot!=='rear'&&!flicker(p)
     hero.position.set(p.x,p.airY,0)
-    hero.rotation.set(grade+p.airPitch,-p.yaw,0,'YXZ')
+    const fitting=garage&&showroom?.body
+    if(fitting){
+      const offset=showroom.turn-showroom.angle
+      showroom.angle+=reduced?offset:Math.atan2(Math.sin(offset),Math.cos(offset))*(1-Math.exp(-11*dt))
+    }else if(showroom)showroom.angle=0
+    hero.rotation.set(grade+p.airPitch,fitting?showroom.angle:-p.yaw,0,'YXZ')
     hero.userData.shadow.visible=u.shadowRange.value>0&&p.airY<.1
     groundShadow.visible=u.shadowRange.value>0&&!menu&&p.airY>=.1&&race.shot!=='rear'
     groundShadow.position.x=p.x
@@ -458,7 +463,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     hero.userData.drive(rack.angle,rack.frontSpin,p.brake,p.roll+(rev?.roll||0),p.pitch+shock*.19+(rev?.pitch||0),rack.rearSpin)
     hero.userData.lamps(u.lampOrigin.value,u.lampSpread.value)
     effects.update(hero,rev||p,dt,fp||race.shot==='rear',reduced,menu,eco,wet,!!rev)
-    driver.visible=shade.visible=menu
+    driver.visible=shade.visible=menu&&!fitting
     for(let i=0;i<3;i++){
       const driver=i===0?match:match?.extras?.[i-1]
       const slot=slots[i],echo=!!race.ghost
@@ -495,14 +500,15 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     const comfort=reduced?0:1
     const high=hero.userData.tallWing
     if(menu){
-      const pan=Math.sin(u.clock.value*.23)*.025*comfort
+      const pan=fitting?0:Math.sin(u.clock.value*.23)*.025*comfort
       const angle=portrait?.173+pan:.38+pan
       const depth=portrait?7.8:7.03
-      const span=portrait ? Math.max(6.7,5.04/aspect):Math.max(4.04,8.05/aspect)
+      const span=fitting?(portrait?Math.max(7.23,5.79/aspect):Math.max(4.49,10.75/aspect)):
+        portrait ? Math.max(6.7,5.04/aspect):Math.max(4.04,8.05/aspect)
       camera.fov=2*Math.atan(span/(2*depth))*180/Math.PI
       camera.position.set(p.x-depth*Math.sin(angle),portrait?1.64:1.26,depth*Math.cos(angle))
       camera.rotation.set(0,-angle,0,'YXZ')
-      targetX=portrait?.568:aspect<1.38?.679:.67
+      targetX=fitting?(portrait?.5:.704):portrait?.568:aspect<1.38?.679:.67
       horizon=portrait?(garage?clamp(.228-(aspect-.46)*.5,.14,.24):clamp(.466-(aspect-.46)*.15,.42,.466)):.455
       u.sun.value=portrait?.50:.575
       driver.position.set(p.x-(portrait?1.59:1.58),.953,portrait?1.14:.93)

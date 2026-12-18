@@ -98,13 +98,17 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   warmMesh.matrixAutoUpdate=warmMesh.matrixWorldAutoUpdate=false
   scene.add(warmMesh)
   const uploaded=new WeakSet()
-  function prepareRider(slot,id){
+  function prepareRider(slot,id,friend){
     let car=slot.cache[id]
     if(!car){
       car=slot.cache[id]=makeCar(0xffffff,'hero',id,u)
       car.visible=false
       scene.add(car)
       trimCars(slot.cache,id)
+      return true
+    }
+    if(car.userData.kit!==(friend.kit||0)){
+      car.userData.customize(paintOf(friend),friend.stripe,rims[friend.rim][1],friend.plate,friend.kit)
       return true
     }
     let geometry
@@ -168,7 +172,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       if(!peer?.previous||peer.remote.prototype||now-peer.lastReceived>=1700||peer.gap>=u.reach.value+205)continue
       const id=peer.friend.variant
       if(slot.ready===slot.cache[id]&&slot.ready)continue
-      if(prepareRider(slot,id)){
+      if(prepareRider(slot,id,peer.friend)){
         riderStream.prepared++
         prepared=true
         nextRider=(i+1)%riders.length
@@ -204,7 +208,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       if(changed||slot.finish!==friend){
         slot.finish=friend
         slot.model=slot.ready
-        slot.model.userData.customize(paintOf(friend),friend.stripe,rims[friend.rim][1],friend.plate)
+        slot.model.userData.customize(paintOf(friend),friend.stripe,rims[friend.rim][1],friend.plate,friend.kit)
       }
       const car=slot.model,p=peer.remote
       slot.rack.update(p,dt,changed,reduced,game.time)

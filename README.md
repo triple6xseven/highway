@@ -351,6 +351,10 @@ Third-party notices cover [nanomp3-core](public/nanomp3-license.txt), [Three.js]
 
 **Settings → Sound → Station name & icon on HUD** expands the station shortcut with its own artwork, name and playback state. It starts expanded on the desktop HUD and compact on touch screens. Tap it to pick music, or swipe to tune. The adjacent FM button mutes or resumes music.
 
+### Body kits
+
+Go to **Garage → Body** to fit an entire Street, Touring or Rush kit. Mix front splitters, skirts, overfenders and diffusers independently. All four slots include the stock part. Drag the car to turn it or use the two turn buttons. **Reset kit** only clears the body parts. Settings follow each car, including when you change cars from the lobby. Other drivers see the kit at full vehicle detail in LAN and Global. These changes are cosmetic.
+
 ### Phone feedback
 
 Open **Settings → Drive → Phone feedback** on a touch device. When the browser supports vibration, use **Test** to preview the motor and **Vibration** to switch it off or back on. The choice is saved on this device. Shifts, boost, kerbs, drift initiation, braking, loose ground, landings and collisions have different short pulses. A connected gamepad takes priority. The browser and OS can block or omit vibration. The phone control uses the standard Vibration API.

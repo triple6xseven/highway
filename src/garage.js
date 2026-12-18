@@ -1,3 +1,4 @@
+import {bodySlots,fitPart,partAt,kitValue} from './body-kit.js'
 import {collection} from './collection.js'
 import { builds } from './arcade.js'
 import {
@@ -66,17 +67,23 @@ const tuningFields={
     'Higher damping reduces bounce. Lower damping lets the suspension move more freely.']
 }
 
-function installPanels(saved,commit){
+function installPanels(saved,commit,preview){
   const shop=get('workshop'), footer=shop.querySelector('footer')
   const finish=[get('specs'),get('specNote'),...shop.querySelectorAll('.finishRow')]
   footer.insertAdjacentHTML('beforebegin',`
     <div id="garagePages" role="group" aria-label="Garage pages">
       <button id="garageFinish" aria-controls="finishPanel">Finish</button>
+      <button id="garageBody" aria-controls="bodyPanel">Body</button>
       <button id="garageSpecs" aria-controls="specPanel">Specs</button>
       <button id="garageTuning" aria-controls="tunePanel">Tuning</button>
     </div>
     <div id="carPanels">
       <div id="finishPanel"><div class="tuneTitle">Classic Free Roam · Factory setup</div></div>
+      <div id="bodyPanel" hidden>
+        <div id="bodyKits" role="group" aria-label="Full body kits"><button>Street</button><button>Touring</button><button>Rush</button></div>
+        <div id="bodyParts"></div>
+        <div class="turntable"><button aria-label="Turn car left">‹</button><span>Drag to rotate</span><button aria-label="Turn car right">›</button></div>
+      </div>
       <div id="specPanel" hidden>
         <div class="tuneTitle">Measured in Sport · Street setup</div>
         <div class="carFacts">
@@ -110,6 +117,39 @@ function installPanels(saved,commit){
   const presets=get('tunePresets')
   const tuning=()=>saved.tuning[saved.variant]
   let page=0, fact=-1
+  const packages=[85,170,255]
+  function equip(code,angle){
+    saved.tunes[saved.variant].kit=code
+    preview.turn=angle
+    commit()
+  }
+  const packagesUI=[...get('bodyKits').children]
+  packagesUI.forEach((b,i)=>b.onclick=()=>equip(packages[i],.69))
+  const partsUI=bodySlots.map(([label,...options],slot)=>{
+    const row=document.createElement('div')
+    row.setAttribute('role','group')
+    row.setAttribute('aria-label',label)
+    const title=document.createElement('span')
+    title.textContent=label
+    row.append(title)
+    get('bodyParts').append(row)
+    return options.map((name,i)=>{
+      const b=document.createElement('button')
+      b.textContent=name
+      b.setAttribute('aria-label',label+' · '+name)
+      b.onclick=()=>equip(fitPart(saved.tunes[saved.variant].kit,slot,i),[2.26,1.105,1.38,.22][slot])
+      row.append(b)
+      return b
+    })
+  })
+  get('bodyPanel').querySelectorAll('.turntable button').forEach((b,i)=>{
+    b.onclick=()=>{preview.turn+=(i?1:-1)*Math.PI/4}
+  })
+  function describeKit(){
+    const code=kitValue(saved.tunes[saved.variant].kit)
+    partsUI.forEach((row,index)=>row.forEach((b,i)=>b.setAttribute('aria-pressed',String(partAt(code,index)===i))))
+    packagesUI.forEach((b,i)=>b.setAttribute('aria-pressed',String(packages[i]===code)))
+  }
   function describeSetup(){
     const config=getSetup(saved.variant,tuning())
     const bench=streetBench[saved.variant]
@@ -147,16 +187,19 @@ function installPanels(saved,commit){
     get('tuneHint').textContent=info
   }
   function redraw(){
-    if(page===1)describeSetup()
-    if(page===2)describeTuning()
+    if(page===1)describeKit()
+    if(page===2)describeSetup()
+    if(page===3)describeTuning()
   }
   function open(index){
     page=index
+    preview.body=index===1
+    preview.turn=preview.body?.69:0
     pages.forEach((button,i)=>{
       button.setAttribute('aria-pressed',String(i===page))
       get(button.getAttribute('aria-controls')).hidden=i!==page
     })
-    reset.textContent=['Reset paint','Overview','Reset tune'][index]
+    reset.textContent=['Reset paint','Reset kit','Overview','Reset tune'][index]
     get('carPanels').scrollTop=0
     redraw()
   }
@@ -183,9 +226,15 @@ function installPanels(saved,commit){
   facts.forEach((button,i)=>button.onclick=()=>{fact=fact===i?-1:i;describeSetup()})
   pages.forEach((button,i)=>button.onclick=()=>open(i))
   reset.onclick=()=>{
-    if(page===2)apply(selectPreset(null,'street'))
-    else if(page===1){fact=-1;describeSetup()}
-    else {saved.tunes[saved.variant]={...stock(saved.variant),plate:saved.tunes[saved.variant].plate};commit()}
+    if(page===3)apply(selectPreset(null,'street'))
+    else if(page===2){fact=-1;describeSetup()}
+    else if(page===1)equip(0,.69)
+    else {
+      const tune=saved.tunes[saved.variant]
+      delete tune.coat
+      Object.assign(tune,stock(saved.variant))
+      commit()
+    }
   }
   open(0)
   return redraw
@@ -203,12 +252,13 @@ export function garage(saved,update,preview=update){
     result.stripe=item?.stripe===true
     if(validCoat(item?.coat))result.coat=item.coat
     result.plate=plateText(item?.plate)
+    result.kit=kitValue(item?.kit)
     return result
   })
   saved.tuning=models.map((_,i)=>validateTuning(saved.tuning?.[i])??selectPreset(null,'street'))
   const showCoat=paintPicker(saved,hex=>{
     const t=saved.tunes[saved.variant]
-    preview(saved.variant,hex,t.stripe,rims[t.rim][1],t.plate)
+    preview(saved.variant,hex,t.stripe,rims[t.rim][1],t.plate,t.kit)
   },refresh)
   const plate=get('licencePlate')
   function letter(){
@@ -221,7 +271,7 @@ export function garage(saved,update,preview=update){
       plate.value=value
       plate.setSelectionRange(pos,pos)
     }
-    update(saved.variant,paintOf(t),t.stripe,rims[t.rim][1],t.plate)
+    update(saved.variant,paintOf(t),t.stripe,rims[t.rim][1],t.plate,t.kit)
   }
   plate.oninput=e=>{if(!e.isComposing)letter()}
   plate.oncompositionend=letter
@@ -258,7 +308,8 @@ export function garage(saved,update,preview=update){
     catalog.showModal()
     choices[saved.variant].focus()
   }
-  const redraw=installPanels(saved,refresh)
+  const showroom={body:false,turn:0,angle:0}
+  const redraw=installPanels(saved,refresh,showroom)
   const tabs=[...get('specs').children]
   let selected=0
   function describe(){
@@ -294,7 +345,7 @@ export function garage(saved,update,preview=update){
     }
     showCoat(tune)
     plate.value=tune.plate||''
-    update(n,paintOf(tune),tune.stripe,rims[tune.rim][1],tune.plate)
+    update(n,paintOf(tune),tune.stripe,rims[tune.rim][1],tune.plate,tune.kit)
   }
   function swatches(id,key,colors){
     colors.forEach(([label,color],i)=>{
@@ -324,12 +375,22 @@ export function garage(saved,update,preview=update){
     refresh()
   }
   let drag
-  get('garage').addEventListener('pointerdown',e=>{
-    drag=e.target.closest('button,#workshop')?null:e.clientX
+  const room=get('garage')
+  room.addEventListener('pointerdown',e=>{
+    if(e.target.closest('button,#workshop')||drag)return
+    drag={id:e.pointerId,x:e.clientX,turn:showroom.turn}
+    room.setPointerCapture?.(e.pointerId)
   })
-  get('garage').addEventListener('pointerup',e=>{
-    if(drag!=null&&Math.abs(e.clientX-drag)>48)change(Math.sign(drag-e.clientX))
+  room.addEventListener('pointermove',e=>{
+    if(showroom.body&&drag?.id===e.pointerId)showroom.turn=drag.turn+(e.clientX-drag.x)*.012
+  })
+  room.addEventListener('pointerup',e=>{
+    if(drag?.id!==e.pointerId)return
+    if(!showroom.body&&Math.abs(e.clientX-drag.x)>48)change(Math.sign(drag.x-e.clientX))
     drag=null
   })
-  return {change,refresh}
+  const cancel=e=>{if(drag?.id===e.pointerId)drag=null}
+  room.addEventListener('pointercancel',cancel)
+  room.addEventListener('lostpointercapture',cancel)
+  return {change,refresh,showroom}
 }

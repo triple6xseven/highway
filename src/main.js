@@ -1890,7 +1890,7 @@ function animate(now){
   if(wheel.enabled||!wheelMeter.hidden)wheelReadout()
   const seated=!race.lookBack&&(saved.view==='cockpit'||saved.view==='bonnet')
   const glance=playing()&&!race.cinematic&&!meet.studio?input.look.tick(Math.min(.1,step),saved.smooth,race.player.v,seated):null
-  world.draw(race,menu,saved.view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard,meet.studio,rev.car,glance)
+  world.draw(race,menu,saved.view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard,meet.studio,rev.car,glance,workshop.showroom)
   if(timed)stats.gpu.end()
   if(playing()){
     const submitMs=performance.now()-submit

@@ -1,3 +1,4 @@
+import {tailoredBody,kitValue,partAt} from './body-kit.js'
 import {buildSpecial} from './coachworks.js'
 import {collection} from './collection.js'
 import {ocean} from './city/ocean.js'
@@ -269,6 +270,8 @@ function normal(a, b, c) {
     .cross(new THREE.Vector3().fromArray(c).sub(v)).normalize().toArray()
 }
 
+const samePoint=(a,b)=>a[0]===b[0]&&a[1]===b[1]&&a[2]===b[2]
+
 class Panels {
   positions = []
   normals = []
@@ -342,7 +345,13 @@ class Panels {
             this.normals.push(x/d,y/d,z/d)
           }else this.normals.push(...n)
         }
-        if(i)this.indices.push(start-2,start-1,start+1,start-2,start+1,start)
+        // A sweep ending at a hub or lamp centre only needs one
+        // triangle per step. Avoid uploading the collapsed half.
+        if(i){
+          const before=rows[i-1],row=rows[i]
+          if(!samePoint(before[j+1],row[j+1]))this.indices.push(start-2,start-1,start+1)
+          if(!samePoint(before[j],row[j]))this.indices.push(start-2,start+1,start)
+        }
       }
     }
   }
@@ -370,7 +379,7 @@ class Panels {
 }
 
 // The experimental city fleet shares the garage's finish and shadow shaders.
-export const vehicleParts={Panels,bodyMaterial,paint,trim,contact,black,carbon,steel,glass,silver,tire,red,lamp}
+export const vehicleParts={Panels,bodyMaterial,paint,alloy,trim,contact,black,carbon,steel,glass,silver,tire,red,lamp}
 
 // Half-width and shoulder height at each longitudinal station.
 const shoulder = [
@@ -1429,8 +1438,12 @@ function wheel(shape) {
   for(let i=0;i<5;i++){
     const a=tau*i/5
     const y=.037*Math.sin(a),z=.037*Math.cos(a)
-    p.box(carbon,.156,y,z,.007,.017,.017)
-    p.box(alloy(1.25,.5),.161,y,z,.006,.011,.011)
+    // Only the two nested faces are exposed on a flush wheel nut.
+    // Keep the depth step and bevel highlight without hidden box walls.
+    const inset=(mat,x,r)=>p.quad(mat,[x,y-r,z-r],[x,y+r,z-r],[x,y+r,z+r],[x,y-r,z+r],
+      [.95,-.31,0],[.95,.31,0])
+    inset(carbon,.1595,.0085)
+    inset(alloy(1.25,.5),.164,.0055)
   }
   p.box(trim(0xff8a30),.159,0,0,.008,.041,.041)
   return p.geometry()
@@ -1713,7 +1726,21 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
       plateLength.value=writeGlyphs(signs.value,value)
     }
     setPlate('')
-    car.userData.customize=(hex,stripes=false,rims=0xa6b6bf,plate='')=>{
+    car.userData.kit=0
+    car.userData.customize=(hex,stripes=false,rims=0xa6b6bf,plate='',kit=0)=>{
+      const code=kitValue(kit)
+      if(code!==car.userData.kit){
+        if(mesh.geometry!==geometry)mesh.geometry.dispose()
+        mesh.geometry=tailoredBody(geometry,code,shape,vehicleParts)
+        const stance=[0,.028,.067,.073][partAt(code,2)]
+        for(const rim of wheels){
+          const sign=Math.sign(rim.position.x)
+          rim.position.x=sign*((rim.position.z<0?.849:.87)+stance)
+        }
+        lastRack=undefined
+        car.userData.drive()
+        car.userData.kit=code
+      }
       setPlate(plate)
       paintColor.value.setHex(hex)
       rimColor.value.setHex(rims)
@@ -1775,6 +1802,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
       delete car.userData.release
       car.removeFromParent()
       material.dispose()
+      if(mesh.geometry!==geometry)mesh.geometry.dispose()
       tyres.dispose()
       glow.material.dispose()
       const left=users.get(shape)-1
