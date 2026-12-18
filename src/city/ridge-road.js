@@ -134,7 +134,32 @@ export function roadFloor(p,out){
   return out
 }
 
-export function railContact(game,road,hit){
+// Keep timed pass rails independent from the city building contact model.
+function hit(race,nx,nz,penetration,arm){
+  const p=race.player,d=p.dynamics
+  p.x=wrap(p.x+nx*penetration)
+  p.z=wrap(p.z+nz*penetration)
+  const speed=-p.mx*nx-p.mz*nz
+  if(speed<=0)return
+  const impulse=1.19*speed
+  // Preserve speed tangential to a wall, but lose a little in a glancing hit.
+  const retain=1-Math.min(.17,.007*speed)
+  p.mx=(p.mx+nx*impulse)*retain
+  p.mz=(p.mz+nz*impulse)*retain
+  d.yawRate=clamp(.65*d.yawRate+clamp(arm*impulse*.084,-1.7,1.7),-4,4)
+  if(speed>2.6&&p.invulnerable<=0){
+    p.impactSpeed=speed
+    p.hitArm=arm
+    p.hitSide=-Math.sign(nx*Math.cos(p.azimuth)+nz*Math.sin(p.azimuth))
+    p.impact=clamp(speed/17,.22,1)
+    p.invulnerable=.42
+    p.hits++
+    race.hits++
+    race.bump=p.s
+  }
+}
+
+export function railContact(game,road){
   const p=game.player
   const {fx,fz,side,width}=road
   const lateral=-fz*Math.sin(p.azimuth)-fx*Math.cos(p.azimuth)

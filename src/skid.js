@@ -308,6 +308,9 @@ export function makeSkid(scene,at,space=null){
       if(hit>impact+.075)burst(p,eco?12:26)
       else if(hit>.42 && elapsed-lastSpark>.041)burst(p,eco?2:4)
       if(hit>impact+.075 || elapsed-lastSpark>.041)lastSpark=elapsed
+    }else if(space&&p.scrape>0&&!reduced&&dt>0&&elapsed-lastSpark>.054){
+      burst(p,eco?1:3)
+      lastSpark=elapsed
     }
     impact=hit
     let hot=0

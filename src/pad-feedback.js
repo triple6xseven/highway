@@ -118,7 +118,7 @@ export class PadFeedback{
     const beat=.64+.36*Math.sin(now*.023)
     const drive=air?.04:.15
     const low=this.strong+drive*load*(1+rpm)+.46*nitro+.24*slide+.17*brake+.34*rough*beat
-    const high=this.weak+(.09*speed+.2*rpm*load)*(air?.22:beat)+.34*nitro+.44*slide*beat+.25*brake+.38*rough
+    const high=this.weak+(.09*speed+.2*rpm*load)*(air?.22:beat)+.34*nitro+.44*slide*beat+.25*brake+.38*rough+(car.scrape>0?.48*beat:0)
     if(Math.max(low,high)<.023)return
     const gain=this.ps4?1.42:1.04
     this.send(now,unit(low*gain)*strength,unit(high*gain)*strength)

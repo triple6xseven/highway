@@ -11,11 +11,11 @@ import {chooseDrive} from '../physics/session.js'
 import {stepVehicle} from '../physics/vehicle.js'
 import {gravity,touchdown,liftOff,airborneRotation} from '../physics/suspension.js'
 import {clamp,wrap,angle,elevation,ramps,rampGrade,rampLevel,mapDistrict,street,eventById} from './atlas.js'
+import {walls} from './walls.js'
 import {insideSolid,solidsAt} from './blocks.js'
 
 const still={}
 const follow=(a,b,hz,dt)=>a+(b-a)*(1-Math.exp(-dt*hz))
-const probes=[-1.23,1.23,0]
 
 // All ramps are solid lengthwise from the painted entry to the very last
 // metre. A wheel may also land on a roof from either side. Use the higher
@@ -52,66 +52,6 @@ export function floorAt(x,z,altitude,out={}){
   }
   parkingFloor(x,z,altitude,out)
   return out
-}
-
-function hit(race,nx,nz,penetration,arm,otherZ=0){
-  const p=race.player,d=p.dynamics
-  p.x=wrap(p.x+nx*penetration)
-  p.z=wrap(p.z+nz*penetration)
-  const speed=-p.mx*nx-(p.mz-otherZ)*nz
-  if(speed<=0)return
-  const impulse=1.19*speed
-  // Preserve speed tangential to a wall, but lose a little in a glancing hit.
-  const retain=1-Math.min(.17,.007*speed)
-  p.mx=(p.mx+nx*impulse)*retain
-  p.mz=(p.mz+nz*impulse)*retain
-  d.yawRate=clamp(.65*d.yawRate+clamp(arm*impulse*.084,-1.7,1.7),-4,4)
-  if(speed>2.6&&p.invulnerable<=0){
-    p.impactSpeed=speed
-    p.hitArm=arm
-    p.hitSide=-Math.sign(nx*Math.cos(p.azimuth)+nz*Math.sin(p.azimuth))
-    p.impact=clamp(speed/17,.22,1)
-    p.invulnerable=.42
-    p.hits++
-    race.hits++
-    race.bump=p.s
-  }
-}
-
-// Three longitudinal body samples allow rotating and scraping along a
-// wall without changing a parked heading or snapping back to a road axis.
-function walls(race,previousY){
-  const p=race.player
-  const fx=Math.sin(p.azimuth),fz=-Math.cos(p.azimuth)
-  for(const b of solidsAt(p.x,p.z)){
-    // The front bumper crosses the seam before the axle reaches the deck.
-    if(b.kind==='deck'&&p.altitude>=b.top-.55)continue
-    const hw=b.w*.5,hd=b.d*.5
-    if(Math.abs(wrap(p.x-b.x))>hw+2.25||Math.abs(wrap(p.z-b.z))>hd+2.25||
-      p.altitude>=b.top-.035||p.altitude+1.35<=b.y)continue
-    if(previousY+1.35<=b.y&&p.airV>0){
-      p.altitude=b.y-1.36
-      p.airV=-p.airV*.32
-      p.pitchRate-=.36
-      continue
-    }
-    for(const f of probes){
-      const x=wrap(p.x+f*fx-b.x),z=wrap(p.z+f*fz-b.z)
-      const dx=x-clamp(x,-hw,hw),dz=z-clamp(z,-hd,hd)
-      const r2=dx*dx+dz*dz
-      if(r2>=.8836)continue
-      let nx,nz,gap
-      if(r2>1e-10){
-        const len=Math.sqrt(r2)
-        nx=dx/len;nz=dz/len;gap=.94-len
-      }else if(hw-Math.abs(x)<hd-Math.abs(z)){
-        nx=Math.sign(x)||1;nz=0;gap=hw-Math.abs(x)+.94
-      }else{
-        nx=0;nz=Math.sign(z)||1;gap=hd-Math.abs(z)+.94
-      }
-      hit(race,nx,nz,gap+.001,f*(fx*nz-fz*nx))
-    }
-  }
 }
 
 function pedals(p,surface,command,dt,out){
@@ -243,7 +183,7 @@ function flight(game,dt,prior,next){
   }
   p.strut=p.dynamics.deflection
   p.strutRate=p.dynamics.heaveRate
-  if(p.ridge)railContact(game,next,hit)
+  if(p.ridge)railContact(game,next)
   else walls(game,oldY)
   p.airY=Math.max(0,p.altitude-next.y)
   p.v=Math.hypot(p.mx,p.mz)
@@ -308,7 +248,7 @@ export class City {
       backTimer:0,reverse:false,roll:0,rollRate:0,pitchRate:0,pitch:0,steer:0,handbrake:0,gear:1,shift:0,rpm:900,
       airY:0,airV:0,downforce:0,airPitch:0,grade:0,bank:0,airborne:false,flight:0,landings:p.landings||0,landAt:-12,
       strut:0,strutRate:0,kerbLift:0,roadPulse:0,roadKick:0,roadSide:0,roadSound:false,hitTime:0,impact:0,hits:this.hits,passes:0,closePasses:0,invulnerable:0,
-      impactSpeed:0,launch:'',launchAt:p.s,nitro:0,flightLength:0})
+      impactSpeed:0,scrape:0,launch:'',launchAt:p.s,nitro:0,flightLength:0})
     for(const key in p.dynamics)p.dynamics[key]=0
     this.bump=-1
     this.lastStop=ridgeOf(p)?.id??id
@@ -341,6 +281,7 @@ export class City {
     stepWeather(this)
     p.invulnerable=Math.max(0,p.invulnerable-dt)
     p.impact=Math.max(0,p.impact-2.6*dt)
+    p.scrape=Math.max(0,p.scrape-dt)
     // The local wheel patch lift rides above the centreline elevation.
     p.altitude-=p.kerbLift
     p.kerbLift=0

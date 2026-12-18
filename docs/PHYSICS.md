@@ -63,3 +63,9 @@ Body travel uses a damped spring with an angular frequency of 1.22 times the pro
 Chertogi Goroda samples curvature in the velocity direction over a 4.5–9 m span. A convex road can release a car when its vertical acceleration exceeds available support. A speed-dependent wing moderates flight on rolling streets. Skyglass, Lift and Roofline retain their own take-off geometry. On Highway the modern tyres release over softer crests than Classic. Midnight Touge revision 3 adds five smooth rises shared by collisions, graphics, multiplayer and verified runs.
 
 Prior Sport and Pro checkpoints retain their original solver and score key. Classic uses its original handling. New records and verified Touge ghosts use the current revision. Old city board values stay in storage and discovered stops carry across.
+
+### City masonry
+
+The city tests two street axes and two car axes against nearby building slabs. The shared body has a 2.38 m half-length, 1.14 m half-width and a rounded bumper allowance. It covers the mirror tips and splitters measured on the exterior models. Narrow supports limit the pressure centre. The normal impulse uses the velocity at contact and the mass and yaw inertia of the selected car. Tangential work is limited to 17 percent of the normal impulse. A light scrape can spark and buzz without repeatedly firing the crash event. A clipped chase camera retracts along the line of sight and returns on a damped spring.
+
+Connected pass rails retain their previous response. Standalone Downhill uses its existing road-coordinate rail and vehicle solver. All 16 Cycle reference times and their drift scores reproduced exactly after the city contact change.

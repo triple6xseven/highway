@@ -21,7 +21,7 @@ import {makeGround} from './paving.js'
 import {makePalms} from './nightlife.js'
 import {Geometry,makeBlocks,facadeMaterial} from './blocks-view.js'
 import {angle,clamp,elevation,smooth,wrap} from './atlas.js'
-import {insideSolid} from './blocks.js'
+import {boomLength} from './walls.js'
 import {makeSkid} from '../skid.js'
 import {makeEffects} from '../effects.js'
 import {makeCar,trimCars} from '../cars.js'
@@ -206,7 +206,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   }
   const frustum=new T.Frustum(),matrix=new T.Matrix4(),target=new T.Vector3()
   const mount=new DriveCamera()
-  let push=0,drive=0,roadRush=0,yaw=0,base=0,last=null,warp=-1,previousView=''
+  let push=0,drive=0,roadRush=0,boom=9,yaw=0,base=0,last=null,warp=-1,previousView=''
   function render(g,hero,view,w,h,quality,dt,flow,reduced,emerald,eco,shake,look){
     const p=g.player
     const reset=g!==last||g.warps!==warp||view!==previousView
@@ -265,16 +265,27 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       let length=(close?(portrait?6.2:5.2):portrait?7.53:6.14)+comfort*(.16*push-.32*drive)
       const height=(portrait?2.78:2.32)-comfort*(.28*drive+.09*push+.15*roadRush)+Math.sin(tilt)*length
       length*=Math.cos(tilt)
-      for(let d=1.5;d<=length;d+=.42){
-        if(!p.ridge&&insideSolid(p.x-d*sn,base+1+(height-1)*d/length,p.z+d*cs,.24)){
-          length=Math.max(1.3,d-.52)
-          break
-        }
-      }
-      const x=p.x-length*sn,z=p.z+length*cs
       const grade=p.grade*Math.cos(turn)*(g.lookBack?-1:1)
-      camera.position.set(x,Math.max(p.ridge?base-2:elevation(x,z)+.71,base+height-grade*length),z)
-      target.set(p.x+5*sn,base+.91+5*(grade-Math.sin(tilt)),p.z-5*cs)
+      const want=length
+      let reach=length
+      if(!p.ridge){
+        reach=boomLength(p,sn,cs,base+1.12,height-grade*length-1.12,length)
+      }else if(p.climb<98){
+        const {fx,fz,side,width}=g.ground
+        const lateral=fz*sn+fx*cs
+        if(Math.abs(lateral)>.001)reach=Math.min(length,Math.max(.25,(width-.39-Math.sign(lateral)*side)/Math.abs(lateral)))
+      }
+      // Pull in before the lens clips, then ease out past the corner.
+      // Rise above the rear glass on short booms instead of entering it.
+      boom=reset?reach:Math.min(reach,T.MathUtils.damp(boom,reach,5.6,dt))
+      length=boom
+      const squeezed=1-smooth(1.35,Math.min(want,5.15),length)
+      const rise=Math.max(height,2.4*squeezed)+squeezed*.93-grade*length
+      if(squeezed>0&&!p.ridge)length=boom=Math.min(boom,boomLength(p,sn,cs,base+1.12,rise-1.12,length))
+      const x=p.x-length*sn,z=p.z+length*cs
+      camera.position.set(x,Math.max(p.ridge?base-2:elevation(x,z)+.71,base+rise),z)
+      const ahead=5-3.85*squeezed
+      target.set(p.x+ahead*sn,base+.91+ahead*(grade-Math.sin(tilt)),p.z-ahead*cs)
       // Raise the gaze on the long castle approach. The road and bonnet
       // stay aligned while the upper gallery enters the top of the frame.
       const court=Math.abs(wrap(p.x-480))
