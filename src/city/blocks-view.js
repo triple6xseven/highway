@@ -402,9 +402,9 @@ function jump(m,r){
   }
   m.box(r.x,r.base,r.z,r.w,r.h,.14,0x152151)
 }
-export function facadeMaterial(u){
-  u.passes={value:null}
-  return new T.ShaderMaterial({uniforms:u,side:T.DoubleSide,
+export function facadeMaterial(u,opaque=false){
+  u.passes??={value:null}
+  return new T.ShaderMaterial({uniforms:u,side:T.DoubleSide,defines:opaque?{INSIDE_FACADE:1}:{},
     vertexShader:`attribute vec4 tint;
       varying vec3 v,paint;
       varying vec2 streetUV,tile;
@@ -429,7 +429,7 @@ export function facadeMaterial(u){
 // The city generator emits one tile at a time. Reuse typed scratch space
 // instead of growing two JS number arrays for each tile. Only the used
 // prefixes are copied into persistent geometry, in the original formats.
-class TileWriter extends Geometry {
+export class TileWriter extends Geometry {
   p=new Float32Array(12288)
   c=new Uint8Array(16384)
   count=0
@@ -457,10 +457,8 @@ class TileWriter extends Geometry {
     return g
   }
 }
-export function* makeBlocks(scene,u,brush,mat){
+export function* makeBlocks(scene,u,brush,mat,inner){
   const horizon=distantCity(scene,u)
-  const inner=new T.ShaderMaterial({uniforms:u,side:T.DoubleSide,defines:{INSIDE_FACADE:1},
-    vertexShader:mat.vertexShader,fragmentShader:mat.fragmentShader})
   const light=lights(scene,u)
   yield
   u.adverts={value:lightbox()}

@@ -58,7 +58,8 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   yield
   const keep=yield* makeKeep(scene,u,brush)
   yield
-  const blocks=yield* makeBlocks(scene,u,brush,facade)
+  const inner=facadeMaterial(u,true)
+  const blocks=yield* makeBlocks(scene,u,brush,facade,inner)
   yield
   const palms=yield* makePalms(scene,u,islands.getObjectByName('Palm').geometry,brush)
   yield
@@ -81,7 +82,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   town.add(...scene.children)
   town.matrixAutoUpdate=town.matrixWorldAutoUpdate=false
   scene.add(town)
-  const ridge=makeRidge(scene,u,facade)
+  const ridge=makeRidge(scene,u,facade,inner)
   const skid=makeSkid(scene,null,space),jets=makeEffects(scene)
   const hangar=hangarView(scene,u)
   const riders=Array.from({length:3},()=>({rack:new SteeringPose(),cache:[]}))

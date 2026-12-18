@@ -5,7 +5,7 @@ import {Box3} from 'three'
 // original order. Only the invisible prefix and suffix can be skipped.
 const stride=64*3
 const box=new Box3()
-export function indexWindow(geometry){
+export function indexWindow(geometry,transform=null){
   const pos=geometry.attributes.position.array,indices=geometry.index.array
   const count=Math.min(indices.length,geometry.drawRange.count)
   const bounds=new Float32Array(6*Math.ceil(count/stride))
@@ -21,8 +21,11 @@ export function indexWindow(geometry){
       if(y>y1)y1=y
       if(z>z1)z1=z
     }
-    bounds[k]=x0;bounds[k+1]=y0;bounds[k+2]=z0
-    bounds[k+3]=x1;bounds[k+4]=y1;bounds[k+5]=z1
+    box.min.set(x0,y0,z0)
+    box.max.set(x1,y1,z1)
+    if(transform)box.applyMatrix4(transform)
+    box.min.toArray(bounds,k)
+    box.max.toArray(bounds,k+3)
   }
   return {bounds,count}
 }

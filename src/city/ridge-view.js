@@ -7,7 +7,8 @@ import {roadData,sampleRoad,mouthHeight} from './ridge-road.js'
 import {paintMouth,deck} from './ridge-art.js'
 import {size,smooth} from './atlas.js'
 import {makeReturnLens} from './return-lens.js'
-import {Geometry} from './blocks-view.js'
+import {TileWriter} from './blocks-view.js'
+import {indexWindow,drawWindow} from '../draw-window.js'
 
 function tint(c,rgb){
   c.set((rgb>>16)/255,(rgb>>8&255)/255,(rgb&255)/255)
@@ -57,14 +58,14 @@ function vapour(scene,u){
 // the whole background across a city wrap, never the driver's local frame.
 const qStart=(p,g)=>(p.x-g.x)*g.dir>1
 
-export function makeRidge(scene,u,facade){
+export function makeRidge(scene,u,facade,inner){
   const root=new T.Group()
   scene.add(root)
   const effect=vapour(scene,u),lens=makeReturnLens(scene)
   const anchor={},q={}
-  let draw,gate,framesAway=0
+  let draw,gate,writer,framesAway=0
   function section(s,t){
-    const path=roadData(gate),m=new Geometry()
+    const path=roadData(gate),m=writer??=new TileWriter()
     if(t===downhill.length)paintMouth(m,gate,true)
     deck(m,gate,crest-t,s?crest-s:end)
     const deckMesh=new T.Mesh(m.finish(),facade)
@@ -73,7 +74,21 @@ export function makeRidge(scene,u,facade){
     deckMesh.position.set(-path.X*sign,-path.Y,-path.Z*sign)
     deckMesh.matrixAutoUpdate=false
     deckMesh.updateMatrix()
+    // Lane paint stays in city coordinates. Transform bounds only once
+    // into the same local frame as the rest of the folded valley.
+    const geo=deckMesh.geometry
+    geo.computeBoundingSphere()
+    deckMesh.userData.window=indexWindow(geo,deckMesh.matrix)
+    deckMesh.userData.sphere=geo.boundingSphere.clone().applyMatrix4(deckMesh.matrix)
     return deckMesh
+  }
+  function showDeck(mesh,offset,frustum,eye,range){
+    const {window,sphere}=mesh.userData
+    mesh.visible=drawWindow(mesh.geometry,window,offset,frustum,eye,range)
+    if(!mesh.visible)return
+    const margin=range*.88*.76-sphere.radius-.05
+    mesh.material=margin>0&&eye.distanceToSquared(sphere.center)<margin*margin?inner:facade
+    mesh.renderOrder=mesh.material===inner?0:1
   }
   function render(game,camera,visibility,reduced){
     const p=game.player
@@ -84,13 +99,13 @@ export function makeRidge(scene,u,facade){
     if(!gate){
       // A quick U-turn reuses the loaded view. Once clear, release one
       // mountain section per frame instead of deleting the whole valley.
-      if(draw&&framesAway>=72&&framesAway<96&&!draw.trim())framesAway=96
+      if(draw&&framesAway>=72&&framesAway<96&&!render.trim())framesAway=96
       if(framesAway<96)framesAway++
       return false
     }
     framesAway=0
     selectPass(gate.index)
-    draw??=makeTouge(root,u,section)
+    draw??=makeTouge(root,u,{section,showDeck})
     if(!root.visible){
       draw.prepare(p.climb<20&&qStart(p,gate))
       return false
@@ -115,7 +130,11 @@ export function makeRidge(scene,u,facade){
     draw(camera,downhill,crest-p.climb,anchor)
     return true
   }
-  render.trim=()=>draw?.trim()
-  render.release=()=>draw?.release()
+  render.trim=()=>{
+    if(draw?.trim())return true
+    writer=null
+    return false
+  }
+  render.release=()=>{writer=null;draw?.release()}
   return render
 }

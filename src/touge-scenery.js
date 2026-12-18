@@ -551,7 +551,7 @@ export function makeTouge(scene,u,extension=null){
       scratch={coords:new Triples(Float32Array),tones:new Triples(Float32Array),faces:new Triples(Uint16Array),centres:samples}
     }
     const chunk=chunks[index]=bake(index,solid,halo,scratch,!!extension)
-    if(extension)chunk.add(extension(index*span,index*span+span))
+    if(extension)chunk.add(extension.section(index*span,index*span+span))
     chunk.visible=false
     valley.add(chunk)
     stream.resident++
@@ -620,6 +620,7 @@ export function makeTouge(scene,u,extension=null){
         const margin=.72*range-sphere.radius-.1
         body.material=margin>0&&delta.distanceToSquared(sphere.center)<margin*margin?near:solid
         body.visible=drawWindow(body.geometry,chunk.userData.window,chunk.position,frustum,eye,range)
+        if(extension)extension.showDeck(chunk.children[2],chunk.position,frustum,eye,range)
       }
     }
     if(warm!==-1)build(warm)
