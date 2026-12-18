@@ -136,7 +136,7 @@ const markup=`
   <footer><button id="abortLink">Back</button><button id="qrInstead">Hotspot QR</button></footer>
 </div>`
 
-export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOffline,onPhysics,activeRace,exit,finish,teamFinish,passFinish,arrived,horn,pause,unlock,available,notify,ghost,friends,networkChanged=()=>{},paired=()=>{}}){
+export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOffline,onPhysics,activeRace,exit,finish,teamFinish,passFinish,arrived,horn,pause,unlock,available,notify,ghost,friends,warmCity=()=>true,networkChanged=()=>{},paired=()=>{}}){
   document.documentElement.style.setProperty('--portrait','url("'+new URL('./zxc.webp',document.baseURI).href+'")')
   const room=document.createElement('section')
   room.id='room'
@@ -698,11 +698,35 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     clearTimeout(alarm)
     draw()
   }
+  let trackReady=false
+  function launchPrepared(id){
+    if(!host||pending!==id||!ready||!trackReady||!crew.ack.size)return
+    if(peer?.multi&&!peer.seats.every(s=>crew.ack.has(s)))return
+    const at=performance.now()+(rules.length===-5?0:3000)
+    if(inside&&available()&&spread({type:'start',id,at}))startMatch(id,at)
+    else standDown()
+  }
   function waitForPeer(id){
     pending=id
+    trackReady=false
     clearTimeout(alarm)
-    alarm=setTimeout(standDown,5500)
+    alarm=setTimeout(standDown,rules.length===-5?20000:5500)
     draw()
+    // Both sides stream the city while still in the lobby. In particular,
+    // a fast guest must never start driving while a cold host compiles it.
+    function prepare(){
+      if(id!==pending||!ready||match)return
+      if(!inside||!available()){standDown();return}
+      if(rules.length===-5&&!warmCity(6)){
+        status('Preparing streets…')
+        requestAnimationFrame(prepare)
+        return
+      }
+      trackReady=true
+      if(host)launchPrepared(id)
+      else if(!send({type:'ack',id}))standDown()
+    }
+    prepare()
   }
   function receive(m,from=host?1:0){
     lastRx=performance.now()
@@ -821,13 +845,9 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
         return
       }
       waitForPeer(m.id)
-      send({type:'ack',id:m.id})
     }else if(m.type==='ack'&&host&&ready&&m.id===pending&&pending!==null){
       crew.ack.add(from)
-      if(peer?.multi&&!peer.seats.every(s=>crew.ack.has(s)))return
-      const at=performance.now()+(rules.length===-5?0:3000)
-      if(inside&&available()&&spread({type:'start',id:m.id,at}))startMatch(m.id,at)
-      else standDown()
+      launchPrepared(m.id)
     }else if(m.type==='start'&&!host&&!match&&Number.isInteger(m.id)&&Number.isFinite(m.at)){
       if(!ready||m.id!==pending||!inside||!available()){
         send({type:'lobby',id:m.id})
@@ -1341,7 +1361,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       const capacity=freeHandling(rules.length)?4:2
       return {self:me(),totals:records.totals(),host,seat,capacity,members,online:!!peer,network:network(),
         canInvite:!peer||host&&method==='lan'&&members.length+1<capacity&&!open&&pending===null,
-        busy:pending!==null||!!peer&&!friend&&!host}
+        preparing:pending!==null&&rules.length===-5&&!trackReady,busy:pending!==null||!!peer&&!friend&&!host}
     },
     rename(value){
       nick.value=profile({nick:value}).nick

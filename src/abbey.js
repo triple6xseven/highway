@@ -246,7 +246,14 @@ const fragment=`
 `
 
 // City landmarks use the same stonework, tracery and lighting as Moonfall.
-export const abbeyKit={sculpture,basilica,belfry,choir,vertex,fragment,rock,slate,brass,light,lancet,rose}
+// These sculptures are immutable. fadeBatch gives every instance group
+// its own visibility attribute while keeping the large vertex arrays shared.
+function sharedStone(build){
+  let geometry
+  return ()=>geometry??=build()
+}
+export const abbeyKit={sculpture,basilica:sharedStone(basilica),belfry:sharedStone(belfry),choir:sharedStone(choir),
+  vertex,fragment,rock,slate,brass,light,lancet,rose}
 
 export function makeAbbey(scene,u,at){
   const uniforms={...u,strength:{value:0},range:{value:249}}
@@ -260,7 +267,7 @@ export function makeAbbey(scene,u,at){
     scene.add(mesh)
     return mesh
   }
-  const nave=batch(basilica(),22),tower=batch(belfry(),52),arch=batch(choir(),4)
+  const nave=batch(abbeyKit.basilica(),22),tower=batch(abbeyKit.belfry(),52),arch=batch(abbeyKit.choir(),4)
   const matrix=new T.Object3D()
   let far=0,lift=0
   function place(mesh,d,x,h,w,yaw,roll=0){

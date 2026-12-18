@@ -78,10 +78,11 @@ const fragment=environment+`
 `
 const pigments=[0xff5eaf,0x68d3ff,0xd95189,0x52d5de,0xff8f72,0x976fef,0xf09f47,0xff536c,0x886395]
 
-export function makeStreetProps(scene,u,brush){
+export function* makeStreetProps(scene,u,brush){
   const mat=new T.ShaderMaterial({uniforms:u,vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide})
   const instances={}
   for(const name of [...streetKinds,'farLamp']){
+    yield
     const geometry=streetModel(name)
     const capacity=name==='lamp'||name==='farLamp'||name==='pot'?130:70
     const mesh=new T.InstancedMesh(geometry,mat,capacity)
@@ -99,21 +100,27 @@ export function makeStreetProps(scene,u,brush){
   // Reject whole streets behind the camera. Include the maximum fragment
   // sphere and store offsets relative to the cell for toroidal crossings.
   const bounds=new T.Box3()
-  const streets=districts.map((items,i)=>{
-    const box=new T.Box3(),c=chunks[i],v=new T.Vector3()
+  const streets=[],v=new T.Vector3()
+  for(let i=0;i<districts.length;i++){
+    if(i%36===0)yield
+    const box=new T.Box3(),c=chunks[i],items=districts[i]
     for(const o of items)box.expandByPoint(v.set(wrap(o.x-c.x),o.y+o.h*.5,wrap(o.z-c.z)))
-    return box.expandByScalar(16)
-  })
+    streets.push(box.expandByScalar(16))
+  }
   const nearby=nearbyCells(block)
   const batches=Object.values(instances)
   const matrix=new T.Matrix4(),sphere=new T.Sphere(new T.Vector3(),4)
   const bulbs=lights(scene,u),bulbIndex=new Map()
   const palette=new Float32Array(sites.length*3)
+  let cursor=0
   for(const o of sites){
+    if(++cursor%128===0)yield
     const {x,y,z,id,kind}=o
     if(!instances[kind])continue
     const paint=pigments[(o.zone+(hash(o.seed+345)>.65?2:0))%pigments.length]
-    palette.set([(paint>>16)/255,(paint>>8&255)/255,(paint&255)/255],id*3)
+    palette[id*3]=(paint>>16)/255
+    palette[id*3+1]=(paint>>8&255)/255
+    palette[id*3+2]=(paint&255)/255
     brush(x,z,1.8,1.55,0,.61)
     if(kind==='phone'||kind==='shelter'||kind==='fountain'){
       brush(x,z,kind==='fountain'?6:3,4,kind==='phone'?1:2,.62)
@@ -165,6 +172,8 @@ export function makeStreetProps(scene,u,brush){
       batch.mesh.count=0
       batch.first=batch.capacity
       batch.last=-1
+      batch.eventStart=batch.capacity
+      batch.eventEnd=-1
     }
     for(const i of nearby(p,block*.5+range*1.33)){
       const c=chunks[i]
@@ -219,17 +228,23 @@ export function makeStreetProps(scene,u,brush){
           mesh.setMatrixAt(n,matrix)
           mesh.instanceColor.setXYZ(n,palette[id*3],palette[id*3+1],palette[id*3+2])
         }
-        state.setXYZW(n,broken?age:-1,event?.vx||0,event?.vz||0,opacity)
+        const eventTime=broken?Math.fround(age):-1
+        const vx=Math.fround(event?.vx||0),vz=Math.fround(event?.vz||0),alpha=Math.fround(opacity)
+        if(state.getX(n)!==eventTime||state.getY(n)!==vx||state.getZ(n)!==vz||state.getW(n)!==alpha){
+          state.setXYZW(n,eventTime,vx,vz,alpha)
+          batch.eventStart=Math.min(batch.eventStart,n)
+          batch.eventEnd=n
+        }
       }
     }
-    for(const {mesh,state,first,last} of batches){
+    for(const {mesh,state,first,last,eventStart,eventEnd} of batches){
       mesh.visible=mesh.count>0
       if(!mesh.count)continue
       if(last>=first){
         upload(mesh.instanceMatrix,first,last)
         upload(mesh.instanceColor,first,last)
       }
-      upload(state,0,mesh.count-1)
+      if(eventEnd>=eventStart)upload(state,eventStart,eventEnd)
     }
   }
 }

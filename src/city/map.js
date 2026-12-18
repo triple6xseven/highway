@@ -482,7 +482,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
         text(row.lastChild,d.away?'Paused':metres(d.gap))
       }
       lastCrew=visible
-      crew.hidden=!visible
+      if(crew.hidden!==!visible)crew.hidden=!visible
     }
     if(!active.enabled){hint.hidden=result.hidden=true;return}
     const sprint=g.daily

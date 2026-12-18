@@ -401,8 +401,11 @@ class TileWriter extends Geometry {
 export function* makeBlocks(scene,u,brush,mat){
   const horizon=distantCity(scene,u)
   const light=lights(scene,u)
+  yield
   u.adverts={value:lightbox()}
+  yield
   u.stores={value:shopSheet()}
+  yield
   const indices=new Map()
   const list=[]
   const mesh=new TileWriter()

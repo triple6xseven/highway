@@ -115,7 +115,7 @@ export function lights(scene,u){
 
 // Reuse the original Blender palm crowns. Fill the pool with the nearest
 // visible trees after filtering against the camera frustum.
-export function makePalms(scene,u,geometry,brush){
+export function* makePalms(scene,u,geometry,brush){
   const material=new T.ShaderMaterial({uniforms:u,side:T.DoubleSide,vertexColors:true,
     vertexShader:`
       varying vec3 hue,v;
@@ -144,14 +144,16 @@ export function makePalms(scene,u,geometry,brush){
   const matrix=new T.Matrix4(),axis=new T.Vector3(),tilt=new T.Matrix4()
   const scale=new T.Vector3(),sphere=new T.Sphere(new T.Vector3(),16)
   const nearest=(a,b)=>a.range-b.range
-  function batch(geo,sites,cap,base){
+  function* batch(geo,sites,cap,base){
     const trees=new T.InstancedMesh(geo,material,cap)
     trees.instanceMatrix.setUsage(T.DynamicDrawUsage)
     trees.frustumCulled=false
     scene.add(trees)
     const visible=[]
     const tiles=new Map()
+    let cursor=0
     for(const tree of sites){
+      if(++cursor%128===0)yield
       brush(tree.x+1,tree.z+2,tree.scale*3.3,tree.scale*4.2,0,.8)
       const x=Math.floor(tree.x/120)*120+60,z=Math.floor(tree.z/120)*120+60
       const key=x*2048+z
@@ -204,6 +206,10 @@ export function makePalms(scene,u,geometry,brush){
       trees.instanceMatrix.needsUpdate=true
     }
   }
-  const palms=batch(geometry,forest.palm,48,.12),pines=batch(fir,forest.pine,210,.8)
-  return (...args)=>{palms(...args);pines(...args)}
+  const palms=yield* batch(geometry,forest.palm,48,.12)
+  const pines=yield* batch(fir,forest.pine,210,.8)
+  return (g,frustum,eco,reduced)=>{
+    palms(g,frustum,eco,reduced)
+    pines(g,frustum,eco,reduced)
+  }
 }

@@ -43,16 +43,17 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   scene.updateMatrixWorld(true)
   scene.matrixWorldAutoUpdate=false
   yield
-  const brush=bakeStreetLight(u)
+  const brush=yield* bakeStreetLight(u)
   yield
-  u.tideMap.value=tideField()
+  u.tideMap.value=yield* tideField()
   yield
-  const keep=makeKeep(scene,u,brush)
+  const keep=yield* makeKeep(scene,u,brush)
+  yield
   const blocks=yield* makeBlocks(scene,u,brush,facade),jets=makeEffects(scene)
   yield
-  const palms=makePalms(scene,u,islands.getObjectByName('Palm').geometry,brush)
+  const palms=yield* makePalms(scene,u,islands.getObjectByName('Palm').geometry,brush)
   yield
-  const props=makeStreetProps(scene,u,brush)
+  const props=yield* makeStreetProps(scene,u,brush)
   yield
   const tide=makeTide(scene,u,islands,brush)
   yield

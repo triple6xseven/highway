@@ -178,8 +178,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   scene.add(...cars,...bots)
   const cabin=makeCabin(rim),classicCabin=createCockpit(dash,rim)
   function overlay(p,angle,theme,quiet,look){
-    dash.hidden=theme==='3d'
-    if(dash.hidden)return
+    if(theme==='3d')return
     classicCabin.resize(w,h,Math.min(devicePixelRatio,1.65),quality)
     classicCabin.draw(angle,p.v*3.6,p.rpm,p.gear,quiet?0:p.roll,quiet?0:p.pitch,theme==='emerald',p,look)
   }
@@ -329,7 +328,8 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   let startAngle=0,startFov=0,startX=.5,startHorizon=0,startSun=0,launch=false
   function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null,preview=null,look=null){
     if(rim)rim.visible=false
-    dash.hidden=true
+    const noDash=menu||view!=='cockpit'||emerald==='3d'||!!studio||!!lookBack||!!race.cinematic&&rearFacing(race)
+    if(dash.hidden!==noDash)dash.hidden=noDash
     visibility.update(dt,plan.eco?'eco':quality,budget.level)
     if(race.city&&!menu){
       if(lastView!=='city')touge?.release()

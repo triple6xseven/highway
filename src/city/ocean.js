@@ -4,12 +4,13 @@ import {hash} from './atlas.js'
 // One small, periodic field. Distances to two wave fronts give a thin
 // caustic ridge and a broad glow. Project it in the same world coordinates
 // on the buildings, car paint, vegetation and road.
-export function tideField(){
+export function* tideField(){
   const n=192,m=8
   const pixels=new Uint8Array(n*n*4)
   const centers=[]
   for(let i=0;i<m*m;i++)centers.push([.06+.88*hash(i*79+1),.06+.88*hash(i*29+95)])
   for(let z=0;z<n;z++){
+    if(z%12===0)yield
     const b=z*m/n
     for(let x=0;x<n;x++){
       const a=x*m/n

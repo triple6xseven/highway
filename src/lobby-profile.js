@@ -73,7 +73,7 @@ export function installLobby(room,friends,enter,phase,saved){
   function draw(){
     if(!dialog.open)return
     if(!get('lanRequest').hidden||!get('extraJoin').hidden){dialog.close();return}
-    const {self,totals,host,seat,capacity,members,online,network,canInvite,busy}=room.profile
+    const {self,totals,host,seat,capacity,members,online,network,canInvite,busy,preparing}=room.profile
     const paired=members.length>0,home=phase()==='menu'
     const scope=home&&saved.quickMode==='solo'?'Solo':network
     get('partyScope').textContent=scope+' · '+(paired?(host?'Host':'Guest'):online?host?'Room open':'Joining':'Ready')
@@ -97,7 +97,7 @@ export function installLobby(room,friends,enter,phase,saved){
     }
     for(const button of get('profileFriends').querySelectorAll('[data-invite]'))button.hidden=!canInvite
     get('lobbyStatus').textContent=!navigator.onLine?'Offline · Saved friends are available here.':
-      busy?(paired?'Starting the ride…':'Joining your friend…'):
+      preparing?'Preparing streets…':busy?(paired?'Starting the ride…':'Joining your friend…'):
       paired?(host?'Map → Drivers → Bring all gathers the lobby in the city.':'Choose a ride to start with the whole lobby.'):
       online?'Waiting for your crew. Friends can accept from their lobby.':
       scope==='Solo'?'Creating a lobby switches Solo to Global.':'Invite a friend on the same network or in the same group.'

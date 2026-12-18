@@ -222,7 +222,7 @@ const meet=installMeet({
   }
 })
 const room=online(saved,{
-  ghost,friends,networkChanged:()=>presence.networkChanged(),activeRace:()=>race,arrived,horn:level=>radio.horn(level),
+  ghost,friends,warmCity:ms=>world.warmCity(ms),networkChanged:()=>presence.networkChanged(),activeRace:()=>race,arrived,horn:level=>radio.horn(level),
   onPhysics:applyPhysics,
   rideOffline(){
     // Shared traffic stays on its current clock. An abandoned network run
@@ -471,7 +471,7 @@ function sync(){
   if(slide&&!race.lesson&&!race.course)text(el('driftSummary'),'Switchback · '+number(race.score)+' pts · Best chain '+number(Math.max(race.bestChain,recordStore(saved,race).driftBest)))
   text(el('objective'),race.trial?'Ghost sprint · Reach 1 km. The clock starts when you move. Auto is disabled.':wide&&match?
     'Brake to wait. Pause ghosts your car. Tap the mirror (R) to look back. Catch up (T) appears 160 m behind. Active cars always make contact.':wide?'Collect three gold prisms to refill nitro. Link jumps and close passes within 5s. Hits break your chain. Auto steers and drives. Brake to cancel.':slide?'Switchback · Turn in and tap the handbrake. Add gas to hold the slide. Countersteer to catch it. Wall hits break your chain.':
-    match?'Outdistance your friend. Your cars can pass through each other. Pausing stops both cars.':'Race three rivals or pick Free Roam for eight lanes, hills and unlimited hits. Tap the drivers to hide the standings.')
+    match?'Outdistance your friend. Watch the gap. Cars make contact while driving.':'Race three rivals or pick Free Roam for eight lanes, hills and unlimited hits. Tap the drivers to hide the standings.')
   text(el('best'),distance(recordStore(saved,{handling:saved.handling==='classic'?null:saved.handling}).best))
   const fixed=phase==='pause'
   const skiesNow=fixed?race.weather?.mode??'clear':saved.weather
@@ -534,7 +534,7 @@ function sync(){
     text(el('distance').previousElementSibling,match?.tandem?'Team':timed?'Time':'Score')
     text(el('rank').previousElementSibling,match?.tandem?'Role':timed?'Hits':'Route')
     text(el('objective'),'Midnight Touge · '+(race.course.direction===1?'Downhill':'Uphill')+' · '+(timed?'Each hit adds 2 seconds.':'Brake before hairpins and accelerate out.'))
-    if(match?.versus)text(el('objective'),'Midnight Touge · '+(match.practice?'Free practice together. Follow the gap to find your friend.':'Fastest corrected time wins. Rail hits add 2 seconds. Six-minute limit.')+' Cars pass through each other.')
+    if(match?.versus)text(el('objective'),'Midnight Touge · '+(match.practice?'Free practice together. Follow the gap to find your friend.':'Fastest corrected time wins. Rail hits add 2 seconds. Six-minute limit.')+' Leave room for contact.')
     if(match?.tandem)text(el('objective'),'Tandem · '+(match.lead?'Lead and set the line.':'Follow your friend’s line.')+' Hold matching slides '+(match.practice?'5–24':'5–16')+' m apart. Line up your white marker with the pink partner marker. Swap roles in Lobby.')
     el('driftSummary').hidden=true
   }
@@ -1517,6 +1517,9 @@ function run(dt){
   flow+=(target-flow)*(1-Math.exp(-dt*2))
   radio.tick(dt,p,flow,true,depthAt(p.s,underwater()),magicAt(p.s,underwater()),race.weather?.rain)
 }
+function setHudHidden(node,hidden){
+  if(node.hidden!==hidden)node.hidden=hidden
+}
 function hud(){
   const p=race.player
   const match=race.match,slide=drift(),wide=arcade()
@@ -1528,16 +1531,18 @@ function hud(){
   if(!race.city)roster(race,true,wide,slide)
   if(match?.arcade){
     const leader=!countdown&&race.catchTarget(performance.now())
-    el('warp').hidden=!leader
+    setHudHidden(el('warp'),!leader)
     if(leader)text(el('warp').querySelector('b'),distance(leader.s-p.s))
   }
-  el('count').hidden=!countdown
+  setHudHidden(el('count'),!countdown)
   if(countdown)text(el('count'),countdown)
   if(match){
     hearts(p.lives,match.rules.lives,saved.smooth,!slide&&!wide&&!race.city)
   }
-  text(el('distance'),slide?number(race.score):distance(p.s))
-  text(el('rank'),slide?lap+1:wide?number(race.score):match?match.rules.length?match.rules.length/1000+' km':'Last':(race.bots.reduce((pos,b)=>pos+Number(b.s>p.s),1))+' / 4')
+  if(!race.city&&!race.course){
+    text(el('distance'),slide?number(race.score):distance(p.s))
+    text(el('rank'),slide?lap+1:wide?number(race.score):match?match.rules.length?match.rules.length/1000+' km':'Last':(race.bots.reduce((pos,b)=>pos+Number(b.s>p.s),1))+' / 4')
+  }else if(race.course&&!match?.tandem&&race.pass?.event!=='attack'&&!match?.versus)text(el('distance'),number(race.score))
   if(race.course){
     mountain.render(race)
     const timed=race.pass?.event==='attack'||match?.versus&&!match.practice
@@ -1578,7 +1583,7 @@ function hud(){
   text(amount,Math.round(p.tank*100))
   el('hud').classList.toggle('burning',slide&&!race.handling?p.handbrake>.1:p.nitro>.1)
   el('hud').classList.toggle('braking',p.brake>.28)
-  el('pass').hidden=race.time>=splashUntil||saved.smooth
+  setHudHidden(el('pass'),race.time>=splashUntil||!!saved.smooth)
   if(race.city){
     const chain=race.trafficFlow.combo
     if(chain&&!streetSlide){
@@ -1589,7 +1594,7 @@ function hud(){
     text(el('relicCount'),'R · '+(race.hunt?.left??0)+' left')
     text(el('cityStop').firstElementChild,quarters[quarter(p.x,p.z)]??zones[race.district].name)
     if(match)text(el('rival').querySelector('b'),Number.isFinite(match.gap)?distance(match.gap):'…')
-    hint.hidden=true
+    setHudHidden(hint,true)
     return
   }
   if(match?.mine?.done){
@@ -1599,7 +1604,7 @@ function hud(){
     text(hint,'Waiting for '+match.friend.nick+' · '+metric(match.theirs?.value??0,slide))
     return
   }
-  hint.hidden=true
+  setHudHidden(hint,true)
 }
 const recordRide=installRideLog(el('rideLogToggle'),el('rideLogCopy'),el('rideLogStatus'),()=>{
   const p=race.player,city=race.city
@@ -1701,7 +1706,7 @@ async function start(){
   world.draw(race,true,saved.view,0,0,saved.smooth,saved.abyss)
   world.renderer.setAnimationLoop(animate)
   const warm=()=>{
-    if(lost||document.hidden||phase!=='menu'||saved.graphics.saver||world.warmCity())return
+    if(lost||document.hidden||phase!=='menu'&&phase!=='room'||saved.graphics.saver||world.warmCity())return
     if(window.requestIdleCallback)requestIdleCallback(warm,{timeout:100})
     else requestAnimationFrame(warm)
   }

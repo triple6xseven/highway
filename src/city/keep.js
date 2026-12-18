@@ -105,7 +105,7 @@ function gallery(){
 
 // The two directions are built from the same sculpture, so an entrance can
 // also be an exit. Only visible instances inside the horizon enter the batch.
-export function makeKeep(scene,u,brush){
+export function* makeKeep(scene,u,brush){
   u.courtPulse={value:0}
   const uniforms={...u,strength:{value:1},range:{value:446},bellStrike:{value:0}}
   const mat=new T.ShaderMaterial({uniforms,side:T.DoubleSide,defines:{DROWNED_COURT:1},
@@ -120,8 +120,12 @@ export function makeKeep(scene,u,brush){
     return mesh
   }
   const tower=batch(abbeyKit.belfry(),64)
-  const models={tower,spire:tower,inverted:tower,nave:batch(abbeyKit.basilica(),33),
-    gate:batch(gatehouse(),3),arch:batch(abbeyKit.choir(),6),vault:batch(gallery(),8)}
+  const models={tower,spire:tower,inverted:tower,nave:batch(abbeyKit.basilica(),33),arch:batch(abbeyKit.choir(),6)}
+  yield
+  models.gate=batch(gatehouse(),3)
+  yield
+  models.vault=batch(gallery(),8)
+  yield
   const candles=lights(scene,u)
   const glint=candles.glow
   for(const s of signs){

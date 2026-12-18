@@ -5,7 +5,7 @@ import {obstacles} from './blocks.js'
 // Red stores soft occlusion, green and blue store the two reflected lamps.
 // Brush coordinates repeat at the same seam as the street tiles. The entire
 // map needs one texture sample per ground pixel and no live shadow cameras.
-export function bakeStreetLight(uniforms){
+export function* bakeStreetLight(uniforms){
   const n=1024,mask=n-1,pitch=n/size
   const pixels=new Uint8Array(n*n*4)
   const texture=new T.DataTexture(pixels,n,n,T.RGBAFormat)
@@ -30,7 +30,9 @@ export function bakeStreetLight(uniforms){
       }
     }
   }
+  let batches=0
   for(const b of obstacles){
+    if(++batches%16===0)yield
     const {x,z,w,d,h,kind}=b
     if(kind==='crown'||kind==='rib'||kind==='keep'&&b.y>0)continue
     const radius=Math.min(.81*h,27)
