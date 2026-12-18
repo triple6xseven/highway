@@ -1,3 +1,5 @@
+import {sendPacket} from './party.js'
+
 // The cloud rendezvous is used only when the player chooses a short code.
 // Disconnect from signalling as soon as the direct channel is established.
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -82,14 +84,7 @@ export class QuickLink {
     link.on('error',()=>this.fail(errors.webrtc))
   }
   send(data){
-    const c=this.link
-    if(!this.connected||!c?.open||c.bufferSize>16||c.dataChannel?.bufferedAmount>65536)return false
-    try{
-      const payload=JSON.stringify(data)
-      if(!payload||payload.length>8192)return false
-      c.send(payload)
-      return true
-    }catch{return false}
+    return !!this.connected&&sendPacket(this.link,data)
   }
   close(){
     if(this.closed)return

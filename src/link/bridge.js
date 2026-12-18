@@ -8,8 +8,21 @@ export function bridgeUrl(scope,id){
   return base?base+scope.id+'/'+id:''
 }
 const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('')
-const encode=data=>btoa(String.fromCharCode(...new Uint8Array(data)))
-const decode=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0))
+// Modern WebKit handles both conversions directly. The fallback avoids
+// Array.from's per-character callback and thousands of call arguments.
+function encode(data){
+  const u=new Uint8Array(data)
+  if(u.toBase64)return u.toBase64()
+  let s=''
+  for(let i=0;i<u.length;i+=4096)s+=String.fromCharCode.apply(null,u.subarray(i,i+4096))
+  return btoa(s)
+}
+function decode(s){
+  if(Uint8Array.fromBase64)return Uint8Array.fromBase64(s)
+  const raw=atob(s),bytes=new Uint8Array(raw.length)
+  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+  return bytes
+}
 const text=new TextEncoder(),read=new TextDecoder('utf-8',{fatal:true})
 const curve={name:'ECDH',namedCurve:'P-256'}
 const seal=(iv,n)=>{
@@ -94,7 +107,8 @@ class Channel extends Events{
   send(data){
     if(!this.open||this.bufferSize>24||typeof data!=='string'||data.length>8192)throw Error('Link unavailable')
     this.bufferSize++
-    const urgent=data.startsWith('{"type":"ping"')||data.startsWith('{"type":"pong"')
+    const urgent=data.startsWith('{"type":"ping"')||data.startsWith('{"type":"pong"')||
+      data.startsWith('{"type":"bump"')||data.startsWith('{"type":"cityHit"')||data.startsWith('{"type":"away"')
     this.queue=this.queue.then(async()=>{
       if(this.closed)return
       if(this.encrypted>=0xffffffff)throw Error()
@@ -223,7 +237,7 @@ export class Bridge extends Events{
     if(this.bytes+raw.length+3>49152||this.batch.length>=24)this.flush()
     this.batch.push(raw)
     this.bytes+=raw.length+1
-    if(op!=='data'||urgent)this.flush()
+    if(op!=='data'||urgent||this.channels.size===1&&performance.now()>=this.next)this.flush()
     else if(!this.inFlight){
       // Coalesce the host's forwarded poses. Keep handshakes and ping
       // responses immediate and keep every channel in encryption order.
@@ -238,7 +252,9 @@ export class Bridge extends Events{
     if(!this.batch.length)return
     if(!this.open||this.socket.bufferedAmount>131072)throw Error('Bridge unavailable')
     this.socket.send(this.batch.length===1?this.batch[0]:'['+this.batch.join(',')+']')
-    this.next=performance.now()+49
+    // A pair sends paced snapshots. Longer batching is useful only for
+    // forwarding multiple seats through the same room socket.
+    this.next=performance.now()+(this.channels.size>1?46:6)
     this.batch.length=this.bytes=0
   }
   fail(type){

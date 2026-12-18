@@ -59,15 +59,14 @@ try{
     await both(p=>p.waitForFunction(([id,label])=>
       document.querySelector('#'+id+' b').textContent===label,[id,label]))
   }
-  async function start(collisions,traffic=false){
+  async function start(traffic=false){
     await host.locator(arcade).tap()
     await both(p=>p.locator(arcade+'[aria-pressed=true]').waitFor({state:'visible'}))
     await rule('traffic',traffic?'On':'Off')
     await both(async p=>{
-      assert.equal(await p.locator('#collisions').isDisabled(),p===guest)
+      assert.equal(await p.locator('#collisions').count(),0)
       assert.equal(await p.locator('#traffic').isDisabled(),p===guest)
     })
-    await rule('collisions',collisions?'On':'Off')
     await tap(guest,'readyRace')
     await host.locator('#readyRace:enabled').waitFor({state:'visible'})
     assert.equal(await host.locator('#readyRace').textContent(),'Start ride')
@@ -79,7 +78,7 @@ try{
       await p.locator('#count').waitFor({state:'hidden'})
       const state=await report(p)
       assert(state.arcade&&state.duel)
-      assert.equal(state.collisions,collisions)
+      assert.equal(state.collisions,true)
       assert.equal(state.trafficEnabled,traffic)
       assert.equal(state.speed,0)
       assert.equal(state.metres,0)
@@ -117,8 +116,10 @@ try{
     await guest.keyboard.down('w')
   }
 
-  await start(false)
+  await start()
   await park()
+  await tap(host,'pause')
+  await guest.waitForFunction(()=>highwayReport().pausedDrivers===1)
   await guest.waitForFunction(()=>{
     const g=highwayReport()
     return Math.abs(g.x-g.remoteX)<1.1&&Math.abs(g.metres-g.remote)<3
@@ -128,10 +129,11 @@ try{
   await host.waitForFunction(()=>highwayReport().remote>highwayReport().metres+5)
   await both(async p=>{
     const state=await report(p)
-    assert.equal(state.phase,'drive')
+    assert.equal(state.phase,p===host?'pause':'drive')
     assert.equal(state.contacts,0)
     assert.equal(state.shield,0)
   })
+  await tap(host,'resume')
   await tap(guest,'pause')
   await guest.waitForFunction(()=>highwayReport().ghostPause)
   await host.waitForFunction(()=>highwayReport().phase==='drive'&&highwayReport().pausedDrivers===1)
@@ -142,7 +144,7 @@ try{
   await stages('room')
   console.log('Arcade LAN passed parking, ghost pass, ghost pause and lobby')
 
-  await start(true)
+  await start()
   await park()
   await both(p=>p.waitForFunction(()=>highwayReport().contacts>0))
   await guest.keyboard.up('w')
@@ -159,7 +161,7 @@ try{
   console.log('Arcade LAN passed nonlethal contact on both screens')
 
   // Only the driver on the brakes should stop, even with live traffic.
-  await start(true,true)
+  await start(true)
   await shot(host,'start')
   // Drive and brake with a single pointer on the thumb pad.
   await host.mouse.move(612,317)

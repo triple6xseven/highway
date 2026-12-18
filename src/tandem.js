@@ -1,10 +1,11 @@
+import {contact,applyContact} from './ride-contact.js'
 import { Drift } from './drift.js'
 import { setupPass } from './touge-run.js'
 import { tougeVersion } from './touge-track.js'
 import { ruleset,stepSeconds as dt } from './physics/version.js'
 
-export const descentVersion='d3-'+tougeVersion+'-'+ruleset
-export const tandemProtocol='t2-'+tougeVersion+'-'+ruleset
+export const descentVersion='d4-'+tougeVersion+'-'+ruleset
+export const tandemProtocol='t3-'+tougeVersion+'-'+ruleset
 export const tandemBuffer=360
 const batch=60
 const runLimit=6*60*120
@@ -122,9 +123,23 @@ function place(race,direction,lead,versus,preset){
 const displayFields=['s','x','v','vx','yaw','steer','slip','roll','pitch','brake','nitro','impact','heading','airY','airPitch']
 const resultState=()=>({value:0,time:0,alive:true,done:false})
 
+// The player feels input immediately. Only matching input ticks can
+// authorize an impact or score. Replay the bounded tail after contact.
+function reconcile(game,verified){
+  for(const key in verified)if(typeof verified[key]!=='object')game[key]=verified[key]
+  Object.assign(game.judge,verified.judge)
+  Object.assign(game.surface,verified.surface)
+  const state=game.player.dynamics
+  Object.assign(game.player,verified.player)
+  game.player.dynamics=Object.assign(state,verified.player.dynamics)
+}
+
 // Downhill and Tandem run the same input-replicated mountain stage.
 export class MountainMatch {
   mountain=true
+  contact={count:0}
+  nextBump=0
+  verifiedCmd={}
   arcade=false
   drift=true
   finished=false
@@ -172,6 +187,8 @@ export class MountainMatch {
   }
   setup(race){
     place(race,this.rules.direction,this.lead,this.versus,this.rules.physics)
+    this.verified=new Drift(this.id,race.player.variant)
+    place(this.verified,this.rules.direction,this.lead,this.versus,this.rules.physics)
     race.match=this
   }
   ended(race,tick) {
@@ -179,7 +196,7 @@ export class MountainMatch {
   }
 
   advance(race,command) {
-    if(this.paused || this.mine.done || this.finished)return
+    if(this.paused || this.mine.done || this.finished || this.atLine)return
     const n=this.local
     // Stop at the boundary before overwriting an unsent or unmatched sample.
     this.waiting=n-this.sent>=tandemBuffer-1 || (!this.theirs.done && n-this.consumed>=tandemBuffer-1)
@@ -187,14 +204,11 @@ export class MountainMatch {
     const slot=n%tandemBuffer
     this.inputs[slot]=this.localAway?awayBrake:packDrive(command)
     race.step(dt,unpackDrive(this.inputs[slot],this.cmd))
-    if(this.tandem){
-      const recorded=carSample(race,this.history[slot])
-      if(this.localAway)recorded.drifting=false
-    }
     this.local++
     this.mine.value=race.score
     this.mine.time=Math.round(race.time*1000)
-    this.mine.done=this.ended(race,this.local)
+    this.atLine=this.ended(race,this.local)
+    if(this.theirs.done)this.mine.done=this.atLine
   }
 
   receive(m) {
@@ -225,22 +239,46 @@ export class MountainMatch {
   update(race,elapsed,now) {
     if(this.paused || this.finished)return
     this.flush(now)
+    let corrected=false
     const until=Math.min(this.received,this.consumed+batch,this.mine.done?Infinity:this.local)
     while(this.consumed<until){
       const i=this.consumed++%tandemBuffer
       if(this.theirs.done)continue
       this.peer.step(dt,unpackDrive(this.pending[i],this.peerCmd))
+      if(this.consumed<=this.local){
+        const self=this.verified,other=this.peer
+        self.step(dt,unpackDrive(this.inputs[i],this.verifiedCmd))
+        if(this.consumed>=this.nextBump&&this.inputs[i]!==awayBrake&&this.pending[i]!==awayBrake){
+          const a=this.host?self:other,b=this.host?other:self
+          const hit=contact(a.player,b.player)
+          if(hit){
+            applyContact(a,hit.host)
+            applyContact(b,hit.guest)
+            this.nextBump=this.consumed+4
+            this.contact.count++
+            corrected=true
+          }
+        }
+      }
       this.remoteDistance=this.peer.player.s
       this.theirs.value=this.peer.score
       this.theirs.time=Math.round(this.peer.time*1000)
       this.theirs.done=this.ended(this.peer,this.consumed) ||
         (this.peerFinal===this.consumed&&this.remoteDistance>=this.peer.course.length-.05)
       if(this.tandem && this.consumed<=this.local){
-        const local=this.history[i],remote=carSample(this.peer,this.peerSample)
+        const local=carSample(this.verified,this.history[i]),remote=carSample(this.peer,this.peerSample)
+        if(this.inputs[i]===awayBrake)local.drifting=false
         if(this.pending[i]===awayBrake)remote.drifting=false
         this.team.step(this.lead?local:remote,this.lead?remote:local,this.consumed*dt)
       }
     }
+    if(corrected){
+      reconcile(race,this.verified)
+      for(let j=this.consumed;j<this.local;j++)race.step(dt,unpackDrive(this.inputs[j%tandemBuffer],this.cmd))
+      this.mine.value=race.score
+      this.atLine=this.ended(race,this.local)
+    }
+    if(this.atLine&&(this.consumed>=this.local||this.theirs.done))this.mine.done=true
     const ahead=this.theirs.done?0:Math.min(.10,Math.max(0,(this.local-this.consumed)*dt))
     const weight=1-Math.exp(-elapsed*29)
     const actual=this.peer.player

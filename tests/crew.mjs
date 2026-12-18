@@ -42,7 +42,7 @@ try{
   pages.push(host)
   await tap(host,'ruleToggle')
   await host.locator(arcade).tap()
-  await tap(host,'collisions')
+  assert.equal(await host.locator('#collisions').count(),0)
   await tap(host,'lanHost')
   for(let i=1;i<=3;i++){
     const p=await phone(names[i],i===2?414:896,i===2?896:414)

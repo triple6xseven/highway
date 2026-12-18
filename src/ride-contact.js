@@ -1,74 +1,70 @@
+import {overlap,resolve} from './physics/body-contact.js'
+import {profiles} from './physics/profiles.js'
 import { predictLift } from './arcade-track.js'
 import {protectedSelf,protectedDriver} from './online-pause.js'
 
 // Road coordinates are metres. n points from the host to the guest.
 // The four face normals cover corner strikes as well as rear-end hits.
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
-const width=.94, length=2.14
+const hit={}
 export function contact(a,b,lead=0){
   const ds=b.s+b.v*lead-a.s
-  if(Math.abs(ds)>4.8)return null
+  if(Math.abs(ds)>4.69)return null
   const dx=b.x+b.vx*lead-a.x
-  if(Math.abs(dx)>4.8||Math.abs(a.airY-predictLift(b,lead))>1.18)return null
-  const ca=Math.cos(a.yaw),sa=Math.sin(a.yaw)
-  const cb=Math.cos(b.yaw),sb=Math.sin(b.yaw)
-  let depth=Infinity,nx=0,ns=0
-  for(let i=0;i<4;i++){
-    const c=i<2?ca:cb,s=i<2?sa:sb
-    const x=i%2?s:c,z=i%2?c:-s
-    const span=width*(Math.abs(x*ca-z*sa)+Math.abs(x*cb-z*sb))
-      +length*(Math.abs(x*sa+z*ca)+Math.abs(x*sb+z*cb))
-    const offset=dx*x+ds*z
-    const overlap=span-Math.abs(offset)
-    if(overlap<=0)return null
-    if(overlap<depth){
-      depth=overlap
-      const dir=offset>=0?1:-1
-      nx=x*dir
-      ns=z*dir
-    }
-  }
-  const closing=(a.vx-b.vx)*nx+(a.v-b.v)*ns
-  if(closing<=.22)return null
-  // Equal mass cars with a small restitution. Cap the push so a parked
-  // driver can hold the brake. The striking car absorbs the excess energy.
-  const push=.59*closing
-  const lateral=clamp(nx*(push+Math.min(3,depth*8)),-10,10)
-  const forward=ns*push
-  const separation=nx*Math.min(.58,.11+depth*.55)
+  if(Math.abs(a.airY-predictLift(b,lead))>1.18||!overlap(dx,ds,a.yaw,b.yaw,hit)||
+     !resolve(hit,a.vx-b.vx,a.v-b.v,profiles[a.variant]?.mass||1450,profiles[b.variant]?.mass||1450))return null
+  // The receiving car can only gain 12 m/s. Absorb the rest in the
+  // striking car, instead of letting it overtake through the bumper.
+  const dv=hit.s
+  const transfer=Math.min(dv*hit.b,12,dv+12)
+  const lateral=hit.x+hit.nx*Math.min(2.4,hit.depth*7)
+  const shift=hit.nx*Math.min(.58,.018+hit.depth*.55)
   return {
-    host:{dv:Math.min(12,-forward),dvx:-lateral,dx:-separation},
-    guest:{dv:Math.min(12,forward),dvx:lateral,dx:separation}
+    host:{dv:clamp(transfer-dv,-140,12),dvx:clamp(-lateral*hit.a,-14,14),dx:-shift,yaw:hit.yaw*hit.a},
+    guest:{dv:clamp(transfer,-140,12),dvx:clamp(lateral*hit.b,-14,14),dx:shift,yaw:hit.yaw*hit.b}
   }
 }
 
-function apply(race,hit){
-  const p=race.player
-  const v=p.v, vx=p.vx
-  // Use the ordinary chain break, sound, spark and recovery path.
-  race.impact(Math.sign(hit.dvx),'rival')
-  p.v=clamp(v+hit.dv,0,84)
-  p.vx=clamp(vx+hit.dvx,-12,12)
-  const edge=15.04-2.11*Math.abs(Math.sin(p.yaw))
+export function applyContact(race,hit){
+  const p=race.player,v=p.v,vx=p.vx
+  const speed=Math.hypot(hit.dv,hit.dvx)
+  // Repeated rubbing still affects velocity. Only a distinct impact
+  // interrupts a chain, plays a sound and loads the suspension.
+  if(speed>1.45){
+    if(race.impact)race.impact(Math.sign(hit.dvx),'rival')
+    else if(!(race.cooldown>0)&&!(p.impact>.18)){
+      p.impactSpeed=speed
+      p.impact=Math.min(1,.26+speed*.04)
+      if(race.resetChain){
+        race.resetChain()
+        race.impactPeak=p.impact
+        race.cooldown=.32
+      }
+    }
+  }
+  p.v=clamp(v+hit.dv,0,Math.max(84,v))
+  p.vx=clamp(vx+hit.dvx,-Math.max(12,Math.abs(vx)),Math.max(12,Math.abs(vx)))
+  const w=race.course?.halfWidth??(race.impact?15.98:8.4)
+  const edge=w-.94-2.11*Math.abs(Math.sin(p.yaw))
   p.x=clamp(p.x+hit.dx,-edge,edge)
-  p.rollRate+=hit.dvx*.061
-  p.pitchRate=clamp(hit.dv*.043,-.79,.52)
+  if(p.dynamics)p.dynamics.yawRate=clamp(p.dynamics.yawRate+(hit.yaw||0),-4,4)
+  p.rollRate=clamp((p.rollRate||0)+hit.dvx*.061,-1.2,1.2)
+  p.pitchRate=clamp((p.pitchRate||0)+hit.dv*.043,-.79,.52)
 }
 
 // Only the host resolves contact. Both ends apply one velocity change per
 // sequence number, never a network position correction or an elimination.
 export class RideContact {
   count=0
-  separated=true
   pending=null
   last=-Infinity
 
   receive(packet){
-    const {seq,time,dv,dvx,dx}=packet
+    const {seq,time,dv,dvx,dx,yaw=0}=packet
     if(!Number.isSafeInteger(seq)||seq<=this.count||this.pending||
       !Number.isFinite(time)||!Number.isFinite(dv)||!Number.isFinite(dvx)||!Number.isFinite(dx)||
-      dv< -55||dv>12||Math.abs(dvx)>10||Math.abs(dx)>.58)return
-    this.pending={seq,time,dv,dvx,dx}
+      !Number.isFinite(yaw)||Math.abs(yaw)>2.35||dv< -140||dv>12||Math.abs(dvx)>14||Math.abs(dx)>.58)return
+    this.pending={seq,time,dv,dvx,dx,yaw}
   }
 
   step(race,match,now){
@@ -78,9 +74,9 @@ export class RideContact {
       const packet=this.pending
       if(!packet)return
       this.pending=null
-      if(Math.abs(packet.time-race.time*1000)>450||race.time-this.last<1)return
+      if(Math.abs(packet.time-race.time*1000)>450)return
       this.count=packet.seq
-      apply(race,packet)
+      applyContact(race,packet)
       this.last=race.time
       return
     }
@@ -90,22 +86,19 @@ export class RideContact {
     const lag=race.time-other.time*.001
     if(Math.abs(lag)>.33)return
     const lead=clamp(lag,0,.115)
-    if(!this.separated){
-      if(Math.abs(p.s-b.s-b.v*lead)>5||Math.abs(p.x-b.x-b.vx*lead)>2.65)this.separated=true
-      return
-    }
-    if(p.invulnerable>0||b.invulnerable>0||race.time-this.last<1.48)return
+    if(other.done||other.alive===false||match.mine?.done||p.invulnerable>1.48||b.invulnerable>1.48||
+       race.time-this.last<.085)return
+    b.variant=match.friend?.variant
     const hit=contact(p,b,lead)
     if(!hit)return
     if(!match.send({type:'bump',id:match.id,seq:this.count+1,time:Math.round(race.time*1000),...hit.guest}))return
     this.count++
-    this.separated=false
     this.last=race.time
-    apply(race,hit.host)
+    applyContact(race,hit.host)
   }
 }
 
-// Resolve every pair once in a 3–4 driver free ride. The sequence for each
+// Resolve every pair once in a 3â€“4 driver free ride. The sequence for each
 // guest is independent, so two simultaneous hits cannot overwrite one another.
 export class CrewContact {
   count=0
@@ -120,23 +113,25 @@ export class CrewContact {
       if(left?protectedDriver(left,now):protectedSelf(match,now))continue
       const a=i<0?race.player:left.previous?.car
       const sa=i<0?0:left.remoteSeat
-      if(!a||a.invulnerable||time-this.last[sa]<1.48)continue
+      if(!a||a.invulnerable>1.48||time-this.last[sa]<.085)continue
       if(left&&(now-left.lastReceived>230||Math.abs(time-left.previous.time*.001)>.33))continue
       for(let j=i+1;j<drivers.length;j++){
         const right=drivers[j],b=right.previous?.car,sb=right.remoteSeat
-        if(!b||protectedDriver(right,now)||b.invulnerable||time-this.last[sb]<1.48||now-right.lastReceived>230)continue
+        if(!b||protectedDriver(right,now)||b.invulnerable>1.48||time-this.last[sb]<.085||now-right.lastReceived>230)continue
         const lag=time-right.previous.time*.001
         if(Math.abs(lag)>.33)continue
         const dt=left?clamp(time-left.previous.time*.001,0,.115):0
         if(Math.abs(a.s+a.v*dt-b.s-b.v*clamp(lag,0,.115))>5)continue
         const pose=dt?{...a,s:a.s+a.v*dt,x:a.x+a.vx*dt,airY:predictLift(a,dt)}:a
+        if(left)pose.variant=left.friend?.variant
+        b.variant=right.friend?.variant
         const hit=contact(pose,b,clamp(lag,0,.115))
         if(!hit)continue
         const send=(seat,impulse)=>this.sendTo(seat,{type:'bump',id:match.id,
           time:Math.round(time*1000),seq:++this.sequence[seat],...impulse})
         if(!send(sb,hit.guest))continue
         if(sa)send(sa,hit.host)
-        else {apply(race,hit.host);this.count++}
+        else {applyContact(race,hit.host);this.count++}
         this.last[sa]=this.last[sb]=time
         break
       }

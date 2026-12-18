@@ -67,7 +67,7 @@ A matching driver can tap **Ride** to take the open seat. Tap **LAN** or **Globa
 ### Start a group ride with approval
 
 1. Update every device and keep Highway open. Select **LAN** for the same Wi-Fi or **Global online** for internet play. Open **Party**.
-2. The host opens **Rules**, chooses **Highway**, the world and the **Traffic** and **Collisions** switches, then taps **Create LAN** or **Create room**. Player contact starts off.
+2. The host opens **Rules**, chooses **Highway**, the world and **Traffic**, then taps **Create LAN** or **Create room**. Active drivers always make contact.
 3. Guests tap **Join** beside the host’s name, one at a time. The list refreshes every eight seconds. Tap the circular arrow for an immediate refresh. The host checks each nickname and taps **Accept** or **Decline**.
 4. Once everyone is in, each guest taps **Ready**. The counter lights up on the first confirmation. **Ready 3/3** means all three guests are ready. The host taps **Start ride**. Changing the rules or group membership resets readiness.
 
@@ -79,7 +79,7 @@ Brake to a stop and release to wait for friends. Traffic steers around parked ca
 
 ### Duels, friends and ghosts
 
-For a duel, choose a competitive format with one guest and tap **Start duel** once they’re ready. The host can set one or three lives for highway races. With three lives, a hit costs speed and a heart, then your car flashes for two seconds of protection. Rivals pass through each other. Tap the **MMR** trophy in Online to see your head-to-head record. Ratings start at 1,000 and change by 20 for a win or loss.
+For a duel, choose a competitive format with one guest and tap **Start duel** once they’re ready. The host can set one or three lives for highway races. With three lives, a hit costs speed and a heart, then your car flashes for two seconds of protection. Car-to-car contact costs momentum without taking a heart. Tap the **MMR** trophy in Online to see your head-to-head record. Ratings start at 1,000 and change by 20 for a win or loss.
 
 In a two-driver lobby, tap **+ Add friend** and have the other driver tap **Accept friend**. Next time, open **Online → Wi-Fi LAN** and tap **Invite**. Your friend taps **Accept invite** and you approve the join request.
 

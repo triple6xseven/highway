@@ -75,7 +75,7 @@
 #room #roomPhysics b{color:#ffa3de}
 #room #roomPhysics:disabled{opacity:1}
 #room #conditions button,#room #raceRules button {display:flex;justify-content:space-between;align-items:center;margin-top:9px;min-width:0;width:100%;font-size:13px}
-#room #stage b,#traffic b,#collisions b,#roomWeather b {color:var(--mint)}
+#room #stage b,#traffic b,#roomWeather b {color:var(--mint)}
 #room #conditions:has(#stage:not([hidden])) #roomWeather:not([hidden]){grid-column:span 2;grid-row:2}
 #raceRules [aria-pressed=false] b {color:#dfd3f2}
 #lives b {color:#ff548e;text-shadow:0 0 7px #ff288e}

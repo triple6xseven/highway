@@ -1,5 +1,5 @@
-// Races and drift duels use non-contact rivals. Free rides can opt into
-// host-resolved impacts, with a separate packet from the rendered poses.
+// Every active road pair can make physical contact. Impact messages
+// are separate from replaceable movement snapshots.
 import { alignWeather,skies } from './conditions.js'
 import { predictLift } from './arcade-track.js'
 import { RideContact } from './ride-contact.js'
@@ -29,7 +29,7 @@ export function matchRules(data){
     rules.physics=choices.includes(data.physics)?data.physics:choices[0]
   }
   if([-1,-2,-4,-5].includes(length)&&skies.includes(data?.weather)&&data.weather!=='clear')rules.weather=data.weather
-  if(length===-2)rules.collisions=data.collisions===true
+  if(length===-2||length===-5)rules.collisions=true
   if(length===-5){rules.lives=1;rules.traffic=rules.abyss=false;rules.physics??='sport'}
   if(length===-3||length===-4){
     if(length===-4&&Number.isInteger(data.pass)&&data.pass>0&&data.pass<8)rules.pass=data.pass
@@ -71,7 +71,7 @@ export class Duel {
     this.drift=this.rules.length===-1
     this.arcade=this.rules.length===-2
     this.latency=latency
-    if(this.rules.collisions)this.contact=new RideContact()
+    this.contact=new RideContact()
     this.host=host
     this.friend=friend
     this.goAt=goAt
@@ -124,7 +124,7 @@ export class Duel {
     const value=this.drift?race.score:Math.floor(p.s)
     const state={value,done,alive:p.alive,time:Math.round(race.time*1000)}
     const parked=this.localAway&&(this.arcade||this.openLAN)
-    if(!this.mine?.done && (done||now-this.lastSend>=(parked?230:40))){
+    if(!this.mine?.done && (done||now-this.lastSend>=(parked?230:48))){
       if(this.arcade){
         state.travel=Math.floor(p.s-race.skipped)
         state.hits=p.hits

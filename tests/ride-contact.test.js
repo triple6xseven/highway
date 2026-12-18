@@ -33,9 +33,11 @@ function pair(collisions=true){
   return {runs,sync,step,packets}
 }
 
-test('Arcade has explicit opt-in contacts with no effect on other formats',()=>{
-  assert.equal(matchRules({length:-2}).collisions,false)
-  assert.equal(matchRules({length:-2,collisions:'true'}).collisions,false)
+test('Live contacts cannot be disabled by legacy lobby preferences',()=>{
+  for(const length of [-2,-5]){
+    assert.equal(matchRules({length}).collisions,true)
+    assert.equal(matchRules({length,collisions:false}).collisions,true)
+  }
   assert.equal(matchRules({length:-2,collisions:true}).collisions,true)
   for(const length of [-1,0,1000,3000])assert.equal(matchRules({length,collisions:true}).collisions,undefined)
 })
@@ -105,8 +107,9 @@ test('host resolves a single nonlethal impact, both cars separate and can collid
   assert.equal(rear.hits,2)
 })
 
-test('ghost mode ignores overlap, result messages and remote elimination during long rides',()=>{
+test('ghost pause ignores overlap, result messages and remote elimination during long rides',()=>{
   const {runs:[a,b],step,sync}=pair(false)
+  b.match.localAway=a.match.away=true
   Object.assign(a.player,{s:11388,x:-13.3,v:0})
   Object.assign(b.player,{s:11384,x:-13.3,v:62})
   a.time=b.time=720
@@ -120,7 +123,7 @@ test('ghost mode ignores overlap, result messages and remote elimination during 
     r.match.receive({type:'bump',id:17,seq:1,dv:-35,dvx:2,dx:.1,time:720002})
     assert.equal(r.match.theirs.done,false)
     assert.equal(r.match.theirs.alive,true)
-    assert(!r.match.finished&&!r.match.contact)
+    assert(!r.match.finished&&r.match.contact)
     assert.equal(r.hits,0)
   }
 })

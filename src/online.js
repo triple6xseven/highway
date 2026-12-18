@@ -27,7 +27,7 @@ import './lan.css'
 const get=id=>document.getElementById(id)
 const random=()=>crypto.getRandomValues(new Uint32Array(1))[0]
 const hex=n=>'#'+n.toString(16).padStart(6,'0')
-const handlingProtocol='drive1-'+ruleset
+const handlingProtocol='drive2-'+ruleset
 const updateArcade='Update both games for Free Roam.'
 const badge=(i)=>`<i class="pilot p${i}" aria-hidden="true"></i>`
 const markup=`
@@ -78,7 +78,7 @@ const markup=`
       <div id="raceRules">
         <button id="lives">Lives <b></b></button>
         <button id="traffic">Traffic <b></b></button>
-        <button id="collisions" hidden>Collisions <b></b></button>
+
       </div>
       <p id="ruleHint"></p>
     <button id="startOpen" hidden></button>
@@ -162,6 +162,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   let rules=preferences()
   let ping=0,timer,rtt=0,offset=0
   const pings=new Map(),badge=get('ridePing')
+  const latency=seat=>pings.get(seat)??rtt
   let nextLag=0
   function lag(){
     if(!peer||!friend)return open?.host?peer?.hubPing??null:null
@@ -259,7 +260,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     finishQuick()
     if(rules.length===-5){
       if(activeRace().city)activeRace().retryCount=0
-      const game=new CityMatch(open.id,rules,host,friend,0,peer,crew.members,true)
+      const game=new CityMatch(open.id,rules,host,friend,0,peer,crew.members,true,latency)
       if(host&&!send(introduction(open.id,activeRace())))return close('Could not sync this city.')
       match=game
       live(open,game,start)
@@ -454,20 +455,17 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     get('startOpen').textContent='Open '+(drift?'Free Drift':format)+' now · 1 guest can join'
     get('lives').hidden=arcade
     get('lives').querySelector('b').textContent=arcade?'':rules.lives===3?'♥ ♥ ♥':'♥'
-    get('collisions').hidden=!arcade
-    for(const id of ['traffic','collisions']){
-      const button=get(id)
-      button.querySelector('b').textContent=rules[id]?'On':'Off'
-      button.setAttribute('aria-pressed',String(!!rules[id]))
-      button.disabled=locked||(id==='traffic'?!rules.length:!arcade)
-    }
+    const traffic=get('traffic')
+    traffic.querySelector('b').textContent=rules.traffic?'On':'Off'
+    traffic.setAttribute('aria-pressed',String(rules.traffic))
+    traffic.disabled=locked||!rules.length
     get('ruleHint').textContent=incompatible()?versionHint():
-      city?'Chertogi Goroda · Free drive together with up to 4 cars.':
+      city?'Chertogi Goroda · Up to 4 drivers · Live contact.':
       versus?(rules.challenge?'2.4 km · Fastest time wins. +2 s per rail hit.':'Endless mountain runs together · No MMR.'):
       tandem?(rules.challenge?'2.4 km or 6 min · Local team score · No MMR.':'Endless practice · Match slides 5–24 m apart.')+(host?' Tap Lead to swap.':' Host sets roles.'):
-      arcade?'Tap Meet while parked. '+(rules.collisions?'You can bump each other.':'You pass through each other.'):
+      arcade?'Tap Meet while parked. Active cars always make contact.':
       drift?'Switchback · One lap. Most drift points wins. Wall hits break your chain.':
-      (rules.length?'First across the line wins.':'Last car · Outdistance your friend.')+' Cars can pass through each other.'
+      (rules.length?'First across the line wins.':'Last car · Outdistance your friend.')+' Watch for contact.'
     if(!incompatible())get('ruleHint').textContent+=' '+(physics==='personal'?'Each driver chooses in Pause.':'Stock '+driveLabel(physics)+' for everyone.')
     get('methods').hidden=connected
     const lan=method==='lan'
@@ -654,7 +652,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     extraRequest(null)
     statsOpen(false)
     if(rules.length===-5){
-      match=new CityMatch(id,rules,host,friend,performance.now(),peer,crew.members)
+      match=new CityMatch(id,rules,host,friend,performance.now(),peer,crew.members,false,latency)
       launch(match)
       return
     }
@@ -961,7 +959,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       const arcade=mode.length===-2
       const rolling=openCard(info)
       const format=mode.length===-5?'3D City · '+(rolling?'Open':seats+'/4'):mode.length===-4?passes[mode.pass||0][0]+' · '+(mode.direction===-1?'Uphill':'Downhill')+(mode.challenge?' · Duel':' · Practice'):mode.length===-3?'Tandem · '+(mode.challenge?'Challenge':'Practice'):rolling?(arcade?'Free Roam · Open':'Free Drift · Open'):arcade?'Free Roam '+(info.max===4?seats+'/4':''):mode.length===-1?'Drift':mode.length?mode.length/1000+' km':'Last car'
-      const detail=arcade?'\nTraffic '+(mode.traffic?'on':'off')+' · Collisions '+(mode.collisions?'on':'off'):''
+      const detail=arcade?'\nTraffic '+(mode.traffic?'on':'off')+' · Live contact':''
       const button=document.createElement('button')
       button.className='nearbyDriver'
       button.classList.toggle('arcade',arcade)
@@ -1252,7 +1250,6 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   get('pairChallenge').onclick=()=>edit({challenge:!rules.challenge})
   get('lives').onclick=()=>edit({lives:rules.lives===1?3:1})
   get('traffic').onclick=()=>edit({traffic:!rules.traffic})
-  get('collisions').onclick=()=>{if(rules.length===-2)edit({collisions:!rules.collisions})}
   const partyModes=new Set([1000,3000,0,-1,-2,-3,-4,-5])
   function startParty(length){
     if(!partyModes.has(length)||!inside||!friend||open||match||pending!==null||!available())return

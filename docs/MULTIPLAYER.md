@@ -42,11 +42,11 @@ Pause protocol 1 is advertised in the profile. A session-scoped, increasing mess
 
 Open **Downhill → Online** or select **Downhill** in a two-driver lobby. **Touge** reverses the course. Tap **Run** to switch between endless Practice and a timed Duel. A participant can also offer a Downhill duel in an open ride.
 
-Drivers start side by side and pass through each other. Each uses stock Sport. Every hit adds two seconds. Both clients simulate the opponent's commands on the same road, including the penalty. The lower corrected time wins. If neither driver finishes in six minutes, distance breaks the tie and MMR stays unchanged. As with other LAN results, ratings rely on honest clients.
+Drivers start side by side. Wheel-to-wheel contact can change the racing line. Each uses stock Sport. Each guardrail hit adds two seconds. Both clients simulate the opponent's commands on the same road, including the penalty. The lower corrected time wins. If neither driver finishes in six minutes, distance breaks the tie and MMR stays unchanged. As with other LAN results, ratings rely on honest clients.
 
 ### Tandem
 
-Choose **Tandem** with a single partner. The host can tap **Touge** to reverse the route, **Lead** to switch roles or **Run** to change from Practice to Challenge. A change clears Ready. Both cars use the selected stock handling (Sport or Pro) with no contact. Your model and paint carry over.
+Choose **Tandem** with a single partner. The host can tap **Touge** to reverse the route, **Lead** to switch roles or **Run** to change from Practice to Challenge. A change clears Ready. Both cars use the selected stock handling (Sport or Pro). Contact interrupts formation credit. Your model and paint carry over.
 
 - Start together. Keep the leader 5–24 m ahead in Practice or 5–16 m in Challenge. Aim for 7.5 m. The pink diamond under your white angle needle shows the other driver’s slip.
 - Both cars must sustain a clean slide above 36 km/h. Match speed, lateral position, heading and angle. The guide turns mint in formation. A linked switch within 0.55 s in Practice or 0.35 s in Challenge adds 160 points.
@@ -57,7 +57,7 @@ Each device simulates both cars at 120 Hz from the same quantized commands. [Tan
 ### Wi-Fi LAN with approval
 
 1. Open **Online → Wi-Fi LAN**. Pick a nickname of up to 14 characters, a hero and a garage setup. Players see your name, badge, model, paint, rims and stripes.
-2. The host chooses the game format and world, then taps **Create LAN**. Choose **Free Roam** to admit more than one guest. The card shows seats in use, including the host, plus traffic and player collision settings.
+2. The host chooses the game format and world, then taps **Create LAN**. Choose **Free Roam** to admit more than one guest. The card shows seats in use, including the host, plus traffic and contact status.
 3. Each guest taps the host’s room. The host accepts or declines **one request at a time**. Check the nickname before admitting anyone. A pending request expires after 30 seconds. If another guest is joining, refresh and try again after approval.
 4. When everyone is in, guests tap **Ready**. A lit button means at least one guest is ready. The host waits for **1/1**, **2/2** or **3/3**, then taps **Start ride** or **Start duel**. A guest can tap **Unready** before the start. Reconfirm after changes to the rules or guest list.
 
@@ -111,7 +111,7 @@ Two ramps sit 115 m ahead in the central lanes. Every driver can collect the sam
 
 **Catch up** matches the leader’s speed and places you 15–38 m behind them. The host checks recent positions, traffic and ramps, then reserves a lane for the requesting driver. The guest checks the lane again on arrival. Retry if the gap closes. You get two seconds of protection. Your points and remaining nitro stay intact. The chain and unfinished prism set reset, Auto turns off and the camera faces forward. The road position changes immediately. Skipped metres and passes add nothing to your driving record or score.
 
-**Traffic** and **Collisions** are independent. Traffic uses a shared seed and timeline, including ramps, rear views and detours around parked drivers. Network delay can briefly shift a lane change between screens. Player collisions start disabled. When enabled, the host resolves contact and sends impacts to the affected drivers. A hit costs speed and breaks a chain. A short recovery period limits repeat hits.
+**Traffic** is optional. Contact between active drivers is always on. Traffic uses a shared seed and timeline, including ramps, rear views and detours around parked drivers. Network delay can briefly shift a lane change between screens. In Highway and Chertogi the host resolves contact and sends impacts to the affected drivers. A hit costs speed and breaks a chain. A short recovery period limits repeat hits.
 
 Anyone can return the group to the lobby. If one guest leaves during a group ride, the remaining drivers return to the lobby and ready up again. Losing the host or the last guest closes the room. Create a new room to reconnect. Online rides do not replace the solo checkpoint.
 
@@ -121,7 +121,7 @@ Anyone can return the group to the lobby. If one guest leaves during a group rid
 - **Last car** requires traffic. Outdistance the other driver to win.
 - **Drift** compares points after both drivers complete one lap of Switchback. Wall hits break a chain.
 
-In highway duels the host selects one or three lives. A hit consumes a heart. Surviving cars flash during two seconds of protection. Players pass through each other in all competitive modes.
+In highway duels the host selects one or three lives. A hit consumes a heart. Surviving cars flash during two seconds of protection. Bumping another player costs momentum, without consuming a heart.
 
 ## Ghost sprint and local rankings
 
@@ -179,7 +179,7 @@ For browser tests, follow the [build and preview steps](../README.md#development
 | `node tests/online.mjs` | Two Chromium profiles exchange QR screenshots and run a duel. |
 | `node tests/online.mjs --short` | Pairing through a short code. |
 | `node tests/online.mjs --lan` | Discovery, host approval and a duel. |
-| `node tests/arcade-online.mjs` | Two-driver parking, collision settings, passing and reunion in traffic. |
+| `node tests/arcade-online.mjs` | Two-driver parking, live contact, ghost pause and reunion in traffic. |
 | `node tests/open-lan.mjs --lap` | Join a moving host, leave, rejoin, make friends, chat, start a duel and pass a full Free Drift lap. |
 | `node tests/tandem.mjs` | Two real WebRTC peers with a local signalling fixture. Use `--public` for live discovery. |
 | `node tests/crew.mjs --local` | Four drivers, a car meet, countdown, looking back, host and guest catch-up, simultaneous independent pauses and departures. Omit `--local` for live discovery. |
@@ -191,7 +191,11 @@ These scripts use desktop Chromium processes. Windows Playwright WebKit lacks We
 
 The title screen opens a two-seat public ride in LAN or Global mode. Quick Highway and city sessions use Personal handling. A separate lobby can enforce stock handling for everyone. A guest receives a snapshot and joins an already moving car. Downhill shares the pass direction in practice. A scheduled duel still uses input replication and Ready. In the city the joining car starts on a safe surface behind the owner. The owner keeps speed, location and camera. Solo and city practice keep the existing highway save intact.
 
-The standard 3D City lobby supports four drivers with the same seat authority as Free Roam. City poses use a separate version, monotone sequence and travel marker. Moving cars send up to 25 updates per second. Parked cars drop to about four per second after 1.35 seconds. The host checks a bounded set of numeric fields before forwarding a pose with its channel seat. Clients take the short path around the world seam, predict up to 115 ms and snap only for travel or a large discontinuity. A stale car disappears after 1.7 seconds. This is a local social session with no contact, rating or trusted distance. A first-use graphics stall can invalidate a timed attempt without pausing all social drivers.
+Contact uses four oriented rectangle axes with a vertical clearance test. Chertogi uses the car mass, closing speed, tangent friction and offset of the hit to change linear and angular velocity. A per-pair impulse interval prevents repeated energy transfer from an old packet. Separation still runs on each physics tick. Ghost pause and brief safe re-entry remain available. On a paired mountain stage both clients apply contact to the same input tick and replay unconfirmed local inputs after a correction. Contact can break a slide but only rail hits add a race time penalty.
+
+The relay keeps ordered encryption. Before encryption, a congested connection skips replaceable snapshots at more than 4 KiB queued or three pending writes. Results and impacts retain priority. A single link can send immediately after 6 ms, while group packets still share a batch. The browser report exposes cumulative sender counters under `transport`. Counts cover this page's connections, and `lastChars` is the latest game message length before encryption.
+
+The standard 3D City lobby supports four drivers with the same seat authority as Free Roam. City poses use a separate version, monotone sequence and travel marker. Moving cars send at most one update every 48 ms. Parked cars drop to about four per second after 1.35 seconds. The host checks a bounded set of numeric fields before forwarding a pose with its channel seat. Clients take the short path around the world seam, predict up to 145 ms including bounded half-RTT compensation and snap only for travel or a large discontinuity. A stale car disappears after 1.7 seconds. A social ride has physical contact, no rating and no trusted distance. A first-use graphics stall can invalidate a timed attempt without pausing all social drivers.
 
 ### Free ride conditions
 

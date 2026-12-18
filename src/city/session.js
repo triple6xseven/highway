@@ -1,29 +1,39 @@
+import {CityContact} from './contact.js'
 import {Excursion} from './excursion.js'
 import {alignWeather} from '../conditions.js'
 import {cityVersion,angle,wrap,clamp,half,elevation,distance} from './atlas.js'
 import {floorAt} from './drive.js'
 import {insideSolid} from './blocks.js'
 
-export const cityProtocol='cg'+cityVersion+'-a12'
+export const cityProtocol='cg'+cityVersion+'-a13'
 const bounded=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max
 const flags=['brake','nitro','impact','afterglow']
-const poseKeys=['x','z','altitude','azimuth','mx','mz','slip','steer','pitch','roll','airPitch','airY','strut',...flags]
+const poseKeys=['x','z','altitude','azimuth','mx','mz','slip','steer','pitch','roll','airPitch','airY','strut','airV',...flags]
 const unit=()=>Object.fromEntries(poseKeys.map(name=>[name,0]))
-function readPose(data){
-  if(!data||typeof data!=='object'||!bounded(data.x,-half,half)||!bounded(data.z,-half,half)||
+// Millimetres and milliradians. Keep quantization symmetrical so
+// forwarding a pose never needs another conversion or copies extra keys.
+function readPose(words){
+  if(!Array.isArray(words)||words.length!==poseKeys.length+1||words[0]!==0&&words[0]!==1)return null
+  const data={adrenaline:words[0]===1}
+  for(let i=0;i<poseKeys.length;i++){
+    const n=words[i+1]
+    if(!Number.isSafeInteger(n))return null
+    data[poseKeys[i]]=n/1000
+  }
+  if(!bounded(data.airV,-110,110)||!bounded(data.x,-half,half)||!bounded(data.z,-half,half)||
      !bounded(data.altitude,-15,205)||!bounded(data.azimuth,-3.15,3.15)||
      !bounded(data.mx,-145,145)||!bounded(data.mz,-145,145)||!bounded(data.airY,0,140)||!bounded(data.strut,-.14,.09)||
      !bounded(data.slip,-3.15,3.15)||!bounded(data.steer,-1,1)||
      !bounded(data.pitch,-.8,.8)||!bounded(data.roll,-.8,.8)||!bounded(data.airPitch,-1,1)||
      !flags.every(k=>bounded(data[k],0,1)))return null
-  const p={adrenaline:data.adrenaline===true}
-  for(const key of poseKeys)p[key]=data[key]
-  return p
+  return data
 }
 function snapshot(p,parked=false){
-  const out={adrenaline:p.adrenaline===true}
-  for(const key of poseKeys)out[key]=Math.round(p[key]*1000)/1000
-  if(parked)out.mx=out.mz=out.nitro=out.afterglow=0
+  const out=[p.adrenaline===true?1:0]
+  for(const key of poseKeys){
+    const val=parked&&(key==='mx'||key==='mz'||key==='airV'||key==='nitro'||key==='afterglow')?0:p[key]??0
+    out.push(Math.round(val*1000))
+  }
   return out
 }
 export function introduction(id,race){
@@ -53,12 +63,15 @@ export function rendezvous(leader,others=[]){
 
 export class CityMatch {
   trip=new Excursion(this)
+  protocol=cityProtocol
   city=true
   paused=false
   finished=false
   lastSend=-1e8
   seq=0
-  constructor(id,rules,host,friend,goAt,peer,members,open=false){
+  constructor(id,rules,host,friend,goAt,peer,members,open=false,latency=()=>0){
+    this.latency=latency
+    this.contact=new CityContact((seat,packet)=>peer.multi?peer.sendTo(seat,packet):peer.send(packet))
     this.id=id
     this.rules=rules
     this.host=host
@@ -72,6 +85,17 @@ export class CityMatch {
     }
     this.drivers=[this,...this.extras]
     this.send=(packet,except)=>host&&peer.multi?peer.broadcast(packet,except):peer.send(packet)
+  }
+  attachRolling(race,m){
+    const pose=readPose(m.car),p=race.player
+    if(!pose)return
+    Object.assign(this.remote,pose)
+    // Two first launches can occupy exactly the same saved start. Move
+    // only a stationary newcomer. Never pull a moving driver off a route.
+    if(distance(p.x,p.z,pose.x,pose.z)<4.6&&Math.abs(p.altitude-pose.altitude)<1.2&&p.v<.1&&!p.airborne){
+      const dest=rendezvous(pose)
+      if(dest)race.travel(race.lastStop,this.seat,dest)
+    }
   }
   pair(race,m){
     const pose=readPose(m.car)
@@ -88,6 +112,7 @@ export class CityMatch {
     const link=this.drivers.find(d=>d.remoteSeat===seat)
     if(!link)return
     const now=performance.now()
+    if(m.type==='cityHit')return this.contact.receive(m,this,race,now)
     if(m.type==='cityEvent'){
       if(link.away)return
       race.events?.receive?.(link,m,now,this)
@@ -102,9 +127,10 @@ export class CityMatch {
     if(!this.host&&seat===0&&bounded(m.clock,0,1e10))packet.clock=m.clock
     const o=link.remote
     if(!link.previous||link.previous.warp!==m.warp||distance(o.x,o.z,car.x,car.z)>48)Object.assign(o,car)
+    link.lead=clamp(this.latency(seat)*.0005,0,.085)
     link.previous=packet
     link.lastReceived=now
-    if(this.host&&this.extras.length)this.send({...packet,via:seat},seat)
+    if(this.host&&this.extras.length)this.send({...packet,car:m.car,via:seat},seat)
   }
   update(race,dt,now){
     if(this.paused)return
@@ -114,23 +140,28 @@ export class CityMatch {
     // launch or a warp always restores the fast cadence immediately.
     if(!this.rest||Math.hypot(p.mx,p.mz)>.08||p.airY>.01||p.impact>.02||this.lastWarp!==race.warps)this.rest=now
     this.lastWarp=race.warps
-    if(now-this.lastSend>=(this.localAway||now-this.rest>1350?240:40)&&this.send({type:'cityPose',version:cityProtocol,id:this.id,
+    if(now-this.lastSend>=(this.localAway||now-this.rest>1350?240:48)&&this.send({type:'cityPose',version:cityProtocol,id:this.id,
       street:this.localAway?undefined:race.streets?.outgoing(race.time),
       seq:++this.seq,clock:this.host?Math.round((race.time+(race.trafficOffset||0))*1000):undefined,warp:race.warps,car:snapshot(p,this.localAway)}))this.lastSend=now
     if(!this.host&&this.previous?.clock!=null)alignWeather(race,this.previous.clock*.001,(now-this.lastReceived)*.001,dt)
     if(!this.host&&this.previous?.clock!=null){
-      const age=Math.min(.28,Math.max(0,(now-this.lastReceived)*.001))
+      const age=Math.min(.28,Math.max(0,(now-this.lastReceived)*.001)+(this.lead||0))
       const error=this.previous.clock*.001+age-race.time-race.trafficOffset
       if(Math.abs(error)<1)race.trafficOffset+=clamp(error*.55,-.25,.25)*dt
     }
-    const mix=1-Math.exp(-Math.min(.1,dt)*26)
+    const mix=1-Math.exp(-Math.min(.1,dt)*21)
     for(const entry of this.drivers){
       if(!entry.previous)continue
-      const o=entry.remote,b=entry.previous.car,t=clamp(.001*(now-entry.lastReceived),0,.115)
+      const o=entry.remote,b=entry.previous.car,age=.001*(now-entry.lastReceived)
+      const t=clamp(age+(entry.lead||0),0,.145)
+      // Integrate between corrections instead of chasing a moving target
+      // from rest. Stop extrapolating if a tab or route is suspended.
+      const advance=age<.13?Math.min(dt,.065):0
       for(const key of poseKeys){
         if(key==='x'||key==='z'){
           const u=key==='x'?b.mx:b.mz
-          o[key]=wrap(o[key]+mix*wrap(b[key]+t*u-o[key]))
+          const predicted=o[key]+advance*(key==='x'?o.mx:o.mz)
+          o[key]=wrap(predicted+mix*wrap(b[key]+t*u-predicted))
         }else if(key==='azimuth'||key==='slip')o[key]=angle(o[key]+mix*angle(b[key]-o[key]))
         else o[key]+=mix*(b[key]-o[key])
       }

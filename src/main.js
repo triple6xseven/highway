@@ -1,3 +1,4 @@
+import {transportStats} from './party.js'
 import {drivingView,rideCameras} from './cabin.js'
 import { installGamepad } from './gamepad.js'
 import { draft } from './convoy.js'
@@ -230,6 +231,7 @@ const room=online(saved,{
       race.seed=open.id
       race.match=match
       if(start){
+        match.attachRolling(race,start)
         race.trafficOffset=start.time-race.time
         race.streets?.join(start.street,race.time)
       }
@@ -456,7 +458,7 @@ function sync(){
   if(wide)text(el('driftSummary'),'Free Roam · Best '+number(recordStore(saved,race).arcadeBest)+' pts · Hits '+race.hits+' · Prisms '+race.prisms+' · Top chain '+race.bestCombo)
   if(slide&&!race.lesson&&!race.course)text(el('driftSummary'),'Switchback · '+number(race.score)+' pts · Best chain '+number(Math.max(race.bestChain,recordStore(saved,race).driftBest)))
   text(el('objective'),race.trial?'Ghost sprint · Reach 1 km. The clock starts when you move. Auto is disabled.':wide&&match?
-    'Brake to wait. Pause stops the group. Tap the mirror (R) to look back. Catch up (T) appears 160 m behind. Player collisions are '+(match.rules.collisions?'on.':'off.'):wide?'Collect three gold prisms to refill nitro. Link jumps and close passes within 5s. Hits break your chain. Auto steers and drives. Brake to cancel.':slide?'Switchback · Turn in and tap the handbrake. Add gas to hold the slide. Countersteer to catch it. Wall hits break your chain.':
+    'Brake to wait. Pause ghosts your car. Tap the mirror (R) to look back. Catch up (T) appears 160 m behind. Active cars always make contact.':wide?'Collect three gold prisms to refill nitro. Link jumps and close passes within 5s. Hits break your chain. Auto steers and drives. Brake to cancel.':slide?'Switchback · Turn in and tap the handbrake. Add gas to hold the slide. Countersteer to catch it. Wall hits break your chain.':
     match?'Outdistance your friend. Your cars can pass through each other. Pausing stops both cars.':'Race three rivals or pick Free Roam for eight lanes, hills and unlimited hits. Tap the drivers to hide the standings.')
   text(el('best'),distance(recordStore(saved,{handling:saved.handling==='classic'?null:saved.handling}).best))
   const fixed=phase==='pause'
@@ -1359,7 +1361,7 @@ function run(dt){
       ghost.results()
       return
     }
-    match?.contact?.step(race,match,contactTime)
+    match?.contact?.step?.(race,match,contactTime)
   }
   if(match){
     match.update(race,dt,performance.now())
@@ -1690,7 +1692,7 @@ async function start(){
     ghostPause:!!race.match?.localAway,pausedDrivers:race.match?.drivers?.filter(d=>d.away).length??Number(!!race.match?.away),
     rideTime:race.time,lives:race.player.lives,shield:race.player.invulnerable,peer:race.match?.friend.nick,remote:race.match?.remoteDistance,
     gaps:race.city?race.match?.drivers.map(peer=>peer.gap):undefined,gap:race.match?.gap,remoteSpeed:race.match?.remote.v??0,remoteX:race.match?.remote.x,
-    radio:streams.diagnostics(),contacts:race.match?.contact?.count??0,collisions:!!race.match?.rules.collisions,trafficEnabled:race.match?.rules.traffic})
+    transport:{...transportStats},radio:streams.diagnostics(),contacts:race.match?.contact?.count??0,collisions:!!race.match?.contact,trafficEnabled:race.match?.rules.traffic})
   if(import.meta.env.PROD&&'serviceWorker' in navigator){
     navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>notify('Offline save unavailable'))
   }

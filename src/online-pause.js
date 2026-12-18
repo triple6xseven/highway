@@ -71,7 +71,7 @@ export function idleDrive(race,clock,now,flush=false){
   if(free){
     race.time+=elapsed
     stepWeather(race)
-    m.contact?.step(race,m,now) // Other members of a crew can still touch.
+    m.contact?.step?.(race,m,now) // Other members of a crew can still touch.
   }else if(!m.mine?.done){
     // Retain time debt across late callbacks without an unbounded update.
     // OS background suspension remains subject to the transport timeout.
