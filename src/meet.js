@@ -72,7 +72,7 @@ export function installMeet({saved,notify,clear,signal}){
     const paint=paints[slot.paint],wheel=rims[slot.rim]
     get('meetName').textContent=(race.player.s<22?'Midnight Meet':'Roadside Meet')+'   /   '+slot.nick
     get('meetCar').textContent=car.name
-    get('meetPaint').textContent=paint[0]+'  ·  '+wheel[0]+' rims'+(slot.stripe?'  ·  Stripes':'')
+    get('meetPaint').textContent=paint[0]+'  ·  '+wheel[0]+' rims'+(slot.stripe?'  ·  Stripes':'')+(slot.plate?'  ·  '+slot.plate:'')
     page.style.setProperty('--coat','#'+paint[1].toString(16).padStart(6,'0'))
     get('meetSpec').textContent=car.description+'   /   '+car.drive+'   /   '+car.hp+' hp   /   '+car.mass+' kg'
     get('meetNext').hidden=list.length<2

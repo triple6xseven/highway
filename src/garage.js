@@ -179,11 +179,13 @@ function installPanels(saved,commit){
   reset.onclick=()=>{
     if(page===2)apply(selectPreset(null,'street'))
     else if(page===1){fact=-1;describeSetup()}
-    else {saved.tunes[saved.variant]=stock(saved.variant);commit()}
+    else {saved.tunes[saved.variant]={...stock(saved.variant),plate:saved.tunes[saved.variant].plate};commit()}
   }
   open(0)
   return redraw
 }
+
+import {plateText} from './plate.js'
 
 export function garage(saved,update){
   saved.variant=Number.isInteger(saved.variant)&&models[saved.variant]?saved.variant:0
@@ -193,9 +195,36 @@ export function garage(saved,update){
     if(Number.isInteger(item?.paint)&&paints[item.paint])result.paint=item.paint
     if(Number.isInteger(item?.rim)&&rims[item.rim])result.rim=item.rim
     result.stripe=item?.stripe===true
+    result.plate=plateText(item?.plate)
     return result
   })
   saved.tuning=models.map((_,i)=>validateTuning(saved.tuning?.[i])??selectPreset(null,'street'))
+  const plate=get('licencePlate')
+  function letter(){
+    const t=saved.tunes[saved.variant]
+    const before=plate.value
+    t.plate=plateText(before)
+    const value=t.plate+(before.endsWith(' ')&&t.plate&&t.plate.length<8?' ':'')
+    if(before!==value){
+      const pos=plate.selectionStart
+      plate.value=value
+      plate.setSelectionRange(pos,pos)
+    }
+    update(saved.variant,paints[t.paint][1],t.stripe,rims[t.rim][1],t.plate)
+  }
+  plate.oninput=e=>{if(!e.isComposing)letter()}
+  plate.oncompositionend=letter
+  plate.addEventListener('keydown',e=>{
+    if(e.key==='Enter'||e.key==='Escape')plate.blur()
+    e.stopPropagation()
+  })
+  for(const key of get('plateRow').querySelectorAll('button')){
+    key.onclick=()=>{
+      if(key.textContent==='Reset')plate.value=''
+      else plate.value=(plate.value+key.textContent).slice(0,8)
+      letter()
+    }
+  }
   const catalog=document.createElement('dialog')
   catalog.id='catalog'
   catalog.innerHTML='<header>Collection <button>Close</button></header><section></section>'
@@ -252,7 +281,8 @@ export function garage(saved,update){
     for(const [id,key] of [['paints','paint'],['wheels','rim']]){
       Array.from(get(id).children).forEach((el,i)=>el.setAttribute('aria-pressed',String(tune[key]===i)))
     }
-    update(n,paints[tune.paint][1],tune.stripe,rims[tune.rim][1])
+    plate.value=tune.plate||''
+    update(n,paints[tune.paint][1],tune.stripe,rims[tune.rim][1],tune.plate)
   }
   function swatches(id,key,colors){
     colors.forEach(([label,color],i)=>{

@@ -4,6 +4,7 @@ import { lampAnchor, optics } from './illumination.js'
 import {fadeBatch,put,flush} from './visibility.js'
 import { belowDeck } from './arcade-track.js'
 import * as THREE from 'three'
+import {alphabet,writeGlyphs} from './plate.js'
 
 // The models are swept sections in metres. Bake their trim into a single
 // buffer per silhouette, sharing it between every instance of that model.
@@ -41,6 +42,25 @@ const filament = trim(0xff6147, 2)
 const lamp = trim(0xffefd7)
 const tire = trim(0x0d0a1c, .012)
 
+let letters
+function letterTexture(){
+  if(letters||typeof document==='undefined')return letters??null
+  const canvas=document.createElement('canvas')
+  canvas.width=512
+  canvas.height=384
+  const ctx=canvas.getContext('2d')
+  ctx.textAlign='center'
+  ctx.textBaseline='middle'
+  ctx.fillStyle='white'
+  ctx.font='900 38px Arial,sans-serif'
+  for(let i=1;i<alphabet.length;i++){
+    ctx.fillText(alphabet[i],(i%16)*32+16,(i>>4)*48+25,26)
+  }
+  letters=new THREE.CanvasTexture(canvas)
+  letters.flipY=false
+  return letters
+}
+
 function bodyMaterial(color, sky) {
   return new THREE.ShaderMaterial({
     uniforms: {
@@ -48,6 +68,9 @@ function bodyMaterial(color, sky) {
       paintColor: { value: new THREE.Color(color) },
       rimColor: { value: new THREE.Color(0xa6b6bf) },
       stripe: { value: 0 },
+      signs: { value: new Float32Array(8) },
+      plateLength: { value: 7 },
+      plateFont: { value: letterTexture() },
       braking: { value: 0 },
       coverage: { value: new THREE.Vector2(0,1) },
       passRoad: sky.passRoad ?? { value: 0 },
@@ -67,6 +90,7 @@ function bodyMaterial(color, sky) {
       #else
         uniform vec3 paintColor;
         uniform float braking;
+        uniform float signs[8],plateLength;
       #endif
       uniform vec3 rimColor;
       varying vec4 coat;
@@ -81,6 +105,9 @@ function bodyMaterial(color, sky) {
           float braking = livery.a;
           p = instanceMatrix * p;
           axis = mat3(instanceMatrix) * axis;
+        #endif
+        #ifndef USE_INSTANCING
+        if(finish.w==4.)p.x=finish.x<plateLength?p.x+(8.-plateLength)*.0245:0.;
         #endif
         vec4 mvPosition = modelViewMatrix * p;
         gl_Position = projectionMatrix * mvPosition;
@@ -99,6 +126,15 @@ function bodyMaterial(color, sky) {
         if(finish.w > 1. && finish.w <= 2.) base += braking * vec3(.6,.21,.095);
         coat = vec4(base, finish.w > 1. ? 0. : abs(finish.w));
         if(finish.w > 2.) coat = vec4(finish.rgb * rimColor, finish.w-2.);
+        #ifndef USE_INSTANCING
+        if(finish.w==4.){
+          // A single atlas for every plate. Each character has one quad
+          // in the existing body mesh and a per-driver uniform glyph ID.
+          float glyph=signs[int(finish.x)];
+          panel=(vec2(mod(glyph,16.),floor(glyph/16.))+finish.yz)/vec2(16.,8.);
+          coat=vec4(0.,0.,0.,-1.);
+        }
+        #endif
       }
     `,
     fragmentShader: ocean+`
@@ -107,6 +143,9 @@ function bodyMaterial(color, sky) {
       varying vec2 panel;
       uniform float stripe, submerged, distanceM, detail, clock, passRoad;
       uniform vec2 coverage;
+      #ifndef USE_INSTANCING
+      uniform sampler2D plateFont;
+      #endif
       varying vec3 eye;
       varying vec3 n;
       void main(){
@@ -163,6 +202,12 @@ function bodyMaterial(color, sky) {
           vec3 ink = stripe < 0. ? vec3(.007,.005,.015) : vec3(.78,.86,1.);
           base = mix(base,ink * (.63+.37*abs(N.y)),max(bands,edge)*.966);
         }
+        #ifndef USE_INSTANCING
+        if(coat.a<0.){
+          base=mix(vec3(1.,.865,.68),vec3(.004,.002,.014),texture2D(plateFont,panel).a);
+          env=vec3(0.);
+        }
+        #endif
         if(passRoad>.5){
           float l=pow(.5+.5*cos(.392699*(distanceM-eye.z-cameraPosition.z+5.*R.z)),6.);
           env=mix(env,vec3(.026,.075,.27)+vec3(.10,.22,.46)*sky+.33*rail,.68);
@@ -172,10 +217,10 @@ function bodyMaterial(color, sky) {
         if(abyss>.01){
           float shimmer=filteredSun(eye+cameraPosition);
           vec3 wash=vec3(.16,.76,.98)*shimmer*(.23+.72*max(0.,N.y));
-          base=mix(base,base*vec3(.64,.89,1.04)+wash*(.19+.57*coat.a),abyss);
+          base=mix(base,base*vec3(.64,.89,1.04)+wash*(.19+.57*max(0.,coat.a)),abyss);
           env+=abyss*(.55*wash+vec3(.02,.13,.15)*sky);
         }
-        gl_FragColor = vec4(base + coat.a * env * (.31+rim*rim),1.);
+        gl_FragColor = vec4(base + max(0.,coat.a) * env * (.31+rim*rim),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         #include <fog_fragment>
@@ -484,25 +529,12 @@ function plate(p,y0,z0) {
   p.box(black,0,y0,z0,.502,.187,.021)
   p.box(steel,0,y0,z0+.012,.438,.137,.011)
   p.box(lamp,0,y0,z0+.019,.421,.123,.007)
-  const glyphs = {
-    H: [[0,0,0,6],[3,0,3,6],[0,3,3,3]],
-    I: [[.3,6,2.7,6],[1.5,6,1.5,0],[.3,0,2.7,0]],
-    G: [[3,5,2.5,6,.5,6,0,5,0,1,.5,0,3,0,3,2.8,1.8,2.8]],
-    W: [[-.3,6,.25,0,1.5,2.55,2.75,0,3.3,6]],
-    A: [[0,0,.4,5,1,6,2,6,2.6,5,3,0],[.3,2.5,2.7,2.5]],
-    Y: [[0,6,1.5,3,3,6],[1.5,3,1.5,0]]
-  }
-  for(const [j,glyph] of [...'HIGHWAY'].entries()) {
-    const point=(x,y)=>[(j-3)*.055+(x-1.5)*.0104,y0+(y-3)*.0109,z0+.024]
-    for (const path of glyphs[glyph]) {
-      for (let i=2;i<path.length;i+=2) {
-        const [u,v,x,y]=path.slice(i-2,i+2)
-        const f=.51/Math.hypot(x-u,y-v)
-        const a=(x-u)*f, b=(y-v)*f
-        p.quad(black,point(u-a-b,v-b+a),point(u-a+b,v-b-a),
-          point(x+a+b,y+b-a),point(x+a-b,y+b+a))
-      }
-    }
+  for(let i=0;i<8;i++){
+    const u=(i-4)*.049,v=u+.049,z=z0+.024
+    const a=p.finishes.length
+    p.quad([i,0,1,4],[u,y0-.054,z],[v,y0-.054,z],[v,y0+.054,z],[u,y0+.054,z])
+    p.finishes[a+5]=p.finishes[a+9]=1
+    p.finishes[a+10]=p.finishes[a+14]=0
   }
 }
 
@@ -1533,15 +1565,21 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
   car.userData.shadow=contact()
   car.add(suspension,car.userData.shadow)
 
-  const wheels=[]
-  let glow
+  const wheels=car.userData.wheels=[]
+  let glow,tyres
   if(hero) {
     const outlets=[[[.587,.213,2.28],[.737,.213,2.28]],[[.716,.222,2.29]],
       [[.562,.221,2.28],[.731,.221,2.28]],[[.575,.214,2.29],[.726,.214,2.29]],
       [[.467,.214,2.29],[.618,.214,2.29]],[[.59,.214,2.299]],[[.59,.214,2.299]]][shape]??[[.69,.211,2.292]]
     car.userData.exhaust=signs.flatMap(s=>outlets.map(([x,y,z])=>[s*x,y,z]))
     const {paintColor,rimColor,stripe}=material.uniforms
-    car.userData.customize=(hex,stripes=false,rims=0xa6b6bf)=>{
+    const setPlate=value=>{
+      const {signs,plateLength}=material.uniforms
+      plateLength.value=writeGlyphs(signs.value,value)
+    }
+    setPlate('')
+    car.userData.customize=(hex,stripes=false,rims=0xa6b6bf,plate='')=>{
+      setPlate(plate)
       paintColor.value.setHex(hex)
       rimColor.value.setHex(rims)
       const {r,g,b}=paintColor.value
@@ -1550,18 +1588,28 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
     car.userData.lamps=lampAnchor(mesh,shape)
     glow=tailGlow(shape)
     mesh.add(glow)
+    // The four transforms retain independent spin and Ackermann angles.
+    // The shader uses the same normal transformation as separate meshes.
+    const tyreGeometry=shared('wheel'+shape,()=>wheel(shape))
+    if(!tyreGeometry.hasAttribute('livery')){
+      tyreGeometry.setAttribute('livery',new THREE.InstancedBufferAttribute(new Float32Array(16),4))
+    }
+    tyres=new THREE.InstancedMesh(tyreGeometry,material,4)
+    tyres.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+    tyres.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.34,0),2.1)
+    car.add(tyres)
     for (const z of [-1.38,1.38]) {
       for(const s of signs) {
-        const rim = new THREE.Mesh(shared('wheel'+shape,()=>wheel(shape)),material)
+        const rim = new THREE.Object3D()
         rim.scale.x = s*(z<0 ? .922 : 1.068)
         rim.position.set(s*(z<0 ? .849 : .87),.339,z)
         rim.rotation.order='YXZ'
-        car.add(rim)
         wheels.push(rim)
       }
     }
   }
 
+  let lastRack,lastFront,lastRear
   car.userData.drive = (rack=0, frontSpin=0, brake=0, roll=0, pitch=0, rearSpin=frontSpin) => {
     suspension.rotation.z=roll
     suspension.rotation.x=pitch
@@ -1570,13 +1618,19 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
     glow.material.opacity=(.57+brake*.41)*material.uniforms.coverage.value.y
     // Both front tyres share a turning centre on the rear axle. The wheel
     // inside the turn takes the sharper angle. Mesh axes are +X and -Z.
+    if(lastRack===rack&&lastFront===frontSpin&&lastRear===rearSpin)return
+    lastRack=rack;lastFront=frontSpin;lastRear=rearSpin
     const turn=Math.tan(rack)
+    let id=0
     for(const rim of wheels) {
       if(rim.position.z<0) {
         rim.rotation.x=-frontSpin
         rim.rotation.y=-Math.atan2(turn,1-turn*rim.position.x/2.76)
       } else rim.rotation.x=-rearSpin
+      rim.updateMatrix()
+      tyres.setMatrixAt(id++,rim.matrix)
     }
+    tyres.instanceMatrix.needsUpdate=true
   }
   car.userData.drive()
   if(hero){
@@ -1586,6 +1640,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
       delete car.userData.release
       car.removeFromParent()
       material.dispose()
+      tyres.dispose()
       glow.material.dispose()
       const left=users.get(shape)-1
       users.set(shape,left)

@@ -1,4 +1,6 @@
 import test from 'node:test'
+import {plateText,alphabet} from '../src/plate.js'
+import {profile} from '../src/duel.js'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { makeCar, makeTraffic } from '../src/cars.js'
@@ -21,7 +23,7 @@ test('twenty-seven distinct hero bodies, bounded mesh count and shared geometry'
     car.traverse(o=>{
       if(!o.isMesh)return
       meshes++
-      triangles+=o.geometry.index.count/3
+      triangles+=o.geometry.index.count*(o.isInstancedMesh?o.count:1)/3
       if(geometries.has(o.geometry))return
       geometries.add(o.geometry)
       for(const attr of Object.values(o.geometry.attributes))assert.ok(attr.array.every(Number.isFinite))
@@ -133,5 +135,19 @@ test('fixed and moving jump batches match the road at both ends and reuse their 
   for(const [i,mesh] of scene.children.entries()){
     assert.equal(mesh.instanceMatrix.array,buffers[i])
     assert.equal(mesh.visible,false)
+  }
+})
+
+test('plates are bounded, per-driver and isolated on the same body mesh',()=>{
+  const text='ЖУК 666★'
+  assert.equal(plateText('жук 666★junk'),text)
+  assert.equal(profile({plate:'sun-01♥'}).plate,'SUN-01♥')
+  assert.equal(plateText({}), '')
+  const one=makeCar(0x555555,'hero',6),other=makeCar(0x123456,'hero',6)
+  one.userData.customize(0x442244,false,0xffffff,text)
+  for(const [car,expected] of [[one,text],[other,'HIGHWAY']]){
+    const {plateLength,signs}=car.children[0].children[0].material.uniforms
+    assert.equal(Array.from(signs.value.slice(0,plateLength.value),i=>alphabet[i]).join(''),expected)
+    car.userData.release()
   }
 })

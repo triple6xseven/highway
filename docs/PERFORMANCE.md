@@ -102,3 +102,16 @@ One instrumented desktop Chromium comparison against `a710411` used an 896 × 41
 | Triangles | 20,179,302 | 20,179,302 |
 
 Rolling hashes of visible road, marker, keep, train, tree and traffic instance values agreed at precision 0.00001. Static geometry uploads still peaked at 1.60 MB on a map jump. This probe measures WebGL submissions on a fixed path. It cannot predict an iPhone frame rate or real network latency.
+
+### Global pair with both cars on screen
+
+Two Chromium instances on one Windows GPU drove in the same private Global room. Both held throttle in Glassline, 15–17 m apart for 3.1 seconds in each sample. Identical wheel meshes use four instance transforms per car. Body, brake lights, shadows, wheel spin and steering angles stay independent. A single shared 512 × 384 glyph texture provides custom plates in the existing body pass.
+
+| Host camera | Earlier build | Batched wheels and plates |
+|---|---:|---:|
+| Detailed car draws, both visible | 14 | 8 |
+| First following segment, median / p95 | 23.3 / 34.9 ms | 21.2 / 27.3 ms |
+| First following segment, longest interval | 101.1 ms | 92.0 ms |
+| Second following segment, median / p95 | 19.3 / 29.5 ms | 18.6 / 20.9 ms |
+
+Both first samples ended at 974 × 450. In the second sample the earlier build adapted to 829 × 383 and the newer build kept 974 × 450. The first stall also appeared on the guest. The repeat segment improved, though local GPU scheduling, network conditions and automatic scale make a single pair of runs directional. No physical phone measurements are implied.

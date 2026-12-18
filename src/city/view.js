@@ -169,7 +169,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       const changed=slot.peer!==peer||slot.model!==slot.ready
       if(changed){
         slot.model=slot.ready
-        slot.model.userData.customize(paints[friend.paint][1],friend.stripe,rims[friend.rim][1])
+        slot.model.userData.customize(paints[friend.paint][1],friend.stripe,rims[friend.rim][1],friend.plate)
       }
       const car=slot.model,p=peer.remote
       slot.rack.update(p,dt,changed,reduced,game.time)

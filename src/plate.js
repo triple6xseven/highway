@@ -1,0 +1,19 @@
+// Keep display strings and wire values on the same small, printable alphabet.
+// IDs are glyphs in a single 16 by 8 atlas shared by all 27 bodies.
+export const alphabet=' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ-+.#@!$%&*=/<>_?♥★✦'
+export function plateText(value){
+  if(typeof value!=='string')return ''
+  let text=''
+  for(const ch of value.slice(0,32).toUpperCase()){
+    if(!alphabet.includes(ch)||!text&&ch===' ')continue
+    text+=ch
+    if(text.length===8)break
+  }
+  return text.trimEnd()
+}
+export function writeGlyphs(slots,value){
+  const label=plateText(value)||'HIGHWAY'
+  slots.fill(0)
+  for(let i=0;i<label.length;i++)slots[i]=alphabet.indexOf(label[i])
+  return label.length
+}

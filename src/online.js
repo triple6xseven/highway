@@ -425,7 +425,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     el.style.setProperty('--coat',hex(paint[1]))
     el.style.setProperty('--alloy',hex(rim[1]))
     el.querySelector('strong').textContent=el.id==='roomCar'?'Garage · '+models[who.variant][0]:who.nick+' · '+heroes[who.hero]
-    el.querySelector('span').textContent=(el.id==='roomCar'?'':models[who.variant][0]+' · ')+paint[0]+' · '+rim[0]+(who.stripe?' · Stripes':'')
+    el.querySelector('span').textContent=(el.id==='roomCar'?'':models[who.variant][0]+' · ')+paint[0]+' · '+rim[0]+(who.stripe?' · Stripes':'')+(who.plate?' · '+who.plate:'')
   }
   function status(msg){get('network').textContent=msg}
   function togglePanel(button,panel){

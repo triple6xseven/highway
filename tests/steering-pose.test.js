@@ -80,10 +80,16 @@ test('camera changes share one rack, holding in pause and reversing through a sl
 test('all five body styles turn their front wheels around one centre while rear wheelspin remains independent',()=>{
   for (let variant=0;variant<5;variant++) {
     const car=makeCar(0xff3527,'hero',variant)
-    const rims=car.children.slice(-4)
+    const rims=car.userData.wheels
+    const batch=car.children.find(o=>o.isInstancedMesh)
+    assert.equal(batch.count,4)
+    assert.equal(rims.length,4)
     for (const angle of [-.51,.51]) {
       car.userData.drive(angle,1.3,0,.07,.02,.4)
       for (const rim of rims) {
+        const matrix=rim.matrix.clone()
+        batch.getMatrixAt(rims.indexOf(rim),matrix)
+        assert.deepEqual(new Float32Array(matrix.elements),new Float32Array(rim.matrix.elements))
         const {x,z}=rim.position
         const {x:spin,y:steering}=rim.rotation
         if (z>0) {

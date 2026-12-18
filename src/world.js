@@ -94,7 +94,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   const skid=makeSkid(scene,at)
   const cars=[makeCar(0xff3721,'hero',0,u)]
   let hero=cars[0]
-  function customize(index,color,stripe,rims){
+  function customize(index,color,stripe,rims,plate){
     if(hero!==cars[index])hero.removeFromParent()
     hero.visible=false
     if(!cars[index]){
@@ -104,7 +104,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     trimCars(cars,index)
     if(!hero.parent)scene.add(hero)
     hero.visible=true
-    hero.userData.customize(color,stripe,rims)
+    hero.userData.customize(color,stripe,rims,plate)
   }
   customize(0,0xff3527,false,0xffffff)
   art.colorSpace=T.SRGBColorSpace
@@ -150,7 +150,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       car.visible=false
       scene.add(car)
     }
-    car.userData.customize(paints[friend.paint][1],friend.stripe,rims[friend.rim][1])
+    car.userData.customize(paints[friend.paint][1],friend.stripe,rims[friend.rim][1],friend.plate)
     trimCars(slot.cache,n)
     slot.model=car
     if(!echo&&!slot.jet)slot.jet=makeEffects(scene,true)

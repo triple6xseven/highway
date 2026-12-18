@@ -208,3 +208,22 @@
 #quickPhrases button{overflow-wrap:anywhere;white-space:normal}
 #partyLaunch,#padSetup{padding:10px;border:1px solid #8776b966;border-radius:12px;margin:6px 0}
 #partyLaunch summary,#padSetup summary{color:#7bffed;cursor:pointer;padding:7px}
+
+#plateRow{display:flex;align-items:center;gap:6px;min-height:42px}
+#plateRow label{font-size:11px;color:#ddd4f5;letter-spacing:.075em;text-transform:uppercase;flex:0 0 15%}
+#workshop #licencePlate{
+  color:#1e172c;background:linear-gradient(180deg,#eadfcd,#fffbeb 43%,#ddd5c3);text-align:center;
+  text-transform:uppercase;letter-spacing:.06em;font:900 16px/1.1 'Arial',sans-serif;
+  min-width:0;flex:1;height:34px;padding:3px;border:2px solid #8783a0;border-radius:6px;
+  box-shadow:inset 0 0 0 1px #342735;user-select:text;touch-action:manipulation
+}
+#workshop #licencePlate::placeholder{color:#554b5e}
+#workshop #plateRow button{height:34px;min-width:32px;padding:0 7px;font-size:15px;
+  border:1px solid #7ae9fa59;border-radius:7px;color:var(--mint);background:#201c47}
+#workshop #plateRow button:nth-of-type(2){color:#ff99d2}
+#workshop #plateRow button:last-child{font-size:12px}
+@media (max-width:780px){
+  #plateRow{gap:3px}
+  #plateRow label{flex:0 0 auto;font-size:10px}
+  #workshop #plateRow button{padding:0 4px;min-width:29px}
+}
