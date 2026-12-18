@@ -74,14 +74,10 @@ const prefKey='highway.afterglow.v1'
 const coarse=matchMedia('(pointer:coarse)').matches
 const runKey=prefKey+'.checkpoint'
 const saved={best:0,driftBest:0,arcadeBest:0,track:'classic',dashboard:'classic',controlSize:120,cityCameraShake:true,quality:'auto',view:'chase',smooth:matchMedia('(prefers-reduced-motion: reduce)').matches,
-  variant:0,abyss:false,control:'thumb',meter:false,music:true,effects:true,sensitivity:100}
-let firstLaunch=true
-try {
-  const preferences=localStorage.getItem(prefKey)
-  firstLaunch=preferences===null
-  Object.assign(saved,JSON.parse(preferences||'{}'))
-}catch{}
-if(firstLaunch&&coarse)saved.control='touch'
+  variant:0,abyss:false,control:'touch',meter:false,music:true,effects:true,sensitivity:100}
+// Partial profiles (including saves written before the first ride) use the
+// same arrows as a clean install, regardless of the initial pointer type.
+try{Object.assign(saved,JSON.parse(localStorage.getItem(prefKey)||'{}'))}catch{}
 if(!['classic','afterglow'].includes(saved.track))saved.track='classic'
 loadDriveProfile(saved)
 const device=detectDevice(navigator),pacer=new Pacer(),stats=new FrameStats()
@@ -162,7 +158,7 @@ window.addEventListener('click',wakeAudio,true)
 window.addEventListener('keydown',wakeAudio,true)
 const wheel=new RimInput()
 if(!['left','right','center'].includes(saved.wheelSide))saved.wheelSide=coarse&&!saved.analog?.leftHanded?'right':'left'
-if(!['thumb','touch','wheel'].includes(saved.control))saved.control='thumb'
+if(!['thumb','touch','wheel'].includes(saved.control))saved.control='touch'
 let gamepadActive=false
 const choice=()=>{
   if(gamepadActive)return 'gamepad'
@@ -175,7 +171,7 @@ const drift=()=>race instanceof Drift
 const arcade=()=>race instanceof Arcade
 let assisted=false,nextCheckpoint=0,dirtyFrame=true
 const roster=installRoster(el('hud'),saved,save)
-const input=createInput(()=>playing()&&!cityMap.visible,notify,on=>{motion=saved.useMotion=on;save();sync()},()=>race.player,control,()=>drift()||!!race.city,arcade,()=>race.handling||'classic',saved,wheel)
+const input=createInput(()=>playing()&&!cityMap.visible&&!lobbyProfile.visible,notify,on=>{motion=saved.useMotion=on;save();sync()},()=>race.player,control,()=>drift()||!!race.city,arcade,()=>race.handling||'classic',saved,wheel)
 installAnalog(saved,save)
 const touchLayout=installLayout(saved,save)
 const wheelMeter=el('wheelMeter')
@@ -244,7 +240,7 @@ const meet=installMeet({
   }
 })
 const room=online(saved,{
-  ghost,friends,warmCity:ms=>world.warmCity(ms),networkChanged:()=>presence.networkChanged(),activeRace:()=>race,arrived,horn:level=>radio.horn(level),
+  ghost,friends,crewProfile:openCrew,warmCity:ms=>world.warmCity(ms),networkChanged:()=>presence.networkChanged(),activeRace:()=>race,arrived,horn:level=>radio.horn(level),
   onPhysics:applyPhysics,
   rideOffline(){
     // Shared traffic stays on its current clock. An abandoned network run
@@ -293,9 +289,16 @@ const room=online(saved,{
   pause,unlock(){radio.unlock();restoreMotion()},available:()=>!!world&&!lost&&!document.hidden,notify
 })
 ghost.install()
-const lobbyProfile=installLobby(room,friends,openParty,()=>phase,saved,()=>{
-  save()
-  if(saved.quickMode==='global')presence.networkChanged()
+function parkCity(){input.clear();setRear(false);showAssist(false)}
+function openCrew(){
+  if(playing()&&race.city&&race.match?.drivers?.length&&!cityMap.visible&&!meet.studio&&!replay.active)lobbyProfile.show()
+}
+const lobbyProfile=installLobby({
+  room,friends,enter:openParty,phase:()=>phase,saved,game:()=>race,park:parkCity,openMap:()=>cityMap.open(),
+  onEdit(){
+    save()
+    if(saved.quickMode==='global')presence.networkChanged()
+  }
 })
 const presence=installPresence(friends,()=>saved.quickMode!=='solo',
   ()=>saved.quickMode==='global'?saved.globalGroup:saved.lanGroup,()=>saved.quickMode==='global',{
@@ -313,7 +316,7 @@ presence.update(phase)
 const showNavigation=navigation(saved,save,presence)
 const linkedSpot=markRide()
 const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,
-  park(){input.clear();setRear(false);showAssist(false)}
+  park:parkCity
 })
 const underwater=()=>race.match?.rules.abyss??race.openLAN?.rules.abyss??saved.abyss
 const rev=installRev(saved,radio)
@@ -350,7 +353,7 @@ showRadarSetting()
 driftVisibility()
 const pollGamepad=installGamepad({
   saved,save,rev:(down,key)=>rev.gamepad(phase==='garage'&&down,key),
-  driving:()=>playing()&&!cityMap.visible&&!meet.studio&&!replay.active,
+  driving:()=>playing()&&!cityMap.visible&&!lobbyProfile.visible&&!meet.studio&&!replay.active,
   connected(on){
     gamepadActive=on
     pcHud.gamepad(on)
@@ -367,7 +370,7 @@ const pollGamepad=installGamepad({
     if(index===8&&race.city)cityMap.open()
     if(index===9)pause()
     if(index===12&&race.city)cityMap.open()
-    if(index===13)catchUp()
+    if(index===13)race.city?openCrew():catchUp()
     if(index===14)el('meetHorn')?.click()
   }
 })
@@ -771,6 +774,7 @@ function goSpot(id,destination=null){
 function wireCity(match){
   match.onMove=()=>{
     cityMap.close()
+    lobbyProfile.close()
     input.clear()
     showAssist(false)
     clock.reset()
@@ -1253,7 +1257,7 @@ window.addEventListener('keydown',e=>{
     else if(phase==='garage')leaveGarage()
   }
   if(phase==='garage'&&!e.target.matches('input,select')&&(e.code==='ArrowRight'||e.code==='ArrowLeft'))workshop.change(e.code==='ArrowRight'?1:-1)
-  if(e.code==='KeyT')catchUp()
+  if(e.code==='KeyT')race.city?openCrew():catchUp()
   if(e.code==='KeyR'&&playing()&&(race.match?.arcade||race.city))setRear(!race.lookBack)
   if(e.code==='KeyF'&&!e.repeat)toggleAssist()
   if(e.code==='KeyC'&&(playing()||phase==='menu'))camera()
@@ -1283,8 +1287,9 @@ function run(dt){
     if(countdown||match.paused)return
     if(match.mine?.done){match.update(race,dt,now);return}
   }
-  if(cityMap.visible)cityPark.brake=p.v>.25&&!p.reverse?1:0
-  const state=cityMap.visible?cityPark:meet.studio?parked:input.sample(dt,saved.sensitivity)
+  const checkingCrew=cityMap.visible||lobbyProfile.visible
+  if(checkingCrew)cityPark.brake=p.v>.25&&!p.reverse?1:0
+  const state=checkingCrew?cityPark:meet.studio?parked:input.sample(dt,saved.sensitivity)
   if(race.lesson&&!activateLesson(race,state))return
   let ticks=clock.add(dt)
   if(ticks<0&&(!match||race.city||race.openLAN)&&!race.trial&&(!race.pass||race.pass.event==='practice')){

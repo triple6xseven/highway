@@ -24,6 +24,11 @@ async function phone(name,width,height){
   p.on('console',m=>{if(m.type()==='error')issues.push(name+' console error')})
   try{await p.goto(url)}catch{throw new Error('Could not open Highway')}
   await p.waitForFunction(()=>window.highwayReport?.().draws>0)
+  if(name==='Vela'){
+    await tap(p,'settings')
+    await tap(p,'controls [data-value=thumb]')
+    await tap(p,'close')
+  }
   await tap(p,'online')
   await stage(p,'room')
   await p.locator('#nick').fill(name)

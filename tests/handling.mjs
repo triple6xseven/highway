@@ -25,6 +25,7 @@ try{
   await tap('handlingMode [data-value="sport"]')
   await tap('analogSettings summary')
   await tap('leftHanded')
+  await p.locator('#controls [data-value=thumb]').tap()
   await p.locator('#controlSize').fill('400')
   await shot('controls')
   await tap('close')

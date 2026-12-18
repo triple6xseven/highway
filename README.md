@@ -46,6 +46,8 @@ For a lobby, open **Party** on each device. Pick a nickname, hero and car. Your 
 | **Tandem** | 2 | Share a drift chain through the hairpins of Midnight Touge. |
 | **Ghost · 1 km** | 1 | Beat the fastest replay saved on this device. |
 
+During a city ride, open **Quick chat → Lobby** (keyboard **T**, gamepad **D-pad Down** by default) for live driver cards, their cars and regroup controls. **Show on map** takes you to the same drivers on the map. The ride stays connected while the car slows down.
+
 Open the district name or **M** and choose **Drivers**. Pick a numbered driver or use their name, then **Join** to regroup on nearby clear ground. Party hosts have **Bring** and **Bring all**. Public matchmaking only permits a host pull between verified friends. Regrouping resets a live challenge and never credits the skipped distance. **Explore**, **Pins** and **Records** keep navigation, activities and scores separate.
 
 Tap the music control to open **Afterglow FM**. Switch live stations or return to the local soundtrack. The player shows on-air metadata when available and includes a 0–200% music slider. The iPhone stream uses a bounded MP3 decode worker. The upper half of the dial raises quiet tracks more strongly. A single soft limiter catches peaks from the combined engine and music mix at the speakers.
@@ -209,7 +211,7 @@ On a desktop with a keyboard and mouse, the chase view puts speed, gear, engine 
 
 **Wheel** starts in Slide. Hold anywhere on the wheel for gas. Move left or right to steer, down to coast and farther down to brake. Slide back up to accelerate, or use the other hand for Brake and Nitro. **Advanced driving → Rotate** restores direct rim rotation and inward coasting. Turn off **Hold wheel for gas** for separate pedals. Select **Thumb** explicitly to keep the pad in the cockpit.
 
-**Thumb** is the default chase control. In **Advanced driving**, choose **Fixed pad** or **At touch**. At touch creates a pad wherever you press on the driving surface. The center stays anchored until release. Hold Nitro to boost. Extra push and pull gestures are opt-in under Advanced driving. **Settings → Drive → Advanced driving → Steady touch** adjusts how much a small swipe changes the line at speed. Drag diagonally to steer and work the pedals together. In Classic Race, lift to settle into the nearest lane. Free Roam and Drift use direct steering. Adjust **Thumb size** from 90% to 400% in settings. The ring and action buttons have screen-dependent limits so they leave room to drive.
+**Arrows** is the default on a fresh install and when a profile has no saved steering mode. Hold an arrow to steer while sliding your other thumb from Gas to Brake, E-brake or Nitro. The game remembers explicit choices. For single-finger driving, select **Settings → Drive → Thumb**. In **Advanced driving**, choose **Fixed pad** or **At touch**. At touch creates a pad wherever you press on the driving surface. The center stays anchored until release. Hold Nitro to boost. Extra push and pull gestures are opt-in under Advanced driving. **Settings → Drive → Advanced driving → Steady touch** adjusts how much a small swipe changes the line at speed. Drag diagonally to steer and work the pedals together. In Classic Race, lift to settle into the nearest lane. Free Roam and Drift use direct steering. Adjust **Thumb size** from 90% to 400% in settings. The ring and action buttons have screen-dependent limits so they leave room to drive.
 
 Tap the **drivers icon** or a standings row to hide the list. Tap the icon again to reopen it. The list sorts by live progress and keeps the final distance of a crashed driver. A temporary hit and a permanent crash have different indicators.
 
@@ -228,7 +230,8 @@ Tap the **drivers icon** or a standings row to hide the list. Tap the icon again
 | Look around while driving | Drag the upper view, release to recenter | Drag with mouse |
 | Open or close the city map | Tap the district name or close button | M |
 | Look back in online Free Roam | Tap the mirror to toggle, or hold and release | R to toggle |
-| Catch up in online Free Roam | Tap **Catch up** when it appears | T |
+| Open the live city lobby | **Quick chat → Lobby** | T |
+| Catch up on the online Highway | Tap **Catch up** when it appears | T |
 | Pause or resume. Online pauses are personal | Tap pause or **Resume** | Esc |
 | Browse cars | Swipe or use the garage arrows | ← / → |
 | Start, retry or return to an online lobby | Tap the action button | Enter |
@@ -309,7 +312,7 @@ Third-party notices cover [nanomp3-core](public/nanomp3-license.txt), [Three.js]
 
 Pair a DualShock 4 in iPhone Bluetooth settings, open the game and press a controller button. Use the left stick to steer, R2 to accelerate, L2 to brake, Cross for nitro and Square for handbrake in analog driving modes.
 
-The controller automatically switches the game to the desktop HUD. Use the D-pad or left stick to move through menus, Cross to select, and Circle to go back. In a ride, Triangle switches camera, L1 looks back where available, R1 toggles gas lock, Options pauses, D-pad Up opens the city map, Down catches up to a friend, and Left sounds the car-meet horn. Press R3 to navigate the available on-screen driving controls and press it again to return to driving. Use the iPhone keyboard for text entry.
+The controller automatically switches the game to the desktop HUD. Use the D-pad or left stick to move through menus, Cross to select, and Circle to go back. In a ride, Triangle switches camera, L1 looks back where available, R1 toggles gas lock, Options pauses, D-pad Up opens the city map, Down opens the live city lobby or catches up to a friend on the highway, and Left sounds the car-meet horn. Press R3 to navigate the available on-screen driving controls and press it again to return to driving. Use the iPhone keyboard for text entry.
 
 Press C, Triangle or the camera button to cycle through Chase, Close chase, Bonnet and Cockpit. Orbit and tracking shots are available in Replay. Choose a specific angle in Settings → View → Camera. Choose Classic, Emerald or 3D interior under Settings → View → Cockpit dashboard.
 

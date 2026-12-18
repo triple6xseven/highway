@@ -137,7 +137,7 @@ const markup=`
   <footer><button id="abortLink">Back</button><button id="qrInstead">Hotspot QR</button></footer>
 </div>`
 
-export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOffline,onPhysics,activeRace,exit,finish,teamFinish,passFinish,arrived,horn,pause,unlock,available,notify,ghost,friends,warmCity=()=>true,networkChanged=()=>{},paired=()=>{}}){
+export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOffline,onPhysics,activeRace,exit,finish,teamFinish,passFinish,arrived,horn,pause,unlock,available,notify,ghost,friends,crewProfile,warmCity=()=>true,networkChanged=()=>{},paired=()=>{}}){
   document.documentElement.style.setProperty('--portrait','url("'+new URL('./zxc.webp',document.baseURI).href+'")')
   const room=document.createElement('section')
   room.id='room'
@@ -253,8 +253,10 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     if(!chatPanel.hidden)return closeChat()
     chatPanel.hidden=false
     chat.setAttribute('aria-expanded','true')
-    chatPanel.innerHTML='<header><b>Quick chat</b><span></span></header>'
-    chatPanel.querySelector('span').textContent=(activeRace()?.match?.drivers?.length??match?.drivers?.length??1)+1+' riding'
+    chatPanel.innerHTML='<header><b>Quick chat</b><button type="button" id="chatCrew"></button></header>'
+    const crewButton=get('chatCrew')
+    crewButton.textContent='Lobby · '+((match?.drivers?.length??1)+1)+' ›'
+    crewButton.onclick=()=>{closeChat();crewProfile()}
     const phrases=[...quickText]
     if(match?.openLAN&&friends.mutual&&saved.phrase)phrases.push(saved.phrase)
     for(const [index,text] of phrases.entries()){

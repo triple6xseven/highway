@@ -4,7 +4,7 @@ export const drivingPad=()=>menuMode?null:pad
 
 export function installGamepad({driving,connected,action,saved,save,rev}){
   const names=['Cross','Circle','Square','Triangle','L1','R1','L2','R2','Share','Options','L3','R3','Up','Down','Left','Right']
-  const actions=['Nitro','Previous station','Handbrake','Camera','Rear view','Gas lock','Brake','Throttle / Rev','Map','Pause','Spare','HUD focus','Map','Regroup','Horn','Next station']
+  const actions=['Nitro','Previous station','Handbrake','Camera','Rear view','Gas lock','Brake','Throttle / Rev','Map','Pause','Spare','HUD focus','Map','Regroup / City lobby','Horn','Next station']
   const defaults=names.map((_,i)=>i)
   const valid=Array.isArray(saved?.padKeys)&&saved.padKeys.length===16&&defaults.every(i=>saved.padKeys.includes(i))
   const keys=valid?saved.padKeys:defaults.slice()

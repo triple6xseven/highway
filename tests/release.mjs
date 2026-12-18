@@ -43,6 +43,7 @@ try {
   console.log('Loading', url)
   await page.goto(url)
   await ready()
+  assert.equal(await page.evaluate(() => highwayReport().control), 'touch', 'New profiles start with Arrows')
   await page.waitForFunction(async () => (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated')
   const cached = await page.evaluate(async () => {
     const {scope} = await navigator.serviceWorker.ready
@@ -63,6 +64,9 @@ try {
   assert(response?.ok() && response.fromServiceWorker(), 'Offline navigation must be served by the PWA')
   await ready()
   await page.locator('#arcade').tap()
+  for (const id of ['left','right','gas','brake']) {
+    assert(await page.locator('#'+id).isVisible(), 'Missing default control '+id)
+  }
   assert.equal(await page.evaluate(() => highwayReport().speed), 0, 'Arcade starts parked')
   await swipeLock(page)
   await page.waitForFunction(() => highwayReport().metres > 10)

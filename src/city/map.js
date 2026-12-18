@@ -1,3 +1,4 @@
+import {driverLocation,driverReady,metres,regroup} from './crew.js'
 import {climbs,ridgeOf,sameRoad,mapPoint} from './climbs.js'
 import {skies} from '../touge-sky.js'
 import {globalBoards,globalRecords} from './global-records.js'
@@ -146,7 +147,6 @@ function alignArrow(el,p,x,z){
   const bearing=angle(Math.atan2(wrap(x-p.x),-wrap(z-p.z))-p.azimuth)
   el.style.transform=`rotate(${bearing}rad)`
 }
-const metres=m=>m>=1000?(m/1000).toFixed(2)+' km':Math.round(m)+' m'
 
 export function installCityMap({saved,save,game,park,travel,radio,notify}){
   const panel=document.createElement('dialog')
@@ -205,11 +205,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     close()
   }
   function moveTo(seat,bring){
-    const g=game()
-    if(!g?.match?.meet(g,seat,bring)){
-      text(notice,'No clear space yet. Try again in a moment.')
-    }else if(bring)text(notice,seat===-1?'Crew called to your car.':'Driver called to your car.')
-    else if(panel.open)text(notice,'Finding space beside the driver…')
+    text(notice,regroup(game(),seat,bring))
   }
   get('gatherCrew').onclick=()=>moveTo(-1,true)
   const tiles=peers.map((pin,i)=>{
@@ -238,7 +234,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     for(let i=0;i<peers.length;i++){
       const pin=peers[i],t=tiles[i],d=m?.drivers?.[i]
       t.row.hidden=!d
-      const available=d?.previous&&now-d.lastReceived<1700&&Number.isFinite(d.gap)
+      const available=driverReady(d,now)
       pin.hidden=!available
       if(!d)continue
       const nick=d.friend.nick
@@ -256,9 +252,8 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
       text(t.name,nick)
       text(pin.lastChild,nick)
       if(!available){text(t.sub,'Connecting…');continue}
-      const {x,z}=mapPoint(d.remote)
-      const name=ridgeOf(d.remote)?.name??districtName(x,z)
-      text(t.sub,metres(d.gap)+' · '+(d.away?'Paused':name))
+      const at=mapPoint(d.remote),{x,z}=at
+      text(t.sub,driverLocation(d,at))
       pin.style.left='clamp(18px,'+point(x)+',calc(100% - 18px))'
       pin.style.top='clamp(18px,'+point(z)+',calc(100% - 18px))'
       pin.classList.toggle('flip',x>0)

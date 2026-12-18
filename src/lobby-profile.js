@@ -1,3 +1,4 @@
+import {driverLocation,driverReady,regroup} from './city/crew.js'
 import {models} from './garage.js'
 import {heroes} from './duel.js'
 import './lobby-profile.css'
@@ -26,7 +27,7 @@ const markup=`
         </div>
         <div id="driverRating"></div>
       </section>
-      <div class="crewLine"><b>Drivers</b><span id="profileSeats"></span></div>
+      <div id="seatLine" class="crewLine"><b>Drivers</b><span id="profileSeats"></span></div>
       <div id="profileParty"></div>
       <div id="profileSocial"></div>
       <section id="recentDrivers" hidden>
@@ -41,6 +42,12 @@ const markup=`
         </div>
       </section>
     </div>
+    <section id="rideDeck" hidden>
+      <div class="crewLine"><b>Riding together</b><button id="callRide">Bring all</button></div>
+      <div id="rideCards"></div>
+      <p role="status" id="rideNotice"></p>
+      <button id="rideMap">Show on map ›</button>
+    </section>
     <section class="friendDeck">
       <div class="crewLine"><b>Friends</b><span id="friendCount"></span></div>
       <div id="profileFriends"></div>
@@ -55,7 +62,7 @@ const markup=`
     </section>
   </div>`
 
-export function installLobby(room,friends,enter,phase,saved,onEdit=()=>{}){
+export function installLobby({room,friends,enter,phase,saved,game,park,openMap,onEdit}){
   const dialog=document.createElement('dialog')
   dialog.className='panel'
   dialog.id='driverProfile'
@@ -63,7 +70,47 @@ export function installLobby(room,friends,enter,phase,saved,onEdit=()=>{}){
   dialog.innerHTML=markup
   document.body.append(dialog)
   const nick=get('profileNick'),bar=get('friendBar'),origin=bar.parentElement,anchor=bar.nextSibling
-  let timer,signature
+  let timer,signature,ride
+  const body=dialog.querySelector('.driverBody')
+  const move=(seat,bring)=>{
+    if(!ride||ride!==game().match)return close()
+    get('rideNotice').textContent=regroup(game(),seat,bring)
+  }
+  get('callRide').onclick=()=>move(-1,true)
+  const cards=[0,1,2].map(()=>{
+    const card=document.createElement('div')
+    card.className='rideCard'
+    card.innerHTML='<i class="pilot"></i><div><b></b><small></small></div><button>Join</button><button>Bring</button>'
+    const [image,info,join,call]=card.children
+    join.onclick=()=>move(+card.dataset.seat,false)
+    call.onclick=()=>move(+card.dataset.seat,true)
+    get('rideCards').append(card)
+    return {card,image,info,join,call}
+  })
+  function renderRide(){
+    const now=performance.now(),allowed=ride.mayGather
+    const group=ride.drivers
+    let any=false
+    for(let i=0;i<cards.length;i++){
+      const {card,image,info,join,call}=cards[i],d=group[i]
+      card.hidden=!d
+      if(!d)continue
+      const {hero,variant,nick}=d.friend
+      const ready=driverReady(d,now)
+      card.dataset.seat=d.remoteSeat
+      image.className='pilot p'+hero
+      info.firstChild.textContent=nick+' · '+models[variant][0]
+      info.lastChild.textContent=ready?driverLocation(d):'Connecting…'
+      join.setAttribute('aria-label','Join '+nick)
+      call.setAttribute('aria-label','Bring '+nick+' here')
+      join.disabled=!ready
+      call.hidden=!allowed
+      call.disabled=!ready||!!d.away
+      any||=!call.disabled
+    }
+    get('callRide').hidden=!allowed||group.length<2
+    get('callRide').disabled=!any
+  }
   const head=get('recentHead'),details=get('recentDetails'),share=get('shareVisit')
   const clock=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
   let recent=null
@@ -94,7 +141,10 @@ export function installLobby(room,friends,enter,phase,saved,onEdit=()=>{}){
   head.onclick=()=>{
     details.hidden=!details.hidden
     head.setAttribute('aria-expanded',String(!details.hidden))
-    if(!details.hidden)get('recentDrivers').scrollIntoView({block:'nearest'})
+    if(!details.hidden){
+      const offset=details.getBoundingClientRect().bottom-body.getBoundingClientRect().bottom
+      if(offset>0)body.scrollTop+=offset+4
+    }
   }
   share.onclick=()=>{
     saved.shareVisits=saved.shareVisits===false
@@ -121,15 +171,17 @@ export function installLobby(room,friends,enter,phase,saved,onEdit=()=>{}){
   }
   function draw(){
     if(!dialog.open)return
+    if(ride&&(ride!==game().match||ride.finished||phase()!=='drive'))return close()
     if(!get('lanRequest').hidden||!get('extraJoin').hidden){dialog.close();return}
     const {self,totals,host,seat,capacity,members,online,network,canInvite,busy,preparing}=room.profile
     const paired=members.length>0,home=phase()==='menu'
     const scope=home&&saved.quickMode==='solo'?'Solo':network
-    get('recentDrivers').hidden=scope!=='Global'
+    get('recentDrivers').hidden=!!ride||scope!=='Global'
     get('partyScope').textContent=scope+' · '+(paired?(host?'Host':'Guest'):online?host?'Room open':'Joining':'Ready')
     get('driverPortrait').className='pilot p'+self.hero
     get('profileCar').textContent=heroes[self.hero]+'  /  '+models[self.variant][0]
     get('driverRating').textContent=totals.rating+' local MMR   ·   '+totals.wins+' W  '+totals.losses+' L  '+totals.draws+' D'
+    if(ride)return renderRide()
     get('profileSeats').textContent=(members.length+1)+' / '+(online?capacity:4)
     get('friendCount').textContent=friends.size||''
     const rows=[{seat,who:self},...members].sort((a,b)=>a.seat-b.seat)
@@ -148,7 +200,7 @@ export function installLobby(room,friends,enter,phase,saved,onEdit=()=>{}){
     for(const button of get('profileFriends').querySelectorAll('[data-invite]'))button.hidden=!canInvite
     get('lobbyStatus').textContent=!navigator.onLine?'Offline · Saved friends are available here.':
       preparing?'Preparing streets…':busy?(paired?'Starting the ride…':'Joining your friend…'):
-      paired?(host?'Map → Drivers → Bring all gathers the lobby in the city.':'Choose a ride to start with the whole lobby.'):
+      paired?'Start a ride for everyone in this lobby.':
       online?'Waiting for your crew. Friends can accept from their lobby.':
       scope==='Solo'?'Creating a lobby switches Solo to Global.':'Invite a friend on the same network or in the same group.'
     get('createLobby').hidden=get('profileLink').hidden=online
@@ -159,11 +211,21 @@ export function installLobby(room,friends,enter,phase,saved,onEdit=()=>{}){
   }
   function show(){
     if(!dialog.open){
+      ride=phase()==='drive'&&game().city?game().match:null
+      if(ride){
+        park()
+        get('rideNotice').textContent=''
+      }
+      get('rideDeck').hidden=!ride
+      dialog.querySelector('.friendDeck').hidden=!!ride
+      get('profileParty').hidden=get('seatLine').hidden=!!ride
+      nick.readOnly=!!ride
       nick.value=room.profile.self.nick
+      if(!get('ridePanel').hidden)get('rideClose').click()
       get('profileSocial').append(bar)
       dialog.showModal()
       visits(recent)
-      dialog.scrollTop=0
+      dialog.scrollTop=body.scrollTop=0
       timer=setInterval(draw,600)
     }
     friends.refresh()
@@ -174,10 +236,13 @@ export function installLobby(room,friends,enter,phase,saved,onEdit=()=>{}){
   dialog.onclose=()=>{
     if(dialog.open)return
     clearInterval(timer)
+    if(ride)park()
+    ride=null
     origin.insertBefore(bar,anchor)
     badge()
   }
   get('driverClose').onclick=close
+  get('rideMap').onclick=()=>{close();openMap()}
   get('roomProfile').onclick=get('waitingProfile').onclick=show
   get('createLobby').onclick=()=>{enter();room.hostInvite();draw()}
   get('profileLink').onclick=()=>{enter();room.inviteParty();close()}
@@ -185,5 +250,5 @@ export function installLobby(room,friends,enter,phase,saved,onEdit=()=>{}){
   get('launchCity').onclick=()=>{room.startParty(-5);draw()}
   get('launchHighway').onclick=()=>{room.startParty(-2);draw()}
   badge()
-  return {show,close,badge,visits}
+  return {show,close,badge,visits,get visible(){return dialog.open}}
 }
