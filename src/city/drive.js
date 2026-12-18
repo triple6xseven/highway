@@ -1,5 +1,6 @@
 import {enterRoad,roadFloor,railContact,validLocation,portalExit} from './ridge-road.js'
 import {ridgeOf,crest,entryGate} from './climbs.js'
+import {LastLight} from './last-light.js'
 import {RelicHunt} from './relics.js'
 import {parkingFloor} from './parking.js'
 import {TrafficPasses} from './traffic.js'
@@ -102,6 +103,7 @@ function groundLoad(p,r,ground){
 function motion(game,dt,command,ground){
   const p=game.player,r=game.surface
   const x=p.x,z=p.z,s=p.s,a=p.azimuth,c=Math.cos(a),sn=Math.sin(a)
+  r.overdrive=game.arena.rank>1?(game.arena.rank-1)*.063:0
   r.slope=ground.gx*sn-ground.gz*c
   r.crossSlope=ground.gx*c+ground.gz*sn
   const verges=!p.ridge&&!ground.structure&&!ground.ramp?street(x,z):0
@@ -231,6 +233,7 @@ export class City {
   bump=-1
   grip=1
   reverseCommand={}
+  arena=new LastLight()
   line=new StreetLine()
   streets=new StreetState()
   wheels=new WheelContact()
@@ -304,6 +307,8 @@ export class City {
     const p=this.player
     this.time+=dt
     stepWeather(this)
+    if(this.arena.phase&&!this.match)this.arena.update(this)
+    if(this.arena.hold)return
     p.invulnerable=Math.max(0,p.invulnerable-dt)
     p.impact=Math.max(0,p.impact-2.6*dt)
     p.scrape=Math.max(0,p.scrape-dt)
@@ -378,8 +383,9 @@ export class City {
     this.trafficFlow.update(this,x,z,dt)
     if(this.hits!==priorHits)this.trafficFlow.combo=0
     this.trafficHits=this.hits
-    this.hunt.tick(p)
     this.streets.tick(this,dt)
+    if(this.arena.active)return
+    this.hunt.tick(p)
     this.events?.tick(this,x,z,dt)
     this.daily?.tick(this,x,z,dt)
     this.line.tick(this,dt,command,x,z)

@@ -4,6 +4,7 @@ import {makeRelics} from './relic-view.js'
 import {makeReefBoundary} from './reef-boundary.js'
 import {buildMeets} from './meet-view.js'
 import {skyRail} from './skyrail.js'
+import {lastLightView} from './light-view.js'
 import {makeCityTraffic} from './traffic-view.js'
 import {DriveCamera} from '../drive-camera.js'
 import * as T from 'three'
@@ -73,6 +74,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   const meets=buildMeets(scene,facade)
   const relics=makeRelics(scene)
   const beacon=raceBeacon(scene,facade,Geometry)
+  const arena=lastLightView(scene,u,Geometry)
   const town=new T.Group()
   town.add(...scene.children)
   town.matrixAutoUpdate=town.matrixWorldAutoUpdate=false
@@ -320,6 +322,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     }
     const busy=friends(g,dt,eco,reduced)
     beacon(g)
+    arena(g,camera,frustum,reduced)
     if(town.visible){
       blocks(p,eco,frustum,camera.position,busy)
       keep(g,frustum,eco,reduced)

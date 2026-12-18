@@ -1502,6 +1502,14 @@ function contact(capacity=0) {
 
 // Each traffic silhouette has one draw and one per-car paint/brake buffer.
 // The driver, online opponent and racers keep their independent suspensions.
+export function makeEchoBatch(sky,count){
+  const geometry=distantCar(true,0)
+  const livery=new THREE.InstancedBufferAttribute(new Float32Array(count*4),4)
+  geometry.setAttribute('livery',livery.setUsage(THREE.DynamicDrawUsage))
+  const cars=new THREE.InstancedMesh(geometry,bodyMaterial(0xffffff,sky),count)
+  return [cars,contact(count)]
+}
+
 export function makeTraffic(scene,sky,at,visibility) {
   const capacity=40
   const colors=[0xddddff,0x4973a6,0xc6749a,0x348e92].map(hex=>new THREE.Color(hex))

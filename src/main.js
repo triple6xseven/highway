@@ -241,7 +241,8 @@ const meet=installMeet({
   saved,notify,
   clear(){input.clear();showAssist(false)},
   signal(type){
-    if(type==='horn'&&race.match?.battle)race.match.battle.honk(race)
+    if(type==='horn'&&race.arena?.active&&!race.arena.owner){radio.horn();race.arena.honk(0)}
+    else if(type==='horn'&&race.match?.battle)race.match.battle.honk(race)
     else if(race.match?.convoy)race.match.convoy.action(type)
     else if(type==='horn')radio.horn()
   }
@@ -860,7 +861,7 @@ function turnPass(){
 }
 function rememberCity(){
   const p=race.player
-  if(!race.city||p.airborne||race.daily||!Number.isFinite(p.x+p.z+p.altitude+p.azimuth))return
+  if(!race.city||race.arena?.active||p.airborne||race.daily||!Number.isFinite(p.x+p.z+p.altitude+p.azimuth))return
   saved.cityPark={x:p.x,z:p.z,altitude:p.altitude,azimuth:p.azimuth,spot:race.lastStop,ridge:p.ridge,climb:p.climb}
   save()
 }
@@ -882,6 +883,7 @@ el('recoverCity').onclick=()=>{
 }
 function goSpot(id,destination=null){
   if(!race.city)return
+  if(race.arena?.active){notify("Retire from Last Light to travel");return}
   if(!race.travel(id,race.match?.seat??0,destination))race.travel(id,race.match?.seat??0)
   clock.reset()
   lastLanding=race.player.landings
@@ -922,6 +924,14 @@ function beginCity(match=null,open=null,start=null){
   if(!linked&&!match&&park&&Object.hasOwn(eventById,park.spot)&&[park.x,park.z,park.altitude,park.azimuth].every(Number.isFinite)&&Math.max(Math.abs(park.x),Math.abs(park.z))<=1080)goSpot(park.spot,park)
   else goSpot(linked||'glass')
   if(start)match.pair(race,start)
+  race.arena.onStart=()=>{
+    parkCity()
+    lastLanding=race.player.landings
+    lastHits=race.hits
+    clock.reset()
+    zone=race.district
+    radio.chord([43,55,62,70],.054,.057)
+  }
 }
 function quickDrive(mode){
   if(!world||lost)return
@@ -1230,6 +1240,22 @@ for(const id of ['route','eventWorld'])click(id,()=>{saved.abyss=nextWorld(saved
 click('events',eventMenu)
 click('leaveEvents',home)
 click('start',()=>begin())
+click('lightSolo',()=>{
+  if(phase!=='events'||!world||lost)return
+  radio.unlock()
+  const b=el('lightSolo')
+  b.disabled=true
+  function ready(){
+    const valid=phase==='events'&&!lost&&!document.hidden
+    if(valid&&!world.warmCity(8)){requestAnimationFrame(ready);return}
+    b.disabled=false
+    if(!valid)return
+    beginCity()
+    if(race.player.ridge)goSpot('orbital')
+    race.arena.enter(race,true)
+  }
+  ready()
+})
 click('drift',()=>quickDrive(-1))
 click('explore',lessonsMenu)
 click('tougeEvents',()=>{mountain.free();passMenu()})
@@ -1456,7 +1482,7 @@ function run(dt){
     const command=race.pass?passCommand(race,state):state
     if(match?.mountain)match.advance(race,state)
     else race.step(step,command)
-    if(race.city||race.course)standings.tick(race)
+    if(race.city&&!race.arena?.active||race.course)standings.tick(race)
     rewind.record(race)
     replay.tape.tick(race,command,flow,underwater(),saved.view)
     if(race.pass){
@@ -1811,7 +1837,7 @@ async function start(){
     meet:!!meet.studio,drafting:!!race.match?.draft&&race.match.linkTime>=.55,convoyAt:Number.isFinite(race.match?.convoy?.roll)?race.match.convoy.roll:null,openLAN:!!race.openLAN,trial:!!race.trial,ghost:!!race.ghost,drivers:race.match?2+(race.match.extras?.length??0):1,
     descent:standings.run?{direction:standings.run.direction,folded:standings.folded,index:standings.run.index,points:standings.run.score,elapsed:standings.run.elapsed,valid:standings.run.valid,result:standings.run.result}:null,
     city:race.city?{x:race.player.x,z:race.player.z,spot:race.lastStop,pass:ridgeOf(race.player)?.name,climb:race.player.climb,y:race.player.altitude,region:race.district,jumps:race.player.landings,reverse:race.player.reverse,
-      daily:race.daily?{title:race.daily.route.title,stage:race.daily.next,status:race.daily.status}:null,trafficDestroyed:race.trafficFlow.destroyed,trafficCombo:race.trafficFlow.combo,closePasses:race.player.closePasses,breaks:race.streets.total,damaged:race.streets.active.size,map:cityMap.visible,enabled:race.events?.enabled,target:race.events?.goal,slalom:race.events?.slalom,
+      light:race.arena?.phase||null,lightPlace:race.arena?.result?.place||null,daily:race.daily?{title:race.daily.route.title,stage:race.daily.next,status:race.daily.status}:null,trafficDestroyed:race.trafficFlow.destroyed,trafficCombo:race.trafficFlow.combo,closePasses:race.player.closePasses,breaks:race.streets.total,damaged:race.streets.active.size,map:cityMap.visible,enabled:race.events?.enabled,target:race.events?.goal,slalom:race.events?.slalom,
       drift:race.events?.score,line:Math.round(race.line.points),links:race.line.links,exit:race.line.ready,afterglow:race.player.afterglow,discovered:[...cityMap.book.found],flight:cityMap.book.flight,result:race.events?.result}:null,
     arcade:arcade(),assisted,track:saved.track,dashboard:saved.dashboard,lookBack:!!race.lookBack,lookYaw:input.look.yaw,lookPitch:input.look.pitch,lookLimit:input.look.limit,warps:race.warps??0,skipped:race.skipped??0,controlSize:saved.controlSize,arcadeBest:recordStore(saved,race).arcadeBest,prisms:race.prisms,triples:race.triples,
     course:race.course?{name:passes[passIndex][0],reverse:race.player.reverseSpeed||0,id:race.course.id,direction:race.course.direction,event:race.match?.versus?(race.match.practice?'cruise':'duel'):race.pass?.event,version:race.course.version,section:race.course.section(race.player.s).name,grade:race.course.grade(race.player.s),finished:race.pass?.finished}:null,

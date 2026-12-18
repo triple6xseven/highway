@@ -10,7 +10,7 @@ Cruise an eight-lane highway with up to three friends, chase their ghosts when t
 
 ## Start driving
 
-Tap a picture to leave immediately. **Highway** opens the eight-lane road, **Chertogi Goroda** opens the 3D city and **Downhill** starts mountain practice. **Events** contains Race, Free Drift, Mountain trials and Drift Academy. **Garage** opens the car collection. The settings gear groups controls under Drive, View, Sound and Help.
+Tap a picture to leave immediately. **Highway** opens the eight-lane road, **Chertogi Goroda** opens the 3D city and **Downhill** starts mountain practice. **Events** contains Race, Last Light, Free Drift, Mountain trials and Drift Academy. **Garage** opens the car collection. The settings gear groups controls under Drive, View, Sound and Help.
 
 ![Title screen, driving profile and nearby room discovery](docs/drive-menu.webp)
 
@@ -35,6 +35,7 @@ In **Garage → Finish** press the multicolor **+** and mix RGB channels or ente
 Tap the circular arrow in the city toolbar to recover on a recently crossed street or at the current starting spot. Recovery interrupts timed attempts. Fast crests unload the tyres and landing forces follow the slope.
 
 - Select **LAN → Chertogi Goroda** on both devices. Discovery uses a shared public network identity. For isolated routers with different exits, open **Party → Link home devices · Copy link** once and open the link on each other device. It saves the group automatically in that browser. Anyone with the link can see its rides. Reset under Shared group → Auto. Internet is required for discovery.
+- **Events → Last Light** launches a solo city knockout. For a shared round use **City map → Explore → Last Light**. Tap **Join** during the nine-second grid window. Honk within 48 m to duel, collect green charges for nitro and up to five power levels, and stay inside the moving ring. Follow the gold marker through the last sprint. Tap the small scope to see the zone, other entrants and your route. Retire from the map to return to free drive.
 - In Chertogi Goroda, sound the horn within **24 m** of another driver for a street duel. Use the movable speaker button, **H**, or **D-pad Up**. Honk back or tap **Race** within eight seconds. Chase the pink flag and pass through the checkered ring before the other driver. The city stays open to everyone else.
 - City quick play starts immediately. The remaining driver in a two-person open ride can continue driving while matchmaking reconnects. An empty ride has no permanent host. Pause ghosts your car. Use **•••** for quick messages. Custom messages require mutual friends in open rides.
 - **Lobby** in the top bar opens the driver profile. Edit your nickname, check local MMR, create a room, or copy a group link. Once joined, either side can launch an eligible event from Party. Groups of three or four use Highway or City. Local parking is saved on pause and exit when grounded outside daily runs.

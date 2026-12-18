@@ -120,12 +120,13 @@ export class StreetDuel {
     if(n)this.soundNear(g,n,now)
     m.send(this.packet('tone',{n}),n)
     const car=pose(g,d)
-    if(!car||car.ridge||car.prototype||car.airY>1||g.arena?.active)return
+    if(!car||car.ridge||car.prototype||car.airY>1)return
+    if(g.arena?.inSeat(n)){g.arena.honk(n);return}
     if(key){this.reply(g,n,key,true,now);return}
     if(this.pairs.some(row=>participants(row,n)))return
     let best=hornRange,target=-1
     for(let i=0;i<4;i++){
-      if(i===n||this.pairs.some(row=>participants(row,i)))continue
+      if(i===n||g.arena?.inSeat(i)||this.pairs.some(row=>participants(row,i)))continue
       const link=i?lookup(m,i):null
       if(i&&!link||!clear(g,link,now))continue
       const p=pose(g,link)

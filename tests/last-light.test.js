@@ -1,0 +1,62 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {City} from '../src/city/drive.js'
+import {LightHeat,fieldSize} from '../src/city/light-heat.js'
+import {describe,readHeat} from '../src/city/light-wire.js'
+import {street} from '../src/city/atlas.js'
+import {allowsRewind} from '../src/drive-rewind.js'
+
+const seeded=s=>()=>((s=Math.imul(s,1664525)+1013904223)>>>0)/4294967296
+
+test('Last Light takes actual city steering and throttle, suppresses warps and ends the round',()=>{
+  const g=new City(1,1,'sport'),a=g.arena
+  a.random=seeded(10)
+  assert.ok(a.enter(g))
+  assert.equal(allowsRewind(g),false)
+  for(let i=0;i<120*8;i++)g.step(1/120,{throttle:1,nitro:true})
+  assert.ok(a.mine.pickups>=1)
+  assert.ok(g.surface.overdrive>0)
+  g.travel('glass')
+  for(let i=0;i<8;i++)g.step(1/120,{})
+  assert.equal(a.result.out,'left')
+  a.leave(g)
+  g.step(1/120,{})
+  assert.equal(g.surface.overdrive,0)
+  assert.equal(allowsRewind(g),true)
+})
+
+test('Ten entrants resolve duels on city streets and leave a single Last Light winner',()=>{
+  const h=new LightHeat(1,seeded(2))
+  const observe=p=>{p.born=true;return true}
+  h.advance(1/30,observe)
+  assert.ok(h.challenge(0))
+  assert.equal(h.challenge(0),false)
+  let final=false
+  for(let i=0;i<230*30&&h.phase!=='done';i++){
+    h.advance(1/30,observe)
+    if(i%10===0)for(const p of h.cars)if(p.id>=4&&!p.place)assert.ok(street(p.x,p.z)<10.5)
+    final||=h.phase==='dash'
+  }
+  assert.ok(final)
+  assert.equal(h.phase,'done')
+  assert.equal(h.alive,1)
+  assert.equal(h.cars.filter(p=>p.place===1).length,1)
+  assert.equal(new Set(h.cars.map(p=>p.place)).size,fieldSize)
+})
+
+test('Reject duplicate entrants, invalid vertices and impossible driver states in a four-seat heat',()=>{
+  const g={match:{seat:2,drivers:[]},player:{x:1,z:2}}
+  const h=new LightHeat(15,seeded(3))
+  h.advance(1/30,p=>p.born=true)
+  assert.ok(h.challenge(0))
+  const read=d=>readHeat(15,h.phase,d,g)
+  const clean=describe(h)
+  assert.equal(read(clean).pairs[0].target,h.pairs[0].target)
+  assert.ok(JSON.stringify(clean).length<730)
+  for(const corrupt of [d=>d.c.push([]),d=>d.c[1][0]=0,d=>d.c[5][8]=1e8,d=>d.b[0][2]=-8,
+    d=>d.b.push(d.b[0]),d=>d.d[0]=NaN,d=>d.r[1]=null,d=>d.c[0][3]=75,d=>d.f=0]){
+    const data=structuredClone(clean)
+    corrupt(data)
+    assert.equal(read(data),undefined)
+  }
+})

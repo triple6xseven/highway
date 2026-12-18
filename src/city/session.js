@@ -10,7 +10,7 @@ import {insideSolid} from './blocks.js'
 import {visitTraffic} from './traffic.js'
 import {parked} from './parked.js'
 
-export const cityProtocol='cg'+cityVersion+'-a18'
+export const cityProtocol='cg'+cityVersion+'-a19'
 const bounded=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max
 const flags=['brake','nitro','impact','afterglow']
 const poseKeys=['x','z','altitude','azimuth','mx','mz','slip','steer','pitch','roll','airPitch','airY','strut','airV',...flags]
@@ -152,7 +152,7 @@ export class CityMatch {
   place(race,who,target,occupied,now,summon=false){
     const find=seat=>this.drivers.find(d=>d.remoteSeat===seat&&d.previous&&now-d.lastReceived<1550)
     const driver=who===0?null:find(who)
-    if(!this.host||who===target||who!==0&&(!driver||driver.away))return false
+    if(race.arena?.inSeat(who)||!this.host||who===target||who!==0&&(!driver||driver.away))return false
     const leader=target===0?race.player:find(target)?.previous.car
     if(!leader||!Number.isInteger(target))return false
     const dest=rendezvous(leader,occupied,race.time+(race.trafficOffset||0))
@@ -163,7 +163,7 @@ export class CityMatch {
       seq:this.moveSeq=(this.moveSeq||0)+1,dest,summon})
   }
   arrive(race,dest){
-    if(!dest||!bounded(dest.x,-half,half)||!bounded(dest.z,-half,half)||
+    if(race.arena?.active||!dest||!bounded(dest.x,-half,half)||!bounded(dest.z,-half,half)||
       !bounded(dest.altitude,-15,205)||!bounded(dest.azimuth,-3.15,3.15))return false
     if(dest.ridge){
       if(!validLocation(dest)||dest.climb<8||dest.climb>end-5)return false
@@ -222,6 +222,7 @@ export class CityMatch {
       this.askedUntil=0
       return this.arrive(race,m.dest)
     }
+    if(m.type==='cityLight')return race.arena?.receive(race,m,link,now)
     if(m.type==='cityDuel')return this.battle.receive(race,m,link,now)
     if(m.type==='cityHit')return this.contact.receive(m,this,race,now)
     if(m.type==='cityEvent'){
@@ -249,6 +250,7 @@ export class CityMatch {
     if(this.paused)return
     const p=race.player
     this.battle.tick(race,now)
+    if(race.arena?.phase)race.arena.update(race,now)
     // Also repair a dropped change on an unordered link. No messages for
     // empty rooms, the default forecast or unconnected drivers.
     if(this.host&&race.front&&now>=(this.repeatSky||0))this.publishSky(race,now)

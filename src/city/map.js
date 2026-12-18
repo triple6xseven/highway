@@ -5,6 +5,7 @@ import {exploration} from './exploration.js'
 import {skies} from '../touge-sky.js'
 import {globalBoards,globalRecords} from './global-records.js'
 import {dailyBook,dailyRide,DailyAttempt} from './daily.js'
+import {gamesDock,lightHud} from './light-hud.js'
 import {districtName,reefOutline,activities,eventById,zones,wrap,angle,distance,hairpin,block,half,size,meetSpots} from './atlas.js'
 import {CityChallenges} from './challenges.js'
 import {weatherName} from '../conditions.js'
@@ -88,7 +89,7 @@ const markup=`
     <div id="weatherAside" hidden></div>
     <div id="mapAside">
       <button id="spotRecords" type="button" hidden>Challenge records</button>
-      <button id="dailyRide" class="primary"><b>Daily sprint</b><small></small></button>
+      <div id="gamesDock"><button id="dailyRide" class="primary"><b>Daily sprint</b><small></small></button>${gamesDock}</div>
       <small id="districtName"></small>
       <div id="mapSites"></div>
       <p id="siteTip"></p>
@@ -173,6 +174,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify,standin
   panel.innerHTML=markup
   document.body.append(panel)
   get('hud').insertAdjacentHTML('beforeend',cards)
+  const light=lightHud({panel,game,radio,notify,close,open})
   const result=get('cityResult'),hint=get('spotHint'),crew=get('cityCrew')
   const duel=get('streetDuel'),duelFlag=get('raceFinish')
   const [arrow,label,accept,pass]=duel.children
@@ -412,10 +414,11 @@ export function installCityMap({saved,save,game,park,travel,radio,notify,standin
     const route=dailyRide(), best=daily.best(route.day)
     text(dailyButton.firstElementChild,route.title)
     text(dailyButton.lastElementChild,best===null?route.gates.length+' gates · Daily sprint':'Today · Best '+(best/1000).toFixed(2)+' s')
-    dailyButton.disabled=!active?.enabled
+    dailyButton.disabled=!active?.enabled||!!game()?.arena?.active
   }
   let active,selected,tab='radar',stamp=-1,revision=-1,lastResult=null,lastCrew=-1
   const clear=()=>{
+    light.clear()
     call='';duel.hidden=duelFlag.hidden=result.hidden=hint.hidden=crew.hidden=radar.hidden=true
     stamp=lastCrew=revision=-1
     lastResult=null
@@ -560,7 +563,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify,standin
     selection=0
     text(notice,'')
     const crew=!!g.match?.drivers?.length
-    page(false,crew,false,!crew&&!!(g.player.ridge||guide))
+    page(false,crew&&!g.arena?.active,false,!crew&&!!(g.player.ridge||guide)&&!g.arena?.active)
     global=saved.quickMode==='global'
     panel.showModal()
     stamp=-1
@@ -588,7 +591,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify,standin
   }
   get('travelSpot').onclick=()=>{guide='';close();travel(selected.id)}
   dailyButton.onclick=()=>{
-    if(!active?.enabled)return
+    if(!active?.enabled||game()?.arena?.active)return
     const route=dailyRide()
     close()
     guide=''
@@ -626,7 +629,8 @@ export function installCityMap({saved,save,game,park,travel,radio,notify,standin
     }
     if(guide&&guide===ridgeOf(p)?.id)guide=''
     const focus=eventById[guide]??active.focus()
-    const goal=g.match?.battle?.goal||!p.ridge&&(g.daily?.status==='running'?g.daily.target:focus||
+    const lightOn=light.update(g,refresh)
+    const goal=g.arena?.navigation(p)||g.match?.battle?.goal||!p.ridge&&(g.daily?.status==='running'?g.daily.target:focus||
       active.enabled&&(refresh||!nearbyGoal?nearestChallenge(p):nearbyGoal))
     for(let i=0;i<3;i++){
       const d=group?.[i],mark=radarMarks[i]
@@ -671,7 +675,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify,standin
       lastCrew=visible
       if(crew.hidden!==!visible)crew.hidden=!visible
     }
-    if(showDuel(g)||p.ridge||!active.enabled&&!guide){hint.hidden=result.hidden=true;return}
+    if(showDuel(g)||lightOn||p.ridge||!active.enabled&&!guide){hint.hidden=result.hidden=true;return}
     const sprint=g.daily
     const a=focus
     const info=active.timer>g.time

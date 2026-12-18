@@ -217,6 +217,8 @@ After a successful Global mountain finish the sender can notify its current room
 
 ### Street duels
 
+City protocol a19 adds Last Light, an opt-in city knockout. Use the same build on all devices. The first request opens the shared grid. Only explicit Join moves a local car. The room owner simulates AI at 30 Hz, admits seats, checks movement segments and judges gates. Compact heat snapshots are sent to participants at about 5 Hz plus immediate changes. No match worker runs between games. Teleporting, changing region to a mountain or disconnecting retires a driver. The host can still manipulate social outcomes. There are no global rewards.
+
 City protocol a17 adds rolling horn invitations. A horn sounds up to 96 m away. The host offers a duel to the closest free car within 24 m, on the same street layer with less than 2.6 m of height difference. An explicit reply or return horn accepts. An unanswered request expires after eight seconds. An accepted race gets 90 seconds to reach the same randomly selected open junction. Each seat can take part in one pair. Other drivers can keep exploring.
 
 The host samples its car and the last accepted remote poses. It tests entry into an 11 m circle along each continuous segment, accounting for the city seam. It gives the other car 185 ms to report a close finish and bounds age correction at 135 ms. The host sends a result to the pair only. A map jump, lane recovery, missing driver, pause, impossible displacement or mountain entry voids the race. Results are friendly, with no global write or MMR impact. Clients still control their own poses. A dishonest peer can falsify a drive.

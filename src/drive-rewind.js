@@ -13,7 +13,7 @@ const flags=new Set(['airborne','reverse'])
 const road=body.indexOf('ridge')
 const from=(index,back)=>((index-back+slots)%slots)*width
 
-export const allowsRewind=g=>!!(g?.player?.alive&&!g.trial&&!g.lesson&&
+export const allowsRewind=g=>!!(g?.player?.alive&&!g.arena?.active&&!g.trial&&!g.lesson&&
   (!g.pass||g.pass.event==='practice')&&(!g.match||freePause(g.match)&&!g.match.mountain&&!g.match.tandem)&&
   (g.city||g.updateRamps||g.resetChain))
 
