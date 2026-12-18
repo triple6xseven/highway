@@ -20,3 +20,20 @@ The first reference set used Cycle weather, seed 1 and the connected city physic
 | Cloud Orchard | 1:38.816 | 1:37.926 |
 | Ember Circuit | 1:46.792 | 1:44.353 |
 | Last Aurora | 1:45.642 | 1:46.303 |
+
+### City references
+
+Run `node scripts/city-reference.mjs 2026-12-18` to reproduce the first city set on the physics from f676413. Omit the date for the current UTC daily. The stock Kaido starts at rest at each map pin in Sport with Cycle conditions and normal traffic. The driver steers a smooth path through the timed gates, uses the handbrake ahead of the three Temple gates, and uses late nitro on straight roads. The script replays the inputs on a fresh city and accepts only identical scores from the real challenge callbacks, without impacts or mid-run warps. It never writes to the server.
+
+These are computer-driven pace targets. The public label **ReflexCore** identifies the same driver as the mountain runs. A personal best can appear on both the event and category boards. The server keeps the better score per nickname.
+
+| Drive | Result |
+| --- | ---: |
+| Signal slalom | 12.478 s |
+| Pulse Run | 12.839 s |
+| Temple drift | 1,321 pts |
+| Street line | 1,260 pts |
+| Sunset flight / Sunrise jump | 178.9 / 111.3 m |
+| Orbital / Midnight / Dawn | 199.7 / 198.0 / 210.5 km/h |
+| Solstice / Little Giant / Orrery | 174.1 / 182.8 / 183.2 km/h |
+| Reef Relay · Dec 18 UTC | 5.755 s |
