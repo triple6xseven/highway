@@ -1,4 +1,4 @@
-// Append-only garage IDs 7–30. Family selects the engine, torque curve
+// Append-only garage IDs 7–30. Family selects the base torque curve
 // and Classic handling. Roof stations are longitudinal metres and height.
 export const collection=[
   ['Solstice','Open twin-cowl speedster',4,1145,481,1.26,4.19,1,1,.75,1.03,-.39,.18,.84,0x79ffff],

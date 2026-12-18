@@ -52,6 +52,20 @@ test('The boost range raises quiet radio and synth levels without changing 100 p
   }
 })
 
+test('Each car and test ride has its own exhaust without adding a graph per vehicle',async t=>{
+  const {profiles}=await import('../src/physics/profiles.js')
+  const radio=player(t),ctx=radio.ctx,voices=new Set()
+  const nodes=ctx.nodes
+  ctx.createPeriodicWave=(real,imag)=>[...real.slice(1,21),...imag.slice(1,21)].join(',')
+  radio.g.motorSound.engine.node.setPeriodicWave=wave=>voices.add(wave)
+  for(let i=0;i<profiles.length+3;i++){
+    const prototype=Math.max(0,i-profiles.length+1)
+    radio.g.motorSound.play({...car,variant:prototype?0:i,prototype},i)
+  }
+  assert.equal(voices.size,profiles.length+3)
+  assert.equal(ctx.nodes,nodes)
+})
+
 const car = {v:42,rpm:5000,brake:0,steer:0,nitro:1,variant:1}
 
 test('Classic defaults to the opening 100 BPM pattern even during submerged nitro',t=>{
