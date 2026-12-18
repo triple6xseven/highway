@@ -1,5 +1,5 @@
-import {enterRoad,roadFloor,railContact,validLocation} from './ridge-road.js'
-import {ridgeOf,crest} from './climbs.js'
+import {enterRoad,roadFloor,railContact,validLocation,portalExit} from './ridge-road.js'
+import {ridgeOf,crest,entryGate,approach} from './climbs.js'
 import {RelicHunt} from './relics.js'
 import {parkingFloor} from './parking.js'
 import {TrafficPasses} from './traffic.js'
@@ -299,6 +299,8 @@ export class City {
     this.recovery=null
     this.climbing=this.summit=false
     this.warps++
+    this.returnAt=-1
+    this.portalStart=false
     this.wheels.clear()
     this.settle=false
     this.district=ridgeOf(p)?.zone??mapDistrict(x,z)
@@ -373,6 +375,28 @@ export class City {
     if(p.ridge){
       this.trafficFlow.clock=this.time+this.trafficOffset
       if(this.climbing&&p.climb>=crest&&!p.airborne)this.summit=true
+      // The bottom lens masks the continuous transition back to town.
+      if(was&&prior.d>approach&&p.climb<=approach)this.returnAt=this.time
+      if(was&&(p.climb>crest||prior.d<entryGate.d&&p.climb>=entryGate.d)){
+        const exit=portalExit(this,was,prior,next)
+        if(exit){
+          const toStart=exit.climb>crest
+          const speed=toStart?12:clamp(Math.hypot(p.mx,p.mz),9,24)
+          if(this.travel(was.id,0,exit)){
+            this.returnAt=this.time
+            this.portalStart=toStart
+            p.v=speed
+            p.mz=-was.dir*speed
+            p.airPitch=-Math.atan(this.ground.grade)
+            p.invulnerable=.68
+            if(this.match){
+              this.match.lastSend=-Infinity
+              this.match.localSafeUntil=performance.now()+680
+            }
+            return
+          }
+        }
+      }
       if(!p.airborne&&!p.impact&&p.v>6&&(!this.recovery||p.s-this.recovery.s>24))
         this.recovery={x:p.x,z:p.z,altitude:p.altitude,azimuth:p.azimuth,s:p.s,ridge:p.ridge,climb:p.climb}
       return

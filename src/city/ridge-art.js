@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {climbs,approach,crest,end,sideAt} from './climbs.js'
+import {climbs,approach,crest,end,sideAt,returnGate} from './climbs.js'
 import {mouthHeight,sampleRoad} from './ridge-road.js'
 
 // All eight entrance plates share a small atlas. A number, silhouette and
@@ -21,7 +21,7 @@ export function passSigns(){
     p.fillStyle='#11112d';p.fillText('0'+(g.index+1),31,42)
     p.textAlign='left'
     p.font='bold 14px Arial'
-    p.fillStyle=color;p.fillText('M O U N T A I N    /    2.5 KM',69,20)
+    p.fillStyle=color;p.fillText('◉  DOWNHILL    /    ↑  CLIMB',69,20)
     p.font='italic 900 29px Arial';p.fillStyle='#fff'
     p.fillText(g.name.toUpperCase(),67,50,231)
     p.fillStyle='#130d2f';p.beginPath();p.moveTo(300,59)
@@ -141,6 +141,26 @@ function overlook(m,g,a){
       const r=x+k*(w-2-i*1.98)
       m.box(r,y,z,.48,2.7+.66*i,.53,steel,4)
       m.box(r,y+2.26+i*.66,z,.52,.72,.56,g.ink,2)
+    }
+  }
+  // Three rows of inlaid chevrons peel away from the turnaround.
+  // Metallic hollow fins surround the lens and give it parallax on approach.
+  const gate=point(g,returnGate.d),side=returnGate.side
+  const rim=(angle,r,d)=>at(g,gate,side+r*Math.cos(angle),2.48+r*Math.sin(angle))
+    .map((v,i)=>i===2?v+d*g.dir:v)
+  for(let i=0;i<30;i++){
+    const t=-.42+i*(Math.PI+.84)/30,b=t+.095
+    const l=4.96+.64*(i%3===0?1:.2)
+    m.quad(rim(t,4.59,-.34),rim(b,4.59,-.34),rim(b,l,-.46),rim(t,l,-.46),steel,4)
+    m.quad(rim(t,4.59,-.34),rim(b,4.59,-.34),rim(b,4.59,.41),rim(t,4.59,.41),g.ink,2)
+    m.quad(rim(t,l,-.46),rim(b,l,-.46),rim(b,l+.079,-.47),rim(t,l+.079,-.47),i%3?g.ink:cyan,2)
+  }
+  for(const k of [-1,1]){
+    for(let i=0;i<4;i++){
+      const d=crest+10+i*3,o=point(g,d),t=point(g,d+1.6)
+      const u=point(g,d+.52),v=point(g,d+2.12)
+      const z=side+(3-i)*1.12
+      m.quad(at(g,o,z+k*2.7,.067),at(g,t,z,.067),at(g,v,z,.067),at(g,u,z+k*2.7,.067),i%2?cyan:g.ink,2)
     }
   }
   // Light ribbon over the far railing. Beneath it the entire pad is drivable.

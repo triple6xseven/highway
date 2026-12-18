@@ -124,3 +124,13 @@
   #partyInvite .pilot{width:27px;height:30px}
 }
 @media(max-width:365px){#menu #partyInvite .pilot{display:none}}
+
+#explorer{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:9px 0}
+#explorer span{
+  --tint:#ff93ce;display:grid;gap:3px;color:#d9cfe9;font-size:12px;padding:6px 9px 9px;
+  background:linear-gradient(90deg,var(--tint) var(--fill),#ffffff12 var(--fill)) 0 100%/100% 2px no-repeat,#12102cb3;
+  border-radius:3px 9px 0 0
+}
+#explorer span:nth-child(2){--tint:#6fffea}
+#explorer span:nth-child(3){--tint:#ffd596}
+#explorer b{color:var(--tint);font-size:16px;font-variant-numeric:tabular-nums}

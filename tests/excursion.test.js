@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {CityMatch,introduction,cityAdmission,rendezvous} from '../src/city/session.js'
 import {City} from '../src/city/drive.js'
-import {climbs,crest,sameRoad} from '../src/city/climbs.js'
+import {Exploration} from '../src/city/exploration.js'
+import {climbs,crest,sameRoad,returnGate,entryGate} from '../src/city/climbs.js'
 import {ridgePoint,validLocation} from '../src/city/ridge-road.js'
 import {wrap,clamp,angle} from '../src/city/atlas.js'
 import {ReplayTape} from '../src/replay/tape.js'
@@ -102,4 +103,39 @@ test('Entrance clearance, safe regroup, compact mountain replays and route valid
     assert(Math.abs(frame.climb-game.player.climb)<.01)
     assert(tape.bytes<2*1024*1024)
   }
+})
+
+test('The secret return bay is one-way, leaves the turnaround open and never credits the descent',()=>{
+  const game=new City(1),discoveries=new Exploration()
+  let raw=''
+  const store={getItem:()=>raw,setItem:(key,value)=>{raw=value}}
+  discoveries.load(store,['ridge1','glass'])
+  assert(discoveries.passes.has('ridge1'))
+  assert(discoveries.places.size)
+  for(const g of climbs){
+    game.travel(g.id,0,ridgePoint(g,entryGate.d-1,entryGate.side))
+    game.player.mz=31*g.dir
+    for(let i=0;i<8;i++)game.step(1/120)
+    assert(game.portalStart&&game.player.climb>crest&&game.player.mz*g.dir<0)
+    assert(validLocation(game.player))
+    game.travel(g.id,0,ridgePoint(g,returnGate.d-1,returnGate.side))
+    assert(!discoveries.visit(game))
+    game.climbing=game.summit=true
+    discoveries.visit(game)
+    const p=game.player,n=game.warps,s=p.s
+    p.mz=49*g.dir
+    for(let i=0;i<8;i++)game.step(1/120)
+    assert.equal(game.warps,n+1)
+    assert(validLocation(p)&&p.climb>20&&p.climb<52)
+    assert(!game.climbing&&!game.summit&&!p.airborne&&p.s-s<4)
+    assert(p.mz*g.dir<0&&p.v<=24.1)
+    for(let i=0;i<320;i++)game.step(1/120)
+    assert.equal(p.ridge,0)
+    assert.equal(game.warps,n+1)
+    game.travel(g.id,0,ridgePoint(g,returnGate.d-1))
+    p.mz=49*g.dir
+    for(let i=0;i<8;i++)game.step(1/120)
+    assert(p.climb>returnGate.d)
+  }
+  assert.equal(new Exploration().load(store,[]).passes.size,climbs.length)
 })

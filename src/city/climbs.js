@@ -11,6 +11,10 @@ export const climbs=mouths.map(([x,z,dir,zone],index)=>({
   ink:[0xff8a66,0xffbb4e,0x89ffab,0x7affff,0xd18aff,0xffb1d6,0xff6027,0x94efff][index]
 }))
 export const approach=128,crest=approach+tougeLength,end=crest+38
+// Stay on the main lane to climb. The small left arch leads into the
+// downhill start. At the top, the optional bypass is off the timed course.
+export const entryGate={d:16,side:-3.35,radius:2.29}
+export const returnGate={d:crest+26,side:-11.6,radius:4.15}
 export const width=tougeHalfWidth
 export const ridgeOf=p=>climbs[p.ridge-1]
 export const mountain=p=>p.ridge>0&&p.climb>58

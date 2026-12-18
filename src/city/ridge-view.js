@@ -6,6 +6,7 @@ import {ridgeOf,crest,end,mountain} from './climbs.js'
 import {roadData,sampleRoad,mouthHeight} from './ridge-road.js'
 import {paintMouth,deck} from './ridge-art.js'
 import {size,smooth} from './atlas.js'
+import {makeReturnLens} from './return-lens.js'
 import {Geometry} from './blocks-view.js'
 
 function tint(c,rgb){
@@ -54,10 +55,12 @@ function vapour(scene,u){
 
 // Mountains are continuations of a city street in world metres. Translate
 // the whole background across a city wrap, never the driver's local frame.
+const qStart=(p,g)=>(p.x-g.x)*g.dir>1
+
 export function makeRidge(scene,u,facade){
   const root=new T.Group()
   scene.add(root)
-  const effect=vapour(scene,u)
+  const effect=vapour(scene,u),lens=makeReturnLens(scene)
   const anchor={},q={}
   let draw,gate,framesAway=0
   function section(s,t){
@@ -72,8 +75,10 @@ export function makeRidge(scene,u,facade){
     deckMesh.updateMatrix()
     return deckMesh
   }
-  function render(p,camera,visibility){
+  function render(game,camera,visibility,reduced){
+    const p=game.player
     gate=ridgeOf(p)
+    lens.city(gate,game,camera,reduced)
     root.visible=mountain(p)
     effect(gate,p.climb)
     if(!gate){
@@ -87,7 +92,7 @@ export function makeRidge(scene,u,facade){
     selectPass(gate.index)
     draw??=makeTouge(root,u,section)
     if(!root.visible){
-      draw.prepare()
+      draw.prepare(p.climb<20&&qStart(p,gate))
       return false
     }
     const [fog,accent,sky]=skies[gate.index]

@@ -1,6 +1,6 @@
 import {CityContact} from './contact.js'
 import {validLocation,stopOnRoad,sampleRoad} from './ridge-road.js'
-import {climbs,ridgeOf,sameRoad,mapPoint,sideAt,end} from './climbs.js'
+import {climbs,ridgeOf,sameRoad,mapPoint,sideAt,crest,end} from './climbs.js'
 import {alignWeather} from '../conditions.js'
 import {cityVersion,angle,wrap,clamp,half,elevation,distance} from './atlas.js'
 import {floorAt} from './drive.js'
@@ -210,6 +210,8 @@ export class CityMatch {
     if(!link.away&&!car.ridge&&m.street)packet.street=race.streets?.receive(m.street,car,race.time,link)
     if(!this.host&&seat===0&&bounded(m.clock,0,1e10))packet.clock=m.clock
     const o=link.remote
+    if(link.previous&&link.previous.warp!==m.warp&&o.ridge&&car.ridge===o.ridge&&((o.climb>=crest&&car.climb<55)||(o.climb<26&&car.climb>=crest-4)))
+      link.safeUntil=Math.max(now+680,link.safeUntil||0)
     if(!link.previous||o.ridge!==car.ridge||link.previous.warp!==m.warp||distance(o.x,o.z,car.x,car.z)>48)Object.assign(o,car)
     link.lead=clamp(this.latency(seat)*.0005,0,.085)
     link.previous=packet

@@ -1,5 +1,7 @@
 import {driverLocation,driverReady,metres,regroup} from './crew.js'
 import {climbs,ridgeOf,sameRoad,mapPoint} from './climbs.js'
+import {paintAtlas} from './atlas-art.js'
+import {exploration} from './exploration.js'
 import {skies} from '../touge-sky.js'
 import {globalBoards,globalRecords} from './global-records.js'
 import {dailyBook,dailyRide,DailyAttempt} from './daily.js'
@@ -25,6 +27,12 @@ const styles=[
 ]
 const icons=styles.map(d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`)
 const group=i=>activities.filter(a=>a.zone===i&&!a.climb)
+const clues=[
+  'Between two ridges, east of the embers','Look north beyond the columns',
+  'Under the giant purple caps','Follow the submerged stars',
+  'In the shadow of the black spires','West of the giant wood',
+  'Where the valley glows like a furnace','South of the winter lights'
+]
 const point=x=>100*(wrap(x)+half)/size+'%'
 function roads(){
   const lines=[]
@@ -160,26 +168,34 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
   const peers=Array.from(panel.querySelectorAll('.mapPeer'))
   const onlineTab=get('driverView'),list=get('driverList'),notice=get('crewNotice')
   let driversOnly=false,pins=false,passPage=false,selection=0
-  let guide='',chosen=null
+  let guide='',chosen=null,arrival=-1
   const passList=get('passList'),passPins=get('passPins'),directions=get('passGuide')
   const colour=g=>'#'+g.ink.toString(16).padStart(6,'0')
   function chooseGate(g){
     chosen=g
     const here=game().player.ridge===g.index+1
-    text(get('passAside').querySelector('strong'),districtName(g.x,g.z-g.dir*15)+' · '+skies[g.index][3])
+    const known=exploration.passes.has(g.id)
+    const headline=get('passAside').querySelector('strong')
+    text(headline,known?districtName(g.x,g.z-g.dir*15)+' · '+skies[g.index][3]:clues[g.index])
+    text(headline.nextElementSibling,exploration.passes.size+' / '+climbs.length)
     for(let i=0;i<climbs.length;i++){
       const selected=i===g.index
+      const unlocked=exploration.passes.has(climbs[i].id)
+      passPins.children[i].hidden=!unlocked
+      passList.children[i].classList.toggle('locked',!unlocked)
+      text(passList.children[i].lastElementChild,unlocked?climbs[i].name:'Hidden pass')
       passPins.children[i].setAttribute('aria-pressed',String(selected))
       passList.children[i].setAttribute('aria-pressed',String(selected))
       passList.children[i].classList.toggle('cleared',book.found.has(climbs[i].id))
     }
-    text(directions,here?'Continue on '+g.name:guide===g.id?'Clear guide':'Guide to '+g.name)
-    directions.title='Drive through the numbered entrance and turn at the summit'
+    directions.disabled=!known
+    text(directions,!known?'Find the entrance by car':here?'Continue on '+g.name:guide===g.id?'Clear guide':'Guide to '+g.name)
+    directions.title=known?'Drive down or take the left portal at the summit':'Explore the streets to reveal this pass'
   }
   for(const g of climbs){
     const row=document.createElement('button'),pin=document.createElement('button')
     const n='0'+(g.index+1)
-    row.innerHTML='<b>'+n+'</b>'+g.name
+    row.innerHTML='<b>'+n+'</b><span></span>'
     pin.innerHTML='<b>'+n+'</b>'
     pin.setAttribute('aria-label',g.name)
     pin.title=g.name
@@ -194,7 +210,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     passPins.append(pin)
   }
   directions.onclick=()=>{
-    if(!chosen)return
+    if(!chosen||!exploration.passes.has(chosen.id))return
     const p=game().player
     guide=guide===chosen.id||p.ridge===chosen.index+1?'':chosen.id
     if(guide){
@@ -332,6 +348,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
   try{storage=localStorage}catch{}
   const storageFail=()=>notify('City records unavailable · Device storage')
   let book=localBook(storage,storageFail)
+  exploration.load(storage,book.found)
   const daily=dailyBook(storage),dailyButton=get('dailyRide')
   const showDaily=()=>{
     const route=dailyRide(), best=daily.best(route.day)
@@ -347,6 +364,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
   }
   function attach(g){
     guide=''
+    arrival=-1
     if(!saved.nick){saved.nick=get('nick').value;save()}
     const mode=g.weather?.mode??'clear'
     const hot=g.handling==='adrenaline'
@@ -431,7 +449,8 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     get('passView').setAttribute('aria-pressed',String(passes))
     if(passes){
       const p=game().player
-      const nearest=climbs.reduce((best,g)=>distance(g.x,g.z,p.x,p.z)<distance(best.x,best.z,p.x,p.z)?g:best)
+      const known=climbs.filter(g=>exploration.passes.has(g.id))
+      const nearest=known.length?known.reduce((best,g)=>distance(g.x,g.z,p.x,p.z)<distance(best.x,best.z,p.x,p.z)?g:best):climbs[0]
       chooseGate(ridgeOf(p)??eventById[guide]?.climb??nearest)
     }
     driversOnly=drivers
@@ -453,6 +472,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
   function open(){
     const g=game()
     if(!g.city||panel.open||!active)return
+    paintAtlas(get('districtGrid'))
     park()
     const nearby=group(g.district)
     const focus=eventById[active.goal]??eventById[g.lastStop]
@@ -520,6 +540,10 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     const refresh=g.time<stamp||g.time-stamp>=.074
     const group=g.match?.drivers
     const now=performance.now()
+    if(g.returnAt>=0&&arrival!==g.returnAt){
+      arrival=g.returnAt
+      radio.chord([86,81,76,67,55],.066,.062)
+    }
     if(guide&&guide===ridgeOf(p)?.id)guide=''
     const focus=eventById[guide]??active.focus()
     const goal=!p.ridge&&(g.daily?.status==='running'?g.daily.target:focus||
@@ -538,6 +562,11 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     if(radar.hidden!==hideRadar)radar.hidden=hideRadar
     if(!refresh)return
     stamp=g.time
+    const unlocked=exploration.visit(g)
+    if(unlocked){
+      notify(unlocked.name+' · Pass found  '+exploration.passes.size+'/'+climbs.length)
+      radio.chord([55,62,69,79],.06,.091)
+    }
     if(panel.open){
       drawDrivers(g,now)
       const spot=mapPoint(p)

@@ -288,7 +288,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     rain.apply(scene,g,eco,reduced)
     u.tideTime.value=g.time*(reduced ? .31 : 1)
-    town.visible=!ridge(p,camera,visibility)
+    town.visible=!ridge(g,camera,visibility,reduced)
     if(town.visible){
       scene.fog.near=1600
       scene.fog.far=2000

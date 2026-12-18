@@ -127,3 +127,17 @@
   #cityMap>.mapActions button{padding:0 3px;font-size:12px}
   #cityMap .passHeading{font-size:12px}
 }
+
+#cityMap #districtGrid .nightAtlas{
+  position:absolute;inset:0;width:100%;height:100%;display:block;opacity:.97;
+  pointer-events:none;z-index:auto;transform:none
+}
+#cityMap :is(#mapStreets){opacity:.42}
+#cityMap #districtGrid [data-zone]{justify-content:flex-end;padding:0 2px 8%;border:1px solid #140d38ad}
+#cityMap #districtGrid [data-zone] span{color:#fff7ff;opacity:1;max-width:100%;text-shadow:0 1px 4px #0e0b2b,0 1px 9px #0c081f}
+#cityMap:is(.driversOnly,.pinMode,.passMode) #districtGrid .nightAtlas{opacity:.42}
+#cityMap:is(.driversOnly,.pinMode,.passMode) #mapStreets{opacity:.97}
+#cityMap #districtGrid #passPins button[hidden]{display:none}
+#cityMap #passList button.locked:not([aria-pressed=true]){color:#c6bdd9;--pass:#b6aece!important}
+#cityMap #passGuide:disabled{background:#0b0c21;border:1px dashed #9484c18c;color:#b9b8d5;opacity:1;font-size:13px;font-weight:600}
+#cityMap .passHeading{min-height:31px}

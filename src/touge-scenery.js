@@ -604,9 +604,12 @@ export function makeTouge(scene,u,extension=null){
     if(warm!==-1)build(warm)
     sky(anchor?origin:camera,theta,station)
   }
-  update.prepare=()=>{
+  update.prepare=(summit=false)=>{
     sync()
-    for(let i=count-1;i>=count-5;i--)if(!chunks[i]){build(i);break}
+    for(let j=0;j<5;j++){
+      const i=summit?j:count-1-j
+      if(!chunks[i]){build(i);break}
+    }
   }
   update.trim=()=>{
     for(let k=0;k<count;k++){

@@ -1,6 +1,6 @@
 import {passIndex,selectPass,routePoint,tougeHeading,tougeGrade,tougeVertical,tougeLength} from '../touge-track.js'
 import {angle,clamp,elevation,wrap} from './atlas.js'
-import {climbs,ridgeOf,approach,crest,end,sideAt} from './climbs.js'
+import {climbs,ridgeOf,approach,crest,end,sideAt,returnGate,entryGate} from './climbs.js'
 
 // Cache centres and tangents every two horizontal metres. Both grade
 // and heading come from the same analytic course as the standalone event.
@@ -118,6 +118,7 @@ export function roadFloor(p,out){
   p.climb=d
   sampleRoad(g,d,out)
   const dx=wrap(p.x-out.x),dz=wrap(p.z-out.z)
+  out.d=d
   out.side=dz*out.fx-dx*out.fz
   out.gx=out.fx*out.grade
   out.gz=out.fz*out.grade
@@ -158,6 +159,33 @@ export function enterRoad(p,oldZ){
   }
 }
 
+// Sweep the centre of the car across the lens. A collision, a reverse
+// crossing or passing the arch in the main lane cannot arm a shortcut.
+export function portalExit(game,g,prior,next){
+  const p=game.player,a=prior.side,b=next.side
+  const toStart=p.climb<approach
+  const {d,side,radius}=toStart?entryGate:returnGate
+  if(p.airborne||p.reverse||p.climb<d||!(prior.d<d)||Math.abs(a+(b-a)*(d-prior.d)/(p.climb-prior.d)-side)>radius)return
+  const drivers=game.match?.drivers
+  const positions=toStart?[crest+9,crest+19,crest+29]:[43,32,21,51]
+  const lane=game.match?.seat%2?2.45:-2.45
+  for(const s of positions)for(const offset of [lane,-lane]){
+    const q=ridgePoint(g,s,offset)
+    let free=true
+    if(drivers)for(const peer of drivers){
+      const car=peer.previous?.car
+      if(!car||car.ridge!==p.ridge||Math.abs(wrap(q.x-car.x))>3.7)continue
+      const gap=wrap(q.z-car.z)*g.dir
+      const future=gap-((car.mz??0)*g.dir+Math.max(9,Math.min(p.v,toStart?14:24)))*.32
+      if(Math.abs(gap)<7||Math.abs(future)<6||gap*future<0){free=false;break}
+    }
+    if(free){
+      q.azimuth=angle(q.azimuth+Math.PI)
+      return q
+    }
+  }
+}
+
 export function drivingUp(p){
   const q=sampleRoad(ridgeOf(p),p.climb,detail)
   const climbing=p.mx*q.fx+p.mz*q.fz
@@ -166,6 +194,6 @@ export function drivingUp(p){
 export function roadLabel(p){
   const g=ridgeOf(p)
   if(!g)return ''
-  if(p.climb>=crest&&drivingUp(p))return 'Summit · Turn back'
+  if(p.climb>=crest-34&&drivingUp(p))return '← City portal'
   return (drivingUp(p)?'↑ ':'↓ ')+g.name
 }

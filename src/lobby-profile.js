@@ -1,4 +1,6 @@
 import {driverLocation,driverReady,regroup} from './city/crew.js'
+import {exploration} from './city/exploration.js'
+import {RelicHunt,relics} from './city/relics.js'
 import {models} from './garage.js'
 import {heroes} from './duel.js'
 import './lobby-profile.css'
@@ -26,6 +28,9 @@ const markup=`
           <div><input id="profileNick" aria-label="Nickname" autocomplete="off" spellcheck="false" maxlength="14"><b id="profileCar"></b></div>
         </div>
         <div id="driverRating"></div>
+      </section>
+      <section id="explorer" aria-label="City discoveries">
+        <span>Reflex R<b></b></span><span>Places<b></b></span><span>Passes<b></b></span>
       </section>
       <div id="seatLine" class="crewLine"><b>Drivers</b><span id="profileSeats"></span></div>
       <div id="profileParty"></div>
@@ -222,6 +227,13 @@ export function installLobby({room,friends,enter,phase,saved,game,park,openMap,o
       nick.readOnly=!!ride
       nick.value=room.profile.self.nick
       if(!get('ridePanel').hidden)get('rideClose').click()
+      const hunt=game()?.hunt??new RelicHunt()
+      const counts=[[hunt.found.size,relics.length],[exploration.places.size,exploration.total],[exploration.passes.size,exploration.routes]]
+      counts.forEach(([n,max],i)=>{
+        const el=get('explorer').children[i]
+        el.firstElementChild.textContent=n+' / '+max
+        el.style.setProperty('--fill',n*100/max+'%')
+      })
       get('profileSocial').append(bar)
       dialog.showModal()
       visits(recent)
