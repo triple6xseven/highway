@@ -28,6 +28,7 @@ export function trimCars(cache,current){
 
 // Negative finishes are body paint. Ranges [0,1], (1,2], and (2,3]
 // distinguish fixed trim, the brake circuit and configurable rim metals.
+// Tags 4 and 5 are number-plate glyphs and automotive glass.
 const paint = (light = 1, gloss = .42) => [light, light, light, -gloss]
 const alloy = (light,gloss) => [light,light,light,2+gloss]
 function trim(hex, gloss = 0) {
@@ -35,7 +36,7 @@ function trim(hex, gloss = 0) {
 }
 const black = trim(0x0b0517)
 const carbon = trim(0x130e26, .04)
-const glass = trim(0x080d1b, .57)
+const glass = trim(0x080d1b, 5)
 const silver = trim(0xa6b6bf, .43)
 const steel = trim(0x343055, .39)
 const red = trim(0xff1320, 2)
@@ -127,6 +128,15 @@ function bodyMaterial(color, sky) {
         if(finish.w > 1. && finish.w <= 2.) base += braking * vec3(.6,.21,.095);
         coat = vec4(base, finish.w > 1. ? 0. : abs(finish.w));
         if(finish.w > 2.) coat = vec4(finish.rgb * rimColor, finish.w-2.);
+        if(finish.w == 5.){
+          // Reproject a shallow, dark interior behind the pane. It shares
+          // the plate/stripe varying and never needs a transparent pass.
+          vec3 local=normalize(eye)*mat3(modelMatrix);
+          bool sideLight=abs(normal.x)>.7;
+          float span=sideLight?position.z+.31*local.z:position.x+.38*local.x;
+          panel=vec2(span,-position.y-.26*local.y);
+          coat=vec4(finish.rgb,-2.);
+        }
         #ifndef USE_INSTANCING
         if(finish.w==4.){
           // A single atlas for every plate. Each character has one quad
@@ -204,11 +214,34 @@ function bodyMaterial(color, sky) {
           base = mix(base,ink * (.63+.37*abs(N.y)),max(bands,edge)*.966);
         }
         #ifndef USE_INSTANCING
-        if(coat.a<0.){
+        if(coat.a == -1.){
           base=mix(vec3(1.,.865,.68),vec3(.004,.002,.014),texture2D(plateFont,panel).a);
           env=vec3(0.);
         }
         #endif
+        float gloss=max(0.,coat.a);
+        if(coat.a == -2.){
+          float fresnel=rim*rim;
+          float y=-panel.y;
+          // Seat silhouettes through the tint, with a silk-screened
+          // border at the sun strip. The moving highlight is reflected
+          // sky, so both panes respond to a camera orbit or a bank.
+          float seat=abs(abs(panel.x)-.365);
+          float shoulders=.126*(1.-smoothstep(.915,.962,y));
+          vec2 head=max(vec2(0.),vec2(seat-.081-shoulders,y-1.026));
+          float chair=1.-smoothstep(.034,.083,length(head));
+          float shade=smoothstep(.70,1.18,y)*(1.-smoothstep(1.16,1.4,y));
+          vec3 inside=mix(vec3(.073,.037,.13),vec3(.024,.116,.19),submerged);
+          base=coat.rgb+inside*shade*(.51-.43*chair);
+          float sweep=R.x+.38*R.y-.27*R.z;
+          float daylight=smoothstep(.74,1.37,y+.08*R.x);
+          float gleam=1.-smoothstep(.003,.051,abs(sweep-.41));
+          float fringe=1.-smoothstep(.002,.016,abs(sweep-.482));
+          vec3 dusk=mix(vec3(.033,.063,.17),vec3(.094,.16,.29),sky);
+          env=env*.45+dusk*(.34+.42*R.y)+daylight*vec3(.11,.29,.45)
+            +mix(rail,vec3(.8,.96,1.),.72)*(.32*gleam+.14*fringe);
+          gloss=.38+.49*fresnel;
+        }
         if(passRoad>.5){
           float l=pow(.5+.5*cos(.392699*(distanceM-eye.z-cameraPosition.z+5.*R.z)),6.);
           env=mix(env,vec3(.026,.075,.27)+vec3(.10,.22,.46)*sky+.33*rail,.68);
@@ -221,7 +254,7 @@ function bodyMaterial(color, sky) {
           base=mix(base,base*vec3(.64,.89,1.04)+wash*(.19+.57*max(0.,coat.a)),abyss);
           env+=abyss*(.55*wash+vec3(.02,.13,.15)*sky);
         }
-        gl_FragColor = vec4(base + max(0.,coat.a) * env * (.31+rim*rim),1.);
+        gl_FragColor = vec4(base + gloss * env * (.31+rim*rim),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         #include <fog_fragment>
@@ -250,6 +283,38 @@ class Panels {
     this.indices.push(i, i + 1, i + 2, i, i + 2, i + 3)
   }
 
+  // Curve through the existing seals. Only broad glass strips need
+  // extra rails. The mirrored centre tangent remains horizontal, and
+  // the outer lips and pillars keep their exact attachment positions.
+  glazing(rows,j){
+    const first=rows[0][j]
+    const pane=first[0]===0
+    const steps=pane?4:2
+    const stride=steps+1
+    let index=this.positions.length/3
+    for(let i=0;i<rows.length;i++){
+      const left=rows[i][j],right=rows[i][j+1]
+      const dx=right[0]-left[0],dy=right[1]-left[1]
+      const bow=pane?0:Math.sign(left[0])*Math.min(.005,Math.abs(dy)*.016)
+      for(let k=0;k<=steps;k++){
+        const t=k/steps,q=pane?t*t:t
+        const x=left[0]+t*dx+4*bow*t*(1-t),y=left[1]+q*dy
+        const a=rows[Math.max(0,i-1)],b=rows[Math.min(rows.length-1,i+1)]
+        const alongX=lerp(b[j][0]-a[j][0],b[j+1][0]-a[j+1][0],t)
+        const alongY=lerp(b[j][1]-a[j][1],b[j+1][1]-a[j+1][1],q)
+        const alongZ=b[j][2]-a[j][2]
+        const acrossX=dx+4*bow*(1-2*t),acrossY=pane?dy*2*t:Math.min(dy,-.02)
+        const nx=acrossY*alongZ,ny=-acrossX*alongZ,nz=acrossX*alongY-acrossY*alongX
+        const len=(Math.sign(pane?ny:nx*left[0])||1)/Math.max(1e-8,Math.hypot(nx,ny,nz))
+        this.positions.push(x,y,left[2])
+        this.normals.push(nx*len,ny*len,nz*len)
+        this.finishes.push(...glass)
+        if(i&&k)this.indices.push(index-stride-1,index-stride,index,index-stride-1,index,index-1)
+        index++
+      }
+    }
+  }
+
   // Two indexed rails per strip. Blend only shallow clearcoat joins,
   // leaving the glass seals, pressed edges and wheel wells sharp.
   sweep(rows, materials) {
@@ -260,6 +325,10 @@ class Panels {
     for(let j=0;j<materials.length;j++){
       const mat=materials[j]
       if(!mat)continue
+      if(mat===glass&&!this.distant&&(rows[0][j][0]===0||rows.some(r=>Math.abs(r[j][1]-r[j+1][1])>.17))){
+        this.glazing(rows,j)
+        continue
+      }
       for(let i=0;i<rows.length;i++){
         const start=this.positions.length/3
         const n=normals[j][i]
@@ -1371,6 +1440,7 @@ function wheel(shape) {
 // traffic profiles differ in greenhouse, ride height and light signature.
 function distantCar(rival, variant) {
   const p = new Panels()
+  p.distant=true
   const wagon = !rival && variant === 1
   const coupe = rival || variant === 2
   const h = rival ? .84 : wagon ? 1.08 : .946

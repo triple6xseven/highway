@@ -13,17 +13,25 @@ function body(truck,paint){
   if(truck){
     box(0,.91,.89,w,2.57,8.52,paint)
     box(0,.91,-4.3,w,2.08,1.77,paint)
-    box(0,1.91,-5.195,2.11,.7,.035,glass)
+    m.quad([-1.055,1.91,-5.213],[1.055,1.91,-5.213],[1.055,2.61,-5.188],[-1.055,2.61,-5.188],glass,3)
     box(0,1.04,5.21,2.30,2.34,.04,trim)
     for(const s of [-1,1])box(s*.33,1.12,5.24,.052,2.18,.05,black)
   }else{
-    box(0,.92,-.17,1.64,.53,1.91,glass)
+    // A continuous shoulder, raked pillars and a lower roof rail.
+    // These replace the old glass and roof boxes, including hidden faces.
     for(const dir of [-1,1]){
-      const z=dir*.96-.17,b=dir*1.54-.17
-      m.quad([-.88,.92,b],[.88,.92,b],[.8,1.47,z],[-.8,1.47,z],glass)
-      for(const s of [-1,1])m.quad([s*.88,.92,b],[s*.82,.92,z],[s*.82,1.47,z],[s*.8,1.47,z],paint)
+      const z=dir*.91-.17,b=dir*1.54-.17
+      m.quad([-.847,.92,b],[.847,.92,b],[.706,1.467,z],[-.706,1.467,z],glass,3)
+      m.quad([-.706,1.467,z],[.706,1.467,z],[.683,1.50,z-dir*.08],[-.683,1.50,z-dir*.08],paint)
+      for(const s of [-1,1]){
+        const edge=[s*.847,.92,b],top=[s*.706,1.467,z]
+        const foot=[s*.881,.92,b-dir*.21]
+        m.quad(edge,top,[s*.755,1.421,z-dir*.06],foot,paint)
+        m.quad(foot,top,[s*.706,1.467,-.17],[s*.881,.92,-.17],glass,3)
+        m.quad(top,[s*.706,1.467,-.17],[s*.683,1.50,-.17],[s*.683,1.50,z-dir*.08],paint)
+      }
     }
-    box(0,1.45,-.17,1.57,.072,1.86,paint)
+    m.quad([-.683,1.50,-1.],[.683,1.50,-1.],[.683,1.50,.66],[-.683,1.50,.66],paint)
     box(0,.35,2.067,1.8,.24,.055,black)
   }
   for(const s of [-1,1]){
@@ -35,7 +43,7 @@ function body(truck,paint){
       m.quad([a,y0,z0],[a,y0,z1],[a,y1,z1],[a,y1,z0],color,kind)
     }
     if(truck){
-      side(1.23,-5.08,-3.83,1.9,2.65,glass)
+      side(1.23,-5.08,-3.83,1.9,2.65,glass,3)
       side(1.23,-3.35,5.1,1.06,1.31,black)
       side(1.234,-3.35,5.1,1.27,1.33,0x6cf8ff,2)
       side(1.23,-3.35,5.1,3.33,3.44,trim)
@@ -45,7 +53,7 @@ function body(truck,paint){
       }
     }else{
       side(.97,-1.92,1.86,.42,.49,black)
-      side(.83,-.18,-.07,.91,1.46,black)
+      m.quad([s*.885,.92,-.19],[s*.885,.92,-.08],[s*.711,1.467,-.08],[s*.711,1.467,-.19],black)
       box(s*.928,1.04,-.83,.24,.11,.21,paint)
     }
     if(truck)for(let i=0;i<5;i++)box(s*1.231,.88,-2+i*1.67,.022,.079,.20,0xffb255,2)
@@ -73,9 +81,13 @@ export function makeCityTraffic(scene,u){
       flat varying float lamp;
       void main(){
         vec3 n=normalize(cross(dFdx(v),dFdy(v)));
-        float light=lamp>1.5?1.2:.54+.30*n.y+.18*n.z-.12*n.x;
+        float light=lamp==2.?1.2:.54+.30*n.y+.18*n.z-.12*n.x;
         vec3 color=paint*light;
-        if(lamp<.5)color+=.07*accent*pow(1.-abs(dot(n,normalize(cameraPosition-v))),3.);
+        if(lamp==3.){
+          vec3 r=reflect(normalize(v-cameraPosition),n);
+          float glint=1.-smoothstep(.0,.13,abs(r.y-.11+.1*r.x));
+          color=paint*.21+mix(zenith,accent,.19+.34*glint)*(.35+.5*abs(r.y))+.18*glint;
+        }else if(lamp<.5)color+=.07*accent*pow(1.-abs(dot(n,normalize(cameraPosition-v))),3.);
         gl_FragColor=sRGBTransferEOTF(vec4(fogCity(color,distance(v,cameraPosition)),1.));
       }
     `})

@@ -54,6 +54,10 @@ Street uses the stock configuration. Drift moves grip forward, locks the differe
 | Spring frequency | ±18% | Faster body response, less compliance over bumps |
 | Damping ratio | ±14 percentage points | Less oscillation, slower recovery at high damping |
 
+## Glazing
+
+The broad panes on all 31 road cars follow curved rails with a shared tangent at the windscreen centre. Glass reuses the body shader with its own finish tag. View-dependent cabin silhouettes, tint and highlights simulate depth without alpha sorting, extra draws, a cube map or an interior scene. The stock models add 28–96 triangles each and remain below 13,000 including the four wheels. The smaller traffic models use a separate raked cabin with a simpler reflection. The flight canopy keeps its radial cross sections.
+
 ## Persistence and validation
 
 The garage stores cosmetics in `saved.tunes` and performance settings in `saved.tuning[vehicleId]`. The latter contains a version, a lowercase preset name and optionally a complete custom offset map. Preset names are `street`, `drift`, `grip`, `highway` and `custom`. Only integer offsets within the table bounds are accepted. The custom preset requires a complete map.

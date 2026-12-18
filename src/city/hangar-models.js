@@ -2,7 +2,9 @@ import * as T from 'three'
 import {vehicleParts} from '../cars.js'
 import {bike,heli} from './test-rides.js'
 
-const {Panels,bodyMaterial,paint,trim,contact,black,carbon,steel,glass,silver,tire,red,lamp}=vehicleParts
+const {Panels,bodyMaterial,paint,trim,contact,black,carbon,steel,silver,tire,red,lamp}=vehicleParts
+// Flight canopies are already circular sweeps and have no car seat projection.
+const glass=trim(0x080d1b,.57)
 const tau=2*Math.PI,both=[-1,1]
 const ice=trim(0x56fffc),rose=trim(0xff478f),gold=trim(0xffbe55),indigo=trim(0x462e78,.28)
 const ivory=trim(0xfff0d7,.14),leather=trim(0x24102e,.12),marine=trim(0x102548,.42)

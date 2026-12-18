@@ -30,6 +30,14 @@ test('thirty-one distinct hero bodies, bounded mesh count and shared geometry',(
       for(const attr of Object.values(o.geometry.attributes))assert.ok(attr.array.every(Number.isFinite))
     })
     assert.ok(meshes<=7 && triangles<13000)
+    const attr=body(car).geometry.attributes
+    let pane=0
+    for(let i=0;i<attr.position.count;i++){
+      if(attr.finish.getW(i)!==5)continue
+      if(attr.position.getX(i)===0)assert.ok(Math.abs(attr.normal.getX(i))<.001)
+      pane++
+    }
+    assert.ok(pane>0)
     const material=body(car).material
     const {paintColor,stripe,rimColor}=material.uniforms
     const paint=paintColor.value,rim=rimColor.value,version=material.version
