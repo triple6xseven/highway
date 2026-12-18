@@ -28,6 +28,7 @@ export function installStreams({saved,radio,save,sync,notify}){
   audio.crossOrigin='anonymous'
   const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||
     (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+  const streamStats={until:0,underruns:0}
   let pcm,activated=false
   let current='',preview=false,gain,serial=0,timer,blocked=false
   let phase,cardTimer,metadata,maxCardTime,failed='',keepPlaying=false
@@ -126,13 +127,14 @@ export function installStreams({saved,radio,save,sync,notify}){
       if(!gain)return fail()
       pcm=new AbortController()
       waiting()
+      streamStats.underruns=0
       let heard=false
       playMp3(url,radio.ctx,gain,pcm.signal,()=>{
         if(token!==serial)return
         if(!heard){playing();heard=true}
         clearTimeout(timer)
         timer=setTimeout(fail,12000)
-      }).catch(fail)
+      },streamStats).catch(fail)
       return
     }
     audio.onplaying=playing
@@ -284,5 +286,10 @@ export function installStreams({saved,radio,save,sync,notify}){
     save()
     sync()
   }
-  return {update,stop,volume,step,preview:()=>{preview=true}}
+  function diagnostics(){
+    if(!current)return null
+    if(ios)return {aheadMs:Math.round(Math.max(0,streamStats.until-radio.ctx.currentTime)*1000),underruns:streamStats.underruns}
+    return {aheadMs:audio.buffered.length?Math.round(Math.max(0,audio.buffered.end(audio.buffered.length-1)-audio.currentTime)*1000):0}
+  }
+  return {update,stop,volume,step,diagnostics,preview:()=>{preview=true}}
 }

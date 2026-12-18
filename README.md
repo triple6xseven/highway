@@ -290,7 +290,7 @@ The Node suite includes ramp edges and landings, all five builds, shared traffic
 
 The [Personal Play and Source Viewing License](LICENSE) permits viewing the source and playing unmodified copies for personal, noncommercial purposes. Modification, redistribution, sale and commercial use of covered material require written permission.
 
-Third-party notices cover [Three.js](public/three-license.txt), [Space Grotesk](public/space-grotesk-license.txt), [Mr Dafoe](public/mr-dafoe-license.txt), [qrcode, dijkstrajs and jsQR](public/qr-licenses.txt) and [PeerJS and its dependencies](public/peer-licenses.txt).
+Third-party notices cover [nanomp3-core](public/nanomp3-license.txt), [Three.js](public/three-license.txt), [Space Grotesk](public/space-grotesk-license.txt), [Mr Dafoe](public/mr-dafoe-license.txt), [qrcode, dijkstrajs and jsQR](public/qr-licenses.txt) and [PeerJS and its dependencies](public/peer-licenses.txt).
 
 ### Bluetooth controller
 
@@ -313,6 +313,8 @@ The garage now includes 17 cars. The latest ten are Solstice, Mistral, Nocturne,
 The city map now offers a short **Daily sprint** across existing gates. It rotates at 00:00 UTC, starts timing at the first gate, and keeps your best time on this device. **Join meet** at Sunset Club, Marble Arcade, Orchid Garden, Lantern Terrace or Violet Vigil. Park under the lights to mark the spot as visited, or join the same stop with friends in a city room.
 
 ### Live radio
+
+iOS decodes the MP3 stream continuously in a dedicated worker with a bounded Web Audio queue. The prebuilt module ships in the offline bundle. Run `npm run radio` with Rust and the `wasm32-unknown-unknown` target to rebuild it. During playback, `highwayReport().radio` reports scheduled audio in milliseconds and iOS underruns.
 
 New players start with Chillsynth. **Settings → Sound** offers 13 stations from [Nightride FM](https://nightride.fm/), [Nightwave Plaza](https://plaza.one/) and [FluxFM](https://www.fluxfm.de/). Swipe left or right on either note to cycle through the stations and your selected local track. On a gamepad, use D-pad Right and Circle/B. Tap the top note to mute or resume music. Hide the floating note with **Radio swipe shortcut** or move it in **Settings → Drive → Move driving controls**. The **Music** slider controls both soundtrack and stream volume.
 

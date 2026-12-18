@@ -1,82 +1,80 @@
-// Decode short batches of complete MP3 frames. On iOS this keeps live audio
-// inside Web Audio, where the mixer controls the samples sent to the speakers.
-const highRates=[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320]
-const lowRates=[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160]
-const sampleRates=[44100,48000,32000]
-function header(bytes,i){
-  if(bytes[i]!==255||(bytes[i+1]&0xe6)!==0xe2)return null
-  const version=(bytes[i+1]>>3)&3
-  if(version===1)return null
-  const high=version===3
-  const rate=sampleRates[(bytes[i+2]>>2)&3]/(high?1:version===2?2:4)
-  const bitrate=(high?highRates:lowRates)[bytes[i+2]>>4]
-  if(!rate||!bitrate)return null
-  return {
-    size:Math.floor((high?144000:72000)*bitrate/rate)+((bytes[i+2]>>1)&1),
-    seconds:(high?1152:576)/rate
-  }
-}
-
-export async function playMp3(url,context,destination,signal,onPlaying){
-  const response=await fetch(url,{signal,cache:'no-store'})
-  if(!response.ok||!response.body)throw new Error('Station unavailable')
-  const reader=response.body.getReader()
-  const playing=new Set()
-  const stop=()=>{for(const node of playing)node.stop();playing.clear()}
-  signal.addEventListener('abort',stop,{once:true})
-  let rest=new Uint8Array(),frames=[],warmup=[],seconds=0,skip=0,next=0
-  try{
-    while(!signal.aborted){
-      const {value,done}=await reader.read()
-      if(done)break
-      const bytes=new Uint8Array(rest.length+value.length)
-      bytes.set(rest)
-      bytes.set(value,rest.length)
-      let i=0
-      while(i+4<=bytes.length&&!signal.aborted){
-        const frame=header(bytes,i)
-        if(!frame){i++;continue}
-        if(i+frame.size>bytes.length)break
-        frames.push({...frame,bytes:bytes.subarray(i,i+frame.size)})
-        i+=frame.size
-        seconds+=frame.seconds
-        // Keep a full decode interval in reserve even on a paced stream.
-        if(seconds<.55)continue
-        // A server can send several seconds in its initial burst.
-        while(next-context.currentTime>2.65&&!signal.aborted){
-          await new Promise(resolve=>setTimeout(resolve,150))
-        }
-        if(signal.aborted)return
-        // Retain a few earlier frames for the Layer III bit reservoir.
-        const batch=[...warmup,...frames]
-        const encoded=new Uint8Array(batch.reduce((sum,item)=>sum+item.size,0))
-        let offset=0
-        for(const item of batch){encoded.set(item.bytes,offset);offset+=item.size}
-        const decoded=await context.decodeAudioData(encoded.buffer)
-        if(signal.aborted)return
-        const node=context.createBufferSource()
-        node.buffer=decoded
-        node.connect(destination)
-        const duration=decoded.duration-skip
-        if(duration<=0)throw new Error('Invalid MP3 batch')
-        // Re-prime after starvation instead of repeating short gaps.
-        if(next<=context.currentTime)next=context.currentTime+(next?1.25:.84)
-        node.start(next,skip)
-        next+=duration
-        playing.add(node)
-        node.onended=()=>{playing.delete(node);node.disconnect()}
-        onPlaying()
-        warmup=batch.slice(-6)
-        skip=warmup.reduce((sum,item)=>sum+item.seconds,0)
-        frames=[]
-        seconds=0
+// iOS needs the station inside the Web Audio mixer for continuous volume
+// control. Keep the network reader and MP3 synthesis off the render thread.
+export function playMp3(url, context, destination, signal, onPlaying, stats) {
+  return new Promise((resolve,reject) => {
+    if (signal.aborted) return resolve()
+    const worker = new Worker(new URL('./radio-worker.js', import.meta.url), {type:'module'})
+    const playing = new Set()
+    const rate = context.sampleRate
+    let deadline = 0, timer, closed = false
+    const priming = []
+    function stop() {
+      if (closed) return
+      closed = true
+      clearTimeout(timer)
+      worker.terminate()
+      signal.removeEventListener('abort', abort)
+      for (const node of playing) {
+        node.onended = null
+        node.stop()
+        node.disconnect()
       }
-      rest=bytes.slice(i)
+      playing.clear()
+      priming.length = 0
+      stats.until = 0
     }
-    if(!signal.aborted)throw new Error('Live stream ended')
-  }finally{
-    stop()
-    signal.removeEventListener('abort',stop)
-    reader.cancel().catch(()=>{})
-  }
+    function abort() { stop(); resolve() }
+    function fail() { stop(); reject(Error('Radio stream interrupted')) }
+    signal.addEventListener('abort', abort, {once:true})
+    worker.onerror = fail
+    function schedule(buffer) {
+      const node = context.createBufferSource()
+      node.buffer = buffer
+      node.connect(destination)
+      node.onended = () => { playing.delete(node); node.disconnect() }
+      playing.add(node)
+      node.start(deadline / rate)
+      deadline += buffer.length
+    }
+    function pull() {
+      if (closed) return
+      const wait = (stats.until-context.currentTime-2.6)*1000
+      if (wait>0) timer = setTimeout(pull,Math.max(25,wait))
+      else worker.postMessage(null)
+    }
+    worker.onmessage = ({data}) => {
+      if (closed) return
+      if (!data) return fail()
+      try {
+        const {l,r} = data
+        const buffer = context.createBuffer(2,l.length,rate)
+        buffer.copyToChannel(l,0)
+        buffer.copyToChannel(r,1)
+        if (deadline && deadline/rate <= context.currentTime) {
+          stats.underruns++
+          deadline = 0
+        }
+        if (!deadline) {
+          priming.push(buffer)
+          if (priming.length*l.length < rate*(stats.underruns ? 1.5 : .96)) {
+            worker.postMessage(null)
+            return
+          }
+          // Ease into a station that may start midway through a waveform.
+          const fade = Math.ceil(rate*.008)
+          for (let ch=0;ch<2;ch++) {
+            const samples = priming[0].getChannelData(ch)
+            for (let i=0;i<fade;i++) samples[i] *= i/fade
+          }
+          deadline = Math.ceil((context.currentTime+.06)*rate)
+          for (const block of priming) schedule(block)
+          priming.length = 0
+        } else schedule(buffer)
+        stats.until = deadline/rate
+        onPlaying()
+        pull()
+      } catch { fail() }
+    }
+    worker.postMessage({url,rate,decoder:new URL('./radio.wasm', document.baseURI).href})
+  })
 }

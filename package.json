@@ -11,6 +11,7 @@
     "test": "node --test tests/*.test.js",
     "preview": "vite preview",
     "smoke": "node tests/smoke.mjs",
+    "radio": "cargo build --locked --manifest-path scripts/radio/Cargo.toml --release --target wasm32-unknown-unknown --target-dir .local/radio-build && node -e \"require('fs').copyFileSync('.local/radio-build/wasm32-unknown-unknown/release/highway_radio.wasm','public/radio.wasm')\"",
     "road": "rustc scripts/road.rs --target wasm32-unknown-unknown --crate-type cdylib -C opt-level=3 -C panic=abort -C strip=symbols -o public/road.wasm"
   },
   "dependencies": {

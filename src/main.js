@@ -1690,7 +1690,7 @@ async function start(){
     ghostPause:!!race.match?.localAway,pausedDrivers:race.match?.drivers?.filter(d=>d.away).length??Number(!!race.match?.away),
     rideTime:race.time,lives:race.player.lives,shield:race.player.invulnerable,peer:race.match?.friend.nick,remote:race.match?.remoteDistance,
     gaps:race.city?race.match?.drivers.map(peer=>peer.gap):undefined,gap:race.match?.gap,remoteSpeed:race.match?.remote.v??0,remoteX:race.match?.remote.x,
-    contacts:race.match?.contact?.count??0,collisions:!!race.match?.rules.collisions,trafficEnabled:race.match?.rules.traffic})
+    radio:streams.diagnostics(),contacts:race.match?.contact?.count??0,collisions:!!race.match?.rules.collisions,trafficEnabled:race.match?.rules.traffic})
   if(import.meta.env.PROD&&'serviceWorker' in navigator){
     navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>notify('Offline save unavailable'))
   }
