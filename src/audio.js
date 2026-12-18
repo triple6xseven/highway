@@ -37,6 +37,31 @@ function follow(param, value, t, decay, tolerance = .0001) {
   param.setTargetAtTime(value, t, decay)
 }
 
+// Preserve the original gain through 100%. The upper half of the dial
+// adds headroom for quiet streams and the original synth instruments.
+export function musicLevel(percent,stream=false){
+  const level=Math.min(2,Math.max(0,percent/100))
+  return level*(stream?.32:.85)+Math.max(0,level-1)**2*(stream?.84:1.04)
+}
+
+// One memoryless soft knee at the speaker bus keeps simultaneous peaks
+// from clipping. Scale before WaveShaper so samples above unity survive.
+// The dry recording tap still excludes live internet radio.
+function speakerBus(ctx){
+  if(!ctx.createWaveShaper)return ctx.destination
+  const master=ctx.createGain(),soft=ctx.createWaveShaper()
+  master.gain.value=.25
+  const curve=new Float32Array(4097)
+  for(let i=0;i<curve.length;i++){
+    const x=(i-2048)/512,v=Math.abs(x)
+    curve[i]=v<=.66?x:Math.sign(x)*(.66+.326*Math.tanh((v-.66)/.326))
+  }
+  soft.curve=curve
+  master.connect(soft)
+  soft.connect(ctx.destination)
+  return master
+}
+
 function buildGraph(ctx, track) {
   function gain(out, volume = 0) {
     const node = ctx.createGain()
@@ -66,11 +91,12 @@ function buildGraph(ctx, track) {
   }
   // The mix loses high frequencies as the car descends. Reuse this filter
   // across dives, including rapid transitions at the water line.
-  const water = filter(ctx.destination, 'lowpass', 18000, 0.52)
+  const output=speakerBus(ctx)
+  const water = filter(output, 'lowpass', 18000, 0.52)
   const master = gain(water, 0.68)
   // The original mix goes straight to the speakers at its original level.
   // Afterglow and the engine both follow the water filter.
-  const dry = gain(ctx.destination, track === 'classic' ? .75 : 0)
+  const dry = gain(output, track === 'classic' ? .75 : 0)
   const wet = gain(master, track === 'afterglow' ? 1 : 0)
   const radio = gain(wet)
   radio.connect(dry)
@@ -139,7 +165,7 @@ function buildGraph(ctx, track) {
   const snare = hiss(radio, 'bandpass', 1550, 0.65)
   const hat = hiss(radio, 'highpass', 7600)
   const musicVoices = [...pads, bass, lead, kick, classicKick, snare, hat, shimmer, chime]
-  return { radio, effects, buses, motor, engineGate, motorSound, engine:motorSound.engine, wind, tyres, swish, bell, crash, crunch, clack, bodyHit, tink,
+  return { output, radio, effects, buses, motor, engineGate, motorSound, engine:motorSound.engine, wind, tyres, swish, bell, crash, crunch, clack, bodyHit, tink,
     dry, wet, echo, classicKick, musicVoices,
     pads, bass, lead, kick, snare, hat, jet, spool, ignite, landing, water, splash, shimmer, chime }
 }
@@ -317,7 +343,7 @@ export class Radio {
     for(const [name,bus] of Object.entries(this.g.buses)){
       bus.gain.setTargetAtTime((this.volumes[name]??100)/100,t,.024)
     }
-    this.g.radio.gain.setTargetAtTime(this.music && (this.driving || this.audition || this.menuMusic) ? .85*(this.volumes.music??100)/100 : 0, t, 0.06)
+    this.g.radio.gain.setTargetAtTime(this.music && (this.driving || this.audition || this.menuMusic) ? musicLevel(this.volumes.music??100) : 0, t, 0.06)
     this.g.effects.gain.setTargetAtTime(this.sfx ? 1 : 0, t, 0.025)
     this.g.motor.gain.setTargetAtTime(this.driving ? 1 : 0, t, 0.06)
     this.g.engineGate.gain.setTargetAtTime(this.driving || this.previewing ? 1 : 0, t, .026)

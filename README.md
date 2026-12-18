@@ -46,7 +46,7 @@ For a lobby, open **Party** on each device. Pick a nickname, hero and car. Your 
 
 Open the district name or **M** and choose **Drivers**. Pick a numbered driver or use their name, then **Join** to regroup on nearby clear ground. Party hosts have **Bring** and **Bring all**. Public matchmaking only permits a host pull between verified friends. Regrouping resets a live challenge and never credits the skipped distance. **Explore**, **Pins** and **Records** keep navigation, activities and scores separate.
 
-Tap the music control to open **Afterglow FM**. Switch live stations or return to the local soundtrack. The player shows on-air metadata when available and includes a 0–200% music slider. The iPhone stream uses a bounded MP3 decode worker.
+Tap the music control to open **Afterglow FM**. Switch live stations or return to the local soundtrack. The player shows on-air metadata when available and includes a 0–200% music slider. The iPhone stream uses a bounded MP3 decode worker. The upper half of the dial raises quiet tracks more strongly. A single soft limiter catches peaks from the combined engine and music mix at the speakers.
 
 The city map has nine equal districts. Abyss Choir spans five northbound streets, including two outer coral gardens. Look for pedestrian courts, fountains, phone booths, bus shelters and breakable fences off the road.
 

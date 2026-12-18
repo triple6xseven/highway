@@ -78,6 +78,10 @@ Link completion alone left program reflection on the first frame of new district
 
 Local Chromium diagnostic, 414 by 896 viewport, solo chase view, clear weather. Move the render pose along x = 0 from z = 700 by -3 m per submitted frame for 580 frames. Log animation intervals and WebGL getUniformLocation calls after city entry. Frames 30 and 330 took 65.8 and 68.9 ms before, 17.1 and 20.1 ms after. No location queries occurred during the final route. The longest interval was still 32.9 ms. These are individual instrumented desktop samples, not GPU timings or phone measurements.
 
+### Music output
+
+At 100% the live stream still has a pre-mix gain of 0.32. At 200% this rises to 1.48 (previously 0.64). One 4097-entry soft-knee curve is shared by the final speaker mix to reduce overload on simultaneous engine and music peaks. A Chromium run on the iOS playback path with Chillsynth changed 200 → 0 → 50 → 100 → 200, with the two sliders synchronized. No underruns appeared during the short drive. This checks gain and buffering, not speaker loudness.
+
 ### Shared city starts
 
 City lobby preparation waits for both the driver's street warm-up and the other seats' acknowledgements before sending Start. A 20 second timeout returns a stalled launch to the lobby. Idle preparation can run while the room is visible. Light baking, sign atlases and street geometry yield between batches. Abbey stone meshes share their immutable attributes. Stationary street props keep the last submitted matrices until a visibility or movement change.

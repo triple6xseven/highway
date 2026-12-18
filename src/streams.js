@@ -1,4 +1,5 @@
 import './tuner.css'
+import {musicLevel} from './audio.js'
 import {playMp3} from './radio-mp3.js'
 
 const stations={
@@ -73,12 +74,14 @@ export function installStreams({saved,radio,save,sync,notify}){
     audio.load()
   }
   function volume(){
-    const level=saved.levels.music/100
+    const level=musicLevel(saved.levels.music,true)
     audio.muted=level===0
     if(gain){
-      gain.gain.cancelScheduledValues(radio.ctx.currentTime)
-      gain.gain.setTargetAtTime(level*.32,radio.ctx.currentTime,.025)
-    }else audio.volume=level*.32
+      const t=radio.ctx.currentTime
+      if(gain.gain.cancelAndHoldAtTime)gain.gain.cancelAndHoldAtTime(t)
+      else gain.gain.cancelScheduledValues(t)
+      gain.gain.setTargetAtTime(level,t,.024)
+    }else audio.volume=Math.min(1,level)
   }
   function showStation(id){
     metadata?.close()
@@ -127,7 +130,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     if(!gain&&radio.ctx){
       gain=radio.ctx.createGain()
       gain.gain.value=0
-      gain.connect(radio.ctx.destination)
+      gain.connect(radio.g?.output??radio.ctx.destination)
       if(!ios)radio.ctx.createMediaElementSource(audio).connect(gain)
       audio.volume=1
     }
@@ -339,8 +342,8 @@ export function installStreams({saved,radio,save,sync,notify}){
   }
   function diagnostics(){
     if(!current)return null
-    if(ios)return {aheadMs:Math.round(Math.max(0,streamStats.until-radio.ctx.currentTime)*1000),underruns:streamStats.underruns}
-    return {aheadMs:audio.buffered.length?Math.round(Math.max(0,audio.buffered.end(audio.buffered.length-1)-audio.currentTime)*1000):0}
+    if(ios)return {level:gain?.gain.value,aheadMs:Math.round(Math.max(0,streamStats.until-radio.ctx.currentTime)*1000),underruns:streamStats.underruns}
+    return {level:gain?.gain.value,aheadMs:audio.buffered.length?Math.round(Math.max(0,audio.buffered.end(audio.buffered.length-1)-audio.currentTime)*1000):0}
   }
   return {update,stop,volume,step,diagnostics,preview:()=>{preview=true}}
 }

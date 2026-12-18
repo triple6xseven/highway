@@ -42,6 +42,16 @@ function player(t,track) {
   return radio
 }
 
+test('The boost range raises quiet radio and synth levels without changing 100 percent',async()=>{
+  const {musicLevel}=await import('../src/audio.js')
+  for(const [fm,gain] of [[true,.32],[false,.85]]){
+    assert.equal(musicLevel(0,fm),0)
+    assert.equal(musicLevel(100,fm),gain)
+    assert.ok(musicLevel(200,fm)>gain*3)
+    for(let i=1;i<=200;i++)assert.ok(musicLevel(i,fm)>musicLevel(i-1,fm))
+  }
+})
+
 const car = {v:42,rpm:5000,brake:0,steer:0,nitro:1,variant:1}
 
 test('Classic defaults to the opening 100 BPM pattern even during submerged nitro',t=>{
