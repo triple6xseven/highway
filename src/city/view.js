@@ -82,7 +82,9 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   town.add(...scene.children)
   town.matrixAutoUpdate=town.matrixWorldAutoUpdate=false
   scene.add(town)
+  yield
   const ridge=makeRidge(scene,u,facade,inner)
+  yield
   const skid=makeSkid(scene,null,space),jets=makeEffects(scene)
   const hangar=hangarView(scene,u)
   const riders=Array.from({length:3},()=>({rack:new SteeringPose(),cache:[]}))
@@ -371,11 +373,15 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     for(const root of scene.children)if(root.visible&&root.matrixWorldAutoUpdate)root.updateMatrixWorld()
     lens.draw(scene,camera,eco?0:comfort*((bonnet?.43:close?.43:.39)*drive+.18*roadRush+.78*push+trafficRush),
       fp&&!test&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,g.time,look):undefined)
+    ridge.finish()
     if(fp&&!test)overlay(p,rack.angle,emerald,reduced,look)
     let visible=Number(hero.visible)+hangar.visible()
     for(const rider of riders)if(rider.model?.visible)visible++
     return visible
   }
+  render.resume=park=>ridge.resume(park,visibility.valley)
+  render.menu=ridge.menu
+  render.finish=ridge.finish
   render.trim=ridge.trim
   render.release=ridge.release
   return render

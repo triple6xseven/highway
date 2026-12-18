@@ -134,6 +134,7 @@ export function makeReturnLens(scene){
     mesh.scale.setScalar(scale)
     mesh.position.set(p.x+x,q.y+2.48*scale,p.z+z)
     mesh.rotation.y=g.dir>0?Math.PI:0
+    return g
   }
   return {city}
 }

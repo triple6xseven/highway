@@ -1,5 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {makeRidge} from '../src/city/ridge-view.js'
+import {ridgePoint} from '../src/city/ridge-road.js'
+import {climbs} from '../src/city/climbs.js'
+import {passIndex} from '../src/touge-track.js'
 import {tileBuffers} from '../src/city/tile-buffers.js'
 import {BufferAttribute,BufferGeometry,Scene,InstancedBufferAttribute,MeshBasicMaterial} from 'three'
 import {ChangedRows} from '../src/city/instance-rows.js'
@@ -86,4 +90,28 @@ test('A reused street slot preserves the new draw range and can restore from CPU
   assert.equal(b.geometry,source)
   assert.ok(b.geometry.index)
   assert.equal(b.userData.seen,0)
+})
+
+test('Resuming a mountain stages one section at a time without selecting another course',()=>{
+  const city=new Scene(),home=new Scene(),mat=new MeshBasicMaterial()
+  const u={clock:{value:0},valleyRange:{value:300}}
+  const scene=makeRidge(city,u,mat,mat)
+  const before=passIndex,park=ridgePoint(climbs[4],1852)
+  assert.ok(scene.resume(null,300))
+  assert.equal(scene.resume(park,300),false)
+  assert.equal(u.passStream.resident,1)
+  assert.equal(passIndex,before)
+  assert.ok(scene.menu(home))
+  const preview=home.children[0]
+  assert.ok(preview.children.every(o=>o.geometry.drawRange.count===0))
+  const road=preview.children[0].geometry
+  scene.finish()
+  assert.ok(road.drawRange.count>0)
+  assert.equal(home.children.length,0)
+  assert.ok(!scene.menu(home))
+  scene.resume(park,300)
+  scene.release()
+  assert.ok(!scene.menu(home))
+  assert.equal(u.passStream.resident,0)
+  assert.equal(passIndex,before)
 })

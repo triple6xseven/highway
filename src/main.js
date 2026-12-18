@@ -1049,7 +1049,7 @@ click('city',()=>{
   card.disabled=true
   function enter(){
     const active=phase==='menu'&&!lost&&!document.hidden&&network===saved.quickMode
-    if(active&&!world.warmCity(8)){
+    if(active&&!world.warmCity(8,saved.cityPark)){
       caption.textContent='Preparing streets…'
       requestAnimationFrame(enter)
       return
@@ -1938,7 +1938,7 @@ async function start(){
   world.draw(race,true,saved.view,0,0,saved.smooth,saved.abyss)
   world.renderer.setAnimationLoop(animate)
   const warm=()=>{
-    if(lost||document.hidden||phase!=='menu'&&phase!=='room'||saved.graphics.saver||world.warmCity())return
+    if(lost||document.hidden||phase!=='menu'&&phase!=='room'||saved.graphics.saver||world.warmCity(3,saved.cityPark))return
     if(window.requestIdleCallback)requestIdleCallback(warm,{timeout:100})
     else requestAnimationFrame(warm)
   }

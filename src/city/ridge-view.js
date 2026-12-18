@@ -1,9 +1,9 @@
 import * as T from 'three'
 import {makeTouge} from '../touge-scenery.js'
-import {selectPass,downhill} from '../touge-track.js'
+import {selectPass,passIndex,downhill} from '../touge-track.js'
 import {skies} from '../touge-sky.js'
 import {ridgeOf,crest,end,mountain} from './climbs.js'
-import {roadData,sampleRoad,mouthHeight} from './ridge-road.js'
+import {roadData,sampleRoad,mouthHeight,validLocation} from './ridge-road.js'
 import {paintMouth,deck} from './ridge-art.js'
 import {size,smooth} from './atlas.js'
 import {makeReturnLens} from './return-lens.js'
@@ -54,16 +54,24 @@ function vapour(scene,u){
   }
 }
 
-// Mountains are continuations of a city street in world metres. Translate
-// the whole background across a city wrap, never the driver's local frame.
-const qStart=(p,g)=>(p.x-g.x)*g.dir>1
+// Only warm a visible approach that the driver is on course to enter.
+function aim(p,g){
+  const approach=(g.z-p.z)*g.dir
+  const forward=p.mz*g.dir
+  if(forward<3||approach>forward*1.6||p.prototype>1)return
+  const x=(p.x-g.x+p.mx*Math.max(0,approach)/forward)*g.dir
+  if(Math.abs(x)>8)return
+  return x>1?0:downhill.length
+}
 
 export function makeRidge(scene,u,facade,inner){
   const root=new T.Group()
   scene.add(root)
   const effect=vapour(scene,u),lens=makeReturnLens(scene)
   const anchor={},q={}
-  let draw,gate,writer,framesAway=0
+  const draw=makeTouge(root,u,{section,showDeck})
+  root.visible=false
+  let gate,writer,framesAway=0
   function section(s,t){
     const path=roadData(gate)
     writer??=new TileWriter()
@@ -91,24 +99,76 @@ export function makeRidge(scene,u,facade,inner){
     mesh.material=margin>0&&eye.distanceToSquared(sphere.center)<margin*margin?inner:facade
     mesh.renderOrder=mesh.material===inner?0:1
   }
+  // Prepare a single section between road frames without drawing it in
+  // front of the city. Borrow the actual geometry, so its usual disposal
+  // releases the buffers even if the driver turns away from this gate.
+  const staged=[],preview=new T.Group(),blank=new T.BufferGeometry()
+  scene.add(preview)
+  preview.visible=false
+  function upload(part){
+    preview.visible=true
+    for(let i=0;i<part.children.length;i++){
+      const src=part.children[i]
+      let obj=preview.children[i]
+      if(!obj){
+        obj=src.isPoints?new T.Points(blank,src.material):new T.Mesh(blank,src.material)
+        obj.frustumCulled=false
+        preview.add(obj)
+      }
+      obj.material=src.material
+      obj.geometry=src.geometry
+      obj.userData.count=src.geometry.drawRange.count
+      src.geometry.drawRange.count=0
+    }
+  }
+  function finish(){
+    if(!preview.visible)return
+    for(const obj of preview.children){
+      obj.geometry.drawRange.count=obj.userData.count
+      obj.geometry=blank
+    }
+    preview.visible=false
+    if(preview.parent!==scene)scene.add(preview)
+  }
+  function stage(g,station,range){
+    const prior=passIndex
+    gate=g
+    try{
+      selectPass(g.index)
+      return draw.prepare(station,range)
+    }finally{selectPass(prior)}
+  }
   function render(game,camera,visibility,reduced){
+    staged.length=0
     const p=game.player
     gate=ridgeOf(p)
-    lens.city(gate,game,camera,reduced)
+    const opening=lens.city(gate,game,camera,reduced)
     root.visible=mountain(p)
     effect(gate,p.climb)
     if(!gate){
+      if(opening){
+        const station=aim(p,opening)
+        if(station!==undefined){
+          framesAway=0
+          const part=stage(opening,station,visibility.valley)
+          if(part)upload(part)
+          return false
+        }
+      }
       // A quick U-turn reuses the loaded view. Once clear, release one
       // mountain section per frame instead of deleting the whole valley.
-      if(draw&&framesAway>=72&&framesAway<96&&!render.trim())framesAway=96
+      if(framesAway>=72&&framesAway<96&&!render.trim())framesAway=96
       if(framesAway<96)framesAway++
       return false
     }
     framesAway=0
     selectPass(gate.index)
-    draw??=makeTouge(root,u,{section,showDeck})
     if(!root.visible){
-      draw.prepare(p.climb<20&&qStart(p,gate))
+      if(p.mz*gate.dir>0){
+        const station=p.climb<17&&(p.x-gate.x)*gate.dir>1?0:downhill.length
+        const part=draw.prepare(station,visibility.valley)
+        if(part)upload(part)
+      }
       return false
     }
     const [fog,accent,sky]=skies[gate.index]
@@ -124,6 +184,7 @@ export function makeRidge(scene,u,facade,inner){
     u.horizonColor.value.copy(u.haze.value)
     const path=roadData(gate)
     sampleRoad(gate,p.climb,q)
+    // Translate the whole valley over the wrap, not the driver's local frame.
     anchor.turn=gate.dir>0?0:Math.PI
     anchor.x=path.X+size*Math.round((p.x-q.x)/size)
     anchor.y=path.Y
@@ -131,11 +192,32 @@ export function makeRidge(scene,u,facade,inner){
     draw(camera,downhill,crest-p.climb,anchor)
     return true
   }
+  render.finish=finish
+  render.resume=(park,range)=>{
+    if(!park?.ridge||!mountain(park)||!validLocation(park))return true
+    const station=T.MathUtils.clamp(crest-park.climb,0,downhill.length)
+    const part=stage(ridgeOf(park),station,range)
+    if(part)staged.push(part)
+    return !part
+  }
+  render.menu=target=>{
+    // A quick launch never waits for this queue. The regular scene
+    // uploads any sections left over as they actually enter view.
+    while(staged.length){
+      const part=staged.shift()
+      if(!part.parent)continue
+      upload(part)
+      target.add(preview)
+      return true
+    }
+    return false
+  }
   render.trim=()=>{
-    if(draw?.trim())return true
+    staged.length=0
+    if(draw.trim())return true
     writer=null
     return false
   }
-  render.release=()=>{writer=null;draw?.release()}
+  render.release=()=>{staged.length=0;writer=null;draw.release()}
   return render
 }

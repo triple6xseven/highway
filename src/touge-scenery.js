@@ -35,7 +35,7 @@ const fragment=`
 // arrays while crossing the mountain instead of expanding JS arrays on bends.
 class Triples{
   length=0
-  constructor(Type){this.data=new Type(24576)}
+  constructor(Type){this.data=new Type(24576);this.narrow=Type===Uint16Array}
   push(x,y,z){
     const i=this.length
     if(i===this.data.length){
@@ -43,7 +43,10 @@ class Triples{
       next.set(this.data)
       this.data=next
     }
-    if(this.data instanceof Uint16Array&&Math.max(x,y,z)>=65535)this.data=new Uint32Array(this.data)
+    if(this.narrow&&Math.max(x,y,z)>=65535){
+      this.data=new Uint32Array(this.data)
+      this.narrow=false
+    }
     this.data[i]=x;this.data[i+1]=y;this.data[i+2]=z
     this.length+=3
   }
@@ -69,7 +72,19 @@ function bake(index,solid,halo,scratch,connected){
   let seed=(index+1)*8087+passIndex*17431
   const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   const {coords,tones,faces}=scratch,points=[],sizes=[],tints=[]
-  const dye=new T.Color(),origin=new T.Vector3()
+  const origin=new T.Vector3()
+  // The same handful of paints covers thousands of vertices. Decode
+  // each sRGB paint once per pass and apply per-vertex shading in linear light.
+  const palette=scratch.palette
+  let last=-1,ink
+  function paint(hex){
+    if(last!==hex){
+      last=hex
+      ink=palette.get(hex)
+      if(!ink){ink=new T.Color().setHex(hex);palette.set(hex,ink)}
+    }
+    return ink
+  }
   let cos=1,sin=0,grade=0
 
   function anchor(s,x=0){
@@ -83,15 +98,15 @@ function bake(index,solid,halo,scratch,connected){
     const id=coords.length/3
     x*=width
     coords.push(origin.x+x*cos+z*sin,origin.y+y+grade*z,origin.z+x*sin-z*cos)
-    dye.setHex(col).multiplyScalar(shade)
-    tones.push(dye.r,dye.g,dye.b)
+    const dye=paint(col)
+    tones.push(dye.r*shade,dye.g*shade,dye.b*shade)
     return id
   }
   function glow(x,y,z,col,size){
     x*=width
     points.push(origin.x+x*cos+z*sin,origin.y+y+grade*z,origin.z+x*sin-z*cos)
     sizes.push(size)
-    dye.setHex(col)
+    const dye=paint(col)
     tints.push(dye.r,dye.g,dye.b)
   }
   function quad(a,b,c,d){faces.push(a,b,c);faces.push(a,c,d)}
@@ -141,7 +156,7 @@ function bake(index,solid,halo,scratch,connected){
     coords.push(a.x,a.y+y+size,a.z)
     coords.push(b.x,b.y+w+size,b.z)
     coords.push(b.x,b.y+w-size,b.z)
-    dye.setHex(col)
+    const dye=paint(col)
     for(let i=0;i<4;i++)tones.push(dye.r,dye.g,dye.b)
     quad(id,id+1,id+2,id+3)
   }
@@ -149,10 +164,10 @@ function bake(index,solid,halo,scratch,connected){
   // outside the shoulder and overhead structures clear the driving ribbon.
   const accent=[0xff8a66,0xffbb4e,0x89ffab,0x7affff,0xd18aff,0xffb1d6,0xff6027,0x94efff][passIndex]
   function ring(x,y,r,z,tint,flat=1){
-    const point=(i,d)=>[x+Math.cos(i*Math.PI/12)*d,y+Math.sin(i*Math.PI/12)*d*flat,z]
+    const point=(i,d)=>v(x+Math.cos(i*Math.PI/12)*d,y+Math.sin(i*Math.PI/12)*d*flat,z,tint)
     for(let i=0;i<24;i++){
-      const n=v(...point(i,r),tint)
-      v(...point(i+1,r),tint);v(...point(i+1,r+.18),tint);v(...point(i,r+.18),tint)
+      const n=point(i,r)
+      point(i+1,r);point(i+1,r+.18);point(i,r+.18)
       quad(n,n+1,n+2,n+3)
     }
   }
@@ -541,14 +556,25 @@ export function makeTouge(scene,u,extension=null){
   const p=new T.Vector3(),eye=new T.Vector3(),delta=new T.Vector3()
   const centres=chunks.fill(null).map((_,i)=>routePoint((i+.5)*span,0,new T.Vector3()))
   const up=new T.Vector3(0,1,0)
-  const frustum=new T.Frustum(),pv=new T.Matrix4()
+  const frustum=new T.Frustum(),pv=new T.Matrix4(),guard=new T.Sphere()
   let active=passIndex,period=lap.lengthSq()
-  let scratch
+  // Three's menu compile visits hidden meshes. Link the three mountain
+  // materials alongside the sky without generating a single road section.
+  let scratch,preview
+  if(extension){
+    const blank=new T.BufferGeometry()
+    blank.setAttribute('color',new T.BufferAttribute(new Float32Array(0),3))
+    preview=new T.Group()
+    preview.visible=false
+    preview.add(new T.Mesh(blank,solid),new T.Mesh(blank,near),new T.Points(blank,halo))
+    scene.add(preview)
+  }
   function build(index){
+    if(preview){scene.remove(preview);preview=null}
     if(!scratch){
       const samples=new Float32Array((tougeLength/8+1)*3),point=new T.Vector3()
       for(let d=0;d<=tougeLength;d+=8)routePoint(d,0,point).toArray(samples,d*3/8)
-      scratch={coords:new Triples(Float32Array),tones:new Triples(Float32Array),faces:new Triples(Uint16Array),centres:samples}
+      scratch={palette:new Map(),coords:new Triples(Float32Array),tones:new Triples(Float32Array),faces:new Triples(Uint16Array),centres:samples}
     }
     const chunk=chunks[index]=bake(index,solid,halo,scratch,!!extension)
     if(extension)chunk.add(extension.section(index*span,index*span+span))
@@ -598,7 +624,7 @@ export function makeTouge(scene,u,extension=null){
     // A bend can bring several different sections into the same view.
     // Find their nearest translated lap in world space, in both directions.
     // The guard covers half a section plus the outermost valley windows.
-    let warm=-1,best=(range+250)**2
+    let warm=-1,best=(range+250)**2,missing=false
     for(let k=0;k<count;k++){
       delta.subVectors(eye,centres[k])
       const cycle=anchor?0:Math.round(delta.dot(lap)/period)
@@ -609,7 +635,18 @@ export function makeTouge(scene,u,extension=null){
         else if(d2<best){warm=k;best=d2}
         continue
       }
-      if(!chunk)chunk=build(k)
+      if(!chunk){
+        // Keep unseen sections behind the camera off the critical path.
+        // Cover both shoulders, valley houses and the longer end caps.
+        guard.center.copy(centres[k]).addScaledVector(lap,cycle)
+        guard.radius=anchor&&!k?264:anchor&&k===count-1?202:184
+        if(!frustum.intersectsSphere(guard)){
+          if(d2<best){warm=k;best=d2}
+          continue
+        }
+        chunk=build(k)
+        missing=true
+      }
       chunk.position.copy(lap).multiplyScalar(cycle)
       const sphere=chunk.children[0].geometry.boundingSphere
       delta.subVectors(eye,chunk.position)
@@ -623,15 +660,21 @@ export function makeTouge(scene,u,extension=null){
         if(extension)extension.showDeck(chunk.children[2],chunk.position,frustum,eye,range)
       }
     }
-    if(warm!==-1)build(warm)
+    if(!missing&&warm!==-1)build(warm)
     sky(anchor?origin:camera,theta,station,camera)
   }
-  update.prepare=(summit=false)=>{
+  // Work outwards from the intended entry, including roads that double
+  // back into view. Each call pays for at most one 120 m section.
+  update.prepare=(station,range)=>{
     sync()
-    for(let j=0;j<5;j++){
-      const i=summit?j:count-1-j
-      if(!chunks[i]){build(i);break}
+    routePoint(station,0,p)
+    let next=-1,best=(range+172)**2
+    for(let i=0;i<count;i++){
+      if(chunks[i])continue
+      const d2=p.distanceToSquared(centres[i])
+      if(d2<best){next=i;best=d2}
     }
+    return next<0?null:build(next)
   }
   update.trim=()=>{
     for(let k=0;k<count;k++){

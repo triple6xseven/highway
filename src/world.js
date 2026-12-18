@@ -309,7 +309,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   // Upload large static maps one at a time between menu frames. A quick
   // start uses the normal renderer path for any outstanding textures.
   const cityTextures=['heightField','bendField','gardens','passes','adverts','stores','cityInk','tideMap']
-  function warmCity(ms=3){
+  function warmCity(ms=3,park=null){
     const deadline=performance.now()+ms
     if(!prepareCity(deadline))return false
     // Resolve locations while loading. Never wait indefinitely for a driver
@@ -325,10 +325,16 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       program.getUniforms()
       cityPrograms.delete(program)
     }
-    if(!cityTextures.length)return !cityPrograms.size
+    if(!cityTextures.length){
+      if(cityPrograms.size)return false
+      if(!park?.ridge)return true
+      if(performance.now()>=deadline)return false
+      selectScenery(cityView3D)
+      return cityView3D.resume(park)
+    }
     const map=u[cityTextures.pop()]?.value
     if(map?.isTexture)renderer.initTexture(map)
-    return !cityTextures.length&&!cityPrograms.size
+    return !cityTextures.length&&!cityPrograms.size&&!park?.ridge
   }
   // Only one set of mountain sections can be retained. A quick trip
   // through Home should not throw them away and bake them again on
@@ -663,7 +669,9 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       touge(camera,course,s)
     }else sky(camera,s)
     const rush=reduced?0:Math.min(.46,.20*power+.0018*p.v)*(bonnet?1.32:1)
+    const staging=menu&&passOwner?.menu?.(scene)
     lens.draw(scene,camera,rush,fp&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,race.time,look):undefined)
+    if(staging)passOwner.finish()
     if(fp)overlay(p,rack.angle,emerald,reduced,look)
   }
   function markers(labels){
