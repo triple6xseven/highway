@@ -95,13 +95,13 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   const effects=makeEffects(scene)
   const ramps=makeRamps(scene,at,visibility)
   const skid=makeSkid(scene,at)
-  const cars=[makeCar(0xff3721,'hero',0,u)]
+  const cars=[makeCar(0xff3721,'hero',0,u,true)]
   let hero=cars[0]
   function customize(index,color,stripe,rims,plate,kit,ink){
     if(hero!==cars[index])hero.removeFromParent()
     hero.visible=false
     if(!cars[index]){
-      cars[index]=makeCar(0xff3721,'hero',index,u)
+      cars[index]=makeCar(0xff3721,'hero',index,u,true)
     }
     hero=cars[index]
     trimCars(cars,index)

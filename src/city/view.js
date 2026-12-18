@@ -104,7 +104,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   function prepareRider(slot,id,friend){
     let car=slot.cache[id]
     if(!car){
-      car=slot.cache[id]=makeCar(0xffffff,'hero',id,u)
+      car=slot.cache[id]=makeCar(0xffffff,'hero',id,u,true)
       car.visible=false
       scene.add(car)
       trimCars(slot.cache,id)

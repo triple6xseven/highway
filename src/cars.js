@@ -65,8 +65,9 @@ function letterTexture(){
   return letters
 }
 
-function bodyMaterial(color, sky) {
+function bodyMaterial(color, sky, solid=false) {
   return new THREE.ShaderMaterial({
+    defines:solid?{SOLID_COAT:1}:{},
     uniforms: {
       ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
       paintColor: { value: new THREE.Color(color) },
@@ -91,7 +92,9 @@ function bodyMaterial(color, sky) {
       #include <fog_pars_vertex>
       attribute vec4 finish;
       #ifdef USE_INSTANCING
-        attribute vec4 livery;
+        #ifndef SOLID_COAT
+          attribute vec4 livery;
+        #endif
       #else
         uniform vec3 paintColor;
         uniform float braking;
@@ -107,13 +110,15 @@ function bodyMaterial(color, sky) {
         vec4 p = vec4(position,1.);
         vec3 axis = normal;
         #ifdef USE_INSTANCING
-          vec3 paintColor = livery.rgb;
-          float braking = livery.a;
+          #ifndef SOLID_COAT
+            vec3 paintColor = livery.rgb;
+            float braking = livery.a;
+          #endif
           p = instanceMatrix * p;
           axis = mat3(instanceMatrix) * axis;
         #endif
-        printPanel=vec3(position.z,abs(normal.yz));
         #ifndef USE_INSTANCING
+        printPanel=vec3(position.z,abs(normal.yz));
         if(finish.w==4.)p.x=finish.x<plateLength?p.x+(8.-plateLength)*.0245:0.;
         #endif
         vec4 mvPosition = modelViewMatrix * p;
@@ -121,6 +126,11 @@ function bodyMaterial(color, sky) {
         #include <fog_vertex>
         n = mat3(modelMatrix) * axis;
         eye = (modelMatrix * p).xyz - cameraPosition;
+        #if defined(SOLID_COAT) && defined(USE_INSTANCING)
+        // The only instances on a solid car are its four wheels.
+        panel=vec2(0.);
+        coat=finish.w>2.?vec4(finish.rgb*rimColor,finish.w-2.):finish;
+        #else
         panel = vec2(position.x, finish.w < 0. ? position.y : 0.);
         vec3 base = finish.w < 0. ? finish.rgb * paintColor : finish.rgb;
         if(finish.w < 0.) {
@@ -151,6 +161,7 @@ function bodyMaterial(color, sky) {
           coat=vec4(0.,0.,0.,-1.);
         }
         #endif
+        #endif
       }
     `,
     fragmentShader: ocean+`
@@ -167,10 +178,12 @@ function bodyMaterial(color, sky) {
       varying vec3 eye;
       varying vec3 n;
       void main(){
+        #ifndef SOLID_COAT
         if(coverage.x>0.||coverage.y<1.){
           float sampleAt=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
           if(sampleAt<coverage.x||sampleAt>=coverage.y)discard;
         }
+        #endif
         // Analytic reflections keep the wet-road horizon and warm sky in
         // the paint without a cube map, second camera or offscreen pass.
         vec3 N = normalize(n);
@@ -192,18 +205,23 @@ function bodyMaterial(color, sky) {
         env += rail * (.51*streak + .87*(1.-smoothstep(.0,.105,beam)));
         env += vec3(.99,.33,.13)*glare*glare*glare;
         // Carry the reflected skyline across the glass as the car dives.
-        vec3 city = mix(vec3(.019,.011,.09),vec3(.025,.25,.5),sky);
-        city += vec3(.08,.72,1.) * (band*band+.82*glare*glare);
-        city += rail * (.66*streak+.9*(1.-smoothstep(.0,.105,beam)));
-        env = mix(env,city,submerged);
+        if(submerged>0.){
+          vec3 city = mix(vec3(.019,.011,.09),vec3(.025,.25,.5),sky);
+          city += vec3(.08,.72,1.) * (band*band+.82*glare*glare);
+          city += rail * (.66*streak+.9*(1.-smoothstep(.0,.105,beam)));
+          env = mix(env,city,submerged);
+        }
         if(detail>.5){
           float s = distanceM - eye.z - cameraPosition.z;
           float phase = (s + 16.*R.z + 8.*R.x)*.19634954 + .23*clock;
           float strip = pow(.5+.5*cos(phase),8.);
           float wash = (1.-smoothstep(.18,.95,abs(R.y)))*strip;
           env += rail*wash*(.18+.71*submerged);
-          env += vec3(.08,.58,.86)*sky*pow(.5+.5*sin(phase+12.*R.y),5.)*.46*submerged;
+          if(submerged>0.)env += vec3(.08,.58,.86)*sky*pow(.5+.5*sin(phase+12.*R.y),5.)*.46*submerged;
         }
+        vec3 base = coat.rgb * mix(vec3(1.),vec3(.83,.96,1.08),submerged);
+        float gloss=max(0.,coat.a);
+        #if !defined(SOLID_COAT) || !defined(USE_INSTANCING)
         // Broad sky bounce and a narrow clear-coat strip trace the
         // actual shoulder normals. Both share the existing reflection.
         if(panel.y>0.){
@@ -211,7 +229,6 @@ function bodyMaterial(color, sky) {
           float roll=1.-smoothstep(.0,.085,abs(R.y-.54+.17*R.x));
           env+=mix(vec3(.48,.62,.91),rail,.34)*(roll*.68+sky*(.16+.42*fresnel));
         }
-        vec3 base = coat.rgb * mix(vec3(1.),vec3(.83,.96,1.08),submerged);
         if(stripe != 0. && panel.y > .26) {
           float x = abs(panel.x);
           float aa = max(.001, fwidth(panel.x)*.65);
@@ -243,7 +260,6 @@ function bodyMaterial(color, sky) {
           env=vec3(0.);
         }
         #endif
-        float gloss=max(0.,coat.a);
         if(coat.a == -2.){
           float fresnel=rim*rim;
           float y=-panel.y;
@@ -266,6 +282,7 @@ function bodyMaterial(color, sky) {
             +mix(rail,vec3(.8,.96,1.),.72)*(.32*gleam+.14*fringe);
           gloss=.38+.49*fresnel;
         }
+        #endif
         if(passRoad>.5){
           float l=pow(.5+.5*cos(.392699*(distanceM-eye.z-cameraPosition.z+5.*R.z)),6.);
           env=mix(env,vec3(.026,.075,.27)+vec3(.10,.22,.46)*sky+.33*rail,.68);
@@ -287,10 +304,12 @@ function bodyMaterial(color, sky) {
   })
 }
 
-function normal(a, b, c) {
-  const v = new THREE.Vector3().fromArray(a)
-  return new THREE.Vector3().fromArray(b).sub(v)
-    .cross(new THREE.Vector3().fromArray(c).sub(v)).normalize().toArray()
+function normal(a,b,c) {
+  const x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2]
+  const u=c[0]-a[0],v=c[1]-a[1],w=c[2]-a[2]
+  const nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u
+  const inv=1/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1)
+  return [nx*inv,ny*inv,nz*inv]
 }
 
 const samePoint=(a,b)=>a[0]===b[0]&&a[1]===b[1]&&a[2]===b[2]
@@ -393,8 +412,12 @@ class Panels {
   geometry() {
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.positions, 3))
-    g.setAttribute('normal', new THREE.Int16BufferAttribute(this.normals.map(x=>Math.round(x*32767)),3,true))
-    g.setAttribute('finish', new THREE.Float16BufferAttribute(this.finishes.map(THREE.DataUtils.toHalfFloat),4))
+    const n=new THREE.Int16BufferAttribute(this.normals.length,3,true)
+    const f=new THREE.Float16BufferAttribute(this.finishes.length,4)
+    for(let i=0;i<n.array.length;i++)n.array[i]=Math.round(this.normals[i]*32767)
+    for(let i=0;i<f.array.length;i++)f.array[i]=THREE.DataUtils.toHalfFloat(this.finishes[i])
+    g.setAttribute('normal',n)
+    g.setAttribute('finish',f)
     g.setIndex(this.indices)
     g.computeBoundingSphere()
     return g
@@ -1690,25 +1713,31 @@ export function makeTraffic(scene,sky,at,visibility) {
 
 function tailGlow(shape) {
   const geom=shared('glow'+shape,()=>{
-    const p = new Panels()
-    const colors=[]
-    const radius=[0,.42,.67,1]
-    const strength=[.81,.42,.046,0]
-    for(const s of signs) for(const [x,y,z,rx,ry,gain] of optics[shape]) {
-      const pt=(i,r) => [s*x+r*rx*Math.cos(i*tau/24),y+r*ry*Math.sin(i*tau/24),z]
-      for(let i=0;i<24;i++) {
-        for(let j=0;j<3;j++) {
-          const a=radius[j], b=radius[j+1]
-          p.quad(red,pt(i,b),pt(i+1,b),pt(i+1,a),pt(i,a))
-          for(const k of [j+1,j+1,j,j]) {
-            const v=strength[k]*gain
-            colors.push(v,v*.032,v*.018)
-          }
+    // Each lamp shares one centre and three circular rails. Preserve the
+    // original corner colours and winding without collapsed centre quads
+    // or the unused paint and normal streams of a body panel.
+    const positions=[],colors=[],faces=[]
+    const radius=[0,.42,.67,1],strength=[.81,.42,.046,0]
+    for(const s of signs)for(const [x,y,z,rx,ry,gain] of optics[shape]){
+      const root=positions.length/3
+      for(let j=0;j<4;j++){
+        const r=radius[j],v=strength[j]*gain
+        for(let i=0;i<(j?24:1);i++){
+          positions.push(s*x+r*rx*Math.cos(i*tau/24),y+r*ry*Math.sin(i*tau/24),z)
+          colors.push(v,v*.032,v*.018)
         }
       }
+      for(let i=0;i<24;i++)for(let j=0;j<3;j++){
+        const start=root+1+24*j,a=start+i,b=start+(i+1)%24
+        faces.push(a,b,j?b-24:root)
+        if(j)faces.push(a,b-24,a-24)
+      }
     }
-    const geo=p.geometry()
+    const geo=new THREE.BufferGeometry()
+    geo.setIndex(faces)
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3))
     geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3))
+    geo.computeBoundingSphere()
     return geo
   })
   return new THREE.Mesh(geom,new THREE.MeshBasicMaterial({
@@ -1717,14 +1746,14 @@ function tailGlow(shape) {
   }))
 }
 
-export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}) {
+export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}, solid=false) {
   const car = new THREE.Group()
   const hero = detail === 'hero'
   const rival = detail === 'rival'
   const shape = Math.abs(Math.trunc(variant) % (hero?optics.length:3)) || 0
   const key = hero ? 'hero'+shape : rival ? 'rival' : 'traffic'+shape
   const geometry = shared(key,hero ? (shape>=7 ? ()=>atelier(shape-7) : shape>=5 ? ()=>coachbuilt(shape===6) : shape>=3 ? ()=>concept(shape===3) : shape ? ()=>coupe(shape===1) : heroCar) : ()=>distantCar(rival,shape))
-  const material = bodyMaterial(color,sky)
+  const material = bodyMaterial(color,sky,solid)
   const suspension = new THREE.Group()
   suspension.position.y=.347
   const mesh = new THREE.Mesh(geometry,material)
@@ -1736,7 +1765,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
   car.add(suspension,car.userData.shadow)
 
   const wheels=car.userData.wheels=[]
-  let glow,tyres,graphics
+  let glow,tyres,graphics,fading
   if(hero) {
     const outlets=[[[.587,.213,2.28],[.737,.213,2.28]],[[.716,.222,2.29]],
       [[.562,.221,2.28],[.731,.221,2.28]],[[.575,.214,2.29],[.726,.214,2.29]],
@@ -1785,6 +1814,11 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
     tyres.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
     tyres.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.34,0),2.1)
     car.add(tyres)
+    if(solid){
+      // Write the near depth before spending fragments on the street.
+      mesh.renderOrder=-2
+      tyres.renderOrder=-1
+    }
     for (const z of [-1.38,1.38]) {
       for(const s of signs) {
         const rim = new THREE.Object3D()
@@ -1802,7 +1836,19 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
     suspension.rotation.x=pitch
     material.uniforms.braking.value=brake
     if(!hero) return
-    glow.material.opacity=(.57+brake*.41)*material.uniforms.coverage.value.y
+    const coverage=material.uniforms.coverage.value
+    if(solid){
+      const full=coverage.x===0&&coverage.y===1
+      // Only a distant or paused peer needs a screen-door fade. Leave
+      // the normal shader free of discard for early depth rejection.
+      if(!full&&!fading){
+        fading=bodyMaterial(0xffffff,sky)
+        fading.uniforms=material.uniforms
+      }
+      const paint=full?material:fading
+      if(mesh.material!==paint)mesh.material=tyres.material=paint
+    }
+    glow.material.opacity=(.57+brake*.41)*coverage.y
     // Both front tyres share a turning centre on the rear axle. The wheel
     // inside the turn takes the sharper angle. Mesh axes are +X and -Z.
     if(lastRack===rack&&lastFront===frontSpin&&lastRear===rearSpin)return
@@ -1827,6 +1873,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
       delete car.userData.release
       car.removeFromParent()
       material.dispose()
+      fading?.dispose()
       if(mesh.geometry!==geometry)mesh.geometry.dispose()
       graphics.clear()
       tyres.dispose()

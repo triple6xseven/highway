@@ -12,7 +12,25 @@ test('thirty-one distinct hero bodies, bounded mesh count and shared geometry',(
   const body=model=>model.children[0].children[0]
   assert.equal(new Set(models.map(car=>body(car).geometry)).size,31)
   for(const [i,car] of models.entries()){
-    const second=makeCar(0xff3721,'hero',i)
+    const second=makeCar(0xff3721,'hero',i,{},true)
+    const solid=body(second).material
+    const wheels=second.children.find(o=>o.isInstancedMesh)
+    // The reduced wheel program accepts only fixed trim and alloy tags.
+    const finish=wheels.geometry.attributes.finish
+    for(let n=0;n<finish.count;n++){
+      const tag=finish.getW(n)
+      assert.ok(tag>=0&&tag<=1||tag>2&&tag<=3)
+    }
+    second.userData.coverage.y=.36
+    second.userData.drive()
+    const ghost=body(second).material
+    assert.notEqual(ghost,solid)
+    assert.equal(wheels.material,ghost)
+    assert.equal(ghost.uniforms,solid.uniforms)
+    second.userData.coverage.y=1
+    second.userData.drive()
+    assert.equal(body(second).material,solid)
+    assert.equal(wheels.material,solid)
     assert.equal(body(car).geometry,body(second).geometry)
     assert.equal(car.userData.shadow.parent,car)
     assert.equal(car.userData.exhaust.length,i===1||i>=5?2:4)
