@@ -1,3 +1,5 @@
+import {enterRoad,roadFloor,railContact,validLocation} from './ridge-road.js'
+import {ridgeOf,crest} from './climbs.js'
 import {RelicHunt} from './relics.js'
 import {parkingFloor} from './parking.js'
 import {TrafficPasses} from './traffic.js'
@@ -134,6 +136,13 @@ function groundLoad(p,r,ground){
   r.normalAccel=0
   r.launch=0
   if(p.airborne||v<4||ground.structure&&!ground.ramp)return
+  if(p.ridge){
+    const speed=p.mx*ground.fx+p.mz*ground.fz
+    r.normalAccel=ground.vertical*speed*speed/(1+ground.grade**2)**1.5
+    const limit=gravity+.00029*speed*speed
+    if(r.normalAccel<-limit&&v>14)r.launch=limit
+    return
+  }
   if(ground.ramp){
     r.normalAccel=ground.ramp.h*1.72*(p.mz/ground.ramp.d)**2
     return
@@ -154,9 +163,9 @@ function motion(game,dt,command,ground){
   const x=p.x,z=p.z,s=p.s,a=p.azimuth,c=Math.cos(a),sn=Math.sin(a)
   r.slope=ground.gx*sn-ground.gz*c
   r.crossSlope=ground.gx*c+ground.gz*sn
-  r.grip=(street(x,z)<13||ground.structure||ground.ramp?1:.86)*game.grip*(game.weather?.grip??1)
+  r.grip=(p.ridge||street(x,z)<13||ground.structure||ground.ramp?1:.86)*game.grip*(game.weather?.grip??1)
   const stunt=Math.abs(wrap(x-480))<13||Math.abs(wrap(x-600))<13
-  r.citySport=game.handling==='sport'&&!stunt
+  r.citySport=game.handling==='sport'&&!stunt&&!p.ridge
   groundLoad(p,r,ground)
   const cmd=pedals(p,r,command,dt,game.reverseCommand)
   // Rotate velocity into the body's frame, run the Downhill tyre model, then
@@ -234,7 +243,8 @@ function flight(game,dt,prior,next){
   }
   p.strut=p.dynamics.deflection
   p.strutRate=p.dynamics.heaveRate
-  walls(game,oldY)
+  if(p.ridge)railContact(game,next,hit)
+  else walls(game,oldY)
   p.airY=Math.max(0,p.altitude-next.y)
   p.v=Math.hypot(p.mx,p.mz)
   p.heading=p.v>.18?Math.atan2(p.mx,-p.mz):p.azimuth
@@ -281,12 +291,17 @@ export class City {
     const x=wrap(destination?.x??goal.x+[0,4,-4,7.5][seat])
     const z=wrap(destination?.z??goal.z+(seat?7:0))
     const y=destination?.altitude??elevation(x,z)
-    const ground=floorAt(x,z,y,this.ground)
+    if(destination?.ridge&&!validLocation(destination))return false
+    p.ridge=destination?.ridge||0
+    p.climb=p.ridge?destination.climb:0
+    p.x=x;p.z=z
+    const ground=p.ridge?roadFloor(p,this.ground):floorAt(x,z,y,this.ground)
     this.recovery=null
+    this.climbing=this.summit=false
     this.warps++
     this.wheels.clear()
     this.settle=false
-    this.district=mapDistrict(x,z)
+    this.district=ridgeOf(p)?.zone??mapDistrict(x,z)
     Object.assign(p,{x,z,altitude:ground.y,mx:0,mz:0,v:0,vx:0,heading:a,azimuth:a,yaw:a,slip:0,brake:0,boost:0,
       backTimer:0,reverse:false,roll:0,rollRate:0,pitchRate:0,pitch:0,steer:0,handbrake:0,gear:1,shift:0,rpm:900,
       airY:0,airV:0,downforce:0,airPitch:0,grade:0,bank:0,airborne:false,flight:0,landings:p.landings||0,landAt:-12,
@@ -294,10 +309,12 @@ export class City {
       impactSpeed:0,launch:'',launchAt:p.s,nitro:0,flightLength:0})
     for(const key in p.dynamics)p.dynamics[key]=0
     this.bump=-1
-    this.lastStop=id
+    this.lastStop=ridgeOf(p)?.id??id
     this.trafficFlow.combo=this.trafficFlow.until=0
     this.line.reset(p)
     this.events?.reset(this)
+    if(p.ridge&&this.events){this.events.goal='';this.events.timer=0}
+    return true
   }
   step(dt,command=still){
     const p=this.player
@@ -311,11 +328,38 @@ export class City {
     const prior=this.ground
     const x=p.x,z=p.z
     motion(this,dt,command,prior)
-    const next=floorAt(p.x,p.z,p.altitude,this.future)
+    const was=ridgeOf(p)
+    const joined=!was&&enterRoad(p,z)
+    if(joined){
+      this.daily?.fail(this.time,'Mountain road')
+      this.line.reset(p)
+      this.wheels.clear()
+      this.trafficFlow.combo=this.trafficFlow.until=0
+      this.lastStop=joined.id
+      this.district=joined.zone
+      this.recovery=null
+      this.events?.reset(this)
+      if(this.events){this.events.goal='';this.events.timer=0}
+      this.summit=false
+      this.climbing=true
+    }else if(was&&p.climb<3&&wrap(p.z-was.z)*was.dir<0){
+      p.ridge=p.climb=0
+      this.recovery=null
+      if(this.summit&&this.events?.enabled)this.events.prize(was.id,was.name+' · Round trip')
+      this.climbing=this.summit=false
+    }
+    const next=p.ridge?roadFloor(p,this.future):floorAt(p.x,p.z,p.altitude,this.future)
     flight(this,dt,prior,next)
-    this.wheels.update(this,next,dt)
+    if(!p.ridge)this.wheels.update(this,next,dt)
     this.ground=next
     this.future=prior
+    if(p.ridge){
+      this.trafficFlow.clock=this.time+this.trafficOffset
+      if(this.climbing&&p.climb>=crest&&!p.airborne)this.summit=true
+      if(!p.airborne&&!p.impact&&p.v>6&&(!this.recovery||p.s-this.recovery.s>24))
+        this.recovery={x:p.x,z:p.z,altitude:p.altitude,azimuth:p.azimuth,s:p.s,ridge:p.ridge,climb:p.climb}
+      return
+    }
     this.district=mapDistrict(p.x,p.z)
     if(!p.airborne&&!next.structure&&!next.ramp&&p.v>6&&!p.impact&&
        (!this.recovery||p.s-this.recovery.s>24)&&street(p.x,p.z)<8&&

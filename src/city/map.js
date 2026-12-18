@@ -1,3 +1,5 @@
+import {climbs,ridgeOf,sameRoad,mapPoint} from './climbs.js'
+import {skies} from '../touge-sky.js'
 import {globalBoards,globalRecords} from './global-records.js'
 import {dailyBook,dailyRide,DailyAttempt} from './daily.js'
 import {districtName,reefOutline,activities,eventById,zones,wrap,angle,distance,hairpin,block,half,size,meetSpots} from './atlas.js'
@@ -21,7 +23,7 @@ const styles=[
   'M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9Z'
 ]
 const icons=styles.map(d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`)
-const group=i=>activities.filter(a=>a.zone===i)
+const group=i=>activities.filter(a=>a.zone===i&&!a.climb)
 const point=x=>100*(wrap(x)+half)/size+'%'
 function roads(){
   const lines=[]
@@ -47,6 +49,7 @@ const markup=`
   <div class="mapActions">
     <button id="driverView" hidden aria-pressed="false">Drivers</button>
     <button id="mapView" aria-pressed="true">Explore</button>
+    <button id="passView" aria-pressed="false">Passes</button>
     <button id="pinView" aria-pressed="false">Pins</button>
     <button id="bookView" aria-pressed="false">Records</button>
   </div>
@@ -55,13 +58,19 @@ const markup=`
       ${roads()}
       ${zones.map(z=>`<button data-zone="${z.id}" style="--ink:${z.color}">${icons[z.id]}<span>${z.name}</span><b></b></button>`).join('')}
       <div id="mapChallenges"></div>
+      <div id="passPins" hidden></div>
       <i id="mapMe"></i><i id="mapTarget"></i>
       ${[1,2,3].map(i=>'<button class="mapPeer" type="button" hidden><em>'+i+'</em><strong></strong></button>').join('')}
     </div>
     <div id="driverAside" hidden>
-      <div class="crewTitle"><b>In the city</b><button type="button" id="gatherCrew">Bring all</button></div>
+      <div class="crewTitle"><b>Convoy</b><button type="button" id="gatherCrew">Bring all</button></div>
       <div id="driverList"></div>
       <small id="crewNotice" role="status"></small>
+    </div>
+    <div id="passAside" hidden>
+      <div class="passHeading"><strong></strong><span>2.53 km</span></div>
+      <div id="passList"></div>
+      <button id="passGuide" class="primary" type="button"></button>
     </div>
     <div id="mapAside">
       <button id="spotRecords" type="button" hidden>Challenge records</button>
@@ -150,7 +159,51 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
   const result=get('cityResult'),hint=get('spotHint'),crew=get('cityCrew')
   const peers=Array.from(panel.querySelectorAll('.mapPeer'))
   const onlineTab=get('driverView'),list=get('driverList'),notice=get('crewNotice')
-  let driversOnly=false,pins=false,selection=0
+  let driversOnly=false,pins=false,passPage=false,selection=0
+  let guide='',chosen=null
+  const passList=get('passList'),passPins=get('passPins'),directions=get('passGuide')
+  const colour=g=>'#'+g.ink.toString(16).padStart(6,'0')
+  function chooseGate(g){
+    chosen=g
+    const here=game().player.ridge===g.index+1
+    text(get('passAside').querySelector('strong'),districtName(g.x,g.z-g.dir*15)+' · '+skies[g.index][3])
+    for(let i=0;i<climbs.length;i++){
+      const selected=i===g.index
+      passPins.children[i].setAttribute('aria-pressed',String(selected))
+      passList.children[i].setAttribute('aria-pressed',String(selected))
+      passList.children[i].classList.toggle('cleared',book.found.has(climbs[i].id))
+    }
+    text(directions,here?'Continue on '+g.name:guide===g.id?'Clear guide':'Guide to '+g.name)
+    directions.title='Drive through the numbered entrance and turn at the summit'
+  }
+  for(const g of climbs){
+    const row=document.createElement('button'),pin=document.createElement('button')
+    const n='0'+(g.index+1)
+    row.innerHTML='<b>'+n+'</b>'+g.name
+    pin.innerHTML='<b>'+n+'</b>'
+    pin.setAttribute('aria-label',g.name)
+    pin.title=g.name
+    row.style.setProperty('--pass',colour(g))
+    pin.style.setProperty('--pass',colour(g))
+    // Separate the two neighbouring Lyra ramps without moving their dots.
+    const shift=g.index===6?-1:g.index===0?1:0
+    pin.style.setProperty('--lift',shift*16+'px')
+    move(pin,g.x,g.z)
+    row.onclick=pin.onclick=()=>chooseGate(g)
+    passList.append(row)
+    passPins.append(pin)
+  }
+  directions.onclick=()=>{
+    if(!chosen)return
+    const p=game().player
+    guide=guide===chosen.id||p.ridge===chosen.index+1?'':chosen.id
+    if(guide){
+      active.goal=''
+      active.timer=0
+      if(p.ridge)notify('Descend first · The guide starts at the city exit')
+    }
+    close()
+  }
   function moveTo(seat,bring){
     const g=game()
     if(!g?.match?.meet(g,seat,bring)){
@@ -203,8 +256,8 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
       text(t.name,nick)
       text(pin.lastChild,nick)
       if(!available){text(t.sub,'Connecting…');continue}
-      const {x,z}=d.remote
-      const name=districtName(x,z)
+      const {x,z}=mapPoint(d.remote)
+      const name=ridgeOf(d.remote)?.name??districtName(x,z)
       text(t.sub,metres(d.gap)+' · '+(d.away?'Paused':name))
       pin.style.left='clamp(18px,'+point(x)+',calc(100% - 18px))'
       pin.style.top='clamp(18px,'+point(z)+',calc(100% - 18px))'
@@ -240,6 +293,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     page(true)
   }
   for(const a of activities){
+    if(a.climb)continue
     const marker=document.createElement('button')
     marker.type='button'
     marker.className='challengePin'
@@ -297,6 +351,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     lastResult=null
   }
   function attach(g){
+    guide=''
     if(!saved.nick){saved.nick=get('nick').value;save()}
     const mode=g.weather?.mode??'clear'
     const hot=g.handling==='adrenaline'
@@ -336,7 +391,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     get('mapSites').replaceChildren(...options)
     text(get('siteTip'),active.enabled?a.help:'Free drive · Challenges are off on this device.')
     text(get('mapHint'),book.found.size+' / '+activities.length+' stops cleared')
-    text(get('travelSpot'),a.id==='canyon'?'Enter canyon':meetSpots.some(meet=>meet.id===a.id)?'Join meet':'Go now')
+    text(get('travelSpot'),meetSpots.some(meet=>meet.id===a.id)?'Join meet':'Go now')
     text(get('markSpot'),active.goal===a.id?'Clear guide':'Guide me')
     get('markSpot').hidden=!active.enabled
     get('allowEvents').setAttribute('aria-checked',String(active.enabled))
@@ -374,18 +429,27 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     text(bookTitle.lastElementChild,['slalom','pulse'].includes(tab)?'Fastest first':'Highest first')
     text(get('personalFlight'),book.flight?'Your longest flight · '+boards.jump.format(book.flight):'')
   }
-  function page(records,drivers=false,showPins=false){
+  function page(records,drivers=false,showPins=false,passes=false){
+    passPage=passes
+    panel.classList.toggle('passMode',passes)
+    get('passAside').hidden=passPins.hidden=!passes
+    get('passView').setAttribute('aria-pressed',String(passes))
+    if(passes){
+      const p=game().player
+      const nearest=climbs.reduce((best,g)=>distance(g.x,g.z,p.x,p.z)<distance(best.x,best.z,p.x,p.z)?g:best)
+      chooseGate(ridgeOf(p)??eventById[guide]?.climb??nearest)
+    }
     driversOnly=drivers
     pins=showPins
     panel.classList.toggle('driversOnly',drivers)
     panel.classList.toggle('pinMode',pins)
     get('mapChallenges').hidden=!pins
     get('driverAside').hidden=!drivers
-    get('mapAside').hidden=drivers
+    get('mapAside').hidden=drivers||passes
     get('pinView').setAttribute('aria-pressed',String(pins))
     onlineTab.setAttribute('aria-pressed',String(drivers))
     get('bookView').setAttribute('aria-pressed',String(records))
-    get('mapView').setAttribute('aria-pressed',String(!records&&!drivers&&!pins))
+    get('mapView').setAttribute('aria-pressed',String(!records&&!drivers&&!pins&&!passes))
     get('mapBody').hidden=records
     get('cityBook').hidden=!records
     if(records)showBook(tab)
@@ -397,11 +461,12 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     park()
     const nearby=group(g.district)
     const focus=eventById[active.goal]??eventById[g.lastStop]
-    select(focus?.zone===g.district?focus:nearby[0])
+    select(focus?.zone===g.district&&!focus.climb?focus:nearby[0])
     if(active.result)tab=active.result.kind
     selection=0
     text(notice,'')
-    page(false,!!g.match?.drivers?.length)
+    const crew=!!g.match?.drivers?.length
+    page(false,crew,false,!crew&&!!(g.player.ridge||guide))
     global=saved.quickMode==='global'
     panel.showModal()
     stamp=-1
@@ -411,24 +476,27 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     if(panel.open){panel.close();park();stamp=-1}
   }
   for(const button of buttons)button.onclick=()=>{
-    if(driversOnly)page(false)
+    if(driversOnly||passPage)page(false)
     select(group(+button.dataset.zone)[0])
   }
   onlineTab.onclick=()=>page(false,true)
+  get('passView').onclick=()=>page(false,false,false,true)
   get('pinView').onclick=()=>page(false,false,true)
   for(const b of bookTabs)b.onclick=()=>{recordSpot=null;showBook(b.dataset.kind)}
   get('cityStop').onclick=open
   get('leaveMap').onclick=close
   get('markSpot').onclick=()=>{
+    guide=''
     if(active.goal===selected.id){active.goal='';active.timer=0}
     else active.target(selected.id)
     close()
   }
-  get('travelSpot').onclick=()=>{close();travel(selected.id)}
+  get('travelSpot').onclick=()=>{guide='';close();travel(selected.id)}
   dailyButton.onclick=()=>{
     if(!active?.enabled)return
     const route=dailyRide()
     close()
+    guide=''
     travel(route.spot)
     const city=game()
     if(city?.city)city.daily=new DailyAttempt(route,city,daily,(ms,day)=>submit('daily',ms,day))
@@ -457,12 +525,16 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     const refresh=g.time<stamp||g.time-stamp>=.074
     const group=g.match?.drivers
     const now=performance.now()
-    const focus=active.focus()
-    const goal=active.enabled&&(g.daily?.status==='running'?g.daily.target:focus||
-      (refresh||!nearbyGoal?nearestChallenge(p):nearbyGoal))
+    if(guide&&guide===ridgeOf(p)?.id)guide=''
+    const focus=eventById[guide]??active.focus()
+    const goal=!p.ridge&&(g.daily?.status==='running'?g.daily.target:focus||
+      active.enabled&&(refresh||!nearbyGoal?nearestChallenge(p):nearbyGoal))
     for(let i=0;i<3;i++){
       const d=group?.[i],mark=radarMarks[i]
-      if(d?.previous&&now-d.lastReceived<=1700&&Number.isFinite(d.gap))plot(mark,p,d.remote.x,d.remote.z,refresh)
+      if(d?.previous&&now-d.lastReceived<=1700&&Number.isFinite(d.gap)&&(sameRoad(p,d.remote)||!p.ridge)){
+        const target=p.ridge?d.remote:mapPoint(d.remote)
+        plot(mark,p,target.x,target.z,refresh)
+      }
       else if(!mark.hidden)mark.hidden=true
     }
     if(goal)plot(radarMarks[3],p,goal.targetX??goal.x,goal.targetZ??goal.z,refresh)
@@ -473,7 +545,8 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     stamp=g.time
     if(panel.open){
       drawDrivers(g,now)
-      move(self,p.x,p.z,p.azimuth)
+      const spot=mapPoint(p)
+      move(self,spot.x,spot.z,p.azimuth)
       if(!global&&!get('cityBook').hidden&&revision!==book.revision)showBook(tab)
     }
     if(group||lastCrew!==0){
@@ -484,14 +557,17 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
         if(row.hidden!==hide)row.hidden=hide
         if(row.hidden)continue
         visible++
-        alignArrow(row.firstElementChild,p,d.remote.x,d.remote.z)
+        const together=sameRoad(p,d.remote)
+        row.firstElementChild.hidden=!together&&!!p.ridge
+        const at=together?d.remote:mapPoint(d.remote)
+        alignArrow(row.firstElementChild,p,at.x,at.z)
         text(row.children[1],d.friend.nick)
-        text(row.lastChild,d.away?'Paused':metres(d.gap))
+        text(row.lastChild,d.away?'Paused':!together?(d.remote.ridge?'Pass 0'+d.remote.ridge:'City'):metres(d.gap))
       }
       lastCrew=visible
       if(crew.hidden!==!visible)crew.hidden=!visible
     }
-    if(!active.enabled){hint.hidden=result.hidden=true;return}
+    if(p.ridge||!active.enabled&&!guide){hint.hidden=result.hidden=true;return}
     const sprint=g.daily
     const a=focus
     const info=active.timer>g.time
@@ -509,7 +585,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
           else if(p.x<395){x=386;z=154}
         }
         alignArrow(arrow,p,x,z)
-        label=eventById[active.goal].title+' · '+metres(distance(p.x,p.z,x,z))
+        label=(a.climb?'0'+(a.climb.index+1)+' · '+a.title:eventById[active.goal].title)+' · '+metres(distance(p.x,p.z,x,z))
       }
       if(active.pulse)message=active.pulse+'/10 · '+(g.time-active.pulseAt).toFixed(2)+' s'
       else if(active.slalom)message=`${active.slalom}/9 · ${(g.time-active.slalomAt).toFixed(2)} s`

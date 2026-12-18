@@ -13,6 +13,8 @@ import { activateLesson, judgeLesson, startLesson } from './academy.js'
 import { installAcademy } from './academy-ui.js'
 import { placeGuest } from './open-ride.js'
 import { City } from './city/drive.js'
+import {ridgeOf,crest} from './city/climbs.js'
+import {drivingUp,roadLabel} from './city/ridge-road.js'
 import { zones,eventById,oceanDepth,districtName } from './city/atlas.js'
 import { installCityMap } from './city/map.js'
 import './city/city.css'
@@ -142,7 +144,6 @@ addVolumeSlider('music','Music',el('rideMusicVolume'),'ride-vol-music')
 radio.setMix(saved.levels)
 const playing=()=>phase==='drive'
 let trafficSound=0,trafficRace=null
-let canyonReturn=null
 const audioGate=document.createElement('button')
 audioGate.id='audioGate'
 audioGate.type='button'
@@ -257,7 +258,6 @@ const room=online(saved,{
   },
   live(open,match,start){
     if(match?.city)wireCity(match)
-    if(canyonReturn&&race.match?.trip?.direction&&!match)restoreCity()
     if(open.rules.length===-5&&race.city&&race.openLAN?.instant&&open.instant){
       race.openLAN=open
       race.seed=open.id
@@ -312,7 +312,7 @@ el('nick').addEventListener('change',()=>{if(saved.quickMode==='global')presence
 presence.update(phase)
 const showNavigation=navigation(saved,save,presence)
 const linkedSpot=markRide()
-const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:travelCity,
+const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,
   park(){input.clear();setRear(false);showAssist(false)}
 })
 const underwater=()=>race.match?.rules.abyss??race.openLAN?.rules.abyss??saved.abyss
@@ -437,8 +437,6 @@ function cameraControls(){
 function sync(){
   const slide=drift(),wide=arcade(),match=race.match
   el('turnPass').hidden=!(phase==='pause'&&race.pass?.event==='practice'&&!race.openLAN&&!race.match)
-  text(el('returnCity'),race.match?'Return group':'Return to city')
-  el('returnCity').hidden=!(phase==='pause'&&race.course&&canyonReturn)
   dirtyFrame=true
   sizeControl()
   showAssist(assisted)
@@ -710,22 +708,10 @@ function persist(){
 }
 // The mountain road is an adjacent terrain with its own solver, weather
 // and checkpoints. Keep the parked city game in memory for the return.
-function travelCity(id,driving=false){
-  if(id!=='canyon'){goSpot(id);return}
-  if(race.openLAN&&!race.match){
-    goSpot(id)
-    notify('Waiting for a driver · Choose Solo for a private climb',3200)
-    return
-  }
-  if(!driving)goSpot(id)
-  else race.travel('lyra')
-  chooseSummit(true)
-}
-function chooseSummit(city){
-  if(city)pause()
+function chooseSummit(){
   const modal=document.createElement('dialog')
   modal.id='summits'
-  modal.innerHTML='<header><b>CANYON PASS</b><button aria-label="Close">×</button></header><small>'+ (city?(race.match?'Group climb · Wait at summit · Descend together':'Climb · Summit turn · Return to city'):'Downhill · '+(saved.quickMode==='solo'?'Solo practice':saved.quickMode==='lan'?'LAN':'Global online'))+'</small><div></div>'
+  modal.innerHTML='<header><b>CANYON PASS</b><button aria-label="Close">×</button></header><small>Downhill · '+(saved.quickMode==='solo'?'Solo practice':saved.quickMode==='lan'?'LAN':'Global online')+'</small><div></div>'
   modal.querySelector('button').onclick=()=>modal.close()
   for(const [index,[name,angles]] of passes.entries()){
     const button=document.createElement('button')
@@ -736,50 +722,21 @@ function chooseSummit(city){
       modal.close()
       modal.remove()
       mountain.descent()
-      if(!city){saved.mountainPass=index;save();quickDrive(-4);return}
-      if(!race.city)return
-      if(race.match){
-        const m=race.match
-        resume()
-        m.trip.request(index)
-        return
-      }
-      canyonReturn=race
-      begin({slide:true,route:{event:'practice',direction:-1,quick:true,pass:index}})
-      notify(name+(city?' · Uphill':' · Downhill'),2100)
+      saved.mountainPass=index
+      save()
+      quickDrive(-4)
     }
     modal.querySelector('div').append(button)
   }
-  modal.onclose=()=>{modal.remove();if(city)resume()}
+  modal.onclose=()=>modal.remove()
   document.body.append(modal)
   modal.showModal()
 }
-function sharedLeg(pass,direction){
-  const m=race.match
-  if(!m?.city)return
-  const picker=el('summits')
-  if(picker){picker.onclose=null;picker.close();picker.remove()}
-  room.setPaused(false)
-  input.clear()
-  if(!direction){
-    restoreCity()
-    notify('Canyon Pass · Back in the city')
-    return
-  }
-  if(race.city){
-    race.daily=null
-    race.events?.reset(race)
-    race.line.reset(race.player)
-    canyonReturn=race
-  }
-  begin({slide:true,match:m,open:canyonReturn.openLAN,route:{event:'practice',direction,quick:true,pass,shared:true}})
-  notify(passes[pass][0]+(direction===1?' · Downhill together':' · Climb together'),2100)
-}
-function turnPass(summit=false){
+function turnPass(){
   const direction=-race.course.direction
   const {s,x}=race.player
   begin({slide:true,route:{event:'practice',direction,quick:true,pass:passIndex}})
-  race.player.s=summit?0:Math.max(0,Math.min(tougeLength-.1,tougeLength-s%tougeLength))
+  race.player.s=Math.max(0,Math.min(tougeLength-.1,tougeLength-s%tougeLength))
   race.player.x=-x
   race.curvature=race.course.curvature(race.player.s)
   notify(passes[passIndex][0]+(direction===1?' · Downhill':' · Uphill'),1800)
@@ -787,7 +744,7 @@ function turnPass(summit=false){
 function rememberCity(){
   const p=race.player
   if(!race.city||p.airborne||race.daily||!Number.isFinite(p.x+p.z+p.altitude+p.azimuth))return
-  saved.cityPark={x:p.x,z:p.z,altitude:p.altitude,azimuth:p.azimuth,spot:race.lastStop}
+  saved.cityPark={x:p.x,z:p.z,altitude:p.altitude,azimuth:p.azimuth,spot:race.lastStop,ridge:p.ridge,climb:p.climb}
   save()
 }
 window.addEventListener('pagehide',rememberCity)
@@ -800,7 +757,7 @@ el('recoverCity').onclick=()=>{
 }
 function goSpot(id,destination=null){
   if(!race.city)return
-  race.travel(id,race.match?.seat??0,destination)
+  if(!race.travel(id,race.match?.seat??0,destination))race.travel(id,race.match?.seat??0)
   clock.reset()
   lastLanding=race.player.landings
   lastHits=race.hits
@@ -812,7 +769,6 @@ function goSpot(id,destination=null){
   if(!race.events?.enabled)notify(zones[eventById[id].zone].name,1150)
 }
 function wireCity(match){
-  match.onLeg=sharedLeg
   match.onMove=()=>{
     cityMap.close()
     input.clear()
@@ -820,7 +776,7 @@ function wireCity(match){
     clock.reset()
     flow=0
     lastHits=race.hits
-    notify('Regrouped · '+zones[race.district].name,1600)
+    notify('Regrouped · '+(ridgeOf(race.player)?.name??zones[race.district].name),1600)
   }
 }
 function beginCity(match=null,open=null,start=null){
@@ -952,7 +908,6 @@ function resume(){
 }
 function home(){
   rememberCity()
-  canyonReturn=null
   selectPass(0)
   race=new Race()
   flow=0
@@ -960,7 +915,6 @@ function home(){
 }
 function toRoom(){
   el('summits')?.remove()
-  canyonReturn=null
   rememberCity()
   if(race.trial)ghost.exit()
   if(race.match)persist()
@@ -1154,7 +1108,7 @@ click('start',()=>begin())
 click('drift',()=>quickDrive(-1))
 click('explore',lessonsMenu)
 click('tougeEvents',()=>{mountain.descent();passMenu()})
-click('downhill',()=>chooseSummit(false))
+click('downhill',()=>chooseSummit())
 click('arcade',()=>quickDrive(-2))
 gasLock(el('autoDrive'),()=>assisted,toggleAssist)
 click('continueRun',continueRun)
@@ -1171,7 +1125,6 @@ click('partyInvite',lobbyProfile.show)
 click('retry',()=>race.trial?trial():race.match?toRoom():begin())
 click('back',()=>{if(race.trial)toRoom();else if(race.match)room.leave();else home()})
 click('home',()=>{
-  if(race.match?.trip?.direction)return toRoom()
   if(race.city&&race.openLAN?.instant)return room.exitCity()
   if(race.openLAN?.host&&!race.match)return room.endSoloRide()
   if(race.openLAN||race.match||race.trial)return toRoom()
@@ -1184,28 +1137,6 @@ click('settings',()=>screenChange('settings'))
 click('close',()=>phase==='pause'?resume():screenChange('menu'))
 click('resume',()=>resume())
 click('turnPass',()=>turnPass())
-click('returnCity',()=>{
-  if(race.match?.trip?.direction){race.match.trip.request(-1);return}
-  restoreCity()
-})
-function restoreCity(){
-  if(!canyonReturn||!race.course)return
-  race=canyonReturn
-  canyonReturn=null
-  if(race.match){
-    race.travel('canyon',race.match.seat)
-    race.player.heading=race.player.yaw=race.player.azimuth=0
-    zone=race.district
-    radio.chord(zones[zone].chord)
-    input.clear()
-  }
-  cityMap.attach(race)
-  clock.reset()
-  lastHits=race.hits
-  lastLanding=race.player.landings
-  lastClose=race.player.closePasses
-  screenChange('drive')
-}
 for(const button of el('camera').children)button.onclick=()=>{
   if(button.dataset.value!==saved.view)camera(button.dataset.value)
 }
@@ -1350,14 +1281,13 @@ function run(dt){
     const now=performance.now()
     countdown=Math.max(0,Math.ceil((match.goAt-now)/1000))
     if(countdown||match.paused)return
-    if(match.trip?.arrived){match.update(race,dt,now);return}
     if(match.mine?.done){match.update(race,dt,now);return}
   }
   if(cityMap.visible)cityPark.brake=p.v>.25&&!p.reverse?1:0
   const state=cityMap.visible?cityPark:meet.studio?parked:input.sample(dt,saved.sensitivity)
   if(race.lesson&&!activateLesson(race,state))return
   let ticks=clock.add(dt)
-  if(ticks<0&&(!match||race.city||race.openLAN||match.trip?.direction)&&!race.trial&&(!race.pass||race.pass.event==='practice')){
+  if(ticks<0&&(!match||race.city||race.openLAN)&&!race.trial&&(!race.pass||race.pass.event==='practice')){
     // A joining phone may compile shaders for longer than the tick budget.
     // Social rides exchange poses, so never freeze the host for this. A
     // pending timed city attempt must start again after a missed interval.
@@ -1388,31 +1318,12 @@ function run(dt){
   const contactTime=match?.contact?performance.now():0
   for(let tick=0;tick<ticks&&p.alive;tick++){
     const command=race.pass?passCommand(race,state):state
-    const oldZ=p.z
     if(match?.mountain)match.advance(race,state)
     else race.step(step,command)
-    if(race.city&&oldZ<666&&oldZ>660&&p.z>=666&&Math.abs(p.x+480)<10&&!p.airborne){
-      travelCity('canyon',true)
-      return
-    }
     replay.tape.tick(race,command,flow,underwater(),saved.view)
     if(race.pass){
       stepPass(race)
-      if(race.pass.finished||canyonReturn&&p.s>=tougeLength){
-        if(match?.trip?.direction){
-          p.s=tougeLength
-          p.v=p.vx=p.nitro=0
-          match.trip.arrived=true
-          match.lastSend=-Infinity
-          notify('Waiting for the group',3500)
-          match.update(race,dt,performance.now())
-          return
-        }
-        if(canyonReturn){
-          if(race.course.direction===-1)turnPass(true)
-          else el('returnCity').click()
-          return
-        }
+      if(race.pass.finished){
         screenChange('passResult')
         return
       }
@@ -1468,8 +1379,8 @@ function run(dt){
       zone=race.district
       radio.chord(zones[zone].chord,.052,.125)
     }
-    const sea=oceanDepth(p.x,p.z)
-    radio.tick(dt,p,0,true,sea,race.district===8?1:sea,race.weather?.rain)
+    const sea=p.ridge?0:oceanDepth(p.x,p.z)
+    radio.tick(dt,p,0,true,sea,!p.ridge&&race.district===8?1:sea,race.weather?.rain)
     return
   }
   if(!p.alive){if(!match)finish();return}
@@ -1577,7 +1488,7 @@ function hud(){
     mountain.render(race)
     const timed=race.pass?.event==='attack'||match?.versus&&!match.practice
     if(timed)text(el('distance'),formatTime(match?.versus?match.local+race.hits*240:race.pass.ticks))
-    text(el('rank'),match?.tandem?(match.lead?'Lead':'Chase'):timed?race.hits:(match?.trip?.arrived?100:Math.floor(p.s%race.course.length*100/race.course.length))+'%')
+    text(el('rank'),match?.tandem?(match.lead?'Lead':'Chase'):timed?race.hits:Math.floor(p.s%race.course.length*100/race.course.length)+'%')
     if(match?.tandem)text(el('distance'),number(match.team.score))
   }
   text(spd,countdown?0:Math.round((p.reverseSpeed||p.v)*3.6))
@@ -1621,8 +1532,8 @@ function hud(){
       el('flow').style.setProperty('--comboTime',Math.max(0,race.trafficFlow.until-race.trafficFlow.clock)/6.5)
     }
     cityMap.update(race)
-    text(el('relicCount'),'R · '+(race.hunt?.left??0)+' left')
-    text(el('cityStop').firstElementChild,districtName(p.x,p.z))
+    text(el('relicCount'),p.ridge?(drivingUp(p)?Math.min(100,Math.floor(p.climb*100/crest))+'% up':Math.round(p.climb)+' m to city'):'R · '+(race.hunt?.left??0)+' left')
+    text(el('cityStop').firstElementChild,roadLabel(p)||districtName(p.x,p.z))
     if(match)text(el('rival').querySelector('b'),Number.isFinite(match.gap)?distance(match.gap):'…')
     setHudHidden(hint,true)
     return
@@ -1640,8 +1551,8 @@ const recordRide=installRideLog(el('rideLogToggle'),el('rideLogCopy'),el('rideLo
   const p=race.player,city=race.city
   const report=world?.report()
   const heap=performance.memory?.usedJSHeapSize
-  return [phase,city?(districtName(p.x,p.z)):race.course?'Downhill':'Highway',
-    city?Math.round(p.x):null,Math.round(city?p.z:p.s)||0,city?Math.round(100*oceanDepth(p.x,p.z)):0,
+  return [phase,city?(ridgeOf(p)?.name??districtName(p.x,p.z)):race.course?'Downhill':'Highway',
+    city?Math.round(p.x):null,Math.round(city?p.z:p.s)||0,city&&!p.ridge?Math.round(100*oceanDepth(p.x,p.z)):0,
     Math.round(3.6*p.v)||0,Math.round(room.ping)||0,report?.geometries??0,report?.textures??0,
     report?.cityResident??0,report?.draws??0,Number(lost),heap?Math.round(heap/1048576):null,
     report?.loadLevel,report?.targetFps,...(report?.resolution??[0,0]),
@@ -1757,7 +1668,7 @@ async function start(){
     metres:race.player.s,x:race.player.x,speed:race.player.v,steer:race.player.steer,flow,air:race.player.airY,jumps:race.player.landings,nitro:race.player.nitro,
     tank:race.player.tank,control:control(),variant:saved.variant,tune:{...saved.tunes[saved.variant]},wet:race.course?0:depthAt(race.player.s,underwater()),world:race.course?'Midnight Touge':worldName(worldAt(race.player.s,underwater())),
     meet:!!meet.studio,drafting:!!race.match?.draft&&race.match.linkTime>=.55,convoyAt:Number.isFinite(race.match?.convoy?.roll)?race.match.convoy.roll:null,openLAN:!!race.openLAN,trial:!!race.trial,ghost:!!race.ghost,drivers:race.match?2+(race.match.extras?.length??0):1,
-    city:race.city?{x:race.player.x,z:race.player.z,spot:race.lastStop,y:race.player.altitude,region:race.district,jumps:race.player.landings,reverse:race.player.reverse,
+    city:race.city?{x:race.player.x,z:race.player.z,spot:race.lastStop,pass:ridgeOf(race.player)?.name,climb:race.player.climb,y:race.player.altitude,region:race.district,jumps:race.player.landings,reverse:race.player.reverse,
       daily:race.daily?{title:race.daily.route.title,stage:race.daily.next,status:race.daily.status}:null,trafficDestroyed:race.trafficFlow.destroyed,trafficCombo:race.trafficFlow.combo,closePasses:race.player.closePasses,breaks:race.streets.total,damaged:race.streets.active.size,map:cityMap.visible,enabled:race.events?.enabled,target:race.events?.goal,slalom:race.events?.slalom,
       drift:race.events?.score,line:Math.round(race.line.points),links:race.line.links,exit:race.line.ready,afterglow:race.player.afterglow,discovered:[...cityMap.book.found],flight:cityMap.book.flight,result:race.events?.result}:null,
     arcade:arcade(),assisted,track:saved.track,dashboard:saved.dashboard,lookBack:!!race.lookBack,lookYaw:input.look.yaw,warps:race.warps??0,skipped:race.skipped??0,controlSize:saved.controlSize,arcadeBest:recordStore(saved,race).arcadeBest,prisms:race.prisms,triples:race.triples,

@@ -25,13 +25,15 @@ export const passes=[
   ['Last Aurora',[0,0,-.31,-.64,-1.13,-1.13,.48,.12,.12,-.79,.65,1.23,.54,.54,-.54,-1.14,-1.14,.93,-1.26,-1.26,1.17,-.87,.47,0,0]]
 ]
 export let passIndex=0
+const tables=[]
 let knots=original
 export function selectPass(index){
   if(!Number.isInteger(index)||index<0||index>=passes.length)index=0
   if(index===passIndex)return
   passIndex=index
   knots=original.map(([s],i)=>[s,passes[index][1][i]])
-  xMap=zMap=null
+  xMap=tables[index]?.x
+  zMap=tables[index]?.z
 }
 const sectors=[
   [0,'Moon Gate'],[180,'Cedar Steps'],[600,'Firefly Bridge'],[780,'Wind Chimes'],
@@ -110,6 +112,7 @@ let xMap,zMap
 function buildTable(){
   xMap=new Float64Array(samples+1)
   zMap=new Float64Array(samples+1)
+  tables[passIndex]={x:xMap,z:zMap}
   for(let i=1;i<=samples;i++){
     const a=tougeHeading((i-.5)*step)
     xMap[i]=xMap[i-1]+step*Math.sin(a)

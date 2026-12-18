@@ -25,7 +25,7 @@ Tap the circular arrow in the city toolbar to recover on a recently crossed stre
 - **Lobby** in the top bar opens the driver profile. Edit your nickname, check local MMR, create a room, or copy a group link. Once joined, either side can launch an eligible event from Party. Groups of three or four use Highway or City. Local parking is saved on pause and exit when grounded outside daily runs.
 - Tap the vehicle name in Garage to browse 27 models. Hold the throttle binding (R2 by default) to rev. Change driving bindings under Settings → Drive. Standard Xbox, PlayStation and Nintendo layouts use browser mappings. For unmapped USB or Bluetooth pads with at least two axes and four buttons, use Generic controller to select physical inputs. The raw layout is shared on this device. City drift score can be hidden in Drive without changing scoring.
 - Districts blend from deep twilight to moonlight. Three eastern 360 m squares have speed traps. Find Solstice Square under Signal East, Little Giant Wood under Glassline and Orrery Court under Night Basilica on the map.
-- **Downhill** keeps the route percentage without a turn-by-turn panel. Choose moonlit shrines, sandstone mesas, firefly bamboo, a tidal viaduct, violet crystal spires, floating gardens, a foundry or the aurora. The eight routes are available in Solo, LAN and Global quick play. Choose the same route on both devices. **Chertogi Goroda → Map → Canyon Pass** starts a round trip. In a connected LAN or Global city, either driver can pick a climb for the group. The summit and finish wait for everyone. Pause → Return group takes everyone back early. The same city connection stays open throughout. Hold brake at rest to reverse in solo practice or choose **Pause → Turn around**. Timed challenges and tandem use Midnight Touge. The wider road starts a new record version.
+- **Downhill** keeps the route percentage without a turn-by-turn panel. Choose moonlit shrines, sandstone mesas, firefly bamboo, a tidal viaduct, violet crystal spires, floating gardens, a foundry or the aurora. The eight routes are available in Solo, LAN and Global quick play. Choose the same route on both devices. **Chertogi Goroda → Map → Passes** guides you to eight numbered tunnel entrances. Drive straight up from the district, turn on the overlook and descend to the same street. A crew can split up or regroup on a pass without leaving the room. Hold brake at rest to reverse in solo practice or choose **Pause → Turn around**. Timed challenges and tandem use Midnight Touge. The wider road starts a new record version.
 
 Visit **Firefly Fen**, **Opal Garden**, **Ember Vale** or **Pearl Cathedral** in [Chertogi Goroda](docs/CITY.md). Drive under three arches in order to play a melody and refill nitro. Watch for elevated trains between the towers.
 
@@ -168,6 +168,8 @@ In Sport and Pro Drift, steer and pull down beyond full brake for a one-thumb E-
 ![Matching the cyan pace ghost in Drift Academy](docs/academy.webp)
 
 ### Midnight Touge
+
+![Lanterns and cherry trees on the continuous climb out of Chertogi Goroda](docs/connected-pass.png)
 
 Choose **Downhill** to start a practice descent instantly. **Events → Mountain trials** opens the full course selector. For two drivers, choose **LAN → Downhill** to cruise or select Downhill in a room to set up a duel. Tap **Run** to switch between a timed duel and free practice. Pick a direction and drive 2.4 km of mountain switchbacks through two tunnels, lantern-lit bridges and a shrine district. The road drops 139 m on the descent. Use your own setup in **Free practice** or run a fixed Sport setup in **Time attack** and **Drift challenge**. Tap gas to start. A brush against a barrier scrubs speed and rolls the suspension. A corner impact rotates the car around its centre of mass. Each guardrail hit adds two seconds in Time Attack. The fastest local run in each direction leaves a ghost you can chase on retry.
 
@@ -315,7 +317,7 @@ In the city, select **Helios Plaza → Rush Hour** to join the east boulevard. C
 
 If a controller starts the game before the browser allows audio, tap **Tap to enable sound** once to resume the engine and radio. The current drive stays open.
 
-In solo city rides, choose **Mount Lyra → Canyon Pass → Enter canyon** to descend Midnight Touge. **Pause → Return to city** brings you back to the pass entrance.
+Open **Map → Passes**, select a colour and number, then press **Guide to…**. Follow the arrow to that sign on a city street. All eight roads are two-way in Solo, LAN and Global. You can turn around before reaching the summit. With city challenges on, finish a round trip from the street to the top and back to mark that pass complete. **Drivers → Join** places you near a friend on the same road. See [city routes](docs/CITY.md#routes-from-the-city).
 
 Glassline now has the Pearl Gates and an animated sky shuttle. Around Helios Plaza, look for the inlaid fountains and lanterns. The garage also has two original bodies. **Aurelia** is a bronze-trimmed V8 grand tourer. **Ione** is a turbine-assisted AWD concept with a split tail. Both have their own measured setup and engine sound.
 

@@ -1,44 +1,105 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {CityMatch} from '../src/city/session.js'
-import {passes,tougeLength} from '../src/touge-track.js'
+import {CityMatch,introduction,cityAdmission,rendezvous} from '../src/city/session.js'
+import {City} from '../src/city/drive.js'
+import {climbs,crest,sameRoad} from '../src/city/climbs.js'
+import {ridgePoint,validLocation} from '../src/city/ridge-road.js'
+import {wrap,clamp,angle} from '../src/city/atlas.js'
+import {ReplayTape} from '../src/replay/tape.js'
+import {sites} from '../src/city/street-plan.js'
 
-test('Either driver can start all eight round trips without replacing the city connection',()=>{
+test('Either driver can climb and descend all eight passes without replacing the connection or moving the other driver',()=>{
   const queue=[]
   const link=seat=>({seat,send:packet=>queue.push({seat,packet})})
   const pair=[0,1].map(i=>new CityMatch(7,{},i===0,{},0,link(i),new Map(),true))
   const parked=pair.map(m=>m.remote)
-  const deliver=()=>{while(queue.length){
+  const races=pair.map(m=>new City(7,0,'sport',null,{},m))
+  let now=performance.now()
+  function send(i){
+    now+=330
+    pair[i].update(races[i],.016,now)
     const {seat,packet}=queue.shift()
-    pair[1-seat].receiveCity(packet,seat,{})
-  }}
-  for(const m of pair)m.onLeg=()=>{}
-  const tick=(i,s)=>pair[i].update({player:{s}},.016,performance.now())
-  for(let i=0;i<passes.length;i++){
-    pair[i%2].trip.request(i)
-    deliver()
-    for(const dir of [-1,1]){
-      for(const m of pair){
-        assert.equal(m.trip.pass,i)
-        assert.equal(m.trip.direction,dir)
-      }
-      pair[0].trip.arrived=true
-      tick(0,tougeLength)
-      deliver()
-      assert.equal(pair[1].previous.car.s,tougeLength)
-      assert.equal(pair[0].trip.direction,dir)
-      pair[1].trip.arrived=true
-      tick(1,tougeLength)
-      const late=queue[0].packet
-      deliver()
-      tick(0,tougeLength)
-      deliver()
-      pair[0].receiveCity(late,1,{})
-      assert.equal(pair[0].previous,null)
+    pair[1-seat].receiveCity(packet,seat,races[1-seat])
+    assert.equal(pair[1-seat].previous.seq,packet.seq)
+    return packet
+  }
+  for(const g of climbs){
+    const i=g.index%2,r=races[i],other=races[1-i],peer=pair[1-i]
+    const before=other.warps
+    r.travel(g.id)
+    const street=send(i)
+    for(const d of [6,64,200,crest+2,450,28]){
+      const dest=ridgePoint(g,d)
+      if(d===450||d===28)dest.azimuth=angle(dest.azimuth+Math.PI)
+      r.travel(g.id,0,dest)
+      const msg=send(i)
+      assert.equal(msg.car.length,street.car.length+2)
+      assert.equal(peer.previous.car.ridge,g.index+1)
+      assert.equal(peer.previous.car.climb,d)
+      assert.equal(peer.remote,parked[1-i])
+      assert.equal(other.warps,before)
+      assert.equal(r.match,pair[i])
     }
-    pair.forEach((m,j)=>{
-      assert.equal(m.trip.direction,0)
-      assert.equal(m.remote,parked[j])
-    })
+    const late=peer.previous.seq
+    r.travel(g.id)
+    send(i)
+    peer.receiveCity({...street,seq:late},i,other)
+    assert.equal(peer.previous.car.ridge,0)
+    assert.equal(peer.previous.seq,late+1)
+    assert.equal(peer.remote,parked[1-i])
+  }
+})
+
+test('Street, ascent, actual steering turnaround and descent form one continuous Sport drive',()=>{
+  const g=climbs[0],game=new City(1,0,'sport')
+  game.travel(g.id)
+  const p=game.player,warps=game.warps
+  let phase=0,entered=false
+  for(let i=0;i<43000;i++){
+    if(phase===0&&p.climb>=crest+6)phase=1
+    if(phase===1&&Math.abs(angle(p.azimuth-Math.PI))>Math.PI-.14)phase=2
+    const target=phase===1?6.6:Math.min(17,7+Math.max(0,Math.abs(p.climb-crest)-9)*.26)
+    const aim=ridgePoint(g,p.climb+(phase===2?-1:1)*clamp(p.v*.63,5,17),phase===0&&p.climb>crest-28?-4.5:0)
+    const diff=angle(Math.atan2(wrap(aim.x-p.x),-wrap(aim.z-p.z))-p.azimuth)
+    const height=p.altitude
+    game.step(1/120,{throttle:clamp(.19+(target-p.v)*.17,0,.7),brake:clamp((p.v-target-.04)*.18,0,.54),steer:phase===1?1:clamp(diff*3.1,-.97,.97)})
+    assert(Math.abs(p.altitude-height)<.05)
+    if(p.ridge){
+      if(!entered)assert(p.v>5)
+      entered=true
+      assert(validLocation(p))
+    }else if(entered)break
+  }
+  assert.equal(phase,2)
+  assert.equal(p.ridge,0)
+  assert(p.v>10&&p.s>5000)
+  assert.equal(game.hits,0)
+  assert.equal(game.warps,warps)
+})
+
+test('Entrance clearance, safe regroup, compact mountain replays and route validation',()=>{
+  const game=new City(123),tape=new ReplayTape()
+  for(const g of climbs){
+    assert(!sites.some(o=>Math.abs(g.x-o.x)<6.5&&Math.abs(g.z+g.dir*43-o.z)<47))
+    game.travel(g.id,0,ridgePoint(g,crest-.05))
+    const pose=introduction(7,game)
+    assert(cityAdmission(pose,7))
+    const invalid=pose.car.slice()
+    invalid[invalid.length-1]=12000
+    assert(!cityAdmission({...pose,car:invalid},7))
+    assert(!cityAdmission({...pose,car:[...pose.car,0]},7))
+    const dest=rendezvous(game.player)
+    assert(validLocation(dest))
+    assert(sameRoad(dest,game.player))
+    assert(Math.abs(game.player.climb-dest.climb)>6)
+    assert(!sameRoad(dest,{ridge:0}))
+    const old=game.warps
+    assert(!game.travel(g.id,0,{...dest,altitude:-10}))
+    assert.equal(game.warps,old)
+    for(let i=0;i<18;i++)tape.tick(game,{})
+    const frame=tape.read(tape.duration).player
+    assert.equal(frame.ridge,g.index+1)
+    assert(Math.abs(frame.climb-game.player.climb)<.01)
+    assert(tape.bytes<2*1024*1024)
   }
 })

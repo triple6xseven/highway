@@ -1,3 +1,4 @@
+import {sameRoad} from './climbs.js'
 import {clamp,wrap} from './atlas.js'
 import {insideSolid} from './blocks.js'
 import {profiles} from '../physics/profiles.js'
@@ -8,7 +9,7 @@ const bounded=(n,cap)=>Number.isFinite(n)&&Math.abs(n)<=cap
 const mass=link=>profiles[link.friend?.variant]?.mass??1450
 function push(p,dx,dz){
   const x=wrap(p.x+dx),z=wrap(p.z+dz)
-  if(!insideSolid(x,p.altitude+.67,z,.94)){p.x=x;p.z=z}
+  if(p.ridge||!insideSolid(x,p.altitude+.67,z,.94)){p.x=x;p.z=z}
 }
 
 function apply(game,fx,fz,yaw,speed){
@@ -76,6 +77,7 @@ export class CityContact{
     let n=0
     if(!protectedSelf(match,now)){
       const a=list[n++],p=game.player
+      a.road=p
       a.link=null
       a.seat=match.seat
       a.mass=game.setup.mass
@@ -85,6 +87,7 @@ export class CityContact{
       if(!d.previous||protectedDriver(d,now)||now-d.lastReceived>245)continue
       const p=d.previous.car,b=list[n++]
       const dt=clamp((now-d.lastReceived)*.001+(d.lead||0),0,.145)
+      b.road=p
       b.link=d
       b.seat=d.remoteSeat
       b.mass=mass(d)
@@ -98,7 +101,7 @@ export class CityContact{
       if(a.link&&!match.host)break
       for(let j=i+1;j<n;j++){
         const b=list[j]
-        if(Math.abs(a.y-b.y)>1.21||!overlap(wrap(b.x-a.x),wrap(a.z-b.z),a.yaw,b.yaw,h))continue
+        if(!sameRoad(a.road,b.road)||Math.abs(a.y-b.y)>1.21||!overlap(wrap(b.x-a.x),wrap(a.z-b.z),a.yaw,b.yaw,h))continue
         if(!a.link&&h.depth>.012){
           const correction=Math.min(.29,(h.depth-.012)*.38)
           push(game.player,-correction*h.nx,correction*h.ns)

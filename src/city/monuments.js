@@ -1,5 +1,6 @@
 // Silhouettes sit in the street tiles. Base footprints come from blocks.js.
 // All ornament above the main carriageway starts above the driving envelope.
+import {gateTile} from './climbs.js'
 import {statues} from './keep-plan.js'
 import {oceanDepth,size,block,street,hash,gates,elevation,region,hairpin} from './atlas.js'
 const pi=Math.PI,sides=[-1,1]
@@ -412,6 +413,7 @@ function horizon(m,c,zone){
     }
     for(let j=0;j<5;j++){
       const X=x+32*Math.sin(seed+j*5),Z=z+34*Math.cos(seed+j*7)
+      if(gateTile(x,z)&&Math.abs(X-x)<18)continue
       if(Math.abs(X)>78&&Math.abs(X)<162&&[ -900,-780,1020 ].some(v=>Math.abs(v-Z)<39))continue
       const base=elevation(X,Z)
       const h=14+hash(seed+j*41)*44+base,r=3+hash(seed+j*57)*6
@@ -434,9 +436,10 @@ function horizon(m,c,zone){
       m.box(X,Y+.56,z,.36,.15,20+phase*20,tint,2)
     }
   }else if(zone===3||zone===7){
-    liftIsland(m,x,y,z,8+phase*11)
-    if(zone===3)for(const s of sides)olympian(m,x+s*4,y,z,1.5,12,false)
-    else arc(m,x,y+11,z,9,.35,rose,.35,0,pi,18)
+    const cx=gateTile(x,z)?x+33:x
+    liftIsland(m,cx,y,z,8+phase*11)
+    if(zone===3)for(const s of sides)olympian(m,cx+s*4,y,z,1.5,12,false)
+    else arc(m,cx,y+11,z,9,.35,rose,.35,0,pi,18)
   }else if(zone===4){
     arc(m,x,y,z,16,.21,aqua,k,0,2*pi,32)
     arc(m,x,y,z,12,.35,rose,-k,0,2*pi,28)

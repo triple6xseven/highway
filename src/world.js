@@ -303,7 +303,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   }
   // Upload large static maps one at a time between menu frames. A quick
   // start uses the normal renderer path for any outstanding textures.
-  const cityTextures=['heightField','bendField','adverts','stores','cityInk','tideMap']
+  const cityTextures=['heightField','bendField','gardens','passes','adverts','stores','cityInk','tideMap']
   function warmCity(ms=3){
     const deadline=performance.now()+ms
     if(!prepareCity(deadline))return false
@@ -341,6 +341,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       visibleVehicles=cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,lightFx,shakeRoad,look)
       return
     }
+    if(lastView==='city')cityView3D.release()
     rain.apply(scene,menu?null:race,lightFx,reduced)
     if(hero.parent!==scene)scene.add(hero)
     if(camera.far!==520){camera.near=.1;camera.far=520;camera.updateProjectionMatrix()}

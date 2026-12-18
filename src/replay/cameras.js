@@ -83,7 +83,7 @@ export function positionShot(cam,g,at){
       position.y+=py+height
     }else position.set(px+lateral*cs-back*sn,py+height,pz+lateral*sn+back*cs)
   }
-  if(city){
+  if(city&&!p.ridge){
     // Shorten the boom on contact with a building, including the inside
     // faces of the glass tunnel. A second check lifts it above the terrain.
     const dx=position.x-px,dz=position.z-pz,dy=position.y-py-1

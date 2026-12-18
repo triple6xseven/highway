@@ -52,7 +52,17 @@ class Triples{
     return attribute
   }
 }
-function bake(index,solid,halo,scratch){
+// Cut the valley floor below both arms of a hairpin. A tower placed off
+// one shoulder can otherwise poke through the next switchback.
+function clearRoof(origin,centres){
+  let limit=Infinity
+  for(let i=0;i<centres.length;i+=3){
+    const dx=centres[i]-origin.x,dz=centres[i+2]-origin.z
+    if(dx*dx+dz*dz<15*15)limit=Math.min(limit,centres[i+1]-origin.y-4)
+  }
+  return limit
+}
+function bake(index,solid,halo,scratch,connected){
   const first=index*span,end=first+span
   const width=tougeHalfWidth/5.2
   let seed=(index+1)*8087+passIndex*17431
@@ -325,6 +335,7 @@ function bake(index,solid,halo,scratch){
   band(first,end,-5.27,-.19,5.27,-.19,0x211c39,0x333059)
   for(const k of [-1,1])band(first,end,5.15*k,-.18,5.27*k,-.18,k===1?0x4a9cbc:0xc35065)
   for(let s=first;s<end;s+=8){
+    if(connected&&s<48)continue
     const tube=isTunnel(s)
     if(tube){
       for(const k of [-1,1]){
@@ -432,7 +443,7 @@ function bake(index,solid,halo,scratch){
     }
     chevron(s)
   }
-  for(const s of [28,174,866,1392,2028,2336])if(s>=first&&s<end)(passIndex?portal:gate)(s)
+  for(const s of [28,174,866,1392,2028,2336])if((!connected||s>=48)&&s>=first&&s<end)(passIndex?portal:gate)(s)
   for(const s of [77,562,1364,2278])if(!passIndex&&s>=first&&s<end)pagoda(s,s===77||s===1364?-18:18)
 
   // A low valley of warm windows visible from the exposed shoulders.
@@ -442,8 +453,9 @@ function bake(index,solid,halo,scratch){
       const k=j===3?1:-1
       const x=k*(31+rng()*48)
       const tower=j===2&&rng()<.28
-      const y=tower?-6-rng()*6:-13-rng()*17
+      const floor=tower?-6-rng()*6:-13-rng()*17
       anchor(s+rng()*9,x)
+      const y=Math.min(floor,clearRoof(origin,scratch.centres))
       box(0,y-7,0,4+rng()*4,14,5,0x241b44)
       if(tower){
         const tint=[0xff629a,0xffba57,0x86fff9,0x9dbcff][passIndex%4]
@@ -452,6 +464,46 @@ function bake(index,solid,halo,scratch){
         glow(0,y+1.4,0,tint,3)
       }
       for(let m=-1;m<=1;m++)glow(m*1.5,y-.53,-2.62,rng()<.47?0xffb252:0x82cfff,1.8)
+    }
+  }
+
+  if(connected&&!index){
+    // Summit balcony. The lights fall away into the valley below the
+    // turning circle, with a different distant skyline on every pass.
+    anchor(0)
+    for(let i=0;i<42;i++){
+      const side=i%2===0?1:-1
+      const x=side*(5+rng()*86),z=-78-rng()*70
+      const w=2+rng()*4.6,h=20+30*rng()
+      const top=(i%8===0?8:0)+h-38
+      box(x,top-29,z,w,58,w*1.12,0x211833)
+      box(x,top,z,w*.92,.17,w*1.14,accent)
+      if(i%3===0){
+        box(x,top+2.6,z,w*.55,5.1,w*.68,0x312f50)
+        box(x,top+7.3,z,.12,6.11,.12,0x745a7d)
+        glow(x,top+10.41,z,accent,4.7)
+      }
+      for(let j=0;j<4;j++){
+        const dx=(rng()-.5)*w*.77
+        glow(x+dx,top-rng()*19,z+w*.59,j%2===0?0xffaa64:accent,2.2)
+      }
+    }
+    for(const k of [-1,1]){
+      anchor(0)
+      const x=k*19.15
+      for(let j=0;j<7;j++){
+        const z=5-j*7
+        box(x,3.8,z,.41,8,.56,0x311f36)
+        box(x,7.88,z,2.7,.32,.49,0x825079)
+        box(x,7.78,z,2.3,.14,.53,accent)
+        box(x,8.51,z,.73,1.14,.72,0x20172e)
+        lantern(x-k*.83,6.9,z)
+      }
+      box(x,8.43,-16,1.02,.52,45.1,0x312342)
+      box(x-k*.7,8.12,-16,.09,.13,45.1,accent)
+      const off=k>0?1:-1
+      if(passIndex===7||passIndex===0)blossom(-19,x+off*4)
+      else if(passIndex!==3)cedar(-17,x+off*4.8,true)
     }
   }
 
@@ -473,7 +525,7 @@ function bake(index,solid,halo,scratch){
   return part
 }
 
-export function makeTouge(scene,u){
+export function makeTouge(scene,u,extension=null){
   const valley=new T.Group(),skyRoot=new T.Group()
   scene.add(valley,skyRoot)
   const sky=passSky(skyRoot,u)
@@ -488,8 +540,13 @@ export function makeTouge(scene,u){
   let active=passIndex,period=lap.lengthSq()
   let scratch
   function build(index){
-    scratch??={coords:new Triples(Float32Array),tones:new Triples(Float32Array),faces:new Triples(Uint16Array)}
-    const chunk=chunks[index]=bake(index,solid,halo,scratch)
+    if(!scratch){
+      const samples=new Float32Array((tougeLength/8+1)*3),point=new T.Vector3()
+      for(let d=0;d<=tougeLength;d+=8)routePoint(d,0,point).toArray(samples,d*3/8)
+      scratch={coords:new Triples(Float32Array),tones:new Triples(Float32Array),faces:new Triples(Uint16Array),centres:samples}
+    }
+    const chunk=chunks[index]=bake(index,solid,halo,scratch,!!extension)
+    if(extension)chunk.add(extension(index*span,index*span+span))
     chunk.visible=false
     valley.add(chunk)
     return chunk
@@ -500,7 +557,8 @@ export function makeTouge(scene,u){
     scratch=null
     chunks.fill(null)
   }
-  function update(camera,course,s){
+  const origin={position:new T.Vector3()}
+  function sync(){
     if(active!==passIndex){
       active=passIndex
       release()
@@ -508,11 +566,20 @@ export function makeTouge(scene,u){
       period=lap.lengthSq()
       centres.forEach((v,i)=>routePoint((i+.5)*span,0,v))
     }
-    const station=course.station(s),theta=course.heading(s)
-    routePoint(station,0,p)
+  }
+  function update(camera,course,s,anchor=null){
+    sync()
+    const station=course.station(s),theta=anchor?.turn??course.heading(s)
     valley.rotation.y=theta
-    valley.position.copy(p).multiplyScalar(-1).applyQuaternion(valley.quaternion)
-    eye.copy(camera.position).applyAxisAngle(up,-theta).add(p)
+    if(anchor){
+      valley.position.copy(anchor)
+      eye.copy(camera.position).sub(valley.position).applyAxisAngle(up,-theta)
+      skyRoot.position.copy(camera.position)
+    }else{
+      routePoint(station,0,p)
+      valley.position.copy(p).multiplyScalar(-1).applyQuaternion(valley.quaternion)
+      eye.copy(camera.position).applyAxisAngle(up,-theta).add(p)
+    }
     const range=u.valleyRange.value
     // A bend can bring several different sections into the same view.
     // Find their nearest translated lap in world space, in both directions.
@@ -520,7 +587,7 @@ export function makeTouge(scene,u){
     let warm=-1,best=(range+250)**2
     for(let k=0;k<count;k++){
       delta.subVectors(eye,centres[k])
-      const cycle=Math.round(delta.dot(lap)/period)
+      const cycle=anchor?0:Math.round(delta.dot(lap)/period)
       const d2=delta.addScaledVector(lap,-cycle).lengthSq()
       let chunk=chunks[k]
       if(d2>(range+154)**2){
@@ -535,7 +602,23 @@ export function makeTouge(scene,u){
       chunk.visible=delta.distanceToSquared(sphere.center)<(range+sphere.radius+4)**2
     }
     if(warm!==-1)build(warm)
-    sky(camera,theta,station)
+    sky(anchor?origin:camera,theta,station)
+  }
+  update.prepare=()=>{
+    sync()
+    for(let i=count-1;i>=count-5;i--)if(!chunks[i]){build(i);break}
+  }
+  update.trim=()=>{
+    for(let k=0;k<count;k++){
+      const part=chunks[k]
+      if(!part)continue
+      valley.remove(part)
+      part.traverse(node=>node.geometry?.dispose())
+      chunks[k]=null
+      return true
+    }
+    scratch=null
+    return false
   }
   update.release=release
   return update

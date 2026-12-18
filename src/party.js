@@ -9,7 +9,7 @@ function transmit(c,message,payload){
   if(!c?.open)return false
   const queue=c.bufferSize||0,bytes=c.dataChannel?.bufferedAmount||0
   transportStats.peakQueued=Math.max(transportStats.peakQueued,bytes)
-  if((queue>2||bytes>4096)&&(message.type==='cityPose'&&!message.street||message.type==='passPose'||message.type==='state'&&message.done===false)){
+  if((queue>2||bytes>4096)&&(message.type==='cityPose'&&!message.street||message.type==='state'&&message.done===false)){
     transportStats.skipped++
     return false
   }

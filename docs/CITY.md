@@ -72,7 +72,24 @@ The Pearl Gates mark Glassline, and a lighted shuttle crosses its elevated guide
 
 ### Routes from the city
 
-In solo, drive south under the **Canyon Pass** arch on Mount Lyra or use the map shortcut to start Midnight Touge practice. Northbound traffic continues to the lantern run. Pause and choose **Return to city** to park at the entrance. Eight-lane Highway and other city rooms remain separate.
+In Solo, LAN or Global, go to **Map → Passes**. The map and the sign over the tunnel share a number and colour. Select **Guide to…** to set a waypoint. You can take a marked turn directly off the street without opening the map. A separate numbered layer keeps friends and records easy to find. The old Lyra arch stays open for the lantern run.
+
+| Sign | Street district | Route |
+| --- | --- | --- |
+| 01 | Mount Lyra | Midnight Touge |
+| 02 | Asterion | Saffron Ridge |
+| 03 | Orchid Maze | Foxfire Steps |
+| 04 | Pearl Cathedral | Pearl Viaduct |
+| 05 | Night Basilica | Violet Fang |
+| 06 | Little Giant Wood | Cloud Orchard |
+| 07 | Ember Vale | Ember Circuit |
+| 08 | Solstice Square | Last Aurora |
+
+![A bend above the city on Midnight Touge](connected-pass.png)
+
+Each route starts with a 128 m slip road, climbs the 2.4 km Downhill course in reverse and opens onto a 44.8 m wide turning area. Drive back through the same tunnel. Drivers can stop, head back early or meet a friend coming the other way. Enter from the city, reach the turnaround and return to the street to earn a discovery. A regroup, recovery or resumed save on the pass does not grant the round trip.
+
+The city solver continues at 120 Hz in the same car and room. Each pass has a continuous arc-length coordinate and a bounded table of centres, tangents, grade and vertical curvature at 2 m intervals. Projection starts at the last contact, so a nearby arm of a hairpin cannot steal the car. A wrapped world offset keeps the driver, other cars and road registered across city seams. The road surface, retaining rails and camera use the same path. The lit tunnel shares the first stretch of pavement between two scenery sets. The renderer switches exterior visibility under the roof, keeps one active valley and sheds one chunk per frame after returning to the streets. Traffic, city scoring and districts on the other side of a mountain are inactive for that car. Separate **Downhill** practice, time attacks and Tandem keep their original events.
 
 **Rush Hour** puts the driver on a street with moving cars and trucks. Close passes grant nitro. Contact scatters fragments without stopping the player and resets the close-pass combo. Break effects and temporary vehicle removal are local to the driver.
 

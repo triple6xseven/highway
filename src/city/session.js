@@ -1,5 +1,6 @@
 import {CityContact} from './contact.js'
-import {Excursion} from './excursion.js'
+import {validLocation,stopOnRoad,sampleRoad} from './ridge-road.js'
+import {climbs,ridgeOf,sameRoad,mapPoint,sideAt,end} from './climbs.js'
 import {alignWeather} from '../conditions.js'
 import {cityVersion,angle,wrap,clamp,half,elevation,distance} from './atlas.js'
 import {floorAt} from './drive.js'
@@ -7,7 +8,7 @@ import {insideSolid} from './blocks.js'
 import {visitTraffic} from './traffic.js'
 import {parked} from './parked.js'
 
-export const cityProtocol='cg'+cityVersion+'-a14'
+export const cityProtocol='cg'+cityVersion+'-a15'
 const bounded=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max
 const flags=['brake','nitro','impact','afterglow']
 const poseKeys=['x','z','altitude','azimuth','mx','mz','slip','steer','pitch','roll','airPitch','airY','strut','airV',...flags]
@@ -15,8 +16,9 @@ const unit=()=>Object.fromEntries(poseKeys.map(name=>[name,0]))
 // Millimetres and milliradians. Keep quantization symmetrical so
 // forwarding a pose never needs another conversion or copies extra keys.
 function readPose(words){
-  if(!Array.isArray(words)||words.length!==poseKeys.length+1||words[0]!==0&&words[0]!==1)return null
-  const data={adrenaline:words[0]===1}
+  const size=poseKeys.length+1
+  if(!Array.isArray(words)||words.length!==size&&words.length!==size+2||words[0]!==0&&words[0]!==1)return null
+  const data={adrenaline:words[0]===1,ridge:0,climb:0}
   for(let i=0;i<poseKeys.length;i++){
     const n=words[i+1]
     if(!Number.isSafeInteger(n))return null
@@ -28,6 +30,13 @@ function readPose(words){
      !bounded(data.slip,-3.15,3.15)||!bounded(data.steer,-1,1)||
      !bounded(data.pitch,-.8,.8)||!bounded(data.roll,-.8,.8)||!bounded(data.airPitch,-1,1)||
      !flags.every(k=>bounded(data[k],0,1)))return null
+  if(words.length>size){
+    const ridge=words[size],mm=words[size+1]
+    if(!Number.isInteger(ridge)||ridge<1||ridge>climbs.length||!Number.isSafeInteger(mm))return null
+    data.ridge=ridge
+    data.climb=mm/1000
+    if(!validLocation(data))return null
+  }
   return data
 }
 function snapshot(p,parked=false){
@@ -36,6 +45,7 @@ function snapshot(p,parked=false){
     const val=parked&&(key==='mx'||key==='mz'||key==='airV'||key==='nitro'||key==='afterglow')?0:p[key]??0
     out.push(Math.round(val*1000))
   }
+  if(p.ridge)out.push(p.ridge,Math.round(p.climb*1000))
   return out
 }
 export function introduction(id,race){
@@ -51,8 +61,10 @@ function driver(who,seat){
 // Put newcomers near the host on a drivable surface. Never use a remote
 // altitude as an instruction to place the local player in mid-air.
 export function rendezvous(leader,others=[],clock=0){
+  if(!leader)return
   const {x,z,azimuth,altitude}=leader
   if(!bounded(x,-half,half)||!bounded(z,-half,half)||!bounded(azimuth,-3.15,3.15)||!bounded(altitude,-15,205))return
+  if(leader.ridge)return stopOnRoad(leader,others)
   const sn=Math.sin(azimuth),cs=Math.cos(azimuth),contact={}
   for(const back of [6,12,17,25,32,40])for(const offset of [0,4,-4,8,-8,12,-12]){
     const a=wrap(x-back*sn+offset*cs),b=wrap(z+back*cs+offset*sn)
@@ -70,7 +82,6 @@ export function rendezvous(leader,others=[],clock=0){
 }
 
 export class CityMatch {
-  trip=new Excursion(this)
   protocol=cityProtocol
   city=true
   paused=false
@@ -101,7 +112,7 @@ export class CityMatch {
     Object.assign(this.remote,pose)
     // Two first launches can occupy exactly the same saved start. Move
     // only a stationary newcomer. Never pull a moving driver off a route.
-    if(distance(p.x,p.z,pose.x,pose.z)<4.6&&Math.abs(p.altitude-pose.altitude)<1.2&&p.v<.1&&!p.airborne){
+    if(sameRoad(p,pose)&&distance(p.x,p.z,pose.x,pose.z)<4.6&&Math.abs(p.altitude-pose.altitude)<1.2&&p.v<.1&&!p.airborne){
       const dest=rendezvous(pose,[],m.time)
       if(dest)race.travel(race.lastStop,this.seat,dest)
     }
@@ -119,7 +130,7 @@ export class CityMatch {
   // mutual friendship for a move initiated by the other seat.
   get mayGather(){return this.host&&(!this.openLAN||!!this.trusted?.())}
   meet(race,target,bring=false){
-    if(!race?.city||this.trip.direction||this.finished||this.localAway)return false
+    if(!race?.city||this.finished||this.localAway)return false
     const now=performance.now()
     if(now<(this.nextMeet||0)||bring&&!this.mayGather)return false
     this.nextMeet=now+800
@@ -150,8 +161,15 @@ export class CityMatch {
   arrive(race,dest){
     if(!dest||!bounded(dest.x,-half,half)||!bounded(dest.z,-half,half)||
       !bounded(dest.altitude,-15,205)||!bounded(dest.azimuth,-3.15,3.15))return false
-    const floor=floorAt(dest.x,dest.z,dest.altitude,{})
-    if(floor.ramp||Math.abs(floor.y-dest.altitude)>.35||insideSolid(dest.x,floor.y+.68,dest.z,2.4))return false
+    if(dest.ridge){
+      if(!validLocation(dest)||dest.climb<8||dest.climb>end-5)return false
+      const q=sampleRoad(ridgeOf(dest),dest.climb,{})
+      const side=wrap(dest.z-q.z)*q.fx-wrap(dest.x-q.x)*q.fz
+      if(Math.abs(dest.altitude-q.y)>.4||Math.abs(side)>sideAt(dest.climb)-2.4)return false
+    }else{
+      const floor=floorAt(dest.x,dest.z,dest.altitude,{})
+      if(floor.ramp||Math.abs(floor.y-dest.altitude)>.35||insideSolid(dest.x,floor.y+.68,dest.z,2.4))return false
+    }
     race.daily?.fail(race.time,'Regrouped')
     race.travel(race.lastStop,this.seat,dest)
     this.lastSend=-Infinity
@@ -159,8 +177,7 @@ export class CityMatch {
     return true
   }
   receiveCity(m,from,race){
-    if(m.type==='passRequest'||m.type==='passLeg'||m.type==='passPose')return this.trip.receive(m,from)
-    if(this.trip.direction||m.id!==this.id||m.version!==cityProtocol)return
+    if(!m||m.id!==this.id||m.version!==cityProtocol)return
     const seat=this.host?from:m.via??0
     const link=this.drivers.find(d=>d.remoteSeat===seat)
     if(!link)return
@@ -190,10 +207,10 @@ export class CityMatch {
     const car=readPose(m.car)
     if(!car)return
     const packet={type:'cityPose',version:cityProtocol,id:this.id,car,seq:m.seq,warp:m.warp}
-    if(!link.away&&m.street)packet.street=race.streets?.receive(m.street,car,race.time,link)
+    if(!link.away&&!car.ridge&&m.street)packet.street=race.streets?.receive(m.street,car,race.time,link)
     if(!this.host&&seat===0&&bounded(m.clock,0,1e10))packet.clock=m.clock
     const o=link.remote
-    if(!link.previous||link.previous.warp!==m.warp||distance(o.x,o.z,car.x,car.z)>48)Object.assign(o,car)
+    if(!link.previous||o.ridge!==car.ridge||link.previous.warp!==m.warp||distance(o.x,o.z,car.x,car.z)>48)Object.assign(o,car)
     link.lead=clamp(this.latency(seat)*.0005,0,.085)
     link.previous=packet
     link.lastReceived=now
@@ -201,14 +218,13 @@ export class CityMatch {
   }
   update(race,dt,now){
     if(this.paused)return
-    if(this.trip.direction)return this.trip.update(race,dt,now)
     const p=race.player
     // Parked cars stay visible without flooding the room. Movement, a
     // launch or a warp always restores the fast cadence immediately.
     if(!this.rest||Math.hypot(p.mx,p.mz)>.08||p.airY>.01||p.impact>.02||this.lastWarp!==race.warps)this.rest=now
     this.lastWarp=race.warps
     if(now-this.lastSend>=(this.localAway||now-this.rest>1350?240:48)&&this.send({type:'cityPose',version:cityProtocol,id:this.id,
-      street:this.localAway?undefined:race.streets?.outgoing(race.time),
+      street:this.localAway||p.ridge?undefined:race.streets?.outgoing(race.time),
       seq:++this.seq,clock:this.host?Math.round((race.time+(race.trafficOffset||0))*1000):undefined,warp:race.warps,car:snapshot(p,this.localAway)}))this.lastSend=now
     if(!this.host&&this.previous?.clock!=null)alignWeather(race,this.previous.clock*.001,(now-this.lastReceived)*.001,dt)
     if(!this.host&&this.previous?.clock!=null){
@@ -233,11 +249,17 @@ export class CityMatch {
         else o[key]+=mix*(b[key]-o[key])
       }
       o.adrenaline=b.adrenaline
+      o.ridge=b.ridge
+      o.climb=b.climb
       o.v=Math.hypot(o.mx,o.mz)
       o.yaw=o.azimuth
       o.s+=o.v*dt
       entry.remoteDistance=o.s
-      entry.gap=distance(o.x,o.z,p.x,p.z)
+      if(sameRoad(o,p))entry.gap=distance(o.x,o.z,p.x,p.z)
+      else{
+        const a=mapPoint(o),b=mapPoint(p)
+        entry.gap=distance(a.x,a.z,b.x,b.z)+(p.climb||0)+(o.climb||0)
+      }
     }
   }
 }

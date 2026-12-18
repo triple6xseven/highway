@@ -1,0 +1,171 @@
+import {passIndex,selectPass,routePoint,tougeHeading,tougeGrade,tougeVertical,tougeLength} from '../touge-track.js'
+import {angle,clamp,elevation,wrap} from './atlas.js'
+import {climbs,ridgeOf,approach,crest,end,sideAt} from './climbs.js'
+
+// Cache centres and tangents every two horizontal metres. Both grade
+// and heading come from the same analytic course as the standalone event.
+// Each pass is independent of the currently displayed pass. In particular
+// a remote player's sample must never change the local renderer's route.
+const paths=[]
+const stride=7,spacing=2
+const detail={}
+// The outer ramp is part of the street tile. It can be drawn without
+// touching the mountain caches or changing the active standalone course.
+const slope=-tougeGrade(0)*approach,rise=11
+function rampHeight(f){return rise*f*f*(3-2*f)+slope*f*f*(f-1)}
+export function mouthHeight(g,d,x=g.x){
+  const y=elevation(g.x,g.z)+rampHeight(d/approach)
+  return d>=24?y:y+(elevation(x,g.z+g.dir*d)-y)*(1-d/24)**2
+}
+export function roadData(g){
+  let path=paths[g.index]
+  if(path)return path
+  const prior=passIndex
+  selectPass(g.index)
+  const origin=routePoint(tougeLength,0,{})
+  const base=elevation(g.x,g.z)
+  const X=g.x-g.dir*origin.x,Y=base+rise-origin.y,Z=g.z+g.dir*(approach-origin.z)
+  const data=new Float32Array((end/spacing+1)*stride)
+  const q={}
+  for(let d=0,i=0;d<=end;d+=spacing,i+=stride){
+    const s=crest-d
+    const a=tougeHeading(clamp(s,0,tougeLength))
+    const sn=Math.sin(a),cs=Math.cos(a)
+    let grade=-tougeGrade(clamp(s,0,tougeLength)),k=tougeVertical(clamp(s,0,tougeLength))
+    if(d<approach){
+      const f=d/approach
+      q.x=g.x
+      q.z=g.z+g.dir*d
+      q.y=base+rampHeight(f)
+      grade=(6*rise*f*(1-f)+slope*f*(3*f-2))/approach
+      k=(6*rise*(1-2*f)+slope*(6*f-2))/(approach*approach)
+    }else if(d<=crest){
+      routePoint(s,0,q)
+      q.x=X+g.dir*q.x
+      q.z=Z+g.dir*q.z
+      q.y+=Y
+    }else{
+      q.x=X;q.z=Z-g.dir*s
+      const t=Math.min(1,-s/12)
+      q.y=Y+grade*12*t*(1-.5*t)
+      k=t<1?-grade/12:0
+      grade*=1-t
+    }
+    data[i]=q.x;data[i+1]=q.y;data[i+2]=q.z
+    data[i+3]=-g.dir*sn;data[i+4]=g.dir*cs
+    data[i+5]=grade;data[i+6]=k
+  }
+  selectPass(prior)
+  path=paths[g.index]={data,X,Y,Z,base}
+  return path
+}
+
+export function sampleRoad(g,d,out){
+  const a=roadData(g).data
+  const f=clamp(d,0,end)/spacing,i=Math.min(Math.floor(f),end/spacing-1),t=f-i
+  const j=i*stride,k=j+stride
+  out.x=a[j]+(a[k]-a[j])*t
+  out.y=a[j+1]+(a[k+1]-a[j+1])*t
+  out.z=a[j+2]+(a[k+2]-a[j+2])*t
+  out.fx=a[j+3]+(a[k+3]-a[j+3])*t
+  out.fz=a[j+4]+(a[k+4]-a[j+4])*t
+  out.grade=a[j+5]+(a[k+5]-a[j+5])*t
+  out.vertical=a[j+6]+(a[k+6]-a[j+6])*t
+  out.width=sideAt(d)
+  return out
+}
+export function ridgePoint(g,d,offset=0,out={}){
+  sampleRoad(g,d,out)
+  out.x=wrap(out.x-offset*out.fz)
+  out.z=wrap(out.z+offset*out.fx)
+  out.azimuth=Math.atan2(out.fx,-out.fz)
+  out.altitude=out.y
+  out.ridge=g.index+1;out.climb=d
+  return out
+}
+export function validLocation(p){
+  const g=ridgeOf(p)
+  if(!g||!Number.isInteger(p.ridge)||!Number.isFinite(p.climb)||p.climb<0||p.climb>end)return false
+  sampleRoad(g,p.climb,detail)
+  const dx=wrap(p.x-detail.x),dz=wrap(p.z-detail.z)
+  return Math.abs(dx*detail.fx+dz*detail.fz)<3.1&&Math.abs(dz*detail.fx-dx*detail.fz)<detail.width+.55&&
+    p.altitude>=detail.y-1&&p.altitude<=detail.y+65
+}
+export function stopOnRoad(leader,others){
+  if(!validLocation(leader))return
+  const g=ridgeOf(leader),q=sampleRoad(g,leader.climb,detail)
+  const dir=Math.sign(Math.sin(leader.azimuth)*q.fx-Math.cos(leader.azimuth)*q.fz)||1
+  for(const back of [9,17,25,34,46,-12,-20,-28,-36])for(const offset of [2.4,-2.4]){
+    const d=leader.climb-dir*back
+    if(d<8||d>end-5)continue
+    const dest=ridgePoint(g,d,offset*dir)
+    if(others.some(p=>p.ridge===dest.ridge&&Math.abs(p.climb-d)<6))continue
+    if(dir<0)dest.azimuth=angle(dest.azimuth+Math.PI)
+    return {x:dest.x,z:dest.z,altitude:dest.altitude,azimuth:dest.azimuth,ridge:dest.ridge,climb:d}
+  }
+}
+export function roadFloor(p,out){
+  const g=ridgeOf(p)
+  // Follow the last projection, never search the whole loop. Another arm
+  // of a hairpin cannot steal the tyres, including near the map seam.
+  let d=p.climb
+  for(let n=0;n<3;n++){
+    sampleRoad(g,d,out)
+    const forward=wrap(p.x-out.x)*out.fx+wrap(p.z-out.z)*out.fz
+    d=clamp(d+forward,0,end)
+    if(Math.abs(forward)<.002)break
+  }
+  p.climb=d
+  sampleRoad(g,d,out)
+  const dx=wrap(p.x-out.x),dz=wrap(p.z-out.z)
+  out.side=dz*out.fx-dx*out.fz
+  out.gx=out.fx*out.grade
+  out.gz=out.fz*out.grade
+  out.structure=out.ramp=null
+  if(d<24){
+    const c=1-d/24
+    const deck=elevation(p.x,p.z)
+    const road=out.y
+    out.y+=(deck-road)*c*c
+    out.gx+=c*c*(elevation(p.x+.5,p.z)-elevation(p.x-.5,p.z)-out.gx)
+    out.gz+=c*c*(elevation(p.x,p.z+.5)-elevation(p.x,p.z-.5)-out.gz)-c*(deck-road)*g.dir/12
+  }
+  return out
+}
+
+export function railContact(game,road,hit){
+  const p=game.player
+  const {fx,fz,side,width}=road
+  const lateral=-fz*Math.sin(p.azimuth)-fx*Math.cos(p.azimuth)
+  const extent=.94+1.23*Math.abs(lateral)
+  if(Math.abs(side)+extent>width){
+    const s=Math.sign(side)
+    hit(game,s*fz,-s*fx,Math.abs(side)+extent-width+.001,-Math.sign(lateral)*.9)
+  }
+  if(p.climb>=end-3){
+    const cap=(wrap(p.x-road.x)*fx+wrap(p.z-road.z)*fz)+p.climb-end+2.05
+    if(cap>0)hit(game,-fx,-fz,cap,lateral)
+  }
+}
+
+export function enterRoad(p,oldZ){
+  if(Math.abs(p.mz)<.00001||p.airborne&&p.airY>2.6)return
+  for(const g of climbs){
+    const d=wrap(p.z-g.z)*g.dir
+    if(d<0||d>2||Math.abs(p.x-g.x)>sideAt(0)-.7||wrap(oldZ-g.z)*g.dir>=0)continue
+    p.ridge=g.index+1;p.climb=d
+    return g
+  }
+}
+
+export function drivingUp(p){
+  const q=sampleRoad(ridgeOf(p),p.climb,detail)
+  const climbing=p.mx*q.fx+p.mz*q.fz
+  return Math.abs(climbing)>1?climbing>0:Math.sin(p.azimuth)*q.fx-Math.cos(p.azimuth)*q.fz>0
+}
+export function roadLabel(p){
+  const g=ridgeOf(p)
+  if(!g)return ''
+  if(p.climb>=crest&&drivingUp(p))return 'Summit · Turn back'
+  return (drivingUp(p)?'↑ ':'↓ ')+g.name
+}

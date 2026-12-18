@@ -1,4 +1,5 @@
 import {block,district,size,half,wrap} from './grid.js'
+import {climbs} from './climbs.js'
 import {biomes,localBiome} from './biomes.js'
 import {bells} from './keep-plan.js'
 
@@ -110,6 +111,21 @@ function relief(){
   }
 }
 relief()
+// Cut a shallow shelf into the hillside and the seabed at the two banked
+// gates. Terrain, tyre normals and the GPU displacement field share it.
+for(const g of climbs){
+  if(g.index!==0&&g.index!==3)continue
+  const i=(g.x+half)/cell,j=(g.z+half)/cell
+  const base=heights[i+j*tiles]
+  for(let d=-14;d<=38;d++){
+    const row=(j+d*g.dir)*tiles
+    for(let k=-13;k<=13;k++){
+      const n=row+i+k
+      const t=(1-smooth(8,38,Math.abs(k)*cell))*smooth(-42,-9,d*cell)*(1-smooth(88,114,d*cell))
+      heights[n]+=(base-heights[n])*t
+    }
+  }
+}
 export function hairpin(z){
   const v=(wrap(z)+half)/cell,j=Math.floor(v)
   return bends[j%tiles]+(bends[(j+1)%tiles]-bends[j%tiles])*(v-j)
@@ -187,7 +203,6 @@ export const activities=[
   step('drift','Temple drift',3,-480,220,-480,148,'Slide through gold gates at 10° or more','drift'),
   step('seeds','Moon garden',0,-480,-299,-480,-374,'Find three seeds under the giant orchids'),
   step('long','Sunset flight',7,0,666,0,434,'Keep the car straight through the landing','jump'),
-  {...step('canyon','Canyon Pass',6,-482,638,-480,666,'Drive south through the arch · Pick a group climb'),angle:Math.PI},
   step('lyra','Lantern run',6,-480,688,-480,293,'Clear seven lanterns and jump from the shrine'),
   step('keep','Drowned Court',8,480,707,480,bells[0],'Keep north through seven bells · Reach the far gate'),
   step('seals','Black sun',8,480,672,480,594,'Collect all four seals around the cathedral'),
@@ -197,6 +212,8 @@ export const activities=[
   step('astral','Orrery Court',8,840,925,840,647,'Slip through the golden orbits','radar'),
   step('deck','Prism Parking',5,386,251,386,220,'Cyan ramp north · Turn right twice · Pink ramp to the drift roof'),
   step('dawn','Dawn radar',3,-600,214,-600,-148,'Go flat out past the marble columns','radar'),
+  ...climbs.map(g=>({...step(g.id,g.name,g.zone,g.x,g.z-g.dir*15,g.x,g.z+g.dir*6,
+    'Follow the signed ramp · Turn at the scenic overlook to descend'),angle:g.dir>0?Math.PI:0,climb:g})),
   ...biomes.map(b=>({...step(b.id,b.title,b.zone,b.x,b.z+174,b.x,b.z+120,b.goal+' · Drive north through all three'),biome:b}))
 ]
 export const gates=[]

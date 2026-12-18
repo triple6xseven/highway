@@ -5,7 +5,7 @@ import {sampleWeather} from '../conditions.js'
 
 // Disposable visual samples. This is deliberately separate from a validated
 // competitive ghost. No method on a playback frame can send, score or save.
-export const replayVersion=4
+export const replayVersion=5
 const sampleTicks=6,rate=120/sampleTicks,seconds=30
 const slots=seconds*rate+1
 const head=26,carFields=[
@@ -40,18 +40,24 @@ function paintCar(dst,i,p,ref){
     const val=key==='alive'?p.alive!==false:key==='strut'?p.dynamics?.deflection??p.strut:p[key]
     dst[i++]=typeof val==='boolean'?+val:unit(val)
   }
-  dst[i++]=p.adrenaline?2:p.dynamics?1:0
+  // Style (2 bits), route (4) and centimetres (18) fit the exact integer
+  // range of one float. Keep the four-driver tape below two MiB.
+  const style=p.adrenaline?2:p.dynamics?1:0
+  dst[i++]=p.ridge?style+4*p.ridge+64*Math.round(p.climb*100):style
   for(const key of dataFields)dst[i++]=unit(p.dynamics?.[key])
 }
 function readCar(data,a,b,t,car,city){
-  if(data[a]!==data[b]||Math.abs(data[a+1]-data[b+1])>32)t=0
+  const meta=a+carFields.length+1,word=data[meta],next=data[b+carFields.length+1]
+  if(data[a]!==data[b]||city&&((word^next)&60)||Math.abs(data[a+1]-data[b+1])>32)t=0
+  car.ridge=(word>>2)&15
+  car.climb=car.ridge?mix(word>>6,next>>6,t)*.01:0
   a++;b++
   for(const name of carFields){
     const u=data[a++],v=data[b++]
     car[name]=bools.has(name)?!!u:ints.has(name)?u:angles.has(name)?direction(u,v,t):
       city&&(name==='x'||name==='z')?wrap(u+wrap(v-u)*t):mix(u,v,t)
   }
-  const style=data[a++]
+  const style=data[a++]&3
   car.adrenaline=style===2
   if(style){
     b++

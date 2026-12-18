@@ -1,3 +1,6 @@
+import {gateTile} from './climbs.js'
+import {paintMouth,passSigns} from './ridge-art.js'
+import {reflection} from '../illumination.js'
 import {parkingTile,paintParking} from './parking.js'
 import {nearbyCells} from './window.js'
 import {paintMeet} from './meet-view.js'
@@ -44,7 +47,7 @@ function distantCity(scene,u){
   const transform=new T.Matrix4()
   const sources=[]
   for(const b of obstacles){
-    if(b.top<5||b.kind==='keep')continue
+    if(b.top<5||b.kind==='keep'||b.kind==='portal')continue
     transform.makeScale(b.w*.997,b.h*.998,b.d*.997).setPosition(b.x,b.y+b.h*.5,b.z)
     sources.push({x:b.x,z:b.z,matrix:transform.clone(),
       radius:Math.hypot(b.w,b.d)*.5})
@@ -74,10 +77,12 @@ function distantCity(scene,u){
     attr.needsUpdate=true
   }
 }
-const fragment=skyline+`
+const fragment=skyline+reflection+`
   varying vec3 v,paint;
   varying vec2 streetUV,tile;
-  uniform sampler2D adverts,stores;
+  uniform sampler2D adverts,stores,passes;
+  uniform vec3 carEye;
+  uniform float lift,flow,nitro;
   flat varying float kind;
   void main(){
     float dist=length(v-cameraPosition);
@@ -143,6 +148,27 @@ const fragment=skyline+`
     }else if(kind<10.5){
       color*=.45+.53*tile.y+.17*rim+.1*sin(1.7*clock+.4*v.y);
       color+=.13*accent*pow(tile.x,3.);
+    }else if(kind<11.5){
+      vec3 grain=texture2D(rough,streetUV/17.).rgb;
+      float lane=abs(tile.y-.5)*2.;
+      float noise=.55*grain.g+.33*grain.r+.12*grain.b;
+      vec2 delta=v.xz-lampOrigin.xy;
+      float longitudinal=dot(delta,vec2(lampOrigin.w,-lampOrigin.z))-2.15;
+      float side=abs(dot(delta,lampOrigin.zw));
+      float sheen=pow(max(0.,lane-.015),6.)*(.09+.29*noise);
+      vec3 edge=mix(vec3(.24,.87,1.),paint,step(.5,tile.y));
+      color=vec3(.143,.121,.211)+vec3(.21,.205,.29)*noise+.11*rim*haze;
+      color+=edge*sheen+.082*accent*pow(1.-lane,5.);
+      color+=vec3(.78,.93,1.)*exp(-.073*abs(longitudinal)-abs(side-.72)/max(.4,.1*longitudinal+.32))
+        *smoothstep(1.,3.,longitudinal)*.56*exp(-lift);
+      color+=rearLight(v.xz,noise,.42,carEye.x,lift,flow+nitro*.88);
+      float pad=max(.001,fwidth(lane));
+      color+=vec3(.63,.59,.56)*(1.-smoothstep(.007,.007+pad,abs(lane-.914)))*(.009/(.009+pad));
+    }else if(kind==32.){
+      float glow=1.-smoothstep(.0,.56,distance(tile,vec2(.5,.4)));
+      color=mix(.48*paint,vec3(.82,.93,1.),glow);
+    }else if(kind>=24.){
+      color=texture2D(passes,vec2(tile.x,1.-(kind-24.+.025+.95*(1.-tile.y))*.125)).rgb;
     }else if(kind>19.5){
       vec2 panel=vec2(tile.x,1.-(kind-20.+.015+.97*(1.-tile.y))*.25);
       color=texture2D(stores,panel).rgb;
@@ -207,7 +233,7 @@ export class Geometry {
     return g
   }
 }
-function sidewalk(mesh,tile){
+function sidewalk(mesh,tile,gate){
   // Raised bevels end before every junction. Each segment follows actual
   // ground elevations, including the crowns and dips of the city grid.
   if(!paved(tile.x,tile.z))return
@@ -218,6 +244,7 @@ function sidewalk(mesh,tile){
   }
   for(const axis of [0,1])for(const side of [-1,1]){
     for(let i=0;i<16;i++){
+      if(gate&&!axis&&side===-gate.dir&&i>=6&&i<10)continue
       const a=-curb.end+i*curb.end/8,b=a+curb.end/8
       const liftA=i===0?curb.low:curb.rise,liftB=i===15?curb.low:curb.rise
       mesh.quad(p(axis,side,a,curb.edge,.013),p(axis,side,b,curb.edge,.013),
@@ -254,7 +281,7 @@ function canyonArch(mesh){
   marquee(mesh,x,y+7.38,z-.755,8.62,1.42,6,-1)
 }
 function obstacle(m,b){
-  if(b.kind==='keep')return
+  if(b.kind==='keep'||b.kind==='portal')return
   if(b.kind==='pier'||b.kind==='dome')return drownedHall(m,b)
   const {x,y,z,w,d,h,kind,top:t,serial:i}=b
   const neon=[0xff538e,0x68ffed,0xffbc62,0x66ccff,0xd18aff][i%5]
@@ -351,6 +378,7 @@ function jump(m,r){
   m.box(r.x,r.base,r.z,r.w,r.h,.14,0x152151)
 }
 export function facadeMaterial(u){
+  u.passes={value:null}
   return new T.ShaderMaterial({uniforms:u,side:T.DoubleSide,
     vertexShader:`attribute vec4 tint;
       varying vec3 v,paint;
@@ -412,13 +440,17 @@ export function* makeBlocks(scene,u,brush,mat){
   yield
   u.stores={value:shopSheet()}
   yield
+  u.passes.value=passSigns()
+  yield
   const indices=new Map()
   const list=[]
   const mesh=new TileWriter()
   for(const c of chunks){
     mesh.glow=light.glow
     mesh.brush=brush
-    sidewalk(mesh,c)
+    const gate=gateTile(c.x,c.z)
+    sidewalk(mesh,c,gate)
+    if(gate)paintMouth(mesh,gate)
     stations(mesh,c)
     if(c.x===-420&&c.z===660)canyonArch(mesh)
     if(parkingTile(c))paintParking(mesh,c)
@@ -428,7 +460,7 @@ export function* makeBlocks(scene,u,brush,mat){
       paintBiome(mesh,c)
       winterWalk(mesh,c)
       paintMeet(mesh,c)
-      for(const b of c.solids)if(!quarterArt(mesh,b)&&!carvedBiome(mesh,b)){obstacle(mesh,b);storefront(mesh,b)}
+      for(const b of c.solids)if(b.kind!=='portal'&&!quarterArt(mesh,b)&&!carvedBiome(mesh,b)){obstacle(mesh,b);storefront(mesh,b)}
       for(const r of ramps)if(r.x>=c.x-block*.5&&r.x<c.x+block*.5&&r.z>=c.z-block*.5&&r.z<c.z+block*.5)jump(mesh,r)
     }
     const item=new T.Mesh(mesh.finish(indices),mat)

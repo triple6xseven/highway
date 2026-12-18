@@ -1,3 +1,4 @@
+import {gateTile} from './climbs.js'
 import {block,clamp,wrap} from './atlas.js'
 
 // Metres from a 120 m tile centre. Rendering and the four contact patches
@@ -9,6 +10,7 @@ export function curbHeight(x,z){
   const dx=Math.abs(x-u),dz=Math.abs(z-v)
   const d=Math.max(dx,dz),s=Math.min(dx,dz)
   if(d>curb.edge||d<curb.back-1||s>curb.end||!paved(wrap(u),wrap(v)))return 0
+  if(dx<curb.end/4&&gateTile(wrap(u),wrap(v))?.dir===Math.sign(v-z))return 0
   const high=curb.low+(curb.rise-curb.low)*Math.min(1,(curb.end-s)*8/curb.end)
   if(d>curb.face)return high*(curb.edge-d)/(curb.edge-curb.face)
   if(d>curb.lip)return high-.012*(curb.face-d)/(curb.face-curb.lip)

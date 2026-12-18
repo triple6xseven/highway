@@ -91,7 +91,11 @@ For mutual friend requests and ghost exchange, pair directly with the intended d
 
 ### City exploration
 
-Use the district name or **M** in Chertogi Goroda. Moving between starts never stops another player. With the map open your car brakes locally and the other drivers keep moving. Green dots are connected cars. A white triangle marks your car and heading. Nearby drivers also appear with a relative direction and distance in the HUD.
+Use the district name or **M** in Chertogi Goroda. Moving between starts never stops another player. With the map open your car brakes locally and the other drivers keep moving. Numbered pins identify connected cars. A white triangle marks your car and heading. Nearby drivers also appear with a relative direction and distance in the HUD.
+
+In **Map → Passes**, pick a signed ramp and follow its guide. Each driver can climb or descend independently. Players can stay in the city, drive on separate passes or meet on the same mountain. **Drivers** shows a travelling friend's actual route. **Join** is an explicit safe regroup. The host can also use **Bring** with eligible crew members. Entering a ramp never moves anyone else.
+
+City protocol `cg4-a15` carries two additional integers only on the mountain, the route number and millimetres from its street entrance. Receivers validate the station and body position against that road. The shared approach connects to street drivers, while separate valleys cannot collide or render each other's cars. Going through a tunnel keeps the same room, simulation clock, position and velocity. Update all clients together. Older group-leg commands are no longer used.
 
 City records include the vehicle model used at the finish. Changing cars leaves previous results intact. Global keeps personal bests per nickname, while the local board shows the latest attempt. Older results can have no model. City records travel over the same LAN session. The receiver derives each name from its admitted peer. The host checks the category, version, sequence, rate and possible score range, then relays accepted events. The results are unverified social scores. No city result changes MMR. The local **Challenges** switch hides gates, pauses judging and stops new record writes on that device. A host with the switch off still forwards valid results between guests. See [city stops and scoring](CITY.md).
 

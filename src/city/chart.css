@@ -93,3 +93,37 @@
   #cityMap #mapScale,#driverList em{display:none}
   #cityMap>.mapActions button{font-size:12px}
 }
+
+/* Pass numbers match the road signs. The route list remains usable on
+   compact screens, even when two ramps share a neighbourhood. */
+#cityMap.passMode #districtGrid :is(.mapPeer,[data-zone] span,#mapTarget){display:none}
+#cityMap.passMode #districtGrid [data-zone]{border:1px solid #9884e52e;pointer-events:none}
+#cityMap #passPins{position:absolute;inset:0;pointer-events:none;z-index:4}
+#cityMap #districtGrid #passPins button{
+  position:absolute;transform:translate(-50%,calc(-50% + var(--lift)));color:var(--pass);display:grid;place-items:center;
+  height:38px;width:38px;background:none;border:0;pointer-events:auto
+}
+#cityMap #passPins button::before{display:none}
+#cityMap #passPins button b,#cityMap #passList b{
+  display:grid;place-items:center;position:static;color:var(--pass);font:800 12px/1 system-ui;
+  background:#100c26;border-radius:8px 2px;width:25px;height:24px;border:1px solid var(--pass)
+}
+#cityMap #passPins button[aria-pressed=true] b,#cityMap #passList button[aria-pressed=true] b{
+  color:#0a0922;background:var(--pass);text-shadow:none;box-shadow:0 0 11px color-mix(in srgb,var(--pass) 52%,transparent)
+}
+#cityMap .passHeading{display:flex;align-items:center;justify-content:space-between;font-size:13px;margin:2px 0 8px;gap:6px}
+#cityMap .passHeading span{color:#86f7ea;white-space:nowrap;font-size:12px}
+#cityMap #passList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#cityMap #passList button{
+  display:flex;gap:8px;justify-content:start;padding:5px 7px;line-height:1.04;font-size:13px;text-align:left;
+  color:#f8f6ff;background:#ffffff07;border:1px solid #9889cc50;min-height:40px;height:auto;border-radius:10px 4px
+}
+#cityMap #passList button b{flex:none}
+#cityMap #passList button.cleared::after{content:'✓';color:var(--pass);margin-left:auto}
+#cityMap #passList button[aria-pressed=true]{color:var(--pass);border-color:var(--pass);background:#201c39}
+#cityMap #passGuide{margin-top:8px;width:100%;min-height:41px;font-size:14px}
+@media(max-height:380px),(max-width:380px){
+  #cityMap #passList button{padding:4px;gap:5px;font-size:12px;min-height:35px}
+  #cityMap>.mapActions button{padding:0 3px;font-size:12px}
+  #cityMap .passHeading{font-size:12px}
+}

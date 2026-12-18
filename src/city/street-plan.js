@@ -1,3 +1,4 @@
+import {climbs} from './climbs.js'
 import {size,half,reefBoundary,gates,category,eventById,meetSpots,block,hash,elevation,wrap,region,ramps,hairpin,street} from './atlas.js'
 import {chunks,chunkIndex,insideSolid} from './blocks.js'
 
@@ -51,6 +52,7 @@ function add(kind,x,z,yaw,seed,curated=false){
     if(zone===1&&Math.abs(x)<20)return
     if(zone===7&&Math.abs(x)<13)return
   }
+  for(const g of climbs)if(Math.abs(x-g.x)<8+radius&&Math.abs(z-g.z-43*g.dir)<49+radius)return
   if(insideSolid(x,y+.67,z,radius+1.4))return
   for(const ramp of ramps)if(Math.abs(wrap(x-ramp.x))<ramp.w*.5+radius+2&&
     Math.abs(wrap(z-ramp.z-(ramp.dir??1)*ramp.d*.5))<ramp.d*.5+4)return
@@ -147,6 +149,7 @@ for(const s of [-1,1]){
 }
 
 function pine(x,z,g){
+  for(const a of climbs)if(Math.abs(x-a.x)<11&&Math.abs(z-a.z-43*a.dir)<52)return
   if(reefBoundary(x,z)<10)return
   const h=6+10*g
   forest.pine.push({...obstacle('pine',x,z,.22,h,97,'wood'),angle:g*6.28,scale:h*.1})

@@ -1,3 +1,5 @@
+import {makeRidge} from './ridge-view.js'
+import {sameRoad} from './climbs.js'
 import {makeRelics} from './relic-view.js'
 import {makeReefBoundary} from './reef-boundary.js'
 import {buildMeets} from './meet-view.js'
@@ -30,6 +32,7 @@ import {SteeringPose} from '../steering-pose.js'
 // Delay the tiled city, lighting atlas and full building meshes until entry.
 export function cityShell(u){
   const scene=new T.Scene()
+  scene.fog=new T.Fog(0x26193f,1600,2000)
   u.groundTint={value:new T.Vector3()}
   const sky=makeAtmosphere(scene,u)
   u.carEye={value:new T.Vector3()}
@@ -50,7 +53,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   yield
   const keep=yield* makeKeep(scene,u,brush)
   yield
-  const blocks=yield* makeBlocks(scene,u,brush,facade),jets=makeEffects(scene)
+  const blocks=yield* makeBlocks(scene,u,brush,facade)
   yield
   const palms=yield* makePalms(scene,u,islands.getObjectByName('Palm').geometry,brush)
   yield
@@ -60,7 +63,6 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   yield
   const boundary=makeReefBoundary(scene,u)
   const space={wrap,angle}
-  const skid=makeSkid(scene,null,space)
   const rack=new SteeringPose()
   yield
   const traffic=makeCityTraffic(scene,u)
@@ -68,6 +70,12 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   yield
   const meets=buildMeets(scene,facade)
   const relics=makeRelics(scene)
+  const town=new T.Group()
+  town.add(...scene.children)
+  town.matrixAutoUpdate=town.matrixWorldAutoUpdate=false
+  scene.add(town)
+  const ridge=makeRidge(scene,u,facade)
+  const skid=makeSkid(scene,null,space),jets=makeEffects(scene)
   const riders=Array.from({length:3},()=>({rack:new SteeringPose(),cache:[]}))
   const riderStream=u.cityRiders={prepared:0}
   const tags=[...document.querySelectorAll('#names i')]
@@ -144,7 +152,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     for(let i=0;i<riders.length;i++){
       const slot=riders[i],peer=game.match?.drivers?.[i]
       const friend=peer?.friend
-      const visible=peer?.previous&&peer.gap<u.reach.value&&now-peer.lastReceived<1700&&
+      const visible=peer?.previous&&sameRoad(peer.remote,game.player)&&peer.gap<u.reach.value&&now-peer.lastReceived<1700&&
         slot.ready&&slot.ready===slot.cache[friend.variant]
       if(slot.model)slot.model.visible=false
       if(!visible){
@@ -196,7 +204,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   const frustum=new T.Frustum(),matrix=new T.Matrix4(),target=new T.Vector3()
   const mount=new DriveCamera()
   let push=0,drive=0,roadRush=0,yaw=0,base=0,last=null,warp=-1,previousView=''
-  return (g,hero,view,w,h,quality,dt,flow,reduced,emerald,eco,shake,look)=>{
+  function render(g,hero,view,w,h,quality,dt,flow,reduced,emerald,eco,shake,look){
     const p=g.player
     const reset=g!==last||g.warps!==warp||view!==previousView
     last=g;warp=g.warps;previousView=view
@@ -252,19 +260,19 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       const height=(portrait?2.78:2.32)-comfort*(.28*drive+.09*push+.15*roadRush)+Math.sin(tilt)*length
       length*=Math.cos(tilt)
       for(let d=1.5;d<=length;d+=.42){
-        if(insideSolid(p.x-d*sn,base+1+(height-1)*d/length,p.z+d*cs,.24)){
+        if(!p.ridge&&insideSolid(p.x-d*sn,base+1+(height-1)*d/length,p.z+d*cs,.24)){
           length=Math.max(1.3,d-.52)
           break
         }
       }
       const x=p.x-length*sn,z=p.z+length*cs
       const grade=p.grade*Math.cos(turn)
-      camera.position.set(x,Math.max(elevation(x,z)+.71,base+height-grade*length),z)
+      camera.position.set(x,Math.max(p.ridge?base-2:elevation(x,z)+.71,base+height-grade*length),z)
       target.set(p.x+5*sn,base+.91+5*(grade-Math.sin(tilt)),p.z-5*cs)
       // Raise the gaze on the long castle approach. The road and bonnet
       // stay aligned while the upper gallery enters the top of the frame.
       const court=Math.abs(wrap(p.x-480))
-      if(court<65&&!g.lookBack){
+      if(court<65&&!g.lookBack&&!p.ridge){
         const dz=wrap(p.z-480)
         const arrival=T.MathUtils.smoothstep(dz,76,200)*(1-T.MathUtils.smoothstep(dz,238,298))
         const facing=T.MathUtils.smoothstep(cs,.38,.97)
@@ -280,20 +288,28 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     rain.apply(scene,g,eco,reduced)
     u.tideTime.value=g.time*(reduced ? .31 : 1)
-    sky(p,camera,eco)
+    town.visible=!ridge(p,camera,visibility)
+    if(town.visible){
+      scene.fog.near=1600
+      scene.fog.far=2000
+      sky(p,camera,eco)
+    }
     const busy=friends(g,dt,eco,reduced)
-    blocks(p,eco,frustum,camera.position,busy)
-    keep(g,frustum,eco,reduced)
-    palms(g,frustum,eco,reduced)
-    props(g,camera,frustum,eco,reduced)
-    tide(g,camera.position,frustum,eco,reduced)
-    boundary(p)
-    ground(p,frustum)
-    traffic(g,frustum,eco,reduced)
-    shuttle(g)
-    meets(g,frustum,eco)
-    relics(g,frustum,reduced)
-    markers(g,frustum,eco,reduced)
+    if(town.visible){
+      blocks(p,eco,frustum,camera.position,busy)
+      keep(g,frustum,eco,reduced)
+      palms(g,frustum,eco,reduced)
+      props(g,camera,frustum,eco,reduced)
+      tide(g,camera.position,frustum,eco,reduced)
+      boundary(p)
+      ground(p,frustum)
+      traffic(g,frustum,eco,reduced)
+      shuttle(g)
+      meets(g,frustum,eco)
+      relics(g,frustum,reduced)
+      markers(g,frustum,eco,reduced)
+      for(const root of town.children)if(root.visible&&root.matrixWorldAutoUpdate)root.updateMatrixWorld()
+    }
     skid(p,dt,u.submerged.value,!reset,eco,reduced)
     jets.update(hero,p,dt,fp||g.shot==='rear',reduced,false,eco,u.submerged.value)
     const trafficRush=g.trafficFlow?Math.min(.18,g.trafficFlow.combo*.033)*clamp(g.trafficFlow.until-g.trafficFlow.clock,0,1):0
@@ -305,4 +321,6 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     for(const rider of riders)if(rider.model?.visible)visible++
     return visible
   }
+  render.release=ridge.release
+  return render
 }

@@ -1,0 +1,161 @@
+import * as T from 'three'
+import {climbs,approach,crest,end,sideAt} from './climbs.js'
+import {mouthHeight,sampleRoad} from './ridge-road.js'
+
+// All eight entrance plates share a small atlas. A number, silhouette and
+// accent colour identify the pass from either an avenue or the route sheet.
+export function passSigns(){
+  const c=document.createElement('canvas'),p=c.getContext('2d')
+  c.width=384;c.height=512
+  for(const g of climbs){
+    const color='#'+g.ink.toString(16).padStart(6,'0')
+    p.save()
+    p.translate(0,g.index*64)
+    const dusk=p.createLinearGradient(0,0,384,0)
+    dusk.addColorStop(0,'#2d173c')
+    dusk.addColorStop(.7,'#0b102b')
+    dusk.addColorStop(1,color)
+    p.fillStyle=dusk;p.fillRect(0,0,384,64)
+    p.fillStyle=color;p.fillRect(6,5,50,54)
+    p.font='900 30px Arial';p.textAlign='center'
+    p.fillStyle='#11112d';p.fillText('0'+(g.index+1),31,42)
+    p.textAlign='left'
+    p.font='bold 14px Arial'
+    p.fillStyle=color;p.fillText('M O U N T A I N    /    2.5 KM',69,20)
+    p.font='italic 900 29px Arial';p.fillStyle='#fff'
+    p.fillText(g.name.toUpperCase(),67,50,231)
+    p.fillStyle='#130d2f';p.beginPath();p.moveTo(300,59)
+    for(const [x,y] of [[325,19],[338,32],[353,7],[383,59]])p.lineTo(x,y)
+    p.fill()
+    p.restore()
+  }
+  return new T.CanvasTexture(c)
+}
+
+const steel=0x332a4b,rose=0xff579a,cyan=0x56e9ff
+function point(g,d){
+  if(d>=approach)return sampleRoad(g,d,{d})
+  return {x:g.x,z:g.z+g.dir*d,y:mouthHeight(g,d),d,fx:0,fz:g.dir,width:sideAt(d)}
+}
+function at(g,q,w,h){
+  const x=q.x-w*q.fz,z=q.z+w*q.fx
+  const y=q.d<24?mouthHeight(g,q.d,x):q.y
+  return [x,y+h,z]
+}
+
+// One strip per two metres, laid on the exact centreline used by the tyres.
+// The tunnel is shared by the exterior tile and the pass scene.
+export function deck(m,g,from,to){
+  let a=point(g,from)
+  for(let d=from;d<to;d+=2){
+    const b=point(g,d+2)
+    const band=(l,h,r,k,col,mode=0,n=l,t=r)=>{
+      m.quad(at(g,a,l,h),at(g,b,n,h),at(g,b,t,k),at(g,a,r,k),col,mode)
+    }
+    const w=a.width,W=b.width
+    band(-w,.033,w,.033,g.ink,11,-W,W)
+    if(d<crest-44&&d%8<4){
+      band(-.087,.055,.087,.055,0xffd388,2)
+    }
+    for(const side of [-1,1]){
+      const light=side===1?g.ink:cyan
+      const x=w*side,X=W*side
+      const hi=d>=18&&d<98
+      band(x,-.3,x,.83,steel,4,X,X)
+      band(x,.8,x+side*.26,.8,0x927c99,4,X,X+side*.26)
+      band(x*.998,.58,x*.998,.71,light,2,X*.998,X*.998)
+      if(!hi){
+        if(d<90)band(x+.26*side,-.51,x+.26*side,.8,steel,4,X+.26*side,X+.26*side)
+        if(d>=98&&d%8===0){
+          m.box(a.x-x*a.fz,a.y+.82,a.z+x*a.fx,.18,.24,.18,0xffc18c,2)
+        }
+        continue
+      }
+      band(x,.78,x,3.8,0x443353,4)
+      band(x,3.8,3.9*side,6.12,0x2a2046)
+      band(x*.997,1.3,x*.997,1.43,light,2)
+      if(d%8<4)band(4.4*side,5.63,4.21*side,5.8,0xffe9ad,2)
+      if(d%6===0){
+        const z=a.z
+        m.box(g.x+x,a.y+.86,z,.31,3.26,.49,0x241d3f)
+        m.box(g.x+x*.97,a.y+.86,z,.11,3.13,.14,light,2)
+        m.quad([g.x+x*.97,a.y+3.99,z],[g.x+3.8*side,a.y+6,z],
+          [g.x+3.8*side,a.y+5.88,z],[g.x+x*.97,a.y+3.84,z],light,2)
+      }
+    }
+    if(d>=18&&d<98){
+      band(-3.9,6.12,3.9,6.12,0x15122b)
+      if(d%6===0)band(-.16,6.09,.16,6.09,g.ink,2)
+    }
+    a=b
+  }
+  if(to===end)overlook(m,g,a)
+}
+
+export function paintMouth(m,g,inner=false){
+  deck(m,g,0,inner?approach:98)
+  const {x,dir,ink}=g,z=g.z+dir*18,y=mouthHeight(g,18)
+  for(const k of [-1,1]){
+    for(const i of [0,1,2]){
+      const depth=i*3,base=mouthHeight(g,18+depth)
+      m.box(x+k*7.2,base-1,z+depth*dir,1.53,9.7-i*.49,1.58,0x322745,4)
+      m.box(x+k*6.92,base+.09,z+(depth-.84)*dir,.27,7-i*.35,.18,i===0?ink:cyan,2)
+    }
+    // A wide V of illuminated arrows points up the slip road.
+    for(let i=0;i<3;i++){
+      const d=3+3*i,o=point(g,d),t=point(g,d+2)
+      const u=point(g,d+.63),v=point(g,d+2.63)
+      m.quad(at(g,o,k*4.86,.078),at(g,t,k*2.9,.078),at(g,v,k*2.9,.078),at(g,u,k*4.86,.078),ink,2)
+    }
+  }
+  m.box(x,y+6.11,z,16.9,2.4,1.87,steel,4)
+  m.box(x,y+8.54,z,17.64,.18,2.32,ink,2)
+  m.box(x,y+6.03,z,13,.13,2.06,0xffeed4,2)
+  const sx=dir*6.14,sz=z-dir*.96
+  m.quad([x+sx,y+6.29,sz],[x-sx,y+6.29,sz],[x-sx,y+8.36,sz],[x+sx,y+8.36,sz],0xffffff,24+g.index)
+  if(inner)return
+  // Buttresses conceal the sloping deck when approaching from a side street.
+  for(let d=18;d<90;d+=6){
+    const z=g.z+dir*(d+3),h=mouthHeight(g,d+6)+6.52
+    for(const k of [-1,1]){
+      const x=g.x+k*7.08
+      m.box(x,y-3,z,1.32,h-y+3,6.02,0x433359,4)
+      m.box(x,y-2,z-dir*2.5,1.6,h-y+2.2,.53,steel,4)
+      m.box(x,h-1.11,z,1.4,.15,5,ink,2)
+    }
+    m.box(x,h-.41,z,14,.62,6.1,steel,4)
+  }
+  m.box(x,y-3,g.z+dir*89.7,14,18.43,.58,steel,4)
+  // The valley beyond is not resident yet. Fade the end of the bore
+  // into daylight instead of showing the back of the retaining wall.
+  const far=point(g,87)
+  m.quad(at(g,far,-7,-1),at(g,far,7,-1),at(g,far,7,7),at(g,far,-7,7),ink,32)
+}
+
+function overlook(m,g,a){
+  const {x,y,z}=a,w=a.width
+  m.box(x,y-.88,z,2*w,.99,.49,steel,4)
+  for(const k of [-1,1]){
+    m.box(x,y+k*.23+.48,z,2*w,.1,.23,k>0?g.ink:cyan,2)
+    for(let i=0;i<5;i++){
+      const r=x+k*(w-2-i*1.98)
+      m.box(r,y,z,.48,2.7+.66*i,.53,steel,4)
+      m.box(r,y+2.26+i*.66,z,.52,.72,.56,g.ink,2)
+    }
+  }
+  // Light ribbon over the far railing. Beneath it the entire pad is drivable.
+  const vz=z-.22*g.dir
+  const arc=(t,r)=>[x+g.dir*r*Math.cos(t),y+3+r*Math.sin(t),vz]
+  for(let i=0;i<24;i++){
+    const t=i*Math.PI/24,next=(i+1)*Math.PI/24
+    m.quad(arc(t,2.8),arc(next,2.8),arc(next,2.34),arc(t,2.34),g.ink,2)
+  }
+  for(const k of [-1,1])m.box(x+k*2.57,y+1.55,vz,.47,1.51,.22,g.ink,2)
+  const tip=x+g.dir*2.57
+  m.quad([tip-.95,y+1.89,vz-.19*g.dir],[tip+.95,y+1.89,vz-.19*g.dir],
+    [tip,y+.94,vz-.19*g.dir],[tip,y+.94,vz-.19*g.dir],0xffebce,2)
+  for(let d=crest+10;d<end;d+=5){
+    const q=point(g,d)
+    for(const k of [-1,1])m.box(q.x+k*(q.width+.54),q.y-.7,q.z,.26,2.49,.25,k===1?rose:cyan,2)
+  }
+}

@@ -1,3 +1,4 @@
+import {climbs} from './climbs.js'
 import {parkingSolids,parkingTile} from './parking.js'
 import {sanctumWalls} from './keep-plan.js'
 import {quarter,block,half,wrap,elevation,region,hash,roofs,hairpin,street} from './atlas.js'
@@ -77,6 +78,16 @@ for(const side of [-1,1])for(let i=0;i<8;i++){
   add({x:side*(21+6*Math.cos(i)),z,y:0,w:4,d:4,h:23+5*Math.sin(i),kind:'column'})
 }
 sanctumWalls(add)
+// The entrance has solid exterior retaining walls. On the deck the car
+// follows its own continuous rail profile, independent of the city below.
+for(const g of climbs){
+  const y=elevation(g.x,g.z)-1
+  for(const k of [-1,1]){
+    add({x:g.x+k*7.1,z:g.z+g.dir*12,y,w:.64,d:13,h:2.4,kind:'portal'})
+    for(let d=18;d<90;d+=18)add({x:g.x+k*7,z:g.z+g.dir*(d+9),y,w:1.26,d:18,h:7.6+d*.092,kind:'portal'})
+  }
+  add({x:g.x,z:g.z+g.dir*89,y,w:14,d:2,h:16,kind:'portal'})
+}
 export const solidsAt=(x,z)=>chunks[chunkIndex(x,z)].nearby
 export function insideSolid(x,y,z,margin=0){
   const obstacles=solidsAt(x,z)
