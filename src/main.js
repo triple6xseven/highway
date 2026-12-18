@@ -1818,7 +1818,7 @@ const recordRide=installRideLog(el('rideLogToggle'),el('rideLogCopy'),el('rideLo
   const p=race.player,city=race.city
   const report=world?.report()
   const heap=performance.memory?.usedJSHeapSize
-  return [phase,city?(ridgeOf(p)?.name??districtName(p.x,p.z)):race.course?passes[passIndex][0]:'Highway',
+  const state=[phase,city?(ridgeOf(p)?.name??districtName(p.x,p.z)):race.course?passes[passIndex][0]:'Highway',
     city?Math.round(p.x):null,Math.round(city?p.z:p.s)||0,city&&!p.ridge?Math.round(100*oceanDepth(p.x,p.z)):0,
     Math.round(3.6*p.v)||0,Math.round(room.ping)||0,report?.geometries??0,report?.textures??0,
     report?.cityResident??0,report?.draws??0,Number(lost),heap?Math.round(heap/1048576):null,
@@ -1826,8 +1826,7 @@ const recordRide=installRideLog(el('rideLogToggle'),el('rideLogCopy'),el('rideLo
     city?(report?.cityStream?.cold??0):null,city?(report?.cityStream?.prepared??0):null,
     city?(report?.cityStream?.evicted??0):null,city?(report?.cityRiderPrep??0):null,
     report?.triangles,report?.requestedFps,report?.relief,stats.gpu.latest??null]
-},()=>{
-  const p=race.player,match=race.match
+  const match=race.match
   let peers=0,nearest=Infinity
   if(match){
     for(const d of match.drivers??[match])if(d.previous&&Number.isFinite(d.gap)){
@@ -1835,8 +1834,11 @@ const recordRide=installRideLog(el('rideLogToggle'),el('rideLogCopy'),el('rideLo
       nearest=Math.min(nearest,Math.abs(d.gap))
     }
   }
-  return [Math.round((p.azimuth??p.heading??0)*180/Math.PI),saved.view,peers,
-    nearest<Infinity?Math.round(nearest):null]
+  const details=[Math.round((p.azimuth??p.heading??0)*180/Math.PI),saved.view,peers,
+    nearest<Infinity?Math.round(nearest):null,saved.graphics.saver?'saver':report?.quality,
+    report?.samples,city&&p.ridge?Math.round(p.climb):null,
+    report?.passStream?.resident??0,report?.passStream?.built??0]
+  return {state,details}
 })
 
 function animate(now){

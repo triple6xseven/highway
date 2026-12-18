@@ -375,6 +375,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     for(const rider of riders)if(rider.model?.visible)visible++
     return visible
   }
+  render.trim=ridge.trim
   render.release=ridge.release
   return render
 }

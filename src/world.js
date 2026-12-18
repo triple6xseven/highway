@@ -330,6 +330,26 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     if(map?.isTexture)renderer.initTexture(map)
     return !cityTextures.length&&!cityPrograms.size
   }
+  // Only one set of mountain sections can be retained. A quick trip
+  // through Home should not throw them away and bake them again on
+  // the first frame back. Long menu visits drain one section per draw.
+  let passOwner,trimAfter=0
+  function selectScenery(next){
+    if(passOwner!==next){
+      passOwner?.release()
+      passOwner=next
+    }
+    trimAfter=0
+  }
+  function idleScenery(){
+    if(!passOwner)return
+    const now=performance.now()
+    if(!trimAfter)trimAfter=now+6000
+    else if(now>=trimAfter&&!passOwner.trim()){
+      passOwner=null
+      trimAfter=0
+    }
+  }
   let lastView='',lastRace
   const startPos=new T.Vector3()
   let startAngle=0,startFov=0,startX=.5,startHorizon=0,startSun=0,launch=false
@@ -339,14 +359,15 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     if(dash.hidden!==noDash)dash.hidden=noDash
     visibility.update(dt,plan.eco?'eco':quality,budget.level)
     if(race.city&&!menu){
-      if(lastView!=='city')touge?.release()
       if(!cityView3D)prepareCity()
+      selectScenery(cityView3D)
       lastView='city'
       visibleTraffic=0
       visibleVehicles=cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,lightFx,shakeRoad,look)
       return
     }
-    if(lastView==='city')cityView3D.release()
+    if(menu)idleScenery()
+    else if(!race.course)selectScenery(null)
     rain.apply(scene,menu?null:race,lightFx,reduced)
     if(hero.parent!==scene)scene.add(hero)
     if(camera.far!==520){camera.near=.1;camera.far=520;camera.updateProjectionMatrix()}
@@ -638,6 +659,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     camera.setViewOffset(w,h,(.5-targetX)*w,(.5-horizon)*h,w,h)
     if(course){
       touge??=makeTouge(mountains,u)
+      selectScenery(touge)
       touge(camera,course,s)
     }else sky(camera,s)
     const rush=reduced?0:Math.min(.46,.20*power+.0018*p.v)*(bonnet?1.32:1)
@@ -691,7 +713,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     get load(){return budget.level},
     format(value){filmFormat=value;resize()},report(){
     const {memory,render,programs}=renderer.info
-    return {...memory,cityStream:{...u.cityStream},cityRiderPrep:u.cityRiders?.prepared??0,cityResident:u.cityResident?.value??0,wheel:rim?.report(),drawDistance:visibility.report(),shaders:programs.length,draws:render.calls,triangles:render.triangles,
+    return {...memory,passStream:{...u.passStream},cityStream:{...u.cityStream},cityRiderPrep:u.cityRiders?.prepared??0,cityResident:u.cityResident?.value??0,wheel:rim?.report(),drawDistance:visibility.report(),shaders:programs.length,draws:render.calls,triangles:render.triangles,
       rackAngle:rack.angle,rackRate:rack.rate,visibleTraffic,visibleVehicles,
       device:{...device},targetFps:this.target||'display',requestedFps:plan.target||'display',adaptive30:budget.capped,relief:budget.reserve,lightFx,
       renderScale:plan.resolution,shadows:u.shadowRange.value,reflections:!!u.fullMirror.value,aa:plan.aa,

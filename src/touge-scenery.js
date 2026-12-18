@@ -532,6 +532,7 @@ export function makeTouge(scene,u,extension=null){
   scene.add(valley,skyRoot)
   const sky=passSky(skyRoot,u)
   const chunks=Array(count)
+  const stream=u.passStream??={resident:0,built:0}
   const solid=radialFade(new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),u.valleyRange)
   const near=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true})
   const halo=new T.ShaderMaterial({uniforms:u,transparent:true,blending:T.AdditiveBlending,
@@ -553,10 +554,13 @@ export function makeTouge(scene,u,extension=null){
     if(extension)chunk.add(extension(index*span,index*span+span))
     chunk.visible=false
     valley.add(chunk)
+    stream.resident++
+    stream.built++
     return chunk
   }
   function release(){
     valley.traverse(node=>node.geometry?.dispose())
+    stream.resident-=valley.children.length
     valley.clear()
     scratch=null
     chunks.fill(null)
@@ -633,6 +637,7 @@ export function makeTouge(scene,u,extension=null){
       const part=chunks[k]
       if(!part)continue
       valley.remove(part)
+      stream.resident--
       part.traverse(node=>node.geometry?.dispose())
       chunks[k]=null
       return true

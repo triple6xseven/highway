@@ -37,9 +37,10 @@ class QueueProbe {
   }
 }
 
-export function installRideLog(button,copy,status,read,details){
+export function installRideLog(button,copy,status,read){
   const probe=new QueueProbe()
   let maxHud=0,renderAt=0,maxGap=0,slow=null,slowScore=0
+  let intervals=0,driveMs=0,longGaps=0
   const capacity=64, rows=new Array(capacity)
   let active=false, copying=false, start=0, last=0, sampleAt=0, count=0
   let rendered=0,maxSim=0,maxDraw=0,maxLate=0
@@ -63,6 +64,7 @@ export function installRideLog(button,copy,status,read,details){
     active=true
     probe.reset()
     slow=null
+    intervals=driveMs=longGaps=0
     slowScore=maxHud=renderAt=maxGap=0
     rendered=maxSim=maxDraw=maxLate=0
     start=performance.now()
@@ -72,12 +74,15 @@ export function installRideLog(button,copy,status,read,details){
   }
   function sample(now){
     const ms=Math.round(now-(sampleAt||start))
-    const row=rows[count++%capacity]=[Math.round((now-start)/1000),frames,Math.round(worst),long,...read(),
+    const {state,details}=read()
+    const row=rows[count++%capacity]=[Math.round((now-start)/1000),frames,Math.round(worst),long,...state,
       rendered,Math.round(maxSim),Math.round(maxDraw),Math.round(maxLate),
-      ms,Math.round(maxGap),Math.round(maxHud),probe.checks,probe.checks?probe.busy:null,...details()]
+      ms,Math.round(maxGap),Math.round(maxHud),probe.checks,probe.checks?probe.busy:null,...details,
+      intervals,Math.round(driveMs),longGaps]
     // Keep a single rough interval even if it rolls out of the ring.
-    const score=ms>=1500&&rendered&&row[4]==='drive'?ms/rendered:0
+    const score=driveMs>=1500&&intervals?driveMs/intervals:0
     if(score>slowScore){slowScore=score;slow=row}
+    intervals=driveMs=longGaps=0
     probe.checks=probe.busy=maxHud=maxGap=0
     rendered=maxSim=maxDraw=maxLate=0
     frames=worst=long=0
@@ -88,9 +93,9 @@ export function installRideLog(button,copy,status,read,details){
     const now=performance.now()
     sample(now)
     const recent=Array.from({length:Math.min(count,capacity)},(_,i)=>rows[(Math.max(0,count-capacity)+i)%capacity])
-    const log='Highway ride log v5\n'+JSON.stringify({
+    const log='Highway ride log v6\n'+JSON.stringify({
       seconds:Math.round((now-start)/1000),samples:count,longFrames50ms:totalLong,peakFrameMs:Math.round(peak),
-      columns:'s,frames,maxMs,long50,phase,area,x,z,water%,kmh,ping,geometries,textures,blocks,draws,contextLost,jsHeapMiB,level,target,width,height,cityCold,cityWarm,cityEvicted,riderPrep,triangles,ceiling,reserve,gpuMs,rendered,simMaxMs,submitMaxMs,callbackLateMaxMs,windowMs,drawGapMaxMs,hudMaxMs,queueChecks,queueBusy,yaw,view,peers,nearestM',
+      columns:'s,frames,maxMs,long50,phase,area,x,z,water%,kmh,ping,geometries,textures,blocks,draws,contextLost,jsHeapMiB,level,target,width,height,cityCold,cityWarm,cityEvicted,riderPrep,triangles,ceiling,reserve,gpuMs,rendered,simMaxMs,submitMaxMs,callbackLateMaxMs,windowMs,drawGapMaxMs,hudMaxMs,queueChecks,queueBusy,yaw,view,peers,nearestM,profile,samples,climb,passResident,passBuilt,drawIntervals,driveMs,drawLong50',
       earlySlow:slow&&!recent.includes(slow)?slow:undefined,recent
     })
     copying=true
@@ -111,7 +116,13 @@ export function installRideLog(button,copy,status,read,details){
       if(active&&!copying){
         maxSim=Math.max(maxSim,sim)
         if(draw!==undefined){
-          if(renderAt)maxGap=Math.max(maxGap,now-renderAt)
+          if(renderAt){
+            const gap=now-renderAt
+            maxGap=Math.max(maxGap,gap)
+            intervals++
+            driveMs+=gap
+            if(gap>=50)longGaps++
+          }
           renderAt=now
           rendered++
           maxDraw=Math.max(maxDraw,draw)

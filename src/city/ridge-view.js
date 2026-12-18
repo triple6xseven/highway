@@ -115,6 +115,7 @@ export function makeRidge(scene,u,facade){
     draw(camera,downhill,crest-p.climb,anchor)
     return true
   }
+  render.trim=()=>draw?.trim()
   render.release=()=>draw?.release()
   return render
 }
