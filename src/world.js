@@ -289,7 +289,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     if(!preparing){
       shell=cityShell(u)
       if(deadline&&parallel)lens.warm(shell.scene,camera).catch(()=>{})
-      preparing=makeCityView(u,lens,camera,cabin,overlay,visibility,islands.scene,rain,shell,rim)
+      preparing=makeCityView(u,lens,camera,cabin,overlay,visibility,islands.scene,rain,shell,rim,renderer.getContext())
     }
     do{
       const stage=preparing.next()

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Scene,InstancedBufferAttribute,MeshBasicMaterial} from 'three'
+import {tileBuffers} from '../src/city/tile-buffers.js'
+import {BufferAttribute,BufferGeometry,Scene,InstancedBufferAttribute,MeshBasicMaterial} from 'three'
 import {ChangedRows} from '../src/city/instance-rows.js'
 import {surfaceTiles} from '../src/city/surface-tiles.js'
 
@@ -45,4 +46,44 @@ test('Stationary streets have no repeated matrix uploads and a seam crossing ref
     assert.equal(a[16*i+15],1)
   }
   assert.deepEqual(draw(-1079),second)
+})
+
+test('A reused street slot preserves the new draw range and can restore from CPU data',()=>{
+  let next=0,deleted=0
+  const gl={createBuffer:()=>++next,deleteBuffer:()=>deleted++,bindBuffer(){},bufferData(){},bufferSubData(){}}
+  const stream={reused:0,refills:0,spareBytes:0,liveBytes:0}
+  const slots=tileBuffers(gl,stream)
+  function tile(n){
+    const geometry=new BufferGeometry()
+    geometry.setAttribute('position',new BufferAttribute(new Float32Array(n*12),3))
+    geometry.setAttribute('tint',new BufferAttribute(new Uint8Array(n*16),4))
+    geometry.setIndex(new BufferAttribute(new Uint16Array(n*6),1))
+    geometry.setDrawRange(6,n*6-6)
+    return {geometry,userData:{seen:1,warm:true}}
+  }
+  const a=tile(450),b=tile(416),source=b.geometry
+  slots.enter(a)
+  slots.leave(a)
+  slots.enter(b)
+  assert.equal(next,2)
+  assert.equal(stream.refills,1)
+  assert.equal(b.geometry.index,source.index)
+  assert.deepEqual(b.geometry.drawRange,source.drawRange)
+  assert.equal(b.geometry.attributes.position.count,416*4)
+  const rest=Array.from({length:10},()=>tile(850))
+  rest.forEach(slots.enter)
+  rest.forEach(slots.leave)
+  assert.ok(stream.spareBytes<=192*1024&&deleted>0)
+  slots.restore([a,b,...rest])
+  assert.equal(b.geometry,source)
+  assert.equal(b.userData.seen,0)
+  assert.equal(stream.liveBytes+stream.spareBytes,0)
+  gl.createBuffer=()=>null
+  b.userData.seen=1
+  slots.enter(b)
+  slots.leave(b)
+  slots.restore([b])
+  assert.equal(b.geometry,source)
+  assert.ok(b.geometry.index)
+  assert.equal(b.userData.seen,0)
 })

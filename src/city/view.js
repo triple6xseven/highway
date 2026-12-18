@@ -45,7 +45,7 @@ export function cityShell(u){
   const facade=facadeMaterial(u)
   return {scene,sky,ground,markers,facade}
 }
-export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell,rim){
+export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell,rim,gl){
   const {scene,sky,ground,markers,facade}=shell
   // The city root is fixed at identity. Skip off-screen subtrees, including
   // parked vehicle variants. Newly visible roots update before submission.
@@ -59,7 +59,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   const keep=yield* makeKeep(scene,u,brush)
   yield
   const inner=facadeMaterial(u,true)
-  const blocks=yield* makeBlocks(scene,u,brush,facade,inner)
+  const blocks=yield* makeBlocks(scene,u,brush,facade,inner,gl)
   yield
   const palms=yield* makePalms(scene,u,islands.getObjectByName('Palm').geometry,brush)
   yield
@@ -351,7 +351,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     beacon(g)
     arena(g,camera,frustum,reduced)
     if(town.visible){
-      blocks(p,eco,frustum,camera.position,busy)
+      blocks(p,eco,frustum,camera.position,busy,dt,reset)
       keep(g,frustum,eco,reduced)
       palms(g,frustum,eco,reduced)
       props(g,camera,frustum,eco,reduced)

@@ -1,6 +1,7 @@
 import {paintTrail,trailAt} from './trails.js'
 import {ChangedRows} from './instance-rows.js'
 import {indexWindow,drawWindow} from '../draw-window.js'
+import {tileBuffers} from './tile-buffers.js'
 import {gateTile} from './climbs.js'
 import {paintMouth,passSigns} from './ridge-art.js'
 import {reflection} from '../illumination.js'
@@ -457,7 +458,7 @@ export class TileWriter extends Geometry {
     return g
   }
 }
-export function* makeBlocks(scene,u,brush,mat,inner){
+export function* makeBlocks(scene,u,brush,mat,inner,gl){
   const horizon=distantCity(scene,u)
   const light=lights(scene,u)
   yield
@@ -524,26 +525,49 @@ export function* makeBlocks(scene,u,brush,mat,inner){
   // only distant, cold blocks. Preserve the shared index and CPU attributes
   // so a returning driver gets exactly the same mesh without another bake.
   u.cityResident={value:0}
-  const stream=u.cityStream={cold:0,prepared:0,hits:0,evicted:0}
-  const look=new T.Box3(),shift=new T.Vector3()
-  let sweep=0,frame=0,resident=0,pending=null,nextWarm=0
-  const warmDistance=196
-  return (p,eco,frustum,eye,busy)=>{
+  const stream=u.cityStream={cold:0,prepared:0,hits:0,evicted:0,reused:0,refills:0,spareBytes:0,liveBytes:0}
+  const buffers=tileBuffers(gl,stream)
+  const future=new T.Frustum(),nextEye=new T.Vector3()
+  const resident=new Set()
+  let frame=0,nextWarm=0,turn=0,prevX=0,prevZ=0
+  gl.canvas.addEventListener('webglcontextrestored',()=>{
+    buffers.restore(list)
+    resident.clear()
+    u.cityResident.value=0
+    turn=prevX=prevZ=0
+  })
+  // Rotate a second frustum about the eye. A slide can point the camera
+  // across a junction well before the velocity follows it. A sudden view
+  // switch should not be extrapolated as a turn.
+  function predict(frustum,eye,p,speed,dt,reset,lead){
+    const dir=frustum.planes[5].normal
+    const cross=prevX*dir.z-prevZ*dir.x
+    if(reset||!dt||Math.abs(cross)>.35||prevX*dir.x+prevZ*dir.z<.5)turn=0
+    else turn=T.MathUtils.damp(turn,cross/dt,16,dt)
+    prevX=dir.x
+    prevZ=dir.z
+    if(!lead)return
+    const spin=Math.abs(turn)>.115?turn:0
+    const ahead=Math.min(1.25,145/speed,.55/(Math.abs(spin)+.001))
+    const cs=Math.cos(spin*ahead),sn=Math.sin(spin*ahead)
+    nextEye.set(eye.x+p.mx*ahead,eye.y,eye.z+p.mz*ahead)
+    for(let i=0;i<6;i++){
+      const plane=frustum.planes[i],n=plane.normal,out=future.planes[i]
+      out.normal.set(cs*n.x-sn*n.z,n.y,sn*n.x+cs*n.z)
+      out.constant=plane.distanceToPoint(eye)-out.normal.dot(nextEye)
+    }
+  }
+  return (p,eco,frustum,eye,busy,dt,reset)=>{
     frame++
     horizon(eye,frustum)
     glow.visible=!eco
     for(const mesh of visible)mesh.visible=false
     visible.length=0
-    if(pending){
-      pending.geometry.drawRange.count=pending.userData.fullCount
-      pending.visible=false
-      pending=null
-    }
     const now=performance.now(),speed=Math.hypot(p.mx,p.mz)
-    const lead=!busy&&speed>12&&now>=nextWarm?Math.min(warmDistance,speed*2.15):0
-    if(lead)shift.set(-p.mx*lead/speed,0,-p.mz*lead/speed)
+    const lead=!busy&&speed>12&&now>=nextWarm
+    predict(frustum,eye,p,speed,dt,reset,lead)
     let candidate=null,best=Infinity,cold=false
-    for(const i of nearby(p,u.reach.value+margin+(speed>12?warmDistance:0))){
+    for(const i of nearby(p,u.reach.value+margin+(speed>12?145:0))){
       const c=chunks[i],mesh=list[i]
       const sphere=mesh.geometry.boundingSphere
       const data=mesh.userData
@@ -571,54 +595,60 @@ export function* makeBlocks(scene,u,brush,mat,inner){
         // Three sorts by material before distance. Keep near, opaque
         // streets ahead of the surrounding tiles that use discard.
         mesh.renderOrder=mesh.material===inner?0:1
-        if(!data.seen){resident++;stream.cold++;cold=true}
+        if(!data.seen){
+          buffers.enter(mesh)
+          resident.add(mesh)
+          stream.cold++
+          cold=true
+        }
         if(data.warm){stream.hits++;data.warm=false}
         data.seen=frame
         visible.push(mesh)
       }else if(lead&&!cold&&!data.seen&&d2<best){
-        const ahead=(x+shift.x)**2+(z+shift.z)**2
-        if(ahead<d2&&ahead<data.limit&&frustum.intersectsBox(look.copy(data.bounds).translate(shift))){
-          candidate=mesh
-          best=d2
-        }
+        if(!future.intersectsBox(data.bounds)||data.bounds.distanceToPoint(nextEye)>=u.reach.value)continue
+        if(!drawWindow(mesh.geometry,data.window,mesh.position,future,nextEye,u.reach.value))continue
+        candidate=mesh
+        best=d2
       }
     }
-    // Three uploads vertex attributes during projection. Submit one empty
-    // range in a slack frame, restoring its exact shared-index range above.
-    if(candidate&&!cold&&resident<Math.max(48,visible.length+20)){
-      pending=candidate
-      const data=pending.userData
-      data.fullCount=data.window.count
-      pending.geometry.drawRange.count=0
-      pending.visible=true
-      data.seen=frame
-      data.warm=true
-      resident++
+    const limit=Math.max(48,visible.length+20)
+    // Prepare at most one block between visible uploads and avoid
+    // competing with a remote driver's body or wheels.
+    const prepare=!!candidate&&!cold
+    // Reclaim at most one location per frame. Keep the driver's immediate
+    // surroundings through a spin and prefer an older tile behind the car.
+    const excess=resident.size-limit
+    if(excess>12||!busy&&!cold&&(excess>0||excess===0&&prepare)){
+      let stale=null,score=0
+      const bias=170/Math.max(2,speed)
+      for(const m of resident){
+        const age=frame-m.userData.seen
+        if(age<48)continue
+        const c=m.geometry.boundingSphere.center
+        const x=wrap(c.x-p.x),z=wrap(c.z-p.z)
+        const d2=x*x+z*z
+        if(d2<(u.reach.value+55)**2)continue
+        if(lead&&m.userData.warm&&future.intersectsBox(m.userData.bounds)&&
+          m.userData.bounds.distanceToPoint(nextEye)<u.reach.value)continue
+        const rank=d2-bias*(x*p.mx+z*p.mz)
+        if(rank>score){stale=m;score=rank}
+      }
+      if(stale){
+        buffers.leave(stale)
+        stale.userData.seen=0
+        stale.userData.warm=false
+        resident.delete(stale)
+        stream.evicted++
+      }
+    }
+    if(prepare&&resident.size<limit){
+      buffers.enter(candidate)
+      candidate.userData.seen=frame
+      candidate.userData.warm=true
+      resident.add(candidate)
       stream.prepared++
       nextWarm=now+34
     }
-    // Reserve one slot for the next predicted crossing at capacity.
-    const limit=Math.max(48,visible.length+20)-(candidate&&!cold&&!pending?1:0)
-    if((cold||pending||busy)&&resident<=limit+12){
-      u.cityResident.value=resident
-      return
-    }
-    for(let n=0;resident>limit&&n<12;n++){
-      const i=sweep++%list.length,m=list[i],data=m.userData
-      if(!data.seen||frame-data.seen<100)continue
-      const tile=chunks[i]
-      const x=wrap(tile.x-p.x),z=wrap(tile.z-p.z)
-      if(x*x+z*z<(u.reach.value+110)**2)continue
-      const g=m.geometry,index=g.index
-      g.setIndex(null)
-      g.dispose()
-      g.setIndex(index)
-      data.seen=0
-      data.warm=false
-      stream.evicted++
-      resident--
-      break
-    }
-    u.cityResident.value=resident
+    u.cityResident.value=resident.size
   }
 }

@@ -65,10 +65,11 @@ export function makeRidge(scene,u,facade,inner){
   const anchor={},q={}
   let draw,gate,writer,framesAway=0
   function section(s,t){
-    const path=roadData(gate),m=writer??=new TileWriter()
-    if(t===downhill.length)paintMouth(m,gate,true)
-    deck(m,gate,crest-t,s?crest-s:end)
-    const deckMesh=new T.Mesh(m.finish(),facade)
+    const path=roadData(gate)
+    writer??=new TileWriter()
+    if(t===downhill.length)paintMouth(writer,gate,true)
+    deck(writer,gate,crest-t,s?crest-s:end)
+    const deckMesh=new T.Mesh(writer.finish(),facade)
     const sign=gate.dir
     deckMesh.scale.set(sign,1,sign)
     deckMesh.position.set(-path.X*sign,-path.Y,-path.Z*sign)
