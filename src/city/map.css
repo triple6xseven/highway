@@ -48,7 +48,16 @@
 #cityMap #travelSpot{flex:1.35}
 #cityMap #bookTabs{margin-top:12px;gap:5px}
 #cityMap #bookTabs button{flex:1;padding:0 3px}
-#cityMap .bookTitle{display:flex;justify-content:space-between;align-items:center;margin-top:16px}
+#cityMap .bookTitle{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:12px}
+#cityMap #bookFilters{display:grid;grid-template-columns:repeat(3,1fr);margin:8px 0;gap:5px}
+#cityMap #bookFilters button{font-size:13px;height:36px;padding:0 3px}
+#cityMap .bookTitle small{text-align:right}
+#bookRows .recordHandling small{display:block;color:#a6e2fc;font-size:10px;text-align:right;margin-top:3px}
+#bookRows li:first-child :is(em,b){color:#ffdc93}
+#bookRows li.isMe{background:#80fbe911;border-radius:6px}
+#cityMap #bookRows .recordHandling{text-align:right;margin:0 0 0 auto}
+#cityMap #bookRows small{margin:2px 0 0;letter-spacing:.025em;line-height:1.15}
+#bookRows .recordCar{overflow:hidden;text-overflow:ellipsis}
 #cityMap .bookTitle small{margin:0;color:#ffdd9c;font-size:10px}
 #cityMap #personalFlight{color:var(--mint);font-weight:700}
 #cityMap #cityBook p{font-size:13px}
@@ -161,7 +170,7 @@
 #bookRows .recordCar,#cityResult .recordCar{display:block;text-transform:none;color:#a6e2fc;font-size:11px;font-weight:600;letter-spacing:.035em;margin-top:3px}
 #cityResult .recordCar{display:inline;margin-left:6px;font-size:10px}
 #bookRows .recordHandling{color:#d8baff;font-size:10px;white-space:nowrap;margin-left:auto}
-#bookRows .recordHandling+b{margin-left:3px}
+#bookRows .recordHandling+b{margin-left:4px;min-width:6.25em;text-align:right}
 #cityRadar{
   position:absolute;left:50%;top:calc(var(--t) + 8px);transform:translateX(-50%);
   width:min(38vw,320px);height:27px;border-top:1px solid #aebffd99;pointer-events:none;z-index:2;

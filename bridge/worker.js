@@ -1,6 +1,6 @@
 import {DurableObject} from 'cloudflare:workers'
 import {visit,prune} from './visits.js'
-import {boardKey,records,recordsRoute} from './leaderboard.js'
+import {boardKey,records,recordsRoute,importBoards} from './leaderboard.js'
 
 // Each lobby is an independent, hibernating directory. The scope is opaque.
 // There is no account database, stored room list or packet history.
@@ -24,7 +24,7 @@ export default {
     const url=new URL(request.url)
     const {pathname}=url
     if(pathname.startsWith('/records-v1/'))return recordsRoute(request,env.LOBBY,url)
-    if(request.method==='GET'&&pathname==='/health')return Response.json({service:'highway-link',version:1,visits:1,vehicleRecords:true,descentBoards:1,ascentBoards:1},{headers:{'Cache-Control':'no-store'}})
+    if(request.method==='GET'&&pathname==='/health')return Response.json({service:'highway-link',version:1,visits:1,vehicleRecords:true,descentBoards:1,ascentBoards:1,overallBoards:1},{headers:{'Cache-Control':'no-store'}})
     if(request.method!=='GET'||request.headers.get('Origin')!==site||request.headers.get('Upgrade')?.toLowerCase()!=='websocket')return denied()
     const match=/^\/v1\/([0-9a-f]{32})\/([a-z0-9]{1,37})$/.exec(pathname)
     if(!match||!role(match[2]))return denied()
@@ -50,10 +50,19 @@ export class Lobby extends DurableObject{
     const raw=JSON.stringify(['count',viewers.length+guests+this.sockets('room').length-1,1])
     for(const s of viewers)send(s,raw)
   }
-  fetch(request){
+  // A read-only RPC for the previous class objects. Never exposed as an HTTP route.
+  rankHistory(){return this.ctx.storage.get('rows')}
+  async fetch(request){
     const url=new URL(request.url)
     const board=boardKey(url)
-    if(board)return records(this.ctx.storage,request,board.kind)
+    if(board){
+      this.importReady??=importBoards(this.ctx.storage,this.env.LOBBY,board)
+        .catch(error=>{this.importReady=null;throw error})
+      try{await this.importReady}catch{
+        return new Response('Standings temporarily unavailable',{status:503})
+      }
+      return records(this.ctx.storage,request,board.kind,board)
+    }
     const id=url.pathname.split('/').pop(),kind=role(id)
     if(!kind)return denied()
     const pair=new WebSocketPair(),client=pair[0],socket=pair[1]

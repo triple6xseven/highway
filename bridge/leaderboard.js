@@ -16,14 +16,82 @@ export function boardKey(url){
     if(day!==String(today())&&day!==String(today()-1))return null
   }else if(!boardIds.includes(kind)||(day!==undefined&&(!Object.hasOwn(eventById,day)||eventById[day].card!==kind)))return null
   if(url.pathname!==['','records-v1',kind,weather,physics,...(day===undefined?[]:[day])].join('/'))return null
-  return {kind,key:url.pathname}
+  const suffix=day===undefined?'':'/'+day
+  return {kind,key:url.pathname,weather,physics,suffix,group:'/overall-v1/'+kind+suffix}
 }
 
-const kindPhysics=request=>new URL(request.url).pathname.split('/')[4]
+const lowerWins=kind=>['daily','pulse','slalom'].includes(kind)
+const slot=(weather,physics)=>weather+'/'+physics
+const empty=kind=>isMountainBoard(kind)?emptyTable():[]
 
-export async function records(storage,request,kind){
-  const mountain=isMountainBoard(kind)
-  if(request.method==='GET')return reply({rows:await storage.get('rows')??(mountain?emptyTable():[])})
+// Preserve the class boards (including old clients). A single object owns all
+// ten classes for one course, checkpoint or UTC daily, so the two writes commit
+// together. Raw records never choose a group or supply their own conditions.
+function overall(kind,old,rows,weather,division){
+  const merge=(a,b,key,low)=>{
+    const seen=new Map()
+    const delta=low?(x,y)=>x[key]-y[key]:(x,y)=>y[key]-x[key]
+    for(const entry of a)seen.set(identity(entry.name),entry)
+    for(const entry of b){
+      const name=identity(entry.name),prior=seen.get(name)
+      const tie=prior&&entry[key]===prior[key]
+      const enrich=tie&&prior.weather===weather&&prior.division===division&&
+        (!prior.car&&entry.car||!prior.handling&&entry.handling)
+      if(!prior||delta(entry,prior)<0||enrich)seen.set(name,{...entry,weather,division})
+    }
+    const next=Array.from(seen.values()).sort(delta).slice(0,50)
+    return next.length===a.length&&next.every((v,i)=>v===a[i])?a:next
+  }
+  if(!isMountainBoard(kind))return merge(old,rows,'value',lowerWins(kind))
+  // Time and drift are independently ranked. The fastest run may set no drift.
+  const time=merge(old.time,rows.time,'time',true)
+  const drift=merge(old.drift,rows.drift,'drift',false)
+  return time===old.time&&drift===old.drift?old:{time,drift}
+}
+
+// Read the old paths once. Do all RPC outside the transaction, then publish
+// every class and the new index atomically. Partial imports fail closed.
+export async function importBoards(storage,namespace,{kind,suffix}){
+  if(await storage.get('overall')!==undefined)return
+  const sets=await Promise.all(forecasts.flatMap(weather=>['standard','adrenaline'].map(async physics=>{
+    const key=slot(weather,physics)
+    const source=namespace.getByName('/records-v1/'+kind+'/'+key+suffix)
+    return {key,weather,physics,rows:await source.rankHistory()}
+  })))
+  const data={overall:empty(kind)}
+  for(const {key,weather,physics,rows} of sets)if(rows){
+    data[key]=rows
+    data.overall=overall(kind,data.overall,rows,weather,physics)
+  }
+  await storage.transaction(async tx=>{
+    if(await tx.get('overall')===undefined)await tx.put(data)
+  })
+}
+
+export async function records(storage,request,kind,board){
+  const url=new URL(request.url)
+  const key=board?slot(board.weather,board.physics):'rows'
+  const division=board?.physics??url.pathname.split('/')[4]
+  const combined=board&&url.searchParams.get('scope')==='all'
+  if(request.method==='GET'){
+    if(!combined)return reply({rows:await storage.get(key)??empty(kind)})
+    const data=await storage.get([key,'overall'])
+    return reply({rows:data.get(key)??empty(kind),overall:data.get('overall')})
+  }
+  async function save(change){
+    const body=await storage.transaction(async tx=>{
+      const current=await tx.get(key)??empty(kind)
+      const rows=change(current)
+      const changed=rows!==current
+      if(changed)await tx.put(key,rows)
+      if(!board||!combined&&!changed)return {rows}
+      const all=await tx.get('overall')
+      const next=changed?overall(kind,all,rows,board.weather,division):all
+      if(next!==all)await tx.put('overall',next)
+      return combined?{rows,overall:next}:{rows}
+    })
+    return reply(body)
+  }
   let score
   try{
     const reader=request.body?.getReader()
@@ -39,28 +107,21 @@ export async function records(storage,request,kind){
     }
     score=JSON.parse(raw+decoder.decode())
   }catch{return reply({error:'Invalid body'},400)}
-  if(mountain){
-    const run=validFinish(score,kindPhysics(request))
+  if(isMountainBoard(kind)){
+    const run=validFinish(score,division)
     if(!run)return reply({error:'Invalid pass record'},400)
-    const rows=await storage.transaction(async tx=>{
-      const current=await tx.get('rows')??emptyTable()
-      const next=recordFinish(current,run)
-      if(next!==current)await tx.put('rows',next)
-      return next
-    })
-    return reply({rows})
+    return save(current=>recordFinish(current,run))
   }
   const {name,value,handling,car}=score??{}
   const nick=typeof name==='string'&&name.length<=32?name.normalize('NFC').replace(/[\p{Cc}\p{Cf}]/gu,'').trim():''
   const valid=kind==='daily'?Number.isSafeInteger(value)&&value>500&&value<=55000:validScore(kind,value)
   if(!nick||Array.from(nick).length>14||!valid)return reply({error:'Invalid record'},400)
-  const faster=['daily','pulse','slalom'].includes(kind)
+  const faster=lowerWins(kind)
   const compare=(a,b)=>faster?a.value-b.value:b.value-a.value
-  const rows=await storage.transaction(async tx=>{
-    const current=await tx.get('rows')??[]
+  return save(current=>{
     const existing=current.find(row=>identity(row.name)===identity(nick))
     const entry={name:nick,value}
-    const modes=kindPhysics(request)==='adrenaline'?['adrenaline']:['sport','pro']
+    const modes=division==='adrenaline'?['adrenaline']:['sport','pro']
     if(modes.includes(handling))entry.handling=handling
     if(validCar(car))entry.car=car
     if(existing){
@@ -75,11 +136,8 @@ export async function records(storage,request,kind){
       }
     }
     if(!existing&&current.length>=50&&compare(entry,current.at(-1))>=0)return current
-    const next=current.filter(row=>row!==existing).concat(entry).sort(compare).slice(0,50)
-    await tx.put('rows',next)
-    return next
+    return current.filter(row=>row!==existing).concat(entry).sort(compare).slice(0,50)
   })
-  return reply({rows})
 }
 
 export function recordsRoute(request,namespace,url){
@@ -91,5 +149,5 @@ export function recordsRoute(request,namespace,url){
   }})
   if(request.method!=='GET'&&(request.method!=='POST'||request.headers.get('Origin')!==origin))
     return reply({error:'Method or origin denied'},403)
-  return namespace.getByName(board.key).fetch(request)
+  return namespace.getByName(board.group).fetch(request)
 }

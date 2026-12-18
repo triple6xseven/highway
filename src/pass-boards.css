@@ -62,7 +62,9 @@
 #descentBoard .passSides{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #descentBoard .passSides button{letter-spacing:.04em}
 #descentBoard .passSides button[aria-pressed=true]{color:#ffb4d7;border-color:#ff8dc5b5;background:linear-gradient(105deg,#ff81c627,#ff94b00d)}
-#descentBoard #descentScope{margin-left:auto;color:#ffabd3}
+#descentBoard #descentScope{margin-left:auto;color:#ffabd3;min-width:0;background:#211531;height:38px;border:1px solid #e29ece66;border-radius:10px;padding:0 6px;font:700 14px 'Space Grotesk',sans-serif;touch-action:manipulation}
+#descentBoard .boardTabs{flex:none}
+#descentBoard li small{white-space:normal}
 #personalSplits span{color:#baabce;font-size:12px}
 #personalSplits b{display:block;color:#ffb4d7;font-size:18px}
 #personalSplits span+span b{color:#ffdc93}

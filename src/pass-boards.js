@@ -41,7 +41,9 @@ export function passBoards(saved,game,park,announce){
     </div>
     <div class="boardTabs">
       <button data-sort="time">Fastest</button><button data-sort="drift">Drift</button>
-      <button id="descentScope" aria-label="Toggle Global and Local standings"></button>
+      <select id="descentScope" aria-label="Mountain standings filter">
+        <option value="all">Global</option><option value="class">My class</option><option value="local">Local</option>
+      </select>
     </div>
     <div id="personalSplits"><span>Your best <b></b></span><span>World best <b></b></span></div>
     <ol aria-label="Mountain standings"></ol>
@@ -49,7 +51,8 @@ export function passBoards(saved,game,park,announce){
   document.body.append(panel)
   const list=panel.querySelector('ol'),note=panel.querySelector('footer')
   const splits=get('personalSplits').querySelectorAll('b')
-  let run,owner,active,detail,key='time',online=false,prior='',lastDeci=-1
+  const scope=get('descentScope')
+  let run,owner,active,detail,key='time',prior='',lastDeci=-1
   let lastScore=-1,lastPersonal=-1,lastWorld=-1,lastTime=-1,worldTime=-1
   const cache=new Map()
   const nickname=()=>String(saved.nick||get('nick').value||'Driver').trim()||'Driver'
@@ -68,9 +71,8 @@ export function passBoards(saved,game,park,announce){
     return b
   }
   function refresh(index,direction=1){
-    const g=game()
     for(const b of cache.values()){
-      if(b.index!==index||b.direction!==direction||b.forecast!==passForecast(g)||b.division!==passDivision(g))continue
+      if(b.index!==index||b.direction!==direction)continue
       b.stamp=-Infinity
       if(b!==detail&&(b!==active||chip.hidden))continue
       if(b.loading)b.changed=true
@@ -85,7 +87,7 @@ export function passBoards(saved,game,park,announce){
     b.stamp=performance.now()
     try{
       if(!navigator.onLine)throw Error('Offline')
-      const r=await fetch(endpoint+'/'+b.id,{
+      const r=await fetch(endpoint+'/'+b.id+'?scope=all',{
         ...(entry&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(entry)}),
         signal:AbortSignal.timeout(6000)
       })
@@ -93,7 +95,10 @@ export function passBoards(saved,game,park,announce){
       const data=await r.json()
       if(!Array.isArray(data?.rows?.time)||!Array.isArray(data?.rows?.drift))throw Error('Invalid board')
       if(seq===b.seq){
-        b.world=readTable(data.rows,b.division)
+        b.filtered=readTable(data.rows,b.division)
+        b.world=Array.isArray(data.overall?.time)&&Array.isArray(data.overall?.drift)?
+          readTable(data.overall,'all'):null
+        if(!b.world)b.offline=true
         if(entry){
           b.failed=false
           announce?.(pilot,b.index,b.direction)
@@ -138,19 +143,19 @@ export function passBoards(saved,game,park,announce){
     return b.mine
   }
   function draw(){
-    const b=detail,scope=get('descentScope')
-    const table=online?b.world:b.local
+    const b=detail,online=scope.value!=='local',all=scope.value==='all'
+    const table=all?b.world:online?b.filtered:b.local
     const rows=table?.[key]??[]
     text(get('descentTitle'),passes[b.index][0])
-    text(get('descentRules'),(b.forecast==='mix'?'Custom':weatherName(b.forecast))+' · '+b.division)
+    text(get('descentRules'),all?'All weather · All handling':weatherName(b.forecast)+' · '+(b.division==='adrenaline'?'Adrenaline':'Sport + Pro'))
     for(const el of panel.querySelectorAll('[data-dir]'))el.setAttribute('aria-pressed',String(+el.dataset.dir===b.direction))
     for(const el of panel.querySelectorAll('[data-sort]'))el.setAttribute('aria-pressed',String(el.dataset.sort===key))
-    text(scope,online?'Global ▾':'Local ▾')
     const val=table=>best(table,key)?scores(key,best(table,key)):'—'
-    text(splits[0],personal(b)[key]?scores(key,personal(b)[key]):'—')
+    const own=identity(nickname())
+    const mine=online?rows.find(row=>identity(row.name)===own)?.[key]:personal(b)[key]
+    text(splits[0],mine?scores(key,mine):'—')
     text(splits[1],b.loading&&!b.world?'…':val(b.world))
     list.replaceChildren()
-    const own=identity(nickname())
     for(let i=0;i<rows.length;i++){
       const row=rows[i],item=document.createElement('li')
       item.innerHTML='<i></i><div><b></b><small></small></div><strong></strong>'
@@ -158,7 +163,7 @@ export function passBoards(saved,game,park,announce){
       const [rank,person,metric]=item.children
       text(rank,String(i+1).padStart(2,'0'))
       text(person.firstChild,row.name)
-      text(person.lastChild,row.car+' · '+row.handling)
+      text(person.lastChild,row.car+' · '+row.handling+(row.weather?' · '+weatherName(row.weather):''))
       text(metric,scores(key,row[key]))
       list.append(item)
     }
@@ -178,7 +183,7 @@ export function passBoards(saved,game,park,announce){
     park()
     detail=book(index,game(),index===run?.index?run.direction:1)
     list.scrollTop=0
-    online=navigator.onLine
+    scope.value=navigator.onLine?'all':'local'
     fetchBoard(detail,null,true)
     draw()
     panel.showModal()
@@ -201,7 +206,7 @@ export function passBoards(saved,game,park,announce){
   }
   get('leaveDescent').onclick=()=>panel.close()
   panel.onclose=()=>{park();detail=null}
-  get('descentScope').onclick=()=>{online=!online;if(online)fetchBoard(detail,null,true);draw()}
+  scope.onchange=()=>{if(scope.value!=='local')fetchBoard(detail);draw();list.scrollTop=0}
   for(const el of panel.querySelectorAll('[data-sort]'))el.onclick=()=>{
     key=el.dataset.sort
     draw()

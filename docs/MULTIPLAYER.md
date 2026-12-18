@@ -215,6 +215,8 @@ The host sends the weather preset in the same revision as the map and handling r
 
 City protocol a16 adds shared weather edits. Anyone in the active ride may request four integer percentages, or an empty list for Cycle. The host checks membership, message revision, rate and limits, then stamps the change with the shared traffic clock, seed and starting values. The last revision is included in new admissions. Active hosts repeat the compact update every 4.5 seconds to repair missed packets. Poses do not carry the full mix. Stale weather changes and challenge packets from other weather revisions are ignored. Weather edits never move a car. Unconnected sessions send no weather traffic.
 
+**Global** pools the current city's ranked handling and weather classes per challenge. The server keeps the fastest or highest score per nickname and shows the original setup. **My class** uses the current forecast and either Standard (Sport or Pro) or Adrenaline. The separate Local view stays on the device. A city finish can briefly display the public standings when the response arrives before the result closes. No public name or score is inserted by the browser.
+
 After a successful Global mountain finish the sender can notify its current room with a pass number and direction. Ascents and descents use separate boards. Peers invalidate the matching cache and refresh from the Worker only if the pass is visible. No leaderboard polling runs during driving. The host checks membership, pass bounds, direction and a per-source rate limit. No peer can submit a score or specify a URL through this message.
 
 ### Street duels

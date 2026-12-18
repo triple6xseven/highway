@@ -23,7 +23,9 @@ The key comes from the other half of the same group digest. Anyone with the grou
 
 ## Global city records
 
-The HTTPS route `/records-v1/{category}/{weather}/{physics}` uses separate named Lobby objects with transactional storage. Daily sprints append the UTC day. Each board keeps up to 50 entries and the best result per nickname. Only new attempts made in Global mode are submitted. Each valid attempt can include the handling preset and a model name from the vehicle registry. Historical rows without these fields stay readable. Scores are client reported and nicknames are unauthenticated.
+The HTTPS route `/records-v1/{category}/{weather}/{physics}` returns class standings in `rows`. Add `?scope=all` for the overall top 50 in `overall` in the same response. Both GET and POST support this option. It also works for the mountain routes. Daily sprints append the UTC day. Each board keeps up to 50 entries and the best result per nickname. Only new attempts made in Global mode are submitted. Each valid attempt can include the handling preset and a model name from the vehicle registry. Historical rows without these fields stay readable. Scores are client reported and nicknames are unauthenticated.
+
+One SQLite-backed Lobby object per category and optional spot, UTC day or pass owns the ten class tables and the overall ranking. A first read imports the previous objects once through a read-only RPC. The import commits only after every source answered. Previous objects remain intact as history. Both old and new clients write the class and overall index in one transaction. Replacing server code with a pre-import release would leave newer scores in the new objects, so fix forward or migrate those writes before rolling back. The overall index compares each nickname's best entry per metric. It has no preferred names.
 
 Run `npm run bridge` to build `.local/worker.mjs` with Rolldown before uploading it using the existing Workers API workflow. Keep `cloudflare:workers` external. The existing `LOBBY` binding and deployed migration stay in place. Verify the records route and the relay health endpoint before publishing the game client.
 

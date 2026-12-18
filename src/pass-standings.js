@@ -42,8 +42,15 @@ export function readTable(raw,division){
   for(const k of categories){
     if(!Array.isArray(raw?.[k]))continue
     for(const entry of raw[k].slice(0,50)){
-      const row=validFinish(entry,division)
-      if(row&&row[k])safe[k].push(row)
+      const source=division==='all'?entry?.division:division
+      if(!['standard','adrenaline'].includes(source))continue
+      const row=validFinish(entry,source)
+      if(!row||!row[k])continue
+      if(division==='all'){
+        if(!forecasts.includes(entry.weather))continue
+        row.weather=entry.weather
+      }
+      safe[k].push(row)
     }
   }
   return safe

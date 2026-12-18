@@ -5,7 +5,7 @@ import {downhillTable,uphillTable,passTable} from '../src/pass-standings.js'
 import {localBook} from '../src/city/records.js'
 import {visitKey} from '../src/link/visits.js'
 import {applyVisit,expire} from '../bridge/visits.js'
-import {boardKey,records,recordsRoute} from '../bridge/leaderboard.js'
+import {boardKey,records,recordsRoute,importBoards} from '../bridge/leaderboard.js'
 
 test('Recent Global visits are sealed per scope, replaceable, forgettable and bounded',async()=>{
   const keys=await visitKey({tag:'home'},'device'),other=await visitKey({tag:'other'},'device')
@@ -82,6 +82,39 @@ test('One downhill finish updates independent top time and drift tables on its o
   assert.equal(saved.time[0].car,'Vesper')
   assert.equal(saved.drift[0].car,'Riot')
   assert.equal(saved.drift[0].handling,'pro')
+})
+
+test('Global includes all conditions, keeps class records and imports each course only once',async()=>{
+  const base='https://test.invalid/records-v1/',key='descent1/mist/adrenaline/3'
+  const board=boardKey(new URL(base+key)),data=new Map()
+  const standard=boardKey(new URL(base+'descent1/cycle/standard/3'))
+  assert.equal(standard.group,board.group)
+  assert.notEqual(boardKey(new URL(base+'ascent1/cycle/standard/3')).group,board.group)
+  const db={
+    get:k=>Array.isArray(k)?new Map(k.map(x=>[x,data.get(x)])):data.get(k),
+    put:(k,v)=>typeof k==='string'?data.set(k,v):Object.entries(k).forEach(([a,b])=>data.set(a,b)),
+    transaction:fn=>fn(db)
+  }
+  let reads=0
+  const run={name:'Lee',time:92200,drift:480,car:'Kaido',handling:'sport'}
+  const source={getByName:id=>({rankHistory(){
+    reads++
+    if(id===standard.key)return {time:[run],drift:[run]}
+  }})}
+  await importBoards(db,source,board)
+  await importBoards(db,source,board)
+  assert.equal(reads,10)
+  const request=async (name,time,drift)=>records(db,new Request(base+key+'?scope=all',{method:'POST',
+    body:JSON.stringify({name,time,drift,handling:'adrenaline',car:'Riot',weather:'rain'})}),board.kind,board)
+  await request('LEE',88300,85)
+  const {rows,overall}=await (await request('Kai',83100,33)).json()
+  assert.deepEqual(rows.drift.map(o=>o.drift),[85,33])
+  assert.deepEqual(overall.time.map(o=>o.name),['Kai','LEE'])
+  assert.deepEqual(overall.drift.map(o=>o.name),['Lee','Kai'])
+  assert.equal(overall.time[1].weather,'mist')
+  assert.equal(overall.time[1].car,'Riot')
+  assert.equal(overall.drift[0].car,'Kaido')
+  assert.deepEqual(data.get('cycle/standard').time,[run])
 })
 
 test('Each lap has its own drift and clock, with no second payment on reversing or rewinding',()=>{
