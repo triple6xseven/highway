@@ -4,9 +4,11 @@ Settings → Drive holds the local driving style, steering input and advanced co
 
 Quick LAN Highway and city rides use personal handling. Custom rooms and official events may impose a shared setup. The pause menu displays who controls the choice and hides unsupported styles. Ghost sprints keep Classic. Ranked events lock the preset until the end of the run.
 
+The HUD stores an independent layout for each input mode and orientation. Rotation uses the settled safe area. If one orientation has no saved layout, custom positions carry across wherever there is space. Rotating during editing retains drafts for both orientations until Save or Cancel. Radio defaults to an open side of the glass, with an optional shared position per orientation. Quick chat is available from the speech bubble during a shared city drive. Empty radar strips hide automatically.
+
 ## Wheel
 
-In **Wheel** the cockpit reports the projected rim in CSS pixels. A pointer captures that ellipse at first contact. The input adapter unwraps successive polar angles, ignores rotation inside the hub and rebases immediately at either lock. An 85° arc gives full steering. Grip throttle is constant regardless of radius. Brake, E-brake and nitro have dedicated buttons. Disable grip throttle for separate pedals. Pointer loss, blur, camera changes and resizing clear the gesture.
+In **Wheel**, Slide captures anywhere on the projected rim. A steady grip gives full gas. Lateral displacement turns the rack. Pulling down progressively releases the throttle, crosses a neutral band and then applies the brake. Moving up reverses that sequence. Separate pedals override the signed demand. Rotate retains direct angular steering with inward coasting and a linear hub. Both grips release on pointer loss, blur, camera changes and resizing.
 
 One pointer controls the visible column directly. The front tyres continue to obey the selected car, speed sensitivity and countersteer settings. On release the wheel blends back to the physical rack over 180 ms. The two sides and Center apply to both dashboards. Narrow screens put the rim below the instruments. The four small analog dials show throttle, brake, slip and nitro. The explicit Wheel setting restores Thumb in chase view. A separate Thumb selection retains the pad in cockpit view.
 

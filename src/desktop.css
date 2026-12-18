@@ -138,7 +138,7 @@ html body #menu button#settings{color:#7fffea;aspect-ratio:1.28;width:clamp(54px
 #stations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:8px;max-height:140px;overflow:auto;scrollbar-width:thin}
 #stations button:not(.round){padding:0 3px;font-size:clamp(11px,3vw,14px)}
 #radioGesture{
-  position:absolute;z-index:2;left:50%;top:43%;transform:translate(-50%,-50%);
+  position:absolute;z-index:2;right:var(--r);top:calc(var(--t) + 165px);
   min-width:54px;height:34px;padding:0 9px;border-radius:20px;touch-action:none;
   letter-spacing:.12em;color:#e5c7ff;border:1px solid #d1a1ff50;background:#110d2769;font-size:14px;
 }

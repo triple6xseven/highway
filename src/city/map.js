@@ -460,7 +460,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     }
     if(goal)plot(radarMarks[3],p,goal.targetX??goal.x,goal.targetZ??goal.z,refresh)
     else if(!radarMarks[3].hidden)radarMarks[3].hidden=true
-    const hideRadar=!!(saved.hideCityRadar||g.lookBack)
+    const hideRadar=!!(saved.hideCityRadar||g.lookBack||radarMarks.every(mark=>mark.hidden))
     if(radar.hidden!==hideRadar)radar.hidden=hideRadar
     if(!refresh)return
     stamp=g.time

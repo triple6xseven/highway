@@ -7,6 +7,7 @@ import { MountainMatch,tandemProtocol,descentVersion } from './tandem.js'
 import { openCard, sameRide, openVersion, liveSnapshot, validSnapshot } from './open-ride.js'
 import { installSocialRide } from './social-ride.js'
 import './social-ride.css'
+import './quick-chat.css'
 import './open-ride.css'
 import { worldName,nextWorld } from './districts.js'
 import { Peer } from './peer.js'
@@ -204,11 +205,37 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   const chat=document.createElement('button')
   chat.id='quickChat'
   chat.hidden=true
-  chat.textContent='•••'
+  const bubble=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>'
+  chat.innerHTML=bubble('M5 4h14l2 2v10l-2 2h-7l-6 4v-4H5l-2-2V6z M8 11h.2 M12 11h.2 M16 11h.2')
+  chat.setAttribute('aria-expanded','false')
+  chat.setAttribute('aria-controls','quickPhrases')
   chat.setAttribute('aria-label','Quick chat')
   const chatPanel=document.createElement('div')
   chatPanel.id='quickPhrases'
   chatPanel.hidden=true
+  chatPanel.setAttribute('role','group')
+  chatPanel.setAttribute('aria-label','Quick chat')
+  const icons=[
+    'M12 2v5 M12 17v5 M2 12h5 M17 12h5 M12 4a8 8 0 1 1-.01 0 M10 12l2-2 2 2-2 2z',
+    'M12 3 3 21l9-5 9 5z M12 9v7',
+    'M12 3a9 9 0 1 0 .01 0 M9 9v6 M15 9v6',
+    'M4 13c-3-7 5-12 8-5 4-7 11-2 8 5l-8 7z',
+    'M4 5h16v12H9l-5 4z M8 9h8 M8 13h5'
+  ]
+  function closeChat(){
+    chatPanel.hidden=true
+    chat.setAttribute('aria-expanded','false')
+  }
+  document.addEventListener('pointerdown',e=>{
+    if(!chatPanel.hidden&&!chatPanel.contains(e.target)&&!chat.contains(e.target))closeChat()
+  },true)
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!chatPanel.hidden){
+      closeChat()
+      e.stopImmediatePropagation()
+      chat.focus({preventScroll:true})
+    }
+  },true)
   get('hud').append(chat,chatPanel)
   const custom=document.createElement('input')
   custom.maxLength=60
@@ -222,16 +249,19 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   let nextChat=0
   const received=new Map()
   chat.onclick=()=>{
-    chatPanel.hidden=!chatPanel.hidden
-    if(chatPanel.hidden)return
-    chatPanel.replaceChildren()
+    if(!chatPanel.hidden)return closeChat()
+    chatPanel.hidden=false
+    chat.setAttribute('aria-expanded','true')
+    chatPanel.innerHTML='<header><b>Quick chat</b><span></span></header>'
+    chatPanel.querySelector('span').textContent=(activeRace()?.match?.drivers?.length??match?.drivers?.length??1)+1+' riding'
     const phrases=[...quickText]
     if(match?.openLAN&&friends.mutual&&saved.phrase)phrases.push(saved.phrase)
     for(const [index,text] of phrases.entries()){
       const button=document.createElement('button')
-      button.textContent=text
+      button.innerHTML=bubble(icons[index])
+      button.append(document.createTextNode(text))
       button.onclick=()=>{
-        chatPanel.hidden=true
+        closeChat()
         if(!match||performance.now()<nextChat)return
         nextChat=performance.now()+900
         if(index<4)spread({type:'quickSay',id:match.id,index})
@@ -1426,7 +1456,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     leave,
     driveVisible(visible){
       chat.hidden=!visible||!match?.city
-      chatPanel.hidden=true
+      closeChat()
       nextLag=0
       if(!visible)badge.hidden=true
       if(!open)return

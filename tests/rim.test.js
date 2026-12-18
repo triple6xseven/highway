@@ -3,8 +3,30 @@ import assert from 'node:assert/strict'
 import {normalizeAnalog} from '../src/analog.js'
 import {RimInput} from '../src/rim-input.js'
 
-test('A rim grip crosses nine o’clock, ignores bounce and releases without leaving a pedal on',()=>{
+test('Slide steering separates gas, coast and brake on either side of the wheel',()=>{
   const wheel=new RimInput(),opts=normalizeAnalog()
+  wheel.enabled=true
+  wheel.project(142,260,103,87,false,0)
+  for(const x of [49,142,232]){
+    assert.ok(wheel.begin(4,x,260,opts,false))
+    wheel.move(4,x+55,263,opts,false)
+    const turn=wheel.steer
+    assert.ok(turn>.3&&wheel.pedal===1)
+    wheel.move(4,x+55,299,opts,false)
+    assert.equal(wheel.pedal,0)
+    wheel.move(4,x+55,340,opts,false)
+    assert.equal(wheel.pedal,-1)
+    assert.equal(turn,wheel.steer)
+    wheel.move(4,x-59,258,opts,false)
+    assert.ok(wheel.steer<-.3&&wheel.pedal===1)
+    wheel.cancel()
+    assert.equal(wheel.steer,0)
+    assert.equal(wheel.pedal,0)
+  }
+})
+
+test('A rim grip crosses nine o’clock, ignores bounce and releases without leaving a pedal on',()=>{
+  const wheel=new RimInput(),opts=normalizeAnalog({wheelArc:true})
   wheel.enabled=true
   wheel.project(135,366,104,89,false,0)
   assert.equal(wheel.begin(1,10,5,opts,false),false)
@@ -29,7 +51,7 @@ test('A rim grip crosses nine o’clock, ignores bounce and releases without lea
 })
 
 test('Separate wheel pedals stay neutral during a full turn and a hub crossing',()=>{
-  const wheel=new RimInput(),opts=normalizeAnalog({gripGas:false})
+  const wheel=new RimInput(),opts=normalizeAnalog({gripGas:false,wheelArc:true})
   wheel.enabled=true
   wheel.project(120,140,100,90,false,0)
   assert.ok(wheel.begin(1,120,50,opts,true))
@@ -43,7 +65,7 @@ test('Separate wheel pedals stay neutral during a full turn and a hub crossing',
 })
 
 test('A fresh grip ignores column animation and the hub steers linearly',()=>{
-  const wheel=new RimInput(),opts=normalizeAnalog()
+  const wheel=new RimInput(),opts=normalizeAnalog({wheelArc:true})
   wheel.enabled=true
   wheel.project(120,140,100,90,false,1.3)
   assert.ok(wheel.begin(4,120,140,opts,false))

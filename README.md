@@ -201,7 +201,7 @@ On a desktop with a keyboard and mouse, the chase view puts speed, gear, engine 
 
 ![Keyboard chase view in Glassline](docs/glassline.webp)
 
-**Wheel** captures the cockpit rim. Rotate to steer or drag the center horizontally. A fresh grip starts neutral. Hold the rim for gas and slide inward to ease off. Use Brake and Nitro on the opposite side. Turn off **Advanced driving → Wheel · Hold rim for gas** for an independent gas pedal. Select **Thumb** explicitly to keep the pad in the cockpit.
+**Wheel** starts in Slide. Hold anywhere on the wheel for gas. Move left or right to steer, down to coast and farther down to brake. Slide back up to accelerate, or use the other hand for Brake and Nitro. **Advanced driving → Rotate** restores direct rim rotation and inward coasting. Turn off **Hold wheel for gas** for separate pedals. Select **Thumb** explicitly to keep the pad in the cockpit.
 
 **Thumb** is the default chase control. In **Advanced driving**, choose **Fixed pad** or **At touch**. At touch creates a pad wherever you press on the driving surface. The center stays anchored until release. Hold Nitro to boost. Extra push and pull gestures are opt-in under Advanced driving. **Settings → Drive → Advanced driving → Steady touch** adjusts how much a small swipe changes the line at speed. Drag diagonally to steer and work the pedals together. In Classic Race, lift to settle into the nearest lane. Free Roam and Drift use direct steering. Adjust **Thumb size** from 90% to 400% in settings. The ring and action buttons have screen-dependent limits so they leave room to drive.
 

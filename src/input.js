@@ -73,7 +73,18 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     stick.classList.toggle('hot',drag.burn||(drift()?saved.analog.driftPull&&up< -32:up>=44&&saved.analog.pushNitro))
   }
   hud.addEventListener('pointerdown',e=>{
-    if(!playing()||e.button!==0||e.target.closest('.tools, #roster, #radioPicker'))return
+    if(!playing()||e.button!==0||e.target.closest('.tools, #roster, #radioPicker, #quickChat, #quickPhrases'))return
+    // The projected rim always wins over a glance, including at the top
+    // of the wheel on a landscape phone or a zoomed cockpit.
+    if(!drag&&!e.target.closest('button')&&wheel?.begin(e.pointerId,e.clientX,e.clientY,saved.analog,drift())){
+      e.preventDefault()
+      target=null
+      filteredTouch=0
+      stick.hidden=true
+      hud.classList.add('gripping')
+      capture(hud,e)
+      return
+    }
     // Reserve the upper glass for free look. A second finger can orbit
     // without stealing an active pedal, floating stick or rim gesture.
     const ceiling=getMode()==='thumb'&&!drag?0.38:wheel?.enabled?0.43:0.60
@@ -84,14 +95,6 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
       return
     }
     if(drag||wheel?.id!=null)return
-    if(!e.target.closest('button')&&wheel?.begin(e.pointerId,e.clientX,e.clientY,saved.analog,drift())){
-      e.preventDefault()
-      target=null
-      stick.hidden=true
-      hud.classList.add('gripping')
-      capture(hud,e)
-      return
-    }
     if(getMode()!=='thumb')return
     const burn=!!e.target.closest('#nitro')
     if(!burn&&e.target.closest('button'))return
@@ -291,7 +294,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     if(modern){
       const options=saved.analog
       const braking=Math.max(pressure('brake'),brake,tapBrake)
-      const pedal=rim?(braking||down('handbrake')||handbrake?0:rim.pedal):drag?.pedal??0
+      const pedal=rim?(braking||down('handbrake')||handbrake||pressure('gas')||down('nitro')||nitro?0:rim.pedal):drag?.pedal??0
       const touch=rim||drag
       if(touch)filteredTouch=touchRack(touch.steer,filteredTouch,getPlayer(),options.steady,dt)
       else filteredTouch=0
@@ -309,11 +312,11 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     }
     if(manual||getMode()!=='thumb')target=null
     if(rim){
-      rim.feedback=down('brake')?-1:Math.max(rim.pedal,pressure('gas'))
+      rim.feedback=down('brake')?-1:down('gas')||down('nitro')?1:rim.pedal
       rim.boosting=!drift()&&down('nitro')
       rim.sliding=drift()&&down('nitro')
     }
-    const up=rim?(down('brake')?0:rim.pedal*26):drag?.up??0
+    const up=rim?(down('brake')||down('gas')||down('nitro')?0:rim.pedal*26):drag?.up??0
     if(drift()){
       state.steer=manual||padSteer||(rim?.steer??drag?.steer??filtered)
       state.nitro=down('handbrake')||!!drag?.burn||nitro||down('nitro')||(saved.analog.driftPull&&up<=-32)
@@ -323,7 +326,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     }
     const steer=arcade()?drag?.steer:target!=null?thumbSteer(target,getPlayer()):null
     state.steer=manual||padSteer||(rim?.steer??steer??filtered)
-    state.brake=tapBrake>0||brake>.15||down('brake')||up< -22
+    state.brake=tapBrake>0||brake>.15||down('brake')||up<(rim?-11:-22)
     state.nitro=(nitro||down('nitro')||(up>=44&&saved.analog.pushNitro)||!!drag?.burn)&&!state.brake
     state.boost=tapGas>0||gas>.15||down('gas')||up>=14||state.nitro
     return state

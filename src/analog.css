@@ -132,9 +132,17 @@
 #wheelGuide {margin:9px 3px 4px;color:#e5defc;font-size:13px;line-height:1.4}
 @media (max-width:380px){#options #controls button {font-size:12px}}
 
+#wheelMeter {
+  position:absolute;transform:translateX(-50%);z-index:1;pointer-events:none;
+  width:82px;padding:3px 7px 5px;text-align:center;line-height:1;
+  background:#130b26ce;border:1px solid #d5c7f762;color:var(--mint);border-radius:8px;
+  font-size:11px;letter-spacing:.06em
+}
+#wheelMeter.slowing{color:#ff86aa}
+#wheelMeter::after{content:'';display:block;margin-top:3px;height:3px;background:currentColor;transform:scaleX(var(--load));transform-origin:left}
 #arrangeTouch{width:100%;margin:7px 0}
 #touchBounds{position:absolute;inset:var(--t) var(--r) var(--b) var(--l);pointer-events:none;visibility:hidden}
-#hud .placed{
+#hud .placed,#hud[data-control][data-rim-side] :is(#nitro,#handbrake,#gas,#brake,#left,#right,#thumbGuide,#autoDrive,#radioGesture).placed{
   position:fixed!important;left:var(--control-x)!important;top:var(--control-y)!important;
   right:auto!important;bottom:auto!important;transition:none!important
 }

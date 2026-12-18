@@ -1,3 +1,4 @@
+import {wheelGuide} from './analog.js'
 import {transportStats} from './party.js'
 import {drivingView,rideCameras} from './cabin.js'
 import { installGamepad } from './gamepad.js'
@@ -176,6 +177,23 @@ const roster=installRoster(el('hud'),saved,save)
 const input=createInput(()=>playing()&&!cityMap.visible,notify,on=>{motion=saved.useMotion=on;save();sync()},()=>race.player,control,()=>drift()||!!race.city,arcade,()=>race.handling||'classic',saved,wheel)
 installAnalog(saved,save)
 const touchLayout=installLayout(saved,save)
+const wheelMeter=el('wheelMeter')
+function wheelReadout(){
+  const show=wheel.enabled&&wheel.id!==null&&saved.dashboard==='3d'
+  if(wheelMeter.hidden===show)wheelMeter.hidden=!show
+  if(!show)return
+  const {x,y,ry}=wheel.grab
+  const label=wheel.sliding?'E-BRAKE':wheel.boosting?'NITRO':wheel.feedback<-.02?'BRAKE':wheel.feedback>.02?'GAS':'COAST'
+  const step=Math.round(Math.abs(wheel.feedback)*20)
+  if(wheelMeter.dataset.load===label+step&&wheelMeter.dataset.pointer===String(wheel.id))return
+  wheelMeter.dataset.load=label+step
+  wheelMeter.dataset.pointer=wheel.id
+  wheelMeter.classList.toggle('slowing',wheel.sliding||wheel.feedback<-.02)
+  wheelMeter.style.left=Math.max(68,Math.min(innerWidth-68,x))+'px'
+  wheelMeter.style.top=Math.max(80,y-ry-30)+'px'
+  wheelMeter.style.setProperty('--load',String(step/20))
+  text(wheelMeter.firstElementChild,label)
+}
 const driveStats=document.createElement('output')
 driveStats.id='driveStats'
 driveStats.hidden=true
@@ -399,7 +417,6 @@ function cameraControls(){
   el('wheelGuide').hidden=choice()!=='wheel'
   el('padLabel').hidden=choice()!=='thumb'
   el('speed').hidden=fp
-  touchLayout.apply()
 }
 function sync(){
   const slide=drift(),wide=arcade(),match=race.match
@@ -551,7 +568,7 @@ function sync(){
     text(el('thumbGuide').firstElementChild,'↑ Gas')
   }
   const handbrakeOnly=slide&&!analog
-  text(el('wheelGuide'),(saved.analog.gripGas?'Hold the rim for gas. Slide inward to coast.':'Hold Gas to accelerate.')+' Turn the rim or drag the hub sideways. Use the separate Brake and '+(handbrakeOnly?'E-brake':'Nitro')+' buttons. Chase view uses Thumb.')
+  text(el('wheelGuide'),wheelGuide(saved.analog)+' Chase view uses Thumb.')
   if(choice()==='wheel')text(el('guide'),el('wheelGuide').textContent)
   else if(coarse&&!race.trial){
     if(analog&&control()==='thumb'&&saved.analog.pushNitro)text(el('guide'),el('guide').textContent+' At full gas, push farther up for nitro.')
@@ -562,6 +579,7 @@ function sync(){
   if(race.city&&race.openLAN?.instant)text(el('home'),'Save & exit')
   if(!saved.station)text(el('radioStatus'),saved.track==='classic'?'Original Highway theme · 100 BPM · Default':'Afterglow · 126 BPM · Reactive underwater mix')
   streams.update(phase)
+  if(playing())touchLayout.apply()
 }
 function screenChange(next){
   touchLayout.cancel()
@@ -1066,12 +1084,14 @@ function camera(selection){
 let rearTouch=null
 function setRear(on){
   const active=!!(playing()&&(race.match?.arcade||race.city)&&on)
-  if(!!race.lookBack!==active)input.changeView()
+  const changed=!!race.lookBack!==active
+  if(changed)input.changeView()
   if(race.city)race.lookBack=active
   if(race.match?.arcade)race.updateRear(active)
   el('rear').setAttribute('aria-pressed',String(active))
   el('rearLabel').hidden=!active
   cameraControls()
+  if(changed&&playing())touchLayout.apply()
 }
 const rearButton=el('rear')
 rearButton.onpointerdown=e=>{
@@ -1662,6 +1682,7 @@ function animate(now){
   const timed=!driveStats.hidden&&playing()&&stats.gpu.begin(world.renderer)
   const submit=performance.now()
   const menu=showroom||phase==='events'||phase==='settings'||phase==='room'||phase==='academy'||phase==='touge'
+  if(wheel.enabled||!wheelMeter.hidden)wheelReadout()
   const glance=playing()&&!race.lookBack&&!race.cinematic&&!meet.studio?input.look.tick(Math.min(.1,step),saved.smooth):null
   world.draw(race,menu,saved.view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard,meet.studio,rev.car,glance)
   if(timed)stats.gpu.end()

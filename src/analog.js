@@ -13,12 +13,20 @@ const ranges = {
   padY:['From bottom', 16, 42, 2, 26]
 }
 
+export function wheelGuide(options){
+  const turn=options.wheelArc?'Rotate the rim or slide the hub sideways.':'Hold anywhere on the wheel. Slide left or right to steer.'
+  const pedals=!options.gripGas?'Use Gas and Brake on the opposite side.':options.wheelArc?
+    'Hold to accelerate, slide inward to coast and tap Brake to slow down.':
+    'Hold for gas. Pull down to coast, farther to brake. Slide back up for gas.'
+  return turn+' '+pedals
+}
+
 export function normalizeAnalog(value) {
   // Old saves enabled overtravel gestures implicitly. Migrate once.
   const current=value?.layout===2
   const clean = {layout:2,leftHanded:value?.leftHanded===true,
     fixedPad:current?value.fixedPad!==false:value?.fixedPad==null||typeof value.fixedPad==='boolean',
-    gripGas:value?.gripGas!==false,
+    gripGas:value?.gripGas!==false,wheelArc:value?.wheelArc===true,
     driftPull:current&&value.driftPull===true,pushNitro:current&&value.pushNitro===true}
   for (const [key, [,min,max,,fallback]] of Object.entries(ranges)) {
     const n = value?.[key]
@@ -130,8 +138,10 @@ export function installAnalog(saved, save) {
     <p>At touch places the pad under your finger. Its center stays there until you lift.</p>
     <div class="switches"><button id="driftPull">Pull for E-brake</button><button id="pushNitro">Push for nitro</button></div>
     <p>Extra gestures are optional. Push beyond full gas for nitro or pull past full brake while turning for E-brake in Drift and City.</p>
-    <div class="switches"><button id="gripGas">Wheel · Hold rim for gas</button></div>
-    <p>Slide inward on the rim to ease off. Turn this off to use a separate gas pedal. The wheel never triggers brake or nitro.</p>
+    <small>Wheel control</small>
+    <div class="switches"><button id="wheelDrag">Slide</button><button id="wheelArc">Rotate</button></div>
+    <div class="switches"><button id="gripGas">Hold wheel for gas</button></div>
+    <p id="wheelHelp"></p>
     <div id="padPosition">
       ${slider('padX')}${slider('padY')}
       <p>Touch inside the pad to start off-center. Touch elsewhere to start at neutral.</p>
@@ -146,11 +156,12 @@ export function installAnalog(saved, save) {
       input.value = Math.round(options[input.dataset.key]*100)
       input.nextElementSibling.value = input.value + '%'
     }
-    for (const button of switches) button.setAttribute('aria-pressed', button.id==='anyPad'?!options.fixedPad:options[button.id])
+    for (const button of switches) button.setAttribute('aria-pressed', button.id==='anyPad'?!options.fixedPad:button.id==='wheelDrag'?!options.wheelArc:options[button.id])
     panel.querySelector('#padPosition').hidden = !options.fixedPad
     hud.classList.toggle('leftHanded', options.leftHanded)
     hud.classList.toggle('fixedPad', options.fixedPad)
     hud.classList.toggle('gripGas', options.gripGas)
+    panel.querySelector('#wheelHelp').textContent=wheelGuide(options)
     hud.style.setProperty('--padX', options.padX*100 + 'vw')
     hud.style.setProperty('--padY', options.padY*100 + 'vh')
   }
@@ -163,6 +174,7 @@ export function installAnalog(saved, save) {
   }
   for (const button of switches) button.onclick = () => {
     if(button.id==='anyPad'||button.id==='fixedPad')saved.analog.fixedPad=button.id==='fixedPad'
+    else if(button.id==='wheelArc'||button.id==='wheelDrag')saved.analog.wheelArc=button.id==='wheelArc'
     else saved.analog[button.id] = !saved.analog[button.id]
     refresh()
     save()

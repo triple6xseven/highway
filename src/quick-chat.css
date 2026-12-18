@@ -1,0 +1,36 @@
+#hud #quickChat {
+  width:44px;height:42px;border:1px solid #8bfff6ac;border-radius:14px 14px 5px 14px;
+  background:linear-gradient(150deg,#432c61ea,#17122fea);color:#89fff6;
+  box-shadow:inset 0 2px 6px #9fbaff30,0 3px 13px #20073460
+}
+#hud #quickChat[aria-expanded=true]{background:var(--mint);color:#140c2e}
+#hud #quickChat svg {width:23px;height:23px}
+#hud #quickPhrases {
+  z-index:12;top:calc(var(--t) + 163px);padding:11px;gap:7px;
+  border-radius:20px 6px 20px 20px;border:1px solid #d5bdff73;
+  background:radial-gradient(ellipse at 93% -24%,#de558d7d,transparent 58%),
+    linear-gradient(132deg,#302051fa,#19132ffb 76%);
+  box-shadow:inset 0 1px #ffccff40,0 8px 27px #12062491;
+  width:min(88vw,314px);max-height:calc(100% - var(--t) - var(--b) - 168px);
+  touch-action:pan-y;overscroll-behavior:contain
+}
+#quickPhrases header {position:static;grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:1px 5px 4px;line-height:1.3}
+#quickPhrases header b{font-size:17px;font-style:italic;letter-spacing:-.03em;color:white}
+#quickPhrases header span {font-size:11px;color:#c3fffc;letter-spacing:.035em}
+#hud #quickPhrases button{
+  display:flex;align-items:center;justify-content:flex-start;gap:7px;text-align:left;
+  min-height:47px;font-weight:700;font-size:12px;padding:7px 8px;line-height:1.24;
+  border-radius:12px;border:1px solid #c9acf538;background:linear-gradient(118deg,#c7c5ff20,#cc96ff0c);
+  touch-action:pan-y;white-space:normal;overflow-wrap:anywhere;min-width:0
+}
+#hud #quickPhrases button:nth-last-child(1):nth-of-type(5){grid-column:1/-1}
+#hud #quickPhrases button:active,#hud #quickPhrases button:focus-visible {border-color:var(--mint);background:#4f4779}
+#quickPhrases svg {width:19px;height:19px;flex-shrink:0;color:#78f7ed}
+#quickPhrases button:nth-of-type(3) svg{color:#ffe187}
+#quickPhrases button:nth-of-type(4) svg{color:#ff81c0}
+@media (orientation:portrait) {
+  #hud #quickPhrases {top:calc(var(--t) + 194px);max-height:calc(100% - var(--t) - var(--b) - 198px)}
+}
+@media (orientation:landscape) {
+  #hud #quickPhrases{right:calc(var(--r) + 51px);top:calc(var(--t) + 101px);max-height:calc(100% - var(--t) - var(--b) - 102px)}
+}

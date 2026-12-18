@@ -57,8 +57,12 @@ export function installLayout(saved,save){
   safe.id='touchBounds'
   hud.append(safe)
   if(!saved.touchLayouts||typeof saved.touchLayouts!=='object'||Array.isArray(saved.touchLayouts))saved.touchLayouts={}
-  let draft=null,key,drag=null,mode,wasPinned
-  const layoutKey=()=>hud.dataset.control+'-'+(innerWidth>innerHeight?'wide':'tall')
+  let draft=null,key,drag=null,mode,wasPinned,pending=null
+  const portrait={radioGesture:[.89,.209]}
+  const pinned='.tools button,#cityStop,#speed,#rideSocial,#ridePing,#cityRadar,#spotHint,#warp,#quickChat,.stats,#meet'
+  const dimensions=()=>({w:hud.clientWidth||innerWidth,h:hud.clientHeight||innerHeight})
+  const current=()=>hud.clientWidth>hud.clientHeight?'wide':'tall'
+  const layoutKey=()=>hud.dataset.control+'-'+(hud.hidden?(innerWidth>innerHeight?'wide':'tall'):current())
   function place(node,pos,frame){
     if(!Array.isArray(pos)||!pos.every(Number.isFinite)||pos.length!==2)return
     const box=frame?.box??node.getBoundingClientRect()
@@ -70,8 +74,9 @@ export function installLayout(saved,save){
       // The district tab grows with the name and the notch inset.
       left=Math.max(left,get('cityStop').getBoundingClientRect().right+8)
     }
-    const x=clamp(pos[0]*innerWidth,left+box.width/2,limit.right-box.width/2)
-    const y=clamp(pos[1]*innerHeight,limit.top+box.height/2,limit.bottom-box.height/2)
+    const {w,h}=frame?.area??dimensions()
+    const x=clamp(pos[0]*w,left+box.width/2,limit.right-box.width/2)
+    const y=clamp(pos[1]*h,limit.top+box.height/2,limit.bottom-box.height/2)
     node.classList.add('placed')
     node.style.setProperty('--control-x',x-box.width/2+'px')
     node.style.setProperty('--control-y',y-box.height/2+'px')
@@ -79,17 +84,92 @@ export function installLayout(saved,save){
   function apply(){
     button.hidden=hud.dataset.control==='gamepad'||!!document.querySelector('.desktop #hud')
     if(hud.hidden)return
+    const area=dimensions(),wide=area.w>area.h
     const activeKey=layoutKey()
-    const defaults=activeKey==='touch-wide'?landscape:null
-    const positions={...defaults,...(draft||saved.touchLayouts[activeKey])}
+    if(draft&&key!==activeKey){
+      clearDrag()
+      hideLines()
+      key=activeKey
+      draft=pending[key]??={...saved.touchLayouts[key]}
+    }
+    const alternateKey=hud.dataset.control+'-'+(wide?'tall':'wide')
+    const inheritedControls=(pending?.[alternateKey]??saved.touchLayouts[alternateKey])
+    const custom=draft||saved.touchLayouts[activeKey]||{}
+    const defaults=wide&&hud.dataset.control==='touch'&&area.w>=730?landscape:{}
+    const positions={...defaults,...custom}
+    // Avoid inheriting right-handed defaults over the mirrored CSS layout.
+    if(hud.classList.contains('leftHanded'))for(const id in defaults)if(!(id in custom))delete positions[id]
     for(const node of controls)node.classList.remove('placed')
-    for(const node of controls)if(node!==pad||hud.classList.contains('fixedPad'))place(node,positions[node.id])
+    const limit=safe.getBoundingClientRect()
+    const boxes=controls.map(node=>node.getBoundingClientRect())
+    for(const [i,node] of controls.entries()){
+      if(node.id==='radioGesture'||node===pad&&!hud.classList.contains('fixedPad'))continue
+      place(node,positions[node.id],{box:boxes[i],area,limit})
+    }
+    // Finger-size minimums outrank the reference fractions on a shorter
+    // display. Anchor the pedal row, then lift the second row to fit.
+    if(positions.handbrake===landscape.handbrake&&positions.nitro===landscape.nitro){
+      const hand=get('handbrake'),boost=get('nitro')
+      const a=hand.getBoundingClientRect(),b=boost.getBoundingClientRect()
+      const ceiling=Math.min(...['gas','brake'].map(id=>get(id).getBoundingClientRect().top).filter(y=>y>0))-8
+      const top=Math.min(a.top,b.top,ceiling-Math.max(a.height,b.height))
+      const x=Math.min(a.left,b.left-a.width-8)
+      if(b.width){
+        boost.style.setProperty('--control-y',top+'px')
+        if(a.width){
+          hand.style.setProperty('--control-x',x+'px')
+          hand.style.setProperty('--control-y',top+'px')
+        }
+      }
+    }
+    // Until the other orientation has its own layout, carry over edits
+    // wherever they fit. An occupied destination keeps the native anchor.
+    if(inheritedControls&&!Object.hasOwn(saved.touchLayouts,activeKey)){
+      const targets=[...controls,...hud.querySelectorAll(pinned)]
+      const occupied=new Map(targets.map(node=>[node,node.getBoundingClientRect()]))
+      for(const node of controls){
+        const id=node.id,box=occupied.get(node),pos=inheritedControls[id]
+        if(!pos||custom[id]||id==='radioGesture'||!box.width||node===pad&&!hud.classList.contains('fixedPad'))continue
+        const anchored=node.classList.contains('placed'),x=node.style.getPropertyValue('--control-x'),y=node.style.getPropertyValue('--control-y')
+        place(node,pos,{box,area,limit})
+        const b=node.getBoundingClientRect()
+        let conflict=false
+        for(const [other,t] of occupied){
+          if(other===node||!t.width||!t.height)continue
+          if(b.left<t.right+5&&b.right>t.left-5&&b.top<t.bottom+5&&b.bottom>t.top-5){conflict=true;break}
+        }
+        if(conflict){
+          node.classList.toggle('placed',anchored)
+          node.style.setProperty('--control-x',x)
+          node.style.setProperty('--control-y',y)
+        }else occupied.set(node,b)
+      }
+    }
+    // Radio is shared between control modes. In a new orientation prefer
+    // the same edge, then find a clear opening outside the driving line.
+    const radio=get('radioGesture'),box=boxes[ids.indexOf('radioGesture')]
+    if(!box.width||!box.height)return
+    const side=wide?'wide':'tall',alternate=wide?'tall':'wide'
+    const inherited=saved.radioDock?.[side]??Object.entries(saved.touchLayouts)
+      .find(([k,v])=>k.endsWith('-'+side)&&Array.isArray(v?.radioGesture))?.[1].radioGesture
+    const own=custom.radioGesture??(draft?null:inherited)
+    if(own){place(radio,own,{box,area,limit});return}
+    const reserved=[...controls,...hud.querySelectorAll(pinned)].filter(n=>n!==radio).map(n=>n.getBoundingClientRect())
+      .filter(b=>b.width&&b.height)
+    const right=!((saved.radioDock?.[alternate]??inheritedControls?.radioGesture)?.[0]<.5)
+    const base=wide?landscape.radioGesture:portrait.radioGesture
+    const options=[base,[.94,.26],[.94,.37],[.94,.46],[.82,.33],[.82,.44],[.08,.32],[.11,.45],[.12,.52]]
+    for(const [x,y] of options){
+      place(radio,[right?x:1-x,y],{box,area,limit})
+      const b=radio.getBoundingClientRect()
+      if(!reserved.some(a=>b.left<a.right+5&&b.right>a.left-5&&b.top<a.bottom+5&&b.bottom>a.top-5))break
+    }
   }
   function cancel(){
     if(!draft)return
     hideLines()
     clearDrag()
-    drag=draft=null
+    drag=draft=pending=null
     hud.hidden=true
     hud.dataset.control=mode
     hud.classList.remove('editing')
@@ -106,23 +186,30 @@ export function installLayout(saved,save){
     mode=hud.dataset.control
     wasPinned=hud.classList.contains('fixedPad')
     key=layoutKey()
-    draft={...saved.touchLayouts[key]}
+    pending={}
+    draft=pending[key]={...saved.touchLayouts[key]}
     hud.classList.add('editing','fixedPad')
     hud.hidden=false
     veil.hidden=true
     toolbar.hidden=false
     apply()
   }
-  reset.onclick=()=>{draft={};apply()}
+  reset.onclick=()=>{draft=pending[key]={};apply()}
   back.onclick=cancel
   done.onclick=()=>{
-    if(draft.thumbGuide&&draft.thumbGuide!==saved.touchLayouts[key]?.thumbGuide){
-      wasPinned=saved.analog.fixedPad=true
-      get('fixedPad').setAttribute('aria-pressed','true')
-      get('anyPad').setAttribute('aria-pressed','false')
-      get('padPosition').hidden=false
+    for(const [layout,row] of Object.entries(pending)){
+      if(row.thumbGuide&&row.thumbGuide!==saved.touchLayouts[layout]?.thumbGuide){
+        wasPinned=saved.analog.fixedPad=true
+        get('fixedPad').setAttribute('aria-pressed','true')
+        get('anyPad').setAttribute('aria-pressed','false')
+        get('padPosition').hidden=false
+      }
+      const suffix=layout.endsWith('-wide')?'wide':'tall'
+      if(!saved.radioDock||typeof saved.radioDock!=='object')saved.radioDock={}
+      if(row.radioGesture)saved.radioDock[suffix]=row.radioGesture
+      else if(saved.touchLayouts[layout]?.radioGesture)delete saved.radioDock[suffix]
+      saved.touchLayouts[layout]=row
     }
-    saved.touchLayouts[key]=draft
     save()
     cancel()
   }
@@ -133,14 +220,14 @@ export function installLayout(saved,save){
     if(!controls.includes(node)||drag)return
     e.preventDefault()
     const b=node.getBoundingClientRect()
-    const protectedHud=[...hud.querySelectorAll('.tools button,#cityStop,#speed,#ridePing,#cityRadar,#spotHint,#warp,.stats')]
+    const protectedHud=[...hud.querySelectorAll(pinned)]
     const occupied=[...controls,...protectedHud,toolbar].filter(other=>other!==node)
       .map(other=>other.getBoundingClientRect()).filter(rect=>rect.width&&rect.height)
-    drag={node,box:b,limit:safe.getBoundingClientRect(),id:e.pointerId,occupied,
+    drag={node,box:b,area:dimensions(),limit:safe.getBoundingClientRect(),id:e.pointerId,occupied,
       x:e.clientX-b.left-b.width/2,y:e.clientY-b.top-b.height/2}
     node.classList.add('moving')
     const r=drag.limit
-    const stops=drag.stops=[[[innerWidth/2,0],[r.left,-1],[r.right,1]],[[innerHeight/2,0],[r.top,-1],[r.bottom,1]]]
+    const stops=drag.stops=[[[drag.area.w/2,0],[r.left,-1],[r.right,1]],[[drag.area.h/2,0],[r.top,-1],[r.bottom,1]]]
     for(const other of controls){
       if(other===node)continue
       const rect=other.getBoundingClientRect()
@@ -152,7 +239,7 @@ export function installLayout(saved,save){
   },true)
   hud.addEventListener('pointermove',e=>{
     if(drag?.id!==e.pointerId)return
-    const pos=[align(e.clientX-drag.x,0,drag.box.width)/innerWidth,align(e.clientY-drag.y,1,drag.box.height)/innerHeight]
+    const pos=[align(e.clientX-drag.x,0,drag.box.width)/drag.area.w,align(e.clientY-drag.y,1,drag.box.height)/drag.area.h]
     place(drag.node,pos,drag)
     const rect=drag.node.getBoundingClientRect()
     const overlap=drag.occupied.some(other=>rect.left<other.right&&rect.right>other.left&&rect.top<other.bottom&&rect.bottom>other.top)
@@ -171,9 +258,29 @@ export function installLayout(saved,save){
   window.addEventListener('keydown',e=>{
     if(draft&&e.key==='Escape'){e.stopImmediatePropagation();cancel()}
   },true)
-  window.addEventListener('resize',()=>{
-    if(draft&&key!==layoutKey())cancel()
-    apply()
+  let scheduled=0,settle=0
+  function reflow(){
+    if(scheduled)return
+    scheduled=requestAnimationFrame(()=>{
+      scheduled=0
+      if(!drag||key!==layoutKey())apply()
+    })
+  }
+  window.addEventListener('resize',reflow)
+  window.visualViewport?.addEventListener('resize',reflow)
+  window.addEventListener('orientationchange',()=>{
+    clearDrag()
+    hideLines()
+    reflow()
+    clearTimeout(settle)
+    settle=setTimeout(reflow,380)
   })
+  // Installed WebKit may change the inset without another window resize.
+  // Observe only the safe area, never a button moved by apply().
+  if(typeof ResizeObserver==='function'){
+    const observer=new ResizeObserver(reflow)
+    observer.observe(safe)
+    for(const id of ['quickChat','rideSocial','cityStop'])if(get(id))observer.observe(get(id))
+  }
   return {apply,cancel}
 }
