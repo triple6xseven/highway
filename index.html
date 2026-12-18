@@ -198,6 +198,7 @@
       <p id="pauseHint" hidden></p>
       <div id="optionTabs" role="tablist" aria-label="Settings">
         <button id="driveTab" role="tab" aria-controls="drivePage" aria-selected="true">Drive</button>
+        <button id="cameraTab" role="tab" aria-controls="cameraPage" aria-selected="false" tabindex="-1">Camera</button>
         <button id="viewTab" role="tab" aria-controls="viewPage" aria-selected="false" tabindex="-1">View</button>
         <button id="soundTab" role="tab" aria-controls="soundPage" aria-selected="false" tabindex="-1">Sound</button>
         <button id="helpTab" role="tab" aria-controls="helpPage" aria-selected="false" tabindex="-1">Help</button>
@@ -244,9 +245,18 @@
             </div>
           </section>
         </div>
-        <div class="optionPage" id="viewPage" role="tabpanel" aria-labelledby="viewTab" hidden>
+        <div class="optionPage" id="cameraPage" role="tabpanel" aria-labelledby="cameraTab" hidden>
+          <section id="orbitPanel">
+            <small>Free look</small>
+            <div class="switches"><button type="button" id="lookReturn">Auto-return</button><button type="button" id="padLook">Right stick</button></div>
+            <label>Return delay <input id="lookDelay" type="range" min="0" max="5" step=".1"><output></output></label>
+            <label>Stick speed <input id="lookRate" type="range" min="40" max="180" step="5"><output></output></label>
+            <label>Dead zone <input aria-label="Right stick dead zone" id="padLookDead" type="range" min="0" max="45" step="1"><output></output></label>
+            <label>Drag speed <input id="dragRate" type="range" min="40" max="180" step="5"><output></output></label>
+            <p>Orbit at low speed. At speed, glance to either side. Use the right stick, drag the view or hold J/L and I/K. Press B to center.</p>
+          </section>
           <section>
-            <small>Camera</small>
+            <small>Driving view</small>
             <div class="group" id="camera" role="group" aria-label="Camera">
               <button data-value="chase">Chase</button>
               <button data-value="cockpit">Cockpit</button>
@@ -263,6 +273,8 @@
             <small>Wheel position</small>
             <div class="group" id="wheelSide" role="group" aria-label="Wheel position"><button data-value="left">Left</button><button data-value="center">Center</button><button data-value="right">Right</button></div>
           </section>
+        </div>
+        <div class="optionPage" id="viewPage" role="tabpanel" aria-labelledby="viewTab" hidden>
           <section>
             <small>Graphics preset</small>
             <div class="group" id="quality"><button data-value="eco">Eco</button><button data-value="auto">Auto</button><button data-value="high">High</button><button data-value="ultra">Ultra</button></div>
@@ -270,6 +282,9 @@
               <button id="saver">Battery saver</button><button id="restoreCustom" hidden>Custom</button>
             </div>
             <div id="graphicsDescription" role="status"><b></b><span></span></div>
+          </section>
+          <section>
+            <small>Advanced graphics</small>
             <div id="advancedGraphics"></div>
             <div id="drawDistance" class="group" role="group" aria-label="Draw distance"><button data-value="near">Near</button><button data-value="auto">Auto</button><button data-value="far">Far</button></div>
             <div class="switches" id="displayOptions"><button id="rainFX">Weather FX</button><button id="meter">FPS</button><button id="telemetry">Telemetry</button></div>
@@ -294,7 +309,7 @@
         <div class="optionPage" id="helpPage" role="tabpanel" aria-labelledby="helpTab" hidden>
           <section id="rideLogPanel"><small>Diagnostics</small><button id="rideLogToggle" type="button" aria-pressed="false">Ride telemetry · Off</button> <button id="rideLogCopy" type="button" disabled>Copy ride log</button><p id="rideLogStatus" role="status">Temporary diagnostic log. Nothing is sent automatically.</p></section>
           <section><small>Goal</small><p id="objective">Outdistance three rivals. Hit ramps to fly. Close passes refill more nitro.</p><div id="driftSummary" hidden></div></section>
-          <section><small>Controls</small><p id="guide"></p><p>Drag the upper part of the view to look around. Release to recenter. You can steer and use the pedals at the same time.</p><p>City rides with friends · Open Quick chat → Lobby or press T. Hold Q or Triangle to rewind in free rides. The city clock keeps running.</p><p>Controller · Left stick steers. Right stick looks around. Cross gas, L2 brake, L1 nitro, Square handbrake. R1 map, R2 camera, Circle recover. D-pad tunes left and right, Up honks, Down opens chat. Garage · Use both left and right shoulder pairs to change cars. Hold Square to rev.</p></section>
+          <section><small>Controls</small><p id="guide"></p><p>Drag the upper view on touch or drag the road with the mouse. J/L turn, I/K tilt and B centers the view. Adjust auto-return and sensitivity in Camera.</p><p>City rides with friends · Open Quick chat → Lobby or press T. Hold Q or Triangle to rewind in free rides. The city clock keeps running.</p><p>Controller · Left stick steers. Right stick looks around. Cross gas, L2 brake, L1 nitro, Square handbrake. R1 map, R2 camera, Circle recover. D-pad tunes left and right, Up honks, Down opens chat. Garage · Use both left and right shoulder pairs to change cars. Hold Square to rev.</p></section>
           <section><small>Garage</small><p>Hold the rev button or W to hear the current engine. Use the side arrows to change cars.</p></section>
         </div>
       </div>

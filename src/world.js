@@ -426,7 +426,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     u.dusk.value=.5-.5*Math.cos(s*.00264)
     u.tail.value.set(p.x,p.yaw,p.brake)
     u.lift.value=air
-    const behind=rear||!!look&&!fp&&!bonnet&&Math.abs(look.yaw)>1.57
+    const behind=!!rear!==(!!look&&!fp&&!bonnet&&Math.abs(look.yaw)>Math.PI/2)
     road.update(s,seed,drifting,arcade,behind,course)
     u.plaza.value=showMeet&&s<230?1:0
     if(showMeet&&s<(behind?251:40))plaza??=makeMeetPlaza(original,at)
@@ -518,14 +518,14 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       const boost=clamp((p.v-25)/49,0,1)
       if(changed){chaseX=p.x;yaw=tilt=0;elasticity=boost}
       elasticity=damp(elasticity,boost,3,dt)
-      chaseX=damp(chaseX,p.x,arcade?11:9,dt)
+      chaseX=damp(chaseX,p.x,arcade?14:11,dt)
       const look=drifting ? (heading(s+(course?14:20))-heading(s))*(course?.57:.41) : 0
       // Wrapped body angles can jump by 2π during a full spin. Following
       // their lateral projection keeps both cameras continuous across it.
       const body=p.dynamics?Math.sin(p.yaw):p.yaw
       const slide=p.dynamics?Math.sin(p.slip):p.slip
       const nose=drifting ? (fp?body*.45:p.heading*.28+slide*.075)+look : body*(fp?.47:arcade?.28:.19)
-      yaw=damp(yaw,nose,drifting?8:6,dt)
+      yaw=damp(yaw,nose,drifting?11:9,dt)
       tilt=damp(tilt,p.roll,5.5,dt)
       const span=portrait?Math.max(1.18,.715/aspect):1
       const zoom=1+(arcade?.047+comfort*elasticity*.082:0)+(drifting?.086+Math.abs(p.slip)*.08:0)+comfort*(elasticity*.137+power*.116+flow*.032-land*.07)
@@ -566,7 +566,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
         const depth=z*Math.cos(pitch)
         camera.position.x=p.x+(x-p.x)*cs-depth*sn
         camera.position.z=(x-p.x)*sn+depth*cs
-        camera.position.y+=z*(Math.sin(pitch)+(1-cs)*Math.tan(grade)*.89)
+        camera.position.y+=Math.abs(z)*Math.sin(pitch)+z*(1-cs)*Math.tan(grade)*.89
         camera.position.y=Math.max(.85,camera.position.y)
         camera.rotation.x*=cs
       }

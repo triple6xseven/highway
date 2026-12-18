@@ -49,6 +49,7 @@ import {markRide} from './replay/route.js'
 import {setWeather,weatherName,skies} from './conditions.js'
 import { RimInput } from './rim-input.js'
 import { createInput } from './input.js'
+import {installLookPanel} from './look-panel.js'
 
 import { Arcade } from './arcade.js'
 import { assist } from './assist.js'
@@ -175,6 +176,7 @@ const arcade=()=>race instanceof Arcade
 let assisted=false,nextCheckpoint=0,dirtyFrame=true
 const roster=installRoster(el('hud'),saved,save)
 const input=createInput(()=>playing()&&!cityMap.visible&&!standings.visible&&!lobbyProfile.visible,notify,on=>{motion=saved.useMotion=on;save();sync()},()=>race.player,control,()=>drift()||!!race.city,arcade,()=>race.handling||'classic',saved,wheel)
+installLookPanel(saved,save)
 installAnalog(saved,save)
 const touchLayout=installLayout(saved,save)
 const wheelMeter=el('wheelMeter')
@@ -1368,6 +1370,10 @@ window.addEventListener('keydown',e=>{
   }
   if(phase==='garage'&&!e.target.matches('input,select')&&(e.code==='ArrowRight'||e.code==='ArrowLeft'))workshop.change(e.code==='ArrowRight'?1:-1)
   if(e.code==='KeyT')race.city?openCrew():catchUp()
+  if(e.code==='KeyB'&&playing()){
+    if(race.lookBack)setRear(false)
+    else input.look.center()
+  }
   if(e.code==='KeyR'&&playing()&&(race.match?.arcade||race.city))setRear(!race.lookBack)
   if(e.code==='KeyF'&&!e.repeat)toggleAssist()
   if(e.code==='KeyC'&&(playing()||phase==='menu'))camera()
@@ -1722,7 +1728,8 @@ function animate(now){
   const submit=performance.now()
   const menu=showroom||phase==='events'||phase==='settings'||phase==='room'||phase==='academy'||phase==='touge'
   if(wheel.enabled||!wheelMeter.hidden)wheelReadout()
-  const glance=playing()&&!race.lookBack&&!race.cinematic&&!meet.studio?input.look.tick(Math.min(.1,step),saved.smooth):null
+  const seated=!race.lookBack&&(saved.view==='cockpit'||saved.view==='bonnet')
+  const glance=playing()&&!race.cinematic&&!meet.studio?input.look.tick(Math.min(.1,step),saved.smooth,race.player.v,seated):null
   world.draw(race,menu,saved.view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard,meet.studio,rev.car,glance)
   if(timed)stats.gpu.end()
   if(playing()){
@@ -1790,7 +1797,7 @@ async function start(){
     city:race.city?{x:race.player.x,z:race.player.z,spot:race.lastStop,pass:ridgeOf(race.player)?.name,climb:race.player.climb,y:race.player.altitude,region:race.district,jumps:race.player.landings,reverse:race.player.reverse,
       daily:race.daily?{title:race.daily.route.title,stage:race.daily.next,status:race.daily.status}:null,trafficDestroyed:race.trafficFlow.destroyed,trafficCombo:race.trafficFlow.combo,closePasses:race.player.closePasses,breaks:race.streets.total,damaged:race.streets.active.size,map:cityMap.visible,enabled:race.events?.enabled,target:race.events?.goal,slalom:race.events?.slalom,
       drift:race.events?.score,line:Math.round(race.line.points),links:race.line.links,exit:race.line.ready,afterglow:race.player.afterglow,discovered:[...cityMap.book.found],flight:cityMap.book.flight,result:race.events?.result}:null,
-    arcade:arcade(),assisted,track:saved.track,dashboard:saved.dashboard,lookBack:!!race.lookBack,lookYaw:input.look.yaw,warps:race.warps??0,skipped:race.skipped??0,controlSize:saved.controlSize,arcadeBest:recordStore(saved,race).arcadeBest,prisms:race.prisms,triples:race.triples,
+    arcade:arcade(),assisted,track:saved.track,dashboard:saved.dashboard,lookBack:!!race.lookBack,lookYaw:input.look.yaw,lookPitch:input.look.pitch,lookLimit:input.look.limit,warps:race.warps??0,skipped:race.skipped??0,controlSize:saved.controlSize,arcadeBest:recordStore(saved,race).arcadeBest,prisms:race.prisms,triples:race.triples,
     course:race.course?{name:passes[passIndex][0],reverse:race.player.reverseSpeed||0,id:race.course.id,direction:race.course.direction,event:race.match?.versus?(race.match.practice?'cruise':'duel'):race.pass?.event,version:race.course.version,section:race.course.section(race.player.s).name,grade:race.course.grade(race.player.s),finished:race.pass?.finished}:null,
     tandem:race.match?.tandem?{...race.match.team,lead:race.match.lead,waiting:race.match.waiting,local:race.match.local,confirmed:race.match.consumed,practice:race.match.practice}:null,
     lesson:race.lesson?{index:race.lesson.index,complete:race.lesson.complete,failed:race.lesson.failed,progress:race.lesson.progress,started:race.lesson.started}:null,

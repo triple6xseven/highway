@@ -114,7 +114,22 @@
 .optionPage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:start}
 .optionPage section{min-width:0}
 #weatherMode button{flex:1;padding-inline:3px}
-#viewPage .switches button{flex:1 0 auto;padding-inline:4px;font-size:clamp(11px,3vw,14px)}
+:is(#viewPage,#cameraPage) .switches button{flex:1 0 auto;padding-inline:4px;font-size:clamp(11px,3vw,14px)}
+#options #orbitPanel label{display:grid;grid-template-columns:7.6em minmax(0,1fr) 3.8em;align-items:center;gap:6px;min-height:42px;font-size:13px;font-weight:600}
+#options #orbitPanel input{width:100%;margin:0;min-width:0;height:30px;accent-color:var(--mint)}
+#options #orbitPanel output{font-variant-numeric:tabular-nums;color:var(--mint);text-align:right;font-size:13px}
+#options #orbitPanel label.inactive{opacity:.5}
+#options #orbitPanel .switches{gap:6px;margin-bottom:6px}
+#options #orbitPanel .switches button{margin:0;flex:1}
+#options #orbitPanel p{color:#c4bcda;margin:6px 0}
+#options #camera button{padding-inline:4px;line-height:1.04;font-size:13px}
+#options #optionTabs button{padding-inline:2px}
+@media(max-width:500px){
+  #options #optionTabs{gap:1px}
+  #options #optionTabs button{font-size:clamp(11px,3.55vw,14px)}
+  #options #optionTabs #cameraTab{flex:1.26}
+  #options #orbitPanel label{min-height:38px}
+}
 #weatherTip{margin-bottom:3px}
 #weatherOptions{margin-top:8px}
 #options p{color:#e5def7;font-size:13px;line-height:1.43}

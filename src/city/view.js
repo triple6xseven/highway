@@ -236,7 +236,10 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     const vertical=p.altitude+.45*p.strut*comfort
     if(reset){yaw=direction;base=vertical}
     else{
-      yaw=angle(yaw+angle(direction-yaw)*(1-Math.exp(-dt*(fp?35:10))))
+      // Catch the first turn promptly, but ride out small tyre corrections.
+      const error=angle(direction-yaw)
+      const rate=fp?35:11.5+5*smooth(.06,.38,Math.abs(error))
+      yaw=angle(yaw+error*-Math.expm1(-dt*rate))
       base=T.MathUtils.damp(base,vertical,p.airborne?13:19,dt)
     }
     const turn=look?.yaw||0,tilt=look?.pitch||0
@@ -266,7 +269,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
         }
       }
       const x=p.x-length*sn,z=p.z+length*cs
-      const grade=p.grade*Math.cos(turn)
+      const grade=p.grade*Math.cos(turn)*(g.lookBack?-1:1)
       camera.position.set(x,Math.max(p.ridge?base-2:elevation(x,z)+.71,base+height-grade*length),z)
       target.set(p.x+5*sn,base+.91+5*(grade-Math.sin(tilt)),p.z-5*cs)
       // Raise the gaze on the long castle approach. The road and bonnet

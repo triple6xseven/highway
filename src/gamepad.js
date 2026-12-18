@@ -20,8 +20,6 @@ export function installGamepad({driving,connected,action,saved,save,rev,layoutEd
     <label>Vibration <input id="padRumble" type="range" min="0" max="100" step="5"><output></output></label>
     <button id="padTest" type="button" disabled>Test vibration</button>
     <label>Steering dead zone <input id="padDead" type="range" min="0" max="45" step="1"><output></output></label>
-    <button id="padLook" type="button">Right stick camera</button>
-    <label>Camera dead zone <input id="padLookDead" type="range" min="0" max="45" step="1"><output></output></label>
     <p>Garage · Use the left or right shoulder buttons and triggers to browse. Hold the left face button to rev.</p>`
   const test=feel.querySelector('#padTest'),status=feel.querySelector('#motorState')
   const feedback=new PadFeedback((info,available)=>{
@@ -29,7 +27,7 @@ export function installGamepad({driving,connected,action,saved,save,rev,layoutEd
     test.disabled=!available||!saved.padRumble
   })
   test.onclick=()=>feedback.test(performance.now(),saved.padRumble/100)
-  for(const [id,initial] of [['padRumble',100],['padDead',12],['padLookDead',16]]){
+  for(const [id,initial] of [['padRumble',100],['padDead',12]]){
     const range=feel.querySelector('#'+id)
     const value=saved[id]
     saved[id]=Number.isFinite(value)&&value>=0&&value<=+range.max?value:initial
@@ -44,13 +42,6 @@ export function installGamepad({driving,connected,action,saved,save,rev,layoutEd
       }
     }
     range.onchange=save
-  }
-  const orbit=feel.querySelector('#padLook')
-  orbit.setAttribute('aria-pressed',String(saved.padLook!==false))
-  orbit.onclick=()=>{
-    saved.padLook=saved.padLook===false
-    orbit.setAttribute('aria-pressed',String(saved.padLook))
-    save()
   }
   window.addEventListener('blur',()=>feedback.stop())
   window.addEventListener('pagehide',()=>feedback.stop())

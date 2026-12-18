@@ -143,7 +143,7 @@ Wet and snowy roads reduce grip. **Settings → View → Weather FX** controls r
 
 **Adrenaline** gives the city a separate, deliberately exaggerated driving style. Enable **Settings → Drive → City Adrenaline** or choose **Pause → Drive → Adrenaline** in the city. Turn hard under throttle to put the rear axle into a slide. Switch sides to link corners. Straighten and tap nitro at the mint prompt for an extra burst. Try it on the three rooftops and on the long Tape Beach ramp. City records stay separate, and the switch leaves your highway and mountain settings in place.
 
-At high speeds the city camera sits lower and widens its view. **Settings → View → Camera shake** starts on across all roads unless you previously opted out. Speed and boost gradually excite the camera mount, with less motion in the cockpit. Road vibration fades in flight. **Low motion** disables both the vibration and the dynamic speed effects.
+At high speeds the city camera sits lower and widens its view. **Settings → Camera → Camera shake** starts on across all roads unless you previously opted out. Speed and boost gradually excite the camera mount, with less motion in the cockpit. Road vibration fades in flight. **Low motion** disables both the vibration and the dynamic speed effects.
 
 **Chertogi Goroda** starts on the Glassline runway. Accelerate straight ahead without nitro to fly through the building. Tap the district name or press **M** for the city map. Select a district, choose a stop and tap **Go now** to start there, or **Guide me** for a bearing. **Clear guide** removes it. **Pause → Retry spot** returns to the approach. Hold the brake at rest to reverse. The default is Sport, shared with Downhill. The city has a shorter boost response, a wider speed-dependent chase view and stronger exhaust flares. Low motion calms the lens. Routes wrap across a 2.16 km square with ridges, switchbacks and hillside boulevards. Riders share positions, including flights and roof landings. Online cars exchange impulses when their bodies and heights overlap. Pausing temporarily ghosts the parked car. The city leaves your highway checkpoint intact. In **Abyss Choir**, follow gold up to **Sunken Observatory**, cyan through **Whalebone Vault**, or pink down into **Pearl Trench**. Switch routes at the cross streets and continue north across the seam toward Tape Beach. The rose window, island waterfalls, street signs and giant orchids double as landmarks.
 
@@ -248,7 +248,7 @@ Tap the **drivers icon** or a standings row to hide the list. Tap the icon again
 
 Tap **Settings → Drive → Steering → Motion**. Allow sensor access and hold steady to set neutral. If you have enabled Motion, the next launch restores it when you tap to play. Pause for sensitivity and **Recenter**. **Settings → Drive → Steering** also offers **Arrows** with separate pedals. Esc closes settings or the garage and backs out of pairing or the lobby.
 
-Choose **Settings → View → Cockpit dashboard → Emerald** for green electronic instruments or **Classic** for analogue gauges. The choice is saved locally. Switch to **Cockpit** to see it.
+Choose **Settings → Camera → Cockpit dashboard → Emerald** for green electronic instruments or **Classic** for analogue gauges. The choice is saved locally. Switch to **Cockpit** to see it.
 
 ![Cockpit view with an animated wheel and gauges](docs/cockpit.webp)
 
@@ -340,11 +340,13 @@ Pair a controller in system settings, then press a button in Highway. The game s
 | Rear view / focus HUD | L3 / R3 |
 | Gas lock / pause | Share / Options |
 
-Garage uses L1/L2 for the previous car, R1/R2 for the next and Square for engine revs. In **Settings → Drive**, use **Controller feel** for separate steering and camera dead zones, right stick look, motor strength and a test pulse. Browser and controller support determines whether two motors, one motor or no rumble are available. Motor effects use throttle load, shifts, drifting, kerbs, impacts and landings. **Gamepad bindings** lets you remap driving actions or restore these defaults.
+Garage uses L1/L2 for the previous car, R1/R2 for the next and Square for engine revs. In **Settings → Drive**, use **Controller feel** for the steering dead zone, motor strength and a test pulse. The right stick toggle and its dead zone are in **Settings → Camera**. Browser and controller support determines whether two motors, one motor or no rumble are available. Motor effects use throttle load, shifts, drifting, kerbs, impacts and landings. **Gamepad bindings** lets you remap driving actions or restore these defaults.
 
 Hold **Triangle** or **Q** to rewind up to ten seconds in free rides. Release to drive from that point. A shared world keeps its own time and other drivers see a ghost during rewind. Competitive runs, lessons, recorded ghost challenges and synchronized Tandem do not support rewinding. Changing spots or handling clears the history. Rewind cancels the current city challenge and never restores spent nitro.
 
-Press C, R2 or the camera button to cycle through Chase, Close chase, Bonnet and Cockpit. Orbit and tracking shots are available in Replay. Choose a specific angle in Settings → View → Camera. Choose Classic, Emerald or 3D interior under Settings → View → Cockpit dashboard.
+Drag across the upper view on touch, drag the road with either mouse button, move the right stick or use **J/L** to turn and **I/K** to tilt. **B** centers the view. Chase views can orbit freely at low speed. From about 43 to 97 km/h the range blends to an 84° glance either side. You can still pan while the rear view is active. The cockpit and bonnet keep a forward seat. **Settings → Camera** has separate drag and stick speeds plus **Auto-return**, on by default with a 0.4 second delay adjustable from 0 to 5 seconds.
+
+Press C, R2 or the camera button to cycle through Chase, Close chase, Bonnet and Cockpit. Orbit and tracking shots are available in Replay. Choose a specific angle in Settings → Camera. Choose Classic, Emerald or 3D interior under Settings → Camera → Cockpit dashboard.
 
 In the city, select **Helios Plaza → Rush Hour** to join the east boulevard. Cars and trucks travel in both directions. Close, clean passes above 58 km/h build a 6.5-second combo and restore 14–26% nitro. Driving through traffic breaks the combo and scatters debris without stopping your car. The Pulse Run and stunt approaches have their own clear lanes. LAN and Global city sessions use the host clock for traffic. Refresh every device before pairing.
 

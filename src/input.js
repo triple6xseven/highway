@@ -7,6 +7,7 @@ const clamp=x=>Math.min(1,Math.max(-1,x))
 const rad=Math.PI/180
 const bindings={
   ShiftLeft:'nitro',ShiftRight:'nitro',KeyN:'nitro',
+  KeyI:'panUp',KeyK:'panDown',KeyJ:'panLeft',KeyL:'panRight',
   ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',
   ArrowDown:'brake',KeyS:'brake',Space:'brake',ArrowUp:'gas',KeyW:'gas'
 }
@@ -36,7 +37,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   const guide=document.getElementById('thumbGuide')
   const hud=document.getElementById('hud')
   const stick=document.getElementById('stick')
-  const look=new FreeLook()
+  const look=new FreeLook(saved)
   let drag=null, target=null, filteredTouch=0
   // Cancel native press-and-hold actions on drive surfaces only. Text
   // inputs, chat, menu buttons, the map and photo sharing stay native.
@@ -74,10 +75,11 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     stick.classList.toggle('hot',drag.burn||(drift()?saved.analog.driftPull&&up< -32:up>=44&&saved.analog.pushNitro))
   }
   hud.addEventListener('pointerdown',e=>{
-    if(!playing()||e.button!==0||e.target.closest('.tools, #roster, #radioPicker, #quickChat, #quickPhrases'))return
+    const mouse=e.pointerType==='mouse'&&e.target===hud
+    if(!playing()||e.button!==0&&!(mouse&&e.button===2)||e.target.closest('.tools, #roster, #radioPicker, #quickChat, #quickPhrases'))return
     // The projected rim always wins over a glance, including at the top
     // of the wheel on a landscape phone or a zoomed cockpit.
-    if(!drag&&!e.target.closest('button')&&wheel?.begin(e.pointerId,e.clientX,e.clientY,saved.analog,drift())){
+    if(e.button===0&&!drag&&!e.target.closest('button')&&wheel?.begin(e.pointerId,e.clientX,e.clientY,saved.analog,drift())){
       e.preventDefault()
       target=null
       filteredTouch=0
@@ -89,7 +91,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     // Reserve the upper glass for free look. A second finger can orbit
     // without stealing an active pedal, floating stick or rim gesture.
     const ceiling=getMode()==='thumb'&&!drag?0.38:wheel?.enabled?0.43:0.60
-    if(e.target===hud&&look.id===null&&e.clientY<window.innerHeight*ceiling&&
+    if(e.target===hud&&look.id===null&&(mouse||e.clientY<window.innerHeight*ceiling)&&
       look.begin(e.pointerId,e.clientX,e.clientY,window.innerWidth,window.innerHeight)){
       e.preventDefault()
       capture(hud,e)
@@ -273,8 +275,10 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     const pad=drivingPad()
     const stickX=pad?.axes[0]||0
     const padSteer=axis(stickX,(saved.padDead??12)/100)
-    if(pad&&saved.padLook!==false){
-      const dead=(saved.padLookDead??16)/100
+    const panX=+held.has('KeyL')-held.has('KeyJ'),panY=+held.has('KeyK')-held.has('KeyI')
+    if(panX||panY)look.stick(panX,panY,dt)
+    else if(pad&&saved.padLook){
+      const dead=saved.padLookDead/100
       look.stick(axis(pad.axes[2],dead),axis(pad.axes[3],dead),dt)
     }
     const gas=pad?.buttons[7]?.value||0
