@@ -1,0 +1,88 @@
+#garageHangar,#cityHangar{
+  font-size:14px;min-height:39px;padding:0 12px;gap:6px;white-space:nowrap;
+  color:#b0faff;background:linear-gradient(115deg,#18334deb,#170d36e6);
+  border:1px solid #61dff58c;border-radius:12px
+}
+#garageHangar svg,#cityHangar svg{width:20px;height:20px}
+#garageHangar{margin-left:auto}
+#garageHangar:not([hidden])+#revEngine{margin-left:0}
+#eventList #testFleet{--event:#65f9ff}
+#hangarPanel{
+  --ice:#6bfbe7;--fog:#b8add8;
+  width:min(940px,calc(100vw - var(--l) - var(--r)));
+  max-width:none;max-height:calc(100dvh - var(--t) - var(--b));
+  margin:auto;padding:clamp(14px,2.1vw,25px);
+  border:1px solid #bda2fc66;border-radius:23px;background:
+    radial-gradient(ellipse at 75% -30%,#5f28748c,transparent 71%),
+    linear-gradient(140deg,#1d1b3d,#100c24 60%,#170e2f);
+  color:white;box-shadow:0 20px 70px #080320cc;overscroll-behavior:contain
+}
+#hangarPanel::backdrop{background:#060318ba}
+.fleetTop,.fleetBottom{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.fleetTop h2{line-height:1;font-size:clamp(24px,4vw,36px);margin:3px 0 0}
+#hangarPanel small{
+  display:block;font-weight:700;font-size:11px;letter-spacing:.18em;color:var(--tone,var(--ice));
+  margin:0;text-transform:uppercase
+}
+.fleetBays{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:17px 0}
+#hangarPanel .fleetBay{
+  --tone:#6affef;--tint:#1b7081;
+  display:flex;flex-flow:column;justify-content:flex-start;align-items:stretch;gap:0;
+  position:relative;overflow:hidden;border:1px solid #d5bdff43;
+  border-radius:17px;text-align:left;background:#14112f;padding:0;min-width:0;color:white
+}
+#hangarPanel .fleetBay:nth-child(2){--tone:#ffc477;--tint:#b85738}
+#hangarPanel .fleetBay:nth-child(3){--tone:#ff84ce;--tint:#8c2872}
+#hangarPanel .fleetBay:is(:hover,:focus-visible,:disabled){border-color:var(--tone);box-shadow:inset 0 0 20px #cba7fe17}
+#hangarPanel .fleetBay:disabled{opacity:.52}
+.fleetPreview{
+  position:relative;display:grid;place-items:center;isolation:isolate;overflow:hidden;
+  background:linear-gradient(#12103133 50%,#110f29 97%),
+    radial-gradient(ellipse at 50% 90%,var(--tint) 14%,#201642 86%)
+}
+.fleetPreview::before{
+  content:'';position:absolute;z-index:-1;height:78%;aspect-ratio:1;border-radius:50%;
+  background:linear-gradient(160deg,#fff3bc,var(--tone) 56%,transparent 100%);opacity:.63;
+  mask-image:linear-gradient(black 42%,transparent 43% 46%,black 46% 50%,transparent 50% 54%,black 54% 60%,transparent 60% 65%,black 65% 70%,transparent 70% 77%,black 77%)
+}
+.fleetPreview img{width:100%;height:auto;object-fit:contain;filter:drop-shadow(0 6px 6px #03061fbb)}
+.fleetCopy{padding:10px 16px 19px}
+.fleetCopy b{display:flex;align-items:center;justify-content:space-between;font-size:26px;letter-spacing:-.03em}
+#hangarPanel .fleetCopy svg{color:var(--tone);width:15px;height:15px}
+.fleetCopy span,.fleetBottom span{display:block;color:#d4ccec;font-size:14px;line-height:1.32;font-weight:500;white-space:normal}
+.fleetCopy span{margin-top:5px}
+.fleetBottom span{color:var(--fog);font-size:13px}
+.fleetBottom button{background:var(--ice);border-radius:11px;color:#0c1c37;padding:10px 14px;white-space:nowrap}
+@media (max-width:570px) and (orientation:portrait){
+  #garage .garageHeading h2{display:none}
+  #garageHangar{margin-left:0;margin-right:auto}
+  #cityMap #mapScale{display:none}
+  #cityHangar{padding:0 9px}
+  #cityHangar svg{display:none}
+  #hangarPanel{width:calc(100vw - 22px);padding:14px}
+  .fleetBays{grid-template-columns:1fr;gap:10px}
+  #hangarPanel .fleetBay{display:grid;grid-template-columns:41% 1fr}
+  .fleetPreview::before{height:auto;width:80%}
+  .fleetCopy{padding:13px 10px 15px}
+  .fleetCopy b{font-size:22px}
+  .fleetCopy span{font-size:13px}
+}
+@media (max-height:540px) and (orientation:landscape){
+  #cityMap>.heading+.mapActions{margin-right:148px}
+  #cityMap .heading{gap:7px}
+  #cityMap #cityHangar{min-height:34px;padding:0 8px}
+  #cityHangar svg{width:15px;height:15px}
+  #hangarPanel{padding:11px 15px;max-height:calc(100dvh - env(safe-area-inset-bottom) - 8px);border-radius:17px}
+  .fleetBays{gap:10px;margin:10px 0}
+  .fleetPreview img{height:min(29vh,135px)}
+  .fleetCopy{padding:3px 10px 9px}
+  .fleetCopy b{font-size:21px}
+  .fleetCopy span{font-size:12px}
+  #hangarPanel small{font-size:10px}
+  .fleetTop h2{font-size:23px}
+}
+@media (max-height:540px) and (max-width:750px){
+  #cityMap>.heading+.mapActions{margin-right:94px}
+  #cityMap #cityHangar{font-size:0;gap:0}
+  #cityMap #cityHangar svg{width:18px;height:18px}
+}

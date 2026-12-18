@@ -249,7 +249,7 @@ export function makeMarkers(scene,uniforms){
     if(!reduced)u.markerTime.value=uniforms.clock.value
     for(const {nodes,models,state,poses,fx} of types){
       let count=0
-      if(events?.enabled)for(const g of nodes){
+      if(events?.enabled&&!p.prototype)for(const g of nodes){
         const x=wrap(g.x-p.x),z=wrap(g.z-p.z)
         if(x*x+z*z>(u.reach.value+14)**2)continue
         sphere.center.set(p.x+x,g.y+3,p.z+z)

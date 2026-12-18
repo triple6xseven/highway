@@ -1637,6 +1637,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
       [[.467,.214,2.29],[.618,.214,2.29]],[[.59,.214,2.299]],[[.59,.214,2.299]]][shape]??[[.69,.211,2.292]]
     car.userData.exhaust=signs.flatMap(s=>outlets.map(([x,y,z])=>[s*x,y,z]))
     const {paintColor,rimColor,stripe}=material.uniforms
+    car.userData.paint=paintColor.value
     const setPlate=value=>{
       const {signs,plateLength}=material.uniforms
       plateLength.value=writeGlyphs(signs.value,value)

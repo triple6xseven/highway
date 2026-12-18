@@ -1,4 +1,5 @@
 import {localFront,acceptFront,validLayers,validFront} from './climate.js'
+import {rideValid} from './test-rides.js'
 import {StreetDuel} from './sprint.js'
 import {CityContact} from './contact.js'
 import {validLocation,stopOnRoad,sampleRoad} from './ridge-road.js'
@@ -10,7 +11,7 @@ import {insideSolid} from './blocks.js'
 import {visitTraffic} from './traffic.js'
 import {parked} from './parked.js'
 
-export const cityProtocol='cg'+cityVersion+'-a20'
+export const cityProtocol='cg'+cityVersion+'-a21'
 const bounded=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max
 const flags=['brake','nitro','impact','afterglow']
 const poseKeys=['x','z','altitude','azimuth','mx','mz','slip','steer','pitch','roll','airPitch','airY','strut','airV',...flags]
@@ -19,8 +20,14 @@ const unit=()=>Object.fromEntries(poseKeys.map(name=>[name,0]))
 // forwarding a pose never needs another conversion or copies extra keys.
 function readPose(words){
   const size=poseKeys.length+1
-  if(!Array.isArray(words)||words.length!==size&&words.length!==size+2||words[0]!==0&&words[0]!==1)return null
-  const data={adrenaline:words[0]===1,ridge:0,climb:0}
+  if(!Array.isArray(words)||words.length!==size&&words.length!==size+2&&words.length!==size+3||words[0]!==0&&words[0]!==1)return null
+  const testRide=words.length===size+3
+  const data={adrenaline:words[0]===1,ridge:0,climb:0,prototype:0,bank:0}
+  if(testRide){
+    if(words[size]!==0||!rideValid(words[size+1])||!Number.isInteger(words[size+2])||Math.abs(words[size+2])>3142)return null
+    data.prototype=words[size+1]
+    data.bank=words[size+2]/1000
+  }
   for(let i=0;i<poseKeys.length;i++){
     const n=words[i+1]
     if(!Number.isSafeInteger(n))return null
@@ -30,9 +37,9 @@ function readPose(words){
      !bounded(data.altitude,-15,205)||!bounded(data.azimuth,-3.15,3.15)||
      !bounded(data.mx,-145,145)||!bounded(data.mz,-145,145)||!bounded(data.airY,0,140)||!bounded(data.strut,-.14,.09)||
      !bounded(data.slip,-3.15,3.15)||!bounded(data.steer,-1,1)||
-     !bounded(data.pitch,-.8,.8)||!bounded(data.roll,-.8,.8)||!bounded(data.airPitch,-1,1)||
+     !bounded(data.pitch,-.8,.8)||Math.abs(data.roll)>(testRide?1.06:.8)||!bounded(data.airPitch,-1,1)||
      !flags.every(k=>bounded(data[k],0,1)))return null
-  if(words.length>size){
+  if(!testRide&&words.length>size){
     const ridge=words[size],mm=words[size+1]
     if(!Number.isInteger(ridge)||ridge<1||ridge>climbs.length||!Number.isSafeInteger(mm))return null
     data.ridge=ridge
@@ -48,6 +55,7 @@ function snapshot(p,parked=false){
     out.push(Math.round(val*1000))
   }
   if(p.ridge)out.push(p.ridge,Math.round(p.climb*1000))
+  else if(p.prototype)out.push(0,p.prototype,Math.round(p.bank*1000))
   return out
 }
 export function introduction(id,race){
@@ -240,7 +248,7 @@ export class CityMatch {
     const o=link.remote
     if(link.previous&&link.previous.warp!==m.warp&&o.ridge&&car.ridge===o.ridge&&((o.climb>=crest&&car.climb<55)||(o.climb<26&&car.climb>=crest-4)))
       link.safeUntil=Math.max(now+680,link.safeUntil||0)
-    if(!link.previous||o.ridge!==car.ridge||link.previous.warp!==m.warp||distance(o.x,o.z,car.x,car.z)>48)Object.assign(o,car)
+    if(!link.previous||o.prototype!==car.prototype||o.ridge!==car.ridge||link.previous.warp!==m.warp||distance(o.x,o.z,car.x,car.z)>48)Object.assign(o,car)
     link.lead=clamp(this.latency(seat)*.0005,0,.085)
     link.previous=packet
     link.lastReceived=now
@@ -260,7 +268,7 @@ export class CityMatch {
     this.lastWarp=race.warps
     if(now-this.lastSend>=(this.localAway||now-this.rest>1350?240:48)&&this.send({type:'cityPose',version:cityProtocol,id:this.id,
       street:this.localAway||p.ridge?undefined:race.streets?.outgoing(race.time),
-      seq:++this.seq,clock:this.host?Math.round((race.time+(race.trafficOffset||0))*1000):undefined,warp:race.warps,car:snapshot(p,this.localAway)}))this.lastSend=now
+      seq:++this.seq,clock:this.host?Math.round((race.time+(race.trafficOffset||0))*1000):undefined,warp:race.warps,car:snapshot(p,this.localAway||race.inspecting&&p.prototype>1)}))this.lastSend=now
     if(!this.host&&this.previous?.clock!=null)alignWeather(race,this.previous.clock*.001,(now-this.lastReceived)*.001,dt)
     if(!this.host&&this.previous?.clock!=null){
       const age=Math.min(.28,Math.max(0,(now-this.lastReceived)*.001)+(this.lead||0))
@@ -283,6 +291,11 @@ export class CityMatch {
         }else if(key==='azimuth'||key==='slip')o[key]=angle(o[key]+mix*angle(b[key]-o[key]))
         else o[key]+=mix*(b[key]-o[key])
       }
+      o.prototype=b.prototype
+      if(b.prototype){
+        o.bank=angle(o.bank+mix*angle(b.bank-o.bank))
+        if(b.prototype>1)o.altitude+=mix*clamp(t*b.airV,-4,4)
+      }else o.bank=0
       o.adrenaline=b.adrenaline
       o.ridge=b.ridge
       o.climb=b.climb

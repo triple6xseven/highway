@@ -1,5 +1,6 @@
 import {enterRoad,roadFloor,railContact,validLocation,portalExit} from './ridge-road.js'
 import {ridgeOf,crest,entryGate} from './climbs.js'
+import {bike,rideValid,strip,rideBike,fly} from './test-rides.js'
 import {LastLight} from './last-light.js'
 import {RelicHunt} from './relics.js'
 import {parkingFloor} from './parking.js'
@@ -119,6 +120,11 @@ function motion(game,dt,command,ground){
   r.streetClutch=r.citySport&&!ground.ramp&&!ground.structure&&
     !(eventById[game.lastStop]?.climb&&Math.abs(z-eventById[game.lastStop].z)<39&&Math.abs(x-eventById[game.lastStop].x)<20)
   groundLoad(p,r,ground)
+  if(p.prototype===bike){
+    const cmd=pedals(p,r,command,dt,game.reverseCommand)
+    rideBike(game,dt,cmd)
+    return
+  }
   const cmd=pedals(p,r,command,dt,game.reverseCommand)
   // Rotate velocity into the body's frame, run the Downhill tyre model, then
   // transform the signed displacement and final velocity back into the map.
@@ -252,6 +258,25 @@ export class City {
     this.travel('orbital',match?.seat??0)
     this.warps=0
   }
+  testRide(id){
+    if((id!==0&&!rideValid(id))||this.player.ridge||this.arena.active||this.match?.battle?.current)return false
+    const p=this.player,seat=this.match?.seat??0
+    const origin=!p.prototype?{id:this.lastStop,spot:p.airborne?null:
+      {x:p.x,z:p.z,altitude:p.altitude,azimuth:p.azimuth}}:this.rideOrigin
+    this.daily=null
+    if(id===0)this.travel(origin?.id??'glass',seat,origin?.spot)
+    else{
+      this.travel('orbital',seat,strip(id,seat))
+      p.prototype=id
+      this.rideOrigin=origin
+      p.tank=1;p.empty=false
+    }
+    if(this.match){
+      this.match.lastSend=-Infinity
+      this.match.localSafeUntil=performance.now()+850
+    }
+    return true
+  }
   travel(id,seat=0,destination=null){
     const goal=eventById[id]??eventById.orbital
     const p=this.player
@@ -260,6 +285,10 @@ export class City {
     const z=wrap(destination?.z??goal.z+(seat?7:0))
     const y=destination?.altitude??elevation(x,z)
     if(destination?.ridge&&!validLocation(destination))return false
+    p.prototype=0
+    p.rollLatch=false
+    p.barrel=p.stunts=0;p.spinDir=-1
+    this.rideOrigin=null
     p.ridge=destination?.ridge||0
     p.climb=p.ridge?destination.climb:0
     p.x=x;p.z=z
@@ -312,6 +341,12 @@ export class City {
     p.invulnerable=Math.max(0,p.invulnerable-dt)
     p.impact=Math.max(0,p.impact-2.6*dt)
     p.scrape=Math.max(0,p.scrape-dt)
+    if(p.prototype>bike){
+      if(!this.inspecting)fly(this,dt,command,floorAt)
+      this.district=mapDistrict(p.x,p.z)
+      this.trafficFlow.clock=this.time+this.trafficOffset
+      return
+    }
     // The local wheel patch lift rides above the centreline elevation.
     p.altitude-=p.kerbLift
     p.kerbLift=0
@@ -319,7 +354,7 @@ export class City {
     const x=p.x,z=p.z
     motion(this,dt,command,prior)
     const was=ridgeOf(p)
-    const joined=!was&&enterRoad(p,z)
+    const joined=!p.prototype&&!was&&enterRoad(p,z)
     if(joined){
       this.daily?.fail(this.time,'Mountain road')
       this.line.reset(p)
@@ -384,7 +419,7 @@ export class City {
     if(this.hits!==priorHits)this.trafficFlow.combo=0
     this.trafficHits=this.hits
     this.streets.tick(this,dt)
-    if(this.arena.active)return
+    if(this.arena.active||p.prototype)return
     this.hunt.tick(p)
     this.events?.tick(this,x,z,dt)
     this.daily?.tick(this,x,z,dt)

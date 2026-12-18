@@ -30,6 +30,18 @@ Repeating a corner cannot award distance twice. Use the reset button or Circle t
 
 In **Garage → Finish** press the multicolor **+** and mix RGB channels or enter a six-digit hex color. Apply saves it on this model. A factory swatch replaces the mix. **Plate** accepts up to eight letters, digits and symbols. The crew sees the finish and plate in the lobby and on the car. A nearby tag repeats custom lettering for small screens. In an online lobby, open your car, edit the finish and press **Select car** before starting.
 
+### Hangar
+
+Open **Garage → Hangar** or **Events → Hangar** for a solo test ride. In Chertogi Goroda tap the district name, then **Hangar** to switch in your current solo, LAN or Global session. Everyone can choose a different ride. Reopen Hangar to return to the car you parked. Recovery returns a prototype to its launch strip. The test fleet sits outside the road car collection and competitive boards.
+
+| Ride | Flying or riding |
+| --- | --- |
+| Volt · street bike | Lean to carve. Use the rear brake to tighten a turn or nitro on launch to lift the front wheel. |
+| Halcyon · helicopter | Gas lifts off and accelerates, release to hover. Use Climb (handbrake) for extra height and Descend (brake) to land. |
+| Comet · stunt plane | Hold gas for takeoff, release for level cruise, brake to dive. Use Roll (handbrake) above 5 m for a barrel roll in the steering direction. |
+
+The handbrake also uses **Space** or **Square** with the default bindings. The cockpit camera on prototypes is an unobstructed forward view. Return to your car to enter passes, Last Light, daily challenges and horn duels.
+
 ### City, garage and mountain drives
 
 Tap the circular arrow in the city toolbar to recover on a recently crossed street or at the current starting spot. Recovery interrupts timed attempts. Fast crests unload the tyres and landing forces follow the slope.

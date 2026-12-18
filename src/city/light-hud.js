@@ -151,7 +151,7 @@ export function lightHud({panel,game,radio,notify,close,open,saved,save}){
       }else if(inPlay)text(route,a.result?'Finished':'Forming the grid')
       display(toggle,bots)
       toggle.disabled=!!a.phase
-      daily.disabled=!g.events?.enabled||inPlay
+      daily.disabled=!g.events?.enabled||inPlay||!!p.prototype
       travel.disabled=mapGuide.disabled=inPlay
       sheet.disabled=!!p.ridge||!!p.prototype||!inPlay&&!a.offered&&!!a.phase
       text(sheet.firstElementChild,inPlay?a.result?'Return to free drive':'Retire from round':a.offered?'Join':'Last Light')

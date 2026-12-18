@@ -16,6 +16,8 @@ import { installTouge } from './touge-ui.js'
 import { activateLesson, judgeLesson, startLesson } from './academy.js'
 import { installAcademy } from './academy-ui.js'
 import { placeGuest } from './open-ride.js'
+import { installHangar } from './city/hangar.js'
+import { rideNames,bike,plane } from './city/test-rides.js'
 import { City } from './city/drive.js'
 import {ridgeOf,crest} from './city/climbs.js'
 import {drivingUp,roadLabel} from './city/ridge-road.js'
@@ -171,7 +173,7 @@ const choice=()=>{
   if(coarse&&saved.control==='thumb'&&!saved.keepThumb&&saved.view==='cockpit')return 'wheel'
   return saved.control
 }
-const control=()=>choice()==='wheel'&&(saved.view!=='cockpit'||race.lookBack)?'thumb':choice()
+const control=()=>choice()==='wheel'&&(saved.view!=='cockpit'||race.lookBack||race.player?.prototype)?'thumb':choice()
 const drift=()=>race instanceof Drift
 const arcade=()=>race instanceof Arcade
 let assisted=false,nextCheckpoint=0,dirtyFrame=true
@@ -334,6 +336,24 @@ const standings=passBoards(saved,()=>race,parkCity,(m,i,d)=>room.recordChange(m,
 const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,standings,
   park:parkCity
 })
+const hangar=installHangar({game:()=>race,notify,launch(id,where,active,exit){
+  radio.unlock()
+  function ready(){
+    if(!active())return
+    if(!world||lost||document.hidden||phase!==(where==='city'?'drive':where)){
+      exit()
+      return
+    }
+    if(where!=='city'&&!world.warmCity(8)){requestAnimationFrame(ready);return}
+    exit()
+    if(where!=='city'){
+      beginCity()
+      if(race.player.ridge)goSpot('orbital')
+    }
+    selectRide(id)
+  }
+  ready()
+}})
 const underwater=()=>race.match?.rules.abyss??race.openLAN?.rules.abyss??saved.abyss
 const rev=installRev(saved,radio)
 const previewPaint=(...args)=>world?.customize(...args)
@@ -524,7 +544,7 @@ function applyPhysics(preset){
 }
 function cameraControls(){
   saved.view=drivingView(saved.view)
-  const fp=saved.view==='cockpit'&&!race.lookBack
+  const fp=saved.view==='cockpit'&&!race.lookBack&&!race.player?.prototype
   const mode=control()
   wheel.side=saved.wheelSide
   wheel.enabled=fp&&mode==='wheel'
@@ -645,7 +665,7 @@ function sync(){
   text(el('muteAll'),audible?'Mute all':'Unmute')
   el('recoverCity').hidden=!passEnabled(race)
   el('rear').hidden=!(match?.arcade||race.city)
-  el('speed').hidden=saved.view==='cockpit'&&!race.lookBack
+  el('speed').hidden=saved.view==='cockpit'&&!race.lookBack&&!race.player?.prototype
   showGraphics()
   driveStats.hidden=!saved.graphics.telemetry||!playing()
   fps.hidden=!saved.meter||!playing()||!driveStats.hidden
@@ -685,6 +705,12 @@ function sync(){
     el('restart').hidden=!!match
     text(el('objective'),'Tap the district name for the map, local scores and your Challenges switch. Go now returns you to a starting point. Brake at rest to reverse.')
     text(el('thumbGuide').firstElementChild,'↑ Gas')
+  }
+  const test=race.city&&race.player.prototype
+  hangar.sync(test)
+  if(test){
+    text(el('restart'),'Restart test ride')
+    text(el('objective'),rideNames[test]+' · Open the city map and choose Hangar to switch rides or return to your car.')
   }
   const handbrakeOnly=slide&&!analog
   text(el('wheelGuide'),wheelGuide(saved.analog)+' Chase view uses Thumb.')
@@ -729,6 +755,7 @@ function screenChange(next){
   showNavigation(next)
   el('menu').hidden=next!=='menu' && next!=='settings' && next!=='events'
   el('menu').inert=next!=='menu'
+  el('garageHangar').hidden=garageFromRoom
   el('garage').hidden=next!=='garage'
   el('hud').hidden=!playing()
   el('veil').hidden=next==='menu'||next==='garage'||playing()
@@ -861,13 +888,14 @@ function turnPass(){
 }
 function rememberCity(){
   const p=race.player
-  if(!race.city||race.arena?.active||p.airborne||race.daily||!Number.isFinite(p.x+p.z+p.altitude+p.azimuth))return
+  if(!race.city||race.arena?.active||p.prototype||p.airborne||race.daily||!Number.isFinite(p.x+p.z+p.altitude+p.azimuth))return
   saved.cityPark={x:p.x,z:p.z,altitude:p.altitude,azimuth:p.azimuth,spot:race.lastStop,ridge:p.ridge,climb:p.climb}
   save()
 }
 window.addEventListener('pagehide',rememberCity)
 el('recoverCity').onclick=()=>{
   if(!playing()||!passEnabled(race)||cityMap.visible||replay.active||rewind.active||countdown)return
+  if(race.player.prototype)return selectRide(race.player.prototype)
   if(race.course||race.player.ridge){
     if(!race.city&&!allowedRecovery(race))return
     if(!standings.run?.recover(race,resetOnRoad)){notify('Wait for a clear lane',1000);return}
@@ -880,6 +908,22 @@ el('recoverCity').onclick=()=>{
   goSpot(race.lastStop,race.recovery)
   race.player.invulnerable=2
   notify('Back on the road',1000)
+}
+function selectRide(id){
+  if(!race.city||!race.testRide(id)){
+    notify('Finish the event before changing rides')
+    return
+  }
+  race.inspecting=false
+  zone=race.district
+  parkCity()
+  clock.reset()
+  lastLanding=race.player.landings
+  lastHits=race.hits
+  flow=0
+  screenChange('drive')
+  radio.chord([45,52,59,64],.07,.08)
+  notify(id?rideNames[id]+' · Map → Hangar to switch':'Back in your car',1600)
 }
 function goSpot(id,destination=null){
   if(!race.city)return
@@ -1264,6 +1308,7 @@ click('arcade',()=>quickDrive(-2))
 gasLock(el('autoDrive'),()=>assisted,toggleAssist)
 click('continueRun',continueRun)
 click('restart',()=>{
+  if(race.city&&race.player.prototype)return selectRide(race.player.prototype)
   if(race.city)return goSpot(race.lastStop)
   if(race.quickStart)return begin({slide:true,route:{event:'practice',direction:race.course.direction,quick:true,pass:passIndex}})
   if(race.pass)return mountain.start()
@@ -1380,7 +1425,7 @@ for(const id of ['music','effects','meter','smooth','sound','muteAll','rainFX'])
   if(!['meter','smooth','rainFX'].includes(id))radio.unlock()
 })
 window.addEventListener('keydown',e=>{
-  if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||e.target?.id==='rideMessage')return
+  if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||hangar.visible||e.target?.id==='rideMessage')return
   if(standings.visible){
     if(e.code==='Escape'||e.code==='KeyM'){e.preventDefault();standings.close()}
     return
@@ -1445,6 +1490,7 @@ function run(dt){
     if(match.mine?.done){match.update(race,dt,now);return}
   }
   const checkingCrew=cityMap.visible||lobbyProfile.visible||standings.visible
+  if(race.city)race.inspecting=checkingCrew
   if(checkingCrew)cityPark.brake=p.v>.25&&!p.reverse?1:0
   const state=checkingCrew?cityPark:meet.studio?parked:input.sample(dt,saved.sensitivity)
   if(race.lesson&&!activateLesson(race,state))return
@@ -1697,8 +1743,10 @@ function hud(){
       el('flow').style.setProperty('--comboTime',Math.max(0,race.trafficFlow.until-race.trafficFlow.clock)/6.5)
     }
     cityMap.update(race)
-    text(el('relicCount'),p.ridge?(drivingUp(p)?Math.min(100,Math.floor(p.climb*100/crest))+'% up':Math.round(p.climb)+' m to city'):'R · '+(race.hunt?.left??0)+' left')
-    text(el('cityStop').firstElementChild,roadLabel(p)||districtName(p.x,p.z))
+    const ride=p.prototype
+    const test=ride===bike?'Volt · Bike':ride?rideNames[ride]+' · '+Math.round(p.airY)+' m'+(ride===plane&&p.stunts?' · ↻ '+p.stunts:''):''
+    text(el('relicCount'),ride?test:p.ridge?(drivingUp(p)?Math.min(100,Math.floor(p.climb*100/crest))+'% up':Math.round(p.climb)+' m to city'):'R · '+(race.hunt?.left??0)+' left')
+    text(el('cityStop').firstElementChild,ride?'Hangar':roadLabel(p)||districtName(p.x,p.z))
     if(match)text(el('rival').querySelector('b'),Number.isFinite(match.gap)?distance(match.gap):'…')
     setHudHidden(hint,true)
     return

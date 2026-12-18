@@ -6,7 +6,8 @@ import {overlap,resolve} from '../physics/body-contact.js'
 import {protectedSelf,protectedDriver} from '../online-pause.js'
 
 const bounded=(n,cap)=>Number.isFinite(n)&&Math.abs(n)<=cap
-const mass=link=>profiles[link.friend?.variant]?.mass??1450
+const masses=[0,267,1250,890]
+const mass=link=>masses[link.previous.car.prototype]||profiles[link.friend?.variant]?.mass||1450
 function push(p,dx,dz){
   const x=wrap(p.x+dx),z=wrap(p.z+dz)
   if(p.ridge||!insideSolid(x,p.altitude+.67,z,.94)){p.x=x;p.z=z}
@@ -80,7 +81,7 @@ export class CityContact{
       a.road=p
       a.link=null
       a.seat=match.seat
-      a.mass=game.setup.mass
+      a.mass=masses[p.prototype]||game.setup.mass
       a.x=p.x;a.z=p.z;a.y=p.altitude;a.mx=p.mx;a.mz=p.mz;a.yaw=p.azimuth
     }
     for(const d of match.drivers){

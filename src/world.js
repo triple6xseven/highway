@@ -329,7 +329,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   let startAngle=0,startFov=0,startX=.5,startHorizon=0,startSun=0,launch=false
   function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null,preview=null,look=null){
     if(rim)rim.visible=false
-    const noDash=menu||view!=='cockpit'||emerald==='3d'||!!studio||!!lookBack||!!race.cinematic&&rearFacing(race)
+    const noDash=menu||!!race.player?.prototype||view!=='cockpit'||emerald==='3d'||!!studio||!!lookBack||!!race.cinematic&&rearFacing(race)
     if(dash.hidden!==noDash)dash.hidden=noDash
     visibility.update(dt,plan.eco?'eco':quality,budget.level)
     if(race.city&&!menu){

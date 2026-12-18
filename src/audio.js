@@ -441,7 +441,7 @@ export class Radio {
     const rainLevel=rain*(1-.82*water)
     follow(wind.pitch, 240 + 1130 * speed + 1100 * nitro + 2450*rainLevel, t, .15, .5)
     follow(wind.volume, .093*rainLevel + .18 * speed + (player.airborne ? .12 : 0), t, .13)
-    const slip = player.slip != null
+    const slip = player.prototype>1?0:player.slip != null
       ? Math.min(1.65, (2.9*Math.abs(player.slip)+.48*player.handbrake)*Math.min(1,player.v/17))
       : player.airborne ? 0 : player.steer ** 2 * speed + player.brake
     follow(tyres.pitch, 1250 + (player.slip != null ? 780 : 500) * slip, t, .09, .5)

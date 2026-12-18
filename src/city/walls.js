@@ -1,26 +1,28 @@
 import {clamp,wrap} from './atlas.js'
 import {solidsAt} from './blocks.js'
 
-// The 27 exterior meshes extend up to 2.37 m from the axle midpoint
+// The garage bodies extend up to 2.37 m from the axle midpoint
 // and 1.13 m sideways at the mirrors. Round off the bumper corners.
-const radius=.135, length=2.38-radius, width=1.14-radius
-const reach=(forward,right)=>radius+length*Math.abs(forward)+width*Math.abs(right)
+const radius=.135
+const shapes=[[2.38-radius,1.14-radius,1.35],[1.21-radius,.44-radius,1.51],
+  [2.67-radius,.95-radius,2.24],[2.65-radius,1.76-radius,1.98]]
+const reach=(forward,right,length,width)=>radius+length*Math.abs(forward)+width*Math.abs(right)
 const pressure=v=>v/Math.sqrt(v*v+.002)
 
 // Normal points from masonry to body. The pressure centre moves from a
 // full side to the arriving corner, limited by the actual width of a pier.
 // Include angular velocity at that point, then remove tangential work.
-function strike(game,nx,nz,depth,forward,right,low,high){
+function strike(game,nx,nz,depth,forward,right,low,high,length,width){
   const p=game.player,d=p.dynamics
   p.x=wrap(p.x+nx*depth)
   p.z=wrap(p.z+nz*depth)
   const arm=clamp(width*pressure(right)*forward-length*pressure(forward)*right,low,high)
   const speed=-(p.mx*nx+p.mz*nz+arm*d.yawRate)
   if(speed<=0)return
-  const ratio=game.setup.mass/game.setup.inertia
+  const ratio=p.prototype?3/(width*width+length*length):game.setup.mass/game.setup.inertia
   const bounce=.035+.17*speed/(speed+8)
   const push=(1+bounce)*speed/(1+arm*arm*ratio)
-  const lever=reach(forward,right)
+  const lever=reach(forward,right,length,width)
   const spin=d.yawRate+push*arm*ratio
   const glide=p.mz*nx-p.mx*nz-lever*spin
   const drag=clamp(glide/(1+lever*lever*ratio),-push*.17,push*.17)
@@ -74,10 +76,12 @@ export function boomLength(p,sn,cs,y,rise,length){
 export function walls(game,previousY,nearby=solidsAt(game.player.x,game.player.z)){
   const p=game.player,s=Math.sin(p.azimuth),c=Math.cos(p.azimuth)
   const ac=Math.abs(c),as=Math.abs(s)
-  const ex=reach(s,c),ez=reach(c,s)
+  const shape=shapes[p.prototype||0]
+  const length=shape[0],width=shape[1],height=shape[2]
+  const ex=reach(s,c,length,width),ez=reach(c,s,length,width)
   for(let i=0;i<nearby.length;i++){
     const b=nearby[i]
-    if(p.altitude>=b.top-(b.kind==='deck'?.55:.035)||p.altitude+1.35<=b.y)continue
+    if(p.altitude>=b.top-(b.kind==='deck'?.55:.035)||p.altitude+height<=b.y)continue
     const trim=b.kind==='tower'?.21:b.kind==='rib'?.14:0
     const x=wrap(p.x-b.x),hw=b.w*.5+trim
     const dx=hw+ex-Math.abs(x)
@@ -89,8 +93,8 @@ export function walls(game,previousY,nearby=solidsAt(game.player.x,game.player.z
     const du=length+radius+as*hw+ac*hd-Math.abs(u)
     const dv=width+radius+ac*hw+as*hd-Math.abs(v)
     if(du<=0||dv<=0)continue
-    if(previousY+1.35<=b.y&&p.airV>0){
-      p.altitude=b.y-1.36
+    if(previousY+height<=b.y&&p.airV>0){
+      p.altitude=b.y-height-.01
       p.airV=-p.airV*.32
       p.pitchRate-=.36
       continue
@@ -105,6 +109,6 @@ export function walls(game,previousY,nearby=solidsAt(game.player.x,game.player.z
     const span=hw*Math.abs(nz)+hd*Math.abs(nx)
     const corner=depth<Math.min(dx,dz)
     const pin=centre+hw*Math.sign(nx)*nz-hd*Math.sign(nz)*nx
-    strike(game,nx,nz,depth,s*nx-c*nz,c*nx+s*nz,corner?pin:centre-span,corner?pin:centre+span)
+    strike(game,nx,nz,depth,s*nx-c*nz,c*nx+s*nz,corner?pin:centre-span,corner?pin:centre+span,length,width)
   }
 }

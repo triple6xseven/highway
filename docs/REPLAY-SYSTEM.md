@@ -17,6 +17,8 @@ The simulation samples its output every six ticks at 120 Hz. A fixed circular bu
 
 Playback uses its own car, traffic, weather and peer objects. It reads track geometry and runs the same renderer as live driving, without ticking the race, judging a score or forwarding input. The encoder receives only the completed WebGL image and cockpit layer. A temporary canvas caps output at a 1,280-pixel long edge and requests 30 frames per second. Browser encoding speed and hardware determine the actual cadence. A temporary Web Audio destination can mix the game's own audio without access to the microphone. The engine, atmosphere and music are synthesized during playback. They can differ from the original moment. Particles, changes in traffic visibility and short sounds can also vary.
 
+Revision 6 reserves route codes 9–11 for Volt, Halcyon and Comet without growing the ring. Bank interpolates across the ±π seam for a complete roll. Cosmetic rotor speed is reanimated on playback.
+
 Revision 5 packs each car's mountain ID and distance in centimetres into the same exact 24-bit flag word as its driving style. No extra sample storage is needed. The player and remote drivers keep the right mountain and heading during playback. A pass change cuts the sample so the replay cannot invent a drive across unrelated roads.
 
 In the city, revision 4 also stores up to 768 street impacts by prop ID, time and velocity. This separate log can retain a short lead-in before the first pose. Scrubbing rebuilds a private set of broken objects. Local hits trigger material sounds during playback. Jumping around the timeline stays silent. The reported byte count covers the typed arrays. The street event count is reported separately.

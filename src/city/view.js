@@ -1,3 +1,5 @@
+import {hangarView} from './hangar-models.js'
+import {bike,heli} from './test-rides.js'
 import {makeRidge} from './ridge-view.js'
 import {sameRoad} from './climbs.js'
 import {makeRelics} from './relic-view.js'
@@ -81,6 +83,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   scene.add(town)
   const ridge=makeRidge(scene,u,facade)
   const skid=makeSkid(scene,null,space),jets=makeEffects(scene)
+  const hangar=hangarView(scene,u)
   const riders=Array.from({length:3},()=>({rack:new SteeringPose(),cache:[]}))
   const riderStream=u.cityRiders={prepared:0}
   const tags=[...document.querySelectorAll('#names i')]
@@ -132,6 +135,24 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     return false
   }
   let nextRider=0
+  function nameplate(i,peer,car){
+    const tag=tags[i]
+    if(!tag)return
+    let shown=false
+    if(car.visible&&peer.gap<110){
+      anchor.copy(car.position)
+      anchor.y+=peer.remote.prototype===heli||car.userData.tallWing?3.12:2.25
+      anchor.project(camera)
+      if(anchor.z<1&&anchor.z>0&&Math.abs(anchor.x)<1&&Math.abs(anchor.y)<1){
+        shown=true
+        driverMark(tag,peer.friend,peer.gap)
+        const name=peer.friend.nick+(peer.away?' · Ghost':'')
+        if(tag.textContent!==name)tag.textContent=name
+        tag.style.transform='translate('+((1+anchor.x)*50)+'vw,'+((1-anchor.y)*50)+'vh) translate(-50%,-100%)'
+      }
+    }
+    if(tag.hidden===shown)tag.hidden=!shown
+  }
   function friends(game,dt,eco,reduced){
     const now=performance.now()
     let prepared=false
@@ -144,7 +165,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     for(let n=0;n<riders.length;n++){
       const i=(nextRider+n)%riders.length
       const slot=riders[i],peer=game.match?.drivers?.[i]
-      if(!peer?.previous||now-peer.lastReceived>=1700||peer.gap>=u.reach.value+205)continue
+      if(!peer?.previous||peer.remote.prototype||now-peer.lastReceived>=1700||peer.gap>=u.reach.value+205)continue
       const id=peer.friend.variant
       if(slot.ready===slot.cache[id]&&slot.ready)continue
       if(prepareRider(slot,id)){
@@ -157,16 +178,24 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     for(let i=0;i<riders.length;i++){
       const slot=riders[i],peer=game.match?.drivers?.[i]
       const friend=peer?.friend
+      const ride=peer?.remote?.prototype
       const visible=peer?.previous&&sameRoad(peer.remote,game.player)&&peer.gap<u.reach.value&&now-peer.lastReceived<1700&&
-        slot.ready&&slot.ready===slot.cache[friend.variant]
+        (ride||slot.ready&&slot.ready===slot.cache[friend.variant])
       if(slot.model)slot.model.visible=false
-      if(!visible){
-        if(tags[i]&&!tags[i].hidden)tags[i].hidden=true
+      if(!visible||ride){
+        if(!visible&&tags[i]&&!tags[i].hidden)tags[i].hidden=true
         if(!peer)slot.peer=null
         if(slot.active){
           slot.skid(null,0,0,false)
           slot.jet.update(slot.model,{},0,false,true,true,true)
           slot.active=false
+        }
+        if(visible){
+          const p=peer.remote
+          const opacity=opacityAt(peer.gap,u.reach.value,.6)*opacityAt(now-peer.lastReceived,1700,.48)
+          const craft=hangar.place(i+1,p,paintOf(friend),game.player.x+wrap(p.x-game.player.x),
+            game.player.z+wrap(p.z-game.player.z),dt,peer.gap>1.25?opacity*ghostCoverage(peer,now):0)
+          nameplate(i,peer,craft)
         }
         continue
       }
@@ -184,21 +213,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       car.userData.coverage.set(0,coverage*ghostCoverage(peer,now))
       car.visible=peer.gap>1.25&&coverage>.001
       car.position.set(game.player.x+wrap(p.x-game.player.x),p.altitude,game.player.z+wrap(p.z-game.player.z))
-      const tag=tags[i]
-      let shown=false
-      if(tag&&car.visible&&peer.gap<110){
-        anchor.copy(car.position)
-        anchor.y+=2.25
-        anchor.project(camera)
-        if(anchor.z<1&&anchor.z>0&&Math.abs(anchor.x)<1&&Math.abs(anchor.y)<1){
-          shown=true
-          driverMark(tag,friend,peer.gap)
-          const name=friend.nick+(peer.away?' · Ghost':'')
-          if(tag.textContent!==name)tag.textContent=name
-          tag.style.transform='translate('+((1+anchor.x)*50)+'vw,'+((1-anchor.y)*50)+'vh) translate(-50%,-100%)'
-        }
-      }
-      if(tag&&tag.hidden===shown)tag.hidden=!shown
+      nameplate(i,peer,car)
       car.rotation.set(p.airPitch,-p.azimuth,0,'YXZ')
       car.userData.shadow.visible=!peer.away&&peer.gap<u.shadowRange.value&&p.airY<.1
       car.children[0].position.y=.347+(p.strut||0)
@@ -213,6 +228,8 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   let push=0,drive=0,roadRush=0,boom=9,yaw=0,base=0,last=null,warp=-1,previousView=''
   function render(g,hero,view,w,h,quality,dt,flow,reduced,emerald,eco,shake,look){
     const p=g.player
+    const test=p.prototype,air=test>bike
+    hangar.begin()
     const reset=g!==last||g.warps!==warp||view!==previousView
     last=g;warp=g.warps;previousView=view
     const fp=view==='cockpit'&&!g.lookBack
@@ -232,7 +249,9 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     u.lift.value=p.airY
     u.carEye.value.set(p.brake,0,0)
     rack.update(p,dt,reset,reduced,g.time,g.setup.radius)
-    hero.visible=!fp&&!bonnet&&g.shot!=='rear'
+    const exterior=!fp&&!bonnet&&g.shot!=='rear'
+    hero.visible=exterior&&!test
+    if(exterior&&test)hangar.place(0,p,hero.userData.paint,p.x,p.z,dt)
     hero.children[0].position.y=.347+p.strut
     hero.position.set(p.x,p.altitude,p.z)
     hero.rotation.set(p.airPitch,-p.azimuth,p.bank,'YXZ')
@@ -242,7 +261,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     // Heading is unreliable at rest and wraps at a half turn. Weight the
     // velocity by forward alignment so reversing or a spin never snaps
     // the chase mount across the tail.
-    const trail=p.ridge?clamp(p.slip,-1.2,1.2):
+    const trail=air?0:p.ridge?clamp(p.slip,-1.2,1.2):
       Math.sin(p.slip)*smooth(.9,6.1,p.v)*(1-.52*smooth(1.38,2.7,Math.abs(p.slip)))
     const direction=p.azimuth-(fp||p.reverse?0:trail*.44)+(g.lookBack?Math.PI:0)
     const vertical=p.altitude+.45*p.strut*comfort
@@ -267,13 +286,15 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     camera.fov=(fp?64:portrait?64:53)+comfort*((fp||bonnet?12:7)*drive+4*roadRush+(hot?10+3*(p.afterglow||0):8)*push)
     if(fp||bonnet){
       const forward=bonnet?1.65:.30
-      const seat=fp&&rim?.side!=='center'?(rim?.side==='right'?1:-1)*(emerald==='3d'?.28:.43):0
-      camera.position.set(p.x+forward*sn+seat*cs,p.altitude+(bonnet?.88:1.23)+p.strut*.42*comfort,p.z-forward*cs+seat*sn)
-      camera.rotation.set(p.airPitch*.8-tilt*.58,-yaw-Math.tanh(turn*.82)*1.17,(p.bank+p.roll)*.35*comfort,'YXZ')
+      const seat=fp&&!test&&rim?.side!=='center'?(rim?.side==='right'?1:-1)*(emerald==='3d'?.28:.43):0
+      camera.position.set(p.x+forward*sn+seat*cs,p.altitude+(test===heli?1.57:bonnet?.88:1.23)+p.strut*.42*comfort,p.z-forward*cs+seat*sn)
+      camera.rotation.set(p.airPitch*.8-tilt*.58,-yaw-Math.tanh(turn*.82)*1.17,(air?p.roll:p.bank+p.roll)*.35*comfort,'YXZ')
     }else{
-      const wing=hero.userData.tallWing&&!g.lookBack?1:0
-      let length=(close?(portrait?6.2:5.2):portrait?7.53:6.14)+wing*(portrait?.83:1.54)+comfort*(.16*push-.32*drive)
-      const height=(portrait?2.78:2.32)+wing*(portrait?.94:1.26)-comfort*(.28*drive+.09*push+.15*roadRush)+Math.sin(tilt)*length
+      const wing=!test&&hero.userData.tallWing&&!g.lookBack?1:0
+      const chase=air?(portrait?17:11.2):test===bike?(portrait?5.85:4.7):portrait?7.53:6.14
+      let length=chase*(close?.84:1)+wing*(portrait?.83:1.54)+comfort*(.16*push-.32*drive)
+      const eye=air?(portrait?6.32:4.3):test===bike?2.06:portrait?2.78:2.32
+      const height=eye+wing*(portrait?.94:1.26)-comfort*(.28*drive+.09*push+.15*roadRush)+Math.sin(tilt)*length
       length*=Math.cos(tilt)
       const grade=p.grade*Math.cos(turn)*(g.lookBack?-1:1)
       const want=length
@@ -294,8 +315,8 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       if(squeezed>0&&!p.ridge)length=boom=Math.min(boom,boomLength(p,sn,cs,base+1.12,rise-1.12,length))
       const x=p.x-length*sn,z=p.z+length*cs
       camera.position.set(x,Math.max(p.ridge?base-2:elevation(x,z)+.71,base+rise),z)
-      const ahead=5-3.85*squeezed
-      target.set(p.x+ahead*sn,base+.91+wing*.43+ahead*(grade-Math.sin(tilt)),p.z-ahead*cs)
+      const ahead=(air?7:5)-3.85*squeezed
+      target.set(p.x+ahead*sn,base+(air?1.18+p.airPitch*1.6:.91)+wing*.43+ahead*(grade-Math.sin(tilt)),p.z-ahead*cs)
       // Raise the gaze on the long castle approach. The road and bonnet
       // stay aligned while the upper gallery enters the top of the frame.
       const court=Math.abs(wrap(p.x-480))
@@ -306,7 +327,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
         target.y+=1.74*arrival*facing*(1-T.MathUtils.smoothstep(court,14,65))
       }
       camera.lookAt(target)
-      camera.rotateZ(p.roll*comfort*.34)
+      camera.rotateZ((test===heli?p.bank:p.roll)*comfort*(test?.115:.34))
     }
     mount.apply(camera,p,dt,shake&&!!comfort&&!g.cinematic&&!g.lookBack,reset,fp||bonnet,true)
     if(g.cinematic)positionShot(camera,g)
@@ -339,14 +360,14 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       markers(g,frustum,eco,reduced)
       for(const root of town.children)if(root.visible&&root.matrixWorldAutoUpdate)root.updateMatrixWorld()
     }
-    skid(p,dt,u.submerged.value,!reset,eco,reduced)
-    jets.update(hero,p,dt,fp||g.shot==='rear',reduced,false,eco,u.submerged.value)
+    skid(p,dt,u.submerged.value,!reset&&!test,eco,reduced)
+    jets.update(hero,p,dt,fp||g.shot==='rear',reduced,!!test,eco,u.submerged.value)
     const trafficRush=g.trafficFlow?Math.min(.18,g.trafficFlow.combo*.033)*clamp(g.trafficFlow.until-g.trafficFlow.clock,0,1):0
     for(const root of scene.children)if(root.visible&&root.matrixWorldAutoUpdate)root.updateMatrixWorld()
     lens.draw(scene,camera,eco?0:comfort*((bonnet?.43:close?.43:.39)*drive+.18*roadRush+.78*push+trafficRush),
-      fp&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,g.time,look):undefined)
-    if(fp)overlay(p,rack.angle,emerald,reduced,look)
-    let visible=Number(hero.visible)
+      fp&&!test&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,g.time,look):undefined)
+    if(fp&&!test)overlay(p,rack.angle,emerald,reduced,look)
+    let visible=Number(hero.visible)+hangar.visible()
     for(const rider of riders)if(rider.model?.visible)visible++
     return visible
   }

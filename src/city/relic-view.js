@@ -42,7 +42,7 @@ export function makeRelics(scene){
   return (g,frustum,reduced)=>{
     mesh.count=0
     const p=g.player
-    if(g.hunt?.left)for(const r of relics){
+    if(!p.prototype&&g.hunt?.left)for(const r of relics){
       const dx=wrap(r.x-p.x),dz=wrap(r.z-p.z),d=dx*dx+dz*dz
       if(d>22500||g.hunt.found.has(r.id))continue
       const t=g.time*2+r.id

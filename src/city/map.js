@@ -56,6 +56,7 @@ const markup=`
   <div class="heading">
     <h2>Chertogi Goroda</h2>
     <small id="mapScale">2.16 KM</small>
+    <button id="cityHangar" type="button" aria-label="City hangar"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 20 9-17 9 17-9-5zm9-17v12M2 14l3-6m17 6-3-6"/></svg>Hangar</button>
     <button id="leaveMap" class="round" aria-label="Close map"><svg><use href="#i-close"/></svg></button>
   </div>
   <div class="mapActions">
@@ -414,7 +415,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify,standin
     const route=dailyRide(), best=daily.best(route.day)
     text(dailyButton.firstElementChild,route.title)
     text(dailyButton.lastElementChild,best===null?route.gates.length+' gates · Daily sprint':'Today · Best '+(best/1000).toFixed(2)+' s')
-    dailyButton.disabled=!active?.enabled||!!game()?.arena?.active
+    dailyButton.disabled=!active?.enabled||!!game()?.arena?.active||!!game()?.player?.prototype
   }
   let active,selected,tab='radar',stamp=-1,revision=-1,lastResult=null,lastCrew=-1
   const clear=()=>{
@@ -591,7 +592,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify,standin
   }
   get('travelSpot').onclick=()=>{guide='';close();travel(selected.id)}
   dailyButton.onclick=()=>{
-    if(!active?.enabled||game()?.arena?.active)return
+    if(!active?.enabled||game()?.arena?.active||game()?.player?.prototype)return
     const route=dailyRide()
     close()
     guide=''
@@ -630,7 +631,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify,standin
     if(guide&&guide===ridgeOf(p)?.id)guide=''
     const focus=eventById[guide]??active.focus()
     const lightOn=light.update(g,refresh)
-    const goal=g.arena?.navigation(p)||g.match?.battle?.goal||!p.ridge&&(g.daily?.status==='running'?g.daily.target:focus||
+    const goal=g.arena?.navigation(p)||g.match?.battle?.goal||!p.ridge&&!p.prototype&&(g.daily?.status==='running'?g.daily.target:focus||
       active.enabled&&(refresh||!nearbyGoal?nearestChallenge(p):nearbyGoal))
     for(let i=0;i<3;i++){
       const d=group?.[i],mark=radarMarks[i]
@@ -675,7 +676,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify,standin
       lastCrew=visible
       if(crew.hidden!==!visible)crew.hidden=!visible
     }
-    if(showDuel(g)||lightOn||p.ridge||!active.enabled&&!guide){hint.hidden=result.hidden=true;return}
+    if(showDuel(g)||lightOn||p.ridge||p.prototype||!active.enabled&&!guide){hint.hidden=result.hidden=true;return}
     const sprint=g.daily
     const a=focus
     const info=active.timer>g.time

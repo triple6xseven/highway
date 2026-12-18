@@ -5,7 +5,7 @@ import {sampleWeather} from '../conditions.js'
 
 // Disposable visual samples. This is deliberately separate from a validated
 // competitive ghost. No method on a playback frame can send, score or save.
-export const replayVersion=5
+export const replayVersion=6
 const sampleTicks=6,rate=120/sampleTicks,seconds=30
 const slots=seconds*rate+1
 const head=26,carFields=[
@@ -26,7 +26,7 @@ const codes=['','Air time','Close pass','Drift chain','Transition','Contact','Ta
 const weights=[0,5,4,6,6,2,7,5,5,2,4,3,7,4]
 const bools=new Set(['reverse','airborne','alive'])
 const ints=new Set(['gear','landings','hits','passes','closePasses'])
-const angles=new Set(['azimuth','yaw','heading','slip'])
+const angles=new Set(['azimuth','yaw','heading','slip','bank'])
 const mix=(a,b,t)=>a+(b-a)*t
 const unit=(v)=>Number.isFinite(v)?v:0
 const pool=(n,fn)=>Array.from({length:n},fn)
@@ -44,13 +44,17 @@ function paintCar(dst,i,p,ref){
   // Style (2 bits), route (4) and centimetres (18) fit the exact integer
   // range of one float. Keep the four-driver tape below two MiB.
   const style=p.adrenaline?2:p.dynamics?1:0
-  dst[i++]=p.ridge?style+4*p.ridge+64*Math.round(p.climb*100):style
+  // Values 9 to 11 in the four-bit route slot are reserved for the
+  // three hangar rides. Changing ride snaps the tape across that cut.
+  dst[i++]=p.ridge?style+4*p.ridge+64*Math.round(p.climb*100):p.prototype?style+4*(8+p.prototype):style
   for(const key of dataFields)dst[i++]=unit(p.dynamics?.[key])
 }
 function readCar(data,a,b,t,car,city){
   const meta=a+carFields.length+1,word=data[meta],next=data[b+carFields.length+1]
   if(data[a]!==data[b]||city&&((word^next)&60)||Math.abs(data[a+1]-data[b+1])>32)t=0
-  car.ridge=(word>>2)&15
+  const route=(word>>2)&15
+  car.prototype=route>8?route-8:0
+  car.ridge=route>8?0:route
   car.climb=car.ridge?mix(word>>6,next>>6,t)*.01:0
   a++;b++
   for(const name of carFields){
