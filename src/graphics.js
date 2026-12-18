@@ -38,12 +38,32 @@ export function renderPlan(device,quality,g){
 export class Pacer{
   next=0
   hz=0
+  last=0
+  cadence=0
   due(now,hz){
     if(!hz){this.next=this.hz=0;return true}
-    const step=1000/hz
-    if(hz!==this.hz||Math.abs(this.next-now)>step*2){this.next=now;this.hz=hz}
-    if(now+1.25<this.next)return false
-    this.next=Math.max(this.next+step,now+step*.5)
+    const step=1000/hz,dt=now-this.last
+    this.last=now
+    if(hz!==this.hz||dt<0||dt>step*2.5){
+      this.hz=hz
+      this.next=now+step
+      this.cadence=0
+      return true
+    }
+    // Draw on the refresh nearest to each target. Waiting for the exact
+    // timestamp turns a small callback wobble into a whole skipped refresh.
+    if(!dt)return false
+    this.cadence=this.cadence?this.cadence+.14*(dt-this.cadence):dt
+    const lead=Math.min(this.cadence*.5,step*.46)
+    if(now+lead<this.next)return false
+    // A missed frame should not buy a burst of expensive catch-up draws.
+    const late=now-this.next
+    // Drift towards a slightly slower panel (for example 59.94 Hz)
+    // without forcing a short frame just before a long one.
+    const stride=Math.round(step/this.cadence)
+    const close=Math.abs(stride*this.cadence-step)<step*.055
+    if(late>step*.48)this.next=now+step
+    else this.next+=step+(close?Math.max(0,late-lead*.6)*.1:0)
     return true
   }
 }

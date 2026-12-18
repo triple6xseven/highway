@@ -50,6 +50,22 @@ test('a budget Android starts light, honours overrides and counts 30 FPS as heal
     assert.equal(submitted,120)
   }
 })
+test('A capped draw follows the nearest refresh through timestamp jitter and a pause',()=>{
+  for(const panel of [59.94,60,90,120]){
+    const p=new Pacer()
+    const stride=Math.round(panel/30)
+    for(let i=0;i<Math.round(panel*6);i++){
+      const now=i*1000/panel+Math.sin(i*.72)*1.6+Math.sin(i*.29)*1.1
+      assert.equal(p.due(now,30),i%stride===0)
+    }
+    assert.ok(p.due(7600,30))
+    assert.ok(!p.due(7616,30))
+    assert.ok(p.due(7633,30))
+    assert.ok(p.due(7650,0))
+    assert.ok(p.due(7666,60))
+  }
+})
+
 test('switching Eco to Ultra under pressure avoids a full-size allocation on resume',()=>{
   const b=new FrameBudget()
   b.reset(0)
