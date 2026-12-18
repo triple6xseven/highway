@@ -12,7 +12,7 @@ export function installLayout(saved,save){
   const ids=['thumbGuide','left','right','gas','brake','nitro','handbrake','autoDrive','driveHorn','driveRewind','radioGesture']
   const touch=ids.map(get)
   const desktopNames={
-    driveRewind:'Rewind',relic:'Instruments',tune:'Music',radioGesture:'Station dial',recoverCity:'Recover car',
+    relic:'Instruments',driveRewind:'Rewind',tune:'Music',radioGesture:'Station dial',recoverCity:'Recover car',
     rear:'Rear view',switchView:'Camera',pause:'Pause',cityStop:'Map / Distance',
     cityRadar:'Radar',rideSocial:'Connection',quickChat:'Quick chat'
   }
