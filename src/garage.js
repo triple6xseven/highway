@@ -35,7 +35,11 @@ export const streetBench=[
   {"name":"Dune","secondsTo100":5.25,"peakKmh":270,"stopMetres":39},
   {"name":"Nacre","secondsTo100":3.63,"peakKmh":276,"stopMetres":36.8},
   {"name":"Prism","secondsTo100":5.28,"peakKmh":250,"stopMetres":37.8},
-  {"name":"Requiem","secondsTo100":3.93,"peakKmh":278,"stopMetres":35}
+  {"name":"Requiem","secondsTo100":3.93,"peakKmh":278,"stopMetres":35},
+  {name:'Sundial',secondsTo100:4.53,peakKmh:275,stopMetres:36.5},
+  {name:'Bingo',secondsTo100:4.76,peakKmh:263,stopMetres:37.3},
+  {name:'Nightclaw',secondsTo100:5.14,peakKmh:310,stopMetres:37.4},
+  {name:'Emberjack',secondsTo100:4.56,peakKmh:228,stopMetres:39}
 ]
 import {paints,validCoat,paintOf} from './paint.js'
 import {paintPicker} from './paint-picker.js'

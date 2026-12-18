@@ -1,4 +1,4 @@
-// Append-only garage IDs 7–26. Family selects the engine, torque curve
+// Append-only garage IDs 7–30. Family selects the engine, torque curve
 // and Classic handling. Roof stations are longitudinal metres and height.
 export const collection=[
   ['Solstice','Open twin-cowl speedster',4,1145,481,1.26,4.19,1,1,.75,1.03,-.39,.18,.84,0x79ffff],
@@ -20,7 +20,11 @@ export const collection=[
   ['Dune','Desert chase utility',2,1970,798,1.13,4.09,2,2,.97,1.61,-.36,.51,.76,0xffb84f],
   ['Nacre','Night train aero estate',3,1510,551,1.19,3.98,5,0,.8,1.28,-.43,1.08,1.89,0xac9dff],
   ['Prism','Glass wedge turbo',1,1175,461,1.16,4.22,3,2,.74,1.11,-.36,.72,1.84,0x7afff9],
-  ['Requiem','Cathedral fin track special',4,1240,544,1.28,4.18,6,1,.74,1.08,-.66,.43,1.69,0xb38aff]
+  ['Requiem','Cathedral fin track special',4,1240,544,1.28,4.18,6,1,.74,1.08,-.66,.43,1.69,0xb38aff],
+  ['Sundial','High-wing oval stock car',2,1505,688,1.21,3.98,1,1,.883,1.32,-.43,.57,1.69,0x53ffed],
+  ['Bingo','Triple-deck street tuner',1,1190,520,1.18,4.15,3,3,.83,1.34,-.39,.68,1.51,0x65ffe3],
+  ['Nightclaw','Widebody V8 coupe',2,1940,916,1.19,3.54,0,1,.948,1.423,-.19,.67,1.59,0xff983f],
+  ['Emberjack','Chopped V8 hot rod',2,1280,694,1.13,3.72,6,0,.92,1.446,-.1,.84,1.22,0xffb664]
 ].map(([name,description,family,mass,torque,grip,finalDrive,paint,rim,belt,height,a,b,c,accent])=>
   Object.freeze({name,description,family,mass,torque,grip,finalDrive,paint,rim,belt,height,a,b,c,accent}))
 export const familyOf=id=>collection[id-7]?.family??id

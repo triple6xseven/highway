@@ -82,6 +82,33 @@ const stockProfiles = [
   })
 ]
 
+// These chassis share engine families with the original fleet. Front load,
+// flywheel response, gearing, torque delivery and steering stay model-specific.
+const specials = {
+  Sundial:{wheelbase:2.79,inertia:2250,frontWeight:.508,steeringRate:2.85,lock:34*radians,
+    diff:.51,drag:.83,damping:.73,stiffness:11.2,shiftTime:.14,
+    style:'Carry a steady arc. The long tail likes an early line through fast corners.',
+    drift:'Lift gently to rotate, then balance the rear axle with steady power.'},
+  Bingo:{wheelbase:2.49,inertia:1485,frontWeight:.52,steeringRate:3.88,lock:42*radians,
+    turbo:.163,diff:.68,brakeBias:.59,drag:.81,shiftTime:.143,
+    gears:[3.32,2.14,1.56,1.24,1,.82],
+    curve:[[850,.37],[1850,.55],[3100,.97],[4400,1],[5900,.92],[7100,.86],[7800,.72]],
+    style:'Keep the turbo lit with short bursts between corners. The short wheelbase turns in quickly.',
+    drift:'Catch the initial slide with a small correction. Lift a little before linking the other way.'},
+  Nightclaw:{wheelbase:2.94,inertia:3310,frontWeight:.563,steeringRate:2.62,lock:35*radians,
+    diff:.72,stiffness:10.1,drag:.82,shiftTime:.128,engineBrake:103,brakeBias:.639,
+    gears:[3.15,2.06,1.51,1.19,.964,.767],
+    curve:[[800,.61],[1800,.8],[3000,.93],[4360,1],[5600,.945],[6400,.894],[6800,.812]],
+    style:'Unwind the steering as the blower comes in. Use the tall upper gears on straights.',
+    drift:'The big rear tyres take a set before breaking loose. Feed in power as the slide settles.'},
+  Emberjack:{wheelbase:2.67,inertia:1660,frontWeight:.478,cgHeight:.567,track:1.62,steeringRate:3.15,
+    lock:38*radians,diff:.74,damping:.59,stiffness:8.9,brakeBias:.579,drag:.975,shiftTime:.217,
+    engineBrake:79,redline:6300,gears:[2.78,1.91,1.47,1.14,.93,.797],
+    curve:[[800,.72],[1550,.922],[2950,1],[4600,.93],[5550,.811],[6300,.706]],
+    style:'Short shift the open V8 and brake early. The narrow front end rewards a patient turn-in.',
+    drift:'Try a throttle kick in second. Catch the tail before the soft springs swing back.'}
+}
+
 export const profiles=Object.freeze([...stockProfiles,
   define({...stockProfiles[2],name:'Aurelia',description:'Coachbuilt V8 grand tourer',style:'Brake early and let the long chassis settle before committing to the throttle.',
     drift:'The rear axle slides progressively, but the heavier chassis carries more momentum.',
@@ -97,7 +124,7 @@ export const profiles=Object.freeze([...stockProfiles,
     const donor=stockProfiles[family]
     return define({...donor,name,description,mass,torque,grip,finalDrive,
       inertia:Math.round(donor.inertia*mass/donor.mass),cgHeight:height*.37,
-      drag:Math.round((.34+.3*height)*100)/100})
+      drag:Math.round((.34+.3*height)*100)/100,...specials[name]})
   })
 ])
 

@@ -1,6 +1,6 @@
 # Vehicle profiles
 
-[profiles.js](../src/physics/profiles.js) contains the five immutable Physics 2.0 configurations. Vehicle IDs follow the existing garage order. Sport and Pro use this registry for solo Free Roam and Drift. Classic keeps the original Free Roam builds. Race, multiplayer and ghost challenges keep their original handling rules.
+[profiles.js](../src/physics/profiles.js) contains the immutable Physics 2.0 registry. The original five configurations and four most recent additions are shown here. [collection.js](../src/collection.js) supplies the remaining dimensions and engine families. Vehicle IDs follow the existing garage order. Sport and Pro use this registry for solo Free Roam and Drift. Classic keeps the original Free Roam builds. Race, multiplayer and ghost challenges keep their original handling rules.
 
 ## Street configuration
 
@@ -14,7 +14,7 @@ These figures describe the fictional cars configured in the simulation. Peak mec
 | 3 | Orbit | AWD turbo wagon | 1835 | 56% | 2.88 | 675 | 522 | 1.17 | 33° |
 | 4 | Vesper | RWD V10 | 1265 | 46% | 2.57 | 555 | 641 | 1.33 | 31° |
 
-Veloce carries more weight over its driven rear wheels. Kaido combines the lowest yaw inertia with the most steering travel. Riot delivers strong torque from low RPM and needs space to change direction. Orbit sends 42% of drive torque forward. Vesper combines the highest dry grip with the shortest steering travel and fastest rack.
+Among the original five, Veloce carries more weight over its driven rear wheels. Kaido combines the lowest yaw inertia with the most steering travel. Riot delivers strong torque from low RPM and needs space to change direction. Orbit sends 42% of drive torque forward. Vesper combines the highest dry grip with the shortest steering travel and fastest rack.
 
 Each profile supplies engine torque fractions by RPM, six forward gear ratios, final drive, wheel radius, efficiency, engine braking, turbo response time and shift duration. Geometry uses metres, yaw inertia uses kg·m², drag uses CdA in m², steering uses radians and radians per second, and suspension uses natural angular frequency in rad/s and a dimensionless damping ratio.
 
@@ -29,6 +29,12 @@ The Specs page shows Street reference runs, even with a custom tune selected. Th
 | Riot | 5.53 | 269 | 40.2 |
 | Orbit | 3.69 | 301 | 37.8 |
 | Vesper | 3.74 | 284 | 33.8 |
+| Sundial | 4.53 | 275 | 36.5 |
+| Bingo | 4.76 | 263 | 37.3 |
+| Nightclaw | 5.14 | 310 | 37.4 |
+| Emberjack | 4.56 | 228 | 39.0 |
+
+IDs 27–30 retain earlier save indices. Sundial uses a stable oval chassis. Bingo has short gearing and a high steering lock. Nightclaw trades rear traction on launch for a strong top end. Emberjack puts more weight on the driven axle and loses speed to its exposed tyres and motor. The new bodies use a single indexed body draw per hero, including the louvers, chrome headers, truss wings and lamp housings.
 
 Run `node --test tests/garage-bench.test.js` to check the numbers shown in the garage. [bench.js](../src/physics/bench.js) includes the command to print the full fleet. The phone reads the stored measurements without running the benchmark in the game.
 

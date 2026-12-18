@@ -1,3 +1,4 @@
+import {buildSpecial} from './coachworks.js'
 import {collection} from './collection.js'
 import {ocean} from './city/ocean.js'
 import { lampAnchor, optics } from './illumination.js'
@@ -1045,20 +1046,59 @@ function coupe(gt) {
 // suspended body so tyre contact stays fixed under roll and dive.
 // Each edition uses its own greenhouse stations, shoulder section,
 // rear light signature and functional aero or cargo surfaces.
+// Sundial is a long-deck oval racer. The wing uprights sweep into the
+// rear haunches. Race numbers are cut as solid vinyl geometry.
+function ovalKit(p,s,h,accent){
+  const plum=trim(0x261338,.24),cream=trim(0xffefd0,.12)
+  const blade=(x,y,z)=>[x*s,y,z]
+  const upright=[[.845,1.34,.86],[.87,1.68,1.147],[.887,1.975,1.52],[.875,2.1,1.5],[.858,2.15,.85]]
+  for(let i=1;i<4;i++){
+    const [x,z,y]=upright[i],[X,Z,Y]=upright[i+1]
+    p.quad(paint(.95),blade(x,y,z),blade(X,Y,Z),blade(.86,.85,Z),blade(.86,.85,z))
+  }
+  p.quad(paint(1.05),blade(.845,.86,1.34),blade(.87,1.147,1.68),blade(.86,.85,1.68),blade(.845,.85,1.34))
+  p.box(plum,s*.899,1.274,2.024,.041,.439,.119)
+  p.box(accent,s*.922,1.29,2.047,.015,.42,.045)
+  p.box(plum,s*.454,1.507,1.946,.91,.056,.345)
+  p.box(accent,s*.454,1.52,2.115,.91,.032,.02)
+  p.box(cream,s*.454,1.54,1.823,.91,.012,.044)
+  for(let j=0;j<4;j++)p.box(plum,s*(.29+j*.107),h+.019,-1.62,.043,.037,.51)
+  for(let j=0;j<5;j++)p.box(plum,s*(.176+j*.112),.411,-2.238,.024,.185,.021)
+  // Door pennant and twin sevens.
+  const panel=(m,x,y,w,t,d,skew=0)=>{
+    const at=(u,v)=>blade(1.004+d,v,-s*(u+.19*(v-.5)))
+    p.quad(m,at(x,y),at(x+w,y),at(x+w+skew,y+t),at(x+skew,y+t))
+  }
+  panel(plum,-.47,.279,.95,.454,.014)
+  panel(cream,-.47,.733,.95,.029,.017)
+  panel(accent,-.47,.265,.95,.022,.018)
+  for(const x of [-.266,.034]){
+    panel(cream,x,.617,.232,.06,.02)
+    panel(cream,x+.008,.334,.084,.287,.021,.14)
+  }
+  for(const z of [-.824,.69])for(let i=0;i<3;i++)for(let j=0;j<2;j++)
+    panel((i+j)%2?plum:cream,z+.079*i,.354+.079*j,.08,.08,.031)
+}
+
 function atelier(index){
-  const id=index%10
+  const {name}=collection[index]
+  if(name==='Emberjack'||name==='Bingo'||name==='Nightclaw'){
+    return buildSpecial(name,{Panels,paint,carbon,black,steel,silver,glass,trim,lens,plate,red,filament,lamp,aeroMirror,badge})
+  }
+  const oval=name==='Sundial'
+  const id=oval?4:index%10
   const {belt:h,height:H,a,b,c,accent}=collection[index]
   const p=new Panels(),inlay=trim(accent,.31)
   const square=[1,5,6].includes(id),race=id===3||id===9
   // Waist inset, fore/aft flare, tail taper, deck rise and roof half-width.
-  const [waist,fore,aft,taper,rake,width]=[
+  const [waist,fore,aft,taper,rake,width]=oval?[.002,.064,.076,.031,.011,.694]:[
     [.09,.04,.074,.132,-.068,.64],[.012,.068,.063,.018,.042,.75],
     [.056,.021,.054,.107,-.079,.588],[.128,.074,.081,.013,.047,.459],
     [.009,.014,.026,.057,-.045,.728],[.041,.072,.089,.012,0,.702],
     [.001,.073,.065,.001,.012,.768],[.025,.022,.052,.041,.086,.693],
     [.003,.046,.09,.003,.067,.623],[.101,.031,.103,.08,.096,.536]
   ][id]
-  if(index>=10)for(const s of signs){
+  if(index>=10&&!oval)for(const s of signs){
     const fins=2+id%4
     for(let i=0;i<fins;i++){
       p.box(inlay,s*(.42+.061*i),.256,2.214,.032,.136,.084)
@@ -1172,7 +1212,11 @@ function atelier(index){
         const vertex=(a,b)=>[s*a,y+b-.119,plane]
         p.quad(mat,vertex(x,u),vertex(X,v),vertex(X,v+t),vertex(x,u+t))
       }
-      switch(id){
+      if(oval){
+        // Recessed paired ovals with a thin, continuous running strip.
+        for(const offset of [.485,.729])lens(p,s*offset,y-.117,[[.114,dir*2.206],[.103,dir*2.249],[.083,dir*2.264],[.067,dir*2.257],[0,dir*2.25]],[carbon,silver,led,rear?filament:lamp],18)
+        strip(0,-.013,.355,-.013,.026,rear?red:inlay)
+      }else switch(id){
         case 0:
           lens(p,s*.659,y-.12,[[.132,dir*2.206],[.115,dir*2.251],[.088,dir*2.26],[0,dir*2.257]],[silver,led,black],24)
           strip(.26,0,.51,0,.015);break
@@ -1234,7 +1278,8 @@ function atelier(index){
       p.box(steel,s*.76,h+.23,.824,.064,.47,.057)
       p.box(steel,s*.38,h+.449,.824,.76,.048,.056)
     }
-    if(id===4||id===7){
+    if(oval)ovalKit(p,s,h,inlay)
+    else if(id===4||id===7){
       side(steel,[-.84,.202,.036],[.88,.202,.044],[.87,.226,.044],[-.83,.21,.036])
       side(black,[.184,.207,.039],[.192,.207,.039],[.309,h-.064,.016],[.3,h-.064,.016])
     }
@@ -1276,7 +1321,14 @@ function wheel(shape) {
       pt(.225,.135),pt(.219,.086),pt(0,.086)])
   }
   p.sweep(ring,[tire,tire,tire,carbon,tire,tire,carbon,alloy(1.33,.53),alloy(.4,.32),steel,carbon])
-  const count=[5,9,5,7,12,8,6,10,6,16,5,9,4,8,12,3,7,8,7,6,10,9,5,8,6,5,10][shape], span=[1,.52,1.3,.81,.38,.48,.96,.46,.99,.29,1.36,.58,1.72,.75,.41,2.1,.69,.52,.71,.83,.44,.53,1.24,.72,.92,1.07,.42][shape]
+  if(collection[shape-7]?.name==='Emberjack'){
+    const face=Array.from({length:37},(_,i)=>{
+      const pt=(r,x)=>at(i*tau/36,r,x)
+      return [pt(.323,.137),pt(.287,.149),pt(.273,.149),pt(.243,.15),pt(.23,.137)]
+    })
+    p.sweep(face,[trim(0xffe8c1),trim(0xffe8c1),tire,alloy(1.38,.67)])
+  }
+  const count=[5,9,5,7,12,8,6,10,6,16,5,9,4,8,12,3,7,8,7,6,10,9,5,8,6,5,10,7,5,10,5][shape], span=[1,.52,1.3,.81,.38,.48,.96,.46,.99,.29,1.36,.58,1.72,.75,.41,2.1,.69,.52,.71,.83,.44,.53,1.24,.72,.92,1.07,.42,.73,1.03,.493,1.21][shape]
   for(let i=0;i<count;i++) {
     const t=tau*i/count
     for(const s of signs) {

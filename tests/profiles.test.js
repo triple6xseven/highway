@@ -8,9 +8,9 @@ import {
 const preset = name => ({version:TUNING_VERSION, preset:name})
 const roundTrip = data => JSON.parse(JSON.stringify(data))
 
-test('registry order, units and immutable mechanical data agree across all twenty-seven cars', () => {
+test('registry order, units and immutable mechanical data agree across all thirty-one cars', () => {
   assert.ok(Number.isInteger(PROFILE_VERSION) && PROFILE_VERSION > 0)
-  assert.deepEqual(profiles.map(car=>car.name), ["Veloce","Kaido","Riot","Orbit","Vesper","Aurelia","Ione","Solstice","Mistral","Nocturne","Xiphos","Sable","Koi","Caldera","Alcyon","Cassette","Seraph","Vela","Kestrel","Carmine","Parallax","Mist","Tsubaki","Dune","Nacre","Prism","Requiem"])
+  assert.deepEqual(profiles.map(car=>car.name), ["Veloce","Kaido","Riot","Orbit","Vesper","Aurelia","Ione","Solstice","Mistral","Nocturne","Xiphos","Sable","Koi","Caldera","Alcyon","Cassette","Seraph","Vela","Kestrel","Carmine","Parallax","Mist","Tsubaki","Dune","Nacre","Prism","Requiem","Sundial","Bingo","Nightclaw","Emberjack"])
   for (const [i,car] of profiles.entries()) {
     assert.equal(getSetup(i),car)
     assert.equal(car.drive, [3,6,8,11,14,18,21,24].includes(i) ? 'AWD' : 'RWD')
@@ -28,7 +28,10 @@ test('registry order, units and immutable mechanical data agree across all twent
   assert.ok(veloce.frontWeight<vesper.frontWeight)
   assert.ok(kaido.lock>veloce.lock && kaido.inertia<riot.inertia)
   assert.ok(orbit.mass>veloce.mass && orbit.driveFront>0)
-  assert.equal(riot.torque,Math.max(...profiles.map(car=>car.torque)))
+  const blown=profiles.find(car=>car.name==='Nightclaw')
+  assert.equal(riot.torque,Math.max(...profiles.slice(0,27).map(car=>car.torque)))
+  assert.equal(blown.torque,Math.max(...profiles.map(car=>car.torque)))
+  assert.ok(blown.torque>riot.torque && blown.mass>riot.mass && blown.inertia>riot.inertia)
   assert.equal(vesper.grip,Math.max(...profiles.map(car=>car.grip)))
 })
 
