@@ -351,6 +351,12 @@ Third-party notices cover [nanomp3-core](public/nanomp3-license.txt), [Three.js]
 
 **Settings → Sound → Station name & icon on HUD** expands the station shortcut with its own artwork, name and playback state. It starts expanded on the desktop HUD and compact on touch screens. Tap it to pick music, or swipe to tune. The adjacent FM button mutes or resumes music.
 
+### Phone feedback
+
+Open **Settings → Drive → Phone feedback** on a touch device. When the browser supports vibration, use **Test** to preview the motor and **Vibration** to switch it off or back on. The choice is saved on this device. Shifts, boost, kerbs, drift initiation, braking, loose ground, landings and collisions have different short pulses. A connected gamepad takes priority. The browser and OS can block or omit vibration. The phone control uses the standard Vibration API.
+
+The city camera follows weight transfer, returns after braking and takes a brief directional kick from impacts. **Settings → Camera → Camera shake** disables the mount and **Low motion** also suspends it.
+
 ### Bluetooth controller
 
 Pair a controller in system settings, then press a button in Highway. The game switches to its desktop HUD. Use the D-pad or left stick to navigate, Cross to select and Circle to go back. These are the standard PlayStation bindings. Equivalent positions work on other controllers.

@@ -2,6 +2,7 @@ import {wheelGuide} from './analog.js'
 import {transportStats} from './party.js'
 import {drivingView,rideCameras} from './cabin.js'
 import {DriveRewind,allowsRewind} from './drive-rewind.js'
+import { installPhoneFeedback } from './phone-feedback.js'
 import { installGamepad,drivingPad } from './gamepad.js'
 import { draft } from './convoy.js'
 import {freePause,idleDrive} from './online-pause.js'
@@ -498,6 +499,7 @@ window.addEventListener('keydown',e=>{
   if(e.code==='KeyQ'&&playing()&&!e.repeat&&!e.target.matches('input,textarea,select')&&!e.ctrlKey&&!e.metaKey)rewindKey=rewindTap=true
 })
 window.addEventListener('keyup',e=>{if(e.code==='KeyQ')rewindKey=false})
+const phoneFeel=installPhoneFeedback(saved,save)
 const pollGamepad=installGamepad({
   saved,save,layoutEditor:touchLayout,ride:()=>race,rev:rev.gamepad,
   garage:()=>phase==='garage',changeCar:offset=>workshop.change(offset),
@@ -770,6 +772,7 @@ function sync(){
 }
 function screenChange(next){
   touchLayout.cancel()
+  phoneFeel?.stop()
   clearHorn()
   clearRewind()
   rewindKey=rewindTap=rewindConsumed=false
@@ -1864,6 +1867,11 @@ function animate(now){
     // animation callback, including frames that do not submit GPU work.
     const before=performance.now(),ticks=clock.ticks
     if(!scrub(delta))run(delta)
+    if(phoneFeel&&saved.phoneVibration!==false){
+      const live=playing()&&!gamepadActive&&!race.match?.localAway&&!rewind.active&&
+        !cityMap.visible&&!standings.visible&&!lobbyProfile.visible&&!meet.studio&&!touchLayout.editing
+      phoneFeel.frame(now,live?race.player:null,race.warps)
+    }
     const simMs=performance.now()-before
     stats.simulation(simMs,clock.ticks-ticks)
     recordRide(now,simMs)

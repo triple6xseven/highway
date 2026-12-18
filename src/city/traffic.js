@@ -1,3 +1,4 @@
+import {roadPulse} from './curbs.js'
 import {slots,parked} from './parked.js'
 import {elevation,wrap} from './atlas.js'
 import {lanePosition,laneSpeed,timetable} from './signals.js'
@@ -33,6 +34,17 @@ export class TrafficPasses{
     if(this.bursts.length===6)this.bursts.shift()
     this.bursts.push({id,x,y,z,at:this.clock,speed})
   }
+  // Debris buffets the suspension. A front corner hit rolls to the
+  // opposite side. Parked cars and slow overtakes produce smaller knocks.
+  jolt(p,side,relative,truck){
+    if(relative<2.5||p.airborne||!p.dynamics)return
+    const force=Math.min(1,relative/43)*(truck?1.32:.89)
+    const bias=Math.max(-1,Math.min(1,side*.71))
+    p.pitchRate-=.12*force
+    p.rollRate+=.26*force*bias
+    p.dynamics.heaveRate-=.31*force
+    roadPulse(p,-1.28*force,-1.13*force*bias)
+  }
   update(game,x,z,dt){
     const p=game.player,t=this.clock
     if(t>=this.until)this.combo=0
@@ -57,6 +69,7 @@ export class TrafficPasses{
         }
         this.parkedUntil[car.id]=t+7
         this.explode(fleet.length+car.id,car.x,car.y,car.z,0)
+        this.jolt(p,c*x+s*z,Math.hypot(p.mx,p.mz),false)
       }
     }
     visitTraffic(p,t,16,(car,at,dz,speed)=>{
@@ -71,6 +84,7 @@ export class TrafficPasses{
         this.last[car.id]=t
         this.hiddenUntil[car.id]=t+7
         this.explode(car.id,car.x,ground,at,speed)
+        this.jolt(p,c*dx+s*dz,Math.hypot(p.mx,p.mz-speed),car.truck)
         return
       }
       const before=wrap(at-speed*dt-z)
