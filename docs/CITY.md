@@ -2,6 +2,12 @@
 
 Tap the district name in the upper left or press **M**. Select one of the nine districts to see its starting points. **Go now** returns you to a safe approach at rest. **Guide me** points straight to the next goal, including across the nearest map edge. The arrow shows a bearing and leaves route choice to the driver. **Clear guide** hides it. Tap **Records** to browse the local boards.
 
+### Four musical avenues
+
+In **Explore**, select **Orchid Maze → Firefly Fen**, **Asterion → Opal Garden**, **Mount Lyra → Ember Vale**, or **Abyss Choir → Pearl Cathedral**. Drive north through three arches in order at over 11 km/h without hitting anything. Each arch plays a note. Completing the phrase adds 30 percentage points of nitro, capped at a full tank. Enable Challenges to hear and record the route.
+
+Four skyrail lines cross the city. Each three-car train eases through elevated stations. Both directions use the same session clock as traffic. The lighting of nearby districts overlaps the main district grid. District boundaries on the map still organize the same 50 collectibles.
+
 | District | Stops and lines |
 | --- | --- |
 | Glassline | Accelerate through the Skyglass window or make three clean roof contacts on Roof runner. |

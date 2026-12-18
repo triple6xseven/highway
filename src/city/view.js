@@ -1,7 +1,7 @@
 import {makeRelics} from './relic-view.js'
 import {makeReefBoundary} from './reef-boundary.js'
 import {buildMeets} from './meet-view.js'
-import {cityShuttle} from './district-art.js'
+import {skyRail} from './skyrail.js'
 import {makeCityTraffic} from './traffic-view.js'
 import {DriveCamera} from '../drive-camera.js'
 import * as T from 'three'
@@ -17,7 +17,7 @@ import {makeMarkers} from './markers.js'
 import {bakeStreetLight} from './ink.js'
 import {makeGround} from './paving.js'
 import {makePalms} from './nightlife.js'
-import {makeBlocks,facadeMaterial} from './blocks-view.js'
+import {Geometry,makeBlocks,facadeMaterial} from './blocks-view.js'
 import {angle,clamp,elevation,smooth,wrap} from './atlas.js'
 import {insideSolid} from './blocks.js'
 import {makeSkid} from '../skid.js'
@@ -64,7 +64,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   const rack=new SteeringPose()
   yield
   const traffic=makeCityTraffic(scene,u)
-  const shuttle=cityShuttle(scene,facade)
+  const shuttle=skyRail(scene,facade,Geometry)
   yield
   const meets=buildMeets(scene,facade)
   const relics=makeRelics(scene)
@@ -290,7 +290,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     boundary(p)
     ground(p,frustum)
     traffic(g,frustum,eco,reduced)
-    shuttle(g,eco)
+    shuttle(g)
     meets(g,frustum,eco)
     relics(g,frustum,reduced)
     markers(g,frustum,eco,reduced)

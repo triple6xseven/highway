@@ -5,7 +5,7 @@ import {oceanDepth,size,block,street,hash,gates,elevation,region,hairpin} from '
 const pi=Math.PI,sides=[-1,1]
 const gold=0xffc868,ivory=0xffe6ce,black=0x211831,rose=0xff469c,aqua=0x59fbff
 const circle=(x,y,z,r,a,depth=r)=>[x+r*Math.cos(a),y,z+depth*Math.sin(a)]
-function band(m,x,y,z,lower,upper,h,n,color,k=0,ratio=1,spin=0){
+export function band(m,x,y,z,lower,upper,h,n,color,k=0,ratio=1,spin=0){
   let a=spin
   for(let i=1;i<=n;i++){
     const b=spin+2*pi*i/n
@@ -14,7 +14,7 @@ function band(m,x,y,z,lower,upper,h,n,color,k=0,ratio=1,spin=0){
     a=b
   }
 }
-function line(m,a,b,width,color,k=2){
+export function line(m,a,b,width,color,k=2){
   const [x,y,z]=a,[X,Y,Z]=b
   const dx=X-x,dy=Y-y,dz=Z-z
   const scale=width*.5/Math.max(.0001,Math.hypot(dx,dy,dz))
@@ -23,14 +23,14 @@ function line(m,a,b,width,color,k=2){
   const v=([u,v,w],t)=>[u+ox*t,v+oy*t,w+oz*t]
   m.quad(v(a,-1),v(b,-1),v(b,1),v(a,1),color,k)
 }
-function arc(m,x,y,z,r,w,color,tilt=0,cut=0,span=pi*2,n=36,ratio=1,k=2){
+export function arc(m,x,y,z,r,w,color,tilt=0,cut=0,span=pi*2,n=36,ratio=1,k=2){
   const v=(a,s)=>[x+(r+s)*Math.cos(a),y+ratio*(r+s)*Math.sin(a)*Math.cos(tilt),z+ratio*(r+s)*Math.sin(a)*Math.sin(tilt)]
   for(let i=0;i<n;i++){
     const a=cut+span*i/n,b=cut+span*(i+1)/n
     m.quad(v(a,-w),v(a,w),v(b,w),v(b,-w),color,k)
   }
 }
-function gem(m,x,y,z,w,h,color,k=7){
+export function gem(m,x,y,z,w,h,color,k=7){
   for(let i=0;i<6;i++)m.quad([x,y-h,z],circle(x,y,z,w,i*pi/3),[x,y+h,z],circle(x,y,z,w,(i+1)*pi/3),color,k)
 }
 function olympian(m,x,y,z,r,h,night){

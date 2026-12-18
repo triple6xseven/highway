@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {ocean} from './ocean.js'
+import {biomes,influence,warpX,warpZ} from './biomes.js'
 import {hash,half,district,wrap,reefCenter,zones,smooth,clamp,oceanDepth} from './atlas.js'
 import {makeWraiths} from '../wraiths.js'
 import {makeFauna} from '../fauna.js'
@@ -85,6 +86,7 @@ const dome=ocean+`
 
 const rgb=c=>new T.Vector3((c>>16)/255,(c>>8&255)/255,(c&255)/255)
 const waterTint=[.37,0,0,0,0,.21,0,0,.77],moonlight=[0,1,1,0,0,1,1,0,1]
+const localSky=biomes.map(b=>b.palette.map(rgb))
 const colours=zones.map(z=>[rgb(z.sky),rgb(z.haze),rgb(parseInt(z.color.slice(1),16)),rgb(z.land)])
 export function makeAtmosphere(scene,u){
   Object.assign(u,{zenith:{value:new T.Vector3()},haze:{value:new T.Vector3()},accent:{value:new T.Vector3()},
@@ -104,25 +106,27 @@ export function makeAtmosphere(scene,u){
   sky.frustumCulled=false
   scene.add(sky)
   const quarterSky=[[0x101947,0x829dcf,0xffcf78,0xc0d6ed],[0x181044,0x478880,0xff99ca,0x115358],[0x160e39,0xcf573e,0xffcb70,0x61365a]].map(row=>row.map(rgb))
+  // Snow, drifting sparks and bioluminescence share a single point buffer.
   const flakes=new Float32Array(384*3)
   for(let i=0;i<flakes.length;i++)flakes[i]=hash(i+7531)
   const snowGeo=new T.BufferGeometry()
   snowGeo.setAttribute('position',new T.BufferAttribute(flakes,3))
   const snow=new T.Points(snowGeo,new T.ShaderMaterial({
-    uniforms:{clock:u.clock,fade:{value:0}},depthWrite:false,transparent:true,
-    vertexShader:`uniform float clock; varying float alpha;
+    uniforms:{clock:u.clock,fade:{value:0},drift:{value:0},shade:{value:new T.Vector3()}},depthWrite:false,transparent:true,
+    vertexShader:`uniform float clock,drift; varying float alpha;
       void main(){
         vec3 p=position*vec3(54.,24.,54.)-vec3(27.,12.,27.);
         p.x+=sin(clock+position.y*60.)*1.6;
-        p.y-=clock*(1.8+position.x);
+        p.y+=clock*drift*(.78+.48*position.x);
         p=mod(p-cameraPosition+vec3(27.,12.,27.),vec3(54.,24.,54.))-vec3(27.,12.,27.);
         alpha=1.-smoothstep(8.,12.,abs(p.y));
         alpha*=1.-smoothstep(16.,26.,length(p.xz));
         gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+p,1.);
-        gl_PointSize=clamp(36./max(1.,gl_Position.w),1.,5.);
+        if(drift>0.)alpha*=.6+.4*sin(2.4*clock+position.x*50.);
+        gl_PointSize=clamp((drift<0.?36.:61.)/max(1.,gl_Position.w),1.,6.);
       }`,
-    fragmentShader:`uniform float fade; varying float alpha;
-      void main(){gl_FragColor=vec4(.9,.96,1.,alpha*fade*(1.-smoothstep(.2,.5,length(gl_PointCoord-.5))));}`
+    fragmentShader:`uniform float fade;uniform vec3 shade; varying float alpha;
+      void main(){gl_FragColor=vec4(shade,alpha*fade*(1.-smoothstep(.2,.5,length(gl_PointCoord-.5))));}`
   }))
   snow.frustumCulled=false
   scene.add(snow)
@@ -140,9 +144,9 @@ export function makeAtmosphere(scene,u){
     sky.position.copy(camera.position)
     let wet=0,night=0
     for(const c of blend)c.setScalar(0)
-    const ax=skyAxis(p.x),az=skyAxis(p.z)
+    const ax=skyAxis(wrap(p.x+warpX(p.x,p.z))),az=skyAxis(wrap(p.z+warpZ(p.x,p.z)))
     const col0=Math.floor(ax),row0=Math.floor(az)
-    const fx=smooth(.23,.77,ax-col0),fz=smooth(.23,.77,az-row0)
+    const fx=smooth(.105,.895,ax-col0),fz=smooth(.105,.895,az-row0)
     for(let i=0;i<4;i++){
       const n=(col0+i%2+4)%3+3*((row0+(i>>1)+4)%3)
       const w=(i%2?fx:1-fx)*(i>1?fz:1-fz)
@@ -150,12 +154,27 @@ export function makeAtmosphere(scene,u){
       wet+=w*waterTint[n]
       night+=w*moonlight[n]
     }
-    const q=Math.max(0,Math.min(2,Math.round((p.z+660)/720)))
-    const strength=1-smooth(112,202,Math.max(Math.abs(wrap(p.x-900)),Math.abs(wrap(p.z+660-720*q))))
+    const q=((Math.round((p.z+660)/720)%3)+3)%3
+    const strength=influence(p.x,p.z,900,-660+720*q,238,270)
     if(strength)for(let j=0;j<4;j++)blend[j].lerp(quarterSky[q][j],strength)
-    snow.visible=q===0&&strength>.01
+    let particles=q===0?strength:0
+    const motion=snow.material.uniforms
+    motion.shade.value.set(.9,.96,1)
+    motion.drift.value=-2.2
+    for(let i=0;i<biomes.length;i++){
+      const b=biomes[i],f=influence(p.x,p.z,b.x,b.z)
+      if(f<=0)continue
+      for(let j=0;j<4;j++)blend[j].lerp(localSky[i][j],f)
+      night+=(b.night-night)*f
+      if(f>particles){
+        particles=f
+        motion.drift.value=b.id==='kiln'?1.92:b.id==='fen'?.34:.95
+        motion.shade.value.copy(localSky[i][2])
+      }
+    }
+    snow.visible=particles>.01
     if(snow.visible){
-      snow.material.uniforms.fade.value=strength
+      motion.fade.value=particles
       snowGeo.setDrawRange(0,eco?128:384)
     }
     const depth=u.abyss.value=oceanDepth(p.x,p.z)

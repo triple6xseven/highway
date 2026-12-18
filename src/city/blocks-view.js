@@ -2,6 +2,8 @@ import {parkingTile,paintParking} from './parking.js'
 import {nearbyCells} from './window.js'
 import {paintMeet} from './meet-view.js'
 import {quarterArt,winterWalk} from './quarters.js'
+import {paintBiome,carvedBiome} from './biome-art.js'
+import {stations} from './skyrail.js'
 import {districtArt} from './district-art.js'
 import * as T from 'three'
 import {shopSheet,storefront} from './shopfronts.js'
@@ -365,6 +367,9 @@ export function facadeMaterial(u){
         tile=vec2((corner==1||corner==2)?1.:0.,corner>1?1.:0.);
         paint=tint.rgb/255.;
         kind=tint.w;
+        #ifdef USE_INSTANCING_COLOR
+          if(kind==2.)paint*=instanceColor;
+        #endif
         gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
       }`,fragmentShader:fragment})
 }
@@ -414,14 +419,16 @@ export function* makeBlocks(scene,u,brush,mat){
     mesh.glow=light.glow
     mesh.brush=brush
     sidewalk(mesh,c)
+    stations(mesh,c)
     if(c.x===-420&&c.z===660)canyonArch(mesh)
     if(parkingTile(c))paintParking(mesh,c)
     else{
       streetscape(mesh,c)
       districtArt(mesh,c)
+      paintBiome(mesh,c)
       winterWalk(mesh,c)
       paintMeet(mesh,c)
-      for(const b of c.solids)if(!quarterArt(mesh,b)){obstacle(mesh,b);storefront(mesh,b)}
+      for(const b of c.solids)if(!quarterArt(mesh,b)&&!carvedBiome(mesh,b)){obstacle(mesh,b);storefront(mesh,b)}
       for(const r of ramps)if(r.x>=c.x-block*.5&&r.x<c.x+block*.5&&r.z>=c.z-block*.5&&r.z<c.z+block*.5)jump(mesh,r)
     }
     const item=new T.Mesh(mesh.finish(indices),mat)

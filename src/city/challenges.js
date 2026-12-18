@@ -1,7 +1,11 @@
-import {glass,roofLane,eventById,gates,meetSpots,wrap,distance,clamp} from './atlas.js'
+import {block,half,size,glass,roofLane,eventById,gates,meetSpots,wrap,distance,clamp} from './atlas.js'
 import {carAt,cityScoring,validScore,boards} from './records.js'
 import {cityProtocol} from './session.js'
 
+// The maximum accepted step is two metres. Include the collection radius
+// and both wrap edges in the row index, built only once per course.
+const rows=Array.from({length:size/block},(_,i)=>gates.filter(g=>
+  Math.abs(wrap(g.z-((i+.5)*block-half)))<=block*.5+10))
 const notes=[50,57,65,72,76]
 const scales=[57,60,64,69,72,76,81,84,88]
 const radians=180/Math.PI
@@ -36,6 +40,7 @@ export class CityChallenges{
     this.inFlight=p.airborne
     this.flightOK=false
     this.clearLines()
+    this.chime=null
     this.keep=this.roofs=this.lyra=this.choir=this.seeds=this.seals=0
     this.parkedAt=null
     this.glass=false
@@ -63,6 +68,7 @@ export class CityChallenges{
   focus(){
     const a=eventById[this.goal]
     if(!this.enabled||!a)return null
+    if(a.biome)return a.gates[this.chime?.id===a.id?this.chime.count:0]
     if(a.id==='lyra'&&this.lyra===7)return a
     if(a.id==='seeds'||a.id==='seals')return a.gates.find(g=>!(this[a.id]&bit(g.order)))??a.gates[0]
     if(a.id==='drift'&&this.drift)return a.gates[this.drift-1+this.turn]??a.gates[0]
@@ -126,6 +132,7 @@ export class CityChallenges{
       this.hits=game.hits
       if(this.pulse||this.slalom||this.score)this.hint('Impact · Run reset')
       this.clearLines()
+      this.chime=null
       this.flightOK=this.glass=false
       this.keep=this.roofs=this.lyra=0
     }
@@ -170,7 +177,7 @@ export class CityChallenges{
       else if(t-this.parkedAt.at>1.3&&!this.book.found.has(meet.id))this.prize(meet.id,meet.title+' · Checked in')
     }else this.parkedAt=null
     if(Math.abs(dx)+Math.abs(dz)<1e-7)return
-    for(const g of gates){
+    for(const g of rows[Math.floor((wrap(p.z)+half)/block)]){
       const id=g.event
       const diff=wrap(g.z-z)
       if(id==='seeds'||id==='seals'){
@@ -212,7 +219,19 @@ export class CityChallenges{
   }
   cross(game,g,dir,t,offset){
     const {event:id,order:i}=g,p=game.player
-    if(id==='pulse'){
+    const area=eventById[id]?.biome
+    if(area){
+      if(dir<0||p.v<3||(i>0&&(this.chime?.id!==id||this.chime.count!==i)))return
+      this.chime={id,count:i+1}
+      this.goal=id
+      this.play([area.notes[i],area.notes[i]+12],.073,.04)
+      if(i===2){
+        this.prize(id,area.title+' · Harmony')
+        this.chime=null
+        p.tank=Math.min(1,p.tank+.3)
+        p.empty=false
+      }else this.hint(area.title+' · '+(i+1)+'/3',1.2)
+    }else if(id==='pulse'){
       if(dir<0||p.v<4||(i&&i!==this.pulse))return
       this.goal=id
       if(!i)this.pulseAt=t

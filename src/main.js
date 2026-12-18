@@ -13,7 +13,7 @@ import { activateLesson, judgeLesson, startLesson } from './academy.js'
 import { installAcademy } from './academy-ui.js'
 import { placeGuest } from './open-ride.js'
 import { City } from './city/drive.js'
-import { zones,eventById,oceanDepth,quarter,quarters } from './city/atlas.js'
+import { zones,eventById,oceanDepth,districtName } from './city/atlas.js'
 import { installCityMap } from './city/map.js'
 import './city/city.css'
 import { loadDriveProfile,selectHandling,handlingFor } from './drive-profile.js'
@@ -1622,7 +1622,7 @@ function hud(){
     }
     cityMap.update(race)
     text(el('relicCount'),'R · '+(race.hunt?.left??0)+' left')
-    text(el('cityStop').firstElementChild,quarters[quarter(p.x,p.z)]??zones[race.district].name)
+    text(el('cityStop').firstElementChild,districtName(p.x,p.z))
     if(match)text(el('rival').querySelector('b'),Number.isFinite(match.gap)?distance(match.gap):'…')
     setHudHidden(hint,true)
     return
@@ -1640,7 +1640,7 @@ const recordRide=installRideLog(el('rideLogToggle'),el('rideLogCopy'),el('rideLo
   const p=race.player,city=race.city
   const report=world?.report()
   const heap=performance.memory?.usedJSHeapSize
-  return [phase,city?(quarters[quarter(p.x,p.z)]??zones[race.district]?.name):race.course?'Downhill':'Highway',
+  return [phase,city?(districtName(p.x,p.z)):race.course?'Downhill':'Highway',
     city?Math.round(p.x):null,Math.round(city?p.z:p.s)||0,city?Math.round(100*oceanDepth(p.x,p.z)):0,
     Math.round(3.6*p.v)||0,Math.round(room.ping)||0,report?.geometries??0,report?.textures??0,
     report?.cityResident??0,report?.draws??0,Number(lost),heap?Math.round(heap/1048576):null,

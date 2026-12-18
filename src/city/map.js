@@ -1,6 +1,6 @@
 import {globalBoards,globalRecords} from './global-records.js'
 import {dailyBook,dailyRide,DailyAttempt} from './daily.js'
-import {mapDistrict,quarter,quarters,reefOutline,activities,eventById,zones,wrap,angle,distance,hairpin,block,half,size,meetSpots} from './atlas.js'
+import {districtName,reefOutline,activities,eventById,zones,wrap,angle,distance,hairpin,block,half,size,meetSpots} from './atlas.js'
 import {CityChallenges} from './challenges.js'
 import {weatherName} from '../conditions.js'
 import {boardIds,boards,carAt,identity,localBook,validCar} from './records.js'
@@ -204,7 +204,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
       text(pin.lastChild,nick)
       if(!available){text(t.sub,'Connecting…');continue}
       const {x,z}=d.remote
-      const name=quarters[quarter(x,z)]??zones[mapDistrict(x,z)].name
+      const name=districtName(x,z)
       text(t.sub,metres(d.gap)+' · '+(d.away?'Paused':name))
       pin.style.left='clamp(18px,'+point(x)+',calc(100% - 18px))'
       pin.style.top='clamp(18px,'+point(z)+',calc(100% - 18px))'
@@ -244,7 +244,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify}){
     marker.type='button'
     marker.className='challengePin'
     marker.style.setProperty('--pin',zones[a.zone].color)
-    marker.textContent=symbols[a.card]??(a.id==='rush'?symbols.flow:'·')
+    marker.textContent=symbols[a.card]??(a.id==='rush'?symbols.flow:a.biome?'✦':'·')
     const label=a.title+(a.card||a.id==='rush'?' · Records':'')
     marker.title=label
     marker.setAttribute('aria-label',label)

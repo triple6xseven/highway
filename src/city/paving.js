@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {ocean} from './ocean.js'
 import {coverageGLSL} from '../visibility.js'
+import {biomes,influence} from './biomes.js'
 import {surfaceTiles} from './surface-tiles.js'
 import {size,block,half,district,cell,tiles,heights,bends} from './atlas.js'
 import {reflection} from '../illumination.js'
@@ -41,12 +42,15 @@ const vertex=terrain+`
   varying vec3 v;
   varying vec2 coord;
   varying float laneShift;
+  varying vec4 localInk;
+  uniform sampler2D gardens;
   void main(){
     vec4 p=instanceMatrix*vec4(position,1.);
     vec2 uv=fieldUV(p.xz);
     p.y=texture2D(heightField,uv).r;
     v=p.xyz;
     coord=p.xz;
+    localInk=texture2D(gardens,p.xz/extent+.5);
     laneShift=texture2D(bendField,vec2(uv.y,.5)).r;
     gl_Position=projectionMatrix*viewMatrix*p;
   }
@@ -57,6 +61,7 @@ const fragment=environment+reflection+`
   varying vec3 v;
   varying vec2 coord;
   varying float laneShift;
+  varying vec4 localInk;
   uniform vec3 groundTint;
   uniform sampler2D cityInk;
   uniform vec3 carEye;
@@ -126,6 +131,18 @@ const fragment=environment+reflection+`
       stone=mix(stone,slab,path);
     }
     vec3 neon=mix(vec3(.98,.093,.48),vec3(.078,.93,1.),step(pitch*.5,mod(lane.x<lane.y?p.x:p.y,pitch)));
+    // Blend floor and edge lighting at terrain vertices. Use the existing
+    // roughness samples for ground variation rather than a new fragment read.
+    float living=dot(localInk,vec4(1.));
+    if(living>.005){
+      vec3 localHue=localInk.x*vec3(.89,.55,.31)+localInk.y*vec3(.39,.92,.99)
+        +localInk.z*vec3(1.,.34,.1)+localInk.w*vec3(.88,.52,.92);
+      neon=neon*(1.-living*.69)+localHue*.69;
+      vec3 bed=vec3(.086,.25,.23)*localInk.x+vec3(.23,.18,.38)*localInk.y+vec3(.21,.081,.12)*localInk.z+vec3(.077,.25,.36)*localInk.w;
+      vec3 landscape=bed*(.48+.85*wet)+localHue*(.17*glow+.26*smoothstep(.71,.91,n.b));
+      float side=smoothstep(11.,20.,a);
+      stone=stone*(1.-side*living*.92)+landscape*side;
+    }
     float lamp=exp(-abs(a-10.38)*.7);
     vec3 asphalt=mix(vec3(.096,.071,.172),vec3(.025,.092,.146),submerged);
     vec3 view=normalize(cameraPosition-v);
@@ -268,6 +285,21 @@ export function makeGround(scene,u){
     t.needsUpdate=true
     return {value:t}
   }
+  // One 36 KiB, immutable periodic atlas. Only the ground vertex shader
+  // samples it, so higher device pixel ratios do not multiply its cost.
+  const res=96,mask=new Uint8Array(res*res*4)
+  for(let i=0;i<res*res;i++){
+    const x=(i%res+.5)*size/res-half,z=(Math.floor(i/res)+.5)*size/res-half
+    for(let k=0;k<biomes.length;k++){
+      const b=biomes[k]
+      mask[4*i+k]=Math.round(255*influence(x,z,b.x,b.z))
+    }
+  }
+  const gardens=new T.DataTexture(mask,res,res)
+  gardens.magFilter=gardens.minFilter=T.LinearFilter
+  gardens.wrapS=gardens.wrapT=T.RepeatWrapping
+  gardens.needsUpdate=true
+  u.gardens={value:gardens}
   u.heightField=field(heights,tiles)
   u.bendField=field(bends,1)
   const material=new T.ShaderMaterial({uniforms:u,vertexShader:vertex,fragmentShader:fragment})

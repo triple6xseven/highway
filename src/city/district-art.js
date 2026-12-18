@@ -1,6 +1,4 @@
-import * as T from 'three'
-import {block,elevation,hash,wrap} from './atlas.js'
-import {Geometry} from './blocks-view.js'
+import {block,elevation,hash} from './atlas.js'
 
 const ivory=0xbcb2ca,steel=0x342b52,smoke=0x21182f,mint=0x62ffe5
 const lemon=0xffca74,rose=0xff6fae,blue=0x7d99ff
@@ -131,19 +129,6 @@ export function districtArt(mesh,tile){
     arc(mesh,0,ground+12.46,z+.72,1.17,1.17,mint,.086,16)
     arc(mesh,0,ground+12.46,z+.74,.84,.84,lemon,.031,16)
   }
-  // The train guideway runs across the north face of the glass district.
-  const railZ=182
-  if(Math.abs(tile.z-railZ)<60&&tile.x>=300&&tile.x<=660){
-    const x=tile.x
-    mesh.box(x,20.1,railZ,120,.57,5.25,steel)
-    for(const s of [-1,1]){
-      mesh.box(x,20.69,railZ+s*2.39,120,.07,.08,blue,2)
-      const xx=x+s*35
-      const y=elevation(xx,railZ)
-      mesh.box(xx,y-.3,railZ,1.38,20.48-y,1.65,ivory,4)
-      mesh.box(xx,18.42,railZ,3.7,1.45,2.73,steel)
-    }
-  }
   // Twilight kiosks and fabric shades inside the pedestrian corners.
   const tag=tile.x*7+tile.z
   const x=tile.x+30,z=tile.z-32
@@ -160,45 +145,5 @@ export function districtArt(mesh,tile){
     for(let i=0;i<9;i++)mesh.box(x-2.85+i*.71,y+1.12,z,.36,.19+hash(i+tag)*.34,.4,[lemon,rose,mint][i%3],2)
     mesh.glow(x,y+2.7,z,lemon,5.8)
     mesh.brush(x,z,7,5,3,.74)
-  }
-}
-
-export function cityShuttle(scene,material){
-  const geometry=new Geometry()
-  const z=0
-  geometry.box(0,0,z,9.7,.55,2.05,steel)
-  geometry.box(0,.52,z,9.3,1.65,2.30,ivory)
-  geometry.box(0,2.17,z,8.49,.14,2.12,steel)
-  for(const side of [-1,1]){
-    geometry.box(0,.88,side*1.16,9.19,.078,.04,side>0?mint:rose,2)
-    for(let i=0;i<9;i++){
-      const x=(i-4)*.96
-      geometry.box(x,1.16,side*1.161,.77,.71,.026,smoke)
-      geometry.box(x,1.23,side*1.178,.65,.49,.022,i%3?lemon:blue,2)
-    }
-    geometry.box(side*4.68,1.14,0,.033,.81,1.61,smoke,4)
-    for(const xx of [-.68,.68])geometry.box(side*4.847,.68,xx,.051,.14,.29,side>0?lemon:rose,2)
-  }
-  const car=new T.InstancedMesh(geometry.finish(),material,4)
-  car.frustumCulled=false
-  car.instanceMatrix.setUsage(T.DynamicDrawUsage)
-  scene.add(car)
-  const matrix=new T.Matrix4()
-  return (g,eco)=>{
-    const p=g.player,z=p.z+wrap(182-p.z)
-    const close=Math.abs(z-p.z)<245&&Math.abs(wrap(480-p.x))<290
-    car.visible=close
-    if(!close)return
-    car.count=0
-    const t=g.time%48
-    for(let i=0;i<(eco?2:4);i++){
-      const phase=(t/48+i*.34)%1
-      const direction=i%2?1:-1
-      const x0=480+direction*(phase-.5)*460
-      const hide=Math.min(1,phase*18,(1-phase)*18)
-      matrix.makeScale(hide,hide,hide).setPosition(p.x+wrap(x0-p.x),20.78,z+direction*1.35)
-      car.setMatrixAt(car.count++,matrix)
-    }
-    car.instanceMatrix.needsUpdate=true
   }
 }

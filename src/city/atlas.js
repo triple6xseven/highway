@@ -1,3 +1,5 @@
+import {block,district,size,half,wrap} from './grid.js'
+import {biomes,localBiome} from './biomes.js'
 import {bells} from './keep-plan.js'
 
 // Chertogi Goroda. Metres, +X east, +Z south. Heading is clockwise from
@@ -9,8 +11,7 @@ export function quarter(x,z){
   const i=Math.round((z+660)/720)
   return x>=720&&x<1080&&i>=0&&i<3&&Math.abs(z+660-720*i)<180?i:-1
 }
-export const block=120, district=4*block, size=3*district+6*block, half=size/2
-export const wrap=n=>n-size*Math.floor((n+half)/size)
+export {block,district,size,half,wrap}
 export const angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
 export const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n))
 export const smooth=(a,b,n)=>{
@@ -63,6 +64,7 @@ zones.forEach((v,i)=>{v.id=i;v.x=(i%3-1)*district;v.z=(Math.floor(i/3)-1)*distri
 const band=x=>clamp(Math.round(wrap(x)/district),-1,1)
 // Keep historic building seeds and breakable IDs independent of map labels.
 export const mapDistrict=(x,z)=>Math.floor((wrap(x)+half)/(size/3))+3*Math.floor((wrap(z)+half)/(size/3))
+export const districtName=(x,z)=>localBiome(x,z)?.title??quarters[quarter(x,z)]??zones[mapDistrict(x,z)].name
 export const region=(x,z)=>band(x)+3*band(z)+4
 // Height samples describe both the road mesh and contact surface. Build a
 // periodic 3 m lattice from separable curves, one set of samples per axis.
@@ -194,7 +196,8 @@ export const activities=[
   step('giant','Little Giant Wood',5,960,205,960,-69,'Race beneath the lantern mushrooms','radar'),
   step('astral','Orrery Court',8,840,925,840,647,'Slip through the golden orbits','radar'),
   step('deck','Prism Parking',5,386,251,386,220,'Cyan ramp north · Turn right twice · Pink ramp to the drift roof'),
-  step('dawn','Dawn radar',3,-600,214,-600,-148,'Go flat out past the marble columns','radar')
+  step('dawn','Dawn radar',3,-600,214,-600,-148,'Go flat out past the marble columns','radar'),
+  ...biomes.map(b=>({...step(b.id,b.title,b.zone,b.x,b.z+174,b.x,b.z+120,b.goal+' · Drive north through all three'),biome:b}))
 ]
 export const gates=[]
 function gate(event,x,z,width=8){
@@ -211,6 +214,7 @@ for(const [x,z] of [[-480,-374],[-600,-480],[-360,-579]])gate('seeds',x,z,14)
 for(const [x,z] of [[480,594],[372,480],[480,365],[591,480]])gate('seals',x,z,14)
 for(const z of [658,602,546,490,434,378,322])gate('lyra',-480+hairpin(z),z,23)
 for(const z of bells)gate('keep',480,z,19)
+for(const b of biomes)for(let i=1;i>=-1;i--)gate(b.id,b.x,b.z+i*block,21)
 for(const a of activities)a.gates=gates.filter(g=>g.event===a.id)
 export const eventById=Object.fromEntries(activities.map(a=>[a.id,a]))
 export const category=id=>eventById[id]?.card||id

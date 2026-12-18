@@ -1,4 +1,4 @@
-import {size,half,reefBoundary,gates,category,meetSpots,block,hash,elevation,wrap,region,ramps,hairpin,street} from './atlas.js'
+import {size,half,reefBoundary,gates,category,eventById,meetSpots,block,hash,elevation,wrap,region,ramps,hairpin,street} from './atlas.js'
 import {chunks,chunkIndex,insideSolid} from './blocks.js'
 
 // Width, depth and height of the solid part, mass (kg), sound family.
@@ -170,7 +170,7 @@ for(const c of chunks)if(region(c.x,c.z)===6){
 export const posts=new Map()
 for(const gate of gates){
   const type=category(gate.event)
-  if(['seeds','seals'].includes(type))continue
+  if(eventById[gate.event]?.biome||['seeds','seals'].includes(type))continue
   posts.set(gate.index,[-1,1].map(side=>obstacle('post',gate.x+side*gate.width*.5,gate.z,
     type==='drift'?.42:.18,4.7,34,'tin').id))
 }

@@ -5,7 +5,25 @@ import {StreetReplay,StreetState} from '../src/city/street.js'
 import {City} from '../src/city/drive.js'
 import {CityChallenges} from '../src/city/challenges.js'
 import {localBook} from '../src/city/records.js'
-import {wrap,size,eventById,roofs,oceanDepth} from '../src/city/atlas.js'
+import {biomes,influence} from '../src/city/biomes.js'
+import {districtName,wrap,size,eventById,roofs,oceanDepth} from '../src/city/atlas.js'
+
+test('All four musical avenues are drivable and their lighting repeats across world seams',()=>{
+  for(const area of biomes){
+    const game=new City(1,0,'sport'),book=localBook(null),notes=[]
+    game.events=new CityChallenges(book,'Taro',true,n=>notes.push(n[0]))
+    game.travel(area.id)
+    game.player.tank=0
+    assert.equal(districtName(area.x,area.z),area.title)
+    for(let i=0;i<2000&&game.player.z>=area.z-148;i++)game.step(1/120,{throttle:.6})
+    assert.equal(game.hits,0)
+    assert.deepEqual(notes.slice(0,3),area.notes)
+    assert.ok(book.found.has(area.id)&&game.player.tank>.88)
+    const blend=(x,z)=>influence(x,z,area.x,area.z)
+    for(let j=40;j<268;j+=59)
+      assert.ok(Math.abs(blend(area.x+j,area.z+41)-blend(area.x+j+size,area.z+41-size))<1e-10)
+  }
+})
 
 test('Street impacts are local, validated, shared once and rewind independently',()=>{
   const game=new City(1,1,'adrenaline')
