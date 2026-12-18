@@ -1,4 +1,6 @@
 import {paintTrail,trailAt} from './trails.js'
+import {ChangedRows} from './instance-rows.js'
+import {indexWindow,drawWindow} from '../draw-window.js'
 import {gateTile} from './climbs.js'
 import {paintMouth,passSigns} from './ridge-art.js'
 import {reflection} from '../illumination.js'
@@ -50,7 +52,7 @@ function distantCity(scene,u){
   for(const b of obstacles){
     if(b.top<5||b.kind==='keep'||b.kind==='portal')continue
     transform.makeScale(b.w*.997,b.h*.998,b.d*.997).setPosition(b.x,b.y+b.h*.5,b.z)
-    sources.push({x:b.x,z:b.z,matrix:transform.clone(),
+    sources.push({x:b.x,z:b.z,y:b.y,top:b.y+b.h,dx:b.w*.5,dz:b.d*.5,matrix:transform.clone(),
       radius:Math.hypot(b.w,b.d)*.5})
   }
   // Draw last to let the depth buffer reject covered fragments.
@@ -61,21 +63,37 @@ function distantCity(scene,u){
   const attr=mesh.instanceMatrix
   attr.setUsage(T.DynamicDrawUsage)
   let lastX,lastZ,lastLimit
-  return eye=>{
+  const queue=[],occupants=[],bounds=new T.Box3(),writes=new ChangedRows(attr)
+  return (eye,frustum)=>{
     const pitch=block*.5
     const x=Math.round(eye.x/pitch)*pitch,z=Math.round(eye.z/pitch)*pitch
     const limit=Math.ceil(u.horizonRange.value/40)*40
-    if(x===lastX&&z===lastZ&&limit===lastLimit)return
-    lastX=x;lastZ=z;lastLimit=limit
-    mesh.count=0
-    for(const b of sources){
-      const dx=wrap(x-b.x),dz=wrap(z-b.z)
-      if(dx*dx+dz*dz<=(limit+pitch*Math.SQRT1_2+b.radius)**2)
-        mesh.setMatrixAt(mesh.count++,b.matrix)
+    if(x!==lastX||z!==lastZ||limit!==lastLimit){
+      lastX=x;lastZ=z;lastLimit=limit
+      queue.length=0
+      for(const b of sources){
+        const dx=wrap(x-b.x),dz=wrap(z-b.z)
+        if(dx*dx+dz*dz<=(limit+pitch*Math.SQRT1_2+b.radius)**2)queue.push(b)
+      }
     }
-    attr.clearUpdateRanges()
-    attr.addUpdateRange(0,mesh.count*16)
-    attr.needsUpdate=true
+    mesh.count=0
+    const inner=(u.reach.value*.55-.05)**2
+    for(const b of queue){
+      const dx=wrap(b.x-eye.x),dz=wrap(b.z-eye.z)
+      const wx=eye.x+dx,wz=eye.z+dz
+      bounds.min.set(wx-b.dx,b.y,wz-b.dz)
+      bounds.max.set(wx+b.dx,b.top,wz+b.dz)
+      if(!frustum.intersectsBox(bounds))continue
+      const farX=Math.abs(dx)+b.dx,farY=Math.max(eye.y-b.y,b.top-eye.y),farZ=Math.abs(dz)+b.dz
+      if(farX*farX+farY*farY+farZ*farZ<inner)continue
+      const i=mesh.count++
+      if(occupants[i]===b)continue
+      occupants[i]=b
+      mesh.setMatrixAt(i,b.matrix)
+      writes.mark(i)
+    }
+    mesh.visible=mesh.count>0
+    writes.flush()
   }
 }
 const fragment=skyline+reflection+`
@@ -89,7 +107,10 @@ const fragment=skyline+reflection+`
     float dist=length(v-cameraPosition);
     vec3 n=normalize(cross(dFdx(v),dFdy(v)));
     bool solidFace=kind<1.5||kind==4.||kind==5.;
-    if(dist>(solidFace?reach:.88*reach))discard;
+    float cutoff=solidFace?reach:.88*reach;
+    #ifndef INSIDE_FACADE
+      if(dissolve(dist,cutoff*.76,cutoff))discard;
+    #endif
     vec3 color=paint;
     float light=.54+.3*n.y+.18*n.z-.12*n.x;
     vec2 wall=vec2(abs(n.z)>.5?streetUV.x:streetUV.y,v.y);
@@ -187,10 +208,7 @@ const fragment=skyline+reflection+`
       color*=mix(vec3(1.),vec3(.61,.8,.97),abyss);
       color=mix(color,fogCity(color,dist),abyss);
     }
-    bool structure=solidFace;
-    float cutoff=structure?reach:.88*reach;
-    if(dissolve(dist,cutoff*.76,cutoff))discard;
-    vec3 silhouette=structure?skylinePaint(n,dist):haze;
+    vec3 silhouette=solidFace?skylinePaint(n,dist):haze;
     vec3 lit=mix(color,silhouette,smoothstep(reach*.22,cutoff*.94,dist));
     if(storm.z>.001){
       float bright=smoothstep(.64,1.07,max(lit.x,max(lit.y,lit.z)));
@@ -441,6 +459,8 @@ class TileWriter extends Geometry {
 }
 export function* makeBlocks(scene,u,brush,mat){
   const horizon=distantCity(scene,u)
+  const inner=new T.ShaderMaterial({uniforms:u,side:T.DoubleSide,defines:{INSIDE_FACADE:1},
+    vertexShader:mat.vertexShader,fragmentShader:mat.fragmentShader})
   const light=lights(scene,u)
   yield
   u.adverts={value:lightbox()}
@@ -471,7 +491,8 @@ export function* makeBlocks(scene,u,brush,mat){
       for(const b of c.solids)if(b.kind!=='portal'&&!quarterArt(mesh,b)&&!carvedBiome(mesh,b)){obstacle(mesh,b);storefront(mesh,b)}
       for(const r of ramps)if(r.x>=c.x-block*.5&&r.x<c.x+block*.5&&r.z>=c.z-block*.5&&r.z<c.z+block*.5)jump(mesh,r)
     }
-    const item=new T.Mesh(mesh.finish(indices),mat)
+    // Include both programs in the menu's existing compile queue.
+    const item=new T.Mesh(mesh.finish(indices),list.length===1?inner:mat)
     // Reuse the box center instead of rescanning every static vertex for bounds.
     const geometry=item.geometry
     geometry.computeBoundingBox()
@@ -484,6 +505,7 @@ export function* makeBlocks(scene,u,brush,mat){
       radius2=Math.max(radius2,x*x+y*y+z*z)
     }
     sphere.radius=Math.sqrt(radius2)
+    item.userData.window=indexWindow(geometry)
     item.userData.bounds=geometry.boundingBox.clone()
     item.userData.range=-1
     item.frustumCulled=false
@@ -510,7 +532,7 @@ export function* makeBlocks(scene,u,brush,mat){
   const warmDistance=196
   return (p,eco,frustum,eye,busy)=>{
     frame++
-    horizon(eye)
+    horizon(eye,frustum)
     glow.visible=!eco
     for(const mesh of visible)mesh.visible=false
     visible.length=0
@@ -541,8 +563,13 @@ export function* makeBlocks(scene,u,brush,mat){
         mesh.matrixWorld.copy(mesh.matrix)
         data.bounds.copy(mesh.geometry.boundingBox).translate(mesh.position)
       }
-      mesh.visible=d2<data.limit&&frustum.intersectsBox(data.bounds)
+      mesh.visible=d2<data.limit&&frustum.intersectsBox(data.bounds)&&
+        drawWindow(mesh.geometry,data.window,mesh.position,frustum,eye,u.reach.value)
       if(mesh.visible){
+        const {min,max}=data.bounds
+        const dx=Math.max(max.x-eye.x,eye.x-min.x),dy=Math.max(max.y-eye.y,eye.y-min.y)
+        const dz=Math.max(max.z-eye.z,eye.z-min.z)
+        mesh.material=dx*dx+dy*dy+dz*dz<(u.reach.value*.88*.76-.05)**2?inner:mat
         if(!data.seen){resident++;stream.cold++;cold=true}
         if(data.warm){stream.hits++;data.warm=false}
         data.seen=frame
@@ -560,7 +587,7 @@ export function* makeBlocks(scene,u,brush,mat){
     if(candidate&&!cold&&resident<Math.max(48,visible.length+20)){
       pending=candidate
       const data=pending.userData
-      data.fullCount=pending.geometry.drawRange.count
+      data.fullCount=data.window.count
       pending.geometry.drawRange.count=0
       pending.visible=true
       data.seen=frame

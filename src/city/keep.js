@@ -151,14 +151,17 @@ export function* makeKeep(scene,u,brush){
     }
   }
   const aura=candles.finish()
-  const orb=new T.Sphere(new T.Vector3(),1),m=new T.Object3D()
+  const bounds=new T.Box3(),m=new T.Object3D()
   const sites=keep.map(site=>{
     const mesh=models[site.model]
-    if(!mesh.geometry.boundingSphere)mesh.geometry.computeBoundingSphere()
+    if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox()
     m.rotation.set(0,site.turn,site.model==='inverted'?pi:0,'YXZ')
     m.scale.setScalar(site.scale)
     m.updateMatrix()
-    return {...site,mesh,basis:m.matrix.clone(),radius:mesh.geometry.boundingSphere.radius*site.scale}
+    // An inverted spire is very tall but only a few metres wide.
+    // Test its rotated envelope instead of a sphere the size of a block.
+    const extent=mesh.geometry.boundingBox.clone().applyMatrix4(m.matrix).expandByScalar(.04)
+    return {...site,mesh,basis:m.matrix.clone(),extent}
   })
   const motes=makeMotes(scene,u)
   return (g,frustum,eco,reduced)=>{
@@ -188,9 +191,8 @@ export function* makeKeep(scene,u,brush){
       const height=invert?133+Math.sin(g.time*.47+z)*3:0
       const lower=reduced?0:smooth(77,Math.min(269,radius*.84),dist)
       const y=height+(invert?19:-33)*scale*rise*lower*lower
-      orb.radius=site.radius+4
-      orb.center.set(p.x+a,y+(invert?-1:1)*scale*mesh.geometry.boundingSphere.center.y,p.z+b)
-      if(!frustum.intersectsSphere(orb))continue
+      m.position.set(p.x+a,y,p.z+b)
+      if(!frustum.intersectsBox(bounds.copy(site.extent).translate(m.position)))continue
       const coverage=opacityAt(dist,radius)
       if(!coverage||mesh.count>=mesh.instanceMatrix.count)continue
       const row=mesh.count++,i=row*16+12,data=mesh.instanceMatrix.array

@@ -91,7 +91,9 @@ const fragment=environment+reflection+`
     const float span=${size}.,edge=${half}.,area=${district}.,pitch=${block}.;
     vec2 p=coord;
     float dist=length(v-cameraPosition);
-    if(dist>reach||dissolve(dist,.79*reach,reach))discard;
+    #ifndef INSIDE_ROAD
+      if(dissolve(dist,.79*reach,reach))discard;
+    #endif
     float phase=mod(p.x+edge+area,span)-edge;
     vec2 lane=abs(mod(p+pitch*.5,pitch)-pitch*.5);
     if(abs(phase)<pitch*1.5){
@@ -115,118 +117,132 @@ const fragment=environment+reflection+`
     float glow=pow(max(0.,1.-abs(n.g-.48)*2.),3.);
     vec4 lighting=texture2D(cityInk,coord/span+.5);
     vec3 ink=lighting.rgb;
-    vec3 stone=groundTint*(.27+.29*n.g+.21*wet+.21*fleck);
-    stone+=accent*.083*stripe(p.x+p.y,4.,.025);
-    float grid=max(stripe(p.x,4.,.031),stripe(p.y,4.,.031));
-    stone*=1.-.48*grid;
+    // The court replaces the full street finish. Only its blend band
+    // needs both materials. Road interiors skip the sidewalk pattern.
     vec2 local=mod(coord+edge,span)-edge;
-    float coast=(1.-smoothstep(143.,233.,abs(local.x)))*(1.-smoothstep(143.,233.,abs(abs(local.y)-area)));
-    float woods=(1.-smoothstep(151.,236.,abs(local.x+area)))*(1.-smoothstep(147.,230.,abs(abs(local.y)-area)));
-    if(coast>.01){
-      float tide=sin(.59*local.y+.3*clock+13.*wet);
-      float gleam=smoothstep(.57,.98,tide)*smoothstep(.41,.7,n.b);
-      vec3 pools=mix(zenith*.34,haze*.82,.19+.64*wet+.11*tide)+.31*gleam*accent;
-      stone=mix(stone,pools,coast*smoothstep(12.,16.,a));
-    }
-    if(woods>.01){
-      vec3 soil=mix(vec3(.066,.043,.15),accent*.35,n.b*n.b);
-      soil+=.18*groundTint*glow+.21*accent*smoothstep(.66,.83,n.g);
-      stone=mix(stone,soil,woods*smoothstep(10.9,13.,a));
-    }
-    float curb=1.-smoothstep(11.,13.,a);
-    stone=mix(stone,haze*.52+.21*fleck,curb*.7);
-    if(a>10.42&&a<22.&&dist<110.){
-      // Alternating offset paving stones, bevels and slotted storm drains.
-      float path=(1.-max(coast,woods))*(1.-smoothstep(15.,22.,a))*(1.-smoothstep(55.,110.,dist));
-      float row=floor((a-10.87)*1.5);
-      float u=s+row*.742;
-      float seam=max(stripe(a-10.87,.66667,.014),stripe(u,1.484,.012));
-      float rim=max(stripe(a-10.89,.66667,.016),stripe(u+.018,1.484,.011));
-      vec3 slab=groundTint*(.57+.24*fleck)+.16*haze+.041*glow;
-      slab*=.95+.054*sin(row*132.+floor(u/1.484)*13.);
-      slab+=.13*rim;
-      slab*=1.-.74*seam;
-      float gutter=line(a-11.02,.16)*stripe(s-4.,12.,.67);
-      slab=mix(slab,vec3(.039,.042,.082)+.24*stripe(s,.091,.014),gutter);
-      slab+=line(a-11.55,.064)*stripe(s,3.,.5)*vec3(.85,.51,.19);
-      stone=mix(stone,slab,path);
-    }
-    vec3 neon=mix(vec3(.98,.093,.48),vec3(.078,.93,1.),step(pitch*.5,mod(lane.x<lane.y?p.x:p.y,pitch)));
-    // Blend floor and edge lighting at terrain vertices. Use the existing
-    // roughness samples for ground variation rather than a new fragment read.
-    float living=dot(localInk,vec4(1.));
-    if(living>.005){
-      vec3 localHue=localInk.x*vec3(.89,.55,.31)+localInk.y*vec3(.39,.92,.99)
-        +localInk.z*vec3(1.,.34,.1)+localInk.w*vec3(.88,.52,.92);
-      neon=neon*(1.-living*.69)+localHue*.69;
-      vec3 bed=vec3(.086,.25,.23)*localInk.x+vec3(.23,.18,.38)*localInk.y+vec3(.21,.081,.12)*localInk.z+vec3(.077,.25,.36)*localInk.w;
-      vec3 landscape=bed*(.48+.85*wet)+localHue*(.17*glow+.26*smoothstep(.71,.91,n.b));
-      float side=smoothstep(11.,20.,a);
-      stone=stone*(1.-side*living*.92)+landscape*side;
-    }
-    float lamp=exp(-abs(a-10.38)*.7);
-    vec3 asphalt=mix(vec3(.096,.071,.172),vec3(.025,.092,.146),submerged);
     vec3 view=normalize(cameraPosition-v);
     float shine=pow(1.-clamp(view.y,0.,1.),3.);
     vec2 farUV=coord/vec2(30.,240.);
     float pools=fullMirror>.5?texture2D(rough,farUV+vec2(.035*n.g,0.)).g:.23+.24*n.b;
-    asphalt+=.16*fleck+.13*wet+.04*n.g;
-    asphalt+=haze*shine*(.14+.49*pools+.13*wet);
-    asphalt+=neon*lamp*(.4+.49*n.g);
-    asphalt+=mix(haze,accent,pools)*.11*glow;
-    if(storm.y>.001&&fullMirror>.5){
-      float smear=pow(max(0.,pools+.25*wet),3.);
-      vec3 mirror=mix(neon,accent,.19)*(.32*exp(-abs(a-7.24))+.17*smear);
-      asphalt=mix(asphalt,asphalt*.72+mirror+vec3(.14,.28,.46)*smear*shine,storm.y);
-    }
-    float tracks=exp(-abs(abs(a-4.9)-.92)*1.6);
-    asphalt*=1.-tracks*.13;
-    // A sequence of repaired joints and a recessed gutter break up the
-    // regular asphalt tiles. Use signed metres so it stays stable at speed.
-    float suburb=(1.-yard)*smoothstep(10.3,12.7,max(lane.x,lane.y));
-    float repair=stripe(s+8.,29.,1.4)*stripe(a+.21,2.61,.51);
-    float seams=line(abs(a-9.78),.092);
-    asphalt*=1.-suburb*(.13*repair+.32*seams);
-    asphalt+=suburb*stripe(s-1.4,6.6,.38)*line(a-9.95,.13)*vec3(.39,.28,.23);
-    stone*=1.-suburb*.22*line(a-10.7,.76);
-    vec3 color=mix(stone,asphalt,max(yard,road));
-    color*=1.-.56*ink.r;
-    color+=(vec3(1.,.017,.38)*ink.g+vec3(.024,.63,.94)*ink.b)*(.18+.43*pools+.15*fleck);
-    float inter=smoothstep(10.,11.,max(lane.x,lane.y));
-    float markings=inter*(1.-yard);
-    if(trailMark.y>.82&&a>10.){
-      // Use the surface atlas for gravel grains and two worn wheel ruts.
-      float q=abs(trailMark.x+n.r*.17-.085);
-      float verge=1.-smoothstep(8.,13.4,q+1.6*n.b);
-      vec3 rock=trailMark.y<1.5?vec3(.29,.103,.112):
-        trailMark.y<2.5?vec3(.227,.118,.292):vec3(.4,.226,.199);
-      float grooves=smoothstep(.35,1.3,abs(q-2.1));
-      vec3 path=rock*(.43+.75*n.r+.36*n.g+.25*grooves);
-      path+=rock*max(0.,n.b-.61)*1.85+vec3(.36,.195,.24)*(1.-smoothstep(.055,.21+.002*dist,abs(q-7.))) * (1.-smoothstep(42.,86.,dist));
-      color=mix(color,path,verge*smoothstep(10.,15.,a));
-    }
-    color+=line(a-10.32,.095)*neon*markings*1.1;
-    color+=line(a-9.69,.105)*vec3(.66,.83,.97)*markings;
-    color+=neon*line(a-10.,.15)*stripe(s,3.2,.43)*markings;
-    color+=neon*line(a-10.87,.13)*stripe(s,6.4,.74)*markings;
-    color*=1.-(.34-.18*glow)*stripe(a-9.2,45.,.33)*stripe(s,1.1,.29)*markings;
-    color+=line(a-5.,.077)*stripe(s,11.,2.15)*vec3(.62,.67,.91)*markings;
-    color+=line(a-.166,.058)*vec3(1.,.72,.23)*markings;
-    float crossing=line(max(lane.x,lane.y)-12.,1.62)*stripe(lane.x<lane.y?p.x:p.y,1.3,.34)*road;
-    color+=vec3(.59,.62,.65)*crossing*(1.-yard);
-    float arc=atan(coord.y,coord.x);
-    float dy=abs(focus-44.);
-    color+=accent*plaza*(.48*line(dy-2.,.114)+.5*line(dy-1.6,.062)+
-      .72*line(dy-2.7,.34)*stripe(arc*44.,1.7,.09)+.53*line(focus-70.,.19));
-    color+=vec3(1.,.29,.49)*plaza*(line(focus-21.,.224)+.63*line(focus-21.7,.082));
-    color+=vec3(1.,.67,.31)*line(abs(greek.x)-17.,.19)*track;
-    color+=accent*line(abs(radius-108.)-6.,.18)*orbit;
-    // The Drowned Court has a mirror-wet night procession inlaid with
-    // brass. The bearing and repeating seams use the same local metres as
-    // the crossing judge, including on the far side of the map boundary.
     vec2 cathedral=mod(coord-area+edge,span)-edge;
     float path=abs(cathedral.x),along=abs(cathedral.y);
     float court=(1.-smoothstep(153.,218.,path))*(1.-smoothstep(213.,249.,along));
+    vec3 color=vec3(0.);
+    if(court<1.){
+      float seal=max(yard,road);
+      vec3 stone=vec3(0.);
+      if(seal<1.){
+        stone=groundTint*(.27+.29*n.g+.21*wet+.21*fleck);
+        stone+=accent*.083*stripe(p.x+p.y,4.,.025);
+        float grid=max(stripe(p.x,4.,.031),stripe(p.y,4.,.031));
+        stone*=1.-.48*grid;
+        float coast=(1.-smoothstep(143.,233.,abs(local.x)))*(1.-smoothstep(143.,233.,abs(abs(local.y)-area)));
+        float woods=(1.-smoothstep(151.,236.,abs(local.x+area)))*(1.-smoothstep(147.,230.,abs(abs(local.y)-area)));
+        if(coast>.01){
+          float tide=sin(.59*local.y+.3*clock+13.*wet);
+          float gleam=smoothstep(.57,.98,tide)*smoothstep(.41,.7,n.b);
+          vec3 pools=mix(zenith*.34,haze*.82,.19+.64*wet+.11*tide)+.31*gleam*accent;
+          stone=mix(stone,pools,coast*smoothstep(12.,16.,a));
+        }
+        if(woods>.01){
+          vec3 soil=mix(vec3(.066,.043,.15),accent*.35,n.b*n.b);
+          soil+=.18*groundTint*glow+.21*accent*smoothstep(.66,.83,n.g);
+          stone=mix(stone,soil,woods*smoothstep(10.9,13.,a));
+        }
+        float curb=1.-smoothstep(11.,13.,a);
+        stone=mix(stone,haze*.52+.21*fleck,curb*.7);
+        if(a>10.42&&a<22.&&dist<110.){
+          // Alternating offset paving stones, bevels and slotted storm drains.
+          float path=(1.-max(coast,woods))*(1.-smoothstep(15.,22.,a))*(1.-smoothstep(55.,110.,dist));
+          float row=floor((a-10.87)*1.5);
+          float u=s+row*.742;
+          float seam=max(stripe(a-10.87,.66667,.014),stripe(u,1.484,.012));
+          float rim=max(stripe(a-10.89,.66667,.016),stripe(u+.018,1.484,.011));
+          vec3 slab=groundTint*(.57+.24*fleck)+.16*haze+.041*glow;
+          slab*=.95+.054*sin(row*132.+floor(u/1.484)*13.);
+          slab+=.13*rim;
+          slab*=1.-.74*seam;
+          float gutter=line(a-11.02,.16)*stripe(s-4.,12.,.67);
+          slab=mix(slab,vec3(.039,.042,.082)+.24*stripe(s,.091,.014),gutter);
+          slab+=line(a-11.55,.064)*stripe(s,3.,.5)*vec3(.85,.51,.19);
+          stone=mix(stone,slab,path);
+        }
+      }
+      vec3 neon=mix(vec3(.98,.093,.48),vec3(.078,.93,1.),step(pitch*.5,mod(lane.x<lane.y?p.x:p.y,pitch)));
+      // Blend floor and edge lighting at terrain vertices. Use the existing
+      // roughness samples for ground variation rather than a new fragment read.
+      float living=dot(localInk,vec4(1.));
+      if(living>.005){
+        vec3 localHue=localInk.x*vec3(.89,.55,.31)+localInk.y*vec3(.39,.92,.99)
+          +localInk.z*vec3(1.,.34,.1)+localInk.w*vec3(.88,.52,.92);
+        neon=neon*(1.-living*.69)+localHue*.69;
+        vec3 bed=vec3(.086,.25,.23)*localInk.x+vec3(.23,.18,.38)*localInk.y+vec3(.21,.081,.12)*localInk.z+vec3(.077,.25,.36)*localInk.w;
+        vec3 landscape=bed*(.48+.85*wet)+localHue*(.17*glow+.26*smoothstep(.71,.91,n.b));
+        float side=smoothstep(11.,20.,a);
+        stone=stone*(1.-side*living*.92)+landscape*side;
+      }
+      float suburb=(1.-yard)*smoothstep(10.3,12.7,max(lane.x,lane.y));
+      vec3 asphalt=vec3(0.);
+      if(seal>0.){
+        float lamp=exp(-abs(a-10.38)*.7);
+        asphalt=mix(vec3(.096,.071,.172),vec3(.025,.092,.146),submerged);
+        asphalt+=.16*fleck+.13*wet+.04*n.g;
+        asphalt+=haze*shine*(.14+.49*pools+.13*wet);
+        asphalt+=neon*lamp*(.4+.49*n.g);
+        asphalt+=mix(haze,accent,pools)*.11*glow;
+        if(storm.y>.001&&fullMirror>.5){
+          float smear=pow(max(0.,pools+.25*wet),3.);
+          vec3 mirror=mix(neon,accent,.19)*(.32*exp(-abs(a-7.24))+.17*smear);
+          asphalt=mix(asphalt,asphalt*.72+mirror+vec3(.14,.28,.46)*smear*shine,storm.y);
+        }
+        float tracks=exp(-abs(abs(a-4.9)-.92)*1.6);
+        asphalt*=1.-tracks*.13;
+        // A sequence of repaired joints and a recessed gutter break up the
+        // regular asphalt tiles. Use signed metres so it stays stable at speed.
+        float repair=stripe(s+8.,29.,1.4)*stripe(a+.21,2.61,.51);
+        float seams=line(abs(a-9.78),.092);
+        asphalt*=1.-suburb*(.13*repair+.32*seams);
+        asphalt+=suburb*stripe(s-1.4,6.6,.38)*line(a-9.95,.13)*vec3(.39,.28,.23);
+      }
+      stone*=1.-suburb*.22*line(a-10.7,.76);
+      color=mix(stone,asphalt,seal);
+      color*=1.-.56*ink.r;
+      color+=(vec3(1.,.017,.38)*ink.g+vec3(.024,.63,.94)*ink.b)*(.18+.43*pools+.15*fleck);
+      float inter=smoothstep(10.,11.,max(lane.x,lane.y));
+      float markings=inter*(1.-yard);
+      if(trailMark.y>.82&&a>10.){
+        // Use the surface atlas for gravel grains and two worn wheel ruts.
+        float q=abs(trailMark.x+n.r*.17-.085);
+        float verge=1.-smoothstep(8.,13.4,q+1.6*n.b);
+        vec3 rock=trailMark.y<1.5?vec3(.29,.103,.112):
+          trailMark.y<2.5?vec3(.227,.118,.292):vec3(.4,.226,.199);
+        float grooves=smoothstep(.35,1.3,abs(q-2.1));
+        vec3 path=rock*(.43+.75*n.r+.36*n.g+.25*grooves);
+        path+=rock*max(0.,n.b-.61)*1.85+vec3(.36,.195,.24)*(1.-smoothstep(.055,.21+.002*dist,abs(q-7.))) * (1.-smoothstep(42.,86.,dist));
+        color=mix(color,path,verge*smoothstep(10.,15.,a));
+      }
+      color+=line(a-10.32,.095)*neon*markings*1.1;
+      color+=line(a-9.69,.105)*vec3(.66,.83,.97)*markings;
+      color+=neon*line(a-10.,.15)*stripe(s,3.2,.43)*markings;
+      color+=neon*line(a-10.87,.13)*stripe(s,6.4,.74)*markings;
+      color*=1.-(.34-.18*glow)*stripe(a-9.2,45.,.33)*stripe(s,1.1,.29)*markings;
+      color+=line(a-5.,.077)*stripe(s,11.,2.15)*vec3(.62,.67,.91)*markings;
+      color+=line(a-.166,.058)*vec3(1.,.72,.23)*markings;
+      float crossing=line(max(lane.x,lane.y)-12.,1.62)*stripe(lane.x<lane.y?p.x:p.y,1.3,.34)*road;
+      color+=vec3(.59,.62,.65)*crossing*(1.-yard);
+      if(plaza>0.){
+        float arc=atan(coord.y,coord.x);
+        float dy=abs(focus-44.);
+        color+=accent*plaza*(.48*line(dy-2.,.114)+.5*line(dy-1.6,.062)+
+          .72*line(dy-2.7,.34)*stripe(arc*44.,1.7,.09)+.53*line(focus-70.,.19));
+        color+=vec3(1.,.29,.49)*plaza*(line(focus-21.,.224)+.63*line(focus-21.7,.082));
+      }
+      color+=vec3(1.,.67,.31)*line(abs(greek.x)-17.,.19)*track;
+      color+=accent*line(abs(radius-108.)-6.,.18)*orbit;
+    }
+    // The Drowned Court has a mirror-wet night procession inlaid with
+    // brass. The bearing and repeating seams use the same local metres as
+    // the crossing judge, including on the far side of the map boundary.
     if(court>.0){
       float hall=1.-smoothstep(10.,12.,path);
       float nave=max(1.-smoothstep(99.,138.,radius),hall);
@@ -345,5 +361,6 @@ export function makeGround(scene,u){
   u.heightField=field(heights,tiles)
   u.bendField=field(bends,1)
   const material=new T.ShaderMaterial({uniforms:u,vertexShader:vertex,fragmentShader:fragment})
-  return surfaceTiles(scene,material,u)
+  const inner=new T.ShaderMaterial({uniforms:u,defines:{INSIDE_ROAD:1},vertexShader:vertex,fragmentShader:fragment})
+  return surfaceTiles(scene,material,u,inner)
 }

@@ -80,10 +80,13 @@ function regions(){
   return areas
 }
 
-export function surfaceTiles(scene,material,u){
+export function surfaceTiles(scene,material,u,inner){
   const cells=regions()
-  const levels=[0,1,2,4].map(step=>{
-    const mesh=new T.InstancedMesh(patch(step),material,cells.length)
+  const shapes=[0,1,2,4].map(patch)
+  // Separate fully opaque ground from the outer dissolve ring. Mobile
+  // tile renderers can now skip hidden pavement under buildings and cars.
+  const levels=[...shapes,...shapes].map((geometry,i)=>{
+    const mesh=new T.InstancedMesh(geometry,i<4?inner:material,cells.length)
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
     mesh.rows=new ChangedRows(mesh.instanceMatrix)
     mesh.frustumCulled=false
@@ -93,9 +96,10 @@ export function surfaceTiles(scene,material,u){
   })
   const nearby=nearbyCells(width)
   const bounds=new T.Box3()
-  return (p,frustum)=>{
+  return (p,frustum,eye)=>{
     for(const mesh of levels)mesh.count=0
     const reach=u.reach.value+radius*1.42
+    const solid2=(u.reach.value*.79-.1)**2
     const pixels=u.resolution.value.y
     const tolerance=Math.min(.004,1.42/Math.max(400,pixels))
     for(const index of nearby(p,reach)){
@@ -112,6 +116,9 @@ export function surfaceTiles(scene,material,u){
         const max=(Math.sqrt(d2)-radius)*tolerance
         level=region.coarse<max?3:region.full<max?2:1
       }
+      const farX=Math.abs(x-eye.x)+radius,farZ=Math.abs(z-eye.z)+radius
+      const farY=Math.max(Math.abs(region.low-eye.y),Math.abs(region.high-eye.y))
+      if(farX*farX+farZ*farZ+farY*farY>=solid2)level+=4
       const mesh=levels[level]
       // The grid only translates. Keep the identity basis created by Three.
       const a=mesh.instanceMatrix.array,row=mesh.count++,i=row*16+12

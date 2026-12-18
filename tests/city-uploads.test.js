@@ -24,9 +24,12 @@ test('A pending instance range survives another update before Three consumes it'
 
 test('Stationary streets have no repeated matrix uploads and a seam crossing refreshes their positions',()=>{
   const scene=new Scene()
-  const ground=surfaceTiles(scene,new MeshBasicMaterial(),{reach:{value:378},resolution:{value:{y:669}}})
+  const inner=new MeshBasicMaterial()
+  const ground=surfaceTiles(scene,new MeshBasicMaterial(),{reach:{value:378},resolution:{value:{y:669}}},inner)
   const draw=x=>{
-    ground({x,z:85},{intersectsBox:()=>true})
+    ground({x,z:85},{intersectsBox:()=>true},{x,y:2,z:85})
+    assert.ok(scene.children.some(m=>m.visible&&m.material===inner))
+    assert.ok(scene.children.some(m=>m.visible&&m.material!==inner))
     return scene.children.map(mesh=>mesh.instanceMatrix.version)
   }
   const first=draw(1079)
@@ -37,6 +40,7 @@ test('Stationary streets have no repeated matrix uploads and a seam crossing ref
   for(const m of scene.children)for(let i=0;i<m.count;i++){
     const a=m.instanceMatrix.array
     assert.ok(Math.abs(a[16*i+12]+1079)<421)
+    if(m.material===inner)assert.ok(Math.hypot(Math.abs(a[16*i+12]+1079)+30,Math.abs(a[16*i+14]-85)+30)<378*.79)
     assert.equal(a[16*i+5],1)
     assert.equal(a[16*i+15],1)
   }

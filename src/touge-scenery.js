@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { passIndex,tougeHalfWidth,routePoint,tougeHeading,tougeGrade,tougeLength,isTunnel,isBridge,isLookout } from './touge-track.js'
+import { indexWindow,drawWindow } from './draw-window.js'
 import { radialFade } from './visibility.js'
 import { passSky } from './touge-sky.js'
 
@@ -514,6 +515,7 @@ function bake(index,solid,halo,scratch,connected){
   geo.setIndex(faces.finish(1))
   geo.computeBoundingSphere()
   part.add(new T.Mesh(geo,solid))
+  part.userData.window=indexWindow(geo)
   const lamps=new T.BufferGeometry()
   lamps.setAttribute('position',new T.Float32BufferAttribute(points,3))
   lamps.setAttribute('extent',new T.Float32BufferAttribute(sizes,1))
@@ -531,12 +533,14 @@ export function makeTouge(scene,u,extension=null){
   const sky=passSky(skyRoot,u)
   const chunks=Array(count)
   const solid=radialFade(new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),u.valleyRange)
+  const near=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true})
   const halo=new T.ShaderMaterial({uniforms:u,transparent:true,blending:T.AdditiveBlending,
     depthWrite:false,vertexShader:vertex,fragmentShader:fragment})
   const lap=routePoint(tougeLength,0,new T.Vector3())
   const p=new T.Vector3(),eye=new T.Vector3(),delta=new T.Vector3()
   const centres=chunks.fill(null).map((_,i)=>routePoint((i+.5)*span,0,new T.Vector3()))
   const up=new T.Vector3(0,1,0)
+  const frustum=new T.Frustum(),pv=new T.Matrix4()
   let active=passIndex,period=lap.lengthSq()
   let scratch
   function build(index){
@@ -580,6 +584,12 @@ export function makeTouge(scene,u,extension=null){
       valley.position.copy(p).multiplyScalar(-1).applyQuaternion(valley.quaternion)
       eye.copy(camera.position).applyAxisAngle(up,-theta).add(p)
     }
+    // Test the same section bounds on both mountain modes. Move the
+    // frustum into the valley frame once, including a reversed lap.
+    if(!anchor)camera.updateMatrixWorld()
+    valley.updateMatrix()
+    pv.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(valley.matrix)
+    frustum.setFromProjectionMatrix(pv)
     const range=u.valleyRange.value
     // A bend can bring several different sections into the same view.
     // Find their nearest translated lap in world space, in both directions.
@@ -600,9 +610,16 @@ export function makeTouge(scene,u,extension=null){
       const sphere=chunk.children[0].geometry.boundingSphere
       delta.subVectors(eye,chunk.position)
       chunk.visible=delta.distanceToSquared(sphere.center)<(range+sphere.radius+4)**2
+      if(chunk.visible){
+        const body=chunk.children[0]
+        // All fragments inside the fade radius are fully opaque.
+        const margin=.72*range-sphere.radius-.1
+        body.material=margin>0&&delta.distanceToSquared(sphere.center)<margin*margin?near:solid
+        body.visible=drawWindow(body.geometry,chunk.userData.window,chunk.position,frustum,eye,range)
+      }
     }
     if(warm!==-1)build(warm)
-    sky(anchor?origin:camera,theta,station)
+    sky(anchor?origin:camera,theta,station,camera)
   }
   update.prepare=(summit=false)=>{
     sync()

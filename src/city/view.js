@@ -352,7 +352,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       props(g,camera,frustum,eco,reduced)
       tide(g,camera.position,frustum,eco,reduced)
       boundary(p)
-      ground(p,frustum)
+      ground(p,frustum,camera.position)
       traffic(g,frustum,eco,reduced)
       shuttle(g)
       meets(g,frustum,eco)

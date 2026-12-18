@@ -131,3 +131,24 @@ The mountain sky now runs after opaque coverage and the ordered background range
 This measures local GPU work. iPhone results still need a device log. Severe sustained stalls at the last normal level have two temporary resolution steps. Drawing can pace at 30 Hz even with an explicit higher ceiling. Simulation, controls and network updates continue. The ceiling reopens first after 4.5 stable seconds, then the 3D buffer recovers in steps. Only the 3D surface changes size. The HUD stays native.
 
 Ride log v4 adds triangles, requested ceiling, reserve step, last supported GPU timer sample and the longest delay between animation timestamp and callback entry. The GPU column is null without a supported measurement. No telemetry leaves the browser on its own. Recording is opt-in and stops on copy or page exit.
+
+### City streets and connected passes · 18 December 2026
+
+The ride log reports 31 submissions in a two-second Asterion interval even at 960 × 444. Frame submission took at most 11 ms and the simulation at most 1 ms in that interval. Both GPU execution time and JS heap were unavailable. Separate Last Aurora samples fall to about 30 FPS with a modest submission cost. These figures do not identify a memory leak or a device power state.
+
+- Ground and facade draws skip fragment discard when their full bounds lie inside the opaque radius. The shader skips fully covered sidewalk and street layers. The original lighting and blend bands remain.
+- City tiles and mountain sections have compact bounds per 64 triangles. One indexed window per draw skips hidden ends without moving vertices or sorting faces. Projected view corners select a continuous arc on each mountain skyline. Visible ranges span the angular seam.
+- The city horizon keeps a coarse list near the camera and filters that list against the actual view before publishing changed instance rows. Rotated landmark boxes bound the tall spires.
+
+Desktop Chromium on D3D11, 896 × 414 chase view, 1449 × 669 framebuffer, Ultra under level 4 pressure with FXAA. The following are individual median GPU timer samples from fixed poses after warm-up. They compare commit 8a15fad to this change. Coordinates follow the supplied ride logs, while headings are approximate. They do not predict phone FPS.
+
+| World position or mountain station | Triangles before → after | GPU ms before → after |
+| --- | ---: | ---: |
+| Helios Plaza (-280, -132) | 70,536 → 53,932 | 4.63 → 3.80 |
+| Asterion (-394, -65) | 67,392 → 57,564 | 4.80 → 3.94 |
+| Asterion (-596, 202) | 62,440 → 57,276 | 4.19 → 3.74 |
+| Night Basilica (544, 700) | 67,926 → 59,522 | 5.74 → 4.70 |
+| Last Aurora at 2,146 m | 54,915 → 37,763 | 1.92 → 2.05 |
+| Last Aurora at 1,399 m | 45,905 → 41,065 | 2.04 → 1.81 |
+
+For a visibility check, render two consecutive fixed-pose frames with the new range and horizon culling bypassed and enabled. Compare WebGL RGBA readbacks on these poses, the Glassline straight, the pass mouth, the tunnel and the top. In this ten-pose check eight frames matched exactly and two had a maximum difference of 2 and 4 out of 255 per channel. This check covers the culling paths only. No routine gameplay readback is used.

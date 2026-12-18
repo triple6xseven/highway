@@ -92,7 +92,7 @@ export function passSky(parent,u) {
   // Keep the decorative ranges behind the course even on a wide hairpin.
   sky.renderOrder=94
   parent.add(sky)
-  const layers=[]
+  const layers=[],corner=new T.Vector3(),N=288
   for(let l=0;l<3;l++) {
     const radius=355-49*l
     const points=[],colors=[],face=[]
@@ -102,7 +102,6 @@ export function passSky(parent,u) {
       color.setHex(col).multiplyScalar(scale)
       colors.push(color.r,color.g,color.b)
     }
-    const N=288
     for(let i=0;i<=N;i++) {
       const t=2*Math.PI*i/N
       const peak=1-Math.min(1,Math.abs(Math.atan2(Math.sin(t+.26),Math.cos(t+.26)))*2.1)
@@ -122,7 +121,9 @@ export function passSky(parent,u) {
     const g=new T.BufferGeometry()
     g.setAttribute('position',new T.Float32BufferAttribute(points,3))
     g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-    g.setIndex(face)
+    // A doubled index ring spans the 360° seam in one draw.
+    g.setIndex(face.concat(face))
+    g.setDrawRange(0,face.length)
     const backdrop=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,fog:false})
     backdrop.onBeforeCompile=shader=>{
       shader.uniforms.skyLayer={value:.999994-l*.000002}
@@ -135,7 +136,18 @@ export function passSky(parent,u) {
     parent.add(m)
   }
 
-  return function update(camera,heading,s){
+  return function update(camera,heading,s,view){
+    // Project the four corners to azimuth, including the cockpit's
+    // asymmetric view. Leave enough arc for the 14 m parallax offsets.
+    const facing=corner.set(0,0,-1).applyQuaternion(view.quaternion)
+    const head=Math.atan2(facing.x,-facing.z)
+    let arc=0
+    for(let i=0;i<4;i++){
+      corner.set(i&1?1:-1,i&2?1:-1,.5).applyMatrix4(view.projectionMatrixInverse).applyQuaternion(view.quaternion)
+      const angle=Math.atan2(corner.x,-corner.z)-head
+      arc=Math.max(arc,Math.abs(Math.atan2(Math.sin(angle),Math.cos(angle))))
+    }
+    arc=arc>1.49?Math.PI:arc+.075
     const palette=skies[passIndex]
     sky.material.uniforms.route.value=passIndex
     horizon.setHex(palette[1]).convertLinearToSRGB()
@@ -145,6 +157,9 @@ export function passSky(parent,u) {
     for(let i=0;i<layers.length;i++){
       const m=layers[i]
       m.rotation.y=heading+passIndex*.83
+      const start=Math.floor((head+m.rotation.y-arc)*N/(Math.PI*2))
+      const span=Math.min(N,Math.ceil(arc*N/Math.PI)+1)
+      m.geometry.setDrawRange(((start%N+N)%N)*24,span*24)
       if(passIndex)m.material.color.copy(horizon).lerp(night,.28)
       else m.material.color.setScalar(1)
       const offset=Math.sin(s*.00095)*i*7
