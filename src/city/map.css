@@ -78,7 +78,7 @@
 #cityResult>b{display:block;font-weight:700;text-transform:uppercase;font-size:.86em;letter-spacing:.08em;color:#ffe4a6}
 #cityResult li+li,#cityCrew div+div{margin-top:5px}
 #cityCrew{font-size:clamp(11px,.94vw,16px);width:clamp(146px,16vw,230px)}
-#cityCrew i{font-size:1.08em}
+#cityCrew i{font-size:1.08em;color:var(--seat,var(--mint))}
 #cityResult:not([hidden])+#cityCrew{top:calc(var(--t) + 183px)}
 .desktop #hud #cityResult,.desktop #hud #cityCrew{top:calc(var(--t) + 80px);left:var(--l)}
 .desktop #hud #cityResult:not([hidden])+#cityCrew{top:calc(var(--t) + 205px)}
@@ -101,8 +101,19 @@
   #cityMap #mapSites button{min-height:36px;font-size:13px}
   #cityMap #districtGrid button{font-size:10px;gap:3px}
   #spotHint{font-size:12px;padding:6px 9px;max-width:40vw}
+  #cityCrew{padding-block:5px}
+  #cityCrew div+div{margin-top:3px}
   #hud.city #hint{top:20%;bottom:auto}
   #cityResult:not([hidden])+#cityCrew{top:auto;bottom:40%;z-index:3}
+}
+@media(max-height:404px) and (orientation:landscape){
+  #cityCrew{top:calc(var(--t) + 52px);padding:3px 7px;font-size:10.5px}
+  #cityCrew div,#cityCrew i{line-height:1.04}
+  #cityCrew div+div{margin-top:1px}
+}
+@media(min-width:730px) and (max-width:859px) and (orientation:landscape){
+  #hud[data-control=touch] #spotHint{left:49%;max-width:calc(100vw - 548px);gap:4px;padding:4px 5px;font-size:11px;line-height:1.13}
+  #hud[data-control=touch] #spotHint div{min-width:0}
 }
 @media(max-width:699px) and (orientation:landscape){
   #cityMap{--width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 18px)}
@@ -161,7 +172,7 @@
   content:'';position:absolute;left:50%;top:-2px;width:1px;height:7px;background:#86fff3
 }
 #cityRadar i{
-  position:absolute;top:2px;transform:translateX(-50%);color:#afffe8;
+  position:absolute;top:2px;left:0;width:100%;text-align:center;will-change:transform;color:#afffe8;
   line-height:1.1;font-size:9px;font-style:normal;font-weight:700;white-space:nowrap;
   text-shadow:0 1px 3px #120923
 }
@@ -170,6 +181,8 @@
 #cityRadar i:nth-child(3){top:21px}
 #cityRadar i.behind::before{content:'↓'}
 #cityRadar i.radarGoal{color:#ffc4f4;top:12px}
+#cityRadar i:nth-child(2):not([hidden])~i.radarGoal{top:22px}
+#cityRadar i:nth-child(3):not([hidden])~i.radarGoal{top:32px}
 #cityRadar i.radarGoal::before{content:'◆'}
 #cityRadar i.radarGoal.behind::before{content:'◆↓'}
 @media(orientation:portrait){

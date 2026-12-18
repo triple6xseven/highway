@@ -30,7 +30,7 @@ import {makeSkid} from '../skid.js'
 import {makeEffects} from '../effects.js'
 import {makeCar,trimCars} from '../cars.js'
 import {rims} from '../garage.js'
-import {paintOf,driverMark} from '../paint.js'
+import {paintOf,driverMark,positionDriver} from '../paint.js'
 import {SteeringPose} from '../steering-pose.js'
 
 // Link the slowest programs while the driver is still in the menu.
@@ -142,7 +142,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     return false
   }
   let nextRider=0
-  function nameplate(i,peer,car){
+  function nameplate(i,peer,car,w,h){
     const tag=tags[i]
     if(!tag)return
     let shown=false
@@ -155,12 +155,12 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
         driverMark(tag,peer.friend,peer.gap)
         const name=peer.friend.nick+(peer.away?' · Ghost':'')
         if(tag.textContent!==name)tag.textContent=name
-        tag.style.transform='translate('+((1+anchor.x)*50)+'vw,'+((1-anchor.y)*50)+'vh) translate(-50%,-100%)'
+        positionDriver(riders,i,tag,w,h,anchor.x,anchor.y)
       }
     }
     if(tag.hidden===shown)tag.hidden=!shown
   }
-  function friends(game,dt,eco,reduced){
+  function friends(game,dt,eco,reduced,w,h){
     const now=performance.now()
     let prepared=false
     if(warmMesh.visible){
@@ -184,6 +184,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     }
     for(let i=0;i<riders.length;i++){
       const slot=riders[i],peer=game.match?.drivers?.[i]
+      slot.tag=false
       const friend=peer?.friend
       const ride=peer?.remote?.prototype
       const visible=peer?.previous&&sameRoad(peer.remote,game.player)&&peer.gap<u.reach.value&&now-peer.lastReceived<1700&&
@@ -202,7 +203,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
           const opacity=opacityAt(peer.gap,u.reach.value,.6)*opacityAt(now-peer.lastReceived,1700,.48)
           const craft=hangar.place(i+1,p,paintOf(friend),game.player.x+wrap(p.x-game.player.x),
             game.player.z+wrap(p.z-game.player.z),dt,peer.gap>1.25?opacity*ghostCoverage(peer,now):0)
-          nameplate(i,peer,craft)
+          nameplate(i,peer,craft,w,h)
         }
         continue
       }
@@ -220,7 +221,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       car.userData.coverage.set(0,coverage*ghostCoverage(peer,now))
       car.visible=peer.gap>1.25&&coverage>.001
       car.position.set(game.player.x+wrap(p.x-game.player.x),p.altitude,game.player.z+wrap(p.z-game.player.z))
-      nameplate(i,peer,car)
+      nameplate(i,peer,car,w,h)
       car.rotation.set(p.airPitch,-p.azimuth,0,'YXZ')
       car.userData.shadow.visible=!peer.away&&peer.gap<u.shadowRange.value&&p.airY<.1
       car.children[0].position.y=.347+(p.strut||0)
@@ -349,7 +350,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       scene.fog.far=2000
       sky(p,camera,eco)
     }
-    const busy=friends(g,dt,eco,reduced)
+    const busy=friends(g,dt,eco,reduced,w,h)
     beacon(g)
     arena(g,camera,frustum,reduced)
     if(town.visible){

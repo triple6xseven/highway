@@ -30,3 +30,49 @@ export function driverMark(tag,driver,distance){
   if(driver)tag.style.setProperty('--coat',swatch(coat))
   else tag.style.removeProperty('--coat')
 }
+
+// Keep three convoy tags separate on a hairpin or when following in line.
+// Use CSS pixels so viewport rotation, resolution scaling and other drivers
+// never require synchronous DOM measurements inside the render loop.
+export function positionDriver(slots,i,tag,w,h,ndcX,ndcY){
+  const slot=slots[i]
+  let x=(1+ndcX)*w*.5,y=(1-ndcY)*h*.5
+  const half=Math.min(w*.42,9+tag.textContent.length*4.4+(tag.dataset.plate?.length||0)*4.3)
+  x=Math.max(half,Math.min(w-half,x))
+  let side=0
+  for(let j=0;j<i;j++){
+    const other=slots[j]
+    const space=other.half+half
+    if(!other.tag||Math.abs(other.x-x)>=space||Math.abs(other.y-y)>=23)continue
+    // A tall stack would cover the radar on a landscape phone. Fan
+    // followers out from the centre, pointing back towards their cars.
+    if(w>h&&y<160&&w>=560&&i){
+      const offset=other.half+half+4
+      const dir=j===0&&i!==1?-1:1
+      const trial=other.x+offset*dir
+      if(trial+half<w-8&&trial-half>8&&(!side||side===dir)){
+        side=dir
+        x=trial
+        j=-1
+        continue
+      }
+    }
+    y=other.y-24
+    j=-1
+  }
+  if(tag.markSide!==side){
+    tag.markSide=side
+    tag.classList.toggle('leftTag',side<0)
+    tag.classList.toggle('rightTag',side>0)
+  }
+  slot.tag=true
+  slot.x=x
+  slot.y=y
+  slot.half=half
+  x=Math.round(x*10)/10
+  y=Math.round(y*10)/10
+  if(x===tag.markX&&y===tag.markY)return
+  tag.markX=x
+  tag.markY=y
+  tag.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-100%)'
+}

@@ -200,3 +200,9 @@ In a desktop Chromium render probe at Violet Fang station 1852, building all 12 
 The local car and nearby city drivers fill depth before street surfaces. Fully visible paint and wheel programs omit the screen-door discard. On a pause or at the edge of visibility the renderer reuses a dithered variant with the same live finish, plate, vinyl and brake uniforms. A city frame with two customised drivers matched the previous shaders byte for byte in a desktop Chromium readback, including the frame after the other driver resumed. This comparison checks the image, not the mobile GPU cost.
 
 Each rear lamp now shares a centre vertex and three rings. Across all 31 models the lamp buffers total 177,984 bytes instead of 850,176. They preserve all 8,640 nondegenerate triangles, corner colours and winding. The game loads a small subset of this catalogue at once. The figures describe geometry only and exclude driver memory overhead.
+
+### Convoy HUD
+
+Radar markers translate inside a track the width of the compass. They follow heading each draw without a layout read or write to `left`. Identical visibility and ping values leave the DOM alone. Car labels share the same projection layout on both road types.
+
+In a 90-frame desktop Chromium trace with one projected peer, the stationary HUD triggered one style recalculation instead of 90. During a turn with a changing speed, boost and goal distance, layout passes fell from 90 to 45. Two Chromium clients connected through a private Global group at 1120 × 518. During three short 2.2 s windows (15 m ahead, 600 m away, 18 m behind), the p95 interval was 17.2–17.7 ms across the two views. A short desktop sample cannot establish sustained phone performance.

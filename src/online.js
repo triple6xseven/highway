@@ -169,6 +169,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   let rules=preferences()
   let ping=0,timer,rtt=0,offset=0
   const pings=new Map(),badge=get('ridePing')
+  const lagValue=badge.querySelector('b'),lagRoute=badge.querySelector('small')
   const latency=seat=>pings.get(seat)??rtt
   let nextLag=0
   function lag(){
@@ -190,12 +191,16 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     if(badge.parentElement!==parent)parent.append(badge)
     if(world()&&open?.host&&!friend)social.connected(peer.hasHub)
     const ms=lag(),lost=!!friend&&now-lastRx>6000
-    badge.dataset.quality=lost||ms>175?'bad':ms>85?'fair':'good'
-    badge.querySelector('b').textContent=lost?'…':ms===null?'—':Math.max(1,ms)+' ms'
-    badge.querySelector('small').textContent=!friend?(peer.hasHub?'Hub':'Wait'):
+    const quality=lost||ms>175?'bad':ms>85?'fair':'good'
+    const value=lost?'…':ms===null?'—':Math.max(1,ms)+' ms'
+    const route=!friend?(peer.hasHub?'Hub':'Wait'):
       host&&peer.multi&&peer.seats.length>1?'Max':host?'Peer':'Host'
-    badge.title=lost?'Connection interrupted':!friend?peer.hasHub?'Room server round trip':'Waiting for another driver':
+    const title=lost?'Connection interrupted':!friend?peer.hasHub?'Room server round trip':'Waiting for another driver':
       host&&peer.multi&&peer.seats.length>1?'Slowest driver round trip':peer.path==='bridge'?'Player round trip via bridge':'Direct player round trip'
+    if(badge.dataset.quality!==quality)badge.dataset.quality=quality
+    if(lagValue.textContent!==value)lagValue.textContent=value
+    if(lagRoute.textContent!==route)lagRoute.textContent=route
+    if(badge.title!==title)badge.title=title
   }
   let revision=0,pending=null,lastRx=0,alarm
   const send=message=>peer?.send(message)===true

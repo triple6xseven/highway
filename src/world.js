@@ -11,7 +11,7 @@ import { makeTouge } from './touge-scenery.js'
 import { surface } from './surface.js'
 import { coastline } from './coast.js'
 import { rims } from './garage.js'
-import {paintOf,driverMark} from './paint.js'
+import {paintOf,driverMark,positionDriver} from './paint.js'
 import { makeCar,makeTraffic,trimCars } from './cars.js'
 import { makeHorizon } from './horizon.js'
 import {rearFacing,positionShot} from './replay/cameras.js'
@@ -678,7 +678,10 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     for(let i=0;i<3;i++){
       const slot=slots[i],model=slot.display,label=labels[i]
       slot.tag=false
-      if(!model.visible){label.hidden=true;continue}
+      if(!model.visible){
+        if(!label.hidden)label.hidden=true
+        continue
+      }
       tmp.copy(model.position)
       tmp.y+=1.55
       tmp.project(camera)
@@ -691,24 +694,11 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       }
       const show=depth>(rear?-.5:.75) && depth<(rear?300:55) &&
         Math.abs(tmp.x)<.92 && tmp.y<.56 && tmp.z<1
-      label.hidden=!show
+      if(label.hidden===show)label.hidden=!show
       if(!show)continue
-      slot.x=(tmp.x+1)*w*.5
-      slot.y=(1-tmp.y)*h*.5
-      slot.tag=true
       driverMark(label,slot.friend,Math.abs(depth))
-      if(slot.friend){
-        // Pack overlapping labels vertically without reading DOM geometry.
-        if(label.textContent!==slot.friend.nick)label.textContent=slot.friend.nick
-        for(let j=0;j<i;j++){
-          const prev=slots[j]
-          if(prev.tag&&Math.abs(prev.x-slot.x)<148&&Math.abs(prev.y-slot.y)<22){
-            slot.y=prev.y-23
-            j=-1
-          }
-        }
-      }
-      label.style.transform='translate('+slot.x+'px,'+slot.y+'px) translate(-50%,-100%)'
+      if(slot.friend&&label.textContent!==slot.friend.nick)label.textContent=slot.friend.nick
+      positionDriver(slots,i,label,w,h,tmp.x,tmp.y)
     }
   }
   function setRange(mode){

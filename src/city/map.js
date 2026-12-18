@@ -16,6 +16,8 @@ import './chart.css'
 import {weatherPanel,weatherTab,forecastName} from './weather-panel.js'
 
 const get=id=>document.getElementById(id)
+const seatColors=['#73ffe3','#ff9bcf','#ffdf87']
+const setHidden=(el,value)=>{if(el.hidden!==!!value)el.hidden=!!value}
 const text=(el,msg)=>{if(el.textContent!==String(msg))el.textContent=msg}
 const styles=[
   'M12 18C6 18 2 15 2 9Q11 10 12 18M12 18Q13 10 22 9Q22 18 12 18L12 22M8 11Q9 5 12 2Q15 6 16 11',
@@ -313,7 +315,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify,standin
       pin.hidden=!available
       if(!d)continue
       const nick=d.friend.nick
-      const color=['#73ffe3','#ff9bcf','#ffdf87'][i]
+      const color=seatColors[i]
       t.row.dataset.seat=d.remoteSeat
       t.join.disabled=!available
       t.call.hidden=!gather
@@ -392,13 +394,21 @@ export function installCityMap({saved,save,game,park,travel,radio,notify,standin
     const dx=wrap(x-p.x),dz=wrap(z-p.z)
     const bearing=angle(Math.atan2(dx,-dz)-p.azimuth)
     // Project lateral bearing continuously, including across directly behind.
-    mark.style.left=(50+42*Math.sin(bearing)).toFixed(2)+'%'
+    // Each marker spans the radar. Its transform follows the live width
+    // without measuring the HUD or forcing layout on a steering frame.
+    const x100=Math.round(4200*Math.sin(bearing))
+    if(mark.bearing!==x100){
+      mark.bearing=x100
+      mark.style.transform='translateX('+x100/100+'%)'
+    }
     mark.classList.toggle('behind',Math.abs(bearing)>Math.PI/2)
     if(labels||mark.hidden)text(mark,metres(Math.hypot(dx,dz)))
     if(mark.hidden)mark.hidden=false
   }
-  const items=peers.map(()=>{
+  const items=peers.map((_,i)=>{
     const row=document.createElement('div')
+    radarMarks[i].style.color=seatColors[i]
+    row.style.setProperty('--seat',seatColors[i])
     row.innerHTML='<i>↑</i><span></span><b></b>'
     crew.append(row)
     return row
@@ -667,7 +677,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify,standin
         if(row.hidden)continue
         visible++
         const together=sameRoad(p,d.remote)
-        row.firstElementChild.hidden=!together&&!!p.ridge
+        setHidden(row.firstElementChild,!together&&p.ridge)
         const at=together?d.remote:mapPoint(d.remote)
         alignArrow(row.firstElementChild,p,at.x,at.z)
         text(row.children[1],d.friend.nick)
@@ -676,15 +686,20 @@ export function installCityMap({saved,save,game,park,travel,radio,notify,standin
       lastCrew=visible
       if(crew.hidden!==!visible)crew.hidden=!visible
     }
-    if(showDuel(g)||lightOn||p.ridge||p.prototype||!active.enabled&&!guide){hint.hidden=result.hidden=true;return}
+    if(showDuel(g)||lightOn||p.ridge||p.prototype||!active.enabled&&!guide){
+      setHidden(hint,true)
+      setHidden(result,true)
+      return
+    }
     const sprint=g.daily
+    const dailyInfo=sprint&&(sprint.target&&sprint.status!=='failed'||g.time-sprint.finishedAt<4)
     const a=focus
     const info=active.timer>g.time
-    hint.hidden=g.lookBack||!info&&!a
-    if(!hint.hidden){
+    setHidden(hint,g.lookBack||!info&&!a&&!dailyInfo)
+    if(!hint.hidden&&!dailyInfo){
       let message='',label=''
       const arrow=hint.firstElementChild
-      arrow.hidden=!a
+      setHidden(arrow,!a)
       if(a){
         let x=a.targetX??a.x,z=a.targetZ??a.z
         if(a.id==='deck'&&p.x>374&&p.x<468&&p.z>=136&&p.z<=222){
@@ -703,10 +718,9 @@ export function installCityMap({saved,save,game,park,travel,radio,notify,standin
       text(hint.lastChild.firstChild,label||message)
       text(hint.lastChild.lastChild,label?message:'')
     }
-    if(sprint&&(sprint.target&&sprint.status!=='failed'||g.time-sprint.finishedAt<4)){
+    if(!hint.hidden&&dailyInfo){
       const arrow=hint.firstElementChild,target=sprint.target
-      hint.hidden=g.lookBack
-      arrow.hidden=!target||sprint.status==='failed'
+      setHidden(arrow,!target||sprint.status==='failed')
       if(!arrow.hidden)alignArrow(arrow,p,target.x,target.z)
       text(hint.lastChild.firstChild,'Daily · '+sprint.route.title)
       const elapsed=sprint.elapsed.toFixed(2)+' s'
@@ -715,8 +729,8 @@ export function installCityMap({saved,save,game,park,travel,radio,notify,standin
         sprint.status==='ready'?'Start through the first gate':sprint.next+'/'+sprint.route.gates.length+' · '+elapsed
       text(hint.lastChild.lastChild,message)
     }
-    result.hidden=g.time>=active.resultUntil||!active.result||
-      !!saved.hideCityDrift&&['drift','flow'].includes(active.result.kind)
+    setHidden(result,g.time>=active.resultUntil||!active.result||
+      !!saved.hideCityDrift&&['drift','flow'].includes(active.result.kind))
     if(!result.hidden&&(lastResult!==active.result||revision!==book.revision)){
       lastResult=active.result
       revision=book.revision

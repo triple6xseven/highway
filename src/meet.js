@@ -152,7 +152,11 @@ export function installMeet({saved,notify,clear,signal}){
   }
   let refresh=0,lastCue=-1
   function update(run,visible){
-    if(!visible||race!==run){close();meet.hidden=true;lastCue=-1}
+    if(!visible||race!==run){
+      close()
+      if(!meet.hidden)meet.hidden=true
+      lastCue=-1
+    }
     race=run
     if(!visible)return
     const p=race.player,signal=race.match?.convoy?.roll
@@ -165,7 +169,8 @@ export function installMeet({saved,notify,clear,signal}){
         lastCue=remain
       }
     }else lastCue=-1
-    meet.hidden=!!call||p.v>.35||p.airborne||race.lookBack
+    const hide=!!(call||p.v>.35||p.airborne||race.lookBack)
+    if(meet.hidden!==hide)meet.hidden=hide
     if(meet.hidden){if(!image)close();return}
     text(meet.lastElementChild,p.s<22?'Meet':'Park')
     if(!studio)return
