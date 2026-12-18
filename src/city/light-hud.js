@@ -7,9 +7,9 @@ const text=(el,t)=>{if(el.textContent!==t)el.textContent=t}
 const gap=(p,o)=>distance(p.x,p.z,o.x,o.z)
 const short=n=>Math.ceil(n)+' m'
 const time=n=>Math.ceil(Math.max(0,n))+' s'
-const out={duel:'Lost the sprint',storm:'Storm discharge',left:'Left the course',finish:'Final sprint'}
+const out={duel:'Lost the sprint',storm:'Storm discharge',left:'Left the course',finish:'Final sprint',timeout:'Out of time'}
 const colors=['#beff70','#ff6dac','#71faf8','#ffe8a6']
-export const gamesDock=`<button id="lightOpen" type="button"><b>Last Light</b><small>Knockout</small></button>`
+export const gamesDock=`<button id="lightOpen" type="button"><b>Last Light</b><small>Knockout</small></button><button type="button" id="cityLightMode" aria-label="Last Light bots" aria-pressed="true">Bots<i>On</i></button>`
 const overlay=`
   <div id="lightBar" hidden>
     <div><b></b><small></small></div>
@@ -77,7 +77,24 @@ function chart(canvas,g,detail){
   ctx.restore()
 }
 
-export function lightHud({panel,game,radio,notify,close,open}){
+export function lightHud({panel,game,radio,notify,close,open,saved,save}){
+  const toggle=get('cityLightMode'),menu=get('lightMode')
+  function display(button,on){
+    const checked=String(on)
+    if(button.getAttribute('aria-pressed')!==checked)button.setAttribute('aria-pressed',checked)
+    text(button.firstElementChild,on?'On':'Off')
+  }
+  function options(){
+    const bots=saved.lightBots!==false
+    display(menu,bots);display(toggle,bots)
+    text(get('lightSolo').querySelector('small'),bots?'Knockout · 10 drivers':'Storm run · 3 charges')
+  }
+  menu.onclick=toggle.onclick=()=>{
+    saved.lightBots=saved.lightBots===false
+    options()
+    save()
+  }
+  options()
   const hud=get('hud')
   hud.insertAdjacentHTML('beforeend',overlay)
   const scope=get('lightMinimap'),bar=get('lightBar'),join=get('lightJoin'),sheet=get('lightOpen')
@@ -103,7 +120,7 @@ export function lightHud({panel,game,radio,notify,close,open}){
     if(a.active){
       a.leave(g);close()
       notify('Back to free drive')
-    }else if(a.enter(g)){
+    }else if(a.enter(g,false,saved.lightBots!==false)){
       close()
       if(!a.entered)notify('Joining Last Light…')
     }else notify(g.player.ridge?'Return to the city first':'Finish your current event first')
@@ -123,17 +140,22 @@ export function lightHud({panel,game,radio,notify,close,open}){
     const show=a.active||a.offered
     if(panel.open&&refresh){
       const inPlay=a.active
+      const bots=a.phase?a.bots:saved.lightBots!==false
       map.hidden=!h||!!a.result||get('mapAside').hidden
       panel.classList.toggle('heatMap',inPlay&&!get('mapAside').hidden)
       if(!map.hidden){
         chart(map,g,true)
-        text(route,'Level '+c.rank+' / 5 · '+h.alive+' drivers · '+c.wins+' duels won')
+        route.parentElement.children[3].hidden=h.solo
+        text(route,h.solo?'Storm run · '+c.pickups+' / 3 charges':'Level '+c.rank+' / 5 · '+h.alive+' drivers · '+c.wins+' duels won')
+        text(route.parentElement.querySelector('p'),h.solo?'Pick up three charges within 90 seconds to unlock the finishing gate.':'Honk within 48 m to duel. The first through the chequered gate stays in.')
       }else if(inPlay)text(route,a.result?'Finished':'Forming the grid')
+      display(toggle,bots)
+      toggle.disabled=!!a.phase
       daily.disabled=!g.events?.enabled||inPlay
       travel.disabled=mapGuide.disabled=inPlay
       sheet.disabled=!!p.ridge||!!p.prototype||!inPlay&&!a.offered&&!!a.phase
       text(sheet.firstElementChild,inPlay?a.result?'Return to free drive':'Retire from round':a.offered?'Join':'Last Light')
-      text(sheet.lastElementChild,inPlay?'Last Light':a.phase&&!a.offered?'In progress':g.match?'Crew knockout':'Knockout')
+      text(sheet.lastElementChild,inPlay?'Last Light':a.phase&&!a.offered?'In progress':bots?'Knockout':g.match?'Drivers only':'Storm run')
     }
     if(!show){
       if(mode)clear()
@@ -144,7 +166,8 @@ export function lightHud({panel,game,radio,notify,close,open}){
       const dest=Math.atan2(wrap(nav.x-p.x),-wrap(nav.z-p.z))
       arrow.style.transform='rotate('+angle(dest-p.azimuth)+'rad)'
     }
-    if(!refresh&&mode&&!a.result&&(!a.goal||mode==='sprint'||mode==='final'))return true
+    if(!refresh&&mode&&!!a.result===(mode==='victory'||mode==='out')&&
+       !!a.goal===(mode==='sprint'||mode==='final')&&!!h===!scope.hidden)return true
     let label='',info='',kind='grid',charge=1
     if(h&&c&&!a.result){
       const opponent=c.pair&&(c.pair.a===c?c.pair.b:c.pair.a)
@@ -162,7 +185,7 @@ export function lightHud({panel,game,radio,notify,close,open}){
       }else{
         kind='charge'
         label=nav===h.ring?'Safe zone':'Charge · '+short(gap(p,nav))
-        info=a.time<(a.miss||0)?'Close to 48 m to duel':'Safe by '+short(-outside)
+        info=h.solo?'Storm run · '+time(90-a.time):a.time<(a.miss||0)?'Close to 48 m to duel':'Safe by '+short(-outside)
       }
       if(!h.finish&&outside>0){
         kind='danger'
@@ -172,12 +195,14 @@ export function lightHud({panel,game,radio,notify,close,open}){
       if(!panel.open&&!g.lookBack)chart(scope.firstElementChild,g,false)
     }else if(a.result){
       const r=a.result
-      kind=r.place===1?'victory':'out'
-      label=r.place===1?'Last Light · Won':out[r.out]||'Eliminated'
-      info=r.wins+' duels won · '+r.time.toFixed(1)+' s'
+      const win=r.place===1&&!r.out
+      kind=win?'victory':'out'
+      label=win?h?.solo?'Storm cleared':'Last Light · Won':out[r.out]||'Eliminated'
+      info=(h?.solo?c.pickups+' charges':r.wins+' duels won')+' · '+r.time.toFixed(1)+' s'
     }else{
       label=a.offered?'Last Light':'Grid locked'
-      info=a.offered?'City knockout · '+time(a.grid):'Honk to duel · Stay inside'
+      info=a.offered?(a.bots?'City knockout':'Drivers only')+' · '+time(a.grid):
+        a.bots?'Honk to duel · Stay inside':'Drivers only · Waiting'
     }
     bar.hidden=!!g.lookBack
     scope.hidden=!h||!!g.lookBack||!!a.result
@@ -194,8 +219,8 @@ export function lightHud({panel,game,radio,notify,close,open}){
     }
     if(a.rank>lastRank&&lastRank)radio.chord([69,74,81],.07,.062)
     lastRank=a.rank
-    text(field.firstElementChild,a.result?'#'+a.result.place:h?h.alive+' left':time(a.grid))
-    text(field.lastElementChild,h?'LV '+c.rank:'10 GRID')
+    text(field.firstElementChild,h?.solo?c.pickups+' / 3':a.result?'#'+a.result.place:h?h.alive+' left':time(a.grid))
+    text(field.lastElementChild,h?'LV '+c.rank:a.bots?'10 GRID':'NO AI')
     text(goal.firstElementChild,label)
     text(goal.lastElementChild,info)
     meter.style.transform='scaleX('+charge+')'

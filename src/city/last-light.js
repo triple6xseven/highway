@@ -6,13 +6,14 @@ const packet=(m,op,data)=>({type:'cityLight',id:m.id,version:m.protocol,op,...da
 const pending=m=>m.drivers.some(d=>d.previous&&!d.away)
 const online=g=>g.match&&!g.match.finished?g.match:null
 const locate=(m,n)=>m?.drivers.find(d=>d.remoteSeat===n)
-const validLobby=(r)=>['grid','run','dash','done','closed'].includes(r.phase)&&
+const validLobby=(r)=>typeof r.bots==='boolean'&&['grid','run','dash','done','closed'].includes(r.phase)&&
   Number.isInteger(r.mask)&&r.mask>0&&r.mask<16&&Number.isInteger(r.left)&&r.left>=0&&r.left<=120
 
 // Each game owns its own session. An invitation is an offer only. A
 // network message without a local Join can never move the player's car.
 export class LastLight {
   phase=''
+  entered=false
   seat=0
   mask=0
   serial=0
@@ -73,9 +74,9 @@ export class LastLight {
     }
     this.onStart?.()
   }
-  // With no other rider the city starts the ten-driver heat immediately.
+  // With no other rider the city starts the selected event immediately.
   // Local play remains offline even if somebody subsequently connects.
-  enter(g,solo=false){
+  enter(g,solo=false,bots=true){
     if(this.entered||g.player.ridge||g.player.prototype||g.match?.battle?.current||g.match?.localAway)return false
     const m=solo?null:online(g)
     if(this.phase&&this.phase!=='grid')return false
@@ -85,16 +86,17 @@ export class LastLight {
       this.owner=m
       this.guest=true
       this.seat=m.seat
-      return !!m.send(packet(m,'join',{seq:++this.serial}))
+      return !!m.send(packet(m,'join',{seq:++this.serial,bots}))
     }
-    if(!this.phase)this.open(g,m&&pending(m)?m:null)
+    if(!this.phase)this.open(g,m&&pending(m)?m:null,bots)
     this.mask|=1
     this.park(g)
     if(!this.owner)this.start(g)
     else this.publish(g)
     return true
   }
-  open(g,m){
+  open(g,m,bots){
+    this.bots=bots
     this.owner=m
     this.host=true
     this.phase='grid'
@@ -108,7 +110,7 @@ export class LastLight {
   }
   start(g){
     if(!this.mask){this.clear(g);return}
-    this.heat=new LightHeat(this.mask,this.random)
+    this.heat=new LightHeat(this.mask,this.random,this.bots)
     this.phase='run'
     this.time=this.grid=this.debt=0
     this.hold=false
@@ -159,7 +161,7 @@ export class LastLight {
     if(!owner||!this.host||!this.phase)return
     const phase=closed?'closed':this.phase
     const msg=packet(owner,'state',{seq:++this.serial,phase,mask:this.mask||1,
-      left:Math.max(0,Math.ceil(this.grid*10)),data:this.heat&&!closed?describe(this.heat):null})
+      left:Math.max(0,Math.ceil(this.grid*10)),bots:this.bots,data:this.heat&&!closed?describe(this.heat):null})
     if(phase==='grid'||closed)owner.send(msg)
     else for(const d of owner.drivers){
       if(this.mask&(1<<d.remoteSeat))owner.direct(d.remoteSeat,msg)
@@ -179,11 +181,11 @@ export class LastLight {
         this.publish(g)
         return
       }
-      if(now<(link.lightAt??0)||link.away||now-link.lastReceived>1500||link.previous.car.prototype||
+      if(typeof m.bots!=='boolean'||now<(link.lightAt??0)||link.away||now-link.lastReceived>1500||link.previous.car.prototype||
          link.previous.car.ridge||this.phase&&this.phase!=='grid'||
          owner.battle?.pairs.some(q=>q.a===link.remoteSeat||q.b===link.remoteSeat))return
       link.lightAt=now+1200
-      if(!this.phase)this.open(g,owner)
+      if(!this.phase)this.open(g,owner,m.bots)
       this.mask|=1<<link.remoteSeat
       this.publish(g)
       return
@@ -196,7 +198,7 @@ export class LastLight {
       return
     }
     if(m.phase!=='grid'&&!this.entered)return
-    const heat=m.phase==='grid'?null:readHeat(m.mask,m.phase,m.data,g)
+    const heat=m.phase==='grid'?null:readHeat(m.mask,m.phase,m.data,g,m.bots)
     if(m.phase!=='grid'&&!heat)return
     link.lightState=m.seq
     if(joined&&!this.entered&&!(this.asked>g.time))return
@@ -204,6 +206,7 @@ export class LastLight {
     this.guest=true
     this.host=false
     this.seat=owner.seat
+    this.bots=m.bots
     this.phase=m.phase
     this.mask=m.mask
     this.echoTime=this.previous=g.time

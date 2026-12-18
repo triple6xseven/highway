@@ -44,6 +44,26 @@ test('Ten entrants resolve duels on city streets and leave a single Last Light w
   assert.equal(new Set(h.cars.map(p=>p.place)).size,fieldSize)
 })
 
+test('Bots off respects seats and a solo grid requires three charges and a sprint',()=>{
+  const g={match:{seat:1,drivers:[]},player:{x:0,z:0}}
+  const pair=new LightHeat(3,seeded(10),false)
+  assert.deepEqual(pair.cars.map(c=>c.id),[0,1])
+  assert.equal(readHeat(3,'run',describe(pair),g,false).alive,2)
+  assert.equal(readHeat(3,'run',describe(pair),g,true),undefined)
+  const lone=new LightHeat(2,seeded(7),false)
+  const visit=point=>lone.advance(1/30,p=>{p.x=point.x;p.z=point.z;p.born=true;return true})
+  visit(lone.cars[0])
+  for(let i=0;i<3;i++){
+    assert.equal(lone.phase,'run')
+    visit(lone.cells[0])
+  }
+  assert.equal(lone.phase,'dash')
+  visit(lone.finish)
+  assert.equal(lone.phase,'done')
+  assert.equal(lone.cars[0].place,1)
+  assert.equal(lone.cars[0].out,'')
+})
+
 test('Reject duplicate entrants, invalid vertices and impossible driver states in a four-seat heat',()=>{
   const g={match:{seat:2,drivers:[]},player:{x:1,z:2}}
   const h=new LightHeat(15,seeded(3))

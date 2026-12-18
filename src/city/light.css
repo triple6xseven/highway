@@ -1,6 +1,18 @@
+#lightEvent{display:flex;gap:4px;align-items:stretch}
+#eventList #lightSolo{flex:1;min-width:0;gap:7px;--event:#ffa4da;border-radius:12px 4px 4px 12px}
+#eventList #lightMode,#cityMap #gamesDock #cityLightMode{
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  gap:3px;flex:0 0 56px;font-weight:650;font-size:12px;line-height:1.04;
+  border:1px solid #b98eeb66;background:#150d32a8;border-radius:4px 12px 12px 4px;
+  min-width:48px;height:auto;padding:6px 3px;color:#dccef5
+}
+#eventList #lightMode[aria-pressed=true],#cityMap #gamesDock #cityLightMode[aria-pressed=true]{border-color:#90fbd686;background:linear-gradient(110deg,#124450bd,#102b41)}
+:is(#lightMode,#cityLightMode) i{font-style:normal;text-transform:uppercase;letter-spacing:.08em;font-weight:830}
+:is(#lightMode,#cityLightMode)[aria-pressed=true] i{color:#8efbdd}
 #cityMap #gamesDock{display:flex;align-items:stretch;gap:6px;margin:6px 0}
 #cityMap #gamesDock>button{margin:0;flex:1;padding:6px 9px;white-space:normal;line-height:1.15;height:auto}
 #cityMap #gamesDock #dailyRide{flex:1.4;flex-wrap:wrap;row-gap:2px}
+#cityMap #gamesDock #lightOpen{border-radius:11px 5px 5px 11px}
 #cityMap #lightOpen{display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left;background:linear-gradient(114deg,#401038,#30184f);border-color:#ff68b1a3;color:#ffb1cf;font-size:14px}
 #cityMap #lightOpen small{font-size:11px;letter-spacing:0;margin:0;text-transform:none;color:#fff4ea}
 #cityMap.heatMap #districtGrid [data-zone] :is(span,b),#cityMap.heatMap #mapTarget{display:none}
@@ -34,12 +46,12 @@
 }
 #lightMinimap canvas{position:static;inset:auto;display:block;width:100%;height:auto}
 #lightInfo{display:none}
-#cityMap.heatMap #mapAside>:not(#lightInfo,#gamesDock),#cityMap.heatMap #gamesDock>:not(#lightOpen){display:none}
+#cityMap.heatMap #mapAside>:not(#lightInfo,#gamesDock),#cityMap.heatMap #gamesDock>:not(#lightOpen),#cityMap.heatMap #gamesDock #cityLightMode{display:none}
 #cityMap.heatMap #lightInfo{display:block;line-height:1.35}
 #cityMap.heatMap #lightInfo h3{margin:0;color:#ffe7ab;letter-spacing:.04em;font-style:italic;text-transform:uppercase}
 #cityMap #lightInfo p{font-size:clamp(12px,1.4vw,16px);color:#e4daf6;margin:8px 0}
 #cityMap #lightInfo small{margin:0 0 7px;font-size:12px;color:#ffbeeb}
-#lightInfo span{display:inline-flex;align-items:center;font-size:12px;gap:4px;margin-right:8px;color:#ceff94}
+#lightInfo span:not([hidden]){display:inline-flex;align-items:center;font-size:12px;gap:4px;margin-right:8px;color:#ceff94}
 #lightInfo span:nth-of-type(2){color:#ff93c2}
 #lightInfo span:last-of-type{color:#fff3c3}
 #cityMap.heatMap #lightOpen{justify-content:center;height:40px}

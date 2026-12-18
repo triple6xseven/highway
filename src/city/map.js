@@ -174,7 +174,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify,standin
   panel.innerHTML=markup
   document.body.append(panel)
   get('hud').insertAdjacentHTML('beforeend',cards)
-  const light=lightHud({panel,game,radio,notify,close,open})
+  const light=lightHud({panel,game,radio,notify,close,open,saved,save})
   const result=get('cityResult'),hint=get('spotHint'),crew=get('cityCrew')
   const duel=get('streetDuel'),duelFlag=get('raceFinish')
   const [arrow,label,accept,pass]=duel.children

@@ -2,7 +2,7 @@ import {angle,wrap} from './atlas.js'
 import {lightStreets} from './light-course.js'
 import {fieldSize,captain,maxCharge} from './light-heat.js'
 
-const reasons=['','duel','storm','left','finish']
+const reasons=['','duel','storm','left','finish','timeout']
 const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max
 const tuple=(v,n)=>Array.isArray(v)&&v.length===n
 const nd=(n,roads)=>integer(n,0,roads.length-1)
@@ -26,14 +26,15 @@ export function describe(heat){
 
 // Rebuild graph references locally. Reject the entire snapshot if seats
 // or pairs overlap, or if any packed value escapes the gameplay bounds.
-export function readHeat(mask,phase,data,g){
+export function readHeat(mask,phase,data,g,bots=true){
+  const count=bots?fieldSize:(mask&1)+(mask>>1&1)+(mask>>2&1)+(mask>>3&1)
   const nodes=lightStreets()
   if(!data||!tuple(data.r,3)||!integer(data.t,0,2450)||!integer(data.u,0,2440)||
     !integer(data.r[0],-2400,2400)||!integer(data.r[1],-2400,2400)||!integer(data.r[2],2500,9150)||
-    !tuple(data.c,fieldSize)||!Array.isArray(data.d)||data.d.length>7||
+    !tuple(data.c,count)||!Array.isArray(data.d)||data.d.length>7||
     !Array.isArray(data.b)||data.b.length>5||!integer(data.f,-1,nodes.length-1)||
     phase==='dash'&&data.f===-1||phase==='run'&&data.f!==-1)return
-  const h={mask,phase,elapsed:data.t/10,until:data.u/10,
+  const h={mask,phase,bots,solo:count===1,elapsed:data.t/10,until:data.u/10,
     ring:{x:data.r[0]/10,z:data.r[1]/10,radius:data.r[2]/10},
     cars:[],pairs:[],cells:[],alive:0,finish:nodes[data.f]??null}
   const indices=[]
@@ -42,7 +43,7 @@ export function readHeat(mask,phase,data,g){
     if(!Array.isArray(a))return
     const id=a[0]
     if(!integer(id,0,12)||indices[id]||a.length!==(captain(id)?8:12)||
-      !integer(a[1],1,5)||!integer(a[2],0,fieldSize)||!integer(a[3],0,reasons.length-1)||
+      !integer(a[1],1,5)||!integer(a[2],0,count)||!integer(a[3],0,reasons.length-1)||
       !integer(a[4],0,10*maxCharge)||!integer(a[5],0,fieldSize)||!integer(a[6],0,512)||!integer(a[7],0,2450))return
     const p={id,rank:a[1],place:a[2],out:reasons[a[3]],charge:a[4]/10,wins:a[5],pickups:a[6],
       ready:a[7]/10,born:true,x:0,z:0,pair:null}
@@ -55,7 +56,7 @@ export function readHeat(mask,phase,data,g){
       if(!integer(a[8],-10200,10200)||!integer(a[9],-10200,10200)||!integer(a[10],-315,315)||!integer(a[11],0,400))return
       p.x=a[8]/10;p.z=a[9]/10;p.azimuth=a[10]/100;p.v=a[11]/10
     }
-    if(!p.place||p.place===1)h.alive++
+    if(!p.place||p.place===1&&!p.out)h.alive++
     indices[id]=p
     h.cars.push(p)
   }

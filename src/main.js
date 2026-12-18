@@ -1252,7 +1252,7 @@ click('lightSolo',()=>{
     if(!valid)return
     beginCity()
     if(race.player.ridge)goSpot('orbital')
-    race.arena.enter(race,true)
+    race.arena.enter(race,true,saved.lightBots!==false)
   }
   ready()
 })

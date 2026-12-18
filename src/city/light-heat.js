@@ -45,13 +45,18 @@ export class LightHeat {
   finish=null
   alive=fieldSize
   revision=1
-  constructor(mask,random=Math.random){
+  constructor(mask,random=Math.random,bots=true){
+    this.bots=bots
     this.mask=mask
     this.random=random
     this.center=nearest({x:(random()-.5)*480,z:(random()-.5)*480})
     for(let i=0;i<4;i++)if(mask&(1<<i))this.cars.push(runner(i,slot(i)))
+    this.solo=!bots&&this.cars.length===1
+    this.alive=bots?fieldSize:this.cars.length
     this.cells=[nearest({x:0,z:-240})]
-    for(let i=1;i<7;i++)this.drop()
+    if(this.solo)this.cells.push(nearest({x:120,z:-360}),nearest({x:-120,z:-240}))
+    for(let i=this.cells.length;i<7;i++)this.drop()
+    if(!bots)return
     // The opening rival peels right at the first junction. Drivers can
     // either follow and honk or launch for the cell on the north road.
     const first=nearest({x:120,z:-120})
@@ -231,6 +236,18 @@ export class LightHeat {
         this.pairs.splice(i,1)
       }
     }
+    // An unfilled humans-only grid becomes a storm time trial. A parked
+    // solo entrant never receives a win for being the only car present.
+    if(this.solo){
+      const car=this.cars[0]
+      if(car.place||time>=(final?this.until:90)){
+        if(!car.place)this.eliminate(car,'timeout')
+        this.phase='done'
+        this.revision++
+      }else if(final&&first)this.victory(first)
+      else if(!final&&car.pickups>=3)this.final()
+      return
+    }
     if(this.alive<=1){
       const p=this.cars.find(p=>!p.place)
       if(p)this.victory(p)
@@ -242,7 +259,8 @@ export class LightHeat {
       else if(time>this.until&&closest)this.victory(closest)
       return
     }
-    if((time>=140||this.alive<=3)&&!this.pairs.some(q=>captain(q.a.id)||captain(q.b.id))){
+    const chase=this.bots?(time>=140||this.alive<=3):(time>=94||time>23&&this.cars.length>2&&this.alive===2)
+    if(chase&&!this.pairs.some(q=>captain(q.a.id)||captain(q.b.id))){
       this.final()
       return
     }
@@ -251,7 +269,7 @@ export class LightHeat {
       for(let i=this.cells.length-1;i>=0;i--)if(sq(this.cells[i],this.ring)>(this.ring.radius-14)**2)this.cells.splice(i,1)
       if(this.cells.length<Math.ceil(this.ring.radius/144))this.drop()
     }
-    if(time>=this.nextFight&&time<136){
+    if(this.bots&&time>=this.nextFight&&time<136){
       this.nextFight=time+.47
       if(time>6)for(const p of this.cars)if(!captain(p.id)&&!p.place&&!p.pair)this.challenge(p.id,true)
     }
