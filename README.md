@@ -24,6 +24,10 @@ Tap the time or score to collapse the card without stopping the challenge. Tap t
 
 Repeating a corner cannot award distance twice. Joining mid-course, recovering, rewinding or changing setups mid-run makes that attempt practice only. Solo and LAN keep results on this device. Global online also submits completed runs under the in-game nickname, car and handling, then refreshes the board for drivers in the same room. These are unverified community results. Timed duels and Mountain trials keep their own rules.
 
+### Personal plates and finishes
+
+In **Garage → Finish** press the multicolor **+** and mix RGB channels or enter a six-digit hex color. Apply saves it on this model. A factory swatch replaces the mix. **Plate** accepts up to eight letters, digits and symbols. The crew sees the finish and plate in the lobby and on the car. A nearby tag repeats custom lettering for small screens. In an online lobby, open your car, edit the finish and press **Select car** before starting.
+
 ### City, garage and mountain drives
 
 Tap the circular arrow in the city toolbar to recover on a recently crossed street or at the current starting spot. Recovery interrupts timed attempts. Fast crests unload the tyres and landing forces follow the slope.

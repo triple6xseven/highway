@@ -2,6 +2,7 @@ import {driverLocation,driverReady,regroup} from './city/crew.js'
 import {exploration} from './city/exploration.js'
 import {RelicHunt,relics} from './city/relics.js'
 import {models} from './garage.js'
+import {paintOf,swatch} from './paint.js'
 import {heroes} from './duel.js'
 import './lobby-profile.css'
 
@@ -104,7 +105,7 @@ export function installLobby({room,friends,enter,phase,saved,game,park,openMap,o
       const ready=driverReady(d,now)
       card.dataset.seat=d.remoteSeat
       image.className='pilot p'+hero
-      info.firstChild.textContent=nick+' · '+models[variant][0]
+      info.firstChild.textContent=nick+' · '+models[variant][0]+(d.friend.plate?' · '+d.friend.plate:'')
       info.lastChild.textContent=ready?driverLocation(d):'Connecting…'
       join.setAttribute('aria-label','Join '+nick)
       call.setAttribute('aria-label','Bring '+nick+' here')
@@ -198,7 +199,9 @@ export function installLobby({room,friends,enter,phase,saved,game,park,openMap,o
         el.innerHTML='<i class="pilot"></i><b></b><small></small>'
         el.querySelector('i').classList.add('p'+who.hero)
         el.querySelector('b').textContent=who.nick+(s===seat?' · You':'')
-        el.querySelector('small').textContent=s===0?'Host':models[who.variant][0]
+        const caption=el.querySelector('small')
+        caption.textContent=(s===0?'Host':models[who.variant][0])+(who.plate?' · '+who.plate:'')
+        caption.style.setProperty('--coat',swatch(paintOf(who)))
         return el
       }))
     }

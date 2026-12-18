@@ -209,6 +209,59 @@
 #partyLaunch,#padSetup{padding:10px;border:1px solid #8776b966;border-radius:12px;margin:6px 0}
 #partyLaunch summary,#padSetup summary{color:#7bffed;cursor:pointer;padding:7px}
 
+#workshop #mixPaint{
+  flex:0 0 34px;border-radius:50%;height:34px;padding:3px;
+  background:conic-gradient(#ff5071,#ffca73,#aafa89,#52fff8,#7164fa,#ee62ed,#ff5071)
+}
+#mixPaint i{
+  color:#fff;background:#1a102f;display:grid;place-items:center;width:100%;height:100%;
+  border-radius:50%;font:700 19px/1 'Space Grotesk',sans-serif
+}
+#mixPaint[aria-pressed=true] i{background:var(--ink);text-shadow:0 1px 3px #16072e}
+#workshop #mixPaint[aria-pressed=true]{outline:1px solid #fff;outline-offset:2px}
+#paintStudio{
+  width:min(340px,calc(100vw - var(--l) - var(--r)));max-height:calc(100% - var(--t) - var(--b));
+  margin:auto auto auto var(--l);padding:18px;border-radius:18px 6px;
+  color:#fff;background:radial-gradient(ellipse at 70% 0,#45245294,transparent 58%),linear-gradient(125deg,#181331fa,#0e0a21fa);
+  border:1px solid #a68ae675;overflow:auto;touch-action:pan-y
+}
+#garage.mixing #workshop{visibility:hidden}
+#paintStudio::backdrop{background:#10052625}
+#paintStudio .paintHead,#paintStudio .paintActions{display:flex;align-items:center;gap:10px}
+#paintStudio .paintHead{margin-bottom:12px}
+#paintStudio .paintHead i{width:26px;height:26px;border-radius:6px;transform:skew(-12deg);background:var(--ink);box-shadow:inset 0 2px 3px #ffffff57,0 0 12px #100b21}
+#paintStudio #paintCode{
+  margin-left:auto;border:1px solid #9c8ac370;background:#0e0921d9;text-align:center;border-radius:7px;
+  width:98px;height:37px;letter-spacing:.03em;font:700 16px/1 monospace;color:#fff;text-transform:uppercase;user-select:text;touch-action:manipulation
+}
+#paintStudio #paintCode[aria-invalid=true]{border-color:#ff659f}
+#paintStudio label{display:grid;grid-template-columns:46px minmax(0,1fr) 32px;align-items:center;gap:6px;font-size:13px;font-weight:600;min-height:44px}
+#paintStudio output{color:var(--mint);text-align:right;font-variant-numeric:tabular-nums}
+#paintStudio input[type=range]{
+  appearance:none;-webkit-appearance:none;width:100%;margin:0;height:38px;touch-action:none;
+  background:linear-gradient(to right,var(--low),var(--high)) center/100% 10px no-repeat
+}
+#paintStudio input[type=range]::-webkit-slider-thumb{
+  appearance:none;-webkit-appearance:none;width:18px;height:24px;
+  background:var(--ink);border:2px solid white;box-shadow:0 1px 5px #09011d;border-radius:5px
+}
+#paintStudio input[type=range]::-moz-range-thumb{width:16px;height:22px;border:2px solid white;border-radius:5px;background:var(--ink)}
+#paintStudio .paintActions{margin-top:12px}
+#paintStudio button{height:44px;flex:1;background:#382646;color:#ffe8fa;border-radius:10px}
+#paintStudio button.primary{background:linear-gradient(110deg,#83ffea,#74d6ff);color:#110b28}
+@media (orientation:portrait){
+  #paintStudio{margin:auto auto var(--b)}
+}
+@media(max-width:375px){
+  #paintStudio{padding:10px;font-size:14px}
+  #workshop #mixPaint{flex-basis:30px;height:30px}
+  #paints button::before{width:19px}
+}
+@media(orientation:landscape) and (max-height:460px){
+  #garage #finishPanel{display:flex;flex-direction:column;min-height:0}
+  #finishPanel .finishRow{order:-1;min-height:38px;flex-shrink:0}
+  #finishPanel .tuneTitle{margin-top:6px}
+}
 #plateRow{display:flex;align-items:center;gap:6px;min-height:42px}
 #plateRow label{font-size:11px;color:#ddd4f5;letter-spacing:.075em;text-transform:uppercase;flex:0 0 15%}
 #workshop #licencePlate{

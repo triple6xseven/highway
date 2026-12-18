@@ -15,7 +15,8 @@ import { LanLink } from './lan.js'
 import {homeWord} from './lan-route.js'
 import { QuickLink,normalizeRoom,randomRoom } from './quick-link.js'
 import { pairing } from './pairing.js'
-import { models,paints,rims } from './garage.js'
+import { models,rims } from './garage.js'
+import {paintOf,paintLabel} from './paint.js'
 import {weatherVersion,weatherName,nextWeather} from './conditions.js'
 import { ruleset } from './physics/version.js'
 import { Duel,profile,matchRules,heroes,driveOptions,driveLabel,freeHandling,mountainMode } from './duel.js'
@@ -421,11 +422,11 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   const incompatible=()=>!!friend&&(!sharedPause()||!sharedSky()||rules.length===-5&&(!friendCity||host&&[...crew.members.values()].some(e=>!e.city))||needsDrive()&&!compatibleDrive()||(rules.length===-2&&!friendArcade)||(rules.length===-3&&!friendTandem)||(rules.length===-4&&!friendDescent))
   const versionHint=()=>!sharedPause()?'Update all games for Ghost pause.':!sharedSky()?'Update all games for shared weather.':rules.length===-5?'Update all games for Chertogi Goroda.':needsDrive()&&!compatibleDrive()?'Update all games for shared physics.':rules.length===-4?'Update both games for Downhill.':rules.length===-3?'Update both games for Tandem.':updateArcade
   function paintCard(el,who){
-    const paint=paints[who.paint],rim=rims[who.rim]
-    el.style.setProperty('--coat',hex(paint[1]))
+    const rim=rims[who.rim]
+    el.style.setProperty('--coat',hex(paintOf(who)))
     el.style.setProperty('--alloy',hex(rim[1]))
     el.querySelector('strong').textContent=el.id==='roomCar'?'Garage · '+models[who.variant][0]:who.nick+' · '+heroes[who.hero]
-    el.querySelector('span').textContent=(el.id==='roomCar'?'':models[who.variant][0]+' · ')+paint[0]+' · '+rim[0]+(who.stripe?' · Stripes':'')+(who.plate?' · '+who.plate:'')
+    el.querySelector('span').textContent=(el.id==='roomCar'?'':models[who.variant][0]+' · ')+paintLabel(who)+' · '+rim[0]+(who.stripe?' · Stripes':'')+(who.plate?' · '+who.plate:'')
   }
   function status(msg){get('network').textContent=msg}
   function togglePanel(button,panel){
@@ -1009,7 +1010,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     node.querySelector('i').className='pilot p'+who.hero
     node.querySelector('strong').textContent=who.nick
     node.querySelector('span').textContent=description
-    node.style.setProperty('--coat',hex(paints[who.paint][1]))
+    node.style.setProperty('--coat',hex(paintOf(who)))
   }
   function waitForLan(title,hint){
     hideLobby()

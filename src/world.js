@@ -10,7 +10,8 @@ import {skies as mountainSkies} from './touge-sky.js'
 import { makeTouge } from './touge-scenery.js'
 import { surface } from './surface.js'
 import { coastline } from './coast.js'
-import { paints,rims } from './garage.js'
+import { rims } from './garage.js'
+import {paintOf,driverMark} from './paint.js'
 import { makeCar,makeTraffic,trimCars } from './cars.js'
 import { makeHorizon } from './horizon.js'
 import {rearFacing,positionShot} from './replay/cameras.js'
@@ -141,7 +142,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     slot.friend=friend
     slot.model=null
     slot.display=bots[i]
-    slot.farPaint.setHex(friend?paints[friend.paint][1]:tint[i])
+    slot.farPaint.setHex(friend?paintOf(friend):tint[i])
     if(!friend)return
     const n=friend.variant
     let car=slot.cache[n]
@@ -150,7 +151,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       car.visible=false
       scene.add(car)
     }
-    car.userData.customize(paints[friend.paint][1],friend.stripe,rims[friend.rim][1],friend.plate)
+    car.userData.customize(paintOf(friend),friend.stripe,rims[friend.rim][1],friend.plate)
     trimCars(slot.cache,n)
     slot.model=car
     if(!echo&&!slot.jet)slot.jet=makeEffects(scene,true)
@@ -648,13 +649,14 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       slot.x=(tmp.x+1)*w*.5
       slot.y=(1-tmp.y)*h*.5
       slot.tag=true
+      driverMark(label,slot.friend,Math.abs(depth))
       if(slot.friend){
         // Pack overlapping labels vertically without reading DOM geometry.
         if(label.textContent!==slot.friend.nick)label.textContent=slot.friend.nick
         for(let j=0;j<i;j++){
           const prev=slots[j]
-          if(prev.tag&&Math.abs(prev.x-slot.x)<95&&Math.abs(prev.y-slot.y)<20){
-            slot.y=prev.y-21
+          if(prev.tag&&Math.abs(prev.x-slot.x)<148&&Math.abs(prev.y-slot.y)<22){
+            slot.y=prev.y-23
             j=-1
           }
         }

@@ -40,6 +40,10 @@ Pause protocol 1 is advertised in the profile. A session-scoped, increasing mess
 - Offer **1 km**, **3 km** or **Drift**. The other player has 30 seconds to accept. The host then prepares the agreed format. Review the rules, tap **Ready** on the guest device, and start the duel on the host. A declined or expired offer leaves the ride running.
 - Anyone who can reach the open room can take the vacant seat. A local nickname is not a verified identity. Use the manual room when you want to check the joining player first.
 
+### Shared appearance
+
+Profiles may include an integer sRGB color from 0 to 16777215 and an eight-glyph plate. A palette index remains for older clients. Selections travel with the lobby profile, outside the motion stream. Nearby cars have separate paint and glyph uniforms even on the same body mesh. The distant Highway proxy keeps the finish. The readable plate returns with the detailed model.
+
 ### Downhill
 
 Open **Downhill → Online** or select **Downhill** in a two-driver lobby. **Touge** reverses the course. Tap **Run** to switch between endless Practice and a timed Duel. A participant can also offer a Downhill duel in an open ride.

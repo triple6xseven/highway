@@ -51,6 +51,7 @@
 #profileParty>div{padding:5px 0;font-size:14px}
 #profileParty b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #profileParty small{margin-left:auto;max-width:47%;color:#c6bfda}
+#profileParty small::before{content:'';display:inline-block;width:11px;height:9px;vertical-align:middle;transform:skew(-14deg);border-radius:2px;background:var(--coat);box-shadow:0 0 0 1px #fff5;margin:0 6px 1px 2px}
 #profileParty .pilot{width:28px;height:28px}
 #driverProfile .friendDeck{display:flex;flex-direction:column}
 #driverProfile .friendDeck .crewLine{margin-top:0}

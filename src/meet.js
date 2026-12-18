@@ -1,5 +1,6 @@
 import { profiles } from './physics/profiles.js'
-import { paints,rims } from './garage.js'
+import { rims } from './garage.js'
+import {paintOf,paintLabel,swatch} from './paint.js'
 import { snapshot,shareMedia } from './capture.js'
 import './meet.css'
 
@@ -69,11 +70,11 @@ export function installMeet({saved,notify,clear,signal}){
   function describe(list){
     if(selected>=list.length)selected=0
     const slot=list[selected],car=profiles[slot.variant]
-    const paint=paints[slot.paint],wheel=rims[slot.rim]
+    const wheel=rims[slot.rim]
     get('meetName').textContent=(race.player.s<22?'Midnight Meet':'Roadside Meet')+'   /   '+slot.nick
     get('meetCar').textContent=car.name
-    get('meetPaint').textContent=paint[0]+'  ·  '+wheel[0]+' rims'+(slot.stripe?'  ·  Stripes':'')+(slot.plate?'  ·  '+slot.plate:'')
-    page.style.setProperty('--coat','#'+paint[1].toString(16).padStart(6,'0'))
+    get('meetPaint').textContent=paintLabel(slot)+'  ·  '+wheel[0]+' rims'+(slot.stripe?'  ·  Stripes':'')+(slot.plate?'  ·  '+slot.plate:'')
+    page.style.setProperty('--coat',swatch(paintOf(slot)))
     get('meetSpec').textContent=car.description+'   /   '+car.drive+'   /   '+car.hp+' hp   /   '+car.mass+' kg'
     get('meetNext').hidden=list.length<2
     get('meetNext').firstElementChild.textContent='Car '+(selected+1)+' / '+list.length

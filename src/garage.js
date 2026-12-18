@@ -37,7 +37,9 @@ export const streetBench=[
   {"name":"Prism","secondsTo100":5.28,"peakKmh":250,"stopMetres":37.8},
   {"name":"Requiem","secondsTo100":3.93,"peakKmh":278,"stopMetres":35}
 ]
-export const paints=[['Flare',0xff3527],['Solar',0xffb521],['Lagoon',0x1af9ec],['Plasma',0x8841ff],['Sakura',0xff319e],['Pearl',0xfffaff],['Onyx',0x222033]]
+import {paints,validCoat,paintOf} from './paint.js'
+import {paintPicker} from './paint-picker.js'
+export {paints}
 export const rims=[['Silver',0xffffff],['Graphite',0x414358],['Gold',0xffbe5c],['Ice',0x70fffb]]
 const get=id=>document.getElementById(id)
 const stock=i=>({paint:models[i][2],rim:models[i][3],stripe:false})
@@ -187,7 +189,7 @@ function installPanels(saved,commit){
 
 import {plateText} from './plate.js'
 
-export function garage(saved,update){
+export function garage(saved,update,preview=update){
   saved.variant=Number.isInteger(saved.variant)&&models[saved.variant]?saved.variant:0
   saved.tunes=models.map((_,i)=>{
     const item=saved.tunes?.[i]
@@ -195,10 +197,15 @@ export function garage(saved,update){
     if(Number.isInteger(item?.paint)&&paints[item.paint])result.paint=item.paint
     if(Number.isInteger(item?.rim)&&rims[item.rim])result.rim=item.rim
     result.stripe=item?.stripe===true
+    if(validCoat(item?.coat))result.coat=item.coat
     result.plate=plateText(item?.plate)
     return result
   })
   saved.tuning=models.map((_,i)=>validateTuning(saved.tuning?.[i])??selectPreset(null,'street'))
+  const showCoat=paintPicker(saved,hex=>{
+    const t=saved.tunes[saved.variant]
+    preview(saved.variant,hex,t.stripe,rims[t.rim][1],t.plate)
+  },refresh)
   const plate=get('licencePlate')
   function letter(){
     const t=saved.tunes[saved.variant]
@@ -210,7 +217,7 @@ export function garage(saved,update){
       plate.value=value
       plate.setSelectionRange(pos,pos)
     }
-    update(saved.variant,paints[t.paint][1],t.stripe,rims[t.rim][1],t.plate)
+    update(saved.variant,paintOf(t),t.stripe,rims[t.rim][1],t.plate)
   }
   plate.oninput=e=>{if(!e.isComposing)letter()}
   plate.oncompositionend=letter
@@ -279,17 +286,23 @@ export function garage(saved,update){
     get('openGarage').querySelector('b').textContent=models[n][0]
     get('stripes').setAttribute('aria-pressed',String(tune.stripe))
     for(const [id,key] of [['paints','paint'],['wheels','rim']]){
-      Array.from(get(id).children).forEach((el,i)=>el.setAttribute('aria-pressed',String(tune[key]===i)))
+      Array.from(get(id).children).forEach((el,i)=>el.setAttribute('aria-pressed',String(tune[key]===i&&(key!=='paint'||!validCoat(tune.coat)))))
     }
+    showCoat(tune)
     plate.value=tune.plate||''
-    update(n,paints[tune.paint][1],tune.stripe,rims[tune.rim][1],tune.plate)
+    update(n,paintOf(tune),tune.stripe,rims[tune.rim][1],tune.plate)
   }
   function swatches(id,key,colors){
     colors.forEach(([label,color],i)=>{
       const button=document.createElement('button')
       button.style.setProperty('--swatch','#'+color.toString(16).padStart(6,'0'))
       button.setAttribute('aria-label',label+' '+key)
-      button.onclick=()=>{saved.tunes[saved.variant][key]=i;refresh()}
+      button.onclick=()=>{
+        const tune=saved.tunes[saved.variant]
+        if(key==='paint')delete tune.coat
+        tune[key]=i
+        refresh()
+      }
       get(id).append(button)
     })
   }

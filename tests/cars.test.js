@@ -1,4 +1,5 @@
 import test from 'node:test'
+import {paintOf,nearestPaint} from '../src/paint.js'
 import {plateText,alphabet} from '../src/plate.js'
 import {profile} from '../src/duel.js'
 import assert from 'node:assert/strict'
@@ -143,6 +144,10 @@ test('plates are bounded, per-driver and isolated on the same body mesh',()=>{
   assert.equal(plateText('жук 666★junk'),text)
   assert.equal(profile({plate:'sun-01♥'}).plate,'SUN-01♥')
   assert.equal(plateText({}), '')
+  for(const coat of [0,0x24f485,0xffffff]){
+    assert.equal(paintOf(profile({paint:nearestPaint(coat),coat})),coat)
+  }
+  for(const coat of [null,'#ffffff',1.2,-1,0x1000000,NaN])assert.equal(paintOf(profile({paint:2,coat})),0x1af9ec)
   const one=makeCar(0x555555,'hero',6),other=makeCar(0x123456,'hero',6)
   one.userData.customize(0x442244,false,0xffffff,text)
   for(const [car,expected] of [[one,text],[other,'HIGHWAY']]){

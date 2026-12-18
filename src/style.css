@@ -83,6 +83,12 @@ nav button svg:last-child { color:#bdb9db; width:17px!important }
 #hint,#notice { top:21%; padding:8px 14px; background:#100930dd; border-radius:12px; font-size:14px; text-align:center; font-weight:700; white-space:normal; width:max-content; max-width:90%; line-height:1.4 }
 #notice { z-index:12; top:auto;bottom:15%; box-shadow:0 3px 15px #1107299c }
 #names i { position:absolute; top:0; left:0; font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; text-shadow:0 1px 4px #100929; background:#100724b5; border-radius:5px; padding:2px 6px; will-change:transform }
+#names i{box-shadow:inset 0 -2px var(--coat,transparent)}
+#names i[data-plate]::before{
+  content:attr(data-plate);display:inline-block;margin:0 5px 1px 0;padding:1px 3px;border-radius:3px;
+  font:800 10px/1.1 'Space Grotesk',sans-serif;letter-spacing:.035em;text-shadow:none;
+  color:#1a1430;background:linear-gradient(#fffbe8,#e3d1ba)
+}
 #names i:after { content:''; position:absolute; border:4px solid transparent; border-top-color:white; left:calc(50% - 4px); bottom:-9px }
 #fps { position:absolute; right:var(--r); top:calc(var(--t) + 68px); font-size:12px; padding:5px 8px; background:#0a092bca; border-radius:6px; color:var(--mint); pointer-events:none }
 @media(max-width:600px){

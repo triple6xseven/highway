@@ -25,7 +25,8 @@ import {insideSolid} from './blocks.js'
 import {makeSkid} from '../skid.js'
 import {makeEffects} from '../effects.js'
 import {makeCar,trimCars} from '../cars.js'
-import {paints,rims} from '../garage.js'
+import {rims} from '../garage.js'
+import {paintOf,driverMark} from '../paint.js'
 import {SteeringPose} from '../steering-pose.js'
 
 // Link the slowest programs while the driver is still in the menu.
@@ -167,9 +168,10 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       }
       slot.active=true
       const changed=slot.peer!==peer||slot.model!==slot.ready
-      if(changed){
+      if(changed||slot.finish!==friend){
+        slot.finish=friend
         slot.model=slot.ready
-        slot.model.userData.customize(paints[friend.paint][1],friend.stripe,rims[friend.rim][1],friend.plate)
+        slot.model.userData.customize(paintOf(friend),friend.stripe,rims[friend.rim][1],friend.plate)
       }
       const car=slot.model,p=peer.remote
       slot.rack.update(p,dt,changed,reduced,game.time)
@@ -186,6 +188,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
         anchor.project(camera)
         if(anchor.z<1&&anchor.z>0&&Math.abs(anchor.x)<1&&Math.abs(anchor.y)<1){
           shown=true
+          driverMark(tag,friend,peer.gap)
           const name=friend.nick+(peer.away?' · Ghost':'')
           if(tag.textContent!==name)tag.textContent=name
           tag.style.transform='translate('+((1+anchor.x)*50)+'vw,'+((1-anchor.y)*50)+'vh) translate(-50%,-100%)'

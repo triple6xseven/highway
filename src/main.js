@@ -332,7 +332,8 @@ const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpo
 })
 const underwater=()=>race.match?.rules.abyss??race.openLAN?.rules.abyss??saved.abyss
 const rev=installRev(saved,radio)
-const workshop=garage(saved,(...args)=>{world?.customize(...args);rev.refresh();save()})
+const previewPaint=(...args)=>world?.customize(...args)
+const workshop=garage(saved,(...args)=>{previewPaint(...args);rev.refresh();save()},previewPaint)
 const meter=el('nitro').querySelector('em')
 const amount=el('nitro').querySelector('b')
 let lastPass=0, lastClose=0, lastLanding=0, splashUntil=0, zone=false
