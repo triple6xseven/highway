@@ -10,7 +10,7 @@ const roundTrip = data => JSON.parse(JSON.stringify(data))
 
 test('registry order, units and immutable mechanical data agree across all thirty-one cars', () => {
   assert.ok(Number.isInteger(PROFILE_VERSION) && PROFILE_VERSION > 0)
-  assert.deepEqual(profiles.map(car=>car.name), ["Veloce","Kaido","Riot","Orbit","Vesper","Aurelia","Ione","Solstice","Mistral","Nocturne","Xiphos","Sable","Koi","Caldera","Alcyon","Cassette","Seraph","Vela","Kestrel","Carmine","Parallax","Mist","Tsubaki","Dune","Nacre","Prism","Requiem","Sundial","Bingo","Nightclaw","Emberjack"])
+  assert.deepEqual(profiles.map(car=>car.name), ["Veloce","Kaido","Riot","Orbit","Vesper","Aurelia","Ione","Solstice","Mistral","Nocturne","Xiphos","Sable","Koi","Caldera","Alcyon","Cassette","Seraph","Vela","Kestrel","Carmine","Parallax","Mist","Tsubaki","Dune","Nacre","Prism","Requiem","Sundial","Skyfin","Nightclaw","Emberjack"])
   for (const [i,car] of profiles.entries()) {
     assert.equal(getSetup(i),car)
     assert.equal(car.drive, [3,6,8,11,14,18,21,24].includes(i) ? 'AWD' : 'RWD')

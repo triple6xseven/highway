@@ -7,12 +7,13 @@ export function paintPicker(saved,preview,refresh){
   panel.setAttribute('aria-labelledby','paintTitle')
   panel.innerHTML=`
     <div class="paintHead"><i></i><b id="paintTitle">Custom paint</b>
+      <button id="leavePaint" type="button" aria-label="Close custom paint" autofocus>×</button>
       <input id="paintCode" aria-label="Paint hex code" autocomplete="off" autocapitalize="characters" maxlength="7" spellcheck="false">
     </div>
     ${['Red','Green','Blue'].map(ch=>'<label>'+ch+'<input type="range" min="0" max="255" step="1"><output></output></label>').join('')}
     <div class="paintActions"><button type="button">Cancel</button><button type="button" class="primary">Apply</button></div>`
   document.body.append(panel)
-  const buttons=panel.querySelectorAll('button'),code=panel.querySelector('#paintCode')
+  const buttons=panel.querySelectorAll('.paintActions button'),code=panel.querySelector('#paintCode')
   const channels=[...panel.querySelectorAll('[type=range]')]
   let color=0,tune=null
   function display(editing=false){
@@ -48,6 +49,7 @@ export function paintPicker(saved,preview,refresh){
     display()
     document.getElementById('garage').classList.add('mixing')
     panel.showModal()
+    panel.scrollTop=0
   }
   panel.onkeydown=event=>{
     event.stopPropagation()
@@ -59,7 +61,12 @@ export function paintPicker(saved,preview,refresh){
     refresh()
     open.focus({preventScroll:true})
   }
-  buttons[0].onclick=()=>panel.close()
+  panel.querySelector('#leavePaint').onclick=buttons[0].onclick=()=>panel.close()
+  panel.onclick=e=>{
+    if(e.target!==panel)return
+    const box=panel.getBoundingClientRect()
+    if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)panel.close()
+  }
   buttons[1].onclick=()=>{
     if(tune&&validCoat(color)){
       tune.coat=color

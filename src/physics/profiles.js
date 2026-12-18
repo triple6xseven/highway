@@ -89,7 +89,7 @@ const specials = {
     diff:.51,drag:.83,damping:.73,stiffness:11.2,shiftTime:.14,
     style:'Carry a steady arc. The long tail likes an early line through fast corners.',
     drift:'Lift gently to rotate, then balance the rear axle with steady power.'},
-  Bingo:{wheelbase:2.49,inertia:1485,frontWeight:.52,steeringRate:3.88,lock:42*radians,
+  Skyfin:{wheelbase:2.49,inertia:1485,frontWeight:.52,steeringRate:3.88,lock:42*radians,
     turbo:.163,diff:.68,brakeBias:.59,drag:.81,shiftTime:.143,
     gears:[3.32,2.14,1.56,1.24,1,.82],
     curve:[[850,.37],[1850,.55],[3100,.97],[4400,1],[5900,.92],[7100,.86],[7800,.72]],

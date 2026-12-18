@@ -187,30 +187,40 @@ function coupe(p,parts,compact) {
     lens(p,s*.69,.211,[[.105,2.132],[.092,2.286],[.074,2.293],[.064,2.281],[0,2.28]],
       [steel,silver,carbon,black],18)
     if(compact){
-      // Five graduating foils share a rear spine and a triangulated
-      // foreleg. Thin highlighted edges keep a view through the rack.
+      // Twin swept pylons, a low bridge, two rising canards and a
+      // full-span gull wing. Each section has its own chord and incidence.
       const rail=(x,y,z)=>[x*s,y,z]
-      const spine=i=>rail(.758+i*.024,1.085+i*.362,2+i*.05)
-      const toe=i=>rail(.758+i*.024,1.085+i*.362,1.804+i*.062)
-      p.box(carbon,s*.739,.854,1.884,.123,.064,.412)
-      pipe(p,steel,[rail(.713,.842,1.693),toe(0),toe(4)],.032,6)
-      pipe(p,carbon,[rail(.744,.835,2.053),spine(0),spine(4)],.048,6)
-      pipe(p,mint,[rail(.744,.86,2.089),rail(.758,1.1,2.052),rail(.854,2.568,2.245)],.013,5)
-      for(let i=0;i<5;i++){
-        const y=1.086+i*.362,z=1.91+i*.055,tip=.937+i*.043
-        const stripe=[mint,mint,rose,rose,mint][i]
-        if(i<4)pipe(p,i===2?rose:steel,i%2?[toe(i),spine(i+1)]:[spine(i),toe(i+1)],.014,5)
-        const plan=[[0,0,0],[.5,.018,.025],[.758+i*.024,.035,.041],[tip,.073+i*.006,.104]].map(([x,v,t])=>{
-          const pt=(r,d)=>[s*x,y+v+r,z+t+d]
-          return [pt(-.021,-.088),pt(.01,-.109),pt(.033,-.027),pt(.031,.102),pt(-.002,.108),pt(-.021,-.088)]
-        })
-        p.sweep(plan,[carbon,paint(1.12),paint(1.08),stripe,black])
-        const blade=(x,h,d)=>rail(tip+x,y+.088+h,z+.105+d)
-        p.sweep([-.016,.016].map(x=>[blade(x,-.078,-.163),blade(x,.031,-.108),blade(x,.103,.155),
-          blade(x,-.082,.139),blade(x,-.078,-.163)]),[steel,stripe,carbon,carbon])
-        p.quad(carbon,blade(.016,-.078,-.163),blade(.016,.031,-.108),blade(.016,.103,.155),blade(.016,-.082,.139))
-        p.quad(stripe,blade(.018,-.015,-.113),blade(.018,.012,-.098),blade(.018,.075,.126),blade(.018,.046,.09))
+      const foil=(stations,color,lip)=>{
+        p.sweep(stations.map(([x,y,z,chord,rake])=>{
+          const pt=(d,h)=>rail(x,y+h+d*rake,z+d*chord)
+          return [pt(-.51,-.008),pt(-.45,.039),pt(-.12,.071),pt(.33,.041),pt(.5,.015),
+            pt(.5,-.021),pt(.04,-.032),pt(-.44,-.029),pt(-.51,-.008)]
+        }),[steel,color,color,carbon,lip,carbon,steel,carbon])
       }
+      p.box(carbon,s*.611,.84,1.836,.213,.082,.496)
+      const spar=x=>[rail(.525+x,.847,1.613),rail(.632+x,1.39,1.849),rail(.569+x,1.98,2.053),
+        rail(.628+x,2.23,1.949),rail(.635+x,2.198,2.165),rail(.601+x,1.927,2.253),
+        rail(.704+x,1.353,2.115),rail(.696+x,.852,2.028),rail(.525+x,.847,1.613)]
+      p.sweep([spar(-.046),spar(.046)],[steel,steel,mint,paint(1.12),carbon,carbon,paint(1.02),carbon])
+      for(const d of [-.046,.046]){
+        const v=spar(d)
+        for(let i=0;i<3;i++)p.quad(i===1?paint(.77):carbon,v[i],v[i+1],v[6-i],v[7-i])
+      }
+      pipe(p,silver,[rail(.445,.844,1.976),rail(.696,1.358,2.114),rail(.59,1.928,2.26)],.021,5)
+      foil([[0,1.05,1.993,.296,.055],[.364,1.063,2.019,.38,.07],
+        [.692,1.186,2.059,.43,.124],[.99,1.244,2.151,.227,.098]],paint(1.22),mint)
+      foil([[.222,1.321,2.014,.114,.048],[.64,1.506,2.029,.464,.11],
+        [.956,1.623,2.119,.303,.076],[1.142,1.793,2.171,.186,.085]],carbon,rose)
+      foil([[.129,1.726,2.201,.092,.044],[.59,1.896,2.115,.342,.099],
+        [.864,1.872,2.172,.237,.035],[.974,1.878,2.237,.153,.031]],paint(1.12),silver)
+      foil([[0,2.108,2.047,.445,.062],[.361,2.119,2.099,.418,.061],
+        [.603,2.224,2.062,.528,.135],[.902,2.328,2.12,.41,.122],
+        [1.209,2.45,2.236,.298,.117]],paint(1.19),mint)
+      const fin=x=>[rail(1.021+x,1.956,2.079),rail(1.148+x,2.48,2.021),
+        rail(1.207+x,2.633,2.399),rail(1.097+x,2.073,2.333),rail(1.021+x,1.956,2.079)]
+      p.sweep([fin(-.014),fin(.014)],[mint,steel,rose,black])
+      for(const d of [-.014,.014])p.quad(carbon,...fin(d).slice(0,4))
+      p.quad(rose,rail(1.183,2.504,2.234),rail(1.165,2.51,2.121),rail(1.1,2.118,2.168),rail(1.124,2.248,2.187))
     }else{
       const lip=[0,.692,.868,.947].map(t=>{
         const pt=(h,z)=>[s*t,h-.041*t*t,z-.09*t*t]
@@ -348,6 +358,6 @@ function hotRod(p,parts){
 export function buildSpecial(name,parts){
   const p=new parts.Panels()
   if(name==='Emberjack')hotRod(p,parts)
-  else coupe(p,parts,name==='Bingo')
+  else coupe(p,parts,name==='Skyfin')
   return p.geometry()
 }

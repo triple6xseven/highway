@@ -300,6 +300,9 @@ class Panels {
   }
 }
 
+// The experimental city fleet shares the garage's finish and shadow shaders.
+export const vehicleParts={Panels,bodyMaterial,paint,trim,contact,black,carbon,steel,glass,silver,tire,red,lamp}
+
 // Half-width and shoulder height at each longitudinal station.
 const shoulder = [
   [-2.18,.86,.54],[-2.08,.93,.59],[-1.88,.97,.698],[-1.64,.985,.754],
@@ -1082,7 +1085,7 @@ function ovalKit(p,s,h,accent){
 
 function atelier(index){
   const {name}=collection[index]
-  if(name==='Emberjack'||name==='Bingo'||name==='Nightclaw'){
+  if(name==='Emberjack'||name==='Skyfin'||name==='Nightclaw'){
     return buildSpecial(name,{Panels,paint,carbon,black,steel,silver,glass,trim,lens,plate,red,filament,lamp,aeroMirror,badge})
   }
   const oval=name==='Sundial'

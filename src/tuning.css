@@ -229,7 +229,11 @@
 #garage.mixing #workshop{visibility:hidden}
 #paintStudio::backdrop{background:#10052625}
 #paintStudio .paintHead,#paintStudio .paintActions{display:flex;align-items:center;gap:10px}
-#paintStudio .paintHead{margin-bottom:12px}
+#paintStudio .paintHead{margin-bottom:9px;gap:7px;flex-wrap:wrap}
+#paintStudio #leavePaint{order:3;flex:0 0 40px;height:40px;font-size:23px;border:1px solid #e3cbff38;background:#38264680}
+#paintStudio .paintHead b{flex:1;min-width:69px;line-height:1.1}
+#paintStudio .paintActions{position:sticky;bottom:0;padding:4px 0;background:#17102bea}
+@media(max-width:368px){#paintStudio .paintHead i{display:none}}
 #paintStudio .paintHead i{width:26px;height:26px;border-radius:6px;transform:skew(-12deg);background:var(--ink);box-shadow:inset 0 2px 3px #ffffff57,0 0 12px #100b21}
 #paintStudio #paintCode{
   margin-left:auto;border:1px solid #9c8ac370;background:#0e0921d9;text-align:center;border-radius:7px;

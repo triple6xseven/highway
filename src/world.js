@@ -497,14 +497,13 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     if(menu){
       const pan=Math.sin(u.clock.value*.23)*.025*comfort
       const angle=portrait?.173+pan:.38+pan
-      const depth=portrait?7.8:high?7.51:7.03
-      const span=portrait ? Math.max(6.7,5.04/aspect):Math.max(high?5.07:4.04,8.05/aspect)
+      const depth=portrait?7.8:7.03
+      const span=portrait ? Math.max(6.7,5.04/aspect):Math.max(4.04,8.05/aspect)
       camera.fov=2*Math.atan(span/(2*depth))*180/Math.PI
-      camera.position.set(p.x-depth*Math.sin(angle),portrait?(high?1.99:1.64):high?1.84:1.26,depth*Math.cos(angle))
+      camera.position.set(p.x-depth*Math.sin(angle),portrait?1.64:1.26,depth*Math.cos(angle))
       camera.rotation.set(0,-angle,0,'YXZ')
-      targetX=portrait?(high?.539:.568):aspect<1.38?.679:.67
+      targetX=portrait?.568:aspect<1.38?.679:.67
       horizon=portrait?(garage?clamp(.228-(aspect-.46)*.5,.14,.24):clamp(.466-(aspect-.46)*.15,.42,.466)):.455
-      if(garage&&portrait&&high)horizon-=.038
       u.sun.value=portrait?.50:.575
       driver.position.set(p.x-(portrait?1.59:1.58),.953,portrait?1.14:.93)
       driver.rotation.y=-angle
