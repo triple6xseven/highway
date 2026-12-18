@@ -53,3 +53,27 @@
   #hud #radioPicker{padding:9px;gap:7px 12px}
   #receiver{gap:4px}
 }
+
+#radioStationName{width:100%;margin-top:7px}
+#radioStationName[aria-pressed=true]{color:var(--mint);border-color:#6bfbe699}
+#rideStations em{border-bottom:0;padding:0}
+#rideStations em svg,.fmLabel i svg{
+  width:23px;height:23px;display:block;fill:none;stroke:currentColor;stroke-width:1.75
+}
+.fmLabel{display:none}
+#radioGesture.withStation .fmSlide{display:none}
+#hud #radioGesture.withStation,.desktop #hud:not(.touchPreview) #radioGesture.withStation{
+  width:149px;height:43px;letter-spacing:0;padding:0 10px 0 7px;
+  background:linear-gradient(110deg,#161836eb,#261537da);border-radius:7px 7px 13px 7px;
+  border:1px solid #dea7f672;box-shadow:inset 0 -2px #c281ff38
+}
+#radioGesture.withStation .fmLabel{display:flex;align-items:center;gap:8px;width:100%;height:100%;pointer-events:none;color:var(--tone)}
+.fmLabel i{display:grid;place-items:center;filter:drop-shadow(0 0 5px currentColor)}
+.fmLabel b{text-align:left;overflow:hidden;font-style:normal;line-height:1.1}
+#radioGesture .fmLabel small{display:block;color:var(--tone);font-size:9px;letter-spacing:.16em;margin:0 0 2px}
+.fmLabel strong{display:block;font-size:13px;font-weight:650;color:white;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:540px){
+  #hud #radioGesture.withStation,.desktop #hud:not(.touchPreview) #radioGesture.withStation{width:126px;padding:0 5px}
+  .fmLabel strong{font-size:11px}
+  #radioGesture.withStation .fmLabel{gap:4px}
+}

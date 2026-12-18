@@ -148,7 +148,7 @@
 }
 #hud :is(#thumbGuide,#radioGesture).placed{transform:none!important}
 #hud.editing{z-index:80;background:#080825aa}
-#hud.editing>:not(:is(#thumbGuide,#pedals,#arrows,#nitro,#handbrake,#autoDrive,#touchBounds,#radioGesture,#speed,.tools,.stats,#cityStop,#ridePing,#cityRadar,#spotHint,#warp)){display:none!important}
+#hud.editing>:not(:is(#thumbGuide,#pedals,#arrows,#nitro,#handbrake,#autoDrive,#touchBounds,#radioGesture,#speed,.tools,.stats,#cityStop,#ridePing,#cityRadar,#spotHint,#warp,#relic,#quickChat,#rideSocial)){display:none!important}
 #hud.editing :is(button,#thumbGuide){pointer-events:auto;cursor:grab;outline:1px dashed #7ffff0;touch-action:none}
 #hud.editing #thumbGuide{visibility:visible}
 #hud.editing .moving{z-index:83;cursor:grabbing}
@@ -165,3 +165,45 @@
 .snapGuide.x{top:0;bottom:0;width:1px}
 .snapGuide.y{left:0;right:0;height:1px}
 @media(max-width:390px){#layoutBar button{padding:0 8px}}
+
+#editMobileLayout{width:100%;margin-bottom:5px}
+#layoutBar:not(.expanded) :is(#layoutSelection,#layoutHelp){display:none}
+#layoutBar.expanded{
+  top:auto;bottom:max(12px,var(--b));width:max-content;max-width:96vw;
+  display:grid;grid-template-columns:repeat(4,auto);gap:5px;
+  padding:7px 10px 10px;background:linear-gradient(135deg,#25163ef7,#0b0c23fb 68%);
+  border:1px solid #cbadfd9c;border-bottom:2px solid #8adace;box-shadow:0 6px 21px #10051f77
+}
+#layoutBar.expanded small{top:auto;bottom:calc(100% + 5px)}
+#layoutBar.expanded #layoutSelection{grid-column:1/-1;color:var(--mint);letter-spacing:.09em;font-size:12px;min-height:26px;height:26px;background:none;border:0;text-transform:uppercase}
+#layoutSelection::before{content:'◆';color:#ff95c0;margin-right:8px}
+#layoutSelection::after{content:'›';margin-left:8px}
+#layoutBar.expanded #layoutHelp{grid-column:1/-1;text-align:center;color:#d4cbeb;font-size:11px;white-space:normal;max-width:min(360px,88vw)}
+#hud.pcEditor :is(#relic,#cityRadar,#rideSocial,#quickChat,#cityStop,.tools button,#radioGesture){
+  pointer-events:auto!important;cursor:grab;outline:1px dashed #7ffff0;touch-action:none
+}
+#hud.pcEditor :is(#cityRadar,#relic){display:block!important}
+#hud.pcEditor #cityStop,#hud.pcEditor .tools button,#hud.pcEditor #quickChat{display:flex!important}
+#hud.pcEditor #cityStop{flex-direction:column;align-items:flex-start}
+#hud.pcEditor #cityStop span:empty::after{content:'City map'}
+#hud.pcEditor #cityRadar:before{content:'RADAR';display:block;position:static;background:none;text-align:center;width:100%;font-size:10px;letter-spacing:.2em;color:#e3dafb;padding-top:7px}
+#hud.pcEditor #cityRadar i,#hud.pcEditor :is(.stats,#spotHint,#warp),#hud.pcEditor > #ridePing{display:none!important}
+#hud.pcEditor #rideSocial{display:grid!important}
+#hud.pcEditor #rideSocial span:empty::after{content:'Online'}
+#hud.pcEditor #relic *{pointer-events:none}
+#hud.editing:is(.pcEditor,.touchPreview) .selectedControl{
+  z-index:12;outline:2px solid #70ffee!important;outline-offset:3px;
+  filter:drop-shadow(0 0 7px #65ffddcc)!important;clip-path:none!important
+}
+#hud.editing:is(.pcEditor,.touchPreview) .overlap{outline-color:#ff8cae!important}
+#hud #cityRadar.placed{transform:none}
+@media(max-width:820px) and (orientation:landscape) {
+  #layoutBar.expanded{padding:5px;gap:2px;width:min(36vw,266px)}
+  #layoutBar.expanded button{padding:0 3px;min-height:33px;font-size:12px}
+  #layoutBar.expanded #layoutHelp{font-size:10px}
+}
+@media(orientation:portrait){
+  #layoutBar.expanded{top:50%;bottom:auto;transform:translate(-50%,-50%)}
+  #hud.pcEditor .tools{gap:4px}
+  #hud.pcEditor #cityStop{min-width:80px;max-width:110px}
+}

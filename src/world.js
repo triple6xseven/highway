@@ -284,7 +284,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     if(!preparing){
       shell=cityShell(u)
       if(deadline&&parallel)lens.warm(shell.scene,camera).catch(()=>{})
-      preparing=makeCityView(u,lens,camera,cabin,overlay,visibility,islands.scene,rain,shell)
+      preparing=makeCityView(u,lens,camera,cabin,overlay,visibility,islands.scene,rain,shell,rim)
     }
     do{
       const stage=preparing.next()
@@ -532,7 +532,8 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       camera.fov=2*Math.atan(span*(fp?.571:.493)*zoom)*180/Math.PI
       const heave=comfort*(travel*.39+(shakeRoad?shock*.75:0))
       if(fp||bonnet){
-        camera.position.set(p.x-(bonnet?0:emerald==='3d'?.28:.49),(bonnet?.86:1.116)+heave*.43+p.airY+.38*Math.tan(grade),bonnet?-1.61:-.38)
+        const seat=bonnet||rim?.side==='center'?0:rim?.side==='right'?1:-1
+        camera.position.set(p.x+seat*(emerald==='3d'?.28:.49),(bonnet?.86:1.116)+heave*.43+p.airY+.38*Math.tan(grade),bonnet?-1.61:-.38)
         horizon=.432+p.pitch*.51*comfort-.25*p.airPitch*comfort-.013*p.airY
       }else if(rear){
         const depth=portrait?8.7:7.6

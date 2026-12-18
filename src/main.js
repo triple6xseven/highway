@@ -157,7 +157,7 @@ window.addEventListener('touchend',wakeAudio,{capture:true,passive:true})
 window.addEventListener('click',wakeAudio,true)
 window.addEventListener('keydown',wakeAudio,true)
 const wheel=new RimInput()
-if(!['left','right','center'].includes(saved.wheelSide))saved.wheelSide=coarse&&!saved.analog?.leftHanded?'right':'left'
+if(!['left','right','center'].includes(saved.wheelSide))saved.wheelSide='center'
 if(!['thumb','touch','wheel'].includes(saved.control))saved.control='touch'
 let gamepadActive=false
 const choice=()=>{
@@ -352,7 +352,7 @@ driftToggle.after(radarButton)
 showRadarSetting()
 driftVisibility()
 const pollGamepad=installGamepad({
-  saved,save,rev:(down,key)=>rev.gamepad(phase==='garage'&&down,key),
+  saved,save,layoutEditor:touchLayout,rev:(down,key)=>rev.gamepad(phase==='garage'&&down,key),
   driving:()=>playing()&&!cityMap.visible&&!lobbyProfile.visible&&!meet.studio&&!replay.active,
   connected(on){
     gamepadActive=on
@@ -597,7 +597,7 @@ function sync(){
   if(race.city&&race.openLAN?.instant)text(el('home'),'Save & exit')
   if(!saved.station)text(el('radioStatus'),saved.track==='classic'?'Original Highway theme · 100 BPM · Default':'Afterglow · 126 BPM · Reactive underwater mix')
   streams.update(phase)
-  if(playing())touchLayout.apply()
+  if(playing()||!touchLayout.editing)touchLayout.apply()
 }
 function screenChange(next){
   touchLayout.cancel()

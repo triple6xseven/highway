@@ -40,7 +40,7 @@ export function cityShell(u){
   const facade=facadeMaterial(u)
   return {scene,sky,ground,markers,facade}
 }
-export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell){
+export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell,rim){
   const {scene,sky,ground,markers,facade}=shell
   // The city root is fixed at identity. Skip off-screen subtrees, including
   // parked vehicle variants. Newly visible roots update before submission.
@@ -252,7 +252,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     camera.fov=(fp?64:portrait?64:53)+comfort*((fp||bonnet?12:7)*drive+4*roadRush+(hot?10+3*(p.afterglow||0):8)*push)
     if(fp||bonnet){
       const forward=bonnet?1.65:.30
-      const seat=fp&&emerald!=='3d'?-.43:0
+      const seat=fp&&rim?.side!=='center'?(rim?.side==='right'?1:-1)*(emerald==='3d'?.28:.43):0
       camera.position.set(p.x+forward*sn+seat*cs,p.altitude+(bonnet?.88:1.23)+p.strut*.42*comfort,p.z-forward*cs+seat*sn)
       camera.rotation.set(p.airPitch*.8-tilt*.58,-yaw-Math.tanh(turn*.82)*1.17,(p.bank+p.roll)*.35*comfort,'YXZ')
     }else{

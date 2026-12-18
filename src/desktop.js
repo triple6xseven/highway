@@ -73,17 +73,18 @@ export function desktop(hud){
     active=on
     if(on)setup()
     pad()
+    hud.dispatchEvent(new Event('hudmode'))
   }
   toggle(media.matches)
   media.addEventListener('change',()=>toggle(controller||media.matches))
   // On a hybrid device the last active input determines which controls
   // are presented. Never remove the only visible pedals on a phone.
   window.addEventListener('pointerdown',e=>{
-    if(controller)return
+    if(controller||hud.classList.contains('editing'))return
     if(e.pointerType==='touch')toggle(false)
     else if(e.pointerType==='mouse'&&media.matches)toggle(true)
   },{capture:true,passive:true})
-  window.addEventListener('keydown',e=>{if(media.matches&&!e.repeat)toggle(true)})
+  window.addEventListener('keydown',e=>{if(media.matches&&!e.repeat&&!hud.classList.contains('editing'))toggle(true)})
   let shade=''
   function draw(race,slide,wide,assisted,accent,quiet){
     if(!active)return

@@ -2,7 +2,7 @@ let pad=null
 let menuMode=false
 export const drivingPad=()=>menuMode?null:pad
 
-export function installGamepad({driving,connected,action,saved,save,rev}){
+export function installGamepad({driving,connected,action,saved,save,rev,layoutEditor}){
   const names=['Cross','Circle','Square','Triangle','L1','R1','L2','R2','Share','Options','L3','R3','Up','Down','Left','Right']
   const actions=['Nitro','Previous station','Handbrake','Camera','Rear view','Gas lock','Brake','Throttle / Rev','Map','Pause','Spare','HUD focus','Map','Regroup / City lobby','Horn','Next station']
   const defaults=names.map((_,i)=>i)
@@ -141,6 +141,13 @@ export function installGamepad({driving,connected,action,saved,save,rev}){
     if(!pad)return
     const pressed=i=>!!pad.buttons[i]?.pressed&&!buttons[i]
     const onRoad=driving()
+    if(layoutEditor?.editing){
+      menuMode=false
+      direction=''
+      layoutEditor.pad(pad,pressed,now)
+      for(let i=0;i<buttons.length;i++)buttons[i]=Number(!!pad.buttons[i]?.pressed)
+      return
+    }
     if(!onRoad){
       menuMode=false
       if(document.activeElement===document.body){

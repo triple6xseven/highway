@@ -308,6 +308,12 @@ The [Personal Play and Source Viewing License](LICENSE) permits viewing the sour
 
 Third-party notices cover [nanomp3-core](public/nanomp3-license.txt), [Three.js](public/three-license.txt), [Space Grotesk](public/space-grotesk-license.txt), [Mr Dafoe](public/mr-dafoe-license.txt), [qrcode, dijkstrajs and jsQR](public/qr-licenses.txt) and [PeerJS and its dependencies](public/peer-licenses.txt).
 
+### Rearranging the HUD
+
+**Settings → Drive → Arrange desktop HUD** works on desktop and while a controller is connected. Drag an item with the mouse, use Tab and the arrow keys, or select with the D-pad and move with the left stick. Save with Enter or the confirm button. Esc or Back cancels. Use **Arrange touch controls** to edit pedals and steering without unplugging the controller. Desktop and touch layouts are independent and have separate portrait and landscape saves. The cockpit wheel starts centered unless the profile already specifies a side.
+
+**Settings → Sound → Station name & icon on HUD** expands the station shortcut with its own artwork, name and playback state. It starts expanded on the desktop HUD and compact on touch screens. Tap it to pick music, or swipe to tune. The adjacent FM button mutes or resumes music.
+
 ### Bluetooth controller
 
 Pair a DualShock 4 in iPhone Bluetooth settings, open the game and press a controller button. Use the left stick to steer, R2 to accelerate, L2 to brake, Cross for nitro and Square for handbrake in analog driving modes.

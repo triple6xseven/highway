@@ -1,4 +1,5 @@
 import './tuner.css'
+import {stationArt} from './station-art.js'
 import {musicLevel} from './audio.js'
 import {playMp3} from './radio-mp3.js'
 
@@ -25,6 +26,8 @@ export function installStreams({saved,radio,save,sync,notify}){
   const picker=document.getElementById('radioPicker')
   const rideStations=document.getElementById('rideStations')
   const switchHint=document.getElementById('radioGestureSetting')
+  const badgeToggle=document.getElementById('radioStationName')
+  const badge=gesture.querySelector('.fmLabel')
   const card=document.getElementById('radioCard')
   const status=document.getElementById('radioStatus')
   const audio=new Audio()
@@ -39,6 +42,31 @@ export function installStreams({saved,radio,save,sync,notify}){
   const identity=document.getElementById('radioIdentity')
   const toggleButton=document.getElementById('toggleFM')
   let trackLabel='',trackStation='',trackAt=0
+  let lastBadge=''
+  function refreshBadge(){
+    const desktop=document.documentElement.classList.contains('desktop')
+    const visible=(saved.stationLabel??desktop)&&!saved.hideRadioGesture
+    gesture.classList.toggle('withStation',visible)
+    badgeToggle.setAttribute('aria-pressed',String(visible))
+    if(!visible)return
+    const id=saved.station,offline=!!id&&(failed===id||navigator.onLine===false)
+    const source=offline?'classic':id||saved.track
+    if(source!==lastBadge){
+      lastBadge=source
+      badge.firstElementChild.innerHTML=stationArt(source)
+      badge.querySelector('strong').textContent=stations[source]??(source==='classic'?'Classic':'Afterglow')
+      badge.style.setProperty('--tone',tones[ids.indexOf(source)-1]||'#ffc786')
+    }
+    const label=!saved.music||saved.muted?'MUTED':offline?'OFFLINE':!id?'LOCAL':status.textContent.endsWith('LIVE')?'ON AIR':'TUNING'
+    if(badge.querySelector('small').textContent!==label)badge.querySelector('small').textContent=label
+  }
+  document.getElementById('hud').addEventListener('hudmode',refreshBadge)
+  badgeToggle.onclick=()=>{
+    saved.stationLabel=badgeToggle.getAttribute('aria-pressed')!=='true'
+    if(saved.stationLabel)saved.hideRadioGesture=false
+    save()
+    sync()
+  }
   function reportTrack(id,label){
     trackLabel=label
     trackStation=id
@@ -146,11 +174,13 @@ export function installStreams({saved,radio,save,sync,notify}){
     const waiting=()=>{
       clearTimeout(timer)
       status.textContent=stations[id]+' · Connecting…'
+      refreshBadge()
       timer=setTimeout(fail,12000)
     }
     const playing=()=>{
       clearTimeout(timer)
       status.textContent=stationName(id)+' · LIVE'
+      refreshBadge()
       if(!picker.hidden)renderReceiver()
     }
     const url=external[id]?.url||'https://stream.nightride.fm/'+id+'.mp3'
@@ -223,6 +253,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     if(phase!=='drive'||gesture.hidden)setPicker(false)
     else if(!picker.hidden)renderReceiver()
     switchHint.setAttribute('aria-pressed',String(!gesture.hidden))
+    refreshBadge()
     if(phase!=='drive'||!enabled){
       card.hidden=true
       metadata?.close()
@@ -293,7 +324,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     const label=choice.textContent
     choice.replaceChildren()
     const n=document.createElement('em'),name=document.createElement('b'),style=document.createElement('small')
-    n.textContent=i<0?'LP':String(i+1).padStart(2,'0')
+    n.innerHTML=stationArt(choice.dataset.id||choice.dataset.track)
     style.textContent=i<0?'Local soundtrack':genres[i]
     name.textContent=label
     choice.style.setProperty('--tone',tones[i]||'#ffc786')

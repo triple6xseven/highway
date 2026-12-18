@@ -108,7 +108,7 @@
   </section>
   <section id="hud" hidden aria-label="Race">
     <div id="wheelMeter" hidden aria-hidden="true"><b></b></div>
-    <div class="stats">
+    <div class="stats" id="driveStats">
       <div><small>Distance</small><b id="distance">0 m</b></div>
       <div><small>Place</small><b id="rank">4 / 4</b></div>
     </div>
@@ -116,13 +116,13 @@
     <button id="cityStop" hidden title="City map (M)"><span></span><small>Map › <b id="relicCount"></b></small></button>
     <div id="flow" hidden><span>Flow</span> <b></b></div>
     <div class="tools">
-      <button id="tune" class="round" title="Tap to mute music · Swipe to tune"><svg viewBox="0 0 24 24"><path d="M9 17V6L20 3V15M9 10L20 7"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/><path class="slash" d="M3 3L21 21"/></svg></button>
+      <button id="tune" class="round" title="Tap to mute music · Swipe to tune"><span class="fmSignal" aria-hidden="true"><i></i><b>AFTERGLOW<em>FM</em></b></span><svg viewBox="0 0 24 24"><path d="M9 17V6L20 3V15M9 10L20 7"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/><path class="slash" d="M3 3L21 21"/></svg></button>
       <button id="recoverCity" hidden class="round" aria-label="Recover car" title="Recover car"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 6M4 4v6h6"/></svg></button>
       <button id="rear" hidden class="round" aria-pressed="false" aria-label="Look back" title="Look back (R)"><svg viewBox="0 0 24 24"><path d="M3 9h18l-1 8H4L3 9Zm9 0V6M7 13h3m5 0h2M4 5 2 7m18-2 2 2"/></svg></button>
       <button id="switchView" class="round" aria-label="Switch camera"><svg><use href="#i-camera"/></svg></button>
       <button id="pause" class="round" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
     </div>
-    <button id="radioGesture" type="button" aria-label="Radio stations. Swipe left or right to tune" title="Tap for stations · Swipe to tune" aria-controls="radioPicker" aria-expanded="false">‹ ♪ ›</button>
+    <button id="radioGesture" type="button" aria-label="Radio stations. Swipe left or right to tune" title="Tap for stations · Swipe to tune" aria-controls="radioPicker" aria-expanded="false"><span class="fmSlide">‹ ♪ ›</span><span class="fmLabel"><i></i><b><small></small><strong></strong></b></span></button>
     <section id="radioPicker" hidden aria-label="Radio stations">
       <header><b>Afterglow <em>FM</em></b><small>RADIO</small><button type="button" aria-label="Close radio stations">×</button></header>
       <div id="receiver">
@@ -230,6 +230,7 @@
             <p id="wheelGuide" hidden>Slide sideways to steer. Hold for gas, pull down to coast and brake.</p>
             <label id="padLabel" for="controlSize">Thumb size <input id="controlSize" type="range" min="90" max="400" step="5"><output id="padValue"></output></label>
             <button id="arrangeTouch">Move driving controls</button>
+            <button id="editMobileLayout" hidden>Arrange touch controls</button>
             <div id="sensor" hidden>
               <label>Sensitivity<input id="sensitivity" type="range" min="55" max="170" step="5"></label>
               <button id="center">Recenter</button>
@@ -278,6 +279,7 @@
             <div id="stationChip"><i></i><div><small>Afterglow FM</small><p id="radioStatus" aria-live="polite"></p></div></div>
             <div class="group" id="stations" role="group" aria-label="Internet radio"></div>
             <button type="button" id="radioGestureSetting" aria-pressed="true">Radio swipe shortcut</button>
+            <button type="button" id="radioStationName" aria-pressed="false">Station name &amp; icon on HUD</button>
             <p>Swipe ‹ ♪ › to tune or tap for stations. D-pad Right or Circle/B changes stations. Streaming uses mobile data.</p>
           </section>
           <details id="mixBoard"><summary>Volume mixer</summary></details>

@@ -22,7 +22,13 @@ try {
   })
   const context = await browser.newContext({hasTouch:true, viewport:{width:720,height:360}})
   // Suppress automatic nearby-player discovery during the first local load.
-  await context.addInitScript(() => Object.defineProperty(navigator, 'onLine', {value:false}))
+  await context.addInitScript(() => {
+    Object.defineProperty(navigator, 'onLine', {value:false})
+    // A real controller on a developer machine can appear after the first tap.
+    // Test touch first, then hot-plug explicitly on every CI machine.
+    window.testPads=[]
+    Object.defineProperty(navigator,'getGamepads',{value:()=>window.testPads})
+  })
   await context.route('**/*', route => route.request().url().startsWith(url) ? route.continue() : route.abort())
   const page = await context.newPage()
   page.setDefaultTimeout(90000)
@@ -44,6 +50,8 @@ try {
   await page.goto(url)
   await ready()
   assert.equal(await page.evaluate(() => highwayReport().control), 'touch', 'New profiles start with Arrows')
+  assert.equal(await page.locator('#wheelSide [aria-pressed=true]').getAttribute('data-value'),'center')
+  assert.equal(await page.locator('#rideStations em path').count(),15)
   await page.waitForFunction(async () => (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated')
   const cached = await page.evaluate(async () => {
     const {scope} = await navigator.serviceWorker.ready
@@ -77,6 +85,18 @@ try {
   assert(frame.arcade && frame.phase === 'drive' && frame.assisted && frame.speed > 0, 'Arcade did not accelerate')
   assert(frame.webgl2 && !frame.lost, 'No active WebGL 2 context')
   assert(frame.draws > 0 && frame.triangles > 0 && frame.shaders > 0, 'Empty WebGL scene')
+  await page.evaluate(()=>window.testPads.push({
+    connected:true,index:0,id:'Wireless Controller',mapping:'standard',
+    axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))
+  }))
+  await page.waitForFunction(()=>highwayReport().control==='gamepad')
+  assert(await page.locator('#relic').isVisible())
+  await page.locator('#pause').tap()
+  await page.locator('#arrangeTouch').click()
+  assert(await page.locator('#layoutBar').isVisible())
+  assert(await page.locator('#relic.selectedControl').isVisible())
+  await page.keyboard.press('Escape')
+  assert(await page.locator('#layoutBar').isHidden())
   assert.deepEqual(errors, [])
   console.log('Offline Arcade running in WebGL 2:', Math.floor(frame.metres), 'm,', frame.draws, 'draws,', frame.triangles, 'triangles')
 } finally {
