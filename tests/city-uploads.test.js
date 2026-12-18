@@ -4,6 +4,7 @@ import {makeRidge} from '../src/city/ridge-view.js'
 import {ridgePoint} from '../src/city/ridge-road.js'
 import {climbs} from '../src/city/climbs.js'
 import {passIndex} from '../src/touge-track.js'
+import {Geometry,TileWriter} from '../src/city/blocks-view.js'
 import {tileBuffers} from '../src/city/tile-buffers.js'
 import {BufferAttribute,BufferGeometry,Scene,InstancedBufferAttribute,MeshBasicMaterial} from 'three'
 import {ChangedRows} from '../src/city/instance-rows.js'
@@ -50,6 +51,35 @@ test('Stationary streets have no repeated matrix uploads and a seam crossing ref
     assert.equal(a[16*i+15],1)
   }
   assert.deepEqual(draw(-1079),second)
+})
+
+test('Packed city faces preserve the winding, paint and UV corners of the original quads',()=>{
+  const source=new Geometry(),packed=new TileWriter()
+  for(const writer of [source,packed]){
+    writer.box(10,4,-35,7,10,7,0x77ddff,1)
+    writer.box(10,14,-35,7,3,7,0x77ddff,1)
+    writer.box(10,4,-35,7,10,7,0x77ddff,5)
+    const a=[3,8,2],b=[1,8,2],c=[1,9,2],d=[3,9,2]
+    writer.quad(a,b,c,d,0x112233,20)
+    writer.quad(d,c,b,a,0x112233,20)
+    writer.quad(a,b,c,d,0x11ffff,20)
+  }
+  const a=source.finish(),b=packed.finish()
+  assert.equal(a.index.count,b.index.count)
+  assert.ok(b.attributes.position.count<a.attributes.position.count)
+  for(let i=0;i<a.index.count;i++){
+    const u=a.index.getX(i),v=b.index.getX(i)
+    for(const key of ['position','tint']){
+      const {itemSize:n,array}=a.attributes[key]
+      assert.deepEqual(array.subarray(n*u,n*u+n),b.attributes[key].array.subarray(n*v,n*v+n))
+    }
+    if(a.attributes.tint.getW(u)>4)assert.equal(u%4,v%4)
+  }
+  packed.box(0,0,0,2,1,2,0xffffff)
+  const next=packed.finish()
+  next.computeBoundingBox()
+  assert.equal(next.attributes.position.count,8)
+  assert.deepEqual(next.boundingBox.max.toArray(),[1,1,1])
 })
 
 test('A reused street slot preserves the new draw range and can restore from CPU data',()=>{

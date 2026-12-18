@@ -83,6 +83,8 @@ function drivingLog(){
   const all=new DrawTimes(),peers=[new DrawTimes(),new DrawTimes(),new DrawTimes()]
   const settings=[]
   let revision=-1,pacedMs=0
+  let firstBytes,live=0,peakBytes=0,totalBytes=0,priorBytes=0,maxUpload=0,sourceBytes=0
+  const kib=n=>Math.round(n/1024)
   return {
     add(gap,game,world,time){
       if(gap>0){
@@ -92,6 +94,22 @@ function drivingLog(){
       }
     },
     changed(world,seconds){
+      // These counters track just the static street tiles. Read the
+      // existing numbers while logging, without querying the GL driver.
+      const tiles=world.cityBuffers
+      if(tiles){
+        live=tiles.liveBytes+tiles.spareBytes
+        if(firstBytes===undefined){
+          firstBytes=live
+          priorBytes=tiles.uploadedBytes
+          sourceBytes=tiles.staticBytes
+        }
+        peakBytes=Math.max(peakBytes,live)
+        const sent=tiles.uploadedBytes-priorBytes
+        totalBytes+=Math.max(0,sent)
+        maxUpload=Math.max(maxUpload,sent)
+        priorBytes=tiles.uploadedBytes
+      }
       if(revision===world.adaptationVersion)return
       const {adaptation,loadLevel,relief,targetFps,resolution}=world.report()
       revision=adaptation.revision
@@ -100,7 +118,11 @@ function drivingLog(){
         loadLevel,relief,targetFps,...resolution])
     },
     summary(){
-      return {all:all.report(),alone:peers[0].report(),near40:peers[1].report(),far:peers[2].report(),
+      const cityTilesKiB=firstBytes===undefined?undefined:{
+        source:kib(sourceBytes),start:kib(firstBytes),peak:kib(peakBytes),end:kib(live),
+        uploaded:kib(totalBytes),maxUpload:kib(maxUpload)
+      }
+      return {all:all.report(),alone:peers[0].report(),near40:peers[1].report(),far:peers[2].report(),cityTilesKiB,
         paced30Ms:Math.round(pacedMs),changes:'s,reason,fps,level,reserve,target,width,height',settings}
     }
   }

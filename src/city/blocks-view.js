@@ -221,19 +221,14 @@ const fragment=skyline+reflection+`
     gl_FragColor=sRGBTransferEOTF(vec4(lit,1.));
   }
 `
-// Every street quad has identical winding. Reuse index buffers across
-// static tiles in the same scene and submit just each tile's live prefix.
-function quadIndex(count,cache){
-  const n=cache?2**Math.ceil(Math.log2(Math.max(1,count))):count
-  if(cache?.has(n))return cache.get(n)
+// Small standalone props keep four independent corners per face.
+function quadIndex(n){
   const data=n<=16383?new Uint16Array(n*6):new Uint32Array(n*6)
   for(let i=0,v=0;i<data.length;i+=6,v+=4){
     data[i]=v;data[i+1]=v+1;data[i+2]=v+2
     data[i+3]=v;data[i+4]=v+2;data[i+5]=v+3
   }
-  const attr=new T.BufferAttribute(data,1)
-  cache?.set(n,attr)
-  return attr
+  return new T.BufferAttribute(data,1)
 }
 export class Geometry {
   p=[]
@@ -250,11 +245,11 @@ export class Geometry {
     this.quad(...top,hex,k)
     this.quad(...base,hex,k)
   }
-  finish(cache){
+  finish(){
     const g=new T.BufferGeometry()
     g.setAttribute('position',new T.Float32BufferAttribute(this.p,3))
     g.setAttribute('tint',new T.Uint8BufferAttribute(this.c,4))
-    g.setIndex(quadIndex(this.p.length/12,cache))
+    g.setIndex(quadIndex(this.p.length/12))
     g.setDrawRange(0,this.p.length/2)
     return g
   }
@@ -427,34 +422,96 @@ export function facadeMaterial(u,opaque=false){
         gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
       }`,fragmentShader:fragment})
 }
-// The city generator emits one tile at a time. Reuse typed scratch space
-// instead of growing two JS number arrays for each tile. Only the used
-// prefixes are copied into persistent geometry, in the original formats.
+// The corner index matters for UV-mapped panels. Plain stone, paint,
+// glass and asphalt details use world position and a constant finish.
+// Share positions only when the shader inputs agree at Float32 precision.
 export class TileWriter extends Geometry {
   p=new Float32Array(12288)
   c=new Uint8Array(16384)
-  count=0
-  quad(a,b,c,d,hex,mode=0){
-    const i=this.count*12,j=this.count*16
-    if(i===this.p.length){
-      const p=new Float32Array(i*2),t=new Uint8Array(j*2)
-      p.set(this.p);t.set(this.c)
-      this.p=p;this.c=t
+  indices=new Uint32Array(6144)
+  links=new Uint32Array(4096)
+  buckets=new Uint32Array(4096)
+  lanes=new Uint32Array([0,1,2,3])
+  elements=0
+  vertex(x,y,z,hex,mode,corner=-1){
+    x=Math.fround(x);y=Math.fround(y);z=Math.fround(z)
+    // Hash only selects the chain. Compare every component before reuse.
+    const key=(Math.imul(x*139,73856093)^Math.imul(y*139,19349663)^
+      Math.imul(z*139,83492791)^hex^mode*307)&4095
+    let p=this.p,c=this.c
+    const r=hex>>16&255,g=hex>>8&255,b=hex&255
+    for(let id=this.buckets[key]-1;id>=0;id=this.links[id]-1){
+      if(corner>=0&&(id&3)!==corner)continue
+      const i=id*3,j=id*4
+      if(p[i]===x&&p[i+1]===y&&p[i+2]===z&&c[j]===r&&c[j+1]===g&&c[j+2]===b&&c[j+3]===mode)return id
     }
-    const p=this.p,t=this.c
-    p.set(a,i);p.set(b,i+3);p.set(c,i+6);p.set(d,i+9)
-    for(let k=j;k<j+16;k+=4){
-      t[k]=hex>>16;t[k+1]=hex>>8;t[k+2]=hex;t[k+3]=mode
+    // Preserve gl_VertexID % 4 for signs and decorated panels. Other
+    // faces fill the shortest lane so the packed stream stays dense.
+    const lanes=this.lanes
+    if(corner<0){
+      const a=lanes[0]<lanes[1]?0:1,b=lanes[2]<lanes[3]?2:3
+      corner=lanes[a]<lanes[b]?a:b
     }
-    this.count++
+    const id=lanes[corner]
+    lanes[corner]+=4
+    if(id>=this.links.length){
+      const n=this.links.length*2
+      this.p=new Float32Array(n*3);this.p.set(p);p=this.p
+      this.c=new Uint8Array(n*4);this.c.set(c);c=this.c
+      const links=new Uint32Array(n)
+      links.set(this.links);this.links=links
+    }
+    this.links[id]=this.buckets[key];this.buckets[key]=id+1
+    const i=id*3,j=id*4
+    p[i]=x;p[i+1]=y;p[i+2]=z
+    c[j]=r;c[j+1]=g;c[j+2]=b;c[j+3]=mode
+    return id
   }
-  finish(cache){
-    const g=new T.BufferGeometry(),n=this.count
-    g.setAttribute('position',new T.BufferAttribute(this.p.slice(0,n*12),3))
-    g.setAttribute('tint',new T.BufferAttribute(this.c.slice(0,n*16),4))
-    g.setIndex(quadIndex(n,cache))
-    g.setDrawRange(0,n*6)
-    this.count=0
+  face(a,b,c,d){
+    const j=this.elements
+    if(j===this.indices.length){
+      const data=new Uint32Array(j*2)
+      data.set(this.indices);this.indices=data
+    }
+    const k=this.indices
+    k[j]=a;k[j+1]=b;k[j+2]=c;k[j+3]=a;k[j+4]=c;k[j+5]=d
+    this.elements+=6
+  }
+  quad(a,b,c,d,hex,mode=0){
+    const uv=mode>4
+    this.face(this.vertex(a[0],a[1],a[2],hex,mode,uv?0:-1),
+      this.vertex(b[0],b[1],b[2],hex,mode,uv?1:-1),
+      this.vertex(c[0],c[1],c[2],hex,mode,uv?2:-1),
+      this.vertex(d[0],d[1],d[2],hex,mode,uv?3:-1))
+  }
+  box(x,y,z,w,h,d,hex,mode=0){
+    if(mode>4)return super.box(x,y,z,w,h,d,hex,mode)
+    const l=x-w*.5,r=x+w*.5,a=z-d*.5,b=z+d*.5,t=y+h
+    const v0=this.vertex(l,y,a,hex,mode),v1=this.vertex(l,y,b,hex,mode)
+    const v2=this.vertex(r,y,b,hex,mode),v3=this.vertex(r,y,a,hex,mode)
+    const v4=this.vertex(l,t,a,hex,mode),v5=this.vertex(l,t,b,hex,mode)
+    const v6=this.vertex(r,t,b,hex,mode),v7=this.vertex(r,t,a,hex,mode)
+    this.face(v0,v1,v5,v4);this.face(v1,v2,v6,v5)
+    this.face(v2,v3,v7,v6);this.face(v3,v0,v4,v7)
+    this.face(v4,v5,v6,v7);this.face(v0,v1,v2,v3)
+  }
+  finish(){
+    const g=new T.BufferGeometry(),n=Math.max(...this.lanes)-3,m=this.elements
+    // Empty lane tails are never indexed, but Three scans all positions
+    // for bounding volumes. Never inherit coordinates from the last tile.
+    for(let k=0;k<4;k++)for(let v=this.lanes[k];v<n;v+=4){
+      this.p.copyWithin(v*3,0,3)
+      this.c.copyWithin(v*4,0,4)
+    }
+    g.setAttribute('position',new T.BufferAttribute(this.p.slice(0,n*3),3))
+    g.setAttribute('tint',new T.BufferAttribute(this.c.slice(0,n*4),4))
+    const data=this.indices.subarray(0,m)
+    g.setIndex(new T.BufferAttribute(n<=65535?new Uint16Array(data):data.slice(),1))
+    g.userData.compact=true
+    g.setDrawRange(0,m)
+    this.buckets.fill(0)
+    for(let i=0;i<4;i++)this.lanes[i]=i
+    this.elements=0
     return g
   }
 }
@@ -468,9 +525,9 @@ export function* makeBlocks(scene,u,brush,mat,inner,gl){
   yield
   u.passes.value=passSigns()
   yield
-  const indices=new Map()
   const list=[]
   const mesh=new TileWriter()
+  let staticBytes=0
   for(const c of chunks){
     mesh.glow=light.glow
     mesh.brush=brush
@@ -491,9 +548,10 @@ export function* makeBlocks(scene,u,brush,mat,inner,gl){
       for(const r of ramps)if(r.x>=c.x-block*.5&&r.x<c.x+block*.5&&r.z>=c.z-block*.5&&r.z<c.z+block*.5)jump(mesh,r)
     }
     // Include both programs in the menu's existing compile queue.
-    const item=new T.Mesh(mesh.finish(indices),list.length===1?inner:mat)
+    const item=new T.Mesh(mesh.finish(),list.length===1?inner:mat)
     // Reuse the box center instead of rescanning every static vertex for bounds.
     const geometry=item.geometry
+    staticBytes+=geometry.attributes.position.array.byteLength+geometry.attributes.tint.array.byteLength+geometry.index.array.byteLength
     geometry.computeBoundingBox()
     const sphere=geometry.boundingSphere=new T.Sphere()
     const center=geometry.boundingBox.getCenter(sphere.center)
@@ -522,16 +580,18 @@ export function* makeBlocks(scene,u,brush,mat,inner,gl){
     margin=Math.max(margin,s.radius+13+Math.hypot(s.center.x-c.x,s.center.z-c.z))
   }
   // Three keeps vertex buffers resident once a block has been drawn. Evict
-  // only distant, cold blocks. Preserve the shared index and CPU attributes
+  // only distant, cold blocks. Preserve the original index and CPU attributes
   // so a returning driver gets exactly the same mesh without another bake.
   u.cityResident={value:0}
-  const stream=u.cityStream={cold:0,prepared:0,hits:0,evicted:0,reused:0,refills:0,spareBytes:0,liveBytes:0}
+  const stream=u.cityStream={cold:0,prepared:0,hits:0,evicted:0,reused:0,refills:0,spareBytes:0,liveBytes:0,staticBytes,uploadedBytes:0}
   const buffers=tileBuffers(gl,stream)
+  buffers.prime(60)
   const future=new T.Frustum(),nextEye=new T.Vector3()
   const resident=new Set()
   let frame=0,nextWarm=0,turn=0,prevX=0,prevZ=0
   gl.canvas.addEventListener('webglcontextrestored',()=>{
     buffers.restore(list)
+    buffers.prime(60)
     resident.clear()
     u.cityResident.value=0
     turn=prevX=prevZ=0

@@ -16,7 +16,7 @@ Tap a picture to leave immediately. **Highway** opens the eight-lane road, **Che
 
 ## Play together
 
-**Settings → Help → Ride telemetry** records a temporary performance log. Start recording, drive, then tap **Copy ride log**. It stays off on the next launch. Copying stops it. The summary includes the whole drive, with separate figures for nearby and distant players.
+**Settings → Help → Ride telemetry** records a temporary performance log. Start recording, drive, then tap **Copy ride log**. It stays off on the next launch. Copying stops it. The summary includes the whole drive, with separate figures for nearby and distant players. In the city it also reports [street geometry memory and uploads](docs/PERFORMANCE.md#street-geometry-storage).
 
 ### Mountain records
 

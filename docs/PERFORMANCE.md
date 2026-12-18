@@ -185,11 +185,30 @@ At 1449 × 669 in desktop Chromium, comparing fixed WebGL readbacks with full an
 
 ### Predicting street uploads
 
-City geometry stays in the original, unpadded CPU arrays. A visible block uses a position buffer and a tint buffer. When far enough away behind the camera, its pair can be reassigned to another block. No more than six idle pairs totalling at most 192 KiB are retained. The renderer shrinks oversized allocations. The copy target keeps uploads independent of the current vertex array. After a lost context all slot references are dropped and visible blocks reattach from the original arrays. The resident target is soft. A visible block always takes priority.
+A visible street block uses a slot for positions, colours and indices. A distant block can yield its slot to the next street. The pool retains at most six idle slots totalling at most 192 KiB. Oversized allocations shrink on reuse. A block in view always takes priority over the resident target. After context loss all slots are released and active meshes recover from CPU arrays.
 
-The renderer estimates a second camera frustum using velocity and recent camera rotation up to 1.25 seconds ahead, with a 145 m limit. Only one predicted block can upload at a time, outside frames with a visible miss or a remote model being prepared. `window.highwayReport().cityStream` includes the numbers of reused pairs and in-place refills. `liveBytes` and `spareBytes` cover only positions and tints, excluding the shared indices, textures, other objects and browser memory.
+The renderer estimates a second camera frustum using velocity and recent camera rotation up to 1.25 seconds ahead, with a 145 m limit. Only one predicted block can upload at a time, outside frames with a visible miss or a remote model being prepared. `window.highwayReport().cityStream` reports slot reuse, in-place vertex refills and buffer capacities. The following comparison predates the index packing change.
 
 A desktop Chromium check drove the render pose along a 1.1 km polyline through Helios Plaza and Asterion, starting at (-252, 2), turning at (-165, -39), then passing (-394, -65), (-596, 202) and (-603, 330). The camera followed a car with one simulated driver 9 m ahead. At 1317 × 609, after warm-up over 372 draws, visible cold uploads fell from 29 to 4, peak resident blocks from 60 to 49 and WebGL buffer creations from 210 to 72. Frame-by-frame submitted triangle counts produced the same rolling hash. A separate WebGL context reset check compared the uploaded positions and tints to the original arrays, including 2,631,680 bytes before the reset. A 108-frame smoke run in desktop WebKit also recycled 24 pairs with no WebGL errors. These checks cover resource use and geometry. Sustained iPhone FPS requires a phone run.
+
+### Street geometry storage
+
+Within each of the 324 street tiles, the writer shares vertices only when their Float32 positions, colours, finish and required texture corners match. The small hash table only selects candidates. The shader still derives face normals from position derivatives. Preserving the original index order keeps coplanar details, front and back faces and the 64-triangle visibility windows intact. The four index lanes preserve the corner convention for mapped signs.
+
+The renderer reserves empty index buffer names on a temporary vertex array before uploading through the copy target. This honours the [WebGL 2 buffer binding rules](https://registry.khronos.org/webgl/specs/latest/2.0/). Only slots in use or the capped spare pool have data stores.
+
+| Static city tiles | Previous | Packed |
+| --- | ---: | ---: |
+| Stored vertex slots | 994,304 | 590,126 |
+| Position, colour and index arrays (bytes) | 16,006,400 | 12,424,928 |
+| Source triangles | 497,152 | 497,152 |
+| Initial active buffer capacity on the Helios route (bytes) | 2,325,312 | 1,677,308 |
+
+The original size counts the shared index arrays once. The expanded position, colour, finish and mapped-corner stream produced the same checksum in both builds. A desktop Chromium route with one simulated car at 9 m used 372 draws at 1317 × 609. Both runs peaked at 49 resident blocks. Active moving objects varied across the runs. A separate context-loss check read back all three buffer types, matching 2,284,732 bytes before loss and all visible data on restore. Desktop WebKit completed 108 frames with 31 slot reuses and no WebGL errors. These measurements do not establish phone FPS or total memory use.
+
+During recording, `driving.cityTilesKiB` in the v7 log reports CPU array size (`source`), active plus spare GPU buffer capacity at first draw, peak and last draw, bytes uploaded after the first observed draw and the largest upload between two draws. All values are rounded to KiB. This excludes cars, textures, mountains, driver allocation overhead and the JavaScript heap. It needs no GPU readback.
+
+In a private Global room with two desktop Chromium clients at 1120 × 518 the log reported 59.7 and 59.5 FPS across about 10.5 seconds, including repositioning. The two tile pools peaked at 1,541 and 1,838 KiB. Peak driving gaps reached 67 ms. These figures describe a short desktop integration run.
 
 ### Frame pacing
 

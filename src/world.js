@@ -704,6 +704,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     get target(){return budget.capped?30:plan.target},
     get load(){return budget.level},
     get adaptationVersion(){return budget.revision},
+    get cityBuffers(){return u.cityStream},
     format(value){filmFormat=value;resize()},report(){
     const {memory,render,programs}=renderer.info
     return {...memory,passStream:{...u.passStream},cityStream:{...u.cityStream},cityRiderPrep:u.cityRiders?.prepared??0,cityResident:u.cityResident?.value??0,wheel:rim?.report(),drawDistance:visibility.report(),shaders:programs.length,draws:render.calls,triangles:render.triangles,
