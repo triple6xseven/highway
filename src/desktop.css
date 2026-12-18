@@ -209,3 +209,28 @@ html body #menu button#settings{color:#7fffea;aspect-ratio:1.28;width:clamp(54px
   #hud.city:has(#angleMeter:not([hidden])) #flow{top:calc(var(--t) + 84px)}
   #hud.city #angleMeter{top:calc(var(--t) + 100px)}
 }
+
+#options #padFeel,#options #padSetup{
+  margin:7px 0;padding:11px 13px;background:linear-gradient(112deg,#302052a1,#15102fdb);
+  border:1px solid #c098f749;border-radius:10px;font-size:13px
+}
+#padFeel summary,#padSetup summary{cursor:pointer;color:var(--mint);font-weight:700;line-height:24px}
+#padFeel label,#padSetup label{display:flex;align-items:center;gap:8px;margin:9px 0;justify-content:space-between}
+#options #padFeel input{min-width:55px;flex:1;margin:0 4px;max-width:290px;accent-color:var(--mint)}
+#options #padFeel output{width:3.3em;text-align:right;font-size:14px;color:var(--mint)}
+#padFeel #motorState{color:#f6cb84}
+#padFeel button{width:100%;margin:2px 0}
+#padFeel button[aria-pressed=true]{color:var(--mint);border-color:#72ffdeb0}
+#padSetup select{max-width:48%}
+#hud.rewinding::after{
+  content:'';pointer-events:none;position:absolute;inset:0;z-index:2;
+  background:linear-gradient(90deg,#8239cb80,transparent 11% 89%,#36d5f064);
+  box-shadow:inset 0 0 7vh #553edd73
+}
+#hud #rewindTag{
+  position:absolute;z-index:4;pointer-events:none;top:21%;left:50%;transform:translateX(-50%) skewX(-11deg);
+  padding:7px 17px;border:1px solid #b5ffff78;border-inline:3px solid #7afffc;
+  background:linear-gradient(90deg,#351668db,#150c2be8);color:#e4fffe;font-style:italic;letter-spacing:.11em;
+  font-size:clamp(11px,1.3vw,16px);font-weight:700;white-space:pre;font-variant-numeric:tabular-nums
+}
+#hud.rewinding :is(#pass,#spotHint,#hint,#angleMeter,#flow){visibility:hidden}

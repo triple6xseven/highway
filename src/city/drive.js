@@ -316,6 +316,23 @@ export class City {
     if(p.ridge&&this.events){this.events.goal='';this.events.timer=0}
     return true
   }
+  retrace(resuming){
+    const p=this.player
+    this.district=ridgeOf(p)?.zone??mapDistrict(p.x,p.z)
+    this.trafficFlow.clock=this.time+this.trafficOffset
+    if(!resuming)return
+    if(p.ridge)roadFloor(p,this.ground)
+    else floorAt(p.x,p.z,p.altitude,this.ground)
+    this.recovery=null
+    this.climbing=this.summit=false
+    this.wheels.clear()
+    this.bump=-1
+    this.trafficFlow.combo=this.trafficFlow.until=0
+    if(p.ridge)this.lastStop=ridgeOf(p).id
+    p.launch=''
+    p.launchAt=p.s
+    p.flightLength=0
+  }
   step(dt,command=still){
     const p=this.player
     this.time+=dt

@@ -25,6 +25,13 @@ export class FreeLook{
     this.x=x
     this.y=y
   }
+  stick(x,y,dt){
+    if(this.id!==null||(!x&&!y))return
+    const step=Math.min(.06,dt)
+    this.horizontal=clamp(this.horizontal+x*Math.abs(x)*4.8*step,-Math.PI,Math.PI)
+    this.vertical=clamp(this.vertical-y*Math.abs(y)*1.44*step,-.17,.54)
+    this.hold=.26
+  }
   release(id){
     if(this.id!==id)return
     this.id=null

@@ -10,7 +10,7 @@ export function installRev(saved,radio){
   const label=button.querySelector('b'),detail=button.querySelector('small')
   const car={variant:-1,rpm:0,boost:0,v:0,gear:0,brake:0,roll:0,pitch:0,s:0,nitro:0}
   let active=false,held=false,pointer=null,blip=0,tail=0,release=0,uiTime=0
-  let revKey='R2'
+  let revKey='Square'
   let spec
   const audioAvailable=!!(window.AudioContext||window.webkitAudioContext)
   function readout(){
@@ -20,7 +20,8 @@ export function installRev(saved,radio){
     const main=active?rpm+' RPM':'Rev engine'
     const status=!audioAvailable?'No audio':muted?'Engine muted':voiceFor(car.variant)
     if(label.textContent!==main)label.textContent=main
-    if(detail.textContent!==status)detail.textContent=status
+    const hint=document.documentElement.classList.contains('gamepad')?revKey+' · '+status:status
+    if(detail.textContent!==hint)detail.textContent=hint
     button.classList.toggle('limit',ratio>.91)
     const value=ratio.toFixed(3)
     if(button.style.getPropertyValue('--rev')!==value)button.style.setProperty('--rev',value)

@@ -23,7 +23,7 @@ Tap the circular arrow in the city toolbar to recover on a recently crossed stre
 - Select **LAN → Chertogi Goroda** on both devices. Discovery uses a shared public network identity. For isolated routers with different exits, open **Party → Link home devices · Copy link** once and open the link on each other device. It saves the group automatically in that browser. Anyone with the link can see its rides. Reset under Shared group → Auto. Internet is required for discovery.
 - City quick play starts immediately. The remaining driver in a two-person open ride can continue driving while matchmaking reconnects. An empty ride has no permanent host. Pause ghosts your car. Use **•••** for quick messages. Custom messages require mutual friends in open rides.
 - **Lobby** in the top bar opens the driver profile. Edit your nickname, check local MMR, create a room, or copy a group link. Once joined, either side can launch an eligible event from Party. Groups of three or four use Highway or City. Local parking is saved on pause and exit when grounded outside daily runs.
-- Tap the vehicle name in Garage to browse 27 models. Hold the throttle binding (R2 by default) to rev. Change driving bindings under Settings → Drive. Standard Xbox, PlayStation and Nintendo layouts use browser mappings. For unmapped USB or Bluetooth pads with at least two axes and four buttons, use Generic controller to select physical inputs. The raw layout is shared on this device. City drift score can be hidden in Drive without changing scoring.
+- Tap the vehicle name in Garage to browse 27 models. Hold Square to rev. Use L1/L2 for the previous model or R1/R2 for the next. Change driving bindings under Settings → Drive. Standard Xbox, PlayStation and Nintendo layouts use browser mappings. For unmapped USB or Bluetooth pads with at least two axes and four buttons, use Generic controller to select physical inputs. The raw layout is shared on this device. City drift score can be hidden in Drive without changing scoring.
 - Districts blend from deep twilight to moonlight. Three eastern 360 m squares have speed traps. Find Solstice Square under Signal East, Little Giant Wood under Glassline and Orrery Court under Night Basilica on the map.
 - **Downhill** keeps the route percentage without a turn-by-turn panel. Choose moonlit shrines, sandstone mesas, firefly bamboo, a tidal viaduct, violet crystal spires, floating gardens, a foundry or the aurora. The eight routes are available in Solo, LAN and Global quick play. Choose the same route on both devices. **Chertogi Goroda → Map → Passes** guides you to eight numbered tunnel entrances. Drive straight up from the district, turn on the overlook and descend to the same street. A crew can split up or regroup on a pass without leaving the room. Hold brake at rest to reverse in solo practice or choose **Pause → Turn around**. Timed challenges and tandem use Midnight Touge. The wider road starts a new record version.
 
@@ -316,11 +316,25 @@ Third-party notices cover [nanomp3-core](public/nanomp3-license.txt), [Three.js]
 
 ### Bluetooth controller
 
-Pair a DualShock 4 in iPhone Bluetooth settings, open the game and press a controller button. Use the left stick to steer, R2 to accelerate, L2 to brake, Cross for nitro and Square for handbrake in analog driving modes.
+Pair a controller in system settings, then press a button in Highway. The game switches to its desktop HUD. Use the D-pad or left stick to navigate, Cross to select and Circle to go back. These are the standard PlayStation bindings. Equivalent positions work on other controllers.
 
-The controller automatically switches the game to the desktop HUD. Use the D-pad or left stick to move through menus, Cross to select, and Circle to go back. In a ride, Triangle switches camera, L1 looks back where available, R1 toggles gas lock, Options pauses, D-pad Up opens the city map, Down opens the live city lobby or catches up to a friend on the highway, and Left sounds the car-meet horn. Press R3 to navigate the available on-screen driving controls and press it again to return to driving. Use the iPhone keyboard for text entry.
+| During a ride | Control |
+|---|---|
+| Steer / look around | Left / right stick |
+| Accelerate / brake | Cross / L2 |
+| Nitro / handbrake | L1 / Square |
+| Map / camera | R1 / R2 |
+| Recover / rewind | Circle / hold Triangle |
+| Previous / next station | D-pad Left / Right |
+| Horn / quick chat | D-pad Up / Down |
+| Rear view / focus HUD | L3 / R3 |
+| Gas lock / pause | Share / Options |
 
-Press C, Triangle or the camera button to cycle through Chase, Close chase, Bonnet and Cockpit. Orbit and tracking shots are available in Replay. Choose a specific angle in Settings → View → Camera. Choose Classic, Emerald or 3D interior under Settings → View → Cockpit dashboard.
+Garage uses L1/L2 for the previous car, R1/R2 for the next and Square for engine revs. In **Settings → Drive**, use **Controller feel** for separate steering and camera dead zones, right stick look, motor strength and a test pulse. Browser and controller support determines whether two motors, one motor or no rumble are available. Motor effects use throttle load, shifts, drifting, kerbs, impacts and landings. **Gamepad bindings** lets you remap driving actions or restore these defaults.
+
+Hold **Triangle** or **Q** to rewind up to ten seconds in free rides. Release to drive from that point. A shared world keeps its own time and other drivers see a ghost during rewind. Competitive runs, lessons, recorded ghost challenges and synchronized Tandem do not support rewinding. Changing spots or handling clears the history. Rewind cancels the current city challenge and never restores spent nitro.
+
+Press C, R2 or the camera button to cycle through Chase, Close chase, Bonnet and Cockpit. Orbit and tracking shots are available in Replay. Choose a specific angle in Settings → View → Camera. Choose Classic, Emerald or 3D interior under Settings → View → Cockpit dashboard.
 
 In the city, select **Helios Plaza → Rush Hour** to join the east boulevard. Cars and trucks travel in both directions. Close, clean passes above 58 km/h build a 6.5-second combo and restore 14–26% nitro. Driving through traffic breaks the combo and scatters debris without stopping your car. The Pulse Run and stunt approaches have their own clear lanes. LAN and Global city sessions use the host clock for traffic. Refresh every device before pairing.
 
@@ -338,7 +352,7 @@ The city map now offers a short **Daily sprint** across existing gates. It rotat
 
 iOS decodes the MP3 stream continuously in a dedicated worker with a bounded Web Audio queue. The prebuilt module ships in the offline bundle. Run `npm run radio` with Rust and the `wasm32-unknown-unknown` target to rebuild it. During playback, `highwayReport().radio` reports scheduled audio in milliseconds and iOS underruns.
 
-New players start with Chillsynth. **Settings → Sound** offers 13 stations from [Nightride FM](https://nightride.fm/), [Nightwave Plaza](https://plaza.one/) and [FluxFM](https://www.fluxfm.de/). Swipe left or right on either note to cycle through the stations and your selected local track. On a gamepad, use D-pad Right and Circle/B. Tap the top note to mute or resume music. Hide the floating note with **Radio swipe shortcut** or move it in **Settings → Drive → Move driving controls**. The **Music** slider controls both soundtrack and stream volume.
+New players start with Chillsynth. **Settings → Sound** offers 13 stations from [Nightride FM](https://nightride.fm/), [Nightwave Plaza](https://plaza.one/) and [FluxFM](https://www.fluxfm.de/). Swipe left or right on either note to cycle through the stations and your selected local track. On a gamepad, use D-pad Left and Right. Tap the music button to mute or resume music. Hide the floating note with **Radio swipe shortcut** or move it in **Settings → Drive → Move driving controls**. The **Music** slider controls both soundtrack and stream volume.
 
 Tap the floating note during a drive to open the full station list and select a source directly. Swipe the same note to tune one station at a time. Each launch starts on Chillsynth, and station changes last for the current session. Live radio starts in the main menu once the browser allows audio and keeps playing across menus and pauses. Muting music or hiding the app releases the stream. When a station is unavailable, the built-in Classic soundtrack plays in the main menu and during the drive.
 

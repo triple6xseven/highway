@@ -1,7 +1,8 @@
 import {wheelGuide} from './analog.js'
 import {transportStats} from './party.js'
 import {drivingView,rideCameras} from './cabin.js'
-import { installGamepad } from './gamepad.js'
+import {DriveRewind,allowsRewind} from './drive-rewind.js'
+import { installGamepad,drivingPad } from './gamepad.js'
 import { draft } from './convoy.js'
 import {freePause,idleDrive} from './online-pause.js'
 import { installMeet } from './meet.js'
@@ -351,8 +352,76 @@ radarButton.onclick=()=>{saved.hideCityRadar=!saved.hideCityRadar;showRadarSetti
 driftToggle.after(radarButton)
 showRadarSetting()
 driftVisibility()
+const rewind=new DriveRewind()
+const rewindTag=document.createElement('div')
+rewindTag.id='rewindTag'
+rewindTag.hidden=true
+el('hud').append(rewindTag)
+let rewindKey=false,rewindTap=false,rewindConsumed=false
+function allowedRecovery(g){
+  return allowsRewind(g)&&!rewind.active&&!g.player.airborne
+}
+function resetOnRoad(g){
+  const p=g.player
+  p.yaw=p.heading=p.slip=p.steer=p.vx=p.pitch=p.roll=p.pitchRate=p.rollRate=0
+  p.slipRate=p.wheel=p.impact=p.nitro=0
+  p.v=g.handling?0:drift()?12:0
+  p.gear=1
+  p.rpm=925
+  p.x=Math.sign(p.x||1)*(g.updateRamps?1.9:1.55)
+  p.invulnerable=1.5
+  g.warps=(g.warps||0)+1
+  if(p.dynamics)for(const key in p.dynamics)p.dynamics[key]=0
+  g.resetChain?.()
+  if(g.updateRamps){g.combo=g.comboTime=g.collectedInSet=0;g.multiplier=1}
+  input.clear()
+  showAssist(false)
+}
+function finishRewind(){
+  if(!rewind.active)return
+  rewind.end(race)
+  room.setPaused(false)
+  clock.reset()
+  lastLanding=race.player.landings
+  lastHits=race.hits||0
+  rewindTag.hidden=true
+  el('hud').classList.remove('rewinding')
+  dirtyFrame=true
+}
+function scrub(dt){
+  const down=rewindKey||!!drivingPad()?.buttons[10]?.pressed||rewindTap
+  rewindTap=false
+  if(!down)rewindConsumed=false
+  const allowed=down&&!rewindConsumed&&!cityMap.visible&&!lobbyProfile.visible&&!meet.studio&&!countdown
+  if(!allowed||rewind.owner!==race||rewind.active&&rewind.match!==race.match){
+    finishRewind()
+    return false
+  }
+  if(!rewind.active){
+    if(!rewind.begin(race)){
+      rewindConsumed=true
+      notify(allowsRewind(race)?'Drive a little farther first':'Rewind is for free rides',1250)
+      return false
+    }
+    showAssist(false)
+    room.setPaused(true)
+    rewindTag.hidden=false
+    el('hud').classList.add('rewinding')
+    radio.chord([76,71,64],.045,.16)
+  }
+  rewind.step(race,Math.min(.075,dt))
+  if(race.match)idleDrive(race,clock,performance.now(),true)
+  else race.time+=dt
+  text(rewindTag,'◀◀   REWIND   −'+rewind.seconds.toFixed(1)+' s')
+  return true
+}
+window.addEventListener('keydown',e=>{
+  if(e.code==='KeyQ'&&playing()&&!e.repeat&&!e.target.matches('input,textarea,select')&&!e.ctrlKey&&!e.metaKey)rewindKey=rewindTap=true
+})
+window.addEventListener('keyup',e=>{if(e.code==='KeyQ')rewindKey=false})
 const pollGamepad=installGamepad({
-  saved,save,layoutEditor:touchLayout,rev:(down,key)=>rev.gamepad(phase==='garage'&&down,key),
+  saved,save,layoutEditor:touchLayout,ride:()=>race,rev:rev.gamepad,
+  garage:()=>phase==='garage',changeCar:offset=>workshop.change(offset),
   driving:()=>playing()&&!cityMap.visible&&!lobbyProfile.visible&&!meet.studio&&!replay.active,
   connected(on){
     gamepadActive=on
@@ -369,8 +438,21 @@ const pollGamepad=installGamepad({
     if(index===5)toggleAssist()
     if(index===8&&race.city)cityMap.open()
     if(index===9)pause()
-    if(index===12&&race.city)cityMap.open()
-    if(index===13)race.city?openCrew():catchUp()
+    if(index===10)rewindTap=true
+    if(index===12){
+      if(race.city)el('recoverCity').click()
+      else if(arcade()||drift()){
+        if(allowedRecovery(race)){
+          resetOnRoad(race)
+          notify('Back on the road',900)
+        }
+      }
+    }
+    if(index===13){
+      if(!el('quickChat').hidden)el('quickChat').click()
+      else if(race.city)openCrew()
+      else catchUp()
+    }
     if(index===14)el('meetHorn')?.click()
   }
 })
@@ -601,6 +683,8 @@ function sync(){
 }
 function screenChange(next){
   touchLayout.cancel()
+  rewindKey=rewindTap=rewindConsumed=false
+  if(rewind.active)finishRewind()
   radio.listen(false)
   if(phase==='garage'&&next!=='garage')rev.stop()
   if(next==='garage')rev.refresh()
@@ -889,6 +973,7 @@ function begin({slide=false,match=null,wide=false,ghostRun=false,open=null,start
 }
 function pause(){
   if(!playing())return
+  finishRewind()
   rememberCity()
   room.setPaused(true)
   if(race.match||race.openLAN)showAssist(false)
@@ -1325,6 +1410,7 @@ function run(dt){
     const command=race.pass?passCommand(race,state):state
     if(match?.mountain)match.advance(race,state)
     else race.step(step,command)
+    rewind.record(race)
     replay.tape.tick(race,command,flow,underwater(),saved.view)
     if(race.pass){
       stepPass(race)
@@ -1592,7 +1678,7 @@ function animate(now){
     // The local input, peer clock and 120 Hz accumulator run on every
     // animation callback, including frames that do not submit GPU work.
     const before=performance.now(),ticks=clock.ticks
-    run(delta)
+    if(!scrub(delta))run(delta)
     const simMs=performance.now()-before
     stats.simulation(simMs,clock.ticks-ticks)
     recordRide(now,simMs)
@@ -1682,7 +1768,7 @@ async function start(){
     lesson:race.lesson?{index:race.lesson.index,complete:race.lesson.complete,failed:race.lesson.failed,progress:race.lesson.progress,started:race.lesson.started}:null,
     judge:race.judge?{...race.judge,feedback:driftFeedback(race),chain:race.chain,multiplier:race.multiplier}:null,
     drift:drift(),score:race.score,slip:race.player.slip,hits:drift()?race.hits:race.player.hits,duel:!!race.match,
-    ghostPause:!!race.match?.localAway,pausedDrivers:race.match?.drivers?.filter(d=>d.away).length??Number(!!race.match?.away),
+    rewinding:rewind.active,rewindSeconds:rewind.active?rewind.seconds:0,ghostPause:!!race.match?.localAway,pausedDrivers:race.match?.drivers?.filter(d=>d.away).length??Number(!!race.match?.away),
     rideTime:race.time,lives:race.player.lives,shield:race.player.invulnerable,peer:race.match?.friend.nick,remote:race.match?.remoteDistance,
     gaps:race.city?race.match?.drivers.map(peer=>peer.gap):undefined,gap:race.match?.gap,remoteSpeed:race.match?.remote.v??0,remoteX:race.match?.remote.x,
     transport:{...transportStats},radio:streams.diagnostics(),contacts:race.match?.contact?.count??0,collisions:!!race.match?.contact,trafficEnabled:race.match?.rules.traffic})

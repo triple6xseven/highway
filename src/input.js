@@ -1,3 +1,4 @@
+import {axis} from './pad-controls.js'
 import { FreeLook } from './free-look.js'
 import { drivingPad } from './gamepad.js'
 import { analogAxis, movePad, normalizeAnalog, startPad, touchRack } from './analog.js'
@@ -271,7 +272,11 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   function sample(dt,sensitivity=100){
     const pad=drivingPad()
     const stickX=pad?.axes[0]||0
-    const padSteer=Math.sign(stickX)*Math.min(1,Math.max(0,(Math.abs(stickX)-.12)/.88))
+    const padSteer=axis(stickX,(saved.padDead??12)/100)
+    if(pad&&saved.padLook!==false){
+      const dead=(saved.padLookDead??16)/100
+      look.stick(axis(pad.axes[2],dead),axis(pad.axes[3],dead),dt)
+    }
     const gas=pad?.buttons[7]?.value||0
     const brake=pad?.buttons[6]?.value||0
     const nitro=!!pad?.buttons[0]?.pressed

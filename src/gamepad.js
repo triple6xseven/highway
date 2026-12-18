@@ -1,17 +1,61 @@
+import {PadFeedback} from './pad-feedback.js'
+import {padDefaults,padBindings} from './pad-controls.js'
+
 let pad=null
 let menuMode=false
 export const drivingPad=()=>menuMode?null:pad
 
-export function installGamepad({driving,connected,action,saved,save,rev,layoutEditor}){
+export function installGamepad({driving,connected,action,saved,save,rev,layoutEditor,garage,changeCar,ride}){
   const names=['Cross','Circle','Square','Triangle','L1','R1','L2','R2','Share','Options','L3','R3','Up','Down','Left','Right']
-  const actions=['Nitro','Previous station','Handbrake','Camera','Rear view','Gas lock','Brake','Throttle / Rev','Map','Pause','Spare','HUD focus','Map','Regroup / City lobby','Horn','Next station']
-  const defaults=names.map((_,i)=>i)
-  const valid=Array.isArray(saved?.padKeys)&&saved.padKeys.length===16&&defaults.every(i=>saved.padKeys.includes(i))
-  const keys=valid?saved.padKeys:defaults.slice()
+  const actions=['Nitro','Previous station','Handbrake','Camera','Rear view','Gas lock','Brake','Throttle','Map','Pause','Rewind','HUD focus','Recover car','Quick chat / Catch up','Horn','Next station']
+  const keys=padBindings(saved)
   const mapped={axes:null,buttons:[],index:0}
   const panel=document.createElement('details')
   panel.id='padSetup'
   panel.innerHTML='<summary>Gamepad bindings</summary><p>Choose a button to swap assignments. Menu navigation stays standard.</p>'
+  const feel=document.createElement('details')
+  feel.id='padFeel'
+  feel.innerHTML=`<summary>Controller feel</summary>
+    <p id="motorState">Connect a controller</p>
+    <label>Vibration <input id="padRumble" type="range" min="0" max="100" step="5"><output></output></label>
+    <button id="padTest" type="button" disabled>Test vibration</button>
+    <label>Steering dead zone <input id="padDead" type="range" min="0" max="45" step="1"><output></output></label>
+    <button id="padLook" type="button">Right stick camera</button>
+    <label>Camera dead zone <input id="padLookDead" type="range" min="0" max="45" step="1"><output></output></label>
+    <p>Garage · Use the left or right shoulder buttons and triggers to browse. Hold the left face button to rev.</p>`
+  const test=feel.querySelector('#padTest'),status=feel.querySelector('#motorState')
+  const feedback=new PadFeedback((info,available)=>{
+    status.textContent=info
+    test.disabled=!available||!saved.padRumble
+  })
+  test.onclick=()=>feedback.test(performance.now(),saved.padRumble/100)
+  for(const [id,initial] of [['padRumble',100],['padDead',12],['padLookDead',16]]){
+    const range=feel.querySelector('#'+id)
+    const value=saved[id]
+    saved[id]=Number.isFinite(value)&&value>=0&&value<=+range.max?value:initial
+    range.value=saved[id]
+    range.nextElementSibling.textContent=range.value+'%'
+    range.oninput=()=>{
+      saved[id]=+range.value
+      range.nextElementSibling.textContent=range.value+'%'
+      if(id==='padRumble'){
+        test.disabled=!feedback.mode||!saved.padRumble
+        if(!saved.padRumble)feedback.stop()
+      }
+    }
+    range.onchange=save
+  }
+  const orbit=feel.querySelector('#padLook')
+  orbit.setAttribute('aria-pressed',String(saved.padLook!==false))
+  orbit.onclick=()=>{
+    saved.padLook=saved.padLook===false
+    orbit.setAttribute('aria-pressed',String(saved.padLook))
+    save()
+  }
+  window.addEventListener('blur',()=>feedback.stop())
+  window.addEventListener('pagehide',()=>feedback.stop())
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)feedback.stop()})
+  window.addEventListener('gamepaddisconnected',e=>{if(e.gamepad?.index===feedback.index)feedback.bind(null)})
   const selects=names.map((_,i)=>{
     const label=document.createElement('label')
     label.textContent=actions[i]
@@ -29,28 +73,29 @@ export function installGamepad({driving,connected,action,saved,save,rev,layoutEd
   })
   function store(){
     selects.forEach((el,i)=>el.selectedIndex=keys[i])
+    saved.padVersion=2
     saved.padKeys=keys
     save()
   }
   const reset=document.createElement('button')
   reset.textContent='Reset bindings'
   panel.append(reset)
-  document.getElementById('drivePage').append(panel)
+  document.getElementById('drivePage').append(feel,panel)
   // Some USB and Bluetooth drivers expose raw axes and buttons. Normalise
   // once at the input boundary and reuse the button objects every frame.
-  const raw={index:-1,axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))}
+  const raw={index:-1,axes:[0,0,0,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))}
   const rawSetup=document.createElement('details')
   rawSetup.innerHTML='<summary>Generic controller</summary><p>Choose the physical inputs on an unmapped controller. Axis triggers must rest at −1.</p>'
   panel.append(rawSetup)
   const sources=Array.from({length:32},(_,i)=>'Button '+(i+1)).concat(Array.from({length:12},(_,i)=>'Axis '+(i+1)))
-  const inputs=[...defaults,32,33]
+  const inputs=[...names.keys(),32,33,34,35]
   const rawKeys=inputs.map((v,i)=>{
     const choice=saved.rawPad?.[i]
     return Number.isInteger(choice)&&choice>=(i<16?0:32)&&choice<sources.length?choice:v
   })
   const rawFields=inputs.map((_,i)=>{
     const row=document.createElement('label')
-    row.textContent=i<16?names[i]:i===16?'Horizontal':'Vertical'
+    row.textContent=i<16?names[i]:['Steer X','Steer Y','Look X','Look Y'][i-16]
     const select=document.createElement('select')
     for(let n=i<16?0:32;n<sources.length;n++)select.add(new Option(sources[n],String(n)))
     select.value=String(rawKeys[i])
@@ -60,15 +105,14 @@ export function installGamepad({driving,connected,action,saved,save,rev,layoutEd
     return select
   })
   reset.onclick=()=>{
-    keys.splice(0,16,...defaults)
+    keys.splice(0,16,...padDefaults)
     inputs.forEach((v,i)=>{rawKeys[i]=v;rawFields[i].value=String(v)})
     saved.rawPad=rawKeys
     store()
   }
   function generic(device){
     raw.index=device.index
-    raw.axes[0]=device.axes[rawKeys[16]-32]||0
-    raw.axes[1]=device.axes[rawKeys[17]-32]||0
+    for(let i=0;i<4;i++)raw.axes[i]=device.axes[rawKeys[16+i]-32]||0
     for(let i=0;i<16;i++){
       const n=rawKeys[i],target=raw.buttons[i]
       const b=device.buttons[n]
@@ -127,7 +171,8 @@ export function installGamepad({driving,connected,action,saved,save,rev,layoutEd
       if(!pad&&candidate.axes.length>=2&&candidate.buttons.length>=4)pad=candidate
     }
     const next=pad?.index??-1
-    if(next!==index)layout(pad)
+    if(next!==index||feedback.id!==pad?.id)layout(pad)
+    feedback.bind(pad)
     if(pad&&pad.mapping!=='standard')pad=generic(pad)
     if(next!==index){
       index=next
@@ -137,16 +182,38 @@ export function installGamepad({driving,connected,action,saved,save,rev,layoutEd
       connected(!!pad)
       for(let i=0;i<buttons.length;i++)buttons[i]=Number(!!pad?.buttons[i]?.pressed)
     }
-    rev(!!pad?.buttons[keys[7]]?.pressed,names[keys[7]])
+    const inGarage=!!pad&&garage()&&!document.querySelector('dialog[open]')
+    rev(inGarage&&!!pad?.buttons[2]?.pressed,selects[2].options[2].text)
     if(!pad)return
     const pressed=i=>!!pad.buttons[i]?.pressed&&!buttons[i]
     const onRoad=driving()
+    const chat=document.getElementById('quickPhrases')
+    const inChat=onRoad&&chat&&!chat.hidden
+    const rumble=onRoad&&!menuMode&&!inChat&&!layoutEditor?.editing&&!pad.buttons[keys[10]]?.pressed
+    feedback.frame(now,rumble?ride().player:null,saved.padRumble*.01)
+    if(inChat){
+      if(pressed(1)||pressed(9))document.getElementById('quickChat').click()
+      else if(pressed(0)&&chat.contains(document.activeElement))document.activeElement.click()
+      else{
+        const items=chat.querySelectorAll('button')
+        const d=Number(pressed(13)||pressed(15))-Number(pressed(12)||pressed(14))
+        const i=Array.prototype.indexOf.call(items,document.activeElement)
+        if(items.length&&(i<0||d))focus(items[i<0?0:(i+d+items.length)%items.length])
+      }
+      for(let i=0;i<buttons.length;i++)buttons[i]=Number(!!pad.buttons[i]?.pressed)
+      pad=null
+      return
+    }
     if(layoutEditor?.editing){
       menuMode=false
       direction=''
       layoutEditor.pad(pad,pressed,now)
       for(let i=0;i<buttons.length;i++)buttons[i]=Number(!!pad.buttons[i]?.pressed)
       return
+    }
+    if(inGarage){
+      const offset=Number(pressed(5)||pressed(7))-Number(pressed(4)||pressed(6))
+      if(offset)changeCar(offset)
     }
     if(!onRoad){
       menuMode=false
@@ -161,7 +228,7 @@ export function installGamepad({driving,connected,action,saved,save,rev,layoutEd
       else document.activeElement?.blur()
     }
     if(onRoad&&!menuMode){
-      for(const i of [1,3,4,5,8,9,12,13,14,15])if(pressed(keys[i]))action(i)
+      for(const i of [1,3,4,5,8,9,10,12,13,14,15])if(pressed(keys[i]))action(i)
     }else{
       const current=document.activeElement
       const horizontal=Number(!!pad.buttons[15]?.pressed)-Number(!!pad.buttons[14]?.pressed)

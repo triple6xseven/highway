@@ -473,6 +473,18 @@ export class Arcade {
     this.updateRamps()
   }
 
+  retrace(resuming){
+    if(!resuming)return
+    // Rebuild discarded ramps on this branch. The traffic clock keeps
+    // moving, so do not award the same passes, jumps or pickups twice.
+    this.nextRamp=115
+    this.rampId=0
+    this.ramps.length=0
+    this.updateRamps()
+    if(this.duel)sharedTraffic(this)
+    for(const c of this.traffic)if(c.s<=this.player.s+5)c.passed=true
+  }
+
   updateRamps(){
     const s=this.player.s
     const behind=s-(this.duel?405:42)
@@ -605,6 +617,7 @@ export class Arcade {
   }
 
   award(move,base){
+    if(this.player.s<=this.replayedTo)return
     this.lastMove=move
     this.combo++
     this.bestCombo=Math.max(this.combo,this.bestCombo)
@@ -615,6 +628,7 @@ export class Arcade {
   }
 
   collect(start){
+    if(start<this.replayedTo)return
     const p=this.player
     const base=3*Math.floor((p.s-212)/415)
     if(base<0)return

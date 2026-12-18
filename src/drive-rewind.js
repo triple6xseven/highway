@@ -1,0 +1,110 @@
+import {angle,wrap} from './city/atlas.js'
+import {freePause} from './online-pause.js'
+
+// The film tape is read-only and also contains traffic. This much smaller
+// branchable history only owns the local car and tyre integrators. World
+// clocks, other seats, consumables, purchases and discoveries never rewind.
+const rate=30,slots=rate*10+1
+const body='s x z altitude azimuth yaw heading slip v vx mx mz steer brake handbrake boost nitro rpm gear roll rollRate pitch pitchRate bank airY airV airPitch grade strut strutRate reverse airborne crestLoad shift flight slipRate recovery flightLength ridge climb wheel rearGrip backTimer kerbLift'.split(' ')
+const wheel='longitudinal lateral yawRate wheelAngle ax ay frontSlip rearSlip frontLongSlip rearLongSlip frontWheel rearWheel transfer turbo torque preLanding landing recovering deflection heaveRate airTime flightGravity flightAngle flightRate bankRate frontFlex rearFlex frontSlide rearSlide support'.split(' ')
+const width=body.length+wheel.length
+const turn=new Set(['yaw','heading','azimuth','slip'])
+const flags=new Set(['airborne','reverse'])
+const road=body.indexOf('ridge')
+const from=(index,back)=>((index-back+slots)%slots)*width
+
+export const allowsRewind=g=>!!(g?.player?.alive&&!g.trial&&!g.lesson&&
+  (!g.pass||g.pass.event==='practice')&&(!g.match||freePause(g.match)&&!g.match.mountain&&!g.match.tandem)&&
+  (g.city||g.updateRamps||g.resetChain))
+
+export class DriveRewind{
+  constructor(){this.clear()}
+  clear(){
+    this.owner=null
+    this.size=this.ticks=this.index=0
+    this.active=false
+    this.seconds=0
+  }
+  record(g){
+    if(this.active)return
+    if(this.owner!==g||this.warp!==(g.warps||0)||this.match!==g.match||this.preset!==g.handling){
+      this.clear()
+      this.owner=g
+      this.warp=g.warps||0
+      this.match=g.match
+      this.preset=g.handling
+      this.eligible=allowsRewind(g)
+    }
+    if(!this.eligible||this.ticks++%4)return
+    const a=this.data??=new Float32Array(slots*width),p=g.player
+    this.index=(this.index+1)%slots
+    let j=this.index*width
+    for(const k of body)a[j++]=p[k]||0
+    if(p.dynamics)for(const k of wheel)a[j++]=p.dynamics[k]||0
+    this.size=Math.min(slots,this.size+1)
+  }
+  begin(g){
+    if(!allowsRewind(g)||g!==this.owner||g.match!==this.match||this.warp!==(g.warps||0)||this.size<2)return false
+    this.active=true
+    this.seconds=0
+    g.daily?.fail(g.time,'Rewind')
+    g.events?.reset(g)
+    g.line?.reset(g.player)
+    g.resetChain?.()
+    if(g.updateRamps){
+      g.replayedTo=Math.max(g.replayedTo||0,g.player.s)
+      g.collectedInSet=g.combo=g.comboTime=0
+      g.multiplier=1
+    }
+    return true
+  }
+  step(g,dt){
+    if(!this.active||this.owner!==g)return
+    this.seconds=Math.min((this.size-1)/rate,this.seconds+dt*(2.15+Math.min(2,this.seconds*.5)))
+    const f=this.seconds*rate,n=Math.min(this.size-1,Math.floor(f))
+    const a=this.data,i=from(this.index,n),j=from(this.index,Math.min(this.size-1,n+1))
+    // A portal is a seam between two coordinate spaces. Do not mix them.
+    const blend=a[i+road]===a[j+road]?f-n:0
+    const p=g.player
+    for(let k=0;k<body.length;k++){
+      const name=body[k]
+      if(!(name in p))continue
+      const u=a[i+k],v=a[j+k],d=v-u
+      if(flags.has(name))p[name]=!!u
+      else if(name==='gear'||name==='ridge')p[name]=u
+      else if(turn.has(name))p[name]=angle(u+angle(d)*blend)
+      else if(g.city&&(name==='x'||name==='z'))p[name]=wrap(u+wrap(d)*blend)
+      else p[name]=u+d*blend
+    }
+    if(p.dynamics){
+      const offset=body.length
+      for(let k=0;k<wheel.length;k++){
+        if(!(wheel[k] in p.dynamics))continue
+        const base=a[i+offset+k]
+        p.dynamics[wheel[k]]=base+(a[j+offset+k]-base)*blend
+      }
+    }
+    p.impact=p.impactSpeed=0
+    p.invulnerable=1
+    g.retrace?.(false)
+  }
+  end(g){
+    if(!this.active||this.owner!==g){this.clear();return}
+    const cut=Math.min(this.size-1,Math.ceil(this.seconds*rate))
+    this.index=(this.index-cut+slots)%slots
+    this.size-=cut
+    this.active=false
+    this.ticks=0
+    // Also cut interpolation on remote screens and in instant replay.
+    this.warp=g.warps=(g.warps||0)+1
+    const p=g.player
+    p.invulnerable=1.1
+    p.roadSound=false
+    if(p.dynamics)p.dynamics.touchSpeed=0
+    g.events?.reset(g)
+    g.line?.reset(p)
+    g.resetChain?.()
+    g.retrace?.(true)
+    if(g.course)g.curvature=g.course.curvature(p.s)
+  }
+}
