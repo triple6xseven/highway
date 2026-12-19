@@ -52,6 +52,23 @@ export function applyContact(race,hit){
   p.pitchRate=clamp((p.pitchRate||0)+hit.dv*.043,-.79,.52)
 }
 
+export function resetRoadCar(g){
+  const p=g.player
+  p.yaw=p.heading=p.slip=p.steer=p.vx=p.pitch=p.roll=p.pitchRate=p.rollRate=0
+  p.slipRate=p.wheel=p.impact=p.nitro=0
+  p.v=!g.handling&&'bestChain' in g?12:0
+  p.reverseSpeed=p.reverseHold=0
+  p.reverse=false
+  p.gear=1
+  p.rpm=925
+  p.x=Math.sign(p.x||1)*(g.updateRamps?1.9:1.55)
+  p.invulnerable=1.5
+  g.warps=(g.warps||0)+1
+  if(p.dynamics)for(const key in p.dynamics)p.dynamics[key]=0
+  g.resetChain?.()
+  if(g.updateRamps){g.combo=g.comboTime=g.collectedInSet=0;g.multiplier=1}
+}
+
 // Only the host resolves contact. Both ends apply one velocity change per
 // sequence number, never a network position correction or an elimination.
 export class RideContact {

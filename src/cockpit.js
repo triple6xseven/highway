@@ -111,16 +111,24 @@ function dial(c, x, rpm) {
   }
   c.shadowColor = '#ffb670'
   c.shadowBlur = 2
+  // Composite one shadow for each ink rather than an extra blur pass
+  // per notch. These are the same four rotated corners as the old ticks.
+  const ticks=[new Path2D(),new Path2D()]
   for (let n = 0; n <= divisions * 5; n++) {
     const a = dialAngle(n / (divisions * 5))
-    const color = rpm && n >= 38 ? scarlet : ivory
-    const major = n % 5 === 0
-    c.save()
-    c.rotate(a)
-    box(c, major ? 38 : 42, -0.8, major ? 7 : 3.5, major ? 2 : 1, color)
-    c.restore()
-    if (major) text(c, n / 5 * (rpm ? 1 : 40), Math.cos(a) * 29.5, Math.sin(a) * 29.5, rpm ? 11 : 9, color)
+    const red = rpm && n >= 38, major = n % 5 === 0
+    const cs=Math.cos(a),sn=Math.sin(a),path=ticks[Number(red)]
+    const x=major?38:42,y=major?1.2:.2,end=major?45:45.5
+    path.moveTo(x*cs+.8*sn,x*sn-.8*cs)
+    path.lineTo(end*cs+.8*sn,end*sn-.8*cs)
+    path.lineTo(end*cs-y*sn,end*sn+y*cs)
+    path.lineTo(x*cs-y*sn,x*sn+y*cs)
+    path.closePath()
+    if (major) text(c, n / 5 * (rpm ? 1 : 40),cs*29.5,sn*29.5,rpm ? 11 : 9,red?scarlet:ivory)
   }
+  c.fillStyle=ivory
+  c.fill(ticks[0])
+  if(rpm){c.fillStyle=scarlet;c.fill(ticks[1])}
   c.shadowBlur = 0
   text(c, rpm ? '× 1000' : 'KM/H', 0, 18, 7, '#c6b7a3')
   arc(c, 0, 0, 47, vertical(c, -47, -6, '#acdfee24', '#ffffff00'))
@@ -294,11 +302,15 @@ function wheel(c) {
     shape(c, grip, radial(c, 0, 0, 127, 200, '#030508', '#25272c', '#121317', '#2d333b', '#18191b'), '#050609', 2)
     c.save()
     c.clip(new Path2D(grip))
+    c.beginPath()
     for (let y = -118; y <= 110; y += 6) {
       for (let x = 132 + y % 12 / 2; x < 198; x += 6) {
-        arc(c, x, y, 1.4, '#030507bf')
+        c.moveTo(x+1.4,y)
+        c.arc(x,y,1.4,0,TAU)
       }
     }
+    c.fillStyle='#030507bf'
+    c.fill()
     c.restore()
     shape(c, 'M153 -84 Q165 -16 148 39 M152 50 L149 61', null, '#090b10', 3)
     shape(c, 'M154 -84 Q166 -16 149 39', null, '#767d8580', 1)
@@ -416,10 +428,12 @@ export function createCockpit(canvas, touch) {
     const w = canvas.width, h = canvas.height
     dash.width = Math.ceil(w + 114 * scale)
     dash.height = Math.ceil(h - cy + scale * 332)
-    const bg = dash.getContext('2d')
+    // Bake the static panels into two small CPU bitmaps. These paths contain
+    // many tiny shadowed strokes, but are only uploaded once per layout.
+    const bg = dash.getContext('2d',{willReadFrequently:true})
     bg.setTransform(scale, 0, 0, scale, dash.width / 2, 300 * scale)
     rim.width = rim.height = Math.ceil(410 * scale)
-    const fg = rim.getContext('2d')
+    const fg = rim.getContext('2d',{willReadFrequently:true})
     fg.setTransform(scale, 0, 0, scale, rim.width / 2, rim.height / 2)
     if (emerald) {
       digital.bake(bg, fg, cx / scale, (h - cy) / scale, scale,columnX,columnY,clean)
@@ -431,10 +445,13 @@ export function createCockpit(canvas, touch) {
     theme = emerald
   }
 
-  function draw(rack, speedKmh, rpm, gear, roll, pitch, emerald = false, player, look) {
-    if (!scale) return
+  function prepare(emerald){
     if(side!==touch?.side||clean!==touch?.clean)layout()
     if (theme !== emerald) bake(emerald)
+  }
+  function draw(rack, speedKmh, rpm, gear, roll, pitch, emerald = false, player, look) {
+    if (!scale) return
+    prepare(emerald)
     c.resetTransform()
     c.clearRect(0, clearFrom, canvas.width, canvas.height - clearFrom)
     // The cockpit is an asymmetric foreground cel. The nearby steering
@@ -463,5 +480,5 @@ export function createCockpit(canvas, touch) {
     if(touch?.id!=null)rimFeedback(c,touch,player)
   }
 
-  return { resize, draw }
+  return { resize, draw, prepare }
 }

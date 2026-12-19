@@ -6,6 +6,23 @@ Quick LAN Highway and city rides use personal handling. Custom rooms and officia
 
 The HUD stores an independent layout for each input mode and orientation. Rotation uses the settled safe area. If one orientation has no saved layout, custom positions carry across wherever there is space. Rotating during editing retains drafts for both orientations until Save or Cancel. Radio defaults to an open side of the glass, with an optional shared position per orientation. Quick chat is available from the speech bubble during a shared city drive. Empty radar strips hide automatically.
 
+## Split screen
+
+On a desktop with a mouse or trackpad and a window at least 760 pixels wide, press **Split screen** beside Lobby. Edit either nickname above the preview. Click a model name to jump straight to a car, or use the arrows beside it. The diamond swatch restores the garage paint. Player names, cameras, vehicle choices and paint overrides are local to the two seats. They leave the online profile and the garage untouched.
+
+| Action | P1 on the left | P2 on the right |
+| --- | --- | --- |
+| Throttle and brake | W and S | Up and Down |
+| Steer | A and D | Left and Right |
+| Handbrake | Space | M |
+| Nitro | Left Shift | Right Shift |
+| Camera and rear view | C and R | Period and Comma |
+| Horn and recovery | H and X | Slash and L |
+
+Esc pauses both cars. Brackets change the shared station. **Controls → Split screen** remaps the two sets independently from normal driving. Assigning an occupied key swaps actions across both players. Some keyboards cannot report certain simultaneous keys. Remap the affected actions or use a gamepad.
+
+**Allow gamepads** enables one or two controllers. Auto fills empty seats in order. With a single controller for P2, choose Keyboard for P1 and Auto for P2. Both sets of keys stay active. Pad numbers refer to the browser’s controller slots. Assigning an occupied pad swaps seats. In the garage, shoulder buttons cycle cars, D-pad Up and Down change paint and Left and Right switch modes. Square and Triangle (X and Y on Xbox) cycle Downhill routes. Start or the bottom face button launches both drivers. While driving, the steering dead zone, driving buttons and vibration follow the shared Gamepad settings. Pause also offers a rematch, garage access and, in the city, a way to regroup.
+
 ## Wheel
 
 In **Wheel**, Slide captures anywhere on the projected rim. A steady grip gives full gas. Lateral displacement turns the rack. Pulling down progressively releases the throttle, crosses a neutral band and then applies the brake. Moving up reverses that sequence. Separate pedals override the signed demand. Rotate retains direct angular steering with inward coasting and a linear hub. Both grips release on pointer loss, blur, camera changes and resizing.

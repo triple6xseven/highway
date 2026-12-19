@@ -1,5 +1,5 @@
 import {PadFeedback} from './pad-feedback.js'
-import {padDefaults,padBindings} from './pad-controls.js'
+import {padDefaults,padBindings,rawLayout,normalizePad} from './pad-controls.js'
 
 let pad=null
 let menuMode=false
@@ -75,16 +75,13 @@ export function installGamepad({driving,connected,action,saved,save,rev,layoutEd
   document.getElementById('padControls').append(feel,panel)
   // Some USB and Bluetooth drivers expose raw axes and buttons. Normalise
   // once at the input boundary and reuse the button objects every frame.
-  const raw={index:-1,axes:[0,0,0,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))}
   const rawSetup=document.createElement('details')
   rawSetup.innerHTML='<summary>Generic controller</summary><p>Choose the physical inputs on an unmapped controller. Axis triggers must rest at −1.</p>'
   panel.append(rawSetup)
   const sources=Array.from({length:32},(_,i)=>'Button '+(i+1)).concat(Array.from({length:12},(_,i)=>'Axis '+(i+1)))
   const inputs=[...names.keys(),32,33,34,35]
-  const rawKeys=inputs.map((v,i)=>{
-    const choice=saved.rawPad?.[i]
-    return Number.isInteger(choice)&&choice>=(i<16?0:32)&&choice<sources.length?choice:v
-  })
+  const rawKeys=rawLayout(saved)
+  const generic=normalizePad(rawKeys)
   const rawFields=inputs.map((_,i)=>{
     const row=document.createElement('label')
     row.textContent=i<16?names[i]:['Steer X','Steer Y','Look X','Look Y'][i-16]
@@ -101,17 +98,6 @@ export function installGamepad({driving,connected,action,saved,save,rev,layoutEd
     inputs.forEach((v,i)=>{rawKeys[i]=v;rawFields[i].value=String(v)})
     saved.rawPad=rawKeys
     store()
-  }
-  function generic(device){
-    raw.index=device.index
-    for(let i=0;i<4;i++)raw.axes[i]=device.axes[rawKeys[16+i]-32]||0
-    for(let i=0;i<16;i++){
-      const n=rawKeys[i],target=raw.buttons[i]
-      const b=device.buttons[n]
-      target.value=n<32?(b?.value??Number(!!b?.pressed)):((device.axes[n-32]??-1)+1)*.5
-      target.pressed=n<32?!!b?.pressed:target.value>.52
-    }
-    return raw
   }
   function layout(device){
     const labels=!device||/dualshock|dualsense|playstation|054c|wireless controller/i.test(device.id||'')?names:

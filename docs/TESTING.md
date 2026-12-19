@@ -2,6 +2,10 @@
 
 Use Node 24, as in the release workflow. Run `npm ci`, then `npm test` for the simulation, input and networking checks. Run `npm run build` and `node tests/release.mjs` to check the packaged game and service worker in Chromium. A browser run on a desktop cannot establish the sustained frame rate or haptic support of an iPhone.
 
+## Local split screen
+
+Run `node --test tests/split.test.js` for dual input ownership, the shared clock, finish ordering, recovery, contact and regrouping. For a browser check, open Split screen with a desktop pointer. Select different cars and hold W and Up at the same time. Release just one, change view with C and verify the other driver keeps accelerating. Esc freezes both. Change cars, start a mountain race and return to the menu. Check `window.highwayReport().split` for the controller slots, physics tick count and each camera, speed and finish. The second viewport must be gone on exit.
+
 ## ReflexCore pace runs
 
 `node scripts/pass-reference.mjs` runs the stock Sport Kaido from each city approach, up the connected pass, around the summit apron and down through the exit. It prints two finish cards per pass. The input driver looks 60 m ahead, adjusts speed for bend curvature and grip, and uses steering, throttle and brake at 120 Hz. The simulation runs faster than real time with its standard time step. There are no direct pose edits, scripted finish times or clock adjustments after leaving the starting spot.

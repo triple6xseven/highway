@@ -31,7 +31,6 @@ export function leaderCar(u,camera){
   const tag=document.createElement('span')
   tag.id='ghostPlate'
   tag.hidden=true
-  document.getElementById('hud').append(tag)
   let car,variant,tape
   const point=new Vector3()
   function park(){
@@ -40,6 +39,7 @@ export function leaderCar(u,camera){
   }
   function draw(scene,live,p,pose,w,h){
     if(!live||Math.abs(live.gap)>142)return
+    if(!tag.isConnected)document.getElementById('hud').append(tag)
     if(!car||variant!==live.variant){
       car?.userData.release()
       variant=live.variant

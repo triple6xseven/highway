@@ -18,6 +18,16 @@ Tap a picture to leave immediately. **Highway** opens the eight-lane road, **Che
 
 **Settings → Help → Ride telemetry** records a temporary performance log. Start recording, drive, then tap **Copy ride log**. It stays off on the next launch. Copying stops it. The summary includes the whole drive, with separate figures for nearby and distant players. In the city it also reports [street geometry memory and uploads](docs/PERFORMANCE.md#street-geometry-storage).
 
+### Split screen on one PC
+
+Select **Split screen** beside Lobby. Each driver can type a name, browse the garage and pick a finish. Start together in **Chertogi Goroda**, race 1,600 m on **Highway**, choose any of eight **Downhill** passes, or chase the highest **Drift** score in 90 seconds. Pause in the city to regroup behind either car.
+
+**P1** drives with WASD, **P2** with the arrow keys. Use **Settings → Controls → Split screen** to reassign keys and choose a controller for either driver. Each player has their own view, instruments and engine sounds. They share one radio. Local races work offline after the game is cached. They stay off the global boards.
+
+[Local controls and controller assignments](docs/INPUT-SYSTEM.md#split-screen)
+
+![Two independent cameras in a local race on Saffron Ridge](docs/split-screen.webp)
+
 ### Mountain records
 
 Open **Downhill**, pick **↓ Downhill** or **↑ Uphill**, then choose one of eight roads. In the city, drive straight up a pass or take its hidden arch to start from the summit. The same two checkered lines mark both ends of a 2.4 km run. Cross one to start the clock and drift score. Turn around beyond the other line to start a fresh run in the opposite direction.

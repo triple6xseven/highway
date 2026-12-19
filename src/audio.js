@@ -48,8 +48,20 @@ export function musicLevel(percent,stream=false){
 // One memoryless soft knee at the speaker bus keeps simultaneous peaks
 // from clipping. Scale before WaveShaper so samples above unity survive.
 // The dry recording tap still excludes live internet radio.
-function speakerBus(ctx){
-  if(!ctx.createWaveShaper)return ctx.destination
+function speakerBus(ctx,seat){
+  let out=ctx.destination
+  if(seat){
+    if(ctx.createStereoPanner){
+      out=ctx.createStereoPanner()
+      out.pan.value=seat*.6
+      out.connect(ctx.destination)
+    }
+    const balance=ctx.createGain()
+    balance.gain.value=.7
+    balance.connect(out)
+    out=balance
+  }
+  if(!ctx.createWaveShaper)return out
   const master=ctx.createGain(),soft=ctx.createWaveShaper()
   master.gain.value=.25
   const curve=new Float32Array(4097)
@@ -59,11 +71,11 @@ function speakerBus(ctx){
   }
   soft.curve=curve
   master.connect(soft)
-  soft.connect(ctx.destination)
+  soft.connect(out)
   return master
 }
 
-function buildGraph(ctx, track) {
+function buildGraph(ctx, track, seat=0) {
   function gain(out, volume = 0) {
     const node = ctx.createGain()
     node.gain.value = volume
@@ -92,7 +104,7 @@ function buildGraph(ctx, track) {
   }
   // The mix loses high frequencies as the car descends. Reuse this filter
   // across dives, including rapid transitions at the water line.
-  const output=speakerBus(ctx)
+  const output=speakerBus(ctx,seat)
   const water = filter(output, 'lowpass', 18000, 0.52)
   const master = gain(water, 0.68)
   // The original mix goes straight to the speakers at its original level.
@@ -136,6 +148,12 @@ function buildGraph(ctx, track) {
   const bodyHit = tone(buses.impacts,'triangle')
   const tink = tone(buses.impacts)
 
+  const driving={thunder:makeThunder(ctx,buffer,buses.wind),output,radio,effects,buses,motor,engineGate,
+    motorSound,engine:motorSound.engine,wind,tyres,swish,bell,crash,crunch,clack,bodyHit,tink,
+    jet,spool,ignite,landing,water,splash}
+  // The main player still owns the station and score. Split views only
+  // synthesize vehicle and environment sounds in one temporary context.
+  if(seat)return driving
   // Spread the sustained voices and echo the plucked melody to the far side.
   function pan(position) {
     if (!ctx.createStereoPanner) return radio
@@ -166,9 +184,8 @@ function buildGraph(ctx, track) {
   const snare = hiss(radio, 'bandpass', 1550, 0.65)
   const hat = hiss(radio, 'highpass', 7600)
   const musicVoices = [...pads, bass, lead, kick, classicKick, snare, hat, shimmer, chime]
-  return { thunder:makeThunder(ctx,buffer,buses.wind), output, radio, effects, buses, motor, engineGate, motorSound, engine:motorSound.engine, wind, tyres, swish, bell, crash, crunch, clack, bodyHit, tink,
-    dry, wet, echo, classicKick, musicVoices,
-    pads, bass, lead, kick, snare, hat, jet, spool, ignite, landing, water, splash, shimmer, chime }
+  return {...driving,dry,wet,echo,classicKick,musicVoices,
+    pads,bass,lead,kick,snare,hat,shimmer,chime}
 }
 
 function playClassic(g, step, t, flow) {
@@ -264,6 +281,25 @@ export class Radio {
   landings = 0
   underwater = false
 
+  static splitEffects(levels,enabled){
+    const voices=[new Radio(),new Radio()]
+    let ctx
+    if(enabled)try{
+      ctx=new (window.AudioContext||window.webkitAudioContext)()
+      for(const [index,v] of voices.entries()){
+        v.set(false,true)
+        v.ctx=ctx
+        v.g=buildGraph(ctx,'classic',index?1:-1)
+        v.setMix(levels)
+      }
+    }catch{
+      ctx?.close().catch(()=>{})
+      ctx=null
+      for(const v of voices)v.g=v.ctx=null
+    }
+    return {voices,resume(){if(ctx?.state==='suspended')ctx.resume().catch(()=>{})},
+      close(){ctx?.close().catch(()=>{});ctx=null}}
+  }
   unlock(stream=false) {
     if (!stream && !this.music && !this.sfx) return
     const Audio = window.AudioContext || window.webkitAudioContext

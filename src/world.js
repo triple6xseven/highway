@@ -204,10 +204,10 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     pending=0
     budget.rest()
   }
-  let filmFormat=0
+  let filmFormat=0,viewport=null
   function resize(){
-    const x=filmFormat?filmFormat>1?1024:576:innerWidth
-    const stage=document.documentElement.classList.contains('installed')?canvas.clientHeight||innerHeight:innerHeight
+    const x=filmFormat?filmFormat>1?1024:576:viewport?.clientWidth||innerWidth
+    const stage=viewport?.clientHeight||(document.documentElement.classList.contains('installed')?canvas.clientHeight||innerHeight:innerHeight)
     const y=filmFormat?filmFormat>1?576:1024:stage
     if(w===x&&h===y)return
     w=Math.max(1,x)
@@ -238,7 +238,8 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   }
   resize()
   window.addEventListener('resize',resize)
-  if(window.ResizeObserver)new ResizeObserver(resize).observe(canvas)
+  const observer=window.ResizeObserver?new ResizeObserver(resize):null
+  observer?.observe(canvas)
   let rear=false,lastWarps=0
   function pose(model,car,s,steering,low=0,high=1){
     const d=car.s-s
@@ -365,7 +366,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     const grade=course?Math.atan(course.grade(s)):arcade?Math.atan((arcadeHeight(s+1)-arcadeHeight(s-1))*.5):0
     const drifting=!menu&&!arcade&&race.bestChain!=null
     const showMeet=arcade&&!race.trial
-    rear=race.cinematic?rearFacing(race):studio?Math.cos(studio.angle)<0:arcade&&!!match&&lookBack
+    rear=race.cinematic?rearFacing(race):studio?Math.cos(studio.angle)<0:(arcade||match?.local)&&!!match&&lookBack
     const bonnet=!menu&&!studio&&!rear&&view==='bonnet'
     const close=view==='close'&&!rear
     const fp=!menu&&!studio&&!rear&&view==='cockpit'
@@ -531,6 +532,11 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       }
       targetX=fitting?(portrait?.5:.704):portrait?.568:aspect<1.38?.679:.67
       horizon=portrait?(garage?clamp(.228-(aspect-.46)*.5,.14,.24):clamp(.466-(aspect-.46)*.15,.42,.466)):.455
+      if(showroom?.split){
+        camera.fov=2*Math.atan(Math.max(4.75,6.45/aspect)/(2*depth))*180/Math.PI
+        targetX=.5
+        horizon=clamp(.377+(1-aspect)*.1,.328,.441)
+      }
       u.sun.value=portrait?.50:.575
       driver.position.set(p.x-(portrait?1.59:1.58),.953,portrait?1.14:.93)
       driver.rotation.y=-angle
@@ -559,20 +565,20 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       camera.fov=2*Math.atan(span*(fp?.571:.493)*zoom)*180/Math.PI
       const heave=comfort*(travel*.39+(shakeRoad?shock*.75:0))
       if(fp||bonnet){
-        const seat=bonnet||rim?.side==='center'?0:rim?.side==='right'?1:-1
+        const seat=bonnet||!rim||rim.side==='center'?0:rim?.side==='right'?1:-1
         camera.position.set(p.x+seat*(emerald==='3d'?.28:.49),(bonnet?.86:1.116)+heave*.43+p.airY+.38*Math.tan(grade),bonnet?-1.61:-.38)
         horizon=.432+p.pitch*.51*comfort-.25*p.airPitch*comfort-.013*p.airY
       }else if(rear){
         const depth=portrait?8.7:7.6
         const lateral=clamp(chaseX+depth*Math.sin(yaw)*.5,-15.1,15.1)
         const height=Math.min(4.4,3.15*span)+air*.94+heave
-        camera.position.set(lateral,height+arcadeHeight(s+depth)-arcadeHeight(s),-depth)
-        horizon=(portrait?.414:.363)-air*.012
+        camera.position.set(lateral,height+(arcade?arcadeHeight(s+depth)-arcadeHeight(s):depth*Math.tan(grade)*.89),-depth)
+        horizon=(portrait?.414:.363)-air*.012-(viewport?.091:0)
       }else{
-        const depth=(close?(portrait?6.1:5.15):portrait?8.97:7.91)+(high?(close?1.65:1.14):0)+comfort*(power*.58+air*.27)
+        const depth=(close?(portrait?6.1:5.15):portrait?8.97:7.91)+(high?(close?1.65:1.14):0)+(viewport&&close?.72:0)+comfort*(power*.58+air*.27)
         const lateral=course?clamp(chaseX-depth*Math.sin(yaw)*.76,-4.18,4.18):drifting?clamp(chaseX-depth*Math.sin(yaw)*.82,-7.12,7.12):arcade?clamp(chaseX-depth*Math.sin(yaw)*.49,-15.1,15.1):chaseX
         camera.position.set(lateral,Math.min(3.84,(arcade?2.79:drifting?2.74:2.35)*span)+(high?.98:0)+heave+air*.94-depth*Math.tan(grade)*.89,depth)
-        horizon=(portrait?.428:.399)-air*.012
+        horizon=(portrait?.428:.399)-air*.012-(viewport?(close?.107:.035):0)
       }
       if(rear)camera.rotation.set(-grade*.88,Math.PI-yaw,-tilt*.38*comfort,'YXZ')
       else camera.rotation.set(grade*(fp?.88:.81),-yaw,tilt*(fp?.51:.43)*comfort,'YXZ')
@@ -689,6 +695,26 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     dirty=true
   }
   return {renderer,draw,warmCity,customize,markers,adapt,setQuality,setRange,weatherEffects:rain.enable,
+    viewport(node){
+      viewport=node
+      if(!viewport)cityView3D?.resetTags()
+      resize()
+    },
+    dispose(){
+      window.removeEventListener('resize',resize)
+      observer?.disconnect()
+      passOwner?.release()
+      for(const car of cars)car?.userData.release?.()
+      for(const slot of slots)for(const car of slot.cache)car?.userData.release?.()
+      cityView3D?.releaseCars()
+      renderer.dispose()
+      renderer.forceContextLoss()
+    },
+    warmCockpit(theme){
+      if(theme==='3d')return
+      classicCabin.resize(w,h,Math.min(devicePixelRatio,1.65),quality)
+      classicCabin.prepare(theme==='emerald')
+    },
     cityCameraShake(active){shakeRoad=active},
     get target(){return budget.capped?30:plan.target},
     get load(){return budget.level},

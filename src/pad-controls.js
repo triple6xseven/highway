@@ -11,3 +11,25 @@ export function axis(value,dead){
   if(!Number.isFinite(value))return 0
   return Math.sign(value)*Math.min(1,Math.max(0,(Math.abs(value)-dead)/(1-dead)))
 }
+
+// Each active controller needs its own scratch state, including in local play.
+export function rawLayout(saved){
+  return Array.from({length:20},(_,i)=>{
+    const choice=saved.rawPad?.[i]
+    return Number.isInteger(choice)&&choice>=(i<16?0:32)&&choice<44?choice:i<16?i:i+16
+  })
+}
+export function normalizePad(rawKeys){
+  const raw={index:-1,axes:[0,0,0,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))}
+  return function generic(device){
+    raw.index=device.index
+    for(let i=0;i<4;i++)raw.axes[i]=device.axes[rawKeys[16+i]-32]||0
+    for(let i=0;i<16;i++){
+      const n=rawKeys[i],target=raw.buttons[i]
+      const b=device.buttons[n]
+      target.value=n<32?(b?.value??Number(!!b?.pressed)):((device.axes[n-32]??-1)+1)*.5
+      target.pressed=n<32?!!b?.pressed:target.value>.52
+    }
+    return raw
+  }
+}

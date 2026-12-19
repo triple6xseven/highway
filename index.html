@@ -37,6 +37,7 @@
   <main id="menu">
     <header>
       <button id="continueRun" hidden disabled><svg><use href="#i-go"/></svg><span><small>Continue</small><b></b></span></button>
+      <button id="splitStart" type="button" class="localOnly" aria-label="Start split screen"><svg viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="1" y="2" width="22" height="16" rx="3"/><path d="M12 2v16M4 13l4-6m8 6 4-6"/></svg><span>Split screen</span></button>
       <button id="partyInvite" aria-label="Lobby, profile and friends"><i class="pilot"></i><span>Lobby<b></b></span><em id="driverInvites" hidden></em></button>
       <button class="round" id="sound" aria-label="Mute sound"><svg><use href="#i-sound"/></svg></button>
       <button class="round" id="settings" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
@@ -250,6 +251,7 @@
             <button type="button" aria-controls="touchControls">Touch</button>
             <button type="button" aria-controls="keyControls">Keyboard</button>
             <button type="button" aria-controls="padControls">Gamepad</button>
+            <button type="button" aria-controls="splitControls" class="localOnly">Split screen</button>
           </div>
           <div id="controlLayout">
             <button id="arrangeTouch">Move driving controls</button>
@@ -275,6 +277,7 @@
             </section>
           </div>
           <div id="keyControls" hidden></div>
+          <div id="splitControls" hidden></div>
           <div id="padControls" class="optionPage" hidden></div>
         </div>
         <div class="optionPage" id="cameraPage" role="tabpanel" aria-labelledby="cameraTab" hidden>

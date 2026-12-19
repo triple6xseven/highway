@@ -91,7 +91,8 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   const hangar=hangarView(scene,u)
   const riders=Array.from({length:3},()=>({rack:new SteeringPose(),cache:[]}))
   const riderStream=u.cityRiders={prepared:0}
-  const tags=[...document.querySelectorAll('#names i')]
+  const defaultTags=[...document.querySelectorAll('#names i')]
+  let tags=defaultTags
   const anchor=new T.Vector3()
   // Use Three's regular attribute upload path without rendering a second car.
   // The proxy shares buffers and never disposes the model's attributes.
@@ -242,6 +243,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   const mount=new DriveCamera()
   let push=0,drive=0,roadRush=0,boom=9,yaw=0,base=0,last=null,warp=-1,previousView=''
   function render(g,hero,view,w,h,quality,dt,flow,reduced,emerald,eco,shake,look,pacer,leader){
+    tags=g.splitTags??defaultTags
     const p=g.player
     const test=p.prototype,air=test>bike
     hangar.begin()
@@ -395,5 +397,9 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   render.finish=ridge.finish
   render.trim=ridge.trim
   render.release=ridge.release
+  render.resetTags=()=>{tags=defaultTags;last=null}
+  render.releaseCars=()=>{
+    for(const rider of riders)for(const car of rider.cache)car?.userData.release?.()
+  }
   return render
 }

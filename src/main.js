@@ -1,4 +1,7 @@
+import {driftGauge} from './drift-gauge.js'
+import {resetRoadCar} from './ride-contact.js'
 import {installKeyboard} from './keyboard.js'
+import {installSplitControls} from './split-input.js'
 import {driverFinish} from './plate.js'
 import {wheelGuide} from './analog.js'
 import {transportStats} from './party.js'
@@ -185,6 +188,8 @@ const arcade=()=>race instanceof Arcade
 let assisted=false,nextCheckpoint=0,dirtyFrame=true
 const roster=installRoster(el('hud'),saved,save)
 const keys=installKeyboard(saved,save)
+const splitKeys=coarse&&!matchMedia('(any-pointer:fine)').matches?null:installSplitControls(saved,save)
+let split=null
 const input=createInput(()=>playing()&&!cityMap.visible&&!standings.visible&&!lobbyProfile.visible,notify,on=>{motion=saved.useMotion=on;save();sync()},()=>race.player,control,()=>drift()||!!race.city,arcade,()=>race.handling||'classic',saved,wheel,keys)
 installLookPanel(saved,save)
 installAnalog(saved,save)
@@ -423,23 +428,8 @@ const spd=el('speed').querySelector('b')
 const streak=el('flow').querySelector('b')
 const fps=el('fps')
 const pcHud=desktop(el('hud'))
-const gauge=el('angleMeter'),needle=gauge.querySelector('em')
-let priorAngle
-function showDriftGauge(g,slide){
-  // The slip indicator is instrumentation. Lines and gates score only
-  // selected drifts and can be disabled or absent on the mountain.
-  const enabled=!!g.lesson||(!saved.hideCityDrift&&(slide||g.city||g.course))
-  const hidden=!enabled||!!(g.lookBack||g.player.prototype)
-  setHudHidden(gauge,hidden)
-  if(hidden)return
-  const slip=g.player.slip||0
-  text(gauge.firstElementChild,Math.round(Math.abs(slip)*180/Math.PI)+'°')
-  const x=Math.round(Math.max(-48,Math.min(48,64*slip))*4)*.25
-  if(x!==priorAngle){
-    needle.style.left=(50+x)+'%'
-    priorAngle=x
-  }
-}
+const gauge=el('angleMeter')
+const showDriftGauge=driftGauge(gauge,saved)
 const driftToggle=document.createElement('button')
 driftToggle.id='cityDriftToggle'
 function driftVisibility(){
@@ -477,20 +467,7 @@ function allowedRecovery(g){
   return (allowsRewind(g)||g.course&&passEnabled(g))&&!rewind.active&&!g.player.airborne
 }
 function resetOnRoad(g){
-  const p=g.player
-  p.yaw=p.heading=p.slip=p.steer=p.vx=p.pitch=p.roll=p.pitchRate=p.rollRate=0
-  p.slipRate=p.wheel=p.impact=p.nitro=0
-  p.v=g.handling?0:drift()?12:0
-  p.reverseSpeed=p.reverseHold=0
-  p.reverse=false
-  p.gear=1
-  p.rpm=925
-  p.x=Math.sign(p.x||1)*(g.updateRamps?1.9:1.55)
-  p.invulnerable=1.5
-  g.warps=(g.warps||0)+1
-  if(p.dynamics)for(const key in p.dynamics)p.dynamics[key]=0
-  g.resetChain?.()
-  if(g.updateRamps){g.combo=g.comboTime=g.collectedInSet=0;g.multiplier=1}
+  resetRoadCar(g)
   input.clear()
   showAssist(false)
 }
@@ -806,6 +783,7 @@ function sync(){
   if(playing()||!touchLayout.editing)touchLayout.apply()
 }
 function screenChange(next){
+  if(split&&next!=='menu')split.stop()
   touchLayout.cancel()
   phoneFeel?.stop()
   clearHorn()
@@ -1885,6 +1863,11 @@ function animate(now){
   recordRide(now)
   if(lost||document.hidden)return
   if(!playing()&&recordRide.active)recordRide.idle()
+  if(split){
+    if(radio.menuMusic&&radio.ctx?.state==='running')radio.sequence(radio.ctx.currentTime)
+    split.frame(now)
+    return
+  }
   pollGamepad(now)
   if(radio.audition){
     if(now>=listenUntil||el('soundPage').hidden||!radio.music)radio.listen(false)
@@ -1957,6 +1940,32 @@ function animate(now){
   }
 }
 
+click('splitStart',async()=>{
+  if(split||!world||!splitKeys||lost||phase!=='menu')return
+  const button=el('splitStart')
+  button.disabled=true
+  radio.unlock()
+  try{
+    const {openSplit}=await import('./split-screen.js')
+    if(lost||phase!=='menu')return
+    room.standDown()
+    presence.update('split',room.paired)
+    input.clear()
+    split=openSplit({world,saved,device,keys:splitKeys,save,station:delta=>streams.step(delta),
+      exit(message){
+        split=null
+        presence.update(phase,room.paired)
+        workshop.refresh()
+        input.clear()
+        last=0
+        dirtyFrame=true
+        if(message)notify(message,4500)
+      }})
+  }catch(error){
+    console.warn('Split screen startup',error)
+    notify('Could not start split screen. Try reloading the game.',4000)
+  }finally{button.disabled=false}
+})
 async function start(){
   offerSave()
   sync()
@@ -1967,6 +1976,7 @@ async function start(){
   el('canvas').addEventListener('webglcontextlost',event=>{
     event.preventDefault()
     lost=true
+    split?.stop()
     stats.gpu.reset()
     if(replay.active)replay.close()
     room.standDown()
@@ -1982,7 +1992,7 @@ async function start(){
   world.draw(race,true,saved.view,0,0,saved.smooth,saved.abyss)
   world.renderer.setAnimationLoop(animate)
   const warm=()=>{
-    if(lost||document.hidden||phase!=='menu'&&phase!=='room'||saved.graphics.saver||world.warmCity(3,saved.cityPark))return
+    if(split||lost||document.hidden||phase!=='menu'&&phase!=='room'||saved.graphics.saver||world.warmCity(3,saved.cityPark))return
     if(window.requestIdleCallback)requestIdleCallback(warm,{timeout:100})
     else requestAnimationFrame(warm)
   }
@@ -1992,7 +2002,7 @@ async function start(){
   el('tougeEvents').disabled=el('city').disabled=el('downhill').disabled=el('explore').disabled=el('arcade').disabled=el('continueRun').disabled=false
   el('start').disabled=false
   // Read-only counters for smoke tests and on-device diagnostics.
-  window.highwayReport=()=>({...world.report(),...stats.report(),phase,view:saved.view,motion,lost,
+  window.highwayReport=()=>({...world.report(),...stats.report(),phase:split?'split':phase,split:split?.report(),view:saved.view,motion,lost,
     activeTraffic:race.traffic?.length||0,
     replay:replay.report(),quickMode:saved.quickMode,networkPath:room.path,ping:room.ping,pingTarget:room.pingTarget,customGroup:!!(saved.quickMode==='global'?saved.globalGroup:saved.lanGroup),lanFallback:!!race.lanFallback,
     weather:race.weather?{...race.weather,fx:saved.rainFX}:{mode:'clear',grip:1,fx:saved.rainFX},
