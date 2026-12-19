@@ -69,16 +69,37 @@ export async function importBoards(storage,namespace,{kind,suffix}){
   })
 }
 
+// The first handling-only read imports the five historical forecast
+// buckets for this class. Later writes from either client version advance
+// the shared class index atomically with the world table and its film IDs.
+async function handlingTable(tx,kind,division,key){
+  const current=await tx.get(key)
+  if(current)return current
+  const previous=await tx.get(forecasts.map(weather=>slot(weather,division)))
+  let table=empty(kind)
+  for(const weather of forecasts){
+    const rows=previous.get(slot(weather,division))
+    if(rows)table=overall(kind,table,rows,weather,division)
+  }
+  await tx.put(key,table)
+  return table
+}
+
 export async function records(storage,request,kind,board){
   const url=new URL(request.url)
   const key=board?slot(board.weather,board.physics):'rows'
   const division=board?.physics??url.pathname.split('/')[4]
   const combined=board&&url.searchParams.get('scope')==='all'
+  const unified=combined&&url.searchParams.get('group')==='handling'
+  const classKey='handling/'+division
   if(board&&url.searchParams.has('ghost'))return recording(storage,request,board,url.searchParams,headers)
   if(request.method==='GET'){
     if(!combined)return reply({rows:await storage.get(key)??empty(kind)})
-    const data=await storage.get([key,'overall','filmIndex'])
-    return reply({rows:data.get(key)??empty(kind),overall:data.get('overall'),ghosts:data.get('filmIndex')?.ids??{}})
+    const source=unified?classKey:key
+    const data=await storage.get([source,'overall','filmIndex'])
+    const rows=data.get(source)??(unified?
+      await storage.transaction(tx=>handlingTable(tx,kind,division,classKey)):empty(kind))
+    return reply({rows,overall:data.get('overall'),ghosts:data.get('filmIndex')?.ids??{}})
   }
   async function save(change,card){
     const body=await storage.transaction(async tx=>{
@@ -87,13 +108,19 @@ export async function records(storage,request,kind,board){
       const changed=rows!==current
       if(changed)await tx.put(key,rows)
       if(!board||!combined&&!changed)return {rows}
+      let grouped
+      if(changed||unified){
+        const prior=await handlingTable(tx,kind,division,classKey)
+        grouped=changed?overall(kind,prior,rows,board.weather,division):prior
+        if(grouped!==prior)await tx.put(classKey,grouped)
+      }
       const all=await tx.get('overall')
       const next=changed?overall(kind,all,rows,board.weather,division):all
       if(next!==all)await tx.put('overall',next)
       const offered=combined&&url.searchParams.get('capture')==='1'&&card?
         {...card,weather:board.weather,division}:null
       const films=await updateFilms(tx,board,all,next,offered)
-      return combined?{rows,overall:next,...films}:{rows}
+      return combined?{rows:unified?grouped:rows,overall:next,...films}:{rows}
     })
     return reply(body)
   }

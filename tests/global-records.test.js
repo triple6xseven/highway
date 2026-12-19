@@ -115,6 +115,20 @@ test('Global includes all conditions, keeps class records and imports each cours
   assert.equal(overall.time[1].car,'Riot')
   assert.equal(overall.drift[0].car,'Kaido')
   assert.deepEqual(data.get('cycle/standard').time,[run])
+  const view=async weather=>{
+    const url=new URL(base+'descent1/'+weather+'/adrenaline/3?scope=all&group=handling')
+    return (await (await records(db,new Request(url),board.kind,boardKey(url))).json()).rows
+  }
+  assert.deepEqual((await view('rain')).time.map(row=>row.name),['Kai','LEE'])
+  const wet=new URL(base+'descent1/rain/adrenaline/3?scope=all')
+  await records(db,new Request(wet,{method:'POST',
+    body:JSON.stringify({name:'Lee',time:90400,drift:655,handling:'adrenaline',car:'Kaido'})}),board.kind,boardKey(wet))
+  for(const weather of ['clear','rain','cycle','mist','mix']){
+    const table=await view(weather)
+    assert.deepEqual(table.time.map(row=>row.time),[83100,88300])
+    assert.deepEqual(table.drift.map(row=>row.drift),[655,33])
+    assert.equal(table.drift[0].car,'Kaido')
+  }
 })
 
 test('Each lap has its own drift and clock, with no second payment on reversing or rewinding',()=>{
