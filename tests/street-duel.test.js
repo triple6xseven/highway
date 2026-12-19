@@ -16,6 +16,8 @@ function setup(){
 }
 test('only the nearest live driver receives a horn invite and both cars need to opt in',()=>{
   const {g,m,battle,packets}=setup()
+  const awards=[]
+  g.onStreetResult=won=>awards.push(won)
   battle.honk(g,40)
   assert.equal(battle.current.b,2)
   assert.deepEqual(packets.map(p=>p[0]),[2])
@@ -37,6 +39,12 @@ test('only the nearest live driver receives a horn invite and both cars need to 
   }
   assert.equal(battle.current.phase,'won')
   assert.equal(battle.current.winner,0)
+  assert.deepEqual(awards,[true])
+  const guest=new StreetDuel({...m,seat:2,host:false})
+  const result=battle.current
+  guest.receive(g,result,{remoteSeat:0},8700)
+  guest.receive(g,{...result,rev:result.rev+1},{remoteSeat:0},8800)
+  assert.deepEqual(awards,[true,false])
   assert.ok(Math.abs(battle.current.elapsed-(480-11)/60)<.01)
 })
 test('warps, paused drivers and stale guest or host packets cannot win a duel',()=>{

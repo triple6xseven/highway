@@ -1,13 +1,48 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {City} from '../src/city/drive.js'
+import {lightCue} from '../src/city/light-cue.js'
+import {cityCareer,followCareer} from '../src/city/career.js'
 import {LightHeat,fieldSize} from '../src/city/light-heat.js'
 import {describe,readHeat} from '../src/city/light-wire.js'
 import {street,elevation} from '../src/city/atlas.js'
 import {insideSolid} from '../src/city/blocks.js'
 import {allowsRewind} from '../src/drive-rewind.js'
 
+test('career credits one finish per grid, including a duel decided on the last tick',()=>{
+  const game={arena:{}},saved={}
+  followCareer(game,saved,()=>{})
+  const tick=game.arena.onProgress
+  tick(1,{wins:0,place:0},false)
+  tick(1,{wins:1,place:0},false)
+  for(let i=0;i<4;i++)tick(1,{wins:2,place:1,out:''},false)
+  tick(2,{wins:0,place:1,out:'storm'},false)
+  tick(3,{wins:0,place:1,out:''},true)
+  game.onStreetResult(true)
+  game.onStreetResult(false)
+  assert.deepEqual(cityCareer(JSON.parse(JSON.stringify(saved))),{starts:2,won:1,knockouts:2,street:2,streetWon:1,storms:1})
+})
+
 const seeded=s=>()=>((s=Math.imul(s,1664525)+1013904223)>>>0)/4294967296
+
+test('The race call distinguishes the initiator from an incoming horn, then shows the split',()=>{
+  for(const incoming of [false,true]){
+    const g=new City(1,1,'sport'),a=g.arena
+    a.random=seeded(10)
+    a.enter(g)
+    for(let i=0;i<8;i++)g.step(1/120,{})
+    const cue=()=>lightCue(g,a.navigation(g.player))
+    assert.equal(cue().kind,'challenge')
+    assert.ok(a.field.challenge(incoming?4:0))
+    const opening=cue()
+    assert.equal(opening.incoming,incoming)
+    assert.equal(opening.opponent,4)
+    assert.match(opening.stage,incoming?/Incoming duel/:/Duel started/)
+    assert.match(opening.title,/Juno/)
+    for(let i=0;i<120*4.2;i++)g.step(1/120,{})
+    assert.match(cue().info,/ahead|behind|Side by side/)
+  }
+})
 
 test('Last Light takes actual city steering and throttle, suppresses warps and ends the round',()=>{
   const g=new City(1,1,'sport'),a=g.arena

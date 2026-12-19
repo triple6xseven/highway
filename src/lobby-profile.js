@@ -1,4 +1,5 @@
 import {driverLocation,driverReady,regroup} from './city/crew.js'
+import {cityCareer} from './city/career.js'
 import {exploration} from './city/exploration.js'
 import {RelicHunt,relics} from './city/relics.js'
 import {models} from './garage.js'
@@ -29,6 +30,10 @@ const markup=`
           <div><input id="profileNick" aria-label="Nickname" autocomplete="off" spellcheck="false" maxlength="14"><b id="profileCar"></b></div>
         </div>
         <div id="driverRating"></div>
+      </section>
+      <section id="cityWins" aria-label="City wins on this device">
+        <div><b>Last Light</b><strong></strong><small></small></div>
+        <div><b>Duels</b><strong></strong><small></small></div>
       </section>
       <section id="explorer" aria-label="City discoveries">
         <span>Reflex R<b></b></span><span>Places<b></b></span><span>Passes<b></b></span>
@@ -230,6 +235,13 @@ export function installLobby({room,friends,enter,phase,saved,game,park,openMap,o
       nick.readOnly=!!ride
       nick.value=room.profile.self.nick
       if(!get('ridePanel').hidden)get('rideClose').click()
+      const stats=cityCareer(saved)
+      const [rounds,duels]=get('cityWins').children
+      const wins=n=>n+(n===1?' win':' wins')
+      rounds.querySelector('strong').textContent=wins(stats.won)
+      rounds.lastElementChild.textContent=stats.starts+(stats.starts===1?' round':' rounds')+' · '+stats.storms+(stats.storms===1?' storm cleared':' storms cleared')
+      duels.querySelector('strong').textContent=wins(stats.knockouts+stats.streetWon)
+      duels.lastElementChild.textContent=stats.knockouts+' knockout · '+stats.streetWon+' street'
       const hunt=game()?.hunt??new RelicHunt()
       const counts=[[hunt.found.size,relics.length],[exploration.places.size,exploration.total],[exploration.passes.size,exploration.routes]]
       counts.forEach(([n,max],i)=>{

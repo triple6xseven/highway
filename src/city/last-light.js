@@ -17,6 +17,7 @@ export class LastLight {
   seat=0
   mask=0
   serial=0
+  round=0
   echoTime=0
   grid=0
   rank=0
@@ -58,6 +59,7 @@ export class LastLight {
   park(g){
     if(this.entered)return
     this.entered=true
+    this.round++
     this.asked=false
     this.hold=true
     this.refills=0
@@ -103,7 +105,7 @@ export class LastLight {
     this.grid=m?9:0
     this.mask=0
     this.previous=g.time
-    this.time=this.spent=this.echoTime=0
+    this.time=this.spent=this.echoTime=this.miss=0
     this.echoes.length=0
     this.heat=null
     this.result=null
@@ -142,6 +144,7 @@ export class LastLight {
   refresh(g){
     const p=this.mine
     if(!p||!this.entered)return
+    this.onProgress?.(this.round,p,this.heat.solo)
     if(p.place){
       if(!this.result){
         this.rank=0

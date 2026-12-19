@@ -156,7 +156,7 @@ function arenaMeshes(scene,u,Geometry){
   }
   const colors=[0xff4b9d,0x6eedff,0xffff6d,0xff784d,0x985aff,0x90ffaa].map(n=>new T.Color(n))
   const pose=new T.Object3D(),ball=new T.Sphere()
-  function paint(g,camera,frustum,reduced){
+  function paint(g,camera,frustum,reduced,names){
     const a=g.arena,h=a.field,p=g.player
     for(const batch of batches)batch.count=0
     const radius=h.ring.radius,r=h.ring
@@ -204,9 +204,11 @@ function arenaMeshes(scene,u,Geometry){
       pose.position.y+=.036
       pose.updateMatrix()
       shadows.setMatrixAt(shadows.count++,pose.matrix)
-      pose.rotation.set(0,Math.atan2(camera.position.x-x,camera.position.z-z),0)
-      pose.updateMatrix()
-      flags.setMatrixAt(flags.count++,pose.matrix)
+      if(!names.mark(c.id,x,pose.position.y+1.58,z,Math.sqrt(dx*dx+dz*dz))){
+        pose.rotation.set(0,Math.atan2(camera.position.x-x,camera.position.z-z),0)
+        pose.updateMatrix()
+        flags.setMatrixAt(flags.count++,pose.matrix)
+      }
     }
     marks.finish()
     for(const point of h.cells){
@@ -227,14 +229,14 @@ function arenaMeshes(scene,u,Geometry){
 }
 export function lastLightView(scene,u,Geometry){
   let view
-  return (g,camera,frustum,reduced)=>{
+  return (g,camera,frustum,reduced,names)=>{
     if(!g.arena?.field||g.player.ridge||g.arena.result){
       if(view)view.root.visible=false
       return 0
     }
     view??=arenaMeshes(scene,u,Geometry)
     view.root.visible=true
-    view.paint(g,camera,frustum,reduced)
+    view.paint(g,camera,frustum,reduced,names)
     return g.arena.field.alive
   }
 }

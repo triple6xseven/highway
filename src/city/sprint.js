@@ -55,6 +55,7 @@ export class StreetDuel {
   current=null
   last=0
   serial=0
+  recorded=0
   revision=0
   sequence=0
   toneAt=-1e8
@@ -117,6 +118,7 @@ export class StreetDuel {
     this.last=m.rev
     const {a,b,key,phase,x,z,until,winner,elapsed}=m
     this.current={a,b,key,phase,x,z,until,winner,elapsed}
+    this.record(g,this.current)
   }
   signal(g,n,key,now){
     const m=this.m,d=n?lookup(m,n):null
@@ -177,12 +179,18 @@ export class StreetDuel {
     }
     r.repeat=now+1350
   }
+  record(g,row){
+    if(row.phase!=='won'||row.key<=this.recorded||!participants(row,this.m.seat))return
+    this.recorded=row.key
+    g.onStreetResult?.(row.winner===this.m.seat)
+  }
   finish(g,r,now,winner,elapsed){
     r.phase=winner===undefined?'void':'won'
     r.until=clock(g)+3.6
     r.winner=winner
     r.elapsed=elapsed
     r.tracks=null
+    this.record(g,r)
     this.publish(r,now)
   }
   tick(g,now){

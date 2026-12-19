@@ -1,25 +1,23 @@
 import './light.css'
 import {angle,wrap,distance,half} from './atlas.js'
-import {maxCharge} from './light-heat.js'
+import {lightCue} from './light-cue.js'
+import {captain,challengeRange} from './light-heat.js'
 
 const get=id=>document.getElementById(id)
 const text=(el,t)=>{if(el.textContent!==t)el.textContent=t}
-const gap=(p,o)=>distance(p.x,p.z,o.x,o.z)
-const short=n=>Math.ceil(n)+' m'
-const time=n=>Math.ceil(Math.max(0,n))+' s'
-const out={duel:'Lost the sprint',storm:'Storm discharge',left:'Left the course',finish:'Final sprint',timeout:'Out of time'}
 const colors=['#beff70','#ff6dac','#71faf8','#ffe8a6']
 export const gamesDock=`<button id="lightOpen" type="button"><b>Last Light</b><small>Knockout</small></button><button type="button" id="cityLightMode" aria-label="Last Light bots" aria-pressed="true">Bots<i>On</i></button>`
 const overlay=`
+  <div id="lightNames" aria-hidden="true" hidden></div>
   <div id="lightBar" hidden>
-    <div><b></b><small></small></div>
+    <div id="lightField"><b></b><small></small><div hidden></div></div>
     <i>↑</i>
-    <div><strong></strong><span></span></div>
+    <div id="lightTask"><small></small><strong></strong><span></span></div>
     <button id="lightJoin" hidden>Join</button>
     <em></em>
   </div>
   <button id="lightMinimap" type="button" aria-label="Last Light map" hidden>
-    <canvas width="222" height="222"></canvas>
+    <canvas width="222" height="222"></canvas><span></span>
   </button>`
 
 // One small, heading-up scope. On the full map use the same markers at
@@ -66,7 +64,10 @@ function chart(canvas,g,detail){
     ctx.stroke();ctx.fill()
   }
   for(const d of h.cells)dot(d,0,6.6,true)
-  for(const c of h.cars)if(c!==a.mine&&!c.place)dot(c,c.pair&&c.pair===a.mine?.pair?3:1,c.pair===a.mine?.pair?6:5)
+  for(const c of h.cars)if(c!==a.mine&&!c.place){
+    const target=c.pair&&c.pair===a.mine?.pair
+    dot(c,target?3:1,target?6:5)
+  }
   if(a.goal)dot(a.goal,3,10,true)
   if(!detail){
     ctx.rotate(p.azimuth)
@@ -87,7 +88,7 @@ export function lightHud({panel,game,radio,notify,close,open,saved,save}){
   function options(){
     const bots=saved.lightBots!==false
     display(menu,bots);display(toggle,bots)
-    text(get('lightSolo').querySelector('small'),bots?'Knockout · 10 drivers':'Storm run · 3 charges')
+    text(get('lightSolo').querySelector('small'),bots?'Last driver standing wins':'Storm Run · Collect 3 cells')
   }
   menu.onclick=toggle.onclick=()=>{
     saved.lightBots=saved.lightBots===false
@@ -103,17 +104,49 @@ export function lightHud({panel,game,radio,notify,close,open,saved,save}){
   get('districtGrid').append(map)
   const [field,arrow,goal,,meter]=bar.children
   get('mapAside').insertAdjacentHTML('afterbegin',`
-    <div id="lightInfo"><h3>Last Light</h3><small></small>
-      <span>◆ Charge</span><span>● Rival</span><span>◆ Finish</span>
-      <p>Honk within 48 m to duel. The first through the chequered gate stays in.</p>
-      <p>Grab green cells for more torque and nitro. Stay inside the moving ring until the final sprint.</p>
+    <div id="lightInfo">
+      <div id="lightHeader"><h3>Last Light</h3><small></small>
+        <div id="lightKey"><span>◆ Charge</span><span>● Rival</span><span>◆ Finish</span></div>
+      </div>
+      <p id="lightRules"></p>
+      <ol id="lightList" aria-label="Round standings"></ol>
       <button id="lightBack" class="primary">Keep driving</button>
     </div>`)
-  const route=get('lightInfo').children[1]
+  const route=get('lightHeader').children[1]
+  const legend=get('lightKey'),aside=get('mapAside'),body=get('mapBody')
+  const list=get('lightList'),rules=get('lightRules')
+  let roster='',listed,listedRevision
+  function standings(g,h,c){
+    const a=g.arena
+    text(route,h.solo?'Storm Run · '+c.pickups+' / 3 cells':h.alive+' / '+h.cars.length+' left · '+c.wins+(c.wins===1?' duel won':' duels won'))
+    text(rules,h.finish?h.solo?'Drive through the gold gate before time runs out.':'Final sprint. First through the gold gate wins.':
+      h.solo?'Grab three green cells in 90 seconds, then reach the gate. Stay inside the ring.':
+      c.pair?'Beat '+a.name(g,c.pair.a===c?c.pair.b.id:c.pair.a.id)+' to the gold gate. The loser is out.':
+      'Last driver standing wins. Honk within '+challengeRange+' m to race. Grab green cells for power and stay in the ring.')
+    list.hidden=h.solo
+    if(h.solo)return
+    if(h===listed&&listedRevision===h.revision)return
+    listed=h
+    listedRevision=h.revision
+    const rows=h.cars.slice().sort((x,y)=>(x.place||0)-(y.place||0)||Number(y===c)-Number(x===c)||
+      Number(!!y.pair&&y.pair===c.pair)-Number(!!x.pair&&x.pair===c.pair)||y.wins-x.wins||x.id-y.id)
+    const key=rows.map(d=>[d.id,d.place,d.rank,d.wins,d.pair?.target?.id,a.name(g,d.id)].join('/')).join('|')
+    if(key===roster)return
+    roster=key
+    list.replaceChildren(...rows.map(d=>{
+      const li=document.createElement('li')
+      li.dataset.state=d.place?'out':d===c?'self':d.pair&&d.pair===c.pair?'vs':captain(d.id)?'human':'bot'
+      const name=document.createElement('b'),status=document.createElement('span')
+      name.textContent=(captain(d.id)?'':'AI · ')+a.name(g,d.id)
+      status.textContent=d.place?'#'+d.place:d.pair?'Duel':'Lv '+d.rank
+      li.append(name,status)
+      return li
+    }))
+  }
   get('lightBack').onclick=close
   const daily=get('dailyRide')
   const mapGuide=get('markSpot'),travel=get('travelSpot')
-  let key='',lastRank=0,mode=''
+  let key='',lastRank=0,mode='',lost=0,until=0,eliminated=''
   const start=()=>{
     const g=game(),a=g?.arena
     if(!a)return
@@ -128,6 +161,9 @@ export function lightHud({panel,game,radio,notify,close,open,saved,save}){
   join.onclick=sheet.onclick=start
   scope.onclick=open
   function clear(){
+    roster=''
+    listed=null
+    lost=0
     scope.hidden=bar.hidden=map.hidden=true
     hud.classList.remove('inLight')
     panel.classList.remove('heatMap')
@@ -141,88 +177,87 @@ export function lightHud({panel,game,radio,notify,close,open,saved,save}){
     if(panel.open&&refresh){
       const inPlay=a.active
       const bots=a.phase?a.bots:saved.lightBots!==false
-      map.hidden=!h||!!a.result||get('mapAside').hidden
-      panel.classList.toggle('heatMap',inPlay&&!get('mapAside').hidden)
+      const showStandings=inPlay&&!aside.hidden&&!body.hidden&&!panel.classList.contains('pinMode')
+      map.hidden=!h||!!a.result||!showStandings
+      panel.classList.toggle('heatMap',showStandings)
+      legend.hidden=map.hidden
       if(!map.hidden){
         chart(map,g,true)
-        route.parentElement.children[3].hidden=h.solo
-        text(route,h.solo?'Storm run · '+c.pickups+' / 3 charges':'Level '+c.rank+' / 5 · '+h.alive+' drivers · '+c.wins+' duels won')
-        text(route.parentElement.querySelector('p'),h.solo?'Pick up three charges within 90 seconds to unlock the finishing gate.':'Honk within 48 m to duel. The first through the chequered gate stays in.')
-      }else if(inPlay)text(route,a.result?'Finished':'Forming the grid')
+        legend.children[1].hidden=h.solo
+        standings(g,h,c)
+      }else if(showStandings){
+        list.hidden=true
+        text(route,a.result?'Finished':'Forming the grid')
+        text(rules,a.result?'Return to the city to enter another round.':'Last driver standing wins. Watch for the opening signal.')
+      }
       display(toggle,bots)
       toggle.disabled=!!a.phase
       daily.disabled=!g.events?.enabled||inPlay||!!p.prototype
       travel.disabled=mapGuide.disabled=inPlay
       sheet.disabled=!!p.ridge||!!p.prototype||!inPlay&&!a.offered&&!!a.phase
       text(sheet.firstElementChild,inPlay?a.result?'Return to free drive':'Retire from round':a.offered?'Join':'Last Light')
-      text(sheet.lastElementChild,inPlay?'Last Light':a.phase&&!a.offered?'In progress':bots?'Knockout':g.match?'Drivers only':'Storm run')
+      text(sheet.lastElementChild,inPlay?'Last Light':a.phase&&!a.offered?'In progress':bots?'Last driver wins':g.match?'Drivers only':'Storm Run')
     }
     if(!show){
       if(mode)clear()
       return false
     }
     const nav=a.navigation(p)
-    if(nav){
+    const showDirection=nav&&!a.result
+    if(showDirection){
       const dest=Math.atan2(wrap(nav.x-p.x),-wrap(nav.z-p.z))
       arrow.style.transform='rotate('+angle(dest-p.azimuth)+'rad)'
     }
-    if(!refresh&&mode&&!!a.result===(mode==='victory'||mode==='out')&&
-       !!a.goal===(mode==='sprint'||mode==='final')&&!!h===!scope.hidden)return true
-    let label='',info='',kind='grid',charge=1
-    if(h&&c&&!a.result){
-      const opponent=c.pair&&(c.pair.a===c?c.pair.b:c.pair.a)
-      const outside=gap(p,h.ring)-h.ring.radius
-      const near=a.nearby()
-      charge=c.charge/maxCharge
-      if(a.goal){
-        kind=h.finish?'final':'sprint'
-        label=(h.finish?'Final':'Finish')+' · '+short(gap(p,a.goal))
-        info=(opponent?'vs '+a.name(g,opponent.id):'First across')+' · '+time(a.remaining)
-      }else if(near){
-        kind='challenge'
-        label='Honk to duel'
-        info=a.name(g,near.id)+' · '+short(gap(p,near))
-      }else{
-        kind='charge'
-        label=nav===h.ring?'Safe zone':'Charge · '+short(gap(p,nav))
-        info=h.solo?'Storm run · '+time(90-a.time):a.time<(a.miss||0)?'Close to 48 m to duel':'Safe by '+short(-outside)
-      }
-      if(!h.finish&&outside>0){
-        kind='danger'
-        label='Return · '+short(outside)
-        info='Storm · '+time(c.charge/(1+Math.min(.72,outside/320)))+' left'
-      }
-      if(!panel.open&&!g.lookBack)chart(scope.firstElementChild,g,false)
-    }else if(a.result){
-      const r=a.result
-      const win=r.place===1&&!r.out
-      kind=win?'victory':'out'
-      label=win?h?.solo?'Storm cleared':'Last Light · Won':out[r.out]||'Eliminated'
-      info=(h?.solo?c.pickups+' charges':r.wins+' duels won')+' · '+r.time.toFixed(1)+' s'
-    }else{
-      label=a.offered?'Last Light':'Grid locked'
-      info=a.offered?(a.bots?'City knockout':'Drivers only')+' · '+time(a.grid):
-        a.bots?'Honk to duel · Stay inside':'Drivers only · Waiting'
-    }
+    const hideScope=!h||!!g.lookBack||!!a.result
+    if(!refresh&&mode&&!!a.result===(mode==='victory'||mode==='out')&&bar.hidden===!!g.lookBack&&scope.hidden===hideScope)return true
+    const cue=lightCue(g,nav)
+    const {kind,charge=1}=cue
+    if(h&&c&&!a.result&&!panel.open&&!g.lookBack)chart(scope.firstElementChild,g,false)
     bar.hidden=!!g.lookBack
-    scope.hidden=!h||!!g.lookBack||!!a.result
+    scope.hidden=hideScope
     join.hidden=!a.offered
-    arrow.hidden=!nav||!!a.result
+    arrow.hidden=!nav||!!a.result||kind==='challenge'
     mode=kind
-    const stamp=kind+'-'+(c?.pair?.target.id??'')
+    const stamp=kind+'-'+(c?.pair?.target.id??'')+'-'+(cue.opponent??'')
     if(stamp!==key){
       key=stamp
       bar.dataset.kind=kind
       if(kind==='victory')radio.chord([55,62,69,74,81],.073,.1)
-      if(kind==='sprint'||kind==='final')radio.chord([62,69,76,86],.059,.063)
+      if(kind==='sprint'||kind==='final')radio.chord(cue.incoming?[81,69,81,86]:[62,69,76,86],.059,.063)
       if(kind==='danger'||kind==='out')radio.chord([58,52,43],.052,.09)
     }
     if(a.rank>lastRank&&lastRank)radio.chord([69,74,81],.07,.062)
     lastRank=a.rank
-    text(field.firstElementChild,h?.solo?c.pickups+' / 3':a.result?'#'+a.result.place:h?h.alive+' left':time(a.grid))
-    text(field.lastElementChild,h?'LV '+c.rank:a.bots?'10 GRID':'NO AI')
-    text(goal.firstElementChild,label)
-    text(goal.lastElementChild,info)
+    text(field.firstElementChild,cue.field)
+    text(field.children[1],cue.unit)
+    const segments=field.lastElementChild
+    segments.hidden=!cue.total
+    if(cue.total&&(segments.total!==cue.total||segments.count!==cue.remaining)){
+      segments.total=cue.total
+      segments.count=cue.remaining
+      segments.style.setProperty('--step',100/cue.total+'%')
+      segments.style.setProperty('--alive',cue.remaining*100/cue.total+'%')
+    }
+    text(goal.firstElementChild,cue.stage)
+    text(goal.children[1],cue.title)
+    text(goal.lastElementChild,cue.info)
+    if(c&&!hideScope){
+      // A brief status in the map footer replaces an extra notification.
+      const count=h.cars.length-h.alive
+      if(!count||count<lost)until=0
+      else if(count>lost){
+        const gone=h.cars.find(d=>d.place===h.alive+1)
+        if(gone){
+          eliminated=a.name(g,gone.id)+' out'
+          until=a.time+2.6
+        }
+      }
+      lost=count
+      const footer=scope.lastElementChild
+      const showing=a.time<until
+      if(footer.classList.contains('out')!==showing)footer.classList.toggle('out',showing)
+      text(footer,showing?eliminated:'POWER '+c.rank+'/5')
+    }
     meter.style.transform='scaleX('+charge+')'
     hud.classList.toggle('inLight',a.active)
     return true

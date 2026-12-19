@@ -5,6 +5,7 @@ import {exploration} from './exploration.js'
 import {skies} from '../touge-sky.js'
 import {globalBoards,globalRecords} from './global-records.js'
 import {dailyBook,dailyRide,DailyAttempt} from './daily.js'
+import {followCareer} from './career.js'
 import {gamesDock,lightHud} from './light-hud.js'
 import {districtName,reefOutline,activities,eventById,zones,wrap,angle,distance,hairpin,block,half,size,meetSpots} from './atlas.js'
 import {CityChallenges} from './challenges.js'
@@ -119,7 +120,7 @@ const cards=`
   <div id="cityRadar" hidden aria-hidden="true"><i></i><i></i><i></i><i class="radarGoal"></i></div>
   <div id="streetDuel" hidden>
     <i>↑</i><div><b></b><small></small></div>
-    <button type="button">Race</button><button type="button" aria-label="Decline">×</button>
+    <button type="button" aria-label="Accept duel">Race</button><button type="button" aria-label="Decline">×</button>
   </div>
   <div id="spotHint" hidden><i>↑</i><div><b></b><span></span></div></div>
   <div id="cityResult" hidden role="status"><b></b><ol></ol></div>
@@ -219,12 +220,12 @@ export function installCityMap({saved,save,game,park,travel,radio,notify,standin
     const nick=battle.opponent
     let title,info
     if(phase==='invite'){
-      title=battle.incoming?nick+' · Duel?':'Called '+nick
-      info=(battle.incoming?'Honk back':'Awaiting reply')+' · '+Math.ceil(remaining)+' s'
+      title=battle.incoming?'Duel invite · '+nick:'Challenged '+nick
+      info=(battle.incoming?'Tap Race or honk':'Awaiting reply')+' · '+Math.ceil(remaining)+' s'
     }else if(phase==='run'){
       alignArrow(arrow,p,x,z)
-      title='Finish  ·  '+metres(distance(p.x,p.z,x,z))
-      info=districtName(x,z)+'  /  '+Math.ceil(remaining)+' s'
+      title='Beat '+nick+' to the gate'
+      info=metres(distance(p.x,p.z,x,z))+' · '+districtName(x,z)+' · '+Math.ceil(remaining)+' s'
     }else if(phase==='won'){
       title=d.winner===g.match.seat?'You won':nick+' won'
       info='Street duel  ·  '+d.elapsed.toFixed(2)+' s'
@@ -465,6 +466,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify,standin
     }
   }
   function attach(g){
+    followCareer(g,saved,save)
     guide=''
     arrival=-1
     if(!saved.nick){saved.nick=get('nick').value;save()}
@@ -594,6 +596,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify,standin
     get('mapBody').hidden=records
     get('cityBook').hidden=!records
     if(records)showBook(tab)
+    stamp=-1
     panel.scrollTop=0
   }
   function open(){
@@ -682,20 +685,24 @@ export function installCityMap({saved,save,game,park,travel,radio,notify,standin
     if(guide&&guide===ridgeOf(p)?.id)guide=''
     const focus=eventById[guide]??active.focus()
     const lightOn=light.update(g,refresh)
-    const goal=g.arena?.navigation(p)||g.match?.battle?.goal||!p.ridge&&!p.prototype&&(g.daily?.status==='running'?g.daily.target:focus||
-      active.enabled&&(refresh||!nearbyGoal?nearestChallenge(p):nearbyGoal))
-    for(let i=0;i<3;i++){
-      const d=group?.[i],mark=radarMarks[i]
-      if(d?.previous&&now-d.lastReceived<=1700&&Number.isFinite(d.gap)&&(sameRoad(p,d.remote)||!p.ridge)){
-        const target=p.ridge?d.remote:mapPoint(d.remote)
-        plot(mark,p,target.x,target.z,refresh)
+    if(lightOn||saved.hideCityRadar||g.lookBack){
+      if(!radar.hidden)radar.hidden=true
+    }else{
+      const goal=g.match?.battle?.goal||!p.ridge&&!p.prototype&&(g.daily?.status==='running'?g.daily.target:focus||
+        active.enabled&&(refresh||!nearbyGoal?nearestChallenge(p):nearbyGoal))
+      for(let i=0;i<3;i++){
+        const d=group?.[i],mark=radarMarks[i]
+        if(d?.previous&&now-d.lastReceived<=1700&&Number.isFinite(d.gap)&&(sameRoad(p,d.remote)||!p.ridge)){
+          const target=p.ridge?d.remote:mapPoint(d.remote)
+          plot(mark,p,target.x,target.z,refresh)
+        }
+        else if(!mark.hidden)mark.hidden=true
       }
-      else if(!mark.hidden)mark.hidden=true
+      if(goal)plot(radarMarks[3],p,goal.targetX??goal.x,goal.targetZ??goal.z,refresh)
+      else if(!radarMarks[3].hidden)radarMarks[3].hidden=true
+      const hideRadar=radarMarks.every(mark=>mark.hidden)
+      if(radar.hidden!==hideRadar)radar.hidden=hideRadar
     }
-    if(goal)plot(radarMarks[3],p,goal.targetX??goal.x,goal.targetZ??goal.z,refresh)
-    else if(!radarMarks[3].hidden)radarMarks[3].hidden=true
-    const hideRadar=!!(saved.hideCityRadar||g.lookBack||radarMarks.every(mark=>mark.hidden))
-    if(radar.hidden!==hideRadar)radar.hidden=hideRadar
     if(!refresh)return
     stamp=g.time
     const unlocked=exploration.visit(g)
@@ -709,7 +716,7 @@ export function installCityMap({saved,save,game,park,travel,radio,notify,standin
       move(self,spot.x,spot.z,p.azimuth)
       if(!global&&!get('cityBook').hidden&&revision!==book.revision)showBook(tab)
     }
-    if(group||lastCrew!==0){
+    if(!lightOn&&(group||lastCrew!==0)){
       let visible=0
       for(let i=0;i<items.length;i++){
         const d=group?.[i],row=items[i]

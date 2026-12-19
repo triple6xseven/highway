@@ -6,6 +6,7 @@ import {makeRelics} from './relic-view.js'
 import {makeReefBoundary} from './reef-boundary.js'
 import {buildMeets} from './meet-view.js'
 import {skyRail} from './skyrail.js'
+import {lightNames} from './light-names.js'
 import {lastLightView} from './light-view.js'
 import {makeCityTraffic} from './traffic-view.js'
 import {DriveCamera} from '../drive-camera.js'
@@ -77,7 +78,8 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   const meets=buildMeets(scene,facade)
   const relics=makeRelics(scene)
   const beacon=raceBeacon(scene,facade,Geometry)
-  const arena=lastLightView(scene,u,Geometry)
+  const arena=lastLightView(scene,u,Geometry),names=lightNames()
+  let naming=false
   const town=new T.Group()
   town.add(...scene.children)
   town.matrixAutoUpdate=town.matrixWorldAutoUpdate=false
@@ -145,6 +147,11 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   function nameplate(i,peer,car,w,h){
     const tag=tags[i]
     if(!tag)return
+    if(naming){
+      if(!tag.hidden)tag.hidden=true
+      if(car.visible)names.mark(peer.remoteSeat,car.position.x,car.position.y+(car.userData.tallWing?3.12:1.55),car.position.z,peer.gap)
+      return
+    }
     let shown=false
     if(car.visible&&peer.gap<110){
       anchor.copy(car.position)
@@ -350,9 +357,11 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       scene.fog.far=2000
       sky(p,camera,eco)
     }
+    naming=names.begin(g,camera,w,h)
     const busy=friends(g,dt,eco,reduced,w,h)
     beacon(g)
-    arena(g,camera,frustum,reduced)
+    arena(g,camera,frustum,reduced,names)
+    if(naming)names.finish()
     if(town.visible){
       blocks(p,eco,frustum,camera.position,busy,dt,reset)
       keep(g,frustum,eco,reduced)

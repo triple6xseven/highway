@@ -1,3 +1,14 @@
+#hud:not(.inLight) #lightNames{display:none}
+#lightNames{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#lightNames i{
+  --edge:#66f3f6;position:absolute;left:0;top:0;display:block;padding:3px 8px;max-width:166px;
+  color:#fff;font-size:12px;font-style:normal;font-weight:750;line-height:1.15;letter-spacing:.015em;
+  border-bottom:2px solid var(--edge);background:linear-gradient(112deg,#0f102cf7,#1c1649dc);
+  white-space:pre;border-radius:4px 8px 4px 4px;box-shadow:0 2px 6px #10002266
+}
+#lightNames i::after{content:'';position:absolute;top:100%;left:50%;margin:1px 0 0 -4px;border:4px solid transparent;border-top-color:var(--edge)}
+#lightNames i[data-role=ai]{--edge:#fc81b5;background:#270c28da;color:#ffe4f2;font-size:11px}
+#lightNames i[data-role=vs]{--edge:#ffe390;background:linear-gradient(105deg,#ffdf88,#ffad81);color:#28152d;font-weight:900;z-index:1;box-shadow:0 0 12px #ff936970}
 #lightEvent{display:flex;gap:4px;align-items:stretch}
 #eventList #lightSolo{flex:1;min-width:0;gap:7px;--event:#ffa4da;border-radius:12px 4px 4px 12px}
 #eventList #lightMode,#cityMap #gamesDock #cityLightMode{
@@ -18,26 +29,32 @@
 #cityMap.heatMap #districtGrid [data-zone] :is(span,b),#cityMap.heatMap #mapTarget{display:none}
 #lightWorld{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;background:#100b2e44}
 #hud:has(#lightBar:not([hidden])) :is(#cityRadar,#spotHint,#cityResult),#hud.inLight :is(#cityCrew,#recoverCity,#hint,#relicCount){display:none}
+/* One place for field size, the current objective and storm charge. */
 #hud #lightBar{
   --glow:#baff76;position:absolute;top:var(--t);left:50%;transform:translateX(-50%);z-index:7;
-  display:flex;align-items:center;gap:.67em;padding:.44em 1.14em .48em .86em;max-width:38vw;
-  border:1px solid #e6bfff50;background:linear-gradient(111deg,#0b172bfa 25%,#271332ec 82%,#411b51d4);
-  border-radius:8px 14px 8px 14px;box-shadow:0 6px 17px #10051d66;overflow:hidden;
-  font-size:clamp(12px,.94vw,17px);text-align:left;color:#fff8ff;line-height:1.2;
+  display:flex;align-items:center;min-height:54px;padding:.42em .86em .5em .73em;gap:.66em;max-width:min(38vw,460px);
+  border:1px solid #e6bfff50;background:linear-gradient(112deg,#140f2bf7,#221539f5 67%,#36173ff0);
+  border-radius:6px 15px 6px 15px;box-shadow:0 6px 17px #10051d66;overflow:hidden;
+  font-size:clamp(12px,.94vw,17px);text-align:left;color:#fff8ff;line-height:1.13;font-variant-numeric:tabular-nums
 }
-#hud #lightBar[data-kind="danger"],#hud #lightBar[data-kind="out"]{--glow:#ff729b;background:linear-gradient(111deg,#49162eed,#3b0e2eec)}
-#hud #lightBar:is([data-kind="sprint"],[data-kind="final"],[data-kind="victory"]){--glow:#ffe59c}
-#hud #lightBar[data-kind="challenge"]{--glow:#ff92de}
+#hud #lightBar:is([data-kind=danger],[data-kind=out]){--glow:#ff729b;background:linear-gradient(111deg,#52162fef,#300e2ef2)}
+#hud #lightBar:is([data-kind=sprint],[data-kind=final],[data-kind=victory]){--glow:#ffe59c}
+#hud #lightBar[data-kind=challenge]{--glow:#ff92de}
 #lightBar>div{display:grid;min-width:0;gap:2px}
-#lightBar>div:first-child{text-align:center;border-right:1px solid #fbd8ff40;padding-right:.7em;flex:none}
 #lightBar :is(b,small){text-transform:uppercase;white-space:nowrap}
-#lightBar b{font-style:italic;font-size:1.1em}
-#lightBar small{color:var(--glow);font-size:.77em;letter-spacing:.11em}
-#lightBar strong{color:var(--glow);font-size:1.09em;font-weight:840}
-#lightBar span{font-size:.91em;color:#e3ddfa}
+#lightBar small{color:var(--glow);letter-spacing:.11em}
 #lightBar :is(strong,span){text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
-#lightBar i{color:var(--glow);font-size:1.72em;line-height:1;font-style:normal}
-#lightBar em{background:var(--glow);position:absolute;height:2px;bottom:0;left:0;right:0;transform-origin:left}
+#lightBar em{background:linear-gradient(90deg,#ff5ab2,var(--glow));position:absolute;height:2px;bottom:0;left:0;right:0;transform-origin:left}
+#lightBar i{color:var(--glow);line-height:1;font-style:normal;font-size:1.56em;flex:none}
+#lightBar #lightField{text-align:center;border-right:1px solid #fbd8ff40;padding-right:.7em;flex:none;min-width:49px;align-self:stretch;align-content:center}
+#lightField b{letter-spacing:-.03em;color:#fff;font-style:italic;font-size:1.22em;font-weight:900}
+#lightBar #lightField small{font-size:.72em;letter-spacing:.11em}
+#lightField div{height:4px;min-width:48px;transform:skewX(-11deg);background:
+  repeating-linear-gradient(90deg,transparent 0 calc(var(--step) - 1.5px),#15102d calc(var(--step) - 1.5px) var(--step)),
+  linear-gradient(90deg,var(--glow) var(--alive),#88739d57 var(--alive))}
+#lightTask small{font-weight:850;font-size:.78em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lightTask strong{color:#fff;font-weight:840;font-size:1.14em;line-height:1.08;letter-spacing:-.015em}
+#lightTask span{font-size:.94em;font-weight:570;letter-spacing:.005em;color:#ebe6ff}
 #hud #lightJoin{pointer-events:auto;font-weight:830;letter-spacing:.01em;background:#a5ffd8;color:#171531;border-radius:6px;padding:.62em .91em;min-height:36px}
 #hud #lightMinimap{
   position:absolute;z-index:4;pointer-events:auto;top:calc(var(--t) + 56px);left:var(--l);
@@ -45,29 +62,87 @@
   border:1px solid #e3b2fb80;border-radius:12px;background:#0b0a23bf;box-shadow:0 5px 16px #0e072d33;
 }
 #lightMinimap canvas{position:static;inset:auto;display:block;width:100%;height:auto}
-#lightInfo{display:none}
-#cityMap.heatMap #mapAside>:not(#lightInfo,#gamesDock),#cityMap.heatMap #gamesDock>:not(#lightOpen),#cityMap.heatMap #gamesDock #cityLightMode{display:none}
-#cityMap.heatMap #lightInfo{display:block;line-height:1.35}
-#cityMap.heatMap #lightInfo h3{margin:0;color:#ffe7ab;letter-spacing:.04em;font-style:italic;text-transform:uppercase}
-#cityMap #lightInfo p{font-size:clamp(12px,1.4vw,16px);color:#e4daf6;margin:8px 0}
-#cityMap #lightInfo small{margin:0 0 7px;font-size:12px;color:#ffbeeb}
-#lightInfo span:not([hidden]){display:inline-flex;align-items:center;font-size:12px;gap:4px;margin-right:8px;color:#ceff94}
-#lightInfo span:nth-of-type(2){color:#ff93c2}
-#lightInfo span:last-of-type{color:#fff3c3}
-#cityMap.heatMap #lightOpen{justify-content:center;height:40px}
-#cityMap.heatMap #lightOpen small{display:none}
-#lightBack{width:100%;margin-top:7px}
-#cityMap.heatMap #districtGrid [data-zone]{opacity:.64;pointer-events:none}
+#lightMinimap span{position:absolute;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;left:0;right:0;bottom:0;padding:3px 1px;color:#dcfffa;
+  line-height:1.1;font-size:10px;font-weight:800;letter-spacing:.04em;
+  text-shadow:0 1px 3px #000;background:linear-gradient(0deg,#080921fa,#130b30a8)}
+#lightMinimap span.out{color:#ffaad3}
 #hud:has(#lightBar:not([hidden])) #cityStop>small{font-size:0}
 #hud:has(#lightBar:not([hidden])) #cityStop>small::before{content:'LAST LIGHT';font-size:9px;color:#ffdf92}
 .desktop #hud #lightMinimap{top:calc(var(--t) + 76px)}
 #hud:has(#lightBar[data-kind="challenge"]:not([hidden])) #driveHorn{color:#fff3dc;border-color:#ffc976;background:#701848b3;box-shadow:0 0 15px #fd469981}
+
+/* Use the Explore panel's two action slots while a grid is active. */
+#lightInfo{display:none}
+#cityMap.heatMap #mapAside>:not(#lightInfo,#gamesDock),#cityMap.heatMap #gamesDock>:not(#lightOpen),#cityMap.heatMap #gamesDock #cityLightMode{display:none}
+#cityMap.heatMap #mapAside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#cityMap.heatMap #lightInfo{display:contents;line-height:1.35}
+#cityMap.heatMap #lightInfo>:not(button){grid-column:1/-1}
+#cityMap #lightHeader{display:flex;align-items:baseline;gap:3px 10px;flex-wrap:wrap}
+#cityMap.heatMap #lightHeader h3{margin:0;color:#ffe7ab;letter-spacing:.03em;font-style:italic;text-transform:uppercase;font-size:17px}
+#cityMap #lightInfo p{font-size:clamp(12px,1.4vw,16px);color:#e4daf6;margin:0}
+#cityMap #lightInfo small{margin:0;font-size:12px;color:#ffbeeb}
+#lightKey{display:flex;gap:7px;font-size:12px;color:#ceff94;white-space:nowrap}
+#lightKey span:nth-child(2){color:#ff93c2}
+#lightKey span:last-child{color:#fff3c3}
+#cityMap.heatMap #mapAside #gamesDock{margin:0}
+#cityMap.heatMap #gamesDock #lightOpen,#cityMap.heatMap #lightBack{align-items:center;justify-content:center;text-align:center;border-radius:10px;height:auto;min-height:42px;width:100%;margin:0;font-size:14px}
+#cityMap.heatMap #lightOpen small,#cityMap.heatMap #districtGrid button.mapPeer{display:none}
+#cityMap.heatMap #districtGrid [data-zone]{opacity:.64;pointer-events:none}
+#cityMap #lightInfo #lightList{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 8px;list-style:none;padding:0;
+  margin:0;font-size:clamp(11px,1vw,14px)
+}
+#lightList li{--key:#ff91c5;display:flex;align-items:center;gap:4px;justify-content:space-between;
+  padding:4px 6px;border-radius:0 6px 6px 0;border-left:2px solid var(--key);background:#d7adff0d}
+#lightList b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cityMap #lightInfo #lightList span{flex:none;color:var(--key);margin:0;font-size:.9em}
+#lightList [data-state=vs]{--key:#ffe280;background:#ffc5461d}
+#lightList [data-state=self],#lightList [data-state=human]{--key:#70ffea;background:#4dffe914}
+#lightList [data-state=out]{--key:#ada2c6;color:#b1a7be;background:#08092488}
+#lightList [data-state=out] b{text-decoration:line-through;font-weight:500}
 @media (orientation:portrait),(max-width:760px){
-  #hud #lightBar{left:var(--l);top:calc(var(--t) + 55px);transform:none;max-width:calc(100vw - var(--l) - var(--r) - 109px);padding:.43em .65em;gap:.52em;font-size:11px}
-  #hud #lightMinimap,.desktop #hud #lightMinimap{top:calc(var(--t) + 106px);width:83px}
   #cityMap #gamesDock #lightOpen{flex-direction:column;justify-content:center;align-items:flex-start;gap:2px}
+  #hud #lightBar{left:var(--l);top:calc(var(--t) + 55px);transform:none;font-size:11px;min-height:51px;max-width:calc(100vw - var(--l) - var(--r) - 105px);padding:.43em .62em;gap:.54em}
+  #lightBar #lightField{min-width:43px;padding-right:6px}
+  #lightField div{min-width:40px}
+  #hud #lightMinimap,.desktop #hud #lightMinimap{top:calc(var(--t) + 115px);width:83px}
+}
+@media (max-width:389px) and (orientation:portrait){
+  #lightBar #lightTask small{letter-spacing:.045em}
+  #lightBar #lightTask span{font-size:10px}
+  #lightBar #lightField{min-width:30px}
+  #lightBar #lightField div{min-width:30px}
+  #lightBar #lightField b{font-size:11px}
+  #hud #lightBar{gap:4px;padding:4px;font-size:10px}
+  #lightBar #lightJoin{padding:.44em}
+}
+@media (max-height:430px) and (orientation:landscape){
+  #hud #lightBar{left:50%;top:var(--t);transform:translateX(-50%);max-width:36vw}
+  #hud #lightMinimap,.desktop #hud #lightMinimap{top:calc(var(--t) + 56px)}
+  .desktop #hud #lightMinimap{top:calc(var(--t) + 69px)}
+  #cityMap.heatMap #mapBody{align-items:flex-start}
+  #cityMap.heatMap #mapAside{gap:5px}
+  #cityMap.heatMap #lightHeader h3{font-size:15px}
+  #cityMap #lightInfo small{font-size:11px}
+  #cityMap #lightInfo p{line-height:1.28}
+  #lightList li{padding:2px 6px}
 }
 @media (max-height:374px) and (orientation:landscape){
-  #hud #lightMinimap{width:63px;top:calc(var(--t) + 51px)}
-  #hud #lightBar{top:var(--t);left:50%;transform:translateX(-50%);max-width:35vw}
+  #hud #lightMinimap{width:63px}
+  #lightMinimap span{font-size:8px}
+}
+@media (max-height:800px) and (orientation:portrait){
+  #cityMap.heatMap #districtGrid{max-width:max(166px,calc(100vh - 430px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));justify-self:center}
+  #cityMap.heatMap #mapAside{gap:5px}
+  #cityMap #lightInfo p{line-height:1.24}
+  #cityMap #lightInfo #lightHeader h3{font-size:14px}
+  #lightKey,#cityMap #lightInfo small{font-size:11px}
+  #lightList li{padding:2px 6px}
+  #cityMap.heatMap #gamesDock #lightOpen,#cityMap.heatMap #lightBack{font-size:12px;padding:4px}
+}
+@media (max-height:660px) and (orientation:portrait){
+  #cityMap.heatMap{padding:9px}
+  #cityMap.heatMap .heading h2{display:none}
+  #cityMap.heatMap .heading{justify-content:flex-end;margin-bottom:4px}
+  #cityMap.heatMap #mapBody{margin-top:5px}
 }
