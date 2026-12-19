@@ -1,6 +1,6 @@
 # Driving controls
 
-Settings → Drive holds the local driving style, steering input and advanced controls. Camera holds the driving view, cockpit, shake, right stick, drag and return settings. View holds graphics. Sound holds the mixer. Help shows the current mode's controls. New players use Sport. A driver choosing Classic keeps their latest Sport or Pro style on routes requiring free steering. The previous city-only Pro preference migrates to this fallback for Classic players.
+Settings → Drive holds the local driving style, steering input and advanced controls. Camera holds the driving view, cockpit, shake, right stick, drag and return settings. View holds graphics. Sound opens the effects mixer alongside the radio on desktop. It starts folded on narrow screens. Help shows the current mode's controls. New players use Sport. A driver choosing Classic keeps their latest Sport or Pro style on routes requiring free steering. The previous city-only Pro preference migrates to this fallback for Classic players.
 
 Quick LAN Highway and city rides use personal handling. Custom rooms and official events may impose a shared setup. The pause menu displays who controls the choice and hides unsupported styles. Ghost sprints keep Classic. Ranked events lock the preset until the end of the run.
 

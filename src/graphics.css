@@ -13,6 +13,11 @@
 #options #stations button::after{content:'';position:absolute;bottom:2px;width:22px;height:2px;border-radius:4px;background:var(--tone)}
 #options #stations button[aria-pressed=true]:not(.round){border-color:var(--tone);background:#352553;color:var(--tone);box-shadow:inset 0 0 12px #bbbbff12}
 #options #stations button[aria-pressed=true]::after{width:50%;box-shadow:0 0 8px var(--tone)}
+@media(min-width:681px){
+  #options #stations{max-height:none;overflow:visible}
+  #options #stations button:last-child:nth-child(3n+1){grid-column:1/-1}
+  #options #mixBoard label{height:42px}
+}
 #options #radioGestureSetting{width:100%;margin-top:10px}
 #options #rideLogPanel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:7px;align-items:center}
 #rideLogPanel :is(p,small){grid-column:1/-1}
