@@ -42,7 +42,7 @@ Pause protocol 1 is advertised in the profile. A session-scoped, increasing mess
 
 ### Shared appearance
 
-Profiles may include an integer sRGB color from 0 to 16777215 and an eight-glyph plate. A palette index remains for older clients. Selections travel with the lobby profile, outside the motion stream. Nearby cars have separate paint and glyph uniforms even on the same body mesh. The distant Highway proxy keeps the finish. The readable plate returns with the detailed model.
+Profiles may include an integer sRGB color from 0 to 16777215 and an eight-glyph plate. A single plate is saved for the driver's garage on this device. Existing per-car tags migrate from the selected car, falling back to the first non-empty tag in collection order. Clearing it deliberately restores HIGHWAY across the fleet. A palette index remains for older clients. Selections travel with the lobby profile, outside the motion stream. Nearby cars have separate paint and glyph uniforms even on the same body mesh. The distant Highway proxy keeps the finish. The readable plate returns with the detailed model.
 
 ### Downhill
 

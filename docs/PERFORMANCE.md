@@ -107,6 +107,8 @@ Rolling hashes of visible road, marker, keep, train, tree and traffic instance v
 
 Two Chromium instances on one Windows GPU drove in the same private Global room. Both held throttle in Glassline, 15–17 m apart for 3.1 seconds in each sample. Identical wheel meshes use four instance transforms per car. Body, brake lights, shadows, wheel spin and steering angles stay independent. A single shared 512 × 384 glyph texture provides custom plates in the existing body pass.
 
+Glass and plate fragments classify interpolated material tags by range. Integer equality after interpolation produced black speckling when the tag was rounded. A fixed view of two body meshes in Chromium perturbed the tags by 0.0000002384 on a subset of fragments. The previous shader changed 5,901 channel bytes and the new shader changed zero across a 5,935,104-byte readback. This is a controlled sensitivity check. Physical iPhone rendering still needs confirmation. Only visible rain with weather effects enabled and reduced motion off adds small moving highlights to the glass.
+
 | Host camera | Earlier build | Batched wheels and plates |
 |---|---:|---:|
 | Detailed car draws, both visible | 14 | 8 |

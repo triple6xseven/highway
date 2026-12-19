@@ -1,3 +1,4 @@
+import {driverFinish} from './plate.js'
 import {wheelGuide} from './analog.js'
 import {transportStats} from './party.js'
 import {drivingView,rideCameras} from './cabin.js'
@@ -96,7 +97,16 @@ if(!skies.includes(saved.weather))saved.weather='cycle'
 saved.rainFX=saved.rainFX!==false
 if(!['near','auto','far'].includes(saved.drawDistance))saved.drawDistance='auto'
 saved.controlSize=Number.isFinite(saved.controlSize)?Math.max(90,Math.min(400,saved.controlSize)):120
-function save(){try{localStorage.setItem(prefKey,JSON.stringify(saved))}catch{}}
+let saveWarning=false
+function save(){
+  try{
+    localStorage.setItem(prefKey,JSON.stringify(saved))
+    saveWarning=false
+  }catch{
+    if(!saveWarning)notify('Changes are temporary. Check device storage.',4000)
+    saveWarning=true
+  }
+}
 let noticeTimer
 function notify(message,ms=2450){
   text(el('notice'),message)
@@ -1959,7 +1969,7 @@ async function start(){
     physics:telemetry(race.player),ticks:clock.ticks,interruptions:clock.interruptions,
     setup:race.setup?{name:race.setup.name,preset:race.tune?.preset??'street',grip:race.setup.grip,finalDrive:race.setup.finalDrive}:null,
     metres:race.player.s,x:race.player.x,speed:race.player.v,steer:race.player.steer,flow,air:race.player.airY,jumps:race.player.landings,nitro:race.player.nitro,
-    tank:race.player.tank,control:control(),variant:saved.variant,tune:{...saved.tunes[saved.variant]},wet:race.course?0:depthAt(race.player.s,underwater()),world:race.course?'Midnight Touge':worldName(worldAt(race.player.s,underwater())),
+    tank:race.player.tank,control:control(),variant:saved.variant,tune:driverFinish(saved),wet:race.course?0:depthAt(race.player.s,underwater()),world:race.course?'Midnight Touge':worldName(worldAt(race.player.s,underwater())),
     meet:!!meet.studio,drafting:!!race.match?.draft&&race.match.linkTime>=.55,convoyAt:Number.isFinite(race.match?.convoy?.roll)?race.match.convoy.roll:null,openLAN:!!race.openLAN,trial:!!race.trial,ghost:!!race.ghost,drivers:race.match?2+(race.match.extras?.length??0):1,
     descent:standings.run?{direction:standings.run.direction,folded:standings.folded,index:standings.run.index,points:standings.run.score,elapsed:standings.run.elapsed,valid:standings.run.valid,result:standings.run.result}:null,
     city:race.city?{x:race.player.x,z:race.player.z,spot:race.lastStop,pass:ridgeOf(race.player)?.name,climb:race.player.climb,y:race.player.altitude,region:race.district,jumps:race.player.landings,reverse:race.player.reverse,

@@ -76,6 +76,7 @@ function bodyMaterial(color, sky, solid=false) {
       signs: { value: new Float32Array(8) },
       plateLength: { value: 7 },
       plateFont: { value: letterTexture() },
+      paneRain: sky.paneRain ?? { value: 0 },
       inked: { value:0 },printMap: { value:null },
       braking: { value: 0 },
       coverage: { value: new THREE.Vector2(0,1) },
@@ -119,7 +120,11 @@ function bodyMaterial(color, sky, solid=false) {
         #endif
         #ifndef USE_INSTANCING
         printPanel=vec3(position.z,abs(normal.yz));
-        if(finish.w==4.)p.x=finish.x<plateLength?p.x+(8.-plateLength)*.0245:0.;
+        if(finish.w==4.){
+          // Give short tags a readable pitch without expanding the backing.
+          float pitch=min(.068,.392/max(1.,plateLength));
+          p.x=finish.x<plateLength?(finish.x+finish.y-plateLength*.5)*pitch:0.;
+        }
         #endif
         vec4 mvPosition = modelViewMatrix * p;
         gl_Position = projectionMatrix * mvPosition;
@@ -157,7 +162,8 @@ function bodyMaterial(color, sky, solid=false) {
           // A single atlas for every plate. Each character has one quad
           // in the existing body mesh and a per-driver uniform glyph ID.
           float glyph=signs[int(finish.x)];
-          panel=(vec2(mod(glyph,16.),floor(glyph/16.))+finish.yz)/vec2(16.,8.);
+          vec2 uv=mix(vec2(.02,.035),vec2(.98,.965),finish.yz);
+          panel=(vec2(mod(glyph,16.),floor(glyph/16.))+uv)/vec2(16.,8.);
           coat=vec4(0.,0.,0.,-1.);
         }
         #endif
@@ -172,6 +178,7 @@ function bodyMaterial(color, sky, solid=false) {
       uniform vec2 coverage;
       #ifndef USE_INSTANCING
       uniform sampler2D plateFont, printMap;
+      uniform float paneRain;
       uniform float inked;
       varying vec3 printPanel;
       #endif
@@ -224,12 +231,15 @@ function bodyMaterial(color, sky, solid=false) {
         #if !defined(SOLID_COAT) || !defined(USE_INSTANCING)
         // Broad sky bounce and a narrow clear-coat strip trace the
         // actual shoulder normals. Both share the existing reflection.
-        if(panel.y>0.){
+        // Interpolated material IDs can differ by an ulp on mobile GPUs.
+        // Glyph UVs can be positive too. Never treat them as body paint.
+        bool painted=panel.y>0. && coat.a>=0.;
+        if(painted){
           float fresnel=rim*rim;
           float roll=1.-smoothstep(.0,.085,abs(R.y-.54+.17*R.x));
           env+=mix(vec3(.48,.62,.91),rail,.34)*(roll*.68+sky*(.16+.42*fresnel));
         }
-        if(stripe != 0. && panel.y > .26) {
+        if(painted && stripe != 0. && panel.y > .26) {
           float x = abs(panel.x);
           float aa = max(.001, fwidth(panel.x)*.65);
           float bands = 1.-smoothstep(.087-aa,.087+aa,abs(x-.112));
@@ -240,7 +250,7 @@ function bodyMaterial(color, sky, solid=false) {
         #ifndef USE_INSTANCING
         // Project in vehicle metres onto the two flanks, upper body
         // and bumper faces. Paint only. Glass, seals and lamps stay clear.
-        if(inked>.5 && panel.y>0.){
+        if(inked>.5 && painted){
           float z=printPanel.x;
           vec2 uv;
           if(printPanel.z>.63 && abs(z)>1.86){
@@ -255,12 +265,13 @@ function bodyMaterial(color, sky, solid=false) {
           vec4 ink=texture2D(printMap,uv);
           base=mix(base,ink.rgb*(.64+.34*abs(N.y)),ink.a);
         }
-        if(coat.a == -1.){
-          base=mix(vec3(1.,.865,.68),vec3(.004,.002,.014),texture2D(plateFont,panel).a);
+        if(coat.a<-.5 && coat.a>-1.5){
+          float ink=smoothstep(.15,.79,texture2D(plateFont,panel).a);
+          base=mix(vec3(1.,.865,.68),vec3(.004,.002,.014),ink);
           env=vec3(0.);
         }
         #endif
-        if(coat.a == -2.){
+        if(coat.a< -1.5){
           float fresnel=rim*rim;
           float y=-panel.y;
           // Seat silhouettes through the tint, with a silk-screened
@@ -281,6 +292,20 @@ function bodyMaterial(color, sky, solid=false) {
           env=env*.45+dusk*(.34+.42*R.y)+daylight*vec3(.11,.29,.45)
             +mix(rail,vec3(.8,.96,1.),.72)*(.32*gleam+.14*fringe);
           gloss=.38+.49*fresnel;
+          #ifndef USE_INSTANCING
+          // Rain follows the local car surface. A film and a few soft
+          // rivulets catch the light without masking the cabin in dry air.
+          if(paneRain>.01 && submerged<.5 && abyss<.5){
+            float lane=panel.x*15.+.42*printPanel.x;
+            float seed=fract(floor(lane)*.618034);
+            float run=fract(y*3.1+printPanel.x*.32+seed*3.+clock*(.32+.27*seed));
+            vec2 drop=vec2(fract(lane)-.5,run-.5);
+            float bead=(1.-smoothstep(.0,.017,dot(drop,drop)))*smoothstep(.19,.62,seed);
+            float film=paneRain*(1.-smoothstep(4.,14.,length(eye)));
+            env+=film*(.09*dusk+(.20+.32*gleam)*bead*vec3(.62,.85,1.));
+            gloss+=.085*film;
+          }
+          #endif
         }
         #endif
         if(passRoad>.5){

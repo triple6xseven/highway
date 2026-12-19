@@ -8,6 +8,7 @@ export function rainCurtain(u,lens){
   const squall=new T.Vector4()
   u.storm={value:storm}
   u.squall={value:squall}
+  u.paneRain={value:0}
   lens.storm(storm,squall)
   const geo=new T.InstancedBufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute([-1,0,0,1,0,0,-1,1,0,1,1,0],3))
@@ -88,6 +89,7 @@ export function rainCurtain(u,lens){
     // Reduced motion and disabled weather effects also suppress lightning.
     squall.set(w?.snow||0,allowed&&!reduced&&!inside?w?.flash||0:0,w?.direction||0,w?.thunder||0)
     const budget=allowed&&!inside?reduced?93:eco?286:limit:0
+    u.paneRain.value=budget&&!reduced?storm.x:0
     const snow=Math.floor(budget*.53*squall.x)
     mat.uniforms.flakes.value=snow
     geo.instanceCount=snow+Math.floor(storm.x*(budget-snow))

@@ -1,3 +1,4 @@
+import {driverFinish} from './plate.js'
 import { passes } from './touge-track.js'
 import { handlingFor,quickRules } from './drive-profile.js'
 import { CityMatch,cityAdmission,cityProtocol,introduction } from './city/session.js'
@@ -207,7 +208,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   const spread=m=>host&&peer?.multi?peer.broadcast(m):send(m)
   const privateSend=seat=>m=>peer?.sendTo(seat,m)===true
   const vinyl=new PrintLink((seat,m)=>host&&peer?.multi?peer.sendTo(seat,m):send(m))
-  const me=()=>profile({nick:nick.value,hero:saved.hero,variant:saved.variant,...saved.tunes?.[saved.variant]})
+  const me=()=>profile({nick:nick.value,hero:saved.hero,variant:saved.variant,...driverFinish(saved)})
   let open=null
   const quickText=['Teleport to me','Follow me','Wait here','Nice drift!']
   const chat=document.createElement('button')

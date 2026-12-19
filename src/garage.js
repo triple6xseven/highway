@@ -252,10 +252,11 @@ function installPanels(saved,commit,preview){
   return redraw
 }
 
-import {plateText} from './plate.js'
+import {garagePlate,plateText} from './plate.js'
 
 export function garage(saved,update,preview=update){
   saved.variant=Number.isInteger(saved.variant)&&models[saved.variant]?saved.variant:0
+  saved.plate=garagePlate(saved)
   saved.tunes=models.map((_,i)=>{
     const item=saved.tunes?.[i]
     const result=stock(i)
@@ -263,7 +264,6 @@ export function garage(saved,update,preview=update){
     if(Number.isInteger(item?.rim)&&rims[item.rim])result.rim=item.rim
     result.stripe=item?.stripe===true
     if(validCoat(item?.coat))result.coat=item.coat
-    result.plate=plateText(item?.plate)
     result.kit=kitValue(item?.kit)
     if(isPrint(item?.ink))result.ink=item.ink
     return result
@@ -271,23 +271,25 @@ export function garage(saved,update,preview=update){
   saved.tuning=models.map((_,i)=>validateTuning(saved.tuning?.[i])??selectPreset(null,'street'))
   const showCoat=paintPicker(saved,hex=>{
     const t=saved.tunes[saved.variant]
-    preview(saved.variant,hex,t.stripe,rims[t.rim][1],t.plate,t.kit,t.ink)
+    preview(saved.variant,hex,t.stripe,rims[t.rim][1],saved.plate,t.kit,t.ink)
   },refresh)
   const plate=get('licencePlate')
   function letter(){
     const t=saved.tunes[saved.variant]
     const before=plate.value
-    t.plate=plateText(before)
-    const value=t.plate+(before.endsWith(' ')&&t.plate&&t.plate.length<8?' ':'')
+    const label=plateText(before)
+    const value=label+(before.endsWith(' ')&&label&&label.length<8&&document.activeElement===plate?' ':'')
     if(before!==value){
       const pos=plate.selectionStart
       plate.value=value
       plate.setSelectionRange(pos,pos)
     }
-    update(saved.variant,paintOf(t),t.stripe,rims[t.rim][1],t.plate,t.kit,t.ink)
+    if(saved.plate===label)return
+    saved.plate=label
+    update(saved.variant,paintOf(t),t.stripe,rims[t.rim][1],saved.plate,t.kit,t.ink)
   }
   plate.oninput=e=>{if(!e.isComposing)letter()}
-  plate.oncompositionend=letter
+  plate.oncompositionend=plate.onchange=plate.onblur=letter
   plate.addEventListener('keydown',e=>{
     if(e.key==='Enter'||e.key==='Escape')plate.blur()
     e.stopPropagation()
@@ -322,7 +324,7 @@ export function garage(saved,update,preview=update){
     choices[saved.variant].focus()
   }
   const showroom={body:false,turn:0,angle:0,tilt:0}
-  showroom.open=vinylLab(saved,showroom,(n,t,ink)=>preview(n,paintOf(t),t.stripe,rims[t.rim][1],t.plate,t.kit,ink),refresh)
+  showroom.open=vinylLab(saved,showroom,(n,t,ink)=>preview(n,paintOf(t),t.stripe,rims[t.rim][1],saved.plate,t.kit,ink),refresh)
   const redraw=installPanels(saved,refresh,showroom)
   const tabs=[...get('specs').children]
   let selected=0
@@ -358,8 +360,8 @@ export function garage(saved,update,preview=update){
       Array.from(get(id).children).forEach((el,i)=>el.setAttribute('aria-pressed',String(tune[key]===i&&(key!=='paint'||!validCoat(tune.coat)))))
     }
     showCoat(tune)
-    plate.value=tune.plate||''
-    update(n,paintOf(tune),tune.stripe,rims[tune.rim][1],tune.plate,tune.kit,tune.ink)
+    plate.value=saved.plate
+    update(n,paintOf(tune),tune.stripe,rims[tune.rim][1],saved.plate,tune.kit,tune.ink)
   }
   function swatches(id,key,colors){
     colors.forEach(([label,color],i)=>{

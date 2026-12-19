@@ -1,3 +1,4 @@
+import {driverFinish} from './plate.js'
 import { profiles } from './physics/profiles.js'
 import { rims } from './garage.js'
 import {paintOf,paintLabel,swatch} from './paint.js'
@@ -60,7 +61,7 @@ export function installMeet({saved,notify,clear,signal}){
     clear()
   }
   function nearby(){
-    const list=[{car:race.player,nick:saved.nick||'You',variant:saved.variant,...saved.tunes[saved.variant]}]
+    const list=[{car:race.player,nick:saved.nick||'You',variant:saved.variant,...driverFinish(saved)}]
     for(const entry of race.match?.drivers||[]){
       const car=entry.remote
       if(Math.abs(car.s-race.player.s)<12&&car.v<2)list.push({...entry.friend,car})

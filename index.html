@@ -105,11 +105,11 @@
       <div class="finishRow"><small>Paint</small><div class="swatches" id="paints"></div><button id="mixPaint" aria-label="Mix custom paint" aria-haspopup="dialog"><i>+</i></button></div>
       <div class="finishRow"><small>Rims</small><div class="swatches" id="wheels"></div><button id="stripes"><i></i> Stripes</button></div>
       <div class="finishRow" id="plateRow">
-        <label for="licencePlate">Plate</label>
-        <input id="licencePlate" placeholder="HIGHWAY" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Custom license plate, up to 8 characters">
+        <label for="licencePlate">Plate<small>All cars</small></label>
+        <input id="licencePlate" placeholder="HIGHWAY" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" autocorrect="off" enterkeyhint="done" aria-label="License plate for all cars, up to 8 characters">
         <button type="button" aria-label="Insert star">★</button>
         <button type="button" aria-label="Insert heart">♥</button>
-        <button type="button" aria-label="Restore original license plate">Reset</button>
+        <button type="button" aria-label="Restore original license plate on all cars">Reset</button>
       </div>
       <footer><button id="resetCar">Reset</button><button id="select" class="primary">Select car</button></footer>
     </div>

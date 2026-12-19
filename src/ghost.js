@@ -1,3 +1,4 @@
+import {driverFinish} from './plate.js'
 import { profile } from './duel.js'
 import { models } from './garage.js'
 
@@ -266,7 +267,7 @@ export function createGhost(saved,notify,launch){
     }
     if(!done)return false
     const variant=race.player.variant
-    personal=book.keep(driverId,run.pack({nick:saved.nick,hero:saved.hero,variant,...saved.tunes?.[variant]}))
+    personal=book.keep(driverId,run.pack({nick:saved.nick,hero:saved.hero,variant,...driverFinish(saved,variant)}))
     return true
   }
   function results(){

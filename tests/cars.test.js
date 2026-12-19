@@ -1,6 +1,6 @@
 import test from 'node:test'
 import {paintOf,nearestPaint} from '../src/paint.js'
-import {plateText,alphabet} from '../src/plate.js'
+import {plateText,alphabet,garagePlate,driverFinish} from '../src/plate.js'
 import {profile} from '../src/duel.js'
 import assert from 'node:assert/strict'
 import * as T from 'three'
@@ -179,6 +179,19 @@ test('fixed and moving jump batches match the road at both ends and reuse their 
     assert.equal(mesh.instanceMatrix.array,buffers[i])
     assert.equal(mesh.visible,false)
   }
+})
+
+test('one driver plate migrates across the fleet without sharing car paint or reviving reset tags',()=>{
+  const saved={variant:1,tunes:[{plate:'old',paint:2},{plate:'zxc',paint:3},{}]}
+  assert.equal(garagePlate(saved),'ZXC')
+  assert.equal(garagePlate({...saved,variant:2}),'OLD')
+  saved.plate=garagePlate(saved)
+  saved.variant=0
+  assert.deepEqual(driverFinish(saved),{plate:'ZXC',paint:2})
+  assert.deepEqual(driverFinish(saved,1),{plate:'ZXC',paint:3})
+  saved.plate=''
+  assert.equal(driverFinish(saved,1).plate,'')
+  assert.equal(garagePlate({tunes:{length:2}}),'')
 })
 
 test('plates are bounded, per-driver and isolated on the same body mesh',()=>{
