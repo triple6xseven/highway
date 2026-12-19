@@ -7,12 +7,12 @@ export const drivingPad=()=>menuMode?null:pad
 
 export function installGamepad({driving,connected,action,saved,save,rev,layoutEditor,garage,changeCar,ride}){
   const names=padLabels
-  const actions=['Nitro','Previous station','Handbrake','Camera','Rear view · hold','Gas lock','Brake','Throttle','Map','Pause','Rewind','HUD focus','Recover car','Quick chat / Catch up','Horn','Next station']
+  const actions=['Nitro','Previous station','Handbrake','Camera','Rear view · hold','Gas lock','Brake','Throttle','Map','Pause','Rewind','HUD focus','Recover car','Chat / Retry pass','Horn','Next station']
   const keys=padBindings(saved)
   const mapped={axes:null,buttons:[],index:0}
   const panel=document.createElement('details')
   panel.id='padSetup'
-  panel.innerHTML='<summary>Gamepad bindings</summary><p>Choose a button to swap assignments. Menu navigation stays standard.</p>'
+  panel.innerHTML='<summary>Gamepad bindings</summary><p>Choose a button to swap assignments. Chat restarts your run on mountain passes. Menu navigation stays standard.</p>'
   const feel=document.createElement('details')
   feel.id='padFeel'
   feel.innerHTML=`<summary>Controller feel</summary>

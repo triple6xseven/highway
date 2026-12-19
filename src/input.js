@@ -162,6 +162,14 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     for(const [id,key] of held)if(typeof id==='number'&&key.action==='nitro')return true
     return !!drag?.burn
   }
+  function restart(){
+    // A held accelerator should survive a hot restart. A browser will not
+    // send another non-repeating keydown until the driver releases it.
+    const gas=[]
+    for(const [id,key] of held)if(key.action==='gas')gas.push([id,key.startY])
+    clear()
+    for(const [id,startY] of gas)press(id,'gas',startY)
+  }
   function clear(){
     look.clear()
     held.clear()
@@ -351,5 +359,5 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     stick.hidden=true
   }
   window.addEventListener('resize',changeView)
-  return {clear,motion,recenter,sample,changeView,look}
+  return {clear,restart,motion,recenter,sample,changeView,look}
 }

@@ -2,7 +2,7 @@ import {makeWorld} from './world.js'
 import {passes,passIndex,selectPass} from './touge-track.js'
 import {Pacer} from './graphics.js'
 import {Radio} from './audio.js'
-import {SplitGame,localModes} from './split-game.js'
+import {restartLocalPass,SplitGame,localModes} from './split-game.js'
 import {roadPair} from './road-pair.js'
 import {createSeat,localTime} from './split-view.js'
 import {splitInput} from './split-input.js'
@@ -251,6 +251,11 @@ export function openSplit({world,saved,device,keys,save,station,exit,arm,armed})
       const input=pad.states[i]
       input.lock=!input.lock
       seats[i].announce(input.lock?'Gas lock on':'Gas lock off')
+    }
+    if(key==='Restart pass'&&!race.finished[i]&&restartLocalPass(race.games[i],i?1.9:-1.9,performance.now())){
+      pad.states[i].lock=false
+      seats[i].look.clear()
+      seats[i].announce('Back at the start')
     }
     if(key==='Meet up'&&mode==='city')race.join(i)
     if(key==='Recover')race.recover(i)

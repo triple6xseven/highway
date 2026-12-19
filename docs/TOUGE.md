@@ -1,5 +1,7 @@
 # Midnight Touge
 
+In free practice, **R** or **D-pad Down** restarts the current direction and resets both scored runs. **X** or **Circle** recovers on the road and leaves the clock running. See [Driving controls](INPUT-SYSTEM.md#restarting-a-mountain-run) for shared-screen bindings and city start rules.
+
 ## Route and coordinates
 
 The [course](../src/touge-track.js) is a 2,400 m open pass. Station is horizontal centreline arc length. Right is positive lateral offset. The downhill heading is clockwise from negative Z. Increasing a positive heading turns the car to the right. A centreline point has tangent (sin θ, −cos θ) and lateral vector (cos θ, sin θ). Positive Y points up. Uphill evaluates the same route at 2400 − s, reverses curvature and grade, and adds π to heading.

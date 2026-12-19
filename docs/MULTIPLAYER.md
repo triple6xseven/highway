@@ -116,7 +116,7 @@ Two ramps sit 115 m ahead in the central lanes. Every driver can collect the sam
 | Action | Touch | Keyboard | Effect |
 | --- | --- | --- | --- |
 | Wait for a friend | Slide down to a stop, then release | Hold S or ↓, then release | Cancels Auto. Everyone else keeps driving. |
-| Check behind | Tap the mirror to toggle, or hold for a glance | R to toggle | Shows approaching players and traffic. Switching camera faces forward. |
+| Check behind | Tap the mirror to toggle, or hold for a glance | Hold V, or R outside passes | Shows approaching players and traffic. Switching camera faces forward. |
 | Rejoin | Tap **Catch up** | T | Appears when the furthest driver with a fresh position is at least 160 m ahead. |
 | Check gaps | Tap the drivers icon or a row | Use the on-screen toggle | Switches the list of distances, gaps and **Parked**, **Rolling** or **Hit** states. |
 | Pause | Tap pause | Esc | Keeps the room moving. Choose **Resume** or **Lobby**. |

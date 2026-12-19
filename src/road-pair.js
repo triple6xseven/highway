@@ -1,4 +1,6 @@
 import {CoDrive} from './co-drive.js'
+import {restartLocalPass} from './split-game.js'
+import {onPass} from './pass-run.js'
 import {splitInput} from './split-input.js'
 import {driverFinish} from './plate.js'
 import {profile} from './duel.js'
@@ -101,6 +103,18 @@ export function roadPair({dialog:setup,worlds,seats,keys,saved,effects,station,s
     if(!live)return
     if(cmd==='pause')return api.pause()
     if(cmd==='Map')return api.map(i)
+    if(cmd==='Restart pass'){
+      const g=pair.games[i]
+      if(!onPass(g)||!api.canRetry())return
+      if(!i)return api.restartPass()
+      const a=pair.games[0],open=a.openLAN??a.match
+      const lane=open?(open.host?-5.7:5.7):1.9
+      if(!restartLocalPass(g,lane,performance.now()))return passenger.announce('Start lanes busy')
+      controls.states[i].lock=false
+      passenger.look.clear()
+      passenger.announce('Back at the start')
+      return
+    }
     if(cmd==='Meet up'){
       if(!pair.join(i))api.notify('Find an open road to regroup')
       else api.notify('P'+(i+1)+' regrouped')

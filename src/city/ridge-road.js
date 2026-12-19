@@ -209,7 +209,7 @@ export function passGrid(game,g,direction=1){
 }
 
 function clearLane(game,g,positions,direction,speed){
-  const drivers=game.match?.drivers
+  const drivers=game.localRiders??game.match?.drivers
   const lane=game.match?.seat%2?2.45:-2.45
   for(const s of positions)for(const offset of s>crest?[lane,-lane,lane*3,-lane*3]:[lane,-lane]){
     const q=ridgePoint(g,s,offset)

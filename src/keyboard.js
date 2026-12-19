@@ -5,10 +5,10 @@ export const driveKeys=[
     ['Throttle','KeyW','ArrowUp'],['Brake / reverse','KeyS','ArrowDown'],
     ['Steer left','KeyA','ArrowLeft'],['Steer right','KeyD','ArrowRight'],
     ['Handbrake','Space'],['Nitro','ShiftLeft','ShiftRight','KeyN'],
-    ['Gas lock','KeyF'],['Rewind','KeyQ'],['Recover','KeyX']
+    ['Gas lock','KeyF'],['Rewind','KeyQ'],['Recover','KeyX'],['Restart pass','KeyR']
   ]],
   ['Camera',[
-    ['Change view','KeyC'],['Rear view · hold','KeyR'],['Recenter','KeyB'],
+    ['Change view','KeyC'],['Rear view · hold','KeyV'],['Recenter','KeyB'],
     ['Look left','KeyJ'],['Look right','KeyL'],['Look up','KeyI'],['Look down','KeyK']
   ]],
   ['World & radio',[
@@ -37,6 +37,12 @@ export function createKeymap(saved,groups=driveKeys){
       }
     }
     map.set(id,code)
+  }
+  // Before V was added, R identified rear view. Preserve a reassigned
+  // mirror even if the driver used R for a different action in that save.
+  if(saved?.KeyR&&saved.KeyR!=='KeyR'&&!saved.KeyV&&map.has('KeyV')){
+    saved={...saved,KeyV:saved.KeyR}
+    delete saved.KeyR
   }
   // Recover valid inputs from partial saves. Never bind two actions to
   // a single physical key, even if an old profile missed a new default.
@@ -137,7 +143,7 @@ export function installKeyboard(saved,save){
   const keys=createKeymap(saved.keyboard)
   function hints(){
     for(const el of get('helpPage').querySelectorAll('[data-key]'))el.textContent=keys.label(el.dataset.key)
-    for(const [id,name,key] of [['cityStop','City map','KeyM'],['rear','Look back','KeyR'],['warp','Catch up','KeyT']]){
+    for(const [id,name,key] of [['cityStop','City map','KeyM'],['rear','Look back','KeyV'],['warp','Catch up','KeyT']]){
       get(id).title=name+' ('+keys.label(key)+')'
     }
   }
@@ -149,7 +155,7 @@ export function installKeyboard(saved,save){
   hints()
   const note=document.createElement('p')
   note.className='keyNote'
-  note.textContent='Esc pauses. In Classic, the handbrake key brakes on the highway and slides in drift events. Garage and replay shortcuts stay fixed.'
+  note.textContent='Restart pass also looks back on regular roads. Esc pauses. In Classic, the handbrake key brakes on the highway and slides in drift events. Garage and replay shortcuts stay fixed.'
   get('keyControls').append(note)
   const devices=get('controlDevices')
   let selected=false

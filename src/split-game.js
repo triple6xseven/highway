@@ -7,11 +7,12 @@ import {Arcade} from './arcade.js'
 import {Drift} from './drift.js'
 import {passes,selectPass,tougeLength} from './touge-track.js'
 import {startPass,stepPass} from './touge-run.js'
-import {PassRun} from './pass-run.js'
+import {ridgeOf} from './city/climbs.js'
+import {PassRun,onPass,retryDirection} from './pass-run.js'
 import {handlingFor} from './drive-profile.js'
 import {chooseDrive} from './physics/session.js'
 import {TickClock,stepSeconds} from './physics/version.js'
-import {contact,applyContact,resetRoadCar} from './ride-contact.js'
+import {contact,applyContact,resetRoadCar,resetPassCar} from './ride-contact.js'
 import {setWeather} from './conditions.js'
 
 export const localModes={
@@ -37,6 +38,23 @@ export function createGame(mode,seed,variant,saved,i,direction=1){
   }
   setWeather(g,saved.weather)
   return g
+}
+
+// A retry belongs to one seat. The road, opponent and any head-to-head
+// finish clock keep advancing, while that driver's time and drift run reset.
+export function restartLocalPass(g,lane,now){
+  const run=g.localPass
+  if(!run||!onPass(g))return false
+  if(g.city){
+    if(!g.startRidge(ridgeOf(g.player),retryDirection(g,run)))return false
+  }else{
+    resetPassCar(g,true,lane)
+    g.player.invulnerable=1.5
+    g.match.localSafeUntil=now+1500
+  }
+  g.localResult=null
+  run.tick(g)
+  return true
 }
 
 // Local views share the same live poses, clock and physical obstacles. There

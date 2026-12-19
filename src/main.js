@@ -17,7 +17,7 @@ import { startPass,activatePass,passCommand,stepPass,formatTime } from './touge-
 import {skies as mountainSkies} from './touge-sky.js'
 import { passes,selectPass,passIndex,tougeLength } from './touge-track.js'
 import {acceptFront} from './city/climate.js'
-import {passEnabled} from './pass-run.js'
+import {passEnabled,onPass,retryDirection} from './pass-run.js'
 import {passBoards} from './pass-boards.js'
 import { installTouge } from './touge-ui.js'
 import { activateLesson, judgeLesson, startLesson } from './academy.js'
@@ -27,7 +27,7 @@ import { installHangar } from './city/hangar.js'
 import { rideNames,bike,plane } from './city/test-rides.js'
 import { City } from './city/drive.js'
 import {ridgeOf,crest} from './city/climbs.js'
-import {drivingUp,roadLabel,passGrid} from './city/ridge-road.js'
+import {drivingUp,roadLabel} from './city/ridge-road.js'
 import { zones,eventById,oceanDepth,districtName } from './city/atlas.js'
 import { installCityMap } from './city/map.js'
 import './city/city.css'
@@ -351,7 +351,14 @@ const room=online(saved,{
   pause,unlock(){radio.unlock();restoreMotion()},available:()=>!!world&&!lost&&!document.hidden,notify
 })
 ghost.install()
-function parkCity(){clearHorn();clearRewind();input.clear();setRear(false);showAssist(false)}
+function parkCity(retrying=false){
+  clearHorn()
+  clearRewind()
+  if(retrying)input.restart()
+  else input.clear()
+  setRear(false)
+  showAssist(false)
+}
 function openCrew(){
   if(playing()&&race.city&&race.match?.drivers?.length&&!cityMap.visible&&!meet.studio&&!replay.active)lobbyProfile.show()
 }
@@ -514,13 +521,10 @@ function scrub(dt){
   return true
 }
 const keyActions={KeyC:3,KeyF:5,KeyM:8,KeyX:12,KeyY:13,BracketLeft:1,BracketRight:15}
-let mirrorKey=null
+const mirrorKeys=new Set()
 window.addEventListener('keyup',e=>{
   if(keys.code(e.code)==='KeyQ')rewindKey=false
-  if(e.code===mirrorKey){
-    mirrorKey=null
-    if(!rearTouch&&!padMirror)setRear(false)
-  }
+  if(mirrorKeys.delete(e.code)&&!mirrorKeys.size&&!rearTouch&&!padMirror)setRear(false)
 },true)
 const phoneFeel=installPhoneFeedback(saved,save)
 const pollGamepad=installGamepad({
@@ -534,7 +538,10 @@ const pollGamepad=installGamepad({
     sync()
     dirtyFrame=true
   },
-  action:driveAction
+  action:index=>{
+    if(index===13&&onPass(race))restartPass()
+    else driveAction(index)
+  }
 })
 function driveAction(index){
   if(index===1)streams.step(-1)
@@ -702,7 +709,7 @@ function sync(){
   if(wide)text(el('driftSummary'),'Free Roam · Best '+number(recordStore(saved,race).arcadeBest)+' pts · Hits '+race.hits+' · Prisms '+race.prisms+' · Top chain '+race.bestCombo)
   if(slide&&!race.lesson&&!race.course)text(el('driftSummary'),'Switchback · '+number(race.score)+' pts · Best chain '+number(Math.max(race.bestChain,recordStore(saved,race).driftBest)))
   text(el('objective'),race.trial?'Ghost sprint · Reach 1 km. The clock starts when you move. Auto is disabled.':wide&&match?
-    'Brake to wait. Pause ghosts your car. Hold '+keys.label('KeyR')+' or tap the mirror to look back. Catch up ('+keys.label('KeyT')+') appears 160 m behind. Active cars always make contact.':wide?'Collect three gold prisms to refill nitro. Link jumps and close passes within 5s. Hits break your chain. Auto steers and drives. Brake to cancel.':slide?'Switchback · Turn in and tap the handbrake. Add gas to hold the slide. Countersteer to catch it. Wall hits break your chain.':
+    'Brake to wait. Pause ghosts your car. Hold '+keys.label('KeyV')+' or tap the mirror to look back. Catch up ('+keys.label('KeyT')+') appears 160 m behind. Active cars always make contact.':wide?'Collect three gold prisms to refill nitro. Link jumps and close passes within 5s. Hits break your chain. Auto steers and drives. Brake to cancel.':slide?'Switchback · Turn in and tap the handbrake. Add gas to hold the slide. Countersteer to catch it. Wall hits break your chain.':
     match?'Outdistance your friend. Watch the gap. Cars make contact while driving.':'Race three rivals or pick Free Roam for eight lanes, hills and unlimited hits. Tap the drivers to hide the standings.')
   text(el('best'),distance(recordStore(saved,{handling:saved.handling==='classic'?null:saved.handling}).best))
   const fixed=phase==='pause'
@@ -823,7 +830,8 @@ function screenChange(next){
   cityMap.close()
   cityMap.clear()
   setRear(false)
-  rearTouch=mirrorKey=null
+  rearTouch=null
+  mirrorKeys.clear()
   padMirror=false
   el('warp').hidden=true
   phase=next
@@ -996,39 +1004,53 @@ el('recoverCity').onclick=()=>{
   race.player.invulnerable=2
   notify('Back on the road',1000)
 }
-function enterPass(gate,direction){
-  if(!race.city||!gate||race.arena?.active||race.match?.battle?.current||race.player.prototype)return false
-  const grid=passGrid(race,gate,direction)
-  if(!grid){notify('Start lanes busy · Try again',1500);return false}
-  race.daily?.fail(race.time,'Mountain road')
-  goSpot(gate.id,grid)
-  if(direction===1)race.launchPortal(true)
-  else{
-    race.player.invulnerable=1.5
-    race.returnAt=race.time
-    race.player.tank=1
-    race.player.empty=false
+function afterCityTravel(retry=false){
+  clock.reset()
+  lastLanding=race.player.landings
+  lastHits=race.hits
+  zone=race.district
+  radio.chord(zones[zone].chord)
+  if(retry){
+    parkCity(true)
+    flow=0
+    dirtyFrame=true
+  }else{
+    showAssist(false)
+    screenChange('drive')
   }
+}
+function enterPass(gate,direction,retry=false){
+  if(!race.city||!gate||race.arena?.active||race.match?.battle?.current||race.player.prototype)return false
+  if(!race.startRidge(gate,direction)){notify('Start lanes busy · Try again',1500);return false}
+  afterCityTravel(retry)
   standings.tick(race)
   notify(gate.name+(direction===1?' · Downhill':' · Uphill'),1100)
   return true
 }
+function canRetry(){
+  if(countdown||rewind.active||replay.active)return false
+  if(phase==='pause')return true
+  return playing()&&!cityMap.visible&&!standings.visible&&!meet.studio&&!lobbyProfile.visible&&!hangar.visible&&
+    !touchLayout.editing&&el('quickPhrases')?.hidden!==false
+}
 function restartPass(){
-  if(!passEnabled(race)||countdown||rewind.active||replay.active||!(playing()||phase==='pause'))return
+  if(!onPass(race)||!canRetry())return
   const run=standings.run
   if(race.city){
     const gate=ridgeOf(race.player)
     if(!gate)return
     if(phase==='pause')resume()
-    return enterPass(gate,run?.index===gate.index?run.direction:drivingUp(race.player)?-1:1)
+    return enterPass(gate,retryDirection(race,run),true)
   }
   if(!race.course)return
   if(phase==='pause')resume()
-  parkCity()
+  parkCity(true)
   if(race.match?.mountain){
     if(!race.match.resetPass(true))return
   }else{
-    resetPassCar(race,true,race.openLAN||race.match?(race.openLAN??race.match).host?-1.9:1.9:0)
+    const lobby=race.openLAN??race.match
+    const lane=lobby?(lobby.host?-1.9:1.9):pair?.active?-1.9:0
+    resetPassCar(race,true,lane)
     standings.tick(race)
     clock.reset()
     if(race.match){
@@ -1061,14 +1083,7 @@ function goSpot(id,destination=null){
   if(race.arena?.active){notify("Retire from Last Light to travel");return}
   if(!race.travel(id,race.match?.seat??0,destination))race.travel(id,race.match?.seat??0)
   if(race.match){race.match.localSafeUntil=performance.now()+1500;race.match.lastSend=-Infinity}
-  clock.reset()
-  lastLanding=race.player.landings
-  lastHits=race.hits
-  input.clear()
-  showAssist(false)
-  zone=race.district
-  radio.chord(zones[zone].chord)
-  screenChange('drive')
+  afterCityTravel()
   if(!race.events?.enabled)notify(zones[eventById[id].zone].name,1150)
 }
 function wireCity(match){
@@ -1385,7 +1400,7 @@ rearButton.onpointerdown=e=>{
 }
 rearButton.onpointerup=e=>{
   if(rearTouch?.id!==e.pointerId)return
-  setRear(mirrorKey||padMirror||rearTouch.tap&&!rearTouch.was&&performance.now()-rearTouch.at<325)
+  setRear(mirrorKeys.size||padMirror||rearTouch.tap&&!rearTouch.was&&performance.now()-rearTouch.at<325)
   rearTouch=null
 }
 rearButton.onlostpointercapture=rearButton.onpointercancel=e=>{
@@ -1441,7 +1456,7 @@ click('arcade',()=>quickDrive(-2))
 gasLock(el('autoDrive'),()=>assisted,toggleAssist)
 click('continueRun',continueRun)
 click('restart',()=>{
-  if(passEnabled(race)&&(race.player.ridge||race.course))return restartPass()
+  if(onPass(race))return restartPass()
   if(race.city&&race.player.prototype)return selectRide(race.player.prototype)
   if(race.city)return goSpot(race.lastStop)
   if(race.quickStart)return begin({slide:true,route:{event:'practice',direction:race.course.direction,quick:true,pass:passIndex}})
@@ -1602,7 +1617,8 @@ window.addEventListener('keydown',e=>{
   if(phase==='garage'&&(e.code==='ArrowRight'||e.code==='ArrowLeft'))workshop.change(e.code==='ArrowRight'?1:-1)
   if(playing()&&!lobbyProfile.visible&&!replay.active&&code){
     e.preventDefault()
-    if(code==='KeyR'){mirrorKey=e.code;setRear(true)}
+    if(code==='KeyR'&&onPass(race))return restartPass()
+    if(code==='KeyV'||code==='KeyR'){mirrorKeys.add(e.code);setRear(true)}
     if(code==='KeyH')el('driveHorn').click()
     if(code==='KeyT')race.city?openCrew():catchUp()
     if(code==='KeyQ')rewindKey=rewindTap=true
@@ -1962,7 +1978,7 @@ function animate(now){
   else pollGamepad(now)
   if(padMirror&&!drivingPad()?.buttons[4]?.pressed){
     padMirror=false
-    if(!mirrorKey&&!rearTouch)setRear(false)
+    if(!mirrorKeys.size&&!rearTouch)setRear(false)
   }
   if(radio.audition){
     if(now>=listenUntil||el('soundPage').hidden||!radio.music)radio.listen(false)
@@ -2056,7 +2072,7 @@ function setTeam(next){
   if(driver.variant!==saved.variant)workshop.change(driver.variant-saved.variant)
   if(driver.nick!==saved.nick&&(saved.nick||driver.nick!=='Player 1'))room.rename(driver.nick)
   workshop.refresh()
-  pair.init({pause,notify,secondSeat:standings.secondSeat,look:input.look,rear:on=>{if(!!race.lookBack!==on)setRear(on)},
+  pair.init({pause,notify,restartPass,canRetry,secondSeat:standings.secondSeat,look:input.look,rear:on=>{if(!!race.lookBack!==on)setRear(on)},
     map(){
       if(standings.visible)standings.close()
       else if(cityMap.visible)cityMap.close()

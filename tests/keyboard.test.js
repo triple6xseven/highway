@@ -16,6 +16,13 @@ test('keyboard swaps are bijective, persist across language changes and preserve
   assert.equal(saved.code('KeyM'),'KeyH')
   saved.reset()
   assert.equal(saved.code('KeyW'),'KeyW')
+  assert.equal(keys.label('KeyR'),'R')
+  assert.equal(keys.label('KeyV'),'V')
+  const legacy=createKeymap({KeyR:'KeyB',KeyB:'KeyR'})
+  assert.equal(legacy.code('KeyB'),'KeyV')
+  assert.equal(legacy.code('KeyR'),'KeyB')
+  legacy.swap('KeyR','KeyU')
+  assert.equal(createKeymap(legacy.serialize()).code('KeyU'),'KeyR')
   assert.equal(saved.code('KeyE'),undefined)
 })
 

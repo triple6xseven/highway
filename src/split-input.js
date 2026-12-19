@@ -1,11 +1,12 @@
 import {axis,padBindings,rawLayout,normalizePad,controllerLabels} from './pad-controls.js'
 import {createKeymap,keyEditor} from './keyboard.js'
+import {onPass} from './pass-run.js'
 import {PadFeedback} from './pad-feedback.js'
 
-const left=['KeyW','KeyS','KeyA','KeyD','Space','ShiftLeft','KeyC','KeyR','KeyH','KeyX','KeyF','KeyB','KeyG','KeyT']
-const right=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyM','ShiftRight','Period','Comma','Slash','KeyL','KeyJ','KeyP','KeyO','KeyU']
+const left=['KeyW','KeyS','KeyA','KeyD','Space','ShiftLeft','KeyC','KeyV','KeyH','KeyX','KeyF','KeyB','KeyG','KeyT','KeyR']
+const right=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyM','ShiftRight','Period','Comma','Slash','KeyL','KeyJ','KeyP','KeyO','KeyU','KeyI']
 const slots=[left,right]
-const actions=['Throttle','Brake / reverse','Steer left','Steer right','Handbrake','Nitro','Camera','Rear view · hold','Horn','Recover','Gas lock','Center view','Map','Meet up']
+const actions=['Throttle','Brake / reverse','Steer left','Steer right','Handbrake','Nitro','Camera','Rear view · hold','Horn','Recover','Gas lock','Center view','Map','Meet up','Restart pass']
 export const splitKeys=slots.map((codes,seat)=>[seat?'P2 · Right':'P1 · Left',codes.map((code,i)=>[actions[i],code])])
 splitKeys.push(['Shared radio',[['Previous station','BracketLeft'],['Next station','BracketRight']]])
 
@@ -36,7 +37,7 @@ export function splitOptions(saved){
   return saved.split=opt
 }
 
-const controls=[[7,'Throttle'],[6,'Brake'],[2,'Handbrake'],[0,'Nitro'],[3,'Camera'],[4,'Rear · hold'],[12,'Recover'],[14,'Horn'],[8,'Map'],[13,'Meet up'],[5,'Gas lock'],[11,'Center view'],[9,'Pause'],[1,'Radio −'],[15,'Radio +']]
+const controls=[[7,'Throttle'],[6,'Brake'],[2,'Handbrake'],[0,'Nitro'],[3,'Camera'],[4,'Rear · hold'],[12,'Recover'],[14,'Horn'],[8,'Map'],[13,'Meet up / Retry pass'],[5,'Gas lock'],[11,'Center view'],[9,'Pause'],[1,'Radio −'],[15,'Radio +']]
 export const deviceOptions=[['auto','Auto'],[-1,'Keyboard'],[0,'Pad 1'],[1,'Pad 2'],[2,'Pad 3'],[3,'Pad 4']]
 export function selectDevice(opt,i,value){
   const next=deviceOptions.find(([id])=>String(id)===String(value))?.[0]??'auto'
@@ -51,7 +52,7 @@ export function installSplitControls(saved,save){
     <label>P1 <select aria-label="P1 controller"></select></label>
     <label>P2 <select aria-label="P2 controller"></select></label></div>
     <div class="splitPresets"><button>Keys + Pad</button><button>Pad + Keys</button><button>Keys + Keys</button><button>Swap keys</button><button title="Assign two separate controllers automatically">Two pads</button></div>
-    <p class="keyNote">Auto accepts keys and an available pad. Pick a pad to give that player exclusive control. Hold rear view to look back. Esc pauses both drivers.</p>
+    <p class="keyNote">Auto accepts keys and an available pad. Pick a pad to give that player exclusive control. On a pass, D-pad Down restarts only your car. Esc pauses both drivers.</p>
     <div class="padPair"></div>`
   const toggle=root.querySelector('button')
   const rows=[...root.querySelectorAll('select')]
@@ -191,7 +192,7 @@ export function splitInput(saved,keys,action){
             if(down(12))action(i,'Recover')
             if(down(14))action(i,'Horn')
             if(down(8))action(i,'Map')
-            if(down(13))action(i,'Meet up')
+            if(down(13))action(i,onPass(games[i])?'Restart pass':'Meet up')
             if(down(5))action(i,'Gas lock')
             if(down(11))action(i,'Center view')
             if(down(1)||down(15))action(i,down(1)?'prev':'next')
@@ -212,7 +213,7 @@ export function splitInput(saved,keys,action){
       if(s.brake||s.handbrake)s.lock=false
       s.throttle=s.lock||keyboard&&held.has(k[0])?1:value(7)
       s.boost=s.throttle>.15||s.nitro
-      s.rear=keyboard&&held.has(k[7])||value(4)>.5
+      s.rear=keyboard&&(held.has(k[7])||held.has(k[14])&&phase==='drive'&&!onPass(games[i]))||value(4)>.5
       const dead=(saved.padLookDead??16)/100
       s.panX=saved.padLook===false?0:axis(pad?.axes[2],dead)
       s.panY=saved.padLook===false?0:axis(pad?.axes[3],dead)

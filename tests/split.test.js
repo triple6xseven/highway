@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {CoDrive} from '../src/co-drive.js'
-import {SplitGame,createGame} from '../src/split-game.js'
+import {SplitGame,createGame,restartLocalPass} from '../src/split-game.js'
 import {assignPads,splitOptions,splitKeys,selectDevice} from '../src/split-input.js'
 import {createKeymap} from '../src/keyboard.js'
 import {selectPass} from '../src/touge-track.js'
@@ -40,6 +40,14 @@ test('both local seats share 120 Hz, separate throttle, recover in place and res
   const metres=a.player.s
   run.recover(0)
   assert.equal(a.player.s,metres)
+  b.player.tank=0
+  b.localPass.score=45
+  assert.ok(restartLocalPass(b,1.9,1000))
+  assert.equal(b.player.s,0)
+  assert.equal(b.player.tank,1)
+  assert.equal(b.localPass.score,0)
+  assert.equal(a.player.s,metres)
+  assert.equal(run.ticks,120)
   assert.equal(run.advance(1,[gas,gas],1500),false)
   for(const [g,gap] of [[a,.13],[b,.04]]){
     g.player.s=g.course.length-gap

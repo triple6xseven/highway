@@ -102,7 +102,7 @@ For a lobby, open **Party** on each device. Pick a nickname, hero and car. Your 
 | **Tandem** | 2 | Share a drift chain through the hairpins of Midnight Touge. |
 | **Ghost · 1 km** | 1 | Beat the fastest replay saved on this device. |
 
-During a city ride, open **Quick chat → Lobby** (keyboard **T**, gamepad **D-pad Down** by default) for live driver cards, their cars and regroup controls. **Show on map** takes you to the same drivers on the map. The ride stays connected while the car slows down.
+During a city ride, open **Quick chat → Lobby** (keyboard **T**, gamepad **D-pad Down** outside mountain passes) for live driver cards, their cars and regroup controls. **Show on map** takes you to the same drivers on the map. The ride stays connected while the car slows down.
 
 Open the district name or **M** and choose **Drivers**. Pick a numbered driver or use their name, then **Join** to regroup on nearby clear ground. Party hosts have **Bring** and **Bring all**. Public matchmaking only permits a host pull between verified friends. Regrouping resets a live challenge and never credits the skipped distance. **Explore**, **Pins** and **Records** keep navigation, activities and scores separate.
 
@@ -295,7 +295,8 @@ Open **Settings → Controls → Keyboard** to change a driving key. Press the r
 | Switch Chase / Cockpit | Tap the camera | C |
 | Look around while driving | Drag the upper view, release to recenter | Drag with mouse |
 | Open or close the city map | Tap the district name or close button | M |
-| Look back | Tap the mirror to toggle or hold and release in online Free Roam and the city | Hold R |
+| Look back | Tap the mirror to toggle or hold and release in online Free Roam and the city | Hold V, or R outside free mountain passes |
+| Restart a downhill or uphill run | Tap Retry beside the clock | R |
 | Recover on a free ride or pass | Tap Recover | X |
 | Honk / offer a duel | Tap the horn | H |
 | Rewind during free rides | Hold rewind | Hold Q |
@@ -419,7 +420,8 @@ Pair a controller in system settings, then press a button in Highway. The game s
 | Map / camera | R1 / R2 |
 | Recover / rewind | Circle / hold Triangle |
 | Previous / next station | D-pad Left / Right |
-| Horn / quick chat | D-pad Up / Down |
+| Horn / quick chat on regular roads | D-pad Up / Down |
+| Restart the current mountain pass | D-pad Down |
 | Rear view / focus HUD | Hold L3 / R3 |
 | Gas lock / pause | Share / Options |
 
@@ -441,7 +443,7 @@ In the city, select **Helios Plaza → Rush Hour** to join the east boulevard. C
 
 If a controller starts the game before the browser allows audio, tap **Tap to enable sound** once to resume the engine and radio. The current drive stays open.
 
-**Map → Passes** offers a clue for each hidden entrance. Drive into the approach to uncover its name and waypoint. Use **Guide** for directions or **Summit ↓** to arrive behind the downhill start line. **Retry** next to the pass clock starts over in the same direction. **Recover** straightens the car in place and keeps the timer and score running. The slip gauge stays on during mountain runs and follows your **Drift score** setting again back in town. The **Lobby** profile shows your Reflex R collection, places visited and passes discovered. All eight roads are two-way in Solo, LAN and Global. You can turn around before reaching the summit. With city challenges on, finish a round trip from the street to the top and back to mark that pass complete. **Drivers → Join** places you near a friend on the same road. See [city routes](docs/CITY.md#routes-from-the-city).
+**Map → Passes** offers a clue for each hidden entrance. Drive into the approach to uncover its name and waypoint. Use **Guide** for directions or **Summit ↓** to arrive behind the downhill start line. **Retry**, **R** or **D-pad Down** starts over in the same direction. **Recover** straightens the car in place and keeps the timer and score running. The slip gauge stays on during mountain runs and follows your **Drift score** setting again back in town. The **Lobby** profile shows your Reflex R collection, places visited and passes discovered. All eight roads are two-way in Solo, LAN and Global. You can turn around before reaching the summit. With city challenges on, finish a round trip from the street to the top and back to mark that pass complete. **Drivers → Join** places you near a friend on the same road. See [city routes](docs/CITY.md#routes-from-the-city).
 
 Glassline now has the Pearl Gates and an animated sky shuttle. Around Helios Plaza, look for the inlaid fountains and lanterns. The garage also has two original bodies. **Aurelia** is a bronze-trimmed V8 grand tourer. **Ione** is a turbine-assisted AWD concept with a split tail. Both have their own measured setup and engine sound.
 

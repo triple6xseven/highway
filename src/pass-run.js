@@ -11,6 +11,18 @@ import {stepSeconds} from './physics/version.js'
 const L=tougeLength
 export const passEnabled=g=>g.city||!!g.course&&!g.match?.tandem&&
   (g.pass?.event==='practice'||g.match?.versus&&g.match.practice)
+// Only free mountain runs own Retry. Event timers and street duels keep
+// their own rules, including while a driver is passing a portal.
+export function onPass(g){
+  if(!passEnabled(g))return false
+  if(g.city)return !!g.player.ridge&&!g.player.prototype&&!g.arena?.active&&!g.match?.battle?.current
+  return !g.match?.mountain||g.match.practice===true
+}
+export function retryDirection(g,run){
+  const gate=ridgeOf(g.player)
+  if(!gate)return g.course?.direction??1
+  return run?.index===gate.index?run.direction:drivingUp(g.player)?-1:1
+}
 export const passDivision=g=>g.handling==='adrenaline'?'adrenaline':'standard'
 export const passForecast=g=>g.weather?.mode??'clear'
 

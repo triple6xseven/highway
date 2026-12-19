@@ -1,4 +1,4 @@
-import {enterRoad,roadFloor,railContact,validLocation,portalExit,summitSpeed} from './ridge-road.js'
+import {enterRoad,roadFloor,railContact,validLocation,portalExit,passGrid,summitSpeed} from './ridge-road.js'
 import {ridgeOf,crest,entryGate} from './climbs.js'
 import {bike,rideValid,strip,rideBike,fly} from './test-rides.js'
 import {LastLight} from './last-light.js'
@@ -342,6 +342,25 @@ export class City {
     this.line.reset(p)
     this.events?.reset(this)
     if(p.ridge&&this.events){this.events.goal='';this.events.timer=0}
+    return true
+  }
+  startRidge(gate,direction){
+    if(!gate||this.arena?.active||this.match?.battle?.current||this.player.prototype)return false
+    const grid=passGrid(this,gate,direction)
+    if(!grid)return false
+    this.daily?.fail(this.time,'Mountain road')
+    if(!this.travel(gate.id,this.match?.seat??0,grid))return false
+    if(direction===1)this.launchPortal(true)
+    else{
+      this.player.invulnerable=1.5
+      this.returnAt=this.time
+      this.player.tank=1
+      this.player.empty=false
+      if(this.match){
+        this.match.localSafeUntil=performance.now()+1500
+        this.match.lastSend=-Infinity
+      }
+    }
     return true
   }
   // The lens, the unlocked map marker and Retry all use this release.
