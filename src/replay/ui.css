@@ -95,3 +95,16 @@ body.reviewing canvas{object-fit:contain}
   #cinema button:where(:not(#filmStage)),#filmShot{height:37px}
   #cinema #filmPlay{width:37px;min-width:37px}
 }
+#cinema.worldRun .filmLabel{display:none}
+#cinema.worldRun #filmExit{margin-right:0}
+#filmLeader{margin-right:auto;min-width:0;line-height:1.13;text-shadow:0 2px 6px #120929}
+#filmLeader b,#filmLeader small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#filmLeader b{font-size:clamp(13px,2.1vw,18px)}
+@media(max-width:450px){
+  #cinema.worldRun #filmClean{display:none}
+}
+#leaderSpeed{
+  padding:6px 9px;border-radius:10px 4px;background:#110d30a8;color:#adfff3;white-space:nowrap;
+  font:700 italic 15px/1 'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums
+}
+@media(max-width:390px){#cinema #leaderSpeed{display:none}}

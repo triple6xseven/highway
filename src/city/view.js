@@ -241,7 +241,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   const frustum=new T.Frustum(),matrix=new T.Matrix4(),target=new T.Vector3()
   const mount=new DriveCamera()
   let push=0,drive=0,roadRush=0,boom=9,yaw=0,base=0,last=null,warp=-1,previousView=''
-  function render(g,hero,view,w,h,quality,dt,flow,reduced,emerald,eco,shake,look){
+  function render(g,hero,view,w,h,quality,dt,flow,reduced,emerald,eco,shake,look,pacer,leader){
     const p=g.player
     const test=p.prototype,air=test>bike
     hangar.begin()
@@ -362,6 +362,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     beacon(g)
     arena(g,camera,frustum,reduced,names)
     if(naming)names.finish()
+    if(leader)pacer.draw(scene,leader,p,null,w,h)
     if(town.visible){
       blocks(p,eco,frustum,camera.position,busy,dt,reset)
       keep(g,frustum,eco,reduced)

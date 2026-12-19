@@ -371,8 +371,19 @@ el('nick').addEventListener('change',()=>{if(saved.quickMode==='global')presence
 presence.update(phase)
 const showNavigation=navigation(saved,save,presence)
 const linkedSpot=markRide()
-const standings=passBoards(saved,()=>race,parkCity,(m,i,d)=>room.recordChange(m,i,d))
-const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,standings,
+function watchLeader(trace){
+  if(!playing()||replay.active||race.match?.battle?.running||race.arena?.active)return
+  const road=passIndex,live=race
+  pause()
+  world.customize(trace.variant,0x45daca,true,0xe3f6ff,'WORLD')
+  replay.watch(trace,()=>{
+    selectPass(road)
+    workshop.refresh()
+    queueMicrotask(()=>{if(phase==='pause'&&race===live&&!document.hidden)resume()})
+  })
+}
+const standings=passBoards(saved,()=>race,parkCity,(m,i,d)=>room.recordChange(m,i,d),watchLeader)
+const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,standings,watchLeader,
   park:parkCity
 })
 const hangar=installHangar({game:()=>race,notify,launch(id,where,active,exit){
@@ -1926,7 +1937,7 @@ function animate(now){
   if(wheel.enabled||!wheelMeter.hidden)wheelReadout()
   const seated=!race.lookBack&&(saved.view==='cockpit'||saved.view==='bonnet')
   const glance=playing()&&!race.cinematic&&!meet.studio?input.look.tick(Math.min(.1,step),saved.smooth,race.player.v,seated):null
-  world.draw(race,menu,saved.view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard,meet.studio,rev.car,glance,workshop.showroom)
+  world.draw(race,menu,saved.view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard,meet.studio,rev.car,glance,workshop.showroom,playing()?standings.pace(race):null)
   if(timed)stats.gpu.end()
   if(playing()){
     const submitMs=performance.now()-submit

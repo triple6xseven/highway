@@ -60,7 +60,7 @@ function trial(id,pace,daily=false){
     for(let i=0;i<(replay?commands.length:6000);i++){
       if(!replay){
         if(pace)commands.push(gates(p,route,pace))
-        else commands.push({throttle:1,nitro:Math.abs(p.z-route.z)>=175})
+        else commands.push({throttle:1,nitro:Math.abs(p.z-route.z)>=(id==='long'?125:175)})
       }
       game.step(stepSeconds,commands[i])
       if(replay)continue
@@ -93,5 +93,6 @@ trial('pulse',pulse)
 trial('slalom',slalom)
 trial('drift',[27,.46,.62,3,0,.43,17])
 trial('drift',[25,.46,.62,3,0,.325,16])
+trial('drift',[29,.46,.62,3,0,.6,19])
 trial(day.spot,day.spot==='pulse'?pulse:day.spot==='slalom'?slalom:[45,.5,.62,3.3,6],true)
 console.log(JSON.stringify([...marks.values()],null,2))

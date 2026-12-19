@@ -1,5 +1,6 @@
 import {oceanDepth} from '../city/atlas.js'
 import {depthAt,magicAt} from '../districts.js'
+import {leaderReplay} from './leader.js'
 import {ReplayTape} from './tape.js'
 import {cameraNames,shots} from './cameras.js'
 import {clipRecorder} from './export.js'
@@ -16,7 +17,8 @@ const text=(el,value)=>{if(el.textContent!==value)el.textContent=value}
 const formats=[0,9/16,16/9]
 
 export function instantReplay(saved,renderer,invalidate,radio){
-  const tape=new ReplayTape()
+  const own=new ReplayTape()
+  let tape=own,leaveLeader=null
   const canvas=get('canvas'),dash=get('dash')
   const panel=document.createElement('dialog')
   panel.id='cinema'
@@ -26,6 +28,8 @@ export function instantReplay(saved,renderer,invalidate,radio){
     <div id="filmHeader">
       <button id="filmExit" class="round" aria-label="Back to drive menu">${icon('close')}</button>
       <span class="filmLabel"><small>Highway</small>Replay</span>
+      <span id="filmLeader" hidden><small></small><b></b></span>
+      <span id="leaderSpeed" hidden></span>
       <button id="filmMark" hidden></button>
       <button id="filmClean" aria-label="Hide controls"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/></svg></button>
       <button id="filmExport" aria-expanded="false">Export <svg viewBox="0 0 24 24"><path d="M12 14V3m-4 4 4-4 4 4M5 11H3v9h18v-9h-2"/></svg></button>
@@ -138,6 +142,18 @@ export function instantReplay(saved,renderer,invalidate,radio){
     playback(true)
     showExport(false)
   }
+  function watch(trace,leave){
+    if(panel.open)return
+    tape=leaderReplay(trace)
+    leaveLeader=leave
+    const title=get('filmLeader')
+    get('leaderSpeed').hidden=title.hidden=false
+    const leg=trace.mountain?(trace.direction===1?'DOWNHILL':'UPHILL'):'GLOBAL'
+    title.firstChild.textContent='#1 · '+leg+(trace.key==='drift'?' · DRIFT':'')
+    title.lastChild.textContent=trace.leader.name+' · '+trace.leader.car
+    panel.classList.add('worldRun')
+    open()
+  }
   function open(){
     if(panel.open||tape.duration<.4)return
     serial++
@@ -161,9 +177,10 @@ export function instantReplay(saved,renderer,invalidate,radio){
       rail.append(pin)
       if(best<0||m.weight>=marks[best].weight)best=i
     }
-    if(best>=0)pick(best)
+    if(tape!==own)seek(0)
+    else if(best>=0)pick(best)
     else seek(Math.max(0,tape.duration-12))
-    changeCamera(saved.smooth?'chase':'orbit')
+    changeCamera(tape!==own||saved.smooth?'chase':'orbit')
     showExport(false)
     playback(true)
     draw(0)
@@ -179,6 +196,14 @@ export function instantReplay(saved,renderer,invalidate,radio){
     frameFormat(0)
     document.body.classList.remove('reviewing')
     panel.close()
+    if(tape!==own){
+      tape=own
+      get('leaderSpeed').hidden=get('filmLeader').hidden=true
+      panel.classList.remove('worldRun')
+      const back=leaveLeader
+      leaveLeader=null
+      back?.()
+    }
     invalidate()
   }
   function show(phase,race){
@@ -192,6 +217,7 @@ export function instantReplay(saved,renderer,invalidate,radio){
     if(!panel.open||(!running&&!dirty&&!force))return
     if(running)time=Math.min(tape.duration,time+dt*speed)
     const scene=tape.read(time,cut)
+    if(tape!==own)text(get('leaderSpeed'),Math.round(scene.player.v*3.6)+' km/h')
     scene.shot=shot.value
     scene.lookBack=shot.value==='rear'
     const view=shot.value==='cockpit'?'cockpit':'chase'
@@ -297,8 +323,8 @@ export function instantReplay(saved,renderer,invalidate,radio){
     if(e.code==='ArrowRight'||e.code==='ArrowLeft'){e.preventDefault();seek(time+(e.code==='ArrowLeft'?-1:1))}
   },true)
   return {
-    tape,show,draw,close,get active(){return panel.open},
-    report:()=>({...tape.report(),active:panel.open,playing:running,position:time,speed,camera:shot.value,
+    tape:own,watch,show,draw,close,get active(){return panel.open},
+    report:()=>({...own.report(),leader:tape.trace?.leader.name,active:panel.open,playing:running,position:time,speed,camera:shot.value,
       format:formats[frame],recording:capture.recording,video:capture.ready&&!get('filmVideo').hidden})
   }
 }

@@ -1,3 +1,4 @@
+import {echoPaint,leaderCar} from './leader-car.js'
 import {ghostCoverage} from './online-pause.js'
 import { Visibility,ranges,opacityAt } from './visibility.js'
 import { cityShell,makeCityView } from './city/view.js'
@@ -157,27 +158,9 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     trimCars(slot.cache,n)
     slot.model=car
     if(!echo&&!slot.jet)slot.jet=makeEffects(scene,true)
-    // The light mesh is a child of the suspended body. Suppress it on
-    // replays, with a luminous cyan edge and screen-space scanlines instead.
-    const body=car.children[0].children[0]
-    body.children[0].visible=!echo
-    if(i===0){
-      const mat=body.material
-      if(!mat.uniforms.replay){
-        mat.uniforms.replay={value:0}
-        mat.fragmentShader='uniform float replay;\n'+mat.fragmentShader.replace(
-          '#include <tonemapping_fragment>',`
-          if(replay>.5){
-            float band=mod(gl_FragCoord.y,5.);
-            if(band<1.) discard;
-            gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.09,.91,1.),.38)
-              +vec3(.08,.52,.56)*(rim+step(4.,band)*.35);
-          }
-          #include <tonemapping_fragment>`)
-      }
-      mat.uniforms.replay.value=echo?1:0
-    }
+    echoPaint(car,echo,i===0)
   }
+  const pacer=leaderCar(u,camera)
   const traffic=makeTraffic(scene,u,at,visibility)
   scene.add(...cars,...bots)
   const cabin=makeCabin(rim),classicCabin=createCockpit(dash,rim)
@@ -353,7 +336,8 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   let lastView='',lastRace
   const startPos=new T.Vector3()
   let startAngle=0,startFov=0,startX=.5,startHorizon=0,startSun=0,launch=false
-  function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null,preview=null,look=null,showroom=null){
+  function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null,preview=null,look=null,showroom=null,leader=null){
+    pacer.park()
     if(rim)rim.visible=false
     const noDash=menu||!!race.player?.prototype||view!=='cockpit'||emerald==='3d'||!!studio||!!lookBack||!!race.cinematic&&rearFacing(race)
     if(dash.hidden!==noDash)dash.hidden=noDash
@@ -363,7 +347,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       selectScenery(cityView3D)
       lastView='city'
       visibleTraffic=0
-      visibleVehicles=cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,lightFx,shakeRoad,look)
+      visibleVehicles=cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,lightFx,shakeRoad,look,pacer,leader)
       return
     }
     if(menu)idleScenery()
@@ -667,6 +651,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       touge(camera,course,s)
     }else sky(camera,s)
     const rush=reduced?0:Math.min(.46,.20*power+.0018*p.v)*(bonnet?1.32:1)
+    if(course&&leader)pacer.draw(scene,leader,p,pose,w,h)
     const staging=menu&&passOwner?.menu?.(scene)
     lens.draw(scene,camera,rush,fp&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,race.time,look):undefined)
     if(staging)passOwner.finish()

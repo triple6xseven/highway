@@ -26,6 +26,10 @@ Tap the time or score to collapse the card without stopping the challenge. Tap t
 
 **Global** ranks the best result per nickname across all weather and handling classes. Each result shows the car, driving mode and forecast used for that run. **My class** filters to the current weather and division (Sport and Pro together, Adrenaline separately). **Local** shows records on the device. These filters also appear under **City map → Records**. Select a challenge pin to compare just that spot. Daily sprints change at midnight UTC.
 
+Tap the **#1 ghost** beside the live pass clock to race the recorded world leader. The ghost starts at the same line, ignores collisions and uses no multiplayer seat. Select **Fastest** or **Drift** on the Global board for that direction, then choose **Watch #1** to scrub through a drive or **Race ghost** to follow it. **City map → Records → Global** also offers **Watch #1** on recorded city challenges.
+
+Only Global finishes can publish a path. A winning run shares a compact car trace alongside its public result. A new leader replaces that recording. An older score without a trace keeps its place. The viewer recreates the road and car model, not the driver's exact paint, weather history, engine telemetry or surrounding traffic.
+
 **ReflexCore** is a [repeatable Kaido reference driver](docs/TESTING.md#reflexcore-pace-runs) on the connected city roads. Its runs used Sport and Cycle, the same controls and the same timing lines as a player. These results compete for ordinary places in the Global top 50.
 
 Repeating a corner cannot award distance twice. Use the reset button or Circle to get back into a lane at the same distance. The timer and banked points continue. The current slide ends. Joining mid-course, rewinding or changing setups mid-run makes that attempt practice only. Solo and LAN keep results on this device. Global online also submits completed runs under the in-game nickname, car and handling, then refreshes the board for drivers in the same room. These are unverified community results. Timed duels and Mountain trials keep their own rules.
