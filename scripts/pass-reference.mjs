@@ -14,12 +14,17 @@ import {passTable,validFinish} from '../src/pass-standings.js'
 const weather=process.argv[2]||'cycle'
 assert(['cycle','clear','rain','mist'].includes(weather))
 const driver='ReflexCore'
+const slides=process.argv.includes('--slides')
+// These four legs had no drift mark on the original grip run. The two
+// remaining return legs still have to finish cleanly before we print.
+const viaduct=3,slidePasses=[viaduct,4,5]
 const cards=[]
 for(const gate of climbs){
+  if(slides&&!slidePasses.includes(gate.index))continue
   selectPass(gate.index)
   const commands=[],finishes=[]
   const bearing=gate.dir>0?Math.PI:0
-  // Only steer, accelerate and brake. Stay on the main lane, turn
+  // Stay on the main lane using ordinary driving inputs, turn
   // around on the actual summit apron, and return to the city.
   function drive(playback){
     const game=new City(1,1,'sport'),p=game.player
@@ -28,7 +33,7 @@ for(const gate of climbs){
     const start=game.warps
     const results=[],run=new PassRun(card=>results.push(card))
     run.bind(game,-1)
-    let stage=0
+    let stage=0,hold=0,flick=0,cool=0
     const limit=playback?commands.length:54000
     for(let i=0;i<limit;i++){
       if(!playback){
@@ -45,8 +50,17 @@ for(const gate of climbs){
         }
         const aim=ridgePoint(gate,p.climb+sign*clamp(p.v*.63,5,17),stage===0&&p.climb>crest-28?-4.5:0)
         const err=angle(Math.atan2(wrap(aim.x-p.x),-wrap(aim.z-p.z))-p.azimuth)
+        // Use the entry angle to pick a side. Release the handbrake and
+        // steer back towards the line before setting up for another bend.
+        const sliding=slides&&(stage===0||stage===2&&gate.index===viaduct)
+        if(sliding&&p.ridge&&p.climb>240&&p.climb<crest-160&&p.v>13&&p.v<29&&Math.abs(err)>.045&&game.time>=cool){
+          hold=game.time+.22
+          cool=game.time+5.4
+          flick=Math.sign(err)
+        }
+        const jab=game.time<hold
         commands.push({throttle:clamp(.19+(target-p.v)*.17,0,.7),brake:clamp((p.v-target-.04)*.18,0,.54),
-          steer:stage===1?1:clamp(err*3.1,-.97,.97)})
+          steer:stage===1?1:jab?.82*flick:clamp(err*3.1,-.97,.97),handbrake:jab?1:0})
       }
       game.step(stepSeconds,commands[i])
       run.tick(game)
@@ -62,6 +76,8 @@ for(const gate of climbs){
   drive(false)
   drive(true)
   for(const record of finishes){
+    if(slides&&record.direction===1&&gate.index!==viaduct)continue
+    if(slides)assert(record.drift>0)
     const entry=validFinish({...record,name:driver},'standard')
     assert(entry&&record.forecast===weather)
     cards.push({board:[passTable(record.direction),weather,'standard',gate.index].join('/'),course:gate.name,entry})
