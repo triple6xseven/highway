@@ -344,6 +344,10 @@ class Panels {
   normals = []
   finishes = []
   indices = []
+  // Mask out factory aero in the index buffer when fitting a new wing.
+  // This also keeps the unmodified stock geometry shared between cars.
+  beginWing(){(this.wingCuts??=[]).push(this.indices.length)}
+  endWing(){this.wingCuts.push(this.indices.length)}
 
   quad(mat, a, b, c, d, n1 = normal(a, b, d), n2 = n1) {
     const i = this.positions.length / 3
@@ -444,6 +448,7 @@ class Panels {
     g.setAttribute('normal',n)
     g.setAttribute('finish',f)
     g.setIndex(this.indices)
+    if(this.wingCuts)g.userData.wingCuts=this.wingCuts
     g.computeBoundingSphere()
     return g
   }
@@ -657,6 +662,7 @@ function deck(p) {
       const y=station(z)[1]-.017
       p.quad(carbon,[s*.12,y,z],[s*.608,y,z],[s*.608,y,z+.03],[s*.12,y,z+.03])
     }
+    p.beginWing()
     p.box(carbon,s*.681,.865,1.975,.037,.103,.188)
     p.box(paint(.79),s*.705,.873,1.965,.025,.086,.173)
     const wing = [[0,.922],[.641,.919],[.866,.919],[.956,.951]].map(([x,y])=>[
@@ -665,6 +671,7 @@ function deck(p) {
     ])
     p.sweep(wing,[paint(.97),paint(.93,.56),paint(1.17,.54),paint(.66,.23),carbon,carbon])
     p.quad(paint(.84),wing[3][0],wing[3][1],wing[3][3],wing[3][4])
+    p.endWing()
   }
   badge(p,.61,2.224)
   plate(p,.384,2.245)
@@ -994,7 +1001,9 @@ function concept(wagon){
     if(wagon){
       p.box(steel,s*.532,1.41,.647,.034,.037,1.92)
       p.box(carbon,s*.947,.576,.01,.038,.026,1.93)
+      p.beginWing()
       p.box(black,s*.673,1.337,1.869,.083,.045,.346)
+      p.endWing()
       const rail=[[.666,1.285,1.882],[.765,.947,2.088],[.802,.815,2.16]].map(([x,y,z])=>
         [[s*(x-.06),y,z],[s*(x-.028),y,z+.005],[s*(x+.024),y,z+.006],[s*(x+.058),y,z]])
       p.sweep(rail,[carbon,red,carbon])
@@ -1005,9 +1014,11 @@ function concept(wagon){
           [s*(x+.076),y-.014,z],[s*(x+.182),.769,z]])
       p.sweep(spine,[carbon,paint(.86),paint(1.13),paint(.93)])
       for(let j=0;j<6;j++)p.box(steel,s*.28,.943-j*.015,1.08+j*.143,.354,.026,.067)
+      p.beginWing()
       p.box(black,s*.723,.968,1.976,.037,.365,.071)
       p.box(paint(1),s*.971,1.16,2.014,.042,.197,.49)
       p.box(tone,s*.971,1.234,2.018,.046,.023,.47)
+      p.endWing()
       for(let j=0;j<4;j++)p.box(red,s*(.415+j*.116),.666,2.211,.056,.17,.028)
     }
     for(const offset of [0,.151]){
@@ -1016,8 +1027,10 @@ function concept(wagon){
     }
     for(let j=0;j<3;j++)p.box(carbon,s*(.158+j*.102),.156,2.09,.031,.127,.416)
   }
+  p.beginWing()
   p.box(wagon?paint(.94):carbon,0,wagon?1.369:1.152,wagon?1.852:2.018,wagon?1.575:1.969,.049,wagon?.35:.379)
   p.box(red,0,wagon?1.355:1.139,wagon?2.034:2.213,.785,.02,.025)
+  p.endWing()
   p.box(paint(.79),0,.538,2.112,1.91,.54,.128)
   p.box(carbon,0,.672,2.179,1.841,.241,.044)
   p.box(carbon,0,.229,2.117,1.82,.169,.186)
@@ -1185,7 +1198,9 @@ function coupe(gt) {
     coupeRoof(p,s,gt)
     coupeEnd(p,s,gt,true)
     coupeEnd(p,s,gt,false)
+    p.beginWing()
     coupeSpoiler(p,s,gt)
+    p.endWing()
   }
   if(!gt)lens(p,0,.7,[[.105,2.19],[.108,2.226],[.093,2.229],[0,2.23]],[carbon,silver,black])
   badge(p,.666,gt ? 2.209 : 2.237)
@@ -1203,6 +1218,7 @@ function coupe(gt) {
 function ovalKit(p,s,h,accent){
   const plum=trim(0x261338,.24),cream=trim(0xffefd0,.12)
   const blade=(x,y,z)=>[x*s,y,z]
+  p.beginWing()
   const upright=[[.845,1.34,.86],[.87,1.68,1.147],[.887,1.975,1.52],[.875,2.1,1.5],[.858,2.15,.85]]
   for(let i=1;i<4;i++){
     const [x,z,y]=upright[i],[X,Z,Y]=upright[i+1]
@@ -1214,6 +1230,7 @@ function ovalKit(p,s,h,accent){
   p.box(plum,s*.454,1.507,1.946,.91,.056,.345)
   p.box(accent,s*.454,1.52,2.115,.91,.032,.02)
   p.box(cream,s*.454,1.54,1.823,.91,.012,.044)
+  p.endWing()
   for(let j=0;j<4;j++)p.box(plum,s*(.29+j*.107),h+.019,-1.62,.043,.037,.51)
   for(let j=0;j<5;j++)p.box(plum,s*(.176+j*.112),.411,-2.238,.024,.185,.021)
   // Door pennant and twin sevens.
@@ -1414,10 +1431,12 @@ function atelier(index){
     lens(p,s*.69,.211,[[.085,2.162],[.079,2.287],[.067,2.293],[.059,2.285],[0,2.278]],[steel,silver,carbon,black],16)
     for(let j=0;j<3;j++)p.box(carbon,s*(.135+j*.143),.136,2.09,.027,.115,.39)
     if(id===3||id===5||id===9){
+      p.beginWing()
       const top=id===5?1.09:id===9?1.24:1.04
       p.box(carbon,s*.56,(top+h)/2,1.955,.038,top-h,.145)
       p.box(id===5?paint(.99):carbon,s*.496,top,1.976,.992,.048,.29)
       p.box(inlay,s*.972,top,1.987,.027,.16,.381)
+      p.endWing()
     }
     if(id===3){
       p.quad(paint(.97),[s*.739,h,.56],[s*.74,1.084,1.77],[s*.74,1.14,2.16],[s*.739,h,2.16])
@@ -1447,7 +1466,11 @@ function atelier(index){
         p.sweep(arch,[carbon,id===5?paint(.96):black])
       }
     }
-    if(id===1||id===7)p.box(carbon,s*.403,H-.018,b+.175,.806,.055,.34)
+    if(id===1||id===7){
+      p.beginWing()
+      p.box(carbon,s*.403,H-.018,b+.175,.806,.055,.34)
+      p.endWing()
+    }
     if(id===1)for(const x of [.121,.36])lens(p,s*x,.554,[ [ .108,-2.24],[.101,-2.304],[0,-2.31] ],[black,lamp],12)
     if(id===2)for(let j=0;j<4;j++)p.box(inlay,s*.977,.524,-.937+j*.055,.053,.164,.014)
     if(id===8||id===9)for(let j=0;j<6;j++){
@@ -1820,6 +1843,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
       const code=kitValue(kit)
       if(code!==car.userData.kit){
         if(mesh.geometry!==geometry)mesh.geometry.dispose()
+        car.userData.tallWing=shape===28&&!partAt(code,4)
         mesh.geometry=tailoredBody(geometry,code,shape,vehicleParts)
         const stance=[0,.028,.067,.073][partAt(code,2)]
         for(const rim of wheels){

@@ -138,7 +138,7 @@ function installPanels(saved,commit,preview){
     commit()
   }
   const packagesUI=[...get('bodyKits').children]
-  packagesUI.forEach((b,i)=>b.onclick=()=>equip(packages[i],.69))
+  packagesUI.forEach((b,i)=>b.onclick=()=>equip((kitValue(saved.tunes[saved.variant].kit)&~255)|packages[i],.69))
   const partsUI=bodySlots.map(([label,...options],slot)=>{
     const row=document.createElement('div')
     row.setAttribute('role','group')
@@ -151,7 +151,7 @@ function installPanels(saved,commit,preview){
       const b=document.createElement('button')
       b.textContent=name
       b.setAttribute('aria-label',label+' · '+name)
-      b.onclick=()=>equip(fitPart(saved.tunes[saved.variant].kit,slot,i),[2.26,1.105,1.38,.22][slot])
+      b.onclick=()=>equip(fitPart(saved.tunes[saved.variant].kit,slot,i),[2.26,1.105,1.38,.22,.62][slot])
       row.append(b)
       return b
     })
@@ -162,7 +162,7 @@ function installPanels(saved,commit,preview){
   function describeKit(){
     const code=kitValue(saved.tunes[saved.variant].kit)
     partsUI.forEach((row,index)=>row.forEach((b,i)=>b.setAttribute('aria-pressed',String(partAt(code,index)===i))))
-    packagesUI.forEach((b,i)=>b.setAttribute('aria-pressed',String(packages[i]===code)))
+    packagesUI.forEach((b,i)=>b.setAttribute('aria-pressed',String(packages[i]===(code&255))))
   }
   function describeSetup(){
     const config=getSetup(saved.variant,tuning())

@@ -133,16 +133,13 @@
   #tuneSlider input[type=range], #tuneSlider button {height:36px}
   #workshop footer {gap:7px;margin-top:5px;padding-top:6px}
 }
-@media(max-height:420px) and (orientation:landscape) {
-  #garage #workshop {top:auto;bottom:var(--b);transform:none;max-height:calc(100% - var(--t) - var(--b) - 39px)}
+@media(max-height:460px) and (orientation:landscape) {
+  #garage #workshop {top:auto;bottom:var(--b);transform:none;max-height:calc(100% - var(--t) - var(--b))}
   #workshop .chooser button {height:44px}
   #workshop #model {font-size:23px}
   #workshop #handling {line-height:1;display:block;margin-top:1px}
-}
-@media(max-height:401px) and (orientation:landscape) {
   #garage .garageHeading h2 {display:none}
   #garage .garageHeading {justify-content:flex-end}
-  #garage #workshop {max-height:calc(100% - var(--t) - var(--b))}
 }
 
 .garageHeading{gap:clamp(7px,1vw,18px)}
@@ -381,7 +378,7 @@
 #bodyKits button[aria-pressed=true]{color:white;box-shadow:inset 0 -2px #ff71bc;background:#8b2f6d85}
 .turntable span{flex:2;text-align:center;color:#e3ddfe;font-size:12px}
 #bodyPanel .turntable button{height:31px;color:#8effef;font-size:21px}
-@media (max-height:520px) and (orientation:landscape){
+@media (max-height:520px) and (orientation:landscape), (max-aspect-ratio:94/100) and (max-height:930px){
   #bodyPanel{gap:5px;grid-template-columns:32px 1fr 32px}
   #bodyKits{grid-column:2;grid-row:1}
   #bodyParts{grid-column:1/-1}
@@ -389,7 +386,7 @@
   #bodyPanel .turntable span{display:none}
   #bodyPanel .turntable button{grid-row:1}
   #bodyPanel .turntable button:last-child{grid-column:3}
-  #bodyPanel button,#bodyPanel .turntable button{height:29px}
+  #bodyPanel button,#bodyPanel .turntable button{height:clamp(29px,3.8vh,35px)}
   #bodyParts{gap:2px}
   #bodyParts button{font-size:11px}
 }

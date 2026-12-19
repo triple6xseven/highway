@@ -387,7 +387,7 @@ Third-party notices cover [nanomp3-core](public/nanomp3-license.txt), [Three.js]
 
 ### Body kits
 
-Go to **Garage → Body** to fit an entire Street, Touring or Rush kit. Mix front splitters, skirts, overfenders and diffusers independently. All four slots include the stock part. Drag the car to turn it or use the two turn buttons. **Reset kit** only clears the body parts. Settings follow each car, including when you change cars from the lobby. Other drivers see the kit at full vehicle detail in LAN and Global. These changes are cosmetic.
+Go to **Garage → Body** to fit an entire Street, Touring or Rush kit. Mix front splitters, skirts, overfenders and diffusers independently. **Wing** can keep or remove the factory spoiler, add a painted lip or fit a GT or twin-deck wing. Changing the other four parts or selecting a package keeps your wing. Drag the car to turn it or use the two turn buttons. **Reset kit** only clears the body parts. Settings follow each car, including when you change cars from the lobby. Other drivers see the kit at full vehicle detail in LAN and Global. These changes are cosmetic.
 
 ### Vinyl Studio
 

@@ -186,6 +186,7 @@ function coupe(p,parts,compact) {
     for(const x of [.133,.316,.48])p.box(carbon,s*x,.149,2.133,.026,.114,.378)
     lens(p,s*.69,.211,[[.105,2.132],[.092,2.286],[.074,2.293],[.064,2.281],[0,2.28]],
       [steel,silver,carbon,black],18)
+    p.beginWing()
     if(compact){
       // Twin swept pylons, a low bridge, two rising canards and a
       // full-span gull wing. Each section has its own chord and incidence.
@@ -229,6 +230,7 @@ function coupe(p,parts,compact) {
       p.sweep(lip,[carbon,steel,black])
       p.box(red,s*.141,1.026,2.201,.282,.021,.012)
     }
+    p.endWing()
   }
   p.box(black,0,.141,0,1.5,.065,4.23)
   badge(p,compact?.565:.676,2.238)
@@ -470,6 +472,7 @@ function zxcMobile(p,parts){
         p.box(blue,s*.492,.159,-2.201,.991,.043,.19)
       }
     }
+    p.beginWing()
     // A swan-neck mount with an inverted foil and offset tip fences.
     p.box(black,s*.583,.915,1.863,.119,.047,.298)
     const strut=x=>[[s*x,.915,1.818],[s*x,1.301,2.039],[s*x,1.313,2.216],[s*x,.915,1.934]]
@@ -482,10 +485,13 @@ function zxcMobile(p,parts){
     p.sweep(foil,[steel,carbon,blue,navy])
     p.box(blue,s*1.058,1.335,2.033,.036,.192,.434)
     p.box(azure,s*1.058,1.43,2.032,.04,.016,.424)
+    p.endWing()
   }
   p.box(carbon,0,.14,0,1.51,.075,4.27)
   p.box(black,0,.437,2.228,.736,.216,.047)
+  p.beginWing()
   p.box(red,0,1.319,2.279,.485,.024,.012)
+  p.endWing()
   badge(p,.671,2.244)
   plate(p,.436,2.27)
 }

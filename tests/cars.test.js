@@ -1,6 +1,7 @@
 import test from 'node:test'
 import {paintOf,nearestPaint} from '../src/paint.js'
 import {plateText,alphabet,garagePlate,driverFinish} from '../src/plate.js'
+import {fitPart,partAt} from '../src/body-kit.js'
 import {profile} from '../src/duel.js'
 import assert from 'node:assert/strict'
 import * as T from 'three'
@@ -82,6 +83,17 @@ test('thirty-two distinct hero bodies, bounded mesh count and shared geometry',(
     car.userData.customize(0xff00ff,false,0x444444,'',999)
     assert.equal(body(car).geometry,stock)
     assert.equal(releases,1)
+    for(const style of [1,2,3,4]){
+      const chosen=fitPart(255,4,style)
+      assert.equal(partAt(profile({kit:chosen}).kit,4),style)
+      assert.equal(fitPart(chosen,4,0),255)
+      car.userData.customize(0xff00ff,false,0x444444,'',chosen)
+      const fitted=body(car).geometry
+      assert.ok(triangles+(fitted.index.count-stock.index.count)/3<13000)
+      if(style===1&&stock.userData.wingCuts)assert.ok(fitted.index.count<kit.index.count)
+    }
+    car.userData.customize(0xff00ff)
+    assert.equal(body(car).geometry,stock)
     car.userData.release()
     second.userData.release()
   }

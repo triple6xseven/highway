@@ -1,13 +1,19 @@
-// Four independent two-bit slots. Browser profiles never carry geometry.
+// Preserve original 8-bit kits. An explicit tag extends them with a rear wing.
+// A stock wing always serializes to the legacy number, even after editing.
 export const bodySlots=[
   ['Front','Stock','Chin','Blade','Attack'],
   ['Skirts','Stock','Satin','Arrow','Sprint'],
   ['Arches','Stock','Carbon','Flare','Rally'],
-  ['Rear','Stock','Sport','Venom','Jet']
+  ['Rear','Stock','Sport','Venom','Jet'],
+  ['Wing','Stock','None','Lip','GT','Twin']
 ]
-export const kitValue=x=>Number.isInteger(x)&&x>=0&&x<=255?x:0
-export const partAt=(code,slot)=>(kitValue(code)>>(slot*2))&3
-export const fitPart=(code,slot,part)=>(kitValue(code)&~(3<<(slot*2)))|(part<<(slot*2))
+export const kitValue=x=>Number.isInteger(x)&&((x>=0&&x<=255)||(x>=0x900&&x<=0xcff))?x:0
+export const partAt=(code,slot)=>slot===4?(kitValue(code)>>8)&7:(kitValue(code)>>(slot*2))&3
+export function fitPart(code,slot,part){
+  const valid=kitValue(code)
+  if(slot===4)return (valid&255)|(part?0x800|(part<<8):0)
+  return (valid&~(3<<(slot*2)))|(part<<(slot*2))
+}
 
 // Calculate from the body alone. Ignore the mirrors, spoilers and wheels.
 // This accounts for individual shoulder flares, including the open rod.
@@ -32,7 +38,7 @@ function measure(base){
 
 // Append the kit once on a change, keeping the stock shape untouched. A
 // different wheel colour can tint the inlays without rebuilding the kit.
-function combine(base,parts){
+function combine(base,parts,replaceWing){
   const g=new base.constructor()
   for(const name in base.attributes){
     const a=base.attributes[name],b=parts.attributes[name]
@@ -41,13 +47,75 @@ function combine(base,parts){
     joined.array.set(b.array,a.array.length)
     g.setAttribute(name,joined)
   }
-  const n=base.index.count,offset=base.attributes.position.count
+  const offset=base.attributes.position.count,cuts=replaceWing?base.userData.wingCuts:null
+  let n=base.index.count
+  if(cuts)for(let i=0;i<cuts.length;i+=2)n-=cuts[i+1]-cuts[i]
   const index=new base.index.constructor(n+parts.index.count,1)
-  index.array.set(base.index.array)
+  let read=0,write=0
+  if(cuts)for(let i=0;i<cuts.length;i+=2){
+    index.array.set(base.index.array.subarray(read,cuts[i]),write)
+    write+=cuts[i]-read
+    read=cuts[i+1]
+  }
+  index.array.set(base.index.array.subarray(read),write)
   for(let j=0;j<parts.index.count;j++)index.array[n+j]=offset+parts.index.array[j]
   g.setIndex(index)
   g.computeBoundingSphere()
   return g
+}
+
+// Trunk height at the two mounting rails, in cm in model order. A hatch
+// places the lip on the roof edge instead of the glass, a pickup on the gate.
+const deck=[80,90,90,96,80,77,80,70,91,75,77,83,83,97,92,83,87,74,95,70,81,88,78,100,87,80,83,89,80,97,73,89]
+const lip=[80,91,90,81,81,80,79,68,90,73,76,81,82,113,91,83,86,72,94,68,80,86,77,116,87,80,82,89,80,97,68,88]
+
+function rearWing(p,shape,style,{body,edge,stripe,shade,carbon,black,silver}){
+  const rod=shape===30,pickup=shape===13||shape===23,hatch=shape===3
+  const root=rod?.455:.54,foot=(pickup?lip:deck)[shape]*.01,z=pickup?2.09:2.035
+  const twin=style===4,span=rod?.831:twin?1.048:.992
+  for(const s of [-1,1]){
+    if(style===2){
+      const h=hatch?1.31:lip[shape]*.01,w=rod?.595:hatch?.754:.874,tail=hatch?1.777:2.125
+      // Paint wraps over the ducktail, leaving a thin exposed carbon edge.
+      const rows=[0,.41,.76,.93,1].map(u=>{
+        const pt=(y,d)=>[s*u*w,h+y*(1-.41*u**4)+.01*u*u,tail+d-.078*u**4]
+        return [pt(-.06,-.165),pt(.023,-.082),pt(.112,.107),pt(.106,.13),pt(.055,.105),pt(-.045,-.012),pt(-.06,-.165)]
+      })
+      p.sweep(rows,[body,edge,carbon,body,body,black])
+      const end=rows.at(-1)
+      p.quad(body,end[0],end[1],end[4],end[5])
+      p.quad(edge,end[1],end[2],end[3],end[4])
+      continue
+    }
+    const height=foot+(twin?.45:.31),back=z+(hatch?.218:.098)
+    p.box(black,s*root,foot-.017,z,.116,.084,pickup?.076:.178)
+    p.box(stripe,s*root,foot+.022,z,.083,.018,pickup?.063:.145)
+    const rib=x=>[[s*x,foot,z-.047],[s*x,height-.014,back-.126],
+      [s*x,height+.01,back+.05],[s*x,foot,z+.045]]
+    const a=rib(root-.019),b=rib(root+.019)
+    p.sweep([a,b],[silver,black,stripe])
+    p.quad(shade,...a)
+    p.quad(carbon,...b)
+    const foil=(y,d,k,upper)=>{
+      const rows=[0,root/span,.83,.94,1].map(u=>{
+        const pt=(h,r)=>[s*u*span,y+h*k+.048*u**4,back+d+r*k-.09*u*u]
+        return [pt(-.02,-.16),pt(.011,-.176),pt(.042,.041),pt(.067,.141),pt(.044,.15),pt(-.02,-.16)]
+      })
+      p.sweep(rows,[stripe,upper?body:carbon,upper?edge:shade,upper?stripe:body,black])
+    }
+    foil(height,0,1,false)
+    if(twin)foil(height+.131,.052,.77,true)
+    const fence=x=>{
+      const pt=(h,r)=>[s*x,height+h,back+r]
+      return [pt(-.059,-.273),pt(twin?.221:.126,-.158),pt(twin?.273:.163,.154),pt(-.018,.085)]
+    }
+    const l=fence(span-.013),r=fence(span+.013)
+    p.sweep([l,r],[shade,edge,stripe])
+    p.quad(carbon,...l)
+    p.quad(body,...r)
+    const f=s*(span+.015),band=(y,d)=>[f,height+y,back+d]
+    p.quad(stripe,band(.001,-.203),band(.015,-.2),band(.086,.098),band(.065,.092))
+  }
 }
 
 export function tailoredBody(base,code,shape,{Panels,paint,alloy,black,carbon,silver,trim}){
@@ -147,5 +215,7 @@ export function tailoredBody(base,code,shape,{Panels,paint,alloy,black,carbon,si
       }
     }
   }
-  return combine(base,p.geometry())
+  const wing=partAt(code,4)
+  if(wing>=2)rearWing(p,shape,wing,{body,edge,stripe,shade,carbon,black,silver})
+  return combine(base,p.geometry(),wing!==0)
 }
