@@ -129,7 +129,7 @@ export function keyEditor(root,groups,keys,save){
   })
   window.addEventListener('blur',()=>{if(capture)refresh()})
   refresh()
-  return {cancel(){if(capture)refresh()},buttons}
+  return {cancel(){if(capture)refresh()},refresh,buttons}
 }
 
 export function installKeyboard(saved,save){

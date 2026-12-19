@@ -1,13 +1,13 @@
 import {PadFeedback} from './pad-feedback.js'
-import {padDefaults,padBindings,rawLayout,normalizePad} from './pad-controls.js'
+import {padDefaults,padBindings,rawLayout,normalizePad,controllerLabels,padLabels} from './pad-controls.js'
 
 let pad=null
 let menuMode=false
 export const drivingPad=()=>menuMode?null:pad
 
 export function installGamepad({driving,connected,action,saved,save,rev,layoutEditor,garage,changeCar,ride}){
-  const names=['Cross','Circle','Square','Triangle','L1','R1','L2','R2','Share','Options','L3','R3','Up','Down','Left','Right']
-  const actions=['Nitro','Previous station','Handbrake','Camera','Rear view','Gas lock','Brake','Throttle','Map','Pause','Rewind','HUD focus','Recover car','Quick chat / Catch up','Horn','Next station']
+  const names=padLabels
+  const actions=['Nitro','Previous station','Handbrake','Camera','Rear view · hold','Gas lock','Brake','Throttle','Map','Pause','Rewind','HUD focus','Recover car','Quick chat / Catch up','Horn','Next station']
   const keys=padBindings(saved)
   const mapped={axes:null,buttons:[],index:0}
   const panel=document.createElement('details')
@@ -100,9 +100,7 @@ export function installGamepad({driving,connected,action,saved,save,rev,layoutEd
     store()
   }
   function layout(device){
-    const labels=!device||/dualshock|dualsense|playstation|054c|wireless controller/i.test(device.id||'')?names:
-      /nintendo|joy-con|057e/i.test(device.id||'')?['B','A','Y','X','L','R','ZL','ZR','−','+','LS','RS',...names.slice(12)]:
-      ['A','B','X','Y','LB','RB','LT','RT','View','Menu','LS','RS',...names.slice(12)]
+    const labels=controllerLabels(device)
     for(const select of selects)labels.forEach((name,i)=>select.options[i].text=name)
     rawSetup.hidden=device?.mapping==='standard'
   }

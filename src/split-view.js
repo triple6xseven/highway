@@ -7,6 +7,7 @@ import {ridgeOf,sameRoad} from './city/climbs.js'
 import {wrap} from './city/grid.js'
 import {depthAt,magicAt} from './districts.js'
 import {Race} from './race.js'
+import {FreeLook} from './free-look.js'
 import {splitKeys} from './split-input.js'
 
 const views=Object.keys(rideCameras)
@@ -28,7 +29,7 @@ export function createSeat(i,node,world,saved,keys,profile,sound){
   const wrapIndex=(n,list)=>(n+list.length)%list.length
   node.insertAdjacentHTML('beforeend',`
     <div class="seatLabel"><b>${stamp}</b><input maxlength="16" spellcheck="false" autocomplete="off" placeholder="${label(i)}" aria-label="${label(i)} nickname">
-      <span class="seatKeys"></span></div>
+      <label class="seatDevice"><select aria-label="${stamp} input"></select><span class="seatKeys"></span></label></div>
     <div class="seatBuild">
       <div class="seatCar">
         <button type="button" aria-label="Previous car for ${stamp}">‹</button>
@@ -47,7 +48,7 @@ export function createSeat(i,node,world,saved,keys,profile,sound){
       <div class="seatBanner" hidden></div>
     </div>`)
   const q=sel=>node.querySelector(sel)
-  const name=q('input'),controls=q('.seatKeys'),list=q('select'),color=q('.seatColour')
+  const name=q('input'),controls=q('.seatKeys'),list=q('.seatBuild select'),color=q('.seatColour')
   name.value=(typeof profile?.nick==='string'?profile.nick:first&&typeof saved.nick==='string'?saved.nick:'').slice(0,16)||label(i)
   for(const [model] of models)list.add(new Option(model,list.length))
   const profileOf=()=>({variant,paint,nick:name.value.trim().slice(0,16)||label(i),view})
@@ -79,8 +80,14 @@ export function createSeat(i,node,world,saved,keys,profile,sound){
     b.onclick=()=>{paint=n-1;refresh()}
     color.append(b)
   }
+  const source=q('.seatDevice select'),look=new FreeLook(saved)
+  keys.populate(source,i)
   const keyHint=[0,2,1,3].map(n=>keys.label(splitKeys[i][1][n][1])).join(' ')
-  function showPad(device){text(controls,device?'Pad '+(device.index+1):keyHint)}
+  function showPad(device){
+    const value=saved.split.usePads?saved.split.pads[i]:-1
+    if(source.value!==String(value))source.value=String(value)
+    text(controls,device?value==='auto'?'Pad '+(device.index+1):'Connected':value>=0?'Press a button':keyHint)
+  }
   showPad(null)
   const pilot=q('.seatPilot b'),pilotNo=q('.seatPilot small'),location=q('.seatPilot span')
   const speedo=q('.seatGauge'),gauge=q('.seatGauge em'),gear=q('.seatGauge span'),boost=q('.seatGauge i')
@@ -95,6 +102,7 @@ export function createSeat(i,node,world,saved,keys,profile,sound){
     alertUntil=now+1250
   }
   function bind(race){
+    look.clear()
     text(pilotNo,stamp)
     text(pilot,race.profiles[i].nick)
     const g=race.games[i]
@@ -106,6 +114,7 @@ export function createSeat(i,node,world,saved,keys,profile,sound){
     text(location,race.road)
   }
   function camera(){
+    look.clear()
     view=views[(views.indexOf(view)+1)%views.length]
     announce(rideCameras[view])
   }
@@ -118,7 +127,8 @@ export function createSeat(i,node,world,saved,keys,profile,sound){
   function draw(race,now,dt){
     const g=race.games[i],p=g.player,finish=race.finished[i]
     world.adapt(dt,true)
-    world.draw(g,false,view,dt,flow,saved.smooth,saved.abyss,false,rear,saved.dashboard)
+    const pan=rear?null:look.tick(dt,saved.smooth,p.v,view==='cockpit'||view==='bonnet')
+    world.draw(g,false,view,dt,flow,saved.smooth,saved.abyss,false,rear,saved.dashboard,null,null,pan)
     if(!g.city)world.markers(tags)
     showAngle(g,race.mode==='drift')
     const dials=view==='cockpit'&&!rear
@@ -168,6 +178,6 @@ export function createSeat(i,node,world,saved,keys,profile,sound){
     sound.tick(dt,p,flow,active,sea,magic,g.weather?.rain,g.weather)
   }
   refresh()
-  return {changeCar,changePaint,showPad,profileOf,driver,bind,draw,preview,announce,camera,audio,
+  return {look,changeCar,changePaint,showPad,profileOf,driver,bind,draw,preview,announce,camera,audio,
     horn(){sound.horn()},get view(){return view}}
 }

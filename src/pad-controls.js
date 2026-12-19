@@ -1,6 +1,12 @@
 // Logical indices are stable across bindings. The mapping is a permutation
 // of standard gamepad slots, including the two analog triggers.
 export const padDefaults=[4,14,2,7,10,8,6,0,5,9,3,11,1,13,12,15]
+export const padLabels=['Cross','Circle','Square','Triangle','L1','R1','L2','R2','Share','Options','L3','R3','Up','Down','Left','Right']
+export function controllerLabels(device){
+  return !device||/dualshock|dualsense|playstation|054c|wireless controller/i.test(device.id||'')?padLabels:
+    /nintendo|joy-con|057e/i.test(device.id||'')?['B','A','Y','X','L','R','ZL','ZR','−','+','LS','RS',...padLabels.slice(12)]:
+    ['A','B','X','Y','LB','RB','LT','RT','View','Menu','LS','RS',...padLabels.slice(12)]
+}
 export function padBindings(saved){
   const keys=saved?.padKeys
   const valid=Array.isArray(keys)&&keys.length===16&&padDefaults.every(id=>keys.includes(id))

@@ -24,6 +24,22 @@
 }
 #options .seatSetup button{padding:0 12px;font-size:14px;height:40px}
 #options .seatSetup button[aria-pressed=true]{border-color:var(--mint);background:#175262;color:#b8fff5}
+#options .splitPresets,#options .padPair{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+#options .splitPresets button,#options .padPair button{height:34px;padding:0 6px;font-size:13px}
+#options .padPair{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px;margin:12px 0}
+#options .padPair details{margin:0;padding:0 10px 0;background:#10092588;border:1px solid #9a81cb55;border-radius:12px 5px}
+#options .padPair summary{cursor:pointer;padding:12px 0;font-weight:bold;color:var(--mint);font-size:14px}
+#options .padPair details+details summary{color:#ffa3d6}
+#options .padPair summary span{float:right;font-size:12px;color:#c5bcdc}
+#options .padPair label{display:flex;align-items:center;justify-content:space-between;gap:4px;padding-block:4px;font-size:13px;font-weight:600}
+#options .padPair select{width:44%;box-sizing:border-box;font:inherit;color:white;border:1px solid #a692cf55;border-radius:6px;padding:6px;background:#1f1737}
+#options .padPair button{margin:7px 0 11px;width:100%}
+@media(max-width:620px){
+  #options .seatSetup{flex-wrap:wrap}
+  #options .seatSetup button{flex-basis:100%}
+  #options .splitPresets{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #options .padPair{grid-template-columns:1fr}
+}
 #splitControls .keyGrid section:first-child small{color:var(--mint)}
 #options #controlDevices{
   display:flex;gap:12px;padding:4px 0;margin:6px 0 10px;

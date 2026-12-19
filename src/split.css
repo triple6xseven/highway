@@ -53,7 +53,18 @@
   user-select:text;-webkit-user-select:text
 }
 .seatLabel input:focus{outline:none;border-color:var(--side)}
-.seatKeys{color:var(--side);font-size:13px;font-weight:700;word-spacing:3px;text-align:right}
+.seatDevice{display:grid;gap:3px;min-width:118px}
+.seatDevice select{
+  color:var(--side);border:1px solid color-mix(in srgb,var(--side) 50%,transparent);
+  background:#16112b;border-radius:9px 4px;padding:6px 9px;
+  font:700 14px 'Space Grotesk',sans-serif;cursor:pointer
+}
+.seatKeys{color:#cec3e6;font-size:11px;font-weight:700;word-spacing:2px;text-align:center;line-height:1}
+@media(max-width:1000px){
+  .seatLabel{gap:7px;padding-inline:10px}
+  .seatDevice{min-width:97px}
+  .seatDevice select{font-size:12px}
+}
 .seatBuild{
   position:absolute;bottom:calc(var(--foot) + 4vh);left:50%;transform:translateX(-50%);
   width:min(92%,484px);text-align:center;

@@ -221,6 +221,13 @@ export function openSplit({world,saved,device,keys,save,station,exit}){
     if(phase!=='drive')return
     if(key==='pause')suspend()
     if(key==='Camera')seats[i].camera()
+    if(key==='Center view')seats[i].look.center()
+    if(key==='Gas lock'){
+      const input=pad.states[i]
+      input.lock=!input.lock
+      seats[i].announce(input.lock?'Gas lock on':'Gas lock off')
+    }
+    if(key==='Meet up'&&mode==='city')race.join(i)
     if(key==='Recover')race.recover(i)
     if(key==='Horn'){seats[i].horn();seats[1-i].announce('♪  '+race.profiles[i].nick)}
     if(key==='next'||key==='prev'){
@@ -263,6 +270,7 @@ export function openSplit({world,saved,device,keys,save,station,exit}){
     const cap=Math.min(worlds[0].target||Infinity,worlds[1].target||Infinity)
     const draw=pacer.due(t,Number.isFinite(cap)?cap:0)||race.done
     for(let i=0;i<2;i++){
+      if(!states[i].rear)seats[i].look.stick(states[i].panX,states[i].panY,dt)
       seats[i].audio(race.games[i],dt,!race.finished[i])
       if(draw)seats[i].draw(race,t,Math.min(.1,(t-(painted||t))/1000))
     }
@@ -323,6 +331,6 @@ export function openSplit({world,saved,device,keys,save,station,exit}){
     report:()=>({phase,mode,route:+pass.value,ticks:race?.ticks,controller:pad.pads.map(p=>p?.index??null),
       screens:seats.map((s,i)=>{const g=race?.games[i],p=g?.player
         return {...s.profileOf(),x:p?.x,z:p?.z,s:p?.s,kmh:p?.v*3.6,rpm:p?.rpm,gear:p?.gear,
-          steer:p?.steer,gap:g?.match.gap,draws:worlds[i].renderer.info.render.calls,
+          rear:!!g?.lookBack,yaw:s.look.yaw,steer:p?.steer,gap:g?.match.gap,draws:worlds[i].renderer.info.render.calls,
           finish:race?.finished[i],sound:!!effects.voices[i].g}})})}
 }

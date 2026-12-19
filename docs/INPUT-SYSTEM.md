@@ -16,12 +16,13 @@ On a desktop with a mouse or trackpad and a window at least 760 pixels wide, pre
 | Steer | A and D | Left and Right |
 | Handbrake | Space | M |
 | Nitro | Left Shift | Right Shift |
-| Camera and rear view | C and R | Period and Comma |
+| Camera and rear view (hold) | C and R | Period and Comma |
+| Gas lock and center view | F and B | J and P |
 | Horn and recovery | H and X | Slash and L |
 
 Esc pauses both cars. Brackets change the shared station. **Controls → Split screen** remaps the two sets independently from normal driving. Assigning an occupied key swaps actions across both players. Some keyboards cannot report certain simultaneous keys. Remap the affected actions or use a gamepad.
 
-**Allow gamepads** enables one or two controllers. Auto fills empty seats in order. With a single controller for P2, choose Keyboard for P1 and Auto for P2. Both sets of keys stay active. Pad numbers refer to the browser’s controller slots. Assigning an occupied pad swaps seats. In the garage, shoulder buttons cycle cars, D-pad Up and Down change paint and Left and Right switch modes. Square and Triangle (X and Y on Xbox) cycle Downhill routes. Start or the bottom face button launches both drivers. While driving, the steering dead zone, driving buttons and vibration follow the shared Gamepad settings. Pause also offers a rematch, garage access and, in the city, a way to regroup.
+**Allow gamepads** enables one or two controllers. Auto fills empty seats in order. Use **Keys + Pad** or **Pad + Keys** to assign a connected controller immediately. Each seat also has a device picker. An explicit pad ignores keyboard driving commands. Auto accepts both. **Swap keys** swaps the two keyboard layouts without losing custom bindings. Open **P1 · Gamepad** or **P2 · Gamepad** to swap driving actions for one seat. **Use shared bindings** clears that override. Pad numbers refer to the browser’s controller slots. Assigning an occupied pad swaps seats. In the garage, shoulder buttons cycle cars, D-pad Up and Down change paint and Left and Right switch modes. Square and Triangle (X and Y on Xbox) cycle Downhill routes. Start or the bottom face button launches both drivers. Hold the mapped rear button (L3 by default) to look behind. Releasing it restores the prior camera. The right stick looks around. Steering and view dead zones and vibration follow shared Gamepad settings. Pause also offers a rematch, garage access and, in the city, a way to regroup.
 
 ## Wheel
 

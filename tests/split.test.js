@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {SplitGame} from '../src/split-game.js'
-import {assignPads,splitOptions,splitKeys} from '../src/split-input.js'
+import {assignPads,splitOptions,splitKeys,selectDevice} from '../src/split-input.js'
 import {createKeymap} from '../src/keyboard.js'
 import {selectPass} from '../src/touge-track.js'
 
@@ -23,6 +23,11 @@ test('local bindings cannot steer both cars with one key or one controller',()=>
   assert.equal(assigned[1].index,1)
   assignPads([pad(0)],[-1,0],assigned)
   assert.deepEqual(assigned,[null,pad(0)])
+  const mix=splitOptions({split:{pads:[-1,0]}})
+  selectDevice(mix,0,0)
+  assert.deepEqual(mix.pads,[0,-1])
+  selectDevice(mix,1,1)
+  assert.deepEqual(mix.pads,[0,1])
 })
 test('both local seats share 120 Hz, separate throttle, recover in place and resolve a same-tick finish',()=>{
   const run=new SplitGame('downhill',2,drivers,saved,123)
