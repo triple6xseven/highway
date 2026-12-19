@@ -672,7 +672,7 @@ function sync(){
   hud.classList.toggle('arcade',wide)
   hud.classList.toggle('duel',!!match)
   hearts(race.player.lives,match?.rules.lives,saved.smooth,!!match&&!slide&&!wide&&!race.city&&playing())
-  showDriftGauge(race,slide)
+  showDriftGauge(race,slide,standings.run)
   el('driftNote').hidden=!race.judge
   el('rival').hidden=!match
   if(match){
@@ -997,8 +997,13 @@ function enterPass(gate,direction){
   if(!grid){notify('Start lanes busy · Try again',1500);return false}
   race.daily?.fail(race.time,'Mountain road')
   goSpot(gate.id,grid)
-  race.player.invulnerable=1.5
-  race.returnAt=race.time
+  if(direction===1)race.launchPortal(true)
+  else{
+    race.player.invulnerable=1.5
+    race.returnAt=race.time
+    race.player.tank=1
+    race.player.empty=false
+  }
   standings.tick(race)
   notify(gate.name+(direction===1?' · Downhill':' · Uphill'),1100)
   return true
@@ -1844,7 +1849,8 @@ function hud(){
   }
   text(spd,countdown?0:Math.round((p.reverseSpeed||p.v)*3.6))
   const trafficChain=race.city&&race.trafficFlow.combo
-  showDriftGauge(race,slide)
+  const timedSlide=standings.run?.active&&(race.player.ridge||race.course)
+  showDriftGauge(race,slide,standings.run)
   const streetSlide=!!(race.city&&!gauge.hidden&&!p.ridge&&!race.arena?.active&&race.events?.enabled&&
     race.line.time>.19&&!race.events.slalom&&!race.events.score)
   if(race.city){
@@ -1853,7 +1859,7 @@ function hud(){
       text(streak,'×'+(1+.25*race.line.links)+'  +'+number(Math.round(race.line.points)))
     }
   }
-  const hideFlow=streetSlide||trafficChain?false:match?.tandem?!match.team.chain:slide?!!saved.hideCityDrift&&!race.lesson:wide?!race.combo:!combo
+  const hideFlow=timedSlide?true:streetSlide||trafficChain?false:match?.tandem?!match.team.chain:slide?!!saved.hideCityDrift&&!race.lesson:wide?!race.combo:!combo
   if(el('flow').hidden!==hideFlow)el('flow').hidden=hideFlow
   el('flow').classList.toggle('live',streetSlide||trafficChain?true:match?.tandem?match.team.streak>0:slide&&race.drifting)
   if(slide){

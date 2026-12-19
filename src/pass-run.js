@@ -26,6 +26,8 @@ export class PassRun{
   }
   resetSlide(){
     this.side=this.hold=this.lastSide=this.links=this.until=0
+    this.clean=this.wallUntil=0
+    this.multiplier=1
   }
   distance(p){
     return this.city?(this.direction===-1?p.climb-approach:crest-p.climb):p.s-this.lap*L
@@ -165,7 +167,7 @@ export class PassRun{
     this.slip=p.slip
     const hit=this.hits!==g.hits
     this.hits=g.hits
-    const bad=hit||p.impact>.02||p.airborne||p.reverse||p.reverseSpeed>0||angle>1.12||!stable||
+    const bad=hit||p.railGap<=.01||p.impact>.02||p.airborne||p.reverse||p.reverseSpeed>0||angle>1.12||!stable||
       !d||d.recovering||Math.abs(d.yawRate)>3.6||ds<-.02
     if(bad||now>this.until)this.resetSlide()
     if(!bad&&distance>.062&&ds<=2.1&&p.v>10&&d.rearLoad>0&&angle>.145&&angle<1.04&&
@@ -181,7 +183,13 @@ export class PassRun{
         if(this.lastSide!==side)this.linkAt=this.high
         this.lastSide=side
         const quality=Math.min(angle,.7)*Math.max(.15,1-Math.max(0,angle-.7)*2.65)
-        this.points+=distance*(2+16*quality)*(1+.31*this.links)*(.82+Math.min(.6,p.v/82))
+        // Credit forward progress only. A light scrape breaks the streak
+        // even during impact protection. The HUD uses the same multiplier.
+        this.clean+=distance
+        this.multiplier=1+.31*this.links+.15*Math.min(6,Math.floor(this.clean/50))
+        const wall=p.railGap>.01&&p.railGap<.83
+        if(wall)this.wallUntil=now+.25
+        this.points+=distance*(2+16*quality)*this.multiplier*(.82+Math.min(.6,p.v/82))*(wall?1.2:1)
         this.score=Math.min(999999,Math.floor(this.points))
       }
     }else this.hold=0

@@ -36,6 +36,32 @@ test('Map travel, repeated recovery and summit retries use the current road',()=
   }
 })
 
+test('Summit portal and city retry have equal rolling starts even after using all nitro',()=>{
+  for(const g of climbs){
+    const game=new City(1,1,'sport'),p=game.player
+    const state=()=>[p.x,p.z,p.azimuth,p.v,p.mx,p.mz,p.rpm,p.gear,p.tank,p.nitro,p.empty,p.shift,
+      p.dynamics.frontWheel,p.dynamics.rearWheel,p.invulnerable]
+    game.travel(g.id,0,ridgePoint(g,entryGate.d-.05,entryGate.side))
+    p.mz=31*g.dir
+    p.tank=.29
+    game.step(1/120)
+    assert.ok(game.portalStart)
+    const expected=state()
+    assert.equal(p.tank,1)
+    assert.equal(p.v,12)
+    assert.ok(Math.abs(p.climb-crest-9)<.001)
+    Object.assign(p,{tank:0,empty:true,nitro:1,gear:5,shift:.2,rpm:7230})
+    game.travel(g.id,0,passGrid(game,g,1))
+    game.launchPortal(true)
+    assert.deepEqual(state(),expected)
+    const run=new PassRun()
+    run.bind(game,g.index)
+    assert.ok(run.waiting&&run.elapsed===0)
+    for(let i=0;i<130&&run.waiting;i++){game.step(1/120,{throttle:1});run.tick(game)}
+    assert.ok(run.valid&&!run.waiting)
+  }
+})
+
 test('Pass recovery keeps the clock and drift score on the same road in either direction',()=>{
   const gate=climbs[0]
   for(const direction of [1,-1]){

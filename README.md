@@ -32,6 +32,8 @@ Select **Split screen** beside Lobby, choose both cars and press **Choose map**.
 
 Open **Downhill**, pick **↓ Downhill** or **↑ Uphill**, then choose one of eight roads. In the city, drive straight up a pass or take its hidden arch to start from the summit. The same two checkered lines mark both ends of a 2.4 km run. Cross one to start the clock and drift score. Turn around beyond the other line to start a fresh run in the opposite direction.
 
+A city portal, a summit jump from the map and **Retry** on a city descent all release the car at 43.2 km/h with full nitro, nine metres before the clock starts. Standalone Downhill keeps its standing start. The **Clean** readout above the slip bar tracks linked drifts and each 50 m of uninterrupted sliding. Drift within 83 cm of a rail for **Wall +20%**. Touching it breaks the chain.
+
 Tap the time or score to collapse the card without stopping the challenge. Tap the stopwatch to bring it back. The flag opens **Fastest** and **Drift** with independent records for each road and direction. The HUD compares your nickname’s best on this device with the world best. In standalone practice press **M** or **R1** for standings. In the city use **Map → Passes → Records** after discovering the pass.
 
 **Global** ranks the best result per nickname across all handling classes. Each result shows the car and driving mode. **My class** filters to the current division (Sport and Pro together, Adrenaline separately). Changing the weather keeps your rankings. **Local** shows records on the device. These filters also appear under **City map → Records**. Select a challenge pin to compare just that spot. Daily sprints change at midnight UTC.
@@ -66,7 +68,7 @@ The handbrake also uses **Space** or **Square** with the default bindings. The c
 
 ### City, garage and mountain drives
 
-The **Drift score** switch controls the live pink and cyan slip gauge in the city, on passes and in free drift. Its pointer shows the direction of the slide, even before a scoring combo begins. The gauge works with City challenges off. Academy exercises keep their teaching aids.
+The **Drift score** switch controls the live pink and cyan slip gauge in the city and in free drift. Passes always show the gauge until you return to town. Its pointer shows the direction of the slide, even before a scoring combo begins. The gauge works with City challenges off. Academy exercises keep their teaching aids.
 
 Tap the circular arrow in the city toolbar to recover on a recently crossed street or at the current starting spot. Recovery interrupts timed attempts. Fast crests unload the tyres and landing forces follow the slope.
 

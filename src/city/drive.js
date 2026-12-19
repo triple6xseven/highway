@@ -1,4 +1,4 @@
-import {enterRoad,roadFloor,railContact,validLocation,portalExit} from './ridge-road.js'
+import {enterRoad,roadFloor,railContact,validLocation,portalExit,summitSpeed} from './ridge-road.js'
 import {ridgeOf,crest,entryGate} from './climbs.js'
 import {bike,rideValid,strip,rideBike,fly} from './test-rides.js'
 import {LastLight} from './last-light.js'
@@ -343,6 +343,30 @@ export class City {
     if(p.ridge&&this.events){this.events.goal='';this.events.timer=0}
     return true
   }
+  // The lens, the unlocked map marker and Retry all use this release.
+  // travel() has already cleared the chassis, tyre and drivetrain history.
+  launchPortal(toStart,speed=0){
+    const p=this.player,d=p.dynamics
+    this.returnAt=this.time
+    this.portalStart=toStart
+    if(toStart){
+      speed=summitSpeed
+      p.tank=1
+      p.empty=false
+      p.afterglow=0
+    }
+    p.v=speed
+    p.mx=Math.sin(p.azimuth)*speed
+    p.mz=-Math.cos(p.azimuth)*speed
+    d.frontWheel=d.rearWheel=d.longitudinal=speed
+    p.rpm=Math.max(this.setup.idle,speed/this.setup.radius*this.setup.finalDrive*this.setup.gears[0]*30/Math.PI)
+    p.airPitch=-Math.atan(this.ground.grade)
+    p.invulnerable=.68
+    if(this.match){
+      this.match.lastSend=-Infinity
+      this.match.localSafeUntil=performance.now()+680
+    }
+  }
   retrace(resuming){
     const p=this.player
     this.district=ridgeOf(p)?.zone??mapDistrict(p.x,p.z)
@@ -415,18 +439,9 @@ export class City {
         const exit=portalExit(this,was,prior,next)
         if(exit){
           const toStart=exit.climb>crest
-          const speed=toStart?12:clamp(Math.hypot(p.mx,p.mz),9,24)
+          const speed=clamp(Math.hypot(p.mx,p.mz),9,24)
           if(this.travel(was.id,0,exit)){
-            this.returnAt=this.time
-            this.portalStart=toStart
-            p.v=speed
-            p.mz=-was.dir*speed
-            p.airPitch=-Math.atan(this.ground.grade)
-            p.invulnerable=.68
-            if(this.match){
-              this.match.lastSend=-Infinity
-              this.match.localSafeUntil=performance.now()+680
-            }
+            this.launchPortal(toStart,speed)
             return
           }
         }

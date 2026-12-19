@@ -1,3 +1,4 @@
+import {railReach} from '../physics/collision.js'
 import {passIndex,selectPass,routePoint,tougeHeading,tougeGrade,tougeVertical,tougeLength} from '../touge-track.js'
 import {angle,clamp,elevation,wrap} from './atlas.js'
 import {climbs,ridgeOf,approach,crest,end,sideAt,returnGate,entryGate} from './climbs.js'
@@ -163,14 +164,19 @@ export function railContact(game,road){
   const p=game.player
   const {fx,fz,side,width}=road
   const lateral=-fz*Math.sin(p.azimuth)-fx*Math.cos(p.azimuth)
-  const extent=.94+1.23*Math.abs(lateral)
-  if(Math.abs(side)+extent>width){
+  const along=fx*Math.sin(p.azimuth)-fz*Math.cos(p.azimuth)
+  const extent=railReach(along,lateral)
+  // Recessed tunnel ribs extend beyond the painted edge.
+  const inside=width-(p.climb>=17&&p.climb<=99?.26:.068)
+  const depth=Math.abs(side)+extent-inside
+  p.railGap=Math.max(0,-depth)
+  if(depth>0){
     const s=Math.sign(side)
-    hit(game,s*fz,-s*fx,Math.abs(side)+extent-width+.001,-Math.sign(lateral)*.9)
+    hit(game,s*fz,-s*fx,depth+.001,-Math.sign(lateral)*.9)
   }
   if(p.climb>=end-3){
-    const cap=(wrap(p.x-road.x)*fx+wrap(p.z-road.z)*fz)+p.climb-end+2.05
-    if(cap>0)hit(game,-fx,-fz,cap,lateral)
+    const cap=(wrap(p.x-road.x)*fx+wrap(p.z-road.z)*fz)+p.climb-end+railReach(lateral,along)
+    if(cap>0){p.railGap=0;hit(game,-fx,-fz,cap,lateral)}
   }
 }
 
@@ -191,20 +197,21 @@ export function portalExit(game,g,prior,next){
   const toStart=p.climb<approach
   const {d,side,radius}=toStart?entryGate:returnGate
   if(p.airborne||p.reverse||p.climb<d||!(prior.d<d)||Math.abs(a+(b-a)*(d-prior.d)/(p.climb-prior.d)-side)>radius)return
-  return clearLane(game,g,toStart?[crest+9,crest+19,crest+29]:[43,32,21,51],1,
-    Math.max(9,Math.min(p.v,toStart?14:24)))
+  return toStart?passGrid(game,g):clearLane(game,g,[43,32,21,51],1,clamp(p.v,9,24))
 }
 
-// Map jumps and restarts share the portal's lane reservation. Keep a
-// stationary car behind the timing line, facing its selected direction.
+// All summit launches start with exactly nine metres of run-up. Do not
+// grant a longer rolling start just because a lane was occupied.
+export const summitSpeed=12
 export function passGrid(game,g,direction=1){
-  return clearLane(game,g,direction===1?[crest+9,crest+19,crest+29]:
-    [approach-9,approach-19,approach-29],direction,0)
+  return direction===1?clearLane(game,g,[crest+9],1,summitSpeed):
+    clearLane(game,g,[approach-9,approach-19,approach-29],-1,0)
 }
+
 function clearLane(game,g,positions,direction,speed){
   const drivers=game.match?.drivers
   const lane=game.match?.seat%2?2.45:-2.45
-  for(const s of positions)for(const offset of [lane,-lane]){
+  for(const s of positions)for(const offset of s>crest?[lane,-lane,lane*3,-lane*3]:[lane,-lane]){
     const q=ridgePoint(g,s,offset)
     let free=true
     if(drivers)for(const peer of drivers){

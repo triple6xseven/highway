@@ -14,6 +14,12 @@ export function trafficOverlap(dx,dz,c,s){
     Math.abs(dx*c-dz*s)<.94+.93*b+2.06*a&&Math.abs(dx*s+dz*c)<2.11+2.06*b+.93*a
 }
 
+// The same rounded footprint protects every kit, including a turned
+// splitter, rear fins and the wide front arches. Cosmetic parts do not
+// change either handling or the distance used for the wall bonus.
+const radius=.36,width=.90,length=2.17
+export const railReach=(c,s)=>radius+width*Math.abs(c)+length*Math.abs(s)
+
 // A rounded body meets the mountain rail at a bumper or along the sill.
 // Resolve normal and friction impulses at the point of contact. The centre
 // velocity and yaw momentum change together. Never assign a new body angle.
@@ -21,9 +27,9 @@ export function railContact(race){
   const p=race.player,d=p.dynamics
   const side=Math.sign(p.x)
   const c=Math.cos(p.yaw),s=Math.sin(p.yaw)
-  const radius=.37,width=.63,length=1.79
-  const extent=radius+width*Math.abs(c)+length*Math.abs(s)
+  const extent=railReach(c,s)
   const depth=Math.abs(p.x)+extent-race.course.halfWidth
+  p.railGap=Math.max(0,-depth)
   if(depth<0)return false
   const {mass,inertia}=race.setup
   const inv=1/mass
