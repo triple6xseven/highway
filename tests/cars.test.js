@@ -12,6 +12,17 @@ test('thirty-two distinct hero bodies, bounded mesh count and shared geometry',(
   const models=Array.from({length:32},(_,i)=>i).map(i=>makeCar(0xff3721,'hero',i))
   const body=model=>model.children[0].children[0]
   assert.equal(new Set(models.map(car=>body(car).geometry)).size,32)
+  const buffers=new Set()
+  for(const model of models){
+    const geometry=body(model).geometry
+    for(const attr of [geometry.index,...Object.values(geometry.attributes)]){
+      // A new design may reuse scratch space, never a finished body.
+      const bytes=attr.array.buffer
+      assert.equal(bytes.byteLength,attr.array.byteLength)
+      assert.ok(!buffers.has(bytes))
+      buffers.add(bytes)
+    }
+  }
   for(const [i,car] of models.entries()){
     const second=makeCar(0xff3721,'hero',i,{},true)
     const solid=body(second).material

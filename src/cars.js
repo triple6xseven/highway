@@ -339,22 +339,83 @@ function normal(a,b,c) {
 
 const samePoint=(a,b)=>a[0]===b[0]&&a[1]===b[1]&&a[2]===b[2]
 
+// Build directly in the packed vertex formats. A sweep can need at
+// most six indices per vertex. Only the used prefix is copied into a
+// finished mesh, so recycling the scratch space cannot alter a live car.
+const half=THREE.DataUtils.toHalfFloat
+let sparePanels
+function panelBuffer(capacity,old){
+  const next={
+    capacity,positions:new Float32Array(3*capacity),normals:new Int16Array(3*capacity),
+    finishes:new Uint16Array(4*capacity),
+    indices:capacity<65536?new Uint16Array(6*capacity):new Uint32Array(6*capacity)
+  }
+  if(old){
+    next.positions.set(old.positions)
+    next.normals.set(old.normals)
+    next.finishes.set(old.finishes)
+    next.indices.set(old.indices)
+  }
+  return next
+}
+
 class Panels {
-  positions = []
-  normals = []
-  finishes = []
-  indices = []
+  count=0
+  used=0
+  constructor(){
+    this.data=sparePanels??panelBuffer(2048)
+    sparePanels=null
+  }
+
+  strip(mat,vertices){
+    let size=this.data.capacity
+    if(this.count+vertices>size){
+      while(this.count+vertices>size)size*=2
+      this.data=panelBuffer(size,this.data)
+    }
+    // A finish is constant across the whole strip, including both rails.
+    this.r=half(mat[0])
+    this.g=half(mat[1])
+    this.b=half(mat[2])
+    this.tag=half(mat[3])
+  }
+
+  vertex(x,y,z,nx,ny,nz){
+    const {positions,normals,finishes}=this.data
+    const i=this.count++,j=3*i,k=4*i
+    positions[j]=x
+    positions[j+1]=y
+    positions[j+2]=z
+    normals[j]=Math.round(nx*32767)
+    normals[j+1]=Math.round(ny*32767)
+    normals[j+2]=Math.round(nz*32767)
+    finishes[k]=this.r
+    finishes[k+1]=this.g
+    finishes[k+2]=this.b
+    finishes[k+3]=this.tag
+  }
+
+  triangle(a,b,c){
+    const indices=this.data.indices
+    indices[this.used++]=a
+    indices[this.used++]=b
+    indices[this.used++]=c
+  }
+
   // Mask out factory aero in the index buffer when fitting a new wing.
   // This also keeps the unmodified stock geometry shared between cars.
-  beginWing(){(this.wingCuts??=[]).push(this.indices.length)}
-  endWing(){this.wingCuts.push(this.indices.length)}
+  beginWing(){(this.wingCuts??=[]).push(this.used)}
+  endWing(){this.wingCuts.push(this.used)}
 
   quad(mat, a, b, c, d, n1 = normal(a, b, d), n2 = n1) {
-    const i = this.positions.length / 3
-    this.positions.push(...a, ...b, ...c, ...d)
-    this.normals.push(...n1, ...n1, ...n2, ...n2)
-    for (let k = 0; k < 4; k++) this.finishes.push(...mat)
-    this.indices.push(i, i + 1, i + 2, i, i + 2, i + 3)
+    const i=this.count
+    this.strip(mat,4)
+    this.vertex(a[0],a[1],a[2],n1[0],n1[1],n1[2])
+    this.vertex(b[0],b[1],b[2],n1[0],n1[1],n1[2])
+    this.vertex(c[0],c[1],c[2],n2[0],n2[1],n2[2])
+    this.vertex(d[0],d[1],d[2],n2[0],n2[1],n2[2])
+    this.triangle(i,i+1,i+2)
+    this.triangle(i,i+2,i+3)
   }
 
   // Curve through the existing seals. Only broad glass strips need
@@ -365,7 +426,8 @@ class Panels {
     const pane=first[0]===0
     const steps=pane?4:2
     const stride=steps+1
-    let index=this.positions.length/3
+    this.strip(glass,rows.length*stride)
+    let index=this.count
     for(let i=0;i<rows.length;i++){
       const left=rows[i][j],right=rows[i][j+1]
       const dx=right[0]-left[0],dy=right[1]-left[1]
@@ -380,10 +442,11 @@ class Panels {
         const acrossX=dx+4*bow*(1-2*t),acrossY=pane?dy*2*t:Math.min(dy,-.02)
         const nx=acrossY*alongZ,ny=-acrossX*alongZ,nz=acrossX*alongY-acrossY*alongX
         const len=(Math.sign(pane?ny:nx*left[0])||1)/Math.max(1e-8,Math.hypot(nx,ny,nz))
-        this.positions.push(x,y,left[2])
-        this.normals.push(nx*len,ny*len,nz*len)
-        this.finishes.push(...glass)
-        if(i&&k)this.indices.push(index-stride-1,index-stride,index,index-stride-1,index,index-1)
+        this.vertex(x,y,left[2],nx*len,ny*len,nz*len)
+        if(i&&k){
+          this.triangle(index-stride-1,index-stride,index)
+          this.triangle(index-stride-1,index,index-1)
+        }
         index++
       }
     }
@@ -392,9 +455,11 @@ class Panels {
   // Two indexed rails per strip. Blend only shallow clearcoat joins,
   // leaving the glass seals, pressed edges and wheel wells sharp.
   sweep(rows, materials) {
+    const across=[0,0,0]
     const normals=materials.map((mat,j)=>mat&&rows.map((row,i)=>{
       const a=rows[Math.max(i-1,0)][j], b=rows[Math.min(i+1,rows.length-1)][j]
-      return normal(a,row[j+1].map((x,k)=>x-row[j][k]+a[k]),b)
+      for(let k=0;k<3;k++)across[k]=row[j+1][k]-row[j][k]+a[k]
+      return normal(a,across,b)
     }))
     for(let j=0;j<materials.length;j++){
       const mat=materials[j]
@@ -403,25 +468,25 @@ class Panels {
         this.glazing(rows,j)
         continue
       }
+      this.strip(mat,2*rows.length)
       for(let i=0;i<rows.length;i++){
-        const start=this.positions.length/3
+        const start=this.count
         const n=normals[j][i]
         for(let side=0;side<2;side++){
           const other=j+2*side-1
           const t=normals[other]?.[i]
-          this.positions.push(...rows[i][j+side])
-          this.finishes.push(...mat)
+          const v=rows[i][j+side]
           if(mat[3]<0&&materials[other]?.[3]<0&&n[0]*t[0]+n[1]*t[1]+n[2]*t[2]>.69){
             const x=n[0]+t[0],y=n[1]+t[1],z=n[2]+t[2],d=Math.sqrt(x*x+y*y+z*z)
-            this.normals.push(x/d,y/d,z/d)
-          }else this.normals.push(...n)
+            this.vertex(v[0],v[1],v[2],x/d,y/d,z/d)
+          }else this.vertex(v[0],v[1],v[2],n[0],n[1],n[2])
         }
         // A sweep ending at a hub or lamp centre only needs one
         // triangle per step. Avoid uploading the collapsed half.
         if(i){
           const before=rows[i-1],row=rows[i]
-          if(!samePoint(before[j+1],row[j+1]))this.indices.push(start-2,start-1,start+1)
-          if(!samePoint(before[j],row[j]))this.indices.push(start-2,start+1,start)
+          if(!samePoint(before[j+1],row[j+1]))this.triangle(start-2,start-1,start+1)
+          if(!samePoint(before[j],row[j]))this.triangle(start-2,start+1,start)
         }
       }
     }
@@ -440,14 +505,15 @@ class Panels {
 
   geometry() {
     const g = new THREE.BufferGeometry()
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.positions, 3))
-    const n=new THREE.Int16BufferAttribute(this.normals.length,3,true)
-    const f=new THREE.Float16BufferAttribute(this.finishes.length,4)
-    for(let i=0;i<n.array.length;i++)n.array[i]=Math.round(this.normals[i]*32767)
-    for(let i=0;i<f.array.length;i++)f.array[i]=THREE.DataUtils.toHalfFloat(this.finishes[i])
-    g.setAttribute('normal',n)
-    g.setAttribute('finish',f)
-    g.setIndex(this.indices)
+    const {positions,normals,finishes,indices}=this.data
+    g.setAttribute('position',new THREE.Float32BufferAttribute(positions.subarray(0,this.count*3),3))
+    g.setAttribute('normal',new THREE.Int16BufferAttribute(normals.subarray(0,this.count*3),3,true))
+    g.setAttribute('finish',new THREE.Float16BufferAttribute(finishes.subarray(0,this.count*4),4))
+    const Index=indices.BYTES_PER_ELEMENT===2?THREE.Uint16BufferAttribute:THREE.Uint32BufferAttribute
+    g.setIndex(new Index(indices.subarray(0,this.used),1))
+    // Retain at most one 608 KiB work area. Never keep oversized designs.
+    if(this.data.capacity<=16384)sparePanels=this.data
+    this.data=null
     if(this.wingCuts)g.userData.wingCuts=this.wingCuts
     g.computeBoundingSphere()
     return g
@@ -691,10 +757,11 @@ function plate(p,y0,z0) {
   p.box(lamp,0,y0,z0+.019,.421,.123,.007)
   for(let i=0;i<8;i++){
     const u=(i-4)*.049,v=u+.049,z=z0+.024
-    const a=p.finishes.length
+    const a=p.count*4
     p.quad([i,0,1,4],[u,y0-.054,z],[v,y0-.054,z],[v,y0+.054,z],[u,y0+.054,z])
-    p.finishes[a+5]=p.finishes[a+9]=1
-    p.finishes[a+10]=p.finishes[a+14]=0
+    const uv=p.data.finishes
+    uv[a+5]=uv[a+9]=half(1)
+    uv[a+10]=uv[a+14]=0
   }
 }
 
