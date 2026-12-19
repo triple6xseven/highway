@@ -1,4 +1,4 @@
-import {motifs,faces,inkColors,typeMark,mark,liveries,inkHex,pane,words,canvasSheet,paintSheet} from './vinyl.js'
+import {collections,motifs,faces,inkColors,typeMark,mark,liveries,inkHex,pane,words,canvasSheet,paintSheet} from './vinyl.js'
 import {saveDesign,readDesign} from './vinyl-book.js'
 import {paintOf} from './paint.js'
 
@@ -26,6 +26,7 @@ function miniature(button,w,h){
 export function vinylLab(saved,showroom,preview,refresh){
   let panel,variant,tune,draft,cursor,side,stamp,view,prior,frame,dirty,turn,move
   let types,finishes,colors,looks,under,over,stackDirty
+  let before,pack=0
   const by=key=>panel.querySelector('[data-do='+key+']')
   const active=()=>draft[cursor]
   const focus=b=>b?.focus({preventScroll:true})
@@ -37,6 +38,11 @@ export function vinylLab(saved,showroom,preview,refresh){
   function show(next){
     view=next
     for(const k of ['art','sets','edit','position'])by(k).hidden=next!==k
+    const editing=next==='edit'||next==='position'
+    const back=by('cancel')
+    back.textContent=editing?'‹':'×'
+    back.title=next==='position'?'Back to layer':editing?'Cancel edit':'Close studio without saving'
+    back.setAttribute('aria-label',back.title)
     by('back').hidden=next==='edit'||!draft.length
     by('removeAll').hidden=next!=='sets'||!draft.length
     by('message').textContent=''
@@ -120,9 +126,32 @@ export function vinylLab(saved,showroom,preview,refresh){
     updateColor()
     schedule()
   }
+  // One rollback point per edit. Returning to a library keeps its scroll
+  // position and any layers that were already there before the edit.
+  function remember(from=view,button=document.activeElement){
+    before={from:from==='art'?'art':'sets',button,scroll:by('scroll').scrollTop,
+      cursor,side,layers:draft.map(a=>a.slice())}
+  }
+  function cancel(){
+    if(view==='position'){pick(cursor,false);focus(by('place'));return}
+    if(view!=='edit'){panel.close();return}
+    if(before){
+      const {from,button,scroll}=before
+      draft=before.layers
+      cursor=before.cursor
+      side=before.side
+      before=null
+      stackDirty=true
+      show(from)
+      by('scroll').scrollTop=scroll
+      focus(button?.offsetWidth?button:from==='art'?types[0]:looks[0])
+      schedule()
+    }else show('sets')
+  }
   function append(i){
+    remember()
     const type=i===typeMark
-    const long=[2,4,5,6,9,11,15].includes(i)
+    const long=[2,4,5,6,9,11,15,21,22,25].includes(i)
     const layer=[i,side,side===3?164:500,side<3?610:500,long?52:side>=4?19:14,side===3?90:0,inkColors[0]]
     if(type)layer.push('AFTERGLOW')
     draft.push(layer)
@@ -161,7 +190,8 @@ export function vinylLab(saved,showroom,preview,refresh){
         <div class="inkBar"><button data-do="setsButton">Looks</button><button data-do="stickers">+ Sticker</button><button data-do="text">+ Text</button><button data-do="editButton">Layers</button></div>
         <div data-do="scroll">
           <div data-do="sets">
-            <div class="inkHint">Pick a look to replace the current design</div>
+            <div class="inkBar collections" data-do="packs" role="group" aria-label="Look collections"></div>
+            <div class="inkHint">Preview a look · Apply to save</div>
             <div class="inkTiles" data-do="looks"></div>
             <button data-do="removeAll">Clear all layers</button>
           </div>
@@ -197,9 +227,12 @@ export function vinylLab(saved,showroom,preview,refresh){
       </section>
       <div class="orbit"><button data-do="left" aria-label="Turn left">‹</button><span>Drag car to rotate</span><button data-do="right" aria-label="Turn right">›</button></div>`
     document.body.append(panel)
-    by('cancel').onclick=()=>panel.close()
+    by('cancel').onclick=cancel
     by('save').onclick=apply
-    by('back').onclick=by('editButton').onclick=()=>pick(cursor,false)
+    by('back').onclick=by('editButton').onclick=()=>{
+      if(view!=='position'&&view!=='edit')remember()
+      pick(cursor,false)
+    }
     by('setsButton').onclick=()=>{show('sets');focus(looks[0])}
     by('stickers').onclick=()=>{show('art');focus(types[0])}
     by('text').onclick=()=>append(typeMark)
@@ -246,37 +279,55 @@ export function vinylLab(saved,showroom,preview,refresh){
       }
       pick(cursor)
     }))
-    types=motifs.slice(0,typeMark).map((name,i)=>{
+    types=motifs.map((name,i)=>{
+      if(i===typeMark)return null
       const b=add(by('art'),name,()=>append(i))
       const c=miniature(b,108,62)
       c.translate(54,31)
-      const scale=[2,4,5,6,9,11,15].includes(i)?.95:.57
+      const scale=[2,4,5,6,9,11,15,21,22,25].includes(i)?.95:.57
       c.scale(scale,scale);mark(c,i,inkColors[[0,5,2,4][i%4]])
       return b
-    })
-    looks=liveries.map(look=>{
-      const b=add(by('looks'),look.name,()=>{
+    }).filter(Boolean)
+    // Render only the selected six covers. All collections share the same
+    // scratch atlas and card canvases, including on low-memory phones.
+    const perPage=liveries.length/collections.length
+    const sheet=canvasSheet()
+    const packs=collections.map((name,i)=>add(by('packs'),name,()=>browse(i)))
+    looks=Array.from({length:perPage},(_,i)=>{
+      const b=add(by('looks'),' ',()=>{
+        remember('sets',b)
+        const look=liveries[pack*perPage+i]
         draft=look.layers.map(a=>a.slice())
         pick(draft.findIndex(layer=>layer[1]===0))
         focus(by('next'))
       })
-      const c=miniature(b,384,96)
-      c.drawImage(canvasSheet(look.layers),0,0,512,128,0,0,384,96)
-      b.style.setProperty('--tag',inkHex(look.colors[0]))
+      miniature(b,288,72)
       return b
     })
+    function browse(i){
+      pack=i
+      select(packs,i)
+      looks.forEach((b,j)=>{
+        const look=liveries[i*perPage+j]
+        b.lastChild.textContent=look.name
+        b.style.setProperty('--tag',inkHex(look.colors[0]))
+        paintSheet(sheet,look.layers)
+        const c=b.firstChild.getContext('2d')
+        c.clearRect(0,0,288,72)
+        c.drawImage(sheet,0,0,512,128,0,0,288,72)
+      })
+    }
+    browse(0)
     gestures()
     panel.onkeydown=e=>{
       e.stopPropagation()
       if(e.key==='Enter'&&e.target===by('type'))e.target.blur()
     }
-    panel.oncancel=e=>{
-      if(draft.length&&view!=='edit'){e.preventDefault();pick(cursor,false)}
-    }
+    panel.oncancel=e=>{e.preventDefault();cancel()}
     panel.onclose=()=>{
       if(frame)cancelAnimationFrame(frame)
       frame=move=turn=null
-      draft=tune=stamp=under=over=null
+      before=draft=tune=stamp=under=over=null
       Object.assign(showroom,prior)
       get('garage').classList.remove('printing')
       refresh()
@@ -322,7 +373,7 @@ export function vinylLab(saved,showroom,preview,refresh){
     if(panel.open)return
     variant=saved.variant
     tune=saved.tunes[variant]
-    prior={...showroom}
+    prior={...showroom,dragging:false}
     draft=readDesign(variant,tune.ink)
     cursor=side=0
     stamp=canvasSheet()
@@ -330,7 +381,7 @@ export function vinylLab(saved,showroom,preview,refresh){
     panel.showModal()
     showroom.body=true
     pointCamera()
-    if(draft.length)pick(draft.length-1)
+    if(draft.length){remember('sets',looks[0]);pick(draft.length-1)}
     else show('sets')
   }
 }

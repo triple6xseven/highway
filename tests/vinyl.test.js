@@ -1,10 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {liveries,cleanLayer,words} from '../src/vinyl.js'
+import {liveries,collections,cleanLayer,words} from '../src/vinyl.js'
 import {PrintCache,printWire,fromWire,maxPrintBytes} from '../src/vinyl-book.js'
 import {PrintLink} from '../src/vinyl-wire.js'
 
 test('all looks round-trip as data, unsafe labels and oversized or incomplete prints do not',()=>{
+  assert.equal(liveries.length,6*collections.length)
+  assert.equal(new Set(liveries.map(look=>look.name)).size,liveries.length)
   for(const look of liveries)assert.equal(fromWire(printWire(look.layers)),true)
   const type=[16,0,500,500,15,0,0,'NIGHT ★']
   assert.ok(cleanLayer(type))

@@ -39,12 +39,15 @@
 #vinylLab [data-do=scroll] {overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
 #vinylLab [data-do=sets],#vinylLab [data-do=edit],#vinylLab [data-do=position] {display:grid;gap:7px}
 #vinylLab .inkBar button{font-size:clamp(11px,1vw,14px)}
-#vinylLab .inkHint {margin-top:5px;text-align:center;color:#ddd4f7;font-size:12px}
+#vinylLab .collections{gap:0;background:#100829;border-radius:8px;padding:3px}
+#vinylLab .collections button{font-size:12px;background:transparent;box-shadow:none;padding-inline:0;min-height:32px;height:32px}
+#vinylLab .collections button[aria-pressed=true]{color:#111126;background:linear-gradient(115deg,#89ffe7,#83cdfc);box-shadow:none}
+#vinylLab .inkHint {margin-top:2px;text-align:center;color:#ddd4f7;font-size:12px}
 #vinylLab .inkTiles,#vinylLab [data-do=art]{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
 #vinylLab .inkTiles button {display:flex;flex-direction:column;height:auto;gap:5px;
   font-size:14px;letter-spacing:.02em;overflow:hidden;border-radius:12px;padding:8px 0 12px;
   background:linear-gradient(167deg,#4c3f75,#231c40 74%);box-shadow:inset 0 -2px var(--tag)}
-#vinylLab .inkTiles canvas{display:block;width:100%;background:#43446a}
+#vinylLab .inkTiles canvas{display:block;width:100%;background:linear-gradient(165deg,#596183,#322c50)}
 #vinylLab [data-do=art]{grid-template-columns:repeat(4,1fr);gap:4px}
 #vinylLab [data-do=art] button {height:69px;flex-direction:column;gap:3px;font-size:11px}
 #vinylLab [data-do=art] canvas{height:36px;width:62px;max-width:95%}

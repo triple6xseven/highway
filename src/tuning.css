@@ -22,7 +22,7 @@
   color:#d5cdec;
 }
 @media(max-width:980px){#garagePages button{font-size:12px}}
-#garagePages #garageVinyl {color:#84fff2;background:linear-gradient(116deg,#3b346855,#25829742)}
+#garagePages #garageVinyl::after {content:'↗';margin-left:2px;font-size:.73em;color:#e3acd7}
 #garagePages button[aria-pressed=true] {
   background:linear-gradient(112deg,#583669,#392b61);
   color:#fff;

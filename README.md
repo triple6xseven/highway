@@ -387,7 +387,7 @@ Go to **Garage → Body** to fit an entire Street, Touring or Rush kit. Mix fron
 
 ### Vinyl Studio
 
-In **Garage → Vinyl**, start with Palm Drive, Night Rally, Bloom or Backfire under **Looks**, or build your own design with **+ Sticker** and **+ Text**. Drag on the grid to place a layer and drag the car to inspect it. Use **Both** for matching sides with readable lettering. Choose **Left**, **Right**, **Top**, **Nose** or **Tail** for an individual panel. Tap the percentage readout for fine placement. Use ‹ and › to select a layer, then ↑ and ↓ to change its order.
+In **Garage → Vinyl**, preview 24 editable looks in **Sunset**, **Grid**, **Midnight** and **Arcade**. Press **Esc**, the controller back button or **‹** to cancel a layer edit and return to the same library. Press **×** from the library to leave without saving. Choose a look, or build your own design with **+ Sticker** and **+ Text**. Drag on the grid to place a layer and drag the car to inspect it. Use **Both** for matching sides with readable lettering. Choose **Left**, **Right**, **Top**, **Nose** or **Tail** for an individual panel. Tap the percentage readout for fine placement. Use ‹ and › to select a layer, then ↑ and ↓ to change its order.
 
 **Apply** saves this car's layers on your device. The top × cancels the draft. Picking a look replaces the draft. Each car has its own design, limited by available browser storage. Drivers in LAN and Global see it on your car, so keep private details out of lettering. For a very complex design, peers receive a compressed copy while the original stays editable.
 

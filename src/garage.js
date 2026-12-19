@@ -204,6 +204,7 @@ function installPanels(saved,commit,preview){
     if(page===3)describeTuning()
   }
   function open(index){
+    preview.cancelDrag?.()
     page=index
     const wasRotating=preview.body
     preview.body=index===1||index===3
@@ -440,7 +441,9 @@ export function garage(saved,update,preview=update){
     drag=null
   })
   const cancel=e=>{if(!e||drag?.id===e.pointerId){drag=null;showroom.dragging=false}}
-  window.addEventListener('blur',()=>cancel())
+  showroom.cancelDrag=()=>cancel()
+  room.addEventListener('click',showroom.cancelDrag,true)
+  window.addEventListener('blur',showroom.cancelDrag)
   room.addEventListener('pointercancel',cancel)
   room.addEventListener('lostpointercapture',cancel)
   return {change,refresh,showroom}

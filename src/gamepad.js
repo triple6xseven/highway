@@ -219,7 +219,11 @@ export function installGamepad({driving,connected,action,saved,save,rev,layoutEd
       }
       direction=key
       if(pressed(1)||pressed(9)){
-        if(current.closest('dialog[open]'))current.closest('dialog').close()
+        const modal=current.closest('dialog[open]')
+        if(modal){
+          if(modal.requestClose)modal.requestClose()
+          else if(modal.dispatchEvent(new Event('cancel',{cancelable:true})))modal.close()
+        }
         else if(menuMode){menuMode=false;current.blur()}
         else if(visible(document.getElementById('back')))document.getElementById('back').click()
         else current.dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',bubbles:true,cancelable:true}))
