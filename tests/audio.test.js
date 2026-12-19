@@ -42,6 +42,21 @@ function player(t,track) {
   return radio
 }
 
+test('Background synth lookahead remains continuous when frames resume',t=>{
+  for(const name of ['classic','afterglow']){
+    const r=player(t,name)
+    r.sequence(0)
+    r.sequence(.12,0,0,0,0,2.4)
+    assert(r.next>=2.52&&r.next<2.8)
+    const {step,next}=r
+    r.sequence(.18)
+    assert.equal(r.next,next)
+    assert.equal(r.step,step)
+    r.sequence(1,0,0,0,0,2.4)
+    assert(r.next>=3.4&&r.next<3.7)
+  }
+})
+
 test('The boost range raises quiet radio and synth levels without changing 100 percent',async()=>{
   const {musicLevel}=await import('../src/audio.js')
   for(const [fm,gain] of [[true,.32],[false,.85]]){

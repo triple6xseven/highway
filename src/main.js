@@ -89,7 +89,7 @@ const distance=s=>Math.floor(s).toLocaleString('en-US')+' m'
 const prefKey='highway.afterglow.v1'
 const coarse=matchMedia('(pointer:coarse)').matches
 const runKey=prefKey+'.checkpoint'
-const saved={best:0,driftBest:0,arcadeBest:0,track:'classic',dashboard:'classic',controlSize:120,cityCameraShake:true,passCamera:false,quality:'auto',view:'chase',smooth:matchMedia('(prefers-reduced-motion: reduce)').matches,
+const saved={best:0,driftBest:0,arcadeBest:0,track:'classic',dashboard:'classic',controlSize:120,cityCameraShake:true,passCamera:false,backgroundMusic:false,quality:'auto',view:'chase',smooth:matchMedia('(prefers-reduced-motion: reduce)').matches,
   variant:0,abyss:false,control:'touch',meter:false,music:true,effects:true,sensitivity:100}
 // Partial profiles (including saves written before the first ride) use the
 // same arrows as a clean install, regardless of the initial pointer type.
@@ -1523,7 +1523,7 @@ for(const button of el('track').children)button.onclick=()=>{
   sync()
   save()
   radio.unlock()
-  radio.listen(!stop)
+  if(!saved.backgroundMusic)radio.listen(!stop)
   listenUntil=performance.now()+10000
 }
 el('sensitivity').oninput=e=>{saved.sensitivity=+e.target.value;save()}
@@ -1616,18 +1616,21 @@ window.addEventListener('keydown',e=>{
   if(e.code==='KeyC'&&phase==='menu')camera()
   if(e.code==='Enter'&&document.activeElement===document.body&&(phase==='menu'||phase==='results'))race.trial?trial():race.match?toRoom():begin()
 })
-window.addEventListener('blur',()=>pause())
-function hide(){
-  streams.stop()
+window.addEventListener('blur',()=>{
+  pause()
+  if(!document.hidden)streams.visibility(phase,false,true)
+})
+window.addEventListener('focus',()=>{if(!document.hidden)streams.visibility(phase)})
+function hide(leaving=false){
   radio.listen(false)
   rev.stop()
   if(replay.active)replay.close()
   pause()
-  radio.suspend()
+  streams.visibility(phase,leaving)
 }
-window.addEventListener('pagehide',hide)
-window.addEventListener('pageshow',e=>{if(e.persisted&&!document.hidden)streams.update(phase)})
-document.addEventListener('visibilitychange',()=>{if(document.hidden)hide();else streams.update(phase);last=0})
+window.addEventListener('pagehide',()=>hide(true))
+window.addEventListener('pageshow',e=>{if(e.persisted&&!document.hidden)streams.visibility(phase)})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hide();else streams.visibility(phase);last=0})
 
 const parked={steer:0,throttle:0,brake:1,handbrake:0,boost:false,nitro:false}
 const cityPark={...parked,brake:0}

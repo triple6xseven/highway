@@ -395,10 +395,10 @@ export class Radio {
     this.mix()
   }
 
-  sequence(t,flow=0,nitro=0,water=0,magic=0) {
+  sequence(t,flow=0,nitro=0,water=0,magic=0,ahead=.32) {
     if(!this.music || this.ctx.state!=='running')return
     if(this.next<t)this.next=t+.02
-    while(this.next<t+.32){
+    while(this.next<t+ahead){
       if(this.track==='classic')playClassic(this.g,this.step,this.next,flow)
       else playAfterglow(this.g,this.step,this.next,flow,nitro,water,magic)
       this.step=(this.step+1)%(score.length*32)

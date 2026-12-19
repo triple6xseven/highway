@@ -30,6 +30,25 @@ export function installStreams({saved,radio,save,sync,notify}){
   const rideStations=document.getElementById('rideStations')
   const switchHint=document.getElementById('radioGestureSetting')
   const badgeToggle=document.getElementById('radioStationName')
+  const background=document.getElementById('backgroundMusic')
+  const hint=document.getElementById('backgroundHint')
+  let backgroundBeat=null,unloaded=false,blurred=false
+  const allowedInBackground=()=>!unloaded&&saved.backgroundMusic===true&&saved.music&&!saved.muted&&saved.levels.music>0
+  // The local synth normally queues notes on animation frames. Hidden
+  // tabs lose those frames. Schedule only notes, never the driving loop.
+  function queueMusic(){
+    if(radio.ctx?.state==='running')radio.sequence(radio.ctx.currentTime,0,0,0,0,2.4)
+  }
+  function backgroundClock(active){
+    if(active===(backgroundBeat!==null))return
+    if(active){
+      queueMusic()
+      backgroundBeat=setInterval(queueMusic,850)
+    }else{
+      clearInterval(backgroundBeat)
+      backgroundBeat=null
+    }
+  }
   const badge=gesture.querySelector('.fmLabel')
   const card=document.getElementById('radioCard')
   const status=document.getElementById('radioStatus')
@@ -260,7 +279,13 @@ export function installStreams({saved,radio,save,sync,notify}){
     const id=saved.station,enabled=saved.music&&!saved.muted
     const fallback=!!id&&(failed===id||navigator.onLine===false)
     if(phase!=='settings'&&phase!=='pause')preview=false
-    const wantsRadio=enabled&&id&&!fallback&&!document.hidden
+    const keep=saved.backgroundMusic===true
+    background.setAttribute('aria-pressed',String(keep))
+    hint.hidden=!keep
+    const away=document.hidden||blurred
+    const inBackground=away&&allowedInBackground()
+    const canPlay=!unloaded&&(!away||inBackground)
+    const wantsRadio=enabled&&id&&!fallback&&canPlay
     const listening=phase==='menu'||phase==='drive'||phase==='garage'||phase==='events'||preview||keepPlaying
     let play=wantsRadio&&listening
     if(ios&&play&&!current){
@@ -297,9 +322,11 @@ export function installStreams({saved,radio,save,sync,notify}){
     }
     radio.setTrack(fallback?'classic':saved.track)
     const local=enabled&&(!id||fallback)
-    radio.set(local,!saved.muted&&saved.effects)
-    radio.setMenuMusic(local&&(phase==='menu'||phase==='garage'||phase==='events'))
-    if(local&&listening&&!document.hidden&&radio.ctx?.state!=='running')radio.unlock()
+    radio.set(local,!away&&!saved.muted&&saved.effects)
+    radio.setMenuMusic(local&&canPlay&&(phase==='menu'||phase==='garage'||phase==='events'||
+      keep&&(phase==='pause'||phase==='settings'||inBackground)))
+    backgroundClock(!!(inBackground&&local))
+    if(local&&listening&&!away&&radio.ctx?.state!=='running')radio.unlock()
   }
   function select(id){
     radio.listen(false)
@@ -404,6 +431,11 @@ export function installStreams({saved,radio,save,sync,notify}){
       else toggle()
     }
   }
+  background.onclick=()=>{
+    saved.backgroundMusic=saved.backgroundMusic!==true
+    save()
+    sync()
+  }
   switchHint.onclick=()=>{
     saved.hideRadioGesture=!saved.hideRadioGesture
     save()
@@ -414,5 +446,16 @@ export function installStreams({saved,radio,save,sync,notify}){
     if(ios)return {level:gain?.gain.value,aheadMs:Math.round(Math.max(0,streamStats.until-radio.ctx.currentTime)*1000),underruns:streamStats.underruns}
     return {level:gain?.gain.value,aheadMs:audio.buffered.length?Math.round(Math.max(0,audio.buffered.end(audio.buffered.length-1)-audio.currentTime)*1000):0}
   }
-  return {update,stop,volume,step,diagnostics,preview:()=>{preview=true}}
+  function visibility(nextPhase,leaving=false,blur=false){
+    unloaded=leaving
+    blurred=blur
+    if(!leaving&&(!document.hidden&&!blurred||allowedInBackground())){
+      update(nextPhase)
+      return
+    }
+    backgroundClock(false)
+    stop()
+    radio.suspend()
+  }
+  return {update,stop,visibility,volume,step,diagnostics,preview:()=>{preview=true}}
 }
