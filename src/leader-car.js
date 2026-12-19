@@ -101,9 +101,9 @@ function slot(u,camera,id){
     if(tape!==live.tape||metric!==live.metric){
       tape=live.tape
       metric=tag.dataset.metric=live.metric
-      const code=metric==='both'?'T+D':metric==='time'?'T':'D'
+      const code=metric==='both'?'Time + Drift':metric==='time'?'Time':'Drift'
       badge.textContent=live.tape.reference?code+' · REF':code
-      tag.setAttribute('aria-label',(metric==='both'?'Time and drift':metric==='time'?'Time':'Drift')+
+      tag.setAttribute('aria-label',code+
         (live.tape.reference?' reference · ':' record · ')+tape.leader.name)
       nick.textContent=tape.leader.name
     }

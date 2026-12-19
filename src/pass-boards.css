@@ -120,7 +120,8 @@
 #hud:has(#rearLabel:not([hidden])) #angleMeter{visibility:hidden}
 #hud #passGhost.empty:not([aria-pressed=true]){color:#c2b9db;border-color:#938bb269;background:#18122fc9}
 #hud #passGhost[aria-pressed=true]{color:#210929;background:linear-gradient(155deg,#fff1a7,#ffad7f 45%,#ff6fb7 78%,#b884ff);border-color:#ffe8b1;box-shadow:0 0 12px #ff56be42}
-#hud #passGhost small{font-weight:700;font-size:10px;line-height:1}
+#hud #passGhost svg{width:16px;height:16px;flex-shrink:1}
+#hud #passGhost small{white-space:pre-line;text-align:center;font-weight:700;font-size:10px;line-height:1.04}
 #hud #descentChip.folded+#passActions{display:flex;gap:4px}
 #hud #descentChip.folded+#passActions #restartClimb{width:40px}
 #hud #descentChip.folded+#passActions #restartClimb span{display:none}
@@ -131,7 +132,7 @@
 }
 .recordPlate:not([hidden]){display:inline-flex;align-items:center;height:21px;gap:4px;padding:3px 7px}
 .recordPlate>span{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.recordPlate small{display:inline;flex:none;font:800 11px/1 'Space Grotesk',sans-serif;letter-spacing:.08em;margin-right:3px;color:#ffb673}
+.recordPlate small{display:inline;flex:none;font:800 11px/1 'Space Grotesk',sans-serif;letter-spacing:.04em;margin-right:3px;color:#ffb673}
 .recordPlate[data-metric=drift]{color:#e5e9ff;border-color:#a6a4ffcc;background:linear-gradient(110deg,#352262ee,#101938e8)}
 .recordPlate[data-metric=drift] small{color:#92faff}
 .recordPlate[data-metric=both] small{color:#ffcd9f}

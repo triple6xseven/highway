@@ -481,7 +481,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save){
     if(echo.hidden)echo.hidden=false
     const empty=!selected&&!active.ghosts?.time&&!active.ghosts?.drift
     if(empty!==echo.classList.contains('empty'))echo.classList.toggle('empty',empty)
-    text(status,pending===active?'…':dual?'T · D':hasTime?'T':hasDrift?'D':'Off')
+    text(status,pending===active?'…':dual?'Time\nDrift':hasTime?'Time':hasDrift?'Drift':'Off')
     if(chip.classList.contains('folded'))return
     const elapsed=result?result.time:run.elapsed
     const deci=Math.floor(elapsed/100)
