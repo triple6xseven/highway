@@ -2,7 +2,8 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import * as T from 'three'
 import {columnAngle} from './steering-pose.js'
 
-export const rideCameras={chase:'Chase',close:'Close chase',bonnet:'Bonnet',cockpit:'Cockpit'}
+export const rideCameras={chase:'Chase',close:'Close chase',bonnet:'Bonnet',cockpit:'Cockpit',driver:'Driver'}
+export const inCabin=view=>view==='cockpit'||view==='driver'
 export const drivingView=value=>Object.hasOwn(rideCameras,value)?value:'chase'
 
 export function makeCabin(rim){

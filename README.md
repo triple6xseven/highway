@@ -261,7 +261,7 @@ See [the track and input verification notes](docs/TOUGE.md) for the geometry, co
 
 ## Instant replay
 
-Open **Pause → Replay** or use Replay after a run. Revisit jumps, near misses and slides from eight camera angles. Drag the timeline, tap a highlight or switch to half or quarter speed. Tap the picture to hide the controls. On a keyboard use **C** for camera, **H** for controls, **Space** for play, arrows to seek and **Esc** to return.
+Open **Pause → Replay** or use Replay after a run. Revisit jumps, near misses and slides from nine camera angles. Drag the timeline, tap a highlight or switch to half or quarter speed. Tap the picture to hide the controls. On a keyboard use **C** for camera, **H** for controls, **Space** for play, arrows to seek and **Esc** to return.
 
 **Export** frames a photo or clip for a phone, landscape video or your screen. **Copy route** shares a link such as [Signal slalom](https://triple6xseven.github.io/highway/#ride/city/slalom). Video and sound depend on browser support. Use a photo or native screen recording when Record is unavailable. The [replay guide](docs/REPLAY-SYSTEM.md) explains the 30-second buffer, framing, sound and privacy.
 
@@ -312,6 +312,10 @@ Tap **Settings → Controls → Touch → Steering → Motion**. Allow sensor ac
 Choose **Settings → Camera → Cockpit dashboard → Emerald** for green electronic instruments or **Classic** for analogue gauges. The choice is saved locally. Switch to **Cockpit** to see it.
 
 ![Cockpit view with an animated wheel and gauges](docs/cockpit.webp)
+
+**Settings → Camera → Driver** adds a 3D seat view with a live tachometer and nitro dial. Drift into a bend to feel the gaze shift towards the exit.
+
+![Driver view descending Saffron Ridge](docs/driver-seat.jpg)
 
 ## Progress and sound
 
@@ -425,7 +429,11 @@ Hold the on-screen **◀◀** button, **Triangle** or **Q** to rewind up to ten 
 
 Drag across the upper view on touch, drag the road with either mouse button, move the right stick or use **J/L** to turn and **I/K** to tilt. **B** centers the view. Chase views can orbit freely at low speed. From about 43 to 97 km/h the range blends to an 84° glance either side. You can still pan while the rear view is active. The cockpit and bonnet keep a forward seat. **Settings → Camera** has separate drag and stick speeds plus **Auto-return**, on by default with a 0.4 second delay adjustable from 0 to 5 seconds.
 
-Press C, R2 or the camera button to cycle through Chase, Close chase, Bonnet and Cockpit. Orbit and tracking shots are available in Replay. Choose a specific angle in Settings → Camera. Choose Classic, Emerald or 3D interior under Settings → Camera → Cockpit dashboard.
+Press **C**, **R2** or the camera button to cycle through Chase, Close chase, Bonnet, Cockpit and **Driver**. You can also pick a view directly in **Settings → Camera**. Replay adds orbit and tracking shots.
+
+**Driver** puts you behind a three-dimensional wheel. The left dial shows engine speed and gear, the center shows km/h, and the right dial tracks nitro. The driver's gaze follows the direction of travel partway through a slide. Acceleration, braking and landings move the eye point. **Low motion** keeps a fixed seat and field of view. **Wheel position** shifts both the view and the steering column. Hold rear view to look behind you without the dashboard.
+
+**Cockpit** still offers Classic, Emerald and 3D interior under **Settings → Camera → Cockpit dashboard**. Both in-car views support steering on the wheel. The prototype vehicles keep an unobstructed forward view.
 
 Open the city map and choose **Cinder Spine**, **Orchid Wash** or **Siren Dunes**. Drive north through every pair of pennants in order. A clean gate adds 14% nitro, or 26% in the air. Try starting around 90–110 km/h. Ease off before a steep crest so the next bend is still within reach.
 

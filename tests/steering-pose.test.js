@@ -2,9 +2,24 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { SteeringPose,columnAngle } from '../src/steering-pose.js'
 import { makeCar } from '../src/cars.js'
+import { DriverHead } from '../src/driver-seat.js'
 import { createEmerald } from '../src/emerald.js'
 
 const close=(a,b)=>assert(Math.abs(a-b)<1e-8,`${a} vs ${b}`)
+
+test('Driver gaze follows slip without changing the car or carrying motion between seats',()=>{
+  const car=Object.freeze({v:42,slip:.63,pitch:.052,roll:.081,nitro:.5})
+  const left=new DriverHead(),right=new DriverHead()
+  left.update(car,1/60,true,false,null,'left')
+  right.update(car,1/60,true,false,null,'right')
+  assert.ok(left.offset<0&&right.offset>0)
+  assert.ok(left.yaw<0&&left.yaw>-car.slip&&left.fov>61)
+  left.update(car,1/60,false,true,null,'center')
+  close(left.yaw,0);close(left.offset,0);close(left.fov,61)
+  assert.ok(right.yaw<0)
+  left.update(car,1/60,false,true,{yaw:.42,pitch:.2},'center')
+  assert.ok(left.yaw>0&&left.tilt>0)
+})
 
 test('Emerald shows Vesper at 9250 rpm with a full 45-segment tachometer',t=>{
   const noop=()=>{}

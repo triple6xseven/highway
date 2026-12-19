@@ -2,7 +2,7 @@ import * as T from 'three'
 import {wrap,elevation,clamp,ramps,rampLevel} from '../city/atlas.js'
 import {insideSolid} from '../city/blocks.js'
 
-export const cameraNames={chase:'Chase',orbit:'Orbit',side:'Tracking',road:'Low road',front:'Front',fixed:'Trackside',rear:'Rear',cockpit:'Cockpit'}
+export const cameraNames={chase:'Chase',orbit:'Orbit',side:'Tracking',road:'Low road',front:'Front',fixed:'Trackside',rear:'Rear',cockpit:'Cockpit',driver:'Driver'}
 export const shots=Object.keys(cameraNames)
 export function rearFacing(g){
   return g.shot==='rear'||g.shot==='front'||
@@ -17,7 +17,7 @@ const stretch=(fov,aspect,span=.86)=>2*Math.atan(Math.tan(fov*Math.PI/360)*Math.
 // City shots instead have an absolute centre and cross both map seams.
 export function positionShot(cam,g,at){
   const shot=g.shot
-  if(!shot||shot==='chase'||shot==='cockpit')return
+  if(!shot||shot==='chase'||shot==='cockpit'||shot==='driver')return
   const p=g.player,city=g.city,angle=city?p.azimuth:0
   const px=p.x,pz=city?p.z:0,py=city?p.altitude:p.airY
   const sn=Math.sin(angle),cs=Math.cos(angle)

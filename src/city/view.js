@@ -47,7 +47,7 @@ export function cityShell(u){
   const facade=facadeMaterial(u)
   return {scene,sky,ground,markers,facade}
 }
-export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell,rim,gl){
+export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell,rim,gl,seatCamera){
   const {scene,sky,ground,markers,facade}=shell
   // The city root is fixed at identity. Skip off-screen subtrees, including
   // parked vehicle variants. Newly visible roots update before submission.
@@ -257,7 +257,9 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     hangar.begin()
     const reset=g!==last||g.warps!==warp||view!==previousView
     last=g;warp=g.warps;previousView=view
-    const fp=view==='cockpit'&&!g.lookBack
+    const fp=(view==='cockpit'||view==='driver')&&!g.lookBack
+    const fromSeat=fp&&view==='driver'&&!test
+    if(fromSeat)seatCamera.update(p,dt,reset,reduced,look,rim?.side)
     const bonnet=view==='bonnet'&&!g.lookBack
     const close=view==='close'&&!g.lookBack
     const comfort=reduced?0:1,portrait=w/h<1
@@ -309,7 +311,12 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     roadRush=reset?rushing:T.MathUtils.damp(roadRush,rushing,7,dt)
     camera.clearViewOffset()
     camera.fov=(fp?64:portrait?64:53)+comfort*((fp||bonnet?12:7)*drive+4*roadRush+(hot?10+3*(p.afterglow||0):8)*push)
-    if(fp||bonnet){
+    if(fromSeat){
+      const {eye,offset}=seatCamera
+      camera.fov=seatCamera.fov+(portrait?12:0)
+      camera.position.set(p.x+eye*sn+offset*cs,p.altitude+seatCamera.height,p.z-eye*cs+offset*sn)
+      camera.rotation.set(p.airPitch*.88-seatCamera.tilt-.059,-yaw-seatCamera.yaw,p.bank*.34*comfort+seatCamera.roll,'YXZ')
+    }else if(fp||bonnet){
       const forward=bonnet?1.65:.30
       const seat=fp&&!test&&rim?.side!=='center'?(rim?.side==='right'?1:-1)*(emerald==='3d'?.28:.43):0
       camera.position.set(p.x+forward*sn+seat*cs,p.altitude+(test===heli?1.57:bonnet?.88:1.23)+p.strut*.42*comfort,p.z-forward*cs+seat*sn)
@@ -393,10 +400,11 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     jets.update(hero,p,dt,fp||g.shot==='rear',reduced,!!test,eco,u.submerged.value)
     const trafficRush=g.trafficFlow?Math.min(.18,g.trafficFlow.combo*.033)*clamp(g.trafficFlow.until-g.trafficFlow.clock,0,1):0
     for(const root of scene.children)if(root.visible&&root.matrixWorldAutoUpdate)root.updateMatrixWorld()
-    lens.draw(scene,camera,eco?0:comfort*((bonnet?.43:close?.43:.39)*drive+.18*roadRush+.78*push+trafficRush),
+    lens.draw(scene,camera,eco?0:comfort*(fromSeat?.43:1)*((bonnet?.43:close?.43:.39)*drive+.18*roadRush+.78*push+trafficRush),
+      fromSeat?renderer=>seatCamera.render(renderer,p,rack.angle,hero.userData.paint,u.submerged.value,w,h,g.setup?.redline):
       fp&&!test&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,g.time,look):undefined)
     ridge.finish()
-    if(fp&&!test)overlay(p,rack.angle,emerald,reduced,look)
+    if(fp&&!test&&!fromSeat)overlay(p,rack.angle,emerald,reduced,look)
     let visible=Number(hero.visible)+hangar.visible()
     for(const rider of riders)if(rider.model?.visible)visible++
     return visible

@@ -33,7 +33,8 @@ import { makeArcadeCity } from './arcade-city.js'
 import { makePrisms } from './prisms.js'
 import { FrameBudget } from './frame-budget.js'
 import {detectDevice,normalizeGraphics,renderPlan} from './graphics.js'
-import {makeCabin} from './cabin.js'
+import {makeCabin,inCabin} from './cabin.js'
+import {DriverSeat} from './driver-seat.js'
 import {createCockpit} from './cockpit.js'
 import { SteeringPose } from './steering-pose.js'
 
@@ -164,7 +165,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   const pacer=leaderCar(u,camera)
   const traffic=makeTraffic(scene,u,at,visibility)
   scene.add(...cars,...bots)
-  const cabin=makeCabin(rim),classicCabin=createCockpit(dash,rim)
+  const cabin=makeCabin(rim),seatCamera=new DriverSeat(rim),classicCabin=createCockpit(dash,rim)
   function overlay(p,angle,theme,quiet,look){
     if(theme==='3d')return
     classicCabin.resize(w,h,Math.min(devicePixelRatio,1.65),quality)
@@ -268,7 +269,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     if(!preparing){
       shell=cityShell(u)
       if(deadline&&parallel)lens.warm(shell.scene,camera).catch(()=>{})
-      preparing=makeCityView(u,lens,camera,cabin,overlay,visibility,islands.scene,rain,shell,rim,renderer.getContext())
+      preparing=makeCityView(u,lens,camera,cabin,overlay,visibility,islands.scene,rain,shell,rim,renderer.getContext(),seatCamera)
     }
     do{
       const stage=preparing.next()
@@ -370,10 +371,12 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     rear=race.cinematic?rearFacing(race):studio?Math.cos(studio.angle)<0:!menu&&!!lookBack
     const bonnet=!menu&&!studio&&!rear&&view==='bonnet'
     const close=view==='close'&&!rear
-    const fp=!menu&&!studio&&!rear&&view==='cockpit'
+    const fp=!menu&&!studio&&!rear&&inCabin(view)
+    const fromSeat=fp&&view==='driver'
     const nextView=race.shot|| (menu?'menu':rear?'rear':view)
     const warped=lastRace===race&&lastWarps!==(race.warps||0)
     const changed=lastView!==nextView||warped||lastRace!==race
+    if(fromSeat)seatCamera.update(p,dt,changed,reduced,look,rim?.side)
     const resetRack=lastRace!==race||warped||menu
     rack.update(p,dt,resetRack,reduced,race.time,race.setup?.radius)
     if(!menu && (lastRace!==race||warped)){
@@ -566,7 +569,11 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       const zoom=course?mountainZoom(p.slip,elasticity,power,flow,land,comfort):1+(arcade?.047+comfort*elasticity*.082:0)+(drifting?.086+Math.abs(p.slip)*.08:0)+comfort*(elasticity*.137+power*.116+flow*.032-land*.07)
       camera.fov=2*Math.atan(span*(fp?.571:.493)*zoom)*180/Math.PI
       const heave=comfort*(travel*.39+(shakeRoad?shock*.75:0))
-      if(fp||bonnet){
+      if(fromSeat){
+        camera.fov=seatCamera.fov+(portrait?12:0)
+        camera.position.set(p.x+seatCamera.offset,seatCamera.height+p.airY+.23*Math.tan(grade),-seatCamera.eye)
+        horizon=.421-.016*Math.min(2,p.airY)
+      }else if(fp||bonnet){
         const seat=bonnet||!rim||rim.side==='center'?0:rim?.side==='right'?1:-1
         camera.position.set(p.x+seat*(emerald==='3d'?.28:.49),(bonnet?.86:1.116)+heave*.43+p.airY+.38*Math.tan(grade),bonnet?-1.61:-.38)
         horizon=.432+p.pitch*.51*comfort-.25*p.airPitch*comfort-.013*p.airY
@@ -582,15 +589,18 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
         camera.position.set(lateral,Math.min(3.84,(arcade?2.79:drifting?2.74:2.35)*span)+(high?.98:0)+heave+air*.94-depth*Math.tan(grade)*.89,depth)
         horizon=(portrait?.428:.399)-air*.012-(viewport?(close?.107:.035):0)
       }
-      if(rear)camera.rotation.set(-grade*.88,Math.PI-yaw,-tilt*.38*comfort,'YXZ')
+      if(fromSeat){
+        yaw=Math.atan2(Math.sin(p.yaw),Math.cos(p.yaw))+seatCamera.yaw
+        camera.rotation.set(grade*.9+p.airPitch*.62*comfort-seatCamera.tilt,-yaw,seatCamera.roll,'YXZ')
+      }else if(rear)camera.rotation.set(-grade*.88,Math.PI-yaw,-tilt*.38*comfort,'YXZ')
       else camera.rotation.set(grade*(fp?.88:.81),-yaw,tilt*(fp?.51:.43)*comfort,'YXZ')
       if(shakeRoad){
         camera.position.x+=kick*(fp?.24:.74)
         camera.rotation.z+=kick*(fp?.046:.064)
       }
-      u.sun.value=.5+((course?.12*Math.cos(heading(s)):drifting?-.22*headingAt(s):0)+.082*Math.sin(s*.0047)+.043*Math.sin(s*.0012)-yaw*.83)/Math.max(1,aspect)
+      u.sun.value=.5+((course?.12*Math.cos(heading(s)):drifting?-.22*headingAt(s):0)+.082*Math.sin(s*.0047)+.043*Math.sin(s*.0012)-(fromSeat?Math.sin(yaw):yaw)*.83)/Math.max(1,aspect)
     }
-    if(look){
+    if(look&&!fromSeat){
       // Rotate the tether around the car. Only the viewpoint moves.
       // Keep rear-view, track heading, input and replay in road space.
       const turn=fp||bonnet?Math.tanh(look.yaw*.82)*1.17:look.yaw
@@ -645,7 +655,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       horizon=portrait?.5:group?.54:.47
       u.sun.value=.5-.39*sn
     }
-    if(race.cinematic&&race.shot!=='chase'&&race.shot!=='cockpit'){
+    if(race.cinematic&&race.shot!=='chase'&&!inCabin(race.shot)){
       positionShot(camera,race,at)
       horizon=targetX=.5
     }
@@ -661,9 +671,11 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     const rush=reduced?0:Math.min(.46,.20*power+.0018*p.v)*(bonnet?1.32:1)
     if(course&&leader)pacer.draw(scene,leader,p,pose,w,h)
     const staging=menu&&passOwner?.menu?.(scene)
-    lens.draw(scene,camera,rush,fp&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,race.time,look):undefined)
+    lens.draw(scene,camera,fromSeat?rush*.48:rush,
+      fromSeat?renderer=>seatCamera.render(renderer,p,rack.angle,hero.userData.paint,u.submerged.value,w,h,race.setup?.redline):
+      fp&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,race.time,look):undefined)
     if(staging)passOwner.finish()
-    if(fp)overlay(p,rack.angle,emerald,reduced,look)
+    if(fp&&!fromSeat)overlay(p,rack.angle,emerald,reduced,look)
   }
   function markers(labels){
     for(let i=0;i<3;i++){
@@ -711,6 +723,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       for(const car of cars)car?.userData.release?.()
       for(const slot of slots)for(const car of slot.cache)car?.userData.release?.()
       cityView3D?.releaseCars()
+      seatCamera.dispose()
       renderer.dispose()
       renderer.forceContextLoss()
     },

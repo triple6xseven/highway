@@ -212,7 +212,7 @@ export class ReplayTape{
     src[i+7]=game.weather?.offset||0
     src[i+8]=game.ghost?2:game.match?1:0
     src[i+9]=others?.rules?.length??0
-    src[i+10]=view==='cockpit'?1:0
+    src[i+10]=view==='driver'?2:view==='cockpit'?1:0
     src[i+11]=+!!game.lookBack
     src[i+12]=game.chain||0
     const flick=game.bestChain!=null&&input?.handbrake==null
@@ -319,7 +319,7 @@ export class ReplayTape{
     }
     const p=readCar(data,a+head,b+head,t,g.player,g.city)
     p.s=mix(this.stations[index],this.stations[next],t)
-    g.view=data[a+10]?'cockpit':'chase'
+    g.view=data[a+10]===2?'driver':data[a+10]?'cockpit':'chase'
     g.lookBack=!!data[a+11]
     g.chain=data[a+12]
     g.multiplier=data[a+23]

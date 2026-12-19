@@ -1,7 +1,7 @@
 import {driftGauge} from './drift-gauge.js'
 import {models,rims} from './garage.js'
 import {paints,paintOf,swatch} from './paint.js'
-import {rideCameras,drivingView} from './cabin.js'
+import {rideCameras,drivingView,inCabin} from './cabin.js'
 import {oceanDepth,districtName} from './city/atlas.js'
 import {ridgeOf,sameRoad} from './city/climbs.js'
 import {wrap} from './city/grid.js'
@@ -128,11 +128,11 @@ export function createSeat(i,node,world,saved,keys,profile,sound){
   function draw(race,now,dt){
     const g=race.games[i],p=g.player,finish=race.finished[i]
     world.adapt(dt,true)
-    const pan=rear?null:look.tick(dt,saved.smooth,p.v,view==='cockpit'||view==='bonnet')
+    const pan=rear?null:look.tick(dt,saved.smooth,p.v,inCabin(view)||view==='bonnet')
     world.draw(g,false,view,dt,flow,saved.smooth,saved.abyss,false,rear,saved.dashboard,null,null,pan,null,race.secondLine?.())
     if(!g.city)world.markers(tags)
     showAngle(g,race.mode==='drift')
-    const dials=view==='cockpit'&&!rear
+    const dials=inCabin(view)&&!rear
     if(speedo.hidden!==dials)speedo.hidden=dials
     text(gauge,String(Math.round(p.v*3.6)))
     text(gear,p.reverse?'R':String(p.gear||1))

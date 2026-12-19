@@ -5,7 +5,7 @@ Open **Pause → Replay** after driving for half a second, or open Replay on a r
 ## Framing a shot
 
 - Tap the picture or press **H** to hide or restore the controls. Space plays or pauses. Left and Right seek one second. Escape returns to the previous panel.
-- The camera list and **C** cycle between chase, orbit, tracking, low road, front, trackside, rear and cockpit. Trackside holds a camera near the middle of a two-second section, then picks another point. Orbit turns around the car over time.
+- The camera list and **C** cycle between chase, orbit, tracking, low road, front, trackside, rear, cockpit and Driver. Trackside holds a camera near the middle of a two-second section, then picks another point. Orbit turns around the car over time.
 - Tap **1×** for half or quarter speed. Open **Export** to pause, choose Screen, portrait 9:16 or landscape 16:9, and optionally add a small Highway mark. Changing format recomputes the projection and instrument layout.
 - **Photo** produces a JPEG. **Record** starts at the selected point and runs until Stop, the end of the replay or about 30 seconds of output. **Save** downloads the result. **Share** appears on devices that accept the file through the system share sheet. Save before closing Replay.
 - **Copy route** shares a game URL. Opening it highlights a ride in the menu. A city link also selects the recorded starting spot when the recipient taps the city preview. The fragment accepts known routes and stops only. It carries no contact data, session token, score, video or tuning.

@@ -6,7 +6,7 @@ import {paintOf} from './paint.js'
 import {driverFinish,pairFinish} from './plate.js'
 import {wheelGuide} from './analog.js'
 import {transportStats} from './party.js'
-import {drivingView,rideCameras} from './cabin.js'
+import {drivingView,rideCameras,inCabin} from './cabin.js'
 import {DriveRewind,allowsRewind} from './drive-rewind.js'
 import { installPhoneFeedback } from './phone-feedback.js'
 import { installGamepad,drivingPad } from './gamepad.js'
@@ -180,10 +180,10 @@ let gamepadActive=false
 const choice=()=>{
   if(gamepadActive)return 'gamepad'
   if(motion||saved.useMotion)return 'motion'
-  if(coarse&&saved.control==='thumb'&&!saved.keepThumb&&saved.view==='cockpit')return 'wheel'
+  if(coarse&&saved.control==='thumb'&&!saved.keepThumb&&inCabin(saved.view))return 'wheel'
   return saved.control
 }
-const control=()=>choice()==='wheel'&&(saved.view!=='cockpit'||race.lookBack||race.player?.prototype)?'thumb':choice()
+const control=()=>choice()==='wheel'&&(!inCabin(saved.view)||race.lookBack||race.player?.prototype)?'thumb':choice()
 const drift=()=>race instanceof Drift
 const arcade=()=>race instanceof Arcade
 let assisted=false,nextCheckpoint=0,dirtyFrame=true
@@ -197,7 +197,7 @@ installAnalog(saved,save)
 const touchLayout=installLayout(saved,save)
 const wheelMeter=el('wheelMeter')
 function wheelReadout(){
-  const show=wheel.enabled&&wheel.id!==null&&saved.dashboard==='3d'
+  const show=wheel.enabled&&wheel.id!==null&&(saved.view==='driver'||saved.dashboard==='3d')
   if(wheelMeter.hidden===show)wheelMeter.hidden=!show
   if(!show)return
   const {x,y,ry}=wheel.grab
@@ -613,7 +613,7 @@ function applyPhysics(preset){
 }
 function cameraControls(){
   saved.view=drivingView(saved.view)
-  const fp=saved.view==='cockpit'&&!race.lookBack&&!race.player?.prototype
+  const fp=inCabin(saved.view)&&!race.lookBack&&!race.player?.prototype
   const mode=control()
   wheel.side=saved.wheelSide
   wheel.enabled=fp&&mode==='wheel'
@@ -743,7 +743,7 @@ function sync(){
   text(el('muteAll'),audible?'Mute all':'Unmute')
   el('recoverCity').hidden=!passEnabled(race)
   el('rear').hidden=!(match?.arcade||race.city)
-  el('speed').hidden=saved.view==='cockpit'&&!race.lookBack&&!race.player?.prototype
+  el('speed').hidden=inCabin(saved.view)&&!race.lookBack&&!race.player?.prototype
   showGraphics()
   driveStats.hidden=!saved.graphics.telemetry||!playing()
   fps.hidden=!saved.meter||!playing()||!driveStats.hidden
@@ -1502,7 +1502,7 @@ for(const button of el('handlingMode').children)button.onclick=()=>{
 }
 for(const button of el('wheelSide').children)button.onclick=()=>{
   saved.wheelSide=button.dataset.value
-  saved.view='cockpit'
+  if(!inCabin(saved.view))saved.view='cockpit'
   save()
   sync()
 }
@@ -1530,7 +1530,7 @@ el('sensitivity').oninput=e=>{saved.sensitivity=+e.target.value;save()}
 for(const button of el('controls').children)button.onclick=()=>{
   const mode=button.dataset.value
   input.clear()
-  if(mode==='wheel')saved.view='cockpit'
+  if(mode==='wheel'&&!inCabin(saved.view))saved.view='cockpit'
   if(mode!=='motion')saved.keepThumb=mode==='thumb'
   if(mode!=='motion'){saved.control=mode;save()}
   input.motion(mode==='motion')
@@ -2015,7 +2015,7 @@ function animate(now){
   const submit=performance.now()
   const menu=showroom||phase==='events'||phase==='settings'||phase==='room'||phase==='academy'||phase==='touge'
   if(wheel.enabled||!wheelMeter.hidden)wheelReadout()
-  const seated=!race.lookBack&&(saved.view==='cockpit'||saved.view==='bonnet')
+  const seated=!race.lookBack&&(inCabin(saved.view)||saved.view==='bonnet')
   const glance=playing()&&!race.cinematic&&!meet.studio?input.look.tick(Math.min(.1,step),saved.smooth,race.player.v,seated):null
   world.draw(race,menu,saved.view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard,meet.studio,rev.car,glance,workshop.showroom,playing()?standings.pace(race):null)
   if(pair?.active)pair.draw(Math.min(.1,step))

@@ -220,7 +220,7 @@ export function instantReplay(saved,renderer,invalidate,radio){
     if(tape!==own)text(get('leaderSpeed'),Math.round(scene.player.v*3.6)+' km/h')
     scene.shot=shot.value
     scene.lookBack=shot.value==='rear'
-    const view=shot.value==='cockpit'?'cockpit':'chase'
+    const view=shot.value==='driver'?'driver':shot.value==='cockpit'?'cockpit':'chase'
     renderer().draw(scene,false,view,cut?0:dt*speed,scene.flow,saved.smooth,scene.abyss,false,false,saved.dashboard)
     if(running){
       const p=scene.player
