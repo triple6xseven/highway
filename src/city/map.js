@@ -151,7 +151,7 @@ function leaderboard(list,book,kind,who,compact){
     if(!compact&&data.handling!==undefined){
       const mode=document.createElement('small')
       mode.className='recordHandling'
-      mode.textContent=({sport:'Sport',pro:'Pro',adrenaline:'Adrenaline'})[data.handling]??(data.division==='adrenaline'?'Adrenaline':'Standard')
+      mode.textContent=({sport:'Sport',pro:'Pro',downhill:'Downhill',adrenaline:'Adrenaline'})[data.handling]??(data.division==='adrenaline'?'Adrenaline':'Standard')
       row.append(mode)
     }
     row.append(score)

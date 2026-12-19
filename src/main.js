@@ -89,7 +89,7 @@ const distance=s=>Math.floor(s).toLocaleString('en-US')+' m'
 const prefKey='highway.afterglow.v1'
 const coarse=matchMedia('(pointer:coarse)').matches
 const runKey=prefKey+'.checkpoint'
-const saved={best:0,driftBest:0,arcadeBest:0,track:'classic',dashboard:'classic',controlSize:120,cityCameraShake:true,quality:'auto',view:'chase',smooth:matchMedia('(prefers-reduced-motion: reduce)').matches,
+const saved={best:0,driftBest:0,arcadeBest:0,track:'classic',dashboard:'classic',controlSize:120,cityCameraShake:true,passCamera:false,quality:'auto',view:'chase',smooth:matchMedia('(prefers-reduced-motion: reduce)').matches,
   variant:0,abyss:false,control:'touch',meter:false,music:true,effects:true,sensitivity:100}
 // Partial profiles (including saves written before the first ride) use the
 // same arrows as a clean install, regardless of the initial pointer type.
@@ -638,15 +638,19 @@ function sync(){
   const prefs=phase==='pause'?race.handling||'classic':saved.handling
   const info={
     classic:'Lane assist and Auto on the highway. Mountain practice uses '+(handlingFor(saved,-4)==='pro'?'Pro':'Sport')+'.',
+    downhill:'Downhill steering, boost and power delivery. Keep full freedom to turn and reverse.',
     adrenaline:'Hold gas and steer into a slide. Tap nitro as you straighten for an extra kick.',
     sport:'Steering help with full control of the gas and brakes.',
     pro:'Less steering help. Catch slides with countersteer.'
   }
   const modes=selectablePhysics()
-  el('hotCity').hidden=phase!=='settings'
-  el('hotCity').setAttribute('aria-checked',String(saved.adrenaline))
+  el('citySetup').hidden=phase!=='settings'
+  const citySelection=saved.adrenaline?'adrenaline':saved.cityDownhill?'downhill':'base'
+  text(el('cityPreset').firstElementChild,driveLabel(handlingFor(saved,-4)))
+  for(const button of el('cityPreset').children)button.setAttribute('aria-pressed',String(button.dataset.value===citySelection))
+  text(el('cityTuneInfo'),citySelection==='base'?'Follow your driving style in the city.':info[citySelection])
   el('city').classList.toggle('charged',saved.adrenaline)
-  if(!el('city').classList.contains('sharedRide'))text(el('city').querySelector('span'),saved.adrenaline?'Adrenaline':'Open city')
+  if(!el('city').classList.contains('sharedRide'))text(el('city').querySelector('span'),saved.adrenaline?'Adrenaline':saved.cityDownhill?'Downhill setup':'Open city')
   const policy=phase==='pause'&&activeRules()
   const shared=policy&&policy.physics!=='personal'
   const context=!modes.length?policy?'Host rules':'Event rules':shared?'Handling · Applies to everyone':'Driving style'
@@ -712,7 +716,8 @@ function sync(){
     skiesNow==='mist'?'Low visibility and slightly less grip.':'Dry road with full grip. Matches and lessons stay dry.'
   text(el('weatherTip'),weatherTip)
   world?.weatherEffects(saved.rainFX)
-  world?.cityCameraShake(saved.cityCameraShake!==false)
+  world?.cityCameraShake(saved.cityCameraShake!==false,saved.passCamera===true)
+  el('passCamera').setAttribute('aria-pressed',String(saved.passCamera===true))
   el('cityCameraShake').setAttribute('aria-pressed',String(saved.cityCameraShake!==false&&!saved.smooth))
   el('motionNote').hidden=!saved.smooth
   for(const id of ['music','effects','smooth','meter','rainFX'])el(id).setAttribute('aria-pressed',String(saved[id]))
@@ -1468,20 +1473,24 @@ for(const button of el('camera').children)button.onclick=()=>{
 click('switchView',camera)
 click('center',()=>{input.recenter();notify('Hold steady. Center reset.')})
 el('controlSize').oninput=e=>{saved.controlSize=+e.target.value;sizeControl();save()}
-click('hotCity',()=>{
-  saved.adrenaline=!saved.adrenaline
+function selectCitySetup(value){
+  saved.adrenaline=value==='adrenaline'
+  saved.cityDownhill=value==='downhill'
+}
+for(const button of el('cityPreset').children)button.onclick=()=>{
+  selectCitySetup(button.dataset.value)
   save()
   sync()
-})
+}
 for(const button of el('handlingMode').children)button.onclick=()=>{
-  const preset=phase==='pause'&&race.city&&button.dataset.value==='adrenaline'?'adrenaline':presetName(button.dataset.value)
+  const preset=phase==='pause'&&race.city?button.dataset.value:presetName(button.dataset.value)
   el('driveSetup').open=preset==='pro'
   if(phase==='pause'){
     if(!selectablePhysics().includes(preset)||preset===(race.handling||'classic'))return
     const rules=activeRules()
     if(rules&&rules.physics!=='personal')return room.switchHandling(preset)
-    if(race.city)saved.adrenaline=preset==='adrenaline'
-    if(preset!=='adrenaline')selectHandling(saved,preset)
+    if(race.city)selectCitySetup(preset)
+    if(preset!=='adrenaline'&&preset!=='downhill')selectHandling(saved,preset)
     save()
     applyPhysics(preset)
     return
@@ -1538,6 +1547,11 @@ for(const b of el('weatherMode').children)b.onclick=()=>{
   save()
   sync()
 }
+click('passCamera',()=>{
+  saved.passCamera=!saved.passCamera
+  save()
+  sync()
+})
 click('cityCameraShake',()=>{
   saved.cityCameraShake=saved.smooth||saved.cityCameraShake===false
   if(saved.cityCameraShake)saved.smooth=false
@@ -2082,7 +2096,7 @@ async function start(){
   sync()
   world=await makeWorld(el('canvas'),el('dash'),wheel,device,saved.graphics,saved.quality)
   workshop.refresh()
-  world.cityCameraShake(saved.cityCameraShake!==false)
+  world.cityCameraShake(saved.cityCameraShake!==false,saved.passCamera===true)
   world.setRange(saved.graphics.saver?'near':saved.drawDistance)
   el('canvas').addEventListener('webglcontextlost',event=>{
     event.preventDefault()

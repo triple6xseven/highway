@@ -143,6 +143,7 @@ export async function records(storage,request,kind,board){
     score=JSON.parse(raw+decoder.decode())
   }catch{return reply({error:'Invalid body'},400)}
   if(isMountainBoard(kind)){
+    if(score?.handling==='downhill'&&kind!=='ridgeUp2'&&kind!=='ridgeDown2')return reply({error:'Wrong start'},400)
     const run=validFinish(score,division)
     if(!run)return reply({error:'Invalid pass record'},400)
     return save(current=>recordFinish(current,run),run)
@@ -157,7 +158,7 @@ export async function records(storage,request,kind,board){
   return save(current=>{
     const existing=current.find(row=>identity(row.name)===identity(nick))
     const entry={name:nick,value}
-    const modes=division==='adrenaline'?['adrenaline']:['sport','pro']
+    const modes=division==='adrenaline'?['adrenaline']:['sport','pro','downhill']
     if(modes.includes(handling))entry.handling=handling
     if(validCar(car))entry.car=car
     if(existing){

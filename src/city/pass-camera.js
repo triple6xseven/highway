@@ -1,0 +1,65 @@
+import {angle,clamp,smooth} from './atlas.js'
+import {ridgeOf,crest} from './climbs.js'
+import {sampleRoad} from './ridge-road.js'
+import {mountainDepth,mountainSpan,mountainZoom,mountainYaw} from '../mountain-camera.js'
+
+// Transform the Downhill chase rig to a physical, bidirectional road. The
+// underlying city camera keeps following the car, even during the blend.
+export function passChase(){
+  const here={},ahead={}
+  let last=0,sign=0,turn=0,lane=0,tilt=0,elastic=0
+  return (g,camera,w,h,look,close,high,dt,comfort,flow,reset,enabled)=>{
+    const p=g.player
+    if(!enabled||!p.ridge||p.climb<38||p.climb>crest+40){
+      last=0
+      return
+    }
+    const gate=ridgeOf(p)
+    sampleRoad(gate,p.climb,here)
+    const forward=Math.sin(p.azimuth)*here.fx-Math.cos(p.azimuth)*here.fz
+    reset=reset||p.ridge!==last
+    // A broadside slide must not flip the entire view. On the turnaround
+    // fade into the city rig and acquire the new tangent on the way out.
+    if(reset||Math.abs(forward)>.48){
+      const next=forward<0?-1:1
+      if(next!==sign)reset=true
+      sign=next
+    }
+    last=p.ridge
+    const weight=smooth(38,106,p.climb)*(1-smooth(crest+11,crest+40,p.climb))*smooth(.08,.57,Math.abs(forward))
+    if(!weight)return
+    sampleRoad(gate,p.climb+14*sign,ahead)
+    const az=Math.atan2(sign*here.fx,-sign*here.fz)
+    const bend=angle(Math.atan2(sign*ahead.fx,-sign*ahead.fz)-az)
+    const heading=angle(p.azimuth-p.slip-az)
+    const nose=mountainYaw(heading,p.slip,bend)
+    const follow=(a,b,k)=>reset?b:a+(b-a)*-Math.expm1(-dt*k)
+    turn=follow(turn,nose,11)
+    lane=follow(lane,sign*g.ground.side,11)
+    tilt=follow(tilt,p.roll,5.5)
+    elastic=follow(elastic,clamp((p.v-25)/49,0,1),3)
+    const rear=!!g.lookBack,aspect=w/h,portrait=aspect<.94,span=mountainSpan(aspect)
+    const depth=rear?-(portrait?8.7:7.6):mountainDepth(close,portrait,high,!!g.splitTags,comfort,p.nitro,p.airY)
+    const lateral=clamp(lane-depth*Math.sin(turn)*(rear?.5:.76),-4.18,4.18)-sign*g.ground.side
+    const grade=sign*here.grade
+    const pitch=(look?.pitch||0)*.76,orbit=look?.yaw||0
+    const height=rear?Math.min(4.4,3.15*span):Math.min(3.84,2.74*span)+(high?.98:0)
+    const fov=2*Math.atan(span*.493*mountainZoom(p.slip,elastic,p.nitro,flow,0,comfort))*180/Math.PI
+    const tether=az+orbit,sn=Math.sin(tether),cs=Math.cos(tether)
+    const x=p.x+lateral*cs-depth*Math.cos(pitch)*sn
+    const z=p.z+lateral*sn+depth*Math.cos(pitch)*cs
+    const y=here.y+height+p.airY*.94+comfort*p.strut*.39-depth*Math.cos(orbit)*grade*.89+Math.abs(depth)*Math.sin(pitch)
+    const eye=camera.position,rot=camera.rotation
+    eye.x+=(x-eye.x)*weight
+    eye.y+=(Math.max(here.y+.85,y)-eye.y)*weight
+    eye.z+=(z-eye.z)*weight
+    camera.fov+=(fov-camera.fov)*weight
+    const targetPitch=Math.atan(grade)*(rear?-.88:.81)*Math.cos(orbit)-pitch
+    rot.reorder('YXZ')
+    rot.set(rot.x+(targetPitch-rot.x)*weight,rot.y+angle((rear?Math.PI:0)-tether-turn-rot.y)*weight,
+      rot.z+(tilt*comfort*(rear?-.38:.43)-rot.z)*weight,'YXZ')
+    const horizon=(rear?(portrait?.414:.363):(portrait?.428:.399))-p.airY*.012-
+      (g.splitTags?(rear?.091:close?.107:.035):0)
+    camera.setViewOffset(w,h,0,(.5-horizon)*weight*h,w,h)
+  }
+}

@@ -351,7 +351,7 @@ export function openSplit({world,saved,device,keys,save,station,exit,arm,armed})
     if(closing){other.dispose();return}
     worlds.push(other)
     other.viewport(sides[1])
-    other.cityCameraShake(saved.cityCameraShake!==false)
+    other.cityCameraShake(saved.cityCameraShake!==false,saved.passCamera===true)
     other.setRange(saved.graphics.saver?'near':saved.drawDistance)
     other.weatherEffects(saved.rainFX)
     worlds.forEach((w,i)=>{

@@ -52,8 +52,9 @@ export function restoreDrive(race,config){
 // A mixed run stays playable and resumable but cannot claim either record.
 export function chooseDrive(race,preset,tuning,analog={},inProgress=false){
   if(!race?.player||race.trial||race.lesson||race.match?.mountain)return false
-  if(preset==='adrenaline'&&!race.city)return false
-  if(preset!=='adrenaline')preset=presetName(preset)
+  const cityOnly=preset==='adrenaline'||preset==='downhill'
+  if(cityOnly&&!race.city)return false
+  if(!cityOnly)preset=presetName(preset)
   if((race.course||race.city)&&preset==='classic')return false
   if((race.handling||'classic')===preset)return true
   const p=race.player

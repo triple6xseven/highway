@@ -52,7 +52,7 @@ export function roadPair({dialog:setup,worlds,seats,keys,saved,effects,station,s
     right.setRange(saved.graphics.saver?'near':saved.drawDistance)
     right.setQuality(saved.quality)
     right.weatherEffects(saved.rainFX)
-    right.cityCameraShake(saved.cityCameraShake!==false)
+    right.cityCameraShake(saved.cityCameraShake!==false,saved.passCamera===true)
     dialog.dataset.phase='drive'
     live=true
     effects.resume()

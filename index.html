@@ -222,6 +222,7 @@
               <button data-value="sport">Sport</button>
               <button data-value="pro">Pro</button>
               <button data-value="classic">Classic</button>
+              <button data-value="downhill" hidden>Downhill</button>
               <button data-value="adrenaline" hidden>Adrenaline</button>
             </div>
             <p id="handlingInfo"></p>
@@ -233,10 +234,15 @@
               <small>Highway world</small>
               <button id="route" aria-label="Change starting world"><svg><use href="#i-wave"/></svg><span>Sunset Isles</span><svg><use href="#i-next"/></svg></button>
             </div>
-            <button type="button" id="hotCity" role="switch" aria-checked="false">
-              <svg><use href="#i-bolt"/></svg>
-              <span><b>City Adrenaline</b><small>Faster launches and stronger nitro</small></span><i></i>
-            </button>
+            <div id="citySetup">
+              <small>City handling</small>
+              <div id="cityPreset" class="group" role="group" aria-label="City handling">
+                <button data-value="base">Sport</button>
+                <button data-value="downhill">Downhill</button>
+                <button id="hotCity" data-value="adrenaline">Adrenaline</button>
+              </div>
+              <p id="cityTuneInfo"></p>
+            </div>
           </section>
           <section>
             <small>City display</small>
@@ -333,6 +339,9 @@
               <button id="saver">Battery saver</button><button id="restoreCustom" hidden>Custom</button>
             </div>
             <div id="graphicsDescription" role="status"><b></b><span></span></div>
+            <small>City passes</small>
+            <div class="switches"><button type="button" id="passCamera" aria-pressed="false">Downhill camera</button></div>
+            <p>Use the mountain chase camera on city passes. Your street view returns in town.</p>
           </section>
           <section>
             <small>Advanced graphics</small>

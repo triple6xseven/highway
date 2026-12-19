@@ -22,7 +22,7 @@ export function validFinish(data,division){
   const {time,drift,handling}=data
   if(!name||Array.from(name).length>14||!Number.isSafeInteger(time)||time<14500||time>1800000||
     !Number.isSafeInteger(drift)||drift<0||drift>999999||
-    !(division==='adrenaline'?handling==='adrenaline':handling==='sport'||handling==='pro'))return null
+    !(division==='adrenaline'?handling==='adrenaline':handling==='sport'||handling==='pro'||handling==='downhill'))return null
   return {name,time,drift,car:data.car,handling}
 }
 export const emptyTable=()=>({time:[],drift:[]})

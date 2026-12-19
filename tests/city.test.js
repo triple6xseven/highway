@@ -3,10 +3,28 @@ import assert from 'node:assert/strict'
 import {sites,contactsAt} from '../src/city/street-plan.js'
 import {StreetReplay,StreetState} from '../src/city/street.js'
 import {City} from '../src/city/drive.js'
+import {handlingFor} from '../src/drive-profile.js'
+import {chooseDrive} from '../src/physics/session.js'
 import {CityChallenges} from '../src/city/challenges.js'
 import {localBook} from '../src/city/records.js'
 import {biomes,influence} from '../src/city/biomes.js'
 import {districtName,wrap,size,eventById,roofs,oceanDepth} from '../src/city/atlas.js'
+
+test('Downhill is a personal city power map, independent of the standalone preference',()=>{
+  const saved={handling:'pro',cityDownhill:true}
+  assert.equal(handlingFor(saved,-4),'pro')
+  const g=new City(101,1,handlingFor(saved,-5)),street=new City(101,1,'sport')
+  const input={throttle:1,nitro:true}
+  for(let i=0;i<180;i++)for(const r of [g,street])r.step(1/120,input)
+  assert.equal(g.surface.preset,'downhill')
+  assert(g.surface.free&&g.surface.practice&&!g.surface.citySport)
+  assert(g.player.v>0&&g.player.v<street.player.v)
+  const here=g.player.x
+  assert(chooseDrive(g,'sport',null,{},true))
+  assert.equal(g.player.x,here)
+  g.step(1/120,input)
+  assert(!g.surface.practice)
+})
 
 test('All four musical avenues are drivable and their lighting repeats across world seams',()=>{
   for(const area of biomes){

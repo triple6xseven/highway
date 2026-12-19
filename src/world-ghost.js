@@ -14,7 +14,7 @@ export const ghostMax=ghostHeader+poseLimit*poseSize
 const magic=0x48574731
 const kinds=['descent1','ascent1','radar','pulse','slalom','drift','jump','flow','daily',
   'descent2','ascent2','ridgeDown2','ridgeUp2']
-const presets=['sport','pro','adrenaline']
+const presets=['sport','pro','adrenaline','downhill']
 const angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
 const clip=(v,k)=>Math.max(-k,Math.min(k,Math.round(v||0)))
 const cm=(v,i)=>((v.getInt8(i)<<16)+v.getUint16(i+1))*.01

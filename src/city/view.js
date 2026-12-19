@@ -1,5 +1,6 @@
 import {hangarView} from './hangar-models.js'
 import {bike,heli} from './test-rides.js'
+import {passChase} from './pass-camera.js'
 import {makeRidge} from './ridge-view.js'
 import {sameRoad} from './climbs.js'
 import {makeRelics} from './relic-view.js'
@@ -247,9 +248,9 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     return prepared
   }
   const frustum=new T.Frustum(),matrix=new T.Matrix4(),target=new T.Vector3()
-  const mount=new DriveCamera()
+  const mount=new DriveCamera(),mountainChase=passChase()
   let push=0,drive=0,roadRush=0,boom=9,yaw=0,base=0,last=null,warp=-1,previousView=''
-  function render(g,hero,view,w,h,quality,dt,flow,reduced,emerald,eco,shake,look,pacer,leader){
+  function render(g,hero,view,w,h,quality,dt,flow,reduced,emerald,eco,shake,look,pacer,leader,passLens){
     tags=g.splitTags??defaultTags
     const p=g.player
     const test=p.prototype,air=test>bike
@@ -353,6 +354,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       camera.lookAt(target)
       camera.rotateZ((test===heli?p.bank:p.roll)*comfort*(test?.115:.34))
     }
+    mountainChase(g,camera,w,h,look,close,hero.userData.tallWing,dt,comfort,flow,reset,passLens&&!fp&&!bonnet&&!test&&!g.cinematic)
     mount.apply(camera,p,dt,shake&&!!comfort&&!g.cinematic&&!g.lookBack,reset,fp||bonnet,true)
     if(g.cinematic)positionShot(camera,g)
     camera.updateProjectionMatrix()

@@ -5,6 +5,7 @@ import {presetName} from './physics/version.js'
 export function loadDriveProfile(saved){
   saved.quickMode=['solo','global'].includes(saved.quickMode)?saved.quickMode:'lan'
   saved.adrenaline=saved.adrenaline===true
+  saved.cityDownhill=saved.cityDownhill===true&&!saved.adrenaline
   const legacy=saved.cityHandling
   saved.handling=['sport','classic','pro'].includes(saved.handling)?saved.handling:legacy==='pro'?'pro':'sport'
   if(saved.handling==='classic'&&legacy==='pro')saved.freeHandling='pro'
@@ -17,6 +18,7 @@ export function selectHandling(saved,value){
 }
 export function handlingFor(saved,length){
   if(length===-5&&saved.adrenaline)return 'adrenaline'
+  if(length===-5&&saved.cityDownhill)return 'downhill'
   const choice=presetName(saved.handling)
   if(choice==='classic'&&[-5,-4,-3].includes(length))return saved.freeHandling==='pro'?'pro':'sport'
   return choice

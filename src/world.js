@@ -7,6 +7,7 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { makeMeetPlaza } from './meet-plaza.js'
 import {passIndex} from './touge-track.js'
+import {mountainDepth,mountainSpan,mountainZoom,mountainYaw} from './mountain-camera.js'
 import {skies as mountainSkies} from './touge-sky.js'
 import { makeTouge } from './touge-scenery.js'
 import { surface } from './surface.js'
@@ -258,7 +259,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   }
   let cityView3D,shell,preparing
   const mount=new DriveCamera()
-  let shakeRoad=true
+  let shakeRoad=true,passLens=false
   const parallel=renderer.extensions.has('KHR_parallel_shader_compile')
   const cityPrograms=new Set()
   let warmUntil=0
@@ -348,7 +349,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       selectScenery(cityView3D)
       lastView='city'
       visibleTraffic=0
-      visibleVehicles=cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,lightFx,shakeRoad,look,pacer,leader)
+      visibleVehicles=cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,lightFx,shakeRoad,look,pacer,leader,passLens)
       return
     }
     if(menu)idleScenery()
@@ -558,11 +559,11 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       // their lateral projection keeps both cameras continuous across it.
       const body=p.dynamics?Math.sin(p.yaw):p.yaw
       const slide=p.dynamics?Math.sin(p.slip):p.slip
-      const nose=drifting ? (fp?body*.45:p.heading*.28+slide*.075)+look : body*(fp?.47:arcade?.28:.19)
+      const nose=course&&!fp?mountainYaw(p.heading,p.slip,heading(s+14)-heading(s)):drifting ? (fp?body*.45:p.heading*.28+slide*.075)+look : body*(fp?.47:arcade?.28:.19)
       yaw=damp(yaw,nose,drifting?11:9,dt)
       tilt=damp(tilt,p.roll,5.5,dt)
-      const span=portrait?Math.max(1.18,.715/aspect):1
-      const zoom=1+(arcade?.047+comfort*elasticity*.082:0)+(drifting?.086+Math.abs(p.slip)*.08:0)+comfort*(elasticity*.137+power*.116+flow*.032-land*.07)
+      const span=mountainSpan(aspect)
+      const zoom=course?mountainZoom(p.slip,elasticity,power,flow,land,comfort):1+(arcade?.047+comfort*elasticity*.082:0)+(drifting?.086+Math.abs(p.slip)*.08:0)+comfort*(elasticity*.137+power*.116+flow*.032-land*.07)
       camera.fov=2*Math.atan(span*(fp?.571:.493)*zoom)*180/Math.PI
       const heave=comfort*(travel*.39+(shakeRoad?shock*.75:0))
       if(fp||bonnet){
@@ -576,7 +577,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
         camera.position.set(lateral,height+(arcade?arcadeHeight(s+depth)-arcadeHeight(s):depth*Math.tan(grade)*.89),-depth)
         horizon=(portrait?.414:.363)-air*.012-(viewport?.091:0)
       }else{
-        const depth=(close?(portrait?6.1:5.15):portrait?8.97:7.91)+(high?(close?1.65:1.14):0)+(viewport&&close?.72:0)+comfort*(power*.58+air*.27)
+        const depth=mountainDepth(close,portrait,high,viewport,comfort,power,air)
         const lateral=course?clamp(chaseX-depth*Math.sin(yaw)*.76,-4.18,4.18):drifting?clamp(chaseX-depth*Math.sin(yaw)*.82,-7.12,7.12):arcade?clamp(chaseX-depth*Math.sin(yaw)*.49,-15.1,15.1):chaseX
         camera.position.set(lateral,Math.min(3.84,(arcade?2.79:drifting?2.74:2.35)*span)+(high?.98:0)+heave+air*.94-depth*Math.tan(grade)*.89,depth)
         horizon=(portrait?.428:.399)-air*.012-(viewport?(close?.107:.035):0)
@@ -718,7 +719,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       classicCabin.resize(w,h,Math.min(devicePixelRatio,1.65),quality)
       classicCabin.prepare(theme==='emerald')
     },
-    cityCameraShake(active){shakeRoad=active},
+    cityCameraShake(active,downhill=false){shakeRoad=active;passLens=downhill},
     get target(){return budget.capped?30:plan.target},
     get load(){return budget.level},
     get adaptationVersion(){return budget.revision},

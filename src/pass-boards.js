@@ -350,7 +350,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save){
     const rows=table?.[key]??[]
     text(get('descentTitle'),passes[b.index][0])
     const source=b.archive?'Legacy · Mixed starts':b.city?'City pass':'Downhill'
-    text(get('descentRules'),source+' · '+(all?'All handling':b.division==='adrenaline'?'Adrenaline':'Sport + Pro'))
+    text(get('descentRules'),source+' · '+(all?'All handling':b.division==='adrenaline'?'Adrenaline':b.city?'Standard':'Sport + Pro'))
     for(const el of panel.querySelectorAll('[data-dir]'))el.setAttribute('aria-pressed',String(+el.dataset.dir===b.direction))
     for(const el of panel.querySelectorAll('[data-sort]'))el.setAttribute('aria-pressed',String(el.dataset.sort===key))
     const val=table=>best(table,key)?scores(key,best(table,key)):'—'

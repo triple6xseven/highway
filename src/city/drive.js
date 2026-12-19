@@ -117,6 +117,7 @@ function motion(game,dt,command,ground){
   // Crossing their longitude on the far side of the city must not change
   // steering gain. Keep the final approach to a pass on the original tune.
   const stunt=z<240&&z>-272&&(Math.abs(wrap(x-480))<13||Math.abs(wrap(x-600))<13)
+  r.practice=game.handling==='downhill'
   r.citySport=game.handling==='sport'&&!stunt&&!p.ridge
   r.streetClutch=r.citySport&&!ground.ramp&&!ground.structure&&
     !(eventById[game.lastStop]?.climb&&Math.abs(z-eventById[game.lastStop].z)<39&&Math.abs(x-eventById[game.lastStop].x)<20)
@@ -252,7 +253,7 @@ export class City {
     this.match=match
     this.openLAN=open
     this.player={variant,alive:true,name:'You'}
-    chooseDrive(this,['pro','adrenaline'].includes(preset)?preset:'sport',tuning,analog)
+    chooseDrive(this,['pro','adrenaline','downhill'].includes(preset)?preset:'sport',tuning,analog)
     this.surface.free=true
     this.ground={}
     this.future={}

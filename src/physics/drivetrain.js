@@ -38,8 +38,10 @@ export function drivetrain(p,d,setup,road,dt) {
   const traction = 1-mode*clamp((spin-.095)*4,0,1)
   // A shorter power delivery in the city helps sprint between intersections.
   // The extra torque still flows through the differential and tyre circles.
-  const sprint=road.citySport?1.72+.21*clamp((Math.abs(d.longitudinal)-18)/27,0,1):road.free?1.15+.14*clamp((Math.abs(d.longitudinal)-18)/26,0,1):1
-  d.torque = throttle*limiter*traction*(p.shift?.09:1)*sprint*(1+(road.free?.93:.52)*p.nitro)
+  // A pass setup can drive freely in the city without the city torque map.
+  const street=road.free&&road.preset!=='downhill'
+  const sprint=road.citySport?1.72+.21*clamp((Math.abs(d.longitudinal)-18)/27,0,1):street?1.15+.14*clamp((Math.abs(d.longitudinal)-18)/26,0,1):1
+  d.torque = throttle*limiter*traction*(p.shift?.09:1)*sprint*(1+(street?.93:.52)*p.nitro)
   if(road.overdrive)d.torque*=1+road.overdrive
   d.axleTorque = d.torque*ratio*finalDrive*setup.efficiency
   if(hot&&!p.airborne)launchTorque(p,d,setup,ratio*.84)
