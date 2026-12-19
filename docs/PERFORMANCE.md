@@ -80,6 +80,10 @@ Local Chromium diagnostic, 414 by 896 viewport, solo chase view, clear weather. 
 
 ### Music output
 
+Each launch requests playback, including in an installed iOS web app. If the browser suspends the context, the decoder holds its initial second without polling. A normal interaction resumes playback. The app closes an idle stream after eight seconds and reconnects when the context is allowed to run. The master mute, offline fallback, visibility and pause behavior are unchanged.
+
+The iOS decode path was exercised in desktop Chromium with explicit autoplay policies. With permission, live Chillsynth reached a running mixer before any user activation. A separate local fixture under a gesture-only policy queued 1,084 ms while suspended and played on entry to the garage, including after the connection timeout. The checks read the browser's audio state without granting activation. Safari on physical hardware may still require a gesture.
+
 At 100% the live stream still has a pre-mix gain of 0.32. At 200% this rises to 1.48 (previously 0.64). One 4097-entry soft-knee curve is shared by the final speaker mix to reduce overload on simultaneous engine and music peaks. A Chromium run on the iOS playback path with Chillsynth changed 200 → 0 → 50 → 100 → 200, with the two sliders synchronized. No underruns appeared during the short drive. This checks gain and buffering, not speaker loudness.
 
 ### Shared city starts

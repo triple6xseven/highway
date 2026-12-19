@@ -39,7 +39,7 @@ export function installStreams({saved,radio,save,sync,notify}){
   const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||
     (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
   const streamStats={until:0,underruns:0}
-  let pcm,activated=false
+  let pcm,context,primed=false,primeTimer,ready
   let current='',preview=false,gain,serial=0,timer,blocked=false
   let phase,cardTimer,metadata,maxCardTime,failed='',keepPlaying=false
   const identity=document.getElementById('radioIdentity')
@@ -94,6 +94,8 @@ export function installStreams({saved,radio,save,sync,notify}){
   function stop(){
     if(!current)return
     clearTimeout(timer)
+    clearTimeout(primeTimer)
+    ready=null
     serial++
     blocked=false
     current=''
@@ -157,7 +159,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     keepPlaying=true
     current=id
     const token=++serial
-    radio.unlock(true)
+    if(!ios)radio.unlock(true)
     if(!gain&&radio.ctx){
       gain=radio.ctx.createGain()
       gain.gain.value=0
@@ -192,10 +194,27 @@ export function installStreams({saved,radio,save,sync,notify}){
       pcm=new AbortController()
       waiting()
       streamStats.underruns=0
+      // Pre-roll just the first second while iOS decides whether the
+      // context can run. Don't keep an idle connection behind a lock.
+      if(context.state!=='running'){
+        primed=true
+        primeTimer=setTimeout(()=>{
+          if(token!==serial||context.state==='running')return
+          stop()
+          status.textContent=stations[id]+' · Ready'
+          refreshBadge()
+        },8000)
+      }
       let heard=false
+      ready=()=>{
+        if(heard||token!==serial||context.state!=='running'||!streamStats.until)return
+        clearTimeout(primeTimer)
+        heard=true
+        playing()
+      }
       playMp3(url,radio.ctx,gain,pcm.signal,()=>{
         if(token!==serial)return
-        if(!heard){playing();heard=true}
+        if(!heard)ready()
         clearTimeout(timer)
         timer=setTimeout(fail,12000)
       },streamStats).catch(fail)
@@ -212,22 +231,24 @@ export function installStreams({saved,radio,save,sync,notify}){
       clearTimeout(timer)
       blocked=true
       status.textContent='Tap to start radio'
-      notify('Tap to start radio',2500)
+      refreshBadge()
     })
+  }
+  function resumed(){
+    if(context?.state!=='running'||document.hidden)return
+    if(current)ready?.()
+    else if(phase)update(phase)
   }
   function wake(event){
     if(!event.isTrusted||event.repeat||document.hidden)return
-    if(!activated){
-      activated=true
-      if(ios&&phase)update(phase)
-    }
+    if(radio.ctx?.state!=='running')radio.unlock(!!saved.station&&saved.music&&!saved.muted)
     if(blocked){
+      const token=serial
       blocked=false
-      radio.unlock(true)
-      audio.play().catch(()=>{if(current)blocked=true})
+      audio.play().catch(()=>{if(current&&token===serial)blocked=true})
     }
   }
-  for(const name of ['click','touchend','pointerup','keydown'])window.addEventListener(name,wake,{capture:true,passive:true})
+  for(const name of ['click','touchend','pointerdown','pointerup','keydown'])window.addEventListener(name,wake,{capture:true,passive:true})
   window.addEventListener('online',()=>{
     failed=''
     sync()
@@ -240,7 +261,19 @@ export function installStreams({saved,radio,save,sync,notify}){
     const fallback=!!id&&(failed===id||navigator.onLine===false)
     if(phase!=='settings'&&phase!=='pause')preview=false
     const wantsRadio=enabled&&id&&!fallback&&!document.hidden
-    const play=wantsRadio&&(!ios||activated)&&(phase==='menu'||phase==='drive'||phase==='garage'||phase==='events'||preview||keepPlaying)
+    const listening=phase==='menu'||phase==='drive'||phase==='garage'||phase==='events'||preview||keepPlaying
+    let play=wantsRadio&&listening
+    if(ios&&play&&!current){
+      // A returning app or an already authorized context can play immediately.
+      // A gesture is only needed if the browser actually suspends audio.
+      radio.unlock(true)
+      if(context!==radio.ctx){
+        context?.removeEventListener('statechange',resumed)
+        context=radio.ctx
+        context?.addEventListener('statechange',resumed)
+      }
+      if(primed&&context?.state!=='running')play=false
+    }
     if(!play||current!==id)stop()
     if(play&&!current)start(id)
     if(id&&!play)status.textContent=stations[id]+' · '+(!enabled?'Muted':fallback?'Unavailable · Playing Classic offline':'Ready')
@@ -266,6 +299,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     const local=enabled&&(!id||fallback)
     radio.set(local,!saved.muted&&saved.effects)
     radio.setMenuMusic(local&&(phase==='menu'||phase==='garage'||phase==='events'))
+    if(local&&listening&&!document.hidden&&radio.ctx?.state!=='running')radio.unlock()
   }
   function select(id){
     radio.listen(false)

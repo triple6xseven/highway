@@ -14,6 +14,7 @@ export function playMp3(url, context, destination, signal, onPlaying, stats) {
       clearTimeout(timer)
       worker.terminate()
       signal.removeEventListener('abort', abort)
+      context.removeEventListener('statechange',resume)
       for (const node of playing) {
         node.onended = null
         node.stop()
@@ -36,8 +37,17 @@ export function playMp3(url, context, destination, signal, onPlaying, stats) {
       node.start(deadline / rate)
       deadline += buffer.length
     }
+    function resume(){
+      if(context.state!=='running')return
+      context.removeEventListener('statechange',resume)
+      pull()
+    }
     function pull() {
       if (closed) return
+      if (context.state!=='running') {
+        context.addEventListener('statechange',resume)
+        return
+      }
       const wait = (stats.until-context.currentTime-2.6)*1000
       if (wait>0) timer = setTimeout(pull,Math.max(25,wait))
       else worker.postMessage(null)

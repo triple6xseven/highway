@@ -167,14 +167,6 @@ audioGate.hidden=true
 document.body.append(audioGate)
 audioGate.onclick=()=>radio.unlock()
 let audioCheck=0
-function wakeAudio(event){
-  if(!event.isTrusted||event.repeat)return
-  if(!radio.ctx||radio.ctx.state!=='running')radio.unlock()
-}
-window.addEventListener('pointerup',wakeAudio,true)
-window.addEventListener('touchend',wakeAudio,{capture:true,passive:true})
-window.addEventListener('click',wakeAudio,true)
-window.addEventListener('keydown',wakeAudio,true)
 const wheel=new RimInput()
 if(!['left','right','center'].includes(saved.wheelSide))saved.wheelSide='center'
 if(!['thumb','touch','wheel'].includes(saved.control))saved.control='touch'
@@ -1533,6 +1525,7 @@ function hide(){
   radio.suspend()
 }
 window.addEventListener('pagehide',hide)
+window.addEventListener('pageshow',e=>{if(e.persisted&&!document.hidden)streams.update(phase)})
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hide();else streams.update(phase);last=0})
 
 const parked={steer:0,throttle:0,brake:1,handbrake:0,boost:false,nitro:false}
