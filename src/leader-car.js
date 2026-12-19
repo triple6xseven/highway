@@ -3,21 +3,41 @@ import {makeCar} from './cars.js'
 import {wrap} from './city/grid.js'
 
 export function echoPaint(car,echo,prepare=true){
-  // The light mesh is a child of the suspended body. Suppress it on
-  // replays, with a luminous cyan edge and screen-space scanlines instead.
+  // Match the striped horizon. Anchor the bands in body metres and fade
+  // them below a pixel so the silhouette stays still at speed.
   const body=car.children[0].children[0]
   body.children[0].visible=!echo
   if(prepare){
     const mat=body.material
     if(!mat.uniforms.replay){
+      if(!echo)return
       mat.uniforms.replay={value:0}
-      mat.fragmentShader='uniform float replay;\n'+mat.fragmentShader.replace(
+      mat.vertexShader='varying float sunsetY;\n'+mat.vertexShader.replace(
+        'vec4 mvPosition =','sunsetY = p.y;\n        vec4 mvPosition =')
+      mat.needsUpdate=true
+      mat.fragmentShader='uniform float replay;\nvarying float sunsetY;\n'+mat.fragmentShader.replace(
         '#include <tonemapping_fragment>',`
         if(replay>.5){
-          float band=mod(gl_FragCoord.y,5.);
-          if(band<1.) discard;
-          gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.09,.91,1.),.38)
-            +vec3(.08,.52,.56)*(rim+step(4.,band)*.35);
+          float h=clamp(sunsetY*.86,0.,1.);
+          vec3 dusk=mix(vec3(.32,.021,.84),vec3(1.,.04,.37),smoothstep(.07,.49,h));
+          dusk=mix(dusk,vec3(1.,.32,.058),smoothstep(.44,.77,h));
+          dusk=mix(dusk,vec3(1.,.89,.34),smoothstep(.73,.98,h));
+          if(replay>1.5){
+            dusk=mix(vec3(.13,.015,.68),vec3(.85,.022,.78),smoothstep(.03,.46,h));
+            dusk=mix(dusk,vec3(.34,.18,1.),smoothstep(.44,.8,h));
+            dusk=mix(dusk,vec3(.14,1.,.98),smoothstep(.76,.97,h));
+          }
+          float v=sunsetY*9.5;
+          float width=max(.008,fwidth(v));
+          float stripe=1.-smoothstep(.09-width*.55,.09+width*.55,abs(fract(v)-.5));
+          float gap=stripe*(1.-smoothstep(.14,.66,width))*(1.-smoothstep(.48,.79,h));
+          float outline=rim*rim;
+          float glossLight=dot(gl_FragColor.rgb,vec3(.26,.55,.19));
+          vec3 light=dusk*(.29+min(.77,glossLight*1.65)+outline*.7);
+          if(coat.a< -1.5)light*=vec3(.39,.21,.56);
+          light+=mix(vec3(.27,.12,1.),vec3(1.,.83,.47),h)*outline*.57;
+          gl_FragColor.rgb=(light+gl_FragColor.rgb*.19)*(1.-gap*.78);
+          gl_FragColor.a=coverage.y;
         }
         #include <tonemapping_fragment>`)
     }
@@ -25,39 +45,69 @@ export function echoPaint(car,echo,prepare=true){
   }
 }
 
-// One optional, non-colliding car. It takes no multiplayer seat and has
-// no particle system, contact shadow, headlights or challenge triggers.
+// Lazily create the second car only when different runs own the titles.
+// No contact body, shadow, particle system or extra scene pass.
 export function leaderCar(u,camera){
+  const time=slot(u,camera,'ghostPlate'),drift=slot(u,camera,'ghostDriftPlate')
+  let parent
+  return {
+    mount(root){parent=root;time.park();drift.park()},
+    park(){time.park();drift.park()},
+    dispose(){time.dispose();drift.dispose()},
+    draw(scene,live,p,pose,w,h){
+      const a=live.metric==='drift'?null:live
+      const b=a?live.other:live
+      time.draw(scene,a,p,pose,w,h,parent)
+      const overlap=a&&b&&a.variant===b.variant&&Math.abs(a.a-b.a)<.12&&Math.abs(a.b-b.b)<.08
+      drift.draw(scene,b,p,pose,w,h,parent,time,overlap)
+    }
+  }
+}
+
+function slot(u,camera,id){
   const tag=document.createElement('span')
-  tag.id='ghostPlate'
+  tag.id=id
+  tag.className='recordPlate'
   tag.hidden=true
+  let metric
+  const badge=document.createElement('small')
+  const nick=document.createElement('span')
+  tag.append(badge,nick)
   let car,variant,tape
   const point=new Vector3()
   function park(){
     if(car)car.visible=false
     if(!tag.hidden)tag.hidden=true
   }
-  function draw(scene,live,p,pose,w,h){
-    if(!live||Math.abs(live.gap)>142)return
-    if(!tag.isConnected)document.getElementById('hud').append(tag)
+  function draw(scene,live,p,pose,w,h,root,other,overlap){
+    if(!live||Math.abs(live.gap)>142)return park()
+    const holder=root||document.getElementById('hud')
+    if(tag.parentNode!==holder)holder.append(tag)
     if(!car||variant!==live.variant){
       car?.userData.release()
       variant=live.variant
-      car=makeCar(0x71dada,'hero',variant,u)
-      car.userData.customize(0x41bdbc,true,0xeafdfa,'WORLD')
+      car=makeCar(0xff674f,'hero',variant,u)
+      car.userData.customize(0xff4b76,false,0xffdb94,'WORLD')
+      // Keep sunset stripes stable even as the bodies pass one another.
+      const material=car.children[0].children[0].material
+      material.defines.SOLID_COAT=1
+      material.transparent=true
       echoPaint(car,true)
+      material.uniforms.replay.value=live.metric==='drift'?2:1
     }
-    if(tape!==live.tape){
+    if(tape!==live.tape||metric!==live.metric){
       tape=live.tape
-      tag.textContent='#1  ·  '+tape.leader.name
+      metric=tag.dataset.metric=live.metric
+      badge.textContent=metric==='both'?'TIME + DRIFT':metric.toUpperCase()
+      nick.textContent=tape.leader.name
     }
     const distance=Math.abs(live.gap)
     if(car.parent!==scene)scene.add(car)
     const lateral=live.separation
-    const alpha=Math.min(.87,.22+.18*lateral,(142-distance)*.029)
+    const alpha=Math.min(.96,.13+.17*lateral,(142-distance)*.029)
     if(pose){
       pose(car,live,p.s,live.rack,0,alpha)
-      if(!car.visible)return
+      if(!car.visible)return conceal()
       camera.updateMatrixWorld()
     }else{
       car.visible=true
@@ -67,13 +117,27 @@ export function leaderCar(u,camera){
       car.userData.drive(live.steer,live.rack.frontSpin,live.brake,live.roll,0,live.rack.rearSpin)
     }
     car.userData.shadow.visible=false
-    if(lateral<2.8)return
+    if(overlap)car.visible=false
+    if(lateral<2.8||distance>92)return conceal()
     point.copy(car.position)
     point.y+=1.85
     point.project(camera)
-    if(point.z>1||point.z<0||Math.abs(point.x)>.92||point.y>.7||point.y<-.4)return
-    tag.hidden=false
-    tag.style.transform='translate3d('+Math.round((1+point.x)*w*.5)+'px,'+Math.round((1-point.y)*h*.5)+'px,0) translate(-50%,-100%)'
+    if(point.z>1||point.z<0||Math.abs(point.x)>.95||point.y>.7||point.y<-.4)return conceal()
+    let x=Math.round((1+point.x)*w*.5),y=Math.round((1-point.y)*h*.5)
+    x=Math.max(94,Math.min(w-94,x))
+    if(other?.visible&&Math.abs(other.x-x)<192&&Math.abs(other.y-y)<25)y=other.y+(other.y<Math.max(h*.25,127)?25:-25)
+    if(tag.hidden||api.x!==x||api.y!==y){
+      api.x=x;api.y=y
+      tag.style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,-100%)'
+    }
+    if(tag.hidden)tag.hidden=false
   }
-  return {park,draw}
+  function conceal(){if(!tag.hidden)tag.hidden=true}
+  function dispose(){
+    car?.userData.release()
+    car=tape=null
+    tag.remove()
+  }
+  const api={park,draw,dispose,x:0,y:0,get visible(){return !tag.hidden}}
+  return api
 }

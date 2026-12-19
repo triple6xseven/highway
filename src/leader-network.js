@@ -7,7 +7,7 @@ const uuid=s=>typeof s==='string'&&/^[a-f0-9-]{36}$/.test(s)
 // grant. Keep the grant out of URLs, logs, storage and all game packets.
 export async function boardRequest(id,score,tape,uploaded){
   const url=base+'/'+id
-  const r=await fetch(url+'?scope=all'+(score&&tape?'&capture=1':''),{
+  const r=await fetch(url+'?scope=all&group=handling'+(score&&tape?'&capture=1':''),{
     ...score&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(score)},
     signal:AbortSignal.timeout(6000),cache:'no-store'
   })

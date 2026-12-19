@@ -1,4 +1,4 @@
-import {conditionKey} from '../conditions.js'
+import {conditionKey,forecasts} from '../conditions.js'
 import {cityVersion,activities} from './atlas.js'
 import {profiles} from '../physics/profiles.js'
 import {versions} from '../physics/version.js'
@@ -28,7 +28,8 @@ export function validScore(kind,value){
   return boardIds.includes(kind)&&Number.isSafeInteger(value)&&value>=boards[kind].min&&value<=boards[kind].max
 }
 export function localBook(storage,fail=()=>{},mode='clear',adrenaline=false){
-  const key=cityRecordKey+conditionKey(mode)+(adrenaline?'.adrenaline2':'')
+  const suffix=adrenaline?'.adrenaline2':''
+  const key=cityRecordKey+'.combined'+suffix
   const stamps=cityRecordKey+'.stops'
   const lists=Object.fromEntries(boardIds.map(k=>[k,[]]))
   const found=new Set()
@@ -39,19 +40,31 @@ export function localBook(storage,fail=()=>{},mode='clear',adrenaline=false){
       const ids=discoveries.split(',')
       for(const a of activities)if(ids.includes(a.id))found.add(a.id)
     }
-    const raw=storage?.getItem(key)
-    if(raw&&raw.length<=32000){
-      const book=JSON.parse(raw)
-      if(validScore('jump',book?.flight))flight=book.flight
+    // Import each nickname's best legacy attempt once. Subsequent local
+    // attempts still replace that driver's entry, including slower finishes.
+    const current=storage?.getItem(key)
+    const inputs=current?[current]:forecasts.map(m=>storage?.getItem(cityRecordKey+conditionKey(m)+suffix))
+    const times=kind=>kind==='slalom'||kind==='pulse'
+    for(const raw of inputs){
+      if(!raw||raw.length>32000)continue
+      let book
+      try{book=JSON.parse(raw)}catch{if(!warning)fail();warning=true;continue}
+      if(validScore('jump',book?.flight))flight=Math.max(flight,book.flight)
       for(const a of activities)if(Array.isArray(book?.found)&&book.found.includes(a.id))found.add(a.id)
       for(const kind of boardIds)if(Array.isArray(book?.lists?.[kind])){
+        const list=lists[kind]
         for(const row of book.lists[kind].slice(0,capacity)){
           const name=driver(row?.name)
-          if(name&&validScore(kind,row.value)&&!lists[kind].some(o=>identity(o.name)===identity(name))){
-            lists[kind].push(attempt(name,row.value,row.car))
-          }
+          if(!name||!validScore(kind,row.value))continue
+          const id=identity(name),i=list.findIndex(o=>identity(o.name)===id)
+          if(i<0)list.push(attempt(name,row.value,row.car))
+          else if(times(kind)?row.value<list[i].value:row.value>list[i].value)list[i]=attempt(name,row.value,row.car)
         }
       }
+    }
+    if(!current&&inputs.some(Boolean)){
+      for(const kind of boardIds)lists[kind].sort((a,b)=>times(kind)?a.value-b.value:b.value-a.value).splice(capacity)
+      save()
     }
   }catch{warning=true;fail()}
   function save(){

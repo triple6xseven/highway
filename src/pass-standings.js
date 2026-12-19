@@ -1,3 +1,4 @@
+import {forecasts} from './conditions.js'
 import {identity,validCar} from './city/records.js'
 
 // The server and offline board accept the same bounded finish card.
@@ -6,7 +7,7 @@ import {identity,validCar} from './city/records.js'
 export const downhillTable='descent1',uphillTable='ascent1'
 export const passTable=direction=>direction===-1?uphillTable:downhillTable
 export const isMountainBoard=kind=>kind===downhillTable||kind===uphillTable
-export const forecasts=['clear','rain','cycle','mist','mix']
+export {forecasts}
 export const categories=['time','drift']
 export function validFinish(data,division){
   const nick=data?.name

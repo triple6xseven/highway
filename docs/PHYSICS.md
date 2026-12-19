@@ -60,7 +60,7 @@ The [garage bench](../src/physics/bench.js) measures straight-line acceleration,
 
 Weather version 1 takes the seed and simulated seconds as input. A 152–224 s cycle eases through cloud, rain, a delayed wet road and mist. Grip is `1 − 0.205 × wetness`. Wetness rises behind the rain and persists after it stops. Sport and Pro apply it to the shared tyre limit. Classic Free Roam also scales the available drive, brake and lateral budget. There is no standing-water model.
 
-The repeatable check in `tests/conditions.test.js` starts a Sport Veloce at 100 km/h on the Highway approach, seed 17. On this build the stopping distance was 36.12 m dry and 44.57 m in steady rain, measured until speed was at most 0.14 m/s. These are game measurements on this route. Race, challenges on the closed mountain course and verified input ghosts continue to use a fixed dry surface. Free ride records use separate keys by weather preset. Cycles can vary between seeds, so those records remain informal.
+The repeatable check in `tests/conditions.test.js` starts a Sport Veloce at 100 km/h on the Highway approach, seed 17. On this build the stopping distance was 36.12 m dry and 44.57 m in steady rain, measured until speed was at most 0.14 m/s. These are game measurements on this route. Race, challenges on the closed mountain course and verified input ghosts continue to use a fixed dry surface. Free ride personal records combine presets within their existing handling ruleset. Weather still affects grip and can differ between runs.
 
 ## Road contact and terrain flight
 

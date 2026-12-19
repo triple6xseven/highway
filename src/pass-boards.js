@@ -1,11 +1,10 @@
-import {PassRecorder,cityPose} from './leader-recorder.js'
-import {boardRequest,downloadLeader} from './leader-network.js'
+import {PassRecorder} from './leader-recorder.js'
+import {PassGhosts} from './pass-ghosts.js'
+import {boardRequest} from './leader-network.js'
 import {PassRun,passDivision,passForecast,passEnabled} from './pass-run.js'
 import {passes,passIndex,tougeLength} from './touge-track.js'
-import {passTable,passTime,recordFinish,emptyTable,readTable,validFinish} from './pass-standings.js'
+import {forecasts,categories,passTable,passTime,recordFinish,emptyTable,readTable,validFinish} from './pass-standings.js'
 import {identity} from './city/records.js'
-import {wrap} from './city/grid.js'
-import {weatherName} from './conditions.js'
 import './pass-boards.css'
 
 const root=document.getElementById('hud')
@@ -17,7 +16,7 @@ const best=(table,key)=>table?.[key]?.[0]?.[key]
 
 // Retain only the boards recently on screen. Local and Global are independent.
 // One load on approach, one combined finish request, no per-frame traffic.
-export function passBoards(saved,game,park,announce,watchLeader,restart){
+export function passBoards(saved,game,park,announce,watchLeader,restart,save){
   const meter=document.createElement('div')
   meter.id='passMeter'
   const chip=document.createElement('button'),ranks=document.createElement('button')
@@ -76,84 +75,134 @@ export function passBoards(saved,game,park,announce,watchLeader,restart){
   let lastScore=-1,lastPersonal=-1,lastWorld=-1,lastTime=-1,worldTime=-1
   const cache=new Map()
   const watch=get('watchRank'),challenge=get('raceRank'),status=echo.lastElementChild
-  const pose={rack:{}}
-  let ghost=null,pending=null,generation=0
-  const same=b=>ghost&&b&&b.index===ghost.index&&b.direction===ghost.direction
+  const leaders=new PassGhosts()
+  let pending=null,generation=0
+  const show=get('showLeader'),share=get('shareLeader')
+  const shareRuns=()=>saved.quickMode==='global'&&saved.shareLeader!==false
+  function recording(){
+    share.setAttribute('aria-pressed',String(saved.shareLeader!==false))
+    if(!run)return
+    if(!shareRuns())run.capture=null
+    else if(run.waiting)run.capture??=new PassRecorder()
+  }
+  const enabled=metric=>saved.showLeader!==false&&saved.leaderFocus!==(metric==='time'?'drift':'time')
+  const same=b=>leaders.has(b,'time')||leaders.has(b,'drift')
+  function reflect(){
+    show.setAttribute('aria-pressed',String(saved.showLeader!==false))
+    for(const metric of categories)get('pace-'+metric).setAttribute('aria-pressed',String(enabled(metric)))
+  }
+  function setVisible(on){
+    saved.showLeader=on
+    generation++
+    pending=null
+    if(!enabled('time'))leaders.time=null
+    if(!enabled('drift'))leaders.drift=null
+    reflect()
+    save()
+    if(on)autoPace()
+  }
+  function toggle(metric){
+    const other=metric==='time'?'drift':'time'
+    const on=!enabled(metric)
+    saved.leaderFocus=enabled(other)?(on?'both':other):on?metric:'both'
+    setVisible(on||enabled(other))
+  }
+  reflect()
+  recording()
+  show.onclick=()=>setVisible(saved.showLeader===false)
+  for(const metric of categories)get('pace-'+metric).onclick=()=>toggle(metric)
   function adopt(b,ids){
     b.ghosts=ids
-    if(same(b)&&ids&&ids[ghost.key]!==ghost.id)ghost=null
+    b.missing={}
+    if(b!==active)return
+    leaders.prune(b)
+    if(!b.loading)autoPace()
   }
-  async function load(b,metric,view=false,quick=false){
-    if(!view&&same(b)&&ghost.key===metric){
-      ghost=null
-      if(panel.open)draw()
-      return
-    }
-    const id=b?.ghosts?.[metric],leader=b?.world?.[metric]?.[0]
-    if(!id||!leader||pending)return
+  // Start only on board changes. The first valid tape can already be
+  // racing while the other one is downloading or unavailable.
+  async function autoPace(){
+    const b=active
+    if(!b||b.loading||b.offline||owner!==game()||chip.hidden||panel.open||pending||
+        saved.showLeader===false||!navigator.onLine)return
+    const todo=categories.filter(k=>enabled(k)&&b.ghosts?.[k]&&!leaders.has(b,k)&&!b.missing?.[k])
+    if(!todo.length)return
     const token=++generation
     pending=b
-    if(panel.open)draw()
-    try{
-      const data=await downloadLeader(b.id,metric,id,leader)
-      if(token!==generation||b.ghosts?.[metric]!==id||quick&&active!==b||(!quick&&(!panel.open||b!==detail||key!==metric)))return
-      if(view)watchLeader(data)
-      else{
-        ghost=data
-        if(panel.open)panel.close()
+    await Promise.all(todo.map(async k=>{
+      const id=b.ghosts[k]
+      try{
+        const data=await leaders.read(b,k)
+        if(token===generation&&active===b&&b.ghosts?.[k]===id&&enabled(k))leaders[k]=data
+      }catch{
+        if(token===generation&&b.ghosts?.[k]===id){b.missing[k]=true;b.stamp=-Infinity}
       }
-    }catch{
-      if(token!==generation)return
-      b.stamp=-Infinity
-      b.missing=metric
-      if(quick&&!panel.open)open(b.index)
-    }finally{
-      if(token===generation){
-        pending=null
-        if(panel.open&&b===detail)draw()
-      }
-    }
+    }))
+    if(token!==generation)return
+    pending=null
+    if(panel.open&&b===detail)draw()
+    else autoPace() // The world title may have changed during the download.
   }
   echo.onclick=()=>{
-    if(pending)return
-    if(same(active)){ghost=null;return}
-    const mode=active?.ghosts?.time?'time':'drift'
-    if(!active?.ghosts?.[mode])open()
-    else load(active,mode,false,true)
+    if(same(active)||pending===active){setVisible(false);return}
+    if(!active?.ghosts?.time&&!active?.ghosts?.drift){open();return}
+    if(!active.ghosts[saved.leaderFocus])saved.leaderFocus='both'
+    active.missing={}
+    setVisible(true)
   }
-  watch.onclick=()=>load(detail,key,true)
-  challenge.onclick=()=>load(detail,key)
-  function pace(g){
-    if(!ghost||g!==owner||!run||run.index!==ghost.index||run.direction!==ghost.direction||
-        !run.active||run.waiting&&run.previous>0||g.lookBack||run.elapsed>ghost.duration+800)return
-    if(g.city)cityPose(ghost,run.elapsed,pose)
-    else{
-      ghost.sample(run.elapsed,pose)
-      pose.s=run.lap*tougeLength+pose.a
-      pose.x=pose.b
-      pose.airY=pose.height
+  watch.onclick=async()=>{
+    const b=detail,metric=key,id=b.ghosts?.[key]
+    if(pending||!id)return
+    const token=++generation
+    pending=b
+    draw()
+    try{
+      const data=await leaders.read(b,metric)
+      if(token===generation&&panel.open&&detail===b&&key===metric&&b.ghosts?.[metric]===id)watchLeader(data)
+    }catch{
+      if(token===generation){b.stamp=-Infinity;b.missing[metric]=true}
+    }finally{
+      if(token===generation){pending=null;if(panel.open)draw()}
     }
-    pose.gap=pose.a-run.previous
-    const side=g.city?Math.hypot(wrap(pose.x-g.player.x),wrap(pose.z-g.player.z)):Math.hypot(pose.gap,pose.x-g.player.x)
-    pose.separation=side
-    pose.rack.angle=pose.steer
-    pose.rack.frontSpin=pose.rack.rearSpin=pose.a/.34
-    pose.tape=ghost
-    return pose
   }
+  challenge.onclick=()=>{
+    if(!detail?.ghosts?.[key])return
+    if(detail.missing?.[key])delete detail.missing[key]
+    else toggle(key)
+    draw()
+    if(enabled(key)&&detail===active)panel.close()
+  }
+  const pace=g=>g===owner?leaders.pace(g,run):undefined
   const nickname=()=>String(saved.nick||get('nick').value||'Driver').trim()||'Driver'
   function book(index,g,direction){
     const division=passDivision(g),forecast=passForecast(g)
     const id=[passTable(direction),forecast,division,index].join('/')
-    if(cache.has(id))return cache.get(id)
+    const common='highway.'+[passTable(direction),'all',division,index].join('/')
+    if(cache.has(common)){
+      const b=cache.get(common)
+      // The upload route still identifies the recording's own conditions.
+      b.id=id
+      b.forecast=forecast
+      return b
+    }
     let local=emptyTable()
     try{
-      const data=localStorage.getItem('highway.'+id)
+      const data=localStorage.getItem(common)
       if(data&&data.length<=32000)local=readTable(JSON.parse(data),division)
+      else{
+        for(const m of forecasts){
+          const legacy=localStorage.getItem('highway.'+[passTable(direction),m,division,index].join('/'))
+          if(!legacy||legacy.length>32000)continue
+          try{
+            const old=readTable(JSON.parse(legacy),division)
+            for(const metric of categories)for(const card of old[metric])local=recordFinish(local,card,32)
+          }catch{} // A single damaged legacy entry must not discard other runs.
+        }
+        if(local.time.length||local.drift.length)localStorage.setItem(common,JSON.stringify(local))
+      }
     }catch{}
-    const b={id,index,direction,division,forecast,local,world:null,seq:0,stamp:-Infinity}
+    const b={id,common,index,direction,division,forecast,local,world:null,seq:0,stamp:-Infinity}
     if(cache.size>=8)cache.delete(cache.keys().next().value)
-    cache.set(id,b)
+    cache.set(common,b)
     return b
   }
   function refresh(index,direction=1){
@@ -185,7 +234,6 @@ export function passBoards(saved,game,park,announce,watchLeader,restart){
         b.world=Array.isArray(data.overall?.time)&&Array.isArray(data.overall?.drift)?
           readTable(data.overall,'all'):null
         adopt(b,data.ghosts)
-        b.missing=''
         if(!b.world)b.offline=true
         if(entry){
           b.failed=false
@@ -197,6 +245,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart){
     }finally{
       if(seq===b.seq){
         b.loading=false
+        if(b===active)autoPace()
         if(panel.open&&b===detail)draw()
         if(b.changed){
           b.changed=false
@@ -215,7 +264,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart){
     r.pb=next!==b.local
     if(next!==b.local){
       b.local=next
-      try{localStorage.setItem('highway.'+b.id,JSON.stringify(next))}
+      try{localStorage.setItem(b.common,JSON.stringify(next))}
       catch{b.storageFailed=true}
     }
     if(saved.quickMode==='global')fetchBoard(b,entry,false,g.match,tape)
@@ -235,7 +284,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart){
     const table=all?b.world:online?b.filtered:b.local
     const rows=table?.[key]??[]
     text(get('descentTitle'),passes[b.index][0])
-    text(get('descentRules'),all?'All weather · All handling':weatherName(b.forecast)+' · '+(b.division==='adrenaline'?'Adrenaline':'Sport + Pro'))
+    text(get('descentRules'),all?'World ranking · All handling':(b.division==='adrenaline'?'Adrenaline':'Sport + Pro'))
     for(const el of panel.querySelectorAll('[data-dir]'))el.setAttribute('aria-pressed',String(+el.dataset.dir===b.direction))
     for(const el of panel.querySelectorAll('[data-sort]'))el.setAttribute('aria-pressed',String(el.dataset.sort===key))
     const val=table=>best(table,key)?scores(key,best(table,key)):'—'
@@ -247,9 +296,9 @@ export function passBoards(saved,game,park,announce,watchLeader,restart){
     get('rankFilm').hidden=!film
     if(film){
       text(watch,pending===b?'Loading…':'▶ Watch #1')
-      text(challenge,same(b)&&ghost.key===key?'Hide ghost':run?.index===b.index&&run?.direction===b.direction?'Race ghost':'Set ghost')
+      text(challenge,b.missing?.[key]?'Retry ghost':(enabled(key)?'Hide ':'Show ')+key+' ghost')
       watch.disabled=challenge.disabled=!!pending
-      challenge.setAttribute('aria-pressed',String(!!same(b)&&ghost.key===key))
+      challenge.setAttribute('aria-pressed',String(enabled(key)))
     }
     list.replaceChildren()
     for(let i=0;i<rows.length;i++){
@@ -259,7 +308,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart){
       const [rank,person,metric]=item.children
       text(rank,String(i+1).padStart(2,'0'))
       text(person.firstChild,row.name)
-      text(person.lastChild,row.car+' · '+row.handling+(row.weather?' · '+weatherName(row.weather):''))
+      text(person.lastChild,row.car+' · '+row.handling)
       text(metric,scores(key,row[key]))
       list.append(item)
     }
@@ -271,7 +320,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart){
     }
     const rank=rows.findIndex(r=>identity(r.name)===own)
     const position=rank>=0?'You · #'+(rank+1)+' / '+rows.length+'   ·   ':''
-    text(note,b.missing===key?'Recording unavailable · Retry later':all&&rows.length&&!film?
+    text(note,b.missing?.[key]?'Recording unavailable · Retry later':all&&rows.length&&!film?
       position+'#1 has no recording yet':b.failed?'Upload failed · Check Local':b.storageFailed?'Device storage unavailable':online?
       position+'Global · Unverified community scores':position+'Best runs on this device')
   }
@@ -302,7 +351,13 @@ export function passBoards(saved,game,park,announce,watchLeader,restart){
     list.scrollTop=0
   }
   get('leaveDescent').onclick=()=>panel.close()
-  panel.onclose=()=>{park();detail=null;generation++;pending=null}
+  panel.onclose=()=>{
+    park()
+    detail=null
+    generation++
+    pending=null
+    autoPace()
+  }
   scope.onchange=()=>{if(scope.value!=='local')fetchBoard(detail);draw();list.scrollTop=0}
   for(const el of panel.querySelectorAll('[data-sort]'))el.onclick=()=>{
     key=el.dataset.sort
@@ -316,11 +371,12 @@ export function passBoards(saved,game,park,announce,watchLeader,restart){
     pending=null
     active=null
     prior=null
-    run=passEnabled(g)?new PassRun(finish,saved.quickMode==='global'?new PassRecorder():null):null
+    run=passEnabled(g)?new PassRun(finish,shareRuns()?new PassRecorder():null):null
     if(run)run.bind(g,g.city?g.player.ridge-1:passIndex)
   }
   function tick(g){
     if(owner!==g)attach(g)
+    if(run?.waiting&&!run.capture&&shareRuns())recording()
     run?.tick(g)
   }
   function hide(){
@@ -334,19 +390,24 @@ export function passBoards(saved,game,park,announce,watchLeader,restart){
     if(!run||g.lookBack||run.index<0)return hide()
     const result=run.displayUntil>g.time?run.result:null
     if(!run.active&&!result)return hide()
-    if(chip.hidden){
+    const wasHidden=chip.hidden
+    if(wasHidden){
       chip.hidden=ranks.hidden=retry.hidden=false
       root.classList.add('passDash')
       lastDeci=-1
     }
     if(!active||active.index!==run.index||active.direction!==run.direction||active.forecast!==passForecast(g)||active.division!==passDivision(g)){
+      if(pending&&pending===active&&!panel.open){generation++;pending=null}
       active=book(run.index,g,run.direction)
+      leaders.prune(active)
       chip.dataset.direction=run.direction===1?'down':'up'
       lastDeci=-1
       fetchBoard(active)
-    }
+      autoPace()
+    }else if(wasHidden)autoPace()
     const selected=!!same(active)
-    const label=selected?'Hide world ghost':active.ghosts?.time?'Race fastest driver':active.ghosts?.drift?'Race top drift':'World ghost availability'
+    const dual=selected&&leaders.time&&leaders.drift&&leaders.time.id!==leaders.drift.id
+    const label=selected?dual?'Hide time and drift ghosts':'Hide world ghost':pending===active?'Cancel world ghosts':active.ghosts?.time||active.ghosts?.drift?'Show world ghosts':'World ghost availability'
     if(echo.getAttribute('aria-label')!==label){
       echo.title=label
       echo.setAttribute('aria-label',label)
@@ -355,7 +416,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart){
     if(echo.hidden)echo.hidden=false
     const empty=!selected&&!active.ghosts?.time&&!active.ghosts?.drift
     if(empty!==echo.classList.contains('empty'))echo.classList.toggle('empty',empty)
-    text(status,pending===active?'…':selected?'ON':'#1')
+    text(status,pending===active?'…':dual?'×2':selected?'ON':'#1')
     if(chip.classList.contains('folded'))return
     const elapsed=result?result.time:run.elapsed
     const deci=Math.floor(elapsed/100)
@@ -394,5 +455,5 @@ export function passBoards(saved,game,park,announce,watchLeader,restart){
       worldTime=global
     }
   }
-  return {open,render,tick,hide,refresh,pace,get leader(){return ghost?.leader.name},get run(){return run},get folded(){return chip.classList.contains('folded')},get visible(){return panel.open},close(){if(panel.open)panel.close()}}
+  return {open,render,tick,hide,refresh,pace,recording,get leader(){return (leaders.time??leaders.drift)?.leader.name},get leaders(){return {time:leaders.time?.leader.name,drift:leaders.drift?.leader.name}},get run(){return run},get folded(){return chip.classList.contains('folded')},get visible(){return panel.open},close(){if(panel.open)panel.close()}}
 }

@@ -5,6 +5,7 @@ import {versions} from './physics/version.js'
 // Forecast revisions are independent of vehicle save compatibility.
 export const weatherVersion=versions.conditions+1
 export const skies=['cycle','clear','rain','mist']
+export const forecasts=['clear','rain','cycle','mist','mix']
 export const weatherName=mode=>({cycle:'Cycle',clear:'Clear',rain:'Rain',mist:'Mist',mix:'Custom'})[mode]??'Clear'
 export const nextWeather=mode=>skies[(skies.indexOf(mode)+1)%skies.length]
 export const conditionKey=mode=>mode&&mode!=='clear'?'-w'+weatherVersion+'-'+mode:''

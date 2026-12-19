@@ -1,3 +1,9 @@
+#worldGhostOptions{margin-top:15px}
+#worldGhostOptions button{flex:1;padding-inline:4px;font-size:clamp(11px,3vw,14px)}
+#worldGhostOptions .switches+.switches{margin-top:5px}
+#worldGhostOptions #pace-time[aria-pressed=true]{color:#ffe7a0;border-color:#ffc379;background:#472136}
+#worldGhostOptions #pace-drift[aria-pressed=true]{color:#9df6ff;border-color:#9f94f2;background:#33205a}
+#worldGhostOptions p{font-size:12px;line-height:1.35;color:#cdc2dd;margin:7px 0 0}
 .passDash.passRoad .stats{display:none!important}
 #hud #passMeter{
   position:absolute;top:var(--t);left:var(--l);z-index:2;
@@ -112,16 +118,25 @@
   background:linear-gradient(150deg,#103647eb,#21143be8)
 }
 #hud #passGhost.empty{color:#c2b9db;border-color:#938bb269;background:#18122fc9}
-#hud #passGhost[aria-pressed=true]{color:#15082d;background:linear-gradient(115deg,#81ffda,#86dbff);box-shadow:0 0 12px #60ede753}
+#hud #passGhost[aria-pressed=true]{color:#210929;background:linear-gradient(155deg,#fff1a7,#ffad7f 45%,#ff6fb7 78%,#b884ff);border-color:#ffe8b1;box-shadow:0 0 12px #ff56be42}
 #hud #passGhost small{font-weight:700;font-size:10px;line-height:1}
 #hud #descentChip.folded+#passActions{display:flex;gap:4px}
 #hud #descentChip.folded+#passActions #restartClimb{width:40px}
 #hud #descentChip.folded+#passActions #restartClimb span{display:none}
-#ghostPlate{
+.recordPlate{
   position:absolute;z-index:1;pointer-events:none;top:0;left:0;padding:4px 9px;
-  color:#b5fff8;border:1px solid #6afff390;border-radius:9px 3px;background:#082339da;
-  font:700 12px/1.1 'Space Grotesk',sans-serif;letter-spacing:.03em;white-space:nowrap
+  color:#ffebbe;border:1px solid #ff99b8bb;border-radius:9px 3px;background:linear-gradient(110deg,#3b1134ee,#190c36df);
+  font:700 12px/1.1 'Space Grotesk',sans-serif;letter-spacing:.03em;white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis
 }
+.recordPlate:not([hidden]){display:inline-flex;align-items:center;height:21px;gap:4px;padding:3px 7px}
+.recordPlate>span{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.recordPlate small{display:inline;flex:none;font:800 9px/1 'Space Grotesk',sans-serif;letter-spacing:.08em;margin-right:3px;color:#ffb673}
+.recordPlate[data-metric=drift]{color:#e5e9ff;border-color:#a6a4ffcc;background:linear-gradient(110deg,#352262ee,#101938e8)}
+.recordPlate[data-metric=drift] small{color:#92faff}
+.recordPlate[data-metric=both] small{color:#ffcd9f}
+.recordPlate[data-metric=drift]::before{filter:hue-rotate(236deg)}
+.recordPlate::before{content:'';display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;flex-shrink:0;
+  background:linear-gradient(#fff097,#ff9055 46%,#ff6396 47% 60%,transparent 60% 68%,#ff55b1 68% 79%,transparent 79% 87%,#ba67fc 87%);box-shadow:0 0 7px #ff709575}
 #rankFilm{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #descentBoard #watchRank,#cityMap #bookWatch{
   border-color:#83ffe77d;color:#9cffee;background:linear-gradient(112deg,#183b4e,#221946);

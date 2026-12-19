@@ -29,6 +29,10 @@ The buffer lives in memory for the current run. Closing Replay restores the live
 
 HWG1 is separate from the local highlight ring. Its 32-byte header binds a recording to a course, configuration versions, car, forecast, handling and finish. The worker keeps only the current world title for each category. A 16-byte pose encodes two horizontal coordinates in centimetres, height, yaw, pitch, roll, steering, speed, braking, boost and a discontinuity flag. It contains no controller log, contacts, player identifiers or chat. The already public nickname comes from the matching row.
 
+**Show ghosts** loads the fastest and highest-drift paths for the current direction. Each can be disabled. Two bounded pose cursors follow the same live clock. A shared winning recording uses one request, one car and a dual badge. If a clip is unavailable the other can still race. The cache holds two recording IDs and reuses in-flight downloads for Watch, Show and Retry. The sunset bands use vehicle height with derivative filtering. No extra light, reflection pass or collision body is added to the ghost.
+
+**Record runs** controls the Global trace separately from local replay and score submissions. Turning it off drops the current recorder. Turn it back on before crossing the start line to record a complete run.
+
 The default interval is 50 ms. Long mountain runs repeatedly halve the existing sample count in place, up to 800 ms per knot. A complete run up to 30 minutes fits in 64,048 bytes. One trace covers the 2,400 m between timing lines. Distance, lateral offset and orientation are relative to the direction of travel so a city ascent or descent can play against a standalone run on the same road. Timed city events use the last gate interval from a fixed two-minute ring. Other events show a short approach to the result. Playback uses the nearest city image and shortest angle at seams.
 
 Run `node scripts/pass-reference.mjs cycle --ghosts` or `node scripts/city-reference.mjs YYYY-MM-DD --ghosts` offline to produce base64 traces with their scorecards. The drivers repeat the same commands and compare both outputs. Neither script publishes results.

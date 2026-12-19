@@ -338,7 +338,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   const startPos=new T.Vector3()
   let startAngle=0,startFov=0,startX=.5,startHorizon=0,startSun=0,launch=false
   function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null,preview=null,look=null,showroom=null,leader=null){
-    pacer.park()
+    if(!leader)pacer.park()
     if(rim)rim.visible=false
     const noDash=menu||!!race.player?.prototype||view!=='cockpit'||emerald==='3d'||!!studio||!!lookBack||!!race.cinematic&&rearFacing(race)
     if(dash.hidden!==noDash)dash.hidden=noDash
@@ -697,12 +697,14 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   return {renderer,draw,warmCity,customize,markers,adapt,setQuality,setRange,weatherEffects:rain.enable,
     viewport(node){
       viewport=node
+      pacer.mount(node)
       if(!viewport)cityView3D?.resetTags()
       resize()
     },
     dispose(){
       window.removeEventListener('resize',resize)
       observer?.disconnect()
+      pacer.dispose()
       passOwner?.release()
       for(const car of cars)car?.userData.release?.()
       for(const slot of slots)for(const car of slot.cache)car?.userData.release?.()

@@ -1,4 +1,4 @@
-import {conditionKey} from '../conditions.js'
+import {conditionKey,forecasts} from '../conditions.js'
 import { arcadeHeight } from '../arcade-track.js'
 import { initVehicle, stepVehicle } from './vehicle.js'
 import {gravity,touchdown,liftOff,airborneRotation} from './suspension.js'
@@ -162,14 +162,25 @@ function passCrest(p,course,from,road,dt){
 
 // Track the selected handling separately. A mid-run change is unranked.
 export function recordStore(saved,race){
-  if(!race.handling&&!race.weather)return saved
-  const key=rulesetFor(race)+'-'+(race.handling||'classic')+conditionKey(race.weather?.mode)
+  const group=rulesetFor(race)+'-'+(race.handling||'classic')
   if(!saved.records||typeof saved.records!=='object'||Array.isArray(saved.records))saved.records={}
-  const entry=saved.records[key]
-  if(!entry||![entry.driftBest,entry.arcadeBest].every(n=>Number.isSafeInteger(n)&&n>=0)){
-    saved.records[key]={driftBest:0,arcadeBest:0}
+  const key=group+'-combined'
+  let entryForRun=saved
+  if(race.handling){
+    const row=saved.records[key]
+    entryForRun=row&&typeof row==='object'&&!Array.isArray(row)?row:(saved.records[key]={})
   }
-  const entryForRun=saved.records[key]
-  if(!Number.isFinite(entryForRun.best)||entryForRun.best<0)entryForRun.best=0
+  if(!entryForRun.mergedForecasts||!Number.isSafeInteger(entryForRun.driftBest)||!Number.isSafeInteger(entryForRun.arcadeBest)||!Number.isFinite(entryForRun.best)){
+    for(const stat of ['driftBest','arcadeBest','best']){
+      const valid=n=>stat==='best'?Number.isFinite(n)&&n>=0:Number.isSafeInteger(n)&&n>=0
+      let high=valid(entryForRun[stat])?entryForRun[stat]:0
+      for(const mode of forecasts){
+        const n=saved.records[group+conditionKey(mode)]?.[stat]
+        if(valid(n)&&n>high)high=n
+      }
+      entryForRun[stat]=high
+    }
+    entryForRun.mergedForecasts=true
+  }
   return entryForRun
 }

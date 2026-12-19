@@ -387,10 +387,16 @@ function watchLeader(trace){
     queueMicrotask(()=>{if(phase==='pause'&&race===live&&!document.hidden)resume()})
   })
 }
-const standings=passBoards(saved,()=>race,parkCity,(m,i,d)=>room.recordChange(m,i,d),watchLeader,restartPass)
+const standings=passBoards(saved,()=>race,parkCity,(m,i,d)=>room.recordChange(m,i,d),watchLeader,restartPass,save)
 const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,startPass:enterPass,standings,watchLeader,
   park:parkCity
 })
+el('shareLeader').onclick=()=>{
+  saved.shareLeader=saved.shareLeader===false
+  standings.recording()
+  cityMap.recording()
+  save()
+}
 const hangar=installHangar({game:()=>race,notify,launch(id,where,active,exit){
   radio.unlock()
   function ready(){

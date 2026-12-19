@@ -2,10 +2,25 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {PassRun} from '../src/pass-run.js'
 import {downhillTable,uphillTable,passTable} from '../src/pass-standings.js'
-import {localBook} from '../src/city/records.js'
+import {conditionKey} from '../src/conditions.js'
+import {localBook,cityRecordKey} from '../src/city/records.js'
 import {visitKey} from '../src/link/visits.js'
 import {applyVisit,expire} from '../bridge/visits.js'
 import {boardKey,records,recordsRoute,importBoards} from '../bridge/leaderboard.js'
+
+test('Old local forecasts combine top attempts once, preserving the latest-run rule thereafter',()=>{
+  const legacy=(jump,slalom)=>JSON.stringify({flight:jump,lists:{jump:[{name:'Kai',value:jump}],slalom:[{name:'Kai',value:slalom}]}})
+  const items=new Map([[cityRecordKey,legacy(300,7200)],[cityRecordKey+conditionKey('rain'),legacy(250,6000)]])
+  const store={getItem:k=>items.get(k),setItem:(k,v)=>items.set(k,v)}
+  const b=localBook(store,undefined,'mist')
+  assert.equal(b.rank('slalom')[0].value,6000)
+  assert.equal(b.rank('jump')[0].value,300)
+  b.put('jump','kai',210)
+  const next=localBook(store,undefined,'mix')
+  assert.equal(next.rank('jump')[0].value,210)
+  assert.equal(next.flight,300)
+  assert.equal(localBook(store,undefined,'rain',true).flight,0)
+})
 
 test('Recent Global visits are sealed per scope, replaceable, forgettable and bounded',async()=>{
   const keys=await visitKey({tag:'home'},'device'),other=await visitKey({tag:'other'},'device')

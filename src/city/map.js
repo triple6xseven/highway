@@ -11,7 +11,6 @@ import {followCareer} from './career.js'
 import {gamesDock,lightHud} from './light-hud.js'
 import {districtName,reefOutline,activities,eventById,zones,wrap,angle,distance,hairpin,block,half,size,meetSpots} from './atlas.js'
 import {CityChallenges} from './challenges.js'
-import {weatherName} from '../conditions.js'
 import {boardIds,boards,carAt,identity,localBook,validCar} from './records.js'
 import './map.css'
 import './sprint.css'
@@ -153,11 +152,6 @@ function leaderboard(list,book,kind,who,compact){
       const mode=document.createElement('small')
       mode.className='recordHandling'
       mode.textContent=({sport:'Sport',pro:'Pro',adrenaline:'Adrenaline'})[data.handling]??(data.division==='adrenaline'?'Adrenaline':'Standard')
-      if(data.weather){
-        const sky=document.createElement('small')
-        sky.textContent=weatherName(data.weather)
-        mode.append(sky)
-      }
       row.append(mode)
     }
     row.append(score)
@@ -479,11 +473,11 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
   function assignBook(g){
     const mode=g.weather?.mode??'clear'
     const hot=g.handling==='adrenaline'
-    if(book.mode!==mode||book.adrenaline!==hot){
+    if(book.adrenaline!==hot){
       const prior=book
       book=localBook(storage,storageFail,mode,hot)
       for(const id of prior.found)book.found.add(id)
-    }
+    }else book.mode=mode
   }
   function attach(g){
     followCareer(g,saved,save)
@@ -507,11 +501,14 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
       if(!joining&&!panel.open)notify('Weather · '+forecastName(g),1750)
     }
     active=new CityChallenges(book,saved.nick,saved.cityChallenges!==false,(...args)=>radio.chord(...args))
-    g.recorder=saved.quickMode==='global'&&!g.arena?.active?new StreetRecorder():null
+    recording(g)
     active.submitGlobal=submit
     active.seq=g.events?.seq||0
     g.events=active
     clear()
+  }
+  function recording(g=game()){
+    if(g?.city)g.recorder=saved.quickMode==='global'&&saved.shareLeader!==false&&!g.arena?.active?new StreetRecorder():null
   }
   function select(a){
     selected=a
@@ -564,11 +561,11 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
       text(bookTitle.lastElementChild,'Global · Loading…')
       text(get('personalFlight'),'')
       get('bookRows').replaceChildren()
-      const key=[kind,recordSpot,route.day,book.mode,book.adrenaline].join('/')
+      const key=[kind,recordSpot,route.day,book.adrenaline].join('/')
       const draw=data=>{
         const rows=classOnly?data.rows:data.overall
         if(!rows){text(bookTitle.lastElementChild,'Global records unavailable');return}
-        text(bookTitle.lastElementChild,classOnly?weatherName(book.mode)+' · '+(book.adrenaline?'Adrenaline':'Sport + Pro'):'All conditions · Top 50')
+        text(bookTitle.lastElementChild,classOnly?(book.adrenaline?'Adrenaline':'Sport + Pro'):'Global · Top 50')
         if(!classOnly&&data.ghosts?.value&&rows.length&&!game().arena?.active&&!game().match?.battle?.running){
           watch.hidden=watch.disabled=false
           text(watch,'▶  Watch #1  ·  '+rows[0].name)
@@ -602,7 +599,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
     revision=book.revision
     for(const b of bookTabs)b.setAttribute('aria-pressed',String(b.dataset.kind===tab))
     leaderboard(get('bookRows'),book,tab,active.nick,false)
-    text(bookTitle.firstElementChild,boards[tab].title+' · '+weatherName(book.mode)+(book.adrenaline?' · Adrenaline':''))
+    text(bookTitle.firstElementChild,boards[tab].title+(book.adrenaline?' · Adrenaline':' · Sport + Pro'))
     text(bookTitle.lastElementChild,['slalom','pulse'].includes(tab)?'Fastest first':'Highest first')
     text(get('personalFlight'),book.flight?'Your longest flight · '+boards.jump.format(book.flight):'')
   }
@@ -826,5 +823,5 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
       tab=kind
     }
   }
-  return {attach,open,close,update,clear,get visible(){return panel.open},get book(){return book}}
+  return {attach,open,close,update,clear,recording,get visible(){return panel.open},get book(){return book}}
 }

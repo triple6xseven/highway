@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {boardKey,records} from '../bridge/leaderboard.js'
 import {PassRecorder,StreetRecorder} from '../src/leader-recorder.js'
 import {readTape,ghostMax} from '../src/world-ghost.js'
+import {PassGhosts} from '../src/pass-ghosts.js'
 import {PassRun} from '../src/pass-run.js'
 
 function finish(velocity){
@@ -18,6 +19,33 @@ function finish(velocity){
   assert(card.valid&&tape.length<=ghostMax)
   return {tape,entry:{...card,weather:'clear',name:'Sample'}}
 }
+
+test('A dual title uses one path, then samples two when a different run wins drift',async()=>{
+  const files=[finish(25),finish(22)]
+  let calls=0
+  const p=new PassGhosts(async(board,key,id,leader)=>{
+    calls++
+    return {...readTape(files[id].tape.buffer,'descent1',3,leader),key,id}
+  })
+  const b={index:3,direction:1,ghosts:{time:'0',drift:'0'},world:{time:[files[0].entry],drift:[files[0].entry]}}
+  const run={index:3,direction:1,active:true,elapsed:1000,lap:0,previous:15}
+  const g={player:{x:1}}
+  ;[p.time,p.drift]=await Promise.all([p.read(b,'time'),p.read(b,'drift')])
+  assert.equal(calls,1)
+  assert.equal(p.pace(g,run).metric,'both')
+  assert.equal(p.pace(g,run).other,null)
+  b.ghosts.drift='1'
+  b.world.drift[0]=files[1].entry
+  p.prune(b)
+  assert.equal(p.pace(g,run).metric,'time')
+  p.drift=await p.read(b,'drift')
+  const pose=p.pace(g,run)
+  assert.equal(calls,2)
+  assert.equal(pose.other.metric,'drift')
+  assert(Math.abs(pose.s-pose.other.s-3)<.03)
+  assert.equal(p.pace(g,{...run,direction:-1}),undefined)
+  assert.equal(p.pace({...g,lookBack:true},run),undefined)
+})
 
 test('Long downhill traces decimate in place, keep both lines and reject a different course',()=>{
   const {tape,entry}=finish(8)
