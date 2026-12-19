@@ -129,7 +129,7 @@ export function createSeat(i,node,world,saved,keys,profile,sound){
     const g=race.games[i],p=g.player,finish=race.finished[i]
     world.adapt(dt,true)
     const pan=rear?null:look.tick(dt,saved.smooth,p.v,view==='cockpit'||view==='bonnet')
-    world.draw(g,false,view,dt,flow,saved.smooth,saved.abyss,false,rear,saved.dashboard,null,null,pan)
+    world.draw(g,false,view,dt,flow,saved.smooth,saved.abyss,false,rear,saved.dashboard,null,null,pan,null,race.secondLine?.())
     if(!g.city)world.markers(tags)
     showAngle(g,race.mode==='drift')
     const dials=view==='cockpit'&&!rear

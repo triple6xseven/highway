@@ -509,7 +509,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
     clear()
   }
   function recording(g=game()){
-    if(g?.city)g.recorder=saved.quickMode==='global'&&saved.shareLeader!==false&&!g.arena?.active?new StreetRecorder():null
+    if(g?.city)g.recorder=saved.quickMode==='global'&&!g.arena?.active?new StreetRecorder():null
   }
   function select(a){
     selected=a

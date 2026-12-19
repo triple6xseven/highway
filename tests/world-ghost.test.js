@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import {boardKey,records} from '../bridge/leaderboard.js'
 import {PassRecorder,StreetRecorder} from '../src/leader-recorder.js'
 import {readTape,ghostMax} from '../src/world-ghost.js'
-import {PassGhosts} from '../src/pass-ghosts.js'
+import {readFileSync} from 'node:fs'
+import {PassGhosts,unpackLines} from '../src/pass-ghosts.js'
 import {PassRun} from '../src/pass-run.js'
 
 function finish(velocity){
@@ -19,6 +20,20 @@ function finish(velocity){
   assert(card.valid&&tape.length<=ghostMax)
   return {tape,entry:{...card,weather:'clear',name:'Sample'}}
 }
+
+test('Both unranked lines are clean, distinct recordings for the requested direction',()=>{
+  const data=Uint8Array.from(readFileSync(new URL('../public/paces.hwg',import.meta.url)))
+  for(const direction of [1,-1])for(let i=0;i<8;i++){
+    const lines=unpackLines(data.buffer,i,direction)
+    assert.equal(lines.time.direction,direction)
+    assert.equal(lines.drift.direction,direction)
+    assert.equal(lines.time.index,i)
+    assert.equal(lines.drift.index,i)
+    assert(lines.time.duration<lines.drift.duration)
+    assert(lines.drift.points>0)
+    assert(lines.time.reference&&lines.drift.reference)
+  }
+})
 
 test('A dual title uses one path, then samples two when a different run wins drift',async()=>{
   const files=[finish(25),finish(22)]
@@ -44,7 +59,10 @@ test('A dual title uses one path, then samples two when a different run wins dri
   assert.equal(pose.other.metric,'drift')
   assert(Math.abs(pose.s-pose.other.s-3)<.03)
   assert.equal(p.pace(g,{...run,direction:-1}),undefined)
-  assert.equal(p.pace({...g,lookBack:true},run),undefined)
+  const rear=p.pace({...g,lookBack:true},{...run,previous:44})
+  assert.equal(rear.metric,'time')
+  assert.equal(rear.other.metric,'drift')
+  assert.ok(rear.gap<0&&rear.other.gap<0)
 })
 
 test('Long downhill traces decimate in place, keep both lines and reject a different course',()=>{

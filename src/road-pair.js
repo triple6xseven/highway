@@ -36,6 +36,7 @@ export function roadPair({dialog:setup,worlds,seats,keys,saved,effects,station,s
       if(guest.nick==='Player 2')guest.nick=Array.from(first.nick).slice(0,10).join('')+' · 2'
       if(first.nick===guest.nick)guest.nick=Array.from(guest.nick).slice(0,11).join('')+' P2'
       pair=new CoDrive(g,mode,[first,guest],saved)
+      pair.secondLine=api.secondSeat(pair.games[1],guest.nick)
       passenger.bind(pair)
       if(!dialog.isConnected){
         canvas.before(anchor)

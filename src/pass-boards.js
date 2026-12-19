@@ -1,5 +1,5 @@
 import {PassRecorder} from './leader-recorder.js'
-import {PassGhosts} from './pass-ghosts.js'
+import {PassGhosts,practiceLines} from './pass-ghosts.js'
 import {boardRequest} from './leader-network.js'
 import {PassRun,passDivision,passForecast,passEnabled} from './pass-run.js'
 import {passes,passIndex,tougeLength} from './touge-track.js'
@@ -77,16 +77,14 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save){
   const watch=get('watchRank'),challenge=get('raceRank'),status=echo.lastElementChild
   const leaders=new PassGhosts()
   let pending=null,generation=0
-  const show=get('showLeader'),share=get('shareLeader')
-  const shareRuns=()=>saved.quickMode==='global'&&saved.shareLeader!==false
+  const show=get('showLeader')
+  const shareRuns=()=>saved.quickMode==='global'
   function recording(){
-    share.setAttribute('aria-pressed',String(saved.shareLeader!==false))
-    if(!run)return
     if(!shareRuns())run.capture=null
     else if(run.waiting)run.capture??=new PassRecorder()
   }
   const enabled=metric=>saved.showLeader!==false&&saved.leaderFocus!==(metric==='time'?'drift':'time')
-  const same=b=>leaders.has(b,'time')||leaders.has(b,'drift')
+  const same=b=>leaders.has(b,'time')||leaders.has(b,'drift')||!!(b&&b===active&&(leaders.timeRef||leaders.driftRef))
   function reflect(){
     show.setAttribute('aria-pressed',String(saved.showLeader!==false))
     for(const metric of categories)get('pace-'+metric).setAttribute('aria-pressed',String(enabled(metric)))
@@ -97,6 +95,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save){
     pending=null
     if(!enabled('time'))leaders.time=null
     if(!enabled('drift'))leaders.drift=null
+    leaders.practice(active?.lines,enabled('time'),enabled('drift'))
     reflect()
     save()
     if(on)autoPace()
@@ -108,7 +107,6 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save){
     setVisible(on||enabled(other))
   }
   reflect()
-  recording()
   show.onclick=()=>setVisible(saved.showLeader===false)
   for(const metric of categories)get('pace-'+metric).onclick=()=>toggle(metric)
   function adopt(b,ids){
@@ -116,16 +114,28 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save){
     b.missing={}
     if(b!==active)return
     leaders.prune(b)
+    leaders.practice(b.lines,enabled('time'),enabled('drift'))
     if(!b.loading)autoPace()
   }
   // Start only on board changes. The first valid tape can already be
   // racing while the other one is downloading or unavailable.
   async function autoPace(){
     const b=active
-    if(!b||b.loading||b.offline||owner!==game()||chip.hidden||panel.open||pending||
-        saved.showLeader===false||!navigator.onLine)return
-    const todo=categories.filter(k=>enabled(k)&&b.ghosts?.[k]&&!leaders.has(b,k)&&!b.missing?.[k])
-    if(!todo.length)return
+    if(!b||b.loading||owner!==game()||chip.hidden||panel.open||pending||saved.showLeader===false)return
+    const todo=categories.filter(k=>!b.offline&&navigator.onLine&&enabled(k)&&b.ghosts?.[k]&&!leaders.has(b,k)&&!b.missing?.[k])
+    if(!todo.length){
+      const time=enabled('time'),drift=enabled('drift')
+      const missing=time&&!leaders.time||drift&&!leaders.drift||
+        time&&drift&&leaders.time?.id===leaders.drift?.id
+      if(missing&&b.lines===undefined){
+        const guard=generation
+        b.lines=null
+        try{b.lines=await practiceLines(b.index,b.direction)}catch{/* A partial cache can still race real records. */}
+        if(guard!==generation||b!==active)return autoPace()
+      }
+      leaders.practice(b.lines,time,drift)
+      return
+    }
     const token=++generation
     pending=b
     await Promise.all(todo.map(async k=>{
@@ -144,8 +154,9 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save){
   }
   echo.onclick=()=>{
     if(same(active)||pending===active){setVisible(false);return}
-    if(!active?.ghosts?.time&&!active?.ghosts?.drift){open();return}
-    if(!active.ghosts[saved.leaderFocus])saved.leaderFocus='both'
+    if(!active)return
+    if(!active.ghosts?.[saved.leaderFocus])saved.leaderFocus='both'
+    if(!active.lines)delete active.lines
     active.missing={}
     setVisible(true)
   }
@@ -172,6 +183,58 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save){
     if(enabled(key)&&detail===active)panel.close()
   }
   const pace=g=>g===owner?leaders.pace(g,run):undefined
+  // Each half samples at its own elapsed time. Share the downloaded clips
+  // with P1, even if P2 enters the pass first or takes the opposite route.
+  function secondSeat(g,nick){
+    const live=g.localPass
+    if(!live)return
+    if(shareRuns())live.capture=new PassRecorder()
+    live.finish=(result,bytes)=>{
+      g.localResult=result
+      finish(result,bytes,g,nick)
+    }
+    const pack=new PassGhosts()
+    pack.clips=leaders.clips
+    let current,previousKey,previousSeq=-1,previousIds,preference,request=0
+    async function load(b,token){
+      pack.clear()
+      if(saved.showLeader===false)return
+      await Promise.all(categories.map(async k=>{
+        if(!enabled(k)||!b.ghosts?.[k])return
+        try{
+          const data=await pack.read(b,k)
+          if(request===token)pack[k]=data
+        }catch{/* An absent title can use the offline reference. */}
+      }))
+      if(request!==token)return
+      if(!pack.time||!pack.drift||pack.time.id===pack.drift.id){
+        try{
+          const lines=b.lines||await practiceLines(b.index,b.direction)
+          if(request===token)pack.practice(lines,enabled('time'),enabled('drift'))
+        }catch{/* Still show any available title. */}
+      }
+    }
+    return ()=>{
+      if(!live.active||live.index<0)return
+      const k=(live.index+1)*live.direction
+      if(k!==previousKey){
+        current=book(live.index,g,live.direction)
+        fetchBoard(current)
+        pack.clear()
+        request++
+        previousKey=k
+        previousSeq=-1
+      }
+      const pref=saved.showLeader===false?'off':saved.leaderFocus||'both'
+      if(!current.loading&&(previousSeq!==current.seq||previousIds!==current.ghosts||preference!==pref)){
+        previousSeq=current.seq
+        previousIds=current.ghosts
+        preference=pref
+        load(current,++request)
+      }
+      if(pref!=='off')return pack.pace(g,live)
+    }
+  }
   const nickname=()=>String(saved.nick||get('nick').value||'Driver').trim()||'Driver'
   function book(index,g,direction){
     const division=passDivision(g),forecast=passForecast(g)
@@ -255,10 +318,10 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save){
       }
     }
   }
-  function finish(r,tape){
+  function finish(r,tape,g=game(),name=nickname()){
     if(!r.valid)return
-    const g=game(),b=book(r.index,g,r.direction)
-    const entry=validFinish({...r,name:nickname()},b.division)
+    const b=book(r.index,g,r.direction)
+    const entry=validFinish({...r,name},b.division)
     if(!entry)return
     const next=recordFinish(b.local,entry,32)
     r.pb=next!==b.local
@@ -267,7 +330,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save){
       try{localStorage.setItem(b.common,JSON.stringify(next))}
       catch{b.storageFailed=true}
     }
-    if(saved.quickMode==='global')fetchBoard(b,entry,false,g.match,tape)
+    if(saved.quickMode==='global')fetchBoard(b,entry,false,game().match,tape)
     else fetchBoard(b,null,true)
     if(panel.open&&b===detail)draw()
   }
@@ -370,6 +433,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save){
     generation++
     pending=null
     active=null
+    leaders.clear()
     prior=null
     run=passEnabled(g)?new PassRun(finish,shareRuns()?new PassRecorder():null):null
     if(run)run.bind(g,g.city?g.player.ridge-1:passIndex)
@@ -406,8 +470,9 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save){
       autoPace()
     }else if(wasHidden)autoPace()
     const selected=!!same(active)
-    const dual=selected&&leaders.time&&leaders.drift&&leaders.time.id!==leaders.drift.id
-    const label=selected?dual?'Hide time and drift ghosts':'Hide world ghost':pending===active?'Cancel world ghosts':active.ghosts?.time||active.ghosts?.drift?'Show world ghosts':'World ghost availability'
+    const hasTime=leaders.time||leaders.timeRef,hasDrift=leaders.drift||leaders.driftRef
+    const dual=!!(hasTime&&hasDrift)
+    const label=selected?dual?'Hide time and drift ghosts':'Hide ghost':pending===active?'Cancel ghost download':'Show ghosts'
     if(echo.getAttribute('aria-label')!==label){
       echo.title=label
       echo.setAttribute('aria-label',label)
@@ -416,7 +481,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save){
     if(echo.hidden)echo.hidden=false
     const empty=!selected&&!active.ghosts?.time&&!active.ghosts?.drift
     if(empty!==echo.classList.contains('empty'))echo.classList.toggle('empty',empty)
-    text(status,pending===active?'…':dual?'×2':selected?'ON':'#1')
+    text(status,pending===active?'…':dual?'T · D':hasTime?'T':hasDrift?'D':'Off')
     if(chip.classList.contains('folded'))return
     const elapsed=result?result.time:run.elapsed
     const deci=Math.floor(elapsed/100)
@@ -455,5 +520,5 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save){
       worldTime=global
     }
   }
-  return {open,render,tick,hide,refresh,pace,recording,get leader(){return (leaders.time??leaders.drift)?.leader.name},get leaders(){return {time:leaders.time?.leader.name,drift:leaders.drift?.leader.name}},get run(){return run},get folded(){return chip.classList.contains('folded')},get visible(){return panel.open},close(){if(panel.open)panel.close()}}
+  return {open,render,tick,hide,refresh,pace,secondSeat,get leader(){return (leaders.time??leaders.drift)?.leader.name},get leaders(){return {time:leaders.time?.leader.name,drift:leaders.drift?.leader.name,refTime:!!leaders.timeRef,refDrift:!!leaders.driftRef}},get run(){return run},get folded(){return chip.classList.contains('folded')},get visible(){return panel.open},close(){if(panel.open)panel.close()}}
 }

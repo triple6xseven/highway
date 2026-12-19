@@ -82,7 +82,10 @@ function slot(u,camera,id){
   function draw(scene,live,p,pose,w,h,root,other,overlap){
     if(!live||Math.abs(live.gap)>142)return park()
     const holder=root||document.getElementById('hud')
-    if(tag.parentNode!==holder)holder.append(tag)
+    if(tag.parentNode!==holder){
+      tag.id=root?.previousElementSibling?.classList.contains('duoSide')?id+'P2':id
+      holder.append(tag)
+    }
     if(!car||variant!==live.variant){
       car?.userData.release()
       variant=live.variant
@@ -98,7 +101,10 @@ function slot(u,camera,id){
     if(tape!==live.tape||metric!==live.metric){
       tape=live.tape
       metric=tag.dataset.metric=live.metric
-      badge.textContent=metric==='both'?'TIME + DRIFT':metric.toUpperCase()
+      const code=metric==='both'?'T+D':metric==='time'?'T':'D'
+      badge.textContent=live.tape.reference?code+' · REF':code
+      tag.setAttribute('aria-label',(metric==='both'?'Time and drift':metric==='time'?'Time':'Drift')+
+        (live.tape.reference?' reference · ':' record · ')+tape.leader.name)
       nick.textContent=tape.leader.name
     }
     const distance=Math.abs(live.gap)
@@ -118,14 +124,14 @@ function slot(u,camera,id){
     }
     car.userData.shadow.visible=false
     if(overlap)car.visible=false
-    if(lateral<2.8||distance>92)return conceal()
+    if(lateral<2.25||distance>117)return conceal()
     point.copy(car.position)
     point.y+=1.85
     point.project(camera)
     if(point.z>1||point.z<0||Math.abs(point.x)>.95||point.y>.7||point.y<-.4)return conceal()
     let x=Math.round((1+point.x)*w*.5),y=Math.round((1-point.y)*h*.5)
     x=Math.max(94,Math.min(w-94,x))
-    if(other?.visible&&Math.abs(other.x-x)<192&&Math.abs(other.y-y)<25)y=other.y+(other.y<Math.max(h*.25,127)?25:-25)
+    if(other?.visible&&Math.abs(other.x-x)<158&&Math.abs(other.y-y)<25)y=other.y+(other.y<Math.max(h*.25,127)?25:-25)
     if(tag.hidden||api.x!==x||api.y!==y){
       api.x=x;api.y=y
       tag.style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,-100%)'

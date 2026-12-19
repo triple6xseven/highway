@@ -240,10 +240,10 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   window.addEventListener('resize',resize)
   const observer=window.ResizeObserver?new ResizeObserver(resize):null
   observer?.observe(canvas)
-  let rear=false,lastWarps=0
+  let rear=false,facingBehind=false,lastWarps=0
   function pose(model,car,s,steering,low=0,high=1){
     const d=car.s-s
-    const depth=rear?-d:d
+    const depth=facingBehind?-d:d
     const cover=Math.min(high,opacityAt(depth,visibility.traffic,.73))
     model.visible=depth>=-15 && cover>low+.001 && car.alive!==false
     if(!model.visible)return
@@ -438,6 +438,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     u.tail.value.set(p.x,p.yaw,p.brake)
     u.lift.value=air
     const behind=!!rear!==(!!look&&!fp&&!bonnet&&Math.abs(look.yaw)>Math.PI/2)
+    facingBehind=behind
     road.update(s,seed,drifting,arcade,behind,course)
     u.plaza.value=showMeet&&s<230?1:0
     if(showMeet&&s<(behind?251:40))plaza??=makeMeetPlaza(original,at)

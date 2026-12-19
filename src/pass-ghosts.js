@@ -1,9 +1,39 @@
+import {readTape} from './world-ghost.js'
 import {downloadLeader} from './leader-network.js'
 import {cityPose} from './leader-recorder.js'
 import {wrap} from './city/grid.js'
 import {tougeLength} from './touge-track.js'
 
 const pose=()=>({rack:{}})
+let pack
+// A missing historical replay cannot be reconstructed from a score.
+// Use a separate, clearly identified practice run. Never enter it into a
+// board, attach it to the winner's name or offer it as Watch #1.
+export async function practiceLines(index,direction){
+  pack??=fetch(new URL('paces.hwg',document.baseURI)).then(async response=>{
+    if(!response.ok)throw Error('Missing practice runs')
+    const data=await response.arrayBuffer()
+    if(data.byteLength<132||data.byteLength>560000)throw Error('Invalid practice pack')
+    return data
+  }).catch(error=>{pack=null;throw error})
+  return unpackLines(await pack,index,direction)
+}
+export function unpackLines(bytes,index,direction){
+  const v=new DataView(bytes)
+  const read=(key,n)=>{
+    const slot=(4*index+(direction===1?1:0)+n)*4
+    const a=v.getUint32(slot),b=v.getUint32(slot+4)
+    if(a<132||b>v.byteLength||b-a<64)return
+    const leader={name:'ReflexCore',handling:'sport',weather:'clear',car:'Kaido',
+      time:v.getUint32(a+8),drift:v.getUint32(a+12)}
+    const tape=readTape(bytes.slice(a,b),direction===1?'descent1':'ascent1',index,leader)
+    if(tape)return {...tape,id:'reference-'+slot,key,reference:true}
+  }
+  return {time:read('time',0),drift:read('drift',2)}
+}
+function distinct(a,b){
+  return !a||!b||a.duration!==b.duration||a.points!==b.points||a.variant!==b.variant
+}
 function sample(g,run,tape,out,metric){
   if(!tape||tape.index!==run.index||tape.direction!==run.direction||run.elapsed>tape.duration+800)return
   if(g.city)cityPose(tape,run.elapsed,out)
@@ -51,8 +81,19 @@ export class PassGhosts{
       throw error
     }
   }
-  clear(){this.time=this.drift=null}
+  clear(){this.time=this.drift=this.timeRef=this.driftRef=null}
+  // Keep the verified leaderboard clips independent of fallbacks so a
+  // later fetch or a per-category toggle can replace one line at a time.
+  practice(lines,time,drift){
+    this.timeRef=this.driftRef=null
+    if(!lines)return
+    if(time&&!this.time)this.timeRef=distinct(this.drift,lines.time)?lines.time:lines.drift
+    if(drift&&(!this.drift||this.time&&this.time.id===this.drift.id)){
+      this.driftRef=distinct(this.time??this.timeRef,lines.drift)?lines.drift:lines.time
+    }
+  }
   prune(b){
+    this.timeRef=this.driftRef=null
     if(!this.has(b,'time'))this.time=null
     if(!this.has(b,'drift'))this.drift=null
   }
@@ -61,10 +102,10 @@ export class PassGhosts{
     return !!(t&&b&&b.index===t.index&&b.direction===t.direction&&b.ghosts?.[key]===t.id)
   }
   pace(g,run){
-    if(!run?.active||run.waiting&&run.previous>0||g.lookBack)return
+    if(!run?.active||run.waiting&&run.previous>0)return
     const both=this.time&&this.time.id===this.drift?.id
-    const a=sample(g,run,this.time,this.fast,both?'both':'time')
-    const b=!both&&sample(g,run,this.drift,this.slide,'drift')
+    const a=sample(g,run,this.time??this.timeRef,this.fast,both?'both':'time')
+    const b=sample(g,run,both?this.driftRef:this.drift??this.driftRef,this.slide,'drift')
     if(!a)return b||undefined
     a.other=b||null
     return a

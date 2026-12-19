@@ -392,12 +392,6 @@ const standings=passBoards(saved,()=>race,parkCity,(m,i,d)=>room.recordChange(m,
 const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,startPass:enterPass,standings,watchLeader,
   park:parkCity
 })
-el('shareLeader').onclick=()=>{
-  saved.shareLeader=saved.shareLeader===false
-  standings.recording()
-  cityMap.recording()
-  save()
-}
 const hangar=installHangar({game:()=>race,notify,launch(id,where,active,exit){
   radio.unlock()
   function ready(){
@@ -2026,7 +2020,7 @@ function setTeam(next){
   if(driver.variant!==saved.variant)workshop.change(driver.variant-saved.variant)
   if(driver.nick!==saved.nick&&(saved.nick||driver.nick!=='Player 1'))room.rename(driver.nick)
   workshop.refresh()
-  pair.init({pause,notify,look:input.look,rear:on=>{if(!!race.lookBack!==on)setRear(on)},
+  pair.init({pause,notify,secondSeat:standings.secondSeat,look:input.look,rear:on=>{if(!!race.lookBack!==on)setRear(on)},
     map(){
       if(standings.visible)standings.close()
       else if(cityMap.visible)cityMap.close()

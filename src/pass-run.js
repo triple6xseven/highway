@@ -71,7 +71,7 @@ export class PassRun{
       let place
       for(const lane of [1.65,-1.65,4.35,-4.35,0]){
         const q=ridgePoint(gate,p.climb,first*lane)
-        if(g.match?.drivers?.some(peer=>{
+        if((g.localRiders??g.match?.drivers)?.some(peer=>{
           const car=peer.previous?.car
           return car?.ridge===p.ridge&&Math.abs(car.climb-p.climb)<6&&
             Math.hypot(wrap(car.x-q.x),wrap(car.z-q.z))<5.35
