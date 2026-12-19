@@ -1,3 +1,5 @@
+import {createJudge} from './physics/drift-score.js'
+import {resetContact} from './physics/vehicle.js'
 import {overlap,resolve} from './physics/body-contact.js'
 import {profiles} from './physics/profiles.js'
 import { predictLift } from './arcade-track.js'
@@ -67,6 +69,29 @@ export function resetRoadCar(g){
   if(p.dynamics)for(const key in p.dynamics)p.dynamics[key]=0
   g.resetChain?.()
   if(g.updateRamps){g.combo=g.comboTime=g.collectedInSet=0;g.multiplier=1}
+}
+
+// A fresh pass resets the local car and score, never the room's clock,
+// weather or other drivers. Recover keeps the longitudinal position.
+export function resetPassCar(g,restart,lane=0){
+  resetRoadCar(g)
+  const p=g.player
+  if(!restart){
+    g.recoveredWarp=g.warps
+    return
+  }
+  g.restartWarp=g.warps
+  Object.assign(p,{s:0,x:lane,v:0,boost:0,brake:0,handbrake:0,shift:0,rpm:900,empty:false,tank:1,
+    airY:0,airPitch:0,airV:0,airborne:false,flight:0,impactSpeed:0,hitTime:0,landAt:-12})
+  if(p.dynamics)resetContact(p.dynamics)
+  if(g.judge)Object.assign(g.judge,createJudge(p))
+  g.curvature=g.course.curvature(0)
+  g.score=g.bestChain=g.points=g.cooldown=g.impactPeak=g.switches=0
+  g.drifting=false
+  if(g.pass){
+    g.pass.started=!!(g.match||g.openLAN)
+    g.pass.ticks=0
+  }
 }
 
 // Only the host resolves contact. Both ends apply one velocity change per

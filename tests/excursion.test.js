@@ -4,11 +4,37 @@ import {CityMatch,introduction,cityAdmission,rendezvous} from '../src/city/sessi
 import {City} from '../src/city/drive.js'
 import {Exploration} from '../src/city/exploration.js'
 import {climbs,approach,crest,sameRoad,returnGate,entryGate} from '../src/city/climbs.js'
-import {ridgePoint,validLocation} from '../src/city/ridge-road.js'
+import {ridgePoint,validLocation,passGrid,drivingUp} from '../src/city/ridge-road.js'
 import {wrap,clamp,angle} from '../src/city/atlas.js'
 import {ReplayTape} from '../src/replay/tape.js'
 import {PassRun} from '../src/pass-run.js'
 import {sites} from '../src/city/street-plan.js'
+
+test('Map travel, repeated recovery and summit retries use the current road',()=>{
+  const game=new City(1)
+  game.travel('glass')
+  Object.assign(game.player,{x:361,z:122})
+  for(let i=0;i<3;i++){
+    const spot=game.recoveryPoint()
+    assert.ok(spot&&Math.hypot(spot.x-361,spot.z-122)<5)
+    game.travel(game.lastStop,0,spot)
+  }
+  for(const gate of climbs)for(const direction of [1,-1]){
+    const first=passGrid(game,gate,direction)
+    assert.ok(validLocation(first))
+    const blocked={match:{drivers:[{previous:{car:first}}]}}
+    const free=passGrid(blocked,gate,direction)
+    assert.ok(validLocation(free))
+    assert.ok(Math.hypot(first.x-free.x,first.z-free.z)>4)
+    game.travel(gate.id,0,first)
+    const run=new PassRun()
+    run.bind(game,gate.index)
+    assert.equal(drivingUp(game.player),direction===-1)
+    assert.ok(run.armed&&run.previous<0)
+    for(let i=0;i<300&&run.waiting;i++){game.step(1/120,{throttle:1});run.tick(game)}
+    assert.ok(run.valid)
+  }
+})
 
 test('Pass recovery keeps the clock and drift score on the same road in either direction',()=>{
   const gate=climbs[0]

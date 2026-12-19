@@ -4,7 +4,9 @@ export function driftGauge(gauge,saved){
   const needle=gauge.querySelector('em'),angle=gauge.firstElementChild
   let prior,last
   return (g,slide)=>{
-    const enabled=!!g.lesson||(!saved.hideCityDrift&&(slide||g.city||g.course))
+    // A pass always gets its angle meter. Leaving a slip road restores
+    // the driver's city preference without changing it in storage.
+    const enabled=g.lesson||g.course||g.player.ridge||(!saved.hideCityDrift&&(slide||g.city))
     const hidden=!enabled||!!(g.lookBack||g.player.prototype)
     if(gauge.hidden!==hidden)gauge.hidden=hidden
     if(hidden)return

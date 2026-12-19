@@ -366,7 +366,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     const grade=course?Math.atan(course.grade(s)):arcade?Math.atan((arcadeHeight(s+1)-arcadeHeight(s-1))*.5):0
     const drifting=!menu&&!arcade&&race.bestChain!=null
     const showMeet=arcade&&!race.trial
-    rear=race.cinematic?rearFacing(race):studio?Math.cos(studio.angle)<0:(arcade||match?.local)&&!!match&&lookBack
+    rear=race.cinematic?rearFacing(race):studio?Math.cos(studio.angle)<0:!menu&&!!lookBack
     const bonnet=!menu&&!studio&&!rear&&view==='bonnet'
     const close=view==='close'&&!rear
     const fp=!menu&&!studio&&!rear&&view==='cockpit'

@@ -1,5 +1,5 @@
 import {driftGauge} from './drift-gauge.js'
-import {resetRoadCar} from './ride-contact.js'
+import {resetRoadCar,resetPassCar} from './ride-contact.js'
 import {installKeyboard} from './keyboard.js'
 import {installSplitControls} from './split-input.js'
 import {driverFinish} from './plate.js'
@@ -26,7 +26,7 @@ import { installHangar } from './city/hangar.js'
 import { rideNames,bike,plane } from './city/test-rides.js'
 import { City } from './city/drive.js'
 import {ridgeOf,crest} from './city/climbs.js'
-import {drivingUp,roadLabel} from './city/ridge-road.js'
+import {drivingUp,roadLabel,passGrid} from './city/ridge-road.js'
 import { zones,eventById,oceanDepth,districtName } from './city/atlas.js'
 import { installCityMap } from './city/map.js'
 import './city/city.css'
@@ -387,8 +387,8 @@ function watchLeader(trace){
     queueMicrotask(()=>{if(phase==='pause'&&race===live&&!document.hidden)resume()})
   })
 }
-const standings=passBoards(saved,()=>race,parkCity,(m,i,d)=>room.recordChange(m,i,d),watchLeader)
-const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,standings,watchLeader,
+const standings=passBoards(saved,()=>race,parkCity,(m,i,d)=>room.recordChange(m,i,d),watchLeader,restartPass)
+const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,startPass:enterPass,standings,watchLeader,
   park:parkCity
 })
 const hangar=installHangar({game:()=>race,notify,launch(id,where,active,exit){
@@ -435,6 +435,7 @@ driftToggle.id='cityDriftToggle'
 function driftVisibility(){
   driftToggle.setAttribute('aria-pressed',String(!saved.hideCityDrift))
   driftToggle.textContent='Drift score'
+  driftToggle.title='City and Free Drift · The angle gauge stays visible on mountain passes'
 }
 driftToggle.onclick=()=>{saved.hideCityDrift=!saved.hideCityDrift;driftVisibility();save()}
 el('cityDisplays').append(driftToggle)
@@ -509,8 +510,15 @@ function scrub(dt){
   text(rewindTag,'◀◀   REWIND   −'+rewind.seconds.toFixed(1)+' s')
   return true
 }
-const keyActions={KeyC:3,KeyR:4,KeyF:5,KeyM:8,KeyX:12,KeyY:13,BracketLeft:1,BracketRight:15}
-window.addEventListener('keyup',e=>{if(keys.code(e.code)==='KeyQ')rewindKey=false})
+const keyActions={KeyC:3,KeyF:5,KeyM:8,KeyX:12,KeyY:13,BracketLeft:1,BracketRight:15}
+let mirrorKey=null
+window.addEventListener('keyup',e=>{
+  if(keys.code(e.code)==='KeyQ')rewindKey=false
+  if(e.code===mirrorKey){
+    mirrorKey=null
+    if(!rearTouch&&!padMirror)setRear(false)
+  }
+},true)
 const phoneFeel=installPhoneFeedback(saved,save)
 const pollGamepad=installGamepad({
   saved,save,layoutEditor:touchLayout,ride:()=>race,rev:rev.gamepad,
@@ -529,7 +537,7 @@ function driveAction(index){
   if(index===1)streams.step(-1)
   if(index===15)streams.step()
   if(index===3)camera()
-  if(index===4&&(race.match?.arcade||race.city))setRear(!race.lookBack)
+  if(index===4){padMirror=true;setRear(true)}
   if(index===5)toggleAssist()
   if(index===8&&race.city)cityMap.open()
   if(index===8&&race.course)standings.open()
@@ -680,7 +688,7 @@ function sync(){
   if(wide)text(el('driftSummary'),'Free Roam · Best '+number(recordStore(saved,race).arcadeBest)+' pts · Hits '+race.hits+' · Prisms '+race.prisms+' · Top chain '+race.bestCombo)
   if(slide&&!race.lesson&&!race.course)text(el('driftSummary'),'Switchback · '+number(race.score)+' pts · Best chain '+number(Math.max(race.bestChain,recordStore(saved,race).driftBest)))
   text(el('objective'),race.trial?'Ghost sprint · Reach 1 km. The clock starts when you move. Auto is disabled.':wide&&match?
-    'Brake to wait. Pause ghosts your car. Tap the mirror ('+keys.label('KeyR')+') to look back. Catch up ('+keys.label('KeyT')+') appears 160 m behind. Active cars always make contact.':wide?'Collect three gold prisms to refill nitro. Link jumps and close passes within 5s. Hits break your chain. Auto steers and drives. Brake to cancel.':slide?'Switchback · Turn in and tap the handbrake. Add gas to hold the slide. Countersteer to catch it. Wall hits break your chain.':
+    'Brake to wait. Pause ghosts your car. Hold '+keys.label('KeyR')+' or tap the mirror to look back. Catch up ('+keys.label('KeyT')+') appears 160 m behind. Active cars always make contact.':wide?'Collect three gold prisms to refill nitro. Link jumps and close passes within 5s. Hits break your chain. Auto steers and drives. Brake to cancel.':slide?'Switchback · Turn in and tap the handbrake. Add gas to hold the slide. Countersteer to catch it. Wall hits break your chain.':
     match?'Outdistance your friend. Watch the gap. Cars make contact while driving.':'Race three rivals or pick Free Roam for eight lanes, hills and unlimited hits. Tap the drivers to hide the standings.')
   text(el('best'),distance(recordStore(saved,{handling:saved.handling==='classic'?null:saved.handling}).best))
   const fixed=phase==='pause'
@@ -756,7 +764,7 @@ function sync(){
   el('cityStop').hidden=!race.city
   if(race.city){
     text(el('home'),match||race.openLAN?'Lobby':'Menu')
-    text(el('restart'),'Retry spot')
+    text(el('restart'),race.player.ridge?'Restart pass':'Retry spot')
     el('restart').hidden=!!match
     text(el('objective'),'Tap the district name for the map, local scores and your Challenges switch. Go now returns you to a starting point. Brake at rest to reverse.')
     text(el('thumbGuide').firstElementChild,'↑ Gas')
@@ -799,7 +807,8 @@ function screenChange(next){
   cityMap.close()
   cityMap.clear()
   setRear(false)
-  rearTouch=null
+  rearTouch=mirrorKey=null
+  padMirror=false
   el('warp').hidden=true
   phase=next
   if(next!=='room')lobbyProfile.close()
@@ -958,16 +967,57 @@ el('recoverCity').onclick=()=>{
   if(race.player.prototype)return selectRide(race.player.prototype)
   if(race.course||race.player.ridge){
     if(!race.city&&!allowedRecovery(race))return
-    if(!standings.run?.recover(race,resetOnRoad)){notify('Wait for a clear lane',1000);return}
+    if(!(race.match?.mountain?race.match.resetPass(false):standings.run?.recover(race,resetOnRoad))){notify('Wait for a clear lane',1000);return}
     input.clear()
     showAssist(false)
     notify('Back on track · Clock running',1000)
     return
   }
+  const spot=race.recoveryPoint()
+  if(!spot){notify('Wait for a clear lane',1000);return}
   race.daily?.fail(race.time,'Recovered')
-  goSpot(race.lastStop,race.recovery)
+  goSpot(race.lastStop,spot)
   race.player.invulnerable=2
   notify('Back on the road',1000)
+}
+function enterPass(gate,direction){
+  if(!race.city||!gate||race.arena?.active||race.match?.battle?.current||race.player.prototype)return false
+  const grid=passGrid(race,gate,direction)
+  if(!grid){notify('Start lanes busy · Try again',1500);return false}
+  race.daily?.fail(race.time,'Mountain road')
+  goSpot(gate.id,grid)
+  race.player.invulnerable=1.5
+  race.returnAt=race.time
+  standings.tick(race)
+  notify(gate.name+(direction===1?' · Downhill':' · Uphill'),1100)
+  return true
+}
+function restartPass(){
+  if(!passEnabled(race)||countdown||rewind.active||replay.active||!(playing()||phase==='pause'))return
+  const run=standings.run
+  if(race.city){
+    const gate=ridgeOf(race.player)
+    if(!gate)return
+    if(phase==='pause')resume()
+    return enterPass(gate,run?.index===gate.index?run.direction:drivingUp(race.player)?-1:1)
+  }
+  if(!race.course)return
+  if(phase==='pause')resume()
+  parkCity()
+  if(race.match?.mountain){
+    if(!race.match.resetPass(true))return
+  }else{
+    resetPassCar(race,true,race.openLAN||race.match?(race.openLAN??race.match).host?-1.9:1.9:0)
+    standings.tick(race)
+    clock.reset()
+    if(race.match){
+      race.match.lastSend=-Infinity
+      race.match.localSafeUntil=performance.now()+1500
+    }
+  }
+  lap=lastLink=flow=0
+  lastHits=race.hits
+  notify('Back at the start',1000)
 }
 function selectRide(id){
   if(!race.city||!race.testRide(id)){
@@ -989,6 +1039,7 @@ function goSpot(id,destination=null){
   if(!race.city)return
   if(race.arena?.active){notify("Retire from Last Light to travel");return}
   if(!race.travel(id,race.match?.seat??0,destination))race.travel(id,race.match?.seat??0)
+  if(race.match){race.match.localSafeUntil=performance.now()+1500;race.match.lastSend=-Infinity}
   clock.reset()
   lastLanding=race.player.landings
   lastHits=race.hits
@@ -1291,13 +1342,13 @@ function camera(selection){
   save()
   sync()
 }
-let rearTouch=null
+let rearTouch=null,padMirror=false
 function setRear(on){
-  const active=!!(playing()&&(race.match?.arcade||race.city)&&on)
+  const active=!!(playing()&&on)
   const changed=!!race.lookBack!==active
   if(changed)input.changeView()
-  if(race.city)race.lookBack=active
   if(race.match?.arcade)race.updateRear(active)
+  else race.lookBack=active
   el('rear').setAttribute('aria-pressed',String(active))
   el('rearLabel').hidden=!active
   cameraControls()
@@ -1307,12 +1358,12 @@ const rearButton=el('rear')
 rearButton.onpointerdown=e=>{
   if(e.button!==0||rearTouch||!playing())return
   rearButton.setPointerCapture(e.pointerId)
-  rearTouch={id:e.pointerId,at:performance.now(),was:race.lookBack}
+  rearTouch={id:e.pointerId,at:performance.now(),was:race.lookBack,tap:e.pointerType==='touch'||e.pointerType==='pen'}
   setRear(true)
 }
 rearButton.onpointerup=e=>{
   if(rearTouch?.id!==e.pointerId)return
-  setRear(!rearTouch.was&&performance.now()-rearTouch.at<325)
+  setRear(mirrorKey||padMirror||rearTouch.tap&&!rearTouch.was&&performance.now()-rearTouch.at<325)
   rearTouch=null
 }
 rearButton.onlostpointercapture=rearButton.onpointercancel=e=>{
@@ -1368,6 +1419,7 @@ click('arcade',()=>quickDrive(-2))
 gasLock(el('autoDrive'),()=>assisted,toggleAssist)
 click('continueRun',continueRun)
 click('restart',()=>{
+  if(passEnabled(race)&&(race.player.ridge||race.course))return restartPass()
   if(race.city&&race.player.prototype)return selectRide(race.player.prototype)
   if(race.city)return goSpot(race.lastStop)
   if(race.quickStart)return begin({slide:true,route:{event:'practice',direction:race.course.direction,quick:true,pass:passIndex}})
@@ -1518,6 +1570,7 @@ window.addEventListener('keydown',e=>{
   if(phase==='garage'&&(e.code==='ArrowRight'||e.code==='ArrowLeft'))workshop.change(e.code==='ArrowRight'?1:-1)
   if(playing()&&!lobbyProfile.visible&&!replay.active&&code){
     e.preventDefault()
+    if(code==='KeyR'){mirrorKey=e.code;setRear(true)}
     if(code==='KeyH')el('driveHorn').click()
     if(code==='KeyT')race.city?openCrew():catchUp()
     if(code==='KeyQ')rewindKey=rewindTap=true
@@ -1869,6 +1922,10 @@ function animate(now){
     return
   }
   pollGamepad(now)
+  if(padMirror&&!drivingPad()?.buttons[4]?.pressed){
+    padMirror=false
+    if(!mirrorKey&&!rearTouch)setRear(false)
+  }
   if(radio.audition){
     if(now>=listenUntil||el('soundPage').hidden||!radio.music)radio.listen(false)
     else radio.sequence(radio.ctx.currentTime)

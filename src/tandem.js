@@ -1,10 +1,10 @@
-import {contact,applyContact} from './ride-contact.js'
+import {contact,applyContact,resetPassCar} from './ride-contact.js'
 import { Drift } from './drift.js'
 import { setupPass } from './touge-run.js'
 import { tougeVersion } from './touge-track.js'
 import { ruleset,stepSeconds as dt } from './physics/version.js'
 
-export const descentVersion='d4-'+tougeVersion+'-'+ruleset
+export const descentVersion='d5-'+tougeVersion+'-'+ruleset
 export const tandemProtocol='t3-'+tougeVersion+'-'+ruleset
 export const tandemBuffer=360
 const batch=60
@@ -28,9 +28,19 @@ export function unpackDrive(bits,out) {
   return out
 }
 // A reserved 31st-bit command brakes and disables formation credit on
-// precisely the same tick for both seats. No other extended input is valid.
+// precisely the same tick for both seats. Two further neutral ticks are
+// reserved for lane recovery and restart in non-competitive pass practice.
 const awayBrake=0x4000007f|(127<<15)
 const valid=bits=>bits===awayBrake||Number.isInteger(bits)&&bits>=0&&bits<0x40000000&&(bits&255)!==255
+
+const returnToLane=0x4000007f,returnToStart=0x4000017f
+function passStep(g,input,cmd,lane){
+  if(input===returnToLane||input===returnToStart){
+    resetPassCar(g,input===returnToStart,lane?-1.8:1.8)
+    input=127
+  }
+  g.step(dt,unpackDrive(input,cmd))
+}
 
 export function carSample(race,out) {
   const p=race.player
@@ -195,6 +205,11 @@ export class MountainMatch {
     return !this.practice && (race.player.s>=race.course.length || tick>=runLimit)
   }
 
+  resetPass(restart){
+    if(!this.versus||!this.practice||this.localAway||this.finished||this.paused)return false
+    this.resetInput=restart?returnToStart:returnToLane
+    return true
+  }
   advance(race,command) {
     if(this.paused || this.mine.done || this.finished || this.atLine)return
     const n=this.local
@@ -202,8 +217,9 @@ export class MountainMatch {
     this.waiting=n-this.sent>=tandemBuffer-1 || (!this.theirs.done && n-this.consumed>=tandemBuffer-1)
     if(this.waiting)return
     const slot=n%tandemBuffer
-    this.inputs[slot]=this.localAway?awayBrake:packDrive(command)
-    race.step(dt,unpackDrive(this.inputs[slot],this.cmd))
+    this.inputs[slot]=this.localAway?awayBrake:this.resetInput||packDrive(command)
+    this.resetInput=0
+    passStep(race,this.inputs[slot],this.cmd,this.lead)
     this.local++
     this.mine.value=race.score
     this.mine.time=Math.round(race.time*1000)
@@ -215,7 +231,8 @@ export class MountainMatch {
     if(this.finished || m?.type!=='tandem' || m.id!==this.id || m.version!==this.version ||
       m.from!==this.received || !Number.isInteger(m.ack) || m.ack<this.confirmed || m.ack>this.sent ||
       !Array.isArray(m.inputs) || (!m.inputs.length && m.ack===this.confirmed) ||
-      m.inputs.length>batch || !m.inputs.every(valid) ||
+      m.inputs.length>batch || !m.inputs.every(bits=>valid(bits)||this.versus&&this.practice&&
+        (bits===returnToLane||bits===returnToStart)) ||
       this.received-this.consumed+m.inputs.length>tandemBuffer)return false
     this.confirmed=m.ack
     for(const input of m.inputs)this.pending[this.received++%tandemBuffer]=input
@@ -240,15 +257,16 @@ export class MountainMatch {
     if(this.paused || this.finished)return
     this.flush(now)
     let corrected=false
+    const warps=this.peer.warps
     const until=Math.min(this.received,this.consumed+batch,this.mine.done?Infinity:this.local)
     while(this.consumed<until){
       const i=this.consumed++%tandemBuffer
       if(this.theirs.done)continue
-      this.peer.step(dt,unpackDrive(this.pending[i],this.peerCmd))
+      passStep(this.peer,this.pending[i],this.peerCmd,!this.lead)
       if(this.consumed<=this.local){
         const self=this.verified,other=this.peer
-        self.step(dt,unpackDrive(this.inputs[i],this.verifiedCmd))
-        if(this.consumed>=this.nextBump&&this.inputs[i]!==awayBrake&&this.pending[i]!==awayBrake){
+        passStep(self,this.inputs[i],this.verifiedCmd,this.lead)
+        if(this.consumed>=this.nextBump&&this.inputs[i]<0x40000000&&this.pending[i]<0x40000000){
           const a=this.host?self:other,b=this.host?other:self
           const hit=contact(a.player,b.player)
           if(hit){
@@ -274,13 +292,13 @@ export class MountainMatch {
     }
     if(corrected){
       reconcile(race,this.verified)
-      for(let j=this.consumed;j<this.local;j++)race.step(dt,unpackDrive(this.inputs[j%tandemBuffer],this.cmd))
+      for(let j=this.consumed;j<this.local;j++)passStep(race,this.inputs[j%tandemBuffer],this.cmd,this.lead)
       this.mine.value=race.score
       this.atLine=this.ended(race,this.local)
     }
     if(this.atLine&&(this.consumed>=this.local||this.theirs.done))this.mine.done=true
     const ahead=this.theirs.done?0:Math.min(.10,Math.max(0,(this.local-this.consumed)*dt))
-    const weight=1-Math.exp(-elapsed*29)
+    const weight=warps!==this.peer.warps?1:1-Math.exp(-elapsed*29)
     const actual=this.peer.player
     this.remote.strut+=(actual.dynamics.deflection-this.remote.strut)*weight
     for(const k of displayFields){

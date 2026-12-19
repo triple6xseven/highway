@@ -43,6 +43,24 @@ function sequence(car,tick) {
   return t<0?{throttle:1}:t<50?{steer:.6,handbrake:1}:
     t<100?{steer:-.33,throttle:.4}:t<150?{steer:-.6,handbrake:1}:t<220?{steer:.33,throttle:.4}:empty
 }
+test('Open mountain resets reach both simulations and never move the other driver',()=>{
+  const {cars,matches,frame}=duo({...basic,length:-4},30)
+  const gas=()=>({throttle:.85})
+  for(let i=0;i<90;i++)frame(gas)
+  const s=cars[0].player.s
+  assert.ok(s>3)
+  assert.ok(matches[0].resetPass(false))
+  for(let i=0;i<8;i++)frame(gas)
+  assert.equal(matches[1].peer.warps,1)
+  assert.ok(Math.abs(matches[1].peer.player.s-s)<.2)
+  assert.ok(matches[0].resetPass(true))
+  for(let i=0;i<9;i++)frame(gas)
+  assert.equal(matches[1].peer.warps,2)
+  assert.ok(cars[0].player.s<1&&matches[1].peer.player.s<1&&cars[1].player.s>s)
+  assert.equal(duo({...basic,length:-4,challenge:true}).matches[0].resetPass(true),false)
+  assert.equal(duo().matches[0].resetPass(true),false)
+})
+
 test('Packed tandem controls are bounded and reconstruct the exact packet at full range',()=>{
   let state=276
   const rand=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296)

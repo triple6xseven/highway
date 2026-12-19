@@ -291,7 +291,7 @@ Open **Settings → Controls → Keyboard** to change a driving key. Press the r
 | Switch Chase / Cockpit | Tap the camera | C |
 | Look around while driving | Drag the upper view, release to recenter | Drag with mouse |
 | Open or close the city map | Tap the district name or close button | M |
-| Look back in online Free Roam | Tap the mirror to toggle, or hold and release | R to toggle |
+| Look back | Tap the mirror to toggle or hold and release in online Free Roam and the city | Hold R |
 | Recover on a free ride or pass | Tap Recover | X |
 | Honk / offer a duel | Tap the horn | H |
 | Rewind during free rides | Hold rewind | Hold Q |
@@ -412,7 +412,7 @@ Pair a controller in system settings, then press a button in Highway. The game s
 | Recover / rewind | Circle / hold Triangle |
 | Previous / next station | D-pad Left / Right |
 | Horn / quick chat | D-pad Up / Down |
-| Rear view / focus HUD | L3 / R3 |
+| Rear view / focus HUD | Hold L3 / R3 |
 | Gas lock / pause | Share / Options |
 
 Garage uses L1/L2 for the previous car, R1/R2 for the next and Square for engine revs. In **Settings → Controls → Gamepad**, use **Controller feel** for the steering dead zone, motor strength and a test pulse. The right stick toggle and its dead zone are in **Settings → Camera**. Browser and controller support determines whether two motors, one motor or no rumble are available. Motor effects use throttle load, shifts, drifting, kerbs, impacts and landings. **Gamepad bindings** lets you remap driving actions or restore these defaults.
@@ -429,7 +429,7 @@ In the city, select **Helios Plaza → Rush Hour** to join the east boulevard. C
 
 If a controller starts the game before the browser allows audio, tap **Tap to enable sound** once to resume the engine and radio. The current drive stays open.
 
-**Map → Passes** offers a clue for each hidden entrance. Drive into the approach to uncover its name and waypoint. You can then use **Guide to…** on later visits. The **Lobby** profile shows your Reflex R collection, places visited and passes discovered. All eight roads are two-way in Solo, LAN and Global. You can turn around before reaching the summit. With city challenges on, finish a round trip from the street to the top and back to mark that pass complete. **Drivers → Join** places you near a friend on the same road. See [city routes](docs/CITY.md#routes-from-the-city).
+**Map → Passes** offers a clue for each hidden entrance. Drive into the approach to uncover its name and waypoint. Use **Guide** for directions or **Summit ↓** to arrive behind the downhill start line. **Retry** next to the pass clock starts over in the same direction. **Recover** straightens the car in place and keeps the timer and score running. The slip gauge stays on during mountain runs and follows your **Drift score** setting again back in town. The **Lobby** profile shows your Reflex R collection, places visited and passes discovered. All eight roads are two-way in Solo, LAN and Global. You can turn around before reaching the summit. With city challenges on, finish a round trip from the street to the top and back to mark that pass complete. **Drivers → Join** places you near a friend on the same road. See [city routes](docs/CITY.md#routes-from-the-city).
 
 Glassline now has the Pearl Gates and an animated sky shuttle. Around Helios Plaza, look for the inlaid fountains and lanterns. The garage also has two original bodies. **Aurelia** is a bronze-trimmed V8 grand tourer. **Ione** is a turbine-assisted AWD concept with a split tail. Both have their own measured setup and engine sound.
 

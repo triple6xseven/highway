@@ -95,7 +95,16 @@
   #hud #descentChip>strong{font-size:17px}
 }
 
-#passActions{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+#passActions{display:grid;grid-template-columns:repeat(2,40px);gap:6px;align-items:flex-start}
+#hud #restartClimb{
+  grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:4px;
+  min-height:40px;padding:0 6px;pointer-events:auto;touch-action:manipulation;
+  color:#ffe4ae;background:linear-gradient(112deg,#30203ae8,#1b1234ec);
+  border:1px solid #ffc88480;border-radius:4px 11px;font-size:13px;font-weight:700
+}
+#hud #passMeter #restartClimb svg{width:17px;height:17px}
+#hud #restartClimb:active{color:#1f1437;background:#ffd99c}
+#hud #passMeter:not([hidden]) #passRanks{height:46px}
 #hud #passGhost{
   pointer-events:auto;display:flex;flex-direction:column;justify-content:center;align-items:center;
   height:46px;width:40px;padding:2px 0;gap:1px;color:#90fcff;touch-action:manipulation;
@@ -105,7 +114,9 @@
 #hud #passGhost.empty{color:#c2b9db;border-color:#938bb269;background:#18122fc9}
 #hud #passGhost[aria-pressed=true]{color:#15082d;background:linear-gradient(115deg,#81ffda,#86dbff);box-shadow:0 0 12px #60ede753}
 #hud #passGhost small{font-weight:700;font-size:10px;line-height:1}
-#hud #descentChip.folded+#passActions{flex-direction:row}
+#hud #descentChip.folded+#passActions{display:flex;gap:4px}
+#hud #descentChip.folded+#passActions #restartClimb{width:40px}
+#hud #descentChip.folded+#passActions #restartClimb span{display:none}
 #ghostPlate{
   position:absolute;z-index:1;pointer-events:none;top:0;left:0;padding:4px 9px;
   color:#b5fff8;border:1px solid #6afff390;border-radius:9px 3px;background:#082339da;
@@ -127,7 +138,10 @@
 }
 @media (orientation:portrait) and (max-width:540px){
   #hud.passDash.passRoad:not(.city) #passMeter{flex-direction:column;gap:6px}
-  #hud.passDash.passRoad:not(.city) #passActions{flex-direction:row}
+  #hud.passDash.passRoad:not(.city) #passActions{display:flex;gap:5px}
+  #hud.passDash.passRoad:not(.city) #restartClimb{width:40px}
+  #hud.passDash.passRoad:not(.city) #restartClimb span{display:none}
+  #hud.passDash.passRoad:not(.city) #passMeter #passRanks{height:40px}
   #hud.passDash.passRoad:not(.city) #passGhost{height:40px}
   #hud.passDash.passRoad:not(.city) #flow{top:calc(var(--t) + 99px);font-size:16px}
   #hud.passDash.passRoad:not(.city) #angleMeter{top:calc(var(--t) + 121px);font-size:13px}
@@ -142,7 +156,7 @@
 @media (max-height:349px) and (orientation:landscape){
   #hud.passDash #passMeter{top:calc(var(--t) + 48px)}
   #hud.passDash #passActions{gap:4px}
-  #hud.passDash #passGhost{height:40px}
+  #hud.passDash #passGhost,#hud.passDash #passMeter #passRanks{height:40px}
   #hud.passDash:not(.leftHanded) :is(#driveHorn,#driveRewind):not(.placed){
     top:calc(var(--t) + 139px);height:39px;padding-block:4px
   }

@@ -104,8 +104,17 @@ export class PassRun{
     const p=g.player
     const index=this.city?p.ridge-1:this.index
     if(index!==this.index||this.warp!==(g.warps||0)){
-      this.bind(g,index)
-      if(!this.city)this.armed=false
+      // Paired mountain practice replicates an exact reset tick to both
+      // simulations. A recovery cannot move the car along the course.
+      if(!this.city&&g.recoveredWarp===g.warps&&Math.abs(this.distance(p)-this.previous)<.025){
+        this.warp=g.warps
+        this.slip=p.slip
+        this.hits=g.hits
+        this.resetSlide()
+      }else{
+        this.bind(g,index)
+        if(!this.city&&g.restartWarp!==g.warps)this.armed=false
+      }
     }
     if(index<0)return
     let s=this.distance(p)

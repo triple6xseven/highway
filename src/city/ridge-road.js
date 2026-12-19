@@ -191,21 +191,31 @@ export function portalExit(game,g,prior,next){
   const toStart=p.climb<approach
   const {d,side,radius}=toStart?entryGate:returnGate
   if(p.airborne||p.reverse||p.climb<d||!(prior.d<d)||Math.abs(a+(b-a)*(d-prior.d)/(p.climb-prior.d)-side)>radius)return
+  return clearLane(game,g,toStart?[crest+9,crest+19,crest+29]:[43,32,21,51],1,
+    Math.max(9,Math.min(p.v,toStart?14:24)))
+}
+
+// Map jumps and restarts share the portal's lane reservation. Keep a
+// stationary car behind the timing line, facing its selected direction.
+export function passGrid(game,g,direction=1){
+  return clearLane(game,g,direction===1?[crest+9,crest+19,crest+29]:
+    [approach-9,approach-19,approach-29],direction,0)
+}
+function clearLane(game,g,positions,direction,speed){
   const drivers=game.match?.drivers
-  const positions=toStart?[crest+9,crest+19,crest+29]:[43,32,21,51]
   const lane=game.match?.seat%2?2.45:-2.45
   for(const s of positions)for(const offset of [lane,-lane]){
     const q=ridgePoint(g,s,offset)
     let free=true
     if(drivers)for(const peer of drivers){
       const car=peer.previous?.car
-      if(!car||car.ridge!==p.ridge||Math.abs(wrap(q.x-car.x))>3.7)continue
+      if(!car||car.ridge!==q.ridge||Math.abs(wrap(q.x-car.x))>3.7)continue
       const gap=wrap(q.z-car.z)*g.dir
-      const future=gap-((car.mz??0)*g.dir+Math.max(9,Math.min(p.v,toStart?14:24)))*.32
+      const future=gap-((car.mz??0)*g.dir+direction*speed)*.32
       if(Math.abs(gap)<7||Math.abs(future)<6||gap*future<0){free=false;break}
     }
     if(free){
-      q.azimuth=angle(q.azimuth+Math.PI)
+      if(direction===1)q.azimuth=angle(q.azimuth+Math.PI)
       return q
     }
   }

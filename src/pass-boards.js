@@ -17,7 +17,7 @@ const best=(table,key)=>table?.[key]?.[0]?.[key]
 
 // Retain only the boards recently on screen. Local and Global are independent.
 // One load on approach, one combined finish request, no per-frame traffic.
-export function passBoards(saved,game,park,announce,watchLeader){
+export function passBoards(saved,game,park,announce,watchLeader,restart){
   const meter=document.createElement('div')
   meter.id='passMeter'
   const chip=document.createElement('button'),ranks=document.createElement('button')
@@ -34,7 +34,14 @@ export function passBoards(saved,game,park,announce,watchLeader){
   echo.hidden=true
   echo.setAttribute('aria-label','Race world leader')
   echo.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M4 20V10a8 8 0 0 1 16 0v10l-4-3-4 3-4-3z"/><path d="M9 10v2m6-2v2"/></svg><small>#1</small>'
-  actions.append(ranks,echo)
+  const retry=document.createElement('button')
+  retry.id='restartClimb'
+  retry.setAttribute('aria-label','Restart pass')
+  retry.title='Restart from the timing line'
+  retry.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13a8 8 0 1 0 2-6l-2 2m0-6v6h6"/></svg><span>Retry</span>'
+  retry.onclick=restart
+  actions.append(ranks,echo,retry)
+  retry.hidden=true
   meter.append(chip,actions)
   root.append(meter)
   const [clock,points,bests,progress]=chip.children
@@ -318,7 +325,7 @@ export function passBoards(saved,game,park,announce,watchLeader){
   }
   function hide(){
     if(!chip.hidden){
-      chip.hidden=ranks.hidden=echo.hidden=true
+      chip.hidden=ranks.hidden=echo.hidden=retry.hidden=true
       root.classList.remove('passDash')
     }
   }
@@ -328,7 +335,7 @@ export function passBoards(saved,game,park,announce,watchLeader){
     const result=run.displayUntil>g.time?run.result:null
     if(!run.active&&!result)return hide()
     if(chip.hidden){
-      chip.hidden=ranks.hidden=false
+      chip.hidden=ranks.hidden=retry.hidden=false
       root.classList.add('passDash')
       lastDeci=-1
     }

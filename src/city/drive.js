@@ -14,7 +14,7 @@ import {stepWeather} from '../conditions.js'
 import {chooseDrive} from '../physics/session.js'
 import {stepVehicle} from '../physics/vehicle.js'
 import {gravity,touchdown,liftOff,airborneRotation} from '../physics/suspension.js'
-import {clamp,wrap,angle,elevation,ramps,rampGrade,rampLevel,mapDistrict,street,eventById} from './atlas.js'
+import {block,district,hairpin,clamp,wrap,angle,elevation,ramps,rampGrade,rampLevel,mapDistrict,street,eventById} from './atlas.js'
 import {walls} from './walls.js'
 import {insideSolid,solidsAt} from './blocks.js'
 
@@ -279,6 +279,30 @@ export class City {
     }
     return true
   }
+  recoveryPoint(){
+    const p=this.player,last=this.recovery
+    const safe=(x,z)=>{
+      const h=floorAt(x,z,elevation(x,z),{})
+      if(h.ramp||h.structure||street(x,z)>8||insideSolid(x,h.y+.7,z,2.5))return false
+      return !this.match?.drivers?.some(peer=>{
+        const other=peer.previous?.car
+        return other&&!other.ridge&&Math.hypot(wrap(x-other.x),wrap(z-other.z))<6
+      })
+    }
+    // A previous map destination is not a fallback for Recover. Retain the
+    // nearby clear lane even when tapping again before the car starts moving.
+    if(last&&!last.ridge&&Math.hypot(wrap(p.x-last.x),wrap(p.z-last.z))<88&&safe(last.x,last.z))return last
+    const horizontal=Math.round(p.z/block)*block,vertical=Math.round(p.x/block)*block
+    let best,cost=Infinity
+    for(const delta of [0,-9,9,-21,21,-36,36,-55,55])for(const axis of [0,1]){
+      const z=wrap(axis?horizontal:p.z+delta)
+      const x=wrap(axis?p.x+delta:vertical===-district?vertical+hairpin(z):vertical)
+      const dir=axis?(Math.sin(p.azimuth)<0?-Math.PI/2:Math.PI/2):(Math.cos(p.azimuth)<0?Math.PI:0)
+      const d=Math.hypot(wrap(x-p.x),wrap(z-p.z))+3*(1-Math.cos(p.azimuth-dir))
+      if(d<cost&&safe(x,z)){cost=d;best={x,z,azimuth:dir}}
+    }
+    return best
+  }
   travel(id,seat=0,destination=null){
     const goal=eventById[id]??eventById.orbital
     const p=this.player
@@ -311,6 +335,8 @@ export class City {
     for(const key in p.dynamics)p.dynamics[key]=0
     this.bump=-1
     this.lastStop=ridgeOf(p)?.id??id
+    if(destination&&!p.ridge&&!ground.structure&&!ground.ramp&&street(x,z)<8)
+      this.recovery={x,z,azimuth:a,s:p.s}
     this.trafficFlow.combo=this.trafficFlow.until=0
     this.line.reset(p)
     this.events?.reset(this)

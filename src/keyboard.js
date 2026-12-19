@@ -8,7 +8,7 @@ export const driveKeys=[
     ['Gas lock','KeyF'],['Rewind','KeyQ'],['Recover','KeyX']
   ]],
   ['Camera',[
-    ['Change view','KeyC'],['Rear view','KeyR'],['Recenter','KeyB'],
+    ['Change view','KeyC'],['Rear view · hold','KeyR'],['Recenter','KeyB'],
     ['Look left','KeyJ'],['Look right','KeyL'],['Look up','KeyI'],['Look down','KeyK']
   ]],
   ['World & radio',[

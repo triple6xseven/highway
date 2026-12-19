@@ -97,7 +97,8 @@ export class SplitGame{
     const g=this.games[i]
     if(this.finished[i])return
     if(g.city&&!g.player.ridge){
-      if(!g.travel(g.lastStop,i,g.recovery))g.travel(g.lastStop,i)
+      const spot=g.recoveryPoint()
+      if(!spot||!g.travel(g.lastStop,i,spot))return
     }else if(g.localPass){
       if(!g.localPass.recover(g,resetRoadCar))return
     }else resetRoadCar(g)
