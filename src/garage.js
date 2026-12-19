@@ -44,7 +44,7 @@ export const streetBench=[
   {name:'Nightclaw',secondsTo100:5.14,peakKmh:310,stopMetres:37.4},
   {name:'Emberjack',secondsTo100:4.56,peakKmh:228,stopMetres:39}
 ]
-import {paints,validCoat,paintOf} from './paint.js'
+import {paints,validCoat,paintOf,swatch} from './paint.js'
 import {paintPicker} from './paint-picker.js'
 export {paints}
 export const rims=[['Silver',0xffffff],['Graphite',0x414358],['Gold',0xffbe5c],['Ice',0x70fffb]]
@@ -205,8 +205,9 @@ function installPanels(saved,commit,preview){
   }
   function open(index){
     page=index
-    preview.body=index===1
-    preview.turn=preview.body?.69:0
+    const wasRotating=preview.body
+    preview.body=index===1||index===3
+    if(!preview.body||!wasRotating)preview.turn=preview.body?.69:0
     pages.forEach((button,i)=>{
       button.setAttribute('aria-pressed',String(i===page))
       get(button.getAttribute('aria-controls')).hidden=i!==page
@@ -303,12 +304,30 @@ export function garage(saved,update,preview=update){
   }
   const catalog=document.createElement('dialog')
   catalog.id='catalog'
-  catalog.innerHTML='<header>Collection <button>Close</button></header><section></section>'
+  catalog.setAttribute('aria-labelledby','catalogTitle')
+  catalog.innerHTML=`<header>
+    <div><small>Garage · ${models.length} cars</small><h2 id="catalogTitle">Collection</h2></div>
+    <button class="round" type="button" aria-label="Close collection"><svg><use href="#i-close"/></svg></button>
+  </header><section></section>`
+  // Let the dialog consume Esc before the garage handles its own Back.
+  catalog.onkeydown=e=>{
+    e.stopPropagation()
+    if(e.altKey||e.ctrlKey||e.metaKey)return
+    if(e.code==='Escape'){e.preventDefault();catalog.close();return}
+    const at=choices.indexOf(document.activeElement)
+    if(at<0)return
+    const columns=getComputedStyle(catalog.querySelector('section')).gridTemplateColumns.split(' ').length
+    const d={ArrowLeft:-1,ArrowRight:1,ArrowDown:columns,ArrowUp:-columns,Home:-at,End:choices.length-1-at}[e.code]
+    if(d===undefined)return
+    e.preventDefault()
+    choices[Math.max(0,Math.min(choices.length-1,at+d))].focus()
+  }
   document.body.append(catalog)
   catalog.querySelector('button').onclick=()=>catalog.close()
   const choices=models.map(([name],i)=>{
     const button=document.createElement('button')
-    button.textContent=name
+    button.setAttribute('aria-label',name)
+    button.innerHTML=`<small>${String(i+1).padStart(2,'0')} · ${profiles[i].drive}</small><b>${name}</b>`
     button.onclick=()=>{saved.variant=i;refresh();catalog.close()}
     catalog.querySelector('section').append(button)
     return button
@@ -320,10 +339,11 @@ export function garage(saved,update,preview=update){
   title.replaceWith(browse)
   browse.append(...title.childNodes)
   browse.onclick=()=>{
+    choices.forEach((b,i)=>b.style.setProperty('--coat',swatch(paintOf(saved.tunes[i]))))
     catalog.showModal()
     choices[saved.variant].focus()
   }
-  const showroom={body:false,turn:0,angle:0,tilt:0}
+  const showroom={body:false,turn:0,angle:0,tilt:0,dragging:false,lift:0}
   showroom.open=vinylLab(saved,showroom,(n,t,ink)=>preview(n,paintOf(t),t.stripe,rims[t.rim][1],saved.plate,t.kit,ink),refresh)
   const redraw=installPanels(saved,refresh,showroom)
   const tabs=[...get('specs').children]
@@ -392,8 +412,21 @@ export function garage(saved,update,preview=update){
   }
   let drag
   const room=get('garage')
+  window.addEventListener('wheel',e=>{
+    if(!showroom.body||room.hidden||e.ctrlKey||e.metaKey||showroom.dragging)return
+    if(e.target!==room&&e.target.id!=='vinylLab')return
+    const wheel=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY
+    if(!wheel)return
+    e.preventDefault()
+    const delta=wheel*(e.deltaMode===0?.004:e.deltaMode===1?.12:.65)
+    showroom.turn+=Math.max(-.7,Math.min(.7,delta))
+  },{passive:false})
   room.addEventListener('pointerdown',e=>{
-    if(e.target.closest('button,#workshop')||drag)return
+    if(e.target.closest('button,#workshop')||drag||e.button!==0)return
+    if(showroom.body){
+      showroom.dragging=true
+      showroom.turn=showroom.angle
+    }
     drag={id:e.pointerId,x:e.clientX,turn:showroom.turn}
     room.setPointerCapture?.(e.pointerId)
   })
@@ -403,9 +436,11 @@ export function garage(saved,update,preview=update){
   room.addEventListener('pointerup',e=>{
     if(drag?.id!==e.pointerId)return
     if(!showroom.body&&Math.abs(e.clientX-drag.x)>48)change(Math.sign(drag.x-e.clientX))
+    showroom.dragging=false
     drag=null
   })
-  const cancel=e=>{if(drag?.id===e.pointerId)drag=null}
+  const cancel=e=>{if(!e||drag?.id===e.pointerId){drag=null;showroom.dragging=false}}
+  window.addEventListener('blur',()=>cancel())
   room.addEventListener('pointercancel',cancel)
   room.addEventListener('lostpointercapture',cancel)
   return {change,refresh,showroom}

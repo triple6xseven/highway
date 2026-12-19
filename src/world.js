@@ -476,8 +476,12 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     const fitting=garage&&showroom?.body
     if(fitting){
       const offset=showroom.turn-showroom.angle
-      showroom.angle+=reduced?offset:Math.atan2(Math.sin(offset),Math.cos(offset))*(1-Math.exp(-11*dt))
-    }else if(showroom)showroom.angle=0
+      const remaining=reduced?0:Math.exp(-15*dt)
+      // Stay on the target's turn count even when the shortest arc crosses ±π.
+      showroom.angle=showroom.dragging?showroom.turn:
+        showroom.turn-Math.atan2(Math.sin(offset),Math.cos(offset))*remaining
+      showroom.lift=showroom.tilt+((showroom.lift||0)-showroom.tilt)*remaining
+    }else if(showroom)showroom.angle=showroom.lift=0
     hero.rotation.set(grade+p.airPitch,fitting?showroom.angle:-p.yaw,0,'YXZ')
     hero.userData.shadow.visible=u.shadowRange.value>0&&p.airY<.1
     groundShadow.visible=u.shadowRange.value>0&&!menu&&p.airY>=.1&&race.shot!=='rear'
@@ -535,8 +539,8 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       camera.fov=2*Math.atan(span/(2*depth))*180/Math.PI
       camera.position.set(p.x-depth*Math.sin(angle),portrait?1.64:1.26,depth*Math.cos(angle))
       camera.rotation.set(0,-angle,0,'YXZ')
-      if(fitting&&showroom.tilt){
-        const lift=showroom.tilt
+      if(fitting&&showroom.lift){
+        const lift=showroom.lift
         camera.position.set(p.x-depth*Math.sin(angle)*Math.cos(lift),.69+depth*Math.sin(lift),
           depth*Math.cos(angle)*Math.cos(lift))
         camera.rotation.x=-lift

@@ -395,7 +395,10 @@ const hangar=installHangar({game:()=>race,notify,launch(id,where,active,exit){
 }})
 const underwater=()=>race.match?.rules.abyss??race.openLAN?.rules.abyss??saved.abyss
 const rev=installRev(saved,radio)
-const previewPaint=(...args)=>world?.customize(...args)
+const previewPaint=(...args)=>{
+  world?.customize(...args)
+  if(phase==='garage')dirtyFrame=true
+}
 const workshop=garage(saved,(...args)=>{previewPaint(...args);rev.refresh();save()},previewPaint)
 const meter=el('nitro').querySelector('em')
 const amount=el('nitro').querySelector('b')
@@ -1908,7 +1911,11 @@ function animate(now){
   }
   const resized=world.adapt(playing()?Math.min(.15,idleTime):dt,playing())
   const showroom=phase==='menu'||phase==='garage'
-  const menuFps=saved.graphics.saver?12:device.tier==='compact'?18:24
+  // Follow the pointer at display cadence. Parked previews keep the menu's idle cap.
+  const table=workshop.showroom
+  const turning=phase==='garage'&&table.body&&(table.dragging||
+    Math.abs(table.turn-table.angle)>.0005||Math.abs(table.lift-table.tilt)>.0005)
+  const menuFps=turning?(saved.graphics.saver?30:Infinity):saved.graphics.saver?12:device.tier==='compact'?18:24
   if(!resized&&!dirtyFrame&&!playing()&&(!showroom||idleTime<1/menuFps-.001))return
   dirtyFrame=false
   const step=idleTime

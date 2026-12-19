@@ -71,6 +71,16 @@ try {
   const response = await page.reload({waitUntil:'domcontentloaded'})
   assert(response?.ok() && response.fromServiceWorker(), 'Offline navigation must be served by the PWA')
   await ready()
+  await page.locator('#openGarage').tap()
+  await page.locator('#garageBody').tap()
+  const clearGap = (above,below) => page.evaluate(([a,b]) =>
+    document.querySelector(a).getBoundingClientRect().bottom <= document.querySelector(b).getBoundingClientRect().top,[above,below])
+  assert(await clearGap('#handling','#garagePages'),'Garage tabs cover the car description')
+  await page.locator('#browseCars').tap()
+  assert(await clearGap('#catalog header','#catalog section'),'Collection header overlaps the grid')
+  await page.keyboard.press('Escape')
+  assert(await page.locator('#catalog').isHidden() && await page.locator('#workshop').isVisible())
+  await page.locator('#leaveGarage').tap()
   await page.locator('#arcade').tap()
   for (const id of ['left','right','gas','brake']) {
     assert(await page.locator('#'+id).isVisible(), 'Missing default control '+id)

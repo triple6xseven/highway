@@ -306,10 +306,16 @@ export function vinylLab(saved,showroom,preview,refresh){
     panel.onpointerdown=e=>{
       if(turn||e.target!==panel)return
       panel.setPointerCapture(e.pointerId)
-      turn={id:e.pointerId,x:e.clientX,angle:showroom.turn}
+      showroom.dragging=true
+      showroom.turn=showroom.angle
+      turn={id:e.pointerId,x:e.clientX,angle:showroom.angle}
     }
     panel.onpointermove=e=>{if(turn?.id===e.pointerId)showroom.turn=turn.angle+(e.clientX-turn.x)*.011}
-    panel.onlostpointercapture=e=>{if(turn?.id===e.pointerId)turn=null}
+    const stopTurn=e=>{
+      if(!e||turn?.id===e.pointerId){turn=null;showroom.dragging=false}
+    }
+    panel.onlostpointercapture=panel.onpointerup=panel.onpointercancel=stopTurn
+    window.addEventListener('blur',()=>stopTurn())
   }
   return ()=>{
     if(!panel)build()

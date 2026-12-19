@@ -25,7 +25,9 @@ function backdrop(depth){
 // Clouds advect independently of the camera and the water ripples below it.
 export function makeHorizon(scene,u){
   const sky=new T.Mesh(new T.SphereGeometry(490,36,24),new T.ShaderMaterial({
-    uniforms:u,side:T.BackSide,depthWrite:false,vertexShader:vertex,
+    // The dome is drawn last. Its curved depth used to cut circular holes
+    // through the two flat ranges and the sun as the menu camera panned.
+    uniforms:u,side:T.BackSide,depthWrite:false,vertexShader:backdrop('1.0'),
     fragmentShader:vars+`
     varying vec3 vWorld;
     void main(){

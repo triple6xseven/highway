@@ -155,6 +155,8 @@ In **city Sport**, a developing slide eases the steering into a natural catch. R
 
 In Sport and Pro, use the throttle to unload the suspension over a crest. The car keeps its heading and pitch momentum in flight. A little throttle raises the nose and braking tips it down. Landing across the slope loads one side first. Straighten the wheels before touchdown to limit scrub. For a sequence of natural jumps in **Chertogi Goroda**, drive north along the first avenue east or west of Helios Plaza. Adrenaline uses the same road contact and landing system.
 
+In **Garage → Body**, **Vinyl** or **Tuning**, drag the car or scroll over it to rotate the preview. Scrolling over the panel still scrolls the controls. Click the model name for the collection, use the arrows to browse, Enter to select and Esc to return to the garage.
+
 Open **Garage → Specs** for measured straight-line figures. Tap a value for its test conditions. **Tuning** saves Street, Drift, Grip, Highway or custom settings independently for each car. Performance changes apply to solo Sport and Pro. See [physics](docs/PHYSICS.md) and [vehicle profiles](docs/VEHICLE-PROFILES.md) for the equations, trade-offs and reproduction steps.
 
 ## Cars and solo driving
