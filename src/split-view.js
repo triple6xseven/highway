@@ -120,6 +120,7 @@ export function createSeat(i,node,world,saved,keys,profile,sound){
     announce(rideCameras[view])
   }
   function preview(now,dt){
+    if(view==='driver')world.warmCockpit(view)
     const target=first?-.95:.95
     showroom.turn=target+(saved.smooth?0:Math.sin(now*.00032)*.22)
     world.adapt(dt,false)

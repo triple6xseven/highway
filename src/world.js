@@ -35,6 +35,7 @@ import { FrameBudget } from './frame-budget.js'
 import {detectDevice,normalizeGraphics,renderPlan} from './graphics.js'
 import {makeCabin,inCabin} from './cabin.js'
 import {DriverSeat} from './driver-seat.js'
+import {getSetup} from './physics/profiles.js'
 import {createCockpit} from './cockpit.js'
 import { SteeringPose } from './steering-pose.js'
 
@@ -99,6 +100,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   const ramps=makeRamps(scene,at,visibility)
   const skid=makeSkid(scene,at)
   const cars=[makeCar(0xff3721,'hero',0,u,true)]
+  const seatCamera=new DriverSeat(rim)
   let hero=cars[0]
   function customize(index,color,stripe,rims,plate,kit,ink){
     if(hero!==cars[index])hero.removeFromParent()
@@ -107,6 +109,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       cars[index]=makeCar(0xff3721,'hero',index,u,true)
     }
     hero=cars[index]
+    seatCamera.redline=getSetup(index).redline
     trimCars(cars,index)
     if(!hero.parent)scene.add(hero)
     hero.visible=true
@@ -165,11 +168,19 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   const pacer=leaderCar(u,camera)
   const traffic=makeTraffic(scene,u,at,visibility)
   scene.add(...cars,...bots)
-  const cabin=makeCabin(rim),seatCamera=new DriverSeat(rim),classicCabin=createCockpit(dash,rim)
+  let legacyCabin,classicCabin
+  function cabin(renderer,p,angle,water,w,h,quiet,time,look){
+    legacyCabin??=makeCabin(rim)
+    legacyCabin(renderer,p,angle,water,w,h,quiet,time,look)
+  }
+  function classicView(){
+    classicCabin??=createCockpit(dash,rim)
+    classicCabin.resize(w,h,Math.min(devicePixelRatio,1.65),quality)
+    return classicCabin
+  }
   function overlay(p,angle,theme,quiet,look){
     if(theme==='3d')return
-    classicCabin.resize(w,h,Math.min(devicePixelRatio,1.65),quality)
-    classicCabin.draw(angle,p.v*3.6,p.rpm,p.gear,quiet?0:p.roll,quiet?0:p.pitch,theme==='emerald',p,look)
+    classicView().draw(angle,p.v*3.6,p.rpm,p.gear,quiet?0:p.roll,quiet?0:p.pitch,theme==='emerald',p,look)
   }
   dash.hidden=true
   const rack=new SteeringPose()
@@ -727,10 +738,13 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       renderer.dispose()
       renderer.forceContextLoss()
     },
-    warmCockpit(theme){
-      if(theme==='3d')return
-      classicCabin.resize(w,h,Math.min(devicePixelRatio,1.65),quality)
-      classicCabin.prepare(theme==='emerald')
+    warmCockpit(view,theme){
+      if(view==='driver')return seatCamera.warm(renderer,lens)
+      if(view==='cockpit'){
+        if(theme==='3d')legacyCabin??=makeCabin(rim)
+        else classicView().prepare(theme==='emerald')
+      }
+      return true
     },
     cityCameraShake(active,downhill=false){shakeRoad=active;passLens=downhill},
     get target(){return budget.capped?30:plan.target},

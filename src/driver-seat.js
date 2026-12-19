@@ -43,22 +43,51 @@ export class DriverHead {
 function trim(){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.025,4.6)
   const material=driverMaterial()
-  const frame=windscreen(material),dash=dashboardTrim(material),hub=driverWheel(material)
   const panel=new T.Group(),cluster=driverCluster(),pivot=new T.Group()
-  panel.add(dash,cluster.mesh,pivot)
-  pivot.add(hub)
-  scene.add(frame,panel)
-  return {scene,camera,material,frame,panel,hub,pivot,cluster}
+  panel.add(cluster.mesh,pivot)
+  scene.add(panel)
+  return {scene,camera,material,panel,pivot,cluster}
 }
 
 export class DriverSeat extends DriverHead {
   constructor(rim){
     super()
     this.rim=rim
+    this.redline=8500
     this.point=new T.Vector3()
   }
-  render(renderer,p,angle,paint,water,w,h,limit){
-    this.trim??=trim()
+  // Issue one preparation step per menu frame. A camera shortcut during
+  // a race can finish synchronously without drawing a missing wheel.
+  build(){
+    const t=this.trim??=trim()
+    if(!t.frame)t.scene.add(t.frame=windscreen(t.material))
+    else if(!t.dash)t.panel.add(t.dash=dashboardTrim(t.material))
+    else if(!t.hub)t.pivot.add(t.hub=driverWheel(t.material))
+  }
+  warm(renderer,lens){
+    const limit=this.redline
+    if(this.ready===limit)return true
+    if(!this.trim?.hub){
+      this.build()
+      return false
+    }
+    const {cluster,scene,camera}=this.trim
+    if(this.faceLimit!==limit){
+      if(cluster.prepare(limit,true))this.faceLimit=limit
+      return false
+    }
+    renderer.initTexture(cluster.mesh.material.map)
+    if(!this.linked){
+      this.linked=true
+      lens.warm(scene,camera).catch(()=>{})
+    }
+    this.ready=limit
+    return true
+  }
+  render(renderer,p,angle,paint,water,w,h,limit=this.redline){
+    while(!this.trim?.hub)this.build()
+    this.ready=this.faceLimit=limit
+    this.linked=true
     const {scene,camera,material,frame,panel,pivot,hub,cluster}=this.trim
     const aspect=w/h,portrait=1-smoothstep(aspect,.58,1.23)
     const half=.546+.125*portrait+.024*this.load
@@ -107,5 +136,7 @@ export class DriverSeat extends DriverHead {
     cluster.mesh.material.dispose()
     material.dispose()
     this.trim=null
+    this.ready=this.faceLimit=undefined
+    this.linked=false
   }
 }

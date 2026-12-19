@@ -5,7 +5,9 @@ import * as T from 'three'
 const W=1024,H=512,cy=176,half=.203,scale=2*half/W
 const angle=t=>Math.PI*(.765+t*1.47)
 
-function atlas(limit){
+// Cold canvas text can block on several font faces. Yield between faces
+// while parked. A direct view change can drain the same work immediately.
+function* atlas(limit){
   const sheet=document.createElement('canvas')
   sheet.width=W;sheet.height=H
   const c=sheet.getContext('2d',{alpha:false})
@@ -46,6 +48,7 @@ function atlas(limit){
     arc(x,cy,67,2,'#464565')
     label(tach?'GEAR':'N₂O',x,cy+53,21,'#89e8ff')
     label(tach?'RPM × 1000':'BOOST',x,cy+107,20,'#9bacca')
+    yield
   }
   label('A F T E R G L O W',512,79,20,'#8fa2bd','900 italic')
   label('KM/H',512,259,28,'#78f6fe','bold italic')
@@ -54,6 +57,7 @@ function atlas(limit){
     c.fillStyle=['#7bfff8','#f8efff','#ff538e'][i]
     c.beginPath();c.moveTo(x,320);c.lineTo(x+11,297);c.lineTo(x+27,297);c.lineTo(x+16,320);c.fill()
   }
+  yield
   // The atlas is opaque. Each numeral sits on the same smoked backing as the display.
   c.fillStyle='#0b1020';c.fillRect(0,367,1024,145)
   c.shadowBlur=6;c.shadowColor='#69d9ff8a'
@@ -135,13 +139,26 @@ export function driverCluster(){
   mesh.frustumCulled=false
   mesh.position.set(0,-.242,-.833)
   let lastLimit,lastSpeed,lastGear,lastBoost,lastLights,lastRpm
-  function update(p,limit=8500){
-    if(limit!==lastLimit){
-      face.map?.dispose()
-      face.map=atlas(limit)
-      lastLimit=limit
-      lastRpm=undefined
+  let pending,pendingLimit
+  function prepare(limit=8500,staged=false){
+    if(limit===lastLimit)return true
+    if(!pending||pendingLimit!==limit){
+      pending=atlas(limit)
+      pendingLimit=limit
     }
+    let step
+    do step=pending.next()
+    while(!staged&&!step.done)
+    if(!step.done)return false
+    pending=null
+    face.map?.dispose()
+    face.map=step.value
+    lastLimit=limit
+    lastRpm=undefined
+    return true
+  }
+  function update(p,limit=8500){
+    prepare(limit)
     const speed=Math.round(Math.abs(p.v)*3.6),gear=p.reverse?10:(p.gear||11)
     const rpm=Math.round(p.rpm||0),fuel=Math.round((p.tank??1)*100)
     const count=Math.floor(12*T.MathUtils.clamp((rpm/limit-.50)*2.12,0,1))
@@ -165,5 +182,5 @@ export function driverCluster(){
       lastLights=count
     }
   }
-  return {mesh,update}
+  return {mesh,update,prepare}
 }

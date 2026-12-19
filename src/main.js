@@ -2002,6 +2002,11 @@ function animate(now){
   }
   const resized=world.adapt(playing()?Math.min(.15,idleTime):dt,playing())
   const showroom=phase==='menu'||phase==='garage'
+  // Prepare only the selected seat, outside the live simulation. In a
+  // paused race the old frame stays visible until all pieces are ready.
+  if(!playing()&&phase!=='garage'&&saved.view==='driver'&&!world.warmCockpit('driver')){
+    if(phase==='pause'){dirtyFrame=true;return}
+  }
   // Follow the pointer at display cadence. Parked previews keep the menu's idle cap.
   const table=workshop.showroom
   const turning=phase==='garage'&&table.body&&(table.dragging||

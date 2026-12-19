@@ -280,8 +280,8 @@ export function openSplit({world,saved,device,keys,save,station,exit,arm,armed})
         return
       }
       if(warm<4){
-        worlds[warm-2].warmCockpit(saved.dashboard)
-        warm++
+        const i=warm-2
+        if(worlds[i].warmCockpit(seats[i].view,saved.dashboard))warm++
         return
       }
       if(warm===4){launch();return}
