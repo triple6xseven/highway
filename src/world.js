@@ -719,7 +719,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     visibility.mode=ranges.includes(mode)?mode:'auto'
     dirty=true
   }
-  return {renderer,draw,warmCity,customize,markers,adapt,setQuality,setRange,weatherEffects:rain.enable,
+  return {renderer,draw,warmCity,warmGhost:pacer.warm,customize,markers,adapt,setQuality,setRange,weatherEffects:rain.enable,
     viewport(node){
       viewport=node
       pacer.mount(node)

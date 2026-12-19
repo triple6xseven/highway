@@ -617,6 +617,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
       const known=climbs.filter(g=>exploration.passes.has(g.id))
       const nearest=known.length?known.reduce((best,g)=>distance(g.x,g.z,p.x,p.z)<distance(best.x,best.z,p.x,p.z)?g:best):climbs[0]
       chooseGate(ridgeOf(p)??eventById[guide]?.climb??nearest)
+      if(known.length)standings.warm(true,()=>panel.open&&passPage)
     }
     driversOnly=drivers
     pins=showPins

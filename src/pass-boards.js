@@ -16,7 +16,7 @@ const best=(table,key)=>table?.[key]?.[0]?.[key]
 
 // Retain only the boards recently on screen. Local and Global are independent.
 // One load on approach, one combined finish request, no per-frame traffic.
-export function passBoards(saved,game,park,announce,watchLeader,restart,save){
+export function passBoards(saved,game,park,announce,watchLeader,restart,save,warmGhost){
   const meter=document.createElement('div')
   meter.id='passMeter'
   const chip=document.createElement('button'),ranks=document.createElement('button')
@@ -118,32 +118,55 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save){
     leaders.practice(b.lines,enabled('time'),enabled('drift'))
     if(!b.loading)autoPace()
   }
+  // Both packs have a common reference car. Let the chooser paint first,
+  // and do not build any models on an unrelated screen or during a race.
+  async function warm(city,visible){
+    if(saved.showLeader===false)return
+    const lines=await practiceLines(0,1,city).catch(()=>null)
+    if(!lines||!visible())return
+    const prepare=()=>{
+      const key=enabled('time')?'time':'drift'
+      if(visible()&&!document.hidden&&enabled(key)&&lines[key])warmGhost(lines[key].variant,key)
+    }
+    if(window.requestIdleCallback)requestIdleCallback(prepare,{timeout:350})
+    else requestAnimationFrame(()=>setTimeout(prepare,0))
+  }
+  // A slow leaderboard must not delay the start. Resolve the matching
+  // offline lines in parallel, once per board across both local seats.
+  // Never write them to world rows or offer them as a Watch #1 replay.
+  function fillPractice(b,pack,current){
+    if(b.lines!==undefined){
+      pack.practice(b.lines,enabled('time'),enabled('drift'))
+      return
+    }
+    if(pack.time&&pack.drift&&pack.time.id!==pack.drift.id)return
+    b.reading??=practiceLines(b.index,b.direction,b.city).catch(()=>null).then(lines=>{
+      b.lines=lines
+      b.reading=null
+    })
+    b.reading.then(()=>{
+      if(current())pack.practice(b.lines,enabled('time'),enabled('drift'))
+    })
+  }
   // Start only on board changes. The first valid tape can already be
   // racing while the other one is downloading or unavailable.
   async function autoPace(){
     const b=active
-    if(!b||b.loading||owner!==game()||chip.hidden||panel.open||pending||saved.showLeader===false)return
+    if(!b||owner!==game()||chip.hidden||panel.open||pending||saved.showLeader===false)return
+    fillPractice(b,leaders,()=>active===b&&owner===game()&&saved.showLeader!==false)
+    if(b.loading)return
     const todo=categories.filter(k=>!b.offline&&navigator.onLine&&enabled(k)&&b.ghosts?.[k]&&!leaders.has(b,k)&&!b.missing?.[k])
-    if(!todo.length){
-      const time=enabled('time'),drift=enabled('drift')
-      const missing=time&&!leaders.time||drift&&!leaders.drift||
-        time&&drift&&leaders.time?.id===leaders.drift?.id
-      if(missing&&b.lines===undefined){
-        const guard=generation
-        b.lines=null
-        try{b.lines=await practiceLines(b.index,b.direction,b.city)}catch{/* A partial cache can still race real records. */}
-        if(guard!==generation||b!==active)return autoPace()
-      }
-      leaders.practice(b.lines,time,drift)
-      return
-    }
+    if(!todo.length)return
     const token=++generation
     pending=b
     await Promise.all(todo.map(async k=>{
       const id=b.ghosts[k]
       try{
         const data=await leaders.read(b,k)
-        if(token===generation&&active===b&&b.ghosts?.[k]===id&&enabled(k))leaders[k]=data
+        if(token===generation&&active===b&&b.ghosts?.[k]===id&&enabled(k)){
+          leaders[k]=data
+          leaders.practice(b.lines,enabled('time'),enabled('drift'))
+        }
       }catch{
         if(token===generation&&b.ghosts?.[k]===id){b.missing[k]=true;b.stamp=-Infinity}
       }
@@ -197,22 +220,20 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save){
     const pack=new PassGhosts()
     pack.clips=leaders.clips
     let current,previousKey,previousSeq=-1,previousIds,preference,request=0
-    async function load(b,token){
-      pack.clear()
+    function load(b,token){
+      pack.prune(b)
+      for(const k of categories)if(!enabled(k))pack[k]=null
       if(saved.showLeader===false)return
-      await Promise.all(categories.map(async k=>{
-        if(!enabled(k)||!b.ghosts?.[k])return
-        try{
-          const data=await pack.read(b,k)
-          if(request===token)pack[k]=data
-        }catch{/* An absent title can use the offline reference. */}
-      }))
-      if(request!==token)return
-      if(!pack.time||!pack.drift||pack.time.id===pack.drift.id){
-        try{
-          const lines=b.lines||await practiceLines(b.index,b.direction,b.city)
-          if(request===token)pack.practice(lines,enabled('time'),enabled('drift'))
-        }catch{/* Still show any available title. */}
+      fillPractice(b,pack,()=>request===token&&saved.showLeader!==false)
+      if(b.loading||b.offline)return
+      for(const k of categories){
+        if(!enabled(k)||!b.ghosts?.[k]||pack.has(b,k))continue
+        const id=b.ghosts[k]
+        pack.read(b,k).then(data=>{
+          if(request!==token||b.ghosts?.[k]!==id||!enabled(k))return
+          pack[k]=data
+          pack.practice(b.lines,enabled('time'),enabled('drift'))
+        }).catch(()=>{}) // A missing recording leaves the practice line in place.
       }
     }
     return ()=>{
@@ -227,8 +248,9 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save){
         previousSeq=-1
       }
       const pref=saved.showLeader===false?'off':saved.leaderFocus||'both'
-      if(!current.loading&&(previousSeq!==current.seq||previousIds!==current.ghosts||preference!==pref)){
-        previousSeq=current.seq
+      const seq=current.loading?0:current.seq
+      if(previousSeq!==seq||previousIds!==current.ghosts||preference!==pref){
+        previousSeq=seq
         previousIds=current.ghosts
         preference=pref
         load(current,++request)
@@ -489,7 +511,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save){
     if(echo.hidden)echo.hidden=false
     const empty=!selected&&!active.ghosts?.time&&!active.ghosts?.drift
     if(empty!==echo.classList.contains('empty'))echo.classList.toggle('empty',empty)
-    text(status,pending===active?'…':dual?'Time\nDrift':hasTime?'Time':hasDrift?'Drift':'Off')
+    text(status,dual?'Time\nDrift':hasTime?'Time':hasDrift?'Drift':pending===active?'…':'Off')
     if(chip.classList.contains('folded'))return
     const elapsed=result?result.time:run.elapsed
     const deci=Math.floor(elapsed/100)
@@ -528,5 +550,5 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save){
       worldTime=global
     }
   }
-  return {open,render,tick,hide,refresh,pace,secondSeat,get leader(){return (leaders.time??leaders.drift)?.leader.name},get leaders(){return {time:leaders.time?.leader.name,drift:leaders.drift?.leader.name,refTime:!!leaders.timeRef,refDrift:!!leaders.driftRef}},get run(){return run},get folded(){return chip.classList.contains('folded')},get visible(){return panel.open},close(){if(panel.open)panel.close()}}
+  return {open,render,tick,hide,refresh,pace,warm,secondSeat,get leader(){return (leaders.time??leaders.drift)?.leader.name},get leaders(){return {time:leaders.time?.leader.name,drift:leaders.drift?.leader.name,refTime:!!leaders.timeRef,refDrift:!!leaders.driftRef}},get run(){return run},get folded(){return chip.classList.contains('folded')},get visible(){return panel.open},close(){if(panel.open)panel.close()}}
 }

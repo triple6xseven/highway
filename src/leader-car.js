@@ -12,17 +12,18 @@ export function echoPaint(car,echo,prepare=true){
     if(!mat.uniforms.replay){
       if(!echo)return
       mat.uniforms.replay={value:0}
-      mat.vertexShader='varying float sunsetY;\n'+mat.vertexShader.replace(
-        'vec4 mvPosition =','sunsetY = p.y;\n        vec4 mvPosition =')
+      mat.vertexShader='varying vec2 sunsetXY;\n'+mat.vertexShader.replace(
+        'vec4 mvPosition =','sunsetXY = p.xy;\n        vec4 mvPosition =')
       mat.needsUpdate=true
-      mat.fragmentShader='uniform float replay;\nvarying float sunsetY;\n'+mat.fragmentShader.replace(
+      mat.fragmentShader='uniform float replay;\nvarying vec2 sunsetXY;\n'+mat.fragmentShader.replace(
         '#include <tonemapping_fragment>',`
         if(replay>.5){
+          float sunsetY=sunsetXY.y;
           float h=clamp(sunsetY*.86,0.,1.);
           vec3 dusk=mix(vec3(.32,.021,.84),vec3(1.,.04,.37),smoothstep(.07,.49,h));
           dusk=mix(dusk,vec3(1.,.32,.058),smoothstep(.44,.77,h));
           dusk=mix(dusk,vec3(1.,.89,.34),smoothstep(.73,.98,h));
-          if(replay>1.5){
+          if(replay>1.5&&(replay<2.5||sunsetXY.x>0.)){
             dusk=mix(vec3(.13,.015,.68),vec3(.85,.022,.78),smoothstep(.03,.46,h));
             dusk=mix(dusk,vec3(.34,.18,1.),smoothstep(.44,.8,h));
             dusk=mix(dusk,vec3(.14,1.,.98),smoothstep(.76,.97,h));
@@ -52,13 +53,18 @@ export function leaderCar(u,camera){
   let parent
   return {
     mount(root){parent=root;time.park();drift.park()},
+    // The local recordings use the same car. Prepare one body while
+    // choosing a pass. The second slot can reuse its buffers.
+    warm(variant,metric){(metric==='drift'?drift:time).warm(variant,metric)},
     park(){time.park();drift.park()},
     dispose(){time.dispose();drift.dispose()},
     draw(scene,live,p,pose,w,h){
       const a=live.metric==='drift'?null:live
       const b=a?live.other:live
-      time.draw(scene,a,p,pose,w,h,parent)
-      const overlap=a&&b&&a.variant===b.variant&&Math.abs(a.a-b.a)<.12&&Math.abs(a.b-b.b)<.08
+      // Keep the true recorded positions. Where two trajectories overlap
+      // use both colours on one shell, with separate labels and clocks.
+      const overlap=a&&b&&a.variant===b.variant&&Math.abs(a.a-b.a)<.42&&Math.abs(a.b-b.b)<.17
+      time.draw(scene,a,p,pose,w,h,parent,null,overlap)
       drift.draw(scene,b,p,pose,w,h,parent,time,overlap)
     }
   }
@@ -79,16 +85,10 @@ function slot(u,camera,id){
     if(car)car.visible=false
     if(!tag.hidden)tag.hidden=true
   }
-  function draw(scene,live,p,pose,w,h,root,other,overlap){
-    if(!live||Math.abs(live.gap)>142)return park()
-    const holder=root||document.getElementById('hud')
-    if(tag.parentNode!==holder){
-      tag.id=root?.previousElementSibling?.classList.contains('duoSide')?id+'P2':id
-      holder.append(tag)
-    }
-    if(!car||variant!==live.variant){
+  function prepare(shape,category){
+    if(!car||variant!==shape){
       car?.userData.release()
-      variant=live.variant
+      variant=shape
       car=makeCar(0xff674f,'hero',variant,u)
       car.userData.customize(0xff4b76,false,0xffdb94,'WORLD')
       // Keep sunset stripes stable even as the bodies pass one another.
@@ -96,8 +96,21 @@ function slot(u,camera,id){
       material.defines.SOLID_COAT=1
       material.transparent=true
       echoPaint(car,true)
-      material.uniforms.replay.value=live.metric==='drift'?2:1
+      material.uniforms.replay.value=category==='drift'?2:1
     }
+  }
+  function warm(shape,category){
+    if(!car)prepare(shape,category)
+  }
+  function draw(scene,live,p,pose,w,h,root,other,overlap){
+    if(!live||Math.abs(live.gap)>142)return park()
+    const holder=root||document.getElementById('hud')
+    if(tag.parentNode!==holder){
+      tag.id=root?.previousElementSibling?.classList.contains('duoSide')?id+'P2':id
+      holder.append(tag)
+    }
+    prepare(live.variant,live.metric)
+    if(!other)car.children[0].children[0].material.uniforms.replay.value=overlap?3:1
     if(tape!==live.tape||metric!==live.metric){
       tape=live.tape
       metric=tag.dataset.metric=live.metric
@@ -123,7 +136,7 @@ function slot(u,camera,id){
       car.userData.drive(live.steer,live.rack.frontSpin,live.brake,live.roll,0,live.rack.rearSpin)
     }
     car.userData.shadow.visible=false
-    if(overlap)car.visible=false
+    if(overlap&&other)car.visible=false
     if(lateral<2.25||distance>117)return conceal()
     point.copy(car.position)
     point.y+=1.85
@@ -144,6 +157,6 @@ function slot(u,camera,id){
     car=tape=null
     tag.remove()
   }
-  const api={park,draw,dispose,x:0,y:0,get visible(){return !tag.hidden}}
+  const api={park,warm,draw,dispose,x:0,y:0,get visible(){return !tag.hidden}}
   return api
 }

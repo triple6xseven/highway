@@ -395,7 +395,7 @@ function watchLeader(trace){
     queueMicrotask(()=>{if(phase==='pause'&&race===live&&!document.hidden)resume()})
   })
 }
-const standings=passBoards(saved,()=>race,parkCity,(m,i,d)=>room.recordChange(m,i,d),watchLeader,restartPass,save)
+const standings=passBoards(saved,()=>race,parkCity,(m,i,d)=>room.recordChange(m,i,d),watchLeader,restartPass,save,(variant,key)=>world.warmGhost(variant,key))
 const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,startPass:enterPass,standings,watchLeader,
   park:parkCity
 })
@@ -969,6 +969,7 @@ function chooseSummit(){
   modal.onclose=()=>modal.remove()
   document.body.append(modal)
   modal.showModal()
+  standings.warm(false,()=>modal.open)
 }
 function turnPass(){
   const direction=-race.course.direction

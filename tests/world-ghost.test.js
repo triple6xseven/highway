@@ -48,7 +48,21 @@ test('A dual title uses one path, then samples two when a different run wins dri
   const b={index:3,direction:1,ghosts:{time:'0',drift:'0'},world:{time:[files[0].entry],drift:[files[0].entry]}}
   const run={index:3,direction:1,active:true,elapsed:1000,lap:0,previous:15}
   const g={player:{x:1}}
-  ;[p.time,p.drift]=await Promise.all([p.read(b,'time'),p.read(b,'drift')])
+  // Match a delayed response while this pass is already in motion.
+  const data=Uint8Array.from(readFileSync(new URL('../public/solo-paces.hwg',import.meta.url)))
+  const lines=unpackLines(data.buffer,3,1)
+  p.practice(lines,true,true)
+  const early=p.pace(g,run)
+  assert.equal(early.tape,lines.time)
+  assert.equal(early.other.tape,lines.drift)
+  p.time=await p.read(b,'time')
+  p.practice(lines,true,true)
+  assert.equal(p.pace(g,run).tape,p.time)
+  assert.equal(p.pace(g,run).other.tape,lines.drift)
+  p.drift=await p.read(b,'drift')
+  p.practice(lines,true,true)
+  assert.equal(p.pace(g,run).other.tape,lines.drift)
+  p.practice(null,true,true)
   assert.equal(calls,1)
   assert.equal(p.pace(g,run).metric,'both')
   assert.equal(p.pace(g,run).other,null)
