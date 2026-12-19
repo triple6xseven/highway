@@ -22,13 +22,16 @@ export class PadFeedback{
     const legacy=device?.hapticActuators?.[0]
     this.dual=typeof effect?.playEffect==='function'?effect:null
     this.single=typeof legacy?.pulse==='function'?legacy:typeof effect?.pulse==='function'?effect:null
-    this.ps4=/dualshock|054c.{0,18}(?:05c4|09cc)|wireless controller/i.test(this.id||'')&&!/dualsense/i.test(this.id||'')
+    // Some browsers expose only Sony's vendor/product pair.
+    const name=this.id||''
+    this.sense=/dualsense|054c.{0,30}(?:0ce6|0df2)/i.test(name)
+    this.ps4=!this.sense&&/dualshock|054c.{0,30}(?:05c4|09cc)|^wireless controller$/i.test(name)
     this.change(this.dual?'dual':this.single?'pulse':'')
   }
   change(mode){
     this.mode=mode
     this.onChange(!this.id&&this.index<0?'Connect a controller':
-      mode==='dual'?(this.ps4?'DualShock · two motors':'Dual rumble'):
+      mode==='dual'?(this.sense?'DualSense · two motors':this.ps4?'DualShock · two motors':'Dual rumble'):
       mode==='pulse'?'Single motor':'Rumble unavailable in this browser',!!mode)
   }
   stop(){
@@ -41,7 +44,7 @@ export class PadFeedback{
     }
     this.last=this.next=this.until=this.testUntil=0
     this.car=null
-    this.strong=this.weak=0
+    this.strong=this.weak=this.rebound=0
   }
   send(now,low,high,duration=92){
     if(!this.mode)return
@@ -78,19 +81,35 @@ export class PadFeedback{
     }
     const land=car.landings||0,hits=car.hits||0,kerb=car.roadPulse||0,gear=car.gear||0
     const first=this.car!==car||now-this.last>380
-    const event=!first&&(land>this.land||hits>this.hits||kerb!==this.kerb||gear!==this.gear)
+    const d=car.dynamics,air=!!car.airborne||car.airY>.14
+    const boost=unit(car.nitro)
+    const firing=boost>(this.firing?.24:.58)
+    const event=!first&&(land>this.land||hits>this.hits||kerb>this.kerb||
+      gear!==this.gear||air!==this.air||firing!==this.firing)
     if(!first&&!event&&now<this.next)return
     const delta=first?1:Math.max(0,now-this.last)
     this.strong=first?0:this.strong*Math.exp(-delta/112)
     this.weak=first?0:this.weak*Math.exp(-delta/72)
+    if(first||air)this.rebound=0
     if(event){
-      if(gear!==this.gear){this.strong=Math.max(this.strong,.29);this.weak=Math.max(this.weak,.57)}
-      if(kerb!==this.kerb){
-        this.strong=Math.max(this.strong,.17+Math.abs(car.roadKick||0)*.33)
-        this.weak=Math.max(this.weak,.6)
+      if(gear!==this.gear&&!air&&gear>0&&this.gear>0){
+        const up=gear>this.gear
+        this.strong=Math.max(this.strong,up?.27+.23*unit(car.boost):.24)
+        this.weak=Math.max(this.weak,up?.36:.58)
+      }
+      if(firing&&!this.firing){
+        this.strong=Math.max(this.strong,.37)
+        this.weak=Math.max(this.weak,.57)
+      }
+      if(kerb>this.kerb){
+        const step=unit(Math.abs(car.roadKick||0)*.8)
+        this.strong=Math.max(this.strong,.16+step*.39)
+        this.weak=Math.max(this.weak,.49+.27*step)
       }
       if(land>this.land){
-        this.strong=Math.max(this.strong,.44+unit((car.dynamics?.touchSpeed||4)/10)*.65)
+        this.rebound=.13+unit((d?.touchSpeed||4)/10)*.25
+        this.landed=now
+        this.strong=Math.max(this.strong,.18+this.rebound*2.35)
         this.weak=Math.max(this.weak,.47)
       }
       if(hits>this.hits){
@@ -100,6 +119,8 @@ export class PadFeedback{
       }
     }
     this.gear=gear
+    this.firing=firing
+    this.air=air
     this.land=land
     this.hits=hits
     this.kerb=kerb
@@ -108,19 +129,30 @@ export class PadFeedback{
     // At most 18 steady updates/s. A new collision may interrupt the
     // current pulse immediately, without delaying the next animation frame.
     this.next=now+56
-    const air=car.airborne||car.airY>.14
     const load=unit(car.boost),speed=unit(Math.abs(car.v)/60)
     const rpm=unit(((car.rpm||0)-900)/6200)
-    const rough=air?0:unit(car.loose)*unit(speed*3)
-    const slide=air?0:unit(Math.abs(car.slip||0)*2.8)*unit(speed*3.5)
-    const nitro=unit(car.nitro)
-    const brake=air?0:unit(Math.max(car.brake||0,car.handbrake||0))*unit(speed*3)
-    const beat=.64+.36*Math.sin(now*.023)
-    const drive=air?.04:.15
-    const low=this.strong+drive*load*(1+rpm)+.46*nitro+.24*slide+.17*brake+.34*rough*beat
-    const high=this.weak+(.09*speed+.2*rpm*load)*(air?.22:beat)+.34*nitro+.44*slide*beat+.25*brake+.38*rough+(car.scrape>0?.48*beat:0)
+    const onRoad=air?0:unit(speed*4)
+    // Weight transfer belongs on the heavy motor. The quicker motor carries
+    // individual tread slip, brake chatter and the spring returning after a drop.
+    const turn=onRoad*unit(Math.abs(d?.ay||0)/11)
+    const slide=onRoad*Math.max(unit(Math.abs(car.slip||0)*2.8),unit(d?.rearSlide))
+    const wash=onRoad*unit(d?.frontSlide)
+    const brake=onRoad*unit(Math.max(car.brake||0,car.handbrake||0))
+    const rough=onRoad*unit(car.loose)
+    const t=now*.001
+    const roll=.66+.22*Math.sin(29*t)+.12*Math.sin(17*t)
+    const chatter=.56+.44*Math.sin(46*t)
+    const spring=this.rebound*unit(1-Math.abs(now-this.landed-136)/71)
+    const engine=(.095+.12*rpm)*load*(.87+.13*Math.sin(21*t))
+    const low=this.strong+spring+(air?.025*load:engine+.12*turn+.21*slide+
+      .17*brake+.34*rough*roll+.38*boost+.062*speed*roll)
+    const high=this.weak+.16*rpm*load*roll+(air?0:
+      .085*speed+.19*boost+.39*slide*roll+.29*wash*chatter+
+      brake*(.1+.31*chatter)+rough*(.17+.28*chatter)+(car.scrape>0?.48*roll:0))
     if(Math.max(low,high)<.023)return
-    const gain=this.ps4?1.42:1.04
-    this.send(now,unit(low*gain)*strength,unit(high*gain)*strength)
+    const base=this.ps4?1.43:this.sense?1.29:1.04
+    const detail=this.ps4?1.36:this.sense?1.58:1.04
+    const level=unit(strength)
+    this.send(now,unit(low*base)*level,unit(high*detail)*level,air?64:92)
   }
 }

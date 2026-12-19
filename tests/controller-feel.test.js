@@ -40,6 +40,26 @@ test('motor limits, quiet air, landing response and disconnect',()=>{
   assert.equal(resets,1)
   assert.doesNotThrow(()=>pad.bind({index:2,id:'Generic'}))
 })
+test('DualSense feedback isolates tyre slip, lift-off and the strength limit',()=>{
+  let last
+  const pad=new PadFeedback()
+  pad.bind({index:2,id:'Wireless Controller (Vendor: 054c Product: 0ce6)',
+    vibrationActuator:{playEffect(_,e){last={...e}}}})
+  assert.equal(pad.sense,true)
+  const car={v:44,dynamics:{rearSlide:0}}
+  pad.frame(1000,car,.75)
+  const grip=last.weakMagnitude
+  car.dynamics.rearSlide=1
+  pad.frame(1060,car,.75)
+  assert.ok(last.weakMagnitude>grip)
+  car.airborne=true
+  car.nitro=1
+  pad.frame(1070,car,.75)
+  assert.ok(last.strongMagnitude<=.75&&last.weakMagnitude<=.75)
+  car.nitro=0
+  pad.frame(1370,car,.75)
+  assert.ok(last.weakMagnitude<grip)
+})
 test('rewind follows a new branch, respects consumables, teleports and time trials',()=>{
   for(const g of [new City(42),new Arcade(77)]){
     const history=new DriveRewind()

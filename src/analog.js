@@ -123,17 +123,19 @@ export function installAnalog(saved, save) {
       <input id="analog-${key}" type="range" min="${min}" max="${max}" step="${step}" data-key="${key}">
       <output for="analog-${key}"></output></label>`
   }
-  panel.innerHTML = `
-    <summary>Advanced driving</summary>
-    <div id="responseSettings"><small>Steering response</small>
-    ${slider('steerSensitivity')}${slider('throttleSensitivity')}${slider('brakeSensitivity')}
-    ${slider('steerCurve')}${slider('deadZone')}${slider('steady')}
-    <p>Steady touch softens quick thumb and wheel movements at speed. Set it to 0% for raw steering.</p>
-    <p>A higher curve softens small steering movements. On Gas, Brake or E-brake, slide up while holding to ease off.</p>
+  const response = document.getElementById('responseSettings')
+  response.innerHTML = `
     <small>Steering assists</small>
     ${slider('speedAssist')}${slider('counterAssist')}${slider('lockAssist')}
-    <p>100% keeps the preset’s assistance. Reduce it to take more control.</p>
-    </div><small>Thumb layout</small>
+    <p id="assistScope"></p>
+    <small>Input response</small>
+    ${slider('steerSensitivity')}${slider('throttleSensitivity')}${slider('brakeSensitivity')}
+    ${slider('steerCurve')}${slider('deadZone')}${slider('steady')}
+    <p>A higher curve softens small inputs. Steady touch smooths quick thumb and wheel movements at speed.</p>
+    <button id="responseReset">Reset response &amp; assists</button>`
+  panel.innerHTML = `
+    <summary>Thumb &amp; wheel options</summary>
+    <small>Thumb layout</small>
     <div class="switches"><button id="leftHanded">Left hand</button></div><div class="switches"><button id="fixedPad">Fixed pad</button><button id="anyPad">At touch</button></div>
     <p>At touch places the pad under your finger. Its center stays there until you lift.</p>
     <div class="switches"><button id="driftPull">Pull for E-brake</button><button id="pushNitro">Push for nitro</button></div>
@@ -146,9 +148,10 @@ export function installAnalog(saved, save) {
       ${slider('padX')}${slider('padY')}
       <p>Touch inside the pad to start off-center. Touch elsewhere to start at neutral.</p>
     </div>
-    <button id="analogReset">Reset advanced controls</button>`
+    <button id="analogReset">Reset thumb &amp; wheel</button>`
   document.getElementById('sensor').after(panel)
-  const sliders = panel.querySelectorAll('input')
+  const responseSliders = response.querySelectorAll('input')
+  const sliders = [...responseSliders, ...panel.querySelectorAll('input')]
   const switches = panel.querySelectorAll('.switches button')
   function refresh() {
     const options = saved.analog
@@ -179,10 +182,16 @@ export function installAnalog(saved, save) {
     refresh()
     save()
   }
-  panel.querySelector('#analogReset').onclick = () => {
-    Object.assign(saved.analog, normalizeAnalog())
+  const responseKeys = new Set([...responseSliders].map(input=>input.dataset.key))
+  const reset = driving => {
+    const defaults = normalizeAnalog()
+    for(const key of Object.keys(defaults)){
+      if(responseKeys.has(key)===driving)saved.analog[key]=defaults[key]
+    }
     refresh()
     save()
   }
+  panel.querySelector('#analogReset').onclick = () => reset(false)
+  response.querySelector('#responseReset').onclick = () => reset(true)
   refresh()
 }

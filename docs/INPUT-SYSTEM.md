@@ -35,7 +35,7 @@ Start a drag anywhere clear of a button. In Sport and Pro, move sideways to stee
 
 ## Thumb and separate pedals
 
-With optional Push for nitro enabled, at full throttle push another 22 CSS pixels upward to use nitro. Ease back or lift to stop. A single extreme position still gives ordinary full throttle. Disable the second push under Advanced driving or start a steering drag from Nitro. A second finger can also hold the separate control. Hold E-brake to release rear grip. Slide upward while holding a pedal button to ease off. Full release takes 60 CSS pixels.
+With optional Push for nitro enabled, at full throttle push another 22 CSS pixels upward to use nitro. Ease back or lift to stop. A single extreme position still gives ordinary full throttle. Disable the second push under Controls → Touch → Thumb & wheel options or start a steering drag from Nitro. A second finger can also hold the separate control. Hold E-brake to release rear grip. Slide upward while holding a pedal button to ease off. Full release takes 60 CSS pixels.
 
 Classic retains lane targeting in Race, gas and optional push nitro thresholds in Free Roam and the optional downward handbrake gesture in Drift.
 
@@ -64,7 +64,9 @@ Motion takes the first reading as neutral. Use Recenter after changing your grip
 
 Thumb size runs from 90% to 400%. The ring fits inside the shorter screen dimension. Large sizes also expand the pinned touch target, subject to safe screen margins and space for the pedals. Sport and Pro cap the required finger travel at 104 CSS pixels horizontally and 92 vertically. Changing the ring size leaves Classic gesture thresholds intact.
 
-Open **Advanced driving** with Sport or Pro selected.
+Controller feedback uses the motors exposed by the browser. Road load and landing compression drive the heavy motor. Tyre scrub, braking and downshifts use the quicker motor. DualShock 4 and DualSense have distinct gains. Split screen samples each car independently. This uses standard dual rumble or single pulse, without requiring native trigger APIs. Set Vibration to zero to stop both motors.
+
+Open **Settings → Drive → Steering & assists**. Picking **Pro** opens these sliders immediately. These settings are shared by the non-Classic profiles. Online and timed events can lock steering assists. Input response remains adjustable.
 
 - Steering, throttle and braking sensitivity adjust partial inputs on the pad. Full travel always reaches full input.
 - The steering curve shapes the pad and motion response. Values above 100% soften the center.
@@ -72,7 +74,7 @@ Open **Advanced driving** with Sport or Pro selected.
 - Speed assist limits steering angle at speed. Countersteer helps recover from a slide. Steering lock reduces maximum steering travel. Each slider scales its preset’s assistance from zero to the preset default.
 - Left hand mirrors the controls. Pin pad places an adjustable starting area. A touch inside starts relative to its center. A touch outside starts at neutral under your finger.
 
-Settings persist in the existing local profile. Reset advanced controls restores the response, assists and layout. The shared thumb size and motion sensitivity have their own sliders.
+Settings persist in the existing local profile. Reset response & assists leaves the thumb and wheel layout in place. Reset thumb & wheel in Controls → Touch leaves steering response alone. The shared thumb size and motion sensitivity have their own sliders.
 
 ## One-thumb drift
 

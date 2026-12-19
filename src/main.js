@@ -48,7 +48,7 @@ import { Race } from './race.js'
 import { Drift } from './drift.js'
 import { courseLength } from './drift-track.js'
 import { online } from './online.js'
-import { metric,number,driveOptions,freeHandling } from './duel.js'
+import { metric,number,driveOptions,driveLabel,freeHandling } from './duel.js'
 import { installHearts } from './hearts.js'
 import { Radio } from './audio.js'
 import {installRev} from './rev.js'
@@ -581,6 +581,9 @@ function sizeControl(){
   el('hud').style.setProperty('--padScale',saved.controlSize/100)
 }
 function activeRules(){return race.openLAN?.rules??race.match?.rules}
+function canAdjustAssists(){
+  return !race.match&&!race.openLAN&&(!race.course||race.pass?.event==='practice')
+}
 function selectablePhysics(){
   if(phase!=='pause')return driveOptions(-1)
   if(race.lesson||race.trial||race.match?.mountain||race.pass&&race.pass.event!=='practice')return []
@@ -658,7 +661,11 @@ function sync(){
   const note=ranking?(race.mixed?' Records off for this run.':' Changing style turns records off for this run.'):
     shared?' Stock car setup.':policy?' Only your car changes.':''
   text(el('handlingInfo'),info[prefs]+note)
-  el('responseSettings').hidden=prefs==='classic'
+  el('driveSetup').hidden=prefs==='classic'
+  text(el('driveSetupMode'),driveLabel(prefs))
+  text(el('assistScope'),phase==='pause'&&!canAdjustAssists()?
+    'This run uses fixed assists. Changes apply in solo driving and practice.':
+    '100% keeps the preset’s assistance. Reduce it to take more control.')
   hud.classList.toggle('analog',analog)
   el('handbrake').hidden=!analog
   hud.classList.toggle('slide',slide)
@@ -1463,6 +1470,7 @@ click('hotCity',()=>{
 })
 for(const button of el('handlingMode').children)button.onclick=()=>{
   const preset=phase==='pause'&&race.city&&button.dataset.value==='adrenaline'?'adrenaline':presetName(button.dataset.value)
+  el('driveSetup').open=preset==='pro'
   if(phase==='pause'){
     if(!selectablePhysics().includes(preset)||preset===(race.handling||'classic'))return
     const rules=activeRules()
@@ -1635,7 +1643,7 @@ function run(dt){
     notify('Drive paused after a long interruption.')
     return
   }
-  if(race.handling&&!match&&!race.openLAN&&(!race.course||race.pass?.event==='practice')){
+  if(race.handling&&canAdjustAssists()){
     const road=race.surface
     road.speedAssist=saved.analog.speedAssist
     road.lockAssist=saved.analog.lockAssist

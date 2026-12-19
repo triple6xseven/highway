@@ -1,16 +1,20 @@
-#analogSettings {
+:is(#driveSetup,#analogSettings) {
   margin:8px 0 2px;padding:0 10px;border:1px solid var(--line);border-radius:12px;
   background:linear-gradient(130deg,#47ffed0f,#b335c708)
 }
-#analogSettings summary {
+:is(#driveSetup,#analogSettings) summary {
   cursor:pointer;min-height:44px;line-height:44px;font-weight:700;font-size:14px;color:var(--mint)
 }
-#analogSettings[open] summary {border-bottom:1px solid var(--line)}
-#analogSettings label {font-size:12px;gap:6px;white-space:nowrap;font-weight:700}
-#analogSettings output {color:var(--mint);min-width:36px;text-align:right;font-variant-numeric:tabular-nums}
-#analogSettings input {flex:1;min-width:56px;width:50%;height:38px;accent-color:var(--mint);margin:0}
-#analogSettings p {font-size:12px;color:#d9d3ec}
-#analogSettings .switches button {font-size:12px;padding:0 4px;white-space:nowrap}
+:is(#driveSetup,#analogSettings)[open] summary {border-bottom:1px solid var(--line)}
+:is(#driveSetup,#analogSettings) label {font-size:12px;gap:6px;white-space:nowrap;font-weight:700}
+:is(#driveSetup,#analogSettings) output {color:var(--mint);min-width:36px;text-align:right;font-variant-numeric:tabular-nums}
+:is(#driveSetup,#analogSettings) input {flex:1;min-width:56px;width:50%;height:38px;accent-color:var(--mint);margin:0}
+:is(#driveSetup,#analogSettings) p {font-size:12px;color:#d9d3ec}
+:is(#driveSetup,#analogSettings) .switches button {font-size:12px;padding:0 4px;white-space:nowrap}
+#driveSetup summary span {color:#ffa0cf}
+#driveSetup label {display:grid;grid-template-columns: 8.4em minmax(52px,1fr) 3.2em;align-items:center}
+#driveSetup input {width:100%;min-width:0}
+#driveSetup #responseReset {width:100%;margin:4px 0 10px;font-size:13px}
 #stick.pulled::after {content:"E-BRAKE";position:absolute;left:50%;bottom:100%;margin-bottom:5px;transform:translateX(-50%);white-space:nowrap;border-radius:20px;background:#ff92bf;color:#140e2a;padding:3px 8px;font-size:12px;font-weight:700}
 #hud.analog #stick:is(.canBoost,.boosting)::after{
   position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);
