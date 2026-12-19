@@ -198,16 +198,29 @@ html body #menu button#settings{color:#7fffea;aspect-ratio:1.28;width:clamp(54px
 @media(prefers-reduced-motion:reduce){#radioCard{animation:none}}
 @media(max-width:380px){#hud .tools{gap:3px}#hud .tools .round{width:38px}}
 #drivePage > :is(label,details){grid-column:1/-1}
-#hud.city:has(#angleMeter:not([hidden])) #flow{
-  top:calc(var(--t) + 35px);left:50%;right:auto;transform:translateX(-50%);color:#ffdf68;font-size:12px
+/* Keep the live angle clear of the compass, independent of the scoring rules. */
+#hud.city{--angle-top:calc(var(--t) + 43px)}
+#hud.city:has(:is(#spotHint,#streetDuel):not([hidden])){--angle-top:calc(var(--t) + 87px)}
+#hud.city:has(#lightBar:not([hidden])){--angle-top:calc(var(--t) + 64px)}
+#hud.city #angleMeter{
+  top:var(--angle-top);display:flex;align-items:center;gap:6px;padding:3px 8px 4px;
+  background:linear-gradient(95deg,#100929d6,#19133380);border-radius:8px 3px;color:#fff;
+  line-height:1;font-size:12px;font-variant-numeric:tabular-nums
 }
-#hud.city #angleMeter{top:calc(var(--t) + 52px);font-size:11px}
-#hud.city #angleMeter i{width:96px;height:4px;margin-top:1px}
-#hud.city #angleMeter em{width:3px;height:8px;top:-2px;margin-left:-1.5px}
-#hud.city:has(#angleMeter:not([hidden])) #flow::after{display:none}
+#hud.city #angleMeter span{width:26px;text-align:right}
+#hud.city #angleMeter i{width:106px;height:5px;margin:0}
+#hud.city #angleMeter em{width:3px;height:11px;top:-3px;margin-left:-1.5px}
+#hud.city #flow:not([hidden]){
+  top:calc(var(--angle-top) + 21px);left:50%;right:auto;transform:translateX(-50%);
+  display:flex;gap:.32em;align-items:center;color:#ffdf86;font-size:12px
+}
+#hud.city #flow::after{display:none}
 @media(orientation:portrait){
-  #hud.city:has(#angleMeter:not([hidden])) #flow{top:calc(var(--t) + 84px)}
-  #hud.city #angleMeter{top:calc(var(--t) + 100px)}
+  #hud.city{--angle-top:calc(var(--t) + 87px)}
+  #hud.city:has(:is(#spotHint,#streetDuel):not([hidden])){--angle-top:calc(var(--t) + 151px)}
+  #hud.city:has(#lightBar:not([hidden])){--angle-top:calc(var(--t) + 132px)}
+  #hud.city.passDash{--angle-top:calc(var(--t) + 161px)}
+  #hud.city #angleMeter i{width:clamp(72px,23vw,106px)}
 }
 
 #options #padFeel,#options #padSetup{

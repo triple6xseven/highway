@@ -52,6 +52,8 @@ The handbrake also uses **Space** or **Square** with the default bindings. The c
 
 ### City, garage and mountain drives
 
+The **Drift score** switch controls the live pink and cyan slip gauge in the city, on passes and in free drift. Its pointer shows the direction of the slide, even before a scoring combo begins. The gauge works with City challenges off. Academy exercises keep their teaching aids.
+
 Tap the circular arrow in the city toolbar to recover on a recently crossed street or at the current starting spot. Recovery interrupts timed attempts. Fast crests unload the tyres and landing forces follow the slope.
 
 - Select **LAN → Chertogi Goroda** on both devices. Discovery uses a shared public network identity. For isolated routers with different exits, open **Party → Link home devices · Copy link** once and open the link on each other device. It saves the group automatically in that browser. Anyone with the link can see its rides. Reset under Shared group → Auto. Internet is required for discovery.

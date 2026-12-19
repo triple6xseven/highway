@@ -49,7 +49,7 @@
 
   #hud.formation #angleMeter,#hud.formation #flow {left:52%;right:auto;transform:translateX(-50%)}
 }
-#hud.passRoad #hint,#hud.timed :is(#flow,#angleMeter) {display:none!important}
+#hud.passRoad #hint,#hud.timed #flow {display:none!important}
 #hud.passRoad .stats b {font-variant-numeric:tabular-nums}
 @media(min-width:660px) and (orientation:landscape) {
   #tougeMenu {width:min(800px,100%)}

@@ -406,6 +406,23 @@ const spd=el('speed').querySelector('b')
 const streak=el('flow').querySelector('b')
 const fps=el('fps')
 const pcHud=desktop(el('hud'))
+const gauge=el('angleMeter'),needle=gauge.querySelector('em')
+let priorAngle
+function showDriftGauge(g,slide){
+  // The slip indicator is instrumentation. Lines and gates score only
+  // selected drifts and can be disabled or absent on the mountain.
+  const enabled=!!g.lesson||(!saved.hideCityDrift&&(slide||g.city||g.course))
+  const hidden=!enabled||!!(g.lookBack||g.player.prototype)
+  setHudHidden(gauge,hidden)
+  if(hidden)return
+  const slip=g.player.slip||0
+  text(gauge.firstElementChild,Math.round(Math.abs(slip)*180/Math.PI)+'°')
+  const x=Math.round(Math.max(-48,Math.min(48,64*slip))*4)*.25
+  if(x!==priorAngle){
+    needle.style.left=(50+x)+'%'
+    priorAngle=x
+  }
+}
 const driftToggle=document.createElement('button')
 driftToggle.id='cityDriftToggle'
 function driftVisibility(){
@@ -645,7 +662,7 @@ function sync(){
   hud.classList.toggle('arcade',wide)
   hud.classList.toggle('duel',!!match)
   hearts(race.player.lives,match?.rules.lives,saved.smooth,!!match&&!slide&&!wide&&!race.city&&playing())
-  el('angleMeter').hidden=!slide
+  showDriftGauge(race,slide)
   el('driftNote').hidden=!race.judge
   el('rival').hidden=!match
   if(match){
@@ -1761,18 +1778,16 @@ function hud(){
   }
   text(spd,countdown?0:Math.round((p.reverseSpeed||p.v)*3.6))
   const trafficChain=race.city&&race.trafficFlow.combo
-  const streetSlide=!!(race.city&&!saved.hideCityDrift&&race.events?.enabled&&!race.lookBack&&race.line.time>.19&&!race.events.slalom&&!race.events.score)
+  showDriftGauge(race,slide)
+  const streetSlide=!!(race.city&&!gauge.hidden&&!p.ridge&&!race.arena?.active&&race.events?.enabled&&
+    race.line.time>.19&&!race.events.slalom&&!race.events.score)
   if(race.city){
-    const gauge=el('angleMeter')
-    if(gauge.hidden===streetSlide)gauge.hidden=!streetSlide
     text(el('flow').firstElementChild,streetSlide?'Drift':'Flow')
     if(streetSlide){
       text(streak,'×'+(1+.25*race.line.links)+'  +'+number(Math.round(race.line.points)))
-      text(gauge.firstElementChild,Math.round(Math.abs(p.slip)*180/Math.PI)+'°')
-      gauge.querySelector('em').style.left=(50+Math.max(-48,Math.min(48,64*p.slip)))+'%'
     }
   }
-  const hideFlow=streetSlide||trafficChain?false:match?.tandem?!match.team.chain:slide?false:wide?!race.combo:!combo
+  const hideFlow=streetSlide||trafficChain?false:match?.tandem?!match.team.chain:slide?!!saved.hideCityDrift&&!race.lesson:wide?!race.combo:!combo
   if(el('flow').hidden!==hideFlow)el('flow').hidden=hideFlow
   el('flow').classList.toggle('live',streetSlide||trafficChain?true:match?.tandem?match.team.streak>0:slide&&race.drifting)
   if(slide){
@@ -1781,8 +1796,6 @@ function hud(){
       text(streak,team.chain?'+'+number(team.chain):'')
     }else text(streak,'×'+race.multiplier+(race.chain?'  +'+number(race.chain):''))
     if(race.judge)text(el('driftNote'),splashUntil>race.time&&!saved.smooth?'':driftFeedback(race))
-    text(el('angleMeter').firstElementChild,Math.round(Math.abs(p.slip)*180/Math.PI)+'°')
-    el('angleMeter').querySelector('em').style.left=(50+Math.max(-48,Math.min(48,64*p.slip)))+'%'
   }else if(wide&&race.combo){
     text(streak,race.combo+'  ×'+race.multiplier)
     el('flow').style.setProperty('--comboTime',race.comboTime/5)
