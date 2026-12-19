@@ -79,3 +79,9 @@ The garage stores cosmetics in `saved.tunes` and performance settings in `saved.
 Increment `PROFILE_VERSION` when the stock registry changes and `TUNING_VERSION` when offset units, ranges, presets or the saved tuning schema change. Both participate in the physics ruleset. Keep IDs stable across save versions.
 
 Run `node --test tests/profiles.test.js` to check profile invariants, horsepower, preset changes, serialization, validation and the boundaries of every control.
+
+### ZXC mobile
+
+ID 31 appends a 1,345 kg silver and cobalt touring coupé. The factory 743 Nm RWD tune has a close-ratio V8, short shifts, 49° of steering lock, more front grip and low engine braking. As rear slip builds, the steering rack aligns to flow at the front axle and the clutch limits excess wheelspin against the rear tyre budget. Reducing Countersteer restores more manual control. Neither system writes position, yaw or speed. Classic and Adrenaline retain their existing handling paths.
+
+The Sport / Street bench on dry level ground measures 4.28 s to 100 km/h, 312 km/h peak and 35.7 m braking from 100 km/h.

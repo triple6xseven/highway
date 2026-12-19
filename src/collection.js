@@ -24,7 +24,8 @@ export const collection=[
   ['Sundial','High-wing oval stock car',2,1505,688,1.21,3.98,1,1,.883,1.32,-.43,.57,1.69,0x53ffed],
   ['Skyfin','Split-wing street tuner',1,1190,520,1.18,4.15,3,3,.83,1.34,-.39,.68,1.51,0x65ffe3],
   ['Nightclaw','Widebody V8 coupe',2,1940,916,1.19,3.54,0,1,.948,1.423,-.19,.67,1.59,0xff983f],
-  ['Emberjack','Chopped V8 hot rod',2,1280,694,1.13,3.72,6,0,.92,1.446,-.1,.84,1.22,0xffb664]
+  ['Emberjack','Chopped V8 hot rod',2,1280,694,1.13,3.72,6,0,.92,1.446,-.1,.84,1.22,0xffb664],
+  ['ZXC mobile','High-rev drift V8',2,1345,743,1.235,3.89,5,0,.878,1.353,-.303,.664,1.572,0x3377ff]
 ].map(([name,description,family,mass,torque,grip,finalDrive,paint,rim,belt,height,a,b,c,accent])=>
   Object.freeze({name,description,family,mass,torque,grip,finalDrive,paint,rim,belt,height,a,b,c,accent}))
 export const familyOf=id=>collection[id-7]?.family??id

@@ -1234,7 +1234,7 @@ function ovalKit(p,s,h,accent){
 
 function atelier(index){
   const {name}=collection[index]
-  if(name==='Emberjack'||name==='Skyfin'||name==='Nightclaw'){
+  if(name==='Emberjack'||name==='Skyfin'||name==='Nightclaw'||name==='ZXC mobile'){
     return buildSpecial(name,{Panels,paint,carbon,black,steel,silver,glass,trim,lens,plate,red,filament,lamp,aeroMirror,badge})
   }
   const oval=name==='Sundial'
@@ -1480,11 +1480,21 @@ function wheel(shape) {
     })
     p.sweep(face,[trim(0xffe8c1),trim(0xffe8c1),tire,alloy(1.38,.67)])
   }
-  const count=[5,9,5,7,12,8,6,10,6,16,5,9,4,8,12,3,7,8,7,6,10,9,5,8,6,5,10,7,5,10,5][shape], span=[1,.52,1.3,.81,.38,.48,.96,.46,.99,.29,1.36,.58,1.72,.75,.41,2.1,.69,.52,.71,.83,.44,.53,1.24,.72,.92,1.07,.42,.73,1.03,.493,1.21][shape]
+  const count=[5,9,5,7,12,8,6,10,6,16,5,9,4,8,12,3,7,8,7,6,10,9,5,8,6,5,10,7,5,10,5,7][shape], span=[1,.52,1.3,.81,.38,.48,.96,.46,.99,.29,1.36,.58,1.72,.75,.41,2.1,.69,.52,.71,.83,.44,.53,1.24,.72,.92,1.07,.42,.73,1.03,.493,1.21,.68][shape]
   for(let i=0;i<count;i++) {
     const t=tau*i/count
     for(const s of signs) {
       const a=s*span
+      if(shape===31){
+        // Paired milled spokes with a recessed blue centre channel.
+        p.quad(alloy(.89,.43),at(t,.035,.15),at(t+.15*s,.062,.157),
+          at(t+.285*s,.223,.126),at(t+.16*s,.228,.143))
+        p.quad(alloy(1.38,.54),at(t,.062,.158),at(t+.04*s,.072,.16),
+          at(t+.196*s,.218,.153),at(t+.148*s,.222,.154))
+        p.quad(trim(0x1446bc,.34),at(t,.071,.149),at(t+.06*s,.122,.142),
+          at(t+.097*s,.214,.128),at(t+.032*s,.218,.126))
+        continue
+      }
       if(id>=0){
         const twist=[.08,0,-.08,.46,.21,0,.1,-.17,.54,-.27][id]
         const split=[.24,.03,.05,.07,.29,.02,.15,.28,.01,.32][id]

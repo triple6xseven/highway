@@ -52,6 +52,23 @@ function cityCaster(d,p,setup,steer,target,road){
   return clamp(target+(caster-target)*strength,-setup.lock,setup.lock)
 }
 
+// Extra trail and a high-ratio rack on the drift coupé. Blend in the
+// direction of travel at the front hub as lateral scrub rises. Keep the
+// driver's ability to change line and to unwind with a counter-flick.
+function driftCaster(p,d,setup,road,steer,target){
+  const u=d.longitudinal
+  if(u<3||p.airborne||!d.rearLoad)return target
+  const pro=road.preset==='pro'
+  const slip=Math.abs(p.slip)
+  const align=unit((slip-.026)*8.4+Math.abs(d.yawRate)*.24)*unit((u-3)/7)*unit(road.counterAssist??1)
+  const front=setup.wheelbase*(1-setup.frontWeight)
+  const flow=Math.atan2(d.lateral+front*d.yawRate,u)
+  const rate=d.yawRate-d.ay/Math.max(6,u)
+  const effort=steer*(pro?.193:.173)*(1+.26*(1-Math.abs(steer)))*(1-.077*unit((u-25)*.033))
+  const caster=flow+effort-.106*rate-p.slip*(.01+.13*unit((slip-.36)*4.5))
+  return clamp(target+(caster-target)*align,-setup.lock,setup.lock)
+}
+
 export function controls(p,d,command,setup,road,dt) {
   const pro = road.preset==='pro'
   const hot = road.preset==='adrenaline'
@@ -74,7 +91,8 @@ export function controls(p,d,command,setup,road,dt) {
   const streetCorrection=street?1-(.37-.24*correcting)*unit(Math.abs(p.slip)*3.2):1
   const recovery=rescue*unit(road.counterAssist??1)*(.18*p.slip+.043*d.yawRate)*(1-.55*catchAngle)
   let target = hot&&!road.reverse?streetRack(p,d,road,steer,limit,setup,dt):clamp(request-recovery-reaction*streetCorrection*(1-.65*Math.abs(steer)),-setup.lock,setup.lock)
-  if(street&&road.streetClutch)target=cityCaster(d,p,setup,steer,target,road)
+  if(setup.driftPack&&!hot&&!road.reverse)target=driftCaster(p,d,setup,road,steer,target)
+  else if(street&&road.streetClutch)target=cityCaster(d,p,setup,steer,target,road)
   const step = setup.steeringRate*dt*(1+.19*rescue)*(hot?2.36:road.citySport?1.46:1)
   d.wheelAngle += clamp((target-d.wheelAngle)*Math.min(1,dt*(hot?44:street?36:29)),-step,step)
   p.steer = clamp(d.wheelAngle/setup.lock,-1,1)

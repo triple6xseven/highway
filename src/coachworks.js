@@ -355,9 +355,145 @@ function hotRod(p,parts){
   plate(p,.434,2.229)
 }
 
+// A compact V8 drift coupé. The blade-shaped livery follows the actual
+// shoulder sections and clears the wheel arches even at full suspension travel.
+function zxcMobile(p,parts){
+  const {paint,carbon,black,steel,silver,trim,lens,plate,red,filament,lamp,aeroMirror,badge}=parts
+  const blue=trim(0x1446bc,.4),azure=trim(0x2d99ff,.3),ice=trim(0xe4f6ff,.28)
+  const navy=trim(0x081946,.35),hot=trim(0xff7549,.12)
+  const shape=[[-2.18,.822,.712],[-2.115,.92,.757],[-1.95,1.016,.803],[-1.74,1.053,.832],
+    [-1.4,1.081,.872],[-1.04,1.026,.85],[-.82,.964,.851],[-.6,.933,.859],[.28,.934,.878],
+    [.65,.977,.899],[.91,1.044,.927],[1.34,1.098,.962],[1.64,1.09,.931],
+    [1.961,1.041,.902],[2.102,.993,.895],[2.18,.891,.863]]
+  const roof=[[-1.021,.858,.762,.794],[-.402,1.29,.666,.812],[-.263,1.331,.661,.843],
+    [.043,1.353,.669,.845],[.57,1.349,.675,.837],[.733,1.318,.682,.84],
+    [.884,1.232,.68,.831],[1.567,.942,.785,.84]]
+  const cuts=shape.map(row=>row[0])
+  for(const z of [-1.38,1.38]){
+    for(let i=0;i<19;i++)cuts.push(z-.39*Math.cos(i*pi/18))
+    cuts.push(z-.394,z+.394)
+  }
+  cuts.sort((a,b)=>a-b)
+  for(const s of sides){
+    const skin=cuts.map(z=>{
+      const [x,y]=interpolate(shape,z),pt=(w,h)=>[s*w,h,z]
+      const a=Math.abs(Math.abs(z)-1.38)
+      const arch=a<=.39001?.344+Math.sqrt(Math.max(0,.39**2-a*a)):.165
+      const high=Math.max(arch+.09,y)
+      return [pt(0,y),pt(.487,y-.009),pt(x-.211,high+.006),pt(x-.067,high-.016),
+        pt(x-.013,high-.063),pt(x,high-.133),pt(x-.008,Math.max(arch+.024,y-.217)),
+        pt(x-.014,arch+.027),pt(x-.022,arch),pt(.72,arch),pt(.71,.136)]
+    })
+    p.sweep(skin,[paint(1.02),paint(.9),paint(1.09),paint(.91),paint(.86),paint(.77),
+      paint(.89),navy,black,carbon])
+    greenhouse(p,s,roof,shape,parts,true)
+    aeroMirror(p,s,.954,-.691)
+    // Raised front lips and the sculpted opening behind the rear tyre.
+    for(const z of [-1.38,1.38]){
+      const arch=Array.from({length:21},(_,j)=>{
+        const t=j*pi/20
+        return [[.384,-.06],[.391,.018],[.42,.032],[.453,-.027]].map(([r,d])=>{
+          const u=z+r*Math.cos(t)
+          return [s*(interpolate(shape,u)[0]+d),.344+r*Math.sin(t),u]
+        })
+      })
+      p.sweep(arch,[carbon,z>0?blue:paint(1.08),paint(.9)])
+    }
+    const panel=(m,offset,points)=>p.sweep(points.map(([z,a,b])=>{
+      const x=s*(interpolate(shape,z)[0]+offset)
+      return [[x,a,z],[x,b,z]]
+    }),[m])
+    const panelLine=[[-.978,.184,.302],[-.82,.187,.342],[-.6,.198,.407],[-.16,.241,.494],
+      [.25,.268,.505],[.52,.279,.624],[.65,.3,.717],[.876,.455,.782],[.967,.589,.81]]
+    panel(blue,.003,panelLine)
+    panel(azure,.006,[[-.905,.379,.391],[-.6,.45,.479],[-.17,.515,.605],[.258,.54,.548]])
+    panel(ice,.009,[[-.36,.293,.311],[-.03,.319,.376],[.287,.351,.398],[.55,.493,.5]])
+    panel(navy,.012,[[-.72,.21,.23],[.25,.211,.313],[.65,.201,.35],[.912,.203,.491]])
+    panel(azure,.018,[[.42,.704,.712],[.65,.773,.829],[.91,.833,.878],[1.34,.88,.917],[1.64,.85,.872],[1.951,.84,.841]])
+    for(const z of [-.863,.568])panel(carbon,.023,[[z,.24,.723],[z+.009,.24,.723]])
+    for(let i=0;i<3;i++){
+      const z=-.913+.065*i
+      panel(black,.022,[[z,.49,.68],[z+.039,.525,.703]])
+    }
+    p.box(carbon,s*.969,.144,-.015,.145,.096,2.035)
+    p.box(blue,s*1.038,.171,-.062,.019,.042,1.83)
+    p.box(steel,s*.962,.733,.421,.032,.024,.153)
+    // Extraction slots and a pair of angular bonnet spears.
+    const rows=[[-2.13,.115,.251],[-1.95,.162,.371],[-1.75,.237,.481],[-1.4,.32,.501],[-1.037,.462,.478]]
+    p.sweep(rows.map(([z,a,b])=>{
+      const h=interpolate(shape,z)[1]
+      return [[s*a,h+.009,z],[s*b,h+.006,z],[s*(b+.038),h+.006,z]]
+    }),[blue,azure])
+    for(let j=0;j<4;j++){
+      const z=-1.639+j*.112,y=interpolate(shape,z)[1]
+      p.box(carbon,s*.592,y+.007,z,.196,.035,.068)
+      p.box(silver,s*.591,y+.022,z+.027,.197,.012,.011)
+    }
+    for(const dir of sides){
+      const rear=dir>0
+      const [x,h]=interpolate(shape,dir*2.18)
+      const rim=[0,.47,.74,.928,.983,1].map(t=>{
+        const pt=(y,k)=>[s*x*t,y,dir*(2.18+k*(1-t**10))]
+        return [pt(h-.016*t,0),pt(h-.042,.031),pt(h-.202,.043),pt(.501,.045),
+          pt(.312,.033),pt(.224,.048),pt(.143,.078),pt(.114,-.143)]
+      })
+      p.sweep(rim,[paint(1.12),paint(.73),paint(.89),paint(.74),blue,carbon,black])
+      const end=rim.at(-1),top=rear?skin.at(-1):skin[0]
+      p.sweep([top,[rim[0][0],rim[1][0],rim[2][0],rim[3][0],end[0],end[1],end[3],end[4],end[5],end[6],end[7]]],
+        [paint(1),paint(.98),paint(.88),paint(.79),paint(.83),paint(.85),paint(.81),blue,carbon,black])
+      const bar=(m,z,...pts)=>p.quad(m,...pts.map(([x,y])=>[s*x,y,dir*z]))
+      if(rear){
+        bar(navy,2.235,[.284,.701],[.868,.614],[.896,.791],[.341,.803])
+        bar(red,2.241,[.35,.719],[.854,.68],[.879,.774],[.324,.781])
+        bar(filament,2.246,[.382,.752],[.85,.739],[.862,.764],[.347,.772])
+        for(let i=0;i<3;i++){
+          const x=.492+i*.125
+          bar(red,2.249,[x,.66],[x+.094,.644],[x+.117,.719],[x+.044,.724])
+        }
+        bar(lamp,2.25,[.366,.678],[.472,.656],[.483,.69],[.361,.709])
+        bar(blue,2.241,[.409,.435],[.88,.311],[.877,.408],[.425,.443])
+        bar(navy,2.237,[.139,.13],[.85,.13],[.825,.285],[.308,.29])
+        for(const x of [.25,.456])p.box(carbon,s*x,.17,2.164,.036,.15,.25)
+        lens(p,s*.69,.211,[[.094,2.214],[.092,2.283],[.072,2.294],[.069,2.273],[0,2.272]],[steel,silver,steel,black],18)
+        bar(hot,2.255,[.676,.304],[.793,.302],[.794,.325],[.677,.327])
+      }else{
+        bar(black,2.238,[.364,.493],[.788,.486],[.86,.655],[.29,.632])
+        bar(carbon,2.232,[0,.501],[.266,.52],[.301,.637],[0,.665])
+        for(let i=0;i<4;i++)p.box(steel,s*(.034+.062*i),.57,-2.238,.012,.096,.014)
+        for(const x of [.464,.686]){
+          lens(p,s*x,.565,[[.084,-2.227],[.077,-2.246],[.057,-2.249],[.048,-2.24],[0,-2.248]],[carbon,lamp,azure,steel],18)
+        }
+        bar(ice,2.252,[.381,.612],[.821,.637],[.837,.659],[.324,.637])
+        bar(navy,2.246,[.325,.24],[.833,.248],[.854,.443],[.574,.426])
+        bar(black,2.25,[0,.244],[.288,.245],[.537,.42],[0,.412])
+        for(const v of [.303,.349,.396])p.box(steel,s*.684,v,-2.252,.209,.014,.026)
+        p.box(blue,s*.492,.159,-2.201,.991,.043,.19)
+      }
+    }
+    // A swan-neck mount with an inverted foil and offset tip fences.
+    p.box(black,s*.583,.915,1.863,.119,.047,.298)
+    const strut=x=>[[s*x,.915,1.818],[s*x,1.301,2.039],[s*x,1.313,2.216],[s*x,.915,1.934]]
+    p.sweep([strut(.564),strut(.6)],[silver,carbon,carbon])
+    for(const x of [.565,.6])p.quad(carbon,...strut(x))
+    const foil=[0,.56,.871,1.05].map(x=>{
+      const pt=(y,z)=>[s*x,y+.032*x*x,z-.086*x*x]
+      return [pt(1.26,1.939),pt(1.298,1.93),pt(1.34,2.254),pt(1.303,2.283),pt(1.26,1.939)]
+    })
+    p.sweep(foil,[steel,carbon,blue,navy])
+    p.box(blue,s*1.058,1.335,2.033,.036,.192,.434)
+    p.box(azure,s*1.058,1.43,2.032,.04,.016,.424)
+  }
+  p.box(carbon,0,.14,0,1.51,.075,4.27)
+  p.box(black,0,.437,2.228,.736,.216,.047)
+  p.box(red,0,1.319,2.279,.485,.024,.012)
+  badge(p,.671,2.244)
+  plate(p,.436,2.27)
+}
+
 export function buildSpecial(name,parts){
   const p=new parts.Panels()
   if(name==='Emberjack')hotRod(p,parts)
+  else if(name==='ZXC mobile')zxcMobile(p,parts)
   else coupe(p,parts,name==='Skyfin')
   return p.geometry()
 }

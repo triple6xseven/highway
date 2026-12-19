@@ -53,7 +53,12 @@ export function tire(d,p,setup,road,front,u,v,dt) {
   // At walking speed the driven axle can spin several times faster than
   // the car. A progressive city clutch keeps some traction for turning.
   // The pedal still requests torque and the tyre ellipse still limits it.
-  if(street&&road.streetClutch&&fraction&&total>0&&torque>0){
+  if(setup.driftPack&&!hot&&fraction&&total>0&&torque>0){
+    // Meter the locked differential against the rear tyre's force budget.
+    // The torque cut only intervenes in wheelspin, without adding energy.
+    const bite=setup.radius*limit*(1.015-.42*side*side+.105*hand)
+    torque-=Math.max(0,torque-bite)*clamp((wheel-u)/scale*5.7,0,1)
+  }else if(street&&road.streetClutch&&fraction&&total>0&&torque>0){
     const launch=clamp((21-u)/8,0,1)*clamp(1-Math.abs(p.slip)*4,0,1)
     const catchSlide=clamp((Math.abs(p.slip)-.105)*3.1,0,1)*
       clamp(1-p.slip*d.wheelAngle*5,0,1)*clamp(road.counterAssist??1,0,1)

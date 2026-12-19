@@ -42,14 +42,16 @@ export const streetBench=[
   {name:'Sundial',secondsTo100:4.53,peakKmh:275,stopMetres:36.5},
   {name:'Skyfin',secondsTo100:4.76,peakKmh:263,stopMetres:37.3},
   {name:'Nightclaw',secondsTo100:5.14,peakKmh:310,stopMetres:37.4},
-  {name:'Emberjack',secondsTo100:4.56,peakKmh:228,stopMetres:39}
+  {name:'Emberjack',secondsTo100:4.56,peakKmh:228,stopMetres:39},
+  {name:'ZXC mobile',secondsTo100:4.28,peakKmh:312,stopMetres:35.7}
 ]
 import {paints,validCoat,paintOf,swatch} from './paint.js'
 import {paintPicker} from './paint-picker.js'
 export {paints}
 export const rims=[['Silver',0xffffff],['Graphite',0x414358],['Gold',0xffbe5c],['Ice',0x70fffb]]
 const get=id=>document.getElementById(id)
-const stock=i=>({paint:models[i][2],rim:models[i][3],stripe:false})
+const stock=i=>({paint:models[i][2],rim:models[i][3],stripe:false,
+  ...(models[i][0]==='ZXC mobile'?{coat:0xc2cbd8}:{})})
 const title=s=>s[0].toUpperCase()+s.slice(1)
 const percent=n=>Math.round(n*100)+'%'
 const tuningFields={
@@ -262,7 +264,7 @@ export function garage(saved,update,preview=update){
   saved.tunes=models.map((_,i)=>{
     const item=saved.tunes?.[i]
     const result=stock(i)
-    if(Number.isInteger(item?.paint)&&paints[item.paint])result.paint=item.paint
+    if(Number.isInteger(item?.paint)&&paints[item.paint]){result.paint=item.paint;delete result.coat}
     if(Number.isInteger(item?.rim)&&rims[item.rim])result.rim=item.rim
     result.stripe=item?.stripe===true
     if(validCoat(item?.coat))result.coat=item.coat
