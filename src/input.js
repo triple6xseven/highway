@@ -28,7 +28,7 @@ export function thumbSteer(target,car){
 }
 
 export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>false,arcade=()=>false,
-  getHandling=()=>'classic',saved={},wheel=null){
+  getHandling=()=>'classic',saved={},wheel=null,keys=null){
   const analog=()=>{
     const preset=getHandling()
     return preset==='sport'||preset==='pro'||preset==='adrenaline'
@@ -216,11 +216,13 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   window.addEventListener('pagehide',clear)
   document.addEventListener?.('visibilitychange',()=>{if(document.hidden)clear()})
   window.addEventListener('keydown',e=>{
-    if(!playing()||!bindings[e.code]||e.metaKey||e.ctrlKey||e.altKey||e.target?.id==='rideMessage')return
+    if(!playing()||e.metaKey||e.ctrlKey||e.altKey||e.target?.matches?.('input,textarea,select,[contenteditable]'))return
+    const code=keys?keys.code(e.code):e.code
+    if(!Object.hasOwn(bindings,code))return
     e.preventDefault()
     if(!e.repeat){
       const space=analog()?'handbrake':drift()?'nitro':'brake'
-      press(e.code,e.code==='Space'?space:bindings[e.code])
+      press(e.code,code==='Space'?space:bindings[code])
     }
   })
   window.addEventListener('keyup',e=>press(e.code))
@@ -275,7 +277,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     const pad=drivingPad()
     const stickX=pad?.axes[0]||0
     const padSteer=axis(stickX,(saved.padDead??12)/100)
-    const panX=+held.has('KeyL')-held.has('KeyJ'),panY=+held.has('KeyK')-held.has('KeyI')
+    const panX=+down('panRight')-down('panLeft'),panY=+down('panDown')-down('panUp')
     if(panX||panY)look.stick(panX,panY,dt)
     else if(pad&&saved.padLook){
       const dead=saved.padLookDead/100

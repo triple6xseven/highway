@@ -1,0 +1,56 @@
+#options #controlDevices{
+  display:flex;gap:12px;padding:4px 0;margin:6px 0 10px;
+  border-bottom:1px solid #a68beb47
+}
+#options #controlDevices button{
+  flex:1 1 0;position:relative;border:0;background:none;color:#b9aecf;
+  font-size:14px;min-width:0;height:37px;padding:0 3px
+}
+#options #controlDevices button[aria-pressed=true]{color:var(--mint);text-shadow:0 0 20px #51fae89c}
+#controlDevices button[aria-pressed=true]::after{
+  content:"";position:absolute;bottom:-5px;height:2px;inset-inline:16%;
+  background:var(--mint);box-shadow:0 0 11px #65ffe0a6
+}
+#controlLayout{display:flex;gap:8px;align-items:center}
+#options #controlLayout button{flex:1;margin:0;padding:0 6px;min-height:40px;font-size:13px}
+#keyControls .keyGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 22px}
+#keyControls .keyGrid section:last-child{grid-column:1/-1;display:grid;grid-template-columns:subgrid}
+#keyControls .keyGrid section:last-child small{grid-column:1/-1}
+#options .keyGrid small{display:block;color:#ff9bcc;margin:9px 0 4px;letter-spacing:.11em}
+#options .keyGrid section>div{
+  display:flex;gap:5px;align-items:center;min-height:40px;
+  border-bottom:1px solid #ac95cc27
+}
+.keyGrid span{margin-right:auto;line-height:1.15;font-size:13px;font-weight:600}
+#options .keyGrid button{
+  flex:0 0 62px;min-width:0;font-size:13px;line-height:1;height:32px;padding:0 4px;
+  border:1px solid #bca3f652;border-bottom-width:3px;border-radius:7px;
+  background:linear-gradient(180deg,#40365e,#292142);font-variant-numeric:tabular-nums
+}
+#options .keyGrid button:is(:hover,:focus-visible){color:#9fffee;border-color:#78eadd}
+#options .keyGrid button[aria-pressed=true]{background:var(--mint);color:#110f28;border-color:#02a694}
+#options .keyTools{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:8px}
+#options .keyTools button{flex:none;padding:0 12px;font-size:12px;height:36px}
+#options .keyTools p,#options .keyNote{margin:5px 0;color:#d4cbe5;font-size:12px}
+#options .keyNote{margin-top:11px}
+#touchControls #analogSettings{margin-top:12px}
+#options #padControls{gap:0 12px;margin-top:8px}
+#options #padControls .switches{flex-wrap:wrap}
+#options #padFeel label{white-space:normal}
+#options #padSetup select{min-width:0}
+#options #padSetup summary{padding:0}
+#options #padControls #padSetup>label{margin:4px 0}
+#options #padControls #padSetup select{min-height:33px;padding:3px}
+#options #padControls #padFeel{position:sticky;top:6px}
+@media(min-width:681px){
+  #options #controlLayout{margin-top:5px}
+}
+@media(max-width:680px){
+  #options #padControls #padFeel{position:static}
+  #options #controlLayout button{font-size:12px}
+  #options #controlDevices{gap:5px}
+  #options #controlDevices button{font-size:13px}
+  #keyControls .keyGrid,#keyControls .keyGrid section:last-child{display:block}
+  #options .keyGrid button{height:36px;flex-basis:54px;font-size:12px}
+  #options .keyGrid section>div{min-height:44px}
+}

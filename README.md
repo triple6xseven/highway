@@ -10,7 +10,7 @@ Cruise an eight-lane highway with up to three friends, chase their ghosts when t
 
 ## Start driving
 
-Tap a picture to leave immediately. **Highway** opens the eight-lane road, **Chertogi Goroda** opens the 3D city and **Downhill** starts mountain practice. **Events** contains Race, Last Light, Free Drift, Mountain trials and Drift Academy. **Garage** opens the car collection. The settings gear groups controls under Drive, View, Sound and Help.
+Tap a picture to leave immediately. **Highway** opens the eight-lane road, **Chertogi Goroda** opens the 3D city and **Downhill** starts mountain practice. **Events** contains Race, Last Light, Free Drift, Mountain trials and Drift Academy. **Garage** opens the car collection. The settings gear opens Drive, Controls, Camera, View, Sound and Help.
 
 ![Title screen, driving profile and nearby room discovery](docs/drive-menu.webp)
 
@@ -104,7 +104,7 @@ The city map has nine equal districts. Abyss Choir spans five northbound streets
 
 Use the arrows beside your car in the lobby to switch models. Guests can switch before pressing Ready.
 
-On touchscreens, open **Settings → Drive → Move driving controls**. Drag the pad or individual buttons, then tap **Save**. **Snap** aligns centers and edges with other controls, safe margins and screen axes. Tap it to switch to free placement. Layouts are separate for each input mode and orientation. **Reset** followed by **Save** restores default positions. Fast steering and pedal taps are buffered independently between samples.
+On touchscreens, open **Settings → Controls → Move driving controls**. Drag the pad or individual buttons, then tap **Save**. **Snap** aligns centers and edges with other controls, safe margins and screen axes. Tap it to switch to free placement. Layouts are separate for each input mode and orientation. **Reset** followed by **Save** restores default positions. Fast steering and pedal taps are buffered independently between samples.
 
 A matching driver can tap **Ride** to take the open seat. Tap **LAN** or **Global** in the ride to add each other, chat or challenge a friend. **Ping Hub** measures the room server while you are alone. Once someone joins, **Ping Host** or **Ping Peer** shows the actual round trip between players. **Ping Max** shows the slowest guest. A dash means no sample is available. **Leave ride** lets a guest go without stopping the host. **Lobby** keeps a pair connected to change rules.
 
@@ -261,7 +261,9 @@ Tap the **drivers icon** or a standings row to hide the list. Tap the icon again
 
 ![Live distances and driver status in Race](docs/standings.webp)
 
-| Action | Thumb | Keyboard |
+Open **Settings → Controls → Keyboard** to change a driving key. Press the replacement key or Esc to cancel. Already assigned keys swap, and **Reset keys** restores the defaults. Garage and replay shortcuts stay fixed. The same panel is available during pause.
+
+| Action | Thumb | Default keyboard |
 | --- | --- | --- |
 | Steer | Drag left or right | A / D or ← / → |
 | Add gas | Slide up | W or ↑ |
@@ -274,13 +276,18 @@ Tap the **drivers icon** or a standings row to hide the list. Tap the icon again
 | Look around while driving | Drag the upper view, release to recenter | Drag with mouse |
 | Open or close the city map | Tap the district name or close button | M |
 | Look back in online Free Roam | Tap the mirror to toggle, or hold and release | R to toggle |
+| Recover on a free ride or pass | Tap Recover | X |
+| Honk / offer a duel | Tap the horn | H |
+| Rewind during free rides | Hold rewind | Hold Q |
+| Quick chat | Tap Quick chat | Y |
+| Tune the previous or next station | Swipe the music control | [ or ] |
 | Open the live city lobby | **Quick chat → Lobby** | T |
 | Catch up on the online Highway | Tap **Catch up** when it appears | T |
 | Pause or resume. Online pauses are personal | Tap pause or **Resume** | Esc |
 | Browse cars | Swipe or use the garage arrows | ← / → |
 | Start, retry or return to an online lobby | Tap the action button | Enter |
 
-Tap **Settings → Drive → Steering → Motion**. Allow sensor access and hold steady to set neutral. If you have enabled Motion, the next launch restores it when you tap to play. Pause for sensitivity and **Recenter**. **Settings → Drive → Steering** also offers **Arrows** with separate pedals. Esc closes settings or the garage and backs out of pairing or the lobby.
+Tap **Settings → Controls → Touch → Steering → Motion**. Allow sensor access and hold steady to set neutral. If you have enabled Motion, the next launch restores it when you tap to play. Pause for sensitivity and **Recenter**. **Settings → Controls → Touch → Steering** also offers **Arrows** with separate pedals. Esc closes settings or the garage and backs out of pairing or the lobby.
 
 Choose **Settings → Camera → Cockpit dashboard → Emerald** for green electronic instruments or **Classic** for analogue gauges. The choice is saved locally. Switch to **Cockpit** to see it.
 
@@ -354,7 +361,7 @@ Third-party notices cover [nanomp3-core](public/nanomp3-license.txt), [Three.js]
 
 ### Rearranging the HUD
 
-**Settings → Drive → Arrange desktop HUD** works on desktop and while a controller is connected. Drag an item with the mouse, use Tab and the arrow keys, or select with the D-pad and move with the left stick. Save with Enter or the confirm button. Esc or Back cancels. Use **Arrange touch controls** to edit pedals and steering without unplugging the controller. Desktop and touch layouts are independent and have separate portrait and landscape saves. The cockpit wheel starts centered unless the profile already specifies a side.
+**Settings → Controls → Arrange desktop HUD** works on desktop and while a controller is connected. Drag an item with the mouse, use Tab and the arrow keys, or select with the D-pad and move with the left stick. Save with Enter or the confirm button. Esc or Back cancels. Use **Arrange touch controls** to edit pedals and steering without unplugging the controller. Desktop and touch layouts are independent and have separate portrait and landscape saves. The cockpit wheel starts centered unless the profile already specifies a side.
 
 **Settings → Sound → Station name & icon on HUD** expands the station shortcut with its own artwork, name and playback state. It starts expanded on the desktop HUD and compact on touch screens. Tap it to pick music, or swipe to tune. The adjacent FM button mutes or resumes music.
 
@@ -372,7 +379,7 @@ In **Garage → Vinyl**, start with Palm Drive, Night Rally, Bloom or Backfire u
 
 ### Phone feedback
 
-Open **Settings → Drive → Phone feedback** on a touch device. When the browser supports vibration, use **Test** to preview the motor and **Vibration** to switch it off or back on. The choice is saved on this device. Shifts, boost, kerbs, drift initiation, braking, loose ground, landings and collisions have different short pulses. A connected gamepad takes priority. The browser and OS can block or omit vibration. The phone control uses the standard Vibration API.
+Open **Settings → Controls → Touch → Phone feedback** on a touch device. When the browser supports vibration, use **Test** to preview the motor and **Vibration** to switch it off or back on. The choice is saved on this device. Shifts, boost, kerbs, drift initiation, braking, loose ground, landings and collisions have different short pulses. A connected gamepad takes priority. The browser and OS can block or omit vibration. The phone control uses the standard Vibration API.
 
 The city camera follows weight transfer, returns after braking and takes a brief directional kick from impacts. **Settings → Camera → Camera shake** disables the mount and **Low motion** also suspends it.
 
@@ -392,7 +399,7 @@ Pair a controller in system settings, then press a button in Highway. The game s
 | Rear view / focus HUD | L3 / R3 |
 | Gas lock / pause | Share / Options |
 
-Garage uses L1/L2 for the previous car, R1/R2 for the next and Square for engine revs. In **Settings → Drive**, use **Controller feel** for the steering dead zone, motor strength and a test pulse. The right stick toggle and its dead zone are in **Settings → Camera**. Browser and controller support determines whether two motors, one motor or no rumble are available. Motor effects use throttle load, shifts, drifting, kerbs, impacts and landings. **Gamepad bindings** lets you remap driving actions or restore these defaults.
+Garage uses L1/L2 for the previous car, R1/R2 for the next and Square for engine revs. In **Settings → Controls → Gamepad**, use **Controller feel** for the steering dead zone, motor strength and a test pulse. The right stick toggle and its dead zone are in **Settings → Camera**. Browser and controller support determines whether two motors, one motor or no rumble are available. Motor effects use throttle load, shifts, drifting, kerbs, impacts and landings. **Gamepad bindings** lets you remap driving actions or restore these defaults.
 
 Hold the on-screen **◀◀** button, **Triangle** or **Q** to rewind up to ten seconds in free rides. Release to drive from that point. A shared world keeps its own time and other drivers see a ghost during rewind. Competitive runs, lessons, recorded ghost challenges and synchronized Tandem do not support rewinding. Changing spots or handling clears the history. Rewind cancels the current city challenge and never restores spent nitro.
 
@@ -418,7 +425,7 @@ The city map now offers a short **Daily sprint** across existing gates. It rotat
 
 iOS decodes the MP3 stream continuously in a dedicated worker with a bounded Web Audio queue. The prebuilt module ships in the offline bundle. Run `npm run radio` with Rust and the `wasm32-unknown-unknown` target to rebuild it. During playback, `highwayReport().radio` reports scheduled audio in milliseconds and iOS underruns.
 
-New players start with Chillsynth. **Settings → Sound** offers 13 stations from [Nightride FM](https://nightride.fm/), [Nightwave Plaza](https://plaza.one/) and [FluxFM](https://www.fluxfm.de/). Swipe left or right on either note to cycle through the stations and your selected local track. On a gamepad, use D-pad Left and Right. Tap the music button to mute or resume music. Hide the floating note with **Radio swipe shortcut** or move it in **Settings → Drive → Move driving controls**. The **Music** slider controls both soundtrack and stream volume.
+New players start with Chillsynth. **Settings → Sound** offers 13 stations from [Nightride FM](https://nightride.fm/), [Nightwave Plaza](https://plaza.one/) and [FluxFM](https://www.fluxfm.de/). Swipe left or right on either note to cycle through the stations and your selected local track. On a gamepad, use D-pad Left and Right. Tap the music button to mute or resume music. Hide the floating note with **Radio swipe shortcut** or move it in **Settings → Controls → Move driving controls**. The **Music** slider controls both soundtrack and stream volume.
 
 Tap the floating note during a drive to open the full station list and select a source directly. Swipe the same note to tune one station at a time. Each launch selects Chillsynth and clears a session music mute. The master mute and saved Music fader still apply. Station changes last for the current session. Live radio requests playback at launch and keeps playing across menus and pauses. If the browser requires a gesture, the first normal tap or key press unlocks the mixer. On iOS the player can buffer the opening second for up to eight seconds while waiting for permission. Muting music or hiding the app releases the stream. When a station is unavailable, the built-in Classic soundtrack plays in the main menu and during the drive.
 

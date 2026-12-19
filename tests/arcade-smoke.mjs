@@ -26,6 +26,7 @@ try{
   await tap('rideType [data-net="solo"]')
   await tap('settings')
   await tap('handlingMode [data-value="classic"]')
+  await tap('controlsTab')
   await tap('controls [data-value=thumb]')
   await page.locator('#controlSize').fill('160')
   await tap('soundTab')

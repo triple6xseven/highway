@@ -23,6 +23,7 @@ try{
   await shot('menu')
   await tap('settings')
   await tap('handlingMode [data-value="sport"]')
+  await tap('controlsTab')
   await tap('analogSettings summary')
   await tap('leftHanded')
   await p.locator('#controls [data-value=thumb]').tap()

@@ -71,7 +71,8 @@ export function installGamepad({driving,connected,action,saved,save,rev,layoutEd
   const reset=document.createElement('button')
   reset.textContent='Reset bindings'
   panel.append(reset)
-  document.getElementById('drivePage').append(feel,panel)
+  feel.open=panel.open=true
+  document.getElementById('padControls').append(feel,panel)
   // Some USB and Bluetooth drivers expose raw axes and buttons. Normalise
   // once at the input boundary and reuse the button objects every frame.
   const raw={index:-1,axes:[0,0,0,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))}

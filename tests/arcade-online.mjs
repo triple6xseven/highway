@@ -26,6 +26,7 @@ async function phone(name,width,height){
   await p.waitForFunction(()=>window.highwayReport?.().draws>0)
   if(name==='Vela'){
     await tap(p,'settings')
+    await tap(p,'controlsTab')
     await tap(p,'controls [data-value=thumb]')
     await tap(p,'close')
   }

@@ -92,6 +92,7 @@ try {
   await page.waitForFunction(()=>highwayReport().control==='gamepad')
   assert(await page.locator('#relic').isVisible())
   await page.locator('#pause').tap()
+  await page.locator('#controlsTab').click()
   await page.locator('#arrangeTouch').click()
   assert(await page.locator('#layoutBar').isVisible())
   assert(await page.locator('#relic.selectedControl').isVisible())

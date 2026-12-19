@@ -1,6 +1,6 @@
 # Driving controls
 
-Settings → Drive holds the local driving style, steering input and advanced controls. Camera holds the driving view, cockpit, shake, right stick, drag and return settings. View holds graphics. Sound opens the effects mixer alongside the radio on desktop. It starts folded on narrow screens. Help shows the current mode's controls. New players use Sport. A driver choosing Classic keeps their latest Sport or Pro style on routes requiring free steering. The previous city-only Pro preference migrates to this fallback for Classic players.
+Settings → Drive holds the driving style, city display and weather. Controls separates touch steering, keyboard and gamepad setup. Camera holds the driving view, cockpit, shake, right stick, drag and return settings. View holds graphics. Sound opens the effects mixer alongside the radio on desktop. It starts folded on narrow screens. Help shows the current mode's controls. New players use Sport. A driver choosing Classic keeps their latest Sport or Pro style on routes requiring free steering. The previous city-only Pro preference migrates to this fallback for Classic players.
 
 Quick LAN Highway and city rides use personal handling. Custom rooms and official events may impose a shared setup. The pause menu displays who controls the choice and hides unsupported styles. Ghost sprints keep Classic. Ranked events lock the preset until the end of the run.
 
@@ -23,6 +23,10 @@ Classic retains lane targeting in Race, gas and optional push nitro thresholds i
 Swipe **up** at least 42 CSS pixels on the dedicated Gas lock or Auto switch to engage. Tap to disengage. The Gas pedal can never engage it. Releasing the last touch, losing capture or switching away clears momentary input. Driving controls suppress native selection and callouts. Text entry and photo sharing keep their system menus.
 
 ## Other controls in Sport and Pro
+
+**Controls → Keyboard** binds physical keys independently of the current text language. Select an assignment and press a replacement key. Esc cancels an edit and values save immediately. Assigning a used key swaps both commands. Left and right Shift are independent. Reset keys leaves touch, gamepad and camera preferences intact. The garage and replay keep their own shortcuts.
+
+Additional defaults include X for recovery, Q for rewind, Y for quick chat, H for horn, M for map or pass standings, T for the lobby or catch up, and the square brackets to tune stations.
 
 | Action | Keyboard | Buttons or motion |
 | --- | --- | --- |

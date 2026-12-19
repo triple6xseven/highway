@@ -128,6 +128,9 @@
   #options #optionTabs{gap:1px}
   #options #optionTabs button{font-size:clamp(11px,3.55vw,14px)}
   #options #optionTabs #cameraTab{flex:1.26}
+  #options #optionTabs #controlsTab{flex:1.36}
+  #options #optionTabs #soundTab{flex:1.08}
+  #options #optionTabs button{font-size:clamp(10px,3.2vw,14px);padding:0}
   #options #orbitPanel label{min-height:38px}
 }
 #weatherTip{margin-bottom:3px}

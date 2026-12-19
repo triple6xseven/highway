@@ -255,7 +255,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   field.id='quickMessage'
   field.textContent='Quick chat '
   field.append(custom)
-  get('controls').parentNode.append(field)
+  get('weatherOptions').after(field)
   let nextChat=0
   const received=new Map()
   chat.onclick=()=>{

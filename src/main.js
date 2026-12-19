@@ -1,3 +1,4 @@
+import {installKeyboard} from './keyboard.js'
 import {driverFinish} from './plate.js'
 import {wheelGuide} from './analog.js'
 import {transportStats} from './party.js'
@@ -72,6 +73,7 @@ import './presence.css'
 import './ride.css'
 import './tuning.css'
 import './vinyl-lab.css'
+import './controls.css'
 import {desktop} from './desktop.js'
 import {navigation} from './navigation.js'
 
@@ -182,7 +184,8 @@ const drift=()=>race instanceof Drift
 const arcade=()=>race instanceof Arcade
 let assisted=false,nextCheckpoint=0,dirtyFrame=true
 const roster=installRoster(el('hud'),saved,save)
-const input=createInput(()=>playing()&&!cityMap.visible&&!standings.visible&&!lobbyProfile.visible,notify,on=>{motion=saved.useMotion=on;save();sync()},()=>race.player,control,()=>drift()||!!race.city,arcade,()=>race.handling||'classic',saved,wheel)
+const keys=installKeyboard(saved,save)
+const input=createInput(()=>playing()&&!cityMap.visible&&!standings.visible&&!lobbyProfile.visible,notify,on=>{motion=saved.useMotion=on;save();sync()},()=>race.player,control,()=>drift()||!!race.city,arcade,()=>race.handling||'classic',saved,wheel,keys)
 installLookPanel(saved,save)
 installAnalog(saved,save)
 const touchLayout=installLayout(saved,save)
@@ -515,10 +518,8 @@ function scrub(dt){
   text(rewindTag,'◀◀   REWIND   −'+rewind.seconds.toFixed(1)+' s')
   return true
 }
-window.addEventListener('keydown',e=>{
-  if(e.code==='KeyQ'&&playing()&&!e.repeat&&!e.target.matches('input,textarea,select')&&!e.ctrlKey&&!e.metaKey)rewindKey=rewindTap=true
-})
-window.addEventListener('keyup',e=>{if(e.code==='KeyQ')rewindKey=false})
+const keyActions={KeyC:3,KeyR:4,KeyF:5,KeyM:8,KeyX:12,KeyY:13,BracketLeft:1,BracketRight:15}
+window.addEventListener('keyup',e=>{if(keys.code(e.code)==='KeyQ')rewindKey=false})
 const phoneFeel=installPhoneFeedback(saved,save)
 const pollGamepad=installGamepad({
   saved,save,layoutEditor:touchLayout,ride:()=>race,rev:rev.gamepad,
@@ -531,41 +532,41 @@ const pollGamepad=installGamepad({
     sync()
     dirtyFrame=true
   },
-  action(index){
-    if(index===1)streams.step(-1)
-    if(index===15)streams.step()
-    if(index===3)camera()
-    if(index===4&&(race.match?.arcade||race.city))setRear(!race.lookBack)
-    if(index===5)toggleAssist()
-    if(index===8&&race.city)cityMap.open()
-    if(index===8&&race.course)standings.open()
-    if(index===9)pause()
-    if(index===10)rewindTap=true
-    if(index===12){
-      if(race.city||race.course)el('recoverCity').click()
-      else if(arcade()||drift()){
-        if(allowedRecovery(race)){
-          resetOnRoad(race)
-          notify('Back on the road',900)
-        }
+  action:driveAction
+})
+function driveAction(index){
+  if(index===1)streams.step(-1)
+  if(index===15)streams.step()
+  if(index===3)camera()
+  if(index===4&&(race.match?.arcade||race.city))setRear(!race.lookBack)
+  if(index===5)toggleAssist()
+  if(index===8&&race.city)cityMap.open()
+  if(index===8&&race.course)standings.open()
+  if(index===9)pause()
+  if(index===10)rewindTap=true
+  if(index===12){
+    if(race.city||race.course)el('recoverCity').click()
+    else if(arcade()||drift()){
+      if(allowedRecovery(race)){
+        resetOnRoad(race)
+        notify('Back on the road',900)
       }
     }
-    if(index===13){
-      if(!el('quickChat').hidden)el('quickChat').click()
-      else if(race.city)openCrew()
-      else catchUp()
-    }
-    if(index===14)el('meetHorn')?.click()
   }
-})
-
+  if(index===13){
+    if(!el('quickChat').hidden)el('quickChat').click()
+    else if(race.city)openCrew()
+    else catchUp()
+  }
+  if(index===14)el('meetHorn')?.click()
+}
 function showAssist(on){
   assisted=on
   const button=el('autoDrive')
   button.setAttribute('aria-pressed',String(on))
   text(button.firstElementChild,arcade()&&!race.handling?'Auto':'Gas lock')
   text(button.lastElementChild,on?'On':'↑')
-  button.setAttribute('aria-label',on?'Tap to turn off cruise':'Swipe up to enable cruise or press F')
+  button.setAttribute('aria-label',on?'Tap to turn off cruise':'Swipe up to enable cruise or press '+keys.label('KeyF'))
 }
 function toggleAssist(){
   if(!playing()||race.trial)return
@@ -688,7 +689,7 @@ function sync(){
   if(wide)text(el('driftSummary'),'Free Roam · Best '+number(recordStore(saved,race).arcadeBest)+' pts · Hits '+race.hits+' · Prisms '+race.prisms+' · Top chain '+race.bestCombo)
   if(slide&&!race.lesson&&!race.course)text(el('driftSummary'),'Switchback · '+number(race.score)+' pts · Best chain '+number(Math.max(race.bestChain,recordStore(saved,race).driftBest)))
   text(el('objective'),race.trial?'Ghost sprint · Reach 1 km. The clock starts when you move. Auto is disabled.':wide&&match?
-    'Brake to wait. Pause ghosts your car. Tap the mirror (R) to look back. Catch up (T) appears 160 m behind. Active cars always make contact.':wide?'Collect three gold prisms to refill nitro. Link jumps and close passes within 5s. Hits break your chain. Auto steers and drives. Brake to cancel.':slide?'Switchback · Turn in and tap the handbrake. Add gas to hold the slide. Countersteer to catch it. Wall hits break your chain.':
+    'Brake to wait. Pause ghosts your car. Tap the mirror ('+keys.label('KeyR')+') to look back. Catch up ('+keys.label('KeyT')+') appears 160 m behind. Active cars always make contact.':wide?'Collect three gold prisms to refill nitro. Link jumps and close passes within 5s. Hits break your chain. Auto steers and drives. Brake to cancel.':slide?'Switchback · Turn in and tap the handbrake. Add gas to hold the slide. Countersteer to catch it. Wall hits break your chain.':
     match?'Outdistance your friend. Watch the gap. Cars make contact while driving.':'Race three rivals or pick Free Roam for eight lanes, hills and unlimited hits. Tap the drivers to hide the standings.')
   text(el('best'),distance(recordStore(saved,{handling:saved.handling==='classic'?null:saved.handling}).best))
   const fixed=phase==='pause'
@@ -1493,26 +1494,25 @@ for(const id of ['music','effects','meter','smooth','sound','muteAll','rainFX'])
 })
 window.addEventListener('keydown',e=>{
   if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||hangar.visible||e.target?.id==='rideMessage')return
-  if(standings.visible){
-    if(e.code==='Escape'||e.code==='KeyM'){e.preventDefault();standings.close()}
+  const escape=e.code==='Escape'
+  const code=keys.code(e.code)
+  if(standings.visible||cityMap.visible){
+    if(escape||code==='KeyM'){
+      e.preventDefault()
+      if(standings.visible)standings.close()
+      else cityMap.close()
+    }
     return
   }
-  if(e.code==='KeyM'&&playing()&&race.course){standings.open();return}
-  if(cityMap.visible){
-    if(e.code==='Escape'||e.code==='KeyM'){e.preventDefault();cityMap.close()}
-    return
-  }
-  if(e.code==='KeyM'&&playing()&&race.city){cityMap.open();return}
   if(meet.studio){
-    if(e.code==='Escape')meet.back()
+    if(escape)meet.back()
     return
   }
-  if(e.code==='KeyH'&&playing()&&!lobbyProfile.visible&&!replay.active){el('driveHorn').click();return}
   if(phase==='room'){
-    if(e.code==='Escape')room.leave()
+    if(escape)room.leave()
     return
   }
-  if(e.code==='Escape'){
+  if(escape){
     if(playing())pause()
     else if(phase==='pause')resume()
     else if(phase==='passResult')passMenu()
@@ -1520,16 +1520,23 @@ window.addEventListener('keydown',e=>{
     else if(phase==='settings'||phase==='events')screenChange('menu')
     else if(phase==='lessonResult')lessonsMenu()
     else if(phase==='garage')leaveGarage()
+    return
   }
-  if(phase==='garage'&&!e.target.matches('input,select')&&(e.code==='ArrowRight'||e.code==='ArrowLeft'))workshop.change(e.code==='ArrowRight'?1:-1)
-  if(e.code==='KeyT')race.city?openCrew():catchUp()
-  if(e.code==='KeyB'&&playing()){
-    if(race.lookBack)setRear(false)
-    else input.look.center()
+  if(e.target.matches('input,textarea,select,[contenteditable]'))return
+  if(phase==='garage'&&(e.code==='ArrowRight'||e.code==='ArrowLeft'))workshop.change(e.code==='ArrowRight'?1:-1)
+  if(playing()&&!lobbyProfile.visible&&!replay.active&&code){
+    e.preventDefault()
+    if(code==='KeyH')el('driveHorn').click()
+    if(code==='KeyT')race.city?openCrew():catchUp()
+    if(code==='KeyQ')rewindKey=rewindTap=true
+    if(code==='KeyB'){
+      if(race.lookBack)setRear(false)
+      else input.look.center()
+    }
+    const index=keyActions[code]
+    if(index!==undefined)driveAction(index)
   }
-  if(e.code==='KeyR'&&playing()&&(race.match?.arcade||race.city))setRear(!race.lookBack)
-  if(e.code==='KeyF'&&!e.repeat)toggleAssist()
-  if(e.code==='KeyC'&&(playing()||phase==='menu'))camera()
+  if(e.code==='KeyC'&&phase==='menu')camera()
   if(e.code==='Enter'&&document.activeElement===document.body&&(phase==='menu'||phase==='results'))race.trial?trial():race.match?toRoom():begin()
 })
 window.addEventListener('blur',()=>pause())

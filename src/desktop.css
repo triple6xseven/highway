@@ -197,7 +197,6 @@ html body #menu button#settings{color:#7fffea;aspect-ratio:1.28;width:clamp(54px
 @keyframes radio-in{from{opacity:0;transform:translate(-50%,5px)}}
 @media(prefers-reduced-motion:reduce){#radioCard{animation:none}}
 @media(max-width:380px){#hud .tools{gap:3px}#hud .tools .round{width:38px}}
-#drivePage > :is(label,details){grid-column:1/-1}
 /* Keep the live angle clear of the compass, independent of the scoring rules. */
 #hud.city{--angle-top:calc(var(--t) + 43px)}
 #hud.city:has(:is(#spotHint,#streetDuel):not([hidden])){--angle-top:calc(var(--t) + 87px)}

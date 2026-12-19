@@ -206,6 +206,7 @@
       <p id="pauseHint" hidden></p>
       <div id="optionTabs" role="tablist" aria-label="Settings">
         <button id="driveTab" role="tab" aria-controls="drivePage" aria-selected="true">Drive</button>
+        <button id="controlsTab" role="tab" aria-controls="controlsPage" aria-selected="false" tabindex="-1">Controls</button>
         <button id="cameraTab" role="tab" aria-controls="cameraPage" aria-selected="false" tabindex="-1">Camera</button>
         <button id="viewTab" role="tab" aria-controls="viewPage" aria-selected="false" tabindex="-1">View</button>
         <button id="soundTab" role="tab" aria-controls="soundPage" aria-selected="false" tabindex="-1">Sound</button>
@@ -230,6 +231,9 @@
               <svg><use href="#i-bolt"/></svg>
               <span><b>City Adrenaline</b><small>Faster launches and stronger nitro</small></span><i></i>
             </button>
+          </section>
+          <section>
+            <small>City display</small>
             <div id="cityDisplays" class="switches" role="group" aria-label="City HUD"></div>
             <div id="weatherOptions">
               <small id="weatherLabel">Free ride weather</small>
@@ -240,23 +244,38 @@
               <p id="weatherTip"></p>
             </div>
           </section>
-          <section>
-            <small>Steering</small>
-            <div class="group" id="controls"><button data-value="touch">Arrows</button><button data-value="thumb">Thumb</button><button data-value="wheel">Wheel</button><button data-value="motion">Motion</button></div>
-            <p id="wheelGuide" hidden>Slide sideways to steer. Hold for gas, pull down to coast and brake.</p>
-            <label id="padLabel" for="controlSize">Thumb size <input id="controlSize" type="range" min="90" max="400" step="5"><output id="padValue"></output></label>
+        </div>
+        <div id="controlsPage" role="tabpanel" aria-labelledby="controlsTab" hidden>
+          <div id="controlDevices" role="group" aria-label="Configure controls">
+            <button type="button" aria-controls="touchControls">Touch</button>
+            <button type="button" aria-controls="keyControls">Keyboard</button>
+            <button type="button" aria-controls="padControls">Gamepad</button>
+          </div>
+          <div id="controlLayout">
             <button id="arrangeTouch">Move driving controls</button>
             <button id="editMobileLayout" hidden>Arrange touch controls</button>
-            <div id="sensor" hidden>
-              <label>Sensitivity<input id="sensitivity" type="range" min="55" max="170" step="5"></label>
-              <button id="center">Recenter</button>
-            </div>
-          </section>
-          <section id="phonePanel" hidden>
-            <small>Phone feedback</small>
-            <div class="switches"><button type="button" id="phoneFeel" aria-pressed="false">Vibration off</button><button type="button" id="phoneTest">Test</button></div>
-            <p id="phoneNote"></p>
-          </section>
+          </div>
+          <div id="touchControls" class="optionPage">
+            <section>
+              <small>Steering</small>
+              <div class="group" id="controls"><button data-value="touch">Arrows</button><button data-value="thumb">Thumb</button><button data-value="wheel">Wheel</button><button data-value="motion">Motion</button></div>
+              <p id="wheelGuide" hidden>Slide sideways to steer. Hold for gas, pull down to coast and brake.</p>
+              <label id="padLabel" for="controlSize">Thumb size <input id="controlSize" type="range" min="90" max="400" step="5"><output id="padValue"></output></label>
+            </section>
+            <section>
+              <div id="sensor" hidden>
+                <label>Sensitivity<input id="sensitivity" type="range" min="55" max="170" step="5"></label>
+                <button id="center">Recenter</button>
+              </div>
+            </section>
+            <section id="phonePanel" hidden>
+              <small>Phone feedback</small>
+              <div class="switches"><button type="button" id="phoneFeel" aria-pressed="false">Vibration off</button><button type="button" id="phoneTest">Test</button></div>
+              <p id="phoneNote"></p>
+            </section>
+          </div>
+          <div id="keyControls" hidden></div>
+          <div id="padControls" class="optionPage" hidden></div>
         </div>
         <div class="optionPage" id="cameraPage" role="tabpanel" aria-labelledby="cameraTab" hidden>
           <section id="orbitPanel">
@@ -324,7 +343,7 @@
         <div class="optionPage" id="helpPage" role="tabpanel" aria-labelledby="helpTab" hidden>
           <section id="rideLogPanel"><small>Diagnostics</small><button id="rideLogToggle" type="button" aria-pressed="false">Ride telemetry · Off</button> <button id="rideLogCopy" type="button" disabled>Copy ride log</button><p id="rideLogStatus" role="status">Temporary diagnostic log. Nothing is sent automatically.</p></section>
           <section><small>Goal</small><p id="objective">Outdistance three rivals. Hit ramps to fly. Close passes refill more nitro.</p><div id="driftSummary" hidden></div></section>
-          <section><small>Controls</small><p id="guide"></p><p>Drag the upper view on touch or drag the road with the mouse. J/L turn, I/K tilt and B centers the view. Adjust auto-return and sensitivity in Camera.</p><p>City street duels · Tap the horn, press H or use D-pad Up within 24 m of a driver. Honk back or tap Race within 8 s. Reach the pink finish first. Recovery or a teleport cancels a duel.</p><p>City rides with friends · Open Quick chat → Lobby or press T. Hold ◀◀, Q or Triangle to rewind in free rides. Release to drive from that point. The city clock keeps running.</p><p>Controller · Left stick steers. Right stick looks around. Cross gas, L2 brake, L1 nitro, Square handbrake. R1 map, R2 camera, Circle recover. On a pass the reset button keeps your time and points, and breaks the current slide. D-pad tunes left and right, Up honks, Down opens chat. Garage · Use both left and right shoulder pairs to change cars. Hold Square to rev.</p></section>
+          <section><small>Controls</small><p id="guide"></p><p>Drag the upper view on touch or drag the road with the mouse. <span data-key="KeyJ">J</span>/<span data-key="KeyL">L</span> turn, <span data-key="KeyI">I</span>/<span data-key="KeyK">K</span> tilt and <span data-key="KeyB">B</span> centers the view. Adjust auto-return and sensitivity in Camera.</p><p>City street duels · Tap the horn, press <span data-key="KeyH">H</span> or use D-pad Up within 24 m of a driver. Honk back or tap Race within 8 s. Reach the pink finish first. Recovery or a teleport cancels a duel.</p><p>City rides with friends · Open Quick chat → Lobby or press <span data-key="KeyT">T</span>. Hold ◀◀, <span data-key="KeyQ">Q</span> or Triangle to rewind in free rides. Release to drive from that point. The city clock keeps running.</p><p>Controller · Left stick steers. Right stick looks around. Cross gas, L2 brake, L1 nitro, Square handbrake. R1 map, R2 camera, Circle recover. On a pass the reset button keeps your time and points, and breaks the current slide. D-pad tunes left and right, Up honks, Down opens chat. Garage · Use both left and right shoulder pairs to change cars. Hold Square to rev.</p></section>
           <section><small>Garage</small><p>Hold the rev button or W to hear the current engine. Use the side arrows to change cars.</p></section>
         </div>
       </div>
