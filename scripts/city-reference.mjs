@@ -9,6 +9,9 @@ import {carAt,localBook,validScore} from '../src/city/records.js'
 import {setWeather} from '../src/conditions.js'
 import {stepSeconds} from '../src/physics/version.js'
 
+import {StreetRecorder} from '../src/leader-recorder.js'
+import {readTape} from '../src/world-ghost.js'
+const ghosts=process.argv.includes('--ghosts')
 const driver='ReflexCore'
 const day=dailyRide(process.argv[2]?Date.parse(process.argv[2]):Date.now())
 const marks=new Map()
@@ -40,14 +43,20 @@ function trial(id,pace,daily=false){
     setWeather(game,'cycle')
     const book=localBook(null,undefined,'cycle')
     const events=game.events=new CityChallenges(book,driver,true,()=>{})
+    if(ghosts)game.recorder=new StreetRecorder()
     const results=[]
+    const save=(kind,value,spot)=>{
+      const bytes=game.recorder?.finish(game,kind,value)
+      if(ghosts)assert(readTape(bytes.buffer,kind,null,{value,weather:'cycle',handling:game.handling,car:carAt(p.variant)}))
+      results.push({kind,value,spot,tape:bytes&&Buffer.from(bytes).toString('base64')})
+    }
     events.submitGlobal=(kind,value,_,spot)=>{
-      if(!daily&&validScore(kind,value))results.push({kind,value,spot})
+      if(!daily&&validScore(kind,value))save(kind,value,spot)
     }
     game.travel(id)
     assert.equal(p.v,0)
     const start=game.warps
-    if(daily)game.daily=new DailyAttempt(day,game,dailyBook(null),(value,spot)=>results.push({kind:'daily',value,spot}))
+    if(daily)game.daily=new DailyAttempt(day,game,dailyBook(null),(value,spot)=>save('daily',value,spot))
     for(let i=0;i<(replay?commands.length:6000);i++){
       if(!replay){
         if(pace)commands.push(gates(p,route,pace))
@@ -66,14 +75,14 @@ function trial(id,pace,daily=false){
   const clean=run(false)
   assert.deepEqual(run(true),clean)
   const {results,handling,car}=clean
-  for(const {kind,value,spot} of results){
+  for(const {kind,value,spot,tape} of results){
     const suffixes=daily?[spot]:eventById[spot]?.card===kind?['',spot]:['']
     for(const suffix of suffixes){
       const board=[kind,'cycle','standard',suffix].filter(Boolean).join('/')
       const old=marks.get(board)
       const timed=['pulse','slalom','daily'].includes(kind)
       if(!old||(timed?value<old.entry.value:value>old.entry.value))
-        marks.set(board,{board,course:daily?day.title:route.title,entry:{name:driver,value,handling,car}})
+        marks.set(board,{board,course:daily?day.title:route.title,entry:{name:driver,value,handling,car},tape})
     }
   }
 }

@@ -1,0 +1,89 @@
+import {ghostMax,readTape} from '../src/world-ghost.js'
+import {isMountainBoard} from '../src/pass-standings.js'
+
+const slots=kind=>isMountainBoard(kind)?['time','drift']:['value']
+const first=(table,key)=>key==='value'?table?.[0]:table?.[key]?.[0]
+const same=(a,b)=>a?.name===b?.name&&a?.car===b?.car&&a?.handling===b?.handling&&
+  a?.time===b?.time&&a?.drift===b?.drift&&a?.value===b?.value&&
+  a?.weather===b?.weather&&a?.division===b?.division
+
+// Called inside the ranking transaction, including scores from legacy
+// clients. Offers are private, short lived and independent for both titles.
+// The small index is separate so fetching standings never reads the film.
+export async function updateFilms(tx,board,old,next,offered){
+  const keys=slots(board.kind)
+  const index=await tx.get('filmIndex')??{ids:{},offers:{}}
+  const discard=new Set()
+  let changed=false,grant
+  for(const key of keys){
+    const winner=first(next,key)
+    if(!same(first(old,key),winner)){
+      if(index.ids[key])discard.add(index.ids[key])
+      if(index.ids[key]||index.offers[key])changed=true
+      delete index.ids[key]
+      delete index.offers[key]
+    }
+    if(!offered||!winner?.car||!winner.handling||index.ids[key]||!same(winner,offered)||
+      index.offers[key]?.until>Date.now())continue
+    grant??=crypto.randomUUID()
+    index.offers[key]={grant,until:Date.now()+90000}
+    changed=true
+  }
+  for(const id of discard)if(!Object.values(index.ids).includes(id))await tx.delete('film:'+id)
+  if(changed)await tx.put('filmIndex',index)
+  return {ghosts:index.ids,grant}
+}
+
+async function body(request){
+  if(Number(request.headers.get('Content-Length'))>ghostMax)return
+  const reader=request.body?.getReader()
+  if(!reader)return
+  const bytes=new Uint8Array(ghostMax)
+  let length=0
+  for(;;){
+    const {value,done}=await reader.read()
+    if(done)return bytes.buffer.slice(0,length)
+    if(length+value.length>ghostMax){await reader.cancel();return}
+    bytes.set(value,length)
+    length+=value.length
+  }
+}
+
+export async function recording(storage,request,board,params,headers){
+  const keys=slots(board.kind),slot=params.get('ghost')
+  const fail=status=>new Response(null,{status,headers})
+  if(request.method==='GET'){
+    const id=params.get('id')
+    if(!keys.includes(slot)||!id||id.length!==36)return fail(404)
+    const index=await storage.get('filmIndex')
+    if(index?.ids[slot]!==id)return fail(404)
+    const bytes=await storage.get('film:'+id)
+    return bytes?new Response(bytes,{headers:{...headers,'Content-Type':'application/octet-stream'}}):fail(404)
+  }
+  const grant=request.headers.get('X-Run')
+  if(slot!=='put'||grant?.length!==36)return fail(403)
+  const admitted=(offers,k)=>offers?.[k]?.grant===grant&&offers[k].until>Date.now()
+  const pending=await storage.get('filmIndex')
+  if(!keys.some(k=>admitted(pending?.offers,k)))return fail(409)
+  const bytes=await body(request)
+  if(!bytes)return fail(413)
+  const course=isMountainBoard(board.kind)?Number(board.suffix.slice(1)):null
+  const result=await storage.transaction(async tx=>{
+    const index=await tx.get('filmIndex')
+    const eligible=keys.filter(k=>admitted(index?.offers,k))
+    if(!eligible.length)return 409
+    const rank=await tx.get('overall')
+    const winner=first(rank,eligible[0])
+    if(!winner||winner.weather!==board.weather||winner.division!==board.physics||
+      !eligible.every(k=>same(first(rank,k),winner))||!readTape(bytes,board.kind,course,winner))return 400
+    const id=crypto.randomUUID()
+    for(const k of eligible){
+      index.ids[k]=id
+      delete index.offers[k]
+    }
+    await tx.put('film:'+id,bytes)
+    await tx.put('filmIndex',index)
+    return {ghosts:index.ids}
+  })
+  return typeof result==='number'?fail(result):Response.json(result,{headers})
+}

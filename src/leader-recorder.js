@@ -1,0 +1,126 @@
+import {ghostHeader,storePose,stampTape,poseSize,poseLimit} from './world-ghost.js'
+import {tougeLength} from './touge-track.js'
+import {passTable} from './pass-standings.js'
+import {angle,wrap} from './city/atlas.js'
+import {approach,crest,climbs} from './city/climbs.js'
+import {sampleRoad,ridgePoint} from './city/ridge-road.js'
+
+const period=50
+
+// Translate both connected passes and standalone Downhill into the same
+// frame. A pass recovery cuts lateral interpolation but keeps the clock.
+export class PassRecorder{
+  constructor(){
+    this.road={}
+    this.buffer=new Uint8Array(ghostHeader+poseLimit*poseSize)
+    this.v=new DataView(this.buffer.buffer)
+  }
+  start(g,run){
+    this.step=period
+    this.count=0
+    this.warp=g.warps
+    this.write(g,run,0)
+  }
+  write(g,run,station){
+    const p=g.player,offset=ghostHeader+this.count++*poseSize
+    const cut=this.warp!==g.warps
+    this.warp=g.warps
+    if(!run.city){
+      storePose(this.v,offset,station,p.x,p.airY,p.yaw,p.airPitch,p,cut)
+      return
+    }
+    const q=sampleRoad(climbs[run.index],p.climb,this.road)
+    const lane=wrap(p.z-q.z)*q.fx-wrap(p.x-q.x)*q.fz
+    const heading=Math.atan2(q.fx,-q.fz)+(run.direction===1?Math.PI:0)
+    storePose(this.v,offset,station,-run.direction*lane,p.altitude-q.y,angle(p.azimuth-heading),
+      p.airPitch-Math.atan(-run.direction*q.grade),p,cut)
+  }
+  tick(g,run){
+    if(run.elapsed+4<this.count*this.step)return
+    if(this.count===poseLimit-1){
+      // Long runs never allocate another buffer. Retain the timing line
+      // and every other knot on the new (still uniform) time grid.
+      for(let i=1;i<this.count/2;i++){
+        const from=ghostHeader+2*i*poseSize
+        this.buffer.copyWithin(ghostHeader+i*poseSize,from,from+poseSize)
+      }
+      this.count/=2
+      this.step*=2
+    }
+    this.write(g,run,run.distance(g.player))
+  }
+  stop(g,run){
+    const n=Math.ceil(run.elapsed/this.step)
+    // The last 120 Hz tick can cross both a sample boundary and the line.
+    if(this.count<n-1||n>=poseLimit)return null
+    if(this.count===n-1)this.write(g,run,tougeLength-(run.elapsed%this.step)*g.player.v*.001)
+    this.count=n
+    this.write(g,run,tougeLength)
+    return stampTape(this.buffer.slice(0,ghostHeader+this.count*poseSize),{
+      kind:passTable(run.direction),index:run.index,variant:run.who,duration:run.elapsed,
+      step:this.step,points:run.score,weather:run.mode,handling:run.preset
+    })
+  }
+}
+
+// Only the most recent two minutes in a Global city. Speed traps and
+// jumps get a short approach, timed courses start at their first gate.
+const capacity=120000/period+2
+export class StreetRecorder{
+  constructor(){
+    this.ring=new Uint8Array(capacity*poseSize)
+    this.v=new DataView(this.ring.buffer)
+    this.count=0
+  }
+  tick(g){
+    const p=g.player,now=g.time*1000
+    if(!this.count||this.warp!==g.warps||now<this.last||now-this.last>65||
+      this.variant!==p.variant||this.handling!==g.handling||this.revision!==g.weather?.revision){
+      this.count=0
+      this.warp=g.warps
+      this.variant=p.variant
+      this.handling=g.handling
+      this.revision=g.weather?.revision
+      this.origin=now
+    }
+    if(now+.01<this.origin+this.count*period)return
+    storePose(this.v,this.count++%capacity*poseSize,p.x,p.z,p.altitude,p.azimuth,p.airPitch,p)
+    this.last=now
+  }
+  finish(g,kind,value){
+    const p=g.player
+    if(!this.count||g.warps!==this.warp||p.ridge||p.prototype||this.variant!==p.variant||g.arena?.active)return
+    const timed=kind==='pulse'||kind==='slalom'||kind==='daily'
+    const duration=timed?value:Math.min(kind==='flow'?30000:kind==='drift'?18000:9500,
+      Math.round(g.time*1000-this.origin))
+    const n=Math.ceil(duration/period)
+    if(duration<500||n>this.count||n>capacity-1)return
+    const tape=new Uint8Array(ghostHeader+(n+1)*poseSize)
+    // Align the head to the first gate, within half a sample.
+    const delta=Math.round((g.time*1000-this.origin-duration)/period)
+    const from=Math.min(this.count-n,Math.max(0,delta))%capacity
+    const first=Math.min(n,capacity-from)
+    tape.set(this.ring.subarray(from*poseSize,(from+first)*poseSize),ghostHeader)
+    if(first<n)tape.set(this.ring.subarray(0,(n-first)*poseSize),ghostHeader+first*poseSize)
+    storePose(new DataView(tape.buffer),ghostHeader+poseSize*n,p.x,p.z,p.altitude,p.azimuth,p.airPitch,p)
+    return stampTape(tape,{kind,variant:p.variant,duration,step:period,points:value,
+      weather:g.weather?.mode??'clear',handling:g.handling})
+  }
+}
+
+// Decode into a private render pose. Nothing writes into the live vehicle.
+export function cityPose(tape,ms,out){
+  tape.sample(ms,out)
+  if(tape.mountain){
+    const d=tape.direction
+    ridgePoint(climbs[tape.index],d===1?crest-out.a:approach+out.a,-d*out.b,out)
+    out.azimuth=angle(out.azimuth+(d===1?Math.PI:0)+out.yaw)
+    out.airPitch+=Math.atan(-d*out.grade)
+    out.altitude+=out.height
+    out.airY=Math.max(0,out.height)
+  }else{
+    out.x=out.a;out.z=out.b;out.altitude=out.height;out.azimuth=out.yaw
+    out.ridge=0
+  }
+  return out
+}

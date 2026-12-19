@@ -424,6 +424,7 @@ export class City {
     if(this.arena.active||p.prototype)return
     this.greenStart.tryAt(this)
     this.hunt.tick(p)
+    this.recorder?.tick(this)
     this.events?.tick(this,x,z,dt)
     this.daily?.tick(this,x,z,dt)
     this.line.tick(this,dt,command,x,z)

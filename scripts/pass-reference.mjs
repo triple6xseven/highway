@@ -11,6 +11,9 @@ import {selectPass,tougeCurvature,tougeLength} from '../src/touge-track.js'
 import {PassRun} from '../src/pass-run.js'
 import {passTable,validFinish} from '../src/pass-standings.js'
 
+import {PassRecorder} from '../src/leader-recorder.js'
+import {readTape} from '../src/world-ghost.js'
+const ghosts=process.argv.includes('--ghosts')
 const weather=process.argv[2]||'cycle'
 assert(['cycle','clear','rain','mist'].includes(weather))
 const driver='ReflexCore'
@@ -22,7 +25,7 @@ const cards=[]
 for(const gate of climbs){
   if(slides&&!slidePasses.includes(gate.index))continue
   selectPass(gate.index)
-  const commands=[],finishes=[]
+  const commands=[],finishes=[],tapes=new Map()
   const bearing=gate.dir>0?Math.PI:0
   // Stay on the main lane using ordinary driving inputs, turn
   // around on the actual summit apron, and return to the city.
@@ -31,7 +34,14 @@ for(const gate of climbs){
     setWeather(game,weather)
     game.travel(gate.id)
     const start=game.warps
-    const results=[],run=new PassRun(card=>results.push(card))
+    const results=[],run=new PassRun((card,bytes)=>{
+      results.push(card)
+      if(!ghosts)return
+      assert(readTape(bytes.buffer,passTable(card.direction),card.index,{...card,weather}))
+      const encoded=Buffer.from(bytes).toString('base64')
+      if(playback)assert.equal(encoded,tapes.get(card.direction))
+      else tapes.set(card.direction,encoded)
+    },ghosts?new PassRecorder():null)
     run.bind(game,-1)
     let stage=0,hold=0,flick=0,cool=0
     const limit=playback?commands.length:54000
@@ -80,7 +90,7 @@ for(const gate of climbs){
     if(slides)assert(record.drift>0)
     const entry=validFinish({...record,name:driver},'standard')
     assert(entry&&record.forecast===weather)
-    cards.push({board:[passTable(record.direction),weather,'standard',gate.index].join('/'),course:gate.name,entry})
+    cards.push({board:[passTable(record.direction),weather,'standard',gate.index].join('/'),course:gate.name,entry,tape:tapes.get(record.direction)})
   }
 }
 console.log(JSON.stringify(cards,null,2))

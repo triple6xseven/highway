@@ -1,4 +1,5 @@
 import {isMountainBoard,forecasts,validFinish,recordFinish,emptyTable} from '../src/pass-standings.js'
+import {recording,updateFilms} from './recording.js'
 import {eventById} from '../src/city/atlas.js'
 import {boardIds, identity, validCar, validScore} from '../src/city/records.js'
 
@@ -73,12 +74,13 @@ export async function records(storage,request,kind,board){
   const key=board?slot(board.weather,board.physics):'rows'
   const division=board?.physics??url.pathname.split('/')[4]
   const combined=board&&url.searchParams.get('scope')==='all'
+  if(board&&url.searchParams.has('ghost'))return recording(storage,request,board,url.searchParams,headers)
   if(request.method==='GET'){
     if(!combined)return reply({rows:await storage.get(key)??empty(kind)})
-    const data=await storage.get([key,'overall'])
-    return reply({rows:data.get(key)??empty(kind),overall:data.get('overall')})
+    const data=await storage.get([key,'overall','filmIndex'])
+    return reply({rows:data.get(key)??empty(kind),overall:data.get('overall'),ghosts:data.get('filmIndex')?.ids??{}})
   }
-  async function save(change){
+  async function save(change,card){
     const body=await storage.transaction(async tx=>{
       const current=await tx.get(key)??empty(kind)
       const rows=change(current)
@@ -88,7 +90,10 @@ export async function records(storage,request,kind,board){
       const all=await tx.get('overall')
       const next=changed?overall(kind,all,rows,board.weather,division):all
       if(next!==all)await tx.put('overall',next)
-      return combined?{rows,overall:next}:{rows}
+      const offered=combined&&url.searchParams.get('capture')==='1'&&card?
+        {...card,weather:board.weather,division}:null
+      const films=await updateFilms(tx,board,all,next,offered)
+      return combined?{rows,overall:next,...films}:{rows}
     })
     return reply(body)
   }
@@ -110,7 +115,7 @@ export async function records(storage,request,kind,board){
   if(isMountainBoard(kind)){
     const run=validFinish(score,division)
     if(!run)return reply({error:'Invalid pass record'},400)
-    return save(current=>recordFinish(current,run))
+    return save(current=>recordFinish(current,run),run)
   }
   const {name,value,handling,car}=score??{}
   const nick=typeof name==='string'&&name.length<=32?name.normalize('NFC').replace(/[\p{Cc}\p{Cf}]/gu,'').trim():''
@@ -118,6 +123,7 @@ export async function records(storage,request,kind,board){
   if(!nick||Array.from(nick).length>14||!valid)return reply({error:'Invalid record'},400)
   const faster=lowerWins(kind)
   const compare=(a,b)=>faster?a.value-b.value:b.value-a.value
+  const card={name:nick,value,handling,car}
   return save(current=>{
     const existing=current.find(row=>identity(row.name)===identity(nick))
     const entry={name:nick,value}
@@ -137,14 +143,14 @@ export async function records(storage,request,kind,board){
     }
     if(!existing&&current.length>=50&&compare(entry,current.at(-1))>=0)return current
     return current.filter(row=>row!==existing).concat(entry).sort(compare).slice(0,50)
-  })
+  },card)
 }
 
 export function recordsRoute(request,namespace,url){
   const board=boardKey(url)
   if(!board)return reply({error:'Unknown board'},404)
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{
-    ...headers,'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type',
+    ...headers,'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, X-Run',
     'Access-Control-Max-Age':'86400'
   }})
   if(request.method!=='GET'&&(request.method!=='POST'||request.headers.get('Origin')!==origin))

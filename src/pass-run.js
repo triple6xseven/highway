@@ -15,7 +15,8 @@ export const passDivision=g=>g.handling==='adrenaline'?'adrenaline':'standard'
 export const passForecast=g=>g.weather?.mode??'clear'
 
 export class PassRun{
-  constructor(finish){
+  constructor(finish,capture){
+    this.capture=capture
     this.finish=finish
     this.index=-1
     this.displayUntil=-1
@@ -139,6 +140,7 @@ export class PassRun{
       this.started=g.time-stepSeconds*Math.min(1,s/(s-this.previous))
       this.reset(g,this.valid?0:s)
       this.waiting=false
+      if(this.valid)this.capture?.start(g,this)
     }
     const ds=s-this.previous
     this.previous=s
@@ -174,13 +176,16 @@ export class PassRun{
         this.score=Math.min(999999,Math.floor(this.points))
       }
     }else this.hold=0
-    if(s<L)return
+    if(s<L){
+      if(this.valid)this.capture?.tick(g,this)
+      return
+    }
     this.elapsed=Math.round(1000*(now-this.started-stepSeconds*Math.max(0,Math.min(1,(s-L)/Math.max(ds,.00001)))))
     this.valid=this.valid&&this.elapsed>=14500&&this.elapsed<=1800000
     this.result={index:this.index,direction:this.direction,time:this.elapsed,drift:this.score,valid:this.valid,
       handling:this.preset,car:carAt(this.who),forecast:this.mode}
     this.displayUntil=now+4.5
-    this.finish?.(this.result)
+    this.finish?.(this.result,this.valid?this.capture?.stop(g,this):null)
     this.active=this.armed=false
     this.waiting=true
     if(!this.city){

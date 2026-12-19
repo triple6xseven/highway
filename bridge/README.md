@@ -15,6 +15,12 @@ The game stays on GitHub Pages. This small, separately deployed Worker gives an 
 
 `GET /records-v1/descent1/{forecast}/{division}/{pass}` and `GET /records-v1/ascent1/{forecast}/{division}/{pass}` each return two top-50 lists in one read. The separate paths preserve existing downhill results. One POST with a name, vehicle, handling, elapsed milliseconds and drift points updates both in a single transaction. A better personal time cannot overwrite the vehicle or points on a driver's best drift. The pass is 0–7. Forecast is clear, cycle, rain, mist or mix. Division is standard or adrenaline. Only the public Global client sends finishes. These are bounded client reports on a casual board. No server replays the driving.
 
+## Current leader recordings
+
+The board still accepts a small JSON finish from every supported client. A client with a complete visual trace adds `?scope=all&capture=1`. Only a matching world number one with no recording gets a single-use, 90-second upload grant. Send the binary in a separate POST to the same board with `?ghost=put`, the grant in `X-Run` and an octet-stream body. The second transaction rechecks ownership, route, direction, versions, finish, model, handling and sample bounds. A blocked or interrupted upload does not undo a score.
+
+Combined standings return a small `ghosts` index. Use GET with `?ghost=time&id=…`, `drift` or `value` on demand. The time and drift titles can refer to one shared blob. Replacing the last title referencing a clip deletes it in the scoring transaction, including when a legacy client wins. A superseded recording ID returns 404. The worker does not infer a player's inputs or simulate the drive. These checks protect consistency, not competitive integrity.
+
 ## Recent Global visits
 
 The existing Global menu socket sends one optional visit frame after a compatible count response. The scope object keeps the latest 24 sealed nicknames, anonymous write-token digests and server timestamps for up to seven days. It only broadcasts a snapshot to participating count sockets when an entry changes. An alarm removes expired entries. LAN, gameplay, spectator pings and per-frame packets never write this list.
