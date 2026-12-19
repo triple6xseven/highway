@@ -84,7 +84,7 @@ export class CityContact{
       a.mass=masses[p.prototype]||game.setup.mass
       a.x=p.x;a.z=p.z;a.y=p.altitude;a.mx=p.mx;a.mz=p.mz;a.yaw=p.azimuth
     }
-    for(const d of match.drivers){
+    for(const d of game.localRiders??match.drivers){
       if(!d.previous||protectedDriver(d,now)||now-d.lastReceived>245)continue
       const p=d.previous.car,b=list[n++]
       const dt=clamp((now-d.lastReceived)*.001+(d.lead||0),0,.145)

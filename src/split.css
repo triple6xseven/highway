@@ -101,6 +101,54 @@
   background:linear-gradient(100deg,#181034,#271032 45%,#10142c);border-top:1px solid #a369b6a1;
   display:flex;align-items:center;justify-content:center;gap:clamp(12px,2vw,40px)
 }
+#twoUp:not(.events) .duoRoute>:is(div,label,small),#twoUp.events .duoExplanation{display:none}
+#twoUp #duoEvent{padding:11px 16px;border:1px solid #bca7fa7d;border-radius:12px 4px;color:#fec1e6;background:#36173cb3}
+#twoUp .duoExplanation{color:#e2d9f5;font-weight:600;max-width:290px;font-size:15px;text-wrap:balance}
+@media(max-width:1180px){
+  #twoUp.events .duoRoute small{display:none}
+  #twoUp.events #duoEvent{padding-inline:7px;font-size:12px}
+}
+#twoUp.sharedRoad .duoSide:first-child>.seatStats,#twoUp.sharedRoad #duoPause{display:none}
+#twoUp.sharedRoad .duoSide::after{display:none}
+.twoDrivers #hud{width:50%;right:auto;transform:translateZ(0);--l:13px;--r:13px;overflow:hidden}
+.twoDrivers #twoUp.sharedRoad{border:0;pointer-events:none}
+.twoDrivers #twoUp.sharedRoad .duoSide:first-child{pointer-events:none}
+.twoDrivers #hud #flow,.twoDrivers #hud #angleMeter{max-width:25vw}
+.twoDrivers #hud .placed{max-width:45vw}
+.twoDrivers #hud #cityRadar{max-width:18vw}
+#twoUp #duoPads{padding:11px 15px;border:1px solid #6be4e695;border-radius:4px 12px;color:#8effeb}
+#twoUp.events #duoPads{display:none}
+.twoDrivers.desktop #hud:not(.touchPreview) .tools{gap:7px;--tool-size:40px}
+.twoDrivers.desktop #hud:not(.touchPreview) .tools button:not(#tune){width:40px;height:40px}
+.twoDrivers.desktop #hud:not(.touchPreview) .tools button:not(#tune) svg{width:20px;height:20px}
+.twoDrivers.desktop #hud:not(.touchPreview) #cityStop{min-height:44px;font-size:15px;padding:4px 12px 4px 16px}
+.twoDrivers.desktop #hud:not(.touchPreview) #cityStop small{font-size:10px}
+.twoDrivers.desktop #hud:is(:not(.cockpit),.pcEditor):not(.touchPreview) #relic{width:clamp(153px,min(16vw,30vh),255px);right:6px;bottom:6px}
+.twoDrivers #hud.city #spotHint:not(.placed){left:46%;font-size:12px;max-width:16vw;white-space:nowrap;overflow:hidden;padding:7px;gap:6px}
+.twoDrivers #hud.city #spotHint:not(.placed) span{display:none}
+.twoDrivers #hud.city #spotHint:not(.placed)>div{overflow:hidden;text-overflow:ellipsis}
+.twoDrivers #hud.city #cityCrew:not(.placed){max-width:14vw}
+.twoDrivers #hud.city #cityRadar:not(.placed){max-width:17vw;top:calc(var(--t) + 43px)}
+.twoDrivers #hud #driveRewind{display:none}
+.twoDrivers.desktop #hud:not(.touchPreview)~#notice{top:calc(var(--t) + 122px);bottom:auto;left:25vw;max-width:35vw;text-align:center}
+@media(max-width:1160px){
+  .twoDrivers #hud.city #spotHint:not(.placed){top:calc(var(--t) + 52px);left:48%;max-width:20vw;font-size:11px}
+  .twoDrivers #hud.city #cityRadar:not(.placed){top:calc(var(--t) + 90px);width:15vw}
+  .twoDrivers #hud.city #angleMeter{top:calc(var(--t) + 130px)}
+  .twoDrivers #hud #stationHud{display:none}
+  #twoUp .duoRoute{gap:8px}
+  #twoUp .duoExplanation{max-width:180px;font-size:12px}
+}
+@media(max-width:890px){
+  .twoDrivers #hud.city #spotHint:not(.placed){display:none}
+  .twoDrivers #hud.city #cityRadar:not(.placed){top:calc(var(--t) + 57px)}
+  .twoDrivers.desktop #hud #cityStop{max-width:127px}
+  #twoUp .duoExplanation{display:none}
+}
+#menu #splitStart[aria-pressed=true]{color:#110f30;background:linear-gradient(125deg,#75fcde,#8be5ff);border-color:#aef7ff}
+#menu #splitStart[aria-pressed=true] svg{color:#421735}
+#menu #splitLeave{border:1px solid #a68fc791;border-radius:5px 13px;width:33px;height:40px;color:#ffc5e2;background:#27132f;margin-left:-9px}
+#menu #splitLeave svg{width:19px;height:19px}
 .duoRoute>div{display:flex;background:#110d24;border-radius:13px;gap:2px;padding:5px;border:1px solid #b1b1ef33}
 #twoUp .duoRoute>div button{font-size:clamp(12px,1.22vw,16px);min-height:40px;padding:0 clamp(8px,1.2vw,18px);border-radius:9px;color:#d4cbeb}
 #twoUp .duoRoute>div button[aria-pressed=true]{background:#4f325b;box-shadow:inset 0 -2px #ff8ac6;color:white}

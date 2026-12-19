@@ -118,12 +118,12 @@ export function installSocialRide({send, friends, notify, challenge, lobby, leav
   const get=id=>document.getElementById(id)
   const bar=get('friendBar'), home=document.createComment('Friend controls')
   const log=get('rideLog'), field=get('rideMessage')
-  let nick='', unread=0, network='LAN', connected=false
+  let count=2,nick='', unread=0, network='LAN', connected=false
   const session=rideSession({send,friends,notify,challenge,changed:render,message})
   function render() {
     const {pending}=session
     const attention=pending?.incoming || unread>0
-    label.textContent=network+' · '+(!nick?(network==='Global'?(connected?'Host':'Linking'):'Open'):pending?.incoming?'Duel':unread||2)
+    label.textContent=network+' · '+(!nick?(network==='Global'?(connected?'Host':'Linking'):'Open'):pending?.incoming?'Duel':unread||count)
     button.classList.toggle('live',attention)
     button.setAttribute('aria-expanded',String(!panel.hidden))
     get('rideChat').hidden=!friends.mutual
@@ -190,6 +190,7 @@ export function installSocialRide({send, friends, notify, challenge, lobby, leav
     log.replaceChildren()
   }
   return {
+    drivers(n){if(count!==n){count=n;render()}},
     connected(value){
       if(value===connected)return
       connected=value

@@ -21,7 +21,7 @@ export const localModes={
   drift:{name:'Drift',hint:'Best score in 90 seconds',id:-3,seconds:90}
 }
 
-function createGame(mode,seed,variant,saved,i){
+export function createGame(mode,seed,variant,saved,i,direction=1){
   const preset=handlingFor(saved,localModes[mode].id),tuning=saved.tuning?.[variant],analog=saved.analog
   let g
   if(mode==='city'){
@@ -30,7 +30,7 @@ function createGame(mode,seed,variant,saved,i){
   }else{
     g=mode==='highway'?new Arcade(seed,variant,{seat:i,traffic:true,plaza:true}):new Drift(seed,variant)
     if(mode==='downhill'){
-      startPass(g,'practice',1,{preset,tuning,analog})
+      startPass(g,'practice',direction,{preset,tuning,analog})
       g.pass.started=true
     }else chooseDrive(g,preset,tuning,analog)
     g.player.x=i?1.9:-1.9

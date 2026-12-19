@@ -18,7 +18,11 @@ export class PrintLink {
     this.seats.clear()
     this.pulls.clear()
     this.sent.clear()
-    this.self=null
+    this.self=this.passenger=null
+  }
+  second(car){
+    if(car?.ink===this.passenger?.id)return
+    this.passenger=isPrint(car?.ink)?{id:car.ink,variant:car.variant}:null
   }
   local(driver){
     if(driver.ink===this.self?.id)return
@@ -64,8 +68,8 @@ export class PrintLink {
       if(now<(this.sent.get(from)||0))return
       this.sent.set(from,now+45)
       let data
-      if(m.id===this.self?.id){
-        const self=this.self
+      const self=m.id===this.self?.id?this.self:this.passenger
+      if(m.id===self?.id){
         self.raw??=this.cache.records.get(m.id)??printWire(readDesign(self.variant,self.id))
         data=self.raw
       }else if(host&&this.advertised(m.id))data=this.cache.records.get(m.id)

@@ -50,7 +50,7 @@ export function installSplitControls(saved,save){
   root.innerHTML=`<div class="seatSetup"><button type="button">Allow gamepads</button>
     <label>P1 <select aria-label="P1 controller"></select></label>
     <label>P2 <select aria-label="P2 controller"></select></label></div>
-    <div class="splitPresets"><button>Keys + Pad</button><button>Pad + Keys</button><button>Keys + Keys</button><button>Swap keys</button></div>
+    <div class="splitPresets"><button>Keys + Pad</button><button>Pad + Keys</button><button>Keys + Keys</button><button>Swap keys</button><button title="Assign two separate controllers automatically">Two pads</button></div>
     <p class="keyNote">Auto accepts keys and an available pad. Pick a pad to give that player exclusive control. Hold rear view to look back. Esc pauses both drivers.</p>
     <div class="padPair"></div>`
   const toggle=root.querySelector('button')
@@ -127,6 +127,12 @@ export function installSplitControls(saved,save){
     refresh()
     save()
   }
+  buttons[4].onclick=keys.twoPads=()=>{
+    opt.pads=['auto','auto']
+    opt.usePads=true
+    refresh()
+    save()
+  }
   buttons[0].onclick=()=>pair(1)
   buttons[1].onclick=()=>pair(0)
   buttons[2].onclick=()=>pair(null)
@@ -143,7 +149,7 @@ export function installSplitControls(saved,save){
 export function splitInput(saved,keys,action){
   const held=new Set(),pads=[null,null],feedback=[new PadFeedback(),new PadFeedback()]
   const layout=rawLayout(saved),normalize=[normalizePad(layout),normalizePad(layout)]
-  const defaults=padBindings(saved)
+  let defaults=padBindings(saved)
   const states=slots.map(()=>({steer:0,throttle:0,brake:0,handbrake:0,nitro:false,rear:false}))
   const last=[-1,-1],previous=[0,0]
   const acceptsKeys=i=>!saved.split.usePads||saved.split.pads[i]==='auto'||saved.split.pads[i]===-1
@@ -213,6 +219,6 @@ export function splitInput(saved,keys,action){
     }
     return states
   }
-  function release(){held.clear();for(const s of states)s.lock=s.rear=false;for(const f of feedback)f.stop()}
+  function release(){defaults=padBindings(saved);held.clear();for(const s of states)s.lock=s.rear=false;for(const f of feedback)f.stop()}
   return {poll,key,pads,release,states}
 }

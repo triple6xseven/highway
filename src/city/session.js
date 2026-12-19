@@ -18,7 +18,7 @@ const poseKeys=['x','z','altitude','azimuth','mx','mz','slip','steer','pitch','r
 const unit=()=>Object.fromEntries(poseKeys.map(name=>[name,0]))
 // Millimetres and milliradians. Keep quantization symmetrical so
 // forwarding a pose never needs another conversion or copies extra keys.
-function readPose(words){
+export function readPose(words){
   const size=poseKeys.length+1
   if(!Array.isArray(words)||words.length!==size&&words.length!==size+2&&words.length!==size+3||words[0]!==0&&words[0]!==1)return null
   const testRide=words.length===size+3
@@ -48,7 +48,7 @@ function readPose(words){
   }
   return data
 }
-function snapshot(p,parked=false){
+export function snapshot(p,parked=false){
   const out=[p.adrenaline===true?1:0]
   for(const key of poseKeys){
     const val=parked&&(key==='mx'||key==='mz'||key==='airV'||key==='nitro'||key==='afterglow')?0:p[key]??0
@@ -63,7 +63,7 @@ export function introduction(id,race){
 }
 export const cityAdmission=(m,id)=>m.id===id&&m.version===cityProtocol&&bounded(m.time,0,1e7)&&(m.front===undefined||validFront(m.front,m.time))&&!!readPose(m.car)
 
-function driver(who,seat){
+export function driver(who,seat){
   const remote={...unit(),s:0,v:0,alive:true}
   return {friend:who,remoteSeat:seat,remote,previous:null,lastReceived:-1e8,remoteDistance:0,gap:Infinity}
 }
@@ -88,6 +88,39 @@ export function rendezvous(leader,others=[],clock=0){
       if(Math.abs(dz)<car.length+2.8||Math.abs(dz+speed*.4)<car.length+2.8)blocked=true
     })
     if(!blocked)return {x:a,z:b,altitude:contact.y,azimuth}
+  }
+}
+
+export function moveCityDriver(entry,p,dt,now,mix=1-Math.exp(-Math.min(.1,dt)*21)){
+  const o=entry.remote,b=entry.previous.car,age=.001*(now-entry.lastReceived)
+  const t=clamp(age+(entry.lead||0),0,.145)
+  // Integrate between corrections instead of chasing a moving target
+  // from rest. Stop extrapolating if a tab or route is suspended.
+  const advance=age<.13?Math.min(dt,.065):0
+  for(const key of poseKeys){
+    if(key==='x'||key==='z'){
+      const u=key==='x'?b.mx:b.mz
+      const predicted=o[key]+advance*(key==='x'?o.mx:o.mz)
+      o[key]=wrap(predicted+mix*wrap(b[key]+t*u-predicted))
+    }else if(key==='azimuth'||key==='slip')o[key]=angle(o[key]+mix*angle(b[key]-o[key]))
+    else o[key]+=mix*(b[key]-o[key])
+  }
+  o.prototype=b.prototype
+  if(b.prototype){
+    o.bank=angle(o.bank+mix*angle(b.bank-o.bank))
+    if(b.prototype>1)o.altitude+=mix*clamp(t*b.airV,-4,4)
+  }else o.bank=0
+  o.adrenaline=b.adrenaline
+  o.ridge=b.ridge
+  o.climb=b.climb
+  o.v=Math.hypot(o.mx,o.mz)
+  o.yaw=o.azimuth
+  o.s+=o.v*dt
+  entry.remoteDistance=o.s
+  if(sameRoad(o,p))entry.gap=distance(o.x,o.z,p.x,p.z)
+  else{
+    const a=mapPoint(o),b=mapPoint(p)
+    entry.gap=distance(a.x,a.z,b.x,b.z)+(p.climb||0)+(o.climb||0)
   }
 }
 
@@ -252,6 +285,7 @@ export class CityMatch {
     link.lead=clamp(this.latency(seat)*.0005,0,.085)
     link.previous=packet
     link.lastReceived=now
+    this.passenger?.receive(m.mate,now)
     if(this.host&&this.extras.length)this.send({...packet,car:m.car,via:seat},seat)
   }
   update(race,dt,now){
@@ -264,9 +298,11 @@ export class CityMatch {
     if(this.host&&race.front&&now>=(this.repeatSky||0))this.publishSky(race,now)
     // Parked cars stay visible without flooding the room. Movement, a
     // launch or a warp always restores the fast cadence immediately.
-    if(!this.rest||Math.hypot(p.mx,p.mz)>.08||p.airY>.01||p.impact>.02||this.lastWarp!==race.warps)this.rest=now
+    this.passenger?.update(race,dt,now)
+    if(this.passenger?.moving||!this.rest||Math.hypot(p.mx,p.mz)>.08||p.airY>.01||p.impact>.02||this.lastWarp!==race.warps)this.rest=now
     this.lastWarp=race.warps
     if(now-this.lastSend>=(this.localAway||now-this.rest>1350?240:48)&&this.send({type:'cityPose',version:cityProtocol,id:this.id,
+      mate:this.passenger?.packet(race,now),
       street:this.localAway||p.ridge?undefined:race.streets?.outgoing(race.time),
       seq:++this.seq,clock:this.host?Math.round((race.time+(race.trafficOffset||0))*1000):undefined,warp:race.warps,car:snapshot(p,this.localAway||race.inspecting&&p.prototype>1)}))this.lastSend=now
     if(!this.host&&this.previous?.clock!=null)alignWeather(race,this.previous.clock*.001,(now-this.lastReceived)*.001,dt)
@@ -278,36 +314,7 @@ export class CityMatch {
     const mix=1-Math.exp(-Math.min(.1,dt)*21)
     for(const entry of this.drivers){
       if(!entry.previous)continue
-      const o=entry.remote,b=entry.previous.car,age=.001*(now-entry.lastReceived)
-      const t=clamp(age+(entry.lead||0),0,.145)
-      // Integrate between corrections instead of chasing a moving target
-      // from rest. Stop extrapolating if a tab or route is suspended.
-      const advance=age<.13?Math.min(dt,.065):0
-      for(const key of poseKeys){
-        if(key==='x'||key==='z'){
-          const u=key==='x'?b.mx:b.mz
-          const predicted=o[key]+advance*(key==='x'?o.mx:o.mz)
-          o[key]=wrap(predicted+mix*wrap(b[key]+t*u-predicted))
-        }else if(key==='azimuth'||key==='slip')o[key]=angle(o[key]+mix*angle(b[key]-o[key]))
-        else o[key]+=mix*(b[key]-o[key])
-      }
-      o.prototype=b.prototype
-      if(b.prototype){
-        o.bank=angle(o.bank+mix*angle(b.bank-o.bank))
-        if(b.prototype>1)o.altitude+=mix*clamp(t*b.airV,-4,4)
-      }else o.bank=0
-      o.adrenaline=b.adrenaline
-      o.ridge=b.ridge
-      o.climb=b.climb
-      o.v=Math.hypot(o.mx,o.mz)
-      o.yaw=o.azimuth
-      o.s+=o.v*dt
-      entry.remoteDistance=o.s
-      if(sameRoad(o,p))entry.gap=distance(o.x,o.z,p.x,p.z)
-      else{
-        const a=mapPoint(o),b=mapPoint(p)
-        entry.gap=distance(a.x,a.z,b.x,b.z)+(p.climb||0)+(o.climb||0)
-      }
+      moveCityDriver(entry,p,dt,now,mix)
     }
   }
 }

@@ -322,12 +322,13 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
   })
   function drawDrivers(g,now){
     const m=g.match
-    onlineTab.hidden=!m?.drivers?.length
+    const drivers=g.localRiders??m?.drivers
+    onlineTab.hidden=!drivers?.length
     if(onlineTab.hidden&&driversOnly)page(false)
     const gather=g.match?.mayGather
     get('gatherCrew').hidden=!gather||m.drivers.length<2
     for(let i=0;i<peers.length;i++){
-      const pin=peers[i],t=tiles[i],d=m?.drivers?.[i]
+      const pin=peers[i],t=tiles[i],d=drivers?.[i]
       t.row.hidden=!d
       const available=driverReady(d,now)
       pin.hidden=!available
@@ -336,7 +337,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
       const color=seatColors[i]
       t.row.dataset.seat=d.remoteSeat
       t.join.disabled=!available
-      t.call.hidden=!gather
+      t.call.hidden=d===g.sideDriver?false:!gather||d===g.secondGuest
       t.call.disabled=!available||!!d.away
       t.row.style.setProperty('--seat',color)
       pin.style.setProperty('--seat',color)
@@ -645,7 +646,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
     if(active.result)tab=active.result.kind
     selection=0
     text(notice,'')
-    const crew=!!g.match?.drivers?.length
+    const crew=!!(g.localRiders??g.match?.drivers)?.length
     page(false,crew&&!g.arena?.active,false,!crew&&!!(g.player.ridge||guide)&&!g.arena?.active)
     global=saved.quickMode==='global'
     classOnly=false
@@ -711,7 +712,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
     if(!active)return
     const p=g.player
     const refresh=g.time<stamp||g.time-stamp>=.074
-    const group=g.match?.drivers
+    const group=g.localRiders??g.match?.drivers
     const now=performance.now()
     if(g.returnAt>=0&&arrival!==g.returnAt){
       arrival=g.returnAt

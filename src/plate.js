@@ -26,8 +26,16 @@ export function garagePlate(saved){
 }
 
 // Keep the wire format per driver. Paint, wheel, kit and print stay per car.
+const preview=new WeakMap()
+export function pairFinish(saved,driver){
+  if(driver&&driver.paint>=0)preview.set(saved,{variant:driver.variant,paint:driver.paint})
+  else preview.delete(saved)
+}
 export function driverFinish(saved,variant=saved.variant){
-  return {...saved.tunes?.[variant],plate:garagePlate(saved)}
+  const t={...saved.tunes?.[variant],plate:garagePlate(saved)}
+  const override=preview.get(saved)
+  if(override&&override.variant===variant){delete t.coat;t.paint=override.paint}
+  return t
 }
 
 export function writeGlyphs(slots,value){

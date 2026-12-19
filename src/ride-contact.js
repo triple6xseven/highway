@@ -149,7 +149,7 @@ export class CrewContact {
   constructor(sendTo){this.sendTo=sendTo}
   step(race,match,now){
     const time=race.time
-    const drivers=match.drivers
+    const drivers=race.localRiders??match.drivers
     for(let i=-1;i<drivers.length-1;i++){
       const left=drivers[i]
       if(left?protectedDriver(left,now):protectedSelf(match,now))continue

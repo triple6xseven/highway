@@ -179,7 +179,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     }
     for(let n=0;n<riders.length;n++){
       const i=(nextRider+n)%riders.length
-      const slot=riders[i],peer=game.match?.drivers?.[i]
+      const slot=riders[i],peer=(game.localRiders??game.match?.drivers)?.[i]
       if(!peer?.previous||peer.remote.prototype||now-peer.lastReceived>=1700||peer.gap>=u.reach.value+205)continue
       const id=peer.friend.variant
       if(slot.ready===slot.cache[id]&&slot.ready)continue
@@ -191,7 +191,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       }
     }
     for(let i=0;i<riders.length;i++){
-      const slot=riders[i],peer=game.match?.drivers?.[i]
+      const slot=riders[i],peer=(game.localRiders??game.match?.drivers)?.[i]
       slot.tag=false
       const friend=peer?.friend
       const ride=peer?.remote?.prototype
@@ -225,7 +225,14 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       const car=slot.model,p=peer.remote
       slot.rack.update(p,dt,changed,reduced,game.time)
       slot.peer=peer
-      const coverage=opacityAt(peer.gap,u.reach.value,.6)*opacityAt(now-peer.lastReceived,1700,.48)
+      // A trailing driver can pass directly between a chase camera and the
+      // car. Fade just the obstructing model, including during an orbit.
+      let coverage=opacityAt(peer.gap,u.reach.value,.6)*opacityAt(now-peer.lastReceived,1700,.48)
+      if(peer.gap<14&&Math.abs(p.altitude-game.player.altitude)<2){
+        const x=wrap(camera.position.x-game.player.x),z=wrap(camera.position.z-game.player.z)
+        const a=wrap(p.x-game.player.x),b=wrap(p.z-game.player.z),r=Math.hypot(x,z)
+        if(r>2.7&&a*x+b*z>1.75*r)coverage*=Math.min(1,Math.max(0,Math.abs(a*z-b*x)/r-1.08))
+      }
       car.userData.coverage.set(0,coverage*ghostCoverage(peer,now))
       car.visible=peer.gap>1.25&&coverage>.001
       car.position.set(game.player.x+wrap(p.x-game.player.x),p.altitude,game.player.z+wrap(p.z-game.player.z))

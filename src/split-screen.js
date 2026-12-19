@@ -3,6 +3,7 @@ import {passes,passIndex,selectPass} from './touge-track.js'
 import {Pacer} from './graphics.js'
 import {Radio} from './audio.js'
 import {SplitGame,localModes} from './split-game.js'
+import {roadPair} from './road-pair.js'
 import {createSeat,localTime} from './split-view.js'
 import {splitInput} from './split-input.js'
 import './split.css'
@@ -12,7 +13,7 @@ const wrap=(n,len)=>(n+len)%len
 
 // Only opened on desktop. Secondary WebGL resources and audio are owned
 // by this dialog. The main canvas and live station survive the round.
-export function openSplit({world,saved,device,keys,save,station,exit}){
+export function openSplit({world,saved,device,keys,save,station,exit,arm,armed}){
   const prefs=saved.split,previousPass=passIndex,dialog=document.createElement('dialog')
   dialog.id='twoUp'
   dialog.setAttribute('aria-label','Local split screen')
@@ -20,12 +21,15 @@ export function openSplit({world,saved,device,keys,save,station,exit}){
     <div class="duoSide"></div><div class="duoSide"><canvas></canvas><canvas hidden></canvas></div>
     <div class="duoSeam"></div>
     <button id="duoBack" aria-label="Exit split screen">‹ &nbsp; Back</button>
-    <div class="duoTitle">Split <em>Screen</em></div>
+    <div class="duoTitle">Two <em>drivers</em></div>
     <div class="duoRoute">
+      <button id="duoEvent">Local event</button>
+      <button id="duoPads" type="button">Two pads</button>
+      <span class="duoExplanation">Pick a Free Roam map for both cars.</span>
       <div role="group" aria-label="Shared road"></div>
       <label id="duoPass" hidden>Route <select aria-label="Downhill route"></select></label>
       <small></small>
-      <button id="duoGo">Start together <span>»</span></button>
+      <button id="duoGo">Choose map <span>»</span></button>
     </div>
     <button id="duoPause" aria-label="Pause both players"><b>Ⅱ</b><span></span></button>
     <div id="duoLoading" role="status">Preparing both views…</div>
@@ -38,6 +42,13 @@ export function openSplit({world,saved,device,keys,save,station,exit}){
       </div>
     </div>`
   const q=sel=>dialog.querySelector(sel)
+  const event=q('#duoEvent')
+  function competition(on){
+    dialog.classList.toggle('events',on)
+    event.textContent=on?'Free roam':'Local event'
+    go.innerHTML=on?'Start event <span>»</span>':'Choose map <span>»</span>'
+  }
+  event.onclick=()=>competition(!dialog.classList.contains('events'))
   const sides=[...dialog.querySelectorAll('.duoSide')]
   const [canvas,dash]=['canvas','dash'].map(id=>document.getElementById(id))
   const [extra,overlay]=sides[1].querySelectorAll('canvas')
@@ -84,13 +95,13 @@ export function openSplit({world,saved,device,keys,save,station,exit}){
   function silence(){
     if(race)seats.forEach((s,i)=>s.audio(race.games[i],0,false))
   }
-  function stop(message){
+  function stop(message,transfer=false){
     if(closing)return
     closing=true
     remember()
     silence()
     show('closed')
-    effects.close()
+    if(!transfer)effects.close()
     window.removeEventListener('keydown',handleKey,true)
     window.removeEventListener('keyup',handleKey,true)
     window.removeEventListener('blur',suspend)
@@ -98,7 +109,7 @@ export function openSplit({world,saved,device,keys,save,station,exit}){
     extra.removeEventListener('webglcontextlost',fail)
     for(const g of race?.games??[])delete g.splitTags
     selectPass(previousPass)
-    worlds[1]?.dispose()
+    if(!transfer)worlds[1]?.dispose()
     dialog.close()
     home.replaceWith(canvas,dash)
     dash.hidden=true
@@ -113,6 +124,11 @@ export function openSplit({world,saved,device,keys,save,station,exit}){
   }
   function start(retry=false){
     if(!['setup','pause','finish'].includes(phase))return
+    if(phase==='setup'&&!dialog.classList.contains('events')){
+      stop(null,true)
+      arm(roadPair({dialog,worlds,seats,keys,saved,effects,station,save}))
+      return
+    }
     remember()
     effects.resume()
     silence()
@@ -171,6 +187,7 @@ export function openSplit({world,saved,device,keys,save,station,exit}){
     if(phase==='pause')play()
     else if(phase==='drive')suspend()
     else if(phase==='finish'||phase==='warm')setup()
+    else if(armed&&phase==='setup'){competition(false);start()}
     else stop()
   }
   function handleKey(e){
@@ -202,9 +219,17 @@ export function openSplit({world,saved,device,keys,save,station,exit}){
   function action(i,key){
     if(phase==='setup'){
       if(key==='start'||key==='ok')start()
-      else if(key==='back')stop()
+      else if(key==='back')cancel()
       else if(key==='car+'||key==='car-')seats[i].changeCar(key==='car+'?1:-1)
       else if(key==='up'||key==='down')seats[i].changePaint(key==='up'?1:-1)
+      else if(!dialog.classList.contains('events')){
+        if(key==='route+'||key==='route-')competition(true)
+        else if(key==='left'||key==='right'){
+          const s=sides[i].querySelector('.seatDevice select')
+          s.selectedIndex=wrap(s.selectedIndex+(key==='right'?1:-1),s.options.length)
+          s.onchange()
+        }
+      }
       else if(mode==='downhill'&&(key==='route+'||key==='route-'))pass.selectedIndex=wrap(pass.selectedIndex+(key==='route+'?1:-1),passes.length)
       else if(key==='left'||key==='right')choose(modes[wrap(modes.indexOf(mode)+(key==='left'?-1:1),modes.length)])
       return
@@ -293,6 +318,11 @@ export function openSplit({world,saved,device,keys,save,station,exit}){
   for(const [name] of passes)pass.add(new Option(name,pass.length))
   pass.value=String(Number.isInteger(prefs.course)&&passes[prefs.course]?prefs.course:0)
   choose(mode)
+  q('#duoPads').onclick=()=>{
+    keys.twoPads()
+    for(let i=0;i<2;i++)sides[i].querySelector('.seatDevice select').value='auto'
+    q('.duoExplanation').textContent='Press a button on each gamepad to join.'
+  }
   go.onclick=()=>start()
   back.onclick=cancel
   pause.onclick=suspend
@@ -324,7 +354,12 @@ export function openSplit({world,saved,device,keys,save,station,exit}){
     other.cityCameraShake(saved.cityCameraShake!==false)
     other.setRange(saved.graphics.saver?'near':saved.drawDistance)
     other.weatherEffects(saved.rainFX)
-    worlds.forEach((w,i)=>seats.push(createSeat(i,sides[i],w,saved,keys,prefs.drivers?.[i],effects.voices[i])))
+    worlds.forEach((w,i)=>{
+      const preset=i?prefs.drivers?.[i]:{nick:saved.nick,variant:saved.variant,view:saved.view,paint:armed?.variant===saved.variant?armed.paint:-1}
+      seats.push(createSeat(i,sides[i],w,saved,keys,preset,effects.voices[i]))
+    })
+    q('.seatLabel input').title='Player 1 uses your profile and garage'
+    if(armed)back.textContent='‹  Done'
     setup()
   }).catch(fail)
   return {stop,frame(t){try{frame(t)}catch(error){fail(error)}},

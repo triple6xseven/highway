@@ -86,7 +86,8 @@ export function createSeat(i,node,world,saved,keys,profile,sound){
   function showPad(device){
     const value=saved.split.usePads?saved.split.pads[i]:-1
     if(source.value!==String(value))source.value=String(value)
-    text(controls,device?value==='auto'?'Pad '+(device.index+1):'Connected':value>=0?'Press a button':keyHint)
+    const kind=device?/dualsense|0ce6|0df2/i.test(device.id)?'DualSense':/dualshock|054c|wireless controller/i.test(device.id)?'DualShock':'Pad':''
+    text(controls,device?kind+' '+(device.index+1):value>=0?'Press a button':keyHint)
   }
   showPad(null)
   const pilot=q('.seatPilot b'),pilotNo=q('.seatPilot small'),location=q('.seatPilot span')
@@ -153,6 +154,10 @@ export function createSeat(i,node,world,saved,keys,profile,sound){
       const drift=saved.hideCityDrift?0:g.line.points
       text(counter,onPass?localTime(run.elapsed):completed?localTime(run.result.time):drift>0?Math.round(drift).toLocaleString('en-US'):'')
       text(progress,onPass||completed?'Drift · '+(completed?run.result.drift:run.score):drift>0?'Street drift':Number.isFinite(meters)?'':'Separate roads')
+    }else if(!race.rules.seconds&&!race.rules.distance){
+      const run=g.localPass
+      text(counter,run?localTime(run.elapsed):race.mode==='drift'?Math.round(g.score).toLocaleString('en-US')+' pts':(p.s/1000).toFixed(2)+' km')
+      text(progress,run?'Drift · '+run.score:race.mode==='drift'?'Free drift':'Highway')
     }else if(race.rules.seconds){
       text(counter,Math.floor(g.score).toLocaleString('en-US'))
       text(progress,'Drift points')

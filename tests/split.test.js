@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {SplitGame} from '../src/split-game.js'
+import {CoDrive} from '../src/co-drive.js'
+import {SplitGame,createGame} from '../src/split-game.js'
 import {assignPads,splitOptions,splitKeys,selectDevice} from '../src/split-input.js'
 import {createKeymap} from '../src/keyboard.js'
 import {selectPass} from '../src/touge-track.js'
@@ -63,4 +64,19 @@ test('split city uses a shared street, live contact and a safe regroup',()=>{
   run.advance(1/120,[gas,idle],run.now+2000)
   assert.ok(a.player.v<20)
   assert.ok(b.player.v>0)
+})
+
+test('a second city driver uses the active world and detaches without entering the save',()=>{
+  const primary=createGame('city',54,0,saved,0)
+  const pair=new CoDrive(primary,'city',drivers,saved)
+  const b=primary.companion
+  assert.equal(primary.localRiders[0].remote,b.player)
+  assert.equal(primary.streets.active,b.streets.active)
+  assert.equal(primary.weather,b.weather)
+  for(let n=0;n<45;n++){primary.step(1/120,idle);pair.step(gas,n*1000/120)}
+  assert.ok(b.player.v>primary.player.v)
+  assert.equal(Object.keys(primary).includes('localRiders'),false)
+  pair.disconnect()
+  assert.equal(primary.companion,undefined)
+  assert.equal(primary.localRiders,undefined)
 })

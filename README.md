@@ -20,9 +20,9 @@ Tap a picture to leave immediately. **Highway** opens the eight-lane road, **Che
 
 ### Split screen on one PC
 
-Select **Split screen** beside Lobby. Each driver can type a name, browse the garage and pick a finish. Start together in **Chertogi Goroda**, race 1,600 m on **Highway**, choose any of eight **Downhill** passes, or chase the highest **Drift** score in 90 seconds. Pause in the city to regroup behind either car.
+Select **Split screen** beside Lobby, choose both cars and press **Choose map**. Pick the usual **Highway**, **Chertogi Goroda**, **Downhill** or **Free Drift** ride. **Solo** works offline. In a **LAN** or **Global** quick ride two computers can each bring two local drivers. One radio, weather and traffic clock serve both views. **Local event** still offers a 1,600 m sprint and a 90-second drift competition.
 
-**P1** drives with WASD, **P2** with the arrow keys. Use **Settings → Controls → Split screen** to reassign keys and choose a controller for either driver. Each player has their own view, instruments and engine sounds. They share one radio. Local races work offline after the game is cached. They stay off the global boards.
+**P1** drives with WASD, **P2** with the arrow keys. Use **Two pads** to connect two controllers or assign a keyboard and a specific controller to either player. Open **Settings → Controls → Split screen** for individual bindings. Click **×** beside **2 drivers** to return to a single car.
 
 [Local controls and controller assignments](docs/INPUT-SYSTEM.md#split-screen)
 

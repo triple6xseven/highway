@@ -481,7 +481,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     effects.update(hero,rev||p,dt,fp||race.shot==='rear',reduced,menu,eco,wet,!!rev)
     driver.visible=shade.visible=menu&&!fitting
     for(let i=0;i<3;i++){
-      const driver=i===0?match:match?.extras?.[i-1]
+      const driver=race.localRiders?race.localRiders[i]:i===0?match:match?.extras?.[i-1]
       const slot=slots[i],echo=!!race.ghost
       if(slot.friend!==driver?.friend)setChallenger(slot,i,driver?.friend,echo)
       if(!driver){

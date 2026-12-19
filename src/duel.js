@@ -54,7 +54,7 @@ export const metric=(n,drift)=>number(n)+(drift?' pts':' m')
 const keys={s:[0,1e8],x:[-8,8],v:[0,140],vx:[-140,140],yaw:[-Math.PI,Math.PI],steer:[-1,1],
   strut:[-.14,.09],airY:[0,16],airPitch:[-.65,.65],pitch:[-.5,.5],roll:[-.6,.6],brake:[0,1],nitro:[0,1],
   invulnerable:[0,3],lives:[0,3],impact:[0,1],slip:[-Math.PI,Math.PI]}
-function pose(p,arcade=false){
+export function pose(p,arcade=false){
   const o={}
   for(const [k,range] of Object.entries(keys))o[k]=Math.round(limit(p?.[k]??0,...range)*1000)*.001
   if(p?.dynamics?.deflection!=null)o.strut=limit(p.dynamics.deflection,-.14,.09)
@@ -125,6 +125,7 @@ export class Duel {
     const p=race.player
     if(this.finished||this.paused)return
     this.animateRemote(race,dt,now)
+    this.passenger?.update(race,dt,now)
     for(const entry of this.extras??[])entry.animateRemote(race,dt,now)
     const distance=this.drift?courseLength:this.rules.length
     const done=!this.openLAN&&!this.arcade&&(!p.alive || (distance>0 && p.s>=distance))
@@ -148,7 +149,7 @@ export class Duel {
         delete car.airV
         delete car.flightGravity
       }
-      if(this.send({type:'state',id:this.id,...state,car})){
+      if(this.send({type:'state',id:this.id,...state,car,mate:this.passenger?.packet(race,now)})){
         this.lastSend=now
         this.mine=state
       }
@@ -182,6 +183,7 @@ export class Duel {
     this.previous={...this.theirs,car}
     this.remoteDistance=car.s
     this.lastReceived=performance.now()
+    this.passenger?.receive(o.mate,this.lastReceived)
     this.check()
   }
 

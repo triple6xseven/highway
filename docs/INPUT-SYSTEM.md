@@ -8,7 +8,7 @@ The HUD stores an independent layout for each input mode and orientation. Rotati
 
 ## Split screen
 
-On a desktop with a mouse or trackpad and a window at least 760 pixels wide, press **Split screen** beside Lobby. Edit either nickname above the preview. Click a model name to jump straight to a car, or use the arrows beside it. The diamond swatch restores the garage paint. Player names, cameras, vehicle choices and paint overrides are local to the two seats. They leave the online profile and the garage untouched.
+On a desktop with a mouse or trackpad and a window at least 760 pixels wide, press **Split screen** beside Lobby. Edit the names, pick each car and choose **Choose map**. Select a usual Free Roam card. The first seat uses the main profile and selected vehicle. The second keeps its own name, vehicle and camera. Swatches in this screen override the visible finish without overwriting custom garage paint. The first swatch restores the garage finish.
 
 | Action | P1 on the left | P2 on the right |
 | --- | --- | --- |
@@ -19,10 +19,11 @@ On a desktop with a mouse or trackpad and a window at least 760 pixels wide, pre
 | Camera and rear view (hold) | C and R | Period and Comma |
 | Gas lock and center view | F and B | J and P |
 | Horn and recovery | H and X | Slash and L |
+| Map and join partner in city | G and T | O and U |
 
 Esc pauses both cars. Brackets change the shared station. **Controls → Split screen** remaps the two sets independently from normal driving. Assigning an occupied key swaps actions across both players. Some keyboards cannot report certain simultaneous keys. Remap the affected actions or use a gamepad.
 
-**Allow gamepads** enables one or two controllers. Auto fills empty seats in order. Use **Keys + Pad** or **Pad + Keys** to assign a connected controller immediately. Each seat also has a device picker. An explicit pad ignores keyboard driving commands. Auto accepts both. **Swap keys** swaps the two keyboard layouts without losing custom bindings. Open **P1 · Gamepad** or **P2 · Gamepad** to swap driving actions for one seat. **Use shared bindings** clears that override. Pad numbers refer to the browser’s controller slots. Assigning an occupied pad swaps seats. In the garage, shoulder buttons cycle cars, D-pad Up and Down change paint and Left and Right switch modes. Square and Triangle (X and Y on Xbox) cycle Downhill routes. Start or the bottom face button launches both drivers. Hold the mapped rear button (L3 by default) to look behind. Releasing it restores the prior camera. The right stick looks around. Steering and view dead zones and vibration follow shared Gamepad settings. Pause also offers a rematch, garage access and, in the city, a way to regroup.
+Select **Two pads** and press a button on each controller. Auto assigns separate controllers in discovery order and keeps keyboard control available. Explicit pad numbers refer to browser slots. Choosing **Keyboard** or a numbered controller locks that driver to the selected device. Occupied assignments swap. Each player can remap their pad or use shared bindings. Shoulder buttons change cars, D-pad Up and Down change paint and Left and Right cycle input devices. Start or the bottom face button confirms. In **Local event**, Left and Right cycle races and Square or Triangle changes the mountain. Holding the rear camera key or its controller binding looks back until release.
 
 ## Wheel
 

@@ -21,6 +21,7 @@ import {paintOf,paintLabel} from './paint.js'
 import {weatherVersion,weatherName,nextWeather} from './conditions.js'
 import { ruleset } from './physics/version.js'
 import { Duel,profile,matchRules,heroes,driveOptions,driveLabel,freeHandling,mountainMode } from './duel.js'
+import {PassengerLink} from './passenger-link.js'
 import { PrintLink } from './vinyl-wire.js'
 import { Crew } from './crew.js'
 import { createRecords } from './records.js'
@@ -190,6 +191,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     const socialButton=get('rideSocial')
     const parent=open&&!socialButton.hidden?socialButton:get('hud')
     if(badge.parentElement!==parent)parent.append(badge)
+    if(open&&friend)social.drivers(1+(activeRace().localRiders?.length??1))
     if(world()&&open?.host&&!friend)social.connected(peer.hasHub)
     const ms=lag(),lost=!!friend&&now-lastRx>6000
     const quality=lost||ms>175?'bad':ms>85?'fair':'good'
@@ -295,6 +297,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   })
   function endOpen(){
     if(!open)return
+    match?.passenger?.clear()
     open=null
     social.reset()
   }
@@ -307,6 +310,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     if(rules.length===-5){
       if(activeRace().city)activeRace().retryCount=0
       const game=new CityMatch(open.id,rules,host,friend,0,peer,crew.members,true,latency,horn)
+      game.passenger=new PassengerLink(game,activeRace,vinyl)
       game.trusted=()=>friends.mutual
       if(host&&!send(introduction(open.id,activeRace())))return close('Could not sync this city.')
       match=game
@@ -321,6 +325,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     game.remoteSeat=host?1:0
     game.drivers=[game]
     game.extras=[]
+    game.passenger=new PassengerLink(game,activeRace,vinyl)
     if(game.arcade)setupConvoy(game)
     if(host&&!send(liveSnapshot(open.id,activeRace())))return close('Could not sync this ride.')
     match=game
@@ -334,6 +339,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     rtt=offset=nextLag=0
     pings.clear()
     badge.hidden=true
+    match?.passenger?.clear()
     friend=match=null
     records.reset()
     crew.clear()
@@ -645,6 +651,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     crew.clear()
     vinyl.clear()
     extraRequest(null)
+    match?.passenger?.clear()
     friend=match=null
     paired(false)
     statsOpen(false)
@@ -916,6 +923,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       stop()
       draw()
     }else if(match&&m.id===match.id&&!match.finished){
+      if(m.type==='passengerHit')return match.passenger?.receiveHit(m.hit)
       if(m.type==='handling'){
         if(!host&&friendHandles&&m.revision===revision+1&&canSwitch(m.value)){
           revision=m.revision

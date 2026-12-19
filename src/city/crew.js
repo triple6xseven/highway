@@ -1,3 +1,4 @@
+import {rendezvous} from './session.js'
 import {districtName} from './atlas.js'
 import {mapPoint,ridgeOf} from './climbs.js'
 
@@ -14,7 +15,20 @@ export function driverLocation(d,at=mapPoint(d.remote)){
 // Both panels delegate placement and permissions to the same live match.
 // Never report a remote arrival before the host finds a free position.
 export function regroup(g,seat,bring){
-  if(!g?.match?.meet(g,seat,bring))return 'No clear space yet. Try again in a moment.'
+  const d=g?.localRiders?.find(p=>p.remoteSeat===seat)
+  if(d&&(d===g.sideDriver||d===g.secondGuest)){
+    const driver=bring?g.companion:g,other=bring?g.player:d.remote,now=performance.now()
+    if(!driver||bring&&d!==g.sideDriver||!driverReady(d,now)||g.arena?.active)return 'Driver unavailable.'
+    const occupied=g.localRiders.map(r=>r.remote).filter(p=>p!==driver.player)
+    const point=rendezvous(other,occupied,g.trafficFlow.clock)
+    if(!point||!driver.travel(driver.lastStop,seat,point))return 'No clear space yet. Try again in a moment.'
+    if(driver.match){
+      driver.match.localSafeUntil=now+1250
+      driver.match.onMove?.()
+    }
+    return bring?'Regrouped at your car.':'Joined '+d.friend.nick+'.'
+  }
+  if(!g?.match?.meet?.(g,seat,bring))return 'No clear space yet. Try again in a moment.'
   if(bring)return seat===-1?'Crew called to your car.':'Driver called to your car.'
   return 'Finding space beside the driver…'
 }
