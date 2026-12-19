@@ -57,7 +57,7 @@ export class PassRecorder{
     this.count=n
     this.write(g,run,tougeLength)
     return stampTape(this.buffer.slice(0,ghostHeader+this.count*poseSize),{
-      kind:passTable(run.direction),index:run.index,variant:run.who,duration:run.elapsed,
+      kind:passTable(run.direction,run.city),index:run.index,variant:run.who,duration:run.elapsed,
       step:this.step,points:run.score,weather:run.mode,handling:run.preset
     })
   }

@@ -3,7 +3,7 @@ import {PassGhosts,practiceLines} from './pass-ghosts.js'
 import {boardRequest} from './leader-network.js'
 import {PassRun,passDivision,passForecast,passEnabled} from './pass-run.js'
 import {passes,passIndex,tougeLength} from './touge-track.js'
-import {forecasts,categories,passTable,passTime,recordFinish,emptyTable,readTable,validFinish} from './pass-standings.js'
+import {forecasts,categories,passTable,legacyPass,passTime,recordFinish,emptyTable,readTable,validFinish} from './pass-standings.js'
 import {identity} from './city/records.js'
 import './pass-boards.css'
 
@@ -58,6 +58,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save){
       <button data-sort="time">Fastest</button><button data-sort="drift">Drift</button>
       <select id="descentScope" aria-label="Mountain standings filter">
         <option value="all">Global</option><option value="class">My class</option><option value="local">Local</option>
+        <option value="archive">Legacy</option><option value="saved">Old local</option>
       </select>
     </div>
     <div id="personalSplits"><span>Your best <b></b></span><span>World best <b></b></span></div>
@@ -130,7 +131,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save){
       if(missing&&b.lines===undefined){
         const guard=generation
         b.lines=null
-        try{b.lines=await practiceLines(b.index,b.direction)}catch{/* A partial cache can still race real records. */}
+        try{b.lines=await practiceLines(b.index,b.direction,b.city)}catch{/* A partial cache can still race real records. */}
         if(guard!==generation||b!==active)return autoPace()
       }
       leaders.practice(b.lines,time,drift)
@@ -209,14 +210,14 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save){
       if(request!==token)return
       if(!pack.time||!pack.drift||pack.time.id===pack.drift.id){
         try{
-          const lines=b.lines||await practiceLines(b.index,b.direction)
+          const lines=b.lines||await practiceLines(b.index,b.direction,b.city)
           if(request===token)pack.practice(lines,enabled('time'),enabled('drift'))
         }catch{/* Still show any available title. */}
       }
     }
     return ()=>{
       if(!live.active||live.index<0)return
-      const k=(live.index+1)*live.direction
+      const k=(live.index+(g.city?9:1))*live.direction
       if(k!==previousKey){
         current=book(live.index,g,live.direction)
         fetchBoard(current)
@@ -236,10 +237,11 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save){
     }
   }
   const nickname=()=>String(saved.nick||get('nick').value||'Driver').trim()||'Driver'
-  function book(index,g,direction){
+  function book(index,g,direction,archive=false){
+    const city=!!g.city,table=archive?legacyPass(direction):passTable(direction,city)
     const division=passDivision(g),forecast=passForecast(g)
-    const id=[passTable(direction),forecast,division,index].join('/')
-    const common='highway.'+[passTable(direction),'all',division,index].join('/')
+    const id=[table,forecast,division,index].join('/')
+    const common='highway.'+[table,'all',division,index].join('/')
     if(cache.has(common)){
       const b=cache.get(common)
       // The upload route still identifies the recording's own conditions.
@@ -253,7 +255,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save){
       if(data&&data.length<=32000)local=readTable(JSON.parse(data),division)
       else{
         for(const m of forecasts){
-          const legacy=localStorage.getItem('highway.'+[passTable(direction),m,division,index].join('/'))
+          const legacy=localStorage.getItem('highway.'+[table,m,division,index].join('/'))
           if(!legacy||legacy.length>32000)continue
           try{
             const old=readTable(JSON.parse(legacy),division)
@@ -263,7 +265,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save){
         if(local.time.length||local.drift.length)localStorage.setItem(common,JSON.stringify(local))
       }
     }catch{}
-    const b={id,common,index,direction,division,forecast,local,world:null,seq:0,stamp:-Infinity}
+    const b={id,common,index,direction,city,archive,division,forecast,local,world:null,seq:0,stamp:-Infinity}
     if(cache.size>=8)cache.delete(cache.keys().next().value)
     cache.set(common,b)
     return b
@@ -343,11 +345,12 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save){
     return b.mine
   }
   function draw(){
-    const b=detail,online=scope.value!=='local',all=scope.value==='all'
+    const b=detail,online=!['local','saved'].includes(scope.value),all=scope.value==='all'||scope.value==='archive'
     const table=all?b.world:online?b.filtered:b.local
     const rows=table?.[key]??[]
     text(get('descentTitle'),passes[b.index][0])
-    text(get('descentRules'),all?'World ranking · All handling':(b.division==='adrenaline'?'Adrenaline':'Sport + Pro'))
+    const source=b.archive?'Legacy · Mixed starts':b.city?'City pass':'Downhill'
+    text(get('descentRules'),source+' · '+(all?'All handling':b.division==='adrenaline'?'Adrenaline':'Sport + Pro'))
     for(const el of panel.querySelectorAll('[data-dir]'))el.setAttribute('aria-pressed',String(+el.dataset.dir===b.direction))
     for(const el of panel.querySelectorAll('[data-sort]'))el.setAttribute('aria-pressed',String(el.dataset.sort===key))
     const val=table=>best(table,key)?scores(key,best(table,key)):'—'
@@ -355,7 +358,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save){
     const mine=online?rows.find(row=>identity(row.name)===own)?.[key]:personal(b)[key]
     text(splits[0],mine?scores(key,mine):'—')
     text(splits[1],b.loading&&!b.world?'…':val(b.world))
-    const film=all&&rows.length&&b.ghosts?.[key]
+    const film=!b.archive&&all&&rows.length&&b.ghosts?.[key]
     get('rankFilm').hidden=!film
     if(film){
       text(watch,pending===b?'Loading…':'▶ Watch #1')
@@ -383,7 +386,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save){
     }
     const rank=rows.findIndex(r=>identity(r.name)===own)
     const position=rank>=0?'You · #'+(rank+1)+' / '+rows.length+'   ·   ':''
-    text(note,b.missing?.[key]?'Recording unavailable · Retry later':all&&rows.length&&!film?
+    text(note,b.archive?position+'Previous rules · Both starting modes':b.missing?.[key]?'Recording unavailable · Retry later':all&&rows.length&&!film?
       position+'#1 has no recording yet':b.failed?'Upload failed · Check Local':b.storageFailed?'Device storage unavailable':online?
       position+'Global · Unverified community scores':position+'Best runs on this device')
   }
@@ -408,7 +411,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save){
   ranks.onclick=()=>open()
   for(const el of panel.querySelectorAll('[data-dir]'))el.onclick=()=>{
     if(+el.dataset.dir===detail.direction)return
-    detail=book(detail.index,game(),+el.dataset.dir)
+    detail=book(detail.index,game(),+el.dataset.dir,detail.archive)
     fetchBoard(detail,null,true)
     draw()
     list.scrollTop=0
@@ -421,7 +424,12 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save){
     pending=null
     autoPace()
   }
-  scope.onchange=()=>{if(scope.value!=='local')fetchBoard(detail);draw();list.scrollTop=0}
+  scope.onchange=()=>{
+    detail=book(detail.index,game(),detail.direction,['archive','saved'].includes(scope.value))
+    if(scope.value!=='local'&&scope.value!=='saved')fetchBoard(detail)
+    draw()
+    list.scrollTop=0
+  }
   for(const el of panel.querySelectorAll('[data-sort]'))el.onclick=()=>{
     key=el.dataset.sort
     draw()
@@ -460,7 +468,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save){
       root.classList.add('passDash')
       lastDeci=-1
     }
-    if(!active||active.index!==run.index||active.direction!==run.direction||active.forecast!==passForecast(g)||active.division!==passDivision(g)){
+    if(!active||active.city!==!!g.city||active.index!==run.index||active.direction!==run.direction||active.forecast!==passForecast(g)||active.division!==passDivision(g)){
       if(pending&&pending===active&&!panel.open){generation++;pending=null}
       active=book(run.index,g,run.direction)
       leaders.prune(active)

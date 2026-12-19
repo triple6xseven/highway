@@ -1,7 +1,7 @@
 // Offline reference driver. Print clean, replayed results only. There are
 // no network requests here or in CI. Never submit synthetic UI fixtures.
 import assert from 'node:assert/strict'
-import {writeFileSync} from 'node:fs'
+import {writePractice} from './practice-pack.mjs'
 import {City} from '../src/city/drive.js'
 import {ridgePoint,validLocation} from '../src/city/ridge-road.js'
 import {climbs,crest} from '../src/city/climbs.js'
@@ -41,7 +41,7 @@ for(const gate of climbs)for(const route of training?['time','drift']:['record']
     const results=[],run=new PassRun((card,bytes)=>{
       results.push(card)
       if(!ghosts)return
-      assert(readTape(bytes.buffer,passTable(card.direction),card.index,{...card,weather}))
+      assert(readTape(bytes.buffer,passTable(card.direction,true),card.index,{...card,weather}))
       const encoded=Buffer.from(bytes).toString('base64')
       if(playback)assert.equal(encoded,tapes.get(card.direction))
       else tapes.set(card.direction,encoded)
@@ -67,7 +67,8 @@ for(const gate of climbs)for(const route of training?['time','drift']:['record']
         // Use the entry angle to pick a side. Release the handbrake and
         // steer back towards the line before setting up for another bend.
         const sliding=slide||slides&&(stage===0||stage===2&&gate.index===viaduct)
-        if(sliding&&p.ridge&&p.climb>240&&p.climb<crest-160&&p.v>13&&p.v<29&&Math.abs(err)>(slide?.032:.045)&&game.time>=cool){
+        // Leave the tight shoulder at the foot of Foxfire for braking.
+        if(sliding&&p.ridge&&p.climb>(stage===2&&gate.index===2?455:240)&&p.climb<crest-160&&p.v>13&&p.v<29&&Math.abs(err)>(slide?.032:.045)&&game.time>=cool){
           hold=game.time+(slide?.192:.22)
           cool=game.time+(slide?4.4:5.4)
           flick=Math.sign(err)
@@ -94,29 +95,8 @@ for(const gate of climbs)for(const route of training?['time','drift']:['record']
     if(slides||slide)assert(record.drift>0)
     const entry=validFinish({...record,name:driver},'standard')
     assert(entry&&record.forecast===weather)
-    cards.push({board:[passTable(record.direction),weather,'standard',gate.index].join('/'),course:gate.name,entry,tape:tapes.get(record.direction)})
+    cards.push({board:[passTable(record.direction,true),weather,'standard',gate.index].join('/'),course:gate.name,entry,tape:tapes.get(record.direction)})
   }
 }
-// The unranked practice file is a directory of 32 exact 5 Hz excerpts.
-// Keep the original finish sample even when the last step is shorter.
-if(training){
-  const offsets=Buffer.alloc(33*4)
-  const files=cards.map(({tape,board,entry},i)=>{
-    const src=Buffer.from(tape,'base64'),count=(src.length-32)/16
-    assert.equal(src.readUInt16BE(16),50)
-    const blocks=[src.subarray(0,32)]
-    for(let n=0;n<count-1;n+=4)blocks.push(src.subarray(32+16*n,48+16*n))
-    blocks.push(src.subarray(src.length-16))
-    const result=Buffer.concat(blocks)
-    result.writeUInt16BE(200,16)
-    const [kind,weather,,gate]=board.split('/')
-    const view=readTape(Uint8Array.from(result).buffer,kind,+gate,{...entry,weather})
-    assert(view&&view.index===Math.floor(i/4)&&view.direction===(i%2?1:-1))
-    return result
-  })
-  let offset=offsets.length
-  for(const [i,file] of files.entries()){offsets.writeUInt32BE(offset,4*i);offset+=file.length}
-  offsets.writeUInt32BE(offset,128)
-  writeFileSync(new URL('../public/paces.hwg',import.meta.url),Buffer.concat([offsets,...files]))
-}
+if(training)writePractice(cards,true)
 console.log(JSON.stringify(cards,null,2))

@@ -4,9 +4,15 @@ import {identity,validCar} from './city/records.js'
 // The server and offline board accept the same bounded finish card.
 // Rank by driver, not by device ID. A faster car and a better drift can
 // replace different rows and must keep their own model and handling.
-export const downhillTable='descent1',uphillTable='ascent1'
-export const passTable=direction=>direction===-1?uphillTable:downhillTable
-export const isMountainBoard=kind=>kind===downhillTable||kind===uphillTable
+// Keep the original mixed boards readable. A recorded run from either
+// launch must never qualify for the other launch or its replay slot.
+export const downhillTable='descent2',uphillTable='ascent2'
+export const passTable=(direction,city=false)=>city?
+  direction===-1?'ridgeUp2':'ridgeDown2':direction===-1?uphillTable:downhillTable
+export const legacyPass=direction=>direction===-1?'ascent1':'descent1'
+export const isMountainBoard=kind=>kind===downhillTable||kind===uphillTable||
+  kind==='ridgeDown2'||kind==='ridgeUp2'||kind==='descent1'||kind==='ascent1'
+export const uphillBoard=kind=>kind===uphillTable||kind==='ridgeUp2'||kind==='ascent1'
 export {forecasts}
 export const categories=['time','drift']
 export function validFinish(data,division){

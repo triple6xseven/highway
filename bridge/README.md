@@ -13,7 +13,7 @@ The game stays on GitHub Pages. This small, separately deployed Worker gives an 
 
 ## Downhill finish cards
 
-`GET /records-v1/descent1/{forecast}/{division}/{pass}` and `GET /records-v1/ascent1/{forecast}/{division}/{pass}` each return two top-50 lists in one read. The separate paths preserve existing downhill results. One POST with a name, vehicle, handling, elapsed milliseconds and drift points updates both in a single transaction. A better personal time cannot overwrite the vehicle or points on a driver's best drift. The pass is 0–7. Forecast is clear, cycle, rain, mist or mix. Division is standard or adrenaline. Only the public Global client sends finishes. These are bounded client reports on a casual board. No server replays the driving.
+`GET /records-v1/{start}/{forecast}/{division}/{pass}` returns the two top-50 lists in one read. Standalone Downhill uses `descent2` and `ascent2`. City passes use `ridgeDown2` and `ridgeUp2`. The client offers `descent1` and `ascent1` as the mixed legacy archive, without race or watch controls. The start key also selects the wire type in the recording header. One POST with a name, vehicle, handling, elapsed milliseconds and drift points updates both in a single transaction. A better personal time cannot overwrite the vehicle or points on a driver's best drift. The pass is 0–7. Forecast is clear, cycle, rain, mist or mix. Division is standard or adrenaline. Only the public Global client sends finishes. These are bounded client reports on a casual board. No server replays the driving.
 
 ## Current leader recordings
 

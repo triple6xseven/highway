@@ -7,12 +7,13 @@ import {tougeLength,tougeVersion} from './touge-track.js'
 import {cityVersion} from './city/atlas.js'
 import {cityScoring,carAt} from './city/records.js'
 import {wrap,half} from './city/grid.js'
-import {forecasts} from './pass-standings.js'
+import {forecasts,isMountainBoard,uphillBoard} from './pass-standings.js'
 
 export const ghostHeader=32,poseSize=16,poseLimit=4001
 export const ghostMax=ghostHeader+poseLimit*poseSize
 const magic=0x48574731
-const kinds=['descent1','ascent1','radar','pulse','slalom','drift','jump','flow','daily']
+const kinds=['descent1','ascent1','radar','pulse','slalom','drift','jump','flow','daily',
+  'descent2','ascent2','ridgeDown2','ridgeUp2']
 const presets=['sport','pro','adrenaline']
 const angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
 const clip=(v,k)=>Math.max(-k,Math.min(k,Math.round(v||0)))
@@ -60,7 +61,7 @@ export function readTape(buffer,kind,index,leader){
   if(!(buffer instanceof ArrayBuffer)||buffer.byteLength>ghostMax||!leader)return null
   const n=(buffer.byteLength-ghostHeader)/poseSize
   if(!Number.isInteger(n)||n<2)return null
-  const v=new DataView(buffer),mountain=kinds.indexOf(kind)<2
+  const v=new DataView(buffer),mountain=isMountainBoard(kind)
   const variant=v.getUint8(6),duration=v.getUint32(8),step=v.getUint16(16)
   const points=v.getUint32(12),weather=forecasts[v.getUint8(18)]
   if(v.getUint32(0)!==magic||!kinds.includes(kind)||kinds[v.getUint8(4)]!==kind||
@@ -107,5 +108,5 @@ export function readTape(buffer,kind,index,leader){
     out.variant=variant
     return out
   }
-  return {sample,kind,mountain,index,variant,weather,duration,points,direction:kind==='ascent1'?-1:1,leader}
+  return {sample,kind,mountain,index,variant,weather,duration,points,direction:uphillBoard(kind)?-1:1,leader}
 }

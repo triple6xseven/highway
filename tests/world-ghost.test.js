@@ -22,16 +22,19 @@ function finish(velocity){
 }
 
 test('Both unranked lines are clean, distinct recordings for the requested direction',()=>{
-  const data=Uint8Array.from(readFileSync(new URL('../public/paces.hwg',import.meta.url)))
-  for(const direction of [1,-1])for(let i=0;i<8;i++){
-    const lines=unpackLines(data.buffer,i,direction)
-    assert.equal(lines.time.direction,direction)
-    assert.equal(lines.drift.direction,direction)
-    assert.equal(lines.time.index,i)
-    assert.equal(lines.drift.index,i)
-    assert(lines.time.duration<lines.drift.duration)
-    assert(lines.drift.points>0)
-    assert(lines.time.reference&&lines.drift.reference)
+  for(const city of [true,false]){
+    const data=Uint8Array.from(readFileSync(new URL(city?'../public/paces.hwg':'../public/solo-paces.hwg',import.meta.url)))
+    for(const direction of [1,-1])for(let i=0;i<8;i++){
+      const lines=unpackLines(data.buffer,i,direction,city)
+      assert.equal(unpackLines(data.buffer,i,direction,!city).time,undefined)
+      assert.equal(lines.time.direction,direction)
+      assert.equal(lines.drift.direction,direction)
+      assert.equal(lines.time.index,i)
+      assert.equal(lines.drift.index,i)
+      assert(lines.time.duration<lines.drift.duration)
+      assert(lines.drift.points>0)
+      assert(lines.time.reference&&lines.drift.reference)
+    }
   }
 })
 
@@ -40,7 +43,7 @@ test('A dual title uses one path, then samples two when a different run wins dri
   let calls=0
   const p=new PassGhosts(async(board,key,id,leader)=>{
     calls++
-    return {...readTape(files[id].tape.buffer,'descent1',3,leader),key,id}
+    return {...readTape(files[id].tape.buffer,'descent2',3,leader),key,id}
   })
   const b={index:3,direction:1,ghosts:{time:'0',drift:'0'},world:{time:[files[0].entry],drift:[files[0].entry]}}
   const run={index:3,direction:1,active:true,elapsed:1000,lap:0,previous:15}
@@ -67,12 +70,13 @@ test('A dual title uses one path, then samples two when a different run wins dri
 
 test('Long downhill traces decimate in place, keep both lines and reject a different course',()=>{
   const {tape,entry}=finish(8)
-  const trace=readTape(tape.buffer,'descent1',3,entry)
+  const trace=readTape(tape.buffer,'descent2',3,entry)
   assert.equal(trace.sample(0,{}).a,0)
   assert.equal(trace.sample(trace.duration,{}).a,2400)
   assert(Math.abs(trace.sample(135875,{}).a-1087)<.1)
-  assert.equal(readTape(tape.buffer,'ascent1',3,entry),null)
-  assert.equal(readTape(tape.buffer,'descent1',2,entry),null)
+  assert.equal(readTape(tape.buffer,'ridgeDown2',3,entry),null)
+  assert.equal(readTape(tape.buffer,'ascent2',3,entry),null)
+  assert.equal(readTape(tape.buffer,'descent2',2,entry),null)
   const g={player:{variant:1,v:25,altitude:8,z:0},time:0,handling:'sport'}
   const history=new StreetRecorder()
   for(let i=0;i<=100;i++){
@@ -93,10 +97,10 @@ test('Only a current world leader can finish an upload, with no replay stored pe
     get:key=>structuredClone(Array.isArray(key)?new Map(key.map(x=>[x,data.get(x)])):data.get(key)),
     put:(k,v)=>data.set(k,structuredClone(v)),delete:k=>data.delete(k),transaction:f=>f(db)
   }
-  const link='https://test.invalid/records-v1/descent1/clear/standard/3?'
+  const link='https://test.invalid/records-v1/descent2/clear/standard/3?'
   const call=(query,body,grant)=>{
     const req=new Request(link+query,body?{method:'POST',body,headers:grant?{'X-Run':grant}:{}}:{})
-    return records(db,req,'descent1',boardKey(new URL(link)))
+    return records(db,req,'descent2',boardKey(new URL(link)))
   }
   const post=async entry=>(await call('scope=all&capture=1',JSON.stringify(entry))).json()
   const {tape,entry}=finish(24)

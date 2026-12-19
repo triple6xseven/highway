@@ -1,3 +1,4 @@
+import {passTable} from './pass-standings.js'
 import {readTape} from './world-ghost.js'
 import {downloadLeader} from './leader-network.js'
 import {cityPose} from './leader-recorder.js'
@@ -5,20 +6,21 @@ import {wrap} from './city/grid.js'
 import {tougeLength} from './touge-track.js'
 
 const pose=()=>({rack:{}})
-let pack
+const packs=[]
 // A missing historical replay cannot be reconstructed from a score.
 // Use a separate, clearly identified practice run. Never enter it into a
 // board, attach it to the winner's name or offer it as Watch #1.
-export async function practiceLines(index,direction){
-  pack??=fetch(new URL('paces.hwg',document.baseURI)).then(async response=>{
+export async function practiceLines(index,direction,city=false){
+  const k=city?1:0
+  packs[k]??=fetch(new URL(city?'paces.hwg':'solo-paces.hwg',document.baseURI)).then(async response=>{
     if(!response.ok)throw Error('Missing practice runs')
     const data=await response.arrayBuffer()
     if(data.byteLength<132||data.byteLength>560000)throw Error('Invalid practice pack')
     return data
-  }).catch(error=>{pack=null;throw error})
-  return unpackLines(await pack,index,direction)
+  }).catch(error=>{packs[k]=null;throw error})
+  return unpackLines(await packs[k],index,direction,city)
 }
-export function unpackLines(bytes,index,direction){
+export function unpackLines(bytes,index,direction,city=false){
   const v=new DataView(bytes)
   const read=(key,n)=>{
     const slot=(4*index+(direction===1?1:0)+n)*4
@@ -26,7 +28,7 @@ export function unpackLines(bytes,index,direction){
     if(a<132||b>v.byteLength||b-a<64)return
     const leader={name:'ReflexCore',handling:'sport',weather:'clear',car:'Kaido',
       time:v.getUint32(a+8),drift:v.getUint32(a+12)}
-    const tape=readTape(bytes.slice(a,b),direction===1?'descent1':'ascent1',index,leader)
+    const tape=readTape(bytes.slice(a,b),passTable(direction,city),index,leader)
     if(tape)return {...tape,id:'reference-'+slot,key,reference:true}
   }
   return {time:read('time',0),drift:read('drift',2)}
@@ -35,7 +37,7 @@ function distinct(a,b){
   return !a||!b||a.duration!==b.duration||a.points!==b.points||a.variant!==b.variant
 }
 function sample(g,run,tape,out,metric){
-  if(!tape||tape.index!==run.index||tape.direction!==run.direction||run.elapsed>tape.duration+800)return
+  if(!tape||tape.kind!==passTable(run.direction,g.city)||tape.index!==run.index||tape.direction!==run.direction||run.elapsed>tape.duration+800)return
   if(g.city)cityPose(tape,run.elapsed,out)
   else{
     tape.sample(run.elapsed,out)
@@ -72,7 +74,7 @@ export class PassGhosts{
     }
     try{
       const data=await task
-      if(data.index!==b.index||data.direction!==b.direction||data.leader.name!==leader.name||
+      if(data.kind!==passTable(b.direction,b.city)||data.index!==b.index||data.direction!==b.direction||data.leader.name!==leader.name||
           data.duration!==leader.time||data.points!==leader.drift||data.leader.car!==leader.car||
           data.leader.handling!==leader.handling||data.weather!==leader.weather)throw Error('Stale title')
       return metric===data.key?data:{...data,key:metric}
@@ -99,7 +101,7 @@ export class PassGhosts{
   }
   has(b,key){
     const t=this[key]
-    return !!(t&&b&&b.index===t.index&&b.direction===t.direction&&b.ghosts?.[key]===t.id)
+    return !!(t&&b&&t.kind===passTable(b.direction,b.city)&&b.index===t.index&&b.direction===t.direction&&b.ghosts?.[key]===t.id)
   }
   pace(g,run){
     if(!run?.active||run.waiting&&run.previous>0)return

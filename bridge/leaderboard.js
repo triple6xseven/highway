@@ -53,6 +53,9 @@ function overall(kind,old,rows,weather,division){
 // Read the old paths once. Do all RPC outside the transaction, then publish
 // every class and the new index atomically. Partial imports fail closed.
 export async function importBoards(storage,namespace,{kind,suffix}){
+  // Split launch boards have never written to forecast-specific rooms.
+  // Avoid waking ten empty Durable Objects on every new pass.
+  if(isMountainBoard(kind)&&kind.endsWith('2'))return
   if(await storage.get('overall')!==undefined)return
   const sets=await Promise.all(forecasts.flatMap(weather=>['standard','adrenaline'].map(async physics=>{
     const key=slot(weather,physics)
@@ -99,7 +102,7 @@ export async function records(storage,request,kind,board){
     const data=await storage.get([source,'overall','filmIndex'])
     const rows=data.get(source)??(unified?
       await storage.transaction(tx=>handlingTable(tx,kind,division,classKey)):empty(kind))
-    return reply({rows,overall:data.get('overall'),ghosts:data.get('filmIndex')?.ids??{}})
+    return reply({rows,overall:data.get('overall')??empty(kind),ghosts:data.get('filmIndex')?.ids??{}})
   }
   async function save(change,card){
     const body=await storage.transaction(async tx=>{
@@ -114,7 +117,7 @@ export async function records(storage,request,kind,board){
         grouped=changed?overall(kind,prior,rows,board.weather,division):prior
         if(grouped!==prior)await tx.put(classKey,grouped)
       }
-      const all=await tx.get('overall')
+      const all=await tx.get('overall')??empty(kind)
       const next=changed?overall(kind,all,rows,board.weather,division):all
       if(next!==all)await tx.put('overall',next)
       const offered=combined&&url.searchParams.get('capture')==='1'&&card?

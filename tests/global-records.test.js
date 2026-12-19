@@ -80,6 +80,9 @@ test('One downhill finish updates independent top time and drift tables on its o
   assert.equal(boardKey(new URL(url)).kind,downhillTable)
   const reverse=url.replace(downhillTable,passTable(-1))
   assert.equal(boardKey(new URL(reverse)).kind,uphillTable)
+  const sources=[downhillTable,uphillTable,passTable(1,true),passTable(-1,true),'descent1','ascent1']
+  const groups=sources.map(kind=>boardKey(new URL(url.replace(downhillTable,kind))).group)
+  assert.equal(new Set(groups).size,6)
   assert.notEqual(boardKey(new URL(url)).key,boardKey(new URL(reverse)).key)
   assert.equal(boardKey(new URL(reverse+'0')),null)
   assert.equal(boardKey(new URL(reverse.replace(uphillTable,'uphill'))),null)
