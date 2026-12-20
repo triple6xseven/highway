@@ -45,6 +45,7 @@ export class PassRun{
     return this.city?(this.direction===-1?p.climb-approach:crest-p.climb):p.s-this.lap*L
   }
   bind(g,index){
+    this.owner=g
     const p=g.player
     this.result=null
     this.warp=g.warps||0
@@ -117,20 +118,30 @@ export class PassRun{
   tick(g){
     const p=g.player
     const index=this.city?passIndexFromPose(p.ridge):this.index
-    if(index!==this.index||this.warp!==(g.warps||0)){
+    const warp=g.warps||0
+    if(this.owner!==g||index!==this.index||this.warp!==warp){
       // Paired mountain practice replicates an exact reset tick to both
       // simulations. A recovery cannot move the car along the course.
-      if(!this.city&&g.recoveredWarp===g.warps&&Math.abs(this.distance(p)-this.previous)<.025){
+      if(this.owner===g&&!this.city&&g.recoveredWarp===g.warps&&Math.abs(this.distance(p)-this.previous)<.025){
         this.warp=g.warps
         this.slip=p.slip
         this.hits=g.hits
         this.resetSlide()
       }else{
+        // A natural City exit ends the course, not its receipt. Keep the
+        // finished row only, never the active index, clock or armed state.
+        const carry=this.owner===g&&this.city&&g.city&&index<0&&!p.ridge&&warp===this.warp&&
+          this.displayUntil>g.time?this.result:null
+        const until=this.displayUntil
         this.bind(g,index)
+        if(carry){this.result=carry;this.displayUntil=until}
         if(!this.city&&g.restartWarp!==g.warps)this.armed=false
       }
     }
-    if(index<0)return
+    if(index<0){
+      if(this.result&&this.displayUntil<=g.time){this.result=null;this.displayUntil=-1}
+      return
+    }
     let s=this.distance(p)
     // A finish is not a new start. Preserve the result through the exit
     // tunnel. Re-arm only on a real turn beyond the line or a crossing

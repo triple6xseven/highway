@@ -11,6 +11,7 @@ import './pass-boards.css'
 
 const root=document.getElementById('hud')
 const get=id=>document.getElementById(id)
+const setHidden=(element,hidden)=>{if(element.hidden!==hidden)element.hidden=hidden}
 const text=(el,value)=>{if(el.textContent!==value)el.textContent=value}
 let integers
 const count=n=>Number.isSafeInteger(n)?(integers??=new Intl.NumberFormat('en-US')).format(n):'—'
@@ -175,6 +176,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   // Start only on board changes. The first valid tape can already be
   // racing while the other one is downloading or unavailable.
   async function autoPace(){
+    if(run?.index<0)return
     const b=active
     if(!b||b.localOnly||owner!==game()||chip.hidden||panel.open||pending||saved.showLeader===false)return
     fillPractice(b,leaders,()=>active===b&&owner===game()&&saved.showLeader!==false)
@@ -328,7 +330,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     for(const b of cache.values()){
       if(b.index!==index||b.direction!==direction)continue
       b.stamp=-Infinity
-      if(b!==detail&&(b!==active||chip.hidden))continue
+      if(b!==detail&&(b!==active||chip.hidden||run?.index<0))continue
       if(b.loading)b.changed=true
       else fetchBoard(b)
     }
@@ -370,7 +372,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
         if(b.changed){
           b.changed=false
           b.stamp=-Infinity
-          if((b===detail||b===active&&!chip.hidden)&&navigator.onLine)fetchBoard(b)
+          if((b===detail||b===active&&!chip.hidden&&run?.index>=0)&&navigator.onLine)fetchBoard(b)
         }
       }
     }
@@ -525,28 +527,37 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   }
   function render(g){
     if(owner!==g)attach(g)
-    if(!run||g.lookBack||run.index<0)return hide()
+    if(!run||g.lookBack)return hide()
     const result=run.displayUntil>g.time?run.result:null
     if(!run.active&&!result)return hide()
+    const handoff=run.index<0,index=handoff?result?.index:run.index
+    if(index===undefined||index<0)return hide()
+    const direction=handoff?result.direction:run.direction
     const wasHidden=chip.hidden
     if(wasHidden){
-      chip.hidden=ranks.hidden=retry.hidden=echo.hidden=false
+      chip.hidden=false
       root.classList.add('passDash')
       lastDeci=-1
     }
-    if(!active||active.city!==!!g.city||active.index!==run.index||active.direction!==run.direction||active.forecast!==passForecast(g)||active.division!==passDivision(g)){
+    // A detached finish is read-only: don't offer restart/ghosts or
+    // initiate a fetch simply because the car has re-entered town.
+    const boardGame=handoff?{city:true,weather:{mode:result.forecast},handling:result.handling}:g
+    if(!active||active.city!==!!g.city||active.index!==index||active.direction!==direction||active.forecast!==passForecast(boardGame)||active.division!==passDivision(boardGame)){
       if(pending&&pending===active&&!panel.open){generation++;pending=null}
-      active=book(run.index,g,run.direction)
+      active=book(index,boardGame,direction)
       leaders.prune(active)
-      chip.dataset.direction=run.direction===1?'down':'up'
+      chip.dataset.direction=direction===1?'down':'up'
       showStage=foxfire(active)
       stage.hidden=!showStage
       chip.classList.toggle('foxfire',showStage)
       lastDeci=-1
-      fetchBoard(active)
-      autoPace()
-    }else if(wasHidden)autoPace()
-    if(echo.hidden!==active.localOnly)echo.hidden=active.localOnly
+      if(!handoff){fetchBoard(active);autoPace()}
+    }else if(wasHidden&&!handoff)autoPace()
+    setHidden(ranks,handoff)
+    setHidden(retry,handoff)
+    setHidden(echo,handoff||active.localOnly)
+    const receiptTitle=handoff?passes[index][0]:''
+    if(chip.title!==receiptTitle)chip.title=receiptTitle
     const selected=!!same(active)
     const hasTime=!!(leaders.time||leaders.timeRef),hasDrift=!!(leaders.drift||leaders.driftRef)
     const pendingHere=pending===active
@@ -582,10 +593,10 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     }
     // Render the same value at the same cadence; build its string only
     // when the displayed metre, percent, direction or result changes.
-    if(kind!==labelKind||value!==labelValue||run.direction!==labelDirection){
+    if(kind!==labelKind||value!==labelValue||direction!==labelDirection){
       labelKind=kind
       labelValue=value
-      labelDirection=run.direction
+      labelDirection=direction
       text(headline,kind===3?timeMargin(value):kind===4?'Not ranked':(labelDirection===1?'↓ ':'↑ ')+
         (kind===0?value+'% LEFT':kind===1?value+' m START':value))
     }
