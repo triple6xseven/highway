@@ -5,11 +5,12 @@ const now=()=>performance.now()
 export function cityScenePreparation({assets,build,compile,parallel,hasProgram,upload,contextLost,failed,clock=now}){
   const programs=new Set()
   let stages,owner,ready,closed=false,broken=false,paused=false
-  let warmShell=false,relink=false,until=0,texture=textures.length
+  let warmShell=false,nextLink,relink=false,linkedThisSlice=false,until=0,texture=textures.length
   const state=()=>closed||broken?'failed':paused?'pending':assets.state
   const request=()=>closed||broken||paused?state():assets.request()
   function clearGPU(){
     programs.clear()
+    nextLink=null
     until=0
     texture=textures.length
   }
@@ -42,10 +43,11 @@ export function cityScenePreparation({assets,build,compile,parallel,hasProgram,u
     if(contextLost()){suspend();return}
     // Link without a background poll. Only the current warmup owns program
     // reflection, and a normal first draw remains a safe fallback.
-    try{compile(scene,programs)}catch{programs.clear()}
+    try{compile(scene,programs,ready?.render.effectMeshes)}catch{programs.clear()}
   }
   function prepare(deadline=0){
     if(closed||broken||paused)return false
+    if(!deadline)nextLink=null
     if(ready)return true
     if(contextLost()){suspend();return false}
     if(request()!=='ready')return false
@@ -55,22 +57,21 @@ export function cityScenePreparation({assets,build,compile,parallel,hasProgram,u
     try{
       if(!stages){
         const token=owner={}
-        stages=build(assets.value,warmShell,scene=>{if(owner===token&&warmShell&&!paused&&parallel())link(scene)})
+        stages=build(assets.value,warmShell,scene=>{
+          if(owner===token&&warmShell&&!paused&&parallel())nextLink=scene
+        })
       }
       do{
         const stage=stages.next()
         if(!stage.done){
-          if(paused)return false
+          if(paused||nextLink)return false
           continue
         }
         if(typeof stage.value?.render!=='function')throw Error('City preparation did not produce a renderer')
         ready=stage.value
         stages=null
         owner=null
-        if(deadline&&!paused){
-          link(ready.scene)
-          until=clock()+1500
-        }
+        if(warmShell&&!paused)nextLink=ready.scene
         return !paused
       }while(!deadline||clock()<deadline)
     }catch(error){
@@ -89,15 +90,22 @@ export function cityScenePreparation({assets,build,compile,parallel,hasProgram,u
     return prepare()?'ready':state()==='failed'?'failed':'pending'
   }
   function warm(deadline){
+    linkedThisSlice=false
     if(closed||broken||paused)return false
     if(contextLost()){suspend();return false}
-    if(!prepare(deadline))return false
-    if(relink){
+    if(clock()>=deadline)return false
+    // Compilation is an indivisible driver call. Give it its own slice
+    // instead of stacking it after CPU construction or before reflection.
+    if(nextLink||relink){
+      const scene=relink?ready.scene:nextLink
+      nextLink=null
       relink=false
-      link(ready.scene)
-      until=clock()+1500
-      if(paused)return false
+      linkedThisSlice=true
+      link(scene)
+      if(ready&&!paused)until=clock()+1500
+      return false
     }
+    if(!prepare(deadline)||nextLink)return false
     // Bad or unavailable parallel-completion reports must not hold the
     // driver's input forever. An invalidated GL generation never polls.
     if(clock()>until)programs.clear()
@@ -122,5 +130,6 @@ export function cityScenePreparation({assets,build,compile,parallel,hasProgram,u
     }
     return !texture&&!programs.size
   }
-  return {requestDrive,prepare,warm,suspend,restore,close,get state(){return state()},get render(){return ready?.render}}
+  return {requestDrive,prepare,warm,suspend,restore,close,get linkedThisSlice(){return linkedThisSlice},
+    get state(){return state()},get render(){return ready?.render}}
 }

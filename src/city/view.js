@@ -419,6 +419,8 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     for(const rider of riders)if(rider.model?.visible)visible++
     return visible
   }
+  render.warmEffects=warm=>warm(jets.shaderMeshes,scene)
+  render.effectMeshes=jets.shaderMeshes
   render.warmHangar=type=>hangar.warm(type,lens.uploadGeometry)
   render.restoreGPU=()=>{
     hangar.resetGPU()

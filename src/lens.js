@@ -129,16 +129,41 @@ export function makeLens(renderer){
     renderer.setRenderTarget(null)
     renderer.render(quad,camera)
   }
-  function warm(scene,view,queue){
+  function warm(scene,view,queue,first){
     const previous=renderer.getRenderTarget()
     try{
       renderer.setRenderTarget(target)
       // Three defers WebGL reflection until first use, even after linking.
       // Keep programs unique across the hundreds of shared city meshes.
-      for(const material of renderer.compile(scene,view)){
+      const materials=renderer.compile(scene,view)
+      function pick(material){
         const variants=renderer.properties.get(material).programs
         if(variants)for(const program of variants.values())queue.add(program)
       }
+      if(first?.length){
+        const previous=[...queue]
+        queue.clear()
+        for(const mesh of first)if(materials.has(mesh.material))pick(mesh.material)
+        for(const program of previous)queue.add(program)
+      }
+      for(const material of materials)pick(material)
+    }finally{renderer.setRenderTarget(previous)}
+  }
+  function linkEffect(mesh,view,scene,allowLink){
+    const previous=renderer.getRenderTarget()
+    if(previous!==null)return []
+    // City preparation can already have linked the exact scene material
+    // without reflecting it. These meshes only enter the scene target.
+    const properties=renderer.properties.get(mesh.material)
+    if(properties.currentProgram)return [properties.currentProgram]
+    if(!allowLink)return []
+    try{
+      renderer.setRenderTarget(target)
+      // Compile only the named mesh but use the real scene (fog, lighting)
+      // and the actual pass target (not the canvas output colour space).
+      renderer.compile(mesh,view,scene)
+      const program=renderer.properties.get(mesh.material).currentProgram
+      return program?[program]:[]
     }finally{renderer.setRenderTarget(previous)}
   }
   let uploadProbe
@@ -160,5 +185,5 @@ export function makeLens(renderer){
       uploadProbe.geometry=null
     }
   }
-  return {draw,resize,warm,uploadGeometry,storm(value,squall){material.uniforms.sky={value};material.uniforms.squall={value:squall}},samples:()=>target.samples}
+  return {draw,resize,warm,linkEffect,uploadGeometry,storm(value,squall){material.uniforms.sky={value};material.uniforms.squall={value:squall}},samples:()=>target.samples}
 }

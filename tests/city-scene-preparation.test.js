@@ -6,7 +6,7 @@ import {createRidePreparation} from '../src/ride-preparation.js'
 
 function harness(overrides={}){
   const trace=[],live=new Set(),pending=[]
-  const h={now:1,lost:false,reflect:false,boot:0,warming:0,restore:0,closed:0}
+  const h={now:1,lost:false,reflect:false,boot:0,linkCost:0,restore:0,closed:0}
   const view=Object.assign(()=>{},{restoreGPU:()=>{h.restore++}})
   const assets=overrides.assets??{state:'ready',value:{},request(){return this.state}}
   const stage=(label)=>{
@@ -30,6 +30,7 @@ function harness(overrides={}){
     },
     compile(scene,queue){
       trace.push(['link',scene])
+      h.now+=h.linkCost
       const p={
         isReady(){trace.push(['poll',scene]);return h.reflect},
         getUniforms(){trace.push(['uniforms',scene])}
@@ -105,13 +106,14 @@ test('GPU reset retires the old shader waits and restarts texture uploads withou
   const h=harness()
   assert.equal(h.scene.warm(h.now+1),false)
   assert.equal(h.scene.warm(h.now+1),false)
-  assert.deepEqual(h.trace,[['terrain',true],['link','shell'],'street meshes'])
+  assert.equal(h.scene.warm(h.now+1),false)
+  assert.deepEqual(h.trace,[['terrain',true],'street meshes',['link','shell']])
   h.lost=true
   h.scene.suspend()
   h.late('interrupted shell')
   assert.equal(h.scene.requestDrive(),'pending')
   assert.equal(h.scene.warm(h.now+99),false)
-  assert.deepEqual(h.trace,[['terrain',true],['link','shell'],'street meshes'])
+  assert.deepEqual(h.trace,[['terrain',true],'street meshes',['link','shell']])
   h.lost=false
   h.live.clear()
   h.scene.restore()
@@ -119,6 +121,8 @@ test('GPU reset retires the old shader waits and restarts texture uploads withou
   assert.equal(h.scene.warm(h.now+10),false)
   assert.equal(h.boot,1,'Partial terrain must not be baked twice')
   assert.equal(h.scene.render,h.view)
+  assert.equal(h.scene.warm(h.now+10),false) // link only
+  assert.equal(h.scene.warm(h.now+10),false) // reflect and upload
   assert(!h.trace.some(([tag,scene])=>tag==='poll'&&scene==='shell'),'Do not poll a stale shell program')
   assert(h.trace.some(row=>Array.isArray(row)&&row[0]==='upload'&&row[1]==='tideMap'))
   h.lost=true
@@ -127,7 +131,8 @@ test('GPU reset retires the old shader waits and restarts texture uploads withou
   h.live.clear()
   h.scene.restore()
   assert.equal(h.restore,1)
-  assert.equal(h.scene.warm(h.now+10),false)
+  assert.equal(h.scene.warm(h.now+10),false) // relink on its own slice
+  assert.equal(h.scene.warm(h.now+10),false) // first texture in restored context
   assert.equal(h.trace.filter(row=>Array.isArray(row)&&row[0]==='upload'&&row[1]==='tideMap').length,2)
   for(let i=0;i<7;i++)assert.equal(h.scene.warm(h.now+10),i===6)
   assert.equal(h.boot,1)
@@ -143,10 +148,60 @@ test('Shader reflection has a 1.5 s ceiling; first direct draw can finish a part
   assert.equal(fast.scene.requestDrive(),'ready')
   assert.deepEqual(fast.trace,[['terrain',true],'street meshes','rides','build settled'])
   const slow=harness()
-  for(let i=0;i<8;i++)assert.equal(slow.scene.warm(slow.now+10),false)
+  for(let i=0;i<12;i++)assert.equal(slow.scene.warm(slow.now+10),false)
   const polls=slow.trace.filter(row=>row[0]==='poll').length
   assert(polls>0)
   slow.now+=1501
   assert.equal(slow.scene.warm(slow.now+10),true)
   assert.equal(slow.trace.filter(row=>row[0]==='poll').length,polls)
+})
+
+test('City warming never stacks shader linking with a completed build step or a texture upload',()=>{
+  const h=harness()
+  h.linkCost=7
+  h.reflect=true
+  const slices=[]
+  for(let attempt=0;attempt<24;attempt++){
+    const from=h.trace.length,before=h.now
+    const ready=h.scene.warm(before+3)
+    const operations=h.trace.slice(from)
+    assert.equal(h.scene.linkedThisSlice,operations.some(row=>row[0]==='link'))
+    if(h.scene.linkedThisSlice)assert.equal(operations.length,1)
+    slices.push(h.now-before)
+    if(ready)break
+  }
+  assert.equal(Math.max(...slices),7,'the shader API itself is indivisible, but may not run atop CPU work')
+  assert.deepEqual(h.trace.filter(row=>row[0]==='link'),[['link','shell'],['link','city']])
+  assert.equal(h.trace.filter(row=>row[0]==='upload').length,8)
+  assert(h.scene.warm(h.now+3))
+})
+
+test('a queued shell cannot link after direct City entry or against a lost GL context',()=>{
+  const direct=harness(),reset=harness()
+  for(const h of [direct,reset]){
+    assert.equal(h.scene.warm(h.now+3),false)
+    assert.deepEqual(h.trace,[['terrain',true],'street meshes'])
+  }
+  assert.equal(direct.scene.requestDrive(),'ready')
+  assert.equal(direct.scene.warm(direct.now+3),false)
+  assert.deepEqual(direct.trace,[['terrain',true],'street meshes','rides','build settled',['upload','tideMap']])
+  reset.lost=true
+  assert.equal(reset.scene.warm(reset.now+3),false)
+  reset.lost=false
+  reset.scene.restore()
+  assert.equal(reset.scene.warm(reset.now+3),false)
+  assert.equal(reset.scene.warm(reset.now+3),false)
+  assert.deepEqual(reset.trace.filter(row=>row[0]==='link'),[['link','city']])
+  assert.equal(reset.boot,1,'restore must keep the partially prepared CPU scene')
+})
+
+test('Direct handoff can take a finished City before its queued link slice',()=>{
+  const h=harness()
+  for(let n=0;n<12&&!h.scene.render;n++)h.scene.warm(h.now+3)
+  assert.equal(h.scene.render,h.view)
+  const links=()=>h.trace.filter(row=>row[0]==='link').map(row=>row[1])
+  assert.deepEqual(links(),['shell'])
+  assert.equal(h.scene.requestDrive(),'ready')
+  for(let n=0;n<10;n++)h.scene.warm(h.now+3)
+  assert.deepEqual(links(),['shell'],'direct entry must not revive the abandoned final prewarm')
 })

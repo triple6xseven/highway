@@ -32,6 +32,7 @@ import { makeDistricts,depthAt,magicAt } from './districts.js'
 import { makeAbbey } from './abbey.js'
 import { makeWraiths } from './wraiths.js'
 import { makeEffects } from './effects.js'
+import {createEffectShaderWarm} from './effect-shader-warm.js'
 import { Arcade } from './arcade.js'
 import { arcadeHeight } from './arcade-track.js'
 import { makeArcadeCity } from './arcade-city.js'
@@ -314,6 +315,12 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   const mount=new DriveCamera(),nitroView=new NitroView()
   let shakeRoad=true,passLens=false
   const gl=renderer.getContext()
+  const effectWarm=createEffectShaderWarm({
+    enabled:()=>renderer.extensions.has('KHR_parallel_shader_compile'),
+    lost:()=>gl.isContextLost(),
+    link:(mesh,destination)=>lens.linkEffect(mesh,camera,destination,destination===scene),
+    owns:program=>renderer.info.programs.includes(program)
+  })
   const cityScene=cityScenePreparation({
     assets:cityVisuals,
     *build(visuals,sliced,shellReady){
@@ -327,7 +334,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
         return {scene:shell.scene,render,dispose:()=>lifetime.abort()}
       }finally{if(!complete)lifetime.abort()}
     },
-    compile:(scene,programs)=>lens.warm(scene,camera,programs),
+    compile:(scene,programs,first)=>lens.warm(scene,camera,programs,first),
     parallel:()=>renderer.extensions.has('KHR_parallel_shader_compile'),
     hasProgram:program=>renderer.info.programs.includes(program),
     upload(key){
@@ -345,7 +352,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     const cityView3D=cityScene.render
     if(!ready){
       // Selected Hangar craft can use spare time; never gate City on it.
-      if(ride&&cityScene.state==='ready'&&performance.now()<deadline)cityView3D?.warmHangar(ride)
+      if(ride&&!cityScene.linkedThisSlice&&cityScene.state==='ready'&&performance.now()<deadline)cityView3D?.warmHangar(ride)
       return false
     }
     if(!park?.ridge)return true
@@ -767,6 +774,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   const {signal}=lifetime
   window.addEventListener('resize',resize,{signal})
   canvas.addEventListener('webglcontextlost',cityScene.suspend,{signal})
+  canvas.addEventListener('webglcontextlost',effectWarm.reset,{signal})
   const observer=window.ResizeObserver?new ResizeObserver(resize):null
   if(observer){
     // Register the inverse first: an observe failure still owns a watcher.
@@ -774,6 +782,11 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     observer.observe(canvas)
   }
   return {renderer,draw,warmCity,requestCityVisuals:cityScene.requestDrive,
+    warmRideEffects(city){
+      if(viewport||filmFormat||graphics.saver||w<730||aspect<1.55)return
+      if(city)cityScene.render?.warmEffects(effectWarm.step)
+      else effectWarm.step(effects.shaderMeshes,scene)
+    },
     get cityVisualStatus(){return cityScene.state},warmGhost:pacer.warm,customize,markers,adapt,setQuality,setRange,weatherEffects:rain.enable,
     viewport(node){
       viewport=node
@@ -793,7 +806,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       groundShadow.material.dispose()
       releaseRenderer(renderer)
     },
-    restoreGPU(){seatCamera.resetGPU();cityScene.restore()},
+    restoreGPU(){seatCamera.resetGPU();effectWarm.reset();cityScene.restore()},
     driverReady(redline=seatCamera.redline){return seatCamera.ready===redline},
     warmCockpit(view,theme,redline){
       if(view==='driver')return seatCamera.warm(renderer,lens,redline)

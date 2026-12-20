@@ -2229,7 +2229,10 @@ function animate(now){
     const turning=phase==='garage'&&table.body&&(table.dragging||
       Math.abs(table.turn-table.angle)>.0005||Math.abs(table.lift-table.tilt)>.0005)
     const menuFps=turning?(saved.graphics.saver?30:Infinity):saved.graphics.saver?12:device.tier==='compact'?18:24
-    if(!resized&&!dirtyFrame&&!playing()&&(!showroom||idleTime<1/menuFps-.001))return
+    if(!resized&&!dirtyFrame&&!playing()&&(!showroom||idleTime<1/menuFps-.001)){
+      if(!pair?.active&&!saved.smooth&&(phase==='menu'||phase==='touge'))world.warmRideEffects(false)
+      return
+    }
     dirtyFrame=false
     const step=idleTime
     idleTime=0
@@ -2264,6 +2267,10 @@ function animate(now){
       kind=1
     }
     if(playing())fps.draw(now)
+    // Never start driver work while a gas input can advance the timed ride.
+    // Preparation is optional: the existing picture and entry do not wait.
+    if(!pair?.active&&!saved.smooth&&phase==='drive'&&race.city&&cityMap.visible&&
+      race.player.v<=1&&!race.match&&!race.openLAN)world.warmRideEffects(true)
   }finally{
     timing?.end(kind,race.city?race.player.prototype:0,!!race.player.airborne)
   }

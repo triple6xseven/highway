@@ -393,5 +393,5 @@ export function makeEffects(scene, rival = false) {
     embers.position.copy(hero.position)
     embers.quaternion.copy(hero.quaternion)
   }
-  return { update }
+  return {update,shaderMeshes:rush?[rush,plumes,embers]:[]}
 }
