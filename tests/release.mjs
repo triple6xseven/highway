@@ -6,6 +6,7 @@ import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
+import { radioStations } from '../src/radio-stations.js'
 
 const root = new URL('../', import.meta.url)
 const dist = fileURLToPath(new URL('dist/', root))
@@ -45,13 +46,27 @@ try {
     if (response.status() >= 400) issue(response.status() + ' ' + response.url())
   })
   const ready = () => page.waitForFunction(() => window.highwayReport?.().draws > 0)
+  const expectedStationCards = [
+    ...Object.entries(radioStations).map(([id,{label}]) => ({id,kind:'live',label,icons:[true]})),
+    {id:'classic',kind:'local',label:'Classic',icons:[true]},
+    {id:'afterglow',kind:'local',label:'Afterglow',icons:[true]}
+  ]
+  const verifyStationCards = async () => {
+    const cards = await page.locator('#rideStations > button').evaluateAll(buttons => buttons.map(button => ({
+      id:button.dataset.id ?? button.dataset.track,
+      kind:button.hasAttribute('data-id') ? 'live' : 'local',
+      label:button.querySelector('b')?.textContent,
+      icons:[...button.querySelectorAll('em svg path')].map(path => !!path.getAttribute('d')?.trim())
+    })))
+    assert.deepEqual(cards, expectedStationCards, 'Every station and local soundtrack needs one rendered icon')
+  }
 
   console.log('Loading', url)
   await page.goto(url)
   await ready()
   assert.equal(await page.evaluate(() => highwayReport().control), 'touch', 'New profiles start with Arrows')
   assert.equal(await page.locator('#wheelSide [aria-pressed=true]').getAttribute('data-value'),'center')
-  assert.equal(await page.locator('#rideStations em path').count(),15)
+  await verifyStationCards()
   await page.waitForFunction(async () => (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated')
   const cached = await page.evaluate(async () => {
     const {scope} = await navigator.serviceWorker.ready
@@ -71,6 +86,7 @@ try {
   const response = await page.reload({waitUntil:'domcontentloaded'})
   assert(response?.ok() && response.fromServiceWorker(), 'Offline navigation must be served by the PWA')
   await ready()
+  await verifyStationCards()
   await page.locator('#openGarage').tap()
   await page.locator('#garageBody').tap()
   const clearGap = (above,below) => page.evaluate(([a,b]) =>
