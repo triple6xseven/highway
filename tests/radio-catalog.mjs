@@ -35,9 +35,9 @@ try{
   await ctx.route('**/radio-catalog-fixture',r=>r.fulfill({contentType:'text/html',body:`
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <link rel="stylesheet" href="/src/style.css">
-    <div id="options"><div id="stations"></div></div><button id="tune"></button>
+    <div id="options"><div id="stations"></div></div>
     <main id="hud">
-      <button id="radioGesture"><span class="fmLabel"><i></i><b><small></small><strong></strong></b></span></button>
+      <button id="radioGesture"><span class="fmSlide">‹ ♪ ›</span><span class="fmLabel"><i></i><b><small></small><strong></strong></b></span></button>
       <section id="radioPicker" hidden>
         <header><button>Close</button></header>
         <div id="receiver">
@@ -48,8 +48,8 @@ try{
       </section>
       <div id="radioCard" hidden><b></b><span></span></div>
     </main>
-    <p id="radioStatus"></p><button id="radioGestureSetting"></button>
-    <button id="radioStationName"></button><button id="backgroundMusic"></button><p id="backgroundHint"></p>`}))
+    <p id="radioStatus"></p><button id="radioGestureSetting">Radio swipe shortcut</button>
+    <button id="radioStationName">Station name &amp; icon on HUD</button><button id="backgroundMusic"></button><p id="backgroundHint"></p>`}))
   const page=await ctx.newPage()
   await page.goto(url+'radio-catalog-fixture')
   await page.evaluate(async()=>{
@@ -64,7 +64,7 @@ try{
     }
     HTMLMediaElement.prototype.pause=HTMLMediaElement.prototype.load=function(){}
     window.EventSource=class{constructor(url){stats.metadata.push(url)}close(){}}
-    const saved={station:'',muted:true,track:'afterglow',effects:false,stationLabel:true,levels:{music:1}}
+    const saved={station:'',muted:true,track:'afterglow',effects:false,levels:{music:1}}
     let streams
     const sync=()=>streams.update('drive')
     streams=installStreams({saved,sync,save:()=>stats.saved.push({...saved}),
@@ -78,12 +78,46 @@ try{
     [...ids,'classic','afterglow'])
   assert.equal(await page.evaluate(()=>radioTest.saved.station),'chillsynth')
   assert.match(await page.locator('#radioStatus').textContent(),/Chillsynth.*Muted/)
+  const dial=page.locator('#radioGesture')
+  const compact=dial.locator('.fmSlide')
+  const readout=dial.locator('.fmLabel')
+  assert.equal(await readout.isVisible(),true)
+  assert.equal(await compact.isHidden(),true)
+  assert.equal(await readout.locator('svg').count(),1)
+  assert.equal(await readout.locator('small').textContent(),'MUTED')
+  assert.equal(await readout.locator('strong').textContent(),'Chillsynth')
+  assert.equal(await page.locator('#radioStationName').getAttribute('aria-pressed'),'true')
+  assert.equal(await page.evaluate(()=>Object.hasOwn(radioTest.saved,'stationLabel')),false)
+
+  // Existing explicit choices are not overwritten by an upgrade, and the
+  // Sound display controls don't enable music or touch the volume/mute state.
+  await page.evaluate(()=>{
+    radioTest.saved.stationLabel=false
+    radioTest.sync()
+  })
+  assert.equal(await readout.isHidden(),true)
+  assert.equal(await compact.isVisible(),true)
+  await page.evaluate(()=>{
+    radioTest.saved.hideRadioGesture=true
+    radioTest.sync()
+  })
+  assert.equal(await dial.isHidden(),true)
+  await page.locator('#radioGestureSetting').evaluate(b=>b.click())
+  assert.equal(await compact.isVisible(),true)
+  await page.locator('#radioStationName').evaluate(b=>b.click())
+  assert.equal(await readout.isVisible(),true)
   assert.deepEqual(await page.evaluate(()=>radioTest.stats.played),[])
-  await page.locator('#radioGesture').evaluate(b=>b.click())
+  assert.deepEqual(await page.evaluate(()=>{
+    const {muted,music,levels,backgroundMusic,station}=radioTest.saved
+    return {muted,music,levels,backgroundMusic,station}
+  }),{muted:true,music:true,levels:{music:1},backgroundMusic:undefined,station:'chillsynth'})
+  await dial.evaluate(b=>b.click())
   await page.locator('#rideStations [data-id="flux-techno"]').evaluate(b=>b.click())
   assert.equal(await page.locator('#radioPicker').isHidden(),true)
   assert.equal(await page.locator('#stations [data-id="flux-techno"]').getAttribute('aria-pressed'),'true')
   assert.match(await page.locator('#radioStatus').textContent(),/FluxFM.*Techno Underground.*LIVE/)
+  assert.equal(await readout.locator('small').textContent(),'ON AIR')
+  assert.equal(await readout.locator('strong').textContent(),'Techno Underground')
   assert.match(await page.locator('#radioCard b').textContent(),/FluxFM.*Techno Underground/)
   assert.deepEqual(await page.evaluate(()=>radioTest.stats.played),[stationURL('flux-techno')])
   assert.equal(await page.evaluate(()=>radioTest.stats.saved.at(-1).station),'flux-techno')
@@ -101,14 +135,26 @@ try{
     window.dispatchEvent(new Event('offline'))
   })
   assert.match(await page.locator('#radioStatus').textContent(),/Berlin Beach House.*Classic offline/)
+  assert.equal(await readout.locator('small').textContent(),'OFFLINE')
+  assert.equal(await readout.locator('strong').textContent(),'Classic')
   assert.equal(await page.evaluate(()=>radioTest.stats.tracks.at(-1)),'classic')
   assert.equal(await page.evaluate(()=>radioTest.saved.station),'flux-beach-house')
   assert.equal(await page.evaluate(()=>radioTest.stats.muted.at(-1)),false)
   await page.locator('#rideStations [data-track="afterglow"]').evaluate(b=>b.click())
   assert.equal(await page.evaluate(()=>radioTest.saved.station),'')
   assert.equal(await page.evaluate(()=>radioTest.stats.tracks.at(-1)),'afterglow')
+  // The pill is the only radio HUD control. Its receiver retains mute and
+  // returns focus to the opener when the driver dismisses it.
+  assert.equal(await page.locator('#tune').count(),0)
+  await dial.evaluate(b=>b.click())
+  await page.locator('#toggleFM').evaluate(b=>b.click())
+  assert.equal(await page.evaluate(()=>radioTest.saved.music),false)
+  assert.equal(await readout.locator('small').textContent(),'MUTED')
+  await page.locator('#radioPicker header button').evaluate(b=>b.click())
+  assert.equal(await page.locator('#radioPicker').isHidden(),true)
+  assert.equal(await page.evaluate(()=>document.activeElement?.id),'radioGesture')
   await ctx.close()
-  console.log('Radio catalog: 13 original + 10 new, mute/default, tuning, two phone layouts, offline and local tracks passed.')
+  console.log('Radio catalog: 13 original + 10 new, mute/default, full/compact/hidden HUD, tuning, two phone layouts, offline and local tracks passed.')
 
   if(process.argv.includes('--live')){
     const live=await browser.newPage({serviceWorkers:'block'})

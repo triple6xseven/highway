@@ -14,7 +14,6 @@ export function installStreams({saved,radio,save,sync,notify}){
   saved.station='chillsynth'
   saved.music=true
   const panel=document.getElementById('stations')
-  const key=document.getElementById('tune')
   const gesture=document.getElementById('radioGesture')
   const picker=document.getElementById('radioPicker')
   const rideStations=document.getElementById('rideStations')
@@ -56,8 +55,9 @@ export function installStreams({saved,radio,save,sync,notify}){
   let trackLabel='',trackStation='',trackAt=0
   let lastBadge=''
   function refreshBadge(){
-    const desktop=document.documentElement.classList.contains('desktop')
-    const visible=(saved.stationLabel??desktop)&&!saved.hideRadioGesture
+    // A missing preference opts in to the station readout on every HUD.
+    // Keep an explicit compact or hidden choice without touching playback.
+    const visible=(saved.stationLabel??true)&&!saved.hideRadioGesture
     gesture.classList.toggle('withStation',visible)
     badgeToggle.setAttribute('aria-pressed',String(visible))
     if(!visible)return
@@ -72,7 +72,6 @@ export function installStreams({saved,radio,save,sync,notify}){
     const label=!saved.music||saved.muted?'MUTED':offline?'OFFLINE':!id?'LOCAL':status.textContent.endsWith('LIVE')?'ON AIR':'TUNING'
     if(badge.querySelector('small').textContent!==label)badge.querySelector('small').textContent=label
   }
-  document.getElementById('hud').addEventListener('hudmode',refreshBadge)
   badgeToggle.onclick=()=>{
     saved.stationLabel=badgeToggle.getAttribute('aria-pressed')!=='true'
     if(saved.stationLabel)saved.hideRadioGesture=false
@@ -297,8 +296,6 @@ export function installStreams({saved,radio,save,sync,notify}){
         button.setAttribute('aria-pressed',String(selected))
       }
     }
-    key.setAttribute('aria-pressed',String(enabled))
-    key.setAttribute('aria-label',(enabled?'Mute':'Play')+' music · '+(stations[id]?.label||saved.track))
     gesture.hidden=saved.hideRadioGesture===true
     if(phase!=='drive'||gesture.hidden)setPicker(false)
     else if(!picker.hidden)renderReceiver()
@@ -338,12 +335,15 @@ export function installStreams({saved,radio,save,sync,notify}){
     }
     gesture.setAttribute('aria-expanded',String(open))
   }
-  picker.querySelector('button').onclick=()=>setPicker(false)
+  function closePicker(){
+    setPicker(false)
+    gesture.focus({preventScroll:true})
+  }
+  picker.querySelector('button').onclick=closePicker
   window.addEventListener('keydown',e=>{
     if(e.code!=='Escape'||picker.hidden)return
     e.stopImmediatePropagation()
-    setPicker(false)
-    gesture.focus()
+    closePicker()
   },true)
   for(const [track,label] of [['classic','Classic'],['afterglow','Afterglow']]){
     const button=document.createElement('button')
@@ -351,7 +351,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     button.textContent=label
     button.onclick=()=>{
       saved.track=track
-      setPicker(false)
+      closePicker()
       select('')
     }
     rideStations.append(button)
@@ -365,7 +365,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     panel.append(button)
     const choice=button.cloneNode(true)
     choice.onclick=()=>{
-      setPicker(false)
+      closePicker()
       select(id)
     }
     rideStations.append(choice)
@@ -398,27 +398,24 @@ export function installStreams({saved,radio,save,sync,notify}){
     radio.unlock()
     notify(saved.music?stations[saved.station]?.label||saved.track:'Music off',1500)
   }
-  for(const button of [key,gesture]){
-    let press,swiped=false
-    button.onpointerdown=e=>{
-      if(e.button!==0||press)return
-      press={id:e.pointerId,x:e.clientX,y:e.clientY}
-      swiped=false
-      button.setPointerCapture(e.pointerId)
-    }
-    button.onpointercancel=()=>{press=null}
-    button.onpointerup=e=>{
-      if(press?.id!==e.pointerId)return
-      const dx=e.clientX-press.x,dy=e.clientY-press.y
-      press=null
-      swiped=Math.abs(dx)>24&&Math.abs(dx)>Math.abs(dy)*1.25
-      if(swiped)step(dx<0?1:-1)
-    }
-    button.onclick=e=>{
-      if(swiped&&e.detail){swiped=false;return}
-      if(button===gesture)setPicker(picker.hidden)
-      else toggle()
-    }
+  let press,swiped=false
+  gesture.onpointerdown=e=>{
+    if(e.button!==0||press)return
+    press={id:e.pointerId,x:e.clientX,y:e.clientY}
+    swiped=false
+    gesture.setPointerCapture(e.pointerId)
+  }
+  gesture.onpointercancel=()=>{press=null}
+  gesture.onpointerup=e=>{
+    if(press?.id!==e.pointerId)return
+    const dx=e.clientX-press.x,dy=e.clientY-press.y
+    press=null
+    swiped=Math.abs(dx)>24&&Math.abs(dx)>Math.abs(dy)*1.25
+    if(swiped)step(dx<0?1:-1)
+  }
+  gesture.onclick=e=>{
+    if(swiped&&e.detail){swiped=false;return}
+    setPicker(picker.hidden)
   }
   background.onclick=()=>{
     saved.backgroundMusic=saved.backgroundMusic!==true

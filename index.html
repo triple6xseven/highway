@@ -130,7 +130,6 @@
     </button>
     <button id="driveHorn" type="button" aria-label="Horn or challenge nearby driver" title="Honk · Challenge a nearby driver"><svg viewBox="0 0 32 28" aria-hidden="true"><path d="M4 13h7l9-7v16l-9-6H4zM7 17l2 6h4l-2-6m13-7q4 4 0 8m3-11q7 7 0 14"/></svg></button>
     <div class="tools">
-      <button id="tune" class="round" title="Tap to mute music · Swipe to tune"><span class="fmSignal" aria-hidden="true"><i></i><b>AFTERGLOW<em>FM</em></b></span><svg viewBox="0 0 24 24"><path d="M9 17V6L20 3V15M9 10L20 7"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/><path class="slash" d="M3 3L21 21"/></svg></button>
       <button id="recoverCity" hidden class="round" aria-label="Recover car" title="Recover car"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 6M4 4v6h6"/></svg></button>
       <button id="rear" hidden class="round" aria-pressed="false" aria-label="Look back" title="Look back (R)"><svg viewBox="0 0 24 24"><path d="M3 9h18l-1 8H4L3 9Zm9 0V6M7 13h3m5 0h2M4 5 2 7m18-2 2 2"/></svg></button>
       <button id="switchView" class="round" aria-label="Switch camera"><svg><use href="#i-camera"/></svg></button>
@@ -333,6 +332,11 @@
           </section>
         </div>
         <div class="optionPage" id="viewPage" role="tabpanel" aria-labelledby="viewTab" hidden>
+          <section id="viewHudLayout">
+            <small>HUD layout</small>
+            <button type="button" id="arrangeViewHud" aria-controls="layoutBar" aria-describedby="viewHudLayoutHint">Arrange driving HUD</button>
+            <p id="viewHudLayoutHint">Move the HUD buttons separately for different rides.</p>
+          </section>
           <section>
             <small>Graphics preset</small>
             <div class="group" id="quality"><button data-value="eco">Eco</button><button data-value="auto">Auto</button><button data-value="high">High</button><button data-value="ultra">Ultra</button></div>
@@ -373,8 +377,8 @@
             <button type="button" id="backgroundMusic" aria-pressed="false">Keep music in background</button>
             <p id="backgroundHint" hidden>Radio uses data in the background. Your device may suspend playback.</p>
             <button type="button" id="radioGestureSetting" aria-pressed="true">Radio swipe shortcut</button>
-            <button type="button" id="radioStationName" aria-pressed="false">Station name &amp; icon on HUD</button>
-            <p>Swipe ‹ ♪ › to tune or tap for stations. D-pad Left or Right changes stations. Streaming uses mobile data.</p>
+            <button type="button" id="radioStationName" aria-pressed="true">Station name &amp; icon on HUD</button>
+            <p>Swipe the radio widget to tune or tap for stations. D-pad Left or Right changes stations. Streaming uses mobile data.</p>
           </section>
         </div>
         <div class="optionPage" id="helpPage" role="tabpanel" aria-labelledby="helpTab" hidden>

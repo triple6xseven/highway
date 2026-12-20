@@ -48,6 +48,18 @@ For a real browser check of GPU transfer counts, use `node tests/downhill-native
 
 After building, `node tests/thumb-anywhere.mjs` exercises the **Controls → Touch → Thumb → Thumb & wheel options → Anywhere** option. Check that the pad is hidden until first contact, stays anchored on open driving glass (including the top), and clears on release, cancellation, or pause. The upper glass can still look around with a second finger.
 
+## HUD layout and the station pill
+
+After building, run `node tests/hud-layout-menu.mjs` for the View and Controls entry points, keyboard access and size steps. Run `node tests/mobile-hud-layout.mjs` for real touch moves, rotate/save/cancel, isolated layers and restored coordinates in an actual ride. Run `node tests/radio-catalog.mjs` for the single station widget, tuning and mute; do not pass `--live` for offline regression checks.
+
+On a touch device, enter the layout editor from **Settings → View → HUD layout** or the existing **Controls** entry. Choose the active driving layer. The toolbar actions should move independently without joining the rest of the toolbar; the station pill is the only radio action on the HUD. Select a control and use −10% or +10%; taps step exactly ten percentage points (100%, 110%, 120%), and they must not move that control to a different layer. Save a move, select another layer, and confirm the second layer keeps its own positions. Save a different position in the other orientation and verify each saved position is restored in its own orientation. A first visit can inherit an unobstructed old position until that orientation is edited. Cancel must discard pending moves and restore the menu without triggering any driving or network action.
+
+With fresh preferences, the station pill shows the current station in the upper HUD away from the driving line on phones. Tap it for station selection and mute, or swipe to tune. Music and mute level retain their own settings. In **Sound**, turn off the station label to check the compact shortcut, then turn off the shortcut itself. Both explicit choices should survive reload. Test a new drive at narrow portrait and small landscape size; the pill should stay inside the usable screen and not block steering, pause or the minimap.
+
+## Installed iPhone screen coverage
+
+Run `node tests/iphone-stage.mjs` after building to exercise the Home Screen layout with stale JS viewport metrics, phone rotation and nonzero safe insets. The canvas should cover the web view; the touch HUD should clear the notch and gesture area. An app cannot paint outside the viewport provided by iOS or remove the system Home indicator. On a physical phone, compare landscape directly after rotating from portrait and again after reopening from the Home Screen.
+
 ## Phone performance release check
 
 Run `node tests/city-pass-journey.mjs` after `npm run build` for a touch City Pass regression check. It holds the optional practice data during a real Summit start, verifies a warm same-route retry does not rebuild sections, and tests City reentry using the real offline worker. It does not assert FPS.

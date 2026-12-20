@@ -1,0 +1,6 @@
+/* The natural box stays in its flex/grid parent. Layout uses the real visual
+   bounding box for safe area, collision, and pointer hit testing. */
+#hud .hudControlScaled{
+  scale:var(--hud-control-scale);
+  transform-origin:center;
+}

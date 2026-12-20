@@ -119,8 +119,8 @@
 #twoUp #duoPads{padding:11px 15px;border:1px solid #6be4e695;border-radius:4px 12px;color:#8effeb}
 #twoUp.events #duoPads{display:none}
 .twoDrivers.desktop #hud:not(.touchPreview) .tools{gap:7px;--tool-size:40px}
-.twoDrivers.desktop #hud:not(.touchPreview) .tools button:not(#tune){width:40px;height:40px}
-.twoDrivers.desktop #hud:not(.touchPreview) .tools button:not(#tune) svg{width:20px;height:20px}
+.twoDrivers.desktop #hud:not(.touchPreview) .tools button{width:40px;height:40px}
+.twoDrivers.desktop #hud:not(.touchPreview) .tools button svg{width:20px;height:20px}
 .twoDrivers.desktop #hud:not(.touchPreview) #cityStop{min-height:44px;font-size:15px;padding:4px 12px 4px 16px}
 .twoDrivers.desktop #hud:not(.touchPreview) #cityStop small{font-size:10px}
 .twoDrivers.desktop #hud:is(:not(.cockpit),.pcEditor):not(.touchPreview) #relic{width:clamp(153px,min(16vw,30vh),255px);right:6px;bottom:6px}

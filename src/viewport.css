@@ -29,13 +29,16 @@ html, body, #veil, #workshop { touch-action:pan-y }
 }
 
 /* Edge-to-edge scenery. Keep all touch targets inside the safe rectangle. */
-/* The root scrollport can clip fixed layers above the home indicator.
-   Give the document and its drawing surfaces the same physical extent. */
-html.installed.edgePhone,html.installed.edgePhone body{
-  height:var(--stageHeight);min-height:var(--stageHeight)
+/* Let scenery cover the web view, independently of safe-area HUD insets.
+   A CSS viewport updates with WebKit even when JS resize metrics lag. */
+@supports (height:100dvh) {
+  html.installed.iphoneStage{--stageHeight:max(100%,100dvh)}
 }
-html.installed.edgePhone :is(#canvas,#dash){
-  position:absolute;top:0;bottom:auto;height:var(--stageHeight)
+html.installed.iphoneStage,html.installed.iphoneStage body{
+  height:var(--stageHeight,100%);min-height:var(--stageHeight,100%)
+}
+html.installed.iphoneStage :is(#canvas,#dash){
+  position:absolute;top:0;bottom:auto
 }
 html.installed :is(#canvas,#dash,#hud,#veil,#menu,#garage){
   height:var(--stageHeight,100%);bottom:auto

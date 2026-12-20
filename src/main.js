@@ -39,6 +39,8 @@ import { driftFeedback } from './physics/drift-score.js'
 import { installRideLog } from './ride-log.js'
 import { telemetry } from './physics/telemetry.js'
 import { installLayout } from './touch-layout.js'
+import {hudLayoutLayer} from './hud-layout-registry.js'
+import {installHudLayoutMenu} from './hud-layout-menu.js'
 import { installAnalog } from './analog.js'
 import {detectDevice,displayProfile,installGraphics,normalizeGraphics,Pacer,renderPlan} from './graphics.js'
 import {fpsMeter,savedMeterMode} from './fps-meter.js'
@@ -205,7 +207,11 @@ let split=null,pair=null
 const input=createInput(()=>playing()&&!cityMap.visible&&!standings.visible&&!lobbyProfile.visible,notify,on=>{motion=saved.useMotion=on;save();sync()},()=>race.player,control,()=>drift()||!!race.city,arcade,()=>race.handling||'classic',saved,wheel,keys)
 installLookPanel(saved,save)
 installAnalog(saved,save)
-const touchLayout=installLayout(saved,save)
+const touchLayout=installLayout(saved,save,{getLayer:()=>phase==='pause'||playing()?hudLayoutLayer({
+  city:!!race.city,course:!!race.course,ridge:!!race.player?.ridge,connected:!!(race.match||race.openLAN),
+  lesson:!!race.lesson,cityLight:!!(race.arena?.active||race.arena?.offered)
+}):'highway'})
+installHudLayoutMenu(touchLayout)
 const wheelMeter=el('wheelMeter')
 function wheelReadout(){
   const show=wheel.enabled&&wheel.id!==null&&(visibleView()==='driver'||saved.dashboard==='3d')
@@ -1880,9 +1886,18 @@ function run(dt){
 function setHudHidden(node,hidden){
   if(node.hidden!==hidden)node.hidden=hidden
 }
+let lastCityHudLayer=-1
 function hud(){
   const p=race.player
   const match=race.match,slide=drift(),wide=arcade()
+  // A road portal can change the active layout without opening a screen or
+  // toggling a timing button. A state comparison costs no DOM work per frame.
+  const cityHudLayer=race.city?+!!p.ridge|(+!!(match||race.openLAN)<<1)|
+    (+!!(race.arena?.active||race.arena?.offered)<<2):-1
+  if(cityHudLayer!==lastCityHudLayer){
+    lastCityHudLayer=cityHudLayer
+    touchLayout.reflow()
+  }
   const accent=race.city?zones[race.district].color:race.course?'#ff8daa':zone==='crown'?'#86b4ff':'#76fff0'
   room.drawPing(!!match||!!race.openLAN)
   pcHud(race,slide,wide,assisted,accent,saved.smooth)

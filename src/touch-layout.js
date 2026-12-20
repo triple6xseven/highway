@@ -1,28 +1,28 @@
 import {meterDock} from './fps-meter.js'
+import {stationTopDock} from './radio-dock.js'
+import {applyLayoutSize,layoutSize,layoutSizeDefault,layoutSizeMinimum,layoutSizeMax,
+  naturalLayoutSize,resizedLayoutRect,setLayoutSize,stepLayoutSize,usableLayoutSize} from './hud-layout-scale.js'
+import './hud-layout-scale.css'
+import {hudLayoutControls,hudLayoutLabel,hudLayoutLayers,hudLayoutItems,layoutRowKey,
+  readHudLayout,saveHudLayoutRow,fixedThumbFromLayout,fitHudCenter,overlapsHud} from './hud-layout-registry.js'
 
 // Landscape button layout measured from the in-game reference.
 const landscape={
   left:[.086,.875],right:[.192,.875],gas:[.879,.865],brake:[.767,.875],
   handbrake:[.790,.718],nitro:[.910,.715],autoDrive:[.205,.062],radioGesture:[.824,.186]
 }
+const portraitRadio=[.89,.209]
+const protectedItems='#speed,#ridePing,#spotHint,#cityCrew,#flow,#angleMeter,#wheelMeter,#fps,#perfStats'
+const siblingRows='.tools,#arrows,#pedals,#passActions,#passMeter,.stats,#academyHud,#lightBar'
+const visibleRect=b=>b.width>0&&b.height>0
 
-// Store centers as viewport fractions. Keep orientation and input modes
-// independent, and only override the controls the player actually moved.
-export function installLayout(saved,save){
+// Store centers as viewport fractions. Keep input, orientation and driving
+// layers independent. Old orientation rows are a read-only fallback.
+export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
   const get=id=>document.getElementById(id)
   const hud=get('hud'),veil=get('veil'),pad=get('thumbGuide'),meter=get('fps')
-  const ids=['thumbGuide','left','right','gas','brake','nitro','handbrake','autoDrive','driveHorn','driveRewind','radioGesture']
-  const touch=ids.map(get)
-  const desktopNames={
-    relic:'Instruments',driveRewind:'Rewind',tune:'Music',radioGesture:'Station dial',recoverCity:'Recover car',
-    rear:'Rear view',switchView:'Camera',pause:'Pause',cityStop:'Map / Distance',
-    cityRadar:'Radar',rideSocial:'Connection',quickChat:'Quick chat'
-  }
-  const touchNames={driveRewind:'Rewind',driveHorn:'Horn',thumbGuide:'Thumb',left:'Left',right:'Right',gas:'Gas',brake:'Brake',nitro:'Nitro',handbrake:'E-brake',autoDrive:'Gas lock',radioGesture:'Station dial'}
   const desktopMode=()=>document.documentElement.classList.contains('desktop')
-  let controls=touch,editingPC=false,selected=null,previousTime=0,stick=null
-  const mobileButton=get('editMobileLayout')
-  const button=get('arrangeTouch')
+  const button=get('arrangeTouch'),mobileButton=get('editMobileLayout')
   const toolbar=document.createElement('div')
   toolbar.id='layoutBar'
   toolbar.hidden=true
@@ -44,6 +44,22 @@ export function installLayout(saved,save){
     document.body.append(line)
     return line
   })
+  const safe=document.createElement('i')
+  safe.id='touchBounds'
+  hud.append(safe)
+
+  let controls=[],editingPC=false,selected=null,previousTime=0,stick=null,actionTap=null,actionFallback=0
+  let draft=null,key,drag=null,mode,wasPinned,pending=null,edited,thumbMoves,layer,opener,previousHidden
+  const scales=new Map(),slots=new Map(),previewHidden=new Map(),previewClass=new Map(),previewNodes=new Set()
+  const meterPosition=['top','left','right','bottom','transform']
+  const activeLayer=()=>draft?layer:getLayer()
+  const device=()=>((draft?editingPC:desktopMode())?'desktop':hud.dataset.control||'touch')
+  const dimensions=()=>{
+    const b=hud.getBoundingClientRect()
+    return {w:b.width||innerWidth,h:b.height||innerHeight,x:b.left,y:b.top}
+  }
+  const orientation=({w,h})=>w>h?'wide':'tall'
+  const context=(area=dimensions())=>[activeLayer(),device(),orientation(area)]
   const hideLines=()=>{for(const line of guides)line.hidden=true}
   snap.setAttribute('aria-pressed',saved.snapControls!==false)
   snap.onclick=()=>{
@@ -71,104 +87,167 @@ export function installLayout(saved,save){
     }
     return result
   }
-  const safe=document.createElement('i')
-  safe.id='touchBounds'
-  hud.append(safe)
-  if(!saved.touchLayouts||typeof saved.touchLayouts!=='object'||Array.isArray(saved.touchLayouts))saved.touchLayouts={}
-  let draft=null,key,drag=null,mode,wasPinned,pending=null
-  const portrait={radioGesture:[.89,.209]}
-  const pinned='.tools button,#cityStop,#speed,#rideSocial,#ridePing,#cityRadar,#spotHint,#warp,#quickChat,.stats,#descentChip,#meet'
-  const meterPosition=['top','left','right','bottom','transform']
-  const dimensions=()=>({w:hud.clientWidth||innerWidth,h:hud.clientHeight||innerHeight})
-  const current=()=>hud.clientWidth>hud.clientHeight?'wide':'tall'
-  const isPC=()=>draft?editingPC:desktopMode()
-  const layoutKey=()=>(isPC()?'desktop':hud.dataset.control)+'-'+(hud.hidden?(innerWidth>innerHeight?'wide':'tall'):current())
-  function place(node,pos,frame){
-    if(!Array.isArray(pos)||!pos.every(Number.isFinite)||pos.length!==2)return
-    const box=frame?.box??node.getBoundingClientRect()
-    if(!box.width||!box.height)return
-    const limit=frame?.limit??safe.getBoundingClientRect()
-    const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n))
-    let left=limit.left
+  function clearSlot(node){
+    slots.get(node)?.remove()
+    slots.delete(node)
+  }
+  function setSize(node,percent){
+    if(percent===layoutSizeDefault)scales.delete(node)
+    else scales.set(node,percent)
+    applyLayoutSize(node,percent)
+  }
+  const scaleOf=node=>scales.get(node)??layoutSizeDefault
+  const touchFloor=()=>device()==='desktop'?0:44
+  function unplace(node){
+    if(!node.classList.contains('placed'))return
+    clearSlot(node)
+    node.classList.remove('placed')
+    for(const p of ['--control-x','--control-y'])node.style.removeProperty(p)
+  }
+  function slot(node,box){
+    // Leave the original gap in tool, pedal and pass rows while one button
+    // is out of flow. An inert span cannot turn into a second live button.
+    if(slots.has(node)||!node.parentElement.matches(siblingRows))return
+    const ghost=document.createElement('span'),style=getComputedStyle(node)
+    ghost.className='hudLayoutSlot'
+    ghost.setAttribute('aria-hidden','true')
+    Object.assign(ghost.style,{width:box.width+'px',height:box.height+'px',
+      gridArea:style.gridArea,margin:style.margin,alignSelf:style.alignSelf,order:style.order})
+    node.before(ghost)
+    slots.set(node,ghost)
+  }
+  function place(node,pos,frame,keepSlot=true){
+    if(!Array.isArray(pos)||pos.length!==2||!pos.every(Number.isFinite))return
+    const {box,area,limit}=frame
+    if(!visibleRect(box))return
+    let bounds=limit
     if(node.id==='autoDrive'&&pos===landscape.autoDrive&&hud.classList.contains('city')){
       // The district tab grows with the name and the notch inset.
-      left=Math.max(left,get('cityStop').getBoundingClientRect().right+8)
+      bounds={left:Math.max(limit.left,get('cityStop').getBoundingClientRect().right+8),
+        right:limit.right,top:limit.top,bottom:limit.bottom}
     }
-    const {w,h}=frame?.area??dimensions()
-    const x=clamp(pos[0]*w,left+box.width/2,limit.right-box.width/2)
-    const y=clamp(pos[1]*h,limit.top+box.height/2,limit.bottom-box.height/2)
+    const [x,y]=fitHudCenter(area.x+pos[0]*area.w,area.y+pos[1]*area.h,box,bounds)
+    const natural=naturalLayoutSize(box,scaleOf(node))
+    // Classic Thumb already grows the original Nitro via a CSS transform.
+    // Bounds still use its visible box, but fixed left/top use the CSS box.
+    if(node.id==='nitro'&&!hud.classList.contains('analog')&&hud.dataset.control==='thumb'){
+      natural.width=node.offsetWidth||natural.width
+      natural.height=node.offsetHeight||natural.height
+    }
+    if(keepSlot)slot(node,natural)
+    // The Join button is inside Last Light's translated card, so CSS fixed
+    // positioning uses that card's padding origin, not the viewport.
+    const parent=node.id==='lightJoin'?node.parentElement:null
+    const local=parent?.getBoundingClientRect()
     node.classList.add('placed')
-    node.style.setProperty('--control-x',x-box.width/2+'px')
-    node.style.setProperty('--control-y',y-box.height/2+'px')
+    node.style.setProperty('--control-x',x-natural.width/2-(local?local.left+parent.clientLeft:0)+'px')
+    node.style.setProperty('--control-y',y-natural.height/2-(local?local.top+parent.clientTop:0)+'px')
+    return [(x-area.x)/area.w,(y-area.y)/area.h]
   }
   function clearMeterDock(){
     if(!meter.classList.contains('meterPlaced'))return
     meter.classList.remove('meterPlaced')
     for(const side of meterPosition)meter.style.removeProperty(side)
   }
+  function reserved(except,editing=false){
+    const nodes=new Set([...controls,...hud.querySelectorAll(protectedItems),meter])
+    if(editing)nodes.add(toolbar)
+    nodes.delete(except)
+    // A ping nested in Connection and text inside a movable card are one hitbox.
+    return [...nodes].filter(n=>n&&!except?.contains(n)&&!n.contains(except))
+  }
+  function rects(nodes){
+    return nodes.map(n=>n.getBoundingClientRect()).filter(visibleRect)
+  }
   function placeMeter(wide,limit){
-    if(meter.hidden)return
     clearMeterDock()
-    if(!hud.classList.contains('city'))return
-    // This runs with touch layout changes, not in the frame-rate sampler.
-    // Sample after every control, including the radio, has its own dock.
-    const placed=[...controls,...hud.querySelectorAll(pinned+',#passMeter,#angleMeter')]
-      .map(node=>node.getBoundingClientRect()).filter(b=>b.width&&b.height)
+    if(meter.hidden||!hud.classList.contains('city'))return
+    const placed=rects(reserved(meter))
     const box=meter.getBoundingClientRect(),point=meterDock(box,limit,placed,wide)
     if(!point)return
     const [x,y]=point
     if(x===box.left&&y===box.top)return
-    // Override the usual portrait online bottom-center anchor only if it
-    // collides. Clear these values before measuring the next layout.
     meter.style.setProperty('top',y+'px','important')
     meter.style.left=x+'px'
     meter.style.right=meter.style.bottom='auto'
     meter.style.transform='none'
     meter.classList.add('meterPlaced')
   }
+  function anchorQuickChat(limit){
+    const button=get('quickChat'),panel=get('quickPhrases')
+    if(!panel||panel.hidden)return
+    const dock=button?.classList.contains('placed')
+    panel.classList.toggle('hudPopupPlaced',dock)
+    if(!dock)return
+    const b=button.getBoundingClientRect(),gap=7
+    const width=Math.min(panel.getBoundingClientRect().width,limit.right-limit.left)
+    const below=limit.bottom-b.bottom-gap,above=b.top-limit.top-gap
+    const lower=below>=above
+    panel.style.setProperty('--hud-popup-x',Math.max(limit.left,Math.min(limit.right-width,b.right-width))+'px')
+    panel.style.setProperty('--hud-popup-y',(lower?b.bottom+gap:b.top-gap)+'px')
+    panel.style.setProperty('--hud-popup-height',Math.max(0,lower?below:above)+'px')
+    panel.style.setProperty('--hud-popup-shift',lower?'none':'translateY(-100%)')
+  }
+  function nextDraft(id,profile,side){
+    key=layoutRowKey(id,profile,side)
+    draft=pending[key]??=readHudLayout(saved,id,profile,side)
+  }
   function apply(){
-    const pc=isPC()
     mobileButton.hidden=!desktopMode()
     const title=desktopMode()?'Arrange desktop HUD':'Move driving controls'
     if(button.textContent!==title)button.textContent=title
     if(hud.hidden)return
-    const area=dimensions(),wide=area.w>area.h
-    const desktop=Object.keys(desktopNames).map(get).filter(Boolean)
-    controls=pc?desktop:touch
-    for(const node of [...desktop,...touch,get('driveStats'),get('ridePing')])node.classList.remove('placed')
-    const activeKey=layoutKey()
-    if(draft&&key!==activeKey){
+    const area=dimensions(),[id,profile,side]=context(area),wide=side==='wide'
+    const limit=safe.getBoundingClientRect()
+    controls=hudLayoutItems(id,profile).map(get).filter(n=>n&&hud.contains(n))
+    if(draft&&key!==layoutRowKey(id,profile,side)){
       clearDrag()
+      stick=null
       hideLines()
-      key=activeKey
-      draft=pending[key]??={...saved.touchLayouts[key]}
+      nextDraft(id,profile,side)
     }
-    const alternateKey=hud.dataset.control+'-'+(wide?'tall':'wide')
-    const inheritedControls=(pending?.[alternateKey]??saved.touchLayouts[alternateKey])
-    const custom=draft||saved.touchLayouts[activeKey]||{}
-    if(pc){
-      clearMeterDock()
-      placeDesktop(custom,area)
-      return
+    for(const controlId of hudLayoutControls){
+      const node=get(controlId)
+      if(node)unplace(node)
     }
-    const defaults=wide&&hud.dataset.control==='touch'&&area.w>=730?landscape:{}
+    const custom=draft??readHudLayout(saved,id,profile,side)
+    const other=wide?'tall':'wide',otherKey=layoutRowKey(id,profile,other)
+    const activeKey=layoutRowKey(id,profile,side)
+    const alternate=pending?.[otherKey]??readHudLayout(saved,id,profile,other)
+    const ownRow=Object.hasOwn(saved.hudLayouts??{},activeKey)||
+      Object.hasOwn(saved.touchLayouts??{},profile+'-'+side)||edited?.has(activeKey)
+    const defaults=wide&&profile==='touch'&&area.w>=730?landscape:{}
+    const boxes=new Map(controls.map(node=>[node,node.getBoundingClientRect()]))
+    // Measure again only for the user's rescaled controls. Untouched HUD
+    // nodes never pick up a CSS scale or an extra frame/layout measurement.
+    for(const node of scales.keys())if(!boxes.has(node)){
+      setSize(node,layoutSizeDefault)
+    }
+    const floor=touchFloor()
+    for(const [node,box] of boxes){
+      const previous=scaleOf(node)
+      if(previous===layoutSizeDefault&&layoutSize(custom,node.id)===layoutSizeDefault)continue
+      const next=usableLayoutSize(custom,node.id,naturalLayoutSize(box,previous),floor)
+      if(next!==previous){
+        setSize(node,next)
+        boxes.set(node,node.getBoundingClientRect())
+      }
+    }
     const positions={...defaults,...custom}
     // Avoid inheriting right-handed defaults over the mirrored CSS layout.
     if(hud.classList.contains('leftHanded'))for(const id in defaults)if(!(id in custom))delete positions[id]
-    const limit=safe.getBoundingClientRect()
-    const boxes=controls.map(node=>node.getBoundingClientRect())
-    for(const [i,node] of controls.entries()){
-      if(node.id==='radioGesture'||node===pad&&!hud.classList.contains('fixedPad'))continue
-      place(node,positions[node.id],{box:boxes[i],area,limit})
+    for(const [node,box] of boxes){
+      if(node===pad&&!hud.classList.contains('fixedPad')||node.id==='radioGesture')continue
+      const pos=positions[node.id]
+      place(node,pos,{box,area,limit},pos!==defaults[node.id])
     }
-    // Finger-size minimums outrank the reference fractions on a shorter
-    // display. Anchor the pedal row, then lift the second row to fit.
-    if(positions.handbrake===landscape.handbrake&&positions.nitro===landscape.nitro){
+    // Finger-size minimums outrank the reference fractions on a shorter display.
+    if(positions.handbrake===landscape.handbrake&&positions.nitro===landscape.nitro&&positions.nitro){
       const hand=get('handbrake'),boost=get('nitro')
       const a=hand.getBoundingClientRect(),b=boost.getBoundingClientRect()
       const ceiling=Math.min(...['gas','brake'].map(id=>get(id).getBoundingClientRect().top).filter(y=>y>0))-8
-      const top=Math.min(a.top,b.top,ceiling-Math.max(a.height,b.height))
-      const x=Math.min(a.left,b.left-a.width-8)
+      const top=Math.max(limit.top,Math.min(a.width?a.top:b.top,b.top,ceiling-Math.max(a.height,b.height)))
+      const x=Math.max(limit.left,Math.min(a.left,b.left-a.width-8))
       if(b.width){
         boost.style.setProperty('--control-y',top+'px')
         if(a.width){
@@ -177,187 +256,348 @@ export function installLayout(saved,save){
         }
       }
     }
-    // Until the other orientation has its own layout, carry over edits
-    // wherever they fit. An occupied destination keeps the native anchor.
-    if(inheritedControls&&!Object.hasOwn(saved.touchLayouts,activeKey)){
-      const targets=[...controls,...hud.querySelectorAll(pinned)]
-      const occupied=new Map(targets.map(node=>[node,node.getBoundingClientRect()]))
-      for(const node of controls){
-        const id=node.id,box=occupied.get(node),pos=inheritedControls[id]
-        if(!pos||custom[id]||id==='radioGesture'||!box.width||node===pad&&!hud.classList.contains('fixedPad'))continue
-        const anchored=node.classList.contains('placed'),x=node.style.getPropertyValue('--control-x'),y=node.style.getPropertyValue('--control-y')
+    // Till the other orientation has its own layout, inherit only positions
+    // which do not collide with a button or a read-only HUD element there.
+    if(!ownRow&&profile!=='desktop'){
+      const occupied=new Map(reserved(null,!!draft).map(n=>[n,n.getBoundingClientRect()]))
+      for(const [node,box] of boxes){
+        const id=node.id,pos=alternate[id]
+        if(!pos||custom[id]||id==='radioGesture'||!visibleRect(box)||node===pad&&!hud.classList.contains('fixedPad'))continue
+        const anchored=node.classList.contains('placed')
         place(node,pos,{box,area,limit})
         const b=node.getBoundingClientRect()
-        let conflict=false
-        for(const [other,t] of occupied){
-          if(other===node||!t.width||!t.height)continue
-          if(b.left<t.right+5&&b.right>t.left-5&&b.top<t.bottom+5&&b.bottom>t.top-5){conflict=true;break}
-        }
+        const conflict=[...occupied].some(([n,r])=>n!==node&&!node.contains(n)&&visibleRect(r)&&overlapsHud(b,r,5))
         if(conflict){
-          node.classList.toggle('placed',anchored)
-          node.style.setProperty('--control-x',x)
-          node.style.setProperty('--control-y',y)
+          unplace(node)
+          if(anchored)place(node,positions[id],{box,area,limit},positions[id]!==defaults[id])
         }else occupied.set(node,b)
       }
     }
-    // Radio is shared between control modes. In a new orientation prefer
-    // the same edge, then find a clear opening outside the driving line.
-    const radio=get('radioGesture'),box=boxes[ids.indexOf('radioGesture')]
-    if(!box.width||!box.height)return placeMeter(wide,limit)
-    const side=wide?'wide':'tall',alternate=wide?'tall':'wide'
-    const inherited=saved.radioDock?.[side]??Object.entries(saved.touchLayouts)
-      .find(([k,v])=>k.endsWith('-'+side)&&Array.isArray(v?.radioGesture))?.[1].radioGesture
-    const own=custom.radioGesture??(draft?null:inherited)
-    if(own){place(radio,own,{box,area,limit});return placeMeter(wide,limit)}
-    const reserved=[...controls,...hud.querySelectorAll(pinned)].filter(n=>n!==radio).map(n=>n.getBoundingClientRect())
-      .filter(b=>b.width&&b.height)
-    const right=!((saved.radioDock?.[alternate]??inheritedControls?.radioGesture)?.[0]<.5)
-    const base=wide?landscape.radioGesture:portrait.radioGesture
-    const options=[base,[.94,.26],[.94,.37],[.94,.46],[.82,.33],[.82,.44],[.08,.32],[.11,.45],[.12,.52]]
-    for(const [x,y] of options){
-      place(radio,[right?x:1-x,y],{box,area,limit})
-      const b=radio.getBoundingClientRect()
-      if(!reserved.some(a=>b.left<a.right+5&&b.right>a.left-5&&b.top<a.bottom+5&&b.bottom>a.top-5))break
-    }
-    placeMeter(wide,limit)
-  }
-  function placeDesktop(custom,area){
-    // Freeze original row positions before removing any icon from flex flow.
-    const limit=safe.getBoundingClientRect()
-    const nodes=[...controls,get('driveStats')]
-    const ping=get('ridePing')
-    if(ping.parentNode===hud)nodes.push(ping)
-    const boxes=nodes.map(node=>node.getBoundingClientRect())
-    const floated=nodes.some(n=>n.parentElement.matches('.tools')&&custom[n.id])
-    for(const [i,node] of nodes.entries()){
-      const box=boxes[i]
-      if(!box.width||!box.height)continue
-      const id=node.id==='driveStats'?'cityStop':node.id==='ridePing'?'rideSocial':node.id
-      let pos=custom[id]
-      if(!pos&&floated&&node.parentElement.matches('.tools')){
-        pos=[(box.left+box.width*.5)/area.w,(box.top+box.height*.5)/area.h]
+    const radio=get('radioGesture'),box=boxes.get(radio)
+    if(box&&visibleRect(box)){
+      if(custom.radioGesture)place(radio,custom.radioGesture,{box,area,limit})
+      else if(profile!=='desktop'){
+        const parked=rects(reserved(radio))
+        const preferred=wide?landscape.radioGesture:portraitRadio
+        const right=!(alternate.radioGesture?.[0]<.5)
+        const centered=(x,y)=>[(x-area.x)/area.w,(y-area.y)/area.h]
+        const options=[preferred,[.94,.26],[.94,.37],[.94,.46],[.82,.33],[.82,.44],[.08,.32],[.11,.45],[.12,.52]]
+          .map(([x,y])=>[right?x:1-x,y])
+        const host=get('rideSocial')?.getBoundingClientRect()
+        let alignedTop=null
+        if(radio.classList.contains('withStation')){
+          const top=stationTopDock(box,limit,parked,{height:area.h,right,host,
+            toolbar:hud.querySelector('.tools').getBoundingClientRect()})
+          if(top){
+            alignedTop=centered(...top)
+            options.unshift(alignedTop)
+          }
+        }
+        let found=false
+        for(const pos of options){
+          place(radio,pos,{box,area,limit})
+          const b=radio.getBoundingClientRect()
+          // The top-band solver reserves actual room for the hitbox even
+          // when a short phone cannot fit the legacy five-pixel spacing.
+          if(!parked.some(a=>overlapsHud(b,a,pos===alignedTop?1:5))){found=true;break}
+        }
+        if(!found){
+          const [x,y]=options[0]
+          const fit=meterDock({left:area.x+x*area.w-box.width/2,top:area.y+y*area.h-box.height/2,width:box.width,height:box.height},
+            limit,parked,false)
+          if(fit)place(radio,centered(fit[0]+box.width/2,fit[1]+box.height/2),{box,area,limit})
+          else unplace(radio)
+        }
       }
-      if(pos)place(node,pos,{box,area,limit})
     }
+    if(profile==='desktop')clearMeterDock()
+    else placeMeter(wide,limit)
+    anchorQuickChat(limit)
   }
   function select(node){
     selected?.classList.remove('selectedControl','overlap')
     selected=node
     selected?.classList.add('selectedControl')
-    label.textContent=selected?(editingPC?desktopNames:touchNames)[selected.id]:'HUD'
+    label.textContent=selected?hudLayoutLabel(selected.id):'HUD'
+    showSize()
+  }
+  function showSize(){
+    const box=selected?.getBoundingClientRect()
+    const enabled=!!(draft&&selected&&visibleRect(box))
+    const value=enabled?scaleOf(selected):layoutSizeDefault
+    const natural=enabled?naturalLayoutSize(box,value):null
+    hud.dispatchEvent(new CustomEvent('hudlayoutsize',{detail:{value,
+      min:layoutSizeMinimum(natural,touchFloor()),max:layoutSizeMax,enabled,name:label.textContent}}))
+  }
+  function resizeSelected(delta){
+    if(!draft||drag||!selected)return false
+    finishStick()
+    const node=selected,frame=beginMove(node),{box,area,limit}=frame
+    if(!visibleRect(box))return false
+    const current=scaleOf(node)
+    const x=box.left+box.width/2,y=box.top+box.height/2
+    const natural=naturalLayoutSize(box,current)
+    const next=stepLayoutSize(draft,node.id,delta,natural,touchFloor())
+    if(next===current)return false
+    const preview=resizedLayoutRect({...natural,left:x-natural.width/2,top:y-natural.height/2},next)
+    const [centerX,centerY]=fitHudCenter(x,y,preview,limit)
+    const exact={left:centerX-preview.width/2,right:centerX+preview.width/2,
+      top:centerY-preview.height/2,bottom:centerY+preview.height/2}
+    if(blockedRect(exact,frame)){
+      warning.hidden=false
+      return false
+    }
+    warning.hidden=true
+    setLayoutSize(draft,node.id,next)
+    commitMove(node,[(centerX-area.x)/area.w,(centerY-area.y)/area.h],false)
+    apply()
+    showSize()
+    return true
   }
   function cycle(step){
     finishStick()
-    const visible=controls.filter(n=>n.offsetWidth||n.getBoundingClientRect().width)
+    const visible=controls.filter(n=>visibleRect(n.getBoundingClientRect()))
     const i=visible.indexOf(selected)
     select(visible[i<0?0:(i+step+visible.length)%visible.length])
   }
   label.onclick=()=>cycle(1)
+
+  function setPreviewHidden(node,hidden){
+    if(!node)return
+    if(!previewHidden.has(node))previewHidden.set(node,node.hidden)
+    node.hidden=hidden
+  }
+  function setPreviewClass(name,on){
+    if(!previewClass.has(name))previewClass.set(name,hud.classList.contains(name))
+    hud.classList.toggle(name,on)
+  }
+  function updatePreview(){
+    const road=layer.replace(/^online-/,'')
+    const city=road.startsWith('city')
+    const mountain=road==='city-pass'||road==='downhill'
+    const editDevice=device()
+    const ids=new Set(hudLayoutItems(layer,editDevice))
+    hud.dataset.layoutLayer=layer
+    setPreviewClass('city',city)
+    setPreviewClass('passDash',mountain)
+    setPreviewClass('passRoad',road==='downhill')
+    setPreviewClass('arcade',road==='highway')
+    setPreviewClass('practice',road==='academy')
+    setPreviewClass('duel',layer.startsWith('online-'))
+    setPreviewClass('analog',road!=='highway'||saved.handling!=='classic')
+    if(!hud.classList.contains('analog'))ids.delete('handbrake')
+    setPreviewClass('inLight',road==='city-light')
+    for(const n of previewNodes){
+      delete n.dataset.layoutPreview
+      delete n.dataset.layoutItem
+    }
+    previewNodes.clear()
+    const mark=n=>{n.dataset.layoutPreview='';previewNodes.add(n)}
+    for(const id of hudLayoutControls){
+      const node=get(id)
+      if(!node||!hud.contains(node))continue
+      setPreviewHidden(node,!ids.has(id))
+      if(!ids.has(id))continue
+      node.dataset.layoutItem=''
+      for(let el=node;el!==hud;el=el.parentElement){
+        mark(el)
+        if(el!==node)setPreviewHidden(el,false)
+      }
+    }
+    for(const node of [safe,...hud.querySelectorAll(protectedItems)])mark(node)
+    for(const button of get('streetDuel')?.querySelectorAll('button')??[])
+      setPreviewHidden(button,!ids.has('streetDuel'))
+    // No standings/quick messages/radio dialogs or live actions in preview.
+    setPreviewHidden(get('roster'),true)
+    setPreviewHidden(get('radioPicker'),true)
+    setPreviewHidden(get('quickPhrases'),true)
+    hud.dispatchEvent(new CustomEvent('hudlayoutlayer',{detail:{layer}}))
+  }
+  function clearDrag(){
+    const move=drag
+    drag=null
+    if(move){
+      move.node.classList.remove('moving','overlap')
+      if(hud.hasPointerCapture(move.id))hud.releasePointerCapture(move.id)
+    }
+    warning.hidden=true
+  }
+  function selectLayer(next){
+    if(!draft||!hudLayoutLayers.includes(next)||layer===next)return false
+    clearDrag()
+    hideLines()
+    stick=null
+    select(null)
+    layer=next
+    nextDraft(...context())
+    updatePreview()
+    apply()
+    cycle(1)
+    return true
+  }
   function cancel(){
+    clearActionTap()
     if(!draft)return
     hideLines()
     clearDrag()
     drag=draft=pending=stick=null
+    edited=thumbMoves=null
     select(null)
     for(const [node,hidden] of previewHidden)node.hidden=hidden
     previewHidden.clear()
+    for(const [name,on] of previewClass)hud.classList.toggle(name,on)
+    previewClass.clear()
+    for(const n of previewNodes){
+      delete n.dataset.layoutPreview
+      delete n.dataset.layoutItem
+    }
+    previewNodes.clear()
+    delete hud.dataset.layoutLayer
     editingPC=false
     hud.classList.remove('pcEditor','touchPreview')
     toolbar.classList.remove('expanded')
     hud.hidden=true
-    hud.dataset.control=mode
+    if(mode===undefined)delete hud.dataset.control
+    else hud.dataset.control=mode
     hud.classList.remove('editing')
     hud.classList.toggle('fixedPad',wasPinned)
     toolbar.hidden=true
-    veil.hidden=false
-    button.focus({preventScroll:true})
+    veil.hidden=previousHidden
+    for(const id of hudLayoutControls){const n=get(id);if(n)unplace(n)}
+    for(const node of scales.keys())setSize(node,layoutSizeDefault)
+    opener?.focus({preventScroll:true})
   }
-  function clearDrag(){
-    drag?.node.classList.remove('moving','overlap')
-    drag=null
-    warning.hidden=true
-  }
-  const previewHidden=new Map()
-  function start(desktop){
-    if(draft)return
+  function open({desktop=desktopMode(),source=button,layer:requested}={}){
+    if(draft)return false
     editingPC=desktop
+    opener=source
+    previousHidden=veil.hidden
     mode=hud.dataset.control
+    layer=hudLayoutLayers.includes(requested)?requested:getLayer()
+    if(!hudLayoutLayers.includes(layer))layer=hudLayoutLayers[0]
     hud.classList.toggle('pcEditor',desktop)
     hud.classList.toggle('touchPreview',!desktop&&desktopMode())
     toolbar.classList.toggle('expanded',desktop||desktopMode())
     guide.textContent=document.documentElement.classList.contains('gamepad')
-      ?'D-pad selects · Stick moves · Confirm saves · Back cancels'
+      ?'D-pad selects · Stick moves · L2/R2 changes layer · A/B saves/cancels'
       :'Drag or use arrows · Tab selects · Enter saves · Esc cancels'
-    previewHidden.set(get('driveRewind'),get('driveRewind').hidden)
-    get('driveRewind').hidden=false
-    if(!desktop&&desktopMode()){
-      hud.dataset.control=saved.useMotion?'motion':saved.control
-      for(const [id,hidden] of Object.entries({arrows:hud.dataset.control!=='touch',pedals:hud.dataset.control==='thumb',thumbGuide:hud.dataset.control!=='thumb'})){
-        const node=get(id)
-        previewHidden.set(node,node.hidden)
-        node.hidden=hidden
-      }
-    }
+    if(!desktop&&desktopMode())hud.dataset.control=saved.useMotion?'motion':saved.control
     wasPinned=hud.classList.contains('fixedPad')
-    key=layoutKey()
+    const viewport={w:innerWidth,h:innerHeight}
     pending={}
-    draft=pending[key]={...saved.touchLayouts[key]}
+    edited=new Set()
+    thumbMoves=new Set()
+    // Opening from paused Settings unhides the HUD only after this snapshot.
+    nextDraft(layer,desktop?'desktop':hud.dataset.control||'touch',orientation(viewport))
     hud.classList.add('editing','fixedPad')
     hud.hidden=false
     veil.hidden=true
     toolbar.hidden=false
+    updatePreview()
     apply()
     cycle(1)
+    return true
   }
-  button.onclick=()=>start(desktopMode())
-  mobileButton.onclick=()=>start(false)
-  reset.onclick=()=>{clearDrag();stick=null;selected?.classList.remove('overlap');draft=pending[key]={};apply()}
+  button.onclick=()=>open()
+  mobileButton.onclick=()=>open({desktop:false,source:mobileButton})
+  reset.onclick=()=>{
+    if(!draft)return
+    clearDrag()
+    stick=null
+    selected?.classList.remove('overlap')
+    draft=pending[key]={}
+    edited.add(key)
+    thumbMoves.delete(key)
+    apply()
+    showSize()
+  }
   back.onclick=cancel
+  function clearActionTap(){
+    actionTap=null
+    clearTimeout(actionFallback)
+    actionFallback=0
+  }
   done.onclick=()=>{
+    clearActionTap()
     if(!draft||drag)return
     if(stick?.blocked){warning.hidden=false;return}
     finishStick()
-    for(const [layout,row] of Object.entries(pending)){
-      if(row.thumbGuide&&row.thumbGuide!==saved.touchLayouts[layout]?.thumbGuide){
-        wasPinned=saved.analog.fixedPad=true
-        get('fixedPad').setAttribute('aria-pressed','true')
-        get('anyPad').setAttribute('aria-pressed','false')
+    for(const layout of edited){
+      const row=pending[layout]
+      const [layer,kind]=layout.split('/')
+      const separator=kind.lastIndexOf('-')
+      const before=readHudLayout(saved,layer,kind.slice(0,separator),kind.slice(separator+1))
+      if(thumbMoves.has(layout)&&row.thumbGuide&&row.thumbGuide.some((n,i)=>n!==before.thumbGuide?.[i])){
+        fixedThumbFromLayout(saved.analog)
+        wasPinned=true
+        for(const id of ['fixedPad','anyPad','anywherePad'])get(id)?.setAttribute('aria-pressed',String(id==='fixedPad'))
         get('padPosition').hidden=false
       }
-      if(layout.startsWith('desktop-')){
-        saved.touchLayouts[layout]=row
-        continue
-      }
-      const suffix=layout.endsWith('-wide')?'wide':'tall'
-      if(!saved.radioDock||typeof saved.radioDock!=='object')saved.radioDock={}
-      if(row.radioGesture)saved.radioDock[suffix]=row.radioGesture
-      else if(saved.touchLayouts[layout]?.radioGesture)delete saved.radioDock[suffix]
-      saved.touchLayouts[layout]=row
+      saveHudLayoutRow(saved,layout,row)
     }
     save()
     cancel()
   }
+
+  // A real finger release may not produce a compatibility click after
+  // dragging or rotating. Let native click/keyboard activation happen
+  // normally; fall back only after a short, clean touch on Save or Cancel.
+  for(const action of [done,back]){
+    const inside=e=>action.contains(document.elementFromPoint(e.clientX,e.clientY))
+    const moved=(e,tap)=>Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>12
+    action.addEventListener('pointerdown',e=>{
+      if(!e.isTrusted||e.pointerType!=='touch'||e.button!==0||!draft||drag||actionTap||!inside(e))return
+      clearActionTap()
+      actionTap={id:e.pointerId,x:e.clientX,y:e.clientY,draft,action}
+    })
+    action.addEventListener('pointermove',e=>{
+      if(actionTap?.id===e.pointerId&&actionTap.action===action&&moved(e,actionTap))clearActionTap()
+    })
+    for(const name of ['pointercancel','lostpointercapture'])action.addEventListener(name,e=>{
+      if(actionTap?.id===e.pointerId&&actionTap.action===action)clearActionTap()
+    })
+    action.addEventListener('pointerup',e=>{
+      const tap=actionTap
+      if(!tap||tap.action!==action||tap.id!==e.pointerId)return
+      clearActionTap()
+      if(!e.isTrusted||e.pointerType!=='touch'||draft!==tap.draft||drag||moved(e,tap)||!inside(e))return
+      actionFallback=setTimeout(()=>{
+        if(draft===tap.draft&&!drag&&!toolbar.hidden)action.click()
+      },350)
+    })
+  }
+  window.addEventListener('blur',clearActionTap)
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearActionTap()})
+
+  function beginMove(node){
+    const box=node.getBoundingClientRect()
+    const occupied=rects(reserved(node,true))
+    return {box,area:dimensions(),limit:safe.getBoundingClientRect(),occupied}
+  }
+  function blockedRect(b,{limit:r,occupied}){
+    return b.left<r.left-.5||b.right>r.right+.5||b.top<r.top-.5||b.bottom>r.bottom+.5||
+      occupied.some(other=>overlapsHud(b,other))
+  }
+  const landing=(node,frame)=>blockedRect(node.getBoundingClientRect(),frame)
+  function commitMove(node,pos,move=true){
+    draft[node.id]=pos
+    edited.add(key)
+    if(move&&node===pad)thumbMoves.add(key)
+  }
   hud.addEventListener('pointerdown',e=>{
     if(!draft)return
     e.stopImmediatePropagation()
-    const node=e.target.closest('button,#thumbGuide,#relic,#cityRadar')
+    const node=e.target.closest('[data-layout-item]')
     if(!controls.includes(node)||drag)return
     e.preventDefault()
     finishStick()
     select(node)
-    const b=node.getBoundingClientRect()
-    const protectedHud=editingPC?[]:[...hud.querySelectorAll(pinned)]
-    const occupied=[...controls,...protectedHud,...(editingPC?[]:[toolbar])].filter(other=>other!==node)
-      .map(other=>other.getBoundingClientRect()).filter(rect=>rect.width&&rect.height)
-    drag={node,box:b,area:dimensions(),limit:safe.getBoundingClientRect(),id:e.pointerId,occupied,
-      x:e.clientX-b.left-b.width/2,y:e.clientY-b.top-b.height/2}
+    const frame=beginMove(node),{box,area,limit:r}=frame
+    if(!visibleRect(box))return
+    drag={...frame,node,id:e.pointerId,x:e.clientX-box.left-box.width/2,y:e.clientY-box.top-box.height/2}
     node.classList.add('moving')
-    const r=drag.limit
-    const stops=drag.stops=[[[drag.area.w/2,0],[r.left,-1],[r.right,1]],[[drag.area.h/2,0],[r.top,-1],[r.bottom,1]]]
-    for(const other of controls){
-      if(other===node)continue
-      const rect=other.getBoundingClientRect()
-      if(!rect.width||!rect.height)continue
+    const stops=drag.stops=[[[area.x+area.w/2,0],[r.left,-1],[r.right,1]],[[area.y+area.h/2,0],[r.top,-1],[r.bottom,1]]]
+    for(const rect of rects(reserved(node))){
       stops[0].push([rect.left+rect.width/2,0],[rect.left,-1],[rect.right,1])
       stops[1].push([rect.top+rect.height/2,0],[rect.top,-1],[rect.bottom,1])
     }
@@ -365,22 +605,23 @@ export function installLayout(saved,save){
   },true)
   hud.addEventListener('pointermove',e=>{
     if(drag?.id!==e.pointerId)return
-    const pos=[align(e.clientX-drag.x,0,drag.box.width)/drag.area.w,align(e.clientY-drag.y,1,drag.box.height)/drag.area.h]
-    place(drag.node,pos,drag)
-    const rect=drag.node.getBoundingClientRect()
-    const overlap=drag.occupied.some(other=>rect.left<other.right&&rect.right>other.left&&rect.top<other.bottom&&rect.bottom>other.top)
-    drag.node.classList.toggle('overlap',overlap)
+    const {area,box,node}=drag
+    const point=[(align(e.clientX-drag.x,0,box.width)-area.x)/area.w,(align(e.clientY-drag.y,1,box.height)-area.y)/area.h]
+    const pos=place(node,point,drag)
+    const overlap=landing(node,drag)
+    node.classList.toggle('overlap',overlap)
     warning.hidden=!overlap
     drag.position=overlap?null:pos
   })
   for(const name of ['pointerup','pointercancel','lostpointercapture'])hud.addEventListener(name,e=>{
     if(drag?.id!==e.pointerId)return
-    if(e.type==='pointerup'&&drag.position)draft[drag.node.id]=drag.position
+    if(e.type==='pointerup'&&drag.position)commitMove(drag.node,drag.position)
     clearDrag()
     hideLines()
     apply()
   })
   hud.addEventListener('click',e=>{if(draft)e.stopImmediatePropagation()},true)
+
   // A stick can travel through occupied space without sticking to a snap line.
   // Commit only a free landing. Switching items rolls back an unfinished move.
   function finishStick(){
@@ -393,23 +634,19 @@ export function installLayout(saved,save){
   function nudge(dx,dy){
     if(drag||!selected)return
     if(!stick){
-      const box=selected.getBoundingClientRect()
-      if(!box.width){cycle(1);return}
-      const occupied=controls.filter(n=>n!==selected).map(n=>n.getBoundingClientRect()).filter(b=>b.width&&b.height)
-      stick={box,area:dimensions(),limit:safe.getBoundingClientRect(),occupied,
-        x:box.left+box.width*.5,y:box.top+box.height*.5}
+      const frame=beginMove(selected),{box}=frame
+      if(!visibleRect(box)){cycle(1);return}
+      stick={...frame,x:box.left+box.width*.5,y:box.top+box.height*.5}
     }
-    const {box,area,limit,occupied}=stick
-    stick.x=Math.max(limit.left+box.width*.5,Math.min(limit.right-box.width*.5,stick.x+dx))
-    stick.y=Math.max(limit.top+box.height*.5,Math.min(limit.bottom-box.height*.5,stick.y+dy))
-    const pos=[stick.x/area.w,stick.y/area.h]
-    place(selected,pos,stick)
-    const b=selected.getBoundingClientRect()
-    const blocked=occupied.some(r=>b.left<r.right&&b.right>r.left&&b.top<r.bottom&&b.bottom>r.top)
+    const {box,area,limit}=stick
+    const [x,y]=fitHudCenter(stick.x+dx,stick.y+dy,box,limit)
+    stick.x=x;stick.y=y
+    const point=place(selected,[(x-area.x)/area.w,(y-area.y)/area.h],stick)
+    const blocked=landing(selected,stick)
     selected.classList.toggle('overlap',blocked)
     stick.blocked=blocked
     warning.hidden=!blocked
-    if(!blocked)draft[selected.id]=pos
+    if(!blocked&&point)commitMove(selected,point)
   }
   function usePad(device,pressed,now){
     const dt=Math.max(.001,Math.min(.04,(now-previousTime)/1000))
@@ -418,6 +655,10 @@ export function installLayout(saved,save){
     if(pressed(0)){done.click();return}
     if(pressed(3)){reset.click();return}
     if(pressed(2))snap.click()
+    const previousLayer=pressed(6),nextLayer=pressed(7)
+    if(previousLayer||nextLayer)selectLayer(hudLayoutLayers[
+      (hudLayoutLayers.indexOf(layer)+(nextLayer?1:-1)+hudLayoutLayers.length)%hudLayoutLayers.length
+    ])
     if(pressed(14)||pressed(12)||pressed(4))cycle(-1)
     if(pressed(15)||pressed(13)||pressed(5))cycle(1)
     const axis=n=>Math.sign(n)*Math.pow(Math.max(0,Math.abs(n)-.18)/.82,1.7)
@@ -427,6 +668,8 @@ export function installLayout(saved,save){
   }
   window.addEventListener('keydown',e=>{
     if(!draft)return
+    if(e.key!=='Escape'&&(e.target?.closest?.('#layoutBar select')||
+      e.target?.closest?.('#layoutBar button')&&['Tab','Enter',' '].includes(e.key)))return
     e.stopImmediatePropagation()
     e.preventDefault()
     if(e.key==='Escape')cancel()
@@ -440,18 +683,22 @@ export function installLayout(saved,save){
     if(scheduled)return
     scheduled=requestAnimationFrame(()=>{
       scheduled=0
-      if(!draft||key!==layoutKey()){
+      if(!draft||key!==layoutRowKey(...context())){
         stick=null
         selected?.classList.remove('overlap')
         apply()
         if(draft)cycle(0)
-      }else if(!drag&&!stick)apply()
+      }else if(!drag&&!stick){
+        apply()
+        if(draft)showSize()
+      }
     })
   }
   hud.addEventListener('hudmode',()=>{if(!draft)reflow()})
   window.addEventListener('resize',reflow)
   window.visualViewport?.addEventListener('resize',reflow)
   window.addEventListener('orientationchange',()=>{
+    clearActionTap()
     clearDrag()
     hideLines()
     reflow()
@@ -459,11 +706,24 @@ export function installLayout(saved,save){
     settle=setTimeout(reflow,380)
   })
   // Installed WebKit may change the inset without another window resize.
-  // Observe only the safe area, never a button moved by apply().
+  // Watch only size changes; moving a control must not schedule its own apply.
   if(typeof ResizeObserver==='function'){
-    const observer=new ResizeObserver(reflow)
+    const observer=new ResizeObserver(()=>{if(!draft)reflow()})
     observer.observe(safe)
-    for(const id of ['quickChat','rideSocial','cityStop'])if(get(id))observer.observe(get(id))
+    requestAnimationFrame(()=>{
+      for(const id of ['quickChat','rideSocial','cityStop','ridePing','radioGesture','descentChip'])if(get(id))observer.observe(get(id))
+    })
   }
-  return {apply,cancel,pad:usePad,get editing(){return !!draft}}
+  if(typeof MutationObserver==='function'){
+    const observer=new MutationObserver(records=>{
+      if(!draft&&!hud.hidden&&records.some(({target,oldValue})=>(oldValue!==null)!==target.hidden))reflow()
+    })
+    requestAnimationFrame(()=>{
+      for(const id of [...hudLayoutControls,'lightBar','academyHud','quickPhrases']){
+        const node=get(id)
+        if(node)observer.observe(node,{attributeFilter:['hidden'],attributeOldValue:true})
+      }
+    })
+  }
+  return {apply,reflow,open,selectLayer,resizeSelected,cancel,pad:usePad,get editing(){return !!draft}}
 }

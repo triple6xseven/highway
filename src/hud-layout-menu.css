@@ -1,0 +1,41 @@
+#viewHudLayout{grid-column:1/-1}
+#options #viewHudLayoutHint{margin:5px 0 0}
+#options #arrangeViewHud{min-height:44px;width:100%;margin:5px 0 0}
+
+/* The mode chooser does not sit over the default map/music corners. */
+#layoutBar:has(#hudLayoutLayerChoice):not(.expanded){
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  width:clamp(240px,32vw,292px);
+  max-width:calc(100vw - 20px - env(safe-area-inset-left) - env(safe-area-inset-right));
+}
+#layoutBar #hudLayoutLayerChoice{
+  grid-column:1/-1;display:grid;grid-template-columns:max-content minmax(0,1fr);
+  align-items:center;gap:8px;padding-inline:4px;color:#e5def7;font-size:12px;
+}
+#hudLayoutLayer{
+  width:100%;min-width:0;min-height:44px;padding-inline:6px;border:1px solid #86fff299;
+  border-radius:9px;color:#dcfcf8;background:#242047;font:inherit;font-size:16px;font-weight:600;
+}
+#hudLayoutLayer:focus-visible{outline:2px solid white;outline-offset:2px}
+#layoutBar:has(#hudLayoutSize):not(.expanded){
+  top:44%;transform:translate(-50%,-50%);
+}
+
+#layoutBar #hudLayoutSize{
+  grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.35fr) repeat(3,minmax(0,.8fr));
+  gap:4px;align-items:center;
+}
+#layoutBar #hudLayoutSize :is(button,output){min-width:0;padding-inline:3px}
+#layoutBar #hudLayoutSize button{min-height:44px}
+#layoutBar #hudLayoutSize #layoutSelection{
+  display:block;grid-column:auto;min-width:0;min-height:44px;height:auto;
+  padding-inline:5px;border:1px solid #86fff24d;border-radius:8px;
+  color:var(--mint);background:#242047;font-size:11px;letter-spacing:0;
+  white-space:normal;overflow-wrap:anywhere;line-height:1.05;text-transform:none;
+}
+#hudLayoutSize #layoutSelection::before{display:none}
+#hudLayoutSize #layoutSelection::after{margin-left:3px}
+#hudLayoutSize output{
+  display:block;text-align:center;color:#e5def7;font-size:13px;font-variant-numeric:tabular-nums;
+}
+#hudLayoutSize button:disabled{opacity:.42;cursor:default}

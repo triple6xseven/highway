@@ -10,8 +10,7 @@ export function meterPace({profile,target,requested,peer}){
 }
 
 // Choose the nearest clear point; controls always keep their positions.
-export function meterDock(box,safe,occupied,wide=true){
-  const gap=5
+export function meterDock(box,safe,occupied,wide=true,gap=5){
   const minX=wide?Math.max(safe.left,(safe.left+safe.right)/2-box.width*.15):safe.left
   const maxX=safe.right-box.width,minY=safe.top,maxY=safe.bottom-box.height
   if(maxX<minX||maxY<minY)return null
