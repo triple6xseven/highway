@@ -77,6 +77,9 @@ test('mountain gauge displays withheld reasons, suppresses one-frame flicker and
   assert.deepEqual(a.seen,['Too sideways'])
   assert.deepEqual(b.seen,['Clean ×1.31'])
   assert(!a.gauge.hidden&&!b.gauge.hidden)
+  assert.equal(a.needle.style.transform,'translateX(48%)')
+  assert.equal(b.needle.style.transform,'translateX(24.25%)')
+  assert.equal(a.needle.style.left,undefined,'motion must not set layout coordinates')
   assert(b.chain.wall)
   west.time+=.02
   west.localPass.slideState=passSlide.progress

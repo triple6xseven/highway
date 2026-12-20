@@ -51,8 +51,10 @@ export class FrameBudget {
     if(on===this.widePass)return false
     this.widePass=on
     if(on){
-      // Do not attribute a partial City cadence window to the new pass.
-      if(this.capped)this.probeTime=this.probeFrames=0
+      // A capped City ride can arrive with both a partial cadence probe
+      // and severe-stall pressure already accumulated. Either one could
+      // spend the last smaller surface before sampling the new pass.
+      if(this.capped)this.probeTime=this.probeFrames=this.pressure=0
       return false
     }
     const resize=this.wideRelief

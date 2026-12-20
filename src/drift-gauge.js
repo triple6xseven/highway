@@ -3,7 +3,7 @@ import {passSlide,passSlideLabels} from './pass-slide.js'
 // Both the regular HUD and each local viewport show actual tire slip.
 // Scoring zones and active challenges do not control the instrument.
 export function driftGauge(gauge,saved){
-  const needle=gauge.querySelector('em'),angle=gauge.firstElementChild
+  const needle=gauge.querySelector('.slipMotion'),angle=gauge.firstElementChild
   const chain=document.createElement('b')
   chain.className='cleanDrift'
   chain.hidden=true
@@ -51,7 +51,7 @@ export function driftGauge(gauge,saved){
     }
     const x=Math.round(Math.max(-48,Math.min(48,64*slip))*4)*.25
     if(x!==prior){
-      needle.style.left=(50+x)+'%'
+      needle.style.transform='translateX('+x+'%)'
       prior=x
     }
   }

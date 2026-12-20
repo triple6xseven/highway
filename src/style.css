@@ -253,6 +253,9 @@ nav button svg:first-child { width:21px!important }
 #driftNote:not(:empty) {display:inline-block;margin-top:8px;color:#92fff1;background:#140d38dd;border-radius:20px;padding:3px 11px;font-size:12px;letter-spacing:.03em}
 #angleMeter i { display:block;position:relative;width:140px;height:7px;border-radius:4px;margin-top:3px;background:linear-gradient(90deg,#fa4897,#50ffef 30%,#ffffff57 41%,#ffffff57 59%,#50ffef 70%,#fa4897);box-shadow:0 1px 6px #0f0527 }
 #angleMeter em { position:absolute;left:50%;top:-4px;width:5px;height:15px;margin-left:-2.5px;background:white;border-radius:3px;box-shadow:0 0 6px #300434 }
+/* A rail-width layer keeps tyre slip motion out of layout. The needle
+   itself stays at the same centre/size in City, practice and split HUDs. */
+.slipMotion { position:absolute;inset:0;pointer-events:none;will-change:transform }
 #hud.slide #hint,#hud.slide #pass { top:calc(var(--t) + 77px) }
 #hud.slide #nitro { min-width:106px; padding:9px 10px }
 #hud.slide #nitro b { display:none }

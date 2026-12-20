@@ -40,6 +40,7 @@ try{
   const wait=(fn,arg)=>page.waitForFunction(fn,arg,{polling:100})
   await page.goto(url)
   await wait(()=>window.highwayReport?.().draws>0)
+  console.error('Wide-pass fixture: initial WebGL draw')
   let inherited=null
   if(cityHandoff){
     await page.locator('#city').tap()
@@ -49,6 +50,7 @@ try{
       const r=highwayReport()
       return r.adaptive30&&r.loadLevel===4&&!r.widePassRelief&&!r.city.pass&&r.resolution
     })).jsonValue()
+    console.error('Wide-pass fixture: City capped at',inherited.join('×'))
     // Too slow to meet the cap, but not a severe-stall sample: the pass has
     // to notice the inherited cap and try a real reduction through normal play.
     await page.evaluate(()=>{window.__widePassDt=.04})
@@ -68,6 +70,7 @@ try{
     const r=highwayReport()
     return r.widePassRelief&&{resolution:r.resolution,target:r.targetFps,view:r.view,course:r.course?.name??r.city?.pass,lost:r.lost}
   })).jsonValue()
+  console.error('Wide-pass fixture: adaptive surface',wide.resolution.join('×'))
   assert.equal(wide.course,'Violet Fang')
   assert.equal(wide.view,'chase')
   assert.equal(wide.lost,false)

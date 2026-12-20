@@ -43,7 +43,7 @@ export function createSeat(i,node,world,saved,keys,profile,sound){
       <div class="seatPilot"><small></small><b></b><span></span></div>
       <div class="duoTags"><i hidden></i><i hidden></i><i hidden></i></div>
       <div class="seatGauge"><em></em><small>KM/H</small><span></span><div><i></i></div></div>
-      <div class="seatAngle" hidden><span>0°</span><i><em></em></i></div>
+      <div class="seatAngle" hidden><span>0°</span><i><b class="slipMotion"><em></em></b></i></div>
       <div class="seatRace"><strong></strong><small></small></div>
       <div class="seatArrow" hidden><span>↑</span><b></b></div>
       <div class="seatBanner" hidden></div>

@@ -197,10 +197,10 @@ export function summarizeRides(text,{fixedOutside=new Set(),freshPeerBuilds=new 
   return readChecked(text).map(ride=>triage(ride,fixedOutside,freshPeerBuilds,top))
 }
 
-const help='Usage: node scripts/ride-summary.mjs [--outside-fixed-build BUILD] [--fresh-peer-build BUILD] [--top 0..256] [--compare-violet] INPUT...'
+const help='Usage: node scripts/ride-summary.mjs [--outside-fixed-build BUILD] [--fresh-peer-build BUILD] [--top 0..256] [--compare-violet | --compare-violet-policy] INPUT...'
 async function main(args){
   const paths=[],fixedOutside=new Set(),freshPeerBuilds=new Set()
-  let top=8,compareViolet=false
+  let top=8,compareViolet=null
   for(let i=0;i<args.length;i++){
     const arg=args[i]
     if(arg==='--help'){console.log(help);return}
@@ -213,8 +213,10 @@ async function main(args){
       const n=args[++i]
       if(!/^[0-9]{1,3}$/.test(n)||Number(n)>maxSpikes)throw new Error('Expected --top from 0 to 256')
       top=Number(n)
-    }else if(arg==='--compare-violet')compareViolet=true
-    else if(arg.startsWith('--'))throw new Error(help)
+    }else if(arg==='--compare-violet'||arg==='--compare-violet-policy'){
+      if(compareViolet)throw new Error('Choose one Violet comparison mode')
+      compareViolet=arg
+    }else if(arg.startsWith('--'))throw new Error(help)
     else paths.push(arg)
   }
   if(!paths.length)throw new Error(help)
@@ -230,7 +232,7 @@ async function main(args){
       }finally{await f.close()}
     }catch{throw new Error('Input '+(i+1)+' could not be read as a bounded v8 ride export')}
   }
-  console.log(JSON.stringify(compareViolet?compareVioletPair(result,fixedOutside):result,null,2))
+  console.log(JSON.stringify(compareViolet?compareVioletPair(result,fixedOutside,compareViolet==='--compare-violet-policy'):result,null,2))
 }
 
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){

@@ -559,3 +559,25 @@ test('a slow cap inherited from City does not strand a wide pass above a useful 
   assert.deepEqual(run(locked,25,15,maximum),[])
   assert.deepEqual([locked.capped,locked.level,locked.wideRelief,locked.scale(maximum)],[true,0,false,maximum])
 })
+
+test('entering a wide pass discards severe pressure measured under the City cap',()=>{
+  const b=new FrameBudget()
+  b.reset(60,.8,true)
+  const dt=.07,maximum=.88
+  for(let i=0;i<200&&!b.capped;i++)b.sample(dt,true)
+  assert.deepEqual([b.capped,b.level,b.reserve],[true,4,1])
+  for(let i=0;i<14;i++)b.sample(dt,true)
+  assert.ok(b.pressure>.9,'the City exit must carry enough pressure to reproduce the bug')
+
+  b.setWidePass(true)
+  const events=[]
+  for(let i=0;i<30;i++){
+    const revision=b.revision
+    const resize=b.sample(dt,true,maximum)
+    if(b.revision!==revision)events.push([i+1,b.reason,resize,b.capped,b.scale(maximum)])
+  }
+  assert.deepEqual(events,[
+    [7,'uncap',false,false,.8],
+    [24,'reserve',true,false,.8*.86]
+  ],'measure the new pass first and try the smaller buffer uncapped')
+})

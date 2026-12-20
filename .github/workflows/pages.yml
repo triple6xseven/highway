@@ -106,6 +106,12 @@ jobs:
         run: |
           set -o pipefail
           node tests/landscape-downhill-matrix.mjs --modes=city --routes=4,10 --width=896 --height=414 --dpr=2 --weather=rain --effects=full --metres=32 --build="${GITHUB_SHA:0:10}" | tee landscape-city-wet.jsonl
+      - name: Recover render budget after a capped City handoff
+        if: matrix.mode == 'city'
+        timeout-minutes: 3
+        run: |
+          set -o pipefail
+          node tests/wide-pass-relief.mjs --city-handoff | tee landscape-city-capped-handoff.jsonl
       - uses: actions/upload-artifact@v4
         if: always()
         with:
