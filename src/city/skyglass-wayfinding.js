@@ -1,4 +1,5 @@
 import {block,elevation} from './atlas.js'
+import {glasslineBypass} from './glassline-roads.js'
 
 // The Glassline tower is a stunt, not a through street: the grade-level
 // atrium blocks x=480. The north/south approaches can both bypass it via
@@ -8,6 +9,16 @@ export const skyglassSigns=[
   {x:498,z:178,heading:-1,turn:-1,crossing:120,note:'STUNT'},
   {x:458,z:-176,heading:1,turn:1,crossing:-120,note:'NO THRU'}
 ]
+
+// Both east/west approaches turn south at the next intersection. The
+// opposite verge has the cleanest view from the travel lane on these two
+// blocks: the standard right verge has a line of tall lamps.
+export const skyglassCrossingSigns=glasslineBypass.junctions.map(junction=>{
+  const heading=Math.sign(Math.sin(junction.heading))
+  return {x:junction.x-heading*18,z:junction.z-heading*18,heading,turn:junction.turn,
+    axis:'x',note:'NO THRU',crossing:junction.x}
+})
+const signs=[...skyglassSigns,...skyglassCrossingSigns]
 
 // Road-sign lettering is stitched into the opaque city tile. Block, sans
 // strokes read wider than a decorative font and need no extra atlas/draw.
@@ -27,12 +38,16 @@ const glyph={
 }
 const amber=0xffbc69,cream=0xfff0d9,steel=0x5a4a60,black=0x19142a
 const width=11.6,height=3.48
-function sign(m,{x,z,heading,turn,note}){
-  const y=elevation(x,z),front=-heading
-  m.box(x,y-.05,z,.26,5.32,.39,steel)
-  m.box(x,y-.05,z,.54,.27,.68,0x42344d,4)
-  m.box(x,y+2.3,z,width,height,.22,steel)
-  const point=(u,h,depth=.121)=>[x+front*u,y+h,z+front*depth]
+function sign(m,{x,z,heading,turn,note,axis}){
+  const y=elevation(x,z),front=-heading,across=axis==='x'
+  const box=(h,w,t,d,color,mode)=>m.box(x,y+h,z,across?d:w,t,across?w:d,color,mode)
+  // Keep the new panels' post below the lettering on the rotated face.
+  box(-.05,.26,across?2.45:5.32,.39,steel)
+  box(-.05,.54,.27,.68,0x42344d,4)
+  box(2.3,width,height,.22,steel)
+  // In an east-facing car, right is south. Rotate dimensions, panel and
+  // arrow together; the opposite approach still points to the same road.
+  const point=(u,h,depth=.121)=>across?[x+front*depth,y+h,z+heading*u]:[x+front*u,y+h,z+front*depth]
   const quad=(p,q,r,s,color)=>m.quad(point(...p),point(...q),point(...r),point(...s),color,2)
   const rect=(l,b,r,t,color)=>quad([l,b],[r,b],[r,t],[l,t],color)
   rect(-5.65,2.45,5.65,5.63,black)
@@ -60,5 +75,5 @@ function sign(m,{x,z,heading,turn,note}){
   quad(arrow(.02,-.64),arrow(.94,0),arrow(.02,.64),arrow(.02,.64),cream)
 }
 export function paintSkyglassWayfinding(m,tile){
-  for(const s of skyglassSigns)if(Math.abs(tile.x-s.x)<block*.5&&Math.abs(tile.z-s.z)<block*.5)sign(m,s)
+  for(const s of signs)if(Math.abs(tile.x-s.x)<block*.5&&Math.abs(tile.z-s.z)<block*.5)sign(m,s)
 }

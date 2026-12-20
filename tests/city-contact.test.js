@@ -26,7 +26,8 @@ test('Rolling city admission, compact pose validation and one host impulse per i
   const {games:[a,b],queues,deliver,step}=pair()
   const hello=introduction(7,a)
   assert(cityAdmission(hello,7))
-  assert(!cityAdmission({...hello,version:'cg4-a22'},7),'old rooms must not mix City collision maps')
+  for(const version of ['cg4-a22','cg4-a23'])
+    assert(!cityAdmission({...hello,version},7),'old rooms must not mix City collision maps')
   assert(!cityAdmission({...hello,car:[...hello.car,1]},7))
   const p=a.player,q=b.player
   b.travel('orbital',1,p)

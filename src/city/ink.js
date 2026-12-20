@@ -14,10 +14,33 @@ export function* bakeStreetLight(uniforms){
   texture.generateMipmaps=true
   texture.wrapT=texture.wrapS=T.RepeatWrapping
   uniforms.cityInk={value:texture}
+  let stampRow=new Uint8Array(64)
+  function squareStrength(offset,scale,falloff){
+    const a=(1-Math.abs(offset))*falloff
+    return a<=0?0:Math.min(255,Math.round(scale*Math.min(1,a)))
+  }
   function brush(x,z,w,d,k,amount,falloff=1){
     const u=pitch*(x+half)-.5,v=pitch*(z+half)-.5
     const width=Math.max(1,w*pitch),height=Math.max(1,d*pitch)
     const start=Math.floor(u-width),end=Math.ceil(u+width)
+    const scale=255*amount
+    if(falloff!==1&&falloff>0&&scale>=0&&Number.isFinite(falloff)&&Number.isFinite(scale)){
+      // A square brush is governed by its larger axis distance, so its
+      // rounded strength is the smaller of the two rounded axis strengths.
+      // Compute columns once and reuse them for every row of this stamp.
+      if(end-start+1>stampRow.length)stampRow=new Uint8Array(end-start+1)
+      for(let j=start;j<=end;j++)stampRow[j-start]=squareStrength((u-j)/width,scale,falloff)
+      for(let i=Math.floor(v-height);i<=v+height;i++){
+        const strength=squareStrength((v-i)/height,scale,falloff)
+        if(!strength)continue
+        const row=(i&mask)*n
+        for(let j=start;j<=end;j++){
+          const index=((row+(j&mask))<<2)+k,val=Math.min(strength,stampRow[j-start])
+          if(val>pixels[index])pixels[index]=val
+        }
+      }
+      return
+    }
     for(let i=Math.floor(v-height);i<=v+height;i++){
       const dz=(v-i)/height,row=(i&mask)*n
       for(let j=start;j<=end;j++){

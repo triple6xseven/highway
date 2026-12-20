@@ -201,3 +201,9 @@
 
 #hud:not(.city) #cityRadar{display:none}
 #cityRadar::after{content:'';position:absolute;inset:0 0 auto;height:3px;background:repeating-linear-gradient(90deg,#c7eaff77 0 1px,transparent 1px 5%)}
+
+#glasslineMapRoute{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#glasslineMapRoute path:first-child{stroke:#130d21;stroke-width:4px;vector-effect:non-scaling-stroke}
+#glasslineMapRoute path:last-child{stroke:#ffe09a;stroke-width:2px;vector-effect:non-scaling-stroke}
+#cityMap #glasslineMapNote{margin:4px 0 9px;padding-left:9px;border-left:2px solid #ffdc8c;color:#decff9;font-size:12px;line-height:1.28}
+#glasslineMapNote b{color:#ffe09a;margin-right:4px}

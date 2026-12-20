@@ -12,10 +12,15 @@ const side=[-1,1]
 const add=(model,x,z,scale,turn=0,rise=0)=>keep.push({model,x:480+x,z,scale,turn,rise})
 for(const s of side){
   const pair=(type,x,z,k,r=0,a=0)=>add(type,x*s,z,k,-s*a,r)
-  pair('tower',19,606,1.58,0,.24)
-  pair('nave',37,597,1.62,0,.13)
-  pair('tower',57,592,2.4,1)
-  pair('nave',77,584,1.45,.84,.28)
+  // Two choir wings frame the east-west cross street north of the Bell
+  // gate. Keep the central gate where it is; set back the whole wing
+  // (stone and collision footprint), not just its wall boxes.
+  pair('tower',19,614,1.58,0,.24)
+  pair('nave',37,625,1.62,0,.13)
+  // These towers also clear the old Silverwater meet bollards, whose
+  // stable street IDs are part of saved replays and LAN impacts.
+  pair('tower',32,581,2.4,1)
+  pair('nave',77,575,1.45,.84,.28)
   pair('tower',99,576,2.91,1,.46)
   // Leave the two grid avenues (x=360 and x=600) open alongside
   // the estate. Both the scenery and its solids use these setbacks.
@@ -34,7 +39,7 @@ for(const s of side){
   pair('tower',54,226,2.62,1,.14)
   pair('tower',143,319,2.38,1)
   for(const z of [288,320,352])pair('tower',29,z,1.3+.38*Math.cos(z),.34)
-  for(let n=0;n<6;n++)pair('spire',149+15*Math.sin(n*33),268+80*n,1.6+.7*Math.sin(n*3.4),1,.23*n)
+  for(let n=0;n<6;n++)pair('spire',149+15*Math.sin(n*33),n===4?581:268+80*n,1.6+.7*Math.sin(n*3.4),1,.23*n)
   // High, inverted chapels are suspended above the approach.
   for(const z of [265,443,606])pair('inverted',85+29*Math.cos(z),z,1.72,.87,.7)
 }

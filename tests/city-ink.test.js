@@ -35,3 +35,40 @@ test('the tower penumbra is painted into texels on both sides of the world seam'
   const inside=read(1079.9,-997),outside=read(-1079.9,-997)
   assert.ok(inside>0&&outside>0&&Math.abs(inside-outside)<.05)
 })
+
+test('square atlas stamps preserve rounded texels for overlap, channels and world seams',()=>{
+  const u={},bake=bakeStreetLight(u)
+  let step
+  do step=bake.next();while(!step.done)
+  const brush=step.value,texture=u.cityInk.value
+  const {width:n,data}=texture.image,pitch=n/size,mask=n-1
+  const expected=data.slice()
+  // Direct 2D reference, including the fallback path for circular and
+  // nonpositive parameters. Wide stamps also exceed the initial scratch.
+  const seam=-half+.2
+  const stamps=[
+    [half-2.1,-half+2.7,99,13,0,.92,4],
+    [-half+1.4,half-5.3,17,92,1,.62,2],
+    [half-7.5,-half+6.6,32,14,0,.55,4],
+    [3.1,-5.7,.1,.4,2,1.3,3.8],
+    [3.1,-5.7,8.2,7.9,2,.61,1],
+    [seam,seam,9,3,3,.8,.39],
+    [seam,seam,9,3,3,.8,-.4],
+    [seam,seam,9,3,3,-.25,4],
+    [half-4.1,half-2.6,70,19,3,0,4],
+    [half+.1,half-1.6,70,19,3,.72,2]
+  ]
+  for(const stamp of stamps){
+    brush(...stamp)
+    const [x,z,w,d,k,amount,falloff]=stamp,u=pitch*(x+half)-.5,v=pitch*(z+half)-.5
+    const width=Math.max(1,w*pitch),height=Math.max(1,d*pitch)
+    for(let i=Math.floor(v-height);i<=v+height;i++)for(let j=Math.floor(u-width);j<=Math.ceil(u+width);j++){
+      const dx=(u-j)/width,dz=(v-i)/height
+      const a=falloff===1?1-dx*dx-dz*dz:(1-Math.max(Math.abs(dx),Math.abs(dz)))*falloff
+      if(a<=0)continue
+      const at=(((i&mask)*n+(j&mask))<<2)+k
+      expected[at]=Math.max(expected[at],Math.min(255,Math.round(255*amount*Math.min(1,a))))
+    }
+  }
+  try{assert.deepEqual(data,expected)}finally{texture.dispose()}
+})

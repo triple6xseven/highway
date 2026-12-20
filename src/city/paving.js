@@ -6,6 +6,7 @@ import {biomes,influence} from './biomes.js'
 import {surfaceTiles} from './surface-tiles.js'
 import {size,block,half,district,cell,tiles,heights,bends} from './atlas.js'
 import {reflection} from '../illumination.js'
+import {glasslineBypass,glasslineBlockedCrossings} from './glassline-roads.js'
 
 const terrain=`
   uniform sampler2D heightField,bendField;
@@ -73,7 +74,39 @@ const vertex=terrain+trailVertex+`
     gl_Position=projectionMatrix*viewMatrix*p;
   }
 `
-const fragment=environment+reflection+`
+// The pavement and signs use one signed through route. Keep some lane
+// guidance at the two northern frontage mouths, not leading into the wall.
+const glMetres=value=>value.toFixed(2)
+const {westX,eastX,blockedZ,bypassZ}=glasslineBypass
+const laneCuts=[
+  {z:blockedZ,fromX:westX+10,toX:eastX-10},
+  ...glasslineBlockedCrossings.filter(crossing=>crossing.z!==blockedZ)
+    .map(({z,fromX,toX})=>({z,fromX:fromX-54,toX:toX+54}))
+]
+const glasslinePaint=`
+  float glasslineLaneGuide(vec2 p){
+    if(p.y<${glMetres(Math.min(...laneCuts.map(c=>c.z))-11)}||
+      p.y>${glMetres(Math.max(...laneCuts.map(c=>c.z))+11)})return 1.;
+    ${laneCuts.map(({z,fromX,toX})=>`
+      if(abs(p.y-(${glMetres(z)}))<11.)
+        return max(1.-smoothstep(${glMetres(fromX)},${glMetres(fromX+8)},p.x),
+          smoothstep(${glMetres(toX-8)},${glMetres(toX)},p.x));`).join('')}
+    return 1.;
+  }
+  float glasslineBypassArrow(vec2 p,float alongAA,float lateralAA,float dist){
+    float lane=p.y-${glMetres(bypassZ)};
+    float side=abs(lane)-7.12;
+    if(abs(side)>.98+lateralAA||dist>100.)return 0.;
+    float along=p.x-(p.x<${glMetres((westX+eastX)*.5)}?${glMetres(westX+36)}:${glMetres(eastX-36)});
+    if(abs(along)>2.24+alongAA)return 0.;
+    along*=sign(lane);
+    float shaft=edgeInk(along+.59,1.53,alongAA)*edgeInk(side,.156,lateralAA);
+    float width=.81*clamp((2.08-along)/1.52,0.,1.);
+    float head=edgeInk(along-1.32,.76,alongAA)*edgeInk(side,width,lateralAA);
+    return max(shaft,head)*(1.-smoothstep(65.,100.,dist));
+  }
+`
+const fragment=environment+reflection+glasslinePaint+`
   uniform vec4 sonar;
   uniform float choirChord;
   varying vec3 v;
@@ -255,6 +288,9 @@ const fragment=environment+reflection+`
       float acrossAA=.001+.51*fwidth(across);
       float crossAA=.001+.62*fwidth(max(lane.x,lane.y));
       if(markings>0.){
+        float guide=1.;
+        if(lane.y<lane.x&&local.x>${glMetres(westX)}&&local.x<${glMetres(eastX)})
+          guide=glasslineLaneGuide(local);
         if(abs(a-10.26)<.75+aa){
           color+=edgeInk(a-10.32,.095,aa)*neon*markings*1.1;
           color+=edgeInk(a-9.69,.105,aa)*vec3(.66,.83,.97)*markings;
@@ -264,8 +300,14 @@ const fragment=environment+reflection+`
         if(min(abs(a-9.2),abs(a-54.2))<.33+repeatAA)
           color*=1.-(.34-.18*glow)*dashInk(a-9.2,45.,.33,repeatAA)*dashInk(s,1.1,.29,ds)*markings;
         if(abs(a-5.)<.077+aa)
-          color+=edgeInk(a-5.,.077,aa)*dashInk(s,11.,2.15,ds)*vec3(.62,.67,.91)*markings;
-        color+=edgeInk(a-.166,.058,aa)*vec3(1.,.72,.23)*markings;
+          color+=edgeInk(a-5.,.077,aa)*dashInk(s,11.,2.15,ds)*vec3(.62,.67,.91)*markings*guide;
+        color+=edgeInk(a-.166,.058,aa)*vec3(1.,.72,.23)*markings*guide;
+      }
+      if(lane.y<lane.x&&abs(local.y-${glMetres(bypassZ)})<10.&&
+        local.x>${glMetres(westX)}&&local.x<${glMetres(eastX)}){
+        float arrow=glasslineBypassArrow(local,ds,acrossAA,dist);
+        vec3 enamel=vec3(.82,.62,.34)*(1.-.36*ink.r-.16*storm.y);
+        color=mix(color,enamel,arrow*.93);
       }
       float crossDist=max(lane.x,lane.y)-12.;
       if(road>0.&&abs(crossDist)<1.62+crossAA){

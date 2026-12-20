@@ -1,6 +1,7 @@
 import {driverLocation,driverReady,metres,regroup} from './crew.js'
 import {climbs,ridgeOf,sameRoad,mapPoint} from './climbs.js'
 import {paintAtlas} from './atlas-art.js'
+import {glasslineBypass,glasslineRoadGaps} from './glassline-roads.js'
 import {exploration} from './exploration.js'
 import {skies} from '../touge-sky.js'
 import {StreetRecorder} from '../leader-recorder.js'
@@ -43,18 +44,36 @@ const clues=[
 const point=x=>100*(wrap(x)+half)/size+'%'
 function roads(){
   const lines=[]
+  function streetPath(axis,at){
+    let start=-half
+    const gaps=glasslineRoadGaps.filter(g=>g.axis===axis&&g.road===at).sort((a,b)=>a.start-b.start)
+    for(const gap of gaps){
+      if(gap.start>start)segment(start,gap.start)
+      start=Math.max(start,gap.end)
+    }
+    if(start<half)segment(start,half)
+    function segment(a,b){
+      const cross=at+half
+      lines.push(axis==='x'?`M${a+half} ${cross}H${b+half}`:`M${cross} ${a+half}V${b+half}`)
+    }
+  }
   for(let i=0;i<size/block;i++){
     const a=block*i
-    lines.push(`M0 ${a}h${size}`)
+    streetPath('x',a-half)
     if(a===half-480){
       lines.push(`M${a} 0`)
       for(let z=0;z<=size;z+=6)lines.push(`L${a+hairpin(z-half)} ${z}`)
-    }else lines.push(`M${a} 0v${size}`)
+    }else streetPath('z',a-half)
   }
   const reef=reefOutline().map(([x,z])=>(x+half)+','+(z+half)).join(' ')
   const trails=[[-240,'#7bfade'],[-120,'#ffc868'],[0,'#62faff'],[120,'#ff5199'],[240,'#a8acff']].map(([x,color])=>
     `<path stroke="${color}" stroke-width="8" opacity=".42" d="M${half+x} 790V0M${half+x} ${size}v-310"/>`).join('')
-  return `<svg id="mapStreets" viewBox="0 0 ${size} ${size}" aria-hidden="true"><g stroke="#62faff91" fill="#31dfff26"><polygon points="${reef}"/><polygon points="${reef}" transform="translate(0 ${size})"/></g><path d="${lines.join('')}"/>${trails}</svg>`
+  return `<svg id="mapStreets" viewBox="0 0 ${size} ${size}" aria-hidden="true"><g stroke="#62faff91" fill="#31dfff26"><polygon points="${reef}"/><polygon points="${reef}" transform="translate(0 ${size})"/></g><path id="mapStreetGrid" d="${lines.join('')}"/>${trails}</svg>`
+}
+function bypassLayer(){
+  const d=glasslineBypass.points.map(([x,z],i)=>`${i?'L':'M'}${half+x} ${half+z}`).join('')
+  return `<svg id="glasslineMapRoute" hidden viewBox="0 0 ${size} ${size}" aria-hidden="true">
+    <path d="${d}"/><path d="${d}"/></svg>`
 }
 const markup=`
   <div class="heading">
@@ -75,6 +94,7 @@ const markup=`
     <div id="districtGrid">
       ${roads()}
       ${zones.map(z=>`<button data-zone="${z.id}" style="--ink:${z.color}">${icons[z.id]}<span>${z.name}</span><b></b></button>`).join('')}
+      ${bypassLayer()}
       <div id="mapChallenges"></div>
       <div id="passPins" hidden></div>
       <i id="mapMe"></i><i id="mapTarget"></i><i id="raceFinish" hidden aria-label="Finish flag">⚑</i>
@@ -99,6 +119,7 @@ const markup=`
       <small id="districtName"></small>
       <div id="mapSites"></div>
       <p id="siteTip"></p>
+      <p id="glasslineMapNote" hidden><b>South bypass</b> Follow the gold route between the west and east junctions. The stunt ramps are separate.</p>
       <div class="challengeOptions"><p id="mapHint"></p><button id="allowEvents" role="switch" aria-checked="true" aria-label="City challenges on this device">Challenges<i></i></button></div>
       <div class="mapActions" id="routeActions">
         <button id="markSpot">Guide me</button>
@@ -187,6 +208,13 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
   get('hud').insertAdjacentHTML('beforeend',cards)
   const light=lightHud({panel,game,radio,notify,close,open,saved,save})
   const result=get('cityResult'),hint=get('spotHint'),crew=get('cityCrew')
+  const bypassLayer=get('glasslineMapRoute'),bypassNote=get('glasslineMapNote')
+  function showBypass(zone){
+    const show=zone===5&&!driversOnly&&!passPage&&!pins&&weatherAside.hidden&&get('cityBook').hidden
+    bypassLayer.toggleAttribute('hidden',!show)
+    setHidden(bypassNote,!show)
+  }
+
   const duel=get('streetDuel'),duelFlag=get('raceFinish')
   const [arrow,label,accept,pass]=duel.children
   accept.onclick=()=>game()?.match?.battle?.answer(game(),true)
@@ -513,6 +541,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
   }
   function select(a){
     selected=a
+    showBypass(a.zone)
     get('spotRecords').hidden=!a.card&&a.id!=='rush'
     showDaily()
     const district=zones[a.zone]
@@ -632,6 +661,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
     get('mapView').setAttribute('aria-pressed',String(!records&&!drivers&&!pins&&!passes&&!weather))
     get('mapBody').hidden=records
     get('cityBook').hidden=!records
+    showBypass(selected?.zone)
     if(records)showBook(tab)
     stamp=-1
     panel.scrollTop=0

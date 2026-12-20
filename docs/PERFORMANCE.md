@@ -56,6 +56,8 @@ After building, run `node tests/ride-diagnostics.mjs` for a mobile-viewport run 
 
 ## City startup
 
+The City shadow and roadside-light atlas reuses the horizontal and vertical strengths of square stamps. The 4 MiB texture is byte-identical; round stamps, yield boundaries and WebGL sampling are unchanged. In a paired Node 24 run of 152 builds per version, median process CPU time for the obstacle bake was 10.69 → 6.67 ms. This is a startup CPU benchmark, not an FPS estimate.
+
 The tide-light texture reuses exact squared distances along each axis instead of recomputing both terms for every candidate pixel. Two interleaved local Node 24 runs gave median total generator times of 3.47 → 2.54 ms and 2.85 → 2.03 ms. The 147,456 uploaded bytes, texture settings and 16 yields stayed the same. Slowest-slice results were mixed. This is a startup CPU microbenchmark, not iPhone FPS or a claim that the longest frame improved.
 
 On a browser exposing parallel shader compilation, one idle task in the menu asks the renderer to prepare the road, facades, sky and activity markers for the city. Battery saver skips this. Buildings, the lighting atlas and the castle wait for entry. A desktop Chromium trace attributed most of a cold 1,150 ms frame interval to shader work. After spending 2.6 seconds in the menu, a repeat with the preparation pass measured 483 ms. The first draw still has synchronous work. Immediate entry, different drivers and thermal pressure can change this substantially.
