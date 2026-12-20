@@ -11,6 +11,7 @@ import {skies} from '../touge-sky.js'
 import {StreetRecorder} from '../leader-recorder.js'
 import {downloadLeader} from '../leader-network.js'
 import {globalBoards,globalRecords} from './global-records.js'
+import {cityRecordView} from './record-view.js'
 import {dailyBook,dailyRide,DailyAttempt} from './daily.js'
 import {followCareer} from './career.js'
 import {gamesDock,lightHud} from './light-hud.js'
@@ -419,7 +420,17 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   get('bookTabs').insertAdjacentHTML('beforeend','<button data-kind="daily" hidden>Daily</button>')
   const bookTabs=Array.from(get('bookTabs').children)
   const bookFilters=[...get('bookFilters').children]
-  let global=false, classOnly=false, loadId=0, recordSpot=null, loaded=null
+  let global=false, classOnly=false, recordSpot=null
+  const recordView=cityRecordView(game,()=>panel.open&&!get('cityBook').hidden)
+  const watch=get('bookWatch')
+  function resetWatch(){
+    watch.hidden=watch.disabled=true
+    watch.onclick=null
+  }
+  function leaveRecords(){
+    recordView.invalidate()
+    resetWatch()
+  }
   function submit(kind,value,day,spot){
     if(saved.quickMode!=='global'||isSoloNitroPractice(game()))return
     const name=Array.from(active.nick.trim()).slice(0,14).join('')
@@ -430,12 +441,12 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     const tape=run.recorder?.finish(run,kind,value)
     function uploaded(){
       if(game()!==run||book!==attemptBook)return
-      loaded=null
+      recordView.forget()
       if(panel.open&&global&&tab===kind&&!get('cityBook').hidden)showBook(tab)
     }
     const writes=[globalRecords(kind,book,day,score,null,tape,uploaded).then(({overall})=>{
       if(!overall||game()!==run||book!==attemptBook)return
-      loaded=null
+      recordView.forget()
       // Only replace the temporary result of this exact challenge. A late
       // response must never revive an old popup or replace another run.
       if(attempt?.kind===kind&&attempt===active.result&&attempt.local&&run.time<active.resultUntil){
@@ -445,7 +456,9 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
       if(panel.open&&global&&tab===kind&&!recordSpot&&!get('cityBook').hidden)showBook(tab)
     })]
     if(eventById[spot]?.card===kind)writes.push(globalRecords(kind,book,day,score,spot,tape,uploaded))
-    Promise.all(writes).catch(()=>notify('Some global records could not be uploaded · Local result saved'))
+    Promise.all(writes).catch(()=>{
+      if(game()===run&&book===attemptBook)notify('Some global records could not be uploaded · Local result saved')
+    })
   }
   const bookTitle=panel.querySelector('.bookTitle')
   const self=get('mapMe'),flag=get('mapTarget')
@@ -525,6 +538,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   let active,selected,tab='radar',stamp=-1,revision=-1,lastResult=null,lastCrew=-1
   const clear=()=>{
     light.clear()
+    leaveRecords()
     call='';duel.hidden=duelFlag.hidden=result.hidden=hint.hidden=crew.hidden=radar.hidden=true
     stamp=lastCrew=revision=-1
     lastResult=null
@@ -561,6 +575,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
       if(!joining&&!panel.open)notify('Weather · '+forecastName(g),1750)
     }
     active=new CityChallenges(book,saved.nick,!practice&&saved.cityChallenges!==false,(...args)=>radio.chord(...args))
+    recordView.forget()
     recording(g)
     active.submitGlobal=submit
     active.seq=g.events?.seq||0
@@ -609,9 +624,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   function showBook(kind){
     if(!global&&kind==='daily')kind='radar'
     tab=kind
-    const requestId=++loadId
-    const watch=get('bookWatch')
-    watch.hidden=true
+    resetWatch()
     const scope=global?(classOnly?'class':'all'):'local'
     for(const filter of bookFilters)filter.setAttribute('aria-pressed',String(filter.dataset.scope===scope))
     get('bookRows').scrollTop=0
@@ -625,7 +638,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
       text(bookTitle.lastElementChild,'Global · Loading…')
       text(get('personalFlight'),'')
       get('bookRows').replaceChildren()
-      const key=[kind,recordSpot,route.day,book.adrenaline].join('/')
+      const read=recordView.select([kind,recordSpot,route.day,book.mode,book.adrenaline].join('/'))
       const draw=data=>{
         const rows=classOnly?data.rows:data.overall
         if(!rows){text(bookTitle.lastElementChild,'Global records unavailable');return}
@@ -633,33 +646,23 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
         if(!classOnly&&data.ghosts?.value&&rows.length&&!game().arena?.active&&!game().match?.battle?.running){
           watch.hidden=watch.disabled=false
           text(watch,'▶  Watch #1  ·  '+rows[0].name)
-          watch.onclick=async()=>{
-            watch.disabled=true
-            text(watch,'Loading drive…')
-            try{
-              const tape=await downloadLeader(data.id,'value',data.ghosts.value,rows[0])
-              if(requestId===loadId&&panel.open&&!get('cityBook').hidden)watchLeader(tape)
-            }catch{
-              if(requestId===loadId)text(watch,'Recording unavailable · Retry')
-              loaded=null
-            }finally{watch.disabled=false}
-          }
+          watch.onclick=()=>read.watch(()=>downloadLeader(data.id,'value',data.ghosts.value,rows[0]),{
+            start(){watch.disabled=true;text(watch,'Loading drive…')},
+            play:watchLeader,
+            failed(){text(watch,'Recording unavailable · Retry')},
+            settled(){watch.disabled=false}
+          })
         }
         const who=identity(active.nick),position=rows.findIndex(row=>identity(row.name)===who)
         const note=position<0?'Best per nickname':'You · #'+(position+1)+' / '+rows.length
         text(get('bookNote'),note+' · Unverified community scores')
         leaderboard(get('bookRows'),{rank:()=>rows.map(row=>({...row,handling:row.handling??null}))},kind,active.nick,false)
       }
-      if(loaded?.key===key&&performance.now()-loaded.at<4000)return draw(loaded.data)
-      globalRecords(kind,book,route.day,null,recordSpot).then(data=>{
-        if(requestId!==loadId)return
-        loaded={key,at:performance.now(),data}
-        draw(data)
-      }).catch(()=>{
-        if(requestId===loadId)text(bookTitle.lastElementChild,'Global records unavailable')
-      })
+      read.read(()=>globalRecords(kind,book,route.day,null,recordSpot),draw,
+        ()=>text(bookTitle.lastElementChild,'Global records unavailable'))
       return
     }
+    recordView.invalidate()
     revision=book.revision
     for(const b of bookTabs)b.setAttribute('aria-pressed',String(b.dataset.kind===tab))
     leaderboard(get('bookRows'),book,tab,active.nick,false)
@@ -668,6 +671,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     text(get('personalFlight'),book.flight?'Your longest flight · '+boards.jump.format(book.flight):'')
   }
   function page(records,drivers=false,showPins=false,passes=false,weather=false){
+    if(!records)leaveRecords()
     weatherAside.hidden=!weather
     weatherView.setAttribute('aria-pressed',String(weather))
     if(weather)mixWeather(game())
@@ -722,7 +726,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     update(g)
   }
   function close(){
-    if(panel.open){panel.close();park();stamp=-1}
+    if(panel.open){leaveRecords();panel.close();park();stamp=-1}
   }
   for(const button of buttons)button.onclick=()=>{
     if(driversOnly||passPage||!weatherAside.hidden)page(false)
