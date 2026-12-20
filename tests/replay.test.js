@@ -36,3 +36,25 @@ test('Replay wraps continuously, cuts on jumps between spots and cannot drive th
   assert.equal(parseRide('#ride/city/constructor'),null)
   assert.equal(url.search,'')
 })
+
+test('Replay route links round-trip both new city meets',()=>{
+  const game=new City(101)
+  const tape=new ReplayTape()
+  for(const spot of ['solar-court','relay-yard']){
+    assert.ok(game.travel(spot))
+    tape.begin(game)
+    tape.tick(game,{})
+    const frame=tape.read(0)
+    assert.equal(frame.lastStop,spot)
+    const url=new URL(linkToRide(frame,'https://example.org/highway/'))
+    assert.equal(url.hash,'#ride/city/'+spot)
+    assert.deepEqual(parseRide(url.hash),{id:'city',spot})
+  }
+})
+
+test('Replay route links reject unknown or malformed spots and non-city destinations with spots',()=>{
+  for(const hash of ['#ride/city/unknown-meet','#ride/city/solar--court','#ride/city/solar-court/',
+    '#ride/city/solar%2Dcourt','#ride/downhill/relay-yard','#ride/city-test/solar-court']){
+    assert.equal(parseRide(hash),null,hash)
+  }
+})

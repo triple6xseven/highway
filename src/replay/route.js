@@ -19,7 +19,7 @@ export function linkToRide(frame,base){
 
 export function parseRide(hash){
   if(typeof hash!=='string'||hash.length>64)return null
-  const parts=/^#ride\/([a-z]+)(?:\/([a-z]+))?$/.exec(hash)
+  const parts=/^#ride\/([a-z]+)(?:\/([a-z]+(?:-[a-z]+)*))?$/.exec(hash)
   if(!parts||!Object.hasOwn(destinations,parts[1]))return null
   const [,kind,spot]=parts
   if(spot&&(kind!=='city'||!Object.hasOwn(eventById,spot)))return null
