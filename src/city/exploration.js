@@ -3,6 +3,7 @@ import {biomes} from './biomes.js'
 import {cityPockets,localPocket} from './pockets.js'
 import {climbs,ridgeOf} from './climbs.js'
 import {orbitGate,passesOrbitGate} from './orbit-gate.js'
+import {isSoloNitroPractice} from '../nitro-practice.js'
 
 const key='highway.city.explore1'
 // Older still-open builds preserve only their 11 known IDs under explore1.
@@ -47,21 +48,32 @@ export class Exploration{
     try{this.storage?.setItem(clearKey,'1')}catch{}
     return true
   }
-  visit(game){
+  follow(game){
+    // The full City ride opts in. Split seats and replays are private
+    // simulations; a companion does not disqualify the primary driver.
+    if(!game.city||game.cinematic||game.match?.local===true||isSoloNitroPractice(game))return null
+    return new ExplorationRide(this,game)
+  }
+  visit(game,samplePlace=true){
     const p=game.player
     let pass
     if(p.ridge){
       const g=ridgeOf(p)
       if(!g||(!game.climbing&&!game.portalStart)||p.climb<10||this.passes.has(g.id))return
+      this.mergeStored()
+      if(this.passes.has(g.id))return
       this.passes.add(g.id)
       pass=g
     }else{
       if(!this.passes.has(orbitGate.id)&&passesOrbitGate(game)){
-        this.passes.add(orbitGate.id)
-        pass=orbitGate
-        try{this.storage?.setItem(orbitKey,'1')}catch{}
+        this.mergeStored()
+        if(!this.passes.has(orbitGate.id)){
+          this.passes.add(orbitGate.id)
+          pass=orbitGate
+          try{this.storage?.setItem(orbitKey,'1')}catch{}
+        }
       }
-      if(this.places.size===places.size)return pass
+      if(!samplePlace||this.places.size===places.size)return pass
       const name=districtName(p.x,p.z),pocket=localPocket(p.x,p.z)
       if(this.places.has(name)&&(!pocket||this.places.has(pocket.title)))return pass
       this.places.add(name)
@@ -74,4 +86,25 @@ export class Exploration{
     return pass
   }
 }
+
+class ExplorationRide{
+  #receipts=[]
+  #x
+  #z
+  #ridge
+  constructor(book,game){this.book=book;this.game=game}
+  tick(){
+    const game=this.game
+    if(game.match?.localAway||game.match?.local===true)return
+    const {x,z,ridge}=game.player
+    const samplePlace=x!==this.#x||z!==this.#z||ridge!==this.#ridge
+    this.#x=x;this.#z=z;this.#ridge=ridge
+    // Gate eligibility also depends on altitude and velocity, so skipping
+    // repeated place lookups must not skip the fixed-step gate checks.
+    const gate=this.book.visit(game,samplePlace)
+    if(gate)this.#receipts.push({gate,count:this.book.passes.size})
+  }
+  take(){return this.#receipts.shift()}
+}
+
 export const exploration=new Exploration()

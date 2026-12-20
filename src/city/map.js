@@ -276,7 +276,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   const peers=Array.from(panel.querySelectorAll('.mapPeer'))
   const onlineTab=get('driverView'),list=get('driverList'),notice=get('crewNotice')
   let driversOnly=false,pins=false,passPage=false,selection=0
-  let guide='',chosen=null,arrival=-1
+  let guide='',chosen=null,arrival=-1,passCount=-1
   const passList=get('passList'),passPins=get('passPins'),directions=get('passGuide')
   const colour=g=>'#'+g.ink.toString(16).padStart(6,'0')
   const summit=get('passSummit'),passRecords=get('passStandings'),orbitHint=get('orbitEntryHint')
@@ -313,7 +313,8 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     const headline=get('passAside').querySelector('strong')
     text(headline,orbit?(known?'Helios Plaza · Solo challenge':'Undiscovered entrance'):
       known?districtName(g.x,g.z-g.dir*15)+' · '+skies[g.index][3]:g.clue)
-    text(headline.nextElementSibling,exploration.passes.size+' / '+exploration.routes)
+    passCount=exploration.passes.size
+    text(headline.nextElementSibling,passCount+' / '+exploration.routes)
     for(const [i,entry] of passEntries.entries()){
       const selected=entry===g,unlocked=exploration.passes.has(entry.id)
       passPins.children[i].hidden=!unlocked
@@ -555,6 +556,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   function attach(g){
     const practice=isSoloNitroPractice(g)
     if(!practice)followCareer(g,saved,save)
+    g.exploration??=exploration.follow(g)
     guide=''
     arrival=-1
     if(!saved.nick){saved.nick=get('nick').value;save()}
@@ -818,13 +820,13 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     }
     if(!refresh)return
     stamp=g.time
-    const unlocked=!isSoloNitroPractice(g)&&exploration.visit(g)
-    if(unlocked){
-      notify(unlocked.name+' · Pass found  '+exploration.passes.size+'/'+exploration.routes)
+    const discovery=g.exploration?.take()
+    if(discovery){
+      notify(discovery.gate.name+' · Pass found  '+discovery.count+'/'+exploration.routes)
       radio.chord([55,62,69,79],.06,.091)
     }
     if(panel.open){
-      if(passPage&&unlocked&&chosen)chooseGate(chosen)
+      if(passPage&&chosen&&passCount!==exploration.passes.size)chooseGate(chosen)
       else if(passPage&&chosen===orbitGate)updatePassAction(chosen,exploration.passes.has(chosen.id))
       drawDrivers(g,now)
       const spot=mapPoint(p)

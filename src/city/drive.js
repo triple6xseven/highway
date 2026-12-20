@@ -417,6 +417,12 @@ export class City {
     p.flightLength=0
   }
   step(dt,command=still){
+    this.#stepPhysics(dt,command)
+    // Observe the completed simulation pose, including any drive-through
+    // portal. Unattached simulations cannot write player exploration.
+    this.exploration?.tick()
+  }
+  #stepPhysics(dt,command){
     const p=this.player
     this.time+=dt
     stepWeather(this)

@@ -80,6 +80,14 @@ try{
   mark('City loading');await tap('city')
   await wait(()=>{const r=highwayReport();return r.phase==='drive'&&!!r.city&&r.cityResident>0})
   assert.equal((await save()).orbit,null)
+  await p.evaluate(()=>{
+    const notice=document.getElementById('notice')
+    window.orbitDiscoveryReceipts=[]
+    new MutationObserver(()=>{
+      if(notice.textContent.startsWith('Orbital Gauntlet · Pass found'))
+        window.orbitDiscoveryReceipts.push(notice.textContent)
+    }).observe(notice,{childList:true})
+  })
   mark('Locked Passes row');await choose12()
   assert.match(await route.textContent(),/Hidden pass/)
   assert(await el('passSummit').isHidden())
@@ -93,6 +101,7 @@ try{
   assert(found.city.pass==null&&found.city.spot==='orbital')
   assert(Math.hypot(found.city.x+120,found.city.z-174)<17)
   assert(found.speed>.4)
+  await wait(()=>window.orbitDiscoveryReceipts.length===1)
   // Brake to rest so the City position can be compared on leaving.
   await p.keyboard.down('ArrowDown')
   try{await wait(()=>highwayReport().speed<.08)}
@@ -164,9 +173,11 @@ try{
   await p.keyboard.press('Escape')
   await wait(()=>highwayReport().phase==='drive'&&!!highwayReport().city)
   assert(!(await overlay.isVisible()))
+  const discoveryReceipts=await p.evaluate(()=>window.orbitDiscoveryReceipts)
+  assert.deepEqual(discoveryReceipts,['Orbital Gauntlet · Pass found  3/12'])
   assert(!requests.some(([host,path,m])=>m==='POST'||path.includes('/records-v1/')||path.includes('/v1/ride')))
   assert.deepEqual(errors,[])
-  console.log(JSON.stringify({build:title.build,discoveredFrom:{x:-120,z:147},discoveredAt:[found.city.x,found.city.z],
+  console.log(JSON.stringify({build:title.build,discoveredFrom:{x:-120,z:147},discoveredAt:[found.city.x,found.city.z],discoveryReceipts,
     fall:fell,touchDrove,airborne,landed,parked:[parked.city.x,parked.city.z,parked.metres],returned:[after.city.x,after.city.z,after.metres],
     fresh,recordsPreserved:true,replaySampleDelta,archiveAbsent:true,shaderErrors:errors,visual:resolve(output,'orbit-earth-real-run.jpg')}))
 }catch(e){
