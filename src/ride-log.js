@@ -279,10 +279,13 @@ export function installRideLog(button,copy,status,read,measure){
   frame.skip=()=>server.current?.skip()
   frame.hud=(now,ms,world,submit,game)=>{
     const trace=server.current
-    if(trace)trace.draw(now,submit,ms,game,world)
     if(active&&!copying)maxHud=Math.max(maxHud,ms)
     if(trace||active&&!copying)probe.submit(now,world.renderer)
     else probe.release()
+    // Include the optional WebGL fence call in this callback's work.
+    // Leaving it after the exit timestamp makes a slow driver call look
+    // like time the browser spent outside the game loop.
+    if(trace)trace.draw(now,submit,ms,game,world)
   }
   Object.defineProperty(frame,'active',{get:()=>active&&!copying||!!server.current})
   return frame
