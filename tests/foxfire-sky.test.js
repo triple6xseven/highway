@@ -66,3 +66,17 @@ test('moving one view keeps its route palette, but a switch recolors only that v
   assert.deepEqual(mixes.map(m=>m.mock.callCount()),[3,1])
   assert.deepEqual(roots.map(r=>r.children[1].scale.y),[.13,1.26])
 })
+
+test('late sky participates in warmup without adding to the drawable skyline siblings',()=>{
+  const root=new Group(),view=new PerspectiveCamera(65,1.9,.1,600)
+  const update=passSky(root,{rough:{value:null},clock:{value:0}})
+  const sky=root.children[0],classic=sky.material
+  const [warm]=sky.children
+  assert.equal(root.children.length,4)
+  assert.equal(warm.visible,false)
+  assert.equal(warm.geometry,sky.geometry)
+  update(view,0,320,view,10)
+  assert.equal(sky.material,warm.material)
+  update(view,0,320,view,3)
+  assert.equal(sky.material,classic)
+})

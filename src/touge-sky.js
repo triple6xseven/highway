@@ -21,6 +21,50 @@ const foxRidges=[[.56,1.42,.88],[.67,1.13,.77],[.94,.76,.82]]
 // First light whitens the far limestone, but the near rock stays blue.
 const pearlRidges=[[1.15,1.68,1.64],[.83,1.18,1.29],[.52,.88,1.04]]
 
+// 09–11 never use the generic dusk, moon or clouds. Link their short shader
+// separately so the original eight routes keep their exact program source.
+const lateSkyFragment=`
+  uniform sampler2D rough;
+  uniform float clock,route;
+  uniform vec3 low,high;
+  varying vec3 ray;
+  float hash(vec2 p){
+    vec3 a=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));
+    a+=dot(a,a.yzx+33.33);
+    return fract((a.x+a.y)*a.z);
+  }
+  void main(){
+    vec3 r=normalize(ray);
+    vec2 st=vec2(atan(r.x,-r.z)*.15915494,r.y);
+    vec2 stars=st*vec2(638.,112.);
+    float h=hash(floor(stars));
+    float dotStar=1.-smoothstep(.027,.16,length(fract(stars)-.5));
+    vec3 sky;
+    if(route==8.){
+      float sun=distance(r,normalize(vec3(-.72,.085,-.71)));
+      float waterline=exp(-abs(r.y-.01)*19.);
+      float disk=(1.-smoothstep(.085,.091,sun));
+      sky=mix(vec3(.79,.81,.76),high,smoothstep(-.07,.42,r.y));
+      sky=mix(sky,vec3(.96,.80,.62),.44*waterline);
+      sky+=vec3(.95,.74,.43)*(.75*disk+.16*exp(-5.3*sun));
+    }else if(route==9.){
+      float n=texture2D(rough,st*vec2(7.,2.)+vec2(.0016*clock,0.)).g;
+      float shelf=exp(-abs(r.y-.047)*18.)*(.46+.33*n);
+      sky=mix(vec3(.53,.67,.75),high,smoothstep(-.07,.60,r.y));
+      sky=mix(sky,vec3(.79,.87,.91),.47*shelf);
+    }else{
+      float moon=distance(r,normalize(vec3(.64,.36,-.68)));
+      float shadow=distance(r,normalize(vec3(.65,.39,-.66)));
+      float crescent=(1.-smoothstep(.044,.049,moon))*smoothstep(.046,.052,shadow);
+      float horizon=exp(-abs(r.y+.012)*14.);
+      sky=mix(high,low,.57*horizon);
+      sky+=vec3(.67,.81,1.)*(.94*crescent+.12*exp(-6.*moon)+step(.925,h)*dotStar*.72);
+    }
+    sky+=vec3(.72,.86,1.)*step(.956,h)*dotStar;
+    gl_FragColor=sRGBTransferEOTF(vec4(sky,1.));
+  }
+`
+
 // A world-locked moon and stars. The pass rotates below them as the road
 // changes heading. The layers of mountain silhouettes are separate 3D meshes.
 export function passSky(parent,u) {
@@ -177,6 +221,9 @@ export function passSky(parent,u) {
   // Keep the decorative ranges behind the course even on a wide hairpin.
   sky.renderOrder=94
   parent.add(sky)
+  const classic=sky.material
+  const late=new T.ShaderMaterial({uniforms:classic.uniforms,side:T.BackSide,depthWrite:false,
+    vertexShader:classic.vertexShader,fragmentShader:lateSkyFragment})
   const layers=[],corner=new T.Vector3(),N=288,full=N*24
   // All three range meshes use the same doubled 360° index ring. Share
   // its immutable element buffer while retaining each layer's draw range.
@@ -226,6 +273,12 @@ export function passSky(parent,u) {
     parent.add(m)
   }
 
+  // Three's preparation compile visits invisible meshes. Link the short
+  // shader beside the classic one without submitting a second sky draw.
+  const probe=new T.Mesh(sky.geometry,late)
+  probe.visible=probe.matrixAutoUpdate=probe.matrixWorldAutoUpdate=false
+  sky.add(probe)
+
   // The palette and skyline silhouette belong to the route, not a
   // camera frame. Split screen has independent sky objects; route swaps
   // only invalidate this view's own colors and scale.
@@ -233,6 +286,7 @@ export function passSky(parent,u) {
   function selectSky(route){
     previousRoute=route
     const palette=skies[route]
+    sky.material=route>=8?late:classic
     sky.material.uniforms.route.value=route
     horizon.setHex(palette[1]).convertLinearToSRGB()
     night.setHex(palette[2]).convertLinearToSRGB()
