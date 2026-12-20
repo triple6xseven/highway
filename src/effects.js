@@ -185,7 +185,7 @@ export function makeEffects(scene, rival = false) {
   // Brief lift and shift flames use the same nozzles as boost. These run
   // from vehicle state, so muting the speakers never disables the effect.
   let previous=null,charge=0,gear=0,cut=0,flame=0
-  function update(hero, player, dt, fp, reduced, menu, eco, submerged = 0, preview = false) {
+  function update(hero, player, dt, fp, reduced, menu, eco, submerged = 0, preview = false, visualBoost = player.nitro) {
     const load=player.boost||0
     if(reduced||menu||fp||player.airborne||previous!==player){
       charge=flame=0
@@ -214,15 +214,18 @@ export function makeEffects(scene, rival = false) {
     if(rush){
       const active=!menu&&!reduced
       const speed=active?T.MathUtils.smoothstep(player.v,city?15:26,city?49:65):0
-      const trail=active?T.MathUtils.clamp(boost,0,1):0
+      const physical=T.MathUtils.clamp(boost,0,1)
+      // Let the eased cue fade smoothly to zero inside the old draw gate.
+      // It never prolongs a low-speed overlay or increases its quad budget.
+      const trail=active?T.MathUtils.clamp(visualBoost||0,0,1)*T.MathUtils.smoothstep(physical,.03,.16):0
       rush.visible=active&&(speed>.035||trail>.03)
       if(rush.visible){
         // Nitro, not a brief exhaust shift flare, adds a denser screen trail.
         // Grow paired left/right streaks as boost arrives; coast and boost
         // both submit fewer quads than the old fixed-density overlay.
-        rush.geometry.instanceCount=(eco?12:20)+2*Math.round((eco?20:30)*trail)
+        rush.geometry.instanceCount=(eco?12:20)+2*Math.round((eco?20:30)*Math.min(trail,physical))
         uniforms.rushBoost.value=trail
-        uniforms.speed.value=.12*speed+(city?.72:.58)*trail
+        uniforms.speed.value=.12*speed+(city?.50:.43)*trail
         uniforms.travel.value=(uniforms.travel.value+dt*(.41+player.v*(city?.024:.014)+.59*trail))%4
       }
     }

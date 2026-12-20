@@ -4,6 +4,7 @@ import {biomes,influence,warpX,warpZ} from './biomes.js'
 import {hash,half,district,wrap,reefCenter,zones,smooth,clamp,oceanDepth} from './atlas.js'
 import {makeWraiths} from '../wraiths.js'
 import {makeFauna} from '../fauna.js'
+import {BiomeAir} from './biome-air.js'
 
 const dome=ocean+`
   uniform float clock,submerged,magic;
@@ -135,18 +136,18 @@ export function makeAtmosphere(scene,u){
   const snowGeo=new T.BufferGeometry()
   snowGeo.setAttribute('position',new T.BufferAttribute(flakes,3))
   const snow=new T.Points(snowGeo,new T.ShaderMaterial({
-    uniforms:{clock:u.clock,fade:{value:0},drift:{value:0},shade:{value:new T.Vector3()}},depthWrite:false,transparent:true,
-    vertexShader:`uniform float clock,drift; varying float alpha;
+    uniforms:{clock:u.clock,fade:{value:0},phase:{value:0},flicker:{value:0},shade:{value:new T.Vector3()}},depthWrite:false,transparent:true,
+    vertexShader:`uniform float clock,phase,flicker; varying float alpha;
       void main(){
         vec3 p=position*vec3(54.,24.,54.)-vec3(27.,12.,27.);
         p.x+=sin(clock+position.y*60.)*1.6;
-        p.y+=clock*drift*(.78+.48*position.x);
+        p.y+=phase;
         p=mod(p-cameraPosition+vec3(27.,12.,27.),vec3(54.,24.,54.))-vec3(27.,12.,27.);
         alpha=1.-smoothstep(8.,12.,abs(p.y));
         alpha*=1.-smoothstep(16.,26.,length(p.xz));
         gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+p,1.);
-        if(drift>0.)alpha*=.6+.4*sin(2.4*clock+position.x*50.);
-        gl_PointSize=clamp((drift<0.?36.:61.)/max(1.,gl_Position.w),1.,6.);
+        if(flicker>0.)alpha*=mix(1.,.6+.4*sin(2.4*clock+position.x*50.),flicker);
+        gl_PointSize=clamp(mix(36.,61.,flicker)/max(1.,gl_Position.w),1.,6.);
       }`,
     fragmentShader:`uniform float fade;uniform vec3 shade; varying float alpha;
       void main(){gl_FragColor=vec4(shade,alpha*fade*(1.-smoothstep(.2,.5,length(gl_PointCoord-.5))));}`
@@ -163,6 +164,7 @@ export function makeAtmosphere(scene,u){
   const oceanHaze=rgb(0x085d86)
   const diver={s:0,nitro:0,airY:0}
   const blend=[u.zenith.value,u.haze.value,u.accent.value,u.groundTint.value]
+  const particleAir=new BiomeAir()
   return (p,camera,eco)=>{
     sky.position.copy(camera.position)
     let wet=0,night=0
@@ -180,24 +182,24 @@ export function makeAtmosphere(scene,u){
     const q=((Math.round((p.z+660)/720)%3)+3)%3
     const strength=influence(p.x,p.z,900,-660+720*q,238,270)
     if(strength)for(let j=0;j<4;j++)blend[j].lerp(quarterSky[q][j],strength)
-    let particles=q===0?strength:0
+    particleAir.begin()
+    if(q===0)particleAir.add(strength,.9,.96,1,-2.2,0)
     const motion=snow.material.uniforms
-    motion.shade.value.set(.9,.96,1)
-    motion.drift.value=-2.2
     for(let i=0;i<biomes.length;i++){
       const b=biomes[i],f=influence(p.x,p.z,b.x,b.z)
       if(f<=0)continue
       for(let j=0;j<4;j++)blend[j].lerp(localSky[i][j],f)
       night+=(b.night-night)*f
-      if(f>particles){
-        particles=f
-        motion.drift.value=b.id==='kiln'?1.92:b.id==='fen'?.34:.95
-        motion.shade.value.copy(localSky[i][2])
-      }
+      const {x:r,y:g,z:blue}=localSky[i][2]
+      particleAir.add(f,r,g,blue,b.id==='kiln'?1.92:b.id==='fen'?.34:.95,1)
     }
-    snow.visible=particles>.01
+    particleAir.update(u.clock.value)
+    snow.visible=particleAir.fade>.01
     if(snow.visible){
-      motion.fade.value=particles
+      motion.fade.value=particleAir.fade
+      motion.shade.value.fromArray(particleAir.color)
+      motion.phase.value=particleAir.phase
+      motion.flicker.value=particleAir.flicker
       snowGeo.setDrawRange(0,eco?128:384)
     }
     const depth=u.abyss.value=oceanDepth(p.x,p.z)

@@ -342,9 +342,20 @@ export class Radio {
   }
   set(music, sfx) {
     if (this.music === music && this.sfx === sfx) return
+    if (this.sfx && !sfx && this.g) this.releaseBoost(this.ctx.currentTime)
     this.music = music
     this.sfx = sfx
     this.mix()
+  }
+
+  releaseBoost(t) {
+    const {ignite,jet,spool}=this.g
+    const {volume}=ignite
+    if(typeof volume.cancelAndHoldAtTime==='function')volume.cancelAndHoldAtTime(t)
+    else volume.cancelScheduledValues(t)
+    volume.setTargetAtTime(0,t,.024)
+    follow(jet.volume,0,t,.042)
+    follow(spool.volume,0,t,.052)
   }
 
   setMenuMusic(active){
@@ -425,7 +436,12 @@ export class Radio {
     if (!this.g) return
     if (this.driving !== driving) {
       this.driving = driving
-      this.burning = false
+      // The physics value is still high at the instant a drive is paused.
+      // Let that release rearm the cue instead of firing it again on resume.
+      if(!driving){
+        this.burning=(player.nitro||0)>=.07
+        this.releaseBoost(this.ctx.currentTime)
+      }else if((player.nitro||0)<.07)this.burning=false
       this.g.motorSound.reset()
       this.landings = player.landings || 0
       this.underwater = false
@@ -440,6 +456,9 @@ export class Radio {
     if (t < this.updateAt) return
     this.updateAt = t + 0.025
     follow(this.g.water.frequency, 18000 * Math.pow(.078, water), t, .085, 1)
+    const boostStart=nitro>.2&&!this.burning
+    if(boostStart)this.burning=true
+    else if(nitro<.07)this.burning=false
     if (!this.sfx) return
     if(forecast?.thunder)this.g.thunder(forecast)
     const { wind, tyres, jet, spool, ignite, landing, splash } = this.g
@@ -449,12 +468,13 @@ export class Radio {
       splash.pitch.exponentialRampToValueAtTime(220, t + .6)
       envelope(splash.volume, t, .48, .38, .025)
     } else if (water < .15) this.underwater = false
-    if (nitro > .2 && !this.burning) {
-      this.burning = true
-      ignite.pitch.setValueAtTime(rush?285:196, t)
-      ignite.pitch.exponentialRampToValueAtTime(53, t + .24)
-      envelope(ignite.volume, t, rush?.43:.28, rush?.28:.15, .006)
-    } else if (nitro < .07) this.burning = false
+    if (boostStart) {
+      // A low rising pulse reads as thrust engaging rather than a motor
+      // winding down. Ease into the continuous air instead of barking.
+      ignite.pitch.setValueAtTime(rush?113:94,t)
+      ignite.pitch.exponentialRampToValueAtTime(rush?186:154,t+.085)
+      envelope(ignite.volume,t,rush?.158:.125,rush?.087:.073,.024)
+    }
     if (player.landings > this.landings) {
       const strength=player.dynamics?.touchSpeed ? Math.min(1.3,.24+player.dynamics.touchSpeed*.077) : 1
       landing.pitch.setValueAtTime(780+320*strength, t)
@@ -469,13 +489,15 @@ export class Radio {
     this.roadPulse=player.roadPulse
     this.landings = player.landings
     const speed = Math.min(1, player.v / 81)
-    follow(jet.pitch, 540 + speed * 2850, t, .085, 1)
-    follow(jet.volume, (rush?.39:.28) * nitro, t, .043)
-    follow(spool.pitch, 180 + (rush?910:480) * speed + 210 * nitro, t, rush?.075:.16, .15)
-    follow(spool.volume, .043 * nitro, t, .055)
+    follow(jet.pitch, 520 + speed * 1040, t, .085, 1)
+    follow(jet.volume, (rush?.245:.195) * nitro, t, .068)
+    follow(spool.pitch, 156 + (rush?630:442) * speed + 126 * nitro, t, rush?.075:.16, .15)
+    follow(spool.volume, .046 * nitro, t, .062)
     this.g.motorSound.play(player,t)
     const rainLevel=rain*(1-.82*water)
-    follow(wind.pitch, 240 + 1130 * speed + 1100 * nitro + 2450*rainLevel, t, .15, .5)
+    // Acceleration still opens the wind naturally with road speed; boost
+    // colours it slightly rather than adding a second hiss to the jet.
+    follow(wind.pitch, 240 + 1130 * speed + 220 * nitro + 2450*rainLevel, t, .15, .5)
     follow(wind.volume, .093*rainLevel + .18 * speed + (player.airborne ? .12 : 0), t, .13)
     const slip = player.prototype>1?0:player.slip != null
       ? Math.min(1.65, (2.9*Math.abs(player.slip)+.48*player.handbrake)*Math.min(1,player.v/17))

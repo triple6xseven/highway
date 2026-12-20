@@ -8,7 +8,7 @@ import {mountainDepth,mountainSpan,mountainZoom,mountainYaw} from '../mountain-c
 export function passChase(){
   const here={},ahead={}
   let last=0,sign=0,turn=0,lane=0,tilt=0,elastic=0
-  return (g,camera,w,h,look,close,high,dt,comfort,flow,reset,enabled)=>{
+  return (g,camera,w,h,look,close,high,dt,comfort,flow,reset,enabled,boost=g.player.nitro)=>{
     const p=g.player
     if(!enabled||!p.ridge||p.climb<38||p.climb>crest+40){
       last=0
@@ -39,12 +39,12 @@ export function passChase(){
     tilt=follow(tilt,p.roll,5.5)
     elastic=follow(elastic,clamp((p.v-25)/49,0,1),3)
     const rear=!!g.lookBack,aspect=w/h,portrait=aspect<.94,span=mountainSpan(aspect)
-    const depth=rear?-(portrait?8.7:7.6):mountainDepth(close,portrait,high,!!g.splitTags,comfort,p.nitro,p.airY)
+    const depth=rear?-(portrait?8.7:7.6):mountainDepth(close,portrait,high,!!g.splitTags,comfort,boost,p.airY)
     const lateral=clamp(lane-depth*Math.sin(turn)*(rear?.5:.76),-4.18,4.18)-sign*g.ground.side
     const grade=sign*here.grade
     const pitch=(look?.pitch||0)*.76,orbit=look?.yaw||0
     const height=rear?Math.min(4.4,3.15*span):Math.min(3.84,2.74*span)+(high?.98:0)
-    const fov=2*Math.atan(span*.493*mountainZoom(p.slip,elastic,p.nitro,flow,0,comfort))*180/Math.PI
+    const fov=2*Math.atan(span*.493*mountainZoom(p.slip,elastic,boost,flow,0,comfort))*180/Math.PI
     const tether=az+orbit,sn=Math.sin(tether),cs=Math.cos(tether)
     const x=p.x+lateral*cs-depth*Math.cos(pitch)*sn
     const z=p.z+lateral*sn+depth*Math.cos(pitch)*cs

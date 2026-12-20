@@ -11,6 +11,7 @@ import {lightNames} from './light-names.js'
 import {lastLightView} from './light-view.js'
 import {makeCityTraffic} from './traffic-view.js'
 import {DriveCamera} from '../drive-camera.js'
+import {NitroView} from '../nitro-view.js'
 import * as T from 'three'
 import {ghostCoverage} from '../online-pause.js'
 import {positionShot} from '../replay/cameras.js'
@@ -248,14 +249,15 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     return prepared
   }
   const frustum=new T.Frustum(),matrix=new T.Matrix4(),target=new T.Vector3()
-  const mount=new DriveCamera(),mountainChase=passChase()
-  let push=0,drive=0,roadRush=0,boom=9,yaw=0,base=0,last=null,warp=-1,previousView=''
+  const mount=new DriveCamera(),mountainChase=passChase(),nitroView=new NitroView()
+  let drive=0,roadRush=0,boom=9,yaw=0,base=0,last=null,warp=-1,previousView=''
   function render(g,hero,view,w,h,quality,dt,flow,reduced,emerald,eco,shake,look,pacer,leader,passLens,summit){
     tags=g.splitTags??defaultTags
     const p=g.player
     const test=p.prototype,air=test>bike
     hangar.begin()
-    const reset=g!==last||g.warps!==warp||view!==previousView
+    const newRide=g!==last||g.warps!==warp
+    const reset=newRide||view!==previousView
     last=g;warp=g.warps;previousView=view
     const fp=(view==='cockpit'||view==='driver')&&!g.lookBack
     const fromSeat=fp&&view==='driver'&&!test
@@ -306,11 +308,11 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     const hot=p.adrenaline
     const speed=clamp((p.v-5)/(hot?65:48),0,1)
     drive=reset?speed:T.MathUtils.damp(drive,speed,5,dt)
-    push=reset?p.nitro:T.MathUtils.damp(push,p.nitro,p.nitro>push?(hot?20:13):5.8,dt)
+    const push=nitroView.update(p.nitro,dt,!reduced,newRide)
     const rushing=smooth(27,65,p.v)
     roadRush=reset?rushing:T.MathUtils.damp(roadRush,rushing,7,dt)
     camera.clearViewOffset()
-    camera.fov=(fp?64:portrait?64:53)+comfort*((fp||bonnet?12:7)*drive+4*roadRush+(hot?10+3*(p.afterglow||0):8)*push)
+    camera.fov=(fp?64:portrait?64:53)+comfort*((fp||bonnet?12:7)*drive+4*roadRush+(hot?8.2+1.5*(p.afterglow||0):6.2)*push)
     if(fromSeat){
       const {eye,offset}=seatCamera
       camera.fov=seatCamera.fov+(portrait?12:0)
@@ -361,8 +363,8 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       camera.lookAt(target)
       camera.rotateZ((test===heli?p.bank:p.roll)*comfort*(test?.115:.34))
     }
-    mountainChase(g,camera,w,h,look,close,hero.userData.tallWing,dt,comfort,flow,reset,passLens&&!fp&&!bonnet&&!test&&!g.cinematic)
-    mount.apply(camera,p,dt,shake&&!!comfort&&!g.cinematic&&!g.lookBack,reset,fp||bonnet,true)
+    mountainChase(g,camera,w,h,look,close,hero.userData.tallWing,dt,comfort,flow,reset,passLens&&!fp&&!bonnet&&!test&&!g.cinematic,push)
+    mount.apply(camera,p,dt,shake&&!!comfort&&!g.cinematic&&!g.lookBack,reset,fp||bonnet,true,push)
     if(g.cinematic)positionShot(camera,g)
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
@@ -397,10 +399,10 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       for(const root of town.children)if(root.visible&&root.matrixWorldAutoUpdate)root.updateMatrixWorld()
     }
     skid(p,dt,u.submerged.value,!reset&&!test,eco,reduced)
-    jets.update(hero,p,dt,fp||g.shot==='rear',reduced,!!test,eco,u.submerged.value)
+    jets.update(hero,p,dt,fp||g.shot==='rear',reduced,!!test,eco,u.submerged.value,false,push)
     const trafficRush=g.trafficFlow?Math.min(.18,g.trafficFlow.combo*.033)*clamp(g.trafficFlow.until-g.trafficFlow.clock,0,1):0
     for(const root of scene.children)if(root.visible&&root.matrixWorldAutoUpdate)root.updateMatrixWorld()
-    lens.draw(scene,camera,eco?0:comfort*(fromSeat?.43:1)*((bonnet?.43:close?.43:.39)*drive+.18*roadRush+.78*push+trafficRush),
+    lens.draw(scene,camera,eco?0:comfort*(fromSeat?.43:1)*((bonnet?.43:close?.43:.39)*drive+.18*roadRush+.50*push+trafficRush),
       fromSeat?renderer=>seatCamera.render(renderer,p,rack.angle,hero.userData.paint,u.submerged.value,w,h,g.setup?.redline):
       fp&&!test&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,g.time,look):undefined)
     ridge.finish()

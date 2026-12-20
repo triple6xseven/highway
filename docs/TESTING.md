@@ -20,6 +20,12 @@ On the physical iPhone, note the menu build ID. Leave **Effects** on. Use the sp
 2. Spend 5–10 minutes per output on Solo **Downhill → Foxfire Steps** (2.4 km). Use the same camera. Compare pulls, shifts and lifts; hold steady throttle where possible and note any whistle or hiss that becomes tiring with repetition.
 3. Repeat a familiar section with **Music** on. Can you still hear the shift without turning up the engine? Report the car, output, phase and music setting for any issue, and whether it repeats. A short pass cannot establish all-day comfort or phone performance.
 
+## Nitro presentation and input parity
+
+Use Solo City and Last Aurora in Sport. Compare a short tap and a full hold at the same speed using the same camera. The lens, sound and streaks should build and subside without snapping. On an empty tank the held button still gives full throttle; let go before checking recharge. Low motion suppresses the extra framing and streaks. Keep music volume fixed when checking whether boost masks the engine.
+
+Run `node tests/nitro-envelope-qa.mjs --root=/path/to/baseline > baseline.json`, then repeat with `--baseline=baseline.json --expect-identical-physics`. The script compares the real per-tick simulation for matched boost and control inputs separately from the presentation. Browser and offline audio tests are not physical-phone frame timing or a listening-comfort guarantee.
+
 ## City street continuity
 
 Run `node tests/city-road-conflict-audit.mjs > before.json` on a baseline, then repeat with `--baseline=before.json --expect-clear=basilica-ns-360,basilica-ns-600`. The report sweeps 5 offsets per street and replays 15 trips through the shipping City simulation. The regression test also drives both lanes and both directions along the two Basilica flanks. Validate from the real Open City menu as well: from the south approach at approximately (360, 665), drive north through the tower line and past the side arch; the center of the car must not enter the collision footprint.

@@ -199,3 +199,87 @@ test('road-car induction follows the pedal on the audio clock with no steady-sta
     assert.equal(radio.ctx.nodes,nodes)
   }
 })
+
+test('Nitro adds a soft rising cue and holds a warm jet without frame-by-frame retriggers',t=>{
+  for(const adrenaline of [false,true]){
+    const radio=player(t),{ctx,g}=radio
+    const base={...car,v:76,nitro:0,adrenaline}
+    const tick=(time,nitro,driving=true)=>{ctx.currentTime=time;radio.tick(1/60,{...base,nitro},0,driving)}
+    tick(.8,0)
+    const wind=g.wind.pitch.events.at(-1).value
+    tick(1,1)
+    const {ignite,jet,spool}=g
+    const [rise,end]=ignite.pitch.events
+    const [swell,fade]=ignite.volume.events
+    assert.ok(rise.value<130&&end.value>rise.value&&end.t-rise.t<.15)
+    assert.ok(swell.value>.08&&swell.value<.19&&swell.decay>.005)
+    assert.equal(fade.value,0)
+    assert.ok(fade.t-swell.t>.016&&fade.decay<.11)
+    assert.ok(jet.pitch.events.at(-1).value<1600)
+    assert.ok(g.wind.pitch.events.at(-1).value-wind<=260)
+    for(let i=1;i<=200;i++)tick(1+i/30,1)
+    assert.equal(ignite.pitch.events.length,2,'one ignition over a held boost')
+    assert.equal(jet.volume.events.length,2,'zero then held jet; no new automation each tick')
+    assert.equal(spool.volume.events.length,2)
+    tick(8,0)
+    assert.equal(jet.volume.events.at(-1).value,0)
+    assert.equal(spool.volume.events.at(-1).value,0)
+    tick(8.04,1)
+    assert.equal(ignite.pitch.events.length,4,'another deliberate press has an ignition')
+  }
+})
+
+test('Pausing or muting releases nitro tails without replaying ignition on resume',t=>{
+  const r=player(t),{ctx,g}=r
+  r.set(false,true)
+  const tick=(time,nitro,driving=true)=>{ctx.currentTime=time;r.tick(1/60,{...car,nitro},0,driving)}
+  tick(1,1)
+  const cue=()=>g.ignite.pitch.events.length
+  assert.equal(cue(),2)
+  tick(1.012,.72,false) // pause while the old envelope still has a scheduled event
+  assert.equal(g.ignite.volume.events.at(-1).value,0)
+  assert.ok(g.ignite.volume.events.every(e=>e.t<=1.012))
+  assert.equal(g.jet.volume.events.at(-1).value,0)
+  assert.equal(g.motor.gain.events.at(-1).value,0)
+  tick(1.045,.64)
+  assert.equal(cue(),2,'resume did not create an ignition from frozen input')
+  tick(1.08,0)
+  tick(1.12,1)
+  assert.equal(cue(),4)
+  r.set(false,false)
+  assert.equal(g.effects.gain.events.at(-1).value,0)
+  assert.equal(g.spool.volume.events.at(-1).value,0)
+  tick(1.2,0)
+  tick(1.25,1)
+  assert.equal(cue(),4,'pressing while muted does not queue a sound')
+  ctx.currentTime=1.3
+  r.set(false,true)
+  tick(1.31,1)
+  assert.equal(cue(),4,'unmuting a held boost does not synthesize another ignition')
+  assert.ok(g.jet.volume.events.at(-1).value>0)
+  tick(1.35,0)
+  tick(1.39,1)
+  assert.equal(cue(),6)
+})
+
+test('Local split boost stays with its own seat and keeps the configured sound mix',t=>{
+  player(t) // install the mock AudioContext
+  const {voices:[left,right]}=Radio.splitEffects({boost:47},true)
+  assert.equal(left.ctx,right.ctx)
+  const ctx=left.ctx
+  const tick=(radio,time,nitro)=>{ctx.currentTime=time;radio.tick(1/60,{...car,nitro},0,true)}
+  tick(left,1,1)
+  tick(right,1,0)
+  assert.equal(left.g.buses.boost.gain.events.at(-1).value,.47)
+  assert.equal(right.g.buses.boost.gain.events.at(-1).value,.47)
+  assert.equal(left.g.ignite.pitch.events.length,2)
+  assert.equal(right.g.ignite.pitch.events.length,0)
+  assert.equal(right.g.jet.volume.events.at(-1).value,0)
+  tick(right,1.08,1)
+  assert.equal(left.g.ignite.pitch.events.length,2)
+  assert.equal(right.g.ignite.pitch.events.length,2)
+  ctx.currentTime=1.12
+  left.tick(0,car,0,false)
+  assert.equal(left.g.jet.volume.events.at(-1).value,0)
+  assert.ok(right.g.jet.volume.events.at(-1).value>0)
+})

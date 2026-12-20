@@ -3,6 +3,7 @@ import {ghostCoverage} from './online-pause.js'
 import { Visibility,ranges,opacityAt } from './visibility.js'
 import { cityShell,makeCityView } from './city/view.js'
 import {DriveCamera} from './drive-camera.js'
+import {NitroView} from './nitro-view.js'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { makeMeetPlaza } from './meet-plaza.js'
@@ -282,7 +283,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     model.userData.drive(steering?.angle,steering?.frontSpin,car.brake,car.roll,car.pitch,steering?.rearSpin)
   }
   let cityView3D,shell,preparing
-  const mount=new DriveCamera()
+  const mount=new DriveCamera(),nitroView=new NitroView()
   let shakeRoad=true,passLens=false
   const parallel=renderer.extensions.has('KHR_parallel_shader_compile')
   const cityPrograms=new Set()
@@ -372,6 +373,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       if(!cityView3D)prepareCity()
       selectScenery(cityView3D)
       lastView='city'
+      nitroView.update(0,0,false)
       visibleTraffic=0
       visibleVehicles=cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,lightFx,shakeRoad,look,pacer,leader,passLens,summit)
       return
@@ -425,6 +427,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     u.finishIn.value=course?course.length-s:race.trial?1000-s:match?.rules.length>0?match.rules.length-s:-200
     const eco=lightFx
     const power=menu?0:p.nitro
+    const cue=nitroView.update(power,dt,!menu&&!studio&&!reduced,resetRack)
     const hits=race.hits??p.hits??0
     if(hits>impacts&&!reduced){
       const power=clamp(p.impactSpeed/15,.12,1)
@@ -506,7 +509,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     const rev=garage&&preview&&!reduced?preview:null
     hero.userData.drive(rack.angle,rack.frontSpin,p.brake,p.roll+(rev?.roll||0),p.pitch+shock*.19+(rev?.pitch||0),rack.rearSpin)
     hero.userData.lamps(u.lampOrigin.value,u.lampSpread.value)
-    effects.update(hero,rev||p,dt,fp||race.shot==='rear',reduced,menu,eco,wet,!!rev)
+    effects.update(hero,rev||p,dt,fp||race.shot==='rear',reduced,menu,eco,wet,!!rev,cue)
     driver.visible=shade.visible=menu&&!fitting
     for(let i=0;i<3;i++){
       const driver=race.localRiders?race.localRiders[i]:i===0?match:match?.extras?.[i-1]
@@ -589,7 +592,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       yaw=damp(yaw,nose,drifting?11:9,dt)
       tilt=damp(tilt,p.roll,5.5,dt)
       const span=mountainSpan(aspect)
-      const zoom=course?mountainZoom(p.slip,elasticity,power,flow,land,comfort):1+(arcade?.047+comfort*elasticity*.082:0)+(drifting?.086+Math.abs(p.slip)*.08:0)+comfort*(elasticity*.137+power*.116+flow*.032-land*.07)
+      const zoom=course?mountainZoom(p.slip,elasticity,cue,flow,land,comfort):1+(arcade?.047+comfort*elasticity*.082:0)+(drifting?.086+Math.abs(p.slip)*.08:0)+comfort*(elasticity*.137+cue*.116+flow*.032-land*.07)
       camera.fov=2*Math.atan(span*(fp?.571:.493)*zoom)*180/Math.PI
       const heave=comfort*(travel*.39+(shakeRoad?shock*.75:0))
       if(fromSeat){
@@ -607,7 +610,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
         camera.position.set(lateral,height+(arcade?arcadeHeight(s+depth)-arcadeHeight(s):depth*Math.tan(grade)*.89),-depth)
         horizon=(portrait?.414:.363)-air*.012-(viewport?.091:0)
       }else{
-        const depth=mountainDepth(close,portrait,high,viewport,comfort,power,air)
+        const depth=mountainDepth(close,portrait,high,viewport,comfort,cue,air)
         const lateral=course?clamp(chaseX-depth*Math.sin(yaw)*.76,-4.18,4.18):drifting?clamp(chaseX-depth*Math.sin(yaw)*.82,-7.12,7.12):arcade?clamp(chaseX-depth*Math.sin(yaw)*.49,-15.1,15.1):chaseX
         camera.position.set(lateral,Math.min(3.84,(arcade?2.79:drifting?2.74:2.35)*span)+(high?.98:0)+heave+air*.94-depth*Math.tan(grade)*.89,depth)
         horizon=(portrait?.428:.399)-air*.012-(viewport?(close?.107:.035):0)
@@ -682,7 +685,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       positionShot(camera,race,at)
       horizon=targetX=.5
     }
-    mount.apply(camera,p,dt,shakeRoad&&!menu&&!reduced&&!studio&&!rear&&!race.cinematic,changed,fp||bonnet)
+    mount.apply(camera,p,dt,shakeRoad&&!menu&&!reduced&&!studio&&!rear&&!race.cinematic,changed,fp||bonnet,false,cue)
     u.scale.value=Math.max(portrait ? 1.12:1.31,aspect*(1+Math.abs(.5-u.sun.value)*2.1))
     u.horizon.value=1-horizon-Math.tan(camera.rotation.x)*.5/Math.tan(camera.fov*Math.PI/360)
     camera.setViewOffset(w,h,(.5-targetX)*w,(.5-horizon)*h,w,h)
@@ -691,7 +694,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       selectScenery(touge)
       touge(camera,course,s)
     }else sky(camera,s)
-    const rush=reduced?0:Math.min(.46,.20*power+.0018*p.v)*(bonnet?1.32:1)
+    const rush=reduced?0:Math.min(.46,.20*cue+.0018*p.v)*(bonnet?1.32:1)
     if(course&&leader)pacer.draw(scene,leader,p,pose,w,h)
     const staging=menu&&passOwner?.menu?.(scene)
     lens.draw(scene,camera,fromSeat?rush*.48:rush,

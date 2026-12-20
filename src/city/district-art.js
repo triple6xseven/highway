@@ -1,4 +1,6 @@
 import {block,elevation,hash} from './atlas.js'
+import {paintSouthGantry,southGantryZ} from './glassline-portal.js'
+import {paintGlasslineCourt} from './glassline-court.js'
 import {paintSkyglassWayfinding} from './skyglass-wayfinding.js'
 
 const ivory=0xbcb2ca,steel=0x342b52,smoke=0x21182f,mint=0x62ffe5
@@ -44,24 +46,28 @@ function promenade(mesh,c){
 }
 export function districtArt(mesh,tile){
   paintSkyglassWayfinding(mesh,tile)
+  paintGlasslineCourt(mesh,tile)
   if(tile.walk!==undefined)promenade(mesh,tile)
   const here=(x,z)=>Math.abs(x-tile.x+.001)<block*.5&&Math.abs(z-tile.z+.001)<block*.5
   for(const z of [166,62,-318])if(here(480,z)){
-    const y=elevation(480,z),tint=z>100?mint:rose
+    const y=elevation(480,z),tint=z>100?mint:rose,south=z===southGantryZ
+    if(south)paintSouthGantry(mesh,480,y,z)
     for(const s of [-1,1]){
       const x=480+s*13.9
-      mesh.box(x,elevation(x,z)-.12,z,3.0,.62,3.3,steel,4)
-      // Broad stone piers and their split neon spine.
-      rib(mesh,[x,y+.32,z],[480+s*11.6,y+11.9,z],.56,ivory)
-      rib(mesh,[x+s*.2,y+.46,z+.21],[480+s*11.8,y+12.0,z+.21],.081,tint,2)
-      rib(mesh,[480+s*11.6,y+11.9,z],[480+s*6.28,y+15.2,z],.45,steel)
-      rib(mesh,[480+s*6.28,y+15.2,z],[480+s*1.1,y+15.2,z],.31,ivory)
-      for(let j=0;j<4;j++)rib(mesh,[480+s*(8.0+j*1.05),y+14.28,z],
-        [480+s*(5.8+j*1.14),y+12.16,z],.036,tint,2)
+      if(!south){
+        mesh.box(x,elevation(x,z)-.12,z,3.0,.62,3.3,steel,4)
+        // Broad stone piers and their split neon spine.
+        rib(mesh,[x,y+.32,z],[480+s*11.6,y+11.9,z],.56,ivory)
+        rib(mesh,[x+s*.2,y+.46,z+.21],[480+s*11.8,y+12.0,z+.21],.081,tint,2)
+        rib(mesh,[480+s*11.6,y+11.9,z],[480+s*6.28,y+15.2,z],.45,steel)
+        rib(mesh,[480+s*6.28,y+15.2,z],[480+s*1.1,y+15.2,z],.31,ivory)
+        for(let j=0;j<4;j++)rib(mesh,[480+s*(8.0+j*1.05),y+14.28,z],
+          [480+s*(5.8+j*1.14),y+12.16,z],.036,tint,2)
+      }
       mesh.glow(x,y+5.9,z,tint,5.3)
       mesh.brush(x,z,4.2,5.9,s>0?2:1,.71)
     }
-    mesh.box(480,y+11.57,z,23.1,.20,.47,steel)
+    if(!south)mesh.box(480,y+11.57,z,23.1,.20,.47,steel)
     arc(mesh,480,y+13.3,z,.98,1.58,tint,.083,12)
     arc(mesh,480,y+13.3,z,.72,1.26,lemon,.036,10)
     for(const s of [-1,1]){

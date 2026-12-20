@@ -386,7 +386,12 @@ const fragment=environment+reflection+glasslinePaint+`
     }
     // Warm lamps use the remaining channel of the existing shadow atlas.
     color+=vec3(1.,.55,.144)*lighting.a*(.175+.4*pools+.16*wet+.25*shine)*(1.+.33*storm.y);
+    const float shoreHandoff=.38;
     if(abyss>.006){
+      // Global shore depth moves continuously, but its two road finishes
+      // used to swap in one frame. Preserve the caustic motifs on either side.
+      float reefAlpha=smoothstep(.006,.043,abyss);
+      float seabed=abyss*reefAlpha;
       float ripple=filteredSun(v);
       // Route inlays use the existing surface pass. Marks continue across
       // the periodic seam and fade out before the pressure wall.
@@ -395,20 +400,29 @@ const fragment=environment+reflection+glasslinePaint+`
         float edgeLight=1.-smoothstep(.08,.27,abs(abs(lane)-8.65));
         float marks=1.-smoothstep(.1,.34,abs(mod(local.y-abs(lane)*.54,12.)-6.));
         vec3 hue=local.x<0.?vec3(1.,.61,.12):vec3(1.,.11,.48);
-        color+=hue*abyss*(edgeLight+.46*marks*(1.-smoothstep(1.,2.,abs(lane))))*
+        color+=hue*seabed*(edgeLight+.46*marks*(1.-smoothstep(1.,2.,abs(lane))))*
           smoothstep(610.,670.,abs(local.y))*(1.-smoothstep(62.,145.,dist));
       }
-      float liquid=texture2D(rough,coord/22.+clock*vec2(.011,-.016)).b;
-      color*=mix(vec3(1.),vec3(.53,.71,.83),abyss);
-      color+=abyss*vec3(.27,.96,1.)*ripple*(.39+.38*liquid)*(1.-.33*road)*(1.-smoothstep(42.,122.,dist));
-      color+=abyss*vec3(.013,.18,.195)*glow*liquid;
+      // Share the roughness read between both finishes. Through the overlap
+      // the submerged shimmer uses n.b, already sampled for the street.
+      float liquid=n.b;
+      if(abyss>shoreHandoff)
+        liquid=mix(liquid,texture2D(rough,coord/22.+clock*vec2(.011,-.016)).b,smoothstep(shoreHandoff,.68,abyss));
+      color*=mix(vec3(1.),vec3(.53,.71,.83),seabed);
+      color+=seabed*vec3(.27,.96,1.)*ripple*(.39+.38*liquid)*(1.-.33*road)*(1.-smoothstep(42.,122.,dist));
+      color+=seabed*vec3(.013,.18,.195)*glow*liquid;
       float echo=abs(distance(v.xz,sonar.xy)-sonar.z);
-      color+=sonar.w*(.44*exp(-echo*1.6)+.14*exp(-echo*.21))*vec3(.32,.98,1.);
-      color+=choirChord*.42*vec3(.85,.21,.76)*(.53+ripple);
-    }else if(submerged>.15){
+      color+=reefAlpha*sonar.w*(.44*exp(-echo*1.6)+.14*exp(-echo*.21))*vec3(.32,.98,1.);
+      color+=reefAlpha*choirChord*.42*vec3(.85,.21,.76)*(.53+ripple);
+    }
+    if(submerged>.15&&abyss<shoreHandoff){
+      float shallow=1.-smoothstep(.006,shoreHandoff,abyss);
+      // Wet land may already have this layer. Don't pop it in abruptly
+      // when a dry approach first acquires its wetness from the reef.
+      shallow*=mix(1.,smoothstep(.15,.24,submerged),smoothstep(.006,.14,abyss));
       float wave=texture2D(rough,coord/40.+vec2(.001,.007)*clock).b;
       float caustic=abs(sin(3.2*wave+.33*coord.x+.5*clock)+cos(.45*coord.y+5.*n.g+.27*clock));
-      color+=vec3(.19,.89,1.)*pow(submerged,2.)*(.25*exp(-caustic*6.)+.059*glow);
+      color+=vec3(.19,.89,1.)*shallow*pow(submerged,2.)*(.25*exp(-caustic*6.)+.059*glow);
     }
     if(squall.x>.002&&abyss<.1){
       float powder=squall.x*smoothstep(.23,.87,wet+.47*fleck);

@@ -26,7 +26,7 @@ export class DriveCamera {
   plungeRate=0
   lean=0
   leanRate=0
-  advance(p,dt,active,reset=false,city=false){
+  advance(p,dt,active,reset=false,city=false,visualBoost=p.nitro){
     const hits=p.hits||0,land=p.landings||0,contact=p.roadPulse||0
     if(reset||!active){
       this.energy=this.lift=this.vertical=this.sway=this.lateral=this.launch=0
@@ -41,7 +41,7 @@ export class DriveCamera {
     const v=Math.abs(p.v)
     const speed=ease(unit((v-12)/56))
     const airborne=p.airborne||p.airY>.14
-    const boost=unit(p.nitro||0)
+    const boost=unit(visualBoost||0)
     const step=Math.min(.09,Math.max(0,dt))
     const road=city&&!p.ridge&&!airborne
     const moving=ease(unit(v/4))
@@ -56,10 +56,10 @@ export class DriveCamera {
     const surge=road&&p.dynamics?moving*unit(((p.dynamics.ax||0)-1)/7)*(1-ease(unit((v-8)/17))):0
     this.launch=follow(this.launch,surge,surge>this.launch?10:4.7,step)
     const dirt=road?unit(p.loose||0)*ease(unit(v/26)):0
-    const power=airborne?0:Math.min(1.28,speed*(1+.2*boost)+this.launch*.178+dirt*.38)
+    const power=airborne?0:Math.min(1.28,speed*(1+.12*boost)+this.launch*.178+dirt*.38)
     this.energy=follow(this.energy,power,airborne?14:power>this.energy?3.2:5.1,step)
     // Integrate frequency, never multiply absolute time by current speed.
-    this.phase+=step*(.62+.49*speed+.08*boost)
+    this.phase+=step*(.62+.49*speed+.035*boost)
     if(contact!==this.contact){
       this.vertical+=p.roadKick||0
       this.lateral+=p.roadSide||0
@@ -99,8 +99,8 @@ export class DriveCamera {
     this.pitch=.064*this.plunge+.031*this.lift+.005*this.launch+e*(.00185*swell+.00115*tread+.00036*flutter)
     this.roll=-.105*this.lean-.065*this.sway+.00195*e*(.67*lean+.33*side)
   }
-  apply(camera,p,dt,active,reset,close,city=false){
-    this.advance(p,dt,active,reset,city)
+  apply(camera,p,dt,active,reset,close,city=false,visualBoost=p.nitro){
+    this.advance(p,dt,active,reset,city,visualBoost)
     if(!active)return
     const gain=close?.54:1
     camera.translateY(this.y*gain)
