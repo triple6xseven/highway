@@ -917,7 +917,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     return step.done?step.value:false
   }
   function warmHidden(index){
-    if(!extension?.sectionSteps){build(index);return}
+    if(extension&&!extension.sectionSteps){build(index);return}
     // This section failed the distance or frustum guard. A rolling City
     // view can keep preparing it, but should not bake its whole deck in
     // one draw. Keep the existing single generator and writer so an actual

@@ -36,6 +36,11 @@ try{
   async function profile(name){
     const context=await browser.newContext({viewport:{width:720,height:360},hasTouch:true,serviceWorkers:'block'})
     const page=await context.newPage()
+    // These profiles represent players on different devices. Chromium on
+    // one CI computer otherwise blurs one when the other receives input;
+    // the real game correctly interprets that as a player's ghost pause.
+    const protocol=await context.newCDPSession(page)
+    await protocol.send('Emulation.setFocusEmulationEnabled',{enabled:true})
     page.setDefaultTimeout(45000)
     page.on('pageerror',error=>errors.push(error.message))
     const local=new URL(relay)
@@ -94,6 +99,7 @@ try{
     const [a,b]=await Promise.all([report(sender),report(receiver)])
     assert(Number.isFinite(a.metres)&&Number.isFinite(b.remote),'Expected both admitted positions')
     assert(a.activeTraffic===0&&b.activeTraffic===0,'The motion check requires an empty road')
+    assert([a,b].every(r=>r.phase==='drive'&&!r.ghostPause&&!r.lost),'Both players must be actively driving before measuring pose delivery')
     const target=Math.max(a.metres,b.remote)+12
     const witness=p=>p.evaluate(()=>{
       const r=highwayReport()

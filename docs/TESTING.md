@@ -206,3 +206,9 @@ These are computer-driven pace targets. The public label **ReflexCore** identifi
 ## Orbital Gauntlet
 
 After `npm run build`, run `node tests/orbit-city-live.mjs` with Chromium. The test discovers the hidden entry by driving through Helios Plaza, uses the actual City Passes row, checks a fall from three to two hearts (including the visible icons), clears a physical ramp and returns to the parked City drive. It checks old discovery/record storage, starts a new run at three hearts and writes a local screenshot, without production traffic. The deterministic full-course and three-fall tests are in `npm test`.
+
+## All Downhill routes in landscape
+
+Build the production bundle, then run `node tests/landscape-downhill-matrix.mjs` to cover all 11 routes from both the ordinary Downhill menu and City → Passes → Summit. This opens a fresh local profile at 544×252 CSS pixels, DPR 1, Eco, Chase, a fixed 60 FPS target and no adaptive changes. City discovery is seeded, but entry and steering use the real controls. Each case must advance at least 12 m without new collisions, recovery, loss of graphics or external writes. Use `--routes=0,3,10`, `--modes=standalone` or `--build=<short SHA>` for focused checks. The JSON lines report real framebuffer size and submitted geometry, not iPhone FPS or a claim that the full course was driven in Chromium.
+
+For finish qualification run `node tests/downhill-acceptance.mjs` on a fixed revision and compare a candidate with `--baseline=<saved JSON>`. It drives the full 22 routes in the fixed-step simulation. Neither test claims WebKit hardware equivalence.

@@ -1,0 +1,158 @@
+import assert from 'node:assert/strict'
+import {chromium,devices} from 'playwright'
+import {preview} from 'vite'
+import {fileURLToPath} from 'node:url'
+import {climbs,crest} from '../src/city/climbs.js'
+
+// Build first; no live relay or player data. JSON lines are structural
+// receipts for 12+ metres through the native menus, not phone FPS.
+const flag=name=>process.argv.find(v=>v.startsWith('--'+name+'='))?.slice(name.length+3)
+const root=fileURLToPath(new URL('../',import.meta.url)),expected=flag('build')
+const indices=(flag('routes')??climbs.map((_,i)=>i).join(',')).split(',').map(Number)
+const modes=(flag('modes')??'city,standalone').split(',')
+assert(new Set(indices).size===indices.length&&indices.every(i=>Number.isSafeInteger(i)&&climbs[i]),'unknown/duplicate route index (0–10)')
+assert(new Set(modes).size===modes.length&&modes.every(mode=>mode==='city'||mode==='standalone'),'unknown/duplicate mode')
+const {defaultBrowserType,screen,...phone}=devices['iPhone 11 Pro Max landscape']
+const width=544,height=252,dpr=1,quality='eco',target='60',minDistance=12
+const server=await preview({root,configFile:false,base:'/highway/',logLevel:'error',preview:{host:'127.0.0.1',port:0}})
+const [url]=server.resolvedUrls.local,origin=new URL(url).origin
+const errors=[],writes=[],sockets=[],faults=[],rows=[]
+let browser,ctx,p,touch,stage='load'
+const summary=r=>r?{phase:r.phase,resolution:r.resolution,quality:r.quality,target:r.targetFps,load:r.loadLevel,
+  view:r.view,city:r.city?.pass,course:r.course?.name,direction:r.course?.direction??r.descent?.direction,
+  climb:r.city?.climb,metres:r.metres,speed:r.speed,ticks:r.ticks,hits:r.hits,warps:r.warps,lost:r.lost,
+  draws:r.draws,triangles:r.triangles,geometries:r.geometries,shaders:r.shaders,
+  sections:r.passStream?.resident,built:r.passStream?.built,cityTiles:r.cityResident,frameSamples:r.timingSamples}:null
+const logstage=s=>{stage=s;console.error(s)}
+const load=async()=>{await p.goto(url,{waitUntil:'domcontentloaded'});await wait(()=>window.highwayReport?.().draws>0)}
+const el=id=>p.locator('#'+id)
+const tap=id=>el(id).tap()
+const wait=(f,a,timeout=32000)=>p.waitForFunction(f,a,{polling:70,timeout})
+const capture=()=>p.evaluate(()=>highwayReport())
+async function home(){
+  const state=await capture()
+  if(state.phase==='menu')return
+  if(state.phase==='drive')await p.keyboard.press('Escape')
+  if((await capture()).phase==='pause'){
+    await tap('home')
+  }
+  await wait(()=>highwayReport().phase==='menu',null,5000).catch(load)
+}
+async function city(){
+  const r=await capture()
+  if(r.phase==='drive'&&r.city)return
+  await home()
+  await tap('city')
+  await wait(()=>highwayReport().phase==='drive'&&!!highwayReport().city)
+}
+async function route(mode,index){
+ const name=climbs[index].name
+ logstage(mode+' #'+(index+1)+' '+name+' entry')
+ if(mode==='city'){
+  await city()
+  await tap('cityStop')
+  await tap('passView')
+  const id=climbs[index].id
+  const listing=p.locator('#passList button[data-pass="'+id+'"]')
+  await listing.tap()
+  await tap('passSummit')
+ } else{
+  await home()
+  await tap('downhill')
+  await p.locator('#summits nav button[data-side="1"]').tap()
+  await p.locator('#summits div button').filter({hasText:name}).tap()
+ }
+ await wait(({mode,name})=>{
+  const r=highwayReport()
+  return r.phase==='drive'&&r.draws>0&&(mode==='city'?r.city?.pass===name&&!r.city.map:r.course?.name===name&&r.course.direction===1)
+ },{mode,name})
+ const before=await capture()
+ const start=mode==='city'?crest-before.city.climb:before.metres
+ let prev=before
+ logstage(mode+' #'+(index+1)+' '+name+' motion')
+ const gas=await el('gas').boundingBox()
+ assert(gas,'Gas must be visible in the landscape ride')
+ const x=gas.x+gas.width/2,y=gas.y+gas.height/2
+ assert(await el('gas').evaluate((node,[x,y])=>node.contains(document.elementFromPoint(x,y)),[x,y]),'Gas target is covered')
+ await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]})
+ try{
+  await wait(({mode,start,crest,minDistance})=>{
+   const r=highwayReport()
+   return r.phase==='drive'&&r.speed>1&&(mode==='city'?crest-r.city?.climb:r.metres)>=start+Math.min(5,minDistance*.5)
+  },{mode,start,crest,minDistance})
+  prev=await capture()
+  await wait(({mode,start,crest,minDistance})=>{
+   const r=highwayReport()
+   return r.phase==='drive'&&r.speed>1&&(mode==='city'?crest-r.city?.climb:r.metres)>=start+minDistance
+  },{mode,start,crest,minDistance})
+ }finally{await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})}
+ const after=await capture()
+ const advance=(mode==='city'?crest-after.city.climb:after.metres)-start
+ assert.equal(after.phase,'drive')
+ assert.equal(after.view,'chase')
+ assert.equal(after.lost,false)
+ assert(after.ticks>before.ticks&&advance>=minDistance&&after.draws>0&&after.triangles>0)
+ assert.equal(after.hits,before.hits)
+ assert.equal(after.warps,before.warps)
+ assert.equal(after.quality,quality)
+ assert.equal(after.loadLevel,0)
+ assert.deepEqual(after.resolution,before.resolution)
+ const buffer=await p.evaluate(()=>{
+  const canvas=document.getElementById('canvas'),gl=canvas.getContext('webgl2')
+  return {css:[innerWidth,innerHeight],dpr:devicePixelRatio,physical:[gl.drawingBufferWidth,gl.drawingBufferHeight],
+    landscape:matchMedia('(orientation: landscape)').matches}
+ })
+ assert.deepEqual(buffer.physical,after.resolution)
+ assert(buffer.landscape)
+ const row={build:after.build,index,name,mode,start,advance,buffer,before:summary(before),motion1:summary(prev),motion2:summary(after)}
+ rows.push(row)
+ console.log(JSON.stringify(row))
+}
+try{
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:['--enable-webgl',
+  '--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage',
+  '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost']})
+ ctx=await browser.newContext({...phone,viewport:{width,height},deviceScaleFactor:dpr,serviceWorkers:'block'})
+ await ctx.route('**/*',r=>{
+  const req=r.request(),allowed=['GET','HEAD'].includes(req.method())
+  if(!allowed)writes.push(req.method())
+  return allowed&&new URL(req.url()).origin===origin?r.continue():r.abort('blockedbyclient')
+ })
+ await ctx.routeWebSocket('**/*',s=>{sockets.push(s.url());s.close()})
+ await ctx.addInitScript(({found,quality,target})=>{
+  Object.defineProperty(navigator,'onLine',{value:false})
+  Object.defineProperty(navigator,'getGamepads',{value:()=>[]})
+  Object.defineProperty(navigator,'standalone',{value:true})
+  const key='highway.afterglow.v1'
+  if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({quickMode:'solo',quality,weather:'clear',
+   muted:true,smooth:false,showLeader:false,variant:29,view:'chase',handling:'sport',control:'touch',
+   cityChallenges:false,passCamera:false,graphics:{adaptiveQuality:false,telemetry:false,target}}))
+  localStorage.setItem('highway.city.explore1',found)
+ },{found:climbs.map(g=>g.id).join('|'),quality,target})
+ p=await ctx.newPage()
+ touch=await ctx.newCDPSession(p)
+ p.setDefaultTimeout(18000)
+ p.on('pageerror',e=>errors.push(e.message))
+ p.on('console',m=>{if(/Shader Error|INVALID_(?:OPERATION|VALUE|ENUM)|GL_OUT_OF_MEMORY|Context Lost/i.test(m.text()))errors.push(m.text())})
+ await load()
+ const report=await capture()
+ if(expected)assert(report.build.startsWith(expected),'unexpected release revision')
+ assert.equal(report.loadLevel,0)
+ console.error('Loaded',report.build,report.resolution,'landscape',width,height,dpr,quality,target)
+ for(const mode of modes)for(const index of indices){
+   try{await route(mode,index)}
+   catch(error){
+     const x={stage,error:error.message,report:summary(await capture().catch(()=>null))}
+     console.error(x);faults.push(x)
+     await home().catch(load)
+   }
+ }
+ assert.deepEqual([errors,writes,sockets],[[],[],[]])
+ assert.deepEqual(faults,[])
+ assert.equal(rows.length,modes.length*indices.length)
+ console.error('PASS',rows.length,'local landscape routes, no writes/sockets/errors')
+}finally{
+ await ctx?.close()
+ await browser?.close()
+ await server.close()
+}

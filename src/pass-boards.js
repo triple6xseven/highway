@@ -98,7 +98,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   let lastScore=-1,lastPersonal=-1,lastWorld=-1,lastTime=-1,worldTime=-1
   let folded=false,showStage=false,stageState='',lastPractice=false,lastFinish=false
   let labelKind=-1,labelValue,labelDirection,progressValue
-  let ghostState=-1,ghostLabel=''
+  let ghostState=-1,ghostLabel='',controlsBoard,controlsReceipt
   const cache=new Map()
   const watch=get('watchRank'),challenge=get('raceRank'),status=echo.lastElementChild
   const leaders=new PassGhosts()
@@ -550,9 +550,11 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     }
     // A detached finish is read-only: don't offer restart/ghosts or
     // initiate a fetch simply because the car has re-entered town.
-    const boardGame=handoff?{city:true,weather:{mode:result.forecast},handling:result.handling}:g
-    if(!active||active.city!==!!g.city||active.index!==index||active.direction!==direction||active.forecast!==passForecast(boardGame)||active.division!==passDivision(boardGame)){
+    const forecast=handoff?result.forecast??'clear':passForecast(g)
+    const division=passDivision(handoff?result:g)
+    if(!active||active.city!==!!g.city||active.index!==index||active.direction!==direction||active.forecast!==forecast||active.division!==division){
       if(pending&&pending===active&&!panel.open){generation++;pending=null}
+      const boardGame=handoff?{city:true,weather:{mode:forecast},handling:result.handling}:g
       active=book(index,boardGame,direction)
       leaders.prune(active)
       chip.dataset.direction=direction===1?'down':'up'
@@ -562,11 +564,18 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
       lastDeci=-1
       if(!handoff){fetchBoard(active);autoPace()}
     }else if(wasHidden&&!handoff)autoPace()
-    setHidden(ranks,handoff)
-    setHidden(retry,handoff)
-    setHidden(echo,handoff||active.localOnly)
-    const receiptTitle=handoff?passes[index][0]:''
-    if(chip.title!==receiptTitle)chip.title=receiptTitle
+    const receipt=handoff?index:-1
+    // These controls belong to the dashboard's visible board or finish
+    // receipt, not the current frame. hide() masks them until we reopen.
+    if(wasHidden||controlsBoard!==active||controlsReceipt!==receipt){
+      controlsBoard=active
+      controlsReceipt=receipt
+      setHidden(ranks,handoff)
+      setHidden(retry,handoff)
+      setHidden(echo,handoff||active.localOnly)
+      const title=handoff?passes[index][0]:''
+      if(chip.title!==title)chip.title=title
+    }
     const selected=!!same(active)
     const hasTime=!!(leaders.time||leaders.timeRef),hasDrift=!!(leaders.drift||leaders.driftRef)
     const pendingHere=pending===active
