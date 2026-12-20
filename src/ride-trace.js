@@ -42,13 +42,14 @@ export class RideTrace{
   priorDraw=0
   priorHud=0
   currentSim=0
-  constructor(now,read,session,times,device){
+  constructor(now,read,session,times,device,probeGpu=false){
     this.begin=this.at=now
     this.timing=new RideStages(now)
     this.read=read
     this.session=session
     this.times=times
     this.device=device
+    this.probeGpu=probeGpu
     reset(this.signal)
     const {transport,audio,extra}=read(now,true)
     this.site=extra.area
@@ -178,7 +179,7 @@ export class RideTrace{
       now-this.begin,now-this.at,ordinal(phases,v[0]),ordinal(modes,mode(g,slide())),area,v[2],v[3],d[6],v[5],d[0],ordinal(views,d[1]),
       ordinal(controls,g.handling||'classic'),p.variant,ordinal(links,settings.quickMode),d[2],d[3],v[6],g.warps||0,
       this.frames,this.draws,t.count,t.ms,this.skips,t.peak,t.count?t.percentile(.5):null,t.count?t.percentile(.95):null,
-      t.long,this.maxCallback,this.maxLate,tenths(this.peakSim),tenths(this.peakDraw),tenths(this.peakHud),tenths(v[24]),this.checks,this.busy,
+      t.long,this.maxCallback,this.maxLate,tenths(this.peakSim),tenths(this.peakDraw),tenths(this.peakHud),this.probeGpu?tenths(v[24]):null,this.checks,this.busy,
       ordinal(profiles,d[4]),v[13],v[23],code(v[14]),code(v[22]),v[15],v[16],d[5],report.adaptation?.revision,
       ordinal(changes,report.adaptation?.reason),report.shaders,v[7],v[8],v[10],v[21],this.peakCalls,this.peakFaces,
       d[7],d[8],tenths(this.buildMs),tenths(this.peakBuild),this.chunks,this.faces,this.lights,this.ghostCars,this.mask,tenths(this.ghostMs),
@@ -226,7 +227,8 @@ const rideToolsKey='highway.afterglow.ride-tools.v1'
 export function extendedLog(read,measure,session,DrawTimes){
   const get=id=>document.getElementById(id)
   const panel=get('serverRide'),toggle=get('serverRecord'),send=get('serverSend')
-  const status=get('serverRideStatus'),size=get('serverRideSize'),discard=get('serverDiscard')
+  const status=get('serverRideStatus'),size=get('serverRideSize'),discard=get('serverDiscard'),gpu=get('serverGpuProbe')
+  gpu.checked=false
   let platform,hits=0,live=null,ready=null,request=null,detail=null,copyDetail=null,detailBox=null
   // Remember access to the panel, never the consent to record or send.
   try{panel.hidden=localStorage.getItem(rideToolsKey)!=='1'}catch{}
@@ -240,6 +242,7 @@ export function extendedLog(read,measure,session,DrawTimes){
     toggle.setAttribute('aria-pressed',String(!!live))
     toggle.textContent=live?'Stop recording':ready?'Recorded':'Record for server'
     toggle.disabled=!!ready||!!request
+    gpu.disabled=!!live||!!ready||!!request
     send.textContent=request?'Sending…':'Send ride log'
     send.disabled=!!request||(!live&&!ready)
     discard.hidden=!ready||!!request
@@ -291,8 +294,9 @@ export function extendedLog(read,measure,session,DrawTimes){
     if(!live)return
     const token=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
     const data=live.finish(full?live.at:performance.now(),token,__RIDE_BUILD__)
-    showDetail({...live.timing.report(__RIDE_BUILD__),platform})
+    showDetail({...live.timing.report(__RIDE_BUILD__),platform,gpuProbes:live.probeGpu})
     live=null
+    gpu.checked=false
     measure(null)
     ready=data
     size.textContent=Math.ceil(data.length/1024)+' KiB'
@@ -301,6 +305,7 @@ export function extendedLog(read,measure,session,DrawTimes){
   function reset(){
     request?.abort()
     request=live=ready=null
+    gpu.checked=false
     clearDetail()
     measure(null)
     size.textContent=''
@@ -313,10 +318,10 @@ export function extendedLog(read,measure,session,DrawTimes){
     platform=rideDevice(navigator)
     const device=[deviceCode(platform),
       +(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches),innerWidth,innerHeight,devicePixelRatio*100]
-    live=new RideTrace(performance.now(),read,session(),new DrawTimes(),device)
+    live=new RideTrace(performance.now(),read,session(),new DrawTimes(),device,gpu.checked)
     measure(live.signal,live.timing)
     size.textContent='0 s'
-    update('Recording locally. Stop to review the size or send when ready.')
+    update(live.probeGpu?'Recording locally · GPU probes on.':'Recording locally · GPU probes off.')
   }
   discard.onclick=reset
   send.onclick=async()=>{

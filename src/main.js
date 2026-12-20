@@ -2090,6 +2090,8 @@ const recordRide=installRideLog(el('rideLogToggle'),el('rideLogCopy'),el('rideLo
 },(signal,timing=null)=>{
   world?.measureRide(signal,timing)
   touchLayout.measureRide(timing)
+  // Drop stale readings on a deep capture start and release its pending query on stop.
+  if(!saved.graphics.telemetry&&(timing?recordRide.wantsGpu:!recordRide.wantsGpu))stats.gpu.reset()
 })
 
 function animate(now){
@@ -2198,7 +2200,7 @@ function animate(now){
     dirtyFrame=false
     const step=idleTime
     idleTime=0
-    const timed=(!driveStats.hidden||recordRide.active)&&playing()&&stats.gpu.begin(world.renderer)
+    const timed=(!driveStats.hidden||recordRide.wantsGpu)&&playing()&&stats.gpu.begin(world.renderer)
     timing?.mark(6)
     const submit=performance.now()
     const menu=showroom||phase==='events'||phase==='settings'||phase==='room'||phase==='academy'||phase==='touge'

@@ -139,7 +139,7 @@ export function installRideLog(button,copy,status,read,measure){
   const probe=new QueueProbe()
   const server=extendedLog(read,(signal,timing)=>{
     measure(signal,timing)
-    if(!active)probe.reset()
+    probe.reset()
   },drivingLog,DrawTimes)
   let maxHud=0,renderAt=0,maxGap=0,slow=null,slowScore=0
   let intervals=0,driveMs=0,longGaps=0,session,hitch,hitchScore=0,baseline
@@ -263,8 +263,8 @@ export function installRideLog(button,copy,status,read,measure){
       return
     }
     if((!active||copying)&&!trace||document.hidden)return
-    const entered=performance.now(),late=entered-now,queued=trace&&probe.fence&&!probe.off
-    const queue=probe.poll()
+    const entered=performance.now(),late=entered-now,queued=trace?.probeGpu&&probe.fence&&!probe.off
+    const queue=queued?probe.poll():undefined
     if(trace){
       if(queued){
         const spent=performance.now()-entered
@@ -291,8 +291,8 @@ export function installRideLog(button,copy,status,read,measure){
   frame.hud=(now,ms,world,submit,game)=>{
     const trace=server.current
     if(active&&!copying)maxHud=Math.max(maxHud,ms)
-    if(trace||active&&!copying){
-      const samples=trace&&now>=probe.next&&!probe.off&&!probe.fence
+    if(trace?.probeGpu){
+      const samples=now>=probe.next&&!probe.off&&!probe.fence
       const fenceStart=samples?performance.now():0
       probe.submit(now,world.renderer)
       if(samples){
@@ -310,6 +310,7 @@ export function installRideLog(button,copy,status,read,measure){
   }
   Object.defineProperties(frame,{
     active:{get:()=>active&&!copying||!!server.current},
+    wantsGpu:{get:()=>active&&!copying||!!server.current?.probeGpu},
     timing:{get:()=>server.current?.timing??null}
   })
   return frame

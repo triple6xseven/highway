@@ -54,6 +54,16 @@ try{
     if(req.url()===endpoint&&req.method()==='POST')autoUpload.push(req.url())
   })
   const seed=({stages=false,outsideUI=false}={})=>{
+    window.rideGpuCalls={fenceSync:0,clientWaitSync:0,timerExtension:0,beginQuery:0}
+    const proto=WebGL2RenderingContext.prototype
+    for(const name of ['fenceSync','clientWaitSync','getExtension','beginQuery']){
+      const original=proto[name]
+      proto[name]=function(...args){
+        if(name!=='getExtension')window.rideGpuCalls[name]++
+        else if(args[0]==='EXT_disjoint_timer_query_webgl2')window.rideGpuCalls.timerExtension++
+        return original.apply(this,args)
+      }
+    }
     let delay=null
     Object.defineProperty(navigator,'getGamepads',{value:()=>{
       if(delay){
@@ -168,8 +178,10 @@ try{
   // The actual release cache is ready before the test takes the next
   // document offline. Neither the mock inbox nor its data is cached.
   await page.waitForFunction(async()=>(await navigator.serviceWorker.getRegistration())?.active?.state==='activated')
+  assert.equal(await el('serverGpuProbe').isChecked(),false)
   await tap('serverRecord')
   assert.equal(await el('serverRecord').getAttribute('aria-pressed'),'true')
+  assert(await el('serverGpuProbe').isDisabled())
   await tap('close')
   await tap('downhill')
   await page.locator('#summits div button').filter({hasText:rideRoute}).tap()
@@ -205,6 +217,10 @@ try{
   await tap('serverRecord')
   await message('Ready to send · iOS')
   assert.equal(bodies.length,0,'Recording and stopping must not upload')
+  const readGpu=()=>page.evaluate(()=>window.rideGpuCalls)
+  assert.deepEqual(await readGpu(),{fenceSync:0,clientWaitSync:0,timerExtension:0,beginQuery:0},
+    'Default extended recording draws real frames without querying WebGL')
+
   async function timingCopy(){
     await tap('serverRideDetail')
     await message('Frame timing copied')
@@ -270,6 +286,9 @@ try{
   assert.equal(meta[3][summaryColumns.indexOf('installed')],1,'Identify the simulated Home Screen session')
   assert(meta[3][summaryColumns.indexOf('durationMs')]>1000)
   assert(rows.every(row=>row.length===columns.length))
+  assert(rows.every(row=>row[columns.indexOf('queueChecks')]===0&&
+    row[columns.indexOf('gpu10')]===null),'Do not transmit a GPU duration when probes were off')
+
   assert(spikes.every(row=>row.length===spikeColumns.length))
   assert(rows.some(row=>row[columns.indexOf('area')]===areas.indexOf(rideRoute)&&
     row[columns.indexOf('mode')]===modes.indexOf('downhill')&&row[columns.indexOf('rendered')]>0))
@@ -288,6 +307,28 @@ try{
   }
   assert(await el('serverSend').isDisabled())
 
+  if(!hitches&&!stages&&!outsideUI){
+    await el('serverGpuProbe').check()
+    await tap('serverRecord')
+    await message('GPU probes on')
+    await tap('resume')
+    await page.waitForFunction(()=>rideGpuCalls.fenceSync>0&&rideGpuCalls.timerExtension>0)
+    await tap('pause')
+    await tap('helpTab')
+    await tap('serverRecord')
+    assert.equal(await el('serverGpuProbe').isChecked(),false,'GPU opt-in must reset on Stop')
+    assert.equal(bodies.length,2,'A deep recording is still local until sent')
+    const frozen=await readGpu()
+    await tap('serverDiscard')
+    await tap('resume')
+    const samples=await page.evaluate(()=>highwayReport().timingSamples)
+    if(samples<170)await page.waitForFunction(before=>highwayReport().timingSamples>=before+5,samples)
+    else await page.waitForTimeout(300)
+    assert.deepEqual(await readGpu(),frozen,'After Stop no new GPU probes run')
+    await tap('pause')
+    await tap('helpTab')
+    console.log('GPU diagnostic calls: default zero; explicit fence and timer access; zero new calls after Stop')
+  }
   await tap('serverRecord')
   await tap('serverRecord')
   await tap('serverDiscard')

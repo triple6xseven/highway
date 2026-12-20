@@ -7,14 +7,14 @@ const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
 // Exercise the actual user-facing callback with controlled slow subsystems.
 // This also catches timing checks accidentally moved across real work.
 const animate=main.slice(main.indexOf('function animate(now){'),main.indexOf('\nfunction setTeam('))
-function fixture({recording=false,details=recording,capped=false,hidden=false,replay=false,orbit=false}={}){
+function fixture({recording=false,details=recording,gpu=false,capped=false,hidden=false,replay=false,orbit=false}={}){
   let wall=100,reads=0,from=0,kind
   const marks=new Map(),events=[]
   const work=(name,ms,output)=>()=>{events.push(name);wall+=ms;return output}
   const record=Object.assign((...args)=>{
     const stage=args.length===1?'entry':args[2]===undefined?'simLog':'drawLog'
     work(stage,{entry:10,simLog:1,drawLog:2}[stage])()
-  },{active:recording,idle:work('idle',0),skip:work('skippedLog',9),hud:work('finishLog',24)})
+  },{active:recording,wantsGpu:gpu,idle:work('idle',0),skip:work('skippedLog',9),hud:work('finishLog',24)})
   if(details)record.timing={
     begin(now){assert.equal(now,100);from=wall},
     mark(index){marks.set(index,wall-from);from=wall},
@@ -35,12 +35,21 @@ function fixture({recording=false,details=recording,capped=false,hidden=false,re
 }
 
 test('marks run around actual callback phases and include the FPS strip before done',()=>{
-  const run=fixture({recording:true})
+  const run=fixture({recording:true,gpu:true})
   assert.equal(run.kind,1)
   assert.deepEqual([...run.marks],[
     [0,10],[1,20],[2,7],[3,3],[4,200],[5,30],[6,40],[7,26],[8,6],[9,2],[10,24],[11,1]])
   assert.equal(run.reads,6,'only the pre-existing high-resolution clock reads in main')
-  assert.deepEqual(run.events,fixture({recording:true,details:false}).events)
+  assert.deepEqual(run.events,fixture({recording:true,details:false,gpu:true}).events)
+})
+
+test('default recording keeps CPU stages without enabling the GPU timer',()=>{
+  const run=fixture({recording:true})
+  assert.equal(run.kind,1)
+  assert.equal(run.marks.get(6),0)
+  assert.equal(run.marks.get(7),22)
+  assert.equal(run.marks.get(10),24)
+  assert.ok(run.events.includes('finishLog')&&!run.events.includes('gpuSetup')&&!run.events.includes('gpuEnd'))
 })
 
 test('ordinary play has no detailed clock, no timer probe and no new work',()=>{
