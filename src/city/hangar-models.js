@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {vehicleParts} from '../cars.js'
-import {bike,heli} from './test-rides.js'
+import {bike,heli,rideValid} from './test-rides.js'
 
 const {Panels,bodyMaterial,paint,trim,contact,black,carbon,steel,silver,tire,red,lamp}=vehicleParts
 // Flight canopies are already circular sweeps and have no car seat projection.
@@ -284,22 +284,39 @@ function assemble(kind,u){
 }
 export function hangarView(scene,u){
   const models=[[],[],[],[]],paintColor=new T.Color()
-  let count=0
+  let count=0,warmed=new WeakSet()
+  function modelFor(slot,type){
+    let model=models[slot][type]
+    if(!model){
+      model=assemble(type,u)
+      model.visible=false
+      models[slot][type]=model
+      scene.add(model)
+    }
+    return model
+  }
+  function warm(type,upload){
+    if(!rideValid(type))return
+    const model=models[0][type]
+    if(!model){modelFor(0,type);return}
+    // Separate CPU assembly from buffer work. Use the same immutable parts
+    // as the actual local craft, never advance its rotors or clear a bay.
+    for(const part of model.children[0].children){
+      const geometry=part.geometry
+      if(warmed.has(geometry))continue
+      if(upload(geometry))warmed.add(geometry)
+      return
+    }
+  }
   function begin(){
     count=0
     for(const bay of models)for(const model of bay)if(model)model.visible=false
   }
   function place(slot,p,color,x,z,dt,opacity=1){
-    const type=p.prototype
-    let model=models[slot][type]
-    if(!model){
-      model=assemble(type,u)
-      models[slot][type]=model
-      scene.add(model)
-    }
+    const model=modelFor(slot,p.prototype)
     model.userData.place(p,typeof color==='number'?paintColor.setHex(color):color,x,z,dt,opacity)
     if(model.visible)count++
     return model
   }
-  return {begin,place,visible:()=>count}
+  return {begin,place,warm,resetGPU(){warmed=new WeakSet()},visible:()=>count}
 }

@@ -142,5 +142,24 @@ export function makeLens(renderer){
       }
     }finally{renderer.setRenderTarget(previous)}
   }
-  return {draw,resize,warm,storm(value,squall){material.uniforms.sky={value};material.uniforms.squall={value:squall}},samples:()=>target.samples}
+  let uploadProbe
+  function uploadGeometry(geometry){
+    if(renderer.getRenderTarget()!==null||gl.isContextLost())return false
+    // Three 0.187 projects the mesh and uploads its vertex attributes
+    // before checking material.visible. No draw, shader compile, depth
+    // resolve or clear; the real indexed draw still owns index/VAO setup.
+    uploadProbe??=new T.Mesh(geometry,new T.MeshBasicMaterial({visible:false}))
+    uploadProbe.frustumCulled=false
+    uploadProbe.geometry=geometry
+    const clear=renderer.autoClear
+    renderer.autoClear=false
+    try{
+      renderer.render(uploadProbe,camera)
+      return true
+    }finally{
+      renderer.autoClear=clear
+      uploadProbe.geometry=null
+    }
+  }
+  return {draw,resize,warm,uploadGeometry,storm(value,squall){material.uniforms.sky={value};material.uniforms.squall={value:squall}},samples:()=>target.samples}
 }

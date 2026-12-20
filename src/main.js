@@ -449,13 +449,13 @@ const hangar=installHangar({game:()=>race,notify,launch(id,where,active,exit){
       exit()
       return
     }
-    if(where!=='city'&&!world.warmCity(8)){requestAnimationFrame(ready);return}
-    exit()
     if(where!=='city'){
-      beginCity()
-      if(race.player.ridge)goSpot('orbital')
+      const view=visibleView()
+      const craft=!inCabin(view)&&view!=='bonnet'?id:0
+      if(!world.warmCity(8,null,craft)){requestAnimationFrame(ready);return}
     }
-    selectRide(id)
+    exit()
+    enterHangarRide(id,where)
   }
   ready()
 }})
@@ -1058,7 +1058,7 @@ el('recoverCity').onclick=()=>{
   race.player.invulnerable=2
   notify('Back on the road',1000)
 }
-function afterCityTravel(retry=false){
+function afterCityTravel(retry=false,deferDrive=false){
   clock.reset()
   lastLanding=race.player.landings
   lastHits=race.hits
@@ -1070,7 +1070,7 @@ function afterCityTravel(retry=false){
     dirtyFrame=true
   }else{
     showAssist(false)
-    screenChange('drive')
+    if(!deferDrive)screenChange('drive')
   }
 }
 function enterPass(gate,direction,retry=false){
@@ -1116,10 +1116,18 @@ function restartPass(){
   lastHits=race.hits
   notify('Back at the start',1000)
 }
+function enterHangarRide(id,where){
+  if(where==='city'){selectRide(id);return}
+  // The stored parking pose is needed by Return to car, but is never
+  // shown on this path. Commit the drive HUD/input only on the final ride.
+  beginCity(null,null,null,undefined,true)
+  if(race.player.ridge)goSpot('orbital',null,true)
+  if(!selectRide(id))screenChange('drive')
+}
 function selectRide(id){
   if(!race.city||!race.testRide(id)){
     notify('Finish the event before changing rides')
-    return
+    return false
   }
   race.inspecting=false
   zone=race.district
@@ -1131,13 +1139,14 @@ function selectRide(id){
   screenChange('drive')
   radio.chord([45,52,59,64],.07,.08)
   notify(id?rideNames[id]+' · Map → Hangar to switch':'Back in your car',1600)
+  return true
 }
-function goSpot(id,destination=null){
+function goSpot(id,destination=null,deferDrive=false){
   if(!race.city)return
   if(race.arena?.active){notify("Retire from Last Light to travel");return}
   if(!race.travel(id,race.match?.seat??0,destination))race.travel(id,race.match?.seat??0)
   if(race.match){race.match.localSafeUntil=performance.now()+1500;race.match.lastSend=-Infinity}
-  afterCityTravel()
+  afterCityTravel(false,deferDrive)
   if(!race.events?.enabled)notify(zones[eventById[id].zone].name,1150)
 }
 function wireCity(match){
@@ -1152,7 +1161,7 @@ function wireCity(match){
     notify('Regrouped · '+(ridgeOf(race.player)?.name??zones[race.district].name),1600)
   }
 }
-function beginCity(match=null,open=null,start=null,nitroRule){
+function beginCity(match=null,open=null,start=null,nitroRule,deferDrive=false){
   if(match)wireCity(match)
   if(!world||lost)return
   restoreMotion()
@@ -1168,8 +1177,8 @@ function beginCity(match=null,open=null,start=null,nitroRule){
   countdown=0
   const linked=!practice&&(!open&&!match||open?.host&&open.instant)?linkedSpot():null
   const park=practice?null:saved.cityPark
-  if(!linked&&!match&&park&&Object.hasOwn(eventById,park.spot)&&[park.x,park.z,park.altitude,park.azimuth].every(Number.isFinite)&&Math.max(Math.abs(park.x),Math.abs(park.z))<=1080)goSpot(park.spot,park)
-  else goSpot(linked||'glass')
+  if(!linked&&!match&&park&&Object.hasOwn(eventById,park.spot)&&[park.x,park.z,park.altitude,park.azimuth].every(Number.isFinite)&&Math.max(Math.abs(park.x),Math.abs(park.z))<=1080)goSpot(park.spot,park,deferDrive)
+  else goSpot(linked||'glass',null,deferDrive)
   if(start)match.pair(race,start)
   if(practice)notify('Nitro test drive · Solo City · No records',2500)
   race.arena.onStart=()=>{
@@ -2261,7 +2270,7 @@ async function start(){
     notify('Restoring graphics…',30000)
   })
   el('canvas').addEventListener('webglcontextrestored',()=>{
-    world.restoreDriver()
+    world.restoreGPU()
     cameraControls()
     lost=false
     dirtyFrame=true

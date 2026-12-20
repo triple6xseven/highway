@@ -320,7 +320,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   // Upload large static maps one at a time between menu frames. A quick
   // start uses the normal renderer path for any outstanding textures.
   const cityTextures=['heightField','bendField','gardens','passes','adverts','stores','cityInk','tideMap']
-  function warmCity(ms=3,park=null){
+  function warmCity(ms=3,park=null,ride=0){
     const deadline=performance.now()+ms
     if(!prepareCity(deadline))return false
     // Resolve locations while loading. Never wait indefinitely for a driver
@@ -336,16 +336,21 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       program.getUniforms()
       cityPrograms.delete(program)
     }
-    if(!cityTextures.length){
-      if(cityPrograms.size)return false
+    if(!cityTextures.length&&!cityPrograms.size){
       if(!park?.ridge)return true
       if(performance.now()>=deadline)return false
       selectScenery(cityView3D)
       return cityView3D.resume(park)
     }
-    const map=u[cityTextures.pop()]?.value
-    if(map?.isTexture)renderer.initTexture(map)
-    return !cityTextures.length&&!cityPrograms.size&&!park?.ridge
+    if(cityTextures.length){
+      const map=u[cityTextures.pop()]?.value
+      if(map?.isTexture)renderer.initTexture(map)
+    }
+    const ready=!cityTextures.length&&!cityPrograms.size&&!park?.ridge
+    // Opportunistic selected fleet work during an already-required wait.
+    // City readiness never depends on it; a quick launch uses the usual path.
+    if(!ready&&ride&&performance.now()<deadline)cityView3D.warmHangar(ride)
+    return ready
   }
   // Only one set of mountain sections can be retained. A quick trip
   // through Home should not throw them away and bake them again on
@@ -775,7 +780,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       renderer.dispose()
       renderer.forceContextLoss()
     },
-    restoreDriver(){seatCamera.resetGPU()},
+    restoreGPU(){seatCamera.resetGPU();cityView3D?.restoreHangar()},
     driverReady(redline=seatCamera.redline){return seatCamera.ready===redline},
     warmCockpit(view,theme,redline){
       if(view==='driver')return seatCamera.warm(renderer,lens,redline)

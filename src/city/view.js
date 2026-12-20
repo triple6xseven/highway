@@ -411,6 +411,8 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     for(const rider of riders)if(rider.model?.visible)visible++
     return visible
   }
+  render.warmHangar=type=>hangar.warm(type,lens.uploadGeometry)
+  render.restoreHangar=hangar.resetGPU
   render.resume=park=>ridge.resume(park,visibility.valley)
   render.menu=ridge.menu
   render.finish=ridge.finish

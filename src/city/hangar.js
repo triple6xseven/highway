@@ -32,8 +32,8 @@ export function installHangar({launch,game,notify}){
   document.body.append(dialog)
   const status=dialog.querySelector('.fleetBottom span')
   const actions=[...dialog.querySelectorAll('[data-ride]')]
-  let source='',preparing=false
-  const exit=()=>{preparing=false;dialog.close()}
+  let source='',preparing=null
+  const exit=()=>{preparing=null;dialog.close()}
   dialog.querySelector('.round').onclick=exit
   dialog.oncancel=exit
   dialog.onclick=e=>{
@@ -61,9 +61,9 @@ export function installHangar({launch,game,notify}){
   for(const action of actions)action.onclick=()=>{
     if(preparing||!dialog.open)return
     const id=Number(action.dataset.ride)
-    preparing=true
+    const request=preparing={}
     status.textContent='Preparing the runway…'
-    launch(id,source,()=>preparing&&dialog.open,exit)
+    launch(id,source,()=>preparing===request&&dialog.open,exit)
   }
   get('cityHangar').onclick=()=>show('city')
   get('garageHangar').onclick=()=>show('garage')
