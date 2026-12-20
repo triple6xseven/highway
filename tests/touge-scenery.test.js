@@ -56,3 +56,20 @@ test('cancelling mid-section leaves the synchronous fallback byte-identical',()=
     assert.deepEqual(restarted.userData.window,direct.userData.window)
   }finally{active.release();fresh.release();selectPass(0)}
 })
+
+test('cold Cloud Orchard summit keeps its 87,000 terrain faces within a 2.1 MB buffer budget',()=>{
+  const u={clock:{value:0},valleyRange:{value:335}}
+  const stream=makeTouge(new Scene(),u,{section:()=>new Group()})
+  let bytes=0,faces=0
+  try{
+    selectPass(5)
+    for(let i=0;i<4;i++){
+      const {geometry}=stream.prepare(i*120+60,0).children[0]
+      faces+=geometry.index.count/3
+      bytes+=geometry.index.array.byteLength
+      for(const field of Object.values(geometry.attributes))bytes+=field.array.byteLength
+    }
+    assert.equal(faces,87000,'keep the authored detail; sharing a ring must not remove triangles')
+    assert(bytes<=2100000,`summit terrain unexpectedly requires ${bytes} bytes`)
+  }finally{stream.release();selectPass(0)}
+})

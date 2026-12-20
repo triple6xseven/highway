@@ -163,12 +163,18 @@ function* bake(index,solid,halo,scratch,connected,sliced){
     }
     anchor(s1)
   }
-  function cone(x,y,z,r,h,col,side=6) {
+  function cone(x,y,z,r,h,col,side=6,lower=null) {
     const a=v(x,y+h,z,col,1.52)
     const profile=coneProfile(side)
     for(let i=0,k=0;i<side;i++,k+=4){
       const b=v(x+r*profile[k],y+profile[k+2],z+r*profile[k+1],col,profile[k+3])
       faces.push(a,b,i+1===side?a+1:b+1)
+    }
+    if(lower!==null){
+      // A paired blossom cone has the same base positions and paint on
+      // both halves. Share that ring without changing face order or winding.
+      const cap=v(x,y+lower,z,col,1.52),ring=a+1
+      for(let i=0;i<side;i++)faces.push(cap,ring+i,i+1===side?ring:ring+i+1)
     }
   }
   function wire(s,x,y,t,u,w,col,size=.034){
@@ -335,14 +341,12 @@ function* bake(index,solid,halo,scratch,connected,sliced){
       const y=h+2*rng()
       const c=[0xff70ae,0xad427c,0x72346e,0xffa5ba][Math.floor(rng()*4)]
       const r=1.1+rng()*.85
-      cone(tx,y,z,r,1+rng(),c,7)
-      cone(tx,y,z,r,-1,c,7)
+      cone(tx,y,z,r,1+rng(),c,7,-1)
       for(let i=0;i<7;i++){
         const a=2*Math.PI*i/7,bx=tx+r*.85*Math.sin(a),bz=z+r*.83*Math.cos(a)
         const cy=y-.59+rng()*1.32
         const hue=i%3===1?0xff8cb8:c
-        cone(bx,cy,bz,r*.49,.48,hue,5)
-        cone(bx,cy,bz,r*.49,-.51,hue,5)
+        cone(bx,cy,bz,r*.49,.48,hue,5,-.51)
       }
     }
   }

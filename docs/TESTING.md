@@ -32,6 +32,8 @@ Use the Home Screen build on the phone and verify the build ID in the main menu.
 
 Report the first submitted frame separately from later cadence. Useful comparisons are render-size/profile windows, median and p95 drawn-frame interval, number of gaps above 50 ms, and intentional skips. Use the same route/direction/quality with comparable conditions. Browser callback and CPU submission times cannot establish actual display cadence or GPU time. A cold-load improvement only counts as a UI win if it does not introduce a comparable stall while choosing a route.
 
+For a Cloud Orchard first-frame comparison, start two separate sessions with the car parked on an ordinary City street, not already on a ridge. In one, choose Cloud Orchard in Map > Passes and wait two or three seconds before tapping Summit; in the other, tap immediately. Keep settings identical and label the two recordings. Do not mix different start methods or use consecutive retries in the same session: a repeat can reuse resident scenery. `node --test tests/cloud-summit-paths.test.js` checks which routes queue geometry before entry, without asserting that WebGL has finished the upload.
+
 ## Compare iPhone recordings without sharing raw positions
 
 Run this offline on already exported extended v8 logs. It accepts the three-line upload format or a saved authenticated D1 JSON result, not screenshots or the older clipboard telemetry. Keep raw files outside the checkout; the command neither queries nor uploads to the inbox.
