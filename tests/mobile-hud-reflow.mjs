@@ -42,12 +42,18 @@ try{
   await page.waitForFunction(()=>window.highwayReport?.().draws>0)
   await page.locator('#city').tap()
   await page.waitForFunction(()=>highwayReport().phase==='drive'&&!!highwayReport().city)
-  const measure=alternate=>page.evaluate(alternate=>{
+  // The actual district label widens City Map and moves nearby Gas Lock.
+  // Wait for that first HUD paint before comparing the return orientation.
+  await page.waitForFunction(()=>!!document.getElementById('cityStop').firstElementChild.textContent.trim())
+  await page.evaluate(()=>document.fonts.ready)
+  assert.equal(await page.locator('#pause').getAttribute('aria-label'),'Pause')
+  assert.match(await page.locator('#radioGesture').getAttribute('aria-label'),/^Radio stations/)
+  const measure=(rows=null)=>page.evaluate(rows=>{
     const {apply,saved}=hudFixture,before=saved.hudLayouts
     const hud=document.querySelector('#hud'),rect=Element.prototype.getBoundingClientRect
     const ids=['left','right','gas','brake','handbrake','nitro','autoDrive','pause','cityStop','radioGesture']
     const probe={}
-    if(alternate)saved.hudLayouts={'city/touch-tall':alternate}
+    if(rows)saved.hudLayouts=rows
     Element.prototype.getBoundingClientRect=function(){
       if(hud.contains(this))probe[this.id||this.className]=(probe[this.id||this.className]||0)+1
       return rect.call(this)
@@ -59,28 +65,44 @@ try{
         const hit=width>0&&height>0&&node.contains(document.elementFromPoint(x+width/2,y+height/2))
         return [id,{x,y,width,height,hit,placed:node.classList.contains('placed')}]
       }))
-      return {total:Object.values(probe).reduce((a,b)=>a+b,0),speed:probe.speed??0,boxes}
+      return {total:Object.values(probe).reduce((a,b)=>a+b,0),speed:probe.speed??0,pause:probe.pause??0,boxes}
     }finally{
       Element.prototype.getBoundingClientRect=rect
       saved.hudLayouts=before
       apply()
     }
-  },alternate)
-  const stock=await measure(null)
-  const radioOnly=await measure({radioGesture:[.89,.209]})
-  const inherited=await measure({pause:[.50,.50]})
+  },rows)
+  const stock=await measure()
+  const radioOnly=await measure({'city/touch-tall':{radioGesture:[.89,.209]}})
+  const inherited=await measure({'city/touch-tall':{pause:[.50,.50]}})
+  const customRows={
+    'city/touch-wide':{pause:[.54,.20],_sizes:{nitro:120}},
+    'city/touch-tall':{pause:[.50,.44],_sizes:{nitro:120}}
+  }
+  const customWide=await measure(customRows)
   await page.setViewportSize({width:414,height:896})
   await page.waitForFunction(()=>innerWidth===414&&innerHeight===896)
-  const portrait=await measure(null)
-  console.log(JSON.stringify({stock,radioOnly,inherited,portrait}))
+  const portrait=await measure()
+  const customTall=await measure(customRows)
+  await page.setViewportSize({width:896,height:414})
+  await page.waitForFunction(()=>innerWidth===896&&innerHeight===414)
+  const restored=await measure()
+  console.log(JSON.stringify({stock,radioOnly,inherited,customWide,portrait,customTall,restored}))
   assert.equal(stock.speed,1,'Stock landscape only needs the radio collision scan')
   assert.equal(radioOnly.speed,1,'A station-side hint must not gather unrelated fallback collisions')
   assert.equal(inherited.speed,2,'A real inherited control still needs both collision scans')
   assert(inherited.boxes.pause.placed&&inherited.boxes.pause.hit,'The alternate pause placement remains usable')
   assert.equal(portrait.speed,1,'Stock portrait avoids the same unnecessary scan')
-  for(const sample of [stock,radioOnly,inherited,portrait])
+  for(const [custom,plain] of [[customWide,stock],[customTall,portrait]]){
+    assert(custom.boxes.pause.placed&&custom.boxes.pause.hit,'Explicit pause placement stays tappable')
+    assert(custom.boxes.nitro.width>plain.boxes.nitro.width,'The scale-only Nitro edit survives orientation')
+  }
+  assert.deepEqual(restored.boxes,stock.boxes,'Rotating back restores the stock hitboxes')
+  for(const sample of [stock,radioOnly,inherited,customWide,portrait,customTall,restored])
     for(const id of ['left','right','gas','brake','pause','radioGesture'])
       assert(sample.boxes[id].hit,id+' is covered in fixture')
+  assert.equal(stock.pause,1,'Stock landscape only measures untouched Pause in the radio collision scan')
+  assert.equal(portrait.pause,1,'Stock portrait only measures untouched Pause in the radio collision scan')
   assert.deepEqual(errors,[])
 }finally{
   await browser?.close()

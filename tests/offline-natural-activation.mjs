@@ -126,7 +126,18 @@ try{
   let controlled
   for(let n=0;n<5&&!controlled?.fromServiceWorker();n++)controlled=await page.goto(url+'?warm='+n)
   assert(controlled?.fromServiceWorker())
-  await page.evaluate(()=>localStorage.setItem('test.save','still owned'))
+  const siblingCache='sibling-offline-test',siblingURL=new URL('/sibling/index.html',url).href
+  await page.evaluate(async({siblingCache,siblingURL})=>{
+    localStorage.setItem('test.save','still owned')
+    localStorage.setItem('test.sibling.save','other game')
+    await (await caches.open(siblingCache)).put(siblingURL,new Response('other game'))
+  },{siblingCache,siblingURL})
+  async function expectSibling(page){
+    assert.deepEqual(await page.evaluate(async({siblingCache,siblingURL})=>[
+      localStorage.getItem('test.sibling.save'),
+      await (await caches.match(siblingURL,{cacheName:siblingCache}))?.text()
+    ],{siblingCache,siblingURL}),['other game','other game'],'Highway retired a sibling app on the same origin')
+  }
 
   // A fresh cache name with a plausible build-id shape and a convincing HTML
   // is still not a verified whole release. Don't mistake it for last-good.
@@ -145,6 +156,7 @@ try{
   await open(page,'natural-offline','old')
   await assets(page,'old')
   await expectCaches(page,cache('old'),cache('next'))
+  await expectSibling(page)
 
   // The controller object and Worker globals disappear on an actual browser
   // restart. The exact old version must still own both shared and hashed URLs.
@@ -211,6 +223,7 @@ try{
   await open(page,'recovered-offline',latest)
   await assets(page,latest)
   await expectCaches(page,cache('old'),cache(latest),newer)
+  await expectSibling(page)
 
   // A second profile models eviction from both releases. The old HTML
   // alone is not proof of a playable fallback; show a reconnect response

@@ -78,8 +78,46 @@ jobs:
         with:
           path: dist
 
+  # Wide view is a release gate in both entry modes, not an optional
+  # smoke after publishing. Shards run beside the ordinary build gates.
+  landscape:
+    name: Landscape Downhill (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [city, standalone]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Drive all 11 routes in landscape
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          set -o pipefail
+          node tests/landscape-downhill-matrix.mjs --modes="$MODE" --expected-routes=11 --build="${GITHUB_SHA:0:10}" | tee "landscape-$MODE.jsonl"
+      - name: Drive wet City passes at full phone width
+        if: matrix.mode == 'city'
+        run: |
+          set -o pipefail
+          node tests/landscape-downhill-matrix.mjs --modes=city --routes=4,10 --width=896 --height=414 --dpr=2 --weather=rain --effects=full --metres=32 --build="${GITHUB_SHA:0:10}" | tee landscape-city-wet.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: landscape-${{ matrix.mode }}-${{ github.run_attempt }}
+          path: landscape-*.jsonl
+          if-no-files-found: ignore
+          retention-days: 7
+
   deploy:
-    needs: build
+    needs: [build, landscape]
     runs-on: ubuntu-latest
     permissions:
       pages: write

@@ -217,7 +217,19 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     const ownRow=Object.hasOwn(saved.hudLayouts??{},activeKey)||
       Object.hasOwn(saved.touchLayouts??{},profile+'-'+side)||edited?.has(activeKey)
     const defaults=wide&&profile==='touch'&&area.w>=730?landscape:{}
-    const boxes=new Map(controls.map(node=>[node,node.getBoundingClientRect()]))
+    const positions={...defaults,...custom}
+    // Avoid inheriting right-handed defaults over the mirrored CSS layout.
+    if(hud.classList.contains('leftHanded'))for(const id in defaults)if(!(id in custom))delete positions[id]
+    const inherit=!ownRow&&profile!=='desktop',fixedPad=hud.classList.contains('fixedPad')
+    const radio=get('radioGesture'),boxes=new Map()
+    for(const node of controls){
+      const id=node.id
+      // An untouched flow control needs no initial rectangle. Collision
+      // scans still read all reserved live controls when a dock needs them.
+      const placeable=(node!==pad||fixedPad)&&(positions[id]||inherit&&alternate[id])
+      if(placeable||node===radio||scales.has(node)||layoutSize(custom,id)!==layoutSizeDefault)
+        boxes.set(node,node.getBoundingClientRect())
+    }
     // Measure again only for the user's rescaled controls. Untouched HUD
     // nodes never pick up a CSS scale or an extra frame/layout measurement.
     for(const node of scales.keys())if(!boxes.has(node)){
@@ -233,11 +245,8 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
         boxes.set(node,node.getBoundingClientRect())
       }
     }
-    const positions={...defaults,...custom}
-    // Avoid inheriting right-handed defaults over the mirrored CSS layout.
-    if(hud.classList.contains('leftHanded'))for(const id in defaults)if(!(id in custom))delete positions[id]
     for(const [node,box] of boxes){
-      if(node===pad&&!hud.classList.contains('fixedPad')||node.id==='radioGesture')continue
+      if(node===pad&&!fixedPad||node===radio)continue
       const pos=positions[node.id]
       place(node,pos,{box,area,limit},pos!==defaults[node.id])
     }
@@ -258,11 +267,11 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     }
     // Till the other orientation has its own layout, inherit only positions
     // which do not collide with a button or a read-only HUD element there.
-    if(!ownRow&&profile!=='desktop'){
+    if(inherit){
       let occupied
       for(const [node,box] of boxes){
         const id=node.id,pos=alternate[id]
-        if(!pos||custom[id]||id==='radioGesture'||!visibleRect(box)||node===pad&&!hud.classList.contains('fixedPad'))continue
+        if(!pos||custom[id]||node===radio||!visibleRect(box)||node===pad&&!fixedPad)continue
         // Most layouts have no eligible fallback controls. Measure the live
         // HUD only before placing the first candidate from the other orientation.
         occupied??=new Map(reserved(null,!!draft).map(n=>[n,n.getBoundingClientRect()]))
@@ -276,7 +285,7 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
         }else occupied.set(node,b)
       }
     }
-    const radio=get('radioGesture'),box=boxes.get(radio)
+    const box=boxes.get(radio)
     if(box&&visibleRect(box)){
       if(custom.radioGesture)place(radio,custom.radioGesture,{box,area,limit})
       else if(profile!=='desktop'){

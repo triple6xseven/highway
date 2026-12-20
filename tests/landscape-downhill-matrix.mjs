@@ -5,22 +5,36 @@ import {fileURLToPath} from 'node:url'
 import {climbs,crest} from '../src/city/climbs.js'
 
 // Build first; no live relay or player data. JSON lines are structural
-// receipts for 12+ metres through the native menus, not phone FPS.
+// receipts through the native menus, not phone FPS. Full viewport wet City:
+// --modes=city --routes=4,10 --width=896 --height=414 --dpr=2 --weather=rain --effects=full --metres=32
 const flag=name=>process.argv.find(v=>v.startsWith('--'+name+'='))?.slice(name.length+3)
 const root=fileURLToPath(new URL('../',import.meta.url)),expected=flag('build')
 const indices=(flag('routes')??climbs.map((_,i)=>i).join(',')).split(',').map(Number)
 const modes=(flag('modes')??'city,standalone').split(',')
+const expectedRoutes=flag('expected-routes')
+if(expectedRoutes!==undefined){
+ assert.equal(climbs.length,Number(expectedRoutes),'unexpected landscape route catalog size')
+ assert.equal(indices.length,climbs.length,'release matrix must cover every route')
+}
+const usePlatformShm=process.env.CHROMIUM_USE_SHM==='1'
 assert(new Set(indices).size===indices.length&&indices.every(i=>Number.isSafeInteger(i)&&climbs[i]),'unknown/duplicate route index (0–10)')
 assert(new Set(modes).size===modes.length&&modes.every(mode=>mode==='city'||mode==='standalone'),'unknown/duplicate mode')
 const {defaultBrowserType,screen,...phone}=devices['iPhone 11 Pro Max landscape']
-const width=544,height=252,dpr=1,quality='eco',target='60',minDistance=12
+const width=Number(flag('width')??544),height=Number(flag('height')??252),dpr=Number(flag('dpr')??1)
+const quality=flag('quality')??'eco',target=flag('fps')??'60',minDistance=Number(flag('metres')??12)
+const weather=flag('weather')??'clear',effects=flag('effects')??'auto'
+assert(Number.isInteger(width)&&Number.isInteger(height)&&width>height&&height>=240&&width<=1920)
+assert(Number.isFinite(dpr)&&dpr>=1&&dpr<=3&&Number.isFinite(minDistance)&&minDistance>=12&&minDistance<=120)
+assert(['eco','high','ultra'].includes(quality)&&['30','60','120'].includes(target))
+assert(['clear','rain'].includes(weather)&&['auto','low','full'].includes(effects))
 const server=await preview({root,configFile:false,base:'/highway/',logLevel:'error',preview:{host:'127.0.0.1',port:0}})
 const [url]=server.resolvedUrls.local,origin=new URL(url).origin
-const errors=[],writes=[],sockets=[],faults=[],rows=[]
+const errors=[],writes=[],sockets=[],faults=[],rows=[],responses=[]
 let browser,ctx,p,touch,stage='load'
 const summary=r=>r?{phase:r.phase,resolution:r.resolution,quality:r.quality,target:r.targetFps,load:r.loadLevel,
-  view:r.view,city:r.city?.pass,course:r.course?.name,direction:r.course?.direction??r.descent?.direction,
-  climb:r.city?.climb,metres:r.metres,speed:r.speed,ticks:r.ticks,hits:r.hits,warps:r.warps,lost:r.lost,
+  view:r.view,forecast:r.weather?.mode,rain:r.weather?.rain??0,dusk:r.weather?.dusk??0,rainFx:r.weather?.fx,
+  city:r.city?.pass,course:r.course?.name,direction:r.course?.direction??r.descent?.direction,
+  climb:r.city?.climb,metres:r.metres,speed:r.speed,throttle:r.physics?.throttle,ticks:r.ticks,hits:r.hits,warps:r.warps,lost:r.lost,
   draws:r.draws,triangles:r.triangles,geometries:r.geometries,shaders:r.shaders,
   sections:r.passStream?.resident,built:r.passStream?.built,cityTiles:r.cityResident,frameSamples:r.timingSamples}:null
 const logstage=s=>{stage=s;console.error(s)}
@@ -43,7 +57,7 @@ async function city(){
   if(r.phase==='drive'&&r.city)return
   await home()
   await tap('city')
-  await wait(()=>highwayReport().phase==='drive'&&!!highwayReport().city)
+  await wait(()=>highwayReport().phase==='drive'&&!!highwayReport().city,undefined,75000)
 }
 async function route(mode,index){
  const name=climbs[index].name
@@ -65,10 +79,17 @@ async function route(mode,index){
  await wait(({mode,name})=>{
   const r=highwayReport()
   return r.phase==='drive'&&r.draws>0&&(mode==='city'?r.city?.pass===name&&!r.city.map:r.course?.name===name&&r.course.direction===1)
- },{mode,name})
+ },{mode,name},55000)
  const before=await capture()
  const start=mode==='city'?crest-before.city.climb:before.metres
- let prev=before
+ const targetStation=Math.max(start,mode==='city'?0:start)+minDistance
+ let prev=before,after
+ const motion=({mode,name,crest,station})=>{
+  const r=highwayReport(),city=mode==='city'
+  return r.phase==='drive'&&r.speed>1&&r.physics.throttle>.05&&
+   (city?r.city?.pass===name&&!r.city.map&&!r.city.reverse:r.course?.name===name&&r.course.direction===1)&&
+   (city?crest-r.city.climb:r.metres)>=station
+ }
  logstage(mode+' #'+(index+1)+' '+name+' motion')
  const gas=await el('gas').boundingBox()
  assert(gas,'Gas must be visible in the landscape ride')
@@ -76,26 +97,35 @@ async function route(mode,index){
  assert(await el('gas').evaluate((node,[x,y])=>node.contains(document.elementFromPoint(x,y)),[x,y]),'Gas target is covered')
  await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]})
  try{
-  await wait(({mode,start,crest,minDistance})=>{
-   const r=highwayReport()
-   return r.phase==='drive'&&r.speed>1&&(mode==='city'?crest-r.city?.climb:r.metres)>=start+Math.min(5,minDistance*.5)
-  },{mode,start,crest,minDistance})
+  await wait(motion,{mode,name,crest,station:start+Math.min(5,minDistance*.5)})
   prev=await capture()
-  await wait(({mode,start,crest,minDistance})=>{
-   const r=highwayReport()
-   return r.phase==='drive'&&r.speed>1&&(mode==='city'?crest-r.city?.climb:r.metres)>=start+minDistance
-  },{mode,start,crest,minDistance})
+  await wait(motion,{mode,name,crest,station:targetStation})
+  after=await capture()
  }finally{await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})}
- const after=await capture()
  const advance=(mode==='city'?crest-after.city.climb:after.metres)-start
  assert.equal(after.phase,'drive')
  assert.equal(after.view,'chase')
  assert.equal(after.lost,false)
- assert(after.ticks>before.ticks&&advance>=minDistance&&after.draws>0&&after.triangles>0)
+ assert(after.ticks>before.ticks&&after.timingSamples>0&&after.draws>0&&after.triangles>0)
+ for(const r of [prev,after]){
+  assert(r.physics.throttle>.05,'Touch throttle must reach physics while held')
+  if(mode==='city'){
+   assert.equal(r.city?.pass,name)
+   assert(!r.city.reverse)
+   assert.equal(r.weather?.mode,weather)
+   assert.equal(r.weather?.rain??0,weather==='rain'?1:0)
+   if(weather==='rain')assert(r.weather.fx&&r.weather.dusk>=.8,'Full rain preset must include its darker lighting and FX')
+  }else{
+   assert.equal(r.course?.name,name)
+   assert.equal(r.course.direction,1)
+  }
+ }
+ assert((mode==='city'?crest-after.city.climb:after.metres)>=targetStation)
  assert.equal(after.hits,before.hits)
  assert.equal(after.warps,before.warps)
  assert.equal(after.quality,quality)
  assert.equal(after.loadLevel,0)
+ assert.equal(after.targetFps,Number(target))
  assert.deepEqual(after.resolution,before.resolution)
  const buffer=await p.evaluate(()=>{
   const canvas=document.getElementById('canvas'),gl=canvas.getContext('webgl2')
@@ -103,14 +133,17 @@ async function route(mode,index){
     landscape:matchMedia('(orientation: landscape)').matches}
  })
  assert.deepEqual(buffer.physical,after.resolution)
+ assert.deepEqual(buffer.css,[width,height])
+ assert.equal(buffer.dpr,dpr)
  assert(buffer.landscape)
  const row={build:after.build,index,name,mode,start,advance,buffer,before:summary(before),motion1:summary(prev),motion2:summary(after)}
  rows.push(row)
  console.log(JSON.stringify(row))
 }
 try{
- browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:['--enable-webgl',
-  '--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage',
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,
+  ignoreDefaultArgs:usePlatformShm?['--disable-dev-shm-usage']:undefined,args:['--enable-webgl',
+  '--enable-unsafe-swiftshader','--use-angle=swiftshader',
   '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost']})
  ctx=await browser.newContext({...phone,viewport:{width,height},deviceScaleFactor:dpr,serviceWorkers:'block'})
  await ctx.route('**/*',r=>{
@@ -119,26 +152,28 @@ try{
   return allowed&&new URL(req.url()).origin===origin?r.continue():r.abort('blockedbyclient')
  })
  await ctx.routeWebSocket('**/*',s=>{sockets.push(s.url());s.close()})
- await ctx.addInitScript(({found,quality,target})=>{
+ await ctx.addInitScript(({found,quality,target,weather,effects})=>{
   Object.defineProperty(navigator,'onLine',{value:false})
   Object.defineProperty(navigator,'getGamepads',{value:()=>[]})
   Object.defineProperty(navigator,'standalone',{value:true})
   const key='highway.afterglow.v1'
-  if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({quickMode:'solo',quality,weather:'clear',
+  if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({quickMode:'solo',quality,weather,rainFX:true,
    muted:true,smooth:false,showLeader:false,variant:29,view:'chase',handling:'sport',control:'touch',
-   cityChallenges:false,passCamera:false,graphics:{adaptiveQuality:false,telemetry:false,target}}))
+   cityChallenges:false,passCamera:false,graphics:{adaptiveQuality:false,telemetry:false,target,effects}}))
   localStorage.setItem('highway.city.explore1',found)
- },{found:climbs.map(g=>g.id).join('|'),quality,target})
+ },{found:climbs.map(g=>g.id).join('|'),quality,target,weather,effects})
  p=await ctx.newPage()
  touch=await ctx.newCDPSession(p)
- p.setDefaultTimeout(18000)
+ p.setDefaultTimeout(30000)
  p.on('pageerror',e=>errors.push(e.message))
+ p.on('response',r=>{if(new URL(r.url()).origin===origin&&r.status()>=400)responses.push([r.status(),new URL(r.url()).pathname])})
+ p.on('crash',()=>errors.push('Chromium renderer crashed'))
  p.on('console',m=>{if(/Shader Error|INVALID_(?:OPERATION|VALUE|ENUM)|GL_OUT_OF_MEMORY|Context Lost/i.test(m.text()))errors.push(m.text())})
  await load()
  const report=await capture()
  if(expected)assert(report.build.startsWith(expected),'unexpected release revision')
  assert.equal(report.loadLevel,0)
- console.error('Loaded',report.build,report.resolution,'landscape',width,height,dpr,quality,target)
+ console.error('Loaded',report.build,report.resolution,'landscape',width,height,dpr,quality,target,weather,effects)
  for(const mode of modes)for(const index of indices){
    try{await route(mode,index)}
    catch(error){
@@ -147,7 +182,7 @@ try{
      await home().catch(load)
    }
  }
- assert.deepEqual([errors,writes,sockets],[[],[],[]])
+ assert.deepEqual([errors,writes,sockets,responses],[[],[],[],[]])
  assert.deepEqual(faults,[])
  assert.equal(rows.length,modes.length*indices.length)
  console.error('PASS',rows.length,'local landscape routes, no writes/sockets/errors')
