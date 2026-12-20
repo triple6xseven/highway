@@ -8,7 +8,7 @@ import {paintMouth,deckSteps} from './ridge-art.js'
 import {size,smooth} from './atlas.js'
 import {makeReturnLens} from './return-lens.js'
 import {TileWriter} from './blocks-view.js'
-import {packedWindowSteps,drawWindow} from '../draw-window.js'
+import {packedWindowSteps,drawPassWindow} from '../draw-window.js'
 
 function tint(c,rgb){
   c.set((rgb>>16)/255,(rgb>>8&255)/255,(rgb&255)/255)
@@ -95,7 +95,7 @@ export function makeRidge(scene,u,facade,inner){
   }
   function showDeck(mesh,offset,frustum,eye,range){
     const {window,sphere}=mesh.userData
-    mesh.visible=drawWindow(mesh.geometry,window,offset,frustum,eye,range)
+    mesh.visible=drawPassWindow(mesh.geometry,window,offset,frustum,eye,range)
     if(!mesh.visible)return
     const margin=range*.88*.76-sphere.radius-.05
     mesh.material=margin>0&&eye.distanceToSquared(sphere.center)<margin*margin?inner:facade

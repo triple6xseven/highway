@@ -463,7 +463,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   }
   const bookTitle=panel.querySelector('.bookTitle')
   const self=get('mapMe'),flag=get('mapTarget')
-  const radar=get('cityRadar'),radarMarks=[...radar.children].map(node=>({node,behind:false}))
+  const radar=get('cityRadar'),radarMarks=[...radar.children].map(node=>({node,behind:false,shown:!node.hidden}))
   const symbols={radar:'◉',jump:'↗',drift:'◇',pulse:'ϟ',slalom:'⋈',flow:'≈'}
   function spotBoard(a){
     if(!a?.card&&a?.id!=='rush')return
@@ -521,7 +521,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
         node.classList.toggle('behind',behind)
       }
     }
-    const hidden=node.hidden
+    const hidden=!mark.shown
     // Heading and visibility may change without changing the displayed range.
     if((labels||hidden)&&(mark.labelX!==dx||mark.labelZ!==dz)){
       mark.labelX=dx
@@ -532,7 +532,10 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
         node.textContent=label
       }
     }
-    if(hidden)node.hidden=false
+    if(hidden){mark.shown=true;node.hidden=false}
+  }
+  function hideMark(mark){
+    if(mark.shown){mark.shown=false;mark.node.hidden=true}
   }
   const items=peers.map((_,i)=>{
     const row=document.createElement('div')
@@ -818,24 +821,28 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
       radio.chord([86,81,76,67,55],.066,.062)
     }
     if(guide&&guide===ridgeOf(p)?.id)guide=''
-    const focus=guide===orbitGate.id?orbitGate:eventById[guide]??active.focus()
+    // A ridge or test vehicle never uses the street challenge arrow.
+    const focus=p.ridge||p.prototype?null:guide===orbitGate.id?orbitGate:eventById[guide]??active.focus()
     const lightOn=light.update(g,refresh)
     if(lightOn||saved.hideCityRadar||g.lookBack){
       if(!radar.hidden)radar.hidden=true
     }else{
       const goal=g.match?.battle?.goal||!p.ridge&&!p.prototype&&(g.daily?.status==='running'?g.daily.target:focus||
         active.enabled&&(refresh||!nearbyGoal?nearestChallenge(p):nearbyGoal))
+      let visible=!!goal
       for(let i=0;i<3;i++){
         const d=group?.[i],mark=radarMarks[i]
         if(d?.previous&&now-d.lastReceived<=1700&&Number.isFinite(d.gap)&&(sameRoad(p,d.remote)||!p.ridge)){
-          const target=p.ridge?d.remote:mapPoint(d.remote)
+          const target=p.ridge||!d.remote.ridge?d.remote:mapPoint(d.remote)
           plot(mark,p,target.x,target.z,refresh)
-        }
-        else if(!mark.node.hidden)mark.node.hidden=true
+          visible=true
+        }else hideMark(mark)
       }
       if(goal)plot(radarMarks[3],p,goal.targetX??goal.x,goal.targetZ??goal.z,refresh)
-      else if(!radarMarks[3].node.hidden)radarMarks[3].node.hidden=true
-      const hideRadar=radarMarks.every(mark=>mark.node.hidden)
+      else hideMark(radarMarks[3])
+      // Only the child markers are ours; the layout editor can still
+      // temporarily change the outer card's actual hidden state.
+      const hideRadar=!visible
       if(radar.hidden!==hideRadar)radar.hidden=hideRadar
     }
     if(!refresh)return

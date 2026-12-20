@@ -61,7 +61,7 @@ test('phone summary separates boundary windows, submitted cadence, callback work
   const steady=record.groups.find(g=>g.kind==='drive')
   assert.deepEqual(steady.atEnd,{phase:'drive',mode:'cityPass',route:'Last Aurora',direction:'downhill',
     view:'chase',profile:'ultra',level:4,reserve:2,targetFps:30,ceilingFps:0,width:960,height:444,
-    msaa:0,postFxAA:1,weather:'clear'})
+    msaa:0,postFxAA:1,layoutViewport:null,weather:'clear'})
   assert.equal(steady.windows,2)
   assert.equal(steady.drawFps,27.1)
   assert.equal(steady.callbackHz,44)
@@ -228,4 +228,43 @@ test('incomplete per-peer-bucket transport totals stay unknown in either input o
     assert.deepEqual([one.transportSent,one.movementQueueSkips,one.windowMs],expected)
     assert.deepEqual([two.transportSent,two.movementQueueSkips,two.windowMs],[0,0,40])
   }
+})
+
+test('layout orientation separates steady portrait and landscape with the same framebuffer',()=>{
+  const header=pack(summaryColumns,{platform:1,installed:1,viewportW:414,viewportH:896,dpr100:300,durationMs:6000})
+  const portrait={screenW:414,screenH:896,drawIntervals:48,driveMs:800,p95:19,maxGapMs:22}
+  const landscape={screenW:896,screenH:414,drawIntervals:24,driveMs:800,p95:42,maxGapMs:90}
+  const resize={...landscape,screenH:390,drawIntervals:16,driveMs:800}
+  const rows=[portrait,portrait,landscape,landscape,resize,resize].map(row)
+  const gaps=[spike({ms:2200,gap10:900,window:2,draws:30,triangles:19005}),spike({ms:3600,gap10:550,window:3})]
+  const [report]=summarizeRides([json([version,receipt,build,header]),json(rows),json(gaps)].join('\n'))
+
+  assert.deepEqual(report.layoutViewportAtStart,{width:414,height:896,orientation:'portrait'})
+  assert.equal(report.dprAtStart,3)
+  assert.deepEqual(report.boundaries,[1,3,5])
+  const steady=report.groups.filter(g=>g.kind==='drive')
+  assert.deepEqual(steady.map(g=>[
+    g.atEnd.layoutViewport.orientation,g.atEnd.layoutViewport.height,g.drawFps,g.worstWindowP95Ms,g.atEnd.width,g.atEnd.height
+  ]),[['portrait',896,60,19,960,444],['landscape',414,30,42,960,444],['landscape',390,20,42,960,444]])
+  const [transition,steadyGap]=report.largest
+  assert.equal(transition.atMsFromStart,2200)
+  assert.deepEqual([transition.drawCalls,transition.triangles],[30,19005])
+  assert.equal(transition.windowContext.atEnd.layoutViewport.orientation,'landscape')
+  assert.equal(transition.windowContext.layoutViewportAtPriorSample.orientation,'portrait')
+  assert.equal(transition.windowContext.layoutChangedSincePriorSample,true)
+  assert.equal(steadyGap.windowContext.layoutChangedSincePriorSample,false)
+  assert.match(report.layoutViewportAccounting,/spike's orientation was not recorded/)
+})
+
+test('orientation and spike timestamps remain unknown when the legacy fields are missing or invalid',()=>{
+  const header=pack(summaryColumns,{viewportW:0,viewportH:896,dpr100:-1})
+  const rows=[row({screenW:null,screenH:414}),row({screenW:-896,screenH:414})]
+  const [report]=summarizeRides([json([version,receipt,build,header]),json(rows),json([spike({ms:-1})])].join('\n'))
+  assert.equal(report.layoutViewportAtStart,null)
+  assert.equal(report.dprAtStart,null)
+  assert.deepEqual(report.boundaries,[1])
+  assert.equal(report.groups[0].atEnd.layoutViewport,null,'Framebuffer dimensions do not identify orientation')
+  assert.equal(report.largest[0].atMsFromStart,null)
+  assert.equal(report.largest[0].windowContext.layoutViewportAtPriorSample,null)
+  assert.equal(report.largest[0].windowContext.layoutChangedSincePriorSample,null)
 })

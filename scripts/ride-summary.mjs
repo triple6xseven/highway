@@ -48,12 +48,19 @@ function checked(entry){
   return {build:entry.build,summary,windows,spikes}
 }
 
+const positive=n=>Number.isSafeInteger(n)&&n>0
+const nonnegative=n=>Number.isSafeInteger(n)&&n>=0?n:null
+const viewport=(width,height)=>positive(width)&&positive(height)?
+  {width,height,orientation:width===height?'square':width>height?'landscape':'portrait'}:null
 const context=w=>({
   phase:phases[w('phase')]??null, mode:modes[w('mode')]??null, route:areas[w('area')]??null,
   direction:w('direction')===1?'downhill':w('direction')===-1?'uphill':null,
   view:views[w('view')]??null, profile:profiles[w('profile')]??null,
   level:w('level'), reserve:w('reserve'), targetFps:w('target'), ceilingFps:w('ceiling'),
   width:w('width'), height:w('height'), msaa:w('aaSamples'), postFxAA:w('postFxAA'),
+  // Despite their legacy names, these two fields store innerWidth/innerHeight.
+  // The actual drawing buffer can stay fixed independently of the layout.
+  layoutViewport:viewport(w('screenW'),w('screenH')),
   weather:[['rain',w('rain')],['fog',w('fog')],['snow',w('snow')],['storm',w('storm')]]
     .filter(([,n])=>n>0).map(([name])=>name).join('+')||(w('rain')===null?null:'clear')
 })
@@ -107,6 +114,8 @@ function takeTransport(buckets,w){
 
 function triage({build,summary,windows,spikes},fixedOutside,freshPeerBuilds,top){
   let prior
+  const s=name=>summary[summaryKey[name]]
+  const layoutViewportAtStart=viewport(s('viewportW'),s('viewportH'))
   const trustedOutside=fixedOutside.has(build),fresh=freshPeerBuilds.has(build)
   const groups=new Map(), boundaries=[]
   const states=windows.map((values,index)=>{
@@ -115,7 +124,10 @@ function triage({build,summary,windows,spikes},fixedOutside,freshPeerBuilds,top)
     const id=JSON.stringify([info,network])
     const adaptSeq=w('adaptSeq')
     const boundary=!prior||prior.id!==id||prior.adaptSeq!==adaptSeq||w('modeTransitions')>0||w('hiddenMs')>0
-    prior={id,adaptSeq}
+    const layoutViewportAtPriorSample=prior?prior.layoutViewport:layoutViewportAtStart
+    const layoutChangedSincePriorSample=layoutViewportAtPriorSample&&info.layoutViewport?
+      layoutViewportAtPriorSample.width!==info.layoutViewport.width||layoutViewportAtPriorSample.height!==info.layoutViewport.height:null
+    prior={id,adaptSeq,layoutViewport:info.layoutViewport}
     if(boundary)boundaries.push(index+1)
     const kind=boundary?'boundary':info.phase==='drive'?'drive':'non-drive'
     const key=kind+'|'+coverage+'|'+id
@@ -135,7 +147,7 @@ function triage({build,summary,windows,spikes},fixedOutside,freshPeerBuilds,top)
         group[label]=Math.max(group[label]??0,field.endsWith('10')?tenths(n):n)
       }else group[label]??=null
     }
-    return {kind,atEnd:info,network,coverage}
+    return {kind,atEnd:info,network,coverage,layoutViewportAtPriorSample,layoutChangedSincePriorSample}
   })
   const largest=spikes.map(values=>{
     const p=name=>values[spikeKey[name]], i=p('window')
@@ -145,8 +157,10 @@ function triage({build,summary,windows,spikes},fixedOutside,freshPeerBuilds,top)
 
     return {
       window:Number.isSafeInteger(i)&&i>=0&&i<states.length?i+1:null,
+      atMsFromStart:nonnegative(p('ms')),
       windowContext:states[i]??null, mode:modes[p('mode')]??null, route:areas[p('area')]??null,
       level:p('level'), targetFps:p('target'), gapMs:tenths(p('gap10')), intentionalSkips:p('skips'),
+      drawCalls:nonnegative(p('draws')), triangles:nonnegative(p('triangles')),
       outsideGameReportedMs:tenths(p('outsideFrame10')),
       outsidePerCallbackMs:trustedOutside?tenths(p('outsideFrame10')):null, callbackLateMs:tenths(p('late10')),
       submitMs:[tenths(before[2]),tenths(after[2])],
@@ -156,9 +170,10 @@ function triage({build,summary,windows,spikes},fixedOutside,freshPeerBuilds,top)
       unassignedCallbackMs:[unassigned(...before),unassigned(...after)]
     }
   }).sort((a,b)=>(b.gapMs??-1)-(a.gapMs??-1)).slice(0,top)
-  const s=name=>summary[summaryKey[name]]
   return {
     build, platform:devices[s('platform')]??null, installed:s('installed')===null?null:s('installed')===1, durationMs:s('durationMs'),
+    layoutViewportAtStart,dprAtStart:positive(s('dpr100'))?s('dpr100')/100:null,
+    layoutViewportAccounting:"CSS layout viewport at start and window ends; each spike's orientation was not recorded",
     outsideAccounting:trustedOutside?'per-callback':'unverified; capped outside values may include skipped callback work',
     latencyAccounting:fresh?'fresh peer RTT only':'unverified; v8 ping may be a room-server heartbeat, a stale RTT or absent',
     boundaries,

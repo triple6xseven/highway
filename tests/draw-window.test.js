@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {BufferGeometry,Float32BufferAttribute,Frustum,Matrix4,PerspectiveCamera,Vector3} from 'three'
-import {drawWindow,packedWindow} from '../src/draw-window.js'
+import {drawWindow,drawPassWindow,packedWindow} from '../src/draw-window.js'
 
 function terrain(){
   const points=[],indices=[]
@@ -36,6 +36,8 @@ test('coarse draw-window rejection preserves every original visible ordered rang
         const a=drawWindow(geo,original,offset,frustum,camera.position,range),expanded={...geo.drawRange}
         const b=drawWindow(geo,window,offset,frustum,camera.position,range)
         assert.equal(a,b)
+        assert.deepEqual(expanded,geo.drawRange)
+        assert.equal(drawPassWindow(geo,window,offset,frustum,camera.position,range),a)
         assert.deepEqual(expanded,geo.drawRange)
         if(a)visible++;else hidden++
       }

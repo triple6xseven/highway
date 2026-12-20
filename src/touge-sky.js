@@ -65,11 +65,33 @@ const lateSkyFragment=`
   }
 `
 
+const skyColumns=32,skyRows=18,skyColumnSize=(skyRows*2-2)*3
+const skyFull=skyColumns*skyColumnSize
+function skySphere(){
+  const g=new T.SphereGeometry(478,skyColumns,skyRows)
+  const source=g.index.array,index=new Uint16Array(skyFull*2)
+  const cursors=Array.from({length:skyColumns},(_,i)=>i*skyColumnSize)
+  const width=skyColumns+1
+  // Keep the original triangles, orientation and interpolation. Reorder
+  // their immutable indices by meridian and duplicate the longitude seam,
+  // just like the silhouette rings. A view arc still submits one draw.
+  for(let i=0;i<source.length;i+=3){
+    const a=source[i],b=source[i+1],c=source[i+2]
+    const col=Math.min(a%width,b%width,c%width),out=cursors[col]
+    index[out]=a;index[out+1]=b;index[out+2]=c
+    cursors[col]+=3
+  }
+  index.copyWithin(skyFull,0,skyFull)
+  g.setIndex(new T.BufferAttribute(index,1))
+  g.setDrawRange(0,skyFull)
+  return g
+}
+
 // A world-locked moon and stars. The pass rotates below them as the road
 // changes heading. The layers of mountain silhouettes are separate 3D meshes.
 export function passSky(parent,u) {
   const horizon=new T.Color(),night=new T.Color()
-  const sky=new T.Mesh(new T.SphereGeometry(478,32,18),new T.ShaderMaterial({
+  const sky=new T.Mesh(skySphere(),new T.ShaderMaterial({
     uniforms:{rough:u.rough,clock:u.clock,route:{value:0},low:{value:horizon},high:{value:night}},side:T.BackSide,depthWrite:false,
     vertexShader:`
       varying vec3 ray;
@@ -320,6 +342,18 @@ export function passSky(parent,u) {
     arc=arc>1.49?Math.PI:arc+.075
     sky.position.copy(camera.position)
     sky.rotation.y=heading
+    // All ray corners inside this less-than-half-circle wedge implies
+    // all interior rays are there too (positive combinations of corners).
+    // SphereGeometry's longitude runs opposite to the authored skyline.
+    // Include a neighbor at each end for the seam and numerical margin;
+    // steep views where the corners span a pole keep the whole sphere.
+    if(arc===Math.PI)sky.geometry.setDrawRange(0,skyFull)
+    else{
+      const phi=-head-heading-Math.PI/2,units=skyColumns/(Math.PI*2)
+      const first=Math.floor((phi-arc)*units)-1,last=Math.floor((phi+arc)*units)+1
+      const start=(first%skyColumns+skyColumns)%skyColumns
+      sky.geometry.setDrawRange(start*skyColumnSize,Math.min(skyColumns,last-first+1)*skyColumnSize)
+    }
     const rotation=heading+route*.83
     const start=Math.floor((head+rotation-arc)*N/(Math.PI*2))
     const span=Math.min(N,Math.ceil(arc*N/Math.PI)+1)

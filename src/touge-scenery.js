@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { passIndex,tougeHalfWidth,mountainSampler,tougeCourse,tougeLength } from './touge-track.js'
-import { packedWindowSteps,drawWindow } from './draw-window.js'
+import { packedWindowSteps,drawWindow,drawPassWindow } from './draw-window.js'
 import { radialFade } from './visibility.js'
 import { passSky } from './touge-sky.js'
 import { roofClearance } from './roof-clearance.js'
@@ -806,6 +806,9 @@ function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
 }
 
 export function makeTouge(scene,u,extension=null,initial=passIndex){
+  // Connected ridges include extra deck windows. Keep the existing
+  // standalone path where the complete frame showed no repeatable win.
+  const cull=extension?drawPassWindow:drawWindow
   const valley=new PassGroup(),skyRoot=new T.Group()
   scene.add(valley,skyRoot)
   const sky=passSky(skyRoot,u)
@@ -1007,7 +1010,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
         // All fragments inside the fade radius are fully opaque.
         const margin=.72*range-sphere.radius-.1
         body.material=margin>0&&delta.distanceToSquared(sphere.center)<margin*margin?near:solid
-        body.visible=drawWindow(body.geometry,chunk.userData.window,chunk.position,frustum,eye,range)
+        body.visible=cull(body.geometry,chunk.userData.window,chunk.position,frustum,eye,range)
         if(extension)extension.showDeck(chunk.children[2],chunk.position,frustum,eye,range)
         if(u.rideStats){
           const trace=u.rideStats,deck=chunk.children[2]

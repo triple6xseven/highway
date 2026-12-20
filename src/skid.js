@@ -119,6 +119,7 @@ const markFragment=`
 `
 
 const samples=52,spacing=.34,maxSparks=38
+const sparkLifeBase=.095,sparkLifeSpread=.19,maxSparkLife=sparkLifeBase+sparkLifeSpread
 const fade=T.MathUtils.smoothstep,lerp=T.MathUtils.lerp
 
 function tracks(){
@@ -158,7 +159,7 @@ export function makeSkid(scene,at,space=null){
   const history=Array.from({length:samples},()=>({s:0,x:0,z:0,altitude:0,bank:0,grade:0,yaw:0,slip:0,amount:0,stamp:0}))
   const pool=Array.from({length:maxSparks},()=>({s:0,x:0,z:0,y:0,yaw:0,side:1,start:-5,life:0,rise:0,length:0,drift:0}))
   const base=new T.Vector3(),forward=new T.Vector3(),right=new T.Vector3(),wheel=new T.Vector3()
-  let elapsed=0,lastSkid=-5,first=0,used=0,previous=null,cursor=0,impact=0,lastSpark=-1
+  let elapsed=0,lastSkid=-5,first=0,used=0,previous=null,cursor=0,impact=0,lastSpark=-1,lastBurst=-5
   let oldZ=0,oldY=0,oldBank=0,oldGrade=0
   let oldS=0,oldX=0,oldYaw=0,oldSlip=0,oldAmount=0,seed=917
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
@@ -172,6 +173,7 @@ export function makeSkid(scene,at,space=null){
       .addScaledVector(forward,-side*.865*s-1.38*c)
   }
   function burst(p,count){
+    lastBurst=elapsed
     const side=space?p.hitSide||1:p.x<0?-1:1
     for(let i=0;i<count;i++){
       const spark=pool[cursor++%maxSparks]
@@ -186,7 +188,7 @@ export function makeSkid(scene,at,space=null){
       }
       spark.side=side
       spark.start=elapsed
-      spark.life=.095+.19*random()
+      spark.life=sparkLifeBase+sparkLifeSpread*random()
       spark.rise=1.6+random()*5.6
       spark.length=.085+.33*random()
       spark.drift=.2+random()*5.6
@@ -207,6 +209,7 @@ export function makeSkid(scene,at,space=null){
       elapsed=used=first=cursor=impact=0
       lastSkid=-5
       lastSpark=-1
+      lastBurst=-5
       for(const spark of pool)spark.start=-5
       oldS=s
       if(space){oldZ=p.z;oldY=p.altitude;oldGrade=p.grade??p.airPitch;oldBank=p.bank||0}
@@ -267,18 +270,19 @@ export function makeSkid(scene,at,space=null){
         right.set(1,0,0)
       }else axes(d,h.x)
       const c=Math.cos(h.yaw),sn=Math.sin(h.yaw)
+      const edgeX=.17*(c*right.x-sn*forward.x),edgeZ=.17*(c*right.z-sn*forward.z)
+      const bank=space?Math.tan(h.bank||0):0,grade=space?Math.tan(h.grade??h.airPitch):0
       const puff=opacity>.025 && i>0 && -d<reach && age<duration && (!eco||index%4===0)
       const alpha=puff ? opacity*(1-fade(age,eco?.12:.1,duration))*(1-fade(-d,reach*.5,reach)) : 0
       for(let j=0;j<2;j++){
         const side=j*2-1
         tire(side,c,sn)
         if(space){
-          wheel.y+=side*.865*Math.tan(h.bank||0)-1.38*Math.tan(h.grade??h.airPitch)
+          wheel.y+=side*.865*bank-1.38*grade
         }
         for(let edge=0;edge<2;edge++){
           const sign=edge*2-1,k=i*4+j*2+edge
-          marks.position.setXYZ(k,wheel.x+sign*.17*(c*right.x-sn*forward.x),
-            wheel.y+.022,wheel.z+sign*.17*(c*right.z-sn*forward.z))
+          marks.position.setXYZ(k,wheel.x+sign*edgeX,wheel.y+.022,wheel.z+sign*edgeZ)
           marks.trace.setXYZ(k,sign,h.s%512,opacity*.94)
         }
         if(!puff||(eco&&alpha<.025))continue
@@ -320,9 +324,10 @@ export function makeSkid(scene,at,space=null){
     }
     impact=hit
     let hot=0
-    for(const spark of pool){
+    // No pool entry can outlive the most recent burst's maximum lifetime.
+    if(!reduced&&elapsed-lastBurst<maxSparkLife)for(const spark of pool){
       const age=elapsed-spark.start
-      if(age>=spark.life||reduced)continue
+      if(age>=spark.life)continue
       const height=.34+spark.rise*age-9.4*age*age
       if(space){
         const a=spark.yaw

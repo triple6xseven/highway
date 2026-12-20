@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Group,PerspectiveCamera} from 'three'
+import {Group,PerspectiveCamera,SphereGeometry} from 'three'
 import {passSky} from '../src/touge-sky.js'
 import {selectPass} from '../src/touge-track.js'
 
@@ -79,4 +79,24 @@ test('late sky participates in warmup without adding to the drawable skyline sib
   assert.equal(sky.material,warm.material)
   update(view,0,320,view,3)
   assert.equal(sky.material,classic)
+})
+
+
+test('the sky sphere keeps all original triangles and one seam-safe window',()=>{
+  const root=new Group(),view=new PerspectiveCamera(54,717/331,.1,520)
+  const update=passSky(root,{rough:{value:null},clock:{value:0}})
+  const {geometry:g}=root.children[0],source=new SphereGeometry(478,32,18)
+  const {array:ring}=g.index,{array:original}=source.index,n=original.length
+  assert.deepEqual(g.attributes.position.array,source.attributes.position.array)
+  assert.deepEqual(ring.subarray(0,n),ring.subarray(n))
+  const triangles=a=>Array.from({length:a.length/3},(_,i)=>a.subarray(i*3,i*3+3).join()).sort()
+  assert.deepEqual(triangles(ring.subarray(0,n)),triangles(original))
+  view.rotation.y=Math.PI/2
+  update(view,0,320,view,5)
+  assert(g.drawRange.start+g.drawRange.count>n,'the original longitude seam should still have one drawn range')
+  assert(g.drawRange.count<n/2,'a normal landscape chase does not submit the whole sphere')
+  view.rotation.set(1.52,0,.12,'YXZ')
+  update(view,Math.PI,320,view,10)
+  assert.deepEqual(g.drawRange,{start:0,count:n},'a view near the pole conservatively keeps all longitudes')
+  source.dispose()
 })

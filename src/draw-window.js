@@ -99,16 +99,37 @@ function visible(a,i,offset,frustum,eye,limit){
   const z=Math.max(0,box.min.z-eye.z,eye.z-box.max.z)
   return x*x+y*y+z*z<limit
 }
-export function drawWindow(geometry,window,offset,frustum,eye,range){
+// Resident pass windows use the same padded, translated box and the same
+// positive vertices as Three's Frustum.intersectsBox. A box beyond the
+// valley fade limit does not need six plane tests or temporary box writes.
+function passVisible(a,i,offset,frustum,eye,limit){
+  const x0=a[i]-.035+offset.x,y0=a[i+1]-.035+offset.y,z0=a[i+2]-.035+offset.z
+  const x1=a[i+3]+.035+offset.x,y1=a[i+4]+.035+offset.y,z1=a[i+5]+.035+offset.z
+  const dx=Math.max(0,x0-eye.x,eye.x-x1)
+  const dy=Math.max(0,y0-eye.y,eye.y-y1)
+  const dz=Math.max(0,z0-eye.z,eye.z-z1)
+  if(!(dx*dx+dy*dy+dz*dz<limit))return false
+  const planes=frustum.planes
+  for(let n=0;n<6;n++){
+    const {normal,constant}=planes[n]
+    const {x,y,z}=normal
+    if(x*(x>0?x1:x0)+y*(y>0?y1:y0)+z*(z>0?z1:z0)+constant<0)return false
+  }
+  return true
+}
+export const drawPassWindow=(geometry,window,offset,frustum,eye,range)=>
+  drawWindow(geometry,window,offset,frustum,eye,range,passVisible)
+
+export function drawWindow(geometry,window,offset,frustum,eye,range,testBounds=visible){
   const {bounds:a,count,coarse,envelope}=window,limit=range*range
   let first=0,last=a.length-6
   if(coarse){
     // Fully visible ends pay only their original two leaf tests.
-    if(!visible(a,first,offset,frustum,eye,limit)){
+    if(!testBounds(a,first,offset,frustum,eye,limit)){
       // Reject a completely hidden piece before searching its coarse
       // groups. The union contains the same bounds and translation, so
       // any surviving groups still use the unchanged exact leaf tests.
-      if(envelope&&!visible(envelope,0,offset,frustum,eye,limit)){
+      if(envelope&&!testBounds(envelope,0,offset,frustum,eye,limit)){
         geometry.setDrawRange(0,0)
         return false
       }
@@ -116,28 +137,28 @@ export function drawWindow(geometry,window,offset,frustum,eye,range){
       while(first<=last){
         const group=Math.floor(first/groupStride)
         const end=Math.min((group+1)*groupStride,a.length)
-        if(!visible(coarse,group*6,offset,frustum,eye,limit))first=end
+        if(!testBounds(coarse,group*6,offset,frustum,eye,limit))first=end
         else{
-          while(first<end&&!visible(a,first,offset,frustum,eye,limit))first+=6
+          while(first<end&&!testBounds(a,first,offset,frustum,eye,limit))first+=6
           if(first<end)break
         }
       }
     }
-    if(first<last&&!visible(a,last,offset,frustum,eye,limit)){
+    if(first<last&&!testBounds(a,last,offset,frustum,eye,limit)){
       last-=6
       while(first<last){
         const group=Math.floor(last/groupStride),start=group*groupStride
-        if(start>first&&!visible(coarse,group*6,offset,frustum,eye,limit))last=start-6
+        if(start>first&&!testBounds(coarse,group*6,offset,frustum,eye,limit))last=start-6
         else{
           const min=Math.max(start,first+6)
-          while(last>=min&&!visible(a,last,offset,frustum,eye,limit))last-=6
+          while(last>=min&&!testBounds(a,last,offset,frustum,eye,limit))last-=6
           if(last>=min)break
         }
       }
     }
   }else{
-    while(first<=last&&!visible(a,first,offset,frustum,eye,limit))first+=6
-    while(first<last&&!visible(a,last,offset,frustum,eye,limit))last-=6
+    while(first<=last&&!testBounds(a,first,offset,frustum,eye,limit))first+=6
+    while(first<last&&!testBounds(a,last,offset,frustum,eye,limit))last-=6
   }
   const start=(first/6)*stride
   if(first>last){geometry.setDrawRange(0,0);return false}

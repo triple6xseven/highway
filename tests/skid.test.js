@@ -145,3 +145,43 @@ test('Three only transfers the live tyre, smoke and spark rows, even after skipp
   }
   assert(scene.children.every(mesh=>tested.get(mesh)), 'Every dynamic effect received at least one real partial transfer')
 })
+
+test('spark bursts expire, survive a brief reduced-motion toggle, and reset on teleport',()=>{
+  const scene=new T.Scene()
+  const update=makeSkid(scene,(d,x,out)=>out.set(x,0,-d))
+  const sparks=scene.children[2]
+  const p={s:80,x:0,yaw:.55,slip:0,v:22,impact:0}
+  const tick=(dt,reduced=false,enabled=true)=>update(p,dt,0,enabled,true,reduced)
+  tick(1/60)
+  assert.equal(sparks.visible,false)
+  p.impact=.9
+  tick(1/60)
+  const count=sparks.geometry.instanceCount
+  assert(count>0)
+  p.impact=0
+  tick(.04,true)
+  assert.equal(sparks.visible,false)
+  assert.equal(sparks.geometry.instanceCount,0)
+  tick(.015)
+  assert(sparks.visible)
+  assert.equal(sparks.geometry.instanceCount,count)
+  tick(.30)
+  assert.equal(sparks.visible,false)
+  assert.equal(sparks.geometry.instanceCount,0)
+
+  p.impact=.9
+  tick(1/60)
+  assert(sparks.visible)
+  p.s+=20
+  p.impact=0
+  tick(1/60)
+  assert.equal(sparks.visible,false)
+  assert.equal(sparks.geometry.instanceCount,0)
+  p.impact=.9
+  tick(1/60)
+  assert(sparks.visible)
+  tick(1/60,false,false)
+  p.impact=0
+  tick(1/60)
+  assert.equal(sparks.visible,false)
+})

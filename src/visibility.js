@@ -4,6 +4,7 @@ import {BufferGeometry,DynamicDrawUsage,InstancedBufferAttribute} from 'three'
 // visibility in a folded valley or the city. Both have a fully hidden margin
 // before the renderer is allowed to recycle a mesh.
 export const ranges=['near','auto','far']
+const baseRange={eco:.08,auto:.69,high:.87,ultra:1}
 export class Visibility {
   mode='auto'
   factor=-1
@@ -14,13 +15,18 @@ export class Visibility {
   }
   update(dt,quality,pressure){
     const target=this.mode==='near'?0:this.mode==='far'?1:
-      Math.max(0,({eco:.08,auto:.69,high:.87,ultra:1}[quality]??.69)-.18*pressure)
+      Math.max(0,(baseRange[quality]??.69)-.18*pressure)
     // Hot phones should lose distant detail gradually, even if a resolution
-    // change immediately alters the particle budget.
-    this.factor=this.factor<0||!dt?target:this.factor+(target-this.factor)*(1-Math.exp(-1.65*dt))
+    // change immediately alters the particle budget. Settled frames don't
+    // repeat easing or rewrite the same ranges and shader uniforms.
     const material=pressure>=2||quality==='eco'?0:this.u.detail.value+1
-    this.detail=this.detail<0||!dt?material:this.detail+(material-this.detail)*(1-Math.exp(-2.5*dt))
-    const f=this.factor
+    const detail=this.detail
+    if(detail!==material)this.detail=detail<0||!dt?material:detail+(material-detail)*(1-Math.exp(-2.5*dt))
+    const previous=this.factor
+    if(previous===target)return
+    const f=previous<0||!dt?target:previous+(target-previous)*(1-Math.exp(-1.65*dt))
+    if(f===previous)return
+    this.factor=f
     // Leave room inside the final sample of the 448 m Wasm ribbon.
     this.road=this.u.roadRange.value=284+144*f
     this.valley=this.u.valleyRange.value=213+122*f
