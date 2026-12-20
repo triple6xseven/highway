@@ -90,6 +90,10 @@ Report the first submitted frame separately from later cadence. Useful compariso
 
 For a Cloud Orchard first-frame comparison, start two separate sessions with the car parked on an ordinary City street, not already on a ridge. In one, choose Cloud Orchard in Map > Passes and wait two or three seconds before tapping Summit; in the other, tap immediately. Keep settings identical and label the two recordings. Do not mix different start methods or use consecutive retries in the same session: a repeat can reuse resident scenery. `node --test tests/cloud-summit-paths.test.js` checks which routes queue geometry before entry, without asserting that WebGL has finished the upload.
 
+## iOS City stall protection
+
+Run `node tests/ios-overload-pause.mjs` to inject repeated slow animation callbacks in solo City with Chromium's iPhone profile. The pause must stop 3D submissions, retain settings and leave Help, Exit and explicit Resume available. An isolated late callback must not trigger it. This simulates callback delivery; it does not reproduce an iPhone driver or system freeze.
+
 ## Compare iPhone recordings without sharing raw positions
 
 Run this offline on already exported extended v8 logs. It accepts the three-line upload format or a saved authenticated D1 JSON result, not screenshots or the older clipboard telemetry. Keep raw files outside the checkout; the command neither queries nor uploads to the inbox.

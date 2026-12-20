@@ -14,6 +14,8 @@
 html,body { margin:0; width:100%; height:100%; overflow:hidden; overscroll-behavior:none }
 canvas,main,#hud,#veil { position:fixed; inset:0; width:100%; height:100% }
 canvas { pointer-events:none }
+#canvas.overloadPaused { visibility:hidden }
+#veil.overloadPaused { background:#0e0928 }
 .defs { width:0;height:0;position:absolute }
 button { font:inherit; font-weight:700; color:inherit; border:0; cursor:pointer; padding:0; background:none; display:flex; align-items:center; justify-content:center; transition:background .16s, color .16s, transform .15s, box-shadow .15s; outline-offset:3px }
 button:focus-visible { outline:2px solid white }

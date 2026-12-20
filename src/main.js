@@ -1,4 +1,5 @@
 import {driftGauge} from './drift-gauge.js'
+import {IOSOverload} from './ios-overload.js'
 import {installBuildStatus} from './build-status.js'
 import {resetRoadCar,resetPassCar} from './ride-contact.js'
 import {installKeyboard} from './keyboard.js'
@@ -116,6 +117,8 @@ try{
 if(!['classic','afterglow'].includes(saved.track))saved.track='classic'
 loadDriveProfile(saved)
 const device=detectDevice(navigator),pacer=new Pacer(),stats=new FrameStats()
+const iosOverload=device.ios?new IOSOverload():null
+let overloadPause=false
 if(!['auto','eco','high','ultra'].includes(saved.quality))saved.quality='auto'
 saved.graphics=normalizeGraphics(saved.graphics)
 if(!skies.includes(saved.weather))saved.weather='cycle'
@@ -855,6 +858,10 @@ function sync(){
   if(playing()||!touchLayout.editing)touchLayout.apply()
 }
 function screenChange(next){
+  iosOverload?.reset()
+  if(next!=='pause')overloadPause=false
+  el('canvas').classList.toggle('overloadPaused',overloadPause)
+  el('veil').classList.toggle('overloadPaused',overloadPause)
   if(split&&next!=='menu')split.stop()
   pair?.phase(next,race)
   touchLayout.cancel()
@@ -900,8 +907,9 @@ function screenChange(next){
   el('pauseButtons').hidden=next!=='pause'
   const onlinePause=next==='pause'&&(race.openLAN||race.match)
   text(el('optsTitle'),onlinePause?'Ghost pause':next==='pause'?'Paused':'Settings')
-  el('pauseHint').hidden=!onlinePause
-  if(onlinePause)text(el('pauseHint'),!race.match||freePause(race.match)?
+  el('pauseHint').hidden=!onlinePause&&!overloadPause
+  if(overloadPause)text(el('pauseHint'),'Paused after repeated frame stalls. The game has stopped drawing. Your graphics settings are unchanged.')
+  else if(onlinePause)text(el('pauseHint'),!race.match||freePause(race.match)?
     'Your car is a ghost. Others keep driving. Resume here with brief contact protection.':
     'The race continues. Your car brakes and the clock keeps running.')
   el('options').scrollTop=0
@@ -2083,9 +2091,27 @@ function animate(now){
       const wantsAudio=playing()||phase==='garage'||replay.active
       audioGate.hidden=!(wantsAudio&&(radio.music||radio.sfx)&&radio.ctx&&radio.ctx.state!=='running')
     }
+    // Keep input and menus responsive, but do not feed a struggling renderer
+    // even if a View change marked the frozen scene dirty.
+    if(phase==='pause'&&overloadPause)return
     const delta=last?Math.max(0,(now-last)/1000):1/60
     const dt=Math.max(.0001,Math.min(.1,delta))
     last=now
+    if(iosOverload){
+      // Only solo City free roam: do not interrupt timed routes or peers.
+      const events=race.events
+      if(playing()&&race.city&&!race.player.ridge&&!race.player.airborne&&!race.pass&&!race.match&&!race.openLAN&&
+        !pair?.active&&!race.trial&&!race.daily&&!race.arena?.active&&!race.cinematic&&
+        !events?.slalom&&!events?.pulse&&!events?.score&&!events?.drift&&!events?.trail&&
+        !cityMap.visible&&!standings.visible&&!lobbyProfile.visible&&!meet.studio&&
+        !replay.active&&!rewind.active&&!touchLayout.editing){
+        if(iosOverload.sample(now,delta*1000)){
+          overloadPause=true
+          pause()
+          return
+        }
+      }else iosOverload.reset()
+    }
     if(phase==='garage')rev.tick(dt)
     if(phase==='pause'&&race.match?.localAway){
       idleDrive(race,clock,now)
