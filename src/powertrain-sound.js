@@ -52,7 +52,10 @@ const signatures=[
   voice('Skyfin','Boost I6',[1,.58,.8,.41,.9,.44],.044,.91,1250,3480,.39,1.32,.16,1.32,undefined,38),
   voice('Nightclaw','Blower V8',[1,.33,.98,.65,.32,.81,.19,.43],.096,1.67,660,2580,.46,0,1.46,1.24,undefined,32),
   voice('ZXC mobile','Race V8',[1,.3,.81,.24,1,.19,.91,.53],.16,3.95,545,3980,.69,0,.12,1.17,[.04,-.11,.07,-.04,.02,-.05,.08,-.09]),
-  voice('Emberjack','Open V8',[1,.11,.98,.59,.18,1,.18,.13],.237,2.32,453,2640,.55,0,.06,1.48,[0,-.08,.08,-.14,.11,-.06,.08,-.19])
+  voice('Emberjack','Open V8',[1,.11,.98,.59,.18,1,.18,.13],.237,2.32,453,2640,.55,0,.06,1.48,[0,-.08,.08,-.14,.11,-.06,.08,-.19]),
+  // Stock fleet straight-six: evenly spaced crank pulses, a quiet
+  // collector at cruise and no turbo release or supercharger harmonic.
+  voice('RAMANCHIK','Fleet straight-six',[1,.84,.91,.95,.83,.88],.048,1.77,850,1710,.28,0,0,.23)
 ]
 for(const setup of profiles.slice(engines.length)){
   engines.push(signatures.find(spec=>spec.name===setup.name)??engines[0])

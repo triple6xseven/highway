@@ -26,6 +26,12 @@ On the physical iPhone, note the menu build ID. Leave **Effects** on. Use the sp
 2. Spend 5–10 minutes per output on Solo **Downhill → Foxfire Steps** (2.4 km). Use the same camera. Compare pulls, shifts and lifts; hold steady throttle where possible and note any whistle or hiss that becomes tiring with repetition.
 3. Repeat a familiar section with **Music** on. Can you still hear the shift without turning up the engine? Report the car, output, phase and music setting for any issue, and whether it repeats. A short pass cannot establish all-day comfort or phone performance.
 
+## RAMANCHIK playable taxi
+
+Open **Garage → Collection → RAMANCHIK**. Inspect the door checks and rooftop TAXI sign using the turntable. The factory paint is Solar, the wheels are Graphite, and changing the paint does not replace the livery. Choose the taxi, reload once, and verify that normal touch gas and braking work in Open City and in a solo descent.
+
+Run the fleet/body and ramp unit tests for the append-only variant ID, and exercise the real garage and a Solo City start in a touch-sized browser. Sport/Street spec figures are from the fixed-step dry-road bench, not a performance target for online events or a promise about phone frame rate.
+
 ## Nitro presentation and input parity
 
 Use Solo City and Last Aurora in Sport. Compare a short tap and a full hold at the same speed using the same camera. The lens, sound and streaks should build and subside without snapping. On an empty tank the held button still gives full throttle; let go before checking recharge. Low motion suppresses the extra framing and streaks. Keep music volume fixed when checking whether boost masks the engine.
@@ -54,7 +60,7 @@ After building, run `node tests/hud-layout-menu.mjs` for the View and Controls e
 
 On a touch device, enter the layout editor from **Settings → View → HUD layout** or the existing **Controls** entry. Choose the active driving layer. The toolbar actions should move independently without joining the rest of the toolbar; the station pill is the only radio action on the HUD. Select a control and use −10% or +10%; taps step exactly ten percentage points (100%, 110%, 120%), and they must not move that control to a different layer. Save a move, select another layer, and confirm the second layer keeps its own positions. Save a different position in the other orientation and verify each saved position is restored in its own orientation. A first visit can inherit an unobstructed old position until that orientation is edited. Cancel must discard pending moves and restore the menu without triggering any driving or network action.
 
-With fresh preferences, the station pill shows the current station in the upper HUD away from the driving line on phones. Tap it for station selection and mute, or swipe to tune. Music and mute level retain their own settings. In **Sound**, turn off the station label to check the compact shortcut, then turn off the shortcut itself. Both explicit choices should survive reload. Test a new drive at narrow portrait and small landscape size; the pill should stay inside the usable screen and not block steering, pause or the minimap.
+With fresh preferences, the station pill shows the current station in the upper HUD away from the driving line on phones. Tap it for station selection and mute; swipe left for the next station or right for the previous one. The arrows indicate the motion, not separate tap targets. A vertical, cancelled, or hesitant move should not tune or open the receiver. Music and mute level retain their own settings. In **Sound**, turn off the station label to check the compact shortcut, then turn off the shortcut itself. Both explicit choices should survive reload. Test a new drive at narrow portrait and small landscape size; the pill should stay inside the usable screen and not block steering, pause or the minimap.
 
 ## Installed iPhone screen coverage
 

@@ -1,4 +1,5 @@
 import {driverFinish} from './plate.js'
+import {incompatibleMountainFleet} from './fleet-compat.js'
 import { passes } from './touge-track.js'
 import { handlingFor,quickRules } from './drive-profile.js'
 import { CityMatch,cityAdmission,cityProtocol,introduction } from './city/session.js'
@@ -166,7 +167,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   let discovery=null,invited=null,inviteTimer
   nick.value=saved.nick||'Driver '+String(random()%900+100)
   let peer=null,friend=null,friendArcade=false,friendTandem=false,friendDescent=false,host=true,clean=null,ready=false,match=null,inside=false
-  let friendHandles=false,friendCity=false,friendSky=false,friendPause=false
+  let friendHandles=false,friendCity=false,friendSky=false,friendPause=false,friendFleet
   const preferences=()=>matchRules({abyss:saved.abyss,physics:saved.handling,...saved.rules})
   let rules=preferences()
   let ping=0,timer,rtt=0,offset=0
@@ -341,6 +342,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     badge.hidden=true
     match?.passenger?.clear()
     friend=match=null
+    friendFleet=undefined
     records.reset()
     crew.clear()
     vinyl.clear()
@@ -354,7 +356,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   }
   function sendProfile(){
     vinyl.local(me())
-    const data={type:'profile',pause:pauseVersion,sky:weatherVersion,city:cityProtocol,drive:handlingProtocol,tandem:tandemProtocol,descent:descentVersion,arcade:true,friends:true,driverId:records.id,data:me()}
+    const data={type:'profile',pause:pauseVersion,sky:weatherVersion,city:cityProtocol,drive:handlingProtocol,tandem:tandemProtocol,descent:descentVersion,fleet:models.length,arcade:true,friends:true,driverId:records.id,data:me()}
     if(host&&peer?.multi){
       for(const seat of peer.seats)peer.sendTo(seat,{...data,friends:seat===peer.primary})
       peer.refreshPreview()
@@ -436,8 +438,9 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   const needsDrive=()=>!!rules.physics&&rules.physics!==driveOptions(rules.length)[0]
   const sharedSky=()=>!rules.weather||friendSky&&(!host||[...crew.members.values()].every(item=>item.sky))
   const sharedPause=()=>friendPause&&(!host||[...crew.members.values()].every(item=>item.ghostPause))
-  const incompatible=()=>!!friend&&(!sharedPause()||!sharedSky()||rules.length===-5&&(!friendCity||host&&[...crew.members.values()].some(e=>!e.city))||needsDrive()&&!compatibleDrive()||(rules.length===-2&&!friendArcade)||(rules.length===-3&&!friendTandem)||(rules.length===-4&&!friendDescent))
-  const versionHint=()=>!sharedPause()?'Update all games for Ghost pause.':!sharedSky()?'Update all games for shared weather.':rules.length===-5?'Update all games for Chertogi Goroda.':needsDrive()&&!compatibleDrive()?'Update all games for shared physics.':rules.length===-4?'Update both games for Downhill.':rules.length===-3?'Update both games for Tandem.':updateArcade
+  const needsFleet=()=>!!friend&&incompatibleMountainFleet(rules.length,!!open,saved.variant,friendFleet)
+  const incompatible=()=>!!friend&&(needsFleet()||!sharedPause()||!sharedSky()||rules.length===-5&&(!friendCity||host&&[...crew.members.values()].some(e=>!e.city))||needsDrive()&&!compatibleDrive()||(rules.length===-2&&!friendArcade)||(rules.length===-3&&!friendTandem)||(rules.length===-4&&!friendDescent))
+  const versionHint=()=>needsFleet()?'Update the other game or choose an earlier car for this mountain match.':!sharedPause()?'Update all games for Ghost pause.':!sharedSky()?'Update all games for shared weather.':rules.length===-5?'Update all games for Chertogi Goroda.':needsDrive()&&!compatibleDrive()?'Update all games for shared physics.':rules.length===-4?'Update both games for Downhill.':rules.length===-3?'Update both games for Tandem.':updateArcade
   function paintCard(el,who){
     const rim=rims[who.rim]
     el.style.setProperty('--coat',hex(paintOf(who)))
@@ -653,6 +656,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     extraRequest(null)
     match?.passenger?.clear()
     friend=match=null
+    friendFleet=undefined
     paired(false)
     statsOpen(false)
     friendArcade=friendTandem=friendDescent=false
@@ -702,7 +706,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     exit()
   }
   function startMatch(id,at){
-    if(!friend||match)return
+    if(!friend||match||needsFleet())return
     clearTimeout(alarm)
     pending=null
     ready=false
@@ -753,6 +757,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   function launchPrepared(id){
     if(!host||pending!==id||!ready||!trackReady||!crew.ack.size)return
     if(peer?.multi&&!peer.seats.every(s=>crew.ack.has(s)))return
+    if(needsFleet()){standDown();return}
     const at=performance.now()+(rules.length===-5?0:3000)
     if(inside&&available()&&spread({type:'start',id,at}))startMatch(id,at)
     else standDown()
@@ -824,6 +829,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
         }
       }
       friend=profile(m.data)
+      friendFleet=m.fleet
       friendPause=m.pause===pauseVersion
       friendHandles=m.drive===handlingProtocol
       friendSky=m.sky===weatherVersion
@@ -893,6 +899,13 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       pending=null
       standDown()
     }else if(m.type==='prepare'&&!host&&!match&&Number.isInteger(m.id)){
+      // An older host can still offer Party Start. Refuse before its
+      // auto-ready path so the player remains free to select another car.
+      if(needsFleet()){
+        send({type:'cancel',id:m.id})
+        standDown()
+        return
+      }
       if(m.party===true&&inside&&!open&&pending===null&&revision===m.revision)ready=true
       if(!ready||incompatible()||revision!==m.revision||!inside||!available()){
         send({type:'cancel',id:m.id})
@@ -903,7 +916,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       crew.ack.add(from)
       launchPrepared(m.id)
     }else if(m.type==='start'&&!host&&!match&&Number.isInteger(m.id)&&Number.isFinite(m.at)){
-      if(!ready||m.id!==pending||!inside||!available()){
+      if(!ready||m.id!==pending||!inside||!available()||needsFleet()){
         send({type:'lobby',id:m.id})
         standDown()
         return

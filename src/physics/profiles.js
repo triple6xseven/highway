@@ -113,7 +113,15 @@ const specials = {
     engineBrake:79,redline:6300,gears:[2.78,1.91,1.47,1.14,.93,.797],
     curve:[[800,.72],[1550,.922],[2950,1],[4600,.93],[5550,.811],[6300,.706]],
     style:'Short shift the open V8 and brake early. The narrow front end rewards a patient turn-in.',
-    drift:'Try a throttle kick in second. Catch the tail before the soft springs swing back.'}
+    drift:'Try a throttle kick in second. Catch the tail before the soft springs swing back.'},
+  RAMANCHIK:{wheelbase:2.82,frontWeight:.54,cgHeight:.54,track:1.62,inertia:2640,
+    drive:'RWD',driveFront:0,idle:720,redline:6450,turbo:0,radius:.336,efficiency:.875,
+    curve:[[720,.44],[1700,.72],[2900,.90],[4200,1],[5100,.96],[5900,.90],[6450,.77]],
+    gears:[3.47,2.1,1.43,1.09,.86,.70],shiftTime:.19,engineBrake:62,diff:.32,
+    balance:-.012,brakeBias:.66,lock:35*radians,steeringRate:2.65,
+    stiffness:9.1,damping:.84,drag:.78,
+    style:'The long sedan likes a steady line. Ease into the gas and brake before tight city turns.',
+    drift:'The rear differential favors smooth exits. Lift early and leave space to unwind.'}
 }
 
 export const profiles=Object.freeze([...stockProfiles,

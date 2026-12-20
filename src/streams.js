@@ -1,4 +1,5 @@
 import './tuner.css'
+import {RadioSwipe} from './radio-swipe.js'
 import {stationArt} from './station-art.js'
 import {musicLevel} from './audio.js'
 import {playMp3} from './radio-mp3.js'
@@ -39,6 +40,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     }
   }
   const badge=gesture.querySelector('.fmLabel')
+  badge.id='radioStationReadout'
   const card=document.getElementById('radioCard')
   const status=document.getElementById('radioStatus')
   const audio=new Audio()
@@ -60,7 +62,8 @@ export function installStreams({saved,radio,save,sync,notify}){
     const visible=(saved.stationLabel??true)&&!saved.hideRadioGesture
     gesture.classList.toggle('withStation',visible)
     badgeToggle.setAttribute('aria-pressed',String(visible))
-    if(!visible)return
+    if(!visible){gesture.removeAttribute('aria-describedby');return}
+    if(!gesture.hasAttribute('aria-describedby'))gesture.setAttribute('aria-describedby',badge.id)
     const id=saved.station,offline=!!id&&(failed===id||navigator.onLine===false)
     const source=offline?'classic':id||saved.track
     if(source!==lastBadge){
@@ -398,23 +401,42 @@ export function installStreams({saved,radio,save,sync,notify}){
     radio.unlock()
     notify(saved.music?stations[saved.station]?.label||saved.track:'Music off',1500)
   }
-  let press,swiped=false
-  gesture.onpointerdown=e=>{
-    if(e.button!==0||press)return
-    press={id:e.pointerId,x:e.clientX,y:e.clientY}
-    swiped=false
-    gesture.setPointerCapture(e.pointerId)
+  let swipe,suppressClick=false
+  const hintSwipe=dir=>{
+    if(dir){
+      if(gesture.dataset.swipe!==dir)gesture.dataset.swipe=dir
+    }else if(gesture.dataset.swipe)delete gesture.dataset.swipe
   }
-  gesture.onpointercancel=()=>{press=null}
+  gesture.onpointerdown=e=>{
+    if(e.button!==0||swipe?.contact)return
+    swipe=new RadioSwipe(gesture.clientWidth)
+    swipe.begin(e.pointerId,e.clientX,e.clientY)
+    suppressClick=false
+    try{gesture.setPointerCapture(e.pointerId)}catch{}
+  }
+  gesture.onpointermove=e=>{
+    if(swipe?.contact?.id===e.pointerId)hintSwipe(swipe.move(e.pointerId,e.clientX,e.clientY))
+  }
+  gesture.onpointercancel=gesture.onlostpointercapture=e=>{
+    if(swipe?.cancel(e.pointerId)){
+      suppressClick=true
+      hintSwipe(null)
+    }
+  }
   gesture.onpointerup=e=>{
-    if(press?.id!==e.pointerId)return
-    const dx=e.clientX-press.x,dy=e.clientY-press.y
-    press=null
-    swiped=Math.abs(dx)>24&&Math.abs(dx)>Math.abs(dy)*1.25
-    if(swiped)step(dx<0?1:-1)
+    const action=swipe?.end(e.pointerId,e.clientX,e.clientY)
+    if(!action)return
+    hintSwipe(null)
+    // Some mobile contacts have no compatibility click. Handle a real
+    // touch tap here; any following pointer click is just a duplicate.
+    const touch=e.pointerType==='touch'||e.pointerType==='pen'
+    suppressClick=touch||action.type!=='tap'
+    if(action.type==='step')step(action.direction)
+    else if(action.type==='tap'&&touch&&gesture.contains(document.elementFromPoint(e.clientX,e.clientY)))
+      setPicker(picker.hidden)
   }
   gesture.onclick=e=>{
-    if(swiped&&e.detail){swiped=false;return}
+    if(suppressClick&&e.detail)return
     setPicker(picker.hidden)
   }
   background.onclick=()=>{

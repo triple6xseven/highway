@@ -1,7 +1,7 @@
 import {vinylLab} from './vinyl-lab.js'
 import {isPrint} from './vinyl-book.js'
 import {bodySlots,fitPart,partAt,kitValue} from './body-kit.js'
-import {collection} from './collection.js'
+import {collection,ramanchikId} from './collection.js'
 import { builds } from './arcade.js'
 import {
   profiles, getSetup, validateTuning, selectPreset, tuneCustom, tuningRanges, tuningPresets
@@ -43,7 +43,8 @@ export const streetBench=[
   {name:'Skyfin',secondsTo100:4.76,peakKmh:263,stopMetres:37.3},
   {name:'Nightclaw',secondsTo100:5.14,peakKmh:310,stopMetres:37.4},
   {name:'Emberjack',secondsTo100:4.56,peakKmh:228,stopMetres:39},
-  {name:'ZXC mobile',secondsTo100:4.28,peakKmh:312,stopMetres:35.7}
+  {name:'ZXC mobile',secondsTo100:4.28,peakKmh:312,stopMetres:35.7},
+  {name:'RAMANCHIK',secondsTo100:7.37,peakKmh:237,stopMetres:40.5}
 ]
 import {paints,validCoat,paintOf,swatch} from './paint.js'
 import {paintPicker} from './paint-picker.js'
@@ -330,7 +331,10 @@ export function garage(saved,update,preview=update){
   const choices=models.map(([name],i)=>{
     const button=document.createElement('button')
     button.setAttribute('aria-label',name)
-    button.innerHTML=`<small>${String(i+1).padStart(2,'0')} · ${profiles[i].drive}</small><b>${name}</b>`
+    const drive=profiles[i].drive
+    const taxi=i===ramanchikId
+    if(taxi)button.setAttribute('aria-description','Taxi · '+drive)
+    button.innerHTML=`<small>${String(i+1).padStart(2,'0')} · ${taxi?'Taxi · ':''}${drive}</small><b>${name}</b>`
     button.onclick=()=>{saved.variant=i;refresh();catalog.close()}
     catalog.querySelector('section').append(button)
     return button

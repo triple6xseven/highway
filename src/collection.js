@@ -1,5 +1,6 @@
-// Append-only garage IDs 7–30. Family selects the base torque curve
+// Append-only garage IDs 7–32. Family selects the base torque curve
 // and Classic handling. Roof stations are longitudinal metres and height.
+export const ramanchikId=32
 export const collection=[
   ['Solstice','Open twin-cowl speedster',4,1145,481,1.26,4.19,1,1,.75,1.03,-.39,.18,.84,0x79ffff],
   ['Mistral','Alpine rally hatch',3,1390,492,1.19,4.08,5,2,.87,1.48,-.41,1.31,1.88,0xffcb49],
@@ -25,7 +26,8 @@ export const collection=[
   ['Skyfin','Split-wing street tuner',1,1190,520,1.18,4.15,3,3,.83,1.34,-.39,.68,1.51,0x65ffe3],
   ['Nightclaw','Widebody V8 coupe',2,1940,916,1.19,3.54,0,1,.948,1.423,-.19,.67,1.59,0xff983f],
   ['Emberjack','Chopped V8 hot rod',2,1280,694,1.13,3.72,6,0,.92,1.446,-.1,.84,1.22,0xffb664],
-  ['ZXC mobile','High-rev drift V8',2,1345,743,1.235,3.89,5,0,.878,1.353,-.303,.664,1.572,0x3377ff]
+  ['ZXC mobile','High-rev drift V8',2,1345,743,1.235,3.89,5,0,.878,1.353,-.303,.664,1.572,0x3377ff],
+  ['RAMANCHIK','Four-door fleet taxi',1,1640,327,1.075,3.73,1,1,.91,1.45,-.55,1.17,1.83,0xffd76d]
 ].map(([name,description,family,mass,torque,grip,finalDrive,paint,rim,belt,height,a,b,c,accent])=>
   Object.freeze({name,description,family,mass,torque,grip,finalDrive,paint,rim,belt,height,a,b,c,accent}))
 export const familyOf=id=>collection[id-7]?.family??id

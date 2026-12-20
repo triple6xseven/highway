@@ -153,8 +153,50 @@ try{
   await page.locator('#radioPicker header button').evaluate(b=>b.click())
   assert.equal(await page.locator('#radioPicker').isHidden(),true)
   assert.equal(await page.evaluate(()=>document.activeElement?.id),'radioGesture')
+  const native=await ctx.newCDPSession(page)
+  const picker=page.locator('#radioPicker')
+  const state=()=>page.evaluate(()=>({station:radioTest.saved.station,writes:radioTest.stats.saved.length}))
+  async function finger(dx,dy,cancel=false,cue){
+    const box=await dial.boundingBox()
+    const id=1,x=box.x+box.width/2,y=box.y+box.height/2
+    const fingerAt=(type,x,y)=>native.send('Input.dispatchTouchEvent',{
+      type,touchPoints:type==='touchEnd'||type==='touchCancel'?[]:[{x,y,id}]
+    })
+    await fingerAt('touchStart',x,y)
+    if(dx||dy){
+      await fingerAt('touchMove',x+dx*.6,y+dy*.6)
+      await fingerAt('touchMove',x+dx,y+dy)
+    }
+    if(cue)assert.equal(await dial.getAttribute('data-swipe'),cue)
+    await fingerAt(cancel?'touchCancel':'touchEnd')
+  }
+  for(const [width,height] of [[320,568],[667,375]]){
+    await page.setViewportSize({width,height})
+    const before=await state()
+    assert.equal(before.station,'')
+    assert.equal(await readout.evaluate(node=>['::before','::after'].every(side=>
+      getComputedStyle(node,side).content!=='none'&&getComputedStyle(node,side).borderRightWidth!=='0px')),true)
+    await finger(-34,3,false,'left')
+    assert.deepEqual(await state(),{station:'chillsynth',writes:before.writes+1})
+    assert(await picker.isHidden(),'Swipe must not open the receiver')
+    await finger(35,0,false,'right')
+    assert.deepEqual(await state(),{station:'',writes:before.writes+2})
+    await finger(-7,37)
+    await finger(-35,0,true)
+    assert.deepEqual(await state(),{station:'',writes:before.writes+2})
+    assert(await picker.isHidden(),'Vertical or cancelled contact must not open the receiver')
+    await finger(3,3)
+    await picker.waitFor({state:'visible'})
+    await picker.locator('header button').evaluate(b=>b.click())
+    assert(await picker.isHidden(),'A tap still opens the receiver, and Close dismisses it')
+  }
+  const beforeArrowKeys=await state()
+  await dial.focus()
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowLeft')
+  assert.deepEqual(await state(),beforeArrowKeys,'The HUD pill leaves the driving arrow keys alone')
   await ctx.close()
-  console.log('Radio catalog: 13 original + 10 new, mute/default, full/compact/hidden HUD, tuning, two phone layouts, offline and local tracks passed.')
+  console.log('Radio catalog: 13 original + 10 new, mute/default, full/compact/hidden HUD, tuning, two phone layouts, offline/local tracks, trusted horizontal gestures and untouched steering keys passed.')
 
   if(process.argv.includes('--live')){
     const live=await browser.newPage({serviceWorkers:'block'})

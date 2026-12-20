@@ -7,5 +7,7 @@ import { compactVoices } from './engine-voices-compact.js'
 // Order: collector body, intake presence, upper edge, air/spool, lift/shift
 // transients, and sustained-cruise level. The engine's physics are not changed.
 export const engineVoiceCatalog=Object.freeze({
-  ...exoticVoices,...turboVoices,...muscleVoices,...compactVoices
+  ...exoticVoices,...turboVoices,...muscleVoices,...compactVoices,
+  // Cushioned fleet exhaust, controlled air and a clear midrange under load.
+  RAMANCHIK:[1.19,.98,.69,.72,.66,.68],
 })

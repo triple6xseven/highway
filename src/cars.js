@@ -1,7 +1,8 @@
 import {printMaterial} from './print-material.js'
 import {tailoredBody,kitValue,partAt} from './body-kit.js'
 import {buildSpecial} from './coachworks.js'
-import {collection} from './collection.js'
+import {collection,ramanchikId} from './collection.js'
+import {taxiDoors,taxiRoof} from './taxi-appearance.js'
 import {ocean} from './city/ocean.js'
 import { lampAnchor, optics } from './illumination.js'
 import {fadeBatch,put,flush} from './visibility.js'
@@ -13,6 +14,7 @@ import {contact} from './car-contact.js'
 // The models are swept sections in metres. Bake their trim into a single
 // buffer per silhouette, sharing it between every instance of that model.
 const signs = [-1, 1]
+const taxiSedan=21
 const lerp = THREE.MathUtils.lerp
 const tau = Math.PI * 2
 const users=new Map()
@@ -1351,8 +1353,8 @@ function atelier(index){
   if(name==='Emberjack'||name==='Skyfin'||name==='Nightclaw'||name==='ZXC mobile'){
     return buildSpecial(name,{Panels,paint,carbon,black,steel,silver,glass,trim,lens,plate,red,filament,lamp,aeroMirror,badge})
   }
-  const oval=name==='Sundial'
-  const id=oval?4:index%10
+  const oval=name==='Sundial',taxi=index+7===ramanchikId
+  const id=oval?4:taxi?(taxiSedan-7)%10:index%10
   const {belt:h,height:H,a,b,c,accent}=collection[index]
   const p=new Panels(),inlay=trim(accent,.31)
   const square=[1,5,6].includes(id),race=id===3||id===9
@@ -1364,7 +1366,7 @@ function atelier(index){
     [.001,.073,.065,.001,.012,.768],[.025,.022,.052,.041,.086,.693],
     [.003,.046,.09,.003,.067,.623],[.101,.031,.103,.08,.096,.536]
   ][id]
-  if(index>=10&&!oval)for(const s of signs){
+  if(index>=10&&!oval&&!taxi)for(const s of signs){
     const fins=2+id%4
     for(let i=0;i<fins;i++){
       p.box(inlay,s*(.42+.061*i),.256,2.214,.032,.136,.084)
@@ -1449,9 +1451,10 @@ function atelier(index){
         [-1.48+j*.133,.774,.025],[-1.56+j*.133,.774,.025])
     }else{
       for(const z of [-.76,.49])side(black,[z,.204,.004],[z+.008,.204,.004],[z+.11,h-.069,.007],[z+.102,h-.069,.007])
-      p.box(silver,s*(shoulderAt(.43)[0]+.012),h-.128,.43,.022,.021,.162)
+      if(!taxi)p.box(silver,s*(shoulderAt(.43)[0]+.012),h-.128,.43,.022,.021,.162)
       if(square)side(carbon,[-.96,.29,.033],[.96,.29,.033],[.96,.347,.033],[-.96,.347,.033])
     }
+    if(taxi)taxiDoors(p,s,h,H,shoulderAt,trim,carbon,silver)
     // Rolled corners around the grille, rear bumper and central diffuser.
     for(const dir of signs){
       const rear=dir>0,z=dir*2.18,[w,y]=shoulderAt(z)
@@ -1575,6 +1578,7 @@ function atelier(index){
       p.box(carbon,s*.282,lerp(H-(H-h)*.16,h,t)+.028,lerp(b+.32*(c-b),c,t),.564,.027,.087)
     }
   }
+  if(taxi)taxiRoof(p,H,trim,carbon)
   p.box(black,0,.144,0,1.511,.045,4.27)
   plate(p,.391,2.244)
   badge(p,h-.215,2.251)
@@ -1582,6 +1586,7 @@ function atelier(index){
 }
 
 function wheel(shape) {
+  if(shape===ramanchikId)shape=taxiSedan
   const id=(shape-7)%10
   const p = new Panels()
   const at = (angle,r,x) => [x,r*Math.sin(angle),r*Math.cos(angle)]
@@ -1909,7 +1914,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
       if(code!==car.userData.kit){
         if(mesh.geometry!==geometry)mesh.geometry.dispose()
         car.userData.tallWing=shape===28&&!partAt(code,4)
-        mesh.geometry=tailoredBody(geometry,code,shape,vehicleParts)
+        mesh.geometry=tailoredBody(geometry,code,shape===ramanchikId?taxiSedan:shape,vehicleParts)
         const stance=[0,.028,.067,.073][partAt(code,2)]
         for(const rim of wheels){
           const sign=Math.sign(rim.position.x)

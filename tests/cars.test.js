@@ -6,12 +6,13 @@ import {profile} from '../src/duel.js'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { makeCar, makeTraffic } from '../src/cars.js'
+import { models as garageModels } from '../src/garage.js'
 import { makeRamps } from '../src/ramps.js'
 
-test('thirty-two distinct hero bodies, bounded mesh count and shared geometry',()=>{
-  const models=Array.from({length:32},(_,i)=>i).map(i=>makeCar(0xff3721,'hero',i))
+test('each garage body is distinct, bounded and cached',()=>{
+  const models=garageModels.map((_,i)=>makeCar(0xff3721,'hero',i))
   const body=model=>model.children[0].children[0]
-  assert.equal(new Set(models.map(car=>body(car).geometry)).size,32)
+  assert.equal(new Set(models.map(car=>body(car).geometry)).size,garageModels.length)
   const buffers=new Set()
   for(const model of models){
     const geometry=body(model).geometry
