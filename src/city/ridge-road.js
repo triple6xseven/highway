@@ -249,9 +249,10 @@ export function drivingUp(p){
   const climbing=p.mx*q.fx+p.mz*q.fz
   return Math.abs(climbing)>1?climbing>0:Math.sin(p.azimuth)*q.fx-Math.cos(p.azimuth)*q.fz>0
 }
-export function roadLabel(p){
+export function roadLabel(p,up){
   const g=ridgeOf(p)
   if(!g)return ''
-  if(p.climb>=crest-34&&drivingUp(p))return '← City portal'
-  return (drivingUp(p)?'↑ ':'↓ ')+g.name
+  up??=drivingUp(p)
+  if(p.climb>=crest-34&&up)return '← City portal'
+  return (up?'↑ ':'↓ ')+g.name
 }

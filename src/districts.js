@@ -24,13 +24,23 @@ function phaseAt(s){
 export function worldAt(s,start){
   return stages[(Math.round(phaseAt(s))+stages.indexOf(start))%3]
 }
-function weight(s,start,id){
-  const phase=phaseAt(s)+stages.indexOf(start)
+function phaseWeight(phase,id){
   const offset=Math.abs((phase+3-id)%3)
   return Math.max(0,1-Math.min(offset,3-offset))
 }
+const weight=(s,start,id)=>phaseWeight(phaseAt(s)+stages.indexOf(start),id)
 export const magicAt=(s,start)=>weight(s,start,2)
 export const depthAt=(s,start)=>1-weight(s,start,0)
+
+// The radio and zone banner consume the same horizontal sample. Reuse
+// caller-owned storage instead of scanning the three gates for each signal.
+export function routeAtmosphere(s,start,out){
+  const base=phaseAt(s),offset=stages.indexOf(start),phase=base+offset
+  out.stage=stages[(Math.round(base)+offset)%3]
+  out.sea=1-phaseWeight(phase,0)
+  out.magic=phaseWeight(phase,2)
+  return out
+}
 
 function portal(){
   const parts=[]

@@ -28,6 +28,12 @@ const weights=[0,5,4,6,6,2,7,5,5,2,4,3,7,4]
 const bools=new Set(['reverse','airborne','alive'])
 const ints=new Set(['gear','landings','hits','passes','closePasses'])
 const angles=new Set(['azimuth','yaw','heading','slip','bank'])
+// Classify the wire fields once. Replay decodes this schema for up to four
+// cars each frame; naming a field should not require repeated Set lookups.
+const fieldKind={linear:0,boolean:1,integer:2,angle:3,world:4}
+const blendKinds=Uint8Array.from(carFields,name=>
+  bools.has(name)?fieldKind.boolean:ints.has(name)?fieldKind.integer:angles.has(name)?fieldKind.angle:
+  name==='x'||name==='z'?fieldKind.world:fieldKind.linear)
 const mix=(a,b,t)=>a+(b-a)*t
 const unit=(v)=>Number.isFinite(v)?v:0
 const pool=(n,fn)=>Array.from({length:n},fn)
@@ -56,10 +62,15 @@ function readCar(data,a,b,t,car,city){
   car.ridge=poseFromReplay(route)
   car.climb=car.ridge?mix(word>>6,next>>6,t)*.01:0
   a++;b++
-  for(const name of carFields){
-    const u=data[a++],v=data[b++]
-    car[name]=bools.has(name)?!!u:ints.has(name)?u:angles.has(name)?direction(u,v,t):
-      city&&(name==='x'||name==='z')?wrap(u+wrap(v-u)*t):mix(u,v,t)
+  for(let i=0;i<carFields.length;i++){
+    const name=carFields[i],u=data[a++],v=data[b++]
+    switch(blendKinds[i]){
+      case fieldKind.boolean: car[name]=!!u;break
+      case fieldKind.integer: car[name]=u;break
+      case fieldKind.angle: car[name]=direction(u,v,t);break
+      case fieldKind.world: car[name]=city?wrap(u+wrap(v-u)*t):mix(u,v,t);break
+      default: car[name]=mix(u,v,t)
+    }
   }
   const style=data[a++]&3
   car.adrenaline=style===2

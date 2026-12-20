@@ -39,10 +39,13 @@ export function indexWindow(geometry,transform=null,extent=null){
   return {bounds,count}
 }
 
-function groupBounds(bounds){
+function groupBounds(window){
+  const {bounds}=window
   // A coarse union can reject several consecutive windows before their
   // exact tests. It never includes geometry from a different draw.
   const coarse=bounds.length>=2*groupStride?new Float32Array(6*Math.ceil(bounds.length/groupStride)):null
+  // Small meshes keep the existing linear/grouped work and no extra data.
+  const envelope=coarse?.length>=24?bounds.slice(0,6):null
   if(coarse)for(let start=0,k=0;start<bounds.length;start+=groupStride,k+=6){
     const end=Math.min(start+groupStride,bounds.length)
     let x=bounds[start],y=bounds[start+1],z=bounds[start+2]
@@ -53,7 +56,12 @@ function groupBounds(bounds){
     }
     coarse[k]=x;coarse[k+1]=y;coarse[k+2]=z
     coarse[k+3]=X;coarse[k+4]=Y;coarse[k+5]=Z
+    if(envelope){
+      envelope[0]=Math.min(envelope[0],x);envelope[1]=Math.min(envelope[1],y);envelope[2]=Math.min(envelope[2],z)
+      envelope[3]=Math.max(envelope[3],X);envelope[4]=Math.max(envelope[4],Y);envelope[5]=Math.max(envelope[5],Z)
+    }
   }
+  if(envelope)window.envelope=envelope
   return coarse
 }
 
@@ -78,7 +86,7 @@ export function* packedWindowSteps(geometry,transform=null,sliced=true,saveBox=f
   sphere.radius=Math.sqrt(radius2)
   // The mountain streamer has a cheap sphere slice after its index scan.
   // Group there without another yield; City tiles still use plain windows.
-  if(!saveBox)window.coarse=groupBounds(window.bounds)
+  if(!saveBox)window.coarse=groupBounds(window)
   return window
 }
 
@@ -92,11 +100,18 @@ function visible(a,i,offset,frustum,eye,limit){
   return x*x+y*y+z*z<limit
 }
 export function drawWindow(geometry,window,offset,frustum,eye,range){
-  const {bounds:a,count,coarse}=window,limit=range*range
+  const {bounds:a,count,coarse,envelope}=window,limit=range*range
   let first=0,last=a.length-6
   if(coarse){
     // Fully visible ends pay only their original two leaf tests.
     if(!visible(a,first,offset,frustum,eye,limit)){
+      // Reject a completely hidden piece before searching its coarse
+      // groups. The union contains the same bounds and translation, so
+      // any surviving groups still use the unchanged exact leaf tests.
+      if(envelope&&!visible(envelope,0,offset,frustum,eye,limit)){
+        geometry.setDrawRange(0,0)
+        return false
+      }
       first+=6
       while(first<=last){
         const group=Math.floor(first/groupStride)

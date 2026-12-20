@@ -124,7 +124,7 @@ function findScenery(key){
 function rememberScenery(key,chunk){
   if(findScenery(key))return
   const window=chunk.userData.window
-  let bytes=window.bounds.byteLength+(window.coarse?.byteLength??0)
+  let bytes=window.bounds.byteLength+(window.coarse?.byteLength??0)+(window.envelope?.byteLength??0)
   const pieces=chunk.children.map(({geometry:g})=>{
     const attrs=Object.entries(g.attributes).map(([key,{array,itemSize,normalized}])=>{
       bytes+=array.byteLength

@@ -112,7 +112,8 @@ export class RideTrace{
   draw(now,submit,hud,g,world){
     const gap=this.drawAt?now-this.drawAt:0
     const render=world.renderer.info.render,s=this.signal,p=g.player
-    this.session.changed(world,Math.round((now-this.begin)/100)/10)
+    // Extended capture samples renderer state for its v8 rows; the
+    // per-draw settings/tile history belongs only to the compact clipboard.
     const work=performance.now()-this.enter,free=gap?this.outside:0
     this.work=Math.max(this.work,work)
     this.otherWork=Math.max(this.otherWork,work-this.currentSim-submit-hud)

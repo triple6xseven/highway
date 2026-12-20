@@ -58,3 +58,35 @@ test('Replay route links reject unknown or malformed spots and non-city destinat
     assert.equal(parseRide(hash),null,hash)
   }
 })
+
+test('Replay preserves held discrete values, shortest arcs, seam wrapping and route cuts',()=>{
+  const game=new City(101)
+  const {player}=game,tape=new ReplayTape()
+  const record=()=>{for(let n=0;n<6;n++)tape.tick(game,{})}
+  Object.assign(player,{x:half-1,z:half-1,s:40,azimuth:3.1,reverse:false,airborne:false,gear:2,v:10})
+  record()
+  Object.assign(player,{x:1-half,z:1-half,s:50,azimuth:-3.1,reverse:true,airborne:true,gear:5,v:16})
+  record()
+  Object.assign(player,{ridge:1,climb:270,s:55,altitude:60,gear:6})
+  record()
+  const frame=tape.read(.025).player
+  assert.equal(frame.x,-half)
+  assert.equal(frame.z,-half)
+  assert.equal(frame.s,45)
+  assert.equal(frame.v,13)
+  assert.equal(frame.gear,2)
+  assert.equal(frame.reverse,false)
+  assert.equal(frame.airborne,false)
+  assert(Math.abs(Math.abs(frame.azimuth)-Math.PI)<1e-10)
+  const cut=tape.read(.075).player
+  assert.equal(cut.x,1-half)
+  assert.equal(cut.ridge,0)
+  assert.equal(cut.gear,5)
+  assert.equal(cut.reverse,true)
+  assert.equal(cut.airborne,true)
+  const after=tape.read(.1).player
+  assert.equal(after.ridge,1)
+  assert.equal(after.climb,270)
+  assert.equal(after.altitude,60)
+  assert.equal(after.gear,6)
+})

@@ -463,7 +463,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   }
   const bookTitle=panel.querySelector('.bookTitle')
   const self=get('mapMe'),flag=get('mapTarget')
-  const radar=get('cityRadar'),radarMarks=[...radar.children]
+  const radar=get('cityRadar'),radarMarks=[...radar.children].map(node=>({node,behind:false}))
   const symbols={radar:'◉',jump:'↗',drift:'◇',pulse:'ϟ',slalom:'⋈',flow:'≈'}
   function spotBoard(a){
     if(!a?.card&&a?.id!=='rush')return
@@ -500,23 +500,43 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     return nearbyGoal
   }
   function plot(mark,p,x,z,labels){
+    const {node}=mark
     const dx=wrap(x-p.x),dz=wrap(z-p.z)
-    const bearing=angle(Math.atan2(dx,-dz)-p.azimuth)
-    // Project lateral bearing continuously, including across directly behind.
-    // Each marker spans the radar. Its transform follows the live width
-    // without measuring the HUD or forcing layout on a steering frame.
-    const x100=Math.round(4200*Math.sin(bearing))
-    if(mark.bearing!==x100){
-      mark.bearing=x100
-      mark.style.transform='translateX('+x100/100+'%)'
+    // Signed zero distinguishes directly ahead/behind at the exact goal.
+    if(!Object.is(mark.dx,dx)||!Object.is(mark.dz,dz)||mark.azimuth!==p.azimuth){
+      mark.dx=dx
+      mark.dz=dz
+      mark.azimuth=p.azimuth
+      const bearing=angle(Math.atan2(dx,-dz)-p.azimuth)
+      // Project lateral bearing continuously, including across directly behind.
+      // Each marker follows the live width without measuring the HUD layout.
+      const x100=Math.round(4200*Math.sin(bearing))
+      if(mark.bearing!==x100){
+        mark.bearing=x100
+        node.style.transform='translateX('+x100/100+'%)'
+      }
+      const behind=Math.abs(bearing)>Math.PI/2
+      if(mark.behind!==behind){
+        mark.behind=behind
+        node.classList.toggle('behind',behind)
+      }
     }
-    mark.classList.toggle('behind',Math.abs(bearing)>Math.PI/2)
-    if(labels||mark.hidden)text(mark,metres(Math.hypot(dx,dz)))
-    if(mark.hidden)mark.hidden=false
+    const hidden=node.hidden
+    // Heading and visibility may change without changing the displayed range.
+    if((labels||hidden)&&(mark.labelX!==dx||mark.labelZ!==dz)){
+      mark.labelX=dx
+      mark.labelZ=dz
+      const label=metres(Math.hypot(dx,dz))
+      if(mark.label!==label){
+        mark.label=label
+        node.textContent=label
+      }
+    }
+    if(hidden)node.hidden=false
   }
   const items=peers.map((_,i)=>{
     const row=document.createElement('div')
-    radarMarks[i].style.color=seatColors[i]
+    radarMarks[i].node.style.color=seatColors[i]
     row.style.setProperty('--seat',seatColors[i])
     row.innerHTML='<i>↑</i><span></span><b></b>'
     crew.append(row)
@@ -811,11 +831,11 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
           const target=p.ridge?d.remote:mapPoint(d.remote)
           plot(mark,p,target.x,target.z,refresh)
         }
-        else if(!mark.hidden)mark.hidden=true
+        else if(!mark.node.hidden)mark.node.hidden=true
       }
       if(goal)plot(radarMarks[3],p,goal.targetX??goal.x,goal.targetZ??goal.z,refresh)
-      else if(!radarMarks[3].hidden)radarMarks[3].hidden=true
-      const hideRadar=radarMarks.every(mark=>mark.hidden)
+      else if(!radarMarks[3].node.hidden)radarMarks[3].node.hidden=true
+      const hideRadar=radarMarks.every(mark=>mark.node.hidden)
       if(radar.hidden!==hideRadar)radar.hidden=hideRadar
     }
     if(!refresh)return

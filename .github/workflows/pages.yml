@@ -49,6 +49,8 @@ jobs:
       - run: node tests/graphics-pass-hud.mjs
       - run: node tests/city-hud-coast.mjs
         timeout-minutes: 2
+      - run: node tests/city-radar-dom.mjs
+        timeout-minutes: 2
       - run: node tests/city-launch-switch.mjs
         timeout-minutes: 2
       - run: node tests/city-scene-lifecycle-live.mjs

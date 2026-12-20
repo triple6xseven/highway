@@ -65,7 +65,7 @@ import { installHearts } from './hearts.js'
 import { Radio } from './audio.js'
 import {installRev} from './rev.js'
 import { garage,models } from './garage.js'
-import { depthAt,worldAt,worldName,nextWorld,magicAt } from './districts.js'
+import { routeAtmosphere,worldAt,worldName,nextWorld } from './districts.js'
 import {instantReplay} from './replay/ui.js'
 import {markRide} from './replay/route.js'
 import {setWeather,weatherName,skies} from './conditions.js'
@@ -1773,6 +1773,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)hide();else
 
 const parked={steer:0,throttle:0,brake:1,handbrake:0,boost:false,nitro:false}
 const cityPark={...parked,brake:0}
+const rideAtmosphere={stage:false,sea:0,magic:0}
 function run(dt){
   const step=stepSeconds
   const p=race.player
@@ -1930,7 +1931,11 @@ function run(dt){
     }else if(race.switches>lastLink){lastLink=race.switches;celebrate('Linked  ×'+race.multiplier);radio.pass()}
     if(!match?.rules?.challenge&&p.s>=(lap+1)*(race.course?.length??courseLength)){lap++;celebrate((race.course?'Pass ':'Lap ')+(lap+1));persist()}
     flow+=((race.drifting?Math.min(1,.22+.17*race.multiplier):0)-flow)*(1-Math.exp(-dt*3))
-    radio.tick(dt,p,flow,true,race.course?0:depthAt(p.s,underwater()),race.course?0:magicAt(p.s,underwater()),race.weather?.rain)
+    if(race.course)radio.tick(dt,p,flow,true,0,0,race.weather?.rain)
+    else{
+      const mix=routeAtmosphere(p.s,underwater(),rideAtmosphere)
+      radio.tick(dt,p,flow,true,mix.sea,mix.magic,race.weather?.rain)
+    }
     return
   }
   if(arcade()){
@@ -1945,9 +1950,9 @@ function run(dt){
     }
     const target=Math.max(match?.draft&&match.linkTime>=.55?.46:0,Math.min(1,race.combo*.2)*Math.min(1,race.comboTime))
     flow+=(target-flow)*(1-Math.exp(-dt*3))
-    const stage=worldAt(p.s,underwater())
-    if(zone!==stage){zone=stage;celebrate(worldName(zone))}
-    radio.tick(dt,p,flow,true,depthAt(p.s,underwater()),magicAt(p.s,underwater()),race.weather?.rain)
+    const mix=routeAtmosphere(p.s,underwater(),rideAtmosphere)
+    if(zone!==mix.stage){zone=mix.stage;celebrate(worldName(zone))}
+    radio.tick(dt,p,flow,true,mix.sea,mix.magic,race.weather?.rain)
     return
   }
   sincePass+=dt
@@ -1961,13 +1966,14 @@ function run(dt){
     lastClose=p.closePasses
   }
   if(p.landings>lastLanding){lastLanding=p.landings;celebrate('Touchdown')}
-  if(zone!==worldAt(p.s,underwater())){
-    zone=worldAt(p.s,underwater())
+  const mix=routeAtmosphere(p.s,underwater(),rideAtmosphere)
+  if(zone!==mix.stage){
+    zone=mix.stage
     celebrate(worldName(zone))
   }
   const target=Math.min(1,combo*.32)*Math.min(1,Math.max(0,(9-sincePass)*.34))
   flow+=(target-flow)*(1-Math.exp(-dt*2))
-  radio.tick(dt,p,flow,true,depthAt(p.s,underwater()),magicAt(p.s,underwater()),race.weather?.rain)
+  radio.tick(dt,p,flow,true,mix.sea,mix.magic,race.weather?.rain)
 }
 function setHudHidden(node,hidden){
   if(node.hidden!==hidden)node.hidden=hidden
@@ -2061,11 +2067,11 @@ function hud(){
       el('flow').style.setProperty('--comboTime',Math.max(0,race.trafficFlow.until-race.trafficFlow.clock)/6.5)
     }
     cityMap.update(race)
-    const ride=p.prototype
+    const ride=p.prototype,up=!ride&&p.ridge?drivingUp(p):undefined
     if(ride>bike)showFlightHud(ride,p)
     else text(flightHud,isSoloNitroPractice(race)?'TEST · No records':ride===bike?'Volt · Bike':
-      p.ridge?(drivingUp(p)?Math.min(100,Math.floor(p.climb*100/crest))+'% up':Math.round(p.climb)+' m to city'):'R · '+(race.hunt?.left??0)+' left')
-    text(el('cityStop').firstElementChild,ride?'Hangar':roadLabel(p)||localPocket(p.x,p.z)?.title||districtName(p.x,p.z))
+      p.ridge?(up?Math.min(100,Math.floor(p.climb*100/crest))+'% up':Math.round(p.climb)+' m to city'):'R · '+(race.hunt?.left??0)+' left')
+    text(el('cityStop').firstElementChild,ride?'Hangar':roadLabel(p,up)||localPocket(p.x,p.z)?.title||districtName(p.x,p.z))
     if(match)text(el('rival').querySelector('b'),Number.isFinite(match.gap)?distance(match.gap):'…')
     setHudHidden(hint,true)
     return

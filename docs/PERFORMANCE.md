@@ -323,3 +323,13 @@ The mountain chooser and the unlocked city pass list can prepare one reference c
 Mountain lamp clouds retain their authored order and one draw range. Bounds for groups of eight vertices allow the renderer to skip a fully transparent prefix or suffix, without uploading a dynamic index. The test drives 1,192 paired Saffron Ridge and Cloud Orchard camera poses across City and standalone routes, with approximately 11–13% fewer submitted lamp vertices. In 24 fixed mobile-size WebGL comparisons the RGBA values and triangle counts matched the full ranges; disabling all lamps as a control changed the image. This is measured work and visual equivalence, not a physical-phone frame-rate result.
 
 The Nitro HUD sends the exact fill to CSS only when it changes and updates the text only at whole percentages. On the real Solo City HUD, both 120-frame coast samples went from 120 identical CSS setters and text reads to zero. A fractional change still moves the bar even if the percent stays the same. The optional GPU timer closes if submission throws and discards the latest sample with the rest of a disjoint series; ordinary gameplay does not enable that timer.
+
+## Reusing per-update decisions
+
+The City pass HUD samples travel direction once for the route button and its climb/return readout. The Highway, Arcade and free-drift audio read sea and lunar weights from one route-phase calculation; the banner can use the same result. Numeric parity includes cycle wraparound and the exact gates. A warmed Node microbenchmark measures the isolated joins, not the Web Audio graph or device frame rate.
+
+Replay decodes numeric field kinds rather than classifying the same car fields at each read. Frame interpolation, binary stores, angles and City wraparound remain unchanged. Paired City four-driver snapshot runs measured 31–44% less isolated read time; neither this nor the static radar DOM count is a measured phone FPS gain.
+
+The mountain renderer checks a conservative outer box before scanning the groups of a wholly hidden large section. On 101,688 fixed queries across all eleven City passes, frustum box checks fell from 759,721 to 520,960 without changing any visibility decision or submitted index range. In alternating warm-process runs the isolated check used a median 0.315 → 0.226 microseconds per query (median paired change −19%). It adds no GPU work; the count and timing do not measure complete frames.
+
+Extended v8 logging no longer maintains the per-frame renderer history used only by the compact clipboard report. On a fixed 120-draw fixture both outputs were byte-identical; only the redundant City buffer reads, adaptation revision checks and duplicate renderer reports were removed. The compact clipboard report still owns its history.
