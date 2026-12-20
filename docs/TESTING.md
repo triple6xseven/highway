@@ -56,6 +56,10 @@ The periodic street field currently controls surface paint and grip, not a fully
 
 For Glassline, `node tests/glassline-bypass-drive.mjs` drives all four turns in both directions with normal throttle, steering and braking. Use `--root=/path/to/other/checkout --baseline=/path/to/baseline.json` for a matched review. After building, `node tests/city-glassline-map.mjs` checks the same turn points and building gaps in the real City map at three phone viewport sizes, then takes the original Skyglass travel action.
 
+## City off-road identity
+
+Run `node --test tests/city-trail-sound.test.js tests/city-trail-exits.test.js tests/opal-inlay.test.js tests/siren-dune-art.test.js tests/city-cinder-cut.test.js tests/orchid-wash-art.test.js` for locality, geometry and budget guards. `node tests/city-trail-sound-render.mjs` listens to the existing tyre band through Chromium's native offline audio graph and verifies the trail profiles, saved Tyres volume, mute, and no paved-road roll. On a mobile-shaped viewport look for coarse cinders, damp gravel ruts and sand ripples before the first crests; the painted crossings must keep their paved finish and the existing challenge route.
+
 ## Downhill and floating Thumb
 
 Use `node tests/downhill-acceptance.mjs > baseline.json` in the baseline checkout (copy over the test and its pilot if that revision predates them). Re-run with `--baseline=baseline.json` after a render-only change. The pilot uses real controls and fixed-step simulation for the eight legacy standalone and connected downhill routes; it compares the recorded trajectory and checks for extra warps or impacts.

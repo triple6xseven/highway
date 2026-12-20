@@ -3,6 +3,7 @@ import {driverLocation,driverReady,metres,regroup} from './crew.js'
 import {climbs,ridgeOf,sameRoad,mapPoint} from './climbs.js'
 import {paintAtlas} from './atlas-art.js'
 import {glasslineBypass,glasslineNorthBypass,glasslineRoadGaps} from './glassline-roads.js'
+import {basilicaGalleryBypass,basilicaGalleryGap} from './basilica-roads.js'
 import {exploration} from './exploration.js'
 import {skies} from '../touge-sky.js'
 import {StreetRecorder} from '../leader-recorder.js'
@@ -44,10 +45,10 @@ const clues=[
 ]
 const point=x=>100*(wrap(x)+half)/size+'%'
 function roads(){
-  const lines=[]
+  const lines=[],gapsByStreet=[...glasslineRoadGaps,basilicaGalleryGap]
   function streetPath(axis,at){
     let start=-half
-    const gaps=glasslineRoadGaps.filter(g=>g.axis===axis&&g.road===at).sort((a,b)=>a.start-b.start)
+    const gaps=gapsByStreet.filter(g=>g.axis===axis&&g.road===at).sort((a,b)=>a.start-b.start)
     for(const gap of gaps){
       if(gap.start>start)segment(start,gap.start)
       start=Math.max(start,gap.end)
@@ -97,6 +98,7 @@ const markup=`
       ${zones.map(z=>`<button data-zone="${z.id}" style="--ink:${z.color}">${icons[z.id]}<span>${z.name}</span><b></b></button>`).join('')}
       ${bypassLayer('glasslineMapRoute',glasslineBypass.points)}
       ${bypassLayer('glasslineNorthRoute',glasslineNorthBypass.points)}
+      ${bypassLayer('basilicaMapRoute',basilicaGalleryBypass.points)}
       <div id="mapChallenges"></div>
       <div id="passPins" hidden></div>
       <i id="mapMe"></i><i id="mapTarget"></i><i id="raceFinish" hidden aria-label="Finish flag">⚑</i>
@@ -125,6 +127,7 @@ const markup=`
         <span><b>South bypass</b> Follow gold to cross by Skyglass.</span>
         <span class="north"><b>North bypass</b> Follow cyan north of the two Roof Runner blocks. The stunt ramps are separate.</span>
       </p>
+      <p id="basilicaMapNote" hidden><b>Court crossing</b> The gallery is closed from the side. Follow violet one block south to cross between the flank streets.</p>
       <div class="challengeOptions"><p id="mapHint"></p><button id="allowEvents" role="switch" aria-checked="true" aria-label="City challenges on this device">Challenges<i></i></button></div>
       <div class="mapActions" id="routeActions">
         <button id="markSpot">Guide me</button>
@@ -214,11 +217,15 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
   const light=lightHud({panel,game,radio,notify,close,open,saved,save})
   const result=get('cityResult'),hint=get('spotHint'),crew=get('cityCrew')
   const bypassLayer=get('glasslineMapRoute'),northLayer=get('glasslineNorthRoute'),bypassNote=get('glasslineMapNote')
+  const courtRoute=get('basilicaMapRoute'),courtNote=get('basilicaMapNote')
   function showBypass(zone){
-    const show=zone===5&&!driversOnly&&!passPage&&!pins&&weatherAside.hidden&&get('cityBook').hidden
-    bypassLayer.toggleAttribute('hidden',!show)
-    northLayer.toggleAttribute('hidden',!show)
-    setHidden(bypassNote,!show)
+    const explore=!driversOnly&&!passPage&&!pins&&weatherAside.hidden&&get('cityBook').hidden
+    const glass=explore&&zone===5,court=explore&&zone===8
+    bypassLayer.toggleAttribute('hidden',!glass)
+    northLayer.toggleAttribute('hidden',!glass)
+    setHidden(bypassNote,!glass)
+    courtRoute.toggleAttribute('hidden',!court)
+    setHidden(courtNote,!court)
   }
 
   const duel=get('streetDuel'),duelFlag=get('raceFinish')

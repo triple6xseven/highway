@@ -156,6 +156,39 @@ function arch(m,b,z,i){
   m.brush(x,z,10.5,4.6,id==='fen'||id==='kiln'?3:2,.89)
 }
 
+// Low, leaning basalt at the Cinder Spine's west shelf. This replaces one
+// generated cluster's 19 quads; caps, seams and the ember reuse the same tile.
+// Sink the roots into the local slope rather than placing a flat platform.
+function cinderCut(m,x,z,ink){
+  const blades=[[-.05,-4.25,4,3.8,1.53,0x443545],[-.65,0,5.25,4.2,3.12,0x342b3a],[.7,4.3,3.5,3.65,2.24,0x52404a]]
+  for(let i=0;i<blades.length;i++){
+    const [ox,oz,w,d,h,stone]=blades[i],X=x+ox,Z=z+oz
+    const corners=[[-.50,-.49],[-.44,.50],[.48,.44],[.50,-.39]]
+    const base=corners.map(([u,v])=>[X+w*u,elevation(X+w*u,Z+d*v)-.29,Z+d*v])
+    const top=base.map(([a,b,c],j)=>[a-.26-.14*h+.09*j,b+h*(j===0?.81:j===1?1:j===2?.76:.64)+.25,c+.20-.077*j])
+    for(let j=0;j<4;j++){
+      const k=(j+1)%4
+      m.quad(base[j],base[k],top[k],top[j],stone,4)
+    }
+    m.quad(...top,stone,4)
+    // Exposed dark fracture on the face visible from the trail. Keep the
+    // two faces almost coincident, but avoid the shared depth plane.
+    const lerp=(a,b,t)=>a.map((v,k)=>v+(b[k]-v)*t)
+    const at=(u,v)=>{
+      const p=lerp(lerp(base[2],base[3],u),lerp(top[2],top[3],u),v)
+      p[0]+=.025
+      return p
+    }
+    const seam=(a,b,c,d)=>m.quad(at(a,b),at(c,d),at(c,d+.04),at(a,b+.04),ink,2)
+    seam(.15,.20,.71,.46)
+    if(i===1){
+      seam(.71,.46,.88,.67)
+      const p=at(.71,.47)
+      m.glow(...p,ink,3.7)
+    }
+  }
+}
+
 export function paintBiome(m,c){
   for(const b of biomes){
     if(c.x===b.x+block/2)for(let i=0;i<3;i++){
@@ -174,10 +207,13 @@ export function paintBiome(m,c){
         lantern(m,x,y+6+hash(seed+31)*21,z,.79,b.accent)
         for(let i=0;i<3;i++)m.glow(x+hash(seed+i)*4,y+1.7+hash(seed-i)*4,z+i*2,b.accent,.7)
       }else if(b.id==='kiln'){
-        const H=6.7+hash(seed+13)*22
-        for(let i=0;i<3;i++)gem(m,x+i*.9,y+H+i*.9*i,z+i*2,r*(.39+i*.18),r,cold[(j+i)%4])
-        line(m,[x,y+.2,z],[x,y+H,z],.067,b.ink)
-        m.glow(x,y+H,z,b.ink,5)
+        if(c.x===-1020&&c.z===780&&j===3)cinderCut(m,x,z,b.ink)
+        else{
+          const H=6.7+hash(seed+13)*22
+          for(let i=0;i<3;i++)gem(m,x+i*.9,y+H+i*.9*i,z+i*2,r*(.39+i*.18),r,cold[(j+i)%4])
+          line(m,[x,y+.2,z],[x,y+H,z],.067,b.ink)
+          m.glow(x,y+H,z,b.ink,5)
+        }
       }else if(b.id==='opal'){
         for(let i=0;i<3;i++)crystal(m,x+.8*i,y-.42,z+i,r*.36,r*(1.6+hash(seed+i)*3.1),i-1,i?b.ink:b.accent)
       }else{

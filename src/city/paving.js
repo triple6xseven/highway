@@ -7,6 +7,7 @@ import {surfaceTiles} from './surface-tiles.js'
 import {size,block,half,district,cell,tiles,heights,bends} from './atlas.js'
 import {reflection} from '../illumination.js'
 import {glasslineBypass,glasslineBlockedCrossings} from './glassline-roads.js'
+import {basilicaGalleryBypass} from './basilica-roads.js'
 
 const terrain=`
   uniform sampler2D heightField,bendField;
@@ -276,6 +277,30 @@ const fragment=environment+reflection+glasslinePaint+`
         float grooves=smoothstep(.35,1.3,abs(q-2.1));
         vec3 path=rock*(.43+.75*n.r+.36*n.g+.25*grooves);
         path+=rock*max(0.,n.b-.61)*1.85+vec3(.36,.195,.24)*(1.-smoothstep(.055,.21+.002*dist,abs(q-7.))) * (1.-smoothstep(42.,86.,dist));
+        // Close trail finishes share the existing atlas, mesh and pass.
+        // Leave the far response and paved crossings on their old path.
+        if(dist<99. && q<13.4 && a>12.){
+          float closeGrain=(1.-smoothstep(38.,99.,dist))*smoothstep(12.,17.,a);
+          if(trailMark.y<1.5){
+            // Cinder: charcoal ash with warm, angular grains between the tracks.
+            float shale=smoothstep(.57,.84,n.b)*smoothstep(.36,.66,n.g);
+            vec3 cinder=mix(vec3(.105,.078,.092),vec3(.30,.135,.088),n.r);
+            cinder+=vec3(.29,.10,.045)*shale*(.64+.36*grooves);
+            path=mix(path,cinder,.72*closeGrain);
+          }else if(trailMark.y<2.5){
+            // Orchid: damp violet gravel and shallow pale wash in the ruts.
+            float runoff=(1.-grooves)*smoothstep(.40,.79,wet);
+            vec3 washed=mix(vec3(.173,.118,.218),vec3(.28,.225,.32),n.g);
+            washed+=vec3(.077,.16,.17)*runoff+vec3(.123,.078,.20)*smoothstep(.64,.89,n.r);
+            path=mix(path,washed,.68*closeGrain);
+          }else{
+            // Siren: continuous wind ripples soften where tyres compress the sand.
+            float dune=.5+.5*cos(coord.y*1.52+coord.x*.36+2.7*n.g);
+            vec3 sand=mix(vec3(.328,.206,.175),vec3(.56,.39,.272),n.r);
+            sand+=vec3(.085,.044,.020)*dune*(.33+.67*grooves);
+            path=mix(path,sand,.73*closeGrain);
+          }
+        }
         color=mix(color,path,verge*smoothstep(10.,15.,a));
       }
       // Compute footprints before branching. The broad pixel footprint
@@ -379,7 +404,11 @@ const fragment=environment+reflection+glasslinePaint+`
       vec3 moat=mix(vec3(.015,.039,.096),vec3(.12,.19,.34),ripple);
       moat+=vec3(.046,.37,.45)*pow(max(0.,2.*wet-.25),3.)*.11;
       moat+=vec3(.42,.095,.33)*pow(abs(.5+.5*cos(.7*x+.41*n.g)),8.)*pools;
-      float causeway=max(1.-smoothstep(11.,14.,a),nave);
+      // The gallery's side wings are masonry, not a through street.
+      // Keep the open flank avenues and the central nave unchanged.
+      float gallery=(1.-smoothstep(10.,15.,abs(cathedral.y-(${glMetres(basilicaGalleryBypass.blockedZ-basilicaGalleryBypass.courtCenter)}))))
+        *smoothstep(13.,20.,path)*(1.-smoothstep(101.,108.,path));
+      float causeway=max((1.-smoothstep(11.,14.,a))*(1.-gallery),nave);
       color=mix(color,mix(moat,pavement,causeway)*(1.-.47*ink.r),court);
       color+=court*cool*(.56*line(radius-45.,.113)+.33*line(radius-42.,.061)+.74*line(radius-73.,.181));
       color+=court*gold*line(radius-44.,.06);

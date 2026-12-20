@@ -60,9 +60,24 @@ try{
       .map(([x,z])=>path.isPointInStroke(point(x,z)))
   })
   assert.deepEqual(street,[false,false,false,false,true,true],'Map separates stunt foundations from ordinary roads')
+  await tap('#districtGrid [data-zone="8"]')
+  const court=page.locator('#basilicaMapRoute'),courtNote=page.locator('#basilicaMapNote')
+  assert(await court.isVisible()&&await courtNote.isVisible()&&await route.isHidden()&&await north.isHidden())
+  assert.match(await courtNote.innerText(),/one block south/)
+  assert.equal(await court.locator('path').last().getAttribute('d'),'M1440 1440L1440 1560L1680 1560L1680 1440')
+  const galleryRoad=await page.locator('#mapStreetGrid').evaluate(path=>{
+    const point=(x,z)=>new DOMPoint(1080+x,1080+z)
+    return [[415,360],[545,360],[480,360],[385,480],[520,480],[360,435],[600,435]]
+      .map(([x,z])=>path.isPointInStroke(point(x,z)))
+  })
+  assert.deepEqual(galleryRoad,[false,false,true,true,true,true,true],
+    'Break the E/W gallery line but keep the N/S nave and the real detour')
   await tap('#passView')
+  assert(await court.isHidden()&&await courtNote.isHidden(),'No Basilica route overlay in pass mode')
   assert(await note.isHidden()&&await route.isHidden()&&await north.isHidden(),'No route overlay in pass mode')
   await tap('#mapView')
+  assert(await court.isVisible()&&await courtNote.isVisible())
+  await tap('#districtGrid [data-zone="5"]')
   assert(await note.isVisible()&&await route.isVisible()&&await north.isVisible())
   await tap('#districtGrid [data-zone="4"]')
   assert(await note.isHidden()&&await route.isHidden()&&await north.isHidden(),'No unrelated district overlay')
@@ -81,7 +96,7 @@ try{
   await page.waitForFunction(()=>!highwayReport().city.map)
   assert.equal((await page.evaluate(()=>highwayReport())).city.spot,'glass')
   assert.deepEqual(errors,[])
-  console.log('Verified both Glassline detours on three phone viewports, real City entry, mode switching and stunt travel')
+  console.log('Verified Glassline and Basilica detours on phone viewports, real City entry, mode switching and stunt travel')
 }finally{
   await browser?.close()
   await server.close()

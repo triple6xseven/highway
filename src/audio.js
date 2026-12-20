@@ -1,5 +1,6 @@
 import {makeThunder} from './thunder.js'
 import {makePowertrain} from './powertrain-sound.js'
+import {trailTyre} from './city/trail-sound.js'
 
 // A fixed-size Web Audio graph. The score is sequenced on the audio clock,
 // so graphics changes and race restarts don't allocate voices or loop timers.
@@ -281,6 +282,7 @@ export class Radio {
   burning = false
   landings = 0
   underwater = false
+  tread = {pitch:0,volume:0}
 
   static splitEffects(levels,enabled){
     const voices=[new Radio(),new Radio()]
@@ -525,8 +527,10 @@ export class Radio {
     const slip = player.prototype>1?0:player.slip != null
       ? Math.min(1.65, (2.9*Math.abs(player.slip)+.48*player.handbrake)*Math.min(1,player.v/17))
       : player.airborne ? 0 : player.steer ** 2 * speed + player.brake
-    follow(tyres.pitch, 1250 + (player.slip != null ? 780 : 500) * slip, t, .09, .5)
-    follow(tyres.volume, .095 * slip, t, .07)
+    const tyrePitch=1250+(player.slip!=null?780:500)*slip,tyreVolume=.095*slip
+    const gravel=trailTyre(player,tyrePitch,tyreVolume,this.tread)
+    follow(tyres.pitch,gravel?this.tread.pitch:tyrePitch,t,.09,.5)
+    follow(tyres.volume,gravel?this.tread.volume:tyreVolume,t,.07)
   }
 
   pass(prism = 0) {
