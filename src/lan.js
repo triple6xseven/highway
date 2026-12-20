@@ -228,7 +228,12 @@ export class LanLink extends QuickLink {
       this.connections.get(entry.c.peer)!==entry||!entry.card||!entry.c.open)return false
     this.requested=entry.c
     const ticket=entry.card.openRide===1?{openRide:1,rideId:entry.card.rideId}:null
-    if(!send(entry.c,{type:'knock',party:1,...ticket,invitation,data:me})){this.requested=null;return false}
+    const sent=send(entry.c,{type:'knock',party:1,...ticket,invitation,data:me})
+    // A native send failure can close the channel before send() returns.
+    // Do not hand a dead attempt to the lobby or arm its answer deadline.
+    if(!entry.c.open){this.drop(entry.c);return false}
+    if(this.closed||this.requested!==entry.c)return false
+    if(!sent){this.requested=null;return false}
     clearTimeout(this.timer)
     this.timer=setTimeout(()=>this.fail('No answer. Choose a room to try again.'),33000)
     return true
@@ -250,7 +255,8 @@ export class LanLink extends QuickLink {
     const c=this.requested,entry=this.connections.get(c.peer)
     const seat=this.party.free()
     if(!seat||!this.preview()||(this.connected&&!entry.multi))return this.decline()
-    if(!send(c,{type:'allow',seat,party:entry.multi?1:0}))return this.drop(c)
+    if(!send(c,{type:'allow',seat,party:entry.multi?1:0})||!c.open)return this.drop(c)
+    if(this.closed||this.requested!==c)return
     entry.seat=seat
     this.party.links.set(seat,c)
     if(!this.connected)this.multi=entry.multi

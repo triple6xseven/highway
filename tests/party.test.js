@@ -161,3 +161,83 @@ test('Only a fresh invitation can skip manual admission in a closed party',t=>{
   assert.equal(events.extra.nick,'Replay')
   assert.deepEqual(link.seats,[1])
 })
+
+// A buffered PeerJS JSON send can close synchronously on native failure
+// and return normally. A second ordering marks the channel closed before
+// its close event reaches the room.
+function closeDuring(c,type,emit){
+  const send=c.send
+  c.send=raw=>{
+    if(JSON.parse(raw).type!==type)return send(raw)
+    if(emit)c.close()
+    else c.open=false
+  }
+}
+for(const emit of [true,false]){
+  const timing=emit?'inside send':'before delayed close event'
+  test('refused transport during admission leaves the host seat free: '+timing,t=>{
+    const {link,events,channel}=setup(t)
+    const a=channel('a')
+    closeDuring(a,'allow',emit)
+    a.join()
+    assert(!link.connected)
+    assert.equal(link.requested,null)
+    assert.deepEqual(link.seats,[])
+    assert.equal(events.open,0)
+    assert(!events.closed)
+    const b=channel('b')
+    b.join()
+    assert.deepEqual(link.seats,[1])
+    assert.equal(link.link,b)
+    const c=channel('a') // same remote returns; original close must be harmless
+    a.emit('close')
+    closeDuring(c,'allow',emit)
+    c.join()
+    assert.equal(events.extra,null)
+    assert.deepEqual(events.joined,[])
+    assert.deepEqual(link.seats,[1])
+    const d=channel('next')
+    d.join()
+    c.emit('close')
+    assert.deepEqual(link.seats,[1,2])
+    assert.deepEqual(events.joined,[[2,'next']])
+    assert(link.sendTo(1,{type:'ping'}))
+    assert.equal(b.out.at(-1).type,'ping')
+  })
+
+  test('the guest does not enter joining or start a deadline after the host closes on knock: '+timing,t=>{
+    t.mock.timers.enable({apis:['setTimeout']})
+    const {link,events,channel}=setup(t,false)
+    const failures=[],fail=link.fail.bind(link)
+    link.fail=reason=>{failures.push(reason);fail(reason)}
+    const h=channel('host')
+    h.input({type:'preview',data:{size:2}})
+    const card=events.rooms[0]
+    closeDuring(h,'knock',emit)
+    assert.equal(card.join({nick:'Guest'}),false)
+    assert.equal(link.closed,true)
+    assert.equal(events.closed,true)
+    assert.equal(events.open,0)
+    assert(!card.join({nick:'Guest'}))
+    h.emit('close')
+    t.mock.timers.tick(34000)
+    assert.equal(failures.length,1,'Closed attempt must not wake its 33-second deadline')
+    assert.equal(events.open,0)
+  })
+}
+
+test('backpressure without a close keeps the directory card available for retry',t=>{
+  const {link,events,channel}=setup(t,false)
+  const h=channel('host')
+  h.input({type:'preview',data:{size:2}})
+  const card=events.rooms[0]
+  h.bufferSize=17
+  assert(!card.join({nick:'Visitor'}))
+  assert(!link.closed)
+  assert.equal(link.requested,null)
+  h.bufferSize=0
+  assert(card.join({nick:'Visitor'}))
+  h.input({type:'allow',seat:1,party:1})
+  assert.equal(events.open,1)
+  assert.equal(events.seat,1)
+})

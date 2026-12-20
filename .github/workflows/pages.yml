@@ -57,8 +57,6 @@ jobs:
         timeout-minutes: 2
       - run: node tests/city-radar-dom.mjs
         timeout-minutes: 2
-      - run: node tests/city-vista-map-live.mjs --expect-previews
-        timeout-minutes: 2
       - run: node tests/rear-input-live.mjs
         timeout-minutes: 2
       - run: node tests/city-camera-rotation.mjs
@@ -116,8 +114,26 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  mobile-map:
+    name: City map touch and keyboard
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/city-vista-map-live.mjs --expect-previews --expect="${GITHUB_SHA:0:10}"
+        timeout-minutes: 4
+      - run: node tests/city-pass-chooser.mjs
+        timeout-minutes: 3
+
   deploy:
-    needs: [build, landscape]
+    needs: [build, landscape, mobile-map]
     runs-on: ubuntu-latest
     permissions:
       pages: write

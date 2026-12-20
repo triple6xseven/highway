@@ -345,7 +345,10 @@ export class Radio {
   }
   set(music, sfx) {
     if (this.music === music && this.sfx === sfx) return
-    if (this.sfx && !sfx && this.g) this.releaseBoost(this.ctx.currentTime)
+    if (this.sfx && !sfx && this.g) {
+      this.releaseBoost(this.ctx.currentTime)
+      this.g.motorSound.reset()
+    }
     this.music = music
     this.sfx = sfx
     this.mix()
@@ -406,7 +409,7 @@ export class Radio {
     if(!active && !this.audition)return
     this.audition=active
     this.setTrack(this.track,true)
-    if(active)this.g.water.frequency.setTargetAtTime(18000,this.ctx.currentTime,.02)
+    if(active)follow(this.g.water.frequency,18000,this.ctx.currentTime,.02,1)
     this.mix()
   }
 
@@ -469,7 +472,12 @@ export class Radio {
       }else if((player.nitro||0)<.07)this.burning=false
       this.g.motorSound.reset()
       this.landings = player.landings || 0
-      this.underwater = false
+      if(driving){
+        // A restored pose isn't a new kerb hit or a dive. A pause carries
+        // no depth sample, so leave the hysteresis alone until resuming.
+        this.roadPulse=player.roadPulse
+        if(submerged>.38||submerged<.15)this.underwater=submerged>.38
+      }
       this.mix()
     }
     if (!driving || this.ctx.state !== 'running') return
@@ -478,21 +486,32 @@ export class Radio {
     const rush = player.adrenaline===true
     const water = Math.min(1, Math.max(0, submerged))
     this.sequence(t,flow,nitro,water,magic)
-    if (t < this.updateAt) return
-    this.updateAt = t + 0.025
-    follow(this.g.water.frequency, 18000 * Math.pow(.078, water), t, .085, 1)
+    // Muted physics still crosses edges between audio samples. Consume them
+    // without touching the graph so unmuting can't replay an old impact.
+    if (t < this.updateAt) {
+      if (this.sfx) return
+    } else {
+      this.updateAt = t + 0.025
+      follow(this.g.water.frequency, 18000 * Math.pow(.078, water), t, .085, 1)
+    }
+    const landed=player.landings>this.landings
+    const kerb=player.roadSound&&player.roadPulse!==this.roadPulse&&!landed
+    this.roadPulse=player.roadPulse
+    this.landings=player.landings
+    const enteredWater=water>.38&&!this.underwater
+    if(enteredWater)this.underwater=true
+    else if(water<.15)this.underwater=false
     const boostStart=nitro>.2&&!this.burning
     if(boostStart)this.burning=true
     else if(nitro<.07)this.burning=false
     if (!this.sfx) return
     if(forecast?.thunder)this.g.thunder(forecast)
     const { wind, tyres, jet, spool, ignite, landing, splash } = this.g
-    if (water > .38 && !this.underwater) {
-      this.underwater = true
+    if (enteredWater) {
       splash.pitch.setValueAtTime(3100, t)
       splash.pitch.exponentialRampToValueAtTime(220, t + .6)
       envelope(splash.volume, t, .48, .38, .025)
-    } else if (water < .15) this.underwater = false
+    }
     if (boostStart) {
       // A low rising pulse reads as thrust engaging rather than a motor
       // winding down. Ease into the continuous air instead of barking.
@@ -500,19 +519,17 @@ export class Radio {
       ignite.pitch.exponentialRampToValueAtTime(rush?186:154,t+.085)
       envelope(ignite.volume,t,rush?.158:.125,rush?.087:.073,.024)
     }
-    if (player.landings > this.landings) {
+    if (landed) {
       const strength=player.dynamics?.touchSpeed ? Math.min(1.3,.24+player.dynamics.touchSpeed*.077) : 1
       landing.pitch.setValueAtTime(780+320*strength, t)
       landing.pitch.exponentialRampToValueAtTime(145, t + .17)
       envelope(landing.volume, t, .65*strength, .075+.045*strength, .003)
     }
-    if(player.roadSound&&player.roadPulse!==this.roadPulse&&!(player.landings>this.landings)){
+    if(kerb){
       landing.pitch.setValueAtTime(460,t)
       landing.pitch.exponentialRampToValueAtTime(102,t+.085)
       envelope(landing.volume,t,Math.min(.33,Math.abs(player.roadKick)*.28),.056,.003)
     }
-    this.roadPulse=player.roadPulse
-    this.landings = player.landings
     const speed = Math.min(1, player.v / 81)
     follow(jet.pitch, 520 + speed * 1040, t, .085, 1)
     follow(jet.volume, (rush?.245:.195) * nitro, t, .068)

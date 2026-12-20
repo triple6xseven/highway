@@ -50,7 +50,11 @@ export class FrameBudget {
   setWidePass(on){
     if(on===this.widePass)return false
     this.widePass=on
-    if(on)return false
+    if(on){
+      // Do not attribute a partial City cadence window to the new pass.
+      if(this.capped)this.probeTime=this.probeFrames=0
+      return false
+    }
     const resize=this.wideRelief
     this.wideRelief=false
     this.wideRetry=5
@@ -132,6 +136,18 @@ export class FrameBudget {
       this.probeFrames++
       if(this.probeTime>=.47){
         const ready=this.probeFrames>=27.5*this.probeTime
+        // A 30 Hz cap can follow the player out of City while the wide pass
+        // still has smaller surfaces available. If even the capped cadence
+        // is not sustainable, let those surfaces be measured before pacing
+        // again. No change when this is already the last useful surface.
+        if(!ready&&adaptive&&mobilePass&&this.widePass&&!this.wideRelief&&this.level===4&&
+          (this.nextPassReserve(passMaximum)!==this.reserve||this.useWideRelief(passMaximum))){
+          this.capped=false
+          this.capWait=4.5
+          this.capTrial=0
+          this.change('uncap')
+          return false
+        }
         this.steady=ready?this.steady+this.probeTime:Math.max(0,this.steady-this.probeTime*2)
         this.probeTime=this.probeFrames=0
       }

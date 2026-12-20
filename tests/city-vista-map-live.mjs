@@ -39,7 +39,8 @@ try{
     Object.defineProperty(navigator,'onLine',{value:false})
     Object.defineProperty(navigator,'getGamepads',{value:()=>[]})
     localStorage.setItem('highway.afterglow.v1',JSON.stringify({quickMode:'solo',quality:'eco',muted:true,
-      control:'touch',weather:'clear',view:'chase',graphics:{adaptiveQuality:false,resolution:65}}))
+      control:'touch',weather:'clear',view:'chase',
+      graphics:{target:'30',adaptiveQuality:false,resolution:60,effects:'low',shadows:'off',reflections:'simple'}}))
   })
   const page=await context.newPage()
   page.setDefaultTimeout(45000)
@@ -62,6 +63,7 @@ try{
   if(expected)assert.equal(loaded,expected)
   await tap('city')
   await wait(()=>highwayReport().phase==='drive'&&!!highwayReport().city)
+  console.log('Vista map: City ready')
   await tap('cityStop')
   assert(await el('mapVistaFields').isVisible())
   assert.equal(await el('mapView').getAttribute('aria-pressed'),'true')
@@ -115,6 +117,7 @@ try{
       })
     })
     assert.deepEqual(bad,[],w+'×'+h+' hidden or colliding map controls')
+    console.log('Vista map: checking '+w+'×'+h)
     await district(8).tap()
     assert.equal(await district(8).getAttribute('aria-pressed'),'true')
     assert(await el('basilicaMapRoute').isVisible())
@@ -138,6 +141,7 @@ try{
 
   // Select the real pinned views and enter with the existing Go now flow.
   for(const [i,v] of cases.entries()){
+    console.log('Vista map: Go now → '+v.name)
     if(i)await tap('cityStop')
     await pin(v.id).tap()
     await selected(v)

@@ -2,6 +2,9 @@ import {roadPulse} from './curbs.js'
 import {clamp,wrap} from './atlas.js'
 import {sites,contactsAt} from './street-plan.js'
 
+// Hangar rides don't run City challenges. Their invisible course markers
+// must not generate local hits or knock down another driver's visible gate.
+export const challengeGatesActive=(p,enabled)=>enabled&&!p.prototype
 export const regrow=16
 const simultaneous=128
 const restore=regrow+.58
@@ -44,7 +47,7 @@ export class StreetState {
     const f=Math.sin(p.azimuth),c=Math.cos(p.azimuth)
     const reach=1.41+Math.min(.65,p.v*dt*.5)
     for(const o of contactsAt(p.x,p.z)){
-      if(o.kind==='post'&&!game.events?.enabled)continue
+      if(o.kind==='post'&&!challengeGatesActive(p,game.events?.enabled))continue
       const dx=wrap(o.x-p.x),dz=wrap(o.z-p.z)
       if(Math.abs(dx)>5||Math.abs(dz)>5||p.altitude>o.y+o.h||p.altitude+1.1<o.y)continue
       // Closest point on the moving car's centreline against the oriented
@@ -93,6 +96,9 @@ export class StreetState {
       if(!Number.isSafeInteger(id)||!finiteSpeed(vx)||!finiteSpeed(vz))continue
       const site=sites[id]
       if(!site||Math.hypot(vx, vz)>Math.min(150,v*1.45+12))continue
+      // Challenge visibility is local, so check the sender's ride, not the
+      // receiver's settings. A garage car can break a post for the room.
+      if(site.kind==='post'&&!challengeGatesActive(car,true))continue
       const dx=wrap(car.x-site.x),dz=wrap(car.z-site.z)
       const delay=clamp((dx*car.mx+dz*car.mz)/(v*v),0,.19)
       if(Math.hypot(dx-delay*car.mx,dz-delay*car.mz)>5.6||Math.abs(car.altitude-site.y)>7)continue

@@ -1,27 +1,26 @@
 import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {chromium,devices} from 'playwright'
-import {createServer} from 'vite'
+import {preview} from 'vite'
 
-// Measure the initial tap targets, not locator clicks that scroll them into view.
+// After npm run build, measure the shipped UI before any locator can scroll it.
 const root=fileURLToPath(new URL('../',import.meta.url))
-const modules=fileURLToPath(new URL('../',import.meta.resolve('vite/package.json')))
-const server=await createServer({root,logLevel:'error',server:{host:'127.0.0.1',port:0,hmr:false,fs:{allow:[root,modules]}}})
+const server=await preview({root,base:'/highway/',logLevel:'error',preview:{host:'127.0.0.1',port:0,open:false}})
 let browser
 try{
-  await server.listen()
-  const [url]=server.resolvedUrls.local
+  const [url]=server.resolvedUrls.local,origin=new URL(url).origin
   browser=await chromium.launch(process.platform==='win32'?
-    {channel:'chromium',args:['--enable-gpu','--use-angle=d3d11']}:{args:['--enable-unsafe-swiftshader','--disable-dev-shm-usage']})
+    {channel:'chromium',args:['--enable-gpu','--use-angle=d3d11']}:{executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:['--enable-unsafe-swiftshader','--disable-dev-shm-usage']})
   const {defaultBrowserType,...phone}=devices['iPhone 11 Pro Max landscape']
   const context=await browser.newContext({...phone,deviceScaleFactor:1,serviceWorkers:'block'})
-  await context.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort())
+  await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort())
   await context.routeWebSocket(/^wss?:\/\/(?!127\.0\.0\.1[:/])/,s=>s.close())
   await context.addInitScript(()=>{
     Object.defineProperty(navigator,'onLine',{value:false})
     Object.defineProperty(navigator,'standalone',{value:true})
     Object.defineProperty(navigator,'getGamepads',{value:()=>[]})
-    localStorage.setItem('highway.afterglow.v1',JSON.stringify({quickMode:'solo',quality:'eco',muted:true}))
+    localStorage.setItem('highway.afterglow.v1',JSON.stringify({quickMode:'solo',quality:'eco',muted:true,
+      graphics:{target:'30',adaptiveQuality:false,resolution:60,effects:'low'}}))
     localStorage.setItem('highway.city.explore1','canyon|ridge1|ridge2|ridge3|ridge4|ridge5|ridge6|ridge7')
   })
   const page=await context.newPage()
@@ -60,6 +59,22 @@ try{
     })
     assert.deepEqual(clipped,[],width+'x'+height+' pass action tap targets')
   }
+
+  // The compact layout must scroll the route list, not the dialog. Tab through
+  // to the last row without a locator action that would scroll it for us.
+  const rows=page.locator('#passList button'),last=rows.last(),rowCount=await rows.count()
+  await rows.first().focus()
+  for(let i=1;i<rowCount;i++)await page.keyboard.press('Tab')
+  assert(await last.evaluate(b=>b===document.activeElement),'Last pass should be keyboard reachable')
+  const listScroll=await last.evaluate(b=>{
+    const list=b.parentElement,end=b.getBoundingClientRect(),box=list.getBoundingClientRect()
+    return list.scrollTop>0&&end.bottom<=box.bottom+1&&end.top>=box.top-1&&document.getElementById('cityMap').scrollTop===0
+  })
+  assert(listScroll,'Last pass should scroll into its own list without pushing the action row out of view')
+  assert.equal(await last.locator('span').textContent(),'Hidden pass','Unknown pass should stay unnamed')
+  await page.keyboard.press('Enter')
+  assert.equal(await last.getAttribute('aria-pressed'),'true')
+  assert(await el('passSummit').isHidden(),'An undiscovered pass cannot be entered from the map')
 
   const compactWidth=(await el('districtGrid').boundingBox()).width
   await tap('mapView')

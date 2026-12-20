@@ -108,3 +108,69 @@ for(const mode of ['garage','drive'])for(const action of ['change car','leave an
     assert.ok(oldTails.some(p=>p.events.some(e=>e.t>=1.10 && e.v>0)),'new drivetrain never retriggered')
   })
 }
+
+for(const action of ['landing','kerb','splash']){
+  test('an inaudible '+action+' is not replayed after unmute, but the next real one is',t=>{
+    const r=radio(t),p={...car(kaido),roadPulse:0,landings:0}
+    const tick=(time,depth=0)=>{r.ctx.currentTime=time;r.tick(1/120,p,0,true,depth)}
+    const gain=action==='splash'?r.g.splash.volume:r.g.landing.volume
+    function event(time){
+      if(action==='landing')p.landings++
+      if(action==='kerb'){p.roadPulse++;p.roadSound=true;p.roadKick=1}
+      tick(time,action==='splash'?1:0)
+    }
+    tick(.2)
+    r.set(false,false)
+    event(.208) // muted physics can cross a threshold between 40 Hz sound updates
+    r.set(false,true)
+    tick(.24,action==='splash'?1:0)
+    assert.equal(gain.events.filter(e=>e.v>0).length,0,'mute interval created a delayed attack')
+    tick(.3,0)
+    event(.4)
+    assert.equal(gain.events.filter(e=>e.v>0).length,1,'a real, audible crossing must still sound')
+  })
+}
+
+test('unmuting a turbo after a silent lift does not release the previously armed motor',t=>{
+  const r=radio(t)
+  for(let i=1;i<=9;i++)play(r,'drive',car(kaido,1),i/10)
+  r.set(false,false)
+  play(r,'drive',car(kaido,0),1)
+  r.set(false,true)
+  play(r,'drive',car(kaido,0),1.1)
+  assert.ok(r.ctx.gains.every(g=>!pending(g,1.1)), 'old throttle armed a delayed burst')
+  play(r,'drive',car(kaido,1),1.3)
+  play(r,'drive',car(kaido,0),1.5)
+  assert.ok(r.ctx.gains.some(g=>pending(g,1.5)), 'a fresh audible throttle lift must still burst')
+})
+
+test('resuming a submerged ride does not replay the splash and the next dive still sounds',t=>{
+  const r=radio(t),p=car(kaido)
+  function tick(time,driving,depth){r.ctx.currentTime=time;r.tick(1/60,p,0,driving,depth)}
+  tick(.1,true,0)
+  tick(.2,true,1)
+  const splashes=()=>r.g.splash.volume.events.filter(e=>e.v>0).length
+  assert.equal(splashes(),1)
+  tick(.4,false,0) // screenChange pauses before passing a new depth
+  tick(.5,true,1)
+  assert.equal(splashes(),1,'resuming underwater is not a new dive')
+  tick(.7,true,0)
+  tick(.8,true,1)
+  assert.equal(splashes(),2)
+})
+
+test('the sound-menu audition restores the actual water filter on returning to the same depth',t=>{
+  const r=radio(t),p=car(kaido)
+  r.set(true,true)
+  const tick=(time,driving,depth)=>{r.ctx.currentTime=time;r.tick(1/60,p,0,driving,depth)}
+  tick(.1,true,0)
+  tick(.2,true,1)
+  const cutoff=last(r.g.water.frequency)
+  assert.ok(cutoff<2000)
+  tick(.4,false,0)
+  r.listen(true)
+  assert.equal(last(r.g.water.frequency),18000)
+  r.listen(false)
+  tick(.6,true,1)
+  assert.equal(last(r.g.water.frequency),cutoff)
+})

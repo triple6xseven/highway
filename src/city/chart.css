@@ -153,9 +153,16 @@
 /* In the pass chooser, keep Summit and Records in reach on short phones
    without changing the map scale in Explore, Pins or Records. */
 @media(orientation:portrait) and (max-height:700px){
+  /* Bound the route list by the actual remaining dialog height, including
+     wrapped headings. Keep the action row and map touch targets intact. */
+  #cityMap.passMode[open],#cityMap.passMode #mapBody,#cityMap.passMode #passAside{
+    display:flex;flex-direction:column;min-height:0
+  }
+  #cityMap.passMode>:not(#mapBody),#cityMap.passMode #passAside>:not(#passList){flex:none}
+  #cityMap.passMode #passList{min-height:75px}
   #cityMap.passMode #districtGrid{
+    flex:none;align-self:center;
     width:min(100%,max(128px,calc(100dvh - 426px - env(safe-area-inset-top) - env(safe-area-inset-bottom))));
-    justify-self:center
   }
 }
 @media(orientation:landscape) and (max-height:350px){

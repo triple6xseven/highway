@@ -17,6 +17,10 @@ export const allowsRewind=g=>!!(g?.player?.alive&&!g.player.prototype&&!g.arena?
   (!g.pass||g.pass.event==='practice')&&(!g.match||freePause(g.match)&&!g.match.mountain&&!g.match.tandem)&&
   (g.city||g.updateRamps||g.resetChain))
 
+// Rolling duels disable the rewind button without changing the City match or
+// teleporting the car. Their samples must stay out of subsequent free rides.
+const canRecord=g=>allowsRewind(g)&&!g.match?.battle?.running
+
 export class DriveRewind{
   constructor(){this.clear()}
   clear(){
@@ -27,13 +31,14 @@ export class DriveRewind{
   }
   record(g){
     if(this.active)return
-    if(this.owner!==g||this.warp!==(g.warps||0)||this.match!==g.match||this.preset!==g.handling){
+    const eligible=canRecord(g)
+    if(this.owner!==g||this.warp!==(g.warps||0)||this.match!==g.match||this.preset!==g.handling||this.eligible!==eligible){
       this.clear()
       this.owner=g
       this.warp=g.warps||0
       this.match=g.match
       this.preset=g.handling
-      this.eligible=allowsRewind(g)
+      this.eligible=eligible
     }
     if(!this.eligible||this.ticks++%4)return
     const a=this.data??=new Float32Array(slots*width),p=g.player
@@ -44,7 +49,7 @@ export class DriveRewind{
     this.size=Math.min(slots,this.size+1)
   }
   begin(g){
-    if(!allowsRewind(g)||g!==this.owner||g.match!==this.match||this.warp!==(g.warps||0)||this.size<2)return false
+    if(!canRecord(g)||g!==this.owner||g.match!==this.match||this.warp!==(g.warps||0)||this.size<2)return false
     this.active=true
     this.seconds=0
     g.daily?.fail(g.time,'Rewind')

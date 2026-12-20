@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Drift} from '../src/drift.js'
+import {City} from '../src/city/drive.js'
+import {StreetDuel} from '../src/city/sprint.js'
 import {DriveRewind} from '../src/drive-rewind.js'
 import {startPass} from '../src/touge-run.js'
 import {stepSeconds as dt} from '../src/physics/version.js'
@@ -60,4 +62,49 @@ test('rewinding to an active reverse frame restores speed and the engaged brake 
   assert.equal(p.reverseHold,hold)
   game.step(dt,brake)
   assert(p.s<station&&p.reverseSpeed>speed)
+})
+
+test('after Last Light ends, rewind records the new free ride without another map jump',()=>{
+  const game=new City(1),history=new DriveRewind()
+  run(game,40,coast,history)
+  assert.ok(history.size>1)
+  assert.ok(game.arena.enter(game,true,false))
+  run(game,60,{throttle:1},history)
+  assert.equal(history.size,0)
+  assert.equal(history.begin(game),false)
+
+  const warp=game.warps
+  game.arena.leave(game)
+  run(game,1,{throttle:1},history)
+  const firstFreeS=Math.fround(game.player.s)
+  assert.equal(history.begin(game),false)
+  run(game,600,{throttle:1},history)
+  assert.equal(game.warps,warp)
+  assert.ok(game.player.s>firstFreeS+1)
+  rewindToFirst(game,history)
+  assert.equal(game.player.s,firstFreeS)
+})
+
+test('a rolling City duel cuts rewind history without cutting casual invites or changing the room',()=>{
+  const match={city:true,host:false,seat:1,protocol:'test',id:3,drivers:[]}
+  const game=new City(3,0,'sport',null,{},match),history=new DriveRewind()
+  const battle=match.battle=new StreetDuel(match)
+  const message={...battle.packet('state'),key:3,a:0,b:1,x:0,z:0,until:8}
+  const receive=(phase,rev)=>battle.receive(game,{...message,phase,rev},{remoteSeat:0},80)
+  run(game,40,coast,history)
+  receive('invite',1)
+  run(game,8,coast,history)
+  assert.ok(battle.incoming&&history.size>2)
+  receive('run',2)
+  assert.ok(battle.running)
+  assert.equal(history.begin(game),false)
+  run(game,60,{throttle:1},history)
+  assert.equal(history.size,0)
+  receive('void',3)
+  run(game,1,{throttle:1},history)
+  const firstFreeS=Math.fround(game.player.s)
+  assert.equal(history.begin(game),false)
+  run(game,120,{throttle:1},history)
+  rewindToFirst(game,history)
+  assert.equal(game.player.s,firstFreeS)
 })

@@ -1,6 +1,6 @@
 import {ChangedRows} from './instance-rows.js'
 import {posts} from './street-plan.js'
-import {regrow} from './street.js'
+import {regrow,challengeGatesActive} from './street.js'
 import * as T from 'three'
 import {Geometry} from './prop-geometry.js'
 import {gates,category,elevation,wrap,clamp} from './atlas.js'
@@ -247,9 +247,10 @@ export function makeMarkers(scene,uniforms){
     }
     const focus=game.daily?.status==='ready'||game.daily?.status==='running'?game.daily.target:events?.focus()
     if(!reduced)u.markerTime.value=uniforms.clock.value
+    const enabled=challengeGatesActive(p,events?.enabled)
     for(const {nodes,models,state,poses,fx} of types){
       let count=0
-      if(events?.enabled&&!p.prototype)for(const g of nodes){
+      if(enabled)for(const g of nodes){
         const x=wrap(g.x-p.x),z=wrap(g.z-p.z)
         if(x*x+z*z>(u.reach.value+14)**2)continue
         sphere.center.set(p.x+x,g.y+3,p.z+z)

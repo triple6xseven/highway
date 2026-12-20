@@ -30,7 +30,8 @@ try{
     await ctx.addInitScript(({park,legacy})=>{
       Object.defineProperty(navigator,'onLine',{value:false});Object.defineProperty(navigator,'getGamepads',{value:()=>[]})
       localStorage.setItem('highway.afterglow.v1',JSON.stringify({quickMode:'solo',quality:'eco',muted:true,
-        view:'chase',control:'touch',handling:'sport',weather:'clear',cityPark:park,showLeader:false}))
+        view:'chase',control:'touch',handling:'sport',weather:'clear',cityPark:park,showLeader:false,
+        graphics:{target:'30',adaptiveQuality:false,resolution:60,effects:'low',shadows:'off',reflections:'simple'}}))
       if(!localStorage.getItem('highway.city.explore1'))localStorage.setItem('highway.city.explore1',legacy.join('|'))
     },{park,legacy})
     const el=id=>page.locator('#'+id),row=el('passList').locator('button').nth(g.index)

@@ -522,3 +522,40 @@ test('wide Auto skips no-op reserve surfaces on both normal and severe pressure 
     assert.equal(b.wideRelief,true)
   }
 })
+
+test('a slow cap inherited from City does not strand a wide pass above a useful surface',()=>{
+  const run=(b,fps,seconds,maximum=0,automatic=true)=>{
+    const changes=[]
+    for(let i=0;i<Math.round(fps*seconds);i++){
+      const revision=b.revision
+      b.sample(1/fps,automatic,maximum)
+      if(revision!==b.revision)changes.push(b.reason)
+    }
+    return changes
+  }
+  function cityCap(){
+    const b=new FrameBudget()
+    b.reset(0,.8)
+    run(b,25,22)
+    assert.deepEqual([b.capped,b.level,b.reserve],[true,4,0])
+    b.setWidePass(true)
+    return b
+  }
+  const b=cityCap(),maximum=2.52,previous=b.scale(maximum)
+  assert.deepEqual(run(b,25,.4,maximum),[],'one late frame is not evidence')
+  const events=run(b,25,35,maximum)
+  assert.deepEqual(events,['uncap','reserve','reserve','reserve','pace30'])
+  assert.ok(b.scale(maximum)<previous*.7&&b.wideRelief)
+  assert.deepEqual(run(b,25,20,maximum),[],'do not keep probing when there is no smaller surface')
+  for(const [hz,max,wide,auto] of [[30,maximum,true,true],[25,.65,true,true],[25,maximum,false,true],[25,maximum,true,false]]){
+    const control=cityCap()
+    control.setWidePass(wide)
+    assert.deepEqual(run(control,hz,3,max,auto),[],'keep a healthy, non-reducible or ineligible presentation capped')
+    assert.equal(control.capped,true)
+  }
+  const locked=cityCap()
+  locked.reconfigure(0,.8,maximum,maximum,false,true)
+  locked.setWidePass(true)
+  assert.deepEqual(run(locked,25,15,maximum),[])
+  assert.deepEqual([locked.capped,locked.level,locked.wideRelief,locked.scale(maximum)],[true,0,false,maximum])
+})
