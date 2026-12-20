@@ -36,12 +36,14 @@ try{
     if(/Shader Error|INVALID_(?:OPERATION|VALUE|ENUM)|GL_OUT_OF_MEMORY|Context Lost/i.test(message.text()))errors.push(message.text())
   })
   const el=id=>page.locator('#'+id),tap=id=>el(id).tap()
-  const taxi=el('catalog').getByRole('button',{name:'RAMANCHIK',exact:true})
+  const displayName='TAXI RAMANCHIK'
+  const taxi=el('catalog').getByRole('button',{name:displayName,exact:true})
   const ready=()=>page.waitForFunction(()=>window.highwayReport?.().draws>0)
   async function catalog(){
     await tap('browseCars')
     await taxi.scrollIntoViewIfNeeded()
     assert.equal(await taxi.getAttribute('aria-description'),'Taxi · RWD')
+    assert.equal(await taxi.locator('b').textContent(),displayName)
     assert.equal(await taxi.locator('small').textContent(),'33 · Taxi · RWD')
     const bounds=await taxi.evaluate(card=>{
       const r=card.getBoundingClientRect(),scroll=card.parentElement.getBoundingClientRect()
@@ -59,7 +61,7 @@ try{
     assert(bounds.target>=42&&bounds.visible&&bounds.hit,JSON.stringify(bounds))
   }
   async function nameFits(){
-    await page.waitForFunction(()=>document.getElementById('model')?.textContent==='RAMANCHIK')
+    await page.waitForFunction(name=>document.getElementById('model')?.textContent===name,displayName)
     assert.match(await el('handling').textContent(),/taxi.*RWD/i)
     assert(await el('model').evaluate(node=>{
       const text=document.createRange()
@@ -89,14 +91,28 @@ try{
   await tap('garageFinish')
   assert.equal(await el('paints').getByRole('button',{name:'Solar paint'}).getAttribute('aria-pressed'),'true')
   assert.equal(await el('wheels').getByRole('button',{name:'Graphite rim'}).getAttribute('aria-pressed'),'true')
+  async function menuNameFits(){
+    const title=el('openGarage').locator('b')
+    assert.equal(await title.textContent(),displayName)
+    assert(await title.evaluate(node=>{
+      const text=document.createRange()
+      text.selectNodeContents(node)
+      const outer=node.closest('button').getBoundingClientRect()
+      return [...text.getClientRects()].some(r=>r.width>0)&&[...text.getClientRects()].every(r=>
+        r.left>=outer.left-.6&&r.right<=outer.right+.6&&r.top>=outer.top-.6&&r.bottom<=outer.bottom+.6)
+    }),'No clipping on the main-menu Garage label')
+  }
   await tap('select')
-  assert.equal(await el('openGarage').locator('b').textContent(),'RAMANCHIK')
+  await menuNameFits()
   await page.reload()
   await ready()
-  assert.equal(await el('openGarage').locator('b').textContent(),'RAMANCHIK')
+  await menuNameFits()
   const saved=await prefs()
   assert.equal(saved.variant,32)
   assert.deepEqual(saved.tunes.slice(0,32),existing)
+  await page.setViewportSize({width:320,height:568})
+  await menuNameFits()
+  await page.setViewportSize({width:896,height:414})
 
   const drive=!process.argv.includes('--garage-only')
   if(drive){

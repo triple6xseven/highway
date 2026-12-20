@@ -201,6 +201,7 @@
   #workshop #browseCars #model{font-size:clamp(18px,min(6vh,15cqw),25px)}
   #workshop #browseCars #handling{font-size:11px}
 }
+#workshop #browseCars #model[data-taxi]{max-width:100%;font-size:clamp(16px,min(3.9vh,10.75cqw),40px)}
 #partyInvite,#joinPartyLink,#shareGroup{background:#16102ee6;border:1px solid #6affd987;border-radius:12px;padding:8px 10px;color:#8effe3;font-size:13px;min-height:40px}
 #partyInvite{margin-right:auto;white-space:nowrap}
 #joinPartyLink{position:fixed;top:calc(var(--t) + 60px);left:50%;transform:translateX(-50%);z-index:12;white-space:nowrap}
@@ -231,6 +232,8 @@
 }
 #catalog section small{font-size:10px;letter-spacing:.1em;color:#d2c2e6}
 #catalog section b{font-size:clamp(12px,2vw,16px);line-height:1.1}
+#catalog section button[data-taxi] b{max-width:100%;white-space:normal}
+@media(max-width:580px){#catalog section button[data-taxi]{min-height:56px}}
 #catalog section button[aria-pressed=true]{color:var(--mint);border-color:#6bfbe7;background:linear-gradient(105deg,#18516a,#1a2945)}
 #catalog section button[aria-pressed=true] small{color:#c3fff9}
 @media(hover:hover){#catalog section button:not([aria-pressed=true]):hover{border-color:#ff8ac6;background:#432854}}

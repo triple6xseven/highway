@@ -69,6 +69,10 @@
 }
 #launchBar #openGarage span{flex:none}
 #launchBar #openGarage small{margin-bottom:3px}
+#launchBar #openGarage[data-taxi]{gap:4px}
+#launchBar #openGarage[data-taxi] span{min-width:0}
+#launchBar #openGarage[data-taxi] b{display:block;font-size:clamp(10px,1.2vw,14px);line-height:1.05;white-space:normal}
+@media(max-width:375px){#launchBar #openGarage[data-taxi] svg{display:none}}
 #launchBar #events svg{color:#ffdc94}
 #launchBar #online{
   background:linear-gradient(115deg,#64ffeb,#7ad9ff);

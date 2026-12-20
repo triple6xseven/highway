@@ -28,7 +28,7 @@ On the physical iPhone, note the menu build ID. Leave **Effects** on. Use the sp
 
 ## RAMANCHIK playable taxi
 
-Open **Garage → Collection → RAMANCHIK**. Inspect the door checks and rooftop TAXI sign using the turntable. The factory paint is Solar, the wheels are Graphite, and changing the paint does not replace the livery. Choose the taxi, reload once, and verify that normal touch gas and braking work in Open City and in a solo descent.
+Open **Garage → Collection → TAXI RAMANCHIK**. Inspect the boxy cab, mismatched panel, door checks and two-line TAXI RAMANCHIK sign using the turntable. The same saved car ID and mechanical setup are retained. The factory paint is Solar, the wheels are Graphite, and changing the paint does not replace the livery. Choose the taxi, reload once, and verify that normal touch gas and braking work in Open City and in a solo descent.
 
 Run the fleet/body and ramp unit tests for the append-only variant ID, and exercise the real garage and a Solo City start in a touch-sized browser. Sport/Street spec figures are from the fixed-step dry-road bench, not a performance target for online events or a promise about phone frame rate.
 

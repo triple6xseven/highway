@@ -8,6 +8,9 @@ import {
 } from './physics/profiles.js'
 const finishes=[[0,0],[2,2],[1,1],[5,1],[3,3],[6,2],[5,3],...collection.map(c=>[c.paint,c.rim])]
 export const models=profiles.map(({name,description,drive},i)=>[name,description+' · '+drive,...finishes[i]])
+// This is a showroom title. The registry name remains the one used by
+// saves, physics, the wire format and standings.
+export const carTitle=id=>id===ramanchikId?'TAXI RAMANCHIK':models[id]?.[0]
 
 // Sport + Street, level dry road. Reproduce with measureFleet() in physics/bench.js.
 // The garage reads the snapshot to avoid running the fleet simulation on a phone.
@@ -328,12 +331,16 @@ export function garage(saved,update,preview=update){
   }
   document.body.append(catalog)
   catalog.querySelector('button').onclick=()=>catalog.close()
-  const choices=models.map(([name],i)=>{
+  const choices=models.map((_,i)=>{
+    const name=carTitle(i)
     const button=document.createElement('button')
     button.setAttribute('aria-label',name)
     const drive=profiles[i].drive
     const taxi=i===ramanchikId
-    if(taxi)button.setAttribute('aria-description','Taxi · '+drive)
+    if(taxi){
+      button.setAttribute('data-taxi','')
+      button.setAttribute('aria-description','Taxi · '+drive)
+    }
     button.innerHTML=`<small>${String(i+1).padStart(2,'0')} · ${taxi?'Taxi · ':''}${drive}</small><b>${name}</b>`
     button.onclick=()=>{saved.variant=i;refresh();catalog.close()}
     catalog.querySelector('section').append(button)
@@ -379,9 +386,13 @@ export function garage(saved,update,preview=update){
     const tune=saved.tunes[n]
     choices.forEach((b,i)=>b.setAttribute('aria-pressed',i===n))
     get('edition').textContent='Browse · '+String(n+1).padStart(2,'0')+' / '+models.length
-    get('model').textContent=models[n][0]
+    const name=carTitle(n),taxi=n===ramanchikId
+    const model=get('model'),garage=get('openGarage')
+    model.textContent=name
+    model.toggleAttribute('data-taxi',taxi)
     get('handling').textContent=models[n][1]
-    get('openGarage').querySelector('b').textContent=models[n][0]
+    garage.querySelector('b').textContent=name
+    garage.toggleAttribute('data-taxi',taxi)
     get('stripes').setAttribute('aria-pressed',String(tune.stripe))
     for(const [id,key] of [['paints','paint'],['wheels','rim']]){
       Array.from(get(id).children).forEach((el,i)=>el.setAttribute('aria-pressed',String(tune[key]===i&&(key!=='paint'||!validCoat(tune.coat)))))
