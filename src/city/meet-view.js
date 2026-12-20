@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {block,elevation,meetSpots,wrap} from './atlas.js'
-import {slots,parked} from './parked.js'
+import {slots,parked,parkedHidden} from './parked.js'
 import {Geometry} from './blocks-view.js'
 
 const slate=0x342445,ivory=0xccabc2,deep=0x1b1530
@@ -101,7 +101,7 @@ export function buildMeets(scene,material){
     for(const {m,cars} of slots){
       if(Math.hypot(wrap(m.x-p.x),wrap(m.z-p.z))>r+42)continue
       for(const car of cars){
-        if(g.trafficFlow?.parkedUntil?.[car.id]>g.trafficFlow.clock)continue
+        if(parkedHidden(g.trafficFlow,car.id))continue
         const x=p.x+wrap(car.x-p.x),z=p.z+wrap(car.z-p.z)
         sphere.center.set(x,car.y+.81,z)
         if(!frustum.intersectsSphere(sphere))continue

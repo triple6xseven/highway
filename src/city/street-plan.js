@@ -122,9 +122,14 @@ for(let i=0;i<chunks.length;i++){
 for(const c of chunks)for(const side of [-1,1])for(const offset of [-28,28]){
   add('lamp',c.x+side*47.5,c.z+offset,-side*Math.PI/2,c.x+offset)
 }
-for(const m of meetSpots)for(const side of [-1,1])for(const offset of [-14,-6,6,14]){
-  add('bollard',m.x+side*7.5,m.z+offset,0,offset,true)
+function meetLanterns(append){
+  for(const m of meetSpots)if(Boolean(m.appendStreet)===append){
+    for(const side of [-1,1])for(const offset of [-14,-6,6,14]){
+      add('bollard',m.x+side*7.5,m.z+offset,0,offset,true)
+    }
+  }
 }
+meetLanterns(false)
 
 // Dedicated tree and marker batches share street hit IDs, replay and LAN.
 export const forest={palm:[],pine:[]}
@@ -244,6 +249,8 @@ for(const {x,z,delay} of intersections){
     }
   }
 }
+// New meet lots must not renumber any prop saved in a replay or sent over LAN.
+meetLanterns(true)
 // A bumper can reach across a tile or the periodic world seam. Only
 // collision buckets overlap. Rendering keeps exactly one owner per site.
 // 20 m cells cover the 5 m probe with at most four references per prop.

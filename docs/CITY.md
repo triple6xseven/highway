@@ -99,7 +99,7 @@ At 22 intersections, crossing traffic gets an all-red interval before the next g
 
 ### Night meets and daily routes
 
-Meet lots appear in Tape Beach, Asterion, Orchid Maze, Mount Lyra and Night Basilica. Park within the marked lot for about a second to check in. A city room can use the same lots for player gatherings. The parked display cars are scenery. Cars only render near a lot and inside the camera view.
+Meet lots appear in Tape Beach, Asterion, Orchid Maze, Mount Lyra, Night Basilica, Helios Plaza (Solar Court) and Signal East (Relay Yard). Park within the marked lot for about a second to check in. A city room can use the same lots for player gatherings. The parked display cars are scenery. Driving into a display car scatters local debris without changing your score or combo. The display car returns when the bay clears. This effect is local to the device.
 
 The button on the map starts a daily sprint at an existing route. Four to six gates are timed from the first crossing to the last. Missing an aperture, a collision with the city, moving to another spot or a long simulation interruption ends the attempt. The route rotates at 00:00 UTC, and the device stores up to fourteen best times. These records are personal and local.
 

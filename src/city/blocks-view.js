@@ -1,6 +1,7 @@
 import {paintTrail,trailAt} from './trails.js'
 import {ChangedRows} from './instance-rows.js'
-import {indexWindow,drawWindow} from '../draw-window.js'
+import {drawWindow} from '../draw-window.js'
+import {prepareTileWindow} from './tile-window.js'
 import {tileBuffers} from './tile-buffers.js'
 import {gateTile} from './climbs.js'
 import {paintMouth,passSigns} from './ridge-art.js'
@@ -549,20 +550,9 @@ export function* makeBlocks(scene,u,brush,mat,inner,gl){
     }
     // Include both programs in the menu's existing compile queue.
     const item=new T.Mesh(mesh.finish(),list.length===1?inner:mat)
-    // Reuse the box center instead of rescanning every static vertex for bounds.
     const geometry=item.geometry
     staticBytes+=geometry.attributes.position.array.byteLength+geometry.attributes.tint.array.byteLength+geometry.index.array.byteLength
-    geometry.computeBoundingBox()
-    const sphere=geometry.boundingSphere=new T.Sphere()
-    const center=geometry.boundingBox.getCenter(sphere.center)
-    const points=geometry.attributes.position.array
-    let radius2=0
-    for(let i=0;i<points.length;i+=3){
-      const x=points[i]-center.x,y=points[i+1]-center.y,z=points[i+2]-center.z
-      radius2=Math.max(radius2,x*x+y*y+z*z)
-    }
-    sphere.radius=Math.sqrt(radius2)
-    item.userData.window=indexWindow(geometry)
+    item.userData.window=prepareTileWindow(geometry)
     item.userData.bounds=geometry.boundingBox.clone()
     item.userData.range=-1
     item.frustumCulled=false

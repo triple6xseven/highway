@@ -56,7 +56,10 @@ export class RimInput {
     // Every grip starts neutral laterally, even on a side spoke. The
     // signed pedal has room to coast between the gas and brake ranges.
     this.span=clamp(f.rx*.8,49,94)
-    this.travel=clamp(Math.min(f.ry*.81,(globalThis.innerHeight??900)-y-6),42,74)
+    // Clip the pedal throw, not the turn, on a low grip. The usual minimum
+    // would put brake below the screen; the smaller floor filters edge jitter.
+    const room=(globalThis.innerHeight??900)-y-6
+    this.travel=Math.min(clamp(f.ry*.81,42,74),Math.max(20,room))
     this.angle=0
     Object.assign(this.grab,f)
     this.id=id

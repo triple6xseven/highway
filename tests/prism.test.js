@@ -33,6 +33,10 @@ test('Parking switchbacks meet both floors and parked impacts respect height',()
     const {x,z,y}=car
     race.travel('deck',0,{x,z,altitude:y,azimuth:0})
     race.step(1/120,{})
+    assert.equal(race.trafficFlow.parkedUntil[car.id],0)
+    race.travel('deck',0,{x,z:z-7,altitude:y,azimuth:Math.PI})
+    for(let i=0;i<200&&!race.trafficFlow.parkedUntil[car.id];i++)race.step(1/120,{throttle:.6})
+    assert.ok(race.trafficFlow.parkedUntil[car.id]>race.trafficFlow.clock)
     assert.equal(race.trafficFlow.bursts.at(-1).y,y)
   }
   assert.equal(race.trafficFlow.destroyed,2)

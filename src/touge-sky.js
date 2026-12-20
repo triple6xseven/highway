@@ -5,7 +5,7 @@ export const skies=[
   [0x443965,0xff558c,0x151342,'Moonlit shrines'],
   [0xc26c49,0xffae51,0x721955,'Sunset mesas'],
   [0x294348,0x80d8b2,0x18152e,'Firefly bamboo'],
-  [0x397a9e,0x92f4ff,0x092054,'Tidal aqueduct'],
+  [0x7394a6,0xe9ddd5,0x436d98,'Pearl dawn'],
   [0x482061,0xb43cff,0x0d041b,'Crystal cathedral'],
   [0x995d90,0xffc7cf,0x575ca7,'Floating gardens'],
   [0x662337,0xf84514,0x180d20,'Foundry run'],
@@ -15,6 +15,8 @@ export const skies=[
 // Scene-linear multipliers for the existing painted range vertices.
 // The far ridge catches the jade haze; the closest stays ink violet.
 const foxRidges=[[.56,1.42,.88],[.67,1.13,.77],[.94,.76,.82]]
+// First light whitens the far limestone, but the near rock stays blue.
+const pearlRidges=[[1.15,1.68,1.64],[.83,1.18,1.29],[.52,.88,1.04]]
 
 // A world-locked moon and stars. The pass rotates below them as the road
 // changes heading. The layers of mountain silhouettes are separate 3D meshes.
@@ -64,8 +66,28 @@ export function passSky(parent,u) {
         vec3 moon=mix(vec3(.29,.30,.39),vec3(.96,.895,.72),lit);
         return mix(sky,moon,1.-smoothstep(.057,.061,d));
       }
+      vec3 pearl(vec3 r){
+        // A low dawn above the tidal bank. Sample in direction space so
+        // the bank stays continuous and fixed through the rear-view seam.
+        vec3 sun=normalize(vec3(.48,.16,-1.));
+        float dawn=smoothstep(-.76,.97,dot(r.xz,sun.xz));
+        float air=smoothstep(-.04,.59,r.y);
+        vec3 sea=mix(vec3(.53,.69,.76),low,dawn*.83);
+        vec3 sky=mix(sea,high,air);
+        float grains=texture2D(rough,vec2(dot(r.xz,vec2(.65,-.76))*1.51,r.y*3.1)).g;
+        float bank=r.y-.084-.037*r.x+.048*(grains-.5);
+        float mist=1.-smoothstep(.022,.13,abs(bank));
+        sky=mix(sky,mix(vec3(.63,.76,.82),vec3(.99,.88,.79),dawn),mist*(.33+.52*grains));
+        float d=distance(r,sun);
+        sky+=vec3(.12,.068,.018)*exp(-5.*d);
+        return mix(sky,vec3(1.,.96,.84),1.-smoothstep(.037,.042,d));
+      }
       void main(){
         vec3 r=normalize(ray);
+        if(route==3.){
+          gl_FragColor=sRGBTransferEOTF(vec4(pearl(r),1.));
+          return;
+        }
         float y=max(.0,r.y);
         vec2 st=vec2(atan(r.x,-r.z)*.15915494,r.y);
         // A uniform branch reuses the same draw and skips the generic
@@ -106,8 +128,6 @@ export function passSky(parent,u) {
           if(route==1.){
             float bars=smoothstep(.12,.2,fract(y*54.));
             sky+=vec3(1.,.51,.18)*(bars*(1.-smoothstep(.187,.19,orb))+.6*exp(-6.*orb));
-          }else if(route==3.){
-            sky+=vec3(.29,.77,.94)*pow(max(0.,1.-abs(n+b-1.)),14.)*.5;
           }else if(route==4.){
             sky+=vec3(.95,.31,.78)*exp(-abs(orb-.15)*65.);
             sky*=smoothstep(.132,.149,orb);
@@ -194,6 +214,7 @@ export function passSky(parent,u) {
       const span=Math.min(N,Math.ceil(arc*N/Math.PI)+1)
       m.geometry.setDrawRange(((start%N+N)%N)*24,span*24)
       if(passIndex===2)m.material.color.fromArray(foxRidges[i])
+      else if(passIndex===3)m.material.color.fromArray(pearlRidges[i])
       else if(passIndex)m.material.color.copy(horizon).lerp(night,.28)
       else m.material.color.setScalar(1)
       const offset=Math.sin(s*.00095)*i*7

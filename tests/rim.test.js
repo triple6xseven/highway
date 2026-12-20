@@ -25,6 +25,34 @@ test('Slide steering separates gas, coast and brake on either side of the wheel'
   }
 })
 
+test('A lower rim grip reaches full brake within the screen and keeps steering outside the ellipse',t=>{
+  const saved=Object.getOwnPropertyDescriptor(globalThis,'innerHeight')
+  Object.defineProperty(globalThis,'innerHeight',{value:414,configurable:true})
+  t.after(()=>saved?Object.defineProperty(globalThis,'innerHeight',saved):delete globalThis.innerHeight)
+  const wheel=new RimInput(),opts=normalizeAnalog()
+  wheel.enabled=true
+  wheel.project(160,355,104,80,false,0)
+  assert.ok(wheel.begin(4,160,386,opts,false))
+  assert.equal(wheel.pedal,1)
+  wheel.move(4,330,397,opts,false)
+  assert.equal(wheel.pedal,0)
+  assert.ok(wheel.steer>.99)
+  wheel.move(9,110,408,opts,false)
+  assert.equal(wheel.id,4)
+  assert.equal(wheel.pedal,0)
+  assert.ok(wheel.steer>.99)
+  wheel.move(4,330,408,opts,false)
+  assert.equal(wheel.pedal,-1)
+  assert.ok(wheel.steer>.99)
+  wheel.move(4,110,386,opts,false)
+  assert.equal(wheel.pedal,1)
+  assert.ok(wheel.steer<-.99)
+  wheel.cancel()
+  assert.equal(wheel.id,null)
+  assert.equal(wheel.pedal,0)
+  assert.equal(wheel.steer,0)
+})
+
 test('A rim grip crosses nine o’clock, ignores bounce and releases without leaving a pedal on',()=>{
   const wheel=new RimInput(),opts=normalizeAnalog({wheelArc:true})
   wheel.enabled=true

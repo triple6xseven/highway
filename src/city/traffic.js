@@ -1,9 +1,14 @@
 import {roadPulse} from './curbs.js'
-import {slots,parked} from './parked.js'
+import {slots,parked,parkedWidth,parkedLength,parkedHidden} from './parked.js'
 import {elevation,wrap} from './atlas.js'
 import {lanePosition,laneSpeed,timetable} from './signals.js'
 
 const {fleet,corridors}=timetable()
+const playerWidth=.88,playerLength=1.88
+function parkedOverlap(x,z,c,s,a,b,width,length,crossWidth,crossLength){
+  return Math.abs(x*b-z*a)<=width&&Math.abs(x*a+z*b)<=length&&
+    Math.abs(c*x+s*z)<=crossWidth&&Math.abs(s*x-c*z)<=crossLength
+}
 export function visitTraffic(p,time,range,visit){
   for(const [road,rows] of corridors){
     if(Math.abs(wrap(road-p.x))>range+7)continue
@@ -29,7 +34,6 @@ export class TrafficPasses{
   hiddenUntil=new Float64Array(fleet.length)
   parkedUntil=new Float64Array(parked.length)
   explode(id,x,y,z,speed){
-    this.combo=0
     this.destroyed++
     if(this.bursts.length===6)this.bursts.shift()
     this.bursts.push({id,x,y,z,at:this.clock,speed})
@@ -50,26 +54,33 @@ export class TrafficPasses{
     if(t>=this.until)this.combo=0
     while(this.bursts.length&&t-this.bursts[0].at>1.3)this.bursts.shift()
     const heading=p.azimuth,c=Math.cos(heading),s=Math.sin(heading)
-    const halfX=.88*Math.abs(c)+1.88*Math.abs(s)
-    const halfZ=1.88*Math.abs(c)+.88*Math.abs(s)
+    const halfX=playerWidth*Math.abs(c)+playerLength*Math.abs(s)
+    const halfZ=playerLength*Math.abs(c)+playerWidth*Math.abs(s)
+    const stepX=wrap(p.x-x),stepZ=wrap(p.z-z)
+    const moving=stepX*stepX+stepZ*stepZ>.25*dt*dt
     for(const {m,cars} of slots){
-      if(Math.abs(p.x-m.x)>28||Math.abs(p.z-m.z)>42)continue
+      if(Math.abs(wrap(p.x-m.x))>28||Math.abs(wrap(p.z-m.z))>42)continue
       for(const car of cars){
-        if(t<this.parkedUntil[car.id]||Math.abs(p.altitude-car.y)>1.45)continue
-        const x=car.x-p.x,z=car.z-p.z
-        if(Math.abs(x)>5||Math.abs(z)>5)continue
+        if(parkedHidden(this,car.id)||Math.abs(p.altitude-car.y)>1.45)continue
+        const dx=wrap(car.x-p.x),dz=wrap(car.z-p.z)
+        if(Math.abs(dx)>5||Math.abs(dz)>5)continue
         const a=Math.sin(car.angle),b=Math.cos(car.angle)
         const dot=Math.abs(c*b-s*a),cross=Math.abs(s*b+c*a)
-        if(Math.abs(x*b-z*a)>1+.88*dot+1.88*cross||Math.abs(x*a+z*b)>2.1+.88*cross+1.88*dot||
-           Math.abs(c*x+s*z)>.88+dot+2.1*cross||Math.abs(s*x-c*z)>1.88+cross+2.1*dot)continue
-        if(this.parkedUntil[car.id]&&t-this.parkedUntil[car.id]<.05){
-          // Keep the wreck hidden until the player clears the parking bay.
-          this.parkedUntil[car.id]=t+.25
+        const width=parkedWidth+playerWidth*dot+playerLength*cross
+        const length=parkedLength+playerWidth*cross+playerLength*dot
+        const crossWidth=playerWidth+parkedWidth*dot+parkedLength*cross
+        const crossLength=playerLength+parkedWidth*cross+parkedLength*dot
+        if(!parkedOverlap(dx,dz,c,s,a,b,width,length,crossWidth,crossLength))continue
+        if(parkedOverlap(dx+stepX,dz+stepZ,c,s,a,b,width,length,crossWidth,crossLength)){
+          // A parked/teleported driver cannot trigger a new explosion.
+          // If this bay was hit already, wait for the occupying driver.
+          if(this.parkedUntil[car.id])this.parkedUntil[car.id]=t+.25
           continue
         }
+        if(!moving)continue
         this.parkedUntil[car.id]=t+7
         this.explode(fleet.length+car.id,car.x,car.y,car.z,0)
-        this.jolt(p,c*x+s*z,Math.hypot(p.mx,p.mz),false)
+        this.jolt(p,c*dx+s*dz,Math.hypot(p.mx,p.mz),false)
       }
     }
     visitTraffic(p,t,16,(car,at,dz,speed)=>{

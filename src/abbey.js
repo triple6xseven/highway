@@ -107,10 +107,11 @@ function belfry(){
   column(0,14,0,5.9,.8,5.9,slate,1,8)
   column(0,14.8,0,5.25,.25,5.25,brass,1,8)
   column(0,15.05,0,4.8,6.65,4.8,rock,1,8)
-  // Keep the glass off the masonry even at grazing angles and far from camera.
-  glass(0,15.41,2.56,1.85,5.72)
+  // The face is at |x/z|=2.4. Keep enough relief for the smaller city
+  // instances at the cinematic camera's .1 m near plane.
+  glass(0,15.41,2.64,1.85,5.72)
   for(const s of [-1,1]){
-    glass(s*2.56,15.41,0,1.85,5.72,lancet,s)
+    glass(s*2.64,15.41,0,1.85,5.72,lancet,s)
     for(const t of [-1,1]){
       column(s*1.98,12,t*1.98,.49,9.91,.49,slate)
       pinnacle(s*1.98,21.91,t*1.98,.78,5)
@@ -128,7 +129,7 @@ function choir(){
     column(x,12,0,2.8,.46,2.8,brass,1,6)
     column(x,12.46,0,2.2,7.5,2.2)
     glass(x,2,1.55,1.54,8.5)
-    glass(x,13,1.16,1.57,6.4)
+    glass(x,13,1.33,1.57,6.4)
     pinnacle(x,19.96,0,2.7,10)
     for(let i=0;i<3;i++){
       const dx=s*(11.22-i*1.72)

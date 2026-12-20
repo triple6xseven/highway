@@ -187,7 +187,9 @@ export const meetSpots=[
   {id:'marble',title:'Marble Arcade Meet',zone:3,x:-447,z:40,ink:0xffbb61,accent:0x9ffff0},
   {id:'orchids',title:'Orchid Garden Meet',zone:0,x:-447,z:-369,ink:0xce77ff,accent:0x62ffd7},
   {id:'lanterns',title:'Lantern Terrace Meet',zone:6,x:-449,z:590,ink:0xffa360,accent:0xf275bc},
-  {id:'violet',title:'Violet Vigil Meet',zone:8,x:529,z:562,ink:0xad8fff,accent:0xffba70}
+  {id:'violet',title:'Violet Vigil Meet',zone:8,x:529,z:562,ink:0xad8fff,accent:0xffba70},
+  {id:'solar-court',title:'Solar Court Meet',zone:4,x:-44,z:26,ink:0xffc277,accent:0x7dffe7,appendStreet:true},
+  {id:'relay-yard',title:'Relay Yard Meet',zone:2,x:514,z:-636,ink:0xfd85ce,accent:0x80eafe,appendStreet:true}
 ]
 export const activities=[
   ...meetSpots.map(m=>step(m.id,m.title,m.zone,m.x,m.z+10,m.x,m.z,'Park by the lanterns · Meet nearby drivers')),

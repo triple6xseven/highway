@@ -25,7 +25,7 @@ function gatehouse(){
     column(x,28.7,0,3.98,13.7,6.68,rock,.91,8)
     for(const z of signs){
       glass(x,4,3.96*z,2.52,17,lancet)
-      glass(x,29,3.38*z,2.2,12,lancet)
+      glass(x,29,3.57*z,2.2,12,lancet)
       for(let j=0;j<3;j++){
         const xx=(10.7+1.48*j)*s
         column(xx,-1,4.16*z,.59,22+1.22*j,.62,slate)
@@ -34,7 +34,7 @@ function gatehouse(){
       }
       for(let j=0;j<3;j++){
         const xx=s*(6.55+1.81*j)
-        glass(xx,21.5,3.35*z,1.52,13.72)
+        glass(xx,21.5,3.52*z,1.52,13.72)
         column(xx-.87*s,20.23,3.43*z,.27,16.3,.77,brass)
       }
     }
@@ -51,7 +51,7 @@ function gatehouse(){
   }
   for(const z of signs){
     glass(0,21.77,3.59*z,11.86,11.86,rose)
-    glass(0,36.43,3.53*z,5.44,5.44,rose)
+    glass(0,36.43,3.62*z,5.44,5.44,rose)
     rib(0,10.1,3.81*z,10.64,10.22,.93,.61,slate,16)
     rib(0,10.1,4.59*z,10.7,10.28,.116,0,light,16)
     rib(0,28.13,3.77*z,5.91,8.41,.4,.14,brass,12)
@@ -70,13 +70,17 @@ function gatehouse(){
 // vaults and ribs in perspective keep the inside distinct from the facade.
 function gallery(){
   const {column,rib,glass,quad,pinnacle,finish}=abbeyKit.sculpture()
-  const zz=[-7,-3.54,0,3.54,7]
+  // Modules repeat every 16 m. Keep the end lancets inside their own
+  // bay; the old ±7 m centers overlapped their neighbors on one plane.
+  const zz=[-6.57,-3.54,0,3.54,6.57]
   for(const s of signs){
     column(s*13.85,-1,0,3.77,24,16,rock)
     column(s*12.18,.21,0,1.29,.88,16,slate)
     column(s*12,1.05,0,1.58,.21,16,brass)
     column(s*12.04,15.67,0,1.09,.49,16,brass)
-    for(const z of zz)glass(s*11.93,2.12,z,2.64,12.41,lancet,s)
+    // The inside stone face is at |x|=11.965. A few centimetres of
+    // clearance disappear in depth quantization on long views.
+    for(const z of zz)glass(s*11.74,2.12,z,2.64,12.41,lancet,s)
     for(let j=0;j<=4;j++){
       const z=4*j-8
       column(11.51*s,0,z,.68,13.21,.68,slate,.85,6)

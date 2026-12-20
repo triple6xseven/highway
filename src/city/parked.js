@@ -22,3 +22,10 @@ for(const y of [0,7,14]){
 }
 export const parked=slots.flatMap(group=>group.cars)
 for(const [id,car] of parked.entries())car.id=id
+
+// The display shell includes its wheels and lamps in these half extents.
+export const parkedWidth=1.02,parkedLength=2.16
+export function parkedHidden(flow,id){
+  const until=flow?.parkedUntil?.[id]??0
+  return until!==0&&until>flow.clock
+}

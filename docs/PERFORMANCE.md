@@ -26,6 +26,8 @@ Mountain section assembly reuses the 2 m centreline samples across stacked roads
 
 Valley buildings now find nearby road samples in 16 m cells instead of scanning the full 2.4 km centreline for every roof. A before/after comparison across 320 standalone and city-pass sections found identical vertices, indices, colours and light buffers. Two alternating local Windows/Node runs measured Foxfire Steps section-build p95 at 2.25 to 1.85 ms and 1.91 to 1.76 ms (560 sections per variant per run). Across all eight routes the p95 did not improve consistently. These are CPU build timings, not iPhone frame rates.
 
+For city tile setup, the axis-aligned culling box now reuses the already computed index-window bounds. The sphere and every culling bound matched the original for all 324 tiles (590,126 vertices). In 50 interleaved desktop Chromium runs per version, total tile window/box/sphere preparation median went from 22.9 ms to 16.0 ms; p95 was 26.8 vs 27.6 ms. These are batch CPU times, not per-frame or iPhone measurements.
+
 ## Phone budgets and frame pacing
 
 [Graphics](../src/graphics.js) chooses the starting budget locally. A reported Android platform with device memory at or below 4 GB or up to four logical cores starts Auto at a 1.18 pixel ratio ceiling, 610,000 pixels before user scaling, 30 FPS, FXAA, nearby shadows and simple reflections. Missing hints or five to six cores use a 1.52 ceiling and 1,210,000 pixels. These hints are approximate. There is no device database, fingerprint or remote lookup. Manual quality presets can override the starting profile. Battery saver caps the ratio at 1 and the unscaled area at 480,000 pixels.

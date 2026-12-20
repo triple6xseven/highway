@@ -2,21 +2,11 @@ import './tuner.css'
 import {stationArt} from './station-art.js'
 import {musicLevel} from './audio.js'
 import {playMp3} from './radio-mp3.js'
+import {radioStations as stations,stationURL} from './radio-stations.js'
 
-const stations={
-  chillsynth:'Chillsynth',plaza:'Nightwave Plaza',chillhop:'Chillhop',
-  nightride:'Synthwave',datawave:'Datawave',spacesynth:'Spacesynth',
-  'd-notive':'d.notive',darksynth:'Darksynth',horrorsynth:'Horrorsynth',
-  ebsm:'EBSM',rekt:'REKT',rektify:'Rektify',rektory:'Rektory'
-}
-const genres=['Chillwave','Vaporwave','Lo-fi beats','Outrun','Electronica','Cosmic disco','Synth pop','Dark electro','Horror wave','Industrial','Underground','Bass','Electronic']
-const tones=['#63ffeb','#f593dd','#ffa28c','#ff69a7','#9ba5ff','#74ceff','#fb9afa','#db82ff','#ff737a','#ffa875','#91c8ff','#b1ee84','#d0b1ff']
-const external={
-  plaza:{name:'Nightwave Plaza',url:'https://radio.plaza.one/mp3'},
-  chillhop:{name:'FluxFM',url:'https://streams.fluxfm.de/Chillhop/mp3-128/streams.fluxfm.de/'}
-}
 const ids=['',...Object.keys(stations)]
-const stationName=id=>id==='plaza'?stations[id]:(external[id]?.name||'Nightride FM')+' · '+stations[id]
+const provider=id=>stations[id]?.provider||'Nightride FM'
+const stationName=id=>id==='plaza'?stations[id].label:provider(id)+' · '+stations[id].label
 
 export function installStreams({saved,radio,save,sync,notify}){
   // A station toggle only silences this visit. Explicit master mute and
@@ -76,8 +66,8 @@ export function installStreams({saved,radio,save,sync,notify}){
     if(source!==lastBadge){
       lastBadge=source
       badge.firstElementChild.innerHTML=stationArt(source)
-      badge.querySelector('strong').textContent=stations[source]??(source==='classic'?'Classic':'Afterglow')
-      badge.style.setProperty('--tone',tones[ids.indexOf(source)-1]||'#ffc786')
+      badge.querySelector('strong').textContent=stations[source]?.label??(source==='classic'?'Classic':'Afterglow')
+      badge.style.setProperty('--tone',stations[source]?.tone||'#ffc786')
     }
     const label=!saved.music||saved.muted?'MUTED':offline?'OFFLINE':!id?'LOCAL':status.textContent.endsWith('LIVE')?'ON AIR':'TUNING'
     if(badge.querySelector('small').textContent!==label)badge.querySelector('small').textContent=label
@@ -98,16 +88,15 @@ export function installStreams({saved,radio,save,sync,notify}){
   }
   function renderReceiver(){
     const id=saved.station,playing=saved.music&&!saved.muted
-    const ix=ids.indexOf(id)-1
     const offline=!!id&&(failed===id||navigator.onLine===false)
     const active=!!id&&!offline
-    const name=active?stations[id]:offline||saved.track==='classic'?'Classic':'Afterglow'
-    picker.style.setProperty('--fm',active?tones[ix]:'#ffc786')
+    const name=active?stations[id].label:offline||saved.track==='classic'?'Classic':'Afterglow'
+    picker.style.setProperty('--fm',active?stations[id].tone:'#ffc786')
     identity.firstElementChild.textContent=!playing?'MUTED':!active?offline?'OFFLINE · ORIGINAL':'LOCAL SOUNDTRACK':
-      status.textContent.endsWith('LIVE')?'ON AIR · '+(external[id]?.name||'Nightride FM'):'TUNING'
+      status.textContent.endsWith('LIVE')?'ON AIR · '+provider(id):'TUNING'
     identity.children[1].textContent=name
     identity.lastElementChild.textContent=active?
-      (trackStation===id&&performance.now()-trackAt<110000?trackLabel:genres[ix]):'Highway Afterglow'
+      (trackStation===id&&performance.now()-trackAt<110000?trackLabel:stations[id].genre):'Highway Afterglow'
     toggleButton.textContent=playing?'Mute music':'Play music'
   }
   function stop(){
@@ -159,7 +148,7 @@ export function installStreams({saved,radio,save,sync,notify}){
         }).catch(()=>{})
       return
     }
-    if(!id||external[id]||!window.EventSource)return
+    if(!id||stations[id].provider||!window.EventSource)return
     // The provider sends current tracks on connection. Close as soon as ours arrives.
     const feed=metadata=new EventSource('https://nightride.fm/meta')
     feed.onerror=()=>feed.close()
@@ -197,7 +186,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     }
     const waiting=()=>{
       clearTimeout(timer)
-      status.textContent=stations[id]+' · Connecting…'
+      status.textContent=stations[id].label+' · Connecting…'
       refreshBadge()
       timer=setTimeout(fail,12000)
     }
@@ -207,7 +196,7 @@ export function installStreams({saved,radio,save,sync,notify}){
       refreshBadge()
       if(!picker.hidden)renderReceiver()
     }
-    const url=external[id]?.url||'https://stream.nightride.fm/'+id+'.mp3'
+    const url=stationURL(id)
     if(ios){
       if(!gain)return fail()
       pcm=new AbortController()
@@ -220,7 +209,7 @@ export function installStreams({saved,radio,save,sync,notify}){
         primeTimer=setTimeout(()=>{
           if(token!==serial||context.state==='running')return
           stop()
-          status.textContent=stations[id]+' · Ready'
+          status.textContent=stations[id].label+' · Ready'
           refreshBadge()
         },8000)
       }
@@ -301,7 +290,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     }
     if(!play||current!==id)stop()
     if(play&&!current)start(id)
-    if(id&&!play)status.textContent=stations[id]+' · '+(!enabled?'Muted':fallback?'Unavailable · Playing Classic offline':'Ready')
+    if(id&&!play)status.textContent=stations[id].label+' · '+(!enabled?'Muted':fallback?'Unavailable · Playing Classic offline':'Ready')
     for(const group of [panel,rideStations]){
       for(const button of group.children){
         const selected=button.dataset.track?!id&&button.dataset.track===saved.track:button.dataset.id===id
@@ -309,7 +298,7 @@ export function installStreams({saved,radio,save,sync,notify}){
       }
     }
     key.setAttribute('aria-pressed',String(enabled))
-    key.setAttribute('aria-label',(enabled?'Mute':'Play')+' music · '+(stations[id]||saved.track))
+    key.setAttribute('aria-label',(enabled?'Mute':'Play')+' music · '+(stations[id]?.label||saved.track))
     gesture.hidden=saved.hideRadioGesture===true
     if(phase!=='drive'||gesture.hidden)setPicker(false)
     else if(!picker.hidden)renderReceiver()
@@ -367,10 +356,10 @@ export function installStreams({saved,radio,save,sync,notify}){
     }
     rideStations.append(button)
   }
-  for(const [id,label] of Object.entries(stations)){
+  for(const [id,{label,tone}] of Object.entries(stations)){
     const button=document.createElement('button')
     button.dataset.id=id
-    button.style.setProperty('--tone',tones[ids.indexOf(id)-1])
+    button.style.setProperty('--tone',tone)
     button.textContent=label
     button.onclick=()=>select(id)
     panel.append(button)
@@ -384,16 +373,16 @@ export function installStreams({saved,radio,save,sync,notify}){
   // Keep the list static while driving. Only the selected row and
   // receiver readout change when tuning, with no external cover requests.
   for(const choice of [...rideStations.children]){
-    const i=ids.indexOf(choice.dataset.id)-1
+    const station=stations[choice.dataset.id]
     const label=choice.textContent
     choice.replaceChildren()
     const n=document.createElement('em'),name=document.createElement('b'),style=document.createElement('small')
     n.innerHTML=stationArt(choice.dataset.id||choice.dataset.track)
-    style.textContent=i<0?'Local soundtrack':genres[i]
+    style.textContent=station?.genre??'Local soundtrack'
     name.textContent=label
-    choice.style.setProperty('--tone',tones[i]||'#ffc786')
+    choice.style.setProperty('--tone',station?.tone||'#ffc786')
     choice.append(n,name,style)
-    if(i<0)rideStations.append(choice)
+    if(!station)rideStations.append(choice)
   }
   document.getElementById('prevFM').onclick=()=>step(-1)
   document.getElementById('nextFM').onclick=()=>step(1)
@@ -407,7 +396,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     save()
     sync()
     radio.unlock()
-    notify(saved.music?stations[saved.station]||saved.track:'Music off',1500)
+    notify(saved.music?stations[saved.station]?.label||saved.track:'Music off',1500)
   }
   for(const button of [key,gesture]){
     let press,swiped=false
