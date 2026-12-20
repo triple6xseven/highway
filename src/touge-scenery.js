@@ -3,6 +3,7 @@ import { passIndex,tougeHalfWidth,routePoint,tougeHeading,tougeGrade,tougeLength
 import { indexWindow,drawWindow } from './draw-window.js'
 import { radialFade } from './visibility.js'
 import { passSky } from './touge-sky.js'
+import { roofClearance } from './roof-clearance.js'
 
 // Terrain is authored in route coordinates and batched into 120 m sections.
 // Each section is built once on first approach. On a new lap the mesh moves
@@ -55,16 +56,6 @@ class Triples{
     this.length=0
     return attribute
   }
-}
-// Cut the valley floor below both arms of a hairpin. A tower placed off
-// one shoulder can otherwise poke through the next switchback.
-function clearRoof(origin,centres){
-  let limit=Infinity
-  for(let i=0;i<centres.length;i+=3){
-    const dx=centres[i]-origin.x,dz=centres[i+2]-origin.z
-    if(dx*dx+dz*dz<15*15)limit=Math.min(limit,centres[i+1]-origin.y-4)
-  }
-  return limit
 }
 // Every conifer, roadside rock and roof reuses one of a few complete cone
 // profiles. Their angles, base ripple and shade depend only on side count.
@@ -497,7 +488,7 @@ function bake(index,solid,halo,scratch,connected){
       const tower=j===2&&rng()<.28
       const floor=tower?-6-rng()*6:-13-rng()*17
       anchor(s+rng()*9,x)
-      const y=Math.min(floor,clearRoof(origin,scratch.centres))
+      const y=Math.min(floor,scratch.clearRoof(origin))
       box(0,y-7,0,4+rng()*4,14,5,0x241b44)
       if(tower){
         const tint=[0xff629a,0xffba57,0x86fff9,0x9dbcff][passIndex%4]
@@ -601,7 +592,7 @@ export function makeTouge(scene,u,extension=null){
     if(!scratch){
       const samples=new Float32Array((tougeLength/8+1)*3),point=new T.Vector3()
       for(let d=0;d<=tougeLength;d+=8)routePoint(d,0,point).toArray(samples,d*3/8)
-      scratch={bandGrid:new Float64Array((span/2+1)*5),palette:new Map(),coords:new Triples(Float32Array),tones:new Triples(Float32Array),faces:new Triples(Uint16Array),centres:samples}
+      scratch={bandGrid:new Float64Array((span/2+1)*5),palette:new Map(),coords:new Triples(Float32Array),tones:new Triples(Float32Array),faces:new Triples(Uint16Array),clearRoof:roofClearance(samples)}
     }
     const chunk=chunks[index]=bake(index,solid,halo,scratch,!!extension)
     chunk.children[1].onBeforeRender=()=>{
