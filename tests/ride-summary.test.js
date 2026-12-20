@@ -184,3 +184,48 @@ test('no callbacks, capped callbacks without a draw, single draw and hidden time
   assert.equal(old.largest[0].outsideGameReportedMs,44)
   assert.equal(old.largest[0].outsidePerCallbackMs,null)
 })
+
+test('offline transport separates recent-peer contexts without changing existing draw/RTT groups',t=>{
+  const global=links.indexOf('global'),sample=(peers,sent,skipped,extra={})=>row({network:global,peers,sent,skipped,...extra})
+  const rows=[
+    sample(1,90,9), // initial boundary, not part of the steady group
+    sample(1,61,4),sample(2,7,0),sample(1,34,8),
+    sample(null,22,1),sample(0,0,0),
+    sample(1,5,0,{hiddenMs:300}), // hidden time must not dilute steady counters
+  ]
+  const dir=mkdtempSync(join(tmpdir(),'ride-network-fixture-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  const local=join(dir,'private.ndjson')
+  writeFileSync(local,[json([version,receipt,build,summary]),json(rows),json([])].join('\n'))
+  const stdout=execFileSync(process.execPath,[cli,local],{encoding:'utf8'})
+  const [record]=JSON.parse(stdout),steady=record.groups.find(g=>g.kind==='drive')
+  assert.deepEqual(record.boundaries,[1,7])
+  assert.equal(steady.windows,5)
+  assert.equal(steady.intentionalSkips,120)
+  assert.equal(steady.queueBusy,10)
+  assert.deepEqual(steady.transportByRecentPeers,[
+    {recentPeersAtEnd:1,windows:2,windowMs:2000,transportSent:95,movementQueueSkips:12},
+    {recentPeersAtEnd:2,windows:1,windowMs:1000,transportSent:7,movementQueueSkips:0},
+    {recentPeersAtEnd:null,windows:1,windowMs:1000,transportSent:22,movementQueueSkips:1},
+    {recentPeersAtEnd:0,windows:1,windowMs:1000,transportSent:0,movementQueueSkips:0},
+  ])
+  assert.equal(record.groups.find(g=>g.coverage==='includes-hidden-time').transportByRecentPeers[0].transportSent,5)
+  assert.doesNotMatch(stdout,new RegExp([receipt,'private.ndjson','9712147751','3410951346'].join('|')))
+})
+
+test('incomplete per-peer-bucket transport totals stay unknown in either input order, independently of other counters',()=>{
+  const header=json([version,receipt,build,summary])
+  const valid=row({peers:1,sent:7,skipped:2,windowMs:40})
+  for(const [field,reading,expected] of [
+    ['sent',null,[null,4,80]],['skipped',null,[14,null,80]],['sent',-1,[null,4,80]],
+    ['skipped',-1,[14,null,80]],['windowMs',null,[14,4,null]],
+  ])for(const reverse of [false,true]){
+    const partial=row({peers:1,sent:7,skipped:2,windowMs:40,[field]:reading})
+    const steady=reverse?[valid,partial]:[partial,valid]
+    const rows=[valid,...steady,row({peers:2,sent:0,skipped:0,windowMs:40})]
+    const [report]=summarizeRides([header,json(rows),json([])].join('\n'))
+    const [one,two]=report.groups.find(g=>g.kind==='drive').transportByRecentPeers
+    assert.deepEqual([one.transportSent,one.movementQueueSkips,one.windowMs],expected)
+    assert.deepEqual([two.transportSent,two.movementQueueSkips,two.windowMs],[0,0,40])
+  }
+})

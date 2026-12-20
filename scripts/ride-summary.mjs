@@ -89,6 +89,22 @@ function takeRtt(samples,ping,fresh){
   }else samples.missing++
 }
 
+// A partially observed sum is not a measured zero or a complete total.
+const addCounter=(sum,n)=>sum!==null&&Number.isSafeInteger(n)&&n>=0?sum+n:null
+function takeTransport(buckets,w){
+  // "peers" counts drivers with a recent usable pose at the window end.
+  // It is not a roster or the number of packet recipients.
+  const n=w('peers'), peers=Number.isSafeInteger(n)&&n>=0?n:null
+  if(!buckets.has(peers))buckets.set(peers,{
+    recentPeersAtEnd:peers,windows:0,windowMs:0,transportSent:0,movementQueueSkips:0
+  })
+  const b=buckets.get(peers)
+  b.windows++
+  b.windowMs=addCounter(b.windowMs,w('windowMs'))
+  b.transportSent=addCounter(b.transportSent,w('sent'))
+  b.movementQueueSkips=addCounter(b.movementQueueSkips,w('skipped'))
+}
+
 function triage({build,summary,windows,spikes},fixedOutside,freshPeerBuilds,top){
   let prior
   const trustedOutside=fixedOutside.has(build),fresh=freshPeerBuilds.has(build)
@@ -103,11 +119,12 @@ function triage({build,summary,windows,spikes},fixedOutside,freshPeerBuilds,top)
     if(boundary)boundaries.push(index+1)
     const kind=boundary?'boundary':info.phase==='drive'?'drive':'non-drive'
     const key=kind+'|'+coverage+'|'+id
-    if(!groups.has(key))groups.set(key,{kind,atEnd:info,network,coverage,windows:0,
+    if(!groups.has(key))groups.set(key,{kind,atEnd:info,network,coverage,windows:0,transportByRecentPeers:new Map(),
       outsidePerCallbackPeakMs:null,peerRttMs:{fresh:0,missing:0,legacyAmbiguous:0,minMs:null,maxMs:null}})
     const group=groups.get(key)
     group.windows++
     takeRtt(group.peerRttMs,w('ping'),fresh)
+    takeTransport(group.transportByRecentPeers,w)
     const outside=w('outsideFrameMax10')
     if(trustedOutside&&w('drawIntervals')>0&&outside!==null&&outside>=0)
       group.outsidePerCallbackPeakMs=Math.max(group.outsidePerCallbackPeakMs??0,tenths(outside))
@@ -145,7 +162,7 @@ function triage({build,summary,windows,spikes},fixedOutside,freshPeerBuilds,top)
     outsideAccounting:trustedOutside?'per-callback':'unverified; capped outside values may include skipped callback work',
     latencyAccounting:fresh?'fresh peer RTT only':'unverified; v8 ping may be a room-server heartbeat, a stale RTT or absent',
     boundaries,
-    groups:[...groups.values()].map(g=>({...g,drawFps:hz(g.drawIntervals,g.driveMs),
+    groups:[...groups.values()].map(g=>({...g,transportByRecentPeers:[...g.transportByRecentPeers.values()],drawFps:hz(g.drawIntervals,g.driveMs),
       callbackHz:g.callbacks>0&&g.coverage!=='includes-hidden-time'?hz(g.callbacks,g.windowMs):null})),
     largest
   }

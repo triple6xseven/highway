@@ -121,6 +121,10 @@ export class LanLink extends QuickLink {
       const search=()=>{
         if(!active()||this.requested||document.hidden)return
         for(let i=0;i<this.limit;i++){
+          // Global has no direct path: a vacant slot cannot answer. Avoid
+          // creating timed connections until the directory advertises it.
+          // Wi-Fi still probes each slot independently of the bridge.
+          if(this.scope.world&&!peer.bridge?.rooms.has('r'+i))continue
           const target=this.prefix+i
           if(this.connections.has(target))continue
           try{

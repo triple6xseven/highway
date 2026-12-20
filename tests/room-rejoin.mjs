@@ -28,12 +28,13 @@ try{
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,
     args:['--enable-webgl','--enable-unsafe-swiftshader','--use-angle=swiftshader',
       '--disable-dev-shm-usage','--disable-background-timer-throttling',
+      '--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows',
       '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost']})
   const tap=(p,id)=>p.locator('#'+id).tap()
   const phase=(p,name)=>p.waitForFunction(name=>highwayReport().phase===name,name)
   const report=p=>p.evaluate(()=>highwayReport())
   async function profile(name){
-    const context=await browser.newContext({viewport:{width:896,height:414},hasTouch:true,serviceWorkers:'block'})
+    const context=await browser.newContext({viewport:{width:720,height:360},hasTouch:true,serviceWorkers:'block'})
     const page=await context.newPage()
     page.setDefaultTimeout(45000)
     page.on('pageerror',error=>errors.push(error.message))
@@ -44,7 +45,7 @@ try{
     await page.addInitScript(name=>{
       localStorage.setItem('highway.afterglow.v1',JSON.stringify({nick:name,muted:true,
         quality:'eco',quickMode:'global',globalGroup:'ROOMQA',shareVisits:false,
-        graphics:{adaptiveQuality:false,target:'30'}}))
+        graphics:{adaptiveQuality:false,target:'30',resolution:60,effects:'low',reflections:'simple'}}))
       // Any WebRTC use is unexpected in Global mode and must not reach
       // any real ICE endpoints during the synthetic group exercise.
       globalThis.RTCPeerConnection=class {constructor(){throw Error('Global QA must not open WebRTC')}}
@@ -59,6 +60,10 @@ try{
   const roam=host.locator('#format button[data-len="-2"]')
   await tap(host,'ruleToggle')
   await roam.tap()
+  // The straight-line pose check is about delivery, not dodging traffic.
+  const traffic=host.locator('#traffic')
+  if(await traffic.getAttribute('aria-pressed')==='true')await traffic.tap()
+  assert.equal(await traffic.getAttribute('aria-pressed'),'false')
   await tap(host,'startOpen')
   await phase(host,'drive')
   await host.keyboard.down('w')
@@ -83,17 +88,34 @@ try{
     assert.equal(b.networkPath,'bridge')
   }
   async function checkPoseDelivery(sender,receiver){
-    // After each admission, prove that the *current* connection forwards
-    // motion in both directions. A stale snapshot can satisfy the roster.
-    await receiver.waitForFunction(()=>Number.isFinite(highwayReport().remote))
-    const local=(await report(sender)).metres
-    const remote=(await report(receiver)).remote
+    // An admission snapshot can satisfy the roster or a lit car marker.
+    // The receiver must see the *same* new absolute distance reached by
+    // the sender, above both baselines, not merely a separate +8 m delta.
+    const [a,b]=await Promise.all([report(sender),report(receiver)])
+    assert(Number.isFinite(a.metres)&&Number.isFinite(b.remote),'Expected both admitted positions')
+    assert(a.activeTraffic===0&&b.activeTraffic===0,'The motion check requires an empty road')
+    const target=Math.max(a.metres,b.remote)+12
+    const witness=p=>p.evaluate(()=>{
+      const r=highwayReport()
+      return {phase:r.phase,visible:!document.hidden,focused:document.hasFocus(),lost:r.lost,away:r.ghostPause,
+        bridge:r.networkPath,drivers:r.drivers,metres:r.metres,remote:r.remote,speed:r.speed,ticks:r.ticks,
+        hits:r.hits,warps:r.warps,transport:r.transport,notice:document.querySelector('#notice')?.textContent}
+    }).catch(()=>null)
+    async function cross(p,field){
+      const result=await p.waitForFunction(({field,target})=>{
+        const r=highwayReport()
+        if(r.phase!=='drive'||!r.openLAN||r.drivers!==2||r.networkPath!=='bridge'||r.lost)return 'ride interrupted'
+        return r[field]>=target?'crossed':false
+      },{field,target},{polling:100})
+      try{assert.equal(await result.jsonValue(),'crossed',field+' did not reach the live pose')}
+      finally{await result.dispose()}
+    }
     await sender.keyboard.down('w')
-    try{
-      await Promise.all([
-        sender.waitForFunction(m=>highwayReport().metres>m+12,local),
-        receiver.waitForFunction(m=>highwayReport().remote>m+8,remote)
-      ])
+    try{await Promise.all([cross(sender,'metres'),cross(receiver,'remote')])}
+    catch(error){
+      console.error('Live pose check:',JSON.stringify({from:b.peer,to:a.peer,target,
+        initial:[a.metres,b.remote],current:await Promise.all([witness(sender),witness(receiver)]),relay:stats}))
+      throw error
     }finally{await sender.keyboard.up('w')}
   }
   await join()
