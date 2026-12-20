@@ -1,4 +1,5 @@
 import {driftGauge} from './drift-gauge.js'
+import {installBuildStatus} from './build-status.js'
 import {resetRoadCar,resetPassCar} from './ride-contact.js'
 import {installKeyboard} from './keyboard.js'
 import {installSplitControls} from './split-input.js'
@@ -122,6 +123,10 @@ function notify(message,ms=2450){
 }
 
 let world, phase='menu', race=new Race(), motion=false, lost=false
+const buildStatus=installBuildStatus(el('menu'),{
+  id:__RIDE_BUILD__,releasedAt:typeof __HIGHWAY_RELEASE_AT__==='number'?__HIGHWAY_RELEASE_AT__:null
+})
+buildStatus.show(true)
 const clock=new TickClock()
 let flow=0, combo=0, sincePass=100, last=0, idleTime=0, frames=0, elapsed=0
 let recordAtStart=0, nextSave=0, alone=false
@@ -853,6 +858,7 @@ function screenChange(next){
   showNavigation(next)
   el('menu').hidden=next!=='menu' && next!=='settings' && next!=='events'
   el('menu').inert=next!=='menu'
+  buildStatus.show(next==='menu'&&!split)
   el('garageHangar').hidden=garageFromRoom
   el('garage').hidden=next!=='garage'
   el('hud').hidden=!playing()
@@ -2114,6 +2120,7 @@ click('splitStart',async()=>{
     split=openSplit({world,saved,device,keys:splitKeys,save,station:delta=>streams.step(delta),arm:setTeam,armed,
       exit(message){
         split=null
+        buildStatus.show(phase==='menu')
         presence.update(phase,room.paired)
         workshop.refresh()
         input.clear()
@@ -2121,6 +2128,7 @@ click('splitStart',async()=>{
         dirtyFrame=true
         if(message)notify(message,4500)
       }})
+    buildStatus.show(false)
   }catch(error){
     console.warn('Split screen startup',error)
     notify('Could not start split screen. Try reloading the game.',4000)
@@ -2190,7 +2198,7 @@ async function start(){
     gaps:race.city?race.match?.drivers.map(peer=>peer.gap):undefined,gap:race.match?.gap,remoteSpeed:race.match?.remote.v??0,remoteX:race.match?.remote.x,
     transport:{...transportStats},radio:streams.diagnostics(),contacts:race.match?.contact?.count??0,collisions:!!race.match?.contact,trafficEnabled:race.match?.rules.traffic})
   if(import.meta.env.PROD&&'serviceWorker' in navigator){
-    navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>notify('Offline save unavailable'))
+    navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(buildStatus.setRegistration).catch(()=>notify('Offline save unavailable'))
   }
 }
 start().catch(error=>{

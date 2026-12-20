@@ -46,6 +46,19 @@ try {
     if (response.status() >= 400) issue(response.status() + ' ' + response.url())
   })
   const ready = () => page.waitForFunction(() => window.highwayReport?.().draws > 0)
+  const expectedBuild = process.env.GITHUB_SHA?.slice(0,10) || 'local'
+  const verifyBuild = async () => {
+    const status = page.locator('#buildStatus')
+    assert(await status.isVisible(), 'The home menu should show the loaded build')
+    const [revision,age] = await Promise.all([
+      status.locator('#buildRevision').textContent(),
+      status.locator('#buildAge').textContent()
+    ])
+    const id = revision?.trim()
+    assert.equal(id, expectedBuild, 'The displayed ID must belong to this bundle')
+    assert.match(age?.trim() ?? '', /^\d+d (?:[01]\d|2[0-3])h [0-5]\dm [0-5]\ds$/, 'The loaded build should have a valid age')
+    return id
+  }
   const expectedStationCards = [
     ...Object.entries(radioStations).map(([id,{label}]) => ({id,kind:'live',label,icons:[true]})),
     {id:'classic',kind:'local',label:'Classic',icons:[true]},
@@ -64,6 +77,7 @@ try {
   console.log('Loading', url)
   await page.goto(url)
   await ready()
+  const freshBuild = await verifyBuild()
   assert.equal(await page.evaluate(() => highwayReport().control), 'touch', 'New profiles start with Arrows')
   assert.equal(await page.locator('#wheelSide [aria-pressed=true]').getAttribute('data-value'),'center')
   await verifyStationCards()
@@ -86,6 +100,7 @@ try {
   const response = await page.reload({waitUntil:'domcontentloaded'})
   assert(response?.ok() && response.fromServiceWorker(), 'Offline navigation must be served by the PWA')
   await ready()
+  assert.equal(await verifyBuild(), freshBuild, 'Offline home must identify the same loaded bundle')
   await verifyStationCards()
   await page.locator('#openGarage').tap()
   await page.locator('#garageBody').tap()

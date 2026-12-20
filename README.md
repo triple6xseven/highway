@@ -328,7 +328,7 @@ Choose **Settings → Sound → Classic** for the original 100 BPM soundtrack or
 
 ## Phones and graphics
 
-In Safari, choose **Share → Add to Home Screen**. Launch online once and let the game cache. Both orientations work. Landscape gives a wider view. For updates, open online, let the new version download, close every Highway tab and the standalone app, then reopen. Reconnect if iOS clears site storage. Records and preferences stay local.
+In Safari, choose **Share → Add to Home Screen**. Launch online once and let the game cache. Both orientations work. Landscape gives a wider view. The main menu shows the ID and age of the build you have open (not the time you last refreshed). If it shows **Update ready**, finish your ride, close every Highway tab and the standalone app, then reopen online. The game does not reload your ride automatically. Reconnect if iOS clears site storage. Records and preferences stay local.
 
 The game suppresses page double-tap and pinch gestures where the browser allows it. Device accessibility controls are independent.
 
