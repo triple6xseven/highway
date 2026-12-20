@@ -13,10 +13,21 @@ const detail={}
 // The outer ramp is part of the street tile. It can be drawn without
 // touching the mountain caches or changing the active standalone course.
 const rise=11
-const rampSlope=g=>-mountainSampler(g.index).grade(tougeLength)*approach
+// These two values depend only on the immutable gate and base relief,
+// not on the station or lateral point. A deck uses them for every row and
+// every approach vertex—even on the decorative outside tunnel.
+const mouthParameters=new WeakMap()
+function mouth(g){
+  let params=mouthParameters.get(g)
+  if(!params){
+    params={base:elevation(g.x,g.z),slope:-mountainSampler(g.index).grade(tougeLength)*approach}
+    mouthParameters.set(g,params)
+  }
+  return params
+}
 function rampHeight(f,slope){return rise*f*f*(3-2*f)+slope*f*f*(f-1)}
 export function mouthHeight(g,d,x=g.x){
-  const y=elevation(g.x,g.z)+rampHeight(d/approach,rampSlope(g))
+  const {base,slope}=mouth(g),y=base+rampHeight(d/approach,slope)
   return d>=24?y:y+(elevation(x,g.z+g.dir*d)-y)*(1-d/24)**2
 }
 export function roadData(g){
@@ -30,7 +41,7 @@ export function* prepareRoadData(g,sliced=true){
   yield* sampler.prepare(sliced)
   if(paths[g.index])return paths[g.index]
   const origin=sampler.point(tougeLength,0,{})
-  const base=elevation(g.x,g.z),slope=rampSlope(g)
+  const {base,slope}=mouth(g)
   const X=g.x-g.dir*origin.x,Y=base+rise-origin.y,Z=g.z+g.dir*(approach-origin.z)
   const data=new Float32Array((end/spacing+1)*stride)
   const q={}

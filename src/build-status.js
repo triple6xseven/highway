@@ -15,11 +15,31 @@ export function installBuildStatus(menu){
   let registration,open=false,away=false,requested=null,channel=null,timeout=0,reloading=false
   const visible=()=>open&&!away&&!document.hidden
   const waiting=()=>sw?.controller&&registration?.waiting?.state==='installed'?registration.waiting:null
+  const locked=new Set()
+  function lockMenu(){
+    // An opt-in may need to repair an evicted asset. In the meantime a
+    // newly started ride would keep its old JS while the new worker takes
+    // over and retires its cache, so don't accept new menu launches.
+    for(const node of menu.children){
+      if(node===button||node.inert)continue
+      node.inert=true
+      locked.add(node)
+    }
+  }
+  window.addEventListener('keydown',event=>{
+    if((!requested&&!reloading)||!visible()||event.code!=='Enter'||event.altKey||event.metaKey||event.ctrlKey)return
+    event.preventDefault()
+    event.stopImmediatePropagation()
+  },true)
   function stop(){
     clearTimeout(timeout)
     channel?.port1.close()
     channel=null
     requested=null
+    if(!reloading){
+      for(const node of locked)node.inert=false
+      locked.clear()
+    }
   }
   function sync(){
     if(reloading)return
@@ -56,6 +76,7 @@ export function installBuildStatus(menu){
     const worker=waiting()
     if(!worker||requested||!visible()){sync();return}
     requested=worker
+    lockMenu()
     caption.textContent='Updating…'
     sync()
     try{

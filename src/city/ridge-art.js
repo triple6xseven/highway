@@ -36,14 +36,22 @@ export function passSigns(){
 }
 
 const steel=0x332a4b,rose=0xff579a,cyan=0x56e9ff
-function point(g,d){
-  if(d>=approach)return sampleRoad(g,d,{d})
-  return {x:g.x,z:g.z+g.dir*d,y:mouthHeight(g,d),d,fx:0,fz:g.dir,width:sideAt(d)}
+function point(g,d,out={}){
+  out.d=d
+  if(d>=approach)return sampleRoad(g,d,out)
+  out.x=g.x
+  out.z=g.z+g.dir*d
+  out.y=mouthHeight(g,d)
+  out.fx=0
+  out.fz=g.dir
+  out.width=sideAt(d)
+  return out
 }
-function at(g,q,w,h){
+function at(g,q,w,h,out=[0,0,0]){
   const x=q.x-w*q.fz,z=q.z+w*q.fx
   const y=q.d<24?mouthHeight(g,q.d,x):q.y
-  return [x,y+h,z]
+  out[0]=x;out[1]=y+h;out[2]=z
+  return out
 }
 
 // One strip per two metres, laid on the exact centreline used by the tyres.
@@ -52,13 +60,17 @@ export function deck(m,g,from,to){
   deckSteps(m,g,from,to,false).next()
 }
 export function* deckSteps(m,g,from,to,sliced=true){
-  let a=point(g,from)
+  // The packed writer consumes vertices synchronously. Retain four corners
+  // and two rows per deck generator rather than per strip. A second viewport
+  // or interrupted Summit warmup has its own scratch.
+  let a=point(g,from),b={}
+  const A=[0,0,0],B=[0,0,0],C=[0,0,0],D=[0,0,0]
+  const band=(l,h,r,k,col,mode=0,n=l,t=r)=>{
+    m.quad(at(g,a,l,h,A),at(g,b,n,h,B),at(g,b,t,k,C),at(g,a,r,k,D),col,mode)
+  }
   for(let d=from;d<to;d+=2){
     if(sliced&&!(d%8))yield
-    const b=point(g,d+2)
-    const band=(l,h,r,k,col,mode=0,n=l,t=r)=>{
-      m.quad(at(g,a,l,h),at(g,b,n,h),at(g,b,t,k),at(g,a,r,k),col,mode)
-    }
+    point(g,d+2,b)
     const w=a.width,W=b.width
     band(-w,.033,w,.033,g.ink,11,-W,W)
     if(d===approach||d===crest){
@@ -68,8 +80,8 @@ export function* deckSteps(m,g,from,to,sliced=true){
       const half=Math.round(w/.72)
       for(let i=-half;i<half;i++){
         const l=i*w/half,r=(i+1)*w/half
-        m.quad(at(g,a,l,.066),at(g,mid,l,.066),at(g,mid,r,.066),at(g,a,r,.066),i%2?0xfef1ea:0x100b23,i%2?2:4)
-        m.quad(at(g,mid,l,.066),at(g,lip,l,.066),at(g,lip,r,.066),at(g,mid,r,.066),i%2?0x100b23:0xfef1ea,i%2?4:2)
+        m.quad(at(g,a,l,.066,A),at(g,mid,l,.066,B),at(g,mid,r,.066,C),at(g,a,r,.066,D),i%2?0xfef1ea:0x100b23,i%2?2:4)
+        m.quad(at(g,mid,l,.066,A),at(g,lip,l,.066,B),at(g,lip,r,.066,C),at(g,mid,r,.066,D),i%2?0x100b23:0xfef1ea,i%2?4:2)
       }
       for(const side of [-1,1]){
         const [x,y,z]=at(g,a,side*(w+.15),0)
@@ -110,7 +122,7 @@ export function* deckSteps(m,g,from,to,sliced=true){
       band(-3.9,6.12,3.9,6.12,0x15122b)
       if(d%6===0)band(-.16,6.09,.16,6.09,g.ink,2)
     }
-    a=b
+    const last=a;a=b;b=last
   }
   if(sliced&&to===end)yield
   if(to===end)overlook(m,g,a)

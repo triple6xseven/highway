@@ -133,7 +133,6 @@ export function makeLens(renderer){
     const previous=renderer.getRenderTarget()
     try{
       renderer.setRenderTarget(target)
-      if(!queue)return renderer.compileAsync(scene,view)
       // Three defers WebGL reflection until first use, even after linking.
       // Keep programs unique across the hundreds of shared city meshes.
       for(const material of renderer.compile(scene,view)){

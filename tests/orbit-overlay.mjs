@@ -54,7 +54,12 @@ try{
     assert.deepEqual(await overlay(),input(-1,0,1,true))
     await page.evaluate(()=>dispatchEvent(new Event('blur')))
     assert.deepEqual(await overlay(),input())
+    for(const k of ['ArrowLeft','KeyW','Space','KeyS'])await key.down(k)
+    assert.deepEqual(await overlay(),input(),'autorepeat must not restore revoked controls')
     for(const k of ['ArrowLeft','KeyW','Space','KeyS'])await key.up(k)
+    await key.down('KeyW')
+    assert.deepEqual(await overlay(),input(0,1))
+    await key.up('KeyW')
     await page.evaluate(()=>overlay.update({status:'drive',hearts:2,checkpoint:1,s:270,elapsed:47.42}))
     assert.equal(await menu.getByRole('img',{name:'2 of 3 lives remaining'}).count(),1)
     assert.equal(await page.locator('.orbitClock').innerText(),'0:47.4')
@@ -82,7 +87,6 @@ try{
     const {context,page,issues}=await work({viewport:{width:320,height:568},hasTouch:true,isMobile:true})
     const start=page.getByRole('button',{name:'Start run'})
     await start.tap()
-    const controls=page.locator('[data-orbit-control]')
     const med=()=>page.evaluate(()=>({
       controls:[...document.querySelectorAll('[data-orbit-control]')].map(button=>{
         const {left,right,top,bottom,width,height}=button.getBoundingClientRect()
@@ -97,13 +101,16 @@ try{
     }
     const cdp=await context.newCDPSession(page)
     const point=async(name,id)=>{
-      const box=await controls.filter({hasText: name}).boundingBox()
+      const box=await page.locator('[data-orbit-control="'+name+'"]').boundingBox()
       return {id,x:box.x+box.width/2,y:box.y+box.height/2}
     }
-    const [left,jump]=await Promise.all([point('◀',1),point('Jump',2)])
+    const [left,jump]=await Promise.all([point('left',1),point('jump',2)])
     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[left,jump]})
     assert.deepEqual(await page.evaluate(()=>overlay.input()),input(-1,1,0,true))
+    await page.keyboard.down('KeyW')
     await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]})
+    assert.deepEqual(await page.evaluate(()=>overlay.input()),input(0,1),'touch cancel must not revoke a real keyboard hold')
+    await page.keyboard.up('KeyW')
     assert.deepEqual(await page.evaluate(()=>overlay.input()),input())
     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[jump]})
     assert.deepEqual(await page.evaluate(()=>overlay.input()),input(0,1,0,true))

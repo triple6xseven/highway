@@ -1,4 +1,5 @@
 import {lazyScene} from './lazy-scene.js'
+import {cityScenePreparation} from './city-scene-preparation.js'
 import {echoPaint,leaderCar} from './leader-car.js'
 import {ghostCoverage} from './online-pause.js'
 import { Visibility,ranges,opacityAt } from './visibility.js'
@@ -290,75 +291,48 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     model.rotation.set(Math.atan(tmp.y)+(car.airPitch||0),-Math.atan2(tmp.x,-tmp.z)-(car.yaw||0),0,'YXZ')
     model.userData.drive(steering?.angle,steering?.frontSpin,car.brake,car.roll,car.pitch,steering?.rearSpin)
   }
-  let cityView3D,shell,preparing
   const mount=new DriveCamera(),nitroView=new NitroView()
   let shakeRoad=true,passLens=false
-  const parallel=renderer.extensions.has('KHR_parallel_shader_compile')
-  const cityPrograms=new Set()
-  let warmUntil=0,linkCityDuringPrep=false
-  function* cityStages(sliced){
-    // Include the terrain atlas and interpolation scan in the existing
-    // startup budget. A direct drive still drains these same stages now.
-    shell=yield* cityVisuals.value.cityShellSteps(u,desktopFacades,sliced)
-    if(linkCityDuringPrep&&parallel)lens.warm(shell.scene,camera).catch(()=>{})
-    return yield* cityVisuals.value.makeCityView(u,lens,camera,cabin,overlay,visibility,islands.scene,rain,shell,rim,renderer.getContext(),seatCamera)
-  }
-  function prepareCity(deadline){
-    if(cityView3D)return true
-    if(cityVisuals.request()!=='ready')return false
-    // A drive can take over a partially prepared shell. Do not start
-    // optional shader work inside that first synchronous draw.
-    linkCityDuringPrep=!!deadline
-    preparing??=cityStages(linkCityDuringPrep)
-    do{
-      const stage=preparing.next()
-      if(stage.done){
-        cityView3D=stage.value
-        preparing=null
-        // Include buildings, vegetation and water shaders before the first ride.
-        if(deadline){
-          lens.warm(shell.scene,camera,cityPrograms)
-          warmUntil=performance.now()+1500
-        }
-        return true
-      }
-    }while(!deadline||performance.now()<deadline)
-    return false
-  }
-  // Upload large static maps one at a time between menu frames. A quick
-  // start uses the normal renderer path for any outstanding textures.
-  const cityTextures=['heightField','bendField','gardens','passes','adverts','stores','cityInk','tideMap']
+  const gl=renderer.getContext()
+  const cityScene=cityScenePreparation({
+    assets:cityVisuals,
+    *build(visuals,sliced,shellReady){
+      const lifetime=new AbortController()
+      let complete=false
+      try{
+        const shell=yield* visuals.cityShellSteps(u,desktopFacades,sliced)
+        shellReady(shell.scene)
+        const render=yield* visuals.makeCityView(u,lens,camera,cabin,overlay,visibility,islands.scene,rain,shell,rim,gl,seatCamera,lifetime.signal)
+        complete=typeof render==='function'
+        return {scene:shell.scene,render,dispose:()=>lifetime.abort()}
+      }finally{if(!complete)lifetime.abort()}
+    },
+    compile:(scene,programs)=>lens.warm(scene,camera,programs),
+    parallel:()=>renderer.extensions.has('KHR_parallel_shader_compile'),
+    hasProgram:program=>renderer.info.programs.includes(program),
+    upload(key){
+      if(gl.isContextLost())return false
+      const map=u[key]?.value
+      if(map?.isTexture)renderer.initTexture(map)
+      return !gl.isContextLost()
+    },
+    contextLost:()=>gl.isContextLost(),
+    failed:error=>console.error('City scene setup failed',error)
+  })
+  canvas.addEventListener('webglcontextlost',cityScene.suspend)
   function warmCity(ms=3,park=null,ride=0){
     const deadline=performance.now()+ms
-    if(!prepareCity(deadline))return false
-    // Resolve locations while loading. Never wait indefinitely for a driver
-    // that does not report completion. The normal draw remains the fallback.
-    if(performance.now()>warmUntil)cityPrograms.clear()
-    for(const program of cityPrograms){
-      if(performance.now()>=deadline)return false
-      if(!renderer.info.programs.includes(program)){
-        cityPrograms.delete(program)
-        continue
-      }
-      if(!program.isReady())continue
-      program.getUniforms()
-      cityPrograms.delete(program)
+    const ready=cityScene.warm(deadline)
+    const cityView3D=cityScene.render
+    if(!ready){
+      // Selected Hangar craft can use spare time; never gate City on it.
+      if(ride&&cityScene.state==='ready'&&performance.now()<deadline)cityView3D?.warmHangar(ride)
+      return false
     }
-    if(!cityTextures.length&&!cityPrograms.size){
-      if(!park?.ridge)return true
-      if(performance.now()>=deadline)return false
-      selectScenery(cityView3D)
-      return cityView3D.resume(park)
-    }
-    if(cityTextures.length){
-      const map=u[cityTextures.pop()]?.value
-      if(map?.isTexture)renderer.initTexture(map)
-    }
-    const ready=!cityTextures.length&&!cityPrograms.size&&!park?.ridge
-    // Opportunistic selected fleet work during an already-required wait.
-    // City readiness never depends on it; a quick launch uses the usual path.
-    if(!ready&&ride&&performance.now()<deadline)cityView3D.warmHangar(ride)
-    return ready
+    if(!park?.ridge)return true
+    if(performance.now()>=deadline)return false
+    selectScenery(cityView3D)
+    return cityView3D.resume(park)
   }
   // Only one set of mountain sections can be retained. A quick trip
   // through Home should not throw them away and bake them again on
@@ -390,7 +364,8 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     if(dash.hidden!==noDash)dash.hidden=noDash
     visibility.update(dt,plan.eco?'eco':quality,budget.level)
     if(race.city&&!menu){
-      if(!cityView3D&&!prepareCity())return
+      if(!cityScene.prepare())return
+      const cityView3D=cityScene.render
       selectScenery(cityView3D)
       lastView='city'
       nitroView.update(0,0,false)
@@ -768,28 +743,30 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     visibility.mode=ranges.includes(mode)?mode:'auto'
     dirty=true
   }
-  return {renderer,draw,warmCity,requestCityVisuals:cityVisuals.request,
-    get cityVisualStatus(){return cityVisuals.state},warmGhost:pacer.warm,customize,markers,adapt,setQuality,setRange,weatherEffects:rain.enable,
+  return {renderer,draw,warmCity,requestCityVisuals:cityScene.requestDrive,
+    get cityVisualStatus(){return cityScene.state},warmGhost:pacer.warm,customize,markers,adapt,setQuality,setRange,weatherEffects:rain.enable,
     viewport(node){
       viewport=node
       pacer.mount(node)
-      if(!viewport)cityView3D?.resetTags()
+      if(!viewport)cityScene.render?.resetTags()
       resize()
     },
     dispose(){
       window.removeEventListener('resize',resize)
+      canvas.removeEventListener('webglcontextlost',cityScene.suspend)
       observer?.disconnect()
       pacer.dispose()
       passOwner?.release()
       for(const car of cars)car?.userData.release?.()
       for(const slot of slots)for(const car of slot.cache)car?.userData.release?.()
-      cityView3D?.releaseCars()
+      cityScene.render?.releaseCars()
+      cityScene.close()
       seatCamera.dispose()
       groundShadow.material.dispose()
       renderer.dispose()
       renderer.forceContextLoss()
     },
-    restoreGPU(){seatCamera.resetGPU();cityView3D?.restoreHangar()},
+    restoreGPU(){seatCamera.resetGPU();cityScene.restore()},
     driverReady(redline=seatCamera.redline){return seatCamera.ready===redline},
     warmCockpit(view,theme,redline){
       if(view==='driver')return seatCamera.warm(renderer,lens,redline)

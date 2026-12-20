@@ -1,7 +1,7 @@
 // Offline triage of v8 extended ride logs. Emit only allowlisted fields.
 import {open} from 'node:fs/promises'
 import {pathToFileURL} from 'node:url'
-import {areas,columns,devices,limit,maxSpikes,maxWindows,modes,phases,profiles,spikeColumns,summaryColumns,version,views} from '../diagnostics/format.js'
+import {areas,columns,devices,limit,links,maxSpikes,maxWindows,modes,phases,profiles,spikeColumns,summaryColumns,version,views} from '../diagnostics/format.js'
 
 const keys=columns=>Object.fromEntries(columns.map((name,i)=>[name,i]))
 const windowKey=keys(columns), spikeKey=keys(spikeColumns), summaryKey=keys(summaryColumns)
@@ -59,7 +59,8 @@ const context=w=>({
 })
 const totals={
   windowMs:'windowMs',driveMs:'driveMs',drawIntervals:'drawIntervals',callbacks:'callbacks',
-  intentionalSkips:'capSkips',gaps50Plus:'long50',queueChecks:'queueChecks',queueBusy:'queueBusy'
+  intentionalSkips:'capSkips',gaps50Plus:'long50',queueChecks:'queueChecks',queueBusy:'queueBusy',
+  hiddenMs:'hiddenMs',paced30Ms:'capMs'
 }
 const peaks={
   maxDrawGapMs:'maxGapMs',worstWindowP95Ms:'p95',callbackGapMaxMs:'callbackMax',callbackLateMaxMs:'lateMax',
@@ -68,21 +69,48 @@ const peaks={
   outsideGameReportedPeakMs:'outsideFrameMax10',gpuSamplePeakMs:'gpu10'
 }
 
-function triage({build,summary,windows,spikes},fixedOutside,top){
+// There is no field in v8 for the old ping's source. Neither Global mode
+// nor a recent pose can prove that a legacy value came from a player.
+function windowCoverage(w){
+  if(w('hiddenMs')>0)return 'includes-hidden-time'
+  if(w('drawIntervals')>0)return 'draw-intervals'
+  if(w('rendered')>0)return 'draw-without-interval'
+  if(w('callbacks')>0)return 'callbacks-without-draw'
+  if(w('callbacks')===0&&w('drawIntervals')===0)return 'no-callbacks'
+  return 'unknown'
+}
+function takeRtt(samples,ping,fresh){
+  if(Number.isSafeInteger(ping)&&ping>0){
+    if(fresh){
+      samples.fresh++
+      samples.minMs=Math.min(samples.minMs??ping,ping)
+      samples.maxMs=Math.max(samples.maxMs??ping,ping)
+    }else samples.legacyAmbiguous++
+  }else samples.missing++
+}
+
+function triage({build,summary,windows,spikes},fixedOutside,freshPeerBuilds,top){
   let prior
+  const trustedOutside=fixedOutside.has(build),fresh=freshPeerBuilds.has(build)
   const groups=new Map(), boundaries=[]
   const states=windows.map((values,index)=>{
     const w=name=>values[windowKey[name]]
-    const info=context(w), id=JSON.stringify(info)
+    const info=context(w), network=links[w('network')]??null, coverage=windowCoverage(w)
+    const id=JSON.stringify([info,network])
     const adaptSeq=w('adaptSeq')
     const boundary=!prior||prior.id!==id||prior.adaptSeq!==adaptSeq||w('modeTransitions')>0||w('hiddenMs')>0
     prior={id,adaptSeq}
     if(boundary)boundaries.push(index+1)
     const kind=boundary?'boundary':info.phase==='drive'?'drive':'non-drive'
-    const key=kind+'|'+id
-    if(!groups.has(key))groups.set(key,{kind,atEnd:info,windows:0})
+    const key=kind+'|'+coverage+'|'+id
+    if(!groups.has(key))groups.set(key,{kind,atEnd:info,network,coverage,windows:0,
+      outsidePerCallbackPeakMs:null,peerRttMs:{fresh:0,missing:0,legacyAmbiguous:0,minMs:null,maxMs:null}})
     const group=groups.get(key)
     group.windows++
+    takeRtt(group.peerRttMs,w('ping'),fresh)
+    const outside=w('outsideFrameMax10')
+    if(trustedOutside&&w('drawIntervals')>0&&outside!==null&&outside>=0)
+      group.outsidePerCallbackPeakMs=Math.max(group.outsidePerCallbackPeakMs??0,tenths(outside))
     for(const [label,field] of Object.entries(totals))group[label]=(group[label]??0)+(w(field)??0)
     for(const [label,field] of Object.entries(peaks)){
       const n=w(field)
@@ -90,7 +118,7 @@ function triage({build,summary,windows,spikes},fixedOutside,top){
         group[label]=Math.max(group[label]??0,field.endsWith('10')?tenths(n):n)
       }else group[label]??=null
     }
-    return {kind,atEnd:info}
+    return {kind,atEnd:info,network,coverage}
   })
   const largest=spikes.map(values=>{
     const p=name=>values[spikeKey[name]], i=p('window')
@@ -102,7 +130,8 @@ function triage({build,summary,windows,spikes},fixedOutside,top){
       window:Number.isSafeInteger(i)&&i>=0&&i<states.length?i+1:null,
       windowContext:states[i]??null, mode:modes[p('mode')]??null, route:areas[p('area')]??null,
       level:p('level'), targetFps:p('target'), gapMs:tenths(p('gap10')), intentionalSkips:p('skips'),
-      outsideGameReportedMs:tenths(p('outsideFrame10')), callbackLateMs:tenths(p('late10')),
+      outsideGameReportedMs:tenths(p('outsideFrame10')),
+      outsidePerCallbackMs:trustedOutside?tenths(p('outsideFrame10')):null, callbackLateMs:tenths(p('late10')),
       submitMs:[tenths(before[2]),tenths(after[2])],
       simulationMs:[tenths(before[1]),tenths(after[1])],
       hudMs:[tenths(before[3]),tenths(after[3])],
@@ -113,31 +142,37 @@ function triage({build,summary,windows,spikes},fixedOutside,top){
   const s=name=>summary[summaryKey[name]]
   return {
     build, platform:devices[s('platform')]??null, installed:s('installed')===null?null:s('installed')===1, durationMs:s('durationMs'),
-    outsideAccounting:fixedOutside.has(build)?'per-callback':'unverified; capped outside values may include skipped callback work',
+    outsideAccounting:trustedOutside?'per-callback':'unverified; capped outside values may include skipped callback work',
+    latencyAccounting:fresh?'fresh peer RTT only':'unverified; v8 ping may be a room-server heartbeat, a stale RTT or absent',
     boundaries,
-    groups:[...groups.values()].map(g=>({...g,drawFps:hz(g.drawIntervals,g.driveMs),callbackHz:hz(g.callbacks,g.windowMs)})),
+    groups:[...groups.values()].map(g=>({...g,drawFps:hz(g.drawIntervals,g.driveMs),
+      callbackHz:g.callbacks>0&&g.coverage!=='includes-hidden-time'?hz(g.callbacks,g.windowMs):null})),
     largest
   }
 }
 
-export function summarizeRides(text,{fixedOutside=new Set(),top=8}={}){
+export function summarizeRides(text,{fixedOutside=new Set(),freshPeerBuilds=new Set(),top=8}={}){
   let reads
-  try{reads=readRides(text).map(checked)}catch{bad()}
-  if(!reads.length||reads.length>5)bad()
-  return reads.map(ride=>triage(ride,fixedOutside,top))
+  try{
+    reads=readRides(text)
+    if(!reads.length||reads.length>5)bad()
+    reads=reads.map(checked)
+  }catch{bad()}
+  return reads.map(ride=>triage(ride,fixedOutside,freshPeerBuilds,top))
 }
 
-const help='Usage: node scripts/ride-summary.mjs [--outside-fixed-build BUILD] [--top 0..256] INPUT...'
+const help='Usage: node scripts/ride-summary.mjs [--outside-fixed-build BUILD] [--fresh-peer-build BUILD] [--top 0..256] INPUT...'
 async function main(args){
-  const paths=[], fixedOutside=new Set()
+  const paths=[],fixedOutside=new Set(),freshPeerBuilds=new Set()
   let top=8
   for(let i=0;i<args.length;i++){
     const arg=args[i]
     if(arg==='--help'){console.log(help);return}
-    if(arg==='--outside-fixed-build'){
+    if(arg==='--outside-fixed-build'||arg==='--fresh-peer-build'){
       const id=args[++i]
       if(!buildId(id)||id==='local')throw new Error('Use an exact published build ID')
-      fixedOutside.add(id)
+      const builds=arg==='--outside-fixed-build'?fixedOutside:freshPeerBuilds
+      builds.add(id)
     }else if(arg==='--top'){
       const n=args[++i]
       if(!/^[0-9]{1,3}$/.test(n)||Number(n)>maxSpikes)throw new Error('Expected --top from 0 to 256')
@@ -153,7 +188,7 @@ async function main(args){
       try{
         const info=await f.stat()
         if(!info.isFile()||info.size>maxBytes)bad()
-        result.push(...summarizeRides(await f.readFile('utf8'),{fixedOutside,top}))
+        result.push(...summarizeRides(await f.readFile('utf8'),{fixedOutside,freshPeerBuilds,top}))
       }finally{await f.close()}
     }catch{throw new Error('Input '+(i+1)+' could not be read as a bounded v8 ride export')}
   }

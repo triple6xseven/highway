@@ -26,6 +26,8 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: node tests/release.mjs
+      - run: node tests/orbit-city-live.mjs --smoke
+        timeout-minutes: 2
       - run: node tests/gamepad-policy.mjs
       - run: node tests/build-status.mjs
       - run: node tests/offline-update.mjs

@@ -21,7 +21,7 @@ assert(/^highway-build-status-[^\\/]+$/.test(leaf),'Temporary release directory 
 const now=Date.now()
 const old={id:'a123456789',at:now-(2*86400+3*3600+4*60+5)*1000}
 const next={id:'b987654321',at:now}
-let server,browser,serving=old
+let server,browser,serving=old,repair
 const mime={
   '.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8',
   '.json':'application/json','.webmanifest':'application/manifest+json','.wasm':'application/wasm',
@@ -40,6 +40,9 @@ async function prepare(label,buildInfo){
   // The shipped generator and complete asset hashes, not a mock controller.
   for(const name of ['LICENSE','scripts/offline.mjs','scripts/worker.js'])await copyFile(join(root,name),join(folder,name))
   await promisify(execFile)(process.execPath,[join(folder,'scripts','offline.mjs')],{cwd:folder})
+  const [stamp,assets]=String(await readFile(join(buildInfo.dist,'sw.js'))).split('\n')
+  buildInfo.version=JSON.parse(stamp.slice('const VERSION = '.length))
+  buildInfo.assets=JSON.parse(assets.slice('const ASSETS = '.length))
 }
 try{
   await prepare('old',old)
@@ -53,6 +56,14 @@ try{
     }
     const prefix='/highway/'
     if(!dest.pathname.startsWith(prefix)){res.writeHead(404).end();return}
+    if (repair?.path===dest.pathname) {
+      const transfer=repair
+      transfer.arrived()
+      await transfer.release
+      res.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-store'})
+      res.end('export default "mixed release"')
+      return
+    }
     const dir=serving.dist
     try{
       const path=resolve(dir,decodeURIComponent(dest.pathname.slice(prefix.length))||'index.html')
@@ -126,6 +137,36 @@ try{
   await page.emulateMedia({reducedMotion:'reduce'})
   assert.equal(await button.evaluate(n=>getComputedStyle(n).animationName),'none')
 
+  // Pause one replacement fetch after an actual opt-in. The old page's
+  // game and input continue to run while the waiting worker repairs itself.
+  const [asset,integrity]=next.assets.find(([file])=>file.endsWith('.js')&&file.startsWith('assets/'))
+  const damaged=new URL(asset,url)
+  const targetCache='highway:'+url+':'+next.version
+  assert(await page.evaluate(async({key,asset})=>(await caches.open(key)).delete(asset),{key:targetCache,asset:damaged.href}))
+  let allowRepair,arrive
+  const started=new Promise(resolve=>{arrive=resolve})
+  repair={path:damaged.pathname,arrived:arrive,release:new Promise(resolve=>{allowRepair=resolve})}
+  try {
+    await button.tap()
+    let timer
+    try { await Promise.race([started,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Replacement repair did not start')),5000)})]) }
+    finally { clearTimeout(timer) }
+    const arcade=await el('arcade').boundingBox()
+    assert(arcade)
+    await page.touchscreen.tap(arcade.x+arcade.width/2,arcade.y+arcade.height/2)
+    assert.equal(await page.evaluate(()=>highwayReport().phase),'menu','Tap launched a drive while an update was replacing its runtime')
+    await page.evaluate(()=>document.activeElement?.blur())
+    await page.keyboard.press('Enter')
+    assert.equal(await page.evaluate(()=>highwayReport().phase),'menu','Enter launched a drive while an update was replacing its runtime')
+    assert.equal(nav.length,before)
+  } finally { repair=null;allowRepair() }
+  await page.waitForFunction(()=>document.querySelector('#buildStatus span').textContent.includes('Tap to retry'))
+  await identity(old)
+  await page.evaluate(async({key,asset,integrity})=>{
+    const candidate=await caches.open(key)
+    await candidate.add(new Request(asset,{cache:'reload',integrity}))
+  },{key:targetCache,asset:damaged.href,integrity})
+
   // Presence of a waiting worker must not disturb real driving.
   await el('arcade').tap()
   await page.waitForFunction(()=>highwayReport().phase==='drive')
@@ -155,7 +196,7 @@ try{
   assert.equal(nav.length,before+1,'Expected a single, opt-in navigation')
   assert.equal(await page.evaluate(()=>localStorage.getItem('test.build-status.keep')),'saved')
   assert.deepEqual(errors,[])
-  console.log('Update prompt: cold/offline quiet, waiting only, no takeover in a ride, reduced motion, multitab retry, one opt-in offline upgrade, save retained.')
+  console.log('Update prompt: cold/offline quiet, waiting only, no takeover in a ride, same-tab repair lock and release, reduced motion, multitab retry, one opt-in offline upgrade, save retained.')
 }finally{
   await browser?.close()
   if(server)await new Promise(resolve=>server.close(resolve))

@@ -122,8 +122,12 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
       return
     }
     if(drag?.id!==e.pointerId)return
-    if(event==='pointerup')move(e)
-    target=analog()||drift()||arcade()?null:targetLane(target)
+    // Only an active driver's completed swipe may commit a lane. An OS
+    // cancellation, lost capture or late release behind a panel must
+    // discard the provisional target instead of steering after release.
+    const committed=event==='pointerup'&&playing()
+    if(committed)move(e)
+    target=committed&&!analog()&&!drift()&&!arcade()?targetLane(target):null
     drag=null
     filteredTouch=0
     stick.hidden=true
@@ -138,7 +142,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     const key=held.get(id)
     if(!key)return
     const a=key.action
-    if(completed&&!key.sampled&&(a==='left'||a==='right'||a==='gas'||a==='brake')){
+    if(completed&&playing()&&!key.sampled&&(a==='left'||a==='right'||a==='gas'||a==='brake')){
       if(key.action==='left'||key.action==='right')taps.delete(key.action==='left'?'right':'left')
       taps.set(key.action,key.level)
     }

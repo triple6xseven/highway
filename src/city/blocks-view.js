@@ -568,7 +568,7 @@ export class TileWriter extends Geometry {
     this.elements=0
   }
 }
-export function* makeBlocks(scene,u,brush,mat,inner,gl){
+export function* makeBlocks(scene,u,brush,mat,inner,gl,signal){
   const horizon=distantCity(scene,u)
   const light=lights(scene,u)
   yield
@@ -643,7 +643,7 @@ export function* makeBlocks(scene,u,brush,mat,inner,gl){
     resident.clear()
     u.cityResident.value=0
     turn=prevX=prevZ=0
-  })
+  },{signal})
   // Rotate a second frustum about the eye. A slide can point the camera
   // across a junction well before the velocity follows it. A sudden view
   // switch should not be extrapolated as a turn.

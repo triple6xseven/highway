@@ -1,0 +1,126 @@
+// One owner per renderer, not per document. The shared lazy import can finish
+// after a split renderer leaves; only a live owner may build or warm a scene.
+const textures=['heightField','bendField','gardens','passes','adverts','stores','cityInk','tideMap']
+const now=()=>performance.now()
+export function cityScenePreparation({assets,build,compile,parallel,hasProgram,upload,contextLost,failed,clock=now}){
+  const programs=new Set()
+  let stages,owner,ready,closed=false,broken=false,paused=false
+  let warmShell=false,relink=false,until=0,texture=textures.length
+  const state=()=>closed||broken?'failed':paused?'pending':assets.state
+  const request=()=>closed||broken||paused?state():assets.request()
+  function clearGPU(){
+    programs.clear()
+    until=0
+    texture=textures.length
+  }
+  function suspend(){
+    paused=true
+    clearGPU()
+  }
+  function restore(){
+    if(closed||broken)return
+    paused=false
+    clearGPU()
+    relink=!!ready
+    ready?.render.restoreGPU?.()
+  }
+  function discardStages(){
+    const abandoned=stages
+    stages=null
+    owner=null
+    abandoned?.return?.()
+  }
+  function close(){
+    if(closed)return
+    closed=true
+    clearGPU()
+    discardStages()
+    ready?.dispose?.()
+    ready=null
+  }
+  function link(scene){
+    if(contextLost()){suspend();return}
+    // Link without a background poll. Only the current warmup owns program
+    // reflection, and a normal first draw remains a safe fallback.
+    try{compile(scene,programs)}catch{programs.clear()}
+  }
+  function prepare(deadline=0){
+    if(closed||broken||paused)return false
+    if(ready)return true
+    if(contextLost()){suspend();return false}
+    if(request()!=='ready')return false
+    // Rendering can take over a partial shell without starting optional
+    // compile work synchronously on the first visible frame.
+    warmShell=!!deadline
+    try{
+      if(!stages){
+        const token=owner={}
+        stages=build(assets.value,warmShell,scene=>{if(owner===token&&warmShell&&!paused&&parallel())link(scene)})
+      }
+      do{
+        const stage=stages.next()
+        if(!stage.done){
+          if(paused)return false
+          continue
+        }
+        if(typeof stage.value?.render!=='function')throw Error('City preparation did not produce a renderer')
+        ready=stage.value
+        stages=null
+        owner=null
+        if(deadline&&!paused){
+          link(ready.scene)
+          until=clock()+1500
+        }
+        return !paused
+      }while(!deadline||clock()<deadline)
+    }catch(error){
+      discardStages()
+      clearGPU()
+      if(contextLost())suspend()
+      else{broken=true;failed(error)}
+    }
+    return false
+  }
+  function requestDrive(){
+    const loading=request()
+    if(loading!=='ready')return loading
+    // Peer entry can bypass menu prewarm. Do not start its physics clock
+    // on import success alone: the direct City scene must actually exist.
+    return prepare()?'ready':state()==='failed'?'failed':'pending'
+  }
+  function warm(deadline){
+    if(closed||broken||paused)return false
+    if(contextLost()){suspend();return false}
+    if(!prepare(deadline))return false
+    if(relink){
+      relink=false
+      link(ready.scene)
+      until=clock()+1500
+      if(paused)return false
+    }
+    // Bad or unavailable parallel-completion reports must not hold the
+    // driver's input forever. An invalidated GL generation never polls.
+    if(clock()>until)programs.clear()
+    for(const program of programs){
+      if(clock()>=deadline)return false
+      if(!hasProgram(program)){programs.delete(program);continue}
+      try{
+        if(!program.isReady())continue
+        program.getUniforms()
+      }catch{if(contextLost()){suspend();return false}}
+      programs.delete(program)
+    }
+    if(texture){
+      if(clock()>=deadline)return false
+      try{
+        if(upload(textures[texture-1])===false){
+          if(contextLost())suspend()
+          return false
+        }
+      }catch{if(contextLost()){suspend();return false}}
+      texture--
+    }
+    return !texture&&!programs.size
+  }
+  return {requestDrive,prepare,warm,suspend,restore,close,get state(){return state()},get render(){return ready?.render}}
+}

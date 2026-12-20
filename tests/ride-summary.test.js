@@ -5,7 +5,7 @@ import {mkdtempSync,rmSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {areas,columns,modes,phases,profiles,spikeColumns,summaryColumns,version,views} from '../diagnostics/format.js'
+import {areas,columns,links,modes,phases,profiles,spikeColumns,summaryColumns,version,views} from '../diagnostics/format.js'
 import {summarizeRides} from '../scripts/ride-summary.mjs'
 
 const pack=(columns,fields)=>columns.map(name=>fields[name]??null)
@@ -121,4 +121,66 @@ test('the hitch breakdown subtracts only measurements from the same callback',()
   assert.deepEqual(worst.unassignedCallbackMs,[654,0])
   assert.equal(worst.outsideGameReportedMs,29)
   assert.equal(next.unassignedCallbackMs[0],null)
+})
+
+test('same v8 width: only a qualified build may label a positive ping as fresh peer RTT',t=>{
+  const legacy='651752e4c9',qualified='4e251863c6',global=links.indexOf('global'),lan=links.indexOf('lan')
+  const rows=[
+    row({network:global,ping:18,peers:0}),
+    // Presence has a shorter deadline than a valid RTT. Do not infer the
+    // source of an old ping by assuming either rule from the pose count.
+    row({network:global,ping:73,peers:0}),
+    row({network:global,ping:41,peers:2}),
+    row({network:global,ping:null,peers:0}),
+    row({network:global,ping:0,peers:0}),
+    row({network:lan,ping:29,peers:1})
+  ]
+  const ride=build=>({...exportRow,build,windows:json(rows),spikes:json([])})
+  const serialized=json({result:[{results:[ride(legacy),ride(qualified)]}]})
+  const [before,after]=summarizeRides(serialized,{freshPeerBuilds:new Set([qualified])})
+  const steady=report=>report.groups.find(g=>g.kind==='drive'&&g.network==='global')
+  assert.match(before.latencyAccounting,/unverified.+heartbeat/)
+  assert.equal(after.latencyAccounting,'fresh peer RTT only')
+  assert.deepEqual(steady(before).peerRttMs,{fresh:0,missing:2,legacyAmbiguous:2,minMs:null,maxMs:null})
+  assert.deepEqual(steady(after).peerRttMs,{fresh:2,missing:2,legacyAmbiguous:0,minMs:41,maxMs:73})
+  assert.deepEqual(after.boundaries,[1,6], 'Do not pool LAN and Global samples')
+  assert.deepEqual(after.groups.find(g=>g.network==='lan').peerRttMs,
+    {fresh:1,missing:0,legacyAmbiguous:0,minMs:29,maxMs:29})
+  const dir=mkdtempSync(join(tmpdir(),'ride-scope-fixture-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  const local=join(dir,'private.json')
+  writeFileSync(local,serialized)
+  assert.deepEqual(JSON.parse(execFileSync(process.execPath,[cli,'--fresh-peer-build',qualified,local],{encoding:'utf8'})),[before,after])
+})
+
+test('no callbacks, capped callbacks without a draw, single draw and hidden time are not pooled with steady driving',()=>{
+  const ready=row({network:2,callbacks:48,rendered:24,drawIntervals:23,capMs:960})
+  const none=row({network:2,callbacks:0,rendered:0,drawIntervals:0,driveMs:0,capSkips:0,
+    capMs:0,p95:null,outsideFrameMax10:0})
+  const capped=row({network:2,callbacks:9,rendered:0,drawIntervals:0,driveMs:0,capSkips:9,
+    capMs:0,p95:null,outsideFrameMax10:0})
+  const first=row({network:2,callbacks:3,rendered:1,drawIntervals:0,driveMs:0,capSkips:2,
+    capMs:0,p95:null,outsideFrameMax10:0})
+  const hidden=row({network:2,hiddenMs:400,callbacks:15,rendered:7,drawIntervals:6,driveMs:193,capMs:193})
+  const raw={...exportRow,windows:json([ready,none,capped,first,ready,hidden]),spikes:json([spike({window:4})])}
+  const [record]=summarizeRides(json(raw),{fixedOutside:new Set([build])})
+  const each=coverage=>record.groups.find(g=>g.coverage===coverage&&
+    (coverage!=='draw-intervals'||g.kind==='drive'))
+  assert.equal(each('no-callbacks').callbackHz,null,'Do not interpret no observation as 0 Hz performance')
+  assert.equal(each('no-callbacks').drawFps,null)
+  assert.equal(each('callbacks-without-draw').callbackHz,9)
+  assert.equal(each('callbacks-without-draw').drawFps,null)
+  assert.equal(each('callbacks-without-draw').intentionalSkips,9)
+  assert.equal(each('draw-without-interval').callbackHz,3)
+  assert.equal(each('draw-without-interval').drawFps,null)
+  assert.equal(each('includes-hidden-time').callbackHz,null,'Do not divide foreground callbacks by hidden wall time')
+  assert.equal(each('includes-hidden-time').hiddenMs,400)
+  assert.equal(each('draw-intervals').callbackHz,48)
+  assert.equal(each('draw-intervals').paced30Ms,960)
+  assert.equal(each('draw-intervals').outsidePerCallbackPeakMs,44)
+  assert.equal(record.largest[0].outsidePerCallbackMs,44)
+  const [old]=summarizeRides(json(raw))
+  assert.equal(old.groups.find(g=>g.kind==='drive'&&g.coverage==='draw-intervals').outsidePerCallbackPeakMs,null)
+  assert.equal(old.largest[0].outsideGameReportedMs,44)
+  assert.equal(old.largest[0].outsidePerCallbackMs,null)
 })

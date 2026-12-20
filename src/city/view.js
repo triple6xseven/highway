@@ -51,7 +51,7 @@ export function* cityShellSteps(u,desktopFacades=false,sliced=true){
   const markers=makeMarkers(scene,u),facade=facadeMaterial(u,false,desktopFacades)
   return {scene,sky,ground,markers,facade}
 }
-export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell,rim,gl,seatCamera){
+export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell,rim,gl,seatCamera,signal){
   const {scene,sky,ground,markers,facade}=shell
   // The city root is fixed at identity. Skip off-screen subtrees, including
   // parked vehicle variants. Newly visible roots update before submission.
@@ -65,7 +65,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   const keep=yield* makeKeep(scene,u,brush)
   yield
   const inner=facadeMaterial(u,true,!!facade.defines.FACADE_RELIEF)
-  const blocks=yield* makeBlocks(scene,u,brush,facade,inner,gl)
+  const blocks=yield* makeBlocks(scene,u,brush,facade,inner,gl,signal)
   yield
   const palms=yield* makePalms(scene,u,islands.getObjectByName('Palm').geometry,brush)
   yield
@@ -108,7 +108,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   warmMesh.visible=warmMesh.frustumCulled=false
   warmMesh.matrixAutoUpdate=warmMesh.matrixWorldAutoUpdate=false
   scene.add(warmMesh)
-  const uploaded=new WeakSet()
+  let uploaded=new WeakSet()
   function prepareRider(slot,id,friend){
     let car=slot.cache[id]
     if(!car){
@@ -415,7 +415,11 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     return visible
   }
   render.warmHangar=type=>hangar.warm(type,lens.uploadGeometry)
-  render.restoreHangar=hangar.resetGPU
+  render.restoreGPU=()=>{
+    hangar.resetGPU()
+    uploaded=new WeakSet()
+    for(const rider of riders)rider.ready=null
+  }
   render.resume=park=>ridge.resume(park,visibility.valley)
   render.menu=ridge.menu
   render.finish=ridge.finish

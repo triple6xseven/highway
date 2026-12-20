@@ -26,7 +26,7 @@ test('thumb steering saturates and countersteers to arrest lateral motion', () =
 
 // Only the browser event surfaces are stubbed. Pointer movement, release,
 // control sampling and every 120 Hz physics tick go through game code.
-function thumb(t, player) {
+function thumb(t, player, playing = () => true) {
   const hud = Object.assign(new EventTarget(), {
     closest: () => null, setPointerCapture() {}
   })
@@ -48,7 +48,7 @@ function thumb(t, player) {
       else delete globalThis[name]
     })
   }
-  const input = createInput(() => true, () => {}, () => {}, player, () => 'thumb', undefined, undefined, undefined, {analog:{layout:2,pushNitro:true}})
+  const input = createInput(playing, () => {}, () => {}, player, () => 'thumb', undefined, undefined, undefined, {analog:{layout:2,pushNitro:true}})
   function pointer(type, dx, dy = 0, pointerId = 1) {
     hud.dispatchEvent(Object.assign(new Event(type), {
       pointerId, button: 0, clientX: 180 + dx, clientY: 340 + dy
@@ -106,6 +106,24 @@ test('one finger can steer under nitro, brake, and release all pedals on cancell
   pointer('pointercancel', 32, 32)
   const state = read(60)
   assert.ok(!state.brake && !state.boost && !state.nitro)
+  assert.equal(state.steer,0,'a cancelled swipe must not commit a target lane')
+})
+
+test('a late swipe release cannot commit steering after another surface takes input', t => {
+  let playing=true
+  const {pointer,read}=thumb(t,()=>({x:-1.9,vx:0}),()=>playing)
+  pointer('pointerdown',0)
+  pointer('pointermove',34)
+  assert.ok(read(60).steer>0)
+  playing=false
+  pointer('pointerup',34)
+  playing=true
+  assert.equal(read(60).steer,0)
+  pointer('pointerdown',0)
+  pointer('pointermove',34)
+  assert.ok(read(60).steer>0)
+  pointer('lostpointercapture',34)
+  assert.equal(read(60).steer,0)
 })
 
 test('every itinerary blends all three worlds through the same gates', () => {

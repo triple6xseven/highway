@@ -67,7 +67,7 @@ export function makeOrbitOverlay({start,retry,leave,length=0}){
   // keyboard layouts. Contact IDs isolate simultaneous touch controls.
   let phase='',lastLives=-1,lastPad=-1,lastLength=0,dead=false
   function touched(button){
-    for(const contact of contacts.values())if(contact===button)return true
+    for(const contact of contacts.values())if(contact.button===button)return true
     return false
   }
   function pressed(button){
@@ -127,7 +127,9 @@ export function makeOrbitOverlay({start,retry,leave,length=0}){
     if(!which)return
     if(!(phase!=='drive'&&event.code==='Space'&&root.contains(document.activeElement)))event.preventDefault()
     event.stopImmediatePropagation()
-    if(phase==='drive'){held.add(event.code);paintInputs()}
+    // A repeat may arrive after blur, suspend or a panel switch. Only a
+    // fresh down event can reacquire input that a reset already revoked.
+    if(phase==='drive'&&!event.repeat){held.add(event.code);paintInputs()}
   },{capture:true})
   listen(window,'keyup',event=>{
     if(!active()||!bindings[event.code])return
@@ -148,7 +150,7 @@ export function makeOrbitOverlay({start,retry,leave,length=0}){
       if(phase!=='drive'||event.button!==0)return
       event.preventDefault()
       event.stopPropagation()
-      contacts.set(event.pointerId,button)
+      contacts.set(event.pointerId,{button,type:event.pointerType})
       try{node.setPointerCapture(event.pointerId)}catch{}
       paintInputs()
     })
@@ -164,7 +166,14 @@ export function makeOrbitOverlay({start,retry,leave,length=0}){
   }
   listen(window,'pointerup',release,{capture:true})
   listen(window,'pointercancel',release,{capture:true})
-  listen(window,'touchcancel',resetInput,{capture:true,passive:true})
+  listen(window,'touchcancel',event=>{
+    // Pointer cancellation releases each owner above. If a browser does
+    // not deliver it for the last touch, discard only leftover touches;
+    // a simultaneous keyboard or mouse owner is still live.
+    if(event.touches?.length)return
+    for(const [id,p] of contacts)if(p.type==='touch')contacts.delete(id)
+    paintInputs()
+  },{capture:true,passive:true})
   for(const node of root.querySelectorAll('[data-orbit-action="leave"]'))listen(node,'click',goBack)
   listen(primary,'click',()=>{
     resetInput()

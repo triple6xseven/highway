@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Geometry,TileWriter,facadeMaterial} from '../src/city/blocks-view.js'
-import {climbs} from '../src/city/climbs.js'
-import {deck,paintMouth} from '../src/city/ridge-art.js'
+import {climbs,crest,end} from '../src/city/climbs.js'
+import {deck,deckSteps,paintMouth} from '../src/city/ridge-art.js'
 import {selectPass,passIndex} from '../src/touge-track.js'
 
 test('ridge asphalt consumes only the welded UV row',()=>{
@@ -44,4 +44,28 @@ test('connected Pearl and Ember decks weld only the unused UV coordinate',()=>{
       }
     }
   }finally{selectPass(prior)}
+})
+
+
+test('separately sliced tunnel and summit decks produce the same packed bytes as uninterrupted builds',()=>{
+  const jobs=[
+    {gate:climbs[2],range:[0,98]},
+    {gate:climbs[4],range:[crest-120,end]},
+    {gate:climbs[9],range:[1208,1328]}
+  ].map(spec=>{
+    const blocking=new TileWriter(),sliced=new TileWriter()
+    deck(blocking,spec.gate,...spec.range)
+    return {sliced,steps:deckSteps(sliced,spec.gate,...spec.range),reference:blocking.finish(),done:false}
+  })
+  // The roof, checks and landing rails have more than one vertex mode;
+  // interleaving must not let one writer borrow the other writer's scratch.
+  while(jobs.some(j=>!j.done))for(const j of jobs)if(!j.done)j.done=j.steps.next().done
+  for(const {sliced,reference} of jobs){
+    const geometry=sliced.finish()
+    try{
+      assert.deepEqual(geometry.index.array,reference.index.array)
+      assert.deepEqual(geometry.attributes.position.array,reference.attributes.position.array)
+      assert.deepEqual(geometry.attributes.tint.array,reference.attributes.tint.array)
+    }finally{geometry.dispose();reference.dispose()}
+  }
 })
