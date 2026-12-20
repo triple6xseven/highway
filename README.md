@@ -30,7 +30,7 @@ Select **Split screen** beside Lobby, choose both cars and press **Choose map**.
 
 ### Mountain records
 
-Open **Downhill**, pick **↓ Downhill** or **↑ Uphill**, then choose one of eight roads. In the city, drive straight up a pass or take its hidden arch to start from the summit. The same two checkered lines mark both ends of a 2.4 km run. Cross one to start the clock and drift score. Turn around beyond the other line to start a fresh run in the opposite direction.
+Open **Downhill**, pick **↓ Downhill** or **↑ Uphill**, then choose a route. The eight original routes still connect to the city and support their existing online records. **Saltglass Causeway**, **Kestrel Shelf** and **Vesper Relay** are new standalone routes with records on this device. Their boardwalks and overlooks sit behind barriers, outside the 12.8 m driving ribbon. In the city, drive straight up a pass or take its hidden arch to start from the summit. The same two checkered lines mark both ends of a 2.4 km run. Cross one to start the clock and drift score. Turn around beyond the other line to start a fresh run in the opposite direction.
 
 A city portal, a summit jump from the map and **Retry** on a city descent all release the car at 43.2 km/h with full nitro, nine metres before the clock starts. Standalone Downhill keeps its standing start. The **Clean** readout above the slip bar tracks linked drifts and each 50 m of uninterrupted sliding. Drift within 83 cm of a rail for **Wall +20%**. Touching it breaks the chain.
 

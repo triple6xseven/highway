@@ -3,7 +3,7 @@ import {isSoloNitroPractice} from './nitro-practice.js'
 import {PassGhosts,practiceLines} from './pass-ghosts.js'
 import {boardRequest} from './leader-network.js'
 import {PassRun,passDivision,passForecast,passEnabled} from './pass-run.js'
-import {passes,passIndex,tougeLength} from './touge-track.js'
+import {passes,passIndex,tougeLength,isLocalPass} from './touge-track.js'
 import {forecasts,categories,passTable,legacyPass,passTime,recordFinish,emptyTable,readTable,validFinish,legacyPassMerger} from './pass-standings.js'
 import {identity} from './city/records.js'
 import './pass-boards.css'
@@ -102,9 +102,9 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   const leaders=new PassGhosts()
   let pending=null,generation=0
   const show=get('showLeader')
-  const shareRuns=()=>saved.quickMode==='global'
+  const shareRuns=index=>saved.quickMode==='global'&&!isLocalPass(index)
   function recording(){
-    if(!shareRuns())run.capture=null
+    if(!shareRuns(run.index))run.capture=null
     else if(run.waiting)run.capture??=new PassRecorder()
   }
   const enabled=metric=>saved.showLeader!==false&&saved.leaderFocus!==(metric==='time'?'drift':'time')
@@ -175,7 +175,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   // racing while the other one is downloading or unavailable.
   async function autoPace(){
     const b=active
-    if(!b||owner!==game()||chip.hidden||panel.open||pending||saved.showLeader===false)return
+    if(!b||b.localOnly||owner!==game()||chip.hidden||panel.open||pending||saved.showLeader===false)return
     fillPractice(b,leaders,()=>active===b&&owner===game()&&saved.showLeader!==false)
     if(b.loading)return
     const todo=categories.filter(k=>!b.offline&&navigator.onLine&&enabled(k)&&b.ghosts?.[k]&&!leaders.has(b,k)&&!b.missing?.[k])
@@ -235,7 +235,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   function secondSeat(g,nick){
     const live=g.localPass
     if(!live)return
-    if(shareRuns())live.capture=new PassRecorder()
+    if(shareRuns(live.index))live.capture=new PassRecorder()
     live.finish=(result,bytes)=>{
       g.localResult=result
       finish(result,bytes,g,nick)
@@ -246,7 +246,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     function load(b,token){
       pack.prune(b)
       for(const k of categories)if(!enabled(k))pack[k]=null
-      if(saved.showLeader===false)return
+      if(b.localOnly||saved.showLeader===false)return
       fillPractice(b,pack,()=>request===token&&saved.showLeader!==false)
       if(b.loading||b.offline)return
       for(const k of categories){
@@ -261,7 +261,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     }
     return ()=>{
       if(!live.active||live.index<0)return
-      const k=(live.index+(g.city?9:1))*live.direction
+      const k=(live.index+(g.city?33:1))*live.direction
       if(k!==previousKey){
         current=book(live.index,g,live.direction)
         fetchBoard(current)
@@ -289,7 +289,9 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     return nickText
   }
   function book(index,g,direction,archive=false){
-    const city=!!g.city,table=archive?legacyPass(direction):passTable(direction,city)
+    const city=!!g.city,localOnly=!city&&isLocalPass(index)
+    archive=archive&&!localOnly
+    const table=archive?legacyPass(direction):passTable(direction,city)
     const division=passDivision(g),forecast=passForecast(g)
     const id=[table,forecast,division,index].join('/')
     const common='highway.'+[table,'all',division,index].join('/')
@@ -315,7 +317,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
         if(local.time.length||local.drift.length)localStorage.setItem(common,JSON.stringify(local))
       }
     }catch{}
-    const b={id,common,index,direction,city,archive,division,forecast,local,world:null,seq:0,stamp:-Infinity}
+    const b={id,common,index,direction,city,localOnly,archive,division,forecast,local,world:null,seq:0,stamp:-Infinity}
     if(cache.size>=8)cache.delete(cache.keys().next().value)
     cache.set(common,b)
     return b
@@ -330,6 +332,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     }
   }
   async function fetchBoard(b,entry=null,reload=false,pilot=null,tape=null){
+    if(b.localOnly)return
     if(!entry&&(b.loading||performance.now()-b.stamp<(reload?1800:35000)))return
     const seq=++b.seq
     b.loading=true
@@ -403,7 +406,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     const table=all?b.world:online?b.filtered:b.local
     const rows=table?.[key]??[]
     text(get('descentTitle'),passes[b.index][0])
-    const source=b.archive?'Legacy · Mixed starts':b.city?'City pass':'Downhill'
+    const source=b.localOnly?'Solo · Local records':b.archive?'Legacy · Mixed starts':b.city?'City pass':'Downhill'
     text(get('descentRules'),source+' · '+(all?'All handling':b.division==='adrenaline'?'Adrenaline':b.city?'Standard':'Sport + Pro'))
     for(const el of panel.querySelectorAll('[data-dir]'))el.setAttribute('aria-pressed',String(+el.dataset.dir===b.direction))
     for(const el of panel.querySelectorAll('[data-sort]'))el.setAttribute('aria-pressed',String(el.dataset.sort===key))
@@ -449,7 +452,8 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     park()
     detail=book(index,game(),index===run?.index?run.direction:1)
     list.scrollTop=0
-    scope.value=navigator.onLine?'all':'local'
+    scope.disabled=detail.localOnly
+    scope.value=navigator.onLine&&!detail.localOnly?'all':'local'
     fetchBoard(detail,null,true)
     draw()
     panel.showModal()
@@ -498,12 +502,12 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     active=null
     leaders.clear()
     prior=null
-    run=!isSoloNitroPractice(g)&&passEnabled(g)?new PassRun(finish,shareRuns()?new PassRecorder():null):null
+    run=!isSoloNitroPractice(g)&&passEnabled(g)?new PassRun(finish,shareRuns(g.city?g.player.ridge-1:passIndex)?new PassRecorder():null):null
     if(run)run.bind(g,g.city?g.player.ridge-1:passIndex)
   }
   function tick(g){
     if(owner!==g)attach(g)
-    if(run?.waiting&&!run.capture&&shareRuns())recording()
+    if(run?.waiting&&!run.capture&&shareRuns(run.index))recording()
     run?.tick(g)
   }
   function hide(){
@@ -535,6 +539,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
       fetchBoard(active)
       autoPace()
     }else if(wasHidden)autoPace()
+    if(echo.hidden!==active.localOnly)echo.hidden=active.localOnly
     const selected=!!same(active)
     const hasTime=!!(leaders.time||leaders.timeRef),hasDrift=!!(leaders.drift||leaders.driftRef)
     const pendingHere=pending===active

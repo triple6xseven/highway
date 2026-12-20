@@ -8,6 +8,8 @@ import {streetModel} from './street-models.js'
 import {regrow} from './street.js'
 import {environment} from './paving.js'
 import {lights} from './nightlife.js'
+import {prepareStreetGlowWindow} from './street-glow-window.js'
+import {ChangedRows} from './instance-rows.js'
 
 // Every model is assembled in local space. The same vertices become
 // ballistic pieces when a wheel reaches the prop. Seeking the replay only
@@ -153,9 +155,10 @@ export function* makeStreetProps(scene,u,brush){
       brush(bx+o.sn*2,bz+o.cs*2,lamp?6.7:3.3,lamp?6.7:3.3,lamp?3:1,lamp ? .79 : .45)
     }
   }
-  const glows=bulbs.finish()
+  const glows=bulbs.finish(),trimGlows=prepareStreetGlowWindow(glows.geometry)
   const point=glows.geometry.getAttribute('position')
   point.setUsage(T.DynamicDrawUsage)
+  const changedBulbs=new ChangedRows(point)
   const upload=(field,start,end)=>{
     field.clearUpdateRanges()
     field.addUpdateRange(start*field.itemSize,(end-start+1)*field.itemSize)
@@ -165,26 +168,28 @@ export function* makeStreetProps(scene,u,brush){
   function updateLights(damage,time,eco){
     glows.visible=!eco
     if(eco)return
-    let dirty=false
     for(const id of burning){
       const event=damage?.get(id)
       if(!event||time-event.at>=regrow){
-        point.setY(bulbIndex.get(id),sites[id].y+(sites[id].kind==='lamp'?4.8:1.75))
-        dirty=true
+        const row=bulbIndex.get(id)
+        point.setY(row,sites[id].y+(sites[id].kind==='lamp'?4.8:1.75))
+        changedBulbs.mark(row)
         burning.delete(id)
       }
     }
     if(damage)for(const [id,event] of damage){
       if(!bulbIndex.has(id)||burning.has(id)||time-event.at>=regrow)continue
+      const row=bulbIndex.get(id)
       burning.add(id)
-      point.setY(bulbIndex.get(id),-4000)
-      dirty=true
+      point.setY(row,-4000)
+      changedBulbs.mark(row)
     }
-    if(dirty)point.needsUpdate=true
+    changedBulbs.flush()
   }
   return (g,camera,frustum,eco,reduced)=>{
     const p=camera.position,time=g.time,damage=g.streets?.active
     updateLights(damage,time,eco)
+    if(glows.visible)trimGlows(p,u.reach.value)
     const car=g.player,ax=wrap(car.x-p.x),az=wrap(car.z-p.z)
     const radius2=ax*ax+az*az
     const range=u.reach.value*(eco ? .33 : .456)

@@ -3,7 +3,7 @@ import {readTape} from './world-ghost.js'
 import {downloadLeader} from './leader-network.js'
 import {cityPose} from './leader-recorder.js'
 import {wrap} from './city/grid.js'
-import {tougeLength} from './touge-track.js'
+import {tougeLength,sharedPassCount} from './touge-track.js'
 
 const pose=()=>({rack:{}})
 const packs=[]
@@ -11,6 +11,7 @@ const packs=[]
 // Use a separate, clearly identified practice run. Never enter it into a
 // board, attach it to the winner's name or offer it as Watch #1.
 export async function practiceLines(index,direction,city=false){
+  if(!Number.isInteger(index)||index<0||index>=sharedPassCount)return null
   const k=city?1:0
   packs[k]??=fetch(new URL(city?'paces.hwg':'solo-paces.hwg',document.baseURI)).then(async response=>{
     if(!response.ok)throw Error('Missing practice runs')
@@ -21,6 +22,7 @@ export async function practiceLines(index,direction,city=false){
   return unpackLines(await packs[k],index,direction,city)
 }
 export function unpackLines(bytes,index,direction,city=false){
+  if(!Number.isInteger(index)||index<0||index>=sharedPassCount)return {time:null,drift:null}
   const v=new DataView(bytes)
   const read=(key,n)=>{
     const slot=(4*index+(direction===1?1:0)+n)*4

@@ -1,6 +1,6 @@
 import {driverFinish} from './plate.js'
 import {incompatibleMountainFleet} from './fleet-compat.js'
-import { passes } from './touge-track.js'
+import { passes,sharedPassCount } from './touge-track.js'
 import { handlingFor,quickRules } from './drive-profile.js'
 import { CityMatch,cityAdmission,cityProtocol,introduction } from './city/session.js'
 import { convoy } from './convoy.js'
@@ -947,7 +947,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       if(m.type==='passBoard'){
         // A notification can only invalidate a local board. There are no
         // client scores or URLs on the wire. The worker remains the source.
-        if(!world()||!Number.isInteger(m.index)||m.index<0||m.index>=passes.length||
+        if(!world()||!Number.isInteger(m.index)||m.index<0||m.index>=sharedPassCount||
           !(match.city||match.rules.length===-4))return
         const direction=m.direction??1
         if(direction!==1&&direction!==-1)return

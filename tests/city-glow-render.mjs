@@ -67,7 +67,7 @@ try{
         let glow
         r.renderBufferDirect=function(camera,scene,geometry,mat,object,...rest){
           const range=geometry.drawRange
-          if(!object?.isPoints||!mat.vertexShader?.includes('gl_PointSize=clamp(scale*extent')||!Number.isFinite(range.count))
+          if(!object?.isPoints||geometry.index||!mat.vertexShader?.includes('gl_PointSize=clamp(scale*extent')||!Number.isFinite(range.count))
             return draw.call(this,camera,scene,geometry,mat,object,...rest)
           const {start,count}=range,all=geometry.attributes.position.count
           if(full)geometry.setDrawRange(0,all)

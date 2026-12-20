@@ -4,6 +4,9 @@
 export const tougeVersion=4
 export const tougeLength=2400
 export const tougeHalfWidth=6.4
+// IDs 0–7 are published City connections, multiplayer and server boards.
+export const sharedPassCount=8
+export const isLocalPass=index=>Number.isInteger(index)&&index>=sharedPassCount&&index<passes.length
 const L=tougeLength, step=.5, samples=L/step
 const phase=s=>s-L*Math.floor(s/L)
 const radians=2*Math.PI/L
@@ -22,7 +25,10 @@ export const passes=[
   ['Violet Fang',[0,0,-.91,-1.31,1.35,1.35,-1.16,-.74,-.74,.35,1.01,1.29,-1.24,-1.24,-.14,.73,.73,1.27,-1.29,-1.29,1.34,.78,-.24,0,0]],
   ['Cloud Orchard',[0,0,.27,.68,.26,.26,-.52,-.96,-.96,.21,.97,.56,-.56,-.56,-1.13,-.73,-.73,.12,.87,.87,1.28,-.38,-.85,0,0]],
   ['Ember Circuit',[0,0,1.06,.36,-1.25,-1.25,.73,-.83,-.83,.56,-.42,-1.16,1.18,1.18,.38,-.22,-.22,-.97,.65,.65,-.84,.98,.48,0,0]],
-  ['Last Aurora',[0,0,-.31,-.64,-1.13,-1.13,.48,.12,.12,-.79,.65,1.23,.54,.54,-.54,-1.14,-1.14,.93,-1.26,-1.26,1.17,-.87,.47,0,0]]
+  ['Last Aurora',[0,0,-.31,-.64,-1.13,-1.13,.48,.12,.12,-.79,.65,1.23,.54,.54,-.54,-1.14,-1.14,.93,-1.26,-1.26,1.17,-.87,.47,0,0]],
+  ['Saltglass Causeway',[0,0,.24,.35,.15,.15,-.38,-.24,-.24,.44,.53,.43,-.17,-.17,-.32,-.22,-.22,.39,.45,.45,-.30,-.46,-.22,0,0]],
+  ['Kestrel Shelf',[0,0,-.52,-1.12,-.74,-.74,.96,1.1,1.1,-.90,-1.25,-.53,1.12,1.12,.46,-.85,-.85,1.05,1.18,1.18,-1.17,-.67,.43,0,0]],
+  ['Vesper Relay',[0,0,.47,.86,.92,.92,.37,-.67,-.67,-1.10,-.62,.31,.89,.89,.64,-.52,-.52,-1.06,-.18,-.18,.74,.27,-.39,0,0]]
 ]
 export let passIndex=0
 const tables=[]
@@ -40,11 +46,17 @@ const sectors=[
   [976,'Lantern Hollow'],[1120,'Serpent Pass'],[1424,'Blue Hour'],[1632,'Twin Needles'],
   [2080,'Valley Lights'],[2310,'Lower Shrine']
 ].map(([start,name])=>Object.freeze({start,name}))
+const localSectorNames=[
+  ['Salt Pier','Salt Pans','Viewing Causeway','Tide Channel','Salt Arch','Boardwalk Bend','Tidal Terrace','Sea Gate','Shore Pavilions','Last Pier'],
+  ['Kestrel Gate','Talus Shelf','Gorge Crossing','Flags Corner','Slate Mouth','Kestrel Switchback','Cliff Shelter','Spine Cut','Eagle Shelf','Lower Watch'],
+  ['Relay Gate','Copper Terraces','Instrument Bridge','Signal Walk','Calibration Cut','Orbital Bend','Planet Walk','Relay Tunnel','Dish Terrace','Lower Relay']
+]
+const localSectors=localSectorNames.map(names=>sectors.map(({start},i)=>Object.freeze({start,name:names[i]})))
 export function tougeSection(s) {
-  const d=phase(s)
-  let i=sectors.length-1
-  while(i && d<sectors[i].start)i--
-  return sectors[i]
+  const d=phase(s),course=localSectors[passIndex-sharedPassCount]??sectors
+  let i=course.length-1
+  while(i && d<course[i].start)i--
+  return course[i]
 }
 export const isTunnel=s=>{
   const d=phase(s)

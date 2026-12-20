@@ -58,11 +58,15 @@ For Glassline, `node tests/glassline-bypass-drive.mjs` drives all four turns in 
 
 ## Downhill and floating Thumb
 
-Use `node tests/downhill-acceptance.mjs > baseline.json` in the baseline checkout (copy over the test and its pilot if that revision predates them). Re-run with `--baseline=baseline.json` after a render-only change. The pilot uses real controls and fixed-step simulation for all eight standalone and connected downhill routes; it compares the recorded trajectory and checks for extra warps or impacts.
+Use `node tests/downhill-acceptance.mjs > baseline.json` in the baseline checkout (copy over the test and its pilot if that revision predates them). Re-run with `--baseline=baseline.json` after a render-only change. The pilot uses real controls and fixed-step simulation for the eight legacy standalone and connected downhill routes; it compares the recorded trajectory and checks for extra warps or impacts.
 
 For a real browser check of GPU transfer counts, use `node tests/downhill-native-profile.mjs --routes="Foxfire Steps" --modes=standalone --station=0 --metres=42 --out=/tmp/highway-downhill-a`. Repeat at the same camera, dimensions, and settings. The warm standalone road ribbon uploads only moving XYZ; its 3,374 vertices retain the same static UV data and triangles. That reduces ribbon update traffic from 67,480 to 40,488 bytes, not total frame time. Connected courses use different road buffers.
 
 After building, `node tests/thumb-anywhere.mjs` exercises the **Controls → Touch → Thumb → Thumb & wheel options → Anywhere** option. Check that the pad is hidden until first contact, stays anchored on open driving glass (including the top), and clears on release, cancellation, or pause. The upper glass can still look around with a second finger. A fresh touch-only profile starts in Thumb. This release resets only the Thumb layout, Pull for E-brake and Push for nitro once even for existing profiles; keep the selected control, sensitivity and HUD layout, and verify a later opt-out survives reload.
+
+## New standalone Downhill routes
+
+Run `node --test tests/local-downhill-pass.test.js` for the six clean fixed-step drives and legacy board boundaries. After `npm run build`, run `node tests/local-downhill-live.mjs` to choose each route via the actual Downhill menu with a saved Global preference, drive with touch and open its local board. Walks and overlook furniture must stay beyond the barriers. The game must not create an online room or request a new course ID from the legacy records service. Run `node tests/touge-lookout-corridor.mjs` to check the baked architecture against the entire road corridor across translated lap seams and the opaque terrain budget.
 
 ## HUD layout and the station pill
 
@@ -115,6 +119,10 @@ To replay the Last Aurora approach locally, run `node tests/aurora-return-profil
 ## Compare development turnaround
 
 Use the same full commit, lockfile, Node and npm versions on both machines. Run `npm ci` once, then run `npm test` and `npm run build` separately from idle terminals. Time the entire commands (for example, `time -p` in Bash or `Measure-Command` in PowerShell); also record the Vite-only figure from build output. Discard one warm-up, then take five sequential samples of each and report median and range, with test count and SHA. Keep browser/GPU jobs and other builds off each machine during the timed trials. Do not mix a Vite-only duration with a full build, tests or upload. These timings measure development turnaround, not performance of the game on a phone.
+
+## City street lights
+
+After building, run `node tests/city-street-glow-render.mjs` to compare indexed culling against the original point submission in live City views, including the wrap seams and damage. Compare exact RGB and WebGL status; changes in submitted points are not a frame-time prediction. The street-light unit tests verify that potentially visible points are preserved in order and that breaking or regrowing one light changes only its own buffer row.
 
 ## Desktop visual depth checks
 

@@ -4,6 +4,7 @@ import { packedWindowSteps,drawWindow } from './draw-window.js'
 import { radialFade } from './visibility.js'
 import { passSky } from './touge-sky.js'
 import { roofClearance } from './roof-clearance.js'
+import { lookoutStyles,paintLookouts } from './touge-lookouts.js'
 
 // Terrain is authored in route coordinates and batched into 120 m sections.
 // Each section is built once on first approach. On a new lap the mesh moves
@@ -196,7 +197,7 @@ function* bake(index,solid,halo,scratch,connected,sliced){
     // Write only three vertices per station; keep both original face runs.
     const firstVertex=coords.length/3,start=(s-first)/2*5
     const x0=k*7.23*width,x1=k*13*width,x2=k*21*width
-    const inner=paint(0x241d38),middle=paint(0x413654),outer=paint(0x19142f)
+    const inner=paint(lookout?.cliff[0]??0x241d38),middle=paint(lookout?.cliff[1]??0x413654),outer=paint(lookout?.cliff[2]??0x19142f)
     for(let i=start;i<=start+20;i+=5){
       const x=grid[i],y=grid[i+1],z=grid[i+2],c=grid[i+3],b=grid[i+4]
       coords.push(x+x0*c,y-.33,z+x0*b);tones.push(inner.r,inner.g,inner.b)
@@ -235,7 +236,8 @@ function* bake(index,solid,halo,scratch,connected,sliced){
   }
   // A single batched silhouette language for each ridge. All bases stay
   // outside the shoulder and overhead structures clear the driving ribbon.
-  const accent=[0xff8a66,0xffbb4e,0x89ffab,0x7affff,0xd18aff,0xffb1d6,0xff6027,0x94efff][passIndex]
+  const lookout=lookoutStyles[passIndex]
+  const accent=lookout?.accent??[0xff8a66,0xffbb4e,0x89ffab,0x7affff,0xd18aff,0xffb1d6,0xff6027,0x94efff][passIndex]
   function ring(x,y,r,z,tint,flat=1){
     const point=(i,d)=>v(x+Math.cos(i*Math.PI/12)*d,y+Math.sin(i*Math.PI/12)*d*flat,z,tint)
     for(let i=0;i<24;i++){
@@ -304,6 +306,7 @@ function* bake(index,solid,halo,scratch,connected,sliced){
     }
   }
   function portal(s){
+    if(lookout)return // New routes have their own outside-lane landmarks.
     anchor(s)
     if(passIndex===3||passIndex===4||passIndex===7){
       ring(0,2,7.3,0,accent)
@@ -520,9 +523,9 @@ function* bake(index,solid,halo,scratch,connected,sliced){
     }
     for(const k of [-1,1]){
       const shoulder=k===1&&(!isLookout(s)||s<120)
-      const tall=shoulder&&!isLookout(s)&&!isTunnel(s+16)
+      const tall=shoulder&&!lookout?.lowBanks&&!isLookout(s)&&!isTunnel(s+16)
       const h=tall?7+Math.sin(s*.022)*3:-3
-      band(s,s+8,k*5.22,-.12,k*7.23,-.33,passIndex===7?0xc6e8ff:0x2a1c39,passIndex===7?0x9cadcf:0x202442)
+      band(s,s+8,k*5.22,-.12,k*7.23,-.33,lookout?.shelf[0]??(passIndex===7?0xc6e8ff:0x2a1c39),lookout?.shelf[1]??(passIndex===7?0x9cadcf:0x202442))
       joinShoulder(s,k,h)
       if(tall){
         anchor(s+4,k*13.4)
@@ -635,9 +638,18 @@ function* bake(index,solid,halo,scratch,connected,sliced){
   if(passIndex===foxfirePass)for(const [s,x,hero] of foxfireSteles)
     if(s>=first&&s<end)foxfireStele(s,x,hero)
 
+  let scenery
+  if(lookout){
+    if(sliced)yield
+    const at=faces.length
+    const tri=(a,b,c)=>faces.push(a,b,c)
+    paintLookouts(lookout,first,end,width,{anchor,band,box,v,tri})
+    if(faces.length>at)scenery={start:at,count:faces.length-at}
+  }
   if(sliced)yield
   const part=new PassGroup()
   const geo=new T.BufferGeometry()
+  if(scenery)geo.userData.lookouts=scenery
   geo.setAttribute('position',coords.finish(3))
   geo.setAttribute('color',tones.finish(3))
   geo.setIndex(faces.finish(1))

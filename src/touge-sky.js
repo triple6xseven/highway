@@ -9,7 +9,10 @@ export const skies=[
   [0x482061,0xb43cff,0x0d041b,'Crystal cathedral'],
   [0x995d90,0xffc7cf,0x575ca7,'Floating gardens'],
   [0x662337,0xf84514,0x180d20,'Foundry run'],
-  [0x526d90,0x65fdd5,0x101440,'Arctic lights']
+  [0x526d90,0x65fdd5,0x101440,'Arctic lights'],
+  [0x9aaab0,0xffd0b1,0x5b8197,'Salt flats · Seafront boardwalk'],
+  [0x394765,0xe68c85,0x211d37,'Slate switchbacks · Cliff overlooks'],
+  [0x3f5182,0xf7a46d,0x172756,'Observatory ridge · Planet walk']
 ]
 
 // Scene-linear multipliers for the existing painted range vertices.
@@ -140,6 +143,17 @@ export function passSky(parent,u) {
           }else if(route==7.){
             float ribbon=abs(y-.26+.12*sin(27.*st.x+clock*.1)+.12*(n-.5));
             sky+=mix(vec3(.04,1.,.53),vec3(.6,.24,1.),b)*exp(-5.*ribbon)*(.33+.67*n);
+          }else if(route==8.){
+            float glint=1.-smoothstep(.16,.18,distance(r,normalize(vec3(-.72,.095,-.71))));
+            sky=mix(sky,mix(vec3(.94,.66,.48),high,smoothstep(-.09,.46,r.y)),.82);
+            sky+=vec3(.69,.45,.22)*(.48*glint+.13*exp(-abs(r.y-.022)*16.));
+          }else if(route==9.){
+            float bank=exp(-abs(r.y-.083)*11.)*(.44+.56*n);
+            sky=mix(sky,vec3(.34,.32,.45),.70*bank);
+          }else if(route==10.){
+            float dusk=exp(-abs(r.y-.013)*12.);
+            sky=mix(sky,high,.46*smoothstep(.04,.44,y))+low*.27*dusk;
+            sky+=vec3(.71,.81,1.)*step(.92,h)*dotStar*smoothstep(.10,.51,y)*.42;
           }else sky+=low*(.4*veil+exp(-abs(orb-.088)*170.));
           sky+=vec3(.72,.86,1.)*step(.956,h)*dotStar;
         }

@@ -17,7 +17,7 @@ import {freePause,idleDrive} from './online-pause.js'
 import { installMeet } from './meet.js'
 import { startPass,activatePass,passCommand,stepPass,formatTime } from './touge-run.js'
 import {skies as mountainSkies} from './touge-sky.js'
-import { passes,selectPass,passIndex,tougeLength } from './touge-track.js'
+import { passes,selectPass,passIndex,tougeLength,isLocalPass } from './touge-track.js'
 import {acceptFront} from './city/climate.js'
 import {passEnabled,onPass,retryDirection} from './pass-run.js'
 import {passBoards} from './pass-boards.js'
@@ -1006,7 +1006,7 @@ function chooseSummit(){
   for(const [index,[name,angles]] of passes.entries()){
     const button=document.createElement('button')
     const line=angles.map((a,i)=>i*5+','+(16-a*10)).join(' ')
-    button.innerHTML='<svg viewBox="0 0 120 32" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="2" points="'+line+'"/></svg>'+name+'<small>'+mountainSkies[index][3]+'</small>'
+    button.innerHTML='<svg viewBox="0 0 120 32" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="2" points="'+line+'"/></svg>'+name+'<small>'+mountainSkies[index][3]+(isLocalPass(index)?' · Solo':'')+'</small>'
     button.onclick=()=>{
       modal.onclose=null
       modal.close()
@@ -1193,7 +1193,8 @@ function beginCity(match=null,open=null,start=null,nitroRule,deferDrive=false){
 function quickDrive(mode){
   if(!world||lost)return
   pair?.prepare(mode)
-  const lan=saved.quickMode!=='solo'
+  const localRoute=mode===-4&&isLocalPass(saved.mountainPass)
+  const lan=saved.quickMode!=='solo'&&!localRoute
   if(lan&&room.quickDrive(mode))return
   if(mode===-1)begin({slide:true})
   else if(mode===-5)beginCity()
