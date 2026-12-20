@@ -32,33 +32,37 @@ test('visual nitro eases into a quick pulse and preserves held feedback at 30, 6
   for(const trace of traces)trace.forEach((value,i)=>near(value,traces[0][i]))
 })
 
-test('City and Downhill keep full exhaust and no extra streak draws/quads at any matching boost state',()=>{
+test('City and Downhill keep full exhaust, while boost is a short local pulse instead of a screen-overlay draw',()=>{
   for(const kmh of [43,160])for(const city of [true,false])for(const eco of [true,false]){
     const scene=new Scene(),hero=new Object3D(),fx=makeEffects(scene),view=new NitroView()
     hero.userData.exhaust=[[.3,.4,.5]]
     const [plume,sparks,rush]=scene.children,player={v:kmh/3.6,s:1500,airY:0,pitch:0,roll:0,azimuth:city?0:undefined,nitro:0}
     const speed=(v,min,max)=>{const a=Math.max(0,Math.min(1,(v-min)/(max-min)));return a*a*(3-2*a)}
     const d=1/60
-    let physical=0,powerTop=0,streakTop=0
+    let physical=0,powerTop=0,ignitionTop=0
     for(let i=0;i<96;i++){
       physical=approach(physical,i<36?1:0,city?37:18,d)
       player.nitro=physical
       const cue=view.update(physical,d,true)
       fx.update(hero,player,d,false,false,false,eco,0,false,cue)
-      const oldReach=speed(player.v,city?15:26,city?49:65)>.035||physical>.03
-      assert(!rush.visible||oldReach)
-      if(rush.visible)assert(rush.geometry.instanceCount<=(eco?12:20)+2*Math.round((eco?20:30)*physical))
+      assert.equal(rush.visible,speed(player.v,city?15:26,city?49:65)>.035)
+      if(rush.visible)assert.equal(rush.geometry.instanceCount,eco?12:20)
       if(plume.visible)near(plume.material.uniforms.power.value,physical)
+      if(sparks.visible)assert.equal(sparks.geometry.instanceCount,eco?8:24)
       powerTop=Math.max(powerTop,plume.material.uniforms.power.value)
-      if(rush.visible)streakTop=Math.max(streakTop,rush.material.uniforms.speed.value)
+      const ignition=plume.material.uniforms.ignition.value
+      ignitionTop=Math.max(ignitionTop,ignition)
+      if(i>=42)assert.equal(ignition,0,'feathered tail adds no second ignition')
     }
     assert.equal(scene.children.length,3,'no additional geometry pool or draw pass')
-    assert(powerTop>.99&&streakTop>.3,`${city?'City':'Downhill'} still gives a clear held boost cue`)
+    assert(powerTop>.99&&ignitionTop>.3,`${city?'City':'Downhill'} still gives a clear held boost cue`)
     player.nitro=1
     fx.update(hero,player,d,false,true,false,eco,0,false,view.update(1,d,false))
     assert.equal(rush.visible,false)
     assert.equal(sparks.visible,false)
     assert.equal(plume.visible,true)
+    assert.equal(plume.material.uniforms.tech.value,0)
+    assert.equal(plume.material.uniforms.ignition.value,0)
     near(plume.material.uniforms.power.value,1)
   }
 })

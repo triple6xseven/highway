@@ -6,6 +6,7 @@ import {regrow} from './street.js'
 import {pineModel} from './monuments.js'
 import {Geometry} from './blocks-view.js'
 import {environment} from './paving.js'
+import {glowReach} from './glow-window.js'
 
 // One small sign sheet for the entire district, also used on the skybridges.
 // The atlas is generated once. Motion and scanlines live in the material.
@@ -87,7 +88,7 @@ export function lights(scene,u){
           q.xz+=${size}.*floor((cameraPosition.xz-q.xz)/${size}.+.5);
           vec4 pos=viewMatrix*vec4(q,1.);
           float d=length(pos.xyz);
-          float fade=(1.-smoothstep(.21*reach,.64*reach,d))*smoothstep(1.,5.,d);
+          float fade=(1.-smoothstep(.21*reach,${glowReach}*reach,d))*smoothstep(1.,5.,d);
           if(fade==0.||pos.z>=0.){
             gl_Position=vec4(3.,3.,3.,1.);
             gl_PointSize=1.;

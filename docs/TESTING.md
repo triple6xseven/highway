@@ -38,6 +38,12 @@ Use Solo City and Last Aurora in Sport. Compare a short tap and a full hold at t
 
 Run `node tests/nitro-envelope-qa.mjs --root=/path/to/baseline > baseline.json`, then repeat with `--baseline=baseline.json --expect-identical-physics`. The script compares the real per-tick simulation for matched boost and control inputs separately from the presentation. Browser and offline audio tests are not physical-phone frame timing or a listening-comfort guarantee.
 
+## Stronger nitro test drive
+
+From the main menu open **Settings → Drive → Nitro test drive**. It starts a fresh Solo City session with the selected car, factory Sport handling and stronger nitro. Start on a dry street, compare a launch and a rolling burst, and hold the button until empty once: an empty tank must still give normal full throttle with no extra boost. This mode does not write route times, City challenge results, parking, or replay data. Ordinary City drives, Downhill rules and mixed online builds keep the stock boost model.
+
+After building, `node tests/nitro-city-practice.mjs` verifies the separate entry, an actual boost from a touch button, the practice map guards and the return to ordinary City. The comparison bench measures game behavior rather than physical-phone frame timing.
+
 ## City street continuity
 
 Run `node tests/city-road-conflict-audit.mjs > before.json` on a baseline, then repeat with `--baseline=before.json --expect-clear=basilica-ns-360,basilica-ns-600`. The report sweeps 5 offsets per street and replays 15 trips through the shipping City simulation. The regression test also drives both lanes and both directions along the two Basilica flanks. Validate from the real Open City menu as well: from the south approach at approximately (360, 665), drive north through the tower line and past the side arch; the center of the car must not enter the collision footprint.
@@ -52,7 +58,7 @@ Use `node tests/downhill-acceptance.mjs > baseline.json` in the baseline checkou
 
 For a real browser check of GPU transfer counts, use `node tests/downhill-native-profile.mjs --routes="Foxfire Steps" --modes=standalone --station=0 --metres=42 --out=/tmp/highway-downhill-a`. Repeat at the same camera, dimensions, and settings. The warm standalone road ribbon uploads only moving XYZ; its 3,374 vertices retain the same static UV data and triangles. That reduces ribbon update traffic from 67,480 to 40,488 bytes, not total frame time. Connected courses use different road buffers.
 
-After building, `node tests/thumb-anywhere.mjs` exercises the **Controls → Touch → Thumb → Thumb & wheel options → Anywhere** option. Check that the pad is hidden until first contact, stays anchored on open driving glass (including the top), and clears on release, cancellation, or pause. The upper glass can still look around with a second finger.
+After building, `node tests/thumb-anywhere.mjs` exercises the **Controls → Touch → Thumb → Thumb & wheel options → Anywhere** option. Check that the pad is hidden until first contact, stays anchored on open driving glass (including the top), and clears on release, cancellation, or pause. The upper glass can still look around with a second finger. A fresh touch-only profile starts in Thumb. This release resets only the Thumb layout, Pull for E-brake and Push for nitro once even for existing profiles; keep the selected control, sensitivity and HUD layout, and verify a later opt-out survives reload.
 
 ## HUD layout and the station pill
 

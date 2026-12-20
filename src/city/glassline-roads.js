@@ -13,6 +13,19 @@ export const glasslineBypass=Object.freeze({
   ])
 })
 
+// The other two Roof Runner cross streets feed into this already open
+// northern loop. The roofs are intentionally not a surface-level road.
+const north=-3*block,west=4*block,east=6*block,entries=[-block,-2*block]
+export const glasslineNorthBypass=Object.freeze({
+  bypassZ:north,westX:west,eastX:east,
+  crossings:Object.freeze(entries),
+  points:Object.freeze([[west,-block],[west,north],[east,north],[east,-block]].map(Object.freeze)),
+  junctions:Object.freeze(entries.flatMap(z=>[
+    Object.freeze({x:west,z,heading:Math.PI*.5,turn:-1}),
+    Object.freeze({x:east,z,heading:-Math.PI*.5,turn:1})
+  ]))
+})
+
 // Break atlas through-lines and inlays only at the ground-level footprint;
 // the elevated Skyglass frame and playable roof decks are not deletions.
 function groundGaps(){

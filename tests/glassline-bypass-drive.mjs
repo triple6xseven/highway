@@ -7,19 +7,23 @@ import {readFile} from 'node:fs/promises'
 // the shipping City.travel/City.step, not teleport or wall-only clearance.
 // Run on either checkout with --root=/checkout; --baseline=report.json
 // compares geometry/handling stability separately from wayfinding visuals.
+// --north runs both Roof Runner approaches through the northern circuit.
 const arg=k=>process.argv.find(s=>s.startsWith('--'+k+'='))?.slice(k.length+3)
 const root=resolve(arg('root')??fileURLToPath(new URL('../',import.meta.url)))
 const city=name=>import(pathToFileURL(resolve(root,'src/city/'+name+'.js')).href)
 const [{City},{elevation,street}]=await Promise.all(['drive','atlas'].map(city))
-const stock={blockedZ:0,bypassZ:120,westX:360,eastX:720}
+const north=process.argv.includes('--north')
+const stock=north?{blockedZ:-120,bypassZ:-360,westX:480,eastX:720}:
+  {blockedZ:0,bypassZ:120,westX:360,eastX:720}
 let signed
 try{
   const path=resolve(root,'src/city/glassline-roads.js')
   await readFile(path)
-  signed=(await import(pathToFileURL(path).href)).glasslineBypass
+  const routes=await import(pathToFileURL(path).href)
+  signed=north?routes.glasslineNorthBypass:routes.glasslineBypass
 }catch(e){if(e.code!=='ENOENT')throw e}
 if(signed){
-  for(const k of Object.keys(stock))assert.equal(signed[k],stock[k],k+' differs from user-facing bypass')
+  for(const k of Object.keys(stock))if(!north||k!=='blockedZ')assert.equal(signed[k],stock[k],k+' differs from user-facing bypass')
   const {westX,eastX,blockedZ,bypassZ}=stock
   assert.deepEqual(signed.points,[[westX,blockedZ],[westX,bypassZ],[eastX,bypassZ],[eastX,blockedZ]],
     'The atlas points must match the four physically traversed junctions')
@@ -30,13 +34,14 @@ const round=x=>{const n=Number(x.toFixed(2));return n===0?0:n}
 const dt=1/120
 const lane=3.15,radius=8.7,turnSpeed=6.9
 
-function makeRoute(eastbound){
+function makeRoute(eastbound,road){
   const sign=eastbound?1:-1
-  const pointsThrough=[330,stock.westX,stock.eastX,750]
+  const turnSide=Math.sign(stock.bypassZ-road)
+  const pointsThrough=[stock.westX-30,stock.westX,stock.eastX,stock.eastX+30]
   const side=eastbound?pointsThrough:pointsThrough.reverse()
-  const points=[[side[0],sign*lane],[side[1]-lane,sign*lane],
-    [side[1]-lane,stock.bypassZ+sign*lane],[side[2]+lane,stock.bypassZ+sign*lane],
-    [side[2]+lane,sign*lane],[side[3],sign*lane]]
+  const points=[[side[0],road+sign*lane],[side[1]-turnSide*lane,road+sign*lane],
+    [side[1]-turnSide*lane,stock.bypassZ+sign*lane],[side[2]+turnSide*lane,stock.bypassZ+sign*lane],
+    [side[2]+turnSide*lane,road+sign*lane],[side[3],road+sign*lane]]
   const path=[],turns=[]
   function append(x,z){
     const p=path.at(-1),s=p?p.s+Math.hypot(x-p.x,z-p.z):0
@@ -91,14 +96,14 @@ function onboard(city,route,cursor){
   return {cursor:Math.max(at,cursor),at,along,offset:Math.sqrt(best),
     command:{steer,throttle:clamp(.17+.42*(target-speed)),brake:clamp((speed-target-.25)*.41)}}
 }
-function drive(eastbound,seed,variant=0){
-  const route=makeRoute(eastbound)
+function drive(eastbound,seed,variant,road){
+  const route=makeRoute(eastbound,road)
   const run=new City(seed,variant,'sport')
   const [x,z]=route.start,[endX,endZ]=route.finish
   assert(run.travel('glass',0,{x,z,azimuth:route.sign*Math.PI/2,altitude:elevation(x,z)}))
   const p=run.player,checkpoints=route.turns.map(()=>null)
   let cursor=0,cross=0,tracking=0,straightMax=0,peak=0,air=0,leftRoad=0,ticks=0,complete=false
-  for(;ticks<80/dt;ticks++){
+  for(;ticks<(north?120:80)/dt;ticks++){
     const sample=onboard(run,route,cursor)
     cursor=sample.cursor
     tracking=Math.max(tracking,sample.offset)
@@ -139,7 +144,8 @@ function direct({id,x,z,azimuth,spot,limit,air}){
   return result
 }
 const runs=[]
-for(const [seed,variant] of [[47427,0],[23,1],[887,6]])for(const east of [true,false])runs.push(drive(east,seed,variant))
+for(const road of north?[-120,-240]:[0])for(const [seed,variant] of [[47427,0],[23,1],[887,6]])
+  for(const east of [true,false])runs.push(drive(east,seed,variant,road))
 const controls=[
   direct({id:'through-from-west',spot:'glass',x:330,z:0,azimuth:Math.PI/2,limit:300}),
   direct({id:'through-from-east',spot:'roofs',x:750,z:0,azimuth:-Math.PI/2,limit:300}),

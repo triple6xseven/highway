@@ -1,4 +1,5 @@
 import './light.css'
+import {isSoloNitroPractice} from '../nitro-practice.js'
 import {angle,wrap,distance,half} from './atlas.js'
 import {lightCue} from './light-cue.js'
 import {captain,challengeRange} from './light-heat.js'
@@ -149,7 +150,7 @@ export function lightHud({panel,game,radio,notify,close,open,saved,save}){
   let key='',lastRank=0,mode='',lost=0,until=0,eliminated=''
   const start=()=>{
     const g=game(),a=g?.arena
-    if(!a)return
+    if(!a||isSoloNitroPractice(g))return
     if(a.active){
       a.leave(g);close()
       notify('Back to free drive')
@@ -194,9 +195,10 @@ export function lightHud({panel,game,radio,notify,close,open,saved,save}){
       toggle.disabled=!!a.phase
       daily.disabled=!g.events?.enabled||inPlay||!!p.prototype
       travel.disabled=mapGuide.disabled=inPlay
-      sheet.disabled=!!p.ridge||!!p.prototype||!inPlay&&!a.offered&&!!a.phase
+      const practice=isSoloNitroPractice(g)
+      sheet.disabled=practice||!!p.ridge||!!p.prototype||!inPlay&&!a.offered&&!!a.phase
       text(sheet.firstElementChild,inPlay?a.result?'Return to free drive':'Retire from round':a.offered?'Join':'Last Light')
-      text(sheet.lastElementChild,inPlay?'Last Light':a.phase&&!a.offered?'In progress':bots?'Last driver wins':g.match?'Drivers only':'Storm Run')
+      text(sheet.lastElementChild,practice?'Off in test drives':inPlay?'Last Light':a.phase&&!a.offered?'In progress':bots?'Last driver wins':g.match?'Drivers only':'Storm Run')
     }
     if(!show){
       if(mode)clear()

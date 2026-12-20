@@ -1,7 +1,8 @@
+import {isSoloNitroPractice} from '../nitro-practice.js'
 import {driverLocation,driverReady,metres,regroup} from './crew.js'
 import {climbs,ridgeOf,sameRoad,mapPoint} from './climbs.js'
 import {paintAtlas} from './atlas-art.js'
-import {glasslineBypass,glasslineRoadGaps} from './glassline-roads.js'
+import {glasslineBypass,glasslineNorthBypass,glasslineRoadGaps} from './glassline-roads.js'
 import {exploration} from './exploration.js'
 import {skies} from '../touge-sky.js'
 import {StreetRecorder} from '../leader-recorder.js'
@@ -70,9 +71,9 @@ function roads(){
     `<path stroke="${color}" stroke-width="8" opacity=".42" d="M${half+x} 790V0M${half+x} ${size}v-310"/>`).join('')
   return `<svg id="mapStreets" viewBox="0 0 ${size} ${size}" aria-hidden="true"><g stroke="#62faff91" fill="#31dfff26"><polygon points="${reef}"/><polygon points="${reef}" transform="translate(0 ${size})"/></g><path id="mapStreetGrid" d="${lines.join('')}"/>${trails}</svg>`
 }
-function bypassLayer(){
-  const d=glasslineBypass.points.map(([x,z],i)=>`${i?'L':'M'}${half+x} ${half+z}`).join('')
-  return `<svg id="glasslineMapRoute" hidden viewBox="0 0 ${size} ${size}" aria-hidden="true">
+function bypassLayer(id,points){
+  const d=points.map(([x,z],i)=>`${i?'L':'M'}${half+x} ${half+z}`).join('')
+  return `<svg id="${id}" hidden viewBox="0 0 ${size} ${size}" aria-hidden="true">
     <path d="${d}"/><path d="${d}"/></svg>`
 }
 const markup=`
@@ -94,7 +95,8 @@ const markup=`
     <div id="districtGrid">
       ${roads()}
       ${zones.map(z=>`<button data-zone="${z.id}" style="--ink:${z.color}">${icons[z.id]}<span>${z.name}</span><b></b></button>`).join('')}
-      ${bypassLayer()}
+      ${bypassLayer('glasslineMapRoute',glasslineBypass.points)}
+      ${bypassLayer('glasslineNorthRoute',glasslineNorthBypass.points)}
       <div id="mapChallenges"></div>
       <div id="passPins" hidden></div>
       <i id="mapMe"></i><i id="mapTarget"></i><i id="raceFinish" hidden aria-label="Finish flag">⚑</i>
@@ -119,7 +121,10 @@ const markup=`
       <small id="districtName"></small>
       <div id="mapSites"></div>
       <p id="siteTip"></p>
-      <p id="glasslineMapNote" hidden><b>South bypass</b> Follow the gold route between the west and east junctions. The stunt ramps are separate.</p>
+      <p id="glasslineMapNote" hidden>
+        <span><b>South bypass</b> Follow gold to cross by Skyglass.</span>
+        <span class="north"><b>North bypass</b> Follow cyan north of the two Roof Runner blocks. The stunt ramps are separate.</span>
+      </p>
       <div class="challengeOptions"><p id="mapHint"></p><button id="allowEvents" role="switch" aria-checked="true" aria-label="City challenges on this device">Challenges<i></i></button></div>
       <div class="mapActions" id="routeActions">
         <button id="markSpot">Guide me</button>
@@ -208,10 +213,11 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
   get('hud').insertAdjacentHTML('beforeend',cards)
   const light=lightHud({panel,game,radio,notify,close,open,saved,save})
   const result=get('cityResult'),hint=get('spotHint'),crew=get('cityCrew')
-  const bypassLayer=get('glasslineMapRoute'),bypassNote=get('glasslineMapNote')
+  const bypassLayer=get('glasslineMapRoute'),northLayer=get('glasslineNorthRoute'),bypassNote=get('glasslineMapNote')
   function showBypass(zone){
     const show=zone===5&&!driversOnly&&!passPage&&!pins&&weatherAside.hidden&&get('cityBook').hidden
     bypassLayer.toggleAttribute('hidden',!show)
+    northLayer.toggleAttribute('hidden',!show)
     setHidden(bypassNote,!show)
   }
 
@@ -391,7 +397,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
   const bookFilters=[...get('bookFilters').children]
   let global=false, classOnly=false, loadId=0, recordSpot=null, loaded=null
   function submit(kind,value,day,spot){
-    if(saved.quickMode!=='global')return
+    if(saved.quickMode!=='global'||isSoloNitroPractice(game()))return
     const name=Array.from(active.nick.trim()).slice(0,14).join('')
     if(!name)return
     const run=game()
@@ -509,7 +515,8 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
     }else book.mode=mode
   }
   function attach(g){
-    followCareer(g,saved,save)
+    const practice=isSoloNitroPractice(g)
+    if(!practice)followCareer(g,saved,save)
     guide=''
     arrival=-1
     if(!saved.nick){saved.nick=get('nick').value;save()}
@@ -529,7 +536,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
       }
       if(!joining&&!panel.open)notify('Weather · '+forecastName(g),1750)
     }
-    active=new CityChallenges(book,saved.nick,saved.cityChallenges!==false,(...args)=>radio.chord(...args))
+    active=new CityChallenges(book,saved.nick,!practice&&saved.cityChallenges!==false,(...args)=>radio.chord(...args))
     recording(g)
     active.submitGlobal=submit
     active.seq=g.events?.seq||0
@@ -537,7 +544,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
     clear()
   }
   function recording(g=game()){
-    if(g?.city)g.recorder=saved.quickMode==='global'&&!g.arena?.active?new StreetRecorder():null
+    if(g?.city)g.recorder=saved.quickMode==='global'&&!g.arena?.active&&!isSoloNitroPractice(g)?new StreetRecorder():null
   }
   function select(a){
     selected=a
@@ -563,11 +570,13 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
       return b
     })
     get('mapSites').replaceChildren(...options)
-    text(get('siteTip'),active.enabled?a.help:'Free drive · Challenges are off on this device.')
+    const practice=isSoloNitroPractice(game())
+    text(get('siteTip'),practice?'Nitro test drive · Challenges and records are off for this session.':active.enabled?a.help:'Free drive · Challenges are off on this device.')
     text(get('mapHint'),book.found.size+' / '+activities.length+' stops cleared')
     text(get('travelSpot'),meetSpots.some(meet=>meet.id===a.id)?'Join meet':'Go now')
     text(get('markSpot'),active.goal===a.id?'Clear guide':'Guide me')
     get('markSpot').hidden=!active.enabled
+    get('allowEvents').disabled=practice
     get('allowEvents').setAttribute('aria-checked',String(active.enabled))
     move(flag,...position(a))
     if(a.card)tab=a.card
@@ -725,6 +734,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
     showBook(tab)
   }
   get('allowEvents').onclick=()=>{
+    if(isSoloNitroPractice(game()))return
     const enabled=!active.enabled
     saved.cityChallenges=enabled
     save()
@@ -772,7 +782,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
     }
     if(!refresh)return
     stamp=g.time
-    const unlocked=exploration.visit(g)
+    const unlocked=!isSoloNitroPractice(g)&&exploration.visit(g)
     if(unlocked){
       notify(unlocked.name+' · Pass found  '+exploration.passes.size+'/'+climbs.length)
       radio.chord([55,62,69,79],.06,.091)

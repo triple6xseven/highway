@@ -44,13 +44,13 @@ function ribbons(scene, uniforms, layers, capacity, vertex, fragment, order, ove
 const shared = `
   uniform vec3 pipes[4];
   uniform int pipeCount;
-  uniform float power, speed, clock, travel, road, depthMix, grounded, afterburn, surge;
+  uniform float power, speed, clock, travel, road, depthMix, grounded, afterburn, surge, tech, ignition;
   varying vec2 uvFx;
 `
 
 const jetVertex = `
   varying vec2 layerSeed;
-  void main(){
+  void classicJet(){
     float x=position.x, t=position.y;
     uvFx=position.xy;
     vec3 tip=pipes[gl_InstanceID];
@@ -75,11 +75,33 @@ const jetVertex = `
     }
     gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
   }
+  void main(){
+    if(tech<.5){classicJet();return;}
+    float x=position.x,t=position.y,phase=scatter.x*6.283;
+    uvFx=position.xy;
+    layerSeed=vec2(position.z,phase);
+    vec3 tip=pipes[gl_InstanceID],p=tip;
+    if(position.z<.5){
+      p.x+=x*(.31+.12*surge)*grounded;
+      p.y=.022;
+      p.z+=(t*2.7-.41)*(.48+.52*power);
+    }else if(position.z<1.5){
+      p+=vec3(.29*x,.25*(2.*t-1.),.048)*(1.+.32*ignition);
+    }else{
+      float w=clock*17.-t*11.+phase;
+      float wave=sin(w);
+      float reach=(.22+1.48*power)*(1.+.39*afterburn+.22*surge+.30*ignition);
+      p.x+=x*(.218+.115*t)+t*.045*wave;
+      p.y+=.015+t*(.118+.071*afterburn+.048*wave);
+      p.z+=t*reach*(.968+.032*wave)+.013;
+    }
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+  }
 `
 
 const jetFragment = `
   varying vec2 layerSeed;
-  void main(){
+  void classicJet(){
     float x=uvFx.x, t=uvFx.y, seed=layerSeed.y;
     vec3 blue=vec3(.038,.42,1.);
     vec3 orange=mix(vec3(1.,.235,.028),vec3(.06,1.,.72),depthMix);
@@ -112,6 +134,38 @@ const jetFragment = `
       gl_FragColor=vec4(color*power,flame*power*.92);
     }
   }
+  void main(){
+    // Preserve the established short shift flame and reduced-motion cue.
+    if(tech<.5){classicJet();return;}
+    float x=uvFx.x,t=uvFx.y;
+    vec3 blue=vec3(.037,.48,.86);
+    vec3 copper=mix(vec3(.81,.29,.067),vec3(.055,.81,.56),depthMix);
+    if(layerSeed.x<.5){
+      // A local, depth-tested road reflection, not animated screen stripes.
+      float across=1.-smoothstep(.06,1.,abs(x));
+      float brush=smoothstep(.02,.23,t)*(1.-smoothstep(.38,1.,t));
+      gl_FragColor=vec4(mix(blue,copper,t*.72)*across*across*brush*power*grounded*.36,0.);
+    }else if(layerSeed.x<1.5){
+      vec2 d=vec2(x,2.*t-1.);
+      float lens=max(0.,1.-dot(d,d));
+      gl_FragColor=vec4(blue*lens*lens*lens*power*(.35+.10*ignition),0.);
+    }else{
+      // The bright pressure core is short and partially transparent; a
+      // slower convecting wake opens into the less saturated outer gas.
+      float wave=sin(clock*17.-t*11.+layerSeed.y);
+      float dist=abs(x+t*.075*wave);
+      float radius=(.27+.23*t-.36*t*t)*(1.+.12*wave*t);
+      float aa=clamp(fwidth(dist)*.7,.015,.24);
+      float fade=1.-smoothstep(.41,1.,t);
+      float body=(1.-smoothstep(radius*.31,radius+aa,dist))*fade;
+      float core=(1.-smoothstep(0.,radius*.47+aa,dist))*(1.-smoothstep(.08,.57,t));
+      float veil=(1.-smoothstep(.12,radius*1.9+aa,dist))*fade;
+      vec3 arc=mix(blue,copper,smoothstep(.28,.91,t+.07*wave));
+      vec3 hull=mix(arc,vec3(.19,.28,.66),min(.32,.23*surge));
+      vec3 light=hull*(.46*body+.11*veil)+vec3(.69,.94,1.)*core*(.65+.25*ignition);
+      gl_FragColor=vec4(light*power,body*power*.31);
+    }
+  }
 `
 
 const sparkVertex = `
@@ -123,18 +177,17 @@ const sparkVertex = `
     vec3 p=tip;
     p.x+=path*(scatter.y-.5)*1.44+position.x*(.011+.016*scatter.w);
     p.y+=path*(.06+.88*scatter.z)-.52*path*path;
-    p.z+=(.59+path*2.7)*power*(1.+.62*afterburn);
+    p.z+=(.59+path*2.7)*power*(1.+.62*afterburn)*(1.-.39*tech);
     uvFx=position.xy;
     tint=mix(vec3(1.,.28,.028),vec3(1.,.83,.41),scatter.y);
     tint=mix(tint,vec3(.13,1.,.88),depthMix);
     tint=mix(tint,mix(vec3(.13,.96,1.),vec3(.96,.27,1.),scatter.z),surge);
-    tint*=power*smoothstep(.02,.26,t)*(1.-smoothstep(.43,1.,t));
+    tint*=power*smoothstep(.02,.26,t)*(1.-smoothstep(.43,1.,t))*(1.-.26*tech);
     gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
   }
 `
 
 const rushVertex = `
-  uniform float rushBoost;
   varying vec3 tint;
   void main(){
     vec2 aspect=vec2(projectionMatrix[1][1]/projectionMatrix[0][0],1.);
@@ -146,14 +199,14 @@ const rushVertex = `
     float t=fract(travel*(1.+floor(scatter.z*3.)*.25)+scatter.x);
     vec2 axis=edge-center;
     vec2 lateral=normalize(vec2(-axis.y,axis.x*aspect.x))/aspect;
-    float size=(.026+.125*scatter.z)*(1.+1.06*rushBoost);
+    float size=.026+.125*scatter.z;
     float radius=.69+t*t*.68+size*position.y;
-    float width=(.0015+.0045*scatter.w)*min(1.,aspect.x)*(1.+.62*rushBoost);
+    float width=(.0015+.0045*scatter.w)*min(1.,aspect.x);
     vec2 clip=center+axis*radius+lateral*position.x*width;
     gl_Position=vec4(clip,0.,1.);
     uvFx=position.xy;
     vec3 hue=side>0. ? vec3(.2,.84,1.) : vec3(1.,.31,.66);
-    tint=mix(hue,vec3(.90,.96,1.),.14+.24*scatter.w+.30*rushBoost);
+    tint=mix(hue,vec3(.90,.96,1.),.14+.24*scatter.w);
     tint=mix(tint,vec3(.14,.81,1.),depthMix*.68);
     tint*=smoothstep(.12,.48,t)*(.34+.66*scatter.w)*speed;
   }
@@ -173,18 +226,18 @@ const streakFragment = `
 export function makeEffects(scene, rival = false) {
   const uniforms = {
     pipes: { value: Array.from({ length: 4 }, () => new T.Vector3()) },
-    surge:{value:0},afterburn: {value:0}, pipeCount: { value: 1 }, power: { value: 0 }, speed: { value: 0 }, rushBoost: {value:0},
+    surge:{value:0},afterburn: {value:0}, pipeCount: { value: 1 }, power: { value: 0 }, speed: { value: 0 }, tech:{value:0},ignition:{value:0},
     depthMix: { value: 0 }, grounded: { value: 1 },
     clock: { value: 0 }, travel: { value: 0 }, road: { value: 0 }
   }
   const plumes = ribbons(scene, uniforms, [1, 1, 16], 4, jetVertex, jetFragment, 3)
   const embers = ribbons(scene, uniforms, [1], 48, sparkVertex, streakFragment, 4)
-  const rush = rival ? null : ribbons(scene, uniforms, [1], 80, rushVertex, streakFragment, 5, true)
+  const rush = rival ? null : ribbons(scene, uniforms, [1], 20, rushVertex, streakFragment, 5, true)
   const suspension = new T.Euler()
 
   // Brief lift and shift flames use the same nozzles as boost. These run
   // from vehicle state, so muting the speakers never disables the effect.
-  let previous=null,charge=0,gear=0,cut=0,flame=0
+  let previous=null,charge=0,gear=0,cut=0,flame=0,priorBoost=0
   function update(hero, player, dt, fp, reduced, menu, eco, submerged = 0, preview = false, visualBoost = player.nitro) {
     const load=player.boost||0
     if(reduced||menu||fp||player.airborne||previous!==player){
@@ -199,9 +252,16 @@ export function makeEffects(scene, rival = false) {
       cut=Math.max(0,cut-dt)
       charge=Math.max(load,charge-dt*3)
     }
+    const boost=player.nitro||0,power=Math.max(boost,flame*1.95)
+    const tech=!reduced&&!menu&&!fp&&boost>.015&&boost===power
+    uniforms.tech.value=+tech
+    // Read a physical rise as well as the lagging lens cue. A view change
+    // can reset the cue during sustained boost; that must not ignite again.
+    const rise=tech&&previous===player?(boost-priorBoost)/Math.max(.004,Math.min(.1,dt)):0
+    uniforms.ignition.value=T.MathUtils.clamp(Math.min((boost-(visualBoost||0))*1.65,rise*.13),0,1)
+    priorBoost=boost
     previous=player
     gear=player.gear
-    const boost=player.nitro||0,power=Math.max(boost,flame*1.95)
     flame=Math.max(0,flame-dt)
     const city=player.azimuth!=null
     uniforms.afterburn.value=city&&!reduced?power:0
@@ -214,19 +274,13 @@ export function makeEffects(scene, rival = false) {
     if(rush){
       const active=!menu&&!reduced
       const speed=active?T.MathUtils.smoothstep(player.v,city?15:26,city?49:65):0
-      const physical=T.MathUtils.clamp(boost,0,1)
-      // Let the eased cue fade smoothly to zero inside the old draw gate.
-      // It never prolongs a low-speed overlay or increases its quad budget.
-      const trail=active?T.MathUtils.clamp(visualBoost||0,0,1)*T.MathUtils.smoothstep(physical,.03,.16):0
-      rush.visible=active&&(speed>.035||trail>.03)
+      // Keep the normal sparse peripheral airflow. The jet and the
+      // existing damped camera give boost feedback, not full-frame lines.
+      rush.visible=active&&speed>.035
       if(rush.visible){
-        // Nitro, not a brief exhaust shift flare, adds a denser screen trail.
-        // Grow paired left/right streaks as boost arrives; coast and boost
-        // both submit fewer quads than the old fixed-density overlay.
-        rush.geometry.instanceCount=(eco?12:20)+2*Math.round((eco?20:30)*Math.min(trail,physical))
-        uniforms.rushBoost.value=trail
-        uniforms.speed.value=.12*speed+(city?.50:.43)*trail
-        uniforms.travel.value=(uniforms.travel.value+dt*(.41+player.v*(city?.024:.014)+.59*trail))%4
+        rush.geometry.instanceCount=eco?12:20
+        uniforms.speed.value=.12*speed
+        uniforms.travel.value=(uniforms.travel.value+dt*(.41+player.v*(city?.024:.014)))%4
       }
     }
     if (menu && !firing) return
@@ -236,7 +290,7 @@ export function makeEffects(scene, rival = false) {
     uniforms.grounded.value = 1 - T.MathUtils.smoothstep(city?player.airY:hero.position.y, 0, .24)
     uniforms.clock.value += dt * (reduced ? .36 : 1)
     uniforms.road.value = (player.s * 23) % (2 * Math.PI)
-    embers.geometry.instanceCount = eco ? 20 : 48
+    embers.geometry.instanceCount = tech ? (eco ? 8 : 24) : (eco ? 20 : 48)
     if (!firing) return
 
     uniforms.pipeCount.value = plumes.geometry.instanceCount = count

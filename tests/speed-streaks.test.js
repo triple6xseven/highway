@@ -8,32 +8,42 @@ function effects(rival=false){
   hero.userData.exhaust=[[.3,.4,.5]]
   const fx=makeEffects(scene,rival)
   const [plume,sparks,rush]=scene.children
-  const show=({kmh=160,nitro=0,city=false,menu=false,reduced=false,eco=false}={})=>
-    fx.update(hero,{v:kmh/3.6,s:1500,nitro,airY:0,pitch:0,roll:0,azimuth:city?0:undefined},
-      1/60,false,reduced,menu,eco)
+  const player={s:1500,airY:0,pitch:0,roll:0}
+  const show=({kmh=160,nitro=0,city=false,menu=false,reduced=false,eco=false,fp=false,cue=nitro}={})=>{
+    Object.assign(player,{v:kmh/3.6,nitro,azimuth:city?0:undefined})
+    fx.update(hero,player,1/60,fp,reduced,menu,eco,0,false,cue)
+  }
   return {plume,sparks,rush,show}
 }
 
-test('peripheral speed streaks stay sparse in coast and reserve density for nitro',()=>{
-  const {rush,show}=effects()
+test('normal peripheral airflow stays sparse; boost needs no extra bars or low-speed quad draw',()=>{
+  const {rush,plume,sparks,show}=effects()
   show({kmh:80})
   assert.equal(rush.visible,false)
+  show({kmh:80,nitro:1})
+  assert.equal(rush.visible,false)
+  assert.equal(plume.visible,true)
+  assert.equal(sparks.geometry.instanceCount,24)
   show()
   assert.equal(rush.visible,true)
   assert.equal(rush.geometry.instanceCount,20)
-  assert(rush.material.uniforms.speed.value>0&&rush.material.uniforms.speed.value<.08)
   const streetWind=rush.material.uniforms.speed.value
+  assert(streetWind>0&&streetWind<.08)
   show({nitro:1})
-  assert.equal(rush.geometry.instanceCount,80)
-  assert(rush.material.uniforms.speed.value>streetWind*8)
-  show({nitro:1,eco:true})
-  assert.equal(rush.geometry.instanceCount,52)
-  show({nitro:5})
-  assert.equal(rush.geometry.instanceCount,rush.geometry.attributes.scatter.count)
-  assert.equal(rush.material.uniforms.rushBoost.value,1)
-  show({nitro:-1})
   assert.equal(rush.geometry.instanceCount,20)
-  assert.equal(rush.material.uniforms.rushBoost.value,0)
+  assert.equal(rush.material.uniforms.speed.value,streetWind)
+  show({nitro:1,eco:true})
+  assert.equal(rush.geometry.instanceCount,12)
+  assert.equal(sparks.geometry.instanceCount,8)
+  show({nitro:5,cue:.2})
+  assert.equal(plume.material.uniforms.ignition.value,1)
+  assert.equal(rush.geometry.instanceCount,rush.geometry.attributes.scatter.count)
+  show({nitro:5,cue:0})
+  assert.equal(plume.material.uniforms.ignition.value,0,'a reset lens cue cannot retrigger held physical boost')
+  show({nitro:-1,cue:.3})
+  assert.equal(plume.visible,false)
+  assert.equal(plume.material.uniforms.ignition.value,0)
+  assert.equal(rush.material.uniforms.speed.value,streetWind)
   show({eco:true,city:true})
   assert.equal(rush.geometry.instanceCount,12)
 })
@@ -46,7 +56,13 @@ test('menu, reduced motion and rival cars do not render screen streaks',()=>{
   show({nitro:1,reduced:true})
   assert.equal(rush.visible,false)
   assert.equal(plume.visible,true)
+  assert.equal(plume.material.uniforms.tech.value,0)
   assert.equal(sparks.visible,false)
+  show({nitro:1,fp:true,kmh:80,cue:.3})
+  assert.equal(plume.visible,false)
+  assert.equal(sparks.visible,false)
+  assert.equal(rush.visible,false)
+  assert.equal(plume.material.uniforms.ignition.value,0)
   show({nitro:1,menu:true})
   assert.equal(rush.visible,false)
   assert.equal(effects(true).rush,undefined)

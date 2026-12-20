@@ -21,6 +21,29 @@ export function wheelGuide(options){
   return turn+' '+pedals
 }
 
+// A fresh touch-only session starts with the floating pad. Never infer
+// that an empty or partial existing profile wants its controls migrated.
+export function firstRunTouchOptions(preferences,checkpoint,touchOnly){
+  if(!touchOnly||preferences!==null||checkpoint!==null)return {}
+  return {control:'thumb',analog:normalizeAnalog({
+    layout:2,anywherePad:true,driftPull:true,pushNitro:true
+  })}
+}
+
+const thumbDefaultsRevision=1
+
+// Reset only the requested Thumb settings once, including existing saves.
+// The selected input, button positions, sensitivity, and wheel settings
+// remain the player's. A later manual change must always win.
+export function resetThumbGesturesOnce(saved){
+  if(Number.isSafeInteger(saved?.thumbDefaultsRevision)&&saved.thumbDefaultsRevision>=thumbDefaultsRevision)return {}
+  const analog=saved?.analog
+  const previous=analog&&typeof analog==='object'&&!Array.isArray(analog)?analog:{}
+  return {thumbDefaultsRevision,analog:{
+    ...previous,layout:2,fixedPad:false,anywherePad:true,driftPull:true,pushNitro:true
+  }}
+}
+
 export function normalizeAnalog(value) {
   // Old saves enabled overtravel gestures implicitly. Migrate once.
   const current=value?.layout===2

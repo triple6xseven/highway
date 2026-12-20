@@ -1,3 +1,4 @@
+import {firstRunTouchOptions,resetThumbGesturesOnce} from '../src/analog.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { analogAxis, normalizeAnalog } from '../src/analog.js'
@@ -284,4 +285,34 @@ test('Anywhere is an explicit preference and never upgrades the old At touch lay
   assert.equal(anywhere.anywherePad,true)
   assert.equal(anywhere.fixedPad,false)
   assert.deepEqual(normalizeAnalog(JSON.parse(JSON.stringify(anywhere))),anywhere)
+})
+
+test('only a new touch-only profile starts at Anywhere with deliberate overtravel gestures',()=>{
+  const {control,analog}=firstRunTouchOptions(null,null,true)
+  assert.equal(control,'thumb')
+  assert.equal(analog.anywherePad,true)
+  assert.equal(analog.fixedPad,false)
+  assert.equal(analog.driftPull,true)
+  assert.equal(analog.pushNitro,true)
+  assert.deepEqual(firstRunTouchOptions(null,null,false),{})
+  assert.deepEqual(firstRunTouchOptions('{}',null,true),{})
+  assert.deepEqual(firstRunTouchOptions('{"control":"wheel","analog":{"fixedPad":true,"pushNitro":false}}',null,true),{})
+  assert.deepEqual(firstRunTouchOptions(null,'previous checkpoint',true),{})
+})
+
+test('the one-time Thumb reset changes only pad style and extra gestures, not later preferences',()=>{
+  const existing={control:'wheel',hudLayouts:{city:{}},analog:{
+    layout:2,fixedPad:true,anywherePad:false,driftPull:false,pushNitro:false,
+    steerSensitivity:1.55,leftHanded:true,wheelArc:true
+  }}
+  const update=resetThumbGesturesOnce(existing)
+  assert.deepEqual(Object.keys(update).sort(),['analog','thumbDefaultsRevision'])
+  const after={...existing,...update}
+  assert.equal(after.control,'wheel')
+  assert.equal(after.hudLayouts,existing.hudLayouts)
+  assert.deepEqual(after.analog,{...existing.analog,fixedPad:false,anywherePad:true,driftPull:true,pushNitro:true})
+  assert.equal(existing.analog.anywherePad,false)
+  const changed={...after,analog:{...after.analog,anywherePad:false,pushNitro:false}}
+  assert.deepEqual(resetThumbGesturesOnce(changed),{})
+  assert.equal(changed.analog.pushNitro,false)
 })

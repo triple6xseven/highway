@@ -4,12 +4,12 @@ import {frontShare,longitudinalGrip,driftGrip,linePressure} from './adrenaline.j
 
 // One equivalent driven/braked wheel per axle. Wheel speeds are tangential
 // speeds at the tread (angular velocity times tyre radius), in m/s.
-export function tire(d,p,setup,road,front,u,v,dt) {
+export function tire(d,p,setup,road,front,u,v,dt,boostFront) {
   const load = front?d.frontLoad:d.rearLoad
   const rest = setup.mass*gravity*(front?setup.frontWeight:1-setup.frontWeight)
   const street=road.citySport&&!road.reverse
   const hot=road.preset==='adrenaline'&&!road.reverse
-  const split=hot?frontShare(d,setup):setup.driveFront
+  const split=hot?frontShare(d,setup):boostFront??setup.driveFront
   const fraction = front?split:1-split
   const bias = front?setup.brakeBias:1-setup.brakeBias
   const balance = front?1+setup.balance:1-setup.balance

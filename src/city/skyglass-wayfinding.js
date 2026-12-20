@@ -1,5 +1,5 @@
 import {block,elevation} from './atlas.js'
-import {glasslineBypass} from './glassline-roads.js'
+import {glasslineBypass,glasslineNorthBypass} from './glassline-roads.js'
 
 // The Glassline tower is a stunt, not a through street: the grade-level
 // atrium blocks x=480. The north/south approaches can both bypass it via
@@ -18,7 +18,17 @@ export const skyglassCrossingSigns=glasslineBypass.junctions.map(junction=>{
   return {x:junction.x-heading*18,z:junction.z-heading*18,heading,turn:junction.turn,
     axis:'x',note:'NO THRU',crossing:junction.x}
 })
-const signs=[...skyglassSigns,...skyglassCrossingSigns]
+// Across both Roof Runner approaches the ordinary road heads north.
+export const glasslineNorthSigns=glasslineNorthBypass.junctions.map(junction=>{
+  const heading=Math.sign(Math.sin(junction.heading))
+  const distance=junction.z-glasslineNorthBypass.bypassZ
+  // Use the outer, unobstructed verges. Keeping the two upper panels in
+  // their own tiles also leaves the original Skyglass sign's tile alone.
+  const verge=distance===240?19:-19
+  return {x:junction.x-heading*18,z:junction.z+verge,road:junction.z,heading,turn:junction.turn,
+    axis:'x',note:'NORTH '+distance+'M',crossing:junction.x,north:true}
+})
+const signs=[...skyglassSigns,...skyglassCrossingSigns,...glasslineNorthSigns]
 
 // Road-sign lettering is stitched into the opaque city tile. Block, sans
 // strokes read wider than a decorative font and need no extra atlas/draw.
@@ -27,6 +37,7 @@ const glyph={
   B:[[0,0,0,1],[0,1,.76,1],[.76,1,.98,.79],[.98,.79,.78,.54],[.78,.54,0,.54],
     [.78,.54,1,.26],[1,.26,.76,0],[.76,0,0,0]],
   H:[[0,0,0,1],[0,.52,1,.52],[1,0,1,1]],
+  M:[[0,0,0,1],[0,1,.5,.49],[.5,.49,1,1],[1,1,1,0]],
   N:[[0,0,0,1],[0,1,1,0],[1,0,1,1]],
   O:[[0,.18,0,.82],[0,.82,.18,1],[.18,1,.82,1],[.82,1,1,.82],[1,.82,1,.18],[1,.18,.82,0],[.82,0,.18,0],[.18,0,0,.18]],
   P:[[0,0,0,1],[0,1,.77,1],[.77,1,1,.79],[1,.79,.77,.53],[.77,.53,0,.53]],
@@ -34,12 +45,16 @@ const glyph={
   S:[[.95,1,.21,1],[.21,1,0,.83],[0,.83,.11,.61],[.11,.61,.88,.42],[.88,.42,1,.22],[1,.22,.79,0],[.79,0,.02,0]],
   T:[[0,1,1,1],[.5,1,.5,0]],
   U:[[0,1,0,.2],[0,.2,.21,0],[.21,0,.79,0],[.79,0,1,.2],[1,.2,1,1]],
-  Y:[[0,1,.5,.53],[1,1,.5,.53],[.5,.53,.5,0]]
+  Y:[[0,1,.5,.53],[1,1,.5,.53],[.5,.53,.5,0]],
+  1:[[.16,.71,.55,1],[.55,1,.55,0],[.17,0,.92,0]],
+  2:[[.04,.8,.24,1],[.24,1,.78,1],[.78,1,.97,.78],[.97,.78,.04,0],[.04,0,.97,0]],
+  4:[[.80,0,.80,1],[.80,1,.04,.32],[.04,.32,.99,.32]]
 }
-const amber=0xffbc69,cream=0xfff0d9,steel=0x5a4a60,black=0x19142a
+glyph[0]=glyph.O
+const amber=0xffbc69,ice=0x8ff8ee,cream=0xfff0d9,steel=0x5a4a60,black=0x19142a
 const width=11.6,height=3.48
-function sign(m,{x,z,heading,turn,note,axis}){
-  const y=elevation(x,z),front=-heading,across=axis==='x'
+function sign(m,{x,z,heading,turn,note,axis,north}){
+  const y=elevation(x,z),front=-heading,across=axis==='x',trim=north?ice:amber
   const box=(h,w,t,d,color,mode)=>m.box(x,y+h,z,across?d:w,t,across?w:d,color,mode)
   // Keep the new panels' post below the lettering on the rotated face.
   box(-.05,.26,across?2.45:5.32,.39,steel)
@@ -66,8 +81,8 @@ function sign(m,{x,z,heading,turn,note,axis}){
     }
   }
   letters('BYPASS',-1.42*turn,4.03,1.02,1.28,.33,.118,cream)
-  letters(note,0,2.76,.81,.81,.30,.095,amber)
-  rect(-5.36,3.68,5.36,3.78,amber)
+  letters(note,0,2.76,.81,.81,.30,.095,trim)
+  rect(-5.36,3.68,5.36,3.78,trim)
   // The head is on the physical route side, including on the opposed
   // approach. Use a straight navigation arrow, not a racing-zone icon.
   const arrow=(u,v)=>[turn*(4.08+u),4.63+v,.128]

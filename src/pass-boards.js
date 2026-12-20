@@ -1,4 +1,5 @@
 import {PassRecorder} from './leader-recorder.js'
+import {isSoloNitroPractice} from './nitro-practice.js'
 import {PassGhosts,practiceLines} from './pass-ghosts.js'
 import {boardRequest} from './leader-network.js'
 import {PassRun,passDivision,passForecast,passEnabled} from './pass-run.js'
@@ -370,7 +371,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     }
   }
   function finish(r,tape,g=game(),name=nickname()){
-    if(!r.valid)return
+    if(!r.valid||isSoloNitroPractice(g))return
     const b=book(r.index,g,r.direction)
     const entry=validFinish({...r,name},b.division)
     if(!entry)return
@@ -497,7 +498,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     active=null
     leaders.clear()
     prior=null
-    run=passEnabled(g)?new PassRun(finish,shareRuns()?new PassRecorder():null):null
+    run=!isSoloNitroPractice(g)&&passEnabled(g)?new PassRun(finish,shareRuns()?new PassRecorder():null):null
     if(run)run.bind(g,g.city?g.player.ridge-1:passIndex)
   }
   function tick(g){

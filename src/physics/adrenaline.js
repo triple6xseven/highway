@@ -3,12 +3,12 @@ import {clamp} from './assists.js'
 // City-only fantasy setup. The temporary electric axle shares the load
 // during launch, then hands torque back to the original differential. No
 // clock or position multiplier. Brake, throttle and steering share an ellipse.
-export function launchTorque(p,d,setup,ratio){
+export function launchTorque(p,d,setup,ratio,extra=0){
   const u=Math.max(0,d.longitudinal)
   const low=clamp(1-(u-23)/24,0,1)
   const speed=clamp(1-(u-70)/37,0,1)
   const fill=(.96+.04*setup.grip)*low
-  const impulse=(18.8*fill+4.4*speed+(15.2+13.8*(p.afterglow||0))*p.nitro*speed)*p.boost
+  const impulse=(18.8*fill+4.4*speed+((15.2+13.8*(p.afterglow||0))*p.nitro+3.1*extra)*speed)*p.boost
   const drive=d.torque*ratio*setup.finalDrive*setup.efficiency
   d.axleTorque=drive+impulse*(1-.59*(d.breakaway||0))*setup.mass*setup.radius
 }

@@ -22,6 +22,7 @@ import {curb,paved} from './curbs.js'
 import {environment} from './paving.js'
 import {drownedHall,carved,streetscape,marquee} from './monuments.js'
 import {lightbox,lights} from './nightlife.js'
+import {prepareGlowWindow} from './glow-window.js'
 
 // Both levels converge on the same shaded silhouette. Distant buildings
 // are cheap, opaque and present before a detailed street tile is submitted.
@@ -638,7 +639,7 @@ export function* makeBlocks(scene,u,brush,mat,inner,gl){
     list.push(item)
     yield
   }
-  const glow=light.finish()
+  const glow=light.finish(),trimGlow=prepareGlowWindow(glow.geometry)
   const nearby=nearbyCells(block),visible=[]
   let margin=0
   for(let i=0;i<list.length;i++){
@@ -689,6 +690,7 @@ export function* makeBlocks(scene,u,brush,mat,inner,gl){
     frame++
     horizon(eye,frustum)
     glow.visible=!eco
+    if(glow.visible)trimGlow(eye,u.reach.value)
     for(const mesh of visible)mesh.visible=false
     visible.length=0
     const now=performance.now(),speed=Math.hypot(p.mx,p.mz)

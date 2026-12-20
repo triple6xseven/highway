@@ -34,6 +34,8 @@ import { installCityMap } from './city/map.js'
 import './city/city.css'
 import { loadDriveProfile,selectHandling,handlingFor } from './drive-profile.js'
 import { chooseDrive, recordStore } from './physics/session.js'
+import {soloNitroBoost} from './physics/nitro.js'
+import {isSoloNitroPractice} from './nitro-practice.js'
 import { TickClock,stepSeconds,presetName,rulesetFor } from './physics/version.js'
 import { driftFeedback } from './physics/drift-score.js'
 import { installRideLog } from './ride-log.js'
@@ -41,7 +43,7 @@ import { telemetry } from './physics/telemetry.js'
 import { installLayout } from './touch-layout.js'
 import {hudLayoutLayer} from './hud-layout-registry.js'
 import {installHudLayoutMenu} from './hud-layout-menu.js'
-import { installAnalog } from './analog.js'
+import {firstRunTouchOptions,installAnalog,resetThumbGesturesOnce} from './analog.js'
 import {detectDevice,displayProfile,installGraphics,normalizeGraphics,Pacer,renderPlan} from './graphics.js'
 import {fpsMeter,savedMeterMode} from './fps-meter.js'
 import {FrameStats} from './frame-stats.js'
@@ -95,9 +97,20 @@ const coarse=matchMedia('(pointer:coarse)').matches
 const runKey=prefKey+'.checkpoint'
 const saved={best:0,driftBest:0,arcadeBest:0,track:'classic',dashboard:'classic',controlSize:120,cityCameraShake:true,passCamera:false,backgroundMusic:false,quality:'auto',view:'chase',smooth:matchMedia('(prefers-reduced-motion: reduce)').matches,
   variant:0,abyss:false,control:'touch',meter:false,music:true,effects:true,sensitivity:100}
-// Partial profiles (including saves written before the first ride) use the
-// same arrows as a clean install, regardless of the initial pointer type.
-try{Object.assign(saved,JSON.parse(localStorage.getItem(prefKey)||'{}'))}catch{}
+// A fresh touch-only setup opens with Thumb. Reset the three Thumb
+// options once for older saves, without changing their selected input.
+try{
+  const preferences=localStorage.getItem(prefKey)
+  const parsed=preferences===null?null:JSON.parse(preferences)
+  const existing=parsed&&typeof parsed==='object'&&!Array.isArray(parsed)?parsed:null
+  const touchOnly=coarse&&!matchMedia('(any-pointer:fine)').matches
+  if(existing)Object.assign(saved,existing)
+  else if(preferences===null&&touchOnly)Object.assign(saved,firstRunTouchOptions(null,localStorage.getItem(runKey),touchOnly))
+  const migration=resetThumbGesturesOnce(existing)
+  Object.assign(saved,migration)
+  if(existing&&migration.thumbDefaultsRevision!==undefined)
+    localStorage.setItem(prefKey,JSON.stringify({...existing,...migration}))
+}catch{}
 if(!['classic','afterglow'].includes(saved.track))saved.track='classic'
 loadDriveProfile(saved)
 const device=detectDevice(navigator),pacer=new Pacer(),stats=new FrameStats()
@@ -611,11 +624,11 @@ function sizeControl(){
 }
 function activeRules(){return race.openLAN?.rules??race.match?.rules}
 function canAdjustAssists(){
-  return !race.match&&!race.openLAN&&(!race.course||race.pass?.event==='practice')
+  return !isSoloNitroPractice(race)&&!race.match&&!race.openLAN&&(!race.course||race.pass?.event==='practice')
 }
 function selectablePhysics(){
   if(phase!=='pause')return driveOptions(-1)
-  if(race.lesson||race.trial||race.match?.mountain||race.pass&&race.pass.event!=='practice')return []
+  if(isSoloNitroPractice(race)||race.lesson||race.trial||race.match?.mountain||race.pass&&race.pass.event!=='practice')return []
   const rules=activeRules()
   if(rules){
     if(!freeHandling(rules.length)&&!race.openLAN)return []
@@ -812,7 +825,10 @@ function sync(){
     text(el('home'),match||race.openLAN?'Lobby':'Menu')
     text(el('restart'),race.player.ridge?'Restart pass':'Retry spot')
     el('restart').hidden=!!match
-    text(el('objective'),'Tap the district name for the map, local scores and your Challenges switch. Go now returns you to a starting point. Brake at rest to reverse.')
+    if(isSoloNitroPractice(race)){
+      text(el('home'),'End test drive')
+      text(el('objective'),'Nitro test drive · Solo City, Sport handling. Records and saved parking stay unchanged.')
+    }else text(el('objective'),'Tap the district name for the map, local scores and your Challenges switch. Go now returns you to a starting point. Brake at rest to reverse.')
     text(el('thumbGuide').firstElementChild,'↑ Gas')
   }
   const test=race.city&&race.player.prototype
@@ -1007,7 +1023,7 @@ function turnPass(){
 }
 function rememberCity(){
   const p=race.player
-  if(!race.city||race.arena?.active||p.prototype||p.airborne||race.daily||!Number.isFinite(p.x+p.z+p.altitude+p.azimuth))return
+  if(!race.city||isSoloNitroPractice(race)||race.arena?.active||p.prototype||p.airborne||race.daily||!Number.isFinite(p.x+p.z+p.altitude+p.azimuth))return
   saved.cityPark={x:p.x,z:p.z,altitude:p.altitude,azimuth:p.azimuth,spot:race.lastStop,ridge:p.ridge,climb:p.climb}
   save()
 }
@@ -1124,23 +1140,26 @@ function wireCity(match){
     notify('Regrouped · '+(ridgeOf(race.player)?.name??zones[race.district].name),1600)
   }
 }
-function beginCity(match=null,open=null,start=null){
+function beginCity(match=null,open=null,start=null,nitroRule){
   if(match)wireCity(match)
   if(!world||lost)return
   restoreMotion()
   radio.unlock()
   const policy=(open??match)?.rules.physics
-  const preset=!policy||policy==='personal'?handlingFor(saved,-5):policy
-  race=new City(open?.id??match?.id??crypto.getRandomValues(new Uint32Array(1))[0],saved.variant,preset,saved.tuning?.[saved.variant],saved.analog,match,open)
+  const practice=!match&&!open&&nitroRule===soloNitroBoost
+  const preset=practice?'sport':!policy||policy==='personal'?handlingFor(saved,-5):policy
+  race=new City(open?.id??match?.id??crypto.getRandomValues(new Uint32Array(1))[0],saved.variant,preset,
+    practice?null:saved.tuning?.[saved.variant],saved.analog,match,open,nitroRule)
   setWeather(race,open||match?(open??match).rules.weather:saved.weather)
   cityMap.attach(race)
   combo=flow=splashUntil=0
   countdown=0
-  const linked=(!open&&!match||open?.host&&open.instant)?linkedSpot():null
-  const park=saved.cityPark
+  const linked=!practice&&(!open&&!match||open?.host&&open.instant)?linkedSpot():null
+  const park=practice?null:saved.cityPark
   if(!linked&&!match&&park&&Object.hasOwn(eventById,park.spot)&&[park.x,park.z,park.altitude,park.azimuth].every(Number.isFinite)&&Math.max(Math.abs(park.x),Math.abs(park.z))<=1080)goSpot(park.spot,park)
   else goSpot(linked||'glass')
   if(start)match.pair(race,start)
+  if(practice)notify('Nitro test drive · Solo City · No records',2500)
   race.arena.onStart=()=>{
     parkCity()
     lastLanding=race.player.landings
@@ -1165,6 +1184,19 @@ function quickDrive(mode){
   else begin({wide:true})
   if(lan&&navigator.onLine)notify('Network unavailable · Driving solo')
 }
+click('startNitroPractice',()=>{
+  if(phase!=='settings'||!world||lost)return
+  radio.unlock()
+  const b=el('startNitroPractice')
+  b.disabled=true
+  function ready(){
+    const valid=phase==='settings'&&!lost&&!document.hidden
+    if(valid&&!world.warmCity(8)){requestAnimationFrame(ready);return}
+    b.disabled=false
+    if(valid)beginCity(null,null,null,soloNitroBoost)
+  }
+  ready()
+})
 click('city',()=>{
   if(!world||lost||phase!=='menu')return
   radio.unlock()
@@ -1733,6 +1765,7 @@ function run(dt){
   if(race.pass&&!activatePass(race,state))return
   const score=race.score
   const contactTime=match?.contact?performance.now():0
+  const practice=isSoloNitroPractice(race)
   for(let tick=0;tick<ticks&&p.alive;tick++){
     const command=race.pass?passCommand(race,state):state
     if(match?.mountain)match.advance(race,state)
@@ -1740,7 +1773,7 @@ function run(dt){
     if(pair?.active)pair.step()
     if(race.city&&!race.arena?.active||race.course)standings.tick(race)
     rewind.record(race)
-    replay.tape.tick(race,command,flow,underwater(),visibleView())
+    if(!practice)replay.tape.tick(race,command,flow,underwater(),visibleView())
     if(race.pass){
       stepPass(race)
       if(race.pass.finished){
@@ -1770,7 +1803,7 @@ function run(dt){
   }
   if(race.city){
     if(race.hunt?.dirty){
-      race.hunt.save()
+      if(!practice)race.hunt.save()
       radio.chord([69,76,81,88],.075,.18)
       celebrate(race.hunt.left?'ReflexCore  ·  '+race.hunt.left+' left':'ReflexCore  ·  Collection complete')
     }
@@ -1967,7 +2000,7 @@ function hud(){
     cityMap.update(race)
     const ride=p.prototype
     const test=ride===bike?'Volt · Bike':ride?rideNames[ride]+' · '+Math.round(p.airY)+' m'+(ride===plane&&p.stunts?' · ↻ '+p.stunts:''):''
-    text(el('relicCount'),ride?test:p.ridge?(drivingUp(p)?Math.min(100,Math.floor(p.climb*100/crest))+'% up':Math.round(p.climb)+' m to city'):'R · '+(race.hunt?.left??0)+' left')
+    text(el('relicCount'),isSoloNitroPractice(race)?'TEST · No records':ride?test:p.ridge?(drivingUp(p)?Math.min(100,Math.floor(p.climb*100/crest))+'% up':Math.round(p.climb)+' m to city'):'R · '+(race.hunt?.left??0)+' left')
     text(el('cityStop').firstElementChild,ride?'Hangar':roadLabel(p)||districtName(p.x,p.z))
     if(match)text(el('rival').querySelector('b'),Number.isFinite(match.gap)?distance(match.gap):'…')
     setHudHidden(hint,true)
@@ -2243,7 +2276,7 @@ async function start(){
     tank:race.player.tank,control:control(),variant:saved.variant,tune:driverFinish(saved),wet:race.course?0:depthAt(race.player.s,underwater()),world:race.course?'Midnight Touge':worldName(worldAt(race.player.s,underwater())),
     meet:!!meet.studio,drafting:!!race.match?.draft&&race.match.linkTime>=.55,convoyAt:Number.isFinite(race.match?.convoy?.roll)?race.match.convoy.roll:null,openLAN:!!race.openLAN,trial:!!race.trial,ghost:!!race.ghost,drivers:race.localRiders?1+race.localRiders.length:race.match?2+(race.match.extras?.length??0):1,
     descent:standings.run?{direction:standings.run.direction,folded:standings.folded,index:standings.run.index,points:standings.run.score,elapsed:standings.run.elapsed,valid:standings.run.valid,result:standings.run.result}:null,
-    city:race.city?{x:race.player.x,z:race.player.z,spot:race.lastStop,pass:ridgeOf(race.player)?.name,climb:race.player.climb,y:race.player.altitude,region:race.district,jumps:race.player.landings,reverse:race.player.reverse,
+    city:race.city?{nitroPractice:isSoloNitroPractice(race),x:race.player.x,z:race.player.z,spot:race.lastStop,pass:ridgeOf(race.player)?.name,climb:race.player.climb,y:race.player.altitude,region:race.district,jumps:race.player.landings,reverse:race.player.reverse,
       light:race.arena?.phase||null,lightPlace:race.arena?.result?.place||null,daily:race.daily?{title:race.daily.route.title,stage:race.daily.next,status:race.daily.status}:null,trafficDestroyed:race.trafficFlow.destroyed,trafficCombo:race.trafficFlow.combo,closePasses:race.player.closePasses,breaks:race.streets.total,damaged:race.streets.active.size,map:cityMap.visible,enabled:race.events?.enabled,target:race.events?.goal,slalom:race.events?.slalom,
       drift:race.events?.score,line:Math.round(race.line.points),links:race.line.links,exit:race.line.ready,afterglow:race.player.afterglow,discovered:[...cityMap.book.found],flight:cityMap.book.flight,result:race.events?.result}:null,
     arcade:arcade(),assisted,track:saved.track,dashboard:saved.dashboard,lookBack:!!race.lookBack,lookYaw:input.look.yaw,lookPitch:input.look.pitch,lookLimit:input.look.limit,warps:race.warps??0,skipped:race.skipped??0,controlSize:saved.controlSize,arcadeBest:recordStore(saved,race).arcadeBest,prisms:race.prisms,triples:race.triples,

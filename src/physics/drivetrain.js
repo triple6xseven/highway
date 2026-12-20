@@ -11,7 +11,7 @@ export function torqueFraction(curve,rpm) {
 
 // Automatic transmission with a slipping launch clutch. Shift decisions
 // use road speed, so a spinning tyre alone cannot walk through six gears.
-export function drivetrain(p,d,setup,road,dt) {
+export function drivetrain(p,d,setup,road,dt,extra=0) {
   const {gears,finalDrive,radius,redline,idle,driveFront} = setup
   const hot=road.preset==='adrenaline'&&!road.reverse
   const scale = 30/Math.PI*finalDrive/radius*(hot?.84:1)
@@ -41,10 +41,11 @@ export function drivetrain(p,d,setup,road,dt) {
   // A pass setup can drive freely in the city without the city torque map.
   const street=road.free&&road.preset!=='downhill'
   const sprint=road.citySport?1.72+.21*clamp((Math.abs(d.longitudinal)-18)/27,0,1):street?1.15+.14*clamp((Math.abs(d.longitudinal)-18)/26,0,1):1
-  d.torque = throttle*limiter*traction*(p.shift?.09:1)*sprint*(1+(street?.93:.52)*p.nitro)
+  const added=extra>0?(hot?.15:.40+.14*clamp((24-d.longitudinal)/24,0,1)):0
+  d.torque = throttle*limiter*traction*(p.shift?.09:1)*sprint*(1+(street?.93:.52)*p.nitro+added*extra)
   if(road.overdrive)d.torque*=1+road.overdrive
   d.axleTorque = d.torque*ratio*finalDrive*setup.efficiency
-  if(hot&&!p.airborne)launchTorque(p,d,setup,ratio*.84)
+  if(hot&&!p.airborne)launchTorque(p,d,setup,ratio*.84,extra)
   if(road.reverse){
     const backing=Math.max(0,-d.longitudinal)
     d.torque=-.47*throttle*clamp((10-backing)*.6,0,1)

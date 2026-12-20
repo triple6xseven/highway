@@ -12,6 +12,7 @@ import {WheelContact} from './curbs.js'
 import {StreetState} from './street.js'
 import {stepWeather} from '../conditions.js'
 import {chooseDrive} from '../physics/session.js'
+import {soloNitroBoost} from '../physics/nitro.js'
 import {stepVehicle} from '../physics/vehicle.js'
 import {gravity,touchdown,liftOff,airborneRotation} from '../physics/suspension.js'
 import {block,district,hairpin,clamp,wrap,angle,elevation,ramps,rampGrade,rampLevel,mapDistrict,street,eventById} from './atlas.js'
@@ -119,6 +120,11 @@ function motion(game,dt,command,ground){
   const stunt=z<240&&z>-272&&(Math.abs(wrap(x-480))<13||Math.abs(wrap(x-600))<13)
   r.practice=game.handling==='downhill'
   r.citySport=game.handling==='sport'&&!stunt&&!p.ridge
+  if(game.nitroRule===soloNitroBoost){
+    const local=!game.match&&!game.openLAN&&!game.localRiders
+    r.nitroRule=local&&!p.ridge&&!p.prototype&&!game.arena.active&&!game.arena.offered&&
+      !stunt&&!ground.ramp&&!ground.structure?soloNitroBoost:null
+  }
   r.streetClutch=r.citySport&&!ground.ramp&&!ground.structure&&
     !(eventById[game.lastStop]?.climb&&Math.abs(z-eventById[game.lastStop].z)<39&&Math.abs(x-eventById[game.lastStop].x)<20)
   groundLoad(p,r,ground)
@@ -248,10 +254,14 @@ export class City {
   hunt=new RelicHunt()
   trafficFlow=new TrafficPasses()
   trafficOffset=0
-  constructor(seed,variant=0,preset='sport',tuning=null,analog={},match=null,open=null){
+  constructor(seed,variant=0,preset='sport',tuning=null,analog={},match=null,open=null,nitroRule=null){
     this.seed=seed
     this.match=match
     this.openLAN=open
+    // No mid-run rule switches or network replay flag; only the caller's
+    // explicit local lane can select the non-scoring tune.
+    if(!match&&!open&&nitroRule===soloNitroBoost)
+      Object.defineProperty(this,'nitroRule',{value:nitroRule})
     this.player={variant,alive:true,name:'You'}
     chooseDrive(this,['pro','adrenaline','downhill'].includes(preset)?preset:'sport',tuning,analog)
     this.surface.free=true
@@ -484,7 +494,7 @@ export class City {
     this.streets.tick(this,dt)
     if(this.arena.active||p.prototype)return
     this.greenStart.tryAt(this)
-    this.hunt.tick(p)
+    if(this.nitroRule!==soloNitroBoost)this.hunt.tick(p)
     this.recorder?.tick(this)
     this.events?.tick(this,x,z,dt)
     this.daily?.tick(this,x,z,dt)

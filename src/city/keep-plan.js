@@ -4,7 +4,9 @@ export const bells=[648,606,554,480,391,329,264]
 export const keep=[]
 export const statues=[]
 for(const side of [-1,1]){
-  for(const z of [667,623,541,409,243]){
+  // The outer pair frames the last Seven Bells gate without taking up the
+  // Glassline boundary cross street or either of its shoulders.
+  for(const z of [667,623,541,409,255]){
     statues.push({x:480+side*(z===541?20:17),z,side})
   }
 }
@@ -36,7 +38,9 @@ for(const s of side){
   pair('nave',69,346,2.49,.94,1.2)
   pair('tower',20,264,1.57)
   pair('nave',43,269,1.82,.8,.55)
-  pair('tower',54,226,2.62,1,.14)
+  // Opposite the guardians, recess the entire tower footprint past the
+  // outside lane (both the visible stone and the shared collision solid).
+  pair('tower',54,219,2.62,1,.14)
   pair('tower',143,319,2.38,1)
   for(const z of [288,320,352])pair('tower',29,z,1.3+.38*Math.cos(z),.34)
   for(let n=0;n<6;n++)pair('spire',149+15*Math.sin(n*33),n===4?581:268+80*n,1.6+.7*Math.sin(n*3.4),1,.23*n)

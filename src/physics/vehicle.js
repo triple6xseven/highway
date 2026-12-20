@@ -2,6 +2,7 @@ import { clamp, controls } from './assists.js'
 import { drivetrain } from './drivetrain.js'
 import { tire } from './tires.js'
 import { loadAxles, suspend } from './suspension.js'
+import { activeSoloNitro, soloDriveShare } from './nitro.js'
 
 const empty = Object.freeze({})
 const wrap = a => a>Math.PI ? a-2*Math.PI : a< -Math.PI ? a+2*Math.PI : a
@@ -65,15 +66,17 @@ export function stepVehicle(p,dt,command=empty,setup,road=empty) {
   d.longitudinal=u
   d.lateral=w
   controls(p,d,command,setup,road,dt)
-  drivetrain(p,d,setup,road,dt)
+  const extra=activeSoloNitro(road,p)
+  drivetrain(p,d,setup,road,dt,extra)
   loadAxles(p,d,setup,road,dt)
+  const boostFront=extra>0&&road.preset!=='adrenaline'?soloDriveShare(p,d,setup,extra):undefined
   const b=setup.wheelbase*setup.frontWeight
   const a=setup.wheelbase-b
   const steer=d.wheelAngle
   const c=Math.cos(steer), s=Math.sin(steer)
   const side=w+a*d.yawRate
-  tire(d,p,setup,road,true,u*c+side*s,side*c-u*s,dt)
-  tire(d,p,setup,road,false,u,w-b*d.yawRate,dt)
+  tire(d,p,setup,road,true,u*c+side*s,side*c-u*s,dt,boostFront)
+  tire(d,p,setup,road,false,u,w-b*d.yawRate,dt,boostFront)
 
   const frontY=d.frontFy*c+d.frontFx*s
   d.ax=(d.frontFx*c-d.frontFy*s+d.rearFx)/setup.mass
