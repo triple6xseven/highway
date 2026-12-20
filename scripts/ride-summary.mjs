@@ -1,6 +1,7 @@
 // Offline triage of v8 extended ride logs. Emit only allowlisted fields.
 import {open} from 'node:fs/promises'
 import {pathToFileURL} from 'node:url'
+import {compareVioletPair} from './violet-ride-compare.mjs'
 import {areas,columns,devices,limit,links,maxSpikes,maxWindows,modes,phases,profiles,spikeColumns,summaryColumns,version,views} from '../diagnostics/format.js'
 
 const keys=columns=>Object.fromEntries(columns.map((name,i)=>[name,i]))
@@ -183,20 +184,23 @@ function triage({build,summary,windows,spikes},fixedOutside,freshPeerBuilds,top)
   }
 }
 
-export function summarizeRides(text,{fixedOutside=new Set(),freshPeerBuilds=new Set(),top=8}={}){
+function readChecked(text){
   let reads
   try{
     reads=readRides(text)
     if(!reads.length||reads.length>5)bad()
     reads=reads.map(checked)
   }catch{bad()}
-  return reads.map(ride=>triage(ride,fixedOutside,freshPeerBuilds,top))
+  return reads
+}
+export function summarizeRides(text,{fixedOutside=new Set(),freshPeerBuilds=new Set(),top=8}={}){
+  return readChecked(text).map(ride=>triage(ride,fixedOutside,freshPeerBuilds,top))
 }
 
-const help='Usage: node scripts/ride-summary.mjs [--outside-fixed-build BUILD] [--fresh-peer-build BUILD] [--top 0..256] INPUT...'
+const help='Usage: node scripts/ride-summary.mjs [--outside-fixed-build BUILD] [--fresh-peer-build BUILD] [--top 0..256] [--compare-violet] INPUT...'
 async function main(args){
   const paths=[],fixedOutside=new Set(),freshPeerBuilds=new Set()
-  let top=8
+  let top=8,compareViolet=false
   for(let i=0;i<args.length;i++){
     const arg=args[i]
     if(arg==='--help'){console.log(help);return}
@@ -209,7 +213,8 @@ async function main(args){
       const n=args[++i]
       if(!/^[0-9]{1,3}$/.test(n)||Number(n)>maxSpikes)throw new Error('Expected --top from 0 to 256')
       top=Number(n)
-    }else if(arg.startsWith('--'))throw new Error(help)
+    }else if(arg==='--compare-violet')compareViolet=true
+    else if(arg.startsWith('--'))throw new Error(help)
     else paths.push(arg)
   }
   if(!paths.length)throw new Error(help)
@@ -220,11 +225,12 @@ async function main(args){
       try{
         const info=await f.stat()
         if(!info.isFile()||info.size>maxBytes)bad()
-        result.push(...summarizeRides(await f.readFile('utf8'),{fixedOutside,freshPeerBuilds,top}))
+        const input=await f.readFile('utf8')
+        result.push(...(compareViolet?readChecked(input):summarizeRides(input,{fixedOutside,freshPeerBuilds,top})))
       }finally{await f.close()}
     }catch{throw new Error('Input '+(i+1)+' could not be read as a bounded v8 ride export')}
   }
-  console.log(JSON.stringify(result,null,2))
+  console.log(JSON.stringify(compareViolet?compareVioletPair(result,fixedOutside):result,null,2))
 }
 
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){

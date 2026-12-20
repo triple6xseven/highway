@@ -1,0 +1,71 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {execFileSync} from 'node:child_process'
+import {mkdtempSync,rmSync,writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {areas,columns,summaryColumns,version} from '../diagnostics/format.js'
+
+const pack=(keys,values)=>keys.map(k=>values[k]??null)
+const buildA='bad1234567',buildB='cad1234567',route=areas.indexOf('Violet Fang')
+const fixture=(build,overrides={},extras=[],meta={})=>{
+  const rows=[0,1,2].flatMap(bin=>Array.from({length:4},()=>({climb:10789+bin*150}))).concat(extras)
+  const summary=pack(summaryColumns,{platform:1,installed:1,dpr100:300,...meta})
+  const windows=rows.map(values=>pack(columns,{
+    phase:0,mode:2,area:route,direction:1,peers:0,view:0,handling:1,car:16,network:2,profile:3,
+    level:4,reserve:2,target:30,ceiling:0,width:960,height:444,aaSamples:0,shake:1,passLens:0,weatherFx:1,
+    screenW:1195,screenH:552,lightFx:1,reflections:0,shadowM:38,scale:100,autoTarget:1,postFxAA:1,
+    ghostCars:0,ghostMask:0,rain:0,fog:0,snow:0,storm:0,kmh:112,adaptSeq:9,modeTransitions:0,hiddenMs:0,
+    driveMs:1000,windowMs:1000,callbacks:23,drawIntervals:23,p95:49,capSkips:0,long50:5,
+    frameWorkMax10:20,submitMax10:20,outsideFrameMax10:490,queueChecks:4,queueBusy:0,
+    x:9292929292,z:-8181818181,...overrides,...values
+  }))
+  return [JSON.stringify([version,'private-identifier',build,summary]),JSON.stringify(windows),'[]'].join('\n')
+}
+const run=(t,before,after,flags=[])=>{
+  const dir=mkdtempSync(join(tmpdir(),'highway-violet-local-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  const localA=join(dir,'before.ndjson'),localB=join(dir,'after.ndjson')
+  writeFileSync(localA,before);writeFileSync(localB,after)
+  return execFileSync(process.execPath,[fileURLToPath(new URL('../scripts/ride-summary.mjs',import.meta.url)),
+    '--compare-violet',...flags,localA,localB],{encoding:'utf8'})
+}
+test('fixed Violet pair separates callback scarcity from deliberate pacing and unsupported GPU',t=>{
+  const excluded=[
+    {climb:10950,hiddenMs:1},{climb:11100,peers:1},{climb:11100,width:805},
+    {climb:11100,rain:35},{climb:11100,direction:-1},{climb:11100,modeTransitions:1},
+    {climb:11100,kmh:15},{climb:11100,camera:1,view:1},{climb:11100,gpu10:999,phase:1}
+  ]
+  const output=run(t,fixture(buildA),fixture(buildB,{callbacks:31,drawIntervals:30,p95:38,capSkips:1,long50:1,gpu10:95,
+    frameWorkMax10:30,submitMax10:10,outsideFrameMax10:410},excluded),['--outside-fixed-build',buildA])
+  assert.doesNotMatch(output,/9292929292|8181818181|10789|private-identifier|before\.ndjson/)
+  const {status,matches}=JSON.parse(output),[pair]=matches
+  assert.equal(status,'descriptive-match')
+  assert.equal(matches.length,1)
+  assert.equal(pair.stationSpeedBins,3)
+  assert.deepEqual(pair.medianPairedBinDelta,{drawFps:7,callbackHz:8})
+  assert.deepEqual([pair.before.windows,pair.after.windows],[11,11])
+  assert.deepEqual([pair.before.drawFps,pair.before.callbackHz,pair.before.intentionalSkips],[23,23,0])
+  assert.deepEqual([pair.after.drawFps,pair.after.callbackHz,pair.after.intentionalSkips],[30,31,11])
+  assert.deepEqual([pair.before.medianWindowPeakCallbackWorkMs,pair.before.medianWindowPeakOutsideMs,pair.after.medianWindowPeakOutsideMs],[2,49,null])
+  assert.deepEqual([pair.before.latestGpuTimerWindows,pair.before.medianLatestGpuTimerMs,pair.after.latestGpuTimerWindows,pair.after.medianLatestGpuTimerMs],[0,null,11,9.5])
+})
+test('unmatched speed/settings and a different installed stage do not yield a speedup',t=>{
+  const before=fixture(buildA)
+  for(const changed of [{kmh:200},{width:805},{target:0},{rain:100},{peers:1}]){
+    const r=JSON.parse(run(t,before,fixture(buildB,changed)))
+    assert.equal(r.status,'insufficient-overlap')
+    assert.deepEqual(r.matches,[])
+  }
+  const changed=JSON.parse(run(t,before,fixture(buildB,{},[],{dpr100:100})))
+  assert.equal(changed.status,'different-or-unverified-iOS-stage')
+})
+test('a short matched cohort remains descriptive but withholds a paired delta',t=>{
+  const text=fixture(buildB)
+  const [header,data,spikes]=text.split('\n'),trim=[header,JSON.stringify(JSON.parse(data).slice(0,5)),spikes].join('\n')
+  const r=JSON.parse(run(t,fixture(buildA),trim))
+  assert.equal(r.status,'insufficient-overlap')
+  assert.equal(r.matches.length,1)
+  assert.equal(r.matches[0].medianPairedBinDelta,null)
+})

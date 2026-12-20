@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {climbs,crest} from '../src/city/climbs.js'
+import {tougeCourse} from '../src/touge-track.js'
 import {authoredStart,sectorTargets} from './landscape-sector-fixtures.js'
 
 // localhost only; a test-only bundle seeds an authored stationary pose.
@@ -21,7 +22,22 @@ assert(new Set(modes).size===modes.length&&modes.every(mode=>mode==='city'||mode
 const sectors=(flag('sectors')??'early,middle,late').split(',')
 assert(new Set(sectors).size===sectors.length&&sectors.every(s=>Object.hasOwn(sectorTargets,s)),'unknown/duplicate sector')
 const {defaultBrowserType,screen,...phone}=devices['iPhone 11 Pro Max landscape']
-const width=544,height=252,dpr=1,quality='eco',target='60',minDistance=12
+const width=Number(flag('width')??544),height=Number(flag('height')??252),dpr=Number(flag('dpr')??1)
+const quality=flag('quality')??'eco',target=flag('fps')??'60',minDistance=Number(flag('metres')??12)
+const resolution=Number(flag('resolution')??100),effects=flag('effects')??'auto',aa=flag('aa')??'auto'
+const forecasts=(flag('weather')??'clear').split(','),pulls=Number(flag('pulls')??1)
+const fixed=flag('station')===undefined?null:Number(flag('station'))
+const expectedBuffer=flag('buffer')?.split('x').map(Number)
+assert(Number.isInteger(width)&&Number.isInteger(height)&&width>height&&height>=240&&width<=1920)
+assert(Number.isFinite(dpr)&&dpr>=1&&dpr<=3&&Number.isFinite(minDistance)&&minDistance>=12&&minDistance<=120)
+assert(['eco','high','ultra'].includes(quality)&&['30','60','120'].includes(target))
+assert(Number.isInteger(resolution)&&resolution>=60&&resolution<=110&&resolution%5===0)
+assert(['auto','low','full'].includes(effects)&&['auto','none','fxaa','msaa'].includes(aa))
+assert(forecasts.every(x=>['clear','rain'].includes(x))&&new Set(forecasts).size===forecasts.length)
+assert(Number.isSafeInteger(pulls)&&pulls>=1&&pulls<=3)
+assert(fixed===null||(Number.isSafeInteger(fixed)&&fixed>200&&fixed+minDistance<2300&&
+  modes.length===1&&indices.length===1&&sectors.length===1),'A fixed station needs one route, mode and sector')
+assert(!expectedBuffer||expectedBuffer.length===2&&expectedBuffer.every(n=>Number.isSafeInteger(n)&&n>0))
 const dist=await mkdtemp(join(tmpdir(),'highway-landscape-sectors-'))
 let server
 try{
@@ -32,12 +48,13 @@ try{
 }catch(error){await rm(dist,{recursive:true,force:true});throw error}
 const [url]=server.resolvedUrls.local,origin=new URL(url).origin
 const errors=[],writes=[],sockets=[],faults=[],rows=[],assetFailures=[]
-let browser,ctx,p,touch,stage='load'
+let browser,ctx,p,touch,weather,stage='load'
 const summary=r=>r?{phase:r.phase,resolution:r.resolution,quality:r.quality,target:r.targetFps,load:r.loadLevel,
   view:r.view,city:r.city?.pass,course:r.course?.name,direction:r.course?.direction??r.descent?.direction,
   climb:r.city?.climb,metres:r.metres,speed:r.speed,ticks:r.ticks,hits:r.hits,warps:r.warps,lost:r.lost,
   draws:r.draws,triangles:r.triangles,geometries:r.geometries,shaders:r.shaders,throttle:r.physics?.throttle,
-  sections:r.passStream?.resident,built:r.passStream?.built,cityTiles:r.cityResident,frameSamples:r.timingSamples}:null
+  sections:r.passStream?.resident,built:r.passStream?.built,cityTiles:r.cityResident,frameSamples:r.timingSamples,
+  forecast:r.weather?.mode,rain:r.weather?.rain??0,dusk:r.weather?.dusk??0}:null
 const logstage=s=>{stage=s;console.error(s)}
 const load=async()=>{await p.goto(url,{waitUntil:'domcontentloaded'});await wait(()=>window.highwayReport?.().draws>0)}
 const el=id=>p.locator('#'+id)
@@ -82,18 +99,20 @@ async function route(mode,index){
   return r.phase==='drive'&&r.draws>0&&(mode==='city'?r.city?.pass===name&&!r.city.map:r.course?.name===name&&r.course.direction===1)
  },{mode,name})
  for(const sector of sectors){
-  const sample=authoredStart(index,sector)
-  const frame=await p.evaluate(station=>window.__landscapeFixture.place(station),sample.station)
-  await wait(old=>window.__landscapeFixture.frame()>old,frame)
-  await motion(mode,index,name,{...sample,sector,frame})
+  const sample=fixed===null?authoredStart(index,sector):{station:fixed,section:tougeCourse(1,index).section(fixed).name}
+  for(let pull=0;pull<pulls;pull++){
+   const frame=await p.evaluate(station=>window.__landscapeFixture.place(station),sample.station)
+   await wait(old=>window.__landscapeFixture.frame()>old,frame)
+   await motion(mode,index,name,{...sample,sector,frame},pull===0?'first-sector-visit':'same-tab-repeat',pull+1)
+  }
  }
 }
-async function motion(mode,index,name,fixture){
+async function motion(mode,index,name,fixture,residency,pull){
  const before=await capture()
  const beforeTouch=await p.evaluate(()=>window.__landscapeGasPresses)
  const start=mode==='city'?crest-before.city.climb:before.metres
  let prev,held
- logstage(mode+' #'+(index+1)+' '+name+' '+fixture.sector+' motion')
+ logstage([weather,mode,'#'+(index+1),name,fixture.sector,residency,pull,'motion'].join(' '))
  const gas=await el('gas').boundingBox()
  assert(gas,'Gas must be visible in the landscape ride')
  const x=gas.x+gas.width/2,y=gas.y+gas.height/2
@@ -131,6 +150,8 @@ async function motion(mode,index,name,fixture){
   assert.equal(mode==='city'?sample.city?.pass:sample.course?.name,name)
   assert.equal((mode==='city'?sample.descent:sample.course)?.direction,1)
   assert.equal(sample.warps,before.warps)
+  assert.equal(sample.weather?.mode,weather)
+  assert.equal(sample.weather?.rain??0,weather==='rain'?1:0)
  }
  for(const sample of [prev,held])assert(sample.physics?.throttle>.05,'Gas not held in the measured window')
  assert(await p.evaluate(f=>window.__landscapeFixture.frame()>f,fixture.frame),'No browser render after seed')
@@ -141,10 +162,11 @@ async function motion(mode,index,name,fixture){
     landscape:matchMedia('(orientation: landscape)').matches}
  })
  assert.deepEqual(buffer.physical,after.resolution)
+ if(expectedBuffer)assert.deepEqual(buffer.physical,expectedBuffer)
  assert.deepEqual(buffer.css,[width,height])
  assert.equal(buffer.dpr,dpr)
  assert(buffer.landscape)
- const row={build:after.build,index,name,mode,start,advance,buffer,trustedGas:true,
+ const row={build:after.build,index,name,mode,start,advance,buffer,weather,residency,pull,trustedGas:true,
   fixture:{kind:'seeded-sector',sector:fixture.sector,station:fixture.station,section:fixture.section},
   before:summary(before),motion1:summary(prev),motion2:summary(held),after:summary(after)}
  rows.push(row)
@@ -155,50 +177,56 @@ try{
   ignoreDefaultArgs:process.argv.includes('--enable-platform-shm')?['--disable-dev-shm-usage']:undefined,
   args:['--enable-webgl','--enable-unsafe-swiftshader','--use-angle=swiftshader',
   '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost']})
- ctx=await browser.newContext({...phone,viewport:{width,height},deviceScaleFactor:dpr,serviceWorkers:'block'})
- await ctx.route('**/*',r=>{
-  const req=r.request(),allowed=['GET','HEAD'].includes(req.method())
-  if(!allowed)writes.push(req.method())
-  return allowed&&new URL(req.url()).origin===origin?r.continue():r.abort('blockedbyclient')
- })
- await ctx.routeWebSocket('**/*',s=>{sockets.push(s.url());s.close()})
- await ctx.addInitScript(({found,quality,target})=>{
-  Object.defineProperty(navigator,'onLine',{value:false})
-  Object.defineProperty(navigator,'getGamepads',{value:()=>[]})
-  Object.defineProperty(navigator,'standalone',{value:true})
-  window.__landscapeGasPresses=0
-  document.addEventListener('pointerdown',e=>{
-   if(e.isTrusted&&e.pointerType==='touch'&&e.target.closest?.('#gas'))window.__landscapeGasPresses++
-  },{capture:true})
-  const key='highway.afterglow.v1'
-  if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({quickMode:'solo',quality,weather:'clear',
-   muted:true,smooth:false,showLeader:false,variant:29,view:'chase',handling:'sport',control:'touch',
-   cityChallenges:false,passCamera:false,graphics:{adaptiveQuality:false,telemetry:false,target}}))
-  localStorage.setItem('highway.city.explore1',found)
- },{found:climbs.map(g=>g.id).join('|'),quality,target})
- p=await ctx.newPage()
- touch=await ctx.newCDPSession(p)
- p.setDefaultTimeout(18000)
- p.on('pageerror',e=>errors.push(e.message))
- p.on('response',r=>{if(r.status()>=400&&new URL(r.url()).origin===origin)assetFailures.push(r.url())})
- p.on('console',m=>{if(/Shader Error|INVALID_(?:OPERATION|VALUE|ENUM)|GL_OUT_OF_MEMORY|Context Lost/i.test(m.text()))errors.push(m.text())})
- await load()
- const report=await capture()
- if(expected)assert(report.build.startsWith(expected),'unexpected release revision')
- assert.equal(report.loadLevel,0)
- console.error('Loaded',report.build,report.resolution,'landscape',width,height,dpr,quality,target)
- for(const mode of modes)for(const index of indices){
-   try{await route(mode,index)}
-   catch(error){
-     const note=await el('notice').textContent().catch(()=>null)
-     const x={stage,error:error.message,report:summary(await capture().catch(()=>null)),note}
-     console.error(x);faults.push(x)
-     await home().catch(load)
-   }
+ for(const forecast of forecasts){
+  weather=forecast
+  ctx=await browser.newContext({...phone,viewport:{width,height},deviceScaleFactor:dpr,serviceWorkers:'block'})
+  await ctx.route('**/*',r=>{
+   const req=r.request(),allowed=['GET','HEAD'].includes(req.method())
+   if(!allowed)writes.push(req.method())
+   return allowed&&new URL(req.url()).origin===origin?r.continue():r.abort('blockedbyclient')
+  })
+  await ctx.routeWebSocket('**/*',s=>{sockets.push(s.url());s.close()})
+  await ctx.addInitScript(({found,quality,target,weather,resolution,effects,aa})=>{
+   Object.defineProperty(navigator,'onLine',{value:false})
+   Object.defineProperty(navigator,'getGamepads',{value:()=>[]})
+   Object.defineProperty(navigator,'standalone',{value:true})
+   window.__landscapeGasPresses=0
+   document.addEventListener('pointerdown',e=>{
+    if(e.isTrusted&&e.pointerType==='touch'&&e.target.closest?.('#gas'))window.__landscapeGasPresses++
+   },{capture:true})
+   const key='highway.afterglow.v1'
+   if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({quickMode:'solo',quality,weather,rainFX:true,
+    muted:true,smooth:false,showLeader:false,variant:29,view:'chase',handling:'sport',control:'touch',
+    cityChallenges:false,passCamera:false,graphics:{adaptiveQuality:false,telemetry:false,target,resolution,effects,aa}}))
+   localStorage.setItem('highway.city.explore1',found)
+  },{found:climbs.map(g=>g.id).join('|'),quality,target,weather,resolution,effects,aa})
+  p=await ctx.newPage()
+  touch=await ctx.newCDPSession(p)
+  p.setDefaultTimeout(60000)
+  p.on('crash',()=>errors.push('Chromium renderer crashed'))
+  p.on('pageerror',e=>errors.push(e.message))
+  p.on('response',r=>{if(r.status()>=400&&new URL(r.url()).origin===origin)assetFailures.push(r.url())})
+  p.on('console',m=>{if(/Shader Error|INVALID_(?:OPERATION|VALUE|ENUM)|GL_OUT_OF_MEMORY|Context Lost/i.test(m.text()))errors.push(m.text())})
+  await load()
+  const report=await capture()
+  if(expected)assert(report.build.startsWith(expected),'unexpected release revision')
+  assert.equal(report.loadLevel,0)
+  console.error('Loaded',report.build,report.resolution,'landscape',width,height,dpr,quality,target,weather)
+  for(const mode of modes)for(const index of indices){
+    try{await route(mode,index)}
+    catch(error){
+      const note=await el('notice').textContent().catch(()=>null)
+      const x={stage,error:error.message,report:summary(await capture().catch(()=>null)),note}
+      console.error(x);faults.push(x)
+      await home().catch(load)
+    }
+  }
+  await ctx.close()
+  ctx=null
  }
  assert.deepEqual([errors,writes,sockets,assetFailures],[[],[],[],[]])
  assert.deepEqual(faults,[])
- assert.equal(rows.length,modes.length*indices.length*sectors.length)
+ assert.equal(rows.length,modes.length*indices.length*sectors.length*forecasts.length*pulls)
  console.error('PASS',rows.length,'seeded local landscape sectors, trusted Gas, no writes/sockets/errors')
 }finally{
  await ctx?.close()
@@ -231,6 +259,7 @@ window.__landscapeFixture={
   }else throw Error('Sector fixture requires native Downhill practice')
   input.clear()
   clock.reset()
+  stats.reset()
   standings.tick(race)
   if(race.player.v!==0)throw Error('Sector fixture must be seeded at rest')
   dirtyFrame=true

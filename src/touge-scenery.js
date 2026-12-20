@@ -107,6 +107,9 @@ class PassGroup extends T.Group{
     // warm queue uses the geometry via its own preview objects, not this
     // subtree, so hidden staging does not require any world transforms.
     if(this.visible&&this.parent?.visible!==false)super.updateMatrixWorld(force)
+    // The next visible frame may keep the new parent transform unchanged.
+    // Retain its inherited invalidation without touching hidden children.
+    else if(force)this.matrixWorldNeedsUpdate=true
   }
 }
 
@@ -968,24 +971,30 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     period=lap.lengthSq()
     centres.forEach((v,i)=>sampler.point((i+.5)*span,0,v))
   }
-  function update(camera,course,s,anchor=null){
+  function update(camera,course,s,anchor=null,viewProjection=null){
     sync(course.index??passIndex)
     const station=course.station(s),theta=anchor?.turn??course.heading(s)
-    valley.rotation.y=theta
     if(anchor){
-      valley.position.copy(anchor)
+      const p=valley.position
+      if(valley.rotation.y!==theta||p.x!==anchor.x||p.y!==anchor.y||p.z!==anchor.z){
+        valley.rotation.y=theta
+        p.copy(anchor)
+        valley.updateMatrix()
+      }
       eye.copy(camera.position).sub(valley.position).applyAxisAngle(up,-theta)
       skyRoot.position.copy(camera.position)
     }else{
+      valley.rotation.y=theta
       sampler.point(station,0,p)
       valley.position.copy(p).multiplyScalar(-1).applyQuaternion(valley.quaternion)
       eye.copy(camera.position).applyAxisAngle(up,-theta).add(p)
+      valley.updateMatrix()
     }
     // Test the same section bounds on both mountain modes. Move the
     // frustum into the valley frame once, including a reversed lap.
     if(!anchor)camera.updateMatrixWorld()
-    valley.updateMatrix()
-    pv.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(valley.matrix)
+    if(anchor&&viewProjection)pv.multiplyMatrices(viewProjection,valley.matrix)
+    else pv.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(valley.matrix)
     frustum.setFromProjectionMatrix(pv)
     const range=u.valleyRange.value
     const lightRange=range*haloReach+.25

@@ -66,6 +66,8 @@ function aim(p,g){
 
 export function makeRidge(scene,u,facade,inner){
   const root=new T.Group()
+  // The City root stays at identity; a moving lens is not a moving ridge.
+  root.matrixAutoUpdate=false
   scene.add(root)
   const effect=vapour(scene,u),lens=makeReturnLens(scene)
   const anchor={},q={}
@@ -175,7 +177,7 @@ export function makeRidge(scene,u,facade,inner){
       break
     }
   }
-  function render(game,camera,visibility,reduced,summit){
+  function render(game,camera,visibility,reduced,summit,viewProjection){
     finish()
     staged.length=0
     const p=game.player
@@ -239,7 +241,7 @@ export function makeRidge(scene,u,facade,inner){
     anchor.y=path.Y
     anchor.z=path.Z+size*Math.round((p.z-q.z)/size)
     residentGate=gate
-    draw(camera,tougeCourse(1,gate.index),crest-p.climb,anchor)
+    draw(camera,tougeCourse(1,gate.index),crest-p.climb,anchor,viewProjection)
     return true
   }
   render.finish=finish

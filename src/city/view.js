@@ -370,12 +370,15 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     if(g.cinematic)positionShot(camera,g)
     commitCityProjection(camera,w,h,offset)
     camera.updateMatrixWorld()
-    frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    const viewProjection=matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
     rain.apply(scene,g,eco,reduced)
     u.tideTime.value=g.time*(reduced ? .31 : 1)
     try{
-      town.visible=!ridge(g,camera,visibility,reduced,summit)
+      town.visible=!ridge(g,camera,visibility,reduced,summit,viewProjection)
       if(town.visible){
+        // The connected valley uses its own local planes. Last Light also
+        // rejects ridge frames, so only the visible City uses these planes.
+        frustum.setFromProjectionMatrix(viewProjection)
         scene.fog.near=1600
         scene.fog.far=2000
         sky(p,camera,eco)
