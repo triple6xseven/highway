@@ -434,3 +434,20 @@ test('slow-callback protection needs repeated evidence and never leaks into fixe
   assert.equal(p.passthrough,false)
   assert.equal(p.due(now+16,30),false)
 })
+
+test('auto preserves a near-30 Hz jittered phone ride once the protection has enough evidence',()=>{
+  const auto=new Pacer(),manual=new Pacer()
+  const arrivals=[16,34,32,49,20,34,50]
+  let now=1000,drawn=0,fixedDrawn=0
+  for(let i=0;i<350;i++){
+    now+=arrivals[i%arrivals.length]
+    const protect=auto.due(now,30,true)
+    const fixed=manual.due(now,30)
+    if(i>=70){drawn+=+protect;fixedDrawn+=+fixed}
+  }
+  assert.equal(drawn,280,'keep each available draw at 29.8 callbacks per second')
+  assert.equal(fixedDrawn,240,'fixed pacing still enforces the requested cadence')
+  const aboveHeadroom=new Pacer()
+  for(let i=0;i<180;i++)aboveHeadroom.due(now+=1000/32,30,true)
+  assert.equal(aboveHeadroom.passthrough,false,'do not expand the automatic guard beyond near-cap cadence')
+})

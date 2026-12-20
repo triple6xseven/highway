@@ -44,7 +44,7 @@ In **Settings > View > Advanced graphics**, turn off **Adaptive quality** to kee
 
 With adaptive quality on, Auto first tries smaller render surfaces below 38 FPS. At the final surface it enters 30 FPS pacing after two windows below 29 FPS, rather than pacing otherwise usable 29-38 FPS callbacks. A deterministic test with a 34 Hz stream of jittered callbacks verifies that Auto does not skip draws and turn isolated 33 ms gaps into 50 ms gaps. That test checks the pacing policy, not WebKit or GPU throughput.
 
-The Auto cap also checks the browser's callback cadence (including skipped draws) on phone passes. If two roughly half-second windows remain below 29 callbacks/s, it stops intentionally skipping draws; two windows at 36 or more restore normal pacing. Manual 30 FPS, Battery Saver and split screen are unaffected. A deterministic low-cadence stream reproduces the formerly lost draws; this does not remove gaps where the browser supplies no callback.
+The Auto cap also checks the browser's callback cadence (including skipped draws) on phone passes. If two roughly half-second windows remain at or below 31 callbacks/s, it stops intentionally skipping draws; two windows at 36 or more restore normal pacing. Manual 30 FPS, Battery Saver and split screen are unaffected. A deterministic low-cadence stream reproduces the formerly lost draws; this does not remove gaps where the browser supplies no callback.
 
 ### Extended ride diagnostics
 

@@ -52,7 +52,8 @@ export class Pacer{
   last=0
   cadence=0
   // Auto 30 on phone passes is a ceiling for surplus callbacks, not a
-  // reason to throw away usable draws on an already slower browser.
+  // reason to throw away usable draws when the browser is already near
+  // the target. A small allowance covers refresh jitter around 30 Hz.
   guard=false
   windowMs=0
   arrivals=0
@@ -77,7 +78,7 @@ export class Pacer{
       this.arrivals++
       if(this.windowMs>=480){
         const rate=this.arrivals*1000/this.windowMs
-        this.slowWindows=rate<29?this.slowWindows+1:0
+        this.slowWindows=rate<=hz+1?this.slowWindows+1:0
         this.fastWindows=rate>=36?this.fastWindows+1:0
         if(this.slowWindows>=2)this.passthrough=true
         if(this.fastWindows>=2)this.passthrough=false
