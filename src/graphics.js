@@ -2,10 +2,12 @@
 // GPU fingerprint, storage or network lookup. Missing hints are common.
 export function detectDevice(nav={}){
   const android=nav.userAgentData?.platform==='Android'||/\bAndroid\b/i.test(nav.userAgent||'')
+  const ios=/\b(?:iPhone|iPad|iPod)\b/i.test(nav.userAgent||'')||
+    nav.platform==='MacIntel'&&nav.maxTouchPoints>1
   const memory=Number(nav.deviceMemory)||0,cores=Number(nav.hardwareConcurrency)||0
   const compact=android&&((memory>0&&memory<=4)||(cores>0&&cores<=4))
   const medium=android&&!compact&&(!memory||!cores||cores<=6)
-  return {android,tier:compact?'compact':medium?'balanced':'standard'}
+  return {android,ios,tier:compact?'compact':medium?'balanced':'standard'}
 }
 const defaults={
   target:'auto',aa:'auto',effects:'auto',reflections:'auto',shadows:'auto',

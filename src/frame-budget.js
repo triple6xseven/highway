@@ -48,7 +48,7 @@ export class FrameBudget {
     this.cooldown=1.5
     this.pressure=this.steady=this.probeTime=this.probeFrames=0
   }
-  sample(dt,automatic=false){
+  sample(dt,automatic=false,passMaximum=0){
     if(!this.capped&&this.capTrial>0){
       this.capTrial=Math.max(0,this.capTrial-dt)
       if(!this.capTrial)this.capWait=4.5
@@ -105,6 +105,13 @@ export class FrameBudget {
     // on the same frame as the resize used to hide a successful recovery.
     this.atFloor=automatic&&this.target!==30&&this.level===4&&fps<38?this.atFloor+1:0
     if(this.atFloor>=2){
+      // Try a materially smaller surface on mobile passes before locking to
+      // 30 Hz. A steady 25–37 FPS does not trigger the severe-stall reserve.
+      if(passMaximum>0&&this.reserve<2&&this.scale(passMaximum,this.reserve+1)<this.scale(passMaximum)*.94){
+        this.reserve++
+        this.change('reserve',fps)
+        return true
+      }
       // A stable 30 FPS only tells us that the lower rate is sustainable.
       // Space out failed display-rate probes on long, consistently heavy rides.
       if(this.capTrial>0)this.capWait=Math.min(18,this.capWait*2)
@@ -116,7 +123,11 @@ export class FrameBudget {
     this.slow=fps<52*factor?this.slow+1:0
     // A recovering 40–55 FPS session can afford to leave the last
     // reserve step before reaching the normal 60 FPS recovery target.
-    const recovery=this.reserve===2?Math.min(41,58.5*factor):this.reserve?Math.min(51,58.5*factor):58.5*factor
+    // On a pass, avoid restoring the expensive surface as soon as the
+    // reserve lifts us out of the low 30s. Demand more recovery headroom.
+    const mobileRecovery=automatic&&passMaximum>0&&this.target!==30
+    const recovery=this.reserve&&mobileRecovery?54:
+      this.reserve===2?Math.min(41,58.5*factor):this.reserve?Math.min(51,58.5*factor):58.5*factor
     this.fast=fps>recovery?this.fast+1:0
     if(this.reserve){
       if(this.fast<5)return false
@@ -134,9 +145,9 @@ export class FrameBudget {
     }else return false
     return true
   }
-  scale(maximum){
+  scale(maximum,reserve=this.reserve){
     const normal=maximum*[1,.87,.74,.61,.49][this.level]
-    const scale=this.reserve===1?Math.min(normal*.8,1.24):this.reserve===2?Math.min(normal*.65,1.04):normal
+    const scale=reserve===1?Math.min(normal*.8,1.24):reserve===2?Math.min(normal*.65,1.04):normal
     return Math.max(Math.min(this.minimum,maximum),scale)
   }
 }

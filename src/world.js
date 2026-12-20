@@ -234,20 +234,23 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     if(immediate)size()
     else pending=.24
   }
-  function adapt(dt,driving){
-    adaptResolution(dt,driving)
+  function adapt(dt,driving,mountain=false){
+    adaptResolution(dt,driving,mountain)
     const resized=dirty
     dirty=false
     return resized
   }
-  function adaptResolution(dt,driving){
+  function adaptResolution(dt,driving,mountain){
     if(pending){
       pending-=dt
       if(pending<=0)size()
       return
     }
     if(!driving)budget.rest()
-    else if(budget.sample(dt,graphics.target==='auto'))size()
+    else{
+      const mobilePass=mountain&&(device.ios||device.android)&&!graphics.saver
+      if(budget.sample(dt,graphics.target==='auto',mobilePass?maximum():0))size()
+    }
   }
   resize()
   window.addEventListener('resize',resize)

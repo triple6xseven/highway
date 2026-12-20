@@ -194,6 +194,51 @@ test('Auto spaces out failed display-rate probes but retries at most 18 steady s
   assert.ok(!b.capped, 'a successful uncapped stretch restores the short first probe')
 })
 
+test('Phone passes exhaust a useful resolution reserve before automatic 30 Hz pacing',()=>{
+  const b=new FrameBudget()
+  const maximum=3
+  const play=(fps,seconds)=>{
+    for(let i=0;i<fps*seconds;i++)b.sample(1/fps,true,maximum)
+  }
+  play(60,12)
+  assert.equal(b.scale(maximum),maximum)
+  play(32,8.5)
+  assert.equal(b.level,4)
+  assert.equal(b.reserve,0)
+  assert.ok(!b.capped)
+  play(32,3.8)
+  assert.equal(b.reserve,1)
+  assert.equal(b.scale(maximum),1.176)
+  assert.ok(!b.capped)
+  play(32,4.2)
+  assert.equal(b.reserve,2)
+  assert.ok(b.scale(maximum)<1)
+  assert.ok(!b.capped)
+  play(46,14)
+  assert.equal(b.reserve,2,'a partial recovery must not bounce the surface back up')
+  play(32,4.2)
+  assert.ok(b.capped)
+  play(30,5)
+  assert.ok(!b.capped)
+  play(60,18)
+  assert.equal(b.reserve,0)
+})
+
+test('Phone passes do not retry an identical floor or override a manual FPS target',()=>{
+  const floor=new FrameBudget(),manual=new FrameBudget()
+  for(let i=0;i<32*22;i++){
+    floor.sample(1/32,true,1.1)
+    manual.sample(1/32,false,3)
+  }
+  assert.equal(floor.reserve,0)
+  assert.equal(floor.scale(1.1),.8)
+  assert.equal(manual.reserve,0)
+  assert.ok(!manual.capped)
+  assert.ok(detectDevice({userAgent:'Mozilla (iPhone)'}).ios)
+  assert.ok(detectDevice({platform:'MacIntel',maxTouchPoints:5}).ios)
+  assert.ok(!detectDevice({platform:'MacIntel',maxTouchPoints:0}).ios)
+})
+
 test('sustained severe stalls after resume bypass the normal cooldown',()=>{
   const b=new FrameBudget()
   b.rest()

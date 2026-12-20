@@ -2027,7 +2027,7 @@ function animate(now){
     const limit=pair?.active?Math.min(world.target||Infinity,pair.cap||Infinity):world.target
     if(playing()&&!pacer.due(now,limit===Infinity?0:limit)&&!dirtyFrame){recordRide.skip();return}
   }
-  const resized=world.adapt(playing()?Math.min(.15,idleTime):dt,playing())
+  const resized=world.adapt(playing()?Math.min(.15,idleTime):dt,playing(),!!(race.course||race.player.ridge))
   const showroom=phase==='menu'||phase==='garage'
   // Prepare at most one cabin stage per submitted drive frame. Never park
   // input, simulation or road rendering while the old camera is still live.
