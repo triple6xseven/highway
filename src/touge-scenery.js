@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { passIndex,tougeHalfWidth,routePoint,tougeHeading,tougeGrade,tougeLength,isTunnel,isBridge,isLookout } from './touge-track.js'
+import { passIndex,tougeHalfWidth,mountainSampler,tougeCourse,tougeLength } from './touge-track.js'
 import { packedWindowSteps,drawWindow } from './draw-window.js'
 import { radialFade } from './visibility.js'
 import { passSky } from './touge-sky.js'
@@ -109,10 +109,12 @@ class PassGroup extends T.Group{
   }
 }
 
-function* bake(index,solid,halo,scratch,connected,sliced){
+function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
+  const {point:routePoint,heading:tougeHeading,grade:tougeGrade}=mountainSampler(routeIndex)
+  const {tunnel:isTunnel,bridge:isBridge,lookout:isLookout}=tougeCourse(1,routeIndex)
   const first=index*span,end=first+span
   const width=tougeHalfWidth/5.2
-  let seed=(index+1)*8087+passIndex*17431
+  let seed=(index+1)*8087+routeIndex*17431
   const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   const {coords,tones,faces}=scratch,points=[],sizes=[],tints=[]
   const origin=new T.Vector3()
@@ -247,8 +249,8 @@ function* bake(index,solid,halo,scratch,connected,sliced){
   }
   // A single batched silhouette language for each ridge. All bases stay
   // outside the shoulder and overhead structures clear the driving ribbon.
-  const lookout=lookoutStyles[passIndex]
-  const accent=lookout?.accent??[0xff8a66,0xffbb4e,0x89ffab,0x7affff,0xd18aff,0xffb1d6,0xff6027,0x94efff][passIndex]
+  const lookout=lookoutStyles[routeIndex]
+  const accent=lookout?.accent??[0xff8a66,0xffbb4e,0x89ffab,0x7affff,0xd18aff,0xffb1d6,0xff6027,0x94efff][routeIndex]
   function ring(x,y,r,z,tint,flat=1){
     // Adjacent panels share both position and tint at their common spoke.
     // Keep the 2π endpoint separate from zero so even its rounding matches.
@@ -269,9 +271,9 @@ function* bake(index,solid,halo,scratch,connected,sliced){
     const h=7+rng()*12
     // Let the two masks read cleanly on approach; move only the grove
     // at the shrine, keeping the seed and foliage budget unchanged.
-    const setback=passIndex===foxfirePass&&s+2===foxfireShrine?6.2:0
+    const setback=routeIndex===foxfirePass&&s+2===foxfireShrine?6.2:0
     anchor(s+2,k*(9.6+rng()*1.7+setback))
-    if(passIndex===1){
+    if(routeIndex===1){
       const drift=rng()*.8-.4
       for(let j=0;j<4;j++){
         const tint=[0x672b42,0xba5245,0xf0874b,0x933956][j]
@@ -280,28 +282,28 @@ function* bake(index,solid,halo,scratch,connected,sliced){
       }
       box(k*1.7+drift*3,h*.84-2+Math.abs(drift),0,5,.34,8,0xffb675)
       for(let j=0;j<3;j++)cone(-k*2,-1,j-1,.34,2+rng()*3,0x397268,6)
-    }else if(passIndex===2){
+    }else if(routeIndex===2){
       for(let j=0;j<6;j++){
         const dx=k*(rng()*4-1),dz=j*1.25-3,height=h*(.7+rng()*.7)
         box(dx,height*.5-2,dz,.24,height+4,.26,j%2?0x187769:0x154644)
         for(let l=0;l<3;l++)box(dx,l*3+2,dz,.31,.14,.31,0x97be65)
         glow(dx-k*2,.7+rng()*6,dz,0xddff58,1.3+rng())
       }
-    }else if(passIndex===3){
+    }else if(routeIndex===3){
       const height=10+Math.sin(s*.024)*3
       box(0,height*.5-6,0,1.72,height+12,1.72,0x7d9eca)
       for(const y of [height,height-1,.4])box(0,y,0,2.44,.42,2.44,0xd5e6ff)
       cone(0,height,0,1.85,3.8,0x1789bb,10)
       glow(0,height+4,0,accent,5)
       if(s%24===0){ring(-k*1.7,height+4,2,0,accent);glow(-k*1.7,height+4,0,0xffbcf8,6)}
-    }else if(passIndex===4){
+    }else if(routeIndex===4){
       for(let j=0;j<4;j++){
         const x=k*(j-1),peak=h*(.5+rng())
         cone(x,-4,j-2,1.6,peak+4,j%2?0x5236a5:0xb34ace,5)
         cone(x,peak-2,j-2,.35,2.5,accent,5)
         glow(x,peak,j-2,accent,3)
       }
-    }else if(passIndex===5){
+    }else if(routeIndex===5){
       blossom(s+1,k*8.6)
       anchor(s+3,k*15)
       const y=h+5
@@ -312,13 +314,13 @@ function* bake(index,solid,halo,scratch,connected,sliced){
         cone(j,y+3,0,2.7,3,j?0xff9cb8:0xffe6be,9)
       }
       for(let j=0;j<3;j++)box(j*.55,y-5,3,.12,10,.1,0x95ddff)
-    }else if(passIndex===6){
+    }else if(routeIndex===6){
       box(0,h*.5-1,0,2.4,h+2,3,0x251e35)
       for(let j=0;j<4;j++)box(0,h-j*1.5,0,2.55,.29,3.14,j===0?accent:0xb64c2f)
       for(const l of [-1,1])box(l*1.6,4,0,.47,10,.55,0x822e26)
       glow(0,h+.25,0,accent,9)
       for(let j=0;j<5;j++)glow(rng()*2,h+rng()*5,j-2,0xff9d42,1.3)
-    }else if(passIndex===7){
+    }else if(routeIndex===7){
       cedar(s+1,k*10,tall)
       anchor(s+2,k*8)
       for(let j=0;j<3;j++)cone(k*j,-1,j-1,1.8,2+rng()*4,j===1?0xbdd9ff:0x70b6db,6)
@@ -327,16 +329,16 @@ function* bake(index,solid,halo,scratch,connected,sliced){
   function portal(s){
     if(lookout)return // New routes have their own outside-lane landmarks.
     anchor(s)
-    if(passIndex===3||passIndex===4||passIndex===7){
+    if(routeIndex===3||routeIndex===4||routeIndex===7){
       ring(0,2,7.3,0,accent)
       ring(0,2,7.62,0,0x413453)
-      if(passIndex===4)for(const k of [-1,1])cone(k*7,-1,0,1.34,18,0x190f29,6)
-    }else if(passIndex===5){
+      if(routeIndex===4)for(const k of [-1,1])cone(k*7,-1,0,1.34,18,0x190f29,6)
+    }else if(routeIndex===5){
       for(let i=-4;i<=4;i++)glow(i*1.5,8+i*i*.14,0,accent,6)
       wire(s,-7,11,s,0,7.8,0x744874)
       wire(s,0,7.8,s,7,11,0x744874)
     }else{
-      const metal=passIndex===1?0xa64634:passIndex===2?0x245349:0x342635
+      const metal=routeIndex===1?0xa64634:routeIndex===2?0x245349:0x342635
       for(const k of [-1,1]){
         box(6.6*k,4,0,1,11,1.4,metal)
         box(5.96*k,6,0,.9,2,1.4,accent,k*1.1)
@@ -344,7 +346,7 @@ function* bake(index,solid,halo,scratch,connected,sliced){
       }
       box(0,9,0,16,1.4,1.4,metal)
       box(0,8.2,0,14,.14,1.48,accent)
-      if(passIndex===6)for(let i=-5;i<=5;i++)box(i,9,0,.52,1,1.6,0xff8b38,.4)
+      if(routeIndex===6)for(let i=-5;i<=5;i++)box(i,9,0,.52,1,1.6,0xff8b38,.4)
     }
   }
   function foxfireStele(s,x,hero){
@@ -385,7 +387,7 @@ function* bake(index,solid,halo,scratch,connected,sliced){
     const h=(large?8:4.7)+rng()*8
     box(0,.08*h-2.7,0,.32,.72*h+5.4,.3,0x211730)
     const k=rng()
-    const pine=passIndex===7?(k<.5?0xc1ebff:0x7094b7):k<.5?0x162948:k<.79?0x203865:0x432450
+    const pine=routeIndex===7?(k<.5?0xc1ebff:0x7094b7):k<.5?0x162948:k<.79?0x203865:0x432450
     for(let i=0;i<5;i++){
       const radius=h*(.18-i*.028),y=h*(.12+i*.146)
       const peak=v(0,y+.34*h,0,pine,1.49)
@@ -594,7 +596,7 @@ function* bake(index,solid,halo,scratch,connected,sliced){
       const shoulder=k===1&&(!isLookout(s)||s<120)
       const tall=shoulder&&!lookout&&!isLookout(s)&&!isTunnel(s+16)
       const h=lookout?.bank??(tall?7+Math.sin(s*.022)*3:-3)
-      strip(stripSlot.shoulder,s,k,k*5.22,-.12,k*7.23,-.33,lookout?.shelf[0]??(passIndex===7?0xc6e8ff:0x2a1c39),lookout?.shelf[1]??(passIndex===7?0x9cadcf:0x202442))
+      strip(stripSlot.shoulder,s,k,k*5.22,-.12,k*7.23,-.33,lookout?.shelf[0]??(routeIndex===7?0xc6e8ff:0x2a1c39),lookout?.shelf[1]??(routeIndex===7?0x9cadcf:0x202442))
       joinShoulder(s,k,h)
       if(tall){
         anchor(s+4,k*13.4)
@@ -609,7 +611,7 @@ function* bake(index,solid,halo,scratch,connected,sliced){
         }
       }
       anchor(s)
-      if((!passIndex||passIndex===6)&&s%32===0 && k>0 && !isTunnel(s+32)&&!isBridge(s+32)){
+      if((!routeIndex||routeIndex===6)&&s%32===0 && k>0 && !isTunnel(s+32)&&!isBridge(s+32)){
         box(6.78,4.5,0,.17,10.5,.18,0x20182f)
         for(const t of [8.52,9.25]){
           box(6.78,t,0,1.57,.14,.12,0x24162e)
@@ -631,10 +633,10 @@ function* bake(index,solid,halo,scratch,connected,sliced){
       if(s%16===0 && (k===-1||s%32===0)){
         box(k*5.89,1.72,0,.11,3.92,.14,0x2c2240)
         box(k*5.89,3.5,0,.82,.09,.12,0xff805d)
-        if(!passIndex)lantern(k*5.65,2.91,0)
+        if(!routeIndex)lantern(k*5.65,2.91,0)
         else{box(k*5.65,2.91,0,.22,.93,.22,accent);glow(k*5.65,2.91,0,accent,4)}
       }
-      if(passIndex){
+      if(routeIndex){
         if(!isLookout(s)||s%24===0||k===1)roadside(s,k,tall)
         if(k===1&&s%128===0&&s>60)portal(s)
         continue
@@ -647,8 +649,8 @@ function* bake(index,solid,halo,scratch,connected,sliced){
     }
     chevron(s)
   }
-  for(const s of [28,174,866,1392,2028,2336])if((!connected||s>=48)&&s>=first&&s<end)(passIndex?portal:gate)(s)
-  for(const s of [77,562,1364,2278])if(!passIndex&&s>=first&&s<end)pagoda(s,s===77||s===1364?-18:18)
+  for(const s of [28,174,866,1392,2028,2336])if((!connected||s>=48)&&s>=first&&s<end)(routeIndex?portal:gate)(s)
+  for(const s of [77,562,1364,2278])if(!routeIndex&&s>=first&&s<end)pagoda(s,s===77||s===1364?-18:18)
 
   // A low valley of warm windows visible from the exposed shoulders.
   for(let s=first;!lookout&&s<end;s+=13){
@@ -663,7 +665,7 @@ function* bake(index,solid,halo,scratch,connected,sliced){
       const y=Math.min(floor,scratch.clearRoof(origin))
       box(0,y-7,0,4+rng()*4,14,5,0x241b44)
       if(tower){
-        const tint=[0xff629a,0xffba57,0x86fff9,0x9dbcff][passIndex%4]
+        const tint=[0xff629a,0xffba57,0x86fff9,0x9dbcff][routeIndex%4]
         box(0,y+.6,0,3.8,1.2,3.8,0x46305e)
         box(0,y+1.23,0,4,.09,4,tint)
         glow(0,y+1.4,0,tint,3)
@@ -708,12 +710,12 @@ function* bake(index,solid,halo,scratch,connected,sliced){
       box(x,8.43,-16,1.02,.52,45.1,0x312342)
       box(x-k*.7,8.12,-16,.09,.13,45.1,accent)
       const off=k>0?1:-1
-      if(passIndex===7||passIndex===0)blossom(-19,x+off*4)
-      else if(passIndex!==3)cedar(-17,x+off*4.8,true)
+      if(routeIndex===7||routeIndex===0)blossom(-19,x+off*4)
+      else if(routeIndex!==3)cedar(-17,x+off*4.8,true)
     }
   }
 
-  if(passIndex===foxfirePass)for(const [s,x,hero] of foxfireSteles)
+  if(routeIndex===foxfirePass)for(const [s,x,hero] of foxfireSteles)
     if(s>=first&&s<end)foxfireStele(s,x,hero)
 
   let scenery
@@ -721,7 +723,7 @@ function* bake(index,solid,halo,scratch,connected,sliced){
     if(sliced)yield
     const at=faces.length
     const tri=(a,b,c)=>faces.push(a,b,c)
-    paintLookouts(lookout,first,end,width,{anchor,band,box,v,tri,glow})
+    paintLookouts(lookout,first,end,width,{anchor,band,box,v,tri,glow,routePoint,tougeGrade,isTunnel})
     if(faces.length>at)scenery={start:at,count:faces.length-at}
   }
   if(sliced)yield
@@ -749,7 +751,7 @@ function* bake(index,solid,halo,scratch,connected,sliced){
   return part
 }
 
-export function makeTouge(scene,u,extension=null){
+export function makeTouge(scene,u,extension=null,initial=passIndex){
   const valley=new PassGroup(),skyRoot=new T.Group()
   scene.add(valley,skyRoot)
   const sky=passSky(skyRoot,u)
@@ -759,12 +761,13 @@ export function makeTouge(scene,u,extension=null){
   const near=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true})
   const halo=new T.ShaderMaterial({uniforms:u,transparent:true,blending:T.AdditiveBlending,
     depthWrite:false,vertexShader:vertex,fragmentShader:fragment})
-  const lap=routePoint(tougeLength,0,new T.Vector3())
+  let active=initial,sampler=mountainSampler(initial)
+  const lap=sampler.point(tougeLength,0,new T.Vector3())
   const p=new T.Vector3(),eye=new T.Vector3(),delta=new T.Vector3()
-  const centres=chunks.fill(null).map((_,i)=>routePoint((i+.5)*span,0,new T.Vector3()))
+  const centres=chunks.fill(null).map((_,i)=>sampler.point((i+.5)*span,0,new T.Vector3()))
   const up=new T.Vector3(0,1,0)
   const frustum=new T.Frustum(),pv=new T.Matrix4(),guard=new T.Sphere()
-  let active=passIndex,period=lap.lengthSq()
+  let period=lap.lengthSq()
   // Three's menu compile visits hidden meshes. Link the three mountain
   // materials alongside the sky without generating a single road section.
   let scratch,preview,pending
@@ -776,20 +779,23 @@ export function makeTouge(scene,u,extension=null){
     preview.add(new T.Mesh(blank,solid),new T.Mesh(blank,near),new T.Points(blank,halo))
     scene.add(preview)
   }
-  function* shape(index,sliced){
+  // Each suspended section owns the route its caller requested, including
+  // the roof-sample grid, art and any connected street deck.
+  function* shape(index,sliced,routeIndex){
+    const {point}=mountainSampler(routeIndex)
     if(preview){scene.remove(preview);preview=null}
     if(!scratch){
-      const samples=new Float32Array((tougeLength/8+1)*3),point=new T.Vector3()
+      const samples=new Float32Array((tougeLength/8+1)*3),position=new T.Vector3()
       for(let d=0;d<=tougeLength;d+=8){
         if(sliced&&!(d%384))yield
-        routePoint(d,0,point).toArray(samples,d*3/8)
+        point(d,0,position).toArray(samples,d*3/8)
       }
       scratch={bandEnds:new Int32Array(26),bandGrid:new Float64Array((span/2+1)*5),palette:new Map(),coords:new Triples(Float32Array),tones:new Triples(Float32Array),faces:new Triples(Uint16Array),clearRoof:roofClearance(samples)}
     }
-    const chunk=yield* bake(index,solid,halo,scratch,!!extension,sliced)
+    const chunk=yield* bake(index,solid,halo,scratch,!!extension,sliced,routeIndex)
     if(extension){
       const start=index*span,end=start+span
-      chunk.add(sliced&&extension.sectionSteps?(yield* extension.sectionSteps(start,end)):extension.section(start,end))
+      chunk.add(sliced&&extension.sectionSteps?(yield* extension.sectionSteps(start,end,true,routeIndex)):extension.section(start,end,routeIndex))
     }
     return chunk
   }
@@ -830,7 +836,7 @@ export function makeTouge(scene,u,extension=null){
       built=step.value
     }else{
       discard()
-      built=shape(index,false).next().value
+      built=shape(index,false,active).next().value
     }
     const chunk=complete(index,built)
     timeBuild(trace,then)
@@ -845,17 +851,17 @@ export function makeTouge(scene,u,extension=null){
     chunks.fill(null)
   }
   const origin={position:new T.Vector3()}
-  function sync(){
-    if(active!==passIndex){
-      active=passIndex
-      release()
-      routePoint(tougeLength,0,lap)
-      period=lap.lengthSq()
-      centres.forEach((v,i)=>routePoint((i+.5)*span,0,v))
-    }
+  function sync(index){
+    if(active===index)return
+    release()
+    active=index
+    sampler=mountainSampler(index)
+    sampler.point(tougeLength,0,lap)
+    period=lap.lengthSq()
+    centres.forEach((v,i)=>sampler.point((i+.5)*span,0,v))
   }
   function update(camera,course,s,anchor=null){
-    sync()
+    sync(course.index??passIndex)
     const station=course.station(s),theta=anchor?.turn??course.heading(s)
     valley.rotation.y=theta
     if(anchor){
@@ -863,7 +869,7 @@ export function makeTouge(scene,u,extension=null){
       eye.copy(camera.position).sub(valley.position).applyAxisAngle(up,-theta)
       skyRoot.position.copy(camera.position)
     }else{
-      routePoint(station,0,p)
+      sampler.point(station,0,p)
       valley.position.copy(p).multiplyScalar(-1).applyQuaternion(valley.quaternion)
       eye.copy(camera.position).applyAxisAngle(up,-theta).add(p)
     }
@@ -926,7 +932,7 @@ export function makeTouge(scene,u,extension=null){
       }
     }
     if(!missing&&warm!==-1)build(warm)
-    sky(anchor?origin:camera,theta,station,camera)
+    sky(anchor?origin:camera,theta,station,camera,active)
     if(u.rideStats){
       for(const mesh of skyRoot.children){
         const g=mesh.geometry
@@ -937,7 +943,7 @@ export function makeTouge(scene,u,extension=null){
   // Work outwards from the intended entry, including roads that double
   // back into view. Each call pays for at most one 120 m section.
   function nearest(station,range){
-    routePoint(station,0,p)
+    sampler.point(station,0,p)
     let next=-1,best=(range+172)**2
     for(let i=0;i<count;i++){
       if(chunks[i])continue
@@ -946,8 +952,10 @@ export function makeTouge(scene,u,extension=null){
     }
     return next
   }
-  update.prepare=(station,range)=>{
-    sync()
+  // Standalone callers may keep the chooser-selected route. City always
+  // supplies the view’s gate so its preparation is independent.
+  update.prepare=(station,range,indexForView=passIndex)=>{
+    sync(indexForView)
     const index=nearest(station,range)
     if(index>=0)return build(index)
     discard()
@@ -955,13 +963,13 @@ export function makeTouge(scene,u,extension=null){
   }
   // Only fully formed sections become resident. Drive/resume can finish the
   // same section; switching to another releases its incomplete staging.
-  update.prepareStep=(station,range,limit)=>{
-    sync()
+  update.prepareStep=(station,range,limit,indexForView=passIndex)=>{
+    sync(indexForView)
     if(!pending){
       if(valley.children.length>=limit)return null
       const index=nearest(station,range)
       if(index<0)return null
-      pending={index,steps:shape(index,true)}
+      pending={index,steps:shape(index,true,active)}
     }
     const trace=u.rideStats,then=trace?performance.now():0
     const step=pending.steps.next()

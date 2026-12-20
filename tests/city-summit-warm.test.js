@@ -65,7 +65,7 @@ test('city summit previews upload at most one hidden section per draw and reuse 
     assert.equal(ridge(game,camera,valley,false,null),true)
     assert.ok(parts.includes(first))
     first.children.forEach((o,i)=>assert.equal(o.geometry,owned[i]))
-    assert.equal(passIndex,cloud.index)
+    assert.equal(passIndex,prior,'A City valley must not change the standalone route')
 
     // A selector can't evict scenery of an active drive, and changing the
     // choice back in town retires no more than one section per submit.
@@ -90,7 +90,7 @@ test('city summit previews upload at most one hidden section per draw and reuse 
     assert.equal(u.passStream.resident,1)
     assert.equal(built(),previousBuilds+1)
     assert.ok(preview.visible)
-    assert.equal(passIndex,cloud.index)
+    assert.equal(passIndex,prior,'A City valley must not change the standalone route')
     ridge.finish()
   }finally{ridge.release();material.dispose();selectPass(prior)}
 })
@@ -109,7 +109,7 @@ test('selecting and entering a summit in one frame never waits for the preview',
     camera.updateMatrixWorld()
     assert.equal(ridge(game,camera,range,false,null),true)
     assert.ok(scene.children[0].visible&&u.passStream.built>0)
-    assert.equal(passIndex,gate.index)
+    assert.equal(passIndex,prior,'Entering a City pass must not select the standalone route')
   }finally{ridge.release();material.dispose();selectPass(prior)}
 })
 
@@ -183,4 +183,75 @@ test('entering the chosen summit finishes its in-progress section without replay
       assert.deepEqual(a.drawRange,b.drawRange)
     }
   }finally{selectPass(prior)}
+})
+
+test('two City viewers keep their own valley and skyline while standalone selection changes',()=>{
+  const prior=passIndex
+  const fixtures=[fixture(),fixture()]
+  const seats=[climbs[8],climbs[10]]
+  const range={valley:270}
+  try{
+    for(const [i,f] of fixtures.entries()){
+      const gate=seats[i],pose=ridgePoint(gate,crest-350)
+      Object.assign(f.game.player,pose)
+      f.camera.position.set(pose.x,pose.y+3,pose.z+5)
+      f.camera.lookAt(pose.x,pose.y,pose.z-20)
+      f.camera.updateMatrixWorld()
+    }
+    const parts=[null,null]
+    for(const selection of [1,6,9,2,7]){
+      selectPass(selection)
+      for(const [i,f] of fixtures.entries()){
+        assert(f.ridge(f.game,f.camera,range,false,null))
+        assert.equal(passIndex,selection,'city view may not alter the selected solo road')
+        const [valley,sky]=f.scene.children[0].children
+        assert.equal(sky.children[0].material.uniforms.route.value,seats[i].index)
+        const first=valley.children[0]
+        if(parts[i])assert.equal(first,parts[i],'independent palette/route changes must not invalidate City mesh')
+        else parts[i]=first
+      }
+    }
+  }finally{
+    for(const f of fixtures){f.ridge.release();f.material.dispose()}
+    selectPass(prior)
+  }
+})
+
+test('interleaved City scenery and deck warming capture an explicit route, not a mutable menu selection',()=>{
+  const prior=passIndex
+  const u=()=>({rough:{value:null},clock:{value:0},valleyRange:{value:280}})
+  const material=new MeshBasicMaterial()
+  const seen=[]
+  const build=label=>{
+    const writer=new TileWriter()
+    const extension={
+      section(s,t,index){seen.push([label,index]);deck(writer,climbs[index],crest-t,s?crest-s:end);return new Mesh(writer.finish(),material)},
+      *sectionSteps(s,t,sliced,index){seen.push([label,index]);yield* deckSteps(writer,climbs[index],crest-t,s?crest-s:end,sliced);return new Mesh(writer.finish(),material)},
+      cancelSection(){writer.reset()}
+    }
+    return makeTouge(new Scene(),u(),extension,0)
+  }
+  const warm=build('warm'),cold=build('cold')
+  const gate=8
+  try{
+    let part=false,steps=0
+    while(part===false&&steps<400){
+      const selection=steps++%7
+      selectPass(selection)
+      part=warm.prepareStep(60,0,3,gate)
+      assert.equal(passIndex,selection)
+    }
+    assert(part,'a complete section should eventually become resident')
+    assert.deepEqual(seen,[['warm',gate]])
+    selectPass(5)
+    const direct=cold.prepare(60,0,gate)
+    assert.deepEqual(seen,[['warm',gate],['cold',gate]])
+    assert.equal(passIndex,5)
+    assert.equal(part.children.length,3)
+    for(const [i,obj] of part.children.entries()){
+      const a=obj.geometry,b=direct.children[i].geometry
+      assert.deepEqual(a.index?.array,b.index?.array)
+      for(const field of Object.keys(b.attributes))assert.deepEqual(a.attributes[field].array,b.attributes[field].array)
+    }
+  }finally{warm.release();cold.release();material.dispose();selectPass(prior)}
 })

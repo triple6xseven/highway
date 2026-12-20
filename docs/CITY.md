@@ -159,3 +159,9 @@ Rain and snow share one existing particle draw with a combined cap of 1120 insta
 The western road climbs 18 m into the observatory. The eastern road drops 10 m into a pair of flooded galleries. Both use the shared height field, including the wrap at the north edge. The central course stays level. The halls use solid piers and a separate overhead floor with a 24 m opening. Gold, pink and cyan paths are marked on the map. Layout 4 has separate city scores and room compatibility.
 
 The skyline batch filters footprints whenever the camera moves to a different 60 m cell. The conservative radius includes the half diagonal of the cell and the building footprint. Whales share one instanced draw across all three channels. Uploads use the active instance range.
+
+### Orbital Gauntlet
+
+**City Map → Passes → 12** is a short Solo platforming course, not another ranked descent. Drive a ground car close to the orbit ring on the west side of **Helios Plaza** to discover it. The Passes sheet then offers **Guide** and **Enter Orbit**. Discovery survives closing the game; other pass finds and personal records are kept.
+
+Use left/right to steer, Gas to accelerate and Brake to time the moving gates. Get up to speed before an amber ramp. There are five open gaps, 11 obstacles and two recovery decks over Earth. A fall or hit costs one of three hearts; a recovery deck keeps the last safe start while the clock continues. A new attempt restores the three hearts. **Return to City** resumes your parked Solo ride where you left it. This course does not publish scores, occupy a mountain replay slot, or start a multiplayer match.

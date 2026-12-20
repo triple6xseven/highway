@@ -771,7 +771,9 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     // a fast guest must never start driving while a cold host compiles it.
     prepare(()=>{
       if(!ready||match||!inside||!available()){standDown();return false}
-      if(rules.length===-5&&!warmCity(6)){
+      const cityReady=rules.length!==-5||warmCity(6)
+      if(cityReady===null){standDown();return false}
+      if(!cityReady){
         status('Preparing streets…')
         return false
       }

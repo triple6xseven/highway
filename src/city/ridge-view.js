@@ -1,8 +1,8 @@
 import * as T from 'three'
 import {makeTouge} from '../touge-scenery.js'
-import {selectPass,passIndex,downhill} from '../touge-track.js'
+import {tougeCourse,tougeLength} from '../touge-track.js'
 import {skies} from '../touge-sky.js'
-import {ridgeOf,crest,end,mountain} from './climbs.js'
+import {climbs,ridgeOf,crest,end,mountain} from './climbs.js'
 import {roadData,prepareRoadData,sampleRoad,mouthHeight,validLocation} from './ridge-road.js'
 import {paintMouth,deckSteps} from './ridge-art.js'
 import {size,smooth} from './atlas.js'
@@ -61,7 +61,7 @@ function aim(p,g){
   if(forward<3||approach>forward*1.6||p.prototype>1)return
   const x=(p.x-g.x+p.mx*Math.max(0,approach)/forward)*g.dir
   if(Math.abs(x)>8)return
-  return x>1?0:downhill.length
+  return x>1?0:tougeLength
 }
 
 export function makeRidge(scene,u,facade,inner){
@@ -69,14 +69,14 @@ export function makeRidge(scene,u,facade,inner){
   scene.add(root)
   const effect=vapour(scene,u),lens=makeReturnLens(scene)
   const anchor={},q={}
-  const draw=makeTouge(root,u,{section,sectionSteps,showDeck,cancelSection:()=>writer?.reset()})
+  const draw=makeTouge(root,u,{section,sectionSteps,showDeck,cancelSection:()=>writer?.reset()},0)
   root.visible=false
-  let gate,writer,framesAway=0,residentGate,choice,choiceAt=0,choiceReady=false,roadSteps,roadReady=false,uploadNext
-  function section(s,t){return sectionSteps(s,t,false).next().value}
-  function* sectionSteps(s,t,sliced=true){
-    const g=gate,path=roadData(g)
+  let writer,framesAway=0,residentGate,choice,choiceAt=0,choiceReady=false,roadSteps,roadReady=false,uploadNext
+  function section(s,t,index){return sectionSteps(s,t,false,index).next().value}
+  function* sectionSteps(s,t,sliced,index){
+    const g=climbs[index],path=roadData(g)
     writer??=new TileWriter()
-    if(t===downhill.length)paintMouth(writer,g,true)
+    if(t===tougeLength)paintMouth(writer,g,true)
     yield* deckSteps(writer,g,crest-t,s?crest-s:end,sliced)
     if(sliced)yield
     const deckMesh=new T.Mesh(writer.finish(),facade)
@@ -133,13 +133,8 @@ export function makeRidge(scene,u,facade,inner){
     if(preview.parent!==scene)scene.add(preview)
   }
   function stage(g,station,range){
-    const prior=passIndex
-    gate=g
-    try{
-      selectPass(g.index)
-      residentGate=g
-      return draw.prepare(station,range)
-    }finally{selectPass(prior)}
+    residentGate=g
+    return draw.prepare(station,range,g.index)
   }
   function choose(summit,entering=null){
     if(choice===summit)return
@@ -156,31 +151,26 @@ export function makeRidge(scene,u,facade,inner){
     // Let the GPU consume a completed section on a different frame from
     // the CPU work. Empty preview draws upload only; scene detail stays put.
     if(uploadNext){upload(uploadNext);uploadNext=null;return}
-    const prior=passIndex
-    gate=choice
-    selectPass(choice.index)
-    try{
-      const deadline=now+2.6
-      for(let steps=0;steps<18&&performance.now()<deadline;steps++){
-        if(!roadReady){
-          roadSteps??=prepareRoadData(choice)
-          if(!roadSteps.next().done)continue
-          roadReady=true
-          roadSteps=null
-        }
-        residentGate=choice
-        const part=draw.prepareStep(0,range,3)
-        if(part===false)continue
-        if(part)uploadNext=part
-        else choiceReady=true
-        break
+    const deadline=now+2.6
+    for(let steps=0;steps<18&&performance.now()<deadline;steps++){
+      if(!roadReady){
+        roadSteps??=prepareRoadData(choice)
+        if(!roadSteps.next().done)continue
+        roadReady=true
+        roadSteps=null
       }
-    }finally{selectPass(prior)}
+      residentGate=choice
+      const part=draw.prepareStep(0,range,3,choice.index)
+      if(part===false)continue
+      if(part)uploadNext=part
+      else choiceReady=true
+      break
+    }
   }
   function render(game,camera,visibility,reduced,summit){
     staged.length=0
     const p=game.player
-    gate=ridgeOf(p)
+    const gate=ridgeOf(p)
     const opening=lens.city(gate,game,camera,reduced)
     root.visible=mountain(p)
     effect(gate,p.climb)
@@ -212,12 +202,11 @@ export function makeRidge(scene,u,facade,inner){
     }
     choose(null,gate)
     framesAway=0
-    selectPass(gate.index)
     if(!root.visible){
       if(p.mz*gate.dir>0){
-        const station=p.climb<17&&(p.x-gate.x)*gate.dir>1?0:downhill.length
+        const station=p.climb<17&&(p.x-gate.x)*gate.dir>1?0:tougeLength
         residentGate=gate
-        const part=draw.prepare(station,visibility.valley)
+        const part=draw.prepare(station,visibility.valley,gate.index)
         if(part)upload(part)
       }
       return false
@@ -241,14 +230,14 @@ export function makeRidge(scene,u,facade,inner){
     anchor.y=path.Y
     anchor.z=path.Z+size*Math.round((p.z-q.z)/size)
     residentGate=gate
-    draw(camera,downhill,crest-p.climb,anchor)
+    draw(camera,tougeCourse(1,gate.index),crest-p.climb,anchor)
     return true
   }
   render.finish=finish
   render.resume=(park,range)=>{
     if(!park?.ridge||!mountain(park)||!validLocation(park))return true
     choose(null,ridgeOf(park))
-    const station=T.MathUtils.clamp(crest-park.climb,0,downhill.length)
+    const station=T.MathUtils.clamp(crest-park.climb,0,tougeLength)
     const part=stage(ridgeOf(park),station,range)
     if(part)staged.push(part)
     return !part

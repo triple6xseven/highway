@@ -35,7 +35,7 @@ function setup(){
     radio:{unlock(){trace.push('unlock')}},
     visibleView:()=>ui.view,inCabin:view=>view==='driver'||view==='cockpit',
     enterHangarRide:(id,where)=>trace.push(['enter',id,where]),
-    prepareRide:options=>prepareRide(options,cb=>frames.push(cb)),
+    prepareRide:options=>prepareRide(options,cb=>frames.push(cb)),cityAssetsAvailable:()=>!ui.visualFailed,
     world:{warmCity(ms,park,craft){trace.push(['warm',ms,park,craft]);return ui.prepared}}
   }
   runInNewContext([
@@ -83,7 +83,7 @@ test('Closing a pending Hangar and choosing a different craft never runs its sta
 })
 
 test('Visibility or graphics loss cancels a pending craft; cabin selection does not stage its exterior',()=>{
-  for(const stop of ['hidden','lost']){
+  for(const stop of ['hidden','lost','visualFailed']){
     const f=setup()
     f.ui.phase='events'
     f.ui.view='driver'
@@ -93,7 +93,7 @@ test('Visibility or graphics loss cancels a pending craft; cabin selection does 
     assert.deepEqual(f.trace,['unlock',['warm',8,null,0]])
     assert.equal(f.dialog.open,true)
     if(stop==='hidden')f.ui.document.hidden=true
-    else f.ui.lost=true
+    else f.ui[stop]=true
     f.frames.shift()()
     assert.deepEqual(f.trace,['unlock',['warm',8,null,0],'close'])
     assert.equal(f.dialog.open,false)

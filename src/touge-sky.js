@@ -226,7 +226,7 @@ export function passSky(parent,u) {
     parent.add(m)
   }
 
-  return function update(camera,heading,s,view){
+  return function update(camera,heading,s,view,route=passIndex){
     // Project the four corners to azimuth, including the cockpit's
     // asymmetric view. Leave enough arc for the 14 m parallax offsets.
     const facing=corner.set(0,0,-1).applyQuaternion(view.quaternion)
@@ -238,28 +238,28 @@ export function passSky(parent,u) {
       arc=Math.max(arc,Math.abs(Math.atan2(Math.sin(angle),Math.cos(angle))))
     }
     arc=arc>1.49?Math.PI:arc+.075
-    const palette=skies[passIndex]
-    sky.material.uniforms.route.value=passIndex
+    const palette=skies[route]
+    sky.material.uniforms.route.value=route
     horizon.setHex(palette[1]).convertLinearToSRGB()
     night.setHex(palette[2]).convertLinearToSRGB()
     sky.position.copy(camera.position)
     sky.rotation.y=heading
     for(let i=0;i<layers.length;i++){
       const m=layers[i]
-      m.rotation.y=heading+passIndex*.83
+      m.rotation.y=heading+route*.83
       const start=Math.floor((head+m.rotation.y-arc)*N/(Math.PI*2))
       const span=Math.min(N,Math.ceil(arc*N/Math.PI)+1)
       m.geometry.setDrawRange(((start%N+N)%N)*24,span*24)
       // Reuse the same three backdrop meshes without adding a draw call.
       // Saltglass has a nearly level horizon; Kestrel keeps a high serrated
       // skyline; Vesper leaves more sky above its distant low silhouettes.
-      m.scale.y=passIndex===8?.13+i*.08:passIndex===9?1.26:passIndex===10?.59:1
-      if(passIndex===8)m.material.color.setHex(i===0?0xc1ddd7:i===1?0xa4ccd1:0x6695a4)
-      else if(passIndex===9)m.material.color.setHex(i===0?0xccdeed:i===1?0x9cb6cf:0x728aa8)
-      else if(passIndex===10)m.material.color.setHex(i===0?0x667bc4:i===1?0x535f9e:0x343e75)
-      else if(passIndex===2)m.material.color.fromArray(foxRidges[i])
-      else if(passIndex===3)m.material.color.fromArray(pearlRidges[i])
-      else if(passIndex)m.material.color.copy(horizon).lerp(night,.28)
+      m.scale.y=route===8?.13+i*.08:route===9?1.26:route===10?.59:1
+      if(route===8)m.material.color.setHex(i===0?0xc1ddd7:i===1?0xa4ccd1:0x6695a4)
+      else if(route===9)m.material.color.setHex(i===0?0xccdeed:i===1?0x9cb6cf:0x728aa8)
+      else if(route===10)m.material.color.setHex(i===0?0x667bc4:i===1?0x535f9e:0x343e75)
+      else if(route===2)m.material.color.fromArray(foxRidges[i])
+      else if(route===3)m.material.color.fromArray(pearlRidges[i])
+      else if(route)m.material.color.copy(horizon).lerp(night,.28)
       else m.material.color.setScalar(1)
       const offset=Math.sin(s*.00095)*i*7
       m.position.set(offset*Math.cos(heading),0,-offset*Math.sin(heading))

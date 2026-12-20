@@ -64,7 +64,9 @@ The City shadow and roadside-light atlas reuses the horizontal and vertical stre
 
 The tide-light texture reuses exact squared distances along each axis instead of recomputing both terms for every candidate pixel. Two interleaved local Node 24 runs gave median total generator times of 3.47 → 2.54 ms and 2.85 → 2.03 ms. The 147,456 uploaded bytes, texture settings and 16 yields stayed the same. Slowest-slice results were mixed. This is a startup CPU microbenchmark, not iPhone FPS or a claim that the longest frame improved.
 
-On a browser exposing parallel shader compilation, one idle task in the menu asks the renderer to prepare the road, facades, sky and activity markers for the city. Battery saver skips this. Buildings, the lighting atlas and the castle wait for entry. A desktop Chromium trace attributed most of a cold 1,150 ms frame interval to shader work. After spending 2.6 seconds in the menu, a repeat with the preparation pass measured 483 ms. The first draw still has synchronous work. Immediate entry, different drivers and thermal pressure can change this substantially.
+An unplayed menu and a first Highway or Arcade drive do not load or evaluate the City renderer. Choosing City, a City event or Hangar, or preparing a City room loads the visual module, then uses the existing bounded geometry and shader slices. A Home Screen installation still caches the complete, hash-checked release, including this module. The offline install may download it in the background without loading it into the page; once the game has cached, the first City drive works offline. A corrupt or missing module stops the City launch with a reload notice rather than holding the menu or affecting independent modes.
+
+In matched production builds, the decoded JavaScript in the entry and Three.js scripts decreased from 2,031,802 to 1,795,182 bytes. The separately loaded City visual module is 239,120 bytes; this moves work off the menu rather than making the entire game smaller. It also removes City shader work from an idle menu, so a first City action now waits for preparation even after a long menu visit. These are bundle sizes, not claims about phone startup or FPS.
 
 ## Inspection
 
@@ -80,7 +82,7 @@ The seven player cars use indexed strips with split normals at trim boundaries. 
 
 The static obstacle index enumerates only the padded cells each obstacle can touch, then applies the same exact wrap and boundary tests. On the full City map this reduces 295,488 obstacle/cell pairs to 3,810 candidates. Ordered bucket membership and all 11,308 procedural prop IDs are unchanged. In a one-core Node 24 module-evaluation comparison (32 runs per version, dependencies warmed), median CPU time was 41.16 → 8.00 ms. This is static initialization, not driving FPS or an explanation for a mid-ride hitch.
 
-The menu prepares city geometry in small batches and uploads static maps separately. Each batch checks its time budget between builders or street cells. Individual builders and GPU work can exceed the budget. Selecting the city early continues preparation before matchmaking. Direct invitations can still finish remaining work synchronously. Street culling includes the maximum debris radius. No detail or distance settings change.
+City entry prepares its geometry in small batches and uploads static maps separately. Each batch checks its time budget between builders or street cells. Individual builders and GPU work can exceed the budget. Choosing the city begins preparation before matchmaking. A direct invitation waits for the visual module before its first draw and can finish remaining geometry synchronously. Street culling includes the maximum debris radius. No detail or distance settings change.
 
 For a rotation check, emulate standalone WebKit with a 414 × 896 screen and a shortened 896 × 370 viewport. Check both document and canvas bounds after rotating to 414 × 852 and back. Physical iOS compositor coverage still requires a Home Screen device check.
 
@@ -120,7 +122,7 @@ At 100% the live stream still has a pre-mix gain of 0.32. At 200% this rises to 
 
 ### Shared city starts
 
-City lobby preparation waits for both the driver's street warm-up and the other seats' acknowledgements before sending Start. A 20 second timeout returns a stalled launch to the lobby. Idle preparation can run while the room is visible. Light baking, sign atlases and street geometry yield between batches. Abbey stone meshes share their immutable attributes. Stationary street props keep the last submitted matrices until a visibility or movement change.
+City lobby preparation waits for both the driver's street warm-up and the other seats' acknowledgements before sending Start. A 20 second timeout returns a stalled launch to the lobby. City preparation begins with an explicit City start in the room. Light baking, sign atlases and street geometry yield between batches. Abbey stone meshes share their immutable attributes. Stationary street props keep the last submitted matrices until a visibility or movement change.
 
 One desktop Chromium run through the same districts with three simulated peers showed 533 warm-up slices totalling 646 ms (largest 59 ms), versus 334 / 953 ms (largest 140 ms) previously. During 426 driving frames, main-thread draw submission median changed from 4.6 to 4.3 ms and p95 from 7 to 7.7 ms. The latter remains noisy with large outliers. This measures neither iPhone frame times nor GPU execution. Two real browser clients in an isolated Global group entered the city together and regrouped six metres apart. The sample RTT was 105/112 ms. Repeat on-device using Help's ride log.
 
@@ -223,7 +225,7 @@ At 1449 × 669 in desktop Chromium, comparing fixed WebGL readbacks with full an
 
 ### City terrain startup and building glows
 
-The City terrain atlas and 1,296 region descriptors are prepared in the existing menu startup slices, not in one front-loaded call. A direct drive can still complete the exact same geometry synchronously without triggering optional menu shader preparation. In nine fresh processes driving the actual City preparation with mocked Canvas/GL, the median first callback fell from 30.82 to 9.50 ms; median peak per run was 31.40 to 16.45 ms. The median number of pumps stayed at 39. This isolates staging work; it neither reproduces nor attributes an entire phone draw gap.
+The City terrain atlas and 1,296 region descriptors are prepared in the existing City-entry slices, not in one front-loaded call. A direct drive can still complete the exact same geometry synchronously without triggering optional menu shader preparation. In nine fresh processes driving the actual City preparation with mocked Canvas/GL, the median first callback fell from 30.82 to 9.50 ms; median peak per run was 31.40 to 16.45 ms. The median number of pumps stayed at 39. This isolates staging work; it neither reproduces nor attributes an entire phone draw gap.
 
 Building, bridge and shop glow points share the conservative ordered lamp index. In the native Signal East A/A/B check it submitted 1,632 → 234 building glow points with the same 56 calls and 84,428 triangles. Five native scenes matched RGB exactly, including the City seam. The added index is 7,814 bytes and the exact coordinates, draw order and appearance remain unchanged. This measures submitted work under the browser test, not predicted frame time on iOS.
 

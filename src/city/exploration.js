@@ -2,8 +2,11 @@ import {districtName,zones,quarters,eventById} from './atlas.js'
 import {biomes} from './biomes.js'
 import {cityPockets,localPocket} from './pockets.js'
 import {climbs,ridgeOf} from './climbs.js'
+import {orbitGate,passesOrbitGate} from './orbit-gate.js'
 
 const key='highway.city.explore1'
+// Older still-open builds preserve only their 11 known IDs under explore1.
+const orbitKey='highway.city.orbit1', clearKey='highway.city.orbitClear1'
 const places=new Set([...zones.map(z=>z.name),...quarters,...biomes.map(b=>b.title),...cityPockets.map(b=>b.title)])
 const ids=new Set(climbs.map(g=>g.id))
 
@@ -12,10 +15,15 @@ const ids=new Set(climbs.map(g=>g.id))
 export class Exploration{
   places=new Set()
   passes=new Set()
+  orbitCleared=false
   get total(){return places.size}
-  get routes(){return climbs.length}
+  get routes(){return climbs.length+1}
   mergeStored(){
     try{
+      if(this.storage?.getItem(orbitKey)==='1'){
+        this.passes.add(orbitGate.id)
+        if(this.storage?.getItem(clearKey)==='1')this.orbitCleared=true
+      }
       const data=this.storage?.getItem(key)
       if(data&&data.length<=1024)for(const value of data.split('|')){
         if(ids.has(value))this.passes.add(value)
@@ -33,6 +41,12 @@ export class Exploration{
     }
     return this
   }
+  clearOrbit(){
+    if(!this.passes.has(orbitGate.id)||this.orbitCleared)return false
+    this.orbitCleared=true
+    try{this.storage?.setItem(clearKey,'1')}catch{}
+    return true
+  }
   visit(game){
     const p=game.player
     let pass
@@ -42,15 +56,21 @@ export class Exploration{
       this.passes.add(g.id)
       pass=g
     }else{
-      if(this.places.size===places.size)return
+      if(!this.passes.has(orbitGate.id)&&passesOrbitGate(game)){
+        this.passes.add(orbitGate.id)
+        pass=orbitGate
+        try{this.storage?.setItem(orbitKey,'1')}catch{}
+      }
+      if(this.places.size===places.size)return pass
       const name=districtName(p.x,p.z),pocket=localPocket(p.x,p.z)
-      if(this.places.has(name)&&(!pocket||this.places.has(pocket.title)))return
+      if(this.places.has(name)&&(!pocket||this.places.has(pocket.title)))return pass
       this.places.add(name)
       if(pocket)this.places.add(pocket.title)
     }
     // A resumed tab must not discard discoveries another drive already saved.
     this.mergeStored()
-    try{this.storage?.setItem(key,[...this.places,...this.passes].join('|'))}catch{}
+    const mountain=[...this.passes].filter(id=>id!==orbitGate.id)
+    try{this.storage?.setItem(key,[...this.places,...mountain].join('|'))}catch{}
     return pass
   }
 }

@@ -1,7 +1,7 @@
+import {lazyScene} from './lazy-scene.js'
 import {echoPaint,leaderCar} from './leader-car.js'
 import {ghostCoverage} from './online-pause.js'
 import { Visibility,ranges,opacityAt } from './visibility.js'
-import { cityShellSteps,makeCityView } from './city/view.js'
 import {DriveCamera} from './drive-camera.js'
 import {NitroView} from './nitro-view.js'
 import * as T from 'three'
@@ -44,6 +44,7 @@ import { SteeringPose } from './steering-pose.js'
 const clamp=T.MathUtils.clamp
 const tint=[0x4cd5fa,0xffbb33,0xc17afa]
 const damp=T.MathUtils.damp
+const cityVisuals=lazyScene(()=>import('./city/view.js'))
 
 export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=normalizeGraphics(),initialQuality='auto'){
   let plan=renderPlan(device,initialQuality,graphics)
@@ -298,12 +299,13 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   function* cityStages(sliced){
     // Include the terrain atlas and interpolation scan in the existing
     // startup budget. A direct drive still drains these same stages now.
-    shell=yield* cityShellSteps(u,desktopFacades,sliced)
+    shell=yield* cityVisuals.value.cityShellSteps(u,desktopFacades,sliced)
     if(linkCityDuringPrep&&parallel)lens.warm(shell.scene,camera).catch(()=>{})
-    return yield* makeCityView(u,lens,camera,cabin,overlay,visibility,islands.scene,rain,shell,rim,renderer.getContext(),seatCamera)
+    return yield* cityVisuals.value.makeCityView(u,lens,camera,cabin,overlay,visibility,islands.scene,rain,shell,rim,renderer.getContext(),seatCamera)
   }
   function prepareCity(deadline){
     if(cityView3D)return true
+    if(cityVisuals.request()!=='ready')return false
     // A drive can take over a partially prepared shell. Do not start
     // optional shader work inside that first synchronous draw.
     linkCityDuringPrep=!!deadline
@@ -388,7 +390,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     if(dash.hidden!==noDash)dash.hidden=noDash
     visibility.update(dt,plan.eco?'eco':quality,budget.level)
     if(race.city&&!menu){
-      if(!cityView3D)prepareCity()
+      if(!cityView3D&&!prepareCity())return
       selectScenery(cityView3D)
       lastView='city'
       nitroView.update(0,0,false)
@@ -766,7 +768,8 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     visibility.mode=ranges.includes(mode)?mode:'auto'
     dirty=true
   }
-  return {renderer,draw,warmCity,warmGhost:pacer.warm,customize,markers,adapt,setQuality,setRange,weatherEffects:rain.enable,
+  return {renderer,draw,warmCity,requestCityVisuals:cityVisuals.request,
+    get cityVisualStatus(){return cityVisuals.state},warmGhost:pacer.warm,customize,markers,adapt,setQuality,setRange,weatherEffects:rain.enable,
     viewport(node){
       viewport=node
       pacer.mount(node)

@@ -7,7 +7,7 @@ const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
 // Exercise the actual user-facing callback with controlled slow subsystems.
 // This also catches timing checks accidentally moved across real work.
 const animate=main.slice(main.indexOf('function animate(now){'),main.indexOf('\nfunction setTeam('))
-function fixture({recording=false,details=recording,capped=false,hidden=false,replay=false}={}){
+function fixture({recording=false,details=recording,capped=false,hidden=false,replay=false,orbit=false}={}){
   let wall=100,reads=0,from=0,kind
   const marks=new Map(),events=[]
   const work=(name,ms,output)=>()=>{events.push(name);wall+=ms;return output}
@@ -20,12 +20,12 @@ function fixture({recording=false,details=recording,capped=false,hidden=false,re
     mark(index){marks.set(index,wall-from);from=wall},
     end(value){kind=value;marks.set(11,wall-from)}
   }
-  const env={recordRide:record,lost:false,document:{hidden},playing:()=>!replay,split:null,pair:null,
+  const env={orbitSession:orbit?{frame:work('orbit',6),suspend:work('orbitSuspended',0)}:null,recordRide:record,lost:false,document:{hidden},playing:()=>!replay,split:null,pair:null,
     pollGamepad:work('padAndRadio',20),padMirror:false,radio:{audition:false,menuMusic:false},audioCheck:101,last:0,
     phase:'drive',replay:{active:replay,draw:work('replay',11)},idleTime:0,
     performance:{now(){reads++;return wall}},clock:{ticks:0},scrub:()=>false,run:work('sim',7),phoneFeel:null,
     stats:{simulation:work('simStats',2),gpu:{begin:work('gpuSetup',40,true),end:work('gpuEnd',4)},record:work('drawStats',4)},
-    world:{target:30,renderer:{},adapt:work('adapt',200,true),warmCockpit:work('warm',25,true),draw:work('draw',22)},
+    world:{target:30,renderer:{},requestCityVisuals:()=> 'ready',adapt:work('adapt',200,true),warmCockpit:work('warm',25,true),draw:work('draw',22)},
     pacer:{due:()=>!capped},dirtyFrame:false,race:{city:true,player:{}},driverPending:()=>true,sync:work('sync',5),
     workshop:{showroom:{}},saved:{graphics:{}},device:{tier:'standard'},driveStats:{hidden:true},wheel:{enabled:false},
     wheelMeter:{hidden:true},visibleView:()=> 'driver',meet:{studio:false},inCabin:()=>false,standings:{pace:()=>null},
@@ -62,4 +62,13 @@ test('cap skips, replay and hidden callbacks cannot masquerade as submitted driv
   const replay=fixture({recording:true,replay:true})
   assert.equal(replay.kind,0)
   assert.ok(replay.events.includes('replay')&&!replay.events.includes('draw'))
+})
+
+test('Orbit owns the existing renderer and never advances the suspended City ride or its recorder',()=>{
+  const playing=fixture({recording:true,orbit:true})
+  assert.deepEqual(playing.events,['orbit'])
+  assert.equal(playing.reads,0)
+  assert.equal(playing.marks.size,0)
+  const hidden=fixture({recording:true,orbit:true,hidden:true})
+  assert.deepEqual(hidden.events,['orbitSuspended'])
 })

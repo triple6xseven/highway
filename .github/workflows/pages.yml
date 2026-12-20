@@ -28,12 +28,14 @@ jobs:
       - run: node tests/release.mjs
       - run: node tests/gamepad-policy.mjs
       - run: node tests/build-status.mjs
+      - run: node tests/offline-update.mjs
       - run: node tests/city-relic-upgrade.mjs
       - run: node tests/new-city-pass-discovery.mjs
       - run: node tests/ride-diagnostics.mjs
       - run: node tests/menu-journey.mjs
       - run: node tests/driver-camera-live.mjs
       - run: node tests/graphics-pass-hud.mjs
+      - run: node scripts/offline.mjs --check
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

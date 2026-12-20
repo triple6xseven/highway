@@ -214,6 +214,7 @@ function defineCourse(direction,index){
     section:s=>sampler().section(station(s)-(direction<0?1e-6:0)),
     tunnel:s=>inRange(station(s),ranges[indexNow()].tunnels),
     bridge:s=>inRange(station(s),ranges[indexNow()].bridges),
+    lookout:s=>inRange(station(s),ranges[indexNow()].lookouts),
     point:(s,x,out)=>sampler().point(s,x,out)
   })
 }

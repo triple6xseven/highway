@@ -132,6 +132,7 @@ function notify(message,ms=2450){
 }
 
 let world, phase='menu', race=new Race(), motion=false, lost=false
+let orbitSession=null,orbitLoading=false
 const buildStatus=installBuildStatus(el('menu'))
 buildStatus.show(true)
 const clock=new TickClock()
@@ -327,7 +328,7 @@ function rideButton(id,start,release=()=>{}){
 }
 const clearHorn=rideButton('driveHorn',()=>{if(!countdown)el('meetHorn').click()})
 const room=online(saved,{
-  ghost,friends,crewProfile:openCrew,warmCity:ms=>world.warmCity(ms),networkChanged:()=>presence.networkChanged(),activeRace:()=>race,arrived,horn:level=>radio.horn(level),
+  ghost,friends,crewProfile:openCrew,warmCity:ms=>cityAssetsAvailable()?world.warmCity(ms):null,networkChanged:()=>presence.networkChanged(),activeRace:()=>race,arrived,horn:level=>radio.horn(level),
   onPhysics:applyPhysics,recordChange:(i,d)=>standings.refresh(i,d),
   rideOffline(){
     // Shared traffic stays on its current clock. An abandoned network run
@@ -427,14 +428,21 @@ function watchLeader(trace){
   })
 }
 const standings=passBoards(saved,()=>race,parkCity,(m,i,d)=>room.recordChange(m,i,d),watchLeader,restartPass,save,(variant,key)=>world.warmGhost(variant,key))
-const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,startPass:enterPass,standings,watchLeader,
+const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,startPass:enterPass,startOrbit:enterOrbitPass,standings,watchLeader,
   park:parkCity
 })
+const cityAssetMessage='City assets could not load. Reload the game to retry.'
+function cityAssetsAvailable(){
+  if(world.cityVisualStatus!=='failed')return true
+  notify(cityAssetMessage,6500)
+  return false
+}
 const hangar=installHangar({game:()=>race,notify,launch(id,where,active,exit){
   radio.unlock()
   prepareRide({
     active,
-    valid:()=>!!world&&!lost&&!document.hidden&&phase===(where==='city'?'drive':where),
+    valid:()=>!!world&&!lost&&!document.hidden&&phase===(where==='city'?'drive':where)&&
+      (where==='city'||cityAssetsAvailable()),
     warm:()=>{
       if(where==='city')return true
       const view=visibleView()
@@ -850,7 +858,37 @@ function sync(){
   streams.update(phase)
   if(playing()||!touchLayout.editing)touchLayout.apply()
 }
+function enterOrbitPass(){
+  if(!world||lost||document.hidden||phase!=='drive'||!race.city||orbitLoading||orbitSession)return false
+  if(race.match||race.openLAN||pair||race.player.prototype||race.arena?.active||race.daily||isSoloNitroPractice(race)){
+    notify('Orbital Gauntlet needs an ordinary Solo City drive.',3800)
+    return false
+  }
+  orbitLoading=true
+  const parkedCity=race
+  notify('Loading Orbital Gauntlet…',2200)
+  import('./orbit-pass/session.js').then(({openOrbitSession})=>{
+    if(race!==parkedCity||phase!=='drive'||document.hidden||lost)return
+    if(race.match||race.openLAN||race.player.prototype||race.arena?.active||race.daily)return
+    screenChange('orbit')
+    const session=openOrbitSession(world.renderer,()=>{
+      if(orbitSession===session&&phase==='orbit')screenChange('drive')
+    },()=>cityMap.clearOrbit?.())
+    orbitSession=session
+    el('notice').hidden=true
+  }).catch(error=>{
+    console.error('Orbital Gauntlet',error)
+    if(race===parkedCity&&phase==='orbit'&&!orbitSession)screenChange('drive')
+    if(race===parkedCity&&phase==='drive')notify('Orbit could not load. Return to the entrance or reload to retry.',5000)
+  }).finally(()=>{orbitLoading=false})
+  return true
+}
+
 function screenChange(next){
+  if(next!=='orbit'&&orbitSession){
+    orbitSession.dispose()
+    orbitSession=null
+  }
   if(split&&next!=='menu')split.stop()
   pair?.phase(next,race)
   touchLayout.cancel()
@@ -890,7 +928,7 @@ function screenChange(next){
   el('garageHangar').hidden=garageFromRoom
   el('garage').hidden=next!=='garage'
   el('hud').hidden=!playing()
-  el('veil').hidden=next==='menu'||next==='garage'||playing()
+  el('veil').hidden=next==='menu'||next==='garage'||next==='orbit'||playing()
   el('options').hidden=next!=='settings'&&next!=='pause'
   el('results').hidden=next!=='results'
   el('pauseButtons').hidden=next!=='pause'
@@ -1204,7 +1242,7 @@ function warmCityFrom(id,from,launch){
   const b=el(id)
   b.disabled=true
   prepareRide({
-    valid:()=>phase===from&&!lost&&!document.hidden,
+    valid:()=>phase===from&&!lost&&!document.hidden&&cityAssetsAvailable(),
     warm:()=>world.warmCity(8),
     settled:()=>{b.disabled=false},
     launch
@@ -1218,7 +1256,7 @@ click('city',()=>{
   const label=caption.textContent,network=saved.quickMode
   card.disabled=true
   prepareRide({
-    valid:()=>phase==='menu'&&!lost&&!document.hidden&&network===saved.quickMode,
+    valid:()=>phase==='menu'&&!lost&&!document.hidden&&network===saved.quickMode&&cityAssetsAvailable(),
     warm:()=>world.warmCity(8,cityParkMatchesLayout(saved.cityPark)?saved.cityPark:null)&&(!pair||pair.warm(7)),
     waiting:()=>{caption.textContent='Preparing streets…'},
     settled:()=>{caption.textContent=label;card.disabled=false},
@@ -1703,6 +1741,7 @@ window.addEventListener('blur',()=>{
 })
 window.addEventListener('focus',()=>{if(!document.hidden)streams.visibility(phase)})
 function hide(leaving=false){
+  orbitSession?.suspend()
   radio.listen(false)
   rev.stop()
   if(replay.active)replay.close()
@@ -2054,6 +2093,16 @@ const recordRide=installRideLog(el('rideLogToggle'),el('rideLogCopy'),el('rideLo
 })
 
 function animate(now){
+  if(orbitSession){
+    if(lost||document.hidden){orbitSession.suspend();return}
+    try{orbitSession.frame(now)}
+    catch(error){
+      console.error('Orbit graphics',error)
+      screenChange('drive')
+      notify('Orbital Gauntlet closed. Your City ride is unchanged.',5000)
+    }
+    return
+  }
   // Detailed diagnostics opt in to a fixed-size stopwatch. Never read a
   // new clock or allocate a sample in the ordinary animation callback.
   const timing=recordRide.timing
@@ -2087,6 +2136,19 @@ function animate(now){
     const delta=last?Math.max(0,(now-last)/1000):1/60
     const dt=Math.max(.0001,Math.min(.1,delta))
     last=now
+    if(race.city&&(playing()||phase==='pause'&&race.match?.localAway)){
+      const city=world.requestCityVisuals()
+      if(city!=='ready'){
+        // A live invitation can enter without the menu's prewarm. Do not
+        // advance a car the driver cannot yet see.
+        if(city==='failed'){
+          if(race.openLAN||race.match)room.leave()
+          else home()
+          notify(cityAssetMessage,6500)
+        }
+        return
+      }
+    }
     if(phase==='garage')rev.tick(dt)
     if(phase==='pause'&&race.match?.localAway){
       idleDrive(race,clock,now)
@@ -2257,18 +2319,13 @@ async function start(){
   })
   world.draw(race,true,saved.view,0,0,saved.smooth,saved.abyss)
   world.renderer.setAnimationLoop(animate)
-  const warm=()=>{
-    if(split||lost||document.hidden||phase!=='menu'&&phase!=='room'||saved.graphics.saver||world.warmCity(3,cityParkMatchesLayout(saved.cityPark)?saved.cityPark:null))return
-    if(window.requestIdleCallback)requestIdleCallback(warm,{timeout:100})
-    else requestAnimationFrame(warm)
-  }
-  if(window.requestIdleCallback)requestIdleCallback(warm,{timeout:1600})
-  else setTimeout(warm,350)
+  // No City import or scenery work on an unplayed menu. Preparation
+  // begins at a City/Hangar request or an actual peer launch.
   el('events').disabled=false
   el('tougeEvents').disabled=el('city').disabled=el('downhill').disabled=el('explore').disabled=el('arcade').disabled=el('continueRun').disabled=false
   el('start').disabled=false
   // Read-only counters for smoke tests and on-device diagnostics.
-  window.highwayReport=()=>highwaySnapshot({build:__RIDE_BUILD__,renderer:world,stats,phase,split,pair,race,
+  window.highwayReport=()=>orbitSession?{phase:'orbit',build:__RIDE_BUILD__,orbit:orbitSession.report(),lost}:highwaySnapshot({build:__RIDE_BUILD__,renderer:world,stats,phase,split,pair,race,
     view:visibleView(),motion,lost,replay,saved,room,clock,flow,control:control(),underwater:underwater(),
     courseName:race.course?passes[passIndex][0]:null,meeting:!!meet.studio,standings,cityMap,arcade:arcade(),
     assisted,look:input.look,drift:drift(),rewind,transportStats,streams})

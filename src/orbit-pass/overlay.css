@@ -1,0 +1,120 @@
+.orbitOverlay {
+  --orbit-ink:#eef7ff; --orbit-sub:#abbdd5; --orbit-cyan:#9ffbff;
+  --orbit-edge:#627993; --orbit-deep:#0b1528; --orbit-hot:#f687b1;
+  position:fixed; inset:0; z-index:90; isolation:isolate; color:var(--orbit-ink);
+  font:500 .9rem/1.35 "Space Grotesk",system-ui,sans-serif;
+  pointer-events:auto; overscroll-behavior:contain;
+}
+.orbitOverlay [hidden] {display:none!important}
+.orbitOverlay button {
+  min-height:46px; appearance:none; padding:.55rem .85rem; border:1px solid var(--orbit-edge);
+  border-radius:.6rem; color:var(--orbit-ink); background:#111e33;
+  font:inherit; font-weight:700; cursor:pointer; touch-action:manipulation;
+}
+.orbitOverlay button:hover {border-color:var(--orbit-cyan); background:#1b3249}
+.orbitOverlay button:focus-visible {outline:3px solid var(--orbit-cyan); outline-offset:3px}
+.orbitHud {
+  position:absolute; inset:max(.6rem,env(safe-area-inset-top)) max(.7rem,env(safe-area-inset-right)) auto max(.7rem,env(safe-area-inset-left));
+  display:grid; grid-template-columns:1fr auto 1fr; gap:.6rem; align-items:start;
+}
+.orbitHudTag,.orbitReadout {
+  display:flex; flex-direction:column; gap:.08rem; background:#0b1528f0;
+  color:var(--orbit-ink); border:1px solid #536985; border-radius:.6rem; padding:.43rem .62rem;
+}
+.orbitHudTag {max-width:max-content}
+.orbitHudTag b {font-weight:750}
+.orbitHudTag span {font-size:.76em; color:var(--orbit-sub)}
+.orbitReadout {display:grid; grid-template-columns:auto auto; column-gap:.6rem; align-items:center}
+.orbitHearts {display:inline-flex; gap:.13rem}
+.orbitOverlay .orbitReadout .orbitHearts svg {width:1.04rem; height:1.04rem; fill:var(--orbit-hot); stroke:var(--orbit-hot); stroke-width:1.55}
+.orbitOverlay .orbitReadout .orbitHearts svg.is-empty {fill:none; stroke:#93a6c2}
+.orbitCheckpoint {
+  color:var(--orbit-cyan); font-size:.78em; letter-spacing:.03em; white-space:nowrap; text-align:right;
+}
+.orbitClock {
+  display:block; grid-column:1/-1; text-align:center; font-variant-numeric:tabular-nums; color:var(--orbit-sub);
+  font-size:.78em; letter-spacing:.08em;
+}
+.orbitExit {justify-self:end}
+.orbitExit span {font-size:.77em; color:var(--orbit-sub)}
+.orbitProgress {
+  position:absolute; top:calc(max(.6rem,env(safe-area-inset-top)) + 3.75rem); left:50%;
+  width:min(35%,12rem); height:.19rem; transform:translateX(-50%); border-radius:1rem;
+  background:#1f334a; overflow:hidden; pointer-events:none;
+}
+.orbitProgress span {display:block; height:100%; background:#8deef8; transform:scaleX(0); transform-origin:left}
+.orbitCurtain {
+  position:absolute; inset:0; display:grid; place-items:center;
+  padding:max(4.5rem,calc(env(safe-area-inset-top) + 3.6rem)) max(.7rem,env(safe-area-inset-right))
+    max(1.15rem,env(safe-area-inset-bottom)) max(.7rem,env(safe-area-inset-left));
+  overflow:auto; background:radial-gradient(ellipse at 50% 24%,#23396638,#050b17c6 73%);
+}
+.orbitOverlay:not([data-orbit-phase="drive"]) .orbitExit {visibility:hidden}
+.orbitPanel {
+  width:min(100%,29rem); margin:auto; padding:clamp(.85rem,3.8vw,1.8rem);
+  border:1px solid #7891b3; border-top:2px solid #93f4fa; border-radius:1.05rem;
+  background:linear-gradient(145deg,#17263e,#0b1527 69%);
+  box-shadow:0 12px 50px #010410aa; text-align:left;
+}
+.orbitKicker {
+  margin:0 0 .45rem; color:var(--orbit-cyan);
+  font-weight:750; font-size:.7rem; letter-spacing:.18em; text-transform:uppercase;
+}
+.orbitPanel h2 {
+  margin:0; font-size:clamp(1.45rem,6.6vw,2.4rem); line-height:1.05; font-weight:750;
+  letter-spacing:-.04em;
+}
+.orbitSummary {margin:.6rem 0 .65rem; max-width:32ch; color:#dce7f8; line-height:1.42;}
+.orbitKeys,.orbitTouchHint {margin:.7rem 0;color:var(--orbit-sub);font-size:.82rem;line-height:1.48}
+.orbitKeys kbd {font:inherit;font-weight:750;color:var(--orbit-ink)}
+.orbitTouchHint {display:none}
+.orbitPanelActions {display:flex; flex-wrap:wrap; gap:.55rem; margin-top:.85rem}
+.orbitPanelActions button {flex:1 0 max-content}
+.orbitOverlay .orbitPrimary {
+  color:#081c28; background:#a1f2f6; border-color:#cefbff;
+}
+.orbitOverlay .orbitPrimary:hover {background:#d2faff}
+.orbitTouch {
+  display:none; position:absolute; inset:auto max(.65rem,env(safe-area-inset-right)) max(.65rem,env(safe-area-inset-bottom)) max(.65rem,env(safe-area-inset-left));
+  justify-content:space-between; align-items:end; gap:.45rem; pointer-events:none;
+}
+.orbitSteering,.orbitDrive {display:flex; align-items:end; gap:.3rem}
+.orbitTouch button {
+  min-width:54px; min-height:54px; padding:.35rem .44rem; touch-action:none;
+  -webkit-user-select:none; user-select:none; pointer-events:auto;
+}
+.orbitSteering button {font-size:1.2rem}
+.orbitTouch button[data-orbit-control="throttle"] {background:#18494e; border-color:#8ce4e4}
+.orbitTouch button[data-orbit-control="jump"] {background:#422766; border-color:#bc91eb}
+.orbitTouch button.is-held {background:#b4f7ff; border-color:#f5fdff; color:#071827}
+.orbitSr {
+  position:absolute; width:1px; height:1px; padding:0; margin:-1px;
+  overflow:hidden; clip-path:inset(50%); white-space:nowrap;
+}
+@media (any-pointer:coarse) {
+  .orbitTouch {display:flex}
+  .orbitKeys {display:none}
+  .orbitTouchHint {display:block}
+}
+@media (max-width:475px) {
+  .orbitHud {grid-template-columns:1fr auto auto; gap:.28rem}
+  .orbitHudTag {padding:.37rem .42rem}
+  .orbitHudTag b {font-size:.83em}
+  .orbitHudTag span {font-size:.65em}
+  .orbitReadout {padding:.41rem .36rem; column-gap:.35rem}
+  .orbitCheckpoint {font-size:.64em}
+  .orbitHearts {gap:.03rem}
+  .orbitOverlay .orbitReadout .orbitHearts svg {width:.86rem; height:.86rem}
+  .orbitExit {padding:.35rem .5rem; min-width:44px}
+  .orbitExit span {display:none}
+  .orbitTouch button {min-width:46px; min-height:52px; font-size:.81rem}
+  .orbitDrive button[data-orbit-control="jump"] span {display:none}
+}
+@media (max-height:430px) {
+  .orbitPanel {padding:.72rem .95rem}
+  .orbitKicker {margin-bottom:.28rem}
+  .orbitPanel h2 {font-size:1.45rem}
+  .orbitSummary,.orbitKeys,.orbitTouchHint {margin:.4rem 0}
+  .orbitPanelActions {margin-top:.55rem}
+  .orbitCurtain {padding-top:max(3.9rem,calc(env(safe-area-inset-top) + 3rem))}
+}

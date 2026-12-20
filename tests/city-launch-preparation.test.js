@@ -13,7 +13,7 @@ function setup(){
   const ui={cityParkMatchesLayout,phase:'menu',lost:false,document:{hidden:false},saved:{quickMode:'solo',cityPark:{spot:'glass'}},
     prepared:true,splitPrepared:true,soloNitroBoost:Symbol('nitro'),pair:null,el:id=>buttons[id],
     race:{player:{ridge:0},arena:{enter:(...args)=>trace.push(['arena',...args.slice(1)])}},
-    beginCity:(...args)=>trace.push(['city',...args]),quickDrive:mode=>trace.push(['quick',mode]),
+    cityAssetsAvailable:()=>!ui.visualFailed,beginCity:(...args)=>trace.push(['city',...args]),quickDrive:mode=>trace.push(['quick',mode]),
     goSpot:spot=>trace.push(['spot',spot]),radio:{unlock:()=>trace.push('unlock')},
     click:(id,fn)=>handlers.set(id,fn),prepareRide:options=>prepareRide(options,cb=>frames.push(cb)),
     world:{warmCity(...args){trace.push(['warm',...args]);return ui.prepared}}
@@ -51,7 +51,7 @@ test('warmup yields only between slices, preserves the split budget, and settles
 })
 test('stale network, phase, visibility and context loss restore the UI without launching',()=>{
   for(const cancel of [
-    ui=>{ui.saved.quickMode='lan'},ui=>{ui.phase='garage'},ui=>{ui.document.hidden=true},ui=>{ui.lost=true}
+    ui=>{ui.saved.quickMode='lan'},ui=>{ui.phase='garage'},ui=>{ui.document.hidden=true},ui=>{ui.lost=true},ui=>{ui.visualFailed=true}
   ]){
     const f=setup()
     f.ui.prepared=false

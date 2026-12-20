@@ -5,8 +5,27 @@ const cacheName = prefix + VERSION
 const files = new Map(ASSETS.map(([path, integrity]) => [new URL(path, scope).href, integrity]))
 const home = new URL('index.html', scope).href
 
-function requestFor(url) {
-  return new Request(url, { cache: 'reload', integrity: files.get(url) })
+function requestFor(url, signal) {
+  return new Request(url, { cache: 'reload', integrity: files.get(url), signal })
+}
+
+async function repairCandidate() {
+  const cache = await caches.open(cacheName)
+  const missingFiles = async () => {
+    const present = new Set((await cache.keys()).map(request => request.url))
+    return [...files.keys()].filter(url => !present.has(url))
+  }
+  const missing = await missingFiles()
+  if (!missing.length) return
+  // An installed worker might have lost a member since install. Keep the
+  // currently usable release if offline or if the host serves mixed bytes.
+  // Bound repair within the menu's 12 s update acknowledgement window.
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 8000)
+  try {
+    await cache.addAll(missing.map(url => requestFor(url, controller.signal)))
+    if ((await missingFiles()).length) throw new Error('Incomplete replacement cache')
+  } finally { clearTimeout(timer) }
 }
 
 self.addEventListener('install', event => {
@@ -15,7 +34,7 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(cacheName)
     try {
-      await cache.addAll(Array.from(files.keys(), requestFor))
+      await cache.addAll(Array.from(files.keys(), url => requestFor(url)))
     } catch (error) {
       await caches.delete(cacheName)
       throw error
@@ -31,11 +50,13 @@ self.addEventListener('message', event => {
   if (source?.type !== 'window' || !source.url.startsWith(scope)) return
   event.waitUntil((async () => {
     try {
-      const tabs = await self.clients.matchAll({type:'window', includeUncontrolled:true})
-      if (tabs.some(tab => tab.id !== source.id && tab.url.startsWith(scope))) {
-        reply.postMessage('other-windows')
-        return
+      const otherWindows = async () => {
+        const tabs = await self.clients.matchAll({type:'window', includeUncontrolled:true})
+        return tabs.some(tab => tab.id !== source.id && tab.url.startsWith(scope))
       }
+      if (await otherWindows()) return reply.postMessage('other-windows')
+      await repairCandidate()
+      if (await otherWindows()) return reply.postMessage('other-windows')
       await self.skipWaiting()
     } catch { reply.postMessage('failed') }
     finally { reply.close() }

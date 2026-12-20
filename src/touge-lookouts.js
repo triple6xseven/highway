@@ -1,5 +1,3 @@
-import {isTunnel,routePoint,tougeGrade} from './touge-track.js'
-
 // All three authored landscapes use the existing opaque 120 m batches and
 // light sprites. They are outside the timed ribbon, not driveable geometry.
 export const lookoutStyles={
@@ -16,7 +14,7 @@ const kestrelMarks=[[86,1,'gate'],[382,-1,'split'],[1082,-1,'glacier'],[1742,1,'
 const relayMarks=[[76,-1,'hub'],[407,1,'panel'],[650,-1,'repeater'],[1439,-1,'dish'],[1691,-1,'panel'],[1874,1,'repeater'],[2268,1,'beacon']]
 
 export function paintLookouts(style,first,end,width,api){
-  const {anchor,band,box,v,tri,glow}=api
+  const {anchor,band,box,v,tri,glow,routePoint,tougeGrade,isTunnel}=api
   const {accent}=style
   let grade=0
   const here={}

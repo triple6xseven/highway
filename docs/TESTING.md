@@ -4,6 +4,12 @@ Use Node 24, as in the release workflow. Run `npm ci`, then `npm test` for the s
 
 For cloud development, start from the published `main` and use separate checkouts for independent changes. Run the focused check for each change before combining them, then check the exact combined build and verify that Pages serves the same build ID. Use the iPhone's opt-in ride logs to judge frame pacing; desktop and cloud tests catch functional regressions but do not replace device measurements.
 
+## Offline asset and update consistency
+
+After building, `node scripts/offline.mjs --check` rechecks the exact directory the Pages workflow uploads without rewriting it. The generated list hashes every emitted file, including lazy chunks below `assets/`; extra, changed or absent assets fail the check. This validates the contents of the built output, not whether a separate host has finished serving them.
+
+Run `node tests/offline-update.mjs` with Chromium installed. It exercises two real service workers on loopback. A mixed initial deployment cannot become a waiting update. If a lazy asset goes missing after install, the working release stays in charge until the waiting worker can verify and replace that asset. Another game tab opened during the repair blocks early takeover. The fixture then loads the repaired release and imports its lazy chunk offline. It edits only a throwaway browser cache; never clear a player's saves to update.
+
 ## Foxfire Steps vertical slice
 
 Use **Downhill → Foxfire Steps** in Solo. The stage uses Foxfire-only sky, roadside masks and a timing card with the previous personal time as its finish reference. The driving line, physics and records format are unchanged. Motion reduction also disables the slide-driven lens widening.
@@ -186,3 +192,7 @@ These are computer-driven pace targets. The public label **ReflexCore** identifi
 | Orbital / Midnight / Dawn | 199.7 / 198.0 / 210.5 km/h |
 | Solstice / Little Giant / Orrery | 174.1 / 182.8 / 183.2 km/h |
 | Reef Relay · Dec 18 UTC | 5.755 s |
+
+## Orbital Gauntlet
+
+After `npm run build`, run `node tests/orbit-city-live.mjs` with Chromium. The test discovers the hidden entry by driving through Helios Plaza, uses the actual City Passes row, checks a fall from three to two hearts (including the visible icons), clears a physical ramp and returns to the parked City drive. It checks old discovery/record storage, starts a new run at three hearts and writes a local screenshot, without production traffic. The deterministic full-course and three-fall tests are in `npm test`.

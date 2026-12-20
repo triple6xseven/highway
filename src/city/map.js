@@ -6,6 +6,7 @@ import {glasslineBypass,glasslineNorthBypass,glasslineRoadGaps} from './glasslin
 import {basilicaGalleryBypass,basilicaGalleryGap} from './basilica-roads.js'
 import {cityPockets,localPocket,pocketEntry} from './pockets.js'
 import {exploration} from './exploration.js'
+import {orbitGate,orbitEntryBlock} from './orbit-gate.js'
 import {skies} from '../touge-sky.js'
 import {StreetRecorder} from '../leader-recorder.js'
 import {downloadLeader} from '../leader-network.js'
@@ -38,6 +39,7 @@ const styles=[
 ]
 const icons=styles.map(d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`)
 const group=i=>activities.filter(a=>a.zone===i&&!a.climb)
+const passEntries=[...climbs,orbitGate]
 const viewpoints=cityPockets.map(p=>({id:p.id,title:p.title,zone:p.zone,x:p.x,z:p.z,help:p.help,pocket:p}))
 const point=x=>100*(wrap(x)+half)/size+'%'
 function roads(){
@@ -111,6 +113,7 @@ const markup=`
       <div class="passOptions"><button id="passGuide" class="primary" type="button"></button>
         <button id="passSummit" type="button" hidden>Summit ↓</button>
         <button id="passStandings" type="button" hidden>Records</button></div>
+      <small id="orbitEntryHint" role="status" hidden></small>
     </div>
     <div id="weatherAside" hidden></div>
     <div id="mapAside">
@@ -202,7 +205,7 @@ function alignArrow(el,p,x,z){
   el.style.transform=`rotate(${bearing}rad)`
 }
 
-export function installCityMap({saved,save,game,park,travel,startPass,radio,notify,standings,watchLeader}){
+export function installCityMap({saved,save,game,park,travel,startPass,startOrbit=()=>false,radio,notify,standings,watchLeader}){
   const panel=document.createElement('dialog')
   panel.className='panel'
   panel.id='cityMap'
@@ -275,42 +278,60 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
   let guide='',chosen=null,arrival=-1
   const passList=get('passList'),passPins=get('passPins'),directions=get('passGuide')
   const colour=g=>'#'+g.ink.toString(16).padStart(6,'0')
-  const summit=get('passSummit')
+  const summit=get('passSummit'),passRecords=get('passStandings'),orbitHint=get('orbitEntryHint')
   summit.onclick=()=>{
     if(!chosen||!exploration.passes.has(chosen.id)||summit.disabled)return
-    if(!startPass(chosen,1))return
+    if(chosen===orbitGate){
+      const reason=orbitEntryBlock(game())
+      if(reason){notify(reason);return}
+      if(startOrbit()===false)return
+    }else if(!startPass(chosen,1))return
     guide=''
     close()
   }
-  get('passStandings').onclick=()=>{if(chosen&&exploration.passes.has(chosen.id))standings.open(chosen.index)}
+  passRecords.onclick=()=>{
+    if(chosen&&chosen!==orbitGate&&exploration.passes.has(chosen.id))standings.open(chosen.index)
+  }
+  function updatePassAction(g,known){
+    const orbit=g===orbitGate,city=game(),p=city.player
+    const reason=orbit&&known?orbitEntryBlock(city):''
+    summit.hidden=!known
+    summit.disabled=orbit?!!reason:!!(city.arena?.active||city.match?.battle?.current||p.prototype)
+    text(summit,orbit?'Enter orbit':'Summit ↓')
+    summit.title=!known?'':orbit?reason||'Start Orbital Gauntlet in Solo':'Travel to the top of '+g.name
+    passRecords.hidden=!known||orbit
+    const note=reason||(orbit&&known&&exploration.orbitCleared?'Gauntlet cleared · Local':'')
+    setHidden(orbitHint,!note)
+    text(orbitHint,note)
+  }
   function chooseGate(g){
     chosen=g
-    const here=game().player.ridge===g.pose
+    const orbit=g===orbitGate
+    const here=!orbit&&game().player.ridge===g.pose
     const known=exploration.passes.has(g.id)
     const headline=get('passAside').querySelector('strong')
-    text(headline,known?districtName(g.x,g.z-g.dir*15)+' · '+skies[g.index][3]:g.clue)
-    text(headline.nextElementSibling,exploration.passes.size+' / '+climbs.length)
-    for(let i=0;i<climbs.length;i++){
-      const selected=i===g.index
-      const unlocked=exploration.passes.has(climbs[i].id)
+    text(headline,orbit?(known?'Helios Plaza · Solo challenge':'Undiscovered entrance'):
+      known?districtName(g.x,g.z-g.dir*15)+' · '+skies[g.index][3]:g.clue)
+    text(headline.nextElementSibling,exploration.passes.size+' / '+exploration.routes)
+    for(const [i,entry] of passEntries.entries()){
+      const selected=entry===g,unlocked=exploration.passes.has(entry.id)
       passPins.children[i].hidden=!unlocked
       passList.children[i].classList.toggle('locked',!unlocked)
-      text(passList.children[i].lastElementChild,unlocked?climbs[i].name:'Hidden pass')
+      text(passList.children[i].lastElementChild,unlocked?entry.name:'Hidden pass')
       passPins.children[i].setAttribute('aria-pressed',String(selected))
       passList.children[i].setAttribute('aria-pressed',String(selected))
-      passList.children[i].classList.toggle('cleared',book.found.has(climbs[i].id))
+      passList.children[i].classList.toggle('cleared',entry===orbitGate?exploration.orbitCleared:book.found.has(entry.id))
     }
     directions.disabled=!known
-    summit.hidden=!known
-    summit.disabled=!!(game().arena?.active||game().match?.battle?.current||game().player.prototype)
-    summit.title=known?'Travel to the top of '+g.name:''
-    get('passStandings').hidden=!known
+    updatePassAction(g,known)
     text(directions,!known?'Find the entrance by car':here?'Resume':guide===g.id?'Clear guide':'Guide')
-    directions.title=known?'Drive down or take the left portal at the summit':'Explore the streets to reveal this pass'
+    directions.title=!known?'Explore the streets to reveal this pass':orbit?'Mark the portal in Helios Plaza':
+      'Drive down or take the left portal at the summit'
   }
-  for(const g of climbs){
+  for(const g of passEntries){
     const row=document.createElement('button'),pin=document.createElement('button')
     const n=g.number
+    row.dataset.pass=g.id
     row.innerHTML='<b>'+n+'</b><span></span>'
     pin.innerHTML='<b>'+n+'</b>'
     pin.setAttribute('aria-label',g.name)
@@ -328,7 +349,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
   directions.onclick=()=>{
     if(!chosen||!exploration.passes.has(chosen.id))return
     const p=game().player
-    guide=guide===chosen.id||p.ridge===chosen.pose?'':chosen.id
+    guide=guide===chosen.id||chosen!==orbitGate&&p.ridge===chosen.pose?'':chosen.id
     if(guide){
       active.goal=''
       active.timer=0
@@ -656,10 +677,10 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
     get('passView').setAttribute('aria-pressed',String(passes))
     if(passes){
       const p=game().player
-      const known=climbs.filter(g=>exploration.passes.has(g.id))
+      const known=passEntries.filter(g=>exploration.passes.has(g.id))
       const nearest=known.length?known.reduce((best,g)=>distance(g.x,g.z,p.x,p.z)<distance(best.x,best.z,p.x,p.z)?g:best):climbs[0]
-      chooseGate(ridgeOf(p)??eventById[guide]?.climb??nearest)
-      if(known.length)standings.warm(true,()=>panel.open&&passPage)
+      chooseGate(ridgeOf(p)??(guide===orbitGate.id?orbitGate:eventById[guide]?.climb)??nearest)
+      if(known.some(g=>g!==orbitGate)&&chosen!==orbitGate)standings.warm(true,()=>panel.open&&passPage&&chosen!==orbitGate)
     }
     driversOnly=drivers
     pins=showPins
@@ -771,7 +792,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
       radio.chord([86,81,76,67,55],.066,.062)
     }
     if(guide&&guide===ridgeOf(p)?.id)guide=''
-    const focus=eventById[guide]??active.focus()
+    const focus=guide===orbitGate.id?orbitGate:eventById[guide]??active.focus()
     const lightOn=light.update(g,refresh)
     if(lightOn||saved.hideCityRadar||g.lookBack){
       if(!radar.hidden)radar.hidden=true
@@ -795,10 +816,12 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
     stamp=g.time
     const unlocked=!isSoloNitroPractice(g)&&exploration.visit(g)
     if(unlocked){
-      notify(unlocked.name+' · Pass found  '+exploration.passes.size+'/'+climbs.length)
+      notify(unlocked.name+' · Pass found  '+exploration.passes.size+'/'+exploration.routes)
       radio.chord([55,62,69,79],.06,.091)
     }
     if(panel.open){
+      if(passPage&&unlocked&&chosen)chooseGate(chosen)
+      else if(passPage&&chosen===orbitGate)updatePassAction(chosen,exploration.passes.has(chosen.id))
       drawDrivers(g,now)
       const spot=mapPoint(p)
       move(self,spot.x,spot.z,p.azimuth)
@@ -845,7 +868,8 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
           else if(p.x<395){x=386;z=154}
         }
         alignArrow(arrow,p,x,z)
-        label=(a.climb?a.climb.number+' · '+a.title:eventById[active.goal].title)+' · '+metres(distance(p.x,p.z,x,z))
+        label=(a===orbitGate?a.number+' · '+a.name:a.climb?a.climb.number+' · '+a.title:eventById[active.goal].title)+
+          ' · '+metres(distance(p.x,p.z,x,z))
       }
       if(active.pulse)message=active.pulse+'/10 · '+(g.time-active.pulseAt).toFixed(2)+' s'
       else if(active.slalom)message=`${active.slalom}/9 · ${(g.time-active.slalomAt).toFixed(2)} s`
@@ -876,6 +900,6 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
       tab=kind
     }
   }
-  return {attach,open,close,update,clear,recording,get visible(){return panel.open},get book(){return book},
-    get summitPreview(){return panel.open&&passPage&&!summit.hidden&&!summit.disabled?chosen:null}}
+  return {attach,open,close,update,clear,recording,clearOrbit:()=>exploration.clearOrbit(),get visible(){return panel.open},get book(){return book},
+    get summitPreview(){return panel.open&&passPage&&chosen!==orbitGate&&!summit.hidden&&!summit.disabled?chosen:null}}
 }

@@ -256,7 +256,8 @@ test('old 8/8 discoveries survive real entries into all new roads and sequential
   for(const [i,g] of climbs.slice(8).entries()){
     const exp=readers[i],game=new City(1)
     assert.equal(exp.passes.size,8)
-    assert.equal(exp.routes,11)
+    assert.equal(exp.routes,12)
+    assert.equal(climbs.length,11)
     game.travel(g.id)
     assert.equal(exp.visit(game),undefined)
     let found

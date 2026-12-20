@@ -281,6 +281,7 @@ export function openSplit({world,saved,device,keys,save,station,exit,arm,armed})
     }
     if(phase==='warm'){
       if(warm<2){
+        if(worlds[warm].cityVisualStatus==='failed')return stop('City assets could not load. Reload the game to retry.')
         if(worlds[warm].warmCity(6))warm++
         return
       }
