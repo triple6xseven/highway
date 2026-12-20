@@ -323,9 +323,8 @@ export function surface(scene,wasm){
         mountainMesh.setAttribute('uv',new T.BufferAttribute(mountain.uv,2))
       }
       active=mountain
-      mountain.update(s,course,rear)
+      if(mountain.update(s,course,rear))mountainPositions.needsUpdate=true
       if(road.geometry!==mountainMesh)road.geometry=mountainMesh
-      mountainPositions.needsUpdate=true
     }else{
       active=track
       if(drift)active.update(s,course,rear)

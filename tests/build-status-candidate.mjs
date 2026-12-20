@@ -132,6 +132,17 @@ try{
     return counts
   })
   assert.deepEqual(coverage,[1,2,2],'Reconnect in menu, without overlapping an in-flight check')
+  assert.equal(await page.evaluate(()=>testUpdate.checks),3,
+    'A second eligible return during an older pending check must not disappear when that check settles')
+  await page.evaluate(()=>{
+    const u=testUpdate
+    u.later();u.foreground();u.foreground();u.show(false);u.finish()
+  })
+  assert.equal(await page.evaluate(()=>testUpdate.checks),3,'Never run the deferred check in a drive')
+  await page.evaluate(()=>testUpdate.show(true))
+  assert.equal(await page.evaluate(()=>testUpdate.checks),4,'Coalesced returns cause one check back in the menu')
+  await page.evaluate(()=>{testUpdate.foreground();testUpdate.finish()})
+  assert.equal(await page.evaluate(()=>testUpdate.checks),4,'Settling a check is not a timer or an unprompted retry')
   assert(await button.isHidden(),'An update check is not a verified candidate')
   assert.deepEqual(errors,[])
   console.log('Update menu: candidate replacement, stale replies and menu-only foreground update checks passed.')

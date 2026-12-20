@@ -1,4 +1,4 @@
-import {block,elevation} from './atlas.js'
+import {block,elevation,roofLane} from './atlas.js'
 import {glasslineBypass,glasslineNorthBypass} from './glassline-roads.js'
 import {basilicaGalleryBypass} from './basilica-roads.js'
 
@@ -29,7 +29,11 @@ export const glasslineNorthSigns=glasslineNorthBypass.junctions.map(junction=>{
   return {x:junction.x-heading*18,z:junction.z+verge,road:junction.z,heading,turn:junction.turn,
     axis:'x',note:'NORTH '+distance+'M',crossing:junction.x,north:true}
 })
-const signs=[...skyglassSigns,...skyglassCrossingSigns,...glasslineNorthSigns,...basilicaGalleryBypass.signs]
+// The rear of Roof Runner is a solid wall, not the northbound launch.
+// On the reverse approach the last through street feeds the east avenue.
+// Mount ahead of the tower frontage so it cannot hide the arrowhead.
+const rearApproach={x:roofLane+18,z:glasslineNorthBypass.bypassZ-48,heading:1,turn:-1,note:'NO THRU',north:true}
+const signs=[rearApproach,...skyglassSigns,...skyglassCrossingSigns,...glasslineNorthSigns,...basilicaGalleryBypass.signs]
 
 // Road-sign lettering is stitched into the opaque city tile. Block, sans
 // strokes read wider than a decorative font and need no extra atlas/draw.
@@ -57,8 +61,8 @@ const width=11.6,height=3.48
 function sign(m,{x,z,heading,turn,note,axis,north,accent}){
   const y=elevation(x,z),front=-heading,across=axis==='x',trim=accent??(north?ice:amber)
   const box=(h,w,t,d,color,mode)=>m.box(x,y+h,z,across?d:w,t,across?w:d,color,mode)
-  // Keep the new panels' post below the lettering on the rotated face.
-  box(-.05,.26,across?2.45:5.32,.39,steel)
+  // The post is thicker than the panel. Stop below the lettering on either axis.
+  box(-.05,.26,2.45,.39,steel)
   box(-.05,.54,.27,.68,0x42344d,4)
   box(2.3,width,height,.22,steel)
   // In an east-facing car, right is south. Rotate dimensions, panel and

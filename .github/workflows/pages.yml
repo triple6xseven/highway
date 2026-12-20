@@ -57,6 +57,10 @@ jobs:
         timeout-minutes: 2
       - run: node tests/city-radar-dom.mjs
         timeout-minutes: 2
+      - run: node tests/city-vista-map-live.mjs --expect-previews
+        timeout-minutes: 2
+      - run: node tests/rear-input-live.mjs
+        timeout-minutes: 2
       - run: node tests/city-camera-rotation.mjs
         timeout-minutes: 2
       - run: node tests/city-launch-switch.mjs

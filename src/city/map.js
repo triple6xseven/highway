@@ -5,6 +5,7 @@ import {paintAtlas} from './atlas-art.js'
 import {glasslineBypass,glasslineNorthBypass,glasslineRoadGaps} from './glassline-roads.js'
 import {basilicaGalleryBypass,basilicaGalleryGap} from './basilica-roads.js'
 import {cityPockets,localPocket,pocketEntry} from './pockets.js'
+import {vistaEntryTransform,vistaMapMarkup} from './vista-map.js'
 import {exploration} from './exploration.js'
 import {orbitGate,orbitEntryBlock} from './orbit-gate.js'
 import {skies} from '../touge-sky.js'
@@ -19,11 +20,13 @@ import {districtName,reefOutline,activities,eventById,zones,wrap,angle,distance,
 import {CityChallenges} from './challenges.js'
 import {boardIds,boards,carAt,identity,localBook,validCar} from './records.js'
 import './map.css'
+import './vista-map.css'
 import './sprint.css'
 import './chart.css'
 import {weatherPanel,weatherTab,forecastName} from './weather-panel.js'
 
 const get=id=>document.getElementById(id)
+const vistaPreviews=import.meta.glob('./art/vista-*.webp',{eager:true,query:'?url&no-inline',import:'default'})
 const seatColors=['#73ffe3','#ff9bcf','#ffdf87']
 const setHidden=(el,value)=>{if(el.hidden!==!!value)el.hidden=!!value}
 const text=(el,msg)=>{if(el.textContent!==String(msg))el.textContent=msg}
@@ -95,6 +98,7 @@ const markup=`
     <div id="districtGrid">
       ${roads()}
       ${zones.map(z=>`<button data-zone="${z.id}" style="--ink:${z.color}">${icons[z.id]}<span>${z.name}</span><b></b></button>`).join('')}
+      ${vistaMapMarkup()}
       ${bypassLayer('glasslineMapRoute',glasslineBypass.points)}
       ${bypassLayer('glasslineNorthRoute',glasslineNorthBypass.points)}
       ${bypassLayer('basilicaMapRoute',basilicaGalleryBypass.points)}
@@ -122,6 +126,7 @@ const markup=`
       <div id="gamesDock"><button id="dailyRide" class="primary"><b>Daily sprint</b><small></small></button>${gamesDock}</div>
       <small id="districtName"></small>
       <div id="mapSites"></div>
+      <div id="mapVistaEntry" hidden><img id="mapVistaPreview" width="320" height="128" loading="lazy" decoding="async" hidden alt=""><span></span></div>
       <p id="siteTip"></p>
       <p id="glasslineMapNote" hidden>
         <span><b>South bypass</b> Follow gold to cross by Skyglass.</span>
@@ -218,9 +223,43 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   const result=get('cityResult'),hint=get('spotHint'),crew=get('cityCrew')
   const bypassLayer=get('glasslineMapRoute'),northLayer=get('glasslineNorthRoute'),bypassNote=get('glasslineMapNote')
   const courtRoute=get('basilicaMapRoute'),courtNote=get('basilicaMapNote')
+  const vistaFields=get('mapVistaFields'),vistaPins=get('mapVistaPins'),vistaDetail=get('mapVistaEntry'),vistaPreview=get('mapVistaPreview')
+  const vistaLayers=viewpoints.map(view=>({
+    view,pin:vistaPins.querySelector('[data-vista-pin="'+view.id+'"]'),
+    field:vistaFields.querySelector('[data-vista-field="'+view.id+'"]'),
+    entry:vistaFields.querySelector('[data-vista-entry="'+view.id+'"]')
+  }))
+  for(const {view,pin} of vistaLayers)pin.onclick=()=>select(view)
+  function showVista(view){
+    for(const {view:area,pin,field,entry} of vistaLayers){
+      const on=view===area
+      pin.setAttribute('aria-pressed',String(on))
+      field.classList.toggle('isSelected',on)
+      if(on)entry.setAttribute('transform',vistaEntryTransform(area.pocket,game()?.match?.seat))
+    }
+    const p=view.pocket
+    const src=p?vistaPreviews['./art/vista-'+p.id+'.webp']:null
+    vistaPreview.hidden=!src
+    if(!p){
+      vistaPreview.removeAttribute('src')
+      return
+    }
+    const {azimuth}=pocketEntry(p,game()?.match?.seat)
+    text(vistaDetail.lastElementChild,Math.cos(azimuth)<0?'↓ Southbound street entry':'↑ Northbound street entry')
+    vistaDetail.style.setProperty('--vista','#'+p.palette[2].toString(16).padStart(6,'0'))
+    if(src&&vistaPreview.getAttribute('src')!==src){
+      vistaPreview.alt=p.title+' seen from the road'
+      vistaPreview.src=src
+    }
+  }
   function showBypass(zone){
     const explore=!driversOnly&&!passPage&&!pins&&weatherAside.hidden&&get('cityBook').hidden
-    const glass=explore&&zone===5,court=explore&&zone===8
+    const streetGuide=explore&&!selected?.pocket
+    const glass=streetGuide&&zone===5,court=streetGuide&&zone===8
+    vistaFields.toggleAttribute('hidden',!explore)
+    setHidden(vistaPins,!explore)
+    setHidden(vistaDetail,!explore||!selected?.pocket)
+    setHidden(flag,explore&&!!selected?.pocket)
     bypassLayer.toggleAttribute('hidden',!glass)
     northLayer.toggleAttribute('hidden',!glass)
     setHidden(bypassNote,!glass)
@@ -613,6 +652,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   function select(a){
     selected=a
     showBypass(a.zone)
+    showVista(a)
     get('spotRecords').hidden=!a.card&&a.id!=='rush'
     showDaily()
     const district=zones[a.zone]
@@ -724,7 +764,9 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     get('mapView').setAttribute('aria-pressed',String(!records&&!drivers&&!pins&&!passes&&!weather))
     get('mapBody').hidden=records
     get('cityBook').hidden=!records
-    showBypass(selected?.zone)
+    // Pins is the challenge page; never leave its Go now aimed at a vista.
+    if(pins&&selected?.pocket)select(group(selected.zone)[0])
+    else showBypass(selected?.zone)
     if(records)showBook(tab)
     stamp=-1
     panel.scrollTop=0

@@ -82,7 +82,7 @@ After building, `node tests/thumb-anywhere.mjs` exercises the **Controls → Tou
 
 ## Scenic City vistas
 
-After building, run `node tests/city-pockets-live.mjs --shots=.local/vistas` to open each vista through **City → Map → Explore** using real touch input, then confirm saved parking and discovery. Check Windglass both before and after orientation changes; the name must fit without overlapping other controls. Drive through the approaches past the change in ground and curb palette. Window lights, pedestrian clearance and painted road guidance should remain intact. Scenic art uses existing City tile batches and adds no collision volumes. These browser runs are not physical-phone performance measurements.
+After building, run `node tests/city-pockets-live.mjs --shots=.local/vistas` to open each vista through **City → Map → Explore** using real touch input, then confirm saved parking and discovery. Check Windglass both before and after orientation changes; the name must fit without overlapping other controls. Drive through the approaches past the change in ground and curb palette. Window lights, pedestrian clearance and painted road guidance should remain intact. Scenic art uses existing City tile batches and adds no collision volumes. These browser runs are not physical-phone performance measurements. Run `node tests/city-vista-map-live.mjs --expect-previews` to cover the selectable atlas badges, actual heading arrows, image assets, and City travel with touch and keyboard at compact portrait and landscape sizes.
 
 ## New standalone Downhill routes
 

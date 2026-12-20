@@ -8,11 +8,12 @@ import {readFile} from 'node:fs/promises'
 // Run on either checkout with --root=/checkout; --baseline=report.json
 // compares geometry/handling stability separately from wayfinding visuals.
 // --north runs both Roof Runner approaches through the northern circuit.
+// --rear enters from the north, takes the last east turn and rejoins past the roofs.
 const arg=k=>process.argv.find(s=>s.startsWith('--'+k+'='))?.slice(k.length+3)
 const root=resolve(arg('root')??fileURLToPath(new URL('../',import.meta.url)))
 const city=name=>import(pathToFileURL(resolve(root,'src/city/'+name+'.js')).href)
 const [{City},{elevation,street}]=await Promise.all(['drive','atlas'].map(city))
-const north=process.argv.includes('--north')
+const rear=process.argv.includes('--rear'),north=rear||process.argv.includes('--north')
 const stock=north?{blockedZ:-120,bypassZ:-360,westX:480,eastX:720}:
   {blockedZ:0,bypassZ:120,westX:360,eastX:720}
 let signed
@@ -39,7 +40,11 @@ function makeRoute(eastbound,road){
   const turnSide=Math.sign(stock.bypassZ-road)
   const pointsThrough=[stock.westX-30,stock.westX,stock.eastX,stock.eastX+30]
   const side=eastbound?pointsThrough:pointsThrough.reverse()
-  const points=[[side[0],road+sign*lane],[side[1]-turnSide*lane,road+sign*lane],
+  // Only the northbound approach has a ramp. Southbound cars turn left
+  // onto the north bypass, then use the east avenue and return west.
+  const points=rear?[[600-lane,stock.bypassZ-108],[600-lane,stock.bypassZ+lane],
+    [stock.eastX-lane,stock.bypassZ+lane],[stock.eastX-lane,120-lane],[600,120-lane]]:
+    [[side[0],road+sign*lane],[side[1]-turnSide*lane,road+sign*lane],
     [side[1]-turnSide*lane,stock.bypassZ+sign*lane],[side[2]+turnSide*lane,stock.bypassZ+sign*lane],
     [side[2]+turnSide*lane,road+sign*lane],[side[3],road+sign*lane]]
   const path=[],turns=[]
@@ -69,7 +74,8 @@ function makeRoute(eastbound,road){
     start=exit
   }
   line(start,points.at(-1))
-  return {path,turns,start:points[0],finish:points.at(-1),sign}
+  const [x,z]=points[0],heading=Math.atan2(points[1][0]-x,z-points[1][1])
+  return {path,turns,start:points[0],finish:points.at(-1),heading,sign}
 }
 function onboard(city,route,cursor){
   const p=city.player,d=p.dynamics,path=route.path
@@ -100,7 +106,7 @@ function drive(eastbound,seed,variant,road){
   const route=makeRoute(eastbound,road)
   const run=new City(seed,variant,'sport')
   const [x,z]=route.start,[endX,endZ]=route.finish
-  assert(run.travel('glass',0,{x,z,azimuth:route.sign*Math.PI/2,altitude:elevation(x,z)}))
+  assert(run.travel('glass',0,{x,z,azimuth:route.heading,altitude:elevation(x,z)}))
   const p=run.player,checkpoints=route.turns.map(()=>null)
   let cursor=0,cross=0,tracking=0,straightMax=0,peak=0,air=0,leftRoad=0,ticks=0,complete=false
   for(;ticks<(north?120:80)/dt;ticks++){
@@ -123,7 +129,7 @@ function drive(eastbound,seed,variant,road){
     if(run.hits||run.streets.total||cross>12||sample.offset>6)break
     run.step(dt,sample.command)
   }
-  return {dir:eastbound?'eastbound':'westbound',seed,variant,car:run.setup.name,start:route.start,finish:[round(p.x),round(p.z)],
+  return {dir:rear?'southbound-rear':eastbound?'eastbound':'westbound',seed,variant,car:run.setup.name,start:route.start,finish:[round(p.x),round(p.z)],
     complete,turns:checkpoints,peakKmh:round(3.6*peak),metres:round(p.s),seconds:round(ticks*dt),
     maxDeviation:round(tracking),maxStraightDeviation:round(straightMax),maxDistanceToStreet:round(cross),
     timeBeyondLaneSeconds:round(leftRoad*dt),airSeconds:round(air*dt),hits:run.hits,props:run.streets.total}
@@ -144,19 +150,24 @@ function direct({id,x,z,azimuth,spot,limit,air}){
   return result
 }
 const runs=[]
-for(const road of north?[-120,-240]:[0])for(const [seed,variant] of [[47427,0],[23,1],[887,6]])
-  for(const east of [true,false])runs.push(drive(east,seed,variant,road))
+for(const road of rear?[stock.bypassZ]:north?[-120,-240]:[0])for(const [seed,variant] of [[47427,0],[23,1],[887,6]])
+  for(const east of rear?[false]:[true,false])runs.push(drive(east,seed,variant,road))
 const controls=[
   direct({id:'through-from-west',spot:'glass',x:330,z:0,azimuth:Math.PI/2,limit:300}),
   direct({id:'through-from-east',spot:'roofs',x:750,z:0,azimuth:-Math.PI/2,limit:300}),
   direct({id:'skyglass-ramp',spot:'glass',x:480,z:225,azimuth:0,limit:238,air:true}),
   direct({id:'roof-runner-ramp',spot:'roofs',x:600,z:225,azimuth:0,limit:238,air:true})
 ]
+if(rear)for(const lane of [-7,-3.3,0,3.3,7]){
+  const wall=direct({id:'roof-rear-wall-'+lane,spot:'roofs',x:600+lane,z:-468,azimuth:Math.PI,limit:300})
+  assert(wall.hit&&wall.z<-245&&wall.z>-255,'Reverse Roof Runner is a solid facade, not an ordinary road')
+  controls.push(wall)
+}
 console.log(JSON.stringify({routeMetadata:!!signed,runs,controls},null,2))
 for(const row of runs){
   const label=row.dir+' seed '+row.seed
   assert(row.complete,label+' did not finish')
-  assert.equal(row.turns.filter(Boolean).length,4,label+' missed a junction')
+  assert.equal(row.turns.filter(Boolean).length,rear?3:4,label+' missed a junction')
   assert.equal(row.hits+row.props,0,label+' hit scenery')
   assert(row.maxDeviation<3.1&&row.maxStraightDeviation<2.8&&row.maxDistanceToStreet<8.8,label+' left its track')
   assert(row.airSeconds===0,label+' should remain at grade rather than borrow a stunt ramp')

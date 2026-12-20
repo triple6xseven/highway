@@ -1,0 +1,69 @@
+#mapVistaFields,#mapVistaPins{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#mapVistaFields{z-index:1;fill:none}
+#mapVistaPins{z-index:2;--vista-hit:42px}
+#mapVistaFields[hidden],#mapVistaPins[hidden],#cityMap #mapVistaEntry[hidden],#mapVistaPreview[hidden]{display:none}
+#cityMap.heatMap :is(#mapVistaFields,#mapVistaPins),#cityMap.pinMode #mapSites [data-scenic]{display:none}
+.vistaRegion{color:var(--vista)}
+.vistaRegion ellipse,.vistaRegion path:not(.vistaArrival path){vector-effect:non-scaling-stroke}
+.vistaRegionFill{fill:currentColor;fill-opacity:.25;stroke:currentColor;stroke-width:1.05px;stroke-opacity:.75}
+.vistaContour{stroke:currentColor;stroke-width:.7px;stroke-opacity:.47}
+.vistaLeader{stroke:currentColor;stroke-width:1px;stroke-dasharray:1.5px 2px;stroke-opacity:.38}
+.vistaLeaderCompact{display:none}
+.vistaArrival{opacity:.82}
+.vistaArrival circle{fill:#130e22;stroke:currentColor;stroke-width:.8px;vector-effect:non-scaling-stroke}
+.vistaArrival path{fill:currentColor}
+.vistaRegion.isSelected .vistaRegionFill{fill-opacity:.36;stroke-width:1.6px;stroke-opacity:1}
+.vistaRegion.isSelected .vistaContour,.vistaRegion.isSelected .vistaLeader{stroke-opacity:.68}
+.vistaRegion.isSelected .vistaArrival{opacity:1}
+#cityMap #districtGrid .vistaPin{
+  position:absolute;display:grid;place-items:center;pointer-events:auto;
+  width:var(--vista-hit);height:var(--vista-hit);padding:0;
+  top:clamp(var(--vista-hit)/2,var(--pin-z),100% - var(--vista-hit)/2);
+  left:clamp(var(--vista-hit)/2,var(--pin-x),100% - var(--vista-hit)/2);
+  transform:translate(-50%,-50%);border:1px solid currentColor;border-radius:50%;
+  color:var(--vista);background:#100c24f5;box-shadow:0 0 0 2px #100c249e;
+}
+#cityMap #districtGrid .vistaPin::before{display:none}
+#cityMap #districtGrid .vistaPin svg{width:63%;height:63%;fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round;filter:none}
+#cityMap #districtGrid .vistaPin span{
+  position:absolute;right:calc(100% + 4px);top:50%;transform:translateY(-50%);
+  padding:2px 3px;border-radius:3px;background:#100c24ed;pointer-events:none;
+  font-size:clamp(9px,2.4vw,11px);font-weight:700;line-height:1.12;white-space:nowrap;
+}
+#cityMap #districtGrid .vistaPin[aria-pressed=true]{color:#fff;background:#2c2241;border-color:var(--vista);box-shadow:0 0 0 2px var(--vista)}
+#cityMap #districtGrid .vistaPin:focus-visible{outline:2px solid #fff;outline-offset:1px;z-index:1}
+#cityMap #mapVistaEntry{
+  display:flex;align-items:center;gap:7px;margin:6px 0 2px;padding:4px 5px;
+  color:var(--vista,#d3fff2);font-size:clamp(11px,2.75vw,13px);line-height:1.18;
+  border-inline-start:2px solid currentColor;background:#0d0a244f;border-radius:4px;
+}
+#mapVistaPreview{
+  display:block;width:min(34%,116px);height:auto;max-height:53px;object-fit:cover;aspect-ratio:5/2;
+  flex:0 0 auto;border-radius:4px;border:1px solid #aebfe579;
+}
+#mapVistaEntry span{min-width:0}
+@media (orientation:landscape) and (max-height:590px){
+  #mapVistaPins{--vista-hit:36px}
+  .vistaLeaderWide{display:none}
+  .vistaLeaderCompact{display:block}
+  #cityMap #districtGrid .vistaPin{
+    top:clamp(var(--vista-hit)/2,var(--small-z),100% - var(--vista-hit)/2);
+    left:clamp(var(--vista-hit)/2,var(--small-x),100% - var(--vista-hit)/2);
+  }
+  #cityMap #districtGrid .vistaPin:not([aria-pressed=true]):not(:focus-visible):not(:hover) span{display:none}
+  #cityMap #mapVistaEntry{padding:3px 4px;margin:4px 0 2px}
+  #mapVistaPreview{width:min(30%,100px);max-height:40px}
+}
+@media (orientation:landscape) and (max-height:365px){
+  #mapVistaPins{--vista-hit:32px}
+}
+/* Narrow portrait has no room for a badge on the Basilica button's
+   center. Keep the artwork and true pavement arrow fixed. */
+@media (orientation:portrait) and (max-width:370px){
+  [data-vista-field=moonchalk] .vistaLeaderWide{display:none}
+  [data-vista-field=moonchalk] .vistaLeaderCompact{display:block}
+  #cityMap #districtGrid [data-vista-pin=moonchalk]{
+    top:clamp(var(--vista-hit)/2,var(--small-z),100% - var(--vista-hit)/2);
+    left:clamp(var(--vista-hit)/2,var(--small-x),100% - var(--vista-hit)/2);
+  }
+}

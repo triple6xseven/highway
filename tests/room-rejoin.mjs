@@ -7,7 +7,9 @@ import {localRelay} from './local-relay.js'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
 const out=resolve(root,'.local/room-rejoin')
-const receiveGap=process.argv.includes('--receive-gap')
+// Opt in to a City street outage/recovery run instead of the default Highway rejoin exercise.
+const cityGap=process.argv.includes('--city-receive-gap')
+const receiveGap=cityGap||process.argv.includes('--receive-gap')
 const relay='ws://127.0.0.1:45841/v1/'
 process.env.VITE_HIGHWAY_BRIDGE=relay
 await build({root,logLevel:'error',build:{outDir:out,emptyOutDir:true},plugins:[{
@@ -19,9 +21,21 @@ await build({root,logLevel:'error',build:{outDir:out,emptyOutDir:true},plugins:[
       const point='if(link===peer)receive(message,seat)'
       assert(code.includes(point),'Application receive hook must match the shipping route')
       return code.replace(point,`if(link===peer){
-        if(globalThis.holdRoomRx){if(message.type==='state')globalThis.heldRoomPoses++; return}
+        if(globalThis.holdRoomRx){
+          if(message.type==='state'||message.type==='cityPose')globalThis.heldRoomPoses++;
+          return
+        }
+        const previous=match?.previous?.seq;
         receive(message,seat);
-        if(message.type==='state')globalThis.seenRoomPoses=(globalThis.seenRoomPoses||0)+1
+        if(globalThis.sampleRoomReturn){
+          globalThis.sampleRoomReturn=false;
+          globalThis.roomReturnGrace=(match?.localSafeUntil||0)-performance.now()
+        }
+        if(message.type==='cityPose'&&match?.previous?.seq===message.seq&&previous!==message.seq){
+          const {x,z}=match.previous.car;
+          globalThis.lastRoomCityPose={seq:message.seq,x,z};
+          globalThis.seenRoomPoses=(globalThis.seenRoomPoses||0)+1
+        }else if(message.type==='state')globalThis.seenRoomPoses=(globalThis.seenRoomPoses||0)+1
       }`)
     }
     if(!id.endsWith('/src/room-attempt.js'))return
@@ -36,7 +50,9 @@ const [url]=server.resolvedUrls.local,origin=new URL(url).origin
 const {stats,upgrade}=await localRelay()
 const errors=[]
 let browser
-try{
+try{await exercise()}
+finally{await Promise.all([browser?.close(),server.close()])}
+async function exercise(){
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,
     args:['--enable-webgl','--enable-unsafe-swiftshader','--use-angle=swiftshader',
       '--disable-dev-shm-usage','--disable-background-timer-throttling',
@@ -74,17 +90,24 @@ try{
     return page
   }
   const host=await profile('Host A')
-  const roam=host.locator('#format button[data-len="-2"]')
+  const roam=host.locator(cityGap?'#format button[data-len="-5"]':'#format button[data-len="-2"]')
   await tap(host,'ruleToggle')
   await roam.tap()
   // The straight-line pose check is about delivery, not dodging traffic.
-  const traffic=host.locator('#traffic')
-  if(await traffic.getAttribute('aria-pressed')==='true')await traffic.tap()
-  assert.equal(await traffic.getAttribute('aria-pressed'),'false')
+  if(!cityGap){
+    const traffic=host.locator('#traffic')
+    if(await traffic.getAttribute('aria-pressed')==='true')await traffic.tap()
+    assert.equal(await traffic.getAttribute('aria-pressed'),'false')
+  }
   await tap(host,'startOpen')
   await phase(host,'drive')
+  const solo=await report(host)
+  if(cityGap)assert(solo.city&&!solo.city.pass&&solo.openLAN&&solo.drivers===1)
   await host.keyboard.down('w')
-  try{await host.waitForFunction(()=>highwayReport().metres>20)}
+  try{await host.waitForFunction(city=>{
+    const r=highwayReport()
+    return city?Math.hypot(r.city.x-city.x,r.city.z-city.z)>20:r.metres>20
+  },solo.city)}
   finally{await host.keyboard.up('w')}
   const before=await report(host)
   console.log('The host advanced before anyone joined.')
@@ -97,7 +120,8 @@ try{
     await card().tap()
     await each(p=>p.waitForFunction(()=>highwayReport().phase==='drive'&&highwayReport().openLAN&&highwayReport().drivers===2))
     const [a,b]=await each(report)
-    assert.ok(a.metres>=before.metres,'Host restarted its ride')
+    if(!cityGap)assert.ok(a.metres>=before.metres,'Host restarted its ride')
+    else assert([a,b].every(r=>r.city&&!r.city.pass&&!r.trial&&!r.city.light&&!r.city.map),'Expected ordinary City streets')
     assert.ok(a.rideTime>=before.rideTime,'Host reset its ride clock')
     assert.equal(a.peer,'Guest B')
     assert.equal(b.peer,'Host A')
@@ -139,37 +163,69 @@ try{
   await join()
   if(receiveGap){
     await guest.waitForFunction(()=>globalThis.seenRoomPoses>0)
-    const start=await guest.evaluate(()=>{
+    const closedBeforeGap=stats.closed
+    const start=await guest.evaluate(cityGap=>{
+      if(cityGap){
+        const notice=document.querySelector('#notice')
+        globalThis.citySilenceWarnings=0
+        globalThis.citySilenceObserver=new MutationObserver(()=>{
+          if(notice.textContent==='Peer connection interrupted · Free roam continues')globalThis.citySilenceWarnings++
+        })
+        globalThis.citySilenceObserver.observe(notice,{childList:true,characterData:true,subtree:true})
+      }
       globalThis.heldRoomPoses=0
       globalThis.holdRoomRx=true
-      return {at:performance.now(),remote:highwayReport().remote,seen:globalThis.seenRoomPoses}
-    })
+      return {at:performance.now(),remote:highwayReport().remote,seen:globalThis.seenRoomPoses,cityPose:globalThis.lastRoomCityPose}
+    },cityGap)
     await host.keyboard.down('w')
     try{
       // The watchdog samples every 3 s. 14 s spans its 10 s threshold
       // and a full tick, but stays well short of the hard 30 s disconnect.
       await guest.waitForFunction(at=>performance.now()-at>=14000,start.at,{polling:100})
       const stale=await guest.evaluate(()=>({game:highwayReport(),dropped:globalThis.heldRoomPoses,
-        seen:globalThis.seenRoomPoses,quality:document.querySelector('#ridePing').dataset.quality}))
-      assert(stale.dropped>0&&stale.seen===start.seen&&stale.game.remote===start.remote)
-      assert.equal(stale.quality,'bad','The stale peer remains visible as a connection warning')
+        seen:globalThis.seenRoomPoses,cityPose:globalThis.lastRoomCityPose,quality:document.querySelector('#ridePing').dataset.quality,
+        badge:document.querySelector('#ridePing').title}))
+      assert(stale.dropped>0&&stale.seen===start.seen)
       assert.equal(stale.game.phase,'drive','A temporary receive gap parked the local driver')
       assert.equal(stale.game.ghostPause,false)
-      const local=stale.game.metres
+      assert.equal(stale.quality,'bad','The stale peer remains visible as a connection warning')
+      if(cityGap){
+        assert.equal(await guest.evaluate(()=>globalThis.citySilenceWarnings),1,'Open City should warn rather than interrupt the ride')
+        assert.equal(stale.badge,'Connection interrupted','The bad badge must represent silence, not a slow ping')
+        assert.deepEqual(stale.cityPose,start.cityPose,'No City pose should have been delivered during the outage')
+      }else assert.equal(stale.game.remote,start.remote)
+      const {city,metres}=stale.game
       await guest.keyboard.down('w')
-      try{await guest.waitForFunction(d=>highwayReport().metres>d+4,local)}
+      try{await guest.waitForFunction(({city,metres})=>{
+        const r=highwayReport()
+        return r.phase==='drive'&&!r.ghostPause&&(city?
+          Math.hypot(r.city.x-city.x,r.city.z-city.z)>4:r.metres>metres+4)
+      },{city,metres})}
       finally{await guest.keyboard.up('w')}
       await tap(guest,'pause')
       await phase(guest,'pause')
-      await guest.evaluate(()=>{globalThis.holdRoomRx=false})
-      await guest.waitForFunction(({seen,remote})=>globalThis.seenRoomPoses>seen&&highwayReport().remote>remote+4,start)
+      await guest.evaluate(()=>{globalThis.sampleRoomReturn=true;globalThis.holdRoomRx=false})
+      await guest.waitForFunction(({seen,remote,cityPose})=>{
+        const latest=globalThis.lastRoomCityPose
+        return globalThis.seenRoomPoses>seen&&(cityPose?
+          latest.seq>cityPose.seq&&Math.hypot(latest.x-cityPose.x,latest.z-cityPose.z)>4:highwayReport().remote>remote+4)
+      },start)
+      if(cityGap)assert(await guest.evaluate(()=>globalThis.roomReturnGrace>0),'First returning delivery must arm City contact grace')
       assert((await report(guest)).ghostPause,'A returning peer must not resume a manual pause')
       await tap(guest,'resume')
       await phase(guest,'drive')
-      console.log('A real 14 s receive gap left Free Roam drivable; reconnect did not dismiss manual Pause.')
+      console.log('A real 14 s receive gap left '+(cityGap?'City streets':'Free Roam')+' drivable; reconnect did not dismiss manual Pause.')
+      if(cityGap){
+        assert((await each(report)).every(r=>r.phase==='drive'&&r.city&&!r.city.pass&&r.openLAN&&r.drivers===2&&r.networkPath==='bridge'&&!r.lost&&!r.ghostPause))
+        await guest.waitForFunction(()=>document.querySelector('#ridePing').title!=='Connection interrupted')
+        assert.deepEqual(errors,[])
+        assert(stats.closed===closedBeforeGap&&stats.frames>20,'The same test Worker sockets must carry recovery')
+        console.log('Validated fresh City poses and contact grace on recovery.',JSON.stringify({dropped:stale.dropped,...stats}))
+        return
+      }
     }finally{
       await host.keyboard.up('w')
-      await guest.evaluate(()=>{globalThis.holdRoomRx=false})
+      await guest.evaluate(()=>{globalThis.holdRoomRx=false;globalThis.citySilenceObserver?.disconnect()})
     }
   }
   await checkPoseDelivery(host,guest)
@@ -217,6 +273,4 @@ try{
   assert.deepEqual(errors,[])
   assert(stats.accepted>=4&&stats.closed>=2&&stats.frames>20,'The exercise must hit the Worker, including connection closure')
   console.log('Two profiles left during preparation and successfully played in a new room.',JSON.stringify(stats))
-}finally{
-  await Promise.all([browser?.close(),server.close()])
 }

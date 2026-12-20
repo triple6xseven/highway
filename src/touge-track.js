@@ -179,10 +179,15 @@ function makeSampler(index){
     const {x:xMap,z:zMap}=table
     const lap=Math.floor(s/L),f=(s-lap*L)/step
     const i=Math.min(samples-1,Math.max(0,Math.floor(f))),t=f-i
-    const theta=heading(s)
-    out.x=lap*xMap[samples]+xMap[i]+(xMap[i+1]-xMap[i])*t+x*Math.cos(theta)
+    out.x=lap*xMap[samples]+xMap[i]+(xMap[i+1]-xMap[i])*t
     out.y=profile.height(s)
-    out.z=lap*zMap[samples]+zMap[i]+(zMap[i+1]-zMap[i])*t+x*Math.sin(theta)
+    out.z=lap*zMap[samples]+zMap[i]+(zMap[i+1]-zMap[i])*t
+    // Sampling the centreline needs neither a bearing search nor a rotation.
+    if(x!==0){
+      const theta=heading(s)
+      out.x+=x*Math.cos(theta)
+      out.z+=x*Math.sin(theta)
+    }
     return out
   }
   return Object.freeze({heading,curvature,prepare,point,...profile,section:s=>readSection(sections,s)})
@@ -227,7 +232,7 @@ export function mountainRibbon(template,n,rows,split=false) {
   const uv=split?new Float32Array(n*rows*2):vertices
   const stride=split?3:5,sectionStride=split?2:5,sectionOffset=split?0:3
   const origin={x:0,y:0,z:0},pos={x:0,y:0,z:0}
-  let course=downhill,station=0,theta=0,c=1,b=0
+  let course=downhill,station=0,theta=0,c=1,b=0,lastIndex=-1,lastRear
   for(let v=0,i=sectionOffset;v<n*rows;v++,i+=sectionStride){
     const j=v*5+3,x=template[j]
     uv[i]=x-Math.sign(x)*(8.4-tougeHalfWidth)
@@ -241,6 +246,11 @@ export function mountainRibbon(template,n,rows,split=false) {
     pos.z=dz*c-dx*b
   }
   function update(s,route,rear=false){
+    // The rack, preview, pause and camera can redraw at the same station.
+    // The shared course facade can change index without changing identity.
+    if(course===route&&station===s&&lastIndex===route.index&&lastRear===rear)return false
+    lastIndex=route.index
+    lastRear=rear
     course=route
     station=s
     theta=course.heading(s)
@@ -258,6 +268,7 @@ export function mountainRibbon(template,n,rows,split=false) {
         vertices[i+2]=pos.z+sn*x
       }
     }
+    return true
   }
   function at(d,x,out){
     local(d,x)

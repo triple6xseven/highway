@@ -21,13 +21,16 @@ export function installBuildStatus(menu){
   let returned=false,checking=false,nextCheck=0
   async function checkOnReturn(){
     if(!returned||!visible()||!registration||!sw?.controller||navigator.onLine===false)return
-    returned=false
     const now=Date.now()
-    if(checking||requested||reloading||registration.installing||registration.waiting||now<nextCheck)return
+    if(requested||reloading||registration.installing||registration.waiting||now<nextCheck){returned=false;return}
+    // A check begun before a long suspension may settle only on resume.
+    // Keep that new, eligible return until it can run without overlapping.
+    if(checking)return
+    returned=false
     nextCheck=now+60000
     checking=true
     try{await registration.update()}catch{/* offline or unavailable; keep the loaded release */}
-    finally{checking=false}
+    finally{checking=false;checkOnReturn()}
   }
   const locked=new Set()
   function lockMenu(){

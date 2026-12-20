@@ -1529,8 +1529,8 @@ rearButton.onpointerup=e=>{
 }
 rearButton.onlostpointercapture=rearButton.onpointercancel=e=>{
   if(rearTouch?.id!==e.pointerId)return
-  setRear(false)
   rearTouch=null
+  setRear(mirrorKeys.size||padMirror)
 }
 rearButton.onclick=e=>{if(e.detail===0&&!e.pointerType)setRear(!race.lookBack)}
 rearButton.oncontextmenu=e=>e.preventDefault()
