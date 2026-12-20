@@ -286,6 +286,8 @@ try{
   assert.equal(meta[3][summaryColumns.indexOf('installed')],1,'Identify the simulated Home Screen session')
   assert(meta[3][summaryColumns.indexOf('durationMs')]>1000)
   assert(rows.every(row=>row.length===columns.length))
+  assert(rows.every(row=>row[columns.indexOf('ping')]===null),
+    'A solo recording must not report zero or substitute a room-server heartbeat as peer RTT')
   assert(rows.every(row=>row[columns.indexOf('queueChecks')]===0&&
     row[columns.indexOf('gpu10')]===null),'Do not transmit a GPU duration when probes were off')
 

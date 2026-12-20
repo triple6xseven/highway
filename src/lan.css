@@ -88,6 +88,7 @@
   border-radius:11px;color:#83ffd8;background:#100b29e6;font-variant-numeric:tabular-nums;
   pointer-events:none;letter-spacing:0;font-size:12px
 }
+#ridePing[data-quality=pending]{color:#b4aacd}
 #ridePing[data-quality=fair]{color:#ffdc81}
 #ridePing[data-quality=bad]{color:#ff78ac}
 #ridePing small{font-size:9px;color:#e3dafd;letter-spacing:.045em;font-weight:700}

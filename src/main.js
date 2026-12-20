@@ -2064,7 +2064,7 @@ const recordRide=installRideLog(el('rideLogToggle'),el('rideLogCopy'),el('rideLo
   const heap=performance.memory?.usedJSHeapSize
   const state=[phase,rideArea(),
     city?Math.round(p.x):null,Math.round(city?p.z:p.s)||0,city&&!p.ridge?Math.round(100*oceanDepth(p.x,p.z)):0,
-    Math.round(3.6*p.v)||0,Math.round(room.ping)||0,report?.geometries??0,report?.textures??0,
+    Math.round(3.6*p.v)||0,room.playerPing,report?.geometries??0,report?.textures??0,
     report?.cityResident??0,report?.draws??0,Number(lost),heap?Math.round(heap/1048576):null,
     report?.loadLevel,report?.targetFps,...(report?.resolution??[0,0]),
     city?(report?.cityStream?.cold??0):null,city?(report?.cityStream?.prepared??0):null,
@@ -2220,7 +2220,7 @@ function animate(now){
       timing?.mark(7)
       stats.record(now,submitMs)
       recordRide(now,0,submitMs,race,world)
-      if(!driveStats.hidden)stats.overlay(now,driveStats,world,race.player,room.ping)
+      if(!driveStats.hidden)stats.overlay(now,driveStats,world,race.player,room.playerPing)
       timing?.mark(8)
       const stamp=recordRide.active?performance.now():0
       hud()

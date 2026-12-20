@@ -27,6 +27,7 @@ import {PassengerLink} from './passenger-link.js'
 import { PrintLink } from './vinyl-wire.js'
 import { Crew } from './crew.js'
 import { roomAttempt } from './room-attempt.js'
+import { readRoomLatency } from './room-latency.js'
 import { createRecords } from './records.js'
 import { showRecords } from './scoreboard.js'
 import './online.css'
@@ -175,15 +176,9 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   let ping=0,timer,rtt=0,offset=0
   const pings=new Map(),badge=get('ridePing')
   const lagValue=badge.querySelector('b'),lagRoute=badge.querySelector('small')
-  const latency=seat=>pings.get(seat)??rtt
+  const latency=seat=>pings.get(seat)?.ms??rtt
+  const lag=(now=performance.now())=>readRoomLatency(peer,friend,open?.host,host,pings,now)
   let nextLag=0
-  function lag(){
-    if(!peer||!friend)return open?.host?peer?.hubPing??null:null
-    if(!host||!peer.multi)return rtt>0?Math.round(rtt):null
-    let worst=0
-    for(const seat of peer.seats)worst=Math.max(worst,pings.get(seat)||0)
-    return worst?Math.round(worst):null
-  }
   function drawPing(enabled){
     const show=!!(enabled&&peer&&(open||peer.connected&&friend))
     if(badge.hidden===show)badge.hidden=!show
@@ -196,14 +191,14 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     if(badge.parentElement!==parent)parent.append(badge)
     if(open&&friend)social.drivers(1+(activeRace().localRiders?.length??1))
     if(world()&&open?.host&&!friend)social.connected(peer.hasHub)
-    const ms=lag(),lost=!!friend&&now-lastRx>6000
-    const quality=lost||ms>175?'bad':ms>85?'fair':'good'
-    const value=lost?'…':ms===null?'—':Math.max(1,ms)+' ms'
-    const route=!friend?(peer.hasHub?'Hub':'Wait'):
-      host&&peer.multi&&peer.seats.length>1?'Max':host?'Peer':'Host'
+    const {ms,target}=lag(now),lost=!!friend&&now-lastRx>6000
+    const quality=lost||ms>175?'bad':ms>85?'fair':ms===null?'pending':'good'
+    const value=lost?'…':ms===null?'—':ms+' ms'
+    const route=target==='hub'?'Server':target==='max'?'Max':target==='peer'?'Peer':target==='host'?'Host':'Wait'
     const title=lost?'Connection interrupted':!friend?peer.hasHub?'Room server round trip':'Waiting for another driver':
-      host&&peer.multi&&peer.seats.length>1?'Slowest driver round trip':peer.path==='bridge'?'Player round trip via bridge':'Direct player round trip'
+      target==='max'?'Slowest recently measured driver round trip':peer.path==='bridge'?'Player round trip via bridge':'Direct player round trip'
     if(badge.dataset.quality!==quality)badge.dataset.quality=quality
+    if(badge.dataset.target!==target)badge.dataset.target=target
     if(lagValue.textContent!==value)lagValue.textContent=value
     if(lagRoute.textContent!==route)lagRoute.textContent=route
     if(badge.title!==title)badge.title=title
@@ -401,7 +396,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     vinyl.driver(seat,null)
     friends.refresh()
     if(promoted){
-      rtt=pings.get(primary)||0
+      rtt=pings.get(primary)?.ms||0
       const entry=crew.members.get(primary)
       if(!entry){close('Room closed.');return}
       friends.unpair()
@@ -556,7 +551,8 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     if(connected){
       const hint=group?(host?((city?'3D City · ':'Free Roam · ')+(crew.members.size+1)+'/4'):'Host · '+friend.nick):host?(ready?friend.nick+' ready':'Waiting for '+friend.nick):
         ready?'You are ready':arcade?'Tap Ready to ride':'Tap Ready to race'
-      status((lan?network()+' · ':'Connected · ')+(rtt?Math.round(rtt)+' ms · ':'')+hint)
+      const {ms,target}=lag()
+      status((lan?network()+' · ':'Connected · ')+(ms===null?'':(target==='max'?'Max ':target==='host'?'Host ':'Peer ')+ms+' ms · ')+hint)
     }
     else if(!lan)status(method==='code'?'Pick a shared code or leave it blank to create one. Uses PeerJS online.':'Same Wi-Fi or hotspot. Exchange two QR codes without a room service.')
     ghost.room(connected,!get('duoStats').hidden)
@@ -798,7 +794,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     if(m.type==='pong'&&m.t===ping&&Number.isFinite(m.clock)){
       const sample=performance.now()-ping
       if(sample<0||sample>30000)return
-      pings.set(from,sample)
+      pings.set(from,{ms:sample,at:lastRx})
       if(!host||!peer?.multi||from===peer.primary){
         rtt=sample
         offset=m.clock-ping-rtt*.5
@@ -1478,8 +1474,9 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       if(quick?.length===-5||open?.host&&!match){close(null,false,true);exit()}
     },
     drawPing,
-    get ping(){return lag()},
-    get pingTarget(){return !peer?'':!friend?open?.host&&peer.hasHub?'hub':'':host&&peer.multi&&peer.seats.length>1?'max':host?'peer':'host'},
+    get ping(){return lag().ms},
+    get pingTarget(){return lag().target},
+    get playerPing(){const {ms,target}=lag();return target==='hub'?null:ms},
     get paired(){return !!friend},
     get path(){return peer?.path||''},
     get match(){return match},

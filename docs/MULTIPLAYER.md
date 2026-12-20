@@ -213,6 +213,8 @@ For City downhill practice together, both drivers can discover the same pass, ch
 
 The browser fixture `node tests/city-downhill-connected.mjs` uses two profiles and a local Worker. It drives two City passes, checks that both drivers observe each other's motion, and returns both to the same ride without a reload. The fixed-step check `node tests/city-downhill-pose-receipt.mjs` confirms complete traversals produce valid pose packets across all eleven routes without making a network request.
 
+The HUD labels **Ping Server** for the room-server heartbeat while a host drives alone. **Ping Peer** or **Ping Host** measures a round trip to the other player instead; **Ping Max** shows the largest fresh round trip in a larger host room. A dash means no fresh sample, not zero milliseconds. Ride logs use player RTT only (missing or solo server-only samples are empty); earlier logs can include the server heartbeat in the same field. Pause, reconnect and simulation timing are separate.
+
 ### Free ride conditions
 
 The host sends the weather preset in the same revision as the map and handling rules. A non-clear ride requires matching weather capabilities. A joining driver starts with the ride seed and the host's clock. Highway uses the shared traffic time. City and open drift use a small phase correction from host poses with no correction to the car's distance. Rain visibility is a local graphics option. Custom Highway and city rooms can choose a preset. Other custom match types keep dry competition rules.
