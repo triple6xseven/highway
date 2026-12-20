@@ -1,5 +1,4 @@
 import {driftGauge} from './drift-gauge.js'
-import {IOSOverload} from './ios-overload.js'
 import {installBuildStatus} from './build-status.js'
 import {resetRoadCar,resetPassCar} from './ride-contact.js'
 import {installKeyboard} from './keyboard.js'
@@ -117,8 +116,6 @@ try{
 if(!['classic','afterglow'].includes(saved.track))saved.track='classic'
 loadDriveProfile(saved)
 const device=detectDevice(navigator),pacer=new Pacer(),stats=new FrameStats()
-const iosOverload=device.ios?new IOSOverload():null
-let overloadPause=false
 if(!['auto','eco','high','ultra'].includes(saved.quality))saved.quality='auto'
 saved.graphics=normalizeGraphics(saved.graphics)
 if(!skies.includes(saved.weather))saved.weather='cycle'
@@ -149,6 +146,16 @@ const buildStatus=installBuildStatus(el('menu'),{
 })
 buildStatus.show(true)
 const clock=new TickClock()
+const flightHud=el('relicCount')
+const flightLabel=document.createTextNode(''),flightSuffix=document.createTextNode('')
+const flightHeight=document.createElement('span')
+flightHeight.className='flightHeight'
+function showFlightHud(ride,p){
+  if(flightHeight.parentNode!==flightHud)flightHud.replaceChildren(flightLabel,flightHeight,flightSuffix)
+  text(flightLabel,rideNames[ride]+' · ')
+  text(flightHeight,Math.round(p.airY))
+  text(flightSuffix,' m'+(ride===plane&&p.stunts?' · ↻ '+p.stunts:''))
+}
 let flow=0, combo=0, sincePass=100, last=0, idleTime=0
 let recordAtStart=0, nextSave=0, alone=false
 import {installStreams} from './streams.js'
@@ -460,7 +467,7 @@ const previewPaint=(variant,color,stripe,rims,plate,kit,ink)=>{
   world?.customize(variant,color,stripe,rims,plate,kit,ink,nitroLook(saved,variant))
   if(phase==='garage')dirtyFrame=true
 }
-const workshop=garage(saved,(...args)=>{previewPaint(...args);rev.refresh();save()},previewPaint)
+const workshop=garage(saved,(...args)=>{previewPaint(...args);rev.refresh();save()},previewPaint,rev)
 const meter=el('nitro').querySelector('em')
 const amount=el('nitro').querySelector('b')
 let lastPass=0, lastClose=0, lastLanding=0, splashUntil=0, zone=false
@@ -858,10 +865,6 @@ function sync(){
   if(playing()||!touchLayout.editing)touchLayout.apply()
 }
 function screenChange(next){
-  iosOverload?.reset()
-  if(next!=='pause')overloadPause=false
-  el('canvas').classList.toggle('overloadPaused',overloadPause)
-  el('veil').classList.toggle('overloadPaused',overloadPause)
   if(split&&next!=='menu')split.stop()
   pair?.phase(next,race)
   touchLayout.cancel()
@@ -907,9 +910,8 @@ function screenChange(next){
   el('pauseButtons').hidden=next!=='pause'
   const onlinePause=next==='pause'&&(race.openLAN||race.match)
   text(el('optsTitle'),onlinePause?'Ghost pause':next==='pause'?'Paused':'Settings')
-  el('pauseHint').hidden=!onlinePause&&!overloadPause
-  if(overloadPause)text(el('pauseHint'),'Paused after repeated frame stalls. The game has stopped drawing. Your graphics settings are unchanged.')
-  else if(onlinePause)text(el('pauseHint'),!race.match||freePause(race.match)?
+  el('pauseHint').hidden=!onlinePause
+  if(onlinePause)text(el('pauseHint'),!race.match||freePause(race.match)?
     'Your car is a ghost. Others keep driving. Resume here with brief contact protection.':
     'The race continues. Your car brakes and the clock keeps running.')
   el('options').scrollTop=0
@@ -2009,8 +2011,9 @@ function hud(){
     }
     cityMap.update(race)
     const ride=p.prototype
-    const test=ride===bike?'Volt · Bike':ride?rideNames[ride]+' · '+Math.round(p.airY)+' m'+(ride===plane&&p.stunts?' · ↻ '+p.stunts:''):''
-    text(el('relicCount'),isSoloNitroPractice(race)?'TEST · No records':ride?test:p.ridge?(drivingUp(p)?Math.min(100,Math.floor(p.climb*100/crest))+'% up':Math.round(p.climb)+' m to city'):'R · '+(race.hunt?.left??0)+' left')
+    if(ride>bike)showFlightHud(ride,p)
+    else text(flightHud,isSoloNitroPractice(race)?'TEST · No records':ride===bike?'Volt · Bike':
+      p.ridge?(drivingUp(p)?Math.min(100,Math.floor(p.climb*100/crest))+'% up':Math.round(p.climb)+' m to city'):'R · '+(race.hunt?.left??0)+' left')
     text(el('cityStop').firstElementChild,ride?'Hangar':roadLabel(p)||districtName(p.x,p.z))
     if(match)text(el('rival').querySelector('b'),Number.isFinite(match.gap)?distance(match.gap):'…')
     setHudHidden(hint,true)
@@ -2091,27 +2094,9 @@ function animate(now){
       const wantsAudio=playing()||phase==='garage'||replay.active
       audioGate.hidden=!(wantsAudio&&(radio.music||radio.sfx)&&radio.ctx&&radio.ctx.state!=='running')
     }
-    // Keep input and menus responsive, but do not feed a struggling renderer
-    // even if a View change marked the frozen scene dirty.
-    if(phase==='pause'&&overloadPause)return
     const delta=last?Math.max(0,(now-last)/1000):1/60
     const dt=Math.max(.0001,Math.min(.1,delta))
     last=now
-    if(iosOverload){
-      // Only solo City free roam: do not interrupt timed routes or peers.
-      const events=race.events
-      if(playing()&&race.city&&!race.player.ridge&&!race.player.airborne&&!race.pass&&!race.match&&!race.openLAN&&
-        !pair?.active&&!race.trial&&!race.daily&&!race.arena?.active&&!race.cinematic&&
-        !events?.slalom&&!events?.pulse&&!events?.score&&!events?.drift&&!events?.trail&&
-        !cityMap.visible&&!standings.visible&&!lobbyProfile.visible&&!meet.studio&&
-        !replay.active&&!rewind.active&&!touchLayout.editing){
-        if(iosOverload.sample(now,delta*1000)){
-          overloadPause=true
-          pause()
-          return
-        }
-      }else iosOverload.reset()
-    }
     if(phase==='garage')rev.tick(dt)
     if(phase==='pause'&&race.match?.localAway){
       idleDrive(race,clock,now)
@@ -2169,7 +2154,7 @@ function animate(now){
     const view=visibleView()
     const seated=!race.lookBack&&(inCabin(view)||view==='bonnet')
     const glance=playing()&&!race.cinematic&&!meet.studio?input.look.tick(Math.min(.1,step),saved.smooth,race.player.v,seated):null
-    world.draw(race,menu,view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard,meet.studio,rev.car,glance,workshop.showroom,playing()?standings.pace(race):null,
+    world.draw(race,menu,view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard,meet.studio,rev.preview(),glance,workshop.showroom,playing()?standings.pace(race):null,
       race.city&&!saved.graphics.saver?cityMap.summitPreview:null)
     if(!menu&&view!=='driver')lastOutsideDriver=view
     if(pair?.active)pair.draw(Math.min(.1,step))
@@ -2192,7 +2177,7 @@ function animate(now){
     }
     if(playing())fps.draw(now)
   }finally{
-    timing?.end(kind)
+    timing?.end(kind,race.city?race.player.prototype:0,!!race.player.airborne)
   }
 }
 
@@ -2304,7 +2289,7 @@ async function start(){
     tank:race.player.tank,control:control(),variant:saved.variant,tune:driverFinish(saved),wet:race.course?0:depthAt(race.player.s,underwater()),world:race.course?'Midnight Touge':worldName(worldAt(race.player.s,underwater())),
     meet:!!meet.studio,drafting:!!race.match?.draft&&race.match.linkTime>=.55,convoyAt:Number.isFinite(race.match?.convoy?.roll)?race.match.convoy.roll:null,openLAN:!!race.openLAN,trial:!!race.trial,ghost:!!race.ghost,drivers:race.localRiders?1+race.localRiders.length:race.match?2+(race.match.extras?.length??0):1,
     descent:standings.run?{direction:standings.run.direction,folded:standings.folded,index:standings.run.index,points:standings.run.score,elapsed:standings.run.elapsed,valid:standings.run.valid,result:standings.run.result}:null,
-    city:race.city?{nitroPractice:isSoloNitroPractice(race),x:race.player.x,z:race.player.z,spot:race.lastStop,pass:ridgeOf(race.player)?.name,climb:race.player.climb,y:race.player.altitude,region:race.district,jumps:race.player.landings,reverse:race.player.reverse,
+    city:race.city?{hangarRide:race.player.prototype||0,airborne:!!race.player.airborne,nitroPractice:isSoloNitroPractice(race),x:race.player.x,z:race.player.z,spot:race.lastStop,pass:ridgeOf(race.player)?.name,climb:race.player.climb,y:race.player.altitude,region:race.district,jumps:race.player.landings,reverse:race.player.reverse,
       light:race.arena?.phase||null,lightPlace:race.arena?.result?.place||null,daily:race.daily?{title:race.daily.route.title,stage:race.daily.next,status:race.daily.status}:null,trafficDestroyed:race.trafficFlow.destroyed,trafficCombo:race.trafficFlow.combo,closePasses:race.player.closePasses,breaks:race.streets.total,damaged:race.streets.active.size,map:cityMap.visible,enabled:race.events?.enabled,target:race.events?.goal,slalom:race.events?.slalom,
       drift:race.events?.score,line:Math.round(race.line.points),links:race.line.links,exit:race.line.ready,afterglow:race.player.afterglow,discovered:[...cityMap.book.found],flight:cityMap.book.flight,result:race.events?.result}:null,
     arcade:arcade(),assisted,track:saved.track,dashboard:saved.dashboard,lookBack:!!race.lookBack,lookYaw:input.look.yaw,lookPitch:input.look.pitch,lookLimit:input.look.limit,warps:race.warps??0,skipped:race.skipped??0,controlSize:saved.controlSize,arcadeBest:recordStore(saved,race).arcadeBest,prisms:race.prisms,triples:race.triples,

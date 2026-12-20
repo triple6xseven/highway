@@ -116,7 +116,8 @@ function buildGraph(ctx, track, seat=0) {
   const effects = gain(master)
   const motor = gain(effects)
   const engineGate = gain(effects)
-  const buses={engine:gain(engineGate,1),tyres:gain(motor,1),wind:gain(motor,1),boost:gain(motor,1),
+  const boostGate = gain(effects)
+  const buses={engine:gain(engineGate,1),tyres:gain(motor,1),wind:gain(motor,1),boost:gain(boostGate,1),
     impacts:gain(effects,1),signals:gain(effects,1),horn:gain(effects,1)}
   const noise = ctx.createBufferSource()
   const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
@@ -148,7 +149,7 @@ function buildGraph(ctx, track, seat=0) {
   const bodyHit = tone(buses.impacts,'triangle')
   const tink = tone(buses.impacts)
 
-  const driving={thunder:makeThunder(ctx,buffer,buses.wind),output,radio,effects,buses,motor,engineGate,
+  const driving={thunder:makeThunder(ctx,buffer,buses.wind),output,radio,effects,buses,motor,engineGate,boostGate,
     motorSound,engine:motorSound.engine,wind,tyres,swish,bell,crash,crunch,clack,bodyHit,tink,
     jet,spool,ignite,landing,water,splash}
   // The main player still owns the station and score. Split views only
@@ -394,6 +395,7 @@ export class Radio {
     this.g.radio.gain.setTargetAtTime(this.music && (this.driving || this.audition || this.menuMusic) ? musicLevel(this.volumes.music??100) : 0, t, 0.06)
     this.g.effects.gain.setTargetAtTime(this.sfx ? 1 : 0, t, 0.025)
     this.g.motor.gain.setTargetAtTime(this.driving ? 1 : 0, t, 0.06)
+    this.g.boostGate.gain.setTargetAtTime(this.driving||this.previewBoost?1:0,t,.06)
     this.g.engineGate.gain.setTargetAtTime(this.driving || this.previewing ? 1 : 0, t, .026)
   }
 
@@ -420,6 +422,13 @@ export class Radio {
   preview(car) {
     if (!this.g || this.driving) return
     const t=this.ctx.currentTime
+    const previewBoost=car?.nitroDemo===true
+    if(previewBoost!==!!this.previewBoost){
+      this.previewBoost=previewBoost
+      this.demoIgnited=false
+      if(!previewBoost)this.releaseBoost(t)
+      this.mix()
+    }
     if (!!car!==!!this.previewing) {
       this.previewing=!!car
       this.g.motorSound.reset()
@@ -430,6 +439,20 @@ export class Radio {
     if (!car || !this.sfx || this.ctx.state!=='running' || t<this.updateAt) return
     this.updateAt=t+.014
     this.g.motorSound.play(car,t)
+    if(previewBoost){
+      const {ignite,jet,spool}=this.g
+      const power=car.nitro
+      if(!this.demoIgnited&&power>.2){
+        this.demoIgnited=true
+        ignite.pitch.setValueAtTime(94,t)
+        ignite.pitch.exponentialRampToValueAtTime(154,t+.085)
+        envelope(ignite.volume,t,.098,.073,.024)
+      }
+      follow(jet.pitch,655,t,.085,1)
+      follow(jet.volume,.14*power,t,.068)
+      follow(spool.pitch,224+126*power,t,.16,.15)
+      follow(spool.volume,.035*power,t,.062)
+    }
   }
 
   tick(dt, player, flow = 0, driving, submerged = 0, magic = 0, rain = 0, forecast = null) {
@@ -610,7 +633,8 @@ export class Radio {
   }
 
   suspend() {
-    this.previewing = this.driving = false
+    this.previewing = this.previewBoost = this.driving = false
+    if(this.g)this.releaseBoost(this.ctx.currentTime)
     this.mix()
     this.ctx?.suspend().catch(() => {})
   }

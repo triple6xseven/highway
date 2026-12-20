@@ -326,7 +326,7 @@ export function makeEffects(scene, rival = false) {
       charge=Math.max(load,charge-dt*3)
     }
     const boost=player.nitro||0,power=Math.max(boost,flame*1.95)
-    const tech=!reduced&&!menu&&!fp&&boost>.015&&boost===power
+    const tech=!reduced&&(!menu||preview&&player.nitroDemo)&&!fp&&boost>.015&&boost===power
     uniforms.tech.value=+tech
     // Read a physical rise as well as the lagging lens cue. A view change
     // can reset the cue during sustained boost; that must not ignite again.
@@ -344,8 +344,8 @@ export function makeEffects(scene, rival = false) {
     const firing = (!menu || preview) && !fp && power > .015 && count > 0
     plumes.visible = firing
     embers.visible = firing && !reduced && power > .22
-    // This is local cosmetics only. Stock, garage rev, overrun and quiet
-    // driving never take these branches, even with a look on the car.
+    // Cosmetics apply to local live boost and its explicit Garage preview.
+    // Neutral-rev overrun never takes this branch.
     const look=tech&&firing&&!rival?hero.userData.nitroLook:null
     const ink=look?.color
     const tint=Number.isInteger(ink)&&ink>=0&&ink<=0xffffff

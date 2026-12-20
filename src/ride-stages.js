@@ -6,7 +6,7 @@ const stages=[
   'adaptAndResize','cockpitPrep','gpuSetup','renderSubmit','drawStatsOverlay',
   'hudAndMarkers','diagnosticsEnd','fpsTail','unmarked','queuePoll','queueFence','captureSample'
 ]
-const dataWidth=2+stages.length, header=4, width=header+3*dataWidth
+const dataWidth=2+stages.length, header=6, width=header+3*dataWidth
 const capacity=8
 const rounded=n=>Math.round(n*10)/10
 
@@ -57,7 +57,7 @@ export class RideStages {
   queue(ms,fence=false){this.detail(fence?10:0,fence?14:13,ms)}
   sample(ms){this.detail(0,15,ms)}
   // kind: 1 submitted drive, 2 pacing skip, 0 pause/menu/replay/etc.
-  end(kind){
+  end(kind,hangarRide=0,airborne=false){
     if(!this.active)return
     this.active=false
     if(!kind){this.breakDraw();return}
@@ -73,13 +73,13 @@ export class RideStages {
       return
     }
     const gap=this.drawAt===null?0:now-this.drawAt
-    if(gap>33)this.keep(gap)
+    if(gap>33)this.keep(gap,hangarRide,airborne)
     this.previous.set(current)
     this.drawAt=now
     this.skips=this.outside=0
     this.largestSkip[0]=-1
   }
-  keep(gap){
+  keep(gap,hangarRide,airborne){
     const s=this.slots
     let row=this.count*width
     if(this.count<capacity)this.count++
@@ -92,6 +92,8 @@ export class RideStages {
     s[row+1]=gap
     s[row+2]=this.outside
     s[row+3]=this.skips
+    s[row+4]=hangarRide||0
+    s[row+5]=+airborne
     s.set(this.previous,row+header)
     s.set(this.largestSkip,row+header+dataWidth)
     s.set(this.current,row+header+2*dataWidth)
@@ -117,7 +119,8 @@ export class RideStages {
       const largestSkip=read('largestSkip',row+header+dataWidth)
       const currentDraw=read('currentDraw',row+header+2*dataWidth)
       return {drawAtMs:rounded(s[row]),drawGapMs:rounded(s[row+1]),outsideMaxMs:rounded(outs),
-        skippedCallbacks:s[row+3],dominant,previousDraw,largestSkip,currentDraw}
+        skippedCallbacks:s[row+3],...(s[row+4]?{hangarRide:s[row+4],airborne:!!s[row+5]}:{}),
+        dominant,previousDraw,largestSkip,currentDraw}
     }).sort((a,b)=>b.drawGapMs-a.drawGapMs)
     return {version:1,build,log:null,note:'Wall-clock checkpoints, not proof of what ran or blocked within a span. Times in ms relative to recording. Only draw gaps over 33 ms are kept.',spans}
   }

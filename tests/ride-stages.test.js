@@ -9,12 +9,12 @@ function clock(t){
   t.mock.method(performance,'now',()=>time)
   const tracker=new RideStages(0)
   return {tracker,set:(n)=>time=n,
-    frame(start,stages=[],kind=1,tail=0){
+    frame(start,stages=[],kind=1,tail=0,ride=0,airborne=false){
       time=start
       tracker.begin(start)
       for(let i=0;i<=10;i++){time+=stages[i]??0;tracker.mark(i)}
       time+=tail
-      tracker.end(kind)
+      tracker.end(kind,ride,airborne)
     },
     first:()=>tracker.report('a6b4ce70').spans[0]
   }
@@ -32,6 +32,18 @@ test('A 709 ms draw gap attributes the previous callback rather than its later s
   assert.equal(s.outsideMaxMs,29)
   assert.deepEqual(s.dominant,{callback:'previousDraw',stage:'cockpitPrep',ms:654})
   assert.equal(s.currentDraw.stages.renderSubmit,7)
+})
+
+test('local frame detail labels Hangar plane gaps without changing ordinary rows',t=>{
+  const {frame,tracker}=clock(t)
+  frame(100)
+  frame(165,[],1,0,3,true)
+  frame(245)
+  const rows=tracker.report('preview').spans
+  assert.equal(rows[1].hangarRide,3)
+  assert.equal(rows[1].airborne,true)
+  assert.ok(!('hangarRide' in rows[0]))
+  assert.ok(!('airborne' in rows[0]))
 })
 
 test('Isolated input, adaptation and real FPS tail hitches have separate names',t=>{

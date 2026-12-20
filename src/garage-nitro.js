@@ -4,7 +4,7 @@ const factory=Object.freeze({effect:'stock',color:null})
 const hexadecimal=n=>'#'+n.toString(16).padStart(6,'0')
 const defaultChip='#72ffec'
 
-export function installGarageNitro(saved,commit,anchor){
+export function installGarageNitro(saved,commit,anchor,audition){
   const panel=document.createElement('details')
   panel.id='garageNitroLook'
   panel.innerHTML=
@@ -12,14 +12,15 @@ export function installGarageNitro(saved,commit,anchor){
     '<fieldset><legend>Nitro effect</legend><div id="nitroLookEffects"></div></fieldset>'+
     '<fieldset><legend>Nitro color</legend><div id="nitroLookColors"></div></fieldset>'+
     '<div class="nitroLookTools"><label>Custom color<input id="nitroLookCustom" type="color" aria-label="Custom nitro color"></label>'+
-    '<button id="nitroLookReset" type="button">Reset nitro</button></div>'+
-    '<p class="nitroLookHint">Appearance only. Saved separately for this car.</p>'
+    '<button id="nitroLookReset" type="button">Reset nitro</button><button id="nitroLookPreview" type="button">Preview nitro</button></div>'+
+    '<p class="nitroLookHint">Saved per car. Preview plays one short burst using your sound settings.</p>'
   anchor.after(panel)
   const find=id=>panel.querySelector('#'+id)
   const summary=find('nitroLookStatus'),picker=find('nitroLookCustom'),reset=find('nitroLookReset')
   const effects=find('nitroLookEffects'),colors=find('nitroLookColors')
   const current=()=>nitroLook(saved,saved.variant)??factory
   function select(changes){
+    audition?.stop()
     const previous=current(),options={...previous,...changes}
     if(options.effect===previous.effect&&options.color===previous.color)return
     setNitroLook(saved,saved.variant,options)
@@ -51,6 +52,11 @@ export function installGarageNitro(saved,commit,anchor){
     colors.append(b)
     return [label,color,b]
   })
+  find('nitroLookPreview').onclick=()=>audition?.playNitro()
+  // Stop a previous rev when opening the editor or going into the native
+  // color picker, before a stale exhaust tail can appear during the edit.
+  panel.querySelector('summary').addEventListener('click',()=>audition?.stop())
+  picker.addEventListener('pointerdown',()=>audition?.stop())
   picker.onchange=()=>{
     if(/^#[\da-f]{6}$/i.test(picker.value))
       select({color:Number.parseInt(picker.value.slice(1),16)})

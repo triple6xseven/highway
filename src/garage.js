@@ -76,7 +76,7 @@ const tuningFields={
     'Higher damping reduces bounce. Lower damping lets the suspension move more freely.']
 }
 
-function installPanels(saved,commit,preview){
+function installPanels(saved,commit,preview,audition){
   const shop=get('workshop'), footer=shop.querySelector('footer')
   const finish=[get('specs'),get('specNote'),...shop.querySelectorAll('.finishRow')]
   footer.insertAdjacentHTML('beforebegin',`
@@ -120,7 +120,7 @@ function installPanels(saved,commit,preview){
       </div>
     </div>`)
   get('finishPanel').append(...finish)
-  const describeNitro=installGarageNitro(saved,commit,get('specNote'))
+  const describeNitro=installGarageNitro(saved,commit,get('specNote'),audition)
   const pages=[...get('garagePages').children]
   const vinylButton=addStudioButton()
   function addStudioButton(){
@@ -213,6 +213,7 @@ function installPanels(saved,commit,preview){
     if(page===3)describeTuning()
   }
   function open(index){
+    if(index!==0)audition?.stopNitro()
     preview.cancelDrag?.()
     page=index
     const wasRotating=preview.body
@@ -265,7 +266,7 @@ function installPanels(saved,commit,preview){
 
 import {garagePlate,plateText} from './plate.js'
 
-export function garage(saved,update,preview=update){
+export function garage(saved,update,preview=update,audition){
   saved.variant=Number.isInteger(saved.variant)&&models[saved.variant]?saved.variant:0
   saved.plate=garagePlate(saved)
   saved.tunes=models.map((_,i)=>{
@@ -362,7 +363,7 @@ export function garage(saved,update,preview=update){
   }
   const showroom={body:false,turn:0,angle:0,tilt:0,dragging:false,lift:0}
   showroom.open=vinylLab(saved,showroom,(n,t,ink)=>preview(n,paintOf(t),t.stripe,rims[t.rim][1],saved.plate,t.kit,ink),refresh)
-  const redraw=installPanels(saved,refresh,showroom)
+  const redraw=installPanels(saved,refresh,showroom,audition)
   const tabs=[...get('specs').children]
   let selected=0
   function describe(){

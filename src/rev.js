@@ -9,7 +9,8 @@ export function installRev(saved,radio){
   const button=document.getElementById('revEngine')
   const label=button.querySelector('b'),detail=button.querySelector('small')
   const car={variant:-1,rpm:0,boost:0,v:0,gear:0,brake:0,roll:0,pitch:0,s:0,nitro:0}
-  let active=false,held=false,pointer=null,blip=0,tail=0,release=0,uiTime=0
+  let active=false,held=false,pointer=null,blip=0,tail=0,release=0,uiTime=0,demo=0
+  const demoDuration=1.05
   let revKey='Square'
   let spec
   const audioAvailable=!!(window.AudioContext||window.webkitAudioContext)
@@ -30,7 +31,8 @@ export function installRev(saved,radio){
     if(!active)return
     active=held=false
     pointer=null
-    car.nitro=car.pitch=car.roll=car.boost=blip=tail=release=0
+    car.nitroDemo=false
+    car.nitro=car.pitch=car.roll=car.boost=blip=tail=release=demo=0
     button.classList.remove('running')
     radio.preview(null)
     readout()
@@ -45,6 +47,7 @@ export function installRev(saved,radio){
     readout()
   }
   function start(){
+    if(demo)stop()
     if(!active){
       refresh()
       radio.unlock()
@@ -58,6 +61,14 @@ export function installRev(saved,radio){
     uiTime=0
     radio.preview(car)
   }
+  function playNitro(){
+    stop()
+    start()
+    held=false
+    car.nitroDemo=true
+    demo=demoDuration
+  }
+  function stopNitro(){if(demo)stop()}
   const up=e=>{
     if(e.pointerId!==pointer)return
     pointer=null
@@ -66,6 +77,7 @@ export function installRev(saved,radio){
   button.addEventListener('pointerdown',e=>{
     if(pointer!==null||e.button!==0)return
     e.preventDefault()
+    stopNitro()
     pointer=e.pointerId
     button.setPointerCapture(pointer)
     start()
@@ -85,7 +97,7 @@ export function installRev(saved,radio){
     if(!active)return
     const {idle,redline,curve,torque}=spec
     blip=Math.max(0,blip-dt)
-    const gas=held||blip>0
+    const gas=held||blip>0||demo>.17
     const load=gas?1:0
     const was=car.boost
     car.boost+=(load-was)*(1-Math.exp(-dt*30))
@@ -98,9 +110,15 @@ export function installRev(saved,radio){
     if(!gas)car.rpm=idle+(car.rpm-idle)*Math.exp(-dt*2.35)
     car.roll+=(.022*(car.boost-speed)-car.roll)*(1-Math.exp(-dt*14))
     car.pitch=car.roll*.45
-    if(!gas&&was>.33&&speed>.32&&!release)release=.205
-    release=Math.max(0,release-dt)
-    car.nitro=release>.10?.35:release>.025&&release<.074?.18:0
+    if(demo){
+      demo=Math.max(0,demo-dt)
+      if(!demo){stop();return}
+      car.nitro=.86*Math.min(1,(demoDuration-demo)/.12,demo/.21)
+    }else{
+      if(!gas&&was>.33&&speed>.32&&!release)release=.205
+      release=Math.max(0,release-dt)
+      car.nitro=release>.10?.35:release>.025&&release<.074?.18:0
+    }
     if(car.rpm<=idle+12&&!gas)tail-=dt
     if(tail<=0){stop();return}
     radio.preview(car)
@@ -115,5 +133,5 @@ export function installRev(saved,radio){
     if(down)start()
     else if(pointer===null)held=false
   }
-  return {tick,refresh,stop,car,gamepad}
+  return {tick,refresh,stop,stopNitro,playNitro,preview:()=>active?car:null,gamepad}
 }

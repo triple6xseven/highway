@@ -283,3 +283,42 @@ test('Local split boost stays with its own seat and keeps the configured sound m
   assert.equal(left.g.jet.volume.events.at(-1).value,0)
   assert.ok(right.g.jet.volume.events.at(-1).value>0)
 })
+
+test('only explicit garage Nitro drives the isolated boost audio gate',t=>{
+  const radio=player(t),{ctx,g}=radio
+  const nodes=ctx.nodes
+  radio.setMix({engine:53,boost:37})
+  ctx.currentTime=.1
+  radio.preview({...car,boost:1,nitro:.35}) // existing neutral-rev exhaust pop
+  assert.equal(g.engineGate.gain.events.at(-1).value,1)
+  assert.equal(g.boostGate.gain.events.at(-1).value,0)
+  assert.ok(!g.jet.volume.events.some(e=>e.value>0))
+  const demo={...car,boost:1,nitro:.8,nitroDemo:true}
+  ctx.currentTime=.2
+  radio.preview(demo)
+  assert.equal(g.engineGate.gain.events.at(-1).value,1)
+  assert.equal(g.boostGate.gain.events.at(-1).value,1)
+  assert.equal(g.buses.boost.gain.events.at(-1).value,.37)
+  assert.equal(g.motor.gain.events.at(-1).value,0,'road and tyre layers stay off')
+  assert.ok(g.jet.volume.events.at(-1).value>0)
+  assert.ok(g.ignite.volume.events.some(e=>e.value>0))
+  ctx.currentTime=.21
+  radio.preview(null)
+  assert.equal(g.boostGate.gain.events.at(-1).value,0)
+  assert.equal(g.engineGate.gain.events.at(-1).value,0)
+  assert.equal(g.jet.volume.events.at(-1).value,0)
+  assert.ok(g.ignite.volume.events.every(e=>e.t<=ctx.currentTime))
+  radio.set(false,false)
+  const shots=g.ignite.volume.events.length
+  ctx.currentTime=.4
+  radio.preview(demo)
+  assert.equal(g.effects.gain.events.at(-1).value,0)
+  assert.equal(g.ignite.volume.events.length,shots)
+  radio.preview(null)
+  radio.set(false,true)
+  ctx.currentTime=1
+  radio.tick(1/60,car,0,true)
+  assert.equal(g.boostGate.gain.events.at(-1).value,1)
+  assert.ok(g.jet.volume.events.at(-1).value>0)
+  assert.equal(ctx.nodes,nodes)
+})

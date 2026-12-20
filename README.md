@@ -451,7 +451,7 @@ The garage includes 33 road cars. Ten of them are Solstice, Mistral, Nocturne, X
 
 The city map now offers a short **Daily sprint** across existing gates. It rotates at 00:00 UTC, starts timing at the first gate, and keeps your best time on this device. **Join meet** at Sunset Club, Marble Arcade, Orchid Garden, Lantern Terrace or Violet Vigil. Park under the lights to mark the spot as visited, or join the same stop with friends in a city room.
 
-**Garage → Finish → Nitro look** changes the exhaust and trail on the current car. Keep Stock or pick a custom color and a bubble, butterfly, heart or star trail. These choices do not change boost power and are not sent to multiplayer drivers.
+**Garage → Finish → Nitro look** changes the exhaust and trail on the current car. Keep Stock or pick a custom color and a bubble, butterfly, heart or star trail. These choices do not change boost power and are not sent to multiplayer drivers. Changing a choice is silent; **Preview nitro** plays one short burst using your sound settings.
 
 ### Live radio
 
