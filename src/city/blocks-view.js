@@ -27,6 +27,7 @@ import {lightbox,lights} from './nightlife.js'
 import {prepareGlowWindow} from './glow-window.js'
 import {paintCopperCanopy} from './biome-copper.js'
 import {paintMoonchalk} from './biome-moonchalk.js'
+import {paintBasilicaPerimeter} from './basilica-perimeter.js'
 import {paintBiomeTransitions} from './biome-transitions.js'
 
 // Both levels converge on the same shaded silhouette. Distant buildings
@@ -595,6 +596,7 @@ export function* makeBlocks(scene,u,brush,mat,inner,gl){
       paintBiome(mesh,c)
       paintCopperCanopy(mesh,c)
       paintMoonchalk(mesh,c)
+      paintBasilicaPerimeter(mesh,c)
       paintBiomeTransitions(mesh,c)
       paintTrail(mesh,c,elevation)
       winterWalk(mesh,c)
