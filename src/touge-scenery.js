@@ -906,6 +906,29 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     timeBuild(trace,then)
     return chunk
   }
+  function stepSection(){
+    const trace=u.rideStats,then=trace?performance.now():0
+    const step=pending.steps.next()
+    if(step.done){
+      complete(pending.index,step.value)
+      pending=null
+    }
+    timeBuild(trace,then)
+    return step.done?step.value:false
+  }
+  function warmHidden(index){
+    if(!extension?.sectionSteps){build(index);return}
+    // This section failed the distance or frustum guard. A rolling City
+    // view can keep preparing it, but should not bake its whole deck in
+    // one draw. Keep the existing single generator and writer so an actual
+    // visible miss can still finish the same section without a replay.
+    pending??={index,steps:shape(index,true,active)}
+    const deadline=performance.now()+1
+    for(let n=0;n<4;n++){
+      if(n&&performance.now()>=deadline)break
+      if(stepSection())break
+    }
+  }
   function release(){
     discard()
     valley.traverse(node=>node.geometry?.dispose())
@@ -996,7 +1019,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
         }
       }
     }
-    if(!missing&&warm!==-1)build(warm)
+    if(!missing&&warm!==-1)warmHidden(warm)
     sky(anchor?origin:camera,theta,station,camera,active)
     if(u.rideStats){
       for(const mesh of skyRoot.children){
@@ -1036,14 +1059,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
       if(index<0)return null
       pending={index,steps:shape(index,true,active)}
     }
-    const trace=u.rideStats,then=trace?performance.now():0
-    const step=pending.steps.next()
-    if(step.done){
-      complete(pending.index,step.value)
-      pending=null
-    }
-    timeBuild(trace,then)
-    return step.done?step.value:false
+    return stepSection()
   }
   update.discard=discard
   update.trim=()=>{

@@ -3,6 +3,14 @@ import {ridgeOf,crest} from './climbs.js'
 import {sampleRoad} from './ridge-road.js'
 import {MountainChaseLead,mountainChaseAllowed,mountainChaseDistance,mountainDepth,mountainSpan,mountainZoom,mountainYaw} from '../mountain-camera.js'
 
+// Commit framing after the chase pose, suspension and replay camera have
+// all run. Three's setters already update both projection matrices.
+export function commitCityProjection(camera,w,h,offset){
+  if(offset!==undefined)camera.setViewOffset(w,h,0,offset,w,h)
+  else if(camera.view?.enabled)camera.clearViewOffset()
+  else camera.updateProjectionMatrix()
+}
+
 // Transform the Downhill chase rig to a physical, bidirectional road. The
 // underlying city camera keeps following the car, even during the blend.
 export function passChase(){
@@ -72,6 +80,6 @@ export function passChase(){
       rot.z+(tilt*comfort*(rear?-.38:.43)-rot.z)*weight,'YXZ')
     const horizon=(rear?(portrait?.414:.363):(portrait?.428:.399))-p.airY*.012-
       (g.splitTags?(rear?.091:close?.107:.035):0)-.012*lead.opening
-    camera.setViewOffset(w,h,0,(.5-horizon)*weight*h,w,h)
+    return (.5-horizon)*weight*h
   }
 }

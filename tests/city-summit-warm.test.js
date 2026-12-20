@@ -293,3 +293,63 @@ test('interleaved City scenery and deck warming capture an explicit route, not a
     }
   }finally{warm.release();cold.release();material.dispose();selectPass(prior)}
 })
+
+test('a hidden rolling City piece is sliced in both orientations, without delaying a visible miss',t=>{
+  let now=1000
+  t.mock.method(performance,'now',()=>now+=.6)
+  const gate=climbs[5],range={valley:280}
+  const valley=f=>f.scene.children[0].children[0]
+  function pose(f,station){
+    const p=ridgePoint(gate,crest-station)
+    Object.assign(f.game.player,p,{mx:-p.fx,mz:-p.fz})
+    const eye=ridgePoint(gate,crest-station+6),aim=ridgePoint(gate,crest-station-9)
+    f.camera.position.set(eye.x,eye.y+2.32,eye.z)
+    f.camera.lookAt(aim.x,aim.y+.91,aim.z)
+    f.camera.fov=55
+    f.camera.updateProjectionMatrix()
+    f.camera.updateMatrixWorld()
+    return p
+  }
+  const paint=f=>{
+    const visible=[]
+    for(const piece of valley(f).children)if(piece.visible)for(const i of [0,2]){
+      const m=piece.children[i]
+      if(!m.visible)continue
+      const g=m.geometry
+      visible.push({i,position:g.attributes.position.array,index:g.index.array,range:{...g.drawRange},center:g.boundingSphere.center.x})
+    }
+    return visible.sort((a,b)=>a.center-b.center||a.i-b.i)
+  }
+  const draw=f=>assert.equal(f.ridge(f.game,f.camera,range,false),true)
+  for(const aspect of [717/331,331/717]){
+    const f=fixture(),ref=fixture()
+    f.camera.aspect=ref.camera.aspect=aspect
+    try{
+      const parked=pose(f,5)
+      for(let i=0;i<3;i++)assert.equal(f.ridge.resume(parked,280),false)
+      draw(f)
+      const entryBuilt=f.u.passStream.built,entryPaint=paint(f)
+      assert(entryPaint.length>0)
+      draw(f)
+      assert.equal(f.u.passStream.built,entryBuilt,'the first optional draw may not finish a whole invisible piece')
+      assert.deepEqual(paint(f),entryPaint)
+
+      for(let i=0;i<90;i++){
+        draw(f)
+        assert.deepEqual(paint(f),entryPaint)
+      }
+      assert(f.u.passStream.built>entryBuilt,'hidden preparation eventually completes while the camera remains parked')
+
+      // Start a pending section again, then move the camera immediately.
+      // A fully resident copy is the reference for the exact submitted indices.
+      f.ridge.release()
+      pose(f,5)
+      for(let i=0;i<3;i++)assert.equal(f.ridge.resume(parked,280),false)
+      draw(f);draw(f)
+      for(let i=0;i<20;i++)assert.equal(ref.ridge.resume(ridgePoint(gate,crest-i*120-60),0),false)
+      pose(f,596);pose(ref,596)
+      draw(f);draw(ref)
+      assert.deepEqual(paint(f),paint(ref))
+    }finally{for(const view of [f,ref]){view.ridge.release();view.material.dispose()}}
+  }
+})

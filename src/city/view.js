@@ -1,6 +1,6 @@
 import {hangarView} from './hangar-models.js'
 import {bike,heli} from './test-rides.js'
-import {passChase} from './pass-camera.js'
+import {commitCityProjection,passChase} from './pass-camera.js'
 import {makeRidge} from './ridge-view.js'
 import {sameRoad} from './climbs.js'
 import {makeRelics} from './relic-view.js'
@@ -314,7 +314,6 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     const push=nitroView.update(p.nitro,dt,!reduced,newRide)
     const rushing=smooth(27,65,p.v)
     roadRush=reset?rushing:T.MathUtils.damp(roadRush,rushing,7,dt)
-    camera.clearViewOffset()
     camera.fov=(fp?64:portrait?64:53)+comfort*((fp||bonnet?12:7)*drive+4*roadRush+(hot?8.2+1.5*(p.afterglow||0):6.2)*push)
     if(fromSeat){
       const {eye,offset}=seatCamera
@@ -366,10 +365,10 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       camera.lookAt(target)
       camera.rotateZ((test===heli?p.bank:p.roll)*comfort*(test?.115:.34))
     }
-    mountainChase(g,camera,w,h,look,close,hero.userData.tallWing,dt,comfort,flow,reset,passLens&&!fp&&!bonnet&&!test&&!g.cinematic,push,view)
+    const offset=mountainChase(g,camera,w,h,look,close,hero.userData.tallWing,dt,comfort,flow,reset,passLens&&!fp&&!bonnet&&!test&&!g.cinematic,push,view)
     mount.apply(camera,p,dt,shake&&!!comfort&&!g.cinematic&&!g.lookBack,reset,fp||bonnet,true,push)
     if(g.cinematic)positionShot(camera,g)
-    camera.updateProjectionMatrix()
+    commitCityProjection(camera,w,h,offset)
     camera.updateMatrixWorld()
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     rain.apply(scene,g,eco,reduced)

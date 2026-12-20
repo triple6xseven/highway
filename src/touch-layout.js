@@ -259,10 +259,13 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     // Till the other orientation has its own layout, inherit only positions
     // which do not collide with a button or a read-only HUD element there.
     if(!ownRow&&profile!=='desktop'){
-      const occupied=new Map(reserved(null,!!draft).map(n=>[n,n.getBoundingClientRect()]))
+      let occupied
       for(const [node,box] of boxes){
         const id=node.id,pos=alternate[id]
         if(!pos||custom[id]||id==='radioGesture'||!visibleRect(box)||node===pad&&!hud.classList.contains('fixedPad'))continue
+        // Most layouts have no eligible fallback controls. Measure the live
+        // HUD only before placing the first candidate from the other orientation.
+        occupied??=new Map(reserved(null,!!draft).map(n=>[n,n.getBoundingClientRect()]))
         const anchored=node.classList.contains('placed')
         place(node,pos,{box,area,limit})
         const b=node.getBoundingClientRect()

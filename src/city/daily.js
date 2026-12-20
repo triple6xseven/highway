@@ -12,20 +12,35 @@ export function dailyRide(now=Date.now()){
   return {day,spot,title,gates:eventById[spot].gates.slice(0,count)}
 }
 
+const validTime=ms=>Number.isSafeInteger(ms)&&ms>500&&ms<=55000
 export function dailyBook(storage){
-  const key='highway.city.daily.1'
+  const key='highway.city.daily.1',capacity=14
   let rows=[]
-  try{
-    const raw=storage?.getItem(key)
-    const parsed=raw&&raw.length<4096?JSON.parse(raw):null
-    if(Array.isArray(parsed))rows=parsed.filter(row=>Array.isArray(row)&&Number.isSafeInteger(row[0])&&Number.isSafeInteger(row[1])&&row[1]>500&&row[1]<=55000).slice(0,14)
-  }catch{}
+  function refresh(){
+    try{
+      const raw=storage?.getItem(key)
+      const parsed=typeof raw==='string'&&raw.length<4096?JSON.parse(raw):null
+      if(!Array.isArray(parsed))return
+      // Retain the recent storage order but never replace a faster time.
+      const merged=new Map()
+      for(const row of [...parsed,...rows]){
+        if(!Array.isArray(row)||!Number.isSafeInteger(row[0])||!validTime(row[1]))continue
+        const [day,ms]=row,best=merged.get(day)
+        if(best!==undefined)merged.set(day,Math.min(best,ms))
+        else if(merged.size<capacity)merged.set(day,ms)
+      }
+      rows=[...merged]
+    }catch{}
+  }
+  const timeFor=day=>rows.find(row=>row[0]===day)?.[1]??null
   return {
-    best(day){return rows.find(row=>row[0]===day)?.[1]??null},
+    best(day){refresh();return timeFor(day)},
     record(day,ms){
-      const best=this.best(day)
+      if(!Number.isSafeInteger(day)||!validTime(ms))return false
+      refresh()
+      const best=timeFor(day)
       if(best!=null&&best<=ms)return false
-      rows=[[day,ms],...rows.filter(row=>row[0]!==day)].slice(0,14)
+      rows=[[day,ms],...rows.filter(row=>row[0]!==day)].slice(0,capacity)
       try{storage?.setItem(key,JSON.stringify(rows))}catch{}
       return true
     }

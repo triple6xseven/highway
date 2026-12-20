@@ -51,6 +51,8 @@ jobs:
         timeout-minutes: 2
       - run: node tests/city-radar-dom.mjs
         timeout-minutes: 2
+      - run: node tests/city-camera-rotation.mjs
+        timeout-minutes: 2
       - run: node tests/city-launch-switch.mjs
         timeout-minutes: 2
       - run: node tests/city-scene-lifecycle-live.mjs

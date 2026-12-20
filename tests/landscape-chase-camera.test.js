@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {PerspectiveCamera,Vector3} from 'three'
 import {MountainChaseLead,mountainChaseAllowed,mountainDepth,mountainZoom,mountainYaw} from '../src/mountain-camera.js'
 import {downhill,uphill,mountainRibbon,passIndex,selectPass} from '../src/touge-track.js'
-import {passChase} from '../src/city/pass-camera.js'
+import {commitCityProjection,passChase} from '../src/city/pass-camera.js'
 import {climbs,crest} from '../src/city/climbs.js'
 import {sampleRoad} from '../src/city/ridge-road.js'
 
@@ -101,9 +101,9 @@ test('connected passes share the lead only in their optional solo landscape Chas
       azimuth:Math.atan2(dir*road.fx,-dir*road.fz)}
     const g={player:p,ground:{side:0},lookBack:rear,...(split?{splitTags:{}}:{})}
     for(let i=0;i<60;i++){
-      camera.clearViewOffset()
       camera.position.set(1,3,7);camera.rotation.set(0,0,0);camera.fov=54
-      steer(g,camera,844,390,look,false,false,1/60,comfort,0,i===0,enabled,0,view)
+      const offset=steer(g,camera,844,390,look,false,false,1/60,comfort,0,i===0,enabled,0,view)
+      commitCityProjection(camera,844,390,offset)
     }
     return {pos:camera.position.toArray(),rot:camera.rotation.toArray(),fov:camera.fov,view:camera.view}
   }
