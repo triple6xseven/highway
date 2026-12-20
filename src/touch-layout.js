@@ -678,11 +678,13 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     const step=e.shiftKey?10:1
     if(e.key.startsWith('Arrow'))nudge(step*((e.key==='ArrowRight')-(e.key==='ArrowLeft')),step*((e.key==='ArrowDown')-(e.key==='ArrowUp')))
   },true)
-  let scheduled=0,settle=0
+  let scheduled=0,settle=0,rideTiming=null
   function reflow(){
     if(scheduled)return
     scheduled=requestAnimationFrame(()=>{
       scheduled=0
+      const trace=rideTiming?.betweenFrames?rideTiming:null
+      const started=trace?performance.now():0
       if(!draft||key!==layoutRowKey(...context())){
         stick=null
         selected?.classList.remove('overlap')
@@ -692,6 +694,7 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
         apply()
         if(draft)showSize()
       }
+      if(trace)trace.hudReflow(performance.now()-started)
     })
   }
   hud.addEventListener('hudmode',()=>{if(!draft)reflow()})
@@ -725,5 +728,5 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
       }
     })
   }
-  return {apply,reflow,open,selectLayer,resizeSelected,cancel,pad:usePad,get editing(){return !!draft}}
+  return {apply,reflow,open,selectLayer,resizeSelected,cancel,pad:usePad,measureRide(timing){rideTiming=timing},get editing(){return !!draft}}
 }

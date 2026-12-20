@@ -46,6 +46,28 @@ test('local frame detail labels Hangar plane gaps without changing ordinary rows
   assert.ok(!('airborne' in rows[0]))
 })
 
+test('local frame detail labels external HUD and viewport tasks without charging them twice',t=>{
+  const {frame,tracker,set}=clock(t)
+  tracker.hudReflow(8) // no prior draw
+  frame(100)
+  tracker.hudReflow(3.2)
+  frame(140,[],2)
+  tracker.hudReflow(1.7)
+  tracker.viewportResize(8.5)
+  set(230);tracker.begin(230)
+  tracker.viewportResize(25) // runs inside a measured callback
+  tracker.end(1)
+  frame(310)
+  const [record,next]=tracker.report('preview').spans
+  assert.deepEqual(record.outsideGameTasks,{
+    hudReflow:{count:2,totalMs:4.9,maxMs:3.2},
+    viewportResize:{count:1,totalMs:8.5,maxMs:8.5}
+  })
+  assert.equal(record.skippedCallbacks,1)
+  assert.equal(record.outsideMaxMs,90)
+  assert.ok(!('outsideGameTasks' in next))
+})
+
 test('Isolated input, adaptation and real FPS tail hitches have separate names',t=>{
   for(const [index,name] of [[1,'inputAndAudio'],[4,'adaptAndResize'],[8,'drawStatsOverlay'],[11,'fpsTail']]){
     const {frame,first}=clock(t),a=[]

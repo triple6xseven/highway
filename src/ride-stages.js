@@ -6,7 +6,7 @@ const stages=[
   'adaptAndResize','cockpitPrep','gpuSetup','renderSubmit','drawStatsOverlay',
   'hudAndMarkers','diagnosticsEnd','fpsTail','unmarked','queuePoll','queueFence','captureSample'
 ]
-const dataWidth=2+stages.length, header=6, width=header+3*dataWidth
+const dataWidth=2+stages.length, header=12, width=header+3*dataWidth
 const capacity=8
 const rounded=n=>Math.round(n*10)/10
 
@@ -23,11 +23,13 @@ export class RideStages {
   current=new Float64Array(dataWidth)
   previous=new Float64Array(dataWidth)
   largestSkip=new Float64Array(dataWidth)
+  externalWork=new Float64Array(6)
   slots=new Float64Array(capacity*width)
   constructor(start){this.start=start;this.largestSkip[0]=-1}
   breakDraw(){
     this.drawAt=this.exit=null
     this.outside=this.skips=0
+    this.externalWork.fill(0)
     this.largestSkip[0]=-1
   }
   begin(now){
@@ -54,6 +56,16 @@ export class RideStages {
     this.current[2+parent]-=ms
     this.current[2+leaf]+=ms
   }
+  get betweenFrames(){return !this.active&&this.drawAt!==null}
+  external(index,ms){
+    if(!this.betweenFrames||!Number.isFinite(ms)||ms<0)return
+    const a=this.externalWork
+    a[index]++
+    a[index+1]+=ms
+    a[index+2]=Math.max(a[index+2],ms)
+  }
+  hudReflow(ms){this.external(0,ms)}
+  viewportResize(ms){this.external(3,ms)}
   queue(ms,fence=false){this.detail(fence?10:0,fence?14:13,ms)}
   sample(ms){this.detail(0,15,ms)}
   // kind: 1 submitted drive, 2 pacing skip, 0 pause/menu/replay/etc.
@@ -77,6 +89,7 @@ export class RideStages {
     this.previous.set(current)
     this.drawAt=now
     this.skips=this.outside=0
+    this.externalWork.fill(0)
     this.largestSkip[0]=-1
   }
   keep(gap,hangarRide,airborne){
@@ -94,6 +107,7 @@ export class RideStages {
     s[row+3]=this.skips
     s[row+4]=hangarRide||0
     s[row+5]=+airborne
+    s.set(this.externalWork,row+6)
     s.set(this.previous,row+header)
     s.set(this.largestSkip,row+header+dataWidth)
     s.set(this.current,row+header+2*dataWidth)
@@ -115,11 +129,16 @@ export class RideStages {
         }
         return {atMs:rounded(s[base]),workMs:rounded(s[base+1]),stages:elapsed}
       }
+      const external={}
+      for(const [name,base] of [['hudReflow',row+6],['viewportResize',row+9]]){
+        if(s[base])external[name]={count:s[base],totalMs:rounded(s[base+1]),maxMs:rounded(s[base+2])}
+      }
       const previousDraw=read('previousDraw',row+header)
       const largestSkip=read('largestSkip',row+header+dataWidth)
       const currentDraw=read('currentDraw',row+header+2*dataWidth)
       return {drawAtMs:rounded(s[row]),drawGapMs:rounded(s[row+1]),outsideMaxMs:rounded(outs),
         skippedCallbacks:s[row+3],...(s[row+4]?{hangarRide:s[row+4],airborne:!!s[row+5]}:{}),
+        ...(s[row+6]||s[row+9]?{outsideGameTasks:external}:{}),
         dominant,previousDraw,largestSkip,currentDraw}
     }).sort((a,b)=>b.drawGapMs-a.drawGapMs)
     return {version:1,build,log:null,note:'Wall-clock checkpoints, not proof of what ran or blocked within a span. Times in ms relative to recording. Only draw gaps over 33 ms are kept.',spans}

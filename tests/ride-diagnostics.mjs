@@ -10,7 +10,7 @@ import {areas,columns,endpoint,limit,modes,spikeColumns,summaryColumns,version} 
 const root=fileURLToPath(new URL('../',import.meta.url))
 const server=await preview({root,base:'/highway/',preview:{host:'127.0.0.1',port:0,open:false}})
 const db=storage()
-const hitches=process.argv.includes('--hitches'),stages=process.argv.includes('--stages')
+const hitches=process.argv.includes('--hitches'),stages=process.argv.includes('--stages'),outsideUI=process.argv.includes('--outside-ui')
 let browser
 try{
   const [url]=server.resolvedUrls.local
@@ -50,7 +50,7 @@ try{
     // or attempted offline before the mock server sees a POST.
     if(req.url()===endpoint&&req.method()==='POST')autoUpload.push(req.url())
   })
-  const seed=(stages=false)=>{
+  const seed=({stages=false,outsideUI=false}={})=>{
     let delay=null
     Object.defineProperty(navigator,'getGamepads',{value:()=>{
       if(delay){
@@ -69,8 +69,8 @@ try{
         // after the injected one, regardless of same-frame callback order.
         delay=blockedMs=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve({before,blockedMs})))
       })
-      Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.lastTimingCopy=text}}})
     }
+    if(stages||outsideUI)Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.lastTimingCopy=text}}})
     Object.defineProperty(navigator,'standalone',{value:true})
     const browserOnline=Object.getOwnPropertyDescriptor(Navigator.prototype,'onLine').get.bind(navigator)
     window.diagnosticsOnline=true
@@ -78,10 +78,10 @@ try{
     const key='highway.afterglow.v1'
     if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({
       muted:true,quickMode:'solo',nick:'PrivateNick',quality:'eco',variant:0,
-      ...(stages?{graphics:{adaptiveQuality:false}}:{})
+      ...(outsideUI?{graphics:{adaptiveQuality:false,target:'30'}}:stages?{graphics:{adaptiveQuality:false}}:{})
     }))
   }
-  await context.addInitScript(seed,stages)
+  await context.addInitScript(seed,{stages,outsideUI})
   if(hitches)await context.addInitScript(()=>{
     // Test only: postpone RAF delivery while the task queue stays live,
     // or block that same queue without changing the app's callbacks.
@@ -173,6 +173,12 @@ try{
   await page.waitForFunction(()=>highwayReport().phase==='drive')
   await page.keyboard.down('w')
   await page.waitForFunction(()=>highwayReport().descent?.elapsed>1100)
+  if(outsideUI){
+    for(const [width,height] of [[844,414],[414,896],[852,414],[414,844],[844,414],[896,414]]){
+      await page.setViewportSize({width,height})
+      await page.waitForTimeout(140)
+    }
+  }
   const interruptions=[]
   if(hitches)for(const kind of ['task','raf']){
     await page.waitForTimeout(1380)
@@ -202,6 +208,14 @@ try{
     assert.match(text,/^Highway frame timing v1\n/)
     assert(!text.includes('PrivateNick'))
     return JSON.parse(text.slice(text.indexOf('\n')+1))
+  }
+  if(outsideUI){
+    const detail=await timingCopy()
+    const tasks=detail.spans.map(row=>row.outsideGameTasks).filter(Boolean)
+    const hud=tasks.reduce((sum,t)=>sum+(t.hudReflow?.count||0),0)
+    const resize=tasks.reduce((sum,t)=>sum+(t.viewportResize?.count||0),0)
+    assert.ok(hud>0&&resize>0,'must record both external UI tasks in the local clipboard detail')
+    console.log('Outside draw callbacks: '+hud+' HUD layout and '+resize+' viewport resize events in retained gaps')
   }
   let timingBefore
   if(stages){
@@ -243,6 +257,7 @@ try{
   assert.equal(bodies.length,2)
   assert.equal(bodies[0],bodies[1],'Retry must preserve the recording and its receipt')
   assert(!bodies[1].includes('PrivateNick'))
+  assert(!bodies[1].includes('outsideGameTasks'),'external UI diagnostics are clipboard-only')
   assert(bodies[1].length<limit)
   const [meta,rows,spikes]=bodies[1].split('\n').map(line=>JSON.parse(line))
   assert.equal(meta[0],version)

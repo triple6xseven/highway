@@ -313,7 +313,7 @@ export function extendedLog(read,measure,session,DrawTimes){
     const device=[ios?1:/Android/.test(navigator.userAgent)?2:0,
       +(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches),innerWidth,innerHeight,devicePixelRatio*100]
     live=new RideTrace(performance.now(),read,session(),new DrawTimes(),device)
-    measure(live.signal)
+    measure(live.signal,live.timing)
     size.textContent='0 s'
     update('Recording locally. Stop to review the size or send when ready.')
   }

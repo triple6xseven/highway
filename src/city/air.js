@@ -13,6 +13,7 @@ const dome=ocean+`
   uniform vec4 storm,squall;
   uniform sampler2D rough;
   varying vec3 v;
+  const float hazeFloor=-.075;
   float noise(vec2 p){return texture2D(rough,p).b;}
   float star(vec2 uv){
     vec2 h=floor(uv);
@@ -28,6 +29,14 @@ const dome=ocean+`
     vec3 col=mix(haze,zenith,smoothstep(.005,.51,h));
     vec2 uv=ray.xz/(1.1+h);
     float clouds=noise(.36*uv+vec2(.001*t,0.))+.5*noise(.92*uv+vec2(.0017*t,0.));
+    // Below hazeFloor all the sky detail is overwritten by haze. Keep the
+    // implicit mip gradients of both cloud taps before the nonuniform exit.
+    // The later wet/weather texture paths cannot run in the dry branch.
+    if(cameraPosition.y>24.&&ray.y<=hazeFloor&&deep<=.001&&abyss<=.002&&
+        max(storm.x,max(storm.y,squall.x))<=.001&&storm.z+squall.w<=.001&&squall.y<=.002){
+      gl_FragColor=sRGBTransferEOTF(vec4(haze,1.));
+      return;
+    }
     float glow=pow(max(0.,1.-1.59*abs(.25-h+clouds*.07)),4.);
     col+=mix(vec3(.14,.028,.102),vec3(.04,.17,.22),deep)*(clouds-.44)*glow;
     float stars=star(uv*230.)+.41*star(uv*345.);
@@ -64,7 +73,7 @@ const dome=ocean+`
     col+=accent*(.38*exp(-arc*77.)+.64*exp(-arc*710.)+.73*exp(-abs(arc-.014)*650.))*(.25+.75*twilight);
     float ridge=sin(uv.x*52.)*.011+sin(uv.y*26.)*.026+sin(uv.x*19.)*.038+.039;
     col=mix(col,haze*.69,smoothstep(h-.004,h+.004,ridge)*.73);
-    col=mix(haze,col,smoothstep(-.075,.055,ray.y));
+    col=mix(haze,col,smoothstep(hazeFloor,.055,ray.y));
     if(storm.z+squall.w>.001){
       float sea=1.-smoothstep(.0,.39,h);
       col=mix(col,haze,(.77*storm.z*sea+.13*squall.w)*(.91+.14*clouds));

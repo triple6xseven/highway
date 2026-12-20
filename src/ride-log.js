@@ -136,8 +136,8 @@ function drivingLog(){
 
 export function installRideLog(button,copy,status,read,measure){
   const probe=new QueueProbe()
-  const server=extendedLog(read,signal=>{
-    measure(signal)
+  const server=extendedLog(read,(signal,timing)=>{
+    measure(signal,timing)
     if(!active)probe.reset()
   },drivingLog,DrawTimes)
   let maxHud=0,renderAt=0,maxGap=0,slow=null,slowScore=0

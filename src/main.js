@@ -2061,7 +2061,10 @@ const recordRide=installRideLog(el('rideLogToggle'),el('rideLogCopy'),el('rideLo
     report?.passStream?.resident??0,report?.passStream?.built??0]
   return {state,details,audio:streams.diagnostics(),transport:transportStats,
     extra:detailed?{report,g:race,settings:saved,pad:gamepadActive,pair:!!pair?.active,slide:drift,area:rideArea,run:standings.run}:null}
-},signal=>world?.measureRide(signal))
+},(signal,timing=null)=>{
+  world?.measureRide(signal,timing)
+  touchLayout.measureRide(timing)
+})
 
 function animate(now){
   // Detailed diagnostics opt in to a fixed-size stopwatch. Never read a

@@ -230,8 +230,10 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     pending=0
     budget.rest()
   }
-  let filmFormat=0,viewport=null
+  let filmFormat=0,viewport=null,rideTiming=null
   function resize(){
+    const trace=rideTiming?.betweenFrames?rideTiming:null
+    const started=trace?performance.now():0
     const x=filmFormat?filmFormat>1?1024:576:viewport?.clientWidth||innerWidth
     const stage=viewport?.clientHeight||(document.documentElement.classList.contains('installed')?canvas.clientHeight||innerHeight:innerHeight)
     const y=filmFormat?filmFormat>1?576:1024:stage
@@ -241,6 +243,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     aspect=w/h; u.aspect.value=aspect
     camera.aspect=aspect
     size()
+    if(trace)trace.viewportResize(performance.now()-started)
   }
   function setQuality(q,immediate=false){
     nextQuality=q
@@ -783,7 +786,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       return true
     },
     cityCameraShake(active,downhill=false){shakeRoad=active;passLens=downhill},
-    measureRide(trace){u.rideStats=trace},
+    measureRide(signal,timing=null){u.rideStats=signal;rideTiming=timing},
     get target(){return budget.capped?30:plan.target},
     get load(){return budget.level},
     get passBuilt(){return u.passStream?.built??0},
