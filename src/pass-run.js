@@ -4,6 +4,7 @@ import {drivingUp,ridgePoint} from './city/ridge-road.js'
 import {carAt} from './city/records.js'
 import {wrap} from './city/atlas.js'
 import {stepSeconds} from './physics/version.js'
+import {passSlide} from './pass-slide.js'
 
 // Standalone and connected passes share two timing lines, in either direction.
 // Keep the odometer, pace clock and points independent of the endless road
@@ -35,6 +36,7 @@ export class PassRun{
     this.active=false
     this.score=0
     this.elapsed=0
+    this.slideState=passSlide.ready
   }
   resetSlide(){
     this.side=this.hold=this.lastSide=this.links=this.until=0
@@ -71,6 +73,7 @@ export class PassRun{
     this.preset=g.handling
     this.mode=passForecast(g)
     this.revision=g.weather?.revision??0
+    this.slideState=passSlide.ready
     this.resetSlide()
   }
   // A road reset can move across lanes, never along the timed road. The
@@ -190,15 +193,23 @@ export class PassRun{
     this.slip=p.slip
     const hit=this.hits!==g.hits
     this.hits=g.hits
-    const bad=hit||p.railGap<=.01||p.impact>.02||p.airborne||p.reverse||p.reverseSpeed>0||angle>1.12||!stable||
-      !d||d.recovering||Math.abs(d.yawRate)>3.6||ds<-.02
+    const contact=hit||p.railGap<=.01||p.impact>.02
+    const reversing=p.reverse||p.reverseSpeed>0||ds<-.02
+    const unsettled=!stable||!d||d.recovering||Math.abs(d.yawRate)>3.6
+    const bad=contact||p.airborne||reversing||angle>1.12||unsettled
+    const advancing=distance>.062&&ds<=2.1
+    const speed=p.v>10&&d?.longitudinal>6
+    const grip=d?.rearLoad>0&&-side*d.rearSlip>.067
+    const wide=angle>=1.04
+    const sliding=angle>.145&&angle<1.04
     if(bad||now>this.until)this.resetSlide()
-    if(!bad&&distance>.062&&ds<=2.1&&p.v>10&&d.rearLoad>0&&angle>.145&&angle<1.04&&
-        -side*d.rearSlip>.067&&d.longitudinal>6){
+    if(!bad&&advancing&&speed&&grip&&sliding){
+      this.slideState=passSlide.hold
       if(this.side!==side){this.side=side;this.hold=0}
       this.hold+=stepSeconds
       this.until=now+1.24
       if(this.hold>=.13){
+        this.slideState=passSlide.clean
         if(this.lastSide&&this.lastSide!==side&&this.high-this.linkAt>=9){
           this.links=Math.min(6,this.links+1)
           this.points+=52+18*this.links
@@ -215,7 +226,12 @@ export class PassRun{
         this.points+=distance*(2+16*quality)*this.multiplier*(.82+Math.min(.6,p.v/82))*(wall?1.2:1)
         this.score=Math.min(999999,Math.floor(this.points))
       }
-    }else this.hold=0
+    }else{
+      this.hold=0
+      this.slideState=contact?passSlide.contact:p.airborne?passSlide.air:wide?passSlide.spin:
+        reversing?passSlide.progress:p.v<=10?passSlide.speed:!advancing?passSlide.progress:
+        angle<=.145?passSlide.angle:passSlide.grip
+    }
     if(s<L){
       if(this.valid)this.capture?.tick(g,this)
       return
