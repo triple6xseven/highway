@@ -46,3 +46,23 @@ test('the three mountain backdrops share one complete, seam-safe element buffer'
   assert.deepEqual([...index.array.subarray(0,6)],[0,5,1,1,5,6])
   assert.deepEqual([...index.array.subarray(n-6,n)],[1438,1443,1439,1439,1443,1444])
 })
+
+test('moving one view keeps its route palette, but a switch recolors only that view',t=>{
+  const roots=[new Group(),new Group()],view=new PerspectiveCamera(65,1.9,.1,600)
+  const draws=roots.map(r=>passSky(r,{rough:{value:null},clock:{value:0}}))
+  const low=root=>root.children[0].material.uniforms.low.value
+  const mixes=roots.map(r=>t.mock.method(low(r),'setHex'))
+  for(let frame=0;frame<32;frame++){
+    view.rotation.y=frame*.047
+    for(const [seat,draw] of draws.entries())draw(view,seat*Math.PI,frame*12,view,seat?9:8)
+  }
+  assert.deepEqual(mixes.map(m=>m.mock.callCount()),[1,1],'fixed route colors do not need per-frame conversion')
+  assert.notEqual(roots[1].children[3].position.x,0,'regular camera parallax must remain live')
+  assert.deepEqual(roots.map(r=>r.children[1].scale.y),[.13,1.26])
+  draws[0](view,0,320,view,10)
+  assert.deepEqual(mixes.map(m=>m.mock.callCount()),[2,1])
+  assert.deepEqual(roots.map(r=>r.children[1].scale.y),[.59,1.26])
+  draws[0](view,0,320,view,8)
+  assert.deepEqual(mixes.map(m=>m.mock.callCount()),[3,1])
+  assert.deepEqual(roots.map(r=>r.children[1].scale.y),[.13,1.26])
+})
