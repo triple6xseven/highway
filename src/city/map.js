@@ -4,6 +4,7 @@ import {climbs,ridgeOf,sameRoad,mapPoint} from './climbs.js'
 import {paintAtlas} from './atlas-art.js'
 import {glasslineBypass,glasslineNorthBypass,glasslineRoadGaps} from './glassline-roads.js'
 import {basilicaGalleryBypass,basilicaGalleryGap} from './basilica-roads.js'
+import {cityPockets,localPocket,pocketEntry} from './pockets.js'
 import {exploration} from './exploration.js'
 import {skies} from '../touge-sky.js'
 import {StreetRecorder} from '../leader-recorder.js'
@@ -37,6 +38,7 @@ const styles=[
 ]
 const icons=styles.map(d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`)
 const group=i=>activities.filter(a=>a.zone===i&&!a.climb)
+const viewpoints=cityPockets.map(p=>({id:p.id,title:p.title,zone:p.zone,x:p.x,z:p.z,help:p.help,pocket:p}))
 const clues=[
   'Between two ridges, east of the embers','Look north beyond the columns',
   'Under the giant purple caps','Follow the submerged stars',
@@ -567,22 +569,23 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
       button.lastElementChild.textContent=wins.length?'✦':''
     }
     text(get('districtName'),district.name+' · R '+game().hunt.remaining(a.zone)+' left')
-    const sites=group(a.zone)
+    const sites=[...group(a.zone),...viewpoints.filter(v=>v.zone===a.zone)]
     const options=sites.map(site=>{
       const b=document.createElement('button')
       b.dataset.spot=site.id
-      b.textContent=(book.found.has(site.id)?'✓ ':'')+site.title
+      if(site.pocket)b.dataset.scenic=''
+      b.textContent=(site.pocket?'◈ ':book.found.has(site.id)?'✓ ':'')+site.title
       b.setAttribute('aria-pressed',String(a===site))
       b.onclick=()=>select(site)
       return b
     })
     get('mapSites').replaceChildren(...options)
     const practice=isSoloNitroPractice(game())
-    text(get('siteTip'),practice?'Nitro test drive · Challenges and records are off for this session.':active.enabled?a.help:'Free drive · Challenges are off on this device.')
+    text(get('siteTip'),a.pocket?a.help:practice?'Nitro test drive · Challenges and records are off for this session.':active.enabled?a.help:'Free drive · Challenges are off on this device.')
     text(get('mapHint'),book.found.size+' / '+activities.length+' stops cleared')
     text(get('travelSpot'),meetSpots.some(meet=>meet.id===a.id)?'Join meet':'Go now')
     text(get('markSpot'),active.goal===a.id?'Clear guide':'Guide me')
-    get('markSpot').hidden=!active.enabled
+    get('markSpot').hidden=!!a.pocket||!active.enabled
     get('allowEvents').disabled=practice
     get('allowEvents').setAttribute('aria-checked',String(active.enabled))
     move(flag,...position(a))
@@ -688,7 +691,8 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
     paintAtlas(get('districtGrid'))
     park()
     const nearby=group(g.district)
-    const focus=eventById[active.goal]??eventById[g.lastStop]
+    const vista=!g.player.ridge&&!g.player.prototype&&localPocket(g.player.x,g.player.z)
+    const focus=eventById[active.goal]??viewpoints.find(v=>v.pocket===vista)??eventById[g.lastStop]
     select(focus?.zone===g.district&&!focus.climb?focus:nearby[0])
     if(active.result)tab=active.result.kind
     selection=0
@@ -722,7 +726,13 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
     else active.target(selected.id)
     close()
   }
-  get('travelSpot').onclick=()=>{guide='';close();travel(selected.id)}
+  get('travelSpot').onclick=()=>{
+    guide=''
+    close()
+    const vista=selected.pocket
+    if(!vista){travel(selected.id);return}
+    travel(vista.anchor,{...pocketEntry(vista,game()?.match?.seat),vista:vista.id})
+  }
   dailyButton.onclick=()=>{
     if(!active?.enabled||game()?.arena?.active||game()?.player?.prototype)return
     const route=dailyRide()

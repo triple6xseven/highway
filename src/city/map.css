@@ -215,3 +215,6 @@
 #basilicaMapRoute path:last-child{stroke:#d7b4ff;stroke-width:2px;vector-effect:non-scaling-stroke}
 #cityMap #basilicaMapNote{margin:4px 0 9px;padding-left:9px;border-left:2px solid #d7b4ff;color:#decff9;font-size:12px;line-height:1.28}
 #basilicaMapNote b{color:#d7b4ff;margin-right:4px}
+
+#mapSites:has([data-scenic]){flex-wrap:wrap}
+#cityMap #mapSites button[data-scenic]{border-color:#86c2bf80}

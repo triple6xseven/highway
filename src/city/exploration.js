@@ -1,9 +1,10 @@
 import {districtName,zones,quarters,eventById} from './atlas.js'
 import {biomes} from './biomes.js'
+import {cityPockets,localPocket} from './pockets.js'
 import {climbs,ridgeOf} from './climbs.js'
 
 const key='highway.city.explore1'
-const places=new Set([...zones.map(z=>z.name),...quarters,...biomes.map(b=>b.title)])
+const places=new Set([...zones.map(z=>z.name),...quarters,...biomes.map(b=>b.title),...cityPockets.map(b=>b.title)])
 const ids=new Set(climbs.map(g=>g.id))
 
 // Exploration is independent of car, assists, challenge visibility and
@@ -39,9 +40,10 @@ export class Exploration{
       pass=g
     }else{
       if(this.places.size===places.size)return
-      const name=districtName(p.x,p.z)
-      if(this.places.has(name))return
+      const name=districtName(p.x,p.z),pocket=localPocket(p.x,p.z)
+      if(this.places.has(name)&&(!pocket||this.places.has(pocket.title)))return
       this.places.add(name)
+      if(pocket)this.places.add(pocket.title)
     }
     try{this.storage?.setItem(key,[...this.places,...this.passes].join('|'))}catch{}
     return pass

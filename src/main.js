@@ -26,6 +26,7 @@ import { activateLesson, judgeLesson, startLesson } from './academy.js'
 import { installAcademy } from './academy-ui.js'
 import { placeGuest } from './open-ride.js'
 import { installHangar } from './city/hangar.js'
+import {localPocket,pocketEntry,savedVista} from './city/pockets.js'
 import { rideNames,bike,plane } from './city/test-rides.js'
 import { City } from './city/drive.js'
 import {ridgeOf,crest} from './city/climbs.js'
@@ -1037,6 +1038,7 @@ function rememberCity(){
   const p=race.player
   if(!race.city||isSoloNitroPractice(race)||race.arena?.active||p.prototype||p.airborne||race.daily||!Number.isFinite(p.x+p.z+p.altitude+p.azimuth))return
   saved.cityPark={x:p.x,z:p.z,altitude:p.altitude,azimuth:p.azimuth,spot:race.lastStop,ridge:p.ridge,climb:p.climb}
+  if(!p.ridge&&savedVista(race.lastStop,race.lastVista))saved.cityPark.vista=race.lastVista
   save()
 }
 window.addEventListener('pagehide',rememberCity)
@@ -1054,7 +1056,7 @@ el('recoverCity').onclick=()=>{
   const spot=race.recoveryPoint()
   if(!spot){notify('Wait for a clear lane',1000);return}
   race.daily?.fail(race.time,'Recovered')
-  goSpot(race.lastStop,spot)
+  goSpot(race.lastStop,{...spot,vista:race.lastVista})
   race.player.invulnerable=2
   notify('Back on the road',1000)
 }
@@ -1538,7 +1540,10 @@ click('continueRun',continueRun)
 click('restart',()=>{
   if(onPass(race))return restartPass()
   if(race.city&&race.player.prototype)return selectRide(race.player.prototype)
-  if(race.city)return goSpot(race.lastStop)
+  if(race.city){
+    const vista=savedVista(race.lastStop,race.lastVista)
+    return goSpot(race.lastStop,vista?{...pocketEntry(vista,race.match?.seat),vista:vista.id}:null)
+  }
   if(race.quickStart)return begin({slide:true,route:{event:'practice',direction:race.course.direction,quick:true,pass:passIndex}})
   if(race.pass)return mountain.start()
   if(race.lesson)return practice(race.lesson.index)
@@ -2024,7 +2029,7 @@ function hud(){
     if(ride>bike)showFlightHud(ride,p)
     else text(flightHud,isSoloNitroPractice(race)?'TEST · No records':ride===bike?'Volt · Bike':
       p.ridge?(drivingUp(p)?Math.min(100,Math.floor(p.climb*100/crest))+'% up':Math.round(p.climb)+' m to city'):'R · '+(race.hunt?.left??0)+' left')
-    text(el('cityStop').firstElementChild,ride?'Hangar':roadLabel(p)||districtName(p.x,p.z))
+    text(el('cityStop').firstElementChild,ride?'Hangar':roadLabel(p)||localPocket(p.x,p.z)?.title||districtName(p.x,p.z))
     if(match)text(el('rival').querySelector('b'),Number.isFinite(match.gap)?distance(match.gap):'…')
     setHudHidden(hint,true)
     return

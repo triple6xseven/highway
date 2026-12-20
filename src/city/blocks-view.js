@@ -23,6 +23,9 @@ import {environment} from './paving.js'
 import {drownedHall,carved,streetscape,marquee} from './monuments.js'
 import {lightbox,lights} from './nightlife.js'
 import {prepareGlowWindow} from './glow-window.js'
+import {paintCopperCanopy} from './biome-copper.js'
+import {paintMoonchalk} from './biome-moonchalk.js'
+import {paintBiomeTransitions} from './biome-transitions.js'
 
 // Both levels converge on the same shaded silhouette. Distant buildings
 // are cheap, opaque and present before a detailed street tile is submitted.
@@ -621,6 +624,9 @@ export function* makeBlocks(scene,u,brush,mat,inner,gl){
       streetscape(mesh,c)
       districtArt(mesh,c)
       paintBiome(mesh,c)
+      paintCopperCanopy(mesh,c)
+      paintMoonchalk(mesh,c)
+      paintBiomeTransitions(mesh,c)
       paintTrail(mesh,c,elevation)
       winterWalk(mesh,c)
       paintMeet(mesh,c)

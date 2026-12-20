@@ -109,6 +109,12 @@ At 22 intersections, crossing traffic gets an all-red interval before the next g
 
 **Rush Hour** puts the driver on a street with moving cars and trucks. Close passes grant nitro. Contact scatters fragments without stopping the player and resets the close-pass combo. Break effects and temporary vehicle removal are local to the driver.
 
+### City vistas
+
+Open **Map → Explore** for three separate scenic stops. **Windglass Reach** (Signal East) puts survey fins above layered slate; **Copper Canopy** (Glassline) frames the avenue with copper-leaf trees and stepped planting beds; **Moonchalk Basin** (Night Basilica) follows shallow mineral pans and low chalk terraces. Their ground, roadside weathering and atmospheric palettes blend into the surrounding streets rather than switching at a district or tile line.
+
+**Go now** parks on a normal street. In a room up to four seats stagger along the lane. Vistas have a local visit mark but no challenge time, score gate or new collision surface. The original Challenge and Pass lists remain separate.
+
 ### Night meets and daily routes
 
 Meet lots appear in Tape Beach, Asterion, Orchid Maze, Mount Lyra, Night Basilica, Helios Plaza (Solar Court) and Signal East (Relay Yard). Park within the marked lot for about a second to check in. A city room can use the same lots for player gatherings. The parked display cars are scenery. Driving into a display car scatters local debris without changing your score or combo. The display car returns when the bay clears. This effect is local to the device.

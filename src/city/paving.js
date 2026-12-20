@@ -3,6 +3,7 @@ import * as T from 'three'
 import {ocean} from './ocean.js'
 import {coverageGLSL} from '../visibility.js'
 import {biomes,influence} from './biomes.js'
+import {cityPockets,pocketShader} from './pockets.js'
 import {surfaceTiles} from './surface-tiles.js'
 import {size,block,half,district,cell,tiles,heights,bends} from './atlas.js'
 import {reflection} from '../illumination.js'
@@ -107,7 +108,7 @@ const glasslinePaint=`
     return max(shaft,head)*(1.-smoothstep(65.,100.,dist));
   }
 `
-const fragment=environment+reflection+glasslinePaint+`
+const fragment=pocketShader+environment+reflection+glasslinePaint+`
   uniform vec4 sonar;
   uniform float choirChord;
   varying vec3 v;
@@ -216,6 +217,31 @@ const fragment=environment+reflection+glasslinePaint+`
         float side=smoothstep(11.,20.,a);
         stone=stone*(1.-side*living*.92)+landscape*side;
       }
+      vec3 pocketInk=pocketGround(local);
+      float pocketCover=dot(pocketInk,vec3(1.));
+      if(pocketCover>0.){
+        // Refinish the existing verge strips; leave white/yellow guidance alone.
+        // On each side the second tone stays distinct without more emitters.
+        float side=step(pitch*.5,mod(lane.x<lane.y?p.x:p.y,pitch));
+        vec3 rim=pocketInk.x*mix(vec3(.31,.66,.54),vec3(.19,.49,.59),side)
+          +pocketInk.y*mix(vec3(.81,.31,.16),vec3(.76,.48,.21),side)
+          +pocketInk.z*mix(vec3(.58,.47,.77),vec3(.31,.45,.75),side);
+        neon=neon*(1.-.77*pocketCover)+.77*rim;
+      }
+      if(pocketCover>0.&&a>12.){
+        // Slate bedding, leaf litter and chalk crust share the resident surface reads.
+        // Fade microcontrast before it becomes crawl at the far/mobile LOD.
+        vec3 soil=${cityPockets.map((b,i)=>`pocketInk[${i}]*vec3(${b.soil.join(',')})`).join('+')};
+        vec3 mineral=soil*(.56+.54*n.r+.29*n.b)+.15*ink*pocketCover;
+        float nearby=1.-smoothstep(27.,93.,dist);
+        vec3 weathering=vec3(
+          smoothstep(.34,.66,.54*n.r+.46*n.b)-.5,
+          smoothstep(.42,.71,.67*n.b+.33*n.r)-.44,
+          smoothstep(.45,.70,.70*n.g+.30*n.r)-.38);
+        mineral*=1.+nearby*.43*dot(pocketInk,weathering);
+        float falloff=smoothstep(12.,21.,a);
+        stone=stone*(1.-.91*min(1.,pocketCover)*falloff)+mineral*.91*falloff;
+      }
       float suburb=(1.-yard)*smoothstep(10.3,12.7,max(lane.x,lane.y));
       vec3 asphalt=vec3(0.);
       if(seal>0.){
@@ -232,6 +258,14 @@ const fragment=environment+reflection+glasslinePaint+`
         }
         float tracks=exp(-abs(abs(a-4.9)-.92)*1.6);
         asphalt*=1.-tracks*.13;
+        if(pocketCover>0.){
+          // Broad aggregate at the verge and rubbed wheel tracks, no fine stripes.
+          float apron=smoothstep(7.5,10.45,a)*(.36+.64*n.b);
+          float surface=pocketCover*(1.-smoothstep(25.,83.,dist));
+          vec3 dust=pocketInk.x*vec3(.11,.15,.15)+pocketInk.y*vec3(.20,.126,.063)
+            +pocketInk.z*vec3(.19,.186,.21);
+          asphalt=asphalt*(1.-surface*.12*tracks)+dust*(.17*apron*surface);
+        }
         // A sequence of repaired joints and a recessed gutter break up the
         // regular asphalt tiles. Use signed metres so it stays stable at speed.
         float repair=stripe(s+8.,29.,1.4)*stripe(a+.21,2.61,.51);

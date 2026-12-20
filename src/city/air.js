@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {ocean} from './ocean.js'
 import {biomes,influence,warpX,warpZ} from './biomes.js'
+import {cityPockets,pocketWeight} from './pockets.js'
 import {hash,half,district,wrap,reefCenter,zones,smooth,clamp,oceanDepth} from './atlas.js'
 import {makeWraiths} from '../wraiths.js'
 import {makeFauna} from '../fauna.js'
@@ -120,6 +121,7 @@ const dome=ocean+`
 const rgb=c=>new T.Vector3((c>>16)/255,(c>>8&255)/255,(c&255)/255)
 const waterTint=[.37,0,0,0,0,.21,0,0,.77],moonlight=[0,1,1,0,0,1,1,0,1]
 const localSky=biomes.map(b=>b.palette.map(rgb))
+const pocketSky=cityPockets.map(b=>b.palette.map(rgb))
 const colours=zones.map(z=>[rgb(z.sky),rgb(z.haze),rgb(parseInt(z.color.slice(1),16)),rgb(z.land)])
 export function makeAtmosphere(scene,u){
   Object.assign(u,{zenith:{value:new T.Vector3()},haze:{value:new T.Vector3()},accent:{value:new T.Vector3()},
@@ -201,6 +203,12 @@ export function makeAtmosphere(scene,u){
       night+=(b.night-night)*f
       const {x:r,y:g,z:blue}=localSky[i][2]
       particleAir.add(f,r,g,blue,b.id==='kiln'?1.92:b.id==='fen'?.34:.95,1)
+    }
+    // Blend these viewpoints into the existing atmosphere. Do not add a
+    // particle emitter or override the local weather simulation.
+    for(let i=0;i<cityPockets.length;i++){
+      const weight=pocketWeight(p.x,p.z,cityPockets[i])
+      if(weight>0)for(let j=0;j<blend.length;j++)blend[j].lerp(pocketSky[i][j],weight*.85)
     }
     particleAir.update(u.clock.value)
     snow.visible=particleAir.fade>.01

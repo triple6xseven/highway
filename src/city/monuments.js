@@ -6,6 +6,7 @@ import {gateTile} from './climbs.js'
 import {statues} from './keep-plan.js'
 import {paintOrchidWash} from './orchid-wash-art.js'
 import {paintSirenDunes} from './siren-dune-art.js'
+import {paintWindglass,paintWindglassStation} from './biome-windglass.js'
 import {oceanDepth,size,block,street,hash,gates,elevation,region,hairpin} from './atlas.js'
 const pi=Math.PI,sides=[-1,1]
 const gold=0xffc868,ivory=0xffe6ce,black=0x211831,rose=0xff469c,aqua=0x59fbff
@@ -391,7 +392,8 @@ export function streetscape(m,c){
     if(here(600,z))overpass(m,600,z,j+1)
   }
   const zone=region(c.x,c.z)
-  if(!paintSirenDunes(m,c)&&!paintOrchidWash(m,c))horizon(m,c,zone)
+  if(!paintWindglass(m,c)&&!paintSirenDunes(m,c)&&!paintOrchidWash(m,c))horizon(m,c,zone)
+  paintWindglassStation(m,c)
   if(zone===0)for(let i=0;i<3;i++){
     const x=c.x+(hash(c.x+63*c.z+17*i)-.5)*101,z=c.z+(hash(73*c.x+i+c.z)-.5)*113
     if(street(x,z)<16)continue

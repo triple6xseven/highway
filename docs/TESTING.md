@@ -68,6 +68,10 @@ For a real browser check of GPU transfer counts, use `node tests/downhill-native
 
 After building, `node tests/thumb-anywhere.mjs` exercises the **Controls → Touch → Thumb → Thumb & wheel options → Anywhere** option. Check that the pad is hidden until first contact, stays anchored on open driving glass (including the top), and clears on release, cancellation, or pause. The upper glass can still look around with a second finger. A fresh touch-only profile starts in Thumb. This release resets only the Thumb layout, Pull for E-brake and Push for nitro once even for existing profiles; keep the selected control, sensitivity and HUD layout, and verify a later opt-out survives reload.
 
+## Scenic City vistas
+
+After building, run `node tests/city-pockets-live.mjs --shots=.local/vistas` to open each vista through **City → Map → Explore** using real touch input, then confirm saved parking and discovery. Check Windglass both before and after orientation changes; the name must fit without overlapping other controls. Drive through the approaches past the change in ground and curb palette. Window lights, pedestrian clearance and painted road guidance should remain intact. Scenic art uses existing City tile batches and adds no collision volumes. These browser runs are not physical-phone performance measurements.
+
 ## New standalone Downhill routes
 
 Run `node --test tests/local-downhill-pass.test.js` for the six clean fixed-step drives and legacy board boundaries. After `npm run build`, run `node tests/local-downhill-live.mjs` to choose each route via the actual Downhill menu with a saved Global preference, drive with touch and open its local board. Walks and overlook furniture must stay beyond the barriers. The game must not create an online room or request a new course ID from the legacy records service. Run `node tests/touge-lookout-corridor.mjs` to check the baked architecture against the entire road corridor across translated lap seams and the opaque terrain budget.

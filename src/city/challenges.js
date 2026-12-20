@@ -1,5 +1,6 @@
 import {block,half,size,glass,roofLane,eventById,gates,meetSpots,wrap,distance,clamp} from './atlas.js'
 import {trailAt} from './trails.js'
+import {savedVista} from './pockets.js'
 import {carAt,cityScoring,validScore,boards} from './records.js'
 import {cityProtocol} from './session.js'
 
@@ -49,7 +50,8 @@ export class CityChallenges{
     this.pulses.fill(-100)
     this.timer=this.resultUntil=0
     this.result=null
-    this.target(game.lastStop)
+    if(!p.ridge&&savedVista(game.lastStop,game.lastVista)){this.goal=this.status=''}
+    else this.target(game.lastStop)
   }
   clearLines(){
     this.trail=null

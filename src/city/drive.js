@@ -17,6 +17,7 @@ import {stepVehicle} from '../physics/vehicle.js'
 import {gravity,touchdown,liftOff,airborneRotation} from '../physics/suspension.js'
 import {block,district,hairpin,clamp,wrap,angle,elevation,ramps,rampGrade,rampLevel,mapDistrict,street,eventById} from './atlas.js'
 import {walls} from './walls.js'
+import {savedVista} from './pockets.js'
 import {insideSolid,solidsAt} from './blocks.js'
 
 const still={}
@@ -275,7 +276,7 @@ export class City {
     if((id!==0&&!rideValid(id))||this.player.ridge||this.arena.active||this.match?.battle?.current)return false
     const p=this.player,seat=this.match?.seat??0
     const origin=!p.prototype?{id:this.lastStop,spot:p.airborne?null:
-      {x:p.x,z:p.z,altitude:p.altitude,azimuth:p.azimuth}}:this.rideOrigin
+      {x:p.x,z:p.z,altitude:p.altitude,azimuth:p.azimuth,vista:this.lastVista}}:this.rideOrigin
     this.daily=null
     if(id===0)this.travel(origin?.id??'glass',seat,origin?.spot)
     else{
@@ -346,6 +347,7 @@ export class City {
     for(const key in p.dynamics)p.dynamics[key]=0
     this.bump=-1
     this.lastStop=ridgeOf(p)?.id??id
+    this.lastVista=!p.ridge?savedVista(id,destination?.vista)?.id??'':''
     if(destination&&!p.ridge&&!ground.structure&&!ground.ramp&&street(x,z)<8)
       this.recovery={x,z,azimuth:a,s:p.s}
     this.trafficFlow.combo=this.trafficFlow.until=0
