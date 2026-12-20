@@ -1,4 +1,5 @@
 import {profiles} from './physics/profiles.js'
+import {engineVoiceCatalog} from './engine-voice-catalog.js'
 
 // Amplitude reaching the listener for each pulse over two crank turns.
 // Unequal bank lengths, collector grouping and cam timing give each car a
@@ -65,15 +66,33 @@ engines.push(
 const testSetup=[null,{idle:1500,redline:14400,torque:110},{idle:2800,redline:5200},{idle:1050,redline:6400}]
 const unit=n=>Math.min(1,Math.max(0,n||0))
 const tau=Math.PI*2
+// A malformed or absent design falls back to the original synthesis. Test rides
+// have no road-car entry, even if a future showroom car reuses their names.
+const characters=profiles.map(({name})=>{
+  const row=engineVoiceCatalog[name]
+  if(!Array.isArray(row)||row.length!==6)return null
+  const values=[]
+  for(const v of row){
+    if(!Number.isFinite(v))return null
+    values.push(Math.max(.65,Math.min(1.3,v)))
+  }
+  const [body,intake,edge,air,transients,cruise]=values
+  return {body,intake,edge,air,transients,cruise}
+})
 
-function waveform(ctx,spec,intake){
+function waveform(ctx,spec,intake,character){
   const n=spec.bank.length
   const real=new Float32Array(181),imag=new Float32Array(181)
+  // Bore and runner length affect harmonic balance and reflection phase,
+  // not pitch. Both paths remain locked to the two-turn crank cycle.
+  const body=character?.body??1,runner=character?.intake??1,edge=character?.edge??1
+  const width=intake ? .155/runner : .31*spec.pipe*body
+  const travel=(intake?1.45*runner:2.1*body)*spec.pipe
+  const reflection=.46*(intake?runner:body)
   // Form the Fourier series once. Web Audio builds its band-limited
   // wavetable from these coefficients and selects the mip level at runtime.
   for(let k=1;k<real.length;k++){
     const order=k/n
-    const width=intake ? .155 : .31*spec.pipe
     const pulse=1/(1+(width*order)**2)
     const ring=(intake ? .14+.9*order/(order+1.12):.92+.19*Math.cos(k*.47))
     let x=0,y=0
@@ -85,10 +104,10 @@ function waveform(ctx,spec,intake){
       x+=weight*Math.cos(phase)
       y+=weight*Math.sin(phase)
     }
-    const a=ring*pulse/n
+    const a=ring*pulse*(1+(edge-1)*order/(2+order))/n
     // A pressure pulse and its delayed reflection of opposite polarity.
-    const d=order*(intake?1.45:2.1)*spec.pipe
-    const u=1-.46*Math.cos(d),v=.46*Math.sin(d)
+    const d=order*travel
+    const u=1-reflection*Math.cos(d),v=reflection*Math.sin(d)
     real[k]=a*(x*u-y*v)
     imag[k]=a*(x*v+y*u)
   }
@@ -109,21 +128,39 @@ export function makePowertrain(ctx,bus,{tone,filter,hiss,follow,envelope}){
   const flutter=hiss(engine.detune,'lowpass',92,.46)
   const crack=hiss(bus,'lowpass',440,.6)
   const thud=tone(bus,'sine')
-  let spec,variant=-1,armed=false,previousLoad=0,previousGear=-1,shift=false,pressure=0,last=0,nextBurst=0
-  function select(index){
+  const oneShots=[thud,crack,wastegate]
+  let hasBurst=false
+  let spec,character,variant=-1,armed=false,previousLoad=0,previousGear=-1,shift=false,pressure=0,last=0,nextBurst=0
+  function select(index,t){
     variant=index
     spec=engines[index]
+    character=characters[index]
     let pair=waves.get(index)
     if(!pair){
-      pair=[waveform(ctx,spec,false),waveform(ctx,spec,true)]
+      pair=[waveform(ctx,spec,false,character),waveform(ctx,spec,true,character)]
       if(waves.size>=5)waves.delete(waves.keys().next().value)
       waves.set(index,pair)
     }
     engine.node.setPeriodicWave(pair[0])
     inlet.node.setPeriodicWave(pair[1])
-    reset()
+    reset(t)
   }
-  function reset(){
+  function stopTransient(param,t){
+    if(typeof param.cancelAndHoldAtTime==='function')param.cancelAndHoldAtTime(t)
+    else param.cancelScheduledValues(t)
+  }
+  function reset(t=ctx.currentTime){
+    // Lifts can queue a second hit after the driver has already changed car
+    // or closed the garage. Cancel only this motor's one-shots; let an
+    // already-audible tail fade over a few milliseconds instead of clicking.
+    if(hasBurst){
+      for(const {pitch,volume} of oneShots){
+        stopTransient(pitch,t)
+        stopTransient(volume,t)
+        volume.setTargetAtTime(0,t,.005)
+      }
+      hasBurst=false
+    }
     armed=false
     previousLoad=pressure=0
     previousGear=-1
@@ -133,18 +170,20 @@ export function makePowertrain(ctx,bus,{tone,filter,hiss,follow,envelope}){
   }
   function burst(now,amp,lifting){
     const t=now+(lifting ? .024 : 0)
-    thud.pitch.setValueAtTime(lifting?195:123,t)
-    thud.pitch.exponentialRampToValueAtTime(47,t+.071)
-    envelope(thud.volume,t,.132*amp,.039,.004)
-    crack.pitch.setValueAtTime(lifting?3100:1470,t)
-    crack.pitch.exponentialRampToValueAtTime(260,t+.065)
-    envelope(crack.volume,t,.34*amp,.029,.002)
+    const snap=character?.transients??1
+    // A tighter collector gives a shorter, brighter tick, not a louder bang.
+    thud.pitch.setValueAtTime((lifting?195:123)*(.6+.4*snap),t)
+    thud.pitch.exponentialRampToValueAtTime(47,t+.071/snap)
+    envelope(thud.volume,t,.132*amp,.039/snap,.004)
+    crack.pitch.setValueAtTime((lifting?3100:1470)*(.65+.35*snap),t)
+    crack.pitch.exponentialRampToValueAtTime(260,t+.065/snap)
+    envelope(crack.volume,t,.34*amp,.029/snap,.002)
     if(lifting&&amp>.66)envelope(crack.volume,t+.106,.13*amp,.033,.004)
   }
   function play(p,t){
     const test=testSetup[p.prototype]?p.prototype:0
     const index=test?cars+test-1:profiles[p.variant]?p.variant:0
-    if(variant!==index)select(index)
+    if(variant!==index)select(index,t)
     const setup=test?testSetup[test]:profiles[index]
     const rpm=Math.max(500,Math.min(test===1?14500:11200,p.rpm||setup.idle))
     const cycle=rpm/120,rev=unit((rpm-setup.idle)/(setup.redline-setup.idle))
@@ -186,11 +225,15 @@ export function makePowertrain(ctx,bus,{tone,filter,hiss,follow,envelope}){
     if(t>=nextBurst&&!p.airborne&&(inGear&&Math.max(previousLoad,load)>.38||lifting)){
       const air=spec.blow*Math.max(pressure,previousLoad)*(.25+.75*rev)
       if(air>.09){
-        wastegate.pitch.setValueAtTime(1800+air*2950,t)
-        wastegate.pitch.exponentialRampToValueAtTime(495,t+.19)
-        envelope(wastegate.volume,t,.31*air,.088+.05*air,.009)
-        if(lifting)envelope(wastegate.volume,t+.083,.14*air,.095,.006)
+        const release=character?.transients??1
+        const breath=character?Math.min(1,character.air):1
+        // Cap the sharp upper sweep on road cars, independent of boost level.
+        wastegate.pitch.setValueAtTime(character?Math.min(4400,(1800+air*2950)*(.88+.12*breath)):1800+air*2950,t)
+        wastegate.pitch.exponentialRampToValueAtTime(495,t+.19/release)
+        envelope(wastegate.volume,t,.31*air*breath,(.088+.05*air)/release,.009)
+        if(lifting)envelope(wastegate.volume,t+.083,.14*air*breath,.095/release,.006)
       }
+      hasBurst=true
       burst(t,spec.flare*(.29+.57*rev)*(hot?1.19:1),lifting)
       nextBurst=t+(hot ? .083 : .16)
     }
@@ -207,19 +250,30 @@ export function makePowertrain(ctx,bus,{tone,filter,hiss,follow,envelope}){
     const idle=(1-rev)**4
     const boost=unit(p.nitro)
     const gain=spec.volume*(hot?1.09:1)
+    // The intake runner fills more slowly than the direct exhaust. Blend the
+    // two phase-distinct paths as the pedal opens and dump runner pressure on
+    // a shift. AudioParam time constants run on the audio clock: no per-frame
+    // waves, retriggers or additional automation while cruising or idling.
+    const valve=character?power*power*(2-power):power
+    const light=character?(1-power)*(1-power):0
+    const shade=character?1-light*(.34+.42*(1-character.cruise)):1
+    const cutoff=(340+spec.cutoff*(.17+.18*rev+power*(.35+.47*rev)))*shade
+    const inletLevel=.035+.13*rev+valve*(.22+.46*rev)
+    const breath=character?Math.min(1.05,character.air)*(.78+.18*power)*shade:1
+    const whineLevel=spec.whine*power*(.003+.021*rev)+spec.blow*pressure*rev*.013
     follow(engine.pitch,cycle,t,.014,.025)
     follow(inlet.pitch,cycle,t,.019,.028)
     follow(rattle.pitch,3.8+1.1/spec.pipe+1.3*rev,t,.072,.15)
     follow(rattle.volume,3+idle*(9+spec.delay*180)+power*4,t,.075,.22)
     follow(flutter.volume,62+idle*128+48*power,t,.043,.9)
-    follow(muffler.frequency,340+spec.cutoff*(.17+.18*rev+power*(.35+.47*rev)),t,.048,4)
-    follow(throat.frequency,spec.throat*(.78+.29*rev+.34*power),t,.034,3)
+    follow(muffler.frequency,character?Math.min(4900,cutoff):cutoff,t,.048,4)
+    follow(throat.frequency,spec.throat*(.78+.29*rev+.34*valve)*(character?.intake??1),t,.034,3)
     follow(engine.volume,gain*(.28+.18*rev+power*(.41+.34*rev)+boost*.14),t,cut ? .009 : .026,.001)
-    follow(inlet.volume,gain*(.035+.13*rev+power*(.22+.46*rev)),t,.025,.001)
-    follow(hissLoad.pitch,560+rev*1840+power*520,t,.048,5)
-    follow(hissLoad.volume,.028+rev*.047+power*(.115+.084*rev),t,.038,.002)
+    follow(inlet.volume,gain*inletLevel*shade,t,character?(cut?.012:.073*character.body/character.intake):.025,.001)
+    follow(hissLoad.pitch,(560+rev*1840+valve*520)*shade,t,.048,5)
+    follow(hissLoad.volume,(.028+rev*.047+valve*(.115+.084*rev))*breath,t,.038,.002)
     follow(whine.pitch,spec.whine?cycle*(spec.ratio||24):550+pressure*rev*2170,t,spec.whine ? .035 : .114,2)
-    follow(whine.volume,spec.whine*power*(.003+.021*rev)+spec.blow*pressure*rev*.013,t,.067,.0002)
+    follow(whine.volume,character?Math.min(.030,whineLevel)*(.77+.17*power)*shade:whineLevel,t,.067,.0002)
   }
   return {engine,inlet,play,reset}
 }

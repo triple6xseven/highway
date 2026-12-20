@@ -10,6 +10,16 @@ Use **Downhill → Foxfire Steps** in Solo. The stage uses Foxfire-only sky, roa
 
 Run `node tests/foxfire-slice.mjs` after installing the project's dependencies and Chromium. It exercises the real menu, touch-sized layout, Chase and Driver views and a full offline finish with input-only steering. It accelerates the game clock for repeatability. It is not a frame-rate benchmark; verify sustained performance separately on the iPhone XS Max.
 
+## Engine listening: bench and iPhone
+
+With Chromium installed, run `node tests/engine-listening.mjs --cars Veloce,Kaido,Riot`. Add `--baseline /path/to/previous/checkout` for a before/after comparison. Play the raw WAVs at the same gain, without normalization. The bench uses seeded noise and identical inputs, without music: listen for Veloce’s smooth V12 climb, Kaido’s twin-turbo six releasing boost on lift, and Riot’s uneven V8 pulses at low revs. The printed output directory also contains peak and cruise-spectrum measurements. These compare signals, not listener preference or iPhone playback.
+
+On the physical iPhone, note the menu build ID. Leave **Effects** on. Use the speaker first, then headphones if available. Choose a comfortable device level for each output and keep it and the in-game mixer fixed between cars.
+
+1. With **Music** off in the Garage, hold Rev on Kaido, switch cars, then start a drive. Listen for a stray turbo burst, click or silent engine after the change.
+2. Spend 5–10 minutes per output on Solo **Downhill → Foxfire Steps** (2.4 km). Use the same camera. Compare pulls, shifts and lifts; hold steady throttle where possible and note any whistle or hiss that becomes tiring with repetition.
+3. Repeat a familiar section with **Music** on. Can you still hear the shift without turning up the engine? Report the car, output, phase and music setting for any issue, and whether it repeats. A short pass cannot establish all-day comfort or phone performance.
+
 ## Phone performance release check
 
 Run `node tests/city-pass-journey.mjs` after `npm run build` for a touch City Pass regression check. It holds the optional practice data during a real Summit start, verifies a warm same-route retry does not rebuild sections, and tests City reentry using the real offline worker. It does not assert FPS.

@@ -166,3 +166,36 @@ test('Garage revs share a bounded engine graph, respect mute and leave no sound 
   radio.preview(null)
   assert.equal(g.engineGate.gain.events.at(-1).value,0)
 })
+
+test('road-car induction follows the pedal on the audio clock with no steady-state retriggers',t=>{
+  for(const hz of [30,120]){
+    const radio=player(t),motor=radio.g.motorSound
+    const {volume:exhaust}=motor.engine,{volume:inlet}=motor.inlet
+    const p={...car,variant:0,nitro:0,gear:2,shift:0,boost:.4}
+    const nodes=radio.ctx.nodes
+    const hold=(start,end)=>{
+      for(let f=start*hz;f<end*hz;f++)motor.play(p,f/hz)
+    }
+    hold(0,2)
+    assert.equal(inlet.events.length,1)
+    assert.equal(exhaust.events.length,1)
+    const cruise=inlet.events[0]
+    assert.ok(cruise.value>0)
+    assert.ok(cruise.decay>exhaust.events[0].decay)
+    p.boost=1
+    hold(2,4)
+    assert.equal(inlet.events.length,2)
+    assert.ok(inlet.events[1].value>cruise.value*1.6)
+    p.shift=.14
+    hold(4,5)
+    assert.equal(inlet.events.length,3)
+    assert.ok(inlet.events[2].value<inlet.events[1].value)
+    assert.ok(inlet.events[2].decay<cruise.decay)
+    p.shift=0
+    p.boost=0
+    p.rpm=900
+    hold(5,6)
+    assert.ok(exhaust.events.at(-1).value>0)
+    assert.equal(radio.ctx.nodes,nodes)
+  }
+})
