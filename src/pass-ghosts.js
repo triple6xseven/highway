@@ -40,15 +40,15 @@ function distinct(a,b){
 }
 function sample(g,run,tape,out,metric){
   if(!tape||tape.kind!==passTable(run.direction,g.city)||tape.index!==run.index||tape.direction!==run.direction||run.elapsed>tape.duration+800)return
-  if(g.city)cityPose(tape,run.elapsed,out)
-  else{
-    tape.sample(run.elapsed,out)
+  if(g.city){
+    if(!cityPose(tape,run.elapsed,out,run.previous,142))return
+  }else{
+    if(!tape.sample(run.elapsed,out,run.previous,142))return
     out.s=run.lap*tougeLength+out.a
     out.x=out.b
     out.airY=out.height
   }
   out.gap=out.a-run.previous
-  if(Math.abs(out.gap)>142)return
   out.separation=g.city?Math.hypot(wrap(out.x-g.player.x),wrap(out.z-g.player.z)):Math.hypot(out.gap,out.x-g.player.x)
   out.rack.angle=out.steer
   out.rack.frontSpin=out.rack.rearSpin=out.a/.34

@@ -13,7 +13,13 @@ import {authoredStart,sectorTargets} from './landscape-sector-fixtures.js'
 // localhost only; a test-only bundle seeds an authored stationary pose.
 // Real buttons enter each route. Only a trusted touch on the stock Gas
 // button advances each measured window; the intervening road is not driven.
-const flag=name=>process.argv.find(v=>v.startsWith('--'+name+'='))?.slice(name.length+3)
+// Opt-in: node tests/landscape-sector-matrix.mjs --sustained-stream
+// One continuous trusted Gas hold, City Violet Fang 1500 -> 1720 m.
+// Per-submit WebGL counters are scene-wide (not just terrain, not GPU time).
+import {streamProbePlugin,streamSummary} from './descent-stream-probe.js'
+const sustained=process.argv.includes('--sustained-stream')
+const defaults=sustained?{routes:'4',modes:'city',sectors:'middle',station:'1500',metres:'220',fps:'30',resolution:'60'}:{}
+const flag=name=>process.argv.find(v=>v.startsWith('--'+name+'='))?.slice(name.length+3)??defaults[name]
 const root=fileURLToPath(new URL('../',import.meta.url)),expected=flag('build')
 const indices=(flag('routes')??climbs.map((_,i)=>i).join(',')).split(',').map(Number)
 const modes=(flag('modes')??'city,standalone').split(',')
@@ -28,8 +34,9 @@ const resolution=Number(flag('resolution')??100),effects=flag('effects')??'auto'
 const forecasts=(flag('weather')??'clear').split(','),pulls=Number(flag('pulls')??1)
 const fixed=flag('station')===undefined?null:Number(flag('station'))
 const expectedBuffer=flag('buffer')?.split('x').map(Number)
+if(sustained)assert(indices.join()==='4'&&modes.join()==='city'&&sectors.length===1&&fixed===1500&&minDistance===220&&pulls===1&&forecasts.join()==='clear','Sustained gate uses the fixed clean 220 m Violet Fang segment')
 assert(Number.isInteger(width)&&Number.isInteger(height)&&width>height&&height>=240&&width<=1920)
-assert(Number.isFinite(dpr)&&dpr>=1&&dpr<=3&&Number.isFinite(minDistance)&&minDistance>=12&&minDistance<=120)
+assert(Number.isFinite(dpr)&&dpr>=1&&dpr<=3&&Number.isFinite(minDistance)&&minDistance>=12&&minDistance<=(sustained?220:120))
 assert(['eco','high','ultra'].includes(quality)&&['30','60','120'].includes(target))
 assert(Number.isInteger(resolution)&&resolution>=60&&resolution<=110&&resolution%5===0)
 assert(['auto','low','full'].includes(effects)&&['auto','none','fxaa','msaa'].includes(aa))
@@ -42,7 +49,7 @@ const dist=await mkdtemp(join(tmpdir(),'highway-landscape-sectors-'))
 let server
 try{
  process.env.GITHUB_SHA??=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim()
- await build({root,logLevel:'warn',plugins:[sectorFixture()],build:{outDir:dist,emptyOutDir:true}})
+ await build({root,logLevel:'warn',plugins:[sectorFixture(),...(sustained?[streamProbePlugin()]:[])],build:{outDir:dist,emptyOutDir:true}})
  server=await preview({root,configFile:false,base:'/highway/',logLevel:'error',build:{outDir:dist},
   preview:{host:'127.0.0.1',port:0}})
 }catch(error){await rm(dist,{recursive:true,force:true});throw error}
@@ -82,12 +89,14 @@ async function route(mode,index){
  logstage(mode+' #'+(index+1)+' '+name+' entry')
  if(mode==='city'){
   await city()
+  if(sustained)logstage('Violet Fang: City active; opening the pass chooser')
   await tap('cityStop')
   await tap('passView')
   const id=climbs[index].id
   const listing=p.locator('#passList button[data-pass="'+id+'"]')
   await listing.tap()
   await tap('passSummit')
+  if(sustained)logstage('Violet Fang: Summit requested')
  } else{
   await home()
   await tap('downhill')
@@ -101,6 +110,7 @@ async function route(mode,index){
  for(const sector of sectors){
   const sample=fixed===null?authoredStart(index,sector):{station:fixed,section:tougeCourse(1,index).section(fixed).name}
   for(let pull=0;pull<pulls;pull++){
+   if(sustained)logstage('Violet Fang: seeding the fixed mid-route pose')
    const frame=await p.evaluate(station=>window.__landscapeFixture.place(station),sample.station)
    await wait(old=>window.__landscapeFixture.frame()>old,frame)
    await motion(mode,index,name,{...sample,sector,frame},pull===0?'first-sector-visit':'same-tab-repeat',pull+1)
@@ -117,6 +127,8 @@ async function motion(mode,index,name,fixture,residency,pull){
  assert(gas,'Gas must be visible in the landscape ride')
  const x=gas.x+gas.width/2,y=gas.y+gas.height/2
  assert(await el('gas').evaluate((node,[x,y])=>node.contains(document.elementFromPoint(x,y)),[x,y]),'Gas target is covered')
+ if(sustained)await p.evaluate(()=>window.__streamProbe.arm())
+ let stream
  await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]})
  try{
   const progress=({mode,name,start,crest,distance})=>{
@@ -129,6 +141,17 @@ async function motion(mode,index,name,fixture,residency,pull){
   prev=await capture()
   await wait(progress,{mode,name,start,crest,distance:minDistance})
   held=await capture()
+  if(sustained){
+   const {frames,overflow}=await p.evaluate(()=>window.__streamProbe.stop())
+   assert(!overflow&&frames.length>=8,'Incomplete streaming frame sample')
+   stream=streamSummary(frames)
+   assert(stream.crossed120mBoundaries>=2&&stream.advance>=minDistance-5&&stream.backtrack<.02,'Not a continuous mid-descent sample')
+   // A single route has twenty 120 m terrain sections. Each City section
+   // has terrain, lamps and a road deck; leave room for overlay/ride buffers.
+   assert(stream.minResident>0&&stream.maxResident<=20,'Unbounded single-view terrain residency')
+   assert(stream.maxGeometry-stream.minGeometry<=3*20+16,'Unbounded geometry growth during one descent')
+   assert(stream.buildFrames.length&&Object.values(stream.groups).some(g=>g.uploadBytes>0),'No live build or geometry upload measured')
+  }
  }finally{await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})}
  const after=await capture()
  const afterTouch=await p.evaluate(()=>window.__landscapeGasPresses)
@@ -166,7 +189,7 @@ async function motion(mode,index,name,fixture,residency,pull){
  assert.deepEqual(buffer.css,[width,height])
  assert.equal(buffer.dpr,dpr)
  assert(buffer.landscape)
- const row={build:after.build,index,name,mode,start,advance,buffer,weather,residency,pull,trustedGas:true,
+ const row={build:after.build,index,name,mode,start,advance,buffer,weather,residency,pull,trustedGas:true,...(stream?{stream}:{}),
   fixture:{kind:'seeded-sector',sector:fixture.sector,station:fixture.station,section:fixture.section},
   before:summary(before),motion1:summary(prev),motion2:summary(held),after:summary(after)}
  rows.push(row)
@@ -208,6 +231,7 @@ try{
   p.on('response',r=>{if(r.status()>=400&&new URL(r.url()).origin===origin)assetFailures.push(r.url())})
   p.on('console',m=>{if(/Shader Error|INVALID_(?:OPERATION|VALUE|ENUM)|GL_OUT_OF_MEMORY|Context Lost/i.test(m.text()))errors.push(m.text())})
   await load()
+  if(sustained)assert.deepEqual(errors,[],'Check test instrumentation before entering the City')
   const report=await capture()
   if(expected)assert(report.build.startsWith(expected),'unexpected release revision')
   assert.equal(report.loadLevel,0)

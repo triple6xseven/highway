@@ -85,18 +85,29 @@ export function readTape(buffer,kind,index,leader){
         i>ghostHeader&&Math.hypot(wrap(a-x),wrap(b-z))>limit)return null
     x=a;z=b
   }
-  function sample(ms,out){
+  // Several render frames usually lie between the same two recorded poses.
+  // Cache only their wrapped yaw span; seeking to any other knot invalidates it.
+  let headingFrame=-1,yaw,turn
+  function sample(ms,out,station,reach){
     const t=Math.max(0,Math.min(duration,ms))
     const frame=Math.min(n-2,Math.floor(t/step))
     const a=ghostHeader+frame*poseSize,b=a+poseSize
     const f=t===duration?1:(t-frame*step)/Math.min(step,duration-frame*step)
     const u=v.getUint8(b+15)&128&&f<1?0:f
-    const l=cm(v,a),r=cm(v,a+3)
-    const left=cm(v,b),right=cm(v,b+3)
-    out.a=mountain?l+(left-l)*f:wrap(l+wrap(left-l)*u)
+    const l=cm(v,a),left=cm(v,b)
+    const position=mountain?l+(left-l)*f:wrap(l+wrap(left-l)*u)
+    // Moving pass rivals need only this station to reject a distant line.
+    // Watch/replay has no range, and lateral teleport cuts do not cut station.
+    if(mountain&&reach!==undefined&&Math.abs(position-station)>reach)return
+    out.a=position
+    const r=cm(v,a+3),right=cm(v,b+3)
     out.b=mountain?r+(right-r)*u:wrap(r+wrap(right-r)*u)
-    const yaw=v.getInt16(a+8)*Math.PI/32767
-    out.yaw=yaw+angle(v.getInt16(b+8)*Math.PI/32767-yaw)*u
+    if(frame!==headingFrame){
+      headingFrame=frame
+      yaw=v.getInt16(a+8)*Math.PI/32767
+      turn=angle(v.getInt16(b+8)*Math.PI/32767-yaw)
+    }
+    out.yaw=yaw+turn*u
     out.height=(v.getInt16(a+6)*(1-u)+v.getInt16(b+6)*u)*.01
     out.v=(v.getUint16(a+10)*(1-u)+v.getUint16(b+10)*u)*.01
     out.airPitch=(v.getInt8(a+12)*(1-u)+v.getInt8(b+12)*u)/96

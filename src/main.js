@@ -53,6 +53,7 @@ import {installAnalog} from './analog.js'
 import {checkpointKey as runKey,loadPreferences,writePreferences} from './preferences.js'
 import {detectDevice,displayProfile,installGraphics,normalizeGraphics,Pacer,renderPlan} from './graphics.js'
 import {fpsMeter,savedMeterMode} from './fps-meter.js'
+import {driveReadouts} from './drive-readouts.js'
 import {FrameStats} from './frame-stats.js'
 import './graphics.css'
 import './analog.css'
@@ -473,7 +474,7 @@ function celebrate(message){
   splashUntil=race.time+1.06
 }
 const label=[...el('names').children]
-const spd=el('speed').querySelector('b')
+const totals=driveReadouts(el('distance'),el('rank'),el('speed').querySelector('b'),{number,distance,formatTime})
 const streak=el('flow').querySelector('b')
 const fpsOptions=el('fpsOptions').children
 const fps=fpsMeter(el('fps'),()=>({
@@ -679,6 +680,7 @@ function cameraControls(){
   el('speed').hidden=fp
 }
 function sync(){
+  totals.reset()
   const slide=drift(),wide=arcade(),match=race.match
   el('turnPass').hidden=!(phase==='pause'&&race.pass?.event==='practice'&&!race.openLAN&&!race.match)
   dirtyFrame=true
@@ -2016,18 +2018,8 @@ function hud(){
   if(match){
     hearts(p.lives,match.rules.lives,saved.smooth,!slide&&!wide&&!race.city)
   }
-  if(!race.city&&!race.course){
-    text(el('distance'),slide?number(race.score):distance(p.s))
-    text(el('rank'),slide?lap+1:wide?number(race.score):match?match.rules.length?match.rules.length/1000+' km':'Last':(race.bots.reduce((pos,b)=>pos+Number(b.s>p.s),1))+' / 4')
-  }else if(race.course&&!match?.tandem&&race.pass?.event!=='attack'&&!match?.versus)text(el('distance'),number(race.score))
-  if(race.course){
-    mountain.render(race)
-    const timed=race.pass?.event==='attack'||match?.versus&&!match.practice
-    if(timed)text(el('distance'),formatTime(match?.versus?match.local+race.hits*240:race.pass.ticks))
-    text(el('rank'),match?.tandem?(match.lead?'Lead':'Chase'):timed?race.hits:Math.floor(p.s%race.course.length*100/race.course.length)+'%')
-    if(match?.tandem)text(el('distance'),number(match.team.score))
-  }
-  text(spd,countdown?0:Math.round((p.reverseSpeed||p.v)*3.6))
+  if(race.course)mountain.render(race)
+  totals.draw(race,slide,wide,lap,countdown)
   const trafficChain=race.city&&race.trafficFlow.combo
   const timedSlide=standings.run?.active&&(race.player.ridge||race.course)
   showDriftGauge(race,slide,standings.run)

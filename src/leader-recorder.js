@@ -109,8 +109,8 @@ export class StreetRecorder{
 }
 
 // Decode into a private render pose. Nothing writes into the live vehicle.
-export function cityPose(tape,ms,out){
-  tape.sample(ms,out)
+export function cityPose(tape,ms,out,station,reach){
+  if(!tape.sample(ms,out,station,reach))return
   if(tape.mountain){
     const d=tape.direction
     ridgePoint(climbs[tape.index],d===1?crest-out.a:approach+out.a,-d*out.b,out)

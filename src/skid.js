@@ -122,7 +122,7 @@ const markFragment=`
   }
 `
 
-const samples=52,spacing=.34,maxSparks=38
+const samples=52,spacing=.34,maxSparks=38,markReach=16.9
 const sparkLifeBase=.095,sparkLifeSpread=.19,maxSparkLife=sparkLifeBase+sparkLifeSpread
 const fade=T.MathUtils.smoothstep,lerp=T.MathUtils.lerp
 
@@ -166,6 +166,7 @@ export function makeSkid(scene,at,space=null){
   let elapsed=0,lastSkid=-5,first=0,used=0,previous=null,cursor=0,impact=0,lastSpark=-1,lastBurst=-5
   let oldZ=0,oldY=0,oldBank=0,oldGrade=0
   let oldS=0,oldX=0,oldYaw=0,oldSlip=0,oldAmount=0,seed=917
+  let lastWearEnd=-Infinity
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
   function axes(d,x){
     at(d,x,base)
@@ -212,6 +213,7 @@ export function makeSkid(scene,at,space=null){
       previous=p
       elapsed=used=first=cursor=impact=0
       lastSkid=-5
+      lastWearEnd=-Infinity
       lastSpark=-1
       lastBurst=-5
       for(const spark of pool)spark.start=-5
@@ -252,6 +254,10 @@ export function makeSkid(scene,at,space=null){
     if(space){oldZ=p.z;oldY=p.altitude;oldGrade=p.grade??p.airPitch;oldBank=p.bank||0}
     oldX=p.x
     oldYaw=p.yaw
+    // A long release step may leave interpolated tyre wear all the way
+    // up to its endpoint. Beyond that point plus markReach every stored
+    // row is transparent; keep recording so a fresh slide starts normally.
+    if(amount>.001||oldAmount>.001)lastWearEnd=s
     oldAmount=amount
     oldSlip=slip
     if(amount>.001)lastSkid=elapsed
@@ -260,7 +266,7 @@ export function makeSkid(scene,at,space=null){
     // reads each. Keep the full tyre history for instant quality changes.
     const reach=eco?3.85:10
     const duration=eco?.37:.61
-    const recent=elapsed-lastSkid<2.4
+    const recent=elapsed-lastSkid<2.4&&s-lastWearEnd<markReach
     const treadOrigin=recent?Math.trunc(s/treadSpan)*treadSpan:0
     let clouds=0,strength=0
     for(let i=0;recent && i<=used;i++){
@@ -268,7 +274,7 @@ export function makeSkid(scene,at,space=null){
       const h=i?history[index]:p
       const d=h.s-s,wear=i?h.amount:amount,treadS=h.s-treadOrigin
       const age=i?elapsed-h.stamp:0
-      const opacity=wear*(1-fade(-d,10,16.9))*(1-fade(age,1.3,2.4))
+      const opacity=wear*(1-fade(-d,10,markReach))*(1-fade(age,1.3,2.4))
       strength=Math.max(strength,opacity)
       if(space){
         base.set(eye.x+space.wrap(h.x-eye.x),h.altitude,eye.z+space.wrap(h.z-eye.z))

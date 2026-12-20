@@ -227,4 +227,15 @@ node tests/landscape-sector-matrix.mjs --modes=city --routes=4 --sectors=late --
 
 This localhost-only test opens Violet Fang through its actual City menu, seeds the same stationary Twin Needles pose, then uses a trusted Gas press for each pull. It builds once and uses one Chromium browser with sequential fresh weather contexts. First sector visit and same-tab repeat are reported separately. A first sector visit is not a cold WebGL process: the menu, City, and summit have already drawn. Receipts verify actual framebuffer dimensions, starting position, forecast, input and motion without collisions or extra recovery. They do not measure iPhone FPS or cover the intervening sections of the course.
 
+To inspect streaming while the car is already moving, run
+`node tests/landscape-sector-matrix.mjs --sustained-stream`. It holds one
+native Gas contact for at least 220 m of mid-descent Violet Fang, crosses two
+120 m section boundaries and checks route continuity and bounded residency. The
+local fixture separates completed-section draws, upload-only draws and draws
+with neither kind of work; it records CPU wall time and gaps between draw starts.
+Use identical options and comparable host load for before/after runs. A gap
+reported next to an upload is not proof of GPU work or the cause of the gap.
+The recorder exists only in this test build and sends nothing. Compare first
+versus repeated visits separately, and do not infer physical-phone FPS.
+
 For finish qualification run `node tests/downhill-acceptance.mjs` on a fixed revision and compare a candidate with `--baseline=<saved JSON>`. It drives the full 22 routes in the fixed-step simulation. Neither test claims WebKit hardware equivalence.

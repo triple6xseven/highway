@@ -91,7 +91,12 @@ function slot(u,camera,id){
   let fit
   function park(){
     api.anchor=null
-    if(car)car.visible=false
+    if(car){
+      car.visible=false
+      // Hidden objects still participate in Three's matrix-world walk.
+      // Keep the prepared shell and buffers, but not a parked scene subtree.
+      if(car.parent)car.removeFromParent()
+    }
     if(!tag.hidden)tag.hidden=true
   }
   function select(model){

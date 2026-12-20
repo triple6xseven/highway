@@ -13,6 +13,7 @@ import {passIndex} from './touge-track.js'
 import {MountainChaseLead,mountainChaseAllowed,mountainDepth,mountainSpan,mountainZoom,mountainYaw} from './mountain-camera.js'
 import {skies as mountainSkies} from './touge-sky.js'
 import { makeTouge } from './touge-scenery.js'
+import {SceneryRoot} from './scenery-root.js'
 import { surface } from './surface.js'
 import { coastline } from './coast.js'
 import { rims } from './garage.js'
@@ -103,7 +104,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     }}
   }
   const cityView=scenery(),lifeView=scenery(),abbeyView=scenery()
-  const original=new T.Group(),mountains=new T.Group()
+  const original=new SceneryRoot(),mountains=new SceneryRoot()
   scene.add(original,mountains)
   let touge,plaza
   const centre=new T.Vector3(),eye=new T.Vector3()

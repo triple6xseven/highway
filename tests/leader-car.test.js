@@ -133,3 +133,31 @@ test('same practice and official shape shares one shell and overlap always updat
   assert.equal(drift.visible,false)
   assert.equal(stats.ghostPrep,2)
 })
+
+test('parked title shells do not walk scene transforms and return without rebuilding',t=>{
+  const {world,root,stats,ghost,paint}=bench(t)
+  const time=live(1,true), drift=live(1,true,'drift',14)
+  paint(time,drift)
+  const cars=[...world.children], model=cars[0].children[0].children[0]
+  const geometry=model.geometry, material=model.material
+  let visits=0
+  for(const car of cars)car.traverse(obj=>{
+    const original=obj.updateMatrixWorld
+    obj.updateMatrixWorld=function(force){visits++;return original.call(this,force)}
+  })
+  world.updateMatrixWorld()
+  assert(visits>2)
+  ghost.park();ghost.park()
+  visits=0;world.updateMatrixWorld()
+  assert.equal(visits,0)
+  assert.ok(root.children.every(tag=>tag.hidden))
+  // Drift can re-enter first; no ghost-specific framebuffer or mesh upload.
+  drift.x=8;paint(null,drift)
+  assert.equal(cars[1].position.x,8)
+  assert.deepEqual(world.children,[cars[1]])
+  paint(time,drift)
+  assert.equal(stats.ghostPrep,2)
+  assert.equal(model.geometry,geometry);assert.equal(model.material,material)
+  assert.equal(cars[0].parent,world);assert.equal(cars[1].parent,world)
+  assert.equal(stats.mask,15)
+})
