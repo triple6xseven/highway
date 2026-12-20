@@ -98,14 +98,15 @@ const roadShader=common+coverageGLSL+`
     if(passRoad>.5)neon=mix(vec3(.96,.24,.25),vec3(.39,.75,.99),float(x>0.));
     vec3 col;
     if (a>8.3999+7.6*wide-3.2*passRoad && h>.0001){
-      float seam=stripe(mod(s,4.)-2.,.044);
+      // The vertical rail shares the continuous footprint with the curb.
+      float seam=repeatStripe(s,4.,.044,alongAA);
       col=vec3(.105,.077,.202)+.048*sin(h*31.);
       col+=vec3(.34,.18,.25)*smoothstep(.76,.80,h);
       col+=stripe(h-.325,.02)*vec3(.5,.32,.6);
       col+=neon*(.15+.16*flow)*exp(-abs(h-.64)*6.);
       col*=1.-seam*.82;
       col+=(.85*neon+.26)*stripe(h-.675,.04);
-      col+=stripe(h-.11,.048)*stripe(mod(s,6.)-3.,.36)*vec3(.85,.55,.49);
+      col+=stripe(h-.11,.048)*repeatStripe(s,6.,.36,alongAA)*vec3(.85,.55,.49);
     }else{
       vec2 uv=vec2(x,s);
       vec3 grain=texture2D(rough,uv*vec2(.137,.1125)).rgb;

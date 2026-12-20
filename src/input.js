@@ -187,16 +187,19 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
       if(touch)touchContacts.add(id)
     }
   }
-  function clear(){
+  function clear(){resetInput(false)}
+  function resetInput(keepKeys){
     look.clear()
-    held.clear()
+    if(keepKeys){
+      for(const id of held.keys())if(typeof id==='number')held.delete(id)
+    }else held.clear()
     touchContacts.clear()
     taps.clear()
     if(wheel){wheel.cancel();hud.classList.remove('gripping')}
     drag=target=null
     stick.hidden=true
     filtered=filteredTouch=0
-    for(const button of buttons)button.classList.remove('active')
+    for(const button of buttons)button.classList.toggle('active',keepKeys&&down(button.id))
   }
   for(const button of buttons){
     button.onpointerdown=e=>{
@@ -302,8 +305,17 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
       notify('Motion unavailable. Use touch or allow motion access in Safari.')
     }
   }
-  window.addEventListener('orientationchange',()=>{clear();recenter()})
-  screen.orientation?.addEventListener('change',()=>{clear();recenter()})
+  const wide=()=>window.innerWidth>window.innerHeight
+  let wasWide=wide()
+  function rotate(){
+    // Old pedal coordinates are no longer valid. Physical keys still are:
+    // a held key will not produce another initial keydown after rotation.
+    wasWide=wide()
+    resetInput(true)
+    recenter()
+  }
+  window.addEventListener('orientationchange',rotate)
+  screen.orientation?.addEventListener('change',rotate)
   const state={steer:0,brake:false,boost:false,nitro:false}
   const axes={steer:0,throttle:0,brake:0,handbrake:0,nitro:false}
   function sample(dt,sensitivity=100){
@@ -383,6 +395,8 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     filteredTouch=0
     stick.hidden=true
   }
-  window.addEventListener('resize',changeView)
+  // Some browser/PWA resizes cross the aspect boundary without firing
+  // either orientation event. A toolbar-only resize keeps its held pedals.
+  window.addEventListener('resize',()=>wide()!==wasWide?rotate():changeView())
   return {clear,restart,motion,recenter,sample,changeView,look}
 }

@@ -97,6 +97,11 @@ test('wide adaptive policy separates measured surface exposure from reserve labe
   assert.equal(pair.after.driveSeconds,9)
   assert.equal(pair.after.surfaceExposure.reduce((n,r)=>n+r.driveSeconds,0),pair.after.driveSeconds)
   assert.match(report.note,/observational/)
+  assert.match(report.selectedGraphicsEvidence,/unverified/)
+  assert.equal(pair.medianPairedBinDelta,null)
+  const confirmed=JSON.parse(run(t,before,after,['--confirmed-matching-graphics'],policy))
+  assert.match(confirmed.selectedGraphicsEvidence,/operator confirmed/)
+  assert(confirmed.matches[0].medianPairedBinDelta.drawFps>0)
 })
 test('adaptive policy comparison excludes manual controls and unknown or changed effective graphics',t=>{
   const before=fixture(buildA)

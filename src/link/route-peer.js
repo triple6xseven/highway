@@ -28,6 +28,9 @@ class Outgoing extends Events{
     }
     if(!this.native)this.fallback()
   }
+  get missingOffer(){
+    return !!this.expiredOffer&&!this.native&&!this.alternate&&!this.retry&&!this.ended
+  }
   get relay(){return !!this.chosen?.relay}
   get bufferSize(){return this.chosen?.bufferSize??0}
   get dataChannel(){return this.chosen?.dataChannel}

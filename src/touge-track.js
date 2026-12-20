@@ -164,11 +164,28 @@ function makeSampler(index){
   function* prepare(sliced=true){
     if(table)return
     const x=new Float64Array(samples+1),z=new Float64Array(samples+1)
-    for(let i=1;i<=samples;i++){
-      const a=heading((i-.5)*step)
-      x[i]=x[i-1]+step*Math.sin(a)
-      z[i]=z[i-1]-step*Math.cos(a)
-      if(sliced&&!(i%192))yield
+    // Integration visits midpoints strictly in order inside the first lap.
+    // Walk the authored spans once instead of looking up each bearing as
+    // an arbitrary world station. Preserve per-step addition and yield order.
+    let i=1
+    for(let j=0;j<knots.length-1;j++){
+      const [start,a]=knots[j],[end,b]=knots[j+1]
+      const length=end-start,turn=b-a
+      // Last midpoint strictly before the next knot. Clamp to the last row
+      // in case a future final knot isn't aligned to a whole sampling step.
+      const last=Math.min(samples,Math.ceil(end/step+.5)-1)
+      if(turn===0){
+        const dx=step*Math.sin(a),dz=step*Math.cos(a)
+        for(;i<=last;i++){
+          x[i]=x[i-1]+dx;z[i]=z[i-1]-dz
+          if(sliced&&!(i%192))yield
+        }
+      }else for(;i<=last;i++){
+        const t=((i-.5)*step-start)/length
+        const angle=a+turn*t*t*(3-2*t)
+        x[i]=x[i-1]+step*Math.sin(angle);z[i]=z[i-1]-step*Math.cos(angle)
+        if(sliced&&!(i%192))yield
+      }
     }
     // A canceled task cannot publish half a lap; a synchronous request
     // may already have published this same route while we were yielded.

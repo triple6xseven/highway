@@ -134,9 +134,9 @@ export class LanLink extends QuickLink {
         }
       }
       this.rescan=()=>{
-        // Reuse the live connection to the directory. Keep valid cards in
-        // place and retry missing slots without waiting for the next tick.
-        for(const entry of this.connections.values())if(!entry.c.open)this.drop(entry.c)
+        // A slow offer is not an absent room. Repeated taps must not cancel
+        // a real handshake; timed-out or explicitly missing slots may retry.
+        for(const {c} of this.connections.values())if(c.missingOffer)this.drop(c)
         search()
         clearTimeout(this.manual)
         this.manual=setTimeout(()=>this.list(),800)

@@ -197,10 +197,10 @@ export function summarizeRides(text,{fixedOutside=new Set(),freshPeerBuilds=new 
   return readChecked(text).map(ride=>triage(ride,fixedOutside,freshPeerBuilds,top))
 }
 
-const help='Usage: node scripts/ride-summary.mjs [--outside-fixed-build BUILD] [--fresh-peer-build BUILD] [--top 0..256] [--compare-violet | --compare-violet-policy] INPUT...'
+const help='Usage: node scripts/ride-summary.mjs [--outside-fixed-build BUILD] [--fresh-peer-build BUILD] [--top 0..256] [--compare-violet | --compare-violet-policy [--confirmed-matching-graphics]] INPUT...'
 async function main(args){
   const paths=[],fixedOutside=new Set(),freshPeerBuilds=new Set()
-  let top=8,compareViolet=null
+  let top=8,compareViolet=null,confirmedSettings=false
   for(let i=0;i<args.length;i++){
     const arg=args[i]
     if(arg==='--help'){console.log(help);return}
@@ -216,10 +216,11 @@ async function main(args){
     }else if(arg==='--compare-violet'||arg==='--compare-violet-policy'){
       if(compareViolet)throw new Error('Choose one Violet comparison mode')
       compareViolet=arg
-    }else if(arg.startsWith('--'))throw new Error(help)
+    }else if(arg==='--confirmed-matching-graphics')confirmedSettings=true
+    else if(arg.startsWith('--'))throw new Error(help)
     else paths.push(arg)
   }
-  if(!paths.length)throw new Error(help)
+  if(!paths.length||(confirmedSettings&&compareViolet!=='--compare-violet-policy'))throw new Error(help)
   const result=[]
   for(const [i,path] of paths.entries()){
     try{
@@ -232,7 +233,7 @@ async function main(args){
       }finally{await f.close()}
     }catch{throw new Error('Input '+(i+1)+' could not be read as a bounded v8 ride export')}
   }
-  console.log(JSON.stringify(compareViolet?compareVioletPair(result,fixedOutside,compareViolet==='--compare-violet-policy'):result,null,2))
+  console.log(JSON.stringify(compareViolet?compareVioletPair(result,fixedOutside,compareViolet==='--compare-violet-policy',confirmedSettings):result,null,2))
 }
 
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){

@@ -83,7 +83,7 @@ function surfaceExposure(rows){
   }))
 }
 
-export function compareVioletPair(rides,fixedOutside=new Set(),policy=false){
+export function compareVioletPair(rides,fixedOutside=new Set(),policy=false,confirmedSettings=false){
   if(rides.length!==2)throw new Error('Provide exactly two v8 recordings for a Violet comparison')
   const [a,b]=rides, meta=r=>['platform','installed','dpr100'].map(k=>r.summary[S[k]])
   const ma=meta(a),mb=meta(b),builds=[a.build,b.build]
@@ -109,10 +109,13 @@ export function compareVioletPair(rides,fixedOutside=new Set(),policy=false){
     })
     matches.push({settings:Object.fromEntries((policy?controls:fixed).map((name,i)=>[name,left.inputs[i]])),weatherDeciles:left.weatherDeciles,
       stationSpeedBins:paired.length,status:sufficient?'descriptive-match':'insufficient-overlap',before:old,after:next,
-      medianPairedBinDelta:sufficient?{drawFps:median(diffs.map(x=>x[0])),callbackHz:median(diffs.map(x=>x[1]))}:null})
+      medianPairedBinDelta:sufficient&&(!policy||confirmedSettings)?{drawFps:median(diffs.map(x=>x[0])),callbackHz:median(diffs.map(x=>x[1]))}:null})
   }
   matches.sort((x,y)=>Math.min(y.before.driveSeconds,y.after.driveSeconds)-Math.min(x.before.driveSeconds,x.after.driveSeconds))
   return {builds,status:matches.some(x=>x.status==='descriptive-match')?'descriptive-match':'insufficient-overlap',
+    ...(policy?{selectedGraphicsEvidence:confirmedSettings?
+      'operator confirmed the same device, Adaptive Quality on and unchanged selected graphics':
+      'Adaptive Quality and all custom options are not recorded; equality is unverified and paired deltas are withheld'}:{}),
     note:(policy?'Auto at maximum pressure; actual surface and pace are outcomes. This is observational, not proof of a policy change. ':
       'Fixed surface only. ')+'Matched bins do not control thermal state. Outside is not GPU time; missing timer or zero busy fences do not rule out GPU/compositor work.',
     matches}

@@ -306,12 +306,21 @@ export class City {
     if(last&&!last.ridge&&Math.hypot(wrap(p.x-last.x),wrap(p.z-last.z))<88&&safe(last.x,last.z))return last
     const horizontal=Math.round(p.z/block)*block,vertical=Math.round(p.x/block)*block
     let best,cost=Infinity
-    for(const delta of [0,-9,9,-21,21,-36,36,-55,55])for(const axis of [0,1]){
-      const z=wrap(axis?horizontal:p.z+delta)
-      const x=wrap(axis?p.x+delta:vertical===-district?vertical+hairpin(z):vertical)
-      const dir=axis?(Math.sin(p.azimuth)<0?-Math.PI/2:Math.PI/2):(Math.cos(p.azimuth)<0?Math.PI:0)
+    function consider(x,z,dir){
       const d=Math.hypot(wrap(x-p.x),wrap(z-p.z))+3*(1-Math.cos(p.azimuth-dir))
       if(d<cost&&safe(x,z)){cost=d;best={x,z,azimuth:dir}}
+    }
+    const north=Math.cos(p.azimuth)>=0?0:Math.PI,east=Math.sin(p.azimuth)<0?-Math.PI/2:Math.PI/2
+    for(const delta of [0,-9,9,-21,21,-36,36,-55,55]){
+      const z=wrap(p.z+delta)
+      if(vertical!==-district)consider(wrap(vertical),z,north)
+      // Lyra bends almost half a block into the neighbouring grid column.
+      // Test its real centreline and align to the local road, not grid north.
+      if(Math.abs(vertical+district)<=block){
+        const x=-district+hairpin(z),tangent=Math.atan2(hairpin(z-1.5)-hairpin(z+1.5),3)
+        consider(x,z,Math.cos(p.azimuth-tangent)<0?angle(tangent+Math.PI):tangent)
+      }
+      consider(wrap(p.x+delta),wrap(horizontal),east)
     }
     return best
   }

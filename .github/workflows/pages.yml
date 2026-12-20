@@ -38,6 +38,8 @@ jobs:
         timeout-minutes: 1
       - run: node tests/room-rejoin.mjs
         timeout-minutes: 3
+      - run: node tests/room-refresh-live.mjs
+        timeout-minutes: 2
       - run: node tests/radio-catalog.mjs
         timeout-minutes: 2
       - run: node tests/gamepad-policy.mjs
@@ -101,6 +103,10 @@ jobs:
         run: |
           set -o pipefail
           node tests/landscape-downhill-matrix.mjs --modes="$MODE" --expected-routes=11 --build="${GITHUB_SHA:0:10}" | tee "landscape-$MODE.jsonl"
+      - name: Check moving Ultra guardrail markings
+        if: matrix.mode == 'city'
+        run: node tests/rail-markings-motion.mjs
+        timeout-minutes: 2
       - name: Drive wet City passes at full phone width
         if: matrix.mode == 'city'
         run: |

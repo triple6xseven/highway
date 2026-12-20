@@ -1320,12 +1320,12 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     void refresh.offsetWidth
     refresh.classList.add('refreshing')
     flashTimer=setTimeout(()=>refresh.classList.remove('refreshing'),740)
-    if(discovery?.rescan){
+    // A second tap while scope/directory startup is pending belongs to the
+    // same search. Its own deadline already clears an unreachable directory.
+    if(!discovery)search()
+    if(discovery){
       nearbyStatus('Refreshing rooms…')
-      discovery.rescan()
-    }else{
-      search()
-      if(discovery)nearbyStatus('Refreshing rooms…')
+      discovery.rescan?.()
     }
   }
   get('lanCancel').onclick=()=>close()
