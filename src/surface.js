@@ -67,12 +67,19 @@ const roadShader=common+coverageGLSL+`
     float aa=.0005+fwidth(x)*.64;
     return 1.-smoothstep(width-aa,width+aa,abs(x));
   }
+  // Differentiate the continuous road coordinate, not mod(s,period).
+  // A quad crossing a repeat boundary otherwise sees a whole-period
+  // derivative and paints a false bright stripe halfway between marks.
+  float repeatStripe(float s,float period,float width,float aa){
+    return 1.-smoothstep(width-aa,width+aa,abs(mod(s,period)-.5*period));
+  }
   void main(){
     float x=crossSection.x;
     float h=crossSection.y;
     float a=abs(x);
     float d=along;
     float s=d+distanceM;
+    float alongAA=.0005+.64*fwidth(d);
     vec2 scr=gl_FragCoord.xy/resolution;
     vec3 neon=mix(vec3(1.,.045,.4),vec3(.035,.87,1.),float(x>0.));
     neon=mix(neon,mix(vec3(.94,.58,.21),vec3(.11,.99,.84),float(x>0.)),magic);
@@ -148,7 +155,7 @@ const roadShader=common+coverageGLSL+`
         col*=1.-tire*.13;
       }
       float lane=abs(a-3.8*clamp(floor(a/3.8+.5),1.,1.+2.*wide));
-      float dash=stripe(mod(s+5.,10.)-5.,1.89);
+      float dash=repeatStripe(s+5.,10.,1.89,alongAA);
       float marks=max(stripe(min(a,lane),.072)*dash,stripe(a-7.66-7.6*wide,.08));
       col=mix(col,vec3(.97,.82,.8)+.22*fleck+.16*neon,marks*(.84+.16*wet)*(1.-circuit));
       if(plaza>.5 && s<28.){
@@ -189,8 +196,8 @@ const roadShader=common+coverageGLSL+`
         col+=vec3(.97,.37,.11)*stripe(a-.12,.045)*(.81+.19*grain.g);
         col+=vec3(.65,.77,.94)*stripe(a-4.26,.072);
         col=mix(col,vec3(.21,.17,.27)+.14*fleck,.67*curb);
-        col+=curb*stripe(mod(s,4.)-2.,.64)*neon*.47;
-        col+=stripe(a-.30,.04)*stripe(mod(s,9.)-4.5,.18)*vec3(1.,.86,.52);
+        col+=curb*repeatStripe(s,4.,.64,alongAA)*neon*.47;
+        col+=stripe(a-.30,.04)*repeatStripe(s,9.,.18,alongAA)*vec3(1.,.86,.52);
         if(abs(d+lapPosition)<1.||abs(d+lapPosition-2400.)<1.)
           col=mix(vec3(.05),vec3(.99),mod(floor(2.*x)+floor(2.*s),2.));
       }else if(circuit>.5){
