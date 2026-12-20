@@ -4,6 +4,9 @@ import {ReplayTape} from '../src/replay/tape.js'
 import {linkToRide,parseRide} from '../src/replay/route.js'
 import {City} from '../src/city/drive.js'
 import {wrap,half} from '../src/city/atlas.js'
+import {mountainRoutes} from '../src/mountain-contract.js'
+import {Drift} from '../src/drift.js'
+import {startPass} from '../src/touge-run.js'
 
 test('Replay wraps continuously, cuts on jumps between spots and cannot drive the live car',()=>{
   const game=new City(101)
@@ -52,9 +55,35 @@ test('Replay route links round-trip both new city meets',()=>{
   }
 })
 
+test('Replay shares each practice mountain and direction without routing uphill to Time Attack',()=>{
+  const base='https://example.org/highway/'
+  const tape=new ReplayTape(),hashes=new Set()
+  for(const route of mountainRoutes)for(const direction of [1,-1]){
+    const run=new Drift(13)
+    assert(startPass(run,'practice',direction,{index:route.index}))
+    tape.begin(run)
+    tape.tick(run,{})
+    const link=new URL(linkToRide(tape.read(0),base)).hash
+    assert.equal(link,'#ride/downhill/'+route.id+'/'+(direction===-1?'uphill':'downhill'))
+    assert.deepEqual(parseRide(link),{id:'downhill',mountain:{index:route.index,name:route.name,direction}})
+    hashes.add(link)
+  }
+  assert.equal(hashes.size,2*mountainRoutes.length)
+
+  const timed=new Drift(13)
+  assert(startPass(timed,'attack',1))
+  tape.begin(timed)
+  tape.tick(timed,{})
+  assert.equal(new URL(linkToRide(tape.read(0),base)).hash,'#ride/trial')
+  assert.deepEqual(parseRide('#ride/trial'),{id:'tougeEvents',spot:undefined})
+  assert.deepEqual(parseRide('#ride/downhill'),{id:'downhill',spot:undefined})
+})
+
 test('Replay route links reject unknown or malformed spots and non-city destinations with spots',()=>{
   for(const hash of ['#ride/city/unknown-meet','#ride/city/solar--court','#ride/city/solar-court/',
-    '#ride/city/solar%2Dcourt','#ride/downhill/relay-yard','#ride/city-test/solar-court']){
+    '#ride/city/solar%2Dcourt','#ride/downhill/relay-yard','#ride/city-test/solar-court',
+    '#ride/downhill/ridge99/uphill','#ride/downhill/ridge9','#ride/downhill/ridge9/steep',
+    '#ride/downhill/ridge9/uphill/extra','#ride/city/slalom/uphill','#ride/trial/ridge9/uphill']){
     assert.equal(parseRide(hash),null,hash)
   }
 })

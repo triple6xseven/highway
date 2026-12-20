@@ -7,6 +7,7 @@ import {DriveCamera} from './drive-camera.js'
 import {NitroView} from './nitro-view.js'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import {islandGeometry} from './island-assets.js'
 import { makeMeetPlaza } from './meet-plaza.js'
 import {passIndex} from './touge-track.js'
 import {MountainChaseLead,mountainChaseAllowed,mountainDepth,mountainSpan,mountainZoom,mountainYaw} from './mountain-camera.js'
@@ -48,30 +49,36 @@ const damp=T.MathUtils.damp
 const cityVisuals=lazyScene(()=>import('./city/view.js'))
 
 function releaseRenderer(renderer){
-  renderer.dispose()
-  renderer.forceContextLoss()
+  try{renderer.dispose()}finally{renderer.forceContextLoss()}
 }
 
 export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=normalizeGraphics(),initialQuality='auto'){
-  let plan=renderPlan(device,initialQuality,graphics)
+  const plan=renderPlan(device,initialQuality,graphics)
   // Only the fullscreen lens touches the default framebuffer. All 3D
   // passes, including the cockpit, have their own depth attachment.
   const renderer=new T.WebGLRenderer({canvas,antialias:false,depth:false,alpha:false,powerPreference:'high-performance'})
-  const [art, islands, {instance}]=await Promise.all([
-    new T.TextureLoader().loadAsync('./zxc.webp'),
-    new GLTFLoader().loadAsync('./islands.glb'),
-    fetch('./road.wasm').then(r=>r.arrayBuffer()).then(b=>WebAssembly.instantiate(b))
-  ]).catch(error=>{
-    // No World has been handed to the caller yet. In split screen the
-    // detached canvas must not keep an abandoned context until browser GC.
+  const lifetime=new AbortController()
+  try{
+    const [art,islands,{instance}]=await Promise.all([
+      new T.TextureLoader().loadAsync('./zxc.webp'),
+      new GLTFLoader().loadAsync('./islands.glb').then(islandGeometry),
+      fetch('./road.wasm').then(r=>r.arrayBuffer()).then(b=>WebAssembly.instantiate(b))
+    ])
+    return assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,plan,art,islands,wasm:instance.exports,lifetime})
+  }catch(error){
+    // Ownership is still here until a complete World reaches the caller.
+    // A parse, semantic validation or late setup failure all release it.
+    lifetime.abort()
     releaseRenderer(renderer)
     throw error
-  })
+  }
+}
+function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,plan,art,islands,wasm,lifetime}){
   const scene=new T.Scene()
   const camera=new T.PerspectiveCamera(54,1,.1,520)
   scene.fog=new T.Fog(0xf478a3,45,338)
   const lens=makeLens(renderer)
-  const road=surface(scene,instance.exports)
+  const road=surface(scene,wasm)
   const {u,at}=road
   const rain=rainCurtain(u,lens)
   const visibility=new Visibility(u)
@@ -100,11 +107,11 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   scene.add(original,mountains)
   let touge,plaza
   const centre=new T.Vector3(),eye=new T.Vector3()
-  const coast=coastline(original,islands.scene,{u,at:cityView.roadside,visibility})
+  const coast=coastline(original,islands,{u,at:cityView.roadside,visibility})
   const prisms=makePrisms(scene,u,at)
   const city=makeArcadeCity(original,u,cityView.sample,visibility)
   const sky=makeHorizon(original,u)
-  const districts=makeDistricts(original,u,cityView.roadside,islands.scene.getObjectByName('Palm').geometry,visibility)
+  const districts=makeDistricts(original,u,cityView.roadside,islands.palm,visibility)
   const animals=makeFauna(original,u,lifeView.sample)
   const abbey=makeAbbey(original,u,abbeyView.roadside)
   const spirits=makeWraiths(original,u,lifeView.roadside)
@@ -282,9 +289,6 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     }
   }
   resize()
-  window.addEventListener('resize',resize)
-  const observer=window.ResizeObserver?new ResizeObserver(resize):null
-  observer?.observe(canvas)
   let rear=false,facingBehind=false,lastWarps=0
   function pose(model,car,s,steering,low=0,high=1){
     const d=car.s-s
@@ -312,7 +316,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       try{
         const shell=yield* visuals.cityShellSteps(u,desktopFacades,sliced)
         shellReady(shell.scene)
-        const render=yield* visuals.makeCityView(u,lens,camera,cabin,overlay,visibility,islands.scene,rain,shell,rim,gl,seatCamera,lifetime.signal)
+        const render=yield* visuals.makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell,rim,gl,seatCamera,lifetime.signal)
         complete=typeof render==='function'
         return {scene:shell.scene,render,dispose:()=>lifetime.abort()}
       }finally{if(!complete)lifetime.abort()}
@@ -329,7 +333,6 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     contextLost:()=>gl.isContextLost(),
     failed:error=>console.error('City scene setup failed',error)
   })
-  canvas.addEventListener('webglcontextlost',cityScene.suspend)
   function warmCity(ms=3,park=null,ride=0){
     const deadline=performance.now()+ms
     const ready=cityScene.warm(deadline)
@@ -755,6 +758,15 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     visibility.mode=ranges.includes(mode)?mode:'auto'
     dirty=true
   }
+  const {signal}=lifetime
+  window.addEventListener('resize',resize,{signal})
+  canvas.addEventListener('webglcontextlost',cityScene.suspend,{signal})
+  const observer=window.ResizeObserver?new ResizeObserver(resize):null
+  if(observer){
+    // Register the inverse first: an observe failure still owns a watcher.
+    signal.addEventListener('abort',()=>observer.disconnect(),{once:true})
+    observer.observe(canvas)
+  }
   return {renderer,draw,warmCity,requestCityVisuals:cityScene.requestDrive,
     get cityVisualStatus(){return cityScene.state},warmGhost:pacer.warm,customize,markers,adapt,setQuality,setRange,weatherEffects:rain.enable,
     viewport(node){
@@ -764,9 +776,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       resize()
     },
     dispose(){
-      window.removeEventListener('resize',resize)
-      canvas.removeEventListener('webglcontextlost',cityScene.suspend)
-      observer?.disconnect()
+      lifetime.abort()
       pacer.dispose()
       passOwner?.release()
       for(const car of cars)car?.userData.release?.()

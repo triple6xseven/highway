@@ -65,6 +65,8 @@ jobs:
         timeout-minutes: 2
       - run: node tests/split-renderer-birth.mjs
         timeout-minutes: 3
+      - run: node tests/graphics-recovery-live.mjs
+        timeout-minutes: 2
       - run: node scripts/offline.mjs --check
       - uses: actions/upload-pages-artifact@v3
         with:

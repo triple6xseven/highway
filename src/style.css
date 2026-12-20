@@ -292,3 +292,12 @@ nav button svg:first-child { width:21px!important }
   color: #b6ffef;
   border-radius: 12px;
 }
+
+#graphicsRecovery {
+  position:fixed;z-index:60;left:50%;bottom:max(16px,env(safe-area-inset-bottom));
+  transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);
+  color:#fff;background:#19102f;border:1px solid #e999d2;border-radius:12px;
+  padding:10px 16px;text-align:center;box-shadow:0 3px 20px #080718bd;
+}
+#graphicsRecovery p { margin:2px 0 }
+#graphicsRecovery button { margin-top:8px;min-height:44px }

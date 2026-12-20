@@ -67,7 +67,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   const inner=facadeMaterial(u,true,!!facade.defines.FACADE_RELIEF)
   const blocks=yield* makeBlocks(scene,u,brush,facade,inner,gl,signal)
   yield
-  const palms=yield* makePalms(scene,u,islands.getObjectByName('Palm').geometry,brush)
+  const palms=yield* makePalms(scene,u,islands.palm,brush)
   yield
   const props=yield* makeStreetProps(scene,u,brush)
   yield

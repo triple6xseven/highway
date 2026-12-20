@@ -744,12 +744,14 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     }
     launch(match)
   }
-  function standDown(){
+  function standDown(notifyPeer=true){
     const id=preparation.id
     preparation.cancel()
     if(!friend||match)return
-    if(id!==null)spread({type:'cancel',id})
-    else if(!host&&ready)send({type:'ready',yes:false,revision})
+    if(notifyPeer){
+      if(id!==null)spread({type:'cancel',id})
+      else if(!host&&ready)send({type:'ready',yes:false,revision})
+    }
     if(host){
       crew.reset()
       crew.write(peer)
@@ -763,7 +765,10 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     if(peer?.multi&&!peer.seats.every(s=>crew.ack.has(s)))return
     if(needsFleet()){standDown();return}
     const at=performance.now()+(rules.length===-5?0:3000)
-    if(inside&&available()&&spread({type:'start',id,at}))startMatch(id,at)
+    const sent=inside&&available()&&spread({type:'start',id,at})
+    // A transport close can re-enter left()/standDown() inside spread().
+    if(preparation.id!==id)return
+    if(sent)startMatch(id,at)
     else standDown()
   }
   function waitForPeer(id){
@@ -900,8 +905,9 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       if(!ready&&preparation.id!==null)standDown()
       draw()
     }else if(m.type==='cancel'&&!match&&preparation.id!==null&&m.id===preparation.id){
-      preparation.cancel()
-      standDown()
+      // A guest cancelling must stop the other seats too. A guest receiving
+      // the host's decision only stops locally, without another wire echo.
+      standDown(host)
     }else if(m.type==='prepare'&&!host&&!match&&Number.isInteger(m.id)){
       // An older host can still offer Party Start. Refuse before its
       // auto-ready path so the player remains free to select another car.

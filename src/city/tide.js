@@ -192,7 +192,7 @@ export function makeTide(scene,u,islands,brush){
   u.sonar={value:sonar}
   u.choirChord={value:0}
   const reef=makeGarden(group,u,brush)
-  const rays=gliders(group,u,islands.getObjectByName('Manta').geometry)
+  const rays=gliders(group,u,islands.manta)
   const bubbles=plankton(group,u)
   const beams=shafts(group,u)
   return (g,cam,frustum,eco,reduced)=>{

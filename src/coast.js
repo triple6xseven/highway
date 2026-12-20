@@ -64,7 +64,7 @@ function landmark(kind){
 export function coastline(scene,assets,{u,at,visibility}){
   const matrix=new T.Object3D()
   const lit=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
-  const palm=batch(scene,assets.getObjectByName('Palm').geometry,96,lit)
+  const palm=batch(scene,assets.palm,96,lit)
   const lamps=batch(scene,landmark('lamp'),26,lit)
   const gates=batch(scene,landmark('gate'),28,lit)
   const bridges=batch(scene,landmark('bridge'),6,lit)
@@ -82,7 +82,7 @@ export function coastline(scene,assets,{u,at,visibility}){
         transformed.y+=max(0.,position.z-2.)*.19*sin(phase-position.z);
       `)
   }
-  const rays=batch(scene,assets.getObjectByName('Manta').geometry,10,wing)
+  const rays=batch(scene,assets.manta,10,wing)
   const signs=batch(scene,new T.PlaneGeometry(5,1.58),65,new T.ShaderMaterial({
     uniforms:u,side:T.DoubleSide,
     vertexShader:`

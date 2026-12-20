@@ -1,6 +1,7 @@
 import {cityParkMatchesLayout,routeFromPose} from './mountain-contract.js'
 import {driftGauge} from './drift-gauge.js'
 import {installBuildStatus} from './build-status.js'
+import {graphicsRecovery} from './graphics-recovery.js'
 import {createRidePreparation} from './ride-preparation.js'
 import {highwaySnapshot} from './highway-snapshot.js'
 import {resetRoadCar,resetPassCar} from './ride-contact.js'
@@ -416,7 +417,7 @@ const presence=installPresence(friends,()=>saved.quickMode!=='solo',
 el('nick').addEventListener('change',()=>{if(saved.quickMode==='global')presence.networkChanged()})
 presence.update(phase)
 const showNavigation=navigation(saved,save,presence)
-const linkedSpot=markRide()
+const {spot:linkedSpot,mountain:linkedMountain}=markRide()
 function watchLeader(trace){
   if(!playing()||replay.active||race.match?.battle?.running||race.arena?.active)return
   const road=passIndex,live=race
@@ -893,6 +894,7 @@ function enterOrbitPass(){
 }
 
 function screenChange(next){
+  if(phase!==next&&(phase==='orbit'||next==='orbit'))recordRide.orbit(next==='orbit')
   localRidePreparation.cancel()
   // Leaving the drive invalidates a deferred launch, even if the same
   // City ride later resumes before that import resolves.
@@ -1030,7 +1032,8 @@ function chooseSummit(){
   const modal=document.createElement('dialog')
   modal.id='summits'
   modal.innerHTML='<header><b>MOUNTAIN PASSES</b><small>2.4 km · '+(saved.quickMode==='solo'?'Solo practice':!navigator.onLine?'Offline · Solo':saved.quickMode==='lan'?'LAN':'Global online')+'</small><button aria-label="Close">×</button></header><nav aria-label="Direction"><button data-side="1">↓ Downhill</button><button data-side="-1">↑ Uphill</button></nav><div></div>'
-  let direction=saved.passDirection===-1?-1:1
+  const shared=linkedMountain()
+  let direction=shared?.direction??(saved.passDirection===-1?-1:1),sharedButton
   const sides=modal.querySelectorAll('nav button')
   function choose(value){
     direction=value
@@ -1045,6 +1048,10 @@ function chooseSummit(){
     const card=mountainCard(index,angles,mountainSkies[index][3])
     if(card.family)button.dataset.course=card.family
     button.innerHTML='<svg viewBox="0 0 120 32" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="2" points="'+card.line+'"/></svg>'+name+'<small>'+card.subtitle+(isLocalPass(index)?' · Solo':'')+'</small>'
+    if(index===shared?.index){
+      sharedButton=button
+      button.querySelector('small').append(' · Shared')
+    }
     button.onclick=()=>{
       modal.onclose=null
       modal.close()
@@ -1060,6 +1067,7 @@ function chooseSummit(){
   modal.onclose=()=>modal.remove()
   document.body.append(modal)
   modal.showModal()
+  sharedButton?.focus()
   standings.warm(false,()=>modal.open)
 }
 function turnPass(){
@@ -2334,9 +2342,12 @@ async function start(){
   workshop.refresh()
   world.cityCameraShake(saved.cityCameraShake!==false,saved.passCamera===true)
   world.setRange(saved.graphics.saver?'near':saved.drawDistance)
+  const recovery=graphicsRecovery(el('graphicsRecovery'),el('resume'),()=>location.reload())
   el('canvas').addEventListener('webglcontextlost',event=>{
     event.preventDefault()
+    if(lost)return
     lost=true
+    recovery.lost()
     orbitLaunch=null
     localRidePreparation.cancel()
     split?.stop()
@@ -2345,14 +2356,20 @@ async function start(){
     if(replay.active)replay.close()
     room.standDown()
     pause()
-    notify('Restoring graphics…',30000)
   })
   el('canvas').addEventListener('webglcontextrestored',()=>{
-    world.restoreGPU()
-    cameraControls()
+    try{
+      world.restoreGPU()
+      cameraControls()
+    }catch(error){
+      console.warn('Graphics recovery failed',error)
+      recovery.failed()
+      return
+    }
     lost=false
     dirtyFrame=true
     last=0
+    recovery.restored()
     notify('Graphics restored')
   })
   world.draw(race,true,saved.view,0,0,saved.smooth,saved.abyss)

@@ -87,7 +87,7 @@ function baseScene(game){
   const scene={
     city:!!game.city,setup:game.setup,course:game.course,seed:game.seed,roads:!!game.roads,
     duel:!!game.duel,trial:!!game.trial,bestChain:game.bestChain,player:{variant:game.player.variant},
-    lesson:!!game.lesson,trialRoute:game.course?.direction===-1||game.pass?.event&&game.pass.event!=='practice',
+    lesson:!!game.lesson,trialRoute:!!game.pass?.event&&game.pass.event!=='practice',
     traffic:[],ramps:[],bots:[],match:null,ghost:null,warps:0,cinematic:true,
     controls:{},weather:game.weather?{...game.weather}:null
   }

@@ -186,11 +186,22 @@ function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
   let cos=1,sin=0,grade=0
 
   function anchor(s,x=0){
-    routePoint(s,x*width,origin)
-    const a=tougeHeading(s)
-    cos=Math.cos(a)
-    sin=Math.sin(a)
-    grade=tougeGrade(s)
+    const row=(s-first)/2
+    if(row>=0&&row<=span/2&&Number.isInteger(row)){
+      // Rails, strips and roadside art revisit these exact authoring
+      // stations. Use the same centre/frame already sampled for the bands.
+      const k=row*5,side=x*width
+      cos=grid[k+3];sin=grid[k+4]
+      origin.set(grid[k]+side*cos,grid[k+1],grid[k+2]+side*sin)
+      grade=grades[row]
+      if(Number.isNaN(grade))grade=grades[row]=tougeGrade(s)
+    }else{
+      routePoint(s,x*width,origin)
+      const a=tougeHeading(s)
+      cos=Math.cos(a)
+      sin=Math.sin(a)
+      grade=tougeGrade(s)
+    }
   }
   function v(x,y,z,col,shade=1){
     const id=coords.length/3
@@ -227,7 +238,8 @@ function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
   }
   // Road strips, shoulders and tunnel walls repeatedly visit the same 2 m
   // stations in this section. Cache the exact centre and across-road axis.
-  const grid=scratch.bandGrid
+  const grid=scratch.bandGrid,grades=scratch.bandGrades
+  grades.fill(NaN)
   for(let i=0,k=0;i<=span;i+=2,k+=5){
     routePoint(first+i,0,origin)
     const a=tougeHeading(first+i)
@@ -852,7 +864,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
           if(sliced&&!(d%384))yield
           point(d,0,position).toArray(samples,d*3/8)
         }
-        scratch={bandEnds:new Int32Array(26),bandGrid:new Float64Array((span/2+1)*5),palette:new Map(),coords:new Triples(Float32Array),tones:new Triples(Float32Array),faces:new Triples(Uint16Array),clearRoof:roofClearance(samples)}
+        scratch={bandEnds:new Int32Array(26),bandGrid:new Float64Array((span/2+1)*5),bandGrades:new Float64Array(span/2+1),palette:new Map(),coords:new Triples(Float32Array),tones:new Triples(Float32Array),faces:new Triples(Uint16Array),clearRoof:roofClearance(samples)}
       }
       chunk=yield* bake(index,solid,halo,scratch,!!extension,sliced,routeIndex)
       if(extension)rememberScenery(key,chunk)
