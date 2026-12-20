@@ -4,6 +4,7 @@ import {resetRoadCar,resetPassCar} from './ride-contact.js'
 import {installKeyboard} from './keyboard.js'
 import {installSplitControls} from './split-input.js'
 import {paintOf} from './paint.js'
+import {nitroLook} from './nitro-looks.js'
 import {driverFinish,pairFinish} from './plate.js'
 import {wheelGuide} from './analog.js'
 import {transportStats} from './party.js'
@@ -82,6 +83,7 @@ import './arcade.css'
 import './presence.css'
 import './ride.css'
 import './tuning.css'
+import './garage-nitro.css'
 import './vinyl-lab.css'
 import './controls.css'
 import {desktop} from './desktop.js'
@@ -449,10 +451,10 @@ const hangar=installHangar({game:()=>race,notify,launch(id,where,active,exit){
 }})
 const underwater=()=>race.match?.rules.abyss??race.openLAN?.rules.abyss??saved.abyss
 const rev=installRev(saved,radio)
-const previewPaint=(...args)=>{
+const previewPaint=(variant,color,stripe,rims,plate,kit,ink)=>{
   if(pair&&phase==='garage')pairFinish(saved,null)
-  else if(pair&&args[0]===saved.variant)args[1]=paintOf(driverFinish(saved))
-  world?.customize(...args)
+  else if(pair&&variant===saved.variant)color=paintOf(driverFinish(saved))
+  world?.customize(variant,color,stripe,rims,plate,kit,ink,nitroLook(saved,variant))
   if(phase==='garage')dirtyFrame=true
 }
 const workshop=garage(saved,(...args)=>{previewPaint(...args);rev.refresh();save()},previewPaint)

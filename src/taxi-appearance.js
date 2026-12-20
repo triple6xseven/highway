@@ -15,16 +15,16 @@ const glyphs={
 
 function taxiRoof(p,roof,trim,carbon){
   const amber=trim(0xfaa42a),enamel=trim(0xffedb5),edge=trim(0xc56a24,.2),ink=trim(0x211425)
-  const z=.20,lo=.036,hi=.435
-  // A mildly crooked case looks like it was bolted on at the depot; both
-  // planes still face their drivers rather than mirroring the lettering.
-  const face=(s,x,y,offset=0)=>[s*x,roof+y+s*x*.034,z+s*(.216-(y-lo)*.125+offset)]
-  p.box(carbon,0,roof+.017,z,1.31,.064,.35)
+  const z=.08,lo=.015,hi=.248
+  // The slightly crooked depot case sits tight to the roof, below the
+  // Chase sightline that the old tall sign could obstruct on a crest.
+  const face=(s,x,y,offset=0)=>[s*x,roof+y+s*x*.013,z+s*(.142-(y-lo)*.115+offset)]
+  p.box(carbon,0,roof+.0065,z,1.14,.026,.27)
   for(const s of [-1,1]){
-    p.quad(amber,face(s,-.818,lo),face(s,.818,lo),face(s,.778,hi),face(s,-.778,hi))
-    p.quad(enamel,face(s,-.767,.062,.002),face(s,.767,.062,.002),
-      face(s,.736,.409,.002),face(s,-.736,.409,.002))
-    p.quad(edge,face(-s,-.818,lo),face(s,.818,lo),face(s,.778,hi),face(-s,-.778,hi))
+    p.quad(amber,face(s,-.748,lo),face(s,.748,lo),face(s,.713,hi),face(s,-.713,hi))
+    p.quad(enamel,face(s,-.697,.029,.002),face(s,.697,.029,.002),
+      face(s,.680,.228,.002),face(s,-.680,.228,.002))
+    p.quad(edge,face(-s,-.748,lo),face(s,.748,lo),face(s,.713,hi),face(-s,-.713,hi))
     function line(word,pitch,width,bottom,height,thickness){
       const start=-((word.length-1)*pitch+width)*.5
       for(const [i,ch] of [...word].entries())for(const [a,b,c,d] of glyphs[ch]){
@@ -34,11 +34,11 @@ function taxiRoof(p,roof,trim,carbon){
           face(s,X+dx+dy,Y+dy-dx,.004),face(s,x-dx+dy,y-dy-dx,.004))
       }
     }
-    line('TAXI',.238,.177,.263,.117,.013)
-    line('RAMANCHIK',.157,.112,.100,.109,.0094)
+    line('TAXI',.217,.160,.164,.061,.0085)
+    line('RAMANCHIK',.143,.102,.049,.074,.0068)
   }
-  p.quad(amber,face(1,-.778,hi),face(1,.778,hi),face(-1,-.778,hi),face(-1,.778,hi))
-  p.quad(edge,face(1,-.818,lo),face(1,.818,lo),face(-1,-.818,lo),face(-1,.818,lo))
+  p.quad(amber,face(1,-.713,hi),face(1,.713,hi),face(-1,-.713,hi),face(-1,.713,hi))
+  p.quad(edge,face(1,-.748,lo),face(1,.748,lo),face(-1,-.748,lo),face(-1,.748,lo))
 }
 
 export function buildTaxi({Panels,paint,trim,carbon,black,steel,silver,glass,red,lamp,lens,plate}){

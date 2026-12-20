@@ -24,8 +24,8 @@ function countEnamel(geometry,color,inside){
   return count
 }
 const face=(s,upper)=>(x,y,z)=>{
-  const flatY=y-.034*x
-  return s*(z-.20)>.16&&flatY>1.64&&Math.abs(x)<.79&&(flatY>1.8)===upper
+  const flatY=y-.013*x
+  return s*(z-.08)>.107&&flatY>1.606&&Math.abs(x)<.72&&(flatY>1.714)===upper
 }
 
 test('RAMANCHIK has unique upright coachwork, a blue right-hand repair and checked flanks',()=>{
@@ -60,10 +60,14 @@ test('both fixed two-line roof faces stay intact with any garage kit',()=>{
     car.userData.customize(0xffb521,false,0x343055,'RAM',fitPart(0,slot,part))
     const {geometry}=body(car)
     assert(geometry.attributes.position.array.every(Number.isFinite))
+    if(!slot){
+      geometry.computeBoundingBox()
+      assert(geometry.boundingBox.max.y<1.84,'Roof sign stays out of the Chase sightline')
+    }
     for(const s of [-1,1]){
       assert.equal(countEnamel(geometry,0x211425,face(s,true)),40,'10 TAXI strokes')
       assert.equal(countEnamel(geometry,0x211425,face(s,false)),128,'32 RAMANCHIK strokes')
-      assert(countEnamel(geometry,0xffedb5,(x,y,z)=>s*(z-.2)>.16&&y-.034*x>1.61)>=4,'fixed high-contrast face')
+      assert(countEnamel(geometry,0xffedb5,(x,y,z)=>s*(z-.08)>.107&&y-.013*x>1.59)>=4,'fixed high-contrast face')
     }
   }
 })

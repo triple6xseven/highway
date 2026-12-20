@@ -1,0 +1,45 @@
+#garageNitroLook{
+  margin:7px 0 5px;padding:0 6px;border:1px solid #9785be77;
+  border-radius:9px;color:#edebff;background:#262047a8;
+}
+#garageNitroLook summary{
+  display:flex;align-items:center;gap:6px;min-height:44px;padding:0 5px;
+  cursor:pointer;list-style:none;font-size:13px;font-weight:700;
+}
+#garageNitroLook summary::-webkit-details-marker{display:none}
+#garageNitroLook summary::after{content:'›';font-size:20px;line-height:1;color:var(--mint)}
+#garageNitroLook[open] summary::after{transform:rotate(90deg)}
+#nitroLookStatus{
+  margin-left:auto;text-align:right;font-size:11px;font-variant-numeric:tabular-nums;color:#c3e7e4;
+}
+#garageNitroLook fieldset{margin:0;padding:0 1px 5px;border:0;min-width:0}
+#garageNitroLook fieldset+fieldset{margin-top:5px}
+#garageNitroLook legend{padding:0 1px 2px;color:#dbd1ee;font-size:11px;font-weight:700}
+#nitroLookEffects{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(75px,100%),1fr));gap:4px}
+#nitroLookColors{display:flex;flex-wrap:wrap;gap:4px}
+#garageNitroLook button{
+  min-height:44px;min-width:0;padding:0 4px;border:1px solid #a68fc665;
+  border-radius:7px;background:#1a1637;color:#e4d9f6;font-size:12px;
+}
+#garageNitroLook button[aria-pressed=true]{
+  background:#2e535a;border-color:#80ffec;color:#f5fff3;
+}
+#nitroLookColors button{width:44px}
+#nitroLookColors button span{
+  width:22px;height:22px;border-radius:50%;border:1px solid #ffffff96;
+  background:var(--nitro-chip,linear-gradient(132deg,#7bffee 41%,#15222d 43% 57%,#d19cff 59%));
+}
+#garageNitroLook .nitroLookTools{
+  display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;margin:2px 0 4px;
+}
+#garageNitroLook .nitroLookTools label{
+  display:flex;align-items:center;gap:5px;color:#e4d9f6;font-size:11px;
+}
+#nitroLookCustom{
+  min-height:44px;min-width:44px;width:44px;padding:3px;border:1px solid #a68fc665;
+  border-radius:7px;background:#18132f;cursor:pointer;
+}
+#garageNitroLook #nitroLookReset{min-width:79px}
+#garageNitroLook #nitroLookReset:disabled{opacity:.52;cursor:default}
+#garageNitroLook :is(summary,input):focus-visible{outline:2px solid white;outline-offset:1px}
+#carPanels #garageNitroLook .nitroLookHint{margin:2px 0 5px;color:#ddd2ed;font-size:11px}

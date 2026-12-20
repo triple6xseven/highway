@@ -38,6 +38,10 @@ Use Solo City and Last Aurora in Sport. Compare a short tap and a full hold at t
 
 Run `node tests/nitro-envelope-qa.mjs --root=/path/to/baseline > baseline.json`, then repeat with `--baseline=baseline.json --expect-identical-physics`. The script compares the real per-tick simulation for matched boost and control inputs separately from the presentation. Browser and offline audio tests are not physical-phone frame timing or a listening-comfort guarantee.
 
+## Nitro paint and trail cosmetics
+
+In **Garage → Finish → Nitro look**, select a plume color and optionally Bubbles, Butterflies, Hearts or Stars. Start a drive and hold Nitro to see the look on the selected car. A simple lift/shift pop, a dry tank, the Driver view, and Low motion must not emit the optional shapes. Switching to a car without a custom look gives the original effect. Reopen or reload: each car keeps its look; Reset Nitro must leave paint, plates, wheels and tuning alone. The extra looks are cosmetic and local, not part of performance, replays or multiplayer profiles. After building, run `node tests/garage-nitro-ui.mjs` to check the controls and `node tests/nitro-looks-mobile.mjs` to verify a real City boost with the selected appearance.
+
 ## Stronger nitro test drive
 
 From the main menu open **Settings → Drive → Nitro test drive**. It starts a fresh Solo City session with the selected car, factory Sport handling and stronger nitro. Start on a dry street, compare a launch and a rolling burst, and hold the button until empty once: an empty tank must still give normal full throttle with no extra boost. This mode does not write route times, City challenge results, parking, or replay data. Ordinary City drives, Downhill rules and mixed online builds keep the stock boost model.

@@ -109,7 +109,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   const cars=[makeCar(0xff3721,'hero',0,heroSky,true)]
   const seatCamera=new DriverSeat(rim)
   let hero=cars[0]
-  function customize(index,color,stripe,rims,plate,kit,ink){
+  function customize(index,color,stripe,rims,plate,kit,ink,nitroCosmetic=null){
     if(hero!==cars[index])hero.removeFromParent()
     hero.visible=false
     if(!cars[index]){
@@ -121,6 +121,9 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     if(!hero.parent)scene.add(hero)
     hero.visible=true
     hero.userData.customize(color,stripe,rims,plate,kit,ink)
+    // Local cosmetics belong to the displayed car. Replay and remote
+    // models never derive them from score, physics or driver packets.
+    hero.userData.nitroLook=nitroCosmetic
   }
   customize(0,0xff3527,false,0xffffff)
   art.colorSpace=T.SRGBColorSpace

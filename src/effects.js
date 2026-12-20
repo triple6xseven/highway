@@ -41,9 +41,16 @@ function ribbons(scene, uniforms, layers, capacity, vertex, fragment, order, ove
   return mesh
 }
 
+const accents=new Map([['bubbles',1],['butterflies',2],['hearts',3],['stars',4]])
+
 const shared = `
-  uniform vec3 pipes[4];
-  uniform int pipeCount;
+  uniform vec3 pipes[4], nitroColor;
+  uniform int pipeCount, nitroShape;
+  uniform float nitroTint;
+  vec3 boostHue(){
+    float peak=max(nitroColor.r,max(nitroColor.g,nitroColor.b));
+    return nitroColor*(.80/max(.52,peak))+.025;
+  }
   uniform float power, speed, clock, travel, road, depthMix, grounded, afterburn, surge, tech, ignition;
   varying vec2 uvFx;
 `
@@ -140,6 +147,13 @@ const jetFragment = `
     float x=uvFx.x,t=uvFx.y;
     vec3 blue=vec3(.037,.48,.86);
     vec3 copper=mix(vec3(.81,.29,.067),vec3(.055,.81,.56),depthMix);
+    vec3 coreColor=vec3(.69,.94,1.);
+    if(nitroTint>.5){
+      vec3 hue=boostHue();
+      blue=hue;
+      copper=hue*.54;
+      coreColor=mix(vec3(.77,.85,.91),hue,.53);
+    }
     if(layerSeed.x<.5){
       // A local, depth-tested road reflection, not animated screen stripes.
       float across=1.-smoothstep(.06,1.,abs(x));
@@ -162,7 +176,7 @@ const jetFragment = `
       float veil=(1.-smoothstep(.12,radius*1.9+aa,dist))*fade;
       vec3 arc=mix(blue,copper,smoothstep(.28,.91,t+.07*wave));
       vec3 hull=mix(arc,vec3(.19,.28,.66),min(.32,.23*surge));
-      vec3 light=hull*(.46*body+.11*veil)+vec3(.69,.94,1.)*core*(.65+.25*ignition);
+      vec3 light=hull*(.46*body+.11*veil)+coreColor*core*(.65+.25*ignition);
       gl_FragColor=vec4(light*power,body*power*.31);
     }
   }
@@ -170,7 +184,33 @@ const jetFragment = `
 
 const sparkVertex = `
   varying vec3 tint;
+  void ornament(){
+    vec2 quad=vec2(position.x,2.*position.y-1.);
+    float phase=clock*(1.19+.57*scatter.w);
+    float t=fract(scatter.x+phase);
+    vec3 p=pipes[gl_InstanceID%pipeCount];
+    float loft=nitroShape==1 ? .40 : nitroShape==2 ? .27 : .11;
+    p.x+=(scatter.y-.5)*(.16+.96*t);
+    p.y+=.04+t*(loft+.24*scatter.z)-.13*t*t;
+    p.z+=(.52+t*(1.46+.33*scatter.z))*(.69+.31*power);
+    vec4 center=modelViewMatrix*vec4(p,1.);
+    float eye=-center.z;
+    uvFx=quad;
+    vec3 hue=nitroShape==1?vec3(.24,.72,1.):
+      nitroShape==2?vec3(.63,.39,.91):nitroShape==3?vec3(.96,.27,.54):vec3(1.,.79,.32);
+    if(nitroTint>.5)hue=mix(vec3(.32),boostHue(),.78);
+    tint=hue*power*(.66+.21*scatter.y)*smoothstep(.015,.23,t)*(1.-smoothstep(.57,1.,t));
+    // Keep near-plane intersections and close-ups from expanding into a
+    // screen splash. These quads still share the car's actual depth.
+    if(eye<.42){gl_Position=vec4(2.,2.,2.,1.);return;}
+    float size=min(.141+.051*scatter.z,eye*.020);
+    tint*=smoothstep(.006,.014,size/eye);
+    if(nitroShape==2)quad.x*=.76+.23*sin(clock*15.+scatter.x*6.283);
+    center.xy+=quad*size;
+    gl_Position=projectionMatrix*center;
+  }
   void main(){
+    if(nitroShape>0){ornament();return;}
     float t=fract(scatter.x+clock*(2.5+floor(scatter.w*4.)*.5));
     float path=t+position.y*(.033+.092*scatter.z);
     vec3 tip=pipes[gl_InstanceID%pipeCount];
@@ -182,6 +222,7 @@ const sparkVertex = `
     tint=mix(vec3(1.,.28,.028),vec3(1.,.83,.41),scatter.y);
     tint=mix(tint,vec3(.13,1.,.88),depthMix);
     tint=mix(tint,mix(vec3(.13,.96,1.),vec3(.96,.27,1.),scatter.z),surge);
+    if(nitroTint>.5)tint=mix(tint,boostHue(),.72);
     tint*=power*smoothstep(.02,.26,t)*(1.-smoothstep(.43,1.,t))*(1.-.26*tech);
     gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
   }
@@ -223,21 +264,53 @@ const streakFragment = `
   }
 `
 
+const emberFragment=streakFragment.replace('void main(){','void emberStreak(){')+`
+  float glyph(vec2 p){
+    vec2 a=abs(p);
+    if(nitroShape==1)return abs(length(p)-.60)-.085;
+    if(nitroShape==2){
+      vec2 q=vec2(a.x,p.y);
+      float fore=length((q-vec2(.36,.20))*vec2(1.05,1.21))-.36;
+      float hind=length((q-vec2(.29,-.29))*vec2(1.37,1.19))-.29;
+      return min(min(fore,hind),max(a.x-.075,a.y-.46));
+    }
+    if(nitroShape==3){
+      float top=length(vec2(a.x-.255,p.y-.25))-.342;
+      float point=max(p.y-.20,max(-p.y-.69,a.x-(p.y+.69)*.59));
+      return min(top,point);
+    }
+    // A concave four-point light glint, not a screen-facing hard cross.
+    return max(a.x,a.y)+2.78*min(a.x,a.y)-.77;
+  }
+  void main(){
+    if(nitroShape==0){emberStreak();return;}
+    float d=glyph(uvFx);
+    float aa=clamp(fwidth(d)*.62,.023,.20);
+    float mask=1.-smoothstep(-aa,aa,d);
+    if(nitroShape==1){
+      float bead=length(uvFx-vec2(-.26,.37));
+      mask=max(mask,.78*(1.-smoothstep(.085,.20,bead)));
+    }
+    gl_FragColor=vec4(tint*mask,0.);
+  }
+`
+
 export function makeEffects(scene, rival = false) {
   const uniforms = {
     pipes: { value: Array.from({ length: 4 }, () => new T.Vector3()) },
+    nitroTint:{value:0}, nitroColor:{value:new T.Color()}, nitroShape:{value:0},
     surge:{value:0},afterburn: {value:0}, pipeCount: { value: 1 }, power: { value: 0 }, speed: { value: 0 }, tech:{value:0},ignition:{value:0},
     depthMix: { value: 0 }, grounded: { value: 1 },
     clock: { value: 0 }, travel: { value: 0 }, road: { value: 0 }
   }
   const plumes = ribbons(scene, uniforms, [1, 1, 16], 4, jetVertex, jetFragment, 3)
-  const embers = ribbons(scene, uniforms, [1], 48, sparkVertex, streakFragment, 4)
+  const embers = ribbons(scene, uniforms, [1], 48, sparkVertex, emberFragment, 4)
   const rush = rival ? null : ribbons(scene, uniforms, [1], 20, rushVertex, streakFragment, 5, true)
   const suspension = new T.Euler()
 
   // Brief lift and shift flames use the same nozzles as boost. These run
   // from vehicle state, so muting the speakers never disables the effect.
-  let previous=null,charge=0,gear=0,cut=0,flame=0,priorBoost=0
+  let previous=null,charge=0,gear=0,cut=0,flame=0,priorBoost=0,lastTint=-1
   function update(hero, player, dt, fp, reduced, menu, eco, submerged = 0, preview = false, visualBoost = player.nitro) {
     const load=player.boost||0
     if(reduced||menu||fp||player.airborne||previous!==player){
@@ -271,6 +344,18 @@ export function makeEffects(scene, rival = false) {
     const firing = (!menu || preview) && !fp && power > .015 && count > 0
     plumes.visible = firing
     embers.visible = firing && !reduced && power > .22
+    // This is local cosmetics only. Stock, garage rev, overrun and quiet
+    // driving never take these branches, even with a look on the car.
+    const look=tech&&firing&&!rival?hero.userData.nitroLook:null
+    const ink=look?.color
+    const tint=Number.isInteger(ink)&&ink>=0&&ink<=0xffffff
+    uniforms.nitroTint.value=+tint
+    if(tint&&ink!==lastTint){
+      uniforms.nitroColor.value.setHex(ink)
+      lastTint=ink
+    }
+    const shape=embers.visible?(accents.get(look?.effect)??0):0
+    uniforms.nitroShape.value=shape
     if(rush){
       const active=!menu&&!reduced
       const speed=active?T.MathUtils.smoothstep(player.v,city?15:26,city?49:65):0
@@ -290,7 +375,7 @@ export function makeEffects(scene, rival = false) {
     uniforms.grounded.value = 1 - T.MathUtils.smoothstep(city?player.airY:hero.position.y, 0, .24)
     uniforms.clock.value += dt * (reduced ? .36 : 1)
     uniforms.road.value = (player.s * 23) % (2 * Math.PI)
-    embers.geometry.instanceCount = tech ? (eco ? 8 : 24) : (eco ? 20 : 48)
+    embers.geometry.instanceCount = shape ? (eco ? 6 : 12) : tech ? (eco ? 8 : 24) : (eco ? 20 : 48)
     if (!firing) return
 
     uniforms.pipeCount.value = plumes.geometry.instanceCount = count

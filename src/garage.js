@@ -1,4 +1,5 @@
 import {vinylLab} from './vinyl-lab.js'
+import {installGarageNitro} from './garage-nitro.js'
 import {isPrint} from './vinyl-book.js'
 import {bodySlots,fitPart,partAt,kitValue} from './body-kit.js'
 import {collection,ramanchikId} from './collection.js'
@@ -119,6 +120,7 @@ function installPanels(saved,commit,preview){
       </div>
     </div>`)
   get('finishPanel').append(...finish)
+  const describeNitro=installGarageNitro(saved,commit,get('specNote'))
   const pages=[...get('garagePages').children]
   const vinylButton=addStudioButton()
   function addStudioButton(){
@@ -205,6 +207,7 @@ function installPanels(saved,commit,preview){
     get('tuneHint').textContent=info
   }
   function redraw(){
+    if(page===0)describeNitro()
     if(page===1)describeKit()
     if(page===2)describeSetup()
     if(page===3)describeTuning()

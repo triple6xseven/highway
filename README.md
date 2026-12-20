@@ -447,9 +447,11 @@ If a controller starts the game before the browser allows audio, tap **Tap to en
 
 Glassline now has the Pearl Gates and an animated sky shuttle. Around Helios Plaza, look for the inlaid fountains and lanterns. The garage also has two original bodies. **Aurelia** is a bronze-trimmed V8 grand tourer. **Ione** is a turbine-assisted AWD concept with a split tail. Both have their own measured setup and engine sound.
 
-The garage includes 31 road cars. Ten of them are Solstice, Mistral, Nocturne, Xiphos, Sable, Koi, Caldera, Alcyon, Cassette and Seraph. They share five engine families and use individual mass, gearing, torque and grip settings. Garage figures come from the dry Sport simulation.
+The garage includes 33 road cars. Ten of them are Solstice, Mistral, Nocturne, Xiphos, Sable, Koi, Caldera, Alcyon, Cassette and Seraph. They share five engine families and use individual mass, gearing, torque and grip settings. Garage figures come from the dry Sport simulation.
 
 The city map now offers a short **Daily sprint** across existing gates. It rotates at 00:00 UTC, starts timing at the first gate, and keeps your best time on this device. **Join meet** at Sunset Club, Marble Arcade, Orchid Garden, Lantern Terrace or Violet Vigil. Park under the lights to mark the spot as visited, or join the same stop with friends in a city room.
+
+**Garage → Finish → Nitro look** changes the exhaust and trail on the current car. Keep Stock or pick a custom color and a bubble, butterfly, heart or star trail. These choices do not change boost power and are not sent to multiplayer drivers.
 
 ### Live radio
 
