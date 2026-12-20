@@ -103,7 +103,9 @@ function* buildRoadData(g,sliced){
 }
 
 export function sampleRoad(g,d,out){
-  const a=roadData(g).data
+  return surfaceSample(roadData(g).data,d,out)
+}
+function surfaceSample(a,d,out){
   const f=clamp(d,0,end)/spacing,i=Math.min(Math.floor(f),end/spacing-1),t=f-i
   const j=i*stride,k=j+stride
   out.x=a[j]+(a[k]-a[j])*t
@@ -146,19 +148,26 @@ export function stopOnRoad(leader,others){
     return {x:dest.x,z:dest.z,altitude:dest.altitude,azimuth:dest.azimuth,ridge:dest.ridge,climb:d}
   }
 }
+function projectForward(a,d,x,z){
+  const f=clamp(d,0,end)/spacing,i=Math.min(Math.floor(f),end/spacing-1),t=f-i
+  const j=i*stride,k=j+stride
+  const dx=wrap(x-(a[j]+(a[k]-a[j])*t)),dz=wrap(z-(a[j+2]+(a[k+2]-a[j+2])*t))
+  const fx=a[j+3]+(a[k+3]-a[j+3])*t,fz=a[j+4]+(a[k+4]-a[j+4])*t
+  return dx*fx+dz*fz
+}
 export function roadFloor(p,out){
-  const g=ridgeOf(p)
+  const g=ridgeOf(p),data=roadData(g).data
   // Follow the last projection, never search the whole loop. Another arm
   // of a hairpin cannot steal the tyres, including near the map seam.
+  // Intermediate stations need only the centre and horizontal tangent.
   let d=p.climb
   for(let n=0;n<3;n++){
-    sampleRoad(g,d,out)
-    const forward=wrap(p.x-out.x)*out.fx+wrap(p.z-out.z)*out.fz
+    const forward=projectForward(data,d,p.x,p.z)
     d=clamp(d+forward,0,end)
     if(Math.abs(forward)<.002)break
   }
   p.climb=d
-  sampleRoad(g,d,out)
+  surfaceSample(data,d,out)
   const dx=wrap(p.x-out.x),dz=wrap(p.z-out.z)
   out.d=d
   out.side=dz*out.fx-dx*out.fz

@@ -451,3 +451,74 @@ test('auto preserves a near-30 Hz jittered phone ride once the protection has en
   for(let i=0;i<180;i++)aboveHeadroom.due(now+=1000/32,30,true)
   assert.equal(aboveHeadroom.passthrough,false,'do not expand the automatic guard beyond near-cap cadence')
 })
+
+test('wide adaptive iPhone pass tries fewer pixels before pacing at the exhausted floor',()=>{
+  const maximum=2.52,wide=new FrameBudget(),control=new FrameBudget()
+  for(const b of [wide,control]){b.level=4;b.reserve=2}
+  wide.setWidePass(true)
+  const before=control.scale(maximum)
+  // Trace-inspired pressure, not a model of measured phone FPS.
+  for(let i=0;i<24*4.5;i++){wide.sample(1/24,true,maximum);control.sample(1/24,true,maximum)}
+  assert.equal(control.capped,true,'negative control: old floor goes straight to 30 pacing')
+  assert.equal(wide.capped,false,'give the smaller buffer a fresh measurement first')
+  assert.equal(wide.wideRelief,true)
+  const after=wide.scale(maximum)
+  assert.equal(after,Math.max(.68,before*.86))
+  assert.ok(after*after<before*before*.75,'material pixel work reduction')
+  for(let i=0;i<24*4.5;i++)wide.sample(1/24,true,maximum)
+  assert.equal(wide.capped,true,'still cap if the smaller buffer buys no usable draws')
+  assert.equal(wide.wideRelief,true)
+})
+
+test('wide surface relief is one guarded step; it backs off a failed recovery probe',()=>{
+  const b=new FrameBudget(),maximum=2.52
+  b.setWidePass(true);b.level=4;b.reserve=2
+  const play=(fps,secs)=>{for(let i=0;i<fps*secs;i++)b.sample(1/fps,true,maximum)}
+  play(25,4.5)
+  assert.ok(b.wideRelief)
+  play(40,20)
+  assert.ok(b.wideRelief,'a partial recovery does not repeatedly trade frames for sharpness')
+  play(60,8.5)
+  assert.equal(b.wideRelief,false,'a sustained recovery can restore the standard surface')
+  assert.ok(b.wideTrial>0)
+  play(27,3)
+  assert.ok(b.wideRelief,'one freshly measured regression undoes the probe')
+  assert.equal(b.wideRetry,10)
+  play(60,9)
+  assert.ok(b.wideRelief,'space out subsequent blur/sharpness oscillations')
+  assert.equal(b.setWidePass(false),true,'leaving wide mode restores the standard resolution once')
+  assert.equal(b.scale(maximum),b.scale(maximum,2,false))
+  assert.equal(b.setWidePass(false),false)
+})
+
+test('wide relief does not override manual pacing or locked resolution',()=>{
+  const maximum=2.52
+  for(const [target,adaptive,automatic] of [[60,true,false],[30,true,false],[60,false,true]]){
+    const b=new FrameBudget()
+    b.reset(target,.8,adaptive)
+    b.setWidePass(true)
+    if(adaptive){b.level=4;b.reserve=2}
+    for(let i=0;i<120;i++)b.sample(1/25,automatic,maximum)
+    assert.equal(b.wideRelief,false)
+  }
+  const b=new FrameBudget()
+  b.setWidePass(true);b.level=4
+  b.reserve=1
+  for(let i=0;i<24&&b.reserve===1;i++)b.sample(.055,true,3.3)
+  assert.equal(b.reserve,2)
+  assert.equal(b.capped,false,'measure emergency resize without simultaneously throwing away refreshes')
+})
+
+test('wide Auto skips no-op reserve surfaces on both normal and severe pressure paths',()=>{
+  for(const dt of [1/26,.05]){
+    const b=new FrameBudget(),maximum=1.1,changes=[]
+    b.setWidePass(true);b.level=4
+    for(let i=0;i<Math.ceil(4.5/dt);i++){
+      const before=b.scale(maximum)
+      if(b.sample(dt,true,maximum))changes.push([before,b.scale(maximum)])
+    }
+    assert.deepEqual(changes,[[.8,.8*.86]],'only one actual surface change')
+    assert.equal(b.reserve,0)
+    assert.equal(b.wideRelief,true)
+  }
+})

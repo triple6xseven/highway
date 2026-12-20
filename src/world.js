@@ -217,10 +217,12 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   const desktopFacades=!device.ios&&!device.android
   if(desktopFacades)u.facadeRelief={value:0}
   const budget=new FrameBudget()
-  let pending=0,nextQuality
+  let pending=0,nextQuality,mountainRide=false
   const minimum=()=>(device.tier==='compact'||graphics.saver) ? .68 : .8
   budget.reset(plan.target,minimum(),plan.adaptiveQuality)
   const maximum=()=>renderCeiling(plan,quality,devicePixelRatio,w,h)
+  const widePhonePass=()=>mountainRide&&device.ios&&w>=730&&aspect>=1.55&&!viewport&&!filmFormat&&
+    graphics.target==='auto'&&plan.adaptiveQuality&&!graphics.saver
   // Reuse a single scene, multisample target and anti-alias pass.
   // Coalesce rapid presets so the driver sees one buffer resize at rest.
   function size(){
@@ -231,6 +233,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       plan=renderPlan(device,quality,graphics)
       budget.reconfigure(plan.target,minimum(),previous,maximum(),plan.adaptiveQuality,graphics.target==='auto')
     }
+    budget.setWidePass(widePhonePass())
     const ratio=budget.scale(maximum())
     const width=Math.round(w*ratio),height=Math.round(h*ratio)
     if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false)
@@ -277,6 +280,8 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     return resized
   }
   function adaptResolution(dt,driving,mountain){
+    mountainRide=mountain
+    if(budget.setWidePass(widePhonePass())){size();return}
     if(pending){
       pending-=dt
       if(pending<=0)size()
@@ -808,7 +813,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     const {memory,render,programs}=renderer.info
     return {...memory,passStream:{...u.passStream},cityStream:{...u.cityStream},cityRiderPrep:u.cityRiders?.prepared??0,cityResident:u.cityResident?.value??0,wheel:rim?.report(),drawDistance:visibility.report(),shaders:programs.length,draws:render.calls,triangles:render.triangles,
       rackAngle:rack.angle,rackRate:rack.rate,visibleTraffic,visibleVehicles,
-      device:{...device},targetFps:this.target||'display',requestedFps:plan.target||'display',adaptive30:budget.capped,adaptation:{revision:budget.revision,reason:budget.reason,fps:budget.rate},relief:budget.reserve,lightFx,
+      device:{...device},targetFps:this.target||'display',requestedFps:plan.target||'display',adaptive30:budget.capped,adaptation:{revision:budget.revision,reason:budget.reason,fps:budget.rate},relief:budget.reserve,widePassRelief:budget.wideRelief,lightFx,
       adaptiveQuality:plan.adaptiveQuality,renderScale:plan.resolution,shadows:u.shadowRange.value,reflections:!!u.fullMirror.value,aa:plan.aa,
       resolution:[canvas.width,canvas.height],quality,loadLevel:budget.level,samples:lens.samples()}
   }}
