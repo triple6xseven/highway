@@ -188,3 +188,28 @@
     top:calc(var(--t) + 139px);height:39px;padding-block:4px
   }
 }
+
+/* Timer and run actions own the left rail on touch-screen mountain passes.
+   Keep the optional diagnostics to the side of the road, clear of the pedals. */
+@media (pointer:coarse) and (orientation:landscape) and (max-height:520px) {
+  #hud.passRoad:not(.city,.leftHanded) #perfStats {
+    left:auto;right:var(--r);top:calc(var(--t) + 115px);bottom:auto;
+    padding:4px 7px;line-height:1.2
+  }
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-width:600px) {
+  #hud.passRoad:not(.city,.leftHanded) #perfStats {
+    left:var(--l);right:auto;top:var(--t);bottom:auto;
+    columns:2;column-gap:5px;width:min(310px,54vw);padding:2px 4px;
+    font-size:10px;line-height:1.08;white-space:pre-wrap;overflow-wrap:anywhere
+  }
+}
+@media (pointer:coarse) and (orientation:portrait) {
+  #hud.passRoad.analog:not(.city) #perfStats {
+    bottom:max(calc(var(--b) + 133px),calc(var(--rowY) + var(--btnH) + 5px))
+  }
+}
+
+@media (pointer:coarse) and (orientation:portrait) and (max-width:354px) {
+  #hud.passRoad.analog:not(.city,.leftHanded) #perfStats {left:auto;right:var(--r)}
+}

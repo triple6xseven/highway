@@ -166,12 +166,14 @@ export class Peer {
     this.key=key
     const watch=()=>{
       if(this.pc!==pc)return
+      // ICE-only browsers may recover straight to "completed", without
+      // emitting "connected" on the way back from a brief network drop.
       const state=pc.connectionState||pc.iceConnectionState
       if(state==='failed'||state==='closed'||pc.iceConnectionState==='failed')this.closed(pc,timedOut)
       else if(state==='disconnected'){
         clearTimeout(this.timer)
         this.timer=setTimeout(()=>this.closed(pc,timedOut),8000)
-      }else if(state==='connected'&&this.channel?.readyState==='open')clearTimeout(this.timer)
+      }else if((state==='connected'||state==='completed')&&this.channel?.readyState==='open')clearTimeout(this.timer)
     }
     pc.onconnectionstatechange=pc.oniceconnectionstatechange=watch
     try {

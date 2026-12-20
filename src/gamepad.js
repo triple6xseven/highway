@@ -107,7 +107,10 @@ export function installGamepad({driving,connected,action,saved,save,rev,layoutEd
   const buttons=new Uint8Array(17)
   let index=-1, direction='', repeatAt=0
   const root=document.documentElement
-  const visible=el=>!!el?.getClientRects().length&&!el.closest('[hidden],[inert]')&&getComputedStyle(el).visibility==='visible'
+  // Closed disclosures may report rectangles for their unfocusable contents.
+  // Keep the summary itself available, even when it contains a nested label.
+  const visible=el=>!!el&&!el.closest('[hidden],[inert],details:not([open]) > :not(summary)')&&
+    !!el.getClientRects().length&&getComputedStyle(el).visibility==='visible'
   const controls=()=>{
     const dialogs=[...document.querySelectorAll('dialog[open],[role="dialog"][aria-modal="true"]')].filter(visible)
     const scope=dialogs.at(-1)??document

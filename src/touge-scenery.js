@@ -66,6 +66,21 @@ function clearRoof(origin,centres){
   }
   return limit
 }
+// Every conifer, roadside rock and roof reuses one of a few complete cone
+// profiles. Their angles, base ripple and shade depend only on side count.
+const coneProfiles=new Map()
+function coneProfile(side){
+  let profile=coneProfiles.get(side)
+  if(profile)return profile
+  profile=new Float64Array(4*side)
+  for(let i=0,k=0;i<side;i++,k+=4){
+    const t=2*Math.PI*i/side,c=Math.cos(t)
+    profile[k]=Math.sin(t);profile[k+1]=c
+    profile[k+2]=.08*Math.sin(3*t);profile[k+3]=.5+.30*c
+  }
+  coneProfiles.set(side,profile)
+  return profile
+}
 function bake(index,solid,halo,scratch,connected){
   const first=index*span,end=first+span
   const width=tougeHalfWidth/5.2
@@ -127,24 +142,35 @@ function bake(index,solid,halo,scratch,connected){
     quad(a,a+3,a+7,a+4)
     quad(a+1,a+5,a+6,a+2)
   }
-  // Extrude a profile along the real curved road, including tunnel ceilings.
+  // Road strips, shoulders and tunnel walls repeatedly visit the same 2 m
+  // stations in this section. Cache the exact centre and across-road axis.
+  const grid=scratch.bandGrid
+  for(let i=0,k=0;i<=span;i+=2,k+=5){
+    routePoint(first+i,0,origin)
+    const a=tougeHeading(first+i)
+    grid[k]=origin.x;grid[k+1]=origin.y;grid[k+2]=origin.z
+    grid[k+3]=Math.cos(a);grid[k+4]=Math.sin(a)
+  }
+  // Both endpoints are on this section's 2 m grid; every station stores five values.
   function band(s0,s1,x0,y0,x1,y1,col,next=col){
     let a=-1
-    const parts=Math.max(1,Math.ceil((s1-s0)/2))
-    for(let i=0;i<=parts;i++){
-      const s=s0+(s1-s0)*i/parts
-      anchor(s)
-      const b=v(x0,y0,0,col)
-      v(x1,y1,0,next)
-      if(a>=0)quad(a,a+1,b+1,b)
-      a=b
+    x0*=width;x1*=width
+    const dye0=paint(col),dye1=paint(next)
+    for(let k=(s0-first)/2*5,end=(s1-first)/2*5;k<=end;k+=5){
+      const x=grid[k],y=grid[k+1],z=grid[k+2],c=grid[k+3],b=grid[k+4]
+      const n=coords.length/3
+      coords.push(x+x0*c,y+y0,z+x0*b);tones.push(dye0.r,dye0.g,dye0.b)
+      coords.push(x+x1*c,y+y1,z+x1*b);tones.push(dye1.r,dye1.g,dye1.b)
+      if(a>=0)quad(a,a+1,n+1,n)
+      a=n
     }
+    anchor(s1)
   }
   function cone(x,y,z,r,h,col,side=6) {
     const a=v(x,y+h,z,col,1.52)
-    for(let i=0;i<side;i++){
-      const t=2*Math.PI*i/side
-      const b=v(x+r*Math.sin(t),y+.08*Math.sin(3*t),z+r*Math.cos(t),col,.5+.30*Math.cos(t))
+    const profile=coneProfile(side)
+    for(let i=0,k=0;i<side;i++,k+=4){
+      const b=v(x+r*profile[k],y+profile[k+2],z+r*profile[k+1],col,profile[k+3])
       faces.push(a,b,i+1===side?a+1:b+1)
     }
   }
@@ -570,18 +596,27 @@ export function makeTouge(scene,u,extension=null){
     scene.add(preview)
   }
   function build(index){
+    const trace=u.rideStats,then=trace?performance.now():0
     if(preview){scene.remove(preview);preview=null}
     if(!scratch){
       const samples=new Float32Array((tougeLength/8+1)*3),point=new T.Vector3()
       for(let d=0;d<=tougeLength;d+=8)routePoint(d,0,point).toArray(samples,d*3/8)
-      scratch={palette:new Map(),coords:new Triples(Float32Array),tones:new Triples(Float32Array),faces:new Triples(Uint16Array),centres:samples}
+      scratch={bandGrid:new Float64Array((span/2+1)*5),palette:new Map(),coords:new Triples(Float32Array),tones:new Triples(Float32Array),faces:new Triples(Uint16Array),centres:samples}
     }
     const chunk=chunks[index]=bake(index,solid,halo,scratch,!!extension)
+    chunk.children[1].onBeforeRender=()=>{
+      if(u.rideStats)u.rideStats.lights+=chunk.children[1].geometry.attributes.position.count
+    }
     if(extension)chunk.add(extension.section(index*span,index*span+span))
     chunk.visible=false
     valley.add(chunk)
     stream.resident++
     stream.built++
+    if(trace){
+      const cost=performance.now()-then
+      trace.buildMs+=cost
+      trace.peakBuild=Math.max(trace.peakBuild,cost)
+    }
     return chunk
   }
   function release(){
@@ -658,10 +693,24 @@ export function makeTouge(scene,u,extension=null){
         body.material=margin>0&&delta.distanceToSquared(sphere.center)<margin*margin?near:solid
         body.visible=drawWindow(body.geometry,chunk.userData.window,chunk.position,frustum,eye,range)
         if(extension)extension.showDeck(chunk.children[2],chunk.position,frustum,eye,range)
+        if(u.rideStats){
+          const trace=u.rideStats,deck=chunk.children[2]
+          if(body.visible){
+            trace.chunks++
+            trace.faces+=body.geometry.drawRange.count/3
+          }
+          if(deck?.visible)trace.deck+=deck.geometry.drawRange.count/3
+        }
       }
     }
     if(!missing&&warm!==-1)build(warm)
     sky(anchor?origin:camera,theta,station,camera)
+    if(u.rideStats){
+      for(const mesh of skyRoot.children){
+        const g=mesh.geometry
+        if(g&&mesh.visible)u.rideStats.sky+=Math.min(g.index?.count??g.attributes.position.count,g.drawRange.count)/3
+      }
+    }
   }
   // Work outwards from the intended entry, including roads that double
   // back into view. Each call pays for at most one 120 m section.

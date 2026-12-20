@@ -168,6 +168,32 @@ test('Auto measures the smaller surface before pacing at 30 and backs off a fail
   assert.ok(!b.capped)
 })
 
+test('Auto spaces out failed display-rate probes but retries at most 18 steady seconds apart',()=>{
+  const b=new FrameBudget()
+  b.reset(0)
+  const play=(fps,seconds)=>{
+    for(let i=0;i<fps*seconds;i++)b.sample(1/fps,true)
+  }
+  function waitForCap(){
+    for(let i=0;i<32*16&&!b.capped;i++)b.sample(1/32,true)
+    assert.ok(b.capped)
+  }
+  waitForCap()
+  for(const [early,late] of [[4,1],[8,2],[16,3],[16,3]]){
+    play(30,early)
+    assert.ok(b.capped, 'do not repeat a failed display-rate probe immediately')
+    play(30,late)
+    assert.ok(!b.capped, 'always retry when capped presentation is steady')
+    waitForCap()
+  }
+  play(30,19)
+  assert.ok(!b.capped)
+  play(56,12)
+  waitForCap()
+  play(30,5)
+  assert.ok(!b.capped, 'a successful uncapped stretch restores the short first probe')
+})
+
 test('sustained severe stalls after resume bypass the normal cooldown',()=>{
   const b=new FrameBudget()
   b.rest()

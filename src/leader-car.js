@@ -66,6 +66,10 @@ export function leaderCar(u,camera){
       const overlap=a&&b&&a.variant===b.variant&&Math.abs(a.a-b.a)<.42&&Math.abs(a.b-b.b)<.17
       time.draw(scene,a,p,pose,w,h,parent,null,overlap)
       drift.draw(scene,b,p,pose,w,h,parent,time,overlap)
+      if(u.rideStats){
+        // Bits 0/1 are Time/Drift poses and 2/3 are the local fallbacks.
+        u.rideStats.mask=(a?1:0)|(b?2:0)|(a?.tape.reference?4:0)|(b?.tape.reference?8:0)
+      }
     }
   }
 }
@@ -87,6 +91,7 @@ function slot(u,camera,id){
   }
   function prepare(shape,category){
     if(!car||variant!==shape){
+      const trace=u.rideStats,start=trace?performance.now():0
       car?.userData.release()
       variant=shape
       car=makeCar(0xff674f,'hero',variant,u)
@@ -97,6 +102,8 @@ function slot(u,camera,id){
       material.transparent=true
       echoPaint(car,true)
       material.uniforms.replay.value=category==='drift'?2:1
+      if(trace){trace.ghostMs+=performance.now()-start;trace.ghostPrep++}
+      car.children[0].children[0].onBeforeRender=()=>{if(u.rideStats)u.rideStats.ghosts++}
     }
   }
   function warm(shape,category){

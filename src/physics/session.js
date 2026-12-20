@@ -125,11 +125,23 @@ export function driveCourse(race,dt,command){
     const last=p.reverseSpeed||0
     p.reverseSpeed=Math.max(0,last+Math.max(-10*dt,Math.min(4*dt,target-last)))
     if(p.reverseSpeed>0&&p.s>0){
-      const ds=-Math.min(p.s,p.reverseSpeed*dt)
+      const ds=-p.reverseSpeed*dt
       const steer=Math.max(-1,Math.min(1,command.steer||0))
-      p.yaw=Math.max(-.95,Math.min(.95,p.yaw+ds*(Math.tan(.5*steer)/2.65-race.curvature)))
-      p.x+=ds*Math.sin(p.yaw)
-      p.s+=ds*Math.cos(p.yaw)
+      const turn=ds*(Math.tan(.5*steer)/2.65-race.curvature)
+      const yaw=Math.max(-.95,Math.min(.95,p.yaw+turn))
+      const advance=ds*Math.cos(yaw)
+      // Clip the projected step, not the tyre's path length. Otherwise an
+      // angled car keeps approaching the line without ever reaching it.
+      if(-advance>=p.s){
+        const fraction=p.s/-advance
+        p.x+=ds*Math.sin(yaw)*fraction
+        p.yaw=Math.max(-.95,Math.min(.95,p.yaw+turn*fraction))
+        p.s=p.reverseSpeed=0
+      }else{
+        p.yaw=yaw
+        p.x+=ds*Math.sin(yaw)
+        p.s+=advance
+      }
       p.v=p.vx=p.heading=p.slip=p.dynamics.longitudinal=p.dynamics.lateral=p.dynamics.yawRate=0
       p.steer=steer
       return

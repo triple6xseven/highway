@@ -128,14 +128,15 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   })
   const buttons=['left','right','brake','gas','nitro','handbrake'].map(id=>document.getElementById(id)).filter(Boolean)
   const held=new Map()
-  // Retain a complete tap that fell between two input samples. A cancel,
+  // Retain a complete steering or pedal tap from touch or keyboard. A cancel,
   // pause or lost capture must never create a new command.
   const taps=new Map()
   const slidePedals=new Set(['gas','brake','nitro','handbrake'])
   function release(id,completed){
     const key=held.get(id)
     if(!key)return
-    if(completed&&!key.sampled&&typeof id==='number'&&key.action!=='nitro'&&key.action!=='handbrake'){
+    const a=key.action
+    if(completed&&!key.sampled&&(a==='left'||a==='right'||a==='gas'||a==='brake')){
       if(key.action==='left'||key.action==='right')taps.delete(key.action==='left'?'right':'left')
       taps.set(key.action,key.level)
     }
@@ -233,7 +234,10 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
       press(e.code,code==='Space'?space:bindings[code])
     }
   })
-  window.addEventListener('keyup',e=>press(e.code))
+  window.addEventListener('keyup',e=>{
+    const completed=playing()&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.target?.matches?.('input,textarea,select,[contenteditable]')
+    release(e.code,completed)
+  })
   function recenter(){center=null;tilt=filtered=0}
   function orient(e){
     if(!enabled||e.beta==null||e.gamma==null)return

@@ -56,17 +56,16 @@ export class DriverSeat extends DriverHead {
     this.redline=8500
     this.point=new T.Vector3()
   }
-  // Issue one preparation step per menu frame. A camera shortcut during
-  // a race can finish synchronously without drawing a missing wheel.
+  // Build one geometry stage at a time; each seat owns its partial work.
   build(){
     const t=this.trim??=trim()
     if(!t.frame)t.scene.add(t.frame=windscreen(t.material))
     else if(!t.dash)t.panel.add(t.dash=dashboardTrim(t.material))
     else if(!t.hub)t.pivot.add(t.hub=driverWheel(t.material))
   }
-  warm(renderer,lens){
-    const limit=this.redline
+  warm(renderer,lens,limit=this.redline){
     if(this.ready===limit)return true
+    this.ready=undefined // A replacement dial can invalidate the last completed limit.
     if(!this.trim?.hub){
       this.build()
       return false
@@ -76,10 +75,31 @@ export class DriverSeat extends DriverHead {
       if(cluster.prepare(limit,true))this.faceLimit=limit
       return false
     }
-    renderer.initTexture(cluster.mesh.material.map)
+    const map=cluster.mesh.material.map
+    if(this.uploaded!==map){
+      renderer.initTexture(map)
+      this.uploaded=map
+      return false
+    }
     if(!this.linked){
+      if(!this.programs){
+        this.programs=new Set()
+        lens.warm(scene,camera,this.programs)
+        this.warmUntil=performance.now()+1500
+        return false
+      }
+      // Like the city, poll shader completion without stalling the road. Resolve
+      // at most one program per frame; an unresponsive driver uses normal draw.
+      if(performance.now()<this.warmUntil)for(const program of this.programs){
+        if(!renderer.info.programs.includes(program)){this.programs.delete(program);continue}
+        if(!program.isReady())continue
+        program.getUniforms()
+        this.programs.delete(program)
+        return false
+      }
+      if(this.programs.size&&performance.now()<this.warmUntil)return false
+      this.programs=null
       this.linked=true
-      lens.warm(scene,camera).catch(()=>{})
     }
     this.ready=limit
     return true
@@ -87,6 +107,7 @@ export class DriverSeat extends DriverHead {
   render(renderer,p,angle,paint,water,w,h,limit=this.redline){
     while(!this.trim?.hub)this.build()
     this.ready=this.faceLimit=limit
+    this.programs=null
     this.linked=true
     const {scene,camera,material,frame,panel,pivot,hub,cluster}=this.trim
     const aspect=w/h,portrait=1-smoothstep(aspect,.58,1.23)
@@ -128,6 +149,12 @@ export class DriverSeat extends DriverHead {
     renderer.render(scene,camera)
     renderer.autoClear=auto
   }
+  // The atlas and geometry still exist in CPU memory after a WebGL restore.
+  resetGPU(){
+    this.ready=undefined
+    this.uploaded=this.programs=null
+    this.linked=false
+  }
   dispose(){
     if(!this.trim)return
     const {scene,material,cluster}=this.trim
@@ -136,7 +163,7 @@ export class DriverSeat extends DriverHead {
     cluster.mesh.material.dispose()
     material.dispose()
     this.trim=null
-    this.ready=this.faceLimit=undefined
-    this.linked=false
+    this.faceLimit=undefined
+    this.resetGPU()
   }
 }

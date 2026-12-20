@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { analogAxis, normalizeAnalog } from '../src/analog.js'
 import { createInput } from '../src/input.js'
+import { createKeymap } from '../src/keyboard.js'
 
 test('A deep diagonal pulls the handbrake with one thumb and releases into throttle',t=>{
   const {pointer,read}=controls(t,{drift:true,analog:{layout:2,driftPull:true}})
@@ -51,7 +52,7 @@ test('One-thumb handbrake can be disabled for regular service braking',t=>{
 const neutral = {steer:0, throttle:0, brake:0, handbrake:0, nitro:false}
 
 // Mirror the browser event surfaces while using the live adapters and sampling code.
-function controls(t, {preset='sport', mode='thumb', size=120, analog, drift=false}={}) {
+function controls(t, {preset='sport', mode='thumb', size=120, analog, drift=false, playing=()=>true, keys=null}={}) {
   const elements = {}
   for (const id of ['hud','stick','thumbGuide','gas','brake','handbrake','left','right','nitro']) {
     elements[id] = Object.assign(new EventTarget(), {
@@ -71,8 +72,8 @@ function controls(t, {preset='sport', mode='thumb', size=120, analog, drift=fals
     t.after(() => old ? Object.defineProperty(globalThis,name,old) : delete globalThis[name])
   }
   const saved = {controlSize:size, analog}
-  const input = createInput(() => true, () => {}, () => {}, () => ({x:0}), () => mode,
-    () => drift, () => !drift, () => preset, saved)
+  const input = createInput(playing, () => {}, () => {}, () => ({x:0}), () => mode,
+    () => drift, () => !drift, () => preset, saved,null,keys)
   const pointer = (type,x=0,y=0,id=1) => elements.hud.dispatchEvent(Object.assign(new Event('pointer'+type),
     {button:0, pointerId:id, clientX:200+x, clientY:250+y}))
   const button = (name,type,y=0,id=2) => elements[name]['onpointer'+type]({
@@ -232,6 +233,33 @@ test('Old default gestures migrate once and overshoot cannot change pedals',t=>{
   pointer('move',85,120)
   assert.equal(read().brake,1)
   assert.equal(read().handbrake,0)
+})
+
+test('Short keyboard taps reach the next sample once, even with remapped keys and a held pedal',t=>{
+  const {key,read}=controls(t,{mode:'touch',keys:createKeymap({KeyA:'KeyZ'})})
+  const tap=code=>{key(code);key(code,'keyup')}
+  key('ArrowUp')
+  tap('KeyZ')
+  assert.deepEqual(read(),{...neutral,steer:-1,throttle:1})
+  assert.deepEqual(read(),{...neutral,throttle:1})
+  key('ArrowUp','keyup')
+  assert.deepEqual(read(),neutral)
+  tap('KeyW');tap('ArrowRight')
+  assert.deepEqual(read(),{...neutral,steer:1,throttle:1})
+  assert.deepEqual(read(),neutral)
+  tap('KeyA');tap('KeyS')
+  assert.deepEqual(read(),{...neutral,brake:1})
+  assert.deepEqual(read(),neutral)
+})
+
+test('Unobserved keyboard taps do not survive blur, pause or a cancelled hold',t=>{
+  let active=true
+  const {key,read,input}=controls(t,{mode:'touch',playing:()=>active})
+  key('KeyW');window.dispatchEvent(new Event('blur'));key('KeyW','keyup')
+  key('ArrowLeft');active=false;key('ArrowLeft','keyup');active=true
+  key('KeyS');key('KeyS','keyup');input.clear()
+  key('Space');key('Space','keyup');key('ShiftLeft');key('ShiftLeft','keyup')
+  assert.deepEqual(read(),neutral)
 })
 
 test('Rapid steering taps survive between frames with a separate throttle finger',t=>{

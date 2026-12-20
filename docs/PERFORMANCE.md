@@ -22,15 +22,23 @@ Auto filters sustained frame pressure. It eases changes over time while active. 
 - Touge chooses among 20 cached sections by camera position on the nearest lap. It prebuilds one extra nearby section per frame. A secondary curved deck closes gaps when you can see a different segment across a hairpin. The full-detail driving strip remains centred on the player.
 - The original game uses one multisample target and a post-processing pass. Pressure changes are based on frame intervals, not a sensor for temperature or GPU execution time.
 
+Mountain section assembly reuses the 2 m centreline samples across stacked roadside bands and reuses the trigonometry for repeatedly placed cone shapes. An alternating Windows benchmark with 280 post-warmup Foxfire Steps sections per version measured a median of 1.419 ms before and 1.136 ms after (p95 2.942 ms and 2.434 ms). Geometry and lighting buffers matched byte-for-byte across all 320 solo and connected section variants. These are CPU build timings, not phone frame rates.
+
 ## Phone budgets and frame pacing
 
 [Graphics](../src/graphics.js) chooses the starting budget locally. A reported Android platform with device memory at or below 4 GB or up to four logical cores starts Auto at a 1.18 pixel ratio ceiling, 610,000 pixels before user scaling, 30 FPS, FXAA, nearby shadows and simple reflections. Missing hints or five to six cores use a 1.52 ceiling and 1,210,000 pixels. These hints are approximate. There is no device database, fingerprint or remote lookup. Manual quality presets can override the starting profile. Battery saver caps the ratio at 1 and the unscaled area at 480,000 pixels.
 
-Input sampling, network updates and fixed simulation ticks stay on the animation callback. A separate deadline selects which frames to submit. At a requested 30 FPS a smooth second should average four 120 Hz ticks per drawn frame. Rate limits cannot overcome the device refresh rate. Frame pressure is measured against a 30 or 60 FPS budget. A sustained overload at maximum reduction can move an automatic profile to 30 FPS.
+Input sampling, network updates and fixed simulation ticks stay on the animation callback. A separate deadline selects which frames to submit. At a requested 30 FPS a smooth second should average four 120 Hz ticks per drawn frame. Rate limits cannot overcome the device refresh rate. Frame pressure is measured against a 30 or 60 FPS budget. A sustained overload at maximum reduction can move an automatic profile to 30 FPS. If a return to the display rate quickly falls back, the next check waits for about 9, then 18 seconds of steady 30 FPS. A sustained recovery or a graphics profile change restores the initial check. This reduces repeated pacing changes without changing input sampling or the simulation rate.
 
 The View panel includes a compact telemetry overlay. The report retains 180 frame intervals and computes percentiles on request. `frameMs` is the interval between submitted frames, `simulationAndGameMs` includes the other game work since the previous draw, and `renderSubmissionMs` measures CPU time in the drawing call. When the browser exposes disjoint GPU timer queries, the optional overlay shows sampled GPU execution time. Otherwise the overlay shows CPU submission and frame intervals. A large first frame can indicate shader startup. `visibleVehicles` counts placed visible models before GPU occlusion.
 
 A desktop Chromium test with Android hints of 3 GB, four cores, DPR 3 and an 896 × 414 viewport selected a 1057 × 489 buffer. Battery saver used 896 × 414 and averaged 4.00 simulation steps per frame at 30.01 FPS. The graphics switching smoke check ended with the same live framebuffer, renderbuffer, texture and buffer counts after 132 changes. These observations test routing, pacing and resource reuse on desktop. Battery life, sustained FPS and browser gestures still need real phones.
+
+### Extended ride diagnostics
+
+Extended diagnostics record locally until the driver chooses to send. An offline attempt or a failed acknowledgement leaves the same recording available for retry. The private inbox stores the five newest reports; retrying a stored receipt does not consume another slot.
+
+After building, run `node tests/ride-diagnostics.mjs` for a mobile-viewport run of Foxfire Steps. It exercises recording, offline retry, duplicate acknowledgement and discard against a local in-memory database. It never uploads to the live inbox. This tests browser behavior, not physical iPhone performance.
 
 ## City startup
 
@@ -242,11 +250,11 @@ In a 90-frame desktop Chromium trace with one projected peer, the stationary HUD
 
 ### First-person camera preparation
 
-Chase and external cameras allocate neither the old 3D cabin nor the 2D dashboard at startup. When Driver is selected the menu builds the windscreen, dash and steering wheel in separate frames, draws two dials, captions and digits in four more slices, then uploads the atlas and requests shader compilation. The previous frame remains visible while paused. Switching directly while driving completes pending work immediately so the first frame always has a steering wheel. A direct switch can still cost more than a frame.
+Chase and external cameras allocate neither the old 3D cabin nor the 2D dashboard at startup. When Driver is selected the menu builds the windscreen, dash and steering wheel in separate frames, draws two dials, captions and digits in four more slices, then uploads the atlas and requests shader compilation. While paused, the previous frame stays visible. During a live switch, the prior camera, input and simulation continue until geometry, dial textures and shaders are ready. A second camera command can cancel the request. An already prepared seat still switches immediately. After WebGL context restoration, the seat retains its CPU geometry and dial canvas and stages only the GPU upload and shader work again.
 
 A cold desktop Chromium run through Settings → Camera → Driver spent 46.9 ms in the unsliced instrument drawing step. After separating the font work, one run of the same menu path measured 9.2, 9.6, 9.7 and 6.0 ms across those four calls. The largest of all eight setup calls was 15.5 ms. These are individual JavaScript wall times including possible browser stalls. They exclude later GPU completion and do not predict phone FPS. The cabin still uses four draws, 10,608 triangles and a single 1024 × 512 dial atlas. Moving numbers, needles and lights update vertex attributes without rasterizing new text. A different engine limit triggers a fresh dial.
 
-To repeat, use a fresh browser context, record the Performance panel while selecting Driver in the menu and inspect calls to `DriverSeat.warm`. Start Highway and switch through Cockpit → 3D interior, Emerald and Classic. Check the instrument readings, steering position and the return to an unobstructed external view.
+To repeat, use a fresh browser context, record the Performance panel while selecting Driver in the menu and inspect calls to `DriverSeat.warm`. Start Highway and switch through Cockpit → 3D interior, Emerald and Classic. Check the instrument readings, steering position and the return to an unobstructed external view. The browser test in tests/driver-camera-live.mjs verifies that the first live Driver frame does not build geometry or rasterize dial text.
 
 ### Preparing cars and pass ghosts
 

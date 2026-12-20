@@ -1,0 +1,293 @@
+import {areas,changes,controls,links,modes,phases,profiles,views,columns,summaryColumns,spikeColumns,
+  version,endpoint,maxWindows,maxSpikes,limit} from '../diagnostics/format.js'
+
+const tenths=x=>Number.isFinite(x)?Math.round(10*x):null
+const percent=x=>Math.round((x||0)*100)
+const ordinal=(keys,value)=>{const n=keys.indexOf(value);return n<0?null:n}
+const code=x=>x==='display'?0:x
+const integer=n=>n==='500+'?500:Number.isFinite(n)?Math.min(99999999999,Math.max(-99999999999,Math.round(n))):null
+const packet=(keys,values)=>{
+  if(keys.length!==values.length)throw Error('Ride format mismatch')
+  return JSON.stringify(values.map(integer))
+}
+function reset(signal){
+  signal.chunks=signal.faces=signal.deck=signal.lights=signal.sky=0
+  signal.ghosts=signal.mask=signal.buildMs=signal.peakBuild=signal.ghostMs=signal.ghostPrep=signal.carMs=0
+}
+function mode(g,slide=false){
+  return g.city?g.player.ridge?'cityPass':'city':g.course?'downhill':slide?'drift':'highway'
+}
+
+// Detailed capture is opt-in. The hot path writes into counters and one
+// high-water mark. Serialize one short numeric line per second. Reserving
+// room for the worst frames keeps the upload below a single D1 row.
+export class RideTrace{
+  rows=[]
+  spikes=[]
+  bytes=0
+  capSkips=0
+  losses=0
+  underruns=0
+  signal={}
+  worst=new Float64Array(spikeColumns.length)
+  last=0
+  drawAt=0
+  priorWork=0
+  between=0
+  hiddenAt=0
+  priorSim=0
+  priorDraw=0
+  priorHud=0
+  currentSim=0
+  constructor(now,read,session,times,device){
+    this.begin=this.at=now
+    this.read=read
+    this.session=session
+    this.times=times
+    this.device=device
+    reset(this.signal)
+    const {transport,audio,extra}=read(now,true)
+    this.site=extra.area
+    this.slide=extra.slide
+    this.upload=extra.report?.cityStream?.uploadedBytes||0
+    this.sent=transport.sent
+    this.skipped=transport.skipped
+    this.previousUnderruns=audio?.underruns||0
+    this.clearWindow()
+  }
+  clearWindow(){
+    this.times.bins.fill(0)
+    this.times.count=this.times.long=this.times.ms=this.times.peak=0
+    this.checks=this.busy=this.frames=this.maxCallback=this.maxLate=0
+    this.peakSim=this.peakDraw=this.peakHud=this.draws=this.skips=this.capped=0
+    this.totalTicks=this.peakTicks=this.peakCalls=this.peakFaces=this.peakAt=0
+    this.work=this.otherWork=this.free=this.hiddenMs=0
+    this.chunks=this.faces=this.lights=this.deck=this.sky=this.ghostCars=this.mask=0
+    this.carMs=this.ghostMs=this.ghostPrep=this.buildMs=this.peakBuild=this.transitions=0
+  }
+  visibility(now,hidden){
+    if(this.hiddenAt)this.hiddenMs+=now-this.hiddenAt
+    this.hiddenAt=hidden?now:0
+    this.last=0
+    this.breakDraw()
+  }
+  breakDraw(){
+    this.drawAt=this.priorWork=this.between=this.priorSim=this.priorDraw=this.priorHud=0
+    reset(this.signal)
+  }
+  callback(now,late,queue){
+    this.enter=now+late
+    this.frames++
+    if(this.last)this.maxCallback=Math.max(this.maxCallback,now-this.last)
+    this.last=now
+    this.maxLate=Math.max(this.maxLate,late)
+    this.late=late
+    this.currentSim=0
+    if(queue!==undefined){this.checks++;if(queue)this.busy++}
+  }
+  simulation(ms,ticks){
+    this.currentSim=ms
+    this.peakSim=Math.max(this.peakSim,ms)
+    this.totalTicks+=ticks
+    this.peakTicks=Math.max(this.peakTicks,ticks)
+  }
+  skip(){this.skips++;this.between++;this.capSkips++}
+  // Called after the HUD. A late presentation can be the result of the
+  // *previous* frame. Capture both contributions for the worst gap.
+  draw(now,submit,hud,g,world){
+    const gap=this.drawAt?now-this.drawAt:0
+    const render=world.renderer.info.render,s=this.signal,p=g.player
+    this.session.changed(world,Math.round((now-this.begin)/100)/10)
+    const work=performance.now()-this.enter,free=gap?Math.max(0,this.enter-this.exit):0
+    this.work=Math.max(this.work,work)
+    this.otherWork=Math.max(this.otherWork,work-this.currentSim-submit-hud)
+    if(!this.between)this.free=Math.max(this.free,free)
+    const current=mode(g,this.slide())
+    if(gap>this.times.peak){
+      this.peakAt=now-this.begin
+      const a=this.worst
+      a[0]=this.peakAt;a[1]=tenths(gap);a[2]=tenths(this.currentSim);a[3]=tenths(submit);a[4]=tenths(hud);a[5]=tenths(this.late)
+      a[6]=tenths(this.priorSim);a[7]=tenths(this.priorDraw);a[8]=tenths(this.priorHud)
+      a[9]=render.calls;a[10]=render.triangles;a[11]=world.passBuilt;a[12]=s.ghosts;a[13]=s.mask
+      a[14]=g.warps||0;a[15]=world.load;a[16]=world.target||0;a[17]=modes.indexOf(current)
+      if(gap>33)a[18]=ordinal(areas,this.site())??NaN
+      a[19]=p.x;a[20]=g.city?p.z:p.s;a[21]=g.city&&p.ridge?p.climb:NaN;a[22]=p.v*3.6
+      a[23]=(p.azimuth??p.heading??0)*180/Math.PI;a[24]=this.rows.length
+      a[25]=tenths(work);a[26]=tenths(this.priorWork);a[27]=tenths(free);a[28]=this.between
+    }
+    this.exit=this.enter+work
+    this.priorWork=work
+    this.between=0
+    if(this.mode&&current!==this.mode)this.transitions++
+    this.mode=current
+    if(gap>0){
+      this.session.add(gap,g,world,now)
+      this.times.add(gap)
+      if(world.target===30)this.capped+=gap
+    }
+    this.drawAt=now
+    this.draws++
+    this.peakCalls=Math.max(this.peakCalls,render.calls)
+    this.peakFaces=Math.max(this.peakFaces,render.triangles)
+    this.peakDraw=Math.max(this.peakDraw,submit)
+    this.peakHud=Math.max(this.peakHud,hud)
+    this.chunks=Math.max(this.chunks,s.chunks)
+    this.faces=Math.max(this.faces,s.faces)
+    this.deck=Math.max(this.deck,s.deck)
+    this.lights=Math.max(this.lights,s.lights)
+    this.sky=Math.max(this.sky,s.sky)
+    this.ghostCars=Math.max(this.ghostCars,s.ghosts)
+    this.mask|=s.mask
+    this.ghostPrep+=s.ghostPrep
+    this.carMs+=s.carMs
+    this.ghostMs+=s.ghostMs
+    this.buildMs+=s.buildMs
+    this.peakBuild=Math.max(this.peakBuild,s.peakBuild)
+    reset(s)
+    this.priorSim=this.currentSim
+    this.priorDraw=submit
+    this.priorHud=hud
+  }
+  sample(now){
+    const {state:v,details:d,audio,transport,extra}=this.read(now,true)
+    const {g,report={},settings,pad,pair,slide,run}=extra
+    const p=g.player,w=g.weather,t=this.times,area=ordinal(areas,v[1])
+    const sent=Math.max(0,transport.sent-this.sent),dropped=Math.max(0,transport.skipped-this.skipped)
+    this.sent=transport.sent;this.skipped=transport.skipped
+    const audioCount=audio?.underruns||0
+    const underruns=Math.max(0,audioCount-this.previousUnderruns)
+    this.underruns+=underruns
+    this.previousUnderruns=audioCount
+    const tiles=report.cityStream
+    const upload=tiles?.uploadedBytes||0
+    const row=packet(columns,[
+      now-this.begin,now-this.at,ordinal(phases,v[0]),ordinal(modes,mode(g,slide())),area,v[2],v[3],d[6],v[5],d[0],ordinal(views,d[1]),
+      ordinal(controls,g.handling||'classic'),p.variant,ordinal(links,settings.quickMode),d[2],d[3],v[6],g.warps||0,
+      this.frames,this.draws,t.count,t.ms,this.skips,t.peak,t.count?t.percentile(.5):null,t.count?t.percentile(.95):null,
+      t.long,this.maxCallback,this.maxLate,tenths(this.peakSim),tenths(this.peakDraw),tenths(this.peakHud),tenths(v[24]),this.checks,this.busy,
+      ordinal(profiles,d[4]),v[13],v[23],code(v[14]),code(v[22]),v[15],v[16],d[5],report.adaptation?.revision,
+      ordinal(changes,report.adaptation?.reason),report.shaders,v[7],v[8],v[10],v[21],this.peakCalls,this.peakFaces,
+      d[7],d[8],tenths(this.buildMs),tenths(this.peakBuild),this.chunks,this.faces,this.lights,this.ghostCars,this.mask,tenths(this.ghostMs),
+      v[9],v[17],v[18],v[19],v[20],tiles?((tiles.liveBytes||0)+(tiles.spareBytes||0))/1024:null,
+      Math.max(0,upload-(this.upload??upload))/1024,v[4],v[12],v[11],audio?.aheadMs,underruns,sent,dropped,
+      this.totalTicks,this.peakTicks,percent(w?.rain),percent(w?.fog),percent(p.nitro),percent(Math.abs(p.slip)),+pair,tenths(this.carMs),+pad,
+      +(settings.cityCameraShake!==false&&!settings.smooth),this.peakAt||null,this.deck,this.sky,this.capped,this.transitions,this.ghostPrep,
+      percent(w?.snow),percent(w?.thunder),+(settings.passCamera===true),+(settings.rainFX!==false),innerHeight,innerWidth,
+      g.course?.direction??(p.ridge?run?.direction:null),run?.active?run.elapsed:null,+report.adaptive30,
+      this.frames*1000/(now-this.at),report.drawDistance?.valley,report.drawDistance?.road,report.drawDistance?.city,
+      +report.lightFx,+report.reflections,report.shadows,report.visibleVehicles,tenths(this.work),tenths(this.otherWork),tenths(this.free),
+      this.hiddenMs,percent(report.renderScale),+(settings.graphics.target==='auto'),+(report.aa!=='none')])
+    this.upload=upload
+    this.rows.push(row)
+    this.bytes+=row.length+1
+    if(t.peak>33){
+      const a=this.worst
+      const spike={ms:t.peak,line:packet(spikeColumns,Array.from(a))}
+      if(this.spikes.length<maxSpikes)this.spikes.push(spike)
+      else{
+        let min=0
+        for(let i=1;i<maxSpikes;i++)if(this.spikes[i].ms<this.spikes[min].ms)min=i
+        if(t.peak>this.spikes[min].ms)this.spikes[min]=spike
+      }
+    }
+    this.at=now
+    this.clearWindow()
+    return this.rows.length>=maxWindows||this.bytes>limit-102000
+  }
+  finish(now,receipt,build){
+    if(!this.rows.length||(now-this.at>20||this.draws)&&this.rows.length<maxWindows)this.sample(now)
+    const {all:a,near40:n,far:f,paced30Ms}=this.session.summary()
+    const summary=packet(summaryColumns,[...this.device,this.at-this.begin,a?.intervals||0,a?.ms||0,tenths(a?.fps),
+      a?.p50,a?.p95,a?.p99,a?.peak,a?.long50||0,paced30Ms,n?.intervals||0,n?.ms||0,f?.intervals||0,f?.ms||0,
+      this.underruns,this.losses,this.capSkips])
+    const metadata=JSON.stringify([version,receipt,build,JSON.parse(summary)])
+    const rows='['+this.rows.join(',')+']'
+    const spikes='['+this.spikes.map(x=>x.line).join(',')+']'
+    return [metadata,rows,spikes].join('\n')
+  }
+}
+
+export function extendedLog(read,measure,session,DrawTimes){
+  const get=id=>document.getElementById(id)
+  const panel=get('serverRide'),toggle=get('serverRecord'),send=get('serverSend')
+  const status=get('serverRideStatus'),size=get('serverRideSize'),discard=get('serverDiscard')
+  let hits=0,live=null,ready=null,request=null
+  get('helpTab').addEventListener('click',()=>{
+    if(!panel.hidden||++hits!==10)return
+    panel.hidden=false
+    panel.scrollIntoView({block:'nearest'})
+  })
+  function update(message){
+    toggle.setAttribute('aria-pressed',String(!!live))
+    toggle.textContent=live?'Stop recording':ready?'Recorded':'Record for server'
+    toggle.disabled=!!ready||!!request
+    send.textContent=request?'Sending…':'Send ride log'
+    send.disabled=!!request||(!live&&!ready)
+    discard.hidden=!ready||!!request
+    status.textContent=message
+  }
+  function stop(full=false){
+    if(!live)return
+    const token=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
+    const data=live.finish(full?live.at:performance.now(),token,__RIDE_BUILD__)
+    live=null
+    measure(null)
+    ready=data
+    size.textContent=Math.ceil(data.length/1024)+' KiB'
+    update((full?'Log full. ':'')+'Ready to send. Stored in this tab only.')
+  }
+  function reset(){
+    request?.abort()
+    request=live=ready=null
+    measure(null)
+    size.textContent=''
+    update('Off · Nothing will be sent automatically.')
+  }
+  toggle.onclick=()=>{
+    if(live)return stop()
+    if(ready||request)return
+    const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1
+    const device=[ios?1:/Android/.test(navigator.userAgent)?2:0,
+      +(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches),innerWidth,innerHeight,devicePixelRatio*100]
+    live=new RideTrace(performance.now(),read,session(),new DrawTimes(),device)
+    measure(live.signal)
+    size.textContent='0 s'
+    update('Recording locally. Stop to review the size or send when ready.')
+  }
+  discard.onclick=reset
+  send.onclick=async()=>{
+    if(request)return
+    stop()
+    if(!ready)return
+    if(!navigator.onLine){update('Offline. Your log is ready to retry.');return}
+    const controller=request=new AbortController()
+    const timeout=setTimeout(()=>controller.abort(),30000)
+    update('Sending one ride to the private inbox…')
+    try{
+      const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/x-ndjson'},
+        credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store',body:ready,signal:controller.signal})
+      const receipt=response.ok&&await response.json()
+      if(!receipt?.stored||!Number.isSafeInteger(receipt.serial))throw Error()
+      if(request!==controller)return
+      request=ready=null
+      update('Log #'+receipt.serial+' saved · Recording off.')
+    }catch{
+      if(request!==controller)return
+      request=null
+      update('Upload failed. Your recording is safe in this tab. Try again.')
+    }finally{clearTimeout(timeout)}
+  }
+  addEventListener('pagehide',()=>{
+    reset()
+    panel.hidden=true
+    hits=0
+  })
+  return {
+    get current(){return live},
+    sample(now){
+      if(!live||now-live.at<1000)return
+      if(live.sample(now))return stop(true)
+      size.textContent=Math.round((now-live.begin)/1000)+' s · '+Math.ceil(live.bytes/1024)+' KiB'
+    }
+  }
+}

@@ -11,6 +11,8 @@ export class FrameBudget {
     this.revision=0
     this.retry=12
     this.trial=0
+    this.capWait=4.5
+    this.capTrial=0
     this.change('initial')
   }
   // A graphics edit changes the ceiling. It does not mean a device
@@ -31,6 +33,8 @@ export class FrameBudget {
     }
     this.retry=12
     this.trial=0
+    this.capWait=4.5
+    this.capTrial=0
     this.change('profile')
   }
   change(reason,fps){
@@ -45,6 +49,10 @@ export class FrameBudget {
     this.pressure=this.steady=this.probeTime=this.probeFrames=0
   }
   sample(dt,automatic=false){
+    if(!this.capped&&this.capTrial>0){
+      this.capTrial=Math.max(0,this.capTrial-dt)
+      if(!this.capTrial)this.capWait=4.5
+    }
     if(this.trial>0){
       this.trial-=dt
       if(this.trial<=0)this.retry=12
@@ -64,8 +72,9 @@ export class FrameBudget {
         this.steady=ready?this.steady+this.probeTime:Math.max(0,this.steady-this.probeTime*2)
         this.probeTime=this.probeFrames=0
       }
-      if(this.steady>=4.5-1e-6){
+      if(this.steady>=(automatic?this.capWait:4.5)-1e-6){
         this.capped=false
+        this.capTrial=automatic?10:0
         this.change('uncap')
         return false
       }
@@ -96,6 +105,10 @@ export class FrameBudget {
     // on the same frame as the resize used to hide a successful recovery.
     this.atFloor=automatic&&this.target!==30&&this.level===4&&fps<38?this.atFloor+1:0
     if(this.atFloor>=2){
+      // A stable 30 FPS only tells us that the lower rate is sustainable.
+      // Space out failed display-rate probes on long, consistently heavy rides.
+      if(this.capTrial>0)this.capWait=Math.min(18,this.capWait*2)
+      this.capTrial=0
       this.capped=true
       this.change('pace30',fps)
       return false

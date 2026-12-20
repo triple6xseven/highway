@@ -65,7 +65,7 @@ export function tileBuffers(gl,stream){
       if(delta+penalty<score){best=i;score=delta+penalty}
     }
     const g=best>=0?free.splice(best,1)[0]:allocate(compact)
-    if(!g)return
+    if(!g)return false
     const mem=g.userData
     if(mem.bytes){
       stream.spareBytes-=mem.bytes
@@ -97,6 +97,7 @@ export function tileBuffers(gl,stream){
     g.setDrawRange(src.drawRange.start,src.drawRange.count)
     mesh.userData.source=src
     mesh.geometry=g
+    return true
   }
   function drop(g){
     // Even a predicted tile that never reached Three must release storage.

@@ -5,7 +5,7 @@ import {freePause} from './online-pause.js'
 // branchable history only owns the local car and tyre integrators. World
 // clocks, other seats, consumables, purchases and discoveries never rewind.
 const rate=30,slots=rate*10+1
-const body='s x z altitude azimuth yaw heading slip v vx mx mz steer brake handbrake boost nitro rpm gear roll rollRate pitch pitchRate bank airY airV airPitch grade strut strutRate reverse airborne crestLoad shift flight slipRate recovery flightLength ridge climb wheel rearGrip backTimer kerbLift'.split(' ')
+const body='s x z altitude azimuth yaw heading slip v vx mx mz steer brake handbrake boost nitro rpm gear roll rollRate pitch pitchRate bank airY airV airPitch grade strut strutRate reverse airborne crestLoad shift flight slipRate recovery flightLength ridge climb wheel rearGrip backTimer kerbLift reverseSpeed reverseHold'.split(' ')
 const wheel='longitudinal lateral yawRate wheelAngle ax ay frontSlip rearSlip frontLongSlip rearLongSlip frontWheel rearWheel transfer turbo torque preLanding landing recovering deflection heaveRate airTime flightGravity flightAngle flightRate bankRate frontFlex rearFlex frontSlide rearSlide support'.split(' ')
 const width=body.length+wheel.length
 const turn=new Set(['yaw','heading','azimuth','slip'])

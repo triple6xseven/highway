@@ -738,8 +738,10 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       renderer.dispose()
       renderer.forceContextLoss()
     },
-    warmCockpit(view,theme){
-      if(view==='driver')return seatCamera.warm(renderer,lens)
+    restoreDriver(){seatCamera.resetGPU()},
+    driverReady(redline=seatCamera.redline){return seatCamera.ready===redline},
+    warmCockpit(view,theme,redline){
+      if(view==='driver')return seatCamera.warm(renderer,lens,redline)
       if(view==='cockpit'){
         if(theme==='3d')legacyCabin??=makeCabin(rim)
         else classicView().prepare(theme==='emerald')
@@ -747,8 +749,10 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       return true
     },
     cityCameraShake(active,downhill=false){shakeRoad=active;passLens=downhill},
+    measureRide(trace){u.rideStats=trace},
     get target(){return budget.capped?30:plan.target},
     get load(){return budget.level},
+    get passBuilt(){return u.passStream?.built??0},
     get adaptationVersion(){return budget.revision},
     get cityBuffers(){return u.cityStream},
     format(value){filmFormat=value;resize()},report(){

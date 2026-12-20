@@ -1,3 +1,5 @@
+import {extendedLog} from './ride-trace.js'
+
 // Sample one completed submission at most four times per second while
 // recording. A zero-timeout fence only says whether the previous work
 // had finished at the next callback. It is never a GPU duration.
@@ -34,6 +36,7 @@ class QueueProbe {
       if(result===gl.TIMEOUT_EXPIRED)this.busy++
     }
     this.release()
+    if(!this.off)return result===gl.TIMEOUT_EXPIRED
   }
 }
 
@@ -128,8 +131,12 @@ function drivingLog(){
   }
 }
 
-export function installRideLog(button,copy,status,read){
+export function installRideLog(button,copy,status,read,measure){
   const probe=new QueueProbe()
+  const server=extendedLog(read,signal=>{
+    measure(signal)
+    if(!active)probe.reset()
+  },drivingLog,DrawTimes)
   let maxHud=0,renderAt=0,maxGap=0,slow=null,slowScore=0
   let intervals=0,driveMs=0,longGaps=0,session,hitch,hitchScore=0,baseline
   const capacity=64, rows=new Array(capacity)
@@ -218,12 +225,19 @@ export function installRideLog(button,copy,status,read){
     finally{copying=false;copy.disabled=!active}
   }
   document.getElementById('canvas').addEventListener('webglcontextlost',()=>{
+    if(server.current)server.current.losses++
     if(active)queueMicrotask(()=>{if(active)sample(performance.now())})
   })
   addEventListener('pagehide',()=>stop('Recording off.'))
-  document.addEventListener('visibilitychange',()=>{last=renderAt=0;probe.release()})
-  function frame(now,sim,draw,game,world){
+  document.addEventListener('visibilitychange',()=>{
+    last=renderAt=0
+    server.current?.visibility(performance.now(),document.hidden)
+    probe.release()
+  })
+  function frame(now,sim,draw,game,world,ticks){
+    const trace=server.current
     if(sim!==undefined){
+      if(trace&&draw===undefined)trace.simulation(sim,ticks)
       if(active&&!copying){
         maxSim=Math.max(maxSim,sim)
         if(draw!==undefined){
@@ -243,9 +257,14 @@ export function installRideLog(button,copy,status,read){
       }
       return
     }
-    if(!active||copying||document.hidden)return
-    probe.poll()
-    maxLate=Math.max(maxLate,performance.now()-now)
+    if((!active||copying)&&!trace||document.hidden)return
+    const queue=probe.poll(),late=performance.now()-now
+    if(trace){
+      server.sample(now)
+      trace.callback(now,late,queue)
+    }
+    if(!active||copying)return
+    maxLate=Math.max(maxLate,late)
     if(last){
       const dt=now-last
       frames++
@@ -256,12 +275,15 @@ export function installRideLog(button,copy,status,read){
     last=now
     if(!sampleAt||now-sampleAt>=2000)sample(now)
   }
-  frame.idle=()=>{renderAt=0;probe.release()}
-  frame.hud=(now,ms,renderer)=>{
-    if(!active||copying)return
-    maxHud=Math.max(maxHud,ms)
-    probe.submit(now,renderer)
+  frame.idle=()=>{renderAt=0;probe.release();server.current?.breakDraw()}
+  frame.skip=()=>server.current?.skip()
+  frame.hud=(now,ms,world,submit,game)=>{
+    const trace=server.current
+    if(trace)trace.draw(now,submit,ms,game,world)
+    if(active&&!copying)maxHud=Math.max(maxHud,ms)
+    if(trace||active&&!copying)probe.submit(now,world.renderer)
+    else probe.release()
   }
-  Object.defineProperty(frame,'active',{get:()=>active&&!copying})
+  Object.defineProperty(frame,'active',{get:()=>active&&!copying||!!server.current})
   return frame
 }

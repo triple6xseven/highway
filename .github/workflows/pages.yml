@@ -25,6 +25,10 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: node tests/release.mjs
+      - run: node tests/ride-diagnostics.mjs
+      - run: node tests/menu-journey.mjs
+      - run: node tests/driver-camera-live.mjs
+      - run: node tests/graphics-pass-hud.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

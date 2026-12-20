@@ -1872,6 +1872,7 @@ function tailGlow(shape) {
 }
 
 export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}, solid=false) {
+  const trace=sky.rideStats,started=trace?performance.now():0
   const car = new THREE.Group()
   const hero = detail === 'hero'
   const rival = detail === 'rival'
@@ -2012,5 +2013,6 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
       }
     }
   }
+  if(trace)trace.carMs+=performance.now()-started
   return car
 }

@@ -702,11 +702,14 @@ export function* makeBlocks(scene,u,brush,mat,inner,gl){
       }
     }
     if(prepare&&resident.size<limit){
-      buffers.enter(candidate)
-      candidate.userData.seen=frame
-      candidate.userData.warm=true
-      resident.add(candidate)
-      stream.prepared++
+      // A failed speculative allocation must not hide a cold tile from
+      // the next lookahead or be counted as a hit when it becomes visible.
+      if(buffers.enter(candidate)){
+        candidate.userData.seen=frame
+        candidate.userData.warm=true
+        resident.add(candidate)
+        stream.prepared++
+      }
       nextWarm=now+34
     }
     u.cityResident.value=resident.size

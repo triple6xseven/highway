@@ -176,14 +176,19 @@ let audioCheck=0
 const wheel=new RimInput()
 if(!['left','right','center'].includes(saved.wheelSide))saved.wheelSide='center'
 if(!['thumb','touch','wheel'].includes(saved.control))saved.control='touch'
+// A request is saved immediately. Keep using the last rendered view for the
+// road, controls and replay until the first Driver cabin is ready to draw.
+let lastOutsideDriver='chase'
+const driverPending=()=>saved.view==='driver'&&!world?.driverReady(race.setup?.redline)
+const visibleView=()=>driverPending()?lastOutsideDriver:saved.view
 let gamepadActive=false
 const choice=()=>{
   if(gamepadActive)return 'gamepad'
   if(motion||saved.useMotion)return 'motion'
-  if(coarse&&saved.control==='thumb'&&!saved.keepThumb&&inCabin(saved.view))return 'wheel'
+  if(coarse&&saved.control==='thumb'&&!saved.keepThumb&&inCabin(visibleView()))return 'wheel'
   return saved.control
 }
-const control=()=>choice()==='wheel'&&(!inCabin(saved.view)||race.lookBack||race.player?.prototype)?'thumb':choice()
+const control=()=>choice()==='wheel'&&(!inCabin(visibleView())||race.lookBack||race.player?.prototype)?'thumb':choice()
 const drift=()=>race instanceof Drift
 const arcade=()=>race instanceof Arcade
 let assisted=false,nextCheckpoint=0,dirtyFrame=true
@@ -197,7 +202,7 @@ installAnalog(saved,save)
 const touchLayout=installLayout(saved,save)
 const wheelMeter=el('wheelMeter')
 function wheelReadout(){
-  const show=wheel.enabled&&wheel.id!==null&&(saved.view==='driver'||saved.dashboard==='3d')
+  const show=wheel.enabled&&wheel.id!==null&&(visibleView()==='driver'||saved.dashboard==='3d')
   if(wheelMeter.hidden===show)wheelMeter.hidden=!show
   if(!show)return
   const {x,y,ry}=wheel.grab
@@ -212,7 +217,7 @@ function wheelReadout(){
   wheelMeter.style.setProperty('--load',String(step/20))
   text(wheelMeter.firstElementChild,label)
 }
-const driveStats=document.createElement('output')
+const driveStats=document.createElement('div')
 driveStats.id='perfStats'
 driveStats.hidden=true
 driveStats.setAttribute('aria-hidden','true')
@@ -620,7 +625,7 @@ function applyPhysics(preset){
 }
 function cameraControls(){
   saved.view=drivingView(saved.view)
-  const fp=inCabin(saved.view)&&!race.lookBack&&!race.player?.prototype
+  const fp=inCabin(visibleView())&&!race.lookBack&&!race.player?.prototype
   const mode=control()
   wheel.side=saved.wheelSide
   wheel.enabled=fp&&mode==='wheel'
@@ -750,7 +755,7 @@ function sync(){
   text(el('muteAll'),audible?'Mute all':'Unmute')
   el('recoverCity').hidden=!passEnabled(race)
   el('rear').hidden=!(match?.arcade||race.city)
-  el('speed').hidden=inCabin(saved.view)&&!race.lookBack&&!race.player?.prototype
+  el('speed').hidden=inCabin(visibleView())&&!race.lookBack&&!race.player?.prototype
   showGraphics()
   driveStats.hidden=!saved.graphics.telemetry||!playing()
   fps.hidden=!saved.meter||!playing()||!driveStats.hidden
@@ -939,7 +944,7 @@ function persist(){
 function chooseSummit(){
   const modal=document.createElement('dialog')
   modal.id='summits'
-  modal.innerHTML='<header><b>CANYON PASS</b><small>2.4 km · '+(saved.quickMode==='solo'?'Solo practice':saved.quickMode==='lan'?'LAN':'Global online')+'</small><button aria-label="Close">×</button></header><nav aria-label="Direction"><button data-side="1">↓ Downhill</button><button data-side="-1">↑ Uphill</button></nav><div></div>'
+  modal.innerHTML='<header><b>CANYON PASS</b><small>2.4 km · '+(saved.quickMode==='solo'?'Solo practice':!navigator.onLine?'Offline · Solo':saved.quickMode==='lan'?'LAN':'Global online')+'</small><button aria-label="Close">×</button></header><nav aria-label="Direction"><button data-side="1">↓ Downhill</button><button data-side="-1">↑ Uphill</button></nav><div></div>'
   let direction=saved.passDirection===-1?-1:1
   const sides=modal.querySelectorAll('nav button')
   function choose(value){
@@ -1703,7 +1708,7 @@ function run(dt){
     if(pair?.active)pair.step()
     if(race.city&&!race.arena?.active||race.course)standings.tick(race)
     rewind.record(race)
-    replay.tape.tick(race,command,flow,underwater(),saved.view)
+    replay.tape.tick(race,command,flow,underwater(),visibleView())
     if(race.pass){
       stepPass(race)
       if(race.pass.finished){
@@ -1936,11 +1941,15 @@ function hud(){
   }
   setHudHidden(hint,true)
 }
-const recordRide=installRideLog(el('rideLogToggle'),el('rideLogCopy'),el('rideLogStatus'),now=>{
+function rideArea(){
+  const p=race.player
+  return race.city?(ridgeOf(p)?.name??districtName(p.x,p.z)):race.course?passes[passIndex][0]:'Highway'
+}
+const recordRide=installRideLog(el('rideLogToggle'),el('rideLogCopy'),el('rideLogStatus'),(now,detailed)=>{
   const p=race.player,city=race.city
   const report=world?.report()
   const heap=performance.memory?.usedJSHeapSize
-  const state=[phase,city?(ridgeOf(p)?.name??districtName(p.x,p.z)):race.course?passes[passIndex][0]:'Highway',
+  const state=[phase,rideArea(),
     city?Math.round(p.x):null,Math.round(city?p.z:p.s)||0,city&&!p.ridge?Math.round(100*oceanDepth(p.x,p.z)):0,
     Math.round(3.6*p.v)||0,Math.round(room.ping)||0,report?.geometries??0,report?.textures??0,
     report?.cityResident??0,report?.draws??0,Number(lost),heap?Math.round(heap/1048576):null,
@@ -1959,12 +1968,13 @@ const recordRide=installRideLog(el('rideLogToggle'),el('rideLogCopy'),el('rideLo
       nearest=Math.min(nearest,Math.abs(gap))
     }
   }
-  const details=[Math.round((p.azimuth??p.heading??0)*180/Math.PI),saved.view,peers,
+  const details=[Math.round((p.azimuth??p.heading??0)*180/Math.PI),visibleView(),peers,
     nearest<Infinity?Math.round(nearest):null,saved.graphics.saver?'saver':report?.quality,
     report?.samples,city&&p.ridge?Math.round(p.climb):null,
     report?.passStream?.resident??0,report?.passStream?.built??0]
-  return {state,details,audio:streams.diagnostics(),transport:transportStats}
-})
+  return {state,details,audio:streams.diagnostics(),transport:transportStats,
+    extra:detailed?{report,g:race,settings:saved,pad:gamepadActive,pair:!!pair?.active,slide:drift,area:rideArea,run:standings.run}:null}
+},signal=>world?.measureRide(signal))
 
 function animate(now){
   recordRide(now)
@@ -2013,17 +2023,15 @@ function animate(now){
     }
     const simMs=performance.now()-before
     stats.simulation(simMs,clock.ticks-ticks)
-    recordRide(now,simMs)
+    recordRide(now,simMs,undefined,undefined,undefined,clock.ticks-ticks)
     const limit=pair?.active?Math.min(world.target||Infinity,pair.cap||Infinity):world.target
-    if(playing()&&!pacer.due(now,limit===Infinity?0:limit)&&!dirtyFrame)return
+    if(playing()&&!pacer.due(now,limit===Infinity?0:limit)&&!dirtyFrame){recordRide.skip();return}
   }
   const resized=world.adapt(playing()?Math.min(.15,idleTime):dt,playing())
   const showroom=phase==='menu'||phase==='garage'
-  // Prepare only the selected seat, outside the live simulation. In a
-  // paused race the old frame stays visible until all pieces are ready.
-  if(!playing()&&phase!=='garage'&&saved.view==='driver'&&!world.warmCockpit('driver')){
-    if(phase==='pause'){dirtyFrame=true;return}
-  }
+  // Prepare at most one cabin stage per submitted drive frame. Never park
+  // input, simulation or road rendering while the old camera is still live.
+  if(phase!=='garage'&&driverPending()&&world.warmCockpit('driver',undefined,race.setup?.redline))sync()
   // Follow the pointer at display cadence. Parked previews keep the menu's idle cap.
   const table=workshop.showroom
   const turning=phase==='garage'&&table.body&&(table.dragging||
@@ -2037,9 +2045,11 @@ function animate(now){
   const submit=performance.now()
   const menu=showroom||phase==='events'||phase==='settings'||phase==='room'||phase==='academy'||phase==='touge'
   if(wheel.enabled||!wheelMeter.hidden)wheelReadout()
-  const seated=!race.lookBack&&(inCabin(saved.view)||saved.view==='bonnet')
+  const view=visibleView()
+  const seated=!race.lookBack&&(inCabin(view)||view==='bonnet')
   const glance=playing()&&!race.cinematic&&!meet.studio?input.look.tick(Math.min(.1,step),saved.smooth,race.player.v,seated):null
-  world.draw(race,menu,saved.view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard,meet.studio,rev.car,glance,workshop.showroom,playing()?standings.pace(race):null)
+  world.draw(race,menu,view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard,meet.studio,rev.car,glance,workshop.showroom,playing()?standings.pace(race):null)
+  if(!menu&&view!=='driver')lastOutsideDriver=view
   if(pair?.active)pair.draw(Math.min(.1,step))
   if(timed)stats.gpu.end()
   if(playing()){
@@ -2050,7 +2060,7 @@ function animate(now){
     const stamp=recordRide.active?performance.now():0
     hud()
     if(!race.city)world.markers(label)
-    if(stamp)recordRide.hud(now,performance.now()-stamp,world.renderer)
+    if(stamp)recordRide.hud(now,performance.now()-stamp,world,submitMs,race)
   }
   elapsed+=step
   frames++
@@ -2135,6 +2145,8 @@ async function start(){
     notify('Restoring graphics…',30000)
   })
   el('canvas').addEventListener('webglcontextrestored',()=>{
+    world.restoreDriver()
+    cameraControls()
     lost=false
     dirtyFrame=true
     last=0
@@ -2153,7 +2165,7 @@ async function start(){
   el('tougeEvents').disabled=el('city').disabled=el('downhill').disabled=el('explore').disabled=el('arcade').disabled=el('continueRun').disabled=false
   el('start').disabled=false
   // Read-only counters for smoke tests and on-device diagnostics.
-  window.highwayReport=()=>({...world.report(),...stats.report(),phase:split?'split':phase,split:split?.report()??pair?.report(),coDrivers:race.localRiders?.map(d=>({nick:d.friend?.nick,variant:d.friend?.variant,kit:d.friend?.kit,seat:d.remoteSeat,x:d.remote.x,z:d.remote.z,s:d.remote.s,away:d.away})),view:saved.view,motion,lost,
+  window.highwayReport=()=>({...world.report(),...stats.report(),phase:split?'split':phase,split:split?.report()??pair?.report(),coDrivers:race.localRiders?.map(d=>({nick:d.friend?.nick,variant:d.friend?.variant,kit:d.friend?.kit,seat:d.remoteSeat,x:d.remote.x,z:d.remote.z,s:d.remote.s,away:d.away})),view:visibleView(),motion,lost,
     activeTraffic:race.traffic?.length||0,
     replay:replay.report(),quickMode:saved.quickMode,networkPath:room.path,ping:room.ping,pingTarget:room.pingTarget,customGroup:!!(saved.quickMode==='global'?saved.globalGroup:saved.lanGroup),lanFallback:!!race.lanFallback,
     weather:race.weather?{...race.weather,fx:saved.rainFX}:{mode:'clear',grip:1,fx:saved.rainFX},

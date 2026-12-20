@@ -1,0 +1,40 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {Scene, Group} from 'three'
+import {makeTouge} from '../src/touge-scenery.js'
+import {selectPass,routePoint,tougeHalfWidth} from '../src/touge-track.js'
+
+test('streamed road edges stay on the authored two-metre stations across section and route changes',()=>{
+  const uniforms={rough:{value:null},clock:{value:0},valleyRange:{value:300}}
+  const edge=tougeHalfWidth/5.2*5.27
+  function check(chunk,start){
+    const a=chunk.children[0].geometry.attributes.position
+    for(let i=0;i<=60;i++){
+      for(let j=0;j<2;j++){
+        const point=routePoint(start+i*2,j?edge:-edge,{})
+        const at=i*2+j
+        assert.equal(a.getX(at),Math.fround(point.x))
+        assert.equal(a.getY(at),Math.fround(point.y-.19))
+        assert.equal(a.getZ(at),Math.fround(point.z))
+      }
+    }
+  }
+  try{
+    for(const extension of [null,{section:()=>new Group()}]){
+      const stream=makeTouge(new Scene(),uniforms,extension)
+      for(const route of [2,0,7]){
+        selectPass(route)
+        const first=stream.prepare(60,0)
+        check(first,0)
+        const middle=stream.prepare(1260,0)
+        check(middle,1200)
+        // The temporary station grid was reused; the first live section
+        // must still own its vertices.
+        check(first,0)
+        assert.equal(uniforms.passStream.resident,2)
+      }
+      stream.release()
+      assert.equal(uniforms.passStream.resident,0)
+    }
+  }finally{selectPass(0)}
+})
