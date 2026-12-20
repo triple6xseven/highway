@@ -83,31 +83,50 @@ function slot(u,camera,id){
   const badge=document.createElement('small')
   const nick=document.createElement('span')
   tag.append(badge,nick)
-  let car,variant,tape
+  let car,practice,official,tape
   const point=new Vector3()
   function park(){
     if(car)car.visible=false
     if(!tag.hidden)tag.hidden=true
   }
-  function prepare(shape,category){
-    if(!car||variant!==shape){
-      const trace=u.rideStats,start=trace?performance.now():0
-      car?.userData.release()
-      variant=shape
-      car=makeCar(0xff674f,'hero',variant,u)
-      car.userData.customize(0xff4b76,false,0xffdb94,'WORLD')
-      // Keep sunset stripes stable even as the bodies pass one another.
-      const material=car.children[0].children[0].material
-      material.defines.SOLID_COAT=1
-      material.transparent=true
-      echoPaint(car,true)
-      material.uniforms.replay.value=category==='drift'?2:1
-      if(trace){trace.ghostMs+=performance.now()-start;trace.ghostPrep++}
-      car.children[0].children[0].onBeforeRender=()=>{if(u.rideStats)u.rideStats.ghosts++}
+  function select(model){
+    if(car===model)return
+    car?.removeFromParent()
+    car=model
+  }
+  function prepare(shape,category,reference){
+    if(practice?.shape===shape)return select(practice.model)
+    if(official?.shape===shape){
+      // A downloaded run can use the same car as the local line.
+      if(reference){
+        practice?.model.userData.release()
+        practice=official
+        official=null
+        return select(practice.model)
+      }
+      return select(official.model)
     }
+    const trace=u.rideStats,start=trace?performance.now():0
+    // Keep the common local reference through official arrivals and board
+    // refreshes. An older title is not a third resident per render slot.
+    const previous=reference?practice:official
+    previous?.model.userData.release()
+    const model=makeCar(0xff674f,'hero',shape,u)
+    model.userData.customize(0xff4b76,false,0xffdb94,'WORLD')
+    // Keep sunset stripes stable even as the bodies pass one another.
+    const body=model.children[0].children[0],material=body.material
+    material.defines.SOLID_COAT=1
+    material.transparent=true
+    echoPaint(model,true)
+    material.uniforms.replay.value=category==='drift'?2:1
+    if(trace){trace.ghostMs+=performance.now()-start;trace.ghostPrep++}
+    body.onBeforeRender=()=>{if(u.rideStats)u.rideStats.ghosts++}
+    if(reference)practice={shape,model}
+    else official={shape,model}
+    select(model)
   }
   function warm(shape,category){
-    if(!car)prepare(shape,category)
+    if(!car)prepare(shape,category,true)
   }
   function draw(scene,live,p,pose,w,h,root,other,overlap){
     if(!live||Math.abs(live.gap)>142)return park()
@@ -116,7 +135,7 @@ function slot(u,camera,id){
       tag.id=root?.previousElementSibling?.classList.contains('duoSide')?id+'P2':id
       holder.append(tag)
     }
-    prepare(live.variant,live.metric)
+    prepare(live.variant,live.metric,live.tape.reference)
     if(!other)car.children[0].children[0].material.uniforms.replay.value=overlap?3:1
     if(tape!==live.tape||metric!==live.metric){
       tape=live.tape
@@ -160,8 +179,9 @@ function slot(u,camera,id){
   }
   function conceal(){if(!tag.hidden)tag.hidden=true}
   function dispose(){
-    car?.userData.release()
-    car=tape=null
+    practice?.model.userData.release()
+    official?.model.userData.release()
+    car=practice=official=tape=null
     tag.remove()
   }
   const api={park,warm,draw,dispose,x:0,y:0,get visible(){return !tag.hidden}}
