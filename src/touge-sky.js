@@ -112,11 +112,17 @@ export function passSky(parent,u) {
         float d=distance(axis,r);
         float rim=exp(-abs(d-.113)*205.);
         sky+=vec3(.41,.44,.68)*exp(-9.*d)+vec3(.29,.12,.32)*rim;
+        // Most visible sky is outside the disk. Take its two maria samples
+        // only within the mask, retaining the original mip gradients.
         vec2 q=(r.xy-axis.xy)*4.45+.5;
-        float maria=texture2D(rough,q*.33).b*.7+texture2D(rough,q*.64).g*.3;
-        vec3 moon=mix(vec3(1.,.58,.65),vec3(.91,.97,1.),q.y)*(.89+.22*maria);
-        moon-=vec3(.08,.14,.08)*smoothstep(.52,.75,maria);
-        sky=mix(sky,moon,1.-smoothstep(.110,.112,d));
+        vec2 q1=q*.33,q2=q*.64;
+        vec2 mx1=dFdx(q1),my1=dFdy(q1),mx2=dFdx(q2),my2=dFdy(q2);
+        if(d<.112){
+          float maria=textureGrad(rough,q1,mx1,my1).b*.7+textureGrad(rough,q2,mx2,my2).g*.3;
+          vec3 moon=mix(vec3(1.,.58,.65),vec3(.91,.97,1.),q.y)*(.89+.22*maria);
+          moon-=vec3(.08,.14,.08)*smoothstep(.52,.75,maria);
+          sky=mix(sky,moon,1.-smoothstep(.110,.112,d));
+        }
         sky+=vec3(.56,.26,.38)*exp(-abs(d-.143)*530.)*.83;
         float cloud=texture2D(rough,vec2(st.x*4.+.002*clock,st.y*2.35)).b;
         float silk=smoothstep(.57,.76,.62*cloud+.38*b)*(1.-smoothstep(.11,.34,y));
