@@ -109,6 +109,57 @@ class PassGroup extends T.Group{
   }
 }
 
+// A City route revisit or another viewport can reuse deterministic terrain
+// and lamp data. Keep only bounded CPU arrays: each mesh still owns its
+// BufferAttribute IDs, draw ranges, bounds, materials and disposal events.
+const cityScenery=new Map()
+const sceneryLimit=3*1024*1024
+let sceneryBytes=0
+function findScenery(key){
+  const source=cityScenery.get(key)
+  if(source){cityScenery.delete(key);cityScenery.set(key,source)}
+  return source
+}
+function rememberScenery(key,chunk){
+  if(findScenery(key))return
+  const window=chunk.userData.window
+  let bytes=window.bounds.byteLength+(window.coarse?.byteLength??0)
+  const pieces=chunk.children.map(({geometry:g})=>{
+    const attrs=Object.entries(g.attributes).map(([key,{array,itemSize,normalized}])=>{
+      bytes+=array.byteLength
+      return {key,array,itemSize,normalized}
+    })
+    const index=g.index?.array
+    bytes+=index?.byteLength??0
+    return {attrs,index,sphere:g.boundingSphere.clone(),lookouts:g.userData.lookouts}
+  })
+  if(bytes>sceneryLimit)return
+  while(cityScenery.size>=16||sceneryBytes+bytes>sceneryLimit){
+    const first=cityScenery.keys().next().value
+    sceneryBytes-=cityScenery.get(first).bytes
+    cityScenery.delete(first)
+  }
+  cityScenery.set(key,{bytes,pieces,window})
+  sceneryBytes+=bytes
+}
+function copyScenery(source,solid,halo){
+  const part=new PassGroup()
+  part.userData.window=source.window
+  for(const [i,{attrs,index,sphere,lookouts}] of source.pieces.entries()){
+    const geometry=new T.BufferGeometry()
+    for(const {key,array,itemSize,normalized} of attrs)
+      geometry.setAttribute(key,new T.BufferAttribute(array,itemSize,normalized))
+    if(index)geometry.setIndex(new T.BufferAttribute(index,1))
+    geometry.boundingSphere=sphere.clone()
+    if(lookouts)geometry.userData.lookouts={...lookouts}
+    const mesh=i?new T.Points(geometry,halo):new T.Mesh(geometry,solid)
+    mesh.matrixAutoUpdate=false
+    if(i)mesh.renderOrder=2
+    part.add(mesh)
+  }
+  return part
+}
+
 function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
   const {point:routePoint,heading:tougeHeading,grade:tougeGrade}=mountainSampler(routeIndex)
   const {tunnel:isTunnel,bridge:isBridge,lookout:isLookout}=tougeCourse(1,routeIndex)
@@ -784,15 +835,22 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
   function* shape(index,sliced,routeIndex){
     const {point}=mountainSampler(routeIndex)
     if(preview){scene.remove(preview);preview=null}
-    if(!scratch){
-      const samples=new Float32Array((tougeLength/8+1)*3),position=new T.Vector3()
-      for(let d=0;d<=tougeLength;d+=8){
-        if(sliced&&!(d%384))yield
-        point(d,0,position).toArray(samples,d*3/8)
+    const key=routeIndex*count+index
+    const source=extension&&findScenery(key)
+    let chunk
+    if(source)chunk=copyScenery(source,solid,halo)
+    else{
+      if(!scratch){
+        const samples=new Float32Array((tougeLength/8+1)*3),position=new T.Vector3()
+        for(let d=0;d<=tougeLength;d+=8){
+          if(sliced&&!(d%384))yield
+          point(d,0,position).toArray(samples,d*3/8)
+        }
+        scratch={bandEnds:new Int32Array(26),bandGrid:new Float64Array((span/2+1)*5),palette:new Map(),coords:new Triples(Float32Array),tones:new Triples(Float32Array),faces:new Triples(Uint16Array),clearRoof:roofClearance(samples)}
       }
-      scratch={bandEnds:new Int32Array(26),bandGrid:new Float64Array((span/2+1)*5),palette:new Map(),coords:new Triples(Float32Array),tones:new Triples(Float32Array),faces:new Triples(Uint16Array),clearRoof:roofClearance(samples)}
+      chunk=yield* bake(index,solid,halo,scratch,!!extension,sliced,routeIndex)
+      if(extension)rememberScenery(key,chunk)
     }
-    const chunk=yield* bake(index,solid,halo,scratch,!!extension,sliced,routeIndex)
     if(extension){
       const start=index*span,end=start+span
       chunk.add(sliced&&extension.sectionSteps?(yield* extension.sectionSteps(start,end,true,routeIndex)):extension.section(start,end,routeIndex))
