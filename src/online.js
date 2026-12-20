@@ -608,6 +608,13 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     revision=next
     setHandling(value)
   }
+  function clearInvite(expected=invited){
+    if(invited!==expected)return false
+    invited=null
+    clearTimeout(inviteTimer)
+    inviteTimer=undefined
+    return true
+  }
   function stopSearch(){
     const scan=discovery
     discovery=null
@@ -648,8 +655,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     endOpen()
     ghost.disconnect()
     friends.unpair()
-    invited=null
-    clearTimeout(inviteTimer)
+    clearInvite()
     records.reset()
     crew.clear()
     vinyl.clear()
@@ -1080,8 +1086,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
         unlock()
         update()
         if(!join(me(),invited&&invited.token===info.invite?invited.ticket:undefined)){search();return}
-        invited=null
-        clearTimeout(inviteTimer)
+        clearInvite()
         host=false
         if(rolling)open={id:info.rideId,rules:mode,host:false}
         peer=discovery
@@ -1191,6 +1196,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   function advertise(free=false,instant=false,job=null){
     if(peer||method!=='lan')return
     const rolling=[-1,-2,-4,-5].includes(free)
+    clearInvite()
     stopSearch()
     unlock()
     update()
@@ -1241,6 +1247,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   }
   function setMethod(next){
     if(peer)return
+    if(next!==method)clearInvite()
     stopSearch()
     method=next
     draw()
@@ -1297,8 +1304,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     groupName.blur()
     get('homeGroup').open=false
     showScope()
-    invited=null
-    clearTimeout(inviteTimer)
+    clearInvite()
     networkChanged()
     search()
   }
@@ -1464,9 +1470,15 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     joinInvite(token,ticket){
       if(peer||!inside||method!=='lan')return
       get('notice').hidden=true
-      invited={token,ticket}
-      clearTimeout(inviteTimer)
-      inviteTimer=setTimeout(()=>{invited=null;notify('Room unavailable. Try another invitation.')},24000)
+      clearInvite()
+      const request=invited={token,ticket}
+      inviteTimer=setTimeout(()=>{
+        // Only the current discovery intent can expire. Repaint the
+        // ordinary directory without reconnecting or retrying a guest.
+        if(!clearInvite(request))return
+        discovery?.list()
+        notify('Room unavailable. Try another invitation.')
+      },24000)
       search()
       nearbyStatus('Joining friend…')
     },
@@ -1506,7 +1518,10 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     show(visible){
       room.hidden=!visible
       inside=visible
-      if(!visible)stopSearch()
+      if(!visible){
+        clearInvite()
+        stopSearch()
+      }
     },
     leave,
     driveVisible(visible){

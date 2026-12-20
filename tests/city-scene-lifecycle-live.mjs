@@ -13,7 +13,7 @@ const [url]=server.resolvedUrls.local,origin=new URL(url).origin
 let browser
 try{
   browser=await chromium.launch(process.platform==='win32'?{channel:'chromium'}:
-    {args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage']})
+    {executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage']})
   const {defaultBrowserType,...phone}=devices['iPhone 11 Pro Max landscape']
   async function run(kind){
     const ctx=await browser.newContext({...phone,viewport:{width:896,height:414},deviceScaleFactor:1,serviceWorkers:'block'})

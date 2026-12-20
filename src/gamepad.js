@@ -107,6 +107,7 @@ export function installGamepad({driving,connected,action,saved,save,rev,layoutEd
   }
   const buttons=new Uint8Array(17)
   let index=-1, direction='', repeatAt=0
+  let menuConfirm=false
   const root=document.documentElement
   // Closed disclosures may report rectangles for their unfocusable contents.
   // Keep the summary itself available, even when it contains a nested label.
@@ -151,7 +152,10 @@ export function installGamepad({driving,connected,action,saved,save,rev,layoutEd
       if(!pad&&candidate.axes.length>=2&&candidate.buttons.length>=4)pad=candidate
     }
     const next=pad?.index??-1
-    if(next!==index||feedback.id!==pad?.id)layout(pad)
+    if(next!==index||feedback.id!==pad?.id){
+      layout(pad)
+      menuConfirm=false
+    }
     feedback.bind(pad)
     if(pad&&pad.mapping!=='standard')pad=generic(pad)
     if(next!==index){
@@ -165,6 +169,10 @@ export function installGamepad({driving,connected,action,saved,save,rev,layoutEd
     const inGarage=!!pad&&garage()&&!document.querySelector('dialog[open]')
     rev(inGarage&&!!pad?.buttons[2]?.pressed,selects[2].options[2].text)
     if(!pad)return
+    // A/Cross confirms in menus and may act as a pedal on the road.
+    // A menu-owned press can't become live driving input after Resume.
+    const confirm=pad.buttons[0]
+    if(!confirm?.pressed&&!(confirm?.value>.05))menuConfirm=false
     const pressed=i=>!!pad.buttons[i]?.pressed&&!buttons[i]
     const onRoad=driving()
     const chat=document.getElementById('quickPhrases')
@@ -173,8 +181,10 @@ export function installGamepad({driving,connected,action,saved,save,rev,layoutEd
     feedback.frame(now,rumble?ride().player:null,saved.padRumble*.01)
     if(inChat){
       if(pressed(1)||pressed(9))document.getElementById('quickChat').click()
-      else if(pressed(0)&&chat.contains(document.activeElement))document.activeElement.click()
-      else{
+      else if(pressed(0)&&chat.contains(document.activeElement)){
+        menuConfirm=true
+        document.activeElement.click()
+      }else{
         const items=chat.querySelectorAll('button')
         const d=Number(pressed(13)||pressed(15))-Number(pressed(12)||pressed(14))
         const i=Array.prototype.indexOf.call(items,document.activeElement)
@@ -187,8 +197,10 @@ export function installGamepad({driving,connected,action,saved,save,rev,layoutEd
     if(layoutEditor?.editing){
       menuMode=false
       direction=''
+      if(pressed(0))menuConfirm=true
       layoutEditor.pad(pad,pressed,now)
       for(let i=0;i<buttons.length;i++)buttons[i]=Number(!!pad.buttons[i]?.pressed)
+      pad=null
       return
     }
     if(inGarage){
@@ -232,6 +244,7 @@ export function installGamepad({driving,connected,action,saved,save,rev,layoutEd
         else if(visible(document.getElementById('back')))document.getElementById('back').click()
         else current.dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',bubbles:true,cancelable:true}))
       }else if(pressed(0)){
+        menuConfirm=true
         const items=controls()
         if(items.includes(document.activeElement)){
           const el=document.activeElement
@@ -241,11 +254,13 @@ export function installGamepad({driving,connected,action,saved,save,rev,layoutEd
       }
     }
     for(let i=0;i<buttons.length;i++)buttons[i]=Number(!!pad.buttons[i]?.pressed)
-    if(onRoad&&!menuMode){
+    // Do not publish a raw menu snapshot, including the frame when
+    // activating Resume synchronously hands the screen back to driving.
+    if(onRoad&&!menuMode&&driving()){
       mapped.axes=pad.axes
       mapped.index=pad.index
-      for(let i=0;i<keys.length;i++)mapped.buttons[i]=pad.buttons[keys[i]]
+      for(let i=0;i<keys.length;i++)mapped.buttons[i]=menuConfirm&&keys[i]===0?null:pad.buttons[keys[i]]
       pad=mapped
-    }
+    }else pad=null
   }
 }

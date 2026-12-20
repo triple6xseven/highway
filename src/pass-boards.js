@@ -102,7 +102,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   const cache=new Map()
   const watch=get('watchRank'),challenge=get('raceRank'),status=echo.lastElementChild
   const leaders=new PassGhosts()
-  let pending=null,generation=0
+  let pending=null,generation=0,watchRequest=null
   const show=get('showLeader')
   const shareRuns=index=>saved.quickMode==='global'&&isSharedPass(index)
   function recording(){
@@ -119,6 +119,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     saved.showLeader=on
     generation++
     pending=null
+    watchRequest=null
     if(!enabled('time'))leaders.time=null
     if(!enabled('drift'))leaders.drift=null
     leaders.practice(active?.lines,enabled('time'),enabled('drift'))
@@ -211,18 +212,21 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     setVisible(true)
   }
   watch.onclick=async()=>{
-    const b=detail,metric=key,id=b.ghosts?.[key]
-    if(pending||!id)return
-    const token=++generation
-    pending=b
+    const b=detail,metric=key,id=b?.ghosts?.[key],ride=game()
+    if(pending||watchRequest||!id||!panel.open||scope.value!=='all')return
+    // A cached table can be shared by Global, My class and Local. The
+    // specific selection owns playback, not the table or shared tape.
+    const request=watchRequest={board:b}
+    const current=()=>watchRequest===request&&panel.open&&game()===ride&&
+      detail===b&&scope.value==='all'&&key===metric&&b.ghosts?.[metric]===id
     draw()
     try{
       const data=await leaders.read(b,metric)
-      if(token===generation&&panel.open&&detail===b&&key===metric&&b.ghosts?.[metric]===id)watchLeader(data)
+      if(current())watchLeader(data)
     }catch{
-      if(token===generation){b.stamp=-Infinity;b.missing[metric]=true}
+      if(current()){b.stamp=-Infinity;b.missing[metric]=true}
     }finally{
-      if(token===generation){pending=null;if(panel.open)draw()}
+      if(watchRequest===request){watchRequest=null;if(panel.open&&detail)draw()}
     }
   }
   challenge.onclick=()=>{
@@ -422,9 +426,9 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     const film=!b.archive&&all&&rows.length&&b.ghosts?.[key]
     get('rankFilm').hidden=!film
     if(film){
-      text(watch,pending===b?'Loading…':'▶ Watch #1')
+      text(watch,pending===b||watchRequest?.board===b?'Loading…':'▶ Watch #1')
       text(challenge,b.missing?.[key]?'Retry ghost':(enabled(key)?'Hide ':'Show ')+key+' ghost')
-      watch.disabled=challenge.disabled=!!pending
+      watch.disabled=challenge.disabled=!!(pending||watchRequest)
       challenge.setAttribute('aria-pressed',String(enabled(key)))
     }
     list.replaceChildren()
@@ -479,6 +483,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   ranks.onclick=()=>open()
   for(const el of panel.querySelectorAll('[data-dir]'))el.onclick=()=>{
     if(+el.dataset.dir===detail.direction)return
+    watchRequest=null
     detail=book(detail.index,game(),+el.dataset.dir,detail.archive,detail.previous)
     fetchBoard(detail,null,true)
     draw()
@@ -488,17 +493,20 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   panel.onclose=()=>{
     park()
     detail=null
+    watchRequest=null
     generation++
     pending=null
     autoPace()
   }
   scope.onchange=()=>{
+    watchRequest=null
     detail=book(detail.index,game(),detail.direction,['archive','saved'].includes(scope.value),scope.value==='layout')
     if(!['local','saved','layout'].includes(scope.value))fetchBoard(detail)
     draw()
     list.scrollTop=0
   }
   for(const el of panel.querySelectorAll('[data-sort]'))el.onclick=()=>{
+    if(key!==el.dataset.sort)watchRequest=null
     key=el.dataset.sort
     draw()
     list.scrollTop=0
@@ -506,6 +514,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   function attach(g){
     if(owner===g)return
     owner=g
+    watchRequest=null
     generation++
     pending=null
     active=null

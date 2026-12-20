@@ -3,8 +3,11 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
+import { fileURLToPath } from 'node:url'
 
-const server=await createServer({logLevel:'error',server:{host:'127.0.0.1',port:0,hmr:false}})
+const root=fileURLToPath(new URL('../',import.meta.url))
+const modules=fileURLToPath(new URL('../',import.meta.resolve('vite/package.json')))
+const server=await createServer({root,logLevel:'error',server:{host:'127.0.0.1',port:0,hmr:false,fs:{allow:[root,modules]}}})
 let browser
 try {
   await server.listen()
@@ -63,8 +66,28 @@ try {
   assert.equal(ride.course.name,'Foxfire Steps')
   assert.equal(ride.quickMode,'global','Keep the preferred network for when connectivity returns')
   assert.ok(!ride.openLAN)
+  // A is both the menu-confirm button and the default physical throttle.
+  // Resume must not turn the same held press into a new driving action.
+  const confirm=down=>page.evaluate(pressed=>Object.assign(window.testPad.buttons[0],
+    {pressed,value:Number(pressed)}),down)
+  const frames=n=>page.evaluate(async count=>{
+    while(count--)await new Promise(requestAnimationFrame)
+  },n)
+  await page.locator('#pause').click()
+  await page.waitForFunction(()=>highwayReport().phase==='pause')
+  await page.locator('#resume').focus()
+  await confirm(true)
+  await page.waitForFunction(()=>highwayReport().phase==='drive')
+  await frames(18)
+  const resumed=await page.evaluate(()=>highwayReport())
+  assert.equal(resumed.metres,ride.metres,'a held menu confirmation must not accelerate after Resume')
+  await confirm(false)
+  await frames(3)
+  await confirm(true)
+  await page.waitForFunction(s=>highwayReport().metres>s+.5,ride.metres)
+  await confirm(false)
   assert.deepEqual(errors,[])
-  console.log('Passed: controller navigation, expanded controls, offline Downhill entry')
+  console.log('Passed: controller navigation, offline Downhill entry, and release-to-drive after Resume')
 }finally{
   await browser?.close()
   await server.close()

@@ -21,6 +21,7 @@ assert(/^highway-build-status-[^\\/]+$/.test(leaf),'Temporary release directory 
 const now=Date.now()
 const old={id:'a123456789',at:now-(2*86400+3*3600+4*60+5)*1000}
 const next={id:'b987654321',at:now}
+const latest={id:'c234567890',at:now+1000}
 let server,browser,serving=old,repair
 const mime={
   '.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8',
@@ -47,6 +48,7 @@ async function prepare(label,buildInfo){
 try{
   await prepare('old',old)
   await prepare('next',next)
+  await prepare('latest',latest)
   server=createServer(async (req,res)=>{
     const dest=new URL(req.url,'http://127.0.0.1')
     if(dest.pathname==='/highway/other-window'){
@@ -185,18 +187,34 @@ try{
   assert.equal(nav.length,before)
   await identity(old)
   await second.close()
+  // A genuinely newer worker supersedes the earlier candidate that was
+  // blocked by the second window. Its release prompt starts fresh.
+  serving=latest
+  await page.evaluate(async()=>{
+    const reg=await navigator.serviceWorker.getRegistration()
+    window.priorWaitingBuild=reg.waiting
+    await reg.update()
+  })
+  await page.waitForFunction(async()=>{
+    const waiting=(await navigator.serviceWorker.getRegistration()).waiting
+    return waiting?.state==='installed'&&waiting!==window.priorWaitingBuild
+  })
+  assert.equal(await button.locator('span').innerText(),'Tap to update',
+    'A superseded waiting worker must not leave its failure reason on a new release')
+  assert.equal(nav.length,before)
+  await identity(old)
   // The replacement is already installed. Opt in offline: no network or data reset.
   await context.setOffline(true)
   const reload=page.waitForNavigation({waitUntil:'domcontentloaded'})
   await button.tap()
   const changed=await reload
   assert(changed?.ok()&&changed.fromServiceWorker(),'New bundle was not served from installed offline cache')
-  await ready();await identity(next)
+  await ready();await identity(latest)
   assert(await button.isHidden())
   assert.equal(nav.length,before+1,'Expected a single, opt-in navigation')
   assert.equal(await page.evaluate(()=>localStorage.getItem('test.build-status.keep')),'saved')
   assert.deepEqual(errors,[])
-  console.log('Update prompt: cold/offline quiet, waiting only, no takeover in a ride, same-tab repair lock and release, reduced motion, multitab retry, one opt-in offline upgrade, save retained.')
+  console.log('Update prompt: cold/offline quiet, waiting only, no takeover in a ride, same-tab repair lock and release, reduced motion, multitab retry, superseded candidate, one opt-in offline upgrade, save retained.')
 }finally{
   await browser?.close()
   if(server)await new Promise(resolve=>server.close(resolve))

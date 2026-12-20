@@ -1,7 +1,7 @@
 import {cityParkMatchesLayout,routeFromPose} from './mountain-contract.js'
 import {driftGauge} from './drift-gauge.js'
 import {installBuildStatus} from './build-status.js'
-import {prepareRide} from './ride-preparation.js'
+import {createRidePreparation} from './ride-preparation.js'
 import {highwaySnapshot} from './highway-snapshot.js'
 import {resetRoadCar,resetPassCar} from './ride-contact.js'
 import {installKeyboard} from './keyboard.js'
@@ -133,6 +133,7 @@ function notify(message,ms=2450){
 
 let world, phase='menu', race=new Race(), motion=false, lost=false
 let orbitSession=null,orbitLaunch=null
+const localRidePreparation=createRidePreparation()
 const buildStatus=installBuildStatus(el('menu'))
 buildStatus.show(true)
 const clock=new TickClock()
@@ -439,7 +440,7 @@ function cityAssetsAvailable(){
 }
 const hangar=installHangar({game:()=>race,notify,launch(id,where,active,exit){
   radio.unlock()
-  prepareRide({
+  localRidePreparation.start({
     active,
     valid:()=>!!world&&!lost&&!document.hidden&&phase===(where==='city'?'drive':where)&&
       (where==='city'||cityAssetsAvailable()),
@@ -892,6 +893,7 @@ function enterOrbitPass(){
 }
 
 function screenChange(next){
+  localRidePreparation.cancel()
   // Leaving the drive invalidates a deferred launch, even if the same
   // City ride later resumes before that import resolves.
   if(next!=='drive'&&next!=='orbit')orbitLaunch=null
@@ -1024,6 +1026,7 @@ function persist(){
 // The mountain road is an adjacent terrain with its own solver, weather
 // and checkpoints. Keep the parked city game in memory for the return.
 function chooseSummit(){
+  localRidePreparation.cancel()
   const modal=document.createElement('dialog')
   modal.id='summits'
   modal.innerHTML='<header><b>MOUNTAIN PASSES</b><small>2.4 km · '+(saved.quickMode==='solo'?'Solo practice':!navigator.onLine?'Offline · Solo':saved.quickMode==='lan'?'LAN':'Global online')+'</small><button aria-label="Close">×</button></header><nav aria-label="Direction"><button data-side="1">↓ Downhill</button><button data-side="-1">↑ Uphill</button></nav><div></div>'
@@ -1251,7 +1254,7 @@ function warmCityFrom(id,from,launch){
   radio.unlock()
   const b=el(id)
   b.disabled=true
-  prepareRide({
+  localRidePreparation.start({
     valid:()=>phase===from&&!lost&&!document.hidden&&cityAssetsAvailable(),
     warm:()=>world.warmCity(8),
     settled:()=>{b.disabled=false},
@@ -1265,7 +1268,7 @@ click('city',()=>{
   const card=el('city'),caption=card.querySelector('span')
   const label=caption.textContent,network=saved.quickMode
   card.disabled=true
-  prepareRide({
+  localRidePreparation.start({
     valid:()=>phase==='menu'&&!lost&&!document.hidden&&network===saved.quickMode&&cityAssetsAvailable(),
     warm:()=>world.warmCity(8,cityParkMatchesLayout(saved.cityPark)?saved.cityPark:null)&&(!pair||pair.warm(7)),
     waiting:()=>{caption.textContent='Preparing streets…'},
@@ -1751,6 +1754,7 @@ window.addEventListener('blur',()=>{
 })
 window.addEventListener('focus',()=>{if(!document.hidden)streams.visibility(phase)})
 function hide(leaving=false){
+  localRidePreparation.cancel()
   orbitLaunch=null
   orbitSession?.suspend()
   radio.listen(false)
@@ -2328,6 +2332,7 @@ async function start(){
     event.preventDefault()
     lost=true
     orbitLaunch=null
+    localRidePreparation.cancel()
     split?.stop()
     if(pair)setTeam(null)
     stats.gpu.reset()

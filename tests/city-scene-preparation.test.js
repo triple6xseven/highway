@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {cityScenePreparation} from '../src/city-scene-preparation.js'
 import {lazyScene} from '../src/lazy-scene.js'
-import {prepareRide} from '../src/ride-preparation.js'
+import {createRidePreparation} from '../src/ride-preparation.js'
 
 function harness(overrides={}){
   const trace=[],live=new Set(),pending=[]
@@ -87,11 +87,11 @@ test('A staged exception restores a pending launcher without starting an invisib
     *build(){yield;throw Error('broken terrain fixture')}
   })
   const frames=[],steps=[]
-  prepareRide({
+  createRidePreparation(f=>{frames.push(f)}).start({
     valid:()=>h.scene.state!=='failed',
     warm:()=>h.scene.warm(h.now+1),
     waiting:()=>steps.push('wait'),settled:()=>steps.push('settled'),launch:()=>steps.push('launch')
-  },f=>frames.push(f))
+  })
   while(frames.length)frames.shift()()
   assert.equal(h.scene.requestDrive(),'failed')
   assert.equal(h.scene.render,undefined)

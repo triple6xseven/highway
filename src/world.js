@@ -47,6 +47,11 @@ const tint=[0x4cd5fa,0xffbb33,0xc17afa]
 const damp=T.MathUtils.damp
 const cityVisuals=lazyScene(()=>import('./city/view.js'))
 
+function releaseRenderer(renderer){
+  renderer.dispose()
+  renderer.forceContextLoss()
+}
+
 export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=normalizeGraphics(),initialQuality='auto'){
   let plan=renderPlan(device,initialQuality,graphics)
   // Only the fullscreen lens touches the default framebuffer. All 3D
@@ -56,7 +61,12 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     new T.TextureLoader().loadAsync('./zxc.webp'),
     new GLTFLoader().loadAsync('./islands.glb'),
     fetch('./road.wasm').then(r=>r.arrayBuffer()).then(b=>WebAssembly.instantiate(b))
-  ])
+  ]).catch(error=>{
+    // No World has been handed to the caller yet. In split screen the
+    // detached canvas must not keep an abandoned context until browser GC.
+    releaseRenderer(renderer)
+    throw error
+  })
   const scene=new T.Scene()
   const camera=new T.PerspectiveCamera(54,1,.1,520)
   scene.fog=new T.Fog(0xf478a3,45,338)
@@ -765,8 +775,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       cityScene.close()
       seatCamera.dispose()
       groundShadow.material.dispose()
-      renderer.dispose()
-      renderer.forceContextLoss()
+      releaseRenderer(renderer)
     },
     restoreGPU(){seatCamera.resetGPU();cityScene.restore()},
     driverReady(redline=seatCamera.redline){return seatCamera.ready===redline},

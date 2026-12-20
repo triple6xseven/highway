@@ -100,3 +100,10 @@ The primary City ride owns an optional exploration tracker. It observes the comp
 - City ridge preparation borrows draw ranges only for the staging pass. Replacement, disposal and exceptions in either render path restore the source geometry; no route geometry or render-quality setting changes.
 - The Lobby owns one refresh timer per visible dialog. Reopening before a native close event cannot retain an old timer or let it stop the new one. Radio gesture retries use the normal playback timeout and fallback instead of swallowing terminal station errors.
 - Run the local Chromium checks `node tests/orbit-city-live.mjs --stale-launch`, `node tests/lobby-lifecycle.mjs`, and `node tests/radio-catalog.mjs`; the last defaults to fixtures, not a station provider check.
+
+## Selection and transition ownership
+
+- An explicit local ride preparation owns its queued frame and its temporary UI. Opening the standalone Downhill picker, navigating away, hiding the page or losing WebGL cancels that launch before returning its button. A late City import may populate a cache but cannot launch over the player's newer choice.
+- An Online invitation deadline belongs to the current room lookup. Leaving the room UI or changing pairing methods cancels it. Mountain standings likewise bind a pending Watch to the current selection; sharing the decoded tape cache does not share the intent to play it.
+- A gamepad action initially owned by the UI stays out of driving input until its buttons are released. A waiting PWA candidate and each activation click own their own feedback and menu lock. If initial world assets fail, the unreturned renderer releases its WebGL context instead of leaving a detached split-screen canvas alive.
+- The release tests exercise menu cancellation, native City renderer failure and recovery, update-candidate replacement and input handoff. These protect known boundaries, not all room state combinations. Physical Safari and an actual paired online session are still separate acceptance work.
