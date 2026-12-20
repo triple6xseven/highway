@@ -363,7 +363,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       camera.lookAt(target)
       camera.rotateZ((test===heli?p.bank:p.roll)*comfort*(test?.115:.34))
     }
-    mountainChase(g,camera,w,h,look,close,hero.userData.tallWing,dt,comfort,flow,reset,passLens&&!fp&&!bonnet&&!test&&!g.cinematic,push)
+    mountainChase(g,camera,w,h,look,close,hero.userData.tallWing,dt,comfort,flow,reset,passLens&&!fp&&!bonnet&&!test&&!g.cinematic,push,view)
     mount.apply(camera,p,dt,shake&&!!comfort&&!g.cinematic&&!g.lookBack,reset,fp||bonnet,true,push)
     if(g.cinematic)positionShot(camera,g)
     camera.updateProjectionMatrix()

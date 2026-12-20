@@ -10,6 +10,12 @@ Use **Downhill → Foxfire Steps** in Solo. The stage uses Foxfire-only sky, roa
 
 Run `node tests/foxfire-slice.mjs` after installing the project's dependencies and Chromium. It exercises the real menu, touch-sized layout, Chase and Driver views and a full offline finish with input-only steering. It accelerates the game clock for repeatability. It is not a frame-rate benchmark; verify sustained performance separately on the iPhone XS Max.
 
+## Landscape Chase on descents
+
+With the phone horizontal, enter **Downhill → Foxfire Steps** and select **Chase**. On a flowing bend the camera should aim further into the road, not swing with the full car yaw. Compare corner entry and countersteer at the same speeds, with both a low car and a tall wing. The car should not block the approaching lane, and the camera should ease toward the next turn without making the horizon seesaw. Check 667×375 and 844×390 layouts with the touch HUD visible. For a route linked to the City, enable **Settings → View → Downhill camera**, choose the Summit, and repeat in Chase; the normal City camera resumes in town.
+
+Controls, lap times and camera optics in Driver, rear view, free look, split, and Low motion are not changed by the new predicted Chase aim. Run `node --test tests/landscape-chase-camera.test.js` for the framing, mode guards and 30/60/120 Hz damping checks. Complete the comfort check on a physical phone.
+
 ## Engine listening: bench and iPhone
 
 With Chromium installed, run `node tests/engine-listening.mjs --cars Veloce,Kaido,Riot`. Add `--baseline /path/to/previous/checkout` for a before/after comparison. Play the raw WAVs at the same gain, without normalization. The bench uses seeded noise and identical inputs, without music: listen for Veloce’s smooth V12 climb, Kaido’s twin-turbo six releasing boost on lift, and Riot’s uneven V8 pulses at low revs. The printed output directory also contains peak and cruise-spectrum measurements. These compare signals, not listener preference or iPhone playback.

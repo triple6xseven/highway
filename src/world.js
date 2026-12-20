@@ -8,7 +8,7 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { makeMeetPlaza } from './meet-plaza.js'
 import {passIndex} from './touge-track.js'
-import {mountainDepth,mountainSpan,mountainZoom,mountainYaw} from './mountain-camera.js'
+import {MountainChaseLead,mountainChaseAllowed,mountainDepth,mountainSpan,mountainZoom,mountainYaw} from './mountain-camera.js'
 import {skies as mountainSkies} from './touge-sky.js'
 import { makeTouge } from './touge-scenery.js'
 import { surface } from './surface.js'
@@ -189,6 +189,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   dash.hidden=true
   const rack=new SteeringPose()
   const tmp=new T.Vector3()
+  const chaseLead=new MountainChaseLead()
   let chaseX=-1.9, yaw=0, tilt=0, elasticity=0
   let w=1,h=1,aspect=1,quality=initialQuality,dirty=false,visibleTraffic=0,visibleVehicles=0,lightFx=false
   const desktopFacades=!device.ios&&!device.android
@@ -583,12 +584,14 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       if(changed){chaseX=p.x;yaw=tilt=0;elasticity=boost}
       elasticity=damp(elasticity,boost,3,dt)
       chaseX=damp(chaseX,p.x,arcade?14:11,dt)
-      const look=drifting ? (heading(s+(course?14:20))-heading(s))*(course?.57:.41) : 0
+      const headingNow=course?heading(s):0
+      const bend=course?heading(s+14)-headingNow:0
+      const roadLook=drifting?(course?bend*.57:(heading(s+20)-heading(s))*.41):0
       // Wrapped body angles can jump by 2π during a full spin. Following
       // their lateral projection keeps both cameras continuous across it.
       const body=p.dynamics?Math.sin(p.yaw):p.yaw
       const slide=p.dynamics?Math.sin(p.slip):p.slip
-      const nose=course&&!fp?mountainYaw(p.heading,p.slip,heading(s+14)-heading(s)):drifting ? (fp?body*.45:p.heading*.28+slide*.075)+look : body*(fp?.47:arcade?.28:.19)
+      const nose=course&&!fp?mountainYaw(p.heading,p.slip,bend):drifting ? (fp?body*.45:p.heading*.28+slide*.075)+roadLook : body*(fp?.47:arcade?.28:.19)
       yaw=damp(yaw,nose,drifting?11:9,dt)
       tilt=damp(tilt,p.roll,5.5,dt)
       const span=mountainSpan(aspect)
@@ -620,11 +623,21 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
         camera.rotation.set(grade*.9+p.airPitch*.62*comfort-seatCamera.tilt,-yaw,seatCamera.roll,'YXZ')
       }else if(rear)camera.rotation.set(-grade*.88,Math.PI-yaw,-tilt*.38*comfort,'YXZ')
       else camera.rotation.set(grade*(fp?.88:.81),-yaw,tilt*(fp?.51:.43)*comfort,'YXZ')
+      if(mountainChaseAllowed(course,view,aspect,comfort,viewport,look,rear,studio,race)){
+        chaseLead.update(heading,s,headingNow,bend,p.v,p.slip,dt,changed)
+        const depth=.32*chaseLead.opening
+        camera.rotation.y-=chaseLead.yaw
+        camera.position.x=clamp(camera.position.x+chaseLead.shoulder,-4.18,4.18)
+        camera.position.z+=depth
+        camera.position.y+=.10*chaseLead.opening-depth*Math.tan(grade)*.89
+        horizon-=.012*chaseLead.opening
+      }else chaseLead.reset()
       if(shakeRoad){
         camera.position.x+=kick*(fp?.24:.74)
         camera.rotation.z+=kick*(fp?.046:.064)
       }
-      u.sun.value=.5+((course?.12*Math.cos(heading(s)):drifting?-.22*headingAt(s):0)+.082*Math.sin(s*.0047)+.043*Math.sin(s*.0012)-(fromSeat?Math.sin(yaw):yaw)*.83)/Math.max(1,aspect)
+      u.sun.value=.5+((course?.12*Math.cos(headingNow):drifting?-.22*headingAt(s):0)+.082*Math.sin(s*.0047)+.043*Math.sin(s*.0012)-
+        (fromSeat?Math.sin(yaw):yaw+chaseLead.yaw)*.83)/Math.max(1,aspect)
     }
     if(look&&!fromSeat){
       // Rotate the tether around the car. Only the viewpoint moves.

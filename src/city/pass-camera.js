@@ -1,17 +1,18 @@
 import {angle,clamp,smooth} from './atlas.js'
 import {ridgeOf,crest} from './climbs.js'
 import {sampleRoad} from './ridge-road.js'
-import {mountainDepth,mountainSpan,mountainZoom,mountainYaw} from '../mountain-camera.js'
+import {MountainChaseLead,mountainChaseAllowed,mountainChaseDistance,mountainDepth,mountainSpan,mountainZoom,mountainYaw} from '../mountain-camera.js'
 
 // Transform the Downhill chase rig to a physical, bidirectional road. The
 // underlying city camera keeps following the car, even during the blend.
 export function passChase(){
-  const here={},ahead={}
+  const here={},ahead={},farther={},lead=new MountainChaseLead()
   let last=0,sign=0,turn=0,lane=0,tilt=0,elastic=0
-  return (g,camera,w,h,look,close,high,dt,comfort,flow,reset,enabled,boost=g.player.nitro)=>{
+  return (g,camera,w,h,look,close,high,dt,comfort,flow,reset,enabled,boost=g.player.nitro,view=null)=>{
     const p=g.player
     if(!enabled||!p.ridge||p.climb<38||p.climb>crest+40){
       last=0
+      lead.reset()
       return
     }
     const gate=ridgeOf(p)
@@ -27,7 +28,7 @@ export function passChase(){
     }
     last=p.ridge
     const weight=smooth(38,106,p.climb)*(1-smooth(crest+11,crest+40,p.climb))*smooth(.08,.57,Math.abs(forward))
-    if(!weight)return
+    if(!weight){lead.reset();return}
     sampleRoad(gate,p.climb+14*sign,ahead)
     const az=Math.atan2(sign*here.fx,-sign*here.fz)
     const bend=angle(Math.atan2(sign*ahead.fx,-sign*ahead.fz)-az)
@@ -39,11 +40,22 @@ export function passChase(){
     tilt=follow(tilt,p.roll,5.5)
     elastic=follow(elastic,clamp((p.v-25)/49,0,1),3)
     const rear=!!g.lookBack,aspect=w/h,portrait=aspect<.94,span=mountainSpan(aspect)
-    const depth=rear?-(portrait?8.7:7.6):mountainDepth(close,portrait,high,!!g.splitTags,comfort,boost,p.airY)
-    const lateral=clamp(lane-depth*Math.sin(turn)*(rear?.5:.76),-4.18,4.18)-sign*g.ground.side
+    const wide=mountainChaseAllowed(gate,view,aspect,comfort,g.splitTags,look,rear,null,g)
+    if(wide&&!reset){
+      const distance=mountainChaseDistance(p.v)
+      let beyond=0
+      if(distance){
+        sampleRoad(gate,p.climb+distance*sign,farther)
+        beyond=angle(Math.atan2(sign*farther.fx,-sign*farther.fz)-az)-bend
+      }
+      lead.preview(beyond,p.v,p.slip,dt)
+    }else lead.reset()
+    const oldDepth=rear?-(portrait?8.7:7.6):mountainDepth(close,portrait,high,!!g.splitTags,comfort,boost,p.airY)
+    const depth=oldDepth+.32*lead.opening
+    const lateral=clamp(lane-oldDepth*Math.sin(turn)*(rear?.5:.76)+lead.shoulder,-4.18,4.18)-sign*g.ground.side
     const grade=sign*here.grade
     const pitch=(look?.pitch||0)*.76,orbit=look?.yaw||0
-    const height=rear?Math.min(4.4,3.15*span):Math.min(3.84,2.74*span)+(high?.98:0)
+    const height=rear?Math.min(4.4,3.15*span):Math.min(3.84,2.74*span)+(high?.98:0)+.10*lead.opening
     const fov=2*Math.atan(span*.493*mountainZoom(p.slip,elastic,boost,flow,0,comfort))*180/Math.PI
     const tether=az+orbit,sn=Math.sin(tether),cs=Math.cos(tether)
     const x=p.x+lateral*cs-depth*Math.cos(pitch)*sn
@@ -56,10 +68,10 @@ export function passChase(){
     camera.fov+=(fov-camera.fov)*weight
     const targetPitch=Math.atan(grade)*(rear?-.88:.81)*Math.cos(orbit)-pitch
     rot.reorder('YXZ')
-    rot.set(rot.x+(targetPitch-rot.x)*weight,rot.y+angle((rear?Math.PI:0)-tether-turn-rot.y)*weight,
+    rot.set(rot.x+(targetPitch-rot.x)*weight,rot.y+angle((rear?Math.PI:0)-tether-turn-lead.yaw-rot.y)*weight,
       rot.z+(tilt*comfort*(rear?-.38:.43)-rot.z)*weight,'YXZ')
     const horizon=(rear?(portrait?.414:.363):(portrait?.428:.399))-p.airY*.012-
-      (g.splitTags?(rear?.091:close?.107:.035):0)
+      (g.splitTags?(rear?.091:close?.107:.035):0)-.012*lead.opening
     camera.setViewOffset(w,h,0,(.5-horizon)*weight*h,w,h)
   }
 }
