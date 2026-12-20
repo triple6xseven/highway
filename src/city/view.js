@@ -374,41 +374,44 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     rain.apply(scene,g,eco,reduced)
     u.tideTime.value=g.time*(reduced ? .31 : 1)
-    town.visible=!ridge(g,camera,visibility,reduced,summit)
-    if(town.visible){
-      scene.fog.near=1600
-      scene.fog.far=2000
-      sky(p,camera,eco)
+    try{
+      town.visible=!ridge(g,camera,visibility,reduced,summit)
+      if(town.visible){
+        scene.fog.near=1600
+        scene.fog.far=2000
+        sky(p,camera,eco)
+      }
+      naming=names.begin(g,camera,w,h)
+      const busy=friends(g,dt,eco,reduced,w,h)
+      beacon(g)
+      arena(g,camera,frustum,reduced,names)
+      if(naming)names.finish()
+      if(leader)pacer.draw(scene,leader,p,null,w,h)
+      if(town.visible){
+        blocks(p,eco,frustum,camera.position,busy,dt,reset)
+        keep(g,frustum,eco,reduced)
+        palms(g,frustum,eco,reduced)
+        props(g,camera,frustum,eco,reduced)
+        tide(g,camera.position,frustum,eco,reduced)
+        boundary(p)
+        ground(p,frustum,camera.position)
+        traffic(g,frustum,eco,reduced)
+        shuttle(g,frustum)
+        meets(g,frustum,eco)
+        relics(g,frustum,reduced)
+        markers(g,frustum,eco,reduced)
+        for(const root of town.children)if(root.visible&&root.matrixWorldAutoUpdate)root.updateMatrixWorld()
+      }
+      skid(p,dt,u.submerged.value,!reset&&!test,eco,reduced)
+      jets.update(hero,p,dt,fp||g.shot==='rear',reduced,!!test,eco,u.submerged.value,false,push)
+      const trafficRush=g.trafficFlow?Math.min(.18,g.trafficFlow.combo*.033)*clamp(g.trafficFlow.until-g.trafficFlow.clock,0,1):0
+      for(const root of scene.children)if(root.visible&&root.matrixWorldAutoUpdate)root.updateMatrixWorld()
+      lens.draw(scene,camera,eco?0:comfort*(fromSeat?.43:1)*((bonnet?.43:close?.43:.39)*drive+.18*roadRush+trafficRush),
+        fromSeat?renderer=>seatCamera.render(renderer,p,rack.angle,hero.userData.paint,u.submerged.value,w,h,g.setup?.redline):
+        fp&&!test&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,g.time,look):undefined)
+    }finally{
+      ridge.finish()
     }
-    naming=names.begin(g,camera,w,h)
-    const busy=friends(g,dt,eco,reduced,w,h)
-    beacon(g)
-    arena(g,camera,frustum,reduced,names)
-    if(naming)names.finish()
-    if(leader)pacer.draw(scene,leader,p,null,w,h)
-    if(town.visible){
-      blocks(p,eco,frustum,camera.position,busy,dt,reset)
-      keep(g,frustum,eco,reduced)
-      palms(g,frustum,eco,reduced)
-      props(g,camera,frustum,eco,reduced)
-      tide(g,camera.position,frustum,eco,reduced)
-      boundary(p)
-      ground(p,frustum,camera.position)
-      traffic(g,frustum,eco,reduced)
-      shuttle(g,frustum)
-      meets(g,frustum,eco)
-      relics(g,frustum,reduced)
-      markers(g,frustum,eco,reduced)
-      for(const root of town.children)if(root.visible&&root.matrixWorldAutoUpdate)root.updateMatrixWorld()
-    }
-    skid(p,dt,u.submerged.value,!reset&&!test,eco,reduced)
-    jets.update(hero,p,dt,fp||g.shot==='rear',reduced,!!test,eco,u.submerged.value,false,push)
-    const trafficRush=g.trafficFlow?Math.min(.18,g.trafficFlow.combo*.033)*clamp(g.trafficFlow.until-g.trafficFlow.clock,0,1):0
-    for(const root of scene.children)if(root.visible&&root.matrixWorldAutoUpdate)root.updateMatrixWorld()
-    lens.draw(scene,camera,eco?0:comfort*(fromSeat?.43:1)*((bonnet?.43:close?.43:.39)*drive+.18*roadRush+trafficRush),
-      fromSeat?renderer=>seatCamera.render(renderer,p,rack.angle,hero.userData.paint,u.submerged.value,w,h,g.setup?.redline):
-      fp&&!test&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,g.time,look):undefined)
-    ridge.finish()
     if(fp&&!test&&!fromSeat)overlay(p,rack.angle,emerald,reduced,look)
     let visible=Number(hero.visible)+hangar.visible()
     for(const rider of riders)if(rider.model?.visible)visible++

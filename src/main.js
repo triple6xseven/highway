@@ -132,7 +132,7 @@ function notify(message,ms=2450){
 }
 
 let world, phase='menu', race=new Race(), motion=false, lost=false
-let orbitSession=null,orbitLoading=false
+let orbitSession=null,orbitLaunch=null
 const buildStatus=installBuildStatus(el('menu'))
 buildStatus.show(true)
 const clock=new TickClock()
@@ -858,18 +858,21 @@ function sync(){
   streams.update(phase)
   if(playing()||!touchLayout.editing)touchLayout.apply()
 }
+function canLaunchOrbit(ride){
+  return !ride.match&&!ride.openLAN&&!pair&&!ride.player.prototype&&!ride.arena?.active&&!ride.daily&&!isSoloNitroPractice(ride)
+}
+
 function enterOrbitPass(){
-  if(!world||lost||document.hidden||phase!=='drive'||!race.city||orbitLoading||orbitSession)return false
-  if(race.match||race.openLAN||pair||race.player.prototype||race.arena?.active||race.daily||isSoloNitroPractice(race)){
+  if(!world||lost||document.hidden||phase!=='drive'||!race.city||orbitLaunch||orbitSession)return false
+  if(!canLaunchOrbit(race)){
     notify('Orbital Gauntlet needs an ordinary Solo City drive.',3800)
     return false
   }
-  orbitLoading=true
-  const parkedCity=race
+  const attempt={ride:race}
+  orbitLaunch=attempt
   notify('Loading Orbital Gauntlet…',2200)
   import('./orbit-pass/session.js').then(({openOrbitSession})=>{
-    if(race!==parkedCity||phase!=='drive'||document.hidden||lost)return
-    if(race.match||race.openLAN||race.player.prototype||race.arena?.active||race.daily)return
+    if(orbitLaunch!==attempt||race!==attempt.ride||phase!=='drive'||document.hidden||lost||!canLaunchOrbit(race))return
     screenChange('orbit')
     const session=openOrbitSession(world.renderer,()=>{
       if(orbitSession===session&&phase==='orbit')screenChange('drive')
@@ -877,14 +880,20 @@ function enterOrbitPass(){
     orbitSession=session
     el('notice').hidden=true
   }).catch(error=>{
+    if(orbitLaunch!==attempt||race!==attempt.ride)return
     console.error('Orbital Gauntlet',error)
-    if(race===parkedCity&&phase==='orbit'&&!orbitSession)screenChange('drive')
-    if(race===parkedCity&&phase==='drive')notify('Orbit could not load. Return to the entrance or reload to retry.',5000)
-  }).finally(()=>{orbitLoading=false})
+    if(phase==='orbit'&&!orbitSession)screenChange('drive')
+    if(phase==='drive')notify('Orbit could not load. Return to the entrance or reload to retry.',5000)
+  }).finally(()=>{
+    if(orbitLaunch===attempt)orbitLaunch=null
+  })
   return true
 }
 
 function screenChange(next){
+  // Leaving the drive invalidates a deferred launch, even if the same
+  // City ride later resumes before that import resolves.
+  if(next!=='drive'&&next!=='orbit')orbitLaunch=null
   if(next!=='orbit'&&orbitSession){
     orbitSession.dispose()
     orbitSession=null
@@ -1741,6 +1750,7 @@ window.addEventListener('blur',()=>{
 })
 window.addEventListener('focus',()=>{if(!document.hidden)streams.visibility(phase)})
 function hide(leaving=false){
+  orbitLaunch=null
   orbitSession?.suspend()
   radio.listen(false)
   rev.stop()
@@ -2305,6 +2315,7 @@ async function start(){
   el('canvas').addEventListener('webglcontextlost',event=>{
     event.preventDefault()
     lost=true
+    orbitLaunch=null
     split?.stop()
     if(pair)setTeam(null)
     stats.gpu.reset()

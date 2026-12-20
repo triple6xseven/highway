@@ -83,6 +83,10 @@ export function installLobby({room,friends,enter,phase,saved,game,park,openMap,o
   const nick=get('profileNick'),bar=get('friendBar'),origin=bar.parentElement,anchor=bar.nextSibling
   let timer,signature,ride
   const body=dialog.querySelector('.driverBody')
+  function stopRefresh(){
+    clearInterval(timer)
+    timer=undefined
+  }
   const move=(seat,bring)=>{
     if(!ride||ride!==game().match)return close()
     get('rideNotice').textContent=regroup(game(),seat,bring)
@@ -183,7 +187,7 @@ export function installLobby({room,friends,enter,phase,saved,game,park,openMap,o
   function draw(){
     if(!dialog.open)return
     if(ride&&(ride!==game().match||ride.finished||phase()!=='drive'))return close()
-    if(!get('lanRequest').hidden||!get('extraJoin').hidden){dialog.close();return}
+    if(!get('lanRequest').hidden||!get('extraJoin').hidden)return close()
     const {self,totals,host,seat,capacity,members,online,network,canInvite,busy,preparing}=room.profile
     const paired=members.length>0,home=phase()==='menu'
     const scope=home&&saved.quickMode==='solo'?'Solo':network
@@ -224,6 +228,9 @@ export function installLobby({room,friends,enter,phase,saved,game,park,openMap,o
   }
   function show(){
     if(!dialog.open){
+      // A native close event is queued. Reopening must replace the old
+      // refresh now; that event must not stop the new dialog's refresh.
+      stopRefresh()
       ride=phase()==='drive'&&game().city?game().match:null
       if(ride){
         park()
@@ -258,11 +265,15 @@ export function installLobby({room,friends,enter,phase,saved,game,park,openMap,o
     friends.refresh()
     draw()
   }
-  const close=()=>{if(dialog.open)dialog.close()}
+  function close(){
+    if(!dialog.open)return
+    stopRefresh()
+    dialog.close()
+  }
   dialog.addEventListener('keydown',e=>e.stopPropagation())
   dialog.onclose=()=>{
     if(dialog.open)return
-    clearInterval(timer)
+    stopRefresh()
     if(ride)park()
     ride=null
     origin.insertBefore(bar,anchor)

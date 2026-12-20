@@ -113,6 +113,39 @@ test('selecting and entering a summit in one frame never waits for the preview',
   }finally{ridge.release();material.dispose();selectPass(prior)}
 })
 
+test('a replaced or interrupted warm preview returns its own draw ranges before eviction',()=>{
+  const {scene,material,ridge}=fixture()
+  const valley=scene.children[0].children[0],preview=scene.children.at(-1),menu=new Scene()
+  const gate=climbs[7],park=distance=>ridgePoint(gate,crest-distance)
+  try{
+    assert.equal(ridge.resume(park(54),0),false)
+    const first=valley.children[0].children.map(o=>o.geometry)
+    const firstCounts=first.map(g=>g.drawRange.count)
+    assert(firstCounts.every(count=>count>0))
+    assert(ridge.menu(menu))
+    assert.equal(preview.parent,menu)
+    assert(first.every(g=>g.drawRange.count===0))
+
+    // Simulate skipping the first frame's GPU submission/cleanup.
+    // A replacement may not save or retain the previous empty range.
+    assert.equal(ridge.resume(park(432),0),false)
+    const second=valley.children[1].children.map(o=>o.geometry)
+    const secondCounts=second.map(g=>g.drawRange.count)
+    assert(ridge.menu(menu))
+    assert.deepEqual(first.map(g=>g.drawRange.count),firstCounts)
+    assert(second.every(g=>g.drawRange.count===0))
+    const countsAtDispose=[]
+    for(const g of second)g.addEventListener('dispose',()=>countsAtDispose.push(g.drawRange.count))
+    ridge.release()
+    assert.deepEqual(countsAtDispose,secondCounts)
+    assert.equal(preview.parent,scene)
+    assert.equal(preview.visible,false)
+    assert(!preview.children.some(o=>second.includes(o.geometry)))
+    ridge.finish()
+    assert.deepEqual(second.map(g=>g.drawRange.count),secondCounts)
+  }finally{ridge.release();material.dispose()}
+})
+
 test('switching passes mid-deck resets the writer before a cold Summit',()=>{
   const u=()=>({rough:{value:null},clock:{value:0},valleyRange:{value:280}})
   const material=new MeshBasicMaterial()

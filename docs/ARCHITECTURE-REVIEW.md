@@ -93,3 +93,10 @@ Module import readiness and the lifecycle of the staged City shell/GPU warm-up a
 ## City discovery follows the drive clock
 
 The primary City ride owns an optional exploration tracker. It observes the completed 120 Hz physics pose (including real portal transfers); map/HUD code only consumes a one-time discovery receipt. A qualifying gate saves even when rendering is skipped. A friend rendezvous is not a physical entry. Split seats and replays are not attached, parked online drivers do not progress, and Solo Nitro Practice cannot attach. The active primary profile can still progress with a local companion. Existing district and mountain keys and the separately stored Orbit flag are unchanged. `tests/city-exploration-clock.test.js` drives the real physics without any DOM or renderer.
+
+## Interrupted scene and UI work
+
+- Orbit entry is owned by the initiating City drive. Pausing, hiding the page or losing WebGL invalidates the pending launch, even if the same City ride is back on screen before the import settles. The same eligibility rule applies before and after the import. The browser test holds the real release chunk, resumes the drive without entering Orbit, then enters intentionally and returns to the parked City.
+- City ridge preparation borrows draw ranges only for the staging pass. Replacement, disposal and exceptions in either render path restore the source geometry; no route geometry or render-quality setting changes.
+- The Lobby owns one refresh timer per visible dialog. Reopening before a native close event cannot retain an old timer or let it stop the new one. Radio gesture retries use the normal playback timeout and fallback instead of swallowing terminal station errors.
+- Run the local Chromium checks `node tests/orbit-city-live.mjs --stale-launch`, `node tests/lobby-lifecycle.mjs`, and `node tests/radio-catalog.mjs`; the last defaults to fixtures, not a station provider check.

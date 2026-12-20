@@ -28,7 +28,7 @@ let browser
 try{
   await server.listen()
   const url=server.resolvedUrls.local[0]
-  browser=await chromium.launch(process.platform==='win32'?{channel:'chromium'}:{})
+  browser=await chromium.launch(process.platform==='win32'?{channel:'chromium'}:{executablePath:process.env.CHROMIUM_EXECUTABLE||undefined})
   const ctx=await browser.newContext({...devices['Pixel 7'],viewport:{width:320,height:568},
     deviceScaleFactor:1,serviceWorkers:'block'})
   await ctx.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort())
@@ -54,11 +54,14 @@ try{
   await page.goto(url+'radio-catalog-fixture')
   await page.evaluate(async()=>{
     const {installStreams}=await import('/src/streams.js')
-    const stats={played:[],tracks:[],saved:[],metadata:[],muted:[]}
+    const stats={played:[],tracks:[],saved:[],metadata:[],muted:[],playPlan:[]}
     Object.defineProperty(navigator,'onLine',{configurable:true,value:true})
     // Replace external playback but exercise the same press, stream and retry paths.
     HTMLMediaElement.prototype.play=function(){
       stats.played.push(this.src)
+      const error=stats.playPlan.shift()
+      if(error==='pending')return new Promise(()=>{})
+      if(error)return Promise.reject(new DOMException(error,error))
       queueMicrotask(()=>this.onplaying?.())
       return Promise.resolve()
     }
@@ -195,8 +198,47 @@ try{
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('ArrowLeft')
   assert.deepEqual(await state(),beforeArrowKeys,'The HUD pill leaves the driving arrow keys alone')
+  // The actual HUD behavior must distinguish autoplay policy from a
+  // station failure, including when a real trusted input retries playback.
+  const recovered=page.locator('#radioStatus')
+  const playCount=()=>page.evaluate(()=>radioTest.stats.played.length)
+  const armed=await playCount()
+  await page.evaluate(()=>{
+    Object.defineProperty(navigator,'onLine',{value:true})
+    dispatchEvent(new Event('online'))
+    radioTest.stats.playPlan.push('NotAllowedError','NotSupportedError')
+  })
+  await page.locator('#stations [data-id="flux-techno"]').evaluate(b=>b.click())
+  assert.equal(await recovered.textContent(),'Tap to start radio')
+  assert.equal(await playCount(),armed+1)
+  await page.keyboard.press('KeyX')
+  assert.equal(await playCount(),armed+2)
+  assert.match(await recovered.textContent(),/Techno Underground.*Classic offline/)
+  assert.equal(await readout.locator('strong').textContent(),'Classic')
+  assert.equal(await page.evaluate(()=>radioTest.saved.station),'flux-techno')
+  await page.keyboard.press('KeyX')
+  assert.equal(await playCount(),armed+2,'A failed stream should not retry on unrelated gestures')
+
+  await page.evaluate(()=>radioTest.stats.playPlan.push('NotAllowedError','NotAllowedError'))
+  await page.locator('#stations [data-id="flux-beach-house"]').evaluate(b=>b.click())
+  assert.equal(await recovered.textContent(),'Tap to start radio')
+  await page.keyboard.press('KeyX')
+  assert.equal(await recovered.textContent(),'Tap to start radio','An autoplay denial stays retryable')
+  await page.keyboard.press('KeyX')
+  assert.match(await recovered.textContent(),/Berlin Beach House.*LIVE/)
+
+  // A retry can instead sit on a pending network/decoder promise forever.
+  // Advancing the browser clock, not the real network, proves the bound.
+  await page.clock.install()
+  await page.evaluate(()=>radioTest.stats.playPlan.push('NotAllowedError','pending'))
+  await page.locator('#stations [data-id="flux-techno"]').evaluate(b=>b.click())
+  assert.equal(await recovered.textContent(),'Tap to start radio')
+  await page.keyboard.press('KeyX')
+  assert.match(await recovered.textContent(),/Techno Underground.*Connecting/)
+  await page.clock.fastForward(12010)
+  assert.match(await recovered.textContent(),/Techno Underground.*Classic offline/)
   await ctx.close()
-  console.log('Radio catalog: 13 original + 10 new, mute/default, full/compact/hidden HUD, tuning, two phone layouts, offline/local tracks, trusted horizontal gestures and untouched steering keys passed.')
+  console.log('Radio catalog: 13 original + 10 new, mute/default, full/compact/hidden HUD, tuning, two phone layouts, offline/local tracks, trusted horizontal gestures, untouched steering keys and classification of trusted playback retries passed.')
 
   if(process.argv.includes('--live')){
     const live=await browser.newPage({serviceWorkers:'block'})

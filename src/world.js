@@ -705,11 +705,13 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     // double-sample the whole road just because the bottle is open.
     const rush=reduced?0:Math.min(.46,.0018*p.v)*(bonnet?1.32:1)
     if(course&&leader)pacer.draw(scene,leader,p,pose,w,h)
-    const staging=menu&&passOwner?.menu?.(scene)
-    lens.draw(scene,camera,fromSeat?rush*.48:rush,
-      fromSeat?renderer=>seatCamera.render(renderer,p,rack.angle,hero.userData.paint,u.submerged.value,w,h,race.setup?.redline):
-      fp&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,race.time,look):undefined)
-    if(staging)passOwner.finish()
+    const staging=menu?passOwner:null
+    try{
+      staging?.menu?.(scene)
+      lens.draw(scene,camera,fromSeat?rush*.48:rush,
+        fromSeat?renderer=>seatCamera.render(renderer,p,rack.angle,hero.userData.paint,u.submerged.value,w,h,race.setup?.redline):
+        fp&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,race.time,look):undefined)
+    }finally{staging?.finish?.()}
     if(fp&&!fromSeat)overlay(p,rack.angle,emerald,reduced,look)
   }
   function markers(labels){

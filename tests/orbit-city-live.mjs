@@ -1,6 +1,7 @@
 // Build first; run with installed Chromium: node tests/orbit-city-live.mjs
 // Optional positional arguments: checkout root, expected build prefix, screenshot directory.
 // --smoke uses the real production service worker and a short offline trip; no screenshots.
+// --stale-launch gates the first Orbit import while the real City ride pauses and resumes.
 import assert from 'node:assert/strict'
 import {resolve} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
@@ -9,19 +10,20 @@ import {chromium,devices} from 'playwright'
 import {preview} from 'vite'
 
 const home=fileURLToPath(new URL('../',import.meta.url))
-const args=process.argv.slice(2),smoke=args.includes('--smoke'),positions=args.filter(a=>!a.startsWith('--'))
+const args=process.argv.slice(2),smoke=args.includes('--smoke'),staleLaunch=args.includes('--stale-launch')
+const brief=smoke||staleLaunch,positions=args.filter(a=>!a.startsWith('--'))
 const root=resolve(positions[0]??home),expected=positions[1]??(process.env.GITHUB_ACTIONS==='true'?process.env.GITHUB_SHA?.slice(0,10):undefined)
 const output=resolve(positions[2]??'.local/orbit-qa'),started=performance.now()
 const {elevation}=await import(pathToFileURL(resolve(root,'src/city/atlas.js')))
 const {cityRecordKey}=await import(pathToFileURL(resolve(root,'src/city/records.js')))
 const recordKey=cityRecordKey+'.combined',oldRecord=JSON.stringify({lists:{radar:[{name:'Orbit QA baseline',value:1000}]},flight:0,found:[]})
-if(!smoke)await mkdir(output,{recursive:true})
+if(!brief)await mkdir(output,{recursive:true})
 const server=await preview({root,configFile:false,base:'/highway/',logLevel:'error',preview:{host:'127.0.0.1',port:0,open:false}})
 const [url]=server.resolvedUrls.local,origin=new URL(url).origin
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:['--enable-webgl','--enable-unsafe-swiftshader',
   '--use-angle=swiftshader','--disable-dev-shm-usage','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost']})
 const {defaultBrowserType,...phone}=devices['iPhone 11 Pro Max landscape']
-const ctx=await browser.newContext({...phone,viewport:smoke?{width:544,height:252}:{width:896,height:414},
+const ctx=await browser.newContext({...phone,viewport:brief?{width:544,height:252}:{width:896,height:414},
   deviceScaleFactor:1,serviceWorkers:smoke?'allow':'block'})
 const requests=[],errors=[],cached=[]
 let stage='menu'
@@ -33,6 +35,13 @@ await ctx.route('**/*',r=>{
   return u.origin===origin?r.continue():r.abort('blockedbyclient')
 })
 await ctx.routeWebSocket('**/*',s=>s.close())
+const importGate=staleLaunch?Promise.withResolvers():null
+const importStarted=staleLaunch?Promise.withResolvers():null
+if(staleLaunch)await ctx.route(/\/assets\/session-[^/]+\.js$/,async r=>{
+  importStarted.resolve(r.request().url())
+  await importGate.promise
+  return r.continue()
+})
 await ctx.addInitScript(({oldRelics,oldExplore,cityPark,recordKey,oldRecord})=>{
   Object.defineProperty(navigator,'onLine',{value:false})
   Object.defineProperty(navigator,'getGamepads',{value:()=>[]})
@@ -46,7 +55,7 @@ await ctx.addInitScript(({oldRelics,oldExplore,cityPark,recordKey,oldRecord})=>{
     localStorage.setItem(recordKey,oldRecord)
   }
 },{oldRelics,oldExplore,recordKey,oldRecord,cityPark:{x:-120,z:147,altitude:elevation(-120,147),azimuth:Math.PI,spot:'orbital',ridge:0,climb:0}})
-const p=await ctx.newPage(),mouse=smoke?null:await ctx.newCDPSession(p)
+const p=await ctx.newPage(),mouse=brief?null:await ctx.newCDPSession(p)
 p.setDefaultTimeout(75000)
 p.on('pageerror',err=>errors.push(err.stack??err.message))
 p.on('response',response=>{
@@ -131,6 +140,26 @@ try{
   assert.equal(await el('passSummit').textContent(),'Enter orbit')
   assert(await el('passSummit').isEnabled())
   assert(await el('passStandings').isHidden())
+  if(staleLaunch){
+    mark('Pause and resume while Orbit module is still downloading')
+    await tap('passSummit')
+    const moduleUrl=await Promise.race([importStarted.promise,
+      p.waitForTimeout(10000).then(()=>{throw Error('Orbit import did not start')})])
+    await p.keyboard.press('Escape')
+    await wait(()=>highwayReport().phase==='pause')
+    await tap('resume')
+    await wait(()=>highwayReport().phase==='drive')
+    importGate.resolve()
+    // Import the same URL to wait for evaluation, then allow the original
+    // click continuation (if any) to run before observing the live screen.
+    await p.evaluate(async url=>{
+      await import(url)
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+    },moduleUrl)
+    assert.equal((await report()).phase,'drive','Cancelled Orbit import must not reopen over the resumed drive')
+    assert(!(await overlay.isVisible()))
+    await choose12()
+  }
   const parked=await report(),before=await save()
   assert.equal(before.relic,oldRelics)
   assert.equal(before.record,oldRecord)
@@ -146,7 +175,7 @@ try{
   mark('Start with three lives');await overlay.getByRole('button',{name:'Start run',exact:true}).tap()
   await wait(()=>highwayReport().orbit?.status==='drive')
   let touchDrove,fell,airborne,landed,orbitMetres
-  if(smoke){
+  if(brief){
     await p.keyboard.down('ArrowUp')
     try{await wait(()=>highwayReport().orbit?.s>=8)}
     finally{await p.keyboard.up('ArrowUp')}
@@ -196,7 +225,7 @@ try{
   const replaySampleDelta=after.replay.samples-parked.replay.samples
   // Cold offline activation can spend another animation slice between UI
   // and test callbacks. The original full replay qualification stays tight.
-  assert(replaySampleDelta>=0&&replaySampleDelta<=(smoke?36:24),'Expected only a few City transition samples')
+  assert(replaySampleDelta>=0&&replaySampleDelta<=(brief?36:24),'Expected only a few City transition samples')
   let fresh,downhill
   if(smoke){
     mark('Enter a City downhill without reloading')
@@ -234,9 +263,9 @@ try{
   console.log(JSON.stringify({build:title.build,discoveredFrom:{x:-120,z:147},discoveredAt:[found.city.x,found.city.z],discoveryReceipts,
     fall:fell,touchDrove,airborne,landed,parked:[parked.city.x,parked.city.z,parked.metres],returned:[after.city.x,after.city.z,after.metres],
     fresh,recordsPreserved:true,replaySampleDelta,archiveAbsent:true,shaderErrors:errors,
-    ...(smoke?{offline:true,orbitMetres,downhill,elapsedSeconds:Math.round((performance.now()-started)/1000)}:
+    ...(brief?{offline:smoke,staleLaunch,orbitMetres,downhill,elapsedSeconds:Math.round((performance.now()-started)/1000)}:
       {visual:resolve(output,'orbit-earth-real-run.jpg')})}))
 }catch(e){
  console.error('Highway state at failure ('+stage+'): ',await p.evaluate(()=>window.highwayReport?.()).catch(()=>null))
  throw e
-}finally{await ctx.close();await browser.close();await server.close()}
+}finally{importGate?.resolve();await ctx.close();await browser.close();await server.close()}

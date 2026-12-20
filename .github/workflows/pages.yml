@@ -28,6 +28,12 @@ jobs:
       - run: node tests/release.mjs
       - run: node tests/orbit-city-live.mjs --smoke
         timeout-minutes: 2
+      - run: node tests/orbit-city-live.mjs --stale-launch
+        timeout-minutes: 2
+      - run: node tests/lobby-lifecycle.mjs
+        timeout-minutes: 1
+      - run: node tests/radio-catalog.mjs
+        timeout-minutes: 2
       - run: node tests/gamepad-policy.mjs
       - run: node tests/build-status.mjs
       - run: node tests/offline-update.mjs

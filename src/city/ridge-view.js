@@ -108,6 +108,9 @@ export function makeRidge(scene,u,facade,inner){
   scene.add(preview)
   preview.visible=false
   function upload(part){
+    // A replacement may arrive after an interrupted render. Return every
+    // previous borrow before another proxy can save its temporary zero.
+    finish()
     preview.visible=true
     for(let i=0;i<part.children.length;i++){
       const src=part.children[i]
@@ -119,6 +122,7 @@ export function makeRidge(scene,u,facade,inner){
       }
       obj.material=src.material
       obj.geometry=src.geometry
+      obj.userData.borrowed=src.geometry
       obj.userData.count=src.geometry.drawRange.count
       src.geometry.drawRange.count=0
     }
@@ -126,7 +130,10 @@ export function makeRidge(scene,u,facade,inner){
   function finish(){
     if(!preview.visible)return
     for(const obj of preview.children){
-      obj.geometry.drawRange.count=obj.userData.count
+      const source=obj.userData.borrowed
+      if(!source)continue
+      source.drawRange.count=obj.userData.count
+      obj.userData.borrowed=null
       obj.geometry=blank
     }
     preview.visible=false
@@ -168,6 +175,7 @@ export function makeRidge(scene,u,facade,inner){
     }
   }
   function render(game,camera,visibility,reduced,summit){
+    finish()
     staged.length=0
     const p=game.player
     const gate=ridgeOf(p)
@@ -255,6 +263,7 @@ export function makeRidge(scene,u,facade,inner){
     return false
   }
   render.trim=()=>{
+    finish()
     staged.length=0
     choose(null)
     if(draw.trim())return true
@@ -262,6 +271,6 @@ export function makeRidge(scene,u,facade,inner){
     writer=null
     return false
   }
-  render.release=()=>{staged.length=0;choose(null);residentGate=null;writer=null;draw.release()}
+  render.release=()=>{finish();staged.length=0;choose(null);residentGate=null;writer=null;draw.release()}
   return render
 }

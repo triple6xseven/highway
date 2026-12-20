@@ -268,7 +268,7 @@ function probe(){
     }
     if(path.endsWith('/src/city/view.js')){
       for(const [a,stage] of [['    town.visible=!ridge(g,camera,visibility,reduced,summit)','ridge-view'],
-        ['    if(town.visible){\n      blocks(', 'city-tasks'],['    skid(p,dt,u.submerged.value','vehicle-effects'],
+        ['      if(town.visible){\n        blocks(', 'city-tasks'],['    skid(p,dt,u.submerged.value','vehicle-effects'],
         ['    lens.draw(scene,camera,','lens-submit'],['    ridge.finish()','scene-cleanup']]){
         s=rep(s,a,`    window.__aurora?.render('${stage}')\n`+a)
       }

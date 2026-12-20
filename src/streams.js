@@ -50,7 +50,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
   const streamStats={until:0,underruns:0}
   let pcm,context,primed=false,primeTimer,ready
-  let current='',preview=false,gain,serial=0,timer,blocked=false
+  let current='',preview=false,gain,serial=0,timer,retryAudio=null
   let phase,cardTimer,metadata,maxCardTime,failed='',keepPlaying=false
   const identity=document.getElementById('radioIdentity')
   const toggleButton=document.getElementById('toggleFM')
@@ -107,7 +107,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     clearTimeout(primeTimer)
     ready=null
     serial++
-    blocked=false
+    retryAudio=null
     current=''
     pcm?.abort()
     pcm=null
@@ -234,15 +234,20 @@ export function installStreams({saved,radio,save,sync,notify}){
     audio.onerror=audio.onended=fail
     audio.onwaiting=waiting
     audio.src=url
-    waiting()
-    audio.play().catch(e=>{
-      if(token!==serial)return
-      if(e.name!=='NotAllowedError')return fail()
-      clearTimeout(timer)
-      blocked=true
-      status.textContent='Tap to start radio'
-      refreshBadge()
-    })
+    function playElement(){
+      // Re-arm the same watchdog and error handling on a gesture retry.
+      // Only a browser autoplay denial should wait for another gesture.
+      waiting()
+      audio.play().catch(e=>{
+        if(token!==serial)return
+        if(e.name!=='NotAllowedError')return fail()
+        clearTimeout(timer)
+        retryAudio=playElement
+        status.textContent='Tap to start radio'
+        refreshBadge()
+      })
+    }
+    playElement()
   }
   function resumed(){
     if(context?.state!=='running'||document.hidden)return
@@ -252,10 +257,10 @@ export function installStreams({saved,radio,save,sync,notify}){
   function wake(event){
     if(!event.isTrusted||event.repeat||document.hidden)return
     if(radio.ctx?.state!=='running')radio.unlock(!!saved.station&&saved.music&&!saved.muted)
-    if(blocked){
-      const token=serial
-      blocked=false
-      audio.play().catch(()=>{if(current&&token===serial)blocked=true})
+    const resume=retryAudio
+    if(resume){
+      retryAudio=null
+      resume()
     }
   }
   for(const name of ['click','touchend','pointerdown','pointerup','keydown'])window.addEventListener(name,wake,{capture:true,passive:true})
