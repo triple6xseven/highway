@@ -45,7 +45,7 @@ try{
     const connected=mode==='connected',gate=climbs.find(g=>g.name===name)
     const routeIndex=connected?gate.index:passes.findIndex(([label])=>label===name)
     const park=connected?ridgePoint(gate,crest-from,-2.15):null
-    if(park){park.azimuth=angle(park.azimuth+Math.PI);park.spot=gate.id}
+    if(park){park.azimuth=angle(park.azimuth+Math.PI);park.spot=gate.id;park.layout=gate.layout}
     const {defaultBrowserType,...phone}=devices['iPhone 11 Pro Max landscape']
     // Actual app, fixed budget/resolution, real clock. Each case starts with a
     // fresh context; no personal logs, service-worker cache, or real network.

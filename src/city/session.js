@@ -14,7 +14,7 @@ import {parked} from './parked.js'
 
 // Room peers must agree on solid placement and contact behavior, even when
 // the map scale, saved records, and pose packet shape have not changed.
-export const cityProtocol='cg'+cityVersion+'-a25'
+export const cityProtocol='cg'+cityVersion+'-a26'
 const bounded=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max
 const flags=['brake','nitro','impact','afterglow']
 const poseKeys=['x','z','altitude','azimuth','mx','mz','slip','steer','pitch','roll','airPitch','airY','strut','airV',...flags]

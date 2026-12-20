@@ -4,11 +4,13 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import {prepareRide} from '../src/ride-preparation.js'
 
+import {cityParkMatchesLayout} from '../src/mountain-contract.js'
+
 const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
 function setup(){
   const frames=[],trace=[],handlers=new Map(),caption={textContent:'Chertogi Goroda'}
   const buttons={city:{disabled:false,querySelector:()=>caption},startNitroPractice:{},lightSolo:{}}
-  const ui={phase:'menu',lost:false,document:{hidden:false},saved:{quickMode:'solo',cityPark:{spot:'glass'}},
+  const ui={cityParkMatchesLayout,phase:'menu',lost:false,document:{hidden:false},saved:{quickMode:'solo',cityPark:{spot:'glass'}},
     prepared:true,splitPrepared:true,soloNitroBoost:Symbol('nitro'),pair:null,el:id=>buttons[id],
     race:{player:{ridge:0},arena:{enter:(...args)=>trace.push(['arena',...args.slice(1)])}},
     beginCity:(...args)=>trace.push(['city',...args]),quickDrive:mode=>trace.push(['quick',mode]),

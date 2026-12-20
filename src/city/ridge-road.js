@@ -1,5 +1,5 @@
 import {railReach} from '../physics/collision.js'
-import {mountainSampler,tougeGrade,tougeVertical,tougeLength} from '../touge-track.js'
+import {mountainSampler,tougeLength} from '../touge-track.js'
 import {angle,clamp,elevation,wrap} from './atlas.js'
 import {climbs,ridgeOf,approach,crest,end,sideAt,returnGate,entryGate} from './climbs.js'
 
@@ -12,10 +12,11 @@ const stride=7,spacing=2
 const detail={}
 // The outer ramp is part of the street tile. It can be drawn without
 // touching the mountain caches or changing the active standalone course.
-const slope=-tougeGrade(0)*approach,rise=11
-function rampHeight(f){return rise*f*f*(3-2*f)+slope*f*f*(f-1)}
+const rise=11
+const rampSlope=g=>-mountainSampler(g.index).grade(tougeLength)*approach
+function rampHeight(f,slope){return rise*f*f*(3-2*f)+slope*f*f*(f-1)}
 export function mouthHeight(g,d,x=g.x){
-  const y=elevation(g.x,g.z)+rampHeight(d/approach)
+  const y=elevation(g.x,g.z)+rampHeight(d/approach,rampSlope(g))
   return d>=24?y:y+(elevation(x,g.z+g.dir*d)-y)*(1-d/24)**2
 }
 export function roadData(g){
@@ -29,7 +30,7 @@ export function* prepareRoadData(g,sliced=true){
   yield* sampler.prepare(sliced)
   if(paths[g.index])return paths[g.index]
   const origin=sampler.point(tougeLength,0,{})
-  const base=elevation(g.x,g.z)
+  const base=elevation(g.x,g.z),slope=rampSlope(g)
   const X=g.x-g.dir*origin.x,Y=base+rise-origin.y,Z=g.z+g.dir*(approach-origin.z)
   const data=new Float32Array((end/spacing+1)*stride)
   const q={}
@@ -37,12 +38,12 @@ export function* prepareRoadData(g,sliced=true){
     const s=crest-d
     const a=sampler.heading(clamp(s,0,tougeLength))
     const sn=Math.sin(a),cs=Math.cos(a)
-    let grade=-tougeGrade(clamp(s,0,tougeLength)),k=tougeVertical(clamp(s,0,tougeLength))
+    let grade=-sampler.grade(clamp(s,0,tougeLength)),k=sampler.vertical(clamp(s,0,tougeLength))
     if(d<approach){
       const f=d/approach
       q.x=g.x
       q.z=g.z+g.dir*d
-      q.y=base+rampHeight(f)
+      q.y=base+rampHeight(f,slope)
       grade=(6*rise*f*(1-f)+slope*f*(3*f-2))/approach
       k=(6*rise*(1-2*f)+slope*(6*f-2))/(approach*approach)
     }else if(d<=crest){

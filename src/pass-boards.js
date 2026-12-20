@@ -4,7 +4,7 @@ import {PassGhosts,practiceLines} from './pass-ghosts.js'
 import {boardRequest} from './leader-network.js'
 import {PassRun,passDivision,passForecast,passEnabled} from './pass-run.js'
 import {passes,passIndex} from './touge-track.js'
-import {tougeLength,isSharedPass,isLocalPass,passIndexFromPose} from './mountain-contract.js'
+import {tougeLength,isSharedPass,isLocalPass,passIndexFromPose,mountainRoute,passStorageKey} from './mountain-contract.js'
 import {forecasts,categories,passTable,legacyPass,passTime,recordFinish,emptyTable,readTable,validFinish,legacyPassMerger} from './pass-standings.js'
 import {identity} from './city/records.js'
 import './pass-boards.css'
@@ -79,7 +79,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
       <button data-sort="time">Fastest</button><button data-sort="drift">Drift</button>
       <select id="descentScope" aria-label="Mountain standings filter">
         <option value="all">Global</option><option value="class">My class</option><option value="local">Local</option>
-        <option value="archive">Legacy</option><option value="saved">Old local</option>
+        <option value="archive">Legacy</option><option value="saved">Old local</option><option value="layout" hidden>Previous layout</option>
       </select>
     </div>
     <div id="personalSplits"><span>Your best <b></b></span><span>World best <b></b></span></div>
@@ -289,13 +289,14 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     if(value!==nickRaw){nickRaw=value;nickText=String(value).trim()||'Driver'}
     return nickText
   }
-  function book(index,g,direction,archive=false){
+  function book(index,g,direction,archive=false,previous=false){
     const city=!!g.city,localOnly=isLocalPass(index)
+    previous=previous&&(mountainRoute(index)?.layout??1)>1
     archive=archive&&!localOnly
     const table=archive?legacyPass(direction):passTable(direction,city)
     const division=passDivision(g),forecast=passForecast(g)
     const id=[table,forecast,division,index].join('/')
-    const common='highway.'+[table,'all',division,index].join('/')
+    const common=passStorageKey(table,'all',division,index,previous)
     if(cache.has(common)){
       const b=cache.get(common)
       // The upload route still identifies the recording's own conditions.
@@ -310,15 +311,15 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
       else{
         const merge=legacyPassMerger()
         for(const m of forecasts){
-          const legacy=localStorage.getItem('highway.'+[table,m,division,index].join('/'))
+          const legacy=localStorage.getItem(passStorageKey(table,m,division,index,previous))
           if(!legacy||legacy.length>32000)continue
           try{local=merge(local,legacy,division)}
           catch{} // A single damaged legacy entry must not discard other runs.
         }
-        if(local.time.length||local.drift.length)localStorage.setItem(common,JSON.stringify(local))
+        if(!previous&&(local.time.length||local.drift.length))localStorage.setItem(common,JSON.stringify(local))
       }
     }catch{}
-    const b={id,common,index,direction,city,localOnly,archive,division,forecast,local,world:null,seq:0,stamp:-Infinity}
+    const b={id,common,index,direction,city,localOnly,archive,previous,division,forecast,local,world:null,seq:0,stamp:-Infinity}
     if(cache.size>=8)cache.delete(cache.keys().next().value)
     cache.set(common,b)
     return b
@@ -403,11 +404,11 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     return b.mine
   }
   function draw(){
-    const b=detail,online=!['local','saved'].includes(scope.value),all=scope.value==='all'||scope.value==='archive'
+    const b=detail,online=!['local','saved','layout'].includes(scope.value),all=scope.value==='all'||scope.value==='archive'
     const table=all?b.world:online?b.filtered:b.local
     const rows=table?.[key]??[]
     text(get('descentTitle'),passes[b.index][0])
-    const source=b.localOnly?(b.city?'City pass · Local records':'Solo · Local records'):b.archive?'Legacy · Mixed starts':b.city?'City pass':'Downhill'
+    const source=b.previous?'Previous layout':b.localOnly?(b.city?'City pass · Local records':'Solo · Local records'):b.archive?'Legacy · Mixed starts':b.city?'City pass':'Downhill'
     text(get('descentRules'),source+' · '+(all?'All handling':b.division==='adrenaline'?'Adrenaline':b.city?'Standard':'Sport + Pro'))
     for(const el of panel.querySelectorAll('[data-dir]'))el.setAttribute('aria-pressed',String(+el.dataset.dir===b.direction))
     for(const el of panel.querySelectorAll('[data-sort]'))el.setAttribute('aria-pressed',String(el.dataset.sort===key))
@@ -444,7 +445,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     }
     const rank=rows.findIndex(r=>identity(r.name)===own)
     const position=rank>=0?'You · #'+(rank+1)+' / '+rows.length+'   ·   ':''
-    text(note,b.archive?position+'Previous rules · Both starting modes':b.missing?.[key]?'Recording unavailable · Retry later':all&&rows.length&&!film?
+    text(note,b.previous?'Read-only · Not comparable to the rebuilt road':b.archive?position+'Previous rules · Both starting modes':b.missing?.[key]?'Recording unavailable · Retry later':all&&rows.length&&!film?
       position+'#1 has no recording yet':b.failed?'Upload failed · Check Local':b.storageFailed?'Device storage unavailable':online?
       position+'Global · Unverified community scores':position+'Best runs on this device')
   }
@@ -453,7 +454,12 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     park()
     detail=book(index,game(),index===run?.index?run.direction:1)
     list.scrollTop=0
-    scope.disabled=detail.localOnly
+    const revised=(mountainRoute(index)?.layout??1)>1
+    scope.disabled=detail.localOnly&&!revised
+    for(const option of scope.options){
+      const disabled=option.value==='layout'?!revised:detail.localOnly&&option.value!=='local'
+      option.hidden=option.disabled=disabled
+    }
     scope.value=navigator.onLine&&!detail.localOnly?'all':'local'
     fetchBoard(detail,null,true)
     draw()
@@ -471,7 +477,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   ranks.onclick=()=>open()
   for(const el of panel.querySelectorAll('[data-dir]'))el.onclick=()=>{
     if(+el.dataset.dir===detail.direction)return
-    detail=book(detail.index,game(),+el.dataset.dir,detail.archive)
+    detail=book(detail.index,game(),+el.dataset.dir,detail.archive,detail.previous)
     fetchBoard(detail,null,true)
     draw()
     list.scrollTop=0
@@ -485,8 +491,8 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     autoPace()
   }
   scope.onchange=()=>{
-    detail=book(detail.index,game(),detail.direction,['archive','saved'].includes(scope.value))
-    if(scope.value!=='local'&&scope.value!=='saved')fetchBoard(detail)
+    detail=book(detail.index,game(),detail.direction,['archive','saved'].includes(scope.value),scope.value==='layout')
+    if(!['local','saved','layout'].includes(scope.value))fetchBoard(detail)
     draw()
     list.scrollTop=0
   }

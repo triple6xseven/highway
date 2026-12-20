@@ -1,6 +1,10 @@
 import {mountainRoutes,mountainRoute,tougeVersion,tougeLength} from './mountain-contract.js'
 export {tougeVersion,tougeLength,sharedPassCount,isLocalPass} from './mountain-contract.js'
 
+import saltglass from './course-design/saltglass.js'
+import kestrel from './course-design/kestrel.js'
+import vesper from './course-design/vesper.js'
+
 // Midnight Touge. s is horizontal arc length, x is positive to the right.
 // Uphill follows the same centreline in reverse. Each 2.4 km extension is
 // a translated copy with the same tangent and grade at both endpoints.
@@ -24,19 +28,15 @@ const bearings={
   ridge5:[0,0,.27,.68,.26,.26,-.52,-.96,-.96,.21,.97,.56,-.56,-.56,-1.13,-.73,-.73,.12,.87,.87,1.28,-.38,-.85,0,0],
   ridge6:[0,0,1.06,.36,-1.25,-1.25,.73,-.83,-.83,.56,-.42,-1.16,1.18,1.18,.38,-.22,-.22,-.97,.65,.65,-.84,.98,.48,0,0],
   ridge7:[0,0,-.31,-.64,-1.13,-1.13,.48,.12,.12,-.79,.65,1.23,.54,.54,-.54,-1.14,-1.14,.93,-1.26,-1.26,1.17,-.87,.47,0,0],
-  ridge8:[0,0,.24,.35,.15,.15,-.38,-.24,-.24,.44,.53,.43,-.17,-.17,-.32,-.22,-.22,.39,.45,.45,-.30,-.46,-.22,0,0],
-  ridge9:[0,0,-.52,-1.12,-.74,-.74,.96,1.1,1.1,-.90,-1.25,-.53,1.12,1.12,.46,-.85,-.85,1.05,1.18,1.18,-1.17,-.67,.43,0,0],
-  ridge10:[0,0,.47,.86,.92,.92,.37,-.67,-.67,-1.10,-.62,.31,.89,.89,.64,-.52,-.52,-1.06,-.18,-.18,.74,.27,-.39,0,0]
 }
-// Keep the existing consumer shape without allowing code to renumber routes.
-export const passes=Object.freeze(mountainRoutes.map(({id,name})=>
-  Object.freeze([name,Object.freeze(bearings[id])])))
+const designs={ridge8:saltglass,ridge9:kestrel,ridge10:vesper}
 const samplers=[]
+// Track whose geometry is selected for unbound scenery and legacy previews.
 export let passIndex=0
-let selectedSampler=mountainSampler(0)
+let selectedSampler
 export function selectPass(index){
   if(!mountainRoute(index))index=0
-  if(index===passIndex)return
+  if(index===passIndex&&selectedSampler)return
   passIndex=index
   selectedSampler=mountainSampler(index)
 }
@@ -45,31 +45,43 @@ const sectors=[
   [976,'Lantern Hollow'],[1120,'Serpent Pass'],[1424,'Blue Hour'],[1632,'Twin Needles'],
   [2080,'Valley Lights'],[2310,'Lower Shrine']
 ].map(([start,name])=>Object.freeze({start,name}))
-const localSectorNames={
-  ridge8:['Salt Pier','Salt Pans','Viewing Causeway','Tide Channel','Salt Arch','Boardwalk Bend','Tidal Terrace','Sea Gate','Shore Pavilions','Last Pier'],
-  ridge9:['Kestrel Gate','Talus Shelf','Gorge Crossing','Flags Corner','Slate Mouth','Kestrel Switchback','Cliff Shelter','Spine Cut','Eagle Shelf','Lower Watch'],
-  ridge10:['Relay Gate','Copper Terraces','Instrument Bridge','Signal Walk','Calibration Cut','Orbital Bend','Planet Walk','Relay Tunnel','Dish Terrace','Lower Relay']
+const designSectors=Object.fromEntries(Object.entries(designs).map(([id,{sections}])=>
+  [id,sections.map(([start,name])=>Object.freeze({start,name}))]))
+const legacyRanges=Object.freeze({
+  tunnels:[[976,1096],[1488,1624]],
+  bridges:[[600,776],[2112,2224]],
+  lookouts:[[0,176],[1272,1400],[2224,L]]
+})
+const freezePairs=rows=>Object.freeze(rows.map(row=>Object.freeze(row.slice())))
+const ranges=Object.freeze(mountainRoutes.map(route=>{
+  const authored=designs[route.id]
+  if(authored&&authored.revision!==route.layout)throw Error('Stale route design revision: '+route.id)
+  const {tunnels,bridges,lookouts}=authored??legacyRanges
+  return Object.freeze({tunnels:freezePairs(tunnels),bridges:freezePairs(bridges),lookouts:freezePairs(lookouts)})
+}))
+export const tougeRanges=(index=passIndex)=>ranges[index]
+function inRange(s,rows){
+  const d=phase(s)
+  for(const [from,to] of rows)if(d>=from&&d<to)return true
+  return false
 }
-const localSectors=Object.fromEntries(Object.entries(localSectorNames).map(([id,names])=>
-  [id,sectors.map(({start},i)=>Object.freeze({start,name:names[i]}))]))
-export function tougeSection(s) {
-  const d=phase(s),course=localSectors[mountainRoutes[passIndex].id]??sectors
+export const isTunnel=s=>inRange(s,ranges[passIndex].tunnels)
+export const isBridge=s=>inRange(s,ranges[passIndex].bridges)
+export const isLookout=s=>inRange(s,ranges[passIndex].lookouts)
+const routeKnots=Object.freeze(mountainRoutes.map(({id})=>freezePairs(
+  designs[id]?.headings??original.map(([station],i)=>[station,bearings[id][i]]))))
+// Legacy thumbnail controls keep their existing angle list; redesigned
+// thumbnails can use the authored station and heading values directly.
+export const passes=Object.freeze(mountainRoutes.map(({index,name})=>
+  Object.freeze([name,Object.freeze(routeKnots[index].map(([,heading])=>heading))])))
+export const tougeKnots=index=>routeKnots[index]
+function readSection(course,s){
+  const d=phase(s)
   let i=course.length-1
   while(i && d<course[i].start)i--
   return course[i]
 }
-export const isTunnel=s=>{
-  const d=phase(s)
-  return d>=976&&d<1096 || d>=1488&&d<1624
-}
-export const isBridge=s=>{
-  const d=phase(s)
-  return d>=600&&d<776 || d>=2112&&d<2224
-}
-export const isLookout=s=>{
-  const d=phase(s)
-  return d<176 || d>=1272&&d<1400 || d>=2224
-}
+export const tougeSection=s=>selectedSampler.section(s)
 
 function segment(knots,d){
   let a=0,b=knots.length-1
@@ -91,10 +103,10 @@ export const tougeCurvature=s=>selectedSampler.curvature(s)
 // Raised bridge joints and old mountain pavement. Each rounded crest
 // meets the original profile with zero height, slope AND curvature.
 const swells=[[52,17,.47],[685,19,.47],[851,17,.51],[1587,18,.53],[2310,21,.58]]
-function swell(station,order){
+function swell(station,order,rows=swells){
   const d=phase(station)
-  for(let i=0;i<swells.length;i++){
-    const row=swells[i],offset=d-row[0],w=row[1]
+  for(let i=0;i<rows.length;i++){
+    const row=rows[i],offset=d-row[0],w=row[1]
     if(Math.abs(offset)>=w)continue
     const x=offset/w,b=1-x*x
     if(!order)return row[2]*b*b*b
@@ -104,24 +116,44 @@ function swell(station,order){
   return 0
 }
 
-export function tougeHeight(s) {
+function legacyHeight(s) {
   const q=phase(s)*radians
   return -.058*s+3.1*Math.sin(3*q)+1.4*Math.sin(6*q)-.46*Math.sin(13*q)+swell(s,0)
 }
-export function tougeGrade(s) {
+function legacyGrade(s) {
   const q=phase(s)*radians
   return -.058+radians*(9.3*Math.cos(3*q)+8.4*Math.cos(6*q)-5.98*Math.cos(13*q))+swell(s,1)
 }
-export function tougeVertical(s) {
+function legacyVertical(s) {
   const q=phase(s)*radians
   return radians*radians*(-27.9*Math.sin(3*q)-50.4*Math.sin(6*q)+77.74*Math.sin(13*q))+swell(s,2)
 }
+
+function authoredVertical({drop,harmonics,crests}){
+  const base=-drop/L
+  const sample=(s,order)=>{
+    const q=phase(s)*radians
+    let value=!order?base*s:order===1?base:0
+    for(const [cycles,amplitude] of harmonics){
+      const omega=cycles*radians
+      value+=!order?amplitude*Math.sin(cycles*q):order===1?amplitude*omega*Math.cos(cycles*q):-amplitude*omega*omega*Math.sin(cycles*q)
+    }
+    return value+swell(s,order,crests)
+  }
+  return {height:s=>sample(s,0),grade:s=>sample(s,1),vertical:s=>sample(s,2)}
+}
+const legacyVerticalFns=Object.freeze({height:legacyHeight,grade:legacyGrade,vertical:legacyVertical})
+export const tougeHeight=s=>selectedSampler.height(s)
+export const tougeGrade=s=>selectedSampler.grade(s)
+export const tougeVertical=s=>selectedSampler.vertical(s)
 
 // Fix geometry to one route in a sampler instead of reading the active
 // display index at each yield. Warming City pass A may interleave with pass
 // B's parked/peer samples and still produce one consistent lookup.
 function makeSampler(index){
-  const knots=Object.freeze(original.map(([s],i)=>Object.freeze([s,passes[index][1][i]])))
+  const route=mountainRoutes[index],knots=routeKnots[index],design=designs[route.id]
+  const profile=design?authoredVertical(design.vertical):legacyVerticalFns
+  const sections=designSectors[route.id]??sectors
   const heading=s=>headingAt(knots,s)
   function curvature(s){
     const d=phase(s),i=segment(knots,d),a=knots[i],b=knots[i+1]
@@ -149,37 +181,45 @@ function makeSampler(index){
     const i=Math.min(samples-1,Math.max(0,Math.floor(f))),t=f-i
     const theta=heading(s)
     out.x=lap*xMap[samples]+xMap[i]+(xMap[i+1]-xMap[i])*t+x*Math.cos(theta)
-    out.y=tougeHeight(s)
+    out.y=profile.height(s)
     out.z=lap*zMap[samples]+zMap[i]+(zMap[i+1]-zMap[i])*t+x*Math.sin(theta)
     return out
   }
-  return Object.freeze({heading,curvature,prepare,point})
+  return Object.freeze({heading,curvature,prepare,point,...profile,section:s=>readSection(sections,s)})
 }
 export function mountainSampler(index){
   // Consumers inside the solver supply a validated City or standalone route.
   return samplers[index]??=makeSampler(index)
 }
 
+selectPass(0)
+
 // Standalone rendering keeps the existing selected-course facade.
 export const prepareRouteTable=(sliced=true)=>selectedSampler.prepare(sliced)
 export const routePoint=(s,x,out)=>selectedSampler.point(s,x,out)
 
-function defineCourse(direction){
+function defineCourse(direction,index){
   const station=s=>direction===1?s:L-s
+  const sampler=()=>index===undefined?selectedSampler:mountainSampler(index)
+  const indexNow=()=>index??passIndex
   return Object.freeze({
     id:'touge',version:tougeVersion,length:L,halfWidth:tougeHalfWidth,direction,station,
-    heading:s=>tougeHeading(station(s))+(direction===1?0:Math.PI),
-    curvature:s=>direction*tougeCurvature(station(s)),
-    height:s=>tougeHeight(station(s)),
-    grade:s=>direction*tougeGrade(station(s)),
-    vertical:s=>tougeVertical(station(s)),
-    section:s=>tougeSection(station(s)-(direction<0?1e-6:0)),
-    tunnel:s=>isTunnel(station(s)),
-    bridge:s=>isBridge(station(s))
+    get index(){return indexNow()},
+    get layout(){return mountainRoutes[indexNow()].layout},
+    heading:s=>sampler().heading(station(s))+(direction===1?0:Math.PI),
+    curvature:s=>direction*sampler().curvature(station(s)),
+    height:s=>sampler().height(station(s)),
+    grade:s=>direction*sampler().grade(station(s)),
+    vertical:s=>sampler().vertical(station(s)),
+    section:s=>sampler().section(station(s)-(direction<0?1e-6:0)),
+    tunnel:s=>inRange(station(s),ranges[indexNow()].tunnels),
+    bridge:s=>inRange(station(s),ranges[indexNow()].bridges),
+    point:(s,x,out)=>sampler().point(s,x,out)
   })
 }
 export const downhill=defineCourse(1),uphill=defineCourse(-1)
-export const tougeCourse=direction=>direction===-1?uphill:downhill
+const courses=mountainRoutes.map(({index})=>[defineCourse(1,index),defineCourse(-1,index)])
+export const tougeCourse=(direction,index=passIndex)=>courses[index]?.[direction===-1?1:0]
 
 export function mountainRibbon(template,n,rows,split=false) {
   const vertices=split?new Float32Array(n*rows*3):template.slice()
@@ -193,7 +233,7 @@ export function mountainRibbon(template,n,rows,split=false) {
     uv[i+1]=template[j+1]
   }
   function local(d,x){
-    routePoint(course.station(station+d),course.direction*x,pos)
+    course.point(course.station(station+d),course.direction*x,pos)
     const dx=pos.x-origin.x,dz=pos.z-origin.z
     pos.x=dx*c+dz*b
     pos.y-=origin.y
@@ -205,7 +245,7 @@ export function mountainRibbon(template,n,rows,split=false) {
     theta=course.heading(s)
     c=Math.cos(theta)
     b=Math.sin(theta)
-    routePoint(course.station(s),0,origin)
+    course.point(course.station(s),0,origin)
     for(let row=0;row<rows;row++){
       const d=(row-16)*(rear?-2:2)
       local(d,0)

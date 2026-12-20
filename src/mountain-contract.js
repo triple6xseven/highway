@@ -17,11 +17,11 @@ export const mountainRoutes=Object.freeze([
   [5,'ridge5','Cloud Orchard',6,6],
   [6,'ridge6','Ember Circuit',7,7],
   [7,'ridge7','Last Aurora',8,8],
-  [8,'ridge8','Saltglass Causeway',9,12],
-  [9,'ridge9','Kestrel Shelf',10,13],
-  [10,'ridge10','Vesper Relay',11,14]
-].map(([index,id,name,pose,replay])=>Object.freeze({
-  index,id,name,pose,replay,number:String(pose).padStart(2,'0'),shared:index<sharedPassCount
+  [8,'ridge8','Saltglass Causeway',9,12,2],
+  [9,'ridge9','Kestrel Shelf',10,13,2],
+  [10,'ridge10','Vesper Relay',11,14,2]
+].map(([index,id,name,pose,replay,layout=1])=>Object.freeze({
+  index,id,name,pose,replay,layout,number:String(pose).padStart(2,'0'),shared:index<sharedPassCount
 })))
 const byIndex=[],byPose=[],byReplay=[]
 for(const route of mountainRoutes){
@@ -41,3 +41,20 @@ const replayToHangar=[0,0,0,0,0,0,0,0,0,1,2,3]
 export const replayRouteCode=(pose,prototype)=>routeFromPose(pose)?.replay??hangarToReplay[prototype]??0
 export const poseFromReplay=code=>byReplay[code]?.pose??0
 export const prototypeFromReplay=code=>replayToHangar[code]??0
+
+
+// Old City positions on a rebuilt road must not be interpreted on new geometry.
+// Keep the discovered gate/entrance and all other player preferences.
+export function cityParkMatchesLayout(park){
+  if(!park?.ridge)return true
+  const route=routeFromPose(park.ridge)
+  return !!route&&(park.layout??1)===route.layout
+}
+
+// Only rebuilt physical routes get a new local PB namespace. The original
+// keys remain available as a separate, read-only previous-layout board.
+export function passStorageKey(table,weather,division,index,previous=false){
+  const layout=mountainRoute(index)?.layout??1
+  const prefix=layout>1&&!previous?table+'.layout'+layout:table
+  return 'highway.'+[prefix,weather,division,index].join('/')
+}

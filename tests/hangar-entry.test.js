@@ -7,10 +7,12 @@ import {eventById,zones} from '../src/city/atlas.js'
 import {climbs} from '../src/city/climbs.js'
 import {rideNames,plane,strip} from '../src/city/test-rides.js'
 
+import {cityParkMatchesLayout} from '../src/mountain-contract.js'
+
 const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
 function entry(saved){
   const opens=[],chords=[]
-  const ui={world:{},lost:false,saved,race:new City(13,0,'sport'),City,crypto:{
+  const ui={cityParkMatchesLayout,world:{},lost:false,saved,race:new City(13,0,'sport'),City,crypto:{
     getRandomValues(a){a[0]=13;return a}
   },zones,eventById,rideNames,restoreMotion(){},setWeather(){},handlingFor:()=> 'sport',linkedSpot:()=>null,
     cityMap:{attach(g){g.events={enabled:true,reset(){}}}},

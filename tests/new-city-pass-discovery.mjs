@@ -64,7 +64,7 @@ try{
       await el('passStandings').tap()
       assert.equal(await el('descentTitle').textContent(),g.name)
       assert.equal(await el('descentScope').inputValue(),'local')
-      assert(await el('descentScope').isDisabled())
+      assert.equal(await el('descentScope').locator('option[value=layout]').isEnabled(),true)
       await el('leaveDescent').tap()
       if(!await el('cityMap').isVisible())await open()
       await el('passSummit').tap()

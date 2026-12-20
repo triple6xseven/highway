@@ -485,18 +485,37 @@ function* bake(index,solid,halo,scratch,connected,sliced){
     const tube=isTunnel(s)
     if(tube){
       for(const k of [-1,1]){
-        strip(stripSlot.wall,s,k,5.74*k,-.4,5.74*k,3.5,0x13142c,0x3c3458)
-        strip(stripSlot.lining,s,k,5.74*k,3.5,3.51*k,5.86,0x28213e,0x171533)
-        strip(stripSlot.marker,s,k,5.7*k,1.21,5.7*k,1.33,k===1?0x64f7ff:0xff388c)
-        strip(stripSlot.tubeLamp,s,k,4.51*k,4.75,4.39*k,4.89,0xaca6ff)
+        const rail=lookout?.theme==='kestrel'?0xd98051:k===1?0x64f7ff:0xff388c
+        const base=lookout?.bridge[1]??0x13142c,face=lookout?.bridge[0]??0x3c3458
+        strip(stripSlot.wall,s,k,5.74*k,-.4,5.74*k,3.5,base,face)
+        strip(stripSlot.lining,s,k,5.74*k,3.5,3.51*k,5.86,lookout?face:0x28213e,lookout?base:0x171533)
+        strip(stripSlot.marker,s,k,5.7*k,1.21,5.7*k,1.33,rail)
+        strip(stripSlot.tubeLamp,s,k,4.51*k,4.75,4.39*k,4.89,lookout?.accent??0xaca6ff)
         anchor(s)
-        box(k*5.63,1.73,0,.22,3.6,.34,0x282046)
-        box(k*2.7,5.76,1,.26,.1,3.7,0xffd6a5)
-        glow(k*2.7,5.45,0,0xffaa6b,4.2)
+        box(k*5.63,1.73,0,.22,3.6,.34,lookout?base:0x282046)
+        const lamp=lookout?.bridge[2]??0xffd6a5
+        box(k*2.7,5.76,1,.26,.1,3.7,lamp)
+        if(lookout?.theme!=='kestrel'||s%24===0)glow(k*2.7,5.45,0,lookout?lamp:0xffaa6b,lookout?2.65:4.2)
       }
       strip(stripSlot.roof,s,0,-3.51,5.86,3.51,5.86,0x111028)
-      if(!isTunnel(s-1)||!isTunnel(s+8)){
-        const portal=isTunnel(s-1)?s+8:s
+      // A new authored entrance may fall between two eight-metre bake
+      // stations; compare the sampled spans, not the preceding metre.
+      const enters=!isTunnel(s-8)
+      if(enters||!isTunnel(s+8)){
+        const portal=enters?s:s+8
+        if(lookout){
+          const [face,shadow,marker]=lookout.bridge
+          anchor(portal)
+          for(const k of [-1,1]){
+            box(k*6.86,2.1,0,1.25,8.0,1.84,face,k*.28)
+            box(k*9.30,1.58,0,3.73,5.25,2.34,shadow,k*.31)
+            box(k*6.18,3.2,0,.19,5.8,1.55,marker)
+          }
+          box(0,6.17,0,13.6,.5,2.24,face)
+          box(0,5.93,0,11.8,.12,2.28,marker)
+          if(lookout.theme==='vesper')box(0,6.95,0,5.76,1.0,1.68,shadow)
+          continue
+        }
         anchor(portal+(s===portal?12:-12))
         for(const k of [-1,1]){
           cone(k*19,-3.6,0,14,24,0x312c4a,10)
@@ -515,6 +534,37 @@ function* bake(index,solid,halo,scratch,connected,sliced){
       continue
     }
     if(isBridge(s)){
+      if(lookout){
+        const {theme,bridge:[deck,shadow,signal]}=lookout
+        for(const k of [-1,1]){
+          strip(stripSlot.bridge,s,k,k*5.62,-1.7,k*5.62,.02,shadow,deck)
+          anchor(s)
+          box(k*5.90,theme==='salt'?1.02:1.55,4,.13,.16,8.22,deck)
+          box(k*5.9,.45,0,.21,1.9,.24,shadow)
+          if(theme==='salt'){
+            if(s%24===0){
+              box(k*5.3,-9.6,0,2.13,18,3.35,deck)
+              box(k*5.36,-1.04,0,3.4,.74,2.68,shadow)
+              box(k*6.12,1.2,0,.34,.19,.57,signal)
+            }
+          }else if(theme==='kestrel'){
+            if(s%24===0){
+              box(k*6.43,4.9,0,.83,15.2,1.48,deck)
+              box(k*6.42,-9.14,0,1.91,17.1,1.97,shadow)
+              wire(s,k*6.55,8.2,s+8,k*6.55,5.25,signal,.074)
+              wire(s+8,k*6.55,5.25,s+16,k*6.55,5.25,signal,.074)
+              wire(s+16,k*6.55,5.25,s+24,k*6.55,8.2,signal,.074)
+            }
+          }else if(s%16===0){
+            box(k*6.38,4.2,0,.54,9.3,.57,deck)
+            box(k*6.38,-5.7,0,2.06,9.3,1.5,shadow)
+            box(k*6.46,8.67,0,1.08,.24,.68,signal)
+            if(k===-1)box(0,8.8,0,13.02,.37,.45,deck)
+            glow(k*6.52,8.62,0,signal,2.52)
+          }
+        }
+        continue
+      }
       for(const k of [-1,1]){
         strip(stripSlot.bridge,s,k,k*5.52,-2.36,k*5.52,.04,0x1b153a,0x953454)
         anchor(s)
@@ -542,8 +592,8 @@ function* bake(index,solid,halo,scratch,connected,sliced){
     }
     for(const k of [-1,1]){
       const shoulder=k===1&&(!isLookout(s)||s<120)
-      const tall=shoulder&&!lookout?.lowBanks&&!isLookout(s)&&!isTunnel(s+16)
-      const h=tall?7+Math.sin(s*.022)*3:-3
+      const tall=shoulder&&!lookout&&!isLookout(s)&&!isTunnel(s+16)
+      const h=lookout?.bank??(tall?7+Math.sin(s*.022)*3:-3)
       strip(stripSlot.shoulder,s,k,k*5.22,-.12,k*7.23,-.33,lookout?.shelf[0]??(passIndex===7?0xc6e8ff:0x2a1c39),lookout?.shelf[1]??(passIndex===7?0x9cadcf:0x202442))
       joinShoulder(s,k,h)
       if(tall){
@@ -551,7 +601,7 @@ function* bake(index,solid,halo,scratch,connected,sliced){
         cone(0,-2.5,0,5.7,9+rng()*6,0x352943,8)
         cone(0,-2.1,0,4.7,7+rng()*4,0x4c3655,7)
       }
-      if(!isLookout(s)||k>0){
+      if(!lookout&&(!isLookout(s)||k>0)){
         anchor(s+4,k*7.9)
         for(let j=0;j<5;j++){
           const r=.82+rng()*.85
@@ -568,6 +618,15 @@ function* bake(index,solid,halo,scratch,connected,sliced){
             wire(s+off,d,sag(off),s+off+8,d,sag(off+8),0x241631,.018)
           }
         }
+      }
+      if(lookout){
+        if(s%(lookout.theme==='vesper'?24:32)===0&&(k===-1||s%64===0)){
+          const h=lookout.theme==='salt'?1.02:lookout.theme==='kestrel'?1.55:2.6
+          box(k*5.89,h*.47,0,.13,h,.15,lookout.bridge[1])
+          box(k*5.87,h,0,.28,.16,.28,lookout.bridge[2])
+          if(lookout.theme==='vesper')glow(k*5.88,h+.05,0,accent,.95)
+        }
+        continue
       }
       if(s%16===0 && (k===-1||s%32===0)){
         box(k*5.89,1.72,0,.11,3.92,.14,0x2c2240)
@@ -592,7 +651,7 @@ function* bake(index,solid,halo,scratch,connected,sliced){
   for(const s of [77,562,1364,2278])if(!passIndex&&s>=first&&s<end)pagoda(s,s===77||s===1364?-18:18)
 
   // A low valley of warm windows visible from the exposed shoulders.
-  for(let s=first;s<end;s+=13){
+  for(let s=first;!lookout&&s<end;s+=13){
     if(isTunnel(s))continue
     if(sliced)yield
     for(let j=0;j<4;j++){
@@ -617,7 +676,7 @@ function* bake(index,solid,halo,scratch,connected,sliced){
     // Summit balcony. The lights fall away into the valley below the
     // turning circle, with a different distant skyline on every pass.
     anchor(0)
-    for(let i=0;i<42;i++){
+    for(let i=0;!lookout&&i<42;i++){
       if(sliced&&!(i%7))yield
       const side=i%2===0?1:-1
       const x=side*(5+rng()*86),z=-78-rng()*70
@@ -662,7 +721,7 @@ function* bake(index,solid,halo,scratch,connected,sliced){
     if(sliced)yield
     const at=faces.length
     const tri=(a,b,c)=>faces.push(a,b,c)
-    paintLookouts(lookout,first,end,width,{anchor,band,box,v,tri})
+    paintLookouts(lookout,first,end,width,{anchor,band,box,v,tri,glow})
     if(faces.length>at)scenery={start:at,count:faces.length-at}
   }
   if(sliced)yield

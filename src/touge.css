@@ -102,3 +102,11 @@
   #summits header{gap:6px;letter-spacing:.04em}
   #summits header small{font-size:10px}
 }
+
+#summits button[data-course=saltglass]{border-color:#f8ccaa82;background:#d6a98919}
+#summits button[data-course=kestrel]{border-color:#dbe5ed82;background:#bac7cf19}
+#summits button[data-course=vesper]{border-color:#9388ff82;background:#7d67ef19}
+#summits button[data-course=saltglass] svg{color:#ffcbab}
+#summits button[data-course=kestrel] svg{color:#e0e6ea}
+#summits button[data-course=vesper] svg{color:#b1a6ff}
+#summits button[data-course]:focus-visible{outline:2px solid #fff;outline-offset:2px}

@@ -10,9 +10,9 @@ export const skies=[
   [0x995d90,0xffc7cf,0x575ca7,'Floating gardens'],
   [0x662337,0xf84514,0x180d20,'Foundry run'],
   [0x526d90,0x65fdd5,0x101440,'Arctic lights'],
-  [0x9aaab0,0xffd0b1,0x5b8197,'Salt flats · Seafront boardwalk'],
-  [0x394765,0xe68c85,0x211d37,'Slate switchbacks · Cliff overlooks'],
-  [0x3f5182,0xf7a46d,0x172756,'Observatory ridge · Planet walk']
+  [0x8eafb0,0xffe6bc,0x40758d,'Salt flats · Seafront boardwalk'],
+  [0x627c93,0xb7d2df,0x243b59,'Slate switchbacks · Cliff overlooks'],
+  [0x304267,0x6982b6,0x0b163b,'Observatory ridge · Planet walk']
 ]
 
 // Scene-linear multipliers for the existing painted range vertices.
@@ -144,16 +144,28 @@ export function passSky(parent,u) {
             float ribbon=abs(y-.26+.12*sin(27.*st.x+clock*.1)+.12*(n-.5));
             sky+=mix(vec3(.04,1.,.53),vec3(.6,.24,1.),b)*exp(-5.*ribbon)*(.33+.67*n);
           }else if(route==8.){
-            float glint=1.-smoothstep(.16,.18,distance(r,normalize(vec3(-.72,.095,-.71))));
-            sky=mix(sky,mix(vec3(.94,.66,.48),high,smoothstep(-.09,.46,r.y)),.82);
-            sky+=vec3(.69,.45,.22)*(.48*glint+.13*exp(-abs(r.y-.022)*16.));
+            // A low sun and pale tidal haze: no mountain-dusk cloud belt.
+            float sun=distance(r,normalize(vec3(-.72,.085,-.71)));
+            float waterline=exp(-abs(r.y-.01)*19.);
+            float disk=(1.-smoothstep(.085,.091,sun));
+            sky=mix(vec3(.79,.81,.76),high,smoothstep(-.07,.42,r.y));
+            sky=mix(sky,vec3(.96,.80,.62),.44*waterline);
+            sky+=vec3(.95,.74,.43)*(.75*disk+.16*exp(-5.3*sun));
           }else if(route==9.){
-            float bank=exp(-abs(r.y-.083)*11.)*(.44+.56*n);
-            sky=mix(sky,vec3(.34,.32,.45),.70*bank);
+            // Flat cold light catches the alpine silhouette, with a thin
+            // low cloud shelf rather than the old sunset gradient.
+            float shelf=exp(-abs(r.y-.047)*18.)*(.46+.33*n);
+            sky=mix(vec3(.53,.67,.75),high,smoothstep(-.07,.60,r.y));
+            sky=mix(sky,vec3(.79,.87,.91),.47*shelf);
           }else if(route==10.){
-            float dusk=exp(-abs(r.y-.013)*12.);
-            sky=mix(sky,high,.46*smoothstep(.04,.44,y))+low*.27*dusk;
-            sky+=vec3(.71,.81,1.)*step(.92,h)*dotStar*smoothstep(.10,.51,y)*.42;
+            // Observatory dark-sky site: a cool crescent, pin stars and
+            // only a narrow horizon band. Keep the antennae legible.
+            float moon=distance(r,normalize(vec3(.64,.36,-.68)));
+            float shadow=distance(r,normalize(vec3(.65,.39,-.66)));
+            float crescent=(1.-smoothstep(.044,.049,moon))*smoothstep(.046,.052,shadow);
+            float horizon=exp(-abs(r.y+.012)*14.);
+            sky=mix(high,low,.57*horizon);
+            sky+=vec3(.67,.81,1.)*(.94*crescent+.12*exp(-6.*moon)+step(.925,h)*dotStar*.72);
           }else sky+=low*(.4*veil+exp(-abs(orb-.088)*170.));
           sky+=vec3(.72,.86,1.)*step(.956,h)*dotStar;
         }
@@ -238,7 +250,14 @@ export function passSky(parent,u) {
       const start=Math.floor((head+m.rotation.y-arc)*N/(Math.PI*2))
       const span=Math.min(N,Math.ceil(arc*N/Math.PI)+1)
       m.geometry.setDrawRange(((start%N+N)%N)*24,span*24)
-      if(passIndex===2)m.material.color.fromArray(foxRidges[i])
+      // Reuse the same three backdrop meshes without adding a draw call.
+      // Saltglass has a nearly level horizon; Kestrel keeps a high serrated
+      // skyline; Vesper leaves more sky above its distant low silhouettes.
+      m.scale.y=passIndex===8?.13+i*.08:passIndex===9?1.26:passIndex===10?.59:1
+      if(passIndex===8)m.material.color.setHex(i===0?0xc1ddd7:i===1?0xa4ccd1:0x6695a4)
+      else if(passIndex===9)m.material.color.setHex(i===0?0xccdeed:i===1?0x9cb6cf:0x728aa8)
+      else if(passIndex===10)m.material.color.setHex(i===0?0x667bc4:i===1?0x535f9e:0x343e75)
+      else if(passIndex===2)m.material.color.fromArray(foxRidges[i])
       else if(passIndex===3)m.material.color.fromArray(pearlRidges[i])
       else if(passIndex)m.material.color.copy(horizon).lerp(night,.28)
       else m.material.color.setScalar(1)

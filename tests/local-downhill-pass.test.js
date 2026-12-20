@@ -8,7 +8,7 @@ import {Drift} from '../src/drift.js'
 import {activatePass,startPass,stepPass} from '../src/touge-run.js'
 import {followRoad} from './pilot.js'
 import {climbs} from '../src/city/climbs.js'
-import {passes,passIndex,selectPass,sharedPassCount,isLocalPass,tougeCourse,tougeLength,tougeHalfWidth} from '../src/touge-track.js'
+import {passes,passIndex,selectPass,sharedPassCount,isLocalPass,tougeCourse,tougeLength,tougeHalfWidth,tougeKnots,tougeRanges} from '../src/touge-track.js'
 import {skies} from '../src/touge-sky.js'
 
 test('three new 2.4 km solo routes append as discoverable City passes without renumbering the originals',()=>{
@@ -17,7 +17,8 @@ test('three new 2.4 km solo routes append as discoverable City passes without re
   assert.deepEqual(passes.map(([name])=>name),[...legacy,...next])
   assert.deepEqual(climbs.map(g=>g.name),[...legacy,...next])
   assert.equal(skies.length,passes.length)
-  assert(passes.every(([,k])=>k.length===25))
+  assert(passes.slice(0,8).every(([,k])=>k.length===25))
+  assert.deepEqual(passes.slice(8).map(([,k])=>k.length),[16,26,23])
   assert.equal(tougeHalfWidth,6.4)
   assert.equal(tougeLength,2400)
   const prior=passIndex
@@ -28,7 +29,22 @@ test('three new 2.4 km solo routes append as discoverable City passes without re
       const down=tougeCourse(1),up=tougeCourse(-1)
       assert(isLocalPass(i))
       sectors.add(down.section(0).name)
-      assert(Math.abs(down.height(0)-down.height(down.length)-139.2)<1e-8)
+      assert.equal(down.layout,2)
+      const knots=tougeKnots(i),ranges=tougeRanges(i)
+      assert.equal(knots[0][0],0)
+      assert.equal(knots.at(-1)[0],tougeLength)
+      assert(knots.every(([s],n)=>n===0||s>knots[n-1][0]))
+      assert(Math.abs(down.height(0)-down.height(down.length)-[31,171.6,120][i-8])<1e-8)
+      for(const rows of Object.values(ranges)){
+        for(const [j,[from,to]] of rows.entries()){
+          assert(from>=0&&from<to&&to<=tougeLength)
+          if(j)assert(from>=rows[j-1][1])
+        }
+      }
+      assert.equal(down.tunnel(979),false)
+      assert.equal(down.tunnel([1000,1830,1240][i-8]),i!==8)
+      assert.equal(down.bridge([900,1200,1460][i-8]),true)
+
       assert.equal(down.heading(0),down.heading(down.length))
       assert.equal(down.grade(0),down.grade(down.length))
       let max=0
@@ -41,7 +57,7 @@ test('three new 2.4 km solo routes append as discoverable City passes without re
     }
     assert.equal(sectors.size,3)
     assert(!sectors.has('Moon Gate'))
-    assert(peak[0]<.013&&peak[1]>.032&&peak[2]>.017&&peak[2]<.020)
+    assert(peak[0]<.010&&peak[1]>.032&&peak[2]>.017&&peak[2]<.020)
   }finally{selectPass(prior)}
 })
 

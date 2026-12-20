@@ -37,3 +37,15 @@ A new best is re-simulated from rest before storage and checked on load. The ver
 Run `node --test tests/touge.test.js` for rails, geometry, reversal, slope derivatives, long-distance precision, ten clean runs, rider penalties, invalid input logs and replay agreement. Use `npm run build` and `npm run preview -- --port 5183`, then `node tests/pass.mjs` or `node tests/pass.mjs http://127.0.0.1:5183/ webkit`.
 
 The browser test steers with one captured pointer at an accelerated test cadence. It uses live telemetry and a map of the upcoming curvature. It must finish with zero hits, save a verified best, load a ghost, start uphill in the cockpit and return to Classic Drift. Its synthetic cadence tests integration, not real-time performance or how a driver learns the road.
+
+## Three rebuilt local layouts
+
+The three additional routes have their own bend stations, height profile and distinct sector schedule; they no longer inherit the original tunnel and bridge stations.
+
+- **Saltglass Causeway** is the low descent: pale salt pans, open shoulders and the long viaduct around the tidal basin. Its broad bends reward keeping speed rather than digging the car into every corner.
+- **Kestrel Shelf** is the alpine one: a deeper fall, successive switchbacks and exposed turns next to the rock cut.
+- **Vesper Relay** passes through the signal bunker, opens onto the dish array and elevated crossing, then tightens into a late series of bends.
+
+They are discoverable from Chertogi Goroda and selectable from **Downhill**. Keep the route ID/discovery; use a different local record layout for a different physical course. The original eight routes and their existing record keys are unchanged.
+
+To repeat the 12 controlled finish runs, use `node tests/redesign-six-receipt.mjs`: each route in both directions in both City and solo. To compare to a pre-redesign checkout, run the script with that checkout's path and save its stdout as JSON, then pass the JSON path after the candidate checkout. The eight older profiles must match exactly. Competitive times from version 1 of the three rebuilt courses are available under **Records → Previous layout** and are not compared to the new layout. Parked v1 cars on those roads resume at the same entrance. City co-drivers must use the same release; the old world-standings service still serves the first eight only.

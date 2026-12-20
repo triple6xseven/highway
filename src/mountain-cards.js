@@ -1,0 +1,19 @@
+import {mountainSampler,tougeKnots,tougeLength} from './touge-track.js'
+
+const cards=new Map([
+  [8,{family:'saltglass',tag:'Salt flats · Open causeway'}],
+  [9,{family:'kestrel',tag:'Alpine shelf · Switchbacks'}],
+  [10,{family:'vesper',tag:'Night relay · Dish array'}]
+])
+
+// Bearing diagram, not a geographical map. Use the actual station for
+// hand-authored profiles so extra control points cannot clip a route card.
+export function mountainCard(index,angles,legacySubtitle){
+  const card=cards.get(index)
+  if(!card)return {line:angles.map((a,i)=>i*5+','+(16-a*10)).join(' '),subtitle:legacySubtitle}
+  const track=mountainSampler(index)
+  const drop=Math.round(track.height(0)-track.height(tougeLength))
+  const line=tougeKnots(index).map(([station,bearing])=>
+    [4+112*station/tougeLength,16-bearing*8.2].map(n=>n.toFixed(2)).join(',')).join(' ')
+  return {line,family:card.family,subtitle:card.tag+' · '+drop+' m'}
+}

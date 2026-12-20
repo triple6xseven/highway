@@ -1,3 +1,4 @@
+import {cityParkMatchesLayout,routeFromPose} from './mountain-contract.js'
 import {driftGauge} from './drift-gauge.js'
 import {installBuildStatus} from './build-status.js'
 import {prepareRide} from './ride-preparation.js'
@@ -19,6 +20,7 @@ import {freePause,idleDrive} from './online-pause.js'
 import { installMeet } from './meet.js'
 import { startPass,activatePass,passCommand,stepPass,formatTime } from './touge-run.js'
 import {skies as mountainSkies} from './touge-sky.js'
+import {mountainCard} from './mountain-cards.js'
 import { passes,selectPass,passIndex,tougeLength,isLocalPass } from './touge-track.js'
 import {acceptFront} from './city/climate.js'
 import {passEnabled,onPass,retryDirection} from './pass-run.js'
@@ -976,7 +978,7 @@ function persist(){
 function chooseSummit(){
   const modal=document.createElement('dialog')
   modal.id='summits'
-  modal.innerHTML='<header><b>CANYON PASS</b><small>2.4 km · '+(saved.quickMode==='solo'?'Solo practice':!navigator.onLine?'Offline · Solo':saved.quickMode==='lan'?'LAN':'Global online')+'</small><button aria-label="Close">×</button></header><nav aria-label="Direction"><button data-side="1">↓ Downhill</button><button data-side="-1">↑ Uphill</button></nav><div></div>'
+  modal.innerHTML='<header><b>MOUNTAIN PASSES</b><small>2.4 km · '+(saved.quickMode==='solo'?'Solo practice':!navigator.onLine?'Offline · Solo':saved.quickMode==='lan'?'LAN':'Global online')+'</small><button aria-label="Close">×</button></header><nav aria-label="Direction"><button data-side="1">↓ Downhill</button><button data-side="-1">↑ Uphill</button></nav><div></div>'
   let direction=saved.passDirection===-1?-1:1
   const sides=modal.querySelectorAll('nav button')
   function choose(value){
@@ -989,8 +991,9 @@ function chooseSummit(){
   modal.querySelector('button').onclick=()=>modal.close()
   for(const [index,[name,angles]] of passes.entries()){
     const button=document.createElement('button')
-    const line=angles.map((a,i)=>i*5+','+(16-a*10)).join(' ')
-    button.innerHTML='<svg viewBox="0 0 120 32" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="2" points="'+line+'"/></svg>'+name+'<small>'+mountainSkies[index][3]+(isLocalPass(index)?' · Solo':'')+'</small>'
+    const card=mountainCard(index,angles,mountainSkies[index][3])
+    if(card.family)button.dataset.course=card.family
+    button.innerHTML='<svg viewBox="0 0 120 32" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="2" points="'+card.line+'"/></svg>'+name+'<small>'+card.subtitle+(isLocalPass(index)?' · Solo':'')+'</small>'
     button.onclick=()=>{
       modal.onclose=null
       modal.close()
@@ -1021,6 +1024,8 @@ function rememberCity(){
   const p=race.player
   if(!race.city||isSoloNitroPractice(race)||race.arena?.active||p.prototype||p.airborne||race.daily||!Number.isFinite(p.x+p.z+p.altitude+p.azimuth))return
   saved.cityPark={x:p.x,z:p.z,altitude:p.altitude,azimuth:p.azimuth,spot:race.lastStop,ridge:p.ridge,climb:p.climb}
+  const layout=routeFromPose(p.ridge)?.layout
+  if(layout>1)saved.cityPark.layout=layout
   if(!p.ridge&&savedVista(race.lastStop,race.lastVista))saved.cityPark.vista=race.lastVista
   save()
 }
@@ -1162,7 +1167,7 @@ function beginCity(match=null,open=null,start=null,nitroRule,deferDrive=false){
   countdown=0
   const linked=!practice&&(!open&&!match||open?.host&&open.instant)?linkedSpot():null
   const park=practice?null:saved.cityPark
-  if(!linked&&!match&&park&&Object.hasOwn(eventById,park.spot)&&[park.x,park.z,park.altitude,park.azimuth].every(Number.isFinite)&&Math.max(Math.abs(park.x),Math.abs(park.z))<=1080)goSpot(park.spot,park,deferDrive)
+  if(!linked&&!match&&park&&Object.hasOwn(eventById,park.spot)&&[park.x,park.z,park.altitude,park.azimuth].every(Number.isFinite)&&Math.max(Math.abs(park.x),Math.abs(park.z))<=1080)goSpot(park.spot,cityParkMatchesLayout(park)?park:null,deferDrive)
   else goSpot(linked||'glass',null,deferDrive)
   if(start)match.pair(race,start)
   if(practice)notify('Nitro test drive · Solo City · No records',2500)
@@ -1214,7 +1219,7 @@ click('city',()=>{
   card.disabled=true
   prepareRide({
     valid:()=>phase==='menu'&&!lost&&!document.hidden&&network===saved.quickMode,
-    warm:()=>world.warmCity(8,saved.cityPark)&&(!pair||pair.warm(7)),
+    warm:()=>world.warmCity(8,cityParkMatchesLayout(saved.cityPark)?saved.cityPark:null)&&(!pair||pair.warm(7)),
     waiting:()=>{caption.textContent='Preparing streets…'},
     settled:()=>{caption.textContent=label;card.disabled=false},
     launch:()=>quickDrive(-5)
@@ -2253,7 +2258,7 @@ async function start(){
   world.draw(race,true,saved.view,0,0,saved.smooth,saved.abyss)
   world.renderer.setAnimationLoop(animate)
   const warm=()=>{
-    if(split||lost||document.hidden||phase!=='menu'&&phase!=='room'||saved.graphics.saver||world.warmCity(3,saved.cityPark))return
+    if(split||lost||document.hidden||phase!=='menu'&&phase!=='room'||saved.graphics.saver||world.warmCity(3,cityParkMatchesLayout(saved.cityPark)?saved.cityPark:null))return
     if(window.requestIdleCallback)requestIdleCallback(warm,{timeout:100})
     else requestAnimationFrame(warm)
   }
