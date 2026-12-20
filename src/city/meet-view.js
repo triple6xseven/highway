@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {paintSunsetGate} from './sunset-gate.js'
 import {block,elevation,meetSpots,wrap} from './atlas.js'
 import {slots,parked,parkedHidden} from './parked.js'
 import {Geometry} from './blocks-view.js'
@@ -20,19 +21,21 @@ function tiles(mesh,m){
     }
   }
   const z=m.z-16.5,y=elevation(m.x,z)
-  for(const s of [-1,1]){
-    const x=m.x+5.9*s
-    mesh.box(x,elevation(x,z)-.2,z,.79,5.4,.85,slate,4)
-    mesh.box(x,y+3.85,z,1.52,.38,1.66,ivory)
-    mesh.box(x,y+4.27,z,1.16,.057,1.04,m.ink,2)
-  }
-  mesh.box(m.x,y+4.30,z,12.6,.41,1.00,slate)
-  mesh.box(m.x,y+4.33,z+.508,10.84,.086,.041,m.accent,2)
-  for(let j=0;j<7;j++){
-    const x=m.x-4.1+j*1.36
-    const a=[x,y+4,z],b=[x+.24,y+3.51,z],c=[x,y+3.12,z],d=[x-.24,y+3.51,z]
-    mesh.quad(a,b,c,d,m.ink,7)
-    mesh.quad([x,y+4,z-.13],[x,y+3.5,z+.16],[x,y+3.12,z-.13],[x,y+3.5,z-.38],m.accent,7)
+  if(!paintSunsetGate(mesh,m,z,y)){
+    for(const s of [-1,1]){
+      const x=m.x+5.9*s
+      mesh.box(x,elevation(x,z)-.2,z,.79,5.4,.85,slate,4)
+      mesh.box(x,y+3.85,z,1.52,.38,1.66,ivory)
+      mesh.box(x,y+4.27,z,1.16,.057,1.04,m.ink,2)
+    }
+    mesh.box(m.x,y+4.30,z,12.6,.41,1.00,slate)
+    mesh.box(m.x,y+4.33,z+.508,10.84,.086,.041,m.accent,2)
+    for(let j=0;j<7;j++){
+      const x=m.x-4.1+j*1.36
+      const a=[x,y+4,z],b=[x+.24,y+3.51,z],c=[x,y+3.12,z],d=[x-.24,y+3.51,z]
+      mesh.quad(a,b,c,d,m.ink,7)
+      mesh.quad([x,y+4,z-.13],[x,y+3.5,z+.16],[x,y+3.12,z-.13],[x,y+3.5,z-.38],m.accent,7)
+    }
   }
   for(let i=0;i<22;i++){
     const x=m.x-7+14*i/21,Z=m.z-16.2

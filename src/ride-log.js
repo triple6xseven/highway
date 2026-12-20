@@ -3,6 +3,9 @@ import {extendedLog} from './ride-trace.js'
 // Sample one completed submission at most four times per second while
 // recording. A zero-timeout fence only says whether the previous work
 // had finished at the next callback. It is never a GPU duration.
+// If a supposedly nonblocking sample takes more than a frame budget,
+// keep that evidence but do not ask that graphics driver to repeat it.
+const slowProbeMs=12
 class QueueProbe {
   next=0
   checks=0
@@ -26,7 +29,7 @@ class QueueProbe {
     if(!this.fence)this.off=true
   }
   poll(){
-    if(!this.fence)return
+    if(!this.fence||this.off)return
     const gl=this.gl
     if(gl.isContextLost()){this.fence=null;return}
     const result=gl.clientWaitSync(this.fence,0,0)
@@ -258,8 +261,14 @@ export function installRideLog(button,copy,status,read,measure){
       return
     }
     if((!active||copying)&&!trace||document.hidden)return
-    const late=performance.now()-now,queue=probe.poll()
+    const entered=performance.now(),late=entered-now,queued=trace&&probe.fence&&!probe.off
+    const queue=probe.poll()
     if(trace){
+      if(queued){
+        const spent=performance.now()-entered
+        trace.timing.queue(spent)
+        if(spent>slowProbeMs)probe.off=true
+      }
       server.sample(now)
       trace.callback(now,late,queue)
     }
@@ -280,13 +289,26 @@ export function installRideLog(button,copy,status,read,measure){
   frame.hud=(now,ms,world,submit,game)=>{
     const trace=server.current
     if(active&&!copying)maxHud=Math.max(maxHud,ms)
-    if(trace||active&&!copying)probe.submit(now,world.renderer)
-    else probe.release()
+    if(trace||active&&!copying){
+      const samples=trace&&now>=probe.next&&!probe.off&&!probe.fence
+      const fenceStart=samples?performance.now():0
+      probe.submit(now,world.renderer)
+      if(samples){
+        const spent=performance.now()-fenceStart
+        trace.timing.queue(spent,true)
+        // Keep the one pending fence until idle/stop. A second driver
+        // call here could compound the stall we just measured.
+        if(spent>slowProbeMs)probe.off=true
+      }
+    }else probe.release()
     // Include the optional WebGL fence call in this callback's work.
     // Leaving it after the exit timestamp makes a slow driver call look
     // like time the browser spent outside the game loop.
     if(trace)trace.draw(now,submit,ms,game,world)
   }
-  Object.defineProperty(frame,'active',{get:()=>active&&!copying||!!server.current})
+  Object.defineProperties(frame,{
+    active:{get:()=>active&&!copying||!!server.current},
+    timing:{get:()=>server.current?.timing??null}
+  })
   return frame
 }

@@ -13,6 +13,14 @@ const decode=s=>typeof s==='string'?JSON.parse(s):s
 const maxBytes=6*limit+65536
 const rounded=n=>Math.round(10*n)/10
 const tenths=n=>n===null?null:n/10
+// These are same-callback buckets, not a sum of independent window peaks.
+// Leave bad or incomplete readings unknown rather than inventing a cause.
+const unassigned=(total,sim,submit,hud)=>{
+  if([total,sim,submit,hud].some(n=>!Number.isFinite(n)||n<0)||total<=0)return null
+  const rest=total-sim-submit-hud
+  return rest>=0?tenths(rest):rest>=-2?0:null
+}
+
 const hz=(n,ms)=>ms>0?rounded(1000*n/ms):null
 const bad=()=>{throw new Error('Expected bounded v8 ride NDJSON or a local D1 result export')}
 
@@ -86,13 +94,20 @@ function triage({build,summary,windows,spikes},fixedOutside,top){
   })
   const largest=spikes.map(values=>{
     const p=name=>values[spikeKey[name]], i=p('window')
+    const buckets=use=>['work10','sim10','submit10','hud10'].map(name=>
+      p(use?'prev'+name[0].toUpperCase()+name.slice(1):name))
+    const [before,after]=[buckets(true),buckets(false)]
+
     return {
       window:Number.isSafeInteger(i)&&i>=0&&i<states.length?i+1:null,
       windowContext:states[i]??null, mode:modes[p('mode')]??null, route:areas[p('area')]??null,
       level:p('level'), targetFps:p('target'), gapMs:tenths(p('gap10')), intentionalSkips:p('skips'),
       outsideGameReportedMs:tenths(p('outsideFrame10')), callbackLateMs:tenths(p('late10')),
-      submitMs:[tenths(p('prevSubmit10')),tenths(p('submit10'))],
-      callbackWorkMs:[tenths(p('prevWork10')),tenths(p('work10'))]
+      submitMs:[tenths(before[2]),tenths(after[2])],
+      simulationMs:[tenths(before[1]),tenths(after[1])],
+      hudMs:[tenths(before[3]),tenths(after[3])],
+      callbackWorkMs:[tenths(before[0]),tenths(after[0])],
+      unassignedCallbackMs:[unassigned(...before),unassigned(...after)]
     }
   }).sort((a,b)=>(b.gapMs??-1)-(a.gapMs??-1)).slice(0,top)
   const s=name=>summary[summaryKey[name]]

@@ -54,6 +54,8 @@ A completed queue fence only establishes completion by the next callback's poll;
 
 After building, run `node tests/ride-diagnostics.mjs` for a mobile-viewport run of Foxfire Steps. It exercises the unlock, manual recording, offline retry, duplicate acknowledgement and discard against a local in-memory database. It also checks that Help stays unlocked when reopening the cached game offline while recording state is cleared. It never uploads to the live inbox. This tests browser behavior, not physical iPhone performance.
 
+Mountain draw windows can reject a group of consecutive, fully invisible bounds before scanning individual bounds. This leaves every actual index range and draw order unchanged; City tiles still use the flat scan. Across 72 warm Last Aurora poses the bounds tests fell from 30,621 to 6,902; three matched mobile-sized Chromium frames were pixel-exact with unchanged draws and buffer uploads. The interleaved local loop saved about 6 μs per sampled pose, not enough to explain a large freeze.
+
 ## City startup
 
 The City shadow and roadside-light atlas reuses the horizontal and vertical strengths of square stamps. The 4 MiB texture is byte-identical; round stamps, yield boundaries and WebGL sampling are unchanged. In a paired Node 24 run of 152 builds per version, median process CPU time for the obstacle bake was 10.69 → 6.67 ms. This is a startup CPU benchmark, not an FPS estimate.
@@ -73,6 +75,8 @@ For a quick visual check, cross the 120 m boundary on Downhill, follow the Cedar
 The seven player cars use indexed strips with split normals at trim boundaries. Positions retain float precision. Normalized 16-bit normals and half-float finish channels reduce vertex bandwidth. The wheels still share one geometry per design. With one hero of each design, summing index and attribute array byte lengths once per unique geometry gives 1,973,328 bytes across 61,848 vertices, down from 3,746,136 bytes across 85,352 vertices at f334c07. This excludes textures, driver allocations and the rest of the scene. It is not a frame-rate measurement.
 
 ### City entry and Home Screen sizing
+
+The static obstacle index enumerates only the padded cells each obstacle can touch, then applies the same exact wrap and boundary tests. On the full City map this reduces 295,488 obstacle/cell pairs to 3,810 candidates. Ordered bucket membership and all 11,308 procedural prop IDs are unchanged. In a one-core Node 24 module-evaluation comparison (32 runs per version, dependencies warmed), median CPU time was 41.16 → 8.00 ms. This is static initialization, not driving FPS or an explanation for a mid-ride hitch.
 
 The menu prepares city geometry in small batches and uploads static maps separately. Each batch checks its time budget between builders or street cells. Individual builders and GPU work can exceed the budget. Selecting the city early continues preparation before matchmaking. Direct invitations can still finish remaining work synchronously. Street culling includes the maximum debris radius. No detail or distance settings change.
 

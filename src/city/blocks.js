@@ -11,8 +11,27 @@ export const chunks=Array.from({length:count*count},(_,i)=>({
   x:i%count*block-half+block*.5,z:Math.floor(i/count)*block-half+block*.5,solids:[],nearby:[]
 }))
 export const obstacles=[]
-function add(item){
+const wrappedCell=i=>((i%count)+count)%count
+export function visitSolidChunks(item,visit){
   const {x,z,w,d}=item
+  const dx=w*.5+block*.5+5,dz=d*.5+block*.5+5
+  const x0=Math.floor((x+half-dx)/block),z0=Math.floor((z+half-dz)/block)
+  const x1=Math.min(x0+count-1,Math.floor((x+half+dx)/block))
+  const z1=Math.min(z0+count-1,Math.floor((z+half+dz)/block))
+  // Only test cells whose centres could qualify. The final strict checks
+  // are the existing shortest-image predicate, including at the seam.
+  for(let j=z0;j<=z1;j++){
+    const row=wrappedCell(j)*count
+    if(Math.abs(wrap(z-chunks[row].z))>=dz)continue
+    for(let i=x0;i<=x1;i++){
+      const c=chunks[row+wrappedCell(i)]
+      if(Math.abs(wrap(x-c.x))<dx)visit(c,item)
+    }
+  }
+}
+const addCandidate=(chunk,item)=>chunk.nearby.push(item)
+function add(item){
+  const {x,z}=item
   const y=item.y??0
   item.y=y
   item.top=y+item.h
@@ -20,7 +39,7 @@ function add(item){
   item.area=region(x,z)
   obstacles.push(item)
   chunks[chunkIndex(x,z)].solids.push(item)
-  for(const c of chunks)if(Math.abs(wrap(x-c.x))<w*.5+block*.5+5&&Math.abs(wrap(z-c.z))<d*.5+block*.5+5)c.nearby.push(item)
+  visitSolidChunks(item,addCandidate)
 }
 for(const v of roofs)add({...v})
 // The roof and both abutments are real solids. The full road stays open.

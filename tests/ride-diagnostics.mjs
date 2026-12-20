@@ -10,7 +10,7 @@ import {areas,columns,endpoint,limit,modes,spikeColumns,summaryColumns,version} 
 const root=fileURLToPath(new URL('../',import.meta.url))
 const server=await preview({root,base:'/highway/',preview:{host:'127.0.0.1',port:0,open:false}})
 const db=storage()
-const hitches=process.argv.includes('--hitches')
+const hitches=process.argv.includes('--hitches'),stages=process.argv.includes('--stages')
 let browser
 try{
   const [url]=server.resolvedUrls.local
@@ -50,18 +50,38 @@ try{
     // or attempted offline before the mock server sees a POST.
     if(req.url()===endpoint&&req.method()==='POST')autoUpload.push(req.url())
   })
-  const seed=()=>{
-    Object.defineProperty(navigator,'getGamepads',{value:()=>[]})
+  const seed=(stages=false)=>{
+    let delay=null
+    Object.defineProperty(navigator,'getGamepads',{value:()=>{
+      if(delay){
+        const done=delay
+        delay=null
+        const start=performance.now()
+        while(performance.now()-start<750){}
+        done(performance.now()-start)
+      }
+      return []
+    }})
+    if(stages){
+      window.injectInputDelay=()=>new Promise(resolve=>{
+        const before=highwayReport().timingSamples
+        // The second rAF observer follows at least one full game callback
+        // after the injected one, regardless of same-frame callback order.
+        delay=blockedMs=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve({before,blockedMs})))
+      })
+      Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.lastTimingCopy=text}}})
+    }
     Object.defineProperty(navigator,'standalone',{value:true})
     const browserOnline=Object.getOwnPropertyDescriptor(Navigator.prototype,'onLine').get.bind(navigator)
     window.diagnosticsOnline=true
     Object.defineProperty(navigator,'onLine',{get:()=>browserOnline()&&window.diagnosticsOnline})
     const key='highway.afterglow.v1'
     if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({
-      muted:true,quickMode:'solo',nick:'PrivateNick',quality:'eco',variant:0
+      muted:true,quickMode:'solo',nick:'PrivateNick',quality:'eco',variant:0,
+      ...(stages?{graphics:{adaptiveQuality:false}}:{})
     }))
   }
-  await context.addInitScript(seed)
+  await context.addInitScript(seed,stages)
   if(hitches)await context.addInitScript(()=>{
     // Test only: postpone RAF delivery while the task queue stays live,
     // or block that same queue without changing the app's callbacks.
@@ -159,12 +179,54 @@ try{
     interruptions.push(await page.evaluate(kind=>window.injectOutsideHitch(kind),kind))
   }
   if(hitches)await page.waitForTimeout(420)
+  let inputHitch
+  if(stages){
+    // Leave the injection until the end so unrelated test work cannot
+    // displace it from the eight worst gaps on a busy SwiftShader host.
+    assert.equal(await page.evaluate(()=>highwayReport().targetFps),'display')
+    inputHitch=await page.evaluate(()=>window.injectInputDelay())
+    assert.ok(inputHitch.blockedMs>=750)
+    await page.waitForFunction(before=>highwayReport().timingSamples>=before+2,inputHitch.before)
+    await page.waitForTimeout(225)
+  }
   await page.keyboard.up('w')
   await tap('pause')
   await tap('helpTab')
   await tap('serverRecord')
   await message('Ready to send')
   assert.equal(bodies.length,0,'Recording and stopping must not upload')
+  async function timingCopy(){
+    await tap('serverRideDetail')
+    await message('Frame timing copied')
+    const text=await page.evaluate(()=>window.lastTimingCopy)
+    assert.match(text,/^Highway frame timing v1\n/)
+    assert(!text.includes('PrivateNick'))
+    return JSON.parse(text.slice(text.indexOf('\n')+1))
+  }
+  let timingBefore
+  if(stages){
+    const detail=timingBefore=await timingCopy()
+    assert.equal(detail.log,null)
+    const callbacks=['previousDraw','currentDraw','largestSkip']
+    const hit=callbacks.flatMap(callback=>detail.spans.filter(span=>span[callback]?.stages.inputAndAudio>=725)
+      .map(row=>({row,callback})))[0]
+    if(!hit)console.error('input-delay retention:',JSON.stringify({inputHitch,spans:detail.spans}))
+    assert.ok(hit,'the one-time input-side delay must be charged to a retained driving callback')
+    const {row,callback}=hit,input=row[callback].stages.inputAndAudio
+    assert.equal(input,Math.max(...Object.values(row[callback].stages)),
+      'the injected delay is the largest stage in its owning callback')
+    // The test host can independently stall between callbacks. Verify the
+    // report chooses the actual maximum instead of assuming a quiet GPU.
+    const stageValues=[row.previousDraw,row.largestSkip,row.currentDraw]
+      .flatMap(callback=>Object.values(callback?.stages??{}))
+    const dominantValue=row.dominant.callback==='outside'?row.outsideMaxMs:
+      row[row.dominant.callback]?.stages[row.dominant.stage]
+    assert.equal(row.dominant.ms,dominantValue,'the named stage owns the reported value')
+    assert.equal(row.dominant.ms,Math.max(row.outsideMaxMs,...stageValues),
+      'overall dominance includes unrelated waits outside the injected callback')
+    console.log('input interruption: '+input+' ms in '+callback+', '+row.outsideMaxMs+' ms outside; dominant '+
+      row.dominant.callback+'/'+row.dominant.stage+' '+row.dominant.ms+' ms')
+  }
 
   await page.evaluate(()=>window.diagnosticsOnline=false)
   await tap('serverSend')
@@ -175,6 +237,8 @@ try{
   await message('Upload failed')
   await tap('serverSend')
   await message('Log #1 saved')
+  if(stages)assert.deepEqual(await timingCopy(),{...timingBefore,log:1},
+    'the same clipboard supplement links to its existing numeric receipt only')
   assert.equal(db.keys().length,1,'A lost acknowledgement must not store a second ride')
   assert.equal(bodies.length,2)
   assert.equal(bodies[0],bodies[1],'Retry must preserve the recording and its receipt')

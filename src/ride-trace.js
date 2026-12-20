@@ -1,5 +1,6 @@
 import {areas,changes,controls,links,modes,phases,profiles,views,columns,summaryColumns,spikeColumns,
   version,endpoint,maxWindows,maxSpikes,limit} from '../diagnostics/format.js'
+import {RideStages} from './ride-stages.js'
 
 const tenths=x=>Number.isFinite(x)?Math.round(10*x):null
 const percent=x=>Math.round((x||0)*100)
@@ -42,6 +43,7 @@ export class RideTrace{
   currentSim=0
   constructor(now,read,session,times,device){
     this.begin=this.at=now
+    this.timing=new RideStages(now)
     this.read=read
     this.session=session
     this.times=times
@@ -73,6 +75,7 @@ export class RideTrace{
     this.breakDraw()
   }
   breakDraw(){
+    this.timing.breakDraw()
     this.exit=this.outside=this.drawAt=this.priorWork=this.between=this.priorSim=this.priorDraw=this.priorHud=0
     reset(this.signal)
   }
@@ -223,7 +226,7 @@ export function extendedLog(read,measure,session,DrawTimes){
   const get=id=>document.getElementById(id)
   const panel=get('serverRide'),toggle=get('serverRecord'),send=get('serverSend')
   const status=get('serverRideStatus'),size=get('serverRideSize'),discard=get('serverDiscard')
-  let hits=0,live=null,ready=null,request=null
+  let hits=0,live=null,ready=null,request=null,detail=null,copyDetail=null,detailBox=null
   // Remember access to the panel, never the consent to record or send.
   try{panel.hidden=localStorage.getItem(rideToolsKey)!=='1'}catch{}
   get('helpTab').addEventListener('click',()=>{
@@ -241,10 +244,53 @@ export function extendedLog(read,measure,session,DrawTimes){
     discard.hidden=!ready||!!request
     status.textContent=message
   }
+  function clearDetail(){
+    detail=null
+    copyDetail?.remove()
+    detailBox?.remove()
+    copyDetail=detailBox=null
+  }
+  function showDetail(capture){
+    detail=capture
+    copyDetail=document.createElement('button')
+    copyDetail.type='button'
+    copyDetail.textContent='Copy frame timing detail'
+    copyDetail.id='serverRideDetail'
+    panel.append(copyDetail)
+    copyDetail.onclick=async()=>{
+      const snapshot=detail
+      if(!snapshot)return
+      const text='Highway frame timing v1\n'+JSON.stringify(snapshot,null,2)
+      try{
+        await navigator.clipboard.writeText(text)
+        if(snapshot===detail){
+          if(detailBox)detailBox.hidden=true
+          update('Frame timing copied. Paste it into chat.')
+        }
+      }catch{
+        if(snapshot!==detail)return
+        if(!detailBox){
+          detailBox=document.createElement('textarea')
+          detailBox.id='serverRideDetailText'
+          detailBox.setAttribute('aria-label','Frame timing detail to copy')
+          detailBox.style.width='100%'
+          detailBox.rows=6
+          detailBox.readOnly=true
+          panel.append(detailBox)
+        }
+        detailBox.value=text
+        detailBox.hidden=false
+        detailBox.focus()
+        detailBox.select()
+        update('Select and copy the frame timing below.')
+      }
+    }
+  }
   function stop(full=false){
     if(!live)return
     const token=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
     const data=live.finish(full?live.at:performance.now(),token,__RIDE_BUILD__)
+    showDetail(live.timing.report(__RIDE_BUILD__))
     live=null
     measure(null)
     ready=data
@@ -254,6 +300,7 @@ export function extendedLog(read,measure,session,DrawTimes){
   function reset(){
     request?.abort()
     request=live=ready=null
+    clearDetail()
     measure(null)
     size.textContent=''
     update('Off · Nothing will be sent automatically.')
@@ -261,6 +308,7 @@ export function extendedLog(read,measure,session,DrawTimes){
   toggle.onclick=()=>{
     if(live)return stop()
     if(ready||request)return
+    clearDetail()
     const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1
     const device=[ios?1:/Android/.test(navigator.userAgent)?2:0,
       +(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches),innerWidth,innerHeight,devicePixelRatio*100]
@@ -285,6 +333,7 @@ export function extendedLog(read,measure,session,DrawTimes){
       if(!receipt?.stored||!Number.isSafeInteger(receipt.serial))throw Error()
       if(request!==controller)return
       request=ready=null
+      if(detail){detail.log=receipt.serial;if(detailBox)detailBox.hidden=true}
       update('Log #'+receipt.serial+' saved · Recording off.')
     }catch{
       if(request!==controller)return
@@ -300,8 +349,11 @@ export function extendedLog(read,measure,session,DrawTimes){
     get current(){return live},
     sample(now){
       if(!live||now-live.at<1000)return
-      if(live.sample(now))return stop(true)
-      size.textContent=Math.round((now-live.begin)/1000)+' s · '+Math.ceil(live.bytes/1024)+' KiB'
+      const trace=live,t=performance.now()
+      const full=trace.sample(now)
+      if(!full)size.textContent=Math.round((now-trace.begin)/1000)+' s · '+Math.ceil(trace.bytes/1024)+' KiB'
+      trace.timing.sample(performance.now()-t)
+      if(full)stop(true)
     }
   }
 }

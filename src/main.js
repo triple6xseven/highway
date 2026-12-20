@@ -2003,93 +2003,121 @@ const recordRide=installRideLog(el('rideLogToggle'),el('rideLogCopy'),el('rideLo
 },signal=>world?.measureRide(signal))
 
 function animate(now){
-  recordRide(now)
-  if(lost||document.hidden)return
-  if(!playing()&&recordRide.active)recordRide.idle()
-  if(split){
-    if(radio.menuMusic&&radio.ctx?.state==='running')radio.sequence(radio.ctx.currentTime)
-    split.frame(now)
-    return
-  }
-  if(pair?.active)pair.poll(now,Math.max(0,Math.min(.1,(now-last)/1000)))
-  else pollGamepad(now)
-  if(padMirror&&!drivingPad()?.buttons[4]?.pressed){
-    padMirror=false
-    if(!mirrorKeys.size&&!rearTouch)setRear(false)
-  }
-  if(radio.audition){
-    if(now>=listenUntil||el('soundPage').hidden||!radio.music)radio.listen(false)
-    else radio.sequence(radio.ctx.currentTime)
-  }else if(radio.menuMusic&&radio.ctx?.state==='running')radio.sequence(radio.ctx.currentTime)
-  if(now>=audioCheck){
-    audioCheck=now+200
-    const wantsAudio=playing()||phase==='garage'||replay.active
-    audioGate.hidden=!(wantsAudio&&(radio.music||radio.sfx)&&radio.ctx&&radio.ctx.state!=='running')
-  }
-  const delta=last?Math.max(0,(now-last)/1000):1/60
-  const dt=Math.max(.0001,Math.min(.1,delta))
-  last=now
-  if(phase==='garage')rev.tick(dt)
-  if(phase==='pause'&&race.match?.localAway){
-    idleDrive(race,clock,now)
-    if(phase==='pause'&&race.match?.resumePending)resume()
-  }
-  if(replay.active){replay.draw(dt,world.adapt(dt,false));return}
-  idleTime+=dt
-  if(playing()){
-    // The local input, peer clock and 120 Hz accumulator run on every
-    // animation callback, including frames that do not submit GPU work.
-    const before=performance.now(),ticks=clock.ticks
-    if(pair?.active||!scrub(delta))run(delta)
-    if(pair?.active)pair.audio(dt)
-    if(phoneFeel&&saved.phoneVibration!==false){
-      const live=playing()&&!gamepadActive&&!race.match?.localAway&&!rewind.active&&
-        !cityMap.visible&&!standings.visible&&!lobbyProfile.visible&&!meet.studio&&!touchLayout.editing
-      phoneFeel.frame(now,live?race.player:null,race.warps)
+  // Detailed diagnostics opt in to a fixed-size stopwatch. Never read a
+  // new clock or allocate a sample in the ordinary animation callback.
+  const timing=recordRide.timing
+  let kind=0
+  timing?.begin(now)
+  try{
+    recordRide(now)
+    timing?.mark(0)
+    if(lost||document.hidden)return
+    if(!playing()&&recordRide.active)recordRide.idle()
+    if(split){
+      if(radio.menuMusic&&radio.ctx?.state==='running')radio.sequence(radio.ctx.currentTime)
+      split.frame(now)
+      return
     }
-    const simMs=performance.now()-before
-    stats.simulation(simMs,clock.ticks-ticks)
-    recordRide(now,simMs,undefined,undefined,undefined,clock.ticks-ticks)
-    const limit=pair?.active?Math.min(world.target||Infinity,pair.cap||Infinity):world.target
-    if(playing()&&!pacer.due(now,limit===Infinity?0:limit)&&!dirtyFrame){recordRide.skip();return}
+    if(pair?.active)pair.poll(now,Math.max(0,Math.min(.1,(now-last)/1000)))
+    else pollGamepad(now)
+    if(padMirror&&!drivingPad()?.buttons[4]?.pressed){
+      padMirror=false
+      if(!mirrorKeys.size&&!rearTouch)setRear(false)
+    }
+    if(radio.audition){
+      if(now>=listenUntil||el('soundPage').hidden||!radio.music)radio.listen(false)
+      else radio.sequence(radio.ctx.currentTime)
+    }else if(radio.menuMusic&&radio.ctx?.state==='running')radio.sequence(radio.ctx.currentTime)
+    if(now>=audioCheck){
+      audioCheck=now+200
+      const wantsAudio=playing()||phase==='garage'||replay.active
+      audioGate.hidden=!(wantsAudio&&(radio.music||radio.sfx)&&radio.ctx&&radio.ctx.state!=='running')
+    }
+    const delta=last?Math.max(0,(now-last)/1000):1/60
+    const dt=Math.max(.0001,Math.min(.1,delta))
+    last=now
+    if(phase==='garage')rev.tick(dt)
+    if(phase==='pause'&&race.match?.localAway){
+      idleDrive(race,clock,now)
+      if(phase==='pause'&&race.match?.resumePending)resume()
+    }
+    if(replay.active){replay.draw(dt,world.adapt(dt,false));return}
+    idleTime+=dt
+    timing?.mark(1)
+    if(playing()){
+      // The local input, peer clock and 120 Hz accumulator run on every
+      // animation callback, including frames that do not submit GPU work.
+      const before=performance.now(),ticks=clock.ticks
+      if(pair?.active||!scrub(delta))run(delta)
+      if(pair?.active)pair.audio(dt)
+      if(phoneFeel&&saved.phoneVibration!==false){
+        const live=playing()&&!gamepadActive&&!race.match?.localAway&&!rewind.active&&
+          !cityMap.visible&&!standings.visible&&!lobbyProfile.visible&&!meet.studio&&!touchLayout.editing
+        phoneFeel.frame(now,live?race.player:null,race.warps)
+      }
+      const simMs=performance.now()-before
+      timing?.mark(2)
+      stats.simulation(simMs,clock.ticks-ticks)
+      recordRide(now,simMs,undefined,undefined,undefined,clock.ticks-ticks)
+      const limit=pair?.active?Math.min(world.target||Infinity,pair.cap||Infinity):world.target
+      if(playing()&&!pacer.due(now,limit===Infinity?0:limit)&&!dirtyFrame){
+        timing?.mark(3)
+        recordRide.skip()
+        timing?.mark(10)
+        kind=2
+        return
+      }
+    }else timing?.mark(2)
+    timing?.mark(3)
+    const resized=world.adapt(playing()?Math.min(.15,idleTime):dt,playing(),!!(race.course||race.player.ridge))
+    timing?.mark(4)
+    const showroom=phase==='menu'||phase==='garage'
+    // Prepare at most one cabin stage per submitted drive frame. Never park
+    // input, simulation or road rendering while the old camera is still live.
+    if(phase!=='garage'&&driverPending()&&world.warmCockpit('driver',undefined,race.setup?.redline))sync()
+    timing?.mark(5)
+    // Follow the pointer at display cadence. Parked previews keep the menu's idle cap.
+    const table=workshop.showroom
+    const turning=phase==='garage'&&table.body&&(table.dragging||
+      Math.abs(table.turn-table.angle)>.0005||Math.abs(table.lift-table.tilt)>.0005)
+    const menuFps=turning?(saved.graphics.saver?30:Infinity):saved.graphics.saver?12:device.tier==='compact'?18:24
+    if(!resized&&!dirtyFrame&&!playing()&&(!showroom||idleTime<1/menuFps-.001))return
+    dirtyFrame=false
+    const step=idleTime
+    idleTime=0
+    const timed=(!driveStats.hidden||recordRide.active)&&playing()&&stats.gpu.begin(world.renderer)
+    timing?.mark(6)
+    const submit=performance.now()
+    const menu=showroom||phase==='events'||phase==='settings'||phase==='room'||phase==='academy'||phase==='touge'
+    if(wheel.enabled||!wheelMeter.hidden)wheelReadout()
+    const view=visibleView()
+    const seated=!race.lookBack&&(inCabin(view)||view==='bonnet')
+    const glance=playing()&&!race.cinematic&&!meet.studio?input.look.tick(Math.min(.1,step),saved.smooth,race.player.v,seated):null
+    world.draw(race,menu,view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard,meet.studio,rev.car,glance,workshop.showroom,playing()?standings.pace(race):null,
+      race.city&&!saved.graphics.saver?cityMap.summitPreview:null)
+    if(!menu&&view!=='driver')lastOutsideDriver=view
+    if(pair?.active)pair.draw(Math.min(.1,step))
+    if(timed)stats.gpu.end()
+    if(playing()){
+      const submitMs=performance.now()-submit
+      timing?.mark(7)
+      stats.record(now,submitMs)
+      recordRide(now,0,submitMs,race,world)
+      if(!driveStats.hidden)stats.overlay(now,driveStats,world,race.player,room.ping)
+      timing?.mark(8)
+      const stamp=recordRide.active?performance.now():0
+      hud()
+      if(!race.city)world.markers(label)
+      const hudMs=stamp?performance.now()-stamp:0
+      timing?.mark(9)
+      if(stamp)recordRide.hud(now,hudMs,world,submitMs,race)
+      timing?.mark(10)
+      kind=1
+    }
+    if(playing())fps.draw(now)
+  }finally{
+    timing?.end(kind)
   }
-  const resized=world.adapt(playing()?Math.min(.15,idleTime):dt,playing(),!!(race.course||race.player.ridge))
-  const showroom=phase==='menu'||phase==='garage'
-  // Prepare at most one cabin stage per submitted drive frame. Never park
-  // input, simulation or road rendering while the old camera is still live.
-  if(phase!=='garage'&&driverPending()&&world.warmCockpit('driver',undefined,race.setup?.redline))sync()
-  // Follow the pointer at display cadence. Parked previews keep the menu's idle cap.
-  const table=workshop.showroom
-  const turning=phase==='garage'&&table.body&&(table.dragging||
-    Math.abs(table.turn-table.angle)>.0005||Math.abs(table.lift-table.tilt)>.0005)
-  const menuFps=turning?(saved.graphics.saver?30:Infinity):saved.graphics.saver?12:device.tier==='compact'?18:24
-  if(!resized&&!dirtyFrame&&!playing()&&(!showroom||idleTime<1/menuFps-.001))return
-  dirtyFrame=false
-  const step=idleTime
-  idleTime=0
-  const timed=(!driveStats.hidden||recordRide.active)&&playing()&&stats.gpu.begin(world.renderer)
-  const submit=performance.now()
-  const menu=showroom||phase==='events'||phase==='settings'||phase==='room'||phase==='academy'||phase==='touge'
-  if(wheel.enabled||!wheelMeter.hidden)wheelReadout()
-  const view=visibleView()
-  const seated=!race.lookBack&&(inCabin(view)||view==='bonnet')
-  const glance=playing()&&!race.cinematic&&!meet.studio?input.look.tick(Math.min(.1,step),saved.smooth,race.player.v,seated):null
-  world.draw(race,menu,view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard,meet.studio,rev.car,glance,workshop.showroom,playing()?standings.pace(race):null,
-    race.city&&!saved.graphics.saver?cityMap.summitPreview:null)
-  if(!menu&&view!=='driver')lastOutsideDriver=view
-  if(pair?.active)pair.draw(Math.min(.1,step))
-  if(timed)stats.gpu.end()
-  if(playing()){
-    const submitMs=performance.now()-submit
-    stats.record(now,submitMs)
-    recordRide(now,0,submitMs,race,world)
-    if(!driveStats.hidden)stats.overlay(now,driveStats,world,race.player,room.ping)
-    const stamp=recordRide.active?performance.now():0
-    hud()
-    if(!race.city)world.markers(label)
-    if(stamp)recordRide.hud(now,performance.now()-stamp,world,submitMs,race)
-  }
-  if(playing())fps.draw(now)
 }
 
 function setTeam(next){

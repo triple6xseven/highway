@@ -4,6 +4,7 @@ import {Box3,Sphere} from 'three'
 // hundreds of tower quads beyond the fog. Keep one indexed draw, in its
 // original order. Only the invisible prefix and suffix can be skipped.
 const stride=64*3
+const groupStride=8*6
 const box=new Box3()
 export function indexWindow(geometry,transform=null,extent=null){
   const pos=geometry.attributes.position.array,indices=geometry.index.array
@@ -38,6 +39,24 @@ export function indexWindow(geometry,transform=null,extent=null){
   return {bounds,count}
 }
 
+function groupBounds(bounds){
+  // A coarse union can reject several consecutive windows before their
+  // exact tests. It never includes geometry from a different draw.
+  const coarse=bounds.length>=2*groupStride?new Float32Array(6*Math.ceil(bounds.length/groupStride)):null
+  if(coarse)for(let start=0,k=0;start<bounds.length;start+=groupStride,k+=6){
+    const end=Math.min(start+groupStride,bounds.length)
+    let x=bounds[start],y=bounds[start+1],z=bounds[start+2]
+    let X=bounds[start+3],Y=bounds[start+4],Z=bounds[start+5]
+    for(let i=start+6;i<end;i+=6){
+      x=Math.min(x,bounds[i]);y=Math.min(y,bounds[i+1]);z=Math.min(z,bounds[i+2])
+      X=Math.max(X,bounds[i+3]);Y=Math.max(Y,bounds[i+4]);Z=Math.max(Z,bounds[i+5])
+    }
+    coarse[k]=x;coarse[k+1]=y;coarse[k+2]=z
+    coarse[k+3]=X;coarse[k+4]=Y;coarse[k+5]=Z
+  }
+  return coarse
+}
+
 // A packed writer indexes all real vertices; any unused lane repeats an
 // indexed position. Reuse its exact local window extrema as the sphere's
 // box, regardless of how the visibility window is transformed for drawing.
@@ -57,6 +76,9 @@ export function* packedWindowSteps(geometry,transform=null,sliced=true,saveBox=f
     radius2=Math.max(radius2,dx*dx+dy*dy+dz*dz)
   }
   sphere.radius=Math.sqrt(radius2)
+  // The mountain streamer has a cheap sphere slice after its index scan.
+  // Group there without another yield; City tiles still use plain windows.
+  if(!saveBox)window.coarse=groupBounds(window.bounds)
   return window
 }
 
@@ -70,10 +92,38 @@ function visible(a,i,offset,frustum,eye,limit){
   return x*x+y*y+z*z<limit
 }
 export function drawWindow(geometry,window,offset,frustum,eye,range){
-  const {bounds:a,count}=window,limit=range*range
+  const {bounds:a,count,coarse}=window,limit=range*range
   let first=0,last=a.length-6
-  while(first<=last&&!visible(a,first,offset,frustum,eye,limit))first+=6
-  while(first<last&&!visible(a,last,offset,frustum,eye,limit))last-=6
+  if(coarse){
+    // Fully visible ends pay only their original two leaf tests.
+    if(!visible(a,first,offset,frustum,eye,limit)){
+      first+=6
+      while(first<=last){
+        const group=Math.floor(first/groupStride)
+        const end=Math.min((group+1)*groupStride,a.length)
+        if(!visible(coarse,group*6,offset,frustum,eye,limit))first=end
+        else{
+          while(first<end&&!visible(a,first,offset,frustum,eye,limit))first+=6
+          if(first<end)break
+        }
+      }
+    }
+    if(first<last&&!visible(a,last,offset,frustum,eye,limit)){
+      last-=6
+      while(first<last){
+        const group=Math.floor(last/groupStride),start=group*groupStride
+        if(start>first&&!visible(coarse,group*6,offset,frustum,eye,limit))last=start-6
+        else{
+          const min=Math.max(start,first+6)
+          while(last>=min&&!visible(a,last,offset,frustum,eye,limit))last-=6
+          if(last>=min)break
+        }
+      }
+    }
+  }else{
+    while(first<=last&&!visible(a,first,offset,frustum,eye,limit))first+=6
+    while(first<last&&!visible(a,last,offset,frustum,eye,limit))last-=6
+  }
   const start=(first/6)*stride
   if(first>last){geometry.setDrawRange(0,0);return false}
   geometry.setDrawRange(start,Math.min(count,(last/6+1)*stride)-start)

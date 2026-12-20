@@ -66,6 +66,7 @@ test('phone summary separates boundary windows, submitted cadence, callback work
   assert.equal(worst.intentionalSkips,2)
   assert.deepEqual(worst.submitMs,[14.4,9])
   assert.deepEqual(worst.callbackWorkMs,[29.6,13.5])
+  assert.deepEqual(worst.unassignedCallbackMs,[null,null],'legacy missing fields stay unknown')
   assert.equal(record.outsideAccounting,'per-callback')
 })
 
@@ -89,4 +90,20 @@ test('unsupported versions and malformed rows fail closed instead of echoing sou
   assert.throws(()=>summarizeRides(json({...exportRow,windows:json([['private-note']])})),/bounded v8/)
   assert.throws(()=>summarizeRides(json({...exportRow,build:'private-note'})),/bounded v8/)
   assert.throws(()=>summarizeRides(json(Array(6).fill(exportRow))),/bounded v8/)
+})
+
+test('the hitch breakdown subtracts only measurements from the same callback',()=>{
+  const exemplar=spike({gap10:7090,prevWork10:6800,prevSim10:0,prevSubmit10:260,prevHud10:0,
+    work10:70,sim10:10,submit10:60,hud10:1,outsideFrame10:290})
+  const inconsistent=spike({gap10:540,prevWork10:10,prevSim10:5,prevSubmit10:20,prevHud10:2})
+  const heading=json([version,receipt,build,summary])
+  const [record]=summarizeRides([heading,json(windows),json([exemplar,inconsistent])].join('\n'))
+  const [worst,next]=record.largest
+  assert.deepEqual(worst.callbackWorkMs,[680,7])
+  assert.deepEqual(worst.simulationMs,[0,1])
+  assert.deepEqual(worst.submitMs,[26,6])
+  assert.deepEqual(worst.hudMs,[0,.1])
+  assert.deepEqual(worst.unassignedCallbackMs,[654,0])
+  assert.equal(worst.outsideGameReportedMs,29)
+  assert.equal(next.unassignedCallbackMs[0],null)
 })
