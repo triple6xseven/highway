@@ -38,6 +38,10 @@ The View panel includes a compact telemetry overlay. The report retains 180 fram
 
 A desktop Chromium test with Android hints of 3 GB, four cores, DPR 3 and an 896 × 414 viewport selected a 1057 × 489 buffer. Battery saver used 896 × 414 and averaged 4.00 simulation steps per frame at 30.01 FPS. The graphics switching smoke check ended with the same live framebuffer, renderbuffer, texture and buffer counts after 132 changes. These observations test routing, pacing and resource reuse on desktop. Battery life, sustained FPS and browser gestures still need real phones.
 
+### Auto frame cadence on phone passes
+
+Auto still tries smaller render surfaces below 38 FPS. At the final surface it enters 30 FPS pacing after two windows below 29 FPS, rather than pacing otherwise usable 29–38 FPS callbacks. The severe-stall fallback and manual FPS settings are unchanged. A deterministic test with a 34 Hz stream of jittered callbacks verifies that Auto does not skip draws and turn isolated 33 ms gaps into 50 ms gaps. That test checks the pacing policy, not WebKit or GPU throughput.
+
 ### Extended ride diagnostics
 
 Extended diagnostics record locally until the driver chooses to send. An offline attempt or a failed acknowledgement leaves the same recording available for retry. The private inbox stores the five newest reports; retrying a stored receipt does not consume another slot.

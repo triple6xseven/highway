@@ -55,7 +55,7 @@ export class FrameBudget {
     this.rest()
   }
   rest(){
-    this.elapsed=this.frames=this.slow=this.fast=this.atFloor=0
+    this.elapsed=this.frames=this.slow=this.fast=this.atFloor=this.capSlow=0
     this.cooldown=1.5
     this.pressure=this.steady=this.probeTime=this.probeFrames=0
   }
@@ -120,7 +120,12 @@ export class FrameBudget {
     const factor=this.target/60
     // A lower pixel count gets a fresh measurement first. Dropping to 30 Hz
     // on the same frame as the resize used to hide a successful recovery.
-    this.atFloor=automatic&&this.target!==30&&this.level===4&&fps<38?this.atFloor+1:0
+    const testFloor=automatic&&this.target!==30&&this.level===4
+    this.atFloor=testFloor&&fps<38?this.atFloor+1:0
+    // On phone passes, 30 Hz pacing can insert a full extra callback
+    // into an already 30–38 FPS stream. Keep shedding resolution first,
+    // but do not cap a sustainable marginal cadence on the last surface.
+    this.capSlow=mobilePass&&testFloor&&fps<29-1e-6?this.capSlow+1:0
     // Try a materially smaller surface before pacing at 30 Hz. If this
     // size was just increased, one slow window is enough to undo the probe.
     if(mobilePass&&this.atFloor>=(this.reserveTrial>0?1:2)&&this.reserve<2&&
@@ -129,7 +134,7 @@ export class FrameBudget {
       this.change('reserve',fps)
       return true
     }
-    if(this.atFloor>=2){
+    if((mobilePass?this.capSlow:this.atFloor)>=2){
       // A stable 30 FPS only tells us that the lower rate is sustainable.
       // Space out failed display-rate probes on long, consistently heavy rides.
       if(this.capTrial>0)this.capWait=Math.min(18,this.capWait*2)

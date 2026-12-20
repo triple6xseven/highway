@@ -216,12 +216,43 @@ test('Phone passes exhaust a useful resolution reserve before automatic 30 Hz pa
   assert.ok(!b.capped)
   play(46,14)
   assert.equal(b.reserve,2,'a partial recovery must not bounce the surface back up')
-  play(32,4.2)
-  assert.ok(b.capped)
+  play(32,18)
+  assert.ok(!b.capped,'do not skip draws that already sustain more than 30 FPS')
+  play(27,4.2)
+  assert.ok(b.capped,'a genuinely slow final surface still gets the emergency cap')
   play(30,5)
   assert.ok(!b.capped)
   play(60,18)
   assert.equal(b.reserve,0)
+})
+
+test('Phone-only emergency pacing boundary is below 29 FPS on the final surface',()=>{
+  for(const [fps,capped] of [[28,true],[28.9,true],[29,false],[29.1,false],[30,false],[31,false]]){
+    const b=new FrameBudget()
+    b.level=4
+    b.reserve=2
+    for(let i=0;i<Math.ceil(fps*4.3);i++)b.sample(1/fps,true,2.52)
+    assert.equal(b.capped,capped,`${fps} FPS on a phone pass`)
+  }
+})
+
+test('Auto avoids turning usable phone callbacks into 50 ms gaps at the smallest surface',()=>{
+  const b=new FrameBudget(),p=new Pacer()
+  const cadence=[2,2,1,2,2,2,2,1]
+  const wobble=i=>Math.sin(i*.72)*1.6+Math.sin(i*.29)*1.1
+  b.reset(0)
+  b.level=4
+  b.reserve=2
+  let now=1000,draw=now
+  for(let i=0;i<1800;i++){
+    now+=cadence[i%cadence.length]*1000/60+wobble(i)-wobble(i-1)
+    if(!p.due(now,b.capped?30:0))continue
+    assert.ok(now-draw<50,'do not insert an extra refresh into a 33 ms gap')
+    b.sample((now-draw)/1000,true,2.52)
+    draw=now
+  }
+  assert.ok(!b.capped)
+  assert.equal(b.reserve,2)
 })
 
 test('Phone passes quickly undo a failed resolution increase and space out retries',()=>{
