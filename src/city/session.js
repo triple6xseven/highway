@@ -304,10 +304,24 @@ export class CityMatch {
     this.passenger?.update(race,dt,now)
     if(this.passenger?.moving||!this.rest||Math.hypot(p.mx,p.mz)>.08||p.airY>.01||p.impact>.02||this.lastWarp!==race.warps)this.rest=now
     this.lastWarp=race.warps
-    if(now-this.lastSend>=(this.localAway||now-this.rest>1350?240:48)&&this.send({type:'cityPose',version:cityProtocol,id:this.id,
-      mate:this.passenger?.packet(race,now),
-      street:this.localAway||p.ridge?undefined:race.streets?.outgoing(race.time),
-      seq:++this.seq,clock:this.host?Math.round((race.time+(race.trafficOffset||0))*1000):undefined,warp:race.warps,car:snapshot(p,this.localAway||race.inspecting&&p.prototype>1)}))this.lastSend=now
+    const poseInterval=this.localAway||now-this.rest>1350?240:48
+    // Ridge poses contain no street events and are replaceable. A partial
+    // broadcast reports failure even if a healthy guest received the pose.
+    // Pace *attempts* here too: don't build another pose on every frame or
+    // flood that healthy guest while another seat's queue is backed up.
+    const lastRidgeAttempt=this.ridgeAttempt===p.ridge&&this.ridgeWarp===race.warps?this.ridgeAttemptAt:-Infinity
+    if(now-this.lastSend>=poseInterval&&(!p.ridge||now-lastRidgeAttempt>=poseInterval)){
+      if(p.ridge){
+        this.ridgeAttempt=p.ridge
+        this.ridgeWarp=race.warps
+        this.ridgeAttemptAt=now
+      }else this.ridgeAttempt=0
+      if(this.send({type:'cityPose',version:cityProtocol,id:this.id,
+        mate:this.passenger?.packet(race,now),
+        street:this.localAway||p.ridge?undefined:race.streets?.outgoing(race.time),
+        seq:++this.seq,clock:this.host?Math.round((race.time+(race.trafficOffset||0))*1000):undefined,
+        warp:race.warps,car:snapshot(p,this.localAway||race.inspecting&&p.prototype>1)}))this.lastSend=now
+    }
     if(!this.host&&this.previous?.clock!=null)alignWeather(race,this.previous.clock*.001,(now-this.lastReceived)*.001,dt)
     if(!this.host&&this.previous?.clock!=null){
       const age=Math.min(.28,Math.max(0,(now-this.lastReceived)*.001)+(this.lead||0))
