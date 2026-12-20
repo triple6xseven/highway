@@ -127,7 +127,9 @@ export class Peer {
     this.onClose=onClose
   }
   close(){
-    clearTimeout(this.timer)
+    clearTimeout(this.handshakeTimer)
+    clearTimeout(this.iceTimer)
+    this.handshakeTimer=this.iceTimer=undefined
     this.abort?.abort()
     const {pc,channel}=this
     this.pc=this.channel=this.key=this.abort=null
@@ -146,7 +148,7 @@ export class Peer {
     channel.onclose=channel.onerror=close
     channel.onopen=()=>{
       if(this.pc!==pc)return
-      clearTimeout(this.timer)
+      clearTimeout(this.handshakeTimer)
       this.onOpen()
     }
     channel.onmessage=({data})=>{
@@ -171,9 +173,13 @@ export class Peer {
       const state=pc.connectionState||pc.iceConnectionState
       if(state==='failed'||state==='closed'||pc.iceConnectionState==='failed')this.closed(pc,timedOut)
       else if(state==='disconnected'){
-        clearTimeout(this.timer)
-        this.timer=setTimeout(()=>this.closed(pc,timedOut),8000)
-      }else if((state==='connected'||state==='completed')&&this.channel?.readyState==='open')clearTimeout(this.timer)
+        // Keep the handshake deadline independent of the current outage.
+        // ICE and connection-state events can both report the same drop.
+        this.iceTimer??=setTimeout(()=>this.closed(pc,timedOut),8000)
+      }else if(state==='connected'||state==='completed'){
+        clearTimeout(this.iceTimer)
+        this.iceTimer=undefined
+      }
     }
     pc.onconnectionstatechange=pc.oniceconnectionstatechange=watch
     try {
@@ -186,7 +192,7 @@ export class Peer {
       const late=await gather(pc,abort.signal)
       check(this.pc===pc,'Room closed.')
       const code=packSignal(pc.localDescription,key,late)
-      this.timer=setTimeout(()=>this.closed(pc,timedOut),remote?75000:180000)
+      this.handshakeTimer=setTimeout(()=>this.closed(pc,timedOut),remote?75000:180000)
       return code
     }catch(error){
       if(this.pc===pc)this.close()
@@ -205,8 +211,8 @@ export class Peer {
     const pc=this.pc
     check(pc?.signalingState==='have-local-offer','Create a room first.')
     const {description}=unpackSignal(code,'answer',this.key)
-    clearTimeout(this.timer)
-    this.timer=setTimeout(()=>this.closed(pc,timedOut),25000)
+    clearTimeout(this.handshakeTimer)
+    this.handshakeTimer=setTimeout(()=>this.closed(pc,timedOut),25000)
     await pc.setRemoteDescription(description)
   }
   send(payload){

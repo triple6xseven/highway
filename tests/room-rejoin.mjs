@@ -82,13 +82,31 @@ try{
     assert.equal(a.networkPath,'bridge')
     assert.equal(b.networkPath,'bridge')
   }
+  async function checkPoseDelivery(sender,receiver){
+    // After each admission, prove that the *current* connection forwards
+    // motion in both directions. A stale snapshot can satisfy the roster.
+    await receiver.waitForFunction(()=>Number.isFinite(highwayReport().remote))
+    const local=(await report(sender)).metres
+    const remote=(await report(receiver)).remote
+    await sender.keyboard.down('w')
+    try{
+      await Promise.all([
+        sender.waitForFunction(m=>highwayReport().metres>m+12,local),
+        receiver.waitForFunction(m=>highwayReport().remote>m+8,remote)
+      ])
+    }finally{await sender.keyboard.up('w')}
+  }
   await join()
-  console.log('The guest joined the host’s open ride.')
+  await checkPoseDelivery(host,guest)
+  await checkPoseDelivery(guest,host)
+  console.log('The guest joined the host’s open ride and current positions propagated both ways.')
   await tap(guest,'rideSocial')
   await tap(guest,'rideLeave')
   await phase(guest,'room')
   await host.waitForFunction(()=>highwayReport().phase==='drive'&&highwayReport().openLAN&&highwayReport().drivers===1)
   await join()
+  await checkPoseDelivery(guest,host)
+  await checkPoseDelivery(host,guest)
   console.log('The host kept the same open ride and the vacated seat accepted the same guest again.')
 
   await tap(host,'rideSocial')
