@@ -285,7 +285,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
   get('passStandings').onclick=()=>{if(chosen&&exploration.passes.has(chosen.id))standings.open(chosen.index)}
   function chooseGate(g){
     chosen=g
-    const here=game().player.ridge===g.index+1
+    const here=game().player.ridge===g.pose
     const known=exploration.passes.has(g.id)
     const headline=get('passAside').querySelector('strong')
     text(headline,known?districtName(g.x,g.z-g.dir*15)+' · '+skies[g.index][3]:g.clue)
@@ -328,7 +328,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
   directions.onclick=()=>{
     if(!chosen||!exploration.passes.has(chosen.id))return
     const p=game().player
-    guide=guide===chosen.id||p.ridge===chosen.index+1?'':chosen.id
+    guide=guide===chosen.id||p.ridge===chosen.pose?'':chosen.id
     if(guide){
       active.goal=''
       active.timer=0

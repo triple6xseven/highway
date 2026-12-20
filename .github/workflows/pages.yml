@@ -22,9 +22,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: npm run bridge
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: node tests/release.mjs
+      - run: node tests/gamepad-policy.mjs
       - run: node tests/build-status.mjs
       - run: node tests/city-relic-upgrade.mjs
       - run: node tests/new-city-pass-discovery.mjs

@@ -3,7 +3,8 @@ import {isSoloNitroPractice} from './nitro-practice.js'
 import {PassGhosts,practiceLines} from './pass-ghosts.js'
 import {boardRequest} from './leader-network.js'
 import {PassRun,passDivision,passForecast,passEnabled} from './pass-run.js'
-import {passes,passIndex,tougeLength,isLocalPass} from './touge-track.js'
+import {passes,passIndex} from './touge-track.js'
+import {tougeLength,isSharedPass,isLocalPass,passIndexFromPose} from './mountain-contract.js'
 import {forecasts,categories,passTable,legacyPass,passTime,recordFinish,emptyTable,readTable,validFinish,legacyPassMerger} from './pass-standings.js'
 import {identity} from './city/records.js'
 import './pass-boards.css'
@@ -102,7 +103,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   const leaders=new PassGhosts()
   let pending=null,generation=0
   const show=get('showLeader')
-  const shareRuns=index=>saved.quickMode==='global'&&!isLocalPass(index)
+  const shareRuns=index=>saved.quickMode==='global'&&isSharedPass(index)
   function recording(){
     if(!shareRuns(run.index))run.capture=null
     else if(run.waiting)run.capture??=new PassRecorder()
@@ -502,8 +503,8 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     active=null
     leaders.clear()
     prior=null
-    run=!isSoloNitroPractice(g)&&passEnabled(g)?new PassRun(finish,shareRuns(g.city?g.player.ridge-1:passIndex)?new PassRecorder():null):null
-    if(run)run.bind(g,g.city?g.player.ridge-1:passIndex)
+    run=!isSoloNitroPractice(g)&&passEnabled(g)?new PassRun(finish,shareRuns(g.city?passIndexFromPose(g.player.ridge):passIndex)?new PassRecorder():null):null
+    if(run)run.bind(g,g.city?passIndexFromPose(g.player.ridge):passIndex)
   }
   function tick(g){
     if(owner!==g)attach(g)

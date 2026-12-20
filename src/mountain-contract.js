@@ -1,0 +1,43 @@
+// Stable mountain wire/save identities. No imports: the server only needs
+// the contract, never the City terrain, browser, or a selected route.
+export const tougeVersion=4
+export const tougeLength=2400
+export const sharedPassCount=8
+
+// Index is used by scores, packs, standalone rooms and diagnostics. City ID
+// is used by discoveries/checkpoints and City action links; pose is the City
+// wire marker (0 means street). Replay's 4-bit slot already used 9–11 for
+// hangar rides before the last 3 City connections, so those use 12–14.
+export const mountainRoutes=Object.freeze([
+  [0,'canyon','Midnight Touge',1,1],
+  [1,'ridge1','Saffron Ridge',2,2],
+  [2,'ridge2','Foxfire Steps',3,3],
+  [3,'ridge3','Pearl Viaduct',4,4],
+  [4,'ridge4','Violet Fang',5,5],
+  [5,'ridge5','Cloud Orchard',6,6],
+  [6,'ridge6','Ember Circuit',7,7],
+  [7,'ridge7','Last Aurora',8,8],
+  [8,'ridge8','Saltglass Causeway',9,12],
+  [9,'ridge9','Kestrel Shelf',10,13],
+  [10,'ridge10','Vesper Relay',11,14]
+].map(([index,id,name,pose,replay])=>Object.freeze({
+  index,id,name,pose,replay,number:String(pose).padStart(2,'0'),shared:index<sharedPassCount
+})))
+const byIndex=[],byPose=[],byReplay=[]
+for(const route of mountainRoutes){
+  byIndex[route.index]=route
+  byPose[route.pose]=route
+  byReplay[route.replay]=route
+}
+
+export const mountainRoute=index=>Number.isInteger(index)?byIndex[index]:undefined
+export const routeFromPose=pose=>Number.isInteger(pose)?byPose[pose]:undefined
+export const passIndexFromPose=pose=>routeFromPose(pose)?.index??-1
+export const isSharedPass=index=>mountainRoute(index)?.shared===true
+export const isLocalPass=index=>mountainRoute(index)?.shared===false
+
+const hangarToReplay=[0,9,10,11]
+const replayToHangar=[0,0,0,0,0,0,0,0,0,1,2,3]
+export const replayRouteCode=(pose,prototype)=>routeFromPose(pose)?.replay??hangarToReplay[prototype]??0
+export const poseFromReplay=code=>byReplay[code]?.pose??0
+export const prototypeFromReplay=code=>replayToHangar[code]??0

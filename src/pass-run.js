@@ -1,4 +1,4 @@
-import {tougeLength} from './touge-track.js'
+import {tougeLength,passIndexFromPose} from './mountain-contract.js'
 import {approach,crest,ridgeOf} from './city/climbs.js'
 import {drivingUp,ridgePoint} from './city/ridge-road.js'
 import {carAt} from './city/records.js'
@@ -116,7 +116,7 @@ export class PassRun{
   }
   tick(g){
     const p=g.player
-    const index=this.city?p.ridge-1:this.index
+    const index=this.city?passIndexFromPose(p.ridge):this.index
     if(index!==this.index||this.warp!==(g.warps||0)){
       // Paired mountain practice replicates an exact reset tick to both
       // simulations. A recovery cannot move the car along the course.

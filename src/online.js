@@ -1,6 +1,7 @@
 import {driverFinish} from './plate.js'
 import {incompatibleMountainFleet} from './fleet-compat.js'
-import { passes,sharedPassCount } from './touge-track.js'
+import { passes } from './touge-track.js'
+import {isSharedPass} from './mountain-contract.js'
 import { handlingFor,quickRules } from './drive-profile.js'
 import { CityMatch,cityAdmission,cityProtocol,introduction } from './city/session.js'
 import { convoy } from './convoy.js'
@@ -25,6 +26,7 @@ import { Duel,profile,matchRules,heroes,driveOptions,driveLabel,freeHandling,mou
 import {PassengerLink} from './passenger-link.js'
 import { PrintLink } from './vinyl-wire.js'
 import { Crew } from './crew.js'
+import { roomAttempt } from './room-attempt.js'
 import { createRecords } from './records.js'
 import { showRecords } from './scoreboard.js'
 import './online.css'
@@ -206,7 +208,8 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     if(lagRoute.textContent!==route)lagRoute.textContent=route
     if(badge.title!==title)badge.title=title
   }
-  let revision=0,pending=null,lastRx=0,alarm
+  let revision=0,lastRx=0
+  const preparation=roomAttempt()
   const send=message=>peer?.send(message)===true
   const spread=m=>host&&peer?.multi?peer.broadcast(m):send(m)
   const privateSend=seat=>m=>peer?.sendTo(seat,m)===true
@@ -386,7 +389,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   function left(seat,primary){
     pings.delete(seat)
     const promoted=seat===crew.primary
-    if(pending!==null)standDown()
+    if(preparation.id!==null)standDown()
     if(match){
       spread({type:'lobby',id:match.id})
       records.leaveRide()
@@ -479,7 +482,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     const drift=rules.length===-1,arcade=rules.length===-2,tandem=rules.length===-3
     const versus=rules.length===-4,pass=tandem||versus,city=rules.length===-5
     const slope=rules.direction===-1?'Uphill':'Downhill'
-    const locked=!host||pending!==null
+    const locked=!host||preparation.id!==null
     get('roomMode').hidden=!connected
     get('ruleToggle').hidden=connected
     get('ruleBox').hidden=!connected&&get('ruleToggle').getAttribute('aria-expanded')!=='true'
@@ -538,7 +541,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     get('connectInfo').hidden=!connected&&lan
     code.hidden=method!=='code'
     get('matchActions').hidden=!connected
-    get('partyLaunch').hidden=!connected||!!open||pending!==null
+    get('partyLaunch').hidden=!connected||!!open||preparation.id!==null
     for(const b of get('partyLaunch').querySelectorAll('button'))b.disabled=group&&!freeHandling(+b.dataset.len)
     get('readyState').hidden=!connected
     crew.paint(get('crewList'))
@@ -546,10 +549,10 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     get('readyState').textContent='Ready '+n+'/'+(group?crew.members.size:1)
     get('readyState').classList.toggle('live',n>0)
     get('readyRace').classList.toggle('live',n>0)
-    get('readyRace').disabled=pending!==null||host&&!ready||incompatible()
+    get('readyRace').disabled=preparation.id!==null||host&&!ready||incompatible()
     const action=city?'Enter city':versus?'Start '+slope:tandem?'Start tandem':arcade?'Start ride':'Start duel'
-    get('readyRace').textContent=pending!==null?'Syncing…':host?(ready?action:'Waiting…'):ready?'Unready':'Ready'
-    get('carBack').disabled=get('carForward').disabled=get('roomCar').disabled=nick.disabled=get('heroes').inert=pending!==null||ready&&!host
+    get('readyRace').textContent=preparation.id!==null?'Syncing…':host?(ready?action:'Waiting…'):ready?'Unready':'Ready'
+    get('carBack').disabled=get('carForward').disabled=get('roomCar').disabled=nick.disabled=get('heroes').inert=preparation.id!==null||ready&&!host
     if(connected){
       const hint=group?(host?((city?'3D City · ':'Free Roam · ')+(crew.members.size+1)+'/4'):'Host · '+friend.nick):host?(ready?friend.nick+' ready':'Waiting for '+friend.nick):
         ready?'You are ready':arcade?'Tap Ready to ride':'Tap Ready to race'
@@ -565,7 +568,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     draw()
   }
   function edit(data){
-    if(!host||match||pending!==null||crew.members.size>1&&data.length!=null&&!freeHandling(data.length))return
+    if(!host||match||preparation.id!==null||crew.members.size>1&&data.length!=null&&!freeHandling(data.length))return
     if(data.length===-2&&friend&&!friendArcade){notify(updateArcade);return}
     if(data.length===-3 && friend&&!friendTandem){notify('Update both games for Tandem.');return}
     if(data.length===-4&&friend&&!friendDescent){notify('Update both games for Downhill.');return}
@@ -610,8 +613,9 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     setHandling(value)
   }
   function stopSearch(){
-    discovery?.close()
+    const scan=discovery
     discovery=null
+    scan?.close()
     get('nearbyRooms').replaceChildren()
   }
   function teardown(){
@@ -634,15 +638,15 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     const interrupted=quick
     const city=activeRace()
     const recover=!!reason&&world()&&city.city&&city.openLAN?.instant&&(open||interrupted)&&!inside
+    preparation.cancel()
+    const link=peer
     finishQuick()
+    peer=null
     stopSearch()
     clearInterval(timer)
-    clearTimeout(alarm)
-    pending=null
     revision=0
     teardown()
-    peer?.close()
-    peer=null
+    link?.close()
     const inGame=!!match||!!open
     const continueSolo=!!reason&&open?.host&&!match&&activeRace().openLAN===open
     endOpen()
@@ -707,8 +711,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   }
   function startMatch(id,at){
     if(!friend||match||needsFleet())return
-    clearTimeout(alarm)
-    pending=null
+    preparation.cancel()
     ready=false
     extraRequest(null)
     statsOpen(false)
@@ -740,8 +743,10 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     launch(match)
   }
   function standDown(){
+    const id=preparation.id
+    preparation.cancel()
     if(!friend||match)return
-    if(pending!==null)spread({type:'cancel',id:pending})
+    if(id!==null)spread({type:'cancel',id})
     else if(!host&&ready)send({type:'ready',yes:false,revision})
     if(host){
       crew.reset()
@@ -749,13 +754,10 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       peer?.setLobby?.(true)
     }
     ready=false
-    pending=null
-    clearTimeout(alarm)
     draw()
   }
-  let trackReady=false
   function launchPrepared(id){
-    if(!host||pending!==id||!ready||!trackReady||!crew.ack.size)return
+    if(!host||preparation.id!==id||!ready||!preparation.ready||!crew.ack.size)return
     if(peer?.multi&&!peer.seats.every(s=>crew.ack.has(s)))return
     if(needsFleet()){standDown();return}
     const at=performance.now()+(rules.length===-5?0:3000)
@@ -763,26 +765,21 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     else standDown()
   }
   function waitForPeer(id){
-    pending=id
-    trackReady=false
-    clearTimeout(alarm)
-    alarm=setTimeout(standDown,rules.length===-5?20000:5500)
+    const prepare=preparation.begin(id,rules.length===-5?20000:5500,standDown)
     draw()
     // Both sides stream the city while still in the lobby. In particular,
     // a fast guest must never start driving while a cold host compiles it.
-    function prepare(){
-      if(id!==pending||!ready||match)return
-      if(!inside||!available()){standDown();return}
+    prepare(()=>{
+      if(!ready||match||!inside||!available()){standDown();return false}
       if(rules.length===-5&&!warmCity(6)){
         status('Preparing streets…')
-        requestAnimationFrame(prepare)
-        return
+        return false
       }
-      trackReady=true
+      return true
+    },()=>{
       if(host)launchPrepared(id)
       else if(!send({type:'ack',id}))standDown()
-    }
-    prepare()
+    })
   }
   function receive(m,from=host?1:0){
     lastRx=performance.now()
@@ -850,7 +847,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       return
     }
     if(!friend)return
-    if(m.type==='partyLaunch'&&host&&inside&&!match&&!open&&pending===null&&m.revision===revision){
+    if(m.type==='partyLaunch'&&host&&inside&&!match&&!open&&preparation.id===null&&m.revision===revision){
       startParty(m.length)
       return
     }
@@ -886,6 +883,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     if(m.type==='rules'&&!host&&!match&&Number.isSafeInteger(m.revision)&&m.revision>=revision){
       revision=m.revision
       rules=matchRules(m.data)
+      preparation.cancel()
       ready=false
       draw()
     }else if(m.type==='ready'&&host&&!match&&revision===m.revision){
@@ -893,10 +891,10 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       else crew.approved.delete(from)
       ready=peer?.multi?peer.seats.every(s=>crew.approved.has(s)):crew.approved.has(from)
       crew.write(peer)
-      if(!ready&&pending!==null)standDown()
+      if(!ready&&preparation.id!==null)standDown()
       draw()
-    }else if(m.type==='cancel'&&!match&&m.id===pending){
-      pending=null
+    }else if(m.type==='cancel'&&!match&&preparation.id!==null&&m.id===preparation.id){
+      preparation.cancel()
       standDown()
     }else if(m.type==='prepare'&&!host&&!match&&Number.isInteger(m.id)){
       // An older host can still offer Party Start. Refuse before its
@@ -906,17 +904,17 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
         standDown()
         return
       }
-      if(m.party===true&&inside&&!open&&pending===null&&revision===m.revision)ready=true
+      if(m.party===true&&inside&&!open&&preparation.id===null&&revision===m.revision)ready=true
       if(!ready||incompatible()||revision!==m.revision||!inside||!available()){
         send({type:'cancel',id:m.id})
         return
       }
       waitForPeer(m.id)
-    }else if(m.type==='ack'&&host&&ready&&m.id===pending&&pending!==null){
+    }else if(m.type==='ack'&&host&&ready&&m.id===preparation.id&&preparation.id!==null){
       crew.ack.add(from)
       launchPrepared(m.id)
     }else if(m.type==='start'&&!host&&!match&&Number.isInteger(m.id)&&Number.isFinite(m.at)){
-      if(!ready||m.id!==pending||!inside||!available()||needsFleet()){
+      if(!ready||m.id!==preparation.id||!inside||!available()||needsFleet()){
         send({type:'lobby',id:m.id})
         standDown()
         return
@@ -947,7 +945,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       if(m.type==='passBoard'){
         // A notification can only invalidate a local board. There are no
         // client scores or URLs on the wire. The worker remains the source.
-        if(!world()||!Number.isInteger(m.index)||m.index<0||m.index>=sharedPassCount||
+        if(!world()||!isSharedPass(m.index)||
           !(match.city||match.rules.length===-4))return
         const direction=m.direction??1
         if(direction!==1&&direction!==-1)return
@@ -968,7 +966,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   function makeLink(Link,extra={}){
     const link=new Link({
       ...extra,
-      onMessage:receive,onClose:reason=>{
+      onMessage:(message,seat)=>{if(link===peer)receive(message,seat)},onClose:reason=>{
         if(quick&&link===quick.scan){
           if(peer===link&&!link.link&&quick.retries++<1){
             peer=null
@@ -987,6 +985,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
         if(host)send({type:'rules',data:rules,revision})
         lastRx=performance.now()
         function check(){
+          if(link!==peer)return
           ping=performance.now()
           if(!document.hidden&&ping-lastRx>30000){
             close('Connection lost. Check your hotspot and create a new room.')
@@ -998,8 +997,9 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
           }
           spread({type:'ping',t:ping})
         }
+        clearInterval(timer)
         check()
-        timer=setInterval(check,3000)
+        if(link===peer)timer=setInterval(check,3000)
       }
     })
     return link
@@ -1030,6 +1030,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       get('inviteInfo').textContent='Connecting through PeerJS. Keep this window open.'
       clean=()=>{get('quickWait').hidden=true}
       link.start(host,name,()=>{
+        if(link!==peer)return
         get('roomState').textContent='Room open · Waiting for a friend'
         get('inviteInfo').textContent='On the other device, enter this code and tap Join room. Only share it with your friend.'
       })
@@ -1342,7 +1343,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   get('roomCar').onclick=openGarage
   for(const [id,delta] of [['carBack',-1],['carForward',1]]){
     get(id).onclick=()=>{
-      if(pending!==null||ready&&!host)return
+      if(preparation.id!==null||ready&&!host)return
       changeCar(delta)
       update()
       if(!friend)peer?.refreshPreview?.()
@@ -1362,7 +1363,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   get('traffic').onclick=()=>edit({traffic:!rules.traffic})
   const partyModes=new Set([1000,3000,0,-1,-2,-3,-4,-5])
   function startParty(length){
-    if(!partyModes.has(length)||!inside||!friend||open||match||pending!==null||!available())return
+    if(!partyModes.has(length)||!inside||!friend||open||match||preparation.id!==null||!available())return
     if(!host){send({type:'partyLaunch',length,revision});return}
     if(crew.members.size>1&&!freeHandling(length))return
     edit({length})
@@ -1380,7 +1381,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     get('partyLaunch').querySelector('div').append(button)
   }
   get('readyRace').onclick=()=>{
-    if(!friend||match||!available()||pending!==null)return
+    if(!friend||match||!available()||preparation.id!==null)return
     if(incompatible()){notify(versionHint());return}
     unlock()
     if(host&&ready){
@@ -1400,7 +1401,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       if(quick)close(quick.length===-5?'Backgrounded':undefined)
       records.flush()
       stopSearch()
-      if(!host||pending!==null)standDown()
+      if(!host||preparation.id!==null)standDown()
     }else{
       lastRx=performance.now()
       rejoinCity()
@@ -1445,8 +1446,8 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       }
       const capacity=freeHandling(rules.length)?4:2
       return {self:me(),totals:records.totals(),host,seat,capacity,members,online:!!peer,network:network(),
-        canInvite:!peer||host&&method==='lan'&&members.length+1<capacity&&!open&&pending===null,
-        preparing:pending!==null&&rules.length===-5&&!trackReady,busy:pending!==null||!!peer&&!friend&&!host}
+        canInvite:!peer||host&&method==='lan'&&members.length+1<capacity&&!open&&preparation.id===null,
+        preparing:preparation.id!==null&&rules.length===-5&&!preparation.ready,busy:preparation.id!==null||!!peer&&!friend&&!host}
     },
     rename(value){
       nick.value=profile({nick:value}).nick

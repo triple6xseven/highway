@@ -3,11 +3,12 @@ import {block,district,size,half,wrap} from './grid.js'
 import {climbs,entryGate} from './climbs.js'
 import {biomes,localBiome} from './biomes.js'
 import {bells} from './keep-plan.js'
+import {cityBoardFor} from './record-format.js'
 
 // Chertogi Goroda. Metres, +X east, +Z south. Heading is clockwise from
 // north. All positions, including camera offsets and LAN distances, live
 // on the same square torus. Render tiles use the nearest periodic image.
-export const cityVersion=4
+export {cityVersion} from './record-format.js'
 export const quarters=['Solstice Square','Little Giant Wood','Orrery Court']
 export function quarter(x,z){
   const i=Math.round((z+660)/720)
@@ -179,8 +180,8 @@ export const roofs=[
 ]
 export const glass=roofs.find(item=>item.kind==='atrium')
 export const roofLane=roofs.find(item=>item.stage===1).x
-const step=(id,title,zone,x,z,targetX,targetZ,help,card='')=>({
-  id,title,zone,x,z,targetX,targetZ,help,card,angle:0
+const step=(id,title,zone,x,z,targetX,targetZ,help)=>({
+  id,title,zone,x,z,targetX,targetZ,help,card:cityBoardFor(id),angle:0
 })
 export const meetSpots=[
   {id:'promenade',title:'Sunset Club Meet',zone:7,x:33,z:535,ink:0xff7c9f,accent:0xffbf76},
@@ -194,28 +195,28 @@ export const meetSpots=[
 export const activities=[
   ...meetSpots.map(m=>step(m.id,m.title,m.zone,m.x,m.z+10,m.x,m.z,'Park by the lanterns · Meet nearby drivers')),
   step('rush','Rush Hour',4,240,212,240,-522,'Thread traffic on the east boulevard · Close passes refill nitro'),
-  step('pulse','Pulse Run',4,120,265,120,208,'Chase the pink gates · Clean passes recharge nitro','pulse'),
-  {...step('sunrise','Sunrise jump',4,6,-189,6,-58,'Drive south into the Helios rings','jump'),angle:Math.PI},
-  step('orbital','Orbital radar',4,0,127,0,-203,'Pass beneath the scanning eye at speed','radar'),
+  step('pulse','Pulse Run',4,120,265,120,208,'Chase the pink gates · Clean passes recharge nitro'),
+  {...step('sunrise','Sunrise jump',4,6,-189,6,-58,'Drive south into the Helios rings'),angle:Math.PI},
+  step('orbital','Orbital radar',4,0,127,0,-203,'Pass beneath the scanning eye at speed'),
   step('choir','Abyss Choir',1,0,-279,0,-340,'Follow the cyan notes to play the chord'),
   step('orrery','Sunken Observatory',1,-120,-651,-120,835,'Gold route · Climb through the flooded star dome'),
   step('rift','Pearl Trench',1,120,-621,120,840,'Rose route · Dive through the two drowned halls'),
   step('vault','Whalebone Vault',1,0,-684,0,770,'Head north through the rib arches · Surface at Tape Beach'),
   step('glass','Through the glass',5,480,225,480,54,'Aim north · Clear the window at 115–190 km/h'),
   step('roofs','Roof runner',5,600,225,600,54,'Line up the three rooftops · 120–180 km/h'),
-  step('slalom','Signal slalom',2,480,-293,480,-345,'Cross nine gates in order · Fastest time','slalom'),
-  step('drift','Temple drift',3,-480,220,-480,148,'Slide through gold gates at 10° or more','drift'),
+  step('slalom','Signal slalom',2,480,-293,480,-345,'Cross nine gates in order · Fastest time'),
+  step('drift','Temple drift',3,-480,220,-480,148,'Slide through gold gates at 10° or more'),
   step('seeds','Moon garden',0,-480,-299,-480,-374,'Find three seeds under the giant orchids'),
-  step('long','Sunset flight',7,0,666,0,434,'Keep the car straight through the landing','jump'),
+  step('long','Sunset flight',7,0,666,0,434,'Keep the car straight through the landing'),
   step('lyra','Lantern run',6,-480,688,-480,293,'Clear seven lanterns and jump from the shrine'),
   step('keep','Drowned Court',8,480,707,480,bells[0],'Keep north through seven bells · Reach the far gate'),
   step('seals','Black sun',8,480,672,480,594,'Collect all four seals around the cathedral'),
-  step('beam','Midnight radar',2,600,-301,600,-637,'Stay between the violet beams','radar'),
-  step('solstice','Solstice Square',2,840,-559,840,-793,'Follow the snow lights to the midnight star','radar'),
-  step('giant','Little Giant Wood',5,960,205,960,-69,'Race beneath the lantern mushrooms','radar'),
-  step('astral','Orrery Court',8,840,925,840,647,'Slip through the golden orbits','radar'),
+  step('beam','Midnight radar',2,600,-301,600,-637,'Stay between the violet beams'),
+  step('solstice','Solstice Square',2,840,-559,840,-793,'Follow the snow lights to the midnight star'),
+  step('giant','Little Giant Wood',5,960,205,960,-69,'Race beneath the lantern mushrooms'),
+  step('astral','Orrery Court',8,840,925,840,647,'Slip through the golden orbits'),
   step('deck','Prism Parking',5,386,251,386,220,'Cyan ramp north · Turn right twice · Pink ramp to the drift roof'),
-  step('dawn','Dawn radar',3,-600,214,-600,-148,'Go flat out past the marble columns','radar'),
+  step('dawn','Dawn radar',3,-600,214,-600,-148,'Go flat out past the marble columns'),
   ...trails.map(t=>({...step(t.id,t.title,t.zone,t.x,t.z-6,t.flags[0].x,t.flags[0].z,
     'Run north through the pennants · Link crests for nitro'),trail:t})),
   ...climbs.map(g=>({...step(g.id,g.name,g.zone,g.x,g.z-g.dir*15,g.x-g.dir*entryGate.side,g.z+g.dir*entryGate.d,

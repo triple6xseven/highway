@@ -33,6 +33,8 @@ The HTTPS route `/records-v1/{category}/{weather}/{physics}` returns class stand
 
 One SQLite-backed Lobby object per category and optional spot, UTC day or pass owns the ten class tables and the overall ranking. A first read imports the previous objects once through a read-only RPC. The import commits only after every source answered. Previous objects remain intact as history. Both old and new clients write the class and overall index in one transaction. Replacing server code with a pre-import release would leave newer scores in the new objects, so fix forward or migrate those writes before rolling back. The overall index compares each nickname's best entry per metric. It has no preferred names.
 
+The relay builds from the shared City record format, model identities and mountain wire constants. It does not import the City terrain, browser storage or rendering. Spot categories live in `src/city/record-format.js`; City activity metadata and the Worker use the same mapping. Changes to a location or caption do not require new IDs. Treat an existing category, pass index, version or scoring limit as a persistent protocol change, not map art.
+
 Run `npm run bridge` to build `.local/worker.mjs` with Rolldown before uploading it using the existing Workers API workflow. Keep `cloudflare:workers` external. The existing `LOBBY` binding and deployed migration stay in place. Verify the records route and the relay health endpoint before publishing the game client.
 
 ## Capacity

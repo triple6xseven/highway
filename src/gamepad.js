@@ -1,3 +1,4 @@
+import {readGamepads} from './browser-gamepads.js'
 import {PadFeedback} from './pad-feedback.js'
 import {padDefaults,padBindings,rawLayout,normalizePad,controllerLabels,padLabels} from './pad-controls.js'
 
@@ -144,7 +145,7 @@ export function installGamepad({driving,connected,action,saved,save,rev,layoutEd
   }
   return now=>{
     pad=null
-    for(const candidate of navigator.getGamepads?.()??[]){
+    for(const candidate of readGamepads()??[]){
       if(!candidate?.connected||candidate.mapping==='xr-standard')continue
       if(candidate.mapping==='standard'){pad=candidate;break}
       if(!pad&&candidate.axes.length>=2&&candidate.buttons.length>=4)pad=candidate

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import {rideNames,bike,heli,plane} from '../src/city/test-rides.js'
+import {prepareRide} from '../src/ride-preparation.js'
 
 const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
 const dialogSource=readFileSync(new URL('../src/city/hangar.js',import.meta.url),'utf8')
@@ -34,7 +35,7 @@ function setup(){
     radio:{unlock(){trace.push('unlock')}},
     visibleView:()=>ui.view,inCabin:view=>view==='driver'||view==='cockpit',
     enterHangarRide:(id,where)=>trace.push(['enter',id,where]),
-    requestAnimationFrame:cb=>frames.push(cb),
+    prepareRide:options=>prepareRide(options,cb=>frames.push(cb)),
     world:{warmCity(ms,park,craft){trace.push(['warm',ms,park,craft]);return ui.prepared}}
   }
   runInNewContext([

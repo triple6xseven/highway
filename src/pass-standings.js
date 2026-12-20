@@ -1,5 +1,5 @@
 import {forecasts} from './conditions.js'
-import {identity,validCar} from './city/records.js'
+import {identity,validCar} from './city/record-identity.js'
 
 // The server and offline board accept the same bounded finish card.
 // Rank by driver, not by device ID. A faster car and a better drift can

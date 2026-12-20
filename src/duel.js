@@ -1,5 +1,6 @@
 // Every active road pair can make physical contact. Impact messages
 // are separate from replaceable movement snapshots.
+import {isSharedPass} from './mountain-contract.js'
 import { alignWeather,skies } from './conditions.js'
 import { predictLift } from './arcade-track.js'
 import { RideContact } from './ride-contact.js'
@@ -39,7 +40,7 @@ export function matchRules(data){
   if(length===-2||length===-5)rules.collisions=true
   if(length===-5){rules.lives=1;rules.traffic=rules.abyss=false;rules.physics??='sport'}
   if(length===-3||length===-4){
-    if(length===-4&&Number.isInteger(data.pass)&&data.pass>0&&data.pass<8)rules.pass=data.pass
+    if(length===-4&&data.pass!==0&&isSharedPass(data.pass))rules.pass=data.pass
     rules.direction=data.direction===-1?-1:1
     rules.challenge=length===-4?data.challenge!==false:data.challenge===true
     rules.hostLead=data.hostLead!==false

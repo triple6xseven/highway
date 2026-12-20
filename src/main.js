@@ -1,5 +1,7 @@
 import {driftGauge} from './drift-gauge.js'
 import {installBuildStatus} from './build-status.js'
+import {prepareRide} from './ride-preparation.js'
+import {highwaySnapshot} from './highway-snapshot.js'
 import {resetRoadCar,resetPassCar} from './ride-contact.js'
 import {installKeyboard} from './keyboard.js'
 import {installSplitControls} from './split-input.js'
@@ -41,7 +43,6 @@ import {isSoloNitroPractice} from './nitro-practice.js'
 import { TickClock,stepSeconds,presetName,rulesetFor } from './physics/version.js'
 import { driftFeedback } from './physics/drift-score.js'
 import { installRideLog } from './ride-log.js'
-import { telemetry } from './physics/telemetry.js'
 import { installLayout } from './touch-layout.js'
 import {hudLayoutLayer} from './hud-layout-registry.js'
 import {installHudLayoutMenu} from './hud-layout-menu.js'
@@ -429,21 +430,18 @@ const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpo
 })
 const hangar=installHangar({game:()=>race,notify,launch(id,where,active,exit){
   radio.unlock()
-  function ready(){
-    if(!active())return
-    if(!world||lost||document.hidden||phase!==(where==='city'?'drive':where)){
-      exit()
-      return
-    }
-    if(where!=='city'){
+  prepareRide({
+    active,
+    valid:()=>!!world&&!lost&&!document.hidden&&phase===(where==='city'?'drive':where),
+    warm:()=>{
+      if(where==='city')return true
       const view=visibleView()
       const craft=!inCabin(view)&&view!=='bonnet'?id:0
-      if(!world.warmCity(8,null,craft)){requestAnimationFrame(ready);return}
-    }
-    exit()
-    enterHangarRide(id,where)
-  }
-  ready()
+      return world.warmCity(8,null,craft)
+    },
+    settled:exit,
+    launch:()=>enterHangarRide(id,where)
+  })
 }})
 const underwater=()=>race.match?.rules.abyss??race.openLAN?.rules.abyss??saved.abyss
 const rev=installRev(saved,radio)
@@ -1193,39 +1191,34 @@ function quickDrive(mode){
   else begin({wide:true})
   if(lan&&navigator.onLine)notify('Network unavailable · Driving solo')
 }
-click('startNitroPractice',()=>{
-  if(phase!=='settings'||!world||lost)return
+// A settings/event control retains its own phase guard. Only the City
+// menu has a parking target, split prewarm, and selectable network mode.
+function warmCityFrom(id,from,launch){
+  if(phase!==from||!world||lost)return
   radio.unlock()
-  const b=el('startNitroPractice')
+  const b=el(id)
   b.disabled=true
-  function ready(){
-    const valid=phase==='settings'&&!lost&&!document.hidden
-    if(valid&&!world.warmCity(8)){requestAnimationFrame(ready);return}
-    b.disabled=false
-    if(valid)beginCity(null,null,null,soloNitroBoost)
-  }
-  ready()
-})
+  prepareRide({
+    valid:()=>phase===from&&!lost&&!document.hidden,
+    warm:()=>world.warmCity(8),
+    settled:()=>{b.disabled=false},
+    launch
+  })
+}
+click('startNitroPractice',()=>warmCityFrom('startNitroPractice','settings',()=>beginCity(null,null,null,soloNitroBoost)))
 click('city',()=>{
   if(!world||lost||phase!=='menu')return
   radio.unlock()
   const card=el('city'),caption=card.querySelector('span')
   const label=caption.textContent,network=saved.quickMode
-  // Yield between batches even if the player picked the city immediately.
-  // Leave the menu responsive and never start a stale selection.
   card.disabled=true
-  function enter(){
-    const active=phase==='menu'&&!lost&&!document.hidden&&network===saved.quickMode
-    if(active&&(!world.warmCity(8,saved.cityPark)||pair&&!pair.warm(7))){
-      caption.textContent='Preparing streets…'
-      requestAnimationFrame(enter)
-      return
-    }
-    caption.textContent=label
-    card.disabled=false
-    if(active)quickDrive(-5)
-  }
-  enter()
+  prepareRide({
+    valid:()=>phase==='menu'&&!lost&&!document.hidden&&network===saved.quickMode,
+    warm:()=>world.warmCity(8,saved.cityPark)&&(!pair||pair.warm(7)),
+    waiting:()=>{caption.textContent='Preparing streets…'},
+    settled:()=>{caption.textContent=label;card.disabled=false},
+    launch:()=>quickDrive(-5)
+  })
 })
 function begin({slide=false,match=null,wide=false,ghostRun=false,open=null,start=null,lesson=null,route=null}={}){
   if(!world||lost)return
@@ -1499,22 +1492,11 @@ for(const id of ['route','eventWorld'])click(id,()=>{saved.abyss=nextWorld(saved
 click('events',eventMenu)
 click('leaveEvents',home)
 click('start',()=>begin())
-click('lightSolo',()=>{
-  if(phase!=='events'||!world||lost)return
-  radio.unlock()
-  const b=el('lightSolo')
-  b.disabled=true
-  function ready(){
-    const valid=phase==='events'&&!lost&&!document.hidden
-    if(valid&&!world.warmCity(8)){requestAnimationFrame(ready);return}
-    b.disabled=false
-    if(!valid)return
-    beginCity()
-    if(race.player.ridge)goSpot('orbital')
-    race.arena.enter(race,true,saved.lightBots!==false)
-  }
-  ready()
-})
+click('lightSolo',()=>warmCityFrom('lightSolo','events',()=>{
+  beginCity()
+  if(race.player.ridge)goSpot('orbital')
+  race.arena.enter(race,true,saved.lightBots!==false)
+}))
 click('drift',()=>quickDrive(-1))
 click('explore',lessonsMenu)
 click('tougeEvents',()=>{mountain.free();passMenu()})
@@ -2281,30 +2263,10 @@ async function start(){
   el('tougeEvents').disabled=el('city').disabled=el('downhill').disabled=el('explore').disabled=el('arcade').disabled=el('continueRun').disabled=false
   el('start').disabled=false
   // Read-only counters for smoke tests and on-device diagnostics.
-  window.highwayReport=()=>({build:__RIDE_BUILD__,...world.report(),...stats.report(),phase:split?'split':phase,split:split?.report()??pair?.report(),coDrivers:race.localRiders?.map(d=>({nick:d.friend?.nick,variant:d.friend?.variant,kit:d.friend?.kit,seat:d.remoteSeat,x:d.remote.x,z:d.remote.z,s:d.remote.s,away:d.away})),view:visibleView(),motion,lost,
-    activeTraffic:race.traffic?.length||0,
-    replay:replay.report(),quickMode:saved.quickMode,networkPath:room.path,ping:room.ping,pingTarget:room.pingTarget,customGroup:!!(saved.quickMode==='global'?saved.globalGroup:saved.lanGroup),lanFallback:!!race.lanFallback,
-    weather:race.weather?{...race.weather,fx:saved.rainFX}:{mode:'clear',grip:1,fx:saved.rainFX},
-    handling:race.handling||'classic',selection:saved.handling,roomPhysics:activeRules()?.physics,ruleset:race.handling?rulesetFor(race):'classic',
-    physics:telemetry(race.player),ticks:clock.ticks,interruptions:clock.interruptions,
-    setup:race.setup?{name:race.setup.name,preset:race.tune?.preset??'street',grip:race.setup.grip,finalDrive:race.setup.finalDrive}:null,
-    metres:race.player.s,x:race.player.x,speed:race.player.v,steer:race.player.steer,flow,air:race.player.airY,jumps:race.player.landings,nitro:race.player.nitro,
-    tank:race.player.tank,control:control(),variant:saved.variant,tune:driverFinish(saved),wet:race.course?0:depthAt(race.player.s,underwater()),world:race.course?rideArea():worldName(worldAt(race.player.s,underwater())),
-    meet:!!meet.studio,drafting:!!race.match?.draft&&race.match.linkTime>=.55,convoyAt:Number.isFinite(race.match?.convoy?.roll)?race.match.convoy.roll:null,openLAN:!!race.openLAN,trial:!!race.trial,ghost:!!race.ghost,drivers:race.localRiders?1+race.localRiders.length:race.match?2+(race.match.extras?.length??0):1,
-    descent:standings.run?{direction:standings.run.direction,folded:standings.folded,index:standings.run.index,points:standings.run.score,elapsed:standings.run.elapsed,valid:standings.run.valid,result:standings.run.result}:null,
-    city:race.city?{hangarRide:race.player.prototype||0,airborne:!!race.player.airborne,nitroPractice:isSoloNitroPractice(race),x:race.player.x,z:race.player.z,spot:race.lastStop,pass:ridgeOf(race.player)?.name,climb:race.player.climb,y:race.player.altitude,region:race.district,jumps:race.player.landings,reverse:race.player.reverse,
-      light:race.arena?.phase||null,lightPlace:race.arena?.result?.place||null,daily:race.daily?{title:race.daily.route.title,stage:race.daily.next,status:race.daily.status}:null,trafficDestroyed:race.trafficFlow.destroyed,trafficCombo:race.trafficFlow.combo,closePasses:race.player.closePasses,breaks:race.streets.total,damaged:race.streets.active.size,map:cityMap.visible,enabled:race.events?.enabled,target:race.events?.goal,slalom:race.events?.slalom,
-      drift:race.events?.score,line:Math.round(race.line.points),links:race.line.links,exit:race.line.ready,afterglow:race.player.afterglow,discovered:[...cityMap.book.found],flight:cityMap.book.flight,result:race.events?.result}:null,
-    arcade:arcade(),assisted,track:saved.track,dashboard:saved.dashboard,lookBack:!!race.lookBack,lookYaw:input.look.yaw,lookPitch:input.look.pitch,lookLimit:input.look.limit,warps:race.warps??0,skipped:race.skipped??0,controlSize:saved.controlSize,arcadeBest:recordStore(saved,race).arcadeBest,prisms:race.prisms,triples:race.triples,
-    course:race.course?{name:passes[passIndex][0],reverse:race.player.reverseSpeed||0,id:race.course.id,direction:race.course.direction,event:race.match?.versus?(race.match.practice?'cruise':'duel'):race.pass?.event,version:race.course.version,section:race.course.section(race.player.s).name,grade:race.course.grade(race.player.s),finished:race.pass?.finished}:null,
-    tandem:race.match?.tandem?{...race.match.team,lead:race.match.lead,waiting:race.match.waiting,local:race.match.local,confirmed:race.match.consumed,practice:race.match.practice}:null,
-    lesson:race.lesson?{index:race.lesson.index,complete:race.lesson.complete,failed:race.lesson.failed,progress:race.lesson.progress,started:race.lesson.started}:null,
-    judge:race.judge?{...race.judge,feedback:driftFeedback(race),chain:race.chain,multiplier:race.multiplier}:null,
-    drift:drift(),score:race.score,slip:race.player.slip,hits:drift()?race.hits:race.player.hits,duel:!!race.match,
-    rewinding:rewind.active,rewindSeconds:rewind.active?rewind.seconds:0,ghostPause:!!race.match?.localAway,pausedDrivers:race.match?.drivers?.filter(d=>d.away).length??Number(!!race.match?.away),
-    rideTime:race.time,lives:race.player.lives,shield:race.player.invulnerable,peer:race.match?.friend.nick,remote:race.match?.remoteDistance,
-    gaps:race.city?race.match?.drivers.map(peer=>peer.gap):undefined,gap:race.match?.gap,remoteSpeed:race.match?.remote.v??0,remoteX:race.match?.remote.x,
-    transport:{...transportStats},radio:streams.diagnostics(),contacts:race.match?.contact?.count??0,collisions:!!race.match?.contact,trafficEnabled:race.match?.rules.traffic})
+  window.highwayReport=()=>highwaySnapshot({build:__RIDE_BUILD__,renderer:world,stats,phase,split,pair,race,
+    view:visibleView(),motion,lost,replay,saved,room,clock,flow,control:control(),underwater:underwater(),
+    courseName:race.course?passes[passIndex][0]:null,meeting:!!meet.studio,standings,cityMap,arcade:arcade(),
+    assisted,look:input.look,drift:drift(),rewind,transportStats,streams})
   if(import.meta.env.PROD&&'serviceWorker' in navigator){
     navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(buildStatus.setRegistration).catch(()=>notify('Offline save unavailable'))
   }

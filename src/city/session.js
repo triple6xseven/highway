@@ -1,9 +1,10 @@
 import {localFront,acceptFront,validLayers,validFront} from './climate.js'
+import {routeFromPose} from '../mountain-contract.js'
 import {rideValid} from './test-rides.js'
 import {StreetDuel} from './sprint.js'
 import {CityContact} from './contact.js'
 import {validLocation,stopOnRoad,sampleRoad} from './ridge-road.js'
-import {climbs,ridgeOf,sameRoad,mapPoint,sideAt,crest,end} from './climbs.js'
+import {ridgeOf,sameRoad,mapPoint,sideAt,crest,end} from './climbs.js'
 import {alignWeather} from '../conditions.js'
 import {cityVersion,angle,wrap,clamp,half,elevation,distance} from './atlas.js'
 import {floorAt} from './drive.js'
@@ -43,7 +44,7 @@ export function readPose(words){
      !flags.every(k=>bounded(data[k],0,1)))return null
   if(!testRide&&words.length>size){
     const ridge=words[size],mm=words[size+1]
-    if(!Number.isInteger(ridge)||ridge<1||ridge>climbs.length||!Number.isSafeInteger(mm))return null
+    if(!routeFromPose(ridge)||!Number.isSafeInteger(mm))return null
     data.ridge=ridge
     data.climb=mm/1000
     if(!validLocation(data))return null

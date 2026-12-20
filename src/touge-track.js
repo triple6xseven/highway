@@ -1,12 +1,10 @@
+import {mountainRoutes,mountainRoute,tougeVersion,tougeLength} from './mountain-contract.js'
+export {tougeVersion,tougeLength,sharedPassCount,isLocalPass} from './mountain-contract.js'
+
 // Midnight Touge. s is horizontal arc length, x is positive to the right.
 // Uphill follows the same centreline in reverse. Each 2.4 km extension is
 // a translated copy with the same tangent and grade at both endpoints.
-export const tougeVersion=4
-export const tougeLength=2400
 export const tougeHalfWidth=6.4
-// IDs 0–7 are the published standalone multiplayer and server-board set; all routes connect to the city.
-export const sharedPassCount=8
-export const isLocalPass=index=>Number.isInteger(index)&&index>=sharedPassCount&&index<passes.length
 const L=tougeLength, step=.5, samples=L/step
 const phase=s=>s-L*Math.floor(s/L)
 const radians=2*Math.PI/L
@@ -17,43 +15,45 @@ const original=[
   [2052,-1.38],[2176,-.55],[2264,.45],[2362,0],[L,0]
 ]
 // Bearing targets at the same landmarks keep portals and bridge joints aligned.
-export const passes=[
-  ['Midnight Touge',original.map(k=>k[1])],
-  ['Saffron Ridge',[0,0,-.42,-.95,.36,.36,1.22,.15,.15,-1.13,-.87,.45,1.25,1.25,.25,-.78,-.78,.44,-.68,-.68,.78,1.16,.22,0,0]],
-  ['Foxfire Steps',[0,0,.74,-.35,.86,.86,-1.16,.84,.84,-.36,1.05,-.65,.84,.84,-.57,.82,.82,-1.14,.91,.91,-1.08,.38,-.57,0,0]],
-  ['Pearl Viaduct',[0,0,-.64,-1.18,-.34,-.34,.83,1.19,1.19,.74,-.26,-.95,-1.2,-1.2,-.55,.18,.18,1.13,.53,.53,-.42,-1.07,-.78,0,0]],
-  ['Violet Fang',[0,0,-.91,-1.31,1.35,1.35,-1.16,-.74,-.74,.35,1.01,1.29,-1.24,-1.24,-.14,.73,.73,1.27,-1.29,-1.29,1.34,.78,-.24,0,0]],
-  ['Cloud Orchard',[0,0,.27,.68,.26,.26,-.52,-.96,-.96,.21,.97,.56,-.56,-.56,-1.13,-.73,-.73,.12,.87,.87,1.28,-.38,-.85,0,0]],
-  ['Ember Circuit',[0,0,1.06,.36,-1.25,-1.25,.73,-.83,-.83,.56,-.42,-1.16,1.18,1.18,.38,-.22,-.22,-.97,.65,.65,-.84,.98,.48,0,0]],
-  ['Last Aurora',[0,0,-.31,-.64,-1.13,-1.13,.48,.12,.12,-.79,.65,1.23,.54,.54,-.54,-1.14,-1.14,.93,-1.26,-1.26,1.17,-.87,.47,0,0]],
-  ['Saltglass Causeway',[0,0,.24,.35,.15,.15,-.38,-.24,-.24,.44,.53,.43,-.17,-.17,-.32,-.22,-.22,.39,.45,.45,-.30,-.46,-.22,0,0]],
-  ['Kestrel Shelf',[0,0,-.52,-1.12,-.74,-.74,.96,1.1,1.1,-.90,-1.25,-.53,1.12,1.12,.46,-.85,-.85,1.05,1.18,1.18,-1.17,-.67,.43,0,0]],
-  ['Vesper Relay',[0,0,.47,.86,.92,.92,.37,-.67,-.67,-1.10,-.62,.31,.89,.89,.64,-.52,-.52,-1.06,-.18,-.18,.74,.27,-.39,0,0]]
-]
+const bearings={
+  canyon:original.map(k=>k[1]),
+  ridge1:[0,0,-.42,-.95,.36,.36,1.22,.15,.15,-1.13,-.87,.45,1.25,1.25,.25,-.78,-.78,.44,-.68,-.68,.78,1.16,.22,0,0],
+  ridge2:[0,0,.74,-.35,.86,.86,-1.16,.84,.84,-.36,1.05,-.65,.84,.84,-.57,.82,.82,-1.14,.91,.91,-1.08,.38,-.57,0,0],
+  ridge3:[0,0,-.64,-1.18,-.34,-.34,.83,1.19,1.19,.74,-.26,-.95,-1.2,-1.2,-.55,.18,.18,1.13,.53,.53,-.42,-1.07,-.78,0,0],
+  ridge4:[0,0,-.91,-1.31,1.35,1.35,-1.16,-.74,-.74,.35,1.01,1.29,-1.24,-1.24,-.14,.73,.73,1.27,-1.29,-1.29,1.34,.78,-.24,0,0],
+  ridge5:[0,0,.27,.68,.26,.26,-.52,-.96,-.96,.21,.97,.56,-.56,-.56,-1.13,-.73,-.73,.12,.87,.87,1.28,-.38,-.85,0,0],
+  ridge6:[0,0,1.06,.36,-1.25,-1.25,.73,-.83,-.83,.56,-.42,-1.16,1.18,1.18,.38,-.22,-.22,-.97,.65,.65,-.84,.98,.48,0,0],
+  ridge7:[0,0,-.31,-.64,-1.13,-1.13,.48,.12,.12,-.79,.65,1.23,.54,.54,-.54,-1.14,-1.14,.93,-1.26,-1.26,1.17,-.87,.47,0,0],
+  ridge8:[0,0,.24,.35,.15,.15,-.38,-.24,-.24,.44,.53,.43,-.17,-.17,-.32,-.22,-.22,.39,.45,.45,-.30,-.46,-.22,0,0],
+  ridge9:[0,0,-.52,-1.12,-.74,-.74,.96,1.1,1.1,-.90,-1.25,-.53,1.12,1.12,.46,-.85,-.85,1.05,1.18,1.18,-1.17,-.67,.43,0,0],
+  ridge10:[0,0,.47,.86,.92,.92,.37,-.67,-.67,-1.10,-.62,.31,.89,.89,.64,-.52,-.52,-1.06,-.18,-.18,.74,.27,-.39,0,0]
+}
+// Keep the existing consumer shape without allowing code to renumber routes.
+export const passes=Object.freeze(mountainRoutes.map(({id,name})=>
+  Object.freeze([name,Object.freeze(bearings[id])])))
+const samplers=[]
 export let passIndex=0
-const tables=[]
-let knots=original
+let selectedSampler=mountainSampler(0)
 export function selectPass(index){
-  if(!Number.isInteger(index)||index<0||index>=passes.length)index=0
+  if(!mountainRoute(index))index=0
   if(index===passIndex)return
   passIndex=index
-  knots=original.map(([s],i)=>[s,passes[index][1][i]])
-  xMap=tables[index]?.x
-  zMap=tables[index]?.z
+  selectedSampler=mountainSampler(index)
 }
 const sectors=[
   [0,'Moon Gate'],[180,'Cedar Steps'],[600,'Firefly Bridge'],[780,'Wind Chimes'],
   [976,'Lantern Hollow'],[1120,'Serpent Pass'],[1424,'Blue Hour'],[1632,'Twin Needles'],
   [2080,'Valley Lights'],[2310,'Lower Shrine']
 ].map(([start,name])=>Object.freeze({start,name}))
-const localSectorNames=[
-  ['Salt Pier','Salt Pans','Viewing Causeway','Tide Channel','Salt Arch','Boardwalk Bend','Tidal Terrace','Sea Gate','Shore Pavilions','Last Pier'],
-  ['Kestrel Gate','Talus Shelf','Gorge Crossing','Flags Corner','Slate Mouth','Kestrel Switchback','Cliff Shelter','Spine Cut','Eagle Shelf','Lower Watch'],
-  ['Relay Gate','Copper Terraces','Instrument Bridge','Signal Walk','Calibration Cut','Orbital Bend','Planet Walk','Relay Tunnel','Dish Terrace','Lower Relay']
-]
-const localSectors=localSectorNames.map(names=>sectors.map(({start},i)=>Object.freeze({start,name:names[i]})))
+const localSectorNames={
+  ridge8:['Salt Pier','Salt Pans','Viewing Causeway','Tide Channel','Salt Arch','Boardwalk Bend','Tidal Terrace','Sea Gate','Shore Pavilions','Last Pier'],
+  ridge9:['Kestrel Gate','Talus Shelf','Gorge Crossing','Flags Corner','Slate Mouth','Kestrel Switchback','Cliff Shelter','Spine Cut','Eagle Shelf','Lower Watch'],
+  ridge10:['Relay Gate','Copper Terraces','Instrument Bridge','Signal Walk','Calibration Cut','Orbital Bend','Planet Walk','Relay Tunnel','Dish Terrace','Lower Relay']
+}
+const localSectors=Object.fromEntries(Object.entries(localSectorNames).map(([id,names])=>
+  [id,sectors.map(({start},i)=>Object.freeze({start,name:names[i]}))]))
 export function tougeSection(s) {
-  const d=phase(s),course=localSectors[passIndex-sharedPassCount]??sectors
+  const d=phase(s),course=localSectors[mountainRoutes[passIndex].id]??sectors
   let i=course.length-1
   while(i && d<course[i].start)i--
   return course[i]
@@ -71,7 +71,7 @@ export const isLookout=s=>{
   return d<176 || d>=1272&&d<1400 || d>=2224
 }
 
-function segment(d){
+function segment(knots,d){
   let a=0,b=knots.length-1
   while(b-a>1){
     const c=(a+b)>>1
@@ -80,16 +80,13 @@ function segment(d){
   }
   return a
 }
-export function tougeHeading(s){
-  const d=phase(s),i=segment(d),a=knots[i],b=knots[i+1]
+function headingAt(knots,s){
+  const d=phase(s),i=segment(knots,d),a=knots[i],b=knots[i+1]
   const t=(d-a[0])/(b[0]-a[0])
   return a[1]+(b[1]-a[1])*t*t*(3-2*t)
 }
-export function tougeCurvature(s){
-  const d=phase(s),i=segment(d),a=knots[i],b=knots[i+1]
-  const t=(d-a[0])/(b[0]-a[0])
-  return (b[1]-a[1])*6*t*(1-t)/(b[0]-a[0])
-}
+export const tougeHeading=s=>selectedSampler.heading(s)
+export const tougeCurvature=s=>selectedSampler.curvature(s)
 
 // Raised bridge joints and old mountain pavement. Each rounded crest
 // meets the original profile with zero height, slope AND curvature.
@@ -120,34 +117,52 @@ export function tougeVertical(s) {
   return radians*radians*(-27.9*Math.sin(3*q)-50.4*Math.sin(6*q)+77.74*Math.sin(13*q))+swell(s,2)
 }
 
-let xMap,zMap
-// Run only with the intended pass selected. The completed table is the
-// first thing readers can see; a cancelled chooser cannot publish half a lap.
-export function* prepareRouteTable(sliced=true){
-  if(xMap)return
-  const index=passIndex,x=new Float64Array(samples+1),z=new Float64Array(samples+1)
-  for(let i=1;i<=samples;i++){
-    const a=tougeHeading((i-.5)*step)
-    x[i]=x[i-1]+step*Math.sin(a)
-    z[i]=z[i-1]-step*Math.cos(a)
-    if(sliced&&!(i%192))yield
+// Fix geometry to one route in a sampler instead of reading the active
+// display index at each yield. Warming City pass A may interleave with pass
+// B's parked/peer samples and still produce one consistent lookup.
+function makeSampler(index){
+  const knots=Object.freeze(original.map(([s],i)=>Object.freeze([s,passes[index][1][i]])))
+  const heading=s=>headingAt(knots,s)
+  function curvature(s){
+    const d=phase(s),i=segment(knots,d),a=knots[i],b=knots[i+1]
+    const t=(d-a[0])/(b[0]-a[0])
+    return (b[1]-a[1])*6*t*(1-t)/(b[0]-a[0])
   }
-  const table=tables[index]??={x,z}
-  xMap=table.x;zMap=table.z
+  let table
+  function* prepare(sliced=true){
+    if(table)return
+    const x=new Float64Array(samples+1),z=new Float64Array(samples+1)
+    for(let i=1;i<=samples;i++){
+      const a=heading((i-.5)*step)
+      x[i]=x[i-1]+step*Math.sin(a)
+      z[i]=z[i-1]-step*Math.cos(a)
+      if(sliced&&!(i%192))yield
+    }
+    // A canceled task cannot publish half a lap; a synchronous request
+    // may already have published this same route while we were yielded.
+    table??={x,z}
+  }
+  function point(s,x,out){
+    if(!table)prepare(false).next()
+    const {x:xMap,z:zMap}=table
+    const lap=Math.floor(s/L),f=(s-lap*L)/step
+    const i=Math.min(samples-1,Math.max(0,Math.floor(f))),t=f-i
+    const theta=heading(s)
+    out.x=lap*xMap[samples]+xMap[i]+(xMap[i+1]-xMap[i])*t+x*Math.cos(theta)
+    out.y=tougeHeight(s)
+    out.z=lap*zMap[samples]+zMap[i]+(zMap[i+1]-zMap[i])*t+x*Math.sin(theta)
+    return out
+  }
+  return Object.freeze({heading,curvature,prepare,point})
+}
+export function mountainSampler(index){
+  // Consumers inside the solver supply a validated City or standalone route.
+  return samplers[index]??=makeSampler(index)
 }
 
-// The baked scenery and dynamic ribbon both read this bounded lookup table.
-// Use a lane-relative position and a re-centred transform for a small GPU range.
-export function routePoint(s,x,out) {
-  if(!xMap)prepareRouteTable(false).next()
-  const lap=Math.floor(s/L),f=(s-lap*L)/step
-  const i=Math.min(samples-1,Math.max(0,Math.floor(f))),t=f-i
-  const theta=tougeHeading(s)
-  out.x=lap*xMap[samples]+xMap[i]+(xMap[i+1]-xMap[i])*t+x*Math.cos(theta)
-  out.y=tougeHeight(s)
-  out.z=lap*zMap[samples]+zMap[i]+(zMap[i+1]-zMap[i])*t+x*Math.sin(theta)
-  return out
-}
+// Standalone rendering keeps the existing selected-course facade.
+export const prepareRouteTable=(sliced=true)=>selectedSampler.prepare(sliced)
+export const routePoint=(s,x,out)=>selectedSampler.point(s,x,out)
 
 function defineCourse(direction){
   const station=s=>direction===1?s:L-s

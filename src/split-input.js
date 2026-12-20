@@ -1,6 +1,7 @@
 import {axis,padBindings,rawLayout,normalizePad,controllerLabels} from './pad-controls.js'
 import {createKeymap,keyEditor} from './keyboard.js'
 import {onPass} from './pass-run.js'
+import {readGamepads} from './browser-gamepads.js'
 import {PadFeedback} from './pad-feedback.js'
 
 const left=['KeyW','KeyS','KeyA','KeyD','Space','ShiftLeft','KeyC','KeyV','KeyH','KeyX','KeyF','KeyB','KeyG','KeyT','KeyR']
@@ -58,12 +59,13 @@ export function installSplitControls(saved,save){
   const rows=[...root.querySelectorAll('select')]
   const controlsFor=[[],[]]
   const ids=['','']
-  const devices=()=>Array.from(navigator.getGamepads?.()??[])
   function refresh(){
     toggle.setAttribute('aria-pressed',String(opt.usePads))
     rows.forEach((s,i)=>{s.value=String(opt.pads[i]);s.disabled=!opt.usePads})
     const assigned=[null,null]
-    assignPads(devices(),opt.pads,assigned)
+    const devices=opt.usePads?readGamepads():null
+    assignPads(devices??[],opt.pads,assigned)
+    toggle.title=opt.usePads&&devices===null?'Gamepads unavailable here. Both keyboards remain active.':''
     for(let i=0;i<2;i++){
       const device=assigned[i],bindings=opt.custom[i]?.padKeys??padBindings(saved)
       const labels=controllerLabels(device)
@@ -121,7 +123,7 @@ export function installSplitControls(saved,save){
   const editor=keyEditor(root,splitKeys,keys,bindings=>{opt.keys=bindings;save()})
   const buttons=root.querySelectorAll('.splitPresets button')
   function pair(i){
-    const connected=devices().find(p=>p?.connected&&p.index<4&&p.mapping!=='xr-standard')
+    const connected=readGamepads()?.find(p=>p?.connected&&p.index<4&&p.mapping!=='xr-standard')
     opt.usePads=true
     opt.pads=[-1,-1]
     if(i!==null)opt.pads[i]=connected?.index??0
@@ -147,13 +149,16 @@ export function installSplitControls(saved,save){
   return keys
 }
 
-export function splitInput(saved,keys,action){
+export function splitInput(saved,keys,action,devices=readGamepads){
   const held=new Set(),pads=[null,null],feedback=[new PadFeedback(),new PadFeedback()]
   const layout=rawLayout(saved),normalize=[normalizePad(layout),normalizePad(layout)]
   let defaults=padBindings(saved)
   const states=slots.map(()=>({steer:0,throttle:0,brake:0,handbrake:0,nitro:false,rear:false}))
   const last=[-1,-1],previous=[0,0]
-  const acceptsKeys=i=>!saved.split.usePads||saved.split.pads[i]==='auto'||saved.split.pads[i]===-1
+  let available=saved.split.usePads&&devices()!==null
+  // A browser restriction is not a disconnect. If the context cannot use
+  // pads, keep both keyboard layouts working without rewriting preferences.
+  const acceptsKeys=i=>!available||!saved.split.usePads||saved.split.pads[i]==='auto'||saved.split.pads[i]===-1
   function key(e){
     const id=keys.code(e.code)
     if(!id)return false
@@ -170,7 +175,9 @@ export function splitInput(saved,keys,action){
   }
   function poll(now,games,phase){
     const opt=saved.split
-    assignPads(opt.usePads?Array.from(navigator.getGamepads?.()??[]):[],opt.pads,pads)
+    const snapshot=opt.usePads?devices():null
+    available=snapshot!==null
+    assignPads(snapshot??[],opt.pads,pads)
     for(let i=0;i<2;i++){
       const device=pads[i],pad=device&&device.mapping!=='standard'?normalize[i](device):device
       feedback[i].bind(device)

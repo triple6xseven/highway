@@ -46,6 +46,9 @@ try{
   await tap('#driveTab')
   await tap('#startNitroPractice')
   await page.waitForFunction(()=>highwayReport().phase==='drive'&&highwayReport().city?.nitroPractice===true)
+  // A launch changes phase before the next paced HUD paint. Observe that
+  // paint rather than relying on an uninterrupted frame after the tap.
+  await page.waitForFunction(()=>document.getElementById('relicCount').textContent.includes('TEST · No records'))
   assert.match(await page.locator('#relicCount').textContent(),/TEST · No records/)
   assert.equal(await page.evaluate(()=>highwayReport().handling),'sport')
   const session=await context.newCDPSession(page)

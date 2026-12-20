@@ -1,5 +1,5 @@
 import {railReach} from '../physics/collision.js'
-import {passIndex,selectPass,prepareRouteTable,routePoint,tougeHeading,tougeGrade,tougeVertical,tougeLength} from '../touge-track.js'
+import {mountainSampler,tougeGrade,tougeVertical,tougeLength} from '../touge-track.js'
 import {angle,clamp,elevation,wrap} from './atlas.js'
 import {climbs,ridgeOf,approach,crest,end,sideAt,returnGate,entryGate} from './climbs.js'
 
@@ -19,26 +19,23 @@ export function mouthHeight(g,d,x=g.x){
   return d>=24?y:y+(elevation(x,g.z+g.dir*d)-y)*(1-d/24)**2
 }
 export function roadData(g){
-  if(paths[g.index])return paths[g.index]
-  const prior=passIndex
-  selectPass(g.index)
-  try{return prepareRoadData(g,false).next().value}
-  finally{selectPass(prior)}
+  return paths[g.index]??prepareRoadData(g,false).next().value
 }
 // The renderer can warm a lookup in slices while the map is open. The
 // direct accessor remains synchronous and returns the very same table.
 export function* prepareRoadData(g,sliced=true){
   if(paths[g.index])return paths[g.index]
-  yield* prepareRouteTable(sliced)
+  const sampler=mountainSampler(g.index)
+  yield* sampler.prepare(sliced)
   if(paths[g.index])return paths[g.index]
-  const origin=routePoint(tougeLength,0,{})
+  const origin=sampler.point(tougeLength,0,{})
   const base=elevation(g.x,g.z)
   const X=g.x-g.dir*origin.x,Y=base+rise-origin.y,Z=g.z+g.dir*(approach-origin.z)
   const data=new Float32Array((end/spacing+1)*stride)
   const q={}
   for(let d=0,i=0;d<=end;d+=spacing,i+=stride){
     const s=crest-d
-    const a=tougeHeading(clamp(s,0,tougeLength))
+    const a=sampler.heading(clamp(s,0,tougeLength))
     const sn=Math.sin(a),cs=Math.cos(a)
     let grade=-tougeGrade(clamp(s,0,tougeLength)),k=tougeVertical(clamp(s,0,tougeLength))
     if(d<approach){
@@ -49,7 +46,7 @@ export function* prepareRoadData(g,sliced=true){
       grade=(6*rise*f*(1-f)+slope*f*(3*f-2))/approach
       k=(6*rise*(1-2*f)+slope*(6*f-2))/(approach*approach)
     }else if(d<=crest){
-      routePoint(s,0,q)
+      sampler.point(s,0,q)
       q.x=X+g.dir*q.x
       q.z=Z+g.dir*q.z
       q.y+=Y
@@ -88,7 +85,7 @@ export function ridgePoint(g,d,offset=0,out={}){
   out.z=wrap(out.z+offset*out.fx)
   out.azimuth=Math.atan2(out.fx,-out.fz)
   out.altitude=out.y
-  out.ridge=g.index+1;out.climb=d
+  out.ridge=g.pose;out.climb=d
   return out
 }
 export function validLocation(p){
@@ -192,7 +189,7 @@ export function enterRoad(p,oldZ){
   for(const g of climbs){
     const d=wrap(p.z-g.z)*g.dir
     if(d<0||d>2||Math.abs(p.x-g.x)>sideAt(0)-.7||wrap(oldZ-g.z)*g.dir>=0)continue
-    p.ridge=g.index+1;p.climb=d
+    p.ridge=g.pose;p.climb=d
     return g
   }
 }

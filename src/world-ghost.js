@@ -3,9 +3,9 @@
 // Pass coordinates are metres from the start line and right of the tangent.
 // Street coordinates use the nearest periodic image of the city.
 import {versions} from './physics/version.js'
-import {tougeLength,tougeVersion} from './touge-track.js'
-import {cityVersion} from './city/atlas.js'
-import {cityScoring,carAt} from './city/records.js'
+import {isSharedPass,tougeLength,tougeVersion} from './mountain-contract.js'
+import {cityScoring,cityVersion} from './city/record-format.js'
+import {carAt} from './city/record-identity.js'
 import {wrap,half} from './city/grid.js'
 import {forecasts,isMountainBoard,uphillBoard} from './pass-standings.js'
 
@@ -65,7 +65,7 @@ export function readTape(buffer,kind,index,leader){
   const variant=v.getUint8(6),duration=v.getUint32(8),step=v.getUint16(16)
   const points=v.getUint32(12),weather=forecasts[v.getUint8(18)]
   if(v.getUint32(0)!==magic||!kinds.includes(kind)||kinds[v.getUint8(4)]!==kind||
-      (mountain?index!==v.getUint8(5)||!(index>=0&&index<8):v.getUint8(5)!==255)||
+      (mountain?index!==v.getUint8(5)||!isSharedPass(index):v.getUint8(5)!==255)||
       v.getUint8(19)!==(mountain?tougeVersion:cityVersion)||v.getUint8(20)!==versions.physics||
       v.getUint8(21)!==(mountain?versions.scoring:cityScoring)||v.getUint8(22)!==versions.profiles||
       v.getUint8(23)!==versions.conditions||!weather||leader.weather!==weather||

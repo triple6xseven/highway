@@ -52,3 +52,24 @@ File and line references in the table are to the pinned baseline. Two local sess
 ## Baseline verification
 
 `npm ci` with the tracked lockfile, `npm test`: 599 passed. `npm run build` succeeded and produced a 40-file offline manifest. Tests use synthetic saves and a local diagnostics receiver; they do not touch player data or upload to the live inbox.
+
+## Architecture repair after the City release
+
+Comparison base: `b86caec3478c017290543bd92e557ea82aca17a6`. The items in “Recommended next work” above describe the earlier audit, not a second list of open changes.
+
+| Boundary now | Evidence for preserving behavior |
+| --- | --- |
+| The records Worker uses pure record and mountain contracts. The City atlas consumes record metadata; the Worker does not consume the atlas. | The locked relay build fell from 45,090 to 29,169 bytes (~35%). Its cold module initialization no longer allocates the City height and bend arrays (2,076,480 bytes). Baseline and candidate compiled Workers were compared with local platform/storage fixtures: 9,576 board URLs and 212 responses matched, including stored keys/values. This is build/local runtime evidence, not a measurement of live response time. |
+| Stable mountain identifiers live in `src/mountain-contract.js`; the connected City height/road cache samples an explicit course rather than borrowing the actively selected route. | All 11 course identities, legacy shared board range, City pose meanings and replay slots stay unchanged. Exact comparison: 98,868 connected-road Float32 values and 1,067,000 standalone samples matched; a new test interleaves warm-up generators for different roads. |
+| City, Hangar, Nitro practice and Last Light use one preparation owner for yielding between frames. The caller still owns each cancellation rule. Diagnostics only read records. | Tests check an immediate ready launch, yielding, invalidated sessions, inactive replacement attempts and read-only legacy score display. No new public mode or storage key. |
+| The lobby owns one cancellable pending preparation instead of separate timers, frames and flags. Stale callbacks cannot complete a replaced attempt with the same wire ID. | Fake-clock checks and local data-channel fixtures cover cancellation, departure and re-admission. A real Chromium host also continued solo; a live two-profile rediscovery was not qualified. No change to room protocol, timeout budgets or public endpoints. |
+| Browser input consistently distinguishes unavailable gamepads from an empty/disconnected pad list. | Touch and keyboard remain available when a browser embedding policy disallows gamepads; ordinary pad assignments and the window policy itself remain untouched. |
+| The architecture tests are part of the default `npm test`; the Pages workflow also compiles the separate relay. | The AST dependency guard prevents an eager module cycle and prevents the relay from reaching browser terrain through either an eager import or a literal lazy import. The locked Pages and relay builds are separate artifacts. |
+
+### Deliberately separate work
+
+- **Production Worker rollout.** The relay refactor does not require a storage migration or a client change to public score formats. Publishing Pages does not deploy the Worker; the separate relay binary must go through its own release. Do not equate the local 35% artifact reduction with a live latency gain.
+- **Physical iPhone and consoles.** Browser viewports and injected device identities are compatibility checks, not hardware FPS, haptics, Safari or console qualification. Use the same on-device route and build ID and compare cold/warm p95/p99 and stalls before moving or splitting renderer code.
+- **Future startup optimization.** Extracting owners makes changes easier to test; it is not itself a smaller or faster browser boot. Keep a matched measured baseline and avoid shipping a lazy split if it trades a cold menu improvement for a worse first drive or offline transition.
+
+To reproduce the relay comparison, run `npm run bridge` in the pinned baseline and current checkouts, then run `node tests/bridge-release-parity.mjs <baseline-worker.mjs> <candidate-worker.mjs>`. Run `node tests/gamepad-policy.mjs` with Chromium installed for the real browser permission check.

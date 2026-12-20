@@ -10,6 +10,12 @@ A cubic interpolation between authored heading knots has a continuous first deri
 
 The elevation profile drops 139.2 m with three superimposed sine waves. Peak absolute grade is about 9.9%. Elevation, first and second derivatives feed camera pitch, gravity and tyre loading. A 0.5 m midpoint-integrated lookup table stores the centreline. The renderer translates and rotates vertices into the current tangent frame. The route can extend indefinitely in practice by translating the existing geometry by its endpoint vector.
 
+## Stable route contract
+
+[Mountain IDs](../src/mountain-contract.js) define which route a saved result, City pose, replay or server request refers to. Entries keep their IDs when new roads are added. All eleven connect to the City; the original eight still own the existing standalone multiplayer/board slots. City and standalone starts remain distinct even when they use identical road geometry.
+
+City centreline preparation takes an explicit route sampler. Deferred work may yield between chunks without depending on the route selected in a separate menu or by a peer. Standalone visuals still use the selected-course facade. `node --test tests/mountain-contract.test.js` covers interleaved road generation, exact wire IDs and the difference between City passes and the hangar vehicle codes.
+
 ## Scene budget
 
 Twenty sections of 120 m each are created on demand. A visible section contains one coloured scenery mesh and one lamp batch. Only four or five are enabled. The moon, sky and three ridges turn with the mountain frame. Existing worlds stay available and their scenery updates stop during a mountain run. The same renderer, asphalt texture, cars and cockpit remain in use.

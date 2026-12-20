@@ -1,3 +1,4 @@
+import {passIndexFromPose} from './mountain-contract.js'
 import {createGame,localModes} from './split-game.js'
 import {stepSeconds} from './physics/version.js'
 import {resetRoadCar,contact,applyContact,RideContact} from './ride-contact.js'
@@ -62,7 +63,7 @@ export class CoDrive{
     else other.contact=new RideContact()
     if(a.city||a.course){
       b.localPass=new PassRun(result=>{b.localResult=result})
-      b.localPass.bind(b,b.city?b.player.ridge-1:passIndex)
+      b.localPass.bind(b,b.city?passIndexFromPose(b.player.ridge):passIndex)
     }
     this.sync(performance.now())
   }

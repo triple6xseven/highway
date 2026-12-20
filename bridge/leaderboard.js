@@ -1,7 +1,8 @@
 import {isMountainBoard,forecasts,validFinish,recordFinish,emptyTable} from '../src/pass-standings.js'
 import {recording,updateFilms} from './recording.js'
-import {eventById} from '../src/city/atlas.js'
-import {boardIds, identity, validCar, validScore} from '../src/city/records.js'
+import {boardIds,cityBoardFor,validScore} from '../src/city/record-format.js'
+import {identity,validCar} from '../src/city/record-identity.js'
+import {isSharedPass} from '../src/mountain-contract.js'
 
 const origin='https://triple6xseven.github.io'
 const headers={'Access-Control-Allow-Origin':origin,'Cache-Control':'no-store'}
@@ -12,10 +13,10 @@ export function boardKey(url){
   const [,kind,weather,physics,day]=url.pathname.split('/').slice(1)
   if(!forecasts.includes(weather)||!['standard','adrenaline'].includes(physics))return null
   if(isMountainBoard(kind)){
-    if(!/^[0-7]$/.test(day))return null
+    if(!/^(?:0|[1-9][0-9]*)$/.test(day)||!isSharedPass(Number(day)))return null
   }else if(kind==='daily'){
     if(day!==String(today())&&day!==String(today()-1))return null
-  }else if(!boardIds.includes(kind)||(day!==undefined&&(!Object.hasOwn(eventById,day)||eventById[day].card!==kind)))return null
+  }else if(!boardIds.includes(kind)||(day!==undefined&&cityBoardFor(day)!==kind))return null
   if(url.pathname!==['','records-v1',kind,weather,physics,...(day===undefined?[]:[day])].join('/'))return null
   const suffix=day===undefined?'':'/'+day
   return {kind,key:url.pathname,weather,physics,suffix,group:'/overall-v1/'+kind+suffix}

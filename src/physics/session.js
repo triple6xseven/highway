@@ -173,26 +173,39 @@ function passCrest(p,course,from,road,dt){
   }else p.airPitch*=Math.exp(-dt*12)
 }
 
+const recordGroup=race=>rulesetFor(race)+'-'+(race.handling||'classic')
+const recordBook=row=>row&&typeof row==='object'&&!Array.isArray(row)
+const needsMerge=row=>!row?.mergedForecasts||!Number.isSafeInteger(row.driftBest)||
+  !Number.isSafeInteger(row.arcadeBest)||!Number.isFinite(row.best)
+function mergedBest(stat,row,records,group){
+  const valid=n=>stat==='best'?Number.isFinite(n)&&n>=0:Number.isSafeInteger(n)&&n>=0
+  let high=valid(row?.[stat])?row[stat]:0
+  for(const mode of forecasts){
+    const value=records?.[group+conditionKey(mode)]?.[stat]
+    if(valid(value)&&value>high)high=value
+  }
+  return high
+}
+// Diagnostics can show the same legacy score without mutating that save.
+export function readArcadeBest(saved,race){
+  const group=recordGroup(race),records=recordBook(saved.records)?saved.records:undefined
+  const stored=race.handling?records?.[group+'-combined']:saved
+  const row=recordBook(stored)?stored:null
+  return needsMerge(row)?mergedBest('arcadeBest',row,records,group):row.arcadeBest
+}
 // Track the selected handling separately. A mid-run change is unranked.
 export function recordStore(saved,race){
-  const group=rulesetFor(race)+'-'+(race.handling||'classic')
-  if(!saved.records||typeof saved.records!=='object'||Array.isArray(saved.records))saved.records={}
+  const group=recordGroup(race)
+  if(!recordBook(saved.records))saved.records={}
   const key=group+'-combined'
   let entryForRun=saved
   if(race.handling){
     const row=saved.records[key]
-    entryForRun=row&&typeof row==='object'&&!Array.isArray(row)?row:(saved.records[key]={})
+    entryForRun=recordBook(row)?row:(saved.records[key]={})
   }
-  if(!entryForRun.mergedForecasts||!Number.isSafeInteger(entryForRun.driftBest)||!Number.isSafeInteger(entryForRun.arcadeBest)||!Number.isFinite(entryForRun.best)){
-    for(const stat of ['driftBest','arcadeBest','best']){
-      const valid=n=>stat==='best'?Number.isFinite(n)&&n>=0:Number.isSafeInteger(n)&&n>=0
-      let high=valid(entryForRun[stat])?entryForRun[stat]:0
-      for(const mode of forecasts){
-        const n=saved.records[group+conditionKey(mode)]?.[stat]
-        if(valid(n)&&n>high)high=n
-      }
-      entryForRun[stat]=high
-    }
+  if(needsMerge(entryForRun)){
+    for(const stat of ['driftBest','arcadeBest','best'])
+      entryForRun[stat]=mergedBest(stat,entryForRun,saved.records,group)
     entryForRun.mergedForecasts=true
   }
   return entryForRun
