@@ -11,7 +11,9 @@ import {insideSolid} from './blocks.js'
 import {visitTraffic} from './traffic.js'
 import {parked} from './parked.js'
 
-export const cityProtocol='cg'+cityVersion+'-a22'
+// Room peers must agree on solid placement and contact behavior, even when
+// the map scale, saved records, and pose packet shape have not changed.
+export const cityProtocol='cg'+cityVersion+'-a23'
 const bounded=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max
 const flags=['brake','nitro','impact','afterglow']
 const poseKeys=['x','z','altitude','azimuth','mx','mz','slip','steer','pitch','roll','airPitch','airY','strut','airV',...flags]

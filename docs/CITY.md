@@ -52,7 +52,13 @@ Watch for the hanging petals around Orchid Maze, the stained glass and suspended
 
 In Asterion, take **Map → Temple drift** and look ahead toward the first gold gate. The matching porticoes mark that stretch of boulevard without blocking the road. Desktop High/Ultra adds recessed bronze temple entries, clerestory bays, dressed limestone walks and clearer tire contact. The city still uses the original collision surfaces and the same race gates. Mobile keeps the simpler material and shadow shaders.
 
+In Glassline, **BYPASS** signs on both approaches to Skyglass point drivers to the west parallel street, one block over. Take the next cross street in the arrow's direction if you are not attempting the stunt. Both challenge ramps remain open; the perpendicular streets around their foundations have not yet been rerouted.
+
+On desktop High/Ultra, painted pedestrian stripes are no longer lit like neon. Their finish follows wet streets and existing shadows, without another texture or draw pass. Mobile and undersea paving keep their existing finish.
+
 ![Night Basilica seen from the southern approach](city-rose.webp)
+
+Night Basilica has two open north–south streets flanking the cathedral, one block west and east of the Seven Bells route. The side buildings and two decorative arches sit back from the driving lanes. The central course, the gates and the stone cross aisles keep their original layout. To try either flank, choose **Map → Night Basilica → Drowned Court → Go now**, take the first cross street behind the starting car for one block left or right, then turn north.
 
 ### After hours
 

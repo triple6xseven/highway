@@ -110,7 +110,7 @@ const fragment=environment+reflection+`
     track*=1.-smoothstep(197.,247.,abs(greek.y));
     float yard=max(max(plaza,orbit),track);
     float road=1.-smoothstep(10.47,10.64,a);
-    #ifdef ASTERION_STONE
+    #ifdef DESKTOP_CITY_SURFACE
       vec2 stoneFootprint=.001+.56*fwidth(v.xz);
     #endif
     vec3 n=texture2D(rough,coord/30.).rgb;
@@ -207,7 +207,7 @@ const fragment=environment+reflection+`
       }
       stone*=1.-suburb*.22*line(a-10.7,.76);
       color=mix(stone,asphalt,seal);
-      #ifdef ASTERION_STONE
+      #ifdef DESKTOP_CITY_SURFACE
         // Frame the temple avenue with wide dressed stone, not finer noise.
         // Leave the road inlays, junctions and tyre contact geometry unchanged.
         float side=abs(greek.x);
@@ -268,8 +268,27 @@ const fragment=environment+reflection+`
         color+=edgeInk(a-.166,.058,aa)*vec3(1.,.72,.23)*markings;
       }
       float crossDist=max(lane.x,lane.y)-12.;
-      if(road>0.&&abs(crossDist)<1.62+crossAA)
-        color+=vec3(.59,.62,.65)*edgeInk(crossDist,1.62,crossAA)*dashInk(across,1.3,.34,acrossAA)*road*(1.-yard);
+      if(road>0.&&abs(crossDist)<1.62+crossAA){
+        #ifdef DESKTOP_CITY_SURFACE
+          if(detail>.5&&dist<92.&&abyss<.2){
+            float bar=edgeInk(crossDist,1.62,crossAA),gap=dashInk(across,1.3,.34,acrossAA);
+            float zebra=bar*gap*road*(1.-yard);
+            vec3 legacy=color+vec3(.59,.62,.65)*bar*gap*road*(1.-yard);
+            if(zebra>.001){
+              // Reflective paint follows the street light and contact shadow.
+              // Broad tyre transfer reads as wear without new fine detail.
+              float worn=(1.-smoothstep(.42,1.28,abs(a-4.9)))*(.47+.53*n.b);
+              vec3 paint=vec3(.75,.78,.81)*(.94+.12*n.g-.1*worn-.4*ink.r);
+              paint=mix(paint,paint*.76+haze*(.12+.22*shine*pools),storm.y);
+              // Keep the guided gold centre line and LED kerb in front of paint.
+              float fixture=smoothstep(.22,.62,a)*(1.-smoothstep(9.25,9.78,a));
+              float finish=fixture*(1.-smoothstep(52.,92.,dist))*(1.-smoothstep(.05,.2,abyss));
+              color=mix(legacy,mix(color,paint,zebra*(.96-.13*worn)),finish);
+            }else color=legacy;
+          }else
+        #endif
+          color+=vec3(.59,.62,.65)*edgeInk(crossDist,1.62,crossAA)*dashInk(across,1.3,.34,acrossAA)*road*(1.-yard);
+      }
       if(plaza>0.){
         float arc=atan(coord.y,coord.x);
         float dy=abs(focus-44.);
@@ -400,7 +419,7 @@ export function makeGround(scene,u,desktop=false){
   u.gardens={value:gardens}
   u.heightField=field(heights,tiles)
   u.bendField=field(bends,1)
-  const defines=desktop?{ASTERION_STONE:1}:{}
+  const defines=desktop?{DESKTOP_CITY_SURFACE:1}:{}
   const material=new T.ShaderMaterial({uniforms:u,defines,vertexShader:vertex,fragmentShader:fragment})
   const inner=new T.ShaderMaterial({uniforms:u,defines:{...defines,INSIDE_ROAD:1},vertexShader:vertex,fragmentShader:fragment})
   return surfaceTiles(scene,material,u,inner)

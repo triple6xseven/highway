@@ -1,4 +1,5 @@
 import {block,elevation,hash} from './atlas.js'
+import {paintSkyglassWayfinding} from './skyglass-wayfinding.js'
 
 const ivory=0xbcb2ca,steel=0x342b52,smoke=0x21182f,mint=0x62ffe5
 const lemon=0xffca74,rose=0xff6fae,blue=0x7d99ff
@@ -42,6 +43,7 @@ function promenade(mesh,c){
   }
 }
 export function districtArt(mesh,tile){
+  paintSkyglassWayfinding(mesh,tile)
   if(tile.walk!==undefined)promenade(mesh,tile)
   const here=(x,z)=>Math.abs(x-tile.x+.001)<block*.5&&Math.abs(z-tile.z+.001)<block*.5
   for(const z of [166,62,-318])if(here(480,z)){

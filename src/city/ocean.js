@@ -7,20 +7,37 @@ import {hash} from './atlas.js'
 export function* tideField(){
   const n=192,m=8
   const pixels=new Uint8Array(n*n*4)
+  const mask=m-1,stride=m*3
+  const xs=new Float64Array(n*stride),zs=new Float64Array(n*stride)
+  const first=new Uint8Array(n)
   const centers=[]
   for(let i=0;i<m*m;i++)centers.push([.06+.88*hash(i*79+1),.06+.88*hash(i*29+95)])
+  // Keep the first yield before sampling, then the original 12-row slices.
+  yield
+  // Opposite rows use the same x separations; opposite columns use the
+  // same z separations. Reuse each squared term without rounding it early.
+  for(let sample=0;sample<n;sample++){
+    const p=sample*m/n,start=Math.floor(p)-1
+    first[sample]=start&mask
+    for(let j=0;j<m;j++)for(let k=0;k<3;k++){
+      const cell=start+k,ring=cell&mask,idx=sample*stride+j*3+k
+      xs[idx]=(cell+centers[j*m+ring][0]-p)**2
+      zs[idx]=(cell+centers[ring*m+j][1]-p)**2
+    }
+  }
   for(let z=0;z<n;z++){
-    if(z%12===0)yield
-    const b=z*m/n
+    if(z&&z%12===0)yield
+    const zStart=first[z],zi=z*stride
     for(let x=0;x<n;x++){
-      const a=x*m/n
+      const xStart=first[x],xi=x*stride
       let nearest=9,next=10
-      const u=Math.floor(a),v=Math.floor(b)
-      for(let j=v-1;j<=v+1;j++)for(let i=u-1;i<=u+1;i++){
-        const point=centers[(i+m)%m+m*((j+m)%m)]
-        const d=(i+point[0]-a)**2+(j+point[1]-b)**2
-        if(d<nearest){next=nearest;nearest=d}
-        else if(d<next)next=d
+      for(let j=0;j<3;j++){
+        const row=xi+((zStart+j)&mask)*3
+        for(let i=0;i<3;i++){
+          const d=xs[row+i]+zs[zi+((xStart+i)&mask)*3+j]
+          if(d<nearest){next=nearest;nearest=d}
+          else if(d<next)next=d
+        }
       }
       const d=Math.sqrt(next)-Math.sqrt(nearest),k=(x+z*n)*4
       pixels[k]=255*Math.exp(-d*18)

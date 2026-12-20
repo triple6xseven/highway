@@ -20,6 +20,12 @@ On the physical iPhone, note the menu build ID. Leave **Effects** on. Use the sp
 2. Spend 5–10 minutes per output on Solo **Downhill → Foxfire Steps** (2.4 km). Use the same camera. Compare pulls, shifts and lifts; hold steady throttle where possible and note any whistle or hiss that becomes tiring with repetition.
 3. Repeat a familiar section with **Music** on. Can you still hear the shift without turning up the engine? Report the car, output, phase and music setting for any issue, and whether it repeats. A short pass cannot establish all-day comfort or phone performance.
 
+## City street continuity
+
+Run `node tests/city-road-conflict-audit.mjs > before.json` on a baseline, then repeat with `--baseline=before.json --expect-clear=basilica-ns-360,basilica-ns-600`. The report sweeps 5 offsets per street and replays 15 trips through the shipping City simulation. The regression test also drives both lanes and both directions along the two Basilica flanks. Validate from the real Open City menu as well: from the south approach at approximately (360, 665), drive north through the tower line and past the side arch; the center of the car must not enter the collision footprint.
+
+The periodic street field currently controls surface paint and grip, not a fully routable road graph. A line marked by the material is not necessarily a through connection: Glassline stunt decks occupy parts of the perpendicular street grid, and the Basilica center's processional paving is shared with narrow cross aisles. Treat those as separate cases when planning links. Preserve both Glassline northbound launches, the Seven Bells course, and the wrapped seam. Do not remove collision while keeping the matching building, nor add extra momentum loss to hide a street placement error. A future graph should represent intentional one-way stunt entries, ordinary through streets and turn-only junctions separately so paint, signs and map links can share the same source.
+
 ## Phone performance release check
 
 Run `node tests/city-pass-journey.mjs` after `npm run build` for a touch City Pass regression check. It holds the optional practice data during a real Summit start, verifies a warm same-route retry does not rebuild sections, and tests City reentry using the real offline worker. It does not assert FPS.

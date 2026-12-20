@@ -17,11 +17,13 @@ for(const s of side){
   pair('tower',57,592,2.4,1)
   pair('nave',77,584,1.45,.84,.28)
   pair('tower',99,576,2.91,1,.46)
-  pair('nave',139,563,2.24,1,.4)
+  // Leave the two grid avenues (x=360 and x=600) open alongside
+  // the estate. Both the scenery and its solids use these setbacks.
+  pair('nave',156,563,2.24,1,.4)
   pair('tower',17,650,.89)
   pair('nave',32,550,1.53,.1,1.26)
   pair('tower',60,539,1.82,.83)
-  pair('tower',120,519,2.34,1)
+  pair('tower',148,519,2.34,1)
   pair('nave',91,423,1.94,.76,.92)
   pair('tower',63,400,2.44,1,.21)
   pair('tower',20,392,2.04)
@@ -30,7 +32,7 @@ for(const s of side){
   pair('tower',20,264,1.57)
   pair('nave',43,269,1.82,.8,.55)
   pair('tower',54,226,2.62,1,.14)
-  pair('tower',129,319,2.38,1)
+  pair('tower',143,319,2.38,1)
   for(const z of [288,320,352])pair('tower',29,z,1.3+.38*Math.cos(z),.34)
   for(let n=0;n<6;n++)pair('spire',149+15*Math.sin(n*33),268+80*n,1.6+.7*Math.sin(n*3.4),1,.23*n)
   // High, inverted chapels are suspended above the approach.
@@ -41,7 +43,8 @@ add('gate',0,392,1.07)
 add('gate',0,264,1,Math.PI)
 for(const z of [648,576,554])add('arch',0,z,.97)
 for(let i=0;i<8;i++)add('vault',0,272+i*16,1)
-for(const s of side)add('arch',s*111,480,1.24,Math.PI*s*.5)
+// Keep the side entrances on the cross street, beyond the through lanes.
+for(const s of side)add('arch',s*105,480,1.24,Math.PI*s*.5)
 
 export function sanctumWalls(put){
   function wall(x,z,w,d,h,y=0){put({kind:'keep',x,z,w,d,h,y})}
