@@ -10,7 +10,7 @@ import {Exploration} from '../src/city/exploration.js'
 
 test('three scenic biomes are separate from all published City events, gates and map names',()=>{
   assert.equal(biomes.length,4)
-  assert.equal(activities.length,45)
+  assert.equal(activities.filter(a=>!a.climb).length,37,'pass expansion must not add or remove non-mountain events')
   assert.equal(gates.length,66)
   assert.equal(cityPockets.length,3)
   assert.equal(new Set(cityPockets.map(b=>b.title)).size,3)

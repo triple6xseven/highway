@@ -1,70 +1,81 @@
 import './build-status.css'
 
-const pad=n=>String(n).padStart(2,'0')
-const ageParts=seconds=>[Math.floor(seconds/86400),Math.floor(seconds/3600)%24,
-  Math.floor(seconds/60)%60,seconds%60]
-
-export function installBuildStatus(menu,{id,releasedAt}){
-  const plate=document.createElement('aside')
-  plate.id='buildStatus'
-  plate.setAttribute('aria-label','Loaded game build')
-  plate.hidden=true
-  plate.innerHTML=`
-    <div class="buildStatusFacts">
-      <span class="buildStatusLabel">Build</span> <code id="buildRevision"></code>
-      <span id="buildAge" role="timer" aria-label="Time since build" aria-live="off"></span>
-    </div>
-    <div role="status"><span id="buildUpdateReady" hidden>Update ready</span></div>`
-  const revision=plate.querySelector('#buildRevision')
-  const age=plate.querySelector('#buildAge')
-  const notice=plate.querySelector('#buildUpdateReady')
-  revision.textContent=id
-  menu.append(plate)
-
-  const known=Number.isSafeInteger(releasedAt)&&releasedAt>0&&releasedAt<=8640000000000000
-  const seen=new WeakSet()
-  let menuOpen=false,pageAway=false,timer,registration,last=-1
-  const visible=()=>menuOpen&&!document.hidden&&!pageAway
-
-  function showUpdate(){
-    if(!visible())return
-    // A cold install has no controller; don't mistake it for an update.
-    const ready=registration?.waiting?.state==='installed'&&!!navigator.serviceWorker?.controller
-    if(notice.hidden===ready)notice.hidden=!ready
+// An installed, waiting worker is evidence that the whole new offline bundle
+// is ready. A first install, a timestamp or a network failure is not.
+export function installBuildStatus(menu){
+  const button=document.createElement('button')
+  button.type='button'
+  button.id='buildStatus'
+  button.hidden=true
+  button.innerHTML='<strong>New version available</strong><span>Tap to update</span>'
+  const caption=button.lastElementChild
+  caption.setAttribute('aria-live','polite')
+  menu.append(button)
+  const sw=navigator.serviceWorker,seen=new WeakSet()
+  let registration,open=false,away=false,requested=null,channel=null,timeout=0,reloading=false
+  const visible=()=>open&&!away&&!document.hidden
+  const waiting=()=>sw?.controller&&registration?.waiting?.state==='installed'?registration.waiting:null
+  function stop(){
+    clearTimeout(timeout)
+    channel?.port1.close()
+    channel=null
+    requested=null
   }
-  function observeWorkers(){
-    for(const worker of [registration.waiting,registration.installing]){
+  function sync(){
+    if(reloading)return
+    // A user could start a ride or hide the page during activation. Never
+    // reload a live ride; finish the explicit update back at the home menu.
+    if(requested&&sw.controller===requested){
+      if(visible()){reloading=true;stop();location.reload();return}
+    }else if(requested?.state==='redundant')stop()
+    button.hidden=!visible()||!(waiting()||requested)
+    button.disabled=!!requested
+  }
+  function observe(){
+    for(const worker of [registration?.waiting,registration?.installing]){
       if(!worker||seen.has(worker))continue
       seen.add(worker)
-      worker.addEventListener('statechange',showUpdate)
+      worker.addEventListener('statechange',sync)
     }
-    showUpdate()
+    sync()
   }
   function setRegistration(value){
-    if(registration===value)return
-    registration?.removeEventListener('updatefound',observeWorkers)
-    registration=value
-    registration?.addEventListener('updatefound',observeWorkers)
-    if(registration)observeWorkers()
-    else showUpdate()
+    if(value!==registration){
+      registration?.removeEventListener('updatefound',observe)
+      registration=value
+      registration?.addEventListener('updatefound',observe)
+    }
+    observe()
   }
-  function refresh(){
-    clearTimeout(timer)
-    if(!visible()){plate.hidden=true;return}
-    if(known){
-      const elapsed=Math.max(0,Date.now()-releasedAt),seconds=Math.floor(elapsed/1000)
-      if(seconds!==last){
-        const [days,hours,minutes,secs]=ageParts(seconds)
-        age.textContent=`${days}d ${pad(hours)}h ${pad(minutes)}m ${pad(secs)}s`
-        last=seconds
+  function retry(message){
+    stop()
+    caption.textContent=message
+    sync()
+  }
+  button.addEventListener('click',()=>{
+    const worker=waiting()
+    if(!worker||requested||!visible()){sync();return}
+    requested=worker
+    caption.textContent='Updating…'
+    sync()
+    try{
+      channel=new MessageChannel()
+      channel.port1.onmessage=({data})=>{
+        if(data==='other-windows')retry('Close other game tabs, then tap to update')
+        else if(data==='failed')retry('Update paused · Tap to retry')
       }
-      timer=setTimeout(refresh,1000-elapsed%1000)
-    }else if(!age.textContent)age.textContent='Age unavailable'
-    plate.hidden=false
-    showUpdate()
-  }
-  document.addEventListener('visibilitychange',refresh)
-  window.addEventListener('pagehide',()=>{pageAway=true;refresh()})
-  window.addEventListener('pageshow',()=>{pageAway=false;refresh()})
-  return {show(open){menuOpen=open;refresh()},setRegistration}
+      // Only arm a timeout after a click. Never poll for releases or run a
+      // clock in the menu. Previously published workers may not speak this protocol.
+      timeout=setTimeout(()=>{
+        if(sw.controller===worker){sync();return}
+        retry('Update paused · Tap to retry')
+      },12000)
+      worker.postMessage({type:'highway.activate-update'},[channel.port2])
+    }catch{retry('Update paused · Tap to retry')}
+  })
+  sw?.addEventListener('controllerchange',sync)
+  document.addEventListener('visibilitychange',sync)
+  window.addEventListener('pagehide',()=>{away=true;sync()})
+  window.addEventListener('pageshow',()=>{away=false;sync()})
+  return {show(value){open=value;sync()},setRegistration}
 }

@@ -2,13 +2,24 @@ import {passes,tougeLength,tougeHalfWidth} from '../touge-track.js'
 
 // The centre of each slip road is halfway between north/south streets.
 // dir is the sign of world Z while climbing. No branch covers an avenue.
+// Append only: the row number is also a saved, replayed and shared route ID.
+// Keep the clue and its sign with the physical entrance, not in UI-only arrays.
 const mouths=[
-  [-660,615,1,6],[-540,225,-1,3],[-660,-495,-1,0],[60,-735,-1,1],
-  [540,735,1,8],[900,15,1,5],[-780,615,1,6],[780,-615,-1,2]
+  [-660,615,1,6,0xff8a66,'Between two ridges, east of the embers'],
+  [-540,225,-1,3,0xffbb4e,'Look north beyond the columns'],
+  [-660,-495,-1,0,0x89ffab,'Under the giant purple caps'],
+  [60,-735,-1,1,0x7affff,'Follow the submerged stars'],
+  [540,735,1,8,0xd18aff,'In the shadow of the black spires'],
+  [900,15,1,5,0xffb1d6,'West of the giant wood'],
+  [-780,615,1,6,0xff6027,'Where the valley glows like a furnace'],
+  [780,-615,-1,2,0x94efff,'South of the winter lights'],
+  [-60,495,1,7,0xffc9a7,'Tape Beach · West of the sunset runway, look south'],
+  [-420,-495,-1,0,0xed9f91,'Orchid Maze · Look north, just east of the moon garden'],
+  [1020,735,1,8,0xf5bd7f,'Orrery Court · Look south on the easternmost road']
 ]
-export const climbs=mouths.map(([x,z,dir,zone],index)=>({
-  x,z,dir,zone,index,id:index?'ridge'+index:'canyon',name:passes[index][0],
-  ink:[0xff8a66,0xffbb4e,0x89ffab,0x7affff,0xd18aff,0xffb1d6,0xff6027,0x94efff][index]
+export const climbs=mouths.map(([x,z,dir,zone,ink,clue],index)=>({
+  x,z,dir,zone,ink,clue,index,id:index?'ridge'+index:'canyon',name:passes[index][0],
+  number:String(index+1).padStart(2,'0')
 }))
 export const approach=128,crest=approach+tougeLength,end=crest+38
 // Stay on the main lane to climb. The small left arch leads into the

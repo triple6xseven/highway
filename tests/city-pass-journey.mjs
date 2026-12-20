@@ -115,7 +115,7 @@ try{
 
   await page.goto(url)
   await ready()
-  if(expected)assert.equal((await el('buildRevision').innerText()).trim(),expected)
+  if(expected)assert.equal(await page.evaluate(()=>highwayReport().build),expected)
   await page.waitForFunction(async()=>(await navigator.serviceWorker.getRegistration())?.active?.state==='activated')
   assert.equal(await page.evaluate(()=>navigator.serviceWorker.controller),null,'First load should be an uncontrolled client')
   // Only delay the page's actual practice-pack fetch. The worker has
@@ -155,7 +155,7 @@ try{
   assert(cached?.ok()&&cached.fromServiceWorker(),'Offline City must boot a cached release')
   await ready()
   assert(await page.evaluate(()=>!!navigator.serviceWorker.controller))
-  if(expected)assert.equal((await el('buildRevision').innerText()).trim(),expected)
+  if(expected)assert.equal(await page.evaluate(()=>highwayReport().build),expected)
   await city()
   await choose('Saffron Ridge')
   // Explicit idle lane: wait until the cached pack was read while still on

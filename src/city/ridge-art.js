@@ -2,11 +2,14 @@ import * as T from 'three'
 import {climbs,approach,crest,end,sideAt,returnGate} from './climbs.js'
 import {mouthHeight,sampleRoad} from './ridge-road.js'
 
-// All eight entrance plates share a small atlas. A number, silhouette and
+// A separate material range keeps route 09 distinct from the glowing
+// tunnel cap (32) and the Asterion facade (33).
+export const passSignKind=40, passSignRows=climbs.length
+// All entrance plates share a small atlas. A number, silhouette and
 // accent colour identify the pass from either an avenue or the route sheet.
 export function passSigns(){
   const c=document.createElement('canvas'),p=c.getContext('2d')
-  c.width=384;c.height=512
+  c.width=384;c.height=passSignRows*64
   for(const g of climbs){
     const color='#'+g.ink.toString(16).padStart(6,'0')
     p.save()
@@ -18,7 +21,7 @@ export function passSigns(){
     p.fillStyle=dusk;p.fillRect(0,0,384,64)
     p.fillStyle=color;p.fillRect(6,5,50,54)
     p.font='900 30px Arial';p.textAlign='center'
-    p.fillStyle='#11112d';p.fillText('0'+(g.index+1),31,42)
+    p.fillStyle='#11112d';p.fillText(g.number,31,42)
     p.textAlign='left'
     p.font='bold 14px Arial'
     p.fillStyle=color;p.fillText('◉  DOWNHILL    /    ↑  CLIMB',69,20)
@@ -133,7 +136,7 @@ export function paintMouth(m,g,inner=false){
   m.box(x,y+8.54,z,17.64,.18,2.32,ink,2)
   m.box(x,y+6.03,z,13,.13,2.06,0xffeed4,2)
   const sx=dir*6.14,sz=z-dir*.96
-  m.quad([x+sx,y+6.29,sz],[x-sx,y+6.29,sz],[x-sx,y+8.36,sz],[x+sx,y+8.36,sz],0xffffff,24+g.index)
+  m.quad([x+sx,y+6.29,sz],[x-sx,y+6.29,sz],[x-sx,y+8.36,sz],[x+sx,y+8.36,sz],0xffffff,passSignKind+g.index)
   if(inner)return
   // Buttresses conceal the sloping deck when approaching from a side street.
   for(let d=18;d<90;d+=6){

@@ -1,0 +1,54 @@
+# Highway Afterglow: architecture and release review
+
+Baseline: `0065a06d53d7bf81a3df7ee92a8a39b87efe0652`. This was a structural review of the entire tracked repository, with focused source and runtime checks where the release changes behavior. It is not a line-by-line correctness proof, a review of bundled third-party source, or a physical-device performance certification.
+
+## Code map
+
+At baseline there were 636 tracked files, including 316 source UI/assets under `src/`, 226 test-related files, and binary art/audio/model assets under `public/` and `docs/`. The dependency scan covered all 273 authored JavaScript modules in `src/` (51,650 lines; 835 relative import edges). The production bundle is generated and was inspected separately.
+
+| Surface | Main owners and contracts |
+| --- | --- |
+| App, menu, lifecycle | `index.html`, `src/main.js`, `src/navigation.js`, `src/ride-stages.js`. Main owns session transitions, resume, renderer orchestration and HUD. |
+| City, travel, public identity | `src/city/atlas.js`, `climbs.js`, `drive.js`, `session.js`, `map.js`, `exploration.js`, `relics.js`. Gate identity, entrance, shared pose, discovery, records and render signage must agree. |
+| Vehicle and modes | `src/physics/`, `src/race.js`, `src/drift.js`, `src/arcade.js`, `src/touge-*.js`. Fixed-step physics and route rules have explicit version contracts. |
+| Geometry and draw | `src/world.js`, `src/city/view.js`, `blocks-view.js`, `paving.js`, `src/frame-budget.js`. Tile windows, instancing and adaptive quality are distinct from the simulation. |
+| Inputs, camera and sound | `src/input.js`, `analog.js`, `gamepad.js`, `touch-layout.js`, `drive-camera.js`, `audio.js`, `radio-worker.js`. Touch and controller controls share the ride state; Web Audio playback is browser-gated. |
+| Saved runs and ghosts | `src/checkpoint.js`, `src/replay/`, `src/pass-*.js`, `src/world-ghost.js`. Checkpoints, local tapes, competitive scores and downloadable recordings are different formats. |
+| Multiplayer | `src/lan*.js`, `src/peer.js`, `src/link/`, `bridge/`. Peer play, relay signaling, and the world records service need separate checks. |
+| Diagnostics and offline release | `src/ride-log.js`, `ride-trace.js`, `diagnostics/`, `scripts/ride-summary.mjs`, `scripts/offline.mjs`, `scripts/worker.js`, `.github/workflows/pages.yml`. Client upload is opt-in. Pages and Workers deploy separately. |
+| Build inputs | `package-lock.json`, `vite.config.js`, `scripts/road.rs`, `scripts/radio/`, `scripts/islands.py`. Do not hand-edit generated binaries or use packaged assets as evidence about original source. |
+
+## Findings checked against the baseline
+
+| Boundary | What the baseline actually did | Acceptance requirement |
+|---|---|---|
+| City entrances | `touge-track.js:7–32` defines 11 courses, but `city/climbs.js:5–12` defines 8 street mouths; discovery derives its allowed IDs from those mouths. | Enter each missing pass from a real street; discover it, reload, and return using the same City map flow as the original eight. Don't unlock it merely by displaying its name. |
+| Roadside art | `city/ridge-art.js:7–25,136` draws 64-pixel rows into a 512-pixel texture and uses material kind 24 + route index. `city/blocks-view.js:264–268` reserves 32 for a different surface and samples eight texture rows. | Do not just append coordinates. Verify plates for routes 9–11 and verify that the unrelated material survives. |
+| City replay and shared rides | `replay/tape.js:44–58` assigns codes 9–11 to **hangar vehicles**. `city/session.js:14–16,44–50` validates ridges against the peer's own City map and uses an explicit compatibility token. | Distinguish all three new ridges from aircraft in replay and prevent old clients from misreading new City poses. |
+| Legacy shared services | `bridge/leaderboard.js:11–20` allows published pass IDs 0–7; `world-ghost.js:68` validates the same range; the bundled practice packs are indexed eight ways in `pass-ghosts.js:12–29`. | City content and remote compatibility are independent. Do not send unsupported IDs to a deployed service, reuse another pass's board, or present a nonexistent reference ghost. |
+| Collectible progress | `city/relics.js:26,35–43,60–62` maps list order to IDs, then discards an entire old bitset unless its length exactly matches today's list. | Preserve the key and old bit positions, default *new* bits to unfound, load an old mixed/complete save, collect a new item, save and reload. |
+| Ride attribution | `ride-trace.js:312–315` outputs one of Other/iOS/Android; `diagnostics/format.js:19–20` and `scripts/ride-summary.mjs:115` define and display the codes. A USB/Bluetooth controller does not identify a console. | Keep historical codes readable, append coarse families, and explicitly report unknown cases. Verify the sent payload and reader, not just a local badge. No extra collection, automatic sends or device model string required. |
+| Debug report identity | `main.js:2307` labels every standalone course Midnight Touge in `highwayReport().world`, although `main.js:2314` separately knows the true course name. Extended logs already use the correct `rideArea()` at 2046–2048. | Compare the summary and detailed course identity on a non-default standalone route. Do not infer this corrupted old uploads. |
+
+File and line references in the table are to the pinned baseline. Two local sessions loaded before either found anything could save independently and lose the first session's find on reload; this affected both relics and observations of passes. Merging previously persisted finds on write addresses sequential stale-tab saves. Local browser storage is still not synchronized across devices or a transactional multi-writer database.
+
+## Fixed in this release
+
+- Connected the remaining standalone downhill routes to Chertogi Goroda. Preserve the discovery/bookkeeping identities of the original eight; distinguish local results for the extra routes from the legacy Global record service.
+- Keep the original 50 Reflex R locations and found bits. Expand to 70 without replacing the old key, merge found IDs before a write, and retain an unknown suffix for forward compatibility. A stock 50-bit save is a regression fixture.
+- Report coarse device family in optional ride diagnostics. Keep wire width, manual send and consent unchanged. Older unknown records are not relabeled as PC. Show the real standalone route name in the diagnostic snapshot.
+- Show a manual, animated sunset update action only for a verified waiting service worker. Remove the main-menu age ticker. Keep the revision readable in `highwayReport().build` for support and test automation.
+- Isolate browser preferences and their one-time input migration from app bootstrap without renaming save keys. Split the City geometry writer out of the parent renderer to remove the source cycle.
+
+## Recommended next work
+
+1. **Split the route contract from terrain and view code.** More content makes hand-maintained ID maps easy to desynchronize. A pure table should define stable route IDs, legacy board eligibility, session compatibility, map glyphs and pose/replay scalar mappings. Height sampling and geometry should consume that table, not own it. Require a matrix check covering menu, physical approach, saved discovery, round trip, replay and record ownership for each route.
+2. **Measure phone frame pacing before moving the renderer.** City startup already limits construction across slices. That does not measure continuous camera/flight performance. Compare the same 30–60 s route and camera on the actual iPhone, once cold and twice warm, with p50/p95/p99, stalls over 50 ms, scene/tile state and selected FPS cap. A screenshot's instantaneous 46 or 57 FPS is useful for context, not a result.
+3. **Reduce startup coupling instead of adding another menu controller.** At baseline `main.js` was 2,333 lines with 80 distinct internal JS imports. The game entry chunk was 1,346 kB minified / 538 kB gzip plus Three.js (665 kB / 168 kB gzip). Split at mode boundaries only after measuring menu boot, first drive, offline startup and transition cost; prewarm only the next selected mode. Do not split low-level frame helpers merely to create more files.
+4. **Separate bridge data from the City height field.** The baseline relay bundle imports the client City atlas for identifiers and initializes a 518,400-element `Float32Array` (~2.0 MiB) even though its board/ghost codecs do not render City terrain. Move shared validation metadata to a small dependency-free module and test that the Worker no longer includes terrain generation. This is a local bundle finding, not a measured live latency win.
+5. **Separate online room attempts from UI.** The 1,528-line `online.js` owns discovery, seat state, invites, stats and backend choice; `close` and `waitForPeer` both own timeout logic. Extract one cancellable room attempt first and test a stale callback after leaving, a surviving solo host, and reconnect with two local browser profiles. Static review alone does not demonstrate a production relay failure.
+6. **Keep the acceptance matrix executable.** Use a normal browser for the built app, local fixtures for network and diagnostics, and at least one actual iPhone/PWA upgrade plus a two-device mixed-build refusal/current-build join test. Offline precaching, physical FPS, device identification and online compatibility are four separate claims.
+
+## Baseline verification
+
+`npm ci` with the tracked lockfile, `npm test`: 599 passed. `npm run build` succeeded and produced a 40-file offline manifest. Tests use synthetic saves and a local diagnostics receiver; they do not touch player data or upload to the live inbox.

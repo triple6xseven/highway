@@ -191,7 +191,7 @@ try{
   }
   await page.goto(url.href,{waitUntil:'domcontentloaded'})
   await ready()
-  const loaded=(await el('buildRevision').textContent()).trim()
+  const loaded=await page.evaluate(()=>highwayReport().build)
   if(expected)assert.equal(loaded,expected)
   await city()
   const rows=[]

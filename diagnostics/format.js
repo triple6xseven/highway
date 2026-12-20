@@ -16,7 +16,8 @@ export const modes=['highway','city','cityPass','downhill','drift']
 export const controls=['classic','sport','pro','adrenaline','downhill']
 export const links=['solo','lan','global']
 export const changes=['initial','profile','uncap','reserve','stall','pace30','recover','smaller','larger']
-export const devices=['other','ios','android']
+// Append only: historical 0 means unclassified, not PC. The v8 row width is unchanged.
+export const devices=['other','ios','android','pc','console','unknown']
 export const summaryColumns='platform,installed,viewportW,viewportH,dpr100,durationMs,draws,driveMs,fps10,p50,p95,p99,peakGapMs,drawLong50,paced30Ms,nearDraws,nearMs,farDraws,farMs,underruns,contextLosses,capSkips'.split(',')
 export const columns=(
   'ms,windowMs,phase,mode,area,x,z,climb,kmh,yaw,view,handling,car,network,peers,nearestM,ping,warps,'+

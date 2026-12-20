@@ -49,14 +49,10 @@ try {
   const expectedBuild = process.env.GITHUB_SHA?.slice(0,10) || 'local'
   const verifyBuild = async () => {
     const status = page.locator('#buildStatus')
-    assert(await status.isVisible(), 'The home menu should show the loaded build')
-    const [revision,age] = await Promise.all([
-      status.locator('#buildRevision').textContent(),
-      status.locator('#buildAge').textContent()
-    ])
-    const id = revision?.trim()
-    assert.equal(id, expectedBuild, 'The displayed ID must belong to this bundle')
-    assert.match(age?.trim() ?? '', /^\d+d (?:[01]\d|2[0-3])h [0-5]\dm [0-5]\ds$/, 'The loaded build should have a valid age')
+    assert(await status.isHidden(), 'Fresh or current offline release must not show an update')
+    assert.equal(await page.locator('#buildRevision,#buildAge').count(),0,'No public build clock')
+    const id=await page.evaluate(()=>highwayReport().build)
+    assert.equal(id, expectedBuild, 'Diagnostics identify the loaded bundle')
     return id
   }
   const expectedStationCards = [

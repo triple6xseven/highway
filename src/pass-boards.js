@@ -289,7 +289,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     return nickText
   }
   function book(index,g,direction,archive=false){
-    const city=!!g.city,localOnly=!city&&isLocalPass(index)
+    const city=!!g.city,localOnly=isLocalPass(index)
     archive=archive&&!localOnly
     const table=archive?legacyPass(direction):passTable(direction,city)
     const division=passDivision(g),forecast=passForecast(g)
@@ -406,7 +406,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     const table=all?b.world:online?b.filtered:b.local
     const rows=table?.[key]??[]
     text(get('descentTitle'),passes[b.index][0])
-    const source=b.localOnly?'Solo · Local records':b.archive?'Legacy · Mixed starts':b.city?'City pass':'Downhill'
+    const source=b.localOnly?(b.city?'City pass · Local records':'Solo · Local records'):b.archive?'Legacy · Mixed starts':b.city?'City pass':'Downhill'
     text(get('descentRules'),source+' · '+(all?'All handling':b.division==='adrenaline'?'Adrenaline':b.city?'Standard':'Sport + Pro'))
     for(const el of panel.querySelectorAll('[data-dir]'))el.setAttribute('aria-pressed',String(+el.dataset.dir===b.direction))
     for(const el of panel.querySelectorAll('[data-sort]'))el.setAttribute('aria-pressed',String(el.dataset.sort===key))

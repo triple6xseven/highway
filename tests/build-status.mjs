@@ -41,21 +41,14 @@ async function prepare(label,buildInfo){
   for(const name of ['LICENSE','scripts/offline.mjs','scripts/worker.js'])await copyFile(join(root,name),join(folder,name))
   await promisify(execFile)(process.execPath,[join(folder,'scripts','offline.mjs')],{cwd:folder})
 }
-const seconds=text=>{
-  const parts=/^\s*(\d+)d\s+(\d+)h\s+(\d+)m\s+(\d+)s\s*$/.exec(text)
-  assert(parts,'Expected d/h/m/s age, received '+JSON.stringify(text))
-  const [,d,h,m,s]=parts.map(Number)
-  assert(h<24&&m<60&&s<60,'Age units are not normalized')
-  return ((d*24+h)*60+m)*60+s
-}
 try{
   await prepare('old',old)
   await prepare('next',next)
   server=createServer(async (req,res)=>{
     const dest=new URL(req.url,'http://127.0.0.1')
-    if(dest.pathname==='/outside'){
+    if(dest.pathname==='/highway/other-window'){
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'})
-      res.end('<!doctype html><title>Outside PWA scope</title>')
+      res.end('<!doctype html><title>Another Highway window</title>')
       return
     }
     const prefix='/highway/'
@@ -84,41 +77,6 @@ try{
     Object.defineProperty(navigator,'getGamepads',{value:()=>[]})
     const key='highway.afterglow.v1'
     if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({quickMode:'solo',quality:'eco',muted:true}))
-    // Identify the timer chain by a write to #buildAge, without relying
-    // on exported names or minified callback function text.
-    let running=null,ageTimerCalls=0,controllerChanges=0
-    const pending=new Map(),families=new WeakMap()
-    const nativeText=Object.getOwnPropertyDescriptor(Node.prototype,'textContent')
-    Object.defineProperty(Node.prototype,'textContent',{...nativeText,set(value){
-      if(this.id==='buildAge'&&running&&!running.age){
-        running.age=true
-        ageTimerCalls++
-      }
-      nativeText.set.call(this,value)
-    }})
-    for(const repeat of [false,true]){
-      const key=repeat?'setInterval':'setTimeout',native=window[key].bind(window)
-      window[key]=(fn,delay,...args)=>{
-        if(typeof fn!=='function')return native(fn,delay,...args)
-        const family=families.get(fn)??running??{age:false}
-        families.set(fn,family)
-        const id=native(function(...values){
-          if(!repeat)pending.delete(id)
-          const prior=running
-          running=family
-          if(family.age)ageTimerCalls++
-          try{return fn.apply(this,values)}finally{running=prior}
-        },delay,...args)
-        pending.set(id,family)
-        return id
-      }
-    }
-    for(const key of ['clearTimeout','clearInterval']){
-      const native=window[key].bind(window)
-      window[key]=id=>{pending.delete(id);return native(id)}
-    }
-    navigator.serviceWorker.addEventListener('controllerchange',()=>controllerChanges++)
-    window.buildStatusProbe=()=>({ageTimerCalls,agePending:[...pending.values()].filter(f=>f.age).length,controllerChanges})
   })
   const page=await context.newPage()
   page.setDefaultTimeout(60000)
@@ -127,100 +85,77 @@ try{
   page.on('console',m=>{if(/Shader Error|INVALID_(?:OPERATION|VALUE|ENUM)|GL_OUT_OF_MEMORY|Context Lost/i.test(m.text()))errors.push(m.text())})
   page.on('framenavigated',frame=>{if(frame===page.mainFrame())nav.push(frame.url())})
   const el=id=>page.locator('#'+id)
-  const pending=()=>el('buildUpdateReady').isVisible()
   const ready=async()=>{
     await page.waitForFunction(()=>window.highwayReport?.().draws>0)
-    await el('buildStatus').waitFor({state:'visible'})
+    assert.equal(await page.locator('#buildAge,#buildRevision,[role=timer]').count(),0)
   }
-  async function identity(info){
-    assert.equal((await el('buildRevision').innerText()).trim(),info.id)
-    const value=await page.evaluate(()=>[document.getElementById('buildAge').textContent,Date.now()])
-    assert(Math.abs(seconds(value[0])-Math.floor((value[1]-info.at)/1000))<=1,'Age does not describe the loaded release')
-    return value[0]
-  }
-  async function ticks(info){
-    const from=await identity(info)
-    const seen=nav.length
-    await page.waitForFunction(prior=>document.querySelector('#buildAge').textContent!==prior,from)
-    const to=await identity(info)
-    assert(seconds(to)>seconds(from),'Expected the same build to age without a navigation')
-    assert.equal(nav.length,seen,'The age timer reloaded the page')
-  }
+  async function identity(info){assert.equal(await page.evaluate(()=>highwayReport().build),info.id)}
+  const button=el('buildStatus')
   async function layout(width,height){
     await page.setViewportSize({width,height})
-    await el('buildStatus').scrollIntoViewIfNeeded()
-    const off=await el('buildStatus').evaluate(node=>{
-      return [node,...node.querySelectorAll('#buildAge,#buildRevision,#buildUpdateReady')]
-        .filter(el=>el.getClientRects().length)
-        .filter(el=>{const box=el.getBoundingClientRect();return box.left< -1||box.right>innerWidth+1||box.top< -1||box.bottom>innerHeight+1})
-        .map(el=>el.id)
+    const accessible=await button.evaluate(node=>{
+      const b=node.getBoundingClientRect(),at=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)
+      const g=document.getElementById('grid').getBoundingClientRect()
+      const overlap=g.x<b.right&&g.right>b.x&&g.y<b.bottom&&g.bottom>b.y
+      return node.contains(at)&&!overlap&&b.x>=0&&b.y>=0&&b.right<=innerWidth+1&&b.bottom<=innerHeight+1&&b.height>=44
     })
-    assert.deepEqual(off,[],width+'×'+height+' build status out of view')
+    assert(accessible,width+'×'+height+' update button overlaps another control or is out of view')
   }
 
   await page.goto(url)
   await ready()
   await identity(old)
-  assert.equal(await pending(),false,'First install is not an update to a loaded release')
-  await layout(320,568)
-  await ticks(old)
+  assert(await button.isHidden(),'First install must not show a release notice')
   await page.evaluate(()=>localStorage.setItem('test.build-status.keep','saved'))
   await page.waitForFunction(async()=>(await navigator.serviceWorker.getRegistration())?.active?.state==='activated')
   await context.setOffline(true)
-  // Intentional test navigation: there should never be an automatic one.
   const cached=await page.reload({waitUntil:'domcontentloaded'})
-  assert(cached?.ok()&&cached.fromServiceWorker(),'Old build did not boot from its offline worker')
-  await ready()
-  assert(await page.evaluate(()=>!!navigator.serviceWorker.controller))
-  assert.equal(await pending(),false,'Offline by itself must not claim an update')
-  await ticks(old)
-  assert.equal(await page.evaluate(()=>localStorage.getItem('test.build-status.keep')),'saved')
-
+  assert(cached?.ok()&&cached.fromServiceWorker(),'Old build did not boot offline')
+  await ready();await identity(old)
+  assert(await button.isHidden(),'Offline is not a waiting update')
   await context.setOffline(false)
-  const initialNav=nav.length
+
+  const before=nav.length
   serving=next
   await page.evaluate(async()=>(await navigator.serviceWorker.getRegistration()).update())
-  await page.waitForFunction(async()=>(await navigator.serviceWorker.getRegistration())?.waiting?.state==='installed')
-  await el('buildUpdateReady').waitFor({state:'visible'})
-  assert.match(await el('buildUpdateReady').innerText(),/update ready/i)
+  await button.waitFor({state:'visible'})
+  assert.equal(await button.locator('strong').innerText(),'New version available')
+  assert.equal(await button.locator('span').innerText(),'Tap to update')
   await identity(old)
-  await layout(896,414)
-  await layout(320,568)
-  await ticks(old)
-  assert.equal(nav.length,initialNav,'Installing the next release reloaded the loaded one')
-  assert.equal(await page.evaluate(()=>buildStatusProbe().controllerChanges),0,'New worker took over an old client')
+  for(const [w,h] of [[320,568],[414,896],[667,375],[896,414]])await layout(w,h)
+  await page.emulateMedia({reducedMotion:'reduce'})
+  assert.equal(await button.evaluate(n=>getComputedStyle(n).animationName),'none')
 
-  await page.locator('#arcade').tap()
+  // Presence of a waiting worker must not disturb real driving.
+  await el('arcade').tap()
   await page.waitForFunction(()=>highwayReport().phase==='drive')
-  assert(await el('buildStatus').isHidden())
-  const parked=await page.evaluate(()=>({text:document.querySelector('#buildAge').textContent,...buildStatusProbe()}))
-  assert(parked.ageTimerCalls>0,'Age timer was never observed in the menu')
-  // Observe two scheduled seconds using Playwright, not a game timer.
-  await new Promise(resolve=>setTimeout(resolve,2200))
-  const driving=await page.evaluate(()=>({text:document.querySelector('#buildAge').textContent,...buildStatusProbe()}))
-  assert.equal(driving.text,parked.text)
-  assert.equal(driving.ageTimerCalls,parked.ageTimerCalls,'Hidden build age timer ran in active drive')
-  assert.equal(driving.agePending,0,'A build age timer remained armed during active drive')
-  assert.equal(driving.controllerChanges,0)
-  assert.equal(nav.length,initialNav,'The waiting worker reloaded an active drive')
+  assert(await button.isHidden())
+  assert.equal(nav.length,before)
+  await el('pause').tap();await el('home').tap()
+  await button.waitFor({state:'visible'})
 
-  // Act like a user leaving all clients of this scope, then open the next
-  // release from its newly installed offline cache. "outside" is not a
-  // client of the /highway/ service worker.
-  await page.goto(origin+'/outside')
-  await page.waitForFunction(async scope=>{
-    const r=await navigator.serviceWorker.getRegistration(scope)
-    return r?.active?.state==='activated'&&!r.waiting
-  },url)
+  // Another same-scope window blocks early takeover, but has no effect on the save.
+  const second=await context.newPage()
+  await second.goto(url+'other-window')
+  await page.bringToFront()
+  await button.tap()
+  await page.waitForFunction(()=>document.querySelector('#buildStatus span').textContent.includes('Close other game tabs'))
+  assert(await button.isEnabled())
+  assert.equal(nav.length,before)
+  await identity(old)
+  await second.close()
+  // The replacement is already installed. Opt in offline: no network or data reset.
   await context.setOffline(true)
-  const upgraded=await page.goto(url)
-  assert(upgraded?.ok()&&upgraded.fromServiceWorker(),'Next build did not boot from its offline worker')
-  await ready()
-  await identity(next)
-  assert.equal(await pending(),false)
+  const reload=page.waitForNavigation({waitUntil:'domcontentloaded'})
+  await button.tap()
+  const changed=await reload
+  assert(changed?.ok()&&changed.fromServiceWorker(),'New bundle was not served from installed offline cache')
+  await ready();await identity(next)
+  assert(await button.isHidden())
+  assert.equal(nav.length,before+1,'Expected a single, opt-in navigation')
   assert.equal(await page.evaluate(()=>localStorage.getItem('test.build-status.keep')),'saved')
   assert.deepEqual(errors,[])
-  console.log('Build status: real offline old/new releases, waiting update without takeover, stopped drive timer, portrait and landscape passed')
+  console.log('Update prompt: cold/offline quiet, waiting only, no takeover in a ride, reduced motion, multitab retry, one opt-in offline upgrade, save retained.')
 }finally{
   await browser?.close()
   if(server)await new Promise(resolve=>server.close(resolve))

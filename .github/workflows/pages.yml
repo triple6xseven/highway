@@ -25,6 +25,9 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: node tests/release.mjs
+      - run: node tests/build-status.mjs
+      - run: node tests/city-relic-upgrade.mjs
+      - run: node tests/new-city-pass-discovery.mjs
       - run: node tests/ride-diagnostics.mjs
       - run: node tests/menu-journey.mjs
       - run: node tests/driver-camera-live.mjs

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {Geometry} from './blocks-view.js'
+import {Geometry} from './prop-geometry.js'
 
 const iron=0x34304c,sky=0xb3d6e5,stem=0x135861,gold=0xf5ab63
 const walnut=0xae5d4b,sand=0xffcb98,cream=0xffefcf,night=0x19162d

@@ -4,7 +4,7 @@ import {size,wrap} from './atlas.js'
 import {forest} from './street-plan.js'
 import {regrow} from './street.js'
 import {pineModel} from './monuments.js'
-import {Geometry} from './blocks-view.js'
+import {Geometry} from './prop-geometry.js'
 import {environment} from './paving.js'
 import {glowReach} from './glow-window.js'
 

@@ -6,7 +6,7 @@ Tap the district name in the upper left or press **M**. Select one of the nine d
 
 In **Explore**, select **Orchid Maze → Firefly Fen**, **Asterion → Opal Garden**, **Mount Lyra → Ember Vale**, or **Abyss Choir → Pearl Cathedral**. Drive north through three arches in order at over 11 km/h without hitting anything. Each arch plays a note. Completing the phrase adds 30 percentage points of nitro, capped at a full tank. Enable Challenges to hear and record the route.
 
-Four skyrail lines cross the city. Each three-car train eases through elevated stations. Both directions use the same session clock as traffic. The lighting of nearby districts overlaps the main district grid. District boundaries on the map still organize the same 50 collectibles.
+Four skyrail lines cross the city. Each three-car train eases through elevated stations. Both directions use the same session clock as traffic. The lighting of nearby districts overlaps the main district grid. District boundaries on the map organize 70 Reflex R collectibles. All original 50 locations and finds stay intact; the 20 extra badges are spread across the nine districts, including the three City Vistas. Check **Lobby** for the total and the City HUD for how many remain nearby.
 
 | District | Stops and lines |
 | --- | --- |
@@ -96,6 +96,11 @@ In Solo, LAN or Global, open **Map → Passes** for clues. Unknown entrances hav
 | 06 | Little Giant Wood | Cloud Orchard |
 | 07 | Ember Vale | Ember Circuit |
 | 08 | Solstice Square | Last Aurora |
+| 09 | Tape Beach | Saltglass Causeway |
+| 10 | Orchid Maze | Kestrel Shelf |
+| 11 | Orrery Court | Vesper Relay |
+
+Both drivers need this city build to share the new roads; older city protocols cannot join the updated room. Existing discoveries carry over: an 8/8 save starts at 8/11, not zero. Find the three new entrances by following the clues before using their map actions. Their standings stay local to the device (separate city and standalone starts); no new server boards or reference ghosts are advertised.
 
 ![A bend above the city on Midnight Touge](connected-pass.png)
 

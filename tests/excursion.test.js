@@ -81,7 +81,7 @@ test('Pass recovery keeps the clock and drift score on the same road in either d
   }
 })
 
-test('Either driver can climb and descend all eight passes without replacing the connection or moving the other driver',()=>{
+test('Either driver can climb and descend every city pass without replacing the connection or moving the other driver',()=>{
   const queue=[]
   const link=seat=>({seat,send:packet=>queue.push({seat,packet})})
   const pair=[0,1].map(i=>new CityMatch(7,{},i===0,{},0,link(i),new Map(),true))
@@ -224,4 +224,45 @@ test('The secret return bay is one-way, leaves the turnaround open and never cre
     assert(p.climb>returnGate.d)
   }
   assert.equal(new Exploration().load(store,[]).passes.size,climbs.length)
+})
+
+
+test('all eleven signs, clues, replay links and physical entries share stable identities',async()=>{
+  const {passes}=await import('../src/touge-track.js')
+  const {gateTile}=await import('../src/city/climbs.js')
+  const {trailAt}=await import('../src/city/trails.js')
+  const {linkToRide,parseRide}=await import('../src/replay/route.js')
+  const {passSignRows,passSignKind}=await import('../src/city/ridge-art.js')
+  assert.equal(climbs.length,passes.length)
+  assert.equal(passSignRows,climbs.length)
+  assert.equal(new Set(climbs.map(g=>g.id)).size,passes.length)
+  for(const g of climbs){
+    assert.equal(g.name,passes[g.index][0])
+    assert.equal(g.number,String(g.index+1).padStart(2,'0'))
+    assert(g.clue&&!g.clue.includes(g.name))
+    assert(![32,33].includes(passSignKind+g.index))
+    assert.equal(gateTile(g.x,g.z+45*g.dir),g)
+    if(g.index>=8)for(let d=-15;d<=100;d+=3)assert.equal(trailAt(g.x,g.z+g.dir*d,8),null,'No cross-country trail may be swallowed by '+g.name)
+    const link=linkToRide({city:true,lastStop:g.id},'https://example.test/highway/')
+    assert.deepEqual(parseRide(new URL(link).hash),{id:'city',spot:g.id})
+  }
+  assert.equal(parseRide('#ride/city/ridge99'),null)
+})
+
+test('old 8/8 discoveries survive real entries into all new roads and sequential stale-tab writes',()=>{
+  let raw=climbs.slice(0,8).map(g=>g.id).join('|')
+  const store={getItem:()=>raw,setItem:(key,v)=>{assert.equal(key,'highway.city.explore1');raw=v}}
+  const readers=climbs.slice(8).map(()=>new Exploration().load(store,[]))
+  for(const [i,g] of climbs.slice(8).entries()){
+    const exp=readers[i],game=new City(1)
+    assert.equal(exp.passes.size,8)
+    assert.equal(exp.routes,11)
+    game.travel(g.id)
+    assert.equal(exp.visit(game),undefined)
+    let found
+    for(let n=0;n<1500&&!found;n++){game.step(1/120,{throttle:.68});found=exp.visit(game)}
+    assert.equal(found,g,'physical street-to-pass crossing: '+g.name)
+    assert.equal(exp.visit(game),undefined)
+  }
+  assert.deepEqual([...new Exploration().load(store,[]).passes].sort(),climbs.map(g=>g.id).sort())
 })

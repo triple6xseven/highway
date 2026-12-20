@@ -45,7 +45,8 @@ import { telemetry } from './physics/telemetry.js'
 import { installLayout } from './touch-layout.js'
 import {hudLayoutLayer} from './hud-layout-registry.js'
 import {installHudLayoutMenu} from './hud-layout-menu.js'
-import {firstRunTouchOptions,installAnalog,resetThumbGesturesOnce} from './analog.js'
+import {installAnalog} from './analog.js'
+import {checkpointKey as runKey,loadPreferences,writePreferences} from './preferences.js'
 import {detectDevice,displayProfile,installGraphics,normalizeGraphics,Pacer,renderPlan} from './graphics.js'
 import {fpsMeter,savedMeterMode} from './fps-meter.js'
 import {FrameStats} from './frame-stats.js'
@@ -95,25 +96,12 @@ const el=id=>document.getElementById(id)
 const text=(node,value)=>{if(node.textContent!==String(value))node.textContent=value}
 const click=(id,fn)=>el(id).addEventListener('click',fn)
 const distance=s=>Math.floor(s).toLocaleString('en-US')+' m'
-const prefKey='highway.afterglow.v1'
 const coarse=matchMedia('(pointer:coarse)').matches
-const runKey=prefKey+'.checkpoint'
-const saved={best:0,driftBest:0,arcadeBest:0,track:'classic',dashboard:'classic',controlSize:120,cityCameraShake:true,passCamera:false,backgroundMusic:false,quality:'auto',view:'chase',smooth:matchMedia('(prefers-reduced-motion: reduce)').matches,
-  variant:0,abyss:false,control:'touch',meter:false,music:true,effects:true,sensitivity:100}
-// A fresh touch-only setup opens with Thumb. Reset the three Thumb
-// options once for older saves, without changing their selected input.
-try{
-  const preferences=localStorage.getItem(prefKey)
-  const parsed=preferences===null?null:JSON.parse(preferences)
-  const existing=parsed&&typeof parsed==='object'&&!Array.isArray(parsed)?parsed:null
-  const touchOnly=coarse&&!matchMedia('(any-pointer:fine)').matches
-  if(existing)Object.assign(saved,existing)
-  else if(preferences===null&&touchOnly)Object.assign(saved,firstRunTouchOptions(null,localStorage.getItem(runKey),touchOnly))
-  const migration=resetThumbGesturesOnce(existing)
-  Object.assign(saved,migration)
-  if(existing&&migration.thumbDefaultsRevision!==undefined)
-    localStorage.setItem(prefKey,JSON.stringify({...existing,...migration}))
-}catch{}
+const preferencesStorage=()=>localStorage
+const saved=loadPreferences(preferencesStorage,{
+  touchOnly:coarse&&!matchMedia('(any-pointer:fine)').matches,
+  reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches
+})
 if(!['classic','afterglow'].includes(saved.track))saved.track='classic'
 loadDriveProfile(saved)
 const device=detectDevice(navigator),pacer=new Pacer(),stats=new FrameStats()
@@ -125,11 +113,10 @@ if(!['near','auto','far'].includes(saved.drawDistance))saved.drawDistance='auto'
 saved.controlSize=Number.isFinite(saved.controlSize)?Math.max(90,Math.min(400,saved.controlSize)):120
 let saveWarning=false
 function save(){
-  try{
-    localStorage.setItem(prefKey,JSON.stringify(saved))
+  if(writePreferences(preferencesStorage,saved)){
     saveWarning=false
-  }catch{
-    if(!saveWarning)notify('Changes are temporary. Check device storage.',4000)
+  }else if(!saveWarning){
+    notify('Changes are temporary. Check device storage.',4000)
     saveWarning=true
   }
 }
@@ -142,9 +129,7 @@ function notify(message,ms=2450){
 }
 
 let world, phase='menu', race=new Race(), motion=false, lost=false
-const buildStatus=installBuildStatus(el('menu'),{
-  id:__RIDE_BUILD__,releasedAt:typeof __HIGHWAY_RELEASE_AT__==='number'?__HIGHWAY_RELEASE_AT__:null
-})
+const buildStatus=installBuildStatus(el('menu'))
 buildStatus.show(true)
 const clock=new TickClock()
 const flightHud=el('relicCount')
@@ -2296,7 +2281,7 @@ async function start(){
   el('tougeEvents').disabled=el('city').disabled=el('downhill').disabled=el('explore').disabled=el('arcade').disabled=el('continueRun').disabled=false
   el('start').disabled=false
   // Read-only counters for smoke tests and on-device diagnostics.
-  window.highwayReport=()=>({...world.report(),...stats.report(),phase:split?'split':phase,split:split?.report()??pair?.report(),coDrivers:race.localRiders?.map(d=>({nick:d.friend?.nick,variant:d.friend?.variant,kit:d.friend?.kit,seat:d.remoteSeat,x:d.remote.x,z:d.remote.z,s:d.remote.s,away:d.away})),view:visibleView(),motion,lost,
+  window.highwayReport=()=>({build:__RIDE_BUILD__,...world.report(),...stats.report(),phase:split?'split':phase,split:split?.report()??pair?.report(),coDrivers:race.localRiders?.map(d=>({nick:d.friend?.nick,variant:d.friend?.variant,kit:d.friend?.kit,seat:d.remoteSeat,x:d.remote.x,z:d.remote.z,s:d.remote.s,away:d.away})),view:visibleView(),motion,lost,
     activeTraffic:race.traffic?.length||0,
     replay:replay.report(),quickMode:saved.quickMode,networkPath:room.path,ping:room.ping,pingTarget:room.pingTarget,customGroup:!!(saved.quickMode==='global'?saved.globalGroup:saved.lanGroup),lanFallback:!!race.lanFallback,
     weather:race.weather?{...race.weather,fx:saved.rainFX}:{mode:'clear',grip:1,fx:saved.rainFX},
@@ -2304,7 +2289,7 @@ async function start(){
     physics:telemetry(race.player),ticks:clock.ticks,interruptions:clock.interruptions,
     setup:race.setup?{name:race.setup.name,preset:race.tune?.preset??'street',grip:race.setup.grip,finalDrive:race.setup.finalDrive}:null,
     metres:race.player.s,x:race.player.x,speed:race.player.v,steer:race.player.steer,flow,air:race.player.airY,jumps:race.player.landings,nitro:race.player.nitro,
-    tank:race.player.tank,control:control(),variant:saved.variant,tune:driverFinish(saved),wet:race.course?0:depthAt(race.player.s,underwater()),world:race.course?'Midnight Touge':worldName(worldAt(race.player.s,underwater())),
+    tank:race.player.tank,control:control(),variant:saved.variant,tune:driverFinish(saved),wet:race.course?0:depthAt(race.player.s,underwater()),world:race.course?rideArea():worldName(worldAt(race.player.s,underwater())),
     meet:!!meet.studio,drafting:!!race.match?.draft&&race.match.linkTime>=.55,convoyAt:Number.isFinite(race.match?.convoy?.roll)?race.match.convoy.roll:null,openLAN:!!race.openLAN,trial:!!race.trial,ghost:!!race.ghost,drivers:race.localRiders?1+race.localRiders.length:race.match?2+(race.match.extras?.length??0):1,
     descent:standings.run?{direction:standings.run.direction,folded:standings.folded,index:standings.run.index,points:standings.run.score,elapsed:standings.run.elapsed,valid:standings.run.valid,result:standings.run.result}:null,
     city:race.city?{hangarRide:race.player.prototype||0,airborne:!!race.player.airborne,nitroPractice:isSoloNitroPractice(race),x:race.player.x,z:race.player.z,spot:race.lastStop,pass:ridgeOf(race.player)?.name,climb:race.player.climb,y:race.player.altitude,region:race.district,jumps:race.player.landings,reverse:race.player.reverse,

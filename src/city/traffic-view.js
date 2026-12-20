@@ -1,6 +1,6 @@
 import {environment} from './paving.js'
 import * as T from 'three'
-import {Geometry} from './blocks-view.js'
+import {Geometry} from './prop-geometry.js'
 import {elevation,wrap} from './atlas.js'
 import {visitTraffic} from './traffic.js'
 import {uploadPrefix} from '../buffer-prefix.js'

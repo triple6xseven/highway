@@ -14,15 +14,18 @@ export class Exploration{
   passes=new Set()
   get total(){return places.size}
   get routes(){return climbs.length}
-  load(storage,completed){
-    this.storage=storage
+  mergeStored(){
     try{
-      const data=storage?.getItem(key)
+      const data=this.storage?.getItem(key)
       if(data&&data.length<=1024)for(const value of data.split('|')){
         if(ids.has(value))this.passes.add(value)
         if(places.has(value))this.places.add(value)
       }
     }catch{}
+  }
+  load(storage,completed){
+    this.storage=storage
+    this.mergeStored()
     for(const id of completed){
       const a=eventById[id]
       if(a?.climb)this.passes.add(id)
@@ -45,6 +48,8 @@ export class Exploration{
       this.places.add(name)
       if(pocket)this.places.add(pocket.title)
     }
+    // A resumed tab must not discard discoveries another drive already saved.
+    this.mergeStored()
     try{this.storage?.setItem(key,[...this.places,...this.passes].join('|'))}catch{}
     return pass
   }

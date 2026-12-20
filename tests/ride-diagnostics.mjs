@@ -174,6 +174,7 @@ try{
   await tap('downhill')
   await page.locator('#summits div button').filter({hasText:rideRoute}).tap()
   await page.waitForFunction(()=>highwayReport().phase==='drive')
+  assert.equal(await page.evaluate(()=>highwayReport().world),rideRoute,'Report the road actually selected in Downhill')
   await page.keyboard.down('w')
   await page.waitForFunction(()=>highwayReport().descent?.elapsed>1100)
   if(outsideUI){
@@ -202,7 +203,7 @@ try{
   await tap('pause')
   await tap('helpTab')
   await tap('serverRecord')
-  await message('Ready to send')
+  await message('Ready to send · iOS')
   assert.equal(bodies.length,0,'Recording and stopping must not upload')
   async function timingCopy(){
     await tap('serverRideDetail')
@@ -303,7 +304,7 @@ try{
   // An unsent, stopped recording must not be reattached to a new client.
   await tap('serverRecord')
   await tap('serverRecord')
-  await message('Ready to send')
+  await message('Ready to send · iOS')
   assert(await el('serverSend').isEnabled())
   assert.equal(autoUpload.length,2)
   await page.close()

@@ -2,7 +2,7 @@ import * as T from 'three'
 import {paintSunsetGate} from './sunset-gate.js'
 import {block,elevation,meetSpots,wrap} from './atlas.js'
 import {slots,parked,parkedHidden} from './parked.js'
-import {Geometry} from './blocks-view.js'
+import {Geometry} from './prop-geometry.js'
 
 const slate=0x342445,ivory=0xccabc2,deep=0x1b1530
 const ring=Math.PI*2

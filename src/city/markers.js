@@ -2,7 +2,7 @@ import {ChangedRows} from './instance-rows.js'
 import {posts} from './street-plan.js'
 import {regrow} from './street.js'
 import * as T from 'three'
-import {Geometry} from './blocks-view.js'
+import {Geometry} from './prop-geometry.js'
 import {gates,category,elevation,wrap,clamp} from './atlas.js'
 import {environment} from './paving.js'
 

@@ -4,7 +4,7 @@
 export const tougeVersion=4
 export const tougeLength=2400
 export const tougeHalfWidth=6.4
-// IDs 0–7 are published City connections, multiplayer and server boards.
+// IDs 0–7 are the published standalone multiplayer and server-board set; all routes connect to the city.
 export const sharedPassCount=8
 export const isLocalPass=index=>Number.isInteger(index)&&index>=sharedPassCount&&index<passes.length
 const L=tougeLength, step=.5, samples=L/step

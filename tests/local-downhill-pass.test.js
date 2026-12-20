@@ -11,11 +11,11 @@ import {climbs} from '../src/city/climbs.js'
 import {passes,passIndex,selectPass,sharedPassCount,isLocalPass,tougeCourse,tougeLength,tougeHalfWidth} from '../src/touge-track.js'
 import {skies} from '../src/touge-sky.js'
 
-test('three new 2.4 km solo routes append without renumbering linked City passes',()=>{
+test('three new 2.4 km solo routes append as discoverable City passes without renumbering the originals',()=>{
   const legacy=['Midnight Touge','Saffron Ridge','Foxfire Steps','Pearl Viaduct','Violet Fang','Cloud Orchard','Ember Circuit','Last Aurora']
   const next=['Saltglass Causeway','Kestrel Shelf','Vesper Relay']
   assert.deepEqual(passes.map(([name])=>name),[...legacy,...next])
-  assert.deepEqual(climbs.map(g=>g.name),legacy)
+  assert.deepEqual(climbs.map(g=>g.name),[...legacy,...next])
   assert.equal(skies.length,passes.length)
   assert(passes.every(([,k])=>k.length===25))
   assert.equal(tougeHalfWidth,6.4)

@@ -1,6 +1,7 @@
 import {areas,changes,controls,links,modes,phases,profiles,views,columns,summaryColumns,spikeColumns,
   version,endpoint,maxWindows,maxSpikes,limit} from '../diagnostics/format.js'
 import {RideStages} from './ride-stages.js'
+import {rideDevice,deviceCode,deviceLabel} from '../diagnostics/device.js'
 
 const tenths=x=>Number.isFinite(x)?Math.round(10*x):null
 const percent=x=>Math.round((x||0)*100)
@@ -226,7 +227,7 @@ export function extendedLog(read,measure,session,DrawTimes){
   const get=id=>document.getElementById(id)
   const panel=get('serverRide'),toggle=get('serverRecord'),send=get('serverSend')
   const status=get('serverRideStatus'),size=get('serverRideSize'),discard=get('serverDiscard')
-  let hits=0,live=null,ready=null,request=null,detail=null,copyDetail=null,detailBox=null
+  let platform,hits=0,live=null,ready=null,request=null,detail=null,copyDetail=null,detailBox=null
   // Remember access to the panel, never the consent to record or send.
   try{panel.hidden=localStorage.getItem(rideToolsKey)!=='1'}catch{}
   get('helpTab').addEventListener('click',()=>{
@@ -290,12 +291,12 @@ export function extendedLog(read,measure,session,DrawTimes){
     if(!live)return
     const token=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
     const data=live.finish(full?live.at:performance.now(),token,__RIDE_BUILD__)
-    showDetail(live.timing.report(__RIDE_BUILD__))
+    showDetail({...live.timing.report(__RIDE_BUILD__),platform})
     live=null
     measure(null)
     ready=data
     size.textContent=Math.ceil(data.length/1024)+' KiB'
-    update((full?'Log full. ':'')+'Ready to send. Stored in this tab only.')
+    update((full?'Log full. ':'')+'Ready to send · '+deviceLabel(platform)+'. Stored in this tab only.')
   }
   function reset(){
     request?.abort()
@@ -309,8 +310,8 @@ export function extendedLog(read,measure,session,DrawTimes){
     if(live)return stop()
     if(ready||request)return
     clearDetail()
-    const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1
-    const device=[ios?1:/Android/.test(navigator.userAgent)?2:0,
+    platform=rideDevice(navigator)
+    const device=[deviceCode(platform),
       +(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches),innerWidth,innerHeight,devicePixelRatio*100]
     live=new RideTrace(performance.now(),read,session(),new DrawTimes(),device)
     measure(live.signal,live.timing)
@@ -334,7 +335,7 @@ export function extendedLog(read,measure,session,DrawTimes){
       if(request!==controller)return
       request=ready=null
       if(detail){detail.log=receipt.serial;if(detailBox)detailBox.hidden=true}
-      update('Log #'+receipt.serial+' saved · Recording off.')
+      update('Log #'+receipt.serial+' saved · '+deviceLabel(platform)+' · Recording off.')
     }catch{
       if(request!==controller)return
       request=null

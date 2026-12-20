@@ -1,25 +1,24 @@
 #menu #buildStatus{
-  position:absolute;right:var(--r);bottom:var(--b);
-  max-width:calc(100% - var(--l) - var(--r));pointer-events:none;
-  padding:6px 9px;border:1px solid #aa90cd80;border-radius:4px 11px 4px 7px;
-  color:#e7dbfa;background:linear-gradient(112deg,#140f2af5,#311b40ed);
-  box-shadow:0 3px 14px #11092380;font-size:11px;line-height:1.2;
-  font-variant-numeric:tabular-nums
+  position:absolute;right:var(--r);bottom:var(--b);z-index:2;
+  min-height:46px;max-width:calc(100% - var(--l) - var(--r));
+  display:grid;grid-template-columns:30px minmax(0,1fr);align-content:center;gap:1px 9px;text-align:left;
+  padding:6px 14px;border:1px solid #ffe4c7;border-radius:4px 15px 4px 15px;
+  color:#221531;background:linear-gradient(112deg,#ffd69a,#ffad91,#faa6cb,#d5b9ff,#9ce9e7,#ffd69a);
+  background-size:300% 100%;box-shadow:0 3px 14px #11092380;
+  animation:highwaySunset 8s ease-in-out infinite alternate;cursor:pointer
 }
-#menu .buildStatusFacts{display:flex;align-items:baseline;gap:4px;flex-wrap:wrap}
-#menu .buildStatusLabel{color:#d8b8ec;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-#menu #buildRevision{color:#ffd4e9;font:700 11px/1.2 ui-monospace,monospace}
-#menu #buildAge{border-left:1px solid #bba8da66;padding-left:6px;margin-left:2px;color:#c5fff0;white-space:nowrap}
-#menu #buildUpdateReady{
-  display:block;margin-top:4px;padding-top:4px;border-top:1px solid #c9a6d557;
-  color:#ffda99;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em
+#menu #buildStatus::before{
+  content:"";width:30px;height:30px;grid-row:1 / 3;align-self:center;border-radius:50%;
+  background:linear-gradient(180deg,#fff1a7,#fa8a9e 57%,#965bdf);
+  mask-image:linear-gradient(#000 56%,transparent 56% 61%,#000 61% 70%,transparent 70% 76%,#000 76% 84%,transparent 84% 90%,#000 90%);
 }
-/* The launcher spans almost the full width in portrait. Reserve one
-   fixed strip for the badge so an arriving update never shifts buttons. */
+#menu #buildStatus[hidden]{display:none}
+#menu #buildStatus strong{font-weight:700;font-family:inherit;font-size:13px;line-height:1.2}
+#menu #buildStatus span{font-size:11px;line-height:1.25;color:#39263e}
+#menu #buildStatus:focus-visible{outline:2px solid white;outline-offset:3px}
+#menu #buildStatus:disabled{cursor:wait;opacity:.9}
+@keyframes highwaySunset{from{background-position:0 50%}to{background-position:100% 50%}}
+@media(prefers-reduced-motion:reduce){#menu #buildStatus{animation:none;background-position:50% 50%}}
 @media(max-aspect-ratio:94/100){
   #menu:has(#buildStatus:not([hidden])) #grid{bottom:calc(var(--b) + 52px)}
-}
-@media(orientation:landscape) and (max-width:550px){
-  #menu .buildStatusFacts{display:grid;grid-template-columns:auto auto;gap:3px 4px}
-  #menu #buildAge{grid-column:1/-1;border:0;padding:0;margin:0}
 }

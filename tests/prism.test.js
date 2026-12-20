@@ -8,7 +8,7 @@ import {parked} from '../src/city/parked.js'
 import {oceanDepth} from '../src/city/atlas.js'
 
 test('ReflexCore hunt covers all districts and stock jump lines',()=>{
-  assert.equal(relics.length,50)
+  assert.equal(relics.length,70)
   assert.equal(new Set(relics.map(r=>r.zone)).size,9)
   for(const r of relics)assert(!insideSolid(r.x,r.y+.8,r.z,2))
   for(const tree of [...forest.pine,...forest.palm])assert.equal(oceanDepth(tree.x,tree.z),0)

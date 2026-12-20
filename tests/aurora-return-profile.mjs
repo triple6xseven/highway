@@ -171,7 +171,7 @@ try{
       console.error('LOAD',expected,injection,camera)
       await page.goto(url,{waitUntil:'domcontentloaded'})
       await page.waitForFunction(()=>window.highwayReport?.().draws>0)
-      assert.equal((await page.locator('#buildRevision').innerText()).trim(),expected)
+      assert.equal(await page.evaluate(()=>highwayReport().build),expected)
       console.error('Enter City from stock menu',injection)
       await page.locator('#city').tap()
       await page.waitForFunction(()=>{const r=highwayReport();return r.phase==='drive'&&r.city?.pass==='Last Aurora'&&r.draws>0})

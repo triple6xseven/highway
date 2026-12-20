@@ -1,7 +1,7 @@
 import {elevation,mapDistrict,wrap} from './atlas.js'
 import {chunkIndex,chunks} from './blocks.js'
 
-// Stable save order. Heights are axle elevations at interception, not
+// Append only: each index is a permanent collectible ID. Heights are axle elevations, not
 // offsets from the terrain under a flying car. The last flag requires air.
 export const relics=[
   // Orchid Maze
@@ -22,7 +22,26 @@ export const relics=[
   // Tape Beach and the returning reef
   [0,382,19,true],[33,535],[120,1020],[-240,864],[240,701],
   // Night Basilica
-  [480,601],[529,562],[840,647],[960,888],[600,998]
+  [480,601],[529,562],[840,647],[960,888],[600,998],
+  // Second trail (IDs 50–69). Follow the architecture and trail markers:
+  // Firefly Fen and the second crest on the Orchid Wash dirt line.
+  [-836,-706],[-545,-533],
+  // Pearl Cathedral and the northern Sunken Observatory approach.
+  [5,-843],[-115,-1005],
+  // Windglass survey fins, the winter market backstreet and Relay Yard.
+  [835,-989],[957,-698],[513,-652],
+  // Opal Garden and the inner edge of the marble arcade.
+  [-836,102],[-473,-103],
+  // Solar Court and the approach to the orbital radar.
+  [-43,49],[7,-161],
+  // Copper Canopy avenue and the mushroom wood's eastern lantern road.
+  [844,294],[958,157],
+  // Ember Vale and a level crossing between Cinder Spine's crests.
+  [-836,858],[-1016,842],
+  // Siren Dunes and the quiet side of the promenade.
+  [177,535],[38,575],
+  // Moonchalk Basin, the Orrery walk and the basilica's eastern bypass.
+  [715,805],[838,752],[594,420]
 ].map(([x,z,y=elevation(x,z),jump=false],id)=>({id,x,z,y,jump,zone:mapDistrict(x,z)}))
 
 const buckets=chunks.map(()=>[])
@@ -32,15 +51,28 @@ for(const item of relics){
     if(!cell.includes(item))cell.push(item)
   }
 }
-const key='highway.reflex.r1'
+// The shipped client's reader accepts exactly 50 bits. Never lengthen its
+// key: a cached/offline build must still see the player's original finds.
+// The append-only ledger includes that prefix as a backup against stale
+// tabs. Never migrate on read; a fresh profile or Lobby visit writes nothing.
+const originalKey='highway.reflex.r1',originalCount=50,ledgerKey='highway.reflex.r2'
+const bitmap=value=>typeof value==='string'&&value.length<=4096&&/^[01]+$/.test(value)?value:''
+function mergeFound(found,bits){
+  for(let id=0;id<Math.min(relics.length,bits.length);id++)if(bits[id]==='1')found.add(id)
+}
+function readProgress(storage,found){
+  const original=bitmap(storage.getItem(originalKey)),ledger=bitmap(storage.getItem(ledgerKey))
+  if(original.length===originalCount)mergeFound(found,original)
+  mergeFound(found,ledger)
+  return {original,ledger}
+}
 export class RelicHunt{
   found=new Set()
   dirty=false
-  constructor(){
+  constructor(storage){
     try{
-      const data=localStorage.getItem(key)
-      if(data?.length===relics.length)
-        for(const r of relics)if(data[r.id]==='1')this.found.add(r.id)
+      this.storage=storage??globalThis.localStorage
+      if(this.storage)readProgress(this.storage,this.found)
     }catch{}
   }
   get left(){return relics.length-this.found.size}
@@ -59,6 +91,15 @@ export class RelicHunt{
   }
   save(){
     this.dirty=false
-    try{localStorage.setItem(key,relics.map(r=>this.found.has(r.id)?1:0).join(''))}catch{}
+    if(!this.storage)return
+    try{
+      // Re-read on pickup so a later save from a second open run cannot
+      // simply replace the first run's finds. Keep unknown future IDs.
+      const {original,ledger}=readProgress(this.storage,this.found)
+      const bits=relics.map(r=>this.found.has(r.id)?1:0).join('')+ledger.slice(relics.length)
+      if(bits!==ledger)this.storage.setItem(ledgerKey,bits)
+      const prefix=bits.slice(0,originalCount)
+      if(prefix!==original)this.storage.setItem(originalKey,prefix)
+    }catch{}
   }
 }

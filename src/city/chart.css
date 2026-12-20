@@ -113,7 +113,7 @@
 }
 #cityMap .passHeading{display:flex;align-items:center;justify-content:space-between;font-size:13px;margin:2px 0 8px;gap:6px}
 #cityMap .passHeading span{color:#86f7ea;white-space:nowrap;font-size:12px}
-#cityMap #passList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#cityMap #passList{max-height:min(28dvh,265px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
 #cityMap #passList button{
   display:flex;gap:8px;justify-content:start;padding:5px 7px;line-height:1.04;font-size:13px;text-align:left;
   color:#f8f6ff;background:#ffffff07;border:1px solid #9889cc50;min-height:40px;height:auto;border-radius:10px 4px

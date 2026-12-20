@@ -124,7 +124,7 @@ try{
       console.error('LOAD',expected,mode,name)
       await page.goto(url,{waitUntil:'domcontentloaded'})
       await page.waitForFunction(()=>window.highwayReport?.().draws>0)
-      assert.equal((await page.locator('#buildRevision').innerText()).trim(),expected)
+      assert.equal(await page.evaluate(()=>highwayReport().build),expected)
       await page.evaluate(()=>{__downhillLab.capture=true})
       if(connected)await page.locator('#city').tap()
       else{

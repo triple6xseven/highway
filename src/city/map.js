@@ -39,12 +39,6 @@ const styles=[
 const icons=styles.map(d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`)
 const group=i=>activities.filter(a=>a.zone===i&&!a.climb)
 const viewpoints=cityPockets.map(p=>({id:p.id,title:p.title,zone:p.zone,x:p.x,z:p.z,help:p.help,pocket:p}))
-const clues=[
-  'Between two ridges, east of the embers','Look north beyond the columns',
-  'Under the giant purple caps','Follow the submerged stars',
-  'In the shadow of the black spires','West of the giant wood',
-  'Where the valley glows like a furnace','South of the winter lights'
-]
 const point=x=>100*(wrap(x)+half)/size+'%'
 function roads(){
   const lines=[],gapsByStreet=[...glasslineRoadGaps,basilicaGalleryGap]
@@ -294,7 +288,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
     const here=game().player.ridge===g.index+1
     const known=exploration.passes.has(g.id)
     const headline=get('passAside').querySelector('strong')
-    text(headline,known?districtName(g.x,g.z-g.dir*15)+' · '+skies[g.index][3]:clues[g.index])
+    text(headline,known?districtName(g.x,g.z-g.dir*15)+' · '+skies[g.index][3]:g.clue)
     text(headline.nextElementSibling,exploration.passes.size+' / '+climbs.length)
     for(let i=0;i<climbs.length;i++){
       const selected=i===g.index
@@ -316,7 +310,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
   }
   for(const g of climbs){
     const row=document.createElement('button'),pin=document.createElement('button')
-    const n='0'+(g.index+1)
+    const n=g.number
     row.innerHTML='<b>'+n+'</b><span></span>'
     pin.innerHTML='<b>'+n+'</b>'
     pin.setAttribute('aria-label',g.name)
@@ -823,7 +817,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
         const at=together?d.remote:mapPoint(d.remote)
         alignArrow(row.firstElementChild,p,at.x,at.z)
         text(row.children[1],d.friend.nick)
-        text(row.lastChild,d.away?'Paused':!together?(d.remote.ridge?'Pass 0'+d.remote.ridge:'City'):metres(d.gap))
+        text(row.lastChild,d.away?'Paused':!together?(d.remote.ridge?'Pass '+ridgeOf(d.remote).number:'City'):metres(d.gap))
       }
       lastCrew=visible
       if(crew.hidden!==!visible)crew.hidden=!visible
@@ -851,7 +845,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
           else if(p.x<395){x=386;z=154}
         }
         alignArrow(arrow,p,x,z)
-        label=(a.climb?'0'+(a.climb.index+1)+' · '+a.title:eventById[active.goal].title)+' · '+metres(distance(p.x,p.z,x,z))
+        label=(a.climb?a.climb.number+' · '+a.title:eventById[active.goal].title)+' · '+metres(distance(p.x,p.z,x,z))
       }
       if(active.pulse)message=active.pulse+'/10 · '+(g.time-active.pulseAt).toFixed(2)+' s'
       else if(active.slalom)message=`${active.slalom}/9 · ${(g.time-active.slalomAt).toFixed(2)} s`

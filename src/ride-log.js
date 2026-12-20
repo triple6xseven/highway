@@ -1,4 +1,5 @@
 import {extendedLog} from './ride-trace.js'
+import {rideDevice} from '../diagnostics/device.js'
 
 // Sample one completed submission at most four times per second while
 // recording. A zero-timeout fence only says whether the previous work
@@ -143,7 +144,7 @@ export function installRideLog(button,copy,status,read,measure){
   let maxHud=0,renderAt=0,maxGap=0,slow=null,slowScore=0
   let intervals=0,driveMs=0,longGaps=0,session,hitch,hitchScore=0,baseline
   const capacity=64, rows=new Array(capacity)
-  let active=false, copying=false, start=0, last=0, sampleAt=0, count=0
+  let platform, active=false, copying=false, start=0, last=0, sampleAt=0, count=0
   let rendered=0,maxSim=0,maxDraw=0,maxLate=0
   let frames=0,worst=0,long=0,totalLong=0,peak=0
   function state(message){
@@ -166,6 +167,7 @@ export function installRideLog(button,copy,status,read,measure){
     probe.reset()
     slow=hitch=baseline=null
     hitchScore=0
+    platform=rideDevice(navigator)
     session=drivingLog()
     intervals=driveMs=longGaps=0
     slowScore=maxHud=renderAt=maxGap=0
@@ -202,7 +204,7 @@ export function installRideLog(button,copy,status,read,measure){
     sample(now)
     const recent=Array.from({length:Math.min(count,capacity)},(_,i)=>rows[(Math.max(0,count-capacity)+i)%capacity])
     const report={
-      seconds:Math.round((now-start)/1000),samples:count,longFrames50ms:totalLong,peakFrameMs:Math.round(peak),
+      platform,seconds:Math.round((now-start)/1000),samples:count,longFrames50ms:totalLong,peakFrameMs:Math.round(peak),
       columns:'s,frames,maxMs,long50,phase,area,x,z,water%,kmh,ping,geometries,textures,blocks,draws,contextLost,jsHeapMiB,level,target,width,height,cityCold,cityWarm,cityEvicted,riderPrep,triangles,ceiling,reserve,gpuMs,rendered,simMaxMs,submitMaxMs,callbackLateMaxMs,windowMs,drawGapMaxMs,hudMaxMs,queueChecks,queueBusy,yaw,view,peers,nearestM,profile,samples,climb,passResident,passBuilt,drawIntervals,driveMs,drawLong50,radioMs,underruns,sent,skipped',
       driving:session.summary(),recent
     }
