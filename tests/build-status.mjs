@@ -3,7 +3,7 @@ import {execFile} from 'node:child_process'
 import {createServer} from 'node:http'
 import {tmpdir} from 'node:os'
 import {extname,isAbsolute,join,relative,resolve,sep} from 'node:path'
-import {copyFile,mkdir,mkdtemp,readFile,rm} from 'node:fs/promises'
+import {copyFile,mkdir,mkdtemp,readFile,rm,writeFile} from 'node:fs/promises'
 import {once} from 'node:events'
 import {fileURLToPath} from 'node:url'
 import {promisify} from 'node:util'
@@ -23,6 +23,14 @@ const old={id:'a123456789',at:now-(2*86400+3*3600+4*60+5)*1000}
 const next={id:'b987654321',at:now}
 const latest={id:'c234567890',at:now+1000}
 let server,browser,serving=old,repair
+// This fixture holds a real response on purpose while Chromium injects
+// native inputs. Give both sides of that specific test lease extra time;
+// production Workers, the menu watchdog and the other fixtures are unchanged.
+const workerRepairBudget=30000,menuRepairBudget=45000
+function fixtureBudget(source,from,to){
+  assert.equal(source.split(from).length,2,'Update fixture lost its single timer anchor: '+from)
+  return source.replace(from,to)
+}
 const mime={
   '.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8',
   '.json':'application/json','.webmanifest':'application/manifest+json','.wasm':'application/wasm',
@@ -35,11 +43,17 @@ async function prepare(label,buildInfo){
   await build({root,base:'./',logLevel:'error',define:{
     __HIGHWAY_RELEASE_AT__:JSON.stringify(buildInfo.at),
     __RIDE_BUILD__:JSON.stringify(buildInfo.id)
-  },plugins:[{name:'loopback-build-status-fixture',transformIndexHtml(html){
+  },plugins:[{name:'loopback-build-status-fixture',enforce:'pre',transform(code,id){
+    if(id.split('?')[0].replaceAll('\\','/').endsWith('/src/build-status.js'))
+      return fixtureBudget(code,'},12000)','},'+menuRepairBudget+')')
+  },transformIndexHtml(html){
     return html.replace(/<link\b[^>]*\brel=["'](?:preconnect|dns-prefetch)["'][^>]*>/gi,'')
   }}],build:{outDir:buildInfo.dist,emptyOutDir:true}})
-  // The shipped generator and complete asset hashes, not a mock controller.
-  for(const name of ['LICENSE','scripts/offline.mjs','scripts/worker.js','scripts/worker-legacy.js'])await copyFile(join(root,name),join(folder,name))
+  // Hash the locally built copies and exercise a real Worker controller.
+  for(const name of ['LICENSE','scripts/offline.mjs','scripts/worker-legacy.js'])await copyFile(join(root,name),join(folder,name))
+  const worker=await readFile(join(root,'scripts','worker.js'),'utf8')
+  await writeFile(join(folder,'scripts','worker.js'),fixtureBudget(worker,
+    '() => controller.abort(), 8000','() => controller.abort(), '+workerRepairBudget))
   await promisify(execFile)(process.execPath,[join(folder,'scripts','offline.mjs')],{cwd:folder})
   const [stamp,assets]=String(await readFile(join(buildInfo.dist,'sw.js'))).split('\n')
   buildInfo.version=JSON.parse(stamp.slice('const VERSION = '.length))
@@ -153,18 +167,30 @@ try{
   let allowRepair,arrive
   const started=new Promise(resolve=>{arrive=resolve})
   repair={path:damaged.pathname,arrived:arrive,release:new Promise(resolve=>{allowRepair=resolve})}
+  const arcade=await el('arcade').boundingBox()
+  assert(arcade)
+  async function assertRepairStillHeld(input){
+    const state=await page.evaluate(()=>{
+      const status=document.getElementById('buildStatus')
+      return {disabled:status.disabled,caption:status.lastElementChild.textContent,
+        inert:!!document.getElementById('arcade').closest('[inert]')}
+    })
+    assert.deepEqual(state,{disabled:true,caption:'Updating…',inert:true},
+      'Fixture repair lease expired before '+input)
+  }
   try {
     await button.tap()
     let timer
     try { await Promise.race([started,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Replacement repair did not start')),5000)})]) }
     finally { clearTimeout(timer) }
-    const arcade=await el('arcade').boundingBox()
-    assert(arcade)
-    await page.touchscreen.tap(arcade.x+arcade.width/2,arcade.y+arcade.height/2)
-    assert.equal(await page.evaluate(()=>highwayReport().phase),'menu','Tap launched a drive while an update was replacing its runtime')
     await page.evaluate(()=>document.activeElement?.blur())
+    await assertRepairStillHeld('Enter')
     await page.keyboard.press('Enter')
     assert.equal(await page.evaluate(()=>highwayReport().phase),'menu','Enter launched a drive while an update was replacing its runtime')
+    await assertRepairStillHeld('touch')
+    await page.touchscreen.tap(arcade.x+arcade.width/2,arcade.y+arcade.height/2)
+    assert.equal(await page.evaluate(()=>highwayReport().phase),'menu','Tap launched a drive while an update was replacing its runtime')
+    await assertRepairStillHeld('repair release')
     assert.equal(nav.length,before)
   } finally { repair=null;allowRepair() }
   await page.waitForFunction(()=>document.querySelector('#buildStatus span').textContent.includes('Tap to retry'))
@@ -204,6 +230,10 @@ try{
     const waiting=(await navigator.serviceWorker.getRegistration()).waiting
     return waiting?.state==='installed'&&waiting!==window.priorWaitingBuild
   })
+  // Registration identity can change before the subscribed statechange
+  // handler updates the current caption. Fail only if it stays stale.
+  await page.waitForFunction(()=>document.querySelector('#buildStatus span').textContent==='Tap to update',
+    undefined,{timeout:5000})
   assert.equal(await button.locator('span').innerText(),'Tap to update',
     'A superseded waiting worker must not leave its failure reason on a new release')
   assert.equal(nav.length,before)
