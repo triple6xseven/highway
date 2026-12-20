@@ -394,3 +394,43 @@ test('Quality lock leaves Auto frame pacing and recovery independent from resolu
   play(60,12)
   assert.deepEqual([b.level,b.reserve,b.scale(2.52)],[0,0,2.52])
 })
+
+test('auto phone pacing preserves scarce callbacks, while manual 30 and recovery keep pacing',()=>{
+  const fixed=new Pacer(),auto=new Pacer()
+  const arrivals=[18,18,44,66,21,34,41,59]
+  let now=1000
+  const windows=(count,series)=>{
+    const total={auto:0,fixed:0,available:0,ms:0}
+    for(let i=0;i<count;i++){
+      const dt=series[i%series.length];now+=dt
+      total.ms+=dt
+      total.available++
+      total.auto+=+auto.due(now,30,true)
+      total.fixed+=+fixed.due(now,30)
+    }
+    return total
+  }
+  windows(48,arrivals)
+  const starved=windows(160,arrivals)
+  assert.equal(starved.auto,starved.available,'no extra skipped callbacks when browser is already below 29 Hz')
+  assert.ok(starved.fixed<starved.available*.9,'negative control: deadline pacing drops additional usable callbacks')
+  windows(80,[1000/60])
+  const recovery=windows(240,[1000/60])
+  assert.ok(recovery.auto>=118&&recovery.auto<=122)
+  assert.equal(recovery.auto,recovery.fixed,'normal 30 FPS cadence returns once browser headroom is back')
+})
+
+test('slow-callback protection needs repeated evidence and never leaks into fixed 30',()=>{
+  const p=new Pacer(),fixed=new Pacer()
+  let now=1000
+  for(let i=0;i<80;i++){now+=1000/60;assert.equal(p.due(now,30,true),fixed.due(now,30))}
+  now+=200
+  assert.ok(p.due(now,30,true))
+  assert.equal(p.passthrough,false,'a single long interruption must not disable pacing')
+  for(let i=0;i<50;i++){now+=40;p.due(now,30,true)}
+  assert.ok(p.passthrough)
+  now+=16
+  assert.ok(p.due(now,30))
+  assert.equal(p.passthrough,false)
+  assert.equal(p.due(now+16,30),false)
+})

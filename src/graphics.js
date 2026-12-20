@@ -51,11 +51,45 @@ export class Pacer{
   hz=0
   last=0
   cadence=0
-  due(now,hz){
-    if(!hz){this.next=this.hz=0;return true}
-    const step=1000/hz,dt=now-this.last
+  // Auto 30 on phone passes is a ceiling for surplus callbacks, not a
+  // reason to throw away usable draws on an already slower browser.
+  guard=false
+  windowMs=0
+  arrivals=0
+  slowWindows=0
+  fastWindows=0
+  passthrough=false
+  due(now,hz,protectSlow=false){
+    const previous=this.last
     this.last=now
-    if(hz!==this.hz||dt<0||dt>step*2.5){
+    const dt=now-previous
+    const guard=protectSlow&&hz===30
+    const changed=hz!==this.hz||guard!==this.guard
+    if(changed||dt<0||dt>350){
+      this.windowMs=this.arrivals=this.slowWindows=this.fastWindows=0
+      this.passthrough=false
+    }
+    this.guard=guard
+    if(!hz){this.next=this.hz=0;return true}
+    const step=1000/hz
+    if(guard&&!changed&&dt>0&&dt<=350){
+      this.windowMs+=dt
+      this.arrivals++
+      if(this.windowMs>=480){
+        const rate=this.arrivals*1000/this.windowMs
+        this.slowWindows=rate<29?this.slowWindows+1:0
+        this.fastWindows=rate>=36?this.fastWindows+1:0
+        if(this.slowWindows>=2)this.passthrough=true
+        if(this.fastWindows>=2)this.passthrough=false
+        this.windowMs=this.arrivals=0
+      }
+    }
+    if(this.passthrough){
+      this.next=now+step
+      this.cadence=0
+      return !!dt
+    }
+    if(changed||dt<0||dt>step*2.5){
       this.hz=hz
       this.next=now+step
       this.cadence=0
