@@ -54,3 +54,11 @@
 #renderOptions small{margin-top:10px}
 #graphicsReset{width:100%;margin-bottom:5px}
 #perfStats{position:absolute;z-index:2;pointer-events:none;top:31%;left:var(--l);margin:0;padding:7px 9px;border-radius:8px;white-space:pre;line-height:1.42;font-size:11px;font-weight:600;letter-spacing:0;font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums;background:#120d25dc;color:#b1faed;border:1px solid #85f6e33d}
+#fps{display:grid;justify-items:end;gap:2px;white-space:nowrap;line-height:1.07;font-variant-numeric:tabular-nums}
+#fps b{font-weight:700}
+#fps small{color:#d8cee8;font-size:10px;font-weight:500;letter-spacing:0;text-transform:none}
+#fps[data-pace=adaptive] small{color:#ffdc9e}
+@media(pointer:coarse){
+  /* Reserve the same two-line footprint before the first FPS sample. */
+  #hud.city ~ #fps{min-width:120px;min-height:36px;align-content:center}
+}

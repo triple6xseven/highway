@@ -1,3 +1,5 @@
+import {meterDock} from './fps-meter.js'
+
 // Landscape button layout measured from the in-game reference.
 const landscape={
   left:[.086,.875],right:[.192,.875],gas:[.879,.865],brake:[.767,.875],
@@ -8,7 +10,7 @@ const landscape={
 // independent, and only override the controls the player actually moved.
 export function installLayout(saved,save){
   const get=id=>document.getElementById(id)
-  const hud=get('hud'),veil=get('veil'),pad=get('thumbGuide')
+  const hud=get('hud'),veil=get('veil'),pad=get('thumbGuide'),meter=get('fps')
   const ids=['thumbGuide','left','right','gas','brake','nitro','handbrake','autoDrive','driveHorn','driveRewind','radioGesture']
   const touch=ids.map(get)
   const desktopNames={
@@ -76,6 +78,7 @@ export function installLayout(saved,save){
   let draft=null,key,drag=null,mode,wasPinned,pending=null
   const portrait={radioGesture:[.89,.209]}
   const pinned='.tools button,#cityStop,#speed,#rideSocial,#ridePing,#cityRadar,#spotHint,#warp,#quickChat,.stats,#descentChip,#meet'
+  const meterPosition=['top','left','right','bottom','transform']
   const dimensions=()=>({w:hud.clientWidth||innerWidth,h:hud.clientHeight||innerHeight})
   const current=()=>hud.clientWidth>hud.clientHeight?'wide':'tall'
   const isPC=()=>draft?editingPC:desktopMode()
@@ -98,6 +101,31 @@ export function installLayout(saved,save){
     node.style.setProperty('--control-x',x-box.width/2+'px')
     node.style.setProperty('--control-y',y-box.height/2+'px')
   }
+  function clearMeterDock(){
+    if(!meter.classList.contains('meterPlaced'))return
+    meter.classList.remove('meterPlaced')
+    for(const side of meterPosition)meter.style.removeProperty(side)
+  }
+  function placeMeter(wide,limit){
+    if(meter.hidden)return
+    clearMeterDock()
+    if(!hud.classList.contains('city'))return
+    // This runs with touch layout changes, not in the frame-rate sampler.
+    // Sample after every control, including the radio, has its own dock.
+    const placed=[...controls,...hud.querySelectorAll(pinned+',#passMeter,#angleMeter')]
+      .map(node=>node.getBoundingClientRect()).filter(b=>b.width&&b.height)
+    const box=meter.getBoundingClientRect(),point=meterDock(box,limit,placed,wide)
+    if(!point)return
+    const [x,y]=point
+    if(x===box.left&&y===box.top)return
+    // Override the usual portrait online bottom-center anchor only if it
+    // collides. Clear these values before measuring the next layout.
+    meter.style.setProperty('top',y+'px','important')
+    meter.style.left=x+'px'
+    meter.style.right=meter.style.bottom='auto'
+    meter.style.transform='none'
+    meter.classList.add('meterPlaced')
+  }
   function apply(){
     const pc=isPC()
     mobileButton.hidden=!desktopMode()
@@ -119,6 +147,7 @@ export function installLayout(saved,save){
     const inheritedControls=(pending?.[alternateKey]??saved.touchLayouts[alternateKey])
     const custom=draft||saved.touchLayouts[activeKey]||{}
     if(pc){
+      clearMeterDock()
       placeDesktop(custom,area)
       return
     }
@@ -174,12 +203,12 @@ export function installLayout(saved,save){
     // Radio is shared between control modes. In a new orientation prefer
     // the same edge, then find a clear opening outside the driving line.
     const radio=get('radioGesture'),box=boxes[ids.indexOf('radioGesture')]
-    if(!box.width||!box.height)return
+    if(!box.width||!box.height)return placeMeter(wide,limit)
     const side=wide?'wide':'tall',alternate=wide?'tall':'wide'
     const inherited=saved.radioDock?.[side]??Object.entries(saved.touchLayouts)
       .find(([k,v])=>k.endsWith('-'+side)&&Array.isArray(v?.radioGesture))?.[1].radioGesture
     const own=custom.radioGesture??(draft?null:inherited)
-    if(own){place(radio,own,{box,area,limit});return}
+    if(own){place(radio,own,{box,area,limit});return placeMeter(wide,limit)}
     const reserved=[...controls,...hud.querySelectorAll(pinned)].filter(n=>n!==radio).map(n=>n.getBoundingClientRect())
       .filter(b=>b.width&&b.height)
     const right=!((saved.radioDock?.[alternate]??inheritedControls?.radioGesture)?.[0]<.5)
@@ -190,6 +219,7 @@ export function installLayout(saved,save){
       const b=radio.getBoundingClientRect()
       if(!reserved.some(a=>b.left<a.right+5&&b.right>a.left-5&&b.top<a.bottom+5&&b.bottom>a.top-5))break
     }
+    placeMeter(wide,limit)
   }
   function placeDesktop(custom,area){
     // Freeze original row positions before removing any icon from flex flow.

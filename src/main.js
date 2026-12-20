@@ -40,7 +40,8 @@ import { installRideLog } from './ride-log.js'
 import { telemetry } from './physics/telemetry.js'
 import { installLayout } from './touch-layout.js'
 import { installAnalog } from './analog.js'
-import {detectDevice,installGraphics,normalizeGraphics,Pacer} from './graphics.js'
+import {detectDevice,displayProfile,installGraphics,normalizeGraphics,Pacer,renderPlan} from './graphics.js'
+import {fpsMeter} from './fps-meter.js'
 import {FrameStats} from './frame-stats.js'
 import './graphics.css'
 import './analog.css'
@@ -128,7 +129,7 @@ const buildStatus=installBuildStatus(el('menu'),{
 })
 buildStatus.show(true)
 const clock=new TickClock()
-let flow=0, combo=0, sincePass=100, last=0, idleTime=0, frames=0, elapsed=0
+let flow=0, combo=0, sincePass=100, last=0, idleTime=0
 let recordAtStart=0, nextSave=0, alone=false
 import {installStreams} from './streams.js'
 const radio=new Radio()
@@ -446,7 +447,11 @@ function celebrate(message){
 const label=[...el('names').children]
 const spd=el('speed').querySelector('b')
 const streak=el('flow').querySelector('b')
-const fps=el('fps')
+const fps=fpsMeter(el('fps'),()=>({
+  profile:displayProfile(saved),target:world.target,
+  requested:renderPlan(device,saved.quality,saved.graphics).target,
+  peer:pair?.active?pair.cap:0
+}))
 const pcHud=desktop(el('hud'))
 const gauge=el('angleMeter')
 const showDriftGauge=driftGauge(gauge,saved)
@@ -763,7 +768,7 @@ function sync(){
   el('speed').hidden=inCabin(visibleView())&&!race.lookBack&&!race.player?.prototype
   showGraphics()
   driveStats.hidden=!saved.graphics.telemetry||!playing()
-  fps.hidden=!saved.meter||!playing()||!driveStats.hidden
+  fps.show(saved.meter&&playing()&&driveStats.hidden)
   const guide=control()==='motion'?'Tilt to steer. Hold Nitro to boost. Tap Recenter to reset tilt.':
     control()==='thumb'?'Drag anywhere to steer. Hold Nitro to boost. Slide up for gas, down to brake. Lift to settle into the nearest lane.':
     'Hold arrows to steer, Gas to accelerate or Brake to slow down. Hold Nitro to boost.'
@@ -874,7 +879,7 @@ function screenChange(next){
     'The race continues. Your car brakes and the clock keeps running.')
   el('options').scrollTop=0
   last=0
-  frames=elapsed=0
+  fps.reset()
   if(playing())stats.reset()
   idleTime=playing()?0:.12
   if(!playing())radio.tick(0,race.player,flow,false)
@@ -1657,8 +1662,12 @@ function hide(leaving=false){
   streams.visibility(phase,leaving)
 }
 window.addEventListener('pagehide',()=>hide(true))
-window.addEventListener('pageshow',e=>{if(e.persisted&&!document.hidden)streams.visibility(phase)})
-document.addEventListener('visibilitychange',()=>{if(document.hidden)hide();else streams.visibility(phase);last=0})
+function showPage(){
+  fps.reset()
+  streams.visibility(phase)
+}
+window.addEventListener('pageshow',e=>{if(e.persisted&&!document.hidden)showPage()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hide();else showPage();last=0})
 
 const parked={steer:0,throttle:0,brake:1,handbrake:0,boost:false,nitro:false}
 const cityPark={...parked,brake:0}
@@ -2069,12 +2078,7 @@ function animate(now){
     if(!race.city)world.markers(label)
     if(stamp)recordRide.hud(now,performance.now()-stamp,world,submitMs,race)
   }
-  elapsed+=step
-  frames++
-  if(elapsed>=.6){
-    if(!fps.hidden)text(fps,Math.round(frames/elapsed)+' FPS')
-    elapsed=frames=0
-  }
+  if(playing())fps.draw(now)
 }
 
 function setTeam(next){
