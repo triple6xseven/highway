@@ -243,3 +243,7 @@ The recorder exists only in this test build and sends nothing. Compare first
 versus repeated visits separately, and do not infer physical-phone FPS.
 
 For finish qualification run `node tests/downhill-acceptance.mjs` on a fixed revision and compare a candidate with `--baseline=<saved JSON>`. It drives the full 22 routes in the fixed-step simulation. Neither test claims WebKit hardware equivalence.
+
+### Tyre trail update cost
+
+The skid renderer caches the orientation of stored tyre marks until their ring entries are overwritten and precomputes the fixed plume phases. The live tyre, shaders, quality and fade remain unchanged. A matched City and standalone Node fixture checked 1,680 moving, coasting, impact and wrap frames; all 6,954,720 bytes of visible geometry attributes matched. Two warm alternating runs of 10,080 updates per batch measured medians of 100.3 → 74.5 ms and 142.7 → 105.9 ms in City, and 106.9 → 97.6 ms and 95.9 → 81.6 ms standalone. This measures a small CPU stage, not total frame time or iPhone FPS. Reproduce with `node tests/bench-skid-orientation.mjs <baseline-checkout>`.

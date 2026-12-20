@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {ChangedRows} from './buffer-prefix.js'
 
 // One immutable instrument texture. Digits are glyph quads in the same draw
 // as the dial faces, so neither the canvas nor a font is touched at speed.
@@ -115,11 +116,21 @@ export function driverCluster(){
   }
   rect(screen,0,0,W,352);windowUV(screen,1,1,W-1,351)
   for(let i=0;i<leds.length;i++)rect(leds[i],370+i*24,25,389+i*24,40)
+  const positions=new ChangedRows(pos),uvs=new ChangedRows(map),colours=new ChangedRows(light)
+  function changedQuad(rows,i){rows.mark(i);rows.mark(i+3)}
   function numeral(n,value,shift=0){
-    const {i,x,y,w,h}=numbers[n]
-    const b=value<0?0:w*.5
-    rect(i,x+shift-b,y-h*.5,x+shift+b,y+h*.5)
-    if(value>=0)windowUV(i,value*84+1,371,value*84+83,510)
+    const d=numbers[n],{i,x,y,w,h}=d
+    if(d.shift!==shift||(d.value<0)!==(value<0)){
+      const b=value<0?0:w*.5
+      rect(i,x+shift-b,y-h*.5,x+shift+b,y+h*.5)
+      changedQuad(positions,i)
+      d.shift=shift
+    }
+    if(d.value!==value&&value>=0){
+      windowUV(i,value*84+1,371,value*84+83,510)
+      changedQuad(uvs,i)
+    }
+    d.value=value
   }
   function integer(start,value,advance){
     const v=Math.max(0,Math.min(999,Math.round(value)||0)),shift=v<10?-advance:v<100?-advance*.5:0
@@ -162,25 +173,30 @@ export function driverCluster(){
     const speed=Math.round(Math.abs(p.v)*3.6),gear=p.reverse?10:(p.gear||11)
     const rpm=Math.round(p.rpm||0),fuel=Math.round((p.tank??1)*100)
     const count=Math.floor(12*T.MathUtils.clamp((rpm/limit-.50)*2.12,0,1))
-    if(speed!==lastSpeed||gear!==lastGear||fuel!==lastBoost){
-      integer(0,speed,82);numeral(3,gear);integer(4,fuel,33)
+    if(speed!==lastSpeed){integer(0,speed,82);lastSpeed=speed}
+    if(gear!==lastGear){numeral(3,gear);lastGear=gear}
+    if(fuel!==lastBoost){
+      integer(4,fuel,33)
       needle(boost,826,fuel*.01)
-      map.needsUpdate=pos.needsUpdate=true
-      lastSpeed=speed;lastGear=gear;lastBoost=fuel
+      changedQuad(positions,boost)
+      lastBoost=fuel
     }
     if(lastRpm!==rpm){
       needle(tach,198,rpm/(1000*Math.ceil(limit/1000)))
-      pos.needsUpdate=true
+      changedQuad(positions,tach)
       lastRpm=rpm
     }
     if(count!==lastLights){
-      for(let j=0;j<12;j++){
+      const low=lastLights===undefined?0:Math.min(count,lastLights)
+      const high=lastLights===undefined?12:Math.max(count,lastLights)
+      for(let j=low;j<high;j++){
         color.setHex(j>=count?0x2d3242:j<7?0x75fff1:j<10?0xffbe71:0xff3362)
         for(let k=0;k<4;k++)light.setXYZ(leds[j]+k,color.r,color.g,color.b)
       }
-      light.needsUpdate=true
+      colours.mark(leds[low]);colours.mark(leds[high-1]+3)
       lastLights=count
     }
+    positions.flush();uvs.flush();colours.flush()
   }
   return {mesh,update,prepare}
 }

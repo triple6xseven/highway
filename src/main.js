@@ -2207,7 +2207,7 @@ function animate(now){
       recordRide(now,simMs,undefined,undefined,undefined,clock.ticks-ticks)
       const limit=pair?.active?Math.min(world.target||Infinity,pair.cap||Infinity):world.target
       const protectSlow=!pair?.active&&limit===30&&saved.graphics.target==='auto'&&!saved.graphics.saver&&
-        !!(device.ios||device.android)&&!!(race.course||race.player.ridge)
+        !!(device.ios||device.android)&&!!(race.course||race.player.ridge)&&(world.widePassPacing?'wide':true)
       if(playing()&&!pacer.due(now,limit===Infinity?0:limit,protectSlow)&&!dirtyFrame){
         timing?.mark(3)
         recordRide.skip()

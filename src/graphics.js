@@ -63,11 +63,12 @@ export class Pacer{
   previousArrivals=0
   nearPairs=0
   passthrough=false
+  lastMiss=-Infinity
   due(now,hz,protectSlow=false){
     const previous=this.last
     this.last=now
     const dt=now-previous
-    const guard=protectSlow&&hz===30
+    const guard=hz===30&&protectSlow
     const changed=hz!==this.hz||guard!==this.guard
     if(changed||dt<0||dt>350){
       this.windowMs=this.arrivals=this.slowWindows=this.fastWindows=0
@@ -103,6 +104,7 @@ export class Pacer{
       return !!dt
     }
     if(changed||dt<0||dt>step*2.5){
+      this.lastMiss=-Infinity
       this.hz=hz
       this.next=now+step
       this.cadence=0
@@ -120,7 +122,14 @@ export class Pacer{
     // without forcing a short frame just before a long one.
     const stride=Math.round(step/this.cadence)
     const close=Math.abs(stride*this.cadence-step)<step*.055
-    if(late>step*.48)this.next=now+step
+    if(guard==='wide'&&late+.001>=step){
+      // A late draw followed by a full reset can keep rejecting every
+      // next short refresh even when the pass receives >30 callbacks/s.
+      // Repay half a slot only after repeated whole-slot misses. Never
+      // accumulate debt or change the deadline for a fixed cap.
+      this.next=now+(now-this.lastMiss<=480?step*.5:step)
+      this.lastMiss=now
+    }else if(late>step*.48)this.next=now+step
     else this.next+=step+(close?Math.max(0,late-lead*.6)*.1:0)
     return true
   }

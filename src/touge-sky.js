@@ -327,19 +327,45 @@ export function passSky(parent,u) {
     }
   }
 
+  const nearBand=n=>Math.abs(n-Math.round(n))<1e-10
+  // At an integer draw boundary, one ulp can add or remove a column.
+  // Repeat the original angular convention only for these ambiguous cases.
+  function exactArc(view,head){
+    let arc=0
+    for(let i=0;i<4;i++){
+      corner.set(i&1?1:-1,i&2?1:-1,.5).applyMatrix4(view.projectionMatrixInverse).applyQuaternion(view.quaternion)
+      const delta=Math.atan2(corner.x,-corner.z)-head
+      arc=Math.max(arc,Math.abs(Math.atan2(Math.sin(delta),Math.cos(delta))))
+    }
+    return arc>1.49?Math.PI:arc+.075
+  }
+
   return function update(camera,heading,s,view,route=passIndex){
     if(previousRoute!==route)selectSky(route)
     // Project the four corners to azimuth, including the cockpit's
     // asymmetric view. Leave enough arc for the 14 m parallax offsets.
     const facing=corner.set(0,0,-1).applyQuaternion(view.quaternion)
     const head=Math.atan2(facing.x,-facing.z)
-    let arc=0
+    // All four offsets only feed the maximum horizontal angle. For
+    // front-facing horizontal projections, |cross|/dot is monotonic in
+    // that angle; a side/back ray already requires the complete ring.
+    let fx=facing.x,fz=facing.z
+    if(fx===0&&fz===0){fx=Math.sin(head);fz=-Math.cos(head)}
+    let tangent=0
     for(let i=0;i<4;i++){
       corner.set(i&1?1:-1,i&2?1:-1,.5).applyMatrix4(view.projectionMatrixInverse).applyQuaternion(view.quaternion)
-      const angle=Math.atan2(corner.x,-corner.z)-head
-      arc=Math.max(arc,Math.abs(Math.atan2(Math.sin(angle),Math.cos(angle))))
+      let {x,z}=corner
+      if(x===0&&z===0){const az=Math.atan2(x,-z);x=Math.sin(az);z=-Math.cos(az)}
+      const dot=fx*x+fz*z
+      if(dot<=0){tangent=Infinity;break}
+      tangent=Math.max(tangent,Math.abs(fx*z-fz*x)/dot)
     }
-    arc=arc>1.49?Math.PI:arc+.075
+    const half=Math.atan(tangent),rotation=heading+route*.83
+    const phi=-head-heading-Math.PI/2,units=skyColumns/(Math.PI*2)
+    let arc=half>1.49?Math.PI:half+.075
+    if(Math.abs(half-1.49)<1e-12||arc!==Math.PI&&(
+      nearBand((phi-arc)*units)||nearBand((phi+arc)*units)||
+      nearBand((head+rotation-arc)*N/(Math.PI*2))||nearBand(arc*N/Math.PI)))arc=exactArc(view,head)
     sky.position.copy(camera.position)
     sky.rotation.y=heading
     // All ray corners inside this less-than-half-circle wedge implies
@@ -349,12 +375,10 @@ export function passSky(parent,u) {
     // steep views where the corners span a pole keep the whole sphere.
     if(arc===Math.PI)sky.geometry.setDrawRange(0,skyFull)
     else{
-      const phi=-head-heading-Math.PI/2,units=skyColumns/(Math.PI*2)
       const first=Math.floor((phi-arc)*units)-1,last=Math.floor((phi+arc)*units)+1
       const start=(first%skyColumns+skyColumns)%skyColumns
       sky.geometry.setDrawRange(start*skyColumnSize,Math.min(skyColumns,last-first+1)*skyColumnSize)
     }
-    const rotation=heading+route*.83
     const start=Math.floor((head+rotation-arc)*N/(Math.PI*2))
     const span=Math.min(N,Math.ceil(arc*N/Math.PI)+1)
     const first=((start%N+N)%N)*24

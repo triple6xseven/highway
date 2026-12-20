@@ -615,3 +615,39 @@ test('entering a wide pass discards severe pressure measured under the City cap'
     [24,'reserve',true,false,.8*.86]
   ],'measure the new pass first and try the smaller buffer uncapped')
 })
+
+test('wide Auto recovers a usable refresh after repeated whole-period deadline misses',()=>{
+  function probe(refreshes,scope,hz=30){
+    const p=new Pacer(),tick=1000/60,gaps=[]
+    let now=1000,last=now
+    p.due(now,hz,scope)
+    for(let i=0;now<31000;i++){
+      now+=tick*refreshes[i%refreshes.length]
+      if(p.due(now,hz,scope)){
+        if(now>5000)gaps.push(now-last)
+        last=now
+      }
+    }
+    return {draws:gaps.length,max:Math.max(...gaps),bypass:p.passthrough}
+  }
+  for(const [cycle,min] of [[[1,2,1,3],660],[[1,1,1,3],645]]){
+    const wide=probe(cycle,'wide'),portrait=probe(cycle,true),manual=probe(cycle,false)
+    assert.equal(wide.bypass,false,'arrival surplus must still be paced, not bypassed')
+    assert.ok(wide.draws>=min&&wide.draws<=781)
+    assert.ok(wide.draws>portrait.draws+120,'keep bounded phase after recurring congestion')
+    assert.ok(wide.max<=portrait.max+.001,'additional draws must not increase the worst gap on these traces')
+    assert.deepEqual(portrait,manual,'ordinary and explicit 30 retain their previous deadlines')
+    assert.deepEqual(probe(cycle,'wide',60),probe(cycle,false,60),'a 60 cap is unaffected')
+  }
+  assert.deepEqual(probe([1,3,1],'wide'),probe([1,3,1],true),'do not change phase after a single miss')
+  // Smooth 120 Hz callback recovery must not cause accumulated catch-up draws.
+  const ten=new Pacer()
+  let now=1000
+  for(let n=0;n<200;n++)ten.due(now+=[1,2,1,3][n%4]*1000/60,30,'wide')
+  now+=750
+  assert.ok(ten.due(now,30,'wide'))
+  assert.equal(ten.due(now,30,'wide'),false)
+  let draws=0
+  for(let i=0;i<1200;i++)draws+=+ten.due(now+=1000/120,30,'wide')
+  assert.ok(draws>=299&&draws<=301)
+})

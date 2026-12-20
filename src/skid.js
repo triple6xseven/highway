@@ -125,6 +125,11 @@ const markFragment=`
 const samples=52,spacing=.34,maxSparks=38,markReach=16.9
 const sparkLifeBase=.095,sparkLifeSpread=.19,maxSparkLife=sparkLifeBase+sparkLifeSpread
 const fade=T.MathUtils.smoothstep,lerp=T.MathUtils.lerp
+// Plume shape depends only on the circular history slot and tyre side.
+const plume=Array.from({length:2*samples},(_,i)=>{
+  const phase=(i>>1)*2.39+((i%2)*2-1)*2.18
+  return {phase,sin:Math.sin(phase),cos:Math.cos(phase),tone:.5+.48*Math.sin(phase*3.81)}
+})
 
 function tracks(){
   const g=new T.BufferGeometry()
@@ -160,7 +165,8 @@ export function makeSkid(scene,at,space=null){
   const smoke=layer(particles(2*samples),puffVertex,puffFragment,1)
   const sparks=layer(particles(maxSparks),sparkVertex,sparkFragment,6)
   const marks=tread.geometry.attributes,cloud=smoke.geometry.attributes,fire=sparks.geometry.attributes
-  const history=Array.from({length:samples},()=>({s:0,x:0,z:0,altitude:0,bank:0,grade:0,yaw:0,slip:0,amount:0,stamp:0}))
+  const history=Array.from({length:samples},()=>({s:0,x:0,z:0,altitude:0,bank:0,grade:0,yaw:0,slip:0,amount:0,stamp:0,
+    oriented:false,cos:1,sin:0,bankTangent:0,gradeTangent:0}))
   const pool=Array.from({length:maxSparks},()=>({s:0,x:0,z:0,y:0,yaw:0,side:1,start:-5,life:0,rise:0,length:0,drift:0}))
   const base=new T.Vector3(),forward=new T.Vector3(),right=new T.Vector3(),wheel=new T.Vector3()
   let elapsed=0,lastSkid=-5,first=0,used=0,previous=null,cursor=0,impact=0,lastSpark=-1,lastBurst=-5
@@ -244,6 +250,7 @@ export function makeSkid(scene,at,space=null){
         h.x=lerp(oldX,p.x,blend)
         h.yaw=lerp(oldYaw,p.yaw,blend)
       }
+      h.oriented=false
       h.slip=lerp(oldSlip,slip,blend)
       h.amount=lerp(oldAmount,amount,blend)
       h.stamp=elapsed-dt*(1-blend)
@@ -281,9 +288,21 @@ export function makeSkid(scene,at,space=null){
         forward.set(0,0,-1)
         right.set(1,0,0)
       }else axes(d,h.x)
-      const c=Math.cos(h.yaw),sn=Math.sin(h.yaw)
+      // Stored marks can outlive dozens of frames. Resolve their orientation
+      // once, lazily: normal straight driving records history without drawing it.
+      if(i&&!h.oriented){
+        h.cos=Math.cos(h.yaw)
+        h.sin=Math.sin(h.yaw)
+        if(space){
+          h.bankTangent=Math.tan(h.bank||0)
+          h.gradeTangent=Math.tan(h.grade??h.airPitch)
+        }
+        h.oriented=true
+      }
+      const c=i?h.cos:Math.cos(h.yaw),sn=i?h.sin:Math.sin(h.yaw)
       const edgeX=.17*(c*right.x-sn*forward.x),edgeZ=.17*(c*right.z-sn*forward.z)
-      const bank=space?Math.tan(h.bank||0):0,grade=space?Math.tan(h.grade??h.airPitch):0
+      const bank=space?(i?h.bankTangent:Math.tan(h.bank||0)):0
+      const grade=space?(i?h.gradeTangent:Math.tan(h.grade??h.airPitch)):0
       const puff=opacity>.025 && i>0 && -d<reach && age<duration && (!eco||index%4===0)
       const alpha=puff ? opacity*(1-fade(age,eco?.12:.1,duration))*(1-fade(-d,reach*.5,reach)) : 0
       for(let j=0;j<2;j++){
@@ -298,16 +317,16 @@ export function makeSkid(scene,at,space=null){
           marks.trace.setXYZ(k,sign,treadS,opacity*.94)
         }
         if(!puff||(eco&&alpha<.025))continue
-        const phase=index*2.39+side*2.18
-        const rise=age*(3.25+Math.cos(phase)*.91)
-        const drift=age*(side*1.04+Math.sin(phase)*1.45-2.7*h.slip)
+        const {phase,sin,cos,tone}=plume[2*index+j]
+        const rise=age*(3.25+cos*.91)
+        const drift=age*(side*1.04+sin*1.45-2.7*h.slip)
         const radius=eco
-          ? Math.min(.86,(.35+age*3.25-d*.05)*(.95+.14*Math.sin(phase)))
-          : (.27+age*3.86+Math.min(1,-d*.24)*.23)*(.88+.21*Math.sin(phase))
+          ? Math.min(.86,(.35+age*3.25-d*.05)*(.95+.14*sin))
+          : (.27+age*3.86+Math.min(1,-d*.24)*.23)*(.88+.21*sin)
         cloud.origin.setXYZW(clouds,wheel.x+right.x*drift,wheel.y+.19+rise,
           wheel.z+right.z*drift,radius)
         cloud.params.setXYZW(clouds,phase+age*side*2.6,
-          alpha*(eco ? .63 : .38)*(reduced ? .51 : 1),j,.5+.48*Math.sin(phase*3.81))
+          alpha*(eco ? .63 : .38)*(reduced ? .51 : 1),j,tone)
         clouds++
       }
     }
