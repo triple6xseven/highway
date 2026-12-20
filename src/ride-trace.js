@@ -34,6 +34,7 @@ export class RideTrace{
   drawAt=0
   priorWork=0
   between=0
+  outside=0
   hiddenAt=0
   priorSim=0
   priorDraw=0
@@ -72,11 +73,14 @@ export class RideTrace{
     this.breakDraw()
   }
   breakDraw(){
-    this.drawAt=this.priorWork=this.between=this.priorSim=this.priorDraw=this.priorHud=0
+    this.exit=this.outside=this.drawAt=this.priorWork=this.between=this.priorSim=this.priorDraw=this.priorHud=0
     reset(this.signal)
   }
   callback(now,late,queue){
     this.enter=now+late
+    // A draw gap may span several callbacks. Keep the longest individual
+    // wait, not wall time since the last draw (which includes skipped work).
+    if(this.drawAt)this.outside=Math.max(this.outside,this.enter-this.exit)
     this.frames++
     if(this.last)this.maxCallback=Math.max(this.maxCallback,now-this.last)
     this.last=now
@@ -91,17 +95,23 @@ export class RideTrace{
     this.totalTicks+=ticks
     this.peakTicks=Math.max(this.peakTicks,ticks)
   }
-  skip(){this.skips++;this.between++;this.capSkips++}
+  skip(){
+    this.skips++;this.between++;this.capSkips++
+    this.exit=performance.now()
+    const work=this.exit-this.enter
+    this.work=Math.max(this.work,work)
+    this.otherWork=Math.max(this.otherWork,work-this.currentSim)
+  }
   // Called after the HUD. A late presentation can be the result of the
   // *previous* frame. Capture both contributions for the worst gap.
   draw(now,submit,hud,g,world){
     const gap=this.drawAt?now-this.drawAt:0
     const render=world.renderer.info.render,s=this.signal,p=g.player
     this.session.changed(world,Math.round((now-this.begin)/100)/10)
-    const work=performance.now()-this.enter,free=gap?Math.max(0,this.enter-this.exit):0
+    const work=performance.now()-this.enter,free=gap?this.outside:0
     this.work=Math.max(this.work,work)
     this.otherWork=Math.max(this.otherWork,work-this.currentSim-submit-hud)
-    if(!this.between)this.free=Math.max(this.free,free)
+    this.free=Math.max(this.free,free)
     const current=mode(g,this.slide())
     if(gap>this.times.peak){
       this.peakAt=now-this.begin
@@ -117,7 +127,7 @@ export class RideTrace{
     }
     this.exit=this.enter+work
     this.priorWork=work
-    this.between=0
+    this.between=this.outside=0
     if(this.mode&&current!==this.mode)this.transitions++
     this.mode=current
     if(gap>0){

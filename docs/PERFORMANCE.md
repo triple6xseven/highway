@@ -42,6 +42,8 @@ A desktop Chromium test with Android hints of 3 GB, four cores, DPR 3 and an 896
 
 Extended diagnostics record locally until the driver chooses to send. An offline attempt or a failed acknowledgement leaves the same recording available for retry. The private inbox stores the five newest reports; retrying a stored receipt does not consume another slot.
 
+In extended logs recorded after the capped-callback accounting fix, `outsideFrame10` is the longest single wait between measured game callbacks within the reported draw interval, in tenths of a millisecond. `outsideFrameMax10` includes intervals containing intentional render skips. Skipped callbacks still run simulation and input: their measured work is included in `frameWorkMax10` and excluded from that wait. Older builds used the elapsed time since the last draw on skipped intervals, which included intervening callback work. The numeric v8 wire layout is unchanged. Read these fields alongside `capSkips`, callback spacing and the sampled queue checks; they are not a GPU duration or a measurement of physically displayed frames.
+
 After building, run `node tests/ride-diagnostics.mjs` for a mobile-viewport run of Foxfire Steps. It exercises recording, offline retry, duplicate acknowledgement and discard against a local in-memory database. It never uploads to the live inbox. This tests browser behavior, not physical iPhone performance.
 
 ## City startup

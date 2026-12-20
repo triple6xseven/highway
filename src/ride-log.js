@@ -258,7 +258,7 @@ export function installRideLog(button,copy,status,read,measure){
       return
     }
     if((!active||copying)&&!trace||document.hidden)return
-    const queue=probe.poll(),late=performance.now()-now
+    const late=performance.now()-now,queue=probe.poll()
     if(trace){
       server.sample(now)
       trace.callback(now,late,queue)
