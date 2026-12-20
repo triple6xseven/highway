@@ -105,6 +105,33 @@ const fragment=skyline+reflection+`
   uniform vec3 carEye;
   uniform float lift,flow,nitro;
   flat varying float kind;
+  #ifdef GLASSLINE_RELIEF
+    uniform float glasslineRelief;
+    float recess(vec2 cell,vec2 span,vec2 aa){
+      vec2 edge=smoothstep(-aa,aa,span-abs(cell));
+      return edge.x*edge.y;
+    }
+    vec3 glassline(vec2 cell,vec2 floorAA,vec2 view,vec3 wall,float tenant){
+      // A broad cast-metal frame sits in front of the glazing. Only the
+      // rear plane shifts as we approach at an angle; the sill stays fixed.
+      vec2 opening=vec2(.391,.386);
+      float frame=recess(cell,opening,floorAA);
+      vec2 pane=cell+view*vec2(.078,.039);
+      float glass=recess(pane,vec2(.329,.304),floorAA);
+      vec3 mullion=vec3(.041,.032,.082)+wall*.78;
+      float stanchion=1.-smoothstep(.028-floorAA.x,.028+floorAA.x,abs(pane.x));
+      float seal=1.-smoothstep(.028-floorAA.y,.028+floorAA.y,abs(pane.y-.16));
+      float sill=smoothstep(.22,.38,-cell.y);
+      vec3 trim=mullion*(.57+sill*1.12)+haze*(.035+.19*sill);
+      vec3 room=mix(vec3(.029,.031,.067)+zenith*.2,
+                    mix(accent,vec3(.97,.64,.65),step(.74,tenant))*.53,step(.58,tenant));
+      room*=.63+.37*clamp(1.3*(pane.y+.5),0.,1.);
+      room=mix(room,mullion,.93*max(stanchion,seal));
+      // Spandrels between floors, not a speckled normal/noise texture.
+      float belt=1.-smoothstep(.034-floorAA.y,.034+floorAA.y,abs(cell.y+.432));
+      return mix(wall+(.15*wall+.038*haze)*belt,mix(trim,room,glass),frame);
+    }
+  #endif
   void main(){
     float dist=length(v-cameraPosition);
     vec3 n=normalize(cross(dFdx(v),dFdy(v)));
@@ -135,6 +162,26 @@ const fragment=skyline+reflection+`
           color*=1.-.88*max(stripe(wall.x,2.4,.079),stripe(v.y,3.52,.066));
           color+=accent*.32*line(v.y-1.6,.044);
         }
+        #ifdef GLASSLINE_RELIEF
+          // The local tile coordinate is seam-stable. Only Glassline gets
+          // this glazing and only until its large features become subpixel.
+          if(glasslineRelief>.5){
+            const vec2 lobbyBay=vec2(4.2,4.16);
+            vec2 wallAA=.65*fwidth(wall);
+            vec2 aa=clamp(wallAA/mix(bay,lobbyBay,door),vec2(.001),vec2(.17));
+            float blend=(1.-smoothstep(27.,60.,dist))*(1.-smoothstep(.077,.16,max(aa.x,aa.y)));
+            if(blend>.001&&streetUV.x>${size/6}.&&abs(streetUV.y)<${size/6}.){
+              vec2 grid=door>0.?vec2(wall.x,v.y-.16)/lobbyBay:uv;
+              vec3 sight=cameraPosition-v;
+              float face=abs(dot(n,sight));
+              float lateral=abs(n.z)>.5?sight.x:sight.z;
+              vec2 slope=clamp(vec2(lateral,sight.y)/max(1.,face),vec2(-1.),vec2(1.));
+              vec3 metal=paint*light+.12*zenith+.16*haze*rim;
+              float room=door>0.?.83:a;
+              color=mix(color,glassline(fract(grid)-.5,aa,slope,metal,room),blend);
+            }
+          }
+        #endif
         color+=accent*.77*line(v.y-4.39,.077);
       }
     }else if(kind<2.5)color*=1.22;
@@ -400,9 +447,11 @@ function jump(m,r){
   }
   m.box(r.x,r.base,r.z,r.w,r.h,.14,0x152151)
 }
-export function facadeMaterial(u,opaque=false){
+export function facadeMaterial(u,opaque=false,glassline=false){
   u.passes??={value:null}
-  return new T.ShaderMaterial({uniforms:u,side:T.DoubleSide,defines:opaque?{INSIDE_FACADE:1}:{},
+  const defines=opaque?{INSIDE_FACADE:1}:{}
+  if(glassline)defines.GLASSLINE_RELIEF=1
+  return new T.ShaderMaterial({uniforms:u,side:T.DoubleSide,defines,
     vertexShader:`attribute vec4 tint;
       varying vec3 v,paint;
       varying vec2 streetUV,tile;

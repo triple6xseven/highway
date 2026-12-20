@@ -30,15 +30,45 @@ export function* bakeStreetLight(uniforms){
       }
     }
   }
+  function towerOcclusion(x,z,w,d,height){
+    const u=pitch*(x+half)-.5,v=pitch*(z+half)-.5
+    const a=w*pitch*.5,b=d*pitch*.5
+    // Sweep the actual box footprint along the existing bake direction. A
+    // single continuous cast avoids the overlapping lobes of the old stamps.
+    const sx=.41036,sz=.91192,len=Math.min(36,.57*height)*pitch
+    const east=len*sx,south=len*sz,side=a*sz+b*sx
+    const fringe=4.5*pitch,invFringe=1/fringe,invEast=1/east,invSouth=1/south
+    const x0=Math.floor(u-a-fringe),x1=Math.ceil(u+a+east+fringe)
+    for(let i=Math.floor(v-b-fringe);i<=v+b+south+fringe;i++){
+      const dz=i-v,row=(i&mask)*n,zEdge=Math.abs(dz)-b
+      const zHull=Math.max(-b-dz,dz-b-south),zTail=Math.max(0,(dz-b)*invSouth)
+      for(let j=x0;j<=x1;j++){
+        const index=(row+(j&mask))<<2
+        const dx=j-u,base=Math.max(Math.abs(dx)-a,zEdge)
+        if(base<=0){pixels[index]=Math.max(250,pixels[index]);continue}
+        const hull=Math.max(-a-dx,dx-a-east,zHull,Math.abs(dx*sz-dz*sx)-side)
+        if(base>=fringe&&hull>=2.8*pitch)continue
+        const tail=Math.min(1,Math.max(zTail,(dx-a)*invEast))
+        const penumbra=pitch*(2.5+3.1*tail)
+        const cast=Math.min(1,Math.max(0,.5-hull/penumbra))*(.85-.56*tail)
+        const contact=.98*Math.max(0,1-base*invFringe)
+        const value=Math.round(255*Math.max(contact,cast))
+        if(value>pixels[index])pixels[index]=value
+      }
+    }
+  }
   let batches=0
   for(const b of obstacles){
     if(++batches%16===0)yield
     const {x,z,w,d,h,kind}=b
     if(kind==='crown'||kind==='rib'||kind==='keep'&&b.y>0)continue
-    const radius=Math.min(.81*h,27)
-    for(let i=0;i<5;i++){
-      const f=i*.23
-      brush(x+radius*f*.45,z+radius*f,w*.5+2+4*f,d*.5+2+4*f,0,.92-.58*f,4)
+    if(kind==='tower')towerOcclusion(x,z,w,d,Math.max(1,h-6))
+    else{
+      const radius=Math.min(.81*h,27)
+      for(let i=0;i<5;i++){
+        const f=i*.23
+        brush(x+radius*f*.45,z+radius*f,w*.5+2+4*f,d*.5+2+4*f,0,.92-.58*f,4)
+      }
     }
     const sign=kind==='spire'||kind==='tower'
     if(sign)for(const side of [-1,1]){

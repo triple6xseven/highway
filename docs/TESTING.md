@@ -48,6 +48,10 @@ Check cold starts and large gaps separately. The spike lists measured game-callb
 
 Use the same full commit, lockfile, Node and npm versions on both machines. Run `npm ci` once, then run `npm test` and `npm run build` separately from idle terminals. Time the entire commands (for example, `time -p` in Bash or `Measure-Command` in PowerShell); also record the Vite-only figure from build output. Discard one warm-up, then take five sequential samples of each and report median and range, with test count and SHA. Keep browser/GPU jobs and other builds off each machine during the timed trials. Do not mix a Vite-only duration with a full build, tests or upload. These timings measure development turnaround, not performance of the game on a phone.
 
+## Desktop visual depth checks
+
+Compare the same car, camera, time of day, anti-aliasing and buffer size on both builds. Check the tires and lower body at a stop and on a slope, the pavement next to a tall facade, and the same scene in wet conditions. Check whether detail is still readable while moving, not just in a close crop. On a constrained phone profile, repeat the same route and check that heavier desktop effects stay off. Record draw calls and triangles, and reserve frame-time claims for matched tests on the hardware people actually use.
+
 ## Local split screen
 
 Run `node --test tests/split.test.js` for dual input ownership, the shared clock, finish ordering, recovery, contact and regrouping. For a browser check, open Split screen with a desktop pointer. Select different cars and hold W and Up at the same time. Release just one, change view with C and verify the other driver keeps accelerating. Esc freezes both. Change cars, start a mountain race and return to the menu. Check `window.highwayReport().split` for the controller slots, physics tick count and each camera, speed and finish. The second viewport must be gone on exit.

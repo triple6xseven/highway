@@ -99,14 +99,18 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   const effects=makeEffects(scene)
   const ramps=makeRamps(scene,at,visibility)
   const skid=makeSkid(scene,at)
-  const cars=[makeCar(0xff3721,'hero',0,u,true)]
+  const paintDepth=device.ios||device.android?null:{value:0}
+  // Only the local hero/garage car gets the desktop variant. Inherit the
+  // same live uniforms and diagnostic counters instead of copying them.
+  const heroSky=paintDepth?Object.assign(Object.create(u),{paintDepth}):u
+  const cars=[makeCar(0xff3721,'hero',0,heroSky,true)]
   const seatCamera=new DriverSeat(rim)
   let hero=cars[0]
   function customize(index,color,stripe,rims,plate,kit,ink){
     if(hero!==cars[index])hero.removeFromParent()
     hero.visible=false
     if(!cars[index]){
-      cars[index]=makeCar(0xff3721,'hero',index,u,true)
+      cars[index]=makeCar(0xff3721,'hero',index,heroSky,true)
     }
     hero=cars[index]
     seatCamera.redline=getSetup(index).redline
@@ -187,6 +191,8 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   const tmp=new T.Vector3()
   let chaseX=-1.9, yaw=0, tilt=0, elasticity=0
   let w=1,h=1,aspect=1,quality=initialQuality,dirty=false,visibleTraffic=0,visibleVehicles=0,lightFx=false
+  const desktopFacades=!device.ios&&!device.android
+  if(desktopFacades)u.glasslineRelief={value:0}
   const budget=new FrameBudget()
   let pending=0,nextQuality
   const minimum=()=>(device.tier==='compact'||graphics.saver) ? .68 : .8
@@ -210,6 +216,8 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     lens.resize(width,height,pressure||plan.eco?'eco':quality,pressure&&plan.aa!=='none'?'fxaa':plan.aa)
     u.resolution.value.set(width,height)
     u.detail.value=pressure||plan.eco?0:quality==='ultra'?2:quality==='high'||(quality==='auto'&&plan.scale>=1.8)?1:0
+    if(desktopFacades)u.glasslineRelief.value=!lightFx&&!plan.eco&&(quality==='high'||quality==='ultra')?1:0
+    if(paintDepth)paintDepth.value=+(!lightFx&&u.detail.value>0)
     u.fullMirror.value=pressure||plan.simple?0:1
     u.shadowRange.value=plan.shadows==='off'?0:pressure||plan.eco||plan.shadows==='near'?38:116
     if(!plan.adaptiveQuality)visibility.update(0,plan.eco?'eco':quality,0)
@@ -282,7 +290,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   function prepareCity(deadline){
     if(cityView3D)return true
     if(!preparing){
-      shell=cityShell(u)
+      shell=cityShell(u,desktopFacades)
       if(deadline&&parallel)lens.warm(shell.scene,camera).catch(()=>{})
       preparing=makeCityView(u,lens,camera,cabin,overlay,visibility,islands.scene,rain,shell,rim,renderer.getContext(),seatCamera)
     }

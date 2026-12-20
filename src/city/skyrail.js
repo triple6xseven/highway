@@ -96,7 +96,13 @@ function carriage(m){
 }
 
 export function skyRail(scene,material,Geometry){
-  const car=new T.InstancedMesh(carriage(new Geometry()),material,lines.length*18)
+  const body=carriage(new Geometry())
+  const car=new T.InstancedMesh(body,material,lines.length*18)
+  // The train vertex shader uses rigid instance matrices. One origin-centred
+  // sphere encloses every carriage at either orientation and any track grade.
+  body.computeBoundingSphere()
+  const {center,radius}=body.boundingSphere
+  const bounds=new T.Sphere(new T.Vector3(),radius+center.length()+.025)
   car.frustumCulled=false
   car.instanceMatrix.setUsage(T.DynamicDrawUsage)
   const matrix=new T.Matrix4(),ink=new T.Color()
@@ -106,7 +112,7 @@ export function skyRail(scene,material,Geometry){
   const palette=new Uint32Array(car.instanceMatrix.count).fill(0xffffffff)
   const u=material.uniforms
   scene.add(car)
-  return g=>{
+  return (g,frustum)=>{
     const p=g.player,r=u.reach.value+35
     car.count=0
     const t=g.trafficFlow?.clock??g.time
@@ -125,6 +131,8 @@ export function skyRail(scene,material,Geometry){
           if((mid-along)**2+(b-cross)**2>r*r)continue
           for(let index=-1;index<=1;index++){
             const a=mid+index*11.05*dir,y=skyHeight(l,a)
+            bounds.center.set(l.vertical?b:a,y,l.vertical?a:b)
+            if(!frustum.intersectsSphere(bounds))continue
             const slope=l.lift*tau/spacing*Math.sin((a-l.station)*tau/spacing)
             const d=dir/Math.sqrt(1+slope*slope),h=slope*d
             if(l.vertical)matrix.set(0,0,-dir,b,h,d*dir,0,y,d,-h*dir,0,a,0,0,0,1)

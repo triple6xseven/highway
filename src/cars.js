@@ -66,10 +66,12 @@ function letterTexture(){
 }
 
 function bodyMaterial(color, sky, solid=false) {
+  const paintDepth=solid&&sky.paintDepth
   return new THREE.ShaderMaterial({
-    defines:solid?{SOLID_COAT:1}:{},
+    defines:solid?(paintDepth?{SOLID_COAT:1,PAINT_DEPTH:1}:{SOLID_COAT:1}):{},
     uniforms: {
       ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+      ...(paintDepth?{paintDepth}:{}),
       paintColor: { value: new THREE.Color(color) },
       rimColor: { value: new THREE.Color(0xa6b6bf) },
       stripe: { value: 0 },
@@ -176,6 +178,9 @@ function bodyMaterial(color, sky, solid=false) {
       varying vec2 panel;
       uniform float stripe, submerged, distanceM, detail, clock, passRoad;
       uniform vec2 coverage;
+      #if defined(PAINT_DEPTH) && !defined(USE_INSTANCING)
+      uniform float paintDepth;
+      #endif
       #ifndef USE_INSTANCING
       uniform sampler2D plateFont, printMap;
       uniform float paneRain;
@@ -234,10 +239,23 @@ function bodyMaterial(color, sky, solid=false) {
         // Interpolated material IDs can differ by an ulp on mobile GPUs.
         // Glyph UVs can be positive too. Never treat them as body paint.
         bool painted=panel.y>0. && coat.a>=0.;
+        #if defined(PAINT_DEPTH) && !defined(USE_INSTANCING)
+        vec3 paintRelief=vec3(0.);
+        #endif
         if(painted){
           float fresnel=rim*rim;
           float roll=1.-smoothstep(.0,.085,abs(R.y-.54+.17*R.x));
           env+=mix(vec3(.48,.62,.91),rail,.34)*(roll*.68+sky*(.16+.42*fresnel));
+          #if defined(PAINT_DEPTH) && !defined(USE_INSTANCING)
+          if(paintDepth>.5){
+            // Separate upright flanks from the lit shoulder and let the
+            // lower skirt fall into shade. No extra texture or thin bands.
+            float shoulder=smoothstep(.10,.82,abs(N.y));
+            float bodyHeight=smoothstep(.22,.80,panel.y);
+            vec3 exposure=mix(vec3(.75,.80,.91),vec3(1.13,1.10,1.05),shoulder)*mix(.83,1.02,bodyHeight);
+            paintRelief=base*(exposure-1.)+vec3(.010,.016,.026)*(roll+.55*sky*fresnel)*bodyHeight;
+          }
+          #endif
         }
         if(painted && stripe != 0. && panel.y > .26) {
           float x = abs(panel.x);
@@ -245,7 +263,11 @@ function bodyMaterial(color, sky, solid=false) {
           float bands = 1.-smoothstep(.087-aa,.087+aa,abs(x-.112));
           float edge = 1.-smoothstep(.008-aa,.008+aa,abs(x-.222));
           vec3 ink = stripe < 0. ? vec3(.007,.005,.015) : vec3(.78,.86,1.);
-          base = mix(base,ink * (.63+.37*abs(N.y)),max(bands,edge)*.966);
+          float stripeCoverage=max(bands,edge);
+          base = mix(base,ink * (.63+.37*abs(N.y)),stripeCoverage*.966);
+          #if defined(PAINT_DEPTH) && !defined(USE_INSTANCING)
+          paintRelief*=1.-stripeCoverage;
+          #endif
         }
         #ifndef USE_INSTANCING
         // Project in vehicle metres onto the two flanks, upper body
@@ -264,6 +286,9 @@ function bodyMaterial(color, sky, solid=false) {
           }
           vec4 ink=texture2D(printMap,uv);
           base=mix(base,ink.rgb*(.64+.34*abs(N.y)),ink.a);
+          #ifdef PAINT_DEPTH
+          paintRelief*=1.-ink.a;
+          #endif
         }
         if(coat.a<-.5 && coat.a>-1.5){
           float ink=smoothstep(.15,.79,texture2D(plateFont,panel).a);
@@ -307,6 +332,10 @@ function bodyMaterial(color, sky, solid=false) {
           }
           #endif
         }
+        #endif
+        #if defined(PAINT_DEPTH) && !defined(USE_INSTANCING)
+        // The extra shaping belongs to bare paint only, not stripe or ink.
+        if(paintDepth>.5 && painted)base+=paintRelief;
         #endif
         if(passRoad>.5){
           float l=pow(.5+.5*cos(.392699*(distanceM-eye.z-cameraPosition.z+5.*R.z)),6.);
