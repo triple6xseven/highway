@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {PerspectiveCamera,Vector3} from 'three'
-import {ghostPlateAnchor} from '../src/ghost-plate-anchor.js'
+import {ghostPlateAnchor,stackGhostPlate} from '../src/ghost-plate-anchor.js'
 
 function camera(w,h){
   const view=new PerspectiveCamera(55,w/h,.1,500)
@@ -35,4 +35,14 @@ test('an edge plate shrinks or hides without moving its anchor into the next lan
   const off=new Vector3(-.97,-.06,.97).unproject(c)
   off.y-=.72
   assert.equal(ghostPlateAnchor(off,c,w,h,new Vector3(),new Vector3(),out),false)
+})
+
+test('crowded plates stack up instead of covering the second chassis',()=>{
+  const front={x:375,y:124,visible:true}
+  assert.equal(stackGhostPlate(357,133,front),99)
+  assert.equal(stackGhostPlate(357,113,front),99)
+  assert.equal(stackGhostPlate(357,162,front),162)
+  assert.equal(stackGhostPlate(101,133,front),133)
+  assert.equal(stackGhostPlate(357,33,{...front,y:39}),14,
+    'an off-screen stack can be concealed rather than pushed down')
 })

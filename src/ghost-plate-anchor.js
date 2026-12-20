@@ -13,3 +13,11 @@ export function ghostPlateAnchor(anchor,camera,w,h,body,roof,out){
   out.fit=Math.min(190,4*Math.floor((Math.min(out.x,w-out.x)-6)*.5))
   return out.fit>=66
 }
+
+// A second plate never moves down over either car to make room. If the
+// upper stack would leave the view, keep the already placed plate only.
+export function stackGhostPlate(x,y,other){
+  if(other?.visible&&Math.abs(other.x-x)<158&&Math.abs(other.y-y)<25)
+    return Math.min(y,other.y-25)
+  return y
+}

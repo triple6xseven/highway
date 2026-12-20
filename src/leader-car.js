@@ -1,7 +1,7 @@
 import {Vector3} from 'three'
 import {makeCar} from './cars.js'
 import {wrap} from './city/grid.js'
-import {ghostPlateAnchor} from './ghost-plate-anchor.js'
+import {ghostPlateAnchor,stackGhostPlate} from './ghost-plate-anchor.js'
 
 export function echoPaint(car,echo,prepare=true){
   // Match the striped horizon. Anchor the bands in body metres and fade
@@ -178,13 +178,13 @@ function slot(u,camera,id){
     // Otherwise the only visible plate looks like it belongs to its neighbor.
     if((!distinct&&(lateral<2.25||distance>117))||
       !ghostPlateAnchor(anchor,camera,w,h,bodyPoint,roofPoint,screen))return conceal()
-    let {x,y}=screen
+    const x=screen.x,y=stackGhostPlate(x,screen.y,other)
+    if(y<24)return conceal()
     if(metric==='both'&&screen.fit<96)return conceal()
     if(fit!==screen.fit){
       fit=screen.fit
       tag.style.maxWidth=fit+'px'
     }
-    if(other?.visible&&Math.abs(other.x-x)<158&&Math.abs(other.y-y)<25)y=other.y+(other.y<Math.max(h*.25,127)?25:-25)
     if(tag.hidden||api.x!==x||api.y!==y){
       api.x=x;api.y=y
       tag.style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,-100%)'
