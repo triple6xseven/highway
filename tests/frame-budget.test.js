@@ -452,6 +452,40 @@ test('auto preserves a near-30 Hz jittered phone ride once the protection has en
   assert.equal(aboveHeadroom.passthrough,false,'do not expand the automatic guard beyond near-cap cadence')
 })
 
+test('alternating scarce callback windows keep every draw once Auto confirms the sustained cadence',()=>{
+  const auto=new Pacer(),fixed=new Pacer()
+  // Synthetic 60 Hz refresh skips, not a reconstruction of a device trace.
+  // The halves have 17 and 13 callbacks, but the pair has only 30 in 1 s.
+  const refreshes=[1,2,2,2,2,1,2,2,2,2,1,2,2,2,2,1,2,2,2,3,2,2,3,2,2,3,2,2,3,2]
+  let now=1000,arrivals=0,draws=0,fixedDraws=0
+  while(now-1000<27450){
+    now+=refreshes[arrivals++%refreshes.length]*1000/60
+    const draw=auto.due(now,30,true)
+    draws+=Number(draw)
+    fixedDraws+=Number(fixed.due(now,30))
+    if(now-1000>2200)assert.ok(draw,'no lost draw after the cadence is established')
+  }
+  assert.ok(auto.passthrough)
+  assert.ok(draws>=arrivals-8)
+  assert.ok(fixedDraws<arrivals-100,'manual 30 preserves its deadline')
+  // Do not keep bypassing the cap when a 120 Hz callback stream returns.
+  for(let i=0;i<180;i++)auto.due(now+=1000/120,30,true)
+  assert.equal(auto.passthrough,false)
+  let recovered=0
+  for(let i=0;i<240;i++)recovered+=Number(auto.due(now+=1000/120,30,true))
+  assert.ok(recovered>=59&&recovered<=61)
+})
+
+test('one stalled callback on a steady 32 Hz panel does not trigger slow-cadence bypass',()=>{
+  const p=new Pacer()
+  let now=1000
+  for(let i=0;i<180;i++){
+    now+=i===70?200:1000/32
+    p.due(now,30,true)
+    assert.equal(p.passthrough,false)
+  }
+})
+
 test('wide adaptive iPhone pass tries fewer pixels before pacing at the exhausted floor',()=>{
   const maximum=2.52,wide=new FrameBudget(),control=new FrameBudget()
   for(const b of [wide,control]){b.level=4;b.reserve=2}

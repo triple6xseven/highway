@@ -113,6 +113,29 @@ function takeTransport(buckets,w){
   b.movementQueueSkips=addCounter(b.movementQueueSkips,w('skipped'))
 }
 
+function takeCadence(c,w){
+  c.ms=addCounter(c.ms,w('windowMs'))
+  c.callbacks=addCounter(c.callbacks,w('callbacks'))
+  c.submitted=addCounter(c.submitted,w('rendered'))
+  c.skips=addCounter(c.skips,w('capSkips'))
+}
+
+function cadenceOf(group){
+  const {ms,callbacks,submitted,skips}=group.cadence
+  // A transition, hidden time, or missing counter cannot establish that
+  // the browser supplied a callback that the game's pacer could have used.
+  if(group.kind!=='drive'||group.coverage==='includes-hidden-time'||
+    !(ms>0&&callbacks>0))return null
+  const accounted=submitted!==null&&skips!==null&&submitted+skips<=callbacks
+  return {
+    browserHz:hz(callbacks,ms),
+    submittedHz:submitted===null?null:hz(submitted,ms),
+    pacerSkipsPerSecond:accounted?hz(skips,ms):null,
+    pacerSkipSharePct:accounted?rounded(100*skips/callbacks):null,
+    otherUndrawnPerSecond:accounted?hz(callbacks-submitted-skips,ms):null
+  }
+}
+
 function triage({build,summary,windows,spikes},fixedOutside,freshPeerBuilds,top){
   let prior
   const s=name=>summary[summaryKey[name]]
@@ -122,7 +145,8 @@ function triage({build,summary,windows,spikes},fixedOutside,freshPeerBuilds,top)
   const states=windows.map((values,index)=>{
     const w=name=>values[windowKey[name]]
     const info=context(w), network=links[w('network')]??null, coverage=windowCoverage(w)
-    const id=JSON.stringify([info,network])
+    const emergencyCap=w('autoCap')===1?true:w('autoCap')===0?false:null
+    const id=JSON.stringify([info,network,emergencyCap])
     const adaptSeq=w('adaptSeq')
     const boundary=!prior||prior.id!==id||prior.adaptSeq!==adaptSeq||w('modeTransitions')>0||w('hiddenMs')>0
     const layoutViewportAtPriorSample=prior?prior.layoutViewport:layoutViewportAtStart
@@ -132,10 +156,12 @@ function triage({build,summary,windows,spikes},fixedOutside,freshPeerBuilds,top)
     if(boundary)boundaries.push(index+1)
     const kind=boundary?'boundary':info.phase==='drive'?'drive':'non-drive'
     const key=kind+'|'+coverage+'|'+id
-    if(!groups.has(key))groups.set(key,{kind,atEnd:info,network,coverage,windows:0,transportByRecentPeers:new Map(),
+    if(!groups.has(key))groups.set(key,{kind,atEnd:info,network,coverage,emergencyCap,windows:0,
+      cadence:{ms:0,callbacks:0,submitted:0,skips:0},transportByRecentPeers:new Map(),
       outsidePerCallbackPeakMs:null,peerRttMs:{fresh:0,missing:0,legacyAmbiguous:0,minMs:null,maxMs:null}})
     const group=groups.get(key)
     group.windows++
+    takeCadence(group.cadence,w)
     takeRtt(group.peerRttMs,w('ping'),fresh)
     takeTransport(group.transportByRecentPeers,w)
     const outside=w('outsideFrameMax10')
@@ -178,7 +204,7 @@ function triage({build,summary,windows,spikes},fixedOutside,freshPeerBuilds,top)
     outsideAccounting:trustedOutside?'per-callback':'unverified; capped outside values may include skipped callback work',
     latencyAccounting:fresh?'fresh peer RTT only':'unverified; v8 ping may be a room-server heartbeat, a stale RTT or absent',
     boundaries,
-    groups:[...groups.values()].map(g=>({...g,transportByRecentPeers:[...g.transportByRecentPeers.values()],drawFps:hz(g.drawIntervals,g.driveMs),
+    groups:[...groups.values()].map(g=>({...g,cadence:cadenceOf(g),transportByRecentPeers:[...g.transportByRecentPeers.values()],drawFps:hz(g.drawIntervals,g.driveMs),
       callbackHz:g.callbacks>0&&g.coverage!=='includes-hidden-time'?hz(g.callbacks,g.windowMs):null})),
     largest
   }

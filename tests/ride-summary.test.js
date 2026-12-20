@@ -268,3 +268,37 @@ test('orientation and spike timestamps remain unknown when the legacy fields are
   assert.equal(report.largest[0].windowContext.layoutViewportAtPriorSample,null)
   assert.equal(report.largest[0].windowContext.layoutChangedSincePriorSample,null)
 })
+
+test('landscape cadence separates browser delivery, submissions and intentional skips at the same target',()=>{
+  const base={screenW:1195,screenH:552,callbacks:30,rendered:26,drawIntervals:26,driveMs:1000,capSkips:3}
+  const windows=[
+    row({...base,autoCap:1}), // boundary is excluded
+    row({...base,autoCap:1}),
+    row({...base,autoCap:0,rendered:28,capSkips:2}), // same nominal 30, new pacing context
+    row({...base,autoCap:0,rendered:28,capSkips:2}),
+    row({...base,autoCap:0,hiddenMs:200})
+  ]
+  const [rec]=summarizeRides(json({...exportRow,windows,spikes:[]}))
+  assert.deepEqual(rec.boundaries,[1,3,5])
+  const [emergency,normal]=rec.groups.filter(g=>g.kind==='drive')
+  assert.equal(emergency.emergencyCap,true)
+  assert.equal(normal.emergencyCap,false)
+  assert.deepEqual(emergency.cadence,{
+    browserHz:30,submittedHz:26,pacerSkipsPerSecond:3,pacerSkipSharePct:10,otherUndrawnPerSecond:1
+  })
+  assert.equal(normal.cadence.submittedHz,28)
+  assert.equal(normal.cadence.otherUndrawnPerSecond,0)
+  assert(rec.groups.filter(g=>g.kind==='boundary').every(g=>g.cadence===null))
+})
+
+test('incomplete or inconsistent pacer counters do not falsely assign undrawn callbacks',()=>{
+  const base={callbacks:22,rendered:20,capSkips:2}
+  const windows=[row(base),row(base),row({...base,capSkips:null})]
+  const [unobserved]=summarizeRides(json({...exportRow,windows,spikes:[]}))
+  assert.deepEqual(unobserved.groups.find(g=>g.kind==='drive').cadence,{
+    browserHz:22,submittedHz:20,pacerSkipsPerSecond:null,pacerSkipSharePct:null,otherUndrawnPerSecond:null
+  })
+  const broken=[row(base),row({...base,capSkips:10})]
+  const [wrong]=summarizeRides(json({...exportRow,windows:broken,spikes:[]}))
+  assert.equal(wrong.groups.find(g=>g.kind==='drive').cadence.pacerSkipsPerSecond,null)
+})
