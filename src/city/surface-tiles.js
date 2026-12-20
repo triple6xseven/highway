@@ -44,44 +44,72 @@ function patch(step){
 
 // Store bounds and estimate interpolation error once. Roads inside the
 // driving envelope keep the exact grid used by the tyre probes.
-function regions(){
+export function* terrainRegionSteps(sliced=true){
   const areas=[]
   const values=new Float32Array(stride*stride)
   function error(step){
     let max=0
+    // The only strides are 2 and 4; reciprocals and the diagonal split
+    // are exact. Hoist each row's identical interpolation terms.
+    const unit=1/step
     for(let z=0;z<steps;z+=step)for(let x=0;x<steps;x+=step){
-      const a=values[offset(x,z)],b=values[offset(x,z+step)]
-      const c=values[offset(x+step,z+step)],d=values[offset(x+step,z)]
-      for(let j=0;j<=step;j++)for(let i=0;i<=step;i++){
-        const w=i/step,h=j/step
-        const y=w+h<=1?a+(b-a)*h+(d-a)*w:c+(b-c)*(1-w)+(d-c)*(1-h)
-        max=Math.max(max,Math.abs(y-values[offset(x+i,z+j)]))
+      const index=z*stride+x,last=index+step*stride
+      const a=values[index],b=values[last]
+      const c=values[last+step],d=values[index+step]
+      const leftX=d-a,rightX=b-c
+      for(let j=0;j<=step;j++){
+        const row=index+j*stride,split=step-j,h=j*unit
+        const base=a+(b-a)*h,tail=(d-c)*(1-h)
+        let i=0
+        for(;i<=split;i++){
+          const delta=Math.abs(base+leftX*(i*unit)-values[row+i])
+          if(delta>max)max=delta
+        }
+        for(;i<=step;i++){
+          const delta=Math.abs(c+rightX*(1-i*unit)+tail-values[row+i])
+          if(delta>max)max=delta
+        }
       }
     }
     return max
   }
-  for(let j=0;j<tiles;j+=steps)for(let i=0;i<tiles;i+=steps){
-    let low=Infinity,high=-Infinity,curved=false
-    const x=i*cell+radius-half,z=j*cell+radius-half
-    for(let b=0;b<=steps;b++){
-      const row=(j+b)%tiles
-      if(Math.abs(x+district)<block*1.5&&bends[row])curved=true
-      for(let a=0;a<=steps;a++){
-        const height=heights[row*tiles+(i+a)%tiles]
-        values[offset(a,b)]=height
-        low=Math.min(low,height)
-        high=Math.max(high,height)
+  for(let j=0;j<tiles;j+=steps){
+    for(let i=0;i<tiles;i+=steps){
+      let low=Infinity,high=-Infinity,curved=false
+      const x=i*cell+radius-half,z=j*cell+radius-half
+      const bend=Math.abs(x+district)<block*1.5
+      // Rows are contiguous. Only the last vertex of the last cell wraps.
+      const wrapX=i+steps===tiles,end=(wrapX?steps:stride)
+      for(let b=0;b<=steps;b++){
+        const row=(j+b)%tiles,start=row*tiles+i,target=b*stride
+        if(bend&&bends[row])curved=true
+        for(let a=0;a<end;a++){
+          const height=heights[start+a]
+          values[target+a]=height
+          low=Math.min(low,height)
+          high=Math.max(high,height)
+        }
+        if(wrapX){
+          const height=heights[row*tiles]
+          values[target+steps]=height
+          low=Math.min(low,height)
+          high=Math.max(high,height)
+        }
       }
+      const flat=low===high&&!curved
+      const full=flat||curved?0:error(2),coarse=flat||curved?0:error(4)
+      areas.push({x,z,low,high,flat,curved,full,coarse})
     }
-    const flat=low===high&&!curved
-    const full=flat||curved?0:error(2),coarse=flat||curved?0:error(4)
-    areas.push({x,z,low,high,flat,curved,full,coarse})
+    if(sliced)yield
   }
   return areas
 }
 
 export function surfaceTiles(scene,material,u,inner){
-  const cells=regions()
+  return surfaceTileSteps(scene,material,u,inner,false).next().value
+}
+export function* surfaceTileSteps(scene,material,u,inner,sliced=true){
+  const cells=yield* terrainRegionSteps(sliced)
   const shapes=[0,1,2,4].map(patch)
   // Separate fully opaque ground from the outer dissolve ring. Mobile
   // tile renderers can now skip hidden pavement under buildings and cars.

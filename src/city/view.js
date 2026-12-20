@@ -24,7 +24,7 @@ import {makeAtmosphere} from './air.js'
 import {raceBeacon} from './beacons.js'
 import {makeMarkers} from './markers.js'
 import {bakeStreetLight} from './ink.js'
-import {makeGround} from './paving.js'
+import {groundSteps} from './paving.js'
 import {makePalms} from './nightlife.js'
 import {Geometry,makeBlocks,facadeMaterial} from './blocks-view.js'
 import {angle,clamp,elevation,smooth,wrap} from './atlas.js'
@@ -38,14 +38,16 @@ import {SteeringPose} from '../steering-pose.js'
 
 // Link the slowest programs while the driver is still in the menu.
 // Delay the tiled city, lighting atlas and full building meshes until entry.
-export function cityShell(u,desktopFacades=false){
+export function* cityShellSteps(u,desktopFacades=false,sliced=true){
   const scene=new T.Scene()
   scene.fog=new T.Fog(0x26193f,1600,2000)
   u.groundTint={value:new T.Vector3()}
   const sky=makeAtmosphere(scene,u)
   u.carEye={value:new T.Vector3()}
-  const ground=makeGround(scene,u,desktopFacades),markers=makeMarkers(scene,u)
-  const facade=facadeMaterial(u,false,desktopFacades)
+  if(sliced)yield
+  const ground=yield* groundSteps(scene,u,desktopFacades,sliced)
+  if(sliced)yield
+  const markers=makeMarkers(scene,u),facade=facadeMaterial(u,false,desktopFacades)
   return {scene,sky,ground,markers,facade}
 }
 export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell,rim,gl,seatCamera){

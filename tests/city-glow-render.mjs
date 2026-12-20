@@ -55,25 +55,31 @@ try{
   await page.locator('#city').tap()
   await page.waitForFunction(()=>highwayReport().phase==='drive'&&!!highwayReport().city)
   const results=[]
-  for(const [name,id,destination] of [['Glassline'],['Helios','orbital'],['Tape Beach','long'],
+  for(const [name,id,destination] of [['Signal East','slalom'],['Glassline','glass'],['Helios','orbital'],['Tape Beach','long'],
     ['Wrap seam','glass',{x:480,z:1075,altitude:0,azimuth:Math.PI}]]){
-    const {pictures,...info}=await page.evaluate(({id,destination,takePhotos})=>{
+    const {pictures,...info}=await page.evaluate(async({id,destination,takePhotos})=>{
+      const [T,{prepareGlowWindow}]=await Promise.all([import('/node_modules/three/build/three.module.js'),import('/tests/city-glow-reference.js')])
       if(id)glowTest.goSpot(id,destination)
       const w=glowTest.world(),g=glowTest.race(),r=w.renderer,gl=r.getContext()
       const draw=r.renderBufferDirect
       const frame=()=>w.draw(g,false,'chase',0,0,true)
       frame();frame()
+      let source,reference,trim
       const capture=(full,photo)=>{
         let glow
         r.renderBufferDirect=function(camera,scene,geometry,mat,object,...rest){
-          const range=geometry.drawRange
-          if(!object?.isPoints||geometry.index||!mat.vertexShader?.includes('gl_PointSize=clamp(scale*extent')||!Number.isFinite(range.count))
+          if(!object?.isPoints||!geometry.index||!mat.vertexShader?.includes('gl_PointSize=clamp(scale*extent'))
             return draw.call(this,camera,scene,geometry,mat,object,...rest)
-          const {start,count}=range,all=geometry.attributes.position.count
-          if(full)geometry.setDrawRange(0,all)
-          glow={start:range.start,count:range.count,all}
-          try{draw.call(this,camera,scene,geometry,mat,object,...rest)}
-          finally{if(full)geometry.setDrawRange(start,count)}
+          if(source!==geometry){
+            source=geometry
+            reference=new T.BufferGeometry()
+            for(const [name,attribute] of Object.entries(geometry.attributes))reference.setAttribute(name,attribute)
+            trim=prepareGlowWindow(reference)
+          }
+          if(full)trim(camera.position,mat.uniforms.reach.value)
+          const use=full?reference:geometry,range=use.drawRange
+          glow={start:range.start,count:range.count,all:geometry.attributes.position.count}
+          return draw.call(this,camera,scene,use,mat,object,...rest)
         }
         try{
           frame()
@@ -100,14 +106,14 @@ try{
     assert(info.base.glow&&info.trimmed.glow,'Static glow path inactive or missing at '+name)
     assert.equal(info.base.draws,info.trimmed.draws)
     assert.equal(info.base.triangles,info.trimmed.triangles)
-    assert.equal(info.base.glow.all,info.base.glow.count)
+    assert(info.base.glow.count<=info.base.glow.all)
     assert(info.trimmed.glow.count<=info.base.glow.count)
     results.push(info)
     if(pictures)for(const [i,picture] of pictures.entries()){
       await writeFile(join(photos,name+'-'+['full','trimmed'][i]+'.png'),Buffer.from(picture.split(',')[1],'base64'))
     }
   }
-  assert(results.slice(0,3).every(info=>info.trimmed.glow.count<.65*info.base.glow.count),'Expected meaningful vertex reduction off the seam')
+  assert(results[0].trimmed.glow.count<.55*results[0].base.glow.count,'Grid-indexed culling must materially reduce Signal East vertices')
   assert.deepEqual(errors,[])
 }finally{
   await browser?.close()

@@ -1,7 +1,7 @@
 import {echoPaint,leaderCar} from './leader-car.js'
 import {ghostCoverage} from './online-pause.js'
 import { Visibility,ranges,opacityAt } from './visibility.js'
-import { cityShell,makeCityView } from './city/view.js'
+import { cityShellSteps,makeCityView } from './city/view.js'
 import {DriveCamera} from './drive-camera.js'
 import {NitroView} from './nitro-view.js'
 import * as T from 'three'
@@ -294,14 +294,20 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   let shakeRoad=true,passLens=false
   const parallel=renderer.extensions.has('KHR_parallel_shader_compile')
   const cityPrograms=new Set()
-  let warmUntil=0
+  let warmUntil=0,linkCityDuringPrep=false
+  function* cityStages(sliced){
+    // Include the terrain atlas and interpolation scan in the existing
+    // startup budget. A direct drive still drains these same stages now.
+    shell=yield* cityShellSteps(u,desktopFacades,sliced)
+    if(linkCityDuringPrep&&parallel)lens.warm(shell.scene,camera).catch(()=>{})
+    return yield* makeCityView(u,lens,camera,cabin,overlay,visibility,islands.scene,rain,shell,rim,renderer.getContext(),seatCamera)
+  }
   function prepareCity(deadline){
     if(cityView3D)return true
-    if(!preparing){
-      shell=cityShell(u,desktopFacades)
-      if(deadline&&parallel)lens.warm(shell.scene,camera).catch(()=>{})
-      preparing=makeCityView(u,lens,camera,cabin,overlay,visibility,islands.scene,rain,shell,rim,renderer.getContext(),seatCamera)
-    }
+    // A drive can take over a partially prepared shell. Do not start
+    // optional shader work inside that first synchronous draw.
+    linkCityDuringPrep=!!deadline
+    preparing??=cityStages(linkCityDuringPrep)
     do{
       const stage=preparing.next()
       if(stage.done){

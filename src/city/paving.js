@@ -4,7 +4,7 @@ import {ocean} from './ocean.js'
 import {coverageGLSL} from '../visibility.js'
 import {biomes,influence} from './biomes.js'
 import {cityPockets,pocketShader} from './pockets.js'
-import {surfaceTiles} from './surface-tiles.js'
+import {surfaceTileSteps} from './surface-tiles.js'
 import {size,block,half,district,cell,tiles,heights,bends} from './atlas.js'
 import {reflection} from '../illumination.js'
 import {glasslineBypass,glasslineBlockedCrossings} from './glassline-roads.js'
@@ -515,6 +515,9 @@ const fragment=pocketShader+environment+reflection+glasslinePaint+`
 `
 
 export function makeGround(scene,u,desktop=false){
+  return groundSteps(scene,u,desktop,false).next().value
+}
+export function* groundSteps(scene,u,desktop=false,sliced=true){
   function field(data,height){
     const t=new T.DataTexture(data,tiles,height,T.RedFormat,T.FloatType)
     t.wrapS=t.wrapT=T.RepeatWrapping
@@ -530,6 +533,7 @@ export function makeGround(scene,u,desktop=false){
       const b=biomes[k]
       mask[4*i+k]=Math.round(255*influence(x,z,b.x,b.z))
     }
+    if(sliced&&(i+1)%(8*res)===0)yield
   }
   const gardens=new T.DataTexture(mask,res,res)
   gardens.magFilter=gardens.minFilter=T.LinearFilter
@@ -541,5 +545,5 @@ export function makeGround(scene,u,desktop=false){
   const defines=desktop?{DESKTOP_CITY_SURFACE:1}:{}
   const material=new T.ShaderMaterial({uniforms:u,defines,vertexShader:vertex,fragmentShader:fragment})
   const inner=new T.ShaderMaterial({uniforms:u,defines:{...defines,INSIDE_ROAD:1},vertexShader:vertex,fragmentShader:fragment})
-  return surfaceTiles(scene,material,u,inner)
+  return yield* surfaceTileSteps(scene,material,u,inner,sliced)
 }

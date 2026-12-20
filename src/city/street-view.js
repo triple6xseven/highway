@@ -8,7 +8,7 @@ import {streetModel} from './street-models.js'
 import {regrow} from './street.js'
 import {environment} from './paving.js'
 import {lights} from './nightlife.js'
-import {prepareStreetGlowWindow} from './street-glow-window.js'
+import {prepareGlowWindow} from './glow-window.js'
 import {ChangedRows} from './instance-rows.js'
 
 // Every model is assembled in local space. The same vertices become
@@ -155,7 +155,7 @@ export function* makeStreetProps(scene,u,brush){
       brush(bx+o.sn*2,bz+o.cs*2,lamp?6.7:3.3,lamp?6.7:3.3,lamp?3:1,lamp ? .79 : .45)
     }
   }
-  const glows=bulbs.finish(),trimGlows=prepareStreetGlowWindow(glows.geometry)
+  const glows=bulbs.finish(),trimGlows=prepareGlowWindow(glows.geometry)
   const point=glows.geometry.getAttribute('position')
   point.setUsage(T.DynamicDrawUsage)
   const changedBulbs=new ChangedRows(point)

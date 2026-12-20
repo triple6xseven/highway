@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {BufferGeometry,Float32BufferAttribute} from 'three'
 import {sites} from '../src/city/street-plan.js'
-import {prepareStreetGlowWindow} from '../src/city/street-glow-window.js'
+import {prepareGlowWindow} from '../src/city/glow-window.js'
 import {glowReach} from '../src/city/glow-window.js'
 import {size,wrap} from '../src/city/grid.js'
 
@@ -14,7 +14,7 @@ const lampGeometry=()=>new BufferGeometry().setAttribute('position',new Float32B
 const rows=g=>g.index.array.subarray(0,g.drawRange.count)
 
 test('The original City lights keep all potentially contributing points, in original blend order',()=>{
-  const geometry=lampGeometry(),trim=prepareStreetGlowWindow(geometry)
+  const geometry=lampGeometry(),trim=prepareGlowWindow(geometry)
   const p=geometry.getAttribute('position')
   const baseline=p.array.slice()
   const eyes=[]
@@ -43,7 +43,7 @@ test('The original City lights keep all potentially contributing points, in orig
 })
 
 test('Keeping the eye in the same wrapped cell and reach band does no index upload',()=>{
-  const geometry=lampGeometry(),trim=prepareStreetGlowWindow(geometry)
+  const geometry=lampGeometry(),trim=prepareGlowWindow(geometry)
   trim({x:3,z:-1082},433)
   const first=Array.from(rows(geometry)),version=geometry.index.version
   geometry.index.clearUpdateRanges() // emulate an already submitted draw

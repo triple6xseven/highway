@@ -219,6 +219,12 @@ The road and rail meshes use the same local visibility tests as the surrounding 
 
 At 1449 × 669 in desktop Chromium, comparing fixed WebGL readbacks with full and clipped decks gave identical RGBA pixels at eight poses, including the tunnel, summit, four Violet Fang bends and two Last Aurora bends. Violet Fang at 1333 m submitted 33,089 triangles in 24 draws versus 37,445 in 26 before. Desktop timer changes were mixed. This establishes reduced submission volume, with no phone FPS claim.
 
+### City terrain startup and building glows
+
+The City terrain atlas and 1,296 region descriptors are prepared in the existing menu startup slices, not in one front-loaded call. A direct drive can still complete the exact same geometry synchronously without triggering optional menu shader preparation. In nine fresh processes driving the actual City preparation with mocked Canvas/GL, the median first callback fell from 30.82 to 9.50 ms; median peak per run was 31.40 to 16.45 ms. The median number of pumps stayed at 39. This isolates staging work; it neither reproduces nor attributes an entire phone draw gap.
+
+Building, bridge and shop glow points share the conservative ordered lamp index. In the native Signal East A/A/B check it submitted 1,632 → 234 building glow points with the same 56 calls and 84,428 triangles. Five native scenes matched RGB exactly, including the City seam. The added index is 7,814 bytes and the exact coordinates, draw order and appearance remain unchanged. This measures submitted work under the browser test, not predicted frame time on iOS.
+
 ### Predicting street uploads
 
 A visible street block uses a slot for positions, colours and indices. A distant block can yield its slot to the next street. The pool retains at most six idle slots totalling at most 192 KiB. Oversized allocations shrink on reuse. A block in view always takes priority over the resident target. After context loss all slots are released and active meshes recover from CPU arrays.

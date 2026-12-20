@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {BufferGeometry,Float32BufferAttribute} from 'three'
-import {glowReach,prepareGlowWindow} from '../src/city/glow-window.js'
+import {glowReach,prepareGlowWindow} from './city-glow-reference.js'
 import {size,wrap} from '../src/city/grid.js'
 
 const geometryFrom=values=>new BufferGeometry().setAttribute('position',new Float32BufferAttribute(values,3))
