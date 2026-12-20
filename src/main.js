@@ -464,6 +464,7 @@ const previewPaint=(variant,color,stripe,rims,plate,kit,ink)=>{
 const workshop=garage(saved,(...args)=>{previewPaint(...args);rev.refresh();save()},previewPaint,rev)
 const meter=el('nitro').querySelector('em')
 const amount=el('nitro').querySelector('b')
+let renderedNitroFill,renderedNitroPercent
 let lastPass=0, lastClose=0, lastLanding=0, splashUntil=0, zone=false
 function celebrate(message){
   text(el('pass'),message)
@@ -2034,8 +2035,18 @@ function hud(){
     el('flow').style.setProperty('--comboTime',race.comboTime/5)
   }else if(combo)text(streak,'×'+combo)
   const hint=el('hint')
-  meter.style.transform='scaleX('+(slide&&!race.handling?p.handbrake:p.tank)+')'
-  text(amount,Math.round(p.tank*100))
+  // Coast can present the same tank for hundreds of frames. The bar still
+  // takes the exact fill, while the number only changes at whole percent.
+  const fill=slide&&!race.handling?p.handbrake:p.tank
+  if(fill!==renderedNitroFill){
+    renderedNitroFill=fill
+    meter.style.transform='scaleX('+fill+')'
+  }
+  const percent=Math.round(p.tank*100)
+  if(percent!==renderedNitroPercent){
+    renderedNitroPercent=percent
+    text(amount,percent)
+  }
   el('hud').classList.toggle('burning',slide&&!race.handling?p.handbrake>.1:p.nitro>.1)
   el('hud').classList.toggle('braking',p.brake>.28)
   setHudHidden(el('pass'),race.time>=splashUntil||!!saved.smooth)
@@ -2220,11 +2231,12 @@ function animate(now){
     const view=visibleView()
     const seated=!race.lookBack&&(inCabin(view)||view==='bonnet')
     const glance=playing()&&!race.cinematic&&!meet.studio?input.look.tick(Math.min(.1,step),saved.smooth,race.player.v,seated):null
-    world.draw(race,menu,view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard,meet.studio,rev.preview(),glance,workshop.showroom,playing()?standings.pace(race):null,
-      race.city&&!saved.graphics.saver?cityMap.summitPreview:null)
-    if(!menu&&view!=='driver')lastOutsideDriver=view
-    if(pair?.active)pair.draw(Math.min(.1,step))
-    if(timed)stats.gpu.end()
+    try{
+      world.draw(race,menu,view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard,meet.studio,rev.preview(),glance,workshop.showroom,playing()?standings.pace(race):null,
+        race.city&&!saved.graphics.saver?cityMap.summitPreview:null)
+      if(!menu&&view!=='driver')lastOutsideDriver=view
+      if(pair?.active)pair.draw(Math.min(.1,step))
+    }finally{if(timed)stats.gpu.end()}
     if(playing()){
       const submitMs=performance.now()-submit
       timing?.mark(7)

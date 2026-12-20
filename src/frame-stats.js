@@ -16,6 +16,7 @@ class GpuSamples{
   frames=0
   gl=null
   current=null
+  latest=null
   reset(){
     if(this.current&&!this.gl.isContextLost())this.gl.deleteQuery(this.current)
     this.current=this.gl=null
@@ -33,6 +34,7 @@ class GpuSamples{
     if(this.current){
       if(!gl.getQueryParameter(this.current,gl.QUERY_RESULT_AVAILABLE))return false
       if(gl.getParameter(ext.GPU_DISJOINT_EXT)){
+        this.latest=null
         this.count=this.next=0
       }else{
         const ms=gl.getQueryParameter(this.current,gl.QUERY_RESULT)*1e-6

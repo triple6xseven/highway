@@ -125,7 +125,7 @@ function stub(t,key,value){
 test('Help frame detail stays in the tab, copies before/after v8 acknowledgement and can be selected without Clipboard',async t=>{
   const nodes=new Map(),posts=[],copies=[]
   const create=()=>({hidden:false,value:'',style:{},textContent:'',addEventListener(){},setAttribute(){},
-    append(child){nodes.set(child.id,child)},remove(){nodes.delete(this.id)},
+    append(...children){for(const child of children)nodes.set(child.id,child)},remove(){nodes.delete(this.id)},
     focus(){this.focused=true},select(){this.selected=true}})
   const node=id=>{
     if(!nodes.has(id))nodes.set(id,{...create(),id})
@@ -137,9 +137,10 @@ test('Help frame detail stays in the tab, copies before/after v8 acknowledgement
   stub(t,'innerWidth',896);stub(t,'innerHeight',414);stub(t,'devicePixelRatio',2)
   stub(t,'matchMedia',()=>({matches:false}))
   stub(t,'__RIDE_BUILD__','a6b4ce70')
-  let deny=false
+  let deny=false,waitCopy=false,releaseCopy
   stub(t,'navigator',{userAgent:'test',onLine:true,clipboard:{async writeText(text){
     if(deny)throw Error('clipboard denied')
+    if(waitCopy)await new Promise(resolve=>{releaseCopy=resolve})
     copies.push(text)
   }}})
   stub(t,'fetch',async(_endpoint,{body})=>{
@@ -178,7 +179,18 @@ test('Help frame detail stays in the tab, copies before/after v8 acknowledgement
   assert.equal(pre.build,'a6b4ce70')
   assert.equal(pre.spans[0].dominant.ms,600)
   await node('serverSend').onclick()
+  assert.match(node('serverRideStatus').textContent,/Upload failed/)
+  waitCopy=true
+  const delayedCopy=copy.onclick()
   await node('serverSend').onclick()
+  assert.match(node('serverRideStatus').textContent,/Log #15 saved/)
+  waitCopy=false
+  releaseCopy()
+  await delayedCopy
+  assert.match(node('serverRideStatus').textContent,/Log #15 saved/,
+    'A delayed clipboard completion must not erase the inbox receipt')
+  assert.equal(parse(copies[1]).log,null,'Clipboard text reflects the instant the user clicked')
+  assert.match(node('serverRideDetailStatus').textContent,/copy again to include Log #15/i)
   assert.equal(posts.length,2)
   assert.equal(posts[0],posts[1],'retry uses the original v8 bytes and receipt')
   const [meta,rows,spikes,...extra]=posts[0].split('\n').map(JSON.parse)
@@ -188,17 +200,25 @@ test('Help frame detail stays in the tab, copies before/after v8 acknowledgement
   assert(spikes.every(row=>row.length===spikeColumns.length))
   assert.equal(extra.length,0)
   await copy.onclick()
-  const post=parse(copies[1])
+  const post=parse(copies[2])
   assert.equal(post.log,15)
   assert.deepEqual(post.spans,pre.spans)
-  assert(!copies[1].includes(meta[1]),'random upload token is not included in the companion')
+  assert(!copies[2].includes(meta[1]),'random upload token is not included in the companion')
   deny=true
   await copy.onclick()
   assert.deepEqual(parse(node('serverRideDetailText').value),post)
   assert(node('serverRideDetailText').selected)
+  assert.match(node('serverRideStatus').textContent,/Log #15 saved/)
+  assert.match(node('serverRideDetailStatus').textContent,/Select and copy/)
   assert.equal(posts.length,2,'viewing the supplemental report never posts')
+  deny=false
+  waitCopy=true
+  const staleCopy=copy.onclick()
   node('serverRecord').onclick()
-  assert(!nodes.has('serverRideDetail')&&!nodes.has('serverRideDetailText'))
+  releaseCopy()
+  await staleCopy
+  assert.match(node('serverRideStatus').textContent,/Recording locally/)
+  assert(!nodes.has('serverRideDetail')&&!nodes.has('serverRideDetailText')&&!nodes.has('serverRideDetailStatus'))
   node('serverRecord').onclick()
   node('serverDiscard').onclick()
   assert(!nodes.has('serverRideDetail'))

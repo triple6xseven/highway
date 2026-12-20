@@ -7,7 +7,7 @@ const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
 // Exercise the actual user-facing callback with controlled slow subsystems.
 // This also catches timing checks accidentally moved across real work.
 const animate=main.slice(main.indexOf('function animate(now){'),main.indexOf('\nfunction setTeam('))
-function fixture({recording=false,details=recording,gpu=false,capped=false,hidden=false,replay=false,orbit=false,phone=false,ridge=false,fpsMode=undefined,saver=false}={}){
+function fixture({recording=false,details=recording,gpu=false,capped=false,hidden=false,replay=false,orbit=false,phone=false,ridge=false,fpsMode=undefined,saver=false,drawThrows=false}={}){
   let wall=100,reads=0,from=0,kind,pacing
   const marks=new Map(),events=[]
   const work=(name,ms,output)=>()=>{events.push(name);wall+=ms;return output}
@@ -25,13 +25,14 @@ function fixture({recording=false,details=recording,gpu=false,capped=false,hidde
     phase:'drive',replay:{active:replay,draw:work('replay',11)},idleTime:0,
     performance:{now(){reads++;return wall}},clock:{ticks:0},scrub:()=>false,run:work('sim',7),phoneFeel:null,
     stats:{simulation:work('simStats',2),gpu:{begin:work('gpuSetup',40,true),end:work('gpuEnd',4)},record:work('drawStats',4)},
-    world:{target:30,renderer:{},requestCityVisuals:()=> 'ready',adapt:work('adapt',200,true),warmCockpit:work('warm',25,true),draw:work('draw',22)},
+    world:{target:30,renderer:{},requestCityVisuals:()=> 'ready',adapt:work('adapt',200,true),warmCockpit:work('warm',25,true),draw:drawThrows?()=>{work('draw',22)();throw Error('draw failed')}:work('draw',22)},
     pacer:{due:(...opts)=>{pacing=opts;return !capped}},dirtyFrame:false,race:{city:true,player:{ridge}},driverPending:()=>true,sync:work('sync',5),
     workshop:{showroom:{}},saved:{graphics:{target:fpsMode,saver}},device:{tier:'standard',ios:phone},driveStats:{hidden:true},wheel:{enabled:false},
     wheelMeter:{hidden:true},visibleView:()=> 'driver',meet:{studio:false},inCabin:()=>false,standings:{pace:()=>null},
     cityMap:{},underwater:()=>false,input:{look:{tick:()=>null}},rev:{preview:()=>null},flow:0,hud:work('hud',2),fps:{draw:work('fps',1)}}
-  runInNewContext(`${animate}\nanimate(100)`,env)
-  return {reads,kind,marks,events,pacing}
+  let error
+  try{runInNewContext(`${animate}\nanimate(100)`,env)}catch(e){if(!drawThrows)throw e;error=e.message}
+  return {reads,kind,marks,events,pacing,error}
 }
 
 test('marks run around actual callback phases and include the FPS strip before done',()=>{
@@ -88,4 +89,14 @@ test('only Auto on a phone pass protects scarce callbacks in the driving loop',(
     {ridge:true,fpsMode:'auto'},{phone:true,fpsMode:'auto'},
     {phone:true,ridge:true,fpsMode:'30'},{phone:true,ridge:true,fpsMode:'auto',saver:true}
   ])assert.equal(fixture(options).pacing[2],false)
+})
+
+test('a failed draw still closes its opted-in GPU timer',()=>{
+  const run=fixture({recording:true,gpu:true,drawThrows:true})
+  assert.equal(run.error,'draw failed')
+  assert.equal(run.kind,0)
+  assert.equal(run.events.filter(x=>x==='gpuEnd').length,1)
+  assert.ok(run.events.indexOf('gpuEnd')>run.events.indexOf('draw'))
+  const ordinary=fixture({drawThrows:true})
+  assert.ok(!ordinary.events.includes('gpuSetup')&&!ordinary.events.includes('gpuEnd'))
 })

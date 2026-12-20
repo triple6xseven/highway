@@ -35,7 +35,7 @@ test('device hints are coarse and do not probe controllers, high-entropy hints, 
 test('Help click/copy/send: private reader and both clipboard reports agree without submitting UA',async t=>{
   const nodes=new Map(),clipboard=[],requests=[]
   const create=()=>({hidden:false,style:{},textContent:'',addEventListener(){},setAttribute(){},
-    append(node){nodes.set(node.id,node)},remove(){nodes.delete(this.id)}})
+    append(...children){for(const node of children)nodes.set(node.id,node)},remove(){nodes.delete(this.id)}})
   const el=id=>{if(!nodes.has(id))nodes.set(id,{...create(),id});return nodes.get(id)}
   const stub=(key,value)=>{
     const original=Object.getOwnPropertyDescriptor(globalThis,key)

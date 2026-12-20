@@ -120,29 +120,34 @@ test('a replaced or interrupted warm preview returns its own draw ranges before 
   try{
     assert.equal(ridge.resume(park(54),0),false)
     const first=valley.children[0].children.map(o=>o.geometry)
-    const firstCounts=first.map(g=>g.drawRange.count)
-    assert(firstCounts.every(count=>count>0))
+    // A warm section may have been drawn with a trimmed lamp prefix.
+    first[1].setDrawRange(8,first[1].attributes.position.count-8)
+    const firstRanges=first.map(g=>({...g.drawRange}))
+    assert(firstRanges.every(({count})=>count>0))
     assert(ridge.menu(menu))
     assert.equal(preview.parent,menu)
     assert(first.every(g=>g.drawRange.count===0))
+    assert.equal(first[1].drawRange.start,8)
 
     // Simulate skipping the first frame's GPU submission/cleanup.
     // A replacement may not save or retain the previous empty range.
     assert.equal(ridge.resume(park(432),0),false)
     const second=valley.children[1].children.map(o=>o.geometry)
-    const secondCounts=second.map(g=>g.drawRange.count)
+    second[1].setDrawRange(16,second[1].attributes.position.count-16)
+    const secondRanges=second.map(g=>({...g.drawRange}))
     assert(ridge.menu(menu))
-    assert.deepEqual(first.map(g=>g.drawRange.count),firstCounts)
+    assert.deepEqual(first.map(g=>g.drawRange),firstRanges)
     assert(second.every(g=>g.drawRange.count===0))
-    const countsAtDispose=[]
-    for(const g of second)g.addEventListener('dispose',()=>countsAtDispose.push(g.drawRange.count))
+    assert.equal(second[1].drawRange.start,16)
+    const rangesAtDispose=[]
+    for(const g of second)g.addEventListener('dispose',()=>rangesAtDispose.push({...g.drawRange}))
     ridge.release()
-    assert.deepEqual(countsAtDispose,secondCounts)
+    assert.deepEqual(rangesAtDispose,secondRanges)
     assert.equal(preview.parent,scene)
     assert.equal(preview.visible,false)
     assert(!preview.children.some(o=>second.includes(o.geometry)))
     ridge.finish()
-    assert.deepEqual(second.map(g=>g.drawRange.count),secondCounts)
+    assert.deepEqual(second.map(g=>g.drawRange),secondRanges)
   }finally{ridge.release();material.dispose()}
 })
 

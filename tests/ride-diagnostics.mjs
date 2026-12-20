@@ -18,6 +18,7 @@ let browser
 try{
   const [url]=server.resolvedUrls.local
   browser=await chromium.launch({
+    executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,
     args:['--enable-webgl','--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage',
       '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost']
   })
@@ -223,7 +224,7 @@ try{
 
   async function timingCopy(){
     await tap('serverRideDetail')
-    await message('Frame timing copied')
+    await page.waitForFunction(()=>document.querySelector('#serverRideDetailStatus')?.textContent.includes('Frame timing copied'))
     const text=await page.evaluate(()=>window.lastTimingCopy)
     assert.match(text,/^Highway frame timing v1\n/)
     assert(!text.includes('PrivateNick'))
@@ -271,8 +272,12 @@ try{
   await message('Upload failed')
   await tap('serverSend')
   await message('Log #1 saved')
-  if(stages)assert.deepEqual(await timingCopy(),{...timingBefore,log:1},
-    'the same clipboard supplement links to its existing numeric receipt only')
+  if(stages){
+    assert.deepEqual(await timingCopy(),{...timingBefore,log:1},
+      'the same clipboard supplement links to its existing numeric receipt only')
+    assert.match(await el('serverRideStatus').textContent(),/Log #1 saved/,
+      'Copy feedback must leave the inbox receipt visible')
+  }
   assert.equal(db.keys().length,1,'A lost acknowledgement must not store a second ride')
   assert.equal(bodies.length,2)
   assert.equal(bodies[0],bodies[1],'Retry must preserve the recording and its receipt')

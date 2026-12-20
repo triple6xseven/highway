@@ -5,6 +5,7 @@ import { radialFade } from './visibility.js'
 import { passSky } from './touge-sky.js'
 import { roofClearance } from './roof-clearance.js'
 import { lookoutStyles,paintLookouts } from './touge-lookouts.js'
+import { haloBounds,trimHalo } from './touge-halo-window.js'
 
 // Terrain is authored in route coordinates and batched into 120 m sections.
 // Each section is built once on first approach. On a new lap the mesh moves
@@ -129,9 +130,9 @@ function rememberScenery(key,chunk){
       bytes+=array.byteLength
       return {key,array,itemSize,normalized}
     })
-    const index=g.index?.array
-    bytes+=index?.byteLength??0
-    return {attrs,index,sphere:g.boundingSphere.clone(),lookouts:g.userData.lookouts}
+    const index=g.index?.array,halos=g.userData.haloBounds
+    bytes+=(index?.byteLength??0)+(halos?.byteLength??0)
+    return {attrs,index,halos,sphere:g.boundingSphere.clone(),lookouts:g.userData.lookouts}
   })
   if(bytes>sceneryLimit)return
   while(cityScenery.size>=16||sceneryBytes+bytes>sceneryLimit){
@@ -145,13 +146,14 @@ function rememberScenery(key,chunk){
 function copyScenery(source,solid,halo){
   const part=new PassGroup()
   part.userData.window=source.window
-  for(const [i,{attrs,index,sphere,lookouts}] of source.pieces.entries()){
+  for(const [i,{attrs,index,halos,sphere,lookouts}] of source.pieces.entries()){
     const geometry=new T.BufferGeometry()
     for(const {key,array,itemSize,normalized} of attrs)
       geometry.setAttribute(key,new T.BufferAttribute(array,itemSize,normalized))
     if(index)geometry.setIndex(new T.BufferAttribute(index,1))
     geometry.boundingSphere=sphere.clone()
     if(lookouts)geometry.userData.lookouts={...lookouts}
+    if(halos)geometry.userData.haloBounds=halos
     const mesh=i?new T.Points(geometry,halo):new T.Mesh(geometry,solid)
     mesh.matrixAutoUpdate=false
     if(i)mesh.renderOrder=2
@@ -795,6 +797,7 @@ function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
   lamps.setAttribute('extent',new T.Float32BufferAttribute(sizes,1))
   lamps.setAttribute('tint',new T.Float32BufferAttribute(tints,3))
   lamps.computeBoundingSphere()
+  lamps.userData.haloBounds=haloBounds(lamps.attributes.position)
   const glowCloud=new T.Points(lamps,halo)
   glowCloud.matrixAutoUpdate=false
   glowCloud.renderOrder=2
@@ -860,7 +863,10 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
   function complete(index,chunk){
     chunks[index]=chunk
     chunk.children[1].onBeforeRender=()=>{
-      if(u.rideStats)u.rideStats.lights+=chunk.children[1].geometry.attributes.position.count
+      if(u.rideStats){
+        const {geometry:g}=chunk.children[1]
+        u.rideStats.lights+=Math.min(g.attributes.position.count-g.drawRange.start,g.drawRange.count)
+      }
     }
     chunk.visible=false
     valley.add(chunk)
@@ -970,10 +976,11 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
       delta.subVectors(eye,chunk.position)
       chunk.visible=delta.distanceToSquared(sphere.center)<(range+sphere.radius+4)**2
       if(chunk.visible){
-        const body=chunk.children[0],glows=chunk.children[1],bounds=glows.geometry.boundingSphere
+        const body=chunk.children[0],glows=chunk.children[1],lamps=glows.geometry,bounds=lamps.boundingSphere
         // Every point in an outlying cloud is already black in its shader.
         // Leave a margin for the model-view matrix's float conversion.
-        glows.visible=delta.distanceToSquared(bounds.center)<(lightRange+bounds.radius)**2
+        glows.visible=delta.distanceToSquared(bounds.center)<(lightRange+bounds.radius)**2&&
+          trimHalo(lamps,lamps.userData.haloBounds,delta,lightRange)
         // All fragments inside the fade radius are fully opaque.
         const margin=.72*range-sphere.radius-.1
         body.material=margin>0&&delta.distanceToSquared(sphere.center)<margin*margin?near:solid

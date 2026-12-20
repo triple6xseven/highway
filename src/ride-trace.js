@@ -223,13 +223,14 @@ export class RideTrace{
 }
 
 const rideToolsKey='highway.afterglow.ride-tools.v1'
+const detailText=capture=>'Highway frame timing v1\n'+JSON.stringify(capture,null,2)
 
 export function extendedLog(read,measure,session,DrawTimes){
   const get=id=>document.getElementById(id)
   const panel=get('serverRide'),toggle=get('serverRecord'),send=get('serverSend')
   const status=get('serverRideStatus'),size=get('serverRideSize'),discard=get('serverDiscard'),gpu=get('serverGpuProbe')
   gpu.checked=false
-  let platform,hits=0,live=null,ready=null,request=null,detail=null,copyDetail=null,detailBox=null
+  let platform,hits=0,live=null,ready=null,request=null,detail=null,copyDetail=null,detailBox=null,detailStatus=null
   // Remember access to the panel, never the consent to record or send.
   try{panel.hidden=localStorage.getItem(rideToolsKey)!=='1'}catch{}
   get('helpTab').addEventListener('click',()=>{
@@ -252,27 +253,36 @@ export function extendedLog(read,measure,session,DrawTimes){
     detail=null
     copyDetail?.remove()
     detailBox?.remove()
-    copyDetail=detailBox=null
+    detailStatus?.remove()
+    copyDetail=detailBox=detailStatus=null
+  }
+  function copyMessage(message){
+    detailStatus.hidden=false
+    detailStatus.textContent=message
   }
   function showDetail(capture){
     detail=capture
-    copyDetail=document.createElement('button')
-    copyDetail.type='button'
-    copyDetail.textContent='Copy frame timing detail'
-    copyDetail.id='serverRideDetail'
-    panel.append(copyDetail)
-    copyDetail.onclick=async()=>{
+    const button=copyDetail=document.createElement('button')
+    button.type='button'
+    button.textContent='Copy frame timing detail'
+    button.id='serverRideDetail'
+    detailStatus=document.createElement('p')
+    detailStatus.id='serverRideDetailStatus'
+    detailStatus.setAttribute('role','status')
+    detailStatus.hidden=true
+    panel.append(button,detailStatus)
+    button.onclick=async()=>{
+      if(button!==copyDetail||button.disabled)return
       const snapshot=detail
-      if(!snapshot)return
-      const text='Highway frame timing v1\n'+JSON.stringify(snapshot,null,2)
+      button.disabled=true
       try{
-        await navigator.clipboard.writeText(text)
-        if(snapshot===detail){
-          if(detailBox)detailBox.hidden=true
-          update('Frame timing copied. Paste it into chat.')
-        }
+        await navigator.clipboard.writeText(detailText(snapshot))
+        if(button!==copyDetail)return
+        if(detailBox)detailBox.hidden=true
+        copyMessage(snapshot===detail?'Frame timing copied. Paste it into chat.':
+          'Frame timing copied before the inbox replied. Copy again to include Log #'+detail.log+'.')
       }catch{
-        if(snapshot!==detail)return
+        if(button!==copyDetail)return
         if(!detailBox){
           detailBox=document.createElement('textarea')
           detailBox.id='serverRideDetailText'
@@ -282,11 +292,13 @@ export function extendedLog(read,measure,session,DrawTimes){
           detailBox.readOnly=true
           panel.append(detailBox)
         }
-        detailBox.value=text
+        detailBox.value=detailText(detail)
         detailBox.hidden=false
         detailBox.focus()
         detailBox.select()
-        update('Select and copy the frame timing below.')
+        copyMessage('Select and copy the frame timing below.')
+      }finally{
+        if(button===copyDetail)button.disabled=false
       }
     }
   }
@@ -339,7 +351,12 @@ export function extendedLog(read,measure,session,DrawTimes){
       if(!receipt?.stored||!Number.isSafeInteger(receipt.serial))throw Error()
       if(request!==controller)return
       request=ready=null
-      if(detail){detail.log=receipt.serial;if(detailBox)detailBox.hidden=true}
+      if(detail){
+        detail={...detail,log:receipt.serial}
+        // Never rewrite the clipboard or an active manual selection on
+        // acknowledgement: only another explicit Copy can include the ID.
+        if(!detailStatus.hidden)copyMessage('Copy again to include Log #'+receipt.serial+'.')
+      }
       update('Log #'+receipt.serial+' saved · '+deviceLabel(platform)+' · Recording off.')
     }catch{
       if(request!==controller)return
