@@ -1,6 +1,7 @@
 import {Vector3} from 'three'
 import {makeCar} from './cars.js'
 import {wrap} from './city/grid.js'
+import {ghostPlateAnchor} from './ghost-plate-anchor.js'
 
 export function echoPaint(car,echo,prepare=true){
   // Match the striped horizon. Anchor the bands in body metres and fade
@@ -64,8 +65,10 @@ export function leaderCar(u,camera){
       // Keep the true recorded positions. Where two trajectories overlap
       // use both colours on one shell, with separate labels and clocks.
       const overlap=a&&b&&a.variant===b.variant&&Math.abs(a.a-b.a)<.42&&Math.abs(a.b-b.b)<.17
-      time.draw(scene,a,p,pose,w,h,parent,null,overlap)
-      drift.draw(scene,b,p,pose,w,h,parent,time,overlap)
+      const distinct=!!(a&&b&&!overlap)
+      camera.updateMatrixWorld()
+      time.draw(scene,a,p,pose,w,h,parent,null,overlap,distinct)
+      drift.draw(scene,b,p,pose,w,h,parent,time,overlap,distinct)
       if(u.rideStats){
         // Bits 0/1 are Time/Drift poses and 2/3 are the local fallbacks.
         u.rideStats.mask=(a?1:0)|(b?2:0)|(a?.tape.reference?4:0)|(b?.tape.reference?8:0)
@@ -84,8 +87,10 @@ function slot(u,camera,id){
   const nick=document.createElement('span')
   tag.append(badge,nick)
   let car,practice,official,tape
-  const point=new Vector3()
+  const anchor=new Vector3(),bodyPoint=new Vector3(),roofPoint=new Vector3(),screen={}
+  let fit
   function park(){
+    api.anchor=null
     if(car)car.visible=false
     if(!tag.hidden)tag.hidden=true
   }
@@ -128,7 +133,8 @@ function slot(u,camera,id){
   function warm(shape,category){
     if(!car)prepare(shape,category,true)
   }
-  function draw(scene,live,p,pose,w,h,root,other,overlap){
+  function draw(scene,live,p,pose,w,h,root,other,overlap,distinct){
+    api.anchor=null
     if(!live||Math.abs(live.gap)>142)return park()
     const holder=root||document.getElementById('hud')
     if(tag.parentNode!==holder){
@@ -153,7 +159,6 @@ function slot(u,camera,id){
     if(pose){
       pose(car,live,p.s,live.rack,0,alpha)
       if(!car.visible)return conceal()
-      camera.updateMatrixWorld()
     }else{
       car.visible=true
       car.userData.coverage.set(0,alpha)
@@ -162,14 +167,23 @@ function slot(u,camera,id){
       car.userData.drive(live.steer,live.rack.frontSpin,live.brake,live.roll,0,live.rack.rearSpin)
     }
     car.userData.shadow.visible=false
-    if(overlap&&other)car.visible=false
-    if(lateral<2.25||distance>117)return conceal()
-    point.copy(car.position)
-    point.y+=1.85
-    point.project(camera)
-    if(point.z>1||point.z<0||Math.abs(point.x)>.95||point.y>.7||point.y<-.4)return conceal()
-    let x=Math.round((1+point.x)*w*.5),y=Math.round((1-point.y)*h*.5)
-    x=Math.max(94,Math.min(w-94,x))
+    if(overlap&&other?.anchor){
+      // These two titles are painted on one car. Both labels must refer
+      // to that visible body, not the suppressed second trajectory.
+      car.visible=false
+      anchor.copy(other.anchor)
+    }else car.getWorldPosition(anchor)
+    api.anchor=anchor
+    // When two cars draw in the same view, both need their own name.
+    // Otherwise the only visible plate looks like it belongs to its neighbor.
+    if((!distinct&&(lateral<2.25||distance>117))||
+      !ghostPlateAnchor(anchor,camera,w,h,bodyPoint,roofPoint,screen))return conceal()
+    let {x,y}=screen
+    if(metric==='both'&&screen.fit<96)return conceal()
+    if(fit!==screen.fit){
+      fit=screen.fit
+      tag.style.maxWidth=fit+'px'
+    }
     if(other?.visible&&Math.abs(other.x-x)<158&&Math.abs(other.y-y)<25)y=other.y+(other.y<Math.max(h*.25,127)?25:-25)
     if(tag.hidden||api.x!==x||api.y!==y){
       api.x=x;api.y=y
@@ -184,6 +198,6 @@ function slot(u,camera,id){
     car=practice=official=tape=null
     tag.remove()
   }
-  const api={park,warm,draw,dispose,x:0,y:0,get visible(){return !tag.hidden}}
+  const api={park,warm,draw,dispose,anchor:null,x:0,y:0,get visible(){return !tag.hidden}}
   return api
 }

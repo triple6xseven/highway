@@ -1,0 +1,15 @@
+// Screen-space X belongs to the displayed chassis. Projecting the label's
+// taller point for X as well shifts it sideways with camera bank/pitch.
+export function ghostPlateAnchor(anchor,camera,w,h,body,roof,out){
+  body.copy(anchor).y+=.72
+  body.project(camera)
+  roof.copy(anchor).y+=1.85
+  roof.project(camera)
+  if(body.z>=1||body.z<0||Math.abs(body.x)>.95||roof.y>.7||roof.y<-.4)return false
+  out.x=Math.round((1+body.x)*w*.5)
+  out.y=Math.round((1-roof.y)*h*.5)
+  // Fit the name to the edge instead of moving it to a different lane.
+  // This is a geometric bound, not a layout read in the render loop.
+  out.fit=Math.min(190,4*Math.floor((Math.min(out.x,w-out.x)-6)*.5))
+  return out.fit>=66
+}
