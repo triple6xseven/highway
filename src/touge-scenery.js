@@ -15,6 +15,7 @@ const foxfirePass=2,foxfireShrine=2354
 const foxfireSteles=[[108,-11,0],[1333,-11,0],[2264,-11,0],[foxfireShrine,-11.6,1],[foxfireShrine,11.6,1]]
 const foxfireMask=[[-.52,.47],[-.48,1],[-.12,.72],[.12,.72],[.48,1],[.52,.47],[.25,.24],[0,.12],[-.25,.24]]
 const foxfirePanels=[0x39827d,0x569b87,0x1e535b,0x569b87,0x39827d,0x23726d,0x0d373d,0x0d373d,0x23726d]
+const haloReach=.92
 const vertex=`
   uniform vec2 resolution;
   uniform float valleyRange;
@@ -23,9 +24,16 @@ const vertex=`
   varying vec3 hue;
   void main(){
     vec4 pos=modelViewMatrix*vec4(position,1.);
+    float fade=1.-smoothstep(66.,${haloReach}*valleyRange,length(pos.xyz));
+    hue=tint*fade;
+    // Black additive sprites source no RGB and write no depth.
+    if(fade<=0.){
+      gl_PointSize=1.;
+      gl_Position=vec4(0.,0.,2.,1.);
+      return;
+    }
     float d=max(.05,-pos.z);
     gl_PointSize=clamp(resolution.y*extent*projectionMatrix[1][1]*.5/d,1.,86.);
-    hue=tint*(1.-smoothstep(66.,.92*valleyRange,length(pos.xyz)));
     gl_Position=projectionMatrix*pos;
   }
 `
@@ -78,6 +86,26 @@ function coneProfile(side){
   coneProfiles.set(side,profile)
   return profile
 }
+// A section's vertices are already in valley coordinates. Its only local
+// move is to a neighbouring lap. Three otherwise composes these static
+// matrices and traverses invisible descendants on every scene update.
+class PassGroup extends T.Group{
+  constructor(){super();this.matrixAutoUpdate=false}
+  cycle=NaN
+  place(lap,cycle){
+    if(this.cycle===cycle)return
+    this.cycle=cycle
+    this.position.copy(lap).multiplyScalar(cycle)
+    this.updateMatrix()
+  }
+  updateMatrixWorld(force){
+    // Visibility is settled by update() before the renderer asks. The City
+    // warm queue uses the geometry via its own preview objects, not this
+    // subtree, so hidden staging does not require any world transforms.
+    if(this.visible&&this.parent?.visible!==false)super.updateMatrixWorld(force)
+  }
+}
+
 function* bake(index,solid,halo,scratch,connected,sliced){
   const first=index*span,end=first+span
   const width=tougeHalfWidth/5.2
@@ -162,6 +190,22 @@ function* bake(index,solid,halo,scratch,connected,sliced){
       a=n
     }
     anchor(s1)
+  }
+  function joinShoulder(s,k,h){
+    // These two strips have the same position AND paint along their join.
+    // Write only three vertices per station; keep both original face runs.
+    const firstVertex=coords.length/3,start=(s-first)/2*5
+    const x0=k*7.23*width,x1=k*13*width,x2=k*21*width
+    const inner=paint(0x241d38),middle=paint(0x413654),outer=paint(0x19142f)
+    for(let i=start;i<=start+20;i+=5){
+      const x=grid[i],y=grid[i+1],z=grid[i+2],c=grid[i+3],b=grid[i+4]
+      coords.push(x+x0*c,y-.33,z+x0*b);tones.push(inner.r,inner.g,inner.b)
+      coords.push(x+x1*c,y+h,z+x1*b);tones.push(middle.r,middle.g,middle.b)
+      coords.push(x+x2*c,y+(h-16),z+x2*b);tones.push(outer.r,outer.g,outer.b)
+    }
+    for(let i=firstVertex;i<firstVertex+12;i+=3)quad(i,i+1,i+4,i+3)
+    for(let i=firstVertex+1;i<firstVertex+13;i+=3)quad(i,i+1,i+4,i+3)
+    anchor(s+8)
   }
   function cone(x,y,z,r,h,col,side=6,lower=null) {
     const a=v(x,y+h,z,col,1.52)
@@ -479,8 +523,7 @@ function* bake(index,solid,halo,scratch,connected,sliced){
       const tall=shoulder&&!isLookout(s)&&!isTunnel(s+16)
       const h=tall?7+Math.sin(s*.022)*3:-3
       band(s,s+8,k*5.22,-.12,k*7.23,-.33,passIndex===7?0xc6e8ff:0x2a1c39,passIndex===7?0x9cadcf:0x202442)
-      band(s,s+8,k*7.23,-.33,k*13,h,0x241d38,0x413654)
-      band(s,s+8,k*13,h,k*21,h-16,0x413654,0x19142f)
+      joinShoulder(s,k,h)
       if(tall){
         anchor(s+4,k*13.4)
         cone(0,-2.5,0,5.7,9+rng()*6,0x352943,8)
@@ -593,14 +636,16 @@ function* bake(index,solid,halo,scratch,connected,sliced){
     if(s>=first&&s<end)foxfireStele(s,x,hero)
 
   if(sliced)yield
-  const part=new T.Group()
+  const part=new PassGroup()
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',coords.finish(3))
   geo.setAttribute('color',tones.finish(3))
   geo.setIndex(faces.finish(1))
   if(sliced)yield
   part.userData.window=yield* packedWindowSteps(geo,null,sliced)
-  part.add(new T.Mesh(geo,solid))
+  const body=new T.Mesh(geo,solid)
+  body.matrixAutoUpdate=false
+  part.add(body)
   if(sliced)yield
   const lamps=new T.BufferGeometry()
   lamps.setAttribute('position',new T.Float32BufferAttribute(points,3))
@@ -608,13 +653,14 @@ function* bake(index,solid,halo,scratch,connected,sliced){
   lamps.setAttribute('tint',new T.Float32BufferAttribute(tints,3))
   lamps.computeBoundingSphere()
   const glowCloud=new T.Points(lamps,halo)
+  glowCloud.matrixAutoUpdate=false
   glowCloud.renderOrder=2
   part.add(glowCloud)
   return part
 }
 
 export function makeTouge(scene,u,extension=null){
-  const valley=new T.Group(),skyRoot=new T.Group()
+  const valley=new PassGroup(),skyRoot=new T.Group()
   scene.add(valley,skyRoot)
   const sky=passSky(skyRoot,u)
   const chunks=Array(count)
@@ -725,6 +771,7 @@ export function makeTouge(scene,u,extension=null){
     pv.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(valley.matrix)
     frustum.setFromProjectionMatrix(pv)
     const range=u.valleyRange.value
+    const lightRange=range*haloReach+.25
     // A bend can bring several different sections into the same view.
     // Find their nearest translated lap in world space, in both directions.
     // The guard covers half a section plus the outermost valley windows.
@@ -751,12 +798,15 @@ export function makeTouge(scene,u,extension=null){
         chunk=build(k)
         missing=true
       }
-      chunk.position.copy(lap).multiplyScalar(cycle)
+      chunk.place(lap,cycle)
       const sphere=chunk.children[0].geometry.boundingSphere
       delta.subVectors(eye,chunk.position)
       chunk.visible=delta.distanceToSquared(sphere.center)<(range+sphere.radius+4)**2
       if(chunk.visible){
-        const body=chunk.children[0]
+        const body=chunk.children[0],glows=chunk.children[1],bounds=glows.geometry.boundingSphere
+        // Every point in an outlying cloud is already black in its shader.
+        // Leave a margin for the model-view matrix's float conversion.
+        glows.visible=delta.distanceToSquared(bounds.center)<(lightRange+bounds.radius)**2
         // All fragments inside the fade radius are fully opaque.
         const margin=.72*range-sphere.radius-.1
         body.material=margin>0&&delta.distanceToSquared(sphere.center)<margin*margin?near:solid

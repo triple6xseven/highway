@@ -90,15 +90,17 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     }
     // Reserve the upper glass for free look. A second finger can orbit
     // without stealing an active pedal, floating stick or rim gesture.
-    const ceiling=getMode()==='thumb'&&!drag?0.38:wheel?.enabled?0.43:0.60
-    if(e.target===hud&&look.id===null&&(mouse||e.clientY<window.innerHeight*ceiling)&&
+    const thumb=getMode()==='thumb'
+    const anywhere=thumb&&saved.analog.anywherePad&&!drag&&wheel?.id==null&&e.pointerType!=='mouse'
+    const ceiling=thumb&&!drag?0.38:wheel?.enabled?0.43:0.60
+    if(e.target===hud&&look.id===null&&(mouse||!anywhere&&e.clientY<window.innerHeight*ceiling)&&
       look.begin(e.pointerId,e.clientX,e.clientY,window.innerWidth,window.innerHeight)){
       e.preventDefault()
       capture(hud,e)
       return
     }
     if(drag||wheel?.id!=null)return
-    if(getMode()!=='thumb')return
+    if(!thumb)return
     const burn=!!e.target.closest('#nitro')
     if(!burn&&e.target.closest('button'))return
     e.preventDefault()

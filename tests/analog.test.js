@@ -277,3 +277,11 @@ test('Rapid steering taps survive between frames with a separate throttle finger
   button('right','cancel')
   assert.deepEqual(read(),neutral)
 })
+
+test('Anywhere is an explicit preference and never upgrades the old At touch layout',()=>{
+  assert.equal(normalizeAnalog({layout:2,fixedPad:false}).anywherePad,false)
+  const anywhere=normalizeAnalog({layout:2,anywherePad:true,fixedPad:true})
+  assert.equal(anywhere.anywherePad,true)
+  assert.equal(anywhere.fixedPad,false)
+  assert.deepEqual(normalizeAnalog(JSON.parse(JSON.stringify(anywhere))),anywhere)
+})

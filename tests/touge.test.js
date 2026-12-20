@@ -5,7 +5,7 @@ import { Drift } from '../src/drift.js'
 import { checkpoint } from '../src/checkpoint.js'
 import { followRoad } from './pilot.js'
 import { tougeCourse,tougeLength as L,tougeHeading,tougeGrade,tougeHeight,
-  tougeVertical,tougeCurvature,routePoint,mountainRibbon } from '../src/touge-track.js'
+  tougeVertical,tougeCurvature,routePoint,mountainRibbon,passIndex,selectPass } from '../src/touge-track.js'
 import { activatePass,startPass,passCommand,stepPass,encodePass,decodePass,verifyPass,tougeKey } from '../src/touge-run.js'
 import { stepSeconds as dt } from '../src/physics/version.js'
 
@@ -141,4 +141,37 @@ test('Free practice can stop, the grade affects forces and discontinuities disqu
   stepPass(trial)
   assert(trial.pass.finished && trial.pass.invalid)
   assert.equal(encodePass(trial),'')
+})
+
+test('standalone split-buffer ribbon preserves indexed position and UV bytes on all eight routes',async()=>{
+  const {instance}=await WebAssembly.instantiate(await readFile(new URL('../public/road.wasm',import.meta.url)))
+  const w=instance.exports,n=w.columns(),rows=w.rows()
+  const source=new Float32Array(w.memory.buffer,w.update(0,0),n*rows*5)
+  const legacy=mountainRibbon(source,n,rows),split=mountainRibbon(source,n,rows,true)
+  const position=new Float32Array(n*rows*3),uv=new Float32Array(n*rows*2)
+  const staticUv=split.uv.slice(),activeBefore=passIndex,positionBuffer=split.vertices
+  try{
+    for(let i=0;i<8;i++){
+      selectPass(i)
+      for(const direction of [1,-1])for(const rear of [false,true])for(const s of [-1,0,73.4,668,1745,L-.002,L,1e8]){
+        const course=tougeCourse(direction)
+        legacy.update(s,course,rear)
+        split.update(s,course,rear)
+        for(let v=0;v<n*rows;v++){
+          const a=v*5,b=v*3,c=v*2
+          position[b]=legacy.vertices[a]
+          position[b+1]=legacy.vertices[a+1]
+          position[b+2]=legacy.vertices[a+2]
+          uv[c]=legacy.vertices[a+3]
+          uv[c+1]=legacy.vertices[a+4]
+        }
+        assert.equal(split.vertices,positionBuffer)
+        assert(Buffer.from(split.vertices.buffer).equals(Buffer.from(position.buffer)))
+        assert(Buffer.from(split.uv.buffer).equals(Buffer.from(uv.buffer)))
+        const a=split.at(20,1,out()),b=legacy.at(20,1,out()); assert.deepEqual([a.x,a.y,a.z],[b.x,b.y,b.z])
+      }
+    }
+  }finally{selectPass(activeBefore)}
+  assert.deepEqual(split.uv,staticUv)
+  assert.equal(split.vertices.byteLength,legacy.vertices.byteLength*3/5)
 })

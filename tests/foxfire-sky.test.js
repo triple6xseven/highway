@@ -30,3 +30,19 @@ test('Foxfire separates the three ridge depths without extra draws or leaked rou
     })
   }finally{selectPass(0)}
 })
+
+test('the three mountain backdrops share one complete, seam-safe element buffer',()=>{
+  const root=new Group()
+  passSky(root,{rough:{value:null},clock:{value:0}})
+  const layers=root.children.slice(1)
+  assert.equal(layers.length,3)
+  const index=layers[0].geometry.index,n=288*24
+  assert.equal(index.count,2*n)
+  for(const layer of layers){
+    assert.equal(layer.geometry.index,index)
+    assert.deepEqual(layer.geometry.drawRange,{start:0,count:n})
+  }
+  assert.deepEqual(index.array.subarray(0,n),index.array.subarray(n))
+  assert.deepEqual([...index.array.subarray(0,6)],[0,5,1,1,5,6])
+  assert.deepEqual([...index.array.subarray(n-6,n)],[1438,1443,1439,1439,1443,1444])
+})

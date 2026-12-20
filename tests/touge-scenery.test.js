@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Scene, Group} from 'three'
+import {Scene, Group, Color} from 'three'
 import {makeTouge} from '../src/touge-scenery.js'
 import {selectPass,routePoint,tougeHalfWidth} from '../src/touge-track.js'
 
@@ -71,5 +71,26 @@ test('cold Cloud Orchard summit keeps its 87,000 terrain faces within a 2.1 MB b
     }
     assert.equal(faces,87000,'keep the authored detail; sharing a ring must not remove triangles')
     assert(bytes<=2100000,`summit terrain unexpectedly requires ${bytes} bytes`)
+  }finally{stream.release();selectPass(0)}
+})
+
+test('adjacent shoulder strips share their exact painted ridge without losing incident faces',()=>{
+  const u={clock:{value:0},valleyRange:{value:263}}
+  const stream=makeTouge(new Scene(),u)
+  const tint=new Color(0x413654).toArray().map(Math.fround)
+  try{
+    for(const pass of [2,6,7]){
+      selectPass(pass)
+      const {geometry}=stream.prepare(300,0).children[0]
+      // 306 is inside a normal eight-metre strip, not at a longitudinal seam.
+      const p=routePoint(306,-13*(tougeHalfWidth/5.2),{})
+      const x=Math.fround(p.x),y=Math.fround(p.y-3),z=Math.fround(p.z)
+      const position=geometry.attributes.position,color=geometry.attributes.color
+      const joined=[]
+      for(let i=0;i<position.count;i++)if(position.getX(i)===x&&position.getY(i)===y&&position.getZ(i)===z&&
+        color.getX(i)===tint[0]&&color.getY(i)===tint[1]&&color.getZ(i)===tint[2])joined.push(i)
+      assert.equal(joined.length,1)
+      assert.equal(geometry.index.array.filter(i=>i===joined[0]).length,6)
+    }
   }finally{stream.release();selectPass(0)}
 })

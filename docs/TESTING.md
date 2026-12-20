@@ -34,6 +34,14 @@ The periodic street field currently controls surface paint and grip, not a fully
 
 For Glassline, `node tests/glassline-bypass-drive.mjs` drives all four turns in both directions with normal throttle, steering and braking. Use `--root=/path/to/other/checkout --baseline=/path/to/baseline.json` for a matched review. After building, `node tests/city-glassline-map.mjs` checks the same turn points and building gaps in the real City map at three phone viewport sizes, then takes the original Skyglass travel action.
 
+## Downhill and floating Thumb
+
+Use `node tests/downhill-acceptance.mjs > baseline.json` in the baseline checkout (copy over the test and its pilot if that revision predates them). Re-run with `--baseline=baseline.json` after a render-only change. The pilot uses real controls and fixed-step simulation for all eight standalone and connected downhill routes; it compares the recorded trajectory and checks for extra warps or impacts.
+
+For a real browser check of GPU transfer counts, use `node tests/downhill-native-profile.mjs --routes="Foxfire Steps" --modes=standalone --station=0 --metres=42 --out=/tmp/highway-downhill-a`. Repeat at the same camera, dimensions, and settings. The warm standalone road ribbon uploads only moving XYZ; its 3,374 vertices retain the same static UV data and triangles. That reduces ribbon update traffic from 67,480 to 40,488 bytes, not total frame time. Connected courses use different road buffers.
+
+After building, `node tests/thumb-anywhere.mjs` exercises the **Controls → Touch → Thumb → Thumb & wheel options → Anywhere** option. Check that the pad is hidden until first contact, stays anchored on open driving glass (including the top), and clears on release, cancellation, or pause. The upper glass can still look around with a second finger.
+
 ## Phone performance release check
 
 Run `node tests/city-pass-journey.mjs` after `npm run build` for a touch City Pass regression check. It holds the optional practice data during a real Summit start, verifies a warm same-route retry does not rebuild sections, and tests City reentry using the real offline worker. It does not assert FPS.

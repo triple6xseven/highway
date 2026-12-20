@@ -10,7 +10,8 @@ import './pass-boards.css'
 const root=document.getElementById('hud')
 const get=id=>document.getElementById(id)
 const text=(el,value)=>{if(el.textContent!==value)el.textContent=value}
-const count=n=>Number.isSafeInteger(n)?n.toLocaleString('en-US'):'—'
+let integers
+const count=n=>Number.isSafeInteger(n)?(integers??=new Intl.NumberFormat('en-US')).format(n):'—'
 const scores=(key,n)=>key==='time'?passTime(n):count(n)+' pts'
 const best=(table,key)=>table?.[key]?.[0]?.[key]
 const foxfire=b=>!b.city&&passes[b.index]?.[0]==='Foxfire Steps'
@@ -52,11 +53,16 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   meter.append(chip,actions)
   root.append(meter)
   const [clock,points,bests,progress]=chip.children
+  const digits=clock.firstElementChild,headline=clock.lastElementChild
+  const [personalBest,worldBest]=bests.children
+  const personalPoints=personalBest.children[0],worldPoints=worldBest.children[0]
+  const personalTime=personalBest.lastChild,worldClock=worldBest.lastChild
   const stage=document.createElement('span')
   stage.className='stageTag'
   stage.hidden=true
   stage.innerHTML='<b>Foxfire Steps</b><small></small>'
   chip.append(stage)
+  const stageLabel=stage.lastElementChild
   const panel=document.createElement('dialog')
   panel.id='descentBoard'
   panel.setAttribute('aria-labelledby','descentTitle')
@@ -87,6 +93,9 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   const scope=get('descentScope')
   let run,owner,active,detail,key='time',prior='',lastDeci=-1
   let lastScore=-1,lastPersonal=-1,lastWorld=-1,lastTime=-1,worldTime=-1
+  let folded=false,showStage=false,stageState='',lastPractice=false,lastFinish=false
+  let labelKind=-1,labelValue,labelDirection,progressValue
+  let ghostState=-1,ghostLabel=''
   const cache=new Map()
   const watch=get('watchRank'),challenge=get('raceRank'),status=echo.lastElementChild
   const leaders=new PassGhosts()
@@ -271,7 +280,13 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
       if(pref!=='off')return pack.pace(g,live)
     }
   }
-  const nickname=()=>String(saved.nick||get('nick').value||'Driver').trim()||'Driver'
+  const nickInput=get('nick')
+  let nickRaw,nickText
+  function nickname(){
+    const value=saved.nick||nickInput.value||'Driver'
+    if(value!==nickRaw){nickRaw=value;nickText=String(value).trim()||'Driver'}
+    return nickText
+  }
   function book(index,g,direction,archive=false){
     const city=!!g.city,table=archive?legacyPass(direction):passTable(direction,city)
     const division=passDivision(g),forecast=passForecast(g)
@@ -439,13 +454,14 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     panel.showModal()
   }
   function fold(value){
+    folded=value
     chip.classList.toggle('folded',value)
     chip.setAttribute('aria-expanded',String(!value))
     chip.setAttribute('aria-label',value?'Show running timer and points':'Hide timer and points, keep scoring')
     lastDeci=-1
   }
   fold(false)
-  chip.onclick=()=>fold(!chip.classList.contains('folded'))
+  chip.onclick=()=>fold(!folded)
   ranks.onclick=()=>open()
   for(const el of panel.querySelectorAll('[data-dir]'))el.onclick=()=>{
     if(+el.dataset.dir===detail.direction)return
@@ -502,7 +518,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     if(!run.active&&!result)return hide()
     const wasHidden=chip.hidden
     if(wasHidden){
-      chip.hidden=ranks.hidden=retry.hidden=false
+      chip.hidden=ranks.hidden=retry.hidden=echo.hidden=false
       root.classList.add('passDash')
       lastDeci=-1
     }
@@ -511,68 +527,86 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
       active=book(run.index,g,run.direction)
       leaders.prune(active)
       chip.dataset.direction=run.direction===1?'down':'up'
-      stage.hidden=!foxfire(active)
-      chip.classList.toggle('foxfire',!stage.hidden)
+      showStage=foxfire(active)
+      stage.hidden=!showStage
+      chip.classList.toggle('foxfire',showStage)
       lastDeci=-1
       fetchBoard(active)
       autoPace()
     }else if(wasHidden)autoPace()
     const selected=!!same(active)
-    const hasTime=leaders.time||leaders.timeRef,hasDrift=leaders.drift||leaders.driftRef
-    const dual=!!(hasTime&&hasDrift)
-    const label=selected?dual?'Hide time and drift ghosts':'Hide ghost':pending===active?'Cancel ghost download':'Show ghosts'
-    if(echo.getAttribute('aria-label')!==label){
-      echo.title=label
-      echo.setAttribute('aria-label',label)
-      echo.setAttribute('aria-pressed',String(selected))
-    }
-    if(echo.hidden)echo.hidden=false
+    const hasTime=!!(leaders.time||leaders.timeRef),hasDrift=!!(leaders.drift||leaders.driftRef)
+    const pendingHere=pending===active
     const empty=!selected&&!active.ghosts?.time&&!active.ghosts?.drift
-    if(empty!==echo.classList.contains('empty'))echo.classList.toggle('empty',empty)
-    text(status,dual?'Time\nDrift':hasTime?'Time':hasDrift?'Drift':pending===active?'…':'Off')
-    if(chip.classList.contains('folded'))return
+    // Time/drift availability and download status change much less often
+    // than frames. Avoid touching the DOM while the same badge is shown.
+    const state=+selected|(+hasTime<<1)|(+hasDrift<<2)|(+pendingHere<<3)|(+empty<<4)
+    if(state!==ghostState){
+      const dual=hasTime&&hasDrift
+      const label=selected?dual?'Hide time and drift ghosts':'Hide ghost':pendingHere?'Cancel ghost download':'Show ghosts'
+      if(label!==ghostLabel){
+        ghostLabel=label
+        echo.title=label
+        echo.setAttribute('aria-label',label)
+        echo.setAttribute('aria-pressed',String(selected))
+      }
+      if(ghostState<0||(ghostState&16)!==(state&16))echo.classList.toggle('empty',empty)
+      text(status,dual?'Time\nDrift':hasTime?'Time':hasDrift?'Drift':pendingHere?'…':'Off')
+      ghostState=state
+    }
+    if(folded)return
     const elapsed=result?result.time:run.elapsed
     const deci=Math.floor(elapsed/100)
     const mode=result?(result.valid?result.pb?'NEW PB':'FINISH':'PRACTICE'):!run.valid&&!run.waiting?'PRACTICE':''
     const start=run.waiting&&run.previous<0
-    const first=result?mode:start?Math.ceil(-run.previous)+' m START':
-      Math.ceil(100*(1-Math.min(1,Math.max(0,run.previous/tougeLength))))+'% LEFT'
-    if(!stage.hidden){
-      const state=result?(result.valid?(result.timeMargin<0?'Time PB':'Finish'):'Practice'):run.waiting?'Ready':run.valid?'Timed':'Practice'
-      text(stage.lastElementChild,state)
-      if(stage.dataset.state!==state)stage.dataset.state=state
+    const fraction=Math.min(1,Math.max(0,run.previous/tougeLength))
+    const kind=showStage&&result?(result.valid?3:4):result?2:start?1:0
+    const value=kind===0?Math.ceil(100*(1-fraction)):kind===1?Math.ceil(-run.previous):
+      kind===2?mode:kind===3?result.timeMargin:0
+    if(showStage){
+      const cue=result?(result.valid?(result.timeMargin<0?'Time PB':'Finish'):'Practice'):run.waiting?'Ready':run.valid?'Timed':'Practice'
+      if(cue!==stageState){stageState=cue;text(stageLabel,cue);stage.dataset.state=cue}
     }
-    text(clock.lastElementChild,!stage.hidden&&result?(result.valid?timeMargin(result.timeMargin):'Not ranked'):
-      (run.direction===1?'↓ ':'↑ ')+first)
+    // Render the same value at the same cadence; build its string only
+    // when the displayed metre, percent, direction or result changes.
+    if(kind!==labelKind||value!==labelValue||run.direction!==labelDirection){
+      labelKind=kind
+      labelValue=value
+      labelDirection=run.direction
+      text(headline,kind===3?timeMargin(value):kind===4?'Not ranked':(labelDirection===1?'↓ ':'↑ ')+
+        (kind===0?value+'% LEFT':kind===1?value+' m START':value))
+    }
     const practice=mode==='PRACTICE'&&!result
-    if(chip.classList.contains('practice')!==practice)chip.classList.toggle('practice',practice)
+    if(practice!==lastPractice){lastPractice=practice;chip.classList.toggle('practice',practice)}
     if(deci!==lastDeci||mode!==prior){
-      text(clock.firstElementChild,passTime(elapsed,result?3:1))
-      progress.style.transform='scaleX('+(result?1:Math.min(1,Math.max(0,run.previous/tougeLength)))+')'
+      text(digits,passTime(elapsed,result?3:1))
+      const fill=result?1:fraction
+      if(fill!==progressValue){progressValue=fill;progress.style.transform='scaleX('+fill+')'}
       lastDeci=deci
       prior=mode
     }
     const current=result?result.drift:run.score
     if(lastScore!==current){text(points,count(current)+' pts');lastScore=current}
-    if(chip.classList.contains('finish')!==!!result)chip.classList.toggle('finish',!!result)
+    const finished=!!result
+    if(finished!==lastFinish){lastFinish=finished;chip.classList.toggle('finish',finished)}
     const mine=personal(active),world=active.loading&&!active.world?'…':best(active.world,'drift')
     if(mine.drift!==lastPersonal){
-      text(bests.firstElementChild.children[0],count(mine.drift))
+      text(personalPoints,count(mine.drift))
       lastPersonal=mine.drift
     }
     if(world!==lastWorld){
-      text(bests.lastElementChild.children[0],world==='…'?world:count(world))
+      text(worldPoints,world==='…'?world:count(world))
       lastWorld=world
     }
     const lap=mine.time,global=best(active.world,'time')
     if(lap!==lastTime){
-      text(bests.firstElementChild.lastChild,passTime(lap))
+      text(personalTime,passTime(lap))
       lastTime=lap
     }
     if(global!==worldTime){
-      text(bests.lastElementChild.lastChild,passTime(global))
+      text(worldClock,passTime(global))
       worldTime=global
     }
   }
-  return {open,render,tick,hide,refresh,pace,warm,secondSeat,get leader(){return (leaders.time??leaders.drift)?.leader.name},get leaders(){return {time:leaders.time?.leader.name,drift:leaders.drift?.leader.name,refTime:!!leaders.timeRef,refDrift:!!leaders.driftRef}},get run(){return run},get folded(){return chip.classList.contains('folded')},get visible(){return panel.open},close(){if(panel.open)panel.close()}}
+  return {open,render,tick,hide,refresh,pace,warm,secondSeat,get leader(){return (leaders.time??leaders.drift)?.leader.name},get leaders(){return {time:leaders.time?.leader.name,drift:leaders.drift?.leader.name,refTime:!!leaders.timeRef,refDrift:!!leaders.driftRef}},get run(){return run},get folded(){return folded},get visible(){return panel.open},close(){if(panel.open)panel.close()}}
 }

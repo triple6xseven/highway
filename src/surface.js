@@ -261,7 +261,7 @@ export function surface(scene,wasm){
     }
   }
   const track=driftRibbon(data,n,rows)
-  let mountain=null,active=track
+  let mountain=null,active=track,mountainMesh=null,mountainPositions=null
   const strip=new T.InterleavedBuffer(data,5).setUsage(T.DynamicDrawUsage)
   const ribbon=new T.BufferGeometry()
   const longitudinal=Float32Array.from({length:rows*n},(_,i)=>Math.floor(i/n)*2-32)
@@ -310,13 +310,31 @@ export function surface(scene,wasm){
     u.circuit.value=Number(drift)
     u.passRoad.value=course?1:0
     u.lapPosition.value=s%(course?.length??1680)
-    if(course&&!mountain)mountain=mountainRibbon(data,n,rows)
-    active=course?mountain:track
-    if(drift)active.update(s,course,rear)
-    else wasm.update(s,seed,Number(rear))
-    if(arcade)eightLanes(s)
-    strip.array=drift?active.vertices:arcade?wide:data
-    strip.needsUpdate=true
+    if(drift&&course){
+      if(!mountain){
+        // Downhill cross-section coordinates never move. Keep them on a
+        // static attribute and stream only XYZ through the rolling ribbon.
+        mountain=mountainRibbon(data,n,rows,true)
+        mountainMesh=new T.BufferGeometry()
+        mountainPositions=new T.BufferAttribute(mountain.vertices,3).setUsage(T.DynamicDrawUsage)
+        mountainMesh.setIndex(ribbon.index)
+        mountainMesh.setAttribute('station',ribbon.attributes.station)
+        mountainMesh.setAttribute('position',mountainPositions)
+        mountainMesh.setAttribute('uv',new T.BufferAttribute(mountain.uv,2))
+      }
+      active=mountain
+      mountain.update(s,course,rear)
+      if(road.geometry!==mountainMesh)road.geometry=mountainMesh
+      mountainPositions.needsUpdate=true
+    }else{
+      active=track
+      if(drift)active.update(s,course,rear)
+      else wasm.update(s,seed,Number(rear))
+      if(arcade)eightLanes(s)
+      if(road.geometry!==ribbon)road.geometry=ribbon
+      strip.array=drift?active.vertices:arcade?wide:data
+      strip.needsUpdate=true
+    }
     // 960 is a common multiple of the longitudinal texture and stripe periods.
     u.distanceM.value=s%960
     u.run.value=s%4096

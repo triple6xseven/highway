@@ -151,10 +151,20 @@ export function passSky(parent,u) {
   // Keep the decorative ranges behind the course even on a wide hairpin.
   sky.renderOrder=94
   parent.add(sky)
-  const layers=[],corner=new T.Vector3(),N=288
+  const layers=[],corner=new T.Vector3(),N=288,full=N*24
+  // All three range meshes use the same doubled 360° index ring. Share
+  // its immutable element buffer while retaining each layer's draw range.
+  const faces=new Uint16Array(full*2)
+  for(let i=0,k=0;i<N;i++)for(let row=0;row<4;row++){
+    const j=i*5+row
+    faces[k++]=j;faces[k++]=j+5;faces[k++]=j+1
+    faces[k++]=j+1;faces[k++]=j+5;faces[k++]=j+6
+  }
+  faces.copyWithin(full,0,full)
+  const index=new T.BufferAttribute(faces,1)
   for(let l=0;l<3;l++) {
     const radius=355-49*l
-    const points=[],colors=[],face=[]
+    const points=[],colors=[]
     const color=new T.Color()
     const sample=(a,y,col,scale=1)=>{
       points.push(Math.sin(a)*radius,y,-Math.cos(a)*radius)
@@ -172,17 +182,12 @@ export function passSky(parent,u) {
       sample(t,top-18,[0x614980,0x35336c,0x161b45][l])
       sample(t,-26,[0xac6396,0x65558d,0x35306b][l])
       sample(t,-200,0x15163d)
-      if(i)for(let k=0;k<4;k++){
-        const j=(i-1)*5+k
-        face.push(j,j+5,j+1,j+1,j+5,j+6)
-      }
     }
     const g=new T.BufferGeometry()
     g.setAttribute('position',new T.Float32BufferAttribute(points,3))
     g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-    // A doubled index ring spans the 360° seam in one draw.
-    g.setIndex(face.concat(face))
-    g.setDrawRange(0,face.length)
+    g.setIndex(index)
+    g.setDrawRange(0,full)
     const backdrop=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,fog:false})
     backdrop.onBeforeCompile=shader=>{
       shader.uniforms.skyLayer={value:.999994-l*.000002}

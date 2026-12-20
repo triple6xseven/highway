@@ -154,11 +154,17 @@ function defineCourse(direction){
 export const downhill=defineCourse(1),uphill=defineCourse(-1)
 export const tougeCourse=direction=>direction===-1?uphill:downhill
 
-export function mountainRibbon(template,n,rows) {
-  const vertices=template.slice()
+export function mountainRibbon(template,n,rows,split=false) {
+  const vertices=split?new Float32Array(n*rows*3):template.slice()
+  const uv=split?new Float32Array(n*rows*2):vertices
+  const stride=split?3:5,sectionStride=split?2:5,sectionOffset=split?0:3
   const origin={x:0,y:0,z:0},pos={x:0,y:0,z:0}
   let course=downhill,station=0,theta=0,c=1,b=0
-  for(let i=3;i<vertices.length;i+=5)vertices[i]-=Math.sign(vertices[i])*(8.4-tougeHalfWidth)
+  for(let v=0,i=sectionOffset;v<n*rows;v++,i+=sectionStride){
+    const j=v*5+3,x=template[j]
+    uv[i]=x-Math.sign(x)*(8.4-tougeHalfWidth)
+    uv[i+1]=template[j+1]
+  }
   function local(d,x){
     routePoint(course.station(station+d),course.direction*x,pos)
     const dx=pos.x-origin.x,dz=pos.z-origin.z
@@ -177,10 +183,11 @@ export function mountainRibbon(template,n,rows) {
       const d=(row-16)*(rear?-2:2)
       local(d,0)
       const yaw=course.heading(s+d)-theta,co=Math.cos(yaw),sn=Math.sin(yaw)
-      for(let i=5*row*n;i<5*(row+1)*n;i+=5){
-        vertices[i]=pos.x+co*vertices[i+3]
-        vertices[i+1]=pos.y+vertices[i+4]
-        vertices[i+2]=pos.z+sn*vertices[i+3]
+      for(let i=stride*row*n,j=sectionStride*row*n+sectionOffset,end=stride*(row+1)*n;i<end;i+=stride,j+=sectionStride){
+        const x=uv[j]
+        vertices[i]=pos.x+co*x
+        vertices[i+1]=pos.y+uv[j+1]
+        vertices[i+2]=pos.z+sn*x
       }
     }
   }
@@ -188,5 +195,5 @@ export function mountainRibbon(template,n,rows) {
     local(d,x)
     return out.set(pos.x,pos.y,pos.z)
   }
-  return {vertices,update,at,yaw:d=>theta-course.heading(station+d)}
+  return {vertices,uv,update,at,yaw:d=>theta-course.heading(station+d)}
 }
