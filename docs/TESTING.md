@@ -2,6 +2,8 @@
 
 Use Node 24, as in the release workflow. Run `npm ci`, then `npm test` for the simulation, input and networking checks. Run `npm run build` and `node tests/release.mjs` to check the packaged game and service worker in Chromium. A browser run on a desktop cannot establish the sustained frame rate or haptic support of an iPhone.
 
+For cloud development, start from the published `main` and use separate checkouts for independent changes. Run the focused check for each change before combining them, then check the exact combined build and verify that Pages serves the same build ID. Use the iPhone's opt-in ride logs to judge frame pacing; desktop and cloud tests catch functional regressions but do not replace device measurements.
+
 ## Foxfire Steps vertical slice
 
 Use **Downhill → Foxfire Steps** in Solo. The stage uses Foxfire-only sky, roadside masks and a timing card with the previous personal time as its finish reference. The driving line, physics and records format are unchanged. Motion reduction also disables the slide-driven lens widening.

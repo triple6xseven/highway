@@ -217,14 +217,19 @@ export class RideTrace{
   }
 }
 
+const rideToolsKey='highway.afterglow.ride-tools.v1'
+
 export function extendedLog(read,measure,session,DrawTimes){
   const get=id=>document.getElementById(id)
   const panel=get('serverRide'),toggle=get('serverRecord'),send=get('serverSend')
   const status=get('serverRideStatus'),size=get('serverRideSize'),discard=get('serverDiscard')
   let hits=0,live=null,ready=null,request=null
+  // Remember access to the panel, never the consent to record or send.
+  try{panel.hidden=localStorage.getItem(rideToolsKey)!=='1'}catch{}
   get('helpTab').addEventListener('click',()=>{
     if(!panel.hidden||++hits!==10)return
     panel.hidden=false
+    try{localStorage.setItem(rideToolsKey,'1')}catch{}
     panel.scrollIntoView({block:'nearest'})
   })
   function update(message){
@@ -289,7 +294,6 @@ export function extendedLog(read,measure,session,DrawTimes){
   }
   addEventListener('pagehide',()=>{
     reset()
-    panel.hidden=true
     hits=0
   })
   return {

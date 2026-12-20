@@ -14,20 +14,23 @@ let browser
 try{
   const [url]=server.resolvedUrls.local
   browser=await chromium.launch({
-    args:['--enable-webgl','--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage']
+    args:['--enable-webgl','--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage',
+      '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost']
   })
   const {defaultBrowserType,...phone}=devices['iPhone 11 Pro Max landscape']
-  const context=await browser.newContext({...phone,serviceWorkers:'block'})
+  const context=await browser.newContext({...phone,deviceScaleFactor:1})
+  const origin=new URL(url).origin
+  await context.routeWebSocket('**/*',ws=>ws.close())
   const bodies=[]
   const cors={
-    'access-control-allow-origin':new URL(url).origin,
+    'access-control-allow-origin':origin,
     'access-control-allow-methods':'POST',
     'access-control-allow-headers':'Content-Type'
   }
   await context.route('**/*',async route=>{
     const req=route.request()
-    if(req.url().startsWith(url))return route.continue()
-    if(req.url()!==endpoint)return route.abort()
+    if(new URL(req.url()).origin===origin)return route.continue()
+    if(req.url()!==endpoint)return route.abort('blockedbyclient')
     if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:cors})
     assert.equal(req.method(),'POST')
     const body=req.postData()
@@ -40,37 +43,66 @@ try{
     // request that never reached the inbox.
     return route.fulfill({status:bodies.length===1&&result.ok?503:result.status,headers:cors,json:await result.json()})
   })
-  await context.addInitScript(()=>{
+  const autoUpload=[]
+  context.on('request',req=>{
+    // Track every attempted send, even a request routed through a worker
+    // or attempted offline before the mock server sees a POST.
+    if(req.url()===endpoint&&req.method()==='POST')autoUpload.push(req.url())
+  })
+  const seed=()=>{
     Object.defineProperty(navigator,'getGamepads',{value:()=>[]})
+    Object.defineProperty(navigator,'standalone',{value:true})
+    const browserOnline=Object.getOwnPropertyDescriptor(Navigator.prototype,'onLine').get.bind(navigator)
     window.diagnosticsOnline=true
-    Object.defineProperty(navigator,'onLine',{get:()=>window.diagnosticsOnline})
+    Object.defineProperty(navigator,'onLine',{get:()=>browserOnline()&&window.diagnosticsOnline})
     const key='highway.afterglow.v1'
     if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({
       muted:true,quickMode:'solo',nick:'PrivateNick',quality:'eco',variant:0
     }))
-  })
-  const page=await context.newPage()
-  page.setDefaultTimeout(45000)
+  }
+  await context.addInitScript(seed)
   const errors=[]
-  page.on('pageerror',error=>errors.push(error.message))
+  const track=page=>{
+    page.setDefaultTimeout(45000)
+    page.on('pageerror',error=>errors.push(error.message))
+    return page
+  }
+  let page=track(await context.newPage())
   const el=id=>page.locator('#'+id)
   const tap=id=>el(id).tap()
   const ready=()=>page.waitForFunction(()=>window.highwayReport?.().draws>0)
+  async function help(){
+    await ready()
+    await tap('settings')
+    await tap('helpTab')
+  }
+  async function idle(expectedPosts){
+    assert(await el('serverRide').isVisible())
+    assert.equal(await el('serverRecord').getAttribute('aria-pressed'),'false')
+    assert(await el('serverRecord').isEnabled())
+    assert(await el('serverSend').isDisabled())
+    assert(await el('serverDiscard').isHidden())
+    assert.equal(await el('serverRideSize').textContent(),'')
+    assert.equal(bodies.length,expectedPosts)
+    assert.equal(autoUpload.length,expectedPosts,'Only explicit taps may attempt upload')
+  }
   const message=(part)=>page.waitForFunction(text=>
     document.querySelector('#serverRideStatus').textContent.includes(text),part)
-  const unlock=async()=>{
-    for(let i=0;i<9;i++)await tap('helpTab')
+  const unlock=async(tapped=0)=>{
+    for(let i=tapped;i<9;i++)await tap('helpTab')
     assert(await el('serverRide').isHidden())
     await tap('helpTab')
     assert(await el('serverRide').isVisible())
   }
 
   await page.goto(url)
-  await ready()
-  await tap('settings')
-  await unlock()
-  assert.equal(await el('serverRecord').getAttribute('aria-pressed'),'false')
-  assert(await el('serverSend').isDisabled())
+  await help()
+  assert(await el('serverRide').isHidden(),'A fresh browser must have a locked Help panel')
+  await unlock(1)
+  await idle(0)
+  // The actual release cache is ready before the test takes the next
+  // document offline. Neither the mock inbox nor its data is cached.
+  await page.waitForFunction(async()=>(await navigator.serviceWorker.getRegistration())?.active?.state==='activated')
   await tap('serverRecord')
   assert.equal(await el('serverRecord').getAttribute('aria-pressed'),'true')
   await tap('close')
@@ -104,6 +136,7 @@ try{
   assert.equal(meta[0],version)
   assert.equal(meta[3].length,summaryColumns.length)
   assert.equal(meta[3][summaryColumns.indexOf('platform')],1,'The iPhone profile should be identified as iOS')
+  assert.equal(meta[3][summaryColumns.indexOf('installed')],1,'Identify the simulated Home Screen session')
   assert(meta[3][summaryColumns.indexOf('durationMs')]>1000)
   assert(rows.every(row=>row.length===columns.length))
   assert(spikes.every(row=>row.length===spikeColumns.length))
@@ -114,15 +147,59 @@ try{
   await tap('serverRecord')
   await tap('serverRecord')
   await tap('serverDiscard')
-  assert(await el('serverSend').isDisabled())
-  assert.equal(bodies.length,2,'Discard must not upload')
+  await idle(2)
   await page.reload()
-  await ready()
-  await tap('settings')
-  await tap('helpTab')
+  await help()
+  await idle(2)
+  // Revealed Help survives a reload, but a live recording does not.
+  await tap('serverRecord')
+  assert.equal(await el('serverRecord').getAttribute('aria-pressed'),'true')
+  await page.reload()
+  await help()
+  await idle(2)
+  // An unsent, stopped recording must not be reattached to a new client.
+  await tap('serverRecord')
+  await tap('serverRecord')
+  await message('Ready to send')
+  assert(await el('serverSend').isEnabled())
+  assert.equal(autoUpload.length,2)
+  await page.close()
+  await context.setOffline(true)
+  page=track(await context.newPage())
+  const cached=await page.goto(url,{waitUntil:'domcontentloaded'})
+  assert(cached?.ok()&&cached.fromServiceWorker(),'The reopened offline client needs the real PWA cache')
+  await help()
+  await idle(2)
+  await context.close()
+
+  // Block only storage access for the reveal flag. The rest of the game
+  // should still work, and denied persistence must never open the panel.
+  const denied=await browser.newContext({...phone,deviceScaleFactor:1,serviceWorkers:'block'})
+  await denied.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort('blockedbyclient'))
+  await denied.routeWebSocket('**/*',ws=>ws.close())
+  await denied.addInitScript(seed)
+  await denied.addInitScript(()=>{
+    const key='highway.afterglow.ride-tools.v1'
+    for(const name of ['getItem','setItem']){
+      const original=Storage.prototype[name]
+      Storage.prototype[name]=function(item,...args){
+        if(item===key)throw new DOMException('Storage denied','SecurityError')
+        return original.call(this,item,...args)
+      }
+    }
+  })
+  page=track(await denied.newPage())
+  await page.goto(url)
+  await help()
   assert(await el('serverRide').isHidden())
+  await unlock(1)
+  await idle(2)
+  await page.reload()
+  await help()
+  assert(await el('serverRide').isHidden(),'Blocked storage should only allow a session reveal')
+  assert.equal(bodies.length,2)
   assert.deepEqual(errors,[])
-  console.log('Mobile diagnostics: unlock, downhill samples, offline, retry, discard and reset verified')
+  console.log('Mobile diagnostics: 9/10 taps, manual upload/retry, discard, and unlocked Help after reload and cached reopen passed')
 }finally{
   db.close()
   await Promise.all([browser?.close(),server.close()])

@@ -44,11 +44,11 @@ Auto still tries smaller render surfaces below 38 FPS. At the final surface it e
 
 ### Extended ride diagnostics
 
-Extended diagnostics record locally until the driver chooses to send. An offline attempt or a failed acknowledgement leaves the same recording available for retry. The private inbox stores the five newest reports; retrying a stored receipt does not consume another slot.
+Once revealed, the extended diagnostics panel in Help stays unlocked on this browser or Home Screen install if local storage is available. The game remembers only the unlock, not a recording or permission to upload. Start recording with **Record for server** and upload only with **Send ride log**. An offline attempt or a failed acknowledgement leaves the recording in the current tab for retry. Reloading or closing the game clears live and unsent recordings. The private inbox stores the five newest reports; retrying the same receipt does not consume another slot.
 
 In extended logs recorded after the capped-callback accounting fix, `outsideFrame10` is the longest single wait between measured game callbacks within the reported draw interval, in tenths of a millisecond. `outsideFrameMax10` includes intervals containing intentional render skips. Skipped callbacks still run simulation and input: their measured work is included in `frameWorkMax10` and excluded from that wait. Older builds used the elapsed time since the last draw on skipped intervals, which included intervening callback work. The numeric v8 wire layout is unchanged. Read these fields alongside `capSkips`, callback spacing and the sampled queue checks; they are not a GPU duration or a measurement of physically displayed frames.
 
-After building, run `node tests/ride-diagnostics.mjs` for a mobile-viewport run of Foxfire Steps. It exercises recording, offline retry, duplicate acknowledgement and discard against a local in-memory database. It never uploads to the live inbox. This tests browser behavior, not physical iPhone performance.
+After building, run `node tests/ride-diagnostics.mjs` for a mobile-viewport run of Foxfire Steps. It exercises the unlock, manual recording, offline retry, duplicate acknowledgement and discard against a local in-memory database. It also checks that Help stays unlocked when reopening the cached game offline while recording state is cleared. It never uploads to the live inbox. This tests browser behavior, not physical iPhone performance.
 
 ## City startup
 
