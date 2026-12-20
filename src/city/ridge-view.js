@@ -141,13 +141,14 @@ export function makeRidge(scene,u,facade,inner){
       return draw.prepare(station,range)
     }finally{selectPass(prior)}
   }
-  function choose(summit){
+  function choose(summit,entering=null){
     if(choice===summit)return
+    const resume=choice&&choice===entering
     choice=summit
     choiceAt=performance.now()+140
     roadSteps=uploadNext=null
     choiceReady=roadReady=false
-    draw.discard()
+    if(!resume)draw.discard()
   }
   function warmChoice(range,now){
     if(choiceReady)return
@@ -187,7 +188,7 @@ export function makeRidge(scene,u,facade,inner){
       if(opening){
         const station=aim(p,opening)
         if(station!==undefined){
-          choose(null)
+          choose(null,opening)
           framesAway=0
           const part=stage(opening,station,visibility.valley)
           if(part)upload(part)
@@ -209,7 +210,7 @@ export function makeRidge(scene,u,facade,inner){
       if(framesAway<96)framesAway++
       return false
     }
-    choose(null)
+    choose(null,gate)
     framesAway=0
     selectPass(gate.index)
     if(!root.visible){
@@ -246,7 +247,7 @@ export function makeRidge(scene,u,facade,inner){
   render.finish=finish
   render.resume=(park,range)=>{
     if(!park?.ridge||!mountain(park)||!validLocation(park))return true
-    choose(null)
+    choose(null,ridgeOf(park))
     const station=T.MathUtils.clamp(crest-park.climb,0,downhill.length)
     const part=stage(ridgeOf(park),station,range)
     if(part)staged.push(part)

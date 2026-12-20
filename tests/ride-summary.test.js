@@ -38,6 +38,21 @@ const input=[json([version,receipt,build,summary]),json(windows),json(spikes)].j
 const exportRow={seq:7834303107,receipt,version,build,summary:json(summary),windows:json(windows),spikes:json(spikes)}
 const cli=fileURLToPath(new URL('../scripts/ride-summary.mjs',import.meta.url))
 
+test('v8 retains old area ordinals and names the three standalone passes in windows and spikes',()=>{
+  assert.equal(areas[0],'Highway')
+  assert.equal(areas[8],'Last Aurora')
+  assert.equal(areas[24],'Pearl Cathedral')
+  const downhill=modes.indexOf('downhill')
+  for(const [i,name] of ['Saltglass Causeway','Kestrel Shelf','Vesper Relay'].entries()){
+    const area=25+i
+    assert.equal(areas[area],name)
+    const w=row({mode:downhill,area}),gap=spike({mode:downhill,area,window:0})
+    const [report]=summarizeRides([json([version,receipt,build,summary]),json([w]),json([gap])].join('\n'))
+    assert.equal(report.groups[0].atEnd.route,name)
+    assert.equal(report.largest[0].route,name)
+  }
+})
+
 test('phone summary separates boundary windows, submitted cadence, callback work and skips',()=>{
   const [record]=summarizeRides(input,{fixedOutside:new Set([build]),top:1})
   assert.equal(record.platform,'ios')

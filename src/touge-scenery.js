@@ -17,6 +17,8 @@ const foxfireSteles=[[108,-11,0],[1333,-11,0],[2264,-11,0],[foxfireShrine,-11.6,
 const foxfireMask=[[-.52,.47],[-.48,1],[-.12,.72],[.12,.72],[.48,1],[.52,.47],[.25,.24],[0,.12],[-.25,.24]]
 const foxfirePanels=[0x39827d,0x569b87,0x1e535b,0x569b87,0x39827d,0x23726d,0x0d373d,0x0d373d,0x23726d]
 const haloReach=.92
+// Paired slots are left then right; the roof is a single unpaired strip.
+const stripSlot={wall:0,lining:2,marker:4,tubeLamp:6,roof:8,bridge:9,shoulder:11}
 const vertex=`
   uniform vec2 resolution;
   uniform float valleyRange;
@@ -178,11 +180,16 @@ function* bake(index,solid,halo,scratch,connected,sliced){
     grid[k+3]=Math.cos(a);grid[k+4]=Math.sin(a)
   }
   // Both endpoints are on this section's 2 m grid; every station stores five values.
-  function band(s0,s1,x0,y0,x1,y1,col,next=col){
-    let a=-1
+  // Only fixed profile+paint strips have a slot. Their next 8 m segment
+  // can index the previous ending station instead of uploading it twice.
+  // Stop keys also prevent sharing across a tunnel, bridge or missing span.
+  const ends=scratch.bandEnds
+  ends.fill(-1)
+  function band(s0,s1,x0,y0,x1,y1,col,next=col,slot=-1){
+    let a=slot>=0&&ends[slot*2]===s0?ends[slot*2+1]:-1
     x0*=width;x1*=width
     const dye0=paint(col),dye1=paint(next)
-    for(let k=(s0-first)/2*5,end=(s1-first)/2*5;k<=end;k+=5){
+    for(let k=((s0-first)/2+(a<0?0:1))*5,end=(s1-first)/2*5;k<=end;k+=5){
       const x=grid[k],y=grid[k+1],z=grid[k+2],c=grid[k+3],b=grid[k+4]
       const n=coords.length/3
       coords.push(x+x0*c,y+y0,z+x0*b);tones.push(dye0.r,dye0.g,dye0.b)
@@ -190,7 +197,11 @@ function* bake(index,solid,halo,scratch,connected,sliced){
       if(a>=0)quad(a,a+1,n+1,n)
       a=n
     }
+    if(slot>=0){ends[slot*2]=s1;ends[slot*2+1]=a}
     anchor(s1)
+  }
+  function strip(slot,s,side,x0,y0,x1,y1,col,next=col){
+    band(s,s+8,x0,y0,x1,y1,col,next,slot+(side>0?1:0))
   }
   function joinShoulder(s,k,h){
     // These two strips have the same position AND paint along their join.
@@ -239,11 +250,19 @@ function* bake(index,solid,halo,scratch,connected,sliced){
   const lookout=lookoutStyles[passIndex]
   const accent=lookout?.accent??[0xff8a66,0xffbb4e,0x89ffab,0x7affff,0xd18aff,0xffb1d6,0xff6027,0x94efff][passIndex]
   function ring(x,y,r,z,tint,flat=1){
-    const point=(i,d)=>v(x+Math.cos(i*Math.PI/12)*d,y+Math.sin(i*Math.PI/12)*d*flat,z,tint)
-    for(let i=0;i<24;i++){
-      const n=point(i,r)
-      point(i+1,r);point(i+1,r+.18);point(i,r+.18)
-      quad(n,n+1,n+2,n+3)
+    // Adjacent panels share both position and tint at their common spoke.
+    // Keep the 2π endpoint separate from zero so even its rounding matches.
+    const spoke=i=>{
+      const a=i*Math.PI/12,c=Math.cos(a),s=Math.sin(a)
+      const inner=v(x+c*r,y+s*r*flat,z,tint)
+      v(x+c*(r+.18),y+s*(r+.18)*flat,z,tint)
+      return inner
+    }
+    let previous=spoke(0)
+    for(let i=1;i<=24;i++){
+      const next=spoke(i)
+      quad(previous,next,next+1,previous+1)
+      previous=next
     }
   }
   function roadside(s,k,tall){
@@ -466,16 +485,16 @@ function* bake(index,solid,halo,scratch,connected,sliced){
     const tube=isTunnel(s)
     if(tube){
       for(const k of [-1,1]){
-        band(s,s+8,5.74*k,-.4,5.74*k,3.5,0x13142c,0x3c3458)
-        band(s,s+8,5.74*k,3.5,3.51*k,5.86,0x28213e,0x171533)
-        band(s,s+8,5.7*k,1.21,5.7*k,1.33,k===1?0x64f7ff:0xff388c)
-        band(s,s+8,4.51*k,4.75,4.39*k,4.89,0xaca6ff)
+        strip(stripSlot.wall,s,k,5.74*k,-.4,5.74*k,3.5,0x13142c,0x3c3458)
+        strip(stripSlot.lining,s,k,5.74*k,3.5,3.51*k,5.86,0x28213e,0x171533)
+        strip(stripSlot.marker,s,k,5.7*k,1.21,5.7*k,1.33,k===1?0x64f7ff:0xff388c)
+        strip(stripSlot.tubeLamp,s,k,4.51*k,4.75,4.39*k,4.89,0xaca6ff)
         anchor(s)
         box(k*5.63,1.73,0,.22,3.6,.34,0x282046)
         box(k*2.7,5.76,1,.26,.1,3.7,0xffd6a5)
         glow(k*2.7,5.45,0,0xffaa6b,4.2)
       }
-      band(s,s+8,-3.51,5.86,3.51,5.86,0x111028)
+      strip(stripSlot.roof,s,0,-3.51,5.86,3.51,5.86,0x111028)
       if(!isTunnel(s-1)||!isTunnel(s+8)){
         const portal=isTunnel(s-1)?s+8:s
         anchor(portal+(s===portal?12:-12))
@@ -497,7 +516,7 @@ function* bake(index,solid,halo,scratch,connected,sliced){
     }
     if(isBridge(s)){
       for(const k of [-1,1]){
-        band(s,s+8,k*5.52,-2.36,k*5.52,.04,0x1b153a,0x953454)
+        strip(stripSlot.bridge,s,k,k*5.52,-2.36,k*5.52,.04,0x1b153a,0x953454)
         anchor(s)
         box(k*5.87,1.72,0,.24,4.3,.25,0xe03155)
         box(k*5.92,1.26,4,.09,.13,8.4,0xf36174)
@@ -525,7 +544,7 @@ function* bake(index,solid,halo,scratch,connected,sliced){
       const shoulder=k===1&&(!isLookout(s)||s<120)
       const tall=shoulder&&!lookout?.lowBanks&&!isLookout(s)&&!isTunnel(s+16)
       const h=tall?7+Math.sin(s*.022)*3:-3
-      band(s,s+8,k*5.22,-.12,k*7.23,-.33,lookout?.shelf[0]??(passIndex===7?0xc6e8ff:0x2a1c39),lookout?.shelf[1]??(passIndex===7?0x9cadcf:0x202442))
+      strip(stripSlot.shoulder,s,k,k*5.22,-.12,k*7.23,-.33,lookout?.shelf[0]??(passIndex===7?0xc6e8ff:0x2a1c39),lookout?.shelf[1]??(passIndex===7?0x9cadcf:0x202442))
       joinShoulder(s,k,h)
       if(tall){
         anchor(s+4,k*13.4)
@@ -706,7 +725,7 @@ export function makeTouge(scene,u,extension=null){
         if(sliced&&!(d%384))yield
         routePoint(d,0,point).toArray(samples,d*3/8)
       }
-      scratch={bandGrid:new Float64Array((span/2+1)*5),palette:new Map(),coords:new Triples(Float32Array),tones:new Triples(Float32Array),faces:new Triples(Uint16Array),clearRoof:roofClearance(samples)}
+      scratch={bandEnds:new Int32Array(26),bandGrid:new Float64Array((span/2+1)*5),palette:new Map(),coords:new Triples(Float32Array),tones:new Triples(Float32Array),faces:new Triples(Uint16Array),clearRoof:roofClearance(samples)}
     }
     const chunk=yield* bake(index,solid,halo,scratch,!!extension,sliced)
     if(extension){
@@ -739,9 +758,22 @@ export function makeTouge(scene,u,extension=null){
     extension?.cancelSection?.()
   }
   function build(index){
-    discard()
     const trace=u.rideStats,then=trace?performance.now():0
-    const chunk=complete(index,shape(index,false).next().value)
+    let built
+    if(pending?.index===index){
+      // A quick Summit tap can request the very section being sliced in
+      // the chooser. Finish its remaining work now, without replaying the
+      // completed terrain or trampling the shared deck writer.
+      const steps=pending.steps
+      pending=null
+      let step
+      do{step=steps.next()}while(!step.done)
+      built=step.value
+    }else{
+      discard()
+      built=shape(index,false).next().value
+    }
+    const chunk=complete(index,built)
     timeBuild(trace,then)
     return chunk
   }
@@ -857,12 +889,13 @@ export function makeTouge(scene,u,extension=null){
   }
   update.prepare=(station,range)=>{
     sync()
-    discard()
     const index=nearest(station,range)
-    return index<0?null:build(index)
+    if(index>=0)return build(index)
+    discard()
+    return null
   }
-  // Only fully formed sections become resident. Drive/resume may discard
-  // partial work rather than ever showing an incomplete road on screen.
+  // Only fully formed sections become resident. Drive/resume can finish the
+  // same section; switching to another releases its incomplete staging.
   update.prepareStep=(station,range,limit)=>{
     sync()
     if(!pending){

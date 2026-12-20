@@ -137,3 +137,50 @@ test('switching passes mid-deck resets the writer before a cold Summit',()=>{
     assert.deepEqual(a.attributes.tint.array,b.attributes.tint.array)
   }finally{active.scene.release();fresh.scene.release();material.dispose();selectPass(prior)}
 })
+
+test('entering the chosen summit finishes its in-progress section without replaying the deck',t=>{
+  let now=1000,writes=0
+  t.mock.method(performance,'now',()=>now)
+  const quad=TileWriter.prototype.quad
+  t.mock.method(TileWriter.prototype,'quad',function(...args){writes++;return quad.apply(this,args)})
+  const prior=passIndex,cloud=climbs[5],valley={valley:280}
+  const run=partial=>{
+    selectPass(0)
+    const {scene,material,camera,u,ridge,game}=fixture()
+    try{
+      const p=ridgePoint(cloud,crest+9,-2.45),yaw=p.azimuth+Math.PI
+      const start=writes
+      if(partial){
+        ridge(game,camera,valley,false,cloud)
+        now+=145
+        for(let i=0;i<80&&writes===start;i++){
+          ridge(game,camera,valley,false,cloud)
+          ridge.finish()
+        }
+        assert(writes>start,'the map has built part of the summit deck')
+        assert.equal(u.passStream.built,0,'no partial section is exposed')
+      }
+      const warmWrites=writes-start
+      Object.assign(game.player,p,{azimuth:yaw})
+      camera.position.set(p.x-6*Math.sin(yaw),p.altitude+2.32,p.z+6*Math.cos(yaw))
+      camera.lookAt(p.x+6*Math.sin(yaw),p.altitude+.9,p.z-6*Math.cos(yaw))
+      camera.updateMatrixWorld()
+      assert(ridge(game,camera,valley,false,null))
+      const pieces=scene.children[0].children[0].children.map(c=>c.children.map(m=>m.geometry))
+      return {warmWrites,total:writes-start,pieces}
+    }finally{ridge.release();material.dispose()}
+  }
+  try{
+    const cold=run(false),tap=run(true)
+    assert.equal(tap.total,cold.total,'the entry must not reissue the map’s deck writes')
+    assert(tap.warmWrites>0&&tap.warmWrites<tap.total)
+    assert.equal(tap.pieces.length,cold.pieces.length)
+    for(let i=0;i<cold.pieces.length;i++)for(let j=0;j<cold.pieces[i].length;j++){
+      const a=tap.pieces[i][j],b=cold.pieces[i][j]
+      assert.deepEqual(a.index?.array,b.index?.array)
+      for(const key of Object.keys(b.attributes))assert.deepEqual(a.attributes[key].array,b.attributes[key].array)
+      assert.deepEqual(a.boundingSphere,b.boundingSphere)
+      assert.deepEqual(a.drawRange,b.drawRange)
+    }
+  }finally{selectPass(prior)}
+})

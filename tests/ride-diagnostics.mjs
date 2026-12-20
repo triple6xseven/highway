@@ -6,10 +6,13 @@ import {preview} from 'vite'
 import inbox from '../diagnostics/worker.js'
 import {storage} from './ride-fixture.js'
 import {areas,columns,endpoint,limit,modes,spikeColumns,summaryColumns,version} from '../diagnostics/format.js'
+import {passes} from '../src/touge-track.js'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
 const server=await preview({root,base:'/highway/',preview:{host:'127.0.0.1',port:0,open:false}})
 const db=storage()
+const rideRoute=process.argv.find(arg=>arg.startsWith('--route='))?.slice(8)??'Foxfire Steps'
+assert(passes.some(([name])=>name===rideRoute),'Unknown Downhill route')
 const hitches=process.argv.includes('--hitches'),stages=process.argv.includes('--stages'),outsideUI=process.argv.includes('--outside-ui')
 let browser
 try{
@@ -169,7 +172,7 @@ try{
   assert.equal(await el('serverRecord').getAttribute('aria-pressed'),'true')
   await tap('close')
   await tap('downhill')
-  await page.locator('#summits div button').filter({hasText:'Foxfire Steps'}).tap()
+  await page.locator('#summits div button').filter({hasText:rideRoute}).tap()
   await page.waitForFunction(()=>highwayReport().phase==='drive')
   await page.keyboard.down('w')
   await page.waitForFunction(()=>highwayReport().descent?.elapsed>1100)
@@ -267,9 +270,11 @@ try{
   assert(meta[3][summaryColumns.indexOf('durationMs')]>1000)
   assert(rows.every(row=>row.length===columns.length))
   assert(spikes.every(row=>row.length===spikeColumns.length))
-  assert(rows.some(row=>row[columns.indexOf('area')]===areas.indexOf('Foxfire Steps')&&
+  assert(rows.some(row=>row[columns.indexOf('area')]===areas.indexOf(rideRoute)&&
     row[columns.indexOf('mode')]===modes.indexOf('downhill')&&row[columns.indexOf('rendered')]>0))
   if(hitches){
+    assert(spikes.some(row=>row[spikeColumns.indexOf('area')]===areas.indexOf(rideRoute)&&
+      row[spikeColumns.indexOf('mode')]===modes.indexOf('downhill')))
     const c=Object.fromEntries(columns.map((key,i)=>[key,i]))
     for(const {kind,end,inside} of interruptions){
       const windows=rows.filter(row=>row[c.ms]>=end-80&&row[c.ms]-row[c.windowMs]<=end+80)

@@ -90,7 +90,7 @@ Run `node tests/iphone-stage.mjs` after building to exercise the Home Screen lay
 
 ## Phone performance release check
 
-Run `node tests/city-pass-journey.mjs` after `npm run build` for a touch City Pass regression check. It holds the optional practice data during a real Summit start, verifies a warm same-route retry does not rebuild sections, and tests City reentry using the real offline worker. It does not assert FPS.
+Run `node tests/city-pass-journey.mjs` after `npm run build` for a touch City Pass regression check. For the three standalone passes, `node tests/downhill-native-profile.mjs --modes=standalone --routes="Saltglass Causeway,Kestrel Shelf,Vesper Relay"` samples buffer transfers and draw counts during actual touch drives. The connected probe only accepts the eight linked passes. Use `node tests/ride-diagnostics.mjs --route="Saltglass Causeway" --hitches` for named windows/spikes on a local mock receiver; no real inbox receives that run. It holds the optional practice data during a real Summit start, verifies a warm same-route retry does not rebuild sections, and tests City reentry using the real offline worker. It does not assert FPS.
 
 Use the Home Screen build on the phone and verify the build ID in the main menu. Hold camera, graphics preset, weather settings and FPS target constant within each recording. Do not combine passes under different build IDs. Log only the run you want to send, then stop it before leaving the game.
 

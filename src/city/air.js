@@ -170,7 +170,7 @@ export function makeAtmosphere(scene,u){
   // Reuse the sculpted creatures from Moonfall in fixed world space.
   const at=(d,x,to)=>to.set(x*1.52,5,-d)
   const clock={...u,clock:u.tideTime}
-  const medusae=makeWraiths(shoal,clock,at)
+  const medusae=makeWraiths(shoal,clock,at,true)
   const flock=makeFauna(shoal,clock,at,true)
   const oceanHaze=rgb(0x085d86)
   const diver={s:0,nitro:0,airY:0}

@@ -237,7 +237,7 @@ function random(n){
   return ((x^(x>>>16))>>>0)/4294967296
 }
 
-export function makeWraiths(scene,u,at){
+export function makeWraiths(scene,u,at,compact=false){
   const uniforms={
     clock:u.clock, resolution:u.resolution, strength:{value:0},
     farLimit:{value:186},station:{value:0}
@@ -255,7 +255,7 @@ export function makeWraiths(scene,u,at){
     scene.add(mesh)
     return mesh
   }
-  const spirits=school(false),distant=school(true)
+  const spirits=school(false),distant=school(true),batches=[spirits,distant]
   let near=44
   const dust=apparition(scene,uniforms)
   const anchor=new T.Object3D()
@@ -300,7 +300,17 @@ export function makeWraiths(scene,u,at){
         place(d,x,height,center?4.71:2.32+r*1.42,i*4.76+.15)
       }
     }
-    spirits.visible=spirits.instanceMatrix.needsUpdate=spirits.count>0
-    distant.visible=distant.instanceMatrix.needsUpdate=distant.count>0
+    for(const pool of batches){
+      pool.visible=pool.count>0
+      if(!pool.visible)continue
+      const matrix=pool.instanceMatrix
+      if(compact){
+        // place() rewrites every active row; the unrendered tail is not
+        // needed, even if several updates happen before a draw.
+        matrix.clearUpdateRanges()
+        matrix.addUpdateRange(0,pool.count*matrix.itemSize)
+      }
+      matrix.needsUpdate=true
+    }
   }
 }

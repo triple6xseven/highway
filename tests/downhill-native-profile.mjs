@@ -8,6 +8,7 @@ import {chromium,devices} from 'playwright'
 import {angle} from '../src/city/atlas.js'
 import {climbs,crest} from '../src/city/climbs.js'
 import {ridgePoint} from '../src/city/ridge-road.js'
+import {passes} from '../src/touge-track.js'
 
 // Vite-only probe around actual packaged menu and driving callbacks. Use byte
 // sizes/call counts for before→after; software RAF cadence and JS timings
@@ -17,7 +18,10 @@ const root=fileURLToPath(new URL('../',import.meta.url))
 const flag=k=>process.argv.find(s=>s.startsWith('--'+k+'='))?.slice(k.length+3)
 const names=(flag('routes')??'Foxfire Steps,Ember Circuit,Last Aurora').split(',')
 const modes=(flag('modes')??'connected').split(',')
-assert(names.every(n=>climbs.some(g=>g.name===n))&&modes.every(m=>m==='connected'||m==='standalone'))
+assert(modes.every(m=>m==='connected'||m==='standalone'),'Unknown drive mode')
+for(const mode of modes)for(const name of names)assert(mode==='connected'?
+  climbs.some(g=>g.name===name):passes.some(([label])=>label===name),
+  name+' is not in the '+mode+' route catalog')
 const from=Number(flag('station')??1740),distM=Number(flag('metres')??72),target=Number(flag('speed')??14)
 assert(Number.isFinite(from)&&Number.isFinite(distM)&&Number.isFinite(target)&&from>=0&&from+distM<2400&&distM>=12&&target>=7&&target<=30)
 const dpr=Number(flag('dpr')??2),width=Number(flag('width')??896),height=Number(flag('height')??414)
@@ -39,6 +43,7 @@ try{
     :{args:[dns,'--enable-unsafe-swiftshader']})
   for(const name of names)for(const mode of modes){
     const connected=mode==='connected',gate=climbs.find(g=>g.name===name)
+    const routeIndex=connected?gate.index:passes.findIndex(([label])=>label===name)
     const park=connected?ridgePoint(gate,crest-from,-2.15):null
     if(park){park.azimuth=angle(park.azimuth+Math.PI);park.spot=gate.id}
     const {defaultBrowserType,...phone}=devices['iPhone 11 Pro Max landscape']
@@ -110,7 +115,7 @@ try{
             return original.apply(this,args)
           }
         }
-      },{park,target,crest,gate:gate.id})
+      },{park,target,crest,gate:gate?.id??''})
       page=await ctx.newPage()
       page.setDefaultTimeout(75000)
       page.on('pageerror',err=>errors.push(err.message))
@@ -164,7 +169,7 @@ try{
       const report={expected,name,mode,rangeM:[min,max],before,after,draws:marked.length,
         entry:brief(rows.filter(r=>r.beforeGas)),work:brief(marked),first20m:brief(marked.filter(r=>r.s<min+20)),last30m:brief(marked.filter(r=>r.s>=max-30))}
       reports.push(report)
-      await writeFile(join(out,mode+'-'+gate.index+'.json'),JSON.stringify(rows,null,2))
+      await writeFile(join(out,mode+'-'+routeIndex+'.json'),JSON.stringify(rows,null,2))
       await writeFile(join(out,'report.json'),JSON.stringify(reports,null,2))
       console.log(JSON.stringify(report))
     }catch(error){
@@ -218,7 +223,9 @@ function probe(){
     a=rep(a,'function animate(now){','function animate(now){\n  const lab=window.__downhillLab\n  lab?.start(now,race,world)')
     a=rep(a,'    const submit=performance.now()','    lab?.submit()\n    const submit=performance.now()')
     a=rep(a,'      const submitMs=performance.now()-submit','      const submitMs=performance.now()-submit\n      lab?.submitted()')
-    a=rep(a,'    timing?.end(kind)','    timing?.end(kind)\n    lab?.finish()')
+    const finish=/^(    timing\?\.end\([^\n]*\))$/m
+    assert(finish.test(a),'Missing final timing checkpoint in animation callback')
+    a=a.replace(finish,'$1\n    lab?.finish()')
     return s.slice(0,ix)+a+s.slice(end)
   }}
 }
