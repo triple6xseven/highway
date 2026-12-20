@@ -10,11 +10,13 @@ Run `node tests/foxfire-slice.mjs` after installing the project's dependencies a
 
 ## Phone performance release check
 
+Run `node tests/city-pass-journey.mjs` after `npm run build` for a touch City Pass regression check. It holds the optional practice data during a real Summit start, verifies a warm same-route retry does not rebuild sections, and tests City reentry using the real offline worker. It does not assert FPS.
+
 Use the Home Screen build on the phone and verify the build ID in the main menu. Hold camera, graphics preset, weather settings and FPS target constant within each recording. Do not combine passes under different build IDs. Log only the run you want to send, then stop it before leaving the game.
 
 1. **Summit start:** from City, open Map > Passes and start Ember Circuit at the summit. Keep the first few seconds. Also try choosing Cloud Orchard and starting immediately, choosing it and waiting briefly, and switching to it from another pass before starting. Start should not block on optional work; map navigation and launch controls stay responsive.
 2. **Steady pace:** ride Last Aurora on Ultra + Auto, using Chase, for at least 45 seconds. If comparing another target, start a separate ride and hold everything else fixed. A City entrance or a menu visit in the middle invalidates a single pooled FPS comparison.
-3. **Fog, interfaces and recovery:** on a second launch verify the mobile controls do not overlap, and repeat an actual start after closing and reopening the installed app. Do not remove the Home Screen icon or clear site data to update.
+3. **Interface and recovery:** on a second launch verify the mobile controls do not overlap, and repeat an actual start after closing and reopening the installed app. Do not remove the Home Screen icon or clear site data to update.
 
 Report the first submitted frame separately from later cadence. Useful comparisons are render-size/profile windows, median and p95 drawn-frame interval, number of gaps above 50 ms, and intentional skips. Use the same route/direction/quality with comparable conditions. Browser callback and CPU submission times cannot establish actual display cadence or GPU time. A cold-load improvement only counts as a UI win if it does not introduce a comparable stall while choosing a route.
 ## Local split screen
