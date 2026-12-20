@@ -39,7 +39,7 @@ async function prepare(label,buildInfo){
     return html.replace(/<link\b[^>]*\brel=["'](?:preconnect|dns-prefetch)["'][^>]*>/gi,'')
   }}],build:{outDir:buildInfo.dist,emptyOutDir:true}})
   // The shipped generator and complete asset hashes, not a mock controller.
-  for(const name of ['LICENSE','scripts/offline.mjs','scripts/worker.js'])await copyFile(join(root,name),join(folder,name))
+  for(const name of ['LICENSE','scripts/offline.mjs','scripts/worker.js','scripts/worker-legacy.js'])await copyFile(join(root,name),join(folder,name))
   await promisify(execFile)(process.execPath,[join(folder,'scripts','offline.mjs')],{cwd:folder})
   const [stamp,assets]=String(await readFile(join(buildInfo.dist,'sw.js'))).split('\n')
   buildInfo.version=JSON.parse(stamp.slice('const VERSION = '.length))

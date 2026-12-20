@@ -45,6 +45,8 @@ jobs:
         timeout-minutes: 1
       - run: node tests/build-status.mjs
       - run: node tests/offline-update.mjs
+      - run: node tests/offline-natural-activation.mjs
+        timeout-minutes: 2
       - run: node tests/city-relic-upgrade.mjs
       - run: node tests/new-city-pass-discovery.mjs
       - run: node tests/ride-diagnostics.mjs --stages

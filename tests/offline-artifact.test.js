@@ -15,7 +15,7 @@ test('offline validation is read-only and includes late-loaded output at any dep
   const dist=join(dir,'dist')
   await mkdir(join(dist,'assets/extra'),{recursive:true})
   await mkdir(join(dir,'scripts'))
-  for(const name of ['LICENSE','scripts/offline.mjs','scripts/worker.js'])
+  for(const name of ['LICENSE','scripts/offline.mjs','scripts/worker.js','scripts/worker-legacy.js'])
     await copyFile(new URL(name,root),join(dir,name))
   const offline=(...args)=>run(process.execPath,[join(dir,'scripts/offline.mjs'),...args])
   const content='export default "City scene"\n'

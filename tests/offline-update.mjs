@@ -18,7 +18,7 @@ let browser,server,fixture='old',corrupt=false,holdLazy
 async function buildFixture(name){
   const dir=join(tmp,name)
   await Promise.all(['scripts','dist/assets'].map(part=>mkdir(join(dir,part),{recursive:true})))
-  for(const file of ['LICENSE','scripts/offline.mjs','scripts/worker.js'])
+  for(const file of ['LICENSE','scripts/offline.mjs','scripts/worker.js','scripts/worker-legacy.js'])
     await copyFile(new URL(file,root),join(dir,file))
   await writeFile(join(dir,'dist','index.html'),
     '<!doctype html><meta charset="utf-8"><title>'+name+'</title><p>'+name+'</p>'+
@@ -57,7 +57,7 @@ try{
     controlled=await page.goto(url+'?controlled='+n)
   assert(controlled?.fromServiceWorker(),'Old release did not take control of a new navigation')
   assert(await page.evaluate(()=>!!navigator.serviceWorker.controller))
-  const keys=()=>page.evaluate(()=>caches.keys())
+  const keys=()=>page.evaluate(async prefix=>(await caches.keys()).filter(key=>key.startsWith(prefix)),cache(''))
   const cache=version=>'highway:'+url+':'+version
   assert.deepEqual(await keys(),[cache(old)])
 

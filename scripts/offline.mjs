@@ -7,7 +7,9 @@ const args = process.argv.slice(2)
 const check = args.length === 1 && args[0] === '--check'
 if (args.length && !check) throw new Error('Usage: node scripts/offline.mjs [--check]')
 const dist = fileURLToPath(new URL('../dist/', import.meta.url))
-const worker = await readFile(new URL('./worker.js', import.meta.url), 'utf8')
+const legacy = await readFile(new URL('./worker-legacy.js', import.meta.url), 'utf8')
+const worker = 'const LEGACY_WORKER = ' + JSON.stringify(legacy) + '\n' +
+  await readFile(new URL('./worker.js', import.meta.url), 'utf8')
 const license = new URL('../LICENSE', import.meta.url)
 const legal = join(dist, 'license.txt')
 if (check) {
