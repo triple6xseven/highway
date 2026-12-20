@@ -859,12 +859,18 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     if(source)chunk=copyScenery(source,solid,halo)
     else{
       if(!scratch){
-        const samples=new Float32Array((tougeLength/8+1)*3),position=new T.Vector3()
-        for(let d=0;d<=tougeLength;d+=8){
-          if(sliced&&!(d%384))yield
-          point(d,0,position).toArray(samples,d*3/8)
+        let clearRoof
+        // The three authored lookouts replace valley houses entirely.
+        // Only their procedural neighbours need the road-under-roof grid.
+        if(!lookoutStyles[routeIndex]){
+          const samples=new Float32Array((tougeLength/8+1)*3),position=new T.Vector3()
+          for(let d=0;d<=tougeLength;d+=8){
+            if(sliced&&!(d%384))yield
+            point(d,0,position).toArray(samples,d*3/8)
+          }
+          clearRoof=roofClearance(samples)
         }
-        scratch={bandEnds:new Int32Array(26),bandGrid:new Float64Array((span/2+1)*5),bandGrades:new Float64Array(span/2+1),palette:new Map(),coords:new Triples(Float32Array),tones:new Triples(Float32Array),faces:new Triples(Uint16Array),clearRoof:roofClearance(samples)}
+        scratch={bandEnds:new Int32Array(26),bandGrid:new Float64Array((span/2+1)*5),bandGrades:new Float64Array(span/2+1),palette:new Map(),coords:new Triples(Float32Array),tones:new Triples(Float32Array),faces:new Triples(Uint16Array),clearRoof}
       }
       chunk=yield* bake(index,solid,halo,scratch,!!extension,sliced,routeIndex)
       if(extension)rememberScenery(key,chunk)

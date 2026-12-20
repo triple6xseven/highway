@@ -44,6 +44,8 @@ Open **Garage → Collection → TAXI RAMANCHIK**. Inspect the boxy cab, mismatc
 
 Run the fleet/body and ramp unit tests for the append-only variant ID, and exercise the real garage and a Solo City start in a touch-sized browser. Sport/Street spec figures are from the fixed-step dry-road bench, not a performance target for online events or a promise about phone frame rate.
 
+For closed online Downhill/Tandem, run `node tests/room-rejoin.mjs --fleet-promotion`. Three local browser profiles change partners twice using the room UI. The older guest omits the fleet-size field. The taxi must remain available with a current partner and be blocked with the older partner; ordinary Free Roam must stay available.
+
 ## Nitro presentation and input parity
 
 Use Solo City and Last Aurora in Sport. Compare a short tap and a full hold at the same speed using the same camera. The lens, sound and streaks should build and subside without snapping. On an empty tank the held button still gives full throttle; let go before checking recharge. Low motion suppresses the extra framing and streaks. Keep music volume fixed when checking whether boost masks the engine.

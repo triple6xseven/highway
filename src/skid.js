@@ -107,12 +107,16 @@ const markVertex=`
     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
   }
 `
+const treadFrequency=62
+// An integer number of grooves keeps the texture phase even when the shared
+// origin moves. A short local coordinate also stays precise on long rides.
+const treadSpan=4096*2*Math.PI/treadFrequency
 const markFragment=`
   varying vec3 vTrace;
   void main(){
     float x=abs(vTrace.x);
     float cut=smoothstep(.04,.087,abs(x-.36));
-    float tread=.79+.095*cos(vTrace.y*62.+x*9.)+.1*cos(x*33.);
+    float tread=.79+.095*cos(vTrace.y*${treadFrequency}.+x*9.)+.1*cos(x*33.);
     float alpha=(1.-smoothstep(.72,1.,x))*(.45+.55*cut)*tread*vTrace.z;
     gl_FragColor=vec4(.003,.002,.009,alpha);
   }
@@ -256,11 +260,13 @@ export function makeSkid(scene,at,space=null){
     // reads each. Keep the full tyre history for instant quality changes.
     const reach=eco?3.85:10
     const duration=eco?.37:.61
+    const recent=elapsed-lastSkid<2.4
+    const treadOrigin=recent?Math.trunc(s/treadSpan)*treadSpan:0
     let clouds=0,strength=0
-    for(let i=0;elapsed-lastSkid<2.4 && i<=used;i++){
+    for(let i=0;recent && i<=used;i++){
       const index=(first+1-i+samples)%samples
       const h=i?history[index]:p
-      const d=h.s-s,wear=i?h.amount:amount
+      const d=h.s-s,wear=i?h.amount:amount,treadS=h.s-treadOrigin
       const age=i?elapsed-h.stamp:0
       const opacity=wear*(1-fade(-d,10,16.9))*(1-fade(age,1.3,2.4))
       strength=Math.max(strength,opacity)
@@ -283,7 +289,7 @@ export function makeSkid(scene,at,space=null){
         for(let edge=0;edge<2;edge++){
           const sign=edge*2-1,k=i*4+j*2+edge
           marks.position.setXYZ(k,wheel.x+sign*edgeX,wheel.y+.022,wheel.z+sign*edgeZ)
-          marks.trace.setXYZ(k,sign,h.s%512,opacity*.94)
+          marks.trace.setXYZ(k,sign,treadS,opacity*.94)
         }
         if(!puff||(eco&&alpha<.025))continue
         const phase=index*2.39+side*2.18

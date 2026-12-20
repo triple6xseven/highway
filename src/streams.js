@@ -305,7 +305,10 @@ export function installStreams({saved,radio,save,sync,notify}){
       }
     }
     gesture.hidden=saved.hideRadioGesture===true
-    if(phase!=='drive'||gesture.hidden)setPicker(false)
+    if(phase!=='drive'||gesture.hidden){
+      interruptSwipe()
+      setPicker(false)
+    }
     else if(!picker.hidden)renderReceiver()
     switchHint.setAttribute('aria-pressed',String(!gesture.hidden))
     refreshBadge()
@@ -406,14 +409,31 @@ export function installStreams({saved,radio,save,sync,notify}){
     radio.unlock()
     notify(saved.music?stations[saved.station]?.label||saved.track:'Music off',1500)
   }
-  let swipe,suppressClick=false
+  let swipe,swipeWide,suppressClick=false
   const hintSwipe=dir=>{
     if(dir){
       if(gesture.dataset.swipe!==dir)gesture.dataset.swipe=dir
     }else if(gesture.dataset.swipe)delete gesture.dataset.swipe
   }
+  // A station change belongs to one uninterrupted use of the driving HUD.
+  // Pause + resume can finish before the browser delivers this finger's up.
+  function interruptSwipe(){
+    const id=swipe?.contact?.id
+    if(id==null)return
+    swipe.cancel(id)
+    suppressClick=true
+    hintSwipe(null)
+    if(gesture.hasPointerCapture(id))gesture.releasePointerCapture(id)
+  }
+  window.addEventListener('orientationchange',interruptSwipe)
+  window.screen.orientation?.addEventListener('change',interruptSwipe)
+  const wide=()=>window.innerWidth>window.innerHeight
+  const checkAspect=()=>{if(swipe?.contact&&wide()!==swipeWide)interruptSwipe()}
+  window.addEventListener('resize',checkAspect)
+  const canTune=()=>phase==='drive'&&!gesture.hidden&&!unloaded&&!blurred&&!document.hidden
   gesture.onpointerdown=e=>{
-    if(e.button!==0||swipe?.contact)return
+    if(!canTune()||e.button!==0||swipe?.contact)return
+    swipeWide=wide()
     swipe=new RadioSwipe(gesture.clientWidth)
     swipe.begin(e.pointerId,e.clientX,e.clientY)
     suppressClick=false
@@ -429,6 +449,8 @@ export function installStreams({saved,radio,save,sync,notify}){
     }
   }
   gesture.onpointerup=e=>{
+    // A native release can precede the coalesced window resize event.
+    checkAspect()
     const action=swipe?.end(e.pointerId,e.clientX,e.clientY)
     if(!action)return
     hintSwipe(null)
@@ -441,7 +463,7 @@ export function installStreams({saved,radio,save,sync,notify}){
       setPicker(picker.hidden)
   }
   gesture.onclick=e=>{
-    if(suppressClick&&e.detail)return
+    if(!canTune()||suppressClick&&e.detail)return
     setPicker(picker.hidden)
   }
   background.onclick=()=>{
@@ -462,6 +484,7 @@ export function installStreams({saved,radio,save,sync,notify}){
   function visibility(nextPhase,leaving=false,blur=false){
     unloaded=leaving
     blurred=blur
+    if(leaving||blur||document.hidden)interruptSwipe()
     if(!leaving&&(!document.hidden&&!blurred||allowedInBackground())){
       update(nextPhase)
       return

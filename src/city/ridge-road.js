@@ -30,13 +30,38 @@ export function mouthHeight(g,d,x=g.x){
   const {base,slope}=mouth(g),y=base+rampHeight(d/approach,slope)
   return d>=24?y:y+(elevation(x,g.z+g.dir*d)-y)*(1-d/24)**2
 }
+const warming=new Map()
 export function roadData(g){
-  return paths[g.index]??prepareRoadData(g,false).next().value
+  const i=g.index
+  if(paths[i])return paths[i]
+  const job=warming.get(i)
+  if(!job)return buildRoadData(g,false).next().value
+  // A Summit tap asks for the pose synchronously. Finish the same route
+  // integration and profile instead of allocating and replaying both.
+  try{
+    while(!job.steps.next().done){}
+    return paths[i]
+  }finally{warming.delete(i)}
 }
-// The renderer can warm a lookup in slices while the map is open. The
-// direct accessor remains synchronous and returns the very same table.
 export function* prepareRoadData(g,sliced=true){
-  if(paths[g.index])return paths[g.index]
+  const i=g.index
+  if(paths[i]||!sliced)return roadData(g)
+  let job=warming.get(i)
+  if(!job){job={steps:buildRoadData(g,true),views:0};warming.set(i,job)}
+  job.views++
+  try{
+    while(!paths[i]&&!job.steps.next().done)yield
+    return paths[i]
+  }finally{
+    // One closed map must not discard the other view’s progress. Once
+    // all previews leave, drop unfinished arrays rather than caching them.
+    if(--job.views===0&&warming.get(i)===job){
+      warming.delete(i)
+      job.steps.return()
+    }
+  }
+}
+function* buildRoadData(g,sliced){
   const sampler=mountainSampler(g.index)
   yield* sampler.prepare(sliced)
   if(paths[g.index])return paths[g.index]

@@ -186,8 +186,10 @@ const step=(id,title,zone,x,z,targetX,targetZ,help)=>({
 export const meetSpots=[
   {id:'promenade',title:'Sunset Club Meet',zone:7,x:33,z:535,ink:0xff7c9f,accent:0xffbf76},
   {id:'marble',title:'Marble Arcade Meet',zone:3,x:-447,z:40,ink:0xffbb61,accent:0x9ffff0},
-  {id:'orchids',title:'Orchid Garden Meet',zone:0,x:-447,z:-369,ink:0xce77ff,accent:0x62ffd7},
-  {id:'lanterns',title:'Lantern Terrace Meet',zone:6,x:-449,z:590,ink:0xffa360,accent:0xf275bc},
+  // Set both forecourts back from the cross street. Their shared anchors
+  // place the paving, display cars, lanterns and arrival in the same lot.
+  {id:'orchids',title:'Orchid Garden Meet',zone:0,x:-386,z:-418,ink:0xce77ff,accent:0x62ffd7},
+  {id:'lanterns',title:'Lantern Terrace Meet',zone:6,x:-483,z:558,ink:0xffa360,accent:0xf275bc},
   {id:'violet',title:'Violet Vigil Meet',zone:8,x:529,z:562,ink:0xad8fff,accent:0xffba70},
   {id:'solar-court',title:'Solar Court Meet',zone:4,x:-44,z:26,ink:0xffc277,accent:0x7dffe7,appendStreet:true},
   {id:'relay-yard',title:'Relay Yard Meet',zone:2,x:514,z:-636,ink:0xfd85ce,accent:0x80eafe,appendStreet:true}

@@ -117,7 +117,8 @@ export function* makeStreetProps(scene,u,brush){
     mesh.frustumCulled=false
     mesh.count=0
     scene.add(mesh)
-    instances[name]={mesh,state,capacity,ids:new Int32Array(capacity).fill(-1),first:capacity,last:-1}
+    instances[name]={mesh,state,capacity,ids:new Int32Array(capacity).fill(-1),
+      poses:new ChangedRows(mesh.instanceMatrix),colors:new ChangedRows(mesh.instanceColor),events:new ChangedRows(state)}
   }
   // Reject whole streets behind the camera. Include the maximum fragment
   // sphere and store offsets relative to the cell for toroidal crossings.
@@ -159,11 +160,6 @@ export function* makeStreetProps(scene,u,brush){
   const point=glows.geometry.getAttribute('position')
   point.setUsage(T.DynamicDrawUsage)
   const changedBulbs=new ChangedRows(point)
-  const upload=(field,start,end)=>{
-    field.clearUpdateRanges()
-    field.addUpdateRange(start*field.itemSize,(end-start+1)*field.itemSize)
-    field.needsUpdate=true
-  }
   const burning=new Set()
   function updateLights(damage,time,eco){
     glows.visible=!eco
@@ -193,13 +189,7 @@ export function* makeStreetProps(scene,u,brush){
     const car=g.player,ax=wrap(car.x-p.x),az=wrap(car.z-p.z)
     const radius2=ax*ax+az*az
     const range=u.reach.value*(eco ? .33 : .456)
-    for(const batch of batches){
-      batch.mesh.count=0
-      batch.first=batch.capacity
-      batch.last=-1
-      batch.eventStart=batch.capacity
-      batch.eventEnd=-1
-    }
+    for(const batch of batches)batch.mesh.count=0
     for(const i of nearby(p,block*.5+range*1.33)){
       const c=chunks[i]
       const extent=.5*block+range*1.33
@@ -246,8 +236,8 @@ export function* makeStreetProps(scene,u,brush){
         const wx=Math.fround(p.x+x),wz=Math.fround(p.z+z)
         if(ids[n]!==id||matrixData[n*16+12]!==wx||matrixData[n*16+14]!==wz){
           ids[n]=id
-          batch.first=Math.min(batch.first,n)
-          batch.last=n
+          batch.poses.mark(n)
+          batch.colors.mark(n)
           const riseX=o.gx*cs-o.gz*sn,riseZ=o.gx*sn+o.gz*cs
           matrix.set(cs,0,sn,wx,riseX,1,riseZ,o.y,-sn,0,cs,wz,o.gx,id*.039,o.gz,1)
           mesh.setMatrixAt(n,matrix)
@@ -258,19 +248,16 @@ export function* makeStreetProps(scene,u,brush){
         const vz=Math.fround(event?.vz||0),alpha=Math.fround(opacity)
         if(state.getX(n)!==eventTime||state.getY(n)!==vx||state.getZ(n)!==vz||state.getW(n)!==alpha){
           state.setXYZW(n,eventTime,vx,vz,alpha)
-          batch.eventStart=Math.min(batch.eventStart,n)
-          batch.eventEnd=n
+          batch.events.mark(n)
         }
       }
     }
-    for(const {mesh,state,first,last,eventStart,eventEnd} of batches){
+    for(const {mesh,poses,colors,events} of batches){
       mesh.visible=mesh.count>0
       if(!mesh.count)continue
-      if(last>=first){
-        upload(mesh.instanceMatrix,first,last)
-        upload(mesh.instanceColor,first,last)
-      }
-      if(eventEnd>=eventStart)upload(state,eventStart,eventEnd)
+      poses.flush()
+      colors.flush()
+      events.flush()
     }
   }
 }

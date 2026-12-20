@@ -189,29 +189,55 @@ export function makeGarden(scene,u,brush){
   }
   // Render only the part of the reef that can enter the view, even at
   // the map seam. Shrinking tips under the silt keep the perimeter soft.
-  const sphere=new T.Sphere(),matrix=new T.Matrix4()
+  // Cull whole beds of vegetation first, preserving their original order
+  // (each LOD batch has a fixed visible capacity). Neighbouring cells
+  // are always within a few hundred metres of the eye, so every plant
+  // in one cell shares its periodic image along Z.
+  const sphere=new T.Sphere(),bounds=new T.Box3(),matrix=new T.Matrix4()
+  const groups=beds.map((plants,i)=>{
+    if(!plants.length)return null
+    const box=new T.Box3(),chunk=chunks[i]
+    let radius=0
+    for(const {x,y,z,h} of plants){
+      box.expandByPoint(sphere.center.set(x,y+.5*h,wrap(z-chunk.z)))
+      radius=Math.max(radius,h*.81+2)
+    }
+    return {box:box.expandByScalar(radius+.001),plants,chunk}
+  })
   return (cam,frustum,eco)=>{
     const range=eco?76:136
     for(const mesh of batches)mesh.count=0
-    if(u.abyss.value>.003)for(const i of nearby(cam,range))for(const bed of beds[i]){
-      const dx=bed.x-cam.x,dz=wrap(bed.z-cam.z)
-      const d2=dx*dx+dz*dz
-      if(d2>range*range)continue
-      const {x,h,y,r,sn,cs}=bed,z=cam.z+dz
-      sphere.center.set(x,y+.5*h,z)
-      sphere.radius=h*.81+2
-      if(!frustum.intersectsSphere(sphere))continue
-      const reach=(eco?25:44)+h
-      const mesh=batches[bed.type+(d2>reach*reach?3:0)]
-      if(mesh.count>=mesh.instanceMatrix.count)continue
-      const f=clamp((1-d2/(range*range))*2.41,0,1)*clamp(u.abyss.value*2.57,0,1)
-      const row=mesh.count++,a=mesh.instanceMatrix.array,at=row*16
-      const scale=Math.fround(r*f),wz=Math.fround(z)
-      if(mesh.beds[row]===bed&&a[at+5]===scale&&a[at+14]===wz)continue
-      matrix.set(cs,0,sn,x,0,scale,0,y,-sn,0,cs,wz,0,0,0,1)
-      mesh.setMatrixAt(row,matrix)
-      mesh.beds[row]=bed
-      mesh.rows.mark(row)
+    if(u.abyss.value>.003)for(const i of nearby(cam,range)){
+      const group=groups[i]
+      if(!group)continue
+      const {chunk,box,plants}=group,offset=wrap(chunk.z-cam.z)
+      const dx=Math.max(0,Math.abs(chunk.x-cam.x)-block*.5)
+      const dz=Math.max(0,Math.abs(offset)-block*.5)
+      if(dx*dx+dz*dz>range*range+.001)continue
+      bounds.copy(box)
+      const image=cam.z+offset
+      bounds.min.z+=image;bounds.max.z+=image
+      if(!frustum.intersectsBox(bounds))continue
+      for(const bed of plants){
+        const dx=bed.x-cam.x,dz=wrap(bed.z-cam.z)
+        const d2=dx*dx+dz*dz
+        if(d2>range*range)continue
+        const {x,h,y,r,sn,cs}=bed,z=cam.z+dz
+        sphere.center.set(x,y+.5*h,z)
+        sphere.radius=h*.81+2
+        if(!frustum.intersectsSphere(sphere))continue
+        const reach=(eco?25:44)+h
+        const mesh=batches[bed.type+(d2>reach*reach?3:0)]
+        if(mesh.count>=mesh.instanceMatrix.count)continue
+        const f=clamp((1-d2/(range*range))*2.41,0,1)*clamp(u.abyss.value*2.57,0,1)
+        const row=mesh.count++,a=mesh.instanceMatrix.array,at=row*16
+        const scale=Math.fround(r*f),wz=Math.fround(z)
+        if(mesh.beds[row]===bed&&a[at+5]===scale&&a[at+14]===wz)continue
+        matrix.set(cs,0,sn,x,0,scale,0,y,-sn,0,cs,wz,0,0,0,1)
+        mesh.setMatrixAt(row,matrix)
+        mesh.beds[row]=bed
+        mesh.rows.mark(row)
+      }
     }
     for(const mesh of batches){
       mesh.visible=mesh.count>0

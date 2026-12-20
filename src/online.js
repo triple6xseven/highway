@@ -169,8 +169,8 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   get('methodLan').setAttribute('aria-pressed',String(method==='lan'))
   let discovery=null,invited=null,inviteTimer
   nick.value=saved.nick||'Driver '+String(random()%900+100)
-  let peer=null,friend=null,friendArcade=false,friendTandem=false,friendDescent=false,host=true,clean=null,ready=false,match=null,inside=false
-  let friendHandles=false,friendCity=false,friendSky=false,friendPause=false,friendFleet
+  let peer=null,friend=null,host=true,clean=null,ready=false,match=null,inside=false
+  let friendCaps={}
   const preferences=()=>matchRules({abyss:saved.abyss,physics:saved.handling,...saved.rules})
   let rules=preferences()
   let ping=0,timer,rtt=0,offset=0
@@ -340,7 +340,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     badge.hidden=true
     match?.passenger?.clear()
     friend=match=null
-    friendFleet=undefined
+    friendCaps={}
     records.reset()
     crew.clear()
     vinyl.clear()
@@ -404,13 +404,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       entry.book.reset()
       entry.book=records
       friend=entry.who
-      friendPause=entry.ghostPause
-      friendHandles=entry.handles
-      friendSky=entry.sky
-      friendCity=entry.city
-      friendArcade=entry.arcade
-      friendTandem=entry.tandem
-      friendDescent=entry.descent
+      friendCaps=entry.caps??{}
       crew.primary=primary
       records.connect(entry.id,friend.nick,send)
       friends.pair(entry.id,friend.nick,send)
@@ -432,12 +426,12 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     statsOpen(get('duoStats').hidden)
     room.scrollTop=0
   }
-  const compatibleDrive=()=>friendHandles&&(!host||[...crew.members.values()].every(item=>item.handles===true))
+  const compatibleDrive=()=>friendCaps.handles&&(!host||[...crew.members.values()].every(item=>item.caps?.handles===true))
   const needsDrive=()=>!!rules.physics&&rules.physics!==driveOptions(rules.length)[0]
-  const sharedSky=()=>!rules.weather||friendSky&&(!host||[...crew.members.values()].every(item=>item.sky))
-  const sharedPause=()=>friendPause&&(!host||[...crew.members.values()].every(item=>item.ghostPause))
-  const needsFleet=()=>!!friend&&incompatibleMountainFleet(rules.length,!!open,saved.variant,friendFleet)
-  const incompatible=()=>!!friend&&(needsFleet()||!sharedPause()||!sharedSky()||rules.length===-5&&(!friendCity||host&&[...crew.members.values()].some(e=>!e.city))||needsDrive()&&!compatibleDrive()||(rules.length===-2&&!friendArcade)||(rules.length===-3&&!friendTandem)||(rules.length===-4&&!friendDescent))
+  const sharedSky=()=>!rules.weather||friendCaps.sky&&(!host||[...crew.members.values()].every(item=>item.caps?.sky))
+  const sharedPause=()=>friendCaps.ghostPause&&(!host||[...crew.members.values()].every(item=>item.caps?.ghostPause))
+  const needsFleet=()=>!!friend&&incompatibleMountainFleet(rules.length,!!open,saved.variant,friendCaps.fleet)
+  const incompatible=()=>!!friend&&(needsFleet()||!sharedPause()||!sharedSky()||rules.length===-5&&(!friendCaps.city||host&&[...crew.members.values()].some(e=>!e.caps?.city))||needsDrive()&&!compatibleDrive()||(rules.length===-2&&!friendCaps.arcade)||(rules.length===-3&&!friendCaps.tandem)||(rules.length===-4&&!friendCaps.descent))
   const versionHint=()=>needsFleet()?'Update the other game or choose an earlier car for this mountain match.':!sharedPause()?'Update all games for Ghost pause.':!sharedSky()?'Update all games for shared weather.':rules.length===-5?'Update all games for Chertogi Goroda.':needsDrive()&&!compatibleDrive()?'Update all games for shared physics.':rules.length===-4?'Update both games for Downhill.':rules.length===-3?'Update both games for Tandem.':updateArcade
   function paintCard(el,who){
     const rim=rims[who.rim]
@@ -565,9 +559,9 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   }
   function edit(data){
     if(!host||match||preparation.id!==null||crew.members.size>1&&data.length!=null&&!freeHandling(data.length))return
-    if(data.length===-2&&friend&&!friendArcade){notify(updateArcade);return}
-    if(data.length===-3 && friend&&!friendTandem){notify('Update both games for Tandem.');return}
-    if(data.length===-4&&friend&&!friendDescent){notify('Update both games for Downhill.');return}
+    if(data.length===-2&&friend&&!friendCaps.arcade){notify(updateArcade);return}
+    if(data.length===-3 && friend&&!friendCaps.tandem){notify('Update both games for Tandem.');return}
+    if(data.length===-4&&friend&&!friendCaps.descent){notify('Update both games for Downhill.');return}
     const changed=data.length!=null&&data.length!==rules.length
     const base=(mountainMode(rules.length)||rules.length===-5)&&changed?{abyss:saved.abyss}:rules
     const physics=changed?handlingFor(saved,data.length):base.physics??saved.handling
@@ -662,17 +656,15 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     extraRequest(null)
     match?.passenger?.clear()
     friend=match=null
-    friendFleet=undefined
+    friendCaps={}
     paired(false)
     statsOpen(false)
-    friendArcade=friendTandem=friendDescent=false
     ready=false
     host=true
     rtt=offset=0
     nextLag=0
     pings.clear()
     badge.hidden=true
-    friendHandles=friendCity=friendSky=friendPause=false
     rules=preferences()
     draw()
     if(interrupted?.length===-5&&!recover&&reason){rideOffline();return}
@@ -816,19 +808,18 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       return
     }
     if(m.type==='profile'&&!match){
+      // Keep gameplay capabilities with their seat. Promotion after a
+      // departure changes the whole set, even when a legacy field is absent.
+      const caps={fleet:m.fleet,ghostPause:m.pause===pauseVersion,handles:m.drive===handlingProtocol,
+        sky:m.sky===weatherVersion,city:m.city===cityProtocol,arcade:m.arcade===true,
+        descent:m.descent===descentVersion,tandem:m.tandem===tandemProtocol}
       vinyl.driver(host?from:0,m.data)
       if(host&&peer?.multi){
         crew.add(from,m.data,peer.primary)
         const entry=crew.members.get(from)
         entry.id=m.driverId
         if(from!==peer.primary)friends.refresh()
-        entry.ghostPause=m.pause===pauseVersion
-        entry.handles=m.drive===handlingProtocol
-        entry.sky=m.sky===weatherVersion
-        entry.city=m.city===cityProtocol
-        entry.arcade=m.arcade===true
-        entry.descent=m.descent===descentVersion
-        entry.tandem=m.tandem===tandemProtocol
+        entry.caps=caps
         crew.write(peer)
         if(from!==peer.primary){
           entry.book.connect(m.driverId,entry.who.nick,direct)
@@ -837,14 +828,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
         }
       }
       friend=profile(m.data)
-      friendFleet=m.fleet
-      friendPause=m.pause===pauseVersion
-      friendHandles=m.drive===handlingProtocol
-      friendSky=m.sky===weatherVersion
-      friendCity=m.city===cityProtocol
-      friendArcade=m.arcade===true
-      friendTandem=m.tandem===tandemProtocol
-      friendDescent=m.descent===descentVersion
+      friendCaps=caps
       records.connect(m.driverId,friend.nick,send)
       friends.pair(m.friends?m.driverId:null,friend.nick,send)
       if(!open&&m.friends!==false)ghost.connect(m.driverId,friend,send)
@@ -948,7 +932,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     }else if(match&&m.id===match.id&&!match.finished){
       if(m.type==='passengerHit')return match.passenger?.receiveHit(m.hit)
       if(m.type==='handling'){
-        if(!host&&friendHandles&&m.revision===revision+1&&canSwitch(m.value)){
+        if(!host&&friendCaps.handles&&m.revision===revision+1&&canSwitch(m.value)){
           revision=m.revision
           setHandling(m.value)
         }

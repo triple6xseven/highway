@@ -148,6 +148,7 @@ export function makeRidge(scene,u,facade,inner){
     const resume=choice&&choice===entering
     choice=summit
     choiceAt=performance.now()+140
+    roadSteps?.return()
     roadSteps=uploadNext=null
     choiceReady=roadReady=false
     if(!resume)draw.discard()

@@ -8,6 +8,7 @@ import {localRelay} from './local-relay.js'
 const root=fileURLToPath(new URL('../',import.meta.url))
 const out=resolve(root,'.local/room-rejoin')
 // Opt in to a City street outage/recovery run instead of the default Highway rejoin exercise.
+const fleetPromotion=process.argv.includes('--fleet-promotion')
 const cityGap=process.argv.includes('--city-receive-gap')
 const receiveGap=cityGap||process.argv.includes('--receive-gap')
 const relay='ws://127.0.0.1:45841/v1/'
@@ -15,6 +16,13 @@ process.env.VITE_HIGHWAY_BRIDGE=relay
 await build({root,logLevel:'error',build:{outDir:out,emptyOutDir:true},plugins:[{
   name:'room-preparation-test-clock',
   transform(code,id){
+    if(fleetPromotion&&id.endsWith('/src/online.js')){
+      // Earlier builds omit the profile's fleet size. Exercise that real
+      // mixed-version exchange without changing any admission/roster logic.
+      const point='fleet:models.length'
+      assert(code.includes(point))
+      return code.replace(point,'fleet:globalThis.olderRoomFleet?undefined:models.length')
+    }
     if(receiveGap&&id.endsWith('/src/online.js')){
       // Hold decoded application deliveries on one test client only. The
       // socket, production heartbeat and room timer run normally.
@@ -75,14 +83,15 @@ async function exercise(){
     const endpoint=new RegExp('^ws://'+local.hostname.replaceAll('.','\\.')+':'+local.port+'/v1/[a-f0-9]{32}/[a-z0-9]+$')
     await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort('blockedbyclient'))
     await page.routeWebSocket(/^ws[s]?:\/\//,ws=>endpoint.test(ws.url())?upgrade(ws):ws.close())
-    await page.addInitScript(name=>{
-      localStorage.setItem('highway.afterglow.v1',JSON.stringify({nick:name,muted:true,
+    await page.addInitScript(({name,fleetPromotion})=>{
+      globalThis.olderRoomFleet=fleetPromotion&&name==='Older guest'
+      localStorage.setItem('highway.afterglow.v1',JSON.stringify({nick:name,variant:fleetPromotion&&name==='Host A'?32:0,muted:true,
         quality:'eco',quickMode:'global',globalGroup:'ROOMQA',shareVisits:false,
         graphics:{adaptiveQuality:false,target:'30',resolution:60,effects:'low',reflections:'simple'}}))
       // Any WebRTC use is unexpected in Global mode and must not reach
       // any real ICE endpoints during the synthetic group exercise.
       globalThis.RTCPeerConnection=class {constructor(){throw Error('Global QA must not open WebRTC')}}
-    },name)
+    },{name,fleetPromotion})
     await page.goto(url)
     await page.waitForFunction(()=>window.highwayReport?.().draws>0)
     await tap(page,'online')
@@ -93,6 +102,47 @@ async function exercise(){
   const roam=host.locator(cityGap?'#format button[data-len="-5"]':'#format button[data-len="-2"]')
   await tap(host,'ruleToggle')
   await roam.tap()
+  if(fleetPromotion){
+    await tap(host,'lanHost')
+    const older=await profile('Older guest'),current=await profile('Current guest')
+    const admit=async(page,extra)=>{
+      await page.locator('#nearbyRooms button').filter({hasText:'Host A'}).tap()
+      await tap(host,extra?'acceptGuest':'lanAccept')
+      await page.locator('#matchActions').waitFor()
+    }
+    const format=length=>host.locator('#format button[data-len="'+length+'"]')
+    const hint=host.locator('#ruleHint'),bad='Update the other game or choose an earlier car'
+    const state=host.locator('#readyState')
+    await admit(older,false)
+    await admit(current,true)
+    await state.filter({hasText:'0/2'}).waitFor()
+    await tap(older,'disconnect')
+    await state.filter({hasText:'0/1'}).waitFor()
+    const select=async length=>{
+      const button=format(length)
+      await button.tap()
+      assert.equal(await button.getAttribute('aria-pressed'),'true')
+      return (await hint.innerText()).includes(bad)
+    }
+    const observed=[]
+    observed.push(await select(-4),await select(-3))
+    // A real profile edit refreshes the current primary before the reverse
+    // case; otherwise the original stale legacy value could mask that bug.
+    await current.locator('#nick').fill('Current B')
+    await host.locator('#opponent').filter({hasText:'Current B'}).waitFor()
+    assert(!await select(-4),'A freshly received current profile supports the taxi')
+    await select(-2)
+    await admit(older,true)
+    await state.filter({hasText:'0/2'}).waitFor()
+    await tap(current,'disconnect')
+    await state.filter({hasText:'0/1'}).waitFor()
+    observed.push(await select(-4),await select(-3),await select(-2))
+    assert.deepEqual(observed,[false,false,true,true,false],
+      'Mountain compatibility follows the promoted partner in both directions; Free Roam stays available')
+    assert.deepEqual(errors,[])
+    console.log('Three profiles: after a primary departure and seat reuse both mountain modes follow the promoted fleet, not the departed one. Free Roam remains available.')
+    return
+  }
   // The straight-line pose check is about delivery, not dodging traffic.
   if(!cityGap){
     const traffic=host.locator('#traffic')

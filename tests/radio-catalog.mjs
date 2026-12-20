@@ -71,7 +71,7 @@ try{
     let streams
     const sync=()=>streams.update('drive')
     streams=installStreams({saved,sync,save:()=>stats.saved.push({...saved}),
-      radio:{unlock(){},listen(){},set:local=>stats.muted.push(!local),
+      radio:{unlock(){},listen(){},suspend(){},set:local=>stats.muted.push(!local),
         setTrack:track=>stats.tracks.push(track),setMenuMusic(){}},notify(){}})
     sync()
     window.radioTest={saved,stats,streams,sync}
@@ -159,7 +159,7 @@ try{
   const native=await ctx.newCDPSession(page)
   const picker=page.locator('#radioPicker')
   const state=()=>page.evaluate(()=>({station:radioTest.saved.station,writes:radioTest.stats.saved.length}))
-  async function finger(dx,dy,cancel=false,cue){
+  async function finger(dx,dy,cancel=false,cue,interrupt){
     const box=await dial.boundingBox()
     const id=1,x=box.x+box.width/2,y=box.y+box.height/2
     const fingerAt=(type,x,y)=>native.send('Input.dispatchTouchEvent',{
@@ -171,6 +171,7 @@ try{
       await fingerAt('touchMove',x+dx,y+dy)
     }
     if(cue)assert.equal(await dial.getAttribute('data-swipe'),cue)
+    if(interrupt)await interrupt()
     await fingerAt(cancel?'touchCancel':'touchEnd')
   }
   for(const [width,height] of [[320,568],[667,375]]){
@@ -192,6 +193,42 @@ try{
     await picker.waitFor({state:'visible'})
     await picker.locator('header button').evaluate(b=>b.click())
     assert(await picker.isHidden(),'A tap still opens the receiver, and Close dismisses it')
+  }
+  // Keep the physical contact down throughout these round trips. Guarding
+  // only on the current mode at release is insufficient after drive resumes.
+  const interrupted={
+    pause:()=>page.evaluate(()=>{radioTest.streams.update('pause');radioTest.sync()}),
+    rotate:()=>page.evaluate(()=>dispatchEvent(new Event('orientationchange'))),
+    hideWidget:()=>page.evaluate(()=>{
+      radioTest.saved.hideRadioGesture=true;radioTest.sync()
+      radioTest.saved.hideRadioGesture=false;radioTest.sync()
+    }),
+    blur:()=>page.evaluate(()=>{
+      radioTest.streams.visibility('drive',false,true)
+      radioTest.streams.visibility('drive')
+    }),
+    pagehide:()=>page.evaluate(()=>{
+      radioTest.streams.visibility('drive',true)
+      radioTest.streams.visibility('drive')
+    })
+  }
+  // A mobile viewport may change orientation without an orientation event
+  // (for example app/window resizing). Keep every test starting in landscape.
+  const resizeOnly=(width,height)=>native.send('Emulation.setDeviceMetricsOverride',
+    {width,height,deviceScaleFactor:1,mobile:true,screenOrientation:{type:'portraitPrimary',angle:0}})
+  interrupted.resize=()=>resizeOnly(375,667)
+  for(const [cause,interrupt] of Object.entries(interrupted)){
+    await resizeOnly(667,375)
+    const before=await state()
+    await finger(-36,1,false,'left',interrupt)
+    assert.deepEqual(await state(),before,cause+' during a swipe must not save a new station')
+    assert.equal(await dial.getAttribute('data-swipe'),null)
+    await resizeOnly(667,375)
+    await finger(1,1,false,undefined,interrupt)
+    assert(await picker.isHidden(),cause+' during a tap must not open the picker on release')
+    await finger(1,1)
+    await picker.waitFor({state:'visible'})
+    await picker.locator('header button').evaluate(b=>b.click())
   }
   const beforeArrowKeys=await state()
   await dial.focus()
@@ -238,7 +275,7 @@ try{
   await page.clock.fastForward(12010)
   assert.match(await recovered.textContent(),/Techno Underground.*Classic offline/)
   await ctx.close()
-  console.log('Radio catalog: 13 original + 10 new, mute/default, full/compact/hidden HUD, tuning, two phone layouts, offline/local tracks, trusted horizontal gestures, untouched steering keys and classification of trusted playback retries passed.')
+  console.log('Radio catalog: 13 original + 10 new, mute/default, full/compact/hidden HUD, tuning, two phone layouts, offline/local tracks, trusted gestures across pause/rotate/widget-hide/blur/pagehide, untouched steering keys and classification of trusted playback retries passed.')
 
   if(process.argv.includes('--live')){
     const live=await browser.newPage({serviceWorkers:'block'})
