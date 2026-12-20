@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { makeSkid } from '../src/skid.js'
+import {mockBufferUploads} from './mock-buffer-uploads.js'
 
 test('smoke and tyre tracks stay near the rear axle even kilometres down the course',()=>{
   const scene=new T.Scene()
@@ -102,4 +103,45 @@ test('budget changes preserve tyre history and reuse the same smoke buffers',()=
     assert(smoke.visible)
     assert(eco?smoke.geometry.instanceCount<=6:smoke.geometry.instanceCount>=56)
   }
+})
+
+test('Three only transfers the live tyre, smoke and spark rows, even after skipped or cold draws',()=>{
+  const scene=new T.Scene(),wrap=x=>x-2160*Math.floor(x/2160+.5)
+  const update=makeSkid(scene,null,{wrap,angle:a=>Math.atan2(Math.sin(a),Math.cos(a))})
+  const p={s:80,x:-480,z:85,altitude:0,airY:0,yaw:.55,slip:.52,v:22,impact:0,grade:.01,bank:.05}
+  const dt=1/60,mock=mockBufferUploads(),tested=new Map()
+  function frame(step,eco,draw,enabled=true){
+    p.s+=p.v*dt;p.z-=p.v*dt
+    p.impact=[2,18,31].includes(step)?.9:0
+    update(p,dt,.5,enabled,eco,false)
+    if(!draw)return
+    for(const obj of scene.children)if(obj.visible){
+      const g=obj.geometry
+      const rows=g.isInstancedBufferGeometry?g.instanceCount:
+        1+Math.max(...g.index.array.subarray(0,g.drawRange.count))
+      for(const field of g.isInstancedBufferGeometry?[g.attributes.origin,g.attributes.params]:
+        [g.attributes.position,g.attributes.trace]){
+        const allocated=tested.get(field)??false
+        const seen=mock.calls.length
+        const actual=mock.upload(field),count=rows*field.itemSize
+        assert.deepEqual(actual.subarray(0,count),field.array.subarray(0,count))
+        if(allocated){
+          assert.equal(mock.calls.length,seen+1)
+          assert.deepEqual(mock.calls.at(-1),{type:'update',bytes:count*4})
+          if(count<field.array.length)tested.set(obj,true)
+        }else assert.deepEqual(mock.calls.at(-1),{type:'allocate',bytes:field.array.byteLength})
+        tested.set(field,true)
+      }
+    }
+  }
+  for(let n=0;n<60;n++){
+    if(n===44)for(const obj of scene.children)for(const field of Object.values(obj.geometry.attributes)){
+      if(!tested.get(field))continue
+      mock.drop(field)
+      tested.delete(field)
+    }
+    // Force delayed submissions from both growing and shrinking prefixes.
+    frame(n,n%12<6,![6,7,18,19,32,33,45,46].includes(n),n!==30)
+  }
+  assert(scene.children.every(mesh=>tested.get(mesh)), 'Every dynamic effect received at least one real partial transfer')
 })

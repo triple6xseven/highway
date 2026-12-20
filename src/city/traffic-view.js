@@ -3,6 +3,7 @@ import * as T from 'three'
 import {Geometry} from './blocks-view.js'
 import {elevation,wrap} from './atlas.js'
 import {visitTraffic} from './traffic.js'
+import {uploadPrefix} from '../buffer-prefix.js'
 
 function body(truck,paint){
   const m=new Geometry()
@@ -107,7 +108,8 @@ export function makeCityTraffic(scene,u){
   chips.frustumCulled=false
   scene.add(chips)
   const pose=new T.Object3D()
-  const flare=new T.Color()
+  const chipColors=[0xffdc87,0xeb3978,0xff9b54].map(tint=>new T.Color(tint))
+  let chipStyle=0
   return (g,frustum,eco,quiet)=>{
     const time=g.trafficFlow?.clock??g.time,p=g.player
     const range=Math.min(u.reach.value*.84,eco?170:267)
@@ -129,11 +131,11 @@ export function makeCityTraffic(scene,u){
       m.setMatrixAt(m.count++,matrix)
     })
     chips.count=0
+    const fragments=eco?5:10
     if(!quiet)for(const burst of g.trafficFlow?.bursts??[]){
       const age=time-burst.at
       if(age<0||age>1.25)continue
       const x=p.x+wrap(burst.x-p.x),z=p.z+wrap(burst.z-p.z)
-      const fragments=eco?5:10
       for(let i=0;i<fragments;i++){
         const a=i*2.399+burst.id
         const reach=age*(3.1+(i%4)*2)
@@ -142,13 +144,23 @@ export function makeCityTraffic(scene,u){
         pose.rotation.set(age*9+i,a,age*7)
         pose.scale.setScalar(Math.max(.02,(1-age/1.25))*(i===0?2.45:.73+(i%4)*.21))
         pose.updateMatrix()
-        flare.setHex(i===0?0xffdc87:i%3===0?0xeb3978:0xff9b54)
-        chips.setMatrixAt(chips.count,pose.matrix)
-        chips.setColorAt(chips.count++,flare)
+        chips.setMatrixAt(chips.count++,pose.matrix)
       }
     }
     chips.visible=chips.count>0
-    if(chips.visible)chips.instanceMatrix.needsUpdate=chips.instanceColor.needsUpdate=true
+    if(chips.visible){
+      uploadPrefix(chips.instanceMatrix,chips.count)
+      // Each explosion contributes a whole group. Its palette depends only
+      // on that group's size and row, never on a burst's age or position.
+      if(chipStyle!==fragments){
+        chipStyle=fragments
+        for(let row=0;row<chips.instanceMatrix.count;row++){
+          const i=row%fragments
+          chips.setColorAt(row,chipColors[i===0?0:i%3===0?1:2])
+        }
+        chips.instanceColor.needsUpdate=true
+      }
+    }
     for(const m of batches){
       m.visible=m.count>0
       if(!m.visible)continue

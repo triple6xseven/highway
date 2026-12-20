@@ -266,6 +266,12 @@ Adjacent static shoulder, tunnel and bridge strips now share byte-identical posi
 
 The City reef sends only the drawn prefix of each wraith instance matrix. Other uses of wraiths keep their existing upload path. In 1,799 simulated airborne Comet frames, wraith matrix updates fell from 1,843,200 to 535,168 bytes; total dynamic attributes fell from 15,337,690 to 14,029,658 bytes. Active GPU-input bytes, draw ranges and scene poses matched, including after WebGL attribute re-creation in the regression. This does not identify the cause of an iPhone frame gap.
 
+### Tyre and impact effects
+
+Tyre marks, smoke and sparks upload the attribute rows that their current draw references. A fixed-step Asterion run used about 25% fewer dynamic bytes for those effects. A separate real WebGL replay for City and Downhill drew the same visible geometry and matched 64 RGBA snapshots exactly; it exercised shrinking/regrowing effects, Eco transitions and several updates without a draw. Run `node tests/skid-prefix-native.mjs` from a checkout with the baseline revision available to repeat it. No effect is removed or reduced.
+
+City impact bursts now upload the drawn fragment transforms and reuse the palette until the number of fragments per burst changes. In a reproducible parked-car contact, 76 visible frames transferred 342,000 → 48,000 warm bytes in High or 24,000 in Eco, with the same referenced transforms, colors and simulated collision. These are measurements of effect uploads, not global frame rate or statistics from a physical iPhone.
+
 ### Driver bodies and lamps
 
 The local car and nearby city drivers fill depth before street surfaces. Fully visible paint and wheel programs omit the screen-door discard. On a pause or at the edge of visibility the renderer reuses a dithered variant with the same live finish, plate, vinyl and brake uniforms. A city frame with two customised drivers matched the previous shaders byte for byte in a desktop Chromium readback, including the frame after the other driver resumed. This comparison checks the image, not the mobile GPU cost.

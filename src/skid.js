@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {uploadPrefix} from './buffer-prefix.js'
 
 // One repeatable, tileable density field. Two moving samples give the smoke
 // a rolling surface without allocating a render target for each wheel.
@@ -297,11 +298,16 @@ export function makeSkid(scene,at,space=null){
     tread.visible=strength>.001 && used>0
     if(tread.visible){
       tread.geometry.setDrawRange(0,12*used)
-      marks.position.needsUpdate=marks.trace.needsUpdate=true
+      const vertices=(used+1)*4
+      uploadPrefix(marks.position,vertices)
+      uploadPrefix(marks.trace,vertices)
     }
     smoke.visible=clouds>0
     smoke.geometry.instanceCount=clouds
-    if(clouds)cloud.origin.needsUpdate=cloud.params.needsUpdate=true
+    if(clouds){
+      uploadPrefix(cloud.origin,clouds)
+      uploadPrefix(cloud.params,clouds)
+    }
 
     const hit=p.impact||0
     if(hit>.12 && dt>0 && !reduced){
@@ -332,7 +338,10 @@ export function makeSkid(scene,at,space=null){
     }
     sparks.visible=hot>0
     sparks.geometry.instanceCount=hot
-    if(hot)fire.origin.needsUpdate=fire.params.needsUpdate=true
+    if(hot){
+      uploadPrefix(fire.origin,hot)
+      uploadPrefix(fire.params,hot)
+    }
   }
   return update
 }
