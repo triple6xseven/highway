@@ -510,10 +510,13 @@ export class TileWriter extends Geometry {
     g.setIndex(new T.BufferAttribute(n<=65535?new Uint16Array(data):data.slice(),1))
     g.userData.compact=true
     g.setDrawRange(0,m)
+    this.reset()
+    return g
+  }
+  reset(){
     this.buckets.fill(0)
     for(let i=0;i<4;i++)this.lanes[i]=i
     this.elements=0
-    return g
   }
 }
 export function* makeBlocks(scene,u,brush,mat,inner,gl){

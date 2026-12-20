@@ -46,8 +46,12 @@ function at(g,q,w,h){
 // One strip per two metres, laid on the exact centreline used by the tyres.
 // The tunnel is shared by the exterior tile and the pass scene.
 export function deck(m,g,from,to){
+  deckSteps(m,g,from,to,false).next()
+}
+export function* deckSteps(m,g,from,to,sliced=true){
   let a=point(g,from)
   for(let d=from;d<to;d+=2){
+    if(sliced&&!(d%8))yield
     const b=point(g,d+2)
     const band=(l,h,r,k,col,mode=0,n=l,t=r)=>{
       m.quad(at(g,a,l,h),at(g,b,n,h),at(g,b,t,k),at(g,a,r,k),col,mode)
@@ -105,6 +109,7 @@ export function deck(m,g,from,to){
     }
     a=b
   }
+  if(sliced&&to===end)yield
   if(to===end)overlook(m,g,a)
 }
 

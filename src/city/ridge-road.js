@@ -1,5 +1,5 @@
 import {railReach} from '../physics/collision.js'
-import {passIndex,selectPass,routePoint,tougeHeading,tougeGrade,tougeVertical,tougeLength} from '../touge-track.js'
+import {passIndex,selectPass,prepareRouteTable,routePoint,tougeHeading,tougeGrade,tougeVertical,tougeLength} from '../touge-track.js'
 import {angle,clamp,elevation,wrap} from './atlas.js'
 import {climbs,ridgeOf,approach,crest,end,sideAt,returnGate,entryGate} from './climbs.js'
 
@@ -19,10 +19,18 @@ export function mouthHeight(g,d,x=g.x){
   return d>=24?y:y+(elevation(x,g.z+g.dir*d)-y)*(1-d/24)**2
 }
 export function roadData(g){
-  let path=paths[g.index]
-  if(path)return path
+  if(paths[g.index])return paths[g.index]
   const prior=passIndex
   selectPass(g.index)
+  try{return prepareRoadData(g,false).next().value}
+  finally{selectPass(prior)}
+}
+// The renderer can warm a lookup in slices while the map is open. The
+// direct accessor remains synchronous and returns the very same table.
+export function* prepareRoadData(g,sliced=true){
+  if(paths[g.index])return paths[g.index]
+  yield* prepareRouteTable(sliced)
+  if(paths[g.index])return paths[g.index]
   const origin=routePoint(tougeLength,0,{})
   const base=elevation(g.x,g.z)
   const X=g.x-g.dir*origin.x,Y=base+rise-origin.y,Z=g.z+g.dir*(approach-origin.z)
@@ -55,10 +63,9 @@ export function roadData(g){
     data[i]=q.x;data[i+1]=q.y;data[i+2]=q.z
     data[i+3]=-g.dir*sn;data[i+4]=g.dir*cs
     data[i+5]=grade;data[i+6]=k
+    if(sliced&&!(d%80))yield
   }
-  selectPass(prior)
-  path=paths[g.index]={data,X,Y,Z,base}
-  return path
+  return paths[g.index]??={data,X,Y,Z,base}
 }
 
 export function sampleRoad(g,d,out){

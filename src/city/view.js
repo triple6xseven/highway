@@ -250,7 +250,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   const frustum=new T.Frustum(),matrix=new T.Matrix4(),target=new T.Vector3()
   const mount=new DriveCamera(),mountainChase=passChase()
   let push=0,drive=0,roadRush=0,boom=9,yaw=0,base=0,last=null,warp=-1,previousView=''
-  function render(g,hero,view,w,h,quality,dt,flow,reduced,emerald,eco,shake,look,pacer,leader,passLens){
+  function render(g,hero,view,w,h,quality,dt,flow,reduced,emerald,eco,shake,look,pacer,leader,passLens,summit){
     tags=g.splitTags??defaultTags
     const p=g.player
     const test=p.prototype,air=test>bike
@@ -369,7 +369,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     rain.apply(scene,g,eco,reduced)
     u.tideTime.value=g.time*(reduced ? .31 : 1)
-    town.visible=!ridge(g,camera,visibility,reduced)
+    town.visible=!ridge(g,camera,visibility,reduced,summit)
     if(town.visible){
       scene.fog.near=1600
       scene.fog.far=2000

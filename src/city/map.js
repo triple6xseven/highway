@@ -825,5 +825,6 @@ export function installCityMap({saved,save,game,park,travel,startPass,radio,noti
       tab=kind
     }
   }
-  return {attach,open,close,update,clear,recording,get visible(){return panel.open},get book(){return book}}
+  return {attach,open,close,update,clear,recording,get visible(){return panel.open},get book(){return book},
+    get summitPreview(){return panel.open&&passPage&&!summit.hidden&&!summit.disabled?chosen:null}}
 }

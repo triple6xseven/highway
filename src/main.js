@@ -2054,7 +2054,8 @@ function animate(now){
   const view=visibleView()
   const seated=!race.lookBack&&(inCabin(view)||view==='bonnet')
   const glance=playing()&&!race.cinematic&&!meet.studio?input.look.tick(Math.min(.1,step),saved.smooth,race.player.v,seated):null
-  world.draw(race,menu,view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard,meet.studio,rev.car,glance,workshop.showroom,playing()?standings.pace(race):null)
+  world.draw(race,menu,view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard,meet.studio,rev.car,glance,workshop.showroom,playing()?standings.pace(race):null,
+    race.city&&!saved.graphics.saver?cityMap.summitPreview:null)
   if(!menu&&view!=='driver')lastOutsideDriver=view
   if(pair?.active)pair.draw(Math.min(.1,step))
   if(timed)stats.gpu.end()

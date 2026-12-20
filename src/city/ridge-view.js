@@ -3,8 +3,8 @@ import {makeTouge} from '../touge-scenery.js'
 import {selectPass,passIndex,downhill} from '../touge-track.js'
 import {skies} from '../touge-sky.js'
 import {ridgeOf,crest,end,mountain} from './climbs.js'
-import {roadData,sampleRoad,mouthHeight,validLocation} from './ridge-road.js'
-import {paintMouth,deck} from './ridge-art.js'
+import {roadData,prepareRoadData,sampleRoad,mouthHeight,validLocation} from './ridge-road.js'
+import {paintMouth,deckSteps} from './ridge-art.js'
 import {size,smooth} from './atlas.js'
 import {makeReturnLens} from './return-lens.js'
 import {TileWriter} from './blocks-view.js'
@@ -69,16 +69,18 @@ export function makeRidge(scene,u,facade,inner){
   scene.add(root)
   const effect=vapour(scene,u),lens=makeReturnLens(scene)
   const anchor={},q={}
-  const draw=makeTouge(root,u,{section,showDeck})
+  const draw=makeTouge(root,u,{section,sectionSteps,showDeck,cancelSection:()=>writer?.reset()})
   root.visible=false
-  let gate,writer,framesAway=0
-  function section(s,t){
-    const path=roadData(gate)
+  let gate,writer,framesAway=0,residentGate,choice,choiceAt=0,choiceReady=false,roadSteps,roadReady=false,uploadNext
+  function section(s,t){return sectionSteps(s,t,false).next().value}
+  function* sectionSteps(s,t,sliced=true){
+    const g=gate,path=roadData(g)
     writer??=new TileWriter()
-    if(t===downhill.length)paintMouth(writer,gate,true)
-    deck(writer,gate,crest-t,s?crest-s:end)
+    if(t===downhill.length)paintMouth(writer,g,true)
+    yield* deckSteps(writer,g,crest-t,s?crest-s:end,sliced)
+    if(sliced)yield
     const deckMesh=new T.Mesh(writer.finish(),facade)
-    const sign=gate.dir
+    const sign=g.dir
     deckMesh.scale.set(sign,1,sign)
     deckMesh.position.set(-path.X*sign,-path.Y,-path.Z*sign)
     deckMesh.matrixAutoUpdate=false
@@ -86,7 +88,9 @@ export function makeRidge(scene,u,facade,inner){
     // Lane paint stays in city coordinates. Transform bounds only once
     // into the same local frame as the rest of the folded valley.
     const geo=deckMesh.geometry
+    if(sliced)yield
     geo.computeBoundingSphere()
+    if(sliced)yield
     deckMesh.userData.window=indexWindow(geo,deckMesh.matrix)
     deckMesh.userData.sphere=geo.boundingSphere.clone().applyMatrix4(deckMesh.matrix)
     return deckMesh
@@ -135,10 +139,46 @@ export function makeRidge(scene,u,facade,inner){
     gate=g
     try{
       selectPass(g.index)
+      residentGate=g
       return draw.prepare(station,range)
     }finally{selectPass(prior)}
   }
-  function render(game,camera,visibility,reduced){
+  function choose(summit){
+    if(choice===summit)return
+    choice=summit
+    choiceAt=performance.now()+140
+    roadSteps=uploadNext=null
+    choiceReady=roadReady=false
+    draw.discard()
+  }
+  function warmChoice(range,now){
+    if(choiceReady)return
+    if(residentGate&&residentGate!==choice&&draw.trim())return
+    // Let the GPU consume a completed section on a different frame from
+    // the CPU work. Empty preview draws upload only; scene detail stays put.
+    if(uploadNext){upload(uploadNext);uploadNext=null;return}
+    const prior=passIndex
+    gate=choice
+    selectPass(choice.index)
+    try{
+      const deadline=now+2.6
+      for(let steps=0;steps<18&&performance.now()<deadline;steps++){
+        if(!roadReady){
+          roadSteps??=prepareRoadData(choice)
+          if(!roadSteps.next().done)continue
+          roadReady=true
+          roadSteps=null
+        }
+        residentGate=choice
+        const part=draw.prepareStep(0,range,3)
+        if(part===false)continue
+        if(part)uploadNext=part
+        else choiceReady=true
+        break
+      }
+    }finally{selectPass(prior)}
+  }
+  function render(game,camera,visibility,reduced,summit){
     staged.length=0
     const p=game.player
     gate=ridgeOf(p)
@@ -149,11 +189,21 @@ export function makeRidge(scene,u,facade,inner){
       if(opening){
         const station=aim(p,opening)
         if(station!==undefined){
+          choose(null)
           framesAway=0
           const part=stage(opening,station,visibility.valley)
           if(part)upload(part)
           return false
         }
+      }
+      // The chooser must not compete with a moving car or an actual
+      // approach. A quick Summit tap follows the normal immediate path.
+      choose(summit&&Math.hypot(p.mx,p.mz)<1.25?summit:null)
+      if(choice){
+        framesAway=0
+        const now=performance.now()
+        if(now>=choiceAt)warmChoice(visibility.valley,now)
+        return false
       }
       // A quick U-turn reuses the loaded view. Once clear, release one
       // mountain section per frame instead of deleting the whole valley.
@@ -161,11 +211,13 @@ export function makeRidge(scene,u,facade,inner){
       if(framesAway<96)framesAway++
       return false
     }
+    choose(null)
     framesAway=0
     selectPass(gate.index)
     if(!root.visible){
       if(p.mz*gate.dir>0){
         const station=p.climb<17&&(p.x-gate.x)*gate.dir>1?0:downhill.length
+        residentGate=gate
         const part=draw.prepare(station,visibility.valley)
         if(part)upload(part)
       }
@@ -189,12 +241,14 @@ export function makeRidge(scene,u,facade,inner){
     anchor.x=path.X+size*Math.round((p.x-q.x)/size)
     anchor.y=path.Y
     anchor.z=path.Z+size*Math.round((p.z-q.z)/size)
+    residentGate=gate
     draw(camera,downhill,crest-p.climb,anchor)
     return true
   }
   render.finish=finish
   render.resume=(park,range)=>{
     if(!park?.ridge||!mountain(park)||!validLocation(park))return true
+    choose(null)
     const station=T.MathUtils.clamp(crest-park.climb,0,downhill.length)
     const part=stage(ridgeOf(park),station,range)
     if(part)staged.push(part)
@@ -214,10 +268,12 @@ export function makeRidge(scene,u,facade,inner){
   }
   render.trim=()=>{
     staged.length=0
+    choose(null)
     if(draw.trim())return true
+    residentGate=null
     writer=null
     return false
   }
-  render.release=()=>{staged.length=0;writer=null;draw.release()}
+  render.release=()=>{staged.length=0;choose(null);residentGate=null;writer=null;draw.release()}
   return render
 }

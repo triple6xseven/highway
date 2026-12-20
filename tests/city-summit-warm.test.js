@@ -1,0 +1,139 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {Fog,Mesh,MeshBasicMaterial,PerspectiveCamera,Scene,Vector3,Vector4} from 'three'
+import {TileWriter} from '../src/city/blocks-view.js'
+import {deck,deckSteps} from '../src/city/ridge-art.js'
+import {makeRidge} from '../src/city/ridge-view.js'
+import {climbs,crest,end} from '../src/city/climbs.js'
+import {ridgePoint} from '../src/city/ridge-road.js'
+import {passIndex,selectPass} from '../src/touge-track.js'
+import {makeTouge} from '../src/touge-scenery.js'
+
+function fixture(){
+  const scene=new Scene(),material=new MeshBasicMaterial(),camera=new PerspectiveCamera(65,16/9,.23,915)
+  scene.fog=new Fog(0)
+  const u={rough:{value:null},clock:{value:0},valleyRange:{value:280},storm:{value:new Vector4()},
+    reach:{value:0},abyss:{value:0},submerged:{value:0},magic:{value:0},twilight:{value:0},
+    zenith:{value:new Vector3()},haze:{value:new Vector3()},accent:{value:new Vector3()},horizonColor:{value:new Vector3()}}
+  const ridge=makeRidge(scene,u,material,material)
+  const game={time:1,returnAt:-1,player:{ridge:0,climb:0,x:0,z:0,mx:0,mz:0,azimuth:0}}
+  return {scene,material,camera,u,ridge,game}
+}
+
+test('city summit previews upload at most one hidden section per draw and reuse the sections after launch',t=>{
+  let now=1000
+  t.mock.method(performance,'now',()=>now)
+  const {scene,material,camera,u,ridge,game}=fixture()
+  const valley={valley:280},cloud=climbs[5],violet=climbs[4],preview=scene.children.at(-1),prior=passIndex
+  const built=()=>u.passStream.built
+  const warm=choice=>ridge(game,camera,valley,false,choice)
+  try{
+    // Abandon an early selection without touching geometry; the brief delay
+    // is never a condition for launching the actual drive.
+    assert.equal(ridge(game,camera,valley,false,violet),false)
+    now+=100
+    assert.equal(ridge(game,camera,valley,false,null),false)
+    assert.equal(built(),0)
+    assert.equal(preview.visible,false)
+    assert.equal(warm(cloud),false)
+    now+=145
+    let uploads=0
+    for(let i=0;i<80;i++){
+      const before=built()
+      assert.equal(warm(cloud),false)
+      assert.ok(built()-before<=1)
+      if(preview.visible){
+        assert.equal(built(),before,'buffer submission does not share the CPU assembly draw')
+        assert.ok(preview.children.every(o=>o.geometry.drawRange.count===0))
+        uploads++
+      }
+      assert.equal(passIndex,prior,'preview must not change the live physics route')
+      ridge.finish()
+      assert.equal(preview.visible,false)
+    }
+    assert.equal(built(),3,'a parked chooser should not resident-load an entire road')
+    assert.equal(uploads,3)
+    // Directly enter the summit at the normal crest+9 start. The initial
+    // deck remains resident: the first render doesn't rebuild it.
+    const root=scene.children[0],parts=root.children[0].children
+    const first=parts[0],owned=first.children.map(o=>o.geometry)
+    const p=ridgePoint(cloud,crest+9,-2.45)
+    Object.assign(game.player,p,{climb:crest+9,azimuth:p.azimuth+Math.PI})
+    camera.position.set(p.x,p.y+2,p.z+7)
+    camera.lookAt(p.x,p.y,p.z-4)
+    camera.updateMatrixWorld()
+    assert.equal(ridge(game,camera,valley,false,null),true)
+    assert.ok(parts.includes(first))
+    first.children.forEach((o,i)=>assert.equal(o.geometry,owned[i]))
+    assert.equal(passIndex,cloud.index)
+
+    // A selector can't evict scenery of an active drive, and changing the
+    // choice back in town retires no more than one section per submit.
+    assert.equal(ridge(game,camera,valley,false,violet),true)
+    now+=140
+    assert.equal(ridge(game,camera,valley,false,violet),true)
+    assert.ok(parts.includes(first))
+    const resident=u.passStream.resident
+    const previousBuilds=built()
+    Object.assign(game.player,{ridge:0,climb:0,x:0,z:0})
+    assert.equal(ridge(game,camera,valley,false,violet),false)
+    now+=145
+    assert.equal(ridge(game,camera,valley,false,violet),false)
+    assert.equal(u.passStream.resident,resident-1)
+    assert.equal(built(),previousBuilds)
+
+    // A real approach takes priority over an open chooser. It follows
+    // the same city-mouth path without changing the last physics route.
+    const arriving=climbs[7]
+    Object.assign(game.player,{x:arriving.x,z:arriving.z-12*arriving.dir,mz:17*arriving.dir})
+    assert.equal(ridge(game,camera,valley,false,violet),false)
+    assert.equal(u.passStream.resident,1)
+    assert.equal(built(),previousBuilds+1)
+    assert.ok(preview.visible)
+    assert.equal(passIndex,cloud.index)
+    ridge.finish()
+  }finally{ridge.release();material.dispose();selectPass(prior)}
+})
+
+test('selecting and entering a summit in one frame never waits for the preview',t=>{
+  t.mock.method(performance,'now',()=>1000)
+  const {scene,material,camera,u,ridge,game}=fixture(),prior=passIndex
+  const gate=climbs[6],range={valley:280}
+  try{
+    assert.equal(ridge(game,camera,range,false,gate),false)
+    assert.equal(u.passStream.built,0)
+    const p=ridgePoint(gate,crest+9,-2.45)
+    Object.assign(game.player,p,{climb:crest+9,azimuth:p.azimuth+Math.PI})
+    camera.position.set(p.x,p.y+2,p.z+7)
+    camera.lookAt(p.x,p.y,p.z-4)
+    camera.updateMatrixWorld()
+    assert.equal(ridge(game,camera,range,false,null),true)
+    assert.ok(scene.children[0].visible&&u.passStream.built>0)
+    assert.equal(passIndex,gate.index)
+  }finally{ridge.release();material.dispose();selectPass(prior)}
+})
+
+test('switching passes mid-deck resets the writer before a cold Summit',()=>{
+  const u=()=>({rough:{value:null},clock:{value:0},valleyRange:{value:280}})
+  const material=new MeshBasicMaterial()
+  const build=()=>{
+    const writer=new TileWriter()
+    const extension={
+      section(s,t){deck(writer,climbs[passIndex],crest-t,s?crest-s:end);return new Mesh(writer.finish(),material)},
+      *sectionSteps(s,t){yield* deckSteps(writer,climbs[passIndex],crest-t,s?crest-s:end);return new Mesh(writer.finish(),material)},
+      cancelSection(){writer.reset()}
+    }
+    return {scene:makeTouge(new Scene(),u(),extension),writer}
+  }
+  const active=build(),fresh=build(),prior=passIndex
+  try{
+    selectPass(5)
+    for(let i=0;i<100&&!active.writer.elements;i++)assert.equal(active.scene.prepareStep(60,0,3),false)
+    assert.ok(active.writer.elements,'the cancelled deck must have started writing indices')
+    selectPass(4)
+    const a=active.scene.prepare(60,0).children[2].geometry,b=fresh.scene.prepare(60,0).children[2].geometry
+    assert.deepEqual(a.index.array,b.index.array)
+    assert.deepEqual(a.attributes.position.array,b.attributes.position.array)
+    assert.deepEqual(a.attributes.tint.array,b.attributes.tint.array)
+  }finally{active.scene.release();fresh.scene.release();material.dispose();selectPass(prior)}
+})

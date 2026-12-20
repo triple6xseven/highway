@@ -38,3 +38,21 @@ test('streamed road edges stay on the authored two-metre stations across section
     }
   }finally{selectPass(0)}
 })
+
+test('cancelling mid-section leaves the synchronous fallback byte-identical',()=>{
+  const u=()=>({rough:{value:null},clock:{value:0},valleyRange:{value:280}})
+  const active=makeTouge(new Scene(),u()),fresh=makeTouge(new Scene(),u())
+  try{
+    selectPass(5)
+    for(let i=0;i<14;i++)assert.equal(active.prepareStep(60,0,3),false)
+    active.discard()
+    const restarted=active.prepare(60,0),direct=fresh.prepare(60,0)
+    for(let i=0;i<direct.children.length;i++){
+      const a=restarted.children[i].geometry,b=direct.children[i].geometry
+      assert.deepEqual(a.index?.array,b.index?.array)
+      for(const key of Object.keys(b.attributes))assert.deepEqual(a.attributes[key].array,b.attributes[key].array)
+      assert.deepEqual(a.boundingSphere,b.boundingSphere)
+    }
+    assert.deepEqual(restarted.userData.window,direct.userData.window)
+  }finally{active.release();fresh.release();selectPass(0)}
+})

@@ -78,7 +78,7 @@ function coneProfile(side){
   coneProfiles.set(side,profile)
   return profile
 }
-function bake(index,solid,halo,scratch,connected){
+function* bake(index,solid,halo,scratch,connected,sliced){
   const first=index*span,end=first+span
   const width=tougeHalfWidth/5.2
   let seed=(index+1)*8087+passIndex*17431
@@ -411,6 +411,7 @@ function bake(index,solid,halo,scratch,connected){
   for(const k of [-1,1])band(first,end,5.15*k,-.18,5.27*k,-.18,k===1?0x4a9cbc:0xc35065)
   for(let s=first;s<end;s+=8){
     if(connected&&s<48)continue
+    if(sliced)yield
     const tube=isTunnel(s)
     if(tube){
       for(const k of [-1,1]){
@@ -524,6 +525,7 @@ function bake(index,solid,halo,scratch,connected){
   // A low valley of warm windows visible from the exposed shoulders.
   for(let s=first;s<end;s+=13){
     if(isTunnel(s))continue
+    if(sliced)yield
     for(let j=0;j<4;j++){
       const k=j===3?1:-1
       const x=k*(31+rng()*48)
@@ -547,6 +549,7 @@ function bake(index,solid,halo,scratch,connected){
     // turning circle, with a different distant skyline on every pass.
     anchor(0)
     for(let i=0;i<42;i++){
+      if(sliced&&!(i%7))yield
       const side=i%2===0?1:-1
       const x=side*(5+rng()*86),z=-78-rng()*70
       const w=2+rng()*4.6,h=20+30*rng()
@@ -585,14 +588,18 @@ function bake(index,solid,halo,scratch,connected){
   if(passIndex===foxfirePass)for(const [s,x,hero] of foxfireSteles)
     if(s>=first&&s<end)foxfireStele(s,x,hero)
 
+  if(sliced)yield
   const part=new T.Group()
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',coords.finish(3))
   geo.setAttribute('color',tones.finish(3))
   geo.setIndex(faces.finish(1))
+  if(sliced)yield
   geo.computeBoundingSphere()
   part.add(new T.Mesh(geo,solid))
+  if(sliced)yield
   part.userData.window=indexWindow(geo)
+  if(sliced)yield
   const lamps=new T.BufferGeometry()
   lamps.setAttribute('position',new T.Float32BufferAttribute(points,3))
   lamps.setAttribute('extent',new T.Float32BufferAttribute(sizes,1))
@@ -622,7 +629,7 @@ export function makeTouge(scene,u,extension=null){
   let active=passIndex,period=lap.lengthSq()
   // Three's menu compile visits hidden meshes. Link the three mountain
   // materials alongside the sky without generating a single road section.
-  let scratch,preview
+  let scratch,preview,pending
   if(extension){
     const blank=new T.BufferGeometry()
     blank.setAttribute('color',new T.BufferAttribute(new Float32Array(0),3))
@@ -631,31 +638,55 @@ export function makeTouge(scene,u,extension=null){
     preview.add(new T.Mesh(blank,solid),new T.Mesh(blank,near),new T.Points(blank,halo))
     scene.add(preview)
   }
-  function build(index){
-    const trace=u.rideStats,then=trace?performance.now():0
+  function* shape(index,sliced){
     if(preview){scene.remove(preview);preview=null}
     if(!scratch){
       const samples=new Float32Array((tougeLength/8+1)*3),point=new T.Vector3()
-      for(let d=0;d<=tougeLength;d+=8)routePoint(d,0,point).toArray(samples,d*3/8)
+      for(let d=0;d<=tougeLength;d+=8){
+        if(sliced&&!(d%384))yield
+        routePoint(d,0,point).toArray(samples,d*3/8)
+      }
       scratch={bandGrid:new Float64Array((span/2+1)*5),palette:new Map(),coords:new Triples(Float32Array),tones:new Triples(Float32Array),faces:new Triples(Uint16Array),clearRoof:roofClearance(samples)}
     }
-    const chunk=chunks[index]=bake(index,solid,halo,scratch,!!extension)
+    const chunk=yield* bake(index,solid,halo,scratch,!!extension,sliced)
+    if(extension){
+      const start=index*span,end=start+span
+      chunk.add(sliced&&extension.sectionSteps?(yield* extension.sectionSteps(start,end)):extension.section(start,end))
+    }
+    return chunk
+  }
+  function complete(index,chunk){
+    chunks[index]=chunk
     chunk.children[1].onBeforeRender=()=>{
       if(u.rideStats)u.rideStats.lights+=chunk.children[1].geometry.attributes.position.count
     }
-    if(extension)chunk.add(extension.section(index*span,index*span+span))
     chunk.visible=false
     valley.add(chunk)
     stream.resident++
     stream.built++
-    if(trace){
-      const cost=performance.now()-then
-      trace.buildMs+=cost
-      trace.peakBuild=Math.max(trace.peakBuild,cost)
-    }
+    return chunk
+  }
+  function timeBuild(trace,then){
+    if(!trace)return
+    const cost=performance.now()-then
+    trace.buildMs+=cost
+    trace.peakBuild=Math.max(trace.peakBuild,cost)
+  }
+  function discard(){
+    if(!pending)return
+    pending=null
+    if(scratch)scratch.coords.length=scratch.tones.length=scratch.faces.length=0
+    extension?.cancelSection?.()
+  }
+  function build(index){
+    discard()
+    const trace=u.rideStats,then=trace?performance.now():0
+    const chunk=complete(index,shape(index,false).next().value)
+    timeBuild(trace,then)
     return chunk
   }
   function release(){
+    discard()
     valley.traverse(node=>node.geometry?.dispose())
     stream.resident-=valley.children.length
     valley.clear()
@@ -750,8 +781,7 @@ export function makeTouge(scene,u,extension=null){
   }
   // Work outwards from the intended entry, including roads that double
   // back into view. Each call pays for at most one 120 m section.
-  update.prepare=(station,range)=>{
-    sync()
+  function nearest(station,range){
     routePoint(station,0,p)
     let next=-1,best=(range+172)**2
     for(let i=0;i<count;i++){
@@ -759,9 +789,36 @@ export function makeTouge(scene,u,extension=null){
       const d2=p.distanceToSquared(centres[i])
       if(d2<best){next=i;best=d2}
     }
-    return next<0?null:build(next)
+    return next
   }
+  update.prepare=(station,range)=>{
+    sync()
+    discard()
+    const index=nearest(station,range)
+    return index<0?null:build(index)
+  }
+  // Only fully formed sections become resident. Drive/resume may discard
+  // partial work rather than ever showing an incomplete road on screen.
+  update.prepareStep=(station,range,limit)=>{
+    sync()
+    if(!pending){
+      if(valley.children.length>=limit)return null
+      const index=nearest(station,range)
+      if(index<0)return null
+      pending={index,steps:shape(index,true)}
+    }
+    const trace=u.rideStats,then=trace?performance.now():0
+    const step=pending.steps.next()
+    if(step.done){
+      complete(pending.index,step.value)
+      pending=null
+    }
+    timeBuild(trace,then)
+    return step.done?step.value:false
+  }
+  update.discard=discard
   update.trim=()=>{
+    discard()
     for(let k=0;k<count;k++){
       const part=chunks[k]
       if(!part)continue

@@ -109,21 +109,25 @@ export function tougeVertical(s) {
 }
 
 let xMap,zMap
-function buildTable(){
-  xMap=new Float64Array(samples+1)
-  zMap=new Float64Array(samples+1)
-  tables[passIndex]={x:xMap,z:zMap}
+// Run only with the intended pass selected. The completed table is the
+// first thing readers can see; a cancelled chooser cannot publish half a lap.
+export function* prepareRouteTable(sliced=true){
+  if(xMap)return
+  const index=passIndex,x=new Float64Array(samples+1),z=new Float64Array(samples+1)
   for(let i=1;i<=samples;i++){
     const a=tougeHeading((i-.5)*step)
-    xMap[i]=xMap[i-1]+step*Math.sin(a)
-    zMap[i]=zMap[i-1]-step*Math.cos(a)
+    x[i]=x[i-1]+step*Math.sin(a)
+    z[i]=z[i-1]-step*Math.cos(a)
+    if(sliced&&!(i%192))yield
   }
+  const table=tables[index]??={x,z}
+  xMap=table.x;zMap=table.z
 }
 
 // The baked scenery and dynamic ribbon both read this bounded lookup table.
 // Use a lane-relative position and a re-centred transform for a small GPU range.
 export function routePoint(s,x,out) {
-  if(!xMap)buildTable()
+  if(!xMap)prepareRouteTable(false).next()
   const lap=Math.floor(s/L),f=(s-lap*L)/step
   const i=Math.min(samples-1,Math.max(0,Math.floor(f))),t=f-i
   const theta=tougeHeading(s)
