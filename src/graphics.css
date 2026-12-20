@@ -59,6 +59,8 @@
 #fps small{color:#d8cee8;font-size:10px;font-weight:500;letter-spacing:0;text-transform:none}
 #fps[data-pace=adaptive] small{color:#ffdc9e}
 @media(pointer:coarse){
-  /* Reserve the same two-line footprint before the first FPS sample. */
-  #hud.city ~ #fps{min-width:120px;min-height:36px;align-content:center}
+  /* Keep the same dock through the initial sample, without reserving a
+     blank second line in the number-only mode. */
+  #hud.city ~ #fps[data-mode=detail]{min-width:120px;min-height:36px;align-content:center}
+  #hud.city ~ #fps[data-mode=number]{min-width:64px}
 }

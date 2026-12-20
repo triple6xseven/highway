@@ -3,7 +3,7 @@ import {PassGhosts,practiceLines} from './pass-ghosts.js'
 import {boardRequest} from './leader-network.js'
 import {PassRun,passDivision,passForecast,passEnabled} from './pass-run.js'
 import {passes,passIndex,tougeLength} from './touge-track.js'
-import {forecasts,categories,passTable,legacyPass,passTime,recordFinish,emptyTable,readTable,validFinish} from './pass-standings.js'
+import {forecasts,categories,passTable,legacyPass,passTime,recordFinish,emptyTable,readTable,validFinish,legacyPassMerger} from './pass-standings.js'
 import {identity} from './city/records.js'
 import './pass-boards.css'
 
@@ -289,13 +289,12 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
       const data=localStorage.getItem(common)
       if(data&&data.length<=32000)local=readTable(JSON.parse(data),division)
       else{
+        const merge=legacyPassMerger()
         for(const m of forecasts){
           const legacy=localStorage.getItem('highway.'+[table,m,division,index].join('/'))
           if(!legacy||legacy.length>32000)continue
-          try{
-            const old=readTable(JSON.parse(legacy),division)
-            for(const metric of categories)for(const card of old[metric])local=recordFinish(local,card,32)
-          }catch{} // A single damaged legacy entry must not discard other runs.
+          try{local=merge(local,legacy,division)}
+          catch{} // A single damaged legacy entry must not discard other runs.
         }
         if(local.time.length||local.drift.length)localStorage.setItem(common,JSON.stringify(local))
       }

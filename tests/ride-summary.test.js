@@ -1,0 +1,92 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {execFileSync} from 'node:child_process'
+import {mkdtempSync,rmSync,writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {areas,columns,modes,phases,profiles,spikeColumns,summaryColumns,version,views} from '../diagnostics/format.js'
+import {summarizeRides} from '../scripts/ride-summary.mjs'
+
+const pack=(columns,fields)=>columns.map(name=>fields[name]??null)
+const route=areas.indexOf('Last Aurora'), cityPass=modes.indexOf('cityPass')
+const row=extra=>pack(columns,{
+  phase:phases.indexOf('drive'),area:route,mode:cityPass,direction:1,
+  view:views.indexOf('chase'),profile:profiles.indexOf('ultra'),rain:0,snow:0,fog:0,
+  adaptSeq:2,level:4,reserve:2,target:30,ceiling:0,width:960,height:444,aaSamples:0,postFxAA:1,
+  windowMs:1000,drawIntervals:24,driveMs:960,callbacks:48,capSkips:24,long50:5,p95:58,maxGapMs:76,
+  submitMax10:175,frameWorkMax10:296,otherWorkMax10:235,outsideFrameMax10:440,callbackMax:68,
+  x:9712147751,z:-3410951346,climb:43213781,yaw:-87654321,queueChecks:4,queueBusy:2, ...extra
+})
+const spike=extra=>pack(spikeColumns,{
+  area:route,mode:cityPass,window:1,gap10:760,prevSubmit10:144,submit10:90,prevWork10:296,
+  work10:135,outsideFrame10:440,skips:2,climb:43213781,x:9712147751,z:-3410951346,yaw:-87654321,...extra
+})
+const build='abcdfe6789', receipt='15d3852a44949a37791d91303e2bb469'
+const summary=pack(summaryColumns,{platform:1,installed:1,durationMs:6000})
+const windows=[
+  row({phase:phases.indexOf('menu'),mode:modes.indexOf('city'),driveMs:0,drawIntervals:0}),
+  row({modeTransitions:1,maxGapMs:300}),
+  row({}),
+  row({drawIntervals:21,driveMs:700,callbacks:40,p95:39,capSkips:19,gpu10:74}),
+  row({width:1060,adaptSeq:3,drawIntervals:13,driveMs:190}),
+  row({hiddenMs:90})
+]
+const spikes=[spike({gap10:520,window:3,skips:1}),spike({area:areas.indexOf('Asterion'),mode:modes.indexOf('city')})]
+const json=JSON.stringify
+const input=[json([version,receipt,build,summary]),json(windows),json(spikes)].join('\r\n')
+const exportRow={seq:7834303107,receipt,version,build,summary:json(summary),windows:json(windows),spikes:json(spikes)}
+const cli=fileURLToPath(new URL('../scripts/ride-summary.mjs',import.meta.url))
+
+test('phone summary separates boundary windows, submitted cadence, callback work and skips',()=>{
+  const [record]=summarizeRides(input,{fixedOutside:new Set([build]),top:1})
+  assert.equal(record.platform,'ios')
+  assert.equal(record.installed,true)
+  assert.deepEqual(record.boundaries,[1,2,5,6])
+  const steady=record.groups.find(g=>g.kind==='drive')
+  assert.deepEqual(steady.atEnd,{phase:'drive',mode:'cityPass',route:'Last Aurora',direction:'downhill',
+    view:'chase',profile:'ultra',level:4,reserve:2,targetFps:30,ceilingFps:0,width:960,height:444,
+    msaa:0,postFxAA:1,weather:'clear'})
+  assert.equal(steady.windows,2)
+  assert.equal(steady.drawFps,27.1)
+  assert.equal(steady.callbackHz,44)
+  assert.equal(steady.intentionalSkips,43)
+  assert.equal(steady.worstWindowP95Ms,58)
+  assert.equal(steady.submitPeakMs,17.5)
+  assert.equal(steady.callbackWorkPeakMs,29.6)
+  assert.equal(steady.otherWorkPeakMs,23.5)
+  assert.equal(steady.outsideGameReportedPeakMs,44)
+  assert.equal(steady.gpuSamplePeakMs,7.4)
+  assert.equal(record.largest.length,1)
+  const [worst]=record.largest
+  assert.equal(worst.route,'Asterion','Use route at spike, not the later window-end label')
+  assert.equal(worst.windowContext.atEnd.route,'Last Aurora')
+  assert.equal(worst.window,2)
+  assert.equal(worst.gapMs,76)
+  assert.equal(worst.intentionalSkips,2)
+  assert.deepEqual(worst.submitMs,[14.4,9])
+  assert.deepEqual(worst.callbackWorkMs,[29.6,13.5])
+  assert.equal(record.outsideAccounting,'per-callback')
+})
+
+test('the offline CLI reads phone wire and D1 export, omitting raw positions, receipt and DB row ID',t=>{
+  const dir=mkdtempSync(join(tmpdir(),'ride-summary-fixture-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  const local=join(dir,'private.log'), exported=join(dir,'private.json')
+  writeFileSync(local,input)
+  writeFileSync(exported,json({result:[{results:[exportRow]}],success:true}))
+  const stdout=execFileSync(process.execPath,[cli,local,exported],{encoding:'utf8'})
+  assert.doesNotMatch(stdout,new RegExp([receipt,'9712147751','3410951346','43213781','87654321','7834303107','private.log','private.json'].join('|')))
+  const [wire,stored]=JSON.parse(stdout)
+  assert.deepEqual(wire,stored)
+  assert.match(wire.outsideAccounting,/unverified/)
+  assert.equal(wire.groups.find(g=>g.kind==='drive').atEnd.width,960)
+  assert.deepEqual(summarizeRides(json([{results:[exportRow]}])),[stored])
+})
+
+test('unsupported versions and malformed rows fail closed instead of echoing source',()=>{
+  assert.throws(()=>summarizeRides(json({...exportRow,version:version-1})),/bounded v8/)
+  assert.throws(()=>summarizeRides(json({...exportRow,windows:json([['private-note']])})),/bounded v8/)
+  assert.throws(()=>summarizeRides(json({...exportRow,build:'private-note'})),/bounded v8/)
+  assert.throws(()=>summarizeRides(json(Array(6).fill(exportRow))),/bounded v8/)
+})

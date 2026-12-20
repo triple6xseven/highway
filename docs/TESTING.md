@@ -21,6 +21,23 @@ Use the Home Screen build on the phone and verify the build ID in the main menu.
 3. **Interface and recovery:** on a second launch verify the mobile controls do not overlap, and repeat an actual start after closing and reopening the installed app. Do not remove the Home Screen icon or clear site data to update.
 
 Report the first submitted frame separately from later cadence. Useful comparisons are render-size/profile windows, median and p95 drawn-frame interval, number of gaps above 50 ms, and intentional skips. Use the same route/direction/quality with comparable conditions. Browser callback and CPU submission times cannot establish actual display cadence or GPU time. A cold-load improvement only counts as a UI win if it does not introduce a comparable stall while choosing a route.
+
+## Compare iPhone recordings without sharing raw positions
+
+Run this offline on already exported extended v8 logs. It accepts the three-line upload format or a saved authenticated D1 JSON result, not screenshots or the older clipboard telemetry. Keep raw files outside the checkout; the command neither queries nor uploads to the inbox.
+
+```sh
+node scripts/ride-summary.mjs before.ndjson after.json
+```
+
+Compare only matching route, direction, camera, weather and quality/buffer groups across the two recordings, with similar network and traffic conditions. The first sampled window, windows that change reported context or graphics adaptation, hidden intervals and reported mode transitions are listed separately as boundaries. Labels describe the end of each window, not every frame inside it. Use the steady driving groups for drawn FPS (total draw intervals divided by their total duration), callback Hz and the worst window's p95, which is not the p95 of the pooled ride. `targetFps: 0` is the display target, not a measured zero.
+
+Check cold starts and large gaps separately. The spike lists measured game-callback work and render submission for the previous and current drawn callbacks, the number of deliberate render skips, and the reported outside-game wait. Pass `--outside-fixed-build BUILD` for each exact build known to include the capped-callback accounting fix. Otherwise the script marks the outside measurement unverified: the same v8 schema was used before the fix, and older capped rows could include work during skipped callbacks. These maxima need not occur together; do not add them up to explain a draw gap. They do not identify GPU time or display stalls. The summary emits no receipts, positions, headings or filenames.
+
+## Compare development turnaround
+
+Use the same full commit, lockfile, Node and npm versions on both machines. Run `npm ci` once, then run `npm test` and `npm run build` separately from idle terminals. Time the entire commands (for example, `time -p` in Bash or `Measure-Command` in PowerShell); also record the Vite-only figure from build output. Discard one warm-up, then take five sequential samples of each and report median and range, with test count and SHA. Keep browser/GPU jobs and other builds off each machine during the timed trials. Do not mix a Vite-only duration with a full build, tests or upload. These timings measure development turnaround, not performance of the game on a phone.
+
 ## Local split screen
 
 Run `node --test tests/split.test.js` for dual input ownership, the shared clock, finish ordering, recovery, contact and regrouping. For a browser check, open Split screen with a desktop pointer. Select different cars and hold W and Up at the same time. Release just one, change view with C and verify the other driver keeps accelerating. Esc freezes both. Change cars, start a mountain race and return to the menu. Check `window.highwayReport().split` for the controller slots, physics tick count and each camera, speed and finish. The second viewport must be gone on exit.

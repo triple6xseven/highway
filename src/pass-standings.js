@@ -27,12 +27,12 @@ export function validFinish(data,division){
 }
 export const emptyTable=()=>({time:[],drift:[]})
 export const better=(a,b,key)=>key==='time'?a<b:a>b
-export function recordFinish(old,run,limit=50){
+export function recordFinish(old,run,limit=50,keyFor=identity){
   let result=old
   for(const key of categories){
     const rows=old[key]
     if(!run[key])continue
-    const id=identity(run.name),existing=rows.findIndex(o=>identity(o.name)===id)
+    const id=keyFor(run.name),existing=rows.findIndex(o=>keyFor(o.name)===id)
     const previous=existing<0?(rows.length>=limit?rows.at(-1):null):rows[existing]
     if(previous&&!better(run[key],previous[key],key))continue
     const next=rows.slice()
@@ -61,6 +61,21 @@ export function readTable(raw,division){
     }
   }
   return safe
+}
+// A one-time local migration may rank 500 cards. Normalize each distinct
+// nickname once without changing identity, the tie rules or storage format.
+export function legacyPassMerger(){
+  const keys=new Map()
+  const keyFor=name=>{
+    let key=keys.get(name)
+    if(key===undefined){key=identity(name);keys.set(name,key)}
+    return key
+  }
+  return (table,json,division)=>{
+    const old=readTable(JSON.parse(json),division)
+    for(const metric of categories)for(const card of old[metric])table=recordFinish(table,card,32,keyFor)
+    return table
+  }
 }
 export function passTime(ms,fraction=3){
   if(!Number.isFinite(ms))return '—'

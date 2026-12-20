@@ -348,7 +348,13 @@
             <small>Advanced graphics</small>
             <div id="advancedGraphics"></div>
             <div id="drawDistance" class="group" role="group" aria-label="Draw distance"><button data-value="near">Near</button><button data-value="auto">Auto</button><button data-value="far">Far</button></div>
-            <div class="switches" id="displayOptions"><button id="rainFX">Weather FX</button><button id="meter">FPS</button><button id="telemetry">Telemetry</button></div>
+            <div class="switches" id="displayOptions"><button id="rainFX">Weather FX</button><button id="telemetry">Telemetry</button></div>
+            <small id="fpsOptionsLabel">FPS meter</small>
+            <div class="group" id="fpsOptions" role="group" aria-labelledby="fpsOptionsLabel">
+              <button type="button" id="meterOff" data-value="off" aria-pressed="true">Off</button>
+              <button type="button" id="meter" data-value="number" aria-pressed="false">FPS only</button>
+              <button type="button" id="meterCap" data-value="detail" aria-pressed="false">FPS + cap</button>
+            </div>
           </section>
         </div>
         <div class="optionPage" id="soundPage" role="tabpanel" aria-labelledby="soundTab" hidden>

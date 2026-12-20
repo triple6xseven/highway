@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { FrameBudget } from '../src/frame-budget.js'
-import {detectDevice,normalizeGraphics,renderPlan,Pacer,displayProfile,selectProfile} from '../src/graphics.js'
+import {detectDevice,normalizeGraphics,renderPlan,renderCeiling,Pacer,displayProfile,selectProfile} from '../src/graphics.js'
 function stream(b,fps,seconds){
   let changes=0
   for(let i=0;i<fps*seconds;i++)changes+=Number(b.sample(1/fps))
@@ -319,4 +319,78 @@ test('sustained severe stalls after resume bypass the normal cooldown',()=>{
   assert.equal(stream(b,15,.3),1)
   assert.equal(b.level,2)
   assert.equal(stream(b,60,4),0)
+})
+
+test('Adaptive quality defaults on and its setting survives presets, Custom, and Saver',()=>{
+  assert.equal(normalizeGraphics({adaptiveQuality:'false'}).adaptiveQuality,true)
+  const graphics=normalizeGraphics({adaptiveQuality:false,aa:'msaa',resolution:75,telemetry:true})
+  const saved={graphics,quality:'ultra',drawDistance:'auto'}
+  assert.equal(displayProfile(saved),'custom')
+  selectProfile(saved,'high')
+  assert.equal(displayProfile(saved),'high','an independent toggle is not a custom preset')
+  assert.equal(saved.graphics,graphics)
+  assert.equal(graphics.adaptiveQuality,false)
+  selectProfile(saved,'saver')
+  const saver=renderPlan(detectDevice(),saved.quality,graphics)
+  assert.equal(saver.target,30)
+  assert.equal(saver.aa,'fxaa')
+  assert.ok(saver.lowFx)
+  assert.equal(saver.adaptiveQuality,false)
+  selectProfile(saved,'saver')
+  graphics.adaptiveQuality=true
+  selectProfile(saved,'custom')
+  assert.equal(graphics.adaptiveQuality,true,'restoring Custom does not restore a stale lock')
+  assert.equal(graphics.aa,'msaa')
+  assert.equal(graphics.resolution,75)
+  assert.equal(graphics.telemetry,true)
+})
+
+test('Locked Ultra keeps hardware and profile render ceilings even at 110%',()=>{
+  const device=detectDevice({userAgent:'iPhone'})
+  const locked=renderPlan(device,'ultra',normalizeGraphics({adaptiveQuality:false,aa:'msaa',resolution:110,target:'120'}))
+  assert.equal(locked.target,120)
+  assert.equal(locked.aa,'msaa')
+  const scale=renderCeiling(locked,'ultra',3,1500,1000)
+  assert.equal(scale,Math.sqrt(4200000/(1500*1000)))
+  assert.equal(renderCeiling({...locked,resolution:.6},'ultra',3,1500,1000),scale*.6)
+  assert.equal(renderCeiling({...locked,adaptiveQuality:true},'ultra',3,1500,1000),scale*1.1,
+    'existing adaptive preset scale is unchanged')
+})
+
+test('Locking at high pressure restores L0 and holds fixed 30, 60 and 120 caps',()=>{
+  for(const cap of [30,60,120]){
+    const b=new FrameBudget()
+    b.reset(cap)
+    stream(b,16,6)
+    assert.equal(b.level,4)
+    assert.ok(b.reserve>=1)
+    if(cap!==30)assert.ok(b.capped)
+    b.reconfigure(cap,.8,2.52,2.52,false,false)
+    const revision=b.revision
+    assert.deepEqual([b.level,b.reserve,b.capped,b.scale(2.52)],[0,0,false,2.52])
+    assert.equal(stream(b,15,20),0)
+    assert.equal(stream(b,120,20),0)
+    assert.deepEqual([b.level,b.reserve,b.capped,b.revision],[0,0,false,revision])
+    b.reconfigure(cap,.8,2.52,2.52,true,false)
+    assert.equal(b.level,0)
+    assert.equal(stream(b,15,.8),0,'discard previous pressure on re-enabling adaptation')
+    assert.equal(stream(b,15,.6),1,'recover responsiveness with fresh pressure')
+    assert.equal(b.level,2)
+  }
+})
+
+test('Quality lock leaves Auto frame pacing and recovery independent from resolution',()=>{
+  const b=new FrameBudget()
+  b.reset(0,.8,false)
+  const play=(fps,s)=>{for(let i=0;i<fps*s;i++)assert.equal(b.sample(1/fps,true,2.52),false)}
+  play(34,12)
+  assert.equal(b.capped,false)
+  play(27,4)
+  assert.equal(b.capped,true)
+  assert.equal(b.reason,'pace30')
+  assert.deepEqual([b.level,b.reserve,b.scale(2.52)],[0,0,2.52])
+  play(30,5)
+  assert.equal(b.capped,false)
+  play(60,12)
+  assert.deepEqual([b.level,b.reserve,b.scale(2.52)],[0,0,2.52])
 })

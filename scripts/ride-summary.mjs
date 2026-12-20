@@ -1,0 +1,150 @@
+// Offline triage of v8 extended ride logs. Emit only allowlisted fields.
+import {open} from 'node:fs/promises'
+import {pathToFileURL} from 'node:url'
+import {areas,columns,devices,limit,maxSpikes,maxWindows,modes,phases,profiles,spikeColumns,summaryColumns,version,views} from '../diagnostics/format.js'
+
+const keys=columns=>Object.fromEntries(columns.map((name,i)=>[name,i]))
+const windowKey=keys(columns), spikeKey=keys(spikeColumns), summaryKey=keys(summaryColumns)
+const value=v=>v===null||Number.isSafeInteger(v)&&Math.abs(v)<=99999999999
+const row=(values,fields)=>Array.isArray(values)&&values.length===fields.length&&values.every(value)
+const table=(values,fields,min,max)=>Array.isArray(values)&&values.length>=min&&values.length<=max&&values.every(values=>row(values,fields))
+const buildId=s=>typeof s==='string'&&/^(?:local|[0-9a-f]{7,12})$/.test(s)
+const decode=s=>typeof s==='string'?JSON.parse(s):s
+const maxBytes=6*limit+65536
+const rounded=n=>Math.round(10*n)/10
+const tenths=n=>n===null?null:n/10
+const hz=(n,ms)=>ms>0?rounded(1000*n/ms):null
+const bad=()=>{throw new Error('Expected bounded v8 ride NDJSON or a local D1 result export')}
+
+function readRides(source){
+  if(Buffer.byteLength(source)>maxBytes)bad()
+  let doc
+  try{doc=JSON.parse(source)}catch{
+    const lines=source.trim().split(/\r?\n/)
+    if(lines.length!==3)bad()
+    const [meta,windows,spikes]=lines.map(decode)
+    if(!Array.isArray(meta)||meta.length!==4)bad()
+    return [{version:meta[0],build:meta[2],summary:meta[3],windows,spikes}]
+  }
+  // D1 CLI uses [{results: [...]}]; the API has an additional result wrapper.
+  const entries=doc?.result??doc
+  const top=Array.isArray(entries)?entries:[entries]
+  if(top.length>5)bad()
+  return top.flatMap(entry=>Array.isArray(entry?.results)?entry.results:[entry])
+}
+
+function checked(entry){
+  if(entry?.version!==version||!buildId(entry.build))bad()
+  const summary=decode(entry.summary), windows=decode(entry.windows), spikes=decode(entry.spikes)
+  if(!row(summary,summaryColumns)||!table(windows,columns,1,maxWindows)||!table(spikes,spikeColumns,0,maxSpikes))bad()
+  return {build:entry.build,summary,windows,spikes}
+}
+
+const context=w=>({
+  phase:phases[w('phase')]??null, mode:modes[w('mode')]??null, route:areas[w('area')]??null,
+  direction:w('direction')===1?'downhill':w('direction')===-1?'uphill':null,
+  view:views[w('view')]??null, profile:profiles[w('profile')]??null,
+  level:w('level'), reserve:w('reserve'), targetFps:w('target'), ceilingFps:w('ceiling'),
+  width:w('width'), height:w('height'), msaa:w('aaSamples'), postFxAA:w('postFxAA'),
+  weather:[['rain',w('rain')],['fog',w('fog')],['snow',w('snow')],['storm',w('storm')]]
+    .filter(([,n])=>n>0).map(([name])=>name).join('+')||(w('rain')===null?null:'clear')
+})
+const totals={
+  windowMs:'windowMs',driveMs:'driveMs',drawIntervals:'drawIntervals',callbacks:'callbacks',
+  intentionalSkips:'capSkips',gaps50Plus:'long50',queueChecks:'queueChecks',queueBusy:'queueBusy'
+}
+const peaks={
+  maxDrawGapMs:'maxGapMs',worstWindowP95Ms:'p95',callbackGapMaxMs:'callbackMax',callbackLateMaxMs:'lateMax',
+  submitPeakMs:'submitMax10',simulationPeakMs:'simMax10',hudPeakMs:'hudMax10',
+  callbackWorkPeakMs:'frameWorkMax10',otherWorkPeakMs:'otherWorkMax10',
+  outsideGameReportedPeakMs:'outsideFrameMax10',gpuSamplePeakMs:'gpu10'
+}
+
+function triage({build,summary,windows,spikes},fixedOutside,top){
+  let prior
+  const groups=new Map(), boundaries=[]
+  const states=windows.map((values,index)=>{
+    const w=name=>values[windowKey[name]]
+    const info=context(w), id=JSON.stringify(info)
+    const adaptSeq=w('adaptSeq')
+    const boundary=!prior||prior.id!==id||prior.adaptSeq!==adaptSeq||w('modeTransitions')>0||w('hiddenMs')>0
+    prior={id,adaptSeq}
+    if(boundary)boundaries.push(index+1)
+    const kind=boundary?'boundary':info.phase==='drive'?'drive':'non-drive'
+    const key=kind+'|'+id
+    if(!groups.has(key))groups.set(key,{kind,atEnd:info,windows:0})
+    const group=groups.get(key)
+    group.windows++
+    for(const [label,field] of Object.entries(totals))group[label]=(group[label]??0)+(w(field)??0)
+    for(const [label,field] of Object.entries(peaks)){
+      const n=w(field)
+      if(n!==null&&(field!=='outsideFrameMax10'||w('drawIntervals')>0)){
+        group[label]=Math.max(group[label]??0,field.endsWith('10')?tenths(n):n)
+      }else group[label]??=null
+    }
+    return {kind,atEnd:info}
+  })
+  const largest=spikes.map(values=>{
+    const p=name=>values[spikeKey[name]], i=p('window')
+    return {
+      window:Number.isSafeInteger(i)&&i>=0&&i<states.length?i+1:null,
+      windowContext:states[i]??null, mode:modes[p('mode')]??null, route:areas[p('area')]??null,
+      level:p('level'), targetFps:p('target'), gapMs:tenths(p('gap10')), intentionalSkips:p('skips'),
+      outsideGameReportedMs:tenths(p('outsideFrame10')), callbackLateMs:tenths(p('late10')),
+      submitMs:[tenths(p('prevSubmit10')),tenths(p('submit10'))],
+      callbackWorkMs:[tenths(p('prevWork10')),tenths(p('work10'))]
+    }
+  }).sort((a,b)=>(b.gapMs??-1)-(a.gapMs??-1)).slice(0,top)
+  const s=name=>summary[summaryKey[name]]
+  return {
+    build, platform:devices[s('platform')]??null, installed:s('installed')===null?null:s('installed')===1, durationMs:s('durationMs'),
+    outsideAccounting:fixedOutside.has(build)?'per-callback':'unverified; capped outside values may include skipped callback work',
+    boundaries,
+    groups:[...groups.values()].map(g=>({...g,drawFps:hz(g.drawIntervals,g.driveMs),callbackHz:hz(g.callbacks,g.windowMs)})),
+    largest
+  }
+}
+
+export function summarizeRides(text,{fixedOutside=new Set(),top=8}={}){
+  let reads
+  try{reads=readRides(text).map(checked)}catch{bad()}
+  if(!reads.length||reads.length>5)bad()
+  return reads.map(ride=>triage(ride,fixedOutside,top))
+}
+
+const help='Usage: node scripts/ride-summary.mjs [--outside-fixed-build BUILD] [--top 0..256] INPUT...'
+async function main(args){
+  const paths=[], fixedOutside=new Set()
+  let top=8
+  for(let i=0;i<args.length;i++){
+    const arg=args[i]
+    if(arg==='--help'){console.log(help);return}
+    if(arg==='--outside-fixed-build'){
+      const id=args[++i]
+      if(!buildId(id)||id==='local')throw new Error('Use an exact published build ID')
+      fixedOutside.add(id)
+    }else if(arg==='--top'){
+      const n=args[++i]
+      if(!/^[0-9]{1,3}$/.test(n)||Number(n)>maxSpikes)throw new Error('Expected --top from 0 to 256')
+      top=Number(n)
+    }else if(arg.startsWith('--'))throw new Error(help)
+    else paths.push(arg)
+  }
+  if(!paths.length)throw new Error(help)
+  const result=[]
+  for(const [i,path] of paths.entries()){
+    try{
+      const f=await open(path,'r')
+      try{
+        const info=await f.stat()
+        if(!info.isFile()||info.size>maxBytes)bad()
+        result.push(...summarizeRides(await f.readFile('utf8'),{fixedOutside,top}))
+      }finally{await f.close()}
+    }catch{throw new Error('Input '+(i+1)+' could not be read as a bounded v8 ride export')}
+  }
+  console.log(JSON.stringify(result,null,2))
+}
+
+if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
+  main(process.argv.slice(2)).catch(error=>{console.error(error.message);process.exitCode=1})
+}

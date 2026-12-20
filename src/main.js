@@ -41,7 +41,7 @@ import { telemetry } from './physics/telemetry.js'
 import { installLayout } from './touch-layout.js'
 import { installAnalog } from './analog.js'
 import {detectDevice,displayProfile,installGraphics,normalizeGraphics,Pacer,renderPlan} from './graphics.js'
-import {fpsMeter} from './fps-meter.js'
+import {fpsMeter,savedMeterMode} from './fps-meter.js'
 import {FrameStats} from './frame-stats.js'
 import './graphics.css'
 import './analog.css'
@@ -447,6 +447,7 @@ function celebrate(message){
 const label=[...el('names').children]
 const spd=el('speed').querySelector('b')
 const streak=el('flow').querySelector('b')
+const fpsOptions=el('fpsOptions').children
 const fps=fpsMeter(el('fps'),()=>({
   profile:displayProfile(saved),target:world.target,
   requested:renderPlan(device,saved.quality,saved.graphics).target,
@@ -742,7 +743,7 @@ function sync(){
   el('passCamera').setAttribute('aria-pressed',String(saved.passCamera===true))
   el('cityCameraShake').setAttribute('aria-pressed',String(saved.cityCameraShake!==false&&!saved.smooth))
   el('motionNote').hidden=!saved.smooth
-  for(const id of ['music','effects','smooth','meter','rainFX'])el(id).setAttribute('aria-pressed',String(saved[id]))
+  for(const id of ['music','effects','smooth','rainFX'])el(id).setAttribute('aria-pressed',String(saved[id]))
   for(const id of ['drawDistance','controls','track','dashboard','wheelSide']){
     for(const button of el(id).children){
       const value=id==='track'&&saved.station?null:id==='controls'?choice():saved[id]
@@ -768,7 +769,9 @@ function sync(){
   el('speed').hidden=inCabin(visibleView())&&!race.lookBack&&!race.player?.prototype
   showGraphics()
   driveStats.hidden=!saved.graphics.telemetry||!playing()
-  fps.show(saved.meter&&playing()&&driveStats.hidden)
+  const meterMode=savedMeterMode(saved)
+  for(const button of fpsOptions)button.setAttribute('aria-pressed',String(button.dataset.value===meterMode))
+  fps.show(playing()&&driveStats.hidden?meterMode:'off')
   const guide=control()==='motion'?'Tilt to steer. Hold Nitro to boost. Tap Recenter to reset tilt.':
     control()==='thumb'?'Drag anywhere to steer. Hold Nitro to boost. Slide up for gas, down to brake. Lift to settle into the nearest lane.':
     'Hold arrows to steer, Gas to accelerate or Brake to slow down. Hold Nitro to boost.'
@@ -1590,7 +1593,15 @@ click('cityCameraShake',()=>{
   save()
   sync()
 })
-for(const id of ['music','effects','meter','smooth','sound','muteAll','rainFX'])click(id,()=>{
+for(const button of fpsOptions)button.onclick=()=>{
+  const mode=button.dataset.value
+  if(mode===savedMeterMode(saved))return
+  saved.meter=mode!=='off'
+  if(saved.meter)saved.meterMode=mode
+  save()
+  sync()
+}
+for(const id of ['music','effects','smooth','sound','muteAll','rainFX'])click(id,()=>{
   if(id==='sound'||id==='muteAll'){
     if(!saved.music&&!saved.effects){saved.music=saved.effects=true;saved.muted=false}
     else saved.muted=!saved.muted
@@ -1598,7 +1609,7 @@ for(const id of ['music','effects','meter','smooth','sound','muteAll','rainFX'])
   if(id==='music')streams.preview()
   save()
   sync()
-  if(!['meter','smooth','rainFX'].includes(id))radio.unlock()
+  if(!['smooth','rainFX'].includes(id))radio.unlock()
 })
 window.addEventListener('keydown',e=>{
   if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||hangar.visible||e.target?.id==='rideMessage')return

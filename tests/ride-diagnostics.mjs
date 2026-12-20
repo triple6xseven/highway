@@ -10,6 +10,7 @@ import {areas,columns,endpoint,limit,modes,spikeColumns,summaryColumns,version} 
 const root=fileURLToPath(new URL('../',import.meta.url))
 const server=await preview({root,base:'/highway/',preview:{host:'127.0.0.1',port:0,open:false}})
 const db=storage()
+const hitches=process.argv.includes('--hitches')
 let browser
 try{
   const [url]=server.resolvedUrls.local
@@ -61,6 +62,47 @@ try{
     }))
   }
   await context.addInitScript(seed)
+  if(hitches)await context.addInitScript(()=>{
+    // Test only: postpone RAF delivery while the task queue stays live,
+    // or block that same queue without changing the app's callbacks.
+    const raf=window.requestAnimationFrame.bind(window),cancel=window.cancelAnimationFrame.bind(window)
+    let heldUntil=0,recordAt=0
+    const pending=new Map()
+    document.addEventListener('click',event=>{
+      if(event.target.id==='serverRecord'&&event.target.getAttribute('aria-pressed')==='false')recordAt=performance.now()
+    },true)
+    window.requestAnimationFrame=callback=>{
+      const invoke=stamp=>{
+        if(performance.now()<heldUntil)pending.set(id,raf(invoke))
+        else{pending.delete(id);callback(stamp)}
+      }
+      const id=raf(invoke)
+      pending.set(id,id)
+      return id
+    }
+    window.cancelAnimationFrame=id=>{
+      cancel(pending.get(id)??id)
+      pending.delete(id)
+    }
+    window.injectOutsideHitch=kind=>new Promise((resolve,reject)=>{
+      const timeout=setTimeout(()=>reject(Error('Hitch test never reached RAF: '+kind)),6000)
+      raf(()=>setTimeout(()=>{
+        const begin=performance.now(),end=begin+330
+        let inside=0
+        const watch=setInterval(()=>{
+          const at=performance.now()
+          if(at>=begin+30&&at<=end-30)inside++
+        },34)
+        if(kind==='task'){while(performance.now()<end){}}
+        else heldUntil=end
+        setTimeout(()=>{
+          clearInterval(watch)
+          clearTimeout(timeout)
+          resolve({kind,end:end-recordAt,inside})
+        },40+Math.max(0,end-performance.now()))
+      },0))
+    })
+  })
   const errors=[]
   const track=page=>{
     page.setDefaultTimeout(45000)
@@ -111,6 +153,12 @@ try{
   await page.waitForFunction(()=>highwayReport().phase==='drive')
   await page.keyboard.down('w')
   await page.waitForFunction(()=>highwayReport().descent?.elapsed>1100)
+  const interruptions=[]
+  if(hitches)for(const kind of ['task','raf']){
+    await page.waitForTimeout(1380)
+    interruptions.push(await page.evaluate(kind=>window.injectOutsideHitch(kind),kind))
+  }
+  if(hitches)await page.waitForTimeout(420)
   await page.keyboard.up('w')
   await tap('pause')
   await tap('helpTab')
@@ -142,6 +190,17 @@ try{
   assert(spikes.every(row=>row.length===spikeColumns.length))
   assert(rows.some(row=>row[columns.indexOf('area')]===areas.indexOf('Foxfire Steps')&&
     row[columns.indexOf('mode')]===modes.indexOf('downhill')&&row[columns.indexOf('rendered')]>0))
+  if(hitches){
+    const c=Object.fromEntries(columns.map((key,i)=>[key,i]))
+    for(const {kind,end,inside} of interruptions){
+      const windows=rows.filter(row=>row[c.ms]>=end-80&&row[c.ms]-row[c.windowMs]<=end+80)
+      const outside=Math.max(0,...windows.map(row=>row[c.outsideFrameMax10]))
+      assert(outside>=2550,kind+' injected outside delay was not captured: '+outside)
+      if(kind==='task')assert.equal(inside,0,'A main-thread task blocks timers')
+      else assert(inside>=2,'Timers are still responsive when only animation frames are held')
+      console.log(kind+' interruption: '+outside/10+' ms outside measured work, '+inside+' interior timer callbacks')
+    }
+  }
   assert(await el('serverSend').isDisabled())
 
   await tap('serverRecord')

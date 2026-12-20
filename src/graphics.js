@@ -11,7 +11,7 @@ export function detectDevice(nav={}){
 }
 const defaults={
   target:'auto',aa:'auto',effects:'auto',reflections:'auto',shadows:'auto',
-  saver:false,telemetry:false,resolution:100
+  saver:false,telemetry:false,adaptiveQuality:true,resolution:100
 }
 export function normalizeGraphics(source){
   const g={...defaults}
@@ -20,6 +20,7 @@ export function normalizeGraphics(source){
   }
   g.saver=source?.saver===true
   g.telemetry=source?.telemetry===true
+  g.adaptiveQuality=source?.adaptiveQuality!==false
   const scale=source?.resolution
   if(Number.isFinite(scale))g.resolution=Math.max(60,Math.min(110,Math.round(scale/5)*5))
   return g
@@ -32,9 +33,17 @@ export function renderPlan(device,quality,g){
   const target=g.saver?30:g.target==='auto'?(light?30:device.android?60:0):Number(g.target)
   const scale=g.saver?1:light?1.18:balanced?1.52:quality==='eco'?1.1:auto?2.1:quality==='ultra'?3:2.32
   const cap=g.saver?480000:light?610000:balanced?1210000:quality==='eco'?930000:quality==='ultra'?4200000:quality==='high'?3000000:2600000
-  return {target,eco,scale,cap,light,balanced,lowFx:g.saver||g.effects==='low'||eco&&g.effects!=='full',
+  return {target,eco,scale,cap,light,balanced,adaptiveQuality:g.adaptiveQuality!==false,lowFx:g.saver||g.effects==='low'||eco&&g.effects!=='full',
     resolution:g.saver?1:g.resolution/100,aa:g.saver?'fxaa':g.aa,shadows:g.saver?'near':g.shadows,
     simple:g.reflections==='simple'||g.saver||g.reflections==='auto'&&eco}
+}
+
+export function renderCeiling(plan,quality,dpr,width,height){
+  const pixels=Math.sqrt(plan.cap/(width*height))
+  const requested=Math.min(Math.max(quality==='ultra'?2:1.25,dpr),plan.scale,pixels)*plan.resolution
+  // Keep the existing adaptive scale (including its 110% headroom), but
+  // do not reserve that headroom permanently when automatic relief is off.
+  return plan.adaptiveQuality?requested:Math.min(requested,pixels)
 }
 
 export class Pacer{
@@ -95,10 +104,10 @@ export function selectProfile(saved,id){
   if(modified(saved)&&id!=='custom'){
     saved.customGraphics={...g,base:saved.quality,range:saved.drawDistance}
   }
-  // The world retains this single graphics object. Never replace its
-  // reference, layer multiple profiles or discard diagnostic preferences.
-  const telemetry=g.telemetry
-  Object.assign(g,id==='custom'?normalizeGraphics(backup):defaults,{saver:false,telemetry})
+  // Retain the shared graphics object, and keep global toggles independent
+  // of presets and the single remembered Custom setup.
+  const {telemetry,adaptiveQuality}=g
+  Object.assign(g,id==='custom'?normalizeGraphics(backup):defaults,{saver:false,telemetry,adaptiveQuality})
   saved.quality=id==='custom'?backup.base:id
   saved.drawDistance=id==='custom'&&['near','far'].includes(backup.range)?backup.range:'auto'
 }
@@ -116,6 +125,8 @@ export function installGraphics(saved,device,apply){
     </div>`).join('')
   panel.innerHTML=`<summary>Advanced graphics <b></b></summary>
     <p id="planInfo"></p>
+    <button id="adaptiveQuality" type="button" aria-describedby="adaptiveQualityInfo">Adaptive quality</button>
+    <p id="adaptiveQualityInfo"></p>
     <fieldset id="renderControls">
       <label for="renderScale">Resolution<input type="range" min="60" max="110" step="5" id="renderScale"><output for="renderScale"></output></label>
       ${rows}
@@ -125,7 +136,7 @@ export function installGraphics(saved,device,apply){
   get('advancedGraphics').append(panel)
   const buttons=panel.querySelectorAll('button[data-value]')
   const slider=panel.querySelector('input')
-  const controls=get('renderControls')
+  const controls=get('renderControls'),adaptive=get('adaptiveQuality')
   controls.append(range)
   function refresh(){
     const g=saved.graphics
@@ -138,6 +149,10 @@ export function installGraphics(saved,device,apply){
     get('restoreCustom').hidden=active!=='custom'&&!profiles.includes(saved.customGraphics?.base)
     get('restoreCustom').setAttribute('aria-pressed',String(active==='custom'))
     for(const id of ['saver','telemetry'])get(id).setAttribute('aria-pressed',String(g[id]))
+    adaptive.setAttribute('aria-pressed',String(g.adaptiveQuality))
+    get('adaptiveQualityInfo').textContent=g.adaptiveQuality?
+      'On. The game may lower resolution, smoothing and effects to keep driving smoother.':
+      'Off. Graphics stay at your selected settings within device limits. High settings can lower FPS.'
     controls.disabled=g.saver
     controls.hidden=g.saver
     slider.value=g.resolution
@@ -153,8 +168,10 @@ export function installGraphics(saved,device,apply){
     description.firstElementChild.textContent=profile
     description.lastElementChild.textContent=detail[active]
     panel.querySelector('b').textContent=hz
-    get('planInfo').textContent=g.saver?'Your previous setup is saved. Turn Battery saver off to edit it.':
-      'Auto follows '+base+'. Selecting a preset saves manual changes under Custom. Frame rate and resolution are ceilings. Under load, drawing can drop to 30 FPS. Resolution climbs back gradually, even after a profile change.'
+    get('planInfo').textContent=g.saver?'Battery saver uses light graphics and a 30 FPS cap. Turn it off to edit the other settings.':
+      'Auto follows '+base+'. Selecting a preset saves manual changes under Custom. '+(g.adaptiveQuality?
+        'Frame rate and resolution are ceilings. Under load, drawing can drop to 30 FPS. Resolution climbs back gradually.':
+        'FPS Auto can still pace at 30 under load. A numeric FPS cap stays selected; actual FPS can be lower.')
   }
   for(const button of buttons)button.onclick=()=>{
     if(saved.graphics.saver)return
@@ -169,6 +186,10 @@ export function installGraphics(saved,device,apply){
   }
   get('restoreCustom').onclick=()=>choose('custom')
   get('saver').onclick=()=>choose('saver')
+  adaptive.onclick=()=>{
+    saved.graphics.adaptiveQuality=!saved.graphics.adaptiveQuality
+    apply()
+  }
   get('telemetry').onclick=()=>{
     saved.graphics.telemetry=!saved.graphics.telemetry
     apply(false)

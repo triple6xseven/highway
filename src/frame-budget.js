@@ -2,7 +2,8 @@
 // work after two slow windows, and recover much more slowly to avoid cycling.
 export class FrameBudget {
   constructor(){this.reset()}
-  reset(target=60,minimum=.8){
+  reset(target=60,minimum=.8,adaptiveQuality=true){
+    this.adaptiveQuality=adaptiveQuality
     this.target=target===30?30:60
     this.reserve=0
     this.capped=false
@@ -20,11 +21,13 @@ export class FrameBudget {
   // struggling on the previous profile can suddenly draw ten times as
   // many pixels. Start close to the last actual surface and use the same
   // recovery path as ordinary adaptation. No cost on a healthy device.
-  reconfigure(target,minimum,oldMaximum,newMaximum){
+  reconfigure(target,minimum,oldMaximum,newMaximum,adaptiveQuality=true,automatic=false){
     const safe=this.scale(oldMaximum)
     this.target=target===30?30:60
     this.minimum=minimum
-    if(this.target===30)this.capped=false
+    this.adaptiveQuality=adaptiveQuality
+    if(!adaptiveQuality)this.level=this.reserve=0
+    if(this.target===30||!adaptiveQuality&&!automatic)this.capped=false
     if(this.level&&newMaximum>oldMaximum){
       while(this.scale(newMaximum)>safe*1.10){
         if(this.level<4)this.level++
@@ -60,6 +63,10 @@ export class FrameBudget {
     this.pressure=this.steady=this.probeTime=this.probeFrames=0
   }
   sample(dt,automatic=false,passMaximum=0){
+    // A locked quality profile only needs policy measurements for FPS Auto.
+    // Fixed caps must never turn into an automatic emergency 30 FPS cap.
+    const adaptive=this.adaptiveQuality
+    if(!adaptive&&(!automatic||this.target===30))return false
     const mobilePass=automatic&&passMaximum>0&&this.target!==30
     if(!mobilePass)this.resetReserveProbe()
     else if(this.reserveTrial>0){
@@ -96,7 +103,7 @@ export class FrameBudget {
         return false
       }
     }
-    if(this.level<4||this.reserve<2){
+    if(adaptive&&(this.level<4||this.reserve<2)){
       this.pressure=dt>.045?this.pressure+Math.min(dt,.08):Math.max(0,this.pressure-2*dt)
       if(this.pressure>=1.15){
         if(this.level<4)this.level=Math.min(4,this.level+2)
@@ -120,7 +127,7 @@ export class FrameBudget {
     const factor=this.target/60
     // A lower pixel count gets a fresh measurement first. Dropping to 30 Hz
     // on the same frame as the resize used to hide a successful recovery.
-    const testFloor=automatic&&this.target!==30&&this.level===4
+    const testFloor=automatic&&this.target!==30&&(!adaptive||this.level===4)
     this.atFloor=testFloor&&fps<38?this.atFloor+1:0
     // On phone passes, 30 Hz pacing can insert a full extra callback
     // into an already 30–38 FPS stream. Keep shedding resolution first,
@@ -128,7 +135,7 @@ export class FrameBudget {
     this.capSlow=mobilePass&&testFloor&&fps<29-1e-6?this.capSlow+1:0
     // Try a materially smaller surface before pacing at 30 Hz. If this
     // size was just increased, one slow window is enough to undo the probe.
-    if(mobilePass&&this.atFloor>=(this.reserveTrial>0?1:2)&&this.reserve<2&&
+    if(adaptive&&mobilePass&&this.atFloor>=(this.reserveTrial>0?1:2)&&this.reserve<2&&
         this.scale(passMaximum,this.reserve+1)<this.scale(passMaximum)*.94){
       this.addReserve()
       this.change('reserve',fps)
@@ -143,6 +150,7 @@ export class FrameBudget {
       this.change('pace30',fps)
       return false
     }
+    if(!adaptive)return false
     this.slow=fps<52*factor?this.slow+1:0
     // A recovering 40–55 FPS session can afford to leave the last
     // reserve step before reaching the normal 60 FPS recovery target.

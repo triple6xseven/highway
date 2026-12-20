@@ -1,5 +1,8 @@
 const labels={auto:'Auto',eco:'Eco',high:'High',ultra:'Ultra',custom:'Custom',saver:'Saver'}
 
+// Old saves stored just a boolean; their enabled meter already showed a cap.
+export const savedMeterMode=saved=>saved.meter===true?(saved.meterMode==='number'?'number':'detail'):'off'
+
 export function meterPace({profile,target,requested,peer}){
   if(peer>0&&(!target||peer<target))return ['shared','Shared · '+peer+' cap']
   if(target===30&&requested!==30)return ['adaptive','Adaptive · 30 cap']
@@ -28,7 +31,7 @@ export function meterDock(box,safe,occupied,wide=true){
 
 export function fpsMeter(output,readPace){
   const value=output.firstElementChild,pace=output.lastElementChild
-  let started=null,frames=0
+  let mode='off',started=null,frames=0
   const text=(node,label)=>{if(node.textContent!==label)node.textContent=label}
   function reset(){
     started=null
@@ -37,9 +40,17 @@ export function fpsMeter(output,readPace){
     text(value,'— FPS')
     pace.hidden=true
   }
-  function show(visible){
-    if(output.hidden===!visible)return
-    output.hidden=!visible
+  function show(next){
+    if(mode===next)return
+    mode=next
+    output.hidden=mode==='off'
+    if(output.hidden)delete output.dataset.mode
+    else output.dataset.mode=mode
+    if(mode!=='detail'){
+      pace.hidden=true
+      text(pace,'')
+      delete output.dataset.pace
+    }
     reset()
   }
   function draw(now){
@@ -52,10 +63,12 @@ export function fpsMeter(output,readPace){
     if(elapsed<600)return
     const rate=frames*1000/elapsed
     text(value,(rate<1?'<1':Math.round(rate))+' FPS')
-    const [mode,label]=meterPace(readPace())
-    if(output.dataset.pace!==mode)output.dataset.pace=mode
-    text(pace,label)
-    pace.hidden=false
+    if(mode==='detail'){
+      const [style,label]=meterPace(readPace())
+      if(output.dataset.pace!==style)output.dataset.pace=style
+      text(pace,label)
+      if(pace.hidden)pace.hidden=false
+    }
     started=now
     frames=0
   }

@@ -149,3 +149,18 @@
 #cityMap #passList button.locked:not([aria-pressed=true]){color:#c6bdd9;--pass:#b6aece!important}
 #cityMap #passGuide:disabled{background:#0b0c21;border:1px dashed #9484c18c;color:#b9b8d5;opacity:1;font-size:13px;font-weight:600}
 #cityMap .passHeading{min-height:31px}
+
+/* In the pass chooser, keep Summit and Records in reach on short phones
+   without changing the map scale in Explore, Pins or Records. */
+@media(orientation:portrait) and (max-height:700px){
+  #cityMap.passMode #districtGrid{
+    width:min(100%,max(128px,calc(100dvh - 426px - env(safe-area-inset-top) - env(safe-area-inset-bottom))));
+    justify-self:center
+  }
+}
+@media(orientation:landscape) and (max-height:350px){
+  #cityMap.passMode #mapBody{margin-top:5px}
+  #cityMap.passMode .passHeading{min-height:26px;margin:0 0 5px}
+  #cityMap.passMode #passList{gap:3px}
+  #cityMap.passMode .passOptions{margin-top:5px}
+}

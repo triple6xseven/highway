@@ -173,6 +173,7 @@ const fragment=skyline+reflection+`
       color*=.45+.53*tile.y+.17*rim+.1*sin(1.7*clock+.4*v.y);
       color+=.13*accent*pow(tile.x,3.);
     }else if(kind<11.5){
+      // Ridge deck vertices share edges using only the across-road UV.
       vec3 grain=texture2D(rough,streetUV/17.).rgb;
       float lane=abs(tile.y-.5)*2.;
       float noise=.55*grain.g+.33*grain.r+.12*grain.b;
@@ -441,8 +442,11 @@ export class TileWriter extends Geometry {
       Math.imul(z*139,83492791)^hex^mode*307)&4095
     let p=this.p,c=this.c
     const r=hex>>16&255,g=hex>>8&255,b=hex&255
+    // Ridge asphalt (kind 11) uses only tile.y. Preserve the left/right
+    // row while welding consecutive deck quads at the exact same edge.
+    const laneMask=mode===11?2:3
     for(let id=this.buckets[key]-1;id>=0;id=this.links[id]-1){
-      if(corner>=0&&(id&3)!==corner)continue
+      if(corner>=0&&((id^corner)&laneMask)!==0)continue
       const i=id*3,j=id*4
       if(p[i]===x&&p[i+1]===y&&p[i+2]===z&&c[j]===r&&c[j+1]===g&&c[j+2]===b&&c[j+3]===mode)return id
     }
@@ -452,7 +456,7 @@ export class TileWriter extends Geometry {
     if(corner<0){
       const a=lanes[0]<lanes[1]?0:1,b=lanes[2]<lanes[3]?2:3
       corner=lanes[a]<lanes[b]?a:b
-    }
+    }else if(laneMask===2&&lanes[corner^1]<lanes[corner])corner^=1
     const id=lanes[corner]
     lanes[corner]+=4
     if(id>=this.links.length){

@@ -32,7 +32,7 @@ import { arcadeHeight } from './arcade-track.js'
 import { makeArcadeCity } from './arcade-city.js'
 import { makePrisms } from './prisms.js'
 import { FrameBudget } from './frame-budget.js'
-import {detectDevice,normalizeGraphics,renderPlan} from './graphics.js'
+import {detectDevice,normalizeGraphics,renderCeiling,renderPlan} from './graphics.js'
 import {makeCabin,inCabin} from './cabin.js'
 import {DriverSeat} from './driver-seat.js'
 import {getSetup} from './physics/profiles.js'
@@ -190,9 +190,8 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   const budget=new FrameBudget()
   let pending=0,nextQuality
   const minimum=()=>(device.tier==='compact'||graphics.saver) ? .68 : .8
-  budget.reset(plan.target,minimum())
-  const maximum=()=>Math.min(Math.max(quality==='ultra'?2:1.25,devicePixelRatio),
-    plan.scale,Math.sqrt(plan.cap/(w*h)))*plan.resolution
+  budget.reset(plan.target,minimum(),plan.adaptiveQuality)
+  const maximum=()=>renderCeiling(plan,quality,devicePixelRatio,w,h)
   // Reuse a single scene, multisample target and anti-alias pass.
   // Coalesce rapid presets so the driver sees one buffer resize at rest.
   function size(){
@@ -201,7 +200,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       quality=nextQuality
       nextQuality=null
       plan=renderPlan(device,quality,graphics)
-      budget.reconfigure(plan.target,minimum(),previous,maximum())
+      budget.reconfigure(plan.target,minimum(),previous,maximum(),plan.adaptiveQuality,graphics.target==='auto')
     }
     const ratio=budget.scale(maximum())
     const width=Math.round(w*ratio),height=Math.round(h*ratio)
@@ -213,6 +212,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     u.detail.value=pressure||plan.eco?0:quality==='ultra'?2:quality==='high'||(quality==='auto'&&plan.scale>=1.8)?1:0
     u.fullMirror.value=pressure||plan.simple?0:1
     u.shadowRange.value=plan.shadows==='off'?0:pressure||plan.eco||plan.shadows==='near'?38:116
+    if(!plan.adaptiveQuality)visibility.update(0,plan.eco?'eco':quality,0)
     dirty=true
     pending=0
     budget.rest()
@@ -231,7 +231,8 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   }
   function setQuality(q,immediate=false){
     nextQuality=q
-    if(immediate)size()
+    // Quality lock changes must not wait behind the usual preset debounce.
+    if(immediate||plan.adaptiveQuality!==(graphics.adaptiveQuality!==false))size()
     else pending=.24
   }
   function adapt(dt,driving,mountain=false){
@@ -763,7 +764,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     return {...memory,passStream:{...u.passStream},cityStream:{...u.cityStream},cityRiderPrep:u.cityRiders?.prepared??0,cityResident:u.cityResident?.value??0,wheel:rim?.report(),drawDistance:visibility.report(),shaders:programs.length,draws:render.calls,triangles:render.triangles,
       rackAngle:rack.angle,rackRate:rack.rate,visibleTraffic,visibleVehicles,
       device:{...device},targetFps:this.target||'display',requestedFps:plan.target||'display',adaptive30:budget.capped,adaptation:{revision:budget.revision,reason:budget.reason,fps:budget.rate},relief:budget.reserve,lightFx,
-      renderScale:plan.resolution,shadows:u.shadowRange.value,reflections:!!u.fullMirror.value,aa:plan.aa,
+      adaptiveQuality:plan.adaptiveQuality,renderScale:plan.resolution,shadows:u.shadowRange.value,reflections:!!u.fullMirror.value,aa:plan.aa,
       resolution:[canvas.width,canvas.height],quality,loadLevel:budget.level,samples:lens.samples()}
   }}
 }
