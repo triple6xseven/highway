@@ -12,13 +12,17 @@ export function playMp3(url, context, destination, signal, onPlaying, stats) {
       if (closed) return
       closed = true
       clearTimeout(timer)
+      worker.onmessage=worker.onerror=worker.onmessageerror=null
       worker.terminate()
       signal.removeEventListener('abort', abort)
       context.removeEventListener('statechange',resume)
       for (const node of playing) {
         node.onended = null
-        node.stop()
-        node.disconnect()
+        // start() can fail when iOS changes the audio context state.
+        // A node that never started may also reject stop(); still release
+        // every node and settle the decoder's request.
+        try{node.stop()}catch{}
+        try{node.disconnect()}catch{}
       }
       playing.clear()
       priming.length = 0
@@ -27,7 +31,10 @@ export function playMp3(url, context, destination, signal, onPlaying, stats) {
     function abort() { stop(); resolve() }
     function fail() { stop(); reject(Error('Radio stream interrupted')) }
     signal.addEventListener('abort', abort, {once:true})
-    worker.onerror = fail
+    worker.onerror=worker.onmessageerror=fail
+    function request(message=null){
+      if(!closed)try{worker.postMessage(message)}catch{fail()}
+    }
     function schedule(buffer) {
       const node = context.createBufferSource()
       node.buffer = buffer
@@ -50,7 +57,7 @@ export function playMp3(url, context, destination, signal, onPlaying, stats) {
       }
       const wait = (stats.until-context.currentTime-2.6)*1000
       if (wait>0) timer = setTimeout(pull,Math.max(25,wait))
-      else worker.postMessage(null)
+      else request()
     }
     worker.onmessage = ({data}) => {
       if (closed) return
@@ -67,7 +74,7 @@ export function playMp3(url, context, destination, signal, onPlaying, stats) {
         if (!deadline) {
           priming.push(buffer)
           if (priming.length*l.length < rate*(stats.underruns ? 1.5 : .96)) {
-            worker.postMessage(null)
+            request()
             return
           }
           // Ease into a station that may start midway through a waveform.
@@ -85,6 +92,6 @@ export function playMp3(url, context, destination, signal, onPlaying, stats) {
         pull()
       } catch { fail() }
     }
-    worker.postMessage({url,rate,decoder:new URL('./radio.wasm', document.baseURI).href})
+    request({url,rate,decoder:new URL('./radio.wasm', document.baseURI).href})
   })
 }
