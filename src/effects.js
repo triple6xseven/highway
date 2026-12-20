@@ -134,29 +134,28 @@ const sparkVertex = `
 `
 
 const rushVertex = `
+  uniform float rushBoost;
   varying vec3 tint;
   void main(){
     vec2 aspect=vec2(projectionMatrix[1][1]/projectionMatrix[0][0],1.);
     vec2 center=clamp(-projectionMatrix[2].xy,vec2(-.2,-.08),vec2(.2,.26));
-    // Keep the central driving corridor unobstructed. Bias particles towards
-    // the sides with a few thinner, longer flashes low over the pavement.
+    // Draw only at the sides. Starting closer to the frame edge leaves signs,
+    // the crest of the next bend and the vanishing point clear.
     float side=gl_InstanceID%2==0 ? -1. : 1.;
-    vec2 edge=vec2(side,(scatter.y-.5)*2.1);
-    if(gl_InstanceID%4==0 || gl_InstanceID%4==3)
-      edge=vec2(side*scatter.y,scatter.x<.27 ? 1. : -1.);
+    vec2 edge=vec2(side,(scatter.y-.5)*2.24);
     float t=fract(travel*(1.+floor(scatter.z*3.)*.25)+scatter.x);
     vec2 axis=edge-center;
     vec2 lateral=normalize(vec2(-axis.y,axis.x*aspect.x))/aspect;
-    float size=(.08+.31*scatter.z)*(.53+.65*power+.31*afterburn);
-    float radius=.47+t*t*.85+size*position.y;
-    float width=(.0028+.008*scatter.w)*min(1.,aspect.x)*(.68+power*.54);
+    float size=(.026+.125*scatter.z)*(1.+1.06*rushBoost);
+    float radius=.69+t*t*.68+size*position.y;
+    float width=(.0015+.0045*scatter.w)*min(1.,aspect.x)*(1.+.62*rushBoost);
     vec2 clip=center+axis*radius+lateral*position.x*width;
     gl_Position=vec4(clip,0.,1.);
     uvFx=position.xy;
     vec3 hue=side>0. ? vec3(.2,.84,1.) : vec3(1.,.31,.66);
-    tint=mix(hue,vec3(1.,.98,.86),scatter.w*scatter.w);
+    tint=mix(hue,vec3(.90,.96,1.),.14+.24*scatter.w+.30*rushBoost);
     tint=mix(tint,vec3(.14,.81,1.),depthMix*.68);
-    tint*=smoothstep(.07,.59,t)*(.34+.68*scatter.w)*speed;
+    tint*=smoothstep(.12,.48,t)*(.34+.66*scatter.w)*speed;
   }
 `
 
@@ -174,13 +173,13 @@ const streakFragment = `
 export function makeEffects(scene, rival = false) {
   const uniforms = {
     pipes: { value: Array.from({ length: 4 }, () => new T.Vector3()) },
-    surge:{value:0},afterburn: {value:0}, pipeCount: { value: 1 }, power: { value: 0 }, speed: { value: 0 },
+    surge:{value:0},afterburn: {value:0}, pipeCount: { value: 1 }, power: { value: 0 }, speed: { value: 0 }, rushBoost: {value:0},
     depthMix: { value: 0 }, grounded: { value: 1 },
     clock: { value: 0 }, travel: { value: 0 }, road: { value: 0 }
   }
   const plumes = ribbons(scene, uniforms, [1, 1, 16], 4, jetVertex, jetFragment, 3)
   const embers = ribbons(scene, uniforms, [1], 48, sparkVertex, streakFragment, 4)
-  const rush = rival ? null : ribbons(scene, uniforms, [1], 136, rushVertex, streakFragment, 5, true)
+  const rush = rival ? null : ribbons(scene, uniforms, [1], 80, rushVertex, streakFragment, 5, true)
   const suspension = new T.Euler()
 
   // Brief lift and shift flames use the same nozzles as boost. These run
@@ -202,10 +201,9 @@ export function makeEffects(scene, rival = false) {
     }
     previous=player
     gear=player.gear
-    const power=Math.max(player.nitro||0,flame*1.95)
+    const boost=player.nitro||0,power=Math.max(boost,flame*1.95)
     flame=Math.max(0,flame-dt)
     const city=player.azimuth!=null
-    const speed = T.MathUtils.smoothstep(player.v,city?11:22,city?49:65)
     uniforms.afterburn.value=city&&!reduced?power:0
     uniforms.surge.value=player.adrenaline&&!reduced?power*(1+.72*(player.afterglow||0)):0
     const emitters = hero.userData.exhaust
@@ -213,17 +211,28 @@ export function makeEffects(scene, rival = false) {
     const firing = (!menu || preview) && !fp && power > .015 && count > 0
     plumes.visible = firing
     embers.visible = firing && !reduced && power > .22
-    if(rush)rush.visible = !menu && !reduced && (speed > .03 || power > .01)
+    if(rush){
+      const active=!menu&&!reduced
+      const speed=active?T.MathUtils.smoothstep(player.v,city?15:26,city?49:65):0
+      const trail=active?T.MathUtils.clamp(boost,0,1):0
+      rush.visible=active&&(speed>.035||trail>.03)
+      if(rush.visible){
+        // Nitro, not a brief exhaust shift flare, adds a denser screen trail.
+        // Grow paired left/right streaks as boost arrives; coast and boost
+        // both submit fewer quads than the old fixed-density overlay.
+        rush.geometry.instanceCount=(eco?12:20)+2*Math.round((eco?20:30)*trail)
+        uniforms.rushBoost.value=trail
+        uniforms.speed.value=.12*speed+(city?.72:.58)*trail
+        uniforms.travel.value=(uniforms.travel.value+dt*(.41+player.v*(city?.024:.014)+.59*trail))%4
+      }
+    }
     if (menu && !firing) return
 
     uniforms.power.value = power
     uniforms.depthMix.value = submerged
     uniforms.grounded.value = 1 - T.MathUtils.smoothstep(city?player.airY:hero.position.y, 0, .24)
-    uniforms.speed.value = city?.63*speed+.89*power+.52*uniforms.surge.value:.38*speed+.5*power
     uniforms.clock.value += dt * (reduced ? .36 : 1)
     uniforms.road.value = (player.s * 23) % (2 * Math.PI)
-    uniforms.travel.value = (uniforms.travel.value + dt * (.41 + player.v * (city?.024:.014) + .59 * power)) % 4
-    if(rush)rush.geometry.instanceCount = eco ? 72 : 136
     embers.geometry.instanceCount = eco ? 20 : 48
     if (!firing) return
 
