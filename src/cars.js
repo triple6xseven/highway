@@ -8,6 +8,7 @@ import {fadeBatch,put,flush} from './visibility.js'
 import { belowDeck } from './arcade-track.js'
 import * as THREE from 'three'
 import {alphabet,writeGlyphs} from './plate.js'
+import {contact} from './car-contact.js'
 
 // The models are swept sections in metres. Bake their trim into a single
 // buffer per silhouette, sharing it between every instance of that model.
@@ -1753,39 +1754,6 @@ function shared(key, build) {
   return bank.get(key)
 }
 
-function contact(capacity=0) {
-  const geo=shared('contact',()=>new THREE.PlaneGeometry(3.21,5.81).rotateX(-Math.PI/2))
-  const mat=shared('shade',()=>new THREE.ShaderMaterial({
-    transparent:true, depthWrite:false,
-    vertexShader:`
-      varying vec2 coord;
-      varying float opacity;
-      void main(){
-        coord = uv-.5;
-        vec4 p = vec4(position,1.);
-        #ifdef USE_INSTANCING
-          p = instanceMatrix * p;
-        #endif
-        gl_Position = projectionMatrix * modelViewMatrix * p;
-        opacity = 1.-smoothstep(42.,116.,gl_Position.w);
-      }
-    `,
-    fragmentShader:`
-      varying vec2 coord;
-      varying float opacity;
-      void main(){
-        vec2 d = max(abs(coord) * vec2(3.21,5.81) - vec2(.648,1.63),0.);
-        float dark = 1.-smoothstep(.1,.94,length(d));
-        gl_FragColor = vec4(.006,.009,.023,dark*.93*opacity);
-      }
-    `
-  }))
-  const shadow=capacity ? new THREE.InstancedMesh(geo,mat,capacity) : new THREE.Mesh(geo,mat)
-  if(!capacity)shadow.position.y=.018
-  shadow.renderOrder=-2
-  return shadow
-}
-
 // Each traffic silhouette has one draw and one per-car paint/brake buffer.
 // The driver, online opponent and racers keep their independent suspensions.
 export function makeEchoBatch(sky,count){
@@ -1916,7 +1884,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
   suspension.add(mesh)
   car.userData.tallWing=hero&&shape===28
   car.userData.coverage=material.uniforms.coverage.value
-  car.userData.shadow=contact()
+  car.userData.shadow=contact(0,hero?sky.contactProfile:null)
   car.add(suspension,car.userData.shadow)
 
   const wheels=car.userData.wheels=[]

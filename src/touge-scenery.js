@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { passIndex,tougeHalfWidth,routePoint,tougeHeading,tougeGrade,tougeLength,isTunnel,isBridge,isLookout } from './touge-track.js'
-import { indexWindow,drawWindow } from './draw-window.js'
+import { packedWindowSteps,drawWindow } from './draw-window.js'
 import { radialFade } from './visibility.js'
 import { passSky } from './touge-sky.js'
 import { roofClearance } from './roof-clearance.js'
@@ -595,10 +595,8 @@ function* bake(index,solid,halo,scratch,connected,sliced){
   geo.setAttribute('color',tones.finish(3))
   geo.setIndex(faces.finish(1))
   if(sliced)yield
-  geo.computeBoundingSphere()
+  part.userData.window=yield* packedWindowSteps(geo,null,sliced)
   part.add(new T.Mesh(geo,solid))
-  if(sliced)yield
-  part.userData.window=indexWindow(geo)
   if(sliced)yield
   const lamps=new T.BufferGeometry()
   lamps.setAttribute('position',new T.Float32BufferAttribute(points,3))

@@ -15,6 +15,7 @@ import { coastline } from './coast.js'
 import { rims } from './garage.js'
 import {paintOf,driverMark,positionDriver} from './paint.js'
 import { makeCar,makeTraffic,trimCars } from './cars.js'
+import {airborneContact,contactProfile,updateContactProfile} from './car-contact.js'
 import { makeHorizon } from './horizon.js'
 import {rearFacing,positionShot} from './replay/cameras.js'
 import {rainCurtain} from './rain.js'
@@ -100,9 +101,10 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   const ramps=makeRamps(scene,at,visibility)
   const skid=makeSkid(scene,at)
   const paintDepth=device.ios||device.android?null:{value:0}
+  const contactDetail=contactProfile(device)
   // Only the local hero/garage car gets the desktop variant. Inherit the
   // same live uniforms and diagnostic counters instead of copying them.
-  const heroSky=paintDepth?Object.assign(Object.create(u),{paintDepth}):u
+  const heroSky=paintDepth?Object.assign(Object.create(u),{paintDepth,contactProfile:contactDetail}):u
   const cars=[makeCar(0xff3721,'hero',0,heroSky,true)]
   const seatCamera=new DriverSeat(rim)
   let hero=cars[0]
@@ -132,10 +134,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   driver.renderOrder=4
   shade.renderOrder=2
   scene.add(driver,shade)
-  const groundShadow=hero.userData.shadow.clone()
-  groundShadow.material=groundShadow.material.clone()
-  groundShadow.material.uniforms.shade={value:1}
-  groundShadow.material.fragmentShader='uniform float shade;\n'+groundShadow.material.fragmentShader.replace('.93*opacity','.78*shade*opacity')
+  const groundShadow=airborneContact()
   scene.add(groundShadow)
   const skyFog=new T.Color(0xf478a3),deepFog=new T.Color(0x263679)
   let land=0,landings=0,air=0
@@ -192,7 +191,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   let chaseX=-1.9, yaw=0, tilt=0, elasticity=0
   let w=1,h=1,aspect=1,quality=initialQuality,dirty=false,visibleTraffic=0,visibleVehicles=0,lightFx=false
   const desktopFacades=!device.ios&&!device.android
-  if(desktopFacades)u.glasslineRelief={value:0}
+  if(desktopFacades)u.facadeRelief={value:0}
   const budget=new FrameBudget()
   let pending=0,nextQuality
   const minimum=()=>(device.tier==='compact'||graphics.saver) ? .68 : .8
@@ -216,10 +215,11 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     lens.resize(width,height,pressure||plan.eco?'eco':quality,pressure&&plan.aa!=='none'?'fxaa':plan.aa)
     u.resolution.value.set(width,height)
     u.detail.value=pressure||plan.eco?0:quality==='ultra'?2:quality==='high'||(quality==='auto'&&plan.scale>=1.8)?1:0
-    if(desktopFacades)u.glasslineRelief.value=!lightFx&&!plan.eco&&(quality==='high'||quality==='ultra')?1:0
+    if(desktopFacades)u.facadeRelief.value=!lightFx&&!plan.eco&&(quality==='high'||quality==='ultra')?1:0
     if(paintDepth)paintDepth.value=+(!lightFx&&u.detail.value>0)
     u.fullMirror.value=pressure||plan.simple?0:1
     u.shadowRange.value=plan.shadows==='off'?0:pressure||plan.eco||plan.shadows==='near'?38:116
+    updateContactProfile(contactDetail,quality,pressure,plan)
     if(!plan.adaptiveQuality)visibility.update(0,plan.eco?'eco':quality,0)
     dirty=true
     pending=0
@@ -747,6 +747,7 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       for(const slot of slots)for(const car of slot.cache)car?.userData.release?.()
       cityView3D?.releaseCars()
       seatCamera.dispose()
+      groundShadow.material.dispose()
       renderer.dispose()
       renderer.forceContextLoss()
     },

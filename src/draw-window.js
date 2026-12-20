@@ -1,11 +1,11 @@
-import {Box3} from 'three'
+import {Box3,Sphere} from 'three'
 
 // A tile may start with a pavement behind the camera and finish with
 // hundreds of tower quads beyond the fog. Keep one indexed draw, in its
 // original order. Only the invisible prefix and suffix can be skipped.
 const stride=64*3
 const box=new Box3()
-export function indexWindow(geometry,transform=null){
+export function indexWindow(geometry,transform=null,extent=null){
   const pos=geometry.attributes.position.array,indices=geometry.index.array
   const count=Math.min(indices.length,geometry.drawRange.count)
   const bounds=new Float32Array(6*Math.ceil(count/stride))
@@ -21,13 +21,43 @@ export function indexWindow(geometry,transform=null){
       if(y>y1)y1=y
       if(z>z1)z1=z
     }
-    box.min.set(x0,y0,z0)
-    box.max.set(x1,y1,z1)
-    if(transform)box.applyMatrix4(transform)
-    box.min.toArray(bounds,k)
-    box.max.toArray(bounds,k+3)
+    if(extent){
+      const {min,max}=extent
+      min.x=Math.min(min.x,x0);min.y=Math.min(min.y,y0);min.z=Math.min(min.z,z0)
+      max.x=Math.max(max.x,x1);max.y=Math.max(max.y,y1);max.z=Math.max(max.z,z1)
+    }
+    if(transform){
+      box.min.set(x0,y0,z0);box.max.set(x1,y1,z1)
+      box.applyMatrix4(transform)
+      box.min.toArray(bounds,k);box.max.toArray(bounds,k+3)
+    }else{
+      bounds[k]=x0;bounds[k+1]=y0;bounds[k+2]=z0
+      bounds[k+3]=x1;bounds[k+4]=y1;bounds[k+5]=z1
+    }
   }
   return {bounds,count}
+}
+
+// A packed writer indexes all real vertices; any unused lane repeats an
+// indexed position. Reuse its exact local window extrema as the sphere's
+// box, regardless of how the visibility window is transformed for drawing.
+const localBounds=new Box3()
+export const packedWindow=(geometry,transform=null,saveBox=false)=>
+  packedWindowSteps(geometry,transform,false,saveBox).next().value
+export function* packedWindowSteps(geometry,transform=null,sliced=true,saveBox=false){
+  const extent=saveBox?(geometry.boundingBox??=new Box3()):sliced?new Box3():localBounds
+  extent.makeEmpty()
+  const window=indexWindow(geometry,transform,extent)
+  if(sliced)yield
+  const sphere=geometry.boundingSphere??=new Sphere(),{x,y,z}=extent.getCenter(sphere.center)
+  const points=geometry.attributes.position.array
+  let radius2=0
+  for(let i=0;i<points.length;i+=3){
+    const dx=points[i]-x,dy=points[i+1]-y,dz=points[i+2]-z
+    radius2=Math.max(radius2,dx*dx+dy*dy+dz*dz)
+  }
+  sphere.radius=Math.sqrt(radius2)
+  return window
 }
 
 function visible(a,i,offset,frustum,eye,limit){

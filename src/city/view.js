@@ -43,7 +43,7 @@ export function cityShell(u,desktopFacades=false){
   u.groundTint={value:new T.Vector3()}
   const sky=makeAtmosphere(scene,u)
   u.carEye={value:new T.Vector3()}
-  const ground=makeGround(scene,u),markers=makeMarkers(scene,u)
+  const ground=makeGround(scene,u,desktopFacades),markers=makeMarkers(scene,u)
   const facade=facadeMaterial(u,false,desktopFacades)
   return {scene,sky,ground,markers,facade}
 }
@@ -60,7 +60,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   yield
   const keep=yield* makeKeep(scene,u,brush)
   yield
-  const inner=facadeMaterial(u,true,!!facade.defines.GLASSLINE_RELIEF)
+  const inner=facadeMaterial(u,true,!!facade.defines.FACADE_RELIEF)
   const blocks=yield* makeBlocks(scene,u,brush,facade,inner,gl)
   yield
   const palms=yield* makePalms(scene,u,islands.getObjectByName('Palm').geometry,brush)

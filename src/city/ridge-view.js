@@ -8,7 +8,7 @@ import {paintMouth,deckSteps} from './ridge-art.js'
 import {size,smooth} from './atlas.js'
 import {makeReturnLens} from './return-lens.js'
 import {TileWriter} from './blocks-view.js'
-import {indexWindow,drawWindow} from '../draw-window.js'
+import {packedWindowSteps,drawWindow} from '../draw-window.js'
 
 function tint(c,rgb){
   c.set((rgb>>16)/255,(rgb>>8&255)/255,(rgb&255)/255)
@@ -89,9 +89,7 @@ export function makeRidge(scene,u,facade,inner){
     // into the same local frame as the rest of the folded valley.
     const geo=deckMesh.geometry
     if(sliced)yield
-    geo.computeBoundingSphere()
-    if(sliced)yield
-    deckMesh.userData.window=indexWindow(geo,deckMesh.matrix)
+    deckMesh.userData.window=yield* packedWindowSteps(geo,deckMesh.matrix,sliced)
     deckMesh.userData.sphere=geo.boundingSphere.clone().applyMatrix4(deckMesh.matrix)
     return deckMesh
   }

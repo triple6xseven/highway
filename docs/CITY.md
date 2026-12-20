@@ -50,6 +50,8 @@ These are game measurements on dry pavement from rest at the Orbital start, with
 
 Watch for the hanging petals around Orchid Maze, the stained glass and suspended rose of Night Basilica, and the reliefs over the Asterion drift road. A blue song gate and a pink slalom target have different silhouettes. At Tape Beach, palm crowns frame the sky ramp. In Helios Plaza the rings above the roundabout mark the centre of the entire map. Most decoration is passable. Building blocks, columns and landing decks have physical surfaces.
 
+In Asterion, take **Map → Temple drift** and look ahead toward the first gold gate. The matching porticoes mark that stretch of boulevard without blocking the road. Desktop High/Ultra adds recessed bronze temple entries, clerestory bays, dressed limestone walks and clearer tire contact. The city still uses the original collision surfaces and the same race gates. Mobile keeps the simpler material and shadow shaders.
+
 ![Night Basilica seen from the southern approach](city-rose.webp)
 
 ### After hours

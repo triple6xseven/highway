@@ -1,3 +1,4 @@
+import {templeFacing,asterionFinish} from './asterion-finish.js'
 import {paintTrail,trailAt} from './trails.js'
 import {ChangedRows} from './instance-rows.js'
 import {drawWindow} from '../draw-window.js'
@@ -105,8 +106,9 @@ const fragment=skyline+reflection+`
   uniform vec3 carEye;
   uniform float lift,flow,nitro;
   flat varying float kind;
-  #ifdef GLASSLINE_RELIEF
-    uniform float glasslineRelief;
+  #ifdef FACADE_RELIEF
+    uniform float facadeRelief;
+    ${asterionFinish}
     float recess(vec2 cell,vec2 span,vec2 aa){
       vec2 edge=smoothstep(-aa,aa,span-abs(cell));
       return edge.x*edge.y;
@@ -136,6 +138,9 @@ const fragment=skyline+reflection+`
     float dist=length(v-cameraPosition);
     vec3 n=normalize(cross(dFdx(v),dFdy(v)));
     bool solidFace=kind<1.5||kind==4.||kind==5.;
+    #ifdef FACADE_RELIEF
+      solidFace=solidFace||kind==${templeFacing}.;
+    #endif
     float cutoff=solidFace?reach:.88*reach;
     #ifndef INSIDE_FACADE
       if(dissolve(dist,cutoff*.76,cutoff))discard;
@@ -162,10 +167,10 @@ const fragment=skyline+reflection+`
           color*=1.-.88*max(stripe(wall.x,2.4,.079),stripe(v.y,3.52,.066));
           color+=accent*.32*line(v.y-1.6,.044);
         }
-        #ifdef GLASSLINE_RELIEF
+        #ifdef FACADE_RELIEF
           // The local tile coordinate is seam-stable. Only Glassline gets
           // this glazing and only until its large features become subpixel.
-          if(glasslineRelief>.5){
+          if(facadeRelief>.5){
             const vec2 lobbyBay=vec2(4.2,4.16);
             vec2 wallAA=.65*fwidth(wall);
             vec2 aa=clamp(wallAA/mix(bay,lobbyBay,door),vec2(.001),vec2(.17));
@@ -190,8 +195,24 @@ const fragment=skyline+reflection+`
       float stripe=1.-smoothstep(.085,.35,abs(mod(v.z-.59*dx+clock*4.,4.)-2.));
       color+=vec3(.31,.98,1.)*stripe*(1.-smoothstep(3.,4.,dx));
       color+=vec3(.81,.23,.55)*line(dx-6.57,.14);
-    }else if(kind<4.5)color*=light+.19*texture2D(rough,wall/24.).g;
-    else if(kind<5.5){
+    }else if(kind<4.5
+    #ifdef FACADE_RELIEF
+      ||kind==${templeFacing}.
+    #endif
+    ){
+      color*=light+.19*texture2D(rough,wall/24.).g;
+      #ifdef FACADE_RELIEF
+        if(kind==${templeFacing}.&&facadeRelief>.5&&abs(n.z)>.7){
+          // Recover the box's authored height without another vertex
+          // attribute. Perspective affects both derivatives equally.
+          vec2 uvPixel=fwidth(tile);
+          vec3 sight=cameraPosition-v;
+          float height=fwidth(v.y)/max(.00001,uvPixel.y);
+          float fade=(1.-smoothstep(24.,53.,dist))*(1.-smoothstep(.015,.039,uvPixel.x));
+          if(fade>.001)color=mix(color,asterion(color,tile,.65*uvPixel,height,rim,sight),fade);
+        }
+      #endif
+    }else if(kind<5.5){
       float ribs=.5+.5*cos(tile.x*12.566);
       color*=light+.15+.09*texture2D(rough,wall/8.).g-.26*ribs;
       color+=rim*.12*haze;
@@ -447,10 +468,10 @@ function jump(m,r){
   }
   m.box(r.x,r.base,r.z,r.w,r.h,.14,0x152151)
 }
-export function facadeMaterial(u,opaque=false,glassline=false){
+export function facadeMaterial(u,opaque=false,desktop=false){
   u.passes??={value:null}
   const defines=opaque?{INSIDE_FACADE:1}:{}
-  if(glassline)defines.GLASSLINE_RELIEF=1
+  if(desktop)defines.FACADE_RELIEF=1
   return new T.ShaderMaterial({uniforms:u,side:T.DoubleSide,defines,
     vertexShader:`attribute vec4 tint;
       varying vec3 v,paint;
@@ -584,6 +605,7 @@ export function* makeBlocks(scene,u,brush,mat,inner,gl){
   yield
   const list=[]
   const mesh=new TileWriter()
+  mesh.templeFinish=!!mat.defines.FACADE_RELIEF
   let staticBytes=0
   for(const c of chunks){
     mesh.glow=light.glow

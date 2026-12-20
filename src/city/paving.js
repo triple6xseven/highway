@@ -110,6 +110,9 @@ const fragment=environment+reflection+`
     track*=1.-smoothstep(197.,247.,abs(greek.y));
     float yard=max(max(plaza,orbit),track);
     float road=1.-smoothstep(10.47,10.64,a);
+    #ifdef ASTERION_STONE
+      vec2 stoneFootprint=.001+.56*fwidth(v.xz);
+    #endif
     vec3 n=texture2D(rough,coord/30.).rgb;
     float wet=texture2D(rough,coord/vec2(80.,160.)+vec2(.003*clock,0.)).g;
     float fleck=n.r-.47;
@@ -204,6 +207,29 @@ const fragment=environment+reflection+`
       }
       stone*=1.-suburb*.22*line(a-10.7,.76);
       color=mix(stone,asphalt,seal);
+      #ifdef ASTERION_STONE
+        // Frame the temple avenue with wide dressed stone, not finer noise.
+        // Leave the road inlays, junctions and tyre contact geometry unchanged.
+        float side=abs(greek.x);
+        if(detail>.5&&side>18.1&&side<31.&&abs(greek.y)<237.&&lane.y>10.55&&dist<94.){
+          float walk=smoothstep(18.14,18.86,side)*(1.-smoothstep(28.,30.6,side));
+          walk*=smoothstep(10.6,13.2,lane.y)*(1.-smoothstep(197.,235.,abs(greek.y)));
+          float soft=1.-smoothstep(51.,93.,dist);
+          float panel=floor((side-19.65)/2.3);
+          float offset=mod(panel,2.)*1.95;
+          float joints=max(dashInk(side-19.65,2.3,.047,stoneFootprint.x),
+            dashInk(greek.y+offset,3.9,.05,stoneFootprint.y));
+          float edge=1.-smoothstep(.10,.49,abs(side-19.27));
+          float trench=1.-smoothstep(.08,.38,abs(side-18.65));
+          float key=step(0.,greek.x);
+          vec3 tile=(.8*groundTint+vec3(.135,.091,.080))*(.84+.12*n.g+.12*n.r);
+          tile*=1.-soft*joints*(.27-.13*storm.y)-.36*trench;
+          tile+=mix(vec3(.44,.25,.13),haze,.24)*edge*(.19+.055*key);
+          tile=mix(tile,tile*.78+haze*shine*.24*(.55+pools),storm.y);
+          // Keep the existing baked shadow between this finish and emission.
+          color=mix(color,tile,walk*soft);
+        }
+      #endif
       color*=1.-.56*ink.r;
       color+=(vec3(1.,.017,.38)*ink.g+vec3(.024,.63,.94)*ink.b)*(.18+.43*pools+.15*fleck);
       float inter=smoothstep(10.,11.,max(lane.x,lane.y));
@@ -350,7 +376,7 @@ const fragment=environment+reflection+`
   }
 `
 
-export function makeGround(scene,u){
+export function makeGround(scene,u,desktop=false){
   function field(data,height){
     const t=new T.DataTexture(data,tiles,height,T.RedFormat,T.FloatType)
     t.wrapS=t.wrapT=T.RepeatWrapping
@@ -374,7 +400,8 @@ export function makeGround(scene,u){
   u.gardens={value:gardens}
   u.heightField=field(heights,tiles)
   u.bendField=field(bends,1)
-  const material=new T.ShaderMaterial({uniforms:u,vertexShader:vertex,fragmentShader:fragment})
-  const inner=new T.ShaderMaterial({uniforms:u,defines:{INSIDE_ROAD:1},vertexShader:vertex,fragmentShader:fragment})
+  const defines=desktop?{ASTERION_STONE:1}:{}
+  const material=new T.ShaderMaterial({uniforms:u,defines,vertexShader:vertex,fragmentShader:fragment})
+  const inner=new T.ShaderMaterial({uniforms:u,defines:{...defines,INSIDE_ROAD:1},vertexShader:vertex,fragmentShader:fragment})
   return surfaceTiles(scene,material,u,inner)
 }

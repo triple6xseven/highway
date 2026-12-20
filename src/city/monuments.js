@@ -1,5 +1,7 @@
 // Silhouettes sit in the street tiles. Base footprints come from blocks.js.
 // All ornament above the main carriageway starts above the driving envelope.
+import {templeBay,templeFacing} from './asterion-finish.js'
+import {asterionPortico} from './asterion-portico.js'
 import {gateTile} from './climbs.js'
 import {statues} from './keep-plan.js'
 import {oceanDepth,size,block,street,hash,gates,elevation,region,hairpin} from './atlas.js'
@@ -48,6 +50,7 @@ function olympian(m,x,y,z,r,h,night){
 function temple(m,b){
   const {x,y,z,w,d,h,kind,top:t,area}=b
   if(kind==='column'){
+    if(asterionPortico(m,b))return
     const deep=area===1
     olympian(m,x,y,z,.47*w,h,deep)
     if(deep){
@@ -67,13 +70,13 @@ function temple(m,b){
     }
     return
   }
-  m.box(x,y,z,w,h,d,0xf5caaa,4)
+  m.box(x,y,z,w,h,d,0xf5caaa,m.templeFinish?templeFacing:4)
   m.box(x,t-.09,z,w*1.03,.86,d*1.03,ivory,4)
   const r=Math.min(w,d)*.05
   for(const side of sides){
     const zz=z+side*d*.5
     for(let i=-2;i<=2;i++){
-      const xx=x+w*i*.205
+      const xx=x+w*i*templeBay
       band(m,xx,y,zz,r,r*.79,h,8,ivory,5)
     }
     m.quad([x-w*.554,t+.44,zz],[x+w*.554,t+.44,zz],[x+.6,t+4.8,zz],[x-.6,t+4.8,zz],0xefad72,4)
