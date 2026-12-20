@@ -4,7 +4,7 @@ import {passIndex} from './touge-track.js'
 export const skies=[
   [0x443965,0xff558c,0x151342,'Moonlit shrines'],
   [0xc26c49,0xffae51,0x721955,'Sunset mesas'],
-  [0x164945,0x47e9a1,0x03102b,'Firefly bamboo'],
+  [0x294348,0x80d8b2,0x18152e,'Firefly bamboo'],
   [0x397a9e,0x92f4ff,0x092054,'Tidal aqueduct'],
   [0x482061,0xb43cff,0x0d041b,'Crystal cathedral'],
   [0x995d90,0xffc7cf,0x575ca7,'Floating gardens'],
@@ -12,6 +12,9 @@ export const skies=[
   [0x526d90,0x65fdd5,0x101440,'Arctic lights']
 ]
 
+// Scene-linear multipliers for the existing painted range vertices.
+// The far ridge catches the jade haze; the closest stays ink violet.
+const foxRidges=[[.56,1.42,.88],[.67,1.13,.77],[.94,.76,.82]]
 
 // A world-locked moon and stars. The pass rotates below them as the road
 // changes heading. The layers of mountain silhouettes are separate 3D meshes.
@@ -37,10 +40,40 @@ export function passSky(parent,u) {
         a+=dot(a,a.yzx+33.33);
         return fract((a.x+a.y)*a.z);
       }
+      vec3 foxfire(vec3 r,vec2 st){
+        float y=max(0.,r.y);
+        float wind=texture2D(rough,vec2(4.*st.x+clock*.0006,2.4*r.y)).g;
+        // A broad jade opening in the cloud deck, not a luminous stripe
+        // around the whole road. Use periodic azimuth at the sphere seam.
+        float lee=smoothstep(-.68,.94,dot(r.xz,vec2(.65,-.76)));
+        vec3 horizon=mix(vec3(.23,.36,.39),low,.12+.30*lee);
+        vec3 sky=mix(horizon,vec3(.225,.179,.335),smoothstep(-.04,.36,r.y));
+        sky=mix(sky,high,smoothstep(.15,.80,y));
+        float bank=r.y-.125-.055*r.x+.034*(wind-.5);
+        sky+=vec3(.072,.129,.107)*(1.-smoothstep(.01,.12,abs(bank)))*lee*(.48+.52*wind);
+        vec2 cell=st*vec2(240.,42.);
+        float seed=hash(floor(cell));
+        float star=1.-smoothstep(.05,.24,length(fract(cell)-.5));
+        sky+=vec3(.36,.36,.42)*star*step(.977,seed)*smoothstep(.17,.43,y);
+        // One off-axis crescent. Earthshine keeps its unlit face separate
+        // from the sky without competing with the warm roadside lights.
+        vec3 pole=normalize(vec3(.32,.276,-1.));
+        float d=distance(r,pole);
+        sky+=vec3(.107,.137,.129)*exp(-9.*d);
+        float lit=smoothstep(.059,.064,distance(r,normalize(vec3(.346,.29,-1.))));
+        vec3 moon=mix(vec3(.29,.30,.39),vec3(.96,.895,.72),lit);
+        return mix(sky,moon,1.-smoothstep(.057,.061,d));
+      }
       void main(){
         vec3 r=normalize(ray);
         float y=max(.0,r.y);
         vec2 st=vec2(atan(r.x,-r.z)*.15915494,r.y);
+        // A uniform branch reuses the same draw and skips the generic
+        // moon/veil texture samples on this pass, including on mobile.
+        if(route==2.){
+          gl_FragColor=sRGBTransferEOTF(vec4(foxfire(r,st),1.));
+          return;
+        }
         vec3 sky=mix(vec3(.94,.28,.52),vec3(.32,.23,.55),smoothstep(-.045,.16,r.y));
         sky=mix(sky,vec3(.039,.042,.17),smoothstep(.055,.32,y));
         sky=mix(sky,vec3(.006,.009,.054),smoothstep(.24,.84,y));
@@ -160,7 +193,8 @@ export function passSky(parent,u) {
       const start=Math.floor((head+m.rotation.y-arc)*N/(Math.PI*2))
       const span=Math.min(N,Math.ceil(arc*N/Math.PI)+1)
       m.geometry.setDrawRange(((start%N+N)%N)*24,span*24)
-      if(passIndex)m.material.color.copy(horizon).lerp(night,.28)
+      if(passIndex===2)m.material.color.fromArray(foxRidges[i])
+      else if(passIndex)m.material.color.copy(horizon).lerp(night,.28)
       else m.material.color.setScalar(1)
       const offset=Math.sin(s*.00095)*i*7
       m.position.set(offset*Math.cos(heading),0,-offset*Math.sin(heading))

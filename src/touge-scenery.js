@@ -9,6 +9,12 @@ import { roofClearance } from './roof-clearance.js'
 // Each section is built once on first approach. On a new lap the mesh moves
 // as a whole, keeping the visible road and all its landmarks in one frame.
 const span=120,count=tougeLength/span
+const foxfirePass=2,foxfireShrine=2354
+// One shape leads the eye through the descent, then frames the arrival at
+// Lower Shrine. Each stele faces both ways on the same batched shoulders.
+const foxfireSteles=[[108,-11,0],[1333,-11,0],[2264,-11,0],[foxfireShrine,-11.6,1],[foxfireShrine,11.6,1]]
+const foxfireMask=[[-.52,.47],[-.48,1],[-.12,.72],[.12,.72],[.48,1],[.52,.47],[.25,.24],[0,.12],[-.25,.24]]
+const foxfirePanels=[0x39827d,0x569b87,0x1e535b,0x569b87,0x39827d,0x23726d,0x0d373d,0x0d373d,0x23726d]
 const vertex=`
   uniform vec2 resolution;
   uniform float valleyRange;
@@ -190,7 +196,10 @@ function bake(index,solid,halo,scratch,connected){
   }
   function roadside(s,k,tall){
     const h=7+rng()*12
-    anchor(s+2,k*(9.6+rng()*1.7))
+    // Let the two masks read cleanly on approach; move only the grove
+    // at the shrine, keeping the seed and foliage budget unchanged.
+    const setback=passIndex===foxfirePass&&s+2===foxfireShrine?6.2:0
+    anchor(s+2,k*(9.6+rng()*1.7+setback))
     if(passIndex===1){
       const drift=rng()*.8-.4
       for(let j=0;j<4;j++){
@@ -264,6 +273,39 @@ function bake(index,solid,halo,scratch,connected){
       box(0,9,0,16,1.4,1.4,metal)
       box(0,8.2,0,14,.14,1.48,accent)
       if(passIndex===6)for(let i=-5;i<=5;i++)box(i,9,0,.52,1,1.6,0xff8b38,.4)
+    }
+  }
+  function foxfireStele(s,x,hero){
+    anchor(s,x)
+    const r=hero?5.8:3.2,h=hero?7.6:3.6,y=hero?4.3:1.75,depth=hero?1.48:.83
+    const stone=0x20343e,trim=0x559588,eye=0xffcf78,crown=y+h*.19
+    box(0,-2.35,0,r*.89,5,depth*2.28,stone)
+    box(0,crown*.5,0,r*.44,crown+.2,depth*1.35,0x2d555c)
+    box(0,.27,0,r*.72,.25,depth*2.04,trim)
+    const n=coords.length/3,m=foxfireMask.length
+    for(const k of [-1,1]){
+      for(let i=0;i<m;i++){
+        const [u,w]=foxfireMask[i]
+        v(u*r,y+w*h,k*depth*.69,foxfirePanels[i])
+      }
+      const muzzle=v(0,y+h*.39,k*depth,0x244d56)
+      const start=muzzle-m
+      for(let i=0;i<m;i++){
+        const a=start+i,b=start+(i+1)%m
+        if(k>0)faces.push(muzzle,a,b)
+        else faces.push(muzzle,b,a)
+      }
+    }
+    for(let i=0;i<m;i++){
+      const j=(i+1)%m
+      quad(n+i,n+j,n+m+1+j,n+m+1+i)
+    }
+    for(const k of [-1,1])for(const side of [-1,1]){
+      const z=k*(depth+.035),a=v(side*r*.082,y+h*.462,z,eye)
+      v(side*r*.302,y+h*.567,z,eye)
+      v(side*r*.237,y+h*.441,z,eye)
+      faces.push(a,a+1,a+2)
+      if(hero)glow(side*r*.216,y+h*.496,k*(depth+.14),eye,2.4)
     }
   }
   function cedar(s,x,large){
@@ -539,6 +581,9 @@ function bake(index,solid,halo,scratch,connected){
       else if(passIndex!==3)cedar(-17,x+off*4.8,true)
     }
   }
+
+  if(passIndex===foxfirePass)for(const [s,x,hero] of foxfireSteles)
+    if(s>=first&&s<end)foxfireStele(s,x,hero)
 
   const part=new T.Group()
   const geo=new T.BufferGeometry()

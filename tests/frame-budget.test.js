@@ -224,6 +224,48 @@ test('Phone passes exhaust a useful resolution reserve before automatic 30 Hz pa
   assert.equal(b.reserve,0)
 })
 
+test('Phone passes quickly undo a failed resolution increase and space out retries',()=>{
+  const b=new FrameBudget()
+  let time=0
+  const raised=[],restored=[]
+  while(time<110){
+    // Sustained, surface-dependent pressure: a render-bound phone can
+    // have headroom on reserve and immediately lose it at the next size.
+    const fps=b.reserve?56:36
+    time+=1/fps
+    if(!b.sample(1/fps,true,2.1))continue
+    if(b.reason==='recover')raised.push(time)
+    if(b.reason==='reserve'&&raised.length)restored.push(time)
+  }
+  assert.ok(raised.length>=3&&raised.length<=4,'recovery must retry without cycling rapidly')
+  assert.ok(raised[2]-raised[1]>raised[1]-raised[0]+7,'a repeat failure must extend the wait')
+  assert.equal(restored.length,raised.length)
+  assert.ok(restored.every((t,i)=>t-raised[i]<3),'limit time spent on a failing surface')
+  assert.equal(b.reserve,1)
+  assert.ok(!b.capped)
+})
+
+test('Phone passes forget failed reserve probes after a sustained recovery',()=>{
+  const b=new FrameBudget()
+  const play=(fps,seconds)=>{
+    for(let i=0;i<fps*seconds;i++)b.sample(1/fps,true,2.1)
+  }
+  play(36,13)
+  assert.equal(b.reserve,1)
+  play(56,8)
+  assert.equal(b.reserve,0)
+  play(36,4.1)
+  assert.equal(b.reserve,1)
+  play(60,8)
+  assert.equal(b.reserve,1,'wait longer after a failed probe')
+  play(60,15)
+  assert.equal(b.reserve,0,'recover when the larger surface is sustainable again')
+  play(36,4.1)
+  assert.equal(b.reserve,1)
+  play(60,8)
+  assert.equal(b.reserve,0,'a sustained recovery restores the short first probe')
+})
+
 test('Phone passes do not retry an identical floor or override a manual FPS target',()=>{
   const floor=new FrameBudget(),manual=new FrameBudget()
   for(let i=0;i<32*22;i++){

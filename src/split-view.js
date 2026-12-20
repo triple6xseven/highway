@@ -128,7 +128,7 @@ export function createSeat(i,node,world,saved,keys,profile,sound){
   }
   function draw(race,now,dt){
     const g=race.games[i],p=g.player,finish=race.finished[i]
-    world.adapt(dt,true)
+    world.adapt(dt,true,!!(g.course||p.ridge))
     const pan=rear?null:look.tick(dt,saved.smooth,p.v,inCabin(view)||view==='bonnet')
     world.draw(g,false,view,dt,flow,saved.smooth,saved.abyss,false,rear,saved.dashboard,null,null,pan,null,race.secondLine?.())
     if(!g.city)world.markers(tags)

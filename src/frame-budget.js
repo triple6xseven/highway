@@ -13,6 +13,7 @@ export class FrameBudget {
     this.trial=0
     this.capWait=4.5
     this.capTrial=0
+    this.resetReserveProbe()
     this.change('initial')
   }
   // A graphics edit changes the ceiling. It does not mean a device
@@ -35,7 +36,17 @@ export class FrameBudget {
     this.trial=0
     this.capWait=4.5
     this.capTrial=0
+    this.resetReserveProbe()
     this.change('profile')
+  }
+  resetReserveProbe(){
+    this.reserveRetry=5
+    this.reserveTrial=0
+  }
+  addReserve(){
+    this.reserve++
+    if(this.reserveTrial>0)this.reserveRetry=Math.min(40,this.reserveRetry*2)
+    this.reserveTrial=0
   }
   change(reason,fps){
     this.reason=reason
@@ -49,6 +60,12 @@ export class FrameBudget {
     this.pressure=this.steady=this.probeTime=this.probeFrames=0
   }
   sample(dt,automatic=false,passMaximum=0){
+    const mobilePass=automatic&&passMaximum>0&&this.target!==30
+    if(!mobilePass)this.resetReserveProbe()
+    else if(this.reserveTrial>0){
+      this.reserveTrial-=dt
+      if(this.reserveTrial<=0)this.resetReserveProbe()
+    }
     if(!this.capped&&this.capTrial>0){
       this.capTrial=Math.max(0,this.capTrial-dt)
       if(!this.capTrial)this.capWait=4.5
@@ -86,7 +103,7 @@ export class FrameBudget {
         else{
           // At the last normal level even 120 FPS overrides can end up
           // below 20 FPS for minutes. Protect the simulation and HUD.
-          this.reserve++
+          this.addReserve()
           this.capped=this.target!==30
         }
         this.change(this.reserve?'reserve':'stall')
@@ -104,14 +121,15 @@ export class FrameBudget {
     // A lower pixel count gets a fresh measurement first. Dropping to 30 Hz
     // on the same frame as the resize used to hide a successful recovery.
     this.atFloor=automatic&&this.target!==30&&this.level===4&&fps<38?this.atFloor+1:0
+    // Try a materially smaller surface before pacing at 30 Hz. If this
+    // size was just increased, one slow window is enough to undo the probe.
+    if(mobilePass&&this.atFloor>=(this.reserveTrial>0?1:2)&&this.reserve<2&&
+        this.scale(passMaximum,this.reserve+1)<this.scale(passMaximum)*.94){
+      this.addReserve()
+      this.change('reserve',fps)
+      return true
+    }
     if(this.atFloor>=2){
-      // Try a materially smaller surface on mobile passes before locking to
-      // 30 Hz. A steady 25–37 FPS does not trigger the severe-stall reserve.
-      if(passMaximum>0&&this.reserve<2&&this.scale(passMaximum,this.reserve+1)<this.scale(passMaximum)*.94){
-        this.reserve++
-        this.change('reserve',fps)
-        return true
-      }
       // A stable 30 FPS only tells us that the lower rate is sustainable.
       // Space out failed display-rate probes on long, consistently heavy rides.
       if(this.capTrial>0)this.capWait=Math.min(18,this.capWait*2)
@@ -125,13 +143,13 @@ export class FrameBudget {
     // reserve step before reaching the normal 60 FPS recovery target.
     // On a pass, avoid restoring the expensive surface as soon as the
     // reserve lifts us out of the low 30s. Demand more recovery headroom.
-    const mobileRecovery=automatic&&passMaximum>0&&this.target!==30
-    const recovery=this.reserve&&mobileRecovery?54:
+    const recovery=this.reserve&&mobilePass?54:
       this.reserve===2?Math.min(41,58.5*factor):this.reserve?Math.min(51,58.5*factor):58.5*factor
     this.fast=fps>recovery?this.fast+1:0
     if(this.reserve){
-      if(this.fast<5)return false
+      if(this.fast<(mobilePass?this.reserveRetry:5))return false
       this.reserve--
+      if(mobilePass)this.reserveTrial=7
       this.change('recover',fps)
     }else if(this.slow>=2&&this.level<4){
       if(this.trial>0)this.retry=Math.min(48,this.retry*2)

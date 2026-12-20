@@ -13,6 +13,14 @@ const text=(el,value)=>{if(el.textContent!==value)el.textContent=value}
 const count=n=>Number.isSafeInteger(n)?n.toLocaleString('en-US'):'—'
 const scores=(key,n)=>key==='time'?passTime(n):count(n)+' pts'
 const best=(table,key)=>table?.[key]?.[0]?.[key]
+const foxfire=b=>!b.city&&passes[b.index]?.[0]==='Foxfire Steps'
+// Compare the clock with this driver's old time, not the combined time/drift PB flag.
+function timeMargin(ms){
+  if(ms===undefined)return 'First time'
+  if(ms===0)return 'Tied PB'
+  const d=Math.abs(ms)
+  return (ms<0?'−':'+')+(d>=60000?passTime(d):(d/1000).toFixed(3)+' s')
+}
 
 // Retain only the boards recently on screen. Local and Global are independent.
 // One load on approach, one combined finish request, no per-frame traffic.
@@ -44,6 +52,11 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   meter.append(chip,actions)
   root.append(meter)
   const [clock,points,bests,progress]=chip.children
+  const stage=document.createElement('span')
+  stage.className='stageTag'
+  stage.hidden=true
+  stage.innerHTML='<b>Foxfire Steps</b><small></small>'
+  chip.append(stage)
   const panel=document.createElement('dialog')
   panel.id='descentBoard'
   panel.setAttribute('aria-labelledby','descentTitle')
@@ -347,6 +360,10 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     const b=book(r.index,g,r.direction)
     const entry=validFinish({...r,name},b.division)
     if(!entry)return
+    if(foxfire(b)){
+      const previous=b.local.time.find(row=>identity(row.name)===identity(name))
+      if(previous)r.timeMargin=r.time-previous.time
+    }
     const next=recordFinish(b.local,entry,32)
     r.pb=next!==b.local
     if(next!==b.local){
@@ -495,6 +512,8 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
       active=book(run.index,g,run.direction)
       leaders.prune(active)
       chip.dataset.direction=run.direction===1?'down':'up'
+      stage.hidden=!foxfire(active)
+      chip.classList.toggle('foxfire',!stage.hidden)
       lastDeci=-1
       fetchBoard(active)
       autoPace()
@@ -519,7 +538,13 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     const start=run.waiting&&run.previous<0
     const first=result?mode:start?Math.ceil(-run.previous)+' m START':
       Math.ceil(100*(1-Math.min(1,Math.max(0,run.previous/tougeLength))))+'% LEFT'
-    text(clock.lastElementChild,(run.direction===1?'↓ ':'↑ ')+first)
+    if(!stage.hidden){
+      const state=result?(result.valid?(result.timeMargin<0?'Time PB':'Finish'):'Practice'):run.waiting?'Ready':run.valid?'Timed':'Practice'
+      text(stage.lastElementChild,state)
+      if(stage.dataset.state!==state)stage.dataset.state=state
+    }
+    text(clock.lastElementChild,!stage.hidden&&result?(result.valid?timeMargin(result.timeMargin):'Not ranked'):
+      (run.direction===1?'↓ ':'↑ ')+first)
     const practice=mode==='PRACTICE'&&!result
     if(chip.classList.contains('practice')!==practice)chip.classList.toggle('practice',practice)
     if(deci!==lastDeci||mode!==prior){
