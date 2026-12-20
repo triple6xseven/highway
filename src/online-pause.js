@@ -6,6 +6,29 @@ import {stepSeconds} from './physics/version.js'
 export const pauseVersion=1
 const graceMs=1250
 export const freePause=m=>!!(m?.arcade||m?.city||m?.openLAN)
+// Open road and street cruising do not depend on a second player's
+// clock. A timed duel, ranked ridge or other competitive mode still does.
+export const peerSilenceMs=10000
+const openCruise=(m,g)=>!!(m?.openLAN&&g?.match===m&&!g.trial&&
+  (m.arcade||m.city&&!g.player.ridge&&!m.battle?.running&&!g.arena?.active))
+
+export function peerSilenceAction(age,hidden,m,g){
+  if(!hidden&&age>30000)return 'close'
+  if(age<=peerSilenceMs||!m||m.finished||m.localAway)return null
+  return openCruise(m,g)?'warn':'pause'
+}
+
+// Traffic arriving after silence can include a late impact before the new
+// pose. Reuse normal resume contact grace, but never touch local input,
+// manual pause, clock or scores. Protect both seats on a split client.
+export function guardRoamReturn(m,g,now){
+  if(!openCruise(m,g)||m.finished)return
+  for(const seat of [m,g.companion?.match]){
+    if(!seat)continue
+    seat.localSafeUntil=Math.max(seat.localSafeUntil||0,now+graceMs)
+    if(seat.contact?.pending)seat.contact.pending=null
+  }
+}
 export const protectedDriver=(driver,now)=>driver.away||driver.safeUntil>now
 export const protectedSelf=(match,now)=>match.localAway||match.localSafeUntil>now
 export const ghostCoverage=(driver,now)=>driver.away ? .36 :

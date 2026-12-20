@@ -15,6 +15,20 @@ export function installBuildStatus(menu){
   let registration,open=false,away=false,requested=null,feedback=null,reloading=false
   const visible=()=>open&&!away&&!document.hidden
   const waiting=()=>sw?.controller&&registration?.waiting?.state==='installed'?registration.waiting:null
+  // Returning from the iPhone Home Screen can resume this very document:
+  // register() won't run again. Check once in the visible menu, without a
+  // polling loop, and let only an installed candidate expose the button.
+  let returned=false,checking=false,nextCheck=0
+  async function checkOnReturn(){
+    if(!returned||!visible()||!registration||!sw?.controller||navigator.onLine===false)return
+    returned=false
+    const now=Date.now()
+    if(checking||requested||reloading||registration.installing||registration.waiting||now<nextCheck)return
+    nextCheck=now+60000
+    checking=true
+    try{await registration.update()}catch{/* offline or unavailable; keep the loaded release */}
+    finally{checking=false}
+  }
   const locked=new Set()
   function lockMenu(){
     // An opt-in may need to repair an evicted asset. In the meantime a
@@ -69,7 +83,7 @@ export function installBuildStatus(menu){
       registration=value
       registration?.addEventListener('updatefound',observe)
     }
-    observe()
+    observe();checkOnReturn()
   }
   function retry(attempt,message){
     // A worker can be replaced while its reply is already queued. Only
@@ -104,8 +118,12 @@ export function installBuildStatus(menu){
     }catch{retry(attempt,'Update paused · Tap to retry')}
   })
   sw?.addEventListener('controllerchange',sync)
-  document.addEventListener('visibilitychange',sync)
-  window.addEventListener('pagehide',()=>{away=true;sync()})
-  window.addEventListener('pageshow',()=>{away=false;sync()})
-  return {show(value){open=value;sync()},setRegistration}
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden)returned=true
+    sync();checkOnReturn()
+  })
+  window.addEventListener('pagehide',()=>{returned=true;away=true;sync()})
+  window.addEventListener('pageshow',()=>{away=false;sync();checkOnReturn()})
+  window.addEventListener('online',checkOnReturn)
+  return {show(value){open=value;sync();checkOnReturn()},setRegistration}
 }

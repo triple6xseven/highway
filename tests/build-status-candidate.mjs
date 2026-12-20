@@ -18,6 +18,10 @@ Object.defineProperty(navigator,'serviceWorker',{value:sw})
 const view=installBuildStatus(document.querySelector('#menu'))
 view.show(true)
 const replies=[]
+let offset=0,net=true,finishCheck
+const now=Date.now.bind(Date)
+Date.now=()=>now()+offset
+Object.defineProperty(navigator,'onLine',{get:()=>net})
 class TestChannel {
   constructor(){
     const port1={close(){}}
@@ -39,7 +43,24 @@ function wait(){
 window.testUpdate={
   wait,
   reply(i,data){replies[i](data)()},
+  removeCandidate(){reg.waiting=null;view.setRegistration(reg)},
+  show(value){view.show(value)},
+  checks:0,
+  later(){offset+=61000},
+  network(value){net=value;window.dispatchEvent(new Event(value?'online':'offline'))},
+  hold(){reg.update=()=>{testUpdate.checks++;return new Promise(done=>{finishCheck=done})}},
+  finish(){finishCheck()},
+  visibility(hidden){
+    Object.defineProperty(document,'hidden',{configurable:true,value:hidden})
+    document.dispatchEvent(new Event('visibilitychange'))
+    if(!hidden)delete document.hidden
+  },
+  foreground(){
+    window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}))
+    window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))
+  },
 }
+reg.update=()=>{testUpdate.checks++;return Promise.reject(Error('offline during check'))}
 wait()
 </script>`
 const server=createServer((req,res)=>{
@@ -87,8 +108,33 @@ try{
   assert.match(await text(),/Update paused/)
   assert(await page.locator('#alreadyInert').evaluate(node=>node.inert))
   assert(!(await page.locator('#start').evaluate(node=>node.inert)))
+  // A long-lived PWA returns to the same document, not a new navigation.
+  // Its current ride must win; check at the first visible menu instead.
+  const checks=await page.evaluate(()=>{
+    const u=testUpdate,counts=[u.checks]
+    u.foreground() // a verified release is already waiting
+    counts.push(u.checks)
+    u.removeCandidate();u.show(false);u.visibility(true);u.visibility(false)
+    counts.push(u.checks)
+    u.show(true)
+    counts.push(u.checks)
+    return counts
+  })
+  assert.deepEqual(checks,[0,0,0,1],'Check on return to menu, not during install or driving')
+  await page.evaluate(()=>{testUpdate.foreground();testUpdate.foreground()})
+  assert.equal(await page.evaluate(()=>testUpdate.checks),1,'Rapid app switches must not poll')
+  const coverage=await page.evaluate(()=>{
+    const u=testUpdate,counts=[]
+    u.later();u.network(false);u.foreground();counts.push(u.checks)
+    u.hold();u.network(true);counts.push(u.checks)
+    u.later();u.foreground();counts.push(u.checks)
+    u.finish()
+    return counts
+  })
+  assert.deepEqual(coverage,[1,2,2],'Reconnect in menu, without overlapping an in-flight check')
+  assert(await button.isHidden(),'An update check is not a verified candidate')
   assert.deepEqual(errors,[])
-  console.log('Update menu: candidate-specific feedback, replacement unlock and stale reply isolation passed.')
+  console.log('Update menu: candidate replacement, stale replies and menu-only foreground update checks passed.')
 }finally{
   await browser?.close()
   await new Promise(resolve=>server.close(resolve))

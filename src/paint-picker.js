@@ -1,3 +1,4 @@
+import {dialogSession} from './dialog-session.js'
 import {paintOf,swatch,validCoat,nearestPaint} from './paint.js'
 
 export function paintPicker(saved,preview,refresh){
@@ -44,6 +45,7 @@ export function paintPicker(saved,preview,refresh){
     display(true)
   }
   open.onclick=()=>{
+    if(!session.begin())return
     tune=saved.tunes[saved.variant]
     color=paintOf(tune)
     display()
@@ -55,24 +57,24 @@ export function paintPicker(saved,preview,refresh){
     event.stopPropagation()
     if(event.key==='Enter'&&event.target===code)buttons[1].click()
   }
-  panel.onclose=()=>{
+  const session=dialogSession(panel,reopening=>{
     document.getElementById('garage').classList.remove('mixing')
     tune=null
     refresh()
-    open.focus({preventScroll:true})
-  }
-  panel.querySelector('#leavePaint').onclick=buttons[0].onclick=()=>panel.close()
+    if(!reopening)open.focus({preventScroll:true})
+  })
+  panel.querySelector('#leavePaint').onclick=buttons[0].onclick=()=>session.close()
   panel.onclick=e=>{
     if(e.target!==panel)return
     const box=panel.getBoundingClientRect()
-    if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)panel.close()
+    if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)session.close()
   }
   buttons[1].onclick=()=>{
     if(tune&&validCoat(color)){
       tune.coat=color
       tune.paint=nearestPaint(color)
     }
-    panel.close()
+    session.close()
   }
   return tune=>{
     open.setAttribute('aria-pressed',String(validCoat(tune.coat)))

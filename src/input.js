@@ -50,7 +50,12 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
       if(e.cancelable&&driveContact(e))e.preventDefault()
     },{passive:false,capture:true})
   }
+  // TouchEvent identifiers aren't PointerEvent IDs. If Safari reports that
+  // all touches have ended, retire only pointer IDs we observed as touch.
+  const touchContacts=new Set()
   const capture=(surface,e)=>{
+    if(e.pointerType==='touch')touchContacts.add(e.pointerId)
+    else touchContacts.delete(e.pointerId)
     try{surface.setPointerCapture(e.pointerId)}catch{}
   }
   function move(e){
@@ -113,24 +118,26 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     move(e)
   })
   hud.addEventListener('pointermove',move)
-  for(const event of ['pointerup','pointercancel','lostpointercapture'])hud.addEventListener(event,e=>{
-    if(look.id===e.pointerId){look.release(e.pointerId);return}
-    if(wheel?.id===e.pointerId){
+  function endGesture(id,completion){
+    if(look.id===id){look.release(id);return}
+    if(wheel?.id===id){
       wheel.cancel()
       filteredTouch=0
       hud.classList.remove('gripping')
       return
     }
-    if(drag?.id!==e.pointerId)return
+    if(drag?.id!==id)return
     // Only an active driver's completed swipe may commit a lane. An OS
     // cancellation, lost capture or late release behind a panel must
     // discard the provisional target instead of steering after release.
-    const committed=event==='pointerup'&&playing()
-    if(committed)move(e)
-    target=committed&&!analog()&&!drift()&&!arcade()?targetLane(target):null
+    if(completion)move(completion)
+    target=completion&&!analog()&&!drift()&&!arcade()?targetLane(target):null
     drag=null
     filteredTouch=0
     stick.hidden=true
+  }
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])hud.addEventListener(event,e=>{
+    endGesture(e.pointerId,event==='pointerup'&&playing()?e:null)
   })
   const buttons=['left','right','brake','gas','nitro','handbrake'].map(id=>document.getElementById(id)).filter(Boolean)
   const held=new Map()
@@ -173,13 +180,17 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     // A held accelerator should survive a hot restart. A browser will not
     // send another non-repeating keydown until the driver releases it.
     const gas=[]
-    for(const [id,key] of held)if(key.action==='gas')gas.push([id,key.startY])
+    for(const [id,key] of held)if(key.action==='gas')gas.push([id,key.startY,touchContacts.has(id)])
     clear()
-    for(const [id,startY] of gas)press(id,'gas',startY)
+    for(const [id,startY,touch] of gas){
+      press(id,'gas',startY)
+      if(touch)touchContacts.add(id)
+    }
   }
   function clear(){
     look.clear()
     held.clear()
+    touchContacts.clear()
     taps.clear()
     if(wheel){wheel.cancel();hud.classList.remove('gripping')}
     drag=target=null
@@ -218,12 +229,16 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   // different element. Release just that pointer and preserve held keys.
   for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>{
     if(held.has(e.pointerId))release(e.pointerId,name==='pointerup')
-    if(!hud.contains?.(e.target)&&(drag?.id===e.pointerId||wheel?.id===e.pointerId))changeView()
+    if(!hud.contains?.(e.target))endGesture(e.pointerId,null)
+    touchContacts.delete(e.pointerId)
   },true)
   function releaseTouches(e){
     if(e.touches?.length)return
-    for(const id of held.keys())if(typeof id==='number')release(id,e.type==='touchend')
-    if(drag||wheel?.id!=null)changeView()
+    for(const id of touchContacts){
+      release(id,e.type==='touchend')
+      endGesture(id,null)
+    }
+    touchContacts.clear()
   }
   window.addEventListener('touchend',releaseTouches,{passive:true})
   window.addEventListener('touchcancel',releaseTouches,{passive:true})

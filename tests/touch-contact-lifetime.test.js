@@ -1,0 +1,93 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {createInput} from '../src/input.js'
+import {RimInput} from '../src/rim-input.js'
+
+function controls(t,{mode='thumb',rim=false}={}){
+  const nodes=Object.fromEntries(['hud','thumbGuide','stick','left','right','gas','brake','handbrake','nitro'].map(id=>[id,
+    Object.assign(new EventTarget(),{id,closest:()=>null,setPointerCapture(){throw Error('capture unavailable')},
+      classList:{toggle(){},add(){},remove(){}},style:{setProperty(){}},getBoundingClientRect:()=>({width:0,height:0})})]))
+  const win=Object.assign(new EventTarget(),{innerWidth:800,innerHeight:400})
+  nodes.hud.contains=node=>Object.values(nodes).includes(node)
+  for(const [name,value] of Object.entries({window:win,screen:{},document:{getElementById:id=>nodes[id]}})){
+    const old=Object.getOwnPropertyDescriptor(globalThis,name)
+    Object.defineProperty(globalThis,name,{value,configurable:true})
+    t.after(()=>old?Object.defineProperty(globalThis,name,old):delete globalThis[name])
+  }
+  const wheel=rim?new RimInput():null
+  if(wheel){wheel.enabled=true;wheel.project(130,300,64,50,false,0)}
+  const input=createInput(()=>true,()=>{},()=>{},()=>({x:0,v:0}),()=>mode,()=>false,()=>false,()=>'sport',
+    {analog:{layout:2,anywherePad:true},lookReturn:false},wheel)
+  function pointer(target,type,id,x,y,pointerType='touch'){
+    const e=Object.assign(new Event(type),{pointerId:id,button:0,pointerType,clientX:x,clientY:y})
+    if(target==='outside')win.dispatchEvent(e)
+    else if(target==='hud')nodes.hud.dispatchEvent(e)
+    else nodes[target]['on'+type](e)
+  }
+  function lastTouch(name,left=0){win.dispatchEvent(Object.assign(new Event(name),{touches:{length:left}}))}
+  return {input,wheel,pointer,lastTouch,read:()=>({...input.sample(1/60)})}
+}
+
+for(const terminal of ['pointerup','pointercancel','touchend','touchcancel']){
+  test('camera releases its finger on off-HUD '+terminal+' without snapping the held view',t=>{
+    const {input,pointer,lastTouch}=controls(t,{mode:'touch'})
+    pointer('hud','pointerdown',4,300,70)
+    pointer('hud','pointermove',4,380,70)
+    assert.equal(input.look.id,4)
+    const angle=input.look.horizontal
+    assert.notEqual(angle,0)
+    if(terminal.startsWith('pointer'))pointer('outside',terminal,4,392,70)
+    else lastTouch(terminal)
+    assert.equal(input.look.id,null)
+    assert.equal(input.look.horizontal,angle)
+    pointer('hud','pointerdown',5,300,70)
+    assert.equal(input.look.id,5,'the next orbit must start without switching camera')
+  })
+}
+
+for(const rim of [false,true]){
+  test('losing '+(rim?'wheel':'thumb')+' capture does not end an independent camera gesture',t=>{
+    const {input,wheel,pointer,read}=controls(t,{rim})
+    pointer('hud','pointerdown',2,130,300)
+    pointer('hud','pointermove',2,180,255)
+    assert(read().steer>0)
+    pointer('hud','pointerdown',6,510,60)
+    assert.equal(input.look.id,6)
+    pointer('hud','pointermove',6,460,80)
+    const angle=input.look.horizontal
+    pointer('outside','pointercancel',2,801,-10)
+    assert.equal(read().steer,0)
+    if(wheel)assert.equal(wheel.id,null)
+    assert.equal(input.look.id,6)
+    assert.equal(input.look.horizontal,angle)
+    pointer('hud','pointermove',6,440,80)
+    assert.notEqual(input.look.horizontal,angle)
+  })
+}
+
+test('last touch fallback only releases touch, not a held mouse pedal or pencil camera',t=>{
+  const {input,pointer,lastTouch,read}=controls(t,{mode:'touch'})
+  pointer('gas','pointerdown',1,710,310,'mouse')
+  pointer('hud','pointerdown',21,260,50,'pen')
+  pointer('brake','pointerdown',8,620,330)
+  assert.equal(read().brake,1)
+  lastTouch('touchcancel',1)
+  assert.equal(read().brake,1,'another touch still exists: do not infer which pointer ended')
+  lastTouch('touchcancel')
+  assert.equal(read().brake,0)
+  assert.equal(read().throttle,1)
+  assert.equal(input.look.id,21)
+  pointer('outside','pointerup',21,300,0,'pen')
+  pointer('gas','pointerup',1,710,310,'mouse')
+  assert.equal(read().throttle,0)
+})
+
+test('hot restart preserves an intentionally held touch accelerator but not its ended contact',t=>{
+  const {input,pointer,lastTouch,read}=controls(t,{mode:'touch'})
+  pointer('gas','pointerdown',11,710,310)
+  assert.equal(read().throttle,1)
+  input.restart()
+  assert.equal(read().throttle,1)
+  lastTouch('touchcancel')
+  assert.equal(read().throttle,0)
+})

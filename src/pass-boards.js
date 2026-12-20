@@ -1,3 +1,4 @@
+import {dialogSession} from './dialog-session.js'
 import {PassRecorder} from './leader-recorder.js'
 import {isSoloNitroPractice} from './nitro-practice.js'
 import {PassGhosts,practiceLines} from './pass-ghosts.js'
@@ -234,7 +235,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     if(detail.missing?.[key])delete detail.missing[key]
     else toggle(key)
     draw()
-    if(enabled(key)&&detail===active)panel.close()
+    if(enabled(key)&&detail===active)session.close()
   }
   const pace=g=>g===owner?leaders.pace(g,run):undefined
   // Each half samples at its own elapsed time. Share the downloaded clips
@@ -456,7 +457,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
       position+'Global · Unverified community scores':position+'Best runs on this device')
   }
   function open(index=run?.index){
-    if(panel.open||!Number.isInteger(index)||!passes[index])return
+    if(!Number.isInteger(index)||!passes[index]||!session.begin())return
     park()
     detail=book(index,game(),index===run?.index?run.direction:1)
     list.scrollTop=0
@@ -489,15 +490,15 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     draw()
     list.scrollTop=0
   }
-  get('leaveDescent').onclick=()=>panel.close()
-  panel.onclose=()=>{
+  get('leaveDescent').onclick=()=>session.close()
+  const session=dialogSession(panel,reopening=>{
     park()
     detail=null
     watchRequest=null
     generation++
     pending=null
-    autoPace()
-  }
+    if(!reopening)autoPace()
+  })
   scope.onchange=()=>{
     watchRequest=null
     detail=book(detail.index,game(),detail.direction,['archive','saved'].includes(scope.value),scope.value==='layout')
@@ -650,5 +651,5 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
       worldTime=global
     }
   }
-  return {open,render,tick,hide,refresh,pace,warm,secondSeat,get leader(){return (leaders.time??leaders.drift)?.leader.name},get leaders(){return {time:leaders.time?.leader.name,drift:leaders.drift?.leader.name,refTime:!!leaders.timeRef,refDrift:!!leaders.driftRef}},get run(){return run},get folded(){return folded},get visible(){return panel.open},close(){if(panel.open)panel.close()}}
+  return {open,render,tick,hide,refresh,pace,warm,secondSeat,get leader(){return (leaders.time??leaders.drift)?.leader.name},get leaders(){return {time:leaders.time?.leader.name,drift:leaders.drift?.leader.name,refTime:!!leaders.timeRef,refDrift:!!leaders.driftRef}},get run(){return run},get folded(){return folded},get visible(){return panel.open},close:session.close}
 }

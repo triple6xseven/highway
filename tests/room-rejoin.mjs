@@ -7,11 +7,23 @@ import {localRelay} from './local-relay.js'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
 const out=resolve(root,'.local/room-rejoin')
+const receiveGap=process.argv.includes('--receive-gap')
 const relay='ws://127.0.0.1:45841/v1/'
 process.env.VITE_HIGHWAY_BRIDGE=relay
 await build({root,logLevel:'error',build:{outDir:out,emptyOutDir:true},plugins:[{
   name:'room-preparation-test-clock',
   transform(code,id){
+    if(receiveGap&&id.endsWith('/src/online.js')){
+      // Hold decoded application deliveries on one test client only. The
+      // socket, production heartbeat and room timer run normally.
+      const point='if(link===peer)receive(message,seat)'
+      assert(code.includes(point),'Application receive hook must match the shipping route')
+      return code.replace(point,`if(link===peer){
+        if(globalThis.holdRoomRx){if(message.type==='state')globalThis.heldRoomPoses++; return}
+        receive(message,seat);
+        if(message.type==='state')globalThis.seenRoomPoses=(globalThis.seenRoomPoses||0)+1
+      }`)
+    }
     if(!id.endsWith('/src/room-attempt.js'))return
     const point='const ready=warm()'
     assert(code.includes(point),'Preparation test hook must match the shipping implementation')
@@ -125,6 +137,41 @@ try{
     }finally{await sender.keyboard.up('w')}
   }
   await join()
+  if(receiveGap){
+    await guest.waitForFunction(()=>globalThis.seenRoomPoses>0)
+    const start=await guest.evaluate(()=>{
+      globalThis.heldRoomPoses=0
+      globalThis.holdRoomRx=true
+      return {at:performance.now(),remote:highwayReport().remote,seen:globalThis.seenRoomPoses}
+    })
+    await host.keyboard.down('w')
+    try{
+      // The watchdog samples every 3 s. 14 s spans its 10 s threshold
+      // and a full tick, but stays well short of the hard 30 s disconnect.
+      await guest.waitForFunction(at=>performance.now()-at>=14000,start.at,{polling:100})
+      const stale=await guest.evaluate(()=>({game:highwayReport(),dropped:globalThis.heldRoomPoses,
+        seen:globalThis.seenRoomPoses,quality:document.querySelector('#ridePing').dataset.quality}))
+      assert(stale.dropped>0&&stale.seen===start.seen&&stale.game.remote===start.remote)
+      assert.equal(stale.quality,'bad','The stale peer remains visible as a connection warning')
+      assert.equal(stale.game.phase,'drive','A temporary receive gap parked the local driver')
+      assert.equal(stale.game.ghostPause,false)
+      const local=stale.game.metres
+      await guest.keyboard.down('w')
+      try{await guest.waitForFunction(d=>highwayReport().metres>d+4,local)}
+      finally{await guest.keyboard.up('w')}
+      await tap(guest,'pause')
+      await phase(guest,'pause')
+      await guest.evaluate(()=>{globalThis.holdRoomRx=false})
+      await guest.waitForFunction(({seen,remote})=>globalThis.seenRoomPoses>seen&&highwayReport().remote>remote+4,start)
+      assert((await report(guest)).ghostPause,'A returning peer must not resume a manual pause')
+      await tap(guest,'resume')
+      await phase(guest,'drive')
+      console.log('A real 14 s receive gap left Free Roam drivable; reconnect did not dismiss manual Pause.')
+    }finally{
+      await host.keyboard.up('w')
+      await guest.evaluate(()=>{globalThis.holdRoomRx=false})
+    }
+  }
   await checkPoseDelivery(host,guest)
   await checkPoseDelivery(guest,host)
   console.log('The guest joined the host’s open ride and current positions propagated both ways.')

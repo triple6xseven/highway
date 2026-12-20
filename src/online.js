@@ -5,7 +5,7 @@ import {isSharedPass} from './mountain-contract.js'
 import { handlingFor,quickRules } from './drive-profile.js'
 import { CityMatch,cityAdmission,cityProtocol,introduction } from './city/session.js'
 import { convoy } from './convoy.js'
-import {pauseVersion,receiveAway,setAway} from './online-pause.js'
+import {peerSilenceMs,peerSilenceAction,guardRoamReturn,pauseVersion,receiveAway,setAway} from './online-pause.js'
 import { MountainMatch,tandemProtocol,descentVersion } from './tandem.js'
 import { openCard, sameRide, openVersion, liveSnapshot, validSnapshot } from './open-ride.js'
 import { installSocialRide } from './social-ride.js'
@@ -786,7 +786,9 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     })
   }
   function receive(m,from=host?1:0){
-    lastRx=performance.now()
+    const now=performance.now()
+    if(now-lastRx>peerSilenceMs)guardRoamReturn(match,activeRace(),now)
+    lastRx=now
     const direct=host&&peer?.multi?privateSend(from):send
     if(m.type==='print'){vinyl.receive(m,host?from:0,host,lastRx);return}
     if(m.type==='ping'){if(Number.isFinite(m.t))direct({type:'pong',t:m.t,clock:performance.now()});return}
@@ -988,14 +990,19 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
         sendProfile()
         if(host)send({type:'rules',data:rules,revision})
         lastRx=performance.now()
+        let warnedAt
         function check(){
           if(link!==peer)return
           ping=performance.now()
-          if(!document.hidden&&ping-lastRx>30000){
+          const action=peerSilenceAction(ping-lastRx,document.hidden,match,activeRace())
+          if(action==='close'){
             close('Connection lost. Check your hotspot and create a new room.')
             return
           }
-          if(match&&!match.finished&&!match.localAway&&ping-lastRx>10000){
+          if(action==='warn'&&warnedAt!==lastRx){
+            warnedAt=lastRx
+            notify('Peer connection interrupted · Free roam continues')
+          }else if(action==='pause'){
             pause(false)
             notify('Connection interrupted. Waiting for your friend.')
           }

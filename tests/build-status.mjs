@@ -130,7 +130,12 @@ try{
 
   const before=nav.length
   serving=next
-  await page.evaluate(async()=>(await navigator.serviceWorker.getRegistration()).update())
+  // Model returning to the same Home Screen document. Don't navigate or
+  // explicitly call registration.update(): that would mask a stale menu.
+  await page.evaluate(()=>{
+    window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}))
+    window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))
+  })
   await button.waitFor({state:'visible'})
   assert.equal(await button.locator('strong').innerText(),'New version available')
   assert.equal(await button.locator('span').innerText(),'Tap to update')

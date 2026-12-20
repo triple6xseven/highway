@@ -1,3 +1,4 @@
+import {dialogSession} from './dialog-session.js'
 import {collections,motifs,faces,inkColors,typeMark,mark,liveries,inkHex,pane,words,canvasSheet,paintSheet} from './vinyl.js'
 import {saveDesign,readDesign} from './vinyl-book.js'
 import {paintOf} from './paint.js'
@@ -24,7 +25,7 @@ function miniature(button,w,h){
 // A print session owns a draft, not a second renderer. Rotation and the
 // projection use the same car material as the garage and the live road.
 export function vinylLab(saved,showroom,preview,refresh){
-  let panel,variant,tune,draft,cursor,side,stamp,view,prior,frame,dirty,turn,move
+  let panel,session,variant,tune,draft,cursor,side,stamp,view,prior,frame,dirty,turn,move
   let types,finishes,colors,looks,under,over,stackDirty
   let before,pack=0
   const by=key=>panel.querySelector('[data-do='+key+']')
@@ -134,7 +135,7 @@ export function vinylLab(saved,showroom,preview,refresh){
   }
   function cancel(){
     if(view==='position'){pick(cursor,false);focus(by('place'));return}
-    if(view!=='edit'){panel.close();return}
+    if(view!=='edit'){session.close();return}
     if(before){
       const {from,button,scroll}=before
       draft=before.layers
@@ -177,7 +178,7 @@ export function vinylLab(saved,showroom,preview,refresh){
       by('message').textContent='Could not save this design. Check device storage.'
       return
     }
-    panel.close()
+    session.close()
   }
   function build(){
     panel=document.createElement('dialog')
@@ -324,15 +325,15 @@ export function vinylLab(saved,showroom,preview,refresh){
       if(e.key==='Enter'&&e.target===by('type'))e.target.blur()
     }
     panel.oncancel=e=>{e.preventDefault();cancel()}
-    panel.onclose=()=>{
+    session=dialogSession(panel,reopening=>{
       if(frame)cancelAnimationFrame(frame)
       frame=move=turn=null
       before=draft=tune=stamp=under=over=null
       Object.assign(showroom,prior)
       get('garage').classList.remove('printing')
       refresh()
-      focus(get('garageVinyl'))
-    }
+      if(!reopening)focus(get('garageVinyl'))
+    })
   }
   function gestures(){
     const board=by('sheet')
@@ -370,7 +371,7 @@ export function vinylLab(saved,showroom,preview,refresh){
   }
   return ()=>{
     if(!panel)build()
-    if(panel.open)return
+    if(!session.begin())return
     variant=saved.variant
     tune=saved.tunes[variant]
     prior={...showroom,dragging:false}
