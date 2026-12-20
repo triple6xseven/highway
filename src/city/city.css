@@ -1,4 +1,5 @@
-#relicCount{color:#d9bdff;white-space:nowrap;letter-spacing:.03em}
+/* A moving distance must not resize City Map and re-dock all touch controls. */
+#relicCount{font-variant-numeric:tabular-nums;color:#d9bdff;white-space:nowrap;letter-spacing:.03em}
 /* Altitude must not resize #cityStop and invalidate the touch HUD layout. */
 #relicCount .flightHeight{display:inline-block;min-inline-size:3ch;letter-spacing:0;font-variant-numeric:tabular-nums;text-align:end;vertical-align:bottom}
 #hud.city .stats{display:none}

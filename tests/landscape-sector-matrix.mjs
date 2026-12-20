@@ -142,9 +142,14 @@ async function motion(mode,index,name,fixture,residency,pull){
   await wait(progress,{mode,name,start,crest,distance:minDistance})
   held=await capture()
   if(sustained){
-   const {frames,overflow}=await p.evaluate(()=>window.__streamProbe.stop())
+   const {frames,callbacks,overflow}=await p.evaluate(()=>window.__streamProbe.stop())
    assert(!overflow&&frames.length>=8,'Incomplete streaming frame sample')
-   stream=streamSummary(frames)
+   stream=streamSummary(frames,callbacks)
+   assert(callbacks.length>=frames.length&&stream.wallClock.longestDrawGaps.length===3,'Missing callback observations')
+   for(const g of stream.wallClock.longestDrawGaps){
+    const measured=g.previousDrawMs+g.simMs+g.hudMs+g.otherCallbackMs+g.outsideObservedCallbackMs
+    assert(Math.abs(measured-g.gapMs)<.01,'Callback wall-time partition does not match the draw gap')
+   }
    assert(stream.crossed120mBoundaries>=2&&stream.advance>=minDistance-5&&stream.backtrack<.02,'Not a continuous mid-descent sample')
    // A single route has twenty 120 m terrain sections. Each City section
    // has terrain, lamps and a road deck; leave room for overlay/ride buffers.

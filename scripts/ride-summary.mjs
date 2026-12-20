@@ -1,6 +1,7 @@
 // Offline triage of v8 extended ride logs. Emit only allowlisted fields.
 import {open} from 'node:fs/promises'
 import {pathToFileURL} from 'node:url'
+import {newSpikeEvidence,recordSpikeEvidence} from './ride-spike-evidence.mjs'
 import {compareVioletPair} from './violet-ride-compare.mjs'
 import {areas,columns,devices,limit,links,maxSpikes,maxWindows,modes,phases,profiles,spikeColumns,summaryColumns,version,views} from '../diagnostics/format.js'
 
@@ -176,15 +177,18 @@ function triage({build,summary,windows,spikes},fixedOutside,freshPeerBuilds,top)
     }
     return {kind,atEnd:info,network,coverage,layoutViewportAtPriorSample,layoutChangedSincePriorSample}
   })
+  const retainedSpikeEvidence=newSpikeEvidence()
   const largest=spikes.map(values=>{
     const p=name=>values[spikeKey[name]], i=p('window')
+    const sample=Number.isSafeInteger(i)&&i>=0&&i<windows.length?windows[i]:null
+    const timingEvidence=recordSpikeEvidence(retainedSpikeEvidence,p,sample?name=>sample[windowKey[name]]:null,trustedOutside)
     const buckets=use=>['work10','sim10','submit10','hud10'].map(name=>
       p(use?'prev'+name[0].toUpperCase()+name.slice(1):name))
     const [before,after]=[buckets(true),buckets(false)]
 
     return {
       window:Number.isSafeInteger(i)&&i>=0&&i<states.length?i+1:null,
-      atMsFromStart:nonnegative(p('ms')),
+      atMsFromStart:nonnegative(p('ms')),timingEvidence,
       windowContext:states[i]??null, mode:modes[p('mode')]??null, route:areas[p('area')]??null,
       level:p('level'), targetFps:p('target'), gapMs:tenths(p('gap10')), intentionalSkips:p('skips'),
       drawCalls:nonnegative(p('draws')), triangles:nonnegative(p('triangles')),
@@ -206,7 +210,7 @@ function triage({build,summary,windows,spikes},fixedOutside,freshPeerBuilds,top)
     boundaries,
     groups:[...groups.values()].map(g=>({...g,cadence:cadenceOf(g),transportByRecentPeers:[...g.transportByRecentPeers.values()],drawFps:hz(g.drawIntervals,g.driveMs),
       callbackHz:g.callbacks>0&&g.coverage!=='includes-hidden-time'?hz(g.callbacks,g.windowMs):null})),
-    largest
+    retainedSpikeEvidence,largest
   }
 }
 

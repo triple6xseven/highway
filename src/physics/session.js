@@ -153,13 +153,15 @@ export function driveCourse(race,dt,command){
 }
 
 function passCrest(p,course,from,road,dt){
-  const grade=course.grade(p.s)
   if(!p.airborne&&p.v>19&&road.vertical*p.v*p.v<-1.08*gravity&&p.dynamics.support<.3){
     p.airborne=true
     p.airV=p.v*road.slope+Math.min(.37,Math.max(0,p.dynamics.heaveRate))
     liftOff(p,Math.atan(road.slope))
   }
   if(p.airborne){
+    // The arriving grade affects airborne pitch and landing only; grounded
+    // tyres already consumed the departure grade above. Include lift-off ticks.
+    const grade=course.grade(p.s)
     p.airY+=course.height(from)-course.height(p.s)+(p.airV-.5*gravity*dt)*dt
     p.airV-=gravity*dt
     airborneRotation(p,dt,p.v,Math.atan(grade))

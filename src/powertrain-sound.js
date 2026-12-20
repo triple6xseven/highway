@@ -1,3 +1,4 @@
+import {engineWave} from './engine-wave.js'
 import {profiles} from './physics/profiles.js'
 import {engineVoiceCatalog} from './engine-voice-catalog.js'
 
@@ -68,7 +69,6 @@ engines.push(
 )
 const testSetup=[null,{idle:1500,redline:14400,torque:110},{idle:2800,redline:5200},{idle:1050,redline:6400}]
 const unit=n=>Math.min(1,Math.max(0,n||0))
-const tau=Math.PI*2
 // A malformed or absent design falls back to the original synthesis. Test rides
 // have no road-car entry, even if a future showroom car reuses their names.
 const characters=profiles.map(({name})=>{
@@ -82,40 +82,6 @@ const characters=profiles.map(({name})=>{
   const [body,intake,edge,air,transients,cruise]=values
   return {body,intake,edge,air,transients,cruise}
 })
-
-function waveform(ctx,spec,intake,character){
-  const n=spec.bank.length
-  const real=new Float32Array(181),imag=new Float32Array(181)
-  // Bore and runner length affect harmonic balance and reflection phase,
-  // not pitch. Both paths remain locked to the two-turn crank cycle.
-  const body=character?.body??1,runner=character?.intake??1,edge=character?.edge??1
-  const width=intake ? .155/runner : .31*spec.pipe*body
-  const travel=(intake?1.45*runner:2.1*body)*spec.pipe
-  const reflection=.46*(intake?runner:body)
-  // Form the Fourier series once. Web Audio builds its band-limited
-  // wavetable from these coefficients and selects the mip level at runtime.
-  for(let k=1;k<real.length;k++){
-    const order=k/n
-    const pulse=1/(1+(width*order)**2)
-    const ring=(intake ? .14+.9*order/(order+1.12):.92+.19*Math.cos(k*.47))
-    let x=0,y=0
-    for(let i=0;i<n;i++){
-      const level=spec.bank[i]
-      const offset=spec.delay*(1-level)+.009*Math.sin((i+1)*3.81)
-      const phase=tau*order*(i+(spec.spacing?.[i]??0)+(intake?-.26-offset*.57:offset))
-      const weight=intake?1.09-level*.57:level
-      x+=weight*Math.cos(phase)
-      y+=weight*Math.sin(phase)
-    }
-    const a=ring*pulse*(1+(edge-1)*order/(2+order))/n
-    // A pressure pulse and its delayed reflection of opposite polarity.
-    const d=order*travel
-    const u=1-reflection*Math.cos(d),v=reflection*Math.sin(d)
-    real[k]=a*(x*u-y*v)
-    imag[k]=a*(x*v+y*u)
-  }
-  return ctx.createPeriodicWave(real,imag)
-}
 
 export function makePowertrain(ctx,bus,{tone,filter,hiss,follow,envelope}){
   // PeriodicWave retains browser-side antialiased tables. Keep the last
@@ -140,7 +106,7 @@ export function makePowertrain(ctx,bus,{tone,filter,hiss,follow,envelope}){
     character=characters[index]
     let pair=waves.get(index)
     if(!pair){
-      pair=[waveform(ctx,spec,false,character),waveform(ctx,spec,true,character)]
+      pair=[engineWave(ctx,spec,false,character),engineWave(ctx,spec,true,character)]
       if(waves.size>=5)waves.delete(waves.keys().next().value)
       waves.set(index,pair)
     }

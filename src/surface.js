@@ -115,69 +115,8 @@ const roadShader=common+coverageGLSL+`
       float grooves=sin((x+grain.b*.045)*3.30693);
       float wet=smoothstep(.22,.75,puddles.b*.57+puddles.g*.38+grain.g*.22-.08*grooves*grooves);
       float fleck=(grain.r-.5)*.8+(grit.r-.5)+(grain.g-.5);
-      float glare=exp(-abs(scr.x-sun)*aspect*5.);
-      vec2 reflected=vec2(scr.x+(grit.g-.5)*.12+(grain.g-.5)*.047,
-        2.*horizon-scr.y+.084*fleck);
-      vec3 reflection=fullMirror>.5?sky(reflected):horizonColor*(.56+.21*glare);
-      col=vec3(.069,.065,.139)+vec3(.073,.071,.105)*grain.g;
-      col+=vec3(.06,.046,.09)*(grooves*.27+fleck+grit.g);
       wet=mix(wet,1.,storm.y*.79);
-      float gleam=.085+.33*wet+.285*max(.0,1.-(horizon-scr.y)*5.);
-      col+=reflection*gleam*vec3(.93,.73,1.)*(.76+fleck*.55);
-      col+=glare*vec3(.73,.18,.08)*(.12+wet*.28+fleck*.18);
-      col=mix(col,col*vec3(.38,.82,1.15)+vec3(.0,.075,.16)*wet,deep);
-      col+=deep*vec3(.08,.47,.69)*pow(1.-abs(grit.b+grain.b-1.),17.)*.46;
-      if(magic>.001){
-        // Moving caustic lace with violet shadows, a silver path to the moon
-        // and a second interference pattern that opens up under boost.
-        vec2 water=vec2(x*.065,s*.0375)+.043*(puddles.gb-.5);
-        float ripple=texture2D(rough,water+vec2(.023,-.012)*dream).g;
-        float crossWave=texture2D(rough,water.yx*1.5+vec2(.004,.019)*dream).b;
-        float crest=abs(ripple+.83*crossWave-.92);
-        float focus=exp(-crest*27.);
-        float glint=exp(-abs(scr.x-sun+.031*fleck)*aspect*8.);
-        vec3 moonlight=mix(vec3(.018,.032,.097),vec3(.014,.22,.25),wet);
-        moonlight+=vec3(.024,.68,.61)*focus*(.36+.56*wet+.25*nitro);
-        moonlight+=vec3(.38,.095,.64)*smoothstep(.19,.42,crest);
-        moonlight+=vec3(.46,.79,.92)*glint*(.16+.56*wet+.4*fleck);
-        moonlight+=neon*exp(-abs(a-6.82-7.6*wide)*1.48)*(.2+.26*wet);
-        col=mix(col,moonlight,magic);
-      }
-      col+=neon*exp(-abs(a-8.06-7.6*wide)*1.12)*(.27+.67*wet+.35*fleck);
-      // Resolve metallic flecks and the streaks cast by roadside windows.
-      if(detail>.5){
-        float fine=texture2D(rough,uv*vec2(.65,.9375)).r;
-        float shimmer=smoothstep(.72,.93,fine+.096*grit.b);
-        col+=vec3(.54,.42,.32)*shimmer*wet;
-        float bands=texture2D(rough,vec2(.37*x+grain.g*.046,s*.00625)).g;
-        float glass=pow(smoothstep(.41,.78,bands),2.)*wet;
-        col+=neon*glass*(.17+.34*deep)*smoothstep(1.3,7.8,a);
-        float tire=1.-smoothstep(.03,.16,abs(abs(mod(x,3.8)-1.9)-.89));
-        col*=1.-tire*.13;
-      }
       float lane=abs(a-3.8*clamp(floor(a/3.8+.5),1.,1.+2.*wide));
-      float dash=repeatStripe(s+5.,10.,1.89,alongAA);
-      float marks=max(stripe(min(a,lane),.072)*dash,stripe(a-7.66-7.6*wide,.08));
-      col=mix(col,vec3(.97,.82,.8)+.22*fleck+.16*neon,marks*(.84+.16*wet)*(1.-circuit));
-      if(plaza>.5 && s<28.){
-        // Numbered light bays are painted in stable road coordinates.
-        float rear=1.-smoothstep(3.2,3.8,abs(s));
-        float tile=abs(mod(x,3.8)-1.9);
-        float outer=stripe(tile-1.54,.038)*rear;
-        float bracket=(1.-smoothstep(1.48,1.58,tile))*stripe(abs(s)-3.21,.055)*smoothstep(.42,.51,tile);
-        vec3 hue=mix(vec3(.99,.16,.52),vec3(.16,.91,.93),step(0.,x));
-        vec3 deck=vec3(.069,.061,.14)+.065*fleck+grit.g*.08;
-        float grid=max(stripe(mod(s,2.)-1.,.017),stripe(mod(x,1.9)-.95,.016));
-        deck*=1.-.52*grid;
-        deck+=hue*(.14+.26*wet+.08*fleck)*exp(-abs(tile-1.54)*2.1);
-        deck+=vec3(.75,.31,.48)*(.3+.23*fleck)*exp(-abs(abs(s)-6.)*1.35);
-        deck+=hue*(.64+.27*grain.r)*(bracket+outer);
-        deck+=hue*stripe(abs(s)-10.,.082)*.65;
-        float arrows=stripe(mod(s+tile*.65,3.)-1.5,.115);
-        deck+=arrows*(.21+.53*max(0.,sin(s*.7-clock*2.7)))*hue*
-          smoothstep(5.,6.,s)*(1.-smoothstep(.96,1.01,tile));
-        col=mix(deck,col,smoothstep(12.,28.,abs(s)));
-      }
       if(passRoad>.5){
         // Worn twin amber lines, rumble paint and passing pools of lantern light.
         float blue=exp(-abs(x+.7)*.8)*.16;
@@ -201,14 +140,79 @@ const roadShader=common+coverageGLSL+`
         col+=stripe(a-.30,.04)*repeatStripe(s,9.,.18,alongAA)*vec3(1.,.86,.52);
         if(abs(d+lapPosition)<1.||abs(d+lapPosition-2400.)<1.)
           col=mix(vec3(.05),vec3(.99),mod(floor(2.*x)+floor(2.*s),2.));
-      }else if(circuit>.5){
-        float edge=smoothstep(7.11,7.16,a);
-        vec3 curb=mix(vec3(.99,.06,.33),vec3(.98,.95,1.),stripe(mod(s,4.)-2.,1.));
-        col=mix(col,curb*(.75+fleck*.12),edge*.95);
-        col+=vec3(.9,.91,.85)*stripe(a-6.93,.074);
-        col*=1.-.225*stripe(abs(a-4.4),.15);
-        float flag=mod(floor(2.*x)+floor(2.*s),2.);
-        if(abs(d+lapPosition)<1.||abs(d+lapPosition-1680.)<1.)col=mix(vec3(.05),vec3(.99),flag);
+      }else{
+        // The pass paints its own asphalt. Do not shade the highway surface
+        // (including its two Ultra detail taps) underneath that replacement.
+        float glare=exp(-abs(scr.x-sun)*aspect*5.);
+        vec2 reflected=vec2(scr.x+(grit.g-.5)*.12+(grain.g-.5)*.047,
+          2.*horizon-scr.y+.084*fleck);
+        vec3 reflection=fullMirror>.5?sky(reflected):horizonColor*(.56+.21*glare);
+        col=vec3(.069,.065,.139)+vec3(.073,.071,.105)*grain.g;
+        col+=vec3(.06,.046,.09)*(grooves*.27+fleck+grit.g);
+        float gleam=.085+.33*wet+.285*max(.0,1.-(horizon-scr.y)*5.);
+        col+=reflection*gleam*vec3(.93,.73,1.)*(.76+fleck*.55);
+        col+=glare*vec3(.73,.18,.08)*(.12+wet*.28+fleck*.18);
+        col=mix(col,col*vec3(.38,.82,1.15)+vec3(.0,.075,.16)*wet,deep);
+        col+=deep*vec3(.08,.47,.69)*pow(1.-abs(grit.b+grain.b-1.),17.)*.46;
+        if(magic>.001){
+          // Moving caustic lace with violet shadows, a silver path to the moon
+          // and a second interference pattern that opens up under boost.
+          vec2 water=vec2(x*.065,s*.0375)+.043*(puddles.gb-.5);
+          float ripple=texture2D(rough,water+vec2(.023,-.012)*dream).g;
+          float crossWave=texture2D(rough,water.yx*1.5+vec2(.004,.019)*dream).b;
+          float crest=abs(ripple+.83*crossWave-.92);
+          float focus=exp(-crest*27.);
+          float glint=exp(-abs(scr.x-sun+.031*fleck)*aspect*8.);
+          vec3 moonlight=mix(vec3(.018,.032,.097),vec3(.014,.22,.25),wet);
+          moonlight+=vec3(.024,.68,.61)*focus*(.36+.56*wet+.25*nitro);
+          moonlight+=vec3(.38,.095,.64)*smoothstep(.19,.42,crest);
+          moonlight+=vec3(.46,.79,.92)*glint*(.16+.56*wet+.4*fleck);
+          moonlight+=neon*exp(-abs(a-6.82-7.6*wide)*1.48)*(.2+.26*wet);
+          col=mix(col,moonlight,magic);
+        }
+        col+=neon*exp(-abs(a-8.06-7.6*wide)*1.12)*(.27+.67*wet+.35*fleck);
+        // Resolve metallic flecks and the streaks cast by roadside windows.
+        if(detail>.5){
+          float fine=texture2D(rough,uv*vec2(.65,.9375)).r;
+          float shimmer=smoothstep(.72,.93,fine+.096*grit.b);
+          col+=vec3(.54,.42,.32)*shimmer*wet;
+          float bands=texture2D(rough,vec2(.37*x+grain.g*.046,s*.00625)).g;
+          float glass=pow(smoothstep(.41,.78,bands),2.)*wet;
+          col+=neon*glass*(.17+.34*deep)*smoothstep(1.3,7.8,a);
+          float tire=1.-smoothstep(.03,.16,abs(abs(mod(x,3.8)-1.9)-.89));
+          col*=1.-tire*.13;
+        }
+        float dash=repeatStripe(s+5.,10.,1.89,alongAA);
+        float marks=max(stripe(min(a,lane),.072)*dash,stripe(a-7.66-7.6*wide,.08));
+        col=mix(col,vec3(.97,.82,.8)+.22*fleck+.16*neon,marks*(.84+.16*wet)*(1.-circuit));
+        if(plaza>.5 && s<28.){
+          // Numbered light bays are painted in stable road coordinates.
+          float rear=1.-smoothstep(3.2,3.8,abs(s));
+          float tile=abs(mod(x,3.8)-1.9);
+          float outer=stripe(tile-1.54,.038)*rear;
+          float bracket=(1.-smoothstep(1.48,1.58,tile))*stripe(abs(s)-3.21,.055)*smoothstep(.42,.51,tile);
+          vec3 hue=mix(vec3(.99,.16,.52),vec3(.16,.91,.93),step(0.,x));
+          vec3 deck=vec3(.069,.061,.14)+.065*fleck+grit.g*.08;
+          float grid=max(stripe(mod(s,2.)-1.,.017),stripe(mod(x,1.9)-.95,.016));
+          deck*=1.-.52*grid;
+          deck+=hue*(.14+.26*wet+.08*fleck)*exp(-abs(tile-1.54)*2.1);
+          deck+=vec3(.75,.31,.48)*(.3+.23*fleck)*exp(-abs(abs(s)-6.)*1.35);
+          deck+=hue*(.64+.27*grain.r)*(bracket+outer);
+          deck+=hue*stripe(abs(s)-10.,.082)*.65;
+          float arrows=stripe(mod(s+tile*.65,3.)-1.5,.115);
+          deck+=arrows*(.21+.53*max(0.,sin(s*.7-clock*2.7)))*hue*
+            smoothstep(5.,6.,s)*(1.-smoothstep(.96,1.01,tile));
+          col=mix(deck,col,smoothstep(12.,28.,abs(s)));
+        }
+        if(circuit>.5){
+          float edge=smoothstep(7.11,7.16,a);
+          vec3 curb=mix(vec3(.99,.06,.33),vec3(.98,.95,1.),stripe(mod(s,4.)-2.,1.));
+          col=mix(col,curb*(.75+fleck*.12),edge*.95);
+          col+=vec3(.9,.91,.85)*stripe(a-6.93,.074);
+          col*=1.-.225*stripe(abs(a-4.4),.15);
+          float flag=mod(floor(2.*x)+floor(2.*s),2.);
+          if(abs(d+lapPosition)<1.||abs(d+lapPosition-1680.)<1.)col=mix(vec3(.05),vec3(.99),flag);
+        }
       }
       col+=neon*stripe(a-7.99-7.6*wide,.052)*.95;
       if(finishIn>-200. && abs(d-finishIn)<1.6){
