@@ -43,13 +43,13 @@ function roofRunup(game){
 // All ramps are solid lengthwise from the painted entry to the very last
 // metre. A wheel may also land on a roof from either side. Use the higher
 // end of a flight step for swept contact on the way down.
-export function floorAt(x,z,altitude,out={}){
+export function floorAt(x,z,altitude,out={},shelters){
   const ground=elevation(x,z)
   out.y=ground
   out.structure=null
   out.ramp=null
   for(const slab of solidsAt(x,z)){
-    if(slab.kind==='canopy'||slab.galleryLamp)continue
+    if(slab.kind==='canopy'||slab.galleryLamp||slab.tapeBeachShelter&&shelters?.[slab.shelterId])continue
     if(slab.mouthRail){
       if(slab.top<=out.y||slab.y>altitude+.27||!mouthRailContains(slab,x,z))continue
       const top=mouthRailTopAt(slab,x,z)
@@ -324,8 +324,8 @@ export class City {
   recoveryPoint(p=this.player,last=this.recovery){
     const ground={}
     const safe=(x,z)=>{
-      const h=floorAt(x,z,elevation(x,z),ground)
-      if(h.ramp||h.structure||street(x,z)>8||insideSolid(x,h.y+.7,z,2.5)||rampBlocksStop(x,z,h.y))return false
+      const h=floorAt(x,z,elevation(x,z),ground,this.streets.shelters)
+      if(h.ramp||h.structure||street(x,z)>8||insideSolid(x,h.y+.7,z,2.5,false,this.streets.shelters)||rampBlocksStop(x,z,h.y))return false
       return !this.match?.drivers?.some(peer=>{
         const other=peer.previous?.car
         return other&&!other.ridge&&Math.hypot(wrap(x-other.x),wrap(z-other.z))<6
@@ -369,7 +369,7 @@ export class City {
       // Old parking and recovery poses can be below a high ramp. The tyre
       // query intentionally ignores unmountable decks; use the wall volume
       // too, without moving a driver who actually parked on the deck.
-      const landed=floorAt(x,z,y)
+      const landed=floorAt(x,z,y,undefined,this.streets.shelters)
       if(!landed.ramp&&rampBlocksStop(x,z,landed.y)){
         const clear=this.recoveryPoint({x,z,azimuth:a},null)
         if(!clear)return false
@@ -384,7 +384,7 @@ export class City {
     p.ridge=destination?.ridge||0
     p.climb=p.ridge?destination.climb:0
     p.x=x;p.z=z
-    const ground=p.ridge?roadFloor(p,this.ground):floorAt(x,z,y,this.ground)
+    const ground=p.ridge?roadFloor(p,this.ground):floorAt(x,z,y,this.ground,this.streets.shelters)
     this.recovery=null
     this.climbing=this.summit=false
     this.warps++
@@ -459,7 +459,7 @@ export class City {
     this.trafficFlow.clock=this.time+this.trafficOffset
     if(!resuming)return
     if(p.ridge)roadFloor(p,this.ground)
-    else floorAt(p.x,p.z,p.altitude,this.ground)
+    else floorAt(p.x,p.z,p.altitude,this.ground,this.streets.shelters)
     this.recovery=null
     this.climbing=this.summit=false
     this.wheels.clear()
@@ -517,7 +517,7 @@ export class City {
       if(this.summit&&this.events?.enabled)this.events.prize(was.id,was.name+' · Round trip')
       this.climbing=this.summit=false
     }
-    const next=p.ridge?roadFloor(p,this.future):floorAt(p.x,p.z,p.altitude,this.future)
+    const next=p.ridge?roadFloor(p,this.future):floorAt(p.x,p.z,p.altitude,this.future,this.streets.shelters)
     flight(this,dt,prior,next)
     if(!p.ridge)this.wheels.update(this,next,dt)
     this.ground=next
@@ -545,7 +545,7 @@ export class City {
     this.district=mapDistrict(p.x,p.z)
     if(!p.airborne&&!next.structure&&!next.ramp&&p.v>6&&!p.impact&&
        (!this.recovery||p.s-this.recovery.s>24)&&street(p.x,p.z)<8&&
-       !insideSolid(p.x,p.altitude+.7,p.z,2.5)&&!rampBlocksStop(p.x,p.z,p.altitude)){
+       !insideSolid(p.x,p.altitude+.7,p.z,2.5,false,this.streets.shelters)&&!rampBlocksStop(p.x,p.z,p.altitude)){
       this.recovery={x:p.x,z:p.z,azimuth:p.azimuth,s:p.s}
     }
     const priorHits=this.trafficHits??this.hits

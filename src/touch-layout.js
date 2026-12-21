@@ -1,5 +1,5 @@
 import {meterDock} from './fps-meter.js'
-import {connectionDock,steeringDock} from './drive-docks.js'
+import {connectionDock,gasLockDock,quickChatDock,steeringDock,steeringPair} from './drive-docks.js'
 import {stationTopDock} from './radio-dock.js'
 import {applyLayoutSize,layoutSize,layoutSizeDefault,layoutSizeMinimum,layoutSizeMax,
   naturalLayoutSize,resizedLayoutRect,setLayoutSize,stepLayoutSize,usableLayoutSize} from './hud-layout-scale.js'
@@ -10,11 +10,11 @@ import {hudLayoutControls,hudLayoutLabel,hudLayoutLayers,hudLayoutItems,layoutRo
 // Landscape button layout measured from the in-game reference.
 const landscape={
   left:[.086,.875],right:[.192,.875],gas:[.879,.865],brake:[.767,.875],
-  handbrake:[.790,.718],nitro:[.910,.715],autoDrive:[.205,.062],radioGesture:[.824,.186]
+  handbrake:[.790,.718],nitro:[.910,.715],radioGesture:[.824,.186]
 }
 const portraitRadio=[.89,.209]
 const protectedItems='#speed,#ridePing,#spotHint,#cityCrew,#flow,#angleMeter,#wheelMeter,#fps,#perfStats'
-const dockObstacles='#driveStats,#hint:not(:empty),#pass:not(:empty),#cityResult,#lightBar,#academyHud'
+const dockObstacles='#driveStats,#hint:not(:empty),#pass:not(:empty),#cityResult,#lightBar,#academyHud,#firstCityCoach'
 const siblingRows='.tools,#arrows,#pedals,#passActions,#passMeter,.stats,#academyHud,#lightBar'
 const visibleRect=b=>b.width>0&&b.height>0
 
@@ -124,13 +124,7 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     if(!Array.isArray(pos)||pos.length!==2||!pos.every(Number.isFinite))return
     const {box,area,limit}=frame
     if(!visibleRect(box))return
-    let bounds=limit
-    if(node.id==='autoDrive'&&pos===landscape.autoDrive&&hud.classList.contains('city')){
-      // The district tab grows with the name and the notch inset.
-      bounds={left:Math.max(limit.left,get('cityStop').getBoundingClientRect().right+8),
-        right:limit.right,top:limit.top,bottom:limit.bottom}
-    }
-    const [x,y]=fitHudCenter(area.x+pos[0]*area.w,area.y+pos[1]*area.h,box,bounds)
+    const [x,y]=fitHudCenter(area.x+pos[0]*area.w,area.y+pos[1]*area.h,box,limit)
     const natural=naturalLayoutSize(box,scaleOf(node))
     // Classic Thumb already grows the original Nitro via a CSS transform.
     // Bounds still use its visible box, but fixed left/top use the CSS box.
@@ -161,13 +155,20 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     return [...nodes].filter(n=>n&&!except?.contains(n)&&!n.contains(except))
   }
   function rects(nodes){
-    return nodes.map(n=>n.getBoundingClientRect()).filter(visibleRect)
+    return [...nodes].map(n=>n.getBoundingClientRect()).filter(visibleRect)
   }
   function placeMeter(wide,limit){
     clearMeterDock()
-    if(meter.hidden||!hud.classList.contains('city'))return
-    const placed=rects(reserved(meter))
-    const box=meter.getBoundingClientRect(),point=meterDock(box,limit,placed,wide)
+    if(meter.hidden)return
+    const box=meter.getBoundingClientRect()
+    if(!visibleRect(box))return
+    const placed=rects(new Set([...reserved(meter),...hud.querySelectorAll(dockObstacles)]))
+    const fits=box.left>=limit.left&&box.right<=limit.right&&box.top>=limit.top&&box.bottom<=limit.bottom
+    if(!hud.classList.contains('city')&&fits&&!placed.some(a=>overlapsHud(a,box,2)))return
+    const radio=get('radioGesture').getBoundingClientRect()
+    const target=wide&&visibleRect(radio)&&overlapsHud(radio,box,5)?
+      {left:box.left,top:radio.bottom+6,width:box.width,height:box.height}:box
+    const point=meterDock(target,limit,placed,wide)
     if(!point)return
     const [x,y]=point
     if(x===box.left&&y===box.top)return
@@ -240,6 +241,7 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     if(hud.classList.contains('leftHanded'))for(const id in defaults)if(!(id in custom))delete positions[id]
     const inherit=!ownRow&&profile!=='desktop',fixedPad=hud.classList.contains('fixedPad')
     const radio=get('radioGesture'),boxes=new Map()
+    radio.classList.remove('compactDock')
     for(const node of controls){
       const id=node.id
       // An untouched flow control needs no initial rectangle. Collision
@@ -268,6 +270,17 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
       const pos=positions[node.id]
       place(node,pos,{box,area,limit},pos!==defaults[node.id])
     }
+    // Notch clamping can move the outer arrow into the second arrow.
+    // Keep the reference positions when they already leave a usable gap.
+    const left=get('left'),rightArrow=get('right')
+    if(positions.left===landscape.left&&positions.right===landscape.right){
+      const a=left.getBoundingClientRect(),b=rightArrow.getBoundingClientRect()
+      const pair=visibleRect(a)&&visibleRect(b)&&steeringPair(a,b,limit)
+      if(pair){
+        left.style.setProperty('--control-x',pair[0]+'px')
+        rightArrow.style.setProperty('--control-x',pair[1]+'px')
+      }
+    }
     // Finger-size minimums outrank the reference fractions on a shorter display.
     if(positions.handbrake===landscape.handbrake&&positions.nitro===landscape.nitro&&positions.nitro){
       const hand=get('handbrake'),boost=get('nitro')
@@ -285,6 +298,7 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     }
     // Till the other orientation has its own layout, inherit only positions
     // which do not collide with a button or a read-only HUD element there.
+    const inherited=new Set()
     if(inherit){
       let occupied
       for(const [node,box] of boxes){
@@ -300,27 +314,37 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
         if(conflict){
           unplace(node)
           if(anchored)place(node,positions[id],{box,area,limit},positions[id]!==defaults[id])
-        }else occupied.set(node,b)
+        }else{
+          inherited.add(node)
+          occupied.set(node,b)
+        }
       }
     }
-    const box=boxes.get(radio),recover=get('recoverCity'),hostNode=get('rideSocial')
+    const box=boxes.get(radio),recover=get('recoverCity'),hostNode=get('rideSocial'),gasLock=get('autoDrive'),
+      coach=get('firstCityCoach'),chat=get('quickChat')
     // Unspecified stock controls follow the safe-area layout. Never re-dock
     // an explicit (or inherited) position and never write one to the save.
-    const stock=node=>profile!=='desktop'&&controls.includes(node)&&!custom[node.id]&&!(inherit&&alternate[node.id])
-    const recoverBox=stock(recover)&&profile==='touch'&&!recover.hidden&&recover.getBoundingClientRect()
+    const stock=node=>profile!=='desktop'&&controls.includes(node)&&!custom[node.id]&&!inherited.has(node)
+    const mirrored=hud.classList.contains('leftHanded')
+    const anchor=profile==='touch'?(mirrored?rightArrow:left):profile==='thumb'&&fixedPad?pad:null
+    const recoverBox=anchor&&stock(recover)&&!recover.hidden&&recover.getBoundingClientRect()
     const stockRecover=recoverBox&&visibleRect(recoverBox)
     const stockHost=stock(hostNode)&&!hostNode.hidden
+    const stockGasLock=stock(gasLock)&&!gasLock.hidden&&!gasLock.classList.contains('userHudHidden')
+    const stockChat=chat&&stock(chat)&&!chat.hidden
+    if(coach)unplace(coach)
     if(stockRecover)place(recover,[.08,.64],{box:recoverBox,area,limit},false) // release its old toolbar slot before measuring neighbours
     if(box&&visibleRect(box)&&custom.radioGesture)place(radio,custom.radioGesture,{box,area,limit})
-    // Share one geometry snapshot across the three docks. Move the least
-    // important control (radio) last; unwrap the nested ping as one button.
+    // Share one geometry snapshot across the docks. Move the least
+    // important touch control (radio) last; the read-only FPS counter
+    // moves out of these controls' way afterwards. Treat ping as part of Connection.
     let geometry
     function parked(except){
       if(!geometry){
         const nodes=new Set([...reserved(null,!!draft),...hud.querySelectorAll(dockObstacles)])
         geometry=new Map([...nodes].map(n=>[n,n.getBoundingClientRect()]))
       }
-      return [...geometry].filter(([n,b])=>visibleRect(b)&&n!==except&&!n.contains(except)&&!except.contains(n)&&
+      return [...geometry].filter(([n,b])=>visibleRect(b)&&n!==meter&&n!==except&&!n.contains(except)&&!except.contains(n)&&
         (n!==radio||!!custom.radioGesture)&&!(n.id==='ridePing'&&hostNode?.contains(n))).map(([,b])=>b)
     }
     function dock(node,box,point){
@@ -344,9 +368,22 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
         }
       }
     }
+    if(stockGasLock){
+      const occupied=parked(gasLock),bounds=geometry.get(gasLock)
+      const district=get('cityStop').getBoundingClientRect()
+      const card=visibleRect(district)?district:get('driveStats').getBoundingClientRect()
+      if(bounds&&visibleRect(bounds))dock(gasLock,bounds,gasLockDock(bounds,limit,occupied,card,area.x+area.w*.205-bounds.width/2))
+    }
+    if(profile==='thumb'&&fixedPad&&coach&&!coach.hidden){
+      const occupied=parked(coach),bounds=geometry.get(coach)
+      if(bounds&&visibleRect(bounds)&&occupied.some(a=>overlapsHud(a,bounds,5))){
+        dock(coach,bounds,meterDock(bounds,limit,occupied,false,5))
+      }
+    }
     if(stockRecover){
-      const occupied=parked(recover),arrow=geometry.get(get('left'))
-      if(!dock(recover,recoverBox,steeringDock(recoverBox,limit,occupied,arrow))){
+      const occupied=parked(recover),anchorBox=geometry.get(anchor)
+      const indicator=anchor===pad?28:0 // room for the active NITRO / E-brake badge
+      if(!dock(recover,recoverBox,steeringDock(recoverBox,limit,occupied,anchorBox,{indicator}))){
         unplace(recover)
         geometry=null // the toolbar takes its old width again
       }
@@ -355,38 +392,62 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
       const occupied=parked(hostNode),bounds=geometry.get(hostNode)
       if(bounds&&visibleRect(bounds))dock(hostNode,bounds,connectionDock(bounds,limit,occupied,hud.querySelector('.tools').getBoundingClientRect()))
     }
+    if(stockChat){
+      const occupied=parked(chat),bounds=geometry.get(chat)
+      if(bounds&&visibleRect(bounds)&&occupied.some(a=>overlapsHud(a,bounds,5))){
+        dock(chat,bounds,quickChatDock(bounds,limit,occupied))
+      }
+    }
+    function dockRadio(box,obstacles,sideOnly){
+      const preferred=wide?landscape.radioGesture:portraitRadio
+      const right=!(alternate.radioGesture?.[0]<.5)
+      const mid=(limit.left+limit.right)/2
+      const lane=!sideOnly?limit:right?
+        {left:mid-box.width/2,right:limit.right,top:limit.top,bottom:limit.bottom}:
+        {left:limit.left,right:mid+box.width/2,top:limit.top,bottom:limit.bottom}
+      const centered=(x,y)=>[(x-area.x)/area.w,(y-area.y)/area.h]
+      const options=[preferred,[.94,.26],[.94,.37],[.94,.46],[.82,.33],[.82,.44],[.08,.32],[.11,.45],[.12,.52]]
+        .map(([x,y])=>[right?x:1-x,y])
+      const host=get('rideSocial')?.getBoundingClientRect()
+      let alignedTop=null
+      if(wide||radio.classList.contains('withStation')){
+        const top=stationTopDock(box,limit,obstacles,{height:area.h,right,host,belowTools:wide,
+          toolbar:hud.querySelector('.tools').getBoundingClientRect()})
+        if(top){
+          alignedTop=centered(...top)
+          options.unshift(alignedTop)
+        }
+      }
+      function tryDock(pos,gap){
+        place(radio,pos,{box,area,limit})
+        const b=radio.getBoundingClientRect()
+        return b.left>=lane.left-.5&&b.right<=lane.right+.5&&b.top>=lane.top-.5&&b.bottom<=lane.bottom+.5&&
+          !obstacles.some(a=>overlapsHud(b,a,gap))
+      }
+      // The top-band solver can use tighter spacing on a short phone.
+      for(const pos of options)if(tryDock(pos,pos===alignedTop?1:5))return true
+      const [x,y]=options[0]
+      const fit=meterDock({left:area.x+x*area.w-box.width/2,top:area.y+y*area.h-box.height/2,width:box.width,height:box.height},
+        lane,obstacles,false)
+      if(fit&&tryDock(centered(fit[0]+box.width/2,fit[1]+box.height/2),4.5))return true
+      unplace(radio)
+      return false
+    }
     if(box&&visibleRect(box)&&!custom.radioGesture&&profile!=='desktop'){
-        const obstacles=parked(radio)
-        const preferred=wide?landscape.radioGesture:portraitRadio
-        const right=!(alternate.radioGesture?.[0]<.5)
-        const centered=(x,y)=>[(x-area.x)/area.w,(y-area.y)/area.h]
-        const options=[preferred,[.94,.26],[.94,.37],[.94,.46],[.82,.33],[.82,.44],[.08,.32],[.11,.45],[.12,.52]]
-          .map(([x,y])=>[right?x:1-x,y])
-        const host=get('rideSocial')?.getBoundingClientRect()
-        let alignedTop=null
-        if(wide||radio.classList.contains('withStation')){
-          const top=stationTopDock(box,limit,obstacles,{height:area.h,right,host,belowTools:wide,
-            toolbar:hud.querySelector('.tools').getBoundingClientRect()})
-          if(top){
-            alignedTop=centered(...top)
-            options.unshift(alignedTop)
-          }
+      const obstacles=parked(radio)
+      if(!dockRadio(box,obstacles,true)){
+        // On a very crowded driving layer preserve the reachable side even
+        // if its free slot fits the button but not the station title.
+        const hasTitle=radio.classList.contains('withStation')
+        function compact(sideOnly){
+          if(!hasTitle)return false
+          radio.classList.add('compactDock')
+          if(dockRadio(radio.getBoundingClientRect(),obstacles,sideOnly))return true
+          radio.classList.remove('compactDock')
+          return false
         }
-        let found=false
-        for(const pos of options){
-          place(radio,pos,{box,area,limit})
-          const b=radio.getBoundingClientRect()
-          // The top-band solver reserves actual room for the hitbox even
-          // when a short phone cannot fit the legacy five-pixel spacing.
-          if(!obstacles.some(a=>overlapsHud(b,a,pos===alignedTop?1:5))){found=true;break}
-        }
-        if(!found){
-          const [x,y]=options[0]
-          const fit=meterDock({left:area.x+x*area.w-box.width/2,top:area.y+y*area.h-box.height/2,width:box.width,height:box.height},
-            limit,obstacles,false)
-          if(fit)place(radio,centered(fit[0]+box.width/2,fit[1]+box.height/2),{box,area,limit})
-          else unplace(radio)
-        }
+        if(!compact(true)&&!dockRadio(box,obstacles,false))compact(false)
+      }
     }
     if(profile==='desktop')clearMeterDock()
     else placeMeter(wide,limit)
@@ -815,7 +876,7 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     const observer=new ResizeObserver(()=>{if(!draft)reflow()})
     observer.observe(safe)
     requestAnimationFrame(()=>{
-      for(const id of ['quickChat','rideSocial','cityStop','ridePing','radioGesture','descentChip'])if(get(id))observer.observe(get(id))
+      for(const id of ['quickChat','rideSocial','cityStop','ridePing','radioGesture','descentChip','fps'])if(get(id))observer.observe(get(id))
     })
   }
   if(typeof MutationObserver==='function'){
@@ -823,7 +884,7 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
       if(!draft&&!hud.hidden&&records.some(({target,oldValue})=>(oldValue!==null)!==target.hidden))reflow()
     })
     requestAnimationFrame(()=>{
-      for(const id of [...hudLayoutControls,'lightBar','academyHud','quickPhrases']){
+      for(const id of [...hudLayoutControls,'lightBar','academyHud','quickPhrases','firstCityCoach']){
         const node=get(id)
         if(node)observer.observe(node,{attributeFilter:['hidden'],attributeOldValue:true})
       }

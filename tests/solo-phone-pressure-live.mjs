@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {chromium,devices} from 'playwright'
 import {preview} from 'vite'
-const cityMap=process.argv.includes('--city-map')
+const cityMap=process.argv.includes('--city-map'),capture=process.argv.includes('--capture-gap')
 const radio=process.argv.includes('--radio'),heldOnly=process.argv.includes('--held-touch')
 const root=fileURLToPath(new URL('../',import.meta.url))
 const server=await preview({root,configFile:false,base:'/highway/',logLevel:'error',
@@ -76,9 +76,35 @@ try{
     assert.match(exposed.notice,/low frame rate/)
     assert.deepEqual(errors,[])
     console.log(JSON.stringify({exposed}))
-  }else if(radio)await radioForeground()
+  }else if(capture)await captureGap()
+  else if(radio)await radioForeground()
   else if(heldOnly)await heldTouch()
   else await standalone()
+
+  async function captureGap(){
+    await el('arcade').tap()
+    await p.waitForFunction(()=>highwayReport().phase==='drive'&&highwayReport().draws>0)
+    // Keep callbacks and actual GL submissions; inject exactly one 1.8 s
+    // gap, then restore a normal displayed cadence.
+    const recovered=await p.evaluate(async()=>{
+      await new Promise(resolve=>requestAnimationFrame(resolve))
+      const report=()=>({ticks:highwayReport().ticks,gl:fixture.gl,phase:highwayReport().phase})
+      const before=report()
+      fixture.dt=1800
+      await new Promise(resolve=>requestAnimationFrame(resolve))
+      const after=report()
+      fixture.dt=1000/60
+      await new Promise(resolve=>requestAnimationFrame(resolve))
+      return {before,after,normal:report()}
+    })
+    assert.deepEqual([recovered.before.phase,recovered.after.phase,recovered.normal.phase],['drive','drive','drive'])
+    const first=recovered.after.ticks-recovered.before.ticks
+    assert(first>0&&first<=6,'The returning frame has at most six physics ticks: '+JSON.stringify(recovered))
+    assert(recovered.after.gl>recovered.before.gl,'The returning frame draws the real road')
+    assert.equal(recovered.normal.ticks-recovered.after.ticks,2,'Next normal frame restores 120 Hz physics')
+    assert.deepEqual(errors,[])
+    console.log(JSON.stringify({captureGap:recovered}))
+  }
 
   async function openOrbital(){
     await el('downhill').tap()

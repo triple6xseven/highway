@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import {SoloPhonePressure} from '../src/solo-phone-pressure.js'
+import {mobileRideDelta,recoveryGap} from '../src/mobile-frame-recovery.js'
 
 const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
 // Exercise the actual user-facing callback with controlled slow subsystems.
@@ -10,6 +11,7 @@ const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
 const animate=main.slice(main.indexOf('function animate(now){'),main.indexOf('\nfunction setTeam('))
 function fixture({recording=false,details=recording,gpu=false,capped=false,hidden=false,replay=false,phone=false,android=false,city=true,ridge=false,course=null,wide=false,paired=false,target=30,fpsMode=undefined,saver=false,drawThrows=false,frameTimes=[100],beforeFrame}={}){
   let wall=100,reads=0,from=0,kind,pacing,adaptation
+  const deltas=[]
   const marks=new Map(),events=[]
   const work=(name,ms,output)=>()=>{events.push(name);wall+=ms;return output}
   const record=Object.assign((...args)=>{
@@ -21,10 +23,10 @@ function fixture({recording=false,details=recording,gpu=false,capped=false,hidde
     mark(index){marks.set(index,wall-from);from=wall},
     end(value){kind=value;marks.set(11,wall-from)}
   }
-  const env={recordRide:record,phonePressure:new SoloPhonePressure(),rewind:{active:false},lost:false,document:{hidden},playing:()=>!replay&&env.phase==='drive',split:null,pair:paired?{active:true,cap:30,poll(){},audio(){},draw(){}}:null,
+  const env={recordRide:record,phonePressure:new SoloPhonePressure(),mobileRideDelta,recoveryGap,rewind:{active:false},lost:false,document:{hidden},playing:()=>!replay&&env.phase==='drive',split:null,pair:paired?{active:true,cap:30,poll(){},audio(){},draw(){}}:null,
     pollGamepad:work('padAndRadio',20),padMirror:false,radio:{audition:false,menuMusic:false},audioCheck:101,audioGate:{},last:0,
     phase:'drive',replay:{active:replay,draw:work('replay',11)},idleTime:0,
-    performance:{now(){reads++;return wall}},clock:{ticks:0},scrub:()=>false,run:work('sim',7),phoneFeel:null,
+    performance:{now(){reads++;return wall}},clock:{ticks:0},scrub:()=>false,run(dt){deltas.push(dt);work('sim',7)()},phoneFeel:null,
     stats:{simulation:work('simStats',2),gpu:{begin:work('gpuSetup',40,true),end:work('gpuEnd',4)},record:work('drawStats',4)},
     world:{target,widePassPacing:wide,renderer:{},requestCityVisuals:()=> 'ready',markers(){},adapt(...args){adaptation=args;return work('adapt',200,true)()},warmCockpit:work('warm',25,true),draw:drawThrows?()=>{work('draw',22)();throw Error('draw failed')}:work('draw',22)},
     pacer:{due:(...opts)=>{pacing=opts;return !capped}},dirtyFrame:false,race:{city,course,player:{ridge}},localFlight:()=>false,driverPending:()=>true,sync:work('sync',5),
@@ -38,7 +40,7 @@ function fixture({recording=false,details=recording,gpu=false,capped=false,hidde
     const frame=runInNewContext(`${animate}\nanimate`,env)
     frameTimes.forEach((now,index)=>{beforeFrame?.(env,index);frame(now)})
   }catch(e){if(!drawThrows)throw e;error=e.message}
-  return {reads,kind,marks,events,pacing,adaptation,error,phase:env.phase,mapOpen:env.cityMap.visible}
+  return {reads,kind,marks,events,pacing,adaptation,error,deltas,phase:env.phase,mapOpen:env.cityMap.visible}
 }
 
 test('marks run around actual callback phases and include the FPS strip before done',()=>{
@@ -157,4 +159,21 @@ test('held and released manual controls continue driving under sustained pressur
   assert.equal(after.phase,'drive')
   assert.equal(after.events.filter(x=>x==='pressureWarning').length,1)
   assert(!after.events.includes('pressurePause')&&!after.events.includes('assistChanged'))
+})
+
+
+test('mobile free drive returns from a capture-sized callback gap without replaying missed inputs',()=>{
+  const free=fixture({phone:true,frameTimes:[100,410,8500,8516]})
+  assert.deepEqual(free.deltas,[1/60,.05,.05,.016])
+  assert.equal(free.events.filter(e=>e==='draw').length,4,'The first frame back still presents the road')
+  assert.equal(free.events.filter(e=>e==='warm').length,2,'Do not start optional cabin work during recovery')
+})
+test('phone recovery does not rewrite peer, ranked, or two-seat drive clocks',()=>{
+  for(const opts of [{phone:false},{phone:true,paired:true},{phone:true,course:{index:1}}]){
+    assert.equal(fixture({...opts,frameTimes:[100,420]}).deltas.at(-1),.32)
+  }
+  for(const key of ['match','openLAN','trial','lesson','arena','daily']){
+    const value=key==='arena'?{active:true}:key==='daily'?{status:'running'}:{}
+    assert.equal(mobileRideDelta({[key]:value},.32),.32,key)
+  }
 })

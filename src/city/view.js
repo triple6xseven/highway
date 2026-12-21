@@ -38,6 +38,7 @@ import {rims} from '../garage.js'
 import {paintOf,driverMark,positionDriver} from '../paint.js'
 import {SteeringPose} from '../steering-pose.js'
 import {cityTakeoffPose,cityBodyPitch} from './takeoff-pose.js'
+import {makeWaterfallContact} from './waterfall-contact-view.js'
 
 // Link the slowest programs while the driver is still in the menu.
 // Delay the tiled city, lighting atlas and full building meshes until entry.
@@ -95,7 +96,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   yield
   const ridge=makeRidge(scene,u,facade,inner)
   yield
-  const skid=makeSkid(scene,null,space),jets=makeEffects(scene)
+  const skid=makeSkid(scene,null,space),jets=makeEffects(scene),waterfall=makeWaterfallContact(scene,signal)
   const hangar=hangarView(scene,u)
   const riders=Array.from({length:3},()=>({rack:new SteeringPose(),cache:[]}))
   const riderStream=u.cityRiders={prepared:0}
@@ -341,7 +342,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       const want=length
       let reach=length
       if(!p.ridge){
-        reach=boomLength(p,sn,cs,base+1.12,height-grade*length-1.12,length)
+        reach=boomLength(p,sn,cs,base+1.12,height-grade*length-1.12,length,g.streets?.shelters)
       }else if(p.climb<98){
         const {fx,fz,side,width}=g.ground
         const lateral=fz*sn+fx*cs
@@ -353,7 +354,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       length=boom
       const squeezed=1-smooth(1.35,Math.min(want,5.15),length)
       const rise=Math.max(height,2.4*squeezed)+squeezed*.93-grade*length
-      if(squeezed>0&&!p.ridge)length=boom=Math.min(boom,boomLength(p,sn,cs,base+1.12,rise-1.12,length))
+      if(squeezed>0&&!p.ridge)length=boom=Math.min(boom,boomLength(p,sn,cs,base+1.12,rise-1.12,length,g.streets?.shelters))
       const x=p.x-length*sn,z=p.z+length*cs
       camera.position.set(x,Math.max(p.ridge?base-2:elevation(x,z)+.71,base+rise),z)
       const ahead=(air?7:5)-3.85*squeezed
@@ -395,7 +396,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       if(naming)names.finish()
       if(leader)pacer.draw(scene,leader,p,null,w,h)
       if(town.visible){
-        blocks(p,eco,frustum,camera.position,busy,dt,reset)
+        blocks(p,eco,frustum,camera.position,busy,dt,reset,g,reduced)
         keep(g,frustum,eco,reduced)
         palms(g,frustum,eco,reduced)
         props(g,camera,frustum,eco,reduced)
@@ -410,6 +411,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
         markers(g,frustum,eco,reduced)
         for(const root of town.children)if(root.visible&&root.matrixWorldAutoUpdate)root.updateMatrixWorld()
       }else blocks.hide()
+      waterfall.update(p,dt,newRide,town.visible&&!g.cinematic&&!test,eco,reduced)
       skid(p,dt,u.submerged.value,!reset&&!test,eco,reduced)
       jets.update(hero,p,dt,fp||g.shot==='rear',reduced,!!test,eco,u.submerged.value,false,push)
       const trafficRush=g.trafficFlow?Math.min(.18,g.trafficFlow.combo*.033)*clamp(g.trafficFlow.until-g.trafficFlow.clock,0,1):0
@@ -429,6 +431,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   render.effectMeshes=jets.shaderMeshes
   render.warmHangar=type=>hangar.warm(type,lens.uploadGeometry)
   render.restoreGPU=()=>{
+    waterfall.clear()
     hangar.resetGPU()
     uploaded=new WeakSet()
     for(const rider of riders)rider.ready=null

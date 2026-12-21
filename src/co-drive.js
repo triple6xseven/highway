@@ -52,6 +52,7 @@ export class CoDrive{
       b.events=new CityChallenges(localBook(undefined,undefined,'clear',b.handling==='adrenaline'),
         profiles[1].nick,saved.cityChallenges!==false,()=>{})
       b.streets.active=a.streets.active
+      b.streets.shelterState=a.streets.shelterState
       for(const field of ['parkedUntil','hiddenUntil','bursts'])b.trafficFlow[field]=a.trafficFlow[field]
     }else{
       const p=a.player,q=b.player
@@ -146,6 +147,7 @@ export class CoDrive{
       }
       b.trafficOffset=a.trafficOffset
       if(b.streets.active!==a.streets.active)b.streets.active=a.streets.active
+      if(b.streets.shelterState!==a.streets.shelterState)b.streets.shelterState=a.streets.shelterState
     }
   }
   step(state,now){

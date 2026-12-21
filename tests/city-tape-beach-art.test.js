@@ -6,6 +6,7 @@ import {TileWriter} from '../src/city/blocks-view.js'
 import {parkingTile} from '../src/city/parking.js'
 import {streetscape} from '../src/city/monuments.js'
 import {paintTapeBeach} from '../src/city/tape-beach-art.js'
+import {shelterKind,shelterPartCount,shelterTile} from '../src/city/tape-beach-shelter-render.js'
 import {tapeBeachShelterSolids,tapeBeachShelters,tapeShelterRoof} from '../src/city/tape-beach-shelter-plan.js'
 import {City,floorAt} from '../src/city/drive.js'
 import {sites} from '../src/city/street-plan.js'
@@ -46,7 +47,9 @@ test('Tape Beach shelters are bounded additions to exactly three existing street
     for(let i=0;i<g.index.count;i++){
       assert.deepEqual(point(all,i),point(g,i),'included by the live street tile builder')
       assert.deepEqual(tint(all,i),tint(g,i))
-      assert.equal(tint(g,i)[3],4,'all finishes use the existing matte street shader')
+      const kind=tint(g,i)[3],tag=shelterKind(shelterTile(c).id,0)
+      assert(kind===4||kind>=tag&&kind<tag+shelterPartCount,
+        'the pad and moving parts both use the same matte street shader')
     }
     for(let i=0;i<g.index.count;i+=3){
       const a=point(g,i),b=point(g,i+1),c=point(g,i+2)

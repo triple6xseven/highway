@@ -32,6 +32,8 @@ import {paintMoonchalk} from './biome-moonchalk.js'
 import {paintBasilicaPerimeter} from './basilica-perimeter.js'
 import {paintOrbitalMarker} from './orbit-marker.js'
 import {paintBiomeTransitions} from './biome-transitions.js'
+import {isShelterKind,prepareShelterTile,shelterMatrices,shelterRenderBase,shelterRenderEnd,
+  shelterTile,updateShelterTile} from './tape-beach-shelter-render.js'
 
 // Both levels converge on the same shaded silhouette. Distant buildings
 // are cheap, opaque and present before a detailed street tile is submitted.
@@ -458,15 +460,22 @@ function jump(m,r){
 }
 export function facadeMaterial(u,opaque=false,desktop=false){
   u.passes??={value:null}
+  u.shelterParts??={value:shelterMatrices()}
   const defines=opaque?{INSIDE_FACADE:1}:{}
   if(desktop)defines.FACADE_RELIEF=1
   return new T.ShaderMaterial({uniforms:u,side:T.DoubleSide,defines,
     vertexShader:`attribute vec4 tint;
+      uniform mat4 shelterParts[${shelterRenderEnd-shelterRenderBase}];
       varying vec3 v,paint;
       varying vec2 streetUV,tile;
       flat varying float kind;
       void main(){
         vec4 local=vec4(position,1.);
+        kind=tint.w;
+        if(kind>=${shelterRenderBase}.&&kind<${shelterRenderEnd}.){
+          local=shelterParts[int(kind)-${shelterRenderBase}]*local;
+          kind=4.;
+        }
         #ifdef USE_INSTANCING
           local=instanceMatrix*local;
         #endif
@@ -475,7 +484,6 @@ export function facadeMaterial(u,opaque=false,desktop=false){
         int corner=gl_VertexID%4;
         tile=vec2((corner==1||corner==2)?1.:0.,corner>1?1.:0.);
         paint=tint.rgb/255.;
-        kind=tint.w;
         #ifdef USE_INSTANCING_COLOR
           if(kind==2.)paint*=instanceColor;
         #endif
@@ -541,14 +549,14 @@ export class TileWriter extends Geometry {
     this.elements+=6
   }
   quad(a,b,c,d,hex,mode=0){
-    const uv=mode>4
+    const uv=mode>4&&!isShelterKind(mode)
     this.face(this.vertex(a[0],a[1],a[2],hex,mode,uv?0:-1),
       this.vertex(b[0],b[1],b[2],hex,mode,uv?1:-1),
       this.vertex(c[0],c[1],c[2],hex,mode,uv?2:-1),
       this.vertex(d[0],d[1],d[2],hex,mode,uv?3:-1))
   }
   box(x,y,z,w,h,d,hex,mode=0){
-    if(mode>4)return super.box(x,y,z,w,h,d,hex,mode)
+    if(mode>4&&!isShelterKind(mode))return super.box(x,y,z,w,h,d,hex,mode)
     const l=x-w*.5,r=x+w*.5,a=z-d*.5,b=z+d*.5,t=y+h
     const v0=this.vertex(l,y,a,hex,mode),v1=this.vertex(l,y,b,hex,mode)
     const v2=this.vertex(r,y,b,hex,mode),v3=this.vertex(r,y,a,hex,mode)
@@ -582,6 +590,9 @@ export class TileWriter extends Geometry {
   }
 }
 export function* makeBlocks(scene,u,brush,mat,inner,gl,signal){
+  // A rebuilt City scene can reuse both facade uniforms; start its
+  // per-tile cache and matrix array with the same intact identity state.
+  for(const part of u.shelterParts.value)part.identity()
   const horizon=distantCity(scene,u)
   const light=lights(scene,u)
   yield
@@ -624,6 +635,8 @@ export function* makeBlocks(scene,u,brush,mat,inner,gl,signal){
     const geometry=item.geometry
     staticBytes+=geometry.attributes.position.array.byteLength+geometry.attributes.tint.array.byteLength+geometry.index.array.byteLength
     item.userData.window=prepareTileWindow(geometry)
+    const shade=shelterTile(c)
+    if(shade)item.userData.shelter=prepareShelterTile(shade,geometry,item.userData.window)
     item.userData.bounds=geometry.boundingBox.clone()
     item.userData.range=-1
     item.frustumCulled=false
@@ -678,7 +691,7 @@ export function* makeBlocks(scene,u,brush,mat,inner,gl,signal){
       out.constant=plane.distanceToPoint(eye)-out.normal.dot(nextEye)
     }
   }
-  function draw(p,eco,frustum,eye,busy,dt,reset){
+  function draw(p,eco,frustum,eye,busy,dt,reset,g,reduced){
     awaySince=null
     frame++
     horizon(eye,frustum)
@@ -711,6 +724,8 @@ export function* makeBlocks(scene,u,brush,mat,inner,gl,signal){
       mesh.visible=d2<data.limit&&frustum.intersectsBox(data.bounds)&&
         drawWindow(mesh.geometry,data.window,mesh.position,frustum,eye,u.reach.value)
       if(mesh.visible){
+        const shelter=data.shelter
+        if(shelter)updateShelterTile(shelter,g?.streets?.shelters?.[shelter.shade.id],g?.time??0,reduced,u.shelterParts.value)
         const {min,max}=data.bounds
         const dx=Math.max(max.x-eye.x,eye.x-min.x),dy=Math.max(max.y-eye.y,eye.y-min.y)
         const dz=Math.max(max.z-eye.z,eye.z-min.z)

@@ -21,26 +21,26 @@ export function wheelGuide(options){
   return turn+' '+pedals
 }
 
-// Fresh phones show arrows and pedals. Keep the optional Thumb preset ready; never infer
-// that an empty or partial existing profile wants its controls migrated.
+const thumbDefaultsRevision=1
+const newThumb={layout:2,fixedPad:true,anywherePad:false,driftPull:true,pushNitro:true}
+
+// Arrows are still the first-run control. A fresh driver who later selects
+// Thumb has a visible pad ready; a saved layout must not be redocked.
 export function firstRunTouchOptions(preferences,checkpoint,touchOnly){
   if(!touchOnly||preferences!==null||checkpoint!==null)return {}
-  return {control:'touch',analog:normalizeAnalog({
-    layout:2,anywherePad:true,driftPull:true,pushNitro:true
-  })}
+  return {control:'touch',analog:normalizeAnalog(newThumb)}
 }
 
-const thumbDefaultsRevision=1
-
-// Reset only the requested Thumb settings once, including existing saves.
-// The selected input, button positions, sensitivity, and wheel settings
-// remain the player's. A later manual change must always win.
+// Complete only missing legacy fields. A profile that already chose
+// Anywhere, At touch or Fixed, or opted out of a gesture, owns that choice.
 export function resetThumbGesturesOnce(saved){
   if(Number.isSafeInteger(saved?.thumbDefaultsRevision)&&saved.thumbDefaultsRevision>=thumbDefaultsRevision)return {}
   const analog=saved?.analog
   const previous=analog&&typeof analog==='object'&&!Array.isArray(analog)?analog:{}
+  const anywherePad=previous.anywherePad===true
   return {thumbDefaultsRevision,analog:{
-    ...previous,layout:2,fixedPad:false,anywherePad:true,driftPull:true,pushNitro:true
+    ...newThumb,...previous,layout:2,anywherePad,fixedPad:!anywherePad&&previous.fixedPad!==false,
+    driftPull:previous.driftPull!==false,pushNitro:previous.pushNitro!==false
   }}
 }
 

@@ -21,6 +21,7 @@ import { installGamepad,drivingPad } from './gamepad.js'
 import { draft } from './convoy.js'
 import {freePause,idleDrive,mayDropDriveTime} from './online-pause.js'
 import {SoloPhonePressure} from './solo-phone-pressure.js'
+import {mobileRideDelta,recoveryGap} from './mobile-frame-recovery.js'
 import { installMeet } from './meet.js'
 import { startPass,activatePass,passCommand,stepPass,formatTime } from './touge-run.js'
 import {skies as mountainSkies} from './touge-sky.js'
@@ -704,7 +705,8 @@ function cameraControls(){
   el('hud').dataset.rimSide=wheel.side
   el('arrows').hidden=mode==='thumb'||mode==='wheel'
   el('pedals').hidden=mode==='thumb'
-  el('thumbGuide').hidden=mode!=='thumb'||fp
+  // Explicit Thumb can also keep its fixed pad in the cockpit.
+  el('thumbGuide').hidden=mode!=='thumb'||fp&&!saved.analog.fixedPad
   el('wheelGuide').hidden=choice()!=='wheel'
   el('padLabel').hidden=choice()!=='thumb'
   el('speed').hidden=fp
@@ -2209,10 +2211,12 @@ function animate(now){
     }
     const delta=last?Math.max(0,(now-last)/1000):1/60
     const dt=Math.max(.0001,Math.min(.1,delta))
+    const mobile=!!(device.ios||device.android)
+    const recovering=mobile&&playing()&&delta>=recoveryGap
     last=now
     // A sustained foreground slowdown may be reported, but never takes
     // ownership of the ride or changes the throttle, including Gas Lock.
-    if(playing()&&(device.ios||device.android)&&
+    if(playing()&&mobile&&
        phonePressure.sample(race,delta,!!(pair?.active||replay.active||rewind.active||cityMap.visible||
          standings.visible||lobbyProfile.visible||meet.studio||hangar.visible||touchLayout.editing||
          streams.pickerOpen||input.manualDriveActive()))){
@@ -2247,7 +2251,7 @@ function animate(now){
       // The local input, peer clock and 120 Hz accumulator run on every
       // animation callback, including frames that do not submit GPU work.
       const before=performance.now(),ticks=clock.ticks
-      if(pair?.active||!scrub(delta))run(delta)
+      if(pair?.active||!scrub(delta))run(recovering&&!pair?.active?mobileRideDelta(race,delta):delta)
       if(pair?.active)pair.audio(dt)
       if(phoneFeel&&saved.phoneVibration!==false){
         const live=playing()&&!gamepadActive&&!race.match?.localAway&&!rewind.active&&
@@ -2274,7 +2278,7 @@ function animate(now){
     const showroom=phase==='menu'||phase==='garage'
     // Prepare at most one cabin stage per submitted drive frame. Never park
     // input, simulation or road rendering while the old camera is still live.
-    if(phase!=='garage'&&driverPending()&&world.warmCockpit('driver',undefined,race.setup?.redline))sync()
+    if(!recovering&&phase!=='garage'&&driverPending()&&world.warmCockpit('driver',undefined,race.setup?.redline))sync()
     timing?.mark(5)
     // Follow the pointer at display cadence. Parked previews keep the menu's idle cap.
     const table=workshop.showroom

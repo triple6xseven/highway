@@ -170,7 +170,7 @@ export function fly(game,dt,command,floorAt){
   // Ease out vertical thrust before the edge of the loaded airspace.
   if(p.airV>0)p.airV=Math.min(p.airV,(ceiling-p.altitude)*2.5)
   p.altitude+=p.airV*dt
-  const ground=floorAt(p.x,p.z,Math.max(oldY,p.altitude),game.ground)
+  const ground=floorAt(p.x,p.z,Math.max(oldY,p.altitude),game.ground,game.streets?.shelters)
   const skim=!p.airborne&&p.prototype===plane&&Math.hypot(p.mx,p.mz)<19
   if(p.altitude<=ground.y+1e-5||skim&&p.altitude-ground.y<.15){
     const landing=ground.gx*p.mx+ground.gz*p.mz-p.airV

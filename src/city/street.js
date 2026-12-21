@@ -2,6 +2,7 @@ import {roadPulse} from './curbs.js'
 import {clamp,wrap} from './atlas.js'
 import {sites,contactsAt} from './street-plan.js'
 import {streetTouches} from './street-footprints.js'
+import {tapeBeachShelters,inShelterArea,shelterImpactSpeed,shelterRubbleSeconds} from './tape-beach-shelter-plan.js'
 
 // Hangar rides don't run City challenges. Their invisible course markers
 // must not generate local hits or knock down another driver's visible gate.
@@ -11,6 +12,14 @@ const simultaneous=128
 const restore=regrow+.58
 const live=(hit,t)=>hit&&t>=hit.at&&t-hit.at<restore
 const packed=hit=>[hit.id,hit.vx,hit.vz]
+const emptyShelters=()=>tapeBeachShelters.map(()=>null)
+function rememberShelter(state,id,at,event){
+  state.events[id]=event
+  state.log.push({id,at,event,seq:++state.revision})
+  // With a 48 s minimum and only three sites, the last 24 changes
+  // cover the entire replay window even when every site is driven hard.
+  if(state.log.length>24)state.log.shift()
+}
 const finiteSpeed=v=>Number.isSafeInteger(v)&&Math.abs(v)<=145
 
 // The same immutable break event animates every fragment in the renderer.
@@ -23,6 +32,27 @@ export class StreetState {
   revision=0
   audio=null
   until=0
+  shelterState={events:emptyShelters(),log:[],revision:0}
+  get shelters(){return this.shelterState.events}
+  fractureShelter(solid,at,normalSpeed,vx,vz){
+    const id=solid.shelterId,state=this.shelterState
+    if(!tapeBeachShelters[id]||state.events[id]||normalSpeed<shelterImpactSpeed||
+      Math.hypot(vx,vz)<shelterImpactSpeed)return false
+    const event={id,at,x:solid.x,z:solid.z,vx,vz,sound:'stone',seq:state.revision+1}
+    rememberShelter(state,id,at,event)
+    this.audio=event
+    return true
+  }
+  restoreShelters(game){
+    const drivers=game.localRiders??game.match?.drivers
+    for(const shade of tapeBeachShelters){
+      const event=this.shelters[shade.id]
+      if(event&&game.time-event.at>=shelterRubbleSeconds&&!inShelterArea(shade,game.player)&&
+        !drivers?.some(d=>inShelterArea(shade,d.remote))){
+        rememberShelter(this.shelterState,shade.id,game.time,null)
+      }
+    }
+  }
   knock(site,at,vx,vz,local){
     const old=this.active.get(site.id)
     if(live(old,at))return false
@@ -42,6 +72,7 @@ export class StreetState {
     const p=game.player,t=game.time
     if(t>=this.until){
       this.until=t+.5
+      this.restoreShelters(game)
       for(const [id,hit] of this.active)if(t-hit.at>=restore)this.active.delete(id)
     }
     if(p.v<1.6||p.airY>5.8)return
@@ -130,8 +161,18 @@ export class StreetReplay {
   active=new Map()
   cursor=-Infinity
   next=0
+  shelters=emptyShelters()
+  shelterLog=[]
+  shelterRevision=0
   record(source,time){
-    if(!source||source.revision===this.revision)return
+    if(!source)return
+    const state=source.shelterState
+    if(state&&state.revision!==this.shelterRevision){
+      for(const change of state.log)if(change.seq>this.shelterRevision)this.shelterLog.push(change)
+      if(this.shelterLog.length>24)this.shelterLog.splice(0,this.shelterLog.length-24)
+      this.shelterRevision=state.revision
+    }
+    if(source.revision===this.revision)return
     let insert=false
     for(const hit of source.active.values())if(hit.seq>this.revision){
       // Late admission brings a short history from the host.
@@ -146,6 +187,12 @@ export class StreetReplay {
   seek(time,cut=false){
     this.audio=null
     const recent=!cut&&time>=this.cursor&&time-this.cursor<.32?this.cursor:time
+    this.shelters.fill(null)
+    for(const {id,at,event} of this.shelterLog){
+      if(at>time)break
+      this.shelters[id]=event
+      if(event&&at>recent)this.audio=event
+    }
     if(time<this.cursor||this.cursor===-Infinity){this.active.clear();this.next=0}
     this.cursor=time
     for(const [id,event] of this.active)if(!live(event,time))this.active.delete(id)

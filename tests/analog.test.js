@@ -1,6 +1,8 @@
 import {firstRunTouchOptions,resetThumbGesturesOnce} from '../src/analog.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {runInNewContext} from 'node:vm'
 import { analogAxis, normalizeAnalog } from '../src/analog.js'
 import { createInput } from '../src/input.js'
 import { createKeymap } from '../src/keyboard.js'
@@ -287,11 +289,11 @@ test('Anywhere is an explicit preference and never upgrades the old At touch lay
   assert.deepEqual(normalizeAnalog(JSON.parse(JSON.stringify(anywhere))),anywhere)
 })
 
-test('only a new touch-only profile starts on arrows with optional Anywhere gestures ready',()=>{
+test('only a new touch-only profile starts on arrows with a fixed Thumb pad ready',()=>{
   const {control,analog}=firstRunTouchOptions(null,null,true)
   assert.equal(control,'touch')
-  assert.equal(analog.anywherePad,true)
-  assert.equal(analog.fixedPad,false)
+  assert.equal(analog.anywherePad,false)
+  assert.equal(analog.fixedPad,true)
   assert.equal(analog.driftPull,true)
   assert.equal(analog.pushNitro,true)
   assert.deepEqual(firstRunTouchOptions(null,null,false),{})
@@ -300,19 +302,43 @@ test('only a new touch-only profile starts on arrows with optional Anywhere gest
   assert.deepEqual(firstRunTouchOptions(null,'previous checkpoint',true),{})
 })
 
-test('the one-time Thumb reset changes only pad style and extra gestures, not later preferences',()=>{
+test('stored Thumb layout, custom position and optional-gesture choices survive migration',()=>{
   const existing={control:'wheel',hudLayouts:{city:{}},analog:{
     layout:2,fixedPad:true,anywherePad:false,driftPull:false,pushNitro:false,
-    steerSensitivity:1.55,leftHanded:true,wheelArc:true
+    padX:.36,padY:.18,steerSensitivity:1.55,leftHanded:true,wheelArc:true
   }}
-  const update=resetThumbGesturesOnce(existing)
-  assert.deepEqual(Object.keys(update).sort(),['analog','thumbDefaultsRevision'])
-  const after={...existing,...update}
-  assert.equal(after.control,'wheel')
-  assert.equal(after.hudLayouts,existing.hudLayouts)
-  assert.deepEqual(after.analog,{...existing.analog,fixedPad:false,anywherePad:true,driftPull:true,pushNitro:true})
-  assert.equal(existing.analog.anywherePad,false)
-  const changed={...after,analog:{...after.analog,anywherePad:false,pushNitro:false}}
-  assert.deepEqual(resetThumbGesturesOnce(changed),{})
-  assert.equal(changed.analog.pushNitro,false)
+  for(const [fixedPad,anywherePad] of [[true,false],[false,true],[false,false]]){
+    const row={...existing,analog:{...existing.analog,fixedPad,anywherePad}}
+    const update=resetThumbGesturesOnce(row)
+    assert.deepEqual(Object.keys(update).sort(),['analog','thumbDefaultsRevision'])
+    const after={...row,...update}
+    assert.equal(after.control,'wheel')
+    assert.equal(after.hudLayouts,existing.hudLayouts)
+    assert.deepEqual(after.analog,row.analog)
+    const changed={...after,analog:{...after.analog,anywherePad:false,fixedPad:true,pushNitro:true}}
+    assert.deepEqual(resetThumbGesturesOnce(changed),{})
+  }
+  assert.deepEqual(resetThumbGesturesOnce({analog:{padX:.22,pushNitro:false}}).analog,{
+    layout:2,fixedPad:true,anywherePad:false,driftPull:true,pushNitro:false,padX:.22
+  })
+})
+
+test('the actual camera HUD keeps a fixed Thumb pad visible in chase and cockpit only when Thumb owns input',()=>{
+  const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
+  const start=main.indexOf('function cameraControls(){'),end=main.indexOf('\nfunction sync(){',start)
+  assert(start>=0&&end>start,'Find the shipping camera HUD controls')
+  const hide=runInNewContext(`(view,mode,analog)=>{
+    const nodes=new Map(),el=id=>{
+      if(!nodes.has(id))nodes.set(id,{dataset:{},classList:{toggle(){}}})
+      return nodes.get(id)
+    }
+    const saved={view,analog},wheel={},race={},drivingView=v=>v
+    const inCabin=v=>v==='cockpit',visibleView=()=>view,control=()=>mode,choice=control
+    ${main.slice(start,end)}
+    cameraControls()
+    return el('thumbGuide').hidden
+  }`)
+  for(const view of ['chase','cockpit'])assert.equal(hide(view,'thumb',{fixedPad:true}),false)
+  assert.equal(hide('cockpit','thumb',{fixedPad:false,anywherePad:true}),true)
+  for(const mode of ['touch','wheel','gamepad'])assert.equal(hide('cockpit',mode,{fixedPad:true}),true)
 })

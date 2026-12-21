@@ -89,3 +89,9 @@
   .fmLabel strong{font-size:11px}
   #radioGesture.withStation .fmLabel{gap:4px}
 }
+
+/* Keep the radio reachable around dense compact-phone controls. This does
+   not change the station-title preference or a user's saved position. */
+#hud #radioGesture.withStation.compactDock{width:54px;height:44px;padding:0 6px}
+#radioGesture.withStation.compactDock .fmLabel{display:none}
+#radioGesture.withStation.compactDock .fmSlide{display:block}

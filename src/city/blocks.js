@@ -6,7 +6,7 @@ import {inGalleryLamp} from './gallery-lamps.js'
 import {civicSolids} from './site-solids.js'
 import {canopyStemRadius,inCanopyStem} from './canopy-stems.js'
 import {tapeBandstandSolids} from './tape-beach-bandstand-plan.js'
-import {tapeBeachShelterSolids} from './tape-beach-shelter-plan.js'
+import {tapeShelterMembers} from './tape-beach-shelter-plan.js'
 import {glasslineCourtSolids} from './glassline-court-plan.js'
 import {quarter,block,half,wrap,elevation,region,hash,roofs,hairpin,street} from './atlas.js'
 
@@ -120,10 +120,10 @@ for(const solid of civicSolids)add({...solid})
 for(const solid of tapeBandstandSolids)add({...solid})
 parkingFasciaSolid(add)
 for(const solid of galleryLampSolids)add({...solid})
-for(const solid of tapeBeachShelterSolids)add({...solid,tapeBeachShelter:true})
+for(const {solid,shelterId} of tapeShelterMembers)add({...solid,tapeBeachShelter:true,shelterId})
 for(const solid of glasslineCourtSolids)add({...solid,glasslineCourt:true})
 export const solidsAt=(x,z)=>chunks[chunkIndex(x,z)].nearby
-export function insideSolid(x,y,z,margin=0,propPlacement=false){
+export function insideSolid(x,y,z,margin=0,propPlacement=false,shelters){
   const obstacles=solidsAt(x,z)
   for(let i=0;i<obstacles.length;i++){
     const b=obstacles[i]
@@ -132,7 +132,7 @@ export function insideSolid(x,y,z,margin=0,propPlacement=false){
       continue
     }
     // New fixed furniture must never renumber breakable street objects.
-    if(propPlacement&&(b.tapeBeachShelter||b.glasslineCourt))continue
+    if(propPlacement&&(b.tapeBeachShelter||b.glasslineCourt)||b.tapeBeachShelter&&shelters?.[b.shelterId])continue
     if(b.galleryLamp){
       if(!propPlacement){
         const dx=wrap(x-b.x),dz=wrap(z-b.z),r=b.w*.5+margin

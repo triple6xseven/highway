@@ -36,17 +36,42 @@ test('fresh touch defaults do not replace checkpoint owners or create a save on 
   assert.equal(continuing.getItem(checkpointKey),'legacy run')
 })
 
+test('first Thumb selection has Fixed ready across a fresh settings save; explicit Anywhere stays saved',()=>{
+  const disk=storage(),access=()=>disk
+  const fresh=loadPreferences(access,{touchOnly:true})
+  assert.equal(fresh.control,'touch')
+  assert.equal(fresh.analog.fixedPad,true)
+  assert.equal(fresh.analog.anywherePad,false)
+  assert.equal(fresh.analog.driftPull,true)
+  assert.equal(fresh.analog.pushNitro,true)
+  fresh.effects=false // save a setting before selecting Thumb
+  assert.equal(writePreferences(access,fresh),true)
+  const selecting=loadPreferences(access,{touchOnly:true})
+  selecting.control='thumb'
+  assert.equal(writePreferences(access,selecting),true)
+  const thumb=loadPreferences(access,{touchOnly:true})
+  assert.equal(thumb.control,'thumb')
+  assert.equal(thumb.analog.fixedPad,true)
+  thumb.analog.fixedPad=false
+  thumb.analog.anywherePad=true
+  thumb.analog.padX=.36
+  assert.equal(writePreferences(access,thumb),true)
+  assert.deepEqual(loadPreferences(access,{touchOnly:true}).analog,thumb.analog)
+})
+
 test('old preferences retain scores, selected controls, and unrelated keys across migration',()=>{
   const old={best:43192,variant:9,control:'touch',sensitivity:147,analog:{leftHanded:true},extra:{kept:true}}
   const disk=storage({[preferenceKey]:JSON.stringify(old)})
   const loaded=loadPreferences(()=>disk,{touchOnly:true})
   const migrated=JSON.parse(disk.getItem(preferenceKey))
-  assert.equal(migrated.analog.anywherePad,true)
+  assert.equal(migrated.analog.anywherePad,false)
+  assert.equal(migrated.analog.fixedPad,true)
   for(const key of ['best','variant','control','sensitivity','extra'])assert.deepEqual(migrated[key],old[key])
   assert.equal(loaded.analog.leftHanded,true)
-  loaded.analog.anywherePad=false
+  loaded.analog.fixedPad=false
+  loaded.analog.anywherePad=true
   assert.equal(writePreferences(()=>disk,loaded),true)
-  assert.equal(loadPreferences(()=>disk,{touchOnly:true}).analog.anywherePad,false)
+  assert.equal(loadPreferences(()=>disk,{touchOnly:true}).analog.anywherePad,true)
 })
 
 test('blocked storage and corrupt preferences do not crash or overwrite on load',()=>{

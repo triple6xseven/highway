@@ -95,7 +95,7 @@ export function loadPreferences(getStorage,{touchOnly=false,reducedMotion=false}
         Object.assign(saved,first)
       }
     }
-    const migration=resetThumbGesturesOnce(existing)
+    const migration=resetThumbGesturesOnce(existing??saved)
     Object.assign(saved,migration)
     if(existing&&migration.thumbDefaultsRevision!==undefined){
       // Another tab may already have migrated this profile and edited it.

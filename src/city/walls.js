@@ -47,13 +47,14 @@ function roundedContact(x,z,hw,hd,s,c,length,width){
 // Normal points from masonry to body. The pressure centre moves from a
 // full side to the arriving corner, limited by the actual width of a pier.
 // Include angular velocity at that point, then remove tangential work.
-function strike(game,nx,nz,depth,forward,right,low,high,length,width){
+function strike(game,nx,nz,depth,forward,right,low,high,length,width,solid){
   const p=game.player,d=p.dynamics
   p.x=wrap(p.x+nx*depth)
   p.z=wrap(p.z+nz*depth)
   const arm=clamp(width*pressure(right)*forward-length*pressure(forward)*right,low,high)
   const speed=-(p.mx*nx+p.mz*nz+arm*d.yawRate)
   if(speed<=0)return
+  if(solid?.tapeBeachShelter)game.streets?.fractureShelter(solid,game.time,speed,p.mx,p.mz)
   const ratio=p.prototype?3/(width*width+length*length):game.setup.mass/game.setup.inertia
   const bounce=.035+.17*speed/(speed+8)
   const push=(1+bounce)*speed/(1+arm*arm*ratio)
@@ -84,7 +85,7 @@ function strike(game,nx,nz,depth,forward,right,low,high,length,width){
 // One ray against the nearby solids replaces sampling the boom every
 // 42 cm. At most 4 m on either side of the midpoint, inside the 5 m
 // overlap of the spatial index. Include the near plane and facade trim.
-export function boomLength(p,sn,cs,y,rise,length){
+export function boomLength(p,sn,cs,y,rise,length,shelters){
   const obstacles=solidsAt(p.x-sn*length*.5,p.z+cs*length*.5)
   const ix=Math.abs(sn)<1e-8?1e9:-1/sn
   const iz=Math.abs(cs)<1e-8?1e9:1/cs
@@ -92,6 +93,7 @@ export function boomLength(p,sn,cs,y,rise,length){
   let allowed=length
   for(let i=0;i<obstacles.length;i++){
     const b=obstacles[i]
+    if(b.tapeBeachShelter&&shelters?.[b.shelterId])continue
     const pad=b.kind==='tower'?.65:.37
     const x=wrap(b.x-p.x)
     let z
@@ -140,10 +142,10 @@ export function walls(game,previousY,nearby=solidsAt(game.player.x,game.player.z
   const ac=Math.abs(cs),as=Math.abs(sn)
   const shape=shapes[p.prototype||0]
   const length=shape[0],width=shape[1],height=shape[2]
-  const ex=reach(sn,cs,length,width),ez=reach(cs,sn,length,width)
+  const ex=reach(sn,cs,length,width),ez=reach(cs,sn,length,width),shelters=game.streets?.shelters
   for(let i=0;i<nearby.length;i++){
     const b=nearby[i]
-    if(p.altitude+height<=b.y)continue
+    if(p.altitude+height<=b.y||b.tapeBeachShelter&&shelters?.[b.shelterId])continue
     if(p.altitude>=b.top-(b.kind==='deck'?.55:.035)&&
       !(b.kind==='rock'&&b.area===6&&p.altitude<b.top+.07*b.h&&rockProfile(b)?.spurs))continue
     if(b.kind==='canopy'||b.galleryLamp){
@@ -211,7 +213,7 @@ export function walls(game,previousY,nearby=solidsAt(game.player.x,game.player.z
     if(shallow&&Math.abs(rounded.nx*nz-rounded.nz*nx)>1e-7){
       nx=rounded.nx;nz=rounded.nz
       strike(game,rail?nx*rail.c+nz*rail.s:nx,rail?nz*rail.c-nx*rail.s:nz,
-        rounded.depth,s*nx-c*nz,c*nx+s*nz,rounded.arm,rounded.arm,length,width)
+        rounded.depth,s*nx-c*nz,c*nx+s*nz,rounded.arm,rounded.arm,length,width,b)
       continue
     }
     const centre=z*nx-x*nz
@@ -219,6 +221,6 @@ export function walls(game,previousY,nearby=solidsAt(game.player.x,game.player.z
     const corner=depth<Math.min(dx,dz)
     const pin=centre+hw*Math.sign(nx)*nz-hd*Math.sign(nz)*nx
     strike(game,rail?nx*rail.c+nz*rail.s:nx,rail?nz*rail.c-nx*rail.s:nz,
-      depth,s*nx-c*nz,c*nx+s*nz,corner?pin:centre-span,corner?pin:centre+span,length,width)
+      depth,s*nx-c*nz,c*nx+s*nz,corner?pin:centre-span,corner?pin:centre+span,length,width,b)
   }
 }

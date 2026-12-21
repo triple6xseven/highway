@@ -148,7 +148,7 @@ Look for the folded screens and stone inlays east of the Glassline runway. It is
 
 Start at **Asterion → Dawn radar**, face south and follow the green-and-brass signs for **Tape Beach → Mount Lyra → Asterion**. The four corners form a 1.44 km loop on existing streets. This is free driving, not a race or a waypoint: the signs point to the next turn, and the runway and Moonshot ramp are not part of the loop.
 
-On a separate detour through Temple Drift, look for the Dawn Dial, a copper blade above an inlaid stone compass. Near Sunset Flight, three shelters use layered ivory roofs, timber soffits and low limestone supports. Only the visible rear supports and seat have contact; the front bay and its flush terrazzo remain open. No new gates or road surfaces. The Dawn Dial has a solid plinth; its inlaid apron remains open.
+On a separate detour through Temple Drift, look for the Dawn Dial, a copper blade above an inlaid stone compass. Near Sunset Flight, three shelters use layered ivory roofs, timber soffits and low limestone supports. While intact, only the visible rear supports and seat have contact; the front bay and its flush terrazzo remain open. A hard impact can take down the roof, both supports and the bench as one shelter. The pieces settle as decorative rubble for at least 48 seconds and the shelter only rebuilds when drivers have cleared the area. Your local City views and replay show the same collapse; it is not broadcast to other devices. No new gates or road surfaces. The Dawn Dial has a solid plinth; its inlaid apron remains open.
 
 ### Beyond the avenues
 

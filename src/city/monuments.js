@@ -10,12 +10,14 @@ import {paintOrchidWash} from './orchid-wash-art.js'
 import {paintSirenDunes} from './siren-dune-art.js'
 import {paintSkylineCrown} from './skyline-crowns.js'
 import {paintTapeBeach} from './tape-beach-art.js'
+import {liftCurtains,otherWaterIslands,tapeWaterIslands} from './waterfall-plan.js'
 import {paintTapeBandstand} from './tape-beach-bandstand.js'
 import {paintDrownedPierInlays} from './drowned-hall-inlays.js'
 import {lyraShrines,relayFootbridges} from './site-solids.js'
 import {paintWindglass,paintWindglassStation} from './biome-windglass.js'
 import {oceanDepth,size,block,street,hash,gates,elevation,region,hairpin} from './atlas.js'
 const pi=Math.PI,sides=[-1,1]
+const coastalLiftIslands=[...tapeWaterIslands,...otherWaterIslands]
 const gold=0xffc868,ivory=0xffe6ce,black=0x211831,rose=0xff469c,aqua=0x59fbff
 const circle=(x,y,z,r,a,depth=r)=>[x+r*Math.cos(a),y,z+depth*Math.sin(a)]
 export function band(m,x,y,z,lower,upper,h,n,color,k=0,ratio=1,spin=0){
@@ -253,19 +255,12 @@ function liftIsland(m,x,y,z,r){
   band(m,x,y-.63*r,z,.61*r,.048*r,-r*.51,9,0x442d56,4)
   band(m,x,y-.06*r,z,r,1.02*r,.13*r,9,0xff55ad,2)
   band(m,x,y+.07*r,z,1.02*r,0,.03*r,9,0x457775)
-  for(let i=0;i<3;i++){
-    const a=pi*.2+i*.64
-    const start=circle(x,y+.06*r,z,r*1.04,a)
-    const end=circle(x,y+.06*r,z,r*1.04,a+.37)
-    const fall=([px,,pz])=>{
-      const tx=px+.09*(px-x),tz=pz+.09*(pz-z)
-      return [tx,elevation(tx,tz)-1.5,tz]
-    }
-    const [fx,,fz]=fall(start)
+  for(const quad of liftCurtains(x,y,z,r)){
+    const [fx,,fz]=quad[0]
     m.brush(fx,fz,r*.63,r*.48,2,.97)
     m.glow(fx,elevation(fx,fz)+.36,fz,aqua,4)
-    m.quad(fall(start),fall(end),end,start,0x348acf,9)
-    m.glow(...start,aqua,4)
+    m.quad(...quad,0x348acf,9)
+    m.glow(...quad[3],aqua,4)
   }
   for(const s of [-1,0,1])gem(m,x+r*s*.49,y+r*.25,z,r*.23,r*(s?.56:.78),s?rose:aqua)
 }
@@ -396,8 +391,7 @@ export function streetscape(m,c){
     gem(m,-480,30,0,2.4,6,gold)
     m.glow(-480,30,3,0xffbd41,20)
   }
-  for(const [x,z,y,r] of [[-64,414,32,14],[79,351,46,19],[38,502,29,11],
-    [-82,575,39,19],[118,644,32,8],[-572,36,49,22],[-419,-17,29,11],[-412,151,35,15]]){
+  for(const [x,z,y,r] of coastalLiftIslands){
     if(here(x,z))liftIsland(m,x,y,z,r)
   }
   for(const site of lyraShrines)if(here(site.x,site.z))shrine(m,site)

@@ -4,6 +4,7 @@ import {Box3,Sphere} from 'three'
 // hundreds of tower quads beyond the fog. Keep one indexed draw, in its
 // original order. Only the invisible prefix and suffix can be skipped.
 const stride=64*3
+export {stride as packedWindowStride}
 const groupStride=8*6
 const box=new Box3()
 export function indexWindow(geometry,transform=null,extent=null){

@@ -45,7 +45,7 @@ try{
             control:'thumb',analog:{layout:2,anywherePad:true,fixedPad:false,driftPull:true,pushNitro:true,keepThumb:true}}))
           if(mode==='legacy')localStorage.setItem(key,JSON.stringify({quickMode:'solo',quality:'eco',muted:true,
             variant:1,sensitivity:73,view:'chase',control:'touch',hudLayouts:oldHud,
-            analog:{layout:2,anywherePad:false,fixedPad:true,driftPull:false,pushNitro:false,steerSensitivity:.83}}))
+            analog:{layout:2,anywherePad:true,fixedPad:false,driftPull:false,pushNitro:false,steerSensitivity:.83,padX:.36}}))
         }
         window.thumbNative=[]
         addEventListener('pointerdown',e=>{if(e.isTrusted&&e.pointerType==='touch')thumbNative.push(e.target.id)},true)
@@ -109,17 +109,16 @@ try{
         console.log('DESKTOP real W gas and release, no floating pad or Nitro',JSON.stringify({idle,gas}))
       }else if(mode==='legacy'){
         await touchOptions()
-        await choice({device:'touch'})
+        await choice({device:'touch',advanced:false})
         const before=await prefs()
         assert.equal(before.control,'touch','Saved Arrows must not become Thumb')
         assert(Number.isSafeInteger(before.thumbDefaultsRevision)&&before.thumbDefaultsRevision>=1,'Migration marker was not persisted')
         assert.equal(before.sensitivity,73)
         assert.equal(before.analog?.steerSensitivity,.83)
+        assert.equal(before.analog?.padX,.36)
         assert.equal(before.variant,1)
         assert.deepEqual(before.hudLayouts,oldHud)
         await act('#fixedPad')
-        await act('#driftPull')
-        await act('#pushNitro')
         await choice({device:'touch',layout:'fixedPad',advanced:false})
         await act('#close')
         await page.reload({waitUntil:'domcontentloaded'})
@@ -131,15 +130,18 @@ try{
         assert.equal(after.thumbDefaultsRevision,before.thumbDefaultsRevision)
         assert.equal(after.sensitivity,73)
         assert.equal(after.analog?.steerSensitivity,.83)
+        assert.equal(after.analog?.padX,.36)
         assert.equal(after.variant,1)
         assert.deepEqual(after.hudLayouts,oldHud)
-        console.log('LEGACY one-time migration preserved selected mode/sensitivity/HUD/car; manual Fixed/E-brake off/Nitro off survived reload')
+        console.log('LEGACY one-time migration preserved Anywhere/no-gesture choices, pad position, mode/sensitivity/HUD/car; explicit Fixed survives reload')
       }else{
         assert(await page.evaluate(()=>matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches))
         await touchOptions()
         if(mode==='fresh'){
-          await choice({device:'touch'})
+          await choice({device:'touch',layout:'fixedPad'})
           await act('#controls [data-value="thumb"]')
+          await choice({layout:'fixedPad'})
+          await act('#anywherePad') // separately exercise the explicit floating option
         }
         await choice()
         console.log(mode.toUpperCase()+' verified Thumb, Anywhere, pull E-brake and push Nitro in actual Controls')

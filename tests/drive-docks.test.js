@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {connectionDock,steeringDock} from '../src/drive-docks.js'
+import {connectionDock,gasLockDock,quickChatDock,steeringDock,steeringPair} from '../src/drive-docks.js'
 import {stationTopDock} from '../src/radio-dock.js'
 // DOMRect properties live on the prototype, not on the object.
 const rect=(left,top,width,height)=>Object.create({left,top,width,height,right:left+width,bottom:top+height})
@@ -36,4 +36,35 @@ test('under-toolbar radio is nearer the edge than beside Host and respects the m
   const options={height:390,toolbar:tools,host,belowTools:true}
   assert.deepEqual(stationTopDock(box,safe,[tools,host],options),[708,86])
   assert.notDeepEqual(stationTopDock(box,safe,[tools,host,rect(640,62,130,52)],options),[708,86])
+})
+
+test('notched landscape keeps the two stock arrows separated at the artwork threshold',()=>{
+  const area=rect(50,12,630,283),left=rect(50,229,66,66),right=rect(107.2,229,66,66)
+  assert.deepEqual(steeringPair(left,right,area),[50,123])
+  assert.equal(steeringPair(left,rect(125,229,66,66),area),null)
+})
+
+test('fixed Thumb Recover leaves space for the active gesture indicator',()=>{
+  const safe=rect(50,12,744,353),pad=rect(589,203,104,92),toolbar=rect(645,12,149,44)
+  const [x,y]=steeringDock(rect(0,0,44,44),safe,[pad,toolbar],pad,{indicator:28})
+  assert(x>safe.left+safe.width/2)
+  assert(y>toolbar.bottom)
+  assert(y+44<=pad.top-28-7)
+})
+
+test('optional Gas Lock avoids the map, toolbar and lower horn on compact HUDs',()=>{
+  const safe=rect(12,53,296,472),box=rect(12,406,79,45)
+  const map=rect(12,53,123,44),tools=rect(186,53,122,36),horn=rect(12,267,52,46)
+  const occupied=[map,tools,horn]
+  const [x,y]=gasLockDock(box,safe,occupied,map,35)
+  assert.deepEqual([x,y],[12,104])
+  assert(y+box.height<horn.top)
+})
+
+test('paired City chat leaves the stock Nitro hitbox clear on a short notched screen',()=>{
+  const safe=rect(50,12,630,283),chat=rect(636,128,44,42),boost=rect(572,166,108,45)
+  const status=rect(509,61,157,48),occupied=[boost,status]
+  const [x,y]=quickChatDock(chat,safe,occupied)
+  assert(x>=safe.left+safe.width/2)
+  assert(y>=status.bottom+5&&y+chat.height<=boost.top-5)
 })

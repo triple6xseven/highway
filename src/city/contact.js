@@ -8,9 +8,9 @@ import {protectedSelf,protectedDriver} from '../online-pause.js'
 const bounded=(n,cap)=>Number.isFinite(n)&&Math.abs(n)<=cap
 const masses=[0,267,1250,890]
 const mass=link=>masses[link.previous.car.prototype]||profiles[link.friend?.variant]?.mass||1450
-function push(p,dx,dz){
+function push(p,dx,dz,shelters){
   const x=wrap(p.x+dx),z=wrap(p.z+dz)
-  if(p.ridge||!insideSolid(x,p.altitude+.67,z,.94)){p.x=x;p.z=z}
+  if(p.ridge||!insideSolid(x,p.altitude+.67,z,.94,false,shelters)){p.x=x;p.z=z}
 }
 
 function apply(game,fx,fz,yaw,speed){
@@ -105,7 +105,7 @@ export class CityContact{
         if(!sameRoad(a.road,b.road)||Math.abs(a.y-b.y)>1.21||!overlap(wrap(b.x-a.x),wrap(a.z-b.z),a.yaw,b.yaw,h))continue
         if(!a.link&&h.depth>.012){
           const correction=Math.min(.29,(h.depth-.012)*.38)
-          push(game.player,-correction*h.nx,correction*h.ns)
+          push(game.player,-correction*h.nx,correction*h.ns,game.streets?.shelters)
         }
         if(!match.host||!resolve(h,a.mx-b.mx,b.mz-a.mz,a.mass,b.mass))continue
         const pair=a.seat*4+b.seat
