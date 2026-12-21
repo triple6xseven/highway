@@ -161,17 +161,20 @@ export class LightHeat {
   think(p){
     if(this.elapsed<p.think&&(p.aim!==p.next||sq(p,p.aim)>17**2))return
     p.think=this.elapsed+.78+this.random()*.4
-    let best=Infinity,aim
+    let best=Infinity,aim,rival
     for(const q of this.cars){
       if(p===q||q.place||q.pair)continue
       const d=sq(p,q)*(.91+.25*this.random())
-      if(d<best){best=d;aim=nearest(q)}
+      if(d<best){best=d;rival=q}
     }
     for(const n of this.cells){
       const d=sq(p,n)*(.39+p.rank*.28)
       if(d<best){best=d;aim=n}
     }
-    if(!aim||sq(p,this.ring)>(this.ring.radius-60)**2)aim=nearest(this.ring)
+    // Score targets before projecting onto the street graph: losing rivals
+    // need no route, and a winning pickup already is a graph node.
+    if((!aim&&!rival)||sq(p,this.ring)>(this.ring.radius-60)**2)aim=nearest(this.ring)
+    else if(!aim)aim=nearest(rival)
     if(aim===p.next&&sq(p,aim)<16**2)aim=p.next.links[Math.floor(this.random()*p.next.links.length)]
     p.aim=aim
   }
