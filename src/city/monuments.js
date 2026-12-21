@@ -1,7 +1,9 @@
+import {lyraRockSpurs} from './rock-footprints.js'
 // Silhouettes sit in the street tiles. Base footprints come from blocks.js.
 // All ornament above the main carriageway starts above the driving envelope.
 import {templeBay,templeFacing} from './asterion-finish.js'
 import {asterionPortico} from './asterion-portico.js'
+import {heliosTempleBody} from './helios-frontage.js'
 import {gateTile} from './climbs.js'
 import {statues} from './keep-plan.js'
 import {paintOrchidWash} from './orchid-wash-art.js'
@@ -78,7 +80,8 @@ function temple(m,b){
     }
     return
   }
-  m.box(x,y,z,w,h,d,0xf5caaa,m.templeFinish?templeFacing:4)
+  const bodyMode=m.templeFinish?templeFacing:4
+  if(!heliosTempleBody(m,b,bodyMode))m.box(x,y,z,w,h,d,0xf5caaa,bodyMode)
   m.box(x,t-.09,z,w*1.03,.86,d*1.03,ivory,4)
   const r=Math.min(w,d)*.05
   for(const side of sides){
@@ -124,12 +127,15 @@ function truncatedRock(m,b){
   band(m,x,y,z,r*1.12,r*.88,h*.84,8,tint,4,d/w)
   band(m,x,t-.16*h,z,.88*r,.62*r,h*.16,8,tint,4,d/w)
   band(m,x,t,z,.62*r,0,0,8,purple?0x675483:0x306c84,4,d/w)
+  if(purple){
+    for(const v of lyraRockSpurs(b))band(m,x+v.x,y,z+v.z,v.r,0,v.h,5,0x343150,4)
+    return
+  }
   for(let i=0;i<4;i++){
     const a=pi*.5*i+.4
     const xx=x+Math.sin(a)*.37*w,zz=z+Math.cos(a)*.37*d
     const l=(.31+hash(s*9+i)*.76)*h
-    if(purple)band(m,xx,y,zz,r*.49,0,l,5,0x343150,4)
-    else gem(m,xx,t-.27*h,zz,r*.23,l*.72,floral?0xc278ec:0x00cefe)
+    gem(m,xx,t-.27*h,zz,r*.23,l*.72,floral?0xc278ec:0x00cefe)
   }
 }
 export function carved(m,b){
@@ -420,6 +426,11 @@ function horizon(m,c,zone){
         arc(m,0,2,at,r,1.08,0x285583,0,s>0?0:pi*.59,pi*.41,12,1.32,4)
         arc(m,0,2,at,r-.99,.109,tint,0,s>0?0:pi*.59,pi*.41,12,1.32)
         gem(m,s*r*.276,2+r*1.27,at,.95,3.7,tint)
+        // The middle pearl sits in the gap between the two half-ribs.
+        // Tie its crown into their actual ends rather than leaving it aloft.
+        const end=pi*.41
+        line(m,[s*r*Math.cos(end),2+r*1.32*Math.sin(end),at],
+          [0,r*.91+4.49,at],.36,0x609ab6,4)
         if(s>0)gem(m,0,r*.91,at,1.7,4.7,0x9feaff)
       }
     }

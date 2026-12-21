@@ -17,7 +17,7 @@ function profile(value={}){
 
 test('fresh touch defaults do not replace checkpoint owners or create a save on read',()=>{
   const fresh=storage()
-  assert.equal(loadPreferences(()=>fresh,{touchOnly:true,reducedMotion:true}).control,'thumb')
+  assert.equal(loadPreferences(()=>fresh,{touchOnly:true,reducedMotion:true}).control,'touch')
   assert.equal(loadPreferences(()=>fresh,{touchOnly:true,reducedMotion:true}).smooth,true)
   assert.equal(loadPreferences(()=>fresh,{touchOnly:true}).stationLabel,false,'compact radio for new touch-only profiles')
   assert.equal(loadPreferences(()=>fresh).stationLabel,undefined,'desktop radio default is unchanged')
@@ -26,6 +26,13 @@ test('fresh touch defaults do not replace checkpoint owners or create a save on 
   assert.equal(loadPreferences(()=>continuing,{touchOnly:true}).control,'touch')
   assert.equal(loadPreferences(()=>continuing,{touchOnly:true}).stationLabel,undefined,'do not restyle saved rides')
   assert.equal(loadPreferences(()=>storage({[preferenceKey]:'{"stationLabel":true}'}),{touchOnly:true}).stationLabel,true)
+  for(const control of ['thumb','wheel','touch']){
+    const hudLayouts={['online-city/'+control+'-wide']:{radioGesture:[.3,.4]}}
+    const existing={thumbDefaultsRevision:1,control,hudLayouts}
+    const disk=storage({[preferenceKey]:JSON.stringify(existing)})
+    assert.equal(loadPreferences(()=>disk,{touchOnly:true}).control,control)
+    assert.deepEqual(JSON.parse(disk.getItem(preferenceKey)),existing)
+  }
   assert.equal(continuing.getItem(checkpointKey),'legacy run')
 })
 

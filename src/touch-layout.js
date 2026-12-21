@@ -1,4 +1,5 @@
 import {meterDock} from './fps-meter.js'
+import {connectionDock,steeringDock} from './drive-docks.js'
 import {stationTopDock} from './radio-dock.js'
 import {applyLayoutSize,layoutSize,layoutSizeDefault,layoutSizeMinimum,layoutSizeMax,
   naturalLayoutSize,resizedLayoutRect,setLayoutSize,stepLayoutSize,usableLayoutSize} from './hud-layout-scale.js'
@@ -13,6 +14,7 @@ const landscape={
 }
 const portraitRadio=[.89,.209]
 const protectedItems='#speed,#ridePing,#spotHint,#cityCrew,#flow,#angleMeter,#wheelMeter,#fps,#perfStats'
+const dockObstacles='#driveStats,#hint:not(:empty),#pass:not(:empty),#cityResult,#lightBar,#academyHud'
 const siblingRows='.tools,#arrows,#pedals,#passActions,#passMeter,.stats,#academyHud,#lightBar'
 const visibleRect=b=>b.width>0&&b.height>0
 
@@ -285,11 +287,45 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
         }else occupied.set(node,b)
       }
     }
-    const box=boxes.get(radio)
-    if(box&&visibleRect(box)){
-      if(custom.radioGesture)place(radio,custom.radioGesture,{box,area,limit})
-      else if(profile!=='desktop'){
-        const parked=rects(reserved(radio))
+    const box=boxes.get(radio),recover=get('recoverCity'),hostNode=get('rideSocial')
+    // Unspecified stock controls follow the safe-area layout. Never re-dock
+    // an explicit (or inherited) position and never write one to the save.
+    const stock=node=>profile!=='desktop'&&controls.includes(node)&&!custom[node.id]&&!(inherit&&alternate[node.id])
+    const recoverBox=stock(recover)&&profile==='touch'&&!recover.hidden&&recover.getBoundingClientRect()
+    const stockRecover=recoverBox&&visibleRect(recoverBox)
+    const stockHost=stock(hostNode)&&!hostNode.hidden
+    if(stockRecover)place(recover,[.08,.64],{box:recoverBox,area,limit},false) // release its old toolbar slot before measuring neighbours
+    if(box&&visibleRect(box)&&custom.radioGesture)place(radio,custom.radioGesture,{box,area,limit})
+    // Share one geometry snapshot across the three docks. Move the least
+    // important control (radio) last; unwrap the nested ping as one button.
+    let geometry
+    function parked(except){
+      if(!geometry){
+        const nodes=new Set([...reserved(null,!!draft),...hud.querySelectorAll(dockObstacles)])
+        geometry=new Map([...nodes].map(n=>[n,n.getBoundingClientRect()]))
+      }
+      return [...geometry].filter(([n,b])=>visibleRect(b)&&n!==except&&!n.contains(except)&&!except.contains(n)&&
+        (n!==radio||!!custom.radioGesture)&&!(n.id==='ridePing'&&hostNode?.contains(n))).map(([,b])=>b)
+    }
+    function dock(node,box,point){
+      if(!point)return false
+      place(node,[(point[0]+box.width/2-area.x)/area.w,(point[1]+box.height/2-area.y)/area.h],{box,area,limit},false)
+      geometry.set(node,node.getBoundingClientRect())
+      return true
+    }
+    if(stockRecover){
+      const occupied=parked(recover),arrow=geometry.get(get('left'))
+      if(!dock(recover,recoverBox,steeringDock(recoverBox,limit,occupied,arrow))){
+        unplace(recover)
+        geometry=null // the toolbar takes its old width again
+      }
+    }
+    if(stockHost){
+      const occupied=parked(hostNode),bounds=geometry.get(hostNode)
+      if(bounds&&visibleRect(bounds))dock(hostNode,bounds,connectionDock(bounds,limit,occupied,hud.querySelector('.tools').getBoundingClientRect()))
+    }
+    if(box&&visibleRect(box)&&!custom.radioGesture&&profile!=='desktop'){
+        const obstacles=parked(radio)
         const preferred=wide?landscape.radioGesture:portraitRadio
         const right=!(alternate.radioGesture?.[0]<.5)
         const centered=(x,y)=>[(x-area.x)/area.w,(y-area.y)/area.h]
@@ -297,8 +333,8 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
           .map(([x,y])=>[right?x:1-x,y])
         const host=get('rideSocial')?.getBoundingClientRect()
         let alignedTop=null
-        if(radio.classList.contains('withStation')){
-          const top=stationTopDock(box,limit,parked,{height:area.h,right,host,
+        if(wide||radio.classList.contains('withStation')){
+          const top=stationTopDock(box,limit,obstacles,{height:area.h,right,host,belowTools:wide,
             toolbar:hud.querySelector('.tools').getBoundingClientRect()})
           if(top){
             alignedTop=centered(...top)
@@ -311,16 +347,15 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
           const b=radio.getBoundingClientRect()
           // The top-band solver reserves actual room for the hitbox even
           // when a short phone cannot fit the legacy five-pixel spacing.
-          if(!parked.some(a=>overlapsHud(b,a,pos===alignedTop?1:5))){found=true;break}
+          if(!obstacles.some(a=>overlapsHud(b,a,pos===alignedTop?1:5))){found=true;break}
         }
         if(!found){
           const [x,y]=options[0]
           const fit=meterDock({left:area.x+x*area.w-box.width/2,top:area.y+y*area.h-box.height/2,width:box.width,height:box.height},
-            limit,parked,false)
+            limit,obstacles,false)
           if(fit)place(radio,centered(fit[0]+box.width/2,fit[1]+box.height/2),{box,area,limit})
           else unplace(radio)
         }
-      }
     }
     if(profile==='desktop')clearMeterDock()
     else placeMeter(wide,limit)

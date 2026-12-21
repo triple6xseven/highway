@@ -7,15 +7,16 @@ const thumb={active:true,control:'thumb'}
 const city={city:true,lastStop:'glass',player:{v:0}}
 const prefs={mobileCityCoach:'pending'}
 
-test('the first-drive coach is a fresh touch-only preference, not a settings migration',()=>{
+test('fresh arrow steering never prompts for Thumb; older pending coaches are preserved',()=>{
   const data=new Map(),storage=()=>({getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value)})
   const first=loadPreferences(storage,{touchOnly:true})
-  assert.equal(first.control,'thumb')
-  assert.equal(first.mobileCityCoach,'pending')
+  assert.equal(first.control,'touch')
+  assert.equal(first.mobileCityCoach,undefined)
   assert.equal(data.size,0)
-  first.mobileCityCoach='done'
+  first.control='thumb'
+  first.mobileCityCoach='pending'
   assert.equal(writePreferences(storage,first),true)
-  assert.equal(loadPreferences(storage,{touchOnly:true}).mobileCityCoach,'done')
+  assert.equal(loadPreferences(storage,{touchOnly:true}).mobileCityCoach,'pending')
   data.set(preferenceKey,JSON.stringify({control:'thumb'}))
   assert.equal(loadPreferences(storage,{touchOnly:true}).mobileCityCoach,undefined)
   data.clear()

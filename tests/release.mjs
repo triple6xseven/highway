@@ -74,7 +74,7 @@ try {
   await page.goto(url)
   await ready()
   const freshBuild = await verifyBuild()
-  assert.equal(await page.evaluate(() => highwayReport().control), 'thumb', 'Fresh touch-only profiles start with Thumb')
+  assert.equal(await page.evaluate(() => highwayReport().control), 'touch', 'Fresh touch-only profiles start with Arrows')
   assert.equal(await page.locator('#wheelSide [aria-pressed=true]').getAttribute('data-value'),'center')
   await verifyStationCards()
   await page.waitForFunction(async () => (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated')
@@ -108,13 +108,7 @@ try {
   await page.keyboard.press('Escape')
   assert(await page.locator('#catalog').isHidden() && await page.locator('#workshop').isVisible())
   await page.locator('#leaveGarage').tap()
-  // The original Gas Lock smoke still covers Arrows; select them explicitly
-  // after independently checking the fresh Thumb default above.
-  await page.locator('#settings').tap()
-  await page.locator('#controlsTab').tap()
-  await page.locator('#controlDevices [aria-controls="touchControls"]').tap()
-  await page.locator('#controls [data-value="touch"]').tap()
-  await page.locator('#close').tap()
+  // Exercise the first-run arrow controls without selecting a preset.
   await page.locator('#arcade').tap()
   for (const id of ['left','right','gas','brake']) {
     assert(await page.locator('#'+id).isVisible(), 'Missing selected Arrow control '+id)

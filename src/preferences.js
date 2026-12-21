@@ -93,7 +93,6 @@ export function loadPreferences(getStorage,{touchOnly=false,reducedMotion=false}
         if(checkpoint===null)saved.stationLabel=false
         const first=firstRunTouchOptions(null,checkpoint,true)
         Object.assign(saved,first)
-        if(first.control==='thumb')saved.mobileCityCoach='pending'
       }
     }
     const migration=resetThumbGesturesOnce(existing)

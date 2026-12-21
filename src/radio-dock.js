@@ -5,7 +5,7 @@ const visible=box=>box?.width>0&&box.height>0
 // A fresh full station readout belongs near the controls, not on the car.
 // Work in measured viewport coordinates so notches and custom-sized
 // controls are respected. User-saved radio positions don't use this helper.
-export function stationTopDock(box,safe,occupied,{height,right=true,host,toolbar}){
+export function stationTopDock(box,safe,occupied,{height,right=true,host,toolbar,belowTools=false}){
   const gap=8,pad=5.5,w=box.width,h=box.height
   const side=(safe.left+safe.right)/2
   const x=right?safe.right-w:safe.left
@@ -15,6 +15,7 @@ export function stationTopDock(box,safe,occupied,{height,right=true,host,toolbar
   const center=([left,top])=>[left+w/2,top+h/2]
   const fits=(left,top)=>left>=band.left&&left+w<=band.right&&top>=band.top&&top+h<=band.bottom&&
     !occupied.some(b=>left<b.right+pad&&left+w>b.left-pad&&top<b.bottom+pad&&top+h>b.top-pad)
+  if(belowTools&&fits(x,y))return center([x,y])
   if(right&&visible(host)&&host.left+host.width/2>side){
     const beside=[host.left-gap-w,host.top+(host.height-h)/2]
     if(fits(...beside))return center(beside)

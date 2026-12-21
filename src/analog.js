@@ -21,11 +21,11 @@ export function wheelGuide(options){
   return turn+' '+pedals
 }
 
-// A fresh touch-only session starts with the floating pad. Never infer
+// Fresh phones show arrows and pedals. Keep the optional Thumb preset ready; never infer
 // that an empty or partial existing profile wants its controls migrated.
 export function firstRunTouchOptions(preferences,checkpoint,touchOnly){
   if(!touchOnly||preferences!==null||checkpoint!==null)return {}
-  return {control:'thumb',analog:normalizeAnalog({
+  return {control:'touch',analog:normalizeAnalog({
     layout:2,anywherePad:true,driftPull:true,pushNitro:true
   })}
 }

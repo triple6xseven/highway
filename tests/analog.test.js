@@ -287,9 +287,9 @@ test('Anywhere is an explicit preference and never upgrades the old At touch lay
   assert.deepEqual(normalizeAnalog(JSON.parse(JSON.stringify(anywhere))),anywhere)
 })
 
-test('only a new touch-only profile starts at Anywhere with deliberate overtravel gestures',()=>{
+test('only a new touch-only profile starts on arrows with optional Anywhere gestures ready',()=>{
   const {control,analog}=firstRunTouchOptions(null,null,true)
-  assert.equal(control,'thumb')
+  assert.equal(control,'touch')
   assert.equal(analog.anywherePad,true)
   assert.equal(analog.fixedPad,false)
   assert.equal(analog.driftPull,true)

@@ -67,6 +67,53 @@ function fitPhone(){
   else root.style.removeProperty('--stageHeight')
 }
 
+// Pinch is native in menus. If the driver enters a ride with pre-existing
+// page magnification, suppressing the next gesture is too late: the browser
+// still crops the fixed canvas and pedals. Ask the visual viewport to fit
+// once, leaving the author viewport (and menu accessibility) otherwise alone.
+function releaseMenuZoom(driving){
+  const view=window.visualViewport
+  const meta=document.querySelector('meta[name="viewport"]')
+  if(!view||!meta)return
+  let observer=null,original=null,attempted=false
+  const restore=()=>{
+    if(original===null)return
+    meta.content=original
+    original=null
+  }
+  function sync(){
+    if(view.scale<=1.01){
+      restore()
+      observer?.disconnect()
+      observer=null
+      attempted=false
+      return
+    }
+    // Watch only while zoomed. Split attaches its dialog lazily, so watch
+    // body insertions as well as mode changes on the existing owners.
+    observer??=new MutationObserver(sync)
+    observer.observe(document.body,{childList:true})
+    for(const node of document.querySelectorAll('#hud,#twoUp,#veil,#ridePanel,#radioPicker,#quickPhrases,dialog')){
+      observer.observe(node,{attributeFilter:['class','hidden','open','data-phase']})
+    }
+    if(!driving()){restore();attempted=false;return}
+    if(attempted)return
+    attempted=true
+    // Reapplying initial-scale=1 or just adding maximum-scale leaves a
+    // pre-existing pinch unchanged. Change the initial scale for one paint,
+    // then restore the exact author policy; never leave zoom disabled.
+    original=meta.content
+    meta.content=original.replace(/initial-scale\s*=\s*1(?=\s*(?:,|$))/i,'initial-scale=0.99')+',maximum-scale=0.99'
+    const temporary=meta.content
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if(original!==null&&meta.content===temporary)restore()
+    }))
+  }
+  view.addEventListener('resize',sync)
+  window.addEventListener('pageshow',sync)
+  sync()
+}
+
 export function installViewport(){
   fitPhone()
   window.addEventListener('resize',fitPhone)
@@ -79,6 +126,7 @@ export function installViewport(){
   // Avoid browser gestures steering the car or resizing a live view. A
   // menu, editor, or modal should retain native browser magnification.
   const driving=()=>!!document.querySelector(driveSurface)&&!document.querySelector(nativeOverlay)
+  releaseMenuZoom(driving)
   const resetTap=()=>{tap=null}
   for(const [name,handler] of [['gesturestart',prevent],['gesturechange',prevent],
     ['touchstart',touchPinch],['touchmove',touchPinch],['touchend',touchEnd],['touchcancel',resetTap],

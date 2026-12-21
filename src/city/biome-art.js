@@ -134,9 +134,12 @@ function arch(m,b,z,i){
       shell(m,c,y-.33,z,8+i*1.3,s,ink)
       for(let j=0;j<3;j++){
         const X=x+s*(3+j*2.76)
-        const height=shelf+12-j*1.6
-        line(m,[X,y+height,z],[X,y+height-6,z],.064,accent)
-        lantern(m,X,y+height-6,z,1.05,pearl)
+        const mount=y+shelf+1.04*Math.sqrt(r*r-(X-x)**2)
+        const lamp=y+shelf+6-j*1.6
+        // End inside the cap and the rib; a single vertical ribbon was
+        // edge-on along the avenue, making the lanterns appear detached.
+        m.box(X,lamp+.92,z,.20,mount-lamp-.92,.20,accent,2)
+        lantern(m,X,lamp,z,1.05,pearl)
       }
     }
     m.brush(c,z,8,12,id==='fen'||id==='kiln'?3:2,.93)
@@ -151,6 +154,7 @@ function arch(m,b,z,i){
     arc(m,x,y+shelf+6,z,4.7,.34,ink,0,0,tau,22)
     arc(m,x,y+shelf+6,z,5.55,.12,accent,.19,0,tau,20)
   }
+  if(id==='pearl')m.box(x,y+shelf+2,z,.24,1.04*r-2,.24,accent,2)
   gem(m,x,y+shelf+.67,z,1.05,1.47,accent)
   m.glow(x,y+shelf+.67,z,ink,7.3)
   m.brush(x,z,10.5,4.6,id==='fen'||id==='kiln'?3:2,.89)

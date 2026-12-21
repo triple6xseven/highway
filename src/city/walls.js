@@ -10,6 +10,8 @@ import {mouthRailTopAt,mouthRailThickness} from './mouth-rails.js'
 const radius=.135
 const shapes=[[2.38-radius,1.14-radius,1.35],[1.21-radius,.44-radius,1.51],
   [2.67-radius,.95-radius,2.24],[2.65-radius,1.76-radius,1.98]]
+// Lyra spurs have a circular base even on a narrow, elliptical central rock.
+const rockDepthBound=b=>b.area===6?Math.max(b.d*.66,.37*b.d+.275*b.w):b.d*.66
 const reach=(forward,right,length,width)=>radius+length*Math.abs(forward)+width*Math.abs(right)
 const pressure=v=>v/Math.sqrt(v*v+.002)
 
@@ -102,7 +104,7 @@ export function boomLength(p,sn,cs,y,rise,length){
     if(b.kind==='rock'){
       if(Math.abs(x)>b.w*.66+pad+allowed)continue
       z=wrap(b.z-p.z)
-      if(Math.abs(z)>b.d*.66+pad+allowed)continue
+      if(Math.abs(z)>rockDepthBound(b)+pad+allowed)continue
       const profile=rockProfile(b)
       if(profile){
         allowed=rockBoom(profile,b,-x,y,-z,-sn,length>0?rise/length:0,cs,allowed,pad)
@@ -141,7 +143,9 @@ export function walls(game,previousY,nearby=solidsAt(game.player.x,game.player.z
   const ex=reach(sn,cs,length,width),ez=reach(cs,sn,length,width)
   for(let i=0;i<nearby.length;i++){
     const b=nearby[i]
-    if(p.altitude>=b.top-(b.kind==='deck'?.55:.035)||p.altitude+height<=b.y)continue
+    if(p.altitude+height<=b.y)continue
+    if(p.altitude>=b.top-(b.kind==='deck'?.55:.035)&&
+      !(b.kind==='rock'&&b.area===6&&p.altitude<b.top+.07*b.h&&rockProfile(b)?.spurs))continue
     if(b.kind==='canopy'||b.galleryLamp){
       const canopy=b.kind==='canopy',r=canopy?canopyStemRadius:b.w*.5
       const x=wrap(p.x-b.x),z=wrap(p.z-b.z)
@@ -154,7 +158,7 @@ export function walls(game,previousY,nearby=solidsAt(game.player.x,game.player.z
     }
     if(b.kind==='rock'){
       const x=wrap(p.x-b.x),z=wrap(p.z-b.z)
-      if(Math.abs(x)>b.w*.66+ex||Math.abs(z)>b.d*.66+ez)continue
+      if(Math.abs(x)>b.w*.66+ex||Math.abs(z)>rockDepthBound(b)+ez)continue
       const profile=rockProfile(b)
       if(profile){
         if(rockContact(shapedHit,profile,b,p.altitude,x,z,sn,cs,length,width,radius)){

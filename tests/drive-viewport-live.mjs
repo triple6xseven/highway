@@ -85,6 +85,28 @@ try{
   assert(r.splitPause>1.3,'The split-screen pause panel can still enlarge')
   for(const mode of ['ride','rideBehind','splitDrive'])assert.equal(r[mode],1,mode+' must not zoom')
 
+  // A real zoom can belong to the menu before the road even exists. Merely
+  // cancelling future pinch gestures leaves the fixed game at the old scale.
+  await load('menu')
+  assert(await pinch()>1.3,'Start with a genuine enlarged menu')
+  // Keep the zoomed viewport during rotation; Chromium may normalize scale
+  // on rotation, so reapply an inherited scale if this device chose to reset.
+  await session.send('Emulation.setDeviceMetricsOverride',{width:414,height:896,
+    deviceScaleFactor:phone.deviceScaleFactor,mobile:true,screenOrientation:{type:'portraitPrimary',angle:0}})
+  await session.send('Emulation.setDeviceMetricsOverride',{width:896,height:414,
+    deviceScaleFactor:phone.deviceScaleFactor,mobile:true,screenOrientation:{type:'landscapePrimary',angle:90}})
+  if(await p.evaluate(()=>visualViewport.scale)<1.3)
+    await session.send('Emulation.setPageScaleFactor',{pageScaleFactor:2})
+  assert(await p.evaluate(()=>visualViewport.scale)>1.3,'Zoomed menu survives rotation')
+  await p.evaluate(()=>toMode('ride'))
+  await p.waitForFunction(()=>Math.abs(visualViewport.scale-1)<.01,null,{timeout:3500})
+  assert(await p.evaluate(()=>{
+    const v=visualViewport,box=document.querySelector('#gas').getBoundingClientRect()
+    return box.right<=v.offsetLeft+v.width+1&&box.bottom<=v.offsetTop+v.height+1
+  }),'landscape gas control must fit the actual visible rectangle')
+  await p.evaluate(()=>toMode('menu'))
+  assert(await pinch()>1.3,'Returning to the menu restores native magnification')
+
   await load('settings')
   await touch('touchStart',[{x:430,y:300,id:0}])
   for(let i=1;i<=9;i++)await touch('touchMove',[{x:430,y:300-i*20,id:0}])

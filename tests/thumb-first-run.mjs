@@ -137,6 +137,10 @@ try{
       }else{
         assert(await page.evaluate(()=>matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches))
         await touchOptions()
+        if(mode==='fresh'){
+          await choice({device:'touch'})
+          await act('#controls [data-value="thumb"]')
+        }
         await choice()
         console.log(mode.toUpperCase()+' verified Thumb, Anywhere, pull E-brake and push Nitro in actual Controls')
         await act('#close')
