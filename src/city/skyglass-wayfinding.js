@@ -1,6 +1,7 @@
 import {block,elevation,roofLane} from './atlas.js'
 import {glasslineBypass,glasslineNorthBypass} from './glassline-roads.js'
 import {basilicaGalleryBypass} from './basilica-roads.js'
+import {southLoopSigns} from './south-loop-signs.js'
 
 // The Glassline tower is a stunt, not a through street: the grade-level
 // atrium blocks x=480. The north/south approaches can both bypass it via
@@ -33,7 +34,7 @@ export const glasslineNorthSigns=glasslineNorthBypass.junctions.map(junction=>{
 // On the reverse approach the last through street feeds the east avenue.
 // Mount ahead of the tower frontage so it cannot hide the arrowhead.
 const rearApproach={x:roofLane+18,z:glasslineNorthBypass.bypassZ-48,heading:1,turn:-1,note:'NO THRU',north:true}
-const signs=[rearApproach,...skyglassSigns,...skyglassCrossingSigns,...glasslineNorthSigns,...basilicaGalleryBypass.signs]
+const signs=[rearApproach,...skyglassSigns,...skyglassCrossingSigns,...glasslineNorthSigns,...basilicaGalleryBypass.signs,...southLoopSigns]
 
 // Road-sign lettering is stitched into the opaque city tile. Block, sans
 // strokes read wider than a decorative font and need no extra atlas/draw.
@@ -41,7 +42,11 @@ const glyph={
   A:[[0,0,.5,1],[.5,1,1,0],[.23,.43,.77,.43]],
   B:[[0,0,0,1],[0,1,.76,1],[.76,1,.98,.79],[.98,.79,.78,.54],[.78,.54,0,.54],
     [.78,.54,1,.26],[1,.26,.76,0],[.76,0,0,0]],
+  C:[[1,1,.21,1],[.21,1,0,.79],[0,.79,0,.21],[0,.21,.21,0],[.21,0,1,0]],
+  E:[[1,1,0,1],[0,1,0,0],[0,.52,.78,.52],[0,0,1,0]],
   H:[[0,0,0,1],[0,.52,1,.52],[1,0,1,1]],
+  I:[[0,1,1,1],[.5,1,.5,0],[0,0,1,0]],
+  L:[[0,1,0,0],[0,0,1,0]],
   M:[[0,0,0,1],[0,1,.5,.49],[.5,.49,1,1],[1,1,1,0]],
   N:[[0,0,0,1],[0,1,1,0],[1,0,1,1]],
   O:[[0,.18,0,.82],[0,.82,.18,1],[.18,1,.82,1],[.82,1,1,.82],[1,.82,1,.18],[1,.18,.82,0],[.82,0,.18,0],[.18,0,0,.18]],
@@ -58,7 +63,7 @@ const glyph={
 glyph[0]=glyph.O
 const amber=0xffbc69,ice=0x8ff8ee,cream=0xfff0d9,steel=0x5a4a60,black=0x19142a
 const width=11.6,height=3.48
-function sign(m,{x,z,heading,turn,note,axis,north,accent}){
+function sign(m,{x,z,heading,turn,title='BYPASS',note,axis,north,accent,face=black}){
   const y=elevation(x,z),front=-heading,across=axis==='x',trim=accent??(north?ice:amber)
   const box=(h,w,t,d,color,mode)=>m.box(x,y+h,z,across?d:w,t,across?w:d,color,mode)
   // The post is thicker than the panel. Stop below the lettering on either axis.
@@ -70,7 +75,7 @@ function sign(m,{x,z,heading,turn,note,axis,north,accent}){
   const point=(u,h,depth=.121)=>across?[x+front*depth,y+h,z+heading*u]:[x+front*u,y+h,z+front*depth]
   const quad=(p,q,r,s,color)=>m.quad(point(...p),point(...q),point(...r),point(...s),color,2)
   const rect=(l,b,r,t,color)=>quad([l,b],[r,b],[r,t],[l,t],color)
-  rect(-5.65,2.45,5.65,5.63,black)
+  rect(-5.65,2.45,5.65,5.63,face)
   const stroke=(x,y,X,Y,r,color)=>{
     const dx=X-x,dy=Y-y,k=r/Math.hypot(dx,dy)
     const a=dx*k,b=dy*k
@@ -85,7 +90,8 @@ function sign(m,{x,z,heading,turn,note,axis,north,accent}){
       stroke(x+a*w,y+b*h,x+c*w,y+d*h,r,color)
     }
   }
-  letters('BYPASS',-1.42*turn,4.03,1.02,1.28,.33,.118,cream)
+  const compact=title.length>6
+  letters(title,-1.42*turn,4.03,compact?.77:1.02,1.28,compact?.21:.33,.118,cream)
   letters(note,0,2.76,.81,.81,.30,.095,trim)
   rect(-5.36,3.68,5.36,3.78,trim)
   // The head is on the physical route side, including on the opposed

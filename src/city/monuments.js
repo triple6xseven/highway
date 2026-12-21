@@ -7,6 +7,7 @@ import {statues} from './keep-plan.js'
 import {paintOrchidWash} from './orchid-wash-art.js'
 import {paintSirenDunes} from './siren-dune-art.js'
 import {paintSkylineCrown} from './skyline-crowns.js'
+import {paintTapeBeach} from './tape-beach-art.js'
 import {paintWindglass,paintWindglassStation} from './biome-windglass.js'
 import {oceanDepth,size,block,street,hash,gates,elevation,region,hairpin} from './atlas.js'
 const pi=Math.PI,sides=[-1,1]
@@ -361,6 +362,7 @@ function guardian(m,{x,z,side:s}){
 }
 export function streetscape(m,c){
   const here=(x,z)=>x>=c.x-block*.5&&x<c.x+block*.5&&z>=c.z-block*.5&&z<c.z+block*.5
+  paintTapeBeach(m,c)
   if(here(480,480))basilica(m)
   for(const s of statues)if(here(s.x,s.z))guardian(m,s)
   for(const side of sides)for(const z of [338,531,594,666]){

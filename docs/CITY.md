@@ -140,12 +140,18 @@ All presets share boards and a personal jump record within each handling divisio
 
 The judge tests crossings against the segment between physics ticks. The slalom clock interpolates the first and last crossing times. It expires after two minutes or a missed gate. Contact resets a run. Drift points reward speed, angle and the centre of a gate. At the final gate or after seven seconds the chain is banked. A jump needs a ramp launch, at least 0.25 seconds airborne and 8 m of horizontal displacement measured across the nearest map seam. Heading to another stop, switching profile or losing the simulation clock clears active attempts.
 
+### Southern scenic loop
+
+Start at **Asterion → Dawn radar**, face south and follow the green-and-brass signs for **Tape Beach → Mount Lyra → Asterion**. The four corners form a 1.44 km loop on existing streets. This is free driving, not a race or a waypoint: the signs point to the next turn, and the runway and Moonshot ramp are not part of the loop.
+
+On a separate detour through Temple Drift, look for the Dawn Dial, a copper blade above an inlaid stone compass. Near Sunset Flight, three low retro shelters mark the beach approach. All are roadside scenery; there are no new gates, road surfaces or collision objects.
+
 ### Rendering and networking
 
 Layout 4 wraps every 2,160 metres on each axis. Three extra 120 m blocks on each side extend the nine districts. The central reef runs 1,100 m from z = -290 through the northern seam to z = +770. Whalebone Vault starts just beyond the fifth note. The new layout uses separate room and city leaderboard versions. Earlier results remain in storage.
 
 Street tiles share quad index buffers. Road, facade and prop passes cache nearby grid indices until the camera crosses a cell or the visibility radius changes. Exact per-tile distance and frustum checks still apply.
- Try the secondary roads immediately east and west of the centre for a series of short crests and a long climb. A 59 m high ridge feeds the lantern pass.
+Try the secondary roads immediately east and west of the centre for a series of short crests and a long climb. A 59 m high ridge feeds the lantern pass. On Mount Lyra, three clusters of cut stone mark different levels of the existing Lantern Run: warm stone above the first bend, blue in the middle and rose on the opposite verge lower down. They are scenery, not additional gates.
 
 The wheel probes and road vertices use the same periodic 3 m height field. CPU interpolation follows the terrain mesh diagonal. The turn offsets for the pass come from a second 1D field. The street grid, light atlas and periodic world transforms use the same block size. The city protocol includes the layout version. Clients need the same map to join.
 
