@@ -68,19 +68,26 @@ const lateSkyFragment=`
 const skyColumns=32,skyRows=18,skyColumnSize=(skyRows*2-2)*3
 const skyFull=skyColumns*skyColumnSize
 function skySphere(){
-  const g=new T.SphereGeometry(478,skyColumns,skyRows)
-  const source=g.index.array,index=new Uint16Array(skyFull*2)
-  const cursors=Array.from({length:skyColumns},(_,i)=>i*skyColumnSize)
-  const width=skyColumns+1
-  // Keep the original triangles, orientation and interpolation. Reorder
-  // their immutable indices by meridian and duplicate the longitude seam,
-  // just like the silhouette rings. A view arc still submits one draw.
-  for(let i=0;i<source.length;i+=3){
-    const a=source[i],b=source[i+1],c=source[i+2]
-    const col=Math.min(a%width,b%width,c%width),out=cursors[col]
-    index[out]=a;index[out+1]=b;index[out+2]=c
-    cursors[col]+=3
+  // Both sky programs read position only. Keep the SphereGeometry grid
+  // and pole winding, but do not build, normalize or upload unused inputs.
+  const width=skyColumns+1,radius=478
+  const xyz=new Float32Array(width*(skyRows+1)*3),index=new Uint16Array(skyFull*2)
+  for(let col=0;col<=skyColumns;col++){
+    const phi=(col/skyColumns)*(2*Math.PI),co=Math.cos(phi),sn=Math.sin(phi)
+    let out=col*skyColumnSize
+    for(let row=0;row<=skyRows;row++){
+      const n=row*width+col,y=radius*Math.cos((row/skyRows)*Math.PI)
+      const ring=Math.sqrt(radius*radius-y*y)
+      xyz[3*n]=-ring*co;xyz[3*n+1]=y;xyz[3*n+2]=ring*sn
+      if(col===skyColumns||row===skyRows)continue
+      // Original triangle order within each meridian, then the repeated
+      // longitude seam: no sort, temporary index buffer or second draw.
+      if(row>0){index[out++]=n+1;index[out++]=n;index[out++]=n+width+1}
+      if(row<skyRows-1){index[out++]=n;index[out++]=n+width;index[out++]=n+width+1}
+    }
   }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.BufferAttribute(xyz,3))
   index.copyWithin(skyFull,0,skyFull)
   g.setIndex(new T.BufferAttribute(index,1))
   g.setDrawRange(0,skyFull)

@@ -20,8 +20,8 @@ try{
     r.request().url()===url+'halo-fixture'?r.fulfill({contentType:'text/html',body:'<!doctype html>'}):r.continue())
   await page.goto(url+'halo-fixture')
   const result=await page.evaluate(async()=>{
-    const [{makeTouge},{tougeCourse},T]=await Promise.all([
-      import('/src/touge-scenery.js'),import('/src/touge-track.js'),import('/node_modules/three/build/three.module.js')])
+    const [{makeTouge},{tougeCourse},T,{trimHalo}]=await Promise.all([
+      import('/src/touge-scenery.js'),import('/src/touge-track.js'),import('/node_modules/three/build/three.module.js'),import('/src/touge-halo-window.js')])
     const renderer=new T.WebGLRenderer(),gl=renderer.getContext()
     const w=717,h=331,range=280,up=new T.Vector3(0,1,0),aim=new T.Vector3(),ball=new T.Sphere()
     const target=new T.WebGLRenderTarget(w,h)
@@ -39,7 +39,7 @@ try{
       renderer.readRenderTargetPixels(target,0,0,w,h,into)
       return {points,triangles}
     }
-    const cases=[]
+    const cases=[],localEye=new T.Vector3()
     let visibleControl=0
     for(const index of [1,5])for(const city of [false,true]){
       const scene=new T.Scene()
@@ -50,7 +50,7 @@ try{
       const anchor=city?{x:430,y:150,z:-640,turn:index===5?Math.PI:0}:null
       const origin=city?new T.Vector3(anchor.x,anchor.y,anchor.z):null
       for(let piece=0;piece<20;piece++)draw.prepare(piece*120+60,0,index)
-      for(const s of [40,327,668,1210,1890,2290]){
+      for(const s of [4,40,327,668,1210,1890,2290,2395])for(const rear of [false,true]){
         if(city){
           course.point(s-6,0,camera.position);camera.position.y+=2.32
           course.point(s+5,0,aim);aim.y+=.91
@@ -58,6 +58,7 @@ try{
           aim.applyAxisAngle(up,anchor.turn).add(origin)
         }else{camera.position.set(0,2.32,6);aim.set(0,.91,-9)}
         camera.lookAt(aim)
+        if(rear)camera.rotateY(Math.PI)
         camera.updateMatrixWorld()
         draw(camera,course,s,anchor)
         scene.updateMatrixWorld(true)
@@ -66,6 +67,17 @@ try{
           return {light,start:g.drawRange.start,count:g.drawRange.count,visible:light.visible}
         })
         const next=read(scene,camera,current)
+        // The shipping predecessor already trimmed radially dark points.
+        // Compare its vertex submissions separately from the full RGB oracle.
+        for(const {light} of plans){
+          const g=light.geometry
+          ball.copy(g.boundingSphere).applyMatrix4(light.matrixWorld)
+          localEye.copy(camera.position)
+          light.worldToLocal(localEye)
+          light.visible=ball.center.distanceTo(camera.position)<range*.92+.25+ball.radius&&
+            trimHalo(g,g.userData.haloBounds,localEye,range*.92+.25)
+        }
+        const radial=read(scene,camera,former)
         for(const {light} of plans){
           ball.copy(light.geometry.boundingSphere).applyMatrix4(light.matrixWorld)
           light.visible=ball.center.distanceTo(camera.position)<range*.92+.25+ball.radius
@@ -79,7 +91,7 @@ try{
           if(current[i]!==former[i])changed++
           if(former[i]!==off[i])visibleControl++
         }
-        cases.push({index,city,s,points:[prior.points,next.points],triangles:[prior.triangles,next.triangles],changed})
+        cases.push({index,city,s,rear,radial:radial.points,points:[prior.points,next.points],triangles:[prior.triangles,next.triangles],changed})
         for(const {light,start,count,visible} of plans){
           light.visible=visible
           light.geometry.setDrawRange(start,count)
@@ -97,7 +109,8 @@ try{
     assert.equal(sample.triangles[0],sample.triangles[1])
     assert(sample.points[1]<=sample.points[0])
   }
-  assert(result.cases.some(({points})=>points[0]>points[1]))
+  assert(result.cases.every(c=>c.radial>=c.points[1]))
+  for(const city of [false,true])assert(result.cases.some(c=>c.city===city&&c.radial>c.points[1]))
   console.log(JSON.stringify(result))
 }finally{
   await browser?.close()

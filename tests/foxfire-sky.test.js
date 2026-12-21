@@ -87,6 +87,7 @@ test('the sky sphere keeps all original triangles and one seam-safe window',()=>
   const update=passSky(root,{rough:{value:null},clock:{value:0}})
   const {geometry:g}=root.children[0],source=new SphereGeometry(478,32,18)
   const {array:ring}=g.index,{array:original}=source.index,n=original.length
+  assert.deepEqual(Object.keys(g.attributes),['position'],'the sky shader has no normal or UV input')
   assert.deepEqual(g.attributes.position.array,source.attributes.position.array)
   assert.deepEqual(ring.subarray(0,n),ring.subarray(n))
   const triangles=a=>Array.from({length:a.length/3},(_,i)=>a.subarray(i*3,i*3+3).join()).sort()

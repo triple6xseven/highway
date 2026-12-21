@@ -82,15 +82,23 @@ test('adjacent shoulder strips share their exact painted ridge without losing in
     for(const pass of [2,6,7]){
       selectPass(pass)
       const {geometry}=stream.prepare(300,0).children[0]
-      // 306 is inside a normal eight-metre strip, not at a longitudinal seam.
-      const p=routePoint(306,-13*(tougeHalfWidth/5.2),{})
-      const x=Math.fround(p.x),y=Math.fround(p.y-3),z=Math.fround(p.z)
       const position=geometry.attributes.position,color=geometry.attributes.color
-      const joined=[]
-      for(let i=0;i<position.count;i++)if(position.getX(i)===x&&position.getY(i)===y&&position.getZ(i)===z&&
-        color.getX(i)===tint[0]&&color.getY(i)===tint[1]&&color.getZ(i)===tint[2])joined.push(i)
-      assert.equal(joined.length,1)
-      assert.equal(geometry.index.array.filter(i=>i===joined[0]).length,6)
+      function ridge(s,x,h){
+        const p=routePoint(s,x*(tougeHalfWidth/5.2),{})
+        const [px,y,z]=[p.x,p.y+h,p.z].map(Math.fround)
+        const joined=[]
+        for(let i=0;i<position.count;i++)if(position.getX(i)===px&&position.getY(i)===y&&position.getZ(i)===z&&
+          color.getX(i)===tint[0]&&color.getY(i)===tint[1]&&color.getZ(i)===tint[2])joined.push(i)
+        assert.equal(joined.length,1)
+        return geometry.index.array.filter(i=>i===joined[0]).length
+      }
+      // The left bank is level: its same point has six incident faces
+      // both inside a span (306 m) and across its 8 m seam (304 m).
+      assert.equal(ridge(306,-13,-3),6)
+      assert.equal(ridge(304,-13,-3),6)
+      // The two right-bank spans have different authored heights here.
+      // Keep both rows, with their original separate sets of triangles.
+      for(const start of [296,304])assert.equal(ridge(304,13,7+Math.sin(start*.022)*3),3)
     }
   }finally{stream.release();selectPass(0)}
 })

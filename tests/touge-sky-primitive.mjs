@@ -38,6 +38,18 @@ try{
     const [sky,...ridges]=skyRoot.children
     if(!r.compile(scene,camera).has(sky.children[0]?.material))throw Error('The hidden late sky missed preparation')
     const current=sky.geometry,older=new T.SphereGeometry(478,32,18)
+    // Count actual vertex transfers (WebGLAttributes calls bufferData
+    // with the attribute array). The reordered index is checked separately
+    // by the pixel/range comparisons; it is not part of this byte budget.
+    const sizes=[0,0], owners=new Map()
+    for(const [v,geometry] of [older,current].entries()){
+      for(const attr of Object.values(geometry.attributes))owners.set(attr.array,v)
+    }
+    const original=gl.bufferData
+    gl.bufferData=function(target,array,...rest){
+      if(target===gl.ARRAY_BUFFER&&owners.has(array))sizes[owners.get(array)]+=array.byteLength
+      return original.call(this,target,array,...rest)
+    }
     const origin={position:new T.Vector3()}
     function setup(route,take){
       const {w,h,city,yaw,pitch,fov,roll,offset,heading}=take
@@ -85,11 +97,13 @@ try{
       ranges.push({route,city:take.city,pole:take.pitch>1.5,triangles:[older.index.count/3,current.drawRange.count/3]})
       pixels+=w*h;frames++
     }
-    return {frames,pixels,different,ranges,error:gl.getError()}
+    return {frames,pixels,different,ranges,sizes,error:gl.getError()}
   })
   console.log(JSON.stringify({...result,errors}))
   assert.deepEqual(errors,[])
   assert.equal(result.error,0)
+  const vertices=(32+1)*(18+1)
+  assert.deepEqual(result.sizes,[vertices*8*4,vertices*3*4])
   assert.deepEqual(result.different,[])
   assert(result.ranges.some(({triangles:[before,after]})=>after<before))
   assert(result.ranges.every(({pole,triangles:[before,after]})=>pole?after===before:after<before))

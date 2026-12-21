@@ -44,7 +44,7 @@ test('connected ridges elide only fully dark lamp clouds and restore them on app
           const a=lamps.geometry.getAttribute('position')
           for(let i=0;i<a.count;i++){
             p.fromBufferAttribute(a,i).applyMatrix4(lamps.matrixWorld)
-            assert.ok(p.distanceTo(camera.position)>.92*range,'A submitted glow would still have had colour')
+            assert.ok(p.distanceTo(camera.position)>.92*range||frustum.planes[5].distanceToPoint(p)<0,'A visible glow would still have had colour')
           }
         }
       }
@@ -90,7 +90,7 @@ test('Saffron and Cloud submit fewer ordered lamp points without omitting any li
           for(let i=0;i<a.count;i++){
             if(light.visible&&i>=start&&i<end)continue
             p.fromBufferAttribute(a,i).applyMatrix4(light.matrixWorld)
-            assert(p.distanceTo(camera.position)>.92*range,'A lit point was lost')
+            assert(p.distanceTo(camera.position)>.92*range||frustum.planes[5].distanceToPoint(p)<0,'A lit point in front of the near plane was lost')
           }
         }
       }

@@ -273,20 +273,33 @@ function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
   function strip(slot,s,side,x0,y0,x1,y1,col,next=col){
     band(s,s+8,x0,y0,x1,y1,col,next,slot+(side>0?1:0))
   }
+  // At a longitudinal seam a constant-height embankment has the same
+  // three painted vertices on both sides. A tunnel, bridge, section
+  // boundary, or changing hillside height starts a new row instead.
+  const shoreEnd=[-1,-1],shoreRow=[0,0],shoreHeight=[0,0]
   function joinShoulder(s,k,h){
     // These two strips have the same position AND paint along their join.
     // Write only three vertices per station; keep both original face runs.
     const firstVertex=coords.length/3,start=(s-first)/2*5
     const x0=k*7.23*width,x1=k*13*width,x2=k*21*width
     const inner=paint(lookout?.cliff[0]??0x241d38),middle=paint(lookout?.cliff[1]??0x413654),outer=paint(lookout?.cliff[2]??0x19142f)
-    for(let i=start;i<=start+20;i+=5){
+    const side=k>0?1:0,join=shoreEnd[side]===s&&shoreHeight[side]===h
+    const row=join?shoreRow[side]:firstVertex
+    for(let i=start+(join?5:0);i<=start+20;i+=5){
       const x=grid[i],y=grid[i+1],z=grid[i+2],c=grid[i+3],b=grid[i+4]
       coords.push(x+x0*c,y-.33,z+x0*b);tones.push(inner.r,inner.g,inner.b)
       coords.push(x+x1*c,y+h,z+x1*b);tones.push(middle.r,middle.g,middle.b)
       coords.push(x+x2*c,y+(h-16),z+x2*b);tones.push(outer.r,outer.g,outer.b)
     }
-    for(let i=firstVertex;i<firstVertex+12;i+=3)quad(i,i+1,i+4,i+3)
-    for(let i=firstVertex+1;i<firstVertex+13;i+=3)quad(i,i+1,i+4,i+3)
+    const next=firstVertex+(join?0:3)
+    for(let strip=0;strip<2;strip++){
+      let i=row+strip
+      for(let j=next+strip,end=j+12;j<end;j+=3){
+        quad(i,i+1,j+1,j)
+        i=j
+      }
+    }
+    shoreEnd[side]=s+8;shoreHeight[side]=h;shoreRow[side]=next+9
     anchor(s+8)
   }
   function cone(x,y,z,r,h,col,side=6,lower=null) {
@@ -1033,7 +1046,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
         // Every point in an outlying cloud is already black in its shader.
         // Leave a margin for the model-view matrix's float conversion.
         glows.visible=delta.distanceToSquared(bounds.center)<(lightRange+bounds.radius)**2&&
-          trimHalo(lamps,lamps.userData.haloBounds,delta,lightRange)
+          trimHalo(lamps,lamps.userData.haloBounds,delta,lightRange,frustum.planes[5],chunk.position)
         // All fragments inside the fade radius are fully opaque.
         const margin=.72*range-sphere.radius-.1
         body.material=margin>0&&delta.distanceToSquared(sphere.center)<margin*margin?near:solid
