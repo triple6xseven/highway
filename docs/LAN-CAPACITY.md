@@ -20,6 +20,18 @@
 
 ## Current reproducible baseline
 
-The four-seat acceptance target includes manual admission, Ready, roster, car meet, rear camera, catch-up, independent pauses, and departure. A local isolated trial with four Chromium profiles and real WebRTC data channels completed the first six parts but timed out at independent pause: all four profiles went to pause. The cause was not confirmed. This is not a full pass and does not qualify eight seats. Run `node --test tests/party.test.js tests/lan.test.js` for capacity, authorization, seat reuse, and legacy two-driver compatibility. Then run the four-browser acceptance separately on a stable host and verify a single driver's pause does not change the other sessions before extending capacity.
+Start with `node --test tests/party.test.js tests/lan.test.js` for authorization, seat reuse and legacy compatibility. Run the four-seat relay check separately from a busy build:
+
+```sh
+npm ci
+npx playwright install chromium
+node tests/crew.mjs --local-bridge
+```
+
+The relay check builds its own loopback client and runs the real Worker handlers with four isolated Chromium profiles. It covers admission and Ready, independent pauses and resume, lobby departure, and one guest's interrupted position stream while the other seats continue to receive motion. An instrumented test build withholds only the selected guest's movement before the host forwards it; control packets and gameplay clocks are left alone. Its output under `.local/` is for testing only, not for publication.
+
+The full scenario passed twice on the `6417a07` game build. A later run on `5c72f6c` admitted all four and started the match, but eventually hit the 30-second receive-silence timeout before reaching the pause and recovery checks. It did not establish the cause. Treat this as a manual diagnostic, not an automatically green release gate.
+
+The direct `--local` fixture still uses native WebRTC data channels and a local PeerJS directory. An earlier four-profile attempt reached catch-up but could not confirm independent pause. Where Chromium cannot supply host ICE candidates, the local Worker check is useful, but it does not certify native LAN, WAN latency, Safari, or eight seats. Keep the four-seat limit until the direct and device checks pass.
 
 Distinguish a missing stream of **movement** from a closed **seat**. When only one admitted driver stops delivering positions, check that the other clocks and fresh positions continue, and that the delayed seat resumes from current state rather than a backlog. A local ghost pause is a status change for that seat, not a room pause. A closed link in a manually admitted match still returns the survivors to the lobby by design. Continuing that same match with a changing roster would need its own compatible protocol and race-state rules; do not infer support from the loss-of-poses test.
