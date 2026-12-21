@@ -297,7 +297,7 @@ export class CityMatch {
     const parked=!!(this.localAway||race.inspecting&&p.prototype>1)
     // Open City creates a passenger link for reception even without a
     // second local seat. Inspect the actual outgoing payload, not the link.
-    const mate=p.ridge?undefined:this.passenger?.packet(race,now)
+    let mate=p.ridge?undefined:this.passenger?.packet(race,now)
     // A partial broadcast can report failure after reaching healthy seats.
     // Pace replaceable attempts; keep street and flat companion retries.
     const replaceable=!street&&(p.ridge||mate===undefined)
@@ -312,10 +312,13 @@ export class CityMatch {
       this.poseAttemptInterval=interval
       this.poseAttemptAt=now
     }else this.poseAttemptAt=-Infinity
-    if(this.send({type:'cityPose',version:cityProtocol,id:this.id,
-      mate:p.ridge?this.passenger?.packet(race,now):mate,street,
+    if(p.ridge)mate=this.passenger?.packet(race,now)
+    if(this.send({type:'cityPose',version:cityProtocol,id:this.id,mate,street,
       seq:++this.seq,clock:this.host?Math.round((race.time+(race.trafficOffset||0))*1000):undefined,
-      warp:race.warps,car:snapshot(p,parked)}))this.lastSend=now
+      warp:race.warps,car:snapshot(p,parked)})){
+      this.lastSend=now
+      if(mate?.who)this.passenger?.accepted?.(mate.seq)
+    }
   }
   update(race,dt,now){
     if(this.paused)return

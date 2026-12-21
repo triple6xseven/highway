@@ -20,16 +20,20 @@ export class PassengerLink {
     const b=g.companion
     if(!b)return
     const m=this.match,p=b.player,stopped=!!m.localAway
-    let who
     if(now>=this.nextWho||this.local!==b){
       this.local=b
       this.nextWho=now+(this.seq<4?180:1900)
-      who=g.sideDriver.friend
-      this.vinyl.second(who)
+      this.pendingWho=g.sideDriver.friend
+      this.vinyl.second(this.pendingWho)
     }
     const car=g.city?snapshot(p,stopped):pose(p,m.arcade)
     if(stopped&&!g.city)car.v=car.vx=car.nitro=0
-    return {seq:++this.seq,car,who,warp:b.warps||0,safe:now<b.match.localSafeUntil||undefined}
+    return {seq:++this.seq,car,who:this.pendingWho,warp:b.warps||0,safe:now<b.match.localSafeUntil||undefined}
+  }
+  // The receiving peer cannot display an unknown seat from motion alone.
+  // Keep the introduction, not a stale pose, until the transport accepts it.
+  accepted(seq){
+    if(seq===this.seq)this.pendingWho=undefined
   }
   receive(data,now){
     const m=this.match
@@ -131,6 +135,7 @@ export class PassengerLink {
   }
   clearLocal(){
     this.local=null
+    this.pendingWho=undefined
     this.moving=false
     this.lastWarp=undefined
     this.vinyl.second(null)

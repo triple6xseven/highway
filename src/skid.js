@@ -167,7 +167,7 @@ export function makeSkid(scene,at,space=null){
   const marks=tread.geometry.attributes,cloud=smoke.geometry.attributes,fire=sparks.geometry.attributes
   const history=Array.from({length:samples},()=>({s:0,x:0,z:0,altitude:0,bank:0,grade:0,yaw:0,slip:0,amount:0,stamp:0,
     oriented:false,cos:1,sin:0,bankTangent:0,gradeTangent:0}))
-  const pool=Array.from({length:maxSparks},()=>({s:0,x:0,z:0,y:0,yaw:0,side:1,start:-5,life:0,rise:0,length:0,drift:0}))
+  const pool=Array.from({length:maxSparks},()=>({s:0,x:0,z:0,y:0,sin:0,cos:1,side:1,start:-5,life:0,rise:0,length:0,drift:0}))
   const base=new T.Vector3(),forward=new T.Vector3(),right=new T.Vector3(),wheel=new T.Vector3()
   let elapsed=0,lastSkid=-5,first=0,used=0,previous=null,cursor=0,impact=0,lastSpark=-1,lastBurst=-5
   let oldZ=0,oldY=0,oldBank=0,oldGrade=0
@@ -186,15 +186,19 @@ export function makeSkid(scene,at,space=null){
   function burst(p,count){
     lastBurst=elapsed
     const side=space?p.hitSide||1:p.x<0?-1:1
+    // Every spark in this burst leaves along the same heading. Keep it
+    // at birth; the car can turn before a second, overlapping impact.
+    const sn=Math.sin(p.yaw),c=space?Math.cos(p.yaw):0
     for(let i=0;i<count;i++){
       const spark=pool[cursor++%maxSparks]
-      spark.s=p.s+side*Math.sin(p.yaw)*1.5+(random()-.5)*.8
+      spark.s=p.s+side*sn*1.5+(random()-.5)*.8
       spark.x=p.x+side*.96
       if(space){
         const across=side*.98,along=(p.hitArm??1)+(random()-.5)*.8
-        spark.yaw=p.yaw
-        spark.x=p.x+across*Math.cos(p.yaw)+along*Math.sin(p.yaw)
-        spark.z=p.z+across*Math.sin(p.yaw)-along*Math.cos(p.yaw)
+        spark.sin=sn
+        spark.cos=c
+        spark.x=p.x+across*c+along*sn
+        spark.z=p.z+across*sn-along*c
         spark.y=p.altitude
       }
       spark.side=side
@@ -361,8 +365,7 @@ export function makeSkid(scene,at,space=null){
       if(age>=spark.life)continue
       const height=.34+spark.rise*age-9.4*age*age
       if(space){
-        const a=spark.yaw
-        forward.set(Math.sin(a),0,-Math.cos(a))
+        forward.set(spark.sin,0,-spark.cos)
         right.set(-forward.z,0,forward.x)
         base.set(eye.x+space.wrap(spark.x-eye.x),spark.y,eye.z+space.wrap(spark.z-eye.z))
           .addScaledVector(forward,-age*5.6).addScaledVector(right,-spark.side*age*spark.drift)

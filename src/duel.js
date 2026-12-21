@@ -157,7 +157,10 @@ export class Duel {
       // it. Pace replaceable party movement; never count a partial delivery
       // as confirmed or defer a finish, companion retry or forced warp.
       if(sent||this.host&&this.arcade&&this.extras?.length&&mate===undefined)this.lastSend=now
-      if(sent)this.mine=state
+      if(sent){
+        this.mine=state
+        if(mate?.who)this.passenger?.accepted?.(mate.seq)
+      }
     }
     this.check()
   }

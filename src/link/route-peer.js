@@ -15,8 +15,10 @@ class Outgoing extends Events{
   }
   start(){
     this.wantsBridge=false
+    clearTimeout(this.grace)
     this.grace=setTimeout(()=>this.fallback(),1950)
     const direct=this.parent.direct
+    this.waitingDirect=!!direct&&!direct.open
     if(direct?.open){
       try{
         const c=direct.connect(this.peer,this.options)
@@ -164,6 +166,12 @@ export function linkTransport(Peer,scope,label,prefix){
             if(this.direct!==direct)return
             if(!this.bridge||!ad||this.bridge.open)notify()
             else this.wait=setTimeout(notify,1800)
+            // Discovery may already be browsing via the relay. Give an
+            // unlisted Wi-Fi room its first native offer without waiting
+            // for the pending slot to expire; leave active relays alone.
+            if(!this.ended&&!this.inactive)for(const c of this.pending.values()){
+              if(c.waitingDirect&&!c.alternate&&!c.chosen)c.start()
+            }
           })
           direct.on('connection',inbound)
           direct.on('error',error=>{
