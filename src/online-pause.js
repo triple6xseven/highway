@@ -9,6 +9,13 @@ export const freePause=m=>!!(m?.arcade||m?.city||m?.openLAN)
 // Open road and street cruising do not depend on a second player's
 // clock. A timed duel, ranked ridge or other competitive mode still does.
 export const peerSilenceMs=10000
+// A local rendering stall should not park an untimed Free Roam driver.
+// Manual rooms do not populate race.openLAN, but match.arcade identifies
+// the same untimed road mode. Trial and ranked clocks keep the old policy.
+export function mayDropDriveTime(race){
+  return (!race.match||race.city||race.openLAN||race.match.arcade===true)&&
+    !race.trial&&(!race.pass||race.pass.event==='practice')
+}
 const openCruise=(m,g)=>!!(m?.openLAN&&g?.match===m&&!g.trial&&
   (m.arcade||m.city&&!g.player.ridge&&!m.battle?.running&&!g.arena?.active))
 

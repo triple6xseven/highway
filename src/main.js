@@ -17,7 +17,7 @@ import {DriveRewind,allowsRewind} from './drive-rewind.js'
 import { installPhoneFeedback } from './phone-feedback.js'
 import { installGamepad,drivingPad } from './gamepad.js'
 import { draft } from './convoy.js'
-import {freePause,idleDrive} from './online-pause.js'
+import {freePause,idleDrive,mayDropDriveTime} from './online-pause.js'
 import { installMeet } from './meet.js'
 import { startPass,activatePass,passCommand,stepPass,formatTime } from './touge-run.js'
 import {skies as mountainSkies} from './touge-sky.js'
@@ -1807,7 +1807,7 @@ function run(dt){
   const state=checkingCrew?cityPark:meet.studio?parked:pair?.active?pair.state:input.sample(dt,saved.sensitivity)
   if(race.lesson&&!activateLesson(race,state))return
   let ticks=clock.add(dt)
-  if(ticks<0&&(!match||race.city||race.openLAN)&&!race.trial&&(!race.pass||race.pass.event==='practice')){
+  if(ticks<0&&mayDropDriveTime(race)){
     // A joining phone may compile shaders for longer than the tick budget.
     // Social rides exchange poses, so never freeze the host for this. A
     // pending timed city attempt must start again after a missed interval.
