@@ -10,7 +10,7 @@ const available=(car,race)=>car&&car.s<=race.time*travelLimit(race.match?.rules?
 const message=(match,kind,seq)=>({type:'convoy',id:match.id,kind,seq})
 
 export function convoy(match,{send,spread,direct,current,notify,horn,arrived}){
-  let seq=0,pending=0,requestAt=-Infinity,roll=-Infinity
+  let seq=0,pending=null,requestAt=-Infinity,roll=-Infinity
   const received=new Int32Array(4),lastHorn=new Float64Array(4).fill(-Infinity)
   const reservations=new Map()
   const lookup=seat=>match.drivers.find(link=>link.remoteSeat===seat)
@@ -69,12 +69,13 @@ export function convoy(match,{send,spread,direct,current,notify,horn,arrived}){
     }else if(kind==='roll'&&match.host&&race.time-roll>1){
       roll=race.time+3
       spread({...packet,time:roll})
-    }else if(kind==='catch'&&race.canCatchUp(performance.now())){
+    }else if(kind==='catch'&&!match.localAway&&race.canCatchUp(performance.now())){
       if(match.host){
         if(!allocate(0,seq))notify('No clear lane yet. Try again.')
       }else if(performance.now()-requestAt>1250){
+        const request={seq:packet.seq,awaySeq:match.awaySeq}
         if(send(packet)){
-          pending=seq
+          pending=request
           requestAt=performance.now()
         }else notify('Could not reach the host.')
       }
@@ -97,8 +98,12 @@ export function convoy(match,{send,spread,direct,current,notify,horn,arrived}){
       return
     }
     if(m.kind==='arrive'||m.kind==='blocked'){
-      if(match.localAway||m.seq!==pending||performance.now()-requestAt>1250)return
-      pending=0
+      if(m.seq!==pending?.seq)return
+      const request=pending
+      pending=null
+      // An accepted catch-up belongs to the driving interval that requested
+      // it. Resuming must not allow a queued reply from before the pause.
+      if(match.localAway||match.awaySeq!==request.awaySeq||performance.now()-requestAt>1250)return
       const {slot,lead,lane,time}=m
       const validSlot=m.kind==='arrive'&&slot&&[slot.x,slot.s,slot.v,lead,lane,time].every(Number.isFinite)&&
         Math.abs(lane)<=16&&Math.abs(time-race.time)<.8&&lead<=race.time*travelLimit(race.match?.rules?.physics)+200&&

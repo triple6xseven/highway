@@ -1048,12 +1048,11 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     const link=new Link({
       ...extra,
       onMessage:(message,seat)=>{if(link===peer)receive(message,seat)},onClose:reason=>{
-        if(quick&&link===quick.scan){
-          if(peer===link&&!link.link&&quick.retries++<1){
-            peer=null
-            open=null
-            host=true
-            scanQuick(quick)
+        const job=quick
+        if(job&&link===job.scan){
+          if((peer===link||!peer&&job.joining===link)&&!link.link&&job.retries++<1){
+            if(peer===link){peer=null;open=null;host=true}
+            scanQuick(job)
           }else close(reason)
         }else if(link===discovery){stopSearch();nearbyStatus(reason)}
         else if(link===peer)close(reason)
@@ -1211,12 +1210,19 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   document.body.append(picker)
   const prompt=picker.querySelector('strong')
   function finishQuick(){
-    if(!quick)return
-    clearTimeout(quick.deadline)
-    clearTimeout(quick.timeout)
-    if(quick.scan!==peer)quick.scan?.close()
+    const job=quick
+    if(!job)return
     quick=null
-    picker.close()
+    clearTimeout(job.deadline)
+    retireQuickScan(job)
+    if(!quick)picker.close()
+  }
+  function retireQuickScan(job){
+    const scan=job.scan
+    job.scan=job.joining=null
+    clearTimeout(job.timeout)
+    job.timeout=null
+    if(scan!==peer)scan?.close()
   }
   picker.querySelector('button').onclick=()=>close()
   picker.oncancel=e=>{e.preventDefault();close()}
@@ -1226,25 +1232,26 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     rideOffline()
   }
   function scanQuick(job){
-    clearTimeout(job.timeout)
-    job.scan?.close()
+    if(job!==quick||peer)return
+    retireQuickScan(job)
+    if(job!==quick||job.scan||peer)return
     prompt.textContent='Finding a driver…'
+    const ownsScan=()=>job===quick&&job.scan===scan&&!peer
     const claim=()=>{
-      if(job!==quick||job.scan!==scan||peer)return
-      clearTimeout(job.timeout)
+      if(!ownsScan()||job.joining===scan)return
       job.seen=new Set(scan.peer?.bridge?.rooms)
-      job.scan=null
-      scan.close()
+      retireQuickScan(job)
+      if(job!==quick||job.scan||peer)return
       prompt.textContent='Opening your ride…'
       advertise(job.length,true,job)
     }
     const scan=job.scan=makeLink(LanLink,{
       world:world(),group:saved[groupKey()],
       ready(){
-        if(quick===job&&job.scan===scan)job.timeout=setTimeout(claim,world()?9000:3400)
+        if(ownsScan()&&job.timeout===null)job.timeout=setTimeout(claim,world()?9000:3400)
       },
       rooms(list){
-        if(job!==quick||job.scan!==scan||peer)return
+        if(!ownsScan()||job.joining===scan)return
         const ids=scan.peer?.bridge?.rooms
         const best=list.find(({info})=>sameRide(info,job.rules)&&
           (!info.compat||info.compat===job.compat))
@@ -1255,8 +1262,15 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
           else prompt.textContent='Checking open rides…'
           return
         }
-        if(!best.join(me()))return
+        // A native close may call onClose inside join(), before peer can
+        // adopt this scan. This exact join still owns the usual retry.
+        job.joining=scan
+        let joined
+        try{joined=best.join(me())}
+        finally{if(job.joining===scan)job.joining=null}
+        if(!ownsScan()||!joined)return
         clearTimeout(job.timeout)
+        job.timeout=null
         host=false
         peer=scan
         rules=matchRules(best.info.rules)
@@ -1277,6 +1291,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
         live(open,null)
       }
     }else picker.showModal()
+    if(job!==quick)return
     job.deadline=setTimeout(()=>{if(job===quick)close('Connection timed out')},20000)
     scanQuick(job)
   }
@@ -1284,12 +1299,13 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     return [pauseVersion,handlingProtocol,weatherVersion,length===-5?cityProtocol:length===-4?descentVersion:''].join('/')
   }
   function advertise(free=false,instant=false,job=null){
-    if(peer||method!=='lan')return
+    if(peer||method!=='lan'||job&&job!==quick)return
     const rolling=[-1,-2,-4,-5].includes(free)
     clearInvite()
     stopSearch()
     unlock()
     update()
+    if(peer||method!=='lan'||job&&job!==quick)return
     host=true
     if(rolling){
       const keeping=rules.length===free
@@ -1299,22 +1315,25 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       open={id:random(),rules,host:true,instant}
     }else waitForLan('Creating room…',world()?'Opening your Global room…':'Looking for both Wi-Fi routers.')
     const ready=()=>{
+      if(peer!==link)return
       if(job&&quick===job){
         finishQuick()
+        if(peer!==link)return
         if(job.length===-5)activeRace().retryCount=0
         live(open,null)
       }
+      if(peer!==link)return
       if(open)drawPing(true)
       else waitForLan('Room open','Choose '+network()+', open Online and tap '+me().nick+'.')
     }
-    peer=makeLink(LanLink,{
+    const link=peer=makeLink(LanLink,{
       group:saved[groupKey()],world:world(),
       occupied(slot){
-        if(!job||quick!==job||job.seen.has('r'+slot)||job.retries>=2)return false
+        if(peer!==link||!job||quick!==job||job.seen.has('r'+slot)||job.retries>=2)return false
         job.retries++
-        peer.close()
         peer=null
         open=null
+        link.close()
         scanQuick(job)
         return true
       },
@@ -1333,7 +1352,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       }
     })
     if(rolling&&!job)live(open,null)
-    peer.start(true)
+    if(peer===link)link.start(true)
   }
   function setMethod(next){
     if(peer)return

@@ -148,9 +148,13 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   }
   // Both packs have a common reference car. Let the chooser paint first,
   // and do not build any models on an unrelated screen or during a race.
+  let warmOwner
   async function warm(city,visible){
+    // A reused map can become visible again before an old read or idle
+    // callback resolves. Only the newest chooser visit may warm models.
+    const visit=warmOwner={}
     if(saved.showLeader===false)return
-    const active=()=>saved.showLeader!==false&&visible()&&!document.hidden
+    const active=()=>visit===warmOwner&&saved.showLeader!==false&&visible()&&!document.hidden
     const cars=await chooserPracticeCars(city,active).catch(()=>null)
     if(!cars||!active())return
     const prepare=()=>{

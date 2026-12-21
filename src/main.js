@@ -4,6 +4,7 @@ import {driftGauge} from './drift-gauge.js'
 import {installBuildStatus} from './build-status.js'
 import {graphicsRecovery} from './graphics-recovery.js'
 import {createRidePreparation} from './ride-preparation.js'
+import {createHandoffOwner} from './handoff-owner.js'
 import {highwaySnapshot} from './highway-snapshot.js'
 import {resetRoadCar,resetPassCar} from './ride-contact.js'
 import {installKeyboard} from './keyboard.js'
@@ -144,6 +145,7 @@ function notify(message,ms=2450){
 let world, phase='menu', race=new Race(), motion=false, lost=false
 let orbitSession=null,orbitLaunch=null
 const localRidePreparation=createRidePreparation()
+const splitEntry=createHandoffOwner()
 const buildStatus=installBuildStatus(el('menu'))
 buildStatus.show(true)
 const clock=new TickClock(),localFlightPose=new LocalFlightPose()
@@ -921,6 +923,7 @@ function enterOrbitPass(){
 
 function screenChange(next,keepSteering=false){
   const previous=phase
+  splitEntry.cancel()
   localFlightPose.clear()
   if(phase!==next&&(phase==='orbit'||next==='orbit'))recordRide.orbit(next==='orbit')
   localRidePreparation.cancel()
@@ -1794,6 +1797,7 @@ window.addEventListener('blur',()=>{
 })
 window.addEventListener('focus',()=>{if(!document.hidden)streams.visibility(phase)})
 function hide(leaving=false){
+  splitEntry.cancel()
   localRidePreparation.cancel()
   orbitLaunch=null
   orbitSession?.suspend()
@@ -2349,20 +2353,29 @@ function setTeam(next){
 }
 click('splitLeave',()=>{setTeam(null);notify('One driver',1200)})
 click('splitStart',async()=>{
-  if(split||!world||!splitKeys||lost||phase!=='menu')return
+  if(split||!world||!splitKeys||lost||phase!=='menu'||document.hidden)return
   const button=el('splitStart')
+  const ticket=splitEntry.begin(()=>{button.disabled=false})
+  if(!ticket)return
+  const entryWorld=world
+  const ownsEntry=()=>splitEntry.owns(ticket)&&world===entryWorld&&!split&&!lost&&
+    phase==='menu'&&!document.hidden
   button.disabled=true
-  radio.unlock()
   try{
+    radio.unlock()
     const {openSplit}=await import('./split-screen.js')
-    if(lost||phase!=='menu')return
+    if(!ownsEntry())return
     room.standDown()
+    if(!ownsEntry())return
     presence.update('split',room.paired)
     input.clear()
     const armed=pair?.pilot
     if(pair)setTeam(null)
-    split=openSplit({world,saved,device,keys:splitKeys,save,station:delta=>streams.step(delta),arm:setTeam,armed,
+    if(!ownsEntry())return
+    let opened=null
+    opened=openSplit({world:entryWorld,saved,device,keys:splitKeys,save,station:delta=>streams.step(delta),arm:setTeam,armed,
       exit(message){
+        if(!opened||split!==opened)return
         split=null
         buildStatus.show(phase==='menu')
         presence.update(phase,room.paired)
@@ -2372,11 +2385,14 @@ click('splitStart',async()=>{
         dirtyFrame=true
         if(message)notify(message,4500)
       }})
+    if(!ownsEntry()){opened.stop();return}
+    split=opened
     buildStatus.show(false)
   }catch(error){
+    if(!splitEntry.owns(ticket))return
     console.warn('Split screen startup',error)
     notify('Could not start split screen. Try reloading the game.',4000)
-  }finally{button.disabled=false}
+  }finally{splitEntry.finish(ticket)}
 })
 async function start(){
   offerSave()
@@ -2391,6 +2407,7 @@ async function start(){
     event.preventDefault()
     if(lost)return
     lost=true
+    splitEntry.cancel()
     recovery.lost()
     orbitLaunch=null
     localRidePreparation.cancel()

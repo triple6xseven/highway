@@ -22,6 +22,14 @@ function link(g,seat,other,remoteSeat,friend){
   peer.extras=[]
   return peer
 }
+function regroup(g,leader,i){
+  if(!g.city||g.arena?.active||leader.arena?.active)return false
+  const spot=rendezvous(leader.player,leader.match?.drivers?.map(d=>d.remote)??[],leader.trafficFlow.clock)
+  if(!spot||!g.travel(leader.lastStop,i,spot))return false
+  g.player.invulnerable=1.25
+  if(g.match){g.match.localSafeUntil=performance.now()+1250;g.match.onMove?.()}
+  return true
+}
 export class CoDrive{
   finished=[0,0]
   rules={}
@@ -40,7 +48,7 @@ export class CoDrive{
     const primary=this.primary=link(a,0,b,2,profiles[1])
     const other=b.match=link(b,2,a,0,profiles[0])
     if(a.city){
-      this.join(1)
+      regroup(b,a,1)
       b.events=new CityChallenges(localBook(undefined,undefined,'clear',b.handling==='adrenaline'),
         profiles[1].nick,saved.cityChallenges!==false,()=>{})
       b.streets.active=a.streets.active
@@ -55,7 +63,7 @@ export class CoDrive{
       if(a.openLAN&&p.s<45)q.x=a.openLAN.host?-5.7:5.7
       if(b.judge){b.judge.s=q.s;b.judge.x=q.x}
     }
-    this.connect()
+    this.#connect()
     if(a.city){
       primary.contact=new CityContact((_,hit)=>other.contact.receive(hit,other,b,this.now))
       other.contact=new CityContact(()=>false)
@@ -67,7 +75,7 @@ export class CoDrive{
     }
     this.sync(performance.now())
   }
-  connect(){
+  #connect(){
     const [a,b]=this.games
     // Do not put either the other player or render references into a save.
     Object.defineProperties(a,{
@@ -79,14 +87,21 @@ export class CoDrive{
     this.network=null
     this.shared=null
   }
+  #ownsRide(){
+    const [a,b]=this.games
+    return a.companion===b&&a.sideDriver===this.primary
+  }
   disconnect(){
     const [a,b]=this.games
+    delete b.localRiders
+    // A replacement may already own the same live road and network match.
+    if(!this.#ownsRide())return
     delete a.companion
     delete a.sideDriver
     delete a.localRiders
-    delete b.localRiders
   }
   sync(now){
+    if(!this.#ownsRide())return
     this.now=now
     const [a,b]=this.games,p=a.player,q=b.player
     const side=this.primary,other=b.match
@@ -134,6 +149,7 @@ export class CoDrive{
     }
   }
   step(state,now){
+    if(!this.#ownsRide())return
     const [a,b]=this.games
     b.time=Math.max(0,a.time-stepSeconds)
     if(b.duel)b.updateRear(state.rear)
@@ -156,6 +172,7 @@ export class CoDrive{
     }
   }
   recover(){
+    if(!this.#ownsRide())return false
     const b=this.games[1]
     if(b.city&&!b.player.ridge){
       const spot=b.recoveryPoint()
@@ -168,12 +185,6 @@ export class CoDrive{
     return true
   }
   join(i){
-    const g=this.games[i],leader=this.games[1-i]
-    if(!g.city||g.arena?.active||leader.arena?.active)return false
-    const spot=rendezvous(leader.player,leader.match?.drivers?.map(d=>d.remote)??[],leader.trafficFlow.clock)
-    if(!spot||!g.travel(leader.lastStop,i,spot))return false
-    g.player.invulnerable=1.25
-    if(g.match){g.match.localSafeUntil=performance.now()+1250;g.match.onMove?.()}
-    return true
+    return this.#ownsRide()&&regroup(this.games[i],this.games[1-i],i)
   }
 }
