@@ -126,6 +126,9 @@ export class Peer {
     this.onOpen=onOpen
     this.onClose=onClose
   }
+  get connected(){
+    return !!this.pc&&this.channel?.readyState==='open'
+  }
   close(){
     clearTimeout(this.handshakeTimer)
     clearTimeout(this.iceTimer)

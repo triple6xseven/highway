@@ -27,6 +27,7 @@ import {PassengerLink} from './passenger-link.js'
 import { PrintLink } from './vinyl-wire.js'
 import { Crew } from './crew.js'
 import { roomAttempt } from './room-attempt.js'
+import { lobbyRules } from './lobby-rules.js'
 import { readRoomLatency,RoomProbes,roomPingIntervalMs } from './room-latency.js'
 import { createRecords } from './records.js'
 import { showRecords } from './scoreboard.js'
@@ -203,8 +204,9 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     if(lagRoute.textContent!==route)lagRoute.textContent=route
     if(badge.title!==title)badge.title=title
   }
-  let revision=0,lastRx=0
+  let revision=0,lastRx=0,rulesReceived=false
   const preparation=roomAttempt()
+  const ruleDelivery=lobbyRules(()=>host&&!match&&!open?peer:null)
   const send=message=>peer?.send(message)===true
   const spread=m=>host&&peer?.multi?peer.broadcast(m):send(m)
   const privateSend=seat=>m=>peer?.sendTo(seat,m)===true
@@ -373,7 +375,9 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   function ruleSync(){
     crew.reset()
     ready=false
-    spread({type:'rules',data:rules,revision:++revision})
+    const packet={type:'rules',data:rules,revision:++revision}
+    if(open)spread(packet)
+    else ruleDelivery.send(packet)
     crew.write(peer)
     peer?.refreshPreview?.()
   }
@@ -549,7 +553,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     get('readyState').textContent='Ready '+n+'/'+(group?crew.members.size:1)
     get('readyState').classList.toggle('live',n>0)
     get('readyRace').classList.toggle('live',n>0)
-    get('readyRace').disabled=preparation.id!==null||host&&!ready||incompatible()
+    get('readyRace').disabled=preparation.id!==null||(host?!ready:!rulesReceived)||incompatible()
     const action=city?'Enter city':versus?'Start '+slope:tandem?'Start tandem':arcade?'Start ride':'Start duel'
     get('readyRace').textContent=preparation.id!==null?'Syncing…':host?(ready?action:'Waiting…'):ready?'Unready':'Ready'
     get('carBack').disabled=get('carForward').disabled=get('roomCar').disabled=nick.disabled=get('heroes').inert=preparation.id!==null||ready&&!host
@@ -653,6 +657,8 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     stopSearch()
     clearInterval(timer)
     revision=0
+    rulesReceived=false
+    ruleDelivery.cancel()
     teardown()
     link?.close()
     const inGame=!!match||!!open
@@ -717,6 +723,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   }
   function startMatch(id,at){
     if(!friend||match||needsFleet())return
+    ruleDelivery.cancel()
     preparation.cancel()
     ready=false
     extraRequest(null)
@@ -886,13 +893,15 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       draw()
       return
     }
-    if(m.type==='rules'&&!host&&!match&&Number.isSafeInteger(m.revision)&&m.revision>=revision){
+    if(m.type==='rules'&&!host&&!match&&Number.isSafeInteger(m.revision)&&
+       (m.revision>revision||m.revision===revision&&!rulesReceived)){
+      rulesReceived=true
       revision=m.revision
       rules=matchRules(m.data)
       preparation.cancel()
       ready=false
       draw()
-    }else if(m.type==='ready'&&host&&!match&&revision===m.revision){
+    }else if(m.type==='ready'&&host&&!match&&revision===m.revision&&!ruleDelivery.waiting(from)){
       if(m.yes===true&&!incompatible())crew.approved.add(from)
       else crew.approved.delete(from)
       ready=peer?.multi?peer.seats.every(s=>crew.approved.has(s)):crew.approved.has(from)
@@ -911,8 +920,8 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
         standDown()
         return
       }
-      if(m.party===true&&inside&&!open&&preparation.id===null&&revision===m.revision)ready=true
-      if(!ready||incompatible()||revision!==m.revision||!inside||!available()){
+      if(m.party===true&&rulesReceived&&inside&&!open&&preparation.id===null&&revision===m.revision)ready=true
+      if(!rulesReceived||!ready||incompatible()||revision!==m.revision||!inside||!available()){
         send({type:'cancel',id:m.id})
         return
       }
@@ -990,7 +999,12 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
         teardown()
         paired(true)
         sendProfile()
-        if(host)send({type:'rules',data:rules,revision})
+        if(peer!==link)return
+        if(host){
+          const packet={type:'rules',data:rules,revision}
+          if(open)send(packet)
+          else ruleDelivery.send(packet)
+        }
         lastRx=performance.now()
         let warnedAt
         function check(){
@@ -1380,8 +1394,10 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     if(!partyModes.has(length)||!inside||!friend||open||match||preparation.id!==null||!available())return
     if(!host){send({type:'partyLaunch',length,revision});return}
     if(crew.members.size>1&&!freeHandling(length))return
+    if(ruleDelivery.waiting()){notify('Room rules are still syncing. Try again shortly.');return}
     edit({length})
     if(rules.length!==length||incompatible()){notify(versionHint());return}
+    if(ruleDelivery.waiting()){notify('Room rules are still syncing. Try again shortly.');return}
     ready=true
     const id=random()
     crew.ack.clear()
@@ -1395,7 +1411,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     get('partyLaunch').querySelector('div').append(button)
   }
   get('readyRace').onclick=()=>{
-    if(!friend||match||!available()||preparation.id!==null)return
+    if(!friend||match||!available()||preparation.id!==null||!host&&!rulesReceived)return
     if(incompatible()){notify(versionHint());return}
     unlock()
     if(host&&ready){
@@ -1405,8 +1421,8 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       if(spread({type:'prepare',id,revision}))waitForPeer(id)
       else standDown()
     }else if(!host){
-      ready=!ready
-      send({type:'ready',yes:ready,revision})
+      const link=peer,yes=!ready,at=revision
+      if(send({type:'ready',yes,revision:at})&&peer===link&&revision===at&&!match)ready=yes
       draw()
     }
   }
