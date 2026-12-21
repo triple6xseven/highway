@@ -40,17 +40,23 @@ function measure(base){
 // different wheel colour can tint the inlays without rebuilding the kit.
 function combine(base,parts,replaceWing){
   const g=new base.constructor()
-  for(const name in base.attributes){
-    const a=base.attributes[name],b=parts.attributes[name]
-    const joined=new a.constructor(a.array.length+b.array.length,a.itemSize,a.normalized)
+  // Append the builder's packed prefix straight into the final attributes.
+  // A temporary kit mesh would copy all four buffers and compute bounds for
+  // a body that is never drawn. Neither published mesh borrows scratch.
+  const append=(name,buffer)=>{
+    const a=base.attributes[name],count=parts.count*a.itemSize
+    const joined=new a.constructor(a.array.length+count,a.itemSize,a.normalized)
     joined.array.set(a.array)
-    joined.array.set(b.array,a.array.length)
+    joined.array.set(buffer.subarray(0,count),a.array.length)
     g.setAttribute(name,joined)
   }
+  append('position',parts.data.positions)
+  append('normal',parts.data.normals)
+  append('finish',parts.data.finishes)
   const offset=base.attributes.position.count,cuts=replaceWing?base.userData.wingCuts:null
   let n=base.index.count
   if(cuts)for(let i=0;i<cuts.length;i+=2)n-=cuts[i+1]-cuts[i]
-  const index=new base.index.constructor(n+parts.index.count,1)
+  const index=new base.index.constructor(n+parts.used,1)
   let read=0,write=0
   if(cuts)for(let i=0;i<cuts.length;i+=2){
     index.array.set(base.index.array.subarray(read,cuts[i]),write)
@@ -58,7 +64,8 @@ function combine(base,parts,replaceWing){
     read=cuts[i+1]
   }
   index.array.set(base.index.array.subarray(read),write)
-  for(let j=0;j<parts.index.count;j++)index.array[n+j]=offset+parts.index.array[j]
+  for(let j=0;j<parts.used;j++)index.array[n+j]=offset+parts.data.indices[j]
+  parts.recycle()
   g.setIndex(index)
   g.computeBoundingSphere()
   return g
@@ -217,5 +224,5 @@ export function tailoredBody(base,code,shape,{Panels,paint,alloy,black,carbon,si
   }
   const wing=partAt(code,4)
   if(wing>=2)rearWing(p,shape,wing,{body,edge,stripe,shade,carbon,black,silver})
-  return combine(base,p.geometry(),wing!==0)
+  return combine(base,p,wing!==0)
 }

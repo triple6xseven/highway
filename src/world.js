@@ -11,7 +11,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import {islandGeometry} from './island-assets.js'
 import { makeMeetPlaza } from './meet-plaza.js'
 import {passIndex} from './touge-track.js'
-import {MountainChaseLead,OrbitalHorizonLean,mountainChaseAllowed,mountainDepth,mountainSpan,mountainZoom,mountainYaw} from './mountain-camera.js'
+import {MountainChaseLead,OrbitalHorizonLean,mountainChaseAllowed,mountainDepth,mountainSpan,mountainZoom,mountainYaw,stockRackLift} from './mountain-camera.js'
 import {orbitalOrientation} from './physics/orbital-contact.js'
 import {skies as mountainSkies} from './touge-sky.js'
 import { makeTouge } from './touge-scenery.js'
@@ -165,9 +165,10 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   const skid=makeSkid(scene,at)
   const paintDepth=device.ios||device.android?null:{value:0}
   const contactDetail=contactProfile(device)
-  // Only the local hero/garage car gets the desktop variant. Inherit the
-  // same live uniforms and diagnostic counters instead of copying them.
-  const heroSky=paintDepth?Object.assign(Object.create(u),{paintDepth,contactProfile:contactDetail}):u
+  // The replay keeps its original paint/contact profile. Only the player's
+  // car, also shown in the garage, opts into close-up detailing.
+  const replaySky=paintDepth?Object.assign(Object.create(u),{paintDepth,contactProfile:contactDetail}):u
+  const heroSky=Object.assign(Object.create(replaySky),{closeCarDetail:true})
   const cars=[makeCar(0xff3721,'hero',0,heroSky,true)]
   const seatCamera=new DriverSeat(rim)
   let garageHero=cars[0],filmCar,filmVariant,garageRedline
@@ -198,7 +199,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     const {variant}=race.player
     if(filmVariant!==variant){
       filmCar?.userData.release()
-      filmCar=makeCar(0x45daca,'hero',variant,heroSky,true)
+      filmCar=makeCar(0x45daca,'hero',variant,replaySky,true)
       filmCar.userData.customize(0x45daca,true,0xe3f6ff,'WORLD')
       filmVariant=variant
     }
@@ -645,7 +646,9 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     hero.visible=!fp&&!bonnet&&race.shot!=='rear'&&!flicker(p)
     const heroY=banked?deckY+p.airY:p.airY
     hero.position.set(p.x,heroY,0)
+    const high=hero.userData.tallWing
     const fitting=garage&&showroom?.body
+    const showRack=garage&&high&&!fitting&&!showroom?.split
     if(fitting){
       const offset=showroom.turn-showroom.angle
       const remaining=reduced?0:Math.exp(-15*dt)
@@ -654,7 +657,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
         showroom.turn-Math.atan2(Math.sin(offset),Math.cos(offset))*remaining
       showroom.lift=showroom.tilt+((showroom.lift||0)-showroom.tilt)*remaining
     }else if(showroom)showroom.angle=showroom.lift=0
-    hero.rotation.set(bodyGrade+p.airPitch,fitting?showroom.angle:-p.yaw,bodyBank,'YXZ')
+    hero.rotation.set(bodyGrade+p.airPitch,fitting?showroom.angle:showRack?Math.PI:-p.yaw,bodyBank,'YXZ')
     hero.userData.shadow.visible=u.shadowRange.value>0&&p.airY<.1
     groundShadow.visible=u.shadowRange.value>0&&!menu&&p.airY>=.1&&race.shot!=='rear'
     groundShadow.position.x=p.x
@@ -667,7 +670,8 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     hero.userData.drive(rack.angle,rack.frontSpin,p.brake,p.roll+(rev?.roll||0),p.pitch+shock*.19+(rev?.pitch||0),rack.rearSpin)
     hero.userData.lamps(u.lampOrigin.value,u.lampSpread.value)
     effects.update(hero,rev||p,dt,fp||race.shot==='rear',reduced,menu,eco,wet,!!rev,cue)
-    driver.visible=shade.visible=menu&&!fitting
+    // Keep the near flank and rear wheel visible in Skyfin's front reveal.
+    driver.visible=shade.visible=menu&&!fitting&&!showRack
     for(let i=0;i<3;i++){
       const driver=race.localRiders?race.localRiders[i]:i===0?match:match?.extras?.[i-1]
       const slot=slots[i],echo=!!race.ghost
@@ -702,15 +706,17 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     for(let i=0;i<3;i++)if(bots[i].visible||slots[i].model?.visible)visibleVehicles++
     let targetX=.5, horizon=.406
     const comfort=reduced?0:1
-    const high=hero.userData.tallWing
     if(menu){
       const pan=fitting?0:Math.sin(u.clock.value*.23)*.025*comfort
-      const angle=portrait?.173+pan:.38+pan
+      // Turn the stock showroom car, not the saved turntable or the world.
+      // From this low front corner the bumper, hood and entire rack are visible.
+      const angle=(showRack?(portrait?.39:.49):(portrait?.173:.38))+pan
       const depth=portrait?7.8:7.03
       const span=fitting?(portrait?Math.max(7.23,5.79/aspect):Math.max(4.49,10.75/aspect)):
         portrait ? Math.max(6.7,5.04/aspect):Math.max(4.04,8.05/aspect)
-      camera.fov=2*Math.atan(span/(2*depth))*180/Math.PI
-      camera.position.set(p.x-depth*Math.sin(angle),portrait?1.64:1.26,depth*Math.cos(angle))
+      const frame=showRack?Math.max(span,portrait?13.2:4.7):span
+      camera.fov=2*Math.atan(frame/(2*depth))*180/Math.PI
+      camera.position.set(p.x-depth*Math.sin(angle),showRack?(portrait?1.32:1.29):portrait?1.64:1.26,depth*Math.cos(angle))
       camera.rotation.set(0,-angle,0,'YXZ')
       if(fitting&&showroom.lift){
         const lift=showroom.lift
@@ -720,6 +726,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       }
       targetX=fitting?(portrait?.5:.704):portrait?.568:aspect<1.38?.679:.67
       horizon=portrait?(garage?clamp(.228-(aspect-.46)*.5,.14,.24):clamp(.466-(aspect-.46)*.15,.42,.466)):.455
+      if(showRack&&portrait){targetX=.482;horizon=.223}
       if(showroom?.split){
         camera.fov=2*Math.atan(Math.max(4.75,6.45/aspect)/(2*depth))*180/Math.PI
         targetX=.5
@@ -754,6 +761,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       const zoom=course?mountainZoom(p.slip,elasticity,cue,flow,land,comfort):1+(arcade?.047+comfort*elasticity*.082:0)+(drifting?.086+Math.abs(p.slip)*.08:0)+comfort*(elasticity*.137+cue*.116+flow*.032-land*.07)
       camera.fov=2*Math.atan(span*(fp?.571:.493)*zoom)*180/Math.PI
       const heave=comfort*(travel*.39+(shakeRoad?shock*.75:0))
+      let rackPitch=0
       if(fromSeat){
         camera.fov=seatCamera.fov+(portrait?12:0)
         camera.position.set(p.x+seatCamera.offset,seatCamera.height+p.airY+.23*Math.tan(grade),-seatCamera.eye)
@@ -771,14 +779,17 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       }else{
         const depth=mountainDepth(close,portrait,high,viewport,comfort,cue,cameraAir)
         const lateral=course?clamp(chaseX-depth*Math.sin(yaw)*.76,-4.18,4.18):drifting?clamp(chaseX-depth*Math.sin(yaw)*.82,-7.12,7.12):arcade?clamp(chaseX-depth*Math.sin(yaw)*.49,-15.1,15.1):chaseX
-        camera.position.set(lateral,Math.min(3.84,(arcade?2.79:drifting?2.74:2.35)*span)+(high?.98:0)+heave+cameraAir*.94-depth*Math.tan(grade)*.89,depth)
+        const eye=Math.min(3.84,(arcade?2.79:drifting?2.74:2.35)*span)+(high?.98:0)
+        const lift=high?stockRackLift(depth,eye):0
+        if(lift)rackPitch=Math.atan2(lift,depth)
+        camera.position.set(lateral,eye+lift+heave+cameraAir*.94-depth*Math.tan(grade)*.89,depth)
         horizon=(portrait?.428:.399)-cameraAir*.012-(viewport?(close?.107:.035):0)
       }
       if(fromSeat){
         yaw=Math.atan2(Math.sin(p.yaw),Math.cos(p.yaw))+seatCamera.yaw
         camera.rotation.set(grade*.9+p.airPitch*.62*comfort-seatCamera.tilt,-yaw,seatCamera.roll,'YXZ')
       }else if(rear)camera.rotation.set(-grade*.88,Math.PI-yaw,-tilt*.38*comfort,'YXZ')
-      else camera.rotation.set(grade*(fp?.88:.81),-yaw,tilt*(fp?.51:.43)*comfort,'YXZ')
+      else camera.rotation.set(grade*(fp?.88:.81)-rackPitch,-yaw,tilt*(fp?.51:.43)*comfort,'YXZ')
       if(mountainChaseAllowed(course,view,aspect,comfort,viewport,look,rear,studio,race)){
         chaseLead.update(heading,s,headingNow,bend,p.v,p.slip,dt,changed)
         const depth=.32*chaseLead.opening

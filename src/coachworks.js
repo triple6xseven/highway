@@ -1,5 +1,7 @@
 // Limited-run bodies use the same metre frame, material channels and indexed
 // draw as the production fleet. Everything here runs at mesh creation only.
+import { skyfin } from './skyfin.js'
+
 const sides=[-1,1]
 const pi=Math.PI
 const lerp=(a,b,t)=>a+(b-a)*t
@@ -12,12 +14,6 @@ function interpolate(stations,z) {
   const a=stations[i-1],b=stations[i]
   return a.slice(1).map((v,j)=>lerp(v,b[j+1],(z-a[0])/(b[0]-a[0])))
 }
-const cityShape=[
-  [-2.18,.801,.64],[-2.13,.888,.682],[-1.95,.978,.715],[-1.75,1.012,.753],
-  [-1.4,1.042,.8],[-1.02,.985,.818],[-.81,.951,.823],[-.05,.941,.822],
-  [.76,.956,.838],[.98,1.008,.855],[1.39,1.078,.873],[1.76,1.045,.846],
-  [2.01,.964,.817],[2.12,.912,.811],[2.18,.841,.789]
-]
 const muscleShape=[
   [-2.18,.868,.826],[-2.148,.943,.835],[-2.02,.981,.852],[-1.84,1.032,.874],
   [-1.45,1.076,.897],[-1.09,1.04,.907],[-.79,.993,.915],[-.07,.981,.914],
@@ -25,13 +21,10 @@ const muscleShape=[
   [1.71,1.068,1.006],[1.98,1.028,.989],[2.116,.995,.98],[2.18,.921,.953]
 ]
 // z, roof crown, roof half-width, belt half-width.
-const compactGlass=[[-1.16,.83,.741,.762],[-.535,1.281,.643,.785],
-  [-.388,1.34,.645,.788],[-.113,1.36,.651,.802],[.496,1.352,.663,.8],[.651,1.324,.675,.788],
-  [.836,1.256,.66,.771],[1.504,.87,.752,.772]]
 const touringGlass=[[-.969,.924,.821,.836],[-.326,1.35,.67,.835],
   [-.188,1.405,.66,.843],[.116,1.423,.668,.844],[.57,1.422,.689,.84],[.716,1.391,.694,.831],
   [.88,1.327,.694,.818],[1.604,1.002,.771,.816]]
-function greenhouse(p,s,section,shoulder,parts,compact){
+function greenhouse(p,s,section,shoulder,parts,compact=false){
   const {carbon,silver,glass,paint}=parts
   const rows=section.map(([z,y,w,b])=>{
     const h=interpolate(shoulder,z)[1],pt=(x,v)=>[s*x,v,z]
@@ -51,10 +44,10 @@ function greenhouse(p,s,section,shoulder,parts,compact){
   p.quad(paint(.93),rows[5][3],rows[6][3],rows[7][5],rows[6][5])
 }
 
-function coupe(p,parts,compact) {
+function nightclaw(p,parts) {
   const {paint,carbon,black,steel,silver,trim,lens,plate,red,filament,lamp,aeroMirror,badge}=parts
-  const mint=trim(0x55ffe9,.08),rose=trim(0xff4594,.16),amber=trim(0xff8935)
-  const shell=compact?cityShape:muscleShape
+  const amber=trim(0xff8935)
+  const shell=muscleShape
   const cuts=shell.map(a=>a[0])
   for(const z of [-1.38,1.38]){
     for(let i=0;i<21;i++)cuts.push(z-.39*Math.cos(i*pi/20))
@@ -72,7 +65,7 @@ function coupe(p,parts,compact) {
         pt(line,arch+.027),pt(line-.012,arch),pt(.718,arch),pt(.716,.15)]
     })
     p.sweep(skin,[paint(1.05),paint(.93),paint(1.1),paint(.96),paint(.89),paint(.73),
-      paint(.64),compact?carbon:paint(.94),black,carbon])
+      paint(.64),paint(.94),black,carbon])
     for(const z of [-1.38,1.38]){
       // Wrap fender lips around the moving wheels, with room for steering.
       const hoop=Array.from({length:21},(_,i)=>{
@@ -82,52 +75,35 @@ function coupe(p,parts,compact) {
         }
         return [pt(.384,-.052),pt(.387,.015),pt(.401,.041),pt(.422,.036),pt(.447,-.013)]
       })
-      p.sweep(hoop,[carbon,compact?steel:carbon,paint(1.2),paint(.84)])
+      p.sweep(hoop,[carbon,carbon,paint(1.2),paint(.84)])
     }
-    greenhouse(p,s,compact?compactGlass:touringGlass,shell,parts,compact)
-    aeroMirror(p,s,compact?.892:1.003,compact?-.732:-.606)
+    greenhouse(p,s,touringGlass,shell,parts)
+    aeroMirror(p,s,1.003,-.606)
     const door=(mat,offset,...points)=>p.quad(mat,...points.map(([z,y])=>{
       const [x]=interpolate(shell,z)
       return [s*(x+offset),y,z]
     }))
-    for(const z of [-.79,.615])door(carbon,.009,[z,.22],[z+.008,.22],[z+.069,compact?.782:.877],[z+.06,compact?.782:.877])
-    const waist=compact?.675:.771
-    p.box(compact?silver:carbon,s*(compact?.952:.986),waist,.481,.025,.028,.175)
+    for(const z of [-.79,.615])door(carbon,.009,[z,.22],[z+.008,.22],[z+.069,.877],[z+.06,.877])
+    const waist=.771
+    p.box(carbon,s*.986,waist,.481,.025,.028,.175)
     p.box(carbon,s*.94,.151,0,.142,.077,1.953)
-    p.box(compact?mint:steel,s*1.013,.16,0,.009,.021,1.889)
-    if(compact){
-      // A broken wave follows the rear hip. Four inlaid gills behind
-      // the front wheel turn into a pin stripe on the sill.
-      door(carbon,.015,[-.93,.19],[.794,.194],[.945,.58],[.492,.367])
-      door(mint,.021,[-.89,.224],[.641,.252],[.966,.601],[.456,.321])
-      door(rose,.024,[-.432,.377],[.25,.354],[.893,.605],[.237,.446])
-      for(let j=0;j<4;j++){
-        const z=-.87+j*.091
-        door(black,.015,[z,.421],[z+.037,.44],[z+.119,.667],[z+.082,.673])
-      }
-      for(let j=0;j<4;j++){
-        const z=-1.85+j*.126, [x,y]=interpolate(shell,z)
-        p.box(carbon,s*x*.445,y+.008,z,.31,.033,.076)
-        p.box(steel,s*x*.445,y+.021,z+.026,.31,.013,.024)
-      }
-    }else{
-      // Deep recesses in a two-level power bulge, with an opening at
-      // the front and a low valley down the centre of the bonnet.
-      const scoop=[[-2.08,.007],[-1.93,.035],[-1.77,.122],[-1.51,.112],[-1.13,.065],[-.86,0]]
-        .map(([z,r])=>{
-          const h=interpolate(shell,z)[1],pt=(x,y)=>[s*x,h+y,z]
-          return [pt(0,r*.44),pt(.102,r*.87),pt(.158,r),pt(.423,r),pt(.51,r*.54),pt(.62,-.019)]
-        })
-      p.sweep(scoop,[paint(.97),paint(.91),paint(1.07),paint(.96),paint(.83)])
-      const entrance=scoop[2]
-      p.quad(black,[s*.101,.908,-1.827],[s*.448,.908,-1.827],entrance[3],entrance[2])
-      door(black,.009,[-.957,.39],[-.811,.384],[-.662,.62],[-.955,.655])
-      for(let i=0;i<3;i++)p.box(steel,s*1.013,.454+i*.068,-.852,.02,.026,.153)
-      door(steel,.017,[-.951,.279],[.932,.342],[.948,.383],[-.95,.324])
-      for(const z of [.91,1.038,1.166,1.295,1.424]){
-        const [h,w]=interpolate(touringGlass,z)
-        p.box(carbon,s*w*.478,h+.007,z,.955*w,.036,.086)
-      }
+    p.box(steel,s*1.013,.16,0,.009,.021,1.889)
+    // Deep recesses in a two-level power bulge, with an opening at
+    // the front and a low valley down the centre of the bonnet.
+    const scoop=[[-2.08,.007],[-1.93,.035],[-1.77,.122],[-1.51,.112],[-1.13,.065],[-.86,0]]
+      .map(([z,r])=>{
+        const h=interpolate(shell,z)[1],pt=(x,y)=>[s*x,h+y,z]
+        return [pt(0,r*.44),pt(.102,r*.87),pt(.158,r),pt(.423,r),pt(.51,r*.54),pt(.62,-.019)]
+      })
+    p.sweep(scoop,[paint(.97),paint(.91),paint(1.07),paint(.96),paint(.83)])
+    const entrance=scoop[2]
+    p.quad(black,[s*.101,.908,-1.827],[s*.448,.908,-1.827],entrance[3],entrance[2])
+    door(black,.009,[-.957,.39],[-.811,.384],[-.662,.62],[-.955,.655])
+    for(let i=0;i<3;i++)p.box(steel,s*1.013,.454+i*.068,-.852,.02,.026,.153)
+    door(steel,.017,[-.951,.279],[.932,.342],[.948,.383],[-.95,.324])
+    for(const z of [.91,1.038,1.166,1.295,1.424]){
+      const [h,w]=interpolate(touringGlass,z)
+      p.box(carbon,s*w*.478,h+.007,z,.955*w,.036,.086)
     }
     for(const dir of sides){
       const rear=dir>0
@@ -143,39 +119,24 @@ function coupe(p,parts,compact) {
       p.sweep([top,[rim[0][0],rim[1][0],rim[2][0],rim[3][0],end[0],end[1],end[3],end[4],end[5],end[6],end[7]]],
         [paint(1),paint(.95),paint(.92),paint(.83),carbon,paint(.86),paint(.81),paint(.89),black,black])
       const trimBar=(m,z,...pts)=>p.quad(m,...pts.map(([x,y])=>[s*x,y,dir*z]))
-      const y=rear?(compact?.693:.843):compact?.577:.708
-      if(compact){
-        trimBar(black,2.233,[.23,y-.077],[.841,y-.12],[.878,y+.071],[.237,y+.066])
-        if(rear){
-          for(let j=0;j<3;j++){
-            const cx=.473+.146*j
-            lens(p,s*cx,y,[[.079,2.215],[.071,2.251],[.059,2.255],[.041,2.252],[0,2.254]],
-              [steel,red,filament,red],16)
-          }
-          trimBar(red,2.242,[.15,y-.019],[.37,y-.052],[.428,y-.038],[.145,y+.024])
-        }else{
-          trimBar(lamp,2.244,[.358,y-.024],[.799,y-.032],[.85,y+.064],[.565,y+.018])
-          trimBar(mint,2.25,[.378,y-.059],[.822,y-.056],[.833,y-.036],[.414,y-.04])
-        }
+      const y=rear?.843:.708
+      p.box(black,s*.449,y,dir*2.205,.9,.222,.073)
+      if(rear){
+        // Slotted oblong light pipes and a double-depth reflector.
+        const loop=[[.211,-.074],[.8,-.074],[.855,-.045],[.868,.024],[.82,.065],[.216,.066],[.172,.026],[.172,-.036],[.211,-.074]]
+        const outline=loop.map(([x,t])=>[[s*x,y+t,2.258],[s*(.519+(x-.519)*.914),y+t*.58,2.261]])
+        p.sweep(outline,[red])
+        for(let i=0;i<6;i++)p.box(filament,s*(.314+i*.084),y,2.251,.063,.016,.009)
       }else{
-        p.box(black,s*.449,y,dir*2.205,.9,.222,.073)
-        if(rear){
-          // Slotted oblong light pipes and a double-depth reflector.
-          const loop=[[.211,-.074],[.8,-.074],[.855,-.045],[.868,.024],[.82,.065],[.216,.066],[.172,.026],[.172,-.036],[.211,-.074]]
-          const outline=loop.map(([x,t])=>[[s*x,y+t,2.258],[s*(.519+(x-.519)*.914),y+t*.58,2.261]])
-          p.sweep(outline,[red])
-          for(let i=0;i<6;i++)p.box(filament,s*(.314+i*.084),y,2.251,.063,.016,.009)
-        }else{
-          for(const d of [.49,.732])lens(p,s*d,y,[[.12,-2.208],[.106,-2.253],[.089,-2.267],[.071,-2.256],[0,-2.255]],
-            [steel,lamp,silver,d>.6?lamp:black],22)
-          p.box(amber,s*.863,y-.051,-2.254,.038,.045,.02)
-        }
+        for(const d of [.49,.732])lens(p,s*d,y,[[.12,-2.208],[.106,-2.253],[.089,-2.267],[.071,-2.256],[0,-2.255]],
+          [steel,lamp,silver,d>.6?lamp:black],22)
+        p.box(amber,s*.863,y-.051,-2.254,.038,.045,.02)
       }
       if(!rear){
         p.box(black,s*.306,.341,-2.222,.613,.188,.058)
         for(let i=0;i<4;i++)p.box(steel,s*.285,.281+.039*i,-2.255,.57,.011,.01)
         p.box(black,s*.746,.328,-2.218,.226,.139,.047)
-        p.box(compact?mint:lamp,s*.748,.338,-2.248,.159,.024,.016)
+        p.box(lamp,s*.748,.338,-2.248,.159,.024,.016)
         p.box(carbon,s*.475,.141,-2.158,.951,.06,.298)
       }else{
         trimBar(carbon,2.235,[.36,.305],[.839,.281],[.913,.463],[.433,.443])
@@ -187,53 +148,16 @@ function coupe(p,parts,compact) {
     lens(p,s*.69,.211,[[.105,2.132],[.092,2.286],[.074,2.293],[.064,2.281],[0,2.28]],
       [steel,silver,carbon,black],18)
     p.beginWing()
-    if(compact){
-      // Twin swept pylons, a low bridge, two rising canards and a
-      // full-span gull wing. Each section has its own chord and incidence.
-      const rail=(x,y,z)=>[x*s,y,z]
-      const foil=(stations,color,lip)=>{
-        p.sweep(stations.map(([x,y,z,chord,rake])=>{
-          const pt=(d,h)=>rail(x,y+h+d*rake,z+d*chord)
-          return [pt(-.51,-.008),pt(-.45,.039),pt(-.12,.071),pt(.33,.041),pt(.5,.015),
-            pt(.5,-.021),pt(.04,-.032),pt(-.44,-.029),pt(-.51,-.008)]
-        }),[steel,color,color,carbon,lip,carbon,steel,carbon])
-      }
-      p.box(carbon,s*.611,.84,1.836,.213,.082,.496)
-      const spar=x=>[rail(.525+x,.847,1.613),rail(.632+x,1.39,1.849),rail(.569+x,1.98,2.053),
-        rail(.628+x,2.23,1.949),rail(.635+x,2.198,2.165),rail(.601+x,1.927,2.253),
-        rail(.704+x,1.353,2.115),rail(.696+x,.852,2.028),rail(.525+x,.847,1.613)]
-      p.sweep([spar(-.046),spar(.046)],[steel,steel,mint,paint(1.12),carbon,carbon,paint(1.02),carbon])
-      for(const d of [-.046,.046]){
-        const v=spar(d)
-        for(let i=0;i<3;i++)p.quad(i===1?paint(.77):carbon,v[i],v[i+1],v[6-i],v[7-i])
-      }
-      pipe(p,silver,[rail(.445,.844,1.976),rail(.696,1.358,2.114),rail(.59,1.928,2.26)],.021,5)
-      foil([[0,1.05,1.993,.296,.055],[.364,1.063,2.019,.38,.07],
-        [.692,1.186,2.059,.43,.124],[.99,1.244,2.151,.227,.098]],paint(1.22),mint)
-      foil([[.222,1.321,2.014,.114,.048],[.64,1.506,2.029,.464,.11],
-        [.956,1.623,2.119,.303,.076],[1.142,1.793,2.171,.186,.085]],carbon,rose)
-      foil([[.129,1.726,2.201,.092,.044],[.59,1.896,2.115,.342,.099],
-        [.864,1.872,2.172,.237,.035],[.974,1.878,2.237,.153,.031]],paint(1.12),silver)
-      foil([[0,2.108,2.047,.445,.062],[.361,2.119,2.099,.418,.061],
-        [.603,2.224,2.062,.528,.135],[.902,2.328,2.12,.41,.122],
-        [1.209,2.45,2.236,.298,.117]],paint(1.19),mint)
-      const fin=x=>[rail(1.021+x,1.956,2.079),rail(1.148+x,2.48,2.021),
-        rail(1.207+x,2.633,2.399),rail(1.097+x,2.073,2.333),rail(1.021+x,1.956,2.079)]
-      p.sweep([fin(-.014),fin(.014)],[mint,steel,rose,black])
-      for(const d of [-.014,.014])p.quad(carbon,...fin(d).slice(0,4))
-      p.quad(rose,rail(1.183,2.504,2.234),rail(1.165,2.51,2.121),rail(1.1,2.118,2.168),rail(1.124,2.248,2.187))
-    }else{
-      const lip=[0,.692,.868,.947].map(t=>{
-        const pt=(h,z)=>[s*t,h-.041*t*t,z-.09*t*t]
-        return [pt(.962,1.924),pt(1.085,2.172),pt(1.056,2.231),pt(.945,2.152)]
-      })
-      p.sweep(lip,[carbon,steel,black])
-      p.box(red,s*.141,1.026,2.201,.282,.021,.012)
-    }
+    const lip=[0,.692,.868,.947].map(t=>{
+      const pt=(h,z)=>[s*t,h-.041*t*t,z-.09*t*t]
+      return [pt(.962,1.924),pt(1.085,2.172),pt(1.056,2.231),pt(.945,2.152)]
+    })
+    p.sweep(lip,[carbon,steel,black])
+    p.box(red,s*.141,1.026,2.201,.282,.021,.012)
     p.endWing()
   }
   p.box(black,0,.141,0,1.5,.065,4.23)
-  badge(p,compact?.565:.676,2.238)
+  badge(p,.676,2.238)
   plate(p,.404,2.254)
 }
 
@@ -500,6 +424,7 @@ export function buildSpecial(name,parts){
   const p=new parts.Panels()
   if(name==='Emberjack')hotRod(p,parts)
   else if(name==='ZXC mobile')zxcMobile(p,parts)
-  else coupe(p,parts,name==='Skyfin')
+  else if(name==='Skyfin')skyfin(p,parts)
+  else nightclaw(p,parts)
   return p.geometry()
 }

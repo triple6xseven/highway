@@ -55,8 +55,20 @@ import {paintPicker} from './paint-picker.js'
 export {paints}
 export const rims=[['Silver',0xffffff],['Graphite',0x414358],['Gold',0xffbe5c],['Ice',0x70fffb]]
 const get=id=>document.getElementById(id)
-const stock=i=>({paint:models[i][2],rim:models[i][3],stripe:false,
-  ...(models[i][0]==='ZXC mobile'?{coat:0xc2cbd8}:{})})
+export const stockFinish=i=>({paint:models[i][2],rim:models[i][3],stripe:false,
+  ...(models[i][0]==='ZXC mobile'?{coat:0xc2cbd8}:models[i][0]==='Skyfin'?{coat:0x9954cd}:{})})
+// A saved palette index is a user choice even when it happens to match the
+// previous factory colour. Only fresh slots and Reset paint get a new coat.
+export function garageFinish(i,item){
+  const result=stockFinish(i)
+  if(Number.isInteger(item?.paint)&&paints[item.paint]){result.paint=item.paint;delete result.coat}
+  if(Number.isInteger(item?.rim)&&rims[item.rim])result.rim=item.rim
+  result.stripe=item?.stripe===true
+  if(validCoat(item?.coat))result.coat=item.coat
+  result.kit=kitValue(item?.kit)
+  if(isPrint(item?.ink))result.ink=item.ink
+  return result
+}
 const title=s=>s[0].toUpperCase()+s.slice(1)
 const percent=n=>Math.round(n*100)+'%'
 const tuningFields={
@@ -256,7 +268,7 @@ function installPanels(saved,commit,preview,audition){
     else {
       const tune=saved.tunes[saved.variant]
       delete tune.coat
-      Object.assign(tune,stock(saved.variant))
+      Object.assign(tune,stockFinish(saved.variant))
       commit()
     }
   }
@@ -269,17 +281,7 @@ import {garagePlate,plateText} from './plate.js'
 export function garage(saved,update,preview=update,audition){
   saved.variant=Number.isInteger(saved.variant)&&models[saved.variant]?saved.variant:0
   saved.plate=garagePlate(saved)
-  saved.tunes=models.map((_,i)=>{
-    const item=saved.tunes?.[i]
-    const result=stock(i)
-    if(Number.isInteger(item?.paint)&&paints[item.paint]){result.paint=item.paint;delete result.coat}
-    if(Number.isInteger(item?.rim)&&rims[item.rim])result.rim=item.rim
-    result.stripe=item?.stripe===true
-    if(validCoat(item?.coat))result.coat=item.coat
-    result.kit=kitValue(item?.kit)
-    if(isPrint(item?.ink))result.ink=item.ink
-    return result
-  })
+  saved.tunes=models.map((_,i)=>garageFinish(i,saved.tunes?.[i]))
   saved.tuning=models.map((_,i)=>validateTuning(saved.tuning?.[i])??selectPreset(null,'street'))
   const showCoat=paintPicker(saved,hex=>{
     const t=saved.tunes[saved.variant]

@@ -34,7 +34,7 @@ The Specs page shows Street reference runs, even with a custom tune selected. Th
 | Nightclaw | 5.14 | 310 | 37.4 |
 | Emberjack | 4.56 | 228 | 39.0 |
 
-IDs 27–30 retain earlier save indices. Sundial uses a stable oval chassis. Skyfin has short gearing, a high steering lock and a high split wing. The chase camera rises to keep the road visible. The garage uses the same perspective for every car. Nightclaw trades rear traction on launch for a strong top end. Emberjack puts more weight on the driven axle and loses speed to its exposed tyres and motor. The new bodies use a single indexed body draw per hero, including the louvers, chrome headers, truss wings and lamp housings.
+IDs 27–30 retain earlier save indices. Sundial uses a stable oval chassis. Skyfin has short gearing, a high steering lock and a tall ladder-style wing. The chase camera keeps the road visible, and the stock Skyfin gets its own garage framing so the whole rack and nose fit. Nightclaw trades rear traction on launch for a strong top end. Emberjack puts more weight on the driven axle and loses speed to its exposed tyres and motor. The new bodies use a single indexed body draw per hero, including the louvers, chrome headers, truss wings and lamp housings.
 
 Run `node --test tests/garage-bench.test.js` to check the numbers shown in the garage. [bench.js](../src/physics/bench.js) includes the command to print the full fleet. The phone reads the stored measurements without running the benchmark in the game.
 

@@ -3,6 +3,10 @@
 export const mountainSpan=aspect=>aspect<.94?Math.max(1.18,.715/aspect):1
 export const mountainDepth=(close,portrait,high,split,comfort,boost,air)=>
   (close?(portrait?6.1:5.15):portrait?8.97:7.91)+(high?(close?1.65:1.14):0)+(split&&close?.72:0)+comfort*(boost*.58+air*.27)
+// The stock Skyfin has uninterrupted wing shelves. On level ground, the
+// ray to the road 15m ahead should pass above their forward, upper edge.
+// Only add the missing height: tall portrait eyes need no correction.
+export const stockRackLift=(depth,eye)=>Math.max(0,2.90*(15+depth)/(15+2.10)-eye)
 export function mountainZoom(slip,speed,power,flow,land,comfort){
   if(!comfort)return 1.086
   // Open the lens into a committed slide, not on each tiny correction.

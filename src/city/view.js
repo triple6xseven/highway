@@ -11,6 +11,7 @@ import {makeSkylineFerries} from './skyline-ferries.js'
 import {lightNames} from './light-names.js'
 import {lastLightView} from './light-view.js'
 import {makeCityTraffic} from './traffic-view.js'
+import {stockRackLift} from '../mountain-camera.js'
 import {DriveCamera} from '../drive-camera.js'
 import {NitroView} from '../nitro-view.js'
 import * as T from 'three'
@@ -173,6 +174,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       slot.skid=makeSkid(scene,null,space)
       return true
     }
+    trimCars(slot.cache,id) // a prepared cache hit is the latest selection too
     slot.ready=car
     return false
   }
@@ -354,7 +356,8 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       const chase=air?(portrait?17:11.2):test===bike?(portrait?5.85:4.7):portrait?7.53:6.14
       let length=chase*(close?.84:1)+wing*(portrait?.83:1.54)+comfort*(.16*push-.32*drive)
       const eye=air?(portrait?6.32:4.3):test===bike?2.06:portrait?2.78:2.32
-      const height=eye+wing*(portrait?.94:1.26)-comfort*(.28*drive+.09*push+.15*roadRush)+Math.sin(tilt)*length
+      const baseEye=eye+wing*(portrait?.94:1.26)-comfort*(.28*drive+.09*push+.15*roadRush)
+      const height=baseEye+(wing?stockRackLift(length,baseEye):0)+Math.sin(tilt)*length
       length*=Math.cos(tilt)
       const grade=p.grade*Math.cos(turn)*(g.lookBack?-1:1)
       const want=length

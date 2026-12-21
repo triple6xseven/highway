@@ -22,11 +22,13 @@ const users=new Map()
 const bank = new Map()
 // Each display keeps a small independent working set. Shared buffers live
 // until the last city, highway or garage instance releases the shape.
+const lastSelection=new WeakMap()
 export function trimCars(cache,current){
-  let kept=0
+  const previous=lastSelection.get(cache)
+  if(previous===current)return
+  lastSelection.set(cache,current)
   for(let i=0;i<cache.length;i++){
-    if(i===current||!cache[i])continue
-    if(kept++===0)continue
+    if(i===current||i===previous||!cache[i])continue
     cache[i].userData.release()
     cache[i]=null
   }
@@ -34,7 +36,7 @@ export function trimCars(cache,current){
 
 // Negative finishes are body paint. Ranges [0,1], (1,2], and (2,3]
 // distinguish fixed trim, the brake circuit and configurable rim metals.
-// Tags 4 and 5 are number-plate glyphs and automotive glass.
+// Tags 4, 5 and 6 are plate glyphs, glazing and printed factory lacquer.
 const paint = (light = 1, gloss = .42) => [light, light, light, -gloss]
 const alloy = (light,gloss) => [light,light,light,2+gloss]
 function trim(hex, gloss = 0) {
@@ -164,6 +166,12 @@ function bodyMaterial(color, sky, solid=false) {
           coat=vec4(finish.rgb,-2.);
         }
         #ifndef USE_INSTANCING
+        // Factory graphics share the body clearcoat. Keep positive panel.y
+        // so the owner's stripes and vinyl project over them like bare paint.
+        if(finish.w==6.){
+          panel.y=position.y;
+          coat=vec4(finish.rgb,.36);
+        }
         if(finish.w==4.){
           // A single atlas for every plate. Each character has one quad
           // in the existing body mesh and a per-driver uniform glyph ID.
@@ -536,6 +544,12 @@ class Panels {
     }
   }
 
+  recycle(){
+    // Retain at most one 608 KiB work area. Never keep oversized designs.
+    if(this.data.capacity<=16384)sparePanels=this.data
+    this.data=null
+  }
+
   geometry() {
     const g = new THREE.BufferGeometry()
     const {positions,normals,finishes,indices}=this.data
@@ -544,9 +558,7 @@ class Panels {
     g.setAttribute('finish',new THREE.Float16BufferAttribute(finishes.subarray(0,this.count*4),4))
     const Index=indices.BYTES_PER_ELEMENT===2?THREE.Uint16BufferAttribute:THREE.Uint32BufferAttribute
     g.setIndex(new Index(indices.subarray(0,this.used),1))
-    // Retain at most one 608 KiB work area. Never keep oversized designs.
-    if(this.data.capacity<=16384)sparePanels=this.data
-    this.data=null
+    this.recycle()
     if(this.wingCuts)g.userData.wingCuts=this.wingCuts
     g.computeBoundingSphere()
     return g
@@ -933,13 +945,47 @@ function coupeRoof(p,s,gt) {
 
 
 // Lathed concentric lamp lenses and polished exhaust pipes face along Z.
+// A cut reflector sits behind the coloured lens. Its alternating light and
+// dark faces live in the existing vertex colours: even a fleet of nearby
+// cars shares one bake, with no new shader, triangles, texture or draw.
+function reflectorPalette(mat){
+  const rgb=[]
+  for(let i=0;i<16;i++){
+    const t=i/15, light=.30+.70*t, glint=t*t*t
+    rgb.push(half(mat[0]*light),half(mat[1]*light+.12*glint),half(mat[2]*light+.035*glint))
+  }
+  return rgb
+}
+let rubyCuts,filamentCuts
+
 function lens(p,x,y,profile,materials,steps=24) {
   const ring=[]
   for(let i=0;i<=steps;i++){
     const a=tau*i/steps, u=Math.cos(a), v=Math.sin(a)
     ring.push(profile.map(([r,z])=>[x+r*u,y+r*v,z]))
   }
+  const first=p.count
   p.sweep(ring,materials)
+  if(profile[0][1]<=0)return // headlamps keep their own prescribed optics
+  for(let j=0;j<materials.length;j++){
+    const mat=materials[j]
+    if(mat!==red&&mat!==filament)continue // housings, bright pin rings and exhaust tips stay stock
+    const palette=mat===red?(rubyCuts??=reflectorPalette(red)):(filamentCuts??=reflectorPalette(filament))
+    const rgb=p.data.finishes,teeth=steps>=24?6:4,outer=profile[0][0]
+    // lens() uses two vertices per angular step in each coloured strip.
+    // Offsetting the inner and outer cuts traces a shallow moulded prism,
+    // not pie slices extending all the way to a polar singularity.
+    for(let i=0,k=4*(first+j*2*ring.length);i<=steps;i++){
+      for(let edge=0;edge<2;edge++,k+=4){
+        const radius=profile[j+edge][0]/outer
+        const phase=(1+(i%steps)*teeth/steps+(1-radius)*.88)%1
+        const facet=radius===0?.52:1-Math.abs(2*phase-1)
+        const c=3*Math.round(15*facet)
+        rgb[k]=palette[c];rgb[k+1]=palette[c+1];rgb[k+2]=palette[c+2]
+        // Keep finish.w unchanged: the brake circuit adds exactly the same light.
+      }
+    }
+  }
 }
 
 function coupeEnd(p,s,gt,front) {
@@ -1585,7 +1631,42 @@ function atelier(index){
   return p.geometry()
 }
 
-function wheel(shape) {
+// Friction track, swept slots and a pressed centre hat. The narrow dark
+// slots are recessed at their edges, not decals hovering over the rotor.
+// Keep the iron neutral under custom rim paint. Only the local car gets it.
+const rotorIron=trim(0x85848a,.27),rotorCeramic=trim(0x686b78,.17)
+const rotorLip=trim(0x9b9797,.33),rotorSlot=trim(0x36323d,.04)
+const rotorHat=trim(0x514b54,.16)
+function rotor(p,at,dense){
+  const outer=dense?.197:.184,shoulder=outer-.017,inner=dense?.095:.087
+  const metal=dense?rotorCeramic:rotorIron
+  // Six slots stay legible through an open rim; a denser rim gets a
+  // finer eight-slot disc. Both use 24 contour steps and 108 triangles.
+  const grooves=dense?8:6,n=24/grooves,period=tau/grooves
+  const edge=i=>{
+    const j=i%n
+    return (i-j)/n*period+(j===0?0:.048+(period-.048)*(j-1)/(n-1))
+  }
+  // Share each pair of vertices up to the next material or depth break.
+  function band(mat,start,end,angle,r1,x1,twist,r2,x2){
+    p.strip(mat,(end-start+1)*2)
+    for(let i=start;i<=end;i++){
+      const a=angle(i),v=at(a+twist,r1,x1),w=at(a,r2,x2),k=p.count
+      p.vertex(v[0],v[1],v[2],1,0,0)
+      p.vertex(w[0],w[1],w[2],1,0,0)
+      if(i!==start){p.triangle(k-2,k-1,k+1);p.triangle(k-2,k+1,k)}
+    }
+  }
+  for(let i=0;i<24;i+=n){
+    band(rotorSlot,i,i+1,edge,inner,.094,.24,shoulder,.1)
+    band(metal,i+1,i+n,edge,inner,.101,.24,shoulder,.1)
+  }
+  band(rotorLip,0,24,edge,shoulder,.1,0,outer,.098)
+  // Six corners on the stamped hat sit behind the spoke roots.
+  band(rotorHat,0,6,i=>tau*i/6,.043,.115,0,inner+.001,.094)
+}
+
+function wheel(shape,close) {
   if(shape===ramanchikId)shape=taxiSedan
   const id=(shape-7)%10
   const p = new Panels()
@@ -1597,7 +1678,12 @@ function wheel(shape) {
       pt(.324,.132),pt(.293,.143),pt(.256,.143),pt(.247,.142),pt(.234,.148),
       pt(.225,.135),pt(.219,.086),pt(0,.086)])
   }
-  p.sweep(ring,[tire,tire,tire,carbon,tire,tire,carbon,alloy(1.33,.53),alloy(.4,.32),steel,carbon])
+  if(close){
+    // Reinvest the unseen inboard shoulder and black front backing fan
+    // in the actual rotor. The outer tyre contour and rim remain intact.
+    for(const row of ring)row.splice(1,1)
+    p.sweep(ring,[tire,tire,carbon,tire,tire,carbon,alloy(1.33,.53),alloy(.4,.32),steel])
+  }else p.sweep(ring,[tire,tire,tire,carbon,tire,tire,carbon,alloy(1.33,.53),alloy(.4,.32),steel,carbon])
   if(collection[shape-7]?.name==='Emberjack'){
     const face=Array.from({length:37},(_,i)=>{
       const pt=(r,x)=>at(i*tau/36,r,x)
@@ -1606,6 +1692,7 @@ function wheel(shape) {
     p.sweep(face,[trim(0xffe8c1),trim(0xffe8c1),tire,alloy(1.38,.67)])
   }
   const count=[5,9,5,7,12,8,6,10,6,16,5,9,4,8,12,3,7,8,7,6,10,9,5,8,6,5,10,7,5,10,5,7][shape], span=[1,.52,1.3,.81,.38,.48,.96,.46,.99,.29,1.36,.58,1.72,.75,.41,2.1,.69,.52,.71,.83,.44,.53,1.24,.72,.92,1.07,.42,.73,1.03,.493,1.21,.68][shape]
+  if(close)rotor(p,at,count>=9)
   for(let i=0;i<count;i++) {
     const t=tau*i/count
     for(const s of signs) {
@@ -1626,8 +1713,11 @@ function wheel(shape) {
         const outer=t+twist+a*split
         const base=id===8?.129:id===6?.096:.062
         const face=[.91,.54,1.27,.41,.69,1.14,.42,1.03,.86,.54][id]
-        p.quad(alloy(face,.57),at(t,base,.153),at(t+a*.37,base,.154),
-          at(outer+a*.21,.225,.129),at(outer,.225,.126))
+        // Skyfin's turquoise five-spoke turbines read as broad cast blades.
+        // Keep the same wheel contour, rotor opening and editable alloy tint.
+        const rootWidth=shape===28?.55:.37,tipWidth=shape===28?.35:.21
+        p.quad(alloy(face,.57),at(t,base,.153),at(t+a*rootWidth,base,.154),
+          at(outer+a*tipWidth,.225,.129),at(outer,.225,.126))
         p.quad(alloy(1.37,.68),at(t,base,.155),at(t+a*.053,base,.155),
           at(outer+a*.045,.225,.134),at(outer,.225,.134))
         if(base>.07)p.quad(alloy(.81,.51),at(t,0,.15),at(t-a*.53,base+.005,.154),at(t,base+.005,.154),at(t+a*.53,base+.005,.154))
@@ -1651,7 +1741,7 @@ function wheel(shape) {
     inset(carbon,.1595,.0085)
     inset(alloy(1.25,.5),.164,.0055)
   }
-  p.box(trim(0xff8a30),.159,0,0,.008,.041,.041)
+  p.box(shape===28?alloy(1.02,.35):trim(0xff8a30),.159,0,0,.008,.041,.041)
   return p.geometry()
 }
 
@@ -1902,7 +1992,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
   car.add(suspension,car.userData.shadow)
 
   const wheels=car.userData.wheels=[]
-  let glow,tyres,graphics,fading
+  let glow,tyres,graphics,fading,wheelKey
   if(hero) {
     const outlets=[[[.587,.213,2.28],[.737,.213,2.28]],[[.716,.222,2.29]],
       [[.562,.221,2.28],[.731,.221,2.28]],[[.575,.214,2.29],[.726,.214,2.29]],
@@ -1944,7 +2034,9 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
     mesh.add(glow)
     // The four transforms retain independent spin and Ackermann angles.
     // The shader uses the same normal transformation as separate meshes.
-    const tyreGeometry=shared('wheel'+shape,()=>wheel(shape))
+    const close=sky.closeCarDetail===true
+    wheelKey=(close?'rotorWheel':'wheel')+shape
+    const tyreGeometry=shared(wheelKey,()=>wheel(shape,close))
     if(!tyreGeometry.hasAttribute('livery')){
       tyreGeometry.setAttribute('livery',new THREE.InstancedBufferAttribute(new Float32Array(16),4))
     }
@@ -2006,6 +2098,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
   car.userData.drive()
   if(hero){
     users.set(shape,(users.get(shape)||0)+1)
+    users.set(wheelKey,(users.get(wheelKey)||0)+1)
     car.userData.release=()=>{
       if(!car.userData.release)return
       delete car.userData.release
@@ -2018,7 +2111,14 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
       glow.material.dispose()
       const left=users.get(shape)-1
       users.set(shape,left)
-      if(!left)for(const prefix of ['hero','glow','wheel']){
+      const wheelUsers=users.get(wheelKey)-1
+      if(wheelUsers)users.set(wheelKey,wheelUsers)
+      else{
+        users.delete(wheelKey)
+        bank.get(wheelKey).dispose()
+        bank.delete(wheelKey)
+      }
+      if(!left)for(const prefix of ['hero','glow']){
         bank.get(prefix+shape)?.dispose()
         bank.delete(prefix+shape)
       }

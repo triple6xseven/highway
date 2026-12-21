@@ -1,7 +1,7 @@
 import {angle,clamp,smooth} from './atlas.js'
 import {ridgeOf,crest} from './climbs.js'
 import {sampleRoad} from './ridge-road.js'
-import {MountainChaseLead,mountainChaseAllowed,mountainChaseDistance,mountainDepth,mountainSpan,mountainZoom,mountainYaw} from '../mountain-camera.js'
+import {MountainChaseLead,mountainChaseAllowed,mountainChaseDistance,mountainDepth,mountainSpan,mountainZoom,mountainYaw,stockRackLift} from '../mountain-camera.js'
 
 // Commit framing after the chase pose, suspension and replay camera have
 // all run. Three's setters already update both projection matrices.
@@ -64,17 +64,18 @@ export function passChase(){
     const grade=sign*here.grade
     const pitch=(look?.pitch||0)*.76,orbit=look?.yaw||0
     const height=rear?Math.min(4.4,3.15*span):Math.min(3.84,2.74*span)+(high?.98:0)+.10*lead.opening
+    const lift=!rear&&high?stockRackLift(depth,height):0
     const fov=2*Math.atan(span*.493*mountainZoom(p.slip,elastic,boost,flow,0,comfort))*180/Math.PI
     const tether=az+orbit,sn=Math.sin(tether),cs=Math.cos(tether)
     const x=p.x+lateral*cs-depth*Math.cos(pitch)*sn
     const z=p.z+lateral*sn+depth*Math.cos(pitch)*cs
-    const y=here.y+height+p.airY*.94+comfort*p.strut*.39-depth*Math.cos(orbit)*grade*.89+Math.abs(depth)*Math.sin(pitch)
+    const y=here.y+height+lift+p.airY*.94+comfort*p.strut*.39-depth*Math.cos(orbit)*grade*.89+Math.abs(depth)*Math.sin(pitch)
     const eye=camera.position,rot=camera.rotation
     eye.x+=(x-eye.x)*weight
     eye.y+=(Math.max(here.y+.85,y)-eye.y)*weight
     eye.z+=(z-eye.z)*weight
     camera.fov+=(fov-camera.fov)*weight
-    const targetPitch=Math.atan(grade)*(rear?-.88:.81)*Math.cos(orbit)-pitch
+    const targetPitch=Math.atan(grade)*(rear?-.88:.81)*Math.cos(orbit)-pitch-(lift?Math.atan2(lift,depth):0)
     rot.reorder('YXZ')
     rot.set(rot.x+(targetPitch-rot.x)*weight,rot.y+angle((rear?Math.PI:0)-tether-turn-lead.yaw-rot.y)*weight,
       rot.z+(tilt*comfort*(rear?-.38:.43)-rot.z)*weight,'YXZ')
