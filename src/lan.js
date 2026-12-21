@@ -1,7 +1,7 @@
 import {linkTransport} from './link/route-peer.js'
 import { QuickLink } from './quick-link.js'
 import {directConfig,lanScope,selectedPath} from './lan-route.js'
-import { LanParty, maxDrivers, sendPacket as send } from './party.js'
+import { LanParty, maxDrivers, controlBlocked, sendPacket as send } from './party.js'
 
 // Signalling only names a small group of Highway rooms. A matching gateway
 // is a hint, never permission to join. Exchange previews over the chosen
@@ -9,10 +9,18 @@ import { LanParty, maxDrivers, sendPacket as send } from './party.js'
 // for one compatible guest. All standard rooms still require approval.
 const protocol='hw-lan-v2'
 const slots=3,worldSlots=12
+const answerMs=30000
 const offline='Discovery needs internet. Use Hotspot QR for offline play.'
 const unavailable='Discovery unavailable. Retry or use Short code or Hotspot QR.'
 const lost='The room closed. Search again to reconnect.'
 const nextId=()=>Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(36)).join('')
+
+function clearAdmission(entry){
+  if(!entry)return
+  clearTimeout(entry.timeout)
+  clearTimeout(entry.admission?.retry)
+  entry.admission=null
+}
 
 export class LanLink extends QuickLink {
   constructor(callbacks){
@@ -219,7 +227,10 @@ export class LanLink extends QuickLink {
         entry.driver=msg.data
         entry.multi=msg.party===1&&!!this.events.extraRequest
         clearTimeout(entry.timeout)
-        entry.timeout=setTimeout(()=>this.decline(),30000)
+        const admission=entry.admission={open,rideId:open?info.rideId:null,deadline:Date.now()+answerMs,retry:null}
+        entry.timeout=setTimeout(()=>{
+          if(this.requested===c&&this.connections.get(c.peer)===entry&&entry.admission===admission)this.decline()
+        },answerMs)
         if(open||this.events.acceptInvite?.(msg.invitation))this.accept()
         else this.request(msg.data)
       }else if(!this.requested&&msg.type==='preview'&&msg.data){
@@ -270,17 +281,35 @@ export class LanLink extends QuickLink {
     if(this.closed||!this.host||!this.requested)return
     const c=this.requested
     this.requested=null
-    clearTimeout(this.connections.get(c.peer)?.timeout)
+    clearAdmission(this.connections.get(c.peer))
     send(c,{type:'deny'})
     this.request(null)
   }
   accept(){
     if(this.closed||!this.host||!this.requested)return
-    const c=this.requested,entry=this.connections.get(c.peer)
+    const entry=this.connections.get(this.requested.peer),admission=entry?.admission
+    if(admission&&admission.retry===null)this.allow(entry,admission,true)
+  }
+  allow(entry,admission,canRetry){
+    const c=entry.c
+    const owns=()=>!this.closed&&this.host&&this.requested===c&&
+      this.connections.get(c.peer)===entry&&entry.admission===admission&&!entry.seat
+    if(!owns())return
+    const info=this.preview()
     const seat=this.party.free()
-    if(!seat||!this.preview()||(this.connected&&!entry.multi))return this.decline()
-    if(!send(c,{type:'allow',seat,party:entry.multi?1:0})||!c.open)return this.drop(c)
-    if(this.closed||this.requested!==c)return
+    if(!owns())return
+    if(!c.open)return this.drop(c)
+    if(!seat||!info||(this.connected&&!entry.multi)||admission.open!==(info.openRide===1)||
+      (admission.open&&admission.rideId!==info.rideId)||Date.now()>=admission.deadline)return this.decline()
+    // Nothing reached the wire while the queue was full. Give this exact
+    // approval one short retry; do not retry an uncertain transport write.
+    if(canRetry&&controlBlocked(c.bufferSize||0,c.dataChannel?.bufferedAmount||0)){
+      admission.retry=setTimeout(()=>this.allow(entry,admission,false),300)
+      return
+    }
+    const sent=send(c,{type:'allow',seat,party:entry.multi?1:0})
+    if(!owns())return
+    if(!sent||!c.open)return this.drop(c)
     entry.seat=seat
     this.party.links.set(seat,c)
     if(!this.connected)this.multi=entry.multi
@@ -295,7 +324,7 @@ export class LanLink extends QuickLink {
     clearTimeout(this.manual)
     clearInterval(this.refresh)
     const entry=this.connections.get(c.peer)
-    clearTimeout(entry.timeout)
+    clearAdmission(entry)
     clearTimeout(entry.previewRetry)
     if(!this.host||!this.multi){
       for(const {c:other} of this.connections.values())if(c!==other)this.drop(other)
@@ -313,7 +342,7 @@ export class LanLink extends QuickLink {
     const entry=this.connections.get(c.peer)
     if(entry?.c!==c)return
     this.connections.delete(c.peer)
-    clearTimeout(entry.timeout)
+    clearAdmission(entry)
     clearTimeout(entry.previewRetry)
     c.close()
     if(this.closed)return
@@ -352,7 +381,7 @@ export class LanLink extends QuickLink {
     this.party.links.clear()
     super.close()
     for(const entry of entries){
-      clearTimeout(entry.timeout)
+      clearAdmission(entry)
       clearTimeout(entry.previewRetry)
       if(entry.c!==this.link)entry.c.close()
     }

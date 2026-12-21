@@ -5,7 +5,7 @@ export const maxDrivers=4
 // Discard replaceable movement before it enters the reliable queue.
 // Results, taps, collisions and world changes keep priority and ordering.
 export const transportStats={sent:0,skipped:0,peakQueued:0,lastChars:0}
-const controlBlocked=(queue,bytes)=>queue>16||bytes>65536
+export const controlBlocked=(queue,bytes)=>queue>16||bytes>65536
 function writable(c,message){
   if(!c?.open)return false
   const queue=c.bufferSize||0,bytes=c.dataChannel?.bufferedAmount||0
