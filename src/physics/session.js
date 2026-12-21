@@ -5,6 +5,7 @@ import {gravity,touchdown,liftOff,airborneRotation} from './suspension.js'
 import { getSetup, validateTuning } from './profiles.js'
 import { createJudge } from './drift-score.js'
 import { firstRuleset, previousRuleset, presetName, ruleset, rulesetFor } from './version.js'
+import {orbitalContact,orbitalAir} from './orbital-contact.js'
 
 const fraction=value=>Number.isFinite(value)?Math.min(1,Math.max(0,value)):1
 
@@ -110,15 +111,17 @@ export function driveArcade(race,dt,command){
   return road.slope
 }
 export function driveCourse(race,dt,command){
-  const course=race.course,p=race.player,s=p.s
-  race.surface.curvature=race.curvature
-  if(course){
-    race.surface.slope=race.course.grade(race.player.s)
-    race.surface.vertical=race.course.vertical(race.player.s)
+  const course=race.course,p=race.player,s=p.s,road=race.surface
+  const banked=course?.banked===true
+  road.curvature=race.curvature
+  if(banked)orbitalContact(course,p,road)
+  else if(course){
+    road.slope=course.grade(s)
+    road.vertical=course.vertical(s)
   }
   // Low-speed reverse in solo practice uses a kinematic bicycle. Keep
   // signed travel separate from forward speed and the competitive solver.
-  if(course&&race.surface.practice&&!race.match&&!race.openLAN){
+  if(course&&road.practice&&!race.match&&!race.openLAN){
     const backing=p.v<.25&&!p.airborne&&command.brake>.55&&!command.throttle&&!command.handbrake
     p.reverseHold=backing?(p.reverseHold||0)+dt:0
     const target=p.reverseHold>.38?5*command.brake:0
@@ -148,8 +151,9 @@ export function driveCourse(race,dt,command){
     }
     if(!p.s)p.reverseSpeed=0
   }
-  stepVehicle(p,dt,command,race.setup,race.surface)
-  if(course)passCrest(p,course,s,race.surface,dt)
+  stepVehicle(p,dt,command,race.setup,road)
+  if(banked)orbitalAir(p,course,road,dt)
+  else if(course)passCrest(p,course,s,road,dt)
 }
 
 function passCrest(p,course,from,road,dt){

@@ -68,6 +68,13 @@ export function resetRoadCar(g){
   p.gear=1
   p.rpm=925
   p.x=Math.sign(p.x||1)*(g.updateRamps?1.9:1.55)
+  // A road recovery moves across the bank, so end any old flight above
+  // another lane and let the normal renderer sample the new tyre contact.
+  if(g.course?.banked){
+    p.airY=p.airPitch=p.airV=0
+    p.airborne=false
+    p.bank=g.course.bank(p.s)
+  }
   p.invulnerable=1.5
   g.warps=(g.warps||0)+1
   if(p.dynamics)for(const key in p.dynamics)p.dynamics[key]=0
@@ -88,6 +95,7 @@ export function resetPassCar(g,restart,lane=0){
   Object.assign(p,{s:0,x:lane,v:0,boost:0,brake:0,handbrake:0,shift:0,rpm:900,empty:false,tank:1,
     airY:0,airPitch:0,airV:0,airborne:false,flight:0,impactSpeed:0,hitTime:0,landAt:-12})
   if(p.dynamics)resetContact(p.dynamics)
+  if(g.course.banked)p.bank=g.course.bank(0)
   if(g.judge)Object.assign(g.judge,createJudge(p))
   g.curvature=g.course.curvature(0)
   g.score=g.bestChain=g.points=g.cooldown=g.impactPeak=g.switches=0

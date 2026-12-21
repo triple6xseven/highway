@@ -32,7 +32,7 @@ export function liftOff(p,grade=0){
   d.flightRate=clamp(p.pitchRate*.64+d.heaveRate*.058,-.52,.52)
   d.bankRate=clamp(p.rollRate*.55,-.33,.33)
 }
-export function airborneRotation(p,dt,speed,grade=0){
+export function airborneRotation(p,dt,speed,grade=0,bankLimit=.34){
   const d=p.dynamics
   const path=Math.atan2(p.airV,Math.max(9,speed))
   const flow=clamp(speed*.022,.25,1.9)
@@ -43,7 +43,7 @@ export function airborneRotation(p,dt,speed,grade=0){
   p.airPitch=d.flightAngle-grade
   if(p.bank!=null){
     d.bankRate+=dt*(-.85*p.bank-1.42*d.bankRate)
-    p.bank=clamp(p.bank+d.bankRate*dt,-.34,.34)
+    p.bank=clamp(p.bank+d.bankRate*dt,-bankLimit,bankLimit)
   }
 }
 
@@ -66,7 +66,7 @@ export function loadAxles(p,d,setup,road,dt) {
   const slope = road.slope||0
   const cosine = 1/Math.sqrt(1+slope*slope)
   const modern=d.deflection!=null
-  d.gradeForce = -setup.mass*gravity*slope*cosine
+  d.gradeForce = road.deckGrade==null?-setup.mass*gravity*slope*cosine:-setup.mass*gravity*road.deckGrade
   if (p.airborne) {
     if(modern){
       d.gradeForce=d.support=0
@@ -94,7 +94,8 @@ export function loadAxles(p,d,setup,road,dt) {
     // energy into rebound instead of returning full steady grip instantly.
     accel=.70*accel+.30*sensed
   }
-  const normal = clamp(gravity*cosine+accel+d.landing,0,3*gravity)
+  const resting=road.deckGravity==null?gravity*cosine:road.deckGravity+road.deckAttraction
+  const normal = clamp(resting+accel+d.landing,0,3*gravity)
   if(modern)d.support=normal/gravity
   d.landing *= Math.exp(-dt*setup.stiffness)
   // Use the previous contact acceleration, not gravity on the incline.

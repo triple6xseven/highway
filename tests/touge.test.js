@@ -27,7 +27,10 @@ test('bearing span reuse remains exact across knot endpoints, wraps, seeks and i
         let i=0
         while(i+2<knots.length&&knots[i+1][0]<=d)i++
         const [start,a]=knots[i],[end,b]=knots[i+1],t=(d-start)/(end-start)
-        assert.equal(course.heading(s),a+(b-a)*t*t*(3-2*t)+(dir===1?0:Math.PI))
+        // The banked deck needs C2 plan turns for continuous off-centre
+        // contact acceleration. Keep the original cubic bytes on every other route.
+        const yaw=id===14?a+(b-a)*(t*t*t*(10+t*(-15+6*t))):a+(b-a)*t*t*(3-2*t)
+        assert.equal(course.heading(s),yaw+(dir===1?0:Math.PI))
       }
     }
   }

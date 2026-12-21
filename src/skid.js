@@ -213,14 +213,14 @@ export function makeSkid(scene,at,space=null){
       spark.drift=.2+random()*5.6
     }
   }
-  function update(p,dt,wet,enabled,eco,reduced,eye=p){
+  function update(p,dt,wet,enabled,eco,reduced,eye=p,banked=null){
     if(!enabled){
       tread.visible=smoke.visible=sparks.visible=false
       previous=null
       return
     }
     const s=p.s,slip=p.slip||0
-    const amount=space&&p.airY>.05?0:fade(Math.abs(slip),.062,.45)*fade(p.v,3,18)
+    const amount=(space||banked)&&p.airY>.05?0:fade(Math.abs(slip),.062,.45)*fade(p.v,3,18)
     const reset=previous!==p||s<oldS||s-oldS>16||
       space&&(Math.abs(space.wrap(p.z-oldZ))>16||Math.abs(space.wrap(p.x-oldX))>16)
     if(reset){
@@ -295,7 +295,10 @@ export function makeSkid(scene,at,space=null){
         base.set(eye.x+space.wrap(h.x-eye.x),h.altitude,eye.z+space.wrap(h.z-eye.z))
         forward.set(0,0,-1)
         right.set(1,0,0)
-      }else axes(d,h.x,i?index:-1)
+      }else{
+        axes(d,h.x,i?index:-1)
+        if(banked)right.y=Math.tan(banked.bank(h.s))
+      }
       // Stored marks can outlive dozens of frames. Resolve their orientation
       // once, lazily: normal straight driving records history without drawing it.
       if(i&&!h.oriented){
@@ -309,6 +312,7 @@ export function makeSkid(scene,at,space=null){
       }
       const c=i?h.cos:Math.cos(h.yaw),sn=i?h.sin:Math.sin(h.yaw)
       const edgeX=.17*(c*right.x-sn*forward.x),edgeZ=.17*(c*right.z-sn*forward.z)
+      const edgeY=banked?.17*(c*right.y-sn*forward.y):0
       const bank=space?(i?h.bankTangent:Math.tan(h.bank||0)):0
       const grade=space?(i?h.gradeTangent:Math.tan(h.grade??h.airPitch)):0
       const puff=opacity>.025 && i>0 && -d<reach && age<duration && (!eco||index%4===0)
@@ -321,7 +325,7 @@ export function makeSkid(scene,at,space=null){
         }
         for(let edge=0;edge<2;edge++){
           const sign=edge*2-1,k=i*4+j*2+edge
-          marks.position.setXYZ(k,wheel.x+sign*edgeX,wheel.y+.022,wheel.z+sign*edgeZ)
+          marks.position.setXYZ(k,wheel.x+sign*edgeX,banked?wheel.y+.022+sign*edgeY:wheel.y+.022,wheel.z+sign*edgeZ)
           marks.trace.setXYZ(k,sign,treadS,opacity*.94)
         }
         if(!puff||(eco&&alpha<.025))continue

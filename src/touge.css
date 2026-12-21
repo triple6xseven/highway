@@ -118,5 +118,6 @@
 
 #summits button[data-course=black-sun]{border-color:#a8938780;background:radial-gradient(ellipse at 42% 0%,#d8895329,#151825d9 61%)}
 #summits button[data-course=black-sun] svg{color:#e6baa1}
-#summits button[data-route-id=ridge14]{border-color:#789aff88;background:radial-gradient(ellipse at 42% 0%,#4d6fd139,#12102ae8 73%)}
-#summits button[data-route-id=ridge14] svg{color:#abbbff}
+#summits button[data-route-id=ridge14]{border-color:#86bfe288;background:radial-gradient(ellipse at 50% 138%,#2d658e9e 12%,#172f4a91 41%,#131424f0 69%)}
+#summits button[data-route-id=ridge14] svg{color:#9edbfc}
+#summits button[data-route-id=ridge14]:is(:focus-visible,:hover){border-color:#c3edff;box-shadow:inset 0 0 0 1px #8cd2ff50}

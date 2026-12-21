@@ -1,0 +1,21 @@
+Earth imagery for the Highway Afterglow Orbital Descent route
+
+Source: NASA Scientific Visualization Studio, visualization 3615,
+“Equirectangular Projected Earth for ‘LARGEST’”.
+https://science.nasa.gov/svs/equirectangular-projected-earth-for-largest-3/
+https://svs.gsfc.nasa.gov/3615/
+
+Earth RGB: NASA Earth Observatory and Reto Stöckli (NASA/GSFC)
+Blue Marble: Next Generation, Terra and Aqua MODIS, May composite.
+Cloud data: NOAA Climate Prediction Center (CPC), 2007-07-01 satellite composite.
+Source imagery visualization: Greg Shirah (NASA/GSFC).
+NASA Earth Science reuse and credit: https://science.nasa.gov/earth/faq/
+
+Source images:
+https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a003600/a003615/earth_noClouds-0330.jpg
+https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a003600/a003615/flat_earth03.jpg
+
+Highway Afterglow derived a cloud matte from the paired sources and packed it
+with the 2048×1024 Earth map. Lighting, atmosphere, starfield, cloud layers,
+artistic orbital orientation and the road scene are supplied by the game.
+NASA and NOAA do not endorse this game.

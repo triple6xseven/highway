@@ -1,22 +1,31 @@
-// Deep metallic blue, worn ceramic panel lanes and white/cerulean/amber
-// runway markers, in the existing road pass. No screen-space reflection,
-// extra texture fetch, or geometry. x is the shared reference ribbon width.
+// Helios wheel-clamp deck, in the existing road pass. The lane is brushed
+// steel; white guide rails border graphite induction tiles with amber power
+// contacts. No screen-space reflection, extra texture fetch or geometry.
 export const orbitalRoadGLSL=`
   vec3 orbitalDeck(float x,float s,float grain,float mineral,float fleck,
     float wet,float light,float tire,float curb,float aa,vec3 beacon){
     float a=abs(x);
-    float joint=repeatStripe(s,8.,.037,aa);
+    float joint=repeatStripe(s,8.,.055,aa);
+    float seamPitch=repeatStripe(s,8.,.16,aa);
+    float inductionStrip=smoothstep(3.92,4.04,a)*(1.-smoothstep(4.44,4.51,a));
+    float contact=repeatStripe(s,8.,.44,aa)*stripe(a-4.28,.071);
+    float socket=repeatStripe(s,8.,.69,aa)*stripe(a-4.28,.125);
+    float rivet=repeatStripe(s,8.,.083,aa)*stripe(a-3.85,.071);
     float center=1.-smoothstep(.15,4.35,a);
-    float ribs=repeatStripe(s,8.,.15,aa);
+
     float inlay=repeatStripe(s,16.,.53,aa);
     float shine=.26+wet*.39;
     vec3 seam=vec3(.072,.093,.149);
-    vec3 panel=mix(vec3(.073,.123,.208),vec3(.146,.244,.381),.46*grain+.54*center);
+    vec3 panel=mix(vec3(.073,.123,.208),vec3(.150,.229,.345),.46*grain+.54*center);
     panel+=vec3(.049,.096,.16)*mineral+vec3(.108,.203,.27)*(shine*center)+vec3(.17,.18,.222)*light;
     panel*=1.-.12*tire;
-    panel=mix(panel,seam,joint*.75);
-    panel=mix(panel,vec3(.279,.387,.52)+.06*fleck,curb*.80);
-    panel-=curb*ribs*.12;
+    panel=mix(panel,seam,joint*.79);
+    panel+=vec3(.049,.064,.088)*clamp(seamPitch-joint,0.,1.)*(.44+.56*center);
+    panel=mix(panel,vec3(.107,.123,.179)+.035*grain,inductionStrip*.92);
+    panel=mix(panel,vec3(.048,.056,.084),socket*.82);
+    panel+=contact*vec3(.79,.43,.13)*.52+rivet*vec3(.59,.66,.76)*.40;
+    panel=mix(panel,vec3(.255,.326,.403)+.05*fleck,curb*.86);
+    panel-=curb*seamPitch*.14;
     panel+=vec3(.72,.79,.87)*stripe(x,.054)*repeatStripe(s,16.,2.55,aa)*.73;
     panel+=vec3(.49,.69,.87)*stripe(a-3.98,.039)*.52;
     // Read the lane from continuous fine edge light plus paired warm studs.

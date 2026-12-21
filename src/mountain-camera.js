@@ -48,3 +48,19 @@ export class MountainChaseLead {
     this.opening=chaseDamp(this.opening,pace,4.1,dt)
   }
 }
+
+// Keep most of the world horizon stable even when the ride deck rolls much
+// farther under the tyres. View switches/warps cannot retain an old lean.
+export class OrbitalHorizonLean {
+  roll=0
+  reset(){this.roll=0}
+  update(bank,dt,reset,seated,rear,reduced,look=0){
+    if(reduced){this.reset();return 0}
+    const facing=rear?-1:Math.cos(look)
+    const cap=seated?.145:.105
+    const target=clamp(bank*facing*(seated?.39:.30),-cap,cap)
+    if(reset)this.roll=target
+    else this.roll=chaseDamp(this.roll,target,5.3,clamp(dt,0,.1))
+    return this.roll
+  }
+}

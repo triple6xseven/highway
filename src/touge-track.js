@@ -99,7 +99,13 @@ function segment(knots,d){
 // Consecutive samples down a rolling ribbon normally share a bearing span.
 // Cache its immutable endpoints, not its result: station arithmetic and
 // interpolation still happen at full precision. A seek or wrap does one lookup.
-function makeHeading(knots){
+// The banked line also uses C2 plan turns, so an off-centre contact has a
+// continuous longitudinal second derivative as its path changes arc radius.
+const ease5=t=>t*t*t*(10+t*(-15+6*t))
+const rate5=t=>30*t*t*(1-t)*(1-t)
+const accel5=t=>60*t*(1-t)*(1-2*t)
+const zeroBank=()=>0
+function makeHeading(knots,banked){
   let start=0,end=0,base=0,turn=0,length=0
   return s=>{
     const d=phase(s)
@@ -108,7 +114,7 @@ function makeHeading(knots){
       start=a[0];end=b[0];base=a[1];turn=b[1]-base;length=end-start
     }
     const t=(d-start)/length
-    return base+turn*t*t*(3-2*t)
+    return banked?base+turn*ease5(t):base+turn*t*t*(3-2*t)
   }
 }
 export const tougeHeading=s=>selectedSampler.heading(s)
@@ -174,11 +180,54 @@ function makeSampler(index){
   const route=mountainRoutes[index],knots=routeKnots[index],design=designs[route.id]
   const profile=design?authoredVertical(design.vertical):legacyVerticalFns
   const sections=designSectors[route.id]??sectors
-  const heading=makeHeading(knots)
+  const bankKnots=design?.bank,banked=!!bankKnots
+  const heading=makeHeading(knots,banked)
+  let bankStart=0,bankEnd=0,bankBase=0,bankTurn=0
+  function bankSpan(d){
+    if(bankStart<=d&&d<bankEnd)return
+    const i=segment(bankKnots,d),a=bankKnots[i],b=bankKnots[i+1]
+    bankStart=a[0];bankEnd=b[0];bankBase=a[1];bankTurn=b[1]-a[1]
+  }
+  const bank=banked?s=>{
+    const d=phase(s)
+    bankSpan(d)
+    return bankBase+bankTurn*ease5((d-bankStart)/(bankEnd-bankStart))
+  }:zeroBank
   function curvature(s){
     const d=phase(s),i=segment(knots,d),a=knots[i],b=knots[i+1]
     const t=(d-a[0])/(b[0]-a[0])
+    if(banked)return (b[1]-a[1])*rate5(t)/(b[0]-a[0])
     return (b[1]-a[1])*6*t*(1-t)/(b[0]-a[0])
+  }
+  function surface(s,x,out,direction=1){
+    const d=phase(s),baseGrade=profile.grade(s)
+    let angle=0,cross=0,rate=0,accel=0,scale=1,scaleRate=0
+    if(banked){
+      bankSpan(d)
+      const n=bankEnd-bankStart,t=(d-bankStart)/n
+      angle=bankBase+bankTurn*ease5(t)
+      cross=Math.tan(angle)
+      const a=bankTurn*rate5(t)/n,sec2=1+cross*cross
+      rate=sec2*a
+      accel=sec2*(bankTurn*accel5(t)/(n*n)+2*cross*a*a)
+      const i=segment(knots,d),p=knots[i],q=knots[i+1],m=q[0]-p[0],u=(d-p[0])/m,turn=q[1]-p[1]
+      // ds describes the centreline. A point on a fixed lateral offset
+      // travels (1-k*x)*ds along its own horizontal contact path.
+      scale=1-x*turn*rate5(u)/m
+      scaleRate=-x*turn*accel5(u)/(m*m)
+    }
+    const dy=baseGrade+x*rate,ddy=profile.vertical(s)+x*accel
+    const grade=direction*dy/scale,side=direction*cross
+    const normal=1/Math.hypot(side,1,grade)
+    out.y=profile.height(s)+x*cross
+    out.bank=direction*angle
+    out.crossSlope=side
+    out.grade=grade
+    out.vertical=(ddy*scale-dy*scaleRate)/(scale*scale*scale)
+    out.twist=rate/scale
+    // Local contact normal: positive x to the driver's right and z ahead.
+    out.nx=-side*normal;out.ny=normal;out.nz=-grade*normal
+    return out
   }
   let table
   function* prepare(sliced=true){
@@ -202,7 +251,7 @@ function makeSampler(index){
         }
       }else for(;i<=last;i++){
         const t=((i-.5)*step-start)/length
-        const angle=a+turn*t*t*(3-2*t)
+        const angle=banked?a+turn*ease5(t):a+turn*t*t*(3-2*t)
         x[i]=x[i-1]+step*Math.sin(angle);z[i]=z[i-1]-step*Math.cos(angle)
         if(sliced&&!(i%192))yield
       }
@@ -224,10 +273,11 @@ function makeSampler(index){
       const theta=heading(s)
       out.x+=x*Math.cos(theta)
       out.z+=x*Math.sin(theta)
+      if(banked)out.y+=x*Math.tan(bank(s))
     }
     return out
   }
-  return Object.freeze({heading,curvature,prepare,point,...profile,section:s=>readSection(sections,s)})
+  return Object.freeze({heading,curvature,prepare,point,banked,bank,surface,...profile,section:s=>readSection(sections,s)})
 }
 export function mountainSampler(index){
   // Consumers inside the solver supply a validated City or standalone route.
@@ -249,6 +299,9 @@ function defineCourse(direction,index){
     get halfWidth(){return designs[mountainRoutes[indexNow()].id]?.halfWidth??tougeHalfWidth},
     get index(){return indexNow()},
     get layout(){return mountainRoutes[indexNow()].layout},
+    get banked(){return sampler().banked},
+    bank:s=>direction*sampler().bank(station(s)),
+    surface:(s,x,out)=>sampler().surface(station(s),direction*x,out,direction),
     heading:s=>sampler().heading(station(s))+(direction===1?0:Math.PI),
     curvature:s=>direction*sampler().curvature(station(s)),
     height:s=>sampler().height(station(s)),
@@ -291,7 +344,7 @@ export function mountainRibbon(template,n,rows,split=false) {
     lastRear=rear
     course=route
     station=s
-    const width=course.halfWidth/tougeHalfWidth
+    const width=course.halfWidth/tougeHalfWidth,banked=course.banked
     theta=course.heading(s)
     c=Math.cos(theta)
     b=Math.sin(theta)
@@ -300,11 +353,13 @@ export function mountainRibbon(template,n,rows,split=false) {
       const d=(row-16)*(rear?-2:2)
       local(d,0)
       const yaw=course.heading(s+d)-theta,co=Math.cos(yaw),sn=Math.sin(yaw)
+      const cross=banked?Math.tan(course.bank(s+d)):0
       for(let i=stride*row*n,j=sectionStride*row*n+sectionOffset,end=stride*(row+1)*n;i<end;i+=stride,j+=sectionStride){
         // Keep texture coordinates canonical; scale only physical positions.
         const x=uv[j]*width
         vertices[i]=pos.x+co*x
-        vertices[i+1]=pos.y+uv[j+1]
+        const deck=pos.y+uv[j+1]
+        vertices[i+1]=banked?deck+x*cross:deck
         vertices[i+2]=pos.z+sn*x
       }
     }

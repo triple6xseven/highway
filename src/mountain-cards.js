@@ -7,7 +7,7 @@ const cards=new Map([
   [11,{family:'sunline',tag:'Vaporwave coast · Wide expressway'}],
   [12,{family:'lantern-rest',tag:'Flooded forest · Marsh cabins'}],
   [13,{family:'black-sun',tag:'Total eclipse · Remote caldera'}],
-  [14,{family:'orbital-descent',tag:'Space station · Earthrise Causeway'}]
+  [14,{family:'orbital-descent',tag:'Mag-clamp viaduct · Banked turns'}]
 ])
 
 // Bearing diagram, not a geographical map. Use the actual station for

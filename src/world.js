@@ -10,9 +10,11 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import {islandGeometry} from './island-assets.js'
 import { makeMeetPlaza } from './meet-plaza.js'
 import {passIndex} from './touge-track.js'
-import {MountainChaseLead,mountainChaseAllowed,mountainDepth,mountainSpan,mountainZoom,mountainYaw} from './mountain-camera.js'
+import {MountainChaseLead,OrbitalHorizonLean,mountainChaseAllowed,mountainDepth,mountainSpan,mountainZoom,mountainYaw} from './mountain-camera.js'
+import {orbitalOrientation} from './physics/orbital-contact.js'
 import {skies as mountainSkies} from './touge-sky.js'
 import { makeTouge } from './touge-scenery.js'
+import {orbitalFarCamera} from './touge-orbital-distance.js'
 import {SceneryRoot} from './scenery-root.js'
 import { surface } from './surface.js'
 import { coastline } from './coast.js'
@@ -326,7 +328,9 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     }
   }
   resize()
-  let rear=false,facingBehind=false,lastWarps=0
+  let rear=false,facingBehind=false,lastWarps=0,paintedDeck=null
+  const heroDeck={},heroPlane={},otherDeck={},otherPlane={},cameraDeck={}
+  const orbitalHorizon=new OrbitalHorizonLean()
   function pose(model,car,s,steering,low=0,high=1){
     const d=car.s-s
     const depth=facingBehind?-d:d
@@ -339,7 +343,13 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     model.position.y+=car.airY||0
     model.children[0].position.y=.347+(car.dynamics?.deflection??car.strut??0)
     model.userData.shadow.visible=!car.airY&&low===0&&u.shadowRange.value>Math.abs(d)
-    model.rotation.set(Math.atan(tmp.y)+(car.airPitch||0),-Math.atan2(tmp.x,-tmp.z)-(car.yaw||0),0,'YXZ')
+    if(paintedDeck){
+      paintedDeck.surface(car.s,car.x,otherDeck)
+      orbitalOrientation(otherDeck,car.yaw||0,otherPlane)
+      const airborne=car.airborne||car.airY>.05
+      model.rotation.set((airborne?Math.atan(otherDeck.grade):otherPlane.pitch)+(car.airPitch||0),
+        -Math.atan2(tmp.x,-tmp.z)-(car.yaw||0),airborne?(car.bank??otherPlane.roll):otherPlane.roll,'YXZ')
+    }else model.rotation.set(Math.atan(tmp.y)+(car.airPitch||0),-Math.atan2(tmp.x,-tmp.z)-(car.yaw||0),0,'YXZ')
     model.userData.drive(steering?.angle,steering?.frontSpin,car.brake,car.roll,car.pitch,steering?.rearSpin)
   }
   const mount=new DriveCamera(),nitroView=new NitroView()
@@ -424,6 +434,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       const cityView3D=cityScene.render
       selectScenery(cityView3D)
       lastView='city'
+      orbitalHorizon.reset()
       nitroView.update(0,0,false)
       visibleTraffic=0
       visibleVehicles=cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,lightFx,shakeRoad,look,pacer,leader,passLens,summit)
@@ -433,15 +444,28 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     else if(!race.course)selectScenery(null)
     rain.apply(scene,menu?null:race,lightFx,reduced)
     if(hero.parent!==scene)scene.add(hero)
-    if(camera.far!==520){camera.near=.1;camera.far=520;camera.updateProjectionMatrix()}
     const p=race.player,s=p.s
     const match=race.match??race.ghost
     const arcade=!menu&&(race instanceof Arcade||race.freeway===true)
     const course=menu?null:race.course
+    const far=course?.index===14?orbitalFarCamera:520
+    if(camera.far!==far){camera.near=.1;camera.far=far;camera.updateProjectionMatrix()}
     original.visible=!course
     mountains.visible=!!course
     const heading=course?course.heading:headingAt
     const grade=course?Math.atan(course.grade(s)):arcade?Math.atan((arcadeHeight(s+1)-arcadeHeight(s-1))*.5):0
+    const banked=paintedDeck=course?.banked===true?course:null
+    const baseY=banked?banked.height(s):0
+    let deckY=0,bodyGrade=grade,bodyBank=0,roadPitch=grade,roadRoll=0
+    if(banked){
+      banked.surface(s,p.x,heroDeck)
+      orbitalOrientation(heroDeck,p.yaw,heroPlane)
+      deckY=heroDeck.y-baseY
+      roadPitch=heroPlane.pitch
+      roadRoll=heroPlane.roll
+      bodyGrade=p.airborne?Math.atan(heroDeck.grade):roadPitch
+      bodyBank=p.airborne?(p.bank??roadRoll):roadRoll
+    }
     const drifting=!menu&&!arcade&&race.bestChain!=null
     const showMeet=arcade&&!race.trial
     rear=race.cinematic?rearFacing(race):studio?Math.cos(studio.angle)<0:!menu&&!!lookBack
@@ -527,7 +551,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     if(showMeet&&s<(behind?251:40))plaza??=makeMeetPlaza(original,at)
     plaza?.(showMeet,s,behind,!!studio)
     prisms(race,arcade&&!behind)
-    skid(p,dt,wet,!warped&&(drifting||arcade||!!match),eco,reduced)
+    skid(p,dt,wet,!warped&&(drifting||arcade||!!match),eco,reduced,undefined,banked)
     if(!course){
       const skyline=cityView.from(p,behind?visibility.road:0)
       const local=lifeView.from(p,behind?(eco?127:157):0)
@@ -541,7 +565,8 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     ramps(race,menu,wet,behind)
     const flicker=car=>!reduced&&car.invulnerable>0&&Math.cos(car.invulnerable*25)<-.47
     hero.visible=!fp&&!bonnet&&race.shot!=='rear'&&!flicker(p)
-    hero.position.set(p.x,p.airY,0)
+    const heroY=banked?deckY+p.airY:p.airY
+    hero.position.set(p.x,heroY,0)
     const fitting=garage&&showroom?.body
     if(fitting){
       const offset=showroom.turn-showroom.angle
@@ -551,11 +576,12 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
         showroom.turn-Math.atan2(Math.sin(offset),Math.cos(offset))*remaining
       showroom.lift=showroom.tilt+((showroom.lift||0)-showroom.tilt)*remaining
     }else if(showroom)showroom.angle=showroom.lift=0
-    hero.rotation.set(grade+p.airPitch,fitting?showroom.angle:-p.yaw,0,'YXZ')
+    hero.rotation.set(bodyGrade+p.airPitch,fitting?showroom.angle:-p.yaw,bodyBank,'YXZ')
     hero.userData.shadow.visible=u.shadowRange.value>0&&p.airY<.1
     groundShadow.visible=u.shadowRange.value>0&&!menu&&p.airY>=.1&&race.shot!=='rear'
     groundShadow.position.x=p.x
-    groundShadow.rotation.set(grade,-p.yaw,0,'YXZ')
+    groundShadow.position.y=.018+deckY
+    groundShadow.rotation.set(roadPitch,-p.yaw,roadRoll,'YXZ')
     groundShadow.scale.setScalar(1+air*.057)
     groundShadow.material.uniforms.shade.value=Math.exp(-.162*air)
     hero.children[0].position.y=.347+travel+shock*(p.dynamics ? .15 : .47)
@@ -710,6 +736,16 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       camera.rotation.x-=pitch
       u.sun.value-=Math.sin(turn)*.7/Math.max(1,aspect)
     }
+    if(banked&&!studio&&(!race.cinematic||race.shot==='chase'||inCabin(race.shot))){
+      // Sample the height under the real camera footprint; just rolling
+      // the view would let the eye drop through an outside bank on a turn.
+      const at=s-camera.position.z,across=clamp(camera.position.x,-banked.halfWidth,banked.halfWidth)
+      banked.surface(at,across,cameraDeck)
+      const flat=fromSeat?.23*Math.tan(grade):fp||bonnet?.38*Math.tan(grade):-camera.position.z*Math.tan(grade)*.89
+      camera.position.y+=cameraDeck.y-baseY-flat
+      const lean=orbitalHorizon.update(heroDeck.bank,dt,changed,fp||bonnet,rear,reduced,look?.yaw)
+      camera.rotateZ(lean)
+    }else orbitalHorizon.reset()
     // Ease out of the title shot without delaying input or the physics clock.
     if(!menu && launch && race.time<1.12){
       const blend=(1-race.time/1.12)**3
@@ -757,7 +793,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     if(course){
       touge??=makeTouge(mountains,u)
       selectScenery(touge)
-      touge(camera,course,s)
+      touge(camera,course,s,null,null,behind)
     }else sky(camera,s)
     // Acceleration is read from the lens framing and the car's jet. Don't
     // double-sample the whole road just because the bottle is open.
@@ -768,8 +804,8 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     // Effects and lamps read the authoritative pose. Present the local
     // exterior only at submission and restore its source transform after.
     if(showFlight){
-      hero.position.y=p.airY+flightPose.rise
-      hero.rotation.x=grade+p.airPitch+flightPose.pitch
+      hero.position.y=heroY+flightPose.rise
+      hero.rotation.x=bodyGrade+p.airPitch+flightPose.pitch
     }
     try{
       staging?.menu?.(scene)
@@ -778,8 +814,8 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
         fp&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,race.time,look):undefined)
     }finally{
       if(showFlight){
-        hero.position.y=p.airY
-        hero.rotation.x=grade+p.airPitch
+        hero.position.y=heroY
+        hero.rotation.x=bodyGrade+p.airPitch
       }
       staging?.finish?.()
     }

@@ -396,18 +396,54 @@ export function passSky(parent,u) {
   // The palette and skyline silhouette belong to the route, not a
   // camera frame. Split screen has independent sky objects; route swaps
   // only invalidate this view's own colors and scale.
-  let previousRoute=-1,special
+  const earthAtlas={value:null},earthReady={value:0}
+  let previousRoute=-1,special,earth
+  function releaseEarth(){
+    earthReady.value=0
+    earthAtlas.value=null
+    earth?.dispose()
+    earth=null
+  }
+  function loadEarth(){
+    if(typeof document==='undefined')return // Headless geometry and aperture probes use the analytic fallback.
+    // The local atlas is already in the normal release service-worker
+    // manifest. Load/decode only on Orbital Descent, never block steering.
+    const compact=u.detail?.value===0
+    const texture=new T.TextureLoader().setCrossOrigin(undefined).load('./orbital-earth.webp',()=>{
+      if(earth!==texture)return
+      if(compact){
+        const canvas=document.createElement('canvas')
+        canvas.width=1024
+        canvas.height=512
+        const ctx=canvas.getContext('2d')
+        if(ctx){
+          ctx.imageSmoothingQuality='high'
+          ctx.drawImage(texture.image,0,0,1024,512)
+          texture.image=canvas
+        }
+      }
+      texture.needsUpdate=true
+      earthReady.value=1
+    },undefined,()=>{
+      if(earth===texture)releaseEarth()
+    })
+    texture.wrapS=T.RepeatWrapping
+    earth=earthAtlas.value=texture
+  }
   function selectSky(route){
     previousRoute=route
     special?.dispose()
     special=null
+    releaseEarth()
     const palette=skies[route]
     if(route===13||route===14){
       // Link high-detail skies only on their own route. They share exactly
-      // the same mesh and single background draw; no new asset or texture.
-      special=new T.ShaderMaterial({uniforms:classic.uniforms,side:T.BackSide,depthWrite:false,
-        vertexShader:classic.vertexShader,fragmentShader:route===14?orbitalSkyFragment:eclipseSkyFragment})
+      // the same mesh and single background draw.
+      const orbit=route===14
+      special=new T.ShaderMaterial({uniforms:orbit?{...classic.uniforms,earthAtlas,earthReady}:classic.uniforms,side:T.BackSide,depthWrite:false,
+        vertexShader:classic.vertexShader,fragmentShader:orbit?orbitalSkyFragment:eclipseSkyFragment})
       sky.material=special
+      if(orbit)loadEarth()
     }else sky.material=route>=11?standalone:route>=8?late:classic
     sky.material.uniforms.route.value=route
     horizon.setHex(palette[1]).convertLinearToSRGB()
@@ -441,7 +477,7 @@ export function passSky(parent,u) {
     return arc>1.49?Math.PI:arc+.075
   }
 
-  return function update(camera,heading,s,view,route=passIndex){
+  function update(camera,heading,s,view,route=passIndex){
     if(previousRoute!==route)selectSky(route)
     // Project the four corners to azimuth, including the cockpit's
     // asymmetric view. Leave enough arc for the 14 m parallax offsets.
@@ -493,4 +529,13 @@ export function passSky(parent,u) {
       m.position.set(offset*co,0,-offset*sn)
     }
   }
+  update.release=()=>{
+    if(previousRoute!==14)return
+    releaseEarth()
+    special?.dispose()
+    special=null
+    sky.material=standalone
+    previousRoute=-1
+  }
+  return update
 }

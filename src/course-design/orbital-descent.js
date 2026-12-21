@@ -1,28 +1,35 @@
-// A conventional 2.4 km descent built along the outside of an orbital station.
-// Long-radius station bends expose Earth beyond the rail; flatter transfer
-// runs join the steeper approaches to make each viewpoint playable in reverse.
-// This is an ordinary solid road: no jumps, zero-g or platforming mechanics.
+// The Helios transfer line is a conventional 2.4-km descent suspended
+// outside an orbital station. Its crossfall reversals connect supported
+// banks; they never invert the pavement or leave a gap between platforms.
 export default {
-  revision:1,
+  revision:2,
   halfWidth:8.6,
   headings:[
-    [0,0],[150,-.05],[365,.46],[530,.48],[700,-.11],
-    [860,-.48],[1070,-.52],[1240,.08],[1410,.45],
-    [1585,.41],[1770,-.21],[1930,-.43],[2100,-.24],
-    [2250,.15],[2350,.06],[2400,0]
+    [0,0],[86,-.03],[220,0],[304,.43],[414,.76],[520,.68],
+    [624,.11],[729,-.55],[860,-.87],[956,-.84],[1094,-.54],
+    [1216,-.52],[1324,-.08],[1420,.53],[1540,.85],[1648,.56],
+    [1760,-.17],[1870,-.69],[1985,-.83],[2095,-.55],[2205,-.08],
+    [2315,.11],[2360,.06],[2400,0]
+  ],
+  // Radians, positive when the right-hand edge is higher. The road falls
+  // inward at each big apex and rolls through neutral between opposing banks.
+  bank:[
+    [0,0],[153,0],[220,-.10],[309,-.37],[401,-.39],[497,-.08],
+    [548,.14],[650,.40],[749,.42],[855,.18],[947,.01],[1034,-.12],
+    [1135,-.08],[1205,-.025],[1317,-.31],[1415,-.42],[1485,-.28],
+    [1537,0],[1629,.33],[1740,.42],[1848,.39],[1955,.14],[2010,-.08],
+    [2100,-.35],[2205,-.31],[2278,-.13],[2370,0],[2400,0]
   ],
   vertical:{
-    drop:91.2,
-    harmonics:[[1,2.1],[2,-2.65],[3,.7],[5,.32]],
-    crests:[[209,90,.32],[510,132,.72],[1020,190,1.6],[1366,90,.55],[1734,131,.73],[2209,140,.9]]
+    drop:108,
+    harmonics:[[1,2.4],[2,-1.62],[3,.68],[5,.32]],
+    crests:[[205,94,.32],[510,132,.72],[1020,190,1.46],[1366,90,.5],[1734,131,.73],[2209,140,.9]]
   },
   sections:[
-    [0,'Departure Lock'],[175,'Service Monorail'],[365,'Habitation Arc'],[625,'Eclipse Transfer'],
-    [860,'Earthrise Rail'],[1190,'Terminator Gantries'],[1505,'Far-side Relay'],
-    [1810,'Reentry Sweep'],[2050,'Return Port']
+    [0,'Helios Launch'],[205,'Solar Bank'],[493,'Switchback Truss'],[860,'Earthfall'],
+    [1120,'Observation Arc'],[1280,'Habitat Spiral'],[1560,'Crossover Rail'],
+    [1900,'Terminator Sweep'],[2220,'Return Spine']
   ],
-  // The station and its transfer trusses are authored as scenery, not open
-  // gaps or legacy mountain tunnels. The tyre ribbon never changes grip here.
   tunnels:[],
   bridges:[],
   lookouts:[[0,150],[840,1110],[2030,2370]]

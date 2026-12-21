@@ -1,355 +1,357 @@
-// A working route on an orbital structure: the shoulders are anodised metal
-// and the negative space underneath is real sky. These are visual meshes,
-// never additional walls, collision objects, materials, or streaming owners.
-const C=Object.freeze({night:0x171f36,graphite:0x30374a,girder:0x42495d,
-  alloy:0x6d8294,silver:0xa7bccc,bone:0xd9ded8,white:0xe9efe6,
-  glass:0x293d54,cyan:0x75d9e3,ice:0xb1f2eb,steel:0x536e87,
-  rust:0x906046,amber:0xe7a46d,gold:0xffdca7,navy:0x263957})
-export const orbitalStyle=Object.freeze({theme:'orbital',accent:C.cyan,
-  shelf:[C.girder,C.alloy],cliff:[C.night,C.graphite,C.steel],
-  bridge:[C.alloy,C.night,C.amber],bank:-3,standaloneShoulders:true})
+import {mountainSampler} from '../touge-track.js'
 
-// The close silhouettes are drawn through the driver-facing aperture, not
-// randomly scattered. Earthrise has a deliberate stretch with no tall prop.
+// The driven ribbon is suspended from the service ring by a visible train of
+// magnetic clamps, triangulated chords and docking halls. Only the existing
+// static vertex-colour and halo batches are used; none of this is collision.
+const C=Object.freeze({
+  void:0x151b33,carbon:0x252745,forged:0x403b58,socket:0x554966,
+  chrome:0x8293ad,steel:0x5d647f,fog:0x9caec1,ceramic:0xccad8b,
+  shell:0xe6c6a2,ochre:0xad592f,amber:0xf5a442,biscuit:0xffd485,
+  violet:0xd9a5ff,lilac:0x9879be,cyan:0x8ddedf,ruby:0xf46d5a,ink:0x1e2945,
+  cell:0x263e67,gloss:0x4b7194,smoke:0x34445f
+})
+export const orbitalStyle=Object.freeze({theme:'orbital',accent:C.violet,
+  shelf:[C.carbon,C.steel],cliff:[C.void,C.carbon,C.chrome],
+  bridge:[C.chrome,C.void,C.amber],bank:-3,standaloneShoulders:true})
+
 export const orbitalScenes=Object.freeze([
-  [54,'Departure Lock'],[88,'Customs observatory'],[118,'Departure approach'],[226,'Service Monorail'],
-  [428,'Habitation Arc'],[554,'Habitat radiator'],[704,'Eclipse Transfer'],
-  [1060,'Earthrise survey pod'],[1286,'Terminator Gantries'],[1428,'Transfer wing'],
-  [1590,'Far-side Relay'],[1743,'Relay auxiliary mast'],[1872,'Reentry Sweep'],
-  [2112,'Return Port berth'],[2242,'Return Port'],[2344,'Airlock beacons']
+  [62,'Helios elevator'],[104,'Helios iris'],[276,'Solar Bank'],
+  [470,'Switchback Truss'],[498,'Transfer collar'],[526,'Transfer bridge'],[653,'Switchback Truss'],
+  [1067,'Observation Arc'],[1166,'Observation dock'],
+  [1304,'Habitat Spiral'],[1460,'Habitat radiator'],[1572,'Crossover Rail'],[1596,'Crossover comms'],
+  [1654,'Crossover Rail'],[1931,'Terminator Sweep'],[2040,'Terminator repeater'],
+  [2217,'Return Spine'],[2288,'Return Spine'],[2364,'Arrival clamps']
 ].map(([s,name])=>Object.freeze({s,name})))
 
-const plus=(a,b)=>a.map((v,i)=>v+b[i]),minus=(a,b)=>a.map((v,i)=>v-b[i])
-const mul=(a,m)=>a.map(v=>v*m),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
-const unit=a=>mul(a,1/Math.hypot(...a)),tau=Math.PI*2
-const clamp=(v,a,b)=>Math.max(a,Math.min(v,b))
-const glyph={
-  O:[[.23,.08,.77,.08],[.77,.08,.9,.20],[.9,.20,.9,.80],[.9,.8,.77,.92],[.77,.92,.23,.92],[.23,.92,.1,.8],[.1,.8,.1,.2],[.1,.2,.23,.08]],
-  R:[[.10,.08,.10,.92],[.10,.92,.68,.92],[.68,.92,.88,.72],[.88,.72,.68,.52],[.68,.52,.10,.52],[.49,.52,.90,.08]],
-  B:[[.10,.08,.10,.92],[.10,.92,.73,.92],[.73,.92,.86,.72],[.86,.72,.70,.54],[.70,.54,.10,.54],[.70,.54,.90,.32],[.90,.32,.73,.08],[.73,.08,.10,.08]],
-  I:[[.19,.92,.81,.92],[.5,.92,.5,.08],[.19,.08,.81,.08]],
-  T:[[.06,.92,.94,.92],[.50,.92,.50,.08]],A:[[.08,.08,.50,.92],[.50,.92,.92,.08],[.25,.42,.75,.42]],
-  L:[[.15,.92,.15,.08],[.15,.08,.92,.08]],
-  E:[[.13,.08,.13,.92],[.13,.92,.91,.92],[.13,.51,.73,.51],[.13,.08,.91,.08]],
-  U:[[.12,.92,.12,.23],[.12,.23,.28,.08],[.28,.08,.72,.08],[.72,.08,.88,.23],[.88,.23,.88,.92]],
+const TAU=Math.PI*2
+const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
+const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i])
+const scale=(a,k)=>a.map(v=>v*k),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
+const unit=a=>scale(a,1/Math.hypot(...a))
+
+const font={
+  A:[[.1,.07,.5,.92],[.5,.92,.9,.07],[.23,.38,.76,.38]],
+  E:[[.14,.08,.14,.92],[.14,.92,.9,.92],[.14,.52,.76,.52],[.14,.08,.9,.08]],
+  H:[[.14,.08,.14,.92],[.86,.08,.86,.92],[.14,.48,.86,.48]],
+  I:[[.21,.08,.79,.08],[.5,.08,.5,.92],[.21,.92,.79,.92]],
+  L:[[.15,.92,.15,.08],[.15,.08,.88,.08]],
   N:[[.12,.08,.12,.92],[.12,.92,.88,.08],[.88,.08,.88,.92]],
-  P:[[.12,.08,.12,.92],[.12,.92,.70,.92],[.70,.92,.88,.72],[.88,.72,.70,.53],[.70,.53,.12,.53]],
-  1:[[.29,.70,.50,.92],[.50,.92,.50,.08],[.27,.08,.76,.08]],
-  4:[[.70,.08,.70,.92],[.70,.92,.09,.34],[.09,.34,.92,.34]]
+  O:[[.29,.08,.71,.08],[.71,.08,.88,.25],[.88,.25,.88,.75],[.88,.75,.71,.92],[.71,.92,.29,.92],[.29,.92,.12,.75],[.12,.75,.12,.25],[.12,.25,.29,.08]],
+  R:[[.13,.08,.13,.92],[.13,.92,.7,.92],[.7,.92,.88,.74],[.88,.74,.7,.54],[.7,.54,.13,.54],[.53,.54,.91,.08]],
+  S:[[.89,.92,.25,.92],[.25,.92,.10,.75],[.10,.75,.25,.55],[.25,.55,.73,.47],[.73,.47,.89,.26],[.89,.26,.72,.08],[.72,.08,.1,.08]],
+  U:[[.12,.92,.12,.25],[.12,.25,.29,.08],[.29,.08,.71,.08],[.71,.08,.88,.25],[.88,.25,.88,.92]],
+  V:[[.1,.92,.5,.08],[.5,.08,.9,.92]],
+  1:[[.28,.68,.5,.92],[.5,.92,.5,.08],[.25,.08,.76,.08]],
+  4:[[.72,.08,.72,.92],[.72,.92,.12,.34],[.12,.34,.92,.34]]
 }
 
 export function paintOrbital(first,end,width,api){
   const {anchor,v,tri,glow,tougeGrade}=api
-  const edge=5.2*width
-  let grade=0
-  const at=s=>{anchor(s);grade=tougeGrade(s)}
+  const route=mountainSampler(14),edge=5.2*width
+  // Scenery follows canonical bank regardless of driving direction. Horizontal
+  // metres stay horizontal, and headings and grades belong only to the route.
+  const roll=s=>Math.tan(route?.bank?.(s)??0)
+  let grade=0,station=first
+  const at=s=>{anchor(s);station=s;grade=tougeGrade(s)}
   const p=(a,c,b=1)=>v(a[0]/width,a[1]-grade*a[2],a[2],c,b)
   const g=(a,c,r)=>glow(a[0]/width,a[1]-grade*a[2],a[2],c,r)
   const q=(a,b,c,d)=>{tri(a,b,c);tri(a,c,d)}
-  const face=(a,b,c,d,ink)=>q(p(a,ink,.88),p(b,ink,1.05),p(c,ink),p(d,ink,.96))
-  function edges(a,b){
-    for(let i=0;i<a.length;i++){const j=(i+1)%a.length;q(a[i],a[j],b[j],b[i])}
+  const face=(a,b,c,d,ink,bright=1)=>q(p(a,ink,.90*bright),p(b,ink,bright),p(c,ink,1.08*bright),p(d,ink,.985*bright))
+  const fan=a=>{for(let i=1;i<a.length-1;i++)tri(a[0],a[i],a[i+1])}
+  const join=(a,b)=>{for(let i=0;i<a.length;i++){const j=(i+1)%a.length;q(a[i],a[j],b[j],b[i])}}
+  function linear(a,b,from,to,ink,top=ink,cap=true){
+    const f=unit(sub(b,a)),u=unit(cross(f,Math.abs(f[1])>.9?[1,0,0]:[0,1,0]))
+    const y=unit(cross(f,u)),r=[add(u,y),sub(y,u),scale(add(u,y),-1),sub(u,y)]
+    const ring=(point,w)=>r.map((d,i)=>p(add(point,scale(d,w*.5)),i<2?top:ink,.79+i*.11))
+    const A=ring(a,from),B=ring(b,to)
+    join(A,B);if(cap){q(...A);q(...B)}
   }
-  function fan(a){for(let i=1;i<a.length-1;i++)tri(a[0],a[i],a[i+1])}
-  function extrude(curve,z0,z1,front,side,back=side){
-    const A=curve.map(([x,y])=>p([x,y,z0],front)),B=curve.map(([x,y])=>p([x,y,z1],back,.86))
-    fan(A);fan(B)
-    const walls=curve.map(([x,y],i)=>p([x,y,z0],side,.69+.16*(i%4)))
-    edges(walls,B)
+  const beam=(a,b,w,ink,top=ink,cap=true)=>linear(a,b,w,w,ink,top,cap)
+  const foot=(x,y,z=0)=>[x,y+x*roll(station+z),z]
+  const profile=(x,y,w,h,t)=>[[x-w/2+t,y-h/2],[x+w/2-t,y-h/2],[x+w/2,y-h/2+t],
+    [x+w/2,y+h/2-t],[x+w/2-t,y+h/2],[x-w/2+t,y+h/2],[x-w/2,y+h/2-t],[x-w/2,y-h/2+t]]
+  function shell(rows,ink,skirt){
+    let prev=null
+    for(const [z,xy] of rows){
+      const next=xy.map(([x,y],i)=>p([x,y,z],i===3||i===4?ink:skirt,.76+.18*Math.sin(i*.724+.62)))
+      if(prev)join(prev,next);else fan(next)
+      prev=next
+    }
+    fan(prev)
   }
-  function chamfer(x,y,w,h,cut){
-    const a=x-w/2,b=x+w/2,l=y-h/2,t=y+h/2
-    return [[a+cut,l],[b-cut,l],[b,l+cut],[b,t-cut],[b-cut,t],[a+cut,t],[a,t-cut],[a,l+cut]]
+  function block(x,y,z,w,h,d,t,ink,skirt){
+    const shellFace=profile(x,y,w,h,t)
+    shell([[z-d*.5,shellFace],[z+d*.5,shellFace]],ink,skirt)
   }
-  const housing=(x,y,z,w,h,d,cut,a,b)=>extrude(chamfer(x,y,w,h,cut),z-d*.5,z+d*.5,a,b)
-  function rod(a,b,w,c,highlight=c,cap=true){
-    const f=unit(minus(b,a)),u=mul(unit(cross(f,Math.abs(f[1])>.9?[1,0,0]:[0,1,0])),w*.5)
-    const t=mul(unit(cross(f,u)),w*.5),ring=[plus(u,t),minus(t,u),mul(plus(u,t),-1),minus(u,t)]
-    const A=ring.map((r,i)=>p(plus(a,r),i<2?highlight:c,.74+.1*i)),B=ring.map((r,i)=>p(plus(b,r),i<2?highlight:c,.82+.075*i))
-    edges(A,B);if(cap){q(...A);q(...B)}
-  }
-  function strip(from,to,interval,profile){
+  function strip(from,to,interval,shape){
     const start=Math.max(first,from),stop=Math.min(end,to)
     if(stop<=start)return
     let prev
     for(let s=start;;){
       at(s)
-      const a=profile(s).map(([x,y,c])=>p([x,y,0],c))
-      if(prev)for(let i=0;i<a.length-1;i++)q(prev[i],a[i],a[i+1],prev[i+1])
+      const r=roll(s),row=shape(s).map(([x,y,c])=>p([x,y+r*x,0],c))
+      if(prev)for(let i=0;i<row.length-1;i++)q(prev[i],row[i],row[i+1],prev[i+1])
       if(s===stop)break
-      prev=a;s=Math.min(stop,(Math.floor(s/interval)+1)*interval)
+      prev=row;s=Math.min(stop,(Math.floor(s/interval)+1)*interval)
     }
   }
-  const station=(s,draw)=>{if(s>=first&&s<end){at(s);draw(s)}}
-  function horizontal(a,b,y,z,c){face([a,y,z],[b,y,z],[b,y+.12,z],[a,y+.12,z],c)}
-  function bar(x,y,u,t,w,z,c){
-    const k=w*.50/Math.hypot(u-x,t-y),dx=(y-t)*k,dy=(u-x)*k
-    face([x+dx,y+dy,z],[x-dx,y-dy,z],[u-dx,t-dy,z],[u+dx,t+dy,z],c)
+  const on=(s,draw)=>{if(s>=first&&s<end){at(s);draw(s)}}
+  const rail=s=>.67-.23*clamp((s-770)/100,0,1)*clamp((1090-s)/75,0,1)
+  const inkstripe=(x,y,z,w,h,c)=>{
+    face([x-w*.5,y,z],[x+w*.5,y,z],[x+w*.5,y+h,z],[x-w*.5,y+h,z],c)
   }
-  function letters(word,x,y,cap,z,back){
-    const glyphW=cap*.61,step=glyphW+cap*.19
-    let left=x-(word.length*step-cap*.19)*.5
-    for(let i=0;i<word.length;i++){
-      const ch=word[i]
-      if(glyph[ch])for(const [a,b,c,d] of glyph[ch]){
-        const X=t=>back?2*x-left-t*glyphW:left+t*glyphW
-        bar(X(a),y+b*cap,X(c),y+d*cap,cap*.108,z,C.bone)
+  function lettering(word,x,y,z,cap,back=false){
+    const w=cap*.61,step=w+cap*.24
+    let sx=x-(word.length*step-cap*.24)*.5
+    for(const ch of word){
+      for(const [a,b,c,d] of font[ch]??[]){
+        const X=t=>back?2*x-sx-t*w:sx+t*w
+        const ax=X(a),ay=y+cap*b,bx=X(c),by=y+cap*d,k=cap*.047/Math.hypot(bx-ax,by-ay)
+        const dx=(ay-by)*k,dy=(bx-ax)*k
+        face([ax+dx,ay+dy,z],[ax-dx,ay-dy,z],[bx-dx,by-dy,z],[bx+dx,by+dy,z],C.biscuit)
       }
-      left+=step
+      sx+=step
     }
   }
-  function board(word,x,y,z,w,cap){
-    housing(x,y,z,w,cap*1.68,.43,.22,C.graphite,C.night)
+  function plate(word,x,y,z,w,cap=1.6){
+    block(x,y+cap*.50,z,w,cap*1.50,.54,.27,C.steel,C.carbon)
     for(const k of [-1,1]){
-      const zf=z+k*.23
-      letters(word,x,y-cap*.46,cap,zf,k>0)
-      horizontal(x-w*.48,x-w*.43,y-cap*.56,zf,C.amber)
-      horizontal(x+w*.43,x+w*.48,y-cap*.56,zf,C.cyan)
+      lettering(word,x,y,z+k*.29,cap,k>0)
+      inkstripe(x-w*.455,y+.11,z+k*.30,w*.05,cap*.74,C.ochre)
     }
   }
 
-  // One continuous composite edge: close precision at the road lip, then
-  // a broader visible-silver lower chord. Nothing closes the view below.
+  // Continuous stepped upper skin, translucent-looking low accent rails and
+  // a separate thin lower chord; the chassis has genuine open void beneath it.
   for(const k of [-1,1]){
-    strip(first,end,4,()=>[[k*(edge-.046),-.075,C.graphite],[k*(edge+.47),-.075,C.steel],
-      [k*(edge+1.23),-.20,C.silver],[k*(edge+1.13),-.61,C.girder],
-      [k*(edge+.66),-1.17,C.graphite],[k*(edge-.42),-1.25,C.night]])
-    // Only the thin open handrail rises above the deck. Lower at Earthrise.
-    const railHeight=s=>.67-.16*clamp((s-780)/90,0,1)*clamp((1160-s)/90,0,1)
-    strip(first,end,8,s=>{const h=railHeight(s);return [[k*(edge+.99),h-.059,C.navy],
-      [k*(edge+1.03),h,C.silver],[k*(edge+1.14),h,C.alloy],[k*(edge+1.19),h-.055,C.steel]]})
-    for(let s=Math.ceil(first/20)*20;s<end;s+=20){
+    strip(first,end,8,()=>[[k*(edge-.012),-.075,C.carbon],[k*(edge+.24),-.075,C.steel],
+      [k*(edge+.94),-.14,C.chrome],[k*(edge+1.44),-.41,C.forged],[k*(edge+1.20),-.70,C.void]])
+    strip(first,end,8,s=>{const h=rail(s);return [[k*(edge+1.17),h-.075,C.lilac],
+      [k*(edge+1.22),h,C.violet],[k*(edge+1.33),h+.025,C.fog],[k*(edge+1.43),h-.08,C.forged]]})
+    strip(first,end,12,()=>[[k*(edge+1.96),-3.00,C.void],[k*(edge+2.10),-2.85,C.steel],
+      [k*(edge+1.78),-2.60,C.chrome],[k*(edge+1.56),-2.76,C.carbon]])
+    for(let s=Math.ceil(first/12)*12;s<end;s+=12){
       at(s)
-      const x=k*(edge+1.05),y=railHeight(s)
-      // A paired folded plate instead of bulky repeating columns.
-      face([x,-.19,-.29],[x,y,-.09],[x,y,.11],[x,-.19,.21],C.alloy)
-      face([x,-.19,.21],[x,y,.11],[x+k*.15,y,.11],[x+k*.22,-.19,.21],C.night)
-      if(s%80===(k>0?20:60)){
-        const tint=k>0?C.cyan:C.amber
-        horizontal(x-.18,x+.18,y+.012,-.12,tint)
-        g([x,y+.10,-.075],tint,1.13)
+      const x=k*(edge+1.27),h=rail(s)
+      face(foot(x,-.17,-.37),foot(x,h,-.14),foot(x,h,.06),foot(x,-.17,.30),C.chrome)
+      if(s+12<=end){
+        const edgeOut=k*(edge+1.93),zig=s%24===0
+        beam(foot(x,-.33,zig?1.0:11.2),foot(edgeOut,-2.78,zig?10.42:1.33),.18,C.forged,C.steel,false)
+      }
+      if(s%36===0){
+        // Ceramic-capped clamp plate. One bright contact, no artificial halo curtain.
+        const x0=k*(edge+1.26),x1=k*(edge+2.22)
+        face(foot(x0,.10,-.62),foot(x1,-1.34,-.81),foot(x1,-1.49,.77),foot(x0,.11,.63),C.forged)
+        face(foot(x0,.11,-.48),foot(x1,-1.31,-.64),foot(x1,-1.35,-.24),foot(x0,.12,-.11),C.ochre)
+        face(foot(x0,.11,.26),foot(x1,-1.32,.22),foot(x1,-1.38,.63),foot(x0,.12,.56),C.amber)
+        if((s%108===0&&k>0)||(s%108===36&&k<0))g(foot(x0,h-.23,-.27),C.amber,1.20)
       }
     }
   }
-  for(let s=Math.ceil(first/40)*40+8;s<end;s+=40){
-    at(s)
-    const d=s%120===88?4.3:3.0,r=edge+.34
-    // Compression webs lead inward and disappear into the mid-deck, not down to ground.
-    for(const k of [-1,1]){
-      face([k*r,-.53,-3.5],[k*(r-.55),-.58,3.8],[k*(r-3.1),-d,0],[k*(r-4.1),-d,0],C.girder)
-      rod([k*r,-.76,-4],[k*(r-3.7),-d,0],.25,C.graphite,C.steel,false)
-    }
-  }
 
-  function lock(k,major){
-    const a=edge+1.69,high=major?14.1:10.1
-    // Off-centre shoulders with a missing opposite upper corner; the opening
-    // has a long clean sight line, and every cross-lane rib is well overhead.
-    const leg=[[a,-1.62],[a+2.25,-1.62],[a+3.46,2.1],[a+1.96,9.1],[a-.32,high],[a-1.69,high-.6],[a+.08,7.44],[a+.78,2.21]].map(([x,y])=>[k*x,y])
-    extrude(leg,-1.4,1.9,C.silver,C.girder)
-    rod([k*(a+1.15),1.1,-1.56],[k*(a-.27),high-.89,-1.58],.115,C.amber,C.gold,false)
-    rod([k*(a-.51),high-.67,-.64],[-k*(major?a*.63:a*.42),high+.15,.66],major?1.12:.83,C.graphite,C.silver)
-    rod([k*(a-.28),high-1.02,-.75],[-k*(major?a*.54:a*.34),high-.22,.48],.119,C.cyan,C.ice,false)
-    const deck=k*(a+.58)
-    housing(deck,-.99,0,4.6,1.28,7,.35,C.alloy,C.girder)
-    g([k*(a+.6),high-1.18,-.9],C.ice,1.75)
-  }
-  station(54,()=>lock(-1,true))
-  station(88,()=>{
-    const x=edge+9.4
-    // High asymmetric customs pod, with the opposite corner left to Earth.
-    rod([edge+.98,-1.02,-4.75],[x-3.05,5.84,-2.61],.91,C.girder,C.silver)
-    rod([edge+1.50,-1.51,4.52],[x+2.56,6.12,3.98],.98,C.graphite,C.alloy)
-    rod([x-3.42,5.87,-4.61],[x+3.46,6.29,-4.08],.51,C.steel,C.silver)
-    housing(x,8.05,0,9.4,4.47,11.02,.92,C.bone,C.girder)
-    housing(x,8.11,-5.56,7.36,2.24,.17,.57,C.glass,C.alloy)
-    for(const k of [-1,0,1])rod([x+k*1.82,7.24,-5.66],[x+k*1.82,8.97,-5.66],.11,C.steel,C.silver,false)
-    horizontal(x-3.72,x-1.6,6.63,-5.62,C.amber)
-    horizontal(x+1.23,x+3.79,6.63,-5.62,C.cyan)
-    rod([x+3.27,10.15,-3.15],[x+4.38,12.58,-2.07],.18,C.navy,C.silver,false)
-    g([x+4.38,12.61,-2.13],C.amber,1.56)
-  })
-  station(118,()=>{
-    const x=edge+5.4
-    rod([x,0,0],[x,6.41,0],.48,C.graphite,C.alloy)
-    rod([edge+.32,-.69,0],[x,-.69,0],.84,C.girder,C.silver)
-    board('ORBITAL',x,6.04,-.45,7.95,1.18)
-    housing(x,3.94,.04,2.95,1.24,.72,.19,C.steel,C.graphite)
-    letters('14',x,3.57,.69,-.345,false)
-    g([x+3.51,6.52,-.72],C.amber,1.28)
-  })
-
-  // A separate maintenance monorail, distinct from the driven deck.
-  for(const dx of [-.7,.7])strip(164,340,6,s=>{
-    const x=-edge-8.1+dx,y=-1.38+1.17*Math.sin((s-164)*Math.PI/176)
-    return [[x-.23,y-.22,C.night],[x-.23,y+.14,C.girder],[x+.23,y+.16,C.silver],[x+.23,y-.22,C.steel]]
-  })
-  for(const s of [174,204,238,270,302,330])station(s,()=>{
-    const x=-edge-8.1,y=-2.18+1.17*Math.sin((s-164)*Math.PI/176)
-    rod([-edge-.7,-.85,0],[x,y,0],.38,C.girder,C.steel,false)
-    rod([-edge+.3,-2.62,-.9],[x,y,0],.36,C.night,C.girder,false)
-  })
-  station(226,()=>{
-    const x=-edge-8.1,car=chamfer(x,1.15,3.62,2.67,.43)
-    extrude(car,-8.4,10.12,C.silver,C.steel)
-    extrude(chamfer(x,1.29,3.12,1.71,.32),-10.27,-8.36,C.bone,C.alloy)
-    extrude(chamfer(x,1.44,2.51,.85,.25),-10.302,-10.28,C.glass,C.graphite)
-    for(let i=0;i<4;i++){
-      const z=-6.66+i*4.06
-      face([x+1.823,.91,z],[x+1.83,.91,z+2.96],[x+1.823,1.62,z+2.86],[x+1.812,1.62,z-.12],C.glass)
+  function annulus(x,y,z,r,thick,D,angle,length,n,accent,twist=0){
+    let prev
+    for(let i=0;i<=n;i++){
+      const a=angle+length*i/n,c=Math.cos(a),s=Math.sin(a),Z=z+twist*s
+      const row=[p([x+r*c,y+r*s,Z-D],accent,i%3===0?1.12:.84),
+        p([x+(r-thick)*c,y+(r-thick)*s,Z-D],C.chrome),
+        p([x+(r-thick)*c,y+(r-thick)*s,Z+D],C.void),
+        p([x+r*c,y+r*s,Z+D],C.steel)]
+      if(prev)join(prev,row);else q(...row)
+      prev=row
     }
-    horizontal(x-1.22,x+1.19,.29,-10.304,C.amber)
-    g([x-1.11,1.1,-10.36],C.ice,1.39)
-  })
-
-  function capsule(x,y,z,r,len,N=10){
-    const row=(k,size,ink)=>Array.from({length:N},(_,i)=>{
-      const f=tau*i/N
-      return p([x+Math.cos(f)*r*size,y+Math.sin(f)*r*size,z+k],ink,.88+.17*Math.sin(f+.52))
-    })
-    const rings=[row(-len*.5,.71,C.silver),row(-len*.4,1,C.bone),row(-len*.18,.99,C.glass),
-      row(len*.01,.99,C.navy),row(len*.037,1.013,C.silver),row(len*.39,1,C.silver),row(len*.5,.68,C.alloy)]
-    for(let i=1;i<rings.length;i++)edges(rings[i-1],rings[i])
-    fan(rings[0]);fan(rings.at(-1))
-    const fit=(radius,h,ink)=>{
-      const points=Array.from({length:N},(_,i)=>{const a=tau*i/N;return p([x+radius*Math.cos(a),y+radius*Math.sin(a),z+h],ink)})
-      fan(points)
+    q(...prev)
+  }
+  function supports(k,reach,slope,tall){
+    const x=k*(edge+reach),dx=k*2.9
+    for(const z of [-3.6,4.0]){
+      linear(foot(k*(edge+1.51),-.89,z+.3),[x+dx,-3,z],1.15,.88,C.carbon,C.steel)
+      linear([x+dx,-3,z],[x+slope,tall,z+.63],1.74,.61,C.forged,C.chrome)
     }
-    fit(r*.33,-len*.5-.012,C.graphite)
-    fit(r*.11,-len*.5-.022,C.ice)
+    beam([x+dx,-1.9,-4.75],[x+dx,-1.46,4.95],.76,C.forged,C.steel,false)
+    beam([x+dx,1.6,-4.13],[x+slope,tall*.76,4.87],.36,C.carbon,C.chrome)
+    return x
   }
-  function panelWing(x,y,z,L,W,k){
-    // Deliberately split asymmetric arrays: pale welded stringers, graphite
-    // cells, cream backplates, and an empty corner for the support booms.
-    const P=(u,w,a=0)=>[x+k*u,y+.18*u+.20*w+a,z+w]
-    rod(P(-.45,0),P(L+.55,0),.34,C.girder,C.silver,false)
-    const ends=[[-W*.5,-W*.055],[W*.055,W*.5]]
-    for(const [a,b] of ends){
-      face(P(.46,a),P(L,a),P(L,b),P(.46,b),C.alloy)
-      for(let j=0;j<4;j++){
-        const u=.67+L*.216*j,v=u+L*.189
-        face(P(u,a+.16,.033),P(v,a+.16,.033),P(v,b-.16,.033),P(u,b-.16,.033),j%2?C.steel:C.navy)
-      }
-      rod(P(.4,a),P(L,a),.08,C.steel,C.bone,false)
-      rod(P(.4,b),P(L,b),.08,C.steel,C.silver,false)
-    }
-  }
-  station(428,()=>{
-    const x=-edge-14.9
-    rod([-edge-.74,-.64,-5],[x,1.3,1],.86,C.graphite,C.silver)
-    rod([-edge-1.3,-1.84,8],[x-3.5,.25,0],.79,C.girder,C.alloy)
-    housing(x,-.45,0,9.1,1.69,18,.49,C.alloy,C.graphite)
-    capsule(x,3.86,.3,3.52,20.4,10)
-    capsule(x-7.7,1.04,3.4,2.07,13.8,8)
-    panelWing(x-8.3,1.64,4,11.4,8,-1)
-    g([x-3.49,4.0,-5.75],C.amber,2.16)
+  on(62,()=>{
+    const k=1,x=supports(k,5.3,-1.9,19.5)
+    // Split folding elevator knuckle and protective glazed lift opening. The
+    // tall diagonal reaches *vertically*, not as a barrier across the road.
+    linear([x+2.63,-1.3,-3.96],[x-3.42,20.05,-3.70],2.65,1.57,C.ochre,C.shell)
+    beam([x+2.61,1.18,-5.30],[x-2.85,18.75,-4.48],.28,C.ochre,C.biscuit,false)
+    linear([x-3.36,20,-3.7],[x+6.6,31.0,2.1],1.59,.66,C.forged,C.chrome)
+    beam([x+6.55,30.9,2.05],[x+7.13,39.4,6],.15,C.steel,C.ochre)
+    annulus(x+1.1,13.7,-.9,4.80,.65,1.49,.41,TAU-.75,12,C.ceramic)
+    beam([x-4.9,13.7,1],[x+6.9,13.7,1],.78,C.carbon,C.steel)
+    beam([x+2.05,7.23,-2.62],[x+3.46,7.23,-6.69],.53,C.void,C.steel,false)
+    plate('HELIOS 14',x+3.38,6.52,-6.76,12.7,1.59)
+    g([x-3.5,19.77,-4.2],C.amber,2.71)
+    g([x+6.52,31,2.05],C.violet,1.78)
   })
-  station(554,()=>{
-    const x=edge+14.2
-    rod([edge+1.11,-.74,2.9],[x,-2.84,0],.49,C.girder,C.silver)
-    capsule(x,-1.12,0,2.35,12.6,8)
-    panelWing(x+1.37,1.26,-.98,14.4,11,1)
-    g([x+.69,1.23,-4.4],C.cyan,1.63)
-  })
-  function ringArc(x,y,z,r,start,extent,n,ink){
-    const row=a=>{
-      const u=Math.cos(a),v=Math.sin(a),Z=z+v*1.8
-      return [p([x+u*r,y+v*r,Z],ink,.87),p([x+u*(r+1.12),y+v*(r+1.12),Z],C.silver,1.05),
-        p([x+u*(r+1.12),y+v*(r+1.12),Z+1.26],C.girder),p([x+u*r,y+v*r,Z+1.26],C.night)]
-    }
-    let last=row(start);q(...last)
-    for(let i=1;i<=n;i++){const next=row(start+extent*i/n);edges(last,next);last=next}
-    q(...last)
-  }
-  station(704,()=>{
-    const x=edge+16.8
-    rod([edge+1.16,-.77,3.74],[x,-8.24,-3.5],.70,C.girder,C.alloy)
-    ringArc(x+5.4,-12.3,-4.2,12.78,-1.4,2.78,12,C.alloy)
-    for(const y of [-3.8,-7.41])rod([x-1.59,y,1],[x+15.37,y-3.22,5.4],.35,C.graphite,C.cyan)
-    g([x+14.27,-4.14,-3],C.ice,2.24)
-  })
-  station(1060,()=>{
-    // Below road level, with a quiet sky aperture above the rails.
-    const x=-edge-27.4
-    capsule(x,-9.6,0,2.46,11.5,8)
-    panelWing(x-1.41,-9.12,-1.2,10.76,8.27,-1)
-    g([x,-7.27,-4.91],C.amber,1.5)
-  })
-  station(1286,()=>lock(1,true))
-  station(1428,()=>{
-    const x=-edge-24.7
-    rod([-edge-.82,-1.36,-1.4],[x,-9.74,3.8],1.22,C.graphite,C.steel)
-    ringArc(x-4.71,.58,4.1,13.17,.73,3.18,13,C.bone)
-    g([x-15.31,7.88,5.44],C.amber,2.04)
-  })
-  function dish(x,y,z,r,k){
-    const n=unit([-k*.24,.34,-.91]),right=unit(cross(n,[0,1,0])),up=cross(right,n)
-    const a=([u,v,s])=>plus([x,y,z],plus(plus(mul(right,u),mul(up,v)),mul(n,s)))
-    const row=(scale,d,c)=>Array.from({length:16},(_,i)=>{
-      const t=tau*i/16
-      return p(a([r*Math.cos(t)*scale,r*Math.sin(t)*scale*.86,d]),c,.95+.16*Math.sin(t+.48))
-    })
-    const foot=a([0,0,-r*.36]),focus=a([-.45,.26,r*.60])
-    rod([x-k*2.7,y-r-4.69,z+1.9],foot,.94,C.night,C.alloy)
-    rod([x+k*2.9,y-r-4.76,z-1.2],foot,.73,C.girder,C.steel)
-    const b=[row(.39,-r*.255,C.steel),row(.77,-r*.134,C.alloy),row(.955,-.12,C.bone),
-      row(1,.02,C.ice),row(1,-.28,C.alloy),row(.93,-.62,C.steel)]
-    for(let i=1;i<b.length;i++)edges(b[i-1],b[i])
-    fan(b[0]);fan(b.at(-1))
-    for(const t of [.09,2.18,4.37])rod(a([r*.90*Math.cos(t),r*.76*Math.sin(t),-.13]),focus,.11,C.steel,C.silver,false)
-    rod(a([-.45,.26,r*.53]),a([-.45,.26,r*.66]),.39,C.silver,C.bone)
-    g(focus,C.amber,1.52)
-  }
-  station(1590,()=>{
-    const x=edge+16.15
-    rod([edge+.42,-1.27,0],[x,-1.34,0],.88,C.girder,C.silver)
-    housing(x+1.44,-1.75,0,10.38,1.63,9.18,.43,C.steel,C.graphite)
-    dish(x,12.47,0,6.68,1)
-    rod([x+6.46,-1.06,5.87],[x+7.61,6.3,5.37],.204,C.steel,C.amber)
-    g([x+7.61,6.3,5.37],C.amber,1.56)
-  })
-  station(1743,()=>{
-    const x=-edge-16.7
-    rod([-edge-1.56,-.44,0],[x,-2.79,4.35],.67,C.graphite,C.steel)
-    dish(x,5.1,0,3.96,-1)
-  })
-  station(1872,()=>{
+  on(104,()=>{
     const x=edge+5.9
-    rod([edge+1.12,-1.34,-3.84],[x+2.25,1.67,2.23],.80,C.graphite,C.silver)
-    rod([x-1.6,-.65,2.98],[x+1.04,7.23,1.27],.69,C.girder,C.silver)
-    // The intake face is canted toward a fast approach instead of hiding
-    // below the lip; open negative space preserves the planetary backdrop.
-    panelWing(x,5.69,-2.15,10.48,8.36,1)
-    panelWing(x+4.4,1.18,1.44,11.67,8.26,1)
-    rod([x-1.31,7.17,1.17],[x-1.38,11.29,1.02],.22,C.steel,C.amber)
-    g([x-1.38,11.31,1.02],C.amber,1.61)
+    linear(foot(edge+1.42,-.97,1.08),[x+1.75,9.2,0],1.42,.84,C.forged,C.chrome)
+    annulus(x+2,11.64,1.03,5.2,.51,.73,.66,5.6,10,C.chrome)
+    annulus(x+5.6,10.96,2.0,4.1,.38,.45,.9,4.66,6,C.ceramic)
+    beam([x+2.04,11.6,1],[x+6.36,11,2],.54,C.ochre,C.amber)
+    g([x+6.39,10.99,1.36],C.amber,1.89)
   })
-  station(2112,()=>{
-    const x=-edge-13.6
-    rod([-edge-.1,-.69,0],[x,-1.33,0],1.1,C.graphite,C.silver)
-    housing(x,-1.52,0,14.5,1.46,23.1,.53,C.graphite,C.girder)
-    capsule(x,4.55,-4.35,3.83,16.9,10)
-    for(const k of [-1,1]){
-      const X=x+k*4.9
-      rod([X,-2.37,6.34],[X,10.36,8.49],.56,C.girder,C.silver)
-      rod([X,10.36,8.49],[x+k*2.44,13.23,1.60],.49,C.graphite,C.silver)
-      g([X,10.51,8.49],k>0?C.ice:C.amber,1.59)
+
+  function panel(x,y,z,k,L,W,dip,ink=C.cell){
+    // Visible from the forward chase camera: roll across the wing and pitch
+    // the visible cells above the road's horizon, rather than a flat card.
+    const P=(u,a,d=0)=>[x+k*u,y+.30*u+dip*a+d,z+a+.105*u]
+    const lo=-W*.5,hi=W*.5
+    for(const [a,b] of [[lo,-.34],[.36,hi]]){
+      face(P(.46,a),P(L,a),P(L,b),P(.46,b),C.steel)
+      for(let j=0;j<4;j++){
+        const f=.61+(L-.9)*j/4,r=f+(L-.9)/4-.22
+        face(P(f,a+.18,.027),P(r,a+.18,.027),P(r,b-.18,.027),P(f,b-.18,.027),j%3===1?C.gloss:ink)
+        face(P(f,a+.20,.043),P(r,a+.20,.043),P(r,a+.25,.043),P(f,a+.25,.043),C.fog)
+      }
+      beam(P(.43,a),P(L,a),.077,C.steel,C.shell,false)
+      beam(P(.43,b),P(L,b),.082,C.steel,C.chrome,false)
     }
+    beam(P(-.58,0),P(L+.50,0),.32,C.carbon,C.ochre)
+  }
+  function array(k,reach,level,spread){
+    const x=k*(edge+reach)
+    linear(foot(k*(edge+1.01),-1.10,-4.72),[x,-1.83,-2.61],1.41,.84,C.forged,C.chrome)
+    linear([x,-1.83,-2.61],[x-k*2.1,level+spread+4.0,1.52],1.62,.49,C.carbon,C.chrome)
+    for(const [y,z,L,W,d] of [[level,1.3,17.1,12.4,.42],[level+spread,-.8,14.9,10.2,.60]]){
+      beam([x-k*2.1,y,1],[x+k*1.5,y,1],.52,C.ochre,C.amber)
+      panel(x,y,z,k,L,W,d)
+    }
+    annulus(x,level+1.08,-1.9,2.28,.49,.59,0,TAU,8,C.ceramic)
+    g([x-k*1.78,level+spread+3.99,.85],C.amber,1.91)
+  }
+  on(276,()=>array(-1,8.5,4.32,6.45))
+  on(1460,()=>array(1,9.8,3.8,4.8))
+  on(1931,()=>array(1,6.8,4.4,6.0))
+  on(2040,()=>array(-1,10.2,-1.75,5.5))
+
+  function lintel(k,tall,suffix=false){
+    const x=k*(edge+3.1)
+    // Steel foundation and reverse truss brace, outside normal tyre width.
+    linear(foot(x+k*2.2,-1.42,-3.34),[x,tall-1.2,-1.33],2.12,1.02,C.forged,C.chrome)
+    linear(foot(x-k*1.18,-1.53,3.87),[x,tall-1.55,-1.14],1.22,.71,C.void,C.steel)
+    beam([x,tall-1.57,-1.26],[-x*.65,tall+.49,1.27],1.18,C.forged,C.chrome)
+    beam([x,tall-2.22,-1.34],[-x*.46,tall-.22,1.20],.14,C.ochre,C.biscuit,false)
+    for(const t of [.18,.47,.68]){
+      const a=t*.95,b=a+.21
+      linear([x*(1-1.53*a),tall-2.05+a*2.02,-1.31+a*2.42],[x*(1-1.58*b),tall-1.36+b*2.04,-1.29+b*2.29],.24,.23,C.steel,C.chrome,false)
+    }
+    block(x+k*1.22,8.64,-1.66,2.56,2.48,1.96,.28,suffix?C.ochre:C.ceramic,C.forged)
+    g([x+k*.6,tall-2.10,-1.87],suffix?C.violet:C.amber,2.12)
+  }
+  on(470,()=>lintel(-1,15.2))
+  on(498,()=>{
+    const x=edge+7.6,y=12.02
+    // Visually a sliced industrial rotor: the low approach lugs are outside
+    // the deck and the open-top entry hoop reaches across well above tyres.
+    annulus(x,y,-1.30,17.4,1.66,1.13,-.65,3.54,16,C.ceramic,5.6)
+    annulus(x+.50,y+.15,3.70,16.5,.57,.60,-.60,3.44,12,C.lilac,5.22)
+    for(const a of [-.42,.23,.95,1.71,2.38]){
+      const X=x+16.9*Math.cos(a),Y=y+16.9*Math.sin(a),Z=5.52*Math.sin(a)
+      beam([X,Y,Z-1.42],[X+.61,Y+.23,Z+4.12],.55,C.void,C.chrome,false)
+    }
+    const xx=x+13.82
+    linear(foot(edge+1.33,-1.62,-2.16),[xx,2.65,-4.41],1.53,.81,C.carbon,C.chrome)
+    linear(foot(edge+2.10,-3.30,6.49),[xx,5.25,.25],1.06,1.36,C.forged,C.ochre)
+    beam([xx,2.66,-3.99],[xx+4.83,6.96,-3.54],.94,C.chrome,C.shell)
+    g([xx+4.73,6.94,-4.14],C.amber,2.3)
   })
-  station(2242,()=>{
-    lock(1,true)
-    const x=-(edge+4.4)
-    rod([-edge-.5,-.87,0],[x,-.9,0],.62,C.girder,C.silver)
-    rod([x,.1,0],[x,8.32,0],.51,C.steel,C.silver)
-    board('RETURN PORT',x,8.08,-.94,14.6,1.33)
-    g([x-6.83,8.61,-1.2],C.amber,1.65)
+  on(526,()=>lintel(1,16.9,true))
+  on(653,()=>lintel(-1,13.4,true))
+  on(1572,()=>lintel(-1,16.2))
+  on(1596,()=>{
+    const x=edge+12.47,y=17.42
+    const n=unit([-.38,.20,-.94]),right=unit(cross(n,[0,1,0])),up=cross(right,n)
+    const a=([u,v,s])=>add([x,y,.9],add(add(scale(right,u),scale(up,v)),scale(n,s)))
+    const row=(r,z,c)=>Array.from({length:14},(_,i)=>{
+      const t=TAU*i/14
+      return p(a([r*Math.cos(t),r*.78*Math.sin(t),z]),c,.83+.17*Math.sin(t+.62))
+    })
+    for(const d of [-3.34,4.76]){
+      const stem=[x+(d<0?3.7:-3.7),-2.67,d]
+      linear(foot(edge+1.20,-1.22,d+1.42),stem,1.09,.86,C.forged,C.chrome)
+      linear(stem,a([d*.27,-1.00,-2.96]),1.52,.62,C.carbon,C.chrome)
+    }
+    const rear=row(2.42,-3.31,C.carbon),bell=row(5.35,-1.72,C.steel)
+    const lip=row(7.84,.12,C.chrome),rim=row(8.13,.37,C.ceramic)
+    join(rear,bell);join(bell,lip);join(lip,rim);fan(rear)
+    const focus=a([.33,.16,4.78])
+    for(const t of [.45,2.66,4.64])
+      beam(a([7.21*Math.cos(t),5.78*Math.sin(t),.1]),focus,.16,C.steel,C.chrome,false)
+    beam(a([.30,.18,4.43]),a([.35,.20,5.25]),.58,C.shell,C.ochre)
+    const needle=[x+7.95,21.64,4.41]
+    beam([x+4.72,-2.41,6.54],needle,.38,C.forged,C.chrome)
+    g(a([.34,.16,5.20]),C.cyan,2.05)
+    g(needle,C.ruby,1.81)
   })
-  station(2344,()=>{
+  on(1654,()=>lintel(1,14.6,true))
+
+  function dock(k,reach,prominence){
+    const x=k*(edge+reach),z=0,w=prominence?20.2:13.9,y=prominence?7.31:5.52,h=prominence?9.8:7.18
+    // Pressure roof with four distinct terraces, windows wrapped around the
+    // front bulkhead, and genuinely separate outriggers under the hull.
+    for(const d of [-8.85,6.4]){
+      linear(foot(k*(edge+1.29),-.87,d+.5),[x,-2.55,d],1.09,.73,C.void,C.chrome)
+      beam([x,-2.77,d],[x-k*2.48,y-.36,d-2.19],.74,C.carbon,C.steel)
+    }
+    const rows=[[-10.8,.65],[-8.75,.97],[-1.85,1],[5.3,.88],[8.46,.63]]
+    const skin=(offset,portion,stroke)=>shell(rows.map(([Z,scale])=>[z+Z,profile(x+offset,y+portion,w*scale,h*stroke*scale,1.28)]),C.shell,C.ceramic)
+    skin(0,0,1)
+    // A terraced upper service collar, narrower than the central habitat.
+    shell([[-10.85,profile(x,y+.72,w*.54,h*.42,.51)],[-8.91,profile(x,y+.72,w*.85,h*.42,.52)],
+      [5.36,profile(x,y+.76,w*.77,h*.42,.58)],[7.94,profile(x,y+.81,w*.53,h*.42,.36)]],C.ink,C.smoke)
+    for(let j=0;j<6;j++){
+      const z0=-8.69+j*2.15,kx=x+k*(w*.493)
+      const dx=j<3?.07:j>4?-.24:-.15
+      face([kx,y-.32,z0],[kx+k*dx,y-.32,z0+1.27],[kx+k*dx,y+.98,z0+1.27],[kx,y+.98,z0],C.ink)
+    }
+    const fw=w*.36,fz=-10.89
+    if(prominence){
+      // A docking bulkhead, not a featureless pressure cap: dark inset and
+      // insulated cheeks, amber traffic stencils and a split crew window.
+      block(x,y+.24,fz,w*.46,h*.56,.35,.74,C.steel,C.carbon)
+      for(const k of [-1,1]){
+        const A=x+k*w*.238,B=x+k*w*.294,Y=y-h*.255
+        face([A,Y,fz],[B,Y+.29,fz],[B,y+h*.172,fz],[A,y+h*.253,fz],C.ochre)
+        face([A+(.07*k),Y+.20,fz-.061],[B,Y+.49,fz-.061],[B,Y+.68,fz-.061],[A+(.07*k),Y+.39,fz-.061],C.shell)
+        inkstripe(x+k*fw*.25,y-h*.13,fz-.207,fw*.43,h*.039,C.fog)
+      }
+    }
+    const front=fz-(prominence?.19:0)
+    inkstripe(x,y-.02,front,fw,h*.23,C.ink)
+    for(let j=-2;j<=2;j++)inkstripe(x+j*fw*.184,y+.19,front-.021,fw*.138,h*.149,j===0?C.biscuit:C.gloss)
+    inkstripe(x,y+h*.34,fz-.042,w*.31,.19,C.ochre)
+    const r=prominence?3.58:2.7
+    annulus(x+k*(w*.41),y+.32,-5.46,r,.49,.85,.58,TAU-1.15,10,C.chrome)
+    if(prominence){
+      panel(x+k*3.5,y-h*.20,3.84,k,12.3,7.4,.50)
+      plate('HELIOS',x-k*(w*.49),y+h*.45,-5.50,w*.40,1.07)
+    }
+    g([x-k*fw*.45,y+h*.40,-10.9],C.amber,2.20)
+  }
+  on(1067,()=>dock(1,18,false))
+  on(1166,()=>dock(-1,11.8,false))
+  on(1304,()=>dock(1,14.8,true))
+  on(2217,()=>dock(-1,13.2,true))
+
+  on(2288,()=>{
+    lintel(1,17.2)
+    const x=-edge-5.50
+    linear(foot(x,-1.83,-3.14),[x,13.69,-.87],1.42,.55,C.carbon,C.chrome)
+    plate('RETURN',x,9.24,-1.21,12.4,1.83)
+    beam([x,13.63,-.88],[x+5.3,15.89,-.62],.32,C.chrome,C.lilac)
+    g([x+5.33,15.9,-.66],C.violet,1.79)
+  })
+  on(2364,()=>{
     for(const k of [-1,1]){
-      const x=k*(edge+1.9),y=k>0?3.7:2.55
-      rod([x,-1.05,0],[x,y,0],.56,C.steel,C.silver)
-      housing(x,y,0,1.1,.42,.82,.16,C.girder,C.silver)
-      g([x,y+.13,-.25],k>0?C.ice:C.amber,1.59)
+      const x=k*(edge+2.3),y=k>0?5.3:4.85
+      linear(foot(x,-.97,-.39),[x,y,.61],.77,.37,C.steel,C.chrome)
+      block(x,y,.49,1.28,.48,.95,.16,C.ceramic,C.forged)
+      g([x,y+.20,.02],k>0?C.amber:C.violet,1.0)
     }
   })
 }

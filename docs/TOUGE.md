@@ -87,3 +87,7 @@ node tests/landscape-downhill-matrix.mjs --modes=standalone --routes=11,12,13 --
 ## Orbital Descent
 
 Orbital Descent (`ridge14`, index 14) is an ordinary 2.4 km timed mountain road in the Downhill picker, with local records. The road is continuous and supports the usual directions, car, camera, pause and retry; it is not a platforming mode. [City Map → Passes](CITY.md#orbital-descent) is an alternate launcher for the same standalone downhill road, not a new City pose or multiplayer route. Old `#ride/downhill/orbital-gauntlet` bookmarks select the new Downhill card without starting a drive.
+
+The road is the service viaduct from the Helios elevator to the collector ring. Amber inductors along the deck power the wheel clamps; the cold white strips mark the actual driving surface. Curved steel spines tie the banked deck back to the docking and transfer trusses, not to an invisible floor. The Launch Tether gives way to exposed solar arrays, an open Earthfall, ceramic habitat modules and a final return along the Earth's terminator. Curves roll from one side to the other continuously, not as jumps or upside-down loops.
+
+The handling change is scoped to this route. The wheels follow the banked surface; its slope and additional grip affect the car, but neither steer nor take control away from the driver. This is layout 2: new times and ghosts use a separate key. Layout 1's local leaderboard is available under **Records → Previous layout** and is not mixed with the new results.

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {cityMountainRoutes,hasPreviousPassLayout,mountainRoutes,mountainRoute,routeFromPose,passIndexFromPose,tougeLength,tougeVersion,
-  isSharedPass,isLocalPass,replayRouteCode,poseFromReplay,prototypeFromReplay} from '../src/mountain-contract.js'
+  isSharedPass,isLocalPass,replayRouteCode,poseFromReplay,prototypeFromReplay,passStorageKey} from '../src/mountain-contract.js'
 import {climbs,crest} from '../src/city/climbs.js'
 import {prepareRoadData,roadData,ridgePoint} from '../src/city/ridge-road.js'
 import {passes,selectPass,passIndex,routePoint,tougeHeading} from '../src/touge-track.js'
@@ -36,7 +36,7 @@ test('mountain wire/save/board IDs and hangar replay slots are frozen',()=>{
     [11,'ridge11',null,null,false,'12'],[12,'ridge12',null,null,false,'13'],[13,'ridge13',null,null,false,'14'],
     [14,'ridge14',null,null,false,'15']
   ])
-  assert.deepEqual(mountainRoutes.filter(r=>hasPreviousPassLayout(r.index)).map(r=>r.index),[8,9,10])
+  assert.deepEqual(mountainRoutes.filter(r=>hasPreviousPassLayout(r.index)).map(r=>r.index),[8,9,10,14])
   assert.equal(routeFromPose(12),undefined)
   assert.equal(routeFromPose(13),undefined)
   for(const ride of [1,2,3]){
@@ -115,4 +115,13 @@ test('real City pose packets and replay samples distinguish all roads and protot
     assert.equal(frame.ridge,0)
     assert.equal(frame.prototype,prototype)
   }
+})
+
+test('Orbital revision keeps the previous local board without sharing a current record bucket',()=>{
+  const keys=(index,previous)=>passStorageKey('downhill','all','sport',index,previous)
+  assert.equal(keys(14,true),'highway.downhill/all/sport/14')
+  assert.equal(keys(14,false),'highway.downhill.layout2/all/sport/14')
+  assert.equal(keys(13,false),'highway.downhill.layout2/all/sport/13')
+  assert.equal(keys(7,false),'highway.downhill/all/sport/7')
+  assert.equal(routeFromPose(15),undefined)
 })

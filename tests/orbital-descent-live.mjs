@@ -7,7 +7,9 @@ import {resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {chromium,devices} from 'playwright'
 import {preview} from 'vite'
-import {mountainRoutes} from '../src/mountain-contract.js'
+import {mountainRoutes,passStorageKey} from '../src/mountain-contract.js'
+import {carAt} from '../src/city/record-identity.js'
+import {passTable} from '../src/pass-standings.js'
 
 const flag=name=>process.argv.find(s=>s.startsWith('--'+name+'='))?.slice(name.length+3)
 const offline=process.argv.includes('--offline'),portrait=process.argv.includes('--portrait'),wide=process.argv.includes('--wide')
@@ -18,6 +20,13 @@ const target=mountainRoutes[14], routeName='Orbital Descent'
 assert.deepEqual([target.index,target.id,target.name,target.shared,target.pose],[14,'ridge14',routeName,false,null])
 const viewport=portrait?{width:414,height:896}:wide?{width:896,height:414}:{width:667,height:375}
 const scale=(portrait||wide)?2:1, quality=(wide||portrait)?'ultra':'eco'
+const division='standard'
+const layouts=[false,true].map(previous=>{
+  const row={name:previous?'Archive Probe':'Current Probe',time:previous?112550:145950,drift:0,car:carAt(0),handling:'sport'}
+  return [passStorageKey(passTable(1), 'all', division, target.index, previous),
+    JSON.stringify({time:[row],drift:[]})]
+})
+assert.notEqual(layouts[0][0],layouts[1][0],'Revised Orbital records must not overwrite v1')
 const {defaultBrowserType,screen,...phone}=devices[portrait?'iPhone 11 Pro Max':'iPhone 11 Pro Max landscape']
 const root=fileURLToPath(new URL('../',import.meta.url))
 const server=await preview({root,configFile:false,base:'/highway/',logLevel:'error',preview:{host:'127.0.0.1',port:0,open:false}})
@@ -31,12 +40,13 @@ try{
     args:['--enable-webgl','--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage',
       '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost']})
   ctx=await browser.newContext({...phone,viewport,screen:viewport,deviceScaleFactor:scale,serviceWorkers:offline?'allow':'block'})
-  await ctx.addInitScript(({quality})=>{
+  await ctx.addInitScript(({quality,layouts})=>{
     const key='highway.afterglow.v1'
+    if(!localStorage.getItem(key))for(const [archive,value] of layouts)localStorage.setItem(archive,value)
     if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({quickMode:'solo',variant:0,quality,muted:true,
       view:'chase',control:'touch',handling:'sport',weather:'clear',passDirection:-1,mountainPass:8,
       graphics:{adaptiveQuality:false,target:'30',resolution:100}}))
-  },{quality})
+  },{quality,layouts})
   p=await ctx.newPage()
   p.setDefaultTimeout(40000)
   p.on('pageerror',err=>errors.push(err.message))
@@ -113,7 +123,12 @@ try{
   await waitPhase('menu')
   assert.deepEqual(await snapshot(),initial,'Dismissed legacy route must not save or launch anything')
   note('ordinary Downhill touch start')
-  await tap('downhill'); await down.tap(); await select.tap()
+  await tap('downhill'); await down.tap()
+  const [atlas]=await Promise.all([
+    p.waitForResponse(resp=>new URL(resp.url()).pathname.endsWith('/orbital-earth.webp')&&resp.request().resourceType()==='image'),
+    select.tap()
+  ])
+  assert(atlas.ok()&&(!offline||atlas.fromServiceWorker()),'Orbital Earth atlas must be usable in the real offline build')
   await wait(name=>{const r=highwayReport();return r.phase==='drive'&&r.draws>0&&r.course?.name===name&&r.course.direction===1},routeName)
   await checkNoPlatform()
   const start=await report()
@@ -148,6 +163,19 @@ try{
   assert.deepEqual(buffer.css,[viewport.width,viewport.height]); assert.deepEqual(buffer.physical,after.resolution)
   assert.equal(buffer.landscape,!portrait); assert.equal(buffer.dpr,scale)
   await shot('moving')
+  note('v1 archive and v2 records remain separate in the real standings panel')
+  await tap('passRanks')
+  const board=el('descentBoard'),rows=board.locator('ol')
+  const [current,previous]=['Current Probe','Archive Probe']
+  await rows.getByText(current,{exact:true}).waitFor()
+  assert.equal(await rows.getByText(previous,{exact:true}).count(),0)
+  await el('descentScope').selectOption('layout')
+  await rows.getByText(previous,{exact:true}).waitFor()
+  assert.equal(await rows.getByText(current,{exact:true}).count(),0)
+  assert.match(await board.locator('footer').innerText(),/Read-only/)
+  assert.deepEqual(await p.evaluate(keys=>keys.map(key=>localStorage.getItem(key)),layouts.map(x=>x[0])),layouts.map(x=>x[1]))
+  await tap('leaveDescent')
+  await waitPhase('drive')
   note('stock Pause → Restart and Pause → Menu')
   await tap('pause'); await waitPhase('pause'); await tap('restart')
   await wait(name=>{const r=highwayReport(); return r.phase==='drive'&&r.course?.name===name&&r.metres<5},routeName)

@@ -7,6 +7,7 @@ import { roofClearance } from './roof-clearance.js'
 import { lookoutStyles,paintLookouts } from './touge-lookouts.js'
 import { haloBounds,trimHalo } from './touge-halo-window.js'
 import {makeFarPass} from './touge-far.js'
+import {makeOrbitalDistance} from './touge-orbital-distance.js'
 
 // Terrain is authored in route coordinates and batched into 120 m sections.
 // Each section is built once on first approach. On a new lap the mesh moves
@@ -167,7 +168,7 @@ function copyScenery(source,solid,halo){
 }
 
 function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
-  const {point:routePoint,heading:tougeHeading,grade:tougeGrade}=mountainSampler(routeIndex)
+  const {point:routePoint,heading:tougeHeading,grade:tougeGrade,banked,bank}=mountainSampler(routeIndex)
   const {tunnel:isTunnel,bridge:isBridge,lookout:isLookout,halfWidth}=tougeCourse(1,routeIndex)
   const first=index*span,end=first+span
   const width=halfWidth/5.2
@@ -196,7 +197,7 @@ function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
       // stations. Use the same centre/frame already sampled for the bands.
       const k=row*5,side=x*width
       cos=grid[k+3];sin=grid[k+4]
-      origin.set(grid[k]+side*cos,grid[k+1],grid[k+2]+side*sin)
+      origin.set(grid[k]+side*cos,banked?grid[k+1]+side*crossfall[row]:grid[k+1],grid[k+2]+side*sin)
       grade=grades[row]
       if(Number.isNaN(grade))grade=grades[row]=tougeGrade(s)
     }else{
@@ -243,12 +244,14 @@ function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
   // Road strips, shoulders and tunnel walls repeatedly visit the same 2 m
   // stations in this section. Cache the exact centre and across-road axis.
   const grid=scratch.bandGrid,grades=scratch.bandGrades
+  const crossfall=banked?(scratch.bandCrossfall??=new Float64Array(span/2+1)):null
   grades.fill(NaN)
   for(let i=0,k=0;i<=span;i+=2,k+=5){
     routePoint(first+i,0,origin)
     const a=tougeHeading(first+i)
     grid[k]=origin.x;grid[k+1]=origin.y;grid[k+2]=origin.z
     grid[k+3]=Math.cos(a);grid[k+4]=Math.sin(a)
+    if(banked)crossfall[i/2]=Math.tan(bank(first+i))
   }
   // Both endpoints are on this section's 2 m grid; every station stores five values.
   // Only fixed profile+paint strips have a slot. Their next 8 m segment
@@ -263,8 +266,9 @@ function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
     for(let k=((s0-first)/2+(a<0?0:1))*5,end=(s1-first)/2*5;k<=end;k+=5){
       const x=grid[k],y=grid[k+1],z=grid[k+2],c=grid[k+3],b=grid[k+4]
       const n=coords.length/3
-      coords.push(x+x0*c,y+y0,z+x0*b);tones.push(dye0.r,dye0.g,dye0.b)
-      coords.push(x+x1*c,y+y1,z+x1*b);tones.push(dye1.r,dye1.g,dye1.b)
+      const q=banked?crossfall[k/5]:0
+      coords.push(x+x0*c,banked?y+y0+x0*q:y+y0,z+x0*b);tones.push(dye0.r,dye0.g,dye0.b)
+      coords.push(x+x1*c,banked?y+y1+x1*q:y+y1,z+x1*b);tones.push(dye1.r,dye1.g,dye1.b)
       if(a>=0)quad(a,a+1,n+1,n)
       a=n
     }
@@ -841,6 +845,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
   const valley=new PassGroup(),skyRoot=new T.Group()
   scene.add(valley,skyRoot)
   const sky=passSky(skyRoot,u),far=extension?null:makeFarPass(scene)
+  const orbital=extension?null:makeOrbitalDistance(scene,u.valleyRange)
   const chunks=Array(count)
   const stream=u.passStream??={resident:0,built:0}
   const solid=radialFade(new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),u.valleyRange)
@@ -971,9 +976,11 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
   function release(){
     discard()
     far?.release()
+    orbital?.release()
     valley.traverse(node=>node.geometry?.dispose())
     stream.resident-=valley.children.length
     valley.clear()
+    sky.release()
     scratch=null
     chunks.fill(null)
   }
@@ -987,7 +994,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     period=lap.lengthSq()
     centres.forEach((v,i)=>sampler.point((i+.5)*span,0,v))
   }
-  function update(camera,course,s,anchor=null,viewProjection=null){
+  function update(camera,course,s,anchor=null,viewProjection=null,behind=false){
     sync(course.index??passIndex)
     const station=course.station(s),theta=anchor?.turn??course.heading(s)
     if(anchor){
@@ -1008,7 +1015,8 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     }
     // Test the same section bounds on both mountain modes. Move the
     // frustum into the valley frame once, including a reversed lap.
-    far?.update(active,sampler,valley.matrix,eye,lap)
+    if(active===14)orbital?.update(sampler,course,station,behind,valley.matrix,eye,lap)
+    else far?.update(active,sampler,valley.matrix,eye,lap)
     if(!anchor)camera.updateMatrixWorld()
     if(anchor&&viewProjection)pv.multiplyMatrices(viewProjection,valley.matrix)
     else pv.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(valley.matrix)
@@ -1124,11 +1132,13 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
       chunks[k]=null
       return true
     }
+    sky.release()
     scratch=null
     far?.release()
+    orbital?.release()
     return false
   }
   update.release=release
-  update.loseFarGPU=()=>far?.lost()
+  update.loseFarGPU=()=>{sky.release();far?.lost();orbital?.lost()}
   return update
 }
