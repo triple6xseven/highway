@@ -134,7 +134,7 @@ jobs:
   mobile-map:
     name: City map touch and keyboard
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 13
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -150,8 +150,11 @@ jobs:
         timeout-minutes: 3
       - run: node tests/city-pass-map-button-layout.mjs
         timeout-minutes: 2
+      - run: node tests/city-offroad-discovery.mjs
+        timeout-minutes: 3
 
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: [build, landscape, mobile-map]
     runs-on: ubuntu-latest
     permissions:
