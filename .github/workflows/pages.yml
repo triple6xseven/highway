@@ -25,49 +25,76 @@ jobs:
       - run: npm run bridge
       - run: npm run build
       - run: npx playwright install --with-deps chromium
+        id: preflight
+      # These probes share the same built bundle, not other probes' results.
+      # Their failures still prevent the Pages artifact from being uploaded.
       - run: node tests/release.mjs
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
       - run: node tests/global-records-notice.mjs
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         timeout-minutes: 2
       - run: node tests/replay-mountain-link.mjs
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         timeout-minutes: 3
       - run: node tests/orbit-city-live.mjs --smoke
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         timeout-minutes: 2
       - run: node tests/orbit-city-live.mjs --stale-launch
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         timeout-minutes: 2
       - run: node tests/orbit-city-live.mjs --stale-travel
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         timeout-minutes: 2
       - run: node tests/lobby-lifecycle.mjs
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         timeout-minutes: 1
       - run: node tests/dialog-ownership.mjs
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         timeout-minutes: 1
       - run: node tests/touch-pedal-ownership.mjs
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         timeout-minutes: 1
       - run: node tests/room-rejoin.mjs
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         timeout-minutes: 3
       - run: node tests/city-cold-peer-live.mjs
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         timeout-minutes: 3
       - run: node tests/room-refresh-live.mjs
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         timeout-minutes: 2
       - run: node tests/radio-catalog.mjs
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         timeout-minutes: 2
       - run: node tests/gamepad-policy.mjs
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
       - run: node tests/build-status-candidate.mjs
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         timeout-minutes: 1
       - run: node tests/build-status.mjs
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
       - run: node tests/offline-update.mjs
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
       - run: node tests/offline-natural-activation.mjs
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         timeout-minutes: 2
       - run: node tests/city-launch-switch.mjs
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         timeout-minutes: 2
       - run: node tests/city-scene-lifecycle-live.mjs
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         timeout-minutes: 3
       - run: node tests/room-invite-lifetime.mjs
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         timeout-minutes: 2
       - run: node tests/split-renderer-birth.mjs
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         timeout-minutes: 3
       - run: node tests/graphics-recovery-live.mjs
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         timeout-minutes: 2
       - run: node scripts/offline.mjs --check
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
