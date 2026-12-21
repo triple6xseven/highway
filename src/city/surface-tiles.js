@@ -1,12 +1,12 @@
 import {ChangedRows} from './instance-rows.js'
-import {nearbyCells} from './window.js'
 import * as T from 'three'
-import {cell,block,half,tiles,heights,bends,wrap,district} from './atlas.js'
+import {cell,block,size,half,tiles,heights,bends,wrap,district} from './atlas.js'
 
 // Interior triangles can grow with distance. Each tile still has one
 // vertex per height sample around its perimeter, including at the seam.
 const width=block/2
 const radius=width/2
+const columns=size/width
 const steps=width/cell
 const stride=steps+1
 const offset=(x,z)=>z*stride+x
@@ -122,39 +122,57 @@ export function* surfaceTileSteps(scene,material,u,inner,sliced=true){
     scene.add(mesh)
     return mesh
   })
-  const nearby=nearbyCells(width)
-  const bounds=new T.Box3()
+  // The terrain search is a Cartesian square. Do shortest-image maths
+  // once per column and row, not once per candidate tile. Keep the same
+  // wrapped row-major order so instance indices and partial uploads stay
+  // unchanged as the car crosses the seam.
+  const axis=()=>({ids:new Uint8Array(columns),origins:new Float64Array(columns),squared:new Float64Array(columns)})
+  const horizontal=axis(),vertical=axis(),bounds=new T.Box3()
+  function span(p,start,end,axis){
+    const base=Math.floor((p+half)/width),{ids,origins,squared}=axis
+    for(let i=start,j=0;i<end;i++,j++){
+      const id=((base+i)%columns+columns)%columns
+      const d=wrap(id*width+radius-half-p)
+      ids[j]=id;origins[j]=p+d;squared[j]=d*d
+    }
+  }
   return (p,frustum,eye)=>{
     for(const mesh of levels)mesh.count=0
     const reach=u.reach.value+radius*1.42
-    const solid2=(u.reach.value*.79-.1)**2
+    const reach2=reach*reach,solid2=(u.reach.value*.79-.1)**2
     const pixels=u.resolution.value.y
     const tolerance=Math.min(.004,1.42/Math.max(400,pixels))
-    for(const index of nearby(p,reach)){
-      const region=cells[index]
-      const dx=wrap(region.x-p.x),dz=wrap(region.z-p.z)
-      const d2=dx*dx+dz*dz
-      if(d2>reach*reach)continue
-      const x=p.x+dx,z=p.z+dz
-      bounds.min.set(x-radius,region.low-.04,z-radius)
-      bounds.max.set(x+radius,region.high+.04,z+radius)
-      if(!frustum.intersectsBox(bounds))continue
-      let level=region.flat?0:1
-      if(level&&!region.curved&&d2>113*113){
-        const max=(Math.sqrt(d2)-radius)*tolerance
-        level=region.coarse<max?3:region.full<max?2:1
+    const r=Math.ceil(reach/width+.5),end=Math.min(r+1,columns-r),count=end+r
+    span(p.x,-r,end,horizontal)
+    span(p.z,-r,end,vertical)
+    for(let row=0;row<count;row++){
+      const dz2=vertical.squared[row]
+      if(dz2>reach2)continue
+      const z=vertical.origins[row],base=vertical.ids[row]*columns
+      for(let col=0;col<count;col++){
+        const d2=horizontal.squared[col]+dz2
+        if(d2>reach2)continue
+        const x=horizontal.origins[col],region=cells[base+horizontal.ids[col]]
+        bounds.min.set(x-radius,region.low-.04,z-radius)
+        bounds.max.set(x+radius,region.high+.04,z+radius)
+        if(!frustum.intersectsBox(bounds))continue
+        let level=region.flat?0:1
+        if(level&&!region.curved&&d2>113*113){
+          const max=(Math.sqrt(d2)-radius)*tolerance
+          level=region.coarse<max?3:region.full<max?2:1
+        }
+        const farX=Math.abs(x-eye.x)+radius,farZ=Math.abs(z-eye.z)+radius
+        const farY=Math.max(Math.abs(region.low-eye.y),Math.abs(region.high-eye.y))
+        if(farX*farX+farZ*farZ+farY*farY>=solid2)level+=4
+        const mesh=levels[level]
+        // The grid only translates. Keep the identity basis created by Three.
+        const a=mesh.instanceMatrix.array,row=mesh.count++,i=row*16+12
+        const wx=Math.fround(x),wz=Math.fround(z)
+        if(a[i]===wx&&a[i+2]===wz)continue
+        a[i]=wx
+        a[i+2]=wz
+        mesh.rows.mark(row)
       }
-      const farX=Math.abs(x-eye.x)+radius,farZ=Math.abs(z-eye.z)+radius
-      const farY=Math.max(Math.abs(region.low-eye.y),Math.abs(region.high-eye.y))
-      if(farX*farX+farZ*farZ+farY*farY>=solid2)level+=4
-      const mesh=levels[level]
-      // The grid only translates. Keep the identity basis created by Three.
-      const a=mesh.instanceMatrix.array,row=mesh.count++,i=row*16+12
-      const wx=Math.fround(x),wz=Math.fround(z)
-      if(a[i]===wx&&a[i+2]===wz)continue
-      a[i]=wx
-      a[i+2]=wz
-      mesh.rows.mark(row)
     }
     for(const mesh of levels){
       mesh.visible=mesh.count>0

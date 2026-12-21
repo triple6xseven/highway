@@ -40,7 +40,7 @@ import { arcadeHeight } from './arcade-track.js'
 import { makeArcadeCity } from './arcade-city.js'
 import { makePrisms } from './prisms.js'
 import { FrameBudget } from './frame-budget.js'
-import {detectDevice,normalizeGraphics,renderCeiling,renderPlan} from './graphics.js'
+import {detectDevice,normalizeGraphics,renderCeiling,renderPlan,stockWidePhoneSurface} from './graphics.js'
 import {makeCabin,inCabin} from './cabin.js'
 import {DriverSeat} from './driver-seat.js'
 import {getSetup} from './physics/profiles.js'
@@ -386,7 +386,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       // Stock landscape City can also have one material step left at
       // level 4. Measure it before slowing presentation to 30 Hz.
       const phoneSurface=mountain&&(device.ios||device.android)&&!graphics.saver||
-        plan.phoneAuto&&singleView&&h<=540&&aspect>=1.55
+        stockWidePhoneSurface(plan,devicePixelRatio,w,h,singleView)
       if(budget.sample(dt,graphics.target==='auto',phoneSurface?maximum():0,phoneCadence,callbackRate))size()
     }
   }

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { FrameBudget } from '../src/frame-budget.js'
-import {detectDevice,normalizeGraphics,renderPlan,renderCeiling,Pacer,displayProfile,selectProfile} from '../src/graphics.js'
+import {detectDevice,normalizeGraphics,renderPlan,renderCeiling,stockWidePhoneSurface,Pacer,displayProfile,selectProfile} from '../src/graphics.js'
 function stream(b,fps,seconds,automatic=false){
   let changes=0
   for(let i=0;i<fps*seconds;i++)changes+=Number(b.sample(1/fps,automatic))
@@ -747,4 +747,110 @@ test('stock wide phone City measures its remaining material reserve before emerg
     for(let i=0;i<27*10;i++)assert.equal(candidate.sample(1/27,true,maximum,true,27),false)
     assert.ok(candidate.capped,'unchanged pressure after a useful resize still gets a real cap')
   }
+})
+
+test('stock landscape budget covers a wide high-density 1194×552 phone stage without affecting explicit settings',()=>{
+  const ios=detectDevice({userAgent:'Mozilla (iPhone)'})
+  const plan=renderPlan(ios,'auto',normalizeGraphics({}))
+  const stage=[3,1194,552],pixels=1194*552,old=Math.sqrt(plan.cap/pixels)
+  assert.ok(stockWidePhoneSurface(plan,...stage))
+  const ceiling=renderCeiling(plan,'auto',...stage)
+  assert.equal(ceiling,1.75)
+  assert.ok(ceiling*ceiling*pixels<.79*old*old*pixels,'lose only the extra 3D pixel work')
+  for(const [dpr,width,height,singleView=true,wide=false] of [
+    [1,896,414,true,true],[3,1194,540,true,true],[3,1194,600],
+    [3,1200,600,true,true],[3,1200,601],[1,1194,552],[3,860,552],
+    [3,552,1194],[3,1194,552,false],[2,1180,820]
+  ]){
+    assert.equal(stockWidePhoneSurface(plan,dpr,width,height,singleView),wide,
+      `${width}×${height} DPR ${dpr}, single view: ${singleView}`)
+  }
+  for(const [device,quality,overrides,singleView=true] of [
+    [ios,'ultra',{aa:'fxaa'}],[ios,'high',{}],[ios,'auto',{adaptiveQuality:false}],
+    [ios,'auto',{resolution:95}],[ios,'auto',{target:'60'}],[ios,'auto',{aa:'fxaa'}],
+    [ios,'auto',{effects:'full'}],[ios,'auto',{reflections:'full'}],[ios,'auto',{shadows:'near'}],
+    [ios,'auto',{saver:true}],[ios,'auto',{},false],[detectDevice(),'auto',{}]
+  ]){
+    const explicit=renderPlan(device,quality,normalizeGraphics(overrides))
+    const hardware=Math.sqrt(explicit.cap/pixels)
+    const expected=Math.min(3,explicit.scale,hardware)*explicit.resolution
+    assert.equal(renderCeiling(explicit,quality,...stage,singleView),explicit.adaptiveQuality?expected:Math.min(expected,hardware))
+    assert.equal(stockWidePhoneSurface(explicit,...stage,singleView),false)
+  }
+})
+
+test('wide adaptive Ultra + FXAA at 36 FPS tries its last useful surface without pacing',()=>{
+  const plan=renderPlan(detectDevice({userAgent:'iPhone'}),'ultra',normalizeGraphics({aa:'fxaa'}))
+  const [width,height]=[1194,552],maximum=renderCeiling(plan,'ultra',3,width,height)
+  const size=scale=>[Math.round(width*scale),Math.round(height*scale)]
+  const wide=new FrameBudget(),ordinary=new FrameBudget()
+  for(const b of [wide,ordinary]){b.reset(plan.target,.8);b.level=4;b.reserve=2}
+  wide.setWidePass(true)
+  assert.equal(plan.aa,'fxaa')
+  assert.deepEqual(size(wide.scale(maximum)),[960,444])
+  const synthetic=(b,frames)=>Array.from({length:frames},(_,i)=>
+    Number(b.sample([1,2,2][i%3]/60,true,maximum))).reduce((a,b)=>a+b,0)
+  assert.equal(synthetic(wide,100),0,'ignore the cooldown and a single slow measurement window')
+  assert.equal(synthetic(wide,70),1)
+  assert.deepEqual(size(wide.scale(maximum)),[826,382])
+  assert.equal(synthetic(wide,650),0,'no pendulum or extra reductions once the last surface is in use')
+  assert.equal(synthetic(ordinary,820),0,'ordinary/portrait pass geometry does not receive wide-only relief')
+  assert.ok(!ordinary.capped&&!wide.capped,'keep every available refresh at 36 FPS')
+  assert.equal(wide.reserve,2)
+  assert.ok(wide.wideRelief)
+  assert.ok(wide.setWidePass(false),'rotation clears the extra reduction immediately')
+  assert.deepEqual(size(wide.scale(maximum)),[960,444])
+})
+
+test('final wide surface uses clipped sustained stalls, not one long callback or ordinary jitter',()=>{
+  const width=1195,height=552
+  const maximum=Math.sqrt(4200000/(width*height))
+  function floor(wide=true,adaptive=true){
+    const b=new FrameBudget()
+    b.reset(0,.8,adaptive);b.level=4;b.reserve=2
+    b.setWidePass(wide)
+    return b
+  }
+  const sample=(b,gap,automatic=true)=>b.sample(Math.min(.1,gap),automatic,maximum,true,1/gap)
+  const normal=floor()
+  assert.equal(sample(normal,.438),false)
+  assert.equal(normal.pressure,.08,'a single 438 ms gap contributes only the capped amount')
+  for(let i=0;i<15;i++)assert.equal(sample(normal,1/60),false)
+  assert.equal(normal.pressure,0)
+  for(let i=0;i<26;i++){
+    assert.equal(sample(normal,.061),false)
+    for(let j=0;j<4;j++)assert.equal(sample(normal,1/60),false)
+    assert.equal(normal.pressure,0,'healthy draws between stalls drain the pressure')
+  }
+  assert.ok(!normal.wideRelief)
+  const handoff=floor()
+  for(let i=0;i<12;i++)assert.equal(sample(handoff,.07),false)
+  assert.ok(handoff.pressure>.8)
+  handoff.setWidePass(false)
+  assert.equal(handoff.pressure,0)
+  handoff.setWidePass(true)
+  for(let i=0;i<12;i++)assert.equal(sample(handoff,.07),false,'fresh pressure after leaving and re-entering wide mode')
+  // Trace-shaped test, not a reconstruction of actual device callbacks.
+  // The actual render clock clips each callback to 100 ms before sampling.
+  const sustained=[...Array(19).fill(1/19),.438,...Array(32).fill((3.5-.438)/32)]
+  const wide=floor(),ordinary=floor(false),locked=floor(true,false),fixed=floor(),minimum=floor()
+  let elapsed=0,evidence=0
+  const changes=[]
+  for(const gap of sustained){
+    elapsed+=gap
+    evidence+=Math.min(.08,gap)
+    if(sample(wide,gap)){
+      assert.equal(wide.reason,'reserve')
+      assert.equal(wide.capped,false,'take a fresh measurement rather than cap on the resize')
+      assert.ok(evidence>1.15&&elapsed<2,'after sustained clipped evidence, before ordinary windows')
+      changes.push([Math.round(width*wide.scale(maximum)),Math.round(height*wide.scale(maximum))])
+    }
+    assert.equal(sample(ordinary,gap),false)
+    assert.equal(sample(locked,gap),false)
+    assert.equal(sample(fixed,gap,false),false)
+    assert.equal(minimum.sample(Math.min(.1,gap),true,.67,true,1/gap),false,'no resize at an already smaller ceiling')
+  }
+  assert.deepEqual(changes,[[826,382]],'one material resize, without further steps')
+  assert.ok(wide.wideRelief)
+  assert.ok(!ordinary.wideRelief&&!locked.wideRelief&&!fixed.wideRelief)
 })

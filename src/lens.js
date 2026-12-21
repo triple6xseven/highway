@@ -8,12 +8,20 @@ import { FXAAShader } from 'three/addons/shaders/FXAAShader.js'
 function resolveFilter(source){
   const diagonals=source.match(/l\.ne = SampleLuminance[\s\S]*?l\.sw = SampleLuminance[^;]+;/)?.[0]
   const shader=source.replace('texture( tex2D, uv )','textureLod( tex2D, uv, 0.0 )')
-  if(!diagonals||!shader.includes('float pixelBlend ='))return shader
-  // A single exit also avoids ANGLE translating the early return into
-  // a possibly uninitialized temporary on D3D11.
-  return shader.replace(diagonals,'l.ne = l.nw = l.se = l.sw = 0.0;')
-    .replace(/if \( ShouldSkipPixel\( luminance \) \) \{\s+return Sample\( tex2D, uv \);\s+\}([\s\S]*?)return Sample\( tex2D, uv \);/,
-      'if (!ShouldSkipPixel(luminance)) {$1} return Sample( tex2D, uv );')
+  const center='l.m = SampleLuminance( tex2D, uv );'
+  const neighborhood='SampleLuminanceNeighborhood( sampler2D tex2D, vec2 texSize, vec2 uv )'
+  const call='SampleLuminanceNeighborhood( tex2D, texSize, uv )'
+  const paths=/if \( ShouldSkipPixel\( luminance \) \) \{\s+return Sample\( tex2D, uv \);\s+\}([\s\S]*?)return Sample\( tex2D, uv \);/
+  if(!diagonals||![center,neighborhood,call,'float pixelBlend ='].every(anchor=>shader.includes(anchor))||!paths.test(shader))return shader
+  // The center color already supplies the contrast test. Keep it as the
+  // result on a flat pixel rather than sampling again at the same UV.
+  // Retain one exit for ANGLE/D3D11 and sample the displaced UV on edges.
+  return shader.replace(neighborhood,neighborhood.replace('vec2 uv )','vec2 uv, vec4 color )'))
+    .replace(center,'l.m = dot( color.rgb, vec3( 0.3, 0.59, 0.11 ) );')
+    .replace('LuminanceData luminance = '+call,'vec4 color = Sample( tex2D, uv );\nLuminanceData luminance = '+
+      call.replace('uv )','uv, color )'))
+    .replace(diagonals,'l.ne = l.nw = l.se = l.sw = 0.0;')
+    .replace(paths,'if (!ShouldSkipPixel(luminance)) {$1 color = Sample( tex2D, uv ); } return color;')
     .replace('float pixelBlend =',diagonals.replaceAll('l.','luminance.')+'\nfloat pixelBlend =')
 }
 

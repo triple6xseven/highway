@@ -58,6 +58,8 @@ export class FrameBudget {
       return false
     }
     const resize=this.wideRelief
+    // No other view can collect severe pressure at the last reserve.
+    if(this.reserve===2)this.pressure=0
     this.wideRelief=false
     this.wideRetry=5
     this.wideTrial=0
@@ -167,7 +169,10 @@ export class FrameBudget {
         return false
       }
     }
-    if(adaptive&&!this.wideRelief&&(this.level<4||this.reserve<2)){
+    // At reserve 2, only an eligible wide phone pass can have a real
+    // surface left. Check for that material reduction below, only after
+    // collecting the same clipped multi-frame pressure as other levels.
+    if(adaptive&&!this.wideRelief&&(this.level<4||this.reserve<2||phoneSurface&&this.widePass)){
       // While waiting for the probe, don't spend pixels merely because
       // the active deadline is withholding already available callbacks.
       const stall=dt>.045&&!(this.capped&&callbackHeadroom)
@@ -225,10 +230,11 @@ export class FrameBudget {
         return true
       }
     }
-    // A wide iPhone pass can hit the ordinary pixel floor while the
-    // browser still misses refreshes. Try one smaller surface before a
-    // pacing cap; keep camera framing and gameplay independent of it.
-    if(adaptive&&phoneSurface&&fps<33&&this.atFloor>=(this.wideTrial>0?1:2)&&this.useWideRelief(passMaximum))
+    // Use the same below-38 FPS evidence as the regular reserves. The
+    // wide pass can still miss a refresh on most frames at 33–37 FPS,
+    // even when it is already at the normal floor. Test one last smaller
+    // surface without changing the separate, below-29 FPS pacing rule.
+    if(adaptive&&phoneSurface&&this.atFloor>=(this.wideTrial>0?1:2)&&this.useWideRelief(passMaximum))
       return this.enableWideRelief(fps)
     if((protectCadence?this.capSlow:this.atFloor)>=2){
       // A stable 30 FPS only tells us that the lower rate is sustainable.

@@ -512,7 +512,7 @@ function celebrate(message){
 }
 const label=[...el('names').children]
 const totals=driveReadouts(el('distance'),el('rank'),el('speed').querySelector('b'),{number,distance,formatTime})
-const streak=el('flow').querySelector('b')
+const flowDisplay=el('flow'),flowTitle=flowDisplay.firstElementChild,streak=flowDisplay.querySelector('b')
 const fpsOptions=el('fpsOptions').children
 const fps=fpsMeter(el('fps'),()=>({
   profile:displayProfile(saved),target:world.target,
@@ -2123,6 +2123,31 @@ function run(dt){
 function setHudHidden(node,hidden){
   if(node.hidden!==hidden)node.hidden=hidden
 }
+let liveFlow
+function drawFlowHud(match,slide,wide,timedSlide,streetSlide,trafficChain){
+  const hidden=timedSlide?true:streetSlide||trafficChain?false:
+    match?.tandem?!match.team.chain:slide?!!saved.hideCityDrift&&!race.lesson:wide?!race.combo:!combo
+  setHudHidden(flowDisplay,hidden)
+  // Timed passes use the pass card and drift needle. Don't format or
+  // style a second score badge that cannot be seen in this drive.
+  if(hidden)return
+  if(race.city)text(flowTitle,streetSlide?'Drift':'Flow')
+  const live=streetSlide||trafficChain?true:match?.tandem?match.team.streak>0:slide&&race.drifting
+  if(live!==liveFlow){liveFlow=live;flowDisplay.classList.toggle('live',live)}
+  if(trafficChain&&!streetSlide){
+    text(streak,'TRAFFIC ×'+trafficChain)
+    flowDisplay.style.setProperty('--comboTime',Math.max(0,race.trafficFlow.until-race.trafficFlow.clock)/6.5)
+  }else if(slide){
+    if(match?.tandem){
+      const {chain}=match.team
+      text(streak,chain?'+'+number(chain):'')
+    }else text(streak,'×'+race.multiplier+(race.chain?'  +'+number(race.chain):''))
+  }else if(wide&&race.combo){
+    text(streak,race.combo+'  ×'+race.multiplier)
+    flowDisplay.style.setProperty('--comboTime',race.comboTime/5)
+  }else if(combo)text(streak,'×'+combo)
+  else if(streetSlide)text(streak,'×'+(1+.25*race.line.links)+'  +'+number(Math.round(race.line.points)))
+}
 let lastCityHudLayer=-1
 function hud(){
   const p=race.player
@@ -2160,25 +2185,8 @@ function hud(){
   showDriftGauge(race,slide,standings.run)
   const streetSlide=!!(race.city&&!saved.hideCityDrift&&!race.lookBack&&!p.prototype&&!p.ridge&&!race.arena?.active&&race.events?.enabled&&
     race.line.time>.19&&!race.events.slalom&&!race.events.score)
-  if(race.city){
-    text(el('flow').firstElementChild,streetSlide?'Drift':'Flow')
-    if(streetSlide){
-      text(streak,'×'+(1+.25*race.line.links)+'  +'+number(Math.round(race.line.points)))
-    }
-  }
-  const hideFlow=timedSlide?true:streetSlide||trafficChain?false:match?.tandem?!match.team.chain:slide?!!saved.hideCityDrift&&!race.lesson:wide?!race.combo:!combo
-  if(el('flow').hidden!==hideFlow)el('flow').hidden=hideFlow
-  el('flow').classList.toggle('live',streetSlide||trafficChain?true:match?.tandem?match.team.streak>0:slide&&race.drifting)
-  if(slide){
-    if(match?.tandem){
-      const team=match.team
-      text(streak,team.chain?'+'+number(team.chain):'')
-    }else text(streak,'×'+race.multiplier+(race.chain?'  +'+number(race.chain):''))
-    if(race.judge)text(el('driftNote'),splashUntil>race.time&&!saved.smooth?'':driftFeedback(race))
-  }else if(wide&&race.combo){
-    text(streak,race.combo+'  ×'+race.multiplier)
-    el('flow').style.setProperty('--comboTime',race.comboTime/5)
-  }else if(combo)text(streak,'×'+combo)
+  drawFlowHud(match,slide,wide,timedSlide,streetSlide,trafficChain)
+  if(slide&&race.judge)text(el('driftNote'),splashUntil>race.time&&!saved.smooth?'':driftFeedback(race))
   const hint=el('hint')
   // Coast can present the same tank for hundreds of frames. The bar still
   // takes the exact fill, while the number only changes at whole percent.
@@ -2196,11 +2204,6 @@ function hud(){
   el('hud').classList.toggle('braking',p.brake>.28)
   setHudHidden(el('pass'),race.time>=splashUntil||!!saved.smooth)
   if(race.city){
-    const chain=race.trafficFlow.combo
-    if(chain&&!streetSlide){
-      text(streak,'TRAFFIC ×'+chain)
-      el('flow').style.setProperty('--comboTime',Math.max(0,race.trafficFlow.until-race.trafficFlow.clock)/6.5)
-    }
     cityMap.update(race)
     showFirstDriveCoach()
     const ride=p.prototype,up=!ride&&p.ridge?drivingUp(p):undefined

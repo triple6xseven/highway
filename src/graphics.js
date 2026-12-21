@@ -42,14 +42,22 @@ export function renderPlan(device,quality,g){
     simple:g.reflections==='simple'||g.saver||g.reflections==='auto'&&eco}
 }
 
+export function stockWidePhoneSurface(plan,dpr,width,height,singleView=true){
+  if(!plan.phoneAuto||!singleView)return false
+  const aspect=width/height
+  // A zoomed/installed phone can report more than 540 CSS px on its
+  // short side. Include that wider, high-density band without pulling
+  // in standard tablet proportions, split seats or filming surfaces.
+  return height<=540&&aspect>=1.55||height<=600&&aspect>=2&&dpr>=2
+}
+
 export function renderCeiling(plan,quality,dpr,width,height,singleView=true){
   const pixels=Math.sqrt(plan.cap/(width*height))
   // Wide phone views submit more of the horizon to the 3D scene *and* to
   // its full-screen resolve. Keep both passes below the old 2.1x startup
   // spike, instead of waiting several slow windows to reduce the surface.
   // The HUD and controls are DOM/CSS, independent of this buffer.
-  const landscape=plan.phoneAuto&&singleView&&height<=540&&width/height>=1.55
-  const scale=landscape?Math.min(plan.scale,1.75):plan.scale
+  const scale=stockWidePhoneSurface(plan,dpr,width,height,singleView)?Math.min(plan.scale,1.75):plan.scale
   const requested=Math.min(Math.max(quality==='ultra'?2:1.25,dpr),scale,pixels)*plan.resolution
   // Keep the existing adaptive scale (including its 110% headroom), but
   // do not reserve that headroom permanently when automatic relief is off.
