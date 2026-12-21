@@ -110,3 +110,8 @@
 #summits button[data-course=kestrel] svg{color:#e0e6ea}
 #summits button[data-course=vesper] svg{color:#b1a6ff}
 #summits button[data-course]:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+#summits button[data-course=sunline]{border-color:#ff8faf80;background:linear-gradient(150deg,#ff9b5b28,#c32b9b1c)}
+#summits button[data-course=sunline] svg{color:#ffb194}
+#summits button[data-course=lantern-rest]{border-color:#8eb3b882;background:linear-gradient(150deg,#385e6659,#222d4547)}
+#summits button[data-course=lantern-rest] svg{color:#e5c688}

@@ -4,6 +4,8 @@ export {tougeVersion,tougeLength,sharedPassCount,isLocalPass} from './mountain-c
 import saltglass from './course-design/saltglass.js'
 import kestrel from './course-design/kestrel.js'
 import vesper from './course-design/vesper.js'
+import sunline from './course-design/sunline.js'
+import lanternRest from './course-design/lantern-rest.js'
 
 // Midnight Touge. s is horizontal arc length, x is positive to the right.
 // Uphill follows the same centreline in reverse. Each 2.4 km extension is
@@ -29,7 +31,7 @@ const bearings={
   ridge6:[0,0,1.06,.36,-1.25,-1.25,.73,-.83,-.83,.56,-.42,-1.16,1.18,1.18,.38,-.22,-.22,-.97,.65,.65,-.84,.98,.48,0,0],
   ridge7:[0,0,-.31,-.64,-1.13,-1.13,.48,.12,.12,-.79,.65,1.23,.54,.54,-.54,-1.14,-1.14,.93,-1.26,-1.26,1.17,-.87,.47,0,0],
 }
-const designs={ridge8:saltglass,ridge9:kestrel,ridge10:vesper}
+const designs={ridge8:saltglass,ridge9:kestrel,ridge10:vesper,ridge11:sunline,ridge12:lanternRest}
 const samplers=[]
 // Track whose geometry is selected for unbound scenery and legacy previews.
 export let passIndex=0
@@ -241,7 +243,8 @@ function defineCourse(direction,index){
   const sampler=()=>index===undefined?selectedSampler:mountainSampler(index)
   const indexNow=()=>index??passIndex
   return Object.freeze({
-    id:'touge',version:tougeVersion,length:L,halfWidth:tougeHalfWidth,direction,station,
+    id:'touge',version:tougeVersion,length:L,direction,station,
+    get halfWidth(){return designs[mountainRoutes[indexNow()].id]?.halfWidth??tougeHalfWidth},
     get index(){return indexNow()},
     get layout(){return mountainRoutes[indexNow()].layout},
     heading:s=>sampler().heading(station(s))+(direction===1?0:Math.PI),
@@ -286,6 +289,7 @@ export function mountainRibbon(template,n,rows,split=false) {
     lastRear=rear
     course=route
     station=s
+    const width=course.halfWidth/tougeHalfWidth
     theta=course.heading(s)
     c=Math.cos(theta)
     b=Math.sin(theta)
@@ -295,7 +299,8 @@ export function mountainRibbon(template,n,rows,split=false) {
       local(d,0)
       const yaw=course.heading(s+d)-theta,co=Math.cos(yaw),sn=Math.sin(yaw)
       for(let i=stride*row*n,j=sectionStride*row*n+sectionOffset,end=stride*(row+1)*n;i<end;i+=stride,j+=sectionStride){
-        const x=uv[j]
+        // Keep texture coordinates canonical; scale only physical positions.
+        const x=uv[j]*width
         vertices[i]=pos.x+co*x
         vertices[i+1]=pos.y+uv[j+1]
         vertices[i+2]=pos.z+sn*x

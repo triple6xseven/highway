@@ -233,9 +233,10 @@ test('all eleven signs, clues, replay links and physical entries share stable id
   const {trailAt}=await import('../src/city/trails.js')
   const {linkToRide,parseRide}=await import('../src/replay/route.js')
   const {passSignRows,passSignKind}=await import('../src/city/ridge-art.js')
-  assert.equal(climbs.length,passes.length)
+  assert.equal(climbs.length,11)
+  assert(climbs.length<passes.length)
   assert.equal(passSignRows,climbs.length)
-  assert.equal(new Set(climbs.map(g=>g.id)).size,passes.length)
+  assert.equal(new Set(climbs.map(g=>g.id)).size,climbs.length)
   for(const g of climbs){
     assert.equal(g.name,passes[g.index][0])
     assert.equal(g.number,String(g.index+1).padStart(2,'0'))

@@ -5,7 +5,7 @@ import {PassGhosts,practiceLines,chooserPracticeCars} from './pass-ghosts.js'
 import {boardRequest} from './leader-network.js'
 import {PassRun,passDivision,passForecast,passEnabled} from './pass-run.js'
 import {passes,passIndex} from './touge-track.js'
-import {tougeLength,isSharedPass,isLocalPass,passIndexFromPose,mountainRoute,passStorageKey} from './mountain-contract.js'
+import {tougeLength,isSharedPass,isLocalPass,passIndexFromPose,hasPreviousPassLayout,passStorageKey} from './mountain-contract.js'
 import {forecasts,categories,passTable,legacyPass,passTime,recordFinish,emptyTable,readTable,validFinish,legacyPassMerger} from './pass-standings.js'
 import {identity} from './city/records.js'
 import './pass-boards.css'
@@ -299,7 +299,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   }
   function book(index,g,direction,archive=false,previous=false){
     const city=!!g.city,localOnly=isLocalPass(index)
-    previous=previous&&(mountainRoute(index)?.layout??1)>1
+    previous=previous&&hasPreviousPassLayout(index)
     archive=archive&&!localOnly
     const table=archive?legacyPass(direction):passTable(direction,city)
     const division=passDivision(g),forecast=passForecast(g)
@@ -462,7 +462,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     park()
     detail=book(index,game(),index===run?.index?run.direction:1)
     list.scrollTop=0
-    const revised=(mountainRoute(index)?.layout??1)>1
+    const revised=hasPreviousPassLayout(index)
     scope.disabled=detail.localOnly&&!revised
     for(const option of scope.options){
       const disabled=option.value==='layout'?!revised:detail.localOnly&&option.value!=='local'

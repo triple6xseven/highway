@@ -17,17 +17,24 @@ export const mountainRoutes=Object.freeze([
   [5,'ridge5','Cloud Orchard',6,6],
   [6,'ridge6','Ember Circuit',7,7],
   [7,'ridge7','Last Aurora',8,8],
-  [8,'ridge8','Saltglass Causeway',9,12,2],
-  [9,'ridge9','Kestrel Shelf',10,13,2],
-  [10,'ridge10','Vesper Relay',11,14,2]
-].map(([index,id,name,pose,replay,layout=1])=>Object.freeze({
-  index,id,name,pose,replay,layout,number:String(pose).padStart(2,'0'),shared:index<sharedPassCount
+  [8,'ridge8','Saltglass Causeway',9,12,2,1],
+  [9,'ridge9','Kestrel Shelf',10,13,2,1],
+  [10,'ridge10','Vesper Relay',11,14,2,1],
+  // Standalone routes use the course index, not City pose/replay codes.
+  [11,'ridge11','Sunline FM',null,null,2],
+  [12,'ridge12','Lantern Rest',null,null,2]
+].map(([index,id,name,pose,replay,layout=1,previousLayout=null])=>Object.freeze({
+  index,id,name,pose,replay,layout,previousLayout,number:String(index+1).padStart(2,'0'),shared:index<sharedPassCount
 })))
+export const cityMountainRoutes=Object.freeze(mountainRoutes.filter(route=>route.pose!==null))
+export const hasPreviousPassLayout=index=>mountainRoute(index)?.previousLayout===1
 const byIndex=[],byPose=[],byReplay=[]
 for(const route of mountainRoutes){
   byIndex[route.index]=route
-  byPose[route.pose]=route
-  byReplay[route.replay]=route
+  if(route.pose!==null){
+    byPose[route.pose]=route
+    byReplay[route.replay]=route
+  }
 }
 
 export const mountainRoute=index=>Number.isInteger(index)?byIndex[index]:undefined
@@ -51,7 +58,7 @@ export function cityParkMatchesLayout(park){
   return !!route&&(park.layout??1)===route.layout
 }
 
-// Only rebuilt physical routes get a new local PB namespace. The original
+// New and rebuilt physical routes use an explicit local PB namespace. Original
 // keys remain available as a separate, read-only previous-layout board.
 export function passStorageKey(table,weather,division,index,previous=false){
   const layout=mountainRoute(index)?.layout??1

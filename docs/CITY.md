@@ -182,6 +182,6 @@ The skyline batch filters footprints whenever the camera moves to a different 60
 
 ### Orbital Gauntlet
 
-**City Map → Passes → 12** is a short Solo platforming course, not another ranked descent. Drive a ground car close to the orbit ring on the west side of **Helios Plaza** to discover it. The Passes sheet then offers **Guide** and **Enter Orbit**. Discovery survives closing the game; other pass finds and personal records are kept.
+**City Map → Passes → 12 · Orbital Gauntlet** is a short Solo platforming course, not another ranked descent. Select **Guide to entrance** even before finding it. Follow the marked north–south street one block west of the central **Orbital Radar** in **Helios Plaza**. Stay on the road and drive past the freestanding blue ring on its west shoulder, from either direction. The guide and dashed pin do not unlock the course. After you drive past the ring, reopen **Map → Passes → Orbital Gauntlet → Enter orbit** in Solo. Discovery survives closing the game; other pass finds and personal records are kept.
 
 Use left/right to steer, Gas to accelerate and Brake to time the moving gates. Get up to speed before an amber ramp. There are five open gaps, 11 obstacles and two recovery decks over Earth. A fall or hit costs one of three hearts; a recovery deck keeps the last safe start while the clock continues. A new attempt restores the three hearts. **Return to City** resumes your parked Solo ride where you left it. This course does not publish scores, occupy a mountain replay slot, or start a multiplayer match.

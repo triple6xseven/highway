@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {passIndex} from './touge-track.js'
+import {sunlineSkyGLSL} from './touge-sunline-sky.js'
+import {lanternRestSky as lanternPalette} from './course-design/lantern-rest.js'
 
 export const skies=[
   [0x443965,0xff558c,0x151342,'Moonlit shrines'],
@@ -12,7 +14,9 @@ export const skies=[
   [0x526d90,0x65fdd5,0x101440,'Arctic lights'],
   [0x8eafb0,0xffe6bc,0x40758d,'Salt flats · Seafront boardwalk'],
   [0x627c93,0xb7d2df,0x243b59,'Slate switchbacks · Cliff overlooks'],
-  [0x304267,0x6982b6,0x0b163b,'Observatory ridge · Planet walk']
+  [0x304267,0x6982b6,0x0b163b,'Observatory ridge · Planet walk'],
+  [0x953784,0xff8679,0x211144,'Sunline · Analog sunset'],
+  lanternPalette
 ]
 
 // Scene-linear multipliers for the existing painted range vertices.
@@ -61,6 +65,50 @@ const lateSkyFragment=`
       sky+=vec3(.67,.81,1.)*(.94*crescent+.12*exp(-6.*moon)+step(.925,h)*dotStar*.72);
     }
     sky+=vec3(.72,.86,1.)*step(.956,h)*dotStar;
+    gl_FragColor=sRGBTransferEOTF(vec4(sky,1.));
+  }
+`
+
+// These two standalone worlds use their own analytic horizon. They don't
+// inherit the mountain silhouettes, twilight haze, or moon from City passes.
+const standaloneSkyFragment=`
+  uniform float route;
+  uniform vec3 low,high;
+  varying vec3 ray;
+  ${sunlineSkyGLSL}
+  float restHash(vec2 p){
+    vec3 a=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));
+    a+=dot(a,a.yzx+33.33);
+    return fract((a.x+a.y)*a.z);
+  }
+  vec3 lanternRestSky(vec3 r){
+    float angle=atan(r.x,-r.z);
+    float y=r.y;
+    float east=.5+.5*dot(r.xz,normalize(vec2(.28,-1.)));
+    vec3 low=mix(vec3(.12,.22,.26),vec3(.39,.48,.47),east);
+    vec3 sky=mix(low,vec3(.039,.065,.132),smoothstep(-.018,.33,y));
+    sky=mix(sky,vec3(.019,.032,.069),smoothstep(.20,.80,y));
+    // Broad, nearly still layers of valley fog with no tiled sky texture.
+    float banks=sin(angle*5.+.8)*.011+sin(angle*13.)*.005;
+    sky+=vec3(.093,.126,.118)*exp(-abs(y-.044-banks)*24.)*east;
+    vec2 grid=vec2((angle+3.14159265)*81.48733,y*100.);
+    float seed=restHash(floor(grid));
+    float size=.045+.115*seed;
+    float star=1.-smoothstep(size*.32,size,length(fract(grid)-.5));
+    sky+=vec3(.74,.80,.71)*star*step(.938,seed)*smoothstep(.094,.22,y)*(.46+.44*seed);
+    // A slim silhouette below the fog: overlapping forest across the water.
+    float grove=(angle+3.14159265)*30.55775;
+    float tree=1.-abs(2.*fract(grove)-1.);
+    float pine=restHash(vec2(mod(floor(grove),192.),19.));
+    float treeline=.009+.012*sin(angle*3.)+.009*cos(angle*8.)+
+      (.003+.020*pine)*tree*tree;
+    vec3 water=mix(vec3(.075,.118,.139),low*.63,exp(-abs(y+.012)*19.));
+    if(y<-.008)return water;
+    return mix(vec3(.062,.103,.122),sky,smoothstep(treeline-.005,treeline+.005,y));
+  }
+  void main(){
+    vec3 r=normalize(ray);
+    vec3 sky=route==11.?sunlineSky(r,low,high):lanternRestSky(r);
     gl_FragColor=sRGBTransferEOTF(vec4(sky,1.));
   }
 `
@@ -253,6 +301,8 @@ export function passSky(parent,u) {
   const classic=sky.material
   const late=new T.ShaderMaterial({uniforms:classic.uniforms,side:T.BackSide,depthWrite:false,
     vertexShader:classic.vertexShader,fragmentShader:lateSkyFragment})
+  const standalone=new T.ShaderMaterial({uniforms:classic.uniforms,side:T.BackSide,depthWrite:false,
+    vertexShader:classic.vertexShader,fragmentShader:standaloneSkyFragment})
   const layers=[],corner=new T.Vector3(),N=288,full=N*24
   // All three range meshes use the same doubled 360° index ring. Share
   // its immutable element buffer while retaining each layer's draw range.
@@ -315,7 +365,7 @@ export function passSky(parent,u) {
   function selectSky(route){
     previousRoute=route
     const palette=skies[route]
-    sky.material=route>=8?late:classic
+    sky.material=route>=11?standalone:route>=8?late:classic
     sky.material.uniforms.route.value=route
     horizon.setHex(palette[1]).convertLinearToSRGB()
     night.setHex(palette[2]).convertLinearToSRGB()
@@ -323,6 +373,7 @@ export function passSky(parent,u) {
       const m=layers[i]
       // Saltglass stays low, Kestrel's skyline is high and serrated, and
       // the Vesper silhouette leaves the night sky open.
+      m.visible=route<11
       m.scale.y=route===8?.13+i*.08:route===9?1.26:route===10?.59:1
       if(route===8)m.material.color.setHex(i===0?0xc1ddd7:i===1?0xa4ccd1:0x6695a4)
       else if(route===9)m.material.color.setHex(i===0?0xccdeed:i===1?0x9cb6cf:0x728aa8)
@@ -386,6 +437,7 @@ export function passSky(parent,u) {
       const start=(first%skyColumns+skyColumns)%skyColumns
       sky.geometry.setDrawRange(start*skyColumnSize,Math.min(skyColumns,last-first+1)*skyColumnSize)
     }
+    if(route>=11)return
     const start=Math.floor((head+rotation-arc)*N/(Math.PI*2))
     const span=Math.min(N,Math.ceil(arc*N/Math.PI)+1)
     const first=((start%N+N)%N)*24

@@ -3,22 +3,29 @@ import {chromium,devices} from 'playwright'
 import {preview} from 'vite'
 import {fileURLToPath} from 'node:url'
 import {climbs,crest} from '../src/city/climbs.js'
+import {mountainRoutes} from '../src/mountain-contract.js'
 
 // Build first; no live relay or player data. JSON lines are structural
 // receipts through the native menus, not phone FPS. Full viewport wet City:
 // --modes=city --routes=4,10 --width=896 --height=414 --dpr=2 --weather=rain --effects=full --metres=32
 const flag=name=>process.argv.find(v=>v.startsWith('--'+name+'='))?.slice(name.length+3)
 const root=fileURLToPath(new URL('../',import.meta.url)),expected=flag('build')
-const indices=(flag('routes')??climbs.map((_,i)=>i).join(',')).split(',').map(Number)
 const modes=(flag('modes')??'city,standalone').split(',')
-const expectedRoutes=flag('expected-routes')
-if(expectedRoutes!==undefined){
- assert.equal(climbs.length,Number(expectedRoutes),'unexpected landscape route catalog size')
- assert.equal(indices.length,climbs.length,'release matrix must cover every route')
-}
-const usePlatformShm=process.env.CHROMIUM_USE_SHM==='1'
-assert(new Set(indices).size===indices.length&&indices.every(i=>Number.isSafeInteger(i)&&climbs[i]),'unknown/duplicate route index (0–10)')
 assert(new Set(modes).size===modes.length&&modes.every(mode=>mode==='city'||mode==='standalone'),'unknown/duplicate mode')
+const routes={city:climbs,standalone:mountainRoutes}
+const selection=flag('routes')?.split(',').map(Number)
+const expectedRoutes=flag('expected-routes')
+if(expectedRoutes!==undefined)assert.equal(modes.length,1,'expected route count applies to one entry mode')
+const indices=Object.fromEntries(modes.map(mode=>{
+ const catalog=routes[mode],list=selection??catalog.map(route=>route.index)
+ assert(new Set(list).size===list.length&&list.every(i=>Number.isSafeInteger(i)&&catalog[i]),'unknown/duplicate '+mode+' route index')
+ if(expectedRoutes!==undefined){
+  assert.equal(catalog.length,Number(expectedRoutes),'unexpected landscape route catalog size')
+  assert.equal(list.length,catalog.length,'release matrix must cover every route')
+ }
+ return [mode,list]
+}))
+const usePlatformShm=process.env.CHROMIUM_USE_SHM==='1'
 const {defaultBrowserType,screen,...phone}=devices['iPhone 11 Pro Max landscape']
 const width=Number(flag('width')??544),height=Number(flag('height')??252),dpr=Number(flag('dpr')??1)
 const quality=flag('quality')??'eco',target=flag('fps')??'60',minDistance=Number(flag('metres')??12)
@@ -60,7 +67,7 @@ async function city(){
   await wait(()=>highwayReport().phase==='drive'&&!!highwayReport().city,undefined,75000)
 }
 async function route(mode,index){
- const name=climbs[index].name
+ const name=routes[mode][index].name
  logstage(mode+' #'+(index+1)+' '+name+' entry')
  if(mode==='city'){
   await city()
@@ -174,7 +181,7 @@ try{
  if(expected)assert(report.build.startsWith(expected),'unexpected release revision')
  assert.equal(report.loadLevel,0)
  console.error('Loaded',report.build,report.resolution,'landscape',width,height,dpr,quality,target,weather,effects)
- for(const mode of modes)for(const index of indices){
+ for(const mode of modes)for(const index of indices[mode]){
    try{await route(mode,index)}
    catch(error){
      const x={stage,error:error.message,report:summary(await capture().catch(()=>null))}
@@ -184,7 +191,7 @@ try{
  }
  assert.deepEqual([errors,writes,sockets,responses],[[],[],[],[]])
  assert.deepEqual(faults,[])
- assert.equal(rows.length,modes.length*indices.length)
+ assert.equal(rows.length,modes.reduce((n,mode)=>n+indices[mode].length,0))
  console.error('PASS',rows.length,'local landscape routes, no writes/sockets/errors')
 }finally{
  await ctx?.close()

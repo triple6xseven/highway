@@ -125,12 +125,13 @@ for(let route=0;route<passes.length;route++){
       const [m,k]=derivative(c.height,s,.01)
       controls.heightDerivativeAbsErr=Math.max(controls.heightDerivativeAbsErr,Math.abs(m-c.grade(s)))
       controls.curvatureDerivativeAbsErr=Math.max(controls.curvatureDerivativeAbsErr,Math.abs(k-c.vertical(s)))
-      if(direction===1){
+      if(g&&direction===1){
         const d=crest-s,city=sampleRoad(g,d,{})
         controls.cityRidgeGradeDifference=Math.max(controls.cityRidgeGradeDifference,Math.abs(city.grade+c.grade(s)))
       }
     }
   }
+  if(!g)continue
   const ridgeHeight=d=>roadFloor(ridgePoint(g,d),{}).y
   for(let d=.65;d<23.9;d+=.25){
     const [,terrainCurvature]=derivative(ridgeHeight,d,.02),contact=roadFloor(ridgePoint(g,d),{})

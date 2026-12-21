@@ -18,7 +18,7 @@ try{
   const rows=await p.evaluate(async()=>{
     Object.defineProperty(navigator,'onLine',{value:false})
     const {passBoards}=await import('/src/pass-boards.js')
-    const {mountainRoutes,tougeLength}=await import('/src/mountain-contract.js')
+    const {cityMountainRoutes,mountainRoutes,tougeLength}=await import('/src/mountain-contract.js')
     const {selectPass}=await import('/src/touge-track.js')
     const {climbs,crest}=await import('/src/city/climbs.js')
     const {ridgePoint}=await import('/src/city/ridge-road.js')
@@ -36,7 +36,7 @@ try{
       headline:chip.firstElementChild.lastElementChild.textContent
     })
     const rows=[]
-    for(const city of [false,true])for(const route of mountainRoutes){
+    for(const city of [false,true])for(const route of (city?cityMountainRoutes:mountainRoutes)){
       selectPass(route.index)
       let player={s:0,slip:0,variant:0}
       if(city){
@@ -76,7 +76,7 @@ try{
     }
     return rows
   })
-  assert.equal(rows.length,22)
+  assert.equal(rows.length,24)
   for(const row of rows){
     const {route,city,ready,ongoing,hidden,restored,finish,handOff,expired}=row
     const name=route.name+(city?' (City)':' (standalone)')
@@ -93,6 +93,6 @@ try{
     }
   }
   const reads=rows.reduce((n,r)=>n+r.rideReads+r.finishReads,0)
-  assert.equal(reads,0,'avoid DOM reads on unchanged controls over 1,980 drive and 990 receipt frames')
-  console.log('11 City + 11 standalone; ready, moving, hide/restore, City receipt/expiry; static control reads:',reads)
+  assert.equal(reads,0,'avoid DOM reads on unchanged controls over 2,160 drive and 990 receipt frames')
+  console.log('11 City + 13 standalone; ready, moving, hide/restore, City receipt/expiry; static control reads:',reads)
 }finally{await browser?.close();await server.close()}

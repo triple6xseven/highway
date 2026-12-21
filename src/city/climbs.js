@@ -1,5 +1,5 @@
 import {tougeHalfWidth} from '../touge-track.js'
-import {mountainRoutes,routeFromPose,tougeLength} from '../mountain-contract.js'
+import {cityMountainRoutes,routeFromPose,tougeLength} from '../mountain-contract.js'
 
 // The centre of each slip road is halfway between north/south streets.
 // dir is the sign of world Z while climbing. No branch covers an avenue.
@@ -17,7 +17,7 @@ const mouths={
   ridge9:[-420,-495,-1,0,0xed9f91,'Orchid Maze · Look north, just east of the moon garden'],
   ridge10:[1020,735,1,8,0xf5bd7f,'Orrery Court · Look south on the easternmost road']
 }
-export const climbs=Object.freeze(mountainRoutes.map(route=>{
+export const climbs=Object.freeze(cityMountainRoutes.map(route=>{
   const [x,z,dir,zone,ink,clue]=mouths[route.id]
   return Object.freeze({...route,x,z,dir,zone,ink,clue})
 }))

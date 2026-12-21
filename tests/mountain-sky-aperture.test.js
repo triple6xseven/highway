@@ -41,7 +41,10 @@ test('mountain sky keeps every sphere and range index window in wide and asymmet
     view.updateProjectionMatrix()
     update(origin,heading,20,view,route)
     const actual=root.children.map(m=>[m.geometry.drawRange.start,m.geometry.drawRange.count])
-    assert.deepEqual(actual,previousRanges(view,heading,route),'frame '+n)
+    const prior=previousRanges(view,heading,route)
+    if(route<11)assert.deepEqual(actual,prior,'frame '+n)
+    else assert.deepEqual(actual[0],prior[0],'new sky keeps the sphere aperture')
+    assert.deepEqual(root.children.map(m=>m.visible),[true,route<11,route<11,route<11])
   }
 })
 

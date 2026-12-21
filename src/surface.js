@@ -79,6 +79,7 @@ const roadShader=common+coverageGLSL+`
   uniform float roadRange,valleyRange;
   varying float along;
   uniform float circuit, lapPosition, direction, passRoad, plaza;
+  uniform float passPaint;
   varying vec2 crossSection;
   varying vec3 local;
   float stripe(float x,float width){
@@ -114,6 +115,8 @@ const roadShader=common+coverageGLSL+`
     if(dissolve(abs(d),end*.81,end) || (passRoad>.5 && dissolve(eye,.82*limit,limit)))discard;
     float fog=smoothstep(52.-34.*storm.z,(.97-.47*storm.z)*limit,dist);
     if(passRoad>.5)neon=mix(vec3(.96,.24,.25),vec3(.39,.75,.99),float(x>0.));
+    if(passPaint==1.)neon=mix(vec3(1.,.26,.46),vec3(.31,.91,1.),float(x>0.));
+    else if(passPaint==2.)neon=vec3(.81,.59,.35);
     vec3 col;
     if (a>8.3999+7.6*wide-3.2*passRoad && h>.0001){
       // The vertical rail shares the continuous footprint with the curb.
@@ -125,6 +128,15 @@ const roadShader=common+coverageGLSL+`
       col*=1.-seam*.82;
       col+=(.85*neon+.26)*stripe(h-.675,.04);
       col+=stripe(h-.11,.048)*repeatStripe(s,6.,.36,alongAA)*vec3(.85,.55,.49);
+      if(passPaint==1.){
+        col=vec3(.16,.084,.173)*(1.-.33*seam);
+        col+=neon*(.75*stripe(h-.64,.029)+.13*exp(-abs(h-.64)*8.));
+        col+=vec3(.94,.68,.77)*stripe(h-.11,.048)*repeatStripe(s,8.,.31,alongAA);
+      }else if(passPaint==2.){
+        col=(vec3(.134,.161,.163)+.037*sin(h*40.))*(1.-.50*seam);
+        col+=vec3(.78,.65,.46)*stripe(h-.24,.035)*repeatStripe(s,12.,.41,alongAA);
+        col+=vec3(.106,.111,.094)*stripe(h-.71,.033);
+      }
     }else{
       vec2 uv=vec2(x,s);
       vec3 grain=texture2D(rough,uv*vec2(.137,.1125)).rgb;
@@ -156,6 +168,31 @@ const roadShader=common+coverageGLSL+`
         col=mix(col,vec3(.21,.17,.27)+.14*fleck,.67*curb);
         col+=curb*repeatStripe(s,4.,.64,alongAA)*neon*.47;
         col+=stripe(a-.30,.04)*repeatStripe(s,9.,.18,alongAA)*vec3(1.,.86,.52);
+        if(passPaint==1.){
+          // Analog expressway: two lanes per direction, dashed white ink
+          // and separate cyan/rose shoulder strips. No extra texture taps.
+          float contrast=.64+.32*wet+.16*grain.g;
+          vec3 pink=vec3(.58,.14,.30)*exp(-abs(x+.72)*.66);
+          vec3 blueInk=vec3(.16,.31,.52)*exp(-abs(x-3.)*.86);
+          col=vec3(.119,.081,.171)+vec3(.095,.064,.107)*(grain.g+fleck*.50);
+          col+=(pink*.32+blueInk*.47)*contrast+vec3(.17,.135,.18)*light;
+          col=mix(col,vec3(.21,.132,.231)+.12*fleck,curb*.88);
+          col+=neon*stripe(a-4.74,.083)*(.53+.26*wet);
+          col+=neon*.31*exp(-abs(a-4.76)*2.65)*contrast;
+          col+=vec3(.86,.79,.87)*stripe(a-2.19,.041)*repeatStripe(s,16.,2.2,alongAA)*.88;
+          col+=vec3(.98,.65,.62)*stripe(a-.10,.036);
+          col+=neon*curb*.22*repeatStripe(s,8.,1.4,alongAA);
+        }else if(passPaint==2.){
+          // Worn mineral pavement, paired roadside reflectors and headlight
+          // spill. Warm guidance never floods the cold foreground.
+          col=vec3(.119,.156,.168)+vec3(.085,.090,.079)*(grain.g+fleck*.45);
+          col*=1.-.15*tire;
+          col+=vec3(.068,.102,.127)*(.32+.45*wet)+vec3(.29,.25,.16)*light;
+          col+=vec3(.65,.57,.40)*stripe(a-4.16,.045)*.68;
+          col+=vec3(.81,.71,.50)*stripe(x,.045)*repeatStripe(s,15.,1.72,alongAA)*.83;
+          col=mix(col,vec3(.235,.235,.216)+.12*fleck,.79*curb);
+          col+=vec3(.64,.42,.20)*stripe(a-4.79,.079)*repeatStripe(s,12.,.20,alongAA);
+        }
         if(abs(d+lapPosition)<1.||abs(d+lapPosition-2400.)<1.)
           col=mix(vec3(.05),vec3(.99),mod(floor(2.*x)+floor(2.*s),2.));
       }else{
@@ -261,7 +298,7 @@ export function surface(scene,wasm){
   const u={}
   for(const [name,value] of Object.entries({
     abyss:0,tideTime:0,tideMap:null,
-    passRoad:0,plaza:0,wide:0,magic:0,dream:0,finishIn:-200,circuit:0,lapPosition:0,lift:0,detail:0,rough:asphalt(),horizonColor:new T.Vector3(),submerged:0,nitro:0,run:0,resolution:new T.Vector2(),aspect:1,clock:0,horizon:.5,sun:.5,
+    passRoad:0,passPaint:0,plaza:0,wide:0,magic:0,dream:0,finishIn:-200,circuit:0,lapPosition:0,lift:0,detail:0,rough:asphalt(),horizonColor:new T.Vector3(),submerged:0,nitro:0,run:0,resolution:new T.Vector2(),aspect:1,clock:0,horizon:.5,sun:.5,
     fullMirror:1,shadowRange:116,lampOrigin:new T.Vector4(),lampSpread:new T.Vector3(),
     scale:1,distanceM:0,flow:0,tail:new T.Vector3(),dusk:0,direction:1
   }))u[name]={value}
@@ -334,6 +371,7 @@ export function surface(scene,wasm){
     u.wide.value=Number(arcade)
     u.circuit.value=Number(drift)
     u.passRoad.value=course?1:0
+    u.passPaint.value=course?.index===11?1:course?.index===12?2:0
     u.lapPosition.value=s%(course?.length??1680)
     if(drift&&course){
       if(!mountain){

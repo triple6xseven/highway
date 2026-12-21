@@ -12,7 +12,7 @@ The elevation profile drops 139.2 m with three superimposed sine waves. Peak abs
 
 ## Stable route contract
 
-[Mountain IDs](../src/mountain-contract.js) define which route a saved result, City pose, replay or server request refers to. Entries keep their IDs when new roads are added. All eleven connect to the City; the original eight still own the existing standalone multiplayer/board slots. City and standalone starts remain distinct even when they use identical road geometry.
+[Mountain IDs](../src/mountain-contract.js) define which route a saved result, City pose, replay or server request refers to. Entries keep their IDs when new roads are added. Eleven of thirteen connect to the City; the original eight still own the existing standalone multiplayer/board slots. City and standalone starts remain distinct even when they use identical road geometry.
 
 City centreline preparation takes an explicit route sampler. Deferred work may yield between chunks without depending on the route selected in a separate menu or by a peer. Standalone visuals still use the selected-course facade. `node --test tests/mountain-contract.test.js` covers interleaved road generation, exact wire IDs and the difference between City passes and the hangar vehicle codes.
 
@@ -49,3 +49,25 @@ The three additional routes have their own bend stations, height profile and dis
 They are discoverable from Chertogi Goroda and selectable from **Downhill**. Keep the route ID/discovery; use a different local record layout for a different physical course. The original eight routes and their existing record keys are unchanged.
 
 To repeat the 12 controlled finish runs, use `node tests/redesign-six-receipt.mjs`: each route in both directions in both City and solo. To compare to a pre-redesign checkout, run the script with that checkout's path and save its stdout as JSON, then pass the JSON path after the candidate checkout. The eight older profiles must match exactly. Competitive times from version 1 of the three rebuilt courses are available under **Records → Previous layout** and are not compared to the new layout. Parked v1 cars on those roads resume at the same entrance. City co-drivers must use the same release; the old world-standings service still serves the first eight only.
+
+
+## Sunline FM and Lantern Rest
+
+Find both in **Downhill**, not on the City map. They have separate solo records
+in either direction and also work on the same road in Split Screen. They don't
+take City pose or 4-bit City replay slots, or show up on world leaderboards.
+
+- **Sunline FM**: a floating analog expressway, 17.8 m wide instead of 12.8 m.
+  Four painted lanes run through prismatic gates, glassy violet sea, the long
+  opening sweeper and a compound bend. The large striped sun sits in the sky
+  shader rather than adding a billboard, light or post-processing pass.
+- **Lantern Rest**: a descending ribbon through cold pines and amber shelters,
+  with a still tarn, folded reeds, three moored skiffs and a last quiet window.
+  The water surface keeps one absolute level across section boundaries; shore
+  objects are outside the driving ribbon. It uses its own pavement and sky.
+
+Each is a new 2.4 km authored profile, not a reskin or a change to the original
+eleven. Scenery uses the existing 120 m opaque mesh and emissive-point batches.
+The release workflow drives the 13 standalone entries and 11 City entrances
+separately. For the new routes in an isolated Chromium checkout, build once
+and use `node tests/landscape-downhill-matrix.mjs --modes=standalone --routes=11,12 --width=896 --height=414 --dpr=2 --quality=ultra --effects=full`.

@@ -14,17 +14,17 @@ import {skies} from '../src/touge-sky.js'
 test('three new 2.4 km solo routes append as discoverable City passes without renumbering the originals',()=>{
   const legacy=['Midnight Touge','Saffron Ridge','Foxfire Steps','Pearl Viaduct','Violet Fang','Cloud Orchard','Ember Circuit','Last Aurora']
   const next=['Saltglass Causeway','Kestrel Shelf','Vesper Relay']
-  assert.deepEqual(passes.map(([name])=>name),[...legacy,...next])
+  assert.deepEqual(passes.map(([name])=>name),[...legacy,...next,'Sunline FM','Lantern Rest'])
   assert.deepEqual(climbs.map(g=>g.name),[...legacy,...next])
   assert.equal(skies.length,passes.length)
   assert(passes.slice(0,8).every(([,k])=>k.length===25))
-  assert.deepEqual(passes.slice(8).map(([,k])=>k.length),[16,26,23])
+  assert.deepEqual(passes.slice(8,11).map(([,k])=>k.length),[16,26,23])
   assert.equal(tougeHalfWidth,6.4)
   assert.equal(tougeLength,2400)
   const prior=passIndex
   const peak=[],sectors=new Set()
   try{
-    for(let i=sharedPassCount;i<passes.length;i++){
+    for(let i=sharedPassCount;i<climbs.length;i++){
       selectPass(i)
       const down=tougeCourse(1),up=tougeCourse(-1)
       assert(isLocalPass(i))
@@ -75,7 +75,7 @@ test('new solo course IDs cannot leak into legacy online sessions, records or re
   assert(boardKey(new URL('https://example.test/records-v1/descent2/clear/standard/7')))
 })
 
-test('all three solo routes are drivable cleanly in both directions',()=>{
+test('all five solo routes are drivable cleanly in both directions',()=>{
   const legacy=passIndex
   try{
     for(let i=sharedPassCount;i<passes.length;i++)for(const direction of [1,-1]){

@@ -3,7 +3,9 @@ import {mountainSampler,tougeKnots,tougeLength} from './touge-track.js'
 const cards=new Map([
   [8,{family:'saltglass',tag:'Salt flats · Open causeway'}],
   [9,{family:'kestrel',tag:'Alpine shelf · Switchbacks'}],
-  [10,{family:'vesper',tag:'Night relay · Dish array'}]
+  [10,{family:'vesper',tag:'Night relay · Dish array'}],
+  [11,{family:'sunline',tag:'Striped sun · Wide coastal expressway'}],
+  [12,{family:'lantern-rest',tag:'Quiet water · Lantern shelters'}]
 ])
 
 // Bearing diagram, not a geographical map. Use the actual station for

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { passIndex,tougeHalfWidth,mountainSampler,tougeCourse,tougeLength } from './touge-track.js'
+import { passIndex,mountainSampler,tougeCourse,tougeLength } from './touge-track.js'
 import { packedWindowSteps,drawWindow,drawPassWindow } from './draw-window.js'
 import { radialFade } from './visibility.js'
 import { passSky } from './touge-sky.js'
@@ -167,9 +167,9 @@ function copyScenery(source,solid,halo){
 
 function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
   const {point:routePoint,heading:tougeHeading,grade:tougeGrade}=mountainSampler(routeIndex)
-  const {tunnel:isTunnel,bridge:isBridge,lookout:isLookout}=tougeCourse(1,routeIndex)
+  const {tunnel:isTunnel,bridge:isBridge,lookout:isLookout,halfWidth}=tougeCourse(1,routeIndex)
   const first=index*span,end=first+span
-  const width=tougeHalfWidth/5.2
+  const width=halfWidth/5.2
   let seed=(index+1)*8087+routeIndex*17431
   const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   const {coords,tones,faces}=scratch,points=[],sizes=[],tints=[]
@@ -562,7 +562,7 @@ function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
   // parts outside the dynamic ribbon or behind the driver in a hairpin.
   band(first,end,-5.27,-.19,5.27,-.19,0x211c39,0x333059)
   for(const k of [-1,1])band(first,end,5.15*k,-.18,5.27*k,-.18,k===1?0x4a9cbc:0xc35065)
-  for(let s=first;s<end;s+=8){
+  for(let s=first;!lookout?.standaloneShoulders&&s<end;s+=8){
     if(connected&&s<48)continue
     if(sliced)yield
     const tube=isTunnel(s)
@@ -876,7 +876,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     else{
       if(!scratch){
         let clearRoof
-        // The three authored lookouts replace valley houses entirely.
+        // The authored lookouts replace valley houses entirely.
         // Only their procedural neighbours need the road-under-roof grid.
         if(!lookoutStyles[routeIndex]){
           const samples=new Float32Array((tougeLength/8+1)*3),position=new T.Vector3()

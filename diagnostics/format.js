@@ -8,7 +8,7 @@ export const areas=['Highway','Midnight Touge','Saffron Ridge','Foxfire Steps','
   'Violet Fang','Cloud Orchard','Ember Circuit','Last Aurora','Orchid Maze','Abyss Choir',
   'Signal East','Asterion','Helios Plaza','Glassline','Mount Lyra','Tape Beach','Night Basilica',
   'Solstice Square','Little Giant Wood','Orrery Court','Firefly Fen','Opal Garden','Ember Vale','Pearl Cathedral',
-  'Saltglass Causeway','Kestrel Shelf','Vesper Relay']
+  'Saltglass Causeway','Kestrel Shelf','Vesper Relay','Sunline FM','Lantern Rest']
 export const phases=['drive','pause','menu','garage','settings','room','events','race','results','replay','passResult','countdown','academy','lessonResult','touge']
 export const views=['chase','close','bonnet','cockpit','driver']
 export const profiles=['auto','eco','high','ultra','saver']

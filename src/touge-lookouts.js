@@ -1,4 +1,9 @@
-// All three authored landscapes use the existing opaque 120 m batches and
+import {sunlineStyle,paintSunline} from './course-design/sunline-forms.js'
+import {lanternRestStyle,paintLanternRest} from './course-design/lantern-rest-forms.js'
+import {lanternRestMarks} from './course-design/lantern-rest.js'
+import {paintLanternRestAssets} from './touge-lantern-assets.js'
+
+// Authored landscapes use the existing opaque 120 m batches and
 // light sprites. They are outside the timed ribbon, not driveable geometry.
 export const lookoutStyles={
   8:{theme:'salt',accent:0xffe6c6,shelf:[0xb6ac9c,0x849f95],cliff:[0xaab8a3,0x649b94,0x507f82],
@@ -6,7 +11,8 @@ export const lookoutStyles={
   9:{theme:'kestrel',accent:0xff894e,shelf:[0x5d6670,0x474d57],cliff:[0x69707c,0x58647a,0x252c39],
     bridge:[0x4f565f,0x202a38,0xe68c54],bank:-5},
   10:{theme:'vesper',accent:0x9fe5ff,shelf:[0x515875,0x3f4358],cliff:[0x49506e,0x373c59,0x212740],
-    bridge:[0x54618d,0x282e4b,0x83ceff],bank:-3}
+    bridge:[0x54618d,0x282e4b,0x83ceff],bank:-3},
+  11:sunlineStyle,12:lanternRestStyle
 }
 
 const saltMarks=[[54,-1,'pump'],[361,1,'evaporation'],[830,-1,'lease'],[1546,1,'sluice'],[1826,-1,'jetty'],[2298,1,'terminal']]
@@ -14,6 +20,11 @@ const kestrelMarks=[[86,1,'gate'],[382,-1,'split'],[1082,-1,'glacier'],[1742,1,'
 const relayMarks=[[76,-1,'hub'],[407,1,'panel'],[650,-1,'repeater'],[1439,-1,'dish'],[1691,-1,'panel'],[1874,1,'repeater'],[2268,1,'beacon']]
 
 export function paintLookouts(style,first,end,width,api){
+  if(style===sunlineStyle)return paintSunline(first,end,width,api)
+  if(style===lanternRestStyle){
+    paintLanternRest(first,end,width,api)
+    return paintLanternRestAssets(first,end,width,api,lanternRestMarks)
+  }
   const {anchor,band,box,v,tri,glow,routePoint,tougeGrade,isTunnel}=api
   const {accent}=style
   let grade=0

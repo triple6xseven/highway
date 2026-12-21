@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {mountainRoutes,mountainRoute,routeFromPose,passIndexFromPose,tougeLength,tougeVersion,
+import {cityMountainRoutes,hasPreviousPassLayout,mountainRoutes,mountainRoute,routeFromPose,passIndexFromPose,tougeLength,tougeVersion,
   isSharedPass,isLocalPass,replayRouteCode,poseFromReplay,prototypeFromReplay} from '../src/mountain-contract.js'
 import {climbs,crest} from '../src/city/climbs.js'
 import {prepareRoadData,roadData,ridgePoint} from '../src/city/ridge-road.js'
@@ -15,12 +15,12 @@ test('mountain wire/save/board IDs and hangar replay slots are frozen',()=>{
   assert(Object.isFrozen(mountainRoutes))
   assert(climbs.every(Object.isFrozen))
   assert(passes.every(([name,bearings],i)=>name===mountainRoutes[i].name&&Object.isFrozen(bearings)))
-  assert.deepEqual(mountainRoutes.map(({index,id,pose,replay,shared})=>[index,id,pose,replay,shared]),[
+  assert.deepEqual(cityMountainRoutes.map(({index,id,pose,replay,shared})=>[index,id,pose,replay,shared]),[
     [0,'canyon',1,1,true],[1,'ridge1',2,2,true],[2,'ridge2',3,3,true],[3,'ridge3',4,4,true],
     [4,'ridge4',5,5,true],[5,'ridge5',6,6,true],[6,'ridge6',7,7,true],[7,'ridge7',8,8,true],
     [8,'ridge8',9,12,false],[9,'ridge9',10,13,false],[10,'ridge10',11,14,false]
   ])
-  for(const route of mountainRoutes){
+  for(const route of cityMountainRoutes){
     assert(Object.isFrozen(route))
     const {index,pose,replay,shared}=route
     assert.equal(mountainRoute(index),route)
@@ -32,12 +32,18 @@ test('mountain wire/save/board IDs and hangar replay slots are frozen',()=>{
     assert.equal(poseFromReplay(replay),pose)
     assert.equal(prototypeFromReplay(replay),0)
   }
+  assert.deepEqual(mountainRoutes.slice(11).map(({index,id,pose,replay,shared,number})=>[index,id,pose,replay,shared,number]),[
+    [11,'ridge11',null,null,false,'12'],[12,'ridge12',null,null,false,'13']
+  ])
+  assert.deepEqual(mountainRoutes.filter(r=>hasPreviousPassLayout(r.index)).map(r=>r.index),[8,9,10])
+  assert.equal(routeFromPose(12),undefined)
+  assert.equal(routeFromPose(13),undefined)
   for(const ride of [1,2,3]){
     assert.equal(replayRouteCode(0,ride),8+ride)
     assert.equal(poseFromReplay(8+ride),0)
     assert.equal(prototypeFromReplay(8+ride),ride)
   }
-  for(const bad of [null,NaN,Infinity,-1,11,0.5,'1','length','__proto__']){
+  for(const bad of [null,NaN,Infinity,-1,13,0.5,'1','length','__proto__']){
     assert.equal(mountainRoute(bad),undefined)
     assert.equal(isSharedPass(bad),false)
     assert.equal(isLocalPass(bad),false)

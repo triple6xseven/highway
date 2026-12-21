@@ -4,7 +4,7 @@ import {PerspectiveCamera,Scene} from 'three'
 import {makeTouge} from '../src/touge-scenery.js'
 import {passes,tougeCourse} from '../src/touge-track.js'
 
-test('all eleven standalone landscape passes slice optional scenery and preserve submitted geometry',t=>{
+test('all standalone landscape passes slice optional scenery and preserve submitted geometry',t=>{
   let time=0
   t.mock.method(performance,'now',()=>time+=.6)
   const camera=new PerspectiveCamera(55,896/414,.23,520)

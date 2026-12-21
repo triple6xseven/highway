@@ -87,7 +87,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [city, standalone]
+        include:
+          - mode: city
+            expected_routes: 11
+          - mode: standalone
+            expected_routes: 13
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -97,12 +101,13 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - name: Drive all 11 routes in landscape
+      - name: Drive all ${{ matrix.expected_routes }} routes in landscape
         env:
           MODE: ${{ matrix.mode }}
+          EXPECTED_ROUTES: ${{ matrix.expected_routes }}
         run: |
           set -o pipefail
-          node tests/landscape-downhill-matrix.mjs --modes="$MODE" --expected-routes=11 --build="${GITHUB_SHA:0:10}" | tee "landscape-$MODE.jsonl"
+          node tests/landscape-downhill-matrix.mjs --modes="$MODE" --expected-routes="$EXPECTED_ROUTES" --build="${GITHUB_SHA:0:10}" | tee "landscape-$MODE.jsonl"
       - name: Check moving Ultra guardrail markings
         if: matrix.mode == 'city'
         run: node tests/rail-markings-motion.mjs

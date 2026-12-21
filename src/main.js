@@ -43,6 +43,7 @@ import { loadDriveProfile,selectHandling,handlingFor } from './drive-profile.js'
 import { chooseDrive, recordStore } from './physics/session.js'
 import {soloNitroBoost} from './physics/nitro.js'
 import {isSoloNitroPractice} from './nitro-practice.js'
+import {orbitEntryBlock} from './city/orbit-gate.js'
 import { TickClock,stepSeconds,presetName,rulesetFor } from './physics/version.js'
 import { LocalFlightPose } from './local-flight-pose.js'
 import { driftFeedback } from './physics/drift-score.js'
@@ -433,7 +434,7 @@ function watchLeader(trace){
   })
 }
 const standings=passBoards(saved,()=>race,parkCity,(m,i,d)=>room.recordChange(m,i,d),watchLeader,restartPass,save,(variant,key)=>world.warmGhost(variant,key))
-const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,startPass:enterPass,startOrbit:enterOrbitPass,standings,watchLeader,
+const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,startPass:enterPass,startOrbit:enterOrbitPass,orbitBlock:()=>orbitLaunchBlock(race),standings,watchLeader,
   park:parkCity
 })
 const cityAssetMessage='City assets could not load. Reload the game to retry.'
@@ -866,21 +867,19 @@ function sync(){
   streams.update(phase)
   if(playing()||!touchLayout.editing)touchLayout.apply()
 }
-function canLaunchOrbit(ride){
-  return !ride.match&&!ride.openLAN&&!pair&&!ride.player.prototype&&!ride.arena?.active&&!ride.daily&&!isSoloNitroPractice(ride)
+function orbitLaunchBlock(ride){
+  return pair?'Switch to Solo to enter orbit':orbitEntryBlock(ride)
 }
 
 function enterOrbitPass(){
   if(!world||lost||document.hidden||phase!=='drive'||!race.city||orbitLaunch||orbitSession)return false
-  if(!canLaunchOrbit(race)){
-    notify('Orbital Gauntlet needs an ordinary Solo City drive.',3800)
-    return false
-  }
+  const reason=orbitLaunchBlock(race)
+  if(reason){notify(reason,3800);return false}
   const attempt={ride:race}
   orbitLaunch=attempt
   notify('Loading Orbital Gauntlet…',2200)
   import('./orbit-pass/session.js').then(({openOrbitSession})=>{
-    if(orbitLaunch!==attempt||race!==attempt.ride||phase!=='drive'||document.hidden||lost||!canLaunchOrbit(race))return
+    if(orbitLaunch!==attempt||race!==attempt.ride||phase!=='drive'||document.hidden||lost||orbitLaunchBlock(race))return
     screenChange('orbit')
     const session=openOrbitSession(world.renderer,()=>{
       if(orbitSession===session&&phase==='orbit')screenChange('drive')
@@ -891,7 +890,7 @@ function enterOrbitPass(){
     if(orbitLaunch!==attempt||race!==attempt.ride)return
     console.error('Orbital Gauntlet',error)
     if(phase==='orbit'&&!orbitSession)screenChange('drive')
-    if(phase==='drive')notify('Orbit could not load. Return to the entrance or reload to retry.',5000)
+    if(phase==='drive')notify('Orbit could not load. Retry from Map → Passes, or reload.',5000)
   }).finally(()=>{
     if(orbitLaunch===attempt)orbitLaunch=null
   })

@@ -21,7 +21,7 @@ test('the 12th Passes row is discovered by a real unranked City drive and keeps 
   const book=new Exploration().load(progress,[])
   assert.equal(book.routes,12)
   assert.equal(climbs.length,11)
-  assert.equal(passes.length,11)
+  assert.equal(passes.length,13)
   assert.equal(eventById[orbitGate.id],undefined,'Not a rank/warp activity')
   assert.deepEqual([...book.passes],['canyon','ridge5'])
   assert.equal(book.clearOrbit(),false,'Cannot mark a locked gauntlet cleared')
@@ -61,6 +61,13 @@ test('an aircraft, parked car or different elevation does not discover the gate;
     assert.equal(passesOrbitGate({...game,player:{...car,...field}}),false)
   }
   assert.equal(orbitEntryBlock(game),'')
+  for(const status of ['ready','failed','done'])
+    assert.equal(orbitEntryBlock({...game,daily:{status}}),'','An inactive daily must not leave the map action disabled')
+  for(const xSign of [-1,1])for(const zSign of [-1,1]){
+    const a=x+xSign*12,b=z+zSign*12
+    assert.ok(passesOrbitGate({...game,player:{...car,x:a,z:b,altitude:elevation(a,b)}}),'Either edge of the road detects the entrance')
+    assert.equal(passesOrbitGate({...game,player:{...car,x:a+xSign*3,z:b,altitude:elevation(a,b)}}),false,'Driving off the marked street does not discover it')
+  }
   for(const shared of [{openLAN:{}},{match:{}},{localRiders:[{}]},{splitTags:[]}]){
     assert.match(orbitEntryBlock({...game,...shared}),/Solo/)
   }

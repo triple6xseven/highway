@@ -111,6 +111,7 @@
 #cityMap #passPins button[aria-pressed=true] b,#cityMap #passList button[aria-pressed=true] b{
   color:#0a0922;background:var(--pass);text-shadow:none;box-shadow:0 0 11px color-mix(in srgb,var(--pass) 52%,transparent)
 }
+#cityMap #passPins button.locked b{border-style:dashed;color:var(--pass);background:#100c26;box-shadow:none}
 #cityMap .passHeading{display:flex;align-items:center;justify-content:space-between;font-size:13px;margin:2px 0 8px;gap:6px}
 #cityMap .passHeading span{color:#86f7ea;white-space:nowrap;font-size:12px}
 #cityMap #passList{max-height:min(28dvh,265px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
