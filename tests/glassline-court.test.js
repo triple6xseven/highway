@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {elevation,ramps,street} from '../src/city/atlas.js'
-import {chunkIndex,chunks,solidsAt} from '../src/city/blocks.js'
+import {chunkIndex,chunks,insideSolid,solidsAt} from '../src/city/blocks.js'
 import {sites} from '../src/city/street-plan.js'
 import {TileWriter} from '../src/city/blocks-view.js'
 import {glasslineCourt,paintGlasslineCourt} from '../src/city/glassline-court.js'
@@ -33,4 +33,36 @@ test('A single opaque tile owns the pavilion, with no animation or light instanc
   }
   for(const other of chunks)if(other!==tile)paintGlasslineCourt(m,other)
   assert.equal(m.elements,0,'No accidental repetition around the city')
+})
+
+
+test('Prism Court’s folded faces are visible from the first drive without new street geometry',()=>{
+  const {x,z}=glasslineCourt,tile=chunks[chunkIndex(x,z)],m=new TileWriter()
+  paintGlasslineCourt(m,tile)
+  const g=m.finish(),p=g.attributes.position,c=g.attributes.tint,idx=g.index.array
+  assert.equal(idx.length/3,208,'only two more triangles than the old court')
+  assert.ok(idx.byteLength+p.array.byteLength+c.array.byteLength<4900)
+  const point=i=>[p.getX(i),p.getY(i),p.getZ(i)]
+  for(let i=0;i<idx.length;i+=3){
+    const [a,b,d]=[idx[i],idx[i+1],idx[i+2]].map(point)
+    const u=b.map((v,k)=>v-a[k]),v=d.map((n,k)=>n-a[k])
+    assert(Math.hypot(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0])>.0001,
+      'each visible facet uses non-degenerate triangles')
+  }
+  for(const [hex,expect] of [[0xb69bc7,4],[0xcabda6,4],[0x9acfba,4]]){
+    const ids=new Set(idx),matches=[...ids].filter(i=>
+      (c.getX(i)<<16|c.getY(i)<<8|c.getZ(i))===hex)
+    assert.equal(matches.length,expect,'widely spaced tall opaque facets form the color accents')
+    for(const i of matches){
+      const [u,h,v]=point(i)
+      assert(h>.48&&h<4.2&&Math.abs(u-x)<5&&v>z+3&&v<z+4)
+      assert(!insideSolid(u,h,v),'art stays within the existing non-solid shelter')
+    }
+  }
+  // Landmark is off the lane but not buried behind a building when the
+  // driver reaches the marked Glassline first-drive waypoint approach.
+  for(const [from,xTarget] of [[207,x-3],[195,x],[183,x+2.7]])for(let n=1;n<40;n++){
+    const t=n/40,X=480+(xTarget-480)*t,Z=from+(z+3.35-from)*t,Y=2.28+1.44*t
+    assert(Y>elevation(X,Z)&&!insideSolid(X,Y,Z))
+  }
 })

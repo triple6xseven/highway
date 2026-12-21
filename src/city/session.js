@@ -15,7 +15,7 @@ import {parked} from './parked.js'
 // A room must agree on the playable City geometry and contact rules as
 // well as the pose fields. Bump this separately from City scores, local
 // saves and replay IDs when walls, drivable surfaces or contact change.
-const cityWorldRevision=27 // Flared Downhill entries, new stage/monument solids and matched street geometry.
+const cityWorldRevision=28 // Match the visible Little Giant Wood stems and remove their phantom decks.
 export const cityProtocol='cg'+cityVersion+'-a'+cityWorldRevision
 const bounded=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max
 const flags=['brake','nitro','impact','afterglow']

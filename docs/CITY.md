@@ -140,6 +140,10 @@ All presets share boards and a personal jump record within each handling divisio
 
 The judge tests crossings against the segment between physics ticks. The slalom clock interpolates the first and last crossing times. It expires after two minutes or a missed gate. Contact resets a run. Drift points reward speed, angle and the centre of a gate. At the final gate or after seven seconds the chain is banked. A jump needs a ramp launch, at least 0.25 seconds airborne and 8 m of horizontal displacement measured across the nearest map seam. Heading to another stop, switching profile or losing the simulation clock clears active attempts.
 
+### First City drive
+
+From a Solo start in Glassline, open **Map → Explore → Try the short drive**. Follow the avenue to the colored wing at Glassline Court and ease below 20 km/h. Look right to see the folded screens and stone inlays; **See nearby passes** previews the Cloud Orchard entrance. You still need to discover the pass normally. The short drive is optional, moves no car, and never starts a timed run. To dismiss it, use **Not now** or **Stop guide** in Explore.
+
 ### Southern scenic loop
 
 Start at **Asterion → Dawn radar**, face south and follow the green-and-brass signs for **Tape Beach → Mount Lyra → Asterion**. The four corners form a 1.44 km loop on existing streets. This is free driving, not a race or a waypoint: the signs point to the next turn, and the runway and Moonshot ramp are not part of the loop.
@@ -148,7 +152,7 @@ On a separate detour through Temple Drift, look for the Dawn Dial, a copper blad
 
 ### Beyond the avenues
 
-Open **Map → Explore** for three off-road stops: the Dawn Dial in Asterion, the waterfront Bandstand in Tape Beach and Relay Commons in Signal East. Follow the approach shown on the map, then stay between the gold ground marks below 20 km/h to save its field note. There is no timer, ranking or required order. Visits are local to the device and separate from challenge records.
+Open **Map → Explore** for three off-road stops: the Dawn Dial in Asterion, the waterfront Bandstand in Tape Beach and Relay Commons in Signal East. Choose **Show roadside route** to reach the approach on public asphalt. The route ends before the lot: follow the directions to turn in, then stay between the gold ground marks below 20 km/h to save its field note. Guidance never parks the car there or saves the note for you. There is no timer, ranking or required order. Visits are local to the device and separate from challenge records.
 
 Away from the avenues, Orchid Maze, Asterion, Glassline and Night Basilica each have a different ground inlay. Two optional cuts connect existing cross streets: the cloister bend between the Siren Dunes and Basilica, and the amber service lane west of the Orrery's outer avenue. Neither cut changes the ground grip, shortcuts a scored course, or adds traffic. Existing streets remain the faster route. The bandstand has a solid stage and benches; the pull-in and the open space below the shell stay clear.
 
@@ -161,7 +165,7 @@ Layout 4 wraps every 2,160 metres on each axis. Three extra 120 m blocks on each
 Street tiles share quad index buffers. Road, facade and prop passes cache nearby grid indices until the camera crosses a cell or the visibility radius changes. Exact per-tile distance and frustum checks still apply.
 Try the secondary roads immediately east and west of the centre for a series of short crests and a long climb. A 59 m high ridge feeds the lantern pass. On Mount Lyra, three clusters of cut stone mark different levels of the existing Lantern Run: warm stone above the first bend, blue in the middle and rose on the opposite verge lower down. They are scenery, not additional gates.
 
-Civic piers use the same box footprints for rendering and contact. In Lyra the middle shrine sits back from the z=480 cross street, leaving the full crossing open. The wheel probes and road vertices use the same periodic 3 m height field. CPU interpolation follows the terrain mesh diagonal. The turn offsets for the pass come from a second 1D field. The street grid, light atlas and periodic world transforms use the same block size. The city protocol includes the layout version. Clients need the same map to join.
+Civic piers use the same box footprints for rendering and contact. In Lyra the middle shrine sits back from the z=480 cross street, leaving the full crossing open. The wheel probes and road vertices use the same periodic 3 m height field. CPU interpolation follows the terrain mesh diagonal. The turn offsets for the pass come from a second 1D field. The street grid, light atlas and periodic world transforms use the same block size. The city protocol includes the layout version. Clients need the same map to join. Little Giant Wood uses the same tapered, nine-sided trunk for the car, chase camera and recovery checks. Decorative crowns and mushroom caps are not landing platforms. Identically versioned City clients are required; existing parking and records stay intact.
 
 Position and peer interpolation use the shortest displacement in each coordinate. The same gate data supplies judging and rendering. Mesh instances are filtered against the current view and distance range. Eco skips the extra glow pass. A marker is a trigger and can be driven through. Buildings and roof surfaces use the solid map.
 

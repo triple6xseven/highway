@@ -1,5 +1,6 @@
 import {clamp,wrap} from './atlas.js'
 import {solidsAt} from './blocks.js'
+import {canopyBoom,canopyContact,canopyStemRadius} from './canopy-stems.js'
 import {rockBoom,rockContact,rockProfile} from './rock-footprints.js'
 import {mouthRailTopAt,mouthRailThickness} from './mouth-rails.js'
 
@@ -11,7 +12,7 @@ const shapes=[[2.38-radius,1.14-radius,1.35],[1.21-radius,.44-radius,1.51],
 const reach=(forward,right,length,width)=>radius+length*Math.abs(forward)+width*Math.abs(right)
 const pressure=v=>v/Math.sqrt(v*v+.002)
 
-const rounded={nx:0,nz:0,depth:0,arm:0},rockHit={}
+const rounded={nx:0,nz:0,depth:0,arm:0},shapedHit={}
 // The four SAT axes reject most pairs, but they overestimate the radius
 // between two corners. Only when the rectangular cores are separated
 // find their closest points. A vertex against each opposing box covers
@@ -91,6 +92,12 @@ export function boomLength(p,sn,cs,y,rise,length){
     const pad=b.kind==='tower'?.65:.37
     const x=wrap(b.x-p.x)
     let z
+    if(b.kind==='canopy'){
+      const r=canopyStemRadius+pad+allowed
+      if(Math.abs(x)<r&&Math.abs(z=wrap(b.z-p.z))<r)
+        allowed=canopyBoom(b,-x,y,-z,-sn,length>0?rise/length:0,cs,allowed,pad)
+      continue
+    }
     if(b.kind==='rock'){
       if(Math.abs(x)>b.w*.66+pad+allowed)continue
       z=wrap(b.z-p.z)
@@ -134,13 +141,22 @@ export function walls(game,previousY,nearby=solidsAt(game.player.x,game.player.z
   for(let i=0;i<nearby.length;i++){
     const b=nearby[i]
     if(p.altitude>=b.top-(b.kind==='deck'?.55:.035)||p.altitude+height<=b.y)continue
+    if(b.kind==='canopy'){
+      const x=wrap(p.x-b.x),z=wrap(p.z-b.z)
+      if(Math.abs(x)<canopyStemRadius+ex&&Math.abs(z)<canopyStemRadius+ez&&
+        canopyContact(shapedHit,b,p.altitude,x,z,sn,cs,length,width,radius)){
+        const {nx,nz,depth}=shapedHit,arm=Math.hypot(length,width)
+        strike(game,nx,nz,depth,sn*nx-cs*nz,cs*nx+sn*nz,-arm,arm,length,width)
+      }
+      continue
+    }
     if(b.kind==='rock'){
       const x=wrap(p.x-b.x),z=wrap(p.z-b.z)
       if(Math.abs(x)>b.w*.66+ex||Math.abs(z)>b.d*.66+ez)continue
       const profile=rockProfile(b)
       if(profile){
-        if(rockContact(rockHit,profile,b,p.altitude,x,z,sn,cs,length,width,radius)){
-          const {nx,nz,depth}=rockHit,arm=Math.hypot(length,width)
+        if(rockContact(shapedHit,profile,b,p.altitude,x,z,sn,cs,length,width,radius)){
+          const {nx,nz,depth}=shapedHit,arm=Math.hypot(length,width)
           strike(game,nx,nz,depth,sn*nx-cs*nz,cs*nx+sn*nz,-arm,arm,length,width)
         }
         continue

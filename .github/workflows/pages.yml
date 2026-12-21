@@ -57,20 +57,6 @@ jobs:
       - run: node tests/offline-update.mjs
       - run: node tests/offline-natural-activation.mjs
         timeout-minutes: 2
-      - run: node tests/city-relic-upgrade.mjs
-      - run: node tests/new-city-pass-discovery.mjs
-      - run: node tests/ride-diagnostics.mjs --stages
-      - run: node tests/menu-journey.mjs
-      - run: node tests/driver-camera-live.mjs
-      - run: node tests/graphics-pass-hud.mjs
-      - run: node tests/city-hud-coast.mjs
-        timeout-minutes: 2
-      - run: node tests/city-radar-dom.mjs
-        timeout-minutes: 2
-      - run: node tests/rear-input-live.mjs
-        timeout-minutes: 2
-      - run: node tests/city-camera-rotation.mjs
-        timeout-minutes: 2
       - run: node tests/city-launch-switch.mjs
         timeout-minutes: 2
       - run: node tests/city-scene-lifecycle-live.mjs
@@ -85,6 +71,38 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+
+  # City drive and device regressions are independent from the release
+  # packaging job. Deploy still waits for both sets of requirements.
+  browser-city:
+    name: City drive and device checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/city-starter-drive.mjs
+        timeout-minutes: 3
+      - run: node tests/city-relic-upgrade.mjs
+      - run: node tests/new-city-pass-discovery.mjs
+      - run: node tests/ride-diagnostics.mjs --stages
+      - run: node tests/menu-journey.mjs
+      - run: node tests/driver-camera-live.mjs
+      - run: node tests/graphics-pass-hud.mjs
+      - run: node tests/city-hud-coast.mjs
+        timeout-minutes: 2
+      - run: node tests/city-radar-dom.mjs
+        timeout-minutes: 2
+      - run: node tests/rear-input-live.mjs
+        timeout-minutes: 2
+      - run: node tests/city-camera-rotation.mjs
+        timeout-minutes: 2
 
   # Wide view is a release gate in both entry modes, not an optional
   # smoke after publishing. Shards run beside the ordinary build gates.
@@ -165,7 +183,7 @@ jobs:
 
   deploy:
     if: github.ref == 'refs/heads/main'
-    needs: [build, landscape, mobile-map]
+    needs: [build, browser-city, landscape, mobile-map]
     runs-on: ubuntu-latest
     permissions:
       pages: write

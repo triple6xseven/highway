@@ -3,6 +3,7 @@ import {parkingFasciaSolid,parkingSolids,parkingTile} from './parking.js'
 import {mouthRailSolids,mouthRailContains,mouthRailTopAt,mouthRailThickness,legacyMouthPropClearance} from './mouth-rails.js'
 import {sanctumWalls} from './keep-plan.js'
 import {civicSolids} from './site-solids.js'
+import {canopyStemRadius,inCanopyStem} from './canopy-stems.js'
 import {tapeBandstandSolids} from './tape-beach-bandstand-plan.js'
 import {quarter,block,half,wrap,elevation,region,hash,roofs,hairpin,street} from './atlas.js'
 
@@ -17,7 +18,8 @@ export const obstacles=[]
 const wrappedCell=i=>((i%count)+count)%count
 export function visitSolidChunks(item,visit){
   const {x,z,w,d}=item
-  const dx=w*.5+block*.5+5,dz=d*.5+block*.5+5
+  const r=item.kind==='canopy'?canopyStemRadius:0
+  const dx=Math.max(w*.5,r)+block*.5+5,dz=Math.max(d*.5,r)+block*.5+5
   const x0=Math.floor((x+half-dx)/block),z0=Math.floor((z+half-dz)/block)
   const x1=Math.min(x0+count-1,Math.floor((x+half+dx)/block))
   const z1=Math.min(z0+count-1,Math.floor((z+half+dz)/block))
@@ -121,6 +123,11 @@ export function insideSolid(x,y,z,margin=0,propPlacement=false){
     const b=obstacles[i]
     if(propPlacement&&b.mouthRail){
       if(legacyMouthPropClearance(b,x,y,z,margin))return true
+      continue
+    }
+    if(b.kind==='canopy'&&!propPlacement){
+      const dx=wrap(x-b.x),dz=wrap(z-b.z),r=canopyStemRadius+margin
+      if(Math.abs(dx)<r&&Math.abs(dz)<r&&inCanopyStem(b,dx,y,dz,margin))return true
       continue
     }
     if(y<=b.y||y>=b.top||Math.abs(wrap(x-b.x))>=b.w*.5+margin||Math.abs(wrap(z-b.z))>=b.d*.5+margin)continue

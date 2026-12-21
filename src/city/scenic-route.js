@@ -13,6 +13,18 @@ const point=i=>[i%side*block-half,Math.floor(i/side)*block-half]
 const gap=(a,b)=>Math.hypot(wrap(b[0]-a[0]),wrap(b[1]-a[1]))
 const same=(a,b)=>gap(a,b)<epsilon
 
+// The route ends on public asphalt, 3.25 m toward the appropriate pull-in
+// side of each street. The driver takes the last off-road leg manually;
+// neither reaching this point nor following any route unlocks a field note.
+const fieldEntries=Object.freeze({
+  'dawn-dial':Object.freeze({x:-483.25,z:79.6,azimuth:-Math.PI/2}),
+  'tape-bandstand':Object.freeze({x:67.5,z:723.25,azimuth:Math.PI}),
+  'relay-commons':Object.freeze({x:548,z:-603.25,azimuth:0})
+})
+export function fieldNoteStreetEntry(site){
+  return site?.fieldNote&&Object.hasOwn(fieldEntries,site.id)?fieldEntries[site.id]:null
+}
+
 // Every link is a single street segment (not a line through an interior).
 // Sweep the same static collision boxes the City car uses; the authored
 // ground-level gaps are authoritative even where scenery has no hitbox.
@@ -211,6 +223,7 @@ export class ScenicStreetGuide{
   get z(){return this.target[1]}
   get instruction(){
     const {points,next}=this,a=points[next-1],b=points[next],c=points[next+1]
+    if(this.view.fieldNote&&(!c||next===points.length-2&&gap(b,c)<=laneHalf))return 'Roadside approach'
     if(!a||!c)return 'Vista entry'
     const onGrid=v=>Math.abs(v-block*Math.round(v/block))<epsilon
     if(next===1&&!onGrid(a[0])&&!onGrid(a[1])&&gap(a,b)<=laneHalf+epsilon&&
@@ -219,13 +232,15 @@ export class ScenicStreetGuide{
     const turn=wrap(b[0]-a[0])*wrap(c[1]-b[1])-wrap(b[1]-a[1])*wrap(c[0]-b[0])
     return Math.abs(turn)<epsilon?'Follow the street':turn>0?'Turn right at junction':'Turn left at junction'
   }
-  update({x,z,ridge,prototype,airborne},warps){
+  update({x,z,altitude,ridge,prototype,airborne},warps){
     if(ridge||prototype||warps!==this.warps)return 'cancelled'
     if(airborne)return 'following'
     const {points}=this,last=points.length-1
     let b=this.target
     while(this.next<last&&Math.hypot(wrap(x-b[0]),wrap(z-b[1]))<8)b=points[++this.next]
-    if(this.next>=last&&Math.hypot(wrap(x-b[0]),wrap(z-b[1]))<11)return 'arrived'
+    const field=this.view.fieldNote
+    if(this.next>=last&&Math.hypot(wrap(x-b[0]),wrap(z-b[1]))<(field?5:11)&&
+      (!field||Number.isFinite(altitude)&&Math.abs(altitude-elevation(x,z))<1.2))return 'arrived'
     const a=points[this.next-1],dx=wrap(b[0]-a[0]),dz=wrap(b[1]-a[1])
     const px=wrap(x-a[0]),pz=wrap(z-a[1]),len=dx*dx+dz*dz
     const f=len?Math.max(0,Math.min(1,(px*dx+pz*dz)/len)):0

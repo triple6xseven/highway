@@ -76,6 +76,37 @@ export const cell=3, tiles=size/cell
 export const heights=new Float32Array(tiles*tiles)
 export const bends=new Float32Array(tiles)
 const peak=(v,start,end)=>1-smooth(start,end,Math.abs(v))
+export function fillRelief(target,east,south){
+  // The axis curves have compact support. Visit only their nonzero
+  // columns, in the original term order. Keep the whole row at double
+  // precision until writing it back to the shared Float32 terrain.
+  const width=east.length,row=new Float64Array(width)
+  const axes=['ridge','garden','shelf','trench','dune','west','east','boulevard'].map(name=>{
+    const values=Float64Array.from(east,x=>x[name]),spans=[]
+    for(let i=0;i<width;){
+      while(i<width&&values[i]===0)i++
+      const start=i
+      while(i<width&&values[i]!==0)i++
+      if(i>start)spans.push([start,i])
+    }
+    return {name,values,spans}
+  })
+  const petals=Float64Array.from(east,x=>x.petal)
+  for(let j=0;j<south.length;j++){
+    const z=south[j]
+    row.fill(0)
+    for(const {name,values,spans} of axes){
+      const amount=z[name]
+      if(amount===0)continue
+      for(const [a,b] of spans){
+        if(name==='garden')for(let i=a;i<b;i++)row[i]+=values[i]*amount*(10+5.5*petals[i]*z.petal)
+        else if(name==='trench')for(let i=a;i<b;i++)row[i]-=values[i]*amount
+        else for(let i=a;i<b;i++)row[i]+=values[i]*amount
+      }
+    }
+    target.set(row,j*width)
+  }
+}
 function relief(){
   const east=[],south=[]
   for(let i=0;i<tiles;i++){
@@ -106,11 +137,7 @@ function relief(){
       boulevard:peak(a,0,286)*(4.2+3.1*Math.sin(.047*a))+peak(wrap(a+521),0,210)*13
     })
   }
-  for(let j=0;j<tiles;j++)for(let i=0;i<tiles;i++){
-    const x=east[i],z=south[j]
-    heights[i+tiles*j]=x.ridge*z.ridge+x.garden*z.garden*(10+5.5*x.petal*z.petal)+
-      x.shelf*z.shelf-x.trench*z.trench+x.dune*z.dune+x.west*z.west+x.east*z.east+x.boulevard*z.boulevard
-  }
+  fillRelief(heights,east,south)
 }
 relief()
 carveTrails(heights,cell,tiles)

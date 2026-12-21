@@ -14,6 +14,8 @@ Run `node tests/city-queue-connected.mjs` with Chromium installed (or set `CHROM
 
 After building, `node scripts/offline.mjs --check` rechecks the exact directory the Pages workflow uploads without rewriting it. The generated list hashes every emitted file, including lazy chunks below `assets/`; extra, changed or absent assets fail the check. This validates the contents of the built output, not whether a separate host has finished serving them.
 
+The Pages publish run builds the archive in one job and runs City driving, device, landscape, and mobile map checks in parallel. Every check still gates publishing; only the deploy job on main can write to Pages. To verify a release, check the build ID in the JavaScript actually served by Pages, not just the Actions badge.
+
 Run `node tests/offline-update.mjs` with Chromium installed. It exercises two real service workers on loopback. A mixed initial deployment cannot become a waiting update. If a lazy asset goes missing after install, the working release stays in charge until the waiting worker can verify and replace that asset. Another game tab opened during the repair blocks early takeover. The fixture then loads the repaired release and imports its lazy chunk offline. It edits only a throwaway browser cache; never clear a player's saves to update.
 
 ## Foxfire Steps vertical slice

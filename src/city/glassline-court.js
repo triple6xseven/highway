@@ -3,8 +3,15 @@ import {block,elevation} from './atlas.js'
 // A quiet corner on the Glassline bypass, outside the stunt run-up and
 // both carriageways. This one shelter belongs to the existing opaque tile.
 export const glasslineCourt={x:511,z:154}
-const slate=0x34304a,steel=0x4c5265,soffit=0x203649,ceramic=0xbfd2d0,edge=0xe0e3c9
-const deepGlass=0x244864,seaGlass=0x649da2,warm=0xc18a55,shadow=0x4d4358
+const slate=0x34304a,steel=0x4c5265,soffit=0x203649,edge=0xe0e3c9
+const warm=0xc18a55,shadow=0x4d4358
+const roofGlaze=[[0xa1c6d0,0x739bb9,0x739bb9,0xb7d2ca],[0x547184,0x547184,0x547184,0x547184]]
+const floorInlay=[0x65577c,0x587282,0x467c7c,0x756474]
+const sunbreak=[
+  [0xb69bc7,0x575886],[0x84bccc,0x456789],[0xcabda6,0x706384],
+  [0x9acfba,0x507987],[0x7d9fc6,0x555f88]
+]
+const interior=([x,z])=>[.9*x,.9*z,.055]
 const roof=[[-8.75,5.75,-4.55,5.12,3.98],[-4.0,4.87,-5.24,5.01,4.0],
   [.15,5.18,-5.83,5.19,3.72],[5.3,6.42,-5.52,5.71,3.27],[8.95,7.53,-3.97,6.18,2.88]]
 const corners=[[-8.7,-6.5],[7.6,-6.5],[9.4,-4.4],[9.4,4.8],[7.2,6.6],[-7.3,6.6],[-9.35,4.3],[-9.35,-4.5]]
@@ -20,7 +27,12 @@ export function paintGlasslineCourt(m,tile){
   for(let i=0;i<corners.length;i++){
     const [a,b]=corners[i],[c,d]=corners[(i+1)%corners.length]
     m.quad(floor(a,b,.055),floor(c,d,.055),floor(.9*c,.9*d,.055),floor(.9*a,.9*b,.055),i<3?steel:slate,4)
-    m.quad(floor(.9*a,.9*b,.055),floor(.9*c,.9*d,.055),floor(0,0,.056),floor(0,0,.056),i%2?0x595372:0x625e7a,4)
+  }
+  // Four broad stone facets continue the colors of the wing above. Pair
+  // the old single-triangle sectors without submitting degenerate faces.
+  for(let i=0;i<corners.length;i+=2){
+    const at=j=>floor(...interior(corners[j%corners.length]))
+    m.quad(at(i),at(i+1),at(i+2),floor(.84,-.92,.055),floorInlay[i/2],4)
   }
   // Two supports carry the asymmetric folded ceramic wing. All visible
   // surfaces are opaque material facets; no glow sprite or new shader.
@@ -32,7 +44,7 @@ export function paintGlasslineCourt(m,tile){
   for(let i=0;i<roof.length-1;i++){
     const a=roof[i],b=roof[i+1]
     for(let j=0;j<2;j++){
-      m.quad(lip(a,j),lip(b,j),lip(b,j+1),lip(a,j+1),j===0?(i%2?0x8db7bd:ceramic):0x567c8c,4)
+      m.quad(lip(a,j),lip(b,j),lip(b,j+1),lip(a,j+1),roofGlaze[j][i],4)
       m.quad(lip(a,j,.31),lip(b,j,.31),lip(b,j+1,.31),lip(a,j+1,.31),j===0?soffit:slate)
     }
     m.quad(lip(a,0),lip(b,0),lip(b,0,.31),lip(a,0,.31),edge)
@@ -40,12 +52,17 @@ export function paintGlasslineCourt(m,tile){
   }
   for(const a of [roof[0],roof.at(-1)])for(let j=0;j<2;j++)
     m.quad(lip(a,j),lip(a,j+1),lip(a,j+1,.31),lip(a,j,.31),edge)
-  // A set of angled privacy fins and a weathered timber seat read as a
-  // place to stop, while keeping the open sides and negative space above.
+  // Faceted sunbreaks rise out of the original low wall. Their folded
+  // silhouette reads from the south approach and from the avenue beside
+  // the court, without a new prop, light source or transparent layer.
   box(-.91,.04,3.38,8.75,.58,1.1,slate,4)
-  for(let i=0;i<5;i++){
+  for(const [i,[light,dark]] of sunbreak.entries()){
     const u=-4.4+i*1.72,v=3.0+i*.082
-    m.quad(at(u,.50,v),at(u+1.40,.50,v+.49),at(u+1.02,3.6+i*.14,v+.49),at(u-.27,3.20+i*.14,v),i%2?deepGlass:seaGlass,4)
+    const lo=at(u,.50,v+.42),fold=at(u+.64,.50,v+.035),hi=at(u+1.4,.50,v+.48)
+    const shoulder=at(u-.17,2.92+i*.17,v+.44),peak=at(u+.67,3.60+i*.14,v+.03)
+    const notch=at(u+1.10,2.55+i*.19,v+.47)
+    m.quad(lo,fold,peak,shoulder,light,4)
+    m.quad(fold,hi,notch,peak,dark,4)
   }
   box(-2.87,.05,1.7,.50,.66,1.47,shadow)
   box(2.85,.05,1.7,.50,.66,1.47,shadow)

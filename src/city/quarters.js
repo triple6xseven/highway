@@ -1,5 +1,6 @@
 // Built into the existing tile batches. Bases use the collision footprints.
 import {hash,elevation} from './atlas.js'
+import {canopyStem,canopyStemHeight} from './canopy-stems.js'
 const tau=2*Math.PI
 export function winterWalk(m,c){
   if(c.x!==900||Math.abs(c.z+660)>120)return
@@ -54,13 +55,14 @@ export function quarterArt(m,b){
     m.box(x,t-1.6,z,.6,3.8,.6,0xffe6a1,2)
     m.glow(x,t,z,0xffb144,8)
   }else if(kind==='canopy'){
+    const stem=canopyStem(b),height=canopyStemHeight(b,stem)
     if(i%3===0){
-      skirt(y,4.6,h,2.5,0x432d4b)
+      skirt(y,stem.base,height,stem.tip,0x432d4b,stem.n)
       for(let j=0;j<4;j++)skirt(t-28+j*10,26-j*4,24,1,[0x13555b,0x137677,0x229c89,0x49cda2][j])
       return true
     }
     const r=14+hash(i)*12,cap=[0xdf5086,0x725be4,0x28cfc0][i%3]
-    skirt(y,4.4,h+5,2.8,0x695179)
+    skirt(y,stem.base,height,stem.tip,0x695179,stem.n)
     skirt(t-6,3,6,r,0xffae85,12)
     skirt(t,r,8,r*.63,cap,12)
     skirt(t+8,r*.63,4,0,cap,12)

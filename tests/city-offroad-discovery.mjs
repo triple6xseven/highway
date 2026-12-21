@@ -21,7 +21,9 @@ try{
     Object.defineProperty(navigator,'standalone',{value:true})
     Object.defineProperty(navigator,'onLine',{value:false})
     Object.defineProperty(navigator,'getGamepads',{value:()=>[]})
-    const cityPark={x:-493.5,z:79.6,azimuth:-Math.PI/2,altitude:0,spot:'drift',ridge:0,climb:0}
+    const roadside=new URLSearchParams(location.search).has('roadside')
+    const cityPark={...(roadside?{x:-480,z:48,azimuth:Math.PI}:{x:-493.5,z:79.6,azimuth:-Math.PI/2}),
+      altitude:0,spot:'drift',ridge:0,climb:0}
     localStorage.setItem('highway.afterglow.v1',JSON.stringify({quickMode:'solo',quality:'eco',
       muted:true,view:'chase',control:'thumb',handling:'sport',weather:'clear',variant:0,cityPark,
       thumbDefaultsRevision:1,analog:{anywherePad:true,fixedPad:false,pushNitro:false},
@@ -35,8 +37,8 @@ try{
   })
   const wait=(fn,arg)=>page.waitForFunction(fn,arg,{polling:100})
   const tap=selector=>page.locator(selector).tap()
-  async function launch(){
-    await page.goto(addr,{waitUntil:'domcontentloaded'})
+  async function launch(query=''){
+    await page.goto(addr+query,{waitUntil:'domcontentloaded'})
     await wait(()=>window.highwayReport?.().draws>0)
     await tap('#city')
     await wait(()=>highwayReport().phase==='drive'&&!!highwayReport().city&&highwayReport().triangles>1000)
@@ -45,9 +47,38 @@ try{
     if(open)await tap('#cityStop')
     await tap('#mapSites [data-spot=dawn-dial]')
     assert.equal(await page.locator('#travelSpot').isVisible(),false)
-    assert.equal(await page.locator('#markSpot').isVisible(),false)
+    assert.equal(await page.locator('#markSpot').isVisible(),true)
     assert.equal(await page.locator('#mapTarget').isVisible(),true)
   }
+  // The guidance ends on the public street; only an actual pull-in can
+  // award the discovery. This fixture starts on the avenue, not in the lot.
+  await launch('?roadside=1')
+  const roadStart=await page.evaluate(()=>highwayReport())
+  assert(Math.hypot(roadStart.city.x+480,roadStart.city.z-48)<.2)
+  await page.setViewportSize({width:568,height:320})
+  await map()
+  assert.equal(await page.locator('#markSpot').textContent(),'Show roadside route')
+  assert((await page.locator('#markSpot').evaluate(b=>b.offsetHeight))>=44)
+  await tap('#markSpot')
+  await wait(()=>!document.getElementById('spotHint').hidden&&document.getElementById('spotHint').textContent.includes('Dawn Dial'))
+  await tap('#cityStop')
+  assert.equal(await page.locator('#markSpot').textContent(),'Clear route')
+  const line=await page.locator('#scenicStreetRoute path').first().getAttribute('d')
+  assert(line?.endsWith('L596.75 1159.6'),'Road route ends before the off-road discovery')
+  assert(!line.includes('580 1159.6'),'Do not navigate to the note coordinate itself')
+  await tap('#leaveMap')
+  await page.keyboard.down('ArrowUp')
+  try{await wait(()=>document.getElementById('notice').textContent.startsWith('Roadside approach'))}
+  finally{await page.keyboard.up('ArrowUp')}
+  const roadEnd=await page.evaluate(()=>highwayReport())
+  assert.equal(roadEnd.warps,roadStart.warps)
+  assert.equal(roadEnd.hits,roadStart.hits)
+  assert.equal(roadEnd.city.breaks,roadStart.city.breaks)
+  assert.equal(roadEnd.city.target,'')
+  assert(Math.abs(roadEnd.city.x+480)<1,'Arrival stays on the avenue')
+  assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),null)
+  await page.setViewportSize({width:896,height:414})
+
   await launch()
   const before=await page.evaluate(()=>highwayReport())
   assert(Math.abs(before.city.x+493.5)<.2,'Use actual saved-park City entry')
@@ -96,7 +127,7 @@ try{
   await map()
   assert.match(await page.locator('#mapHint').textContent(),/Discovered · 1 \/ 3/)
   assert.deepEqual(errors,[])
-  console.log(JSON.stringify({before:before.city,after:after.city,warps:after.warps-before.warps,errors}))
+  console.log(JSON.stringify({roadside:{start:[roadStart.city.x,roadStart.city.z],arrival:[roadEnd.city.x,roadEnd.city.z],noteAwarded:false},before:before.city,after:after.city,warps:after.warps-before.warps,errors}))
 }finally{
   await browser?.close()
   await server.close()
