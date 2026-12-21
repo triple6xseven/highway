@@ -1,6 +1,6 @@
 // A second finger can drive a HUD control without generating a click on
 // iOS. Only the opted-in button owns it; pedals and other UI stay native.
-export function bindRideTap(button,activate,enabled=()=>true){
+export function bindRideTap(button,activate,enabled=()=>true,{secondaryOnly=false}={}){
   const doc=button.ownerDocument,win=doc?.defaultView
   let touch=null,touchClickUntil=0
   const available=()=>!button.disabled&&!button.hidden&&enabled()
@@ -18,7 +18,14 @@ export function bindRideTap(button,activate,enabled=()=>true){
       touchClickUntil=0
       return
     }
-    if(e.pointerType!=='touch'&&e.pointerType!=='pen'||touch||!available()||!inside(e))return
+    if(e.pointerType!=='touch'&&e.pointerType!=='pen')return
+    // A normal first finger already gets the browser's real click. Do not
+    // intercept it or open/close a panel before that native activation.
+    if(secondaryOnly&&e.isPrimary!==false){
+      if(!touch)touchClickUntil=0
+      return
+    }
+    if(touch||!available()||!inside(e))return
     touch={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false}
     prevent(e)
     e.stopPropagation()
@@ -39,7 +46,13 @@ export function bindRideTap(button,activate,enabled=()=>true){
   button.addEventListener('pointermove',drift)
   button.addEventListener('pointerup',e=>finish(e,true))
   button.addEventListener('pointercancel',e=>finish(e,false))
-  button.addEventListener('lostpointercapture',e=>finish(e,false))
+  button.addEventListener('lostpointercapture',e=>{
+    // Touch implicitly captures the hit element, often the SVG inside
+    // Pause. Moving the capture to this button can dispatch a bubbling
+    // loss on that child before our release; the contact is still ours.
+    if(e.target!==button&&button.hasPointerCapture?.(e.pointerId))return
+    finish(e,false)
+  })
   button.addEventListener('pointerleave',e=>{
     if(!button.hasPointerCapture?.(e.pointerId))finish(e,false)
   })

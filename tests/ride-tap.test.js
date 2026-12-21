@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {bindRideTap} from '../src/ride-tap.js'
 
-function fixture(){
+function fixture(options){
   let hits=0,enabled=true,capture
   const win=new EventTarget(),doc=Object.assign(new EventTarget(),{defaultView:win,hidden:false})
   const button=Object.assign(new EventTarget(),{
@@ -10,10 +10,11 @@ function fixture(){
     getBoundingClientRect:()=>({left:10,top:15,right:82,bottom:62}),
     setPointerCapture:id=>{capture=id},hasPointerCapture:id=>id===capture
   })
-  bindRideTap(button,()=>hits++,()=>enabled)
-  function emit(type,overrides={}){
+  bindRideTap(button,()=>hits++,()=>enabled,options)
+  function emit(type,{target,...overrides}={}){
     const event=Object.assign(new Event(type,{cancelable:true}),{button:0,pointerId:51,pointerType:'touch',
       isPrimary:false,clientX:32,clientY:40,detail:1,...overrides})
+    if(target)Object.defineProperty(event,'target',{value:target})
     button.dispatchEvent(event)
     return event
   }
@@ -27,6 +28,43 @@ test('a non-primary touch activates on its own release without any click and ign
   emit('pointerup',{pointerId:31})
   assert.equal(hits(),0)
   emit('pointerup',{clientX:36})
+  assert.equal(hits(),1)
+})
+
+
+test('Pause and Restart leave primary touch and pen to the native click',()=>{
+  const {emit,hits}=fixture({secondaryOnly:true})
+  for(const pointerType of ['touch','pen']){
+    const before=hits()
+    const first={isPrimary:true,pointerType}
+    assert.equal(emit('pointerdown',first).defaultPrevented,false)
+    assert.equal(emit('pointerup',first).defaultPrevented,false)
+    assert.equal(hits(),before,'one finger does not open a panel on pointerup')
+    assert.equal(emit('click',first).defaultPrevented,false)
+    assert.equal(hits(),before+1)
+  }
+})
+
+test('child-to-button capture transfer is not the end of a non-primary tap',()=>{
+  const {emit,hits}=fixture({secondaryOnly:true})
+  const icon={nodeType:1}
+  emit('pointerdown',{target:icon})
+  emit('lostpointercapture',{target:icon})
+  emit('pointerup')
+  assert.equal(hits(),1)
+  assert(emit('click',{pointerType:'mouse'}).defaultPrevented)
+  assert.equal(hits(),1)
+  const next={isPrimary:true,pointerId:53}
+  emit('pointerdown',next)
+  emit('pointerup',next)
+  emit('click',next)
+  assert.equal(hits(),2,'a fresh primary press is not a delayed compatibility click')
+})
+
+test('existing HUD actions keep their pointer handling for a primary touch',()=>{
+  const {emit,hits}=fixture()
+  assert(emit('pointerdown',{isPrimary:true}).defaultPrevented)
+  emit('pointerup',{isPrimary:true})
   assert.equal(hits(),1)
 })
 
