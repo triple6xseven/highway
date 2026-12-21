@@ -108,10 +108,10 @@ export class FrameBudget {
     // Fixed caps must never turn into an automatic emergency 30 FPS cap.
     const adaptive=this.adaptiveQuality
     if(!adaptive&&(!automatic||this.target===30))return false
-    const mobilePass=automatic&&passMaximum>0&&this.target!==30
-    const protectCadence=automatic&&this.target!==30&&(phoneCadence||mobilePass)
+    const phoneSurface=automatic&&passMaximum>0&&this.target!==30
+    const protectCadence=automatic&&this.target!==30&&(phoneCadence||phoneSurface)
     const callbackHeadroom=automatic&&phoneCadence&&callbackRate>=32
-    if(!mobilePass)this.resetReserveProbe()
+    if(!phoneSurface)this.resetReserveProbe()
     else if(this.reserveTrial>0){
       this.reserveTrial-=dt
       if(this.reserveTrial<=0)this.resetReserveProbe()
@@ -144,7 +144,7 @@ export class FrameBudget {
         // still has smaller surfaces available. If even the capped cadence
         // is not sustainable, let those surfaces be measured before pacing
         // again. No change when this is already the last useful surface.
-        if(!ready&&adaptive&&mobilePass&&this.widePass&&!this.wideRelief&&this.level===4&&
+        if(!ready&&adaptive&&phoneSurface&&this.widePass&&!this.wideRelief&&this.level===4&&
           (this.nextPassReserve(passMaximum)!==this.reserve||this.useWideRelief(passMaximum))){
           this.capped=false
           this.capWait=4.5
@@ -178,7 +178,7 @@ export class FrameBudget {
           this.change('stall')
           return true
         }
-        if(mobilePass&&this.widePass){
+        if(phoneSurface){
           const next=this.nextPassReserve(passMaximum)
           if(next!==this.reserve){
             this.addReserve(next)
@@ -217,7 +217,7 @@ export class FrameBudget {
     this.capSlow=protectCadence&&testFloor&&fps<29-1e-6?this.capSlow+1:0
     // Try a materially smaller surface before pacing at 30 Hz. If this
     // size was just increased, one slow window is enough to undo the probe.
-    if(adaptive&&mobilePass&&this.atFloor>=(this.reserveTrial>0?1:2)&&this.reserve<2){
+    if(adaptive&&phoneSurface&&this.atFloor>=(this.reserveTrial>0?1:2)&&this.reserve<2){
       const next=this.nextPassReserve(passMaximum)
       if(next!==this.reserve){
         this.addReserve(next)
@@ -228,7 +228,7 @@ export class FrameBudget {
     // A wide iPhone pass can hit the ordinary pixel floor while the
     // browser still misses refreshes. Try one smaller surface before a
     // pacing cap; keep camera framing and gameplay independent of it.
-    if(adaptive&&mobilePass&&fps<33&&this.atFloor>=(this.wideTrial>0?1:2)&&this.useWideRelief(passMaximum))
+    if(adaptive&&phoneSurface&&fps<33&&this.atFloor>=(this.wideTrial>0?1:2)&&this.useWideRelief(passMaximum))
       return this.enableWideRelief(fps)
     if((protectCadence?this.capSlow:this.atFloor)>=2){
       // A stable 30 FPS only tells us that the lower rate is sustainable.
@@ -243,9 +243,9 @@ export class FrameBudget {
     this.slow=fps<52*factor?this.slow+1:0
     // A recovering 40–55 FPS session can afford to leave the last
     // reserve step before reaching the normal 60 FPS recovery target.
-    // On a pass, avoid restoring the expensive surface as soon as the
+    // On phones, avoid restoring the expensive surface as soon as the
     // reserve lifts us out of the low 30s. Demand more recovery headroom.
-    const recovery=this.reserve&&mobilePass?54:
+    const recovery=this.reserve&&phoneSurface?54:
       this.reserve===2?Math.min(41,58.5*factor):this.reserve?Math.min(51,58.5*factor):58.5*factor
     this.fast=fps>recovery?this.fast+1:0
     if(this.wideRelief){
@@ -254,9 +254,9 @@ export class FrameBudget {
       this.wideTrial=7
       this.change('recover',fps)
     }else if(this.reserve){
-      if(this.fast<(mobilePass?this.reserveRetry:5))return false
+      if(this.fast<(phoneSurface?this.reserveRetry:5))return false
       this.reserve--
-      if(mobilePass)this.reserveTrial=7
+      if(phoneSurface)this.reserveTrial=7
       this.change('recover',fps)
     }else if(this.slow>=2&&this.level<4){
       if(this.trial>0)this.retry=Math.min(48,this.retry*2)

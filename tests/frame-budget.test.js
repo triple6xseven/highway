@@ -719,3 +719,32 @@ test('Uncap evidence is recent, phone-only, and never an alternative to a fixed 
     else assert.equal(uncapped,frees,'genuinely slow or unprotected callbacks cannot uncap')
   }
 })
+
+test('stock wide phone City measures its remaining material reserve before emergency pacing',()=>{
+  const plan=renderPlan(detectDevice({userAgent:'Mozilla (iPhone)'}),'auto',normalizeGraphics({}))
+  const maximum=renderCeiling(plan,'auto',3,896,414)
+  for(const degraded of [27,18]){
+    const before=new FrameBudget(),candidate=new FrameBudget()
+    // Reproduce a phone already at the normal floor after a long ride.
+    for(const budget of [before,candidate]){budget.reset(0,.8);budget.level=4}
+    assert.ok(Math.abs(before.scale(maximum)-.8575)<1e-8)
+    let changed=false
+    for(let i=0;i<degraded*10;i++){
+      before.sample(1/degraded,true,0,true,degraded)
+      // Synthetic render-bound setup: only the smaller surface recovers.
+      const available=candidate.reserve?48:degraded
+      const resize=candidate.sample(1/available,true,maximum,true,available)
+      if(resize){
+        assert.equal(changed,false,'only one material reduction')
+        assert.equal(candidate.capped,false,'sample the new surface before limiting draws')
+        assert.equal(candidate.scale(maximum),.8)
+        changed=true
+      }
+    }
+    assert.ok(before.capped,'old City pipeline throttles at the larger surface')
+    assert.equal(candidate.wideRelief,false,'City keeps the ordinary .8 floor')
+    assert.ok(changed&&!candidate.capped,'enough render headroom preserves display pacing')
+    for(let i=0;i<27*10;i++)assert.equal(candidate.sample(1/27,true,maximum,true,27),false)
+    assert.ok(candidate.capped,'unchanged pressure after a useful resize still gets a real cap')
+  }
+})

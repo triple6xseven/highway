@@ -142,11 +142,17 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   const driveActions=['left','right','brake','gas','nitro','handbrake']
   const buttons=driveActions.map(id=>document.getElementById(id)).filter(Boolean)
   const held=new Map()
+  // A deliberately paused mountain run may be immediately restarted without
+  // lifting the accelerator. A parked contact is not live input: only the
+  // successful, synchronous restart transaction may restore it.
+  let pausedPedals=null,restartingPedals=null
   // Retain a complete steering or pedal tap from touch or keyboard. A cancel,
   // pause or lost capture must never create a new command.
   const taps=new Map()
   const slidePedals=new Set(['gas','brake','nitro','handbrake'])
   function release(id,completed){
+    pausedPedals?.delete(id)
+    restartingPedals?.delete(id)
     const key=held.get(id)
     if(!key)return
     const a=key.action
@@ -196,7 +202,43 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   }
   function restart(){hotReset(true)}
   function recover(){hotReset(false)}
-  function clear(){resetInput(false)}
+  function clear(){
+    pausedPedals=null
+    resetInput(false)
+  }
+  function forgetPedals(){
+    pausedPedals=restartingPedals=null
+  }
+  function pauseHeldPedals(){
+    let contacts=null
+    if(!document.hidden)for(const [id,key] of held){
+      if(key.action==='gas')(contacts??=new Map()).set(id,{key,touch:touchContacts.has(id)})
+    }
+    forgetPedals()
+    resetInput(false)
+    pausedPedals=contacts
+  }
+  function withHeldPedalRestart(reset){
+    // Detach the paused value so normal input.clear() calls inside Resume
+    // and Retry can never restore it on their own or on another ride.
+    if(restartingPedals)return false
+    const contacts=pausedPedals
+    pausedPedals=null
+    restartingPedals=contacts
+    try{
+      const changed=reset()
+      if(changed===true&&contacts&&restartingPedals===contacts&&playing()&&!document.hidden){
+        for(const [id,{key,touch}] of contacts){
+          key.sampled=true
+          held.set(id,key)
+          if(touch)touchContacts.add(id)
+        }
+        for(const button of buttons)if(button.id==='gas')
+          button.classList.toggle('active',down('gas')||touchNitro()&&!down('brake'))
+      }
+      return changed
+    }finally{restartingPedals=null}
+  }
   function resetInput(keepKeys){
     look.clear()
     if(keepKeys){
@@ -240,23 +282,27 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   // A system gesture or a lost capture can send the final event to a
   // different element. Release just that pointer and preserve held keys.
   for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>{
-    if(held.has(e.pointerId))release(e.pointerId,name==='pointerup')
+    release(e.pointerId,name==='pointerup')
     if(!hud.contains?.(e.target))endGesture(e.pointerId,null)
     touchContacts.delete(e.pointerId)
   },true)
   function releaseTouches(e){
     if(e.touches?.length)return
+    for(const contacts of [pausedPedals,restartingPedals]){
+      if(contacts)for(const [id,contact] of contacts)if(contact.touch)contacts.delete(id)
+    }
     for(const id of touchContacts){
       release(id,e.type==='touchend')
       endGesture(id,null)
     }
     touchContacts.clear()
   }
+  const stop=()=>{forgetPedals();clear()}
   window.addEventListener('touchend',releaseTouches,{passive:true})
   window.addEventListener('touchcancel',releaseTouches,{passive:true})
-  window.addEventListener('blur',clear)
-  window.addEventListener('pagehide',clear)
-  document.addEventListener?.('visibilitychange',()=>{if(document.hidden)clear()})
+  window.addEventListener('blur',stop)
+  window.addEventListener('pagehide',stop)
+  document.addEventListener?.('visibilitychange',()=>{if(document.hidden)stop()})
   window.addEventListener('keydown',e=>{
     if(!playing()||e.metaKey||e.ctrlKey||e.altKey||e.target?.matches?.('input,textarea,select,[contenteditable]'))return
     const code=keys?keys.code(e.code):e.code
@@ -320,6 +366,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     // Old pedal coordinates are no longer valid. Physical keys still are:
     // a held key will not produce another initial keydown after rotation.
     wasWide=wide()
+    forgetPedals()
     resetInput(true)
     recenter()
   }
@@ -418,5 +465,5 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   // Some browser/PWA resizes cross the aspect boundary without firing
   // either orientation event. A toolbar-only resize keeps its held pedals.
   window.addEventListener('resize',()=>wide()!==wasWide?rotate():changeView())
-  return {clear,restart,recover,motion,recenter,sample,manualDriveActive,changeView,look}
+  return {clear,restart,recover,pauseHeldPedals,withHeldPedalRestart,motion,recenter,sample,manualDriveActive,changeView,look}
 }

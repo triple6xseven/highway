@@ -8,15 +8,17 @@ function controls(t,{mode='thumb',rim=false}={}){
     Object.assign(new EventTarget(),{id,closest:()=>null,setPointerCapture(){throw Error('capture unavailable')},
       classList:{toggle(){},add(){},remove(){}},style:{setProperty(){}},getBoundingClientRect:()=>({width:0,height:0})})]))
   const win=Object.assign(new EventTarget(),{innerWidth:800,innerHeight:400})
+  const doc=Object.assign(new EventTarget(),{getElementById:id=>nodes[id],elementFromPoint:()=>null,hidden:false})
+  let playing=true
   nodes.hud.contains=node=>Object.values(nodes).includes(node)
-  for(const [name,value] of Object.entries({window:win,screen:{},document:{getElementById:id=>nodes[id],elementFromPoint:()=>null}})){
+  for(const [name,value] of Object.entries({window:win,screen:{},document:doc})){
     const old=Object.getOwnPropertyDescriptor(globalThis,name)
     Object.defineProperty(globalThis,name,{value,configurable:true})
     t.after(()=>old?Object.defineProperty(globalThis,name,old):delete globalThis[name])
   }
   const wheel=rim?new RimInput():null
   if(wheel){wheel.enabled=true;wheel.project(130,300,64,50,false,0)}
-  const input=createInput(()=>true,()=>{},()=>{},()=>({x:0,v:0}),()=>mode,()=>false,()=>false,()=>'sport',
+  const input=createInput(()=>playing,()=>{},()=>{},()=>({x:0,v:0}),()=>mode,()=>false,()=>false,()=>'sport',
     {analog:{layout:2,anywherePad:true},lookReturn:false},wheel)
   function pointer(target,type,id,x,y,pointerType='touch'){
     const e=Object.assign(new Event(type),{pointerId:id,button:0,pointerType,clientX:x,clientY:y})
@@ -26,7 +28,7 @@ function controls(t,{mode='thumb',rim=false}={}){
   }
   function lastTouch(name,left=0){win.dispatchEvent(Object.assign(new Event(name),{touches:{length:left}}))}
   function key(type,code,repeat=false){win.dispatchEvent(Object.assign(new Event(type),{code,repeat}))}
-  return {input,wheel,pointer,lastTouch,key,read:()=>({...input.sample(1/60)})}
+  return {input,wheel,pointer,lastTouch,key,doc,win,play(on){playing=on},read:()=>({...input.sample(1/60)})}
 }
 
 for(const terminal of ['pointerup','pointercancel','touchend','touchcancel']){
@@ -168,4 +170,82 @@ test('only actual held drive keys count, until release or focus loss',t=>{
   assert(input.manualDriveActive())
   window.dispatchEvent(new Event('blur'))
   assert(!input.manualDriveActive())
+})
+
+
+test('a successful paused restart preserves just the genuinely held accelerator and its pressure',t=>{
+  const {input,play,pointer,read,lastTouch}=controls(t,{mode:'touch'})
+  pointer('gas','pointerdown',11,710,310)
+  pointer('gas','pointermove',11,710,280)
+  pointer('left','pointerdown',21,90,280)
+  pointer('nitro','pointerdown',31,700,245)
+  pointer('brake','pointerdown',41,630,310)
+  assert.equal(read().throttle,.5)
+  input.pauseHeldPedals()
+  play(false)
+  assert.equal(read().throttle,0)
+  assert(!input.manualDriveActive(),'paused presses cannot drive')
+  // Only the non-driving touch is released to activate Pause/Restart.
+  pointer('outside','pointerup',100,500,200)
+  lastTouch('touchend',1)
+  assert.equal(input.withHeldPedalRestart(()=>{
+    play(true)
+    input.clear() // resuming does not re-enable the physical contact itself
+    assert.equal(read().throttle,0)
+    input.restart()
+    return true
+  }),true)
+  const state=read()
+  assert.equal(state.throttle,.5)
+  assert.equal(state.brake,0)
+  assert.equal(state.steer,0)
+  assert.equal(state.nitro,false)
+  pointer('outside','pointerup',11,710,280)
+  assert.equal(read().throttle,0)
+})
+
+for(const terminal of ['pointerup','pointercancel','lostpointercapture','touchend','touchcancel','key-release',
+  'blur','pagehide','orientationchange','visibilitychange','normal-resume','failed','not-playing','async']){
+  test('paused Restart refuses to revive a pedal after '+terminal,t=>{
+    const {input,play,pointer,lastTouch,key,read,win,doc}=controls(t,{mode:'touch'})
+    if(terminal==='key-release')key('keydown','ArrowUp')
+    else pointer('gas','pointerdown',11,710,310)
+    input.pauseHeldPedals()
+    play(false)
+    if(terminal==='lostpointercapture')pointer('gas',terminal,11,710,310)
+    else if(terminal.startsWith('pointer'))pointer('outside',terminal,11,710,310)
+    else if(terminal.startsWith('touch'))lastTouch(terminal)
+    else if(terminal==='key-release')key('keyup','ArrowUp')
+    else if(terminal==='visibilitychange'){
+      doc.hidden=true
+      doc.dispatchEvent(new Event(terminal))
+      doc.hidden=false
+    }else if(['blur','pagehide','orientationchange'].includes(terminal))win.dispatchEvent(new Event(terminal))
+    else if(terminal==='normal-resume')input.clear()
+    input.withHeldPedalRestart(()=>{
+      play(terminal!=='not-playing')
+      input.clear()
+      if(terminal==='async')return Promise.resolve(true)
+      return terminal!=='failed'
+    })
+    play(true)
+    assert.equal(read().throttle,0)
+    // An expired restart can never recover a stale snapshot on a retry.
+    input.withHeldPedalRestart(()=>true)
+    assert.equal(read().throttle,0)
+  })
+}
+
+test('a real release during the synchronous restart cannot become a buffered tap',t=>{
+  const {input,play,pointer,read}=controls(t,{mode:'touch'})
+  pointer('gas','pointerdown',17,710,310)
+  input.pauseHeldPedals()
+  play(false)
+  input.withHeldPedalRestart(()=>{
+    play(true)
+    input.clear()
+    pointer('outside','pointerup',17,710,310)
+    return true
+  })
+  assert.equal(read().throttle,0)
 })

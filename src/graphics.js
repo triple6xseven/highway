@@ -72,12 +72,18 @@ export class Pacer{
   fastWindows=0
   previousWindowMs=0
   previousArrivals=0
+  skipped=0
+  previousSkips=0
+  lastSkipped=false
   nearPairs=0
+  starvedPairs=0
   passthrough=false
   lastMiss=-Infinity
   due(now,hz,protectSlow=false){
     const previous=this.last
+    const skipped=this.lastSkipped
     this.last=now
+    this.lastSkipped=false
     const dt=now-previous
     const guard=hz===30&&protectSlow
     const changed=hz!==this.hz||guard!==this.guard
@@ -85,6 +91,7 @@ export class Pacer{
       this.windowMs=this.arrivals=this.slowWindows=this.fastWindows=0
       this.callbackRate=0
       this.previousWindowMs=this.previousArrivals=this.nearPairs=0
+      this.skipped=this.previousSkips=this.starvedPairs=0
       this.passthrough=false
     }
     this.guard=guard
@@ -93,6 +100,7 @@ export class Pacer{
     if(guard&&!changed&&dt>0&&dt<=350){
       this.windowMs+=dt
       this.arrivals++
+      this.skipped+=+skipped
       if(this.windowMs>=480){
         const rate=this.callbackRate=this.arrivals*1000/this.windowMs
         this.slowWindows=rate<=hz+1?this.slowWindows+1:0
@@ -100,14 +108,24 @@ export class Pacer{
         // Alternating faster/slower half-seconds can still average only 30
         // callbacks/s. Compare actual counts and time across both windows;
         // one isolated stall can affect only two consecutive rolling pairs.
-        const near=this.previousWindowMs>0&&
-          (this.arrivals+this.previousArrivals)*1000<=(hz+1)*(this.windowMs+this.previousWindowMs)
+        const paired=this.previousWindowMs>0
+        const ms=this.windowMs+this.previousWindowMs,available=this.arrivals+this.previousArrivals
+        const near=paired&&available*1000<=(hz+1)*ms
         this.nearPairs=near?Math.min(3,this.nearPairs+1):0
+        // A slightly faster but uneven supply can still be cut in half by
+        // the deadline. Detect our own skips over two real callback windows,
+        // not merely a low draw rate. Regular 32 Hz and faster panels keep
+        // pacing normally; this recovery only applies to Auto on phones.
+        const missed=this.skipped+this.previousSkips
+        const starved=paired&&available*1000<=(hz+3)*ms&&
+          missed*5>=available&&(available-missed)*1000<(hz-4)*ms
+        this.starvedPairs=starved?Math.min(2,this.starvedPairs+1):0
         this.previousWindowMs=this.windowMs
         this.previousArrivals=this.arrivals
-        if(this.slowWindows>=2||this.nearPairs>=3)this.passthrough=true
+        this.previousSkips=this.skipped
+        if(this.slowWindows>=2||this.nearPairs>=3||this.starvedPairs>=2)this.passthrough=true
         if(this.fastWindows>=2)this.passthrough=false
-        this.windowMs=this.arrivals=0
+        this.windowMs=this.arrivals=this.skipped=0
       }
     }
     if(this.passthrough){
@@ -127,7 +145,10 @@ export class Pacer{
     if(!dt)return false
     this.cadence=this.cadence?this.cadence+.14*(dt-this.cadence):dt
     const lead=Math.min(this.cadence*.5,step*.46)
-    if(now+lead<this.next)return false
+    if(now+lead<this.next){
+      this.lastSkipped=!!guard
+      return false
+    }
     // A missed frame should not buy a burst of expensive catch-up draws.
     const late=now-this.next
     // Drift towards a slightly slower panel (for example 59.94 Hz)

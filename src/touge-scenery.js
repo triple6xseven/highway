@@ -856,9 +856,19 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
   const lap=sampler.point(tougeLength,0,new T.Vector3())
   const p=new T.Vector3(),eye=new T.Vector3(),delta=new T.Vector3()
   const centres=chunks.fill(null).map((_,i)=>sampler.point((i+.5)*span,0,new T.Vector3()))
+  const retryDistance=extension?null:new Float64Array(count),gate=new T.Vector3()
   const up=new T.Vector3(0,1,0)
   const frustum=new T.Frustum(),pv=new T.Matrix4(),guard=new T.Sphere()
   let period=lap.lengthSq()
+  function measureRetryWindow(){
+    if(!retryDistance)return
+    sampler.point(0,0,gate)
+    for(let i=0;i<count;i++){
+      delta.subVectors(centres[i],gate)
+      retryDistance[i]=delta.addScaledVector(lap,-Math.round(delta.dot(lap)/period)).lengthSq()
+    }
+  }
+  measureRetryWindow()
   // Three's menu compile visits hidden meshes. Link the three mountain
   // materials alongside the sky without generating a single road section.
   let scratch,preview,pending
@@ -993,6 +1003,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     sampler.point(tougeLength,0,lap)
     period=lap.lengthSq()
     centres.forEach((v,i)=>sampler.point((i+.5)*span,0,v))
+    measureRetryWindow()
   }
   function update(camera,course,s,anchor=null,viewProjection=null,behind=false){
     sync(course.index??passIndex)
@@ -1027,14 +1038,25 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     // Find their nearest translated lap in world space, in both directions.
     // The guard covers half a section plus the outermost valley windows.
     let warm=-1,best=(range+250)**2,missing=false
+    // Compact standalone rides can finish with the entire valley still on
+    // the GPU. Keep the CPU sections and their exact collision-independent
+    // art so a reverse view or seek never rebuilds them. The 620 m gate
+    // reserve covers both translated ends and even a Retry at maximum range.
+    const compact=!extension&&u.detail?.value===0
+    let retire=-1,cold=(range+300)**2
     for(let k=0;k<count;k++){
       delta.subVectors(eye,centres[k])
       const cycle=anchor?0:Math.round(delta.dot(lap)/period)
       const d2=delta.addScaledVector(lap,-cycle).lengthSq()
       let chunk=chunks[k]
       if(d2>(range+154)**2){
-        if(chunk)chunk.visible=false
-        else if(d2<best){warm=k;best=d2}
+        if(chunk){
+          chunk.visible=false
+          if(compact&&chunk.userData.submitted&&d2>cold&&retryDistance[k]>620**2){
+            retire=k
+            cold=d2
+          }
+        }else if(d2<best){warm=k;best=d2}
         continue
       }
       if(!chunk){
@@ -1068,6 +1090,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
         // Leave the City frame with its fixed anchor and separate deck alone.
         // The ordinary distance test reopens the group on the next pose.
         if(!extension&&!body.visible&&!glows.visible)chunk.visible=false
+        if(!extension&&chunk.visible)chunk.userData.submitted=true
         if(u.rideStats){
           const trace=u.rideStats,deck=chunk.children[2]
           if(body.visible){
@@ -1079,6 +1102,14 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
       }
     }
     if(!missing&&warm!==-1)warmHidden(warm)
+    else if(!missing&&retire!==-1){
+      // Release one distant section per draw, never beside a visible
+      // or background build. Three keeps its BufferAttributes; visibility
+      // only uploads the original bytes back, without changing any mesh.
+      const chunk=chunks[retire]
+      for(const mesh of chunk.children)mesh.geometry.dispose()
+      chunk.userData.submitted=false
+    }
     sky(anchor?origin:camera,theta,station,camera,active)
     if(u.rideStats){
       for(const mesh of skyRoot.children){

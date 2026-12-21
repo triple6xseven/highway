@@ -372,8 +372,11 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     }
     if(!driving)budget.rest()
     else{
-      const mobilePass=mountain&&(device.ios||device.android)&&!graphics.saver
-      if(budget.sample(dt,graphics.target==='auto',mobilePass?maximum():0,phoneCadence,callbackRate))size()
+      // Stock landscape City can also have one material step left at
+      // level 4. Measure it before slowing presentation to 30 Hz.
+      const phoneSurface=mountain&&(device.ios||device.android)&&!graphics.saver||
+        plan.phoneAuto&&singleView&&h<=540&&aspect>=1.55
+      if(budget.sample(dt,graphics.target==='auto',phoneSurface?maximum():0,phoneCadence,callbackRate))size()
     }
   }
   resize()

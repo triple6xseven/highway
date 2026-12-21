@@ -83,7 +83,7 @@ function fixture(t){
     code('function chooseSummit(','const saveCityParking='),
     code('const saveCityParking=','function recoverCity(){'),
     code('function afterCityTravel(','function canRetry(){'),
-    code('function goSpot(','function pause(){'),
+    code('function goSpot(','function pause('),
     code('function home(){','function toRoom(){'),
   ].join('\n'),ui)
   return {ui,clock,standings,ack,attached,cityButton,caption,clickCity:()=>buttons.get('city')(),

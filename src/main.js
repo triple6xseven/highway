@@ -30,6 +30,7 @@ import {mountainCard} from './mountain-cards.js'
 import { passes,selectPass,passIndex,tougeLength,isLocalPass } from './touge-track.js'
 import {acceptFront} from './city/climate.js'
 import {passEnabled,onPass,retryDirection} from './pass-run.js'
+import {passRestartInput} from './pass-restart-input.js'
 import {ReflexRival} from './reflex-rival.js'
 import {reflexRivalControls} from './reflex-rival-controls.js'
 import {passBoards} from './pass-boards.js'
@@ -247,6 +248,7 @@ const keys=installKeyboard(saved,save)
 const splitKeys=coarse&&!matchMedia('(any-pointer:fine)').matches?null:installSplitControls(saved,save)
 let split=null,pair=null
 const input=createInput(()=>playing()&&!cityMap.visible&&!standings.visible&&!lobbyProfile.visible,notify,on=>{motion=saved.useMotion=on;save();sync()},()=>race.player,control,()=>drift()||!!race.city,arcade,()=>race.handling||'classic',saved,wheel,keys)
+const restartInput=passRestartInput(input)
 installLookPanel(saved,save)
 installAnalog(saved,save)
 const firstDriveCoach=installFirstDriveCoach(el('firstCityCoach'),saved,save,()=>selectControl('touch'))
@@ -635,7 +637,7 @@ function driveAction(index){
   if(index===5)toggleAssist()
   if(index===8&&race.city)cityMap.open()
   if(index===8&&race.course)standings.open()
-  if(index===9)pause()
+  if(index===9)pause(true)
   if(index===10)rewindTap=true
   if(index===12){
     if(race.city||race.course)el('recoverCity').click()
@@ -909,7 +911,7 @@ function sync(){
   streams.update(phase)
   if(playing()||!touchLayout.editing)touchLayout.apply()
 }
-function screenChange(next,keepSteering=false){
+function screenChange(next,keepSteering=false,holdPassGas=false){
   phonePressure.reset()
   const previous=phase
   localLaunch.cancel()
@@ -946,8 +948,12 @@ function screenChange(next,keepSteering=false){
   mountain.show(next,race)
   room.show(next==='room')
   room.driveVisible(playing())
-  if(keepSteering&&previous==='drive'&&next==='drive')input.recover()
-  else input.clear()
+  if(holdPassGas&&previous==='drive'&&next==='pause')restartInput.pause(race)
+  else{
+    restartInput.leave()
+    if(keepSteering&&previous==='drive'&&next==='drive')input.recover()
+    else input.clear()
+  }
   showNavigation(next)
   el('menu').hidden=next!=='menu' && next!=='settings' && next!=='events'
   el('menu').inert=next!=='menu'
@@ -1156,32 +1162,34 @@ function canRetry(){
 function restartPass(){
   if(!onPass(race)||!canRetry())return
   const run=standings.run
-  if(phase==='pause')resume()
-  if(!playing())return
-  if(race.city){
-    const gate=ridgeOf(race.player)
-    if(!gate)return
-    return enterPass(gate,retryDirection(race,run),true)
-  }
-  if(!race.course)return
-  if(race.match?.mountain){
-    if(!race.match.resetPass(true))return
-    parkCity(true)
-  }else{
-    const lobby=race.openLAN??race.match
-    const lane=lobby?(lobby.host?-1.9:1.9):pair?.active?-1.9:0
-    resetPassCar(race,true,lane)
-    parkCity(true)
-    standings.tick(race)
-    clock.reset()
-    if(race.match){
-      race.match.lastSend=-Infinity
-      race.match.localSafeUntil=performance.now()+1500
+  return restartInput.retry(race,drive=>{
+    if(phase==='pause')resume()
+    if(!playing()||race!==drive)return false
+    if(race.city){
+      const gate=ridgeOf(race.player)
+      return !!gate&&enterPass(gate,retryDirection(race,run),true)
     }
-  }
-  lap=lastLink=flow=0
-  lastHits=race.hits
-  notify('Back at the start',1000)
+    if(!race.course)return false
+    if(race.match?.mountain){
+      if(!race.match.resetPass(true))return false
+      parkCity(true)
+    }else{
+      const lobby=race.openLAN??race.match
+      const lane=lobby?(lobby.host?-1.9:1.9):pair?.active?-1.9:0
+      resetPassCar(race,true,lane)
+      parkCity(true)
+      standings.tick(race)
+      clock.reset()
+      if(race.match){
+        race.match.lastSend=-Infinity
+        race.match.localSafeUntil=performance.now()+1500
+      }
+    }
+    lap=lastLink=flow=0
+    lastHits=race.hits
+    notify('Back at the start',1000)
+    return true
+  },!pair?.active)
 }
 function enterHangarRide(id,where){
   if(where==='city'){selectRide(id);return}
@@ -1412,15 +1420,20 @@ function begin({slide=false,match=null,wide=false,ghostRun=false,open=null,start
   screenChange('drive',keepSteering)
   hud()
 }
-function pause(){
+function pause(manual=false){
   if(!playing())return
+  // Resume, tab suspension, an interruption, a replay and unrelated rides
+  // never latch Gas. Only a deliberate pause of the same mountain run may
+  // park a still-live contact until the player chooses Restart.
+  const holdPassGas=manual===true&&canRetry()&&!pair?.active&&
+    (onPass(race)||!!(race.course&&race.pass&&!race.match&&!race.openLAN))
   finishRewind()
   rememberCity()
   room.setPaused(true)
   if(race.match||race.openLAN)showAssist(false)
   persist()
   storeRun()
-  screenChange('pause')
+  screenChange('pause',false,holdPassGas)
 }
 function resume(){
   if(phase!=='pause')return
@@ -1647,19 +1660,27 @@ click('downhill',()=>chooseSummit())
 click('arcade',()=>quickDrive(-2))
 gasLock(el('autoDrive'),()=>assisted,toggleAssist)
 click('continueRun',continueRun)
-click('restart',()=>{
+bindRideTap(el('restart'),()=>{
   if(onPass(race))return restartPass()
   if(race.city&&race.player.prototype)return selectRide(race.player.prototype)
   if(race.city){
     const vista=savedVista(race.lastStop,race.lastVista)
     return goSpot(race.lastStop,vista?{...pocketEntry(vista,race.match?.seat),vista:vista.id}:null)
   }
-  if(race.quickStart)return begin({slide:true,route:{event:'practice',direction:race.course.direction,quick:true,pass:passIndex,returnCity:race.returnCity}})
-  if(race.pass)return mountain.start()
+  if(race.pass)return restartInput.retry(race,drive=>{
+    if(!canRetry())return false
+    // Time Attack and Slide start a new simulation instead of warping the
+    // old one. A held contact may follow only the same route and objective.
+    if(drive.quickStart)begin({slide:true,route:{event:'practice',direction:drive.course.direction,quick:true,
+      pass:drive.course.index,returnCity:drive.returnCity}})
+    else mountain.start()
+    return playing()&&race!==drive&&race.course?.index===drive.course.index&&
+      race.course.direction===drive.course.direction&&race.pass?.event===drive.pass.event
+  },!pair?.active)
   if(race.lesson)return practice(race.lesson.index)
   if(race.trial)return trial()
   begin({slide:drift(),wide:arcade()})
-})
+},()=>phase==='pause'&&!touchLayout.editing)
 click('online',toRoom)
 click('partyInvite',lobbyProfile.show)
 click('retry',()=>race.trial?trial():race.match?toRoom():begin())
@@ -1673,7 +1694,7 @@ click('home',()=>{
   if(race.lesson)return lessonsMenu()
   home()
 })
-click('pause',()=>pause())
+bindRideTap(el('pause'),()=>pause(true),()=>playing()&&!touchLayout.editing)
 click('settings',()=>screenChange('settings'))
 click('close',()=>phase==='pause'?resume():screenChange('menu'))
 click('resume',()=>resume())
@@ -1808,7 +1829,7 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(escape){
-    if(playing())pause()
+    if(playing())pause(true)
     else if(phase==='pause')resume()
     else if(phase==='passResult')passMenu()
     else if(phase==='academy'||phase==='touge')eventMenu()

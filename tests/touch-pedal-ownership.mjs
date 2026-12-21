@@ -28,7 +28,21 @@ try{
   await page.goto(origin+'/')
   await page.evaluate(async()=>{
     const {createInput}=await import('/src/input.js')
-    window.qa=createInput(()=>true,()=>{},()=>{},()=>({x:0,v:0}),()=>'touch',()=>false,()=>false,()=>'sport')
+    let playing=true
+    const hud=document.querySelector('#hud')
+    window.qa=createInput(()=>playing,()=>{},()=>{},()=>({x:0,v:0}),()=>'touch',()=>false,()=>false,()=>'sport')
+    window.parkHeld=()=>{
+      playing=false
+      qa.pauseHeldPedals()
+      hud.hidden=true
+    }
+    window.restartHeld=()=>qa.withHeldPedalRestart(()=>{
+      qa.clear()
+      hud.hidden=false
+      playing=true
+      qa.restart()
+      return true
+    })
     window.events=[]
     for(const name of ['pointerdown','pointerup','touchend'])document.addEventListener(name,e=>{
       if(e.isTrusted)events.push([e.type,e.target.id,e.pointerType])
@@ -46,8 +60,28 @@ try{
   assert.equal(after.throttle,1,'A touchscreen release cannot release a mouse-held pedal')
   await page.mouse.up()
   assert.equal((await read()).throttle,0)
-  assert.deepEqual(errors,[])
   console.log('Trusted touchscreen brake tap preserved the independent mouse accelerator until mouseup.')
+  const session=await ctx.newCDPSession(page)
+  const gas={id:11,x:50,y:25},other={id:22,x:320,y:130}
+  const touch=(type,...touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints})
+  await touch('touchStart',gas)
+  assert.equal((await read()).throttle,1)
+  await page.evaluate(()=>parkHeld())
+  assert.equal((await read()).throttle,0)
+  await touch('touchStart',gas,other)
+  await touch('touchEnd',other)
+  assert.equal((await read()).throttle,0,'lifting the action finger cannot start throttle while paused')
+  assert.equal(await page.evaluate(()=>restartHeld()),true)
+  assert.equal((await read()).throttle,1,'held touchscreen accelerator survives exactly the successful restart')
+  await touch('touchEnd')
+  assert.equal((await read()).throttle,0)
+  await touch('touchStart',gas)
+  await page.evaluate(()=>parkHeld())
+  await touch('touchCancel')
+  assert.equal(await page.evaluate(()=>restartHeld()),true)
+  assert.equal((await read()).throttle,0,'restarted drive never resumes a cancelled touch')
+  assert.deepEqual(errors,[])
+  console.log('A second finger leaves the parked accelerator intact; lifting or cancelling Gas clears it.')
 }finally{
   await Promise.all([browser?.close(),server.close()])
 }

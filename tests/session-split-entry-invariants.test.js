@@ -5,6 +5,7 @@ import {runInNewContext} from 'node:vm'
 import {SoloPhonePressure} from '../src/solo-phone-pressure.js'
 import {createHandoffOwner} from '../src/handoff-owner.js'
 import {createRidePreparation} from '../src/ride-preparation.js'
+import {passRestartInput} from '../src/pass-restart-input.js'
 
 const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
 function section(from,to){
@@ -46,6 +47,7 @@ const create=runInNewContext(`
     phoneFeel=inert,radio=inert,rev=inert,replay={active:false,show:idle},standings=inert,reflex=inert,cityMap=inert,mirrorKeys=inert,
     lobbyProfile=inert,meet=inert,academy=inert,mountain=inert,input=inert,buildStatus=inert,fps=inert,
     stats=inert,streams=inert,workshop=inert
+  const restartInput=passRestartInput(input)
   const rewind={active:false},garageFromRoom=false,flow=0
   const presence={update:next=>presenceChanges.push(next)}
   let stoodDown=0
@@ -70,7 +72,7 @@ const create=runInNewContext(`
       warnings,notifications,teamChanges,presenceChanges,launches,cityDisabled:el('city').disabled,caption:caption.textContent})
   }
 }
-`,{createHandoffOwner,installRidePreparation:createRidePreparation,SoloPhonePressure})
+`,{createHandoffOwner,installRidePreparation:createRidePreparation,SoloPhonePressure,passRestartInput})
 function setup(){
   const imports=[],opened=[]
   const app=create(()=>new Promise((resolve,reject)=>imports.push({resolve,reject})))
