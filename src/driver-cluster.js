@@ -8,8 +8,7 @@ const angle=t=>Math.PI*(.765+t*1.47)
 
 // Cold canvas text can block on several font faces. Yield between faces
 // while parked. A direct view change can drain the same work immediately.
-function* atlas(limit){
-  const sheet=document.createElement('canvas')
+function* atlas(limit,sheet){
   sheet.width=W;sheet.height=H
   const c=sheet.getContext('2d',{alpha:false})
   c.textAlign='center'
@@ -150,19 +149,36 @@ export function driverCluster(){
   mesh.frustumCulled=false
   mesh.position.set(0,-.242,-.833)
   let lastLimit,lastSpeed,lastGear,lastBoost,lastLights,lastRpm
-  let pending,pendingLimit
+  let pending,pendingLimit,partial
+  function cancelPartial(){
+    if(!pending)return
+    pending.return()
+    pending=null
+    partial.width=partial.height=0
+    partial=null
+  }
+  function releaseFace(){
+    if(!face.map)return
+    const sheet=face.map.image
+    face.map.dispose()
+    face.map.image=null
+    face.map=null
+    sheet.width=sheet.height=0
+  }
   function prepare(limit=8500,staged=false){
     if(limit===lastLimit)return true
     if(!pending||pendingLimit!==limit){
-      pending=atlas(limit)
+      cancelPartial()
+      partial=document.createElement('canvas')
+      pending=atlas(limit,partial)
       pendingLimit=limit
     }
     let step
     do step=pending.next()
     while(!staged&&!step.done)
     if(!step.done)return false
-    pending=null
-    face.map?.dispose()
+    pending=partial=null
+    releaseFace()
     face.map=step.value
     lastLimit=limit
     lastRpm=undefined
@@ -198,5 +214,10 @@ export function driverCluster(){
     }
     positions.flush();uvs.flush();colours.flush()
   }
-  return {mesh,update,prepare}
+  return {mesh,update,prepare,
+    // Preserve the completed artwork on a recoverable hide. The GPU upload
+    // returns on demand, without drawing fonts again in the resume frame.
+    parkGPU(){cancelPartial();face.map?.dispose()},
+    dispose(){cancelPartial();releaseFace()}
+  }
 }

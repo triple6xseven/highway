@@ -260,6 +260,14 @@ export function paintSheet(canvas,layers,start=0,end=layers.length,under,over){
   if(over)c.drawImage(over,0,0)
 }
 
+// Collection cards crop exactly the left pane. Mirrored, roof and end-cap
+// ink cannot enter it because every lay is clipped inside its own pane.
+export function paintLeftCover(canvas,layers){
+  const c=canvas.getContext('2d')
+  c.clearRect(0,0,canvas.width,canvas.height)
+  for(const entry of layers)if(entry[1]===0||entry[1]===1)lay(c,entry,1)
+}
+
 export function canvasSheet(layers){
   const canvas=document.createElement('canvas')
   canvas.width=canvas.height=atlasSize

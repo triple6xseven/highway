@@ -1,8 +1,14 @@
+import {response} from './damping.js'
+
 // Assists act through the steering rack and engine. Neither writes the
 // vehicle's pose, velocity, yaw rate or slip.
 export const clamp = (x,lo,hi) => Math.min(hi,Math.max(lo,x))
 const unit = x => Number.isFinite(x) ? clamp(x,0,1) : 0
-const mix = (x,target,rate,dt) => x + (target-x)*(1-Math.exp(-rate*dt))
+const throttle=response(22),streetThrottle=response(36),hotThrottle=response(51)
+const brakePedal=response(32),handbrake=response(26)
+const nitro=response(18),hotNitro=response(37)
+const windUp=response(17),windDown=response(3.1)
+const mix=(x,target,gain)=>x+(target-x)*gain
 
 // The front rack casters into the local flow. Fast rotation asks for
 // opposite lock, while lateral load and drive torque free the rear axle.
@@ -17,7 +23,7 @@ function streetRack(p,d,road,steer,limit,setup,dt){
   const pressure=unit(p.boost*.95+.7*p.brake+.68*p.handbrake+.27)
   const work=unit((slip-.021)*7.5+.72*load)
   const heat=Math.max(p.handbrake,Math.max(flick*.82,turn*pressure)*work)*speed
-  d.breakaway=mix(d.breakaway||0,heat,heat>(d.breakaway||0)?17:3.1,dt)
+  d.breakaway=mix(d.breakaway||0,heat,heat>(d.breakaway||0)?windUp(dt):windDown(dt))
   const caster=unit(road.counterAssist??1)*speed
   const slide=unit(slip*4.2)
   const lock=setup.lock+slide*.178
@@ -98,9 +104,9 @@ export function controls(p,d,command,setup,road,dt) {
   p.steer = clamp(d.wheelAngle/setup.lock,-1,1)
   const brake = unit(command.brake)
   const gas = command.nitro && !brake ? 1 : unit(command.throttle)
-  p.boost = mix(p.boost,gas*(1-brake)*(1-.14*rescue),hot?51:road.citySport?36:22,dt)
-  p.brake = mix(p.brake,brake,32,dt)
-  p.handbrake = mix(p.handbrake,unit(command.handbrake),26,dt)
+  p.boost = mix(p.boost,gas*(1-brake)*(1-.14*rescue),hot?hotThrottle(dt):road.citySport?streetThrottle(dt):throttle(dt))
+  p.brake = mix(p.brake,brake,brakePedal(dt))
+  p.handbrake = mix(p.handbrake,unit(command.handbrake),handbrake(dt))
   if (!command.nitro || brake) {
     p.empty=false
     p.tank=Math.min(1,p.tank+dt/(hot?6.6:15))
@@ -110,5 +116,5 @@ export function controls(p,d,command,setup,road,dt) {
     p.tank=Math.max(0,p.tank-dt/(hot?3.7:3.3))
     if (p.tank<1e-8) { p.tank=0; p.empty=true }
   }
-  p.nitro=mix(p.nitro,burn?1:0,hot?37:18,dt)
+  p.nitro=mix(p.nitro,burn?1:0,hot?hotNitro(dt):nitro(dt))
 }

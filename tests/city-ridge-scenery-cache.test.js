@@ -58,3 +58,29 @@ test('unrelated City sections evict an old source instead of pinning every visit
     assert.deepEqual(fresh,original,'a fresh rebuild is visually identical')
   }finally{stream.release()}
 })
+
+test('standalone can borrow a warm City mountainside, never its summit or its deck',()=>{
+  const uniforms=()=>({clock:{value:0},valleyRange:{value:280}})
+  const city=makeTouge(new Scene(),uniforms(),{section:()=>new Group()},9)
+  const solo=makeTouge(new Scene(),uniforms(),null,9)
+  try{
+    const cityGate=city.prepare(60,0,9),soloGate=solo.prepare(60,0,9)
+    assert.notDeepEqual(soloGate.children[0].geometry.attributes.position.array,
+      cityGate.children[0].geometry.attributes.position.array,'summit apron and standalone entry differ')
+    const warmed=city.prepare(180,0,9)
+    const borrowed=solo.prepareStep(180,0,20,9)
+    assert(borrowed,'a cache hit completes without any generator work units')
+    assert.equal(borrowed.children.length,2)
+    assert.equal(warmed.children.length,3)
+    const [a,b]=[warmed,borrowed].map(group=>group.children[0].geometry)
+    assert.equal(a.attributes.position.array,b.attributes.position.array)
+    assert.notEqual(a.attributes.position,b.attributes.position)
+    a.setDrawRange(3,3);assert.notDeepEqual(a.drawRange,b.drawRange)
+    let disposed=false
+    b.addEventListener('dispose',()=>{disposed=true})
+    city.release()
+    assert.equal(disposed,false)
+    solo.release()
+    assert.equal(disposed,true)
+  }finally{city.release();solo.release()}
+})

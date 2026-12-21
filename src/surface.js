@@ -394,7 +394,12 @@ export function surface(scene,wasm){
   }
   at.history=(d,x,out,anchor)=>u.circuit.value&&active===mountain?mountain.atHistory(d,x,out,anchor):at(d,x,out)
   at.yaw=d=>u.circuit.value?active.yaw(d):0
-  let lastStation=NaN,lastSeed,lastRear,lastDrift,lastArcade
+  let lastStation=NaN,lastSeed,lastRear,lastDrift,lastArcade,validRows=0
+  strip.onUpload(()=>{
+    // Three 0.187 initializes a new GL buffer with the entire array and
+    // leaves ranges intact; a partial re-upload consumes/clears its range.
+    if(strip.updateRanges.length){validRows=rows;strip.clearUpdateRanges()}
+  })
   return {u,at,update(s,seed,drift=false,arcade=false,rear=false,course=null){
     u.direction.value=rear?-1:1
     u.wide.value=Number(arcade)
@@ -429,7 +434,28 @@ export function surface(scene,wasm){
       if(arcade)eightLanes(s)
       if(road.geometry!==ribbon)road.geometry=ribbon
       strip.array=drift?active.vertices:arcade?wide:data
-      strip.needsUpdate=true
+      validRows=0
+    }
+    if(road.geometry===ribbon){
+      // Every vertex in a row shares its station. Beyond roadRange the
+      // fragment shader always discards; retain a whole extra row even
+      // when the fade ends exactly on a two-metre boundary. Do not apply
+      // this linear bound to the folded valley: distant hairpins can be near.
+      const limit=u.roadRange?.value??Infinity
+      const bands=Math.min(rows-1,Math.floor((limit+32)/2)+1)
+      ribbon.setDrawRange(0,bands*(n-1)*6)
+      const needed=bands+1
+      if(needed>validRows){
+        // Driving refreshed the CPU ribbon above, resetting validRows.
+        // Widening the range while parked only needs its previously unsent
+        // suffix, but an undrawn update may still be pending in Three.
+        const pitch=n*strip.stride
+        const start=validRows?(strip.updateRanges[0]?.start??validRows*pitch):0
+        strip.clearUpdateRanges()
+        strip.addUpdateRange(start,needed*pitch-start)
+        strip.needsUpdate=true
+        validRows=needed
+      }
     }
     // 960 is a common multiple of the longitudinal texture and stripe periods.
     u.distanceM.value=s%960

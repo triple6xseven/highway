@@ -155,11 +155,15 @@ export class DriverSeat extends DriverHead {
     this.uploaded=this.programs=null
     this.linked=false
   }
+  parkGPU(){
+    this.trim?.cluster.parkGPU()
+    this.uploaded=this.ready=undefined
+  }
   dispose(){
     if(!this.trim)return
     const {scene,material,cluster}=this.trim
     scene.traverse(o=>o.geometry?.dispose())
-    cluster.mesh.material.map?.dispose()
+    cluster.dispose()
     cluster.mesh.material.dispose()
     material.dispose()
     this.trim=null

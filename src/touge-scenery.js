@@ -891,7 +891,11 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     const {point}=mountainSampler(routeIndex)
     if(preview){scene.remove(preview);preview=null}
     const key=routeIndex*count+index
-    const source=extension&&findScenery(key)
+    // Only the summit section has different standalone scenery: the City
+    // entry omits 48 m and adds its balcony. The other nineteen sections
+    // may borrow an existing City bake without retaining any standalone
+    // source. GPU handles, ranges and visibility stay local to each view.
+    const source=(extension||index!==0)&&findScenery(key)
     let chunk
     if(source)chunk=copyScenery(source,solid,halo)
     else{

@@ -348,6 +348,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     if(surfaceSuspended||lifetime.signal.aborted)return
     surfaceSuspended=true
     classicCabin?.release()
+    seatCamera.parkGPU()
     rain.park()
     lens.shrink()
     renderer.setSize(1,1,false)

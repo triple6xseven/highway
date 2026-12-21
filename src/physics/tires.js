@@ -1,6 +1,9 @@
 import { clamp } from './assists.js'
+import {response} from './damping.js'
 import { gravity } from './suspension.js'
 import {frontShare,longitudinalGrip,driftGrip,linePressure} from './adrenaline.js'
+
+const scrubAttack=response(12),scrubRelease=response(4.7)
 
 // One equivalent driven/braked wheel per axle. Wheel speeds are tangential
 // speeds at the tread (angular velocity times tyre radius), in m/s.
@@ -33,7 +36,7 @@ export function tire(d,p,setup,road,front,u,v,dt,boostFront) {
     response=(alpha*stored>0?stored:0)*(1-k)+k*alpha
     const scrub=clamp((Math.abs(alpha)-.087)*4.3,0,1)*clamp((Math.abs(u)-2)/8,0,1)
     const before=front?d.frontSlide:d.rearSlide
-    const sliding=before+(scrub-before)*(1-Math.exp(-dt*(scrub>before?12:4.7)))
+    const sliding=before+(scrub-before)*(scrub>before?scrubAttack(dt):scrubRelease(dt))
     recovery-=sliding*(hot ? .043 : street ? (front?.048:.105) : front ? .063 : .086)
     if(front){d.frontFlex=load>0?response:0;d.frontSlide=sliding}
     else{d.rearFlex=load>0?response:0;d.rearSlide=sliding}

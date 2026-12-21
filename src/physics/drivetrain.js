@@ -1,5 +1,8 @@
 import { clamp } from './assists.js'
+import {response} from './damping.js'
 import {launchTorque} from './adrenaline.js'
+
+const tachometer=response(30)
 
 export function torqueFraction(curve,rpm) {
   for (let i=1;i<curve.length;i++) {
@@ -28,7 +31,7 @@ export function drivetrain(p,d,setup,road,dt,extra=0) {
   const ratio = gears[gear-1]
   const clutch = idle+p.boost*((hot?.54:.34)*redline-idle)
   const revs = Math.max(clutch, driven*scale*ratio)
-  p.rpm += (clamp(revs,idle,redline)-p.rpm)*(1-Math.exp(-30*dt))
+  p.rpm += (clamp(revs,idle,redline)-p.rpm)*tachometer(dt)
   const limiter = clamp((redline-revs)/(.035*redline),0,1)
   d.turbo += (p.boost-d.turbo)*(setup.turbo ? 1-Math.exp(-dt/setup.turbo) : 1)
   const air = setup.turbo ? .60+.40*d.turbo : 1

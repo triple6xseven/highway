@@ -7,6 +7,10 @@ const stride=64*3
 export {stride as packedWindowStride}
 const groupStride=8*6
 const box=new Box3()
+// Nearby triangles in a packed shoulder, building or deck repeatedly index
+// the same corners. This fixed scratch belongs only to the synchronous
+// bounds scan, not to any completed section or suspended generator.
+const seenCorners=new Int32Array(256)
 export function indexWindow(geometry,transform=null,extent=null){
   const pos=geometry.attributes.position.array,indices=geometry.index.array
   const count=Math.min(indices.length,geometry.drawRange.count)
@@ -14,8 +18,14 @@ export function indexWindow(geometry,transform=null,extent=null){
   for(let i=0,k=0;i<count;i+=stride,k+=6){
     let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity
     const end=Math.min(i+stride,count)
+    seenCorners.fill(-1)
     for(let j=i;j<end;j++){
-      const n=indices[j]*3,x=pos[n],y=pos[n+1],z=pos[n+2]
+      const id=indices[j],slot=id&255
+      // An alias evicts the old corner; it can only cost another exact
+      // test. Clear on every group: each camera window owns its bounds.
+      if(seenCorners[slot]===id)continue
+      seenCorners[slot]=id
+      const n=id*3,x=pos[n],y=pos[n+1],z=pos[n+2]
       if(x<x0)x0=x
       if(y<y0)y0=y
       if(z<z0)z0=z

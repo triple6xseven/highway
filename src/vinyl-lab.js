@@ -1,5 +1,5 @@
 import {dialogSession} from './dialog-session.js'
-import {collections,motifs,faces,inkColors,typeMark,mark,liveries,inkHex,pane,words,canvasSheet,paintSheet} from './vinyl.js'
+import {collections,motifs,faces,inkColors,typeMark,mark,liveries,inkHex,pane,words,canvasSheet,paintSheet,paintLeftCover} from './vinyl.js'
 import {saveDesign,readDesign} from './vinyl-book.js'
 import {paintOf} from './paint.js'
 
@@ -292,7 +292,7 @@ export function vinylLab(saved,showroom,preview,refresh){
     // Render only the selected six covers. All collections share the same
     // scratch atlas and card canvases, including on low-memory phones.
     const perPage=liveries.length/collections.length
-    const sheet=canvasSheet()
+    const sheet=document.createElement('canvas')
     const packs=collections.map((name,i)=>add(by('packs'),name,()=>browse(i)))
     looks=Array.from({length:perPage},(_,i)=>{
       const b=add(by('looks'),' ',()=>{
@@ -308,15 +308,19 @@ export function vinylLab(saved,showroom,preview,refresh){
     function browse(i){
       pack=i
       select(packs,i)
+      // Cards sample only the first side pane. Keep their pixels, not a
+      // full 512-square atlas for the lifetime of the hidden editor.
+      sheet.width=512;sheet.height=128
       looks.forEach((b,j)=>{
         const look=liveries[i*perPage+j]
         b.lastChild.textContent=look.name
         b.style.setProperty('--tag',inkHex(look.colors[0]))
-        paintSheet(sheet,look.layers)
+        paintLeftCover(sheet,look.layers)
         const c=b.firstChild.getContext('2d')
         c.clearRect(0,0,288,72)
         c.drawImage(sheet,0,0,512,128,0,0,288,72)
       })
+      sheet.width=sheet.height=0
     }
     browse(0)
     gestures()
@@ -328,6 +332,9 @@ export function vinylLab(saved,showroom,preview,refresh){
     session=dialogSession(panel,reopening=>{
       if(frame)cancelAnimationFrame(frame)
       frame=move=turn=null
+      // Preview borrowers are detached by refresh below; closing the draft
+      // permanently ends ownership of these otherwise native backing stores.
+      for(const canvas of [stamp,under,over,by('sheet')])if(canvas)canvas.width=canvas.height=0
       before=draft=tune=stamp=under=over=null
       Object.assign(showroom,prior)
       get('garage').classList.remove('printing')

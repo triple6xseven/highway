@@ -87,7 +87,28 @@ export class Pacer{
   starvedPairs=0
   passthrough=false
   lastMiss=-Infinity
+  // Keep the ordinary deadline as the authoritative cadence. In phone Saver,
+  // bursts of late callbacks can repeatedly reset it: a 34 Hz stream of
+  // 1/2/1/3 display refreshes then produces only 17 submissions/s. A second
+  // clock tracks actual 30 Hz slots spent (regular AND recovered draws).
+  // It can fill a skipped callback, never move an ordinary draw later.
+  saverSpentAt=0
   due(now,hz,protectSlow=false){
+    if(hz!==30||protectSlow!=='saver')return this.deadline(now,hz,protectSlow)
+    const step=1000/30,dt=now-this.last
+    if(this.guard!=='saver'||dt<0||dt>step*2.5)this.saverSpentAt=now
+    const ordinary=this.deadline(now,hz,protectSlow)
+    if(!ordinary){
+      // A regular panel already consumes its slots. Keep nearly two spare
+      // before advancing the picture; never spend a backlog after a pause.
+      if(dt<=0||this.callbackRate<=31||this.callbackRate>42||
+        now-this.saverSpentAt<step*1.8)return false
+      this.lastSkipped=false
+    }
+    this.saverSpentAt=Math.max(now-step*2.5,this.saverSpentAt)+step
+    return true
+  }
+  deadline(now,hz,protectSlow){
     const previous=this.last
     const skipped=this.lastSkipped
     this.last=now
