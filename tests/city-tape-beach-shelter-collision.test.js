@@ -5,7 +5,7 @@ import {insideSolid,obstacles} from '../src/city/blocks.js'
 import {City} from '../src/city/drive.js'
 import {stepSeconds} from '../src/physics/version.js'
 import {eastSupport} from './city-photo-collider-fixture.js'
-import {tapeBeachShelters,tapeBeachShelterSolids} from '../src/city/tape-beach-shelter-plan.js'
+import {cityShelters,tapeBeachShelters,tapeBeachShelterSolids,cityShelterAdditions} from '../src/city/tape-beach-shelter-plan.js'
 
 function parked(x,z,azimuth){
   const run=new City(1,0,'sport')
@@ -13,13 +13,13 @@ function parked(x,z,azimuth){
   return run
 }
 
-test('all three shelters register their visible supports and benches without making an overhead wall',()=>{
+test('all city shelters register their visible supports and benches without making an overhead wall',()=>{
   const {kind,x,y,z,w,h,d}={...tapeBeachShelterSolids[0]}
   assert.equal(kind,'sceneProp')
   assert.deepEqual(obstacles.filter(b=>b.tapeBeachShelter).map(b=>[b.x,b.y,b.z,b.w,b.h,b.d]),
-    tapeBeachShelterSolids.map(b=>[b.x,b.y,b.z,b.w,b.h,b.d]))
+    [...tapeBeachShelterSolids,...cityShelterAdditions.map(v=>v.solid)].map(b=>[b.x,b.y,b.z,b.w,b.h,b.d]))
   assert(w>0&&h>0&&d>0&&insideSolid(x,y+h*.35,z))
-  for(const s of tapeBeachShelters){
+  for(const s of cityShelters){
     const front=s.x-2*s.side
     assert(!insideSolid(front,s.y+.9,s.z,1.14),'clear driveable side of the canopy')
     assert(!insideSolid(front,s.y+4,s.z),'no synthetic roof wall')
@@ -27,8 +27,8 @@ test('all three shelters register their visible supports and benches without mak
   }
 })
 
-for(const s of tapeBeachShelters){
-  test(`Tape Beach ${s.z}: stock front corner cannot pass through either shelter column`,()=>{
+for(const s of cityShelters){
+  test(`City shelter ${s.id}: stock front corner cannot pass through either shelter column`,()=>{
     for(const {foundation} of s.posts){
       // Aim at the outer edge so the wide stock bumper contacts the post
       // rather than the visible bench that terminates between the posts.

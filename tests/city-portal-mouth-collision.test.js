@@ -24,7 +24,7 @@ test('the real flared openings admit an ordinary car from both sides of each Cit
       game.step(dt,{throttle:1})
       assert.equal(game.hits,0,g.id+' '+side+' premature rail contact')
     }
-    assert((p.z-g.z)*g.dir>=10&&p.ridge===0&&p.v>7)
+    assert((p.z-g.z)*g.dir>=10&&p.ridge===g.pose&&p.v>7)
   }
 })
 

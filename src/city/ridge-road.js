@@ -1,7 +1,7 @@
 import {railReach} from '../physics/collision.js'
 import {mountainSampler,tougeLength} from '../touge-track.js'
 import {angle,clamp,elevation,wrap} from './atlas.js'
-import {climbs,ridgeOf,approach,crest,end,sideAt,returnGate,entryGate} from './climbs.js'
+import {climbs,ridgeOf,approach,crest,end,sideAt,returnGate,entryGate,mouthFlareEnd} from './climbs.js'
 
 // Cache centres and tangents every two horizontal metres. Both grade
 // and heading come from the same analytic course as the standalone event.
@@ -239,7 +239,16 @@ export function enterRoad(p,oldZ){
   if(Math.abs(p.mz)<.00001||p.airborne&&p.airY>2.6)return
   for(const g of climbs){
     const d=wrap(p.z-g.z)*g.dir
-    if(d<0||d>2||Math.abs(p.x-g.x)>sideAt(0)-.7||wrap(oldZ-g.z)*g.dir>=0)continue
+    if(d<0||d>mouthFlareEnd||p.mz*g.dir<=0)continue
+    const old=wrap(oldZ-g.z)*g.dir
+    if(old>=d||Math.abs(wrap(p.x-g.x))>sideAt(d)-.7)continue
+    // A car can turn onto the flare or resume parked just beyond its
+    // first row. Waiting for another crossing of d=0 leaves the wheels
+    // on City terrain while the visible tunnel road rises metres above.
+    // Recover only inside the open approach, rolling along the deck;
+    // crossing traffic, flyovers and cars under a raised deck stay City.
+    if(old>=0&&(p.airborne||Math.abs(p.mx)>p.mz*g.dir||
+      Math.abs(p.altitude-mouthHeight(g,d,p.x))>.68))continue
     p.ridge=g.pose;p.climb=d
     return g
   }

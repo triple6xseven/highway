@@ -3,7 +3,28 @@ import {elevation,hairpin} from './atlas.js'
 // Fields are in metres. Only painted, grounded mass gets a collider;
 // the courtyard paving, inscriptions and air above the blade are open.
 export const dawnDial=Object.freeze({x:-513,z:76})
-export const dawnDialPlinth=Object.freeze({w:2.77,h:.57,d:2.6,offset:.43})
+const dialX=8,dialZ=7,dialCut=12,innerScale=.84
+const dialY=elevation(dawnDial.x,dawnDial.z)
+export const dawnDialCourt=Object.freeze({
+  rim:Object.freeze([[dialX,dialCut-dialX],[dialCut-dialZ,dialZ],[-(dialCut-dialZ),dialZ],[-dialX,dialCut-dialX],
+    [-dialX,-(dialCut-dialX)],[-(dialCut-dialZ),-dialZ],[dialCut-dialZ,-dialZ],[dialX,-(dialCut-dialX)]].map(p=>Object.freeze(p))),
+  innerScale,lower:.23,upper:.43
+})
+
+// This low, solid paving is a floor, not a wall. It shares the clipped
+// corners of the visible octagon. Check the narrow bounds before doing any
+// further work, so normal road ticks do not scan a new list of surfaces.
+export function dawnDialCourtFloor(x,z,altitude,out){
+  const u=Math.abs(x-dawnDial.x),v=Math.abs(z-dawnDial.z)
+  if(u>dialX||v>dialZ||u+v>dialCut)return
+  const inner=u<=dialX*innerScale&&v<=dialZ*innerScale&&u+v<=dialCut*innerScale
+  const y=dialY+(inner?dawnDialCourt.upper:dawnDialCourt.lower)
+  if(y<=out.y||y>altitude+.44)return
+  out.y=y
+  out.structure=dawnDialCourt
+  out.gx=out.gz=0
+}
+export const dawnDialPlinth=Object.freeze({w:2.77,h:.57,d:2.6,offset:dawnDialCourt.upper})
 export const dawnDialFooting=Object.freeze({
   x:dawnDial.x,z:dawnDial.z,y:elevation(dawnDial.x,dawnDial.z)-.02,
   w:dawnDialPlinth.w,d:dawnDialPlinth.d,h:dawnDialPlinth.offset+dawnDialPlinth.h+.02,kind:'sceneProp'

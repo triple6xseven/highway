@@ -78,6 +78,12 @@ The periodic street field currently controls surface paint and grip, not a fully
 
 For Glassline, `node tests/glassline-bypass-drive.mjs` drives all four turns in both directions with normal throttle, steering and braking. Use `--root=/path/to/other/checkout --baseline=/path/to/baseline.json` for a matched review. After building, `node tests/city-glassline-map.mjs` checks the same turn points and building gaps in the real City map at three phone viewport sizes, then takes the original Skyglass travel action.
 
+## City surfaces and breakable scenery
+
+Run `node scripts/city-collision-census.mjs` to sample the static and movable collision indices across all 324 City tiles. A scenery candidate is a lead, not a bug: foliage, thin decorations and drivable openings can intentionally lack hard collision. Confirm a suspicious surface with a real City drive and a nearby clear control; keep existing prop IDs, parking and discoveries.
+
+`node --test tests/city-pass-apron-surface.test.js` covers both entry directions and the actual pavement height across the eleven physical City approaches. The standalone courses linked from the map are not physical City ramps. After building, `node tests/city-photo-colliders-live.mjs` drives through City at a landscape phone size, including the raised Dawn Dial paving and the Marble Arcade entrance. Check shelter contact, shared split state, rebuild and replay retention with `node --test tests/city-tape-beach-shelter-break.test.js tests/city-shelter-isolation.test.js`. This does not substitute for a physical iPhone test or verify production multiplayer latency.
+
 ## City off-road identity
 
 Run `node --test tests/city-trail-sound.test.js tests/city-trail-exits.test.js tests/opal-inlay.test.js tests/siren-dune-art.test.js tests/city-cinder-cut.test.js tests/orchid-wash-art.test.js` for locality, geometry and budget guards. `node tests/city-trail-sound-render.mjs` listens to the existing tyre band through Chromium's native offline audio graph and verifies the trail profiles, saved Tyres volume, mute, and no paved-road roll. On a mobile-shaped viewport look for coarse cinders, damp gravel ruts and sand ripples before the first crests; the painted crossings must keep their paved finish and the existing challenge route.

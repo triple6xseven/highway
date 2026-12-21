@@ -7,6 +7,7 @@ import {chromium,devices} from 'playwright'
 import {preview} from 'vite'
 import {elevation} from '../src/city/atlas.js'
 import {eastSupport} from './city-photo-collider-fixture.js'
+import {dawnDial,dawnDialCourt} from '../src/city/site-solids.js'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
 const server=await preview({root,base:'/highway/',logLevel:'error',preview:{host:'127.0.0.1',port:0,open:false}})
@@ -88,6 +89,41 @@ try{
     assert.equal(crossed.warps,bay.r.warps)
     console.log('Tape Beach open bay stayed driveable',JSON.stringify({x:crossed.city.x,z:crossed.city.z}))
   }finally{await bay.c.close()}
+  const dial=await parked(dawnDial.x+10,dawnDial.z+3.6,-Math.PI/2,'drift')
+  try{
+    await dial.p.keyboard.down('ArrowUp')
+    try{await dial.p.waitForFunction(x=>highwayReport().city.x<=x,dawnDial.x+3.1)}
+    finally{await dial.p.keyboard.up('ArrowUp')}
+    const crossed=await dial.p.evaluate(()=>highwayReport())
+    const y=elevation(dawnDial.x,dawnDial.z)+dawnDialCourt.upper
+    assert(Math.abs(crossed.city.y-y)<.09,'painted Dawn Dial platform must carry the wheels')
+    assert.equal(crossed.hits,dial.r.hits,'raised paving is not an invisible wall')
+    assert.equal(crossed.warps,dial.r.warps)
+    console.log('Asterion Dawn Dial pavement carried the City car',JSON.stringify({y:crossed.city.y}))
+  }finally{await dial.c.close()}
+  const arch=await parked(-452.9,9,Math.PI,'marble')
+  try{
+    const gas=await arch.p.locator('#gas').boundingBox()
+    assert(gas,'the landscape gas pedal must be within reach')
+    const touch=await arch.c.newCDPSession(arch.p)
+    await touch.send('Input.dispatchTouchEvent',{type:'touchStart',
+      touchPoints:[{x:gas.x+gas.width/2,y:gas.y+gas.height/2}]})
+    let contact
+    try{
+      const witness=await arch.p.waitForFunction(({breaks,z})=>{
+        const sim=highwayReport()
+        return sim.city.breaks>breaks||sim.city.z>z?sim:null
+      },{breaks:arch.r.city.breaks,z:25},{timeout:20000})
+      contact=await witness.jsonValue()
+    }finally{
+      await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+      await touch.detach()
+    }
+    assert.equal(contact.city.breaks,arch.r.city.breaks+1,'striking the pictured arch support must break it')
+    assert(contact.city.z>19&&contact.city.z<25)
+    assert.equal(contact.warps,arch.r.warps)
+    console.log('Asterion Marble Arcade support broke from a landscape touch drive',JSON.stringify({z:contact.city.z}))
+  }finally{await arch.c.close()}
   assert.deepEqual(jsIssues,[])
 }finally{
   await browser?.close()

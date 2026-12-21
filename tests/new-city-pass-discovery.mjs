@@ -7,6 +7,7 @@ import {chromium,devices} from 'playwright'
 import {preview} from 'vite'
 import {climbs} from '../src/city/climbs.js'
 import {elevation} from '../src/city/atlas.js'
+import {mouthHeight} from '../src/city/ridge-road.js'
 import {createPassStreetApproach,passStreetEntry} from '../src/city/pass-street-guide.js'
 import {scenicRouteSvg} from '../src/city/scenic-route.js'
 
@@ -16,7 +17,8 @@ const [url]=server.resolvedUrls.local,origin=new URL(url).origin
 let browser
 try{
   browser=await chromium.launch({...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),args:['--enable-webgl','--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost']})
-  for(const g of climbs.slice(8)){
+  const cases=process.argv.includes('--kestrel-apron')?climbs.filter(g=>g.id==='ridge9'):climbs.slice(8)
+  for(const g of cases){
     const {defaultBrowserType,...phone}=devices['iPhone 11 Pro Max landscape']
     const ctx=await browser.newContext({...phone,viewport:{width:896,height:414},deviceScaleFactor:1,serviceWorkers:'block'})
     const page=await ctx.newPage(),errors=[],forbidden=[]
@@ -29,7 +31,11 @@ try{
       return u.origin===origin?r.continue():r.abort('blockedbyclient')
     })
     await ctx.routeWebSocket('**/*',s=>s.close())
-    const park={x:g.x,z:g.z-g.dir*3,azimuth:g.dir>0?Math.PI:0,altitude:elevation(g.x,g.z-g.dir*3),spot:'glass',ridge:0,climb:0}
+    // An ordinary saved City park inside the open Kestrel flare used to
+    // drive completely under the rendered road. Keep the others as direct
+    // street crossings, and stay off the optional summit shortcut lane.
+    const inset=g.id==='ridge9',px=g.x-(inset?2*g.dir:0),pz=g.z+g.dir*(inset?2:-3)
+    const park={x:px,z:pz,azimuth:g.dir>0?Math.PI:0,altitude:elevation(px,pz),spot:'glass',ridge:0,climb:0}
     const turnoff=passStreetEntry(g),streetX=turnoff.x-36
     const streetPark={x:streetX,z:turnoff.z,azimuth:Math.PI/2,altitude:elevation(streetX,turnoff.z),spot:'glass',ridge:0,climb:0}
     const plan=p=>createPassStreetApproach({city:true,player:p,warps:0},g)
@@ -73,7 +79,23 @@ try{
       await el('cityMap').waitFor({state:'hidden',timeout:8000})
       const touch=await ctx.newCDPSession(page),{x,y,width,height}=await el('gas').boundingBox()
       await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:x+width/2,y:y+height/2}]})
-      try{await page.waitForFunction(id=>localStorage.getItem('highway.city.explore1')?.split('|').includes(id),g.id)}
+      try{
+        if(inset){
+          // Wait on signed world position, not a discovery flag or the
+          // expected branch: the original failure also travels this far.
+          const h=await page.waitForFunction(({z,dir})=>{
+            const r=highwayReport()
+            if(r.city&&(r.city.z-z)*dir>=27)return {x:r.city.x,z:r.city.z,y:r.city.y,
+              pass:r.city.pass,air:r.city.airborne,climb:r.city.climb,draws:r.draws}
+          },{z:g.z,dir:g.dir},{polling:'raf'})
+          const pose=await h.jsonValue();await h.dispose()
+          assert.equal(pose.pass,g.name,'Wheels acquired the visible pass, not the City ground under it')
+          assert(pose.climb>=26.9&&pose.climb<58&&!pose.air&&pose.draws>0)
+          assert(Math.abs(pose.y-mouthHeight(g,(pose.z-g.z)*g.dir,pose.x))<.035,'Tyres match the pictured apron')
+          console.log(g.name,'touch from inside flare',pose.climb.toFixed(2),'m, height',pose.y.toFixed(3))
+        }
+        await page.waitForFunction(id=>localStorage.getItem('highway.city.explore1')?.split('|').includes(id),g.id)
+      }
       finally{await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})}
       assert.equal(await page.evaluate(()=>highwayReport().city.pass),g.name);console.log(g.number,'found')
       await launch(true)

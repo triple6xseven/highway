@@ -1,20 +1,26 @@
 import {Matrix4,Vector3} from 'three'
 import {elevation,smooth,wrap} from './atlas.js'
-import {shelterFallSeconds,tapeBeachShelters,tapeShelterRear} from './tape-beach-shelter-plan.js'
+import {shelterFallSeconds,cityShelters,tapeShelterRear} from './tape-beach-shelter-plan.js'
 import {packedWindowStride} from '../draw-window.js'
 
 // Reserve a few spare values in the existing tint byte. The facade shader
 // shades all of them as ordinary matte stone after applying the transform.
 export const shelterRenderBase=200
 export const shelterPartCount=4
-export const shelterRenderEnd=shelterRenderBase+tapeBeachShelters.length*shelterPartCount
+export const shelterRenderEnd=shelterRenderBase+cityShelters.length*shelterPartCount
 export const isShelterKind=kind=>kind>=shelterRenderBase&&kind<shelterRenderEnd
 export const shelterKind=(id,part)=>shelterRenderBase+id*shelterPartCount+part
 
 export function shelterMatrices(){
   return Array.from({length:shelterRenderEnd-shelterRenderBase},()=>new Matrix4())
 }
-export const shelterTile=tile=>tapeBeachShelters.find(s=>s.tileX===tile.x&&s.tileZ===tile.z)
+const tilesByX=new Map()
+for(const shade of cityShelters){
+  let row=tilesByX.get(shade.tileX)
+  if(!row)tilesByX.set(shade.tileX,row=new Map())
+  row.set(shade.tileZ,shade)
+}
+export const shelterTile=tile=>tilesByX.get(tile.x)?.get(tile.z)
 
 const padX=12,padY=9
 export function prepareShelterTile(shade,geometry,window){

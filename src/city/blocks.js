@@ -1,3 +1,6 @@
+import {rootedOrchids,orchidSolid,inOrchid} from './orchid-stems.js'
+import {copperStemSolids,inCopperStem} from './copper-stems.js'
+import {planTwilightMarket} from './twilight-market-plan.js'
 import {climbs} from './climbs.js'
 import {parkingFasciaSolid,parkingSolids,parkingTile} from './parking.js'
 import {mouthRailSolids,mouthRailContains,mouthRailTopAt,mouthRailThickness,legacyMouthPropClearance} from './mouth-rails.js'
@@ -6,7 +9,7 @@ import {inGalleryLamp} from './gallery-lamps.js'
 import {civicSolids} from './site-solids.js'
 import {canopyStemRadius,inCanopyStem} from './canopy-stems.js'
 import {tapeBandstandSolids} from './tape-beach-bandstand-plan.js'
-import {tapeShelterMembers} from './tape-beach-shelter-plan.js'
+import {tapeShelterMembers,cityShelterAdditions} from './tape-beach-shelter-plan.js'
 import {glasslineCourtSolids} from './glassline-court-plan.js'
 import {quarter,block,half,wrap,elevation,region,hash,roofs,hairpin,street} from './atlas.js'
 
@@ -122,21 +125,41 @@ parkingFasciaSolid(add)
 for(const solid of galleryLampSolids)add({...solid})
 for(const {solid,shelterId} of tapeShelterMembers)add({...solid,tapeBeachShelter:true,shelterId})
 for(const solid of glasslineCourtSolids)add({...solid,glasslineCourt:true})
+for(const tile of chunks){
+  if(parkingTile(tile))continue
+  const stall=planTwilightMarket(tile)
+  if(stall){
+    tile.twilightMarket=stall
+    add(stall.body);add(stall.top)
+  }
+}
+for(const plant of rootedOrchids)add(orchidSolid(plant))
+// Keep every existing obstacle serial and every street prop ID stable.
+for(const {solid,shelterId} of cityShelterAdditions)add({...solid,tapeBeachShelter:true,shelterId})
+for(const b of copperStemSolids)add({...b})
 export const solidsAt=(x,z)=>chunks[chunkIndex(x,z)].nearby
 export function insideSolid(x,y,z,margin=0,propPlacement=false,shelters){
   const obstacles=solidsAt(x,z)
   for(let i=0;i<obstacles.length;i++){
     const b=obstacles[i]
+    if(b.copperStem){
+      if(!propPlacement){
+        const dx=wrap(x-b.x),dz=wrap(z-b.z),r=b.w*.5+margin
+        if(Math.abs(dx)<r&&Math.abs(dz)<r&&inCopperStem(b,dx,y,dz,margin))return true
+      }
+      continue
+    }
+    if(propPlacement&&b.marketCounter)continue // Keep the original movable prop IDs.
     if(propPlacement&&b.mouthRail){
       if(legacyMouthPropClearance(b,x,y,z,margin))return true
       continue
     }
     // New fixed furniture must never renumber breakable street objects.
     if(propPlacement&&(b.tapeBeachShelter||b.glasslineCourt)||b.tapeBeachShelter&&shelters?.[b.shelterId])continue
-    if(b.galleryLamp){
+    if(b.galleryLamp||b.orchidStem){
       if(!propPlacement){
         const dx=wrap(x-b.x),dz=wrap(z-b.z),r=b.w*.5+margin
-        if(Math.abs(dx)<r&&Math.abs(dz)<r&&inGalleryLamp(b,dx,y,dz,margin))return true
+        if(Math.abs(dx)<r&&Math.abs(dz)<r&&(b.orchidStem?inOrchid:inGalleryLamp)(b,dx,y,dz,margin))return true
       }
       continue
     }

@@ -7,7 +7,7 @@ import {trailClear} from '../src/city/trails.js'
 import {districtArt} from '../src/city/district-art.js'
 import {dawnDial,paintAsterionCourt} from '../src/city/asterion-court.js'
 import {dawnDialFooting} from '../src/city/site-solids.js'
-import {City} from '../src/city/drive.js'
+import {City,floorAt} from '../src/city/drive.js'
 
 const tile=chunks[chunkIndex(dawnDial.x,dawnDial.z)]
 function capture(tile,paint=paintAsterionCourt){
@@ -85,4 +85,19 @@ test('the painted plinth blocks a car at its real edge, and beside it is clear',
   const bypass=drive(dawnDial.z+3.6)
   assert.equal(bypass.hits,0)
   assert(bypass.minX<-514,'off the visible side there is no invisible wall')
+})
+
+
+test('the Dawn Dial pavement supports the car at its two painted levels, not in the clipped corners',()=>{
+  const {x,z}=dawnDial,y=elevation(x,z)
+  assert.equal(floorAt(x+7.5,z,y).y,y+.23)
+  assert.equal(floorAt(x+6,z,y+.23).y,y+.43)
+  assert.equal(floorAt(x+7.5,z+6.5,y).y,elevation(x+7.5,z+6.5))
+  assert.equal(floorAt(x+8.01,z,y).structure,null)
+  const game=new City(1),p=game.player
+  assert(game.travel('drift',0,{x:x+10,z:z+3.6,azimuth:-Math.PI/2}))
+  for(let i=0;i<600&&p.x>x+3;i++)game.step(1/120,{throttle:.38})
+  assert(p.x<=x+3,'the low paving must not stop a car beside the plinth')
+  assert.equal(game.hits,0)
+  assert(Math.abs(p.altitude-(y+.43))<.035,'the tyres ride on top of the paving')
 })

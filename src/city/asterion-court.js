@@ -1,6 +1,6 @@
 import {elevation} from './atlas.js'
 import {chunkIndex} from './blocks.js'
-import {dawnDial,dawnDialPlinth} from './site-solids.js'
+import {dawnDial,dawnDialCourt,dawnDialPlinth} from './site-solids.js'
 export {dawnDial} from './site-solids.js'
 
 const travertine=0xe6b788,stone=0xb5806e,basalt=0x594052
@@ -9,7 +9,7 @@ const patina=0x44666a,copper=0xac6348,brass=0xe9aa5d,amber=0xf5c181
 // Between the columns on the west side of Temple Drift. The engraved
 // paving is separate from the solid plinth at its center.
 const tileIndex=chunkIndex(dawnDial.x,dawnDial.z)
-const octagon=[[8,4],[5,7],[-5,7],[-8,4],[-8,-4],[-5,-7],[5,-7],[8,-4]]
+const {rim:octagon,innerScale,lower,upper}=dawnDialCourt
 
 export function paintAsterionCourt(mesh,tile){
   if(chunkIndex(tile.x,tile.z)!==tileIndex)return false
@@ -21,10 +21,10 @@ export function paintAsterionCourt(mesh,tile){
   const at=(i,s,v)=>p(octagon[i][0]*s,v,octagon[i][1]*s)
   for(let i=0;i<8;i++){
     const j=(i+1)%8
-    mesh.quad(at(j,1,.04),at(i,1,.04),at(i,1,.23),at(j,1,.23),basalt)
-    mesh.quad(at(j,1,.23),at(i,1,.23),at(i,.84,.23),at(j,.84,.23),stone,4)
-    mesh.quad(at(j,.84,.23),at(i,.84,.23),at(i,.84,.43),at(j,.84,.43),stone,4)
-    mesh.quad(at(j,.84,.43),at(i,.84,.43),p(0,.43,0),p(0,.43,0),travertine,4)
+    mesh.quad(at(j,1,.04),at(i,1,.04),at(i,1,lower),at(j,1,lower),basalt)
+    mesh.quad(at(j,1,lower),at(i,1,lower),at(i,innerScale,lower),at(j,innerScale,lower),stone,4)
+    mesh.quad(at(j,innerScale,lower),at(i,innerScale,lower),at(i,innerScale,upper),at(j,innerScale,upper),stone,4)
+    mesh.quad(at(j,innerScale,upper),at(i,innerScale,upper),p(0,upper,0),p(0,upper,0),travertine,4)
   }
   // An inlaid compass, with the longer arm facing the avenue. Broad
   // copper marks read at road speed without paint or lights in the lane.

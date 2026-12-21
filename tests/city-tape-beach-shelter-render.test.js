@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import {Matrix4,Vector3} from 'three'
 import {elevation} from '../src/city/atlas.js'
 import {TileWriter,facadeMaterial} from '../src/city/blocks-view.js'
-import {paintTapeBeach} from '../src/city/tape-beach-art.js'
-import {tapeBeachShelters,shelterFallSeconds} from '../src/city/tape-beach-shelter-plan.js'
+import {paintCityShelter} from '../src/city/tape-beach-art.js'
+import {cityShelters,shelterFallSeconds} from '../src/city/tape-beach-shelter-plan.js'
 import {prepareTileWindow} from '../src/city/tile-window.js'
 import {packedWindowStride} from '../src/draw-window.js'
 import {isShelterKind,prepareShelterTile,shelterKind,shelterMatrices,updateShelterTile} from '../src/city/tape-beach-shelter-render.js'
@@ -13,7 +13,7 @@ const identity=new Matrix4()
 const V=new Vector3()
 function prepare(shade){
   const writer=new TileWriter()
-  assert(paintTapeBeach(writer,{x:shade.tileX,z:shade.tileZ}))
+  assert(paintCityShelter(writer,{x:shade.tileX,z:shade.tileZ}))
   const geometry=writer.finish(),window=prepareTileWindow(geometry)
   const state=prepareShelterTile(shade,geometry,window)
   return {geometry,window,state,matrices:shelterMatrices()}
@@ -33,7 +33,7 @@ test('roof, each pillar/footing/cap, and bench move as opaque groups in their ex
   const outer=facadeMaterial(uniforms),inner=facadeMaterial(uniforms,true)
   assert.strictEqual(outer.uniforms.shelterParts,inner.uniforms.shelterParts)
   assert.match(outer.vertexShader,/local=shelterParts\[int\(kind\)-200\]\*local;\s*kind=4\./)
-  for(const shade of tapeBeachShelters){
+  for(const shade of cityShelters){
     const {geometry,state,matrices}=prepare(shade)
     const base=shade.id*4,positions=geometry.attributes.position.array.slice()
     const {tint}=geometry.attributes
@@ -72,7 +72,7 @@ test('roof, each pillar/footing/cap, and bench move as opaque groups in their ex
 })
 
 test('baked moved faces stay in their indexed culling windows and above the terrain in twelve hit directions',()=>{
-  for(const shade of tapeBeachShelters){
+  for(const shade of cityShelters){
     const {geometry,state,window,matrices}=prepare(shade)
     const {position,tint}=geometry.attributes,base=shade.id*4,kind=shelterKind(shade.id,0)
     for(let i=0;i<12;i++){

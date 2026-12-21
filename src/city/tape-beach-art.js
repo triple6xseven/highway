@@ -2,16 +2,20 @@ import {elevation} from './atlas.js'
 import {tapeShelterBays,tapeShelterBeamBase,tapeShelterRoof} from './tape-beach-shelter-plan.js'
 import {shelterKind,shelterTile} from './tape-beach-shelter-render.js'
 
-const limestone=0xd8c6ad,aggregate=0x8c8275,fascia=0xa98d72
+const limestone=0xd8c6ad,aggregate=0x8c8275
 const wood=[0xa47960,0x966d55,0xad8065],soffit=0x65524b,metal=0x847267
 const outline=[[-4.18,-4.88],[-3.72,-5.64],[-2.8,-6.05],[2.25,-6.05],[2.86,-5.48],
   [2.86,5.48],[2.25,6.05],[-2.8,6.05],[-3.72,5.64],[-4.18,4.88]]
 
 export function paintTapeBeach(mesh,tile){
   if(Math.abs(tile.x)!==60||tile.z<420||tile.z>660)return false
+  return paintCityShelter(mesh,tile)
+}
+
+export function paintCityShelter(mesh,tile){
   const shade=shelterTile(tile)
   if(!shade)return false
-  const {x,y,z,side,roof,accent,posts,legs,seat}=shade
+  const {x,y,z,side,roof,accent,fascia,seatColor,posts,legs,seat}=shade
   const px=u=>x+side*u
   const p=(u,v,h)=>[px(u),y+h,z+v]
   const roofAt=([u,v],drop)=>p(u,v,tapeShelterRoof(u)-drop)
@@ -53,7 +57,7 @@ export function paintTapeBeach(mesh,tile){
     box(capital,fascia,kind)
   }
   for(const leg of legs)box(leg,aggregate,bench)
-  box(seat,0x94684e,bench)
+  box(seat,seatColor,bench)
 
   // The concrete stays flush to the terrain; its muted glazed border is
   // an architectural edge, not a lane marking or a raised collision pad.

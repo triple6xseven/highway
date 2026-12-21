@@ -6,7 +6,7 @@ import {CoDrive} from '../src/co-drive.js'
 import {City,floorAt} from '../src/city/drive.js'
 import {StreetReplay} from '../src/city/street.js'
 import {boomLength} from '../src/city/walls.js'
-import {tapeBeachShelters,shelterRubbleSeconds} from '../src/city/tape-beach-shelter-plan.js'
+import {cityShelters,tapeBeachShelters,shelterRubbleSeconds} from '../src/city/tape-beach-shelter-plan.js'
 
 const dt=1/120
 function travel(g,x,z,a=0){
@@ -25,8 +25,8 @@ function impact(g,shade,which,speed){
   return b
 }
 
-for(const shade of tapeBeachShelters){
-  test('Tape Beach shelter '+shade.id+': actual hard contact at either support breaks its whole structure once',()=>{
+for(const shade of cityShelters){
+  test('City shelter '+shade.id+': actual hard contact at either support breaks its whole structure once',()=>{
     for(const which of [0,1]){
       const g=new City(1,0,'sport'),other=shade.posts[1-which].post
       impact(g,shade,which,27)

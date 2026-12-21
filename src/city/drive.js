@@ -4,6 +4,7 @@ import {bike,rideValid,strip,rideBike,fly} from './test-rides.js'
 import {LastLight} from './last-light.js'
 import {RelicHunt} from './relics.js'
 import {parkingFloor} from './parking.js'
+import {dawnDialCourtFloor} from './site-solids.js'
 import {GreenStart} from './signals.js'
 import {TrafficPasses} from './traffic.js'
 import {StreetLine} from './line.js'
@@ -49,7 +50,8 @@ export function floorAt(x,z,altitude,out={},shelters){
   out.structure=null
   out.ramp=null
   for(const slab of solidsAt(x,z)){
-    if(slab.kind==='canopy'||slab.galleryLamp||slab.tapeBeachShelter&&shelters?.[slab.shelterId])continue
+    if(slab.orchidStem)continue
+    if(slab.kind==='canopy'||slab.copperStem||slab.galleryLamp||slab.tapeBeachShelter&&shelters?.[slab.shelterId])continue
     if(slab.mouthRail){
       if(slab.top<=out.y||slab.y>altitude+.27||!mouthRailContains(slab,x,z))continue
       const top=mouthRailTopAt(slab,x,z)
@@ -82,6 +84,7 @@ export function floorAt(x,z,altitude,out={},shelters){
     out.gx=.5*(elevation(x+1,z)-elevation(x-1,z))
     out.gz=.5*(elevation(x,z+1)-elevation(x,z-1))
   }
+  dawnDialCourtFloor(x,z,altitude,out)
   parkingFloor(x,z,altitude,out)
   return out
 }

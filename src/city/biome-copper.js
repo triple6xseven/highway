@@ -1,3 +1,4 @@
+import {copperTrees,copperSapling} from './copper-stems.js'
 import {elevation} from './atlas.js'
 
 // Four open pockets between the older Little Giant Wood trunks and spires.
@@ -51,9 +52,9 @@ function crown(m,x,y,z,r,turn,tint){
   m.quad(...shoulder,soften(tint,0xe6a367,.22))
 }
 
-function tree(m,x,z,side,h,turn,muted){
-  const y=elevation(x,z),join=[x-side*.52,y+.52*h,z+.24]
-  limb(m,[x,y-.35,z],join,.84,.48,turn,bark)
+function tree(m,{x,y,z,side,h,turn,muted,lower}){
+  const join=lower.b
+  limb(m,lower.a,join,lower.base,lower.tip,turn,bark)
   limb(m,join,[x-side*2.7,y+.86*h,z-2.84],.52,.23,turn+.11,bark)
   limb(m,join,[x+side*2.38,y+.72*h,z+2.87],.44,.19,turn-.09,0x68434a)
   crown(m,x-side*2.46,y+.88*h,z-2.98,5.6,turn,muted?rust:copper)
@@ -62,9 +63,10 @@ function tree(m,x,z,side,h,turn,muted){
 }
 
 const leafbed=[[-3.2,-.3],[-2.2,-1.8],[-.4,-2.9],[1.58,-2],[3.55,-.55],[3.32,1.4],[1.08,2.95],[-1.7,1.96]]
-function sapling(m,x,z){
-  const y=elevation(x,z),join=[x+.29,y+2.89,z-.14]
-  limb(m,[x,y-.22,z],join,.41,.26,.45,bark)
+function sapling(m){
+  const {a,b:join,base:lo,tip:hi,turn}=copperSapling
+  const [x,,z]=a,y=elevation(x,z)
+  limb(m,a,join,lo,hi,turn,bark)
   limb(m,join,[x-.64,y+4.57,z+.49],.24,.12,.19,bark)
   limb(m,join,[x+1.12,y+3.89,z-.6],.23,.10,.53,0x68434a)
   crown(m,x-.68,y+4.63,z+.55,2.48,-.41,bronze)
@@ -100,9 +102,9 @@ function terrace(m,x,z,side,broad){
 
 export function paintCopperCanopy(m,c){
   if((c.x!==780&&c.x!==900)||(c.z!==180&&c.z!==300))return
-  const side=c.x===780?1:-1,north=c.z===180
-  const x=840-side*(north?36:37),z=c.z+(north?0:1)
-  tree(m,x,z,side,north?14.1:12.4,north?side*.31:side*.8,!north)
+  const north=c.z===180,row=copperTrees[(north?0:2)+(c.x===780?0:1)]
+  const {x,z,side}=row
+  tree(m,row)
   terrace(m,x+side*3.2,z+side*(north?3.5:2.1),side,north===(side>0))
-  if(c.x===900&&c.z===300)sapling(m,874,272.5)
+  if(c.x===900&&c.z===300)sapling(m)
 }

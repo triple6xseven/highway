@@ -61,7 +61,7 @@ test('A 25 cm sweep over every triangle leaves sidewalks, props, towers and even
   for(const [cx,cz] of expected){
     const c=chunks[chunkIndex(cx,cz)],{index,attributes:{position:p}}=paint(c)
     const v=n=>[p.getX(n),p.getY(n),p.getZ(n)]
-    const solids=obstacles.filter(o=>Math.abs(wrap(o.x-cx))<100+o.w/2&&Math.abs(wrap(o.z-cz))<100+o.d/2)
+    const solids=obstacles.filter(o=>!o.copperStem&&Math.abs(wrap(o.x-cx))<100+o.w/2&&Math.abs(wrap(o.z-cz))<100+o.d/2)
     const props=sites.filter(o=>Math.abs(wrap(o.x-cx))<80&&Math.abs(wrap(o.z-cz))<80)
     for(let i=0;i<index.count;i+=3){
       const [a,b,d]=[v(index.getX(i)),v(index.getX(i+1)),v(index.getX(i+2))]

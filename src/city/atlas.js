@@ -156,6 +156,18 @@ for(const g of climbs){
     }
   }
 }
+// At Foxfire and Kestrel the Orchid hillside breaks through the asphalt.
+// Level just the tunnel bed and feather it back into the hillside. Both
+// tyres and pavement share this lattice; the route origin stays fixed.
+for(const g of climbs){
+  if(g.id!=='ridge2'&&g.id!=='ridge9')continue
+  const i=(g.x+half)/cell,j=(g.z+half)/cell,base=heights[i+j*tiles]
+  for(let d=-4;d<=17;d++)for(let k=-8;k<=8;k++){
+    const n=i+k+(j+d*g.dir)*tiles,t=(1-smooth(12,24,Math.abs(k)*cell))*
+      smooth(-12,-3,d*cell)*(1-smooth(33,51,d*cell))
+    heights[n]+=(base-heights[n])*t
+  }
+}
 export function hairpin(z){
   const v=(wrap(z)+half)/cell,j=Math.floor(v)
   return bends[j%tiles]+(bends[(j+1)%tiles]-bends[j%tiles])*(v-j)

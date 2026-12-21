@@ -43,16 +43,16 @@ try{
   page.on('pageerror',err=>errors.push(err.message))
   page.on('console',m=>{if(/Shader Error|INVALID_(?:OPERATION|VALUE|ENUM)|GL_OUT_OF_MEMORY|Context Lost/i.test(m.text()))errors.push(m.text())})
   await page.goto(origin+'/shelter-view')
-  const result=await page.evaluate(async save=>{
-    const [{makeWorld},{City},{normalizeGraphics},{tapeBeachShelters,shelterFallSeconds},{elevation}]=await Promise.all([
+  const result=await page.evaluate(async ({save,id})=>{
+    const [{makeWorld},{City},{normalizeGraphics},{cityShelters,shelterFallSeconds},{elevation}]=await Promise.all([
       import('/src/world.js'),import('/src/city/drive.js'),import('/src/graphics.js'),
       import('/src/city/tape-beach-shelter-plan.js'),import('/src/city/atlas.js')])
-    const shade=tapeBeachShelters[1],driver=new City(1,0,'sport')
-    const x=0,z=571.235
-    if(!driver.travel('long',0,{x,z,azimuth:Math.PI/2,altitude:elevation(x,z)}))throw Error('Invalid collision approach')
+    const shade=cityShelters[id],driver=new City(1,0,'sport')
+    const foot=shade.posts[0].foundation,x=foot.x-26.31*shade.side,z=foot.z-.74
+    if(!driver.travel('long',0,{x,z,azimuth:shade.side*Math.PI/2,altitude:elevation(x,z)}))throw Error('Invalid collision approach')
     for(let i=0;i<600&&!driver.streets.shelters[shade.id];i++)driver.step(1/120,{throttle:1,brake:0,steer:0})
     const impact=driver.streets.shelters[shade.id]
-    if(!impact||driver.hits!==1)throw Error('Stock input did not break the Tape Beach shelter')
+    if(!impact||driver.hits!==1)throw Error('Stock input did not break City shelter '+id)
     const canvas=document.querySelector('#world'),scene=new City(1)
     const gfx=normalizeGraphics({adaptiveQuality:false,aa:'none',effects:'low',resolution:100,reflections:'simple'})
     const world=await makeWorld(canvas,document.querySelector('#dash'),null,{ios:false,android:false,tier:'standard'},gfx,'eco')
@@ -62,7 +62,7 @@ try{
       if(status==='failed'||Date.now()>deadline)throw Error('City preparation: '+status)
       await new Promise(resolve=>setTimeout(resolve,20))
     }
-    const tx=shade.x,tz=shade.z,dx=-16,dz=-16,lift=7,aim=1.6
+    const tx=shade.x,tz=shade.z,dx=-shade.side*16,dz=-16,lift=7,aim=1.6
     const px=tx+dx,pz=tz+dz,azimuth=Math.atan2(-dx,dz),ground=elevation(tx,tz)
     if(!scene.travel('long',0,{x:px,z:pz,azimuth}))throw Error('Invalid witness camera')
     scene.player.altitude=ground+lift
@@ -101,7 +101,7 @@ try{
     const deltas={fall:difference(colors[0],colors[2]),settled:difference(colors[2],colors[3]),
       retained:difference(colors[3],colors[4]),rebuilt:difference(colors[0],colors[5])}
     return {impact,frames,pngs,deltas}
-  },!!shots)
+  },{save:!!shots,id:Number(process.env.SHELTER_ID??1)})
   const [intact,start,fall,settled,retained,rebuilt]=result.frames
   if(shots)for(let i=0;i<result.frames.length;i++)
     await writeFile(join(shots,result.frames[i].label+'.png'),Buffer.from(result.pngs[i].split(',')[1],'base64'))

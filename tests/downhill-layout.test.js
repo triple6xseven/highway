@@ -43,7 +43,7 @@ test('layout-only rewrite leaves all eight original record namespaces, parks, an
 })
 
 test('old P2P clients cannot join City with new mountain geometry',()=>{
-  assert.equal(cityProtocol,'cg4-a30')
+  assert.equal(cityProtocol,'cg4-a31')
   const city=new City(1)
   for(const g of climbs){
     assert(city.travel(g.id,0,ridgePoint(g,crest-300)))

@@ -1,3 +1,4 @@
+import {orchidsIn} from './orchid-stems.js'
 import {lyraRockSpurs} from './rock-footprints.js'
 // Silhouettes sit in the street tiles. Base footprints come from blocks.js.
 // All ornament above the main carriageway starts above the driving envelope.
@@ -9,13 +10,13 @@ import {statues} from './keep-plan.js'
 import {paintOrchidWash} from './orchid-wash-art.js'
 import {paintSirenDunes} from './siren-dune-art.js'
 import {paintSkylineCrown} from './skyline-crowns.js'
-import {paintTapeBeach} from './tape-beach-art.js'
+import {paintCityShelter} from './tape-beach-art.js'
 import {liftCurtains,otherWaterIslands,tapeWaterIslands} from './waterfall-plan.js'
 import {paintTapeBandstand} from './tape-beach-bandstand.js'
 import {paintDrownedPierInlays} from './drowned-hall-inlays.js'
 import {lyraShrines,relayFootbridges} from './site-solids.js'
 import {paintWindglass,paintWindglassStation} from './biome-windglass.js'
-import {oceanDepth,size,block,street,hash,gates,elevation,region,hairpin} from './atlas.js'
+import {oceanDepth,size,block,hash,elevation,region,hairpin} from './atlas.js'
 const pi=Math.PI,sides=[-1,1]
 const coastalLiftIslands=[...tapeWaterIslands,...otherWaterIslands]
 const gold=0xffc868,ivory=0xffe6ce,black=0x211831,rose=0xff469c,aqua=0x59fbff
@@ -182,14 +183,14 @@ function basilica(m){
   gem(m,480,31,489,2,8,0xff7ac4)
   m.glow(480,31,491,0xff2eab,42)
 }
-function flower(m,x,z,h,color,turn){
-  const y=elevation(x,z)
+function flower(m,{x,z,height:h,color,turn,base,tip,y:root}){
+  const y=root+1
   m.brush(x,z,h*.42,h*.55,0,.8)
   m.brush(x,z,h*.41,h*.45,1,.93)
   const top=y+h
   const w=h*.57
   const teal=0x35b9ac
-  band(m,x,y-1,z,h*.065,h*.037,h+1,7,0x337984,4)
+  band(m,x,root,z,base,tip,h+1,7,0x337984,4)
   for(let j=0;j<2;j++)for(let i=0;i<7;i++){
     const a=i*2*pi/7+turn+j*.36
     const pt=(d,v,t=0)=>circle(x,top+h*(v-.14*j),z,d*w*(1-.18*j),a+t)
@@ -368,7 +369,7 @@ function guardian(m,{x,z,side:s}){
 }
 export function streetscape(m,c){
   const here=(x,z)=>x>=c.x-block*.5&&x<c.x+block*.5&&z>=c.z-block*.5&&z<c.z+block*.5
-  paintTapeBeach(m,c)
+  paintCityShelter(m,c)
   paintTapeBandstand(m,c)
   if(here(480,480))basilica(m)
   for(const s of statues)if(here(s.x,s.z))guardian(m,s)
@@ -378,12 +379,8 @@ export function streetscape(m,c){
     liftIsland(m,x,52+8*Math.sin(.71*z),z,10+6*hash(z*side))
   }
   if(here(0,0))observatory(m,0,0)
-  for(const g of gates)if(g.event==='seeds'){
-    for(const s of sides){
-      const x=g.x+s*(18+3*g.order),z=g.z+6*s
-      if(here(x,z))flower(m,x,z,(s>0?32:22)+g.order*3,[0xff75da,0xc17bff,0x72ffff][g.order],g.order+s)
-    }
-  }
+  const blooms=orchidsIn(c.x,c.z)
+  if(blooms)for(const plant of blooms.gate)flower(m,plant)
   if(here(-480,0)){
     arc(m,-480,19,0,19,.47,gold,.136,0,pi,38)
     arc(m,-480,19,0,20,.14,ivory,.136,0,pi,38)
@@ -399,11 +396,7 @@ export function streetscape(m,c){
   const zone=region(c.x,c.z)
   if(!paintWindglass(m,c)&&!paintSirenDunes(m,c)&&!paintOrchidWash(m,c))horizon(m,c,zone)
   paintWindglassStation(m,c)
-  if(zone===0)for(let i=0;i<3;i++){
-    const x=c.x+(hash(c.x+63*c.z+17*i)-.5)*101,z=c.z+(hash(73*c.x+i+c.z)-.5)*113
-    if(street(x,z)<16)continue
-    flower(m,x,z,6+hash(i+751*c.z+c.x)*14,i===1?0x9fe5ff:0xff9bfa,c.x*.35)
-  }
+  if(blooms)for(const plant of blooms.wild)flower(m,plant)
 }
 
 // One baked skyline accent per selected block. No extra scene nodes.

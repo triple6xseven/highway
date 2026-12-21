@@ -155,18 +155,16 @@ export function districtArt(mesh,tile){
     arc(mesh,0,ground+12.46,z+.74,.84,.84,lemon,.031,16)
   }
   // Twilight kiosks and fabric shades inside the pedestrian corners.
-  const tag=tile.x*7+tile.z
-  const x=tile.x+30,z=tile.z-32
-  if(hash(tag)>.80&&tile.x>0&&tile.z<310&&tile.z> -495&&tile.solids.every(b=>Math.abs(x-b.x)>b.w*.5+4||Math.abs(z-b.z)>b.d*.5+3)){
-    const y=elevation(x,z)
+  if(tile.twilightMarket){
+    const {tag,x,y,z,body,top}=tile.twilightMarket
     for(const dx of [-3.6,3.6])for(const dz of [-2.7,2.7])mesh.box(x+dx,y,z+dz,.17,3.05,.17,steel)
     for(let i=0;i<8;i++){
       const a=x-3.68+i*.92,b=a+.92
       mesh.quad([a,y+2.96,z+2.95],[b,y+2.96,z+2.95],[b,y+3.46,z],[a,y+3.46,z],i%2?rose:ivory)
       mesh.quad([a,y+3.46,z],[b,y+3.46,z],[b,y+3.01,z-2.95],[a,y+3.01,z-2.95],i%2?rose:ivory)
     }
-    mesh.box(x,y+.07,z,6.6,.91,1.52,smoke,4)
-    mesh.box(x,y+.99,z,6.9,.12,1.71,ivory)
+    mesh.box(body.x,body.y,body.z,body.w,body.h,body.d,smoke,4)
+    mesh.box(top.x,top.y,top.z,top.w,top.h,top.d,ivory)
     for(let i=0;i<9;i++)mesh.box(x-2.85+i*.71,y+1.12,z,.36,.19+hash(i+tag)*.34,.4,[lemon,rose,mint][i%3],2)
     mesh.glow(x,y+2.7,z,lemon,5.8)
     mesh.brush(x,z,7,5,3,.74)

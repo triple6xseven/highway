@@ -12,6 +12,8 @@ import {paintMouth,passSigns,passSignKind,passSignRows} from './ridge-art.js'
 import {reflection} from '../illumination.js'
 import {parkingTile,paintParking} from './parking.js'
 import {nearbyCells} from './window.js'
+import {archBase,archEnd,archFinish,marbleTile} from './marble-gate.js'
+import {archMatrices,prepareArch,updateArch} from './marble-gate-fall.js'
 import {paintMeet} from './meet-view.js'
 import {quarterArt,winterWalk} from './quarters.js'
 import {paintBiome,carvedBiome} from './biome-art.js'
@@ -460,11 +462,13 @@ function jump(m,r){
 }
 export function facadeMaterial(u,opaque=false,desktop=false){
   u.passes??={value:null}
+  u.marbleArch??={value:archMatrices()}
   u.shelterParts??={value:shelterMatrices()}
   const defines=opaque?{INSIDE_FACADE:1}:{}
   if(desktop)defines.FACADE_RELIEF=1
   return new T.ShaderMaterial({uniforms:u,side:T.DoubleSide,defines,
     vertexShader:`attribute vec4 tint;
+      uniform mat4 marbleArch[3];
       uniform mat4 shelterParts[${shelterRenderEnd-shelterRenderBase}];
       varying vec3 v,paint;
       varying vec2 streetUV,tile;
@@ -475,6 +479,11 @@ export function facadeMaterial(u,opaque=false,desktop=false){
         if(kind>=${shelterRenderBase}.&&kind<${shelterRenderEnd}.){
           local=shelterParts[int(kind)-${shelterRenderBase}]*local;
           kind=4.;
+        }
+        if(kind>=${archBase}.&&kind<${archEnd}.){
+          int tag=int(kind)-${archBase};
+          local=marbleArch[tag/8]*local;
+          kind=float(tag%8);
         }
         #ifdef USE_INSTANCING
           local=instanceMatrix*local;
@@ -549,14 +558,14 @@ export class TileWriter extends Geometry {
     this.elements+=6
   }
   quad(a,b,c,d,hex,mode=0){
-    const uv=mode>4&&!isShelterKind(mode)
+    const uv=archFinish(mode)>4&&!isShelterKind(mode)
     this.face(this.vertex(a[0],a[1],a[2],hex,mode,uv?0:-1),
       this.vertex(b[0],b[1],b[2],hex,mode,uv?1:-1),
       this.vertex(c[0],c[1],c[2],hex,mode,uv?2:-1),
       this.vertex(d[0],d[1],d[2],hex,mode,uv?3:-1))
   }
   box(x,y,z,w,h,d,hex,mode=0){
-    if(mode>4&&!isShelterKind(mode))return super.box(x,y,z,w,h,d,hex,mode)
+    if(archFinish(mode)>4&&!isShelterKind(mode))return super.box(x,y,z,w,h,d,hex,mode)
     const l=x-w*.5,r=x+w*.5,a=z-d*.5,b=z+d*.5,t=y+h
     const v0=this.vertex(l,y,a,hex,mode),v1=this.vertex(l,y,b,hex,mode)
     const v2=this.vertex(r,y,b,hex,mode),v3=this.vertex(r,y,a,hex,mode)
@@ -592,6 +601,7 @@ export class TileWriter extends Geometry {
 export function* makeBlocks(scene,u,brush,mat,inner,gl,signal){
   // A rebuilt City scene can reuse both facade uniforms; start its
   // per-tile cache and matrix array with the same intact identity state.
+  for(const part of u.marbleArch.value)part.identity()
   for(const part of u.shelterParts.value)part.identity()
   const horizon=distantCity(scene,u)
   const light=lights(scene,u)
@@ -635,6 +645,7 @@ export function* makeBlocks(scene,u,brush,mat,inner,gl,signal){
     const geometry=item.geometry
     staticBytes+=geometry.attributes.position.array.byteLength+geometry.attributes.tint.array.byteLength+geometry.index.array.byteLength
     item.userData.window=prepareTileWindow(geometry)
+    if(marbleTile(c))item.userData.marbleArch=prepareArch(geometry,item.userData.window)
     const shade=shelterTile(c)
     if(shade)item.userData.shelter=prepareShelterTile(shade,geometry,item.userData.window)
     item.userData.bounds=geometry.boundingBox.clone()
@@ -724,6 +735,7 @@ export function* makeBlocks(scene,u,brush,mat,inner,gl,signal){
       mesh.visible=d2<data.limit&&frustum.intersectsBox(data.bounds)&&
         drawWindow(mesh.geometry,data.window,mesh.position,frustum,eye,u.reach.value)
       if(mesh.visible){
+        if(data.marbleArch)updateArch(data.marbleArch,g?.streets?.active,g?.time??0,reduced,u.marbleArch.value)
         const shelter=data.shelter
         if(shelter)updateShelterTile(shelter,g?.streets?.shelters?.[shelter.shade.id],g?.time??0,reduced,u.shelterParts.value)
         const {min,max}=data.bounds

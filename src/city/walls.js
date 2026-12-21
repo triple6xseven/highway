@@ -1,3 +1,5 @@
+import {orchidBoom,orchidContact} from './orchid-stems.js'
+import {copperStemBoom,copperStemContact} from './copper-stems.js'
 import {clamp,wrap} from './atlas.js'
 import {solidsAt} from './blocks.js'
 import {canopyBoom,canopyContact,canopyStemRadius} from './canopy-stems.js'
@@ -97,10 +99,16 @@ export function boomLength(p,sn,cs,y,rise,length,shelters){
     const pad=b.kind==='tower'?.65:.37
     const x=wrap(b.x-p.x)
     let z
-    if(b.kind==='canopy'||b.galleryLamp){
+    if(b.copperStem){
+      const r=b.w*.5+pad+allowed
+      if(Math.abs(x)<r&&Math.abs(z=wrap(b.z-p.z))<r)
+        allowed=copperStemBoom(b,-x,y,-z,-sn,length>0?rise/length:0,cs,allowed,pad)
+      continue
+    }
+    if(b.kind==='canopy'||b.galleryLamp||b.orchidStem){
       const canopy=b.kind==='canopy',r=(canopy?canopyStemRadius:b.w*.5)+pad+allowed
       if(Math.abs(x)<r&&Math.abs(z=wrap(b.z-p.z))<r)
-        allowed=(canopy?canopyBoom:galleryLampBoom)(b,-x,y,-z,-sn,length>0?rise/length:0,cs,allowed,pad)
+        allowed=(canopy?canopyBoom:b.orchidStem?orchidBoom:galleryLampBoom)(b,-x,y,-z,-sn,length>0?rise/length:0,cs,allowed,pad)
       continue
     }
     if(b.kind==='rock'){
@@ -148,11 +156,20 @@ export function walls(game,previousY,nearby=solidsAt(game.player.x,game.player.z
     if(p.altitude+height<=b.y||b.tapeBeachShelter&&shelters?.[b.shelterId])continue
     if(p.altitude>=b.top-(b.kind==='deck'?.55:.035)&&
       !(b.kind==='rock'&&b.area===6&&p.altitude<b.top+.07*b.h&&rockProfile(b)?.spurs))continue
-    if(b.kind==='canopy'||b.galleryLamp){
+    if(b.copperStem){
+      const x=wrap(p.x-b.x),z=wrap(p.z-b.z),r=b.w*.5
+      if(Math.abs(x)<r+ex&&Math.abs(z)<r+ez&&
+        copperStemContact(shapedHit,b,p.altitude,height,x,z,sn,cs,length,width,radius)){
+        const {nx,nz,depth}=shapedHit,arm=Math.hypot(length,width)
+        strike(game,nx,nz,depth,sn*nx-cs*nz,cs*nx+sn*nz,-arm,arm,length,width)
+      }
+      continue
+    }
+    if(b.kind==='canopy'||b.galleryLamp||b.orchidStem){
       const canopy=b.kind==='canopy',r=canopy?canopyStemRadius:b.w*.5
       const x=wrap(p.x-b.x),z=wrap(p.z-b.z)
       if(Math.abs(x)<r+ex&&Math.abs(z)<r+ez&&
-        (canopy?canopyContact:galleryLampContact)(shapedHit,b,p.altitude,x,z,sn,cs,length,width,radius)){
+        (canopy?canopyContact:b.orchidStem?orchidContact:galleryLampContact)(shapedHit,b,p.altitude,x,z,sn,cs,length,width,radius)){
         const {nx,nz,depth}=shapedHit,arm=Math.hypot(length,width)
         strike(game,nx,nz,depth,sn*nx-cs*nz,cs*nx+sn*nz,-arm,arm,length,width)
       }

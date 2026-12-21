@@ -91,7 +91,25 @@ test('both forecourts clear the carriageway, and only the two collections of eig
   }
   // Existing street-hit recordings address props by this sequential index.
   // Ignore appended additions so future sites do not invalidate this guard.
-  const legacy=sites.slice(0,11308).filter(o=>!moving.has(o.id))
+  // Five props on the regraded pass aprons inherit ground height and
+  // slope only. Compare all remaining historical properties byte-for-byte.
+  const baselineGround=new Map([
+    [1267,[1.0818771166239078,.027187263237579806,.007417530676993467]],
+    [1290,[7.068399454869162,-.035596212881160216,-.059285323954974434]],
+    [1291,[6.966296631748969,-.0328775865948745,-.06595768760805854]],
+    [8855,[.25077716124241567,.018230100472768657,.0044854680697124505]],
+    [8871,[7.294327112731948,-.03196276605545112,-.0468330409989437]]
+  ])
+  const legacy=sites.slice(0,11308).filter(o=>!moving.has(o.id)).map(o=>{
+    const ground=baselineGround.get(o.id)
+    if(!ground)return o
+    const [y,gx,gz]=ground,{x,z}=o
+    assert.equal(o.y,elevation(x,z))
+    assert.equal(o.gx,(elevation(x+1,z)-elevation(x-1,z))*.5)
+    assert.equal(o.gz,(elevation(x,z+1)-elevation(x,z-1))*.5)
+    assert(Math.abs(o.y-y)<.35)
+    return {...o,y,gx,gz}
+  })
   assert.equal(createHash('sha256').update(JSON.stringify(legacy)).digest('hex'),
     '914c48ac3c0c6dbc77efc01a6a9641ecc9c59b2c3aa5828bb17617cfd78a104e')
 })

@@ -1,3 +1,4 @@
+import {marbleSupports} from './marble-gate.js'
 import {intersections} from './signals.js'
 import {trailClear} from './trails.js'
 import {climbs} from './climbs.js'
@@ -251,6 +252,14 @@ for(const {x,z,delay} of intersections){
 }
 // New meet lots must not renumber any prop saved in a replay or sent over LAN.
 meetLanterns(true)
+// Append after all existing replay / LAN IDs. Contact is the two feet,
+// never a bounding box across the road. Record which side caused the fall.
+export const marbleSupportIds=marbleSupports.map(({x,y,z,w,h,d})=>{
+  const site=obstacle('marbleGatePost',x,z,w*.5,h,83,'tin')
+  site.y=y;site.d=d*.5
+  return site.id
+})
+for(const [i,id] of marbleSupportIds.entries())sites[id].sibling=marbleSupportIds[1-i]
 // A bumper can reach across a tile or the periodic world seam. Only
 // collision buckets overlap. Rendering keeps exactly one owner per site.
 // 20 m cells cover the 5 m probe with at most four references per prop.
