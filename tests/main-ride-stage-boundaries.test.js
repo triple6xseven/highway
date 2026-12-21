@@ -9,7 +9,7 @@ const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
 // Exercise the actual user-facing callback with controlled slow subsystems.
 // This also catches timing checks accidentally moved across real work.
 const animate=main.slice(main.indexOf('function animate(now){'),main.indexOf('\nfunction setTeam('))
-function fixture({recording=false,details=recording,gpu=false,capped=false,hidden=false,replay=false,phone=false,android=false,city=true,ridge=false,course=null,wide=false,paired=false,target=30,fpsMode=undefined,saver=false,drawThrows=false,frameTimes=[100],beforeFrame}={}){
+function fixture({recording=false,details=recording,gpu=false,capped=false,hidden=false,pageClosed=false,replay=false,phone=false,android=false,city=true,ridge=false,course=null,wide=false,paired=false,target=30,fpsMode=undefined,saver=false,drawThrows=false,frameTimes=[100],beforeFrame}={}){
   let wall=100,reads=0,from=0,kind,pacing,adaptation
   const deltas=[]
   const marks=new Map(),events=[]
@@ -23,7 +23,7 @@ function fixture({recording=false,details=recording,gpu=false,capped=false,hidde
     mark(index){marks.set(index,wall-from);from=wall},
     end(value){kind=value;marks.set(11,wall-from)}
   }
-  const env={recordRide:record,phonePressure:new SoloPhonePressure(),mobileRideDelta,recoveryGap,rewind:{active:false},lost:false,document:{hidden},playing:()=>!replay&&env.phase==='drive',split:null,pair:paired?{active:true,cap:30,poll(){},audio(){},draw(){}}:null,
+  const env={recordRide:record,phonePressure:new SoloPhonePressure(),mobileRideDelta,recoveryGap,rewind:{active:false},lost:false,graphicsPage:{closed:pageClosed},document:{hidden},playing:()=>!replay&&env.phase==='drive',split:null,pair:paired?{active:true,cap:30,poll(){},audio(){},draw(){}}:null,
     pollGamepad:work('padAndRadio',20),padMirror:false,radio:{audition:false,menuMusic:false},audioCheck:101,audioGate:{},last:0,
     phase:'drive',replay:{active:replay,draw:work('replay',11)},idleTime:0,
     performance:{now(){reads++;return wall}},clock:{ticks:0},scrub:()=>false,run(dt){deltas.push(dt);work('sim',7)()},phoneFeel:null,
@@ -176,4 +176,10 @@ test('phone recovery does not rewrite peer, ranked, or two-seat drive clocks',()
     const value=key==='arena'?{active:true}:key==='daily'?{status:'running'}:{}
     assert.equal(mobileRideDelta({[key]:value},.32),.32,key)
   }
+})
+
+test('terminal page state cannot submit another frame even before visibility flips',()=>{
+  const done=fixture({pageClosed:true})
+  assert.deepEqual(done.events,['entry'])
+  assert.deepEqual(done.deltas,[])
 })

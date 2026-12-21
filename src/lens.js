@@ -185,6 +185,20 @@ export function makeLens(renderer){
       uploadProbe.geometry=null
     }
   }
+  function shrink(){
+    renderer.setRenderTarget(null)
+    target.setSize(1,1)
+    bloom.setSize(1,1)
+  }
+  function releaseGPU(){
+    renderer.setRenderTarget(null)
+    target.dispose()
+    bloom.dispose()
+    quad.geometry.dispose()
+    lighting.dispose()
+    material.dispose()
+    uploadProbe?.material.dispose()
+  }
   function releaseLostGPU(){
     if(!gl.isContextLost())return
     // Three replaces its GPU caches on restoration. Unhook the old cache's
@@ -192,13 +206,8 @@ export function makeLens(renderer){
     // resize would try to delete framebuffer objects from its generation.
     // These are lens-owned; in particular, never dispose the geometry
     // temporarily borrowed by uploadGeometry.
-    renderer.setRenderTarget(null)
-    target.dispose()
-    bloom.dispose()
-    quad.geometry.dispose()
-    lighting.dispose()
-    material.dispose()
+    releaseGPU()
   }
-  return {draw,resize,warm,linkEffect,uploadGeometry,releaseLostGPU,
+  return {draw,resize,warm,linkEffect,uploadGeometry,shrink,releaseGPU,releaseLostGPU,
     storm(value,squall){material.uniforms.sky={value};material.uniforms.squall={value:squall}},samples:()=>target.samples}
 }

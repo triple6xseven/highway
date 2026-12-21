@@ -3,6 +3,7 @@ import {cityParkingPose,createCityParkingSave} from './city/parking-save.js'
 import {driftGauge} from './drift-gauge.js'
 import {installBuildStatus} from './build-status.js'
 import {graphicsRecovery} from './graphics-recovery.js'
+import {pageGraphics} from './page-graphics.js'
 import {createRidePreparation} from './ride-preparation.js'
 import {createHandoffOwner} from './handoff-owner.js'
 import {highwaySnapshot} from './highway-snapshot.js'
@@ -147,6 +148,14 @@ function notify(message,ms=2450){
 
 let world, phase='menu', race=new Race(), motion=false, lost=false
 const phonePressure=new SoloPhonePressure()
+const graphicsStartup=new AbortController()
+function startRenderLoop(world){
+  world.renderer.setAnimationLoop(animate)
+}
+const graphicsPage=pageGraphics(startRenderLoop,{shrink:device.ios,woke(restored){
+  last=0
+  if(restored)dirtyFrame=true
+}})
 const localLaunch=createHandoffOwner()
 const localRidePreparation=createRidePreparation(undefined,undefined,localLaunch)
 const buildStatus=installBuildStatus(el('menu'))
@@ -1839,13 +1848,30 @@ function hide(leaving=false){
   pause()
   streams.visibility(phase,leaving)
 }
-window.addEventListener('pagehide',()=>hide(true))
+window.addEventListener('pagehide',event=>{
+  try{hide(true)}finally{
+    if(event.persisted)graphicsPage.hide()
+    else try{
+      split?.stop()
+      if(pair)setTeam(null)
+    }finally{
+      graphicsStartup.abort()
+      graphicsPage.close()
+    }
+  }
+})
 function showPage(){
+  if(graphicsPage.closed)return
+  graphicsPage.show()
   fps.reset()
   streams.visibility(phase)
 }
 window.addEventListener('pageshow',e=>{if(e.persisted&&!document.hidden)showPage()})
-document.addEventListener('visibilitychange',()=>{if(document.hidden)hide();else showPage();last=0})
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)try{hide()}finally{graphicsPage.hide()}
+  else showPage()
+  last=0
+})
 
 const parked={steer:0,throttle:0,brake:1,handbrake:0,boost:false,nitro:false}
 const cityPark={...parked,brake:0}
@@ -2208,7 +2234,7 @@ function animate(now){
   try{
     recordRide(now)
     timing?.mark(0)
-    if(lost||document.hidden)return
+    if(lost||document.hidden||graphicsPage.closed)return
     if(!playing()&&recordRide.active)recordRide.idle()
     if(split){
       if(radio.menuMusic&&radio.ctx?.state==='running')radio.sequence(radio.ctx.currentTime)
@@ -2427,12 +2453,15 @@ async function start(){
   offerSave()
   sync()
   rememberPreferenceDefaults(saved)
-  world=await makeWorld(el('canvas'),el('dash'),wheel,device,saved.graphics,saved.quality)
+  const ready=await makeWorld(el('canvas'),el('dash'),wheel,device,saved.graphics,saved.quality,graphicsStartup.signal)
+  if(graphicsPage.closed){ready.dispose();return}
+  world=ready
   workshop.refresh()
   world.cityCameraShake(saved.cityCameraShake!==false,saved.passCamera===true)
   world.setRange(saved.graphics.saver?'near':saved.drawDistance)
   const recovery=graphicsRecovery(el('graphicsRecovery'),el('resume'),()=>location.reload())
   el('canvas').addEventListener('webglcontextlost',event=>{
+    if(graphicsPage.closed)return
     event.preventDefault()
     if(lost)return
     lost=true
@@ -2446,6 +2475,7 @@ async function start(){
     pause()
   })
   el('canvas').addEventListener('webglcontextrestored',()=>{
+    if(graphicsPage.closed)return
     try{
       world.restoreGPU()
       cameraControls()
@@ -2460,8 +2490,8 @@ async function start(){
     recovery.restored()
     notify('Graphics restored')
   })
-  world.draw(race,true,saved.view,0,0,saved.smooth,saved.abyss)
-  world.renderer.setAnimationLoop(animate)
+  if(!document.hidden&&!graphicsPage.hidden)world.draw(race,true,saved.view,0,0,saved.smooth,saved.abyss)
+  graphicsPage.attach(world,document.hidden)
   // No City import or scenery work on an unplayed menu. Preparation
   // begins at a City/Hangar request or an actual peer launch.
   el('events').disabled=false
@@ -2477,6 +2507,7 @@ async function start(){
   }
 }
 start().catch(error=>{
+  if(graphicsPage.closed)return
   console.error(error)
   text(el('events'),'Reload')
   el('events').disabled=false

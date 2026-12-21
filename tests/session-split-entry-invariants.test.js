@@ -54,6 +54,7 @@ const create=runInNewContext(`
     setRear=idle,offerSave=idle,showNavigation=idle,text=idle,freePause=()=>false,sync=idle
   const setTeam=next=>{teamChanges.push(next);pair=next}
   const pause=idle,rememberCity=idle
+  const graphicsPage={closed:false,show:idle}
   const cityAssetsAvailable=()=>true,cityParkMatchesLayout=()=>false
   const quickDrive=mode=>launches.push(mode)
   ${section('function screenChange(','function savedRun(){')}

@@ -8,17 +8,24 @@ export function lightNames(){
   const layer=document.getElementById('lightNames')
   const visible=[],slots=[]
   let game,cam,width,height,field,opponent=-1
+  function clear(){
+    // The overlay is owned by the reusable City scene. Its last match and
+    // field are not; explicit exit can happen before the next City draw.
+    game=cam=null
+    if(field)for(const s of slots){
+      s.driver=null
+      s.shown=false
+      if(!s.tag.hidden)s.tag.hidden=true
+    }
+    field=null
+    visible.length=0
+    opponent=-1
+    if(layer&&!layer.hidden)layer.hidden=true
+  }
   function begin(g,camera,w,h){
     const a=g.arena
     game=layer&&a?.driving&&a.field&&!g.player.ridge?g:null
-    if(!game){
-      if(field){
-        field=null
-        for(const s of slots)s.driver=null
-      }
-      if(layer&&!layer.hidden)layer.hidden=true
-      return false
-    }
+    if(!game){clear();return false}
     cam=camera
     width=w
     height=h
@@ -101,5 +108,5 @@ export function lightNames(){
     }
     for(const s of slots)if(s.tag.hidden===s.shown)s.tag.hidden=!s.shown
   }
-  return {begin,mark,finish}
+  return {begin,mark,finish,clear}
 }

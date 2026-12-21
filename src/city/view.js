@@ -113,6 +113,29 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   warmMesh.matrixAutoUpdate=warmMesh.matrixWorldAutoUpdate=false
   scene.add(warmMesh)
   let uploaded=new WeakSet()
+  function clearRiderProxy(){
+    warmMesh.visible=false
+    for(const name in warmGeometry.attributes)warmGeometry.deleteAttribute(name)
+    warmGeometry.setIndex(null)
+    warmMesh.material=facade
+  }
+  function releaseRiders(){
+    // Detach borrowed car attributes before dropping the proxy's own VAO.
+    // Disposing while they were still attached could delete a shared buffer.
+    clearRiderProxy()
+    warmGeometry.dispose()
+    uploaded=new WeakSet()
+    for(const rider of riders){
+      if(rider.active){
+        rider.skid(null,0,0,false)
+        rider.jet.update(rider.model,{},0,false,true,true,true)
+      }
+      for(const car of rider.cache)car?.userData.release?.()
+      rider.cache.length=0
+      rider.active=false
+      rider.ready=rider.model=rider.peer=rider.finish=null
+    }
+  }
   function prepareRider(slot,id,friend){
     let car=slot.cache[id]
     if(!car){
@@ -180,12 +203,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   function friends(game,dt,eco,reduced,w,h){
     const now=performance.now()
     let prepared=false
-    if(warmMesh.visible){
-      warmMesh.visible=false
-      for(const name in warmGeometry.attributes)warmGeometry.deleteAttribute(name)
-      warmGeometry.setIndex(null)
-      warmMesh.material=facade
-    }
+    if(warmMesh.visible)clearRiderProxy()
     for(let n=0;n<riders.length;n++){
       const i=(nextRider+n)%riders.length
       const slot=riders[i],peer=(game.localRiders??game.match?.drivers)?.[i]
@@ -439,14 +457,30 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   render.resume=park=>ridge.resume(park,visibility.valley)
   render.menu=ridge.menu
   render.finish=ridge.finish
-  render.trim=()=>ridge.trim()||blocks.trim()
+  function releaseRide(){
+    // The ready City shell survives a mode change, not the previous ride.
+    // Keep quick Home visits warm; the owner calls this on release or after
+    // its existing idle grace and tile drain, never on a connected-ridge view.
+    last=ignoreLaunch=null
+    for(const tag of tags)if(tag&&!tag.hidden)tag.hidden=true
+    tags=defaultTags
+    naming=false
+    names.clear()
+    releaseRiders()
+    waterfall.clear()
+    hangar.begin()
+  }
+  render.trim=()=>{
+    if(ridge.trim()||blocks.trim())return true
+    releaseRide()
+    return false
+  }
   render.release=()=>{
     ridge.release()
     blocks.release()
+    releaseRide()
   }
   render.resetTags=()=>{tags=defaultTags;last=null}
-  render.releaseCars=()=>{
-    for(const rider of riders)for(const car of rider.cache)car?.userData.release?.()
-  }
+  render.releaseCars=releaseRide
   return render
 }

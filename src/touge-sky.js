@@ -397,20 +397,38 @@ export function passSky(parent,u) {
   // camera frame. Split screen has independent sky objects; route swaps
   // only invalidate this view's own colors and scale.
   const earthAtlas={value:null},earthReady={value:0}
-  let previousRoute=-1,special,earth
+  let previousRoute=-1,special,earth,earthRequest
   function releaseEarth(){
+    const request=earthRequest
+    earthRequest=null
+    if(request){
+      // Dropping a TextureLoader's wrapper doesn't stop its detached image.
+      // Retire the request and its callbacks before leaving this sky.
+      request.onload=request.onerror=null
+      request.removeAttribute('src')
+    }
     earthReady.value=0
     earthAtlas.value=null
-    earth?.dispose()
-    earth=null
+    if(earth){
+      earth.dispose()
+      earth.image=null
+      earth=null
+    }
   }
   function loadEarth(){
-    if(typeof document==='undefined')return // Headless geometry and aperture probes use the analytic fallback.
+    if(typeof Image==='undefined')return // Headless geometry and aperture probes use the analytic fallback.
     // The local atlas is already in the normal release service-worker
     // manifest. Load/decode only on Orbital Descent, never block steering.
     const compact=u.detail?.value===0
-    const texture=new T.TextureLoader().setCrossOrigin(undefined).load('./orbital-earth.webp',()=>{
-      if(earth!==texture)return
+    const texture=new T.Texture(),image=new Image()
+    texture.wrapS=T.RepeatWrapping
+    earth=earthAtlas.value=texture
+    earthRequest=image
+    image.onload=()=>{
+      if(earth!==texture||earthRequest!==image)return
+      earthRequest=null
+      image.onload=image.onerror=null
+      texture.image=image
       if(compact){
         const canvas=document.createElement('canvas')
         canvas.width=1024
@@ -418,17 +436,17 @@ export function passSky(parent,u) {
         const ctx=canvas.getContext('2d')
         if(ctx){
           ctx.imageSmoothingQuality='high'
-          ctx.drawImage(texture.image,0,0,1024,512)
+          ctx.drawImage(image,0,0,1024,512)
           texture.image=canvas
         }
       }
       texture.needsUpdate=true
       earthReady.value=1
-    },undefined,()=>{
-      if(earth===texture)releaseEarth()
-    })
-    texture.wrapS=T.RepeatWrapping
-    earth=earthAtlas.value=texture
+    }
+    image.onerror=()=>{
+      if(earth===texture&&earthRequest===image)releaseEarth()
+    }
+    image.src='./orbital-earth.webp'
   }
   function selectSky(route){
     previousRoute=route
@@ -530,7 +548,7 @@ export function passSky(parent,u) {
     }
   }
   update.release=()=>{
-    if(previousRoute!==14)return
+    if(!special)return
     releaseEarth()
     special?.dispose()
     special=null

@@ -53,7 +53,10 @@ const damp=T.MathUtils.damp
 const cityVisuals=lazyScene(()=>import('./city/view.js'))
 
 function releaseRenderer(renderer){
-  try{renderer.dispose()}finally{renderer.forceContextLoss()}
+  try{renderer.dispose()}finally{
+    // An OS-induced loss already discarded this generation.
+    if(!renderer.getContext().isContextLost())renderer.forceContextLoss()
+  }
 }
 const abortReason=signal=>signal.reason??new DOMException('World startup aborted','AbortError')
 
@@ -197,6 +200,17 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     return filmCar
   }
   art.colorSpace=T.SRGBColorSpace
+  // The menu portrait is never drawn during a ride, including City. Keep
+  // the existing pixels for Home, but do not retain its mip chain on the
+  // GPU through a long ride. A short grace avoids reuploads on quick trips.
+  let portraitIdleAt=0,portraitRetired=false
+  function retainMenuPortrait(menu){
+    if(menu){portraitIdleAt=0;portraitRetired=false;return}
+    if(portraitRetired)return
+    const now=performance.now()
+    if(!portraitIdleAt)portraitIdleAt=now+4000
+    else if(now>=portraitIdleAt){portraitRetired=true;art.dispose()}
+  }
   const driver=new T.Mesh(new T.PlaneGeometry(.947,1.894),new T.MeshBasicMaterial({
     map:art,transparent:true,alphaTest:.02,depthWrite:false,fog:false
   }))
@@ -268,7 +282,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   const desktopFacades=!device.ios&&!device.android
   if(desktopFacades)u.facadeRelief={value:0}
   const budget=new FrameBudget()
-  let pending=0,nextQuality,mountainRide=false
+  let pending=0,nextQuality,mountainRide=false,surfaceSuspended=false
   const minimum=()=>(device.tier==='compact'||graphics.saver) ? .68 : .8
   budget.reset(plan.target,minimum(),plan.adaptiveQuality)
   const maximum=()=>renderCeiling(plan,quality,devicePixelRatio,w,h)
@@ -277,6 +291,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   // Reuse a single scene, multisample target and anti-alias pass.
   // Coalesce rapid presets so the driver sees one buffer resize at rest.
   function size(){
+    if(surfaceSuspended)return
     if(nextQuality){
       const previous=maximum()
       quality=nextQuality
@@ -305,18 +320,32 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   }
   let filmFormat=0,viewport=null,rideTiming=null
   function resize(){
+    if(surfaceSuspended)return false
     const trace=rideTiming?.betweenFrames?rideTiming:null
     const started=trace?performance.now():0
     const x=filmFormat?filmFormat>1?1024:576:viewport?.clientWidth||innerWidth
     const stage=viewport?.clientHeight||(document.documentElement.classList.contains('installed')?canvas.clientHeight||innerHeight:innerHeight)
     const y=filmFormat?filmFormat>1?576:1024:stage
-    if(w===x&&h===y)return
+    if(w===x&&h===y)return false
     w=Math.max(1,x)
     h=Math.max(1,y)
     aspect=w/h; u.aspect.value=aspect
     camera.aspect=aspect
     size()
     if(trace)trace.viewportResize(performance.now()-started)
+    return true
+  }
+  function suspendSurface(){
+    if(surfaceSuspended||lifetime.signal.aborted)return
+    surfaceSuspended=true
+    lens.shrink()
+    renderer.setSize(1,1,false)
+  }
+  function resumeSurface(){
+    if(!surfaceSuspended||lifetime.signal.aborted)return false
+    surfaceSuspended=false
+    if(!resize())size()
+    return true
   }
   function setQuality(q,immediate=false){
     nextQuality=q
@@ -443,6 +472,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null,preview=null,look=null,showroom=null,leader=null,summit=null,flightPose=null){
     const hero=playbackCar(race)
     if(!leader)pacer.park()
+    retainMenuPortrait(menu)
     if(rim)rim.visible=false
     const noDash=menu||!!race.player?.prototype||view!=='cockpit'||emerald==='3d'||!!studio||!!lookBack||!!race.cinematic&&rearFacing(race)
     if(dash.hidden!==noDash)dash.hidden=noDash
@@ -895,18 +925,24 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       if(!viewport)cityScene.render?.resetTags()
       resize()
     },
+    suspendSurface,resumeSurface,
     dispose(){
+      if(signal.aborted)return
       lifetime.abort()
-      pacer.dispose()
-      filmCar?.userData.release()
-      passOwner?.release()
-      for(const car of cars)car?.userData.release?.()
-      for(const slot of slots)for(const car of slot.cache)car?.userData.release?.()
-      cityScene.render?.releaseCars()
-      cityScene.close()
-      seatCamera.dispose()
-      groundShadow.material.dispose()
-      releaseRenderer(renderer)
+      try{
+        lens.releaseGPU()
+        renderer.setSize(1,1,false)
+        pacer.dispose()
+        filmCar?.userData.release()
+        passOwner?.release()
+        for(const car of cars)car?.userData.release?.()
+        for(const slot of slots)for(const car of slot.cache)car?.userData.release?.()
+        cityScene.render?.releaseCars()
+        cityScene.close()
+        seatCamera.dispose()
+        art.dispose()
+        groundShadow.material.dispose()
+      }finally{releaseRenderer(renderer)}
     },
     restoreGPU(){seatCamera.resetGPU();effectWarm.reset();cityScene.restore()},
     driverReady(redline=seatCamera.redline){return seatCamera.ready===redline},

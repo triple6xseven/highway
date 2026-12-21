@@ -112,6 +112,10 @@ Run `node tests/mobile-city-control-docks.mjs` for a loopback Global City ride a
 
 After building, `node tests/solo-phone-pressure-live.mjs --capture-gap` injects one 1.8 s gap into otherwise real Chromium callbacks. A free local ride presents the road in the first returning frame, runs at most six 120 Hz physics ticks there, and immediately resumes normal stepping. Short and long interruptions in ranked, timed or networked rides retain their existing policy. This is not a measurement of screenshot capture, iOS recording, thermal limits or physical-device FPS.
 
+## Phone rendering lifetime
+
+After building, `node tests/mobile-memory-lifecycle-live.mjs` opens the packaged game with Chromium using an iPhone profile. It drives into an ordinary descent, delivers controlled visibility and page-transition events, and checks that the hidden game submits no graphics work and keeps only a 1×1 surface. It then checks a restorable page transition, unchanged rendering resolution on return, and exactly one WebGL context release on a permanent exit even if the notification is repeated. The probe verifies the game lifecycle contract, not iOS system memory, thermal performance, or device-wide lag. For those, reproduce on a physical iPhone with the installed or Safari build and record the actual build ID and whether the app was backgrounded or its tab was closed.
+
 ## Installed iPhone screen coverage
 
 Run `node tests/iphone-stage.mjs` after building to exercise the Home Screen layout with stale JS viewport metrics, phone rotation and nonzero safe insets. The canvas should cover the web view; the touch HUD should clear the notch and gesture area. An app cannot paint outside the viewport provided by iOS or remove the system Home indicator. On a physical phone, compare landscape directly after rotating from portrait and again after reopening from the Home Screen.

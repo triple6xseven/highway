@@ -88,6 +88,9 @@ jobs:
       - run: node tests/graphics-recovery-live.mjs
         if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         timeout-minutes: 2
+      - run: node tests/mobile-memory-lifecycle-live.mjs
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
+        timeout-minutes: 2
       - run: node scripts/offline.mjs --check
         if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
       - uses: actions/upload-pages-artifact@v3
