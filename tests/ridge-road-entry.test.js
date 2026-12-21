@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {climbs,crest,end} from '../src/city/climbs.js'
+import {climbs,approach,crest,end} from '../src/city/climbs.js'
 import {City} from '../src/city/drive.js'
-import {tougeLength} from '../src/touge-track.js'
+import {mountainSampler,tougeLength} from '../src/touge-track.js'
 import {roadData,prepareRoadData,ridgePoint,summitSpeed} from '../src/city/ridge-road.js'
 
 function allocations(t){
@@ -54,4 +54,30 @@ test('canceling the last preview releases its partial table without publishing i
   while(!retry.next().done)steps++
   assert(steps>45,'the canceled cold route and profile restart from scratch')
   assert(roadData(g).data.every(Number.isFinite))
+})
+
+
+test('every rapid-entry ramp and summit apron preserves its wrapped tangent and local grade',()=>{
+  for(const g of climbs){
+    const sampler=mountainSampler(g.index),path=roadData(g)
+    const cap=-sampler.grade(0),slope=-sampler.grade(tougeLength)*approach
+    for(let d=0;d<=end;d+=2){
+      if(d>=approach&&d<=crest)continue
+      const i=d/2*7,a=sampler.heading(d<approach?tougeLength:0)
+      assert.equal(path.data[i+3],Math.fround(-g.dir*Math.sin(a)))
+      assert.equal(path.data[i+4],Math.fround(g.dir*Math.cos(a)))
+      let grade,curvature
+      if(d<approach){
+        const f=d/approach
+        grade=(66*f*(1-f)+slope*f*(3*f-2))/approach
+        curvature=(66*(1-2*f)+slope*(6*f-2))/(approach*approach)
+      }else{
+        const t=Math.min(1,(d-crest)/12)
+        grade=cap*(1-t)
+        curvature=t<1?-cap/12:0
+      }
+      assert.equal(path.data[i+5],Math.fround(grade))
+      assert.equal(path.data[i+6],Math.fround(curvature))
+    }
+  }
 })

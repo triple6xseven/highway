@@ -911,11 +911,12 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     stream.built++
     return chunk
   }
-  function timeBuild(trace,then){
+  function timeBuild(trace,then,sliced=false){
     if(!trace)return
     const cost=performance.now()-then
     trace.buildMs+=cost
     trace.peakBuild=Math.max(trace.peakBuild,cost)
+    trace.timing?.downhillBuild(cost,sliced)
   }
   function discard(){
     if(!pending)return
@@ -950,7 +951,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
       complete(pending.index,step.value)
       pending=null
     }
-    timeBuild(trace,then)
+    timeBuild(trace,then,true)
     return step.done?step.value:false
   }
   function warmHidden(index){

@@ -168,15 +168,19 @@ export function makeSkid(scene,at,space=null){
   const history=Array.from({length:samples},()=>({s:0,x:0,z:0,altitude:0,bank:0,grade:0,yaw:0,slip:0,amount:0,stamp:0,
     oriented:false,cos:1,sin:0,bankTangent:0,gradeTangent:0}))
   const pool=Array.from({length:maxSparks},()=>({s:0,x:0,z:0,y:0,sin:0,cos:1,side:1,start:-5,life:0,rise:0,length:0,drift:0}))
+  // Two immutable world samples per recorded mountain row. The car, sparks
+  // and City use their usual live coordinates; the history pool never grows.
+  const anchors=!space&&at.history?Array.from({length:2*samples},()=>({})):null
   const base=new T.Vector3(),forward=new T.Vector3(),right=new T.Vector3(),wheel=new T.Vector3()
   let elapsed=0,lastSkid=-5,first=0,used=0,previous=null,cursor=0,impact=0,lastSpark=-1,lastBurst=-5
   let oldZ=0,oldY=0,oldBank=0,oldGrade=0
   let oldS=0,oldX=0,oldYaw=0,oldSlip=0,oldAmount=0,seed=917
   let lastWearEnd=-Infinity
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
-  function axes(d,x){
-    at(d,x,base)
-    at(d+1,x,forward).sub(base).normalize()
+  function axes(d,x,row=-1){
+    const k=2*row,project=anchors&&row>=0?at.history:at
+    project(d,x,base,anchors?.[k])
+    project(d+1,x,forward,anchors?.[k+1]).sub(base).normalize()
     right.set(-forward.z,0,forward.x).normalize()
   }
   function tire(side,c,s){
@@ -291,7 +295,7 @@ export function makeSkid(scene,at,space=null){
         base.set(eye.x+space.wrap(h.x-eye.x),h.altitude,eye.z+space.wrap(h.z-eye.z))
         forward.set(0,0,-1)
         right.set(1,0,0)
-      }else axes(d,h.x)
+      }else axes(d,h.x,i?index:-1)
       // Stored marks can outlive dozens of frames. Resolve their orientation
       // once, lazily: normal straight driving records history without drawing it.
       if(i&&!h.oriented){

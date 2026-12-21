@@ -6,12 +6,11 @@ import {wrap} from './city/grid.js'
 import {tougeLength,isSharedPass} from './mountain-contract.js'
 
 const pose=()=>({rack:{}})
-const packs=[]
+const packs=[],chooserCars=[]
 // A missing historical replay cannot be reconstructed from a score.
 // Use a separate, clearly identified practice run. Never enter it into a
 // board, attach it to the winner's name or offer it as Watch #1.
-export async function practiceLines(index,direction,city=false){
-  if(!isSharedPass(index))return null
+function practicePack(city){
   const k=city?1:0
   packs[k]??=fetch(new URL(city?'paces.hwg':'solo-paces.hwg',document.baseURI)).then(async response=>{
     if(!response.ok)throw Error('Missing practice runs')
@@ -19,7 +18,29 @@ export async function practiceLines(index,direction,city=false){
     if(data.byteLength<132||data.byteLength>560000)throw Error('Invalid practice pack')
     return data
   }).catch(error=>{packs[k]=null;throw error})
-  return unpackLines(await packs[k],index,direction,city)
+  return packs[k]
+}
+function readPractice(bytes,index,direction,city){
+  const lines=unpackLines(bytes,index,direction,city)
+  // The chooser only needs two model IDs. Do not retain pose copies or
+  // a mutable sampler beyond the lifetime of the board that owns them.
+  if(index===0&&direction===1)chooserCars[city?1:0]={time:lines.time?.variant,drift:lines.drift?.variant}
+  return lines
+}
+export async function practiceLines(index,direction,city=false){
+  if(!isSharedPass(index))return null
+  return readPractice(await practicePack(city),index,direction,city)
+}
+export async function chooserPracticeCars(city,active){
+  const k=city?1:0
+  // City enters the pass page immediately before dialog.showModal().
+  // Check visibility after the handoff, even when the pack is cached.
+  const bytes=await practicePack(city)
+  if(!active())return null
+  // Slow storage may finish after a quick Summit tap. Only an active
+  // chooser may copy/validate two fallback runs; another can reuse IDs.
+  if(!chooserCars[k])readPractice(bytes,0,1,city)
+  return chooserCars[k]
 }
 export function unpackLines(bytes,index,direction,city=false){
   if(!isSharedPass(index))return {time:null,drift:null}

@@ -4,7 +4,8 @@
 const stages=[
   'diagnosticsStart','inputAndAudio','simulation','simulationStatsAndPacing',
   'adaptAndResize','cockpitPrep','gpuSetup','renderSubmit','drawStatsOverlay',
-  'hudAndMarkers','diagnosticsEnd','fpsTail','unmarked','queuePoll','queueFence','captureSample'
+  'hudAndMarkers','diagnosticsEnd','fpsTail','unmarked','queuePoll','queueFence','captureSample',
+  'downhillSectionBuild','downhillSectionWarm'
 ]
 const dataWidth=2+stages.length, header=12, width=header+3*dataWidth
 const capacity=8
@@ -68,6 +69,7 @@ export class RideStages {
   viewportResize(ms){this.external(3,ms)}
   queue(ms,fence=false){this.detail(fence?10:0,fence?14:13,ms)}
   sample(ms){this.detail(0,15,ms)}
+  downhillBuild(ms,sliced){this.detail(7,sliced?17:16,ms)}
   // kind: 1 submitted drive, 2 pacing skip, 0 pause/menu/replay/etc.
   end(kind,hangarRide=0,airborne=false){
     if(!this.active)return

@@ -202,7 +202,9 @@ export class PassRun{
     const grip=d?.rearLoad>0&&-side*d.rearSlip>.067
     const wide=angle>=1.04
     const sliding=angle>.145&&angle<1.04
-    if(bad||now>this.until)this.resetSlide()
+    // A non-zero deadline is set on the first qualifying slide tick. Once
+    // cleared, a straight or sustained contact has no chain left to reset.
+    if(this.until&&(bad||now>this.until))this.resetSlide()
     if(!bad&&advancing&&speed&&grip&&sliding){
       this.slideState=passSlide.hold
       if(this.side!==side){this.side=side;this.hold=0}

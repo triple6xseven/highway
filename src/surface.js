@@ -326,6 +326,7 @@ export function surface(scene,wasm){
     const q=strip.array
     return out.set(x-q[i+3]+q[i]+(q[j]-q[i])*t,q[i+1]+(q[j+1]-q[i+1])*t,-d)
   }
+  at.history=(d,x,out,anchor)=>u.circuit.value&&active===mountain?mountain.atHistory(d,x,out,anchor):at(d,x,out)
   at.yaw=d=>u.circuit.value?active.yaw(d):0
   let lastStation=NaN,lastSeed,lastRear,lastDrift,lastArcade
   return {u,at,update(s,seed,drift=false,arcade=false,rear=false,course=null){

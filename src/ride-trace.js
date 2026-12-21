@@ -46,6 +46,9 @@ export class RideTrace{
   constructor(now,read,session,times,device,probeGpu=false){
     this.begin=this.at=now
     this.timing=new RideStages(now)
+    // Reuse the renderer's existing geometry stopwatch; the leaf goes
+    // only into the local detail, never into the v8 server payload.
+    this.signal.timing=this.timing
     this.read=read
     this.session=session
     this.times=times

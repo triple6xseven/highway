@@ -92,10 +92,20 @@ function segment(knots,d){
   }
   return a
 }
-function headingAt(knots,s){
-  const d=phase(s),i=segment(knots,d),a=knots[i],b=knots[i+1]
-  const t=(d-a[0])/(b[0]-a[0])
-  return a[1]+(b[1]-a[1])*t*t*(3-2*t)
+// Consecutive samples down a rolling ribbon normally share a bearing span.
+// Cache its immutable endpoints, not its result: station arithmetic and
+// interpolation still happen at full precision. A seek or wrap does one lookup.
+function makeHeading(knots){
+  let start=0,end=0,base=0,turn=0,length=0
+  return s=>{
+    const d=phase(s)
+    if(!(start<=d&&d<end)){
+      const i=segment(knots,d),a=knots[i],b=knots[i+1]
+      start=a[0];end=b[0];base=a[1];turn=b[1]-base;length=end-start
+    }
+    const t=(d-start)/length
+    return base+turn*t*t*(3-2*t)
+  }
 }
 export const tougeHeading=s=>selectedSampler.heading(s)
 export const tougeCurvature=s=>selectedSampler.curvature(s)
@@ -160,7 +170,7 @@ function makeSampler(index){
   const route=mountainRoutes[index],knots=routeKnots[index],design=designs[route.id]
   const profile=design?authoredVertical(design.vertical):legacyVerticalFns
   const sections=designSectors[route.id]??sectors
-  const heading=s=>headingAt(knots,s)
+  const heading=makeHeading(knots)
   function curvature(s){
     const d=phase(s),i=segment(knots,d),a=knots[i],b=knots[i+1]
     const t=(d-a[0])/(b[0]-a[0])
@@ -297,5 +307,17 @@ export function mountainRibbon(template,n,rows,split=false) {
     local(d,x)
     return out.set(pos.x,pos.y,pos.z)
   }
-  return {vertices,uv,update,at,yaw:d=>theta-course.heading(station+d)}
+  function atHistory(d,x,out,anchor){
+    // A historic tyre row keeps its world coordinates while the road origin
+    // follows the car. Key the actual sampling inputs (including rounding);
+    // a selected-course facade may change index without changing identity.
+    const along=course.station(station+d),lane=course.direction*x
+    if(anchor.course!==course||anchor.index!==lastIndex||anchor.along!==along||anchor.lane!==lane){
+      course.point(along,lane,anchor)
+      anchor.course=course;anchor.index=lastIndex;anchor.along=along;anchor.lane=lane
+    }
+    const dx=anchor.x-origin.x,dz=anchor.z-origin.z
+    return out.set(dx*c+dz*b,anchor.y-origin.y,dz*c-dx*b)
+  }
+  return {vertices,uv,update,at,atHistory,yaw:d=>theta-course.heading(station+d)}
 }

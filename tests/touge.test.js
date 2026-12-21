@@ -5,13 +5,33 @@ import { Drift } from '../src/drift.js'
 import { checkpoint } from '../src/checkpoint.js'
 import { followRoad } from './pilot.js'
 import { tougeCourse,tougeLength as L,tougeHeading,tougeGrade,tougeHeight,
-  tougeVertical,tougeCurvature,routePoint,mountainRibbon,passIndex,selectPass } from '../src/touge-track.js'
+  tougeVertical,tougeCurvature,routePoint,tougeKnots,mountainRibbon,passIndex,selectPass } from '../src/touge-track.js'
 import { activatePass,startPass,passCommand,stepPass,encodePass,decodePass,verifyPass,tougeKey } from '../src/touge-run.js'
 import { stepSeconds as dt } from '../src/physics/version.js'
 
 const near=(a,b,tolerance=1e-6)=>assert(Math.abs(a-b)<tolerance,`${a} is not within ${tolerance} of ${b}`)
 const out=()=>({set(x,y,z){Object.assign(this,{x,y,z});return this}})
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
+
+test('bearing span reuse remains exact across knot endpoints, wraps, seeks and interleaved routes',()=>{
+  let seed=55221
+  for(let id=0;tougeCourse(1,id);id++){
+    const knots=tougeKnots(id),other=tougeCourse(1,(id+1)%8)
+    const nearKnots=knots.flatMap(([k])=>[k-1e-8,k,k+1e-8])
+    const seeks=Array.from({length:500},()=>(seed=(1664525*seed+1013904223)>>>0)/4294967296*L*19-L*9)
+    for(const dir of [1,-1]){
+      const course=tougeCourse(dir,id)
+      for(const s of [...nearKnots,...nearKnots.toReversed(),...seeks,-1e9,1e9]){
+        other.heading(-s) // another route may be sampled between any two rows
+        const world=course.station(s),d=world-L*Math.floor(world/L)
+        let i=0
+        while(i+2<knots.length&&knots[i+1][0]<=d)i++
+        const [start,a]=knots[i],[end,b]=knots[i+1],t=(d-start)/(end-start)
+        assert.equal(course.heading(s),a+(b-a)*t*t*(3-2*t)+(dir===1?0:Math.PI))
+      }
+    }
+  }
+})
 
 test('Analytic tangent, grade and curvature agree at every bend and both course seams',()=>{
   let maxK=0,maxSlope=0

@@ -117,6 +117,24 @@ test('Keeps the largest paced skip and outside interval, not a gap across idle',
   assert.deepEqual(kept,[350,340,330,320,310,300,290,280])
 })
 
+test('Downhill section construction and warm slices are separate from remaining submit time',t=>{
+  const {tracker,set,frame,first}=clock(t)
+  tracker.downhillBuild(99,false) // no callback yet
+  set(100);tracker.begin(100)
+  tracker.downhillBuild(4,true) // outside the render bracket
+  for(let i=0;i<=6;i++)tracker.mark(i)
+  set(141);tracker.downhillBuild(41,false)
+  set(144);tracker.downhillBuild(3,true)
+  set(152);tracker.mark(7)
+  tracker.downhillBuild(7,true) // after the submit bracket
+  tracker.end(1)
+  frame(160)
+  const {previousDraw,dominant}=first()
+  assert.deepEqual(previousDraw.stages,{renderSubmit:8,downhillSectionBuild:41,downhillSectionWarm:3})
+  assert.equal(Object.values(previousDraw.stages).reduce((a,b)=>a+b),previousDraw.workMs)
+  assert.deepEqual(dominant,{callback:'previousDraw',stage:'downhillSectionBuild',ms:41})
+})
+
 function stub(t,key,value){
   const before=Object.getOwnPropertyDescriptor(globalThis,key)
   Object.defineProperty(globalThis,key,{configurable:true,value})

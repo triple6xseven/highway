@@ -1,0 +1,59 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+
+test('a late chooser load cannot decode fallback runs during the ride; repeated opens reuse only verified model IDs',async t=>{
+  const mod=await import('../src/pass-ghosts.js?chooser-cancel')
+  const files=new Map(['paces.hwg','solo-paces.hwg'].map(name=>[name,
+    Uint8Array.from(readFileSync(new URL('../public/'+name,import.meta.url))).buffer]))
+  let resolveFetch
+  const fetch=t.mock.method(globalThis,'fetch',url=>new Promise(resolve=>{
+    resolveFetch=()=>resolve({ok:true,arrayBuffer:async()=>files.get(url.pathname.slice(1))})
+  }))
+  const old=Object.getOwnPropertyDescriptor(globalThis,'document')
+  Object.defineProperty(globalThis,'document',{value:{baseURI:'https://example.test/'},configurable:true})
+  t.after(()=>{if(old)Object.defineProperty(globalThis,'document',old);else delete globalThis.document})
+  const copy=t.mock.method(ArrayBuffer.prototype,'slice')
+  let open=true
+  const late=mod.chooserPracticeCars(true,()=>open)
+  open=false;resolveFetch()
+  assert.equal(await late,null)
+  assert.equal(copy.mock.callCount(),0,'no work on an already departed chooser')
+  // City.open initially requests its pass tab and only then calls showModal.
+  const beforeDialog=mod.chooserPracticeCars(true,()=>open)
+  open=true
+  const [a,b]=await Promise.all([beforeDialog,mod.chooserPracticeCars(true,()=>open)])
+  assert.deepEqual(a,b)
+  assert(Number.isInteger(a.time)&&Number.isInteger(a.drift))
+  assert.equal(copy.mock.callCount(),2,'shared first verification (one copy per line)')
+  for(let i=0;i<8;i++)assert.deepEqual(await mod.chooserPracticeCars(true,()=>open),a)
+  assert.equal(copy.mock.callCount(),2)
+  assert.equal(fetch.mock.callCount(),1)
+  // An actual standalone board still validates both tapes and produces
+  // sampleable poses; it also seeds that pack’s cheap chooser metadata.
+  const playing=mod.practiceLines(0,1,false);resolveFetch()
+  const lines=await playing
+  assert.equal(copy.mock.callCount(),4)
+  assert(lines.time.sample(0,{}))
+  assert.deepEqual(await mod.chooserPracticeCars(false,()=>true),{time:lines.time.variant,drift:lines.drift.variant})
+  assert.equal(copy.mock.callCount(),4)
+  assert.equal(fetch.mock.callCount(),2)
+})
+
+test('chooser never warms a car from an invalid tape; playable lines still use complete validation',async t=>{
+  const mod=await import('../src/pass-ghosts.js?chooser-invalid')
+  const bytes=Uint8Array.from(readFileSync(new URL('../public/paces.hwg',import.meta.url)))
+  const v=new DataView(bytes.buffer),offset=v.getUint32(4)
+  // Plausible header; invalid speed in a later recorded pose.
+  v.setUint16(offset+32+16*12+10,65535)
+  const old=Object.getOwnPropertyDescriptor(globalThis,'document')
+  Object.defineProperty(globalThis,'document',{value:{baseURI:'https://example.test/'},configurable:true})
+  t.after(()=>{if(old)Object.defineProperty(globalThis,'document',old);else delete globalThis.document})
+  t.mock.method(globalThis,'fetch',async()=>({ok:true,arrayBuffer:async()=>bytes.buffer}))
+  const cars=await mod.chooserPracticeCars(true,()=>true)
+  assert.equal(cars.time,undefined)
+  assert.ok(Number.isInteger(cars.drift))
+  const lines=await mod.practiceLines(0,1,true)
+  assert.equal(lines.time,undefined)
+  assert(lines.drift.sample(0,{}))
+})

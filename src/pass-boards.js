@@ -1,7 +1,7 @@
 import {dialogSession} from './dialog-session.js'
 import {PassRecorder} from './leader-recorder.js'
 import {isSoloNitroPractice} from './nitro-practice.js'
-import {PassGhosts,practiceLines} from './pass-ghosts.js'
+import {PassGhosts,practiceLines,chooserPracticeCars} from './pass-ghosts.js'
 import {boardRequest} from './leader-network.js'
 import {PassRun,passDivision,passForecast,passEnabled} from './pass-run.js'
 import {passes,passIndex} from './touge-track.js'
@@ -149,11 +149,12 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   // and do not build any models on an unrelated screen or during a race.
   async function warm(city,visible){
     if(saved.showLeader===false)return
-    const lines=await practiceLines(0,1,city).catch(()=>null)
-    if(!lines||!visible())return
+    const active=()=>saved.showLeader!==false&&visible()&&!document.hidden
+    const cars=await chooserPracticeCars(city,active).catch(()=>null)
+    if(!cars||!active())return
     const prepare=()=>{
       const key=enabled('time')?'time':'drift'
-      if(visible()&&!document.hidden&&enabled(key)&&lines[key])warmGhost(lines[key].variant,key)
+      if(active()&&enabled(key)&&cars[key]!==undefined)warmGhost(cars[key],key)
     }
     if(window.requestIdleCallback)requestIdleCallback(prepare,{timeout:350})
     else requestAnimationFrame(()=>setTimeout(prepare,0))

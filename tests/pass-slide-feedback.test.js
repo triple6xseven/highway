@@ -102,3 +102,31 @@ test('mountain gauge displays withheld reasons, suppresses one-frame flicker and
   right(east,false)
   assert(b.chain.hidden&&!b.gauge.hidden,'an ordinary street retains its existing angle gauge only')
 })
+
+test('straight ticks and held contact clear each active pass chain only once',()=>{
+  const {run,dtick}=activeRun()
+  for(let i=0;i<24;i++)dtick()
+  assert(run.score>0&&run.until>0)
+  const reset=run.resetSlide
+  let resets=0
+  run.resetSlide=function(){resets++;return reset.call(this)}
+
+  const score=run.score
+  for(let i=0;i<240;i++)dtick(.2,{impact:.4})
+  assert.equal(resets,1)
+  assert.equal(run.score,score)
+  assert.equal(run.until,0)
+  assert.equal(run.slideState,passSlide.contact)
+
+  for(let i=0;i<27;i++)dtick()
+  assert(run.score>score&&run.until>0)
+  // Lose grip gradually, not by contact: preserve the grace interval,
+  // then expire it once, even through two further seconds of straight.
+  for(let i=0;i<120;i++)dtick(.2,{}, {rearLoad:0})
+  assert(run.until>0)
+  assert.equal(resets,1)
+  for(let i=0;i<240;i++)dtick(.2,{}, {rearLoad:0})
+  assert.equal(resets,2)
+  assert.equal(run.until,0)
+  assert.equal(run.multiplier,1)
+})
