@@ -173,6 +173,7 @@ The game uses several independent version identifiers. These are useful when ins
 | Feature | Identifier |
 | --- | --- |
 | [LAN discovery](../src/lan.js) and [party](../src/party.js) | `hw-lan-v2`, with `party: 1` for multi-guest support |
+| [City room world revision](../src/city/session.js) | `cg4-a27`; rejects earlier City collision geometry without changing saved runs or score tables. |
 | [Tandem](../src/tandem.js) | `t1` with the route and physics ruleset versions |
 | [Nearby presence](../src/presence.js) | `hw-live-v1` |
 | [Short code](../src/quick-link.js) | `hw-afterglow-2` |

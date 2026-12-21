@@ -7,6 +7,7 @@ import {curbHeight} from '../src/city/curbs.js'
 import {City,floorAt} from '../src/city/drive.js'
 import {paintSkyglassWayfinding} from '../src/city/skyglass-wayfinding.js'
 import {southLoopSigns} from '../src/city/south-loop-signs.js'
+import {SouthLoopGuide,canFollowSouthLoop,southLoopLength,southLoopPath,southLoopStart} from '../src/city/south-loop-guide.js'
 import {contactsAt} from '../src/city/street-plan.js'
 
 const origin=[-600,138]
@@ -73,9 +74,14 @@ test('normal lanes of the four signed streets are connected, dry, and do not req
 })
 
 test('drive one continuous South Loop lap using shipping City physics and ordinary steering/brake/throttle',()=>{
-  const game=new City(47427,0,'sport'),p=game.player,[x,z]=origin
-  assert(game.travel('dawn',0,{x,z,azimuth:Math.PI,altitude:elevation(x,z)}))
-  const warps=game.warps
+  const game=new City(47427,0,'sport'),p=game.player
+  assert.deepEqual([southLoopStart.x,southLoopStart.z],origin)
+  assert(southLoopLength===1440&&canFollowSouthLoop(game))
+  assert.deepEqual(southLoopPath,[origin,...corners,corners[0]])
+  assert(game.travel('dawn',0,southLoopStart))
+  const warps=game.warps,guide=new SouthLoopGuide(game)
+  const messages=[guide.message]
+  let done=0
   // Center-line controller lives only in this test. Slow for the turns;
   // the signs in the game neither steer nor score the player's route.
   const path=[]
@@ -109,10 +115,51 @@ test('drive one continuous South Loop lap using shipping City physics and ordina
     const [x,z]=path[ahead],v=path[index][2],aim=angle(Math.atan2(x-p.x,p.z-z)-p.azimuth)
     game.step(1/120,{throttle:clamp((v-p.v)*.17,0,.7),brake:clamp((p.v-v-.3)*.33,0,.8),steer:clamp(aim*1.3,-1,1)})
     peak=Math.max(peak,p.v)
+    if(!done&&n%9===0){
+      const before=guide.index,outcome=guide.update(game)
+      assert.notEqual(outcome,'cancelled')
+      if(outcome==='done')done++
+      if(guide.index!==before)messages.push(guide.message)
+    }
     assert(street(p.x,p.z)<5&&game.hits===0&&game.streets.total===0&&game.warps===warps,
       'Follow the signed roads continuously without an impact, obstruction, or warp')
   }
   assert.equal(index,path.length-1)
   assert(distance(origin)<1)
   assert(peak>17&&p.s>1400,'Reach a normal cruising speed and complete the full loop')
+  assert.equal(done,1,'guide finishes after four turns and the return')
+  assert.deepEqual(messages,['Turn left · Tape Beach','Turn right · Tape Beach','Turn right · Mount Lyra',
+    'Turn right · Asterion Temple','Return to the first junction'])
+})
+
+
+test('turn guide rejects straight-through, reverse, flight and unrelated travel',()=>{
+  const player={x:-600,z:228,mx:0,mz:8},game={city:true,warps:1,player}
+  const guide=new SouthLoopGuide(game)
+  assert.equal(guide.update(game),'following')
+  player.z=253
+  assert.equal(guide.update(game),'following')
+  assert.equal(guide.index,0)
+  assert.match(guide.message,/Return/)
+  Object.assign(player,{x:-594,z:240,mx:-6,mz:0})
+  guide.update(game)
+  assert.equal(guide.index,0)
+  Object.assign(player,{mx:6,airborne:true})
+  guide.update(game)
+  assert.equal(guide.index,0)
+  player.airborne=false
+  guide.update(game)
+  assert.equal(guide.index,1)
+  assert.equal(new SouthLoopGuide(game).update(game),'following','an unarmed entry cannot skip the first turn')
+  game.warps++
+  assert.equal(guide.update(game),'cancelled')
+})
+
+test('the optional South Loop route cannot override a live race, mountain pass or shared City session',()=>{
+  const player={x:-600,z:138},game={city:true,player}
+  assert(canFollowSouthLoop(game))
+  for(const other of [{daily:{status:'running'}},{daily:{status:'ready'}},{arena:{active:true}},
+    {match:{}},{openLAN:{}},{localRiders:[{}]},{player:{ridge:1}},{player:{prototype:2}}]){
+    assert(!canFollowSouthLoop({...game,...other}))
+  }
 })

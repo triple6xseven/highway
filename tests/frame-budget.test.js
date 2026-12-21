@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { FrameBudget } from '../src/frame-budget.js'
 import {detectDevice,normalizeGraphics,renderPlan,renderCeiling,Pacer,displayProfile,selectProfile} from '../src/graphics.js'
-function stream(b,fps,seconds){
+function stream(b,fps,seconds,automatic=false){
   let changes=0
-  for(let i=0;i<fps*seconds;i++)changes+=Number(b.sample(1/fps))
+  for(let i=0;i<fps*seconds;i++)changes+=Number(b.sample(1/fps,automatic))
   return changes
 }
 test('One active graphics profile, one remembered custom setup and reversible battery mode',()=>{
@@ -107,16 +107,16 @@ test('sustained load drops to a bounded budget, recovery is gradual',()=>{
   assert.equal(b.level,0)
 })
 
-test('The 120 FPS profile has a bounded fallback and a way back after a prolonged 16 FPS valley',()=>{
+test('Explicit 120 FPS has a bounded surface fallback and a way back after a prolonged 16 FPS valley',()=>{
   const b=new FrameBudget()
   b.reset(120)
   stream(b,16,2.4)
   assert.equal(b.level,4)
   const normal=b.scale(3.3)
   stream(b,16,1.3)
-  assert.ok(b.capped&&b.reserve===1&&b.scale(3.3)<normal)
+  assert.ok(!b.capped&&b.reserve===1&&b.scale(3.3)<normal)
   stream(b,16,1.3)
-  assert.ok(b.capped&&b.reserve===2&&b.scale(3.3)<=1.04&&b.scale(.85)>=.8)
+  assert.ok(!b.capped&&b.reserve===2&&b.scale(3.3)<=1.04&&b.scale(.85)>=.8)
   const slow=b.scale(3.3)
   assert.equal(stream(b,15,7),0)
   assert.equal(b.scale(3.3),slow)
@@ -133,14 +133,14 @@ test('The 120 FPS profile has a bounded fallback and a way back after a prolonge
 
 test('The reserve can release after irregular 30 Hz pacing and a 48 Hz recovery',()=>{
   const b=new FrameBudget()
-  b.reset(120)
-  stream(b,16,6)
+  b.reset(0)
+  stream(b,16,6,true)
   assert.ok(b.capped&&b.reserve===2)
-  for(let i=0;i<80;i++){b.sample(1/60);b.sample(3/60)}
+  for(let i=0;i<80;i++){b.sample(1/60,true);b.sample(3/60,true)}
   assert.equal(b.capped,false)
-  stream(b,48,9)
+  stream(b,48,9,true)
   assert.equal(b.reserve,1)
-  stream(b,48,12)
+  stream(b,48,12,true)
   assert.equal(b.reserve,1)
 })
 
@@ -364,7 +364,7 @@ test('Locking at high pressure restores L0 and holds fixed 30, 60 and 120 caps',
     stream(b,16,6)
     assert.equal(b.level,4)
     assert.ok(b.reserve>=1)
-    if(cap!==30)assert.ok(b.capped)
+    assert.ok(!b.capped)
     b.reconfigure(cap,.8,2.52,2.52,false,false)
     const revision=b.revision
     assert.deepEqual([b.level,b.reserve,b.capped,b.scale(2.52)],[0,0,false,2.52])

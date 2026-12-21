@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#110c2d">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -180,6 +180,11 @@
     <button id="handbrake" aria-label="Hold handbrake" hidden>E-brake</button>
     <button id="autoDrive" aria-pressed="false"><span>Auto</span><b>↑</b></button>
     <div id="thumbGuide"><span>↑ Nitro</span><b>‹  Drag  ›</b><span>↓ Brake</span></div>
+    <section id="firstCityCoach" hidden aria-label="First City drive controls">
+      <p role="status"><strong>Slide a thumb up on the road to drive</strong>
+        Drag sideways to steer. Pull down to brake.</p>
+      <div><button type="button" data-arrows>Use arrows instead</button><button type="button" data-skip>Got it</button></div>
+    </section>
     <div id="stick" hidden><i></i></div>
     <div id="speed"><b>72</b> <small>km/h</small></div>
     <div id="arrows">

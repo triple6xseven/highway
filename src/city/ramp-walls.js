@@ -8,6 +8,26 @@ const groundRamps=ramps.filter(r=>r.name!=='Lift')
 const lip=.07 // half the thickness of the painted cap at the tall end
 const shell={kind:'ramp-wall',x:0,z:0,w:0,d:0,y:0,top:0},candidate=[shell]
 
+// At this chassis height, the wall extends only as far as the tapered
+// skirt remains higher. Same cut, tolerance and cap for contacts and stops.
+function wallRun(ramp,y){
+  const h=(y+.035-ramp.base)/ramp.h
+  if(h>=1)return -lip
+  const t=h>0?(Math.sqrt(.14*.14+4*.86*h)-.14)/(2*.86):0
+  return ramp.d*(1-clamp(t,0,1))
+}
+
+export function rampBlocksStop(x,z,y,margin=2.7){
+  for(const ramp of groundRamps){
+    if(Math.abs(x-ramp.x)>=ramp.w*.5+margin||y+1.35<=ramp.base)continue
+    const s=(ramp.dir??1)*(z-ramp.z)
+    if(s<=-lip-margin||s>=ramp.d+margin)continue
+    const run=wallRun(ramp,y)
+    if(run> -lip&&s<run+margin)return true
+  }
+  return false
+}
+
 export function rampWalls(game,previousY,prior,next){
   const p=game.player
   for(const ramp of groundRamps){
@@ -26,10 +46,8 @@ export function rampWalls(game,previousY,prior,next){
     // above it. Invert rampLevel's .14t + .86t² to find where the tapered
     // skirt disappears; a box at full ramp height over the whole run would
     // hit air next to the shallow end or while crossing above a lower side.
-    const h=(p.altitude+.035-ramp.base)/ramp.h
-    if(h>=1)continue
-    const t=h>0?(Math.sqrt(.14*.14+4*.86*h)-.14)/(2*.86):0
-    const lowerEnd=ramp.d*(1-clamp(t,0,1))
+    const lowerEnd=wallRun(ramp,p.altitude)
+    if(lowerEnd<=-lip)continue
     shell.x=ramp.x;shell.w=ramp.w
     shell.z=ramp.z+dir*(lowerEnd-lip)*.5;shell.d=lowerEnd+lip
     shell.y=ramp.base;shell.top=ramp.base+ramp.h

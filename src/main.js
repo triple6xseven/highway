@@ -32,6 +32,8 @@ import { installAcademy } from './academy-ui.js'
 import { placeGuest } from './open-ride.js'
 import { installHangar } from './city/hangar.js'
 import {localPocket,pocketEntry,savedVista} from './city/pockets.js'
+import {installFirstDriveCoach} from './city/first-drive.js'
+import './city/first-drive.css'
 import { rideNames,bike,plane } from './city/test-rides.js'
 import { City } from './city/drive.js'
 import {ridgeOf,crest} from './city/climbs.js'
@@ -227,6 +229,12 @@ let split=null,pair=null
 const input=createInput(()=>playing()&&!cityMap.visible&&!standings.visible&&!lobbyProfile.visible,notify,on=>{motion=saved.useMotion=on;save();sync()},()=>race.player,control,()=>drift()||!!race.city,arcade,()=>race.handling||'classic',saved,wheel,keys)
 installLookPanel(saved,save)
 installAnalog(saved,save)
+const firstDriveCoach=installFirstDriveCoach(el('firstCityCoach'),saved,save,()=>selectControl('touch'))
+function showFirstDriveCoach(){
+  if(saved.mobileCityCoach!=='pending')return
+  firstDriveCoach(race,{control:control(),active:coarse&&playing()&&!cityMap.visible&&!standings.visible&&
+    !document.documentElement.classList.contains('desktop')&&!isSoloNitroPractice(race)})
+}
 const touchLayout=installLayout(saved,save,{getLayer:()=>phase==='pause'||playing()?hudLayoutLayer({
   city:!!race.city,course:!!race.course,ridge:!!race.player?.ridge,connected:!!(race.match||race.openLAN),
   lesson:!!race.lesson,cityLight:!!(race.arena?.active||race.arena?.offered)
@@ -689,6 +697,7 @@ function sync(){
   el('turnPass').hidden=!(phase==='pause'&&race.pass?.event==='practice'&&!race.openLAN&&!race.match)
   dirtyFrame=true
   sizeControl()
+  showFirstDriveCoach()
   showAssist(assisted)
   const hud=el('hud')
   const analog=!!race.handling
@@ -898,6 +907,7 @@ function enterOrbitPass(){
 }
 
 function screenChange(next){
+  const previous=phase
   localFlightPose.clear()
   if(phase!==next&&(phase==='orbit'||next==='orbit'))recordRide.orbit(next==='orbit')
   localRidePreparation.cancel()
@@ -965,6 +975,8 @@ function screenChange(next){
   if(!playing())radio.tick(0,race.player,flow,false)
   document.activeElement?.blur()
   sync()
+  if(next==='settings')el('close').focus({preventScroll:true})
+  else if(previous==='settings'&&next==='menu')el('settings').focus({preventScroll:true})
 }
 function savedRun(){
   try{return restoreCheckpoint(localStorage.getItem(runKey))}catch{return null}
@@ -1663,14 +1675,14 @@ for(const button of el('track').children)button.onclick=()=>{
   listenUntil=performance.now()+10000
 }
 el('sensitivity').oninput=e=>{saved.sensitivity=+e.target.value;save()}
-for(const button of el('controls').children)button.onclick=()=>{
-  const mode=button.dataset.value
+function selectControl(mode){
   input.clear()
   if(mode==='wheel'&&!inCabin(saved.view))saved.view='cockpit'
   if(mode!=='motion')saved.keepThumb=mode==='thumb'
   if(mode!=='motion'){saved.control=mode;save()}
   input.motion(mode==='motion')
 }
+for(const button of el('controls').children)button.onclick=()=>selectControl(button.dataset.value)
 for(const button of el('drawDistance').children)button.onclick=()=>{
   saved.drawDistance=button.dataset.value
   world?.setRange(saved.drawDistance)
@@ -1759,7 +1771,7 @@ window.addEventListener('keydown',e=>{
     if(index!==undefined)driveAction(index)
   }
   if(e.code==='KeyC'&&phase==='menu')camera()
-  if(e.code==='Enter'&&document.activeElement===document.body&&(phase==='menu'||phase==='results'))race.trial?trial():race.match?toRoom():begin()
+  if(e.code==='Enter'&&document.activeElement===document.body&&phase==='results')race.trial?trial():race.match?toRoom():begin()
 })
 window.addEventListener('blur',()=>{
   pause()
@@ -2077,6 +2089,7 @@ function hud(){
       el('flow').style.setProperty('--comboTime',Math.max(0,race.trafficFlow.until-race.trafficFlow.clock)/6.5)
     }
     cityMap.update(race)
+    showFirstDriveCoach()
     const ride=p.prototype,up=!ride&&p.ridge?drivingUp(p):undefined
     if(ride>bike)showFlightHud(ride,p)
     else text(flightHud,isSoloNitroPractice(race)?'TEST · No records':ride===bike?'Volt · Bike':
@@ -2200,6 +2213,8 @@ function animate(now){
     if(replay.active){replay.draw(dt,world.adapt(dt,false));return}
     idleTime+=dt
     timing?.mark(1)
+    const phoneCadence=!pair?.active&&saved.graphics.target==='auto'&&!saved.graphics.saver&&
+      !!(device.ios||device.android)
     if(playing()){
       // The local input, peer clock and 120 Hz accumulator run on every
       // animation callback, including frames that do not submit GPU work.
@@ -2216,8 +2231,7 @@ function animate(now){
       stats.simulation(simMs,clock.ticks-ticks)
       recordRide(now,simMs,undefined,undefined,undefined,clock.ticks-ticks)
       const limit=pair?.active?Math.min(world.target||Infinity,pair.cap||Infinity):world.target
-      const protectSlow=!pair?.active&&limit===30&&saved.graphics.target==='auto'&&!saved.graphics.saver&&
-        !!(device.ios||device.android)&&!!(race.course||race.player.ridge)&&(world.widePassPacing?'wide':true)
+      const protectSlow=limit===30&&phoneCadence&&(world.widePassPacing?'wide':true)
       if(playing()&&!pacer.due(now,limit===Infinity?0:limit,protectSlow)&&!dirtyFrame){
         timing?.mark(3)
         recordRide.skip()
@@ -2227,7 +2241,7 @@ function animate(now){
       }
     }else timing?.mark(2)
     timing?.mark(3)
-    const resized=world.adapt(playing()?Math.min(.15,idleTime):dt,playing(),!!(race.course||race.player.ridge))
+    const resized=world.adapt(playing()?Math.min(.15,idleTime):dt,playing(),!!(race.course||race.player.ridge),phoneCadence)
     timing?.mark(4)
     const showroom=phase==='menu'||phase==='garage'
     // Prepare at most one cabin stage per submitted drive frame. Never park

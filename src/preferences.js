@@ -86,8 +86,15 @@ export function loadPreferences(getStorage,{touchOnly=false,reducedMotion=false}
     raw=storage.getItem(preferenceKey)
     existing=book(raw)
     if(existing)saved={...saved,...existing}
-    else if(raw===null&&touchOnly)
-      Object.assign(saved,firstRunTouchOptions(null,storage.getItem(checkpointKey),touchOnly))
+    else if(raw===null){
+      const checkpoint=storage.getItem(checkpointKey)
+      if(checkpoint===null)saved.quickMode='solo'
+      if(touchOnly){
+        const first=firstRunTouchOptions(null,checkpoint,true)
+        Object.assign(saved,first)
+        if(first.control==='thumb')saved.mobileCityCoach='pending'
+      }
+    }
     const migration=resetThumbGesturesOnce(existing)
     Object.assign(saved,migration)
     if(existing&&migration.thumbDefaultsRevision!==undefined){

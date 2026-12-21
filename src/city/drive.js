@@ -10,14 +10,16 @@ import {StreetLine} from './line.js'
 import {dirtWeight,trailAt} from './trails.js'
 import {WheelContact} from './curbs.js'
 import {StreetState} from './street.js'
-import {stepWeather} from '../conditions.js'
+import {sampleWeather,stepWeather} from '../conditions.js'
+import {ramanchikId} from '../collection.js'
 import {chooseDrive} from '../physics/session.js'
 import {soloNitroBoost} from '../physics/nitro.js'
 import {stepVehicle} from '../physics/vehicle.js'
 import {gravity,touchdown,liftOff,airborneRotation} from '../physics/suspension.js'
 import {block,district,hairpin,clamp,wrap,angle,elevation,ramps,rampGrade,rampLevel,mapDistrict,street,eventById} from './atlas.js'
 import {walls} from './walls.js'
-import {rampWalls} from './ramp-walls.js'
+import {rampBlocksStop,rampWalls} from './ramp-walls.js'
+import {rockTopContains} from './rock-footprints.js'
 import {mouthRailContains,mouthRailTopAt} from './mouth-rails.js'
 import {savedVista} from './pockets.js'
 import {insideSolid,solidsAt} from './blocks.js'
@@ -25,6 +27,18 @@ import {markCityTakeoff} from './takeoff-pose.js'
 
 const still={}
 const follow=(a,b,hz,dt)=>a+(b-a)*(1-Math.exp(-dt*hz))
+
+function roofRunup(game){
+  if(game.player.variant!==ramanchikId||game.handling==='adrenaline')return 0
+  const weather=game.weather
+  // The taxi is acceleration-limited on a short wet run-up. Look through
+  // the brief weather transition too, without mutating the shared front.
+  const predicted=weather&&{...weather}
+  const grip=predicted?Math.min(weather.grip,sampleWeather(predicted,game.time+6),sampleWeather(predicted,game.time+13)):1
+  if(game.handling==='downhill')return grip<.77?65:grip<.97?45:20
+  if(grip<.77)return 45
+  return grip<(game.handling==='pro'?.95:.89)?20:0
+}
 
 // All ramps are solid lengthwise from the painted entry to the very last
 // metre. A wheel may also land on a roof from either side. Use the higher
@@ -42,7 +56,9 @@ export function floorAt(x,z,altitude,out={}){
       continue
     }
     if(slab.top<=out.y||slab.top>altitude+.27)continue
-    if(Math.abs(wrap(x-slab.x))<=slab.w*.5&&Math.abs(wrap(z-slab.z))<=slab.d*.5){
+    const dx=wrap(x-slab.x),dz=wrap(z-slab.z)
+    if(Math.abs(dx)<=slab.w*.5&&Math.abs(dz)<=slab.d*.5&&
+       (slab.kind!=='rock'||rockTopContains(slab,dx,dz)!==false)){
       out.y=slab.top
       out.structure=slab
     }
@@ -304,11 +320,11 @@ export class City {
     }
     return true
   }
-  recoveryPoint(){
-    const p=this.player,last=this.recovery
+  recoveryPoint(p=this.player,last=this.recovery){
+    const ground={}
     const safe=(x,z)=>{
-      const h=floorAt(x,z,elevation(x,z),{})
-      if(h.ramp||h.structure||street(x,z)>8||insideSolid(x,h.y+.7,z,2.5))return false
+      const h=floorAt(x,z,elevation(x,z),ground)
+      if(h.ramp||h.structure||street(x,z)>8||insideSolid(x,h.y+.7,z,2.5)||rampBlocksStop(x,z,h.y))return false
       return !this.match?.drivers?.some(peer=>{
         const other=peer.previous?.car
         return other&&!other.ridge&&Math.hypot(wrap(x-other.x),wrap(z-other.z))<6
@@ -340,11 +356,23 @@ export class City {
   travel(id,seat=0,destination=null){
     const goal=eventById[id]??eventById.orbital
     const p=this.player
-    const a=destination?.azimuth??goal.angle
-    const x=wrap(destination?.x??goal.x+[0,4,-4,7.5][seat])
-    const z=wrap(destination?.z??goal.z+(seat?7:0))
-    const y=destination?.altitude??elevation(x,z)
+    let a=destination?.azimuth??goal.angle
+    let x=wrap(destination?.x??goal.x+[0,4,-4,7.5][seat])
+    let z=wrap(destination?.z??goal.z+(seat?7:0)+(!destination&&id==='roofs'?roofRunup(this):0))
+    let y=destination?.altitude??elevation(x,z)
     if(destination?.ridge&&!validLocation(destination))return false
+    if(!destination?.ridge){
+      // Old parking and recovery poses can be below a high ramp. The tyre
+      // query intentionally ignores unmountable decks; use the wall volume
+      // too, without moving a driver who actually parked on the deck.
+      const landed=floorAt(x,z,y)
+      if(!landed.ramp&&rampBlocksStop(x,z,landed.y)){
+        const clear=this.recoveryPoint({x,z,azimuth:a},null)
+        if(!clear)return false
+        x=clear.x;z=clear.z;a=clear.azimuth
+        y=elevation(x,z)
+      }
+    }
     p.prototype=0
     p.rollLatch=false
     p.barrel=p.stunts=0;p.spinDir=-1
@@ -513,7 +541,7 @@ export class City {
     this.district=mapDistrict(p.x,p.z)
     if(!p.airborne&&!next.structure&&!next.ramp&&p.v>6&&!p.impact&&
        (!this.recovery||p.s-this.recovery.s>24)&&street(p.x,p.z)<8&&
-       !insideSolid(p.x,p.altitude+.7,p.z,2.5)){
+       !insideSolid(p.x,p.altitude+.7,p.z,2.5)&&!rampBlocksStop(p.x,p.z,p.altitude)){
       this.recovery={x:p.x,z:p.z,azimuth:p.azimuth,s:p.s}
     }
     const priorHits=this.trafficHits??this.hits

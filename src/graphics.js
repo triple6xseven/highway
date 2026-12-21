@@ -51,7 +51,7 @@ export class Pacer{
   hz=0
   last=0
   cadence=0
-  // Auto 30 on phone passes is a ceiling for surplus callbacks, not a
+  // Auto 30 on phones is a ceiling for surplus callbacks, not a
   // reason to throw away usable draws when the browser is already near
   // the target. A small allowance covers refresh jitter around 30 Hz.
   guard=false
@@ -226,7 +226,7 @@ export function installGraphics(saved,device,apply){
     panel.querySelector('b').textContent=hz
     get('planInfo').textContent=g.saver?'Battery saver uses light graphics and a 30 FPS cap. Turn it off to edit the other settings.':
       'Auto follows '+base+'. Selecting a preset saves manual changes under Custom. '+(g.adaptiveQuality?
-        'Frame rate and resolution are ceilings. Under load, drawing can drop to 30 FPS. Resolution climbs back gradually.':
+        'Frame rate and resolution are ceilings. Only FPS Auto can lower the cap to 30. Resolution climbs back gradually.':
         'FPS Auto can still pace at 30 under load. A numeric FPS cap stays selected; actual FPS can be lower.')
   }
   for(const button of buttons)button.onclick=()=>{

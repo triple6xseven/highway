@@ -10,7 +10,7 @@ const root=fileURLToPath(new URL('../',import.meta.url))
 const server=await createServer({root,logLevel:'error',server:{host:'127.0.0.1',port:0,hmr:false},
   plugins:[{name:'wide-pass-policy-fixture',enforce:'pre',transform(code,id){
     if(!id.replaceAll('\\','/').endsWith('/src/frame-budget.js'))return
-    const anchor='sample(dt,automatic=false,passMaximum=0){'
+    const anchor='sample(dt,automatic=false,passMaximum=0,phoneCadence=false){'
     assert.equal(code.split(anchor).length,2)
     return code.replace(anchor,anchor+'\n    if(globalThis.__widePassDt)dt=globalThis.__widePassDt')
   }}]})

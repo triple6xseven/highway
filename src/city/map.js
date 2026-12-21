@@ -8,10 +8,11 @@ import {cityPockets,localPocket,pocketEntry} from './pockets.js'
 import {vistaEntryTransform,vistaMapMarkup} from './vista-map.js'
 import {exploration} from './exploration.js'
 import {fieldSites} from './offroad-discovery.js'
+import {SouthLoopGuide,canFollowSouthLoop,southLoopLength,southLoopPath,southLoopStart} from './south-loop-guide.js'
 import {orbitGate,orbitEntryBlock} from './orbit-gate.js'
 import {skies} from '../touge-sky.js'
 import {StreetRecorder} from '../leader-recorder.js'
-import {downloadLeader} from '../leader-network.js'
+import {downloadLeader,watchLeaderWithRefresh} from '../leader-network.js'
 import {globalBoards,globalRecords} from './global-records.js'
 import {cityRecordView} from './record-view.js'
 import {dailyBook,dailyRide,DailyAttempt} from './daily.js'
@@ -103,6 +104,7 @@ const markup=`
       ${bypassLayer('glasslineMapRoute',glasslineBypass.points)}
       ${bypassLayer('glasslineNorthRoute',glasslineNorthBypass.points)}
       ${bypassLayer('basilicaMapRoute',basilicaGalleryBypass.points)}
+      ${bypassLayer('southLoopRoute',southLoopPath)}
       <div id="mapChallenges"></div>
       <div id="passPins" hidden></div>
       <i id="mapMe"></i><i id="mapTarget"></i><i id="raceFinish" hidden aria-label="Finish flag">⚑</i>
@@ -125,6 +127,8 @@ const markup=`
     <div id="mapAside">
       <button id="spotRecords" type="button" hidden>Challenge records</button>
       <div id="gamesDock"><button id="dailyRide" class="primary"><b>Daily sprint</b><small></small></button>${gamesDock}</div>
+      <button id="southLoopGuide" type="button" hidden><b>Start South Loop at Dawn Radar</b>
+        <small>${(southLoopLength/1000).toFixed(2)} km loop · Free drive</small></button>
       <small id="districtName"></small>
       <div id="mapSites"></div>
       <div id="mapVistaEntry" hidden><img id="mapVistaPreview" width="320" height="128" loading="lazy" decoding="async" hidden alt=""><span></span></div>
@@ -224,6 +228,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   const result=get('cityResult'),hint=get('spotHint'),crew=get('cityCrew')
   const bypassLayer=get('glasslineMapRoute'),northLayer=get('glasslineNorthRoute'),bypassNote=get('glasslineMapNote')
   const courtRoute=get('basilicaMapRoute'),courtNote=get('basilicaMapNote')
+  const loopRoute=get('southLoopRoute'),loopButton=get('southLoopGuide')
   const vistaFields=get('mapVistaFields'),vistaPins=get('mapVistaPins'),vistaDetail=get('mapVistaEntry'),vistaPreview=get('mapVistaPreview')
   const vistaLayers=viewpoints.map(view=>({
     view,pin:vistaPins.querySelector('[data-vista-pin="'+view.id+'"]'),
@@ -266,6 +271,10 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     setHidden(bypassNote,!glass)
     courtRoute.toggleAttribute('hidden',!court)
     setHidden(courtNote,!court)
+    const g=game(),available=canFollowSouthLoop(g)&&!isSoloNitroPractice(g)
+    setHidden(loopButton,!explore||!available&&!tour)
+    loopRoute.toggleAttribute('hidden',!explore||!tour)
+    text(loopButton.firstElementChild,tour?'Stop South Loop guide':'Start South Loop at Dawn Radar')
   }
 
   const duel=get('streetDuel'),duelFlag=get('raceFinish')
@@ -316,8 +325,8 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   const peers=Array.from(panel.querySelectorAll('.mapPeer'))
   const onlineTab=get('driverView'),list=get('driverList'),notice=get('crewNotice')
   let driversOnly=false,pins=false,passPage=false,selection=0
-  let guide='',scenic=null,chosen=null,arrival=-1,passCount=-1
-  const clearGuide=()=>{guide='';scenic=null}
+  let guide='',scenic=null,tour=null,chosen=null,arrival=-1,passCount=-1
+  const clearGuide=()=>{guide='';scenic=tour=null}
   const passList=get('passList'),passPins=get('passPins'),directions=get('passGuide')
   const colour=g=>'#'+g.ink.toString(16).padStart(6,'0')
   const summit=get('passSummit'),passRecords=get('passStandings'),orbitHint=get('orbitEntryHint')
@@ -393,7 +402,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   directions.onclick=()=>{
     if(!chosen||chosen!==orbitGate&&!exploration.passes.has(chosen.id))return
     const p=game().player
-    scenic=null
+    scenic=tour=null
     guide=guide===chosen.id||chosen!==orbitGate&&p.ridge===chosen.pose?'':chosen.id
     if(guide){
       active.goal=''
@@ -717,19 +726,32 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
       text(bookTitle.lastElementChild,'Global · Loading…')
       text(get('personalFlight'),'')
       get('bookRows').replaceChildren()
-      const read=recordView.select([kind,recordSpot,route.day,book.mode,book.adrenaline].join('/'))
-      const draw=data=>{
+      const board=book,spot=recordSpot
+      const read=recordView.select([kind,spot,route.day,board.mode,board.adrenaline].join('/'))
+      const load=()=>globalRecords(kind,board,route.day,null,spot)
+      const title=data=>data?.ghosts?.value&&data.overall?.[0]?
+        {board:data.id,id:data.ghosts.value,driver:data.overall[0]}:null
+      const draw=(data,watching=false)=>{
         const rows=classOnly?data.rows:data.overall
-        if(!rows){text(bookTitle.lastElementChild,'Global records unavailable');return}
+        watch.hidden=true
+        watch.onclick=null
+        if(!rows){text(bookTitle.lastElementChild,'Global records unavailable');get('bookRows').replaceChildren();return}
         text(bookTitle.lastElementChild,classOnly?(book.adrenaline?'Adrenaline':'Sport + Pro'):'Global · Top 50')
-        if(!classOnly&&data.ghosts?.value&&rows.length&&!game().arena?.active&&!game().match?.battle?.running){
-          watch.hidden=watch.disabled=false
-          text(watch,'▶  Watch #1  ·  '+rows[0].name)
-          watch.onclick=()=>read.watch(()=>downloadLeader(data.id,'value',data.ghosts.value,rows[0]),{
+        const clip=title(data)
+        const watchable=()=>!game().arena?.active&&!game().match?.battle?.running
+        if(!classOnly&&clip&&watchable()){
+          watch.hidden=false
+          watch.disabled=watching
+          text(watch,watching?'Loading drive…':'▶  Watch #1  ·  '+clip.driver.name)
+          watch.onclick=()=>read.watch(current=>watchLeaderWithRefresh(clip,{
+            current:()=>current()&&watchable(),
+            download:tape=>downloadLeader(tape.board,'value',tape.id,tape.driver),
+            refresh:async()=>title(await read.refresh(load,fresh=>draw(fresh,true)))
+          }),{
             start(){watch.disabled=true;text(watch,'Loading drive…')},
             play:watchLeader,
             failed(){text(watch,'Recording unavailable · Retry')},
-            settled(){watch.disabled=false}
+            settled(){watch.disabled=false;if(!watchable())watch.hidden=true}
           })
         }
         const who=identity(active.nick),position=rows.findIndex(row=>identity(row.name)===who)
@@ -737,7 +759,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
         text(get('bookNote'),note+' · Unverified community scores')
         leaderboard(get('bookRows'),{rank:()=>rows.map(row=>({...row,handling:row.handling??null}))},kind,active.nick,false)
       }
-      read.read(()=>globalRecords(kind,book,route.day,null,recordSpot),draw,
+      read.read(load,draw,
         ()=>text(bookTitle.lastElementChild,'Global records unavailable'))
       return
     }
@@ -821,6 +843,21 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   for(const b of bookTabs)b.onclick=()=>{recordSpot=null;showBook(b.dataset.kind)}
   get('cityStop').onclick=open
   get('leaveMap').onclick=close
+  loopButton.onclick=()=>{
+    const g=game()
+    if(tour){tour=null;showBypass(selected?.zone);return}
+    if(!canFollowSouthLoop(g)||isSoloNitroPractice(g)||g.player.airborne)return
+    clearGuide()
+    close()
+    // Only the explicit Start action uses normal map travel. Merely opening
+    // City or Explore leaves the player and their saved parking alone.
+    const before=g.warps
+    travel('dawn',southLoopStart)
+    if(g!==game()||g.warps===before)return
+    active.goal=''
+    active.timer=0
+    tour=new SouthLoopGuide(g)
+  }
   get('markSpot').onclick=()=>{
     if(selected.fieldNote)return
     if(selected.pocket){
@@ -899,8 +936,17 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
       notify('Arrived · '+scenic.view.title)
       scenic=null
     }
+    if(tour&&refresh){
+      const outcome=tour.update(g)
+      if(outcome!=='following'){
+        tour=null
+        if(outcome==='done')notify('South Loop complete · Explore the city',1800)
+        if(panel.open)showBypass(selected?.zone)
+      }
+    }
+    const nextTurn=tour?.focus
     // A ridge or test vehicle never uses the street challenge arrow.
-    const focus=p.ridge||p.prototype?null:scenic??(guide===orbitGate.id?orbitGate:eventById[guide]??active.focus())
+    const focus=p.ridge||p.prototype?null:nextTurn??scenic??(guide===orbitGate.id?orbitGate:eventById[guide]??active.focus())
     const lightOn=light.update(g,refresh)
     if(lightOn||saved.hideCityRadar||g.lookBack){
       if(!radar.hidden)radar.hidden=true
@@ -958,7 +1004,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
       lastCrew=visible
       if(crew.hidden!==!visible)crew.hidden=!visible
     }
-    if(showDuel(g)||lightOn||p.ridge||p.prototype||!active.enabled&&!guide&&!scenic){
+    if(showDuel(g)||lightOn||p.ridge||p.prototype||!active.enabled&&!guide&&!scenic&&!tour){
       setHidden(hint,true)
       setHidden(result,true)
       return
@@ -982,11 +1028,12 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
           else if(p.x<395){x=386;z=154}
         }
         alignArrow(arrow,p,x,z)
-        label=(a===scenic?scenic.view.title:a===orbitGate?a.number+' · '+a.name:a.climb?a.climb.number+' · '+a.title:eventById[active.goal].title)+
+        label=(a===nextTurn?'South Loop':a===scenic?scenic.view.title:a===orbitGate?a.number+' · '+a.name:a.climb?a.climb.number+' · '+a.title:eventById[active.goal].title)+
           ' · '+metres(distance(p.x,p.z,x,z))
       }
       if(a===orbitGate)message=exploration.passes.has(orbitGate.id)?
         'Map → Passes → Enter orbit':'Stay on the west road and drive past the blue ring.'
+      else if(a&&a===nextTurn)message=tour.message
       else if(active.pulse)message=active.pulse+'/10 · '+(g.time-active.pulseAt).toFixed(2)+' s'
       else if(active.slalom)message=`${active.slalom}/9 · ${(g.time-active.slalomAt).toFixed(2)} s`
       else if(info)message=active.status

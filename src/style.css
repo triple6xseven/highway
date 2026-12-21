@@ -105,7 +105,7 @@ nav button svg:last-child { color:#bdb9db; width:17px!important }
 #veil { background:#0e0928ad; display:grid;place-items:center; padding:max(9px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(9px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); grid-template-rows:minmax(0,1fr) }
 .panel { background:linear-gradient(135deg,#211843f7,#0c0a23fa); border:1px solid #bfacec59; box-shadow:0 20px 60px #0602166e; padding:clamp(20px,3vw,34px); border-radius:24px; width:min(100%,670px); max-height:100%; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin }
 #hud,#hud * { touch-action:none }
-.panel,.panel * { touch-action:pan-y }
+.panel,.panel * { touch-action:pan-y pinch-zoom }
 .heading,footer,.group,.switches,#sensor,label { display:flex; align-items:center; justify-content:space-between; gap:8px }
 .heading { margin-bottom:10px }
 h2 { text-transform:uppercase; font-weight:700; font-style:italic; margin:0; font-size:clamp(26px,4.6vh,40px); letter-spacing:-.04em }
@@ -150,7 +150,7 @@ nav button { padding:0 2.5%; justify-content:center; gap:6px; min-width:0; font-
 nav button svg:not(:first-child) { display:none }
 nav button small { font-size:clamp(9px,.68vw,11px); letter-spacing:.075em }
 nav button svg:first-child { width:21px!important }
-#garage { position:fixed;inset:0; touch-action:none; background:linear-gradient(100deg,#0d062879,transparent 58%) }
+#garage { position:fixed;inset:0; touch-action:pinch-zoom; background:linear-gradient(100deg,#0d062879,transparent 58%) }
 .garageHeading { position:absolute;top:var(--t);left:var(--l);right:var(--r);display:flex;align-items:center;justify-content:space-between;text-shadow:0 2px 6px #060220 }
 .garageHeading h2 { font-size:clamp(27px,5.5vh,58px); letter-spacing:.015em }
 #workshop { position:absolute;top:52%;transform:translateY(-42%);left:var(--l);width:min(35%,445px);min-width:306px;padding:clamp(14px,2vw,26px);border:1px solid #dacbff40;background:linear-gradient(135deg,#100d30f5,#25123ce8);border-radius:20px;box-shadow:0 10px 38px #0e052c66 }

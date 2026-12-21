@@ -18,7 +18,7 @@ try{
   await p.goto(url)
   await load()
   assert.equal((await report()).selection,'sport')
-  assert.equal((await report()).quickMode,'lan')
+  assert.equal((await report()).quickMode,'solo')
   await tap('rideType [data-net="solo"]')
   await shot('menu')
   await tap('settings')

@@ -32,7 +32,7 @@ export class FrameBudget {
     this.adaptiveQuality=adaptiveQuality
     if(!adaptiveQuality)this.level=this.reserve=0
     if(!adaptiveQuality||!automatic||this.target===30)this.setWidePass(false)
-    if(this.target===30||!adaptiveQuality&&!automatic)this.capped=false
+    if(this.target===30||!automatic)this.capped=false
     if(this.level&&newMaximum>oldMaximum){
       while(this.scale(newMaximum)>safe*1.10){
         if(this.level<4)this.level++
@@ -103,12 +103,13 @@ export class FrameBudget {
     this.cooldown=1.5
     this.pressure=this.steady=this.probeTime=this.probeFrames=0
   }
-  sample(dt,automatic=false,passMaximum=0){
+  sample(dt,automatic=false,passMaximum=0,phoneCadence=false){
     // A locked quality profile only needs policy measurements for FPS Auto.
     // Fixed caps must never turn into an automatic emergency 30 FPS cap.
     const adaptive=this.adaptiveQuality
     if(!adaptive&&(!automatic||this.target===30))return false
     const mobilePass=automatic&&passMaximum>0&&this.target!==30
+    const protectCadence=automatic&&this.target!==30&&(phoneCadence||mobilePass)
     if(!mobilePass)this.resetReserveProbe()
     else if(this.reserveTrial>0){
       this.reserveTrial-=dt
@@ -180,9 +181,10 @@ export class FrameBudget {
           // measurement window or repeatedly reallocate the same surface.
           this.pressure=0
         }else{
-          // Keep the existing severe-stall behavior outside wide Auto.
+          // Quality can still shed pixels under an explicit FPS target,
+          // but only FPS Auto can lower the selected frame-rate ceiling.
           this.addReserve()
-          this.capped=this.target!==30
+          this.capped=automatic&&this.target!==30
           this.change('reserve')
           return true
         }
@@ -200,10 +202,10 @@ export class FrameBudget {
     // on the same frame as the resize used to hide a successful recovery.
     const testFloor=automatic&&this.target!==30&&(!adaptive||this.level===4)
     this.atFloor=testFloor&&fps<38?this.atFloor+1:0
-    // On phone passes, 30 Hz pacing can insert a full extra callback
-    // into an already 30–38 FPS stream. Keep shedding resolution first,
-    // but do not cap a sustainable marginal cadence on the last surface.
-    this.capSlow=mobilePass&&testFloor&&fps<29-1e-6?this.capSlow+1:0
+    // Phone callbacks can already be scarce in any driving scene. A
+    // deadline can insert a full extra callback into a 30–38 Hz stream.
+    // Keep measuring smaller surfaces without adding an unnecessary cap.
+    this.capSlow=protectCadence&&testFloor&&fps<29-1e-6?this.capSlow+1:0
     // Try a materially smaller surface before pacing at 30 Hz. If this
     // size was just increased, one slow window is enough to undo the probe.
     if(adaptive&&mobilePass&&this.atFloor>=(this.reserveTrial>0?1:2)&&this.reserve<2){
@@ -219,7 +221,7 @@ export class FrameBudget {
     // pacing cap; keep camera framing and gameplay independent of it.
     if(adaptive&&mobilePass&&fps<33&&this.atFloor>=(this.wideTrial>0?1:2)&&this.useWideRelief(passMaximum))
       return this.enableWideRelief(fps)
-    if((mobilePass?this.capSlow:this.atFloor)>=2){
+    if((protectCadence?this.capSlow:this.atFloor)>=2){
       // A stable 30 FPS only tells us that the lower rate is sustainable.
       // Space out failed display-rate probes on long, consistently heavy rides.
       if(this.capTrial>0)this.capWait=Math.min(18,this.capWait*2)

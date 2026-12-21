@@ -1,6 +1,6 @@
 import {clamp,wrap} from './atlas.js'
 import {solidsAt} from './blocks.js'
-import {rockContact,rockProfile} from './rock-footprints.js'
+import {rockBoom,rockContact,rockProfile} from './rock-footprints.js'
 import {mouthRailTopAt,mouthRailThickness} from './mouth-rails.js'
 
 // The garage bodies extend up to 2.37 m from the axle midpoint
@@ -89,9 +89,22 @@ export function boomLength(p,sn,cs,y,rise,length){
   for(let i=0;i<obstacles.length;i++){
     const b=obstacles[i]
     const pad=b.kind==='tower'?.65:.37
-    const x=wrap(b.x-p.x),w=.5*b.w+pad
+    const x=wrap(b.x-p.x)
+    let z
+    if(b.kind==='rock'){
+      if(Math.abs(x)>b.w*.66+pad+allowed)continue
+      z=wrap(b.z-p.z)
+      if(Math.abs(z)>b.d*.66+pad+allowed)continue
+      const profile=rockProfile(b)
+      if(profile){
+        allowed=rockBoom(profile,b,-x,y,-z,-sn,length>0?rise/length:0,cs,allowed,pad)
+        continue
+      }
+    }
+    const w=.5*b.w+pad
     if(Math.abs(x)>w+allowed)continue
-    const z=wrap(b.z-p.z),d=.5*b.d+pad
+    z??=wrap(b.z-p.z)
+    const d=.5*b.d+pad
     if(Math.abs(z)>d+allowed)continue
     let X=x,Z=z,W=w,D=d,I=ix,J=iz
     const rail=b.mouthRail

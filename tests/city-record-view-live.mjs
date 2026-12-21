@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {chromium,devices} from 'playwright'
 import {preview} from 'vite'
+import {carAt} from '../src/city/record-identity.js'
+import {ghostHeader,poseSize,stampTape} from '../src/world-ghost.js'
 
 // Build with npm run build, then hold real UI requests and complete
 // them out of order. Neither scores nor ghost traffic reach a public Worker.
@@ -16,8 +18,12 @@ try{
   const context=await browser.newContext({...phone,viewport:{width:896,height:414},deviceScaleFactor:1,serviceWorkers:'block'})
   const rows=(kind)=>[{name:kind==='jump'?'Jump Leader':'Speed Leader',value:1800,weather:'clear'}]
   const film='00000000-0000-0000-0000-000000000001'
+  const replacement='00000000-0000-0000-0000-000000000002'
+  const newLeader={name:'New jump leader',value:1900,weather:'clear',handling:'sport',car:carAt(0)}
+  const clip=stampTape(new Uint8Array(ghostHeader+11*poseSize),
+    {kind:'jump',index:null,variant:0,duration:1000,points:1900,step:100,weather:'clear',handling:'sport'})
   const headers={'access-control-allow-origin':'*'}
-  const requests={}
+  const requests={},boards={}
   const key=url=>{
     const u=new URL(url)
     if(!u.pathname.includes('/records-v1/'))return ''
@@ -27,7 +33,11 @@ try{
     const raw=r.request().url(),name=key(raw)
     if(name){
       assert.equal(r.request().method(),'GET')
-      if(name==='slalom board'||name.endsWith('tape')){(requests[name]??=[]).push(r);return}
+      if(name.endsWith('board'))boards[name]=(boards[name]??0)+1
+      if(name==='slalom board'||name.endsWith('tape')||name==='jump board'&&boards[name]===3){
+        (requests[name]??=[]).push(r)
+        return
+      }
       const kind=name.split(' ')[0]
       return r.fulfill({headers,json:{rows:rows(kind),overall:rows(kind),ghosts:{value:film}}})
     }
@@ -49,7 +59,7 @@ try{
   const tab=kind=>page.locator('#bookTabs [data-kind="'+kind+'"]')
   const watch=el('bookWatch')
   async function waitFor(name,n=1){
-    for(let i=0;i<100&&!requests[name]?.[n-1];i++)await new Promise(r=>setTimeout(r,20))
+    for(let i=0;i<300&&!requests[name]?.[n-1];i++)await new Promise(r=>setTimeout(r,20))
     assert.ok(requests[name]?.[n-1],name+' #'+n+' not requested')
     return requests[name][n-1]
   }
@@ -79,12 +89,11 @@ try{
   assert.equal(await watch.isDisabled(),true)
   await complete('radar tape',{status:404,body:''})
   const afterOldWatch={disabled:await watch.isDisabled(),label:await watch.textContent()}
-  await complete('jump tape',{status:404,body:''})
+  await complete('jump tape',{status:503,body:''})
   assert.equal(await watch.isEnabled(),true)
   assert.equal(await watch.textContent(),'Recording unavailable · Retry')
-  await watch.tap()
-  await complete('jump tape',{status:404,body:''},2)
-  assert.equal(await watch.isEnabled(),true)
+  assert.equal(boards['radar board'],1,'stale selection never re-fetches its board')
+  assert.equal(boards['jump board'],1,'transient errors allow manual retry, not an automatic refresh')
   await tab('slalom').tap()
   await waitFor('slalom board')
   await el('passView').tap()
@@ -92,9 +101,20 @@ try{
     overall:[{name:'Late Guest',value:8000,weather:'clear'}]}})
   const leftRecords={rows:await el('bookRows').textContent(),watchHidden:await watch.evaluate(button=>button.hidden),
     passes:await el('passView').getAttribute('aria-pressed')}
-  console.log(JSON.stringify({afterOldWatch,leftRecords,retry:true,errors}))
   assert.deepEqual(afterOldWatch,{disabled:true,label:'Loading drive…'})
   assert.deepEqual(leftRecords,{rows:'',watchHidden:true,passes:'true'})
+  await el('bookView').tap()
+  await page.locator('#bookFilters [data-scope="all"]').tap()
+  await tab('jump').tap()
+  await watch.filter({hasText:'Jump Leader'}).tap()
+  await complete('jump tape',{status:404,body:''},2)
+  await complete('jump board',{json:{rows:[newLeader],overall:[newLeader],ghosts:{value:replacement}}})
+  const moved=await waitFor('jump tape',3)
+  assert.equal(new URL(moved.request().url()).searchParams.get('id'),replacement,'watch fetches only the current winner')
+  await complete('jump tape',{status:200,contentType:'application/octet-stream',body:Buffer.from(clip)},3)
+  await page.waitForFunction(()=>highwayReport().replay?.leader==='New jump leader')
+  assert.equal(boards['jump board'],3,'one additional board read after the old film is retired')
+  console.log(JSON.stringify({afterOldWatch,leftRecords,freshLeader:'New jump leader',requests:boards,errors}))
   assert.deepEqual(errors,[])
 }finally{
   await browser?.close()

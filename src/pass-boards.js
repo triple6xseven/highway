@@ -2,7 +2,7 @@ import {dialogSession} from './dialog-session.js'
 import {PassRecorder} from './leader-recorder.js'
 import {isSoloNitroPractice} from './nitro-practice.js'
 import {PassGhosts,practiceLines,chooserPracticeCars} from './pass-ghosts.js'
-import {boardRequest} from './leader-network.js'
+import {boardRequest,watchLeaderWithRefresh} from './leader-network.js'
 import {PassRun,passDivision,passForecast,passEnabled} from './pass-run.js'
 import {passes,passIndex} from './touge-track.js'
 import {tougeLength,isSharedPass,isLocalPass,passIndexFromPose,hasPreviousPassLayout,passStorageKey} from './mountain-contract.js'
@@ -214,19 +214,38 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     setVisible(true)
   }
   watch.onclick=async()=>{
-    const b=detail,metric=key,id=b?.ghosts?.[key],ride=game()
+    const b=detail,metric=key,id=b?.ghosts?.[key],ride=game(),board=b?.id
     if(pending||watchRequest||!id||!panel.open||scope.value!=='all')return
-    // A cached table can be shared by Global, My class and Local. The
-    // specific selection owns playback, not the table or shared tape.
+    // One selection owns playback, including a replacement title after
+    // a stale film. An unrelated refresh may not change that selection.
     const request=watchRequest={board:b}
     const current=()=>watchRequest===request&&panel.open&&game()===ride&&
-      detail===b&&scope.value==='all'&&key===metric&&b.ghosts?.[metric]===id
+      detail===b&&scope.value==='all'&&key===metric&&b.id===board
+    let attempted=id
     draw()
     try{
-      const data=await leaders.read(b,metric)
-      if(current())watchLeader(data)
+      const tape=await watchLeaderWithRefresh({id},{
+        current,
+        download:async({id})=>{
+          attempted=id
+          if(b.ghosts?.[metric]!==id)return
+          return leaders.read(b,metric)
+        },
+        refresh:async()=>{
+          if(b.ghosts?.[metric]===attempted){
+            b.stamp=-Infinity
+            await fetchBoard(b)
+          }
+          return {id:b.ghosts?.[metric]}
+        }
+      })
+      if(current()&&tape&&b.ghosts?.[metric]===tape.id)watchLeader(tape)
     }catch{
-      if(current()){b.stamp=-Infinity;b.missing[metric]=true}
+      if(current()&&b.ghosts?.[metric]===attempted){
+        b.stamp=-Infinity
+        b.missing??={}
+        b.missing[metric]=true
+      }
     }finally{
       if(watchRequest===request){watchRequest=null;if(panel.open&&detail)draw()}
     }

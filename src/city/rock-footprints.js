@@ -18,9 +18,13 @@ export function rockProfile(b){
   return p
 }
 
-function project(out,r,ratio,x,z,s,c,length,width,radius,nx,nz){
+function octagonSupport(ratio,nx,nz){
   const X=Math.abs(nx),Z=ratio*Math.abs(nz)
-  const rock=r*Math.max(X,Z,q*(X+Z)),center=x*nx+z*nz
+  return Math.max(X,Z,q*(X+Z))
+}
+
+function project(out,r,ratio,x,z,s,c,length,width,radius,nx,nz){
+  const rock=r*octagonSupport(ratio,nx,nz),center=x*nx+z*nz
   const extent=length*Math.abs(s*nx-c*nz)+width*Math.abs(c*nx+s*nz)+radius
   const depth=rock+extent-Math.abs(center)
   if(depth<=0)return false
@@ -29,6 +33,51 @@ function project(out,r,ratio,x,z,s,c,length,width,radius,nx,nz){
     out.depth=depth;out.nx=nx*sign;out.nz=nz*sign
   }
   return true
+}
+
+// At the nominal top, only the actual load-bearing crown can catch a
+// descending axle. Hanging lanterns, petals and the sides remain scenery.
+export function rockTopContains(b,x,z){
+  const p=rockProfile(b)
+  if(!p)return null
+  for(let i=0;i<p.axes.length;i+=2){
+    const nx=p.axes[i],nz=p.axes[i+1]
+    if(Math.abs(x*nx+z*nz)>p.end*octagonSupport(p.ratio,nx,nz))return false
+  }
+  return true
+}
+
+function clipBand(p,x,y,z,dx,dy,dz,bottom,top,r0,r1,limit,pad){
+  // Clip the view arm to the tapered frustum's half spaces. Near-plane
+  // clearance is applied to the faces, not a box around the whole rock.
+  const vertical=.28,slope=(r1-r0)/(top-bottom)
+  let first=0,last=limit
+  if(Math.abs(dy)<1e-8){
+    if(y<bottom-vertical||y>top+vertical)return limit
+  }else{
+    const t0=(bottom-vertical-y)/dy,t1=(top+vertical-y)/dy
+    first=Math.max(first,Math.min(t0,t1));last=Math.min(last,Math.max(t0,t1))
+    if(first>=last)return limit
+  }
+  for(let i=0;i<p.axes.length;i+=2){
+    const nx=p.axes[i],nz=p.axes[i+1],scale=octagonSupport(p.ratio,nx,nz)
+    const support=scale*(r0+slope*(y-bottom)+Math.abs(slope)*vertical)+pad
+    const point=x*nx+z*nz,delta=dx*nx+dz*nz,grade=scale*slope*dy
+    for(let side=-1;side<=1;side+=2){
+      const gap=support-side*point,speed=side*delta-grade
+      if(Math.abs(speed)<1e-8){if(gap<0)return limit}
+      else if(speed>0)last=Math.min(last,gap/speed)
+      else first=Math.max(first,gap/speed)
+      if(first>=last)return limit
+    }
+  }
+  return first
+}
+
+export function rockBoom(p,b,x,y,z,dx,dy,dz,limit,pad){
+  const split=b.y+b.h*p.split
+  const first=clipBand(p,x,y,z,dx,dy,dz,b.y,split,p.base,p.middle,limit,pad)
+  return p.split<1?clipBand(p,x,y,z,dx,dy,dz,split,b.top,p.middle,p.end,first,pad):first
 }
 
 // The body bands taper upwards, so the bottom of the overlapping chassis slice is widest.

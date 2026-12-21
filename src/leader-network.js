@@ -24,10 +24,36 @@ export async function boardRequest(id,score,tape,uploaded){
   return data
 }
 
+// The server removes the tape of a displaced leader. When a table is
+// showing that old winner, retry the current title once, not the old URL.
+export class RetiredRecording extends Error {
+  constructor(status){super('Recording unavailable');this.status=status}
+}
+
+export async function watchLeaderWithRefresh(initial,{download,refresh,current}){
+  if(!current())return
+  try{
+    const tape=await download(initial)
+    if(current())return tape
+  }catch(error){
+    if(!current())return
+    if(!(error instanceof RetiredRecording))throw error
+    const replacement=await refresh()
+    if(!current())return
+    if(!replacement?.id||replacement.id===initial.id)throw error
+    const tape=await download(replacement)
+    if(current())return tape
+  }
+}
+
 export async function downloadLeader(id,key,film,leader){
   if(!uuid(film)||!leader)throw Error('No recording yet')
   const url=base+'/'+id+'?ghost='+key+'&id='+film
   const r=await fetch(url,{signal:AbortSignal.timeout(9000),cache:'no-store'})
+  if(r.status===404||r.status===410){
+    void r.body?.cancel().catch(()=>{})
+    throw new RetiredRecording(r.status)
+  }
   if(!r.ok||!r.body||Number(r.headers.get('Content-Length'))>ghostMax){
     void r.body?.cancel().catch(()=>{})
     throw Error('Recording unavailable')

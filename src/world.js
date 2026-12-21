@@ -305,13 +305,13 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     if(immediate||plan.adaptiveQuality!==(graphics.adaptiveQuality!==false))size()
     else pending=.24
   }
-  function adapt(dt,driving,mountain=false){
-    adaptResolution(dt,driving,mountain)
+  function adapt(dt,driving,mountain=false,phoneCadence=false){
+    adaptResolution(dt,driving,mountain,phoneCadence)
     const resized=dirty
     dirty=false
     return resized
   }
-  function adaptResolution(dt,driving,mountain){
+  function adaptResolution(dt,driving,mountain,phoneCadence){
     mountainRide=mountain
     if(budget.setWidePass(widePhonePass())){size();return}
     if(pending){
@@ -322,7 +322,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     if(!driving)budget.rest()
     else{
       const mobilePass=mountain&&(device.ios||device.android)&&!graphics.saver
-      if(budget.sample(dt,graphics.target==='auto',mobilePass?maximum():0))size()
+      if(budget.sample(dt,graphics.target==='auto',mobilePass?maximum():0,phoneCadence))size()
     }
   }
   resize()

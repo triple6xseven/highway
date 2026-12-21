@@ -1308,7 +1308,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     groupName.value=word
     get('lanScope').textContent=word?'Group · '+word:world()?'Worldwide · Public':'Auto · Wi-Fi and extenders'
     get('homeAuto').textContent=world()?'Public':'Auto'
-    get('homeGroup').querySelector('p').textContent=world()?'Enter the same group name to meet across countries. Anyone who knows it can see open rides. Use a unique name.':'Auto tries both routers first. Still missing a friend? Set the same group on both devices once. Use a unique name, never a Wi-Fi password.'
+    get('homeGroup').querySelector('p').textContent=world()?'Group names only filter rooms. Anyone with the name can see open rides; Global scores and enabled leader recordings can be public.':'Auto tries both routers first. Still missing a friend? Set the same group on both devices once. Use a unique name, never a Wi-Fi password.'
     get('homeGroup').querySelector('summary').innerHTML=word?'Shared group <b>Change or reset</b>':world()?'Meet friends <b>Use a shared group</b>':'Two routers? <b>Use a shared group</b>'
     get('homeNote').textContent='3–16 letters or digits · Internet for discovery'
     get('homeAuto').disabled=!word

@@ -19,7 +19,10 @@ try{
     await ctx.routeWebSocket(/^wss?:\/\/(?!127\.0\.0\.1[:/])/,s=>s.close())
     await ctx.addInitScript(()=>{
       Object.defineProperty(navigator,'onLine',{value:false})
-      Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.routeOnClipboard=text}}})
+      Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{
+        if(window.deferClipboard)await new Promise(resolve=>{window.finishClipboard=resolve})
+        window.routeOnClipboard=text
+      }}})
       localStorage.setItem('highway.afterglow.v1',JSON.stringify({quickMode:'solo',quality:'eco',muted:true,
         control:'touch',weather:'clear',passDirection:1,mountainPass:0,showLeader:false}))
     })
@@ -49,6 +52,16 @@ try{
   await sender.tap('pause')
   await sender.tap('watchoptions')
   await sender.tap('filmExport')
+  await sender.page.evaluate(()=>{window.deferClipboard=true})
+  await sender.tap('filmLink')
+  await sender.page.waitForFunction(()=>typeof window.finishClipboard==='function')
+  await sender.tap('filmExit')
+  await sender.tap('watchoptions')
+  await sender.tap('filmExport')
+  const hint=await sender.page.locator('#filmStatus').textContent()
+  await sender.page.evaluate(()=>{window.deferClipboard=false;window.finishClipboard()})
+  await sender.page.waitForFunction(()=>window.routeOnClipboard)
+  assert.equal(await sender.page.locator('#filmStatus').textContent(),hint,'a closed replay cannot overwrite the next export status')
   await sender.tap('filmLink')
   const href=await sender.page.evaluate(()=>routeOnClipboard)
   console.log('Copied',new URL(href).hash)

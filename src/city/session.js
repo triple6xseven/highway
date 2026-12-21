@@ -12,9 +12,11 @@ import {insideSolid} from './blocks.js'
 import {visitTraffic} from './traffic.js'
 import {parked} from './parked.js'
 
-// Room peers must agree on solid placement and contact behavior, even when
-// the map scale, saved records, and pose packet shape have not changed.
-export const cityProtocol='cg'+cityVersion+'-a26'
+// A room must agree on the playable City geometry and contact rules as
+// well as the pose fields. Bump this separately from City scores, local
+// saves and replay IDs when walls, drivable surfaces or contact change.
+const cityWorldRevision=27 // Flared Downhill entries, new stage/monument solids and matched street geometry.
+export const cityProtocol='cg'+cityVersion+'-a'+cityWorldRevision
 const bounded=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max
 const flags=['brake','nitro','impact','afterglow']
 const poseKeys=['x','z','altitude','azimuth','mx','mz','slip','steer','pitch','roll','airPitch','airY','strut','airV',...flags]

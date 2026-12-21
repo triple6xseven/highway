@@ -104,28 +104,42 @@ export function sampleGhost(run,ticks,p){
 
 export function ghostBook(id,storage,notify){
   const runs=new Map()
-  try{
-    const cache=JSON.parse(storage.getItem(storageKey))
-    if(cache?.id===id&&Array.isArray(cache.entries)){
-      for(const row of cache.entries.slice(0,limit+1)){
-        const run=readGhost(row?.data)
-        if(valid(row?.id)&&run)runs.set(row.id,run)
-      }
-    }
-  }catch{}
   const list=()=>[...runs.entries()].sort((a,b)=>a[1].ticks-b[1].ticks||a[0].localeCompare(b[0]))
+  const trim=()=>{
+    const friends=list().filter(([key])=>key!==id)
+    for(const [key] of friends.slice(limit))runs.delete(key)
+  }
+  function refresh(){
+    try{
+      const cache=JSON.parse(storage.getItem(storageKey))
+      if(cache?.id===id&&Array.isArray(cache.entries)){
+        for(const row of cache.entries.slice(0,limit+1)){
+          if(!valid(row?.id))continue
+          const run=readGhost(row.data)
+          if(run&&!(runs.get(row.id)?.ticks<run.ticks))runs.set(row.id,run)
+        }
+      }
+    }catch{}
+    trim()
+  }
+  refresh()
   function keep(key,data){
     if(!valid(key))return false
     const run=readGhost(data)
-    if(!run||runs.get(key)?.ticks<=run.ticks)return false
+    if(!run)return false
+    // Rebase sequential writes by stale tabs; localStorage is not a
+    // transaction across processes. Keep the fastest independent record
+    // for every driver, even when the new packet is for someone else.
+    refresh()
+    if(runs.get(key)?.ticks<=run.ticks)return false
     runs.set(key,run)
-    const friends=list().filter(([key])=>key!==id)
-    if(friends.length>limit)runs.delete(friends.at(-1)[0])
+    trim()
+    if(!runs.has(key))return false
     try{storage.setItem(storageKey,JSON.stringify({id,entries:list().map(([id,run])=>({id,data:run.data}))}))}
     catch{notify?.('Ghost saved for this session only.')}
     return true
   }
-  return {list,keep,get:key=>runs.get(key)}
+  return {list,keep,refresh,get:key=>runs.get(key)}
 }
 
 const get=id=>document.getElementById(id)
@@ -137,7 +151,7 @@ function add(parent,tag,value,cls){
   return n
 }
 
-export function createGhost(saved,notify,launch){
+export function createGhost(saved,notify,launch,{schedule=setTimeout,cancel=clearTimeout}={}){
   let peer=null,book,driverId,board,open,go,rows,hud,timer,lead,target,selection,run,personal
   let connected=false
   function ready(){
@@ -157,6 +171,7 @@ export function createGhost(saved,notify,launch){
     return true
   }
   function render(){
+    book.refresh()
     const list=book.list()
     if(!book.get(selection))selection=list[0]?.[0]
     rows.replaceChildren()
@@ -223,9 +238,26 @@ export function createGhost(saved,notify,launch){
   function connect(id,who,send){
     ready()
     if(!valid(id)||id===driverId||peer)return
-    peer={id,who,received:false}
-    const record=book.get(driverId)
-    if(record)send({type:'ghost',data:record.data})
+    const attempt=peer={id,who,received:false,timer:null}
+    book.refresh()
+    if(!book.get(driverId))return
+    const delays=[120,300,700,1400]
+    let retry=0
+    function offer(){
+      if(peer!==attempt)return
+      attempt.timer=null
+      // A refused enqueue is neither a delivery nor a reason to exchange
+      // somebody else's recording. Refresh the latest personal best.
+      if(retry)book.refresh()
+      const record=book.get(driverId)
+      if(!record||send({type:'ghost',data:record.data})!==false||peer!==attempt||retry===delays.length)return
+      attempt.timer=schedule(offer,delays[retry++])
+    }
+    offer()
+  }
+  function disconnect(){
+    if(peer?.timer!=null)cancel(peer.timer)
+    peer=null
   }
   function receive(m){
     if(!peer||peer.received||m?.type!=='ghost')return false
@@ -238,6 +270,7 @@ export function createGhost(saved,notify,launch){
   }
   function start(race){
     ready()
+    book.refresh()
     target=book.get(selection)
     run=new GhostRun(race.player)
     race.trial=true
@@ -295,5 +328,5 @@ export function createGhost(saved,notify,launch){
     get('hud').classList.remove('trial')
     target=run=null
   }
-  return {install,room,back,connect,receive,disconnect(){peer=null},start,step,results,exit}
+  return {install,room,back,connect,receive,disconnect,start,step,results,exit}
 }

@@ -167,3 +167,13 @@ test('a stale settings tab does not revive cleared records or clobber newly malf
   assert.equal(p.write(a),false)
   assert.equal(p.disk.getItem(preferenceKey),'not json')
 })
+
+test('only a new profile with no saved drive defaults to Solo',()=>{
+  const fresh=storage()
+  assert.equal(loadPreferences(()=>fresh).quickMode,'solo')
+  assert.equal(loadPreferences(()=>fresh,{touchOnly:true}).quickMode,'solo')
+  assert.equal(fresh.getItem(preferenceKey),null)
+  for(const quickMode of ['lan','global','solo'])assert.equal(profile({quickMode}).load().quickMode,quickMode)
+  assert.equal(profile().load().quickMode,undefined,'preserve legacy default routing')
+  assert.equal(loadPreferences(()=>storage({[checkpointKey]:'old ride'})).quickMode,undefined)
+})

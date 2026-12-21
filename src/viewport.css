@@ -1,6 +1,6 @@
 /* Keep native vertical scrolling inside the options, garage and online panels.
    The driving surface already uses touch-action: none for pointer steering. */
-html, body, #veil, #workshop { touch-action:pan-y }
+html, body, #veil, #workshop { touch-action:pan-y pinch-zoom }
 
 /* Keep editable overlays native, even when they are open during a ride.
    The pedal has no selectable text run under the iOS touch magnifier. */
@@ -16,7 +16,8 @@ html, body, #veil, #workshop { touch-action:pan-y }
 }
 #hud :is(#arrows button,#pedals button,#nitro,#autoDrive,#handbrake,#driveHorn,#driveRewind) > * {pointer-events:none}
 #hud #pedals button:active, #hud #pedals button.active {transform:none}
-#menu, #menu *, #garage .garageHeading, .panel input[type=range] { touch-action:none }
+#menu, #menu *, #garage .garageHeading { touch-action:manipulation }
+.panel input[type=range] { touch-action:none }
 
 /* A small input can make Safari zoom the whole game on focus. Leave selection
    and the system paste menu available when entering a name or pairing code. */
@@ -25,7 +26,7 @@ html, body, #veil, #workshop { touch-action:pan-y }
   -webkit-touch-callout:default;
   -webkit-user-select:text;
   user-select:text;
-  touch-action:pan-x pan-y;
+  touch-action:pan-x pan-y pinch-zoom;
 }
 
 /* Edge-to-edge scenery. Keep all touch targets inside the safe rectangle. */

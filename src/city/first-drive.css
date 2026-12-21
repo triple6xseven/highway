@@ -1,0 +1,19 @@
+#firstCityCoach{
+  position:absolute;z-index:3;top:max(calc(var(--t) + 128px),27vh);left:50%;
+  transform:translateX(-50%);width:min(344px,86vw);padding:10px 12px 8px;
+  color:#fff;background:#15102bf2;border:1px solid #9deee192;border-radius:15px;
+  box-shadow:0 10px 25px #07061a87;text-align:left;pointer-events:none
+}
+#firstCityCoach strong{display:block;color:var(--mint);font-size:clamp(12px,3.8vw,15px)}
+#firstCityCoach p{margin:4px 0 6px;font-size:clamp(11px,3.35vw,13px);line-height:1.28}
+#firstCityCoach div{display:flex;align-items:center;gap:8px}
+#firstCityCoach button{
+  min-height:44px;padding:0 10px;border:1px solid #aeb9d36b;border-radius:10px;
+  background:#251b41;font-size:12px;pointer-events:auto
+}
+#firstCityCoach [data-arrows]{color:var(--mint)}
+#firstCityCoach [data-skip]{color:#e1daee}
+#hud.firstCityCoach #spotHint{visibility:hidden}
+@media (orientation:landscape){
+  #firstCityCoach{width:min(340px,56vw);top:max(calc(var(--t) + 98px),28vh)}
+}

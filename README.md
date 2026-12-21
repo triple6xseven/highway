@@ -1,6 +1,6 @@
 # Highway · Afterglow
 
-[**Play in your browser**](https://triple6xseven.github.io/highway/) · [Open the iPhone QR code](docs/iphone.png) · [Multiplayer guide](docs/MULTIPLAYER.md)
+[**Play in your browser**](https://triple6xseven.github.io/highway/) · [Open the iPhone QR code](docs/iphone.png) · [Multiplayer guide](docs/MULTIPLAYER.md) · [Roadmap](docs/ROADMAP.md)
 
 Cruise an eight-lane highway with up to three friends, chase their ghosts when they’re away, race three bots or learn to drift on Switchback.
 
@@ -112,7 +112,7 @@ The city map has nine equal districts. Abyss Choir spans five northbound streets
 
 ### Start driving while a friend joins
 
-**Solo · LAN · Global online** controls all three preview cards and **Events → Free Drift**. New players start on LAN. The game remembers your choice, including existing Solo saves.
+**Solo · LAN · Global online** controls all three preview cards and **Events → Free Drift**. New players start in Solo. The game remembers your choice, including existing LAN and Global saves.
 
 - **Solo** turns off title-screen discovery. Offline drives still work.
 - **LAN** tries a direct connection first. If a second router or an isolated access point blocks the route, the game can use an encrypted online bridge.
@@ -275,7 +275,7 @@ On a desktop with a keyboard and mouse, the chase view puts speed, gear, engine 
 
 **Wheel** starts in Slide. Hold anywhere on the wheel for gas. Move left or right to steer, down to coast and farther down to brake. Slide back up to accelerate, or use the other hand for Brake and Nitro. **Controls → Touch → Thumb & wheel options → Rotate** restores direct rim rotation and inward coasting. Turn off **Hold wheel for gas** for separate pedals. Select **Thumb** explicitly to keep the pad in the cockpit.
 
-**Arrows** is the default on a fresh install and when a profile has no saved steering mode. Hold an arrow to steer while sliding your other thumb from Gas to Brake, E-brake or Nitro. The game remembers explicit choices. For single-finger driving, select **Settings → Controls → Touch → Thumb**. In **Thumb & wheel options**, choose **Fixed pad** or **At touch**. At touch creates a pad wherever you press on the driving surface. The center stays anchored until release. Hold Nitro to boost. Extra push and pull gestures are opt-in under Thumb & wheel options. **Settings → Drive → Steering & assists → Steady touch** adjusts how much a small swipe changes the line at speed. Drag diagonally to steer and work the pedals together. In Classic Race, lift to settle into the nearest lane. Free Roam and Drift use direct steering. Adjust **Thumb size** from 90% to 400% in settings. The ring and action buttons have screen-dependent limits so they leave room to drive.
+On a fresh touch-only device, **Thumb** is the default. Touch the road, slide up to accelerate, sideways to steer and down to brake. The first run from Glassline shows these controls and offers **Use arrows instead**. **Arrows** shows separate pedals; hold an arrow to steer while sliding your other thumb from Gas to Brake, E-brake or Nitro. The game remembers explicit choices. Change them in **Settings → Controls → Touch**. In **Thumb & wheel options**, choose **Fixed pad** or **At touch**. At touch creates a pad wherever you press on the driving surface. The center stays anchored until release. Hold Nitro to boost. Turn the extra push and pull gestures on or off under Thumb & wheel options. **Settings → Drive → Steering & assists → Steady touch** adjusts how much a small swipe changes the line at speed. Drag diagonally to steer and work the pedals together. In Classic Race, lift to settle into the nearest lane. Free Roam and Drift use direct steering. Adjust **Thumb size** from 90% to 400% in settings. The ring and action buttons have screen-dependent limits so they leave room to drive.
 
 Tap the **drivers icon** or a standings row to hide the list. Tap the icon again to reopen it. The list sorts by live progress and keeps the final distance of a crashed driver. A temporary hit and a permanent crash have different indicators.
 
@@ -306,7 +306,7 @@ Open **Settings → Controls → Keyboard** to change a driving key. Press the r
 | Catch up on the online Highway | Tap **Catch up** when it appears | T |
 | Pause or resume. Online pauses are personal | Tap pause or **Resume** | Esc |
 | Browse cars | Swipe or use the garage arrows | ← / → |
-| Start, retry or return to an online lobby | Tap the action button | Enter |
+| Start, retry or return to an online lobby | Tap the action button | Tab to the action, then Enter |
 
 Tap **Settings → Controls → Touch → Steering → Motion**. Allow sensor access and hold steady to set neutral. If you have enabled Motion, the next launch restores it when you tap to play. Pause for sensitivity and **Recenter**. **Settings → Controls → Touch → Steering** also offers **Arrows** with separate pedals. Esc closes settings or the garage and backs out of pairing or the lobby.
 

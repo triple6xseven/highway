@@ -7,8 +7,8 @@ const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
 // Exercise the actual user-facing callback with controlled slow subsystems.
 // This also catches timing checks accidentally moved across real work.
 const animate=main.slice(main.indexOf('function animate(now){'),main.indexOf('\nfunction setTeam('))
-function fixture({recording=false,details=recording,gpu=false,capped=false,hidden=false,replay=false,orbit=false,phone=false,ridge=false,fpsMode=undefined,saver=false,drawThrows=false}={}){
-  let wall=100,reads=0,from=0,kind,pacing
+function fixture({recording=false,details=recording,gpu=false,capped=false,hidden=false,replay=false,orbit=false,phone=false,android=false,city=true,ridge=false,wide=false,paired=false,target=30,fpsMode=undefined,saver=false,drawThrows=false}={}){
+  let wall=100,reads=0,from=0,kind,pacing,adaptation
   const marks=new Map(),events=[]
   const work=(name,ms,output)=>()=>{events.push(name);wall+=ms;return output}
   const record=Object.assign((...args)=>{
@@ -20,19 +20,19 @@ function fixture({recording=false,details=recording,gpu=false,capped=false,hidde
     mark(index){marks.set(index,wall-from);from=wall},
     end(value){kind=value;marks.set(11,wall-from)}
   }
-  const env={orbitSession:orbit?{frame:work('orbit',6),suspend:work('orbitSuspended',0)}:null,recordRide:record,lost:false,document:{hidden},playing:()=>!replay,split:null,pair:null,
+  const env={orbitSession:orbit?{frame:work('orbit',6),suspend:work('orbitSuspended',0)}:null,recordRide:record,lost:false,document:{hidden},playing:()=>!replay,split:null,pair:paired?{active:true,cap:30,poll(){},audio(){},draw(){}}:null,
     pollGamepad:work('padAndRadio',20),padMirror:false,radio:{audition:false,menuMusic:false},audioCheck:101,last:0,
     phase:'drive',replay:{active:replay,draw:work('replay',11)},idleTime:0,
     performance:{now(){reads++;return wall}},clock:{ticks:0},scrub:()=>false,run:work('sim',7),phoneFeel:null,
     stats:{simulation:work('simStats',2),gpu:{begin:work('gpuSetup',40,true),end:work('gpuEnd',4)},record:work('drawStats',4)},
-    world:{target:30,renderer:{},requestCityVisuals:()=> 'ready',adapt:work('adapt',200,true),warmCockpit:work('warm',25,true),draw:drawThrows?()=>{work('draw',22)();throw Error('draw failed')}:work('draw',22)},
-    pacer:{due:(...opts)=>{pacing=opts;return !capped}},dirtyFrame:false,race:{city:true,player:{ridge}},driverPending:()=>true,sync:work('sync',5),
-    workshop:{showroom:{}},saved:{graphics:{target:fpsMode,saver}},device:{tier:'standard',ios:phone},driveStats:{hidden:true},wheel:{enabled:false},
+    world:{target,widePassPacing:wide,renderer:{},requestCityVisuals:()=> 'ready',markers(){},adapt(...args){adaptation=args;return work('adapt',200,true)()},warmCockpit:work('warm',25,true),draw:drawThrows?()=>{work('draw',22)();throw Error('draw failed')}:work('draw',22)},
+    pacer:{due:(...opts)=>{pacing=opts;return !capped}},dirtyFrame:false,race:{city,player:{ridge}},localFlight:()=>false,driverPending:()=>true,sync:work('sync',5),
+    workshop:{showroom:{}},saved:{graphics:{target:fpsMode,saver}},device:{tier:'standard',ios:phone,android},driveStats:{hidden:true},wheel:{enabled:false},
     wheelMeter:{hidden:true},visibleView:()=> 'driver',meet:{studio:false},inCabin:()=>false,standings:{pace:()=>null},
-    cityMap:{},underwater:()=>false,input:{look:{tick:()=>null}},rev:{preview:()=>null},flow:0,hud:work('hud',2),fps:{draw:work('fps',1)}}
+    cityMap:{},label:null,underwater:()=>false,input:{look:{tick:()=>null}},rev:{preview:()=>null},flow:0,hud:work('hud',2),fps:{draw:work('fps',1)}}
   let error
   try{runInNewContext(`${animate}\nanimate(100)`,env)}catch(e){if(!drawThrows)throw e;error=e.message}
-  return {reads,kind,marks,events,pacing,error}
+  return {reads,kind,marks,events,pacing,adaptation,error}
 }
 
 test('marks run around actual callback phases and include the FPS strip before done',()=>{
@@ -83,12 +83,29 @@ test('Orbit owns the existing renderer and never advances the suspended City rid
   assert.deepEqual(hidden.events,['orbitSuspended'])
 })
 
-test('only Auto on a phone pass protects scarce callbacks in the driving loop',()=>{
-  assert.equal(fixture({phone:true,ridge:true,fpsMode:'auto'}).pacing[2],true)
+test('only single-view phone Auto protects scarce callbacks in the actual driving loop',()=>{
   for(const options of [
-    {ridge:true,fpsMode:'auto'},{phone:true,fpsMode:'auto'},
-    {phone:true,ridge:true,fpsMode:'30'},{phone:true,ridge:true,fpsMode:'auto',saver:true}
-  ])assert.equal(fixture(options).pacing[2],false)
+    {phone:true},{android:true},{phone:true,city:false},{android:true,city:false},{phone:true,ridge:true}
+  ]){
+    const {pacing,adaptation}=fixture({...options,fpsMode:'auto'})
+    assert.equal(pacing[2],true)
+    assert.equal(adaptation[2],!!options.ridge,'only mountain rides get the mountain budget')
+    assert.equal(adaptation[3],true,'flat driving passes the phone cadence policy too')
+  }
+  assert.equal(fixture({phone:true,ridge:true,wide:true,fpsMode:'auto'}).pacing[2],'wide')
+  const uncapped=fixture({phone:true,target:60,fpsMode:'auto'})
+  assert.equal(uncapped.pacing[2],false,'the pacer only bypasses an automatic 30 Hz cap')
+  assert.equal(uncapped.adaptation[3],true,'budget still measures scarce uncapped arrivals')
+  for(const options of [
+    {fpsMode:'auto'},{city:false,fpsMode:'auto'},{ridge:true,fpsMode:'auto'},
+    {phone:true,ridge:true,fpsMode:'30'},{phone:true,fpsMode:'60',target:60},
+    {phone:true,fpsMode:'120',target:120},{phone:true,fpsMode:'auto',saver:true},
+    {android:true,fpsMode:'auto',paired:true}
+  ]){
+    const {pacing,adaptation}=fixture(options)
+    assert.equal(pacing[2],false)
+    assert.equal(adaptation[3],false)
+  }
 })
 
 test('a failed draw still closes its opted-in GPU timer',()=>{

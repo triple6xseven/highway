@@ -100,3 +100,51 @@ test('only a directly accepted player receives the local ghost, never a third pa
   assert(!ghost.receive(packet))
   assert.equal(ghostBook(mine,storage).list().length,3)
 })
+
+test('a stale slower sprint cannot replace a faster personal ghost in another tab',()=>{
+  const storage={getItem(){return this.value},setItem(k,v){this.value=v}}
+  const fresh=ghostBook(mine,storage),stale=ghostBook(mine,storage)
+  const first=sprint(1,600),slower=sprint(1,2000)
+  assert(fresh.keep(mine,first))
+  assert(!stale.keep(mine,slower))
+  assert.equal(stale.get(mine).ticks,first.ticks)
+  assert.equal(ghostBook(mine,storage).get(mine).ticks,first.ticks)
+})
+
+test('receiving a friend ghost from a stale tab keeps both latest bests',()=>{
+  const storage={getItem(){return this.value},setItem(k,v){this.value=v}}
+  const fresh=ghostBook(mine,storage),stale=ghostBook(mine,storage)
+  const own=sprint(1,600),friend=sprint(2,450)
+  assert(fresh.keep(mine,own))
+  assert(stale.keep(other,friend))
+  const reloaded=ghostBook(mine,storage)
+  assert.equal(reloaded.get(mine).ticks,own.ticks)
+  assert.equal(reloaded.get(other).ticks,friend.ticks)
+})
+
+test('one refused queue enqueue retries the latest personal ghost and disconnect cancels pending offers',t=>{
+  const storage={getItem(){return this.value},setItem(k,v){this.value=v}}
+  const prev=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:storage})
+  t.after(()=>{if(prev)Object.defineProperty(globalThis,'localStorage',prev);else delete globalThis.localStorage})
+  const book=ghostBook(mine,storage),data=sprint(1,1200),latest=sprint(1,600)
+  assert(book.keep(mine,data))
+  const timers=new Map()
+  let seq=0
+  const schedule=(fn,ms)=>{const id=++seq;timers.set(id,{fn,ms});return id}
+  const tick=()=>{const [key,x]=timers.entries().next().value;timers.delete(key);x.fn()}
+  const ghost=createGhost({driverId:mine},()=>{},()=>{},{schedule,cancel:id=>timers.delete(id)})
+  const sent=[]
+  ghost.connect(other,driver,p=>{sent.push(p.data.ticks);return sent.length>1})
+  assert.equal(timers.size,1)
+  assert(book.keep(mine,latest))
+  tick()
+  assert.deepEqual(sent,[data.ticks,latest.ticks])
+  assert.equal(timers.size,0)
+  ghost.disconnect()
+  ghost.connect(other,driver,()=>false)
+  const pending=[...timers.values()][0].fn
+  ghost.disconnect()
+  pending()
+  assert.equal(timers.size,0)
+})

@@ -149,13 +149,17 @@ async function retireExcept(retained) {
 self.addEventListener('install', event => {
   // A mixed deployment must not leave a waiting worker.
   event.waitUntil((async () => {
-    const predecessors = (await caches.keys()).filter(name => buildName(name) && name !== cacheName)
+    const names = await caches.keys()
+    const predecessors = names.filter(name => buildName(name) && name !== cacheName)
+    const existed = names.includes(cacheName)
     const cache = await caches.open(cacheName)
     try {
       await cache.addAll(Array.from(files.keys(), url => requestFor(url)))
       await remember('inventory/' + VERSION, { urls: inventory, predecessors })
     } catch (error) {
-      await caches.delete(cacheName)
+      // Cache.addAll commits atomically. A retained release using this same
+      // key may still own the shell and lazy chunks of an active window.
+      if (!existed) await caches.delete(cacheName).catch(() => {})
       throw error
     }
   })())

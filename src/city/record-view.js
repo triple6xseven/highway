@@ -27,13 +27,23 @@ export function cityRecordView(ride,visible,now=()=>performance.now()){
         }catch{if(current())failed()}
         finally{if(task&&pending===task)pending=undefined}
       },
+      async refresh(load,draw){
+        if(!current())return
+        forget()
+        const started=version
+        const data=await load()
+        if(!current())return
+        if(started===version)cache={owner,key,at:now(),data}
+        draw(data)
+        return data
+      },
       async watch(load,{start,play,failed,settled}){
         if(!current()||watching)return
         watching=true
         try{
           start()
-          const tape=await load()
-          if(current())play(tape)
+          const tape=await load(current)
+          if(current()&&tape)play(tape)
         }catch{
           if(current()){forget();failed()}
         }finally{

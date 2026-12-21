@@ -92,7 +92,9 @@ export function instantReplay(saved,renderer,invalidate,radio){
     showExport(true)
     status.textContent=ext.toUpperCase()+' ready · '+(blob.size/1048576).toFixed(2)+' MB'
   }
+  const exportCurrent=id=>id===serial&&panel.open&&!menu.hidden
   function showExport(visible){
+    if(!visible)serial++
     menu.hidden=!visible
     exportButton.setAttribute('aria-expanded',String(visible))
     if(visible){
@@ -119,6 +121,7 @@ export function instantReplay(saved,renderer,invalidate,radio){
     updateTime()
   }
   function frameFormat(i){
+    serial++
     frame=i
     for(const [j,b] of [...get('filmFrame').children].entries())b.setAttribute('aria-pressed',String(i===j))
     renderer().format(formats[i])
@@ -264,11 +267,11 @@ export function instantReplay(saved,renderer,invalidate,radio){
   get('filmPhoto').onclick=async()=>{
     playback(false)
     draw(0,true)
-    const id=serial
+    const id=++serial
     try{
       const blob=await snapshot(canvas,dash,0,stampOn)
-      if(id===serial)receive(blob)
-    }catch{status.textContent='Could not save this view. Try screen recording.'}
+      if(exportCurrent(id))receive(blob)
+    }catch{if(exportCurrent(id))status.textContent='Could not save this view. Try screen recording.'}
   }
   get('filmVideo').onclick=()=>{
     if(time>=tape.duration-.36)seek(0)
@@ -297,14 +300,15 @@ export function instantReplay(saved,renderer,invalidate,radio){
   get('filmDownload').onclick=()=>{if(asset)saveMedia(asset,filename)}
   get('filmShare').onclick=async()=>{
     if(!asset)return
-    try{await shareMedia(asset,filename)}catch{status.textContent='Use Save to keep the file.'}
+    const id=++serial
+    try{await shareMedia(asset,filename)}catch{if(exportCurrent(id))status.textContent='Use Save to keep the file.'}
   }
   get('filmLink').onclick=async()=>{
-    const url=linkToRide(tape.scene,location.href)
+    const url=linkToRide(tape.scene,location.href),id=++serial
     try{
       await navigator.clipboard.writeText(url)
-      status.textContent='Route link copied. Your friend will see the highlighted ride.'
-    }catch{status.textContent=url}
+      if(exportCurrent(id))status.textContent='Route link copied. Your friend will see the highlighted ride.'
+    }catch{if(exportCurrent(id))status.textContent=url}
   }
   window.addEventListener('keydown',e=>{
     if(!panel.open||e.altKey||e.ctrlKey||e.metaKey)return

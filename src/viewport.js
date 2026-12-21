@@ -60,10 +60,17 @@ export function installViewport(){
   window.addEventListener('orientationchange',()=>setTimeout(fitPhone,320))
   matchMedia('(display-mode: standalone)').addEventListener?.('change',fitPhone)
   const options={capture:true,passive:false}
-  window.addEventListener('gesturestart',prevent,options)
-  window.addEventListener('gesturechange',prevent,options)
-  window.addEventListener('touchend',touchEnd,options)
-  window.addEventListener('dblclick',doubleClick,options)
-  window.addEventListener('wheel',wheel,options)
-  window.addEventListener('keydown',shortcut,options)
+  // Avoid browser gestures steering the car or resizing a live view. A
+  // menu, editor, or modal should retain native browser magnification.
+  const driving=()=>!!document.querySelector('#twoUp[open][data-phase="drive"]')||
+    !!document.querySelector('#hud:not([hidden]):not(.editing)')&&
+    !document.querySelector('dialog[open], #veil:not([hidden])')
+  for(const [name,handler] of [['gesturestart',prevent],['gesturechange',prevent],['touchend',touchEnd],
+    ['dblclick',doubleClick],['wheel',wheel],['keydown',shortcut]]){
+    window.addEventListener(name,event=>{
+      if((name==='keydown'||name==='wheel')&&!event.ctrlKey&&!event.metaKey)return
+      if(driving())handler(event)
+      else if(name==='touchend')tap=null
+    },options)
+  }
 }
