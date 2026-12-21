@@ -10,13 +10,19 @@ try{
   await server.listen()
   const url=server.resolvedUrls.local[0]
   browser=await chromium.launch(process.platform==='win32'?
-    {channel:'chromium',args:['--enable-gpu','--use-angle=d3d11']}:{args:['--enable-unsafe-swiftshader']})
+    {channel:'chromium',args:['--enable-gpu','--use-angle=d3d11']}:{executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:['--enable-unsafe-swiftshader']})
   const ctx=await browser.newContext({...devices['iPhone 11 Pro Max landscape'],deviceScaleFactor:1,serviceWorkers:'block'})
   await ctx.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort())
   await ctx.routeWebSocket(/^wss?:\/\/(?!127\.0\.0\.1[:/])/,s=>s.close())
   await ctx.addInitScript(()=>{
     Object.defineProperty(navigator,'onLine',{value:false})
     Object.defineProperty(navigator,'getGamepads',{value:()=>[]})
+    // Force the common five-line starting panel even when the runner's GPU
+    // returns timer queries quickly. The later six-line sample must fit.
+    const extension=WebGL2RenderingContext.prototype.getExtension
+    WebGL2RenderingContext.prototype.getExtension=function(name){
+      return name==='EXT_disjoint_timer_query_webgl2'?null:extension.call(this,name)
+    }
     localStorage.setItem('highway.afterglow.v1',JSON.stringify({quickMode:'solo',muted:true,quality:'eco',graphics:{telemetry:true}}))
   })
   const page=await ctx.newPage()
@@ -33,6 +39,7 @@ try{
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
     const problems=await page.evaluate(()=>{
       const stats=document.getElementById('perfStats'),live=stats.textContent
+      if(live.includes('GPU '))return ['test must start without GPU timer data']
       // Exercise the extra row on platforms without GPU timer queries, too.
       stats.textContent='60 FPS · 896×414 · L0\nFrame p95 16.8 ms\nSim 0.1 · CPU draw 5.2\nGPU 3.1 · p95 4.7 ms\n20 calls · 57k tris\nSlip 0° · yaw 0°/s'
       try{

@@ -205,6 +205,10 @@
   }
 }
 @media (pointer:coarse) and (orientation:portrait) {
+  /* The bottom-anchored panel grows upwards when the first GPU timing
+     sample adds its optional sixth row. Reserve that row before docking
+     Recover and radio, even on a device with no GPU timers. */
+  #hud.passRoad:not(.city) #perfStats {min-height:calc(6 * 1.42em + 16px)}
   #hud.passRoad.analog:not(.city) #perfStats {
     bottom:max(calc(var(--b) + 133px),calc(var(--rowY) + var(--btnH) + 5px))
   }

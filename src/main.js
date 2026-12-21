@@ -408,6 +408,10 @@ ghost.install()
 function parkCity(retrying=false){
   clearHorn()
   clearRewind()
+  // The map and standings take over the controls without changing phase.
+  // An old key/tap cannot start rewinding after that overlay closes.
+  rewindKey=rewindTap=rewindConsumed=false
+  finishRewind()
   if(retrying)input.restart()
   else input.clear()
   setRear(false)

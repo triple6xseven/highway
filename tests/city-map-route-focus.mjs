@@ -21,10 +21,20 @@ try{
   await context.addInitScript(()=>{
     Object.defineProperty(navigator,'onLine',{value:false})
     Object.defineProperty(navigator,'standalone',{value:true})
-    globalThis.routePad={pad:null,reads:0}
+    globalThis.routePad={pad:null,edge:null}
     Object.defineProperty(navigator,'getGamepads',{value:()=>{
-      routePad.reads++
-      return routePad.pad?[routePad.pad]:[]
+      const {pad,edge}=routePad
+      if(!pad)return []
+      if(edge){
+        // A single sampled press, not a held direction while the test
+        // process waits for a browser round trip. A slow runner can
+        // otherwise hit the game's legitimate 320 ms autorepeat.
+        const pressed=!edge.sampled
+        Object.assign(pad.buttons[edge.i],{pressed,value:Number(pressed)})
+        if(pressed)edge.sampled=true
+        else routePad.edge=null
+      }
+      return [pad]
     }})
     localStorage.setItem('highway.afterglow.v1',JSON.stringify({quickMode:'solo',quality:'eco',muted:true,
       control:'touch',graphics:{target:'30',adaptiveQuality:false,resolution:60,effects:'low'}}))
@@ -39,13 +49,8 @@ try{
   const el=id=>page.locator('#'+id),spot=id=>page.locator('#mapSites [data-spot="'+id+'"]')
   const focus=()=>page.evaluate(()=>{const a=document.activeElement;return a.dataset.spot??(a.id||a.tagName)})
   const controller=async i=>{
-    for(const down of [true,false]){
-      const reads=await page.evaluate(({i,down})=>{
-        Object.assign(routePad.pad.buttons[i],{pressed:down,value:Number(down)})
-        return routePad.reads
-      },{i,down})
-      await page.waitForFunction(n=>routePad.reads>n,reads)
-    }
+    await page.evaluate(i=>{routePad.edge={i,sampled:false}},i)
+    await page.waitForFunction(()=>routePad.edge===null)
   }
 
   await page.goto(url)
@@ -73,8 +78,23 @@ try{
   await controller(0)
   assert.equal(await spot('glass').getAttribute('aria-pressed'),'true')
   const pad={after:await focus()}
+  await page.evaluate(()=>{
+    routePad.moves=[]
+    document.getElementById('mapSites').addEventListener('focusin',event=>{
+      routePad.moves.push(event.target.dataset.spot)
+    })
+  })
   await controller(15)
   pad.next=await focus()
+  assert.deepEqual(await page.evaluate(()=>routePad.moves),['roofs'],'One D-pad pulse visits exactly one successor')
+  await controller(14)
+  pad.back=await focus()
+  // Check an independent press after rotation as well. Focus and
+  // activation must remain separate from the chosen destination.
+  await page.setViewportSize({width:414,height:896})
+  await spot('glass').focus()
+  await controller(15)
+  pad.tall=await focus()
   await page.evaluate(()=>{routePad.pad=null})
   await page.waitForFunction(()=>!document.documentElement.classList.contains('gamepad'))
 
@@ -86,7 +106,7 @@ try{
   const touch={selected:await spot('roofs').getAttribute('aria-pressed'),height:await spot('roofs').evaluate(b=>b.offsetHeight)}
   console.log('City route focus',JSON.stringify({keyboard,pad,touch}))
   assert.deepEqual(keyboard,{after:'roofs',sameNode:true,next:'giant'})
-  assert.deepEqual(pad,{after:'glass',next:'roofs'})
+  assert.deepEqual(pad,{after:'glass',next:'roofs',back:'glass',tall:'roofs'})
   assert.equal(touch.selected,'true')
   assert.ok(touch.height>=43.95)
   // The chosen route can still start and closes the same map modal.
