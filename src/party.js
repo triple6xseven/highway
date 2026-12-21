@@ -6,7 +6,7 @@ export const maxDrivers=4
 // Results, taps, collisions and world changes keep priority and ordering.
 export const transportStats={sent:0,skipped:0,peakQueued:0,lastChars:0}
 const controlBlocked=(queue,bytes)=>queue>16||bytes>65536
-function transmit(c,message,payload){
+function writable(c,message){
   if(!c?.open)return false
   const queue=c.bufferSize||0,bytes=c.dataChannel?.bufferedAmount||0
   transportStats.peakQueued=Math.max(transportStats.peakQueued,bytes)
@@ -17,18 +17,27 @@ function transmit(c,message,payload){
     transportStats.skipped++
     return false
   }
-  if(controlBlocked(queue,bytes))return false
+  return !controlBlocked(queue,bytes)
+}
+function encode(message){
   try{
-    payload??=JSON.stringify(message)
-    if(!payload||payload.length>8192)return false
+    const raw=JSON.stringify(message)
+    return raw&&raw.length<=8192?raw:null
+  }catch{return null}
+}
+function transmit(c,payload){
+  if(!payload||!c.open)return false
+  try{
     c.send(payload)
+    // PeerJS may close synchronously without throwing on a refused write.
+    if(!c.open)return false
     transportStats.sent++
     transportStats.lastChars=payload.length
     return true
   }catch{return false}
 }
 
-export function sendPacket(c,message){return transmit(c,message)}
+export function sendPacket(c,message){return writable(c,message)&&transmit(c,encode(message))}
 
 export class LanParty {
   links=new Map()
@@ -57,7 +66,7 @@ export class LanParty {
       const target=peers[prepared],c=target[1]
       // PeerJS may close synchronously while handling a failed native
       // send without throwing. Leaving can also re-enter room callbacks.
-      if(!owns(target)||!transmit(c,message,payload)||!owns(target))break
+      if(!owns(target)||!writable(c,message)||!transmit(c,payload)||!owns(target))break
     }
     if(prepared===peers.length&&peers.every(owns))return true
     const undo={type:message.type==='start'?'lobby':'cancel',id:message.id}
@@ -65,7 +74,7 @@ export class LanParty {
     for(let i=0;i<prepared;i++){
       const target=peers[i],c=target[1]
       if(!owns(target))continue
-      const queued=transmit(c,undo,rollback)
+      const queued=writable(c,undo)&&transmit(c,rollback)
       // A guest that cannot be returned to the lobby must not keep an
       // orphaned match. Never act on a seat that the send replaced.
       if(owns(target)&&!queued)c.close()
@@ -73,11 +82,19 @@ export class LanParty {
     return false
   }
   broadcast(message,exceptSeat){
+    if(message.type==='prepare'||message.type==='start'){
+      const payload=encode(message)
+      return !!payload&&this.round(message,payload,exceptSeat)
+    }
     let delivered=true,payload
-    try{payload=JSON.stringify(message)}catch{return false}
-    if(message.type==='prepare'||message.type==='start')return this.round(message,payload,exceptSeat)
     for(const [seat,c] of this.links){
-      if(seat!==exceptSeat&&!transmit(c,message,payload))delivered=false
+      if(seat===exceptSeat)continue
+      if(!writable(c,message)){delivered=false;continue}
+      // A host can be forwarding a pose only to congested seats. Encode on
+      // the first eligible recipient, then reuse those exact bytes.
+      payload??=encode(message)
+      if(!payload)return false
+      if(!transmit(c,payload))delivered=false
     }
     return delivered
   }

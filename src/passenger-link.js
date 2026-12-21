@@ -16,6 +16,11 @@ export class PassengerLink {
     this.vinyl=vinyl
     this.seat=match.host?3:2
   }
+  // The City scheduler can skip constructing a replaceable pose under
+  // pressure, but a due or not-yet-accepted introduction must still retry.
+  needsIntroduction(g,now){
+    return !!g.companion&&(!!this.pendingWho||this.local!==g.companion||now>=this.nextWho)
+  }
   packet(g,now){
     const b=g.companion
     if(!b)return

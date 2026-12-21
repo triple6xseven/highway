@@ -143,6 +143,8 @@ export function linkTransport(Peer,scope,label,prefix){
         if(this.open||this.ended||this.inactive)return
         // A delayed announcement can outlive the route that scheduled it.
         if(!this.direct?.open&&!this.bridge?.open)return
+        clearTimeout(this.wait)
+        clearTimeout(this.headStart)
         this.open=true
         this.emit('open',id)
       }
@@ -151,7 +153,11 @@ export function linkTransport(Peer,scope,label,prefix){
         this.emit('error',{type:'unavailable-id'})
       }
       const lost=()=>{
-        if(this.ended||this.inactive||this.direct||this.bridge)return
+        if(this.ended||this.inactive)return
+        // Prefer a pending direct route only while it can still open.
+        // A ready survivor doesn't need the rest of the grace period.
+        if(this.direct?.open||this.bridge?.open)return notify()
+        if(this.direct||this.bridge)return
         if(this.open)this.emit('disconnected')
         else this.emit('error',{type:'network'})
       }
@@ -200,8 +206,7 @@ export function linkTransport(Peer,scope,label,prefix){
           if(this.bridge!==bridge||this.ended)return
           this.bridge=null
           if(error?.type==='unavailable-id'&&!this.open)return taken()
-          if(this.direct?.open)notify()
-          else lost()
+          lost()
         }
         bridge.on('error',ended)
         bridge.on('disconnected',ended)

@@ -1,5 +1,5 @@
-// Display semantics only. Leave raw RTT/clock offset available to drive
-// code; a room-server heartbeat is never a substitute for another player.
+// The badge reports the latest real round trip. A room-server heartbeat
+// is never a substitute for another player.
 export const peerPingFreshMs=8500
 export const roomPingIntervalMs=3000
 const maxRoundTrip=30000,windowSize=1+Math.floor(maxRoundTrip/roomPingIntervalMs)
@@ -17,10 +17,17 @@ export class RoomProbes{
   }
   reply(seat,t,clock,now){
     if(!Number.isFinite(t)||!Number.isFinite(clock)||!Number.isFinite(now))return
-    const ms=now-t
+    const ms=now-t,previous=this.samples.get(seat)
     if(ms<0||ms>maxRoundTrip||
-        !this.sent.includes(t)||t<=(this.samples.get(seat)?.t??-Infinity))return
-    const sample={t,ms,at:now,offset:clock-t-ms*.5}
+        !this.sent.includes(t)||t<=(previous?.t??-Infinity))return
+    // A one-sided queue shifts the inferred clock midpoint by half its
+    // delay. Only for clock alignment, use the lowest recent RTT. Later
+    // samples with an equal/lower RTT supersede older ones for this seat.
+    const clocks=previous?.clocks??[]
+    while(clocks.length&&(now-clocks[0].at>=peerPingFreshMs||clocks.length>=windowSize))clocks.shift()
+    while(clocks.length&&clocks.at(-1).ms>=ms)clocks.pop()
+    clocks.push({ms,at:now,offset:clock-t-ms*.5})
+    const sample={t,ms,at:now,offset:clocks[0].offset,clocks}
     this.samples.set(seat,sample)
     return sample
   }
@@ -31,9 +38,15 @@ export class RoomProbes{
   }
 }
 const measured=ms=>Number.isFinite(ms)&&ms>=0?Math.max(1,Math.round(ms)):null
-function fresh(samples,seat,now){
+function peerSample(samples,seat,now){
   const sample=samples.get(seat)
-  return sample&&now>=sample.at&&now-sample.at<peerPingFreshMs?measured(sample.ms):null
+  return sample&&now>=sample.at&&now-sample.at<peerPingFreshMs?sample:null
+}
+const fresh=(samples,seat,now)=>measured(peerSample(samples,seat,now)?.ms)
+// A host has a separate path to each guest. A guest receives all poses
+// through the host, so only its measured host hop can be compensated.
+export function posePeerRtt(samples,seat,host,now){
+  return peerSample(samples,host?seat:0,now)?.ms??0
 }
 export function readRoomLatency(peer,friend,openHost,host,samples,now){
   if(!peer)return {target:'',ms:null}

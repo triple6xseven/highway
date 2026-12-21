@@ -215,6 +215,12 @@ The browser fixture `node tests/city-downhill-connected.mjs` uses two profiles a
 
 The HUD labels **Ping Server** for the room-server heartbeat while a host drives alone. **Ping Peer** or **Ping Host** measures a round trip to the other player instead; **Ping Max** shows the largest fresh round trip in a larger host room. A dash means no fresh sample, not zero milliseconds. Ride logs use player RTT only (missing or solo server-only samples are empty); earlier logs can include the server heartbeat in the same field. Pause, reconnect and simulation timing are separate.
 
+### Measuring lag without changing the route
+
+Measure three things separately: **time to join** from the room search or invitation, **application RTT** from the matching player heartbeat, and **motion freshness** from the gaps between accepted poses. The oldest queued snapshot is not the next thing a driver needs to see. Send the newest replaceable pose when the route has room; do not make a blocked seat's simulation tick drive the send rate. Starts, finishes, impacts and state transitions need delivery or an explicit retry. The server badge does not stand in for peer RTT, and half of a round trip is only an estimate of one-way delay.
+
+To check a change, run the deterministic network tests and then `node tests/room-rejoin.mjs`, `node tests/room-rejoin.mjs --city-receive-gap`, and `node tests/ping-scope-live.mjs --candidate --peer-max-age=8500`. These browser fixtures use isolated profiles and a local Worker, not public game services. Run `node tests/bench-city-pose-queue.mjs` to compare synthetic pose age with and without a slow seat, then repeat representative scenarios in a real four-seat room. Record the route, seat count, fresh peer RTT and received-pose gap percentiles separately; report missing samples and queue skips instead of replacing them with zero. Only on-device Wi-Fi or mobile tests can establish WAN ping or device frame pacing.
+
 ### Free ride conditions
 
 The host sends the weather preset in the same revision as the map and handling rules. A non-clear ride requires matching weather capabilities. A joining driver starts with the ride seed and the host's clock. Highway uses the shared traffic time. City and open drift use a small phase correction from host poses with no correction to the car's distance. Rain visibility is a local graphics option. Custom Highway and city rooms can choose a preset. Other custom match types keep dry competition rules.

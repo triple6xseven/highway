@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readRoomLatency,peerPingFreshMs} from '../src/room-latency.js'
+import {readRoomLatency,peerPingFreshMs,posePeerRtt} from '../src/room-latency.js'
 
 test('solo server latency becomes unknown peer latency on join, never an inherited 30 ms',()=>{
   const link={multi:true,seats:[],hasHub:true,hubPing:30,primary:1},samples=new Map()
@@ -27,4 +27,14 @@ test('host and direct peer RTT remain separate; max uses only fresh admitted sea
   const direct=new Map([[1,{ms:0.2,at:10000}]])
   assert.deepEqual(readRoomLatency({}, {},false,true,direct,10100),{target:'peer',ms:1})
   assert.deepEqual(readRoomLatency(null,null,false,false,direct,10100),{target:'',ms:null})
+})
+
+test('City prediction uses only a fresh sample for the actual seat or forwarding hop',()=>{
+  const at=1000,now=at+peerPingFreshMs
+  const samples=new Map([[0,{ms:33.5,at:now}],[1,{ms:170,at}],[2,{ms:72.4,at:now}]])
+  assert.equal(posePeerRtt(samples,1,true,now),0)
+  assert.equal(posePeerRtt(samples,2,true,now),72.4)
+  assert.equal(posePeerRtt(samples,3,true,now),0)
+  assert.equal(posePeerRtt(samples,3,false,now),33.5)
+  assert.equal(posePeerRtt(samples,3,false,now+peerPingFreshMs),0)
 })

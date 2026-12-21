@@ -85,7 +85,7 @@ html.installed #hud{
     --meetY:calc(var(--rideY) + 55px)
   }
   #hud.arcade:has(#rideSocial:not([hidden])):has(#warp:not([hidden])){
-    --rideY:calc(var(--t) + 106px)
+    --meetY:calc(var(--rideY) + 108px)
   }
   #hud.arcade:not(.duel):has(#rideSocial:not([hidden])) #rideSocial,
   #hud.arcade:has(#rideSocial:not([hidden])) #rideSocial{top:var(--rideY)}

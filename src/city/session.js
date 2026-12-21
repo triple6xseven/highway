@@ -295,24 +295,27 @@ export class CityMatch {
     if(now-this.lastSend<interval)return
     const street=this.localAway||p.ridge?undefined:race.streets?.outgoing(race.time)
     const parked=!!(this.localAway||race.inspecting&&p.prototype>1)
-    // Open City creates a passenger link for reception even without a
-    // second local seat. Inspect the actual outgoing payload, not the link.
-    let mate=p.ridge?undefined:this.passenger?.packet(race,now)
-    // A partial broadcast can report failure after reaching healthy seats.
-    // Pace replaceable attempts; keep street and flat companion retries.
-    const replaceable=!street&&(p.ridge||mate===undefined)
+    // Pace ordinary companion movement just like the primary driver's.
+    // Do not build either snapshot until it's due. A flat-road introduction
+    // (also its periodic repair) or a street event still retries immediately.
+    const replaceable=!street&&(p.ridge||!this.passenger||this.passenger.needsIntroduction?.(race,now)===false)
     if(replaceable){
+      const b=this.passenger&&!p.ridge&&race.companion
+      const mateWarp=b?b.warps||0:undefined,mateSafe=b?now<b.match.localSafeUntil:undefined
       if(this.poseAttemptRidge===p.ridge&&this.poseAttemptWarp===race.warps&&
          this.poseAttemptRide===p.prototype&&this.poseAttemptParked===parked&&
+         this.poseAttemptMateWarp===mateWarp&&this.poseAttemptMateSafe===mateSafe&&
          this.poseAttemptInterval===interval&&now-this.poseAttemptAt<interval)return
       this.poseAttemptRidge=p.ridge
       this.poseAttemptWarp=race.warps
       this.poseAttemptRide=p.prototype
       this.poseAttemptParked=parked
+      this.poseAttemptMateWarp=mateWarp
+      this.poseAttemptMateSafe=mateSafe
       this.poseAttemptInterval=interval
       this.poseAttemptAt=now
     }else this.poseAttemptAt=-Infinity
-    if(p.ridge)mate=this.passenger?.packet(race,now)
+    const mate=this.passenger?.packet(race,now)
     if(this.send({type:'cityPose',version:cityProtocol,id:this.id,mate,street,
       seq:++this.seq,clock:this.host?Math.round((race.time+(race.trafficOffset||0))*1000):undefined,
       warp:race.warps,car:snapshot(p,parked)})){

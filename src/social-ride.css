@@ -9,7 +9,9 @@
 }
 #rideSocial.live {color:#ffd9eb;background:#691951;border-color:#ff72c3}
 #rideSocial.live::before {background:#ff84d2;box-shadow:0 0 12px #f25fca}
-#hud:has(#warp:not([hidden])) #rideSocial {top:calc(var(--t) + clamp(106px,4vw + 63px,123px))}
+/* A remote pose can reveal Catch up between aiming and tapping. Give it
+   the spare slot, never the existing ride menu's touch target. */
+#hud:has(#rideSocial:not([hidden])) #warp {top:calc(var(--t) + clamp(106px,4vw + 63px,123px))}
 #hud:has(#rideSocial:not([hidden])) ~ #fps {top:calc(var(--t) + 115px)}
 #hud:has(#rideSocial:not([hidden])):has(#warp:not([hidden])) ~ #fps {top:calc(var(--t) + 164px)}
 #ridePanel {
@@ -67,5 +69,5 @@
   #hud:has(#rideSocial:not([hidden])) :is(#angleMeter,#flow) {left:50%;right:auto;transform:translateX(-50%)}
   #hud.slide:has(#rideSocial:not([hidden])) #flow {top:calc(var(--t) + 48px)}
   #hud.slide:has(#rideSocial:not([hidden])) #angleMeter {top:calc(var(--t) + 73px)}
-  #hud:has(#warp:not([hidden])) #rideSocial {top:calc(var(--t) + 53px);right:calc(var(--r) + 128px)}
+  #hud:has(#rideSocial:not([hidden])) #warp {top:calc(var(--t) + 53px);right:calc(var(--r) + 128px)}
 }

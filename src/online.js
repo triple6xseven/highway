@@ -28,7 +28,7 @@ import { PrintLink } from './vinyl-wire.js'
 import { Crew } from './crew.js'
 import { roomAttempt } from './room-attempt.js'
 import { lobbyRules } from './lobby-rules.js'
-import { readRoomLatency,RoomProbes,roomPingIntervalMs } from './room-latency.js'
+import { readRoomLatency,posePeerRtt,RoomProbes,roomPingIntervalMs } from './room-latency.js'
 import { createRecords } from './records.js'
 import { showRecords } from './scoreboard.js'
 import './online.css'
@@ -177,7 +177,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   let timer,rtt=0,offset=0
   const probes=new RoomProbes(),pings=probes.samples,badge=get('ridePing')
   const lagValue=badge.querySelector('b'),lagRoute=badge.querySelector('small')
-  const latency=seat=>pings.get(seat)?.ms??rtt
+  const latency=seat=>posePeerRtt(pings,seat,host,performance.now())
   const lag=(now=performance.now())=>readRoomLatency(peer,friend,open?.host,host,pings,now)
   let nextLag=0
   function drawPing(enabled){

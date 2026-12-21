@@ -67,6 +67,11 @@ async function exercise(){
       '--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows',
       '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost']})
   const tap=(p,id)=>p.locator('#'+id).tap()
+  async function openRidePanel(p){
+    await tap(p,'rideSocial')
+    await p.locator('#rideSocial[aria-expanded="true"]').waitFor()
+    await p.locator('#ridePanel').waitFor()
+  }
   const phase=(p,name)=>p.waitForFunction(name=>highwayReport().phase===name,name)
   const report=p=>p.evaluate(()=>highwayReport())
   async function profile(name){
@@ -281,7 +286,23 @@ async function exercise(){
   await checkPoseDelivery(host,guest)
   await checkPoseDelivery(guest,host)
   console.log('The guest joined the host’s open ride and current positions propagated both ways.')
-  await tap(guest,'rideSocial')
+  // A fresh peer position may show/hide Catch up after a driver aims at
+  // the ride menu. Hit-test both layouts within one frame, then restore
+  // the real state before the touch or the next network/physics update.
+  const targets=await guest.evaluate(()=>{
+    const menu=document.querySelector('#rideSocial'),warp=document.querySelector('#warp')
+    const hidden=warp.hidden
+    const center=node=>{const r=node.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}
+    const hit=point=>document.elementFromPoint(...point)?.closest('button')?.id
+    try{
+      warp.hidden=true
+      const aim=center(menu),alone=hit(aim)
+      warp.hidden=false
+      return [alone,hit(aim),hit(center(warp))]
+    }finally{warp.hidden=hidden}
+  })
+  assert.deepEqual(targets,['rideSocial','rideSocial','warp'],'Catch up must not steal a touch aimed at the ride menu')
+  await openRidePanel(guest)
   await tap(guest,'rideLeave')
   await phase(guest,'room')
   await host.waitForFunction(()=>highwayReport().phase==='drive'&&highwayReport().openLAN&&highwayReport().drivers===1)
@@ -290,7 +311,7 @@ async function exercise(){
   await checkPoseDelivery(host,guest)
   console.log('The host kept the same open ride and the vacated seat accepted the same guest again.')
 
-  await tap(host,'rideSocial')
+  await openRidePanel(host)
   await tap(host,'rideLobby')
   await each(p=>phase(p,'room'))
   console.log('Both drivers returned to the party lobby.')
