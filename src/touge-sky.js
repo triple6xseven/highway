@@ -46,7 +46,7 @@ const lateSkyFragment=`
     float dotStar=1.-smoothstep(.027,.16,length(fract(stars)-.5));
     vec3 sky;
     if(route==8.){
-      float sun=distance(r,normalize(vec3(-.72,.085,-.71)));
+      float sun=distance(r,normalize(vec3(-.55,.09,-.835)));
       float waterline=exp(-abs(r.y-.01)*19.);
       float disk=(1.-smoothstep(.085,.091,sun));
       sky=mix(vec3(.79,.81,.76),high,smoothstep(-.07,.42,r.y));
@@ -58,8 +58,8 @@ const lateSkyFragment=`
       sky=mix(vec3(.53,.67,.75),high,smoothstep(-.07,.60,r.y));
       sky=mix(sky,vec3(.79,.87,.91),.47*shelf);
     }else{
-      float moon=distance(r,normalize(vec3(.64,.36,-.68)));
-      float shadow=distance(r,normalize(vec3(.65,.39,-.66)));
+      float moon=distance(r,normalize(vec3(.42,.14,-.88)));
+      float shadow=distance(r,normalize(vec3(.44069,.17386,-.88066)));
       float crescent=(1.-smoothstep(.044,.049,moon))*smoothstep(.046,.052,shadow);
       float horizon=exp(-abs(r.y+.012)*14.);
       sky=mix(high,low,.57*horizon);
@@ -70,6 +70,14 @@ const lateSkyFragment=`
   }
 `
 
+const standaloneHash=`
+  float restHash(vec2 p){
+    vec3 a=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));
+    a+=dot(a,a.yzx+33.33);
+    return fract((a.x+a.y)*a.z);
+  }
+`
+
 // These standalone worlds use their own analytic horizon. They don't
 // inherit the mountain silhouettes, twilight haze, or moon from City passes.
 const standaloneSkyFragment=`
@@ -77,12 +85,7 @@ const standaloneSkyFragment=`
   uniform vec3 low,high;
   varying vec3 ray;
   ${sunlineSkyGLSL}
-  float restHash(vec2 p){
-    vec3 a=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));
-    a+=dot(a,a.yzx+33.33);
-    return fract((a.x+a.y)*a.z);
-  }
-  ${blackSunSkyGLSL}
+  ${standaloneHash}
   vec3 lanternRestSky(vec3 r){
     float angle=atan(r.x,-r.z);
     float y=r.y;
@@ -120,8 +123,19 @@ const standaloneSkyFragment=`
   }
   void main(){
     vec3 r=normalize(ray);
-    vec3 sky=route==11.?sunlineSky(r,low,high):route==12.?lanternRestSky(r):blackSunSky(r);
+    vec3 sky=route==11.?sunlineSky(r,low,high):lanternRestSky(r);
     gl_FragColor=sRGBTransferEOTF(vec4(sky,1.));
+  }
+`
+
+// Black Sun only. Sunline and Lantern Rest never link the complex galaxy
+// shader. All variants use the exact same mesh and single background draw.
+const eclipseSkyFragment=`
+  varying vec3 ray;
+  ${standaloneHash}
+  ${blackSunSkyGLSL}
+  void main(){
+    gl_FragColor=sRGBTransferEOTF(vec4(blackSunSky(normalize(ray)),1.));
   }
 `
 
@@ -278,7 +292,7 @@ export function passSky(parent,u) {
             sky+=mix(vec3(.04,1.,.53),vec3(.6,.24,1.),b)*exp(-5.*ribbon)*(.33+.67*n);
           }else if(route==8.){
             // A low sun and pale tidal haze: no mountain-dusk cloud belt.
-            float sun=distance(r,normalize(vec3(-.72,.085,-.71)));
+            float sun=distance(r,normalize(vec3(-.55,.09,-.835)));
             float waterline=exp(-abs(r.y-.01)*19.);
             float disk=(1.-smoothstep(.085,.091,sun));
             sky=mix(vec3(.79,.81,.76),high,smoothstep(-.07,.42,r.y));
@@ -293,8 +307,8 @@ export function passSky(parent,u) {
           }else if(route==10.){
             // Observatory dark-sky site: a cool crescent, pin stars and
             // only a narrow horizon band. Keep the antennae legible.
-            float moon=distance(r,normalize(vec3(.64,.36,-.68)));
-            float shadow=distance(r,normalize(vec3(.65,.39,-.66)));
+            float moon=distance(r,normalize(vec3(.42,.14,-.88)));
+            float shadow=distance(r,normalize(vec3(.44069,.17386,-.88066)));
             float crescent=(1.-smoothstep(.044,.049,moon))*smoothstep(.046,.052,shadow);
             float horizon=exp(-abs(r.y+.012)*14.);
             sky=mix(high,low,.57*horizon);
@@ -373,11 +387,21 @@ export function passSky(parent,u) {
   // The palette and skyline silhouette belong to the route, not a
   // camera frame. Split screen has independent sky objects; route swaps
   // only invalidate this view's own colors and scale.
-  let previousRoute=-1
+  let previousRoute=-1,eclipse
   function selectSky(route){
     previousRoute=route
     const palette=skies[route]
-    sky.material=route>=11?standalone:route>=8?late:classic
+    if(route===13){
+      // No new geometry or textures. WebGLRenderer owns the live program
+      // (as for the other skies) and discards it on loss or renderer teardown.
+      eclipse??=new T.ShaderMaterial({uniforms:classic.uniforms,side:T.BackSide,depthWrite:false,
+        vertexShader:classic.vertexShader,fragmentShader:eclipseSkyFragment})
+      sky.material=eclipse
+    }else{
+      sky.material=route>=11?standalone:route>=8?late:classic
+      eclipse?.dispose()
+      eclipse=null
+    }
     sky.material.uniforms.route.value=route
     horizon.setHex(palette[1]).convertLinearToSRGB()
     night.setHex(palette[2]).convertLinearToSRGB()

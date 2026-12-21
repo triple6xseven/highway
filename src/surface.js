@@ -1,3 +1,4 @@
+import {blackSunRoadGLSL} from './black-sun-road.js'
 import { coverageGLSL } from './visibility.js'
 import { reflection } from './illumination.js'
 import * as T from 'three'
@@ -92,6 +93,7 @@ const roadShader=common+coverageGLSL+`
   float repeatStripe(float s,float period,float width,float aa){
     return 1.-smoothstep(width-aa,width+aa,abs(mod(s,period)-.5*period));
   }
+  ${blackSunRoadGLSL}
   void main(){
     float x=crossSection.x;
     float h=crossSection.y;
@@ -117,7 +119,7 @@ const roadShader=common+coverageGLSL+`
     if(passRoad>.5)neon=mix(vec3(.96,.24,.25),vec3(.39,.75,.99),float(x>0.));
     if(passPaint==1.)neon=mix(vec3(1.,.26,.46),vec3(.31,.91,1.),float(x>0.));
     else if(passPaint==2.)neon=vec3(.81,.59,.35);
-    else if(passPaint==3.)neon=vec3(.92,.56,.27);
+    else if(passPaint==3.)neon=mix(vec3(.67,.37,1.),vec3(.20,.80,1.),step(0.,x));
     vec3 col;
     if (a>8.3999+7.6*wide-3.2*passRoad && h>.0001){
       // The vertical rail shares the continuous footprint with the curb.
@@ -138,10 +140,9 @@ const roadShader=common+coverageGLSL+`
         col+=vec3(.78,.65,.46)*stripe(h-.24,.035)*repeatStripe(s,12.,.41,alongAA);
         col+=vec3(.106,.111,.094)*stripe(h-.71,.033);
       }else if(passPaint==3.){
-        col=vec3(.113,.114,.139)*(1.-.52*seam);
-        col+=vec3(.145,.141,.158)*stripe(h-.76,.031);
-        col+=neon*stripe(h-.27,.043)*repeatStripe(s,10.,.52,alongAA);
-        col+=vec3(.30,.29,.30)*stripe(h-.109,.043)*repeatStripe(s,5.,.30,alongAA);
+        col=vec3(.079,.045,.147)*(1.-.47*seam)+vec3(.036,.024,.065)*h;
+        col+=neon*(.68*stripe(h-.68,.025)+.13*exp(-abs(h-.66)*9.));
+        col+=vec3(.91,.67,.40)*stripe(h-.23,.036)*repeatStripe(s,12.,.40,alongAA);
       }
     }else{
       vec2 uv=vec2(x,s);
@@ -204,15 +205,7 @@ const roadShader=common+coverageGLSL+`
           col=mix(col,vec3(.235,.235,.216)+.12*fleck,.79*curb);
           col+=vec3(.64,.42,.20)*stripe(a-4.79,.079)*repeatStripe(s,12.,.20,alongAA);
         }else if(passPaint==3.){
-          // Chalk, aggregate and recessed amber reflectors instead of neon.
-          col=vec3(.126,.127,.148)+vec3(.116,.101,.117)*(grain.g+fleck*.42);
-          col+=vec3(.110,.108,.122)*wet*.33+vec3(.26,.205,.152)*light;
-          col*=1.-.21*tire;
-          col=mix(col,vec3(.281,.256,.247)+.07*fleck,curb*.76);
-          col+=vec3(.78,.765,.72)*stripe(a-4.21,.051);
-          col+=vec3(.73,.65,.57)*stripe(x,.063)*repeatStripe(s,12.,2.08,alongAA);
-          col+=neon*stripe(a-4.81,.086)*repeatStripe(s,10.,.39,alongAA);
-          col-=vec3(.048,.040,.051)*repeatStripe(s,16.,.045,alongAA);
+          col=blackSunAsphalt(x,s,grain.g,grit.r,fleck,wet,light,tire,curb,alongAA,neon);
         }
         if(abs(d+lapPosition)<1.||abs(d+lapPosition-2400.)<1.)
           col=mix(vec3(.05),vec3(.99),mod(floor(2.*x)+floor(2.*s),2.));

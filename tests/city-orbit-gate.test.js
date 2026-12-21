@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {City,floorAt} from '../src/city/drive.js'
-import {orbitGate,orbitEntryBlock,passesOrbitGate} from '../src/city/orbit-gate.js'
+import {orbitArrival,orbitGate,orbitEntryBlock,passesOrbitGate} from '../src/city/orbit-gate.js'
 import {paintOrbitalMarker} from '../src/city/orbit-marker.js'
 import {elevation,eventById,districtName,street} from '../src/city/atlas.js'
 import {chunkIndex,chunks,insideSolid,solidsAt} from '../src/city/blocks.js'
@@ -52,6 +52,42 @@ test('the 12th Passes row is discovered by a real unranked City drive and keeps 
   assert.equal(progress.getItem('highway.city.explore1'),'Helios Plaza|canyon|ridge5|ridge1')
 })
 
+test('a map teleport parks on the approach and a direct clear never claims physical discovery',()=>{
+  const progress=store([['highway.city.explore1','canyon']]),book=new Exploration().load(progress,[])
+  const game=new City(84,1,'sport'),before=game.warps
+  const {x,z,azimuth,altitude}=orbitArrival
+  assert.ok(Math.abs(z-orbitGate.z)>orbitGate.radius)
+  assert.equal(z,orbitGate.z+48)
+  assert.equal(azimuth,0)
+  assert.equal(altitude,elevation(x,z))
+  assert.ok(street(x,z)<8)
+  assert.equal(floorAt(x,z,altitude).ramp,null)
+  assert.equal(insideSolid(x,altitude+.7,z,2.5),false)
+  assert.ok(game.travel('orbital',0,orbitArrival))
+  assert.equal(game.warps,before+1)
+  assert.deepEqual([game.player.x,game.player.z,game.player.azimuth,game.player.v],[x,z,azimuth,0])
+  assert.equal(book.visit(game),undefined)
+  assert.equal(book.passes.has(orbitGate.id),false)
+  assert.equal(progress.getItem('highway.city.orbit1'),undefined)
+  assert.equal(progress.getItem('highway.city.orbitClear1'),undefined)
+  assert.equal(book.clearOrbit(true),true,'Only the clear callback for a completed session opts in')
+  assert.equal(book.clearOrbit(true),false)
+  assert.equal(progress.getItem('highway.city.orbitClear1'),'1')
+  assert.equal(progress.getItem('highway.city.orbit1'),undefined)
+  const loaded=new Exploration().load(progress,[])
+  assert.equal(loaded.orbitCleared,true)
+  assert.deepEqual([...loaded.passes],['canyon'])
+  // Subsequent real exploration still owns the discovery receipt.
+  let found
+  for(let i=0;i<1600&&!found;i++){
+    game.step(dt,{throttle:.6,steer:0,brake:0})
+    found=loaded.visit(game)
+  }
+  assert.equal(found,orbitGate)
+  assert.deepEqual([...loaded.passes],['canyon',orbitGate.id])
+  assert.equal(loaded.orbitCleared,true)
+})
+
 test('an aircraft, parked car or different elevation does not discover the gate; shared entry is blocked',()=>{
   const {x,z}=orbitGate
   const car={x,z,v:9,altitude:elevation(x,z),ridge:0}
@@ -71,7 +107,8 @@ test('an aircraft, parked car or different elevation does not discover the gate;
   for(const shared of [{openLAN:{}},{match:{}},{localRiders:[{}]},{splitTags:[]}]){
     assert.match(orbitEntryBlock({...game,...shared}),/Solo/)
   }
-  for(const occupied of [{arena:{active:true}},{daily:{status:'running'}},{player:{...car,prototype:1}}])
+  for(const occupied of [{arena:{active:true}},{daily:{status:'running'}},{events:{slalom:2}},{events:{pulse:1}},
+    {player:{...car,prototype:1}},{player:{...car,ridge:1}},{player:{...car,airborne:true}},{cinematic:true}])
     assert.match(orbitEntryBlock({...game,...occupied}),/current activity/)
 })
 

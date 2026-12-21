@@ -7,7 +7,11 @@ import {roadCorridor,auditProps} from './road-corridor.js'
 
 // These emitters include embankments, deck margins and tunnel roofs as well
 // as props. Check the travelled volume, not everything below/up to the sky.
-for(const [index,name] of [[11,'Sunline FM'],[12,'Lantern Rest'],[13,'Black Sun']]){
+const recentRoutes=[
+  [8,'Saltglass Causeway',20],[9,'Kestrel Shelf',18],[10,'Vesper Relay',14],
+  [11,'Sunline FM',15],[12,'Lantern Rest',15],[13,'Black Sun',15]
+]
+for(const [index,name,minSections] of recentRoutes){
   test(name+' batched roadside art stays outside the travelled road volume',()=>{
     const course=tougeCourse(1,index),length=course.length
     const u={valleyRange:{value:255}},valley=makeTouge(new Group(),u,null,index)
@@ -28,7 +32,7 @@ for(const [index,name] of [[11,'Sunline FM'],[12,'Lantern Rest'],[13,'Black Sun'
           indices:g.index.array.subarray(start,start+count)})
       }
       assert.equal(u.passStream.resident,20)
-      assert(groups.length>=15,'authored scenery spread across the descent')
+      assert(groups.length>=minSections,'authored scenery spread across the descent')
       assert(triangles<90000&&bytes<2450000,'bounded complete opaque route on device')
       const envelope=roadCorridor({min:-180,max:length+180,step:.25,width:course.halfWidth,margin:0,
         point:(s,x)=>course.point(s,x,{})})

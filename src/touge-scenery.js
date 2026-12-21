@@ -6,6 +6,7 @@ import { passSky } from './touge-sky.js'
 import { roofClearance } from './roof-clearance.js'
 import { lookoutStyles,paintLookouts } from './touge-lookouts.js'
 import { haloBounds,trimHalo } from './touge-halo-window.js'
+import {makeFarPass} from './touge-far.js'
 
 // Terrain is authored in route coordinates and batched into 120 m sections.
 // Each section is built once on first approach. On a new lap the mesh moves
@@ -839,7 +840,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
   const cull=extension?drawPassWindow:drawWindow
   const valley=new PassGroup(),skyRoot=new T.Group()
   scene.add(valley,skyRoot)
-  const sky=passSky(skyRoot,u)
+  const sky=passSky(skyRoot,u),far=extension?null:makeFarPass(scene)
   const chunks=Array(count)
   const stream=u.passStream??={resident:0,built:0}
   const solid=radialFade(new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),u.valleyRange)
@@ -969,6 +970,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
   }
   function release(){
     discard()
+    far?.release()
     valley.traverse(node=>node.geometry?.dispose())
     stream.resident-=valley.children.length
     valley.clear()
@@ -1006,6 +1008,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     }
     // Test the same section bounds on both mountain modes. Move the
     // frustum into the valley frame once, including a reversed lap.
+    far?.update(active,sampler,valley.matrix,eye,lap)
     if(!anchor)camera.updateMatrixWorld()
     if(anchor&&viewProjection)pv.multiplyMatrices(viewProjection,valley.matrix)
     else pv.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(valley.matrix)
@@ -1122,8 +1125,10 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
       return true
     }
     scratch=null
+    far?.release()
     return false
   }
   update.release=release
+  update.loseFarGPU=()=>far?.lost()
   return update
 }

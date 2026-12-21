@@ -12,13 +12,13 @@ The elevation profile drops 139.2 m with three superimposed sine waves. Peak abs
 
 ## Stable route contract
 
-[Mountain IDs](../src/mountain-contract.js) define which route a saved result, City pose, replay or server request refers to. Entries keep their IDs when new roads are added. Eleven of thirteen connect to the City; the original eight still own the existing standalone multiplayer/board slots. City and standalone starts remain distinct even when they use identical road geometry.
+[Mountain IDs](../src/mountain-contract.js) define which route a saved result, City pose, replay or server request refers to. Entries keep their IDs when new roads are added. Eleven of fourteen connect to the City; the original eight still own the existing standalone multiplayer/board slots. City and standalone starts remain distinct even when they use identical road geometry.
 
 City centreline preparation takes an explicit route sampler. Deferred work may yield between chunks without depending on the route selected in a separate menu or by a peer. Standalone visuals still use the selected-course facade. `node --test tests/mountain-contract.test.js` covers interleaved road generation, exact wire IDs and the difference between City passes and the hangar vehicle codes.
 
 ## Scene budget
 
-Twenty sections of 120 m each are created on demand. A visible section contains one coloured scenery mesh and one lamp batch. Only four or five are enabled. The moon, sky and three ridges turn with the mountain frame. Existing worlds stay available and their scenery updates stop during a mountain run. The same renderer, asphalt texture, cars and cockpit remain in use.
+Twenty sections of 120 m each are created on demand. A visible section contains one coloured scenery mesh and one lamp batch. Only nearby sections are enabled. The six newest standalone routes also show a separate, low-detail horizon batch. It does not extend the detailed terrain streaming window or add colliders. The moon, sky and distant forms turn with the mountain frame. Existing worlds stay available and their scenery updates stop during a mountain run. The same renderer, asphalt texture, cars and cockpit remain in use.
 
 A desktop Chromium sweep in an 850 × 420 viewport with high quality and the Veloce showed 18–24 submissions and 45,454–71,999 primitives reported as triangles by Three.js in the sampled chase views. The count of geometries reached 50 and stayed there on the return route. These are sample counts, not phone frame-rate measurements.
 
@@ -42,9 +42,9 @@ The browser test steers with one captured pointer at an accelerated test cadence
 
 The three additional routes have their own bend stations, height profile and distinct sector schedule; they no longer inherit the original tunnel and bridge stations.
 
-- **Saltglass Causeway** is the low descent: pale salt pans, open shoulders and the long viaduct around the tidal basin. Its broad bends reward keeping speed rather than digging the car into every corner.
-- **Kestrel Shelf** is the alpine one: a deeper fall, successive switchbacks and exposed turns next to the rock cut.
-- **Vesper Relay** passes through the signal bunker, opens onto the dish array and elevated crossing, then tightens into a late series of bends.
+- **Saltglass Causeway** is the low descent: pale salt pans, clarifier sails, wind pumps and the long viaduct around the tidal basin. Its broad bends reward keeping speed rather than digging the car into every corner.
+- **Kestrel Shelf** is the alpine one: a deeper fall, successive switchbacks under ice formations and avalanche frames.
+- **Vesper Relay** passes through the signal bunker, opens onto the mechanical receivers, dipoles and elevated crossing, then tightens into a late series of bends.
 
 They are discoverable from Chertogi Goroda and selectable from **Downhill**. Keep the route ID/discovery; use a different local record layout for a different physical course. The original eight routes and their existing record keys are unchanged.
 
@@ -60,19 +60,20 @@ None consumes a City pose / 4-bit City replay slot or a world board ID.
 - **Sunline FM** is a built-up vaporwave coast, not a road suspended in a
   gradient. A 17.8 m four-lane road links a broadcast district, stepped
   seawalls, coloured terraces, geometric cuttings and a marina. Look for
-  analogue sign lettering and palm silhouettes against the striped sun.
+  analogue sign lettering, a cassette sculpture at Afterimage and a terraced coast against the striped sun.
   The original contact surface and layout-2 records still apply.
 - **Lantern Rest** uses close trunks, rooted undergrowth, a pump shelter at
   the opening and quiet wooden buildings along a flooded forest. Clear
-  breaks in the tree line reveal a tarn with reeds and moored skiffs.
+  breaks between unlit cypresses and footwalks reveal a tarn with reeds and moored skiffs.
   The locally lit roadway and headlight spill are unchanged. Water remains
   level across streaming sections and road geometry is unchanged.
 - **Black Sun** is a remote, 155 m descent through a volcanic caldera on a
-  narrower, two-lane road. Columnar basalt marks the rim and a tightening
-  dog-leg; a rock-cut gallery opens onto an ash bed and a solitary
-  observatory. A directional astronomical eclipse, not a world object or
-  an emblem, is drawn in the sky. Paint and marker lamps stay visible
-  without giving Black Sun the bright coloured rails of Sunline.
+  narrower, two-lane road. Obsidian pavement reflects a cool violet sheen.
+  Jagged basalt marks the rim and a tightening dog-leg; a rock-cut gallery
+  opens onto an ash bed and a solitary observatory. A dark eclipse with a hot
+  corona, the dusty Milky Way, two moons and one ringed planet sit at sky
+  depth. The dark pavement and cool rails leave silver markings and warm
+  approach lights readable.
 
 All three have 2.4 km timed ribbons. Their roadside art uses the existing
 120 m opaque mesh and emissive-point batches. The release workflow drives
@@ -82,3 +83,7 @@ of these three roads in Chromium, build first and run:
 ```sh
 node tests/landscape-downhill-matrix.mjs --modes=standalone --routes=11,12,13 --width=896 --height=414 --dpr=2 --quality=ultra --effects=full
 ```
+
+## Orbital Gauntlet
+
+The Downhill picker also offers Orbital Gauntlet as a separate Solo platforming course. It uses the same fixed track as [City Map → Passes](CITY.md#orbital-gauntlet), irrespective of the Uphill/Downhill selector. It does not receive a mountain record slot or a race replay ID.

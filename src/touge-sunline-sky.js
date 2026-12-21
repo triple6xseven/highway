@@ -11,6 +11,41 @@ export const sunlineSkyGLSL=`
   float sunlineCut(float y,float middle,float thick,float aa){
     return 1.-smoothstep(thick-aa,thick+aa,abs(y-middle));
   }
+  float sunlineRoof(float angle,float axis,float halfWidth){
+    return 1.-smoothstep(halfWidth-.005,halfWidth+.005,abs(angle-axis));
+  }
+  vec3 sunlineFarCoast(vec3 sky,float y,float az,float facing){
+    if(y>.126)return sky;
+    // Wash the extended water into the same horizon as the distant
+    // peninsula, not into a mesh edge or a full-width opaque mountain.
+    vec3 tide=mix(vec3(.292,.266,.432),vec3(.577,.347,.481),.63*facing);
+    sky=mix(sky,tide,(1.-smoothstep(-.116,-.038,y))*.79);
+    float cape=0.,roof=0.,bank=0.;
+    if(az<-.22&&az>-1.58){
+      // Broad west salt shelf, stepped hotel crowns, then a short pier.
+      cape=sunlineRoof(az,-.85,.56);
+      bank=-.021+.019*sunlineRoof(az,-.80,.36)+.012*sunlineRoof(az,-.52,.17);
+      roof=max(.047*sunlineRoof(az,-.87,.20),.059*sunlineRoof(az,-.56,.117));
+      roof=max(roof,.075*sunlineRoof(az,-.93,.085));
+      roof=max(roof,.093*sunlineRoof(az,-.548,.061));
+      roof=max(roof,.103*sunlineRoof(az,-.527,.036));
+      roof=max(roof,.039*sunlineRoof(az,-1.19,.13));
+    }else if(az>.33&&az<1.53){
+      // East marina: a long shoulder beneath one tapering centre tower
+      // and a lower uneven terrace. The gap around the sun stays open.
+      cape=sunlineRoof(az,.90,.53);
+      bank=-.024+.018*sunlineRoof(az,.85,.39)+.013*sunlineRoof(az,.61,.16);
+      roof=max(.046*sunlineRoof(az,.69,.24),.040*sunlineRoof(az,1.08,.22));
+      roof=max(roof,.068*sunlineRoof(az,.82,.16));
+      roof=max(roof,.100*sunlineRoof(az,.827,.079));
+      roof=max(roof,.114*sunlineRoof(az,.843,.043));
+      roof=max(roof,.063*sunlineRoof(az,1.195,.089));
+    }
+    float distant=cape*smoothstep(-.095,-.027,y)*(1.-smoothstep(bank+.67*roof-.004,bank+.67*roof+.003,y));
+    float headland=cape*smoothstep(-.105,-.043,y)*(1.-smoothstep(bank-.012,bank-.003,y));
+    sky=mix(sky,mix(vec3(.469,.314,.509),vec3(.571,.342,.504),facing),distant*.86);
+    return mix(sky,vec3(.351,.285,.46),headland*.67);
+  }
   vec3 sunlineSky(vec3 r,vec3 low,vec3 high){
     vec3 pole=sunlineSunAxis();
     float toward=dot(r,pole);
@@ -56,6 +91,6 @@ export const sunlineSkyGLSL=`
       sky+=vec3(.19,.084,.093)*exp(-1.78*radius*radius)+vec3(.063,.028,.049)*rim;
       sky=mix(sky,tint,disk*(1.-gaps));
     }
-    return sky;
+    return sunlineFarCoast(sky,y,az,facing);
   }
 `

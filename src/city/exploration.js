@@ -23,10 +23,8 @@ export class Exploration{
   get routes(){return climbs.length+1}
   mergeStored(){
     try{
-      if(this.storage?.getItem(orbitKey)==='1'){
-        this.passes.add(orbitGate.id)
-        if(this.storage?.getItem(clearKey)==='1')this.orbitCleared=true
-      }
+      if(this.storage?.getItem(orbitKey)==='1')this.passes.add(orbitGate.id)
+      if(this.storage?.getItem(clearKey)==='1')this.orbitCleared=true
       const data=this.storage?.getItem(key)
       if(data&&data.length<=1024)for(const value of data.split('|')){
         if(ids.has(value))this.passes.add(value)
@@ -45,8 +43,10 @@ export class Exploration{
     }
     return this
   }
-  clearOrbit(){
-    if(!this.passes.has(orbitGate.id)||this.orbitCleared)return false
+  // A finished City-launched session may record a real clear without
+  // making it look like the player drove through the physical ring.
+  clearOrbit(finishedSession=false){
+    if(this.orbitCleared||!finishedSession&&!this.passes.has(orbitGate.id))return false
     this.orbitCleared=true
     try{this.storage?.setItem(clearKey,'1')}catch{}
     return true

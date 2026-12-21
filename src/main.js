@@ -47,7 +47,7 @@ import { loadDriveProfile,selectHandling,handlingFor } from './drive-profile.js'
 import { chooseDrive, recordStore } from './physics/session.js'
 import {soloNitroBoost} from './physics/nitro.js'
 import {isSoloNitroPractice} from './nitro-practice.js'
-import {orbitEntryBlock} from './city/orbit-gate.js'
+import {orbitArrival,orbitEntryBlock,orbitGate} from './city/orbit-gate.js'
 import {bindRideTap} from './ride-tap.js'
 import { TickClock,stepSeconds,presetName,rulesetFor } from './physics/version.js'
 import { LocalFlightPose } from './local-flight-pose.js'
@@ -438,7 +438,7 @@ const presence=installPresence(friends,()=>saved.quickMode!=='solo',
 el('nick').addEventListener('change',()=>{if(saved.quickMode==='global')presence.networkChanged()})
 presence.update(phase)
 const showNavigation=navigation(saved,save,presence)
-const {spot:linkedSpot,mountain:linkedMountain}=markRide()
+const {spot:linkedSpot,mountain:linkedMountain,orbit:linkedOrbit}=markRide()
 function watchLeader(trace){
   if(!playing()||replay.active||race.match?.battle?.running||race.arena?.active)return
   const road=passIndex,live=race
@@ -451,7 +451,7 @@ function watchLeader(trace){
   })
 }
 const standings=passBoards(saved,()=>race,parkCity,(m,i,d)=>room.recordChange(m,i,d),watchLeader,restartPass,save,(variant,key)=>world.warmGhost(variant,key))
-const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,startPass:enterPass,startOrbit:enterOrbitPass,orbitBlock:()=>orbitLaunchBlock(race),standings,watchLeader,
+const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,startPass:enterPass,startOrbit:enterOrbitPass,teleportOrbit:teleportOrbitGate,orbitBlock:()=>orbitLaunchBlock(race),standings,watchLeader,
   park:parkCity
 })
 const cityAssetMessage='City assets could not load. Reload the game to retry.'
@@ -893,28 +893,44 @@ function currentOrbitLaunch(attempt){
   return orbitLaunch===attempt&&race===attempt.ride&&race.warps===attempt.warps
 }
 function enterOrbitPass(){
-  if(!world||lost||document.hidden||phase!=='drive'||!race.city||orbitSession||
+  return launchOrbit('drive')
+}
+function enterStandaloneOrbit(direction){
+  return launchOrbit('menu',direction)
+}
+function orbitBlock(source){
+  if(source==='drive')return orbitLaunchBlock(race)
+  if(split||pair||el('splitStart').disabled)return 'End the two-driver setup to play Solo'
+  return race.match||race.openLAN?'Switch to Solo to enter orbit':''
+}
+function returnFromOrbit(source,direction){
+  screenChange(source)
+  if(source==='menu'&&!lost&&!document.hidden)chooseSummit({orbit:true,direction})
+}
+function launchOrbit(source,direction){
+  if(!world||lost||document.hidden||phase!==source||orbitSession||
     orbitLaunch&&currentOrbitLaunch(orbitLaunch))return false
-  const reason=orbitLaunchBlock(race)
+  const reason=orbitBlock(source)
   if(reason){notify(reason,3800);return false}
+  if(source==='menu')radio.unlock()
   // Map travel, retry and recovery can replace the driver's stop without
   // replacing the City object or leaving the drive phase.
-  const attempt={ride:race,warps:race.warps}
+  const attempt={ride:race,warps:race.warps,source}
   orbitLaunch=attempt
   notify('Loading Orbital Gauntlet…',2200)
   import('./orbit-pass/session.js').then(({openOrbitSession})=>{
-    if(!currentOrbitLaunch(attempt)||phase!=='drive'||document.hidden||lost||orbitLaunchBlock(race))return
+    if(!currentOrbitLaunch(attempt)||phase!==source||document.hidden||lost||orbitBlock(source))return
     screenChange('orbit')
-    const session=openOrbitSession(world.renderer,()=>{
-      if(orbitSession===session&&phase==='orbit')screenChange('drive')
-    },()=>cityMap.clearOrbit?.())
-    orbitSession=session
+    const leave=()=>{if(orbitSession===session&&phase==='orbit')returnFromOrbit(source,direction)}
+    const session=openOrbitSession(world.renderer,leave,source==='drive'?()=>cityMap.clearOrbit():undefined,
+      {standalone:source==='menu'})
+    orbitSession=Object.assign(session,{leave})
     el('notice').hidden=true
   }).catch(error=>{
     if(!currentOrbitLaunch(attempt))return
     console.error('Orbital Gauntlet',error)
-    if(phase==='orbit'&&!orbitSession)screenChange('drive')
-    if(phase==='drive')notify('Orbit could not load. Retry from Map → Passes, or reload.',5000)
+    if((phase==='orbit'&&!orbitSession)||(phase===source&&source==='menu'))returnFromOrbit(source,direction)
+    if(phase===source)notify('Orbit could not load. Retry from '+(source==='menu'?'Downhill':'Map → Passes')+', or reload.',5000)
   }).finally(()=>{
     if(orbitLaunch===attempt)orbitLaunch=null
   })
@@ -1061,13 +1077,16 @@ function persist(){
 }
 // The mountain road is an adjacent terrain with its own solver, weather
 // and checkpoints. Keep the parked city game in memory for the return.
-function chooseSummit(){
+function chooseSummit(returning={}){
+  if(phase!=='menu'||split||el('summits'))return
+  if(orbitLaunch?.source==='menu')orbitLaunch=null
   localRidePreparation.cancel()
   const modal=document.createElement('dialog')
   modal.id='summits'
   modal.innerHTML='<header><b>MOUNTAIN PASSES</b><small>2.4 km · '+(saved.quickMode==='solo'?'Solo practice':!navigator.onLine?'Offline · Solo':saved.quickMode==='lan'?'LAN':'Global online')+'</small><button aria-label="Close">×</button></header><nav aria-label="Direction"><button data-side="1">↓ Downhill</button><button data-side="-1">↑ Uphill</button></nav><div></div>'
   const shared=linkedMountain()
-  let direction=shared?.direction??(saved.passDirection===-1?-1:1),sharedButton
+  const sharedOrbit=linkedOrbit()
+  let direction=shared?.direction??returning.direction??(saved.passDirection===-1?-1:1),sharedButton
   const sides=modal.querySelectorAll('nav button')
   function choose(value){
     direction=value
@@ -1077,6 +1096,12 @@ function chooseSummit(){
   for(const side of sides)side.onclick=()=>choose(+side.dataset.side)
   choose(direction)
   modal.querySelector('button').onclick=()=>modal.close()
+  const list=modal.querySelector('div')
+  function selected(){
+    modal.onclose=null
+    modal.close()
+    modal.remove()
+  }
   for(const [index,[name,angles]] of passes.entries()){
     const button=document.createElement('button')
     const card=mountainCard(index,angles,mountainSkies[index][3])
@@ -1087,21 +1112,30 @@ function chooseSummit(){
       button.querySelector('small').append(' · Shared')
     }
     button.onclick=()=>{
-      modal.onclose=null
-      modal.close()
-      modal.remove()
+      selected()
       mountain.free(direction)
       saved.passDirection=direction
       saved.mountainPass=index
       save()
       quickDrive(-4)
     }
-    modal.querySelector('div').append(button)
+    list.append(button)
   }
+  // Orbit is the existing platforming course, not a directional mountain
+  // index, ranked run, or matchmaking route.
+  const orbit=document.createElement('button')
+  orbit.type='button'
+  orbit.dataset.course='orbit'
+  const blocked=orbitBlock('menu')
+  orbit.disabled=!!blocked
+  orbit.innerHTML='<svg viewBox="0 0 120 32" aria-hidden="true" fill="none" stroke="currentColor"><circle cx="60" cy="16" r="10" stroke-width="1.5"/><ellipse cx="60" cy="16" rx="26" ry="5" transform="rotate(-16 60 16)" stroke-width="1.5"/><circle cx="82" cy="8" r="2" fill="currentColor"/></svg>'+orbitGate.name+'<small>'+(blocked||'Platforming · Solo · Fixed route'+(sharedOrbit?' · Shared':''))+'</small>'
+  orbit.onclick=()=>{if(enterStandaloneOrbit(direction))selected()}
+  list.prepend(orbit)
   modal.onclose=()=>modal.remove()
   document.body.append(modal)
   modal.showModal()
-  sharedButton?.focus()
+  const focus=sharedOrbit||returning.orbit?orbit:sharedButton
+  focus?.focus()
   standings.warm(false,()=>modal.open)
 }
 function turnPass(){
@@ -1233,6 +1267,19 @@ function goSpot(id,destination=null,deferDrive=false,keepSteering=false){
   if(!race.events?.enabled)notify(zones[eventById[id].zone].name,1150)
   return true
 }
+function teleportOrbitGate(){
+  if(!world||lost||document.hidden||phase!=='drive'||orbitSession)return false
+  const reason=orbitLaunchBlock(race)
+  if(reason){notify(reason,3800);return false}
+  // This travels to a static street pose in the current Solo City, not to
+  // the Orbital Radar challenge spawn. The warp invalidates a pending import.
+  if(!race.travel('orbital',0,orbitArrival)){notify('The entrance lane is blocked',2200);return false}
+  race.player.invulnerable=1.5
+  if(race.events){race.events.goal='';race.events.timer=0}
+  afterCityTravel()
+  notify('Orbital Gauntlet entrance · Map → Passes to enter',2300)
+  return true
+}
 function wireCity(match){
   match.onMove=()=>{
     cityMap.close()
@@ -1276,6 +1323,7 @@ function beginCity(match=null,open=null,start=null,nitroRule,deferDrive=false){
 }
 function quickDrive(mode){
   if(!world||lost)return
+  if(orbitLaunch?.source==='menu')orbitLaunch=null
   pair?.prepare(mode)
   const localRoute=mode===-4&&isLocalPass(saved.mountainPass)
   const lan=saved.quickMode!=='solo'&&!localRoute
@@ -1307,6 +1355,7 @@ function warmCityFrom(id,from,launch){
 click('startNitroPractice',()=>warmCityFrom('startNitroPractice','settings',()=>beginCity(null,null,null,soloNitroBoost)))
 click('city',()=>{
   if(!world||lost||phase!=='menu')return
+  if(orbitLaunch?.source==='menu')orbitLaunch=null
   radio.unlock()
   const card=el('city'),caption=card.querySelector('span')
   const label=caption.textContent,network=saved.quickMode
@@ -2176,8 +2225,8 @@ function animate(now){
     try{orbitSession.frame(now)}
     catch(error){
       console.error('Orbit graphics',error)
-      screenChange('drive')
-      notify('Orbital Gauntlet closed. Your City ride is unchanged.',5000)
+      orbitSession.leave()
+      notify('Orbital Gauntlet closed after a graphics problem.',5000)
     }
     return
   }
@@ -2357,6 +2406,7 @@ click('splitStart',async()=>{
   const button=el('splitStart')
   const ticket=splitEntry.begin(()=>{button.disabled=false})
   if(!ticket)return
+  if(orbitLaunch?.source==='menu')orbitLaunch=null
   const entryWorld=world
   const ownsEntry=()=>splitEntry.owns(ticket)&&world===entryWorld&&!split&&!lost&&
     phase==='menu'&&!document.hidden

@@ -3,15 +3,15 @@ import {tougeLength} from '../mountain-contract.js'
 // Original volcanic landforms, cut lining and reflectors. All paint is
 // indexed into the existing 120 m opaque chunk with no extra mesh passes.
 export const blackSunStyle=Object.freeze({
-  theme:'blackSun',accent:0xe9bf83,shelf:[0x4d454a,0x37333e],cliff:[0x62545b,0x3c3440,0x211d29],
-  bridge:[0x554650,0x211d29,0xf5c489],bank:-3,
+  theme:'blackSun',accent:0xe9bf83,shelf:[0x383052,0x262243],cliff:[0x423764,0x2d2448,0x1b1532],
+  bridge:[0x443650,0x211b37,0xf5c489],bank:-3,
   standaloneShoulders:true
 })
 
 const {shelf,cliff}=blackSunStyle
-const stone=0x2d2935,shade=0x201e28,clinker=0x54444c,iron=0x776064
-const chalk=0xe6d4ba,amber=0xf5b574,ash=0x594a50,rift=0x37303a
-const roof=0x25212b,liner=0x51434e,rail=0x6b575b
+const stone=0x24213d,shade=0x16132a,clinker=0x44345d,iron=0x5b4980
+const chalk=0xe6d4ba,amber=0xf5b574,ash=0x4e3a72,rift=0x292243
+const roof=0x201931,liner=0x413456,rail=0x605179
 const smooth=(a,b,s)=>{const t=Math.max(0,Math.min(1,(s-a)/(b-a)));return t*t*(3-2*t)}
 const ashBowl=s=>smooth(1176,1312,s)*(1-smooth(1700,1880,s))
 const mass=(s,c,w)=>1-smooth(w*.14,w,Math.abs(s-c))
@@ -98,12 +98,51 @@ export function paintBlackSun(first,end,width,api){
     }
   }
 
-  // The opening looks through Empty Gate, two broken banks of opposite
-  // weights rather than a gantry. The second group pinches a dogleg,
-  // then leaves the long ash basin mostly empty.
+  // Cut blades flank Totality Rim. Their lean and split triangular
+  // facets are born from an unequal fracture profile. Near rocks reflect
+  // only violet ambient and a narrow glimpse of the corona on one edge.
+  const shatter=[[-.84,-.51],[-.64,-.91],[.41,-.79],[.94,-.09],[.51,.65],[-.13,.91],[-.82,.35]]
+  function blade(s,side,x,r,h,seed){
+    at(s)
+    const base=blackSunGround(s,side,x)-1.9
+    const lean=r*(.48+.38*Math.sin(seed*1.17))
+    const angle=Math.sin(.68*seed)*.72
+    const twist=Math.cos(seed*.86)*.17
+    function point(t,i,ink,light){
+      const [u,v]=shatter[i]
+      const theta=angle+t*twist,scale=1-.62*t
+      const x0=side*(x+lean*t+(u*Math.cos(theta)-v*Math.sin(theta))*r*scale)
+      const z=(v*Math.cos(theta)+u*Math.sin(theta))*r*(1-.54*t)-t*.55*r
+      const fracture=.12*Math.sin(seed+i*2.7)+.09*Math.cos(i*1.58-seed)
+      return p(x0,base+h*t*(1.+fracture*t),z,ink,light)
+    }
+    const hue=[shade,0x292344,0x493572,shade,0x312a52,0x3d2c61,0x211a40]
+    const crown=p(side*(x+lean+.38*r),base+h*1.01,-r*.64,0x65508f,.78)
+    const top=.81+.06*Math.sin(seed*.35)
+    for(let i=0;i<shatter.length;i++){
+      const n=(i+1)%shatter.length,tone=hue[(i+seed)%hue.length]
+      const a=point(0,i,tone,.59),b=point(0,n,tone,.69)
+      const c=point(.36,n,tone,.94),d=point(.36,i,tone,.80)
+      const e=point(top,n,tone,1.08),f=point(top,i,tone,.93)
+      const chip=p(side*(x+lean*.59),base+h*.57,-.39*r,0x6d52a2,.81)
+      quad(a,b,c,d)
+      if((i+seed)%4===1){tri(d,c,chip);tri(chip,c,e);tri(chip,e,f);tri(d,chip,f)}
+      else quad(d,c,e,f)
+      tri(f,e,crown)
+    }
+  }
+  for(const [s,k,x,r,h,n] of [
+    [38,-1,18.6,6.7,8.4,8],[54,1,16.9,6.4,7.8,11],
+    [64,-1,23.1,7.1,15.2,21],[79,-1,28.8,9.3,25.9,18],[95,-1,35.9,10.1,29.3,7],
+    [106,1,25.8,7.9,18.2,29],[123,1,33.8,8.8,26.4,13],[156,1,37.3,7.1,13.7,16],
+    [162,-1,30.2,8.8,17.1,26],
+    [1434,-1,34,10.3,21.5,23],[1503,1,33.3,9.4,19.5,15],[1541,1,41.9,11.3,23.3,10],
+    [2070,-1,29.7,7.2,12.9,27],[2112,-1,46.9,10.7,18.2,9]
+  ])if(within(s))blade(s,k,x,r,h,n)
+
+  // Layered basalt teeth pinch the dogleg, then the lower caldera
+  // deliberately opens for the planetary horizon and the radio dish.
   const teeth=[
-    [66,-1,20,5.2,13,2],[77,-1,23,6.6,22,3],[91,-1,30,7.4,28,5],
-    [106,1,25,7.1,17,7],[120,1,36,9.3,25,9],[161,-1,29,8.5,16,11],
     [248,1,27,6.3,12,8],[286,1,24,7.0,15,12],[329,-1,27,7.4,15,13],
     [450,-1,16,4.7,9,10],[472,-1,17.4,6.2,20,12],[484,-1,22.9,6.7,27,14],
     [500,-1,24.5,7.9,30,15],[518,-1,30,10.1,36,17],[542,-1,23,7.4,26,18],
@@ -134,7 +173,7 @@ export function paintBlackSun(first,end,width,api){
       return p(x0,y,z,ink,.88+.17*Math.cos(phase+i*1.42))
     })
     let low=level(0,shade)
-    for(const [t,ink] of [[.27,clinker],[.34,rift],[.57,0x64515a],[.63,stone],[1,clinker]]){
+    for(const [t,ink] of [[.27,clinker],[.34,rift],[.57,0x503f70],[.63,stone],[1,clinker]]){
       const high=level(t,ink)
       for(let i=0;i<plan.length;i++){
         const j=(i+1)%plan.length
@@ -157,8 +196,7 @@ export function paintBlackSun(first,end,width,api){
   // under the higher profile make the first field and the ash traverse
   // read as solid ground without turning either stretch into a rock wall.
   for(const [s,k,x,r,d,h,a] of [
-    [24,-1,12.7,4.7,8.0,4.6,2.4],[39,-1,17.4,6.6,10.3,5.1,2.9],
-    [54,1,16.9,6.4,11.9,5.0,3.8],[1336,-1,17,5.7,8.8,4.7,4.1],
+    [24,-1,12.7,4.7,8.0,4.6,2.4],[1336,-1,17,5.7,8.8,4.7,4.1],
     [1416,1,14.4,5.9,11.7,4.9,1.8],[1452,-1,15.2,6.8,10.1,4.8,3.1],
     [1495,-1,24.3,9.3,15.9,6.2,5.1],[1532,1,18.3,5.8,13.4,5.6,3.5],
     [1638,-1,16.4,8.1,9.9,4.4,4.9]

@@ -117,7 +117,12 @@ try{
   assert.equal(await rows.nth(rowCount-2).locator('span').textContent(),'Hidden pass','Unknown mountain passes stay unnamed')
   await page.keyboard.press('Enter')
   assert.equal(await last.getAttribute('aria-pressed'),'true')
-  assert(await el('passSummit').isHidden(),'An undiscovered pass cannot be entered from the map')
+  assert(await el('passSummit').isVisible(),'Orbital solo access is independent of discovery')
+  assert(await el('passOrbitTeleport').isVisible(),'Orbital offers distinct teleport and direct-entry actions')
+  assert(await el('passStandings').isHidden(),'Orbital is not a ranked City pass')
+  await rows.nth(rowCount-2).tap()
+  assert(await el('passSummit').isHidden(),'Ordinary undiscovered passes still cannot launch from the map')
+  assert(await el('passOrbitTeleport').isHidden(),'The Orbital teleport must not spill onto other entries')
 
   const compactWidth=(await el('districtGrid').boundingBox()).width
   await tap('mapView')

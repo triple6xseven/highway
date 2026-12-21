@@ -11,8 +11,9 @@ const clock=sec=>{
 }
 const value=(el,content)=>{if(el.textContent!==content)el.textContent=content}
 
-export function makeOrbitOverlay({start,retry,leave,length=0}){
+export function makeOrbitOverlay({start,retry,leave,length=0,standalone=false}){
   const before=document.activeElement,scope=new AbortController(),{signal}=scope
+  const section=standalone?'Solo challenge':'City Pass',destination=standalone?'Downhill':'City'
   const root=document.createElement('section')
   root.className='orbitOverlay'
   root.setAttribute('role','dialog')
@@ -20,7 +21,7 @@ export function makeOrbitOverlay({start,retry,leave,length=0}){
   root.setAttribute('aria-label','Orbital Gauntlet')
   root.innerHTML=`
     <div class="orbitHud">
-      <div class="orbitHudTag"><b>Orbital Gauntlet</b><span>City Pass · Flight deck</span></div>
+      <div class="orbitHudTag"><b>Orbital Gauntlet</b><span>${section} · Flight deck</span></div>
       <div class="orbitReadout">
         <span class="orbitHearts" role="img"></span>
         <span class="orbitCheckpoint"></span>
@@ -32,14 +33,14 @@ export function makeOrbitOverlay({start,retry,leave,length=0}){
     <p class="orbitLive orbitSr" role="status" aria-atomic="true"></p>
     <div class="orbitCurtain">
       <div class="orbitPanel">
-        <p class="orbitKicker">City Pass · Orbital Lab</p>
+        <p class="orbitKicker">${section} · Orbital Lab</p>
         <h2></h2>
         <p class="orbitSummary"></p>
         <p class="orbitKeys">Drive <kbd>W</kbd> · Brake <kbd>S</kbd> · Steer <kbd>A</kbd> <kbd>D</kbd> · Jump <kbd>Space</kbd><br>Arrow keys also work.</p>
         <p class="orbitTouchHint">Steer left or right. Use Drive to build speed. Jump keeps the throttle on.</p>
         <div class="orbitPanelActions">
           <button type="button" class="orbitPrimary"></button>
-          <button type="button" data-orbit-action="leave">Return to City</button>
+          <button type="button" data-orbit-action="leave">Return to ${destination}</button>
         </div>
       </div>
     </div>
@@ -220,7 +221,7 @@ export function makeOrbitOverlay({start,retry,leave,length=0}){
     keys.hidden=touchHint.hidden=next!=='ready'
     value(title,next==='ready'?'Orbital Gauntlet':next==='finished'?'Run complete':'Run over')
     value(summary,next==='ready'?'Carry speed onto ramps, clear the gaps and reach Earthward Gate. You have three lives; checkpoints save your return pad.':
-      next==='finished'?'Earthward Gate reached in '+elapsed+'.':'All three lives spent. Start a fresh run or return to the city.')
+      next==='finished'?'Earthward Gate reached in '+elapsed+'.':'All three lives spent. Start a fresh run or return to '+(standalone?'Downhill.':'the city.'))
     value(primary,next==='ready'?'Start run':next==='finished'?'Run again':'Retry')
     primary.focus({preventScroll:true})
   }

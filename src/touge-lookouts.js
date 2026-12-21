@@ -4,6 +4,7 @@ import {lanternRestMarks} from './course-design/lantern-rest.js'
 import {paintLanternRestAssets} from './touge-lantern-assets.js'
 import {blackSunStyle,paintBlackSun} from './course-design/black-sun-forms.js'
 import {paintBlackSunObservatory} from './course-design/black-sun-observatory.js'
+import {paintNearAnchors} from './course-design/near-anchors.js'
 
 // Authored landscapes use the existing opaque 120 m batches and
 // light sprites. They are outside the timed ribbon, not driveable geometry.
@@ -26,10 +27,14 @@ export function paintLookouts(style,first,end,width,api){
     paintBlackSun(first,end,width,api)
     return paintBlackSunObservatory(first,end,width,api)
   }
-  if(style===sunlineStyle)return paintSunline(first,end,width,api)
+  if(style===sunlineStyle){
+    paintSunline(first,end,width,api)
+    return paintNearAnchors(style.theme,first,end,width,api)
+  }
   if(style===lanternRestStyle){
     paintLanternRest(first,end,width,api)
-    return paintLanternRestAssets(first,end,width,api,lanternRestMarks)
+    paintLanternRestAssets(first,end,width,api,lanternRestMarks)
+    return paintNearAnchors(style.theme,first,end,width,api)
   }
   const {anchor,band,box,v,tri,glow,routePoint,tougeGrade,isTunnel}=api
   const {accent}=style
@@ -298,4 +303,5 @@ export function paintLookouts(style,first,end,width,api){
     }
     for(const [s,k,type] of relayMarks)if(s>=first&&s<end)relay(s,k,type)
   }
+  paintNearAnchors(style.theme,first,end,width,api)
 }

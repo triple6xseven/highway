@@ -122,6 +122,7 @@ const markup=`
       <div class="passHeading"><strong></strong><span>2.53 km</span></div>
       <div id="passList"></div>
       <div class="passOptions"><button id="passGuide" class="primary" type="button"></button>
+        <button id="passOrbitTeleport" type="button" title="Teleport to the blue ring on the west road in Helios Plaza" hidden>Teleport</button>
         <button id="passSummit" type="button" hidden>Summit ↓</button>
         <button id="passStandings" type="button" hidden>Records</button></div>
       <small id="orbitEntryHint" role="status" hidden></small>
@@ -219,7 +220,7 @@ function alignArrow(el,p,x,z){
   el.style.transform=`rotate(${bearing}rad)`
 }
 
-export function installCityMap({saved,save,game,park,travel,startPass,startOrbit=()=>false,orbitBlock=()=>orbitEntryBlock(game()),radio,notify,standings,watchLeader}){
+export function installCityMap({saved,save,game,park,travel,startPass,startOrbit=()=>false,teleportOrbit=()=>false,orbitBlock=()=>orbitEntryBlock(game()),radio,notify,standings,watchLeader}){
   const panel=document.createElement('dialog')
   panel.className='panel'
   panel.id='cityMap'
@@ -339,14 +340,22 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   }
   const passList=get('passList'),passPins=get('passPins'),directions=get('passGuide')
   const colour=g=>'#'+g.ink.toString(16).padStart(6,'0')
-  const summit=get('passSummit'),passRecords=get('passStandings'),orbitHint=get('orbitEntryHint')
+  const summit=get('passSummit'),teleport=get('passOrbitTeleport'),passRecords=get('passStandings'),orbitHint=get('orbitEntryHint')
+  function orbitAction(action){
+    const reason=orbitBlock()
+    if(reason){notify(reason);return false}
+    return action()!==false
+  }
   summit.onclick=()=>{
-    if(!chosen||!exploration.passes.has(chosen.id)||summit.disabled)return
+    if(!panel.open||!passPage||!chosen||summit.hidden||summit.disabled)return
     if(chosen===orbitGate){
-      const reason=orbitBlock()
-      if(reason){notify(reason);return}
-      if(startOrbit()===false)return
-    }else if(!startPass(chosen,1))return
+      if(!orbitAction(startOrbit))return
+    }else if(!exploration.passes.has(chosen.id)||!startPass(chosen,1))return
+    clearGuide()
+    close()
+  }
+  teleport.onclick=()=>{
+    if(!panel.open||!passPage||chosen!==orbitGate||teleport.disabled||!orbitAction(teleportOrbit))return
     clearGuide()
     close()
   }
@@ -355,13 +364,15 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   }
   function updatePassAction(g,known){
     const orbit=g===orbitGate,city=game(),p=city.player
-    const reason=orbit&&known?orbitBlock():''
-    summit.hidden=!known
+    const reason=orbit?orbitBlock():''
+    summit.hidden=!known&&!orbit
     summit.disabled=orbit?!!reason:!!(city.arena?.active||city.match?.battle?.current||p.prototype)
+    teleport.hidden=!orbit
+    teleport.disabled=!!reason
     text(summit,orbit?'Enter orbit':'Summit ↓')
-    summit.title=!known?'':orbit?reason||'Start Orbital Gauntlet in Solo':'Travel to the top of '+g.name
+    summit.title=orbit?reason||'Start Orbital Gauntlet in Solo':known?'Travel to the top of '+g.name:''
     passRecords.hidden=!known||orbit
-    const note=reason||(orbit&&!known?orbitGate.approach:orbit&&exploration.orbitCleared?'Gauntlet cleared · Local':'')
+    const note=reason||(orbit?(exploration.orbitCleared?known?'Gauntlet cleared · Local':'Cleared · Blue ring not yet found':!known?orbitGate.approach:''):'')
     setHidden(orbitHint,!note)
     text(orbitHint,note)
   }
@@ -387,7 +398,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     }
     directions.disabled=!known&&!orbit
     updatePassAction(g,known)
-    text(directions,guide===g.id?'Clear guide':!known?(orbit?'Guide to entrance':'Find the entrance by car'):here?'Resume':'Guide')
+    text(directions,guide===g.id?'Clear guide':!known&&!orbit?'Find the entrance by car':here?'Resume':'Guide')
     directions.title=orbit?'Mark the blue ring on the west road in Helios Plaza':!known?'Explore the streets to reveal this pass':
       'Follow public streets to the marked pass turnoff'
   }
@@ -1130,6 +1141,6 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
       tab=kind
     }
   }
-  return {attach,open,close,update,clear,recording,clearOrbit:()=>exploration.clearOrbit(),get visible(){return panel.open},get book(){return book},
+  return {attach,open,close,update,clear,recording,clearOrbit:()=>exploration.clearOrbit(true),get visible(){return panel.open},get book(){return book},
     get summitPreview(){return panel.open&&passPage&&chosen!==orbitGate&&!summit.hidden&&!summit.disabled?chosen:null}}
 }

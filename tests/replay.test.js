@@ -79,6 +79,14 @@ test('Replay shares each practice mountain and direction without routing uphill 
   assert.deepEqual(parseRide('#ride/downhill'),{id:'downhill',spot:undefined})
 })
 
+test('Orbital has a Downhill landing link, but no mountain direction or City replay ID',()=>{
+  assert.deepEqual(parseRide('#ride/downhill/orbital-gauntlet'),{id:'downhill',orbit:true})
+  for(const hash of ['#ride/downhill/orbital-gauntlet/uphill','#ride/downhill/orbital-gauntlet/downhill',
+    '#ride/city/orbital-gauntlet','#ride/trial/orbital-gauntlet']){
+    assert.equal(parseRide(hash),null,hash)
+  }
+})
+
 test('Replay route links reject unknown or malformed spots and non-city destinations with spots',()=>{
   for(const hash of ['#ride/city/ridge11','#ride/city/ridge12','#ride/city/ridge13','#ride/city/unknown-meet','#ride/city/solar--court','#ride/city/solar-court/',
     '#ride/city/solar%2Dcourt','#ride/downhill/relay-yard','#ride/city-test/solar-court',

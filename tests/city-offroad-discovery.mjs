@@ -4,13 +4,17 @@
 import assert from 'node:assert/strict'
 import {chromium,devices} from 'playwright'
 import {preview} from 'vite'
+import {fieldSites} from '../src/city/offroad-discovery.js'
 
 const key='highway.city.field-note1.dawn-dial'
+const dial=fieldSites.find(site=>site.id==='dawn-dial')
 const server=await preview({base:'/highway/',logLevel:'error',preview:{host:'127.0.0.1',port:0}})
 let browser
 try{
-  browser=await chromium.launch(process.platform==='win32'?
-    {channel:'chromium',args:['--enable-gpu','--use-angle=d3d11']}:{args:['--enable-unsafe-swiftshader']})
+  browser=await chromium.launch(process.env.CHROMIUM_EXECUTABLE?
+    {executablePath:process.env.CHROMIUM_EXECUTABLE,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']}:
+    process.platform==='win32'?{channel:'chromium',args:['--enable-gpu','--use-angle=d3d11']}:
+    {args:['--enable-unsafe-swiftshader']})
   const {defaultBrowserType,...phone}=devices['iPhone 11 Pro Max landscape']
   const context=await browser.newContext({...phone,viewport:{width:896,height:414},
     deviceScaleFactor:1,serviceWorkers:'block'})
@@ -101,14 +105,47 @@ try{
   const point=(type,dy)=>touch.send('Input.dispatchTouchEvent',{
     type,touchPoints:[{x,y:y+dy,id:1}]})
   const up=()=>touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+  // The target is the lot, not a timed button hold. Approach at walking
+  // speed, reading the live position and speed on animation frames. A
+  // fast host must not build enough momentum between 100 ms polls to
+  // cross the entire discovery area before the service brake stops it.
+  const approachX=dial.x+3.0
+  async function approach(dy,accelerating){
+    await point('touchMove',dy)
+    const result=await page.waitForFunction(({x,accelerating})=>{
+      const r=highwayReport()
+      if(r.phase!=='drive'||!r.city||r.lost)throw Error('Dawn Dial approach left the live ride')
+      return r.city.x<=x||(accelerating?r.speed>=1.85:r.speed<=1.10)
+        ?{x:r.city.x,speed:r.speed,throttle:r.physics.throttle,brake:r.physics.brake}:false
+    },{x:approachX,accelerating},{polling:'raf',timeout:12000})
+    const sample=await result.jsonValue()
+    await result.dispose()
+    return sample
+  }
+  let stopped,leg
   try{
     await point('touchStart',0)
-    await point('touchMove',-18)
-    await wait(()=>highwayReport().physics?.throttle>.06&&highwayReport().physics.throttle<.42)
-    await wait(()=>highwayReport().city.x<-496.4)
+    await point('touchMove',-12)
+    await page.waitForFunction(()=>highwayReport().physics?.throttle>.06&&highwayReport().physics.throttle<.28,
+      undefined,{polling:'raf',timeout:12000})
+    for(let i=0;i<10;i++){
+      leg=await approach(-12,true)
+      if(leg.x<=approachX)break
+      leg=await approach(20,false)
+      if(leg.x<=approachX)break
+    }
+    assert(leg.x<=approachX&&leg.speed<3.7,'Approach the dial at walking speed, not in a coast-through: '+JSON.stringify(leg))
     await point('touchMove',58)
-    await wait(()=>highwayReport().speed<.35)
+    const report=await page.waitForFunction(()=>{
+      const r=highwayReport()
+      return r.physics?.brake>.75&&r.speed<.22&&!r.city.reverse?
+        {x:r.city.x,z:r.city.z,speed:r.speed,brake:r.physics.brake}:false
+    },undefined,{polling:'raf',timeout:12000})
+    stopped=await report.jsonValue()
+    await report.dispose()
   }finally{await up()}
+  assert(Math.hypot(stopped.x-dial.x,stopped.z-dial.z)<3.8,
+    'Native brake must stop well inside the lot: '+JSON.stringify(stopped))
   try{await page.waitForFunction(k=>localStorage.getItem(k)==='1',key,{polling:100,timeout:14000})}
   catch(error){
     const stopped=await page.evaluate(()=>({city:highwayReport().city,speed:highwayReport().speed}))
@@ -118,7 +155,7 @@ try{
   assert.equal(after.hits,before.hits)
   assert.equal(after.city.breaks,before.city.breaks,'Pull-in does not require clipping a roadside prop')
   assert.equal(after.warps,before.warps)
-  assert(after.city.x>-505&&after.city.x<-495,'Stop beside the dial instead of driving through it')
+  assert(Math.hypot(after.city.x-dial.x,after.city.z-dial.z)<3.8,'Stop beside the dial instead of driving through it')
   assert.match(await page.locator('#notice').textContent(),/Field note found · Dawn Dial/)
   await map()
   assert.match(await page.locator('#siteTip').textContent(),/lamplighters/)
@@ -127,7 +164,7 @@ try{
   await map()
   assert.match(await page.locator('#mapHint').textContent(),/Discovered · 1 \/ 3/)
   assert.deepEqual(errors,[])
-  console.log(JSON.stringify({roadside:{start:[roadStart.city.x,roadStart.city.z],arrival:[roadEnd.city.x,roadEnd.city.z],noteAwarded:false},before:before.city,after:after.city,warps:after.warps-before.warps,errors}))
+  console.log(JSON.stringify({roadside:{start:[roadStart.city.x,roadStart.city.z],arrival:[roadEnd.city.x,roadEnd.city.z],noteAwarded:false},before:before.city,approach:leg,stopped,after:after.city,warps:after.warps-before.warps,errors}))
 }finally{
   await browser?.close()
   await server.close()

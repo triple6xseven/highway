@@ -819,6 +819,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   const {signal}=lifetime
   window.addEventListener('resize',resize,{signal})
   canvas.addEventListener('webglcontextlost',lens.releaseLostGPU,{signal})
+  canvas.addEventListener('webglcontextlost',()=>{if(gl.isContextLost())touge?.loseFarGPU()},{signal})
   canvas.addEventListener('webglcontextlost',cityScene.suspend,{signal})
   canvas.addEventListener('webglcontextlost',effectWarm.reset,{signal})
   const observer=window.ResizeObserver?new ResizeObserver(resize):null

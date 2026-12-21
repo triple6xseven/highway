@@ -1,11 +1,14 @@
 // Production HTML, real touch steering/acceleration and visible map controls.
-// Each fixture changes only the starting parking spot, not discovery state.
+// Each fixture parks near the entrance for real discovery, then on a
+// public street for route guidance. It never writes the new discovery ID.
 import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {chromium,devices} from 'playwright'
 import {preview} from 'vite'
 import {climbs} from '../src/city/climbs.js'
 import {elevation} from '../src/city/atlas.js'
+import {createPassStreetApproach,passStreetEntry} from '../src/city/pass-street-guide.js'
+import {scenicRouteSvg} from '../src/city/scenic-route.js'
 
 const root=fileURLToPath(new URL('../',import.meta.url)),legacy=climbs.slice(0,8).map(g=>g.id)
 const server=await preview({root,base:'/highway/',logLevel:'error',preview:{host:'127.0.0.1',port:0,open:false}})
@@ -27,16 +30,34 @@ try{
     })
     await ctx.routeWebSocket('**/*',s=>s.close())
     const park={x:g.x,z:g.z-g.dir*3,azimuth:g.dir>0?Math.PI:0,altitude:elevation(g.x,g.z-g.dir*3),spot:'glass',ridge:0,climb:0}
-    await ctx.addInitScript(({park,legacy})=>{
+    const turnoff=passStreetEntry(g),streetX=turnoff.x-36
+    const streetPark={x:streetX,z:turnoff.z,azimuth:Math.PI/2,altitude:elevation(streetX,turnoff.z),spot:'glass',ridge:0,climb:0}
+    const plan=p=>createPassStreetApproach({city:true,player:p,warps:0},g)
+    assert.equal(plan(park),null,'The discovery fixture is on the apron, outside the public street graph')
+    const leg=plan(streetPark)?.leg
+    assert.deepEqual(leg?.points,[[streetPark.x,streetPark.z],[turnoff.x,turnoff.z]],'The guide fixture joins the actual public turnoff lane')
+    await ctx.addInitScript(({park,streetPark,legacy})=>{
       Object.defineProperty(navigator,'onLine',{value:false});Object.defineProperty(navigator,'getGamepads',{value:()=>[]})
+      const cityPark=new URLSearchParams(location.search).has('street-guide-fixture')?streetPark:park
       localStorage.setItem('highway.afterglow.v1',JSON.stringify({quickMode:'solo',quality:'eco',muted:true,
-        view:'chase',control:'touch',handling:'sport',weather:'clear',cityPark:park,showLeader:false,
+        view:'chase',control:'touch',handling:'sport',weather:'clear',cityPark,showLeader:false,
         graphics:{target:'30',adaptiveQuality:false,resolution:60,effects:'low',shadows:'off',reflections:'simple'}}))
       if(!localStorage.getItem('highway.city.explore1'))localStorage.setItem('highway.city.explore1',legacy.join('|'))
-    },{park,legacy})
+    },{park,streetPark,legacy})
     const el=id=>page.locator('#'+id),row=el('passList').locator('button').nth(g.index)
-    const open=async()=>{await el('cityStop').tap();await el('passView').tap();await row.tap()}
-    const launch=async()=>{await page.goto(url);await page.waitForFunction(()=>window.highwayReport?.().draws>0);await el('city').tap();await page.waitForFunction(()=>highwayReport().phase==='drive'&&!!highwayReport().city)}
+    const open=async()=>{
+      await el('cityMap').waitFor({state:'hidden',timeout:8000})
+      await el('cityStop').tap();await el('passView').tap();await row.tap()
+    }
+    const launch=async(street=false)=>{
+      const start=new URL(url)
+      if(street)start.searchParams.set('street-guide-fixture','1')
+      await page.goto(start.href)
+      await page.waitForFunction(()=>window.highwayReport?.().draws>0)
+      await el('city').tap()
+      await page.waitForFunction(()=>highwayReport().phase==='drive'&&!!highwayReport().city)
+    }
+    const position=()=>page.evaluate(()=>{const r=highwayReport();return [r.city.x,r.city.z,r.warps]})
     try{
       await launch();console.log(g.number,'city open');await open()
       assert.equal(await el('passList').locator('button').count(),12)
@@ -49,12 +70,16 @@ try{
       assert(await el('passSummit').isHidden())
       assert(await el('passStandings').isHidden())
       console.log(g.number,'clue checked');await el('leaveMap').tap()
+      await el('cityMap').waitFor({state:'hidden',timeout:8000})
       const touch=await ctx.newCDPSession(page),{x,y,width,height}=await el('gas').boundingBox()
       await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:x+width/2,y:y+height/2}]})
       try{await page.waitForFunction(id=>localStorage.getItem('highway.city.explore1')?.split('|').includes(id),g.id)}
       finally{await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})}
       assert.equal(await page.evaluate(()=>highwayReport().city.pass),g.name);console.log(g.number,'found')
-      await launch();await open()
+      await launch(true)
+      const beforeGuide=await position()
+      assert.deepEqual(beforeGuide.slice(0,2),[streetPark.x,streetPark.z])
+      await open()
       assert.equal(await row.locator('span').textContent(),g.name)
       assert.equal(await el('passAside').locator('.passHeading span').textContent(),'9 / 12')
       assert(await el('passPins').locator('button').nth(g.index).isVisible())
@@ -62,6 +87,8 @@ try{
       await el('passGuide').tap()
       await open()
       assert.equal(await el('passGuide').textContent(),'Clear guide')
+      assert.deepEqual(await position(),beforeGuide,'A street guide must not move or warp the City driver')
+      assert.equal(await el('scenicStreetRoute').locator('path').first().getAttribute('d'),scenicRouteSvg(leg.points))
       await el('passStandings').tap()
       assert.equal(await el('descentTitle').textContent(),g.name)
       assert.equal(await el('descentScope').inputValue(),'local')

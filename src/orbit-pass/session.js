@@ -6,13 +6,13 @@ import {makeOrbitOverlay} from './overlay.js'
 
 const tick=1/120,maxFrame=8*tick,maxPixels=920000
 
-export function openOrbitSession(renderer,leave,onClear=()=>{}){
+export function openOrbitSession(renderer,leave,onClear=()=>{},{standalone=false}={}){
   const run=new OrbitRun(orbitTrack)
   const {scene,camera,update,dispose:freeScene}=makeOrbitView(orbitTrack)
   let overlay
   try{
     overlay=makeOrbitOverlay({
-      length:orbitTrack.finish,
+      length:orbitTrack.finish,standalone,
       start:()=>run.start(),retry:()=>{overlay.resetInput?.();run.retry();run.start()},leave
     })
   }catch(error){freeScene();throw error}
