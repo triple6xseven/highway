@@ -80,7 +80,7 @@ test('Replay shares each practice mountain and direction without routing uphill 
 })
 
 test('Replay route links reject unknown or malformed spots and non-city destinations with spots',()=>{
-  for(const hash of ['#ride/city/ridge11','#ride/city/ridge12','#ride/city/unknown-meet','#ride/city/solar--court','#ride/city/solar-court/',
+  for(const hash of ['#ride/city/ridge11','#ride/city/ridge12','#ride/city/ridge13','#ride/city/unknown-meet','#ride/city/solar--court','#ride/city/solar-court/',
     '#ride/city/solar%2Dcourt','#ride/downhill/relay-yard','#ride/city-test/solar-court',
     '#ride/downhill/ridge99/uphill','#ride/downhill/ridge9','#ride/downhill/ridge9/steep',
     '#ride/downhill/ridge9/uphill/extra','#ride/city/slalom/uphill','#ride/trial/ridge9/uphill']){

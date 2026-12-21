@@ -21,7 +21,7 @@ test('the 12th Passes row is discovered by a real unranked City drive and keeps 
   const book=new Exploration().load(progress,[])
   assert.equal(book.routes,12)
   assert.equal(climbs.length,11)
-  assert.equal(passes.length,13)
+  assert.equal(passes.length,14)
   assert.equal(eventById[orbitGate.id],undefined,'Not a rank/warp activity')
   assert.deepEqual([...book.passes],['canyon','ridge5'])
   assert.equal(book.clearOrbit(),false,'Cannot mark a locked gauntlet cleared')

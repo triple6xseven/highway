@@ -1,3 +1,5 @@
+import {paintSunlineCoast} from './sunline-coast.js'
+import {paintSunlineSignals} from './sunline-signals.js'
 // Original Sunline forms. The opaque vertices and sparse point lamps go
 // into the normal 120 m roadside batches: no scene objects, texture fetches,
 // reflection pass or GPU allocations specific to any landmark.
@@ -12,7 +14,7 @@ export const sunlineStyle={
 const plum=0x291b47,ceramic=0x6e3a79,gem=0xb44690,coral=0xf0739c
 const blush=0xffb8b4,cyan=0x84e8ec,deep=0x171b42,pool=0x1d254e
 const sea=-49,seaRows=[-110,-78,-50,-29,-14,14,29,50,78,110]
-const horizonPaint=[0x302353,0x40265c,0x4b2a62,0x552e62,0x69365e,0x67335f,0x582f62,0x4a2d61,0x3e285c,0x302555]
+const horizonPaint=[0x53315f,0x5c376b,0x514b78,0x3e527b,0x403864,0x53406f,0x5d5284,0x624780,0x594076,0x523368]
 
 export function paintSunline(first,end,width,api){
   const {anchor,band,box,v,tri,glow,routePoint,tougeGrade}=api
@@ -146,26 +148,6 @@ export function paintSunline(first,end,width,api){
     lamp(t,.02+floor+h,face,blush,2.7)
   }
 
-  // A terminal skyline built as asymmetric stepped glass superstructures;
-  // warm windows are horizontal facade strips rather than point sparkle.
-  function arcade(s,k,i){
-    at(s)
-    const x=k*(29+9.4*i),d=5.3+i*1.5,z=5-i*3.4,y=sea-here.y
-    const h=-y+5.0+3.4*i,w=9.8+i*1.5
-    block(x,y+h*.38,z,w,h*.76,d*2,plum)
-    block(x-k*1.9,y+h*.69,z,w*.79,h*.62,d*1.77,ceramic)
-    block(x-k*3.2,y+h*.95,z,w*.59,h*.13,d*1.54,gem)
-    block(x-k*3.4,y+h*1.037,z,w*.64,.21,d*1.58,coral)
-    for(const side of [-1,1])for(let n=1;n<=5;n++){
-      const vv=y+h*(.12+n*.123),zz=z+side*(d+.034)
-      const win=n%2?0xa574ad:0xcf7f96
-      const xx=x+w*(.39-n*.025)
-      q(p(x-w*.37,vv,zz,win),p(xx,vv,zz,win),
-        p(xx,vv+.11,zz,blush),p(x-w*.37,vv+.11,zz,win))
-    }
-    lamp(x-k*3.4,y+h*1.066,z,blush,4)
-  }
-
   for(const [s,hero] of [[74,false],[1718,true],[2264,false]])if(s>=first&&s<end)aperture(s,hero)
   for(const [from,to,k] of [[224,420,1],[419,532,-1],[1178,1370,1],[1962,2098,-1]]){
     let i=0
@@ -173,6 +155,8 @@ export function paintSunline(first,end,width,api){
   }
   for(const [s,k,i] of [[571,-1,0],[607,-1,1],[646,-1,2],[728,1,1],[802,1,2],[945,-1,1],[997,1,0],
     [1495,-1,0],[1548,-1,1],[1607,-1,2],[1800,1,0],[1912,1,1]])if(s>=first&&s<end)mirrorLock(s,k,i)
-  for(const [s,k,i] of [[1044,1,0],[1091,1,1],[1118,1,2],[1574,1,0],[1641,1,1],[2128,-1,1],
-    [2176,-1,2],[2192,1,0],[2238,-1,0],[2264,1,2],[2315,1,1],[2365,-1,0]])if(s>=first&&s<end)arcade(s,k,i)
+
+
+  paintSunlineCoast(first,end,width,api)
+  paintSunlineSignals(first,end,width,api)
 }

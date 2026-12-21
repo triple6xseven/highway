@@ -50,6 +50,41 @@ export function paintLanternRestAssets(first,end,width,api,marks=[]){
     block(x,(top+bottom)*.5,z,w,top-bottom,d,C.granite)
   }
 
+  // First warm window appears immediately on the dark shoulder. The
+  // gable faces approaching drivers; the porch faces the road, not the void.
+  function keeper(){
+    const x=14.1,z=0
+    const wood=0x59483c,bronze=0xab6d40,window=0xffbb79
+    block(x-.61,-.17,z,6.42,.40,9.3,C.granite)
+    for(const a of [-2.62,1.67])for(const b of [-3.16,3.16])footing(x+a,b,1.42,1.32,-.35)
+    block(x,1.60,0,4.59,3.1,6.55,wood)
+    roof(x,z,5.86,7.44,3.19,1.46,.08)
+    block(x+1.24,4.12,1.80,.69,2.18,.75,C.granite)
+    block(x+1.24,5.12,1.80,.94,.18,1.04,C.coal)
+    // Segmented paper lantern and lintel on the gable, not emissive terrain.
+    block(x,2.34,-3.308,2.77,1.58,.12,C.beam)
+    block(x,2.37,-3.378,2.49,1.32,.081,window)
+    for(const d of [-.87,-.28,.28,.87])block(x+d,2.37,-3.43,.063,1.36,.091,C.beam)
+    block(x,2.24,-3.44,2.57,.063,.071,C.beam)
+    block(x,1.65,-3.49,2.81,.16,.34,bronze)
+    block(x,3.42,-3.80,.56,.47,.12,C.cut)
+    for(const p of [-2.33,2.33]){
+      block(x+p,1.31,-3.34,.16,2.62,.17,C.beam)
+      block(x+p,1.31,3.34,.16,2.62,.17,C.beam)
+    }
+    for(const d of [-3.5,0,3.5])post(x-3.18,d,2.47,.28)
+    panel([x-2.27,2.89,-4.01],[x-3.72,2.30,-4.01],[x-3.72,2.30,4.01],[x-2.27,2.89,4.01],C.trim)
+    block(x-3.72,2.25,0,.15,.13,8.05,bronze)
+    block(x-2.37,1.73,.54,.12,1.25,3.84,C.paper)
+    for(const d of [-1.40,-.72,.03,.77,1.51,2.26])block(x-2.47,1.74,d,.090,1.36,.077,C.beam)
+    block(x-2.48,1.79,.52,.085,.081,4.03,C.beam)
+    for(const d of [-2.63,2.89]){
+      block(x-3.01,2.19,d,.20,.33,.23,C.paper)
+      lamp(x-3.02,2.15,d,C.amber,.91)
+    }
+    for(let i=0;i<6;i++)block(x-3.02,.087,-3.53+i*1.41,.84,.16,1.25,i%2?C.cut:C.plank)
+  }
+
   function kiosk(){
     const x=14.75,z=0
     block(x-.38,-.16,z,5.75,.34,6.65,C.granite)
@@ -73,6 +108,10 @@ export function paintLanternRestAssets(first,end,width,api,marks=[]){
     }
     block(x-2.51,.22,1.99,.53,.44,.60,C.beam)
     block(x-2.46,.49,2.08,.41,.13,.43,C.cut)
+    block(x-.37,1.77,-2.61,1.53,.81,.07,C.coal)
+    block(x-.37,1.78,-2.66,1.38,.67,.06,C.paper)
+    for(const e of [-.72,-.15,.42])block(x+e,1.78,-2.71,.075,.73,.079,C.beam)
+    for(let i=0;i<5;i++)block(x-2.7,.03,-2.85+i*1.4,.61,.12,1.26,i%2?C.plank:C.cut)
   }
   function kiln(){
     const x=14.2,z=0
@@ -111,6 +150,11 @@ export function paintLanternRestAssets(first,end,width,api,marks=[]){
     }
     for(const z of [-6.25,2.1,6.25])block(x+2.69,1.05,z,.12,1.06,3.93,C.plank)
     for(const y of [.68,1.20])block(x+2.60,y,0,.16,.12,d,C.beam)
+    for(const e of [-8.71,0,8.71]){
+      block(x,3.18,e,6.02,.27,.12,C.cut)
+      block(x,2.95,e,3.82,.13,.095,C.plank)
+      for(const k of [-1,1])block(x+k*2.06,2.71,e,.24,.68,.21,C.trim)
+    }
     for(const z of [-7.3,6.15]){
       block(x-2.5,2.81,z,.16,.21,.18,C.paper)
       lamp(x-2.47,2.80,z,C.amber,.71)
@@ -139,7 +183,8 @@ export function paintLanternRestAssets(first,end,width,api,marks=[]){
     if(station<first||station>=end||isTunnel?.(station))continue
     side=sideAt<0?-1:1
     anchor(station)
-    if(kind==='kiosk')kiosk()
+    if(kind==='keeper')keeper()
+    else if(kind==='kiosk')kiosk()
     else if(kind==='kiln')kiln()
     else if(kind==='gallery')gallery()
     else if(kind==='benches')benches()

@@ -117,6 +117,7 @@ const roadShader=common+coverageGLSL+`
     if(passRoad>.5)neon=mix(vec3(.96,.24,.25),vec3(.39,.75,.99),float(x>0.));
     if(passPaint==1.)neon=mix(vec3(1.,.26,.46),vec3(.31,.91,1.),float(x>0.));
     else if(passPaint==2.)neon=vec3(.81,.59,.35);
+    else if(passPaint==3.)neon=vec3(.92,.56,.27);
     vec3 col;
     if (a>8.3999+7.6*wide-3.2*passRoad && h>.0001){
       // The vertical rail shares the continuous footprint with the curb.
@@ -136,6 +137,11 @@ const roadShader=common+coverageGLSL+`
         col=(vec3(.134,.161,.163)+.037*sin(h*40.))*(1.-.50*seam);
         col+=vec3(.78,.65,.46)*stripe(h-.24,.035)*repeatStripe(s,12.,.41,alongAA);
         col+=vec3(.106,.111,.094)*stripe(h-.71,.033);
+      }else if(passPaint==3.){
+        col=vec3(.113,.114,.139)*(1.-.52*seam);
+        col+=vec3(.145,.141,.158)*stripe(h-.76,.031);
+        col+=neon*stripe(h-.27,.043)*repeatStripe(s,10.,.52,alongAA);
+        col+=vec3(.30,.29,.30)*stripe(h-.109,.043)*repeatStripe(s,5.,.30,alongAA);
       }
     }else{
       vec2 uv=vec2(x,s);
@@ -182,6 +188,11 @@ const roadShader=common+coverageGLSL+`
           col+=vec3(.86,.79,.87)*stripe(a-2.19,.041)*repeatStripe(s,16.,2.2,alongAA)*.88;
           col+=vec3(.98,.65,.62)*stripe(a-.10,.036);
           col+=neon*curb*.22*repeatStripe(s,8.,1.4,alongAA);
+          // Frosted ceramic margins and inlaid runway studs. These are
+          // stripes on the existing road, not new meshes or tire surfaces.
+          float joint=repeatStripe(s,6.,.055,alongAA);
+          col-=curb*joint*vec3(.125,.076,.134);
+          col+=vec3(.93,.65,.82)*stripe(a-4.39,.053)*repeatStripe(s,12.,.20,alongAA);
         }else if(passPaint==2.){
           // Worn mineral pavement, paired roadside reflectors and headlight
           // spill. Warm guidance never floods the cold foreground.
@@ -192,6 +203,16 @@ const roadShader=common+coverageGLSL+`
           col+=vec3(.81,.71,.50)*stripe(x,.045)*repeatStripe(s,15.,1.72,alongAA)*.83;
           col=mix(col,vec3(.235,.235,.216)+.12*fleck,.79*curb);
           col+=vec3(.64,.42,.20)*stripe(a-4.79,.079)*repeatStripe(s,12.,.20,alongAA);
+        }else if(passPaint==3.){
+          // Chalk, aggregate and recessed amber reflectors instead of neon.
+          col=vec3(.126,.127,.148)+vec3(.116,.101,.117)*(grain.g+fleck*.42);
+          col+=vec3(.110,.108,.122)*wet*.33+vec3(.26,.205,.152)*light;
+          col*=1.-.21*tire;
+          col=mix(col,vec3(.281,.256,.247)+.07*fleck,curb*.76);
+          col+=vec3(.78,.765,.72)*stripe(a-4.21,.051);
+          col+=vec3(.73,.65,.57)*stripe(x,.063)*repeatStripe(s,12.,2.08,alongAA);
+          col+=neon*stripe(a-4.81,.086)*repeatStripe(s,10.,.39,alongAA);
+          col-=vec3(.048,.040,.051)*repeatStripe(s,16.,.045,alongAA);
         }
         if(abs(d+lapPosition)<1.||abs(d+lapPosition-2400.)<1.)
           col=mix(vec3(.05),vec3(.99),mod(floor(2.*x)+floor(2.*s),2.));
@@ -371,7 +392,8 @@ export function surface(scene,wasm){
     u.wide.value=Number(arcade)
     u.circuit.value=Number(drift)
     u.passRoad.value=course?1:0
-    u.passPaint.value=course?.index===11?1:course?.index===12?2:0
+    const pass=course?.index
+    u.passPaint.value=pass>=11&&pass<=13?pass-10:0
     u.lapPosition.value=s%(course?.length??1680)
     if(drift&&course){
       if(!mountain){

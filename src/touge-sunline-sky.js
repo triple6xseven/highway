@@ -15,10 +15,24 @@ export const sunlineSkyGLSL=`
     vec3 pole=sunlineSunAxis();
     float toward=dot(r,pole);
     float facing=smoothstep(-.40,.94,dot(r.xz,pole.xz));
-    vec3 horizon=mix(vec3(.81,.37,.49),low,.43);
-    vec3 sky=mix(horizon,high,smoothstep(-.075,.61,r.y));
-    float haze=exp(-abs(r.y-.028)*11.)*(.30+.24*facing);
-    sky=mix(sky,vec3(.959,.607,.582),haze);
+    float y=r.y,az=atan(r.x,-r.z);
+    vec3 horizon=mix(vec3(.20,.20,.43),vec3(.87,.41,.58),.41+.45*facing);
+    vec3 sky=mix(horizon,mix(high,vec3(.103,.082,.30),.57),smoothstep(-.033,.50,y));
+    sky=mix(sky,vec3(.079,.067,.216),smoothstep(.25,.90,y));
+    float haze=exp(-abs(y-.017)*22.)*(.19+.23*facing);
+    sky=mix(sky,mix(low,vec3(1.,.64,.52),.54),haze);
+    // Hand-composed long stratocumulus shelves leave the sun unobscured.
+    // Azimuth repeats at the rear seam; no grain texture or new GPU objects.
+    float wing=.36+.64*(1.-smoothstep(.48,.985,facing));
+    float top=y-(.192+.023*sin(3.*az-.4)+.011*cos(9.*az+.93));
+    float mid=y-(.093+.017*cos(5.*az+1.6)+.006*sin(13.*az));
+    float body=smoothstep(-.025,-.016,top)*(1.-smoothstep(.001,.043,top));
+    float rim=exp(-abs(top+.014)*124.)*.36;
+    sky=mix(sky,vec3(.34,.20,.43),wing*.59*body);
+    sky+=vec3(.536,.156,.208)*rim*(.28+.47*facing);
+    sky+=vec3(.45,.21,.25)*exp(-abs(mid)*77.)*wing*.36;
+    float band=y-(.004+.005*sin(17.*az)+.009*cos(4.*az));
+    sky=mix(sky,vec3(.319,.198,.39),.37*exp(-abs(band)*45.));
     if(toward>.80){
       vec3 right=normalize(cross(pole,vec3(0.,1.,0.)));
       vec3 up=cross(right,pole);

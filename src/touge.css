@@ -115,3 +115,6 @@
 #summits button[data-course=sunline] svg{color:#ffb194}
 #summits button[data-course=lantern-rest]{border-color:#8eb3b882;background:linear-gradient(150deg,#385e6659,#222d4547)}
 #summits button[data-course=lantern-rest] svg{color:#e5c688}
+
+#summits button[data-course=black-sun]{border-color:#a8938780;background:radial-gradient(ellipse at 42% 0%,#d8895329,#151825d9 61%)}
+#summits button[data-course=black-sun] svg{color:#e6baa1}

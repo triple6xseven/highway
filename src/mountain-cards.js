@@ -4,8 +4,9 @@ const cards=new Map([
   [8,{family:'saltglass',tag:'Salt flats · Open causeway'}],
   [9,{family:'kestrel',tag:'Alpine shelf · Switchbacks'}],
   [10,{family:'vesper',tag:'Night relay · Dish array'}],
-  [11,{family:'sunline',tag:'Striped sun · Wide coastal expressway'}],
-  [12,{family:'lantern-rest',tag:'Quiet water · Lantern shelters'}]
+  [11,{family:'sunline',tag:'Vaporwave coast · Wide expressway'}],
+  [12,{family:'lantern-rest',tag:'Flooded forest · Marsh cabins'}],
+  [13,{family:'black-sun',tag:'Total eclipse · Remote caldera'}]
 ])
 
 // Bearing diagram, not a geographical map. Use the actual station for

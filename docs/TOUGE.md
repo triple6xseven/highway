@@ -51,23 +51,34 @@ They are discoverable from Chertogi Goroda and selectable from **Downhill**. Kee
 To repeat the 12 controlled finish runs, use `node tests/redesign-six-receipt.mjs`: each route in both directions in both City and solo. To compare to a pre-redesign checkout, run the script with that checkout's path and save its stdout as JSON, then pass the JSON path after the candidate checkout. The eight older profiles must match exactly. Competitive times from version 1 of the three rebuilt courses are available under **Records → Previous layout** and are not compared to the new layout. Parked v1 cars on those roads resume at the same entrance. City co-drivers must use the same release; the old world-standings service still serves the first eight only.
 
 
-## Sunline FM and Lantern Rest
+## Sunline FM, Lantern Rest and Black Sun
 
-Find both in **Downhill**, not on the City map. They have separate solo records
-in either direction and also work on the same road in Split Screen. They don't
-take City pose or 4-bit City replay slots, or show up on world leaderboards.
+Find all three in **Downhill**, not on the City map. Each has separate solo
+records in either direction and works on the same road in Split Screen.
+None consumes a City pose / 4-bit City replay slot or a world board ID.
 
-- **Sunline FM**: a floating analog expressway, 17.8 m wide instead of 12.8 m.
-  Four painted lanes run through prismatic gates, glassy violet sea, the long
-  opening sweeper and a compound bend. The large striped sun sits in the sky
-  shader rather than adding a billboard, light or post-processing pass.
-- **Lantern Rest**: a descending ribbon through cold pines and amber shelters,
-  with a still tarn, folded reeds, three moored skiffs and a last quiet window.
-  The water surface keeps one absolute level across section boundaries; shore
-  objects are outside the driving ribbon. It uses its own pavement and sky.
+- **Sunline FM** is a built-up vaporwave coast, not a road suspended in a
+  gradient. A 17.8 m four-lane road links a broadcast district, stepped
+  seawalls, coloured terraces, geometric cuttings and a marina. Look for
+  analogue sign lettering and palm silhouettes against the striped sun.
+  The original contact surface and layout-2 records still apply.
+- **Lantern Rest** uses close trunks, rooted undergrowth, a pump shelter at
+  the opening and quiet wooden buildings along a flooded forest. Clear
+  breaks in the tree line reveal a tarn with reeds and moored skiffs.
+  The locally lit roadway and headlight spill are unchanged. Water remains
+  level across streaming sections and road geometry is unchanged.
+- **Black Sun** is a remote, 155 m descent through a volcanic caldera on a
+  narrower, two-lane road. Columnar basalt marks the rim and a tightening
+  dog-leg; a rock-cut gallery opens onto an ash bed and a solitary
+  observatory. A directional astronomical eclipse, not a world object or
+  an emblem, is drawn in the sky. Paint and marker lamps stay visible
+  without giving Black Sun the bright coloured rails of Sunline.
 
-Each is a new 2.4 km authored profile, not a reskin or a change to the original
-eleven. Scenery uses the existing 120 m opaque mesh and emissive-point batches.
-The release workflow drives the 13 standalone entries and 11 City entrances
-separately. For the new routes in an isolated Chromium checkout, build once
-and use `node tests/landscape-downhill-matrix.mjs --modes=standalone --routes=11,12 --width=896 --height=414 --dpr=2 --quality=ultra --effects=full`.
+All three have 2.4 km timed ribbons. Their roadside art uses the existing
+120 m opaque mesh and emissive-point batches. The release workflow drives
+14 standalone entries and 11 City entrances separately. For a closer check
+of these three roads in Chromium, build first and run:
+
+```sh
+node tests/landscape-downhill-matrix.mjs --modes=standalone --routes=11,12,13 --width=896 --height=414 --dpr=2 --quality=ultra --effects=full
+```

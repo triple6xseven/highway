@@ -25,6 +25,6 @@ export default {
 
 export const lanternRestSky=[0x30414d,0x829494,0x112036,'Pine silhouettes · Amber windows']
 export const lanternRestMarks=Object.freeze([
-  [404,1,'kiosk'],[746,-1,'gallery'],[1035,-1,'kiln'],[1370,1,'benches'],[1872,1,'benches']
+  [43,1,'keeper'],[404,1,'kiosk'],[746,-1,'gallery'],[1035,-1,'kiln'],[1370,1,'benches'],[1872,1,'benches']
 ].map(Object.freeze))
 export const lanternTarn=Object.freeze({from:1488,to:1840,height:-87})

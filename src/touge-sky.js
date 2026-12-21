@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {passIndex} from './touge-track.js'
 import {sunlineSkyGLSL} from './touge-sunline-sky.js'
+import {blackSunPalette,blackSunSkyGLSL} from './touge-eclipse-sky.js'
 import {lanternRestSky as lanternPalette} from './course-design/lantern-rest.js'
 
 export const skies=[
@@ -16,7 +17,7 @@ export const skies=[
   [0x627c93,0xb7d2df,0x243b59,'Slate switchbacks · Cliff overlooks'],
   [0x304267,0x6982b6,0x0b163b,'Observatory ridge · Planet walk'],
   [0x953784,0xff8679,0x211144,'Sunline · Analog sunset'],
-  lanternPalette
+  lanternPalette,blackSunPalette
 ]
 
 // Scene-linear multipliers for the existing painted range vertices.
@@ -69,7 +70,7 @@ const lateSkyFragment=`
   }
 `
 
-// These two standalone worlds use their own analytic horizon. They don't
+// These standalone worlds use their own analytic horizon. They don't
 // inherit the mountain silhouettes, twilight haze, or moon from City passes.
 const standaloneSkyFragment=`
   uniform float route;
@@ -81,6 +82,7 @@ const standaloneSkyFragment=`
     a+=dot(a,a.yzx+33.33);
     return fract((a.x+a.y)*a.z);
   }
+  ${blackSunSkyGLSL}
   vec3 lanternRestSky(vec3 r){
     float angle=atan(r.x,-r.z);
     float y=r.y;
@@ -96,19 +98,29 @@ const standaloneSkyFragment=`
     float size=.045+.115*seed;
     float star=1.-smoothstep(size*.32,size,length(fract(grid)-.5));
     sky+=vec3(.74,.80,.71)*star*step(.938,seed)*smoothstep(.094,.22,y)*(.46+.44*seed);
-    // A slim silhouette below the fog: overlapping forest across the water.
-    float grove=(angle+3.14159265)*30.55775;
-    float tree=1.-abs(2.*fract(grove)-1.);
-    float pine=restHash(vec2(mod(floor(grove),192.),19.));
-    float treeline=.009+.012*sin(angle*3.)+.009*cos(angle*8.)+
-      (.003+.020*pine)*tree*tree;
-    vec3 water=mix(vec3(.075,.118,.139),low*.63,exp(-abs(y+.012)*19.));
-    if(y<-.008)return water;
-    return mix(vec3(.062,.103,.122),sky,smoothstep(treeline-.005,treeline+.005,y));
+    // Two distant banks, with irregular breaks and different crown sizes.
+    // The local meshes carry real silhouettes; these are low-cost silhouettes
+    // behind the mist, not a row of evenly repeated triangles.
+    float turn=(angle+3.14159265)*.15915494;
+    float g=turn*137.;
+    float cell=floor(g),f=fract(g);
+    float h0=restHash(vec2(mod(cell,137.),31.));
+    float h1=restHash(vec2(mod(cell+1.,137.),31.));
+    float fringe=mix(h0,h1,smoothstep(.04,.96,f));
+    float farBank=.011+.018*sin(angle*2.0+.4)+.007*cos(angle*8.)+.013*fringe;
+    float nearG=turn*91.;
+    float nearCell=mod(floor(nearG),91.);
+    float nearNoise=restHash(vec2(nearCell,9.));
+    float crown=max(0.,1.-abs(fract(nearG)-.43-.13*nearNoise)*(1.7+1.5*nearNoise));
+    float nearBank=-.005+.008*cos(angle*3.0-.6)+.012*crown*crown*nearNoise;
+    vec3 water=mix(vec3(.067,.106,.129),low*.63,exp(-abs(y+.012)*19.));
+    vec3 far=mix(vec3(.094,.151,.173),sky,smoothstep(farBank-.008,farBank+.005,y));
+    vec3 back=mix(vec3(.052,.098,.112),far,smoothstep(nearBank-.004,nearBank+.004,y));
+    return mix(water,back,smoothstep(-.017,-.004,y));
   }
   void main(){
     vec3 r=normalize(ray);
-    vec3 sky=route==11.?sunlineSky(r,low,high):lanternRestSky(r);
+    vec3 sky=route==11.?sunlineSky(r,low,high):route==12.?lanternRestSky(r):blackSunSky(r);
     gl_FragColor=sRGBTransferEOTF(vec4(sky,1.));
   }
 `

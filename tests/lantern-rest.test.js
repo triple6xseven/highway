@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import route,{lanternRestMarks,lanternTarn} from '../src/course-design/lantern-rest.js'
 import {paintLanternRest} from '../src/course-design/lantern-rest-forms.js'
-import {tougeLength,tougeHalfWidth} from '../src/touge-track.js'
+import {tougeLength} from '../src/touge-track.js'
 
 test('Lantern Rest is a continuous downhill with settled parallel entry and exit',()=>{
   const length=2400
@@ -44,37 +44,71 @@ function scenery(first,width=6.4/5.2){
   })
   return {vertices,faces,boxes,halos}
 }
-test('mirror tarn is flat, advances seamlessly across streamed sections and stays outside the road',()=>{
+const painting=Array.from({length:20},(_,i)=>scenery(i*120))
+
+test('mirror tarn stays flat and shares exact water and bank contours across stream boundaries',()=>{
   assert.equal(tougeLength,2400)
-  const sections=[1440,1560,1680,1800].map(s=>scenery(s))
+  const sections=painting.slice(12,16)
   const flat=x=>x.vertices.filter(p=>Math.abs(p.y-lanternTarn.height)<1e-10)
   assert(sections.every(x=>flat(x).length>4))
+  const boundary=(data,s,paint)=>data.vertices.filter(v=>v.station===s&&paint(v))
+    .map(({x,y,color,shade})=>[x,y,color,shade]).sort((a,b)=>a[0]-b[0])
+  const isFlat=p=>Math.abs(p.y-lanternTarn.height)<1e-10
+  const bankInk=new Set([0x323d38,0x424e42,0x4b594b,0x344946,0x203636])
   for(let i=1;i<sections.length;i++){
     const at=1440+120*i
-    const cross=x=>flat(x).filter(p=>p.station===at).map(p=>p.x).sort((a,b)=>a-b)
-    assert.deepEqual(cross(sections[i-1]),cross(sections[i]))
-    assert.equal(cross(sections[i]).length,2)
+    const rear=sections[i-1],front=sections[i]
+    assert.deepEqual(boundary(rear,at,isFlat),boundary(front,at,isFlat))
+    assert.equal(boundary(rear,at,isFlat).length,2)
+    const trace=p=>bankInk.has(p.color)
+    assert.deepEqual(boundary(rear,at,trace),boundary(front,at,trace))
+    assert.equal(boundary(rear,at,trace).length,9)
   }
-  let glowCount=0
-  for(const {vertices,faces,boxes,halos} of sections){
-    for(const {x,y,station} of vertices){
-      assert([x,y,station].every(Number.isFinite))
-      assert(x>tougeHalfWidth+7,'No lake art on the timed ribbon')
-    }
-    for(const face of faces)assert(face.every(i=>i>=0&&i<vertices.length))
-    for(const {x,w} of boxes)assert(x-w*.5>tougeHalfWidth+7)
-    for(const {x,size} of halos)assert(x>tougeHalfWidth+7&&size<1)
-    assert(faces.length<230,'Bound static mesh work per section')
-    glowCount+=halos.length
-  }
-  assert.equal(glowCount,3,'Only the three moored lanterns emit sprites')
-  assert.deepEqual(scenery(1320),{vertices:[],faces:[],boxes:[],halos:[]})
+  assert.equal(sections.reduce((sum,c)=>sum+c.halos.length,0),3,'The three moored lanterns, not glowing terrain')
+  assert(sections[1].vertices.some(v=>v.x>32&&v.x<56&&v.y>lanternTarn.height+5),'Tree silhouettes on the mid-water islands')
+  assert(sections[1].vertices.some(v=>v.x>75&&v.y>lanternTarn.height+8),'Distinct far bank silhouettes')
 })
 
-test('Lantern Rest opening has close pine silhouettes and restrained amber lamps',()=>{
-  const entry=scenery(0),trees=scenery(240),empty=scenery(1320)
-  assert(entry.faces.length>80&&entry.halos.length===1)
-  assert(trees.faces.length>100&&trees.halos.length===0)
-  assert(trees.vertices.every(({x})=>Math.abs(x)>tougeHalfWidth+7))
-  assert(empty.faces.length===0&&empty.halos.length===0,'Leave the quiet approach to the tarn open')
+test('entry wetlands put flat water and broken branches in the actual shoulder foreground',()=>{
+  const paint=new Set([0x516a60,0x304c52,0x425f60])
+  const trace=(chunk,s)=>chunk.vertices.filter(v=>v.station===s&&paint.has(v.color))
+    .map(({x,y,color,shade})=>[x,y,color,shade])
+  const before=trace(painting[0],120),after=trace(painting[1],120)
+  assert.deepEqual(before,after,'The two shallow bowls meet exactly across 120 m')
+  assert.equal(after.length,6)
+  assert(after.filter(([x,y])=>x<-17&&Math.abs(y+10)<1e-10).length===3)
+  assert(after.filter(([x,y])=>x>17&&Math.abs(y+9.6)<1e-10).length===3)
+  assert(trace(painting[0],40).some(([x,y])=>x<0&&Math.abs(y+5.7)<1e-10),'Water shows on the left first')
+  assert(painting[0].vertices.some(v=>v.color===0x5a554a&&v.x<0),'Bare stems interrupt the near pine profile')
+})
+
+test('Lantern landscape puts depth on both sides of the entry and beyond the final bend',()=>{
+  for(const first of [0,120,2160]){
+    const detail=painting[first/120].vertices.filter(v=>v.y>-.047*v.station+3)
+    for(const side of [-1,1]){
+      const silhouette=detail.map(v=>v.x*side)
+      assert(silhouette.some(x=>x>12&&x<25),'A shoulder tree is visible without moving the default camera')
+      assert(silhouette.some(x=>x>28&&x<46),'The second row separates the near canopy and skyline')
+      assert(silhouette.some(x=>x>52),'There is physical scenery beyond near shoulders')
+    }
+  }
+  const quiet=painting[1320/120]
+  assert.equal(quiet.halos.length,0,'Leave the quiet approach to the tarn free of lamps')
+  assert(painting[840/120].faces.length===0,'No new scenery inside the cut')
+})
+
+test('Lantern scenic mesh is bounded, finite, indexed and clear of the active lane',()=>{
+  let faces=0
+  for(const {vertices,faces:section,boxes,halos} of painting){
+    for(const {x,y,station} of vertices){
+      assert([x,y,station].every(Number.isFinite))
+      assert(Math.abs(x)>route.halfWidth+2.5,'No landscape triangles on the timed ribbon')
+    }
+    for(const face of section)assert(face.every(i=>i>=0&&i<vertices.length))
+    for(const {x,w} of boxes)assert(Math.abs(x)-w*.5>route.halfWidth+2.5)
+    for(const {x,size} of halos)assert(Math.abs(x)>route.halfWidth+2.5&&size<1)
+    assert(section.length<2700,'Keep new art within a fixed streaming budget')
+    faces+=section.length
+  }
+  assert(faces>22000&&faces<35500)
 })

@@ -3,6 +3,7 @@ import {test} from 'node:test'
 import {createHash} from 'node:crypto'
 import sunline from '../src/course-design/sunline.js'
 import {paintSunline} from '../src/course-design/sunline-forms.js'
+import {sunlineScenes} from '../src/course-design/sunline-coast.js'
 import {mountainRoute,tougeLength} from '../src/mountain-contract.js'
 import {mountainSampler,tougeCourse,mountainRibbon,selectPass} from '../src/touge-track.js'
 import {Drift} from '../src/drift.js'
@@ -79,18 +80,22 @@ test('Sunline roadside artwork is finite, streamed, world-flat and lane-clear',(
   const w=down.halfWidth/5.2
   const {point,heading,grade}=mountainSampler(index)
   const edgeVertices=new Map()
-  let maxFaces=0,maxLights=0,totalFaces=0,allVisits=0
+  let maxFaces=0,maxChunkFaces=0,maxChunkVertices=0,maxLights=0,totalFaces=0,entryAboveRoad=0
   for(let first=0;first<tougeLength;first+=120){
-    let origin={},angle=0,g=0,at=0
-    const xyz=[],local=[],water=[],faces=[],lights=[]
+    let origin={},angle=0,g=0
+    const xyz=[],water=[],faces=[],lights=[]
+    const near=[false,false]
+    let chunkFaces=0,chunkVertices=0
     function anchor(s){
       assert(s>=first&&s<=first+120)
-      at=s;angle=heading(s);g=grade(s);point(s,0,origin)
+      angle=heading(s);g=grade(s);point(s,0,origin)
     }
     const here=(x,y,z)=>[origin.x+x*w*Math.cos(angle)+z*Math.sin(angle),origin.y+y+g*z,
       origin.z+x*w*Math.sin(angle)-z*Math.cos(angle)]
     function v(x,y,z,c,m){
-      local.push([at,x*w,y,z,c,m])
+      assert(Math.abs(x*w)>8.88||y<-1.55||y>5.8,'scenery vertex inside the driving envelope')
+      assert(Number.isInteger(c)&&(m===undefined||Number.isFinite(m)))
+      if(!first&&Math.abs(x*w)<35&&y>5)near[x<0?0:1]=true
       return xyz.push(here(x,y,z))-1
     }
     function tri(a,b,c){faces.push([a,b,c])}
@@ -99,18 +104,19 @@ test('Sunline roadside artwork is finite, streamed, world-flat and lane-clear',(
       for(const a of [-1,1])for(const v of [-1,1])for(const k of [-1,1]){
         const xx=(x+a*b*.5)*w,yy=y+v*h*.5
         assert(Math.abs(xx)>8.88||yy<-1.55||yy>5.8,'scenery inside the driving envelope')
+        if(!first&&Math.abs(xx)<35&&yy>5)near[xx<0?0:1]=true
         assert(here(xx/w,yy,z+k*d*.5).every(Number.isFinite))
       }
       assert(Number.isInteger(c))
-      totalFaces+=12
+      chunkFaces+=12;chunkVertices+=8
     }
     function band(a,b,x,y,X,Y){
       assert(a===first&&b===first+120&&y<0&&Y<0)
       for(const l of [x,X])assert(Math.abs(l*w)>8.87)
-      totalFaces+=120
+      chunkFaces+=12;chunkVertices+=80
     }
     paintSunline(first,first+120,w,{anchor,band,box,v,tri,glow:(x,y,z,c,r)=>lights.push([...here(x,y,z),c,r]),
-      routePoint:point,tougeGrade:grade})
+      routePoint:point,tougeGrade:grade,isTunnel:down.tunnel})
     assert(xyz.flat().every(Number.isFinite)&&lights.flat().every(Number.isFinite))
     assert(faces.every(x=>x.every(i=>i>=0&&i<xyz.length)))
     // The leading 160 vertices are the shared samples of an opaque sea.
@@ -120,11 +126,17 @@ test('Sunline roadside artwork is finite, streamed, world-flat and lane-clear',(
     edgeVertices.set(first+120,water[1])
     maxFaces=Math.max(maxFaces,faces.length)
     maxLights=Math.max(maxLights,lights.length)
-    totalFaces+=faces.length
-    allVisits+=lights.length
+    chunkFaces+=faces.length;chunkVertices+=xyz.length
+    totalFaces+=chunkFaces
+    maxChunkFaces=Math.max(maxChunkFaces,chunkFaces)
+    maxChunkVertices=Math.max(maxChunkVertices,chunkVertices)
+    if(!first)entryAboveRoad=near.filter(Boolean).length
   }
-  assert(maxFaces<600&&maxLights<25)
-  console.log(JSON.stringify({geometry:{maxCustomIndexedFacesPerChunk:maxFaces,maxLights,totalFaces,allVisits}}))
+  assert.equal(entryAboveRoad,2,'opening has tall foreground landmarks on both banks')
+  assert.equal(sunlineScenes.length,6)
+  assert(sunlineScenes.every((s,i)=>s.station>=0&&s.station<tougeLength&&s.identity&&(!i||s.station>sunlineScenes[i-1].station)))
+  console.log(JSON.stringify({geometry:{maxIndexedFaces:maxFaces,maxChunkFaces,maxChunkVertices,maxLights,totalFaces,entryAboveRoad}}))
+  assert(maxChunkFaces<6000&&maxChunkVertices<8000&&maxLights<48,'one bounded batch per 120m section')
 })
 
 test('Stock Sunline times and replays verify both ways on three cars, no rail hits',()=>{

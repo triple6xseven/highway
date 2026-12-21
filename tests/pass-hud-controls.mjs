@@ -76,7 +76,7 @@ try{
     }
     return rows
   })
-  assert.equal(rows.length,24)
+  assert.equal(rows.length,25)
   for(const row of rows){
     const {route,city,ready,ongoing,hidden,restored,finish,handOff,expired}=row
     const name=route.name+(city?' (City)':' (standalone)')
@@ -93,6 +93,6 @@ try{
     }
   }
   const reads=rows.reduce((n,r)=>n+r.rideReads+r.finishReads,0)
-  assert.equal(reads,0,'avoid DOM reads on unchanged controls over 2,160 drive and 990 receipt frames')
-  console.log('11 City + 13 standalone; ready, moving, hide/restore, City receipt/expiry; static control reads:',reads)
+  assert.equal(reads,0,'avoid DOM reads on unchanged controls over 2,250 drive and 990 receipt frames')
+  console.log('11 City + 14 standalone; ready, moving, hide/restore, City receipt/expiry; static control reads:',reads)
 }finally{await browser?.close();await server.close()}

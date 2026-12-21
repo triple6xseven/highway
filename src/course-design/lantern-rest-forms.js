@@ -1,4 +1,5 @@
 import {lanternTarn} from './lantern-rest.js'
+import {paintLanternWetland} from './lantern-rest-wetland.js'
 
 export const lanternRestStyle=Object.freeze({
   theme:'lanternRest',accent:0xffbd76,bank:-3.6,
@@ -17,7 +18,7 @@ export function lanternSlopeY(x,width){
 
 const {from,to,height}=lanternTarn
 const skiffMarks=[1564,1646,1752]
-const waterInk=[0x253c53,0x293f57,0x273c51]
+const waterInk=0x293f57
 const shoreInk=0x5c737d,coolPaper=0x84a4a4,reedInk=0x557174
 const ash=0x31343d,cedar=0x6b5750,amber=0xffc079
 // The outline is smooth in station space rather than jumping at tile seams.
@@ -33,57 +34,32 @@ export function paintLanternRest(first,end,width,api){
     anchor(s)
     routePoint(s,0,origin)
   }
-  function worldWater(s,offset,depth,col){
+  function worldWater(s,offset,depth,col,shade){
     at(s)
-    return v((edge(s)+offset)/width,height+depth-origin.y,0,col)
+    return v((edge(s)+offset)/width,height+depth-origin.y,0,col,shade)
   }
-  // The hillside pulls away from the lamps before the cut and opens all
-  // the way at the tarn. Split asymmetric flat faces make the stands read
-  // as paper silhouettes without reusing the default downhill grove.
-  function pine(s,k,i){
-    at(s)
-    const x=k*(17.05+1.55*(i%3)),z=(i%2?.9:-.85)
-    const base=lanternSlopeY(x,width)-.47,h=11.3+3.1*Math.sin(i*.77)
-    box(x/width,base+h*.23,z,.51/width,h*.56,.49,0x353c3d)
-    for(let tier=0;tier<3;tier++){
-      const radius=[3.03,2.52,1.71][tier],height=base+h*(.29+tier*.21)
-      const lean=k*(.4+tier*.17)*Math.sin(i*.85+.6)
-      const at=(i,y,scale,c,shade)=>{
-        const pitch=i*Math.PI/3+.12
-        return v((x+lean+scale*(Math.cos(pitch)*radius))/width,y,z+scale*Math.sin(pitch)*radius*.76,c,shade)
-      }
-      const top=v((x+lean+k*.49)/width,height+h*.36,z+.34,0x49625d,.91)
-      for(let j=0;j<6;j++){
-        const color=j%3===0?0x647676:j%2===0?0x344c50:0x425b5b
-        const a=at(j,height,.98+j%2*.18,color,.79),b=at(j+1,height,1.14-j%2*.16,color,.54)
-        const wind=at(j+.54,height+h*.084,.74,color,1.04)
-        tri(a,b,wind);tri(b,top,wind);tri(top,a,wind)
-      }
-    }
-  }
-  for(const [a,b,k] of [[76,332,-1],[249,350,1],[522,689,1],[1117,1268,-1],[1937,2114,-1]])
-    for(let s=a,i=0;s<b;s+=39,i++)if(first<=s&&s<end&&!isTunnel(s))pine(s,k,i)
+  paintLanternWetland(first,end,width,api,lanternSlopeY,lanternTarn,edge)
   for(const s of [54,123,220])if(first<=s&&s<end){
     at(s)
-    const x=-9.2/width
+    const x=-9.27/width
     box(x,.75,0,.24/width,2.86,.26,cedar)
     box(x,2.19,0,.67/width,.18,.64,ash)
     box(x,1.98,0,.42/width,.27,.39,amber)
     glow(x,1.98,0,amber,.85)
   }
 
+  const tint=s=>.89+.10*Math.sin((s-from)*.051)**2
   const start=Math.max(first,from),stop=Math.min(end,to)
   for(let s=start;s<stop;s+=16){
     const t=Math.min(s+16,stop)
-    const col=waterInk[Math.floor((s-from)/16)%waterInk.length]
-    quad(worldWater(s,0,0,shoreInk),worldWater(s,69,0,col),
-      worldWater(t,69,0,col),worldWater(t,0,0,shoreInk))
+    quad(worldWater(s,0,0,shoreInk,tint(s)),worldWater(s,69,0,waterInk,tint(s)),
+      worldWater(t,69,0,waterInk,tint(t)),worldWater(t,0,0,shoreInk,tint(t)))
     // Thin irregular reflections, composed of opaque faces on the basin.
     // They never touch road geometry or animate at a distracting frequency.
     const u=s+(t-s)*.37,w=s+(t-s)*.58
     const a=19+6*Math.cos(s*.043)
-    quad(worldWater(u,a,.027,shoreInk),worldWater(u,a+9,.027,col),
-      worldWater(w,a+13,.027,col),worldWater(w,a+3,.027,shoreInk))
+    quad(worldWater(u,a,.027,shoreInk),worldWater(u,a+9,.027,waterInk),
+      worldWater(w,a+13,.027,waterInk),worldWater(w,a+3,.027,shoreInk))
   }
   function paperReeds(s){
     at(s)
