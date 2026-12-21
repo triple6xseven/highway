@@ -1,4 +1,5 @@
-import {cityParkMatchesLayout,routeFromPose} from './mountain-contract.js'
+import {cityParkMatchesLayout} from './mountain-contract.js'
+import {createCityParkingSave} from './city/parking-save.js'
 import {driftGauge} from './drift-gauge.js'
 import {installBuildStatus} from './build-status.js'
 import {graphicsRecovery} from './graphics-recovery.js'
@@ -122,12 +123,14 @@ if(!['near','auto','far'].includes(saved.drawDistance))saved.drawDistance='auto'
 saved.controlSize=Number.isFinite(saved.controlSize)?Math.max(90,Math.min(400,saved.controlSize)):120
 let saveWarning=false
 function save(){
-  if(writePreferences(preferencesStorage,saved)){
+  const durable=writePreferences(preferencesStorage,saved)
+  if(durable){
     saveWarning=false
   }else if(!saveWarning){
     notify('Changes are temporary. Check device storage.',4000)
     saveWarning=true
   }
+  return durable
 }
 let noticeTimer
 function notify(message,ms=2450){
@@ -1096,16 +1099,8 @@ function turnPass(){
   race.curvature=race.course.curvature(race.player.s)
   notify(passes[passIndex][0]+(direction===1?' · Downhill':' · Uphill'),1800)
 }
-function rememberCity(){
-  const p=race.player
-  if(!race.city||isSoloNitroPractice(race)||race.arena?.active||p.prototype||p.airborne||race.daily||!Number.isFinite(p.x+p.z+p.altitude+p.azimuth))return
-  saved.cityPark={x:p.x,z:p.z,altitude:p.altitude,azimuth:p.azimuth,spot:race.lastStop,ridge:p.ridge,climb:p.climb}
-  const layout=routeFromPose(p.ridge)?.layout
-  if(layout>1)saved.cityPark.layout=layout
-  if(!p.ridge&&savedVista(race.lastStop,race.lastVista))saved.cityPark.vista=race.lastVista
-  save()
-}
-window.addEventListener('pagehide',rememberCity)
+const saveCityParking=createCityParkingSave(saved,save)
+const rememberCity=()=>saveCityParking(race)
 el('recoverCity').onclick=()=>{
   if(!playing()||!passEnabled(race)||cityMap.visible||replay.active||rewind.active||countdown)return
   if(race.player.prototype)return selectRide(race.player.prototype)
@@ -1785,6 +1780,9 @@ function hide(leaving=false){
   radio.listen(false)
   rev.stop()
   if(replay.active)replay.close()
+  // An active drive saves through pause. A paused linked driver can have
+  // moved since the previous save; pagehide still checks that last pose.
+  if(leaving&&!playing())rememberCity()
   pause()
   streams.visibility(phase,leaving)
 }

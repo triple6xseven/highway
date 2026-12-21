@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {execFile} from 'node:child_process'
-import {copyFile,mkdir,mkdtemp,readFile,rm,stat,utimes,writeFile} from 'node:fs/promises'
+import {copyFile,mkdir,mkdtemp,readFile,rm,stat,symlink,utimes,writeFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {promisify} from 'node:util'
@@ -49,6 +49,26 @@ test('offline validation is read-only and includes late-loaded output at any dep
     assert.equal(await readFile(sw,'utf8'),original,'Check must not bless incorrect bytes')
     await writeFile(lazy,content)
     await rm(excess,{force:true})
+  }
+  for(const name of ['.git','.github']){
+    const blocked=join(dist,'assets/extra',name)
+    await mkdir(blocked)
+    await writeFile(join(blocked,'ghost.js'),'export default 0')
+    await assert.rejects(offline(),/Offline asset is excluded from GitHub Pages/)
+    await assert.rejects(offline('--check'),/Offline asset is excluded from GitHub Pages/)
+    assert.equal(await readFile(sw,'utf8'),original,'Do not replace a good manifest with undeployable files')
+    await rm(blocked,{recursive:true})
+  }
+  if(process.platform!=='win32'){
+    // Validate before copying LICENSE, not after following an output symlink.
+    const outside=join(dir,'target.txt')
+    await writeFile(outside,'original bytes')
+    await rm(legal)
+    await symlink(outside,legal)
+    await assert.rejects(offline(),/not symbolic links/)
+    assert.equal(await readFile(outside,'utf8'),'original bytes')
+    await rm(legal)
+    await copyFile(join(dir,'LICENSE'),legal)
   }
   await writeFile(legal,'not LICENSE')
   await assert.rejects(offline('--check'),/Built license\.txt differs from LICENSE/)

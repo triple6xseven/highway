@@ -23,7 +23,8 @@ try{
     Object.defineProperty(navigator,'getGamepads',{value:()=>[]})
     const cityPark={x:-493.5,z:79.6,azimuth:-Math.PI/2,altitude:0,spot:'drift',ridge:0,climb:0}
     localStorage.setItem('highway.afterglow.v1',JSON.stringify({quickMode:'solo',quality:'eco',
-      muted:true,view:'chase',control:'touch',handling:'sport',weather:'clear',variant:0,cityPark,
+      muted:true,view:'chase',control:'thumb',handling:'sport',weather:'clear',variant:0,cityPark,
+      thumbDefaultsRevision:1,analog:{anywherePad:true,fixedPad:false,pushNitro:false},
       cityChallenges:false,graphics:{target:'30',adaptiveQuality:false,resolution:60,effects:'low',shadows:'off'}}))
   })
   const page=await context.newPage(),errors=[]
@@ -61,24 +62,20 @@ try{
   assert.equal(afterMap.warps,before.warps)
   assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),null)
   await tap('#leaveMap')
-  const gas=await page.locator('#gas').boundingBox()
-  assert(gas&&gas.width>0&&gas.height>0)
-  const touch=await context.newCDPSession(page)
-  const point=(type,x,y)=>touch.send('Input.dispatchTouchEvent',{
-    type,touchPoints:[{x,y,id:1}]})
+  // Use one real thumb gesture. Dragging a Gas button across the HUD can
+  // become a different button on another layout, and switching fingers can
+  // overshoot on a fast renderer. This keeps the same captured road contact.
+  const touch=await context.newCDPSession(page),x=448,y=245
+  assert(await page.evaluate(({x,y})=>document.elementFromPoint(x,y)===document.querySelector('#hud'),{x,y}))
+  const point=(type,dy)=>touch.send('Input.dispatchTouchEvent',{
+    type,touchPoints:[{x,y:y+dy,id:1}]})
   const up=()=>touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
   try{
-    // Feather the genuine analog pedal, as a player would. Holding it
-    // fully open charges through the pull-in instead of making a slow visit.
-    const x=gas.x+gas.width/2,y=gas.y+gas.height-4
-    await point('touchStart',x,y)
-    await point('touchMove',x,y-52)
-    await wait(()=>highwayReport().city.x<-496.15)
-  }finally{await up()}
-  const brake=await page.locator('#brake').boundingBox()
-  assert(brake&&brake.width>0&&brake.height>0)
-  try{
-    await point('touchStart',brake.x+brake.width/2,brake.y+brake.height/2)
+    await point('touchStart',0)
+    await point('touchMove',-18)
+    await wait(()=>highwayReport().physics?.throttle>.06&&highwayReport().physics.throttle<.42)
+    await wait(()=>highwayReport().city.x<-496.4)
+    await point('touchMove',58)
     await wait(()=>highwayReport().speed<.35)
   }finally{await up()}
   try{await page.waitForFunction(k=>localStorage.getItem(k)==='1',key,{polling:100,timeout:14000})}

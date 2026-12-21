@@ -300,26 +300,38 @@ const fragment=skyline+reflection+`
     gl_FragColor=sRGBTransferEOTF(vec4(lit,1.));
   }
 `
-function sidewalk(mesh,tile,gate){
+export function sidewalk(mesh,tile,gate){
   // Raised bevels end before every junction. Each segment follows actual
   // ground elevations, including the crowns and dips of the city grid.
   if(!paved(tile.x,tile.z))return
-  const p=(axis,side,s,d,h)=>{
+  const point=(out,axis,side,s,d,h)=>{
     const x=tile.x+(axis?d*side:s)
     const z=tile.z+(axis?s:d*side)
-    return [x,elevation(x,z)+h,z]
+    out[0]=x;out[1]=elevation(x,z)+h;out[2]=z
   }
+  const section=(row,axis,side,s,lift)=>{
+    point(row[0],axis,side,s,curb.edge,.013)
+    point(row[1],axis,side,s,curb.face,lift)
+    point(row[2],axis,side,s,curb.lip,lift-.012)
+    point(row[3],axis,side,s,curb.back,lift*.42)
+  }
+  // The packed writer consumes all coordinates synchronously. Two rows
+  // are enough for every strip of this tile, including the bevel faces.
+  let left=[[0,0,0],[0,0,0],[0,0,0],[0,0,0]],right=[[0,0,0],[0,0,0],[0,0,0],[0,0,0]]
   for(const axis of [0,1])for(const side of [-1,1]){
+    const gap=!axis&&(gate&&side===-gate.dir||trailAt(tile.x,tile.z))
+    let end=NaN
     for(let i=0;i<16;i++){
-      if(!axis&&i>=6&&i<10&&(gate&&side===-gate.dir||trailAt(tile.x,tile.z)))continue
+      if(gap&&i>=6&&i<10){end=NaN;continue}
       const a=-curb.end+i*curb.end/8,b=a+curb.end/8
-      const liftA=i===0?curb.low:curb.rise,liftB=i===15?curb.low:curb.rise
-      mesh.quad(p(axis,side,a,curb.edge,.013),p(axis,side,b,curb.edge,.013),
-        p(axis,side,b,curb.face,liftB),p(axis,side,a,curb.face,liftA),0x55476b)
-      mesh.quad(p(axis,side,a,curb.face,liftA),p(axis,side,b,curb.face,liftB),
-        p(axis,side,b,curb.lip,liftB-.012),p(axis,side,a,curb.lip,liftA-.012),i%4===0?0x927887:0x735f82)
-      mesh.quad(p(axis,side,a,curb.lip,liftA-.012),p(axis,side,b,curb.lip,liftB-.012),
-        p(axis,side,b,curb.back,liftB*.42),p(axis,side,a,curb.back,liftA*.42),i%2?0x423652:0x493856,4)
+      // Reuse only an exact adjoining sample, never across an opening.
+      if(end!==a)section(left,axis,side,a,i===0?curb.low:curb.rise)
+      section(right,axis,side,b,i===15?curb.low:curb.rise)
+      mesh.quad(left[0],right[0],right[1],left[1],0x55476b)
+      mesh.quad(left[1],right[1],right[2],left[2],i%4===0?0x927887:0x735f82)
+      mesh.quad(left[2],right[2],right[3],left[3],i%2?0x423652:0x493856,4)
+      const spare=left
+      left=right;right=spare;end=b
       if(i%4===2){
         const x=tile.x+(axis?side*49.11:a+2)
         const z=tile.z+(axis?a+2:side*49.11)

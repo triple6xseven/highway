@@ -356,9 +356,12 @@ export class City {
   travel(id,seat=0,destination=null){
     const goal=eventById[id]??eventById.orbital
     const p=this.player
+    // The usual far-right guest slot is outside a mountain mouth's lane.
+    // Queue that seat behind the lead car instead of facing a stone pier.
+    const rearMouth=!destination&&seat===3?goal.climb:null
     let a=destination?.azimuth??goal.angle
-    let x=wrap(destination?.x??goal.x+[0,4,-4,7.5][seat])
-    let z=wrap(destination?.z??goal.z+(seat?7:0)+(!destination&&id==='roofs'?roofRunup(this):0))
+    let x=wrap(destination?.x??goal.x+(rearMouth?0:[0,4,-4,7.5][seat]))
+    let z=wrap(destination?.z??goal.z+(rearMouth?-9*rearMouth.dir:seat?7:0)+(!destination&&id==='roofs'?roofRunup(this):0))
     let y=destination?.altitude??elevation(x,z)
     if(destination?.ridge&&!validLocation(destination))return false
     if(!destination?.ridge){

@@ -194,15 +194,18 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     if(open&&friend)social.drivers(1+(activeRace().localRiders?.length??1))
     if(world()&&open?.host&&!friend)social.connected(peer.hasHub)
     const {ms,target}=lag(now),lost=!!friend&&now-lastRx>6000
-    const quality=lost||ms>175?'bad':ms>85?'fair':ms===null?'pending':'good'
+    const quiet=target==='max'?probes.quiet(peer.seats,now):0
+    const quality=lost||ms>175?'bad':quiet||ms>85?'fair':ms===null?'pending':'good'
     const value=lost?'…':ms===null?'—':ms+' ms'
     const route=target==='hub'?'Server':target==='max'?'Max':target==='peer'?'Peer':target==='host'?'Host':'Wait'
-    const title=lost?'Connection interrupted':!friend?peer.hasHub?'Room server round trip':'Waiting for another driver':
+    const pingLabel=quiet?route+' · '+quiet+' quiet':route
+    const description=lost?'Connection interrupted':!friend?peer.hasHub?'Room server round trip':'Waiting for another driver':
       target==='max'?'Slowest recently measured driver round trip':peer.path==='bridge'?'Player round trip via bridge':'Direct player round trip'
+    const title=quiet?description+' · No traffic from '+quiet+' of '+peer.seats.length+' drivers for over 6 seconds':description
     if(badge.dataset.quality!==quality)badge.dataset.quality=quality
     if(badge.dataset.target!==target)badge.dataset.target=target
     if(lagValue.textContent!==value)lagValue.textContent=value
-    if(lagRoute.textContent!==route)lagRoute.textContent=route
+    if(lagRoute.textContent!==pingLabel)lagRoute.textContent=pingLabel
     if(badge.title!==title)badge.title=title
   }
   let revision=0,lastRx=0,rulesReceived=false
@@ -391,13 +394,15 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     row.scrollIntoView({block:'nearest'})
   }
   function joined(seat,driver){
+    probes.drop(seat)
+    probes.heard(seat,performance.now())
     crew.add(seat,driver,peer.primary)
     sendProfile()
     ruleSync()
     draw()
   }
   function left(seat,primary){
-    pings.delete(seat)
+    probes.drop(seat)
     const promoted=seat===crew.primary
     if(preparation.id!==null)standDown()
     if(match){
@@ -807,6 +812,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   function receive(m,from=host?1:0){
     const now=performance.now()
     if(now-lastRx>peerSilenceMs)guardRoamReturn(match,activeRace(),now)
+    if(host&&peer?.multi)probes.heard(from,now)
     lastRx=now
     const direct=host&&peer?.multi?privateSend(from):send
     if(m.type==='print'){vinyl.receive(m,host?from:0,host,lastRx);return}
@@ -1005,6 +1011,8 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
           else ruleDelivery.send(packet)
         }
         lastRx=performance.now()
+        probes.foreground(lastRx)
+        if(host&&peer.multi)probes.heard(peer.primary,lastRx)
         let warnedAt
         function check(){
           if(link!==peer)return
@@ -1433,6 +1441,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       if(!host||preparation.id!==null)standDown()
     }else{
       lastRx=performance.now()
+      probes.foreground(lastRx)
       rejoinCity()
       search()
     }

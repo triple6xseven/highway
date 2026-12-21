@@ -202,8 +202,8 @@
 #hud:not(.city) #cityRadar{display:none}
 #cityRadar::after{content:'';position:absolute;inset:0 0 auto;height:3px;background:repeating-linear-gradient(90deg,#c7eaff77 0 1px,transparent 1px 5%)}
 
-:is(#glasslineMapRoute,#glasslineNorthRoute,#basilicaMapRoute,#southLoopRoute){position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;fill:none;stroke-linecap:round;stroke-linejoin:round}
-:is(#glasslineMapRoute,#glasslineNorthRoute,#basilicaMapRoute,#southLoopRoute) path:first-child{stroke:#130d21;stroke-width:4px;vector-effect:non-scaling-stroke}
+:is(#glasslineMapRoute,#glasslineNorthRoute,#basilicaMapRoute,#southLoopRoute,#scenicStreetRoute){position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;fill:none;stroke-linecap:round;stroke-linejoin:round}
+:is(#glasslineMapRoute,#glasslineNorthRoute,#basilicaMapRoute,#southLoopRoute,#scenicStreetRoute) path:first-child{stroke:#130d21;stroke-width:4px;vector-effect:non-scaling-stroke}
 #glasslineMapRoute path:last-child{stroke:#ffe09a;stroke-width:2px;vector-effect:non-scaling-stroke}
 #cityMap #glasslineMapNote{margin:4px 0 9px;padding-left:9px;border-left:2px solid #ffdc8c;color:#decff9;font-size:12px;line-height:1.28}
 #glasslineMapNote b{color:#ffe09a;margin-right:4px}
@@ -226,3 +226,39 @@
   justify-content:center;gap:3px;padding:7px 10px;text-align:left;border-color:#e4bd8170;color:#ffdd9e}
 #cityMap #southLoopGuide small{color:#decff9;font-size:11px}
 #cityMap #southLoopGuide[hidden]{display:none}
+
+#scenicStreetRoute path:last-child{stroke:#8ff8ee;stroke-width:2px;vector-effect:non-scaling-stroke}
+#cityMap.heatMap #scenicStreetRoute{display:none}
+
+/* Main controls use real hit areas, not overlapping invisible padding. */
+/* Miniature map markers also have a full-size alternative in the lists. */
+#cityMap[open] :is(#leaveMap,#cityHangar,#allowEvents,#southLoopGuide,#spotRecords,#bookWatch,#gatherCrew),
+#cityMap[open] :is(.mapActions,.passOptions,#mapSites,#passList,#bookTabs,#bookFilters,#gamesDock,.mapDriver,.forecastPresets,.forecastFoot)>button{
+  min-inline-size:44px;min-block-size:44px
+}
+#cityMap button:focus-visible{
+  outline:2px solid #fff;outline-offset:-3px
+}
+
+@media(orientation:landscape) and (max-height:535px){
+  /* Let details scroll next to the atlas instead of clipping the travel */
+  /* controls or compressing their touch targets as content wraps. */
+  #cityMap:not(.passMode,.heatMap)[open]:has(#mapBody:not([hidden])>#mapAside:not([hidden])){
+    display:flex;flex-direction:column;overflow:hidden
+  }
+  #cityMap:not(.passMode,.heatMap):has(#mapBody:not([hidden])>#mapAside:not([hidden]))>:not(#mapBody){flex:none}
+  #cityMap:not(.passMode,.heatMap) #mapBody:has(>#mapAside:not([hidden])){
+    min-height:0;grid-template-rows:minmax(0,1fr);align-items:start
+  }
+  #cityMap:not(.passMode,.heatMap) #mapAside{
+    max-height:100%;min-height:0;overflow:auto;overscroll-behavior:contain;
+    scrollbar-width:thin;padding:0 3px 1px 1px;scroll-padding-bottom:53px
+  }
+  #cityMap:not(.passMode,.heatMap) #routeActions{
+    position:sticky;bottom:0;z-index:1;padding:4px 0;
+    background:linear-gradient(180deg,#14122ee8,#110f29 24%)
+  }
+}
+@media(orientation:landscape) and (max-height:540px) and (max-width:750px){
+  #cityMap>.heading+.mapActions:has(#weatherView){margin-right:104px}
+}

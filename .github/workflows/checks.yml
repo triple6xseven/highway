@@ -14,7 +14,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 14
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -32,6 +32,8 @@ jobs:
         timeout-minutes: 2
       - run: node tests/city-offroad-discovery.mjs
         timeout-minutes: 3
+      - run: node tests/city-parking-pagehide.mjs
+        timeout-minutes: 2
       - run: node tests/landscape-downhill-matrix.mjs --modes=city --routes=0,3 --build="${GITHUB_SHA:0:10}"
         timeout-minutes: 3
       - run: node scripts/offline.mjs --check

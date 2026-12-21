@@ -12,15 +12,22 @@ const worker = 'const LEGACY_WORKER = ' + JSON.stringify(legacy) + '\n' +
   await readFile(new URL('./worker.js', import.meta.url), 'utf8')
 const license = new URL('../LICENSE', import.meta.url)
 const legal = join(dist, 'license.txt')
+const entries = await readdir(dist, { recursive: true, withFileTypes: true })
+const relativeName = entry => relative(dist, join(entry.parentPath, entry.name)).split(sep).join('/')
+if (entries.some(entry => entry.isSymbolicLink())) throw new Error('Offline release must contain regular files, not symbolic links')
+// upload-pages-artifact v3 excludes these names at any directory depth.
+// Never claim files that can pass a local check but cannot reach Pages.
+const excluded = entries.find(entry => relativeName(entry).split('/').some(part => part === '.git' || part === '.github'))
+if (excluded) throw new Error('Offline asset is excluded from GitHub Pages: ' + relativeName(excluded))
+if (entries.some(entry => !entry.isFile() && !entry.isDirectory())) throw new Error('Offline release must contain regular files and directories')
+const files = entries.filter(entry => entry.isFile()).map(relativeName).filter(name => name !== 'sw.js')
 if (check) {
   if (!(await readFile(license)).equals(await readFile(legal))) throw new Error('Built license.txt differs from LICENSE')
-} else await copyFile(license, legal)
-const entries = await readdir(dist, { recursive: true, withFileTypes: true })
-if (entries.some(entry => entry.isSymbolicLink())) throw new Error('Offline release must contain regular files, not symbolic links')
-const files = entries.filter(entry => entry.isFile())
-  .map(entry => relative(dist, join(entry.parentPath, entry.name)).split(sep).join('/'))
-  .filter(name => name !== 'sw.js')
-  .sort()
+} else {
+  await copyFile(license, legal)
+  if (!files.includes('license.txt')) files.push('license.txt')
+}
+files.sort()
 if (!files.includes('index.html')) throw new Error('Missing built index.html')
 
 // Hash bytes, not timestamps. Encode the paths relative to the deployed scope.

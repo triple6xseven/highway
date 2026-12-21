@@ -5,6 +5,7 @@ import {paintAtlas} from './atlas-art.js'
 import {glasslineBypass,glasslineNorthBypass,glasslineRoadGaps} from './glassline-roads.js'
 import {basilicaGalleryBypass,basilicaGalleryGap} from './basilica-roads.js'
 import {cityPockets,localPocket,pocketEntry} from './pockets.js'
+import {ScenicStreetGuide,planScenicStreetRoute,scenicRouteSvg} from './scenic-route.js'
 import {vistaEntryTransform,vistaMapMarkup} from './vista-map.js'
 import {exploration} from './exploration.js'
 import {fieldSites} from './offroad-discovery.js'
@@ -104,6 +105,7 @@ const markup=`
       ${bypassLayer('glasslineMapRoute',glasslineBypass.points)}
       ${bypassLayer('glasslineNorthRoute',glasslineNorthBypass.points)}
       ${bypassLayer('basilicaMapRoute',basilicaGalleryBypass.points)}
+      ${bypassLayer('scenicStreetRoute',[])}
       ${bypassLayer('southLoopRoute',southLoopPath)}
       <div id="mapChallenges"></div>
       <div id="passPins" hidden></div>
@@ -228,6 +230,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   const result=get('cityResult'),hint=get('spotHint'),crew=get('cityCrew')
   const bypassLayer=get('glasslineMapRoute'),northLayer=get('glasslineNorthRoute'),bypassNote=get('glasslineMapNote')
   const courtRoute=get('basilicaMapRoute'),courtNote=get('basilicaMapNote')
+  const scenicLayer=get('scenicStreetRoute'),scenicLines=scenicLayer.querySelectorAll('path')
   const loopRoute=get('southLoopRoute'),loopButton=get('southLoopGuide')
   const vistaFields=get('mapVistaFields'),vistaPins=get('mapVistaPins'),vistaDetail=get('mapVistaEntry'),vistaPreview=get('mapVistaPreview')
   const vistaLayers=viewpoints.map(view=>({
@@ -271,6 +274,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     setHidden(bypassNote,!glass)
     courtRoute.toggleAttribute('hidden',!court)
     setHidden(courtNote,!court)
+    scenicLayer.toggleAttribute('hidden',!explore||!scenic)
     const g=game(),available=canFollowSouthLoop(g)&&!isSoloNitroPractice(g)
     setHidden(loopButton,!explore||!available&&!tour)
     loopRoute.toggleAttribute('hidden',!explore||!tour)
@@ -700,7 +704,8 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
       (found.has(a.id)?'Discovered · ':'Drive to discover · ')+found.size+' / '+fieldSites.length+' field notes':
       book.found.size+' / '+activities.length+' stops cleared')
     text(get('travelSpot'),meetSpots.some(meet=>meet.id===a.id)?'Join meet':'Go now')
-    text(get('markSpot'),(a.pocket?scenic?.view===a:active.goal===a.id)?'Clear guide':'Guide me')
+    text(get('markSpot'),a.pocket?(scenic?.view===a?'Clear route':'Show street route'):
+      active.goal===a.id?'Clear guide':'Guide me')
     get('routeActions').hidden=!!a.fieldNote
     get('markSpot').hidden=!!a.fieldNote||(a.pocket?!!game().player.prototype:!active.enabled)
     get('travelSpot').hidden=!!a.fieldNote
@@ -861,17 +866,20 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   get('markSpot').onclick=()=>{
     if(selected.fieldNote)return
     if(selected.pocket){
-      const on=scenic?.view===selected
-      clearGuide()
-      if(!on){
-        // A map compass to the same legal street entry as Go now. Scenic
-        // guides never become challenge IDs, score submissions or saved stops.
-        const entry=pocketEntry(selected.pocket,game()?.match?.seat)
-        scenic={view:selected,x:entry.x,z:entry.z}
-        active.goal=''
-        active.timer=0
-        if(game().player.ridge)notify('Descend first · The scenic guide starts on city streets')
+      if(scenic?.view===selected){clearGuide();close();return}
+      const g=game(),entry=pocketEntry(selected.pocket,g.match?.seat)
+      const route=planScenicStreetRoute(g.player,entry)
+      if(!route){
+        text(get('siteTip'),'No street route from here · Join a regular avenue or use Go now.')
+        return
       }
+      // Independent from challenge targets, records, travel and parking.
+      clearGuide()
+      scenic=new ScenicStreetGuide(selected,route,g.warps)
+      const line=scenicRouteSvg(route)
+      for(const path of scenicLines)path.setAttribute('d',line)
+      active.goal=''
+      active.timer=0
       close()
       return
     }
@@ -932,9 +940,11 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
       radio.chord([86,81,76,67,55],.066,.062)
     }
     if(guide&&guide===ridgeOf(p)?.id)guide=''
-    if(scenic&&refresh&&!panel.open&&!p.ridge&&!p.prototype&&!p.airborne&&distance(p.x,p.z,scenic.x,scenic.z)<24){
-      notify('Arrived · '+scenic.view.title)
-      scenic=null
+    if(scenic&&refresh&&!panel.open){
+      const outcome=scenic.update(p,g.warps)
+      if(outcome==='arrived')notify('Arrived · '+scenic.view.title)
+      else if(outcome==='off-route')notify('Left the street route · Open Map to replot')
+      if(outcome!=='following')scenic=null
     }
     if(tour&&refresh){
       const outcome=tour.update(g)
@@ -1034,6 +1044,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
       if(a===orbitGate)message=exploration.passes.has(orbitGate.id)?
         'Map → Passes → Enter orbit':'Stay on the west road and drive past the blue ring.'
       else if(a&&a===nextTurn)message=tour.message
+      else if(a&&a===scenic)message=scenic.instruction
       else if(active.pulse)message=active.pulse+'/10 · '+(g.time-active.pulseAt).toFixed(2)+' s'
       else if(active.slalom)message=`${active.slalom}/9 · ${(g.time-active.slalomAt).toFixed(2)} s`
       else if(info)message=active.status

@@ -115,7 +115,7 @@ try{
     assert.match(await el('siteTip').textContent(),v.help)
     assert(await el('spotRecords').isHidden())
     assert(await el('markSpot').isVisible())
-    assert.equal(await el('markSpot').textContent(),'Guide me')
+    assert.equal(await el('markSpot').textContent(),'Show street route')
     assert.equal(await el('travelSpot').textContent(),'Go now')
     const from=await report()
     await tap('travelSpot')

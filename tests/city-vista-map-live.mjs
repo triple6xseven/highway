@@ -6,6 +6,7 @@ import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {chromium,devices} from 'playwright'
 import {preview} from 'vite'
+import {elevation} from '../src/city/atlas.js'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
 const shots=process.argv.find(s=>s.startsWith('--shots='))?.slice(8)
@@ -34,14 +35,15 @@ try{
     return r.continue()
   })
   await context.routeWebSocket('**/*',s=>s.close())
-  await context.addInitScript(()=>{
+  await context.addInitScript((altitude)=>{
     Object.defineProperty(navigator,'standalone',{value:true})
     Object.defineProperty(navigator,'onLine',{value:false})
     Object.defineProperty(navigator,'getGamepads',{value:()=>[]})
     localStorage.setItem('highway.afterglow.v1',JSON.stringify({quickMode:'solo',quality:'eco',muted:true,
       control:'touch',weather:'clear',view:'chase',
+      cityPark:{x:360,z:0,altitude,azimuth:Math.PI/2,spot:'glass',ridge:0},
       graphics:{target:'30',adaptiveQuality:false,resolution:60,effects:'low',shadows:'off',reflections:'simple'}}))
-  })
+  },elevation(360,0))
   const page=await context.newPage()
   page.setDefaultTimeout(45000)
   page.on('pageerror',err=>errors.push(err.message))
@@ -139,14 +141,18 @@ try{
     assert(await el('mapVistaFields').isVisible()&&await el('mapVistaPins').isVisible())
   }
 
-  // A scenic compass is independent of score challenges. Select, drive
-  // toward and cancel it without teleporting or earning a discovery.
+  // A scenic street route is independent of score challenges, parking and warps.
+  // This approach must take the signed South bypass around Skyglass.
   await tap('allowEvents')
-  await pin('windglass').tap()
+  await pin('copper').tap()
   const guideStart=await report()
+  assert.equal(guideStart.city.x,360)
+  assert.equal(guideStart.city.z,0)
+  assert.equal(await el('markSpot').textContent(),'Show street route')
   await tap('markSpot')
   await wait(()=>!document.getElementById('spotHint').hidden&&
-    document.getElementById('spotHint').textContent.includes('Windglass Reach'))
+    document.getElementById('spotHint').textContent.includes('Copper Canopy')&&
+    document.getElementById('spotHint').textContent.includes('Turn left at junction'))
   assert(await el('cityRadar').isVisible())
   const guided=await report()
   assert.equal(guided.city.x,guideStart.city.x)
@@ -155,8 +161,10 @@ try{
   assert.deepEqual(guided.city.discovered,guideStart.city.discovered)
   assert.equal(guided.city.target,'')
   await tap('cityStop')
-  assert.equal(await pin('windglass').getAttribute('aria-pressed'),'true')
-  assert.equal(await el('markSpot').textContent(),'Clear guide')
+  assert.equal(await pin('copper').getAttribute('aria-pressed'),'true')
+  assert(await el('scenicStreetRoute').isVisible())
+  assert.match(await page.locator('#scenicStreetRoute path').first().getAttribute('d'),/^M1440 1080L1440 1200M1440 1200L1920 1200/)
+  assert.equal(await el('markSpot').textContent(),'Clear route')
   await tap('markSpot')
   await wait(()=>document.getElementById('spotHint').hidden)
   await tap('cityStop')

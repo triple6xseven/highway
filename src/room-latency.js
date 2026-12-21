@@ -2,6 +2,7 @@
 // is never a substitute for another player.
 export const peerPingFreshMs=8500
 export const roomPingIntervalMs=3000
+export const seatQuietMs=6000
 const maxRoundTrip=30000,windowSize=1+Math.floor(maxRoundTrip/roomPingIntervalMs)
 
 // A new heartbeat does not invalidate the previous one: a delayed reply
@@ -11,6 +12,27 @@ export class RoomProbes{
   samples=new Map()
   sent=new Array(windowSize)
   next=0
+  #heard=new Map()
+  #foregroundAt=-Infinity
+  foreground(now){this.#foregroundAt=now}
+  heard(seat,now){
+    // Online supplies the admitted transport seat, never a payload seat.
+    if(Number.isInteger(seat)&&seat>0&&seat<=3&&Number.isFinite(now))this.#heard.set(seat,now)
+  }
+  drop(seat){
+    this.samples.delete(seat)
+    this.#heard.delete(seat)
+  }
+  quiet(seats,now){
+    // This is a local HUD signal, not a peer timeout. Give an arriving
+    // seat and a resumed tab time to receive real traffic.
+    let count=0
+    for(const seat of seats){
+      const last=this.#heard.get(seat)??now
+      if(now-Math.max(this.#foregroundAt,last)>seatQuietMs)count++
+    }
+    return count
+  }
   issue(t){
     this.sent[this.next]=t
     this.next=(this.next+1)%windowSize
@@ -39,6 +61,8 @@ export class RoomProbes{
   }
   clear(){
     this.samples.clear()
+    this.#heard.clear()
+    this.#foregroundAt=-Infinity
     this.sent.fill(undefined)
     this.next=0
   }
