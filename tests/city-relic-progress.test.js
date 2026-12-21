@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto'
 import {City} from '../src/city/drive.js'
 import {RelicHunt,relics} from '../src/city/relics.js'
 import {cityPockets,localPocket} from '../src/city/pockets.js'
-import {distance} from '../src/city/atlas.js'
+import {distance,size,wrap} from '../src/city/atlas.js'
 
 const legacy='highway.reflex.r1',ledger='highway.reflex.r2'
 const store=(entries=[])=>{
@@ -74,5 +74,32 @@ test('all twenty new placements can be driven through on a stock city car',()=>{
     for(let i=0;i<600&&!race.hunt.found.has(r.id);i++)race.step(1/120,{throttle:.67})
     assert(race.hunt.found.has(r.id),'unreachable letter '+r.id)
     assert.equal(race.hits,hits,'approach to '+r.id+' should not require an impact')
+  }
+})
+
+test('fine pickup buckets preserve the exact airborne, height and wrapped radius rules',()=>{
+  const sizes=[0,2.4-1e-8,2.4,2.4+1e-8,2.52,3.01]
+  for(const item of relics){
+    const hunt=new RelicHunt(store())
+    const {x,z,y,jump,id}=item
+    for(const theta of Array.from({length:24},(_,i)=>i*Math.PI/12)){
+      for(const gap of sizes)for(const edge of [0,(jump?2.45:1.55)+1e-8]){
+        const px=x+gap*Math.cos(theta),pz=z+gap*Math.sin(theta)
+        for(const [ox,oz] of [[0,0],[size,-size]]){
+          const p={x:px+ox,z:pz+oz,altitude:y+edge,airborne:edge>0||jump}
+          const expected=Math.abs(p.altitude-y)<=(jump?2.45:1.55)&&
+            wrap(p.x-x)**2+wrap(p.z-z)**2<=5.76
+          hunt.found.clear();hunt.dirty=false
+          hunt.tick(p)
+          assert.equal(hunt.found.has(id),expected)
+          assert.equal(hunt.dirty,expected)
+        }
+      }
+    }
+    if(jump){
+      hunt.found.clear()
+      hunt.tick({x,z,altitude:y,airborne:false})
+      assert.equal(hunt.found.has(id),false)
+    }
   }
 })

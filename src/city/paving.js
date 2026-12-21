@@ -1,3 +1,4 @@
+import {shareCityBake} from './immutable-bake.js'
 import {trailVertex} from './trails.js'
 import * as T from 'three'
 import {ocean} from './ocean.js'
@@ -514,6 +515,22 @@ const fragment=pocketShader+environment+reflection+glasslinePaint+`
   }
 `
 
+const res=96
+const gardenPixels=shareCityBake(function* (sliced){
+  // One 36 KiB, immutable periodic atlas. Only the ground vertex shader
+  // samples it, so higher device pixel ratios do not multiply its cost.
+  const mask=new Uint8Array(res*res*4)
+  for(let i=0;i<res*res;i++){
+    const x=(i%res+.5)*size/res-half,z=(Math.floor(i/res)+.5)*size/res-half
+    for(let k=0;k<biomes.length;k++){
+      const b=biomes[k]
+      mask[4*i+k]=Math.round(255*influence(x,z,b.x,b.z))
+    }
+    if(sliced&&(i+1)%(8*res)===0)yield
+  }
+  return mask
+})
+
 export function makeGround(scene,u,desktop=false){
   return groundSteps(scene,u,desktop,false).next().value
 }
@@ -524,17 +541,7 @@ export function* groundSteps(scene,u,desktop=false,sliced=true){
     t.needsUpdate=true
     return {value:t}
   }
-  // One 36 KiB, immutable periodic atlas. Only the ground vertex shader
-  // samples it, so higher device pixel ratios do not multiply its cost.
-  const res=96,mask=new Uint8Array(res*res*4)
-  for(let i=0;i<res*res;i++){
-    const x=(i%res+.5)*size/res-half,z=(Math.floor(i/res)+.5)*size/res-half
-    for(let k=0;k<biomes.length;k++){
-      const b=biomes[k]
-      mask[4*i+k]=Math.round(255*influence(x,z,b.x,b.z))
-    }
-    if(sliced&&(i+1)%(8*res)===0)yield
-  }
+  const mask=yield* gardenPixels(sliced)
   const gardens=new T.DataTexture(mask,res,res)
   gardens.magFilter=gardens.minFilter=T.LinearFilter
   gardens.wrapS=gardens.wrapT=T.RepeatWrapping

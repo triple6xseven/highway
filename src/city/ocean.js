@@ -1,11 +1,13 @@
+import {shareCityBake} from './immutable-bake.js'
 import * as T from 'three'
 import {hash} from './atlas.js'
 
 // One small, periodic field. Distances to two wave fronts give a thin
 // caustic ridge and a broad glow. Project it in the same world coordinates
 // on the buildings, car paint, vegetation and road.
-export function* tideField(){
-  const n=192,m=8
+const n=192
+const tidePixels=shareCityBake(function* (){
+  const m=8
   const pixels=new Uint8Array(n*n*4)
   const mask=m-1,stride=m*3
   const xs=new Float64Array(n*stride),zs=new Float64Array(n*stride)
@@ -46,6 +48,11 @@ export function* tideField(){
       pixels[k+3]=255
     }
   }
+  return pixels
+})
+
+export function* tideField(){
+  const pixels=yield* tidePixels()
   const map=new T.DataTexture(pixels,n,n,T.RGBAFormat)
   map.wrapT=map.wrapS=T.RepeatWrapping
   map.generateMipmaps=true

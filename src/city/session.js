@@ -9,13 +9,14 @@ import {alignWeather} from '../conditions.js'
 import {cityVersion,angle,wrap,clamp,half,elevation,distance} from './atlas.js'
 import {floorAt} from './drive.js'
 import {insideSolid} from './blocks.js'
+import {rampBlocksStop} from './ramp-walls.js'
 import {visitTraffic} from './traffic.js'
 import {parked} from './parked.js'
 
 // A room must agree on the playable City geometry and contact rules as
 // well as the pose fields. Bump this separately from City scores, local
 // saves and replay IDs when walls, drivable surfaces or contact change.
-const cityWorldRevision=31 // Keep City floor and prop contact in sync across clients.
+const cityWorldRevision=32 // Keep City floor and prop contact in sync across clients.
 export const cityProtocol='cg'+cityVersion+'-a'+cityWorldRevision
 const bounded=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max
 const flags=['brake','nitro','impact','afterglow']
@@ -84,7 +85,9 @@ export function rendezvous(leader,others=[],clock=0){
   for(const back of [6,12,17,25,32,40])for(const offset of [0,4,-4,8,-8,12,-12]){
     const a=wrap(x-back*sn+offset*cs),b=wrap(z+back*cs+offset*sn)
     floorAt(a,b,altitude,contact)
-    if(contact.ramp||insideSolid(a,contact.y+.68,b,2.4)||Math.abs(contact.y-elevation(a,b))>26||
+    // The tyre sampler can see the street through an unmountable ramp.
+    // Never reserve a slot that travel() would redirect away from the party.
+    if(contact.ramp||rampBlocksStop(a,b,contact.y)||insideSolid(a,contact.y+.68,b,2.4)||Math.abs(contact.y-elevation(a,b))>26||
       others.some(p=>distance(p.x,p.z,a,b)<5))continue
     if(parked.some(p=>Math.abs(p.y-contact.y)<2&&distance(p.x,p.z,a,b)<5))continue
     let blocked=false
@@ -218,7 +221,7 @@ export class CityMatch {
       if(Math.abs(dest.altitude-q.y)>.4||Math.abs(side)>sideAt(dest.climb)-2.4)return false
     }else{
       const floor=floorAt(dest.x,dest.z,dest.altitude,{})
-      if(floor.ramp||Math.abs(floor.y-dest.altitude)>.35||insideSolid(dest.x,floor.y+.68,dest.z,2.4))return false
+      if(floor.ramp||Math.abs(floor.y-dest.altitude)>.35||rampBlocksStop(dest.x,dest.z,floor.y)||insideSolid(dest.x,floor.y+.68,dest.z,2.4))return false
     }
     race.daily?.fail(race.time,'Regrouped')
     race.travel(race.lastStop,this.seat,dest)

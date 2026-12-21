@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {City} from '../src/city/drive.js'
-import {climbs,sideAt} from '../src/city/climbs.js'
-import {elevation} from '../src/city/atlas.js'
+import {climbs,sideAt,mouthFlareEnd} from '../src/city/climbs.js'
+import {elevation,size} from '../src/city/atlas.js'
 import {enterRoad,mouthHeight,ridgePoint} from '../src/city/ridge-road.js'
 import {deck} from '../src/city/ridge-art.js'
 import {stepSeconds as dt} from '../src/physics/version.js'
@@ -73,5 +73,19 @@ test('entry recovery does not claim crossing traffic, departures, airborne or ou
       {x:g.x+sideAt(4)+.3},{altitude:q.altitude+15}]){
       assert(!enterRoad({...q,...mod},from),g.id)
     }
+  }
+})
+
+test('indexed mouths retain inclusive edges in both directions and across wrapped coordinates',()=>{
+  for(const g of climbs)for(const d of [0,mouthFlareEnd])for(const axis of [-size,0,size]){
+    const p={x:g.x+axis,z:g.z+g.dir*d-axis,altitude:mouthHeight(g,d,g.x),mx:0,mz:g.dir*12}
+    assert.equal(enterRoad(p,p.z-g.dir*.2),g)
+    assert.equal(p.ridge,g.pose)
+    assert(p.climb===d)
+  }
+  for(const g of climbs){
+    const d=mouthFlareEnd+1e-6
+    const p={x:g.x,z:g.z+g.dir*d,altitude:mouthHeight(g,d,g.x),mx:0,mz:g.dir*12}
+    assert.equal(enterRoad(p,p.z-g.dir*.2),undefined)
   }
 })

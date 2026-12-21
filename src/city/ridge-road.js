@@ -1,6 +1,7 @@
 import {railReach} from '../physics/collision.js'
 import {mountainSampler,tougeLength} from '../touge-track.js'
 import {angle,clamp,elevation,wrap} from './atlas.js'
+import {block,half,size} from './grid.js'
 import {climbs,ridgeOf,approach,crest,end,sideAt,returnGate,entryGate,mouthFlareEnd} from './climbs.js'
 
 // Cache centres and tangents every two horizontal metres. Both grade
@@ -235,9 +236,24 @@ export function railContact(game,road){
   }
 }
 
+// Gate mouths cover only a few 120 m rows. Index the inclusive flare
+// with a small margin, then run the original signed geometry in order.
+// Other streets avoid checking every climb at the physics tick rate.
+const entryRow=z=>Math.floor((wrap(z)+half)/block)
+const entries=Array.from({length:size/block},()=>[])
+for(const g of climbs){
+  const first=entryRow(g.z-.01+(g.dir<0?-mouthFlareEnd:0))
+  const last=entryRow(g.z+.01+(g.dir>0?mouthFlareEnd:0))
+  for(let row=first;;row=(row+1)%entries.length){
+    entries[row].push(g)
+    if(row===last)break
+  }
+}
 export function enterRoad(p,oldZ){
   if(Math.abs(p.mz)<.00001||p.airborne&&p.airY>2.6)return
-  for(const g of climbs){
+  const nearby=entries[entryRow(p.z)]
+  if(!nearby?.length)return
+  for(const g of nearby){
     const d=wrap(p.z-g.z)*g.dir
     if(d<0||d>mouthFlareEnd||p.mz*g.dir<=0)continue
     const old=wrap(oldZ-g.z)*g.dir

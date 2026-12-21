@@ -41,5 +41,14 @@ test('City caustic atlas preserves every uploaded texel and its 12-row build cad
     assert.equal(texture.format,RGBAFormat)
     assert.equal(texture.generateMipmaps,true)
     assert.equal(texture.version,1)
+    const second=tideField().next()
+    assert.equal(second.done,true,'no duplicate 16-slice caustic bake for split')
+    assert.notEqual(second.value,texture)
+    assert.notEqual(second.value.source,texture.source)
+    assert.equal(second.value.image.data,texture.image.data)
+    texture.dispose()
+    texture.image=null
+    assert.deepEqual(second.value.image.data,reference(),'closing one view preserves the other')
+    second.value.dispose()
   }finally{texture.dispose()}
 })

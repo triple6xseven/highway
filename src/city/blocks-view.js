@@ -3,7 +3,7 @@ export {Geometry}
 import {templeFacing,asterionFinish} from './asterion-finish.js'
 import {paintTrail,trailAt} from './trails.js'
 import {ChangedRows} from './instance-rows.js'
-import {drawWindow} from '../draw-window.js'
+import {drawSpatialWindow,groupBounds} from '../draw-window.js'
 import {prepareTileWindow} from './tile-window.js'
 import {tileBuffers} from './tile-buffers.js'
 import {gateTile} from './climbs.js'
@@ -648,6 +648,9 @@ export function* makeBlocks(scene,u,brush,mat,inner,gl,signal){
     if(marbleTile(c))item.userData.marbleArch=prepareArch(geometry,item.userData.window)
     const shade=shelterTile(c)
     if(shade)item.userData.shelter=prepareShelterTile(shade,geometry,item.userData.window)
+    // Group after widening the leaves for the falling arch and shelters.
+    // The tile already has its own box/frustum test; no second envelope.
+    item.userData.window.coarse=groupBounds(item.userData.window,false)
     item.userData.bounds=geometry.boundingBox.clone()
     item.userData.range=-1
     item.frustumCulled=false
@@ -733,7 +736,7 @@ export function* makeBlocks(scene,u,brush,mat,inner,gl,signal){
         data.bounds.copy(mesh.geometry.boundingBox).translate(mesh.position)
       }
       mesh.visible=d2<data.limit&&frustum.intersectsBox(data.bounds)&&
-        drawWindow(mesh.geometry,data.window,mesh.position,frustum,eye,u.reach.value)
+        drawSpatialWindow(mesh.geometry,data.window,mesh.position,frustum,eye,u.reach.value)
       if(mesh.visible){
         if(data.marbleArch)updateArch(data.marbleArch,g?.streets?.active,g?.time??0,reduced,u.marbleArch.value)
         const shelter=data.shelter
@@ -756,7 +759,7 @@ export function* makeBlocks(scene,u,brush,mat,inner,gl,signal){
         visible.push(mesh)
       }else if(lead&&!cold&&!data.seen&&d2<best){
         if(!future.intersectsBox(data.bounds)||data.bounds.distanceToPoint(nextEye)>=u.reach.value)continue
-        if(!drawWindow(mesh.geometry,data.window,mesh.position,future,nextEye,u.reach.value))continue
+        if(!drawSpatialWindow(mesh.geometry,data.window,mesh.position,future,nextEye,u.reach.value))continue
         candidate=mesh
         best=d2
       }

@@ -57,15 +57,26 @@ test('terrain batches yield before finishing; all 1296 LOD bounds match the orig
 
 const uniforms=()=>({clock:{value:0},resolution:{value:{y:1467}},rough:{value:null}})
 test('an immediate fallback resumes a sliced shell with the same textures, LODs and submitted geometry',()=>{
+  let firstShell,firstUniforms
   for(const desktop of [false,true]){
     const a=uniforms(),b=uniforms()
     const pending=cityShellSteps(a,desktop)
     assert.equal(pending.next().done,false)
     assert(!a.gardens&&!a.heightField,'atmosphere yields before the terrain atlas')
-    for(let i=0;i<5;i++)assert.equal(pending.next().done,false)
-    assert(!a.gardens,'incomplete terrain mask is not exposed')
+    if(!firstShell){
+      for(let i=0;i<5;i++)assert.equal(pending.next().done,false)
+      assert(!a.gardens,'incomplete terrain mask is not exposed')
+    }
     const [active,steps]=complete(pending)
-    assert(steps>30,'finish all deferred terrain rows')
+    if(!firstShell){
+      assert(steps>30,'finish all deferred terrain rows on the first cold view')
+      firstShell=active;firstUniforms=a
+    }else{
+      assert.equal(steps,2,'a live first view supplies all precomputed terrain and garden rows')
+      assert.equal(a.gardens.value.image.data,firstUniforms.gardens.value.image.data)
+      assert.notEqual(a.gardens.value,firstUniforms.gardens.value)
+      assert.notEqual(active.scene,firstShell.scene)
+    }
     const ready=cityShellSteps(b,desktop,false).next()
     assert.equal(ready.done,true)
     const direct=ready.value

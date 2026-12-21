@@ -101,7 +101,7 @@ In **Map → Passes**, pick a signed ramp and follow its guide. Each driver can 
 
 The 22 signal junctions derive their light phase from the shared traffic clock. All 288 cars follow the same timetable on the four busy avenues. A knockdown uses the existing street event channel and join snapshot. A broken head goes dark until the pole returns, while the underlying schedule keeps running. There is no per-light or per-car network update.
 
-City protocol `cg4-a31` keeps the mountain pose fields from earlier revisions, but rooms require matching City world geometry, including the current mountain approaches and City prop contact. It carries two additional integers only on the mountain, the route number and millimetres from its street entrance. Receivers validate the station and body position against that road. The shared approach connects to street drivers, while separate valleys cannot collide or render each other's cars. Going through a tunnel keeps the same room, simulation clock, position and velocity. Update all clients together. Older group-leg commands are no longer used.
+City protocol `cg4-a32` keeps the mountain pose fields from earlier revisions, but rooms require matching City world geometry, including the current mountain approaches, City prop contact, and the fixed supports of City meet gates. It carries two additional integers only on the mountain, the route number and millimetres from its street entrance. Receivers validate the station and body position against that road. The shared approach connects to street drivers, while separate valleys cannot collide or render each other's cars. Going through a tunnel keeps the same room, simulation clock, position and velocity. Update all clients together. Older group-leg commands are no longer used.
 
 City records include the vehicle model used at the finish. Changing cars leaves previous results intact. Global keeps personal bests per nickname, while the local board shows the latest attempt. Older results can have no model. City records travel over the same LAN session. The receiver derives each name from its admitted peer. The host checks the category, version, sequence, rate and possible score range, then relays accepted events. The results are unverified social scores. No city result changes MMR. The local **Challenges** switch hides gates, pauses judging and stops new record writes on that device. A host with the switch off still forwards valid results between guests. See [city stops and scoring](CITY.md).
 
@@ -173,7 +173,7 @@ The game uses several independent version identifiers. These are useful when ins
 | Feature | Identifier |
 | --- | --- |
 | [LAN discovery](../src/lan.js) and [party](../src/party.js) | `hw-lan-v2`, with `party: 1` for multi-guest support |
-| [City room world revision](../src/city/session.js) | `cg4-a31`; rejects earlier City collision geometry without changing saved runs or score tables. |
+| [City room world revision](../src/city/session.js) | `cg4-a32`; rejects earlier City collision geometry without changing saved runs or score tables. |
 | [Tandem](../src/tandem.js) | `t1` with the route and physics ruleset versions |
 | [Nearby presence](../src/presence.js) | `hw-live-v1` |
 | [Short code](../src/quick-link.js) | `hw-afterglow-2` |

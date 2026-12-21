@@ -1,3 +1,4 @@
+import {shareCityBake} from './immutable-bake.js'
 import {ChangedRows} from './instance-rows.js'
 import * as T from 'three'
 import {cell,block,size,half,tiles,heights,bends,wrap,district} from './atlas.js'
@@ -108,8 +109,10 @@ export function* terrainRegionSteps(sliced=true){
 export function surfaceTiles(scene,material,u,inner){
   return surfaceTileSteps(scene,material,u,inner,false).next().value
 }
+const sharedRegions=shareCityBake(terrainRegionSteps)
+
 export function* surfaceTileSteps(scene,material,u,inner,sliced=true){
-  const cells=yield* terrainRegionSteps(sliced)
+  const cells=yield* sharedRegions(sliced)
   const shapes=[0,1,2,4].map(patch)
   // Separate fully opaque ground from the outer dissolve ring. Mobile
   // tile renderers can now skip hidden pavement under buildings and cars.

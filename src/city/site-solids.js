@@ -1,4 +1,4 @@
-import {elevation,hairpin} from './atlas.js'
+import {elevation,hairpin,meetSpots} from './atlas.js'
 
 // Fields are in metres. Only painted, grounded mass gets a collider;
 // the courtyard paving, inscriptions and air above the blade are open.
@@ -62,3 +62,21 @@ export const civicSolids=Object.freeze([
   dawnDialFooting,...lyraShrines.flatMap(a=>[...a.bases,...a.posts]),
   ...canyonPiers,...relayFootbridges.flatMap(a=>a.piers)
 ])
+
+// Meet entries are static tile art, except for Marble Arcade's networked,
+// breakaway arch. Do not box in the drive-through opening or hanging jewels.
+// This also gives the chase camera the same narrow post as the car body.
+export const meetGateSolids=Object.freeze(meetSpots.flatMap(m=>{
+  if(m.id==='marble')return []
+  const z=m.z-16.5,y=elevation(m.x,z),cassette=m.id==='promenade'
+  const box=(x,y,w,h,d)=>Object.freeze({x,y,z,w,h,d,kind:'sceneProp',meetGate:m.id})
+  const fixed=[]
+  for(const s of [-1,1]){
+    const x=m.x+s*5.9
+    fixed.push(box(x,elevation(x,z)-.2,.79,cassette?4.89:5.4,.85),
+      box(x,y+(cassette?3.69:3.85),1.52,cassette?.68:.38,1.66))
+  }
+  // The Sunset Club has a sculpted cassette, not this rectangular lintel.
+  if(!cassette)fixed.push(box(m.x,y+4.30,12.6,.41,1))
+  return fixed
+}))

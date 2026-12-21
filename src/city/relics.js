@@ -1,5 +1,5 @@
 import {elevation,mapDistrict,wrap} from './atlas.js'
-import {chunkIndex,chunks} from './blocks.js'
+import {half,size} from './grid.js'
 
 // Append only: each index is a permanent collectible ID. Heights are axle elevations, not
 // offsets from the terrain under a flying car. The last flag requires air.
@@ -44,11 +44,19 @@ export const relics=[
   [715,805],[838,752],[594,420]
 ].map(([x,z,y=elevation(x,z),jump=false],id)=>({id,x,z,y,jump,zone:mapDistrict(x,z)}))
 
-const buckets=chunks.map(()=>[])
+// The pickup radius is 2.4 m, not a whole 120 m scenery block.
+// Use 30 m cells and a small bounded lookup, independent of geometry.
+// The 3 m skirt crosses every cell a valid pickup can enter, including
+// the world seam. Insert in collectible ID order as in the original loop.
+const cellSize=30, columns=size/cellSize
+const cellAt=(x,z)=>Math.floor((wrap(x)+half)/cellSize)+columns*Math.floor((wrap(z)+half)/cellSize)
+const cells=new Uint16Array(columns*columns),buckets=[null]
 for(const item of relics){
   for(const dx of [-3,3])for(const dz of [-3,3]){
-    const cell=buckets[chunkIndex(item.x+dx,item.z+dz)]
-    if(!cell.includes(item))cell.push(item)
+    const index=cellAt(item.x+dx,item.z+dz)
+    if(!cells[index]){cells[index]=buckets.length;buckets.push([])}
+    const cell=buckets[cells[index]]
+    if(cell.at(-1)!==item)cell.push(item)
   }
 }
 // The shipped client's reader accepts exactly 50 bits. Never lengthen its
@@ -81,7 +89,9 @@ export class RelicHunt{
   }
   tick(p){
     if(!this.left)return
-    for(const r of buckets[chunkIndex(p.x,p.z)]){
+    const bucket=buckets[cells[cellAt(p.x,p.z)]]
+    if(!bucket)return
+    for(const r of bucket){
       if(this.found.has(r.id)||r.jump&&!p.airborne)continue
       if(Math.abs(p.altitude-r.y)>(r.jump?2.45:1.55))continue
       if(wrap(p.x-r.x)**2+wrap(p.z-r.z)**2>5.76)continue

@@ -40,13 +40,13 @@ export function indexWindow(geometry,transform=null,extent=null){
   return {bounds,count}
 }
 
-function groupBounds(window){
+export function groupBounds(window,withEnvelope=true){
   const {bounds}=window
   // A coarse union can reject several consecutive windows before their
   // exact tests. It never includes geometry from a different draw.
   const coarse=bounds.length>=2*groupStride?new Float32Array(6*Math.ceil(bounds.length/groupStride)):null
   // Small meshes keep the existing linear/grouped work and no extra data.
-  const envelope=coarse?.length>=24?bounds.slice(0,6):null
+  const envelope=withEnvelope&&coarse?.length>=24?bounds.slice(0,6):null
   if(coarse)for(let start=0,k=0;start<bounds.length;start+=groupStride,k+=6){
     const end=Math.min(start+groupStride,bounds.length)
     let x=bounds[start],y=bounds[start+1],z=bounds[start+2]
@@ -86,7 +86,7 @@ export function* packedWindowSteps(geometry,transform=null,sliced=true,saveBox=f
   }
   sphere.radius=Math.sqrt(radius2)
   // The mountain streamer has a cheap sphere slice after its index scan.
-  // Group there without another yield; City tiles still use plain windows.
+  // City instead groups after its breakable landmarks enlarge leaf bounds.
   if(!saveBox)window.coarse=groupBounds(window)
   return window
 }
@@ -100,10 +100,10 @@ function visible(a,i,offset,frustum,eye,limit){
   const z=Math.max(0,box.min.z-eye.z,eye.z-box.max.z)
   return x*x+y*y+z*z<limit
 }
-// Resident pass windows use the same padded, translated box and the same
+// Resident spatial windows use the same padded, translated box and the same
 // positive vertices as Three's Frustum.intersectsBox. A box beyond the
-// valley fade limit does not need six plane tests or temporary box writes.
-function passVisible(a,i,offset,frustum,eye,limit){
+// fade limit does not need six plane tests or temporary box writes.
+function spatialVisible(a,i,offset,frustum,eye,limit){
   const x0=a[i]-.035+offset.x,y0=a[i+1]-.035+offset.y,z0=a[i+2]-.035+offset.z
   const x1=a[i+3]+.035+offset.x,y1=a[i+4]+.035+offset.y,z1=a[i+5]+.035+offset.z
   const dx=Math.max(0,x0-eye.x,eye.x-x1)
@@ -118,8 +118,9 @@ function passVisible(a,i,offset,frustum,eye,limit){
   }
   return true
 }
-export const drawPassWindow=(geometry,window,offset,frustum,eye,range)=>
-  drawWindow(geometry,window,offset,frustum,eye,range,passVisible)
+export const drawSpatialWindow=(geometry,window,offset,frustum,eye,range)=>
+  drawWindow(geometry,window,offset,frustum,eye,range,spatialVisible)
+export {drawSpatialWindow as drawPassWindow}
 
 export function drawWindow(geometry,window,offset,frustum,eye,range,testBounds=visible){
   const {bounds:a,count,coarse,envelope}=window,limit=range*range

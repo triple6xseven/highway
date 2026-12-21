@@ -22,7 +22,36 @@ export function visitTraffic(p,time,range,visit){
   }
 }
 
+// The contact narrow phase runs every physics tick. Road traffic has a fixed
+// lane and an analytic speed bound, so a short swept window can only gain
+// candidates from within this extra distance. Re-sample exact positions every
+// tick; never extrapolate impacts or change the traversal order.
+const contactRange=16,windowTravel=12,windowSeconds=.4
+const fastest=Math.max(...fleet.map(car=>Math.abs(car.speed)))
+const sweptRange=contactRange+windowTravel+windowSeconds*fastest+.001
+export class TrafficContactWindow{
+  cars=[]
+  time=-Infinity
+  collect=car=>this.cars.push(car)
+  visit(p,time,visit){
+    if(Math.abs(time-this.time)>windowSeconds||
+       Math.abs(wrap(p.x-this.x))>windowTravel||Math.abs(wrap(p.z-this.z))>windowTravel){
+      this.time=time
+      this.x=p.x
+      this.z=p.z
+      this.cars.length=0
+      visitTraffic(p,time,sweptRange,this.collect)
+    }
+    for(const car of this.cars){
+      if(Math.abs(wrap(car.x-p.x))>contactRange)continue
+      const gap=wrap(lanePosition(car,time)-p.z)
+      if(Math.abs(gap)<=contactRange)visit(car,p.z+gap,gap,laneSpeed(car,time))
+    }
+  }
+}
+
 export class TrafficPasses{
+  contacts=new TrafficContactWindow()
   combo=0
   until=0
   reward=0
@@ -83,7 +112,7 @@ export class TrafficPasses{
         this.jolt(p,c*dx+s*dz,Math.hypot(p.mx,p.mz),false)
       }
     }
-    visitTraffic(p,t,16,(car,at,dz,speed)=>{
+    this.contacts.visit(p,t,(car,at,dz,speed)=>{
       if(t<this.hiddenUntil[car.id])return
       const dx=wrap(car.x-p.x),ground=elevation(car.x,at)
       if(p.altitude>ground+(car.truck?3.4:1.55)||p.altitude+.9<ground)return
