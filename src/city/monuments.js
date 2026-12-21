@@ -9,6 +9,7 @@ import {paintSirenDunes} from './siren-dune-art.js'
 import {paintSkylineCrown} from './skyline-crowns.js'
 import {paintTapeBeach} from './tape-beach-art.js'
 import {paintTapeBandstand} from './tape-beach-bandstand.js'
+import {paintDrownedPierInlays} from './drowned-hall-inlays.js'
 import {lyraShrines,relayFootbridges} from './site-solids.js'
 import {paintWindglass,paintWindglassStation} from './biome-windglass.js'
 import {oceanDepth,size,block,street,hash,gates,elevation,region,hairpin} from './atlas.js'
@@ -474,18 +475,7 @@ export function drownedHall(m,b){
   const west=x<0,ink=west?gold:rose,stone=west?0x465075:0x282e5b
   m.box(x,y,z,w,h,d,stone,4)
   if(b.kind==='pier'){
-    const face=x+Math.sign(Math.sign(x)*120-x)*7.08
-    for(let i=-2;i<=2;i++){
-      const Z=z+i*11
-      m.box(face,t-10,Z,1,10,1.3,0x748eac,5)
-      m.box(face,t-3,Z,1.5,.34,1.8,ink,2)
-      if(i<2)m.quad([face,t-9,Z+1],[face,t-9,Z+10],[face,t-.7,Z+10],[face,t-.7,Z+1],ink,6)
-    }
-    for(const s of sides){
-      const Z=z+s*29.12
-      m.quad([x-5,t-10,Z],[x+5,t-10,Z],[x+5,t,Z],[x-5,t,Z],ink,6)
-      for(const q of sides)m.box(x+q*6,y,Z,.49,h,.62,0x8e95bf,5)
-    }
+    paintDrownedPierInlays(m,b)
     return
   }
   for(const side of sides){

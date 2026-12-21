@@ -69,6 +69,7 @@
   #room #methods button {font-size:11px}
 }
 
+#room #partyRecordsNotice {margin:8px 0 0;font-size:12px;line-height:1.2;color:#fff4e6}
 #homeGroup {margin:4px 0 0;text-align:left;color:#c9c6eb}
 #homeGroup summary {font-size:13px;font-weight:600;cursor:pointer;padding:9px 0}
 #homeGroup summary b {color:#81f5e1}

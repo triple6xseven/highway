@@ -68,13 +68,14 @@
     <div id="grid">
       <section id="freeRides" aria-label="Quick drive">
         <header>
-          <div><strong>Free Roam</strong><span id="rideHelp">Nearby drivers can join</span></div>
+          <div><strong>Free Roam</strong><span id="rideHelp">Solo drive</span></div>
           <div id="rideType" role="group" aria-label="Driving network" aria-describedby="rideHelp">
-            <button type="button" data-net="solo" aria-pressed="false">Solo</button>
-            <button type="button" data-net="lan" aria-pressed="true">LAN</button>
+            <button type="button" data-net="solo" aria-pressed="true">Solo</button>
+            <button type="button" data-net="lan" aria-pressed="false">LAN</button>
             <button type="button" data-net="global" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg> Global online</button>
           </div>
         </header>
+        <p id="globalRecordsNotice" hidden><span id="globalReconnectNotice" hidden>On reconnect: </span>Global scores are public, even in named rooms. A leading run can share its route.</p>
         <div id="destinations">
           <button id="arcade" disabled><b>Highway</b><span id="highwayWorld">Sunset Isles</span></button>
           <button id="city" disabled><b>Chertogi Goroda</b><span>Open city</span></button>
@@ -267,7 +268,7 @@
                 <button type="button" id="pace-time">Time</button>
                 <button type="button" id="pace-drift">Drift</button>
               </div>
-              <p>Time follows the fastest run. Drift follows the highest score. A missing replay uses a training run. Global automatically shares the route of a new world record.</p>
+              <p>Time follows the fastest run. Drift follows the highest score. A missing replay uses a training run. Show ghosts changes what you see, not what you share. Global can publish a leading run’s route. Play Solo or LAN to avoid publishing to Global.</p>
             </div>
             <div id="weatherOptions">
               <small id="weatherLabel">Free ride weather</small>

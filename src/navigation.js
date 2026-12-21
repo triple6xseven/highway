@@ -5,16 +5,21 @@ const get=id=>document.getElementById(id)
 // Keep the direct launches outside the event picker. Wi-Fi discovery only
 // runs in the menu when enabled, or when entering the explicit Wi-Fi lobby.
 export function navigation(saved,save,presence){
-  const modes=get('rideType')
+  const modes=get('rideType'),recordsNotice=get('globalRecordsNotice')
+  const reconnectNotice=get('globalReconnectNotice')
   function refresh(){
     const mode=saved.quickMode
     const enabled=mode!=='solo',world=mode==='global'
     for(const choice of modes.children)choice.setAttribute('aria-pressed',String(mode===choice.dataset.net))
-    modes.classList.toggle('offline',enabled&&!navigator.onLine)
+    const connected=navigator.onLine
+    modes.classList.toggle('offline',enabled&&!connected)
+    recordsNotice.hidden=!world
+    reconnectNotice.hidden=connected
+    modes.setAttribute('aria-describedby',recordsNotice.hidden?'rideHelp':'rideHelp globalRecordsNotice')
     const group=world?saved.globalGroup:saved.lanGroup
-    get('rideHelp').textContent=!enabled?'Solo drive':!navigator.onLine?'Offline · Solo':world?(group?'Auto · Group':'Auto join'):group?'Shared group':'Nearby drivers'
+    get('rideHelp').textContent=!enabled?'Solo drive':!connected?'Offline · Solo':world?(group?'Auto · Group':'Auto join'):group?'Shared group':'Nearby drivers'
     get('onlineAction').textContent='Party'
-    get('drift').querySelector('small').textContent='Switchback · '+(enabled&&navigator.onLine?world?'Global online':'Open LAN':'Solo')
+    get('drift').querySelector('small').textContent='Switchback · '+(enabled&&connected?world?'Global online':'Open LAN':'Solo')
   }
   const invitation=/^#party\/(lan|global)\/([A-Z0-9]{3,16})$/i.exec(location.hash)
   if(invitation){

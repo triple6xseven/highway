@@ -2,6 +2,7 @@
 // Optional positional arguments: checkout root, expected build prefix, screenshot directory.
 // --smoke uses the real production service worker and a short offline trip; no screenshots.
 // --stale-launch gates the first Orbit import while the real City ride pauses and resumes.
+// --stale-travel gates it while a new City Map destination replaces the original intent.
 import assert from 'node:assert/strict'
 import {resolve} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
@@ -11,7 +12,8 @@ import {preview} from 'vite'
 
 const home=fileURLToPath(new URL('../',import.meta.url))
 const args=process.argv.slice(2),smoke=args.includes('--smoke'),staleLaunch=args.includes('--stale-launch')
-const brief=smoke||staleLaunch,positions=args.filter(a=>!a.startsWith('--'))
+const staleTravel=args.includes('--stale-travel'),stale=staleLaunch||staleTravel
+const brief=smoke||stale,positions=args.filter(a=>!a.startsWith('--'))
 const root=resolve(positions[0]??home),expected=positions[1]??(process.env.GITHUB_ACTIONS==='true'?process.env.GITHUB_SHA?.slice(0,10):undefined)
 const output=resolve(positions[2]??'.local/orbit-qa'),started=performance.now()
 const {elevation}=await import(pathToFileURL(resolve(root,'src/city/atlas.js')))
@@ -35,9 +37,9 @@ await ctx.route('**/*',r=>{
   return u.origin===origin?r.continue():r.abort('blockedbyclient')
 })
 await ctx.routeWebSocket('**/*',s=>s.close())
-const importGate=staleLaunch?Promise.withResolvers():null
-const importStarted=staleLaunch?Promise.withResolvers():null
-if(staleLaunch)await ctx.route(/\/assets\/session-[^/]+\.js$/,async r=>{
+const importGate=stale?Promise.withResolvers():null
+const importStarted=stale?Promise.withResolvers():null
+if(stale)await ctx.route(/\/assets\/session-[^/]+\.js$/,async r=>{
   importStarted.resolve(r.request().url())
   await importGate.promise
   return r.continue()
@@ -141,15 +143,25 @@ try{
   assert.equal(await el('passSummit').textContent(),'Enter orbit')
   assert(await el('passSummit').isEnabled())
   assert(await el('passStandings').isHidden())
-  if(staleLaunch){
-    mark('Pause and resume while Orbit module is still downloading')
+  if(stale){
+    mark(staleTravel?'Choose another City stop while Orbit module is downloading':'Pause and resume while Orbit module is downloading')
     await tap('passSummit')
     const moduleUrl=await Promise.race([importStarted.promise,
       p.waitForTimeout(10000).then(()=>{throw Error('Orbit import did not start')})])
-    await p.keyboard.press('Escape')
-    await wait(()=>highwayReport().phase==='pause')
-    await tap('resume')
-    await wait(()=>highwayReport().phase==='drive')
+    if(staleTravel){
+      const beforeTravel=await report()
+      await tap('cityStop')
+      await tap('mapView')
+      await p.locator('#districtGrid [data-zone="7"]').tap()
+      await p.locator('#mapSites [data-spot="long"]').tap()
+      await tap('travelSpot')
+      await wait(warps=>{const r=highwayReport();return r.phase==='drive'&&r.city?.spot==='long'&&r.warps>warps},beforeTravel.warps)
+    }else{
+      await p.keyboard.press('Escape')
+      await wait(()=>highwayReport().phase==='pause')
+      await tap('resume')
+      await wait(()=>highwayReport().phase==='drive')
+    }
     importGate.resolve()
     // Import the same URL to wait for evaluation, then allow the original
     // click continuation (if any) to run before observing the live screen.
@@ -157,7 +169,9 @@ try{
       await import(url)
       await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
     },moduleUrl)
-    assert.equal((await report()).phase,'drive','Cancelled Orbit import must not reopen over the resumed drive')
+    const current=await report()
+    assert.equal(current.phase,'drive','Cancelled Orbit import must not reopen over the current City drive')
+    if(staleTravel)assert.equal(current.city.spot,'long','The newer Tape Beach destination owns the City')
     assert(!(await overlay.isVisible()))
     await choose12()
   }

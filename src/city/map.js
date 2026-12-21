@@ -683,18 +683,27 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     text(get('districtName'),district.name+' · R '+game().hunt.remaining(a.zone)+' left')
     const field=fieldSites.filter(v=>v.zone===a.zone)
     const sites=[...field,...group(a.zone),...viewpoints.filter(v=>v.zone===a.zone)]
-    const options=sites.map(site=>{
-      const b=document.createElement('button')
-      b.dataset.spot=site.id
-      if(site.pocket)b.dataset.scenic=''
-      if(site.fieldNote)b.dataset.fieldNote=''
+    const list=get('mapSites'),rows=list.children
+    // Selecting another stop in this district only changes its label and
+    // pressed state. Keep the node, keyboard focus and compact scroll position.
+    if(rows.length!==sites.length||sites.some((site,i)=>rows[i].dataset.spot!==site.id)){
+      list.replaceChildren(...sites.map(site=>{
+        const b=document.createElement('button')
+        b.type='button'
+        b.dataset.spot=site.id
+        if(site.pocket)b.dataset.scenic=''
+        if(site.fieldNote)b.dataset.fieldNote=''
+        b.onclick=()=>select(site)
+        return b
+      }))
+    }
+    for(let i=0;i<sites.length;i++){
+      const site=sites[i],b=rows[i]
       const found=site.fieldNote?exploration.notes.found.has(site.id):book.found.has(site.id)
-      b.textContent=(found?'✓ ':site.pocket?'◈ ':site.fieldNote?'◆ ':'')+site.title
-      b.setAttribute('aria-pressed',String(a===site))
-      b.onclick=()=>select(site)
-      return b
-    })
-    get('mapSites').replaceChildren(...options)
+      text(b,(found?'✓ ':site.pocket?'◈ ':site.fieldNote?'◆ ':'')+site.title)
+      const pressed=String(a===site)
+      if(b.getAttribute('aria-pressed')!==pressed)b.setAttribute('aria-pressed',pressed)
+    }
     const practice=isSoloNitroPractice(game())
     const found=exploration.notes.found
     const fieldTip=found.has(a.id)?a.note:

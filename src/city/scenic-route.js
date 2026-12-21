@@ -1,10 +1,11 @@
-import {block,elevation,half,ramps,size,wrap} from './atlas.js'
+import {block,district,elevation,hairpin,half,ramps,size,wrap} from './atlas.js'
 import {solidsAt} from './blocks.js'
 import {glasslineRoadGaps} from './glassline-roads.js'
 import {basilicaGalleryGap} from './basilica-roads.js'
 
 const side=size/block,nodes=side*side,epsilon=1e-5,clearance=1.35
-const laneHalf=8.5
+const laneHalf=8.5,lyraMin=333,lyraMax=672,lyraStep=12
+const lyraCentre=z=>hairpin(z)-district
 const gaps=[...glasslineRoadGaps,basilicaGalleryGap]
 const grid=v=>((Math.round((v+half)/block)%side)+side)%side
 const node=([x,z])=>grid(x)+side*grid(z)
@@ -25,9 +26,9 @@ export function scenicStreetSegmentClear(a,b){
   if(gaps.some(g=>g.axis===axis&&Math.abs(wrap(g.road-across))<epsilon&&
     overlaps(wrap((g.start+g.end)*.5-along)-(g.end-g.start)*.5,wrap((g.start+g.end)*.5-along)+(g.end-g.start)*.5)))return false
   // This bent avenue has a non-grid centreline. Don't substitute a straight
-  // stroke through Lyra; use the other public avenues for this guide.
-  const mid=(333+672)*.5,extent=(672-333)*.5
-  if(acrossX&&Math.abs(delta)>epsilon&&Math.abs(wrap(x+480))<epsilon&&
+  // stroke through Lyra; only the separate curved attachment may use it.
+  const mid=(lyraMin+lyraMax)*.5,extent=(lyraMax-lyraMin)*.5
+  if(acrossX&&Math.abs(delta)>epsilon&&Math.abs(wrap(x+district))<epsilon&&
     overlaps(wrap(mid-z)-extent,wrap(mid-z)+extent))return false
   for(const ramp of ramps){
     const rcZ=ramp.z+(ramp.dir??1)*ramp.d*.5
@@ -47,6 +48,51 @@ export function scenicStreetSegmentClear(a,b){
   return !blocked(solidsAt(x,z))&&!blocked(solidsAt(x+dx*.5,z+dz*.5))&&!blocked(solidsAt(b[0],b[1]))
 }
 
+// This is an attachment from the actual switchback to a crossing avenue,
+// not a new grid street or an across-lot shortcut. The overlay and the next
+// waypoint preserve the sampled centreline. Check all of each small chord,
+// including ends: even an authored centreline can acquire a later obstacle.
+function lyraLaneClear(a,b){
+  const dx=b[0]-a[0],dz=b[1]-a[1],steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)))
+  const margin=clearance+.5
+  for(let i=0;i<=steps;i++){
+    const x=a[0]+dx*i/steps,z=a[1]+dz*i/steps,y=elevation(x,z)
+    if(Math.abs(x-lyraCentre(z))>laneHalf||ramps.some(r=>{
+      const d=(r.dir??1)*(z-r.z)
+      return d>=-margin&&d<=r.d+margin&&Math.abs(x-r.x)<r.w*.5+margin
+    })||solidsAt(x,z).some(b=>Math.abs(wrap(x-b.x))<b.w*.5+margin&&
+      Math.abs(wrap(z-b.z))<b.d*.5+margin&&y<b.top-.035&&y+1.4>b.y))return false
+  }
+  return true
+}
+
+function lyraLinks(pos){
+  const [x,z]=pos
+  if(z<lyraMin||z>lyraMax)return null
+  const onLane=[lyraCentre(z),z]
+  if(Math.abs(x-onLane[0])>laneHalf||!lyraLaneClear(pos,onLane))return null
+  const ends=[]
+  for(const joinZ of new Set([Math.floor(z/block)*block,Math.ceil(z/block)*block])){
+    // The north straight at z=240 would cross the Moonshot jump ramp.
+    if(joinZ<lyraMin)continue
+    const count=Math.ceil(Math.abs(joinZ-z)/lyraStep),path=[pos,onLane]
+    let last=onLane,cost=gap(pos,onLane),clear=true
+    for(let i=1;i<=count;i++){
+      const at=z+(joinZ-z)*i/count,next=[lyraCentre(at),at]
+      if(!lyraLaneClear(last,next)){clear=false;break}
+      cost+=gap(last,next)
+      path.push(next)
+      last=next
+    }
+    if(!clear)continue
+    for(const cross of new Set([Math.floor(last[0]/block)*block,Math.ceil(last[0]/block)*block])){
+      const end=[cross,joinZ]
+      if(scenicStreetSegmentClear(last,end))ends.push({id:node(end),path:[...path,end],cost:cost+gap(last,end)})
+    }
+  }
+  return ends.length?{pos,ends}:null
+}
+
 // Attach only to a public asphalt corridor. Snapping a player on a roof,
 // inside a lot or away from a street would recreate the old wall compass.
 function streetLinks(p){
@@ -63,10 +109,12 @@ function streetLinks(p){
     // Include both directions when exactly at an intersection.
     for(const offset of [0,block]){
       const end=at(first+offset)
-      if(scenicStreetSegmentClear(snap,end))ends.push({id:node(end),end,cost:gap(pos,snap)+gap(snap,end)})
+      if(scenicStreetSegmentClear(snap,end))ends.push({id:node(end),path:[pos,snap,end],cost:gap(pos,snap)+gap(snap,end)})
     }
     links.push({pos,snap,road,vertical,ends})
   }
+  const lyra=lyraLinks(pos)
+  if(lyra)links.push(lyra)
   return links
 }
 
@@ -95,6 +143,7 @@ export function planScenicStreetRoute(from,entry){
   // If both poses are on the same road, don't drive to an intersection
   // and back just to approach a vista inside this block.
   for(const a of start)for(const b of end){
+    if(!a.snap||!b.snap)continue
     const cost=gap(a.pos,a.snap)+gap(a.snap,b.snap)+gap(b.snap,b.pos)
     if(a.vertical===b.vertical&&a.road===b.road&&cost<=block&&cost<best&&scenicStreetSegmentClear(a.snap,b.snap)){
       best=cost;route=[a.pos,a.snap,b.snap,b.pos]
@@ -103,11 +152,11 @@ export function planScenicStreetRoute(from,entry){
   const dist=new Float64Array(nodes).fill(Infinity),prev=new Int16Array(nodes).fill(-1)
   const closed=new Uint8Array(nodes),roots=new Array(nodes)
   for(const a of start)for(const link of a.ends)if(link.cost<dist[link.id]){
-    dist[link.id]=link.cost;roots[link.id]=a
+    dist[link.id]=link.cost;roots[link.id]=link
   }
   const exits=new Map()
   for(const b of end)for(const link of b.ends){
-    if((exits.get(link.id)?.cost??Infinity)>link.cost)exits.set(link.id,{...link,b})
+    if((exits.get(link.id)?.cost??Infinity)>link.cost)exits.set(link.id,link)
   }
   // Bounded 18×18 intersection search, run only on the explicit map click.
   let finish=-1
@@ -131,8 +180,7 @@ export function planScenicStreetRoute(from,entry){
     let i=finish
     for(;prev[i]>=0;i=prev[i])spine.push(point(i))
     spine.push(point(i));spine.reverse()
-    const a=roots[i],{b}=exits.get(finish)
-    route=[a.pos,a.snap,...spine,b.snap,b.pos]
+    route=[...roots[i].path,...spine,...exits.get(finish).path.slice().reverse()]
   }
   return route?simplify(route):null
 }
@@ -152,6 +200,9 @@ export function scenicRouteSvg(points){
   return line
 }
 
+const onLyraCentre=([x,z])=>z>=lyraMin&&z<=Math.ceil(lyraMax/block)*block&&Math.abs(x-lyraCentre(z))<epsilon
+const lyraLeg=(a,b)=>a[1]!==b[1]&&onLyraCentre(a)&&onLyraCentre(b)
+
 export class ScenicStreetGuide{
   next=1
   constructor(view,points,warps){this.view=view;this.points=points;this.warps=warps}
@@ -163,7 +214,8 @@ export class ScenicStreetGuide{
     if(!a||!c)return 'Vista entry'
     const onGrid=v=>Math.abs(v-block*Math.round(v/block))<epsilon
     if(next===1&&!onGrid(a[0])&&!onGrid(a[1])&&gap(a,b)<=laneHalf+epsilon&&
-      (onGrid(b[0])||onGrid(b[1])))return 'Join the marked lane'
+      (onGrid(b[0])||onGrid(b[1])||a[1]===b[1]&&onLyraCentre(b)))return 'Join the marked lane'
+    if(lyraLeg(a,b)&&lyraLeg(b,c))return 'Follow the switchback'
     const turn=wrap(b[0]-a[0])*wrap(c[1]-b[1])-wrap(b[1]-a[1])*wrap(c[0]-b[0])
     return Math.abs(turn)<epsilon?'Follow the street':turn>0?'Turn right at junction':'Turn left at junction'
   }

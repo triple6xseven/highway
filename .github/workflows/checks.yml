@@ -28,6 +28,10 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node tests/release.mjs
         timeout-minutes: 2
+      - run: node tests/global-records-notice.mjs
+        timeout-minutes: 2
+      - run: node tests/replay-mountain-link.mjs
+        timeout-minutes: 3
       - run: node tests/offline-natural-activation.mjs
         timeout-minutes: 2
       - run: node tests/city-offroad-discovery.mjs

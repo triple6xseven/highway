@@ -45,19 +45,19 @@ export function cityScenePreparation({assets,build,compile,parallel,hasProgram,u
     // reflection, and a normal first draw remains a safe fallback.
     try{compile(scene,programs,ready?.render.effectMeshes)}catch{programs.clear()}
   }
-  function prepare(deadline=0){
+  function prepare(deadline=0,prewarm=!!deadline){
     if(closed||broken||paused)return false
-    if(!deadline)nextLink=null
+    if(!prewarm)nextLink=null
     if(ready)return true
     if(contextLost()){suspend();return false}
     if(request()!=='ready')return false
-    // Rendering can take over a partial shell without starting optional
-    // compile work synchronously on the first visible frame.
-    warmShell=!!deadline
+    // A drive can take over a partial shell in CPU slices without
+    // starting optional lobby shader compilation on the visible path.
+    warmShell=prewarm
     try{
       if(!stages){
         const token=owner={}
-        stages=build(assets.value,warmShell,scene=>{
+        stages=build(assets.value,!!deadline,scene=>{
           if(owner===token&&warmShell&&!paused&&parallel())nextLink=scene
         })
       }
@@ -82,12 +82,14 @@ export function cityScenePreparation({assets,build,compile,parallel,hasProgram,u
     }
     return false
   }
-  function requestDrive(){
+  function requestDrive(sliceMs=0){
     const loading=request()
     if(loading!=='ready')return loading
-    // Peer entry can bypass menu prewarm. Do not start its physics clock
-    // on import success alone: the direct City scene must actually exist.
-    return prepare()?'ready':state()==='failed'?'failed':'pending'
+    // Peer entry can bypass the menu prewarm. Poll only while the current
+    // ride still wants the scene; yielding does not launch a background
+    // continuation. Stop between stages, not inside an indivisible stage.
+    const deadline=!ready&&sliceMs>0&&Number.isFinite(sliceMs)?clock()+sliceMs:0
+    return prepare(deadline,false)?'ready':state()==='failed'?'failed':'pending'
   }
   function warm(deadline){
     linkedThisSlice=false

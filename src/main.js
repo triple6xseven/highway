@@ -883,15 +883,21 @@ function orbitLaunchBlock(ride){
   return pair?'Switch to Solo to enter orbit':orbitEntryBlock(ride)
 }
 
+function currentOrbitLaunch(attempt){
+  return orbitLaunch===attempt&&race===attempt.ride&&race.warps===attempt.warps
+}
 function enterOrbitPass(){
-  if(!world||lost||document.hidden||phase!=='drive'||!race.city||orbitLaunch||orbitSession)return false
+  if(!world||lost||document.hidden||phase!=='drive'||!race.city||orbitSession||
+    orbitLaunch&&currentOrbitLaunch(orbitLaunch))return false
   const reason=orbitLaunchBlock(race)
   if(reason){notify(reason,3800);return false}
-  const attempt={ride:race}
+  // Map travel, retry and recovery can replace the driver's stop without
+  // replacing the City object or leaving the drive phase.
+  const attempt={ride:race,warps:race.warps}
   orbitLaunch=attempt
   notify('Loading Orbital Gauntlet…',2200)
   import('./orbit-pass/session.js').then(({openOrbitSession})=>{
-    if(orbitLaunch!==attempt||race!==attempt.ride||phase!=='drive'||document.hidden||lost||orbitLaunchBlock(race))return
+    if(!currentOrbitLaunch(attempt)||phase!=='drive'||document.hidden||lost||orbitLaunchBlock(race))return
     screenChange('orbit')
     const session=openOrbitSession(world.renderer,()=>{
       if(orbitSession===session&&phase==='orbit')screenChange('drive')
@@ -899,7 +905,7 @@ function enterOrbitPass(){
     orbitSession=session
     el('notice').hidden=true
   }).catch(error=>{
-    if(orbitLaunch!==attempt||race!==attempt.ride)return
+    if(!currentOrbitLaunch(attempt))return
     console.error('Orbital Gauntlet',error)
     if(phase==='orbit'&&!orbitSession)screenChange('drive')
     if(phase==='drive')notify('Orbit could not load. Retry from Map → Passes, or reload.',5000)
@@ -2191,7 +2197,9 @@ function animate(now){
     const dt=Math.max(.0001,Math.min(.1,delta))
     last=now
     if(race.city&&(playing()||phase==='pause'&&race.match?.localAway)){
-      const city=world.requestCityVisuals()
+      // Local starts normally arrive warm. A cold open ride spreads the
+      // same CPU preparation across callbacks instead of freezing the UI.
+      const city=world.requestCityVisuals(6)
       if(city!=='ready'){
         // A live invitation can enter without the menu's prewarm. Do not
         // advance a car the driver cannot yet see.

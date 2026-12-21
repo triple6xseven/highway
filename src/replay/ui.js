@@ -37,7 +37,7 @@ export function instantReplay(saved,renderer,invalidate,radio){
     <div id="filmTools">
       <div id="filmScrub"><input id="filmTime" type="range" min="0" max="30" step=".01" value="0" aria-label="Playback position"><div id="filmPins"></div></div>
       <div id="filmBar">
-        <button id="filmPlay" aria-label="Pause replay"></button><b id="filmStamp"></b>
+        <button id="filmPlay" autofocus aria-label="Pause replay"></button><b id="filmStamp"></b>
         <button id="filmSpeed" aria-label="Playback speed">1×</button>
         <label id="filmShot">${icon('camera')}<select id="filmCamera" aria-label="Replay camera">
           ${shots.map(name=>`<option value="${name}">${cameraNames[name]}</option>`).join('')}
@@ -162,8 +162,8 @@ export function instantReplay(saved,renderer,invalidate,radio){
     serial++
     document.body.classList.add('reviewing')
     radio.unlock()
-    panel.showModal()
     panel.classList.remove('clean')
+    panel.showModal()
     frameFormat(0)
     speed=1
     rate.textContent='1×'
@@ -321,7 +321,13 @@ export function instantReplay(saved,renderer,invalidate,radio){
     }
     if(capture.recording)return
     if((e.target===shot||e.target===slider)&&e.code.startsWith('Arrow'))return
-    if(e.code==='Space'){e.preventDefault();if(!e.repeat)toggle()}
+    if(e.code==='Space'){
+      // Keep native activation for focused replay buttons and form controls.
+      // The play button starts with focus; elsewhere Space is a shortcut.
+      if(e.target.closest?.('button,input,select,textarea,[contenteditable]'))return
+      e.preventDefault()
+      if(!e.repeat)toggle()
+    }
     if(e.code==='KeyC')changeCamera(shots[(shots.indexOf(shot.value)+1)%shots.length])
     if(e.code==='KeyH')panel.classList.toggle('clean')
     if(e.code==='ArrowRight'||e.code==='ArrowLeft'){e.preventDefault();seek(time+(e.code==='ArrowLeft'?-1:1))}

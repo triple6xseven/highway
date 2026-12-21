@@ -26,9 +26,15 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: node tests/release.mjs
+      - run: node tests/global-records-notice.mjs
+        timeout-minutes: 2
+      - run: node tests/replay-mountain-link.mjs
+        timeout-minutes: 3
       - run: node tests/orbit-city-live.mjs --smoke
         timeout-minutes: 2
       - run: node tests/orbit-city-live.mjs --stale-launch
+        timeout-minutes: 2
+      - run: node tests/orbit-city-live.mjs --stale-travel
         timeout-minutes: 2
       - run: node tests/lobby-lifecycle.mjs
         timeout-minutes: 1
@@ -37,6 +43,8 @@ jobs:
       - run: node tests/touch-pedal-ownership.mjs
         timeout-minutes: 1
       - run: node tests/room-rejoin.mjs
+        timeout-minutes: 3
+      - run: node tests/city-cold-peer-live.mjs
         timeout-minutes: 3
       - run: node tests/room-refresh-live.mjs
         timeout-minutes: 2
@@ -149,6 +157,8 @@ jobs:
       - run: node tests/city-pass-chooser.mjs
         timeout-minutes: 3
       - run: node tests/city-pass-map-button-layout.mjs
+        timeout-minutes: 2
+      - run: node tests/city-map-route-focus.mjs
         timeout-minutes: 2
       - run: node tests/city-offroad-discovery.mjs
         timeout-minutes: 3

@@ -7,6 +7,7 @@
 }
 #freeRides header strong{display:block;font-size:clamp(16px,1.3vw,23px);text-transform:uppercase;letter-spacing:.065em;font-style:italic}
 #rideHelp{display:block;margin-top:3px;font-size:clamp(12px,.88vw,16px);font-weight:700;color:#f4edff}
+#globalRecordsNotice{margin:0 2px 6px;font-size:clamp(11px,.85vw,14px);line-height:1.2;color:#fff4e6;text-shadow:0 1px 5px #100729,0 1px 15px #100729}
 #rideType{
   flex:0 1 auto;display:flex;align-items:center;padding:3px;gap:2px;
   border-radius:17px;border:1px solid #c9caff56;background:#0d0a25ed;box-shadow:0 3px 13px #130a1b66

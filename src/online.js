@@ -99,6 +99,7 @@ const markup=`
     <button id="methodCode" data-method="code">Short code</button>
     <button id="pairMode" data-method="qr">Hotspot QR</button>
   </div>
+  <p id="partyRecordsNotice" hidden>Global scores are public, even in named rooms. A leading run can share its route.</p>
   <div id="lanPanel" hidden>
     <div id="lanControls">
       <div><button id="lanRefresh" aria-label="Refresh nearby rooms"><svg viewBox="0 0 24 24"><path d="M20 5v6h-6M4 19v-6h6M20 11a8 8 0 0 0-15-3m-1 5a8 8 0 0 0 15 3"/></svg></button>
@@ -545,6 +546,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     get('lanHost').textContent=world()?'Create room':'Create LAN'
     get('lanLabel').textContent=world()?'Global online':'Wi-Fi LAN'
     for(const b of get('methods').children)b.setAttribute('aria-pressed',String(method===b.dataset.method))
+    get('partyRecordsNotice').hidden=!world()
     get('lanPanel').hidden=connected||!lan
     get('pairActions').hidden=connected||lan
     get('connectInfo').hidden=!connected&&lan
@@ -1316,7 +1318,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     groupName.value=word
     get('lanScope').textContent=word?'Group · '+word:world()?'Worldwide · Public':'Auto · Wi-Fi and extenders'
     get('homeAuto').textContent=world()?'Public':'Auto'
-    get('homeGroup').querySelector('p').textContent=world()?'Group names only filter rooms. Anyone with the name can see open rides; Global scores and enabled leader recordings can be public.':'Auto tries both routers first. Still missing a friend? Set the same group on both devices once. Use a unique name, never a Wi-Fi password.'
+    get('homeGroup').querySelector('p').textContent=world()?'Group names only filter rooms. Anyone with the name can see open rides.':'Auto tries both routers first. Still missing a friend? Set the same group on both devices once. Use a unique name, never a Wi-Fi password.'
     get('homeGroup').querySelector('summary').innerHTML=word?'Shared group <b>Change or reset</b>':world()?'Meet friends <b>Use a shared group</b>':'Two routers? <b>Use a shared group</b>'
     get('homeNote').textContent='3–16 letters or digits · Internet for discovery'
     get('homeAuto').disabled=!word

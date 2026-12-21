@@ -6,7 +6,7 @@ import {createRidePreparation} from '../src/ride-preparation.js'
 
 function harness(overrides={}){
   const trace=[],live=new Set(),pending=[]
-  const h={now:1,lost:false,reflect:false,boot:0,linkCost:0,restore:0,closed:0}
+  const h={now:1,clockReads:0,lost:false,reflect:false,boot:0,linkCost:0,restore:0,closed:0}
   const view=Object.assign(()=>{},{restoreGPU:()=>{h.restore++}})
   const assets=overrides.assets??{state:'ready',value:{},request(){return this.state}}
   const stage=(label)=>{
@@ -44,7 +44,7 @@ function harness(overrides={}){
     upload:key=>{trace.push(['upload',key]);return !h.lost},
     contextLost:()=>h.lost,
     failed:error=>trace.push(['failure',error.message]),
-    clock:()=>h.now,
+    clock:()=>{h.clockReads++;return h.now},
     ...overrides
   })
   return Object.assign(h,{trace,live,pending,view})
@@ -204,4 +204,59 @@ test('Direct handoff can take a finished City before its queued link slice',()=>
   assert.equal(h.scene.requestDrive(),'ready')
   for(let n=0;n<10;n++)h.scene.warm(h.now+3)
   assert.deepEqual(links(),['shell'],'direct entry must not revive the abandoned final prewarm')
+})
+
+test('cold drive leaves a responsive callback boundary between preparation slices without lobby warmup',()=>{
+  const h=harness()
+  assert.equal(h.scene.requestDrive(1),'pending')
+  assert.deepEqual(h.trace,[['terrain',true]])
+  assert.equal(h.scene.render,undefined)
+  assert.equal(h.scene.requestDrive(1),'pending')
+  assert.deepEqual(h.trace,[['terrain',true],'street meshes'])
+  assert.equal(h.scene.render,undefined)
+  assert.equal(h.scene.requestDrive(1),'ready')
+  assert.equal(h.scene.render,h.view)
+  assert.deepEqual(h.trace,[['terrain',true],'street meshes','rides','build settled'])
+  assert.equal(h.boot,1)
+  const reads=h.clockReads
+  for(let i=0;i<60;i++)assert.equal(h.scene.requestDrive(1),'ready')
+  assert.equal(h.clockReads,reads,'warm driving never reads the preparation clock')
+})
+
+test('abandoning a cold drive does not schedule another CPU stage or start a stale City',async()=>{
+  let load
+  const assets=lazyScene(()=>new Promise(resolve=>{load=resolve}))
+  const h=harness({assets})
+  assert.equal(h.scene.requestDrive(1),'pending')
+  await Promise.resolve()
+  // The drive leaves while the shared lazy module is still in flight.
+  load({})
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.equal(assets.state,'ready')
+  assert.equal(h.boot,0)
+  assert.deepEqual(h.trace,[])
+  assert.equal(h.scene.render,undefined)
+  // Re-enter, execute one stage and leave again. Dropping polling is
+  // enough: the renderer retains the partial build but advances no work.
+  assert.equal(h.scene.requestDrive(1),'pending')
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.deepEqual(h.trace,[['terrain',true]])
+  assert.equal(h.scene.render,undefined)
+  assert.equal(h.scene.requestDrive(1),'pending')
+  assert.equal(h.scene.requestDrive(1),'ready')
+  assert.equal(h.boot,1,'returning to City reuses the renderer-owned work')
+})
+
+test('a sliced drive discards queued lobby compilation and holds its CPU progress across context loss',()=>{
+  const h=harness()
+  assert.equal(h.scene.warm(h.now+3),false)
+  assert.deepEqual(h.trace,[['terrain',true],'street meshes'])
+  h.lost=true
+  assert.equal(h.scene.requestDrive(1),'pending')
+  assert.deepEqual(h.trace,[['terrain',true],'street meshes'])
+  h.lost=false
+  h.scene.restore()
+  assert.equal(h.scene.requestDrive(1),'ready')
+  assert.deepEqual(h.trace,[['terrain',true],'street meshes','rides','build settled'])
+  assert.equal(h.boot,1)
 })
