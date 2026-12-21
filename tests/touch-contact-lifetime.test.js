@@ -52,12 +52,14 @@ for(const rim of [false,true]){
     pointer('hud','pointerdown',2,130,300)
     pointer('hud','pointermove',2,180,255)
     assert(read().steer>0)
+    assert(input.manualDriveActive(), 'a captured stick or wheel owns the drive')
     pointer('hud','pointerdown',6,510,60)
     assert.equal(input.look.id,6)
     pointer('hud','pointermove',6,460,80)
     const angle=input.look.horizontal
     pointer('outside','pointercancel',2,801,-10)
     assert.equal(read().steer,0)
+    assert(!input.manualDriveActive(), 'the independent camera finger is not a steering control')
     if(wheel)assert.equal(wheel.id,null)
     assert.equal(input.look.id,6)
     assert.equal(input.look.horizontal,angle)
@@ -87,9 +89,12 @@ test('hot restart preserves an intentionally held touch accelerator but not its 
   const {input,pointer,lastTouch,read}=controls(t,{mode:'touch'})
   pointer('gas','pointerdown',11,710,310)
   assert.equal(read().throttle,1)
+  assert(input.manualDriveActive())
   input.restart()
   assert.equal(read().throttle,1)
+  assert(input.manualDriveActive(), 'the actual contact survives the hot restart')
   lastTouch('touchcancel')
+  assert(!input.manualDriveActive())
   assert.equal(read().throttle,0)
 })
 
@@ -137,4 +142,30 @@ test('release before the first post-reset sample does not replay a pre-reset con
   input.restart()
   pointer('right','pointerup',50,220,310)
   assert.equal(read().steer,0)
+})
+
+for(const end of ['pointerup','pointercancel','lostpointercapture']){
+  test('manual drive ownership ends on '+end+' even before a tap is sampled',t=>{
+    const {input,pointer,read}=controls(t,{mode:'touch'})
+    assert(!input.manualDriveActive())
+    pointer('gas','pointerdown',60,710,310)
+    assert(input.manualDriveActive())
+    pointer('gas',end,60,710,310)
+    assert(!input.manualDriveActive())
+    assert.equal(read().throttle,end==='pointerup'?1:0,'normal tap buffering is unchanged')
+  })
+}
+
+test('only actual held drive keys count, until release or focus loss',t=>{
+  const {input,key}=controls(t,{mode:'touch'})
+  key('keydown','KeyJ')
+  assert(!input.manualDriveActive())
+  key('keydown','ArrowLeft')
+  assert(input.manualDriveActive())
+  key('keyup','ArrowLeft')
+  assert(!input.manualDriveActive())
+  key('keydown','ArrowRight')
+  assert(input.manualDriveActive())
+  window.dispatchEvent(new Event('blur'))
+  assert(!input.manualDriveActive())
 })

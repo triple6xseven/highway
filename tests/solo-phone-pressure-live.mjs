@@ -6,6 +6,7 @@ import {chromium,devices} from 'playwright'
 import {preview} from 'vite'
 const baseline=!!process.env.PRESSURE_BASELINE_DIST
 const cityMap=process.argv.includes('--city-map')
+const radio=process.argv.includes('--radio'),heldOnly=process.argv.includes('--held-touch')
 const root=fileURLToPath(new URL('../',import.meta.url))
 const server=await preview({root,configFile:false,base:'/highway/',logLevel:'error',
   build:{outDir:process.env.PRESSURE_BASELINE_DIST||'dist'},preview:{host:'127.0.0.1',port:0}})
@@ -76,12 +77,84 @@ try{
     assert.match(exposed.notice,/low frame rate/)
     assert.deepEqual(errors,[])
     console.log(JSON.stringify({exposed}))
-  }else await standalone()
-  async function standalone(){
+  }else if(radio)await radioForeground()
+  else if(heldOnly)await heldTouch()
+  else await standalone()
+
+  async function openOrbital(){
     await el('downhill').tap()
     await p.locator('#summits nav button[data-side="1"]').tap()
     await p.locator('#summits div button').filter({hasText:'Orbital Descent'}).tap()
     await p.waitForFunction(()=>highwayReport().phase==='drive'&&highwayReport().course?.name==='Orbital Descent')
+  }
+
+  async function radioForeground(){
+    await openOrbital()
+    await el('radioGesture').tap()
+    await el('radioPicker').waitFor({state:'visible'})
+    await frames(28,250)
+    const covered=await report()
+    const visible=await el('radioPicker').isVisible()
+    console.log(JSON.stringify({radioOpen:true,baseline,visible,covered}))
+    if(baseline){
+      assert.equal(covered.phase,'pause')
+      assert(!visible)
+      assert.match(await el('notice').textContent(),/low frame rate/)
+      return
+    }
+    assert.equal(covered.phase,'drive')
+    assert(visible)
+    await el('radioPicker').getByRole('button',{name:'Close radio stations'}).tap()
+    await frames(28,250)
+    assert.equal((await report()).phase,'pause')
+    assert.match(await el('notice').textContent(),/low frame rate/)
+    assert.deepEqual(errors,[])
+  }
+
+  async function heldTouch(){
+    await openOrbital()
+    const cdp=await context.newCDPSession(p)
+    const box=await el('gas').boundingBox()
+    assert(box,'visible Gas pedal required')
+    const x=box.x+box.width/2,y=box.y+box.height/2
+    assert(await el('gas').evaluate((node,[x,y])=>node.contains(document.elementFromPoint(x,y)),[x,y]))
+    const reading=()=>p.evaluate(()=>highwayReport().physics.throttle)
+    const before=await report()
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]})
+    let held,throttle
+    try{
+      await p.waitForFunction(()=>highwayReport().physics.throttle>.05)
+      await frames(28,250)
+      held=await report()
+      throttle=await reading()
+    }finally{
+      await p.evaluate(()=>{fixture.dt=1000/60})
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+      await cdp.detach()
+    }
+    console.log(JSON.stringify({baseline,manualTouch:true,before,held,throttle}))
+    if(baseline){
+      assert.equal(held.phase,'pause','the pre-fix phone parks while Gas is physically held')
+      assert.match(await el('notice').textContent(),/low frame rate/)
+      return
+    }
+    assert.equal(held.phase,'drive','manual control must survive several severe windows')
+    assert(throttle>.05&&!held.assisted)
+    assert(held.ticks>before.ticks&&held.metres>before.metres+2&&held.gl>before.gl)
+    await p.waitForFunction(()=>!document.getElementById('gas').classList.contains('active')&&highwayReport().physics.throttle<.05)
+    await frames(8,250)
+    assert.equal((await report()).phase,'drive','prior slow windows cannot park a just-released drive')
+    await frames(24,250)
+    const parked=await report()
+    assert.equal(parked.phase,'pause','unattended pressure protection returns after native release')
+    assert.match(await el('notice').textContent(),/low frame rate/)
+    assert.equal(parked.quality,before.quality)
+    assert.deepEqual(errors,[])
+    console.log(JSON.stringify({manualReleased:true,parked}))
+  }
+
+  async function standalone(){
+    await openOrbital()
     await p.keyboard.press('f') // Gas Lock can be armed without a HUD button.
     await p.waitForFunction(()=>highwayReport().assisted&&highwayReport().metres>2)
     await frames(30,1000/30)

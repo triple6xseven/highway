@@ -498,5 +498,5 @@ export function installStreams({saved,radio,save,sync,notify}){
     stop()
     radio.suspend()
   }
-  return {update,stop,visibility,volume,step,diagnostics,preview:()=>{preview=true}}
+  return {update,stop,visibility,volume,step,diagnostics,get pickerOpen(){return !picker.hidden},preview:()=>{preview=true}}
 }

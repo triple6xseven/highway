@@ -139,7 +139,8 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   for(const event of ['pointerup','pointercancel','lostpointercapture'])hud.addEventListener(event,e=>{
     endGesture(e.pointerId,event==='pointerup'&&playing()?e:null)
   })
-  const buttons=['left','right','brake','gas','nitro','handbrake'].map(id=>document.getElementById(id)).filter(Boolean)
+  const driveActions=['left','right','brake','gas','nitro','handbrake']
+  const buttons=driveActions.map(id=>document.getElementById(id)).filter(Boolean)
   const held=new Map()
   // Retain a complete steering or pedal tap from touch or keyboard. A cancel,
   // pause or lost capture must never create a new command.
@@ -395,6 +396,17 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     state.boost=tapGas>0||gas>.15||down('gas')||up>=14||state.nitro
     return state
   }
+  function manualDriveActive(){
+    // Read the live owner, not a sampled command: buffered taps, tilt
+    // filtering, automatic cruise and an old target are not held controls.
+    if(!playing())return false
+    if(drag||wheel?.id!=null)return true
+    for(const {action} of held.values())if(driveActions.includes(action))return true
+    const pad=drivingPad()
+    return !!pad&&(axis(pad.axes[0],(saved.padDead??12)/100)!==0||
+      (pad.buttons[6]?.value??0)>.05||(pad.buttons[7]?.value??0)>.05||
+      !!(pad.buttons[0]?.pressed||pad.buttons[2]?.pressed))
+  }
   function changeView(){
     look.clear()
     // Release just the pointer so switching the camera keeps held keys alive.
@@ -406,5 +418,5 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   // Some browser/PWA resizes cross the aspect boundary without firing
   // either orientation event. A toolbar-only resize keeps its held pedals.
   window.addEventListener('resize',()=>wide()!==wasWide?rotate():changeView())
-  return {clear,restart,recover,motion,recenter,sample,changeView,look}
+  return {clear,restart,recover,motion,recenter,sample,manualDriveActive,changeView,look}
 }

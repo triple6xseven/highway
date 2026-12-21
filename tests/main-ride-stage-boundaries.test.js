@@ -32,7 +32,7 @@ function fixture({recording=false,details=recording,gpu=false,capped=false,hidde
     wheelMeter:{hidden:true},visibleView:()=> 'driver',meet:{studio:false},inCabin:()=>false,standings:{pace:()=>null},
     touchLayout:{},lobbyProfile:{},hangar:{},showAssist:()=>{},notify:()=>{},
     pause(){events.push('pressurePause');env.phase='pause';env.cityMap.visible=false},
-    cityMap:{},label:null,underwater:()=>false,input:{look:{tick:()=>null}},rev:{preview:()=>null},flow:0,hud:work('hud',2),fps:{draw:work('fps',1)}}
+    cityMap:{},streams:{pickerOpen:false},label:null,underwater:()=>false,input:{manualDriveActive:()=>false,look:{tick:()=>null}},rev:{preview:()=>null},flow:0,hud:work('hud',2),fps:{draw:work('fps',1)}}
   let error
   try{
     const frame=runInNewContext(`${animate}\nanimate`,env)
@@ -129,7 +129,7 @@ test('a failed draw still closes its opted-in GPU timer',()=>{
 const slowFrames=count=>Array.from({length:count},(_,i)=>100+i*250)
 test('slow phone callbacks never dismiss existing drive overlays',()=>{
   for(const [owner,status] of [['cityMap','visible'],['standings','visible'],['lobbyProfile','visible'],
-    ['meet','studio'],['hangar','visible'],['touchLayout','editing']]){
+    ['meet','studio'],['hangar','visible'],['touchLayout','editing'],['streams','pickerOpen']]){
     const covered=fixture({phone:true,frameTimes:slowFrames(26),beforeFrame(env){env[owner][status]=true}})
     assert.equal(covered.phase,'drive',owner+' must retain interaction ownership')
     assert(!covered.events.includes('pressurePause'))
@@ -144,4 +144,15 @@ test('slow-frame windows on each side of the City map never combine, but uncover
   assert.equal(after.phase,'pause')
   assert.equal(after.events.filter(x=>x==='pressurePause').length,1)
   assert.equal(after.mapOpen,false)
+})
+
+test('long-held manual driving clears pressure without disabling unattended protection',()=>{
+  const during=fixture({phone:true,frameTimes:slowFrames(50),
+    beforeFrame(env,i){env.input.manualDriveActive=()=>i>=12&&i<38}})
+  assert.equal(during.phase,'drive','No immediate auto-pause on releasing held controls')
+  assert(during.events.filter(x=>x==='sim').length>=50,'The held driver retains simulation')
+  const after=fixture({phone:true,frameTimes:slowFrames(59),
+    beforeFrame(env,i){env.input.manualDriveActive=()=>i>=12&&i<38}})
+  assert.equal(after.phase,'pause')
+  assert.equal(after.events.filter(x=>x==='pressurePause').length,1)
 })

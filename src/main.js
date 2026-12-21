@@ -2206,12 +2206,13 @@ function animate(now){
       if(race.match||race.openLAN||pair?.active)quietPause=false
       else if(!replay.active)return
     }
-    // An open driving panel owns the foreground even if the City
-    // remains in the drive phase. Clear (do not defer) slow windows so
-    // pause cannot close its dialog or fire just as it hands control back.
+    // A held control or foreground panel owns the ride even in drive
+    // phase. Discard its slow windows so the pause never takes control
+    // from the player, or fires the moment they release it.
     if(playing()&&(device.ios||device.android)&&
        phonePressure.sample(race,delta,!!(pair?.active||replay.active||rewind.active||cityMap.visible||
-         standings.visible||lobbyProfile.visible||meet.studio||hangar.visible||touchLayout.editing))){
+         standings.visible||lobbyProfile.visible||meet.studio||hangar.visible||touchLayout.editing||
+         streams.pickerOpen||input.manualDriveActive()))){
       showAssist(false)
       pause()
       quietPause=true

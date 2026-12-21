@@ -160,6 +160,10 @@ jobs:
         if: matrix.mode == 'standalone'
         timeout-minutes: 2
         run: node tests/solo-phone-pressure-live.mjs
+      - name: Preserve held phone controls during sustained frame stalls
+        if: matrix.mode == 'standalone'
+        timeout-minutes: 3
+        run: node tests/solo-phone-pressure-live.mjs --held-touch
       - name: Check moving Ultra guardrail markings
         if: matrix.mode == 'city'
         run: node tests/rail-markings-motion.mjs
