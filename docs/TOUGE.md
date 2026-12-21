@@ -12,7 +12,7 @@ The elevation profile drops 139.2 m with three superimposed sine waves. Peak abs
 
 ## Stable route contract
 
-[Mountain IDs](../src/mountain-contract.js) define which route a saved result, City pose, replay or server request refers to. Entries keep their IDs when new roads are added. Eleven of fourteen connect to the City; the original eight still own the existing standalone multiplayer/board slots. City and standalone starts remain distinct even when they use identical road geometry.
+[Mountain IDs](../src/mountain-contract.js) define which route a saved result, City pose, replay or server request refers to. Entries keep their IDs when new roads are added. Eleven of fifteen use native City pass poses; Orbital Descent additionally has a City map shortcut to its standalone practice drive; the original eight still own the existing standalone multiplayer/board slots. City and standalone starts remain distinct even when they use identical road geometry.
 
 City centreline preparation takes an explicit route sampler. Deferred work may yield between chunks without depending on the route selected in a separate menu or by a peer. Standalone visuals still use the selected-course facade. `node --test tests/mountain-contract.test.js` covers interleaved road generation, exact wire IDs and the difference between City passes and the hangar vehicle codes.
 
@@ -77,13 +77,13 @@ None consumes a City pose / 4-bit City replay slot or a world board ID.
 
 All three have 2.4 km timed ribbons. Their roadside art uses the existing
 120 m opaque mesh and emissive-point batches. The release workflow drives
-14 standalone entries and 11 City entrances separately. For a closer check
+15 standalone entries and 11 native City Summit entrances separately. The Orbital Descent map shortcut has its own check. For a closer check
 of these three roads in Chromium, build first and run:
 
 ```sh
 node tests/landscape-downhill-matrix.mjs --modes=standalone --routes=11,12,13 --width=896 --height=414 --dpr=2 --quality=ultra --effects=full
 ```
 
-## Orbital Gauntlet
+## Orbital Descent
 
-The Downhill picker also offers Orbital Gauntlet as a separate Solo platforming course. It uses the same fixed track as [City Map → Passes](CITY.md#orbital-gauntlet), irrespective of the Uphill/Downhill selector. It does not receive a mountain record slot or a race replay ID.
+Orbital Descent (`ridge14`, index 14) is an ordinary 2.4 km timed mountain road in the Downhill picker, with local records. The road is continuous and supports the usual directions, car, camera, pause and retry; it is not a platforming mode. [City Map → Passes](CITY.md#orbital-descent) is an alternate launcher for the same standalone downhill road, not a new City pose or multiplayer route. Old `#ride/downhill/orbital-gauntlet` bookmarks select the new Downhill card without starting a drive.

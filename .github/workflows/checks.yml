@@ -40,4 +40,6 @@ jobs:
         timeout-minutes: 2
       - run: node tests/landscape-downhill-matrix.mjs --modes=city --routes=0,3 --build="${GITHUB_SHA:0:10}"
         timeout-minutes: 3
+      - run: node tests/orbital-descent-live.mjs
+        timeout-minutes: 2
       - run: node scripts/offline.mjs --check

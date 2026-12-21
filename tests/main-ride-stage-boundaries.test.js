@@ -7,7 +7,7 @@ const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
 // Exercise the actual user-facing callback with controlled slow subsystems.
 // This also catches timing checks accidentally moved across real work.
 const animate=main.slice(main.indexOf('function animate(now){'),main.indexOf('\nfunction setTeam('))
-function fixture({recording=false,details=recording,gpu=false,capped=false,hidden=false,replay=false,orbit=false,phone=false,android=false,city=true,ridge=false,wide=false,paired=false,target=30,fpsMode=undefined,saver=false,drawThrows=false}={}){
+function fixture({recording=false,details=recording,gpu=false,capped=false,hidden=false,replay=false,phone=false,android=false,city=true,ridge=false,course=null,wide=false,paired=false,target=30,fpsMode=undefined,saver=false,drawThrows=false}={}){
   let wall=100,reads=0,from=0,kind,pacing,adaptation
   const marks=new Map(),events=[]
   const work=(name,ms,output)=>()=>{events.push(name);wall+=ms;return output}
@@ -20,13 +20,13 @@ function fixture({recording=false,details=recording,gpu=false,capped=false,hidde
     mark(index){marks.set(index,wall-from);from=wall},
     end(value){kind=value;marks.set(11,wall-from)}
   }
-  const env={orbitSession:orbit?{frame:work('orbit',6),suspend:work('orbitSuspended',0)}:null,recordRide:record,lost:false,document:{hidden},playing:()=>!replay,split:null,pair:paired?{active:true,cap:30,poll(){},audio(){},draw(){}}:null,
+  const env={recordRide:record,lost:false,document:{hidden},playing:()=>!replay,split:null,pair:paired?{active:true,cap:30,poll(){},audio(){},draw(){}}:null,
     pollGamepad:work('padAndRadio',20),padMirror:false,radio:{audition:false,menuMusic:false},audioCheck:101,last:0,
     phase:'drive',replay:{active:replay,draw:work('replay',11)},idleTime:0,
     performance:{now(){reads++;return wall}},clock:{ticks:0},scrub:()=>false,run:work('sim',7),phoneFeel:null,
     stats:{simulation:work('simStats',2),gpu:{begin:work('gpuSetup',40,true),end:work('gpuEnd',4)},record:work('drawStats',4)},
     world:{target,widePassPacing:wide,renderer:{},requestCityVisuals:()=> 'ready',markers(){},adapt(...args){adaptation=args;return work('adapt',200,true)()},warmCockpit:work('warm',25,true),draw:drawThrows?()=>{work('draw',22)();throw Error('draw failed')}:work('draw',22)},
-    pacer:{due:(...opts)=>{pacing=opts;return !capped}},dirtyFrame:false,race:{city,player:{ridge}},localFlight:()=>false,driverPending:()=>true,sync:work('sync',5),
+    pacer:{due:(...opts)=>{pacing=opts;return !capped}},dirtyFrame:false,race:{city,course,player:{ridge}},localFlight:()=>false,driverPending:()=>true,sync:work('sync',5),
     workshop:{showroom:{}},saved:{graphics:{target:fpsMode,saver}},device:{tier:'standard',ios:phone,android},driveStats:{hidden:true},wheel:{enabled:false},
     wheelMeter:{hidden:true},visibleView:()=> 'driver',meet:{studio:false},inCabin:()=>false,standings:{pace:()=>null},
     cityMap:{},label:null,underwater:()=>false,input:{look:{tick:()=>null}},rev:{preview:()=>null},flow:0,hud:work('hud',2),fps:{draw:work('fps',1)}}
@@ -74,13 +74,14 @@ test('cap skips, replay and hidden callbacks cannot masquerade as submitted driv
   assert.ok(replay.events.includes('replay')&&!replay.events.includes('draw'))
 })
 
-test('Orbit owns the existing renderer and never advances the suspended City ride or its recorder',()=>{
-  const playing=fixture({recording:true,orbit:true})
-  assert.deepEqual(playing.events,['orbit'])
-  assert.equal(playing.reads,0)
-  assert.equal(playing.marks.size,0)
-  const hidden=fixture({recording:true,orbit:true,hidden:true})
-  assert.deepEqual(hidden.events,['orbitSuspended'])
+test('Orbital Descent follows the ordinary Downhill simulation, renderer, and recorder',()=>{
+  const orbital=fixture({recording:true,city:false,course:{index:14,direction:1}})
+  const other=fixture({recording:true,city:false,course:{index:13,direction:1}})
+  assert.equal(orbital.adaptation[2],true)
+  assert.equal(orbital.kind,1)
+  assert(orbital.events.includes('sim')&&orbital.events.includes('draw')&&orbital.events.includes('finishLog'))
+  assert.deepEqual(orbital.events,other.events)
+  assert.deepEqual(orbital.marks,other.marks)
 })
 
 test('only single-view phone Auto protects scarce callbacks in the actual driving loop',()=>{

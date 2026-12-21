@@ -1,9 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
-import {readFileSync} from 'node:fs'
 import {installRideLog} from '../src/ride-log.js'
-import {columns,endpoint,spikeColumns,summaryColumns,version} from '../diagnostics/format.js'
+import {areas,columns,endpoint,modes,spikeColumns,summaryColumns,version} from '../diagnostics/format.js'
 
 test('extended draws do not collect unused clipboard-only histories; v8 remains identical',async t=>{
   const nodes=new Map(),clipboard=[],requests=[]
@@ -27,7 +26,7 @@ test('extended draws do not collect unused clipboard-only histories; v8 remains 
     requests.push(body)
     return {ok:true,async json(){return {stored:true,serial:8}}}
   })
-  let now,revision,detailedReads,watches,fullCompact
+  let now,revision,detailedReads,watches,fullCompact,area
   t.mock.method(performance,'now',()=>now)
   const game={city:true,player:{s:200,x:10,heading:.1,v:18},match:null,handling:'sport'}
   const tiles={liveBytes:16384,spareBytes:2048,uploadedBytes:0,staticBytes:32768}
@@ -45,31 +44,32 @@ test('extended draws do not collect unused clipboard-only histories; v8 remains 
   }
   const read=(now,detail)=>{
     if(detail)detailedReads++
-    const state=['drive','Helios Plaza']
+    const state=['drive',area]
     if(fullCompact)while(state.length<25)state.push(null)
     return {state,details:[0,'chase',0,null,'eco'],
       transport:{sent:0,skipped:0},audio:{underruns:0},
-      extra:{g:game,report:makeReport(),settings,area:()=>'Helios Plaza',slide:()=>false}}
+      extra:{g:game,report:makeReport(),settings,area:()=>area,slide:()=>false}}
   }
   const frame=installRideLog(el('rideLogToggle'),el('rideLogCopy'),el('rideLogStatus'),read,()=>{})
-  async function capture(extended,withOrbit=false){
+  async function capture(extended,withDescent=false){
     now=1000;revision=1;detailedReads=0;watches={tiles:0,revision:0,reports:0}
-    fullCompact=withOrbit&&!extended
+    fullCompact=withDescent&&!extended
+    game.city=true
+    game.course=null
+    area='Helios Plaza'
     tiles.uploadedBytes=0
     el(extended?'serverRecord':'rideLogToggle').onclick()
     for(let i=1,stamp=1000;i<=120;i++){
-      if(withOrbit&&i===60){
-        now=stamp+3
-        frame.orbit?.(true)
-        stamp+=5000
-        now=stamp
-        frame.orbit?.(false)
+      if(withDescent&&i===80){
+        game.city=false
+        game.course={index:14,direction:1}
+        area='Orbital Descent'
       }
-      stamp+=i===40?68:withOrbit&&i===80?94:16
+      stamp+=i===40?68:withDescent&&i===80?94:16
       if(i===60)revision=2
       tiles.uploadedBytes+=128
       now=stamp+.25
-      const timing=withOrbit?frame.timing:null
+      const timing=withDescent?frame.timing:null
       timing?.begin(stamp)
       frame(stamp)
       frame(stamp,1,1.5,game,world,2)
@@ -108,29 +108,25 @@ test('extended draws do not collect unused clipboard-only histories; v8 remains 
     'Only the requested window snapshots should read coarse renderer state in extended mode')
 
   await capture(false,true)
-  const compactOrbit=JSON.parse(clipboard[2].split('\n')[1])
-  assert.equal(compactOrbit.peakFrameMs,94,'A 5 s Orbit interval was not a City callback gap')
-  assert.equal(compactOrbit.driving.all.peak,94,'The compact City draw clock kept the real hitch')
-  assert.equal(compactOrbit.driving.all.intervals,118,'There is no City draw interval across Orbit')
-  assert(compactOrbit.recent.every(row=>row[compactOrbit.columns.split(',').indexOf('windowMs')]<2100))
+  const compactDescent=JSON.parse(clipboard[2].split('\n')[1])
+  assert.equal(compactDescent.peakFrameMs,94)
+  assert.equal(compactDescent.driving.all.peak,94,'The compact draw clock keeps the real hitch on the descent')
+  assert.equal(compactDescent.driving.all.intervals,119,'A normal Downhill does not suspend recording')
+  assert(compactDescent.recent.some(row=>row[compactDescent.columns.split(',').indexOf('area')]==='Orbital Descent'))
 
   await capture(true,true)
-  const [orbitMeta,orbitRows,orbitSpikes]=requests[1].split('\n').map(JSON.parse)
-  const localOrbit=JSON.parse(clipboard[3].split('\n').slice(1).join('\n'))
-  assert.equal(orbitMeta[0],version)
-  assert.equal(orbitMeta[3][summaryColumns.indexOf('draws')],118)
-  assert.deepEqual(orbitSpikes.map(row=>row[spikeColumns.indexOf('gap10')]).sort((a,b)=>a-b),[680,940],
-    'Keep the genuine hitches before and after the handoff')
-  assert.equal(Math.max(...orbitRows.map(row=>col(row,'callbackMax'))),94)
-  assert(orbitRows.every(row=>col(row,'windowMs')<=1100),'No City sampling window covers the Orbit hold')
-  const uncovered=orbitRows.some((row,i)=>i&&col(row,'ms')-col(row,'windowMs')-col(orbitRows[i-1],'ms')>=4900)
-  assert(uncovered,'No fields were added to v8: the elapsed hold is simply outside observed windows')
-  assert.deepEqual(localOrbit.spans.map(span=>span.drawGapMs),[94,68],'The copied stage report also keeps genuine hitches only')
-})
-
-test('real scene switch invokes the recorder exactly at the Orbit boundary',()=>{
-  const text=readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
-  const start='function screenChange(next'
-  const slice=text.slice(text.indexOf(start),text.indexOf('  localRidePreparation.cancel()',text.indexOf(start)))
-  assert.match(slice,/if\(phase!==next&&\(phase==='orbit'\|\|next==='orbit'\)\)recordRide\.orbit\(next==='orbit'\)/)
+  const [descentMeta,descentRows,descentSpikes]=requests[1].split('\n').map(JSON.parse)
+  const localDescent=JSON.parse(clipboard[3].split('\n').slice(1).join('\n'))
+  assert.equal(descentMeta[0],version)
+  assert.equal(descentMeta[3][summaryColumns.indexOf('draws')],119)
+  assert.equal(descentRows.reduce((n,row)=>n+col(row,'rendered'),0),120)
+  const context=descentRows.map(row=>[modes[col(row,'mode')],areas[col(row,'area')]])
+  assert(context.some(([mode,site])=>mode==='city'&&site==='Helios Plaza'))
+  assert(context.some(([mode,site])=>mode==='downhill'&&site==='Orbital Descent'))
+  const spikesAt=(mode,area,gap)=>descentSpikes.some(row=>
+    modes[row[spikeColumns.indexOf('mode')]]===mode&&areas[row[spikeColumns.indexOf('area')]]===area&&
+    row[spikeColumns.indexOf('gap10')]===gap)
+  assert(spikesAt('city','Helios Plaza',680))
+  assert(spikesAt('downhill','Orbital Descent',940))
+  assert.deepEqual(localDescent.spans.map(span=>span.drawGapMs),[94,68])
 })

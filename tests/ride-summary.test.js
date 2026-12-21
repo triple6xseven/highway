@@ -38,12 +38,12 @@ const input=[json([version,receipt,build,summary]),json(windows),json(spikes)].j
 const exportRow={seq:7834303107,receipt,version,build,summary:json(summary),windows:json(windows),spikes:json(spikes)}
 const cli=fileURLToPath(new URL('../scripts/ride-summary.mjs',import.meta.url))
 
-test('v8 retains old area ordinals and names the three standalone passes in windows and spikes',()=>{
+test('v8 retains old area ordinals and names recent mountain passes in windows and spikes',()=>{
   assert.equal(areas[0],'Highway')
   assert.equal(areas[8],'Last Aurora')
   assert.equal(areas[24],'Pearl Cathedral')
   const downhill=modes.indexOf('downhill')
-  for(const [i,name] of ['Saltglass Causeway','Kestrel Shelf','Vesper Relay'].entries()){
+  for(const [i,name] of ['Saltglass Causeway','Kestrel Shelf','Vesper Relay','Sunline FM','Lantern Rest','Black Sun','Orbital Descent'].entries()){
     const area=25+i
     assert.equal(areas[area],name)
     const w=row({mode:downhill,area}),gap=spike({mode:downhill,area,window:0})

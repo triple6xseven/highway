@@ -2,7 +2,7 @@ import './viewport.css'
 
 const editable='input, textarea, select, [contenteditable]'
 const interactive=editable+', button, label, a[href], [role="button"]'
-const driveSurface='#hud:not([hidden]):not(.editing), #twoUp[open][data-phase="drive"], .orbitOverlay[data-orbit-phase="drive"]:not([hidden])'
+const driveSurface='#hud:not([hidden]):not(.editing), #twoUp[open][data-phase="drive"]'
 const nativeOverlay='dialog[open]:not(#twoUp[data-phase="drive"]), #veil:not([hidden]), :is(#ridePanel,#radioPicker,#quickPhrases):not([hidden])'
 
 function prevent(event){

@@ -23,7 +23,8 @@ export const mountainRoutes=Object.freeze([
   // Standalone routes use the course index, not City pose/replay codes.
   [11,'ridge11','Sunline FM',null,null,2],
   [12,'ridge12','Lantern Rest',null,null,2],
-  [13,'ridge13','Black Sun',null,null,2]
+  [13,'ridge13','Black Sun',null,null,2],
+  [14,'ridge14','Orbital Descent',null,null]
 ].map(([index,id,name,pose,replay,layout=1,previousLayout=null])=>Object.freeze({
   index,id,name,pose,replay,layout,previousLayout,number:String(index+1).padStart(2,'0'),shared:index<sharedPassCount
 })))

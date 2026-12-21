@@ -7,8 +7,9 @@ import {FieldNotes} from './offroad-discovery.js'
 import {isSoloNitroPractice} from '../nitro-practice.js'
 
 const key='highway.city.explore1'
-// Older still-open builds preserve only their 11 known IDs under explore1.
-const orbitKey='highway.city.orbit1', clearKey='highway.city.orbitClear1'
+// Keep the physical ring discovery across upgrades, independently of the
+// standalone road. The retired platform-mode clear is deliberately untouched.
+const orbitKey='highway.city.orbit1'
 const places=new Set([...zones.map(z=>z.name),...quarters,...biomes.map(b=>b.title),...cityPockets.map(b=>b.title)])
 const ids=new Set(climbs.map(g=>g.id))
 
@@ -18,13 +19,11 @@ export class Exploration{
   places=new Set()
   notes=new FieldNotes()
   passes=new Set()
-  orbitCleared=false
   get total(){return places.size}
   get routes(){return climbs.length+1}
   mergeStored(){
     try{
       if(this.storage?.getItem(orbitKey)==='1')this.passes.add(orbitGate.id)
-      if(this.storage?.getItem(clearKey)==='1')this.orbitCleared=true
       const data=this.storage?.getItem(key)
       if(data&&data.length<=1024)for(const value of data.split('|')){
         if(ids.has(value))this.passes.add(value)
@@ -42,14 +41,6 @@ export class Exploration{
       else if(a)this.places.add(a.biome?.title??districtName(a.targetX??a.x,a.targetZ??a.z))
     }
     return this
-  }
-  // A finished City-launched session may record a real clear without
-  // making it look like the player drove through the physical ring.
-  clearOrbit(finishedSession=false){
-    if(this.orbitCleared||!finishedSession&&!this.passes.has(orbitGate.id))return false
-    this.orbitCleared=true
-    try{this.storage?.setItem(clearKey,'1')}catch{}
-    return true
   }
   follow(game){
     // The full City ride opts in. Split seats and replays are private

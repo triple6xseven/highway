@@ -1,9 +1,11 @@
 import {wrap,elevation} from './atlas.js'
 import {isSoloNitroPractice} from '../nitro-practice.js'
 
-// Display only: neither a mountain index/pose nor a ranked activity ID.
+// The City landmark points to the local standalone course, never a City
+// mountain pose, network/replay slot, or ranked activity ID.
+export const orbitalDescentIndex=14
 export const orbitGate=Object.freeze({
-  id:'orbital-gauntlet',name:'Orbital Gauntlet',number:'12',zone:4,
+  id:'orbital-descent',name:'Orbital Descent',number:'12',zone:4,
   x:-120,z:174,radius:13,ink:0x9fe5ff,markerX:-142,
   location:'Helios Plaza · West road',
   approach:'Drive past the blue ring on the road west of the Orbital Radar.'
@@ -25,9 +27,9 @@ export function passesOrbitGate(game){
 }
 export function orbitEntryBlock(game){
   if(game?.openLAN||game?.match||game?.localRiders?.length||game?.splitTags)
-    return 'Switch to Solo to enter orbit'
+    return 'Switch to Solo to start Orbital Descent'
   if(!game?.city||!game.player||game.player.prototype||game.player.ridge||game.player.airborne||
     game.cinematic||game.arena?.active||game.daily?.status==='running'||game.events?.slalom||game.events?.pulse||isSoloNitroPractice(game))
-    return 'Finish the current activity to enter orbit'
+    return 'Finish the current activity to start Orbital Descent'
   return ''
 }

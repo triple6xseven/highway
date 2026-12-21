@@ -30,7 +30,6 @@ try{
       <div id="veil" hidden><section class="panel scroll" id="settings"><label>Driver <input id="name"></label>
       <div class="spacer"></div><button id="save">Keep</button></section></div>
       <dialog id="twoUp"><div class="scope duoSide"></div></dialog>
-      <section class="scope orbitOverlay" data-orbit-phase="ready" hidden></section>
       <script type="module">
         import '/src/style.css';
         import {installViewport} from '/src/viewport.js';
@@ -42,11 +41,8 @@ try{
           el('menu').hidden=mode!=='menu';
           el('veil').hidden=mode!=='settings';
           const split=el('twoUp');
-          const orbit=document.querySelector('.orbitOverlay');
           if(split.open)split.close();
           if(mode.startsWith('split')){split.dataset.phase=mode==='splitDrive'?'drive':'pause';split.showModal();}
-          orbit.hidden=!mode.startsWith('orbit');
-          orbit.dataset.orbitPhase=mode==='orbitDrive'?'drive':'ready';
         };
         window.defaultState=(type,id='hud',count=2)=>{
           const target=document.getElementById(id);
@@ -79,15 +75,15 @@ try{
     return p.evaluate(()=>visualViewport.scale)
   }
   const r={}
-  for(const mode of ['menu','ride','rideBehind','settings','splitDrive','splitPause','orbitDrive','orbitReady']){
+  for(const mode of ['menu','ride','rideBehind','settings','splitDrive','splitPause']){
     await load(mode)
     r[mode]=await pinch()
   }
   console.log('Native gesture scales',JSON.stringify(r))
   assert(r.menu>1.3,'Control: real browser pinch-to-zoom works in main menu')
   assert(r.settings>1.3,'Settings still supports native enlargement')
-  assert(r.splitPause>1.3&&r.orbitReady>1.3,'Gameplay pause and briefing panels can still enlarge')
-  for(const mode of ['ride','rideBehind','splitDrive','orbitDrive'])assert.equal(r[mode],1,mode+' must not zoom')
+  assert(r.splitPause>1.3,'The split-screen pause panel can still enlarge')
+  for(const mode of ['ride','rideBehind','splitDrive'])assert.equal(r[mode],1,mode+' must not zoom')
 
   await load('settings')
   await touch('touchStart',[{x:430,y:300,id:0}])

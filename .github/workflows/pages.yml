@@ -36,15 +36,10 @@ jobs:
       - run: node tests/replay-mountain-link.mjs
         if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         timeout-minutes: 3
-      - run: node tests/orbit-city-live.mjs --smoke
+      # Same production-service-worker gate, now for the regular mountain ride.
+      - run: node tests/orbital-descent-live.mjs --offline
         if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
-        timeout-minutes: 2
-      - run: node tests/orbit-city-live.mjs --stale-launch
-        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
-        timeout-minutes: 2
-      - run: node tests/orbit-city-live.mjs --stale-travel
-        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
-        timeout-minutes: 2
+        timeout-minutes: 3
       - run: node tests/lobby-lifecycle.mjs
         if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         timeout-minutes: 1
@@ -144,7 +139,7 @@ jobs:
           - mode: city
             expected_routes: 11
           - mode: standalone
-            expected_routes: 14
+            expected_routes: 15
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -208,6 +203,9 @@ jobs:
       - run: node tests/city-map-route-focus.mjs
         timeout-minutes: 2
       - run: node tests/city-offroad-discovery.mjs
+        timeout-minutes: 3
+      # This City row launches a standalone drive, outside the 11 Summit poses.
+      - run: node tests/city-orbit-discovery.mjs --map
         timeout-minutes: 3
 
   deploy:

@@ -220,7 +220,7 @@ function alignArrow(el,p,x,z){
   el.style.transform=`rotate(${bearing}rad)`
 }
 
-export function installCityMap({saved,save,game,park,travel,startPass,startOrbit=()=>false,teleportOrbit=()=>false,orbitBlock=()=>orbitEntryBlock(game()),radio,notify,standings,watchLeader}){
+export function installCityMap({saved,save,game,park,travel,startPass,startOrbitalDescent=()=>false,teleportOrbit=()=>false,orbitBlock=()=>orbitEntryBlock(game()),radio,notify,standings,watchLeader}){
   const panel=document.createElement('dialog')
   panel.className='panel'
   panel.id='cityMap'
@@ -349,7 +349,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   summit.onclick=()=>{
     if(!panel.open||!passPage||!chosen||summit.hidden||summit.disabled)return
     if(chosen===orbitGate){
-      if(!orbitAction(startOrbit))return
+      if(!orbitAction(startOrbitalDescent))return
     }else if(!exploration.passes.has(chosen.id)||!startPass(chosen,1))return
     clearGuide()
     close()
@@ -369,10 +369,10 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     summit.disabled=orbit?!!reason:!!(city.arena?.active||city.match?.battle?.current||p.prototype)
     teleport.hidden=!orbit
     teleport.disabled=!!reason
-    text(summit,orbit?'Enter orbit':'Summit ↓')
-    summit.title=orbit?reason||'Start Orbital Gauntlet in Solo':known?'Travel to the top of '+g.name:''
+    text(summit,orbit?'Start descent':'Summit ↓')
+    summit.title=orbit?reason||'Drive Orbital Descent in Solo':known?'Travel to the top of '+g.name:''
     passRecords.hidden=!known||orbit
-    const note=reason||(orbit?(exploration.orbitCleared?known?'Gauntlet cleared · Local':'Cleared · Blue ring not yet found':!known?orbitGate.approach:''):'')
+    const note=reason||(orbit?(known?'2.4 km · Solo practice':'2.4 km · Solo practice · No discovery required'):'')
     setHidden(orbitHint,!note)
     text(orbitHint,note)
   }
@@ -389,12 +389,12 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     for(const [i,entry] of passEntries.entries()){
       const selected=entry===g,unlocked=exploration.passes.has(entry.id)
       passPins.children[i].hidden=!unlocked&&entry!==orbitGate
-      passPins.children[i].classList.toggle('locked',!unlocked)
-      passList.children[i].classList.toggle('locked',!unlocked)
+      passPins.children[i].classList.toggle('locked',!unlocked&&entry!==orbitGate)
+      passList.children[i].classList.toggle('locked',!unlocked&&entry!==orbitGate)
       text(passList.children[i].lastElementChild,unlocked||entry===orbitGate?entry.name:'Hidden pass')
       passPins.children[i].setAttribute('aria-pressed',String(selected))
       passList.children[i].setAttribute('aria-pressed',String(selected))
-      passList.children[i].classList.toggle('cleared',entry===orbitGate?exploration.orbitCleared:book.found.has(entry.id))
+      passList.children[i].classList.toggle('cleared',entry!==orbitGate&&book.found.has(entry.id))
     }
     directions.disabled=!known&&!orbit
     updatePassAction(g,known)
@@ -1108,7 +1108,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
           ' · '+metres(distance(p.x,p.z,x,z))
       }
       if(a===orbitGate)message=exploration.passes.has(orbitGate.id)?
-        'Map → Passes → Enter orbit':'Stay on the west road and drive past the blue ring.'
+        'Map → Passes → Start descent':'Stay on the west road and drive past the blue ring.'
       else if(a&&a===nextTurn)message=tour.message
       else if(a&&a===scenic)message=scenic.instruction
       else if(a&&a===passLeg)message=passLeg.instruction
@@ -1141,6 +1141,6 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
       tab=kind
     }
   }
-  return {attach,open,close,update,clear,recording,clearOrbit:()=>exploration.clearOrbit(true),get visible(){return panel.open},get book(){return book},
+  return {attach,open,close,update,clear,recording,get visible(){return panel.open},get book(){return book},
     get summitPreview(){return panel.open&&passPage&&chosen!==orbitGate&&!summit.hidden&&!summit.disabled?chosen:null}}
 }

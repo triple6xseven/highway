@@ -10,7 +10,7 @@ const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
 function setup(){
   const frames=[],trace=[],handlers=new Map(),caption={textContent:'Chertogi Goroda'}
   const buttons={city:{disabled:false,querySelector:()=>caption},startNitroPractice:{},lightSolo:{}}
-  const ui={cityParkMatchesLayout,phase:'menu',lost:false,document:{hidden:false},orbitLaunch:null,saved:{quickMode:'solo',cityPark:{spot:'glass'}},
+  const ui={cityParkMatchesLayout,phase:'menu',lost:false,document:{hidden:false},saved:{quickMode:'solo',cityPark:{spot:'glass'}},
     prepared:true,splitPrepared:true,soloNitroBoost:Symbol('nitro'),pair:null,el:id=>buttons[id],
     race:{player:{ridge:0},arena:{enter:(...args)=>trace.push(['arena',...args.slice(1)])}},
     cityAssetsAvailable:()=>!ui.visualFailed,beginCity:(...args)=>trace.push(['city',...args]),quickDrive:mode=>trace.push(['quick',mode]),
@@ -25,9 +25,7 @@ function setup(){
 
 test('ready City invokes the original quick drive in the input task',()=>{
   const f=setup()
-  f.ui.orbitLaunch={source:'menu'}
   f.click('city')
-  assert.equal(f.ui.orbitLaunch,null,'Choosing City revokes a pending standalone Orbit')
   assert.deepEqual(f.trace,['unlock',['warm',8,f.ui.saved.cityPark],['quick',-5]])
   assert.equal(f.buttons.city.disabled,false)
   assert.equal(f.frames.length,0)

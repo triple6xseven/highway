@@ -96,10 +96,10 @@ The primary City ride owns an optional exploration tracker. It observes the comp
 
 ## Interrupted scene and UI work
 
-- Orbit entry is owned by the initiating City drive. Pausing, hiding the page or losing WebGL invalidates the pending launch, even if the same City ride is back on screen before the import settles. The same eligibility rule applies before and after the import. The browser test holds the real release chunk, resumes the drive without entering Orbit, then enters intentionally and returns to the parked City.
+- Orbital Descent now uses the standard Downhill launch and owns no separate render session or platform import. The City pass shortcut explicitly starts ordinary local practice; closing the map or switching activities no longer leaves a separate Orbit loader that could replace the current ride.
 - City ridge preparation borrows draw ranges only for the staging pass. Replacement, disposal and exceptions in either render path restore the source geometry; no route geometry or render-quality setting changes.
 - The Lobby owns one refresh timer per visible dialog. Reopening before a native close event cannot retain an old timer or let it stop the new one. Radio gesture retries use the normal playback timeout and fallback instead of swallowing terminal station errors.
-- Run the local Chromium checks `node tests/orbit-city-live.mjs --stale-launch`, `node tests/lobby-lifecycle.mjs`, and `node tests/radio-catalog.mjs`; the last defaults to fixtures, not a station provider check.
+- Run the local Chromium checks `node tests/orbital-descent-live.mjs --offline`, `node tests/city-launch-switch.mjs`, `node tests/lobby-lifecycle.mjs`, and `node tests/radio-catalog.mjs`; the last defaults to fixtures, not a station provider check.
 
 ## Selection and transition ownership
 

@@ -32,9 +32,9 @@ const create=runInNewContext(`
   const saved={variant:0},device={},world={},splitKeys={}
   const race={player:{}},document={hidden:false},models=[['Test car']]
   let phase='menu',split=null,pair={pilot:{nick:'Local driver'},phase:idle}
-  let lost=false,orbitLaunch=null,orbitSession=null,rewindKey=false,rewindTap=false,
+  let lost=false,rewindKey=false,rewindTap=false,
     rewindConsumed=false,rearTouch=null,padMirror=false,last=0,idleTime=0,dirtyFrame=false
-  const localFlightPose=inert,recordRide=inert,localRidePreparation=inert,touchLayout=inert,
+  const localFlightPose=inert,localRidePreparation=inert,touchLayout=inert,
     phoneFeel=inert,radio=inert,rev=inert,replay={active:false,show:idle},standings=inert,cityMap=inert,mirrorKeys=inert,
     lobbyProfile=inert,meet=inert,academy=inert,mountain=inert,input=inert,buildStatus=inert,fps=inert,
     stats=inert,streams=inert,workshop=inert

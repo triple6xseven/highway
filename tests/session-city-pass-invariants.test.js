@@ -6,9 +6,8 @@ import {createRidePreparation} from '../src/ride-preparation.js'
 import {City} from '../src/city/drive.js'
 import {climbs} from '../src/city/climbs.js'
 import {eventById,zones} from '../src/city/atlas.js'
-import {orbitGate} from '../src/city/orbit-gate.js'
 import {cityParkingPose,createCityParkingSave} from '../src/city/parking-save.js'
-import {cityParkMatchesLayout,passIndexFromPose} from '../src/mountain-contract.js'
+import {cityParkMatchesLayout,mountainRoute,mountainRoutes,passIndexFromPose} from '../src/mountain-contract.js'
 import {handlingFor} from '../src/drive-profile.js'
 import {setWeather} from '../src/conditions.js'
 import {TickClock,stepSeconds} from '../src/physics/version.js'
@@ -48,13 +47,13 @@ function fixture(t){
   const noop=()=>{},frames=new Map(),buttons=new Map(),ack=[],attached=[]
   let frame=0,chooser,warm=true
   const caption={textContent:'Chertogi Goroda'},cityButton={querySelector:()=>caption,disabled:false}
-  const notices={hidden:false},roots={city:cityButton,startNitroPractice:{},notice:notices,splitStart:{disabled:false}}
+  const notices={hidden:false},roots={city:cityButton,startNitroPractice:{},notice:notices}
   const directions=[1,-1].map(side=>({dataset:{side},setAttribute:noop}))
   class Dialog {
     picks=[]
     classList={toggle:noop}
     querySelectorAll(){return directions}
-    querySelector(tag){return tag==='div'?{append:button=>this.picks.push(button),prepend:button=>this.picks.unshift(button)}:{}}
+    querySelector(tag){return tag==='div'?{append:button=>this.picks.push(button)}:{}}
     showModal(){this.open=true}
     close(){this.open=false;this.onclose?.()}
     remove(){this.open=false}
@@ -62,22 +61,21 @@ function fixture(t){
   const clock=new TickClock(),saved={quickMode:'solo',variant:0,handling:'sport',weather:'clear'}
   const standings=localBoards()
   const ui={City,Drift,Race,courseLength,saved,createCityParkingSave,cityParkMatchesLayout,eventById,zones,handlingFor,
-    setWeather,soloNitroBoost,startPass,passes,mountainSkies,mountainCard,selectPass,isLocalPass,recordStore,clock,
+    setWeather,soloNitroBoost,startPass,passes,mountainSkies,mountainCard,mountainRoute,selectPass,isLocalPass,recordStore,clock,
     get passIndex(){return selectedPass},
-    race:new Race(),phase:'menu',lost:false,pair:null,split:null,orbitLaunch:null,orbitGate,navigator:{onLine:false},
+    race:new Race(),phase:'menu',lost:false,pair:null,split:null,navigator:{onLine:false},
     world:{warmCity:()=>warm},cityAssetsAvailable:()=>true,
     document:{hidden:false,body:{append:node=>{chooser=node}},createElement:tag=>tag==='dialog'?new Dialog():{dataset:{}}},
     localRidePreparation:createRidePreparation(cb=>{frames.set(++frame,cb);return frame},id=>frames.delete(id)),
     el:id=>roots[id],click:(id,callback)=>buttons.set(id,callback),
     standings,mountain:{free:noop},cityMap:{attach:g=>attached.push(g)},
     radio:{unlock:noop,chord:noop},input:{recenter:noop},restoreMotion:noop,
-    linkedSpot:()=>null,linkedMountain:()=>null,linkedOrbit:()=>false,underwater:()=>false,showAssist:noop,notify:noop,hud:noop,
+    linkedSpot:()=>null,linkedMountain:()=>null,underwater:()=>false,showAssist:noop,notify:noop,hud:noop,
     crypto:{getRandomValues:array=>{array[0]=27;return array}},
     save:()=>{ack.push(saved.cityPark);return true},
     screenChange:next=>{ui.phase=next}
   }
   runInNewContext([
-    code('function orbitBlock(','function returnFromOrbit('),
     code('function chooseSummit(','function turnPass(){'),
     code('const saveCityParking=','function recoverCity(){'),
     code('function afterCityTravel(','function canRetry(){'),
@@ -86,9 +84,10 @@ function fixture(t){
   ].join('\n'),ui)
   return {ui,clock,standings,ack,attached,cityButton,caption,clickCity:()=>buttons.get('city')(),
     pick(i,side){
-      assert.equal(chooser.picks[0].dataset.course,'orbit','The special route is visible without scrolling the normal routes')
+      assert.deepEqual(chooser.picks.map(button=>button.dataset.routeId),mountainRoutes.map(route=>route.id),
+        'Each real picker card uses its ordinary, stable mountain identity, in order')
       directions.find(b=>b.dataset.side===side).onclick()
-      chooser.picks.filter(button=>button.dataset.course!=='orbit')[i].onclick()
+      chooser.picks.find(button=>button.dataset.routeId===mountainRoute(i).id).onclick()
     },
     setWarm:value=>warm=value,
     next(){
@@ -146,9 +145,7 @@ test('Downhill uses a separate owner and returning restores City parking, not st
   assert.equal(typeof late,'function')
   assert.equal(f.cityButton.disabled,true)
 
-  ui.orbitLaunch={source:'menu'}
   ui.chooseSummit()
-  assert.equal(ui.orbitLaunch,null,'Choosing an ordinary Downhill cancels a previous Orbit launch')
   assert.equal(f.cityButton.disabled,false)
   assert.equal(f.pending(),undefined)
   f.pick(2,-1)

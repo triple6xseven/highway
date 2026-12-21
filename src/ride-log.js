@@ -145,7 +145,6 @@ export function installRideLog(button,copy,status,read,measure){
   let intervals=0,driveMs=0,longGaps=0,session,hitch,hitchScore=0,baseline
   const capacity=64, rows=new Array(capacity)
   let platform, active=false, copying=false, start=0, last=0, sampleAt=0, count=0
-  let inOrbit=false
   let rendered=0,maxSim=0,maxDraw=0,maxLate=0
   let frames=0,worst=0,long=0,totalLong=0,peak=0
   function state(message){
@@ -202,7 +201,7 @@ export function installRideLog(button,copy,status,read,measure){
   copy.onclick=async()=>{
     if(!active||copying)return
     const now=performance.now()
-    if(!inOrbit)sample(now)
+    sample(now)
     const recent=Array.from({length:Math.min(count,capacity)},(_,i)=>rows[(Math.max(0,count-capacity)+i)%capacity])
     const report={
       platform,seconds:Math.round((now-start)/1000),samples:count,longFrames50ms:totalLong,peakFrameMs:Math.round(peak),
@@ -232,7 +231,7 @@ export function installRideLog(button,copy,status,read,measure){
   }
   document.getElementById('canvas').addEventListener('webglcontextlost',()=>{
     if(server.current)server.current.losses++
-    if(active&&!inOrbit)queueMicrotask(()=>{if(active&&!inOrbit)sample(performance.now())})
+    if(active)queueMicrotask(()=>{if(active)sample(performance.now())})
   })
   addEventListener('pagehide',()=>stop('Recording off.'))
   document.addEventListener('visibilitychange',()=>{
@@ -286,22 +285,6 @@ export function installRideLog(button,copy,status,read,measure){
     }
     last=now
     if(!sampleAt||now-sampleAt>=2000)sample(now)
-  }
-  // Orbit uses the renderer but does not advance this recorder. Close the
-  // old City sampling window, not the capture, before handing the scene over.
-  frame.orbit=inside=>{
-    if(inOrbit===inside)return
-    inOrbit=inside
-    const compact=active&&!copying
-    if(!compact&&!server.current)return
-    const now=performance.now()
-    if(compact){
-      last=renderAt=0
-      if(inside)sample(now)
-      else{sampleAt=now;baseline=null}
-    }
-    probe.release()
-    server.orbit(now,inside)
   }
   frame.idle=()=>{renderAt=0;probe.release();server.current?.breakDraw()}
   frame.skip=()=>server.current?.skip()

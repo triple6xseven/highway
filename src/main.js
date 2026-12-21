@@ -1,5 +1,5 @@
-import {cityParkMatchesLayout} from './mountain-contract.js'
-import {createCityParkingSave} from './city/parking-save.js'
+import {cityParkMatchesLayout,mountainRoute} from './mountain-contract.js'
+import {cityParkingPose,createCityParkingSave} from './city/parking-save.js'
 import {driftGauge} from './drift-gauge.js'
 import {installBuildStatus} from './build-status.js'
 import {graphicsRecovery} from './graphics-recovery.js'
@@ -47,7 +47,7 @@ import { loadDriveProfile,selectHandling,handlingFor } from './drive-profile.js'
 import { chooseDrive, recordStore } from './physics/session.js'
 import {soloNitroBoost} from './physics/nitro.js'
 import {isSoloNitroPractice} from './nitro-practice.js'
-import {orbitArrival,orbitEntryBlock,orbitGate} from './city/orbit-gate.js'
+import {orbitArrival,orbitEntryBlock,orbitalDescentIndex} from './city/orbit-gate.js'
 import {bindRideTap} from './ride-tap.js'
 import { TickClock,stepSeconds,presetName,rulesetFor } from './physics/version.js'
 import { LocalFlightPose } from './local-flight-pose.js'
@@ -143,7 +143,6 @@ function notify(message,ms=2450){
 }
 
 let world, phase='menu', race=new Race(), motion=false, lost=false
-let orbitSession=null,orbitLaunch=null
 const localRidePreparation=createRidePreparation()
 const splitEntry=createHandoffOwner()
 const buildStatus=installBuildStatus(el('menu'))
@@ -438,7 +437,7 @@ const presence=installPresence(friends,()=>saved.quickMode!=='solo',
 el('nick').addEventListener('change',()=>{if(saved.quickMode==='global')presence.networkChanged()})
 presence.update(phase)
 const showNavigation=navigation(saved,save,presence)
-const {spot:linkedSpot,mountain:linkedMountain,orbit:linkedOrbit}=markRide()
+const {spot:linkedSpot,mountain:linkedMountain}=markRide()
 function watchLeader(trace){
   if(!playing()||replay.active||race.match?.battle?.running||race.arena?.active)return
   const road=passIndex,live=race
@@ -451,7 +450,7 @@ function watchLeader(trace){
   })
 }
 const standings=passBoards(saved,()=>race,parkCity,(m,i,d)=>room.recordChange(m,i,d),watchLeader,restartPass,save,(variant,key)=>world.warmGhost(variant,key))
-const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,startPass:enterPass,startOrbit:enterOrbitPass,teleportOrbit:teleportOrbitGate,orbitBlock:()=>orbitLaunchBlock(race),standings,watchLeader,
+const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,startPass:enterPass,startOrbitalDescent:enterOrbitalDescent,teleportOrbit:teleportOrbitGate,orbitBlock:orbitalCityBlock,standings,watchLeader,
   park:parkCity
 })
 const cityAssetMessage='City assets could not load. Reload the game to retry.'
@@ -885,71 +884,11 @@ function sync(){
   streams.update(phase)
   if(playing()||!touchLayout.editing)touchLayout.apply()
 }
-function orbitLaunchBlock(ride){
-  return pair?'Switch to Solo to enter orbit':orbitEntryBlock(ride)
-}
-
-function currentOrbitLaunch(attempt){
-  return orbitLaunch===attempt&&race===attempt.ride&&race.warps===attempt.warps
-}
-function enterOrbitPass(){
-  return launchOrbit('drive')
-}
-function enterStandaloneOrbit(direction){
-  return launchOrbit('menu',direction)
-}
-function orbitBlock(source){
-  if(source==='drive')return orbitLaunchBlock(race)
-  if(split||pair||el('splitStart').disabled)return 'End the two-driver setup to play Solo'
-  return race.match||race.openLAN?'Switch to Solo to enter orbit':''
-}
-function returnFromOrbit(source,direction){
-  screenChange(source)
-  if(source==='menu'&&!lost&&!document.hidden)chooseSummit({orbit:true,direction})
-}
-function launchOrbit(source,direction){
-  if(!world||lost||document.hidden||phase!==source||orbitSession||
-    orbitLaunch&&currentOrbitLaunch(orbitLaunch))return false
-  const reason=orbitBlock(source)
-  if(reason){notify(reason,3800);return false}
-  if(source==='menu')radio.unlock()
-  // Map travel, retry and recovery can replace the driver's stop without
-  // replacing the City object or leaving the drive phase.
-  const attempt={ride:race,warps:race.warps,source}
-  orbitLaunch=attempt
-  notify('Loading Orbital Gauntlet…',2200)
-  import('./orbit-pass/session.js').then(({openOrbitSession})=>{
-    if(!currentOrbitLaunch(attempt)||phase!==source||document.hidden||lost||orbitBlock(source))return
-    screenChange('orbit')
-    const leave=()=>{if(orbitSession===session&&phase==='orbit')returnFromOrbit(source,direction)}
-    const session=openOrbitSession(world.renderer,leave,source==='drive'?()=>cityMap.clearOrbit():undefined,
-      {standalone:source==='menu'})
-    orbitSession=Object.assign(session,{leave})
-    el('notice').hidden=true
-  }).catch(error=>{
-    if(!currentOrbitLaunch(attempt))return
-    console.error('Orbital Gauntlet',error)
-    if((phase==='orbit'&&!orbitSession)||(phase===source&&source==='menu'))returnFromOrbit(source,direction)
-    if(phase===source)notify('Orbit could not load. Retry from '+(source==='menu'?'Downhill':'Map → Passes')+', or reload.',5000)
-  }).finally(()=>{
-    if(orbitLaunch===attempt)orbitLaunch=null
-  })
-  return true
-}
-
 function screenChange(next,keepSteering=false){
   const previous=phase
   splitEntry.cancel()
   localFlightPose.clear()
-  if(phase!==next&&(phase==='orbit'||next==='orbit'))recordRide.orbit(next==='orbit')
   localRidePreparation.cancel()
-  // Leaving the drive invalidates a deferred launch, even if the same
-  // City ride later resumes before that import resolves.
-  if(next!=='drive'&&next!=='orbit')orbitLaunch=null
-  if(next!=='orbit'&&orbitSession){
-    orbitSession.dispose()
-    orbitSession=null
-  }
   if(split&&next!=='menu')split.stop()
   pair?.phase(next,race)
   touchLayout.cancel()
@@ -990,7 +929,7 @@ function screenChange(next,keepSteering=false){
   el('garageHangar').hidden=garageFromRoom
   el('garage').hidden=next!=='garage'
   el('hud').hidden=!playing()
-  el('veil').hidden=next==='menu'||next==='garage'||next==='orbit'||playing()
+  el('veil').hidden=next==='menu'||next==='garage'||playing()
   el('options').hidden=next!=='settings'&&next!=='pause'
   el('results').hidden=next!=='results'
   el('pauseButtons').hidden=next!=='pause'
@@ -1077,16 +1016,14 @@ function persist(){
 }
 // The mountain road is an adjacent terrain with its own solver, weather
 // and checkpoints. Keep the parked city game in memory for the return.
-function chooseSummit(returning={}){
+function chooseSummit(){
   if(phase!=='menu'||split||el('summits'))return
-  if(orbitLaunch?.source==='menu')orbitLaunch=null
   localRidePreparation.cancel()
   const modal=document.createElement('dialog')
   modal.id='summits'
   modal.innerHTML='<header><b>MOUNTAIN PASSES</b><small>2.4 km · '+(saved.quickMode==='solo'?'Solo practice':!navigator.onLine?'Offline · Solo':saved.quickMode==='lan'?'LAN':'Global online')+'</small><button aria-label="Close">×</button></header><nav aria-label="Direction"><button data-side="1">↓ Downhill</button><button data-side="-1">↑ Uphill</button></nav><div></div>'
   const shared=linkedMountain()
-  const sharedOrbit=linkedOrbit()
-  let direction=shared?.direction??returning.direction??(saved.passDirection===-1?-1:1),sharedButton
+  let direction=shared?.direction??(saved.passDirection===-1?-1:1),sharedButton
   const sides=modal.querySelectorAll('nav button')
   function choose(value){
     direction=value
@@ -1105,6 +1042,7 @@ function chooseSummit(returning={}){
   for(const [index,[name,angles]] of passes.entries()){
     const button=document.createElement('button')
     const card=mountainCard(index,angles,mountainSkies[index][3])
+    button.dataset.routeId=mountainRoute(index).id
     if(card.family)button.dataset.course=card.family
     button.innerHTML='<svg viewBox="0 0 120 32" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="2" points="'+card.line+'"/></svg>'+name+'<small>'+card.subtitle+(isLocalPass(index)?' · Solo':'')+'</small>'
     if(index===shared?.index){
@@ -1121,21 +1059,10 @@ function chooseSummit(returning={}){
     }
     list.append(button)
   }
-  // Orbit is the existing platforming course, not a directional mountain
-  // index, ranked run, or matchmaking route.
-  const orbit=document.createElement('button')
-  orbit.type='button'
-  orbit.dataset.course='orbit'
-  const blocked=orbitBlock('menu')
-  orbit.disabled=!!blocked
-  orbit.innerHTML='<svg viewBox="0 0 120 32" aria-hidden="true" fill="none" stroke="currentColor"><circle cx="60" cy="16" r="10" stroke-width="1.5"/><ellipse cx="60" cy="16" rx="26" ry="5" transform="rotate(-16 60 16)" stroke-width="1.5"/><circle cx="82" cy="8" r="2" fill="currentColor"/></svg>'+orbitGate.name+'<small>'+(blocked||'Platforming · Solo · Fixed route'+(sharedOrbit?' · Shared':''))+'</small>'
-  orbit.onclick=()=>{if(enterStandaloneOrbit(direction))selected()}
-  list.prepend(orbit)
   modal.onclose=()=>modal.remove()
   document.body.append(modal)
   modal.showModal()
-  const focus=sharedOrbit||returning.orbit?orbit:sharedButton
-  focus?.focus()
+  sharedButton?.focus()
   standings.warm(false,()=>modal.open)
 }
 function turnPass(){
@@ -1267,17 +1194,27 @@ function goSpot(id,destination=null,deferDrive=false,keepSteering=false){
   if(!race.events?.enabled)notify(zones[eventById[id].zone].name,1150)
   return true
 }
+function orbitalCityBlock(){
+  return pair?'Switch to Solo to start Orbital Descent':orbitEntryBlock(race)
+}
+function enterOrbitalDescent(){
+  if(!world||lost||document.hidden||phase!=='drive'||orbitalCityBlock())return false
+  // Use the ordinary durable City park; leaving free practice via Pause →
+  // Menu and choosing City again resumes this position, not the blue ring.
+  if(!cityParkingPose(race)){notify('Return to a regular City drive to park here',2200);return false}
+  rememberCity()
+  begin({slide:true,route:{event:'practice',direction:1,quick:true,pass:orbitalDescentIndex}})
+  return true
+}
 function teleportOrbitGate(){
-  if(!world||lost||document.hidden||phase!=='drive'||orbitSession)return false
-  const reason=orbitLaunchBlock(race)
-  if(reason){notify(reason,3800);return false}
-  // This travels to a static street pose in the current Solo City, not to
-  // the Orbital Radar challenge spawn. The warp invalidates a pending import.
+  if(!world||lost||document.hidden||phase!=='drive'||orbitalCityBlock())return false
+  // This is a safe normal street spawn near the blue sculpture, not the
+  // Orbital Radar challenge spawn, and never starts the descent itself.
   if(!race.travel('orbital',0,orbitArrival)){notify('The entrance lane is blocked',2200);return false}
   race.player.invulnerable=1.5
   if(race.events){race.events.goal='';race.events.timer=0}
   afterCityTravel()
-  notify('Orbital Gauntlet entrance · Map → Passes to enter',2300)
+  notify('Orbital Descent entrance · Map → Passes to drive',2300)
   return true
 }
 function wireCity(match){
@@ -1323,7 +1260,6 @@ function beginCity(match=null,open=null,start=null,nitroRule,deferDrive=false){
 }
 function quickDrive(mode){
   if(!world||lost)return
-  if(orbitLaunch?.source==='menu')orbitLaunch=null
   pair?.prepare(mode)
   const localRoute=mode===-4&&isLocalPass(saved.mountainPass)
   const lan=saved.quickMode!=='solo'&&!localRoute
@@ -1355,7 +1291,6 @@ function warmCityFrom(id,from,launch){
 click('startNitroPractice',()=>warmCityFrom('startNitroPractice','settings',()=>beginCity(null,null,null,soloNitroBoost)))
 click('city',()=>{
   if(!world||lost||phase!=='menu')return
-  if(orbitLaunch?.source==='menu')orbitLaunch=null
   radio.unlock()
   const card=el('city'),caption=card.querySelector('span')
   const label=caption.textContent,network=saved.quickMode
@@ -1848,8 +1783,6 @@ window.addEventListener('focus',()=>{if(!document.hidden)streams.visibility(phas
 function hide(leaving=false){
   splitEntry.cancel()
   localRidePreparation.cancel()
-  orbitLaunch=null
-  orbitSession?.suspend()
   radio.listen(false)
   rev.stop()
   if(replay.active)replay.close()
@@ -2220,16 +2153,6 @@ const recordRide=installRideLog(el('rideLogToggle'),el('rideLogCopy'),el('rideLo
 })
 
 function animate(now){
-  if(orbitSession){
-    if(lost||document.hidden){orbitSession.suspend();return}
-    try{orbitSession.frame(now)}
-    catch(error){
-      console.error('Orbit graphics',error)
-      orbitSession.leave()
-      notify('Orbital Gauntlet closed after a graphics problem.',5000)
-    }
-    return
-  }
   // Detailed diagnostics opt in to a fixed-size stopwatch. Never read a
   // new clock or allocate a sample in the ordinary animation callback.
   const timing=recordRide.timing
@@ -2406,7 +2329,6 @@ click('splitStart',async()=>{
   const button=el('splitStart')
   const ticket=splitEntry.begin(()=>{button.disabled=false})
   if(!ticket)return
-  if(orbitLaunch?.source==='menu')orbitLaunch=null
   const entryWorld=world
   const ownsEntry=()=>splitEntry.owns(ticket)&&world===entryWorld&&!split&&!lost&&
     phase==='menu'&&!document.hidden
@@ -2459,7 +2381,6 @@ async function start(){
     lost=true
     splitEntry.cancel()
     recovery.lost()
-    orbitLaunch=null
     localRidePreparation.cancel()
     split?.stop()
     if(pair)setTeam(null)
@@ -2491,7 +2412,7 @@ async function start(){
   el('tougeEvents').disabled=el('city').disabled=el('downhill').disabled=el('explore').disabled=el('arcade').disabled=el('continueRun').disabled=false
   el('start').disabled=false
   // Read-only counters for smoke tests and on-device diagnostics.
-  window.highwayReport=()=>orbitSession?{phase:'orbit',build:__RIDE_BUILD__,orbit:orbitSession.report(),lost}:highwaySnapshot({build:__RIDE_BUILD__,renderer:world,stats,phase,split,pair,race,
+  window.highwayReport=()=>highwaySnapshot({build:__RIDE_BUILD__,renderer:world,stats,phase,split,pair,race,
     view:visibleView(),motion,lost,replay,saved,room,clock,flow,control:control(),underwater:underwater(),
     courseName:race.course?passes[passIndex][0]:null,meeting:!!meet.studio,standings,cityMap,arcade:arcade(),
     assisted,look:input.look,drift:drift(),rewind,transportStats,streams})

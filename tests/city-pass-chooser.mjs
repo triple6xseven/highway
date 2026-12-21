@@ -113,7 +113,7 @@ try{
     return list.scrollTop>0&&end.bottom<=box.bottom+1&&end.top>=box.top-1&&document.getElementById('cityMap').scrollTop===0
   })
   assert(listScroll,'Last pass should scroll into its own list without pushing the action row out of view')
-  assert.equal(await last.locator('span').textContent(),'Orbital Gauntlet','The special route advertises its entrance before discovery')
+  assert.equal(await last.locator('span').textContent(),'Orbital Descent','The special route advertises its entrance before discovery')
   assert.equal(await rows.nth(rowCount-2).locator('span').textContent(),'Hidden pass','Unknown mountain passes stay unnamed')
   await page.keyboard.press('Enter')
   assert.equal(await last.getAttribute('aria-pressed'),'true')

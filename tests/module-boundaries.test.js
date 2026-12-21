@@ -100,19 +100,11 @@ test('the first menu does not eagerly import the City visual renderer',()=>{
   assert(deferred,'The boot graph must retain an explicit deferred City renderer')
 })
 
-test('the Orbital Gauntlet runtime stays off the menu and City renderer import graphs',()=>{
-  const seen=new Set()
-  let deferred=false
-  function walk(path){
-    if(seen.has(path))return
-    seen.add(path)
-    assert(!path.startsWith('src/orbit-pass/'),'Eager Orbit runtime: '+path)
-    const source=graph.get(path)
-    assert(source,'Missing module: '+path)
-    if(source.lazy.has('src/orbit-pass/session.js'))deferred=true
-    for(const to of source.eager)walk(to)
+test('the retired platformer has no authored modules or lazy imports in the shipped game',()=>{
+  const retired=path=>path.startsWith('src/orbit-pass/')
+  for(const [path,module] of graph){
+    assert(!retired(path),'Retired Orbit module: '+path)
+    for(const target of [...module.eager,...module.lazy])
+      assert(!retired(target),'Retired Orbit dependency: '+path+' → '+target)
   }
-  walk('src/main.js')
-  walk('src/city/view.js')
-  assert(deferred,'The City launch must explicitly defer the Orbital Gauntlet')
 })

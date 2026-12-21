@@ -1,4 +1,5 @@
 import {blackSunRoadGLSL} from './black-sun-road.js'
+import {orbitalRoadGLSL} from './orbital-road.js'
 import { coverageGLSL } from './visibility.js'
 import { reflection } from './illumination.js'
 import * as T from 'three'
@@ -94,6 +95,7 @@ const roadShader=common+coverageGLSL+`
     return 1.-smoothstep(width-aa,width+aa,abs(mod(s,period)-.5*period));
   }
   ${blackSunRoadGLSL}
+  ${orbitalRoadGLSL}
   void main(){
     float x=crossSection.x;
     float h=crossSection.y;
@@ -120,6 +122,7 @@ const roadShader=common+coverageGLSL+`
     if(passPaint==1.)neon=mix(vec3(1.,.26,.46),vec3(.31,.91,1.),float(x>0.));
     else if(passPaint==2.)neon=vec3(.81,.59,.35);
     else if(passPaint==3.)neon=mix(vec3(.67,.37,1.),vec3(.20,.80,1.),step(0.,x));
+    else if(passPaint==4.)neon=vec3(.30,.73,.96);
     vec3 col;
     if (a>8.3999+7.6*wide-3.2*passRoad && h>.0001){
       // The vertical rail shares the continuous footprint with the curb.
@@ -143,6 +146,10 @@ const roadShader=common+coverageGLSL+`
         col=vec3(.079,.045,.147)*(1.-.47*seam)+vec3(.036,.024,.065)*h;
         col+=neon*(.68*stripe(h-.68,.025)+.13*exp(-abs(h-.66)*9.));
         col+=vec3(.91,.67,.40)*stripe(h-.23,.036)*repeatStripe(s,12.,.40,alongAA);
+      }else if(passPaint==4.){
+        col=vec3(.127,.196,.277)*(1.-.58*seam)+vec3(.055,.078,.112)*h;
+        col+=neon*(.68*stripe(h-.68,.033)+.13*exp(-abs(h-.67)*8.));
+        col+=vec3(.94,.64,.31)*stripe(h-.19,.041)*repeatStripe(s,8.,.36,alongAA);
       }
     }else{
       vec2 uv=vec2(x,s);
@@ -206,6 +213,8 @@ const roadShader=common+coverageGLSL+`
           col+=vec3(.64,.42,.20)*stripe(a-4.79,.079)*repeatStripe(s,12.,.20,alongAA);
         }else if(passPaint==3.){
           col=blackSunAsphalt(x,s,grain.g,grit.r,fleck,wet,light,tire,curb,alongAA,neon);
+        }else if(passPaint==4.){
+          col=orbitalDeck(x,s,grain.g,grit.r,fleck,wet,light,tire,curb,alongAA,neon);
         }
         if(abs(d+lapPosition)<1.||abs(d+lapPosition-2400.)<1.)
           col=mix(vec3(.05),vec3(.99),mod(floor(2.*x)+floor(2.*s),2.));
@@ -386,7 +395,7 @@ export function surface(scene,wasm){
     u.circuit.value=Number(drift)
     u.passRoad.value=course?1:0
     const pass=course?.index
-    u.passPaint.value=pass>=11&&pass<=13?pass-10:0
+    u.passPaint.value=pass>=11&&pass<=14?pass-10:0
     u.lapPosition.value=s%(course?.length??1680)
     if(drift&&course){
       if(!mountain){

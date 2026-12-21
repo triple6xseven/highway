@@ -8,8 +8,7 @@ html, body, #veil, #workshop { touch-action:pan-y pinch-zoom }
    Don't change the document zoom policy or the menus' native scrolling. */
 body:has(> #hud:not([hidden]):not(.editing)):not(:has(dialog[open], #veil:not([hidden]),
     :is(#ridePanel,#radioPicker,#quickPhrases):not([hidden]))),
-#twoUp[open][data-phase="drive"],
-.orbitOverlay[data-orbit-phase="drive"]:not([hidden]) { touch-action:none }
+#twoUp[open][data-phase="drive"] { touch-action:none }
 
 
 /* Keep editable overlays native, even when they are open during a ride.

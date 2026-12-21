@@ -184,10 +184,10 @@ The western road climbs 18 m into the observatory. The eastern road drops 10 m i
 
 The skyline batch filters footprints whenever the camera moves to a different 60 m cell. The conservative radius includes the half diagonal of the cell and the building footprint. Whales share one instanced draw across all three channels. Uploads use the active instance range.
 
-### Orbital Gauntlet
+### Orbital Descent
 
-**City Map → Passes → 12 · Orbital Gauntlet** is a short Solo platforming course, not another ranked descent. Select **Enter orbit** to launch from your current City position even if you have not found the entrance. **Teleport** parks you on the same street just south of the entrance in **Helios Plaza**. It does not start the course. **Guide** marks the north–south street one block west of the central Orbital Radar if you want to get there by car.
+Open **City Map → Passes → 12 · Orbital Descent → Start descent** even if you have not found the entrance. It parks your City ride and opens the same normal Solo road available in the Downhill picker. The ordinary pause menu, retry, timing and controls apply. To return, choose **Menu** and then **City**; your street position is kept. **Teleport** only parks you on the street in **Helios Plaza** south of the blue ring; **Guide** gives directions one block west of the central Orbital Radar.
 
 To discover the entrance on your map, stay on the road and drive past the freestanding blue ring on the west shoulder from either direction. A teleport or a direct launch does not count as discovery. Discovery survives closing the game; other pass finds and personal records are kept.
 
-Use left/right to steer, Gas to accelerate and Brake to time the moving gates. Get up to speed before an amber ramp. There are five open gaps, 11 obstacles and two recovery decks over Earth. A fall or hit costs one of three hearts; a recovery deck keeps the last safe start while the clock continues. A new attempt restores the three hearts. **Return to City** resumes your parked Solo ride where you left it. Outside the City, enter the same course from **Downhill → Orbital Gauntlet** and return to Downhill. This course does not publish scores, occupy a mountain replay slot, or start a multiplayer match.
+Discovering the ring remains separate from the new road’s local time and drift records. Old platform clears do not become descent records. The map shortcut does not add a multiplayer City pose or publish a Global score.

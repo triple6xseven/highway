@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {City,floorAt} from '../src/city/drive.js'
-import {orbitArrival,orbitGate,orbitEntryBlock,passesOrbitGate} from '../src/city/orbit-gate.js'
+import {orbitArrival,orbitGate,orbitalDescentIndex,orbitEntryBlock,passesOrbitGate} from '../src/city/orbit-gate.js'
 import {paintOrbitalMarker} from '../src/city/orbit-marker.js'
 import {elevation,eventById,districtName,street} from '../src/city/atlas.js'
 import {chunkIndex,chunks,insideSolid,solidsAt} from '../src/city/blocks.js'
@@ -9,6 +9,7 @@ import {streetsAt} from '../src/city/street-plan.js'
 import {Exploration} from '../src/city/exploration.js'
 import {climbs} from '../src/city/climbs.js'
 import {passes} from '../src/touge-track.js'
+import {isLocalPass,mountainRoute,routeFromPose,poseFromReplay} from '../src/mountain-contract.js'
 import {TileWriter} from '../src/city/blocks-view.js'
 
 const dt=1/120
@@ -17,14 +18,18 @@ function store(entries=[]){
   return {values,getItem:key=>values.get(key),setItem:(key,value)=>values.set(key,value)}
 }
 test('the 12th Passes row is discovered by a real unranked City drive and keeps legacy saved IDs',()=>{
-  const progress=store([['highway.city.explore1','Helios Plaza|canyon|ridge5']])
+  const progress=store([['highway.city.explore1','Helios Plaza|canyon|ridge5'],['highway.city.orbitClear1','1']])
   const book=new Exploration().load(progress,[])
   assert.equal(book.routes,12)
   assert.equal(climbs.length,11)
-  assert.equal(passes.length,14)
+  assert.equal(passes[orbitalDescentIndex]?.[0],orbitGate.name)
+  const route=mountainRoute(orbitalDescentIndex)
+  assert.equal(route.id,'ridge14')
+  assert.ok(isLocalPass(route.index))
+  assert.deepEqual([route.pose,route.replay,routeFromPose(route.index)],[null,null,undefined])
+  assert.equal(routeFromPose(poseFromReplay(14))?.id,'ridge10','The old replay slot still belongs to Vesper')
   assert.equal(eventById[orbitGate.id],undefined,'Not a rank/warp activity')
   assert.deepEqual([...book.passes],['canyon','ridge5'])
-  assert.equal(book.clearOrbit(),false,'Cannot mark a locked gauntlet cleared')
   const game=new City(84,1,'sport')
   const {x,z}=orbitGate,launch=z+48
   assert.ok(game.travel('orbital',0,{x,z:launch,azimuth:0,altitude:elevation(x,launch)}))
@@ -40,19 +45,17 @@ test('the 12th Passes row is discovered by a real unranked City drive and keeps 
   assert.equal(unlocked,orbitGate)
   assert.deepEqual([...book.passes],['canyon','ridge5',orbitGate.id])
   assert.equal(book.visit(game),undefined,'No repeat unlock in the same visit')
-  assert.equal(book.clearOrbit(),true)
-  assert.equal(book.clearOrbit(),false)
-  assert.equal(progress.getItem('highway.city.orbitClear1'),'1')
+  assert.equal(progress.getItem('highway.city.orbitClear1'),'1','Old platform-mode clear stays untouched')
+  assert.equal(progress.getItem('highway.city.orbit1'),'1')
   // An old build doesn't know Orbital. Its ordinary write cannot erase it.
   progress.setItem('highway.city.explore1','Helios Plaza|canyon|ridge5|ridge1')
   const reopened=new Exploration().load(progress,[])
   assert.ok(reopened.passes.has(orbitGate.id))
-  assert.equal(reopened.orbitCleared,true)
   assert.ok(reopened.passes.has('ridge1'))
   assert.equal(progress.getItem('highway.city.explore1'),'Helios Plaza|canyon|ridge5|ridge1')
 })
 
-test('a map teleport parks on the approach and a direct clear never claims physical discovery',()=>{
+test('a map teleport parks on the approach and leaves discovery to physical driving',()=>{
   const progress=store([['highway.city.explore1','canyon']]),book=new Exploration().load(progress,[])
   const game=new City(84,1,'sport'),before=game.warps
   const {x,z,azimuth,altitude}=orbitArrival
@@ -70,12 +73,7 @@ test('a map teleport parks on the approach and a direct clear never claims physi
   assert.equal(book.passes.has(orbitGate.id),false)
   assert.equal(progress.getItem('highway.city.orbit1'),undefined)
   assert.equal(progress.getItem('highway.city.orbitClear1'),undefined)
-  assert.equal(book.clearOrbit(true),true,'Only the clear callback for a completed session opts in')
-  assert.equal(book.clearOrbit(true),false)
-  assert.equal(progress.getItem('highway.city.orbitClear1'),'1')
-  assert.equal(progress.getItem('highway.city.orbit1'),undefined)
   const loaded=new Exploration().load(progress,[])
-  assert.equal(loaded.orbitCleared,true)
   assert.deepEqual([...loaded.passes],['canyon'])
   // Subsequent real exploration still owns the discovery receipt.
   let found
@@ -85,7 +83,7 @@ test('a map teleport parks on the approach and a direct clear never claims physi
   }
   assert.equal(found,orbitGate)
   assert.deepEqual([...loaded.passes],['canyon',orbitGate.id])
-  assert.equal(loaded.orbitCleared,true)
+  assert.equal(progress.getItem('highway.city.orbitClear1'),undefined)
 })
 
 test('an aircraft, parked car or different elevation does not discover the gate; shared entry is blocked',()=>{

@@ -7,6 +7,7 @@ import vesper from './course-design/vesper.js'
 import sunline from './course-design/sunline.js'
 import lanternRest from './course-design/lantern-rest.js'
 import {blackSunDesign} from './course-design/black-sun.js'
+import orbitalDescent from './course-design/orbital-descent.js'
 
 // Midnight Touge. s is horizontal arc length, x is positive to the right.
 // Uphill follows the same centreline in reverse. Each 2.4 km extension is
@@ -32,7 +33,7 @@ const bearings={
   ridge6:[0,0,1.06,.36,-1.25,-1.25,.73,-.83,-.83,.56,-.42,-1.16,1.18,1.18,.38,-.22,-.22,-.97,.65,.65,-.84,.98,.48,0,0],
   ridge7:[0,0,-.31,-.64,-1.13,-1.13,.48,.12,.12,-.79,.65,1.23,.54,.54,-.54,-1.14,-1.14,.93,-1.26,-1.26,1.17,-.87,.47,0,0],
 }
-const designs={ridge8:saltglass,ridge9:kestrel,ridge10:vesper,ridge11:sunline,ridge12:lanternRest,ridge13:blackSunDesign}
+const designs={ridge8:saltglass,ridge9:kestrel,ridge10:vesper,ridge11:sunline,ridge12:lanternRest,ridge13:blackSunDesign,ridge14:orbitalDescent}
 const samplers=[]
 // Track whose geometry is selected for unbound scenery and legacy previews.
 export let passIndex=0

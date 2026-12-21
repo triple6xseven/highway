@@ -6,7 +6,8 @@ const cards=new Map([
   [10,{family:'vesper',tag:'Night relay · Dish array'}],
   [11,{family:'sunline',tag:'Vaporwave coast · Wide expressway'}],
   [12,{family:'lantern-rest',tag:'Flooded forest · Marsh cabins'}],
-  [13,{family:'black-sun',tag:'Total eclipse · Remote caldera'}]
+  [13,{family:'black-sun',tag:'Total eclipse · Remote caldera'}],
+  [14,{family:'orbital-descent',tag:'Space station · Earthrise Causeway'}]
 ])
 
 // Bearing diagram, not a geographical map. Use the actual station for

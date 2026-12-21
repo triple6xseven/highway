@@ -2,6 +2,7 @@ import * as T from 'three'
 import {passIndex} from './touge-track.js'
 import {sunlineSkyGLSL} from './touge-sunline-sky.js'
 import {blackSunPalette,blackSunSkyGLSL} from './touge-eclipse-sky.js'
+import {orbitalSkyPalette,orbitalSkyGLSL} from './touge-orbital-sky.js'
 import {lanternRestSky as lanternPalette} from './course-design/lantern-rest.js'
 
 export const skies=[
@@ -17,7 +18,7 @@ export const skies=[
   [0x627c93,0xb7d2df,0x243b59,'Slate switchbacks · Cliff overlooks'],
   [0x304267,0x6982b6,0x0b163b,'Observatory ridge · Planet walk'],
   [0x953784,0xff8679,0x211144,'Sunline · Analog sunset'],
-  lanternPalette,blackSunPalette
+  lanternPalette,blackSunPalette,orbitalSkyPalette
 ]
 
 // Scene-linear multipliers for the existing painted range vertices.
@@ -136,6 +137,14 @@ const eclipseSkyFragment=`
   ${blackSunSkyGLSL}
   void main(){
     gl_FragColor=sRGBTransferEOTF(vec4(blackSunSky(normalize(ray)),1.));
+  }
+`
+
+const orbitalSkyFragment=`
+  varying vec3 ray;
+  ${orbitalSkyGLSL}
+  void main(){
+    gl_FragColor=sRGBTransferEOTF(vec4(orbitalEarth(normalize(ray)),1.));
   }
 `
 
@@ -387,21 +396,19 @@ export function passSky(parent,u) {
   // The palette and skyline silhouette belong to the route, not a
   // camera frame. Split screen has independent sky objects; route swaps
   // only invalidate this view's own colors and scale.
-  let previousRoute=-1,eclipse
+  let previousRoute=-1,special
   function selectSky(route){
     previousRoute=route
+    special?.dispose()
+    special=null
     const palette=skies[route]
-    if(route===13){
-      // No new geometry or textures. WebGLRenderer owns the live program
-      // (as for the other skies) and discards it on loss or renderer teardown.
-      eclipse??=new T.ShaderMaterial({uniforms:classic.uniforms,side:T.BackSide,depthWrite:false,
-        vertexShader:classic.vertexShader,fragmentShader:eclipseSkyFragment})
-      sky.material=eclipse
-    }else{
-      sky.material=route>=11?standalone:route>=8?late:classic
-      eclipse?.dispose()
-      eclipse=null
-    }
+    if(route===13||route===14){
+      // Link high-detail skies only on their own route. They share exactly
+      // the same mesh and single background draw; no new asset or texture.
+      special=new T.ShaderMaterial({uniforms:classic.uniforms,side:T.BackSide,depthWrite:false,
+        vertexShader:classic.vertexShader,fragmentShader:route===14?orbitalSkyFragment:eclipseSkyFragment})
+      sky.material=special
+    }else sky.material=route>=11?standalone:route>=8?late:classic
     sky.material.uniforms.route.value=route
     horizon.setHex(palette[1]).convertLinearToSRGB()
     night.setHex(palette[2]).convertLinearToSRGB()

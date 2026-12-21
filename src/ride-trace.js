@@ -38,7 +38,6 @@ export class RideTrace{
   between=0
   outside=0
   hiddenAt=0
-  inOrbit=false
   priorSim=0
   priorDraw=0
   priorHud=0
@@ -58,30 +57,11 @@ export class RideTrace{
     const {transport,audio,extra}=read(now,true)
     this.site=extra.area
     this.slide=extra.slide
-    this.rebaseCounters(transport,audio,extra)
-    this.clearWindow()
-  }
-  rebaseCounters(transport,audio,extra){
     this.upload=extra.report?.cityStream?.uploadedBytes||0
     this.sent=transport.sent
     this.skipped=transport.skipped
     this.previousUnderruns=audio?.underruns||0
-  }
-  orbit(now,inside,hidden){
-    if(inside===this.inOrbit)return false
-    if(inside){
-      this.visibility(now,false)
-      this.inOrbit=true
-      return this.sample(now)
-    }
-    this.inOrbit=false
-    // Keep elapsed timestamps comparable to frame detail without reporting
-    // unsupported recording time as a City or hidden performance window.
-    this.at=now
-    this.hiddenAt=hidden?now:0
-    const {transport,audio,extra}=this.read(now,true)
-    this.rebaseCounters(transport,audio,extra)
-    return false
+    this.clearWindow()
   }
   clearWindow(){
     this.times.bins.fill(0)
@@ -94,7 +74,6 @@ export class RideTrace{
     this.carMs=this.ghostMs=this.ghostPrep=this.buildMs=this.peakBuild=this.transitions=0
   }
   visibility(now,hidden){
-    if(this.inOrbit)return
     if(this.hiddenAt)this.hiddenMs+=now-this.hiddenAt
     this.hiddenAt=hidden?now:0
     this.last=0
@@ -235,7 +214,7 @@ export class RideTrace{
     return this.rows.length>=maxWindows||this.bytes>limit-102000
   }
   finish(now,receipt,build){
-    if(!this.inOrbit&&(!this.rows.length||(now-this.at>20||this.draws)&&this.rows.length<maxWindows))this.sample(now)
+    if(!this.rows.length||(now-this.at>20||this.draws)&&this.rows.length<maxWindows)this.sample(now)
     const {all:a,near40:n,far:f,paced30Ms}=this.session.summary()
     const summary=packet(summaryColumns,[...this.device,this.at-this.begin,a?.intervals||0,a?.ms||0,tenths(a?.fps),
       a?.p50,a?.p95,a?.p99,a?.peak,a?.long50||0,paced30Ms,n?.intervals||0,n?.ms||0,f?.intervals||0,f?.ms||0,
@@ -387,9 +366,8 @@ export function extendedLog(read,measure,session,DrawTimes){
   update('Off · Nothing will be sent automatically.')
   return {
     get current(){return live},
-    orbit(now,inside){if(live?.orbit(now,inside,document.hidden))stop(true)},
     sample(now){
-      if(!live||live.inOrbit||now-live.at<1000)return
+      if(!live||now-live.at<1000)return
       const trace=live,t=performance.now()
       const full=trace.sample(now)
       if(!full)size.textContent=Math.round((now-trace.begin)/1000)+' s · '+Math.ceil(trace.bytes/1024)+' KiB'
