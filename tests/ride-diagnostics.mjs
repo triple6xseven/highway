@@ -159,7 +159,7 @@ try{
     assert(await el('serverDiscard').isHidden())
     assert.equal(await el('serverRideSize').textContent(),'')
     assert.equal(bodies.length,expectedPosts)
-    assert.equal(autoUpload.length,expectedPosts,'Only explicit taps may attempt upload')
+    assert.equal(autoUpload.length,expectedPosts,'Only explicit actions may attempt upload')
   }
   const message=(part)=>page.waitForFunction(text=>
     document.querySelector('#serverRideStatus').textContent.includes(text),part)
@@ -259,9 +259,22 @@ try{
   await message('Offline')
   assert.equal(bodies.length,0,'Offline must not consume the unsent recording')
   await page.evaluate(()=>window.diagnosticsOnline=true)
-  await tap('serverRecord')
+  const send=el('serverRecord'),box=await send.boundingBox()
+  assert(box&&box.width>96,'The explicit touch retry needs a distinct hit point')
+  const onPost=()=>page.waitForResponse(r=>r.url()===endpoint&&r.request().method()==='POST')
+  // A fast tap repeated at the same position can be click.detail=2, which
+  // the app intentionally rejects to protect Stop from an accidental Send.
+  // Tap well away from the offline tap's center; don't time a double click.
+  const [unacknowledged]=await Promise.all([onPost(),send.tap({position:{x:12,y:box.height/2}})])
+  assert.equal(unacknowledged.status(),503,'The inbox deliberately loses the first acknowledgement')
   await message('Upload failed')
-  await tap('serverRecord')
+  assert.equal(await send.getAttribute('data-stage'),'ready')
+  assert.equal(await send.getAttribute('aria-busy'),'false')
+  assert.deepEqual([bodies.length,autoUpload.length,db.keys().length],[1,1,1])
+  // A deliberate native Enter is independent of tap counting and exercises
+  // the same button's accessible retry without changing the saved packet.
+  const [acknowledged]=await Promise.all([onPost(),send.press('Enter')])
+  assert.equal(acknowledged.status(),200)
   await message('Log #1 saved')
   if(stages){
     assert.deepEqual(await timingCopy(),{...timingBefore,log:1},
@@ -340,8 +353,9 @@ try{
   await help()
   await idle(2)
   // An unsent, stopped recording must not be reattached to a new client.
+  // A real double-click can stop it but its second click must never Send.
   await tap('serverRecord')
-  await tap('serverRecord')
+  await el('serverRecord').dblclick()
   await message('Ready to send · iOS')
   assert.equal(await el('serverRecord').getAttribute('data-stage'),'ready')
   assert.equal(autoUpload.length,2)

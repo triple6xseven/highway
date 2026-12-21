@@ -29,8 +29,8 @@ try{
     const cityPark={...(roadside?{x:-480,z:48,azimuth:Math.PI}:{x:-493.5,z:79.6,azimuth:-Math.PI/2}),
       altitude:0,spot:'drift',ridge:0,climb:0}
     localStorage.setItem('highway.afterglow.v1',JSON.stringify({quickMode:'solo',quality:'eco',
-      muted:true,view:'chase',control:'thumb',handling:'sport',weather:'clear',variant:0,cityPark,
-      thumbDefaultsRevision:1,analog:{anywherePad:true,fixedPad:false,pushNitro:false},
+      muted:true,view:'chase',control:'thumb',controlSize:120,handling:'sport',weather:'clear',variant:0,cityPark,
+      thumbDefaultsRevision:1,analog:{layout:2,anywherePad:true,fixedPad:false,pushNitro:false},
       cityChallenges:false,graphics:{target:'30',adaptiveQuality:false,resolution:60,effects:'low',shadows:'off'}}))
   })
   const page=await context.newPage(),errors=[]
@@ -131,31 +131,41 @@ try{
     for(let i=0;i<10;i++){
       leg=await approach(-12,true)
       if(leg.x<=approachX)break
-      leg=await approach(20,false)
+      leg=await approach(18,false)
       if(leg.x<=approachX)break
     }
     assert(leg.x<=approachX&&leg.speed<3.7,'Approach the dial at walking speed, not in a coast-through: '+JSON.stringify(leg))
-    await point('touchMove',58)
+    // At 120% thumb size this is about 25% service brake. Keep the
+    // real braking contact through the dwell, safely below the .32
+    // hold-to-reverse threshold even if the CI host is late to release it.
+    await point('touchMove',17)
     const report=await page.waitForFunction(()=>{
       const r=highwayReport()
-      return r.physics?.brake>.75&&r.speed<.22&&!r.city.reverse?
-        {x:r.city.x,z:r.city.z,speed:r.speed,brake:r.physics.brake}:false
+      return r.physics?.brake>.17&&r.physics.brake<.30&&r.physics.speed<.10&&!r.city.reverse?
+        {x:r.city.x,z:r.city.z,speed:r.physics.speed,brake:r.physics.brake}:false
     },undefined,{polling:'raf',timeout:12000})
     stopped=await report.jsonValue()
     await report.dispose()
+    assert(Math.hypot(stopped.x-dial.x,stopped.z-dial.z)<3.8,
+      'Native brake must stop well inside the lot: '+JSON.stringify(stopped))
+    try{await page.waitForFunction(k=>localStorage.getItem(k)==='1',key,{polling:100,timeout:14000})}
+    catch(error){
+      const pose=await page.evaluate(()=>({city:highwayReport().city,speed:highwayReport().speed}))
+      throw new Error('Dawn Dial note not recorded at stopped pose '+JSON.stringify(pose),{cause:error})
+    }
   }finally{await up()}
-  assert(Math.hypot(stopped.x-dial.x,stopped.z-dial.z)<3.8,
-    'Native brake must stop well inside the lot: '+JSON.stringify(stopped))
-  try{await page.waitForFunction(k=>localStorage.getItem(k)==='1',key,{polling:100,timeout:14000})}
-  catch(error){
-    const stopped=await page.evaluate(()=>({city:highwayReport().city,speed:highwayReport().speed}))
-    throw new Error('Dawn Dial note not recorded at stopped pose '+JSON.stringify(stopped),{cause:error})
-  }
+  // Observe released pedals, not the last tick of the braked pose.
+  await page.waitForFunction(()=>{
+    const r=highwayReport()
+    return r.phase==='drive'&&!!r.city&&!r.city.reverse&&r.physics?.brake<.08&&r.physics.speed<.16
+  },undefined,{polling:'raf',timeout:12000})
   const after=await page.evaluate(()=>highwayReport())
   assert.equal(after.hits,before.hits)
   assert.equal(after.city.breaks,before.city.breaks,'Pull-in does not require clipping a roadside prop')
   assert.equal(after.warps,before.warps)
-  assert(Math.hypot(after.city.x-dial.x,after.city.z-dial.z)<3.8,'Stop beside the dial instead of driving through it')
+  assert(Math.hypot(after.city.x-stopped.x,after.city.z-stopped.z)<.35&&
+    Math.hypot(after.city.x-dial.x,after.city.z-dial.z)<3.8,
+    'Released touch must leave the car stopped beside the dial: '+JSON.stringify({stopped,after:after.city}))
   assert.match(await page.locator('#notice').textContent(),/Field note found · Dawn Dial/)
   await map()
   assert.match(await page.locator('#siteTip').textContent(),/lamplighters/)
