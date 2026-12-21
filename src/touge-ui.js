@@ -1,6 +1,6 @@
 import { handlingFor } from './drive-profile.js'
-import { routePoint,tougeLength } from './touge-track.js'
-import { formatTime,events,tougeKey,encodePass,decodePass,verifyPass } from './touge-run.js'
+import { routePoint,tougeLength,passIndex } from './touge-track.js'
+import { formatTime,events,tougeKey,encodePass,passCheck } from './touge-run.js'
 import './touge.css'
 
 const get=id=>document.getElementById(id)
@@ -33,18 +33,9 @@ export function paintPassMap(){
   </svg>`
 }
 
-function writeBest(race,style){
-  const r=race.pass, key=tougeKey(r.event,r.direction)
-  if(r.invalid)return 'Practice only · Invalid run'
-  const value=r.event==='attack'?r.ticks+240*race.hits:race.score
+function writeSlideBest(race){
+  const key=tougeKey('slide',race.pass.direction,race.course.index),value=race.score
   try{
-    if(r.event==='attack'){
-      const json=encodePass(race,style)
-      if(!verifyPass(json,r.direction))return 'Could not verify this run'
-      if(r.target && r.target.ticks+240*r.target.expectedHits<=value)return 'Best  ·  '+formatTime(r.target.ticks+240*r.target.expectedHits)
-      localStorage.setItem(key,json)
-      return 'New best  ·  Ghost saved'
-    }
     const best=Number(stored(key))
     if(Number.isSafeInteger(best)&&best>=value&&best<=1e8)return 'Best  ·  '+best+' pts'
     localStorage.setItem(key,String(value))
@@ -81,7 +72,8 @@ export function installTouge(saved,{launch,close,school,menu,online}) {
   access.id='choosePass'
   access.innerHTML=`<svg viewBox="0 0 24 24"><path d="M1 19l7-12 5 7 3-10 7 15zM5 13l3 1 2-3"/></svg>Touge`
   get('academyMenu').querySelector('.heading').insertBefore(access,get('academyClose'))
-  let event='practice',direction=1,cache=null
+  let event='practice',direction=1,cache=null,reading=null,finishJob=null,parked=false
+  const receipts=new WeakMap()
   const modes=[...panel.querySelectorAll('[data-event]')]
   const sides=[...panel.querySelectorAll('[data-side]')]
   const partner=document.createElement('b')
@@ -89,21 +81,31 @@ export function installTouge(saved,{launch,close,school,menu,online}) {
   get('angleMeter').querySelector('i').append(partner)
   function refresh(read=false){
     if(read){
-      const time=stored(tougeKey('attack',direction))
-      const previous=decodePass(time,direction)
-      const valid=previous&&verifyPass(time,direction)
-      cache=valid?time:null
+      const side=direction,index=passIndex,time=stored(tougeKey('attack',side,index))
+      const owner={}
+      reading=time?owner:null
+      cache=null
+      text(modes[1].lastElementChild,time?'Checking…':'—')
+      if(time){
+        const current=()=>reading===owner,check=passCheck(time,side,index)
+        check.read(current).then(ticks=>{
+          if(!current())return
+          reading=null
+          cache=check.replay
+          text(modes[1].lastElementChild,ticks===null?'—':formatTime(ticks))
+          lockStart()
+        })
+      }
       const slide=Number(stored(tougeKey('slide',direction)))
-      text(modes[1].lastElementChild,valid?formatTime(previous.ticks+240*previous.expectedHits):'—')
       text(modes[2].lastElementChild,Number.isSafeInteger(slide)&&slide>0&&slide<=1e8?slide+' pts':'—')
     }
+    lockStart()
     for(const button of sides)button.setAttribute('aria-pressed',String(direction===+button.dataset.side))
     for(const button of modes)button.setAttribute('aria-pressed',String(event===button.dataset.event))
     get('routeArt').classList.toggle('ascent',direction<0)
     text(modes[0].lastElementChild,handlingFor(saved,-4)==='pro'?'Pro':'Sport')
     text(get('passHint'),tips[events.indexOf(event)])
     text(get('passConfig'),event==='practice'?'Your tune · Time & drift boards':help)
-    text(get('startPass'),direction===1?'Start descent':'Start climb')
   }
   for(const button of sides)button.onclick=()=>{direction=+button.dataset.side;refresh(true)}
   for(const button of modes)button.onclick=()=>{event=button.dataset.event;refresh()}
@@ -111,9 +113,73 @@ export function installTouge(saved,{launch,close,school,menu,online}) {
   get('goSchool').onclick=school
   get('passOnline').onclick=()=>online(direction)
   get('choosePass').onclick=get('passBack').onclick=menu
-  const start=()=>launch(event,direction,cache)
+  function blocked(){return event==='attack'&&!!(reading||finishJob)}
+  function lockStart(){
+    const wait=blocked(),drive=get('startPass'),retry=get('passRetry')
+    drive.disabled=retry.disabled=wait
+    text(drive,wait?'Checking ghost…':direction===1?'Start descent':'Start climb')
+    text(retry,wait?'Checking ghost…':'Retry')
+  }
+  const start=()=>{if(!blocked())launch(event,direction,cache)}
+  // A new finish is checked off the animation callback in bounded tasks.
+  // Keep the durable save if the driver leaves during verification. Only
+  // a background/terminal flush completes remaining work synchronously.
+  function settle(job,valid){
+    if(finishJob!==job)return
+    finishJob=null
+    let label='Could not verify this run'
+    if(valid){
+      if(job.oldTime<=job.time)label='Best  ·  '+formatTime(job.oldTime)
+      else try{
+        if(stored(job.key)!==job.prior)label='Best changed in another tab'
+        else{localStorage.setItem(job.key,job.json);label='New best  ·  Ghost saved'}
+      }catch{label='Storage full · Run not saved'}
+    }
+    receipts.set(job.run,label)
+    if(!result.hidden)text(get('passBest'),label)
+    if(!parked&&(!result.hidden||!panel.hidden))refresh(true)
+    else lockStart()
+  }
+  function flush(){
+    const job=finishJob
+    if(job)settle(job,job.check.flush()!==null)
+  }
+  function park(){
+    parked=true
+    reading=null
+    flush()
+  }
+  function wake(){
+    if(!parked||document.hidden)return
+    parked=false
+    if(!result.hidden||!panel.hidden)refresh(true)
+  }
+  window.addEventListener('pagehide',park)
+  window.addEventListener('pageshow',wake)
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)park();else wake()})
+  function checkFinish(race){
+    const r=race.pass,old=receipts.get(r)
+    if(old){text(get('passBest'),old);refresh(true);return}
+    if(r.invalid||r.event!=='attack'){
+      const label=r.invalid?'Practice only · Invalid run':writeSlideBest(race)
+      receipts.set(r,label)
+      text(get('passBest'),label);refresh(true)
+      return
+    }
+    text(get('passBest'),'Checking run…')
+    if(finishJob?.run===r)return
+    flush()
+    const index=race.course.index,side=r.direction,key=tougeKey(r.event,side,index)
+    const job=finishJob={run:r,key,prior:stored(key),time:r.ticks+240*race.hits,
+      oldTime:r.target?r.target.ticks+240*r.target.expectedHits:Infinity,json:encodePass(race,saved.tunes[saved.variant])}
+    job.check=passCheck(job.json,side,index)
+    lockStart()
+    job.check.read(()=>finishJob===job).then(ticks=>settle(job,ticks!==null))
+  }
   get('startPass').onclick=get('passRetry').onclick=start
   function show(phase,race) {
+    reading=null // An obsolete direction or closed chooser cannot publish a ghost.
+    lockStart()
     panel.hidden=phase!=='touge'
     result.hidden=phase!=='passResult'
     get('hud').classList.toggle('passRoad',!!race.course)
@@ -127,8 +193,7 @@ export function installTouge(saved,{launch,close,school,menu,online}) {
       text(get('passGoal'),labels[events.indexOf(r.event)]+' · '+(r.direction===1?'Downhill':'Uphill'))
       text(get('passTotal'),time?formatTime(r.ticks+240*race.hits):race.score+' pts')
       text(get('passStats'),formatTime(r.ticks)+'  ·  '+race.hits+' hits  ·  '+(time?'+'+race.hits*2+' s penalty':race.bestChain+' best chain'))
-      text(get('passBest'),writeBest(race,saved.tunes[saved.variant]))
-      refresh(true)
+      checkFinish(race)
     }
   }
   function render(race) {

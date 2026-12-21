@@ -172,14 +172,31 @@ export function hairpin(z){
   const v=(wrap(z)+half)/cell,j=Math.floor(v)
   return bends[j%tiles]+(bends[(j+1)%tiles]-bends[j%tiles])*(v-j)
 }
-export function elevation(x,z){
-  const u=(wrap(x)+half)/cell,v=(wrap(z)+half)/cell
-  const i=Math.floor(u),j=Math.floor(v)
-  const left=i%tiles,top=j%tiles*tiles,right=(i+1)%tiles,bottom=(j+1)%tiles*tiles
-  const a=u-i,b=v-j
+// Keep the triangle and expression order identical between the tyre's
+// centre and the four floor-normal samples. Rows already include stride.
+function heightAt(left,right,top,bottom,a,b){
   const edge=a*heights[top+right]+b*heights[bottom+left]
   if(a+b<=1)return edge+heights[top+left]*(1-a-b)
   return (1-b)*heights[top+right]+(1-a)*heights[bottom+left]+(a+b-1)*heights[bottom+right]
+}
+export function elevation(x,z){
+  const u=(wrap(x)+half)/cell,v=(wrap(z)+half)/cell
+  const i=Math.floor(u),j=Math.floor(v)
+  return heightAt(i%tiles,(i+1)%tiles,j%tiles*tiles,(j+1)%tiles*tiles,u-i,v-j)
+}
+// The longitudinal pair share the centre column; the lateral pair share
+// its row. One metre offsets still wrap independently at the world seam.
+export function elevationGradient(x,z,out){
+  const u=(wrap(x)+half)/cell,v=(wrap(z)+half)/cell
+  const i=Math.floor(u),j=Math.floor(v)
+  const left=i%tiles,right=(i+1)%tiles,top=j%tiles*tiles,bottom=(j+1)%tiles*tiles
+  const xp=(wrap(x+1)+half)/cell,xm=(wrap(x-1)+half)/cell
+  const zp=(wrap(z+1)+half)/cell,zm=(wrap(z-1)+half)/cell
+  const ip=Math.floor(xp),im=Math.floor(xm),jp=Math.floor(zp),jm=Math.floor(zm)
+  out.gx=.5*(heightAt(ip%tiles,(ip+1)%tiles,top,bottom,xp-ip,v-j)-
+    heightAt(im%tiles,(im+1)%tiles,top,bottom,xm-im,v-j))
+  out.gz=.5*(heightAt(left,right,jp%tiles*tiles,(jp+1)%tiles*tiles,u-i,zp-jp)-
+    heightAt(left,right,jm%tiles*tiles,(jm+1)%tiles*tiles,u-i,zm-jm))
 }
 export function street(x,z){
   const phase=wrap(x+district)

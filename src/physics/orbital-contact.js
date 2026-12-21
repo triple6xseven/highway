@@ -2,8 +2,25 @@ import {gravity,airborneRotation,liftOff,touchdown} from './suspension.js'
 
 const clamp=(value,lo,hi)=>Math.max(lo,Math.min(hi,value))
 
+// The previous arrival is normally the next departure. Keep only the most
+// recent exact (course, route index, station, lane) sample per simulation.
+// Alternate two outputs on misses: the flight solver still needs the old
+// plane while comparing it to the new one. Recovery and rail corrections
+// change the key; separate seats never share mutable scratch.
+function deckAt(course,p,road){
+  const cached=road.deckCache??={current:{},spare:{}}
+  const index=course.index,s=p.s,x=p.x
+  if(cached.course!==course||cached.index!==index||!Object.is(cached.s,s)||!Object.is(cached.x,x)){
+    const next=course.surface(s,x,cached.spare)
+    cached.spare=cached.current
+    cached.current=next
+    cached.course=course;cached.index=index;cached.s=s;cached.x=x
+  }
+  return cached.current
+}
+
 export function orbitalContact(course,p,road){
-  const deck=course.surface(p.s,p.x,road.deck??={})
+  const deck=road.deck=deckAt(course,p,road)
   const twist=deck.twist||0
   const bank=clamp(Math.abs(deck.bank)/.42,0,1)
   road.slope=deck.grade
@@ -32,7 +49,7 @@ export function orbitalOrientation(deck,yaw,out){
 
 export function orbitalAir(p,course,road,dt){
   const from=road.deck
-  const here=course.surface(p.s,p.x,road.deckNext??={})
+  const here=deckAt(course,p,road)
   if(!p.airborne&&p.v>19&&road.normalAccel<-1.08*(road.deckGravity+road.deckAttraction)&&p.dynamics.support<.3){
     p.airborne=true
     p.airV=p.v*from.grade+p.vx*from.crossSlope+Math.min(.37,Math.max(0,p.dynamics.heaveRate))

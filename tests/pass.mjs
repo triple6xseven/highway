@@ -76,7 +76,7 @@ try{
   await shot('complete')
   assert.equal(finish.hits,0)
   assert(finish.course.finished)
-  assert.match(await p.locator('#passBest').textContent(),/Ghost saved/)
+  await p.waitForFunction(()=>document.querySelector('#passBest').textContent.includes('Ghost saved'))
   await tap('passRetry')
   assert.equal((await report()).ghost,true)
   await tap('pause')

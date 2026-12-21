@@ -8,6 +8,9 @@ import { tougeCourse,passIndex } from './touge-track.js'
 const range=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max
 const frameLimit=120*360
 const ghostVersion=1
+// An accepted UI ticket owns only its immutable source, never the verifier's
+// simulation. Retrying it creates a fresh ghost even if another check finished.
+const checkedTapes=new WeakMap()
 const copyCommand=()=>({steer:0,throttle:0,brake:0,handbrake:0,nitro:false})
 export const events=['practice','attack','slide']
 const ghostLayout=index=>(mountainRoute(index)?.layout??1)>1?{index,layout:mountainRoute(index).layout}:{}
@@ -55,7 +58,10 @@ export function startPass(race,event,direction,options={},record=null) {
     target:null,lead:null}
   const run=race.pass
   if(record && event==='attack') {
-    const target=verifyPass(record,direction,race.course.index)?decodePass(record,direction,race.course.index):null
+    const index=race.course.index,proof=checkedTapes.get(record)
+    const source=proof?(proof.direction===direction&&proof.index===index?proof.json:null):
+      typeof record==='string'&&verifyPass(record,direction,index)?record:null
+    const target=source?decodePass(source,direction,index):null
     if(target) {
       run.target=target
       race.ghost={remote:target.game.player,friend:{...target.profile,nick:'Best run'},rules:{length:0}}
@@ -125,7 +131,10 @@ export function decodePass(json,direction,index=passIndex) {
        inputs.length!==4*Math.ceil(ticks*5/3))return null
     const binary=atob(inputs)
     if(binary.length!==5*ticks)return null
-    const bytes=Uint8Array.from(binary,ch=>ch.charCodeAt(0))
+    // TypedArray.from on a string first materialises its iterable. A full
+    // six-minute tape is 216,000 bytes; allocate only the final byte slab.
+    const bytes=new Uint8Array(binary.length)
+    for(let i=0;i<bytes.length;i++)bytes[i]=binary.charCodeAt(i)
     if(hash(bytes)!==check)return null
     for(let i=0;i<bytes.length;i+=5)if(bytes[i]>254||bytes[i+4]>1)return null
     const game=new Drift(668,profile.variant)
@@ -139,19 +148,68 @@ export function decodePass(json,direction,index=passIndex) {
 // A checksum catches accidental damage. It is not evidence of a trusted score.
 // A retry or reopening the pass menu should not run all 43,200 ticks again.
 // Reuse only a positive verification of the exact immutable input string.
-let checked='',checkedDirection=0,checkedIndex=-1
-export function verifyPass(json,direction,index=passIndex) {
-  if(checked && json===checked && direction===checkedDirection && index===checkedIndex)return true
-  const t=decodePass(json,direction,index)
-  if(!t)return false
-  for(let i=0;i<t.ticks;i++){
+let checked='',checkedDirection=0,checkedIndex=-1,checkedTime=null
+const cached=(json,direction,index)=>!!checked&&json===checked&&direction===checkedDirection&&index===checkedIndex
+function simulate(t,first,end){
+  for(let i=first;i<end;i++){
     t.game.step(stepSeconds,read(t.bytes,5*i,t.command))
-    if(t.game.player.s>=t.game.course.length && i<t.ticks-2)return false
+    if(t.game.player.s>=t.game.course.length&&i<t.ticks-2)return false
   }
+  return true
+}
+function finishCheck(t,json,direction,index){
   if(t.game.hits!==t.expectedHits || t.game.judge.rejoin || t.game.player.s<t.game.course.length-.012 ||
-    t.game.player.s>t.game.course.length+1.6)return false
+    t.game.player.s>t.game.course.length+1.6)return null
   checked=json
   checkedDirection=direction
   checkedIndex=index
-  return true
+  return checkedTime=t.ticks+240*t.expectedHits
+}
+const later=()=>new Promise(resolve=>setTimeout(resolve,0))
+const always=()=>true
+// One cursor per job. The chooser and result screen yield between small
+// batches, even when the browser clock is rounded. If the driver backgrounds
+// right after finishing, flush() only simulates the *remaining* inputs.
+export function passCheck(json,direction,index=passIndex){
+  let t,i=0,time,ticket,done=false
+  function advance(sliced){
+    if(done)return
+    if(!t){
+      if(cached(json,direction,index)){done=true;time=checkedTime;return}
+      t=decodePass(json,direction,index)
+      if(!t){done=true;time=null;return}
+    }
+    const limit=sliced?Math.min(t.ticks,i+512):t.ticks
+    const deadline=sliced?performance.now()+3:0
+    do{
+      const end=sliced?Math.min(limit,i+32):limit
+      if(!simulate(t,i,end)){done=true;time=null;return}
+      i=end
+    }while(i<limit&&(!sliced||performance.now()<deadline))
+    if(i===t.ticks){
+      done=true
+      time=finishCheck(t,json,direction,index)
+    }
+  }
+  return {
+    flush(){advance(false);return time},
+    get replay(){
+      if(!done||time===null)return null
+      if(!ticket){ticket={};checkedTapes.set(ticket,{json,direction,index})}
+      return ticket
+    },
+    async read(active=always,yieldTask=later){
+      if(!json||!active())return null
+      if(cached(json,direction,index)){done=true;return time=checkedTime}
+      while(!done){
+        await yieldTask()
+        if(!active())return null
+        advance(true)
+      }
+      return time
+    }
+  }
+}
+export function verifyPass(json,direction,index=passIndex){
+  return passCheck(json,direction,index).flush()!==null
 }

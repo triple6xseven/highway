@@ -284,7 +284,32 @@ export function makeSkid(scene,at,space=null){
     const recent=elapsed-lastSkid<2.4&&s-lastWearEnd<markReach
     const treadOrigin=recent?Math.trunc(s/treadSpan)*treadSpan:0
     let clouds=0,strength=0
-    for(let i=0;recent && i<=used;i++){
+    // A ribbon interpolates alpha between rows. Keep one zero-alpha endpoint
+    // on either side of the live interval; triangles farther out have alpha
+    // zero at all three vertices, and cannot contribute smoke either.
+    let begin=0,end=recent?used:-1
+    if(recent){
+      if(amount===0){
+        begin=1
+        while(begin<=end){
+          const h=history[(first+1-begin+samples)%samples]
+          if(h.amount>0&&s-h.s<markReach&&elapsed-h.stamp<2.4)break
+          begin++
+        }
+        if(begin<=end)begin--
+      }
+      while(end>begin){
+        const h=history[(first+1-end+samples)%samples]
+        if(h.amount>0&&s-h.s<markReach&&elapsed-h.stamp<2.4)break
+        end--
+      }
+      if(end<used&&end>=begin){
+        // Keep the final two rows in a long continuous slide rather than
+        // varying a nearly full upload by a single strip each frame.
+        end=end>=used-3?used:end+1
+      }
+    }
+    for(let i=begin;i<=end;i++){
       const index=(first+1-i+samples)%samples
       const h=i?history[index]:p
       const d=h.s-s,wear=i?h.amount:amount,treadS=h.s-treadOrigin
@@ -324,7 +349,7 @@ export function makeSkid(scene,at,space=null){
           wheel.y+=side*.865*bank-1.38*grade
         }
         for(let edge=0;edge<2;edge++){
-          const sign=edge*2-1,k=i*4+j*2+edge
+          const sign=edge*2-1,k=(i-begin)*4+j*2+edge
           marks.position.setXYZ(k,wheel.x+sign*edgeX,banked?wheel.y+.022+sign*edgeY:wheel.y+.022,wheel.z+sign*edgeZ)
           marks.trace.setXYZ(k,sign,treadS,opacity*.94)
         }
@@ -344,8 +369,8 @@ export function makeSkid(scene,at,space=null){
     }
     tread.visible=strength>.001 && used>0
     if(tread.visible){
-      tread.geometry.setDrawRange(0,12*used)
-      const vertices=(used+1)*4
+      tread.geometry.setDrawRange(0,12*(end-begin))
+      const vertices=(end-begin+1)*4
       uploadPrefix(marks.position,vertices)
       uploadPrefix(marks.trace,vertices)
     }

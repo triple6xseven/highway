@@ -17,10 +17,13 @@ const head=26,carFields=[
   'crestLoad','shift','flight','slipRate','recovery','landAt','flightLength','afterglow'
 ]
 const dataFields=['wheelAngle','frontWheel','rearWheel','yawRate','rpm','ax','ay']
-const width=carFields.length+dataFields.length+2,drivers=4
+const width=carFields.length+dataFields.length+2
 const length=8,traffic=72,ramps=9
 const skyFields=['rain','snow','wet','dusk','fog','thunder','flash','direction','weight','boltAge','delay','bolt']
-const cityStart=head+drivers*width,flowWidth=length*traffic
+// The player's history is always present. Allocate each remote/bot lane on
+// its first real sample, and traffic in independent banks of eight cars.
+// Never grow and copy a previous ring on the driving thread.
+const cityStart=head+width,bankCars=8,bankWidth=length*bankCars
 // City traffic is analytic; City and Downhill do not populate the ordinary
 // 72-car window. Keep the 30 s timeline, but buy its traffic ring only if
 // an actual car is sampled (including a first rear-only look-back).
@@ -103,7 +106,8 @@ export class ReplayTape{
   clear(){
     this.size=this.next=this.ticks=this.elapsed=0
     this.owner=this.scene=this.result=null
-    this.data=this.stations=this.flowData=null
+    this.data=this.stations=this.riderData=this.flowBanks=null
+    this.extraBytes=0
     this.cars=this.jumps=this.bots=this.peers=this.rivals=null
     this.drivers.length=0
     this.highlights=[]
@@ -111,7 +115,7 @@ export class ReplayTape{
     this.cursor=-1
   }
   get duration(){return Math.max(0,(this.size-1)/rate)}
-  get bytes(){return this.data?this.data.byteLength+this.stations.byteLength+(this.flowData?.byteLength??0):0}
+  get bytes(){return this.data?this.data.byteLength+this.stations.byteLength+this.extraBytes:0}
   offset(index){return mod(this.next-this.size+index)}
   begin(game){
     this.clear()
@@ -119,6 +123,8 @@ export class ReplayTape{
     this.stride=this.rampStart+ramps*5
     this.data=new Float32Array(this.stride*slots)
     this.stations=new Float64Array(slots)
+    this.riderData=new Array(3)
+    this.flowBanks=new Array(Math.ceil(traffic/bankCars))
     this.owner=game
     this.scene=baseScene(game)
     if(game.city)this.scene.streets=new StreetReplay()
@@ -243,25 +249,37 @@ export class ReplayTape{
       const ref=car&&(!game.city||other.previous&&performance.now()-other.lastReceived<1700)?
         this.referenceFor(other?.friend):0
       if(other?.away)src[i+24]|=1<<n
-      const slot=i+head+(n+1)*width
-      if(ref)paintCar(src,slot,car,ref)
-      else src[slot]=0
+      let lane=this.riderData[n]
+      if(ref){
+        if(!lane){
+          lane=this.riderData[n]=new Float32Array(slots*width)
+          this.extraBytes+=lane.byteLength
+        }
+        paintCar(lane,this.next*width,car,ref)
+      }else if(lane)lane[this.next*width]=0
     }
     const rear=game.lookBack&&game.rearTraffic?game.rearTraffic:null
     const count=Math.min(traffic,game.traffic.length+(rear?.length??0))
     src[i+18]=count
-    const flowData=count?(this.flowData??=new Float32Array(slots*flowWidth)):null
-    for(let n=0;n<count;n++){
-      const c=n<game.traffic.length?game.traffic[n]:rear[n-game.traffic.length]
-      const j=this.next*flowWidth+length*n
-      flowData[j]=c.id
-      flowData[j+1]=c.s-p.s
-      flowData[j+2]=c.x
-      flowData[j+3]=c.yaw||0
-      flowData[j+4]=c.brake||0
-      flowData[j+5]=c.airY||0
-      flowData[j+6]=c.airPitch||0
-      flowData[j+7]=c.alive===false?-2:c.lane??-1
+    for(let first=0;first<count;first+=bankCars){
+      const bank=first/bankCars
+      let flowData=this.flowBanks[bank]
+      if(!flowData){
+        flowData=this.flowBanks[bank]=new Float32Array(slots*bankWidth)
+        this.extraBytes+=flowData.byteLength
+      }
+      const end=Math.min(first+bankCars,count)
+      for(let n=first,j=this.next*bankWidth;n<end;n++,j+=length){
+        const c=n<game.traffic.length?game.traffic[n]:rear[n-game.traffic.length]
+        flowData[j]=c.id
+        flowData[j+1]=c.s-p.s
+        flowData[j+2]=c.x
+        flowData[j+3]=c.yaw||0
+        flowData[j+4]=c.brake||0
+        flowData[j+5]=c.airY||0
+        flowData[j+6]=c.airPitch||0
+        flowData[j+7]=c.alive===false?-2:c.lane??-1
+      }
     }
     const lips=Math.min(ramps,game.ramps.length)
     // Analytic City traffic, gate pulses and changing weather use a compact lane.
@@ -341,15 +359,17 @@ export class ReplayTape{
     group.drivers.length=group.extras.length=g.bots.length=0
     g.match=g.ghost=null
     for(let i=0;i<3;i++){
-      const k=head+(i+1)*width
-      const ref=data[a+k]
+      const lane=this.riderData[i]
+      if(!lane)continue
+      const u=index*width,v=next*width
+      const ref=lane[u]
       if(ref<0){
-        g.bots.push(readCar(data,a+k,b+k,t,this.bots[i],false))
+        g.bots.push(readCar(lane,u,v,t,this.bots[i],false))
       }else if(ref){
         const driver=this.peers[group.drivers.length]
         driver.friend=this.drivers[ref-1].copy
         driver.away=!!(data[a+24]&(1<<i))
-        const remote=readCar(data,a+k,b+k,t,driver.remote,g.city)
+        const remote=readCar(lane,u,v,t,driver.remote,g.city)
         group.drivers.push(driver)
         if(driver!==group)group.extras.push(driver)
         if(g.city){
@@ -362,22 +382,24 @@ export class ReplayTape{
       if(data[a+8]===2)g.ghost=group
       else g.match=group
     }
-    const cars=data[a+18],flowData=this.flowData
+    const cars=data[a+18]
     g.traffic.length=cars
-    for(let i=0;i<cars;i++){
-      const o=this.cars[i]
-      const u=index*flowWidth+i*length,v=next*flowWidth+i*length
-      const k=i<data[b+18]&&flowData[u]===flowData[v]&&Math.abs(flowData[v+1]-flowData[u+1])<19?t:0
-      o.id=flowData[u]
-      o.s=p.s+mix(flowData[u+1],flowData[v+1],k)
-      o.x=mix(flowData[u+2],flowData[v+2],k)
-      o.yaw=mix(flowData[u+3],flowData[v+3],k)
-      o.brake=mix(flowData[u+4],flowData[v+4],k)
-      o.airY=mix(flowData[u+5],flowData[v+5],k)
-      o.airPitch=mix(flowData[u+6],flowData[v+6],k)
-      o.lane=flowData[u+7]
-      o.alive=o.lane!==-2
-      g.traffic[i]=o
+    for(let first=0;first<cars;first+=bankCars){
+      const flowData=this.flowBanks[first/bankCars],end=Math.min(cars,first+bankCars)
+      for(let i=first,u=index*bankWidth,v=next*bankWidth;i<end;i++,u+=length,v+=length){
+        const o=this.cars[i]
+        const k=i<data[b+18]&&flowData[u]===flowData[v]&&Math.abs(flowData[v+1]-flowData[u+1])<19?t:0
+        o.id=flowData[u]
+        o.s=p.s+mix(flowData[u+1],flowData[v+1],k)
+        o.x=mix(flowData[u+2],flowData[v+2],k)
+        o.yaw=mix(flowData[u+3],flowData[v+3],k)
+        o.brake=mix(flowData[u+4],flowData[v+4],k)
+        o.airY=mix(flowData[u+5],flowData[v+5],k)
+        o.airPitch=mix(flowData[u+6],flowData[v+6],k)
+        o.lane=flowData[u+7]
+        o.alive=o.lane!==-2
+        g.traffic[i]=o
+      }
     }
     g.ramps.length=data[a+19]
     for(let i=0;i<g.ramps.length;i++){

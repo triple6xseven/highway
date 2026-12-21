@@ -177,6 +177,62 @@ function skySphere(){
   return g
 }
 
+const N=288,full=N*24,ridgeValues=(N+1)*5*3
+// Static skyline source only. Each renderer still owns its BufferAttributes,
+// draw ranges, materials and GPU resources. The weak buffer cannot retain a
+// discarded game; each live view's typed-array slices keep it available.
+let ridgeBuffer,inkSpace,inkEnabled
+function ridgeData(){
+  const floats=3*2*ridgeValues,floatBytes=floats*4
+  const working=T.ColorManagement.workingColorSpace,enabled=T.ColorManagement.enabled
+  const live=inkSpace===working&&inkEnabled===enabled?ridgeBuffer?.deref():null
+  const buffer=live??new ArrayBuffer(floatBytes+full*2*2)
+  const faces=new Uint16Array(buffer,floatBytes,full*2)
+  const points=[],colors=[]
+  for(let l=0;l<3;l++){
+    points.push(new Float32Array(buffer,l*ridgeValues*4,ridgeValues))
+    colors.push(new Float32Array(buffer,(3+l)*ridgeValues*4,ridgeValues))
+  }
+  if(live)return {faces,points,colors}
+  for(let i=0,k=0;i<N;i++)for(let row=0;row<4;row++){
+    const j=i*5+row
+    faces[k++]=j;faces[k++]=j+5;faces[k++]=j+1
+    faces[k++]=j+1;faces[k++]=j+5;faces[k++]=j+6
+  }
+  faces.copyWithin(full,0,full)
+  const ridge=[0x7962a0,0x443e7b,0x23284d],ledge=[0x685b92,0x3e3972,0x262956]
+  const cliff=[0x614980,0x35336c,0x161b45],floor=[0xac6396,0x65558d,0x35306b]
+  // Decode each of the fifteen palette entries once rather than converting
+  // the same sRGB paint at all 4,335 vertices.
+  const ink=new Map([...ridge,...ledge,...cliff,...floor,0x15163d,0xfac7e7,0xf194ba]
+    .map(hex=>[hex,new T.Color().setHex(hex)]))
+  for(let i=0;i<=N;i++){
+    const t=2*Math.PI*i/N,s=Math.sin(t),c=-Math.cos(t)
+    const peak=1-Math.min(1,Math.abs(Math.atan2(Math.sin(t+.26),Math.cos(t+.26)))*2.1)
+    const ripple=4*Math.cos(23*t)
+    for(let l=0;l<3;l++){
+      const radius=355-49*l,x=s*radius,z=c*radius
+      const wave=10*Math.sin(t*5+l)+7*Math.cos(t*10+3*l)+ripple+2*Math.cos(t*71+5*l)
+      const top=(l===0?36+peak*48:22-l*5)+wave*(l===0?.73:.97)
+      const snow=l===0&&peak>.65,p=points[l],rgb=colors[l]
+      let offset=i*15
+      function put(y,hex){
+        p[offset]=x;p[offset+1]=y;p[offset+2]=z
+        ink.get(hex).toArray(rgb,offset)
+        offset+=3
+      }
+      put(top,snow?0xfac7e7:ridge[l])
+      put(top-(snow?6+3*Math.sin(t*93):2),snow?0xf194ba:ledge[l])
+      put(top-18,cliff[l]);put(-26,floor[l]);put(-200,0x15163d)
+    }
+  }
+  if(typeof WeakRef==='function'){
+    ridgeBuffer=new WeakRef(buffer)
+    inkSpace=working;inkEnabled=enabled
+  }
+  return {faces,points,colors}
+}
+
 // A world-locked moon and stars. The pass rotates below them as the road
 // changes heading. The layers of mountain silhouettes are separate 3D meshes.
 export function passSky(parent,u) {
@@ -338,41 +394,12 @@ export function passSky(parent,u) {
     vertexShader:classic.vertexShader,fragmentShader:lateSkyFragment})
   const standalone=new T.ShaderMaterial({uniforms:classic.uniforms,side:T.BackSide,depthWrite:false,
     vertexShader:classic.vertexShader,fragmentShader:standaloneSkyFragment})
-  const layers=[],corner=new T.Vector3(),N=288,full=N*24
-  // All three range meshes use the same doubled 360° index ring. Share
-  // its immutable element buffer while retaining each layer's draw range.
-  const faces=new Uint16Array(full*2)
-  for(let i=0,k=0;i<N;i++)for(let row=0;row<4;row++){
-    const j=i*5+row
-    faces[k++]=j;faces[k++]=j+5;faces[k++]=j+1
-    faces[k++]=j+1;faces[k++]=j+5;faces[k++]=j+6
-  }
-  faces.copyWithin(full,0,full)
-  const index=new T.BufferAttribute(faces,1)
-  for(let l=0;l<3;l++) {
-    const radius=355-49*l
-    const points=[],colors=[]
-    const color=new T.Color()
-    const sample=(a,y,col,scale=1)=>{
-      points.push(Math.sin(a)*radius,y,-Math.cos(a)*radius)
-      color.setHex(col).multiplyScalar(scale)
-      colors.push(color.r,color.g,color.b)
-    }
-    for(let i=0;i<=N;i++) {
-      const t=2*Math.PI*i/N
-      const peak=1-Math.min(1,Math.abs(Math.atan2(Math.sin(t+.26),Math.cos(t+.26)))*2.1)
-      const wave=10*Math.sin(t*5+l)+7*Math.cos(t*10+3*l)+4*Math.cos(23*t)+2*Math.cos(t*71+5*l)
-      const top=(l===0?36+peak*48:22-l*5)+wave*(l===0?.73:.97)
-      const snow=l===0 && peak>.65
-      sample(t,top,snow?0xfac7e7:[0x7962a0,0x443e7b,0x23284d][l])
-      sample(t,top-(snow?6+3*Math.sin(t*93):2),snow?0xf194ba:[0x685b92,0x3e3972,0x262956][l])
-      sample(t,top-18,[0x614980,0x35336c,0x161b45][l])
-      sample(t,-26,[0xac6396,0x65558d,0x35306b][l])
-      sample(t,-200,0x15163d)
-    }
+  const layers=[],corner=new T.Vector3()
+  const data=ridgeData(),index=new T.BufferAttribute(data.faces,1)
+  for(let l=0;l<3;l++){
     const g=new T.BufferGeometry()
-    g.setAttribute('position',new T.Float32BufferAttribute(points,3))
-    g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+    g.setAttribute('position',new T.BufferAttribute(data.points[l],3))
+    g.setAttribute('color',new T.BufferAttribute(data.colors[l],3))
     g.setIndex(index)
     g.setDrawRange(0,full)
     const backdrop=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,fog:false})

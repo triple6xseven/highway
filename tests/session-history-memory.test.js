@@ -69,3 +69,45 @@ test('retiring a rewind drops the old ride, match and backing ring; same-ride cu
   assert.notEqual(w.data,data)
   assert.ok(w.begin(g))
 })
+
+test('solo history grows one independent rider ring when a peer first appears; wrap drops stale poses',()=>{
+  const game=new City(41),tape=new ReplayTape()
+  tick(tape,game,3606)
+  const solo=tape.bytes,slots=601,carLane=slots*55*4
+  const driver=i=>({previous:true,lastReceived:Infinity,remote:{...game.player,x:20*i},
+    friend:{nick:'D'+i,variant:i}})
+  assert.equal(tape.riderData.filter(Boolean).length,0)
+  assert.ok(solo<600000)
+  game.match={...driver(1),extras:[driver(2),driver(3)]}
+  tick(tape,game)
+  assert.equal(tape.bytes,solo+3*carLane)
+  assert.equal(tape.read(29.95).match,null)
+  assert.deepEqual(tape.read(30).match.drivers.map(d=>d.friend.nick),['D1','D2','D3'])
+  game.match=null
+  tick(tape,game,3606)
+  assert.equal(tape.read(0).match,null)
+  assert.equal(tape.read(30).match,null)
+  tape.clear()
+  assert.equal(tape.bytes,0)
+})
+
+test('ordinary traffic buys eight-car history banks on demand; late rear cars retain their lanes at capacity',()=>{
+  const game=new Drift(13),tape=new ReplayTape(),slots=601,bank=slots*8*8*4
+  tick(tape,game)
+  const solo=tape.bytes
+  const car=i=>({id:i,s:i+30,x:i*.1,yaw:i*.02,brake:i%2,lane:i%4})
+  game.traffic=Array.from({length:8},(_,i)=>car(i))
+  tick(tape,game)
+  assert.equal(tape.bytes,solo+bank)
+  game.lookBack=true
+  game.rearTraffic=Array.from({length:64},(_,i)=>car(i+8))
+  tick(tape,game)
+  assert.equal(tape.bytes,solo+9*bank)
+  assert.equal(tape.read(.075).traffic.length,8)
+  const full=tape.read(.1).traffic
+  assert.deepEqual(full.map(c=>c.id),Array.from({length:72},(_,i)=>i))
+  assert.equal(full[71].lane,3)
+  game.lookBack=false
+  tick(tape,game,3606)
+  assert.equal(tape.read(0).traffic.length,8)
+})
