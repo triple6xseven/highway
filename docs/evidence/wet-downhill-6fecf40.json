@@ -1,0 +1,190 @@
+{
+  "base": "6fecf403d60438e740b37a222d8bc32d7554c258",
+  "appliedAudit": "3e4ea485b5316197daebe625863ae6312ec23ffe",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "fixture": "--wet-downhill",
+  "mode": "8 paired moving authored poses captured on consecutive half-metre steps; not an FPS or hardware certification",
+  "passes": [
+    "Violet Fang",
+    "Vesper Relay"
+  ],
+  "startStationsMetres": [
+    668,
+    1522
+  ],
+  "resolution": [
+    864,
+    480
+  ],
+  "quality": "ultra",
+  "samples": 4,
+  "adaptiveQuality": false,
+  "weather": "rain",
+  "wetness": 1,
+  "shadowReach": 116,
+  "fullEffectsAndReflections": true,
+  "drawingBufferColour": "RGBA8",
+  "control": "Independent A/A result byte-identical including all counters",
+  "matchedFrames": [
+    {
+      "case": "standalone-ridge4-wet-0-1",
+      "fullFrameSha256Both": "5d4e69155dcac27f1c60529c7890cd0d8a1cbb9d8994909e628daf5be04d8432",
+      "draws": 21,
+      "triangles": 37719,
+      "bufferSubDataBytes": [
+        40744,
+        40744
+      ]
+    },
+    {
+      "case": "standalone-ridge4-wet-0-2",
+      "fullFrameSha256Both": "6949c1ac0367365d68f58dc165c7a9c7127b5c84c6b0855dfb4bd691f1c25e15",
+      "draws": 21,
+      "triangles": 37719,
+      "bufferSubDataBytes": [
+        40744,
+        40744
+      ]
+    },
+    {
+      "case": "standalone-ridge4-wet-1-1",
+      "fullFrameSha256Both": "009ecca98dd01a05adc5f765badaed6242a701c8f18631c751783f10ecb5563c",
+      "draws": 24,
+      "triangles": 45594,
+      "bufferSubDataBytes": [
+        40744,
+        40744
+      ]
+    },
+    {
+      "case": "standalone-ridge4-wet-1-2",
+      "fullFrameSha256Both": "0f20997b153ebeef34dfac0fcc675967aab4aa547c44bce0d760e6319cec0587",
+      "draws": 24,
+      "triangles": 45594,
+      "bufferSubDataBytes": [
+        40744,
+        40744
+      ]
+    },
+    {
+      "case": "city-ridge4-wet-0-1",
+      "fullFrameSha256Both": "c0b00f6f85758da0dd2f1b363758cd1098d3b7508bc888d16487cab7c5dcc528",
+      "draws": 25,
+      "triangles": 35219,
+      "bufferSubDataBytes": [
+        0,
+        0
+      ]
+    },
+    {
+      "case": "city-ridge4-wet-0-2",
+      "fullFrameSha256Both": "dde61fda9d1a5b21887b977e0f51e8940f3d2209c829a367375858a92c7f8559",
+      "draws": 25,
+      "triangles": 35155,
+      "bufferSubDataBytes": [
+        0,
+        0
+      ]
+    },
+    {
+      "case": "city-ridge4-wet-1-1",
+      "fullFrameSha256Both": "7ef234d2671f7f6ba2a528119c0c8d4f9e38327c16146f4891ad6d4812093d77",
+      "draws": 31,
+      "triangles": 47895,
+      "bufferSubDataBytes": [
+        0,
+        0
+      ]
+    },
+    {
+      "case": "city-ridge4-wet-1-2",
+      "fullFrameSha256Both": "d1568dd02a739771a240f949886c5d0f377df1f9ff081b91fd55a3bd2c3ce981",
+      "draws": 31,
+      "triangles": 47895,
+      "bufferSubDataBytes": [
+        0,
+        0
+      ]
+    },
+    {
+      "case": "standalone-ridge10-wet-0-1",
+      "fullFrameSha256Both": "50c5612da555347721a299b12eb8b658745fb9ec99612339ec545325fb6ed33c",
+      "draws": 20,
+      "triangles": 27410,
+      "bufferSubDataBytes": [
+        40744,
+        40744
+      ]
+    },
+    {
+      "case": "standalone-ridge10-wet-0-2",
+      "fullFrameSha256Both": "9cf6939921c9238ff372d0232927e2f9dd72d3566c73d190b2e9bfdaebedfaad",
+      "draws": 20,
+      "triangles": 27410,
+      "bufferSubDataBytes": [
+        40744,
+        40744
+      ]
+    },
+    {
+      "case": "standalone-ridge10-wet-1-1",
+      "fullFrameSha256Both": "ea989fbf2a796a6d27a476b69f963974f50b4b5ab537f742f6e2cf873a88f12e",
+      "draws": 20,
+      "triangles": 27103,
+      "bufferSubDataBytes": [
+        40744,
+        40744
+      ]
+    },
+    {
+      "case": "standalone-ridge10-wet-1-2",
+      "fullFrameSha256Both": "0ae4bdb643763d3a7a2bb2849a3c2ac3462166af0ed0cfa2dd0224cf8c82298e",
+      "draws": 20,
+      "triangles": 27103,
+      "bufferSubDataBytes": [
+        40744,
+        40744
+      ]
+    },
+    {
+      "case": "city-ridge10-wet-0-1",
+      "fullFrameSha256Both": "aea7fcfef5798b351cae04fff3c742cf2ed7949a89f68fabd279ddd03e9a003e",
+      "draws": 24,
+      "triangles": 25334,
+      "bufferSubDataBytes": [
+        0,
+        0
+      ]
+    },
+    {
+      "case": "city-ridge10-wet-0-2",
+      "fullFrameSha256Both": "fdd921763f7f1e3e2b1ac943a2b38924f9f6642bf6b6dce19335306fd924fdf2",
+      "draws": 24,
+      "triangles": 25398,
+      "bufferSubDataBytes": [
+        0,
+        0
+      ]
+    },
+    {
+      "case": "city-ridge10-wet-1-1",
+      "fullFrameSha256Both": "483ef96bc416f6a7a3b9c45a8c8cb5639c3f9bbbaa299bbd2913e85ad9819b66",
+      "draws": 24,
+      "triangles": 24795,
+      "bufferSubDataBytes": [
+        0,
+        0
+      ]
+    },
+    {
+      "case": "city-ridge10-wet-1-2",
+      "fullFrameSha256Both": "4bad2d90761f970e3ab4b626e9b4b7d87bf5639540686aae9ec27f32186e8bb4",
+      "draws": 24,
+      "triangles": 24795,
+      "bufferSubDataBytes": [
+        0,
+        0
+      ]
+    }
+  ]
+}

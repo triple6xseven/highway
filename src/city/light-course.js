@@ -4,19 +4,21 @@ import {contactsAt} from './street-plan.js'
 
 // Last Light stays inside the central 1.92 km. Do not send an echo or a
 // finish marker down a jump lane, through a tower, or across a bent road.
-let roads
+const edge=960,cols=1+2*edge/block
+let roads,index
 function clear(x,z){
   return street(x,z)<2&&!insideSolid(x,elevation(x,z)+.7,z,5)&&
     !ramps.some(r=>Math.abs(x-r.x)<r.w/2+3.6&&Math.abs(z-r.z-(r.dir??1)*r.d/2)<r.d/2+4)
 }
 function graph(){
-  const nodes=[],byCell=new Map()
-  for(let z=-960;z<=960;z+=block)for(let x=-960;x<=960;x+=block){
+  const nodes=[],byCell=new Array(cols*cols)
+  for(let z=-edge;z<=edge;z+=block)for(let x=-edge;x<=edge;x+=block){
     if(!clear(x,z))continue
     const node={x,z,links:[],seen:false,id:nodes.length}
-    byCell.set(z*3000+x,node)
+    const i=(z+edge)/block*cols+(x+edge)/block
+    byCell[i]=node
     nodes.push(node)
-    for(const to of [byCell.get(z*3000+x-block),byCell.get((z-block)*3000+x)]){
+    for(const to of [x>-edge&&byCell[i-1],byCell[i-cols]]){
       if(!to)continue
       const dx=(to.x-x)/block,dz=(to.z-z)/block
       let pass=true
@@ -24,7 +26,7 @@ function graph(){
       if(pass){to.links.push(node);node.links.push(to)}
     }
   }
-  const start=byCell.get(0)
+  const start=byCell[(byCell.length-1)/2]
   const open=[start]
   start.seen=true
   for(const a of open)for(const b of a.links)if(!b.seen){
@@ -33,13 +35,23 @@ function graph(){
   }
   // Compact IDs are also used in network snapshots.
   for(let id=0;id<open.length;id++)open[id].id=id
+  index=byCell
   return open
 }
 export function lightStreets(){return roads??=graph()}
 export const sq=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2
 export function nearest(p){
+  const nodes=lightStreets()
+  const col=Math.round(p.x/block)+edge/block,row=Math.round(p.z/block)+edge/block
+  if(col>=0&&col<cols&&row>=0&&row<cols){
+    const direct=index[row*cols+col]
+    // Strictly inside the nearest grid square, a reachable junction beats
+    // every other one on at least one axis. Keep the original BFS tie order
+    // near the midlines (including floating-point ties), or for missing sites.
+    if(direct?.seen&&Math.abs(p.x-direct.x)<block*.49&&Math.abs(p.z-direct.z)<block*.49)return direct
+  }
   let node,best=Infinity
-  for(const a of lightStreets()){
+  for(const a of nodes){
     const d=sq(a,p)
     if(d<best){best=d;node=a}
   }

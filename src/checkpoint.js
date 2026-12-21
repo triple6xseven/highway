@@ -16,6 +16,8 @@ const integer = (n, min, max) => Number.isSafeInteger(n) && n >= min && n <= max
 function stateOf(race) {
   const state = { ...race }
   delete state.match
+  // The held rear camera belongs to the live view, not the simulation.
+  delete state.lookBack
   if (race instanceof Race) {
     delete state.racers
     delete state.traffic
@@ -165,6 +167,11 @@ export function restoreCheckpoint(json) {
       state.player.dynamics.flightAngle??=state.player.airPitch||0
       state.player.dynamics.flightRate??=0
       state.player.dynamics.bankRate??=0
+    }
+    // Older menu-driven rides persisted this boolean on the otherwise valid state.
+    if (Object.hasOwn(state, 'lookBack')) {
+      requireValid(typeof state.lookBack === 'boolean')
+      delete state.lookBack
     }
     validateShape(state, stateOf(race))
     if (mode === 'race') restoreRoads(race, state)

@@ -6,7 +6,7 @@ export function playMp3(url, context, destination, signal, onPlaying, stats) {
     const worker = new Worker(new URL('./radio-worker.js', import.meta.url), {type:'module'})
     const playing = new Set()
     const rate = context.sampleRate
-    let deadline = 0, timer, closed = false
+    let deadline = 0, timer, closed = false, spare = null
     const priming = []
     function stop() {
       if (closed) return
@@ -26,6 +26,7 @@ export function playMp3(url, context, destination, signal, onPlaying, stats) {
       }
       playing.clear()
       priming.length = 0
+      spare = null
       stats.until = 0
     }
     function abort() { stop(); resolve() }
@@ -33,7 +34,15 @@ export function playMp3(url, context, destination, signal, onPlaying, stats) {
     signal.addEventListener('abort', abort, {once:true})
     worker.onerror=worker.onmessageerror=fail
     function request(message=null){
-      if(!closed)try{worker.postMessage(message)}catch{fail()}
+      if(closed)return
+      try{
+        if(spare){
+          // copyToChannel owns the scheduled samples; return just the two
+          // staging buffers on the existing pull, with no extra message.
+          worker.postMessage(spare,[spare.l.buffer,spare.r.buffer])
+          spare=null
+        }else worker.postMessage(message)
+      }catch{fail()}
     }
     function schedule(buffer) {
       const node = context.createBufferSource()
@@ -67,6 +76,7 @@ export function playMp3(url, context, destination, signal, onPlaying, stats) {
         const buffer = context.createBuffer(2,l.length,rate)
         buffer.copyToChannel(l,0)
         buffer.copyToChannel(r,1)
+        spare=data
         if (deadline && deadline/rate <= context.currentTime) {
           stats.underruns++
           deadline = 0

@@ -63,8 +63,7 @@ function cubic(data, i, t) {
   return b + .5*t*((c-a)+t*((2*a-5*b+4*c-d)+t*(3*(b-c)+d-a)))
 }
 
-async function readBlock() {
-  const l = new Float32Array(frames), r = new Float32Array(frames)
+async function readBlock(l = new Float32Array(frames), r = new Float32Array(frames)) {
   let written = 0
   while (written < frames) {
     if (!remaining) await nextFrame()
@@ -89,8 +88,8 @@ async function readBlock() {
 
 self.onmessage = async ({data}) => {
   try {
-    if (data) await connect(data)
-    await readBlock()
+    if (data?.url) await connect(data)
+    await readBlock(data?.l,data?.r)
   } catch {
     self.postMessage(null)
   }

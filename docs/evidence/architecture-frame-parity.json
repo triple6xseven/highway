@@ -1,0 +1,205 @@
+{
+  "baseline": "a52f3f8b3fdd2043fb85fcf94274d21e5fa14397",
+  "renderer_changes_sha256": {
+    "src/surface.js": {
+      "baseline": "d09ec9d22c885b8faede29a427eabdb70de74d81608da08f79d280466c547451",
+      "candidate": "44a143de6e8bc0adc012e0e91fae6a289898b3b5231adbda1d3cb947018ab5f2"
+    },
+    "src/visibility.js": {
+      "baseline": "01697aefd19e80625c2799108d68dfbbc3f7a293f2cdeb16718191fe8f107a14",
+      "candidate": "1fe5cfe3ca765c604352a7166eb7aa78042f649b8fec0710aab7e23ae2ffed8b"
+    }
+  },
+  "software": {
+    "browser": "Chromium 158.0.8127.0 (headless)",
+    "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "node": "v24.24.0",
+    "three": "0.187.0"
+  },
+  "settings": {
+    "renderPixels": [
+      864,
+      480
+    ],
+    "preset": "ultra",
+    "adaptiveQuality": false,
+    "msaaSamples": 4,
+    "effects": "full",
+    "reflections": "full",
+    "shadowRange": 116,
+    "visibility": "far"
+  },
+  "method": "The fixture uses the shipping World and assets with a fixed seed and synthetic poses, 3 settling draws then 2 captures per case. Independent baseline A/A matched all frame digests, rendering and upload counters. Candidate A/B matched every full RGBA digest, draw count and triangle count. bufferSubData reports dispatched bytes, not CPU/GPU duration, driver transfers, or device FPS. No HUD/menu input or sustained phone run in this fixture.",
+  "per_frame_columns": [
+    "case",
+    "rgba_sha256_both",
+    "draws_both",
+    "triangles_both",
+    "bufferData_bytes_before",
+    "bufferData_bytes_after",
+    "bufferSubData_bytes_before",
+    "bufferSubData_bytes_after"
+  ],
+  "frames": [
+    [
+      "menu-parked-1",
+      "05f6fc750cfbb69f878fb273bd6723786589f223be1f66d03e0ecf73792896ab",
+      23,
+      178152,
+      0,
+      0,
+      101616,
+      20400
+    ],
+    [
+      "menu-parked-2",
+      "05f6fc750cfbb69f878fb273bd6723786589f223be1f66d03e0ecf73792896ab",
+      23,
+      178152,
+      0,
+      0,
+      101616,
+      20400
+    ],
+    [
+      "highway-sunset-forward-1",
+      "20de1be01be368ba0fa893c5c32bdc919530675a2c1038caf335ffc721d10d12",
+      31,
+      248146,
+      0,
+      0,
+      158440,
+      100164
+    ],
+    [
+      "highway-sunset-forward-2",
+      "2acb863f80ae00e2aab2a10df00d68ceab07ef7f814ca639d7d2e76243e7c83c",
+      31,
+      248158,
+      0,
+      0,
+      158440,
+      100232
+    ],
+    [
+      "highway-deep-rear-1",
+      "4435092c275e73202981002df18656ebd93232021c04e7b795f4a88c853dc605",
+      28,
+      121578,
+      0,
+      0,
+      167648,
+      127596
+    ],
+    [
+      "highway-deep-rear-2",
+      "1892eea437779aa6f7c6a3b411f044f34ab9cb23d5900f3407132e6d17224e79",
+      28,
+      121538,
+      0,
+      0,
+      167648,
+      127460
+    ],
+    [
+      "highway-moonfall-bonnet-1",
+      "30adef92ba5865de4e9efc42c2f4a2504d4b704acbb50e8392229b0fab9417d1",
+      19,
+      102512,
+      0,
+      0,
+      105600,
+      96896
+    ],
+    [
+      "highway-moonfall-bonnet-2",
+      "53f482da4eceb9135a6af8873feafac203d6d1a9346678f588d38f8fef043df0",
+      19,
+      102512,
+      0,
+      0,
+      105600,
+      96896
+    ],
+    [
+      "arcade-plaza-1",
+      "8b394e72c6ba951f1518890feabe7410f7fae9ee0adae9e18712ed361a09a28f",
+      34,
+      286200,
+      0,
+      0,
+      123348,
+      35604
+    ],
+    [
+      "arcade-plaza-2",
+      "8b394e72c6ba951f1518890feabe7410f7fae9ee0adae9e18712ed361a09a28f",
+      34,
+      286200,
+      0,
+      0,
+      123348,
+      35604
+    ],
+    [
+      "drift-driver-1",
+      "c5d9b22e5b5d61c3bbbf5523c24e8fb3941d41c8cef7059a290b242be9b8d267",
+      25,
+      205130,
+      0,
+      0,
+      147244,
+      99916
+    ],
+    [
+      "drift-driver-2",
+      "710f1a3cba5ee8b4ff5d3bef02f795f8492dcedc6280422b9df7b3d8b32d7966",
+      25,
+      205130,
+      0,
+      0,
+      147244,
+      99916
+    ],
+    [
+      "pass-downhill-1",
+      "b80adadca18b30afd48a32a82593f9810f9d335eccbd7baa7e831f2ed6f0c189",
+      21,
+      38724,
+      0,
+      0,
+      40744,
+      40744
+    ],
+    [
+      "pass-downhill-2",
+      "cd7554dd4dadada66e504343c49ee453cf04c261d5ba0f54ac68b97d639a2205",
+      22,
+      38788,
+      175362,
+      175362,
+      40744,
+      40744
+    ],
+    [
+      "pass-uphill-rear-1",
+      "c1aab54ec16dca9b444e1658d2b271db31799323f21087e46ea87e0458f6d10e",
+      18,
+      83442,
+      0,
+      0,
+      40744,
+      40744
+    ],
+    [
+      "pass-uphill-rear-2",
+      "d56a0f0407ccc8b1502cac6f56493c60cce5679c35ea7e091c2a1342c16ed193",
+      18,
+      83442,
+      0,
+      0,
+      40744,
+      40744
+    ]
+  ]
+}

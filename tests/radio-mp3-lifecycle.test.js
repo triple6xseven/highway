@@ -8,9 +8,9 @@ function fixture(t,{failPost=false,failStart=0,failStop=0,state='running'}={}){
     posts=[]
     terminated=0
     constructor(){workers.push(this)}
-    postMessage(data){
+    postMessage(data,transfer=[]){
       if(failPost)throw Error('worker has gone away')
-      this.posts.push(data)
+      this.posts.push(structuredClone(data,{transfer}))
     }
     terminate(){this.terminated++}
     block(n=48){
@@ -44,6 +44,28 @@ function fixture(t,{failPost=false,failStart=0,failStop=0,state='running'}={}){
   const play=()=>playMp3('https://example.test/radio',context,{},ctrl.signal,()=>playing++,stats)
   return {workers,context,nodes,listeners,ctrl,stats,play,playing:()=>playing}
 }
+
+test('decoder pulls recycle both channels without changing already scheduled samples',async t=>{
+  const f=fixture(t),pending=f.play(),worker=f.workers[0]
+  // 48 frames at 100 Hz primes after two blocks. Emulate both sides of
+  // a transfer so a detached buffer cannot pass this test by aliasing.
+  let pair={l:new Float32Array(48),r:new Float32Array(48)}
+  for(let n=1;n<=3;n++){
+    pair.l.fill(n);pair.r.fill(-n)
+    const received=structuredClone(pair,{transfer:[pair.l.buffer,pair.r.buffer]})
+    worker.onmessage({data:received})
+    assert.equal(received.l.byteLength,0)
+    assert.equal(received.r.byteLength,0)
+    pair=worker.posts.at(-1)
+  }
+  pair.l.fill(99);pair.r.fill(99)
+  assert.deepEqual(f.nodes.map(n=>[n.time,n.buffer.getChannelData(0)[7],n.buffer.getChannelData(1)[7]]),
+    [[.06,1,-1],[.54,2,-2],[1.02,3,-3]])
+  assert.equal(f.stats.underruns,0)
+  assert.equal(f.stats.until,1.5)
+  f.ctrl.abort()
+  await pending
+})
 
 test('if a later source cannot start, every previous and partial source is disposed and the promise rejects',async t=>{
   const f=fixture(t,{failStart:2,failStop:1}),pending=f.play()

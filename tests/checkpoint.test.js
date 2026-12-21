@@ -172,3 +172,26 @@ test('invalid, oversized or incompatible data cannot overwrite simulation protot
   assert.equal({}.badCheckpoint, undefined)
   assert.equal(typeof new Race().step, 'function')
 })
+
+test('solo checkpoints do not persist a camera hold, including older menu-written saves', () => {
+  for (const Simulation of [Race, Drift, Arcade]) {
+    const ride = new Simulation(29)
+    for (const rear of [false, true]) {
+      ride.lookBack = rear // live main screen transition and mirror input
+      const record = JSON.parse(checkpoint(ride))
+      assert.equal(Object.hasOwn(record.state, 'lookBack'), false)
+      const current = restoreCheckpoint(JSON.stringify(record))
+      assert.ok(current)
+      record.state.lookBack = rear // previously persisted by the live UI
+      const prior = restoreCheckpoint(JSON.stringify(record))
+      assert.deepEqual(prior, current)
+      assert.equal(Object.hasOwn(prior.race, 'lookBack'), false)
+
+      record.state.lookBack = 'false'
+      assert.equal(restoreCheckpoint(JSON.stringify(record)), null)
+      record.state.lookBack = rear
+      record.state.unknownView = true
+      assert.equal(restoreCheckpoint(JSON.stringify(record)), null)
+    }
+  }
+})

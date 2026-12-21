@@ -1,0 +1,228 @@
+{
+  "browser": "158.0.8127.0",
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "method": "Independent base and candidate frames compared byte-for-byte by full framebuffer SHA-256; a third run omitted new Southern City art and signs to guard against vacuous matches.",
+  "results": [
+    {
+      "label": "asterion-dawn-dial",
+      "sha256": "b4ff754de6b319f0215278a54d52bba4e4b8b20762b7fdcbe61456a52487ce85",
+      "draws": 43,
+      "triangles": 54220,
+      "quality": "ultra",
+      "samples": 4,
+      "resolution": [
+        864,
+        480
+      ],
+      "aa": "auto",
+      "reflections": true,
+      "shadows": 116,
+      "lightFx": false,
+      "adaptiveQuality": false,
+      "contrast": 52.35,
+      "glError": 0,
+      "omission": "4bfae8fb13bf50d668db8ea2f61cced396f9b93212466b4bb4a4b9a43f057bf1"
+    },
+    {
+      "label": "lyra-lookout-1",
+      "sha256": "6b46aba2a67ef44f48ff04c8db37fb2596c64228a175b2a712fec32e36072153",
+      "draws": 45,
+      "triangles": 54664,
+      "quality": "ultra",
+      "samples": 4,
+      "resolution": [
+        864,
+        480
+      ],
+      "aa": "auto",
+      "reflections": true,
+      "shadows": 116,
+      "lightFx": false,
+      "adaptiveQuality": false,
+      "contrast": 42.03,
+      "glError": 0,
+      "omission": "e511bc9954d13c356a781952680911e12abeb53d3fad043451e1987e16c106f1"
+    },
+    {
+      "label": "lyra-lookout-2",
+      "sha256": "769a650e64a2312792a422de9d895ddf0a59d9f2f4a6cdd6b33983fb70b718dd",
+      "draws": 46,
+      "triangles": 51878,
+      "quality": "ultra",
+      "samples": 4,
+      "resolution": [
+        864,
+        480
+      ],
+      "aa": "auto",
+      "reflections": true,
+      "shadows": 116,
+      "lightFx": false,
+      "adaptiveQuality": false,
+      "contrast": 25.83,
+      "glError": 0,
+      "omission": "df6460fe48fde7b42990938102f77b6091d34ceaa49e08b829d10e09d2d6a2af"
+    },
+    {
+      "label": "lyra-lookout-3",
+      "sha256": "d399a78023ac9300e9925fe12d1ddeddb6b396c99aba919e7873429be0e77170",
+      "draws": 39,
+      "triangles": 46560,
+      "quality": "ultra",
+      "samples": 4,
+      "resolution": [
+        864,
+        480
+      ],
+      "aa": "auto",
+      "reflections": true,
+      "shadows": 116,
+      "lightFx": false,
+      "adaptiveQuality": false,
+      "contrast": 38.16,
+      "glError": 0,
+      "omission": "5b9c3657a78cc761d96e04a4d2f4fce6fe03161a1963068561919714ac1b7045"
+    },
+    {
+      "label": "tape-shelter-1",
+      "sha256": "b926f4e6204f8166eee65d09ecc0bec01a391cf81534ed5731e8d00f95ced70b",
+      "draws": 50,
+      "triangles": 72192,
+      "quality": "ultra",
+      "samples": 4,
+      "resolution": [
+        864,
+        480
+      ],
+      "aa": "auto",
+      "reflections": true,
+      "shadows": 116,
+      "lightFx": false,
+      "adaptiveQuality": false,
+      "contrast": 45.98,
+      "glError": 0,
+      "omission": "876ed22c98da933add1541fdba40b2996bae762e206c8fd41350ffd2d5cf5e9e"
+    },
+    {
+      "label": "tape-shelter-2",
+      "sha256": "3000af29060e5208feec1e5649cf9da46b91882165a03020043ba9e199e97886",
+      "draws": 62,
+      "triangles": 92722,
+      "quality": "ultra",
+      "samples": 4,
+      "resolution": [
+        864,
+        480
+      ],
+      "aa": "auto",
+      "reflections": true,
+      "shadows": 116,
+      "lightFx": false,
+      "adaptiveQuality": false,
+      "contrast": 45.09,
+      "glError": 0,
+      "omission": "5b22411c4d3d89c6e8fe1b3086e6ba18489820220254416345956fa2a615fb9f"
+    },
+    {
+      "label": "tape-shelter-3",
+      "sha256": "ad45db171afaedf3921c9ecbf3aa91210becc4f86dcd9a189c16492bfff3cd1c",
+      "draws": 52,
+      "triangles": 74434,
+      "quality": "ultra",
+      "samples": 4,
+      "resolution": [
+        864,
+        480
+      ],
+      "aa": "auto",
+      "reflections": true,
+      "shadows": 116,
+      "lightFx": false,
+      "adaptiveQuality": false,
+      "contrast": 44.3,
+      "glError": 0,
+      "omission": "a52111bdca68db8594259ef96d596332feaffaf8d6d8023e2ac034d580f0c766"
+    },
+    {
+      "label": "tape-wayfinding",
+      "sha256": "4a25aa75edda001c3d402a632af609a8838cedcd402151b3cdf2df4e253164b6",
+      "draws": 47,
+      "triangles": 63544,
+      "quality": "ultra",
+      "samples": 4,
+      "resolution": [
+        864,
+        480
+      ],
+      "aa": "auto",
+      "reflections": true,
+      "shadows": 116,
+      "lightFx": false,
+      "adaptiveQuality": false,
+      "contrast": 46.3,
+      "glError": 0,
+      "omission": "b2d344c2f63dbc2be173989f2ecdff432d57632a212213e3a5a321c15184ff86"
+    },
+    {
+      "label": "tape-turn",
+      "sha256": "b4dc4c5da37a39c462d10cca79f8ad4cd49a04158b1223f346224f0dff2c5d42",
+      "draws": 54,
+      "triangles": 89012,
+      "quality": "ultra",
+      "samples": 4,
+      "resolution": [
+        864,
+        480
+      ],
+      "aa": "auto",
+      "reflections": true,
+      "shadows": 116,
+      "lightFx": false,
+      "adaptiveQuality": false,
+      "contrast": 40.36,
+      "glError": 0,
+      "omission": "a07404451828784501d3d6e7d9c083fe0c5a9f6b7bb8e5032a07a04f8bd676e1"
+    },
+    {
+      "label": "lyra-wayfinding",
+      "sha256": "64172b857e80dc33bf4aef65e925175149d48c248ca7f505ca1e7d92a2402dac",
+      "draws": 55,
+      "triangles": 94102,
+      "quality": "ultra",
+      "samples": 4,
+      "resolution": [
+        864,
+        480
+      ],
+      "aa": "auto",
+      "reflections": true,
+      "shadows": 116,
+      "lightFx": false,
+      "adaptiveQuality": false,
+      "contrast": 52.4,
+      "glError": 0,
+      "omission": "755ca743cd788d68e928c9b2b0fd924d7bfbd0b0d35b84c3a84e78cb1a806d52"
+    },
+    {
+      "label": "asterion-wayfinding",
+      "sha256": "4b1fdf44256523aa1556a0cfa8c6f22bdda83df0effef0ca7e9049cb06f0fe40",
+      "draws": 41,
+      "triangles": 41662,
+      "quality": "ultra",
+      "samples": 4,
+      "resolution": [
+        864,
+        480
+      ],
+      "aa": "auto",
+      "reflections": true,
+      "shadows": 116,
+      "lightFx": false,
+      "adaptiveQuality": false,
+      "contrast": 46.18,
+      "glError": 0,
+      "omission": "1f3450d814400bc976e2fc587522b772c9e0e6eef1ae7e41c19ac2cc99d6409a"
+    }
+  ],
+  "limitations": "Fixed City poses on this software GPU; not a device performance measurement or all possible views."
+}

@@ -1,0 +1,256 @@
+{
+  "base": "6fecf403d60438e740b37a222d8bc32d7554c258",
+  "appliedAudit": "3e4ea485b5316197daebe625863ae6312ec23ffe",
+  "renderer": "Chromium 158, ANGLE SwiftShader; local isolated browser sessions; no external writes or sockets",
+  "semanticComparison": "The paired sector script enters the pass from its real menu, seeds an authored mid-route pose and verifies a trusted touch Gas hold. Variations in distance, speed and geometry at capture reflect browser scheduling; they are not performance figures or equal-image claims. The separate stock release test starts at the summit without an injected pose.",
+  "reproduce": {
+    "paired": "node tests/landscape-sector-matrix.mjs --routes=4,10 --modes=city,standalone --sectors=middle --metres=12 --weather=rain --effects=full --quality=high --resolution=100 --width=544 --height=252 --dpr=1",
+    "stockCandidate": "node tests/landscape-downhill-matrix.mjs --routes=4 --modes=standalone,city --metres=12 --weather=rain --effects=full --quality=eco --width=544 --height=252 --dpr=1"
+  },
+  "baseMiddle": [
+    {
+      "route": "Violet Fang",
+      "mode": "city",
+      "stationAtStart": 1250,
+      "metresAdvanced": 13.964,
+      "actualResolution": [
+        680,
+        315
+      ],
+      "quality": "high",
+      "beforeAfterHits": [
+        0,
+        0
+      ],
+      "beforeAfterWarps": [
+        3,
+        3
+      ],
+      "heldThrottle": 0.9999999999999998,
+      "weather": "rain",
+      "rain": 1,
+      "dusk": 0.88,
+      "contextLost": false
+    },
+    {
+      "route": "Vesper Relay",
+      "mode": "city",
+      "stationAtStart": 1230,
+      "metresAdvanced": 16.913,
+      "actualResolution": [
+        680,
+        315
+      ],
+      "quality": "high",
+      "beforeAfterHits": [
+        0,
+        0
+      ],
+      "beforeAfterWarps": [
+        5,
+        5
+      ],
+      "heldThrottle": 0.9999999999999998,
+      "weather": "rain",
+      "rain": 1,
+      "dusk": 0.88,
+      "contextLost": false
+    },
+    {
+      "route": "Violet Fang",
+      "mode": "standalone",
+      "stationAtStart": 1250,
+      "metresAdvanced": 21.734,
+      "actualResolution": [
+        680,
+        315
+      ],
+      "quality": "high",
+      "beforeAfterHits": [
+        0,
+        0
+      ],
+      "beforeAfterWarps": [
+        1,
+        1
+      ],
+      "heldThrottle": 0.9999999999999998,
+      "weather": "rain",
+      "rain": 1,
+      "dusk": 0.88,
+      "contextLost": false
+    },
+    {
+      "route": "Vesper Relay",
+      "mode": "standalone",
+      "stationAtStart": 1230,
+      "metresAdvanced": 14.027,
+      "actualResolution": [
+        680,
+        315
+      ],
+      "quality": "high",
+      "beforeAfterHits": [
+        0,
+        0
+      ],
+      "beforeAfterWarps": [
+        1,
+        1
+      ],
+      "heldThrottle": 0.9999999999999998,
+      "weather": "rain",
+      "rain": 1,
+      "dusk": 0.88,
+      "contextLost": false
+    }
+  ],
+  "auditMiddle": [
+    {
+      "route": "Violet Fang",
+      "mode": "city",
+      "stationAtStart": 1250,
+      "metresAdvanced": 18.603,
+      "actualResolution": [
+        680,
+        315
+      ],
+      "quality": "high",
+      "beforeAfterHits": [
+        0,
+        0
+      ],
+      "beforeAfterWarps": [
+        3,
+        3
+      ],
+      "heldThrottle": 0.9999999999999998,
+      "weather": "rain",
+      "rain": 1,
+      "dusk": 0.88,
+      "contextLost": false
+    },
+    {
+      "route": "Vesper Relay",
+      "mode": "city",
+      "stationAtStart": 1230,
+      "metresAdvanced": 21.988,
+      "actualResolution": [
+        680,
+        315
+      ],
+      "quality": "high",
+      "beforeAfterHits": [
+        0,
+        0
+      ],
+      "beforeAfterWarps": [
+        5,
+        5
+      ],
+      "heldThrottle": 0.9999999999999998,
+      "weather": "rain",
+      "rain": 1,
+      "dusk": 0.88,
+      "contextLost": false
+    },
+    {
+      "route": "Violet Fang",
+      "mode": "standalone",
+      "stationAtStart": 1250,
+      "metresAdvanced": 18.674,
+      "actualResolution": [
+        680,
+        315
+      ],
+      "quality": "high",
+      "beforeAfterHits": [
+        0,
+        0
+      ],
+      "beforeAfterWarps": [
+        1,
+        1
+      ],
+      "heldThrottle": 0.9999999999999998,
+      "weather": "rain",
+      "rain": 1,
+      "dusk": 0.88,
+      "contextLost": false
+    },
+    {
+      "route": "Vesper Relay",
+      "mode": "standalone",
+      "stationAtStart": 1230,
+      "metresAdvanced": 22.444,
+      "actualResolution": [
+        680,
+        315
+      ],
+      "quality": "high",
+      "beforeAfterHits": [
+        0,
+        0
+      ],
+      "beforeAfterWarps": [
+        1,
+        1
+      ],
+      "heldThrottle": 0.9999999999999998,
+      "weather": "rain",
+      "rain": 1,
+      "dusk": 0.88,
+      "contextLost": false
+    }
+  ],
+  "auditStockSummit": [
+    {
+      "route": "Violet Fang",
+      "mode": "standalone",
+      "stationAtStart": 0,
+      "metresAdvanced": 15.892,
+      "actualResolution": [
+        598,
+        277
+      ],
+      "quality": "eco",
+      "beforeAfterHits": [
+        0,
+        0
+      ],
+      "beforeAfterWarps": [
+        0,
+        0
+      ],
+      "heldThrottle": 0.9999999999999998,
+      "weather": "rain",
+      "rain": 1,
+      "dusk": 0.88,
+      "contextLost": false
+    },
+    {
+      "route": "Violet Fang",
+      "mode": "city",
+      "stationAtStart": -9,
+      "metresAdvanced": 23.068,
+      "actualResolution": [
+        598,
+        277
+      ],
+      "quality": "eco",
+      "beforeAfterHits": [
+        0,
+        0
+      ],
+      "beforeAfterWarps": [
+        2,
+        2
+      ],
+      "heldThrottle": 0.9999999999999953,
+      "weather": "rain",
+      "rain": 1,
+      "dusk": 0.88,
+      "contextLost": false
+    }
+  ]
+}

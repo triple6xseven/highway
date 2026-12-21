@@ -12,21 +12,39 @@ function asphalt() {
   const pixels=new Uint8Array(size*4)
   let seed=147
   function noise(){
-    seed = (Math.imul(seed,1664525)+1013904223)>>>0
-    return seed / 4294967296
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0
+    return Math.fround(seed/4294967296)
   }
-  function octave(n, channel, amp){
-    const grid=Float32Array.from({length:n*n},noise)
-    const at=(x,y)=>grid[(x%n)+(y%n)*n]
-    for(let i=0;i<size;i++){
-      const x=i%N*n/N, y=(i>>9)*n/N, a=x|0, b=y|0
-      const u=x-a,v=y-b
-      pixels[i*4+channel] += amp * (
-        (at(a,b)*(1-u)+at(a+1,b)*u)*(1-v)
-        +(at(a,b+1)*(1-u)+at(a+1,b+1)*u)*v)
+  // The finest octave samples its own lattice exactly. Keep the same
+  // float32 rounding and advance the same deterministic noise stream.
+  for(let i=0;i<size;i++)pixels[i*4]=255*noise()
+  let top=new Float64Array(N),bottom=new Float64Array(N)
+  function octave(n,channel,amp){
+    const grid=new Float32Array(n*n)
+    for(let i=0;i<grid.length;i++)grid[i]=noise()
+    // Expand a lattice row once rather than repeating both horizontal
+    // blends for every output scanline. Doubles preserve the original
+    // order and precision; channel bytes still accumulate per octave.
+    function expand(row,out){
+      const offset=row*n
+      for(let x=0;x<N;x++){
+        const f=x*n/N,a=Math.floor(f),u=f-a
+        out[x]=grid[offset+a]*(1-u)+grid[offset+(a+1)%n]*u
+      }
+    }
+    let previous=-1
+    for(let y=0;y<N;y++){
+      const f=y*n/N,b=Math.floor(f),v=f-b
+      if(b!==previous){
+        if(!y)expand(b,top)
+        else{const tmp=top;top=bottom;bottom=tmp}
+        expand((b+1)%n,bottom)
+        previous=b
+      }
+      for(let x=0,i=y*N*4+channel;x<N;x++,i+=4)
+        pixels[i]+=amp*(top[x]*(1-v)+bottom[x]*v)
     }
   }
-  octave(512,0,255)
   octave(16,1,87); octave(32,1,60); octave(64,1,46); octave(128,1,32); octave(256,1,30)
   octave(4,2,123); octave(11,2,70); octave(32,2,42); octave(64,2,20)
   const tex=new T.DataTexture(pixels,N,N)
@@ -309,6 +327,7 @@ export function surface(scene,wasm){
     return out.set(x-q[i+3]+q[i]+(q[j]-q[i])*t,q[i+1]+(q[j+1]-q[i+1])*t,-d)
   }
   at.yaw=d=>u.circuit.value?active.yaw(d):0
+  let lastStation=NaN,lastSeed,lastRear,lastDrift,lastArcade
   return {u,at,update(s,seed,drift=false,arcade=false,rear=false,course=null){
     u.direction.value=rear?-1:1
     u.wide.value=Number(arcade)
@@ -330,7 +349,11 @@ export function surface(scene,wasm){
       active=mountain
       if(mountain.update(s,course,rear))mountainPositions.needsUpdate=true
       if(road.geometry!==mountainMesh)road.geometry=mountainMesh
-    }else{
+    }else if(road.geometry!==ribbon||!Object.is(s,lastStation)||seed!==lastSeed||
+      rear!==lastRear||drift!==lastDrift||arcade!==lastArcade){
+      // A parked car can still redraw for animated lights, weather and
+      // camera motion. Those uniforms need no new geometry or GPU upload.
+      lastStation=s;lastSeed=seed;lastRear=rear;lastDrift=drift;lastArcade=arcade
       active=track
       if(drift)active.update(s,course,rear)
       else wasm.update(s,seed,Number(rear))
