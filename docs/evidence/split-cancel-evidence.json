@@ -1,0 +1,246 @@
+{
+  "baseCommit": "5fb58b30f90e3f55a820ae584906418a6c94289f",
+  "candidateBase": "e35f0b0e0f098482cb803e5b6f68a785f787394c",
+  "candidateSources": {
+    "src/world.js": "2aff710705e86573e1f434977c77bfa444ac8d0d",
+    "src/split-screen.js": "5173eee9c7d2052f8131f8f76a4f8ed560cb39b7",
+    "src/gamepad.js": "0b22a09117e18723ff68e2c0efee0a1bffae66c4"
+  },
+  "conditions": "Chromium 158 + SwiftShader, loopback only; actual source-built production dist, deliberate road.wasm stall. Draw counts prove continued rendering only, not GPU speed.",
+  "base": {
+    "build": "local",
+    "mode": "baseline observation",
+    "withheldRequests": 1,
+    "beforeResponse": {
+      "contexts": [
+        {
+          "main": true,
+          "lost": false,
+          "attached": true,
+          "lossEvents": 0,
+          "drawCalls": 252
+        },
+        {
+          "main": false,
+          "lost": false,
+          "attached": false,
+          "lossEvents": 0,
+          "drawCalls": 0
+        }
+      ],
+      "roads": [
+        {
+          "status": "ok",
+          "aborted": false
+        },
+        {
+          "status": "waiting",
+          "aborted": false
+        }
+      ]
+    },
+    "afterResponse": {
+      "contexts": [
+        {
+          "main": true,
+          "lost": false,
+          "attached": true,
+          "lossEvents": 0,
+          "drawCalls": 410
+        },
+        {
+          "main": false,
+          "lost": true,
+          "attached": false,
+          "lossEvents": 1,
+          "drawCalls": 0
+        },
+        {
+          "main": false,
+          "lost": false,
+          "attached": true,
+          "lossEvents": 0,
+          "drawCalls": 95
+        }
+      ],
+      "roads": [
+        {
+          "status": "ok",
+          "aborted": false
+        },
+        {
+          "status": "ok",
+          "aborted": false
+        },
+        {
+          "status": "ok",
+          "aborted": false
+        }
+      ]
+    },
+    "final": {
+      "contexts": [
+        {
+          "main": true,
+          "lost": false,
+          "attached": true,
+          "lossEvents": 0,
+          "drawCalls": 615
+        },
+        {
+          "main": false,
+          "lost": true,
+          "attached": false,
+          "lossEvents": 1,
+          "drawCalls": 0
+        },
+        {
+          "main": false,
+          "lost": true,
+          "attached": false,
+          "lossEvents": 1,
+          "drawCalls": 133
+        }
+      ],
+      "roads": [
+        {
+          "status": "ok",
+          "aborted": false
+        },
+        {
+          "status": "ok",
+          "aborted": false
+        },
+        {
+          "status": "ok",
+          "aborted": false
+        }
+      ]
+    },
+    "splitDraws": [
+      19,
+      19
+    ],
+    "soloDraws": 31,
+    "lateLoopbackWasRejected": false,
+    "blockedRequests": 0
+  },
+  "head": {
+    "build": "local",
+    "mode": "cancellation gate",
+    "withheldRequests": 1,
+    "beforeResponse": {
+      "contexts": [
+        {
+          "main": true,
+          "lost": false,
+          "attached": true,
+          "lossEvents": 0,
+          "drawCalls": 273
+        },
+        {
+          "main": false,
+          "lost": true,
+          "attached": false,
+          "lossEvents": 1,
+          "drawCalls": 0
+        }
+      ],
+      "roads": [
+        {
+          "status": "ok",
+          "aborted": false
+        },
+        {
+          "status": "AbortError",
+          "aborted": true
+        }
+      ]
+    },
+    "afterResponse": {
+      "contexts": [
+        {
+          "main": true,
+          "lost": false,
+          "attached": true,
+          "lossEvents": 0,
+          "drawCalls": 393
+        },
+        {
+          "main": false,
+          "lost": true,
+          "attached": false,
+          "lossEvents": 1,
+          "drawCalls": 0
+        },
+        {
+          "main": false,
+          "lost": false,
+          "attached": true,
+          "lossEvents": 0,
+          "drawCalls": 57
+        }
+      ],
+      "roads": [
+        {
+          "status": "ok",
+          "aborted": false
+        },
+        {
+          "status": "AbortError",
+          "aborted": true
+        },
+        {
+          "status": "ok",
+          "aborted": false
+        }
+      ]
+    },
+    "final": {
+      "contexts": [
+        {
+          "main": true,
+          "lost": false,
+          "attached": true,
+          "lossEvents": 0,
+          "drawCalls": 555
+        },
+        {
+          "main": false,
+          "lost": true,
+          "attached": false,
+          "lossEvents": 1,
+          "drawCalls": 0
+        },
+        {
+          "main": false,
+          "lost": true,
+          "attached": false,
+          "lossEvents": 1,
+          "drawCalls": 95
+        }
+      ],
+      "roads": [
+        {
+          "status": "ok",
+          "aborted": false
+        },
+        {
+          "status": "AbortError",
+          "aborted": true
+        },
+        {
+          "status": "ok",
+          "aborted": true
+        }
+      ]
+    },
+    "splitDraws": [
+      19,
+      19
+    ],
+    "soloDraws": 30,
+    "lateLoopbackWasRejected": false,
+    "blockedRequests": 0
+  }
+}

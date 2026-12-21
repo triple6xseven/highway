@@ -58,6 +58,7 @@ export function openSplit({world,saved,device,keys,save,station,exit,arm,armed})
   const summary=q('#duoBreak'),status=q('#duoBreak p'),resume=q('#duoResume')
   const pacer=new Pacer(),effects=Radio.splitEffects(saved.levels,!saved.muted&&saved.effects)
   const worlds=[world],seats=[]
+  const startup=new AbortController()
   let mode=Object.hasOwn(localModes,prefs.mode)?prefs.mode:'city'
   let phase='',race=null,now=0,last=0,painted=0,warm=0,seed=0,closing=false
   const pad=splitInput(saved,keys,action)
@@ -98,6 +99,7 @@ export function openSplit({world,saved,device,keys,save,station,exit,arm,armed})
   function stop(message,transfer=false){
     if(closing)return
     closing=true
+    startup.abort()
     remember()
     silence()
     show('closed')
@@ -353,7 +355,7 @@ export function openSplit({world,saved,device,keys,save,station,exit,arm,armed})
   window.addEventListener('keyup',handleKey,true)
   window.addEventListener('blur',suspend)
   document.addEventListener('visibilitychange',hidden)
-  makeWorld(extra,overlay,null,device,saved.graphics,saved.quality).then(other=>{
+  makeWorld(extra,overlay,null,device,saved.graphics,saved.quality,startup.signal).then(other=>{
     if(closing){other.dispose();return}
     worlds.push(other)
     other.viewport(sides[1])

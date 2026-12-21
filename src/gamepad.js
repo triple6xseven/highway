@@ -6,14 +6,73 @@ let pad=null
 let menuMode=false
 export const drivingPad=()=>menuMode?null:pad
 
-export function installGamepad({driving,connected,action,saved,save,rev,layoutEditor,garage,changeCar,ride}){
+function mountBindings(host,{keys,rawKeys,saved,save,labels,standard}){
   const names=padLabels
   const actions=['Nitro','Previous station','Handbrake','Camera','Rear view · hold','Gas lock','Brake','Throttle','Map','Pause','Rewind','HUD focus','Recover car','Chat / Retry pass','Horn','Next station']
-  const keys=padBindings(saved)
-  const mapped={axes:null,buttons:[],index:0}
   const panel=document.createElement('details')
   panel.id='padSetup'
   panel.innerHTML='<summary>Gamepad bindings</summary><p>Choose a button to swap assignments. Chat restarts your run on mountain passes. Menu navigation stays standard.</p>'
+  const selects=names.map((_,i)=>{
+    const label=document.createElement('label')
+    label.textContent=actions[i]
+    const select=document.createElement('select')
+    for(let n=0;n<names.length;n++)select.add(new Option(labels[n],names[n]))
+    select.selectedIndex=keys[i]
+    select.onchange=()=>{
+      const j=keys.indexOf(select.selectedIndex)
+      ;[keys[i],keys[j]]=[keys[j],keys[i]]
+      store()
+    }
+    label.append(select)
+    panel.append(label)
+    return select
+  })
+  function store(){
+    selects.forEach((el,i)=>el.selectedIndex=keys[i])
+    saved.padVersion=2
+    saved.padKeys=keys
+    save()
+  }
+  const reset=document.createElement('button')
+  reset.textContent='Reset bindings'
+  panel.append(reset)
+  panel.open=true
+  const rawSetup=document.createElement('details')
+  rawSetup.innerHTML='<summary>Generic controller</summary><p>Choose the physical inputs on an unmapped controller. Axis triggers must rest at −1.</p>'
+  panel.append(rawSetup)
+  const sources=Array.from({length:32},(_,i)=>'Button '+(i+1)).concat(Array.from({length:12},(_,i)=>'Axis '+(i+1)))
+  const inputs=[...names.keys(),32,33,34,35]
+  const rawFields=inputs.map((_,i)=>{
+    const row=document.createElement('label')
+    row.textContent=i<16?names[i]:['Steer X','Steer Y','Look X','Look Y'][i-16]
+    const select=document.createElement('select')
+    for(let n=i<16?0:32;n<sources.length;n++)select.add(new Option(sources[n],String(n)))
+    select.value=String(rawKeys[i])
+    select.onchange=()=>{rawKeys[i]=+select.value;saved.rawPad=rawKeys;save()}
+    row.append(select)
+    rawSetup.append(row)
+    return select
+  })
+  reset.onclick=()=>{
+    keys.splice(0,16,...padDefaults)
+    inputs.forEach((v,i)=>{rawKeys[i]=v;rawFields[i].value=String(v)})
+    saved.rawPad=rawKeys
+    store()
+  }
+  rawSetup.hidden=standard
+  host.append(panel)
+  return (labels,standard)=>{
+    for(const select of selects)labels.forEach((name,i)=>select.options[i].text=name)
+    rawSetup.hidden=standard
+  }
+}
+
+export function installGamepad({driving,connected,action,saved,save,rev,layoutEditor,garage,changeCar,ride}){
+  const keys=padBindings(saved),rawKeys=rawLayout(saved)
+  // Keep the live mapping independent of the settings panel. Raw pads and
+  // remapped buttons must already work on the first frame of a drive.
+  const generic=normalizePad(rawKeys)
+  const mapped={axes:null,buttons:[],index:0}
   const feel=document.createElement('details')
   feel.id='padFeel'
   feel.innerHTML=`<summary>Controller feel</summary>
@@ -48,63 +107,21 @@ export function installGamepad({driving,connected,action,saved,save,rev,layoutEd
   window.addEventListener('pagehide',()=>feedback.stop())
   document.addEventListener('visibilitychange',()=>{if(document.hidden)feedback.stop()})
   window.addEventListener('gamepaddisconnected',e=>{if(e.gamepad?.index===feedback.index)feedback.bind(null)})
-  const selects=names.map((_,i)=>{
-    const label=document.createElement('label')
-    label.textContent=actions[i]
-    const select=document.createElement('select')
-    for(const name of names)select.add(new Option(name,name))
-    select.selectedIndex=keys[i]
-    select.onchange=()=>{
-      const j=keys.indexOf(select.selectedIndex)
-      ;[keys[i],keys[j]]=[keys[j],keys[i]]
-      store()
-    }
-    label.append(select)
-    panel.append(label)
-    return select
-  })
-  function store(){
-    selects.forEach((el,i)=>el.selectedIndex=keys[i])
-    saved.padVersion=2
-    saved.padKeys=keys
-    save()
-  }
-  const reset=document.createElement('button')
-  reset.textContent='Reset bindings'
-  panel.append(reset)
-  feel.open=panel.open=true
-  document.getElementById('padControls').append(feel,panel)
-  // Some USB and Bluetooth drivers expose raw axes and buttons. Normalise
-  // once at the input boundary and reuse the button objects every frame.
-  const rawSetup=document.createElement('details')
-  rawSetup.innerHTML='<summary>Generic controller</summary><p>Choose the physical inputs on an unmapped controller. Axis triggers must rest at −1.</p>'
-  panel.append(rawSetup)
-  const sources=Array.from({length:32},(_,i)=>'Button '+(i+1)).concat(Array.from({length:12},(_,i)=>'Axis '+(i+1)))
-  const inputs=[...names.keys(),32,33,34,35]
-  const rawKeys=rawLayout(saved)
-  const generic=normalizePad(rawKeys)
-  const rawFields=inputs.map((_,i)=>{
-    const row=document.createElement('label')
-    row.textContent=i<16?names[i]:['Steer X','Steer Y','Look X','Look Y'][i-16]
-    const select=document.createElement('select')
-    for(let n=i<16?0:32;n<sources.length;n++)select.add(new Option(sources[n],String(n)))
-    select.value=String(rawKeys[i])
-    select.onchange=()=>{rawKeys[i]=+select.value;saved.rawPad=rawKeys;save()}
-    row.append(select)
-    rawSetup.append(row)
-    return select
-  })
-  reset.onclick=()=>{
-    keys.splice(0,16,...padDefaults)
-    inputs.forEach((v,i)=>{rawKeys[i]=v;rawFields[i].value=String(v)})
-    saved.rawPad=rawKeys
-    store()
-  }
-  function layout(device){
-    const labels=controllerLabels(device)
-    for(const select of selects)labels.forEach((name,i)=>select.options[i].text=name)
-    rawSetup.hidden=device?.mapping==='standard'
-  }
+  const host=document.getElementById('padControls')
+  feel.open=true
+  host.append(feel)
+  let labels=padLabels,standard=false,updateBindings
+  const mount=()=>{updateBindings=mountBindings(host,{keys,rawKeys,saved,save,labels,standard})}
+  if(host.hidden){
+    // Both the device selector and the Controls-tab shortcut reveal this
+    // panel via hidden. Build its options once, before the next paint.
+    const observer=new MutationObserver(()=>{
+      if(host.hidden)return
+      observer.disconnect()
+      mount()
+    })
+    observer.observe(host,{attributes:true,attributeFilter:['hidden']})
+  }else mount()
   const buttons=new Uint8Array(17)
   let index=-1, direction='', repeatAt=0
   let menuConfirm=false
@@ -153,7 +170,9 @@ export function installGamepad({driving,connected,action,saved,save,rev,layoutEd
     }
     const next=pad?.index??-1
     if(next!==index||feedback.id!==pad?.id){
-      layout(pad)
+      labels=controllerLabels(pad)
+      standard=pad?.mapping==='standard'
+      updateBindings?.(labels,standard)
       menuConfirm=false
     }
     feedback.bind(pad)
@@ -167,7 +186,7 @@ export function installGamepad({driving,connected,action,saved,save,rev,layoutEd
       for(let i=0;i<buttons.length;i++)buttons[i]=Number(!!pad?.buttons[i]?.pressed)
     }
     const inGarage=!!pad&&garage()&&!document.querySelector('dialog[open]')
-    rev(inGarage&&!!pad?.buttons[2]?.pressed,selects[2].options[2].text)
+    rev(inGarage&&!!pad?.buttons[2]?.pressed,labels[2])
     if(!pad)return
     // A/Cross confirms in menus and may act as a pedal on the road.
     // A menu-owned press can't become live driving input after Resume.

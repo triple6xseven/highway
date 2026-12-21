@@ -53,28 +53,56 @@ const cityVisuals=lazyScene(()=>import('./city/view.js'))
 function releaseRenderer(renderer){
   try{renderer.dispose()}finally{renderer.forceContextLoss()}
 }
+const abortReason=signal=>signal.reason??new DOMException('World startup aborted','AbortError')
 
-export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=normalizeGraphics(),initialQuality='auto'){
+export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=normalizeGraphics(),initialQuality='auto',startup){
+  if(startup?.aborted)throw abortReason(startup)
   const plan=renderPlan(device,initialQuality,graphics)
   // Only the fullscreen lens touches the default framebuffer. All 3D
   // passes, including the cockpit, have their own depth attachment.
   const renderer=new T.WebGLRenderer({canvas,antialias:false,depth:false,alpha:false,powerPreference:'high-performance'})
-  const lifetime=new AbortController()
+  const lifetime=new AbortController(),{signal}=lifetime
+  function discard(){
+    if(signal.aborted)return
+    lifetime.abort()
+    releaseRenderer(renderer)
+  }
+  let rejectAbort
+  const cancelled=startup&&new Promise((_,reject)=>{rejectAbort=reject})
+  function abort(){
+    // The abandoned canvas is no longer useful even if an image or model
+    // loader is still waiting for its shared same-origin response.
+    try{discard()}catch(error){rejectAbort(error);return}
+    rejectAbort(abortReason(startup))
+  }
+  startup?.addEventListener('abort',abort,{once:true})
   try{
-    const [art,islands,{instance}]=await Promise.all([
+    if(startup?.aborted)throw abortReason(startup)
+    const assets=Promise.all([
       // This packaged, same-origin texture is also the CSS portrait. Match
       // normal image loading so Chromium can reuse one response for both.
       new T.TextureLoader().setCrossOrigin(undefined).loadAsync('./zxc.webp'),
-      new GLTFLoader().loadAsync('./islands.glb').then(islandGeometry),
-      fetch('./road.wasm').then(r=>r.arrayBuffer()).then(b=>WebAssembly.instantiate(b))
+      new GLTFLoader().loadAsync('./islands.glb').then(gltf=>{
+        if(signal.aborted)throw abortReason(signal)
+        return islandGeometry(gltf)
+      }),
+      fetch('./road.wasm',{signal}).then(r=>r.arrayBuffer()).then(b=>{
+        if(signal.aborted)throw abortReason(signal)
+        return WebAssembly.instantiate(b)
+      })
     ])
+    const [art,islands,{instance}]=await (cancelled?Promise.race([assets,cancelled]):assets)
+    // An abort may have followed the last asset's resolution in the same turn.
+    if(startup?.aborted)throw abortReason(startup)
     return assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,plan,art,islands,wasm:instance.exports,lifetime})
   }catch(error){
     // Ownership is still here until a complete World reaches the caller.
-    // A parse, semantic validation or late setup failure all release it.
-    lifetime.abort()
-    releaseRenderer(renderer)
+    // Abort, parse, semantic validation and late setup failures all release it.
+    discard()
     throw error
+  }finally{
+    // After assembly, the caller owns the live World (including transfer).
+    startup?.removeEventListener('abort',abort)
   }
 }
 function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,plan,art,islands,wasm,lifetime}){
