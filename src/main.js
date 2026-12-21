@@ -2206,8 +2206,12 @@ function animate(now){
       if(race.match||race.openLAN||pair?.active)quietPause=false
       else if(!replay.active)return
     }
+    // An open driving panel owns the foreground even if the City
+    // remains in the drive phase. Clear (do not defer) slow windows so
+    // pause cannot close its dialog or fire just as it hands control back.
     if(playing()&&(device.ios||device.android)&&
-       phonePressure.sample(race,delta,!!(pair?.active||replay.active||rewind.active))){
+       phonePressure.sample(race,delta,!!(pair?.active||replay.active||rewind.active||cityMap.visible||
+         standings.visible||lobbyProfile.visible||meet.studio||hangar.visible||touchLayout.editing))){
       showAssist(false)
       pause()
       quietPause=true

@@ -8,7 +8,7 @@ const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
 // Exercise the actual user-facing callback with controlled slow subsystems.
 // This also catches timing checks accidentally moved across real work.
 const animate=main.slice(main.indexOf('function animate(now){'),main.indexOf('\nfunction setTeam('))
-function fixture({recording=false,details=recording,gpu=false,capped=false,hidden=false,replay=false,phone=false,android=false,city=true,ridge=false,course=null,wide=false,paired=false,target=30,fpsMode=undefined,saver=false,drawThrows=false}={}){
+function fixture({recording=false,details=recording,gpu=false,capped=false,hidden=false,replay=false,phone=false,android=false,city=true,ridge=false,course=null,wide=false,paired=false,target=30,fpsMode=undefined,saver=false,drawThrows=false,frameTimes=[100],beforeFrame}={}){
   let wall=100,reads=0,from=0,kind,pacing,adaptation
   const marks=new Map(),events=[]
   const work=(name,ms,output)=>()=>{events.push(name);wall+=ms;return output}
@@ -21,8 +21,8 @@ function fixture({recording=false,details=recording,gpu=false,capped=false,hidde
     mark(index){marks.set(index,wall-from);from=wall},
     end(value){kind=value;marks.set(11,wall-from)}
   }
-  const env={recordRide:record,quietPause:false,phonePressure:new SoloPhonePressure(),rewind:{active:false},lost:false,document:{hidden},playing:()=>!replay,split:null,pair:paired?{active:true,cap:30,poll(){},audio(){},draw(){}}:null,
-    pollGamepad:work('padAndRadio',20),padMirror:false,radio:{audition:false,menuMusic:false},audioCheck:101,last:0,
+  const env={recordRide:record,quietPause:false,phonePressure:new SoloPhonePressure(),rewind:{active:false},lost:false,document:{hidden},playing:()=>!replay&&env.phase==='drive',split:null,pair:paired?{active:true,cap:30,poll(){},audio(){},draw(){}}:null,
+    pollGamepad:work('padAndRadio',20),padMirror:false,radio:{audition:false,menuMusic:false},audioCheck:101,audioGate:{},last:0,
     phase:'drive',replay:{active:replay,draw:work('replay',11)},idleTime:0,
     performance:{now(){reads++;return wall}},clock:{ticks:0},scrub:()=>false,run:work('sim',7),phoneFeel:null,
     stats:{simulation:work('simStats',2),gpu:{begin:work('gpuSetup',40,true),end:work('gpuEnd',4)},record:work('drawStats',4)},
@@ -30,10 +30,15 @@ function fixture({recording=false,details=recording,gpu=false,capped=false,hidde
     pacer:{due:(...opts)=>{pacing=opts;return !capped}},dirtyFrame:false,race:{city,course,player:{ridge}},localFlight:()=>false,driverPending:()=>true,sync:work('sync',5),
     workshop:{showroom:{}},saved:{graphics:{target:fpsMode,saver}},device:{tier:'standard',ios:phone,android},driveStats:{hidden:true},wheel:{enabled:false},
     wheelMeter:{hidden:true},visibleView:()=> 'driver',meet:{studio:false},inCabin:()=>false,standings:{pace:()=>null},
+    touchLayout:{},lobbyProfile:{},hangar:{},showAssist:()=>{},notify:()=>{},
+    pause(){events.push('pressurePause');env.phase='pause';env.cityMap.visible=false},
     cityMap:{},label:null,underwater:()=>false,input:{look:{tick:()=>null}},rev:{preview:()=>null},flow:0,hud:work('hud',2),fps:{draw:work('fps',1)}}
   let error
-  try{runInNewContext(`${animate}\nanimate(100)`,env)}catch(e){if(!drawThrows)throw e;error=e.message}
-  return {reads,kind,marks,events,pacing,adaptation,error}
+  try{
+    const frame=runInNewContext(`${animate}\nanimate`,env)
+    frameTimes.forEach((now,index)=>{beforeFrame?.(env,index);frame(now)})
+  }catch(e){if(!drawThrows)throw e;error=e.message}
+  return {reads,kind,marks,events,pacing,adaptation,error,phase:env.phase,mapOpen:env.cityMap.visible}
 }
 
 test('marks run around actual callback phases and include the FPS strip before done',()=>{
@@ -118,4 +123,25 @@ test('a failed draw still closes its opted-in GPU timer',()=>{
   assert.ok(run.events.indexOf('gpuEnd')>run.events.indexOf('draw'))
   const ordinary=fixture({drawThrows:true})
   assert.ok(!ordinary.events.includes('gpuSetup')&&!ordinary.events.includes('gpuEnd'))
+})
+
+
+const slowFrames=count=>Array.from({length:count},(_,i)=>100+i*250)
+test('slow phone callbacks never dismiss existing drive overlays',()=>{
+  for(const [owner,status] of [['cityMap','visible'],['standings','visible'],['lobbyProfile','visible'],
+    ['meet','studio'],['hangar','visible'],['touchLayout','editing']]){
+    const covered=fixture({phone:true,frameTimes:slowFrames(26),beforeFrame(env){env[owner][status]=true}})
+    assert.equal(covered.phase,'drive',owner+' must retain interaction ownership')
+    assert(!covered.events.includes('pressurePause'))
+  }
+})
+test('slow-frame windows on each side of the City map never combine, but uncovered City remains protected',()=>{
+  const during=fixture({phone:true,frameTimes:slowFrames(36),
+    beforeFrame(env,i){env.cityMap.visible=i>=12&&i<24}})
+  assert.equal(during.phase,'drive','No immediate auto-pause on closing the map')
+  const after=fixture({phone:true,frameTimes:slowFrames(45),
+    beforeFrame(env,i){env.cityMap.visible=i>=12&&i<24}})
+  assert.equal(after.phase,'pause')
+  assert.equal(after.events.filter(x=>x==='pressurePause').length,1)
+  assert.equal(after.mapOpen,false)
 })
