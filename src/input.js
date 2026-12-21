@@ -176,17 +176,25 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     for(const [id,key] of held)if(typeof id==='number'&&key.action==='nitro')return true
     return !!drag?.burn
   }
-  function restart(){
-    // A held accelerator should survive a hot restart. A browser will not
-    // send another non-repeating keydown until the driver releases it.
-    const gas=[]
-    for(const [id,key] of held)if(key.action==='gas')gas.push([id,key.startY,touchContacts.has(id)])
+  function hotReset(gas){
+    // The browser will not dispatch a second down for a finger or key
+    // already pressed. Keep the actual contact and pedal pressure, not
+    // buffered taps, camera/drag ownership, braking or nitro.
+    const keep=[]
+    for(const [id,key] of held){
+      if(key.action==='left'||key.action==='right'||gas&&key.action==='gas')
+        keep.push([id,key,touchContacts.has(id)])
+    }
     clear()
-    for(const [id,startY,touch] of gas){
-      press(id,'gas',startY)
+    for(const [id,key,touch] of keep){
+      key.sampled=true // ending a pre-reset contact is not a new tap
+      held.set(id,key)
       if(touch)touchContacts.add(id)
     }
+    for(const button of buttons)button.classList.toggle('active',down(button.id))
   }
+  function restart(){hotReset(true)}
+  function recover(){hotReset(false)}
   function clear(){resetInput(false)}
   function resetInput(keepKeys){
     look.clear()
@@ -398,5 +406,5 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   // Some browser/PWA resizes cross the aspect boundary without firing
   // either orientation event. A toolbar-only resize keeps its held pedals.
   window.addEventListener('resize',()=>wide()!==wasWide?rotate():changeView())
-  return {clear,restart,motion,recenter,sample,changeView,look}
+  return {clear,restart,recover,motion,recenter,sample,changeView,look}
 }

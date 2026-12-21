@@ -2,6 +2,9 @@ import './viewport.css'
 
 const editable='input, textarea, select, [contenteditable]'
 const interactive=editable+', button, label, a[href], [role="button"]'
+const driveSurface='#hud:not([hidden]):not(.editing), #twoUp[open][data-phase="drive"], .orbitOverlay[data-orbit-phase="drive"]:not([hidden])'
+const nativeOverlay='dialog[open]:not(#twoUp[data-phase="drive"]), #veil:not([hidden]), :is(#ridePanel,#radioPicker,#quickPhrases):not([hidden])'
+
 function prevent(event){
   if(event.cancelable)event.preventDefault()
 }
@@ -22,6 +25,19 @@ function touchEnd(event){
   const time=event.timeStamp
   if(tap&&time-tap.time<350&&Math.hypot(x-tap.x,y-tap.y)<32)prevent(event)
   tap={x,y,time}
+}
+
+// Some iOS builds can claim a pinch before the proprietary GestureEvent.
+// Cancel only the browser's multi-touch default; leave each pointer to
+// its own steering/pedal handler and preserve ordinary control taps.
+function touchPinch(event){
+  if(event.touches.length<2||event.target.closest?.(editable))return
+  // On WebKit, blocking TouchStart can swallow a native button's click.
+  // Leave the down event on controls alone; actual pinch movement and
+  // GestureEvents remain guarded while the HUD owns the road.
+  if(event.type==='touchstart'&&event.target.closest?.(interactive))return
+  tap=null
+  prevent(event)
 }
 
 function wheel(event){
@@ -62,15 +78,15 @@ export function installViewport(){
   const options={capture:true,passive:false}
   // Avoid browser gestures steering the car or resizing a live view. A
   // menu, editor, or modal should retain native browser magnification.
-  const driving=()=>!!document.querySelector('#twoUp[open][data-phase="drive"]')||
-    !!document.querySelector('#hud:not([hidden]):not(.editing)')&&
-    !document.querySelector('dialog[open], #veil:not([hidden])')
-  for(const [name,handler] of [['gesturestart',prevent],['gesturechange',prevent],['touchend',touchEnd],
+  const driving=()=>!!document.querySelector(driveSurface)&&!document.querySelector(nativeOverlay)
+  const resetTap=()=>{tap=null}
+  for(const [name,handler] of [['gesturestart',prevent],['gesturechange',prevent],
+    ['touchstart',touchPinch],['touchmove',touchPinch],['touchend',touchEnd],['touchcancel',resetTap],
     ['dblclick',doubleClick],['wheel',wheel],['keydown',shortcut]]){
     window.addEventListener(name,event=>{
       if((name==='keydown'||name==='wheel')&&!event.ctrlKey&&!event.metaKey)return
       if(driving())handler(event)
-      else if(name==='touchend')tap=null
+      else if(name.startsWith('touch'))resetTap()
     },options)
   }
 }

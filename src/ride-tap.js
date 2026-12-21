@@ -1,0 +1,66 @@
+// A second finger can drive a HUD control without generating a click on
+// iOS. Only the opted-in button owns it; pedals and other UI stay native.
+export function bindRideTap(button,activate,enabled=()=>true){
+  const doc=button.ownerDocument,win=doc?.defaultView
+  let touch=null,touchClickUntil=0
+  const available=()=>!button.disabled&&!button.hidden&&enabled()
+  const inside=e=>{
+    const r=button.getBoundingClientRect()
+    return e.clientX>=r.left&&e.clientX<r.right&&e.clientY>=r.top&&e.clientY<r.bottom
+  }
+  const moved=(e,c,r)=>Math.hypot(e.clientX-c.x,e.clientY-c.y)>r
+  const prevent=e=>{if(e.cancelable)e.preventDefault()}
+  button.addEventListener('pointerdown',e=>{
+    if(e.button!==0)return
+    if(e.pointerType==='mouse'){
+      // A real mouse had a pointerdown of its own. Safari may label the
+      // touch's compatibility click as mouse without such a down.
+      touchClickUntil=0
+      return
+    }
+    if(e.pointerType!=='touch'&&e.pointerType!=='pen'||touch||!available()||!inside(e))return
+    touch={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false}
+    prevent(e)
+    e.stopPropagation()
+    try{button.setPointerCapture(e.pointerId)}catch{}
+  })
+  function drift(e){
+    if(touch&&touch.id===e.pointerId&&(moved(e,touch,16)||!inside(e)))touch.moved=true
+  }
+  function finish(e,completed){
+    if(!touch||touch.id!==e.pointerId)return
+    const contact=touch
+    touch=null
+    touchClickUntil=performance.now()+650
+    if(!completed)return
+    prevent(e)
+    if(!contact.moved&&!moved(e,contact,16)&&inside(e)&&available())activate()
+  }
+  button.addEventListener('pointermove',drift)
+  button.addEventListener('pointerup',e=>finish(e,true))
+  button.addEventListener('pointercancel',e=>finish(e,false))
+  button.addEventListener('lostpointercapture',e=>finish(e,false))
+  button.addEventListener('pointerleave',e=>{
+    if(!button.hasPointerCapture?.(e.pointerId))finish(e,false)
+  })
+  // If capture was unavailable, an off-button release still ends the
+  // physical contact. Unrelated steering fingers cannot end this one.
+  win?.addEventListener('pointerup',e=>{
+    const target=e.target
+    if(touch?.id===e.pointerId&&target!==button&&!(target?.nodeType&&button.contains(target)))finish(e,false)
+  },true)
+  win?.addEventListener('pointercancel',e=>finish(e,false),true)
+  const cancel=()=>{if(touch)finish({pointerId:touch.id},false)}
+  for(const name of ['blur','pagehide','orientationchange'])win?.addEventListener(name,cancel)
+  doc?.addEventListener('visibilitychange',()=>{if(doc.hidden)cancel()})
+  button.addEventListener('click',e=>{
+    if(!available())return
+    if(e.detail&&performance.now()<touchClickUntil){
+      prevent(e)
+      return
+    }
+    // Detail zero includes accessibility, keyboard and programmatic gamepad
+    // actions. A pointer that never entered the touch path stays native too.
+    activate()
+  })
+}

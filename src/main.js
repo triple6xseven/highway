@@ -47,6 +47,7 @@ import { chooseDrive, recordStore } from './physics/session.js'
 import {soloNitroBoost} from './physics/nitro.js'
 import {isSoloNitroPractice} from './nitro-practice.js'
 import {orbitEntryBlock} from './city/orbit-gate.js'
+import {bindRideTap} from './ride-tap.js'
 import { TickClock,stepSeconds,presetName,rulesetFor } from './physics/version.js'
 import { LocalFlightPose } from './local-flight-pose.js'
 import { driftFeedback } from './physics/drift-score.js'
@@ -291,7 +292,10 @@ const friends=installFriends(saved,{
   join(token,ticket){openParty();room.joinInvite(token,ticket);lobbyProfile.show()}
 })
 const trial=()=>begin({wide:true,ghostRun:true})
-const practice=index=>begin({slide:true,lesson:index})
+const practice=(index,retry=false)=>{
+  if(retry&&(!playing()||race.lesson?.index!==index||!canRetry()))return
+  begin({slide:true,lesson:index,keepSteering:retry})
+}
 const eventMenu=()=>{race=new Race();flow=0;screenChange('events')}
 const lessonsMenu=()=>{race=new Race();flow=0;screenChange('academy')}
 const academy=installAcademy(saved,save,{leave:eventMenu,play:practice,back:lessonsMenu})
@@ -538,7 +542,7 @@ function allowedRecovery(g){
 }
 function resetOnRoad(g){
   resetRoadCar(g)
-  input.clear()
+  input.recover()
   showAssist(false)
 }
 function finishRewind(){
@@ -915,7 +919,7 @@ function enterOrbitPass(){
   return true
 }
 
-function screenChange(next){
+function screenChange(next,keepSteering=false){
   const previous=phase
   localFlightPose.clear()
   if(phase!==next&&(phase==='orbit'||next==='orbit'))recordRide.orbit(next==='orbit')
@@ -958,7 +962,8 @@ function screenChange(next){
   mountain.show(next,race)
   room.show(next==='room')
   room.driveVisible(playing())
-  input.clear()
+  if(keepSteering&&previous==='drive'&&next==='drive')input.recover()
+  else input.clear()
   showNavigation(next)
   el('menu').hidden=next!=='menu' && next!=='settings' && next!=='events'
   el('menu').inert=next!=='menu'
@@ -1107,25 +1112,29 @@ function turnPass(){
 }
 const saveCityParking=createCityParkingSave(saved,save)
 const rememberCity=()=>saveCityParking(race)
-el('recoverCity').onclick=()=>{
-  if(!playing()||!passEnabled(race)||cityMap.visible||replay.active||rewind.active||countdown)return
-  if(race.player.prototype)return selectRide(race.player.prototype)
+function recoverCity(){
+  if(!playing()||!canRetry()||!passEnabled(race))return
+  if(race.player.prototype)return selectRide(race.player.prototype,true)
   if(race.course||race.player.ridge){
     if(!race.city&&!allowedRecovery(race))return
-    if(!(race.match?.mountain?race.match.resetPass(false):standings.run?.recover(race,resetOnRoad))){notify('Wait for a clear lane',1000);return}
-    input.clear()
+    if(!(race.match?.mountain?race.match.resetPass(false):standings.run?.recover(race,resetRoadCar))){
+      notify('Wait for a clear lane',1000)
+      return
+    }
+    input.recover()
     showAssist(false)
     notify('Back on track · Clock running',1000)
     return
   }
   const spot=race.recoveryPoint()
-  if(!spot){notify('Wait for a clear lane',1000);return}
+  if(!spot){notify('No clear road found',1000);return}
+  if(!goSpot(race.lastStop,{...spot,vista:race.lastVista},false,true))return
   race.daily?.fail(race.time,'Recovered')
-  goSpot(race.lastStop,{...spot,vista:race.lastVista})
   race.player.invulnerable=2
   notify('Back on the road',1000)
 }
-function afterCityTravel(retry=false,deferDrive=false){
+bindRideTap(el('recoverCity'),recoverCity,()=>playing()&&canRetry()&&passEnabled(race))
+function afterCityTravel(retry=false,deferDrive=false,keepSteering=false){
   clock.reset()
   lastLanding=race.player.landings
   lastHits=race.hits
@@ -1137,7 +1146,7 @@ function afterCityTravel(retry=false,deferDrive=false){
     dirtyFrame=true
   }else{
     showAssist(false)
-    if(!deferDrive)screenChange('drive')
+    if(!deferDrive)screenChange('drive',keepSteering)
   }
 }
 function enterPass(gate,direction,retry=false){
@@ -1149,7 +1158,7 @@ function enterPass(gate,direction,retry=false){
   return true
 }
 function canRetry(){
-  if(countdown||rewind.active||replay.active)return false
+  if(countdown||rewind.active||replay.active||lost||document.hidden)return false
   if(phase==='pause')return true
   return playing()&&!cityMap.visible&&!standings.visible&&!meet.studio&&!lobbyProfile.visible&&!hangar.visible&&
     !touchLayout.editing&&el('quickPhrases')?.hidden!==false
@@ -1157,21 +1166,22 @@ function canRetry(){
 function restartPass(){
   if(!onPass(race)||!canRetry())return
   const run=standings.run
+  if(phase==='pause')resume()
+  if(!playing())return
   if(race.city){
     const gate=ridgeOf(race.player)
     if(!gate)return
-    if(phase==='pause')resume()
     return enterPass(gate,retryDirection(race,run),true)
   }
   if(!race.course)return
-  if(phase==='pause')resume()
-  parkCity(true)
   if(race.match?.mountain){
     if(!race.match.resetPass(true))return
+    parkCity(true)
   }else{
     const lobby=race.openLAN??race.match
     const lane=lobby?(lobby.host?-1.9:1.9):pair?.active?-1.9:0
     resetPassCar(race,true,lane)
+    parkCity(true)
     standings.tick(race)
     clock.reset()
     if(race.match){
@@ -1191,30 +1201,34 @@ function enterHangarRide(id,where){
   if(race.player.ridge)goSpot('orbital',null,true)
   if(!selectRide(id))screenChange('drive')
 }
-function selectRide(id){
+function selectRide(id,recovery=false){
+  const keepSteering=recovery&&playing()&&race.player.prototype===id
   if(!race.city||!race.testRide(id)){
     notify('Finish the event before changing rides')
     return false
   }
   race.inspecting=false
   zone=race.district
-  parkCity()
+  if(keepSteering)showAssist(false)
+  else parkCity()
   clock.reset()
   lastLanding=race.player.landings
   lastHits=race.hits
   flow=0
-  screenChange('drive')
+  screenChange('drive',keepSteering)
   radio.chord([45,52,59,64],.07,.08)
   notify(id?rideNames[id]+' · Map → Hangar to switch':'Back in your car',1600)
   return true
 }
-function goSpot(id,destination=null,deferDrive=false){
-  if(!race.city)return
-  if(race.arena?.active){notify("Retire from Last Light to travel");return}
-  if(!race.travel(id,race.match?.seat??0,destination))race.travel(id,race.match?.seat??0)
+function goSpot(id,destination=null,deferDrive=false,keepSteering=false){
+  if(!race.city)return false
+  if(race.arena?.active){notify("Retire from Last Light to travel");return false}
+  const seat=race.match?.seat??0
+  if(!race.travel(id,seat,destination)&&(keepSteering||!race.travel(id,seat)))return false
   if(race.match){race.match.localSafeUntil=performance.now()+1500;race.match.lastSend=-Infinity}
-  afterCityTravel(false,deferDrive)
+  afterCityTravel(false,deferDrive,keepSteering)
   if(!race.events?.enabled)notify(zones[eventById[id].zone].name,1150)
+  return true
 }
 function wireCity(match){
   match.onMove=()=>{
@@ -1302,7 +1316,7 @@ click('city',()=>{
     launch:()=>quickDrive(-5)
   })
 })
-function begin({slide=false,match=null,wide=false,ghostRun=false,open=null,start=null,lesson=null,route=null}={}){
+function begin({slide=false,match=null,wide=false,ghostRun=false,open=null,start=null,lesson=null,route=null,keepSteering=false}={}){
   if(!world||lost)return
   if(!match)restoreMotion()
   radio.unlock()
@@ -1348,7 +1362,7 @@ function begin({slide=false,match=null,wide=false,ghostRun=false,open=null,start
   sincePass=100
   input.recenter()
   el('notice').hidden=true
-  screenChange('drive')
+  screenChange('drive',keepSteering)
   hud()
 }
 function pause(){

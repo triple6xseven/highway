@@ -1,4 +1,5 @@
 import { lessons,lessonMask,lessonCue } from './academy.js'
+import {bindRideTap} from './ride-tap.js'
 import './academy.css'
 
 const get=id=>document.getElementById(id)
@@ -51,7 +52,8 @@ export function installAcademy(saved,save,{leave,play,back}) {
   let index=0,readAt=0
   get('academyClose').onclick=leave
   get('academyLeave').onclick=back
-  get('academyRetry').onclick=get('practiceAgain').onclick=()=>play(index)
+  bindRideTap(get('academyRetry'),()=>play(index,true),()=>!get('hud').classList.contains('editing'))
+  get('practiceAgain').onclick=()=>play(index)
   get('academyNext').onclick=()=>index<7?play(index+1):back()
   for(const [i,button] of buttons.entries())button.onclick=()=>play(i)
   toggle.onclick=()=>{

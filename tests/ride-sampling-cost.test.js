@@ -130,7 +130,7 @@ test('extended draws do not collect unused clipboard-only histories; v8 remains 
 
 test('real scene switch invokes the recorder exactly at the Orbit boundary',()=>{
   const text=readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
-  const start='function screenChange(next){'
+  const start='function screenChange(next'
   const slice=text.slice(text.indexOf(start),text.indexOf('  localRidePreparation.cancel()',text.indexOf(start)))
   assert.match(slice,/if\(phase!==next&&\(phase==='orbit'\|\|next==='orbit'\)\)recordRide\.orbit\(next==='orbit'\)/)
 })

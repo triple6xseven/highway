@@ -274,3 +274,18 @@ baseline checkout for the explicit before/after comparison. The check keeps
 the immutable CPU tiles, verifies the quick Home return and counts actual
 hidden City tile buffers and spare bytes after each transition. It does not
 measure Safari heap, driver memory, or physical-device FPS.
+
+## Gameplay touch ownership
+
+`node tests/drive-viewport-live.mjs` distinguishes gameplay pinch ownership
+from browser zoom and scrolling in menus, pauses, and settings. It also checks
+the uncovered game surface, Split Screen driving, and Orbit driving. Do not
+disable document-level magnification to make this test pass.
+
+After building, `node tests/downhill-two-touch.mjs` presses a steering arrow
+with one trusted touch, presses and releases Retry/Recover with a second
+touch, and checks that the original contact still drives the car. Use
+`--mode=city --cases=retry:left,recover:right` for the connected pass. Release
+the original contact and steering must stop; an accidental tap or cancel
+does not count as a reset. Chromium emulation validates app ownership and
+the browser event sequence; it does not replace physical iOS/WebKit testing.

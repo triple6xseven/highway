@@ -1,4 +1,5 @@
 import {dialogSession} from './dialog-session.js'
+import {bindRideTap} from './ride-tap.js'
 import {PassRecorder} from './leader-recorder.js'
 import {isSoloNitroPractice} from './nitro-practice.js'
 import {PassGhosts,practiceLines,chooserPracticeCars} from './pass-ghosts.js'
@@ -51,7 +52,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   retry.setAttribute('aria-label','Restart pass')
   retry.title='Restart from the timing line'
   retry.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13a8 8 0 1 0 2-6l-2 2m0-6v6h6"/></svg><span>Retry</span>'
-  retry.onclick=restart
+  bindRideTap(retry,restart,()=>!root.classList.contains('editing'))
   actions.append(ranks,echo,retry)
   retry.hidden=true
   meter.append(chip,actions)

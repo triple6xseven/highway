@@ -77,7 +77,7 @@ function fixture(t){
   }
   runInNewContext([
     code('function chooseSummit(){','function turnPass(){'),
-    code('const saveCityParking=','el(\'recoverCity\').onclick='),
+    code('const saveCityParking=','function recoverCity(){'),
     code('function afterCityTravel(','function canRetry(){'),
     code('function goSpot(','function pause(){'),
     code('function home(){','function toRoom(){'),

@@ -9,7 +9,7 @@ function controls(t,{mode='thumb',rim=false}={}){
       classList:{toggle(){},add(){},remove(){}},style:{setProperty(){}},getBoundingClientRect:()=>({width:0,height:0})})]))
   const win=Object.assign(new EventTarget(),{innerWidth:800,innerHeight:400})
   nodes.hud.contains=node=>Object.values(nodes).includes(node)
-  for(const [name,value] of Object.entries({window:win,screen:{},document:{getElementById:id=>nodes[id]}})){
+  for(const [name,value] of Object.entries({window:win,screen:{},document:{getElementById:id=>nodes[id],elementFromPoint:()=>null}})){
     const old=Object.getOwnPropertyDescriptor(globalThis,name)
     Object.defineProperty(globalThis,name,{value,configurable:true})
     t.after(()=>old?Object.defineProperty(globalThis,name,old):delete globalThis[name])
@@ -25,7 +25,8 @@ function controls(t,{mode='thumb',rim=false}={}){
     else nodes[target]['on'+type](e)
   }
   function lastTouch(name,left=0){win.dispatchEvent(Object.assign(new Event(name),{touches:{length:left}}))}
-  return {input,wheel,pointer,lastTouch,read:()=>({...input.sample(1/60)})}
+  function key(type,code,repeat=false){win.dispatchEvent(Object.assign(new Event(type),{code,repeat}))}
+  return {input,wheel,pointer,lastTouch,key,read:()=>({...input.sample(1/60)})}
 }
 
 for(const terminal of ['pointerup','pointercancel','touchend','touchcancel']){
@@ -90,4 +91,50 @@ test('hot restart preserves an intentionally held touch accelerator but not its 
   assert.equal(read().throttle,1)
   lastTouch('touchcancel')
   assert.equal(read().throttle,0)
+})
+
+for(const method of ['restart','recover']){
+  test(method+' preserves the live steering contact, not released taps or other touch pedals',t=>{
+    const {input,pointer,read}=controls(t,{mode:'touch'})
+    pointer('left','pointerdown',31,75,310)
+    pointer('gas','pointerdown',32,710,310)
+    pointer('gas','pointermove',32,710,280)
+    pointer('nitro','pointerdown',34,660,270)
+    // An unconsumed tap in the opposite direction must not survive.
+    pointer('right','pointerdown',35,220,310)
+    pointer('right','pointerup',35,220,310)
+    input[method]()
+    const state=read()
+    assert.equal(state.steer,-1)
+    assert.equal(state.nitro,false)
+    assert.equal(state.throttle,method==='restart'?.5:0,'Restart keeps current pressure; recovery does not preserve gas')
+    // The restart finger can leave first without changing the steering owner.
+    pointer('outside','pointerup',41,510,200)
+    assert.equal(read().steer,-1)
+    pointer('left','pointerup',31,75,310)
+    assert.equal(read().steer,0)
+    pointer('gas','pointercancel',32,710,280)
+    assert.equal(read().throttle,0)
+  })
+}
+
+test('keyboard steering keeps its physical key until keyup but ordinary clear drops it',t=>{
+  const {input,key,read}=controls(t,{mode:'touch'})
+  key('keydown','ArrowRight')
+  input.restart()
+  assert.equal(read().steer,1)
+  input.recover()
+  key('keyup','ArrowRight')
+  assert.equal(read().steer,0)
+  key('keydown','ArrowLeft')
+  input.clear()
+  assert.equal(read().steer,0)
+})
+
+test('release before the first post-reset sample does not replay a pre-reset contact',t=>{
+  const {input,pointer,read}=controls(t,{mode:'touch'})
+  pointer('right','pointerdown',50,220,310)
+  input.restart()
+  pointer('right','pointerup',50,220,310)
+  assert.equal(read().steer,0)
 })

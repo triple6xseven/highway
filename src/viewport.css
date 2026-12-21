@@ -2,6 +2,16 @@
    The driving surface already uses touch-action: none for pointer steering. */
 html, body, #veil, #workshop { touch-action:pan-y pinch-zoom }
 
+/* Decide pinch ownership before the browser can cancel game pointers.
+   An uncovered part of the track can hit body rather than the HUD; a
+   manipulation declaration on a child control still allows native zoom.
+   Don't change the document zoom policy or the menus' native scrolling. */
+body:has(> #hud:not([hidden]):not(.editing)):not(:has(dialog[open], #veil:not([hidden]),
+    :is(#ridePanel,#radioPicker,#quickPhrases):not([hidden]))),
+#twoUp[open][data-phase="drive"],
+.orbitOverlay[data-orbit-phase="drive"]:not([hidden]) { touch-action:none }
+
+
 /* Keep editable overlays native, even when they are open during a ride.
    The pedal has no selectable text run under the iOS touch magnifier. */
 #gas::after { content:"Gas" }
