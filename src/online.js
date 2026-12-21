@@ -649,15 +649,22 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     get('quickWait').hidden=true
     get('lobby').hidden=false
   }
-  let retryCity
+  let retryCity=null
+  function clearCityRetry(){
+    const retry=retryCity
+    retryCity=null
+    if(retry)clearTimeout(retry.timer)
+  }
   function rejoinCity(){
     const game=activeRace()
-    if(peer||quick||inside||!game.city||!game.openLAN?.instant||!world()||!available()||!navigator.onLine)return
+    if(peer||quick||inside||!game.city||!game.openLAN?.instant||open!==game.openLAN||
+       !world()||!available()||!navigator.onLine)return
+    clearCityRetry()
     findRide(-5)
   }
   window.addEventListener('online',rejoinCity)
   function close(reason,restart=true,returnHome=false){
-    clearTimeout(retryCity)
+    clearCityRetry()
     const interrupted=quick
     const city=activeRace()
     const recover=!!reason&&world()&&city.city&&city.openLAN?.instant&&(open||interrupted)&&!inside
@@ -703,8 +710,15 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       const delay=Math.min(30000,800*2**Math.min(5,city.retryCount||0))
       city.retryCount=(city.retryCount||0)+1
       notify('Global · Reconnecting')
-      clearTimeout(retryCity)
-      retryCity=setTimeout(rejoinCity,delay)
+      const ride=city.openLAN
+      const retry=retryCity={}
+      retry.timer=setTimeout(()=>{
+        // A scheduled retry belongs to this exact drive, not whichever
+        // open City happens to be active by the time the browser wakes up.
+        if(retryCity!==retry)return
+        retryCity=null
+        if(activeRace()===city&&open===ride&&city.openLAN===ride)rejoinCity()
+      },delay)
       return
     }
     if(interrupted){
@@ -767,37 +781,54 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   }
   function standDown(notifyPeer=true){
     const id=preparation.id
+    const link=peer,wasHost=host,wasReady=ready,at=revision
     preparation.cancel()
     if(!friend||match)return
+    ready=false
+    const generation=preparation.generation
+    const belongs=()=>peer===link&&host===wasHost&&revision===at&&!match&&
+      preparation.generation===generation
     if(notifyPeer){
       if(id!==null)spread({type:'cancel',id})
-      else if(!host&&ready)send({type:'ready',yes:false,revision})
+      else if(!wasHost&&wasReady)send({type:'ready',yes:false,revision:at})
     }
-    if(host){
+    if(!belongs())return
+    if(wasHost){
       crew.reset()
-      crew.write(peer)
-      peer?.setLobby?.(true)
+      crew.write(link)
+      if(!belongs())return
+      link?.setLobby?.(true)
     }
-    ready=false
-    draw()
+    if(belongs())draw()
   }
-  function launchPrepared(id){
-    if(!host||preparation.id!==id||!ready||!preparation.ready||!crew.ack.size)return
+  function ownsPreparation(ticket){
+    return preparation.owns(ticket)&&peer===ticket.link&&host===ticket.host&&revision===ticket.revision
+  }
+  function reservePreparation(id){
+    return preparation.reserve(id,rules.length===-5?20000:5500,ticket=>{
+      if(ownsPreparation(ticket))standDown()
+    },{link:peer,host,revision})
+  }
+  function launchPrepared(ticket){
+    if(!host||!ownsPreparation(ticket)||!ready||!preparation.ready||!crew.ack.size)return
     if(peer?.multi&&!peer.seats.every(s=>crew.ack.has(s)))return
     if(needsFleet()){standDown();return}
+    if(!preparation.claimStart(ticket))return
+    const {id}=ticket
     const at=performance.now()+(rules.length===-5?0:3000)
     const sent=inside&&available()&&spread({type:'start',id,at})
     // A transport close can re-enter left()/standDown() inside spread().
-    if(preparation.id!==id)return
+    if(!ownsPreparation(ticket)||preparation.phase!=='starting')return
     if(sent)startMatch(id,at)
     else standDown()
   }
-  function waitForPeer(id){
-    const prepare=preparation.begin(id,rules.length===-5?20000:5500,standDown)
+  function waitForPeer(ticket){
+    if(!ownsPreparation(ticket))return
     draw()
     // Both sides stream the city while still in the lobby. In particular,
     // a fast guest must never start driving while a cold host compiles it.
-    prepare(()=>{
+    preparation.warm(ticket,()=>{
+      if(!ownsPreparation(ticket))return false
       if(!ready||match||!inside||!available()){standDown();return false}
       const cityReady=rules.length!==-5||warmCity(6)
       if(cityReady===null){standDown();return false}
@@ -807,9 +838,21 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       }
       return true
     },()=>{
-      if(host)launchPrepared(id)
-      else if(!send({type:'ack',id}))standDown()
+      if(!ownsPreparation(ticket))return
+      if(host)launchPrepared(ticket)
+      else if(!preparation.acknowledge(ticket,()=>send({type:'ack',id:ticket.id}))&&ownsPreparation(ticket))standDown()
     })
+  }
+  function prepareHostedRound(party){
+    const ticket=reservePreparation(random())
+    if(!ticket)return
+    crew.ack.clear()
+    ticket.link?.setLobby?.(false)
+    if(!ownsPreparation(ticket))return
+    const sent=spread({type:'prepare',...party&&{party:true},id:ticket.id,revision:ticket.revision})
+    if(!ownsPreparation(ticket))return
+    if(sent)waitForPeer(ticket)
+    else standDown()
   }
   function receive(m,from=host?1:0){
     const now=performance.now()
@@ -822,7 +865,9 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     if(!host&&m.type==='crew'&&!match&&peer?.multi){
       crew.read(m.list)
       for(let seat=1;seat<=3;seat++)vinyl.driver(seat,peer.seat===seat?null:crew.members.get(seat)?.who,0)
-      ready=crew.approved.has(peer.seat)
+      // Lobby approval is distinct from consent already held by this
+      // preparation (including Party Start's auto-ready path).
+      if(!ownsPreparation(preparation.current))ready=crew.approved.has(peer.seat)
       draw()
       return
     }
@@ -920,6 +965,9 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       // the host's decision only stops locally, without another wire echo.
       standDown(host)
     }else if(m.type==='prepare'&&!host&&!match&&Number.isInteger(m.id)){
+      // Do not restart warm-up/deadline on a repeated prepare, or replace
+      // a live attempt without a cancellation from its owning room.
+      if(preparation.current)return
       // An older host can still offer Party Start. Refuse before its
       // auto-ready path so the player remains free to select another car.
       if(needsFleet()){
@@ -932,16 +980,25 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
         send({type:'cancel',id:m.id})
         return
       }
-      waitForPeer(m.id)
+      const ticket=reservePreparation(m.id)
+      if(ticket)waitForPeer(ticket)
     }else if(m.type==='ack'&&host&&ready&&m.id===preparation.id&&preparation.id!==null){
       crew.ack.add(from)
-      launchPrepared(m.id)
+      launchPrepared(preparation.current)
     }else if(m.type==='start'&&!host&&!match&&Number.isInteger(m.id)&&Number.isFinite(m.at)){
-      if(!ready||m.id!==preparation.id||!inside||!available()||needsFleet()){
+      const ticket=preparation.current
+      if(!ownsPreparation(ticket)||m.id!==ticket.id||preparation.phase!=='awaiting-start'){
+        // The host can have committed moments before it sees our CANCEL.
+        // Decline that wire round without touching a newer local attempt.
         send({type:'lobby',id:m.id})
-        standDown()
         return
       }
+      if(!ready||!inside||!available()||needsFleet()){
+        send({type:'lobby',id:m.id})
+        if(ownsPreparation(ticket))standDown(false)
+        return
+      }
+      if(!preparation.claimStart(ticket))return
       const now=performance.now()
       const delay=probes.startDelay(m.at,now)
       startMatch(m.id,now+delay)
@@ -1408,11 +1465,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     if(rules.length!==length||incompatible()){notify(versionHint());return}
     if(ruleDelivery.waiting()){notify('Room rules are still syncing. Try again shortly.');return}
     ready=true
-    const id=random()
-    crew.ack.clear()
-    peer?.setLobby?.(false)
-    if(spread({type:'prepare',party:true,id,revision}))waitForPeer(id)
-    else standDown()
+    prepareHostedRound(true)
   }
   for(const entry of get('format').children){
     const button=entry.cloneNode(true)
@@ -1424,11 +1477,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     if(incompatible()){notify(versionHint());return}
     unlock()
     if(host&&ready){
-      const id=random()
-      crew.ack.clear()
-      peer?.setLobby?.(false)
-      if(spread({type:'prepare',id,revision}))waitForPeer(id)
-      else standDown()
+      prepareHostedRound(false)
     }else if(!host){
       const link=peer,yes=!ready,at=revision
       if(send({type:'ready',yes,revision:at})&&peer===link&&revision===at&&!match)ready=yes

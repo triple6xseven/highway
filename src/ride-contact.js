@@ -122,6 +122,9 @@ export class RideContact {
       this.pending=null
       if(Math.abs(packet.time-race.time*1000)>450)return
       this.count=packet.seq
+      // An old-lane hit can arrive after this guest caught up or recovered.
+      // Retire it without moving the car through the Arcade contact shield.
+      if(match.arcade&&p.invulnerable>1.48)return
       applyContact(race,packet)
       this.last=race.time
       return

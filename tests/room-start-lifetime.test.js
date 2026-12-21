@@ -23,7 +23,10 @@ const room=runInNewContext(`
   const away=awayDelivery(()=>match,()=>[])
   const ruleDelivery=lobbyRules(()=>host&&!match?peer:null,retry)
   const ack=new Set()
-  const crew={members:{size:2},ack,reset(){ack.clear()},write(){peer.broadcast({type:'crew'})},approved:new Set()}
+  const crew={members:new Map([[1,{}],[2,{}]]),ack,reset(){ack.clear()},
+    write(){peer.broadcast({type:'crew',list:[]})},approved:new Set(),
+    read(list){this.approved=new Set(list.filter(item=>item.ready).map(item=>item.seat))}}
+  const vinyl={driver(){}}
   const spread=m=>host?peer.broadcast(m):send(m)
   const random=()=>++count, performance=clock, available=()=>true, needsFleet=()=>false,
     incompatible=()=>false, freeHandling=()=>true, matchRules=data=>data, draw=()=>{}, status=()=>{}, notify=()=>{}, unlock=()=>{}, endOpen=()=>{}
@@ -37,20 +40,26 @@ const room=runInNewContext(`
   ${code('  function standDown(','  function receive(m,from=')}
   ${code('  const partyModes=','  for(const entry of get(\'format\').children)')}
   function receive(m,from){
-    if(m.type==='crew')ready=false
+    ${code("    if(!host&&m.type==='crew'","    if(m.type==='pong')")}
     ${code("if(m.type==='rules'&&!host","else if(match&&m.id===match.id")}
   }
   return {receive,standDown,request:()=>startParty(-5),setWarm(value){warm=value},
     get id(){return preparation.id}, get match(){return match?.id}, get starts(){return starts}, get lobbies(){return lobbies}, get revision(){return revision}, get ready(){return ready}, get length(){return rules.length}}
 }`,{RoomProbes})
 function setup(){
-  const party=new LanParty(),toHost=[],sent=[],timers=new Set()
+  const party=new LanParty(),toHost=[],sent=[],timers=new Set(),frames=new Map()
+  let frame=0
   const retry={later(fn,ms){assert.equal(ms,250);timers.add(fn);return fn},clear(fn){timers.delete(fn)}}
   const tickRules=()=>{for(const fn of [...timers]){timers.delete(fn);fn()}}
-  const preparation=()=>roomAttempt({later:()=>0,clear(){},next:()=>0,stop(){}})
+  const preparation=()=>roomAttempt({later:()=>0,clear(){},next(fn){frames.set(++frame,fn);return frame},
+    stop(id){frames.delete(id)}})
+  const warmFrames=()=>{
+    for(const [id,fn] of [...frames])if(frames.delete(id))fn()
+  }
   const clock={now:()=>3200}
-  const host=room({host:true,awayDelivery,lobbyRules,retry,preparation:preparation(),clock,peer:{multi:true,get seats(){return party.seats},
-    broadcast:m=>party.broadcast(m),sendTo:(s,m)=>party.sendTo(s,m),setLobby(){}}})
+  const hostPeer={multi:true,get seats(){return party.seats},
+    broadcast:m=>party.broadcast(m),sendTo:(s,m)=>party.sendTo(s,m),setLobby(){}}
+  const host=room({host:true,awayDelivery,lobbyRules,retry,preparation:preparation(),clock,peer:hostPeer})
   const guest=seat=>{
     const inbound=[],channel={open:true,bufferSize:0,send(raw){
       const packet=JSON.parse(raw)
@@ -60,7 +69,7 @@ function setup(){
       inbound.push(packet)
     },close(){this.open=false;this.onClose?.()}}
     party.links.set(seat,channel)
-    const endpoint=room({host:false,awayDelivery,lobbyRules,preparation:preparation(),clock,peer:{setLobby(){},broadcast(){}},send(packet){toHost.push([packet,seat]);return true}})
+    const endpoint=room({host:false,awayDelivery,lobbyRules,preparation:preparation(),clock,peer:{seat,multi:true,setLobby(){},broadcast(){}},send(packet){toHost.push([packet,seat]);return true}})
     return {seat,endpoint,channel,pump(){while(inbound.length)endpoint.receive(inbound.shift(),0)}}
   }
   const a=guest(1),b=guest(2)
@@ -68,7 +77,7 @@ function setup(){
   const guestsPump=()=>{a.pump();b.pump()}
   const settle=()=>{guestsPump();hostPump();guestsPump()}
   const state=()=>[host,a.endpoint,b.endpoint].map(e=>e.match??'lobby')
-  return {a,b,host,hostPump,guestsPump,settle,sent,state,party,tickRules}
+  return {a,b,host,hostPeer,hostPump,guestsPump,settle,sent,state,party,tickRules,warmFrames,frames}
 }
 
 test('round start with one congested seat sends no partial launch and the same room can retry',()=>{
@@ -196,4 +205,55 @@ test('the start queue also detects a silent close before the seat-removal callba
   assert.deepEqual(state(),['lobby','lobby','lobby'])
   assert.equal(host.starts,0)
   assert.equal(a.endpoint.lobbies,1)
+})
+
+test('cold City cannot start before its own ACK; stale Start and duplicate Prepare preserve the current warm-up',()=>{
+  const {a,b,host,guestsPump,hostPump,state,warmFrames,frames}=setup()
+  a.endpoint.setWarm(false)
+  host.request()
+  guestsPump()
+  hostPump()
+  assert.equal(a.endpoint.id,55)
+  const [before]=frames.keys()
+  a.endpoint.receive({type:'prepare',id:55,revision:a.endpoint.revision,party:true},0)
+  assert.deepEqual([...frames.keys()],[before])
+  a.endpoint.receive({type:'start',id:54,at:4000},0)
+  a.endpoint.receive({type:'start',id:55,at:4000},0)
+  // The host can resend the roster while a cold guest is still warming.
+  a.endpoint.receive({type:'crew',list:[{seat:1,ready:false},{seat:2,ready:false}]},0)
+  assert.equal(a.endpoint.id,55)
+  assert.equal(a.endpoint.ready,true)
+  assert.deepEqual(state(),['lobby','lobby','lobby'])
+  a.endpoint.setWarm(true)
+  warmFrames();hostPump();guestsPump()
+  assert.deepEqual(state(),[55,55,55])
+  a.endpoint.receive({type:'start',id:55,at:4000},0)
+  assert.equal(a.endpoint.starts,1)
+  assert.equal(b.endpoint.starts,1)
+})
+
+test('host reserves the attempt before closing lobby admission; reentrant departure prevents any prepare',()=>{
+  const {host,hostPeer,settle,sent,state}=setup()
+  hostPeer.setLobby=open=>{
+    if(!open)host.standDown()
+  }
+  host.request()
+  settle()
+  assert.deepEqual(state(),['lobby','lobby','lobby'])
+  assert.equal(host.id,null)
+  assert.equal(sent.filter(([,type])=>type==='prepare'||type==='start').length,0)
+})
+
+test('cancel after ACK returns a host that has already committed to the lobby',()=>{
+  const {a,b,host,hostPump,guestsPump,sent,state}=setup()
+  host.request()
+  guestsPump() // ACKs are already ordered ahead of this guest's cancellation.
+  b.endpoint.standDown()
+  hostPump()
+  assert.equal(host.match,55,'the host committed before the cancellation was delivered')
+  guestsPump()
+  assert.deepEqual(state(),[55,55,'lobby'])
+  hostPump();guestsPump()
+  assert.deepEqual(state(),['lobby','lobby','lobby'])
+  assert(sent.some(([,type,id])=>type==='lobby'&&id===55))
 })

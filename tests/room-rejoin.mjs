@@ -47,9 +47,9 @@ await build({root,logLevel:'error',build:{outDir:out,emptyOutDir:true},plugins:[
       }`)
     }
     if(!id.endsWith('/src/room-attempt.js'))return
-    const point='const ready=warm()'
+    const point='const ready=step()'
     assert(code.includes(point),'Preparation test hook must match the shipping implementation')
-    return code.replace(point,'const ready=!globalThis.holdTestRoom&&warm()')
+    return code.replace(point,'const ready=!globalThis.holdTestRoom&&step()')
   }
 }]})
 const server=await preview({root,base:'/highway/',configFile:false,logLevel:'error',build:{outDir:out},
