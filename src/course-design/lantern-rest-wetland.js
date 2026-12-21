@@ -41,7 +41,7 @@ function blendInk(a,b,t){
 const entryPool=(s,k)=>pools.find(([a,b,side])=>side===k&&a<=s&&s<=b)
 const fullness=([a,b],s)=>ease(clamp((s-a)/12))*ease(clamp((b-s)/14))
 
-export function paintLanternWetland(first,end,width,api,slope,tarn,shoreEdge){
+export function* paintLanternWetlandSteps(first,end,width,api,slope,tarn,shoreEdge,pause){
   const {anchor,v,tri,box,routePoint,isTunnel}=api
   const origin={}
   const quad=(a,b,c,d)=>{tri(a,b,c);tri(a,c,d)}
@@ -104,6 +104,7 @@ export function paintLanternWetland(first,end,width,api,slope,tarn,shoreEdge){
   }
   for(const bank of banks){
     const [a,z,k]=bank
+    if(pause?.())yield
     if(a===0)ribbon(0,180,8,s=>{at(s);return poolProfile(bank,s).map(({x,y,color},i)=>point(k*x,y,0,color,1+.12*Math.sin(s*.27+i*1.8)**2))})
     ribbon(a===0?180:a,z,12,s=>{at(s);return depth.map((x,i)=>point(k*x,ground(bank,s,x),0,tones[i],.86+.11*Math.sin(s*.041+i*1.1)**2))})
   }
@@ -128,16 +129,27 @@ export function paintLanternWetland(first,end,width,api,slope,tarn,shoreEdge){
   }
   // Trunks are tapered and face-varying. Near trees have low branches and
   // buttresses; far trees are two broad silhouettes in the same mesh.
+  // A tree's angular profile is identical at every tier. Keep two index
+  // rows local to this section; a suspended neighbouring build cannot alias them.
+  const rings=[new Int32Array(5),new Int32Array(5)],angles=new Float64Array(25)
   function tree(x,y,z,h,w,lean,key,row,wet=false){
     const bark=wet?0x493f3b:roots,palette=wet?alderInk:pineInk,step=key*.71,twist=key*.85
-    const treeRing=(cx,cy,cz,r,count,ink,strength)=>Array.from({length:count},(_,i)=>{
-      const a=i/count*Math.PI*2+twist,m=1+.22*Math.sin(step+i*2.3)
-      return point(cx+r*Math.cos(a)*m,cy,cz+r*Math.sin(a)*m*.77,ink[i%ink.length],strength*(.76+.18*(i%3)))
-    })
-    const join=(a,b)=>{for(let i=0;i<a.length;i++){const j=(i+1)%a.length;quad(a[i],a[j],b[j],b[i])}}
-    const root=treeRing(x,y-.75,z,w*.16,4,[bark],.88)
-    const stump=treeRing(x+lean*.27,y+h*.36,z+.26,w*.078,4,[bark],1.24)
-    join(root,stump)
+    const profile=count=>{
+      for(let i=0,k=0;i<count;i++,k+=5){
+        const a=i/count*Math.PI*2+twist,b=(i+.45)/count*Math.PI*2+twist
+        angles[k]=Math.cos(a);angles[k+1]=Math.sin(a);angles[k+2]=1+.22*Math.sin(step+i*2.3)
+        angles[k+3]=Math.cos(b);angles[k+4]=Math.sin(b)
+      }
+    }
+    const treeRing=(out,cx,cy,cz,r,count,ink,strength)=>{
+      for(let i=0,k=0;i<count;i++,k+=5)out[i]=point(cx+r*angles[k]*angles[k+2],cy,
+        cz+r*angles[k+1]*angles[k+2]*.77,ink?ink[i%ink.length]:bark,strength*(.76+.18*(i%3)))
+    }
+    const [root,stump]=rings
+    profile(4)
+    treeRing(root,x,y-.75,z,w*.16,4,null,.88)
+    treeRing(stump,x+lean*.27,y+h*.36,z+.26,w*.078,4,null,1.24)
+    for(let i=0;i<4;i++){const j=(i+1)%4;quad(root[i],root[j],stump[j],stump[i])}
     if(row===0){
       for(let i=0;i<3;i++){
         const a=i*2.094+twist,d=w*(wet?.73:.45),ex=x+Math.sin(a)*d,ez=z+Math.cos(a)*d
@@ -145,13 +157,15 @@ export function paintLanternWetland(first,end,width,api,slope,tarn,shoreEdge){
       }
     }
     const tiers=row===2?2:3,n=row===2?4:5
+    if(n!==4)profile(n)
     for(let t=0;t<tiers;t++){
       const b=y+h*((wet?.40:.24)+.20*t),top=y+h*(.71+t*.147),r=w*(1-.227*t)
-      const lower=treeRing(x+lean*(t+.8)*.21,b,z+.17*t,r,n,palette,.80+t*.045)
+      const lower=root
+      treeRing(lower,x+lean*(t+.8)*.21,b,z+.17*t,r,n,palette,.80+t*.045)
       const apex=point(x+lean*(t+1)*.30,top,z+.41*t,palette[2],.80+t*.05)
       for(let i=0;i<n;i++){
-        const q=(i+1)%n,a=(i+.45)/n*Math.PI*2+twist
-        const ridge=point(x+lean*.36+r*.59*Math.cos(a),b+h*.105,z+r*.61*Math.sin(a),palette[(i+1)%3],.93+t*.035)
+        const q=(i+1)%n,k=i*5
+        const ridge=point(x+lean*.36+r*.59*angles[k+3],b+h*.105,z+r*.61*angles[k+4],palette[(i+1)%3],.93+t*.035)
         tri(lower[i],lower[q],ridge);tri(lower[i],ridge,apex);tri(ridge,lower[q],apex)
       }
     }
@@ -171,6 +185,7 @@ export function paintLanternWetland(first,end,width,api,slope,tarn,shoreEdge){
       if(isTunnel(s))continue
       const bank=banks.find(([a,z,side])=>side===k&&a<=s&&s<=z)
       if(!bank)continue
+      if(pause?.())yield
       at(s)
       const key=i+row*7+Math.floor(a/21),x=rows[row]+Math.sin(key*2.14)*(row===0?1.5:row*2.6)
       const y=plantedY(bank,s,x),h=(10.9+.9*row+2.9*Math.sin(key*.94))*size
@@ -189,6 +204,7 @@ export function paintLanternWetland(first,end,width,api,slope,tarn,shoreEdge){
   for(const [s,k,x,h] of [[14,-1,18.1,2.8],[29,-1,21.1,3.8],[48,-1,18.2,2.7],[66,-1,19.6,3.5],
     [79,1,18.3,2.9],[92,1,20.3,3.2],[106,1,19.2,3.8],[125,1,22.1,3.6],
     [116,-1,18.5,3.3],[137,-1,21.4,3.7],[157,-1,18.8,2.9]])if(first<=s&&s<end){
+    if(pause?.())yield
     at(s)
     const slot=banks.find(([a,,side])=>a===0&&side===k),y=plantedY(slot,s,x)
     grass(k*x,y,-.92,h,s)
@@ -208,6 +224,7 @@ export function paintLanternWetland(first,end,width,api,slope,tarn,shoreEdge){
     const start=basin(s),r=clamp((x-start)/38),t=tide(s)
     return height+(-.24+(1.6+(3.8+gap(s)*2.1)*t)*Math.sin(r*Math.PI*.72))
   }
+  if(pause?.())yield
   ribbon(from,to,10,s=>{
     at(s)
     const x=rim(s),y=height-origin.y,t=tide(s),g=gap(s)
@@ -223,6 +240,35 @@ export function paintLanternWetland(first,end,width,api,slope,tarn,shoreEdge){
   })
   // Closely spaced features cluster at bends/coves rather than underneath
   // every metre of bridge. Mid islands remain back from the skiff channel.
+  // On two tarn islands the three little conifers read as a single triangle
+  // from the bridge. Use their existing budget for one wind-split willow.
+  // Unequal crown lobes and drooping tips leave the water open underneath.
+  function islandWillow(x,y,lean){
+    const wood=0x5d554c,dark=0x35463f,sage=0x617b65
+    function limb(a,b,r,R){
+      const ring=(v,r)=>[[1,.68],[-.65,.91],[-.78,-.77],[.76,-.83]].map(([c,d],i)=>
+        point(x+v[0]+c*r,y+v[1],v[2]+d*r,wood,.68+i*.105))
+      const A=ring(a,r),B=ring(b,R)
+      for(let i=0;i<4;i++){const j=(i+1)%4;quad(A[i],A[j],B[j],B[i])}
+    }
+    const root=[0,-.8,0],knuckle=[lean*1.9,8,1.3],fork=[lean*.7,13.3,-.4]
+    limb(root,knuckle,1.18,.72);limb(knuckle,fork,.72,.44)
+    for(const [dx,dy,z,r] of [[-5.3,17.1,-.8,5.6],[1.5,20.8,3.8,6.1],[6.4,16.9,-2.5,4.8]]){
+      const X=lean*dx,top=[X,dy,z],base=[lean*(dx*.51+.5),dy-5.9,z*.69]
+      limb(fork,base,.43,.27);limb(base,top,.29,.12)
+      const rim=[],crown=point(x+X+.7*lean,y+dy+2.55,z-.6,sage,.88)
+      for(let j=0;j<6;j++){
+        const a=(j+.33*dx)*Math.PI/3,cs=Math.cos(a),sn=Math.sin(a)
+        rim.push(point(x+X+cs*r,y+dy-.8+1.18*sn,z+sn*r*.72,j%3===1?sage:dark,.88+.047*j))
+      }
+      for(let j=0;j<6;j++){
+        const a=(j+.33*dx+.42)*Math.PI/3
+        const tip=point(x+X+Math.cos(a)*r*.87,y+dy-3.1-(j%3)*1.13,z+Math.sin(a)*r*.65,dark,.72)
+        const n=rim[(j+1)%6]
+        tri(rim[j],n,crown);tri(rim[j],tip,n)
+      }
+    }
+  }
   const islands=[[1539,43,9,13],[1603,41,9,21],[1665,51,8,17],[1742,42,9,15],[1807,31,9,14]]
   for(const [s,x,w,d] of islands)if(first<=s&&s<end){
     at(s)
@@ -233,9 +279,11 @@ export function paintLanternWetland(first,end,width,api,slope,tarn,shoreEdge){
       r[i]=point(x+w*Math.cos(a)*f,floor-.13,d*Math.sin(a)*f,silt,.91)
     }
     for(let i=0;i<8;i++)tri(r[i],r[(i+1)%8],mound)
+    const willow=s===1539||s===1742
+    if(willow)islandWillow(x,floor+.65,s===1539?-1:1)
     for(const [i,z] of [[0,-3.5],[1,1.5],[2,5.1]]){
       const side=x+(i-1)*1.76,y=floor+.77
-      tree(side,y,z,8.5+i*1.53,2.24+i*.23,.49*Math.sin(i+s),i+s,1,true)
+      if(!willow)tree(side,y,z,8.5+i*1.53,2.24+i*.23,.49*Math.sin(i+s),i+s,1,true)
       grass(x+i*1.6,floor+.25,z+2,1.8,s+i)
     }
     rock(x-w*.59,floor+.08,1.9,w*.33,1.32,3.9,s)

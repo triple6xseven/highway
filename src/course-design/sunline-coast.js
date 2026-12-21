@@ -58,7 +58,7 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 const turn=(s,a,b)=>clamp((s-a)/62,0,1)*clamp((b-s)/62,0,1)
 const TAU=Math.PI*2
 
-export function paintSunlineCoast(first,end,width,api){
+export function* paintSunlineCoastSteps(first,end,width,api,pause){
   const {anchor,v,tri,box,glow,routePoint,tougeGrade}=api
   const p=(x,y,z,c,m=1)=>v(x/width,y,z,c,m)
   const b=(x,y,z,w,h,d,c)=>box(x/width,y,z,w/width,h,d,c)
@@ -75,6 +75,7 @@ export function paintSunlineCoast(first,end,width,api){
   for(const [a,d,k,reach,rise,bed,cap] of shore){
     const from=Math.max(first,a),to=Math.min(end,d)
     if(from>=to)continue
+    if(pause?.())yield
     for(let s=from,left;s<=to;){
       at(s)
       const g=turn(s,a,d),tide=sea-here.y
@@ -185,7 +186,7 @@ export function paintSunlineCoast(first,end,width,api){
       lit(x-k*w*.21,crown+.28,z,C.cyan,2.1)
     }
   }
-  for(const mark of hotels)if(mark[0]>=first&&mark[0]<end)hotel(...mark)
+  for(const mark of hotels)if(mark[0]>=first&&mark[0]<end){if(pause?.())yield;hotel(...mark)}
 
   // Angular original palm silhouette expressed as five trunk sides, six
   // two-tone leaf blades and six single back triangles; no per-tree meshes.
@@ -215,6 +216,7 @@ export function paintSunlineCoast(first,end,width,api){
     }
   }
   for(const [from,to,k,x,step] of palmRuns)for(let s=from,i=0;s<to;s+=step,i++)if(s>=first&&s<end){
+    if(pause?.())yield
     palm(s,k*(x+(i%3)*1.1),5.5+(i%4)*.68,i+s*.1)
     if(i%4===0)palm(Math.min(end,s+2),k*(x+6.2),7.2,i*.7)
   }
@@ -224,6 +226,7 @@ export function paintSunlineCoast(first,end,width,api){
   for(const [a,d,k,ink,tread=C.blush,rail] of stageDecks){
     const from=Math.max(first,a),to=Math.min(end,d)
     if(from>=to)continue
+    if(pause?.())yield
     const half=14.1,outer=20.9
     for(let s=from,prev;s<=to;){
       at(s)
@@ -273,7 +276,7 @@ export function paintSunlineCoast(first,end,width,api){
     [1361,30,16,4.4,15,C.rose],[1538,35,21,4.8,18,C.blush],
     [1798,35,24,5.4,23,C.lilac],[2002,-29,16,4.8,18,C.blush],
     [2187,-30,18,5.4,18,C.rose],[2300,35,22,5.4,21,C.cream]
-  ])if(s>=first&&s<end)canopy(s,x,w,h,d,tint)
+  ])if(s>=first&&s<end){if(pause?.())yield;canopy(s,x,w,h,d,tint)}
 
   // Three transverse bulkheads and two evaporation tanks actually break
   // the shoreline rhythm before the broad viaduct. All run outward from
@@ -291,7 +294,7 @@ export function paintSunlineCoast(first,end,width,api){
       lit(x+k*5.4,floor+h*1.12+.32,z+9.3,C.cyan,1.9)
     }
   }
-  for(const [s,k] of [[600,1],[663,-1],[716,1],[1234,-1],[1871,1]])if(s>=first&&s<end)lock(s,k)
+  for(const [s,k] of [[600,1],[663,-1],[716,1],[1234,-1],[1871,1]])if(s>=first&&s<end){if(pause?.())yield;lock(s,k)}
 
   // Lattice footbridges cross the actual side canals, never the main
   // road. Thin rising diagonals lace the warm cream deck above the locks.
@@ -319,7 +322,7 @@ export function paintSunlineCoast(first,end,width,api){
       lit(arm,y+2.28,-2.14,C.cyan,2.05)
     }
   }
-  for(const [s,k,L] of [[560,-1,30],[719,1,29],[2234,1,26]])if(s>=first&&s<end)canalWalk(s,k,L)
+  for(const [s,k,L] of [[560,-1,30],[719,1,29],[2234,1,26]])if(s>=first&&s<end){if(pause?.())yield;canalWalk(s,k,L)}
 
   // Ground-scale patio benches and planters before the first gate, in the
   // art precinct and at the marina. They break up the road-size plazas.
@@ -365,7 +368,7 @@ export function paintSunlineCoast(first,end,width,api){
     }
     lit(u,y+8.08,tall?1:-1,C.blush,1.72)
   }
-  for(const [s,k,x,tall] of [[2152,1,42,false],[2180,1,53,true],[2296,1,58,true]])if(s>=first&&s<end)yacht(s,k,x,tall)
+  for(const [s,k,x,tall] of [[2152,1,42,false],[2180,1,53,true],[2296,1,58,true]])if(s>=first&&s<end){if(pause?.())yield;yacht(s,k,x,tall)}
 
   // Pink Meridian sculpture park: a solid bent blade, a sky-facing
   // half-ring rib set and two prismatic glass sails. They are intentionally
@@ -397,6 +400,7 @@ export function paintSunlineCoast(first,end,width,api){
   for(const [a,d,k,paint] of [[123,184,-1,C.rose],[878,926,-1,C.cyan],[1554,1644,-1,C.cyan],[2199,2250,-1,C.gold]]){
     const from=Math.max(first,a),to=Math.min(end,d)
     if(from>=to)continue
+    if(pause?.())yield
     for(let s=a+2;s<d;s+=5)if(s>=from&&s<to){
       at(s)
       const x1=k*14.1,x2=k*20.8

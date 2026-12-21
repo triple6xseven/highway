@@ -1,11 +1,11 @@
-import {sunlineStyle,paintSunline} from './course-design/sunline-forms.js'
-import {lanternRestStyle,paintLanternRest} from './course-design/lantern-rest-forms.js'
+import {sunlineStyle,paintSunlineSteps} from './course-design/sunline-forms.js'
+import {lanternRestStyle,paintLanternRestSteps} from './course-design/lantern-rest-forms.js'
 import {lanternRestMarks} from './course-design/lantern-rest.js'
 import {paintLanternRestAssets} from './touge-lantern-assets.js'
-import {blackSunStyle,paintBlackSun} from './course-design/black-sun-forms.js'
+import {blackSunStyle,paintBlackSunSteps} from './course-design/black-sun-forms.js'
 import {paintBlackSunObservatory} from './course-design/black-sun-observatory.js'
 import {paintNearAnchors} from './course-design/near-anchors.js'
-import {orbitalStyle,paintOrbital} from './course-design/orbital-forms.js'
+import {orbitalStyle,paintOrbitalSteps} from './course-design/orbital-forms.js'
 
 // Authored landscapes use the existing opaque 120 m batches and
 // light sprites. They are outside the timed ribbon, not driveable geometry.
@@ -24,18 +24,25 @@ const kestrelMarks=[[86,1,'gate'],[382,-1,'split'],[1082,-1,'glacier'],[1742,1,'
 const relayMarks=[[76,-1,'hub'],[407,1,'panel'],[650,-1,'repeater'],[1439,-1,'dish'],[1691,-1,'panel'],[1874,1,'repeater'],[2268,1,'beacon']]
 
 export function paintLookouts(style,first,end,width,api){
-  if(style===orbitalStyle)return paintOrbital(first,end,width,api)
+  paintLookoutSteps(style,first,end,width,api).next()
+}
+export function* paintLookoutSteps(style,first,end,width,api,pause){
+  if(style===orbitalStyle)return yield* paintOrbitalSteps(first,end,width,api,pause)
   if(style===blackSunStyle){
-    paintBlackSun(first,end,width,api)
+    yield* paintBlackSunSteps(first,end,width,api,pause)
+    if(pause?.())yield
     return paintBlackSunObservatory(first,end,width,api)
   }
   if(style===sunlineStyle){
-    paintSunline(first,end,width,api)
+    yield* paintSunlineSteps(first,end,width,api,pause)
+    if(pause?.())yield
     return paintNearAnchors(style.theme,first,end,width,api)
   }
   if(style===lanternRestStyle){
-    paintLanternRest(first,end,width,api)
+    yield* paintLanternRestSteps(first,end,width,api,pause)
+    if(pause?.())yield
     paintLanternRestAssets(first,end,width,api,lanternRestMarks)
+    if(pause?.())yield
     return paintNearAnchors(style.theme,first,end,width,api)
   }
   const {anchor,band,box,v,tri,glow,routePoint,tougeGrade,isTunnel}=api
@@ -305,5 +312,6 @@ export function paintLookouts(style,first,end,width,api){
     }
     for(const [s,k,type] of relayMarks)if(s>=first&&s<end)relay(s,k,type)
   }
+  if(pause?.())yield
   paintNearAnchors(style.theme,first,end,width,api)
 }

@@ -15,7 +15,10 @@ const option=name=>process.argv.find(arg=>arg.startsWith('--'+name+'='))?.split(
 const out=resolve(option('out')??'near-anchors-proof')
 const root=resolve(option('root')??fileURLToPath(new URL('../',import.meta.url)))
 const viewport={width:Number(option('width')??896),height:Number(option('height')??414)}
-const routes=['salt','kestrel','vesper','sunline','lanternRest'].map((theme,i)=>[i+8,nearAnchorViews[theme]])
+// Six comparable approach poses for the short-range, wide-screen audit.
+const lastSix=process.argv.includes('--last-six')
+const routes=lastSix?[[9,[[404,'Kestrel Shelf']]],[10,[[471,'Vesper Relay']]],[11,[[1074,'Sunline FM']]],
+  [12,[[1489,'Lantern Rest']]],[13,[[2050,'Black Sun']]],[14,[[434,'Orbital Descent']]]]:['salt','kestrel','vesper','sunline','lanternRest'].map((theme,i)=>[i+8,nearAnchorViews[theme]])
 await mkdir(out,{recursive:true})
 const cache=await mkdtemp(join(tmpdir(),'near-anchors-fixture-'))
 const modules=dirname(dirname(fileURLToPath(import.meta.resolve('vite/package.json'))))
@@ -24,7 +27,7 @@ const server=await createServer({root,configFile:false,base:'/',cacheDir:cache,l
   server:{host:'127.0.0.1',port:0,watch:null,hmr:false,fs:{allow:[root,modules]}},
   plugins:[{name:'near-anchors-fixture',configureServer(app){app.middlewares.use((req,res,next)=>{
     if(req.url!=='/near-anchors-view')return next()
-    res.setHeader('content-type','text/html');res.end('<!doctype html><meta charset=utf-8><title>Sunline captures</title><style>body{margin:0}</style><canvas id=world></canvas><canvas id=dash></canvas>')
+    res.setHeader('content-type','text/html');res.end('<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Sunline captures</title><style>html,body{margin:0;overflow:hidden;width:100%;height:100%}#world{position:fixed;inset:0;display:block;width:100vw;height:100dvh}#dash{display:none}</style><canvas id=world></canvas><canvas id=dash></canvas>')
   })}}]})
 let browser
 try{
@@ -83,7 +86,7 @@ try{
         return {edges,samples}
       }
       const {draws,triangles,passStream,resolution,quality,drawDistance}=w.report()
-      report.push({index,station,label,draws,triangles,passStream,resolution,quality,drawDistance,
+      report.push({index,station,label,css:[innerWidth,innerHeight],draws,triangles,passStream,resolution,quality,drawDistance,
         glError:gl.getError(),left:features(.01,.34,.25,.71),right:features(.66,.99,.25,.71),
         image:canvas.toDataURL('image/png').split(',')[1]})
       }
@@ -94,6 +97,7 @@ try{
   for(const row of rows){
     const {image,...receipt}=row
     const png=Buffer.from(image,'base64')
+    assert.deepEqual(row.css,[viewport.width,viewport.height],'The fixture must not stretch its CSS viewport to fit a supersampled canvas')
     assert(row.draws>0&&row.triangles>0&&row.glError===0)
     assert.equal(row.drawDistance.valley,213)
     assert.equal(row.drawDistance.mode,'near')

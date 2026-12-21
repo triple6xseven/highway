@@ -9,8 +9,8 @@ const previous='highway:'+scope+':'+'0'.repeat(20)
 const integrity='sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
 const assets=Array.from({length:47},(_,i)=>[i?'assets/test-'+i+'.js':'index.html',integrity])
 
-function installer({bad=-1,existing=false,active=false,tabs=[],previousComplete=true,head=previous}={}){
-  const events={},calls=[],committed=new Set(),inventories=[]
+function installer({bad=-1,existing=false,active=false,tabs=[],previousComplete=true,head=previous,stale=-1}={}){
+  const events={},calls=[],policies=[],committed=new Set(),inventories=[]
   const stores=new Set([previous,...existing?[candidate]:[]])
   let pending=0,peak=0,scans=0
   const caches={
@@ -28,12 +28,14 @@ function installer({bad=-1,existing=false,active=false,tabs=[],previousComplete=
         async addAll(requests){
           const paths=Array.from(requests,r=>new URL(r.url).pathname.slice('/highway/'.length))
           calls.push(paths)
+          policies.push(Array.from(requests,r=>r.cache))
           pending+=requests.length
           peak=Math.max(peak,pending)
           await Promise.resolve()
           pending-=requests.length
           assert.equal(name,candidate)
-          assert(requests.every(r=>r.integrity===integrity&&r.cache==='reload'))
+          assert(requests.every(r=>r.integrity===integrity))
+          if(requests.some(r=>r.url===scope+assets[stale]?.[0]&&r.cache==='force-cache'))throw Error('Stale HTTP cache')
           if(paths.includes(assets[bad]?.[0]))throw Error('Network or integrity error')
           paths.forEach(p=>committed.add(p))
         },
@@ -45,13 +47,14 @@ function installer({bad=-1,existing=false,active=false,tabs=[],previousComplete=
   runInNewContext(worker,{self,caches,VERSION,ASSETS:assets,URL,Request,Response,TextEncoder})
   let ready
   events.install({waitUntil:p=>{ready=p}})
-  return {ready,calls,stores,committed,inventories,get peak(){return peak}}
+  return {ready,calls,policies,stores,committed,inventories,get peak(){return peak}}
 }
 test('new offline install bounds outstanding bodies and records readiness only after the last batch',async()=>{
   const job=installer()
   await job.ready
   assert(job.peak<=4)
   assert.deepEqual(job.calls.flat(),assets.map(([path])=>path))
+  assert.deepEqual(job.policies.flat(),assets.map(([path])=>path==='index.html'?'reload':'force-cache'))
   assert.equal(job.inventories.length,1)
   assert.equal(job.inventories[0].completed,assets.length)
   assert.deepEqual(job.inventories[0].record.urls,assets.map(([path])=>scope+path))
@@ -70,6 +73,7 @@ test('same-key rollback reinstalls atomically, even when a late asset is missing
   await assert.rejects(job.ready,/integrity error/)
   assert.equal(job.calls.length,1)
   assert.equal(job.calls[0].length,assets.length)
+  assert(job.policies[0].every(mode=>mode==='reload'))
   assert.equal(job.committed.size,0)
   assert(job.stores.has(candidate)&&job.stores.has(previous))
   assert.equal(job.inventories.length,0)
@@ -93,4 +97,14 @@ test('finish if fresh install, predecessor unknown or incomplete, a window is vi
     assert.deepEqual(job.calls.flat(),assets.map(([p])=>p))
     assert(job.stores.has(previous)&&job.stores.has(candidate))
   }
+})
+
+test('stale HTTP body retries just its four-file batch once with fresh SRI requests',async()=>{
+  const job=installer({stale:17})
+  await job.ready
+  assert.deepEqual(job.calls.filter(paths=>paths.includes(assets[17][0])),[assets.slice(16,20).map(a=>a[0]),assets.slice(16,20).map(a=>a[0])])
+  assert.deepEqual(job.policies[4],Array(4).fill('force-cache'))
+  assert.deepEqual(job.policies[5],Array(4).fill('reload'))
+  assert.equal(job.calls.flat().length,assets.length+4)
+  assert.equal(job.inventories[0].completed,assets.length)
 })

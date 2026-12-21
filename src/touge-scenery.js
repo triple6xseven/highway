@@ -4,7 +4,7 @@ import { packedWindowSteps,drawWindow,drawPassWindow } from './draw-window.js'
 import { radialFade } from './visibility.js'
 import { passSky } from './touge-sky.js'
 import { roofClearance } from './roof-clearance.js'
-import { lookoutStyles,paintLookouts } from './touge-lookouts.js'
+import { lookoutStyles,paintLookoutSteps } from './touge-lookouts.js'
 import { haloBounds,trimHalo } from './touge-halo-window.js'
 import {makeFarPass} from './touge-far.js'
 import {makeOrbitalDistance} from './touge-orbital-distance.js'
@@ -809,7 +809,12 @@ function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
     if(sliced)yield
     const at=faces.length
     const tri=(a,b,c)=>faces.push(a,b,c)
-    paintLookouts(lookout,first,end,width,{anchor,band,box,v,tri,glow,routePoint,tougeGrade,isTunnel})
+    // A forest stand or orbital dock is not a single preparation step:
+    // let the hidden-stream time budget interrupt hand-authored scenery too.
+    // Count work, not time; synchronous misses keep exactly the same order.
+    let boundary=at+1536
+    const pause=sliced?()=>{if(faces.length<boundary)return false;boundary=faces.length+1536;return true}:null
+    yield* paintLookoutSteps(lookout,first,end,width,{anchor,band,box,v,tri,glow,routePoint,tougeGrade,isTunnel},pause)
     if(faces.length>at)scenery={start:at,count:faces.length-at}
   }
   if(sliced)yield
@@ -983,9 +988,9 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
       if(stepSection())break
     }
   }
-  function release(){
+  function release(next){
     discard()
-    far?.release()
+    far?.release(next)
     orbital?.release()
     valley.traverse(node=>node.geometry?.dispose())
     stream.resident-=valley.children.length
@@ -997,7 +1002,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
   const origin={position:new T.Vector3()}
   function sync(index){
     if(active===index)return
-    release()
+    release(index)
     active=index
     sampler=mountainSampler(index)
     sampler.point(tougeLength,0,lap)

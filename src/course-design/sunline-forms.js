@@ -1,4 +1,4 @@
-import {paintSunlineCoast} from './sunline-coast.js'
+import {paintSunlineCoastSteps} from './sunline-coast.js'
 import {paintSunlineSignals} from './sunline-signals.js'
 // Original Sunline forms. The opaque vertices and sparse point lamps go
 // into the normal 120 m roadside batches: no scene objects, texture fetches,
@@ -17,6 +17,9 @@ const sea=-49,seaRows=[-110,-78,-50,-29,-14,14,29,50,78,110]
 const horizonPaint=[0x53315f,0x5c376b,0x514b78,0x3e527b,0x403864,0x53406f,0x5d5284,0x624780,0x594076,0x523368]
 
 export function paintSunline(first,end,width,api){
+  paintSunlineSteps(first,end,width,api).next()
+}
+export function* paintSunlineSteps(first,end,width,api,pause){
   const {anchor,band,box,v,tri,glow,routePoint,tougeGrade}=api
   const p=(x,y,z,c,m=1)=>v(x/width,y,z,c,m)
   const block=(x,y,z,w,h,d,c)=>box(x/width,y,z,w/width,h,d,c)
@@ -47,6 +50,7 @@ export function paintSunline(first,end,width,api){
     strip(first,end,k*(edge+2.55),-.29,k*(edge+3.45),-1.72,plum,deep)
     strip(first,end,k*(edge+.90),-.155,k*(edge+1.00),-.162,k<0?coral:cyan)
     for(let s=first;s<end;s+=24){
+      if(pause?.())yield
       at(s)
       block(k*(edge+1.48),.17,0,.39,.61,.52,ceramic)
       block(k*(edge+1.47),.507,0,.53,.095,.34,k<0?blush:cyan)
@@ -63,6 +67,7 @@ export function paintSunline(first,end,width,api){
   // Irregular opaque dashes from the same warm palette as the sun.
   // Brightness changes in clipped groups, not perpetual full screen lines.
   for(let s=first+4;s<end;s+=16){
+    if(pause?.())yield
     at(s)
     const g=tougeGrade(s),wakeY=sea-here.y+.08
     for(const k of [-1,1]){
@@ -157,6 +162,8 @@ export function paintSunline(first,end,width,api){
     [1495,-1,0],[1548,-1,1],[1607,-1,2],[1800,1,0],[1912,1,1]])if(s>=first&&s<end)mirrorLock(s,k,i)
 
 
-  paintSunlineCoast(first,end,width,api)
+  if(pause?.())yield
+  yield* paintSunlineCoastSteps(first,end,width,api,pause)
+  if(pause?.())yield
   paintSunlineSignals(first,end,width,api)
 }

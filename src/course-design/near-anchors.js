@@ -18,7 +18,7 @@ const chapters={
   ],
   vesper:[
     [56,1,'receiver',22],[104,-1,'dipole',25],[213,1,'phase',23],[309,-1,'receiver',23],
-    [529,-1,'dipole',27],[612,1,'phase',24],[746,-1,'receiver',23],[864,1,'dipole',26],
+    [529,-1,'dipole',27],[552,1,'receiver',23],[746,-1,'phase',23],[864,1,'dipole',26],
     [1016,-1,'phase',25],[1425,1,'dipole',32],[1517,1,'receiver',26],[1606,-1,'phase',23],
     [1779,1,'receiver',24],[1996,-1,'dipole',24],[2140,1,'phase',23],[2313,-1,'receiver',26]
   ],

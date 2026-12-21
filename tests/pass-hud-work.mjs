@@ -171,6 +171,10 @@ window.passHudWork=()=>{
           await page.waitForFunction(()=>/Time|Drift/.test(document.querySelector('#passGhost small')?.textContent??''))
           const ghostBefore=await el('passGhost').getAttribute('aria-pressed')
           await tap('passGhost')
+          if(name==='candidate'){
+            await page.waitForFunction(()=>document.querySelector('#passGhost').getAttribute('aria-pressed')==='mixed')
+            await tap('passGhost')
+          }
           await page.waitForFunction(()=>document.querySelector('#passGhost').getAttribute('aria-pressed')==='false')
           await tap('passGhost')
           await page.waitForFunction(()=>document.querySelector('#passGhost').getAttribute('aria-pressed')==='true')
@@ -189,7 +193,8 @@ window.passHudWork=()=>{
           assert.deepEqual(errors,[])
           if(name==='candidate'&&baseline){
             const old=results.baseline[mode]
-            assert.deepEqual(metrics.snapshots,old.snapshots,'visible values or state changed')
+            assert.deepEqual(Object.entries(metrics.snapshots).map(([k,{title,...v}])=>[k,v]),
+              Object.entries(old.snapshots).map(([k,{title,...v}])=>[k,v]),'score HUD values or state changed')
             assert.deepEqual(metrics.resolution,old.resolution)
             for(const hz of [30,60]){
               const a=old.rates[hz],b=metrics.rates[hz]

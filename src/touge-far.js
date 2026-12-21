@@ -3,29 +3,33 @@ import * as T from 'three'
 // Standalone routes own one extra depth-tested batch beyond their detailed
 // 120 m sections. These are distant landforms, never substitutes for the
 // road collision, close silhouettes, lights, or City-connected geometry.
+// A bend can put a station's radial offset behind the chase camera, or
+// inside the far layer's 126 m exclusion from a *different* section.
+// Place the existing silhouettes across the approach sightlines, keeping
+// their palette, geometry, lap wrap and single draw unchanged.
 const scenes={
   8:{style:'salt',ink:[0x657a89,0x88aaad,0xb7c9b0],haze:0x9ca8a7,marks:[
     [188,-174,147,35,13],[391,244,154,56,19],[595,-206,140,56,11],[811,194,163,76,15],
     [1100,-217,179,77,16],[1385,186,165,44,14],[1643,-188,126,56,10],[1956,210,177,70,19],[2224,-181,163,49,12]]},
   9:{style:'crag',ink:[0x52667e,0x748ba1,0xabc0c9],haze:0x9cabc0,marks:[
-    [205,179,104,75,47],[438,-220,129,91,67],[687,180,118,86,57],[957,-205,144,82,72],
-    [1211,226,137,88,68],[1490,-222,110,103,71],[1727,192,103,68,46],[2120,-226,151,108,67],[2258,192,97,57,38]]},
+    [154,114,104,75,47],[455,-239,129,91,67],[653,235,118,86,57],[940,-188,144,82,72],
+    [1177,161,137,88,68],[1558,-229,110,103,71],[1727,223,103,68,46],[2205,-161,151,108,67],[2258,192,97,57,38]]},
   10:{style:'relay',ink:[0x303a69,0x535586,0x8e88aa],haze:0x655f88,marks:[
-    [229,-169,124,71,29],[487,200,124,67,36],[773,-210,155,90,25],[954,164,92,55,26],
-    [1218,-217,133,66,33],[1496,191,122,61,24],[1750,-183,102,72,29],[2055,228,163,108,41],[2290,-161,103,59,25]]},
+    [297,-104,124,71,29],[470,135,124,67,36],[722,-145,155,90,25],[920,123,92,55,26],
+    [1303,-152,133,66,33],[1564,126,122,61,24],[1750,-118,102,72,29],[2055,163,163,108,41],[2273,-96,103,59,25]]},
   11:{style:'sunline',ink:[0x544364,0x8f6485,0xc18ba6],haze:0xb888ae,marks:[
     // Offshore Art Deco districts and their tide-dark foundations. Tall
     // capstones alternate sides; long lower banks leave breaks around them.
-    [235,-158,113,102,56],[324,182,127,81,34],[457,-117,117,91,36],[645,222,140,104,50],
-    [763,-184,188,94,35],[1055,72,93,76,30],[1144,72,79,79,57],[1213,60,117,84,37],
-    [1460,-172,125,83,52],[1602,190,126,101,43],[1800,-204,179,93,26],[1964,192,132,88,48],
-    [2140,-176,147,71,55],[2292,188,140,94,34]]},
+    [150,-105,113,102,56],[273,117,127,81,34],[491,-100,117,91,36],[645,157,140,104,50],
+    [797,-131,188,94,35],[1055,72,93,76,30],[1144,72,79,79,57],[1213,94,117,84,37],
+    [1511,-107,125,83,52],[1602,149,126,101,43],[1800,-139,179,93,26],[1964,127,132,88,48],
+    [2157,-111,147,71,55],[2309,123,140,94,34]]},
   12:{style:'rest',ink:[0x26373e,0x3e5551,0x607271],haze:0x52665f,marks:[
-    [203,-158,96,63,12],[425,187,115,84,20],[711,-205,144,68,13],[901,164,99,66,14],
-    [1198,-197,116,75,12],[1435,181,125,66,17],[1676,-205,129,85,11],[1974,196,116,91,15],[2259,-180,114,49,15]]},
+    [203,-93,96,63,12],[425,122,115,84,20],[711,-140,144,68,13],[986,99,99,66,14],
+    [1181,-132,116,75,12],[1503,116,125,66,17],[1761,-140,129,85,11],[1974,131,116,91,15],[2208,-115,114,49,15]]},
   13:{style:'caldera',ink:[0x252839,0x434259,0x666477],haze:0x58546b,marks:[
-    [181,-159,106,82,26],[415,204,124,100,28],[641,-193,120,67,29],[865,176,112,92,29],
-    [1173,-194,131,72,29],[1427,184,106,82,30],[1656,-212,132,77,31],[1851,168,113,74,27],[2200,-181,102,57,24]]}
+    [147,-94,106,82,26],[347,139,124,100,28],[556,-128,120,67,29],[865,111,112,92,29],
+    [1207,-129,131,72,29],[1495,119,106,82,30],[1639,-147,132,77,31],[1851,103,113,74,27],[2149,-116,102,57,24]]}
 }
 const sea=-49,seaInk=[0x6a587d,0x59446e,0x53315f,0x5c376b,0x523368,0x55436e,0x6a587d]
 const offsets=[-583,-247,-111,0,111,247,583]
@@ -70,10 +74,22 @@ export function buildFarPass(route,sampler){
     for(let i=0;i<a.length;i++){const j=(i+1)%a.length;quad(a[i],a[j],b[j],b[i])}
   }
   function cap(a){for(let i=1;i<a.length-1;i++)tri(a[0],a[i],a[i+1])}
-  function plateau(y,w,d,h,x=0,z=0,tilt=0){
+  function plateau(y,w,d,h,x=0,z=0,tilt=0,crag=-1){
     const lowest=ring(outline,y-h*.28,w,d,x,z,ink)
     const middle=ring(outline,y+h*.17,w*.98,d*.9,x,z,shade,tilt*.23)
     const upper=ring(outline,y+h*.77,w*.56,d*.61,x-w*.09,z+d*.05,edge,tilt)
+    if(crag>=0){
+      // A broken glacier crest, not the flat cap used for tidal islands.
+      // Keep exactly seven rim vertices: the lit seracs and dark saddles
+      // belong to the same rock, not an extra layer of far geometry.
+      const heights=[.30,.88,.15,.57,.07,.68,.34]
+      for(let j=0;j<upper.length;j++){
+        const cut=heights[(j+crag)%7]
+        upper[j][1]+=h*(cut-.44)
+        middle[j][1]+=h*(cut-.55)*.34
+        upper[j][3]=cut>.57?edge:cut<.3?ink:shade
+      }
+    }
     wall(lowest,middle);wall(middle,upper);cap(upper)
   }
   function terrace(y,w,d,h,x,z,base=shade,lip=edge,balcony=0){
@@ -99,17 +115,28 @@ export function buildFarPass(route,sampler){
       plateau(y-10,w,d,h,0,0,k*5)
       terrace(y-4,w*.78,d*.19,2.1,-w*.16,-d*.13,shade,edge)
     }else if(spec.style==='crag'){
-      plateau(y-17,w,d,h,0,0,k*10)
-      plateau(y-9,w*.47,d*.64,h*.68,-w*.31,d*.12,-k*8)
+      plateau(y-17,w,d,h,0,0,k*10,i)
+      plateau(y-9,w*.47,d*.64,h*.68,-w*.31,d*.12,-k*8,i+3)
     }else if(spec.style==='relay'){
       plateau(y-15,w,d,h)
-      // A transmitter skyline: sill, narrow mast and a tilted panel dish.
-      const a=y+h*.58-15,lean=k*3
-      terrace(a,w*.23,d*.21,4.2,-w*.12,-d*.04)
-      tri(p(-8,a,0,ink),p(1,a+35,5,edge),p(5,a,0,shade))
-      tri(p(-12,a+23,-9,shade),p(12,a+27,4,edge),p(9,a+16,3,ink))
-      tri(p(-12,a+23,-9,shade),p(9,a+16,3,ink),p(-8,a+16,-9,shade))
-      tri(p(12,a+28,7,ink),p(lean,a+42,9,edge),p(15,a+24,10,shade))
+      // A tipped parabolic reflector with a visible pedestal and feed.
+      // The broad side faces toward the road instead of reading as a mast
+      // end-on. Fourteen triangles, the same allowance as the old tower.
+      const a=y+h*.61-15,R=14+turn*1.6,Y=a+20
+      const rear=p(4*k,Y-2,-2,ink),disc=p(2*k,Y-.8,-1,shade),rim=[]
+      for(let j=0;j<6;j++){
+        const t=(j+.5)*Math.PI/3,u=R*Math.cos(t),v=R*Math.sin(t)
+        rim.push(p(.65*u+.40*k*v,Y+.82*v,.76*k*u-.34*v,j%3?edge:shade))
+      }
+      for(let j=0;j<6;j++){
+        const next=rim[(j+1)%6]
+        tri(disc,rim[j],next)
+        if(j%2===0)tri(rear,next,rim[j])
+      }
+      const foot=p(0,a-.8,.5,ink),L=p(-8,a-3,1,shade),B=p(5,a-3,-6,shade),C=p(6,a-3,8,ink)
+      tri(L,B,rear);tri(B,C,rear);tri(C,L,rear)
+      const focus=p(-8*k,Y+9,8,edge)
+      tri(rim[1],focus,rim[2]);tri(foot,focus,disc)
     }else if(spec.style==='sunline'){
       plateau(sea+16+(y*.26),w,d,h,0,0,k*6)
       const summit=sea+16+y*.26+h*.74,step=w*k*(turn===2?.11:-.08)
@@ -181,23 +208,32 @@ export function makeFarPass(parent){
         diffuseColor.rgb=mix(diffuseColor.rgb,farMist,smoothstep(126.,farReach,d)*.58);
       `)
   }
-  let mesh=null,route=-1
-  function release(){
-    if(!mesh)return
-    mesh.removeFromParent()
-    mesh.geometry.dispose()
-    material.dispose()
-    mesh=null
+  let mesh=null,route=-1,materialOwned=false
+  function release(next){
+    // Adjacent authored passes use the *same* program and uniforms. Drop
+    // old vertex buffers now, but don't unlink the shared program merely
+    // to re-link it on the next pass. A parked/abandoned selection owns
+    // no route geometry and an ordinary release always retires the program.
+    if(mesh){
+      mesh.removeFromParent()
+      mesh.geometry.dispose()
+      mesh=null
+    }
     route=-1
+    if(materialOwned&&!scenes[next]){
+      material.dispose()
+      materialOwned=false
+    }
   }
   return {update(index,sampler,translation,observer,lapOffset){
     if(index!==route){
-      release()
+      release(index)
       route=index
       const geometry=buildFarPass(index,sampler)
       if(!geometry)return
       mist.value.setHex(scenes[index].haze)
       mesh=new T.Mesh(geometry,material)
+      materialOwned=true
       // The vertices shift to the nearest lap via the same route basis as
       // the detailed sections, so unshifted CPU bounds are not applicable.
       mesh.frustumCulled=mesh.matrixAutoUpdate=false
@@ -209,11 +245,13 @@ export function makeFarPass(parent){
     mesh.matrixWorldNeedsUpdate=true
     eye.value.copy(observer)
     lap.value.copy(lapOffset)
-  },release,parkGPU(){mesh?.geometry.dispose()},lost(){
+  },release,parkGPU(){
+    if(mesh)mesh.geometry.dispose()
+    else release()
+  },lost(){
     // Restorable Three objects keep all their CPU data and replay only the
     // buffer/program upload; detach renderer-generation callbacks on loss.
-    if(!mesh)return
-    mesh.geometry.dispose()
-    material.dispose()
+    if(mesh){mesh.geometry.dispose();material.dispose()}
+    else release()
   }}
 }

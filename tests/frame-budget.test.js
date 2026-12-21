@@ -854,3 +854,37 @@ test('final wide surface uses clipped sustained stalls, not one long callback or
   assert.ok(wide.wideRelief)
   assert.ok(!ordinary.wideRelief&&!locked.wideRelief&&!fixed.wideRelief)
 })
+
+test('phone Saver preserves a usable 30 Hz callback train and returns to a 30 FPS ceiling on recovery',()=>{
+  const saver=new Pacer(),strict=new Pacer()
+  const plan=renderPlan(detectDevice({userAgent:'iPhone'}),'auto',normalizeGraphics({saver:true}))
+  assert.equal(plan.target,30)
+  let now=1000
+  for(let i=0;i<60;i++){
+    now+=1000/60
+    saver.due(now,plan.target,'saver')
+    strict.due(now,30)
+  }
+  let available=0,saved=0,strictDraws=0,maxGap=0,prev=0
+  // A 33.3ms mean isn't a regular 33.3ms clock: alternating one and three
+  // refreshes used to make each draw skip one of the browser's callbacks.
+  for(let i=0;i<240;i++){
+    now+=(i%2===0?1:3)*1000/60
+    const a=saver.due(now,plan.target,'saver'),b=strict.due(now,30)
+    if(i<80)continue
+    available++
+    if(b)strictDraws++
+    if(a){if(prev)maxGap=Math.max(maxGap,now-prev);prev=now;saved++}
+  }
+  assert.equal(saved,available)
+  assert.ok(strictDraws<=available*.6)
+  assert.ok(maxGap<=50.001)
+  for(const panel of [32,48,60,90,120]){
+    let count=0,start=now
+    for(let i=0;i<panel*6;i++){
+      now+=1000/panel
+      if(saver.due(now,plan.target,'saver')&&now-start>2000.0001)count++
+    }
+    assert.ok(count>=116&&count<=122,`display recovers to ${panel} Hz; Saver submitted ${count} draws`)
+  }
+})

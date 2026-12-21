@@ -105,7 +105,7 @@ test('Orbital Descent follows the ordinary Downhill simulation, renderer, and re
   assert.deepEqual(orbital.marks,other.marks)
 })
 
-test('only single-view phone Auto protects scarce callbacks in the actual driving loop',()=>{
+test('single-view phone Auto and Saver protect scarce callbacks in the actual driving loop',()=>{
   for(const options of [
     {phone:true},{android:true},{phone:true,city:false},{android:true,city:false},{phone:true,ridge:true}
   ]){
@@ -116,17 +116,23 @@ test('only single-view phone Auto protects scarce callbacks in the actual drivin
   }
   assert.equal(fixture({phone:true,ridge:true,wide:true,fpsMode:'auto'}).pacing[2],'wide')
   const uncapped=fixture({phone:true,target:60,fpsMode:'auto'})
-  assert.equal(uncapped.pacing[2],false,'the pacer only bypasses an automatic 30 Hz cap')
+  assert.equal(uncapped.pacing[2],false,'the pacer does not intervene without a 30 FPS target')
   assert.equal(uncapped.adaptation[3],true,'budget still measures scarce uncapped arrivals')
   for(const options of [
     {fpsMode:'auto'},{city:false,fpsMode:'auto'},{ridge:true,fpsMode:'auto'},
     {phone:true,ridge:true,fpsMode:'30'},{phone:true,fpsMode:'60',target:60},
-    {phone:true,fpsMode:'120',target:120},{phone:true,fpsMode:'auto',saver:true},
+    {phone:true,fpsMode:'120',target:120},{fpsMode:'auto',saver:true},
+    {phone:true,fpsMode:'auto',saver:true,paired:true},
     {android:true,fpsMode:'auto',paired:true}
   ]){
     const {pacing,adaptation}=fixture(options)
     assert.equal(pacing[2],false)
     assert.equal(adaptation[3],false)
+  }
+  for(const options of [{phone:true},{android:true}]){
+    const {pacing,adaptation}=fixture({...options,saver:true,city:false,course:{index:14}})
+    assert.deepEqual(pacing,[100,30,'saver'])
+    assert.equal(adaptation[3],false,'Saver does not inherit Auto quality adaptation')
   }
 })
 

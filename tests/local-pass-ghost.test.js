@@ -151,7 +151,7 @@ const openBoard=runInNewContext(`
   const fillPractice=()=>referenceChecks++
   ${component('  function book(', '  function refresh(')}
   ${component('  function fillPersonal(','  function reflect(')}
-  ${component('  async function autoPace(','  echo.onclick')}
+  ${component('  async function autoPace(','  watch.onclick')}
   ${component('  function finish(','  function personal(')}
   ${component('  function attach(g)','  function hide()')}
   return {

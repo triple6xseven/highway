@@ -152,8 +152,9 @@
     left:clamp(50%,calc(var(--l) + 300px),calc(100% - var(--r) - 72px))
   }
 }
-#hud #passGhost.empty:not([aria-pressed=true]){color:#c2b9db;border-color:#938bb269;background:#18122fc9}
+#hud #passGhost.empty[aria-pressed=false]{color:#c2b9db;border-color:#938bb269;background:#18122fc9}
 #hud #passGhost[aria-pressed=true]{color:#210929;background:linear-gradient(155deg,#fff1a7,#ffad7f 45%,#ff6fb7 78%,#b884ff);border-color:#ffe8b1;box-shadow:0 0 12px #ff56be42}
+#hud #passGhost[aria-pressed=mixed],#worldGhostOptions #showLeader[aria-pressed=mixed]{color:#a7fff5;border-color:#76dfcf;background:#1a3b46}
 #hud #passGhost svg{width:16px;height:16px;flex-shrink:1}
 #hud #passGhost small{white-space:pre-line;text-align:center;font-weight:700;font-size:10px;line-height:1.04}
 #hud #descentChip.folded+#passActions{display:flex;gap:4px}

@@ -35,7 +35,7 @@ export function blackSunGround(s,side,x) {
   return -.27-2.6*lip+(terrain+wave)*lip-(5.8+10.2*ashBowl(s))*talus
 }
 
-export function paintBlackSun(first,end,width,api){
+export function* paintBlackSunSteps(first,end,width,api,pause){
   const {anchor,band,box,v,tri,glow,isTunnel,tougeGrade}=api
   const at=s=>anchor(s)
   const p=(x,y,z,c,m=1)=>v(x/width,y,z,c,m)
@@ -46,6 +46,7 @@ export function paintBlackSun(first,end,width,api){
   const within=s=>s>=first&&s<end
 
   for(const side of [-1,1]){
+    if(pause?.())yield
     const edge=5.2*width
     // Broad pale safety marker on the solid shoulder, not an additional
     // lane. At speed the two subtle pulses distinguish near and far edge.
@@ -138,7 +139,7 @@ export function paintBlackSun(first,end,width,api){
     [162,-1,30.2,8.8,17.1,26],
     [1434,-1,34,10.3,21.5,23],[1503,1,33.3,9.4,19.5,15],[1541,1,41.9,11.3,23.3,10],
     [2070,-1,29.7,7.2,12.9,27],[2112,-1,46.9,10.7,18.2,9]
-  ])if(within(s))blade(s,k,x,r,h,n)
+  ])if(within(s)){if(pause?.())yield;blade(s,k,x,r,h,n)}
 
   // Layered basalt teeth pinch the dogleg, then the lower caldera
   // deliberately opens for the planetary horizon and the radio dish.
@@ -156,7 +157,7 @@ export function paintBlackSun(first,end,width,api){
     [1660,-1,33,8,7.2,47],[1710,-1,27,8.7,13,48],[1757,1,25,6.0,14,50],
     [1803,1,23,6.1,12,51],[1928,-1,27,6.8,14,53],[2288,-1,25,5.7,11,55]
   ]
-  for(const [s,k,x,r,h,n] of teeth)if(within(s))column(s,k,k*x,r,h,n)
+  for(const [s,k,x,r,h,n] of teeth)if(within(s)){if(pause?.())yield;column(s,k,k*x,r,h,n)}
 
   // Eroded horizontal lava shelves across the ash floor are read as
   // long broken silhouettes, not another wall of upright columns.
@@ -190,7 +191,7 @@ export function paintBlackSun(first,end,width,api){
     [1390,-1,42,15,32,15.8,1.23],[1438,-1,52,22,32,26.8,3.21],
     [1544,1,52,20,33,25.7,3.6],[1608,1,43,16,24,16.9,4.2],
     [1951,-1,47,19,25,18.3,1.94]
-  ])if(within(s))mesa(s,k,x,r,d,h,a)
+  ])if(within(s)){if(pause?.())yield;mesa(s,k,x,r,d,h,a)}
 
   // Chips from the eroded flow at shoulder scale. A few dark tails
   // under the higher profile make the first field and the ash traverse
@@ -200,7 +201,7 @@ export function paintBlackSun(first,end,width,api){
     [1416,1,14.4,5.9,11.7,4.9,1.8],[1452,-1,15.2,6.8,10.1,4.8,3.1],
     [1495,-1,24.3,9.3,15.9,6.2,5.1],[1532,1,18.3,5.8,13.4,5.6,3.5],
     [1638,-1,16.4,8.1,9.9,4.4,4.9]
-  ])if(within(s))mesa(s,k,x,r,d,h,a)
+  ])if(within(s)){if(pause?.())yield;mesa(s,k,x,r,d,h,a)}
 
   // Seam is dug into the two stone shoulders but has an unobstructed
   // crown >5 m high and inner faces beyond the route's actual width.
@@ -208,6 +209,7 @@ export function paintBlackSun(first,end,width,api){
   // not flare across the scene or run into the racing view.
   for(let s=first;s<end;s+=8){
     if(!isTunnel(s))continue
+    if(pause?.())yield
     for(const k of [-1,1]){
       ribbon(s,s+8,k*6.28,-.38,k*6.28,3.8,shade,liner)
       ribbon(s,s+8,k*6.28,3.8,k*3.93,5.43,liner,roof)

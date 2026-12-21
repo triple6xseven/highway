@@ -16,7 +16,7 @@ export const orbitalStyle=Object.freeze({theme:'orbital',accent:C.violet,
 
 export const orbitalScenes=Object.freeze([
   [62,'Helios elevator'],[104,'Helios iris'],[276,'Solar Bank'],
-  [470,'Switchback Truss'],[498,'Transfer collar'],[526,'Transfer bridge'],[653,'Switchback Truss'],
+  [470,'Transfer radiator'],[498,'Transfer collar'],[526,'Transfer bridge'],[653,'Switchback Truss'],
   [1067,'Observation Arc'],[1166,'Observation dock'],
   [1304,'Habitat Spiral'],[1460,'Habitat radiator'],[1572,'Crossover Rail'],[1596,'Crossover comms'],
   [1654,'Crossover Rail'],[1931,'Terminator Sweep'],[2040,'Terminator repeater'],
@@ -45,7 +45,7 @@ const font={
   4:[[.72,.08,.72,.92],[.72,.92,.12,.34],[.12,.34,.92,.34]]
 }
 
-export function paintOrbital(first,end,width,api){
+export function* paintOrbitalSteps(first,end,width,api,pause){
   const {anchor,v,tri,glow,tougeGrade}=api
   const route=mountainSampler(14),edge=5.2*width
   // Scenery follows canonical bank regardless of driving direction. Horizontal
@@ -95,7 +95,7 @@ export function paintOrbital(first,end,width,api){
       prev=row;s=Math.min(stop,(Math.floor(s/interval)+1)*interval)
     }
   }
-  const on=(s,draw)=>{if(s>=first&&s<end){at(s);draw(s)}}
+  function* on(s,draw){if(s>=first&&s<end){if(pause?.())yield;at(s);draw(s)}}
   const rail=s=>.67-.23*clamp((s-770)/100,0,1)*clamp((1090-s)/75,0,1)
   const inkstripe=(x,y,z,w,h,c)=>{
     face([x-w*.5,y,z],[x+w*.5,y,z],[x+w*.5,y+h,z],[x-w*.5,y+h,z],c)
@@ -124,13 +124,17 @@ export function paintOrbital(first,end,width,api){
   // Continuous stepped upper skin, translucent-looking low accent rails and
   // a separate thin lower chord; the chassis has genuine open void beneath it.
   for(const k of [-1,1]){
+    if(pause?.())yield
     strip(first,end,8,()=>[[k*(edge-.012),-.075,C.carbon],[k*(edge+.24),-.075,C.steel],
       [k*(edge+.94),-.14,C.chrome],[k*(edge+1.44),-.41,C.forged],[k*(edge+1.20),-.70,C.void]])
+    if(pause?.())yield
     strip(first,end,8,s=>{const h=rail(s);return [[k*(edge+1.17),h-.075,C.lilac],
       [k*(edge+1.22),h,C.violet],[k*(edge+1.33),h+.025,C.fog],[k*(edge+1.43),h-.08,C.forged]]})
+    if(pause?.())yield
     strip(first,end,12,()=>[[k*(edge+1.96),-3.00,C.void],[k*(edge+2.10),-2.85,C.steel],
       [k*(edge+1.78),-2.60,C.chrome],[k*(edge+1.56),-2.76,C.carbon]])
     for(let s=Math.ceil(first/12)*12;s<end;s+=12){
+      if(pause?.())yield
       at(s)
       const x=k*(edge+1.27),h=rail(s)
       face(foot(x,-.17,-.37),foot(x,h,-.14),foot(x,h,.06),foot(x,-.17,.30),C.chrome)
@@ -172,7 +176,7 @@ export function paintOrbital(first,end,width,api){
     beam([x+dx,1.6,-4.13],[x+slope,tall*.76,4.87],.36,C.carbon,C.chrome)
     return x
   }
-  on(62,()=>{
+  yield* on(62,()=>{
     const k=1,x=supports(k,5.3,-1.9,19.5)
     // Split folding elevator knuckle and protective glazed lift opening. The
     // tall diagonal reaches *vertically*, not as a barrier across the road.
@@ -187,7 +191,7 @@ export function paintOrbital(first,end,width,api){
     g([x-3.5,19.77,-4.2],C.amber,2.71)
     g([x+6.52,31,2.05],C.violet,1.78)
   })
-  on(104,()=>{
+  yield* on(104,()=>{
     const x=edge+5.9
     linear(foot(edge+1.42,-.97,1.08),[x+1.75,9.2,0],1.42,.84,C.forged,C.chrome)
     annulus(x+2,11.64,1.03,5.2,.51,.73,.66,5.6,10,C.chrome)
@@ -229,10 +233,10 @@ export function paintOrbital(first,end,width,api){
     annulus(x,level+1.08,-1.9,2.28,.49,.59,0,TAU,8,C.ceramic)
     g(tip,C.amber,1.91)
   }
-  on(276,()=>array(-1,8.5,4.32,6.45))
-  on(1460,()=>array(1,9.8,3.8,4.8))
-  on(1931,()=>array(1,6.8,4.4,6.0))
-  on(2040,()=>array(-1,10.2,-1.75,5.5))
+  yield* on(276,()=>array(-1,8.5,4.32,6.45))
+  yield* on(1460,()=>array(1,9.8,3.8,4.8))
+  yield* on(1931,()=>array(1,6.8,4.4,6.0))
+  yield* on(2040,()=>array(-1,10.2,-1.75,5.5))
 
   function lintel(k,tall,suffix=false){
     const x=k*(edge+3.1)
@@ -248,8 +252,32 @@ export function paintOrbital(first,end,width,api){
     block(x+k*1.22,8.64,-1.66,2.56,2.48,1.96,.28,suffix?C.ochre:C.ceramic,C.forged)
     g([x+k*.6,tall-2.10,-1.87],suffix?C.violet:C.amber,2.12)
   }
-  on(470,()=>lintel(-1,15.2))
-  on(498,()=>{
+  yield* on(470,()=>{
+    // An outboard heat exchanger balances the transfer collar on the
+    // inside of the bank. Hinge and braces are bolted to the deck; keep
+    // the cut-out beside Earth clear, rather than adding another gantry.
+    const base=foot(-edge-1.42,-.95,0),hinge=[-edge-5.2,6.85,-.37]
+    linear(base,hinge,1.46,1.10,C.forged,C.chrome)
+    linear(foot(-edge-1.6,-1.44,4.4),hinge,1.19,.70,C.carbon,C.chrome)
+    const panel=(u,v)=>[hinge[0]-.67*u+.82*v,hinge[1]+u*.72+v*.32,hinge[2]+.12*u+.54*v]
+    beam(panel(0,-4),panel(0,4.9),.80,C.ochre,C.ceramic)
+    beam(panel(0,0),panel(21.3,0),.48,C.forged,C.chrome)
+    for(let i=0;i<4;i++){
+      const lo=.8+i*5.15,hi=lo+4.65,W=4.3-.43*i
+      for(const k of [-1,1]){
+        const a=k*.28,b=k*W
+        // One surface, not coplanar decals. Only the two exposed tips
+        // carry a ceramic cap; the inner fins reveal the dark backing.
+        const cap=i===0||i===3,cut=cap?hi-.32:hi
+        const hue=i%2?C.cell:C.gloss
+        const A=p(panel(lo,a),hue,.9),B=p(panel(cut,a),hue),C0=p(panel(cut,b),hue,1.08),D=p(panel(lo,b),hue,.98)
+        q(A,B,C0,D)
+        if(cap)q(B,p(panel(hi,a),C.ceramic),p(panel(hi,b),C.ceramic),C0)
+      }
+    }
+    g(panel(21.3,0),C.amber,1.75)
+  })
+  yield* on(498,()=>{
     const x=edge+7.6,y=12.02
     // Visually a sliced industrial rotor: the low approach lugs are outside
     // the deck and the open-top entry hoop reaches across well above tyres.
@@ -265,10 +293,10 @@ export function paintOrbital(first,end,width,api){
     beam([xx,2.66,-3.99],[xx+4.83,6.96,-3.54],.94,C.chrome,C.shell)
     g([xx+4.73,6.94,-4.14],C.amber,2.3)
   })
-  on(526,()=>lintel(1,16.9,true))
-  on(653,()=>lintel(-1,13.4,true))
-  on(1572,()=>lintel(-1,16.2))
-  on(1596,()=>{
+  yield* on(526,()=>lintel(1,16.9,true))
+  yield* on(653,()=>lintel(-1,13.4,true))
+  yield* on(1572,()=>lintel(-1,16.2))
+  yield* on(1596,()=>{
     const x=edge+12.47,y=17.42
     const n=unit([-.38,.20,-.94]),right=unit(cross(n,[0,1,0])),up=cross(right,n)
     const a=([u,v,s])=>add([x,y,.9],add(add(scale(right,u),scale(up,v)),scale(n,s)))
@@ -293,7 +321,7 @@ export function paintOrbital(first,end,width,api){
     g(a([.34,.16,5.20]),C.cyan,2.05)
     g(needle,C.ruby,1.81)
   })
-  on(1654,()=>lintel(1,14.6,true))
+  yield* on(1654,()=>lintel(1,14.6,true))
 
   function dock(k,reach,prominence){
     const x=k*(edge+reach),z=0,w=prominence?20.2:13.9,y=prominence?7.31:5.52,h=prominence?9.8:7.18
@@ -338,12 +366,12 @@ export function paintOrbital(first,end,width,api){
     }
     g([x-k*fw*.45,y+h*.40,-10.9],C.amber,2.20)
   }
-  on(1067,()=>dock(1,18,false))
-  on(1166,()=>dock(-1,11.8,false))
-  on(1304,()=>dock(1,14.8,true))
-  on(2217,()=>dock(-1,13.2,true))
+  yield* on(1067,()=>dock(1,18,false))
+  yield* on(1166,()=>dock(-1,11.8,false))
+  yield* on(1304,()=>dock(1,14.8,true))
+  yield* on(2217,()=>dock(-1,13.2,true))
 
-  on(2288,()=>{
+  yield* on(2288,()=>{
     lintel(1,17.2)
     const x=-edge-5.50
     linear(foot(x,-1.83,-3.14),[x,13.69,-.87],1.42,.55,C.carbon,C.chrome)
@@ -351,7 +379,7 @@ export function paintOrbital(first,end,width,api){
     beam([x,13.63,-.88],[x+5.3,15.89,-.62],.32,C.chrome,C.lilac)
     g([x+5.33,15.9,-.66],C.violet,1.79)
   })
-  on(2364,()=>{
+  yield* on(2364,()=>{
     for(const k of [-1,1]){
       const x=k*(edge+2.3),y=k>0?5.3:4.85
       linear(foot(x,-.97,-.39),[x,y,.61],.77,.37,C.steel,C.chrome)

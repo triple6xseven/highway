@@ -17,8 +17,8 @@ const clientSettleMs = 3000
 let anonymousUntil = 0
 const pinKey = id => 'pin/' + VERSION + '/' + id
 
-function requestFor(url, signal) {
-  return new Request(url, { cache: 'reload', integrity: files.get(url), signal })
+function requestFor(url, signal, cache = 'reload') {
+  return new Request(url, { cache, integrity: files.get(url), signal })
 }
 
 async function metadata(key) {
@@ -185,7 +185,19 @@ self.addEventListener('install', event => {
           // A clean foreground registration can retry the same candidate.
           // Finish the in-flight batch but queue no more speculative bodies.
           if (i && await defer()) throw Error('Offline update deferred until foreground')
-          await cache.addAll(inventory.slice(i, i + batchSize).map(url => requestFor(url)))
+          const batch = inventory.slice(i, i + batchSize)
+          try {
+            // Each response is still checked against THIS release's SRI by
+            // Fetch. Reuse an HTTP-cached body even when its HTTP freshness
+            // lifetime or Pages ETag expired. No predecessor cache is trusted.
+            await cache.addAll(batch.map(url => requestFor(url, undefined, url === home ? 'reload' : 'force-cache')))
+          } catch (error) {
+            // A stable URL may contain a previous version in the HTTP cache.
+            // Replace the entire failed (atomic) batch with fresh SRI requests
+            // once; never retry the whole install or stage unchecked bytes.
+            if (await defer()) throw error
+            await cache.addAll(batch.map(url => requestFor(url)))
+          }
         }
       }
       await remember('inventory/' + VERSION, { urls: inventory, predecessors })

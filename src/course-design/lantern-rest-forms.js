@@ -1,5 +1,5 @@
 import {lanternTarn} from './lantern-rest.js'
-import {paintLanternWetland} from './lantern-rest-wetland.js'
+import {paintLanternWetlandSteps} from './lantern-rest-wetland.js'
 
 export const lanternRestStyle=Object.freeze({
   theme:'lanternRest',accent:0xffbd76,bank:-3.6,
@@ -25,6 +25,9 @@ const ash=0x31343d,cedar=0x6b5750,amber=0xffc079
 const edge=s=>15.4+5.25*Math.sin((s-from)*.012)**2
 
 export function paintLanternRest(first,end,width,api){
+  paintLanternRestSteps(first,end,width,api).next()
+}
+export function* paintLanternRestSteps(first,end,width,api,pause){
   const {anchor,v,tri,box,glow,routePoint,isTunnel}=api
   const origin={}
   // Each rectangle closes inside its owner chunk. Its last two vertices
@@ -38,7 +41,8 @@ export function paintLanternRest(first,end,width,api){
     at(s)
     return v((edge(s)+offset)/width,height+depth-origin.y,0,col,shade)
   }
-  paintLanternWetland(first,end,width,api,lanternSlopeY,lanternTarn,edge)
+  yield* paintLanternWetlandSteps(first,end,width,api,lanternSlopeY,lanternTarn,edge,pause)
+  if(pause?.())yield
   for(const s of [54,123,220])if(first<=s&&s<end){
     at(s)
     const x=-9.27/width

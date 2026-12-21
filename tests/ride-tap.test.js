@@ -74,6 +74,7 @@ test('Safari mouse-labelled compatibility click and standard touch click do not 
   emit('pointerup')
   assert(emit('click',{pointerType:'mouse',pointerId:-1}).defaultPrevented)
   assert(emit('click').defaultPrevented)
+  assert(emit('click',{detail:0,pointerType:'touch'}).defaultPrevented)
   assert.equal(hits(),1)
   emit('click',{detail:0,pointerType:''})
   assert.equal(hits(),2,'Programmatic, keyboard and accessibility activation stays available')

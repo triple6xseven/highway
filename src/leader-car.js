@@ -66,7 +66,7 @@ export function leaderCar(u,camera){
       // use both colours on one shell, with separate labels and clocks.
       const overlap=a&&b&&a.variant===b.variant&&Math.abs(a.a-b.a)<.42&&Math.abs(a.b-b.b)<.17
       const distinct=!!(a&&b&&!overlap)
-      camera.updateMatrixWorld()
+      if(live.showName!==false)camera.updateMatrixWorld()
       time.draw(scene,a,p,pose,w,h,parent,null,overlap,distinct)
       drift.draw(scene,b,p,pose,w,h,parent,time,overlap,distinct)
       if(u.rideStats){
@@ -141,22 +141,8 @@ function slot(u,camera,id){
   function draw(scene,live,p,pose,w,h,root,other,overlap,distinct){
     api.anchor=null
     if(!live||Math.abs(live.gap)>142)return park()
-    const holder=root||document.getElementById('hud')
-    if(tag.parentNode!==holder){
-      tag.id=root?.previousElementSibling?.classList.contains('duoSide')?id+'P2':id
-      holder.append(tag)
-    }
     prepare(live.tape.variant??live.variant,live.metric,live.tape.reference||live.tape.personal)
     if(!other)car.children[0].children[0].material.uniforms.replay.value=overlap?3:1
-    if(tape!==live.tape||metric!==live.metric){
-      tape=live.tape
-      metric=tag.dataset.metric=live.metric
-      const code=metric==='both'?'Time + Drift':metric==='time'?'Time':'Drift'
-      badge.textContent=code
-      tag.setAttribute('aria-label',code+
-        (tape.personal?' personal best · ':tape.reference?' reference · ':' world record · ')+tape.leader.name)
-      nick.textContent=tape.personal?'PB · '+tape.leader.name:tape.leader.name
-    }
     const distance=Math.abs(live.gap)
     if(car.parent!==scene)scene.add(car)
     const lateral=live.separation
@@ -181,8 +167,22 @@ function slot(u,camera,id){
     api.anchor=anchor
     // When two cars draw in the same view, both need their own name.
     // Otherwise the only visible plate looks like it belongs to its neighbor.
-    if((!distinct&&(lateral<2.25||distance>117))||
+    if(live.showName===false||(!distinct&&(lateral<2.25||distance>117))||
       !ghostPlateAnchor(anchor,camera,w,h,bodyPoint,roofPoint,screen))return conceal()
+    const holder=root||document.getElementById('hud')
+    if(tag.parentNode!==holder){
+      tag.id=root?.previousElementSibling?.classList.contains('duoSide')?id+'P2':id
+      holder.append(tag)
+    }
+    if(tape!==live.tape||metric!==live.metric){
+      tape=live.tape
+      metric=tag.dataset.metric=live.metric
+      const code=metric==='both'?'Time + Drift':metric==='time'?'Time':'Drift'
+      badge.textContent=code
+      tag.setAttribute('aria-label',code+
+        (tape.personal?' personal best · ':tape.reference?' reference · ':' world record · ')+tape.leader.name)
+      nick.textContent=tape.personal?'PB · '+tape.leader.name:tape.leader.name
+    }
     const x=screen.x,y=stackGhostPlate(x,screen.y,other)
     if(y<24)return conceal()
     if(metric==='both'&&screen.fit<96)return conceal()

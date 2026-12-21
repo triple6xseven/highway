@@ -1,8 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Group,Matrix4,Vector3} from 'three'
+import {Group,Matrix4,PerspectiveCamera,Scene,Vector3} from 'three'
 import {buildFarPass,farPassLimit,makeFarPass} from '../src/touge-far.js'
-import {mountainSampler,tougeLength} from '../src/touge-track.js'
+import {mountainSampler,tougeCourse,tougeLength} from '../src/touge-track.js'
+import {makeTouge} from '../src/touge-scenery.js'
 
 const bytes=g=>g.index.array.byteLength+Object.values(g.attributes).reduce((n,a)=>n+a.array.byteLength,0)
 test('each authored distant pass is a bounded indexed batch with consistent lap anchors',()=>{
@@ -59,4 +60,64 @@ test('far pass retains only the current route, preserves CPU data on context los
   step(11)
   layer.release()
   assert.equal(parent.children.length,0)
+})
+
+test('adjacent distant valleys reuse one program, while abandoned/parked swaps retain no GPU owner',()=>{
+  const parent=new Group(),layer=makeFarPass(parent),p=new Vector3(),transform=new Matrix4()
+  const step=i=>layer.update(i,mountainSampler(i),transform,p,mountainSampler(i).point(tougeLength,0,new Vector3()))
+  step(11)
+  const {geometry,material}=parent.children[0]
+  let retired=0,released=0
+  material.addEventListener('dispose',()=>retired++)
+  geometry.addEventListener('dispose',()=>released++)
+  layer.release(12) // first synced by section preparation, not by a draw
+  assert.deepEqual([parent.children.length,released,retired],[0,1,0])
+  step(12)
+  assert.equal(parent.children[0].material,material)
+  assert.notEqual(parent.children[0].geometry,geometry)
+  step(13) // a direct switch without preparation has identical ownership
+  assert.equal(retired,0)
+  layer.release(10)
+  layer.parkGPU()
+  assert.deepEqual([parent.children.length,released,retired],[0,1,1])
+  layer.release()
+  assert.equal(retired,1)
+  step(9)
+  layer.release(8)
+  layer.lost()
+  assert.equal(retired,2)
+  step(10)
+  layer.release(14) // Orbital uses a different, route-owned shader
+  assert.deepEqual([parent.children.length,retired],[0,3])
+  step(8)
+  layer.release()
+  assert.deepEqual([parent.children.length,retired],[0,4])
+})
+
+
+test('the actual standalone scenery transfers the valley program on both immediate and prebuilt route changes',()=>{
+  const scene=new Scene(),camera=new PerspectiveCamera(66,896/414,.08,520)
+  const stream=makeTouge(scene,{clock:{value:0},valleyRange:{value:213},detail:{value:0}},null,9)
+  const draw=i=>stream(camera,tougeCourse(1,i),120)
+  const distant=()=>scene.children.find(mesh=>mesh.geometry?.attributes.farAnchor)
+  try{
+    camera.position.set(0,4,9)
+    draw(9)
+    const first=distant()
+    let retired=0,released=0
+    first.material.addEventListener('dispose',()=>retired++)
+    first.geometry.addEventListener('dispose',()=>released++)
+    stream.prepareStep(180,0,2,10)
+    assert.equal(distant(),undefined,'old route geometry is gone before a prepared route can draw')
+    assert.deepEqual([released,retired],[1,0])
+    draw(10)
+    const current=distant()
+    assert.equal(current.material,first.material)
+    assert.notEqual(current.geometry,first.geometry)
+    draw(11)
+    assert.equal(retired,0)
+    draw(1)
+    assert.equal(distant(),undefined)
+    assert.equal(retired,1)
+  }finally{stream.release()}
 })

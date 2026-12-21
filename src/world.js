@@ -3,6 +3,7 @@ import {cityScenePreparation,releaseCityMaps} from './city-scene-preparation.js'
 import {echoPaint,leaderCar} from './leader-car.js'
 import {ghostCoverage} from './online-pause.js'
 import { Visibility,ranges,opacityAt } from './visibility.js'
+import {framePassFog} from './pass-atmosphere.js'
 import {DriveCamera} from './drive-camera.js'
 import {NitroView} from './nitro-view.js'
 import * as T from 'three'
@@ -609,12 +610,14 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     u.submerged.value=wet
     u.horizonColor.value.set(.968-.834*wet,.429-.218*wet,.63-.136*wet).lerp(nightSky,magic)
     scene.fog.color.copy(skyFog).lerp(deepFog,wet).lerp(nightFog,magic)
-    scene.fog.near=(course?23:45)-26*u.storm.value.z
-    scene.fog.far=(course?visibility.valley*.84:visibility.road*(.98-.19*wet))*(1-.46*u.storm.value.z)
     if(course){
+      framePassFog(scene.fog,course.index??passIndex,viewport||filmFormat?1:aspect,visibility.valley,u.storm.value.z)
       const haze=mountainSkies[course.index??passIndex][0]
       scene.fog.color.setHex(haze)
       u.horizonColor.value.set((haze>>16)/255,(haze>>8&255)/255,(haze&255)/255)
+    }else{
+      scene.fog.near=45-26*u.storm.value.z
+      scene.fog.far=visibility.road*(.98-.19*wet)*(1-.46*u.storm.value.z)
     }
     u.dusk.value=.5-.5*Math.cos(s*.00264)
     u.tail.value.set(p.x,p.yaw,p.brake)

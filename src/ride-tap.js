@@ -68,7 +68,9 @@ export function bindRideTap(button,activate,enabled=()=>true,{secondaryOnly=fals
   doc?.addEventListener('visibilitychange',()=>{if(doc.hidden)cancel()})
   button.addEventListener('click',e=>{
     if(!available())return
-    if(e.detail&&performance.now()<touchClickUntil){
+    // A mobile click synthesized after pointer capture can report detail=0.
+    // It still names its touch/pen; keyboard and programmatic clicks do not.
+    if((e.detail||e.pointerType==='touch'||e.pointerType==='pen')&&performance.now()<touchClickUntil){
       prevent(e)
       return
     }

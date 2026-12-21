@@ -2361,7 +2361,11 @@ function animate(now){
       stats.simulation(simMs,clock.ticks-ticks)
       recordRide(now,simMs,undefined,undefined,undefined,clock.ticks-ticks)
       const limit=pair?.active?Math.min(world.target||Infinity,pair.cap||Infinity):world.target
-      const protectSlow=limit===30&&phoneCadence&&(world.widePassPacing?'wide':true)
+      // The in-game Saver keeps a 30 FPS target, but must not double-skip
+      // already scarce mobile callbacks. Explicit custom caps stay strict.
+      const protectSlow=limit===30&&(
+        phoneCadence&&(world.widePassPacing?'wide':true)||
+        mobile&&!pair?.active&&saved.graphics.saver&&'saver')
       if(playing()&&!pacer.due(now,limit===Infinity?0:limit,protectSlow)&&!dirtyFrame){
         timing?.mark(3)
         recordRide.skip()

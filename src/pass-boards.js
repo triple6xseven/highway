@@ -48,7 +48,6 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   actions.id='passActions'
   echo.id='passGhost'
   echo.hidden=true
-  echo.setAttribute('aria-label','Race world leader')
   echo.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M4 20V10a8 8 0 0 1 16 0v10l-4-3-4 3-4-3z"/><path d="M9 10v2m6-2v2"/></svg><small>#1</small>'
   const retry=document.createElement('button')
   retry.id='restartClimb'
@@ -107,7 +106,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   let lastScore=-1,lastPersonal=-1,lastWorld=-1,lastTime=-1,worldTime=-1
   let folded=false,showStage=false,stageState='',lastPractice=false,lastFinish=false
   let labelKind=-1,labelValue,labelDirection,progressValue
-  let ghostState=-1,ghostLabel='',controlsBoard,controlsReceipt
+  let ghostState=-1,controlsBoard,controlsReceipt
   const cache=new Map()
   const watch=get('watchRank'),challenge=get('raceRank'),status=echo.lastElementChild
   const leaders=new PassGhosts()
@@ -118,7 +117,6 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   const shareRuns=b=>!b.localOnly&&!b.archive&&!b.previous&&saved.quickMode==='global'
   const autoWorld=b=>!b.localOnly&&(saved.quickMode==='global'||isSharedPass(b.index))
   const enabled=metric=>saved.showLeader!==false&&saved.leaderFocus!==(metric==='time'?'drift':'time')
-  const same=b=>leaders.has(b,'time')||leaders.has(b,'drift')||!!(b&&b===active&&(leaders.selected('time')||leaders.selected('drift')))
   function fillPersonal(b,pack,name){
     const who=identity(name),prior=pack.localSource
     if(!prior||prior.board!==b||prior.rows!==b.local||prior.who!==who){
@@ -130,11 +128,20 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     pack.local(pack.localSource,enabled('time'),enabled('drift'))
   }
   function reflect(){
-    show.setAttribute('aria-pressed',String(saved.showLeader!==false))
+    const off=saved.showLeader===false,cars=saved.showLeader==='cars'
+    const state=off?'false':cars?'mixed':'true'
+    const caption=off?'Ghosts: off':cars?'Ghosts: cars only':'Ghosts: cars + names'
+    const next=off?'Show ghosts and names':cars?'Hide ghost cars':'Hide ghost names'
+    show.textContent=caption
+    for(const button of [show,echo]){
+      button.setAttribute('aria-pressed',state)
+      button.setAttribute('aria-label',caption+'. '+next)
+      button.title=next
+    }
     for(const metric of categories)get('pace-'+metric).setAttribute('aria-pressed',String(enabled(metric)))
   }
   function setVisible(on){
-    saved.showLeader=on
+    saved.showLeader=on?(saved.showLeader==='cars'?'cars':true):false
     generation++
     pending=null
     watchRequest=null
@@ -152,8 +159,18 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     saved.leaderFocus=also?(on?'both':other):on?metric:'both'
     setVisible(on||also)
   }
+  // One preference, including legacy true/false saves. 'cars' is purely
+  // presentational: do not invalidate in-flight clips to hide a nameplate.
+  function cycleGhosts(){
+    if(saved.showLeader===false){
+      if(active){if(!active.lines)delete active.lines;active.missing={}}
+      setVisible(true)
+    }else if(saved.showLeader==='cars')setVisible(false)
+    else{saved.showLeader='cars';reflect();save()}
+  }
   reflect()
-  show.onclick=()=>setVisible(saved.showLeader===false)
+  show.onclick=cycleGhosts
+  bindRideTap(echo,cycleGhosts,()=>!root.classList.contains('editing'))
   for(const metric of categories)get('pace-'+metric).onclick=()=>toggle(metric)
   function adopt(b,ids){
     const titles={}
@@ -237,14 +254,6 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     if(panel.open&&b===detail)draw()
     else autoPace() // The world title may have changed during the download.
   }
-  echo.onclick=()=>{
-    if(same(active)||pending===active){setVisible(false);return}
-    if(!active)return
-    if(!active.ghosts?.[saved.leaderFocus])saved.leaderFocus='both'
-    if(!active.lines)delete active.lines
-    active.missing={}
-    setVisible(true)
-  }
   watch.onclick=async()=>{
     const b=detail,metric=key,id=b?.ghosts?.[key],ride=game(),board=b?.id
     if(pending||watchRequest||!id||!panel.open||scope.value!=='all')return
@@ -306,7 +315,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     draw()
     if(enabled(key)&&detail===active)session.close()
   }
-  const pace=g=>g===owner?leaders.pace(g,run):undefined
+  const pace=g=>g===owner&&saved.showLeader!==false?leaders.pace(g,run,saved.showLeader!=='cars'):undefined
   // Each half samples at its own elapsed time. Share the downloaded clips
   // with P1, even if P2 enters the pass first or takes the opposite route.
   function secondSeat(g,nick){
@@ -357,7 +366,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
         preference=pref
         load(current,++request)
       }
-      if(pref!=='off')return pack.pace(g,live)
+      if(pref!=='off')return pack.pace(g,live,saved.showLeader!=='cars')
     }
   }
   let nickRaw,nickText
@@ -654,26 +663,16 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
       const title=handoff?passes[index][0]:''
       if(chip.title!==title)chip.title=title
     }
-    const selected=!!same(active)
-    const time=leaders.selected('time'),drift=leaders.selected('drift')
-    const hasTime=!!time,hasDrift=!!drift,personalGhost=!!(time?.personal||drift?.personal)
+    const hasTime=!!leaders.selected('time'),hasDrift=!!leaders.selected('drift')
+    const off=saved.showLeader===false,cars=saved.showLeader==='cars'
     const pendingHere=pending===active
-    const empty=!selected&&!active.ghosts?.time&&!active.ghosts?.drift
+    const empty=!hasTime&&!hasDrift&&!active.ghosts?.time&&!active.ghosts?.drift
     // Time/drift availability and download status change much less often
     // than frames. Avoid touching the DOM while the same badge is shown.
-    const state=+selected|(+hasTime<<1)|(+hasDrift<<2)|(+pendingHere<<3)|(+empty<<4)|(+personalGhost<<5)
+    const state=+off|(+hasTime<<1)|(+hasDrift<<2)|(+pendingHere<<3)|(+empty<<4)|(+cars<<5)
     if(state!==ghostState){
-      const dual=hasTime&&hasDrift
-      const label=selected?personalGhost?'Hide personal best ghost':dual?'Hide time and drift ghosts':'Hide ghost':
-        pendingHere?'Cancel ghost download':active.localOnly?'Show local ghosts':'Show ghosts'
-      if(label!==ghostLabel){
-        ghostLabel=label
-        echo.title=label
-        echo.setAttribute('aria-label',label)
-        echo.setAttribute('aria-pressed',String(selected))
-      }
       if(ghostState<0||(ghostState&16)!==(state&16))echo.classList.toggle('empty',empty)
-      text(status,dual?'Time\nDrift':hasTime?'Time':hasDrift?'Drift':pendingHere?'…':'Off')
+      text(status,off?'Off':cars?'Cars':hasTime&&hasDrift?'Time\nDrift':hasTime?'Time':hasDrift?'Drift':pendingHere?'…':'On')
       ghostState=state
     }
     if(folded)return

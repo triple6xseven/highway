@@ -93,7 +93,7 @@ function sameFinish(a,b){
   return !a.reference&&!b.reference&&!!a.personal!==!!b.personal&&!distinct(a,b)&&
     a.leader.name===b.leader.name&&a.leader.handling===b.leader.handling&&a.weather===b.weather
 }
-function sample(g,run,tape,out,metric){
+function sample(g,run,tape,out,metric,showName){
   if(!tape||tape.kind!==passTable(run.direction,g.city)||tape.index!==run.index||tape.direction!==run.direction||run.elapsed>tape.duration+800)return
   if(g.city){
     if(!cityPose(tape,run.elapsed,out,run.previous,142))return
@@ -106,6 +106,7 @@ function sample(g,run,tape,out,metric){
   out.gap=out.a-run.previous
   out.separation=g.city?Math.hypot(wrap(out.x-g.player.x),wrap(out.z-g.player.z)):Math.hypot(out.gap,out.x-g.player.x)
   recordedMotion(tape).sample(run.elapsed,out)
+  out.showName=showName
   out.metric=metric
   out.tape=tape
   out.other=null
@@ -182,12 +183,12 @@ export class PassGhosts{
     const t=this[key]
     return !!(t&&b&&t.kind===passTable(b.direction,b.city)&&b.index===t.index&&b.direction===t.direction&&b.ghosts?.[key]===t.id)
   }
-  pace(g,run){
+  pace(g,run,showNames=true){
     if(!run?.active||run.waiting&&run.previous>0)return
     const time=this.selected('time'),drift=this.selected('drift')
     const both=time&&!time.reference&&sameFinish(time,drift)
-    const a=sample(g,run,time,this.fast,both?'both':'time')
-    const b=sample(g,run,both?this.driftRef:drift,this.slide,'drift')
+    const a=sample(g,run,time,this.fast,both?'both':'time',showNames)
+    const b=sample(g,run,both?this.driftRef:drift,this.slide,'drift',showNames)
     if(!a)return b||undefined
     a.other=b||null
     return a

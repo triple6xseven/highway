@@ -69,7 +69,7 @@ export class Pacer{
   hz=0
   last=0
   cadence=0
-  // Auto 30 on phones is a ceiling for surplus callbacks, not a
+  // Auto 30 and Saver on phones are ceilings for surplus callbacks, not a
   // reason to throw away usable draws when the browser is already near
   // the target. A small allowance covers refresh jitter around 30 Hz.
   guard=false
@@ -112,7 +112,7 @@ export class Pacer{
       if(this.windowMs>=480){
         const rate=this.callbackRate=this.arrivals*1000/this.windowMs
         this.slowWindows=rate<=hz+1?this.slowWindows+1:0
-        this.fastWindows=rate>=36?this.fastWindows+1:0
+        this.fastWindows=rate>=(guard==='saver'?31.5:36)?this.fastWindows+1:0
         // Alternating faster/slower half-seconds can still average only 30
         // callbacks/s. Compare actual counts and time across both windows;
         // one isolated stall can affect only two consecutive rolling pairs.
@@ -125,7 +125,7 @@ export class Pacer{
         // not merely a low draw rate. Regular 32 Hz and faster panels keep
         // pacing normally; this recovery only applies to Auto on phones.
         const missed=this.skipped+this.previousSkips
-        const starved=paired&&available*1000<=(hz+3)*ms&&
+        const starved=paired&&available*1000<=(hz+(guard==='saver'?1:3))*ms&&
           missed*5>=available&&(available-missed)*1000<(hz-4)*ms
         this.starvedPairs=starved?Math.min(2,this.starvedPairs+1):0
         this.previousWindowMs=this.windowMs
