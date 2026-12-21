@@ -154,11 +154,44 @@ self.addEventListener('install', event => {
     const existed = names.includes(cacheName)
     const cache = await caches.open(cacheName)
     try {
-      await cache.addAll(Array.from(files.keys(), url => requestFor(url)))
+      // An install can outlive the last game window. Don't ask the browser
+      // to download and stage every asset body at once on a phone. A new
+      // candidate isn't served until install succeeds. A same-key rollback
+      // may already be serving, so its replacement must stay atomic.
+      if (existed) await cache.addAll(inventory.map(url => requestFor(url)))
+      else {
+        const batchSize = 4
+        let optional = Boolean(self.registration.active && predecessors.length)
+        async function away() {
+          const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+          // Older implementations without visibilityState are not known to be
+          // hidden. A visible second window can still need this update.
+          return !tabs.some(tab => tab.url.startsWith(scope) && tab.visibilityState !== 'hidden')
+        }
+        async function defer() {
+          if (!optional) return false
+          try {
+            if (!await away()) return false
+            const head = await metadata('head')
+            const saved = predecessors.includes(head) && await metadata('inventory/' + stamp(head))
+            // Never interrupt a first install, an unverified legacy release,
+            // or replacement of an evicted offline copy. No background scan
+            // of asset bodies: check the known serving release's keys only.
+            optional = Boolean(Array.isArray(saved?.urls) && complete(await contents(head), saved.urls))
+            return optional && await away()
+          } catch { optional = false; return false }
+        }
+        for (let i = 0; i < inventory.length; i += batchSize) {
+          // A clean foreground registration can retry the same candidate.
+          // Finish the in-flight batch but queue no more speculative bodies.
+          if (i && await defer()) throw Error('Offline update deferred until foreground')
+          await cache.addAll(inventory.slice(i, i + batchSize).map(url => requestFor(url)))
+        }
+      }
       await remember('inventory/' + VERSION, { urls: inventory, predecessors })
     } catch (error) {
-      // Cache.addAll commits atomically. A retained release using this same
-      // key may still own the shell and lazy chunks of an active window.
+      // Discard all staged batches on a failed new install. Never delete an
+      // existing same-key release on a failed atomic reinstall.
       if (!existed) await caches.delete(cacheName).catch(() => {})
       throw error
     }

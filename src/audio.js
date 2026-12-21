@@ -296,6 +296,11 @@ export class Radio {
   pageOutput=true
   pageEffects=true
   transient=new Set()
+  // Safari can return a context to running after an OS interruption without
+  // a matching game resume() promise. A silent speaker still owns a live DSP graph.
+  parkIfHidden=({currentTarget:ctx})=>{
+    if(ctx===this.ctx&&!this.pageOutput&&ctx.state==='running')this.suspendContext(ctx)
+  }
 
   static splitEffects(levels,enabled){
     const voices=[new Radio(),new Radio()]
@@ -308,6 +313,7 @@ export class Radio {
         v.g=buildGraph(ctx,'classic',index?1:-1)
         v.setMix(levels)
       }
+      ctx.addEventListener?.('statechange',voices[0].parkIfHidden)
     }catch{
       ctx?.close().catch(()=>{})
       ctx=null
@@ -321,7 +327,10 @@ export class Radio {
       for(const voice of voices)voice.setPageSound(false,false,false)
       voices[0].suspendContext(ctx)
     },
-      close(){ctx?.close().catch(()=>{});ctx=null}}
+      close(){
+        ctx?.removeEventListener?.('statechange',voices[0].parkIfHidden)
+        ctx?.close().catch(()=>{});ctx=null
+      }}
   }
   unlock(stream=false,gesture=false) {
     if (!this.pageOutput||(!stream && !this.music && !this.sfx)) return
@@ -332,6 +341,7 @@ export class Radio {
         this.ctx = new Audio()
         this.g = buildGraph(this.ctx, this.track)
         this.mix()
+        this.ctx.addEventListener?.('statechange',this.parkIfHidden)
       }
       this.resumeContext(this.ctx,gesture)
     } catch {
@@ -407,6 +417,7 @@ export class Radio {
   close(){
     this.setPageSound(false,false,false)
     const ctx=this.ctx
+    ctx?.removeEventListener?.('statechange',this.parkIfHidden)
     this.ctx=this.g=null
     if(ctx&&ctx.state!=='closed')ctx.close().catch(()=>{})
   }

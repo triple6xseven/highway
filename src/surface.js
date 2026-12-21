@@ -104,13 +104,8 @@ const roadShader=common+coverageGLSL+`
     float s=d+distanceM;
     float alongAA=.0005+.64*fwidth(d);
     vec2 scr=gl_FragCoord.xy/resolution;
-    vec3 neon=mix(vec3(1.,.045,.4),vec3(.035,.87,1.),float(x>0.));
-    neon=mix(neon,mix(vec3(.94,.58,.21),vec3(.11,.99,.84),float(x>0.)),magic);
     float beat=sin(.327249235*s-clock*4.5);
-    float lights=1.-smoothstep(.0,.32,abs(sin(.9817477*s)));
-    neon+=nitro*(.2+.65*lights)*vec3(.3,.75,1.);
     float deep=submerged;
-    neon=mix(neon,vec3(.18,1.,.84),flow*(.63+.32*beat));
     // On a hairpin, a distant station can be right across the valley.
     float eye=length(local-cameraPosition);
     float limit=mix(roadRange,valleyRange,passRoad);
@@ -118,22 +113,24 @@ const roadShader=common+coverageGLSL+`
     float end=mix(roadRange,442.,passRoad);
     if(dissolve(abs(d),end*.81,end) || (passRoad>.5 && dissolve(eye,.82*limit,limit)))discard;
     float fog=smoothstep(52.-34.*storm.z,(.97-.47*storm.z)*limit,dist);
-    if(passRoad>.5)neon=mix(vec3(.96,.24,.25),vec3(.39,.75,.99),float(x>0.));
+    // The paint is a draw-wide uniform. Only evaluate the selected palette.
+    vec3 neon;
     if(passPaint==1.)neon=mix(vec3(1.,.26,.46),vec3(.31,.91,1.),float(x>0.));
     else if(passPaint==2.)neon=vec3(.81,.59,.35);
     else if(passPaint==3.)neon=mix(vec3(.67,.37,1.),vec3(.20,.80,1.),step(0.,x));
     else if(passPaint==4.)neon=vec3(.30,.73,.96);
+    else if(passRoad>.5)neon=mix(vec3(.96,.24,.25),vec3(.39,.75,.99),float(x>0.));
+    else{
+      neon=mix(vec3(1.,.045,.4),vec3(.035,.87,1.),float(x>0.));
+      neon=mix(neon,mix(vec3(.94,.58,.21),vec3(.11,.99,.84),float(x>0.)),magic);
+      float lights=1.-smoothstep(.0,.32,abs(sin(.9817477*s)));
+      neon+=nitro*(.2+.65*lights)*vec3(.3,.75,1.);
+      neon=mix(neon,vec3(.18,1.,.84),flow*(.63+.32*beat));
+    }
     vec3 col;
     if (a>8.3999+7.6*wide-3.2*passRoad && h>.0001){
       // The vertical rail shares the continuous footprint with the curb.
       float seam=repeatStripe(s,4.,.044,alongAA);
-      col=vec3(.105,.077,.202)+.048*sin(h*31.);
-      col+=vec3(.34,.18,.25)*smoothstep(.76,.80,h);
-      col+=stripe(h-.325,.02)*vec3(.5,.32,.6);
-      col+=neon*(.15+.16*flow)*exp(-abs(h-.64)*6.);
-      col*=1.-seam*.82;
-      col+=(.85*neon+.26)*stripe(h-.675,.04);
-      col+=stripe(h-.11,.048)*repeatStripe(s,6.,.36,alongAA)*vec3(.85,.55,.49);
       if(passPaint==1.){
         col=vec3(.16,.084,.173)*(1.-.33*seam);
         col+=neon*(.75*stripe(h-.64,.029)+.13*exp(-abs(h-.64)*8.));
@@ -150,6 +147,14 @@ const roadShader=common+coverageGLSL+`
         col=vec3(.127,.196,.277)*(1.-.58*seam)+vec3(.055,.078,.112)*h;
         col+=neon*(.68*stripe(h-.68,.033)+.13*exp(-abs(h-.67)*8.));
         col+=vec3(.94,.64,.31)*stripe(h-.19,.041)*repeatStripe(s,8.,.36,alongAA);
+      }else{
+        col=vec3(.105,.077,.202)+.048*sin(h*31.);
+        col+=vec3(.34,.18,.25)*smoothstep(.76,.80,h);
+        col+=stripe(h-.325,.02)*vec3(.5,.32,.6);
+        col+=neon*(.15+.16*flow)*exp(-abs(h-.64)*6.);
+        col*=1.-seam*.82;
+        col+=(.85*neon+.26)*stripe(h-.675,.04);
+        col+=stripe(h-.11,.048)*repeatStripe(s,6.,.36,alongAA)*vec3(.85,.55,.49);
       }
     }else{
       vec2 uv=vec2(x,s);
@@ -162,26 +167,10 @@ const roadShader=common+coverageGLSL+`
       wet=mix(wet,1.,storm.y*.79);
       float lane=abs(a-3.8*clamp(floor(a/3.8+.5),1.,1.+2.*wide));
       if(passRoad>.5){
-        // Worn twin amber lines, rumble paint and passing pools of lantern light.
-        float blue=exp(-abs(x+.7)*.8)*.16;
-        float red=exp(-abs(x-3.65)*1.32)*.28;
-        float shine=.48+.65*wet+.33*fleck;
-        float lantern=pow(max(0.,cos(s*.392699)),6.);
         float curb=clamp(smoothstep(4.44,4.52,a),0.,1.);
         float tire=1.-smoothstep(.1,.72,abs(abs(a-2.28)-.88));
-        vec3 rock=vec3(.068,.056,.12)+vec3(.075,.086,.117)*(grain.g+fleck*.55);
-        vec3 ice=vec3(.17,.34,.61)*(.23+blue+.15*wet);
-        vec3 ember=vec3(.88,.16,.28)*red;
         float reach=smoothstep(.2,3.8,d)*(1.-smoothstep(8.,39.,d));
         float light=exp(-pow(abs(x-tail.x-sin(tail.y)*d*.42)/(2.3+.04*max(0.,d)),2.))*reach;
-        col=rock+(ice+ember)*shine+vec3(.159,.175,.157)*light;
-        col*=1.-.19*tire;
-        col+=neon*exp(-abs(a-4.81)*1.21)*shine*(.36+.56*lantern);
-        col+=vec3(.97,.37,.11)*stripe(a-.12,.045)*(.81+.19*grain.g);
-        col+=vec3(.65,.77,.94)*stripe(a-4.26,.072);
-        col=mix(col,vec3(.21,.17,.27)+.14*fleck,.67*curb);
-        col+=curb*repeatStripe(s,4.,.64,alongAA)*neon*.47;
-        col+=stripe(a-.30,.04)*repeatStripe(s,9.,.18,alongAA)*vec3(1.,.86,.52);
         if(passPaint==1.){
           // Analog expressway: two lanes per direction, dashed white ink
           // and separate cyan/rose shoulder strips. No extra texture taps.
@@ -215,6 +204,23 @@ const roadShader=common+coverageGLSL+`
           col=blackSunAsphalt(x,s,grain.g,grit.r,fleck,wet,light,tire,curb,alongAA,neon);
         }else if(passPaint==4.){
           col=orbitalDeck(x,s,grain.g,grit.r,fleck,wet,light,tire,curb,alongAA,neon);
+        }else{
+          // Worn twin amber lines, rumble paint and passing pools of lantern light.
+          float blue=exp(-abs(x+.7)*.8)*.16;
+          float red=exp(-abs(x-3.65)*1.32)*.28;
+          float shine=.48+.65*wet+.33*fleck;
+          float lantern=pow(max(0.,cos(s*.392699)),6.);
+          vec3 rock=vec3(.068,.056,.12)+vec3(.075,.086,.117)*(grain.g+fleck*.55);
+          vec3 ice=vec3(.17,.34,.61)*(.23+blue+.15*wet);
+          vec3 ember=vec3(.88,.16,.28)*red;
+          col=rock+(ice+ember)*shine+vec3(.159,.175,.157)*light;
+          col*=1.-.19*tire;
+          col+=neon*exp(-abs(a-4.81)*1.21)*shine*(.36+.56*lantern);
+          col+=vec3(.97,.37,.11)*stripe(a-.12,.045)*(.81+.19*grain.g);
+          col+=vec3(.65,.77,.94)*stripe(a-4.26,.072);
+          col=mix(col,vec3(.21,.17,.27)+.14*fleck,.67*curb);
+          col+=curb*repeatStripe(s,4.,.64,alongAA)*neon*.47;
+          col+=stripe(a-.30,.04)*repeatStripe(s,9.,.18,alongAA)*vec3(1.,.86,.52);
         }
         if(abs(d+lapPosition)<1.||abs(d+lapPosition-2400.)<1.)
           col=mix(vec3(.05),vec3(.99),mod(floor(2.*x)+floor(2.*s),2.));

@@ -209,7 +209,7 @@ export function makeFarPass(parent){
     mesh.matrixWorldNeedsUpdate=true
     eye.value.copy(observer)
     lap.value.copy(lapOffset)
-  },release,lost(){
+  },release,parkGPU(){mesh?.geometry.dispose()},lost(){
     // Restorable Three objects keep all their CPU data and replay only the
     // buffer/program upload; detach renderer-generation callbacks on loss.
     if(!mesh)return

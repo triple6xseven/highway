@@ -147,7 +147,7 @@ function notify(message,ms=2450){
   noticeTimer=setTimeout(()=>{el('notice').hidden=true},ms)
 }
 
-let world, phase='menu', race=new Race(), motion=false, lost=false
+let world, phase='menu', race=new Race(), motion=false, lost=false, settleResults=null
 const phonePressure=new SoloPhonePressure()
 const graphicsStartup=new AbortController()
 function startRenderLoop(world){
@@ -909,6 +909,7 @@ function sync(){
   if(playing()||!touchLayout.editing)touchLayout.apply()
 }
 function screenChange(next,keepSteering=false,holdPassGas=false){
+  settleResults=null
   phonePressure.reset()
   const previous=phase
   localLaunch.cancel()
@@ -1566,9 +1567,11 @@ function finish(){
   screenChange('results')
   if(run.bots.some(bot=>bot.alive)){
     text(el('resultsTitle'),'Finishing…')
-    const settle=()=>{
-      if(run!==race||phase!=='results')return
-      if(!run.settleSlice(timer))return requestAnimationFrame(settle)
+    // The existing visible frame owns results physics too. A separate RAF
+    // could continue running bots after this page had already parked.
+    settleResults=()=>{
+      if(!run.settleSlice(timer))return
+      settleResults=null
       const board=run.standings()
       text(el('resultsTitle'),board[0]===p?'Victory':!run.mixed&&p.s>recordAtStart?'New best':'Run over')
       board.forEach((car,i)=>{
@@ -1579,7 +1582,6 @@ function finish(){
         el('standings').append(row)
       })
     }
-    requestAnimationFrame(settle)
   }
 }
 function camera(selection){
@@ -1884,6 +1886,7 @@ window.addEventListener('pagehide',event=>{
           if(pair)setTeam(null)
         }
       }finally{
+        settleResults=null
         graphicsStartup.abort()
         graphicsPage.close()
       }
@@ -2275,6 +2278,7 @@ function animate(now){
   try{
     recordRide(now)
     timing?.mark(0)
+    if(phase==='results')settleResults?.()
     if(lost)return
     if(!playing()&&recordRide.active)recordRide.idle()
     if(split){

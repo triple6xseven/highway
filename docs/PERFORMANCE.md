@@ -48,6 +48,12 @@ With adaptive quality on, Auto first tries smaller render surfaces below 38 FPS.
 
 The Auto cap also checks the browser's callback cadence (including skipped draws) on phone passes. If two roughly half-second windows remain at or below 31 callbacks/s, it stops intentionally skipping draws. It also recovers a slightly faster irregular stream up to 33 callbacks/s when the deadline itself is discarding at least 20% of arrivals and submitting fewer than 26 FPS. Two windows at 36 or more restore normal pacing. Manual 30 FPS, Battery Saver and split screen are unaffected. A deterministic low-cadence stream reproduces the formerly lost draws; this does not remove gaps where the browser supplies no callback.
 
+## Backgrounding on iPhone
+
+The installed game parks drawing while hidden and keeps the selected quality and ride for a normal return. A parked mountain scene drops its GPU hill and sky buffers. On Orbital, it also returns the Earth texture; an already decoded image is kept for re-upload, and an unfinished decode waits for a new foreground draw. Permanent page exit releases the rendering context. Race-result simulation and lobby profile refreshes wait for a visible page. A blocked audio graph stays suspended if the platform restarts it; explicitly allowed menu background music remains opt-in.
+
+Build the game, then run `node tests/mobile-memory-lifecycle-live.mjs`, repeat with `--orbital`, and run `node tests/audio-interruption.mjs`. These check actual Chromium GL calls and audio clocks with controlled lifecycle events, not physical iPhone thermals or total process memory.
+
 ### Repeatable landscape check on iPhone
 
 Use the installed Home Screen app on the same iPhone. Verify the game Build ID after any update. Keep the same landscape orientation, power mode, graphics settings, camera, car, and weather; let the phone cool between builds. For a first timing check without fence probes, use **Short local log**. When comparing extended captures, use the same capture mode on both builds. Start with **Solo → Downhill → Foxfire Steps** and chase camera. Log first-entry preparation separately from driving. For each build, collect one first-entry run and two warmed runs of 45–60 seconds along the same route; don't count menu, countdown, pause, or rotation windows as driving.

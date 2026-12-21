@@ -397,7 +397,7 @@ export function passSky(parent,u) {
   // camera frame. Split screen has independent sky objects; route swaps
   // only invalidate this view's own colors and scale.
   const earthAtlas={value:null},earthReady={value:0}
-  let previousRoute=-1,special,earth,earthRequest
+  let previousRoute=-1,special,earth,earthRequest,retryEarth=false
   function releaseEarth(){
     const request=earthRequest
     earthRequest=null
@@ -449,6 +449,7 @@ export function passSky(parent,u) {
     image.src='./orbital-earth.webp'
   }
   function selectSky(route){
+    retryEarth=false
     previousRoute=route
     special?.dispose()
     special=null
@@ -497,6 +498,7 @@ export function passSky(parent,u) {
 
   function update(camera,heading,s,view,route=passIndex){
     if(previousRoute!==route)selectSky(route)
+    else if(retryEarth){retryEarth=false;loadEarth()}
     // Project the four corners to azimuth, including the cockpit's
     // asymmetric view. Leave enough arc for the 14 m parallax offsets.
     const facing=corner.set(0,0,-1).applyQuaternion(view.quaternion)
@@ -547,7 +549,16 @@ export function passSky(parent,u) {
       m.position.set(offset*co,0,-offset*sn)
     }
   }
+  update.parkGPU=()=>{
+    // Keep source vertices and a completed decode for fast foreground return.
+    // A pending decode/downsample must not run while the caller is parked.
+    sky.geometry.dispose() // The invisible compile probe shares this geometry.
+    for(const layer of layers)layer.geometry.dispose()
+    if(earthRequest){releaseEarth();retryEarth=true}
+    else earth?.dispose()
+  }
   update.release=()=>{
+    retryEarth=false
     if(!special)return
     releaseEarth()
     special?.dispose()

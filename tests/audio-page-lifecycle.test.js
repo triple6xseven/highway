@@ -10,7 +10,7 @@ class Param{
   exponentialRampToValueAtTime(v,t){this.events.push([v,t])}
   cancelScheduledValues(t){this.events=this.events.filter(([,at])=>at<t)}
 }
-class Context{
+class Context extends EventTarget{
   currentTime=1;state='running';sampleRate=64;destination={};resumes=[];suspends=[];closes=0;nodes=[]
   node(fields={}){
     const node={...fields,edges:[],stops:[],connect(target){this.edges.push(target);return target},
@@ -146,4 +146,35 @@ test('a pending automatic resume does not swallow a trusted tap, nor queue every
   await wait()
   assert.equal(ctx.suspends.length,1)
   assert.equal(last(g.speaker.gain),0)
+})
+
+test('a running transition not requested by the game cannot leave a hidden audio graph processing silently',async t=>{
+  const r=audio(t),team=Radio.splitEffects({},true)
+  t.after(()=>{r.close();team.close()})
+  for(const [owner,hide,show] of [
+    [r,()=>r.setPageSound(false,false),()=>r.setPageSound(true,false)],
+    [team.voices[0],()=>team.suspend(),()=>team.resume()]
+  ]){
+    const ctx=owner.ctx
+    hide()
+    ctx.suspends.shift()()
+    await wait()
+    // Interruption and recovery belong to the OS, not a pending Radio.resume().
+    ctx.state='interrupted'
+    ctx.dispatchEvent(new Event('statechange'))
+    assert.equal(ctx.suspends.length,0)
+    ctx.state='running'
+    ctx.dispatchEvent(new Event('statechange'))
+    ctx.dispatchEvent(new Event('statechange'))
+    assert.equal(ctx.suspends.length,1,'park once without another JS frame or visibility event')
+    assert.equal(last(owner.g.speaker.gain),0)
+    ctx.suspends.shift()()
+    await wait()
+    assert.equal(ctx.state,'suspended')
+    assert.equal(ctx.resumes.length,0)
+    show()
+    ctx.state='running'
+    ctx.dispatchEvent(new Event('statechange'))
+    assert.equal(ctx.suspends.length,0,'visible / explicitly permitted output remains playable')
+  }
 })

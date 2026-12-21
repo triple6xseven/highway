@@ -20,11 +20,12 @@ server.middlewares.use('/__lobby_lifecycle',(_req,res)=>{
     import {installLobby} from '/src/lobby-profile.js'
     const repeat=window.setInterval.bind(window),clear=window.clearInterval.bind(window)
     const own=new Set()
-    let ticks=0,closeEvents=0
+    let ticks=0,closeEvents=0,lastDraw
     window.setInterval=(work,delay,...args)=>{
       if(delay!==600)return repeat(work,delay,...args)
       const id=repeat((...values)=>{ticks++;work(...values)},delay,...args)
       own.add(id)
+      lastDraw=work
       return id
     }
     window.clearInterval=id=>{own.delete(id);clear(id)}
@@ -36,7 +37,17 @@ server.middlewares.use('/__lobby_lifecycle',(_req,res)=>{
     const dialog=document.querySelector('#driverProfile')
     dialog.addEventListener('close',()=>closeEvents++)
     document.querySelector('#partyInvite').onclick=lobby.show
+    window.timingEdge=edge=>{
+      if(edge==='hidden'||edge==='visible'){
+        Object.defineProperty(document,'hidden',{configurable:true,value:edge==='hidden'})
+        document.dispatchEvent(new Event('visibilitychange'))
+      }else window.dispatchEvent(new PageTransitionEvent(edge,{persisted:true}))
+    }
+    window.setRating=n=>{room.profile.totals.rating=n}
+    // A callback already dispatched before a hide must also be harmless.
+    window.deliverLateDraw=()=>lastDraw()
     window.lobbyState=()=>({open:dialog.open,ids:[...own],ticks,closeEvents,
+      rating:document.querySelector('#driverRating').textContent,
       social:document.querySelector('#friendBar').parentElement.id})
     </script>`)
 })
@@ -86,8 +97,44 @@ try{
   await close.click()
   await page.waitForFunction(()=>lobbyState().closeEvents===4)
   assert.deepEqual((await read()).ids,[])
+  // The dialog stays open; only the refresh work parks. Exercise both
+  // orderings of the independent visibility and BFCache signals.
+  await open.click()
+  for(const [a,b,c,d] of [
+    ['hidden','pagehide','visible','pageshow'],['pagehide','hidden','pageshow','visible']
+  ]){
+    const parked=await page.evaluate(([a,b,c])=>{
+      const before=lobbyState()
+      setRating(before.rating.startsWith('2000')?3000:2000)
+      timingEdge(a)
+      const first=lobbyState()
+      timingEdge(b)
+      timingEdge(c)
+      deliverLateDraw()
+      return {before,first,partial:lobbyState()}
+    },[a,b,c])
+    assert.deepEqual(parked.first.ids,[],'first suspend signal releases the interval')
+    assert.deepEqual(parked.partial.ids,[],'partial wake cannot rearm')
+    assert.equal(parked.partial.rating,parked.before.rating,'straggling callback cannot update hidden DOM')
+    assert.equal(parked.partial.open,true)
+    assert.equal(parked.partial.social,'profileSocial')
+    const woke=await page.evaluate(d=>{
+      timingEdge(d);const first=lobbyState()
+      timingEdge('visible');timingEdge('pageshow')
+      return {first,again:lobbyState()}
+    },d)
+    assert.equal(woke.first.ids.length,1)
+    assert.deepEqual(woke.again.ids,woke.first.ids,'duplicate wake must not replace timer')
+    assert.notEqual(woke.first.rating,parked.before.rating,'resume reflects room changes immediately')
+  }
+  await page.evaluate(()=>{
+    timingEdge('hidden');document.querySelector('#driverProfile').close()
+    timingEdge('visible')
+  })
+  await page.waitForFunction(()=>lobbyState().closeEvents===5)
+  assert.deepEqual((await read()).ids,[],'closed while backgrounded: do not restart')
   assert.deepEqual(errors,[])
-  console.log('Lobby: one refresh per opening, stale native close harmless, Escape and Close release it.')
+  console.log('Lobby: one visible refresh, zero hidden refreshes; BFCache, stale callback/close, Escape and Close pass.')
 }finally{
   await browser?.close()
   await server.close()

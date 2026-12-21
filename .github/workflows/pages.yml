@@ -91,6 +91,15 @@ jobs:
       - run: node tests/mobile-memory-lifecycle-live.mjs
         if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         timeout-minutes: 2
+      - run: node tests/mobile-memory-lifecycle-live.mjs --orbital
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
+        timeout-minutes: 2
+      - run: node tests/race-results-page-lifecycle.mjs
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
+        timeout-minutes: 2
+      - run: node tests/audio-interruption.mjs
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
+        timeout-minutes: 1
       - run: node scripts/offline.mjs --check
         if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
       - uses: actions/upload-pages-artifact@v3

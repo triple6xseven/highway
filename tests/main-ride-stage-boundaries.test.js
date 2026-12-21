@@ -83,6 +83,18 @@ test('cap skips, replay and hidden callbacks cannot masquerade as submitted driv
   assert.ok(replay.events.includes('replay')&&!replay.events.includes('draw'))
 })
 
+test('visible result rankings can settle without WebGL, but never while the page is parked',()=>{
+  let settled=0
+  const beforeFrame=env=>{env.phase='results';env.lost=true;env.settleResults=()=>settled++}
+  for(const options of [{hidden:true},{pageFrozen:true},{pageClosed:true}]){
+    fixture({...options,beforeFrame})
+    assert.equal(settled,0)
+  }
+  const visible=fixture({beforeFrame})
+  assert.equal(settled,1)
+  assert(!visible.events.includes('sim')&&!visible.events.includes('draw'))
+})
+
 test('Orbital Descent follows the ordinary Downhill simulation, renderer, and recorder',()=>{
   const orbital=fixture({recording:true,city:false,course:{index:14,direction:1}})
   const other=fixture({recording:true,city:false,course:{index:13,direction:1}})

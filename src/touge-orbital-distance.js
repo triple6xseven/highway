@@ -135,7 +135,7 @@ export function makeOrbitalDistance(parent,valleyRange){
     uniforms.orbitalLap.value.copy(lap)
     uniforms.orbitalStation.value=station
     uniforms.orbitalSign.value=course.direction*(behind?-1:1)
-  },release,lost(){
+  },release,parkGPU(){mesh?.geometry.dispose()},lost(){
     mesh?.geometry.dispose()
     mesh?.material.dispose()
   }}

@@ -81,12 +81,24 @@ export function installLobby({room,friends,enter,phase,saved,game,park,openMap,o
   dialog.innerHTML=markup
   document.body.append(dialog)
   const nick=get('profileNick'),bar=get('friendBar'),origin=bar.parentElement,anchor=bar.nextSibling
-  let timer,signature,ride
+  let timer,signature,ride,pageAway=false
   const body=dialog.querySelector('.driverBody')
   function stopRefresh(){
     clearInterval(timer)
     timer=undefined
   }
+  const canRefresh=()=>dialog.open&&!document.hidden&&!pageAway
+  function syncRefresh(redraw=false){
+    if(!canRefresh()){stopRefresh();return}
+    if(timer!==undefined)return
+    timer=setInterval(draw,600)
+    if(redraw)draw()
+  }
+  // An installed phone app can deliver visibility and BFCache events in
+  // either order. Keep the dialog, but only poll while both say foreground.
+  document.addEventListener('visibilitychange',()=>syncRefresh(true))
+  window.addEventListener('pagehide',()=>{pageAway=true;stopRefresh()})
+  window.addEventListener('pageshow',()=>{pageAway=false;syncRefresh(true)})
   const move=(seat,bring)=>{
     if(!ride||ride!==game().match)return close()
     get('rideNotice').textContent=regroup(game(),seat,bring)
@@ -185,7 +197,7 @@ export function installLobby({room,friends,enter,phase,saved,game,park,openMap,o
     e.stopPropagation()
   }
   function draw(){
-    if(!dialog.open)return
+    if(!canRefresh())return
     if(ride&&(ride!==game().match||ride.finished||phase()!=='drive'))return close()
     if(!get('lanRequest').hidden||!get('extraJoin').hidden)return close()
     const {self,totals,host,seat,capacity,members,online,network,canInvite,busy,preparing}=room.profile
@@ -260,7 +272,7 @@ export function installLobby({room,friends,enter,phase,saved,game,park,openMap,o
       dialog.showModal()
       visits(recent)
       dialog.scrollTop=body.scrollTop=0
-      timer=setInterval(draw,600)
+      syncRefresh()
     }
     friends.refresh()
     draw()

@@ -1176,6 +1176,9 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
       chunk.traverse(node=>node.geometry?.dispose())
       chunk.userData.submitted=false
     }
+    sky.parkGPU()
+    far?.parkGPU()
+    orbital?.parkGPU()
   }
   update.release=release
   update.loseFarGPU=()=>{sky.release();far?.lost();orbital?.lost()}
