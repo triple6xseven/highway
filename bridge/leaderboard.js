@@ -101,9 +101,15 @@ export async function records(storage,request,kind,board){
     if(!combined)return reply({rows:await storage.get(key)??empty(kind)})
     const source=unified?classKey:key
     const data=await storage.get([source,'overall','filmIndex'])
-    const rows=data.get(source)??(unified?
-      await storage.transaction(tx=>handlingTable(tx,kind,division,classKey)):empty(kind))
-    return reply({rows,overall:data.get('overall')??empty(kind),ghosts:data.get('filmIndex')?.ids??{}})
+    const snapshot=(rows,data)=>({rows,overall:data.get('overall')??empty(kind),ghosts:data.get('filmIndex')?.ids??{}})
+    if(unified&&data.get(source)===undefined){
+      // Another finish may commit after the first read. Do not mix a newer
+      // handling table with the previous winner or its now-retired film.
+      return reply(await storage.transaction(async tx=>snapshot(
+        await handlingTable(tx,kind,division,classKey),await tx.get(['overall','filmIndex'])
+      )))
+    }
+    return reply(snapshot(data.get(source)??empty(kind),data))
   }
   async function save(change,card){
     const body=await storage.transaction(async tx=>{
@@ -157,7 +163,9 @@ export async function records(storage,request,kind,board){
   const compare=(a,b)=>faster?a.value-b.value:b.value-a.value
   const card={name:nick,value,handling,car}
   return save(current=>{
-    const existing=current.find(row=>identity(row.name)===identity(nick))
+    const id=identity(nick)
+    const index=current.findIndex(row=>identity(row.name)===id)
+    const existing=current[index]
     const entry={name:nick,value}
     const modes=division==='adrenaline'?['adrenaline']:['sport','pro','downhill']
     if(modes.includes(handling))entry.handling=handling
@@ -168,9 +176,14 @@ export async function records(storage,request,kind,board){
       // Only enrich a matching legacy result. An equal time in a second
       // car must never reassign the model that set the original record.
       if(delta===0){
-        if(existing.car||existing.handling&&existing.handling!==entry.handling||
-            !entry.car&&(existing.handling||!entry.handling))return current
-        if(existing.handling)entry.handling=existing.handling
+        const adds=!existing.car&&entry.car||!existing.handling&&entry.handling
+        if(existing.car&&existing.car!==entry.car||existing.handling&&existing.handling!==entry.handling||
+            !adds)return current
+        // The score didn't move. Preserve both the original spelling and
+        // the first finisher's place amongst equally ranked drivers.
+        const next=current.slice()
+        next[index]={...existing,...entry,name:existing.name}
+        return next
       }
     }
     if(!existing&&current.length>=50&&compare(entry,current.at(-1))>=0)return current

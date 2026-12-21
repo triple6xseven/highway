@@ -40,13 +40,15 @@ async function body(request){
   if(!reader)return
   const bytes=new Uint8Array(ghostMax)
   let length=0
-  for(;;){
-    const {value,done}=await reader.read()
-    if(done)return bytes.buffer.slice(0,length)
-    if(length+value.length>ghostMax){await reader.cancel();return}
-    bytes.set(value,length)
-    length+=value.length
-  }
+  try{
+    for(;;){
+      const {value,done}=await reader.read()
+      if(done)return bytes.buffer.slice(0,length)
+      if(length+value.length>ghostMax){await reader.cancel();return}
+      bytes.set(value,length)
+      length+=value.length
+    }
+  }finally{reader.releaseLock()}
 }
 
 export async function recording(storage,request,board,params,headers){
@@ -65,7 +67,10 @@ export async function recording(storage,request,board,params,headers){
   const admitted=(offers,k)=>offers?.[k]?.grant===grant&&offers[k].until>Date.now()
   const pending=await storage.get('filmIndex')
   if(!keys.some(k=>admitted(pending?.offers,k)))return fail(409)
-  const bytes=await body(request)
+  let bytes
+  // A phone can disconnect mid-upload. Leave its existing finish and offer
+  // untouched; only a complete, validated recording consumes the offer.
+  try{bytes=await body(request)}catch{return fail(400)}
   if(!bytes)return fail(413)
   const course=isMountainBoard(board.kind)?Number(board.suffix.slice(1)):null
   const result=await storage.transaction(async tx=>{

@@ -1,4 +1,5 @@
 import {BufferGeometry,DynamicDrawUsage,InstancedBufferAttribute} from 'three'
+import {uploadPrefix} from './buffer-prefix.js'
 
 // Route distance controls allocation on linear tracks. Radial distance controls
 // visibility in a folded valley or the city. Both have a fully hidden margin
@@ -102,8 +103,10 @@ export function put(mesh,matrix,distance,end,gain=1){
 export function flush(mesh){
   mesh.visible=mesh.count>0
   if(!mesh.visible)return
-  mesh.instanceMatrix.needsUpdate=true
-  mesh.geometry.attributes.hwOpacity.needsUpdate=true
+  // These pools rebuild the complete drawn prefix each update. Hidden slots
+  // can be left on the GPU until they are drawn (and rewritten) again.
+  uploadPrefix(mesh.instanceMatrix,mesh.count)
+  uploadPrefix(mesh.geometry.attributes.hwOpacity,mesh.count)
 }
 
 export function radialFade(material,range){

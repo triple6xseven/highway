@@ -27,7 +27,7 @@ import {PassengerLink} from './passenger-link.js'
 import { PrintLink } from './vinyl-wire.js'
 import { Crew } from './crew.js'
 import { roomAttempt } from './room-attempt.js'
-import { readRoomLatency } from './room-latency.js'
+import { readRoomLatency,RoomProbes,roomPingIntervalMs } from './room-latency.js'
 import { createRecords } from './records.js'
 import { showRecords } from './scoreboard.js'
 import './online.css'
@@ -173,8 +173,8 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   let friendCaps={}
   const preferences=()=>matchRules({abyss:saved.abyss,physics:saved.handling,...saved.rules})
   let rules=preferences()
-  let ping=0,timer,rtt=0,offset=0
-  const pings=new Map(),badge=get('ridePing')
+  let timer,rtt=0,offset=0
+  const probes=new RoomProbes(),pings=probes.samples,badge=get('ridePing')
   const lagValue=badge.querySelector('b'),lagRoute=badge.querySelector('small')
   const latency=seat=>pings.get(seat)?.ms??rtt
   const lag=(now=performance.now())=>readRoomLatency(peer,friend,open?.host,host,pings,now)
@@ -336,7 +336,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   function vacant(){
     clearInterval(timer)
     rtt=offset=nextLag=0
-    pings.clear()
+    probes.clear()
     badge.hidden=true
     match?.passenger?.clear()
     friend=match=null
@@ -663,7 +663,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     host=true
     rtt=offset=0
     nextLag=0
-    pings.clear()
+    probes.clear()
     badge.hidden=true
     rules=preferences()
     draw()
@@ -796,13 +796,12 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       draw()
       return
     }
-    if(m.type==='pong'&&m.t===ping&&Number.isFinite(m.clock)){
-      const sample=performance.now()-ping
-      if(sample<0||sample>30000)return
-      pings.set(from,{ms:sample,at:lastRx})
+    if(m.type==='pong'){
+      const sample=probes.reply(from,m.t,m.clock,now)
+      if(!sample)return
       if(!host||!peer?.multi||from===peer.primary){
-        rtt=sample
-        offset=m.clock-ping-rtt*.5
+        rtt=sample.ms
+        offset=sample.offset
       }
       if(inside&&!match&&friend)draw()
       return
@@ -983,7 +982,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
         let warnedAt
         function check(){
           if(link!==peer)return
-          ping=performance.now()
+          const ping=performance.now()
           const action=peerSilenceAction(ping-lastRx,document.hidden,match,activeRace())
           if(action==='close'){
             close('Connection lost. Check your hotspot and create a new room.')
@@ -996,11 +995,12 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
             pause(false)
             notify('Connection interrupted. Waiting for your friend.')
           }
+          probes.issue(ping)
           spread({type:'ping',t:ping})
         }
         clearInterval(timer)
         check()
-        if(link===peer)timer=setInterval(check,3000)
+        if(link===peer)timer=setInterval(check,roomPingIntervalMs)
       }
     })
     return link

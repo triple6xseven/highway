@@ -62,7 +62,9 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
   const lifetime=new AbortController()
   try{
     const [art,islands,{instance}]=await Promise.all([
-      new T.TextureLoader().loadAsync('./zxc.webp'),
+      // This packaged, same-origin texture is also the CSS portrait. Match
+      // normal image loading so Chromium can reuse one response for both.
+      new T.TextureLoader().setCrossOrigin(undefined).loadAsync('./zxc.webp'),
       new GLTFLoader().loadAsync('./islands.glb').then(islandGeometry),
       fetch('./road.wasm').then(r=>r.arrayBuffer()).then(b=>WebAssembly.instantiate(b))
     ])

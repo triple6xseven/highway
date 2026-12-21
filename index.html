@@ -8,6 +8,11 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Highway">
   <meta name="description" content="Jump traffic and race three rivals from sunset islands to a submerged neon city. Steer with one thumb or tilt your phone.">
+  <!-- The menu's first rendered scene always needs these same-origin files.
+       Match TextureLoader and fetch request modes so the loads can be reused. -->
+  <link rel="preload" href="./zxc.webp" as="image">
+  <link rel="preload" href="./islands.glb" as="fetch" crossorigin="anonymous">
+  <link rel="preload" href="./road.wasm" as="fetch" crossorigin="anonymous">
   <link rel="icon" href="./icon.svg">
   <link rel="apple-touch-icon" href="./apple.png">
   <link rel="manifest" href="./manifest.webmanifest">

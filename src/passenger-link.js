@@ -92,7 +92,12 @@ export class PassengerLink {
   }
   update(g,dt,now){
     const m=this.match,d=this.peer,b=g.companion
-    if(!b&&!d)return
+    if(!b){
+      // Leaving split view must not keep the primary car on moving cadence
+      // or keep the departing passenger's game and artwork alive.
+      if(this.local||this.moving)this.clearLocal()
+      if(!d)return
+    }
     if(m.host&&!this.routed){
       this.routed=true
       const send=(seat,hit)=>this.deliver(seat,hit)
@@ -124,9 +129,14 @@ export class PassengerLink {
     this.vinyl.driver(this.seat,null)
     this.peer=null
   }
+  clearLocal(){
+    this.local=null
+    this.moving=false
+    this.lastWarp=undefined
+    this.vinyl.second(null)
+  }
   clear(){
     this.removePeer()
-    this.local=null
-    this.vinyl.second(null)
+    this.clearLocal()
   }
 }

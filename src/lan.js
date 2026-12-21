@@ -145,6 +145,15 @@ export class LanLink extends QuickLink {
       // React to the public directory immediately, including an empty list.
       peer.bridge?.on('rooms',()=>{
         if(!active()||this.requested)return
+        // Global is directory-only. A host may disappear or hide its room
+        // before the preview channel closes. Retire withdrawn offers before
+        // quick play counts replies; publish only the final, consistent list.
+        // On Wi-Fi an unlisted direct host is still a valid room.
+        if(this.scope.world){
+          for(const [id,{c}] of this.connections){
+            if(!peer.bridge.rooms.has('r'+id.slice(this.prefix.length)))this.drop(c,false)
+          }
+        }
         search()
         this.list()
       })
@@ -284,7 +293,7 @@ export class LanLink extends QuickLink {
       this.events.joined(entry.seat,entry.driver)
     }
   }
-  drop(c){
+  drop(c,notifyList=true){
     const entry=this.connections.get(c.peer)
     if(entry?.c!==c)return
     this.connections.delete(c.peer)
@@ -314,7 +323,7 @@ export class LanLink extends QuickLink {
       if(!this.host)return this.fail(lost)
       this.request(null)
     }
-    if(entry.card)this.list()
+    if(entry.card&&notifyList)this.list()
   }
   close(){
     if(this.closed)return

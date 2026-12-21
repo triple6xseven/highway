@@ -28,9 +28,28 @@ export async function downloadLeader(id,key,film,leader){
   if(!uuid(film)||!leader)throw Error('No recording yet')
   const url=base+'/'+id+'?ghost='+key+'&id='+film
   const r=await fetch(url,{signal:AbortSignal.timeout(9000),cache:'no-store'})
-  if(!r.ok||Number(r.headers.get('Content-Length'))>ghostMax)throw Error('Recording unavailable')
+  if(!r.ok||!r.body||Number(r.headers.get('Content-Length'))>ghostMax){
+    void r.body?.cancel().catch(()=>{})
+    throw Error('Recording unavailable')
+  }
+  // Content-Length is optional and can describe the encoded, not decoded,
+  // body. Enforce the replay budget while reading without retaining chunks.
+  const reader=r.body.getReader(),bytes=new Uint8Array(ghostMax)
+  let size=0
+  try{
+    for(;;){
+      const {done,value}=await reader.read()
+      if(done)break
+      if(value.byteLength>ghostMax-size){
+        void reader.cancel().catch(()=>{})
+        throw Error('Recording unavailable')
+      }
+      bytes.set(value,size)
+      size+=value.byteLength
+    }
+  }finally{reader.releaseLock()}
   const [kind,,,course]=id.split('/')
-  const tape=readTape(await r.arrayBuffer(),kind,key==='value'?null:+course,leader)
+  const tape=readTape(bytes.buffer.slice(0,size),kind,key==='value'?null:+course,leader)
   if(!tape)throw Error('Incompatible recording')
   return {...tape,id:film,key}
 }

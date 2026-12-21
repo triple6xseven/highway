@@ -6,6 +6,7 @@ import {buildTaxi} from './taxi-appearance.js'
 import {ocean} from './city/ocean.js'
 import { lampAnchor, optics } from './illumination.js'
 import {fadeBatch,put,flush} from './visibility.js'
+import {ChangedRows,uploadPrefix} from './buffer-prefix.js'
 import { belowDeck } from './arcade-track.js'
 import * as THREE from 'three'
 import {alphabet,writeGlyphs} from './plate.js'
@@ -1780,6 +1781,8 @@ export function makeTraffic(scene,sky,at,visibility) {
   })
   const shadows=contact(capacity)
   const batches=[...bodies,shadows]
+  const paints=bodies.map(()=>new Uint8Array(capacity).fill(255))
+  const liveries=bodies.map(mesh=>new ChangedRows(mesh.geometry.attributes.livery))
   for(const mesh of batches){
     if(mesh!==shadows)fadeBatch(mesh)
     mesh.count=0
@@ -1813,9 +1816,19 @@ export function makeTraffic(scene,sky,at,visibility) {
       pose.updateMatrix()
       // Keep the original fleet's appearance when race IDs wrap past 39.
       const slot=car.id%capacity
-      const mesh=bodies[slot%3]
-      const {r,g,b}=colors[slot%4]
-      mesh.geometry.attributes.livery.setXYZW(mesh.count,r,g,b,car.brake||0)
+      const shape=slot%3,paint=slot%4,mesh=bodies[shape],row=mesh.count
+      // Body rows are compacted in view order. A car moving normally keeps
+      // its paint; a row reassigned after a camera switch may not.
+      const changed=liveries[shape],livery=changed.field,brake=Math.fround(car.brake||0)
+      if(paints[shape][row]!==paint){
+        paints[shape][row]=paint
+        const {r,g,b}=colors[paint]
+        livery.setXYZW(row,r,g,b,brake)
+        changed.mark(row)
+      }else if(livery.getW(row)!==brake){
+        livery.setW(row,brake)
+        changed.mark(row)
+      }
       put(mesh,pose.matrix,depth,end)
       if(!car.airY&&Math.abs(depth)<(sky.shadowRange?.value??116)){
         shadow.multiplyMatrices(pose.matrix,ground)
@@ -1823,15 +1836,12 @@ export function makeTraffic(scene,sky,at,visibility) {
       }
       if(++visible===capacity)break
     }
-    for(const mesh of batches){
-      // Shadow material is shared with the hero and already fades by depth.
-      if(mesh===shadows){
-        mesh.visible=mesh.count>0
-        if(mesh.visible)mesh.instanceMatrix.needsUpdate=true
-      }else{
-        flush(mesh)
-        if(mesh.visible)mesh.geometry.attributes.livery.needsUpdate=true
-      }
+    // Shadow material is shared with the hero and already fades by depth.
+    shadows.visible=shadows.count>0
+    if(shadows.visible)uploadPrefix(shadows.instanceMatrix,shadows.count)
+    for(let i=0;i<bodies.length;i++){
+      flush(bodies[i])
+      liveries[i].flush()
     }
     return visible
   }
