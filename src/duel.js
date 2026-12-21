@@ -55,9 +55,10 @@ export const metric=(n,drift)=>number(n)+(drift?' pts':' m')
 const keys={s:[0,1e8],x:[-8,8],v:[0,140],vx:[-140,140],yaw:[-Math.PI,Math.PI],steer:[-1,1],
   strut:[-.14,.09],airY:[0,16],airPitch:[-.65,.65],pitch:[-.5,.5],roll:[-.6,.6],brake:[0,1],nitro:[0,1],
   invulnerable:[0,3],lives:[0,3],impact:[0,1],slip:[-Math.PI,Math.PI]}
+const poseFields=Object.entries(keys),poseKeys=Object.keys(keys)
 export function pose(p,arcade=false){
   const o={}
-  for(const [k,range] of Object.entries(keys))o[k]=Math.round(limit(p?.[k]??0,...range)*1000)*.001
+  for(const [k,[min,max]] of poseFields)o[k]=Math.round(limit(p?.[k]??0,min,max)*1000)*.001
   if(p?.dynamics?.deflection!=null)o.strut=limit(p.dynamics.deflection,-.14,.09)
   if(arcade){
     o.x=limit(p?.x,-15.1,15.1)
@@ -112,7 +113,7 @@ export class Duel {
         this.remote.s+=this.remote.v*dt
         this.remote.x+=this.remote.vx*dt
       }
-      for(const key of Object.keys(keys)){
+      for(const key of poseKeys){
         const target=key==='airY'&&this.arcade?predictLift(o.car,t):
           o.car[key]+(key==='s'?o.car.v*t:key==='x'?o.car.vx*t:0)
         const delta=target-this.remote[key]
@@ -130,10 +131,10 @@ export class Duel {
     for(const entry of this.extras??[])entry.animateRemote(race,dt,now)
     const distance=this.drift?courseLength:this.rules.length
     const done=!this.openLAN&&!this.arcade&&(!p.alive || (distance>0 && p.s>=distance))
-    const value=this.drift?race.score:Math.floor(p.s)
-    const state={value,done,alive:p.alive,time:Math.round(race.time*1000)}
     const parked=this.localAway&&(this.arcade||this.openLAN)
     if(!this.mine?.done && (done||now-this.lastSend>=(parked?230:48))){
+      const value=this.drift?race.score:Math.floor(p.s)
+      const state={value,done,alive:p.alive,time:Math.round(race.time*1000)}
       if(this.arcade){
         state.travel=Math.floor(p.s-race.skipped)
         state.hits=p.hits
@@ -150,10 +151,13 @@ export class Duel {
         delete car.airV
         delete car.flightGravity
       }
-      if(this.send({type:'state',id:this.id,...state,car,mate:this.passenger?.packet(race,now)})){
-        this.lastSend=now
-        this.mine=state
-      }
+      const mate=this.passenger?.packet(race,now)
+      const sent=this.send({type:'state',id:this.id,...state,car,mate})
+      // One congested seat can reject a broadcast after healthy seats took
+      // it. Pace replaceable party movement; never count a partial delivery
+      // as confirmed or defer a finish, companion retry or forced warp.
+      if(sent||this.host&&this.arcade&&this.extras?.length&&mate===undefined)this.lastSend=now
+      if(sent)this.mine=state
     }
     this.check()
   }

@@ -211,9 +211,11 @@ export class Peer {
     const pc=this.pc
     check(pc?.signalingState==='have-local-offer','Create a room first.')
     const {description}=unpackSignal(code,'answer',this.key)
-    clearTimeout(this.handshakeTimer)
-    this.handshakeTimer=setTimeout(()=>this.closed(pc,timedOut),25000)
+    // Keep the offer's original lifetime if the browser rejects this reply.
     await pc.setRemoteDescription(description)
+    check(this.pc===pc,'Room closed.')
+    clearTimeout(this.handshakeTimer)
+    if(this.channel?.readyState!=='open')this.handshakeTimer=setTimeout(()=>this.closed(pc,timedOut),25000)
   }
   send(payload){
     const channel=this.channel

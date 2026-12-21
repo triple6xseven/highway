@@ -139,6 +139,8 @@ export function linkTransport(Peer,scope,label,prefix){
       const ad=id.startsWith(prefix),wire=ad?shorten(id):'g'+randomWire()
       const notify=()=>{
         if(this.open||this.ended||this.inactive)return
+        // A delayed announcement can outlive the route that scheduled it.
+        if(!this.direct?.open&&!this.bridge?.open)return
         this.open=true
         this.emit('open',id)
       }
