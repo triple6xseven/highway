@@ -262,17 +262,3 @@
 @media(orientation:landscape) and (max-height:540px) and (max-width:750px){
   #cityMap>.heading+.mapActions:has(#weatherView){margin-right:104px}
 }
-
-#scenicStarterRoute{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;fill:none;stroke-linecap:round;stroke-linejoin:round}
-#scenicStarterRoute path{vector-effect:non-scaling-stroke}
-#scenicStarterRoute path:first-child{stroke:#151225;stroke-width:4px}
-#scenicStarterRoute path:last-child{stroke:#91ffed;stroke-width:2px;stroke-dasharray:6 3}
-
-#cityMap #cityStarterDrive{
-  padding:8px 10px;margin:6px 0;border:1px solid #89e8da63;border-radius:11px;
-  background:linear-gradient(115deg,#183144cc,#15162f);color:#affff1
-}
-#cityStarterDrive h3{margin:0;font-size:14px;font-weight:700;line-height:1.2}
-#cityMap #cityStarterDrive p{margin:4px 0 7px;font-size:12px;line-height:1.25;color:#e5e9f9}
-#cityMap #cityStarterDrive .mapActions button{min-block-size:44px;text-align:center}
-#cityMap #cityStarterDrive #cityStarterSkip{flex:0 1 auto;padding:0 10px}

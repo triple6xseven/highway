@@ -140,9 +140,9 @@ All presets share boards and a personal jump record within each handling divisio
 
 The judge tests crossings against the segment between physics ticks. The slalom clock interpolates the first and last crossing times. It expires after two minutes or a missed gate. Contact resets a run. Drift points reward speed, angle and the centre of a gate. At the final gate or after seven seconds the chain is banked. A jump needs a ramp launch, at least 0.25 seconds airborne and 8 m of horizontal displacement measured across the nearest map seam. Heading to another stop, switching profile or losing the simulation clock clears active attempts.
 
-### First City drive
+### Glassline Court
 
-From a Solo start in Glassline, open **Map → Explore → Try the short drive**. Follow the avenue to the colored wing at Glassline Court and ease below 20 km/h. Look right to see the folded screens and stone inlays; **See nearby passes** previews the Cloud Orchard entrance. You still need to discover the pass normally. The short drive is optional, moves no car, and never starts a timed run. To dismiss it, use **Not now** or **Stop guide** in Explore.
+Look for the folded screens and stone inlays east of the Glassline runway. It is an ordinary roadside landmark, not a timed or separate guided drive.
 
 ### Southern scenic loop
 

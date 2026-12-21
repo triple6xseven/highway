@@ -6,7 +6,6 @@ import {glasslineBypass,glasslineNorthBypass,glasslineRoadGaps} from './glasslin
 import {basilicaGalleryBypass,basilicaGalleryGap} from './basilica-roads.js'
 import {cityPockets,localPocket,pocketEntry} from './pockets.js'
 import {ScenicStreetGuide,fieldNoteStreetEntry,planScenicStreetRoute,scenicRouteSvg} from './scenic-route.js'
-import {canStartStarter,createStarterDrive,starterPassId} from './starter-drive.js'
 import {vistaEntryTransform,vistaMapMarkup} from './vista-map.js'
 import {exploration} from './exploration.js'
 import {fieldSites} from './offroad-discovery.js'
@@ -107,7 +106,6 @@ const markup=`
       ${bypassLayer('glasslineNorthRoute',glasslineNorthBypass.points)}
       ${bypassLayer('basilicaMapRoute',basilicaGalleryBypass.points)}
       ${bypassLayer('scenicStreetRoute',[])}
-      ${bypassLayer('scenicStarterRoute',[])}
       ${bypassLayer('southLoopRoute',southLoopPath)}
       <div id="mapChallenges"></div>
       <div id="passPins" hidden></div>
@@ -129,14 +127,6 @@ const markup=`
     </div>
     <div id="weatherAside" hidden></div>
     <div id="mapAside">
-      <section id="cityStarterDrive" hidden aria-labelledby="cityStarterTitle">
-        <h3 id="cityStarterTitle">First City drive</h3>
-        <p id="cityStarterTip">An optional short drive to Glassline Court. No timer or score.</p>
-        <div class="mapActions">
-          <button type="button" id="cityStarterAction" class="primary">Try the short drive</button>
-          <button type="button" id="cityStarterSkip">Not now</button>
-        </div>
-      </section>
       <button id="spotRecords" type="button" hidden>Challenge records</button>
       <div id="gamesDock"><button id="dailyRide" class="primary"><b>Daily sprint</b><small></small></button>${gamesDock}</div>
       <button id="southLoopGuide" type="button" hidden><b>Start South Loop at Dawn Radar</b>
@@ -241,8 +231,6 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   const bypassLayer=get('glasslineMapRoute'),northLayer=get('glasslineNorthRoute'),bypassNote=get('glasslineMapNote')
   const courtRoute=get('basilicaMapRoute'),courtNote=get('basilicaMapNote')
   const scenicLayer=get('scenicStreetRoute'),scenicLines=scenicLayer.querySelectorAll('path')
-  const starterLayer=get('scenicStarterRoute'),starterLines=starterLayer.querySelectorAll('path')
-  const starterCard=get('cityStarterDrive'),starterAction=get('cityStarterAction'),starterSkip=get('cityStarterSkip')
   const loopRoute=get('southLoopRoute'),loopButton=get('southLoopGuide')
   const vistaFields=get('mapVistaFields'),vistaPins=get('mapVistaPins'),vistaDetail=get('mapVistaEntry'),vistaPreview=get('mapVistaPreview')
   const vistaLayers=viewpoints.map(view=>({
@@ -291,18 +279,6 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     setHidden(loopButton,!explore||!available&&!tour)
     loopRoute.toggleAttribute('hidden',!explore||!tour)
     text(loopButton.firstElementChild,tour?'Stop South Loop guide':'Start South Loop at Dawn Radar')
-    showStarter(explore,g)
-  }
-  function showStarter(explore,g){
-    const ready=starter?.phase==='ready'
-    setHidden(starterCard,!explore||starterSkipped||!starter&&!canStartStarter(g))
-    starterLayer.toggleAttribute('hidden',!explore||!starter||ready)
-    if(starterCard.hidden)return
-    setHidden(starterAction,!!starter&&!ready)
-    text(starterAction,ready?'See nearby passes':'Try the short drive')
-    text(starterSkip,starter&&!ready?'Stop guide':'Not now')
-    text(get('cityStarterTip'),ready?'Glassline Court is beside this avenue. See a nearby pass or keep exploring.':
-      starter?'Follow the street to the glass canopy and slow down.':'An optional short drive to Glassline Court. No timer or score.')
   }
 
   const duel=get('streetDuel'),duelFlag=get('raceFinish')
@@ -354,8 +330,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   const onlineTab=get('driverView'),list=get('driverList'),notice=get('crewNotice')
   let driversOnly=false,pins=false,passPage=false,selection=0
   let guide='',scenic=null,tour=null,chosen=null,arrival=-1,passCount=-1
-  let starter=null,starterSkipped=false
-  const clearGuide=()=>{guide='';scenic=tour=starter=null}
+  const clearGuide=()=>{guide='';scenic=tour=null}
   const passList=get('passList'),passPins=get('passPins'),directions=get('passGuide')
   const colour=g=>'#'+g.ink.toString(16).padStart(6,'0')
   const summit=get('passSummit'),passRecords=get('passStandings'),orbitHint=get('orbitEntryHint')
@@ -887,31 +862,6 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   for(const b of bookTabs)b.onclick=()=>{recordSpot=null;showBook(b.dataset.kind)}
   get('cityStop').onclick=open
   get('leaveMap').onclick=close
-  starterAction.onclick=()=>{
-    const g=game()
-    if(!panel.open||starterCard.hidden)return
-    if(starter?.phase==='ready'){
-      if(starter.update(g,false)!=='ready')return
-      starter=null
-      page(false,false,false,true)
-      chooseGate(climbs.find(pass=>pass.id===starterPassId))
-      get('passView').focus({preventScroll:true})
-      return
-    }
-    const next=createStarterDrive(g)
-    if(!next){text(get('cityStarterTip'),'Join the avenue just south of the court to start.');return}
-    clearGuide()
-    starter=next
-    const line=scenicRouteSvg(next.guide.points)
-    for(const path of starterLines)path.setAttribute('d',line)
-    close()
-  }
-  starterSkip.onclick=()=>{
-    starter=null
-    starterSkipped=true
-    showBypass(selected?.zone)
-    get('mapView').focus({preventScroll:true})
-  }
   loopButton.onclick=()=>{
     const g=game()
     if(tour){tour=null;showBypass(selected?.zone);return}
@@ -1015,14 +965,6 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
       else if(outcome==='off-route')notify('Left the street route · Open Map to replot')
       if(outcome!=='following')scenic=null
     }
-    if(starter&&refresh){
-      const outcome=starter.update(g,!panel.open)
-      if(outcome==='cancelled'||outcome==='off-route'){
-        starter=null
-        if(outcome==='off-route')notify('Left the short drive · Try again from the avenue',2100)
-        if(panel.open)showBypass(selected?.zone)
-      }
-    }
     if(tour&&refresh){
       const outcome=tour.update(g)
       if(outcome!=='following'){
@@ -1032,9 +974,8 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
       }
     }
     const nextTurn=tour?.focus
-    const starterLeg=starter?.phase==='following'?starter.guide:null,starterReady=starter?.phase==='ready'
     // A ridge or test vehicle never uses the street challenge arrow.
-    const focus=p.ridge||p.prototype?null:starterLeg??nextTurn??scenic??(starterReady?null:guide===orbitGate.id?orbitGate:eventById[guide]??active.focus())
+    const focus=p.ridge||p.prototype?null:nextTurn??scenic??(guide===orbitGate.id?orbitGate:eventById[guide]??active.focus())
     const lightOn=light.update(g,refresh)
     if(lightOn||saved.hideCityRadar||g.lookBack){
       if(!radar.hidden)radar.hidden=true
@@ -1092,7 +1033,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
       lastCrew=visible
       if(crew.hidden!==!visible)crew.hidden=!visible
     }
-    if(showDuel(g)||lightOn||p.ridge||p.prototype||!active.enabled&&!guide&&!scenic&&!tour&&!starter){
+    if(showDuel(g)||lightOn||p.ridge||p.prototype||!active.enabled&&!guide&&!scenic&&!tour){
       setHidden(hint,true)
       setHidden(result,true)
       return
@@ -1102,7 +1043,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
       (sprint.target&&sprint.status!=='failed'||g.time-sprint.finishedAt<4)
     const a=focus
     const info=active.timer>g.time
-    setHidden(hint,g.lookBack||!info&&!a&&!dailyInfo&&!starterReady)
+    setHidden(hint,g.lookBack||!info&&!a&&!dailyInfo)
     if(!hint.hidden&&!dailyInfo){
       let message='',label=''
       const arrow=hint.firstElementChild
@@ -1116,12 +1057,10 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
           else if(p.x<395){x=386;z=154}
         }
         alignArrow(arrow,p,x,z)
-        label=(a===starterLeg?'First City drive':a===nextTurn?'South Loop':a===scenic?scenic.view.title:a===orbitGate?a.number+' · '+a.name:a.climb?a.climb.number+' · '+a.title:eventById[active.goal].title)+
+        label=(a===nextTurn?'South Loop':a===scenic?scenic.view.title:a===orbitGate?a.number+' · '+a.name:a.climb?a.climb.number+' · '+a.title:eventById[active.goal].title)+
           ' · '+metres(distance(p.x,p.z,x,z))
       }
-      if(a&&a===starterLeg)message=starter.message
-      else if(starterReady){label='Glassline Court';message='Look right for the canopy · Map for nearby passes'}
-      else if(a===orbitGate)message=exploration.passes.has(orbitGate.id)?
+      if(a===orbitGate)message=exploration.passes.has(orbitGate.id)?
         'Map → Passes → Enter orbit':'Stay on the west road and drive past the blue ring.'
       else if(a&&a===nextTurn)message=tour.message
       else if(a&&a===scenic)message=scenic.instruction
