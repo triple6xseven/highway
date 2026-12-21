@@ -3,6 +3,8 @@ import test from 'node:test'
 import {elevation} from '../src/city/atlas.js'
 import {insideSolid,obstacles} from '../src/city/blocks.js'
 import {City} from '../src/city/drive.js'
+import {stepSeconds} from '../src/physics/version.js'
+import {eastSupport} from './city-photo-collider-fixture.js'
 import {tapeBeachShelters,tapeBeachShelterSolids} from '../src/city/tape-beach-shelter-plan.js'
 
 function parked(x,z,azimuth){
@@ -40,6 +42,24 @@ for(const s of tapeBeachShelters){
     }
   })
 }
+
+test('a later browser frame can see the east support shove without missing the exact first contact',()=>{
+  const {x,z,face,bumper,outer,inner}=eastSupport
+  const run=parked(x,z,Math.PI/2),p=run.player,w=run.warps
+  const input={throttle:1,brake:0,steer:0}
+  for(let i=0;i<1200&&!run.hits;i++)run.step(stepSeconds,input)
+  assert.equal(run.hits,1)
+  assert.equal(run.warps,w)
+  assert(Math.abs(p.x+bumper-face)<.02,'the first bumper contact is with the visible foundation face')
+  assert(Math.abs(p.z-z)<.02,'the driver reached the foundation on the intended line')
+  for(let i=1;i<=60;i++){
+    run.step(stepSeconds,input)
+    if(i===19)assert(Math.abs(p.z-z)>.2,'a valid earlier impact can move outside the old frame tolerance')
+    assert.equal(run.hits,1)
+    assert.equal(run.warps,w)
+    assert(p.x<24.5&&p.z>=outer&&p.z<inner,'the whole observed contact stays on the foundation side of the bench')
+  }
+})
 
 test('the signed Tape Beach shelter still lets a stock car drive through the covered bay',()=>{
   const s=tapeBeachShelters[1],x=s.x-2,run=parked(x,s.z+10,0),p=run.player

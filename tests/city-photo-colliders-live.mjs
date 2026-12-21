@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url'
 import {chromium,devices} from 'playwright'
 import {preview} from 'vite'
 import {elevation} from '../src/city/atlas.js'
+import {eastSupport} from './city-photo-collider-fixture.js'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
 const server=await preview({root,base:'/highway/',logLevel:'error',preview:{host:'127.0.0.1',port:0,open:false}})
@@ -62,13 +63,14 @@ try{
     assert(hit.x<489,'the car must touch the visible gold post before reaching the wall behind it')
   }finally{await gallery.c.close()}
 
-  const shade=await parked(12.31,571.235,Math.PI/2,'long')
+  const shade=await parked(eastSupport.x,eastSupport.z,Math.PI/2,'long')
   try{
     const hit=await driveToHit(shade.p,shade.r,27.5)
     console.log('Tape Beach east shelter support',JSON.stringify(hit))
     assert.equal(hit.hits,shade.r.hits+1,'painted support must not pass through the car')
     assert.equal(hit.warps,shade.r.warps)
-    assert(Math.abs(hit.z-571.235)<.2&&hit.x<24.5,'stop at the front support face, not behind it')
+    assert(hit.x<24.5,'stop at the front support face, not behind it')
+    assert(hit.z>=eastSupport.outer&&hit.z<eastSupport.inner,'contact stays beside the support, outside the adjacent bench lane')
   }finally{await shade.c.close()}
 
   const bay=await parked(20.9,567,Math.PI,'long')
