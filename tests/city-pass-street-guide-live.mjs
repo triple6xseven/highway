@@ -18,6 +18,15 @@ try{
   await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort('blockedbyclient'))
   await context.routeWebSocket('**/*',s=>s.close())
   await context.addInitScript(altitude=>{
+    // This verifies the actual map and street guide, not software GPU
+    // throughput. Keep healthy native cadence; the separate pressure test
+    // still drives real automatic parking from deliberately slow callbacks.
+    const realFrame=requestAnimationFrame.bind(window)
+    let stamp,now=performance.now()
+    window.requestAnimationFrame=callback=>realFrame(t=>{
+      if(stamp!==t){now+=stamp===undefined?1000/60:Math.min(100,t-stamp);stamp=t}
+      callback(now)
+    })
     Object.defineProperty(navigator,'standalone',{value:true})
     Object.defineProperty(navigator,'onLine',{value:false})
     Object.defineProperty(navigator,'getGamepads',{value:()=>[]})
@@ -44,6 +53,11 @@ try{
   const before=await read()
   assert.deepEqual([before.x,before.z],[360,0])
   await tap('cityStop')
+  const opened=await (await wait(()=>{
+    const r=highwayReport(),map=document.getElementById('cityMap').open
+    return (map||r.phase!=='drive')&&{map,phase:r.phase,notice:document.getElementById('notice').textContent}
+  })).jsonValue()
+  assert.ok(opened.map&&opened.phase==='drive','City map did not open: '+JSON.stringify(opened))
   await tap('passView')
   await page.locator('#passList [data-pass="ridge2"]').tap()
   assert(await el('passGuide').isDisabled()&&await el('passSummit').isHidden())

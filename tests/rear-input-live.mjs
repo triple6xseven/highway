@@ -17,6 +17,15 @@ try{
   await ctx.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort())
   await ctx.routeWebSocket(/^wss?:\/\/(?!127\.0\.0\.1[:/])/,s=>s.close())
   await ctx.addInitScript(()=>{
+    // This verifies touch/key/pad ownership, not software-renderer speed.
+    // Leave native events and healthy cadence alone; the deliberately slow
+    // phone-pressure fixture independently tests the legitimate auto-pause.
+    const realFrame=requestAnimationFrame.bind(window)
+    let stamp,now=performance.now()
+    window.requestAnimationFrame=callback=>realFrame(t=>{
+      if(stamp!==t){now+=stamp===undefined?1000/60:Math.min(100,t-stamp);stamp=t}
+      callback(now)
+    })
     Object.defineProperty(navigator,'onLine',{value:false})
     window.controller={id:'Wireless Controller',index:0,connected:true,mapping:'standard',
       axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))}
@@ -57,7 +66,10 @@ try{
   await start()
   await p.keyboard.up('v')
   await cancel()
-  assert.equal(await state(),'true','Touch cancel must preserve a still-held mirror key')
+  const firstCancel=await p.evaluate(()=>({pressed:document.querySelector('#rear').getAttribute('aria-pressed'),
+    phase:highwayReport().phase,notice:document.querySelector('#notice').textContent}))
+  assert.equal(firstCancel.phase,'drive','Touch cancellation left the ride: '+JSON.stringify(firstCancel))
+  assert.equal(firstCancel.pressed,'true','Touch cancel must preserve a still-held mirror key: '+JSON.stringify(firstCancel))
   await p.keyboard.up('r')
   assert.equal(await state(),'false','The last released key turns the mirror off')
 
