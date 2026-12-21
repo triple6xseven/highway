@@ -3,6 +3,70 @@ import {firstRunTouchOptions,resetThumbGesturesOnce} from './analog.js'
 export const preferenceKey='highway.afterglow.v1'
 export const checkpointKey=preferenceKey+'.checkpoint'
 
+const drafts=new WeakMap()
+const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value)
+const own=(value,key)=>object(value)&&Object.hasOwn(value,key)?value[key]:undefined
+const same=(a,b)=>a===b||JSON.stringify(a)===JSON.stringify(b)
+const personal=new Set(['best','driftBest','arcadeBest'])
+const independentMaps=new Set(['levels','hudLayouts','nitroLooks'])
+const validId=value=>typeof value==='string'&&/^[0-9a-f]{32}$/.test(value)
+
+function book(raw){
+  const parsed=raw===null?null:JSON.parse(raw)
+  return object(parsed)?parsed:null
+}
+
+function change(next,key,value){
+  if(value===undefined)delete next[key]
+  else next[key]=value
+}
+
+function edits(next,before,after,apply){
+  for(const key of new Set([...Object.keys(before??{}),...Object.keys(after??{})])){
+    const value=own(after,key),previous=own(before,key)
+    if(!same(value,previous))apply(next,key,value,previous)
+  }
+}
+
+function score(next,key,value,stat=key){
+  const valid=n=>(stat==='best'?Number.isFinite(n):Number.isSafeInteger(n))&&n>=0&&
+    (stat!=='tandem'||n<=1e7)
+  if(valid(value)&&(!valid(next[key])||value>next[key]))next[key]=value
+}
+
+function editMap(next,key,value,previous,apply=change){
+  const stored=own(next,key),row={__proto__:null,...(object(stored)?stored:null)}
+  edits(row,object(previous)?previous:null,object(value)?value:null,apply)
+  if(Object.keys(row).length||object(value))next[key]=row
+  else delete next[key]
+}
+
+function rebase(current,before,after){
+  const next={__proto__:null,...current}
+  edits(next,before,after,(into,key,value,previous)=>{
+    if(personal.has(key))score(into,key,value)
+    else if(key==='records')editMap(into,key,value,previous,(rows,group,entry,old)=>{
+      if(object(entry)){
+        editMap(rows,group,entry,old,(row,stat,result)=>{
+          if(personal.has(stat))score(row,stat,result)
+          else change(row,stat,result)
+        })
+      }else change(rows,group,entry)
+    })
+    else if(key==='tandem')editMap(into,key,value,previous,(rows,group,result)=>score(rows,group,result,'tandem'))
+    else if(independentMaps.has(key))editMap(into,key,value,previous)
+    // Two newly opened empty profiles should adopt the identity that won
+    // the first write, rather than orphaning its friends and duo history.
+    else if(key!=='driverId'||validId(previous)||!validId(into.driverId))change(into,key,value)
+  })
+  // These two flags model one choice, not independent boolean switches.
+  if(!same(before.adrenaline,after.adrenaline)||!same(before.cityDownhill,after.cityDownhill)){
+    change(next,'adrenaline',own(after,'adrenaline'))
+    change(next,'cityDownhill',own(after,'cityDownhill'))
+  }
+  return next
+}
+
 function defaults(reducedMotion){
   return {
     best:0,driftBest:0,arcadeBest:0,track:'classic',dashboard:'classic',controlSize:120,
@@ -15,27 +79,66 @@ function defaults(reducedMotion){
 // getStorage is lazy because even reading window.localStorage can throw.
 // An unavailable or malformed store must not be overwritten at startup.
 export function loadPreferences(getStorage,{touchOnly=false,reducedMotion=false}={}){
-  const saved=defaults(reducedMotion)
+  let saved=defaults(reducedMotion)
   let storage,existing,raw
   try{
     storage=getStorage()
     raw=storage.getItem(preferenceKey)
-    const parsed=raw===null?null:JSON.parse(raw)
-    existing=parsed&&typeof parsed==='object'&&!Array.isArray(parsed)?parsed:null
-    if(existing)Object.assign(saved,existing)
+    existing=book(raw)
+    if(existing)saved={...saved,...existing}
     else if(raw===null&&touchOnly)
       Object.assign(saved,firstRunTouchOptions(null,storage.getItem(checkpointKey),touchOnly))
-  }catch{return saved}
-  const migration=resetThumbGesturesOnce(existing)
-  Object.assign(saved,migration)
-  if(existing&&migration.thumbDefaultsRevision!==undefined)
-    writePreferences(()=>storage,{...existing,...migration})
+    const migration=resetThumbGesturesOnce(existing)
+    Object.assign(saved,migration)
+    if(existing&&migration.thumbDefaultsRevision!==undefined){
+      // Another tab may already have migrated this profile and edited it.
+      if(storage.getItem(preferenceKey)===raw){
+        const updated=JSON.stringify({...existing,...migration})
+        storage.setItem(preferenceKey,updated)
+        raw=updated
+      }
+    }
+  }catch{}
+  drafts.set(saved,{raw,hadProfile:raw!=null})
+  rememberPreferenceDefaults(saved)
   return saved
 }
 
+// Runtime defaults/aliases are not user edits. Mark them after synchronous
+// setup, without writing or adopting other tabs' settings in the live ride.
+export function rememberPreferenceDefaults(saved){
+  const draft=drafts.get(saved)
+  if(draft&&!draft.failed)draft.before=JSON.parse(JSON.stringify(saved))
+}
+
 export function writePreferences(getStorage,saved){
+  const draft=drafts.get(saved)
+  const failed=()=>{if(draft)draft.failed=true;return false}
   try{
-    getStorage().setItem(preferenceKey,JSON.stringify(saved))
+    const storage=getStorage()
+    const json=JSON.stringify(saved)
+    if(!draft){storage.setItem(preferenceKey,json);return true}
+    const after=JSON.parse(json),raw=storage.getItem(preferenceKey)
+    let current
+    try{current=book(raw)}catch{if(raw!==draft.raw)return failed()}
+    if(raw!==null&&!current&&raw!==draft.raw)return failed()
+    // localStorage has no compare-and-swap. This rebases sequential writes
+    // from stale tabs, not simultaneous writes from separate processes.
+    const cleared=raw===null&&draft.hadProfile
+    const next=current||cleared
+      ? rebase(current,draft.before,after) : after
+    const updated=next===after?json:JSON.stringify(next)
+    if(cleared&&updated==='{}')return true
+    if(updated!==raw)storage.setItem(preferenceKey,updated)
+    if(!draft.failed&&validId(next.driverId)&&!validId(draft.before.driverId)&&validId(after.driverId)){
+      saved.driverId=after.driverId=next.driverId
+    }
+    // Retain a baseline of this tab, not the merged disk state. Untouched
+    // settings in this still-stale UI must not look edited next time.
+    draft.before=after
+    draft.raw=updated
+    draft.hadProfile=true
+    draft.failed=false
     return true
-  }catch{return false}
+  }catch{return failed()}
 }

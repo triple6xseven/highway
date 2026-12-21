@@ -50,7 +50,7 @@ import { installLayout } from './touch-layout.js'
 import {hudLayoutLayer} from './hud-layout-registry.js'
 import {installHudLayoutMenu} from './hud-layout-menu.js'
 import {installAnalog} from './analog.js'
-import {checkpointKey as runKey,loadPreferences,writePreferences} from './preferences.js'
+import {checkpointKey as runKey,loadPreferences,rememberPreferenceDefaults,writePreferences} from './preferences.js'
 import {detectDevice,displayProfile,installGraphics,normalizeGraphics,Pacer,renderPlan} from './graphics.js'
 import {fpsMeter,savedMeterMode} from './fps-meter.js'
 import {driveReadouts} from './drive-readouts.js'
@@ -330,6 +330,7 @@ function rideButton(id,start,release=()=>{}){
   return cancel
 }
 const clearHorn=rideButton('driveHorn',()=>{if(!countdown)el('meetHorn').click()})
+rememberPreferenceDefaults(saved)
 const room=online(saved,{
   ghost,friends,crewProfile:openCrew,warmCity:ms=>cityAssetsAvailable()?world.warmCity(ms):null,networkChanged:()=>presence.networkChanged(),activeRace:()=>race,arrived,horn:level=>radio.horn(level),
   onPhysics:applyPhysics,recordChange:(i,d)=>standings.refresh(i,d),
@@ -2337,6 +2338,7 @@ click('splitStart',async()=>{
 async function start(){
   offerSave()
   sync()
+  rememberPreferenceDefaults(saved)
   world=await makeWorld(el('canvas'),el('dash'),wheel,device,saved.graphics,saved.quality)
   workshop.refresh()
   world.cityCameraShake(saved.cityCameraShake!==false,saved.passCamera===true)

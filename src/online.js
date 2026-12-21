@@ -5,7 +5,7 @@ import {isSharedPass} from './mountain-contract.js'
 import { handlingFor,quickRules } from './drive-profile.js'
 import { CityMatch,cityAdmission,cityProtocol,introduction } from './city/session.js'
 import { convoy } from './convoy.js'
-import {peerSilenceMs,peerSilenceAction,guardRoamReturn,pauseVersion,receiveAway,setAway} from './online-pause.js'
+import {peerSilenceMs,peerSilenceAction,guardRoamReturn,pauseVersion,awayDelivery,receiveAway,setAway} from './online-pause.js'
 import { MountainMatch,tandemProtocol,descentVersion } from './tandem.js'
 import { openCard, sameRide, openVersion, liveSnapshot, validSnapshot } from './open-ride.js'
 import { installSocialRide } from './social-ride.js'
@@ -208,6 +208,15 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   const send=message=>peer?.send(message)===true
   const spread=m=>host&&peer?.multi?peer.broadcast(m):send(m)
   const privateSend=seat=>m=>peer?.sendTo(seat,m)===true
+  const away=awayDelivery(()=>match,except=>{
+    const link=peer
+    if(!link)return []
+    if(host&&link.multi){
+      return link.seats.filter(seat=>seat!==except)
+        .map(seat=>packet=>peer===link&&link.sendTo(seat,packet))
+    }
+    return except===undefined?[packet=>peer===link&&link.send(packet)]:[]
+  })
   const vinyl=new PrintLink((seat,m)=>host&&peer?.multi?peer.sendTo(seat,m):send(m))
   const me=()=>profile({nick:nick.value,hero:saved.hero,variant:saved.variant,...driverFinish(saved)})
   let open=null
@@ -340,6 +349,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     badge.hidden=true
     match?.passenger?.clear()
     friend=match=null
+    away.cancel()
     friendCaps={}
     records.reset()
     crew.clear()
@@ -389,6 +399,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       spread({type:'lobby',id:match.id})
       records.leaveRide()
       match=null
+      away.cancel()
       stop()
     }
     crew.members.get(seat)?.book?.reset()
@@ -656,6 +667,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     extraRequest(null)
     match?.passenger?.clear()
     friend=match=null
+    away.cancel()
     friendCaps={}
     paired(false)
     statsOpen(false)
@@ -925,6 +937,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       peer?.setLobby?.(true)
       crew.write(peer)
       match=null
+      away.cancel()
       ready=false
       stop()
       draw()
@@ -953,7 +966,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       }
       if(m.type==='convoy'){match.convoy?.receive(m,from);return}
       if(crew.route(peer,match,m,from))return
-      if(m.type==='away')receiveAway(match,m,from,(data,except)=>peer.broadcast(data,except),performance.now())
+      if(m.type==='away')receiveAway(match,m,from,away.send,now)
       else if(match.city)match.receiveCity(m,from,activeRace())
       else match.receive(m)
     }
@@ -1506,6 +1519,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
         peer?.setLobby?.(true)
         crew.write(peer)
         match=null
+        away.cancel()
         ready=false
       }
       room.scrollTop=0
@@ -1534,7 +1548,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     setPaused(paused){
       if(!match||match.finished)return
       if(paused)records.flush()
-      setAway(match,activeRace(),paused,spread,performance.now())
+      setAway(match,activeRace(),paused,away.send,performance.now())
     }
   }
 }

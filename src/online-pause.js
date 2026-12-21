@@ -35,6 +35,55 @@ export const ghostCoverage=(driver,now)=>driver.away ? .36 :
   driver.safeUntil>now?1-.56*(driver.safeUntil-now)/graceMs:1
 export const parkedInput=Object.freeze({steer:0,throttle:0,brake:1,handbrake:0,nitro:false,boost:false})
 
+// Reliable channels still refuse new entries while their local queue is busy.
+// Keep only the latest state of each sender, and retry only the destinations
+// that have not accepted it. This is a queue-admission retry, not a wire ACK.
+export function awayDelivery(currentMatch,destinations,{
+  later=(fn,ms)=>setTimeout(fn,ms),clear=handle=>clearTimeout(handle)
+}={}){
+  let owner=null,timer=null
+  const pending=new Map()
+  const owns=m=>!!m&&owner===m&&currentMatch()===m&&!m.finished
+  function stop(){
+    if(timer){clear(timer.handle);timer=null}
+  }
+  function cancel(){
+    owner=null
+    pending.clear()
+    stop()
+  }
+  function deliver(job){
+    const {match,except,packet,targets}=job
+    for(const send of targets){
+      // A transport close or room change can run inside send().
+      if(!owns(match)||pending.get(except)!==job)return
+      if(send(packet)===true)targets.delete(send)
+    }
+    if(!targets.size&&pending.get(except)===job)pending.delete(except)
+  }
+  function schedule(){
+    if(!owns(owner)){cancel();return}
+    if(!pending.size){stop();return}
+    if(timer)return
+    const attempt=timer={}
+    attempt.handle=later(()=>{
+      if(timer!==attempt)return
+      timer=null
+      for(const job of [...pending.values()])deliver(job)
+      schedule()
+    },250)
+  }
+  return {cancel,send(packet,except){
+    const match=currentMatch()
+    if(!match||match.finished||match.id!==packet.id)return
+    if(match!==owner){cancel();owner=match}
+    const job={match,packet,except,targets:new Set(destinations(except))}
+    pending.set(except,job)
+    deliver(job)
+    schedule()
+  }}
+}
+
 export function setAway(match,race,away,send,now){
   if(!match||match.finished||!!match.localAway===away)return
   match.resumePending=false
@@ -73,9 +122,12 @@ export function receiveAway(match,m,from,relay,now){
     seat===(match.host?1:0)?match:null
   if(!driver||m.seq<=(driver.remoteAwaySeq||0))return
   driver.remoteAwaySeq=m.seq
-  if(!!driver.away===m.away)return
-  driver.away=m.away
-  if(!m.away)driver.safeUntil=now+graceMs
+  if(!!driver.away!==m.away){
+    driver.away=m.away
+    if(!m.away)driver.safeUntil=now+graceMs
+  }
+  // Another guest may still have the older revision even when our state
+  // already equals this one. Refresh the relay without repeating grace.
   if(match.host&&match.extras?.length)
     relay({type:'away',version:pauseVersion,id:match.id,away:m.away,seq:m.seq,via:seat},seat)
 }

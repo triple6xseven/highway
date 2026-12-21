@@ -1,10 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {loadPreferences,writePreferences,preferenceKey,checkpointKey} from '../src/preferences.js'
+import {loadPreferences,rememberPreferenceDefaults,writePreferences,preferenceKey,checkpointKey} from '../src/preferences.js'
+import {firstRuleset,ruleset} from '../src/physics/version.js'
 
 function storage(entries={}){
   const data=new Map(Object.entries(entries))
-  return {getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value)}
+  return {getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)}
+}
+
+function profile(value={}){
+  const disk=storage({[preferenceKey]:JSON.stringify({thumbDefaultsRevision:1,...value})})
+  const access=()=>disk
+  return {disk,load:()=>loadPreferences(access),write:row=>writePreferences(access,row),
+    read:()=>JSON.parse(disk.getItem(preferenceKey))}
 }
 
 test('fresh touch defaults do not replace checkpoint owners or create a save on read',()=>{
@@ -37,4 +45,125 @@ test('blocked storage and corrupt preferences do not crash or overwrite on load'
   const broken=storage({[preferenceKey]:'{bad JSON'})
   assert.equal(loadPreferences(()=>broken).best,0)
   assert.equal(broken.getItem(preferenceKey),'{bad JSON')
+})
+
+test('stale tabs persist different settings and audio channels without importing them into a live tab',()=>{
+  const p=profile({music:true,effects:true,extra:{legacy:true}})
+  const a=p.load(),b=p.load()
+  for(const tab of [a,b]){
+    tab.levels={engine:100,music:100}
+    rememberPreferenceDefaults(tab)
+  }
+  a.levels.engine=64
+  a.best=42.25
+  assert.equal(p.write(a),true)
+  b.music=false
+  b.levels.music=73
+  assert.equal(p.write(b),true)
+  assert.equal(b.levels.engine,100)
+  a.effects=false
+  assert.equal(p.write(a),true)
+  const got=p.read()
+  assert.equal(got.best,42.25)
+  assert.equal(got.music,false)
+  assert.equal(got.effects,false)
+  assert.deepEqual(got.levels,{engine:64,music:73})
+  assert.deepEqual(got.extra,{legacy:true})
+})
+
+test('keep larger valid personal scores per stat and ruleset while preserving legacy rows',()=>{
+  const sport=ruleset+'-sport-combined',pro=ruleset+'-pro-combined',legacy=firstRuleset+'-sport-w2-rain'
+  const team=ruleset+'-1',uphill=ruleset+'--1-pro'
+  const p=profile({best:10,driftBest:4,arcadeBest:5,records:{
+    [sport]:{best:400,driftBest:75,arcadeBest:85,mergedForecasts:true},
+    [legacy]:{best:382.2,arcadeBest:100,tag:'archive'}
+  },tandem:{[team]:60}})
+  const a=p.load(),b=p.load()
+  a.best=86.4
+  a.arcadeBest=43
+  a.records[sport].arcadeBest=180
+  a.tandem[team]=121
+  assert.equal(p.write(a),true)
+  b.best=30
+  b.arcadeBest=8
+  b.driftBest=31
+  b.records[sport].arcadeBest=90
+  b.records[sport].driftBest=118
+  b.records[pro]={best:43,mergedForecasts:true}
+  b.tandem[team]=86
+  b.tandem[uphill]=122
+  assert.equal(p.write(b),true)
+  const got=p.read()
+  assert.deepEqual([got.best,got.driftBest,got.arcadeBest],[86.4,31,43])
+  assert.deepEqual(got.records,{
+    [sport]:{best:400,driftBest:118,arcadeBest:180,mergedForecasts:true},
+    [legacy]:{best:382.2,arcadeBest:100,tag:'archive'},
+    [pro]:{best:43,mergedForecasts:true}
+  })
+  assert.deepEqual(got.tandem,{[team]:121,[uphill]:122})
+})
+
+test('reset a logical settings group or car without reviving or deleting unrelated changes',()=>{
+  const p=profile({keyboard:{KeyW:'KeyF'},nick:'Driver',adrenaline:false,cityDownhill:false,
+    nitroLooks:{0:{effect:'stars'}},extra:true})
+  const a=p.load(),b=p.load()
+  a.adrenaline=true
+  a.nitroLooks[1]={effect:'bubbles'}
+  a.nick='Other'
+  assert.equal(p.write(a),true)
+  delete b.keyboard
+  delete b.nitroLooks
+  b.cityDownhill=true
+  assert.equal(p.write(b),true)
+  const got=p.read()
+  assert.equal(Object.hasOwn(got,'keyboard'),false)
+  assert.deepEqual(got.nitroLooks,{1:{effect:'bubbles'}})
+  assert.equal(got.nick,'Other')
+  assert.equal(got.extra,true)
+  assert.equal(got.adrenaline,false)
+  assert.equal(got.cityDownhill,true)
+  a.music=false
+  assert.equal(p.write(a),true)
+  assert.equal(Object.hasOwn(p.read(),'keyboard'),false)
+  assert.deepEqual(p.read().nitroLooks,got.nitroLooks)
+})
+
+test('a later startup write does not lose a generated driver ID after quota recovery',()=>{
+  const p=profile()
+  const a=p.load(),id='1'.repeat(32)
+  a.driverId=id
+  const full={...p.disk,setItem:()=>{throw new Error('quota')}}
+  assert.equal(writePreferences(()=>full,a),false)
+  assert.equal(p.read().driverId,undefined)
+  rememberPreferenceDefaults(a)
+  a.effects=false
+  assert.equal(p.write(a),true)
+  assert.equal(p.read().driverId,id)
+  assert.equal(p.read().effects,false)
+})
+
+test('tabs that opened before the driver ID existed preserve the first saved profile',()=>{
+  const p=profile()
+  const a=p.load(),b=p.load(),id='a'.repeat(32)
+  a.driverId=id
+  assert.equal(p.write(a),true)
+  b.driverId='b'.repeat(32)
+  assert.equal(p.write(b),true)
+  assert.equal(b.driverId,id)
+  assert.equal(p.read().driverId,id)
+})
+
+test('a stale settings tab does not revive cleared records or clobber newly malformed data',()=>{
+  const p=profile({driverId:'a'.repeat(32),best:186,extra:true})
+  const a=p.load()
+  p.disk.removeItem(preferenceKey)
+  assert.equal(p.write(a),true)
+  assert.equal(p.read(),null)
+  a.music=false
+  assert.equal(p.write(a),true)
+  assert.deepEqual(p.read(),{music:false})
+  p.disk.setItem(preferenceKey,'not json')
+  a.effects=false
+  assert.equal(p.write(a),false)
+  assert.equal(p.disk.getItem(preferenceKey),'not json')
 })

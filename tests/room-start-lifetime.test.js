@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import {LanParty} from '../src/party.js'
 import {roomAttempt} from '../src/room-attempt.js'
+import {awayDelivery} from '../src/online-pause.js'
 
 // Exercise the actual online transitions and real bounded party send queue,
 // without WebGL, any room service, or choosing a time to receive a packet.
@@ -14,9 +15,10 @@ function code(from,to){
   return source.slice(first,last)
 }
 const room=runInNewContext(`
-({preparation,host,peer,send,clock})=>{
+({preparation,host,peer,send,clock,awayDelivery})=>{
   const friend={},inside=true,records={leaveRide(){}}
   let ready=false,match=null,rules={length:-5},revision=0,count=54,warm=true,lobbies=0,starts=0
+  const away=awayDelivery(()=>match,()=>[])
   const ack=new Set()
   const crew={members:{size:2},ack,reset(){ack.clear()},write(){peer.broadcast({type:'crew'})},approved:new Set()}
   const spread=m=>host?peer.broadcast(m):send(m)
@@ -42,7 +44,7 @@ function setup(){
   const party=new LanParty(),toHost=[],sent=[]
   const preparation=()=>roomAttempt({later:()=>0,clear(){},next:()=>0,stop(){}})
   const clock={now:()=>3200}
-  const host=room({host:true,preparation:preparation(),clock,peer:{multi:true,get seats(){return party.seats},
+  const host=room({host:true,awayDelivery,preparation:preparation(),clock,peer:{multi:true,get seats(){return party.seats},
     broadcast:m=>party.broadcast(m),setLobby(){}}})
   const guest=seat=>{
     const inbound=[],channel={open:true,bufferSize:0,send(raw){
@@ -53,7 +55,7 @@ function setup(){
       inbound.push(packet)
     },close(){this.open=false;this.onClose?.()}}
     party.links.set(seat,channel)
-    const endpoint=room({host:false,preparation:preparation(),clock,peer:{setLobby(){},broadcast(){}},send(packet){toHost.push([packet,seat]);return true}})
+    const endpoint=room({host:false,awayDelivery,preparation:preparation(),clock,peer:{setLobby(){},broadcast(){}},send(packet){toHost.push([packet,seat]);return true}})
     return {seat,endpoint,channel,pump(){while(inbound.length)endpoint.receive(inbound.shift(),0)}}
   }
   const a=guest(1),b=guest(2)
