@@ -42,7 +42,6 @@ const create=runInNewContext(`
   let lost=false,rewindKey=false,rewindTap=false,
     rewindConsumed=false,rearTouch=null,padMirror=false,last=0,idleTime=0,dirtyFrame=false
   const phonePressure=new SoloPhonePressure()
-  let quietPause=false
   const localFlightPose=inert,touchLayout=inert,
     phoneFeel=inert,radio=inert,rev=inert,replay={active:false,show:idle},standings=inert,cityMap=inert,mirrorKeys=inert,
     lobbyProfile=inert,meet=inert,academy=inert,mountain=inert,input=inert,buildStatus=inert,fps=inert,

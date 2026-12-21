@@ -145,7 +145,6 @@ function notify(message,ms=2450){
 
 let world, phase='menu', race=new Race(), motion=false, lost=false
 const phonePressure=new SoloPhonePressure()
-let quietPause=false
 const localLaunch=createHandoffOwner()
 const localRidePreparation=createRidePreparation(undefined,undefined,localLaunch)
 const buildStatus=installBuildStatus(el('menu'))
@@ -897,7 +896,6 @@ function sync(){
 }
 function screenChange(next,keepSteering=false){
   phonePressure.reset()
-  quietPause=false
   const previous=phase
   localLaunch.cancel()
   localFlightPose.clear()
@@ -1292,13 +1290,26 @@ function quickDrive(mode){
 // menu has a parking target, split prewarm, and selectable network mode.
 function warmCityFrom(id,from,launch){
   if(phase!==from||!world||lost)return
-  radio.unlock()
   const b=el(id)
+  if(b.disabled)return
+  radio.unlock()
+  const status=b.querySelector('[data-city-loading]'),subtitle=status?.previousElementSibling
   b.disabled=true
   localRidePreparation.start({
     valid:()=>phase===from&&!lost&&!document.hidden&&cityAssetsAvailable(),
     warm:()=>world.warmCity(8),
-    settled:()=>{b.disabled=false},
+    waiting:()=>{
+      if(!status||!status.hidden)return
+      b.setAttribute('aria-busy','true')
+      status.hidden=false;subtitle.hidden=true
+    },
+    settled:()=>{
+      b.disabled=false
+      if(status&&!status.hidden){
+        status.hidden=true;subtitle.hidden=false
+        b.removeAttribute('aria-busy')
+      }
+    },
     launch
   })
 }
@@ -2199,25 +2210,13 @@ function animate(now){
     const delta=last?Math.max(0,(now-last)/1000):1/60
     const dt=Math.max(.0001,Math.min(.1,delta))
     last=now
-    // Leave the last road picture up. The ordinary pause controls, input
-    // polling and page lifecycle stay live without touching the 3D scene.
-    if(quietPause){
-      // An invitation can acquire the same car after it was parked.
-      if(race.match||race.openLAN||pair?.active)quietPause=false
-      else if(!replay.active)return
-    }
-    // A held control or foreground panel owns the ride even in drive
-    // phase. Discard its slow windows so the pause never takes control
-    // from the player, or fires the moment they release it.
+    // A sustained foreground slowdown may be reported, but never takes
+    // ownership of the ride or changes the throttle, including Gas Lock.
     if(playing()&&(device.ios||device.android)&&
        phonePressure.sample(race,delta,!!(pair?.active||replay.active||rewind.active||cityMap.visible||
          standings.visible||lobbyProfile.visible||meet.studio||hangar.visible||touchLayout.editing||
          streams.pickerOpen||input.manualDriveActive()))){
-      showAssist(false)
-      pause()
-      quietPause=true
-      notify('Drive paused: very low frame rate. Resume when ready.',6000)
-      return
+      notify('Very low frame rate. Driving continues.',6000)
     }
     if(race.city&&(playing()||phase==='pause'&&race.match?.localAway)){
       // Local starts normally arrive warm. A cold open ride spreads the

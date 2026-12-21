@@ -167,6 +167,7 @@
 }
 #cityMap #districtGrid #mapChallenges .challengePin:is(:hover,:focus-visible){background:#40315d;z-index:1}
 #cityMap #districtGrid #mapChallenges .challengePin::before{display:none}
+#cityMap #districtGrid #mapChallenges .challengePin[aria-pressed=true]{border:2px solid white;color:white;background:#382955}
 #bookRows .recordCar,#cityResult .recordCar{display:block;text-transform:none;color:#a6e2fc;font-size:11px;font-weight:600;letter-spacing:.035em;margin-top:3px}
 #cityResult .recordCar{display:inline;margin-left:6px;font-size:10px}
 #bookRows .recordHandling{color:#d8baff;font-size:10px;white-space:nowrap;margin-left:auto}

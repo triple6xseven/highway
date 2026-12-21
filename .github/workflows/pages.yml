@@ -156,9 +156,9 @@ jobs:
         run: |
           set -o pipefail
           node tests/landscape-downhill-matrix.mjs --modes="$MODE" --expected-routes="$EXPECTED_ROUTES" --build="${GITHUB_SHA:0:10}" | tee "landscape-$MODE.jsonl"
-      - name: Recover from sustained frame stalls on a solo phone
+      - name: Keep solo phone driving and Gas Lock active under slow callbacks
         if: matrix.mode == 'standalone'
-        timeout-minutes: 2
+        timeout-minutes: 3
         run: node tests/solo-phone-pressure-live.mjs
       - name: Preserve held phone controls during sustained frame stalls
         if: matrix.mode == 'standalone'

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {makeEchoBatch} from '../cars.js'
+import {uploadPrefix} from '../buffer-prefix.js'
 import {angle,clamp,elevation,wrap} from './atlas.js'
 import {curbHeight} from './curbs.js'
 import {captain} from './light-heat.js'
@@ -119,9 +120,8 @@ function rubber(){
     strip.visible=count>0
     if(count){
       mesh.setDrawRange(0,count)
-      pos.clearUpdateRanges();ink.clearUpdateRanges()
-      pos.addUpdateRange(0,count*3);ink.addUpdateRange(0,count*4)
-      pos.needsUpdate=ink.needsUpdate=true
+      uploadPrefix(pos,count)
+      uploadPrefix(ink,count)
     }
     count=0
   }
@@ -221,9 +221,9 @@ function arenaMeshes(scene,u,Geometry){
     }
     for(const b of batches){
       b.visible=b.count>0
-      if(b.visible)b.instanceMatrix.needsUpdate=true
+      if(b.visible)uploadPrefix(b.instanceMatrix,b.count)
     }
-    if(cars.count)cars.geometry.attributes.livery.needsUpdate=true
+    if(cars.count)uploadPrefix(cars.geometry.attributes.livery,cars.count)
   }
   return {root,paint}
 }

@@ -65,7 +65,9 @@ export class LightHeat {
       const entry=i===4?{x:10,z:-122,azimuth:Math.PI*.5}:target.links[Math.floor(random()*target.links.length)]
       const p=runner(i,entry)
       p.next=target
-      p.prev=entry
+      // Juno spawns along a street, not at a graph vertex. Her incoming
+      // street still counts as a return when the first target changes.
+      p.prev=i===4?nearest(entry):entry
       p.aim=target
       p.think=2
       p.born=true
@@ -192,7 +194,7 @@ export class LightHeat {
         if(!observe(p,this))continue
       }else{
         if(!target)this.think(p)
-        echoDrive(p,target??p.aim,dt)
+        echoDrive(p,target??p.aim,dt,!!target||p.charge<maxCharge)
       }
       if(p.place)continue
       if(!final){
@@ -292,7 +294,9 @@ export function observeDriver(g,heat,p,now){
   }
   p.away=guest?link.away:g.match?.localAway
   if(!p.born){
-    if(distance(car,p)>35){
+    // A guest may already be driving past the grid when they tap Join.
+    // Wait for their grid travel before adopting the heat's warp baseline.
+    if((p.beforeGridWarp!=null&&warp<=p.beforeGridWarp)||distance(car,p)>35){
       if(heat.elapsed>2.5)heat.eliminate(p,'left')
       return false
     }

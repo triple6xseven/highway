@@ -30,7 +30,7 @@ export class SoloPhonePressure {
     this.slowWindows=this.frames<=this.seconds*6+1e-8?this.slowWindows+1:0
     this.frames=this.seconds=0
     if(this.slowWindows<4)return false
-    this.handled.add(race) // honor an explicit Resume, even on a slow phone
+    this.handled.add(race) // show at most one warning per ride
     this.reset()
     return true
   }

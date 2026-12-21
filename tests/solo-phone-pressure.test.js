@@ -3,19 +3,19 @@ import assert from 'node:assert/strict'
 import {SoloPhonePressure} from '../src/solo-phone-pressure.js'
 
 function feed(guard,ride,count,seconds,excluded=false){
-  let pauses=0
-  for(let i=0;i<count;i++)if(guard.sample(ride,seconds,excluded))pauses++
-  return pauses
+  let warnings=0
+  for(let i=0;i<count;i++)if(guard.sample(ride,seconds,excluded))warnings++
+  return warnings
 }
-test('four consecutive severe windows trigger once per solo ride, no repeat after Resume',()=>{
+test('four consecutive severe windows warn once per solo ride, no repeat after Resume',()=>{
   const guard=new SoloPhonePressure(),ride={pass:{event:'practice'}}
   assert.equal(feed(guard,ride,16,.25),0)
   assert.equal(feed(guard,ride,1,.25),1)
   guard.reset()
   assert.equal(feed(guard,ride,60,.25),0)
-  assert.equal(feed(guard,{},17,.25),1,'a fresh drive remains protected')
+  assert.equal(feed(guard,{},17,.25),1,'a fresh drive can issue its own warning')
 })
-test('normal capped phones, moderate load, isolated stalls and transient cold starts do not pause',()=>{
+test('normal capped phones, moderate load, isolated stalls and transient cold starts do not warn',()=>{
   for(const dt of [1/120,1/60,1/30,1/12,1/8]){
     const guard=new SoloPhonePressure(),ride={}
     assert.equal(feed(guard,ride,200,dt),0)

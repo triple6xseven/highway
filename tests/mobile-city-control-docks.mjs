@@ -59,9 +59,10 @@ try{
       document.querySelector('#rideSocial:not([hidden]) #ridePing:not([hidden])')
   })
   console.log('Host is driving')
+  assert(await el('autoDrive').isHidden(),'Gas Lock stays opt-in on a fresh HUD')
   await p.evaluate(()=>document.fonts.ready)
   const ids=['left','right','gas','brake','handbrake','nitro','driveRewind','driveHorn','recoverCity',
-    'rideSocial','radioGesture','rear','switchView','pause','cityStop','autoDrive','speed','fps']
+    'rideSocial','radioGesture','rear','switchView','pause','cityStop','speed','fps']
   const geometry=()=>p.evaluate(ids=>{
     const issues=[],boxes={}
     const safe=document.querySelector('#touchBounds').getBoundingClientRect()

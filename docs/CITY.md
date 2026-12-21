@@ -1,6 +1,6 @@
 # Chertogi Goroda
 
-Tap the district name in the upper left or press **M**. Select one of the nine districts to see its starting points. **Go now** returns you to a safe approach at rest. **Guide me** points straight to the next goal, including across the nearest map edge. The arrow shows a bearing and leaves route choice to the driver. **Clear guide** hides it. Tap **Records** to browse the local boards.
+Tap the district name in the upper left or press **M**. Select one of the nine districts to see its starting points. On **Pins**, select a challenge to see its instructions, then choose **Go to start** to arrive at the approach at rest. **Challenge records** opens its standings without moving the car. Other stops use **Go now**. For Pulse Run and Signal slalom, cross gate 1 heading north to start the clock; the HUD then shows the next gate. **Guide me** points straight to the next goal, including across the nearest map edge. The arrow shows a bearing and leaves route choice to the driver. **Clear guide** hides it. Tap **Records** to browse the local boards.
 
 ### Four musical avenues
 

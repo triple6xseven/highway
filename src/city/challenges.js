@@ -1,5 +1,6 @@
 import {block,half,size,glass,roofLane,eventById,gates,meetSpots,wrap,distance,clamp} from './atlas.js'
 import {trailAt} from './trails.js'
+import {timedStreet,timedStreetLimits,gateReady} from './challenge-entry.js'
 import {savedVista} from './pockets.js'
 import {carAt,cityScoring,validScore,boards} from './records.js'
 import {cityProtocol} from './session.js'
@@ -67,7 +68,7 @@ export class CityChallenges{
   target(id){
     if(!Object.hasOwn(eventById,id))return
     this.goal=this.enabled?id:''
-    this.status=eventById[id].help
+    this.status=timedStreet(id)?gateReady:eventById[id].help
     this.timer=this.now+3.1
   }
   focus(){
@@ -136,15 +137,15 @@ export class CityChallenges{
     if(dx*dx+dz*dz>4){this.reset(game);return}
     if(game.hits!==this.hits){
       this.hits=game.hits
-      if(this.pulse||this.slalom||this.score)this.hint('Impact · Run reset')
+      if(this.pulse||this.slalom||this.score)this.hint(this.pulse||this.slalom?'Contact · Return to gate 1':'Impact · Run reset',2.4)
       this.clearLines()
       this.chime=null
       this.flightOK=this.glass=false
       this.keep=this.roofs=this.lyra=0
     }
     if(p.altitude>=13.9&&!p.airborne&&p.x>394&&p.x<446&&p.z>140&&p.z<220&&(this.goal==='deck'||!this.book.found.has('deck')))this.prize('deck','Prism Parking · Rooftop')
-    if(this.pulse&&t-this.pulseAt>45){this.pulse=0;this.hint('Pulse Run · Out of time')}
-    if(this.slalom&&t-this.slalomAt>120){this.slalom=0;this.hint('Slalom · Out of time')}
+    if(this.pulse&&t-this.pulseAt>timedStreetLimits.pulse){this.pulse=0;this.hint('Time expired · Return to gate 1',2.4)}
+    if(this.slalom&&t-this.slalomAt>timedStreetLimits.slalom){this.slalom=0;this.hint('Time expired · Return to gate 1',2.4)}
     if(this.score&&t-this.lastDrift>7)this.bank(game)
     if(p.airborne!==this.inFlight){
       this.inFlight=p.airborne
@@ -221,11 +222,11 @@ export class CityChallenges{
       const passed=Math.abs(offset)<=g.width*.5
       if(id==='slalom'&&this.slalom===g.order&&this.slalom>0&&dz<0&&!passed){
         this.slalom=0
-        this.hint('Missed gate · Retry Slalom')
+        this.hint('Missed gate · Return to gate 1',2.4)
       }
       if(id==='pulse'&&this.pulse>0&&this.pulse===g.order&&dz<0&&!passed){
         this.pulse=0
-        this.hint('Missed gate · Retry Pulse Run',2.4)
+        this.hint('Missed gate · Return to gate 1',2.4)
       }
       const eligible=id==='pulse'?p.airY<4.2&&!p.reverse&&p.impact<.1:flat(p)
       if(!passed||!eligible||t-this.touched[g.index]<1.1)continue
@@ -262,30 +263,30 @@ export class CityChallenges{
         p.tank=Math.min(1,p.tank+.3)
         p.empty=false
       }else this.hint(area.title+' · '+(i+1)+'/3',1.2)
-    }else if(id==='pulse'){
-      if(dir<0||p.v<4||(i&&i!==this.pulse))return
-      this.goal=id
-      if(!i)this.pulseAt=t
-      this.pulse=i+1
-      const clean=Math.abs(offset)<g.width*.29
-      p.tank=Math.min(1,p.tank+(clean ? .18 : .09))
-      if(p.tank>=.18)p.empty=false
-      if(this.pulse===gateCount(id)){
-        this.post(game,'pulse',Math.round((t-this.pulseAt)*1000),id)
-        this.pulse=0
-      }else{
-        this.hint(clean?'Clean gate · +18% nitro':'+9% nitro',.85)
-        this.play([scales[i%scales.length]],.081)
+    }else if(id==='pulse'||id==='slalom'){
+      if(dir<0||p.v<(id==='pulse'?4:1)){
+        if(!i&&!this[id]&&this.goal===id)this.hint(dir<0?'Wrong direction · Cross gate 1 northbound':'Too slow · Build speed before gate 1',2.4)
+        return
       }
-    }else if(id==='slalom'){
-      if(dir<0||p.v<1||(i&&i!==this.slalom))return
-      if(!i){this.slalomAt=t;this.slalom=0}
+      if(i&&i!==this[id])return
+      if(!i)this[id+'At']=t
       this.goal=id
-      this.slalom++
-      if(this.slalom===gateCount(id)){
-        this.post(game,'slalom',Math.round((t-this.slalomAt)*1000),id)
-        this.slalom=0
-      }else this.play([scales[i]],.054)
+      this[id]=i+1
+      if(id==='pulse'){
+        const clean=Math.abs(offset)<g.width*.29
+        p.tank=Math.min(1,p.tank+(clean ? .18 : .09))
+        if(p.tank>=.18)p.empty=false
+        if(this.pulse<gateCount(id)){
+          this.hint(clean?'Clean gate · +18% nitro':'+9% nitro',.85)
+          this.play([scales[i%scales.length]],.081)
+        }
+      }else if(this.slalom<gateCount(id))this.play([scales[i]],.054)
+      if(this[id]===gateCount(id)){
+        const ms=Math.round((t-this[id+'At'])*1000)
+        this.post(game,id,ms,id)
+        this[id]=0
+        this.hint(eventById[id].title+' finished · '+boards[id].format(ms),3.1)
+      }
     }else if(id==='drift'){
       const degrees=Math.abs(p.slip)*radians
       if(degrees<10||degrees>72||p.v<9||Math.abs(p.mz)<6){

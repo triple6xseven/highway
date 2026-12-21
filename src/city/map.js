@@ -22,6 +22,7 @@ import {followCareer} from './career.js'
 import {gamesDock,lightHud} from './light-hud.js'
 import {districtName,reefOutline,activities,eventById,zones,wrap,angle,distance,hairpin,block,half,size,meetSpots} from './atlas.js'
 import {CityChallenges} from './challenges.js'
+import {timedStreet,gateReady,gateProgress,dailyBlock,dailyEntry,dailyStatus} from './challenge-entry.js'
 import {boardIds,boards,carAt,identity,localBook,validCar} from './records.js'
 import './map.css'
 import './vista-map.css'
@@ -129,7 +130,6 @@ const markup=`
     </div>
     <div id="weatherAside" hidden></div>
     <div id="mapAside">
-      <button id="spotRecords" type="button" hidden>Challenge records</button>
       <div id="gamesDock"><button id="dailyRide" class="primary"><b>Daily sprint</b><small></small></button>${gamesDock}</div>
       <button id="southLoopGuide" type="button" hidden><b>Start South Loop at Dawn Radar</b>
         <small>${(southLoopLength/1000).toFixed(2)} km loop · Free drive</small></button>
@@ -147,6 +147,7 @@ const markup=`
         <button id="markSpot">Guide me</button>
         <button id="travelSpot" class="primary">Go now</button>
       </div>
+      <button id="spotRecords" type="button" hidden>Challenge records</button>
     </div>
   </div>
   <section id="cityBook" hidden>
@@ -562,6 +563,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     tab=a.card||'flow'
     page(true)
   }
+  const challengePins=new Map()
   for(const a of activities){
     if(a.climb)continue
     const marker=document.createElement('button')
@@ -569,12 +571,13 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     marker.className='challengePin'
     marker.style.setProperty('--pin',zones[a.zone].color)
     marker.textContent=symbols[a.card]??(a.id==='rush'?symbols.flow:a.biome?'✦':'·')
-    const label=a.title+(a.card||a.id==='rush'?' · Records':'')
-    marker.title=label
-    marker.setAttribute('aria-label',label)
+    marker.title=a.title
+    marker.setAttribute('aria-label',a.title)
+    marker.setAttribute('aria-pressed','false')
+    challengePins.set(a.id,marker)
     // Keep the tap target inside the chart at the world seam.
     move(marker,Math.max(-half+68,Math.min(half-68,a.x)),Math.max(-half+68,Math.min(half-68,a.z)))
-    marker.onclick=()=>{select(a);spotBoard(a)}
+    marker.onclick=()=>select(a)
     get('mapChallenges').append(marker)
   }
   get('spotRecords').onclick=()=>spotBoard(selected)
@@ -644,9 +647,10 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   const daily=dailyBook(storage),dailyButton=get('dailyRide')
   const showDaily=()=>{
     const route=dailyRide(), best=daily.best(route.day)
-    text(dailyButton.firstElementChild,route.title)
-    text(dailyButton.lastElementChild,best===null?route.gates.length+' gates · Daily sprint':'Today · Best '+(best/1000).toFixed(2)+' s')
-    dailyButton.disabled=!active?.enabled||!!game()?.arena?.active||!!game()?.player?.prototype
+    const g=game(),blocked=dailyBlock(g,active?.enabled,isSoloNitroPractice(g))
+    text(dailyButton.firstElementChild,'Daily · '+route.title)
+    text(dailyButton.lastElementChild,blocked||dailyEntry(route,g?.daily,best))
+    dailyButton.disabled=!!blocked
   }
   let active,selected,tab='radar',stamp=-1,revision=-1,lastResult=null,lastCrew=-1
   const clear=()=>{
@@ -704,6 +708,8 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
       !g.match?.battle?.current&&!['ready','running'].includes(g.daily?.status)
   }
   function select(a){
+    challengePins.get(selected?.id)?.setAttribute('aria-pressed','false')
+    challengePins.get(a.id)?.setAttribute('aria-pressed','true')
     selected=a
     showBypass(a.zone)
     showVista(a)
@@ -746,11 +752,11 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     const found=exploration.notes.found
     const fieldTip=found.has(a.id)?a.note:
       practice?'Field notes are saved in regular City free drive.':a.approach+' Stay inside the gold corners below 20 km/h for a moment.'
-    text(get('siteTip'),a.fieldNote?fieldTip:a.pocket?a.help:practice?'Nitro test drive · Challenges and records are off for this session.':active.enabled?a.help:'Free drive · Challenges are off on this device.')
+    text(get('siteTip'),a.fieldNote?fieldTip:a.pocket?a.help:practice?'Nitro test drive · Challenges and records are off for this session.':active.enabled?a.help:'Free drive · Turn Challenges on below to score.')
     text(get('mapHint'),a.fieldNote?
       (found.has(a.id)?'Discovered · ':'Drive to discover · ')+found.size+' / '+fieldSites.length+' field notes':
       book.found.size+' / '+activities.length+' stops cleared')
-    text(get('travelSpot'),meetSpots.some(meet=>meet.id===a.id)?'Join meet':'Go now')
+    text(get('travelSpot'),meetSpots.some(meet=>meet.id===a.id)?'Join meet':a.card&&active.enabled?'Go to start':'Go now')
     text(get('markSpot'),a.pocket||roadside?(scenic?.view===a?'Clear route':roadside?'Show roadside route':'Show street route'):
       active.goal===a.id?'Clear guide':'Guide me')
     get('routeActions').hidden=!!a.fieldNote&&!fieldGuide
@@ -952,7 +958,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     travel(vista.anchor,{...pocketEntry(vista,game()?.match?.seat),vista:vista.id})
   }
   dailyButton.onclick=()=>{
-    if(!active?.enabled||game()?.arena?.active||game()?.player?.prototype)return
+    if(dailyBlock(game(),active?.enabled,isSoloNitroPractice(game())))return
     const route=dailyRide()
     close()
     clearGuide()
@@ -1027,7 +1033,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     if(lightOn||saved.hideCityRadar||g.lookBack){
       if(!radar.hidden)radar.hidden=true
     }else{
-      const goal=g.match?.battle?.goal||!p.ridge&&!p.prototype&&(g.daily?.status==='running'?g.daily.target:focus||
+      const goal=g.match?.battle?.goal||!p.ridge&&!p.prototype&&((g.daily?.status==='running'||g.daily?.status==='ready')?g.daily.target:focus||
         active.enabled&&(refresh||!nearbyGoal?nearestChallenge(p):nearbyGoal))
       let visible=!!goal
       for(let i=0;i<3;i++){
@@ -1107,14 +1113,15 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
         label=(a===nextTurn?'South Loop':a===scenic?scenic.view.title:a===passLeg?passLeg.view.number+' · '+passLeg.view.name:a===orbitGate?a.number+' · '+a.name:a.climb?a.climb.number+' · '+a.title:eventById[active.goal].title)+
           ' · '+metres(distance(p.x,p.z,x,z))
       }
+      const id=a?.event??(active.pulse?'pulse':active.slalom?'slalom':null)
       if(a===orbitGate)message=exploration.passes.has(orbitGate.id)?
         'Map → Passes → Start descent':'Stay on the west road and drive past the blue ring.'
       else if(a&&a===nextTurn)message=tour.message
       else if(a&&a===scenic)message=scenic.instruction
       else if(a&&a===passLeg)message=passLeg.instruction
-      else if(active.pulse)message=active.pulse+'/10 · '+(g.time-active.pulseAt).toFixed(2)+' s'
-      else if(active.slalom)message=`${active.slalom}/9 · ${(g.time-active.slalomAt).toFixed(2)} s`
+      else if(timedStreet(id)&&active[id])message=gateProgress(eventById[id],active[id],g.time-active[id+'At'])
       else if(info)message=active.status
+      else if(timedStreet(id))message=gateReady
 
       text(hint.lastChild.firstChild,label||message)
       text(hint.lastChild.lastChild,label?message:'')
@@ -1124,11 +1131,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
       setHidden(arrow,!target||sprint.status==='failed')
       if(!arrow.hidden)alignArrow(arrow,p,target.x,target.z)
       text(hint.lastChild.firstChild,'Daily · '+sprint.route.title)
-      const elapsed=sprint.elapsed.toFixed(2)+' s'
-      const message=sprint.status==='done'?(sprint.record?'New best · ':'')+elapsed:
-        sprint.status==='failed'?sprint.reason+' · Retry from map':
-        sprint.status==='ready'?'Start through the first gate':sprint.next+'/'+sprint.route.gates.length+' · '+elapsed
-      text(hint.lastChild.lastChild,message)
+      text(hint.lastChild.lastChild,dailyStatus(sprint))
     }
     setHidden(result,g.time>=active.resultUntil||!active.result||
       !!saved.hideCityDrift&&['drift','flow'].includes(active.result.kind))

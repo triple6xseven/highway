@@ -1,7 +1,6 @@
 import './light.css'
-import {isSoloNitroPractice} from '../nitro-practice.js'
 import {angle,wrap,distance,half} from './atlas.js'
-import {lightCue} from './light-cue.js'
+import {lightCue,lightEntry,lightWaiting} from './light-cue.js'
 import {captain,challengeRange} from './light-heat.js'
 
 const get=id=>document.getElementById(id)
@@ -89,7 +88,7 @@ export function lightHud({panel,game,radio,notify,close,open,saved,save}){
   function options(){
     const bots=saved.lightBots!==false
     display(menu,bots);display(toggle,bots)
-    text(get('lightSolo').querySelector('small'),bots?'Last driver standing wins':'Storm Run · Collect 3 cells')
+    text(get('lightSolo').querySelector('small'),bots?'Honk to duel · Last driver wins':'Storm Run · 3 cells, then the gold gate')
   }
   menu.onclick=toggle.onclick=()=>{
     saved.lightBots=saved.lightBots===false
@@ -103,6 +102,7 @@ export function lightHud({panel,game,radio,notify,close,open,saved,save}){
   const map=document.createElement('canvas')
   map.id='lightWorld';map.width=map.height=564
   get('districtGrid').append(map)
+  join.setAttribute('aria-label','Join Last Light')
   const [field,arrow,goal,,meter]=bar.children
   get('mapAside').insertAdjacentHTML('afterbegin',`
     <div id="lightInfo">
@@ -120,9 +120,9 @@ export function lightHud({panel,game,radio,notify,close,open,saved,save}){
   function standings(g,h,c){
     const a=g.arena
     text(route,h.solo?'Storm Run · '+c.pickups+' / 3 cells':h.alive+' / '+h.cars.length+' left · '+c.wins+(c.wins===1?' duel won':' duels won'))
-    text(rules,h.finish?h.solo?'Drive through the gold gate before time runs out.':'Final sprint. First through the gold gate wins.':
+    text(rules,h.finish?h.solo?'Drive through the gold gate before time runs out.':'First through the gold gate wins. If time runs out, the closest driver wins.':
       h.solo?'Grab three green cells in 90 seconds, then reach the gate. Stay inside the ring.':
-      c.pair?'Beat '+a.name(g,c.pair.a===c?c.pair.b.id:c.pair.a.id)+' to the gold gate. The loser is out.':
+      c.pair?'Beat '+a.name(g,c.pair.a===c?c.pair.b.id:c.pair.a.id)+' to the gold gate. If time runs out, closest wins.':
       'Last driver standing wins. Honk within '+challengeRange+' m to race. Grab green cells for power and stay in the ring.')
     list.hidden=h.solo
     if(h.solo)return
@@ -144,24 +144,31 @@ export function lightHud({panel,game,radio,notify,close,open,saved,save}){
       return li
     }))
   }
-  get('lightBack').onclick=close
+  const back=get('lightBack')
+  back.onclick=close
   const daily=get('dailyRide')
   const mapGuide=get('markSpot'),travel=get('travelSpot')
   let key='',lastRank=0,mode='',lost=0,until=0,eliminated=''
+  // Only remember which receipt was displayed, to announce a failed join once.
+  // The actual pending state and its deadline belong exclusively to the arena.
+  let shownRequest=null
   const start=()=>{
     const g=game(),a=g?.arena
-    if(!a||isSoloNitroPractice(g))return
+    if(!a)return
+    const action=lightEntry(g,saved.lightBots!==false)
+    if(action.disabled){notify(action.detail);return}
     if(a.active){
       a.leave(g);close()
       notify('Back to free drive')
     }else if(a.enter(g,false,saved.lightBots!==false)){
       close()
-      if(!a.entered)notify('Joining Last Light…')
-    }else notify(g.player.ridge?'Return to the city first':'Finish your current event first')
+      if(!a.entered)shownRequest=a.joinRequest
+    }else notify('Join not sent · Try again from the city map')
   }
   join.onclick=sheet.onclick=start
   scope.onclick=open
   function clear(){
+    shownRequest=null
     roster=''
     listed=null
     lost=0
@@ -174,7 +181,14 @@ export function lightHud({panel,game,radio,notify,close,open,saved,save}){
   function update(g,refresh){
     const a=g.arena,p=g.player,c=a?.mine,h=a?.field
     if(!a)return false
-    const show=a.active||a.offered
+    const waiting=lightWaiting(g)
+    if(shownRequest&&!waiting&&!a.entered){
+      const ended=g.match!==shownRequest.owner||g.match?.finished?'Room closed or changed':
+        g.warps!==shownRequest.warp?'You changed location':null
+      notify(ended?'Join cancelled · '+ended:'Join not confirmed · Try again from the city map')
+    }
+    shownRequest=waiting?a.joinRequest:null
+    const show=a.active||a.offered||waiting
     if(panel.open&&refresh){
       const inPlay=a.active
       const bots=a.phase?a.bots:saved.lightBots!==false
@@ -182,23 +196,26 @@ export function lightHud({panel,game,radio,notify,close,open,saved,save}){
       map.hidden=!h||!!a.result||!showStandings
       panel.classList.toggle('heatMap',showStandings)
       legend.hidden=map.hidden
+      if(showStandings)text(back,!h||a.result?'Back to HUD':'Keep driving')
       if(!map.hidden){
         chart(map,g,true)
         legend.children[1].hidden=h.solo
         standings(g,h,c)
       }else if(showStandings){
         list.hidden=true
-        text(route,a.result?'Finished':'Forming the grid')
-        text(rules,a.result?'Return to the city to enter another round.':'Last driver standing wins. Watch for the opening signal.')
+        const cue=lightCue(g)
+        text(route,a.result?cue.title:cue.title+' · '+cue.field+' to start')
+        text(rules,a.result?cue.stage+'. You can also return now.':
+          'Your car is held on the grid until the countdown ends.'+(!a.bots?' A one-driver grid becomes a solo Storm Run.':''))
       }
       display(toggle,bots)
       toggle.disabled=!!a.phase
       daily.disabled=!g.events?.enabled||inPlay||!!p.prototype
       travel.disabled=mapGuide.disabled=inPlay
-      const practice=isSoloNitroPractice(g)
-      sheet.disabled=practice||!!p.ridge||!!p.prototype||!inPlay&&!a.offered&&!!a.phase
-      text(sheet.firstElementChild,inPlay?a.result?'Return to free drive':'Retire from round':a.offered?'Join':'Last Light')
-      text(sheet.lastElementChild,practice?'Off in test drives':inPlay?'Last Light':a.phase&&!a.offered?'In progress':bots?'Last driver wins':g.match?'Drivers only':'Storm Run')
+      const action=lightEntry(g,bots)
+      sheet.disabled=!!action.disabled
+      text(sheet.firstElementChild,action.label)
+      text(sheet.lastElementChild,action.detail)
     }
     if(!show){
       if(mode)clear()
@@ -217,7 +234,8 @@ export function lightHud({panel,game,radio,notify,close,open,saved,save}){
     if(h&&c&&!a.result&&!panel.open&&!g.lookBack)chart(scope.firstElementChild,g,false)
     bar.hidden=!!g.lookBack
     scope.hidden=hideScope
-    join.hidden=!a.offered
+    join.hidden=!a.offered||waiting
+    if(!join.hidden)join.disabled=!!lightEntry(g,a.bots).disabled
     arrow.hidden=!nav||!!a.result||kind==='challenge'
     mode=kind
     const stamp=kind+'-'+(c?.pair?.target.id??'')+'-'+(cue.opponent??'')

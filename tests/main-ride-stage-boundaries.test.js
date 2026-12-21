@@ -21,7 +21,7 @@ function fixture({recording=false,details=recording,gpu=false,capped=false,hidde
     mark(index){marks.set(index,wall-from);from=wall},
     end(value){kind=value;marks.set(11,wall-from)}
   }
-  const env={recordRide:record,quietPause:false,phonePressure:new SoloPhonePressure(),rewind:{active:false},lost:false,document:{hidden},playing:()=>!replay&&env.phase==='drive',split:null,pair:paired?{active:true,cap:30,poll(){},audio(){},draw(){}}:null,
+  const env={recordRide:record,phonePressure:new SoloPhonePressure(),rewind:{active:false},lost:false,document:{hidden},playing:()=>!replay&&env.phase==='drive',split:null,pair:paired?{active:true,cap:30,poll(){},audio(){},draw(){}}:null,
     pollGamepad:work('padAndRadio',20),padMirror:false,radio:{audition:false,menuMusic:false},audioCheck:101,audioGate:{},last:0,
     phase:'drive',replay:{active:replay,draw:work('replay',11)},idleTime:0,
     performance:{now(){reads++;return wall}},clock:{ticks:0},scrub:()=>false,run:work('sim',7),phoneFeel:null,
@@ -30,7 +30,7 @@ function fixture({recording=false,details=recording,gpu=false,capped=false,hidde
     pacer:{due:(...opts)=>{pacing=opts;return !capped}},dirtyFrame:false,race:{city,course,player:{ridge}},localFlight:()=>false,driverPending:()=>true,sync:work('sync',5),
     workshop:{showroom:{}},saved:{graphics:{target:fpsMode,saver}},device:{tier:'standard',ios:phone,android},driveStats:{hidden:true},wheel:{enabled:false},
     wheelMeter:{hidden:true},visibleView:()=> 'driver',meet:{studio:false},inCabin:()=>false,standings:{pace:()=>null},
-    touchLayout:{},lobbyProfile:{},hangar:{},showAssist:()=>{},notify:()=>{},
+    touchLayout:{},lobbyProfile:{},hangar:{},showAssist:()=>events.push('assistChanged'),notify:()=>events.push('pressureWarning'),
     pause(){events.push('pressurePause');env.phase='pause';env.cityMap.visible=false},
     cityMap:{},streams:{pickerOpen:false},label:null,underwater:()=>false,input:{manualDriveActive:()=>false,look:{tick:()=>null}},rev:{preview:()=>null},flow:0,hud:work('hud',2),fps:{draw:work('fps',1)}}
   let error
@@ -135,24 +135,26 @@ test('slow phone callbacks never dismiss existing drive overlays',()=>{
     assert(!covered.events.includes('pressurePause'))
   }
 })
-test('slow-frame windows on each side of the City map never combine, but uncovered City remains protected',()=>{
+test('slow-frame windows never interrupt City; sustained uncovered pressure only warns',()=>{
   const during=fixture({phone:true,frameTimes:slowFrames(36),
     beforeFrame(env,i){env.cityMap.visible=i>=12&&i<24}})
   assert.equal(during.phase,'drive','No immediate auto-pause on closing the map')
   const after=fixture({phone:true,frameTimes:slowFrames(45),
     beforeFrame(env,i){env.cityMap.visible=i>=12&&i<24}})
-  assert.equal(after.phase,'pause')
-  assert.equal(after.events.filter(x=>x==='pressurePause').length,1)
+  assert.equal(after.phase,'drive')
+  assert.equal(after.events.filter(x=>x==='pressureWarning').length,1)
+  assert(!after.events.includes('pressurePause')&&!after.events.includes('assistChanged'))
   assert.equal(after.mapOpen,false)
 })
 
-test('long-held manual driving clears pressure without disabling unattended protection',()=>{
+test('held and released manual controls continue driving under sustained pressure',()=>{
   const during=fixture({phone:true,frameTimes:slowFrames(50),
     beforeFrame(env,i){env.input.manualDriveActive=()=>i>=12&&i<38}})
   assert.equal(during.phase,'drive','No immediate auto-pause on releasing held controls')
   assert(during.events.filter(x=>x==='sim').length>=50,'The held driver retains simulation')
   const after=fixture({phone:true,frameTimes:slowFrames(59),
     beforeFrame(env,i){env.input.manualDriveActive=()=>i>=12&&i<38}})
-  assert.equal(after.phase,'pause')
-  assert.equal(after.events.filter(x=>x==='pressurePause').length,1)
+  assert.equal(after.phase,'drive')
+  assert.equal(after.events.filter(x=>x==='pressureWarning').length,1)
+  assert(!after.events.includes('pressurePause')&&!after.events.includes('assistChanged'))
 })

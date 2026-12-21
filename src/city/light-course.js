@@ -58,25 +58,57 @@ export function nearest(p){
   return node
 }
 
-// A reverse breadth-first flood returns just the next junction. No path
-// arrays per driver or searches in the render loop.
-const queue=new Uint16Array(289),marks=new Uint16Array(289)
-let epoch=0
-function nextHop(from,to){
-  if(from===to)return from
-  if(++epoch===65535){epoch=1;marks.fill(0)}
-  marks[to.id]=epoch
-  queue[0]=to.id
-  for(let s=0,n=1;s<n;s++){
-    const junction=roads[queue[s]]
-    for(const other of junction.links){
-      if(other===from)return junction
-      if(marks[other.id]===epoch)continue
-      queue[n++]=other.id
-      marks[other.id]=epoch
+// Distances, not a single BFS parent: two equally short streets need not
+// funnel every rival into the same turn. Goals recur across duelists. Keep
+// at most 16 fixed-size fields and do no route search on a physics tick
+// unless a car actually needs a new hop.
+const fields=new Array(16)
+function distances(from,to){
+  const key=to.id%fields.length,field=fields[key]??={
+    d:new Uint16Array(roads.length),queue:new Uint16Array(roads.length)
+  }
+  const {d,queue}=field
+  if(field.goal!==to){
+    field.goal=to;field.first=0;field.end=1
+    d.fill(0);d[to.id]=1;queue[0]=to.id
+  }
+  // Expand only as far as this choice needs. Resume the same frontier for
+  // a second car rather than flooding all 285 intersections for a local turn.
+  let {first,end}=field
+  while(first<end&&(!d[from.id]||d[queue[first]]<=d[from.id])){
+    const node=roads[queue[first++]],depth=d[node.id]+1
+    for(const other of node.links)if(!d[other.id]){
+      d[other.id]=depth
+      queue[end++]=other.id
     }
   }
-  return from
+  field.first=first;field.end=end
+  return d
+}
+function nextHop(p,from,to,required){
+  if(from===to)return from
+  const d=distances(from,to),links=from.links,back=p.prev,depth=d[from.id]
+  // Stable per driver/junction/goal, independent of how often the AI thinks.
+  const bias=((p.id+1)*17+from.id*31+to.id)%links.length
+  let best,score=Infinity
+  for(let i=0;i<links.length;i++){
+    const q=links[(i+bias)%links.length],cost=d[q.id]
+    let rank
+    if(cost<depth)rank=q===back?(required?1:3):0
+    // A roaming echo may take two extra blocks instead of doubling back.
+    // The alternate street must *itself* have a shortest exit that doesn't
+    // come straight back here. Never detour a duel, final or storm escape.
+    else if(!required&&q!==back&&cost===depth+1&&q.links.some(n=>n!==from&&d[n.id]===cost-1))rank=2
+    else continue
+    const weight=rank*8+(q===p.lastJunction?2:0)+(q===p.olderJunction?1:0)
+    if(weight<score){score=weight;best=q}
+  }
+  return best??from
+}
+function entered(p,junction){
+  p.olderJunction=p.lastJunction
+  p.lastJunction=p.prev
+  p.prev=junction
 }
 // Fast rivals use an open corner as a racing line. Test the arc once on
 // approach, with room for the body, the lamp bases and the inside kerb.
@@ -99,7 +131,7 @@ function cornerLine(p,next,exit){
   }
   return {ax,az,bx,bz,t:0,exit}
 }
-function bankTurn(p,target,dt){
+function bankTurn(p,target,dt,required){
   const c=p.cut,n=p.next
   const dx=c.bx*c.t-c.ax*(1-c.t),dz=c.bz*c.t-c.az*(1-c.t)
   // Integrate by arc length. Steering and speed stay continuous when the
@@ -111,24 +143,26 @@ function bankTurn(p,target,dt){
   p.z=n.z+c.az*s*s+c.bz*t*t
   p.azimuth=Math.atan2(c.bx*t-c.ax*s,c.az*s-c.bz*t)
   if(t===1){
-    p.prev=n
+    entered(p,n)
     p.next=c.exit
     p.approach=target
-    p.then=nextHop(p.next,target)
+    p.required=required
+    p.then=nextHop(p,p.next,target,required)
     p.cut=p.checked=null
   }
 }
-export function echoDrive(p,target,dt){
-  if(p.cut)return bankTurn(p,target,dt)
+export function echoDrive(p,target,dt,required=false){
+  if(p.cut)return bankTurn(p,target,dt,required)
   const next=p.next
   const gap=Math.sqrt(sq(p,next))
   // Lead the turn across the intersection, coasting before the apex.
   // Commit to the exit before the braking point, even when a rival
   // changes streets at the last second. A planned U-turn gets its own
   // braking speed to stay inside the intersection.
-  if(p.approach!==target&&(!p.then||gap>49||p.then===next)){
+  if((p.approach!==target||p.required!==required)&&(!p.then||gap>49||p.then===next)){
     p.approach=target
-    p.then=nextHop(next,target)
+    p.required=required
+    p.then=nextHop(p,next,target,required)
   }
   const dot=(p.then.x-next.x)*(next.x-p.prev.x)+(p.then.z-next.z)*(next.z-p.prev.z)
   const corner=p.then!==next&&dot<=0
@@ -137,23 +171,26 @@ export function echoDrive(p,target,dt){
      (p.pair||p.id%3===next.id%3)){
     p.checked=next
     p.cut=cornerLine(p,next,p.then)
-    if(p.cut)return bankTurn(p,target,dt)
+    if(p.cut)return bankTurn(p,target,dt,required)
   }
-  const exitSpeed=reverse?7:13
+  const exitSpeed=reverse?4.8:13
   if(gap<(reverse?2.5:corner?6.6:4)&&p.then!==next){
     p.checked=null
-    p.prev=next
+    p.turnaround=reverse
+    entered(p,next)
     p.next=p.then
-    p.then=nextHop(p.next,target)
+    p.then=nextHop(p,p.next,target,required)
   }
   const dx=p.next.x-p.x,dz=p.next.z-p.z
   const turn=Math.atan2(dx,-dz)-p.azimuth
   const error=Math.atan2(Math.sin(turn),Math.cos(turn))
-  const slow=Math.abs(error)>.55?7:
+  if(p.turnaround&&Math.abs(error)<.035)p.turnaround=false
+  const slow=p.turnaround?4.8:Math.abs(error)>.55?7:
     corner||p.then===next?Math.sqrt(exitSpeed**2+21*Math.max(0,gap-9)):50
   const speed=Math.min(slow,p.pace+(p.rank-1)*1.95+(p.pair?2.45:0))
   p.v+=clamp(speed-p.v,-13*dt,dt*(6.9+p.rank*.75))
-  p.azimuth+=clamp(error,-dt*2.55,dt*2.55)
+  const yawStep=dt*(p.turnaround?1.35:2.55)
+  p.azimuth+=clamp(error,-yawStep,yawStep)
   if(Math.abs(p.azimuth)>Math.PI)p.azimuth-=Math.sign(p.azimuth)*Math.PI*2
   p.x+=dt*p.v*Math.sin(p.azimuth)
   p.z-=dt*p.v*Math.cos(p.azimuth)

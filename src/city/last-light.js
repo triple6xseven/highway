@@ -4,6 +4,7 @@ import {distance} from './atlas.js'
 
 const packet=(m,op,data)=>({type:'cityLight',id:m.id,version:m.protocol,op,...data})
 const pending=m=>m.drivers.some(d=>d.previous&&!d.away)
+const eligible=g=>!g.player.ridge&&!g.player.prototype&&!g.match?.battle?.current&&!g.match?.localAway
 const online=g=>g.match&&!g.match.finished?g.match:null
 const locate=(m,n)=>m?.drivers.find(d=>d.remoteSeat===n)
 const validLobby=(r)=>typeof r.bots==='boolean'&&['grid','run','dash','done','closed'].includes(r.phase)&&
@@ -39,7 +40,8 @@ export class LastLight {
   clear(g){
     if(this.entered)this.release(g)
     this.echoes.length=0
-    this.host=this.owner=this.guest=this.asked=false
+    this.host=this.owner=this.guest=false
+    this.joinRequest=null
     this.phase=''
     this.mask=this.seat=this.rank=this.grid=0
     this.heat=this.self=null
@@ -48,6 +50,8 @@ export class LastLight {
     this.result=null
   }
   release(g){
+    // The result timer belongs to this entry, not to the subsequent city ride.
+    this.result=null
     this.entered=this.hold=false
     this.rank=0
     this.self=null
@@ -60,7 +64,7 @@ export class LastLight {
     if(this.entered)return
     this.entered=true
     this.round++
-    this.asked=false
+    this.joinRequest=null
     this.hold=true
     this.refills=0
     this.seat=this.owner?.seat??0
@@ -79,16 +83,17 @@ export class LastLight {
   // With no other rider the city starts the selected event immediately.
   // Local play remains offline even if somebody subsequently connects.
   enter(g,solo=false,bots=true){
-    if(this.entered||g.player.ridge||g.player.prototype||g.match?.battle?.current||g.match?.localAway)return false
+    if(this.entered||!eligible(g))return false
     const m=solo?null:online(g)
     if(this.phase&&this.phase!=='grid')return false
     if(m&&!m.host){
-      if(this.asked&&g.time<this.asked)return false
-      this.asked=g.time+4
-      this.owner=m
-      this.guest=true
-      this.seat=m.seat
-      return !!m.send(packet(m,'join',{seq:++this.serial,bots}))
+      if(this.requested(g,m))return false
+      this.joinRequest={owner:m,warp:g.warps,until:g.time+4}
+      // Sending an intent does not attach this arena to a remote heat.
+      // Only a received state can establish the guest role.
+      const sent=!!m.send(packet(m,'join',{seq:++this.serial,bots}))
+      if(!sent)this.joinRequest=null
+      return sent
     }
     if(!this.phase)this.open(g,m&&pending(m)?m:null,bots)
     this.mask|=1
@@ -96,6 +101,10 @@ export class LastLight {
     if(!this.owner)this.start(g)
     else this.publish(g)
     return true
+  }
+  requested(g,m){
+    const r=this.joinRequest
+    return !!(r&&r.owner===m&&r.warp===g.warps&&r.until>g.time&&eligible(g))
   }
   open(g,m,bots){
     this.bots=bots
@@ -113,6 +122,10 @@ export class LastLight {
   start(g){
     if(!this.mask){this.clear(g);return}
     this.heat=new LightHeat(this.mask,this.random,this.bots)
+    for(const d of this.owner?.drivers??[]){
+      const p=this.heat.rival(d.remoteSeat)
+      if(p)p.beforeGridWarp=d.lightJoinWarp
+    }
     this.phase='run'
     this.time=this.grid=this.debt=0
     this.hold=false
@@ -189,6 +202,7 @@ export class LastLight {
          owner.battle?.pairs.some(q=>q.a===link.remoteSeat||q.b===link.remoteSeat))return
       link.lightAt=now+1200
       if(!this.phase)this.open(g,owner,m.bots)
+      if(!(this.mask&(1<<link.remoteSeat)))link.lightJoinWarp=link.previous.warp
       this.mask|=1<<link.remoteSeat
       this.publish(g)
       return
@@ -200,11 +214,20 @@ export class LastLight {
       this.clear(g)
       return
     }
-    if(m.phase!=='grid'&&!this.entered)return
+    // The final grid acknowledgement and GO travel independently. A live
+    // opening state can acknowledge the same local Join, never a new one.
+    const entering=joined&&!this.entered
+    if(entering&&!this.requested(g,owner)){
+      this.joinRequest=null
+      return
+    }
     const heat=m.phase==='grid'?null:readHeat(m.mask,m.phase,m.data,g,m.bots)
     if(m.phase!=='grid'&&!heat)return
     link.lightState=m.seq
-    if(joined&&!this.entered&&!(this.asked>g.time))return
+    if(entering&&heat&&(m.phase!=='run'||heat.elapsed>2.5||heat.cars.find(p=>p.id===owner.seat)?.place)){
+      this.joinRequest=null
+      return
+    }
     this.owner=owner
     this.guest=true
     this.host=false
@@ -227,10 +250,7 @@ export class LastLight {
     if(this.owner&&online(g)!==this.owner){this.clear(g);return}
     const dt=Math.max(0,Math.min(.5,g.time-this.previous))
     this.previous=g.time
-    if(this.result&&g.time>=this.result.until){
-      this.release(g)
-      this.result=null
-    }
+    if(this.result&&g.time>=this.result.until)this.release(g)
     if(this.guest){
       const age=Math.max(0,g.time-this.echoTime)
       if(age>(this.phase==='grid'?2.8:2.2)){this.clear(g);return}

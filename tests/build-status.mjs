@@ -210,15 +210,7 @@ try{
   await driving.dispose()
   assert.equal(nav.length,before)
 
-  // A software-rendered phone can independently enter the ordinary Pause
-  // screen between the drive observation and the native pause tap. Do not
-  // accept an unknown overlay (or mere phase change) as that safety pause.
-  const frameRatePause=()=>page.evaluate(()=>highwayReport().phase==='pause'&&
-    document.getElementById('notice').textContent==='Drive paused: very low frame rate. Resume when ready.')
-  if(!await frameRatePause()){
-    try{await el('pause').tap({timeout:8000})}
-    catch(error){if(error.name!=='TimeoutError'||!await frameRatePause())throw error}
-  }
+  await el('pause').tap({timeout:8000})
   assert.equal(await page.evaluate(()=>highwayReport().phase),'pause')
   assert(await button.isHidden(),'Waiting update became actionable in Pause')
   assert.equal(nav.length,before)

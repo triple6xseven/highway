@@ -224,7 +224,7 @@ export const meetSpots=[
 export const activities=[
   ...meetSpots.map(m=>step(m.id,m.title,m.zone,m.x,m.z+10,m.x,m.z,'Park by the lanterns · Meet nearby drivers')),
   step('rush','Rush Hour',4,240,212,240,-522,'Thread traffic on the east boulevard · Close passes refill nitro'),
-  step('pulse','Pulse Run',4,120,265,120,208,'Chase the pink gates · Clean passes recharge nitro'),
+  step('pulse','Pulse Run',4,120,265,120,208,'Cross the first pink gate heading north to start. Clear all 10 in 45 s; clean passes refill nitro.'),
   {...step('sunrise','Sunrise jump',4,6,-189,6,-58,'Drive south into the Helios rings'),angle:Math.PI},
   step('orbital','Orbital radar',4,0,127,0,-203,'Pass beneath the scanning eye at speed'),
   step('choir','Abyss Choir',1,0,-279,0,-340,'Follow the cyan notes to play the chord'),
@@ -233,7 +233,7 @@ export const activities=[
   step('vault','Whalebone Vault',1,0,-684,0,770,'Head north through the rib arches · Surface at Tape Beach'),
   step('glass','Through the glass',5,480,225,480,54,'Aim north · Clear the window at 115–190 km/h'),
   step('roofs','Roof runner',5,600,225,600,54,'Line up the three rooftops · 120–180 km/h'),
-  step('slalom','Signal slalom',2,480,-293,480,-345,'Cross nine gates in order · Fastest time'),
+  step('slalom','Signal slalom',2,480,-293,480,-345,'Cross gate 1 heading north to start. Clear all nine in order within 2 min.'),
   step('drift','Temple drift',3,-480,220,-480,148,'Slide through gold gates at 10° or more'),
   step('seeds','Moon garden',0,-480,-299,-480,-374,'Find three seeds under the giant orchids'),
   step('long','Sunset flight',7,0,666,0,434,'Keep the car straight through the landing'),

@@ -9,7 +9,9 @@ import {cityParkMatchesLayout} from '../src/mountain-contract.js'
 const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
 function setup(){
   const frames=[],trace=[],handlers=new Map(),caption={textContent:'Chertogi Goroda'}
-  const buttons={city:{disabled:false,querySelector:()=>caption},startNitroPractice:{},lightSolo:{}}
+  const subtitle={hidden:false},lightStatus={hidden:true,previousElementSibling:subtitle},attrs=new Map()
+  const buttons={city:{disabled:false,querySelector:()=>caption},startNitroPractice:{querySelector:()=>null},
+    lightSolo:{querySelector:()=>lightStatus,setAttribute:(k,v)=>attrs.set(k,v),removeAttribute:k=>attrs.delete(k)}}
   const ui={cityParkMatchesLayout,phase:'menu',lost:false,document:{hidden:false},saved:{quickMode:'solo',cityPark:{spot:'glass'}},
     prepared:true,splitPrepared:true,soloNitroBoost:Symbol('nitro'),pair:null,el:id=>buttons[id],
     race:{player:{ridge:0},arena:{enter:(...args)=>trace.push(['arena',...args.slice(1)])}},
@@ -20,7 +22,7 @@ function setup(){
   }
   runInNewContext(main.slice(main.indexOf('function warmCityFrom('), main.indexOf('\nfunction begin({'))+'\n'+
     main.slice(main.indexOf("click('lightSolo',"), main.indexOf("click('drift',")),ui)
-  return {ui,trace,frames,buttons,caption,click:id=>handlers.get(id)()}
+  return {ui,trace,frames,buttons,caption,lightStatus,subtitle,attrs,click:id=>handlers.get(id)()}
 }
 
 test('ready City invokes the original quick drive in the input task',()=>{
@@ -109,6 +111,29 @@ test('cancel restores the old button synchronously and a queued slice cannot lau
   f.frames.shift()()
   assert.equal(f.buttons.city.disabled,false)
   assert.deepEqual(f.trace.filter(x=>x[0]==='quick'),[['quick',-5]])
+})
+
+test('Last Light shows an owned loading message until ready and restores it on departure',()=>{
+  const f=setup()
+  f.ui.phase='events'
+  f.ui.prepared=false
+  f.click('lightSolo')
+  assert.equal(f.attrs.get('aria-busy'),'true')
+  assert.equal(f.lightStatus.hidden,false)
+  assert.equal(f.subtitle.hidden,true)
+  f.click('lightSolo')
+  assert.equal(f.frames.length,1,'busy launch does not queue another attempt')
+  f.ui.phase='menu'
+  f.frames.shift()()
+  assert.equal(f.attrs.has('aria-busy'),false)
+  assert.equal(f.lightStatus.hidden,true)
+  assert.equal(f.subtitle.hidden,false)
+  assert.deepEqual(f.trace,['unlock',['warm',8]])
+  f.ui.phase='events'
+  f.ui.prepared=true
+  f.click('lightSolo')
+  assert.equal(f.attrs.has('aria-busy'),false)
+  assert.equal(f.trace.filter(x=>x[0]==='arena').length,1)
 })
 
 test('replacing a local mode drops its scheduled frame without touching the new owner',()=>{
