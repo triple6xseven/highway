@@ -26,7 +26,7 @@
 #autoDrive.arming::before{
   content:"";position:absolute;inset:0;z-index:-1;
   background:linear-gradient(0deg,#48ffd960,#48fff460 88%,#99ffec);
-  transform-origin:bottom;transform:scaleY(var(--progress,0))
+  transform-origin:center;transform:scaleY(var(--progress,0))
 }
 #autoDrive:active {transform:none}
 #autoDrive[aria-pressed=true] {border-color:var(--mint);background:#173651e8;box-shadow:0 0 16px #36ffde57}

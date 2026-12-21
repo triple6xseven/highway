@@ -640,8 +640,8 @@ function showAssist(on){
   const button=el('autoDrive')
   button.setAttribute('aria-pressed',String(on))
   text(button.firstElementChild,arcade()&&!race.handling?'Auto':'Gas lock')
-  text(button.lastElementChild,on?'On':'↑')
-  button.setAttribute('aria-label',on?'Tap to turn off cruise':'Swipe up to enable cruise or press '+keys.label('KeyF'))
+  text(button.lastElementChild,on?'On':'↕')
+  button.setAttribute('aria-label',on?'Tap to turn off cruise':'Swipe up or down to enable cruise or press '+keys.label('KeyF'))
 }
 function toggleAssist(){
   if(!playing()||race.trial)return
@@ -876,7 +876,7 @@ function sync(){
   if(choice()==='wheel')text(el('guide'),el('wheelGuide').textContent)
   else if(coarse&&!race.trial){
     if(analog&&control()==='thumb'&&saved.analog.pushNitro)text(el('guide'),el('guide').textContent+' At full gas, push farther up for nitro.')
-    text(el('guide'),el('guide').textContent+' Swipe up on '+(wide&&!analog?'Auto':'Gas lock')+' to cruise. Tap it or brake to stop cruise.')
+    text(el('guide'),el('guide').textContent+' Swipe up or down on '+(wide&&!analog?'Auto':'Gas lock')+' to cruise. Tap it or brake to stop cruise.')
   }
   if(race.lanFallback||race.quickStart)text(el('home'),'Menu')
   if(race.openLAN?.host&&!match)text(el('home'),'End ride')

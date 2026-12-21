@@ -46,7 +46,7 @@ With optional Push for nitro enabled, at full throttle push another 22 CSS pixel
 
 Classic retains lane targeting in Race, gas and optional push nitro thresholds in Free Roam and the optional downward handbrake gesture in Drift.
 
-Swipe **up** at least 42 CSS pixels on the dedicated Gas lock or Auto switch to engage. Tap to disengage. The Gas pedal can never engage it. Releasing the last touch, losing capture or switching away clears momentary input. Driving controls suppress native selection and callouts. Text entry and photo sharing keep their system menus.
+Swipe **up or down** at least 42 CSS pixels on the dedicated Gas lock or Auto switch to engage. Tap to disengage. The Gas pedal can never engage it. Releasing the last touch, losing capture or switching away clears momentary input. Driving controls suppress native selection and callouts. Text entry and photo sharing keep their system menus.
 
 ## Other controls in Sport and Pro
 
@@ -61,7 +61,7 @@ Additional defaults include X for recovery, Q for rewind, Y for quick chat, H fo
 | Brake | S or down | Brake |
 | Handbrake | Space | E-brake |
 | Nitro | Shift or N | Nitro |
-| Hold throttle | F | Swipe up on Gas lock |
+| Hold throttle | F | Swipe up or down on Gas lock |
 
 Motion takes the first reading as neutral. Use Recenter after changing your grip. The projected gravity vector follows screen orientation. Filtering uses elapsed seconds and stops following stale sensor data after 800 ms.
 

@@ -1,5 +1,6 @@
-// Reserve the switch itself for a deliberate upward swipe. Neither repeated
-// pedal taps nor Safari's delayed compatibility click can latch the throttle.
+// Reserve the switch itself for a deliberate vertical swipe. Near the upper HUD
+// edge there may be less than 42 CSS pixels of screen above it. Neither pedal
+// taps nor Safari's delayed compatibility click can latch the throttle.
 export function gasLock(button,enabled,toggle){
   let grip=null
   function reset(){
@@ -17,11 +18,11 @@ export function gasLock(button,enabled,toggle){
   })
   button.addEventListener('pointermove',e=>{
     if(grip?.id!==e.pointerId)return
-    button.style.setProperty('--progress',Math.max(0,Math.min(1,(grip.y-e.clientY)/42)))
+    button.style.setProperty('--progress',Math.min(1,Math.abs(grip.y-e.clientY)/42))
   })
   window.addEventListener('pointerup',e=>{
     if(grip?.id!==e.pointerId)return
-    const swipe=grip.y-e.clientY>=42&&Math.abs(grip.x-e.clientX)<44
+    const swipe=Math.abs(grip.y-e.clientY)>=42&&Math.abs(grip.x-e.clientX)<44
     reset()
     if(swipe&&!enabled())toggle()
   },true)

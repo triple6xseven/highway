@@ -15,7 +15,7 @@ import {parked} from './parked.js'
 // A room must agree on the playable City geometry and contact rules as
 // well as the pose fields. Bump this separately from City scores, local
 // saves and replay IDs when walls, drivable surfaces or contact change.
-const cityWorldRevision=29 // Match Basilica gallery lamps and Tape Beach shelters to visible contacts.
+const cityWorldRevision=30 // Register the separate Prism Court supports and furniture.
 export const cityProtocol='cg'+cityVersion+'-a'+cityWorldRevision
 const bounded=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max
 const flags=['brake','nitro','impact','afterglow']

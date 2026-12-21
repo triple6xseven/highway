@@ -3,6 +3,7 @@
 // during the measured HUD calls, so browser frame rate doesn't affect
 // the duplicate-work count. No production instrumentation is shipped.
 import assert from 'node:assert/strict'
+import {swipeLock} from './lock-gesture.js'
 import {fileURLToPath} from 'node:url'
 import {chromium,devices} from 'playwright'
 import {createServer} from 'vite'
@@ -86,6 +87,7 @@ try{
   assert.equal(compared.changed.text,'75')
   assert.deepEqual(compared.samePercent,{transforms:1,reads:0,writes:0,fill:'scaleX(0.752)',text:'75'})
   assert.deepEqual(compared.steady,{transforms:0,reads:0,writes:0,fill:'scaleX(0.752)',text:'75'})
+  await swipeLock(page,{edge:true})
   assert.deepEqual(errors,[])
 }finally{
   await browser?.close()

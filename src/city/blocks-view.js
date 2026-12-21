@@ -7,6 +7,7 @@ import {drawWindow} from '../draw-window.js'
 import {prepareTileWindow} from './tile-window.js'
 import {tileBuffers} from './tile-buffers.js'
 import {gateTile} from './climbs.js'
+import {paintTapeLodge} from './tape-beach-lodge.js'
 import {paintMouth,passSigns,passSignKind,passSignRows} from './ridge-art.js'
 import {reflection} from '../illumination.js'
 import {parkingTile,paintParking} from './parking.js'
@@ -434,7 +435,7 @@ function obstacle(m,b){
       for(const s of [-1,1])m.box(x+6.6*s,t+.013,z,.22,.02,d,0xffc247,2)
     }
   }else{
-    m.box(x,y,z,w,h,d,0x354070)
+    if(!paintTapeLodge(m,b))m.box(x,y,z,w,h,d,0x354070)
     m.box(x,t,z,.7*w,.28*h,.7*d,0x2d1f58)
     m.box(x,t,z,w+.08,.45,d+.08,neon,2)
     marquee(m,x,t-3,z+d*.5+.05,11,2.7,5)

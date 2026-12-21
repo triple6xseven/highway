@@ -1,8 +1,9 @@
 import {block,elevation} from './atlas.js'
+import {glasslineCourt,courtPosts,courtFeet,courtWall,courtLegs,courtSeat,courtBack} from './glassline-court-plan.js'
 
 // A quiet corner on the Glassline bypass, outside the stunt run-up and
 // both carriageways. This one shelter belongs to the existing opaque tile.
-export const glasslineCourt={x:511,z:154}
+export {glasslineCourt}
 const slate=0x34304a,steel=0x4c5265,soffit=0x203649,edge=0xe0e3c9
 const warm=0xc18a55,shadow=0x4d4358
 const roofGlaze=[[0xa1c6d0,0x739bb9,0x739bb9,0xb7d2ca],[0x547184,0x547184,0x547184,0x547184]]
@@ -21,7 +22,7 @@ export function paintGlasslineCourt(m,tile){
   if(x<tile.x-block*.5||x>=tile.x+block*.5||z<tile.z-block*.5||z>=tile.z+block*.5)return
   const y=elevation(x,z)
   const at=(u,h,v)=>[x+u,y+h,z+v]
-  const box=(u,h,v,w,t,d,c,mode=0)=>m.box(x+u,y+h,z+v,w,t,d,c,mode)
+  const box=(b,c,mode=0)=>m.box(b.x,b.y,b.z,b.w,b.h,b.d,c,mode)
   const floor=(u,v,h)=>[x+u,elevation(x+u,z+v)+h,z+v]
   // Inlaid stone apron, not a raised pad or a new driveable surface.
   for(let i=0;i<corners.length;i++){
@@ -36,10 +37,8 @@ export function paintGlasslineCourt(m,tile){
   }
   // Two supports carry the asymmetric folded ceramic wing. All visible
   // surfaces are opaque material facets; no glow sprite or new shader.
-  box(-5.4,.035,1.43,.57,5.21,.82,steel)
-  box(5.18,.035,1.21,.65,5.84,.85,steel)
-  box(-5.4,.035,1.43,1.3,.32,1.52,slate,4)
-  box(5.18,.035,1.21,1.43,.32,1.56,slate,4)
+  for(const post of courtPosts)box(post,steel)
+  for(const foot of courtFeet)box(foot,slate,4)
   const lip=([u,h,v,b,w],i,depth=0)=>i===0?at(u,h-depth,v):i===1?at(u,b+.50-depth,w*.28):at(u,b-depth,w)
   for(let i=0;i<roof.length-1;i++){
     const a=roof[i],b=roof[i+1]
@@ -55,7 +54,7 @@ export function paintGlasslineCourt(m,tile){
   // Faceted sunbreaks rise out of the original low wall. Their folded
   // silhouette reads from the south approach and from the avenue beside
   // the court, without a new prop, light source or transparent layer.
-  box(-.91,.04,3.38,8.75,.58,1.1,slate,4)
+  box(courtWall,slate,4)
   for(const [i,[light,dark]] of sunbreak.entries()){
     const u=-4.4+i*1.72,v=3.0+i*.082
     const lo=at(u,.50,v+.42),fold=at(u+.64,.50,v+.035),hi=at(u+1.4,.50,v+.48)
@@ -64,8 +63,7 @@ export function paintGlasslineCourt(m,tile){
     m.quad(lo,fold,peak,shoulder,light,4)
     m.quad(fold,hi,notch,peak,dark,4)
   }
-  box(-2.87,.05,1.7,.50,.66,1.47,shadow)
-  box(2.85,.05,1.7,.50,.66,1.47,shadow)
-  box(0,.70,1.7,7.15,.23,1.42,warm)
-  box(0,1.17,2.39,7.01,.31,.20,warm)
+  for(const leg of courtLegs)box(leg,shadow)
+  box(courtSeat,warm)
+  box(courtBack,warm)
 }
