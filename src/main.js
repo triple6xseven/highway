@@ -50,6 +50,7 @@ import { chooseDrive, recordStore } from './physics/session.js'
 import {soloNitroBoost} from './physics/nitro.js'
 import {isSoloNitroPractice} from './nitro-practice.js'
 import {orbitArrival,orbitEntryBlock,orbitalDescentIndex} from './city/orbit-gate.js'
+import {cityDescentBlock,cityStandaloneDescent} from './city/descent-entry.js'
 import {bindRideTap} from './ride-tap.js'
 import { TickClock,stepSeconds,presetName,rulesetFor } from './physics/version.js'
 import { LocalFlightPose } from './local-flight-pose.js'
@@ -449,7 +450,6 @@ function watchLeader(trace){
   if(!playing()||replay.active||race.match?.battle?.running||race.arena?.active)return
   const road=passIndex,live=race
   pause()
-  world.customize(trace.variant,0x45daca,true,0xe3f6ff,'WORLD')
   replay.watch(trace,()=>{
     selectPass(road)
     workshop.refresh()
@@ -457,7 +457,7 @@ function watchLeader(trace){
   })
 }
 const standings=passBoards(saved,()=>race,parkCity,(m,i,d)=>room.recordChange(m,i,d),watchLeader,restartPass,save,(variant,key)=>world.warmGhost(variant,key))
-const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,startPass:enterPass,startOrbitalDescent:enterOrbitalDescent,teleportOrbit:teleportOrbitGate,orbitBlock:orbitalCityBlock,standings,watchLeader,
+const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,startPass:enterPass,startOrbitalDescent:enterOrbitalDescent,startStandaloneDescent:enterStandaloneDescent,standaloneBlock:standaloneCityBlock,teleportOrbit:teleportOrbitGate,orbitBlock:orbitalCityBlock,standings,watchLeader,
   park:parkCity
 })
 const cityAssetMessage='City assets could not load. Reload the game to retry.'
@@ -860,6 +860,7 @@ function sync(){
     if(match?.tandem)text(el('objective'),'Tandem · '+(match.lead?'Lead and set the line.':'Follow your friend’s line.')+' Hold matching slides '+(match.practice?'5–24':'5–16')+' m apart. Line up your white marker with the pink partner marker. Swap roles in Lobby.')
     el('driftSummary').hidden=true
   }
+  if(race.returnCity)text(el('home'),'Return to City')
   if(race.openLAN&&race.course)text(el('home'),match?'Lobby':'End ride')
   if(race.openLAN&&race.course)text(el('objective'),'Open Downhill · Open the ride panel for friends, messages or a timed duel.')
   else if(race.openLAN)text(el('objective'),slide?'Free Drift · Endless laps. Open the ride panel for friends and duels.':'Open Free Roam · Open the ride panel for friends, messages and duels. Use Lobby to change rules.')
@@ -1080,7 +1081,7 @@ function chooseSummit(){
 function turnPass(){
   const direction=-race.course.direction
   const {s,x}=race.player
-  begin({slide:true,route:{event:'practice',direction,quick:true,pass:passIndex}})
+  begin({slide:true,route:{event:'practice',direction,quick:true,pass:passIndex,returnCity:race.returnCity}})
   race.player.s=Math.max(0,Math.min(tougeLength-.1,tougeLength-s%tougeLength))
   race.player.x=-x
   race.curvature=race.course.curvature(race.player.s)
@@ -1209,14 +1210,32 @@ function goSpot(id,destination=null,deferDrive=false,keepSteering=false){
 function orbitalCityBlock(){
   return pair?'Switch to Solo to start Orbital Descent':orbitEntryBlock(race)
 }
+function standaloneCityBlock(route){
+  return cityDescentBlock(race,route.name,!!pair)
+}
 function enterOrbitalDescent(){
-  if(!world||lost||document.hidden||phase!=='drive'||orbitalCityBlock())return false
-  // Use the ordinary durable City park; leaving free practice via Pause →
-  // Menu and choosing City again resumes this position, not the blue ring.
-  const park={leaveUnstartedDaily:true}
-  if(!cityParkingPose(race,park)){notify('Return to a regular City drive to park here',2200);return false}
-  rememberCity(park)
-  begin({slide:true,route:{event:'practice',direction:1,quick:true,pass:orbitalDescentIndex}})
+  return enterCityDescent(orbitalDescentIndex,orbitalCityBlock)
+}
+function enterStandaloneDescent(index){
+  const route=cityStandaloneDescent(index)
+  return !!route&&enterCityDescent(index,()=>standaloneCityBlock(route),true)
+}
+function enterCityDescent(index,blocked,directReturn=false){
+  if(!world||lost||document.hidden||phase!=='drive'||blocked())return false
+  // Keep the ordinary durable park for the menu/reload path. A direct
+  // return uses this exact outbound pose, not whichever route was last
+  // chosen in the Downhill menu or a subsequent preferences write.
+  const options={leaveUnstartedDaily:true},park=cityParkingPose(race,options)
+  if(!park){notify('Return to a regular City drive to park here',2200);return false}
+  rememberCity(options)
+  begin({slide:true,route:{event:'practice',direction:1,quick:true,pass:index,returnCity:directReturn?park:null}})
+  return true
+}
+function returnFromCityDescent(){
+  const park=race.returnCity
+  if(!park||phase!=='pause'||!world||lost||document.hidden)return false
+  selectPass(0)
+  beginCity(null,null,null,undefined,false,park)
   return true
 }
 function teleportOrbitGate(){
@@ -1242,7 +1261,7 @@ function wireCity(match){
     notify('Regrouped · '+(ridgeOf(race.player)?.name??zones[race.district].name),1600)
   }
 }
-function beginCity(match=null,open=null,start=null,nitroRule,deferDrive=false){
+function beginCity(match=null,open=null,start=null,nitroRule,deferDrive=false,returnPark=null){
   if(match)wireCity(match)
   if(!world||lost)return
   restoreMotion()
@@ -1256,8 +1275,8 @@ function beginCity(match=null,open=null,start=null,nitroRule,deferDrive=false){
   cityMap.attach(race)
   combo=flow=splashUntil=0
   countdown=0
-  const linked=!practice&&(!open&&!match||open?.host&&open.instant)?linkedSpot():null
-  const park=practice?null:saved.cityPark
+  const linked=!returnPark&&!practice&&(!open&&!match||open?.host&&open.instant)?linkedSpot():null
+  const park=practice?null:returnPark??saved.cityPark
   if(!linked&&!match&&park&&Object.hasOwn(eventById,park.spot)&&[park.x,park.z,park.altitude,park.azimuth].every(Number.isFinite)&&Math.max(Math.abs(park.x),Math.abs(park.z))<=1080)goSpot(park.spot,cityParkMatchesLayout(park)?park:null,deferDrive)
   else goSpot(linked||'glass',null,deferDrive)
   if(start)match.pair(race,start)
@@ -1347,6 +1366,7 @@ function begin({slide=false,match=null,wide=false,ghostRun=false,open=null,start
   if(open)race.openLAN=open
   if(route){
     race.quickStart=!!route.quick||open?.instant===true
+    if(route.returnCity)race.returnCity=route.returnCity
     const setup=open?{preset:open.rules.physics}:{preset:handlingFor(saved,-4),tuning:saved.tuning?.[saved.variant],analog:saved.analog}
     startPass(race,route.event,route.direction,setup,route.ghost)
     if(open){
@@ -1621,7 +1641,7 @@ click('restart',()=>{
     const vista=savedVista(race.lastStop,race.lastVista)
     return goSpot(race.lastStop,vista?{...pocketEntry(vista,race.match?.seat),vista:vista.id}:null)
   }
-  if(race.quickStart)return begin({slide:true,route:{event:'practice',direction:race.course.direction,quick:true,pass:passIndex}})
+  if(race.quickStart)return begin({slide:true,route:{event:'practice',direction:race.course.direction,quick:true,pass:passIndex,returnCity:race.returnCity}})
   if(race.pass)return mountain.start()
   if(race.lesson)return practice(race.lesson.index)
   if(race.trial)return trial()
@@ -1632,6 +1652,7 @@ click('partyInvite',lobbyProfile.show)
 click('retry',()=>race.trial?trial():race.match?toRoom():begin())
 click('back',()=>{if(race.trial)toRoom();else if(race.match)room.leave();else home()})
 click('home',()=>{
+  if(race.returnCity)return returnFromCityDescent()
   if(race.city&&race.openLAN?.instant)return room.exitCity()
   if(race.openLAN?.host&&!race.match)return room.endSoloRide()
   if(race.openLAN||race.match||race.trial)return toRoom()

@@ -1,21 +1,25 @@
 import {passTable} from './pass-standings.js'
-import {readTape} from './world-ghost.js'
+import {readTape,readLocalPassTape} from './world-ghost.js'
+import {carAt} from './city/record-identity.js'
 import {downloadLeader} from './leader-network.js'
 import {cityPose} from './leader-recorder.js'
 import {wrap} from './city/grid.js'
-import {tougeLength,isSharedPass} from './mountain-contract.js'
+import {tougeLength,isSharedPass,isLocalPass,sharedPassCount,mountainRoutes,mountainRoute} from './mountain-contract.js'
+import {recordedMotion} from './recorded-motion.js'
 
 const pose=()=>({rack:{}})
 const packs=[],chooserCars=[]
+const localDirectory=(4*(mountainRoutes.length-sharedPassCount)+1)*4
 // A missing historical replay cannot be reconstructed from a score.
 // Use a separate, clearly identified practice run. Never enter it into a
-// board, attach it to the winner's name or offer it as Watch #1.
-function practicePack(city){
-  const k=city?1:0
-  packs[k]??=fetch(new URL(city?'paces.hwg':'solo-paces.hwg',document.baseURI)).then(async response=>{
+// ranked board, attach it to the winner's name or offer it as Watch #1.
+function practicePack(city,extra=false){
+  const k=(extra?2:0)+(city?1:0)
+  const file=extra?(city?'city-extra-paces.hwg':'solo-extra-paces.hwg'):city?'paces.hwg':'solo-paces.hwg'
+  packs[k]??=fetch(new URL(file,document.baseURI)).then(async response=>{
     if(!response.ok)throw Error('Missing practice runs')
     const data=await response.arrayBuffer()
-    if(data.byteLength<132||data.byteLength>560000)throw Error('Invalid practice pack')
+    if(data.byteLength<(extra?localDirectory:132)||data.byteLength>560000)throw Error('Invalid practice pack')
     return data
   }).catch(error=>{packs[k]=null;throw error})
   return packs[k]
@@ -28,7 +32,10 @@ function readPractice(bytes,index,direction,city){
   return lines
 }
 export async function practiceLines(index,direction,city=false){
-  if(!isSharedPass(index))return null
+  if(!isSharedPass(index)){
+    if(!isLocalPass(index)||city&&mountainRoute(index).pose===null||![-1,1].includes(direction))return null
+    return unpackExtraLines(await practicePack(city,true),index,direction,city)
+  }
   return readPractice(await practicePack(city),index,direction,city)
 }
 export async function chooserPracticeCars(city,active){
@@ -56,8 +63,34 @@ export function unpackLines(bytes,index,direction,city=false){
   }
   return {time:read('time',0),drift:read('drift',2)}
 }
+// Local-only routes have four optional slots each, in the same metric and
+// direction order as the base pack. The tape binds its exact layout and car.
+export function unpackExtraLines(bytes,index,direction,city=false){
+  if(!(bytes instanceof ArrayBuffer)||bytes.byteLength<localDirectory||
+      !isLocalPass(index)||city&&mountainRoute(index).pose===null||![-1,1].includes(direction))return null
+  const v=new DataView(bytes)
+  const read=(key,n)=>{
+    const slot=(4*(index-sharedPassCount)+(direction===1?1:0)+n)*4
+    const a=v.getUint32(slot),b=v.getUint32(slot+4)
+    if(a<localDirectory||b>v.byteLength||b-a<64)return undefined
+    const leader={name:'ReflexCore',handling:'sport',weather:'clear',car:carAt(v.getUint8(a+6)),
+      time:v.getUint32(a+8),drift:v.getUint32(a+12)}
+    const tape=readLocalPassTape(bytes.slice(a,b),passTable(direction,city),index,leader)
+    if(tape&&(key!=='drift'||tape.points>0))return {...tape,id:'reference-extra-'+(city?'city-':'solo-')+slot,key,reference:true}
+  }
+  const time=read('time',0),drift=read('drift',2)
+  return time||drift?{time,drift}:null
+}
 function distinct(a,b){
   return !a||!b||a.duration!==b.duration||a.points!==b.points||a.variant!==b.variant
+}
+function sameFinish(a,b){
+  if(!a||!b)return false
+  if(a.id===b.id)return true
+  // Our local PB may also be this Global title under a server-assigned
+  // clip ID. Render one ghost when both tapes describe that exact finish.
+  return !a.reference&&!b.reference&&!!a.personal!==!!b.personal&&!distinct(a,b)&&
+    a.leader.name===b.leader.name&&a.leader.handling===b.leader.handling&&a.weather===b.weather
 }
 function sample(g,run,tape,out,metric){
   if(!tape||tape.kind!==passTable(run.direction,g.city)||tape.index!==run.index||tape.direction!==run.direction||run.elapsed>tape.duration+800)return
@@ -71,8 +104,7 @@ function sample(g,run,tape,out,metric){
   }
   out.gap=out.a-run.previous
   out.separation=g.city?Math.hypot(wrap(out.x-g.player.x),wrap(out.z-g.player.z)):Math.hypot(out.gap,out.x-g.player.x)
-  out.rack.angle=out.steer
-  out.rack.frontSpin=out.rack.rearSpin=out.a/.34
+  recordedMotion(tape).sample(run.elapsed,out)
   out.metric=metric
   out.tape=tape
   out.other=null
@@ -106,21 +138,34 @@ export class PassGhosts{
       throw error
     }
   }
-  clear(){this.time=this.drift=this.timeRef=this.driftRef=null}
+  clear(){
+    this.time=this.drift=this.timeLocal=this.driftLocal=this.timeRef=this.driftRef=null
+    this.localSource=null
+  }
+  local(lines,time,drift){
+    this.timeLocal=time?lines?.time??null:null
+    this.driftLocal=drift?lines?.drift??null:null
+  }
+  selected(key){
+    return key==='time'?this.time??this.timeLocal??this.timeRef:this.drift??this.driftLocal??this.driftRef
+  }
   // Keep the verified leaderboard clips independent of fallbacks so a
   // later fetch or a per-category toggle can replace one line at a time.
   practice(lines,time,drift){
     this.timeRef=this.driftRef=null
     if(!lines)return
-    if(time&&!this.time)this.timeRef=distinct(this.drift,lines.time)?lines.time:lines.drift
-    if(drift&&(!this.drift||this.time&&this.time.id===this.drift.id)){
-      this.driftRef=distinct(this.time??this.timeRef,lines.drift)?lines.drift:lines.time
+    const fast=this.time??this.timeLocal,slide=this.drift??this.driftLocal
+    if(time&&!fast)this.timeRef=distinct(slide,lines.time)?lines.time:lines.drift
+    if(drift&&(!slide||sameFinish(fast,slide))){
+      this.driftRef=distinct(fast??this.timeRef,lines.drift)?lines.drift:lines.time
     }
   }
   prune(b){
     this.timeRef=this.driftRef=null
     if(!this.has(b,'time'))this.time=null
     if(!this.has(b,'drift'))this.drift=null
+    const scope=this.localSource?.board
+    if(scope!==b){this.localSource=null;this.local(null,false,false)}
   }
   has(b,key){
     const t=this[key]
@@ -128,9 +173,10 @@ export class PassGhosts{
   }
   pace(g,run){
     if(!run?.active||run.waiting&&run.previous>0)return
-    const both=this.time&&this.time.id===this.drift?.id
-    const a=sample(g,run,this.time??this.timeRef,this.fast,both?'both':'time')
-    const b=sample(g,run,both?this.driftRef:this.drift??this.driftRef,this.slide,'drift')
+    const time=this.selected('time'),drift=this.selected('drift')
+    const both=time&&!time.reference&&sameFinish(time,drift)
+    const a=sample(g,run,time,this.fast,both?'both':'time')
+    const b=sample(g,run,both?this.driftRef:drift,this.slide,'drift')
     if(!a)return b||undefined
     a.other=b||null
     return a

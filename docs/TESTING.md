@@ -193,6 +193,8 @@ Run `node --test tests/split.test.js` for dual input ownership, the shared clock
 
 The script requires both directions to finish without impacts or warps. It runs each input sequence again and compares the results. This is a local check and makes no network requests. The production board is a casual, unverified player board. Only publish actual completed gameplay runs under **ReflexCore**. Keep isolated network, menu and artificial timing fixtures off public boards.
 
+`node scripts/downhill-reference.mjs --local-extra` rebuilds the unranked standalone pace and drift traces for routes 9–15. All 28 drives start from rest in stock Sport cars (Kaido, plus Orbit for the Saltglass time lines); each is completed without contact, then replayed from the exact per-tick steering and pedal commands. Only sampled poses go into the practice asset. It never writes scores or opens a network connection. `node --test tests/orbital-reference-physics.test.js tests/standalone-extra-practice-pack.test.js` checks the banked route proofs and validates the local asset.
+
 The first reference set used Cycle weather, seed 1 and the connected city physics at commit 82cc2d1. This is a separate vehicle solver from standalone Downhill. Each row represents one complete round trip. Zero drift points do not create an entry in the drift ranking.
 
 | Pass | Uphill | Downhill |

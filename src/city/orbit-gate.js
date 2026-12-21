@@ -1,9 +1,10 @@
 import {wrap,elevation} from './atlas.js'
 import {isSoloNitroPractice} from '../nitro-practice.js'
+import {cityDescentBlock} from './descent-entry.js'
+export {orbitalDescentIndex} from './descent-entry.js'
 
 // The City landmark points to the local standalone course, never a City
 // mountain pose, network/replay slot, or ranked activity ID.
-export const orbitalDescentIndex=14
 export const orbitGate=Object.freeze({
   id:'orbital-descent',name:'Orbital Descent',number:'12',zone:4,
   x:-120,z:174,radius:13,ink:0x9fe5ff,markerX:-142,
@@ -25,11 +26,4 @@ export function passesOrbitGate(game){
     // A band across the street, not a circle that narrows towards the curb.
     Math.abs(wrap(p.x-orbitGate.x))<=orbitGate.radius&&Math.abs(wrap(p.z-orbitGate.z))<=orbitGate.radius
 }
-export function orbitEntryBlock(game){
-  if(game?.openLAN||game?.match||game?.localRiders?.length||game?.splitTags)
-    return 'Switch to Solo to start Orbital Descent'
-  if(!game?.city||!game.player||game.player.prototype||game.player.ridge||game.player.airborne||
-    game.cinematic||game.arena?.active||game.daily?.status==='running'||game.events?.slalom||game.events?.pulse||isSoloNitroPractice(game))
-    return 'Finish the current activity to start Orbital Descent'
-  return ''
-}
+export const orbitEntryBlock=game=>cityDescentBlock(game,orbitGate.name)

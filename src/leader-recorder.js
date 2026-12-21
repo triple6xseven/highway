@@ -19,11 +19,13 @@ export class PassRecorder{
     this.step=period
     this.count=0
     this.warp=g.warps
+    this.pendingCut=false
     this.write(g,run,0)
   }
   write(g,run,station){
     const p=g.player,offset=ghostHeader+this.count++*poseSize
-    const cut=this.warp!==g.warps
+    const cut=this.pendingCut||this.warp!==g.warps
+    this.pendingCut=false
     this.warp=g.warps
     if(!run.city){
       storePose(this.v,offset,station,p.x,p.airY,p.yaw,p.airPitch,p,cut)
@@ -40,9 +42,14 @@ export class PassRecorder{
     if(this.count===poseLimit-1){
       // Long runs never allocate another buffer. Retain the timing line
       // and every other knot on the new (still uniform) time grid.
+      // A discarded odd knot may be the only indication of recovery.
+      // Cut at the next retained knot, including the first future write.
+      this.pendingCut=!!(this.buffer[ghostHeader+this.count*poseSize-1]&128)
       for(let i=1;i<this.count/2;i++){
         const from=ghostHeader+2*i*poseSize
-        this.buffer.copyWithin(ghostHeader+i*poseSize,from,from+poseSize)
+        const cut=this.buffer[from-1]&128,to=ghostHeader+i*poseSize
+        this.buffer.copyWithin(to,from,from+poseSize)
+        this.buffer[to+poseSize-1]|=cut
       }
       this.count/=2
       this.step*=2

@@ -133,3 +133,26 @@ test('Only a current world leader can finish an upload, with no replay stored pe
   await call('',JSON.stringify({...entry,time:87000,name:'Last'}))
   assert.equal((await call('ghost=put',tape,better.grant)).status,409)
 })
+
+test('Long downhill traces retain recovery cuts on discarded odd knots and at compaction boundary',()=>{
+  const capture=new PassRecorder()
+  const g={warps:0,player:{s:0,x:0,v:8}}
+  const run={index:3,city:false,direction:1,who:1,mode:'clear',preset:'sport',score:0,elapsed:0,distance:p=>p.s}
+  capture.start(g,run)
+  for(let i=1;i<6000;i++){
+    if(i===101||i===3999){g.warps++;g.player.x+=3}
+    run.elapsed=i*50
+    g.player.s=run.elapsed*.008
+    capture.tick(g,run)
+  }
+  run.elapsed=300000
+  const bytes=capture.stop(g,run)
+  const trace=readTape(bytes.buffer,'descent2',3,{weather:'clear',handling:'sport',car:'Kaido',time:300000,drift:0})
+  assert.equal(trace.step,100)
+  assert.equal(trace.cutAt(51),true)
+  assert.equal(trace.cutAt(2000),true)
+  assert.equal(trace.sample(5075,{}).b,0)
+  assert.equal(trace.sample(5100,{}).b,3)
+  assert.equal(trace.sample(199975,{}).b,3)
+  assert.equal(trace.sample(200000,{}).b,6)
+})

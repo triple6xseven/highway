@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {boardKey} from '../bridge/leaderboard.js'
 import {quickRules} from '../src/drive-profile.js'
 import {matchRules} from '../src/duel.js'
-import {practiceLines,unpackLines} from '../src/pass-ghosts.js'
+import {unpackLines} from '../src/pass-ghosts.js'
 import {Drift} from '../src/drift.js'
 import {activatePass,startPass,stepPass} from '../src/touge-run.js'
 import {followRoad} from './pilot.js'
@@ -61,12 +61,11 @@ test('three new 2.4 km solo routes append as discoverable City passes without re
   }finally{selectPass(prior)}
 })
 
-test('new solo course IDs cannot leak into legacy online sessions, records or reference tapes',async()=>{
+test('new solo course IDs cannot leak into legacy online sessions, records or shared reference packs',()=>{
   for(let i=sharedPassCount;i<passes.length;i++){
     assert.equal(quickRules({mountainPass:i},-4).pass,undefined)
     assert.equal(matchRules({length:-4,pass:i}).pass,undefined)
     assert.equal(boardKey(new URL('https://example.test/records-v1/descent2/clear/standard/'+i)),null)
-    assert.equal(await practiceLines(i,1),null)
     assert.deepEqual(unpackLines(new ArrayBuffer(0),i,1),{time:null,drift:null})
   }
   assert.equal(isLocalPass(200),false)

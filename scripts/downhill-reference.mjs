@@ -4,25 +4,32 @@ import assert from 'node:assert/strict'
 import {Drift} from '../src/drift.js'
 import {setWeather} from '../src/conditions.js'
 import {stepSeconds} from '../src/physics/version.js'
-import {selectPass,passes} from '../src/touge-track.js'
+import {passes} from '../src/touge-track.js'
 import {startPass,activatePass,passCommand,stepPass} from '../src/touge-run.js'
 import {PassRun} from '../src/pass-run.js'
 import {passTable,validFinish} from '../src/pass-standings.js'
 import {PassRecorder} from '../src/leader-recorder.js'
-import {readTape} from '../src/world-ghost.js'
-import {writePractice} from './practice-pack.mjs'
+import {markLocalPassTape,readLocalPassTape,readTape} from '../src/world-ghost.js'
+import {sharedPassCount} from '../src/mountain-contract.js'
+import {orbitalReferenceInput} from './orbital-reference-input.js'
+import {writePractice,writeExtraPractice} from './practice-pack.mjs'
 
 const weather='clear',cards=[]
+const extra=process.argv.includes('--local-extra')
 function drive(index,direction,slide,commands=[]){
-  const game=new Drift(668,1),p=game.player
-  assert(startPass(game,'practice',direction,{preset:'sport'}))
+  // Saltglass's time lines use the stock Orbit rather than relabelling a Kaido trace.
+  const variant=extra&&index===sharedPassCount&&!slide?3:1
+  const game=new Drift(668,variant),p=game.player
+  assert(startPass(game,'practice',direction,{index,preset:'sport'}))
   setWeather(game,weather)
   const {curvature}=game.course
   let finish,tape,sign=0,release=0,cool=0
+  const orbital=index===14?orbitalReferenceInput(direction,slide):null
   const run=new PassRun((r,b)=>{finish=r;tape=b},new PassRecorder())
   run.bind(game,index)
   for(let i=0;i<32000&&!finish;i++){
-    if(i===commands.length){
+    if(i===commands.length&&orbital)commands.push(orbital(game))
+    else if(i===commands.length){
       let target=slide?25:28
       for(let d=0;d<=68;d+=4){
         const bend=Math.abs(curvature(p.s+d))
@@ -62,11 +69,13 @@ function drive(index,direction,slide,commands=[]){
   if(slide)assert(finish.drift>0,label+' did not slide')
   const entry=validFinish({...finish,name:'ReflexCore'},'standard')
   const kind=passTable(direction)
-  assert(entry&&readTape(tape.buffer,kind,index,{...entry,weather}),label+' recording')
+  if(extra)assert(markLocalPassTape(tape,kind,index),label+' local layout')
+  const decode=extra?readLocalPassTape:readTape
+  assert(entry&&decode(tape.buffer,kind,index,{...entry,weather}),label+' recording')
   return {board:[kind,weather,'standard',index].join('/'),course:passes[index][0],entry,tape:Buffer.from(tape).toString('base64')}
 }
-for(let i=0;i<passes.length;i++){
-  selectPass(i)
+const start=extra?sharedPassCount:0,end=extra?sharedPassCount+7:sharedPassCount
+for(let i=start;i<end;i++){
   for(const slide of [false,true])for(const direction of [-1,1]){
     const commands=[]
     const first=drive(i,direction,slide,commands)
@@ -75,5 +84,6 @@ for(let i=0;i<passes.length;i++){
     cards.push(first)
   }
 }
-writePractice(cards,false)
-console.log(JSON.stringify(cards,null,2))
+if(extra)writeExtraPractice(cards)
+else writePractice(cards,false)
+console.log(JSON.stringify(cards.map(({tape,...card})=>card),null,2))

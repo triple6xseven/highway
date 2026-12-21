@@ -161,24 +161,41 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   const heroSky=paintDepth?Object.assign(Object.create(u),{paintDepth,contactProfile:contactDetail}):u
   const cars=[makeCar(0xff3721,'hero',0,heroSky,true)]
   const seatCamera=new DriverSeat(rim)
-  let hero=cars[0]
+  let garageHero=cars[0],filmCar,filmVariant,garageRedline
   function customize(index,color,stripe,rims,plate,kit,ink,nitroCosmetic=null){
-    if(hero!==cars[index])hero.removeFromParent()
-    hero.visible=false
+    if(garageHero!==cars[index])garageHero.removeFromParent()
+    garageHero.visible=false
     if(!cars[index]){
       cars[index]=makeCar(0xff3721,'hero',index,heroSky,true)
     }
-    hero=cars[index]
-    seatCamera.redline=getSetup(index).redline
+    garageHero=cars[index]
+    seatCamera.redline=garageRedline=getSetup(index).redline
     trimCars(cars,index)
-    if(!hero.parent)scene.add(hero)
-    hero.visible=true
-    hero.userData.customize(color,stripe,rims,plate,kit,ink)
+    if(!garageHero.parent)scene.add(garageHero)
+    garageHero.visible=true
+    garageHero.userData.customize(color,stripe,rims,plate,kit,ink)
     // Local cosmetics belong to the displayed car. Replay and remote
     // models never derive them from score, physics or driver packets.
-    hero.userData.nitroLook=nitroCosmetic
+    garageHero.userData.nitroLook=nitroCosmetic
   }
   customize(0,0xff3527,false,0xffffff)
+  function playbackCar(race){
+    if(!race.worldReplay){
+      filmCar?.removeFromParent()
+      seatCamera.redline=garageRedline
+      return garageHero
+    }
+    garageHero.removeFromParent()
+    const {variant}=race.player
+    if(filmVariant!==variant){
+      filmCar?.userData.release()
+      filmCar=makeCar(0x45daca,'hero',variant,heroSky,true)
+      filmCar.userData.customize(0x45daca,true,0xe3f6ff,'WORLD')
+      filmVariant=variant
+    }
+    seatCamera.redline=race.setup.redline
+    return filmCar
+  }
   art.colorSpace=T.SRGBColorSpace
   const driver=new T.Mesh(new T.PlaneGeometry(.947,1.894),new T.MeshBasicMaterial({
     map:art,transparent:true,alphaTest:.02,depthWrite:false,fog:false
@@ -424,6 +441,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   const startPos=new T.Vector3()
   let startAngle=0,startFov=0,startX=.5,startHorizon=0,startSun=0,launch=false
   function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null,preview=null,look=null,showroom=null,leader=null,summit=null,flightPose=null){
+    const hero=playbackCar(race)
     if(!leader)pacer.park()
     if(rim)rim.visible=false
     const noDash=menu||!!race.player?.prototype||view!=='cockpit'||emerald==='3d'||!!studio||!!lookBack||!!race.cinematic&&rearFacing(race)
@@ -537,7 +555,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     scene.fog.near=(course?23:45)-26*u.storm.value.z
     scene.fog.far=(course?visibility.valley*.84:visibility.road*(.98-.19*wet))*(1-.46*u.storm.value.z)
     if(course){
-      const haze=mountainSkies[passIndex][0]
+      const haze=mountainSkies[course.index??passIndex][0]
       scene.fog.color.setHex(haze)
       u.horizonColor.value.set((haze>>16)/255,(haze>>8&255)/255,(haze&255)/255)
     }
@@ -551,7 +569,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     if(showMeet&&s<(behind?251:40))plaza??=makeMeetPlaza(original,at)
     plaza?.(showMeet,s,behind,!!studio)
     prisms(race,arcade&&!behind)
-    skid(p,dt,wet,!warped&&(drifting||arcade||!!match),eco,reduced,undefined,banked)
+    skid(p,dt,wet,!warped&&(drifting||arcade||!!match||race.worldReplay&&!p.airborne),eco,reduced,undefined,banked)
     if(!course){
       const skyline=cityView.from(p,behind?visibility.road:0)
       const local=lifeView.from(p,behind?(eco?127:157):0)
@@ -880,6 +898,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     dispose(){
       lifetime.abort()
       pacer.dispose()
+      filmCar?.userData.release()
       passOwner?.release()
       for(const car of cars)car?.userData.release?.()
       for(const slot of slots)for(const car of slot.cache)car?.userData.release?.()

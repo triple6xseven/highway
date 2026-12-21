@@ -8,7 +8,9 @@ import {City} from '../src/city/drive.js'
 import {climbs} from '../src/city/climbs.js'
 import {eventById,zones} from '../src/city/atlas.js'
 import {cityParkingPose,createCityParkingSave} from '../src/city/parking-save.js'
-import {cityParkMatchesLayout,mountainRoute,mountainRoutes,passIndexFromPose} from '../src/mountain-contract.js'
+import {cityDescentBlock,cityStandaloneDescent,cityStandaloneDescents} from '../src/city/descent-entry.js'
+import {orbitEntryBlock,orbitalDescentIndex} from '../src/city/orbit-gate.js'
+import {cityParkMatchesLayout,mountainRoute,mountainRoutes,passIndexFromPose,tougeLength} from '../src/mountain-contract.js'
 import {handlingFor} from '../src/drive-profile.js'
 import {setWeather} from '../src/conditions.js'
 import {TickClock,stepSeconds} from '../src/physics/version.js'
@@ -61,7 +63,7 @@ function fixture(t){
   }
   const clock=new TickClock(),saved={quickMode:'solo',variant:0,handling:'sport',weather:'clear'}
   const standings=localBoards(),localLaunch=createHandoffOwner()
-  const ui={City,Drift,Race,courseLength,saved,createCityParkingSave,cityParkMatchesLayout,eventById,zones,handlingFor,
+  const ui={City,Drift,Race,courseLength,tougeLength,saved,cityParkingPose,cityDescentBlock,cityStandaloneDescent,orbitEntryBlock,orbitalDescentIndex,createCityParkingSave,cityParkMatchesLayout,eventById,zones,handlingFor,
     setWeather,soloNitroBoost,startPass,passes,mountainSkies,mountainCard,mountainRoute,selectPass,isLocalPass,recordStore,clock,
     get passIndex(){return selectedPass},
     race:new Race(),phase:'menu',lost:false,pair:null,split:null,navigator:{onLine:false},
@@ -77,7 +79,7 @@ function fixture(t){
     screenChange:next=>{ui.phase=next}
   }
   runInNewContext([
-    code('function chooseSummit(','function turnPass(){'),
+    code('function chooseSummit(','const saveCityParking='),
     code('const saveCityParking=','function recoverCity(){'),
     code('function afterCityTravel(','function canRetry(){'),
     code('function goSpot(','function pause(){'),
@@ -196,4 +198,59 @@ test('Downhill uses a separate owner and returning restores City parking, not st
   assert.equal(clock.ticks,0)
   assert.equal(ui.saved.cityPark,ack[0])
   assert.deepEqual(attached,[city,returned])
+})
+
+test('City standalone descents use regular Solo course identities and restore the exact outbound park',t=>{
+  const f=fixture(t),{ui}=f
+  assert.deepEqual(cityStandaloneDescents.map(route=>route.name),['Sunline FM','Lantern Rest','Black Sun'])
+  for(const route of cityStandaloneDescents){
+    assert.equal(route.pose,null)
+    assert.equal(route.replay,null)
+    assert.equal(passes[route.index][0],route.name)
+    f.clickCity()
+    const city=ui.race
+    const park=cityParkingPose(city)
+    assert(ui.enterStandaloneDescent(route.index))
+    assert.notEqual(ui.race,city)
+    assert(!ui.race.city&&ui.race.course&&!ui.race.match&&!ui.race.openLAN)
+    assert.equal(selectedPass,route.index)
+    assert.deepEqual(ui.saved.cityPark,park)
+    assert.deepEqual(ui.race.returnCity,park)
+    ui.turnPass()
+    assert.equal(ui.race.course.direction,-1)
+    assert.deepEqual(ui.race.returnCity,park)
+    ui.saved.cityPark={...park,x:park.x+120}
+    ui.linkedSpot=()=>{throw new Error('an old invitation must not redirect a City return')}
+    ui.phase='pause'
+    assert(ui.returnFromCityDescent())
+    assert.equal(ui.phase,'drive')
+    assert(ui.race.city&&!ui.race.openLAN&&!ui.race.returnCity)
+    assert.deepEqual(cityParkingPose(ui.race),park)
+    assert.equal(selectedPass,0)
+    ui.linkedSpot=()=>null
+    ui.home()
+  }
+})
+
+test('shared, split, active-event and stale route requests never replace the City ride or its parking',t=>{
+  const f=fixture(t),{ui}=f
+  f.clickCity()
+  const ride=ui.race,guardedRide={...ride}
+  for(const [key,value] of [['match',{}],['openLAN',{}],['splitTags',[]],['daily',{status:'running'}]]){
+    const previous=ride[key]
+    ride[key]=value
+    assert(!ui.enterStandaloneDescent(11))
+    ride[key]=previous
+  }
+  ui.pair={}
+  assert(!ui.enterStandaloneDescent(11))
+  ui.pair=null
+  for(const index of [0,10,14,15,-1,'11',undefined])assert(!ui.enterStandaloneDescent(index))
+  ui.document.hidden=true
+  assert(!ui.enterStandaloneDescent(12))
+  ui.document.hidden=false
+  assert.strictEqual(ui.race,ride)
+  assert.equal(ride.warps,guardedRide.warps)
+  assert.deepEqual(f.ack,[])
+  assert.equal(ui.saved.cityPark,undefined)
 })

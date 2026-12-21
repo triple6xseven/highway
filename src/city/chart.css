@@ -114,14 +114,17 @@
 #cityMap #passPins button.locked b{border-style:dashed;color:var(--pass);background:#100c26;box-shadow:none}
 #cityMap .passHeading{display:flex;align-items:center;justify-content:space-between;font-size:13px;margin:2px 0 8px;gap:6px}
 #cityMap .passHeading span{color:#86f7ea;white-space:nowrap;font-size:12px}
-#cityMap #passList{max-height:min(28dvh,265px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
-#cityMap #passList button{
+#cityMap #soloDescentScope{flex:none;min-height:44px;padding:4px 8px;font-size:12px;line-height:1.04}
+#cityMap #soloDescentList{--pass:#b6edff}
+#cityMap #soloDescentList button{min-height:44px}
+#cityMap :is(#passList,#soloDescentList){max-height:min(28dvh,265px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#cityMap :is(#passList,#soloDescentList) button{
   display:flex;gap:8px;justify-content:start;padding:5px 7px;line-height:1.04;font-size:13px;text-align:left;
   color:#f8f6ff;background:#ffffff07;border:1px solid #9889cc50;min-height:40px;height:auto;border-radius:10px 4px
 }
 #cityMap #passList button b{flex:none}
 #cityMap #passList button.cleared::after{content:'✓';color:var(--pass);margin-left:auto}
-#cityMap #passList button[aria-pressed=true]{color:var(--pass);border-color:var(--pass);background:#201c39}
+#cityMap :is(#passList,#soloDescentList) button[aria-pressed=true]{color:var(--pass);border-color:var(--pass);background:#201c39}
 #cityMap .passOptions{display:flex;gap:6px;margin-top:8px}
 #cityMap :is(#passGuide,#passStandings,#passSummit,#passOrbitTeleport){height:auto;min-height:41px;font-size:14px;padding:4px 8px;border-radius:11px}
 #cityMap #passGuide{flex:1}
@@ -160,8 +163,8 @@
   #cityMap.passMode[open],#cityMap.passMode #mapBody,#cityMap.passMode #passAside{
     display:flex;flex-direction:column;min-height:0
   }
-  #cityMap.passMode>:not(#mapBody),#cityMap.passMode #passAside>:not(#passList){flex:none}
-  #cityMap.passMode #passList{min-height:75px}
+  #cityMap.passMode>:not(#mapBody),#cityMap.passMode #passAside>:not(#passList,#soloDescentList){flex:none}
+  #cityMap.passMode :is(#passList,#soloDescentList){min-height:75px}
   #cityMap.passMode #districtGrid{
     flex:none;align-self:center;
     width:min(100%,max(128px,calc(100dvh - 426px - env(safe-area-inset-top) - env(safe-area-inset-bottom))));

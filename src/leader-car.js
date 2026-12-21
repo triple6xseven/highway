@@ -104,11 +104,11 @@ function slot(u,camera,id){
     car?.removeFromParent()
     car=model
   }
-  function prepare(shape,category,reference){
+  function prepare(shape,category,local){
     if(practice?.shape===shape)return select(practice.model)
     if(official?.shape===shape){
       // A downloaded run can use the same car as the local line.
-      if(reference){
+      if(local){
         practice?.model.userData.release()
         practice=official
         official=null
@@ -119,7 +119,7 @@ function slot(u,camera,id){
     const trace=u.rideStats,start=trace?performance.now():0
     // Keep the common local reference through official arrivals and board
     // refreshes. An older title is not a third resident per render slot.
-    const previous=reference?practice:official
+    const previous=local?practice:official
     previous?.model.userData.release()
     const model=makeCar(0xff674f,'hero',shape,u)
     model.userData.customize(0xff4b76,false,0xffdb94,'WORLD')
@@ -131,7 +131,7 @@ function slot(u,camera,id){
     material.uniforms.replay.value=category==='drift'?2:1
     if(trace){trace.ghostMs+=performance.now()-start;trace.ghostPrep++}
     body.onBeforeRender=()=>{if(u.rideStats)u.rideStats.ghosts++}
-    if(reference)practice={shape,model}
+    if(local)practice={shape,model}
     else official={shape,model}
     select(model)
   }
@@ -146,7 +146,7 @@ function slot(u,camera,id){
       tag.id=root?.previousElementSibling?.classList.contains('duoSide')?id+'P2':id
       holder.append(tag)
     }
-    prepare(live.variant,live.metric,live.tape.reference)
+    prepare(live.tape.variant??live.variant,live.metric,live.tape.reference||live.tape.personal)
     if(!other)car.children[0].children[0].material.uniforms.replay.value=overlap?3:1
     if(tape!==live.tape||metric!==live.metric){
       tape=live.tape
@@ -154,8 +154,8 @@ function slot(u,camera,id){
       const code=metric==='both'?'Time + Drift':metric==='time'?'Time':'Drift'
       badge.textContent=code
       tag.setAttribute('aria-label',code+
-        (live.tape.reference?' reference · ':' record · ')+tape.leader.name)
-      nick.textContent=tape.leader.name
+        (tape.personal?' personal best · ':tape.reference?' reference · ':' world record · ')+tape.leader.name)
+      nick.textContent=tape.personal?'PB · '+tape.leader.name:tape.leader.name
     }
     const distance=Math.abs(live.gap)
     if(car.parent!==scene)scene.add(car)
@@ -169,7 +169,7 @@ function slot(u,camera,id){
       car.userData.coverage.set(0,alpha)
       car.position.set(p.x+wrap(live.x-p.x),live.altitude,p.z+wrap(live.z-p.z))
       car.rotation.set(live.airPitch,-live.azimuth,0,'YXZ')
-      car.userData.drive(live.steer,live.rack.frontSpin,live.brake,live.roll,0,live.rack.rearSpin)
+      car.userData.drive(live.rack.angle??live.steer,live.rack.frontSpin,live.brake,live.roll,0,live.rack.rearSpin)
     }
     car.userData.shadow.visible=false
     if(overlap&&other?.anchor){

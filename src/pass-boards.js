@@ -1,13 +1,15 @@
 import {dialogSession} from './dialog-session.js'
 import {bindRideTap} from './ride-tap.js'
 import {PassRecorder} from './leader-recorder.js'
+import {readLocalPassGhost,saveLocalPassGhost} from './local-pass-ghost.js'
 import {isSoloNitroPractice} from './nitro-practice.js'
 import {PassGhosts,practiceLines,chooserPracticeCars} from './pass-ghosts.js'
 import {boardRequest,watchLeaderWithRefresh} from './leader-network.js'
 import {PassRun,passDivision,passForecast,passEnabled} from './pass-run.js'
 import {passes,passIndex} from './touge-track.js'
-import {tougeLength,isSharedPass,isLocalPass,passIndexFromPose,hasPreviousPassLayout,passStorageKey} from './mountain-contract.js'
-import {forecasts,categories,passTable,legacyPass,passTime,recordFinish,emptyTable,readTable,validFinish,legacyPassMerger} from './pass-standings.js'
+import {tougeLength,isSharedPass,isLocalPass,mountainRoute,passIndexFromPose,hasPreviousPassLayout,passStorageKey} from './mountain-contract.js'
+import {categories,passTable,legacyPass,passTime,recordFinish,readTable,validFinish} from './pass-standings.js'
+import {initialPassMetric,initialPassScope,passNickname,readLocalPassBoard,usesLocalPassRows} from './local-pass-board.js'
 import {identity} from './city/records.js'
 import './pass-boards.css'
 
@@ -86,6 +88,11 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
       </select>
     </div>
     <div id="personalSplits"><span>Your best <b></b></span><span>World best <b></b></span></div>
+    <p id="passReference" hidden></p>
+    <div id="localFilm" hidden>
+      <button id="watchPractice" hidden>▶ Watch ReflexCore</button>
+      <button id="watchPersonal" hidden>▶ Watch my ghost</button>
+    </div>
     <div id="rankFilm" hidden>
       <button id="watchRank">▶ Watch #1</button>
       <button id="raceRank">Race ghost</button>
@@ -94,8 +101,9 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     <footer></footer>`
   document.body.append(panel)
   const list=panel.querySelector('ol'),note=panel.querySelector('footer')
-  const splits=get('personalSplits').querySelectorAll('b')
-  const scope=get('descentScope')
+  const splits=get('personalSplits').querySelectorAll('b'),reference=get('passReference')
+  const scope=get('descentScope'),localFilm=get('localFilm')
+  const watchPractice=get('watchPractice'),watchPersonal=get('watchPersonal')
   let run,owner,active,detail,key='time',prior='',lastDeci=-1
   let lastScore=-1,lastPersonal=-1,lastWorld=-1,lastTime=-1,worldTime=-1
   let folded=false,showStage=false,stageState='',lastPractice=false,lastFinish=false
@@ -107,12 +115,18 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   let pending=null,generation=0,watchRequest=null
   const show=get('showLeader')
   const shareRuns=index=>saved.quickMode==='global'&&isSharedPass(index)
-  function recording(){
-    if(!shareRuns(run.index))run.capture=null
-    else if(run.waiting)run.capture??=new PassRecorder()
-  }
   const enabled=metric=>saved.showLeader!==false&&saved.leaderFocus!==(metric==='time'?'drift':'time')
-  const same=b=>leaders.has(b,'time')||leaders.has(b,'drift')||!!(b&&b===active&&(leaders.timeRef||leaders.driftRef))
+  const same=b=>leaders.has(b,'time')||leaders.has(b,'drift')||!!(b&&b===active&&(leaders.selected('time')||leaders.selected('drift')))
+  function fillPersonal(b,pack,name){
+    const who=identity(name),prior=pack.localSource
+    if(!prior||prior.board!==b||prior.rows!==b.local||prior.who!==who){
+      const own=row=>identity(row.name)===who
+      const time=readLocalPassGhost(b,b.local.time.find(own),'time')
+      const drift=readLocalPassGhost(b,b.local.drift.find(own),'drift')
+      pack.localSource={board:b,rows:b.local,who,time,drift}
+    }
+    pack.local(pack.localSource,enabled('time'),enabled('drift'))
+  }
   function reflect(){
     show.setAttribute('aria-pressed',String(saved.showLeader!==false))
     for(const metric of categories)get('pace-'+metric).setAttribute('aria-pressed',String(enabled(metric)))
@@ -124,6 +138,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     watchRequest=null
     if(!enabled('time'))leaders.time=null
     if(!enabled('drift'))leaders.drift=null
+    leaders.local(leaders.localSource,enabled('time'),enabled('drift'))
     leaders.practice(active?.lines,enabled('time'),enabled('drift'))
     reflect()
     save()
@@ -186,9 +201,10 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   async function autoPace(){
     if(run?.index<0)return
     const b=active
-    if(!b||b.localOnly||owner!==game()||chip.hidden||panel.open||pending||saved.showLeader===false)return
+    if(!b||owner!==game()||chip.hidden||panel.open||saved.showLeader===false)return
+    fillPersonal(b,leaders,nickname())
     fillPractice(b,leaders,()=>active===b&&owner===game()&&saved.showLeader!==false)
-    if(b.loading)return
+    if(b.localOnly||b.loading||pending)return
     const todo=categories.filter(k=>!b.offline&&navigator.onLine&&enabled(k)&&b.ghosts?.[k]&&!leaders.has(b,k)&&!b.missing?.[k])
     if(!todo.length)return
     const token=++generation
@@ -255,6 +271,23 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
       if(watchRequest===request){watchRequest=null;if(panel.open&&detail)draw()}
     }
   }
+  const practiceFilm=b=>!b?.archive&&!b?.previous&&b?.lines?.[key]?.reference?b.lines[key]:null
+  function personalFilm(b){
+    if(!b||scope.value!=='local'||b.archive||b.previous)return null
+    const name=identity(nickname()),prior=b.localFilm
+    if(!prior||prior.local!==b.local||prior.name!==name||prior.key!==key){
+      const row=b.local[key].find(row=>identity(row.name)===name)
+      b.localFilm={local:b.local,name,key,tape:readLocalPassGhost(b,row,key)}
+    }
+    return b.localFilm.tape
+  }
+  function watchLocal(film){
+    if(!panel.open||watchRequest||pending||!film)return
+    session.close()
+    watchLeader(film)
+  }
+  watchPractice.onclick=()=>watchLocal(practiceFilm(detail))
+  watchPersonal.onclick=()=>watchLocal(personalFilm(detail))
   challenge.onclick=()=>{
     if(!detail?.ghosts?.[key])return
     if(detail.missing?.[key])delete detail.missing[key]
@@ -268,20 +301,21 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   function secondSeat(g,nick){
     const live=g.localPass
     if(!live)return
-    if(shareRuns(live.index))live.capture=new PassRecorder()
+    live.capture??=new PassRecorder()
     live.finish=(result,bytes)=>{
       g.localResult=result
       finish(result,bytes,g,nick)
     }
     const pack=new PassGhosts()
     pack.clips=leaders.clips
-    let current,previousKey,previousSeq=-1,previousIds,preference,request=0
+    let current,previousKey,previousSeq=-1,previousIds,previousRows,preference,request=0
     function load(b,token){
       pack.prune(b)
       for(const k of categories)if(!enabled(k))pack[k]=null
-      if(b.localOnly||saved.showLeader===false)return
+      if(saved.showLeader===false)return
+      fillPersonal(b,pack,nick)
       fillPractice(b,pack,()=>request===token&&saved.showLeader!==false)
-      if(b.loading||b.offline)return
+      if(b.localOnly||b.loading||b.offline)return
       for(const k of categories){
         if(!enabled(k)||!b.ghosts?.[k]||pack.has(b,k))continue
         const id=b.ghosts[k]
@@ -305,20 +339,22 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
       }
       const pref=saved.showLeader===false?'off':saved.leaderFocus||'both'
       const seq=current.loading?0:current.seq
-      if(previousSeq!==seq||previousIds!==current.ghosts||preference!==pref){
+      if(previousSeq!==seq||previousIds!==current.ghosts||previousRows!==current.local||preference!==pref){
         previousSeq=seq
         previousIds=current.ghosts
+        previousRows=current.local
         preference=pref
         load(current,++request)
       }
       if(pref!=='off')return pack.pace(g,live)
     }
   }
-  const nickInput=get('nick')
   let nickRaw,nickText
   function nickname(){
-    const value=saved.nick||nickInput.value||'Driver'
-    if(value!==nickRaw){nickRaw=value;nickText=String(value).trim()||'Driver'}
+    // The vacant online form has a fresh random placeholder on each boot.
+    // It is not the identity of an unnamed local driver.
+    const value=saved.nick
+    if(value!==nickRaw||nickText===undefined){nickRaw=value;nickText=passNickname(value)}
     return nickText
   }
   function book(index,g,direction,archive=false,previous=false){
@@ -336,21 +372,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
       b.forecast=forecast
       return b
     }
-    let local=emptyTable()
-    try{
-      const data=localStorage.getItem(common)
-      if(data&&data.length<=32000)local=readTable(JSON.parse(data),division)
-      else{
-        const merge=legacyPassMerger()
-        for(const m of forecasts){
-          const legacy=localStorage.getItem(passStorageKey(table,m,division,index,previous))
-          if(!legacy||legacy.length>32000)continue
-          try{local=merge(local,legacy,division)}
-          catch{} // A single damaged legacy entry must not discard other runs.
-        }
-        if(!previous&&(local.time.length||local.drift.length))localStorage.setItem(common,JSON.stringify(local))
-      }
-    }catch{}
+    const local=readLocalPassBoard(table,division,index,previous)
     const b={id,common,index,direction,city,localOnly,archive,previous,division,forecast,local,world:null,seq:0,stamp:-Infinity}
     if(cache.size>=8)cache.delete(cache.keys().next().value)
     cache.set(common,b)
@@ -410,7 +432,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   function finish(r,tape,g=game(),name=nickname()){
     if(!r.valid||isSoloNitroPractice(g))return
     const b=book(r.index,g,r.direction)
-    const entry=validFinish({...r,name},b.division)
+    const entry=validFinish({...r,name:passNickname(name)},b.division)
     if(!entry)return
     if(foxfire(b)){
       const previous=b.local.time.find(row=>identity(row.name)===identity(name))
@@ -420,11 +442,14 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     r.pb=next!==b.local
     if(next!==b.local){
       b.local=next
-      try{localStorage.setItem(b.common,JSON.stringify(next))}
-      catch{b.storageFailed=true}
+      try{
+        localStorage.setItem(b.common,JSON.stringify(next))
+        if(tape)saveLocalPassGhost(b,entry,tape,categories.filter(k=>next[k].includes(entry)))
+      }catch{b.storageFailed=true}
+      if(b===active)autoPace()
     }
-    if(saved.quickMode==='global')fetchBoard(b,entry,false,game().match,tape)
-    else fetchBoard(b,null,true)
+    if(shareRuns(b.index))fetchBoard(b,entry,false,game().match,tape)
+    else if(!b.localOnly)fetchBoard(b,null,true)
     if(panel.open&&b===detail)draw()
   }
   function personal(b){
@@ -436,7 +461,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     return b.mine
   }
   function draw(){
-    const b=detail,online=!['local','saved','layout'].includes(scope.value),all=scope.value==='all'||scope.value==='archive'
+    const b=detail,online=!usesLocalPassRows(scope.value),all=scope.value==='all'||scope.value==='archive'
     const table=all?b.world:online?b.filtered:b.local
     const rows=table?.[key]??[]
     text(get('descentTitle'),passes[b.index][0])
@@ -448,7 +473,25 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     const own=identity(nickname())
     const mine=online?rows.find(row=>identity(row.name)===own)?.[key]:personal(b)[key]
     text(splits[0],mine?scores(key,mine):'—')
-    text(splits[1],b.loading&&!b.world?'…':val(b.world))
+    text(splits[1].parentNode.firstChild,online?'World best ':'Local best ')
+    text(splits[1],online&&b.loading&&!b.world?'…':val(online?b.world:b.local))
+    const sample=practiceFilm(b),personalReplay=personalFilm(b)
+    setHidden(reference,!sample)
+    if(sample)text(reference,sample.leader.name+' · Practice reference, not a ranked run · '+sample.leader.car+' · '+scores(key,sample.leader[key]))
+    setHidden(localFilm,!sample&&!personalReplay)
+    setHidden(watchPractice,!sample)
+    setHidden(watchPersonal,!personalReplay)
+    watchPractice.disabled=watchPersonal.disabled=!!(pending||watchRequest)
+    if(!b.archive&&!b.previous&&b.lines===undefined&&!b.referenceCheck){
+      const read=b.reading??practiceLines(b.index,b.direction,b.city).catch(()=>null).then(lines=>{b.lines=lines})
+      b.referenceCheck=read
+      b.reading??=read
+      read.then(()=>{
+        if(b.reading===read)b.reading=null
+        b.referenceCheck=null
+        if(panel.open&&b===detail)draw()
+      })
+    }
     const film=!b.archive&&all&&rows.length&&b.ghosts?.[key]
     get('rankFilm').hidden=!film
     if(film){
@@ -479,7 +522,8 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     const position=rank>=0?'You · #'+(rank+1)+' / '+rows.length+'   ·   ':''
     text(note,b.previous?'Read-only · Not comparable to the rebuilt road':b.archive?position+'Previous rules · Both starting modes':b.missing?.[key]?'Recording unavailable · Retry later':all&&rows.length&&!film?
       position+'#1 has no recording yet':b.failed?'Upload failed · Check Local':b.storageFailed?'Device storage unavailable':online?
-      position+'Global · Unverified community scores':position+'Best runs on this device')
+      position+'Global · Unverified community scores':position+
+      (b.localOnly?'This device only · Global covers the original eight passes':'Best runs on this device'))
   }
   function open(index=run?.index){
     if(!Number.isInteger(index)||!passes[index]||!session.begin())return
@@ -492,8 +536,9 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
       const disabled=option.value==='layout'?!revised:detail.localOnly&&option.value!=='local'
       option.hidden=option.disabled=disabled
     }
-    scope.value=navigator.onLine&&!detail.localOnly?'all':'local'
-    fetchBoard(detail,null,true)
+    scope.value=initialPassScope({localOnly:detail.localOnly,connected:navigator.onLine,global:saved.quickMode==='global'})
+    key=initialPassMetric(key,scope.value,detail.local)
+    if(!usesLocalPassRows(scope.value))fetchBoard(detail,null,true)
     draw()
     panel.showModal()
   }
@@ -511,7 +556,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     if(+el.dataset.dir===detail.direction)return
     watchRequest=null
     detail=book(detail.index,game(),+el.dataset.dir,detail.archive,detail.previous)
-    fetchBoard(detail,null,true)
+    if(!usesLocalPassRows(scope.value))fetchBoard(detail,null,true)
     draw()
     list.scrollTop=0
   }
@@ -527,7 +572,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   scope.onchange=()=>{
     watchRequest=null
     detail=book(detail.index,game(),detail.direction,['archive','saved'].includes(scope.value),scope.value==='layout')
-    if(!['local','saved','layout'].includes(scope.value))fetchBoard(detail)
+    if(!usesLocalPassRows(scope.value))fetchBoard(detail)
     draw()
     list.scrollTop=0
   }
@@ -546,13 +591,15 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     active=null
     leaders.clear()
     prior=null
-    run=!isSoloNitroPractice(g)&&passEnabled(g)?new PassRun(finish,shareRuns(g.city?passIndexFromPose(g.player.ridge):passIndex)?new PassRecorder():null):null
+    run=!isSoloNitroPractice(g)&&passEnabled(g)?new PassRun(finish):null
     if(run)run.bind(g,g.city?passIndexFromPose(g.player.ridge):passIndex)
   }
   function tick(g){
     if(owner!==g)attach(g)
-    if(run?.waiting&&!run.capture&&shareRuns(run.index))recording()
-    run?.tick(g)
+    if(!run)return
+    const index=g.city?passIndexFromPose(g.player.ridge):run.index
+    if(!run.capture&&mountainRoute(index))run.capture=new PassRecorder()
+    run.tick(g)
   }
   function hide(){
     if(!chip.hidden){
@@ -582,6 +629,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
       if(pending&&pending===active&&!panel.open){generation++;pending=null}
       const boardGame=handoff?{city:true,weather:{mode:forecast},handling:result.handling}:g
       active=book(index,boardGame,direction)
+      text(worldBest.firstChild,active.localOnly?'Local ':'World ')
       leaders.prune(active)
       chip.dataset.direction=direction===1?'down':'up'
       showStage=foxfire(active)
@@ -598,20 +646,22 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
       controlsReceipt=receipt
       setHidden(ranks,handoff)
       setHidden(retry,handoff)
-      setHidden(echo,handoff||active.localOnly)
+      setHidden(echo,handoff)
       const title=handoff?passes[index][0]:''
       if(chip.title!==title)chip.title=title
     }
     const selected=!!same(active)
-    const hasTime=!!(leaders.time||leaders.timeRef),hasDrift=!!(leaders.drift||leaders.driftRef)
+    const time=leaders.selected('time'),drift=leaders.selected('drift')
+    const hasTime=!!time,hasDrift=!!drift,personalGhost=!!(time?.personal||drift?.personal)
     const pendingHere=pending===active
     const empty=!selected&&!active.ghosts?.time&&!active.ghosts?.drift
     // Time/drift availability and download status change much less often
     // than frames. Avoid touching the DOM while the same badge is shown.
-    const state=+selected|(+hasTime<<1)|(+hasDrift<<2)|(+pendingHere<<3)|(+empty<<4)
+    const state=+selected|(+hasTime<<1)|(+hasDrift<<2)|(+pendingHere<<3)|(+empty<<4)|(+personalGhost<<5)
     if(state!==ghostState){
       const dual=hasTime&&hasDrift
-      const label=selected?dual?'Hide time and drift ghosts':'Hide ghost':pendingHere?'Cancel ghost download':'Show ghosts'
+      const label=selected?personalGhost?'Hide personal best ghost':dual?'Hide time and drift ghosts':'Hide ghost':
+        pendingHere?'Cancel ghost download':active.localOnly?'Show local ghosts':'Show ghosts'
       if(label!==ghostLabel){
         ghostLabel=label
         echo.title=label
@@ -657,7 +707,8 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     if(lastScore!==current){text(points,count(current)+' pts');lastScore=current}
     const finished=!!result
     if(finished!==lastFinish){lastFinish=finished;chip.classList.toggle('finish',finished)}
-    const mine=personal(active),world=active.loading&&!active.world?'…':best(active.world,'drift')
+    const mine=personal(active),top=active.localOnly?active.local:active.world
+    const world=active.loading&&!top?'…':best(top,'drift')
     if(mine.drift!==lastPersonal){
       text(personalPoints,count(mine.drift))
       lastPersonal=mine.drift
@@ -666,7 +717,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
       text(worldPoints,world==='…'?world:count(world))
       lastWorld=world
     }
-    const lap=mine.time,global=best(active.world,'time')
+    const lap=mine.time,global=best(top,'time')
     if(lap!==lastTime){
       text(personalTime,passTime(lap))
       lastTime=lap

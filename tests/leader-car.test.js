@@ -161,3 +161,16 @@ test('parked title shells do not walk scene transforms and return without rebuil
   assert.equal(cars[0].parent,world);assert.equal(cars[1].parent,world)
   assert.equal(stats.mask,15)
 })
+
+test('personal playback follows clip geometry and never calls itself a world record',t=>{
+  const {world,root,paint,shape}=bench(t)
+  const personal=live(1,false)
+  personal.tape={variant:9,personal:true,leader:{name:'Driver'}}
+  paint(personal)
+  shape(world.children[0],9)
+  assert.equal(root.children[0].children[1].textContent,'PB · Driver')
+  assert.match(root.children[0].attr['aria-label'],/Time personal best · Driver/)
+  paint(live(4,false))
+  shape(world.children[0],4)
+  assert.match(root.children[0].attr['aria-label'],/world record/)
+})

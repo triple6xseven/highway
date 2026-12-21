@@ -1,0 +1,197 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {runInNewContext} from 'node:vm'
+import {Drift} from '../src/drift.js'
+import {stepSeconds} from '../src/physics/version.js'
+import {profiles} from '../src/physics/profiles.js'
+import {startPass,activatePass,stepPass} from '../src/touge-run.js'
+import {PassRun,passEnabled} from '../src/pass-run.js'
+import {PassRecorder} from '../src/leader-recorder.js'
+import {readTape,readLocalPassTape,markLocalPassTape} from '../src/world-ghost.js'
+import {saveLocalPassGhost,readLocalPassGhost} from '../src/local-pass-ghost.js'
+import {PassGhosts} from '../src/pass-ghosts.js'
+import {followRoad} from './pilot.js'
+import {isLocalPass,mountainRoute,passIndexFromPose,passStorageKey} from '../src/mountain-contract.js'
+import {identity} from '../src/city/record-identity.js'
+import {categories,emptyTable,passTable,readTable,recordFinish,validFinish} from '../src/pass-standings.js'
+
+const board={index:14,direction:1,city:false,division:'standard',forecast:'clear'}
+const memory=()=>{
+  const values=new Map()
+  return {values,getItem:key=>values.get(key),setItem:(key,value)=>values.set(key,value)}
+}
+let actual
+function lap(){
+  if(actual)return actual
+  let receipt,tape
+  const g=new Drift(668,1)
+  assert(startPass(g,'practice',board.direction,{index:board.index}))
+  const run=new PassRun((r,b)=>{if(!receipt){receipt=r;tape=b}},new PassRecorder())
+  run.bind(g,board.index)
+  assert(activatePass(g,{throttle:.6}))
+  for(let n=0;n<17000&&!receipt;n++){
+    g.step(stepSeconds,followRoad(g,g.course.curvature,22))
+    run.tick(g)
+    stepPass(g)
+  }
+  assert(receipt?.valid&&tape,'Real Orbital physics must cross the actual timing lines')
+  assert.equal(g.hits,0)
+  return actual={receipt,tape,row:{...receipt,name:'Orbital Driver'}}
+}
+
+test('a real Orbital Descent finish can be restored as a personal ghost on the same road',()=>{
+  const {tape,row}=lap(),storage=memory()
+  assert.equal(tape[24],0,'unmodified recorder output is not marked for local storage yet')
+  assert.equal(saveLocalPassGhost(board,row,tape,['time'],storage),true)
+  assert.equal(tape[24],0,'saving a local copy does not mutate any potential upload')
+  // Load into a fresh Ghost pack as a new launch or a page reload would.
+  const clip=readLocalPassGhost(board,row,'time',storage)
+  assert.equal(clip.personal,true)
+  assert.equal(clip.reference,undefined)
+  assert.equal(clip.index,14)
+  assert.equal(clip.direction,1)
+  assert.equal(clip.duration,row.time)
+  assert.equal(clip.leader.name,'Orbital Driver')
+  assert.equal(clip.leader.car,row.car)
+  const target=clip.sample(23000,{}),g={player:{x:target.b}}
+  const pack=new PassGhosts()
+  pack.local({time:clip},true,true)
+  const run={index:14,direction:1,active:true,elapsed:23000,lap:0,previous:target.a+1}
+  const ghost=pack.pace(g,run)
+  assert.equal(ghost.metric,'time')
+  assert.equal(ghost.s,target.a)
+  assert.equal(ghost.variant,clip.variant)
+  assert.equal(ghost.tape.leader.name,row.name)
+  assert.equal(ghost.other,null)
+  assert.equal(pack.pace(g,{...run,direction:-1}),undefined)
+  assert.equal(pack.pace(g,{...run,index:13}),undefined)
+  const differentCar=profiles.find(p=>p.name!==row.car).name
+  assert.equal(readLocalPassGhost(board,{...row,car:differentCar},'time',storage),null)
+  assert.equal(readLocalPassGhost({...board,forecast:'mist'},row,'time',storage).weather,'clear',
+    'Replaying a local best does not mislabel the conditions in which it was recorded')
+  for(const [b,r] of [
+    [{...board,index:13},row],[{...board,direction:-1},row],[{...board,city:true},row],
+    [{...board,previous:true},row],[{...board,archive:true},row],
+    [board,{...row,time:row.time-1}],[board,{...row,name:'Unrelated Driver'}]
+  ])assert.equal(readLocalPassGhost(b,r,'time',storage),null)
+})
+
+test('personal tapes require a matching layout and cannot be accepted by the wire reader',()=>{
+  const {tape,row}=lap(),leader={...row,weather:'clear'}
+  const local=new Uint8Array(tape)
+  assert.equal(readLocalPassTape(local.buffer,'descent2',14,leader),null)
+  assert(markLocalPassTape(local,'descent2',14))
+  assert(readLocalPassTape(local.buffer,'descent2',14,leader))
+  assert.equal(readTape(local.buffer,'descent2',14,leader),null)
+  // Even the shared pass server reader must reject a local-marked trace.
+  const shared=new Uint8Array(tape)
+  shared[5]=0
+  assert(markLocalPassTape(shared,'descent2',0))
+  assert(readLocalPassTape(shared.buffer,'descent2',0,leader))
+  assert.equal(readTape(shared.buffer,'descent2',0,leader),null)
+  local[25]=1
+  assert.equal(readLocalPassTape(local.buffer,'descent2',14,leader),null)
+  assert.equal(markLocalPassTape(local,'ridgeDown2',14),false)
+})
+
+test('one local drive cannot replace the other metric unless it won it',()=>{
+  // These copied finish cards exercise storage relationships, not driving.
+  // They are never published or offered as authored practice assets.
+  const {tape,row}=lap(),storage=memory()
+  const a=new Uint8Array(tape),b=new Uint8Array(tape)
+  const first={...row,drift:100},second={...row,drift:200}
+  new DataView(a.buffer).setUint32(12,first.drift)
+  new DataView(b.buffer).setUint32(12,second.drift)
+  assert(saveLocalPassGhost(board,first,a,['time','drift'],storage))
+  const [stored]=storage.values.values()
+  assert.equal(JSON.parse(stored).films.length,1,'One finish owning two metrics stores one binary')
+  assert(saveLocalPassGhost(board,second,b,['drift'],storage))
+  const time=readLocalPassGhost(board,first,'time',storage)
+  const drift=readLocalPassGhost(board,second,'drift',storage)
+  assert.equal(time.points,100)
+  assert.equal(drift.points,200)
+  assert.equal(readLocalPassGhost(board,second,'time',storage),null)
+  assert.equal(readLocalPassGhost(board,first,'drift',storage),null)
+  assert(!saveLocalPassGhost(board,first,b,['time'],storage),'A mismatched finish cannot poison the time slot')
+  assert.equal(readLocalPassGhost(board,first,'time',storage).id,time.id)
+  const pack=new PassGhosts()
+  pack.local({time,drift},true,true)
+  pack.time={...time,id:'server-copy',personal:false}
+  pack.local({time,drift:time},true,true)
+  const run={index:14,direction:1,active:true,elapsed:20000,lap:0,previous:time.sample(20000,{}).a}
+  assert.equal(pack.pace({player:{x:0}},run).metric,'both')
+  assert.equal(pack.pace({player:{x:0}},run).other,null)
+  pack.clear()
+  assert.equal(pack.pace({player:{x:0}},run),undefined)
+})
+
+
+// Exercise the same shipping callbacks used by the board, not a second
+// implementation of when to record/save/read. Only DOM/network are faked.
+const boardsSource=readFileSync(new URL('../src/pass-boards.js',import.meta.url),'utf8')
+function component(from,to){
+  const a=boardsSource.indexOf(from),b=boardsSource.indexOf(to,a+from.length)
+  assert(a>=0&&b>a,'Downhill board test anchors changed')
+  return boardsSource.slice(a,b)
+}
+const openBoard=runInNewContext(`
+({storage,PassRun,PassRecorder,PassGhosts,passEnabled,mountainRoute,passIndexFromPose,isLocalPass,passStorageKey,
+   identity,categories,emptyTable,passTable,readTable,recordFinish,validFinish,readLocalPassGhost,saveLocalPassGhost})=>{
+  const saved={quickMode:'solo'},leaders=new PassGhosts(),panel={open:false},chip={hidden:false},tables=new Map()
+  const localStorage=storage,passIndex=14,nickname=()=>'Fresh Driver',passNickname=name=>name
+  const isSoloNitroPractice=()=>false,foxfire=()=>false,enabled=()=>true
+  let run,owner,active,detail,generation=0,pending=null,watchRequest=null,prior=null,current,referenceChecks=0
+  const game=()=>current,draw=()=>{},shareRuns=()=>false
+  const fetchBoard=()=>{throw Error('Local-only finish tried to publish or fetch')}
+  const fillPractice=()=>referenceChecks++
+  function book(index,g,direction){
+    const division='standard',city=!!g.city,table=passTable(direction,city),common=passStorageKey(table,'all',division,index)
+    if(!tables.has(common)){
+      const raw=storage.getItem(common),local=raw?readTable(JSON.parse(raw),division):emptyTable()
+      tables.set(common,{index,city,direction,division,common,local,localOnly:isLocalPass(index),forecast:'clear'})
+    }
+    return tables.get(common)
+  }
+  ${component('  function fillPersonal(','  function reflect(')}
+  ${component('  async function autoPace(','  echo.onclick')}
+  ${component('  function finish(','  function personal(')}
+  ${component('  function attach(g)','  function hide()')}
+  return {
+    select(g){current=g;attach(g);active=book(run.index,g,run.direction);return autoPace()},
+    tick,local:()=>leaders.timeLocal,pace:g=>leaders.pace(g,run),referenceChecks:()=>referenceChecks,
+    row:()=>active.local.time[0]
+  }
+}
+`)
+function localBoard(storage){
+  return openBoard({storage,PassRun,PassRecorder,PassGhosts,passEnabled,mountainRoute,passIndexFromPose,isLocalPass,
+    passStorageKey,identity,categories,emptyTable,passTable,readTable,recordFinish,validFinish,
+    readLocalPassGhost:(b,r,k)=>readLocalPassGhost(b,r,k,storage),
+    saveLocalPassGhost:(b,r,t,k)=>saveLocalPassGhost(b,r,t,k,storage)})
+}
+
+test('shipping local board callbacks record a fresh run and reload its linked Ghost on the next launch',async()=>{
+  const storage=memory(),first=localBoard(storage),g=new Drift(668,1)
+  assert(startPass(g,'practice',1,{index:14}))
+  assert(activatePass(g,{throttle:.6}))
+  await first.select(g)
+  assert.equal(first.local(),null,'an unplayed route has no personal recording')
+  for(let n=0;n<17000&&!first.row();n++){
+    g.step(stepSeconds,followRoad(g,g.course.curvature,22))
+    first.tick(g)
+    stepPass(g)
+  }
+  assert(first.row(),'production board callback did not save a real elapsed time')
+  assert.equal(first.local().duration,first.row().time)
+  assert(first.referenceChecks()>0,'Local boards may still try the separate practice fallback')
+
+  const restarted=localBoard(storage),next=new Drift(668,1)
+  assert(startPass(next,'practice',1,{index:14}))
+  await restarted.select(next)
+  const ghost=restarted.pace(next)
+  assert.equal(ghost.tape.leader.name,'Fresh Driver')
+  assert.equal(ghost.tape.personal,true)
+  assert.equal(ghost.tape.index,14)
+  assert.equal(ghost.s,0)
+})

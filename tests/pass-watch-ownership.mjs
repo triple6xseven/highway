@@ -53,6 +53,8 @@ try{
         data=>played.push({kind:data.kind,key:data.key,leader:data.leader.name}))
       board.open(0)
     },city)
+    assert.equal(await scope.inputValue(),'local','Solo standings should open on saved local results')
+    await scope.selectOption('all')
     await watch.waitFor()
     await watch.click()
     for(let i=0;i<100&&!requests.length;i++)await new Promise(r=>setTimeout(r,15))

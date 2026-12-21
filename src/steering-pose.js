@@ -10,6 +10,15 @@ export class SteeringPose {
   time=0
 
   update(car,dt,reset,reduced,time,radius=.345) {
+    // A validated playback pose has already reconstructed the measured
+    // rack. Live visual countersteer and time accumulation would alter it.
+    if(car.recordedRack){
+      const rack=car.recordedRack
+      this.angle=rack.angle;this.rate=0
+      this.frontSpin=rack.frontSpin;this.rearSpin=rack.rearSpin
+      this.time=time
+      return
+    }
     const d=car.dynamics
     const slip=car.slip||0
     const breakaway=Math.min(1,Math.abs(slip)*2.8)
