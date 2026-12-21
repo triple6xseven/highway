@@ -54,7 +54,7 @@ try{
   await page.goto(url+'radio-catalog-fixture')
   await page.evaluate(async()=>{
     const {installStreams}=await import('/src/streams.js')
-    const stats={played:[],tracks:[],saved:[],metadata:[],muted:[],playPlan:[]}
+    const stats={played:[],tracks:[],saved:[],metadata:[],muted:[],pageSound:[],playPlan:[]}
     Object.defineProperty(navigator,'onLine',{configurable:true,value:true})
     // Replace external playback but exercise the same press, stream and retry paths.
     HTMLMediaElement.prototype.play=function(){
@@ -71,7 +71,8 @@ try{
     let streams
     const sync=()=>streams.update('drive')
     streams=installStreams({saved,sync,save:()=>stats.saved.push({...saved}),
-      radio:{unlock(){},listen(){},suspend(){},set:local=>stats.muted.push(!local),
+      radio:{unlock(){},listen(){},setPageSound:(output,effects)=>stats.pageSound.push([output,effects]),
+        close(){},set:local=>stats.muted.push(!local),
         setTrack:track=>stats.tracks.push(track),setMenuMusic(){}},notify(){}})
     sync()
     window.radioTest={saved,stats,streams,sync}
@@ -207,10 +208,19 @@ try{
       radioTest.streams.visibility('drive',false,true)
       radioTest.streams.visibility('drive')
     }),
-    pagehide:()=>page.evaluate(()=>{
-      radioTest.streams.visibility('drive',true)
-      radioTest.streams.visibility('drive')
-    })
+    pagehide:async()=>{
+      const states=await page.evaluate(()=>{
+        const {streams,stats}=radioTest
+        streams.visibility('drive',true)
+        const hidden=stats.pageSound.at(-1)
+        streams.visibility('drive') // A delayed focus is not a cache restore.
+        const lateFocus=stats.pageSound.at(-1)
+        streams.restore() // Called only for persisted pageshow in the game.
+        streams.visibility('drive')
+        return [hidden,lateFocus,stats.pageSound.at(-1)]
+      })
+      assert.deepEqual(states,[[false,false],[false,false],[true,true]])
+    }
   }
   // A mobile viewport may change orientation without an orientation event
   // (for example app/window resizing). Keep every test starting in landscape.
