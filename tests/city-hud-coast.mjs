@@ -66,6 +66,15 @@ try{
     `})
   })
   await context.addInitScript(()=>{
+    // This checks HUD work and real touch gestures, not whether software
+    // WebGL delivers frames fast enough on CI. The separate pressure
+    // browser check supplies deliberately slow callbacks to test auto-pause.
+    const realFrame=requestAnimationFrame.bind(window)
+    let stamp,now=performance.now()
+    window.requestAnimationFrame=callback=>realFrame(t=>{
+      if(stamp!==t){stamp=t;now+=1000/60}
+      callback(now)
+    })
     Object.defineProperty(navigator,'onLine',{value:false})
     Object.defineProperty(navigator,'standalone',{value:true})
     localStorage.setItem('highway.afterglow.v1',JSON.stringify({hudVisibility:{autoDrive:true},quickMode:'solo',quality:'eco',muted:true,

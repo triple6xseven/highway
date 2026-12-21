@@ -26,6 +26,21 @@ const indices=Object.fromEntries(modes.map(mode=>{
  return [mode,list]
 }))
 const usePlatformShm=process.env.CHROMIUM_USE_SHM==='1'
+// The wide wet City gate verifies rendering, touch and physics rather than
+// CI software-renderer throughput. Leave ordinary and standalone
+// runs on native frame time; the deliberate slow-phone gate is separate.
+function installHealthyFrameClock(){
+ const realFrame=requestAnimationFrame.bind(window)
+ let stamp,now=performance.now()
+ window.requestAnimationFrame=callback=>realFrame(t=>{
+  if(stamp!==t){
+   // Preserve the actual cadence until the runner drops below 10 Hz.
+   now+=stamp===undefined?1000/60:Math.min(100,t-stamp)
+   stamp=t
+  }
+  callback(now)
+ })
+}
 const {defaultBrowserType,screen,...phone}=devices['iPhone 11 Pro Max landscape']
 const width=Number(flag('width')??544),height=Number(flag('height')??252),dpr=Number(flag('dpr')??1)
 const quality=flag('quality')??'eco',target=flag('fps')??'60',minDistance=Number(flag('metres')??12)
@@ -159,6 +174,7 @@ try{
   return allowed&&new URL(req.url()).origin===origin?r.continue():r.abort('blockedbyclient')
  })
  await ctx.routeWebSocket('**/*',s=>{sockets.push(s.url());s.close()})
+ if(modes.length===1&&modes[0]==='city'&&weather==='rain')await ctx.addInitScript(installHealthyFrameClock)
  await ctx.addInitScript(({found,quality,target,weather,effects})=>{
   Object.defineProperty(navigator,'onLine',{value:false})
   Object.defineProperty(navigator,'getGamepads',{value:()=>[]})

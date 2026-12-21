@@ -34,6 +34,15 @@ try{
   })
   await context.routeWebSocket('**/*',socket=>socket.close())
   await context.addInitScript(({park,legacy,mapTravel})=>{
+    // Measure real route motion, discovery and manual Pause/Menu with a
+    // healthy delivered-frame clock. Software WebGL throughput and the
+    // separate auto-pause policy are deliberately tested elsewhere.
+    const realFrame=requestAnimationFrame.bind(window)
+    let stamp,now=performance.now()
+    window.requestAnimationFrame=callback=>realFrame(t=>{
+      if(stamp!==t){stamp=t;now+=1000/60}
+      callback(now)
+    })
     Object.defineProperty(navigator,'onLine',{value:false})
     Object.defineProperty(navigator,'getGamepads',{value:()=>[]})
     if(!localStorage.getItem('highway.afterglow.v1'))localStorage.setItem('highway.afterglow.v1',JSON.stringify({quickMode:'solo',quality:'eco',muted:true,
