@@ -1,6 +1,7 @@
 import {printMaterial} from './print-material.js'
 import {tailoredBody,kitValue,partAt} from './body-kit.js'
 import {buildSpecial} from './coachworks.js'
+import {ioneCooling,ioneTail} from './ione-coachwork.js'
 import {collection,ramanchikId} from './collection.js'
 import {buildTaxi} from './taxi-appearance.js'
 import {ocean} from './city/ocean.js'
@@ -823,9 +824,43 @@ const muscleProfile = [
   [1.206,1.035,.989],[1.42,1.048,.991],[1.75,1.023,.958],[2.114,.987,.928]
 ]
 
+// A removable metal flare follows the stock wheel cut. The rolled mouth and
+// flush fasteners face out; its inner return never protrudes into a tyre.
+function kaidoFlares(p,s){
+  for(const hub of [-1.38,1.38]){
+    const pt=(a,r,lip)=>{
+      const z=hub+r*Math.cos(a)
+      // Flatten the projection at the two feet where the skirt picks it up.
+      return [s*(station(z,tunerProfile)[0]+lip*(.76+.24*Math.sin(a))),.342+r*Math.sin(a),z]
+    }
+    const arch=Array.from({length:12},(_,i)=>{
+      const a=i*Math.PI/11
+      return [pt(a,.38,.008),pt(a,.381,.057),pt(a,.399,.063),pt(a,.438,.019),pt(a,.448,.007)]
+    })
+    // Taper into the bumper/rocker below the axle; a bare semicircle would
+    // leave the flare looking like a half-ring glued onto the body.
+    const foot=row=>row.map((v,i)=>{
+      const z=v[2]+Math.sign(v[2]-hub)*.014
+      return [s*(station(z,tunerProfile)[0]+[-.051,-.032,-.029,-.035,-.047][i]),.153+i*.007,z]
+    })
+    arch.unshift(foot(arch[0]))
+    arch.push(foot(arch.at(-1)))
+    // Reverse the mirrored sweep so the paired clearcoats catch light equally.
+    p.sweep(s<0?arch:arch.reverse(),[carbon,paint(.87,.41),paint(1.02,.52),carbon])
+    for(let i=1;i<12;i+=2){
+      const a=Math.PI*i/12
+      const [x,y,z]=pt(a,.419,.049),n=[s,0,0]
+      p.quad(steel,[x,y-.012,z],[x,y,z+.014],[x,y+.012,z],[x,y,z-.014],n)
+    }
+  }
+}
+
 function coupeBody(p,s,gt) {
   const shape=gt ? tunerProfile:muscleProfile
-  const stations=shape.map(row=>row[0]).concat([-.63,-.31,.1,.44,.69])
+  // Between the GT's wheel cuts the waist is already piecewise linear.
+  // Keep the five extra stations needed by the muscle car's different pressings.
+  const stations=shape.map(row=>row[0])
+  if(!gt)stations.push(-.63,-.31,.1,.44,.69)
   for(const z of [-1.38,1.38]) {
     for(let i=0;i<=18;i++) stations.push(z-.38*Math.cos(i*Math.PI/18))
     stations.push(z-.39,z+.39)
@@ -847,9 +882,17 @@ function coupeBody(p,s,gt) {
       pt(w-.092,h),pt(.788,h-.018),pt(.738,h-.033),pt(0,h-.033)
     ]
   })
-  p.sweep(belt,[black,black,gt ? carbon : paint(.64),paint(.84),paint(.38,.28),
+  const finish=[black,black,gt ? carbon : paint(.64),paint(.84),paint(.38,.28),
     paint(.52,.36),paint(.77,.44),paint(.91),paint(1.13,.66),paint(.85),
-    paint(1.07,.6),paint(.95),paint(.79),paint(.96)])
+    paint(1.07,.6),paint(.95),paint(.79),paint(.96)]
+  if(gt){
+    // The two broad hood/deck strips are independent of the wheel cuts:
+    // widths are constant and their height follows only tunerProfile.
+    // Avoid tracing every arch station across two flat panels.
+    p.sweep(belt,finish.slice(0,12))
+    const deck=belt.filter(row=>shape.some(([z])=>z===row[0][2])).map(row=>row.slice(12))
+    p.sweep(deck,finish.slice(12))
+  }else p.sweep(belt,finish)
   const side=(mat,...pts)=>p.quad(mat,...pts.map(([z,y,off=0])=>[s*(station(z,shape)[0]+off),y,z]))
   // Lower carbon skirt with a polished edge, joined to the wheel arches.
   side(carbon,[-1.006,.115,.04],[1.005,.115,.04],[1.006,.205,.034],[-1.006,.185,.021])
@@ -862,15 +905,20 @@ function coupeBody(p,s,gt) {
   side(carbon,[cut-.179,y-.094,.006],[cut+.004,y-.093,.006],[cut+.004,y-.052,.006],[cut-.18,y-.053,.006])
   side(silver,[cut-.15,y-.074,.009],[cut-.018,y-.074,.009],[cut-.018,y-.062,.01],[cut-.15,y-.062,.01])
   if(gt) {
-    // Riveted flares, small vertical cuts in the front quarter.
-    for(let i=0;i<3;i++){
-      const z=-.978+i*.062
-      side(carbon,[z,.35],[z+.026,.36],[z+.078,.611],[z+.042,.601])
-    }
-    for(const z of [-1.38,1.38])for(let i=0;i<=6;i++){
-      const a=i*Math.PI/6
-      const center=z+.381*Math.cos(a),y=.354+.381*Math.sin(a)
-      p.box(steel,s*(station(center,shape)[0]+.018),y,center,.018,.016,.018)
+    kaidoFlares(p,s)
+    // A single rearward-facing extractor behind the front tyre: a recessed
+    // black throat, a painted leading edge, and two folded, satin blades.
+    // The outlet is forward of the door shut line, not on the door handle.
+    const n=[s,0,0],section=(x,y,z)=>[s*(station(z,shape)[0]+x),y,z]
+    const mouth=[section(.023,.367,-.986),section(.037,.456,-.916),
+      section(.034,.65,-.855),section(.013,.655,-.993)]
+    p.quad(black,...mouth,n)
+    for(const [a,b] of [[.382,.492],[.494,.598]]){
+      const z=-.98+(a-.38)*.36
+      p.quad(paint(.93),section(.025,a,z-.012),section(.05,a+.007,z+.029),
+        section(.05,b+.006,z+.067),section(.024,b,z+.019),n)
+      p.quad(steel,section(.05,a+.007,z+.029),section(.024,a+.005,z+.043),
+        section(.024,b,z+.08),section(.05,b+.006,z+.067),n)
     }
   }else{
     // Sculpted air inlet ahead of the rear wheels.
@@ -1016,9 +1064,31 @@ function coupeEnd(p,s,gt,front) {
     p.box(black,s*.36,.263,-2.254,.708,.178,.017)
     for(let i=0;i<5;i++)face(steel,0,.7,.21+i*.027,.217+i*.027,-2.264)
     if(gt) {
-      face(lamp,.473,.852,.465,.579,-2.218,.026)
-      face(trim(0xec7934),.813,.85,.468,.551,-2.222,.025)
-      face(trim(0xa6c1ec),.474,.852,.475,.492,-2.226,.019)
+      // Square two-bay projectors replace the former flat cream panel. The
+      // smoked cassette wraps around the nose; silver reflector blades and
+      // an amber corner lens sit behind a stepped graphite gasket.
+      const contour=[[.461,.472],[.479,.456],[.827,.464],[.866,.486],
+        [.878,.553],[.865,.586],[.509,.592],[.484,.574]]
+      const pt=(x,y,depth)=>[s*x,y,-2.221+.18*Math.max(0,x-.68)+depth]
+      const surround=[...contour,contour[0]].map(([x,y])=>{
+        const ix=.670+.926*(x-.670),iy=.524+.82*(y-.524)
+        return [pt(x,y,.017),pt(x,y,-.007),pt(ix,iy,-.01),pt(ix,iy,.001)]
+      })
+      p.sweep(s>0?surround:surround.reverse(),[carbon,steel,black])
+      const front=(m,...pts)=>p.quad(m,...pts.map(([x,y,d])=>pt(x,y,d)),[0,0,-1])
+      front(carbon,[.475,.472,.007],[.855,.476,.007],[.86,.576,.007],[.495,.584,.007])
+      // A silver return around the faceted low beam leaves actual dark space
+      // between the inner high beam, the projector and the side indicator.
+      lens(p,s*.574,.527,[[.048,-2.219],[.047,-2.228],[.036,-2.231],[.029,-2.231],[0,-2.235]],
+        [steel,silver,trim(0x7396b7,.42),lamp],12)
+      for(let j=0;j<3;j++){
+        const x=.642+j*.055
+        front(trim(0xb9cfe0,.39),[x,.483,-.002],[x+.038,.484,-.002],[x+.046,.563,-.003],[x+.019,.561,-.003])
+        front(lamp,[x+.008,.505,-.003],[x+.032,.505,-.003],[x+.035,.536,-.004],[x+.017,.534,-.004])
+      }
+      front(trim(0xc45c21,.13),[.814,.48,-.004],[.847,.487,-.004],[.853,.56,-.004],[.824,.564,-.004])
+      for(let i=0;i<3;i++)front(trim(0xffaf54),[.821,.488+i*.022,-.005],[.845,.492+i*.021,-.005],
+        [.846,.499+i*.021,-.005],[.822,.495+i*.022,-.005])
     }else{
       for(const x of [.523,.748])
         lens(p,s*x,.581,[[.104,-2.188],[.099,-2.222],[.082,-2.226],[.059,-2.229],[0,-2.232]],
@@ -1036,6 +1106,16 @@ function coupeEnd(p,s,gt,front) {
   face(carbon,.619,.824,.364,.416,2.251,.009)
   face(red,.636,.81,.372,.398,2.254,.012)
   if(gt) {
+    // One scalloped casting locates both lamps. Lens locations and depth
+    // remain untouched, including the surrounding stock optical sockets.
+    const cheek=[[.308,.654],[.366,.578],[.54,.574],[.576,.584],
+      [.666,.554],[.785,.565],[.841,.622],[.853,.736],[.812,.815],
+      [.748,.851],[.644,.85],[.557,.81],[.392,.827],[.329,.784]]
+    const surround=[...cheek,cheek[0]].map(([x,y])=>{
+      const ix=.582+.944*(x-.582),iy=.703+.88*(y-.703)
+      return [[s*x,y,2.184],[s*x,y,2.203],[s*ix,iy,2.209],[s*ix,iy,2.198]]
+    })
+    p.sweep(s<0?surround:surround.reverse(),[black,paint(.75,.44),carbon])
     // Turbine-like round lamps with a bright outer filament and a dark core.
     for(const [x,r] of [[.444,.111],[.701,.132]]){
       const shape=[[1.03,2.19],[1,2.222],[.937,2.23],[.883,2.237],[.782,2.24],
@@ -1047,6 +1127,16 @@ function coupeEnd(p,s,gt,front) {
     for(let i=0;i<4;i++)face(steel,0,.243,.642+i*.032,.651+i*.032,2.198)
     face(carbon,.344,.53,.369,.436,2.253)
     face(lamp,.354,.52,.382,.425,2.258)
+    if(s<0){
+      // A single folded recovery strap hangs from a recessed clevis. Its
+      // opening is real negative space, never a solid red sticker.
+      face(black,.453,.548,.272,.319,2.251)
+      const web=trim(0xdb633a,.04),stitch=trim(0xffbb79)
+      const loop=[[.474,.303,2.253],[.476,.217,2.273],[.493,.19,2.287],
+        [.51,.195,2.287],[.527,.226,2.278],[.525,.303,2.255]]
+      p.sweep(loop.map(([x,y,z])=>[[s*(x-.009),y,z],[s*(x+.009),y,z]]),[web])
+      face(stitch,.467,.481,.275,.282,2.266)
+    }
     // Anodized blue lip on the wide bore outlets.
     p.box(black,s*.716,.233,2.184,.259,.196,.063)
     lens(p,s*.716,.222,[[.084,2.163],[.095,2.241],[.098,2.282],[.093,2.29],[.079,2.29],[.074,2.242],[0,2.227]],
@@ -1292,11 +1382,10 @@ function coachbuilt(isIone){
     p.box(steel,s*.927,.683,-.54,.18,.04,.055)
     aeroMirror(p,s,.73,-.60)
     if(isIone){
-      // A split rear spine and six separate slats following the body.
+      // Keep the factory split spine over the twin engine-cover ducts.
       p.sweep([[.34,.64,1.05],[.48,.92,1.22],[.56,1.10,1.63],[.61,.91,2.18]].map(([x,y,z])=>
         [[s*x,.78,z],[s*x,y,z],[s*(x+.067),y-.016,z],[s*(x+.067),.781,z]]),[carbon,accent,paint(.86)])
-      for(let i=0;i<6;i++)p.box(carbon,s*.35,.825,1.01+i*.152,.52,.025,.042)
-      for(let i=0;i<4;i++)p.box(carbon,s*(.25+i*.12),.196,2.13,.025,.112,.29)
+      ioneCooling(p,s,z=>station(z,sections)[0],z=>station(z,sections)[1],vehicleParts)
     }else{
       // Beaded, bronze side intake and a broad chrome tail.
       for(let i=0;i<4;i++)p.box(accent,s*.921,.465+i*.039,-.96,.049,.015,.326-i*.018)
@@ -1326,9 +1415,12 @@ function coachbuilt(isIone){
       p.quad(steel,[s*x,.522,2.256],[s*(x+.021),.522,2.256],
         [s*(x+.063),.574,2.255],[s*(x+.043),.574,2.255])
     }
-    p.box(carbon,s*.59,.216,2.216,.256,.122,.134)
-    p.box(accent,s*.59,.214,2.275,.221,.067,.039)
-    p.box(black,s*.59,.211,2.297,.173,.038,.006)
+    if(isIone)ioneTail(p,s,vehicleParts)
+    else{
+      p.box(carbon,s*.59,.216,2.216,.256,.122,.134)
+      p.box(accent,s*.59,.214,2.275,.221,.067,.039)
+      p.box(black,s*.59,.211,2.297,.173,.038,.006)
+    }
   }
   p.box(carbon,0,.155,0,1.53,.042,4.27)
   p.box(accent,0,isIone?.491:.653,-2.262,.12,.044,.035)
