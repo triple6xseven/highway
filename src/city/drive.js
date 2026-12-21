@@ -19,6 +19,7 @@ import {block,district,hairpin,clamp,wrap,angle,elevation,ramps,rampGrade,rampLe
 import {walls} from './walls.js'
 import {savedVista} from './pockets.js'
 import {insideSolid,solidsAt} from './blocks.js'
+import {markCityTakeoff} from './takeoff-pose.js'
 
 const still={}
 const follow=(a,b,hz,dt)=>a+(b-a)*(1-Math.exp(-dt*hz))
@@ -179,6 +180,7 @@ function flight(game,dt,prior,next){
     p.launchX=p.x;p.launchZ=p.z;p.launchAt=p.s
     p.launch=prior.ramp?.name||(crest?'Crest':'Drop')
     p.flight=0
+    markCityTakeoff(game,dt)
     p.airPitch=p.grade
     liftOff(p)
     // Roof transfers have short landing zones. The active wing produces

@@ -1,0 +1,132 @@
+{
+  "revisions": {
+    "previous": "e653a001946d7864e4e061728402e09c23f7d585",
+    "latest": "721f2fc382d74fc6331bf41d48fa86b44306e4fc",
+    "firstCandidate": "721f2fc382d74fc6331bf41d48fa86b44306e4fc"
+  },
+  "firstCandidateOverlay": [
+    "docs/JUMP-PRESENTATION-2026-12-21.md",
+    "src/local-flight-pose.js",
+    "src/main.js",
+    "src/world.js",
+    "tests/arcade-jump-visual.mjs",
+    "tests/compare-arcade-jump.mjs",
+    "tests/jump-route-probe.mjs",
+    "tests/local-flight-pose.test.js"
+  ],
+  "allTraceReportsByteIdentical": true,
+  "traceSha256": "0d53f98eda80bdea3caf4ef061042868e1a337dbdaf8b3564a7c94e89594a320",
+  "approaches": 37,
+  "totalRouteTicks": 33525,
+  "timedRuns": 6,
+  "totalTimedTicks": 92214,
+  "timedRecords": [
+    {
+      "index": 1,
+      "direction": 1,
+      "ticks": 15241,
+      "hits": 0,
+      "key": "highway.touge.4.3.1.1.1.2.1.2.attack.1",
+      "authoritySha256": "054c09fedf8f422f9d80f08b64468d1f07116e97cae9dbe88945751c1bc46004",
+      "recordSha256": "f03b3e08a1103a2bf5cadc73dd1744564333b661c19fe34413dfaf5aa422502c"
+    },
+    {
+      "index": 1,
+      "direction": -1,
+      "ticks": 15545,
+      "hits": 0,
+      "key": "highway.touge.4.3.1.1.1.2.1.2.attack.-1",
+      "authoritySha256": "a6bcf069d911a3f90de45aadf5245591507911fa025f8974df9efd4e8114089b",
+      "recordSha256": "5ce8eb40dad7f8b98d65fe4259104d8f39bc1d4e209e57419c2a1a460b18dd12"
+    },
+    {
+      "index": 8,
+      "direction": 1,
+      "ticks": 15245,
+      "hits": 0,
+      "key": "highway.touge.4.3.1.1.1.2.1.2.pass8.layout2.attack.1",
+      "authoritySha256": "aeff64e6be15df1bb4dd373285dea402ffe7af3c10d7d9df8c6386f73feec26e",
+      "recordSha256": "71f74510c8b457f89ffe2361da5e48cc0a36e0e1be45e82cd9bd29c0878039da"
+    },
+    {
+      "index": 8,
+      "direction": -1,
+      "ticks": 15275,
+      "hits": 0,
+      "key": "highway.touge.4.3.1.1.1.2.1.2.pass8.layout2.attack.-1",
+      "authoritySha256": "d353eaf8d30d56832f35e65c2384dd520669a901f2f0c804b9ccf241c2eb38eb",
+      "recordSha256": "fab1841f1561d4205444ef7900a2dd609817f29fcc215020d7f9e0b4c28988b1"
+    },
+    {
+      "index": 9,
+      "direction": 1,
+      "ticks": 15240,
+      "hits": 0,
+      "key": "highway.touge.4.3.1.1.1.2.1.2.pass9.layout2.attack.1",
+      "authoritySha256": "ed53558a80f4d5801d93a03c76a64aefc816506296aae521ab4cda15500d328d",
+      "recordSha256": "9d2ea02f011fcf039f0d42844f5a7da95f9970aa32314fa68e052c8b8190490c"
+    },
+    {
+      "index": 9,
+      "direction": -1,
+      "ticks": 15668,
+      "hits": 0,
+      "key": "highway.touge.4.3.1.1.1.2.1.2.pass9.layout2.attack.-1",
+      "authoritySha256": "f37f1c01c70888c46c0d1416e765fe55c386b940b5e1cc196f3b272bf3f5f033",
+      "recordSha256": "c29814794eb700593003a5d5096a17eb088100ac144e5ca9195b3b688ceaa825"
+    }
+  ],
+  "byCategory": {
+    "city": {
+      "approaches": 12,
+      "adjacentAirPairs": 6304,
+      "capturedFlights": 22,
+      "countedLandings": 22,
+      "maxBallisticResidualM": 1.7763568394002505e-15,
+      "maxAirPitchStepRad": 0.002880490840273621,
+      "maxGradePitchOffsetRad": 0,
+      "hits": 0
+    },
+    "arcade": {
+      "approaches": 9,
+      "adjacentAirPairs": 1257,
+      "capturedFlights": 12,
+      "countedLandings": 9,
+      "maxBallisticResidualM": 8.881784197001252e-16,
+      "maxAirPitchStepRad": 0.0015880454457032674,
+      "maxGradePitchOffsetRad": 0.002223610069064158,
+      "hits": 0
+    },
+    "classic": {
+      "approaches": 6,
+      "adjacentAirPairs": 512,
+      "capturedFlights": 4,
+      "countedLandings": 4,
+      "maxBallisticResidualM": 2.0816681711721685e-16,
+      "maxAirPitchStepRad": 0.003014779364302278,
+      "maxGradePitchOffsetRad": 0,
+      "hits": 0
+    },
+    "standalone": {
+      "approaches": 5,
+      "adjacentAirPairs": 264,
+      "capturedFlights": 5,
+      "countedLandings": 5,
+      "maxBallisticResidualM": 6.38378239159465e-15,
+      "maxAirPitchStepRad": 0.0005001906136305242,
+      "maxGradePitchOffsetRad": 0,
+      "hits": 1
+    },
+    "connected": {
+      "approaches": 5,
+      "adjacentAirPairs": 207,
+      "capturedFlights": 4,
+      "countedLandings": 4,
+      "maxBallisticResidualM": 7.105427357601002e-15,
+      "maxAirPitchStepRad": 0.00035862683223677333,
+      "maxGradePitchOffsetRad": 0,
+      "hits": 1
+    }
+  },
+  "scope": "Exact finite scalar player/dynamics/judge world state, explicit inputs, record-facing counters and six locally verified timed encoder outputs. Game runtime only; this does not assert camera, interpolation, interaction, or performance behavior."
+}

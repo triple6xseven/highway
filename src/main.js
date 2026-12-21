@@ -44,6 +44,7 @@ import { chooseDrive, recordStore } from './physics/session.js'
 import {soloNitroBoost} from './physics/nitro.js'
 import {isSoloNitroPractice} from './nitro-practice.js'
 import { TickClock,stepSeconds,presetName,rulesetFor } from './physics/version.js'
+import { LocalFlightPose } from './local-flight-pose.js'
 import { driftFeedback } from './physics/drift-score.js'
 import { installRideLog } from './ride-log.js'
 import { installLayout } from './touch-layout.js'
@@ -138,7 +139,7 @@ let orbitSession=null,orbitLaunch=null
 const localRidePreparation=createRidePreparation()
 const buildStatus=installBuildStatus(el('menu'))
 buildStatus.show(true)
-const clock=new TickClock()
+const clock=new TickClock(),localFlightPose=new LocalFlightPose()
 const flightHud=el('relicCount')
 const flightLabel=document.createTextNode(''),flightSuffix=document.createTextNode('')
 const flightHeight=document.createElement('span')
@@ -530,6 +531,7 @@ function resetOnRoad(g){
 }
 function finishRewind(){
   if(!rewind.active)return
+  localFlightPose.clear()
   rewind.end(race)
   room.setPaused(false)
   clock.reset()
@@ -897,6 +899,7 @@ function enterOrbitPass(){
 }
 
 function screenChange(next){
+  localFlightPose.clear()
   if(phase!==next&&(phase==='orbit'||next==='orbit'))recordRide.orbit(next==='orbit')
   localRidePreparation.cancel()
   // Leaving the drive invalidates a deferred launch, even if the same
@@ -1785,6 +1788,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)hide();else
 const parked={steer:0,throttle:0,brake:1,handbrake:0,boost:false,nitro:false}
 const cityPark={...parked,brake:0}
 const rideAtmosphere={stage:false,sea:0,magic:0}
+function localFlight(){
+  return playing()&&!race.city&&!race.match&&!race.openLAN&&!race.ghost&&!race.trial&&!race.lesson&&
+    !race.cinematic&&!race.lookBack&&!pair?.active&&!rewind.active&&!replay.active&&!meet.studio
+}
 function run(dt){
   const step=stepSeconds
   const p=race.player
@@ -1831,7 +1838,10 @@ function run(dt){
   const score=race.score
   const contactTime=match?.contact?performance.now():0
   const practice=isSoloNitroPractice(race)
+  const showFlight=localFlight()
+  if(!showFlight)localFlightPose.clear()
   for(let tick=0;tick<ticks&&p.alive;tick++){
+    if(showFlight&&tick===ticks-1)localFlightPose.previous(race)
     const command=race.pass?passCommand(race,state):state
     if(match?.mountain)match.advance(race,state)
     else race.step(step,command)
@@ -2247,7 +2257,7 @@ function animate(now){
     const glance=playing()&&!race.cinematic&&!meet.studio?input.look.tick(Math.min(.1,step),saved.smooth,race.player.v,seated):null
     try{
       world.draw(race,menu,view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard,meet.studio,rev.preview(),glance,workshop.showroom,playing()?standings.pace(race):null,
-        race.city&&!saved.graphics.saver?cityMap.summitPreview:null)
+        race.city&&!saved.graphics.saver?cityMap.summitPreview:null,!race.city&&!seated&&localFlight()?localFlightPose.sample(race,clock.remainder):null)
       if(!menu&&view!=='driver')lastOutsideDriver=view
       if(pair?.active)pair.draw(Math.min(.1,step))
     }finally{if(timed)stats.gpu.end()}

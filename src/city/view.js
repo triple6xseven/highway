@@ -36,6 +36,7 @@ import {makeCar,trimCars} from '../cars.js'
 import {rims} from '../garage.js'
 import {paintOf,driverMark,positionDriver} from '../paint.js'
 import {SteeringPose} from '../steering-pose.js'
+import {cityTakeoffPose,cityBodyPitch} from './takeoff-pose.js'
 
 // Link the slowest programs while the driver is still in the menu.
 // Delay the tiled city, lighting atlas and full building meshes until entry.
@@ -253,7 +254,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   }
   const frustum=new T.Frustum(),matrix=new T.Matrix4(),target=new T.Vector3()
   const mount=new DriveCamera(),mountainChase=passChase(),nitroView=new NitroView()
-  let drive=0,roadRush=0,boom=9,yaw=0,base=0,last=null,warp=-1,previousView=''
+  let drive=0,roadRush=0,boom=9,yaw=0,base=0,last=null,warp=-1,previousView='',ignoreLaunch=null
   function render(g,hero,view,w,h,quality,dt,flow,reduced,emerald,eco,shake,look,pacer,leader,passLens,summit){
     tags=g.splitTags??defaultTags
     const p=g.player
@@ -286,7 +287,9 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     if(exterior&&test)hangar.place(0,p,hero.userData.paint,p.x,p.z,dt)
     hero.children[0].position.y=.347+p.strut
     hero.position.set(p.x,p.altitude,p.z)
-    hero.rotation.set(p.airPitch,-p.azimuth,p.bank,'YXZ')
+    const launch=cityTakeoffPose(g)
+    if(reset||!exterior||test||g.cinematic||g.lookBack)ignoreLaunch=launch
+    hero.rotation.set(cityBodyPitch(g,launch===ignoreLaunch?null:launch),-p.azimuth,p.bank,'YXZ')
     hero.userData.shadow.visible=u.shadowRange.value>0&&p.airY<.1
     hero.userData.drive(rack.angle,rack.frontSpin,p.brake,p.roll,p.pitch,rack.rearSpin)
     hero.userData.lamps(u.lampOrigin.value,u.lampSpread.value)

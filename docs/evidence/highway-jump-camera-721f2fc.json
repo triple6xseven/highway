@@ -1,0 +1,308 @@
+[
+  {
+    "hz": 60,
+    "view": "chase",
+    "smooth": true,
+    "frames": 120,
+    "base": {
+      "interiorMaxPx": 1.4798562996314892,
+      "interiorSecondMaxPx": 0.18329123183855422,
+      "reverseZeroDraws": 0,
+      "reverseMaxPx": 0,
+      "liftRise": 0,
+      "touchRise": 0,
+      "liftDelta": 0.8390154082157648,
+      "touchDelta": -1.050163362949128,
+      "liftWindowPeak": 2.4769406351948042,
+      "touchWindowPeak": 3.6821881936049223,
+      "presentedFrames": 0,
+      "peakHeight": 3.7402543445587155,
+      "nearTouchCameraCompensations": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "candidate": {
+      "interiorMaxPx": 1.4798562996314892,
+      "interiorSecondMaxPx": 0.18329123183855422,
+      "reverseZeroDraws": 0,
+      "reverseMaxPx": 0,
+      "liftRise": 0,
+      "touchRise": 0,
+      "liftDelta": 0.8390154082157648,
+      "touchDelta": -1.050163362949128,
+      "liftWindowPeak": 2.4769406351948042,
+      "touchWindowPeak": 3.6821881936049223,
+      "presentedFrames": 0,
+      "peakHeight": 3.7402543445587155,
+      "nearTouchCameraCompensations": [
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "hz": 60,
+    "view": "chase",
+    "smooth": false,
+    "frames": 120,
+    "base": {
+      "interiorMaxPx": 1.5946794853943267,
+      "interiorSecondMaxPx": 0.166140492617604,
+      "reverseZeroDraws": 0,
+      "reverseMaxPx": 0,
+      "liftRise": 0,
+      "touchRise": 0,
+      "liftDelta": 0.8719125406388015,
+      "touchDelta": -2.0966308202137576,
+      "liftWindowPeak": 2.3739134390770644,
+      "touchWindowPeak": 2.7488657007138073,
+      "presentedFrames": 0,
+      "peakHeight": 3.7402543445587155,
+      "nearTouchCameraCompensations": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "candidate": {
+      "interiorMaxPx": 1.5946794853943267,
+      "interiorSecondMaxPx": 0.166140492617604,
+      "reverseZeroDraws": 0,
+      "reverseMaxPx": 0,
+      "liftRise": 0,
+      "touchRise": 0,
+      "liftDelta": 0.8719125406388015,
+      "touchDelta": -2.0966308202137576,
+      "liftWindowPeak": 2.3739134390770644,
+      "touchWindowPeak": 2.7488657007138073,
+      "presentedFrames": 0,
+      "peakHeight": 3.7402543445587155,
+      "nearTouchCameraCompensations": [
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "hz": 60,
+    "view": "bonnet",
+    "unchanged": 120
+  },
+  {
+    "hz": 60,
+    "view": "rear",
+    "unchanged": 120
+  },
+  {
+    "hz": 90,
+    "view": "chase",
+    "smooth": true,
+    "frames": 180,
+    "base": {
+      "interiorMaxPx": 2.837428319545122,
+      "interiorSecondMaxPx": 2.6389043995841632,
+      "reverseZeroDraws": 0,
+      "reverseMaxPx": 0,
+      "liftRise": 0,
+      "touchRise": 0,
+      "liftDelta": -0.9454195268948911,
+      "touchDelta": -2.5069965324167285,
+      "liftWindowPeak": 3.3746268542151743,
+      "touchWindowPeak": 2.7585472640975226,
+      "presentedFrames": 0,
+      "peakHeight": 3.7402543445587155,
+      "nearTouchCameraCompensations": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "candidate": {
+      "interiorMaxPx": 1.072106879995303,
+      "interiorSecondMaxPx": 0.1484019374291341,
+      "reverseZeroDraws": 0,
+      "reverseMaxPx": 0,
+      "liftRise": 0,
+      "touchRise": 0,
+      "liftDelta": -0.9454195268948911,
+      "touchDelta": -1.8342367015659136,
+      "liftWindowPeak": 3.3746268542151743,
+      "touchWindowPeak": 2.676153958026667,
+      "presentedFrames": 62,
+      "peakHeight": 3.7402543445587155,
+      "nearTouchCameraCompensations": [
+        0,
+        -0.033833965217457254,
+        -0.025284607039839983,
+        0
+      ]
+    }
+  },
+  {
+    "hz": 90,
+    "view": "chase",
+    "smooth": false,
+    "frames": 180,
+    "base": {
+      "interiorMaxPx": 2.7527715727790714,
+      "interiorSecondMaxPx": 2.378115812257395,
+      "reverseZeroDraws": 0,
+      "reverseMaxPx": 0,
+      "liftRise": 0,
+      "touchRise": 0,
+      "liftDelta": -0.7980573911994195,
+      "touchDelta": -3.1275803286712467,
+      "liftWindowPeak": 3.166290758874055,
+      "touchWindowPeak": 3.1275803286712467,
+      "presentedFrames": 0,
+      "peakHeight": 3.7402543445587155,
+      "nearTouchCameraCompensations": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "candidate": {
+      "interiorMaxPx": 1.1740764253802425,
+      "interiorSecondMaxPx": 0.13504616673158587,
+      "reverseZeroDraws": 0,
+      "reverseMaxPx": 0,
+      "liftRise": 0,
+      "touchRise": 0,
+      "liftDelta": -0.7980573911994195,
+      "touchDelta": -2.498130471606519,
+      "liftWindowPeak": 3.166290758874055,
+      "touchWindowPeak": 2.498130471606519,
+      "presentedFrames": 62,
+      "peakHeight": 3.7402543445587155,
+      "nearTouchCameraCompensations": [
+        0,
+        -0.033833965217457254,
+        -0.025284607039839983,
+        0
+      ]
+    }
+  },
+  {
+    "hz": 90,
+    "view": "bonnet",
+    "unchanged": 180
+  },
+  {
+    "hz": 90,
+    "view": "rear",
+    "unchanged": 180
+  },
+  {
+    "hz": 144,
+    "view": "chase",
+    "smooth": true,
+    "frames": 288,
+    "base": {
+      "interiorMaxPx": 1.6358866805820895,
+      "interiorSecondMaxPx": 2.825312814505452,
+      "reverseZeroDraws": 12,
+      "reverseMaxPx": 1.6358866805820895,
+      "liftRise": 0,
+      "touchRise": 0,
+      "liftDelta": -0.35788068460043254,
+      "touchDelta": -0.5231248950127139,
+      "liftWindowPeak": 1.7057261259793735,
+      "touchWindowPeak": 1.7765465077555547,
+      "presentedFrames": 0,
+      "peakHeight": 3.740384903235184,
+      "nearTouchCameraCompensations": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "candidate": {
+      "interiorMaxPx": 1.1553737722549977,
+      "interiorSecondMaxPx": 0.5192802206005824,
+      "reverseZeroDraws": 1,
+      "reverseMaxPx": 0.030672006813754038,
+      "liftRise": 0,
+      "touchRise": 0,
+      "liftDelta": -0.35788068460043254,
+      "touchDelta": -0.5989444029012176,
+      "liftWindowPeak": 1.7057261259793735,
+      "touchWindowPeak": 1.7086205416135058,
+      "presentedFrames": 123,
+      "peakHeight": 3.740384903235184,
+      "nearTouchCameraCompensations": [
+        -0.06766793043490815,
+        -0.018963455279878663,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "hz": 144,
+    "view": "chase",
+    "smooth": false,
+    "frames": 288,
+    "base": {
+      "interiorMaxPx": 1.328210334950544,
+      "interiorSecondMaxPx": 2.5218224821120394,
+      "reverseZeroDraws": 12,
+      "reverseMaxPx": 1.328210334950544,
+      "liftRise": 0,
+      "touchRise": 0,
+      "liftDelta": -0.29294184054707156,
+      "touchDelta": -1.0093133875937959,
+      "liftWindowPeak": 1.6014247357652223,
+      "touchWindowPeak": 1.2857064015725008,
+      "presentedFrames": 0,
+      "peakHeight": 3.740384903235184,
+      "nearTouchCameraCompensations": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "candidate": {
+      "interiorMaxPx": 1.0983525561468523,
+      "interiorSecondMaxPx": 0.4721230321592289,
+      "reverseZeroDraws": 0,
+      "reverseMaxPx": 0,
+      "liftRise": 0,
+      "touchRise": 0,
+      "liftDelta": -0.29294184054707156,
+      "touchDelta": -1.0631419294373288,
+      "liftWindowPeak": 1.6014247357652223,
+      "touchWindowPeak": 1.164021953430101,
+      "presentedFrames": 123,
+      "peakHeight": 3.740384903235184,
+      "nearTouchCameraCompensations": [
+        -0.06766793043490815,
+        -0.018963455279878663,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "hz": 144,
+    "view": "bonnet",
+    "unchanged": 288
+  },
+  {
+    "hz": 144,
+    "view": "rear",
+    "unchanged": 288
+  }
+]

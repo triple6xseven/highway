@@ -1,0 +1,551 @@
+{
+  "base": "721f2fc382d74fc6331bf41d48fa86b44306e4fc",
+  "candidate": "matched candidate plus local-flight-pose",
+  "test": "Real WebGL2 RGBA readback with stock Ultra/full effects/full shadows/4\u00d7 MSAA at 864\u00d7480. Real 120Hz Race ground, ramp, takeoff, rise, crest, fall, final approach, and touchdown submitted under each of exact 60 / 90 Hz display input. Only selected frames sent to GPU; other frames advance production World transforms and chase filter. Not a real refresh rate / GPU benchmark. Compare immutable physics and render config along with readback.",
+  "samples": [
+    {
+      "hz": 60,
+      "stage": "ground",
+      "tick": 2,
+      "samePixels": true,
+      "state": [
+        108.8160182957829,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0.016666666666666666,
+        48.94813866061331
+      ],
+      "draw": {
+        "quality": "ultra",
+        "resolution": [
+          864,
+          480
+        ],
+        "samples": 4,
+        "draws": 28,
+        "triangles": 236014
+      },
+      "candidateVisualDelta": {
+        "rise": 0,
+        "pitch": 0
+      },
+      "sha256": [
+        "4268fc7bbd08227fd0debe75707cce927adbaa5ad8d95c0e774a1498d40f5314",
+        "4268fc7bbd08227fd0debe75707cce927adbaa5ad8d95c0e774a1498d40f5314"
+      ]
+    },
+    {
+      "hz": 60,
+      "stage": "ramp",
+      "tick": 10,
+      "samePixels": true,
+      "state": [
+        112.07147697967243,
+        0.13691094740258763,
+        0.04539101348114206,
+        0,
+        0,
+        0,
+        0.08333333333333333,
+        48.74168860081468
+      ],
+      "draw": {
+        "quality": "ultra",
+        "resolution": [
+          864,
+          480
+        ],
+        "samples": 4,
+        "draws": 28,
+        "triangles": 236110
+      },
+      "candidateVisualDelta": {
+        "rise": 0,
+        "pitch": 0
+      },
+      "sha256": [
+        "12f785ac350c2f81cbfd325ea8b65410264ef932065f823accedaf7364c0d4d5",
+        "12f785ac350c2f81cbfd325ea8b65410264ef932065f823accedaf7364c0d4d5"
+      ]
+    },
+    {
+      "hz": 60,
+      "stage": "launch",
+      "tick": 30,
+      "samePixels": true,
+      "state": [
+        120.19018503123587,
+        1.15,
+        0.1270890957312563,
+        10.81144996894541,
+        0,
+        0,
+        0.24999999999999997,
+        48.73281152954412
+      ],
+      "draw": {
+        "quality": "ultra",
+        "resolution": [
+          864,
+          480
+        ],
+        "samples": 4,
+        "draws": 28,
+        "triangles": 236326
+      },
+      "candidateVisualDelta": {
+        "rise": 0,
+        "pitch": 0
+      },
+      "sha256": [
+        "b6fd574f8db4f0d47bc89a37035ed33f8438715bba9cc2491cd33f3d1464e1fb",
+        "b6fd574f8db4f0d47bc89a37035ed33f8438715bba9cc2491cd33f3d1464e1fb"
+      ]
+    },
+    {
+      "hz": 60,
+      "stage": "rise",
+      "tick": 36,
+      "samePixels": true,
+      "state": [
+        122.62720427484295,
+        1.6624474984472704,
+        0.12958418709380262,
+        9.68644996894541,
+        0,
+        0.049999999999999996,
+        0.3000000000000001,
+        48.745717091892736
+      ],
+      "draw": {
+        "quality": "ultra",
+        "resolution": [
+          864,
+          480
+        ],
+        "samples": 4,
+        "draws": 28,
+        "triangles": 233042
+      },
+      "candidateVisualDelta": {
+        "rise": 0,
+        "pitch": 0
+      },
+      "sha256": [
+        "4a67c80a4b949c3d12812ec45baf80e8a1da59ab0e073c5d49d8b9837b85a211",
+        "4a67c80a4b949c3d12812ec45baf80e8a1da59ab0e073c5d49d8b9837b85a211"
+      ]
+    },
+    {
+      "hz": 60,
+      "stage": "crest",
+      "tick": 84,
+      "samePixels": true,
+      "state": [
+        142.14420279918545,
+        3.737027486025433,
+        0.0949828491233223,
+        0.6864499689454107,
+        0,
+        0.45000000000000057,
+        0.7,
+        48.833620224800185
+      ],
+      "draw": {
+        "quality": "ultra",
+        "resolution": [
+          864,
+          480
+        ],
+        "samples": 4,
+        "draws": 27,
+        "triangles": 226664
+      },
+      "candidateVisualDelta": {
+        "rise": 0,
+        "pitch": 0
+      },
+      "sha256": [
+        "0f2f354c974f35b86b6c2d9aa9250d8bea3f90200e4c3389f08e3dd4b11ed66d",
+        "0f2f354c974f35b86b6c2d9aa9250d8bea3f90200e4c3389f08e3dd4b11ed66d"
+      ]
+    },
+    {
+      "hz": 60,
+      "stage": "fall",
+      "tick": 94,
+      "samePixels": true,
+      "state": [
+        146.2144044947575,
+        3.716106650104217,
+        0.07051961784809324,
+        -1.1885500310545893,
+        0,
+        0.5333333333333339,
+        0.783333333333333,
+        48.84953032748774
+      ],
+      "draw": {
+        "quality": "ultra",
+        "resolution": [
+          864,
+          480
+        ],
+        "samples": 4,
+        "draws": 28,
+        "triangles": 225904
+      },
+      "candidateVisualDelta": {
+        "rise": 0,
+        "pitch": 0
+      },
+      "sha256": [
+        "d8d58814d8eb1f20cd88867e50f1a64657c0455a16233d1cf4385537c6edf381",
+        "d8d58814d8eb1f20cd88867e50f1a64657c0455a16233d1cf4385537c6edf381"
+      ]
+    },
+    {
+      "hz": 60,
+      "stage": "approach",
+      "tick": 156,
+      "samePixels": true,
+      "state": [
+        171.4772828150236,
+        0.09889746739267832,
+        -0.07857517441915898,
+        -12.81355003105459,
+        0,
+        1.0499999999999987,
+        1.2999999999999978,
+        48.93867220540975
+      ],
+      "draw": {
+        "quality": "ultra",
+        "resolution": [
+          864,
+          480
+        ],
+        "samples": 4,
+        "draws": 28,
+        "triangles": 211784
+      },
+      "candidateVisualDelta": {
+        "rise": 0,
+        "pitch": 0
+      },
+      "sha256": [
+        "a31c900b1936ee75c04da0f720e89ae6179d6b92c9bab1603a3323b73df9835f",
+        "a31c900b1936ee75c04da0f720e89ae6179d6b92c9bab1603a3323b73df9835f"
+      ]
+    },
+    {
+      "hz": 60,
+      "stage": "land",
+      "tick": 158,
+      "samePixels": true,
+      "state": [
+        172.2929610676647,
+        0,
+        -0.06725598179398216,
+        0,
+        1,
+        1.058333333333332,
+        1.3166666666666644,
+        48.94136884611622
+      ],
+      "draw": {
+        "quality": "ultra",
+        "resolution": [
+          864,
+          480
+        ],
+        "samples": 4,
+        "draws": 28,
+        "triangles": 211832
+      },
+      "candidateVisualDelta": {
+        "rise": 0,
+        "pitch": 0
+      },
+      "sha256": [
+        "00016b4362323108ec6f7dae7ddd3890942c3792c2d41d416a7603871ed54d68",
+        "00016b4362323108ec6f7dae7ddd3890942c3792c2d41d416a7603871ed54d68"
+      ]
+    },
+    {
+      "hz": 90,
+      "stage": "ground",
+      "tick": 1,
+      "samePixels": true,
+      "state": [
+        108.40811714027778,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0.008333333333333333,
+        48.974056833333336
+      ],
+      "draw": {
+        "quality": "ultra",
+        "resolution": [
+          864,
+          480
+        ],
+        "samples": 4,
+        "draws": 28,
+        "triangles": 236038
+      },
+      "candidateVisualDelta": {
+        "rise": 0,
+        "pitch": 0
+      },
+      "sha256": [
+        "6b4cfc591ff03f815732e255170ae3bc92096e36272f44897c1c555fa324bb36",
+        "6b4cfc591ff03f815732e255170ae3bc92096e36272f44897c1c555fa324bb36"
+      ]
+    },
+    {
+      "hz": 90,
+      "stage": "ramp",
+      "tick": 9,
+      "samePixels": true,
+      "state": [
+        111.6652962413323,
+        0.08501007528134943,
+        0.028183965901441885,
+        0,
+        0,
+        0,
+        0.075,
+        48.76740815844986
+      ],
+      "draw": {
+        "quality": "ultra",
+        "resolution": [
+          864,
+          480
+        ],
+        "samples": 4,
+        "draws": 28,
+        "triangles": 236086
+      },
+      "candidateVisualDelta": {
+        "rise": 0,
+        "pitch": 0
+      },
+      "sha256": [
+        "3539b93a854fce3586d977ae7c6397f60ab59634633f9eb77d051c6139a1846f",
+        "3539b93a854fce3586d977ae7c6397f60ab59634633f9eb77d051c6139a1846f"
+      ]
+    },
+    {
+      "hz": 90,
+      "stage": "launch",
+      "tick": 30,
+      "samePixels": true,
+      "state": [
+        120.19018503123587,
+        1.15,
+        0.1270890957312563,
+        10.81144996894541,
+        0,
+        0,
+        0.24999999999999997,
+        48.73281152954412
+      ],
+      "draw": {
+        "quality": "ultra",
+        "resolution": [
+          864,
+          480
+        ],
+        "samples": 4,
+        "draws": 28,
+        "triangles": 236326
+      },
+      "candidateVisualDelta": {
+        "rise": 0,
+        "pitch": 0
+      },
+      "sha256": [
+        "b788ef5c083b0ed6be942415e060ee2f3d641e1bc6e49d9ea234c673f995736e",
+        "b788ef5c083b0ed6be942415e060ee2f3d641e1bc6e49d9ea234c673f995736e"
+      ]
+    },
+    {
+      "hz": 90,
+      "stage": "rise",
+      "tick": 37,
+      "samePixels": false,
+      "state": [
+        123.0334360673444,
+        1.7423866648551487,
+        0.1299602012221964,
+        9.49894996894541,
+        0,
+        0.05833333333333333,
+        0.30833333333333346,
+        48.74781510017305
+      ],
+      "draw": {
+        "quality": "ultra",
+        "resolution": [
+          864,
+          480
+        ],
+        "samples": 4,
+        "draws": 28,
+        "triangles": 233042
+      },
+      "candidateVisualDelta": {
+        "rise": 0.026646388802626448,
+        "pitch": 0.00012533804279792678
+      },
+      "sha256": [
+        "d880475979d731602574d7f25b2f4badb05ae8b2869e3ad306b5e2c5c83b4a66",
+        "55fd565192247cd501b30ecc05e59531de1449664883dc50fd94be43aef3695f"
+      ]
+    },
+    {
+      "hz": 90,
+      "stage": "crest",
+      "tick": 84,
+      "samePixels": false,
+      "state": [
+        142.14420279918545,
+        3.737027486025433,
+        0.0949828491233223,
+        0.6864499689454107,
+        0,
+        0.45000000000000057,
+        0.7,
+        48.833620224800185
+      ],
+      "draw": {
+        "quality": "ultra",
+        "resolution": [
+          864,
+          480
+        ],
+        "samples": 4,
+        "draws": 27,
+        "triangles": 226664
+      },
+      "candidateVisualDelta": {
+        "rise": 0,
+        "pitch": 0
+      },
+      "sha256": [
+        "7c24b95a393b82ad234d37218598522ab180ae88fced415be3e2e30d39cfd00f",
+        "652398ec9ed89c800c182dad004645b0e4c538442adae62c81f360bed387ad05"
+      ]
+    },
+    {
+      "hz": 90,
+      "stage": "fall",
+      "tick": 93,
+      "samePixels": false,
+      "state": [
+        145.80732507536177,
+        3.7252299836963387,
+        0.07317839800076698,
+        -1.0010500310545893,
+        0,
+        0.5250000000000006,
+        0.7749999999999997,
+        48.84796575034319
+      ],
+      "draw": {
+        "quality": "ultra",
+        "resolution": [
+          864,
+          480
+        ],
+        "samples": 4,
+        "draws": 28,
+        "triangles": 225904
+      },
+      "candidateVisualDelta": {
+        "rise": -0.0025202778640406732,
+        "pitch": -0.0008722181785545765
+      },
+      "sha256": [
+        "898bdd2b275942940e5a0adb2fa5eb0bd3dc1e22889ea7e0e216d0e74d1bea79",
+        "fafd205df8de9a3b6f7f92d7b63c1d8b217cc7334ea20cefe746960af6e25525"
+      ]
+    },
+    {
+      "hz": 90,
+      "stage": "approach",
+      "tick": 156,
+      "samePixels": false,
+      "state": [
+        171.4772828150236,
+        0.09889746739267832,
+        -0.07857517441915898,
+        -12.81355003105459,
+        0,
+        1.0499999999999987,
+        1.2999999999999978,
+        48.93867220540975
+      ],
+      "draw": {
+        "quality": "ultra",
+        "resolution": [
+          864,
+          480
+        ],
+        "samples": 4,
+        "draws": 28,
+        "triangles": 211784
+      },
+      "candidateVisualDelta": {
+        "rise": 0,
+        "pitch": 0
+      },
+      "sha256": [
+        "1a1bba62638f1147b23ef146ca5af16f39e69e3cb449b9306dd3c75f46f0462b",
+        "3bb82859581953b88b1e995a1723d64155177742f498439c6ba7fafb39e5dc29"
+      ]
+    },
+    {
+      "hz": 90,
+      "stage": "land",
+      "tick": 157,
+      "samePixels": false,
+      "state": [
+        171.8851163272804,
+        0,
+        -0.07945355441982313,
+        0,
+        1,
+        1.058333333333332,
+        1.3083333333333311,
+        48.940021470815296
+      ],
+      "draw": {
+        "quality": "ultra",
+        "resolution": [
+          864,
+          480
+        ],
+        "samples": 4,
+        "draws": 28,
+        "triangles": 211808
+      },
+      "candidateVisualDelta": {
+        "rise": 0,
+        "pitch": 0
+      },
+      "sha256": [
+        "5821d0b7d0fb55f42951b92e9e2addb709a4bcc4497047c0e2114e35459acd76",
+        "7690eaad60aa388596c5f1e4c7158bd1483dd9ad928a8791e57fde65efc8ca16"
+      ]
+    }
+  ]
+}

@@ -192,7 +192,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   const groundShadow=airborneContact()
   scene.add(groundShadow)
   const skyFog=new T.Color(0xf478a3),deepFog=new T.Color(0x263679)
-  let land=0,landings=0,air=0
+  let land=0,landings=0,air=0,flightCamera=0
   let kick=0,kickRate=0,shock=0,shockRate=0,impacts=0
   const bots=tint.slice(0,3).map(color=>makeCar(color,'rival',0,u))
   // A slot owns its materials so two identical models can have different
@@ -413,7 +413,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   let lastView='',lastRace
   const startPos=new T.Vector3()
   let startAngle=0,startFov=0,startX=.5,startHorizon=0,startSun=0,launch=false
-  function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null,preview=null,look=null,showroom=null,leader=null,summit=null){
+  function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null,preview=null,look=null,showroom=null,leader=null,summit=null,flightPose=null){
     if(!leader)pacer.park()
     if(rim)rim.visible=false
     const noDash=menu||!!race.player?.prototype||view!=='cockpit'||emerald==='3d'||!!studio||!!lookBack||!!race.cinematic&&rearFacing(race)
@@ -502,6 +502,8 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     }
     land=-shock*6
     air=damp(air,p.airY,13,dt)
+    flightCamera=flightPose&&!changed?damp(flightCamera,flightPose.rise,13,dt):0
+    const cameraAir=air+flightCamera
     u.flow.value=flow
     u.nitro.value=power
     u.abyss.value=0
@@ -663,10 +665,10 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
         camera.position.set(lateral,height+(arcade?arcadeHeight(s+depth)-arcadeHeight(s):depth*Math.tan(grade)*.89),-depth)
         horizon=(portrait?.414:.363)-air*.012-(viewport?.091:0)
       }else{
-        const depth=mountainDepth(close,portrait,high,viewport,comfort,cue,air)
+        const depth=mountainDepth(close,portrait,high,viewport,comfort,cue,cameraAir)
         const lateral=course?clamp(chaseX-depth*Math.sin(yaw)*.76,-4.18,4.18):drifting?clamp(chaseX-depth*Math.sin(yaw)*.82,-7.12,7.12):arcade?clamp(chaseX-depth*Math.sin(yaw)*.49,-15.1,15.1):chaseX
-        camera.position.set(lateral,Math.min(3.84,(arcade?2.79:drifting?2.74:2.35)*span)+(high?.98:0)+heave+air*.94-depth*Math.tan(grade)*.89,depth)
-        horizon=(portrait?.428:.399)-air*.012-(viewport?(close?.107:.035):0)
+        camera.position.set(lateral,Math.min(3.84,(arcade?2.79:drifting?2.74:2.35)*span)+(high?.98:0)+heave+cameraAir*.94-depth*Math.tan(grade)*.89,depth)
+        horizon=(portrait?.428:.399)-cameraAir*.012-(viewport?(close?.107:.035):0)
       }
       if(fromSeat){
         yaw=Math.atan2(Math.sin(p.yaw),Math.cos(p.yaw))+seatCamera.yaw
@@ -762,12 +764,25 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     const rush=reduced?0:Math.min(.46,.0018*p.v)*(bonnet?1.32:1)
     if(course&&leader)pacer.draw(scene,leader,p,pose,w,h)
     const staging=menu?passOwner:null
+    const showFlight=(flightPose?.rise||flightPose?.pitch)&&hero.visible&&!studio&&!menu&&!rear&&!fp&&!bonnet
+    // Effects and lamps read the authoritative pose. Present the local
+    // exterior only at submission and restore its source transform after.
+    if(showFlight){
+      hero.position.y=p.airY+flightPose.rise
+      hero.rotation.x=grade+p.airPitch+flightPose.pitch
+    }
     try{
       staging?.menu?.(scene)
       lens.draw(scene,camera,fromSeat?rush*.48:rush,
         fromSeat?renderer=>seatCamera.render(renderer,p,rack.angle,hero.userData.paint,u.submerged.value,w,h,race.setup?.redline):
         fp&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,race.time,look):undefined)
-    }finally{staging?.finish?.()}
+    }finally{
+      if(showFlight){
+        hero.position.y=p.airY
+        hero.rotation.x=grade+p.airPitch
+      }
+      staging?.finish?.()
+    }
     if(fp&&!fromSeat)overlay(p,rack.angle,emerald,reduced,look)
   }
   function markers(labels){
