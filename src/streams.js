@@ -25,7 +25,10 @@ export function installStreams({saved,radio,save,sync,notify}){
   const background=document.getElementById('backgroundMusic')
   const hint=document.getElementById('backgroundHint')
   let backgroundBeat=null,unloaded=false,blurred=false
-  const allowedInBackground=()=>!unloaded&&saved.backgroundMusic===true&&saved.music&&!saved.muted&&saved.levels.music>0
+  const faderOn=()=>(saved.levels?.music??100)>0
+  const musicOn=()=>saved.music&&!saved.muted&&faderOn()
+  const allowedInBackground=()=>!unloaded&&saved.backgroundMusic===true&&musicOn()
+  let audibleFader=faderOn()
   // The local synth normally queues notes on animation frames. Hidden
   // tabs lose those frames. Schedule only notes, never the driving loop.
   function queueMusic(){
@@ -74,7 +77,7 @@ export function installStreams({saved,radio,save,sync,notify}){
       badge.querySelector('strong').textContent=stations[source]?.label??(source==='classic'?'Classic':'Afterglow')
       badge.style.setProperty('--tone',stations[source]?.tone||'#ffc786')
     }
-    const label=!saved.music||saved.muted?'MUTED':offline?'OFFLINE':!id?'LOCAL':status.textContent.endsWith('LIVE')?'ON AIR':'TUNING'
+    const label=!musicOn()?'MUTED':offline?'OFFLINE':!id?'LOCAL':status.textContent.endsWith('LIVE')?'ON AIR':'TUNING'
     if(badge.querySelector('small').textContent!==label)badge.querySelector('small').textContent=label
   }
   badgeToggle.onclick=()=>{
@@ -91,7 +94,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     if(!picker.hidden)renderReceiver()
   }
   function renderReceiver(){
-    const id=saved.station,playing=saved.music&&!saved.muted
+    const id=saved.station,playing=musicOn()
     const offline=!!id&&(failed===id||navigator.onLine===false)
     const active=!!id&&!offline
     const name=active?stations[id].label:offline||saved.track==='classic'?'Classic':'Afterglow'
@@ -101,7 +104,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     identity.children[1].textContent=name
     identity.lastElementChild.textContent=active?
       (trackStation===id&&performance.now()-trackAt<110000?trackLabel:stations[id].genre):'Highway Afterglow'
-    toggleButton.textContent=playing?'Mute music':'Play music'
+    toggleButton.textContent=saved.music&&!saved.muted?'Mute music':'Play music'
   }
   function stop(){
     if(!current)return
@@ -119,6 +122,16 @@ export function installStreams({saved,radio,save,sync,notify}){
     audio.load()
   }
   function volume(){
+    const audible=faderOn()
+    // Crossing zero changes ownership of the decoder, not just the mix gain.
+    // Other fader movements must never retune or interrupt the station.
+    if(audible!==audibleFader){
+      audibleFader=audible
+      if(phase)update(phase)
+    }
+    applyVolume()
+  }
+  function applyVolume(){
     const level=musicLevel(saved.levels.music,true)
     audio.muted=level===0
     if(gain){
@@ -128,19 +141,20 @@ export function installStreams({saved,radio,save,sync,notify}){
       gain.gain.setTargetAtTime(level,t,.024)
     }else audio.volume=Math.min(1,level)
   }
-  function showStation(id){
-    metadata?.close()
+  function hideCard(){
     clearTimeout(cardTimer)
+    card.hidden=true
+    metadata?.close()
+    metadata=null
+  }
+  function showStation(id){
+    hideCard()
     card.firstElementChild.textContent=id?stationName(id):'Highway Afterglow'
     card.lastElementChild.textContent=id?'Live radio':failed||navigator.onLine===false&&saved.station||saved.track==='classic'?'Original Highway theme':'Afterglow'
     card.hidden=false
-    const hideCard=()=>{
-      card.hidden=true
-      metadata?.close()
-      metadata=null
-    }
     cardTimer=setTimeout(hideCard,3000)
     maxCardTime=performance.now()+4500
+    if(!musicOn()||document.hidden||blurred||unloaded)return
     if(id==='plaza'){
       const request=new AbortController()
       metadata={close:()=>request.abort()}
@@ -179,7 +193,7 @@ export function installStreams({saved,radio,save,sync,notify}){
       if(!ios)radio.ctx.createMediaElementSource(audio).connect(gain)
       audio.volume=1
     }
-    volume()
+    applyVolume()
     const fail=()=>{
       if(token!==serial)return
       stop()
@@ -258,7 +272,7 @@ export function installStreams({saved,radio,save,sync,notify}){
   }
   function wake(event){
     if(unloaded||!event.isTrusted||event.repeat||document.hidden||blurred)return
-    if(radio.ctx?.state!=='running')radio.unlock(!!saved.station&&saved.music&&!saved.muted,true)
+    if(radio.ctx?.state!=='running')radio.unlock(!!saved.station&&musicOn(),true)
     const resume=retryAudio
     if(resume){
       retryAudio=null
@@ -274,7 +288,8 @@ export function installStreams({saved,radio,save,sync,notify}){
   function update(nextPhase){
     if(nextPhase==='menu'&&phase!=='menu')failed=''
     phase=nextPhase
-    const id=saved.station,enabled=saved.music&&!saved.muted
+    const id=saved.station,enabled=musicOn()
+    audibleFader=faderOn()
     const fallback=!!id&&(failed===id||navigator.onLine===false)
     if(phase!=='settings'&&phase!=='pause')preview=false
     const keep=saved.backgroundMusic===true
@@ -315,11 +330,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     else if(!picker.hidden)renderReceiver()
     switchHint.setAttribute('aria-pressed',String(!gesture.hidden))
     refreshBadge()
-    if(phase!=='drive'||!enabled){
-      card.hidden=true
-      metadata?.close()
-      metadata=null
-    }
+    if(phase!=='drive'||!enabled||away||unloaded)hideCard()
     radio.setTrack(fallback?'classic':saved.track)
     const local=enabled&&(!id||fallback)
     radio.set(local,!away&&!saved.muted&&saved.effects)
@@ -492,7 +503,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     // Only restoration of the actual cached page can undo pagehide.
     if(leaving)unloaded=true
     blurred=blur
-    if(unloaded||blur||document.hidden)interruptSwipe()
+    if(unloaded||blur||document.hidden){interruptSwipe();hideCard()}
     if(!unloaded&&(!document.hidden&&!blurred||allowedInBackground())){
       update(nextPhase)
       return
@@ -503,10 +514,12 @@ export function installStreams({saved,radio,save,sync,notify}){
   }
   function close(){
     unloaded=true
+    hideCard()
     backgroundClock(false)
     stop()
     context?.removeEventListener('statechange',resumed)
-    radio.close()
+    context=null
+    try{gain?.disconnect()}finally{gain=null;radio.close()}
   }
   return {update,stop,visibility,close,restore(){unloaded=false},volume,step,diagnostics,
     get pickerOpen(){return !picker.hidden},preview:()=>{preview=true}}

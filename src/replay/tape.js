@@ -20,9 +20,11 @@ const dataFields=['wheelAngle','frontWheel','rearWheel','yawRate','rpm','ax','ay
 const width=carFields.length+dataFields.length+2,drivers=4
 const length=8,traffic=72,ramps=9
 const skyFields=['rain','snow','wet','dusk','fog','thunder','flash','direction','weight','boltAge','delay','bolt']
-const flowStart=head+drivers*width
-const rampStart=flowStart+length*traffic
-const stride=rampStart+ramps*5
+const cityStart=head+drivers*width,flowWidth=length*traffic
+// City traffic is analytic; City and Downhill do not populate the ordinary
+// 72-car window. Keep the 30 s timeline, but buy its traffic ring only if
+// an actual car is sampled (including a first rear-only look-back).
+const cityFields=Math.max(113,gates.length)
 const codes=['','Air time','Close pass','Drift chain','Transition','Contact','Tandem','Finish','Recovery','New district','Speed trap','Nitro','Afterglow','Street break']
 const weights=[0,5,4,6,6,2,7,5,5,2,4,3,7,4]
 const bools=new Set(['reverse','airborne','alive'])
@@ -96,25 +98,27 @@ function baseScene(game){
 }
 
 export class ReplayTape{
-  data=null
-  stations=null
   drivers=[]
   constructor(){this.clear()}
   clear(){
     this.size=this.next=this.ticks=this.elapsed=0
-    this.owner=this.scene=null
+    this.owner=this.scene=this.result=null
+    this.data=this.stations=this.flowData=null
+    this.cars=this.jumps=this.bots=this.peers=this.rivals=null
     this.drivers.length=0
     this.highlights=[]
     this.generation=0
     this.cursor=-1
   }
   get duration(){return Math.max(0,(this.size-1)/rate)}
-  get bytes(){return this.data?this.data.byteLength+this.stations.byteLength:0}
+  get bytes(){return this.data?this.data.byteLength+this.stations.byteLength+(this.flowData?.byteLength??0):0}
   offset(index){return mod(this.next-this.size+index)}
   begin(game){
     this.clear()
-    this.data??=new Float32Array(stride*slots)
-    this.stations??=new Float64Array(slots)
+    this.rampStart=cityStart+(game.city?cityFields:0)
+    this.stride=this.rampStart+ramps*5
+    this.data=new Float32Array(this.stride*slots)
+    this.stations=new Float64Array(slots)
     this.owner=game
     this.scene=baseScene(game)
     if(game.city)this.scene.streets=new StreetReplay()
@@ -206,7 +210,7 @@ export class ReplayTape{
     if(this.owner!==game)this.begin(game)
     if(this.ticks++%sampleTicks!==0&&game.player.alive!==false)return
     this.elapsed=Math.ceil((this.ticks-1)/sampleTicks)/rate
-    const src=this.data,i=this.next*stride,p=game.player
+    const src=this.data,i=this.next*this.stride,p=game.player
     const others=game.match??game.ghost
     this.observe(game)
     this.scene.streets?.record(game.streets,game.time)
@@ -246,29 +250,27 @@ export class ReplayTape{
     const rear=game.lookBack&&game.rearTraffic?game.rearTraffic:null
     const count=Math.min(traffic,game.traffic.length+(rear?.length??0))
     src[i+18]=count
+    const flowData=count?(this.flowData??=new Float32Array(slots*flowWidth)):null
     for(let n=0;n<count;n++){
       const c=n<game.traffic.length?game.traffic[n]:rear[n-game.traffic.length]
-      const j=i+flowStart+length*n
-      src[j]=c.id
-      src[j+1]=c.s-p.s
-      src[j+2]=c.x
-      src[j+3]=c.yaw||0
-      src[j+4]=c.brake||0
-      src[j+5]=c.airY||0
-      src[j+6]=c.airPitch||0
-      src[j+7]=c.alive===false?-2:c.lane??-1
+      const j=this.next*flowWidth+length*n
+      flowData[j]=c.id
+      flowData[j+1]=c.s-p.s
+      flowData[j+2]=c.x
+      flowData[j+3]=c.yaw||0
+      flowData[j+4]=c.brake||0
+      flowData[j+5]=c.airY||0
+      flowData[j+6]=c.airPitch||0
+      flowData[j+7]=c.alive===false?-2:c.lane??-1
     }
     const lips=Math.min(ramps,game.ramps.length)
-    // The open city has no road traffic. Reserve the unused traffic
-    // slots for the latest gate timestamps without extending the tape.
+    // Analytic City traffic, gate pulses and changing weather use a compact lane.
     if(game.city&&!count)for(let k=0;k<gates.length;k++)
-      src[i+flowStart+k]=game.events?.pulses?.[k]??-100
+      src[i+cityStart+k]=game.events?.pulses?.[k]??-100
     if(game.city){
-      src[i+flowStart+95]=game.trafficOffset||0
-      // The city uses analytic traffic. Its reserved slots preserve the
-      // actual changing sky and lightning during seeks without growing the tape.
-      for(let j=0;j<skyFields.length;j++)src[i+flowStart+96+j]=game.weather?.[skyFields[j]]??0
-      src[i+flowStart+112]=game.returnAt??-1
+      src[i+cityStart+95]=game.trafficOffset||0
+      for(let j=0;j<skyFields.length;j++)src[i+cityStart+96+j]=game.weather?.[skyFields[j]]??0
+      src[i+cityStart+112]=game.returnAt??-1
     }
     src[i+19]=lips
     src[i+20]=game.events?.enabled?1:0
@@ -277,7 +279,7 @@ export class ReplayTape{
     src[i+23]=game.multiplier||1
     src[i+25]=game.city?stops.get(game.lastStop)??-1:-1
     for(let n=0;n<lips;n++){
-      const c=game.ramps[n],j=i+rampStart+5*n
+      const c=game.ramps[n],j=i+this.rampStart+5*n
       src[j]=c.s-p.s
       src[j+1]=c.x
       src[j+2]=c.length
@@ -291,7 +293,7 @@ export class ReplayTape{
     if(!this.size)return null
     const f=Math.min(Math.max(0,time*rate),this.size-1)
     const n=Math.floor(f),index=this.offset(n),next=this.offset(Math.min(this.size-1,n+1))
-    const a=index*stride,b=next*stride,data=this.data,g=this.scene
+    const a=index*this.stride,b=next*this.stride,data=this.data,g=this.scene
     const t=data[a+1]!==data[b+1]?0:f-n
     if(cut||this.cursor<0||this.cursor>time||Math.abs(this.cursor-time)>.28)this.generation++
     this.cursor=time
@@ -299,8 +301,8 @@ export class ReplayTape{
     // Re-select the anchor on a warp, never interpolate through the map.
     const middle=Math.floor(f/40)*40+20
     let site=this.offset(Math.min(this.size-1,middle))
-    if(data[site*stride+1]!==data[a+1])site=index
-    const location=site*stride+head+1
+    if(data[site*this.stride+1]!==data[a+1])site=index
+    const location=site*this.stride+head+1
     const anchor=g.anchor
     anchor.s=this.stations[site]
     anchor.x=data[location+1]
@@ -319,10 +321,10 @@ export class ReplayTape{
     if(g.city){
       g.weather??={}
       for(let j=0;j<skyFields.length;j++){
-        const key=skyFields[j],k=flowStart+96+j
+        const key=skyFields[j],k=cityStart+96+j
         g.weather[key]=j<7?mix(data[a+k],data[b+k],t):data[a+k]
       }
-      g.returnAt=data[a+flowStart+112]
+      g.returnAt=data[a+cityStart+112]
     }else if(g.weather){
       g.weather.offset=data[a+7]
       sampleWeather(g.weather,g.time)
@@ -360,26 +362,26 @@ export class ReplayTape{
       if(data[a+8]===2)g.ghost=group
       else g.match=group
     }
-    const cars=data[a+18]
+    const cars=data[a+18],flowData=this.flowData
     g.traffic.length=cars
     for(let i=0;i<cars;i++){
       const o=this.cars[i]
-      const u=a+flowStart+i*length,v=b+flowStart+i*length
-      const k=i<data[b+18]&&data[u]===data[v]&&Math.abs(data[v+1]-data[u+1])<19?t:0
-      o.id=data[u]
-      o.s=p.s+mix(data[u+1],data[v+1],k)
-      o.x=mix(data[u+2],data[v+2],k)
-      o.yaw=mix(data[u+3],data[v+3],k)
-      o.brake=mix(data[u+4],data[v+4],k)
-      o.airY=mix(data[u+5],data[v+5],k)
-      o.airPitch=mix(data[u+6],data[v+6],k)
-      o.lane=data[u+7]
+      const u=index*flowWidth+i*length,v=next*flowWidth+i*length
+      const k=i<data[b+18]&&flowData[u]===flowData[v]&&Math.abs(flowData[v+1]-flowData[u+1])<19?t:0
+      o.id=flowData[u]
+      o.s=p.s+mix(flowData[u+1],flowData[v+1],k)
+      o.x=mix(flowData[u+2],flowData[v+2],k)
+      o.yaw=mix(flowData[u+3],flowData[v+3],k)
+      o.brake=mix(flowData[u+4],flowData[v+4],k)
+      o.airY=mix(flowData[u+5],flowData[v+5],k)
+      o.airPitch=mix(flowData[u+6],flowData[v+6],k)
+      o.lane=flowData[u+7]
       o.alive=o.lane!==-2
       g.traffic[i]=o
     }
     g.ramps.length=data[a+19]
     for(let i=0;i<g.ramps.length;i++){
-      const u=a+rampStart+i*5,v=b+rampStart+i*5,o=this.jumps[i]
+      const u=a+this.rampStart+i*5,v=b+this.rampStart+i*5,o=this.jumps[i]
       const same=i<data[b+19]&&Math.abs(data[v]-data[u])<18&&data[u+1]===data[v+1]
       o.s=same?p.s+mix(data[u],data[v],t):this.stations[index]+data[u]
       o.x=data[u+1]
@@ -390,9 +392,9 @@ export class ReplayTape{
     }
     if(g.city){
       g.trafficFlow??={clock:0}
-      g.trafficFlow.clock=g.time+mix(data[a+flowStart+95],data[b+flowStart+95],t)
+      g.trafficFlow.clock=g.time+mix(data[a+cityStart+95],data[b+cityStart+95],t)
       g.events??={pulses:new Float32Array(gates.length).fill(-100),focus:()=>null}
-      for(let k=0;k<gates.length;k++)g.events.pulses[k]=data[a+18]===0?data[a+flowStart+k]:-100
+      for(let k=0;k<gates.length;k++)g.events.pulses[k]=data[a+18]===0?data[a+cityStart+k]:-100
       g.lastStop=activities[data[a+25]]?.id
       g.events.enabled=!!data[a+20]
       g.events.seeds=data[a+21]

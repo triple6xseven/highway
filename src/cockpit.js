@@ -449,6 +449,18 @@ export function createCockpit(canvas, touch) {
     if(side!==touch?.side||clean!==touch?.clean)layout()
     if (theme !== emerald) bake(emerald)
   }
+  function release(){
+    // Canvas2D backing stores, unlike the WebGL framebuffer, survive when
+    // CSS hides the cockpit. All four layers are reproducible from layout.
+    if(!scale)return
+    for(const layer of [canvas,dash,rim]){
+      if(layer.width!==1)layer.width=1
+      if(layer.height!==1)layer.height=1
+    }
+    digital.release()
+    scale=0
+    theme=undefined
+  }
   function draw(rack, speedKmh, rpm, gear, roll, pitch, emerald = false, player, look) {
     if (!scale) return
     prepare(emerald)
@@ -480,5 +492,5 @@ export function createCockpit(canvas, touch) {
     if(touch?.id!=null)rimFeedback(c,touch,player)
   }
 
-  return { resize, draw, prepare }
+  return { resize, draw, prepare, release }
 }

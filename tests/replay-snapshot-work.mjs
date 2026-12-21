@@ -57,6 +57,21 @@ function snapshot(s){
   return {player:s.player,peer,bots:s.bots,anchor:s.anchor,time:s.time,weather:s.weather,
     controls:s.controls,ramps:s.ramps,traffic:s.traffic,warps:s.warps,lastStop:s.lastStop}
 }
+// The older recorder interleaved all 72 traffic slots in every mode. Compare
+// the same logical cells byte-for-byte, independent of the physical layout.
+function packed(tape){
+  if(tape.stride===undefined)return new Uint8Array(tape.data.buffer)
+  const slots=tape.stations.length,traffic=72*8,ramp=9*5,core=26+4*55
+  const dense=new Float32Array(slots*(core+traffic+ramp))
+  const row=core+traffic+ramp
+  for(let i=0;i<slots;i++){
+    const from=i*tape.stride,to=i*row
+    dense.set(tape.data.subarray(from,from+tape.rampStart),to)
+    if(tape.flowData)dense.set(tape.flowData.subarray(i*traffic,(i+1)*traffic),to+core)
+    dense.set(tape.data.subarray(from+tape.rampStart,from+tape.stride),to+core+traffic)
+  }
+  return new Uint8Array(dense.buffer)
+}
 const oldAndNew=(a,b,t,cut)=>assert.deepEqual(snapshot(a.read(t,cut)),snapshot(b.read(t,cut)))
 const times=Float64Array.from({length:30000},(_,i)=>(i/60)%30)
 function measure(tape,bouts=30000){
@@ -74,7 +89,7 @@ for(const [name,city,seats,flow] of [
   const candidate=recorded(ReplayTape,city,seats,flow)
   const baseline=Old&&recorded(Old,city,seats,flow)
   if(baseline){
-    assert.deepEqual(new Uint8Array(candidate.data.buffer),new Uint8Array(baseline.data.buffer))
+    assert.deepEqual(packed(candidate),packed(baseline))
     assert.deepEqual(new Uint8Array(candidate.stations.buffer),new Uint8Array(baseline.stations.buffer))
     assert.deepEqual(candidate.marks(),baseline.marks())
     // Timed, fractional, backwards and camera cuts through the ring.

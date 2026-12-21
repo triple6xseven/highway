@@ -24,10 +24,14 @@ const canRecord=g=>allowsRewind(g)&&!g.match?.battle?.running
 export class DriveRewind{
   constructor(){this.clear()}
   clear(){
-    this.owner=null
+    this.owner=this.match=this.preset=null
     this.size=this.ticks=this.index=0
     this.active=false
     this.seconds=0
+  }
+  release(){
+    this.clear()
+    this.data=null
   }
   record(g){
     if(this.active)return
@@ -94,7 +98,8 @@ export class DriveRewind{
     g.retrace?.(false)
   }
   end(g){
-    if(!this.active||this.owner!==g){this.clear();return}
+    if(this.owner!==g){this.release();return}
+    if(!this.active){this.clear();return}
     const cut=Math.min(this.size-1,Math.ceil(this.seconds*rate))
     this.index=(this.index-cut+slots)%slots
     this.size-=cut

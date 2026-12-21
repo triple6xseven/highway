@@ -922,6 +922,8 @@ function screenChange(next,keepSteering=false,holdPassGas=false){
   clearRewind()
   rewindKey=rewindTap=rewindConsumed=false
   if(rewind.active)finishRewind()
+  // BFCache keeps the same ride; a replaced ride must release its history.
+  if(rewind.owner&&rewind.owner!==race)rewind.release()
   radio.listen(false)
   if(phase==='garage'&&next!=='garage')rev.stop()
   if(next==='garage')rev.refresh()
@@ -1876,17 +1878,21 @@ function hide(leaving=false){
   pause()
 }
 window.addEventListener('pagehide',event=>{
+  if(graphicsPage.closed)return
   // Park frame submission before storage or session cleanup. Terminal
   // departure disposes the graphics and forbids late audio resume.
   try{graphicsPage.freeze(event.persisted)}finally{
     try{hide(true)}finally{
       if(!event.persisted)try{
-        try{streams.close()}finally{
-          split?.stop()
-          if(pair)setTeam(null)
+        try{room.dispose()}finally{
+          try{streams.close()}finally{
+            try{split?.stop()}finally{if(pair)setTeam(null)}
+          }
         }
       }finally{
         settleResults=null
+        rewind.release()
+        replay.tape.clear()
         graphicsStartup.abort()
         graphicsPage.close()
       }
@@ -1902,7 +1908,7 @@ function showPage(bfcache=false){
   streams.visibility(phase)
 }
 window.addEventListener('pageshow',e=>{
-  if(!e.persisted)return
+  if(!e.persisted||graphicsPage.closed)return
   streams.restore()
   showPage(true)
 })

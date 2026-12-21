@@ -1,5 +1,5 @@
 import {lazyScene} from './lazy-scene.js'
-import {cityScenePreparation} from './city-scene-preparation.js'
+import {cityScenePreparation,releaseCityMaps} from './city-scene-preparation.js'
 import {echoPaint,leaderCar} from './leader-car.js'
 import {ghostCoverage} from './online-pause.js'
 import { Visibility,ranges,opacityAt } from './visibility.js'
@@ -345,12 +345,17 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   function suspendSurface(){
     if(surfaceSuspended||lifetime.signal.aborted)return
     surfaceSuspended=true
+    classicCabin?.release()
     rain.park()
     lens.shrink()
     renderer.setSize(1,1,false)
     if(!gl.isContextLost()){
       // These GPU allocations can be repopulated from their existing CPU
       // data. Do not lose the context, rebuild the city or detach the ride.
+      // Re-upload immutable pixels on the next foreground draw.
+      if(!portraitRetired){art.dispose();portraitRetired=true}
+      u.rough.value.dispose()
+      releaseCityMaps(u)
       cityScene.render?.parkGPU()
       touge?.parkGPU()
     }
@@ -429,6 +434,8 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     assets:cityVisuals,
     *build(visuals,sliced,shellReady){
       const lifetime=new AbortController()
+      // Cover both an interrupted generator and a fully constructed scene.
+      lifetime.signal.addEventListener('abort',()=>releaseCityMaps(u,true),{once:true})
       let complete=false
       try{
         const shell=yield* visuals.cityShellSteps(u,desktopFacades,sliced)
@@ -962,6 +969,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       if(signal.aborted)return
       lifetime.abort()
       try{
+        classicCabin?.release()
         lens.releaseGPU()
         rain.releaseGPU()
         renderer.setSize(1,1,false)

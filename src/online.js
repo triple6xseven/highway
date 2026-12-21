@@ -649,8 +649,8 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     get('quickWait').hidden=true
     get('lobby').hidden=false
   }
-  let retryCity=null,pageHidden=false,suspended=document.hidden
-  const roomHidden=()=>pageHidden||document.hidden
+  let retryCity=null,pageHidden=false,suspended=document.hidden,disposed=false
+  const roomHidden=()=>disposed||pageHidden||document.hidden
   function clearCityRetry(){
     const retry=retryCity
     retryCity=null
@@ -1508,15 +1508,26 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     }
   }
   document.addEventListener('visibilitychange',roomVisibility)
-  window.addEventListener('pagehide',()=>{
+  window.addEventListener('pagehide',event=>{
     pageHidden=true
-    roomVisibility()
+    // main saves the active ride before disposing a permanent departure.
+    // Avoid starting an offline fallback as the document is being destroyed.
+    if(event.persisted)roomVisibility()
   })
   window.addEventListener('pageshow',()=>{
     pageHidden=false
     roomVisibility()
   })
+  function dispose(){
+    if(disposed)return
+    disposed=true
+    inside=false
+    try{records.flush()}finally{
+      if(peer||discovery||quick||retryCity||match||open||clean||invited)close(null,false,true)
+    }
+  }
   function roomVisibility(){
+    if(disposed)return
     const hidden=roomHidden()
     // A cached page gets two independent signals. Retire a pending search
     // on either suspend edge, and wake once both have returned to foreground.
@@ -1535,7 +1546,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     }
   }
   return {
-    standDown,switchHandling,
+    dispose,standDown,switchHandling,
     recordChange(driver,index,direction){
       if(driver&&driver===match&&!match.finished&&world())spread({type:'passBoard',id:match.id,index,direction})
     },

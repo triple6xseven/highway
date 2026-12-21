@@ -1,6 +1,23 @@
 // One owner per renderer, not per document. The shared lazy import can finish
 // after a split renderer leaves; only a live owner may build or warm a scene.
 const textures=['heightField','bendField','gardens','passes','adverts','stores','cityInk','tideMap']
+// Only these eight maps are made for this owner's City. Three reconstructs
+// their GPU storage from the original Source on next use. Never shrink a
+// recoverable canvas: its authored text, lights and mip chain must return.
+export function releaseCityMaps(uniforms,terminal=false){
+  for(const name of textures){
+    const uniform=uniforms[name],map=uniform?.value
+    if(!map?.isTexture)continue
+    map.dispose()
+    if(!terminal)continue
+    const image=map.image
+    uniform.value=null
+    map.image=null
+    // A CanvasTexture can hold a native 2D backing store until GC, even
+    // after renderer disposal. No code can draw this owner's City again.
+    if(map.isCanvasTexture&&image)image.width=image.height=0
+  }
+}
 const now=()=>performance.now()
 export function cityScenePreparation({assets,build,compile,parallel,hasProgram,upload,contextLost,failed,clock=now}){
   const programs=new Set()

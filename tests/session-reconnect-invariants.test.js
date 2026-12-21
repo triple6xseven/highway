@@ -29,6 +29,7 @@ const create=runInNewContext(`
   const available=()=>!document.hidden
   let race={city:true,openLAN:null,time:17,player:{x:13,z:21}}
   let open=null,quick=null,peer=null,inside=false,match=null,friend=null,ready=false,host=true,friendCaps={}
+  const discovery=null,clean=null,invited=null
   let method='lan',timer,revision=0,rulesReceived=false,nextLag=0,rules,lastRx=0
   const scans=[]
   let discoveries=0,liveCalls=0,stops=0,hosts=0,searches=0
@@ -52,10 +53,10 @@ const create=runInNewContext(`
   ${section('  let retryCity','  function leave()')}
   ${section('  function finishQuick()','  picker.querySelector(\'button\')')}
   ${section('  function scanQuick(job)','  function rideCompatibility(')}
-  ${section("  document.addEventListener('visibilitychange'","  return {\n    standDown")}
+  ${section("  document.addEventListener('visibilitychange'","  return {\n    dispose,standDown")}
   return {
     start(){saved.quickMode='global';findRide(-5)},
-    close, state:()=>({race,open,quick,discoveries,liveCalls,stops,scans,hosts,searches}),
+    close,dispose,state:()=>({race,open,quick,discoveries,liveCalls,stops,scans,hosts,searches}),
     admit(){finishQuick();match=race.match={id:81};peer={close:idle}},
     replaceRace(value){race=value},
     enter(){inside=true}
@@ -79,7 +80,10 @@ function setup(hidden=false){
   }
   return {...app,retry,navigator,claim(){return [...queues.values()].find(task=>task.delay===9000)?.run},
     setHidden(hidden){document.hidden=hidden;visibilityEvents.get('visibilitychange')()},
-    pagehide(){browserEvents.get('pagehide')?.()},
+    pagehide(persisted=true){
+      browserEvents.get('pagehide')?.({persisted})
+      if(!persisted)app.dispose()
+    },
     pageshow(){browserEvents.get('pageshow')?.({persisted:true})},
     online(){browserEvents.get('online')()}}
 }
@@ -270,4 +274,22 @@ test('a document that starts hidden still opens its room directory on first fore
   game.pageshow()
   game.setHidden(false)
   assert.equal(game.state().searches,1,'ordinary pageshow is not a second wake')
+})
+
+test('terminal departure cancels the pending search without entering an offline ride or reviving later',()=>{
+  const game=setup()
+  game.start()
+  const {race,scans:[scan]}=game.state(),claim=game.claim()
+  game.pagehide(false)
+  game.pagehide(false)
+  game.pageshow()
+  game.online()
+  claim()
+  const state=game.state()
+  assert.equal(scan.closed,true)
+  assert.equal(state.quick,null)
+  assert.equal(state.hosts,0)
+  assert.equal(state.discoveries,1)
+  assert.equal(state.liveCalls,1)
+  assert.strictEqual(state.race,race)
 })
