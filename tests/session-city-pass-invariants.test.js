@@ -19,6 +19,7 @@ import {Race} from '../src/race.js'
 import {Drift} from '../src/drift.js'
 import {courseLength} from '../src/drift-track.js'
 import {PassRun,passEnabled} from '../src/pass-run.js'
+import {PassRecorder} from '../src/leader-recorder.js'
 import {isSoloNitroPractice} from '../src/nitro-practice.js'
 import {passes,selectPass,passIndex as selectedPass,isLocalPass} from '../src/touge-track.js'
 import {skies as mountainSkies} from '../src/touge-sky.js'
@@ -39,7 +40,7 @@ function localBoards(){
     const leaders={clear(){}},shareRuns=()=>false,finish=()=>{}
     ${code('  function attach(g){','  function hide(){',boards)}
     ({get run(){return run},tick,warm(){}})
-  `,{PassRun,passEnabled,isSoloNitroPractice,passIndexFromPose,get passIndex(){return selectedPass}})
+  `,{PassRun,PassRecorder,passEnabled,isSoloNitroPractice,mountainRoute,passIndexFromPose,get passIndex(){return selectedPass}})
 }
 
 // Real launch/return handlers plus simulation, fixed-step clock and storage
