@@ -2,27 +2,23 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {extendedLog} from '../src/ride-trace.js'
 
-const key='highway.afterglow.ride-tools.v1'
-
 function helpHarness(t,storage){
-  let nodes,handlers,signals,tally
+  let nodes,handlers,signals
   function mount(){
     nodes=new Map()
     handlers=new Map()
     signals=[]
-    tally=0
     return extendedLog(()=>({
       transport:{sent:0,skipped:0},extra:{area:()=>'Highway',slide:()=>false}
     }),signal=>signals.push(signal),()=>({}),class {bins=new Uint32Array(1)})
   }
   function node(id){
     if(!nodes.has(id))nodes.set(id,{
-      hidden:id==='serverRide'||id==='serverDiscard',
-      disabled:id==='serverSend',
-      attributes:{'aria-pressed':'false'},
+      hidden:id==='serverDiscard',
+      disabled:false,
+      attributes:{},
       addEventListener(type,fn){handlers.set(id+':'+type,fn)},
-      setAttribute(name,value){this.attributes[name]=value},
-      scrollIntoView(){tally++}
+      setAttribute(name,value){this.attributes[name]=value}
     })
     return nodes.get(id)
   }
@@ -43,58 +39,44 @@ function helpHarness(t,storage){
   stub('devicePixelRatio',2)
   return {
     mount,node,
-    tap(times=1){for(let i=0;i<times;i++)handlers.get('helpTab:click')()},
     pagehide(){handlers.get('pagehide')()},
-    get signals(){return signals},
-    get scrolls(){return tally}
+    keydown(event){handlers.get('serverRecord:keydown')(event)},
+    get signals(){return signals}
   }
 }
 
-test('Help remembers only its manual unlock; reload and page restoration are stopped',t=>{
-  const values=new Map([[key,'invalid']])
-  const h=helpHarness(t,{getItem:id=>values.get(id),setItem:(id,value)=>values.set(id,value)})
+test('One extended action is available without storage; a reload or page restore stays idle',t=>{
+  let storageCalls=0
+  const blocked=()=>{storageCalls++;throw new Error('Storage disabled')}
+  const h=helpHarness(t,{getItem:blocked,setItem:blocked})
   const first=h.mount()
-  h.tap(9)
-  assert.equal(h.node('serverRide').hidden,true)
-  assert.equal(values.get(key),'invalid')
-  h.tap()
+  const action=h.node('serverRecord')
   assert.equal(h.node('serverRide').hidden,false)
-  assert.equal(h.scrolls,1)
-  assert.deepEqual([...values],[[key,'1']])
+  assert.equal(action.attributes['data-stage'],'idle')
+  assert.equal(h.node('serverRecordLabel').textContent,'Record extended log')
+  assert.equal(action.disabled,false)
   assert.equal(first.current,null)
   assert.deepEqual(h.signals,[])
-  assert.equal(h.node('serverSend').disabled,true)
+  assert.equal(storageCalls,0)
 
-  h.node('serverRecord').onclick()
-  assert.ok(first.current)
+  action.onclick()
+  assert.equal(action.attributes['data-stage'],'recording')
+  assert.equal(h.node('serverRecordLabel').textContent,'Stop recording')
+  assert.equal(first.current.probeGpu,true)
+  let prevented=0
+  for(const key of ['Enter',' ','a']){
+    h.keydown({key,repeat:true,preventDefault(){prevented++}})
+    h.keydown({key,repeat:false,preventDefault(){prevented++}})
+  }
+  assert.equal(prevented,2,'a single held activation cannot advance the newly focused action')
   h.pagehide()
   assert.equal(first.current,null)
   assert.equal(h.signals.at(-1),null)
-  assert.equal(h.node('serverRide').hidden,false)
-  assert.equal(h.node('serverSend').disabled,true)
-  assert.equal(h.node('serverRecord').attributes['aria-pressed'],'false')
-  assert.deepEqual([...values],[[key,'1']])
-
+  assert.equal(action.attributes['data-stage'],'idle')
+  assert.equal(h.node('serverDiscard').hidden,true)
   const reopened=h.mount()
-  assert.equal(h.scrolls,0)
-  assert.equal(h.node('serverRide').hidden,false)
+  assert.equal(h.node('serverRecord').attributes['data-stage'],'idle')
   assert.equal(reopened.current,null)
   assert.deepEqual(h.signals,[])
-  h.tap(12)
-  assert.equal(h.scrolls,0)
-})
-
-test('blocked storage keeps the manual unlock available only in the current document',t=>{
-  const blocked=()=>{throw new Error('Storage disabled')}
-  const h=helpHarness(t,{getItem:blocked,setItem:blocked})
-  h.mount()
-  h.tap(9)
-  assert.equal(h.node('serverRide').hidden,true)
-  h.tap()
-  assert.equal(h.node('serverRide').hidden,false)
-  h.pagehide()
-  assert.equal(h.node('serverRide').hidden,false)
-  const reopened=h.mount()
-  assert.equal(h.node('serverRide').hidden,true)
-  assert.equal(reopened.current,null)
+  assert.equal(storageCalls,0)
 })

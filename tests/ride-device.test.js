@@ -71,7 +71,7 @@ test('Help click/copy/send: private reader and both clipboard reports agree with
     await el('serverRideDetail').onclick()
     assert.equal(copyJson().platform,family);assert(!clipboard.at(-1).includes('PrivateUA_marker'))
     assert.equal(requests.length,i)
-    await el('serverSend').onclick()
+    await el('serverRecord').onclick()
     assert(el('serverRideStatus').textContent.includes('Log #'+(i+1)+' saved'))
     const rows=(await db.batch([db.prepare('SELECT * FROM rides WHERE seq=?').bind(i+1)]))[0]
     assert.equal(summarizeRides(JSON.stringify(rows))[0].platform,family)

@@ -648,13 +648,13 @@ export function* makeBlocks(scene,u,brush,mat,inner,gl,signal){
   buffers.prime(60)
   const future=new T.Frustum(),nextEye=new T.Vector3()
   const resident=new Set()
-  let frame=0,nextWarm=0,turn=0,prevX=0,prevZ=0
+  let frame=0,nextWarm=0,turn=0,prevX=0,prevZ=0,awaySince=null
   gl.canvas.addEventListener('webglcontextrestored',()=>{
     buffers.restore(list)
     buffers.prime(60)
     resident.clear()
     u.cityResident.value=0
-    turn=prevX=prevZ=0
+    resetVisibility()
   },{signal})
   // Rotate a second frustum about the eye. A slide can point the camera
   // across a junction well before the velocity follows it. A sudden view
@@ -677,7 +677,8 @@ export function* makeBlocks(scene,u,brush,mat,inner,gl,signal){
       out.constant=plane.distanceToPoint(eye)-out.normal.dot(nextEye)
     }
   }
-  return (p,eco,frustum,eye,busy,dt,reset)=>{
+  function draw(p,eco,frustum,eye,busy,dt,reset){
+    awaySince=null
     frame++
     horizon(eye,frustum)
     glow.visible=!eco
@@ -775,4 +776,44 @@ export function* makeBlocks(scene,u,brush,mat,inner,gl,signal){
     }
     u.cityResident.value=resident.size
   }
+  function park(mesh){
+    buffers.leave(mesh,false)
+    mesh.visible=false
+    mesh.userData.seen=0
+    mesh.userData.warm=false
+    resident.delete(mesh)
+    u.cityResident.value=resident.size
+  }
+  function resetVisibility(){
+    for(const mesh of visible)mesh.visible=false
+    visible.length=0
+    awaySince=null
+    nextWarm=turn=prevX=prevZ=0
+  }
+  function quiet(){
+    resetVisibility()
+    buffers.clearSpare()
+  }
+  // While Home is briefly open retain the live blocks for a cheap return.
+  // The shared renderer's existing idle cadence then releases one tile per
+  // draw. A different actual mode drops them all before rendering its world.
+  // The immutable CPU tiles and City shader/material owners remain ready.
+  draw.trim=()=>{
+    const mesh=resident.values().next().value
+    if(mesh){park(mesh);return true}
+    quiet()
+    return false
+  }
+  // The connected ridge hides the town without changing renderer owners.
+  // Retire town buffers only after a short committed ride, not a U-turn at
+  // the tunnel mouth. Draws continue to use full City data upon return.
+  draw.hide=(now=performance.now())=>{
+    awaySince??=now
+    if(now-awaySince>=1500)draw.trim()
+  }
+  draw.release=()=>{
+    for(const mesh of resident)park(mesh)
+    quiet()
+  }
+  return draw
 }

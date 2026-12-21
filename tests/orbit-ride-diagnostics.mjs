@@ -32,7 +32,7 @@ try{
     Object.defineProperty(navigator,'onLine',{get:()=>window.reportNetwork})
     window.heldHitchAt=null
     document.addEventListener('click',event=>{
-      if(event.target.id==='serverRecord'&&window.rideStart===undefined)window.rideStart=performance.now()
+      if(event.target.closest('#serverRecord[data-stage=idle]')&&window.rideStart===undefined)window.rideStart=performance.now()
     },true)
     Object.defineProperty(navigator,'getGamepads',{value:()=>{
       if(window.triggerCityHitch){
@@ -48,7 +48,6 @@ try{
       variant:0,view:'chase',control:'touch',handling:'sport',weather:'clear',cityPark,cityChallenges:false,showLeader:false,
       graphics:{adaptiveQuality:false,target:'30'}}))
     localStorage.setItem('highway.city.orbit1','1')
-    localStorage.setItem('highway.afterglow.ride-tools.v1','1')
   },{x:-120,z:147,altitude:elevation(-120,147),azimuth:Math.PI,spot:'orbital',ridge:0,climb:0})
   const p=await ctx.newPage(),errors=[]
   p.on('pageerror',e=>errors.push(e.message))
@@ -75,7 +74,7 @@ try{
   const clip=await p.evaluate(()=>JSON.parse(window.capture.split('\n').slice(1).join('\n')))
   assert.equal(bodies.length,0)
   await p.evaluate(()=>window.reportNetwork=true)
-  await tap('serverSend');await p.waitForFunction(()=>document.querySelector('#serverRideStatus').textContent.includes('Log #72 saved'))
+  await tap('serverRecord');await p.waitForFunction(()=>document.querySelector('#serverRideStatus').textContent.includes('Log #72 saved'))
   assert.equal(bodies.length,1)
   const [meta,windows,spikes]=bodies[0].split('\n').map(JSON.parse)
   const w=(r,n)=>r[columns.indexOf(n)],get=(r,n)=>r[spikeColumns.indexOf(n)]

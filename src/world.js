@@ -305,13 +305,13 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     if(immediate||plan.adaptiveQuality!==(graphics.adaptiveQuality!==false))size()
     else pending=.24
   }
-  function adapt(dt,driving,mountain=false,phoneCadence=false){
-    adaptResolution(dt,driving,mountain,phoneCadence)
+  function adapt(dt,driving,mountain=false,phoneCadence=false,callbackRate=0){
+    adaptResolution(dt,driving,mountain,phoneCadence,callbackRate)
     const resized=dirty
     dirty=false
     return resized
   }
-  function adaptResolution(dt,driving,mountain,phoneCadence){
+  function adaptResolution(dt,driving,mountain,phoneCadence,callbackRate){
     mountainRide=mountain
     if(budget.setWidePass(widePhonePass())){size();return}
     if(pending){
@@ -322,7 +322,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     if(!driving)budget.rest()
     else{
       const mobilePass=mountain&&(device.ios||device.android)&&!graphics.saver
-      if(budget.sample(dt,graphics.target==='auto',mobilePass?maximum():0,phoneCadence))size()
+      if(budget.sample(dt,graphics.target==='auto',mobilePass?maximum():0,phoneCadence,callbackRate))size()
     }
   }
   resize()
@@ -818,6 +818,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   }
   const {signal}=lifetime
   window.addEventListener('resize',resize,{signal})
+  canvas.addEventListener('webglcontextlost',lens.releaseLostGPU,{signal})
   canvas.addEventListener('webglcontextlost',cityScene.suspend,{signal})
   canvas.addEventListener('webglcontextlost',effectWarm.reset,{signal})
   const observer=window.ResizeObserver?new ResizeObserver(resize):null

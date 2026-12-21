@@ -57,6 +57,7 @@ export class Pacer{
   guard=false
   windowMs=0
   arrivals=0
+  callbackRate=0
   slowWindows=0
   fastWindows=0
   previousWindowMs=0
@@ -72,6 +73,7 @@ export class Pacer{
     const changed=hz!==this.hz||guard!==this.guard
     if(changed||dt<0||dt>350){
       this.windowMs=this.arrivals=this.slowWindows=this.fastWindows=0
+      this.callbackRate=0
       this.previousWindowMs=this.previousArrivals=this.nearPairs=0
       this.passthrough=false
     }
@@ -82,7 +84,7 @@ export class Pacer{
       this.windowMs+=dt
       this.arrivals++
       if(this.windowMs>=480){
-        const rate=this.arrivals*1000/this.windowMs
+        const rate=this.callbackRate=this.arrivals*1000/this.windowMs
         this.slowWindows=rate<=hz+1?this.slowWindows+1:0
         this.fastWindows=rate>=36?this.fastWindows+1:0
         // Alternating faster/slower half-seconds can still average only 30

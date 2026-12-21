@@ -327,7 +327,7 @@ export function installRideLog(button,copy,status,read,measure){
   }
   Object.defineProperties(frame,{
     active:{get:()=>active&&!copying||!!server.current},
-    wantsGpu:{get:()=>active&&!copying||!!server.current?.probeGpu},
+    wantsGpu:{get:()=>active&&!copying||!!server.current?.probeGpu&&!probe.off},
     timing:{get:()=>server.current?.timing??null}
   })
   return frame

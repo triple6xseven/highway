@@ -110,7 +110,7 @@ export function tileBuffers(gl,stream){
     gl.deleteBuffer(tint.buffer)
     if(g.userData.faces)gl.deleteBuffer(g.userData.faces)
   }
-  function leave(mesh){
+  function leave(mesh,recycle=true){
     const g=mesh.geometry
     if(!mesh.userData.source){
       // Three may have drawn the original geometry after allocation failed.
@@ -124,7 +124,7 @@ export function tileBuffers(gl,stream){
     mesh.userData.source=null
     const bytes=g.userData.bytes
     stream.liveBytes-=bytes
-    if(bytes>spareLimit){drop(g);return}
+    if(!recycle||bytes>spareLimit){drop(g);return}
     while(free.length>=6||stream.spareBytes+bytes>spareLimit){
       const oldest=free.shift()
       stream.spareBytes-=oldest.userData.bytes
@@ -132,6 +132,12 @@ export function tileBuffers(gl,stream){
     }
     free.push(g)
     stream.spareBytes+=bytes
+  }
+  function clearSpare(){
+    for(const slot of free)drop(slot)
+    for(const buffer of elements)gl.deleteBuffer(buffer)
+    free.length=elements.length=0
+    stream.spareBytes=0
   }
   function restore(list){
     // All GL names are invalid after a reset. Reattach the original CPU
@@ -146,5 +152,5 @@ export function tileBuffers(gl,stream){
     }
     stream.liveBytes=stream.spareBytes=0
   }
-  return {enter,leave,restore,prime}
+  return {enter,leave,clearSpare,restore,prime}
 }

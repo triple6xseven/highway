@@ -103,7 +103,7 @@ try{
     let heldUntil=0,recordAt=0
     const pending=new Map()
     document.addEventListener('click',event=>{
-      if(event.target.id==='serverRecord'&&event.target.getAttribute('aria-pressed')==='false')recordAt=performance.now()
+      if(event.target.closest('#serverRecord[data-stage=idle]'))recordAt=performance.now()
     },true)
     window.requestAnimationFrame=callback=>{
       const invoke=stamp=>{
@@ -154,9 +154,8 @@ try{
   }
   async function idle(expectedPosts){
     assert(await el('serverRide').isVisible())
-    assert.equal(await el('serverRecord').getAttribute('aria-pressed'),'false')
+    assert.equal(await el('serverRecord').getAttribute('data-stage'),'idle')
     assert(await el('serverRecord').isEnabled())
-    assert(await el('serverSend').isDisabled())
     assert(await el('serverDiscard').isHidden())
     assert.equal(await el('serverRideSize').textContent(),'')
     assert.equal(bodies.length,expectedPosts)
@@ -164,25 +163,17 @@ try{
   }
   const message=(part)=>page.waitForFunction(text=>
     document.querySelector('#serverRideStatus').textContent.includes(text),part)
-  const unlock=async(tapped=0)=>{
-    for(let i=tapped;i<9;i++)await tap('helpTab')
-    assert(await el('serverRide').isHidden())
-    await tap('helpTab')
-    assert(await el('serverRide').isVisible())
-  }
 
   await page.goto(url)
   await help()
-  assert(await el('serverRide').isHidden(),'A fresh browser must have a locked Help panel')
-  await unlock(1)
   await idle(0)
   // The actual release cache is ready before the test takes the next
   // document offline. Neither the mock inbox nor its data is cached.
   await page.waitForFunction(async()=>(await navigator.serviceWorker.getRegistration())?.active?.state==='activated')
-  assert.equal(await el('serverGpuProbe').isChecked(),false)
+  const readGpu=()=>page.evaluate(()=>window.rideGpuCalls)
+  assert.deepEqual(await readGpu(),{fenceSync:0,clientWaitSync:0,timerExtension:0,beginQuery:0},'Idle Help must not probe GPU')
   await tap('serverRecord')
-  assert.equal(await el('serverRecord').getAttribute('aria-pressed'),'true')
-  assert(await el('serverGpuProbe').isDisabled())
+  assert.equal(await el('serverRecord').getAttribute('data-stage'),'recording')
   await tap('close')
   await tap('downhill')
   await page.locator('#summits div button').filter({hasText:rideRoute}).tap()
@@ -218,9 +209,9 @@ try{
   await tap('serverRecord')
   await message('Ready to send · iOS')
   assert.equal(bodies.length,0,'Recording and stopping must not upload')
-  const readGpu=()=>page.evaluate(()=>window.rideGpuCalls)
-  assert.deepEqual(await readGpu(),{fenceSync:0,clientWaitSync:0,timerExtension:0,beginQuery:0},
-    'Default extended recording draws real frames without querying WebGL')
+  const firstGpu=await readGpu()
+  assert(firstGpu.fenceSync>0&&firstGpu.timerExtension>0,'An explicit extended recording requests supported GPU checks')
+  assert.equal(await el('serverRecord').getAttribute('data-stage'),'ready')
 
   async function timingCopy(){
     await tap('serverRideDetail')
@@ -264,13 +255,13 @@ try{
   }
 
   await page.evaluate(()=>window.diagnosticsOnline=false)
-  await tap('serverSend')
+  await tap('serverRecord')
   await message('Offline')
   assert.equal(bodies.length,0,'Offline must not consume the unsent recording')
   await page.evaluate(()=>window.diagnosticsOnline=true)
-  await tap('serverSend')
+  await tap('serverRecord')
   await message('Upload failed')
-  await tap('serverSend')
+  await tap('serverRecord')
   await message('Log #1 saved')
   if(stages){
     assert.deepEqual(await timingCopy(),{...timingBefore,log:1},
@@ -293,8 +284,8 @@ try{
   assert(rows.every(row=>row.length===columns.length))
   assert(rows.every(row=>row[columns.indexOf('ping')]===null),
     'A solo recording must not report zero or substitute a room-server heartbeat as peer RTT')
-  assert(rows.every(row=>row[columns.indexOf('queueChecks')]===0&&
-    row[columns.indexOf('gpu10')]===null),'Do not transmit a GPU duration when probes were off')
+  assert(rows.some(row=>row[columns.indexOf('queueChecks')]>0),'Extended recording keeps observed GPU fence checks')
+  assert(rows.every(row=>row[columns.indexOf('gpu10')]===null||Number.isFinite(row[columns.indexOf('gpu10')])))
 
   assert(spikes.every(row=>row.length===spikeColumns.length))
   assert(rows.some(row=>row[columns.indexOf('area')]===areas.indexOf(rideRoute)&&
@@ -312,18 +303,17 @@ try{
       console.log(kind+' interruption: '+outside/10+' ms outside measured work, '+inside+' interior timer callbacks')
     }
   }
-  assert(await el('serverSend').isDisabled())
+  assert.equal(await el('serverRecord').getAttribute('data-stage'),'idle')
 
   if(!hitches&&!stages&&!outsideUI){
-    await el('serverGpuProbe').check()
     await tap('serverRecord')
-    await message('GPU probes on')
+    await message('GPU checks on')
     await tap('resume')
     await page.waitForFunction(()=>rideGpuCalls.fenceSync>0&&rideGpuCalls.timerExtension>0)
     await tap('pause')
     await tap('helpTab')
     await tap('serverRecord')
-    assert.equal(await el('serverGpuProbe').isChecked(),false,'GPU opt-in must reset on Stop')
+    assert.equal(await el('serverRecord').getAttribute('data-stage'),'ready')
     assert.equal(bodies.length,2,'A deep recording is still local until sent')
     const frozen=await readGpu()
     await tap('serverDiscard')
@@ -334,7 +324,7 @@ try{
     assert.deepEqual(await readGpu(),frozen,'After Stop no new GPU probes run')
     await tap('pause')
     await tap('helpTab')
-    console.log('GPU diagnostic calls: default zero; explicit fence and timer access; zero new calls after Stop')
+    console.log('GPU diagnostic calls: zero while idle, available during explicit capture, no calls after Stop')
   }
   await tap('serverRecord')
   await tap('serverRecord')
@@ -343,9 +333,9 @@ try{
   await page.reload()
   await help()
   await idle(2)
-  // Revealed Help survives a reload, but a live recording does not.
+  // The action stays available after reload, but a live recording does not.
   await tap('serverRecord')
-  assert.equal(await el('serverRecord').getAttribute('aria-pressed'),'true')
+  assert.equal(await el('serverRecord').getAttribute('data-stage'),'recording')
   await page.reload()
   await help()
   await idle(2)
@@ -353,7 +343,7 @@ try{
   await tap('serverRecord')
   await tap('serverRecord')
   await message('Ready to send · iOS')
-  assert(await el('serverSend').isEnabled())
+  assert.equal(await el('serverRecord').getAttribute('data-stage'),'ready')
   assert.equal(autoUpload.length,2)
   await page.close()
   await context.setOffline(true)
@@ -364,8 +354,7 @@ try{
   await idle(2)
   await context.close()
 
-  // Block only storage access for the reveal flag. The rest of the game
-  // should still work, and denied persistence must never open the panel.
+  // The action must not read or write the legacy reveal flag at all.
   const denied=await browser.newContext({...phone,deviceScaleFactor:1,serviceWorkers:'block'})
   await denied.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort('blockedbyclient'))
   await denied.routeWebSocket('**/*',ws=>ws.close())
@@ -383,15 +372,13 @@ try{
   page=track(await denied.newPage())
   await page.goto(url)
   await help()
-  assert(await el('serverRide').isHidden())
-  await unlock(1)
   await idle(2)
   await page.reload()
   await help()
-  assert(await el('serverRide').isHidden(),'Blocked storage should only allow a session reveal')
+  await idle(2)
   assert.equal(bodies.length,2)
   assert.deepEqual(errors,[])
-  console.log('Mobile diagnostics: 9/10 taps, manual upload/retry, discard, and unlocked Help after reload and cached reopen passed')
+  console.log('Mobile diagnostics: one manual Record/Stop/Send action, retry, discard, reload and offline reopen passed')
 }finally{
   db.close()
   await Promise.all([browser?.close(),server.close()])

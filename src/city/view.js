@@ -409,7 +409,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
         relics(g,frustum,reduced)
         markers(g,frustum,eco,reduced)
         for(const root of town.children)if(root.visible&&root.matrixWorldAutoUpdate)root.updateMatrixWorld()
-      }
+      }else blocks.hide()
       skid(p,dt,u.submerged.value,!reset&&!test,eco,reduced)
       jets.update(hero,p,dt,fp||g.shot==='rear',reduced,!!test,eco,u.submerged.value,false,push)
       const trafficRush=g.trafficFlow?Math.min(.18,g.trafficFlow.combo*.033)*clamp(g.trafficFlow.until-g.trafficFlow.clock,0,1):0
@@ -436,8 +436,11 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   render.resume=park=>ridge.resume(park,visibility.valley)
   render.menu=ridge.menu
   render.finish=ridge.finish
-  render.trim=ridge.trim
-  render.release=ridge.release
+  render.trim=()=>ridge.trim()||blocks.trim()
+  render.release=()=>{
+    ridge.release()
+    blocks.release()
+  }
   render.resetTags=()=>{tags=defaultTags;last=null}
   render.releaseCars=()=>{
     for(const rider of riders)for(const car of rider.cache)car?.userData.release?.()

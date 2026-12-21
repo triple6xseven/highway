@@ -247,30 +247,21 @@ export class RideTrace{
   }
 }
 
-const rideToolsKey='highway.afterglow.ride-tools.v1'
 const detailText=capture=>'Highway frame timing v1\n'+JSON.stringify(capture,null,2)
 
 export function extendedLog(read,measure,session,DrawTimes){
   const get=id=>document.getElementById(id)
-  const panel=get('serverRide'),toggle=get('serverRecord'),send=get('serverSend')
-  const status=get('serverRideStatus'),size=get('serverRideSize'),discard=get('serverDiscard'),gpu=get('serverGpuProbe')
-  gpu.checked=false
-  let platform,hits=0,live=null,ready=null,request=null,detail=null,copyDetail=null,detailBox=null,detailStatus=null
-  // Remember access to the panel, never the consent to record or send.
-  try{panel.hidden=localStorage.getItem(rideToolsKey)!=='1'}catch{}
-  get('helpTab').addEventListener('click',()=>{
-    if(!panel.hidden||++hits!==10)return
-    panel.hidden=false
-    try{localStorage.setItem(rideToolsKey,'1')}catch{}
-    panel.scrollIntoView({block:'nearest'})
-  })
+  const panel=get('serverRide'),action=get('serverRecord'),label=get('serverRecordLabel')
+  const status=get('serverRideStatus'),size=get('serverRideSize'),discard=get('serverDiscard')
+  let platform,live=null,ready=null,request=null,detail=null,copyDetail=null,detailBox=null,detailStatus=null
+  // The recorder is visible by default; neither capture nor upload persists
+  // a consent flag or starts until its own explicit activation.
   function update(message){
-    toggle.setAttribute('aria-pressed',String(!!live))
-    toggle.textContent=live?'Stop recording':ready?'Recorded':'Record for server'
-    toggle.disabled=!!ready||!!request
-    gpu.disabled=!!live||!!ready||!!request
-    send.textContent=request?'Sending…':'Send ride log'
-    send.disabled=!!request||(!live&&!ready)
+    const stage=request?'sending':live?'recording':ready?'ready':'idle'
+    action.setAttribute('data-stage',stage)
+    action.setAttribute('aria-busy',String(!!request))
+    label.textContent=request?'Sending…':live?'Stop recording':ready?'Send ride log':'Record extended log'
+    action.disabled=!!request
     discard.hidden=!ready||!!request
     status.textContent=message
   }
@@ -291,6 +282,7 @@ export function extendedLog(read,measure,session,DrawTimes){
     button.type='button'
     button.textContent='Copy frame timing detail'
     button.id='serverRideDetail'
+    button.className='rideSecondary'
     detailStatus=document.createElement('p')
     detailStatus.id='serverRideDetailStatus'
     detailStatus.setAttribute('role','status')
@@ -333,7 +325,6 @@ export function extendedLog(read,measure,session,DrawTimes){
     const data=live.finish(full?live.at:performance.now(),token,__RIDE_BUILD__)
     showDetail({...live.timing.report(__RIDE_BUILD__),platform,gpuProbes:live.probeGpu})
     live=null
-    gpu.checked=false
     measure(null)
     ready=data
     size.textContent=Math.ceil(data.length/1024)+' KiB'
@@ -342,29 +333,31 @@ export function extendedLog(read,measure,session,DrawTimes){
   function reset(){
     request?.abort()
     request=live=ready=null
-    gpu.checked=false
     clearDetail()
     measure(null)
     size.textContent=''
     update('Off · Nothing will be sent automatically.')
   }
-  toggle.onclick=()=>{
+  // Reusing the focused button must not let one held key run through
+  // multiple states. A double-click that stopped a recording is not Send.
+  action.addEventListener('keydown',event=>{
+    if(event.repeat&&(event.key==='Enter'||event.key===' '))event.preventDefault()
+  })
+  action.onclick=event=>{
+    if(request)return
     if(live)return stop()
-    if(ready||request)return
+    if(ready){if(!(event?.detail>1))return upload();return}
     clearDetail()
     platform=rideDevice(navigator)
     const device=[deviceCode(platform),
       +(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches),innerWidth,innerHeight,devicePixelRatio*100]
-    live=new RideTrace(performance.now(),read,session(),new DrawTimes(),device,gpu.checked)
+    live=new RideTrace(performance.now(),read,session(),new DrawTimes(),device,true)
     measure(live.signal,live.timing)
     size.textContent='0 s'
-    update(live.probeGpu?'Recording locally · GPU probes on.':'Recording locally · GPU probes off.')
+    update('Recording locally · GPU checks on when supported.')
   }
   discard.onclick=reset
-  send.onclick=async()=>{
-    if(request)return
-    stop()
-    if(!ready)return
+  async function upload(){
     if(!navigator.onLine){update('Offline. Your log is ready to retry.');return}
     const controller=request=new AbortController()
     const timeout=setTimeout(()=>controller.abort(),30000)
@@ -376,6 +369,7 @@ export function extendedLog(read,measure,session,DrawTimes){
       if(!receipt?.stored||!Number.isSafeInteger(receipt.serial))throw Error()
       if(request!==controller)return
       request=ready=null
+      size.textContent=''
       if(detail){
         detail={...detail,log:receipt.serial}
         // Never rewrite the clipboard or an active manual selection on
@@ -389,10 +383,8 @@ export function extendedLog(read,measure,session,DrawTimes){
       update('Upload failed. Your recording is safe in this tab. Try again.')
     }finally{clearTimeout(timeout)}
   }
-  addEventListener('pagehide',()=>{
-    reset()
-    hits=0
-  })
+  addEventListener('pagehide',reset)
+  update('Off · Nothing will be sent automatically.')
   return {
     get current(){return live},
     orbit(now,inside){if(live?.orbit(now,inside,document.hidden))stop(true)},

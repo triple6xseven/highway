@@ -196,11 +196,11 @@ test('Help frame detail stays in the tab, copies before/after v8 acknowledgement
   assert.equal(pre.log,null)
   assert.equal(pre.build,'a6b4ce70')
   assert.equal(pre.spans[0].dominant.ms,600)
-  await node('serverSend').onclick()
+  await node('serverRecord').onclick()
   assert.match(node('serverRideStatus').textContent,/Upload failed/)
   waitCopy=true
   const delayedCopy=copy.onclick()
-  await node('serverSend').onclick()
+  await node('serverRecord').onclick()
   assert.match(node('serverRideStatus').textContent,/Log #15 saved/)
   waitCopy=false
   releaseCopy()

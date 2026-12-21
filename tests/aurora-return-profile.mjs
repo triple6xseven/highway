@@ -65,7 +65,6 @@ try{
           control:'touch',handling:'sport',weather:'clear',variant:29,view:camera,cityPark:park,passCamera:false,
           smooth:false,backgroundMusic:false,showLeader:false,graphics:plain?{target:'30',adaptiveQuality:false}:{target:'120'}}))
         localStorage.setItem('highway.city.explore1','ridge7')
-        localStorage.setItem('highway.afterglow.ride-tools.v1','1')
         if(plain)return
         let live,lastEnter=0,lastExit=0,drawAt=0
         const rows=[]

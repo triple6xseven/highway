@@ -103,13 +103,14 @@ export class FrameBudget {
     this.cooldown=1.5
     this.pressure=this.steady=this.probeTime=this.probeFrames=0
   }
-  sample(dt,automatic=false,passMaximum=0,phoneCadence=false){
+  sample(dt,automatic=false,passMaximum=0,phoneCadence=false,callbackRate=0){
     // A locked quality profile only needs policy measurements for FPS Auto.
     // Fixed caps must never turn into an automatic emergency 30 FPS cap.
     const adaptive=this.adaptiveQuality
     if(!adaptive&&(!automatic||this.target===30))return false
     const mobilePass=automatic&&passMaximum>0&&this.target!==30
     const protectCadence=automatic&&this.target!==30&&(phoneCadence||mobilePass)
+    const callbackHeadroom=automatic&&phoneCadence&&callbackRate>=32
     if(!mobilePass)this.resetReserveProbe()
     else if(this.reserveTrial>0){
       this.reserveTrial-=dt
@@ -151,7 +152,12 @@ export class FrameBudget {
           this.change('uncap')
           return false
         }
-        this.steady=ready?this.steady+this.probeTime:Math.max(0,this.steady-this.probeTime*2)
+        // A 30 Hz deadline can turn recovering, irregular phone callbacks
+        // into fewer than 27.5 submissions. Do not let the cap hide the
+        // evidence for its own next probe. This does not trigger a resize
+        // or skip the existing wait/backoff after a failed uncapped trial.
+        const usable=ready||callbackHeadroom
+        this.steady=usable?this.steady+this.probeTime:Math.max(0,this.steady-this.probeTime*2)
         this.probeTime=this.probeFrames=0
       }
       if(this.steady>=(automatic?this.capWait:4.5)-1e-6){
@@ -162,7 +168,10 @@ export class FrameBudget {
       }
     }
     if(adaptive&&!this.wideRelief&&(this.level<4||this.reserve<2)){
-      this.pressure=dt>.045?this.pressure+Math.min(dt,.08):Math.max(0,this.pressure-2*dt)
+      // While waiting for the probe, don't spend pixels merely because
+      // the active deadline is withholding already available callbacks.
+      const stall=dt>.045&&!(this.capped&&callbackHeadroom)
+      this.pressure=stall?this.pressure+Math.min(dt,.08):Math.max(0,this.pressure-2*dt)
       if(this.pressure>=1.15){
         if(this.level<4){
           this.level=Math.min(4,this.level+2)

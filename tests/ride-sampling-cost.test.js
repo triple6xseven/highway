@@ -37,7 +37,7 @@ test('extended draws do not collect unused clipboard-only histories; v8 remains 
       cityStream:{...tiles},drawDistance:{valley:150,road:70,city:100},aa:'fxaa',renderScale:.7}
   }
   const world={
-    renderer:{info:{render:{calls:8,triangles:220}}},
+    renderer:{getContext:()=>({}),info:{render:{calls:8,triangles:220}}},
     target:30,load:1,passBuilt:0,
     get cityBuffers(){watches.tiles++;return tiles},
     get adaptationVersion(){watches.revision++;return revision},
@@ -80,7 +80,7 @@ test('extended draws do not collect unused clipboard-only histories; v8 remains 
     if(extended){
       el('serverRecord').onclick()
       await el('serverRideDetail').onclick()
-      await el('serverSend').onclick()
+      await el('serverRecord').onclick()
     }else await el('rideLogCopy').onclick()
     return {...watches,detailedReads}
   }

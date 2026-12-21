@@ -651,3 +651,71 @@ test('wide Auto recovers a usable refresh after repeated whole-period deadline m
   for(let i=0;i<1200;i++)draws+=+ten.due(now+=1000/120,30,'wide')
   assert.ok(draws>=299&&draws<=301)
 })
+
+test('Auto phone exits a cap that itself drops a recovered callback stream in every ride',()=>{
+  const refreshes=[1,2,1,3], step=1000/60
+  for(const scope of [true,'wide']){
+    const b=new FrameBudget(),p=new Pacer(),maximum=scope==='wide'?2.52:0
+    b.reset(0,.8)
+    b.setWidePass(scope==='wide')
+    let now=1000,lastDraw=now
+    const frame=ms=>{
+      now+=ms
+      if(!p.due(now,b.capped?30:0,b.capped&&scope))return false
+      const resize=b.sample(Math.min(.15,(now-lastDraw)/1000),true,maximum,true,p.callbackRate)
+      lastDraw=now
+      return {resize}
+    }
+    for(let i=0;i<30*25;i++)frame(40)
+    assert(b.capped,'sustained slow rendering should reach the automatic cap')
+    const before=[b.level,b.reserve,b.wideRelief]
+    // Mode switch or interrupted callbacks discard the old Pacer bypass.
+    frame(700)
+    let uncapped=null,draws=0,n=0
+    const start=now
+    while(now-start<30000){
+      const f=frame(step*refreshes[n++%refreshes.length])
+      if(f&&now-start>=20000)draws++
+      if(!b.capped&&uncapped===null){
+        uncapped=now-start
+        assert.equal(f.resize,false,'probe display rate at the existing render size')
+      }
+    }
+    assert(uncapped!==null&&uncapped>=4400&&uncapped<=6000,scope+': usable callbacks should trigger a bounded probe')
+    assert(draws>=340,scope+': keep the recovered 34-ish refreshes rather than dropping to 17–26 draws')
+    assert(!b.capped)
+    assert.deepEqual([b.level,b.reserve,b.wideRelief],before)
+  }
+})
+
+test('Uncap evidence is recent, phone-only, and never an alternative to a fixed target',()=>{
+  const p=new Pacer()
+  let now=1000
+  for(let i=0;i<100;i++)p.due(now+=1000/34,30,true)
+  assert(p.callbackRate>=32)
+  p.due(now+=700,30,true)
+  assert.equal(p.callbackRate,0,'resume cannot reuse an old callback window')
+  for(let i=0;i<100;i++)p.due(now+=1000/34,30,'wide')
+  assert(p.callbackRate>=32)
+  p.due(now+=1000/60,30,false)
+  assert.equal(p.callbackRate,0,'fixed pacing does not retain the old guard evidence')
+
+  for(const [cap,automatic,phone,arrival,frees] of [
+    [60,true,true,25,false],[60,true,false,34,false],[60,true,true,34,true],
+    [30,false,true,120,false],[60,false,true,120,false]
+  ]){
+    const b=new FrameBudget()
+    b.reset(cap,.8)
+    for(let i=0;i<750;i++)b.sample(1/25,automatic,0,phone,25)
+    assert.equal(b.capped,automatic)
+    let uncapped=false
+    for(let i=0;i<17*24;i++){
+      const before=b.capped
+      b.sample(1/(b.capped?17:arrival),automatic,0,phone,arrival)
+      uncapped||=before&&!b.capped
+    }
+    assert.equal(b.capped,automatic&&!frees)
+    if(!automatic)assert(!b.capped&&b.target===cap)
+    else assert.equal(uncapped,frees,'genuinely slow or unprotected callbacks cannot uncap')
+  }
+})

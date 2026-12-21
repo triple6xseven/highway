@@ -256,3 +256,21 @@ For finish qualification run `node tests/downhill-acceptance.mjs` on a fixed rev
 ### Tyre trail update cost
 
 The skid renderer caches the orientation of stored tyre marks until their ring entries are overwritten and precomputes the fixed plume phases. The live tyre, shaders, quality and fade remain unchanged. A matched City and standalone Node fixture checked 1,680 moving, coasting, impact and wrap frames; all 6,954,720 bytes of visible geometry attributes matched. Two warm alternating runs of 10,080 updates per batch measured medians of 100.3 → 74.5 ms and 142.7 → 105.9 ms in City, and 106.9 → 97.6 ms and 95.9 → 81.6 ms standalone. This measures a small CPU stage, not total frame time or iPhone FPS. Reproduce with `node tests/bench-skid-orientation.mjs <baseline-checkout>`.
+
+## Phone pacing recovery and City buffers
+
+The unit tests pair the real phone pacer with the frame budget. An automatic
+30 FPS cap must retry the display cadence when sustained callback arrivals
+have recovered, even if its own deadline is discarding many of them. The
+retry keeps the current framebuffer size, retains the existing backoff and
+does not override a manual FPS target. A low callback rate with no game frame
+skips is a different symptom; the pace fix cannot provide callbacks that the
+browser never issues.
+
+After building, run `node tests/city-mode-residency-live.mjs` to check the
+stock City → Home → City, City → Arcade and City → connected Foxfire paths
+on emulated landscape touch. Set `HIGHWAY_TEST_BASE` to an already built
+baseline checkout for the explicit before/after comparison. The check keeps
+the immutable CPU tiles, verifies the quick Home return and counts actual
+hidden City tile buffers and spare bytes after each transition. It does not
+measure Safari heap, driver memory, or physical-device FPS.

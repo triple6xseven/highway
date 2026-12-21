@@ -2247,7 +2247,7 @@ function animate(now){
       }
     }else timing?.mark(2)
     timing?.mark(3)
-    const resized=world.adapt(playing()?Math.min(.15,idleTime):dt,playing(),!!(race.course||race.player.ridge),phoneCadence)
+    const resized=world.adapt(playing()?Math.min(.15,idleTime):dt,playing(),!!(race.course||race.player.ridge),phoneCadence,pacer.callbackRate)
     timing?.mark(4)
     const showroom=phase==='menu'||phase==='garage'
     // Prepare at most one cabin stage per submitted drive frame. Never park
