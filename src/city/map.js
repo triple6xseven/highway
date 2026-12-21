@@ -6,6 +6,7 @@ import {glasslineBypass,glasslineNorthBypass,glasslineRoadGaps} from './glasslin
 import {basilicaGalleryBypass,basilicaGalleryGap} from './basilica-roads.js'
 import {cityPockets,localPocket,pocketEntry} from './pockets.js'
 import {ScenicStreetGuide,fieldNoteStreetEntry,planScenicStreetRoute,scenicRouteSvg} from './scenic-route.js'
+import {createPassStreetApproach} from './pass-street-guide.js'
 import {vistaEntryTransform,vistaMapMarkup} from './vista-map.js'
 import {exploration} from './exploration.js'
 import {fieldSites} from './offroad-discovery.js'
@@ -274,7 +275,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     setHidden(bypassNote,!glass)
     courtRoute.toggleAttribute('hidden',!court)
     setHidden(courtNote,!court)
-    scenicLayer.toggleAttribute('hidden',!explore||!scenic)
+    scenicLayer.toggleAttribute('hidden',!(explore&&scenic||passPage&&passStreet?.leg))
     const g=game(),available=canFollowSouthLoop(g)&&!isSoloNitroPractice(g)
     setHidden(loopButton,!explore||!available&&!tour)
     loopRoute.toggleAttribute('hidden',!explore||!tour)
@@ -330,7 +331,12 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   const onlineTab=get('driverView'),list=get('driverList'),notice=get('crewNotice')
   let driversOnly=false,pins=false,passPage=false,selection=0
   let guide='',scenic=null,tour=null,chosen=null,arrival=-1,passCount=-1
-  const clearGuide=()=>{guide='';scenic=tour=null}
+  let passStreet=null
+  const clearGuide=()=>{guide='';scenic=tour=passStreet=null}
+  const drawPassStreet=()=>{
+    const line=scenicRouteSvg(passStreet.leg.points)
+    for(const path of scenicLines)path.setAttribute('d',line)
+  }
   const passList=get('passList'),passPins=get('passPins'),directions=get('passGuide')
   const colour=g=>'#'+g.ink.toString(16).padStart(6,'0')
   const summit=get('passSummit'),passRecords=get('passStandings'),orbitHint=get('orbitEntryHint')
@@ -383,7 +389,15 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     updatePassAction(g,known)
     text(directions,guide===g.id?'Clear guide':!known?(orbit?'Guide to entrance':'Find the entrance by car'):here?'Resume':'Guide')
     directions.title=orbit?'Mark the blue ring on the west road in Helios Plaza':!known?'Explore the streets to reveal this pass':
-      'Drive down or take the left portal at the summit'
+      'Follow public streets to the marked pass turnoff'
+  }
+  // Keep the selected route visible without moving focus or scrolling the map.
+  function revealChosenPass(){
+    const row=passList.querySelector('[aria-pressed=true]')
+    if(!row)return
+    const list=passList.getBoundingClientRect(),target=row.getBoundingClientRect()
+    if(target.top<list.top)passList.scrollTop+=Math.floor(target.top-list.top)
+    else if(target.bottom>list.bottom)passList.scrollTop+=Math.ceil(target.bottom-list.bottom)
   }
   for(const g of passEntries){
     const row=document.createElement('button'),pin=document.createElement('button')
@@ -399,21 +413,29 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     const shift=g.index===6?-1:g.index===0?1:0
     pin.style.setProperty('--lift',shift*16+'px')
     move(pin,g.x,g.z)
-    row.onclick=pin.onclick=()=>chooseGate(g)
+    row.onclick=()=>chooseGate(g)
+    pin.onclick=()=>{chooseGate(g);revealChosenPass()}
     passList.append(row)
     passPins.append(pin)
   }
   directions.onclick=()=>{
     if(!chosen||chosen!==orbitGate&&!exploration.passes.has(chosen.id))return
-    const p=game().player
-    scenic=tour=null
-    guide=guide===chosen.id||chosen!==orbitGate&&p.ridge===chosen.pose?'':chosen.id
-    if(guide){
-      active.goal=''
-      active.timer=0
-      if(p.ridge)notify('Descend first · The guide starts at the city exit')
+    const g=game(),p=g.player
+    if(guide===chosen.id||chosen!==orbitGate&&p.ridge===chosen.pose){clearGuide();close();return}
+    const next=chosen===orbitGate?null:createPassStreetApproach(g,chosen)
+    if(chosen!==orbitGate&&!next){
+      setHidden(orbitHint,false)
+      text(orbitHint,'No street route here · Join a regular avenue at ground level.')
+      return
     }
+    clearGuide()
+    guide=chosen.id
+    passStreet=next
+    if(passStreet?.leg)drawPassStreet()
+    active.goal=''
+    active.timer=0
     close()
+    if(p.ridge)notify('Descend first · The guide starts at the city exit')
   }
   function moveTo(seat,bring){
     text(notice,regroup(game(),seat,bring))
@@ -796,6 +818,8 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     weatherView.setAttribute('aria-pressed',String(weather))
     if(weather)mixWeather(game())
     passPage=passes
+    // The district tiles are unlabeled visual overlays on the pass chart.
+    for(const button of buttons)button.inert=passes
     panel.classList.toggle('passMode',passes)
     get('passAside').hidden=passPins.hidden=!passes
     get('passView').setAttribute('aria-pressed',String(passes))
@@ -825,6 +849,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     if(records)showBook(tab)
     stamp=-1
     panel.scrollTop=0
+    if(passes&&panel.open)revealChosenPass()
   }
   function open(){
     const g=game()
@@ -845,6 +870,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     classOnly=false
     recordSpot=null
     panel.showModal()
+    if(passPage)revealChosenPass()
     stamp=-1
     update(g)
   }
@@ -957,7 +983,16 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
       arrival=g.returnAt
       radio.chord([86,81,76,67,55],.066,.062)
     }
-    if(guide&&guide===ridgeOf(p)?.id)guide=''
+    if(passStreet&&refresh&&!panel.open){
+      const outcome=passStreet.update(g)
+      if(outcome==='plotted')drawPassStreet()
+      else if(outcome!=='following'&&outcome!=='queued'){
+        if(outcome==='arrived')notify(passStreet.arrival,4400)
+        else if(outcome==='off-route')notify('Left the pass route · Open Passes to replot')
+        else if(outcome==='unavailable')notify('No street route here · Join an avenue and reopen Passes')
+        guide='';passStreet=null
+      }
+    }
     if(scenic&&refresh&&!panel.open){
       const field=scenic.view.fieldNote
       const outcome=field&&!canGuideField(g)?'cancelled':scenic.update(p,g.warps)
@@ -975,7 +1010,8 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     }
     const nextTurn=tour?.focus
     // A ridge or test vehicle never uses the street challenge arrow.
-    const focus=p.ridge||p.prototype?null:nextTurn??scenic??(guide===orbitGate.id?orbitGate:eventById[guide]??active.focus())
+    const passLeg=passStreet?.leg
+    const focus=p.ridge||p.prototype?null:nextTurn??scenic??passLeg??(guide===orbitGate.id?orbitGate:active.focus())
     const lightOn=light.update(g,refresh)
     if(lightOn||saved.hideCityRadar||g.lookBack){
       if(!radar.hidden)radar.hidden=true
@@ -1057,13 +1093,14 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
           else if(p.x<395){x=386;z=154}
         }
         alignArrow(arrow,p,x,z)
-        label=(a===nextTurn?'South Loop':a===scenic?scenic.view.title:a===orbitGate?a.number+' · '+a.name:a.climb?a.climb.number+' · '+a.title:eventById[active.goal].title)+
+        label=(a===nextTurn?'South Loop':a===scenic?scenic.view.title:a===passLeg?passLeg.view.number+' · '+passLeg.view.name:a===orbitGate?a.number+' · '+a.name:a.climb?a.climb.number+' · '+a.title:eventById[active.goal].title)+
           ' · '+metres(distance(p.x,p.z,x,z))
       }
       if(a===orbitGate)message=exploration.passes.has(orbitGate.id)?
         'Map → Passes → Enter orbit':'Stay on the west road and drive past the blue ring.'
       else if(a&&a===nextTurn)message=tour.message
       else if(a&&a===scenic)message=scenic.instruction
+      else if(a&&a===passLeg)message=passLeg.instruction
       else if(active.pulse)message=active.pulse+'/10 · '+(g.time-active.pulseAt).toFixed(2)+' s'
       else if(active.slalom)message=`${active.slalom}/9 · ${(g.time-active.slalomAt).toFixed(2)} s`
       else if(info)message=active.status

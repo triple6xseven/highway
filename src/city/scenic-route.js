@@ -221,6 +221,8 @@ export class ScenicStreetGuide{
   get target(){return this.points[Math.min(this.next,this.points.length-1)]}
   get x(){return this.target[0]}
   get z(){return this.target[1]}
+  get arrivalRadius(){return this.view.fieldNote?5:11}
+  get groundArrival(){return !!this.view.fieldNote}
   get instruction(){
     const {points,next}=this,a=points[next-1],b=points[next],c=points[next+1]
     if(this.view.fieldNote&&(!c||next===points.length-2&&gap(b,c)<=laneHalf))return 'Roadside approach'

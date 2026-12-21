@@ -87,6 +87,8 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium
+      - run: node tests/city-photo-colliders-live.mjs
+        timeout-minutes: 3
       - run: node tests/city-relic-upgrade.mjs
       - run: node tests/new-city-pass-discovery.mjs
       - run: node tests/ride-diagnostics.mjs --stages
@@ -172,6 +174,8 @@ jobs:
         timeout-minutes: 4
       - run: node tests/city-pass-chooser.mjs
         timeout-minutes: 3
+      - run: node tests/city-pass-street-guide-live.mjs
+        timeout-minutes: 2
       - run: node tests/city-pass-map-button-layout.mjs
         timeout-minutes: 2
       - run: node tests/city-map-route-focus.mjs

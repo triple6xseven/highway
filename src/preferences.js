@@ -90,6 +90,7 @@ export function loadPreferences(getStorage,{touchOnly=false,reducedMotion=false}
       const checkpoint=storage.getItem(checkpointKey)
       if(checkpoint===null)saved.quickMode='solo'
       if(touchOnly){
+        if(checkpoint===null)saved.stationLabel=false
         const first=firstRunTouchOptions(null,checkpoint,true)
         Object.assign(saved,first)
         if(first.control==='thumb')saved.mobileCityCoach='pending'

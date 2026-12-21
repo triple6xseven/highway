@@ -86,7 +86,7 @@ The Pearl Gates mark Glassline, and a lighted shuttle crosses its elevated guide
 
 ### Routes from the city
 
-In Solo, LAN or Global, open **Map → Passes** for clues. Unknown entrances have no map marker. Drive into a tunnel approach to reveal its name and pin. The map and the sign over the tunnel share a number and colour. Select **Guide to…** to set a waypoint for a discovered route. The illustrated map keeps the real street grid, record pins and driver buttons in independent layers. A separate numbered layer keeps friends and records easy to find. The old Lyra arch stays open for the lantern run.
+In Solo, LAN or Global, open **Map → Passes** for clues. Unknown entrances have no map marker. Drive into a tunnel approach to reveal its name and pin. The map and the sign over the tunnel share a number and colour. Select **Guide** on a discovered pass to follow actual streets to the public turnoff. The guide stops before the tunnel, so the final turn still belongs to the driver. If no street route can be planned, the picker says so instead of pointing through a building. The illustrated map keeps the real street grid, record pins and driver buttons in independent layers. A separate numbered layer keeps friends and records easy to find. The old Lyra arch stays open for the lantern run.
 
 | Sign | Street district | Route |
 | --- | --- | --- |
@@ -142,13 +142,13 @@ The judge tests crossings against the segment between physics ticks. The slalom 
 
 ### Glassline Court
 
-Look for the folded screens and stone inlays east of the Glassline runway. It is an ordinary roadside landmark, not a timed or separate guided drive.
+Look for the folded screens and stone inlays east of the Glassline runway. It is an ordinary roadside landmark, not a timed or separate guided drive. On a quiet street, the default drift gauge appears only during a slide; timed mountain runs retain the full instrument.
 
 ### Southern scenic loop
 
 Start at **Asterion → Dawn radar**, face south and follow the green-and-brass signs for **Tape Beach → Mount Lyra → Asterion**. The four corners form a 1.44 km loop on existing streets. This is free driving, not a race or a waypoint: the signs point to the next turn, and the runway and Moonshot ramp are not part of the loop.
 
-On a separate detour through Temple Drift, look for the Dawn Dial, a copper blade above an inlaid stone compass. Near Sunset Flight, three low retro shelters mark the beach approach. There are no new gates or road surfaces. The Dawn Dial has a solid plinth; its inlaid apron remains open.
+On a separate detour through Temple Drift, look for the Dawn Dial, a copper blade above an inlaid stone compass. Near Sunset Flight, three shelters use layered ivory roofs, timber soffits and low limestone supports. Only the visible rear supports and seat have contact; the front bay and its flush terrazzo remain open. No new gates or road surfaces. The Dawn Dial has a solid plinth; its inlaid apron remains open.
 
 ### Beyond the avenues
 
@@ -165,7 +165,7 @@ Layout 4 wraps every 2,160 metres on each axis. Three extra 120 m blocks on each
 Street tiles share quad index buffers. Road, facade and prop passes cache nearby grid indices until the camera crosses a cell or the visibility radius changes. Exact per-tile distance and frustum checks still apply.
 Try the secondary roads immediately east and west of the centre for a series of short crests and a long climb. A 59 m high ridge feeds the lantern pass. On Mount Lyra, three clusters of cut stone mark different levels of the existing Lantern Run: warm stone above the first bend, blue in the middle and rose on the opposite verge lower down. They are scenery, not additional gates.
 
-Civic piers use the same box footprints for rendering and contact. In Lyra the middle shrine sits back from the z=480 cross street, leaving the full crossing open. The wheel probes and road vertices use the same periodic 3 m height field. CPU interpolation follows the terrain mesh diagonal. The turn offsets for the pass come from a second 1D field. The street grid, light atlas and periodic world transforms use the same block size. The city protocol includes the layout version. Clients need the same map to join. Little Giant Wood uses the same tapered, nine-sided trunk for the car, chase camera and recovery checks. Decorative crowns and mushroom caps are not landing platforms. Identically versioned City clients are required; existing parking and records stay intact.
+Civic piers use the same box footprints for rendering and contact. In Lyra the middle shrine sits back from the z=480 cross street, leaving the full crossing open. The wheel probes and road vertices use the same periodic 3 m height field. CPU interpolation follows the terrain mesh diagonal. The turn offsets for the pass come from a second 1D field. The street grid, light atlas and periodic world transforms use the same block size. The city protocol includes the layout version. Clients need the same map to join. Little Giant Wood uses the same tapered, nine-sided trunk for the car, chase camera and recovery checks. Decorative crowns and mushroom caps are not landing platforms. The gilded columns in the Glassline gallery share their tapered faces with car, camera and recovery contact. They do not narrow the main passage. Identically versioned City clients are required; existing parking and records stay intact.
 
 Position and peer interpolation use the shortest displacement in each coordinate. The same gate data supplies judging and rendering. Mesh instances are filtered against the current view and distance range. Eco skips the extra glow pass. A marker is a trigger and can be driven through. Buildings and roof surfaces use the solid map.
 

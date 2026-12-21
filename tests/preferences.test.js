@@ -19,9 +19,13 @@ test('fresh touch defaults do not replace checkpoint owners or create a save on 
   const fresh=storage()
   assert.equal(loadPreferences(()=>fresh,{touchOnly:true,reducedMotion:true}).control,'thumb')
   assert.equal(loadPreferences(()=>fresh,{touchOnly:true,reducedMotion:true}).smooth,true)
+  assert.equal(loadPreferences(()=>fresh,{touchOnly:true}).stationLabel,false,'compact radio for new touch-only profiles')
+  assert.equal(loadPreferences(()=>fresh).stationLabel,undefined,'desktop radio default is unchanged')
   assert.equal(fresh.getItem(preferenceKey),null)
   const continuing=storage({[checkpointKey]:'legacy run'})
   assert.equal(loadPreferences(()=>continuing,{touchOnly:true}).control,'touch')
+  assert.equal(loadPreferences(()=>continuing,{touchOnly:true}).stationLabel,undefined,'do not restyle saved rides')
+  assert.equal(loadPreferences(()=>storage({[preferenceKey]:'{"stationLabel":true}'}),{touchOnly:true}).stationLabel,true)
   assert.equal(continuing.getItem(checkpointKey),'legacy run')
 })
 

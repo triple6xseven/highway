@@ -1,3 +1,5 @@
+import {galleryLamp,galleryLampSolid} from './gallery-lamps.js'
+
 // The gate, galleries and crossing share a single footprint with the collision
 // grid. The southern and northern processional ways meet in an open rotunda.
 export const bells=[648,606,554,480,391,329,264]
@@ -54,6 +56,10 @@ for(const z of [648,576,554])add('arch',0,z,.97)
 for(let i=0;i<8;i++)add('vault',0,272+i*16,1)
 // Keep the side entrances on the cross street, beyond the through lanes.
 for(const s of side)add('arch',s*105,480,1.24,Math.PI*s*.5)
+
+// Append after the established solids to keep their stable serial numbers.
+export const galleryLampSolids=keep.filter(s=>s.model==='vault').flatMap(({x,z,scale})=>
+  side.map(s=>galleryLampSolid(x+s*galleryLamp.offset*scale,z,scale)))
 
 export function sanctumWalls(put){
   function wall(x,z,w,d,h,y=0){put({kind:'keep',x,z,w,d,h,y})}

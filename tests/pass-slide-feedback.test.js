@@ -69,7 +69,7 @@ test('mountain gauge displays withheld reasons, suppresses one-frame flicker and
   t.after(()=>{if(prev===undefined)delete globalThis.document;else globalThis.document=prev})
   let next=a.chain
   globalThis.document={createElement:()=>next}
-  const [left,right]=[driftGauge(a.gauge,{hideCityDrift:true}), (next=b.chain,driftGauge(b.gauge,{}))]
+  const [left,right]=[driftGauge(a.gauge,{hideCityDrift:true}), (next=b.chain,driftGauge(b.gauge,{hideCityDrift:false}))]
   const west={city:true,time:1,player:{ridge:2,slip:1.09},localPass:{active:true,waiting:false,slideState:passSlide.spin,multiplier:1,wallUntil:0}}
   const east={city:true,time:1,player:{ridge:10,slip:.38},localPass:{active:true,waiting:false,slideState:passSlide.clean,multiplier:1.31,wallUntil:1.5}}
   left(west,false)
@@ -101,6 +101,44 @@ test('mountain gauge displays withheld reasons, suppresses one-frame flicker and
   east.player.ridge=0
   right(east,false)
   assert(b.chain.hidden&&!b.gauge.hidden,'an ordinary street retains its existing angle gauge only')
+})
+
+test('City free-roam gauge stays out of the way until a slide, without changing manual or pass displays',t=>{
+  const parts=meter(),prev=globalThis.document,saved={}
+  t.after(()=>{if(prev===undefined)delete globalThis.document;else globalThis.document=prev})
+  globalThis.document={createElement:()=>parts.chain}
+  const paint=driftGauge(parts.gauge,saved)
+  const g={city:true,time:0,warps:1,player:{ridge:0,slip:0,v:0}}
+  paint(g,false)
+  assert(parts.gauge.hidden,'no idle 0° gauge in ordinary City')
+  g.player.v=8
+  g.player.slip=.12
+  paint(g,false)
+  assert(!parts.gauge.hidden)
+  assert.equal(parts.angle.textContent,'7°')
+  g.player.slip=0
+  g.time=1
+  paint(g,false)
+  assert(!parts.gauge.hidden,'brief straightening should not flash the gauge')
+  g.time=1.2
+  paint(g,false)
+  assert(parts.gauge.hidden)
+  g.player.slip=.25
+  paint(g,false)
+  assert(!parts.gauge.hidden)
+  g.warps++
+  g.player.slip=0
+  paint(g,false)
+  assert(parts.gauge.hidden,'do not carry the slide cue to another stop')
+  saved.hideCityDrift=false
+  paint(g,false)
+  assert(!parts.gauge.hidden,'honor an explicit saved show choice')
+  saved.hideCityDrift=true
+  paint(g,false)
+  assert(parts.gauge.hidden)
+  g.player.ridge=1
+  paint(g,false)
+  assert(!parts.gauge.hidden,'a mountain pass always keeps its instrument')
 })
 
 test('straight ticks and held contact clear each active pass chain only once',()=>{

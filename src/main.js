@@ -504,7 +504,7 @@ driftToggle.id='cityDriftToggle'
 function driftVisibility(){
   driftToggle.setAttribute('aria-pressed',String(!saved.hideCityDrift))
   driftToggle.textContent='Drift score'
-  driftToggle.title='City and Free Drift · The angle gauge stays visible on mountain passes'
+  driftToggle.title='The City gauge appears while sliding by default. Mountain passes keep it visible.'
 }
 driftToggle.onclick=()=>{saved.hideCityDrift=!saved.hideCityDrift;driftVisibility();save()}
 el('cityDisplays').append(driftToggle)
@@ -2049,7 +2049,7 @@ function hud(){
   const trafficChain=race.city&&race.trafficFlow.combo
   const timedSlide=standings.run?.active&&(race.player.ridge||race.course)
   showDriftGauge(race,slide,standings.run)
-  const streetSlide=!!(race.city&&!gauge.hidden&&!p.ridge&&!race.arena?.active&&race.events?.enabled&&
+  const streetSlide=!!(race.city&&!saved.hideCityDrift&&!race.lookBack&&!p.prototype&&!p.ridge&&!race.arena?.active&&race.events?.enabled&&
     race.line.time>.19&&!race.events.slalom&&!race.events.score)
   if(race.city){
     text(el('flow').firstElementChild,streetSlide?'Drift':'Flow')

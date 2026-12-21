@@ -1,6 +1,7 @@
 import {clamp,wrap} from './atlas.js'
 import {solidsAt} from './blocks.js'
 import {canopyBoom,canopyContact,canopyStemRadius} from './canopy-stems.js'
+import {galleryLampBoom,galleryLampContact} from './gallery-lamps.js'
 import {rockBoom,rockContact,rockProfile} from './rock-footprints.js'
 import {mouthRailTopAt,mouthRailThickness} from './mouth-rails.js'
 
@@ -92,10 +93,10 @@ export function boomLength(p,sn,cs,y,rise,length){
     const pad=b.kind==='tower'?.65:.37
     const x=wrap(b.x-p.x)
     let z
-    if(b.kind==='canopy'){
-      const r=canopyStemRadius+pad+allowed
+    if(b.kind==='canopy'||b.galleryLamp){
+      const canopy=b.kind==='canopy',r=(canopy?canopyStemRadius:b.w*.5)+pad+allowed
       if(Math.abs(x)<r&&Math.abs(z=wrap(b.z-p.z))<r)
-        allowed=canopyBoom(b,-x,y,-z,-sn,length>0?rise/length:0,cs,allowed,pad)
+        allowed=(canopy?canopyBoom:galleryLampBoom)(b,-x,y,-z,-sn,length>0?rise/length:0,cs,allowed,pad)
       continue
     }
     if(b.kind==='rock'){
@@ -141,10 +142,11 @@ export function walls(game,previousY,nearby=solidsAt(game.player.x,game.player.z
   for(let i=0;i<nearby.length;i++){
     const b=nearby[i]
     if(p.altitude>=b.top-(b.kind==='deck'?.55:.035)||p.altitude+height<=b.y)continue
-    if(b.kind==='canopy'){
+    if(b.kind==='canopy'||b.galleryLamp){
+      const canopy=b.kind==='canopy',r=canopy?canopyStemRadius:b.w*.5
       const x=wrap(p.x-b.x),z=wrap(p.z-b.z)
-      if(Math.abs(x)<canopyStemRadius+ex&&Math.abs(z)<canopyStemRadius+ez&&
-        canopyContact(shapedHit,b,p.altitude,x,z,sn,cs,length,width,radius)){
+      if(Math.abs(x)<r+ex&&Math.abs(z)<r+ez&&
+        (canopy?canopyContact:galleryLampContact)(shapedHit,b,p.altitude,x,z,sn,cs,length,width,radius)){
         const {nx,nz,depth}=shapedHit,arm=Math.hypot(length,width)
         strike(game,nx,nz,depth,sn*nx-cs*nz,cs*nx+sn*nz,-arm,arm,length,width)
       }

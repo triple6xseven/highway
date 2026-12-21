@@ -49,7 +49,7 @@ export function floorAt(x,z,altitude,out={}){
   out.structure=null
   out.ramp=null
   for(const slab of solidsAt(x,z)){
-    if(slab.kind==='canopy')continue
+    if(slab.kind==='canopy'||slab.galleryLamp)continue
     if(slab.mouthRail){
       if(slab.top<=out.y||slab.y>altitude+.27||!mouthRailContains(slab,x,z))continue
       const top=mouthRailTopAt(slab,x,z)

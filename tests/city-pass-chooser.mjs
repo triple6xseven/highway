@@ -34,6 +34,48 @@ try{
   await tap('city')
   await page.waitForFunction(()=>highwayReport().phase==='drive'&&!!highwayReport().city)
   await tap('cityStop')
+  const settle=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
+  const checkedTap=async(locator,label)=>{
+    const hit=await locator.evaluate(node=>{
+      const r=node.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2
+      return {x,y,width:r.width,height:r.height,hit:node.contains(document.elementFromPoint(x,y))}
+    })
+    assert(hit.hit&&hit.width>=43.95&&hit.height>=43.95,label+' is not a clear 44 px touch target: '+JSON.stringify(hit))
+    await page.touchscreen.tap(hit.x,hit.y)
+  }
+  for(const [width,height] of [[568,320],[320,568]]){
+    const size=width+'×'+height
+    await page.setViewportSize({width,height})
+    await settle()
+    await checkedTap(el('passView'),size+' Passes')
+    await settle()
+    const selected=page.locator('#passList [aria-pressed="true"]')
+    assert.equal(await selected.getAttribute('data-pass'),'ridge5','Nearest known route at Glassline')
+    const nearest=await selected.evaluate(node=>{
+      const r=node.getBoundingClientRect(),clip=node.parentElement.getBoundingClientRect()
+      return {top:r.top,bottom:r.bottom,clipTop:clip.top,clipBottom:clip.bottom,mapScroll:document.getElementById('cityMap').scrollTop}
+    })
+    assert(nearest.top>=nearest.clipTop-1&&nearest.bottom<=nearest.clipBottom+1&&nearest.mapScroll===0,
+      size+' selected route is not fully visible inside its own list: '+JSON.stringify(nearest))
+    await checkedTap(selected,size+' selected Cloud Orchard row')
+    await el('weatherView').focus()
+    await page.keyboard.press('Tab')
+    const first=await page.evaluate(()=>document.activeElement?.closest('#passPins,#passList')?.id)
+    assert(first,size+' Tab landed on an invisible district tile instead of a pass control')
+    await checkedTap(el('passStandings'),size+' Records')
+    assert.equal(await page.evaluate(()=>document.activeElement?.id),'leaveDescent')
+    await page.keyboard.press('Escape')
+    assert(await el('descentBoard').isHidden())
+    assert(await el('cityMap').isVisible())
+    assert.equal(await page.evaluate(()=>document.activeElement?.id),'passStandings','Records returns focus to opener')
+    assert.equal(await selected.getAttribute('data-pass'),'ridge5','Records returns to the same pass')
+    await checkedTap(el('mapView'),size+' Explore')
+    await el('weatherView').focus()
+    await page.keyboard.press('Tab')
+    assert.equal(await page.evaluate(()=>document.activeElement?.dataset.zone),'0','Explore restores keyboard access to districts')
+  }
+  await page.setViewportSize({width:896,height:414})
+  await settle()
   await tap('passView')
   const route=page.locator('#passList button').filter({hasText:'Ember Circuit'})
   await route.tap()
@@ -89,7 +131,7 @@ try{
     return r.phase==='drive'&&r.city?.pass==='Ember Circuit'&&!r.city.map&&r.descent?.direction===1
   })
   assert.deepEqual(errors,[])
-  console.log('City Pass actions fit six iPhone viewports, selection survived rotation, and the compact Summit tap entered Ember Circuit.')
+  console.log('Compact Passes reveals the selection, skips blank atlas zones and restores focus after Records. Six viewports and touch Summit verified.')
 }finally{
   await browser?.close()
   await server.close()

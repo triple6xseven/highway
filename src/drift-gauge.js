@@ -10,11 +10,25 @@ export function driftGauge(gauge,saved){
   gauge.append(chain)
   let prior,last,priorMultiplier,priorWall,priorState
   let owner,candidate,showing,since=0
+  let ride,warp,streetUntil=-Infinity,lastTime=-Infinity
   return (g,slide,pass=g.localPass)=>{
-    // A pass always gets its angle meter. Leaving a slip road restores
-    // the driver's city preference without changing it in storage.
-    const enabled=g.lesson||g.course||g.player.ridge||(!saved.hideCityDrift&&(slide||g.city))
-    const hidden=!enabled||!!(g.lookBack||g.player.prototype)
+    const p=g.player,slip=p.slip||0,now=g.time
+    if(ride!==g||warp!==g.warps||now<lastTime){
+      ride=g
+      warp=g.warps
+      streetUntil=-Infinity
+    }
+    lastTime=now
+    // Keep race instruments on purpose-built runs. On an ordinary City
+    // street, an untouched preference stays quiet until a real slide.
+    // Existing explicit Show/Hide choices are not changed.
+    const standard=!!(g.lesson||g.course||p.ridge)
+    const street=g.city&&!standard&&!slide&&saved.hideCityDrift===undefined
+    const blocked=g.lookBack||p.prototype
+    if(street&&!blocked&&Math.abs(p.v)>4&&Math.abs(slip)>(now<streetUntil ? .056 : .105))streetUntil=now+1.15
+    if(!street||blocked)streetUntil=-Infinity
+    const enabled=standard||!saved.hideCityDrift&&(slide||g.city&&(!street||now<streetUntil))
+    const hidden=!enabled||!!blocked
     if(gauge.hidden!==hidden)gauge.hidden=hidden
     if(hidden){owner=null;return}
     const scored=!!(pass?.active&&(g.course||g.player.ridge))
@@ -43,7 +57,6 @@ export function driftGauge(gauge,saved){
         priorWall=wall
       }
     }else owner=null
-    const slip=g.player.slip||0
     const degrees=Math.round(Math.abs(slip)*180/Math.PI)
     if(degrees!==last){
       angle.textContent=degrees+'°'

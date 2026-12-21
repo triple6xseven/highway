@@ -5,6 +5,7 @@ import {ChangedRows} from './instance-rows.js'
 import {size,hash,wrap,smooth,eventById} from './atlas.js'
 import {lights} from './nightlife.js'
 import {keep,bells} from './keep-plan.js'
+import {galleryLamp} from './gallery-lamps.js'
 
 const {rock,slate,brass,light,lancet,rose}=abbeyKit
 const signs=[-1,1]
@@ -68,7 +69,7 @@ function gatehouse(){
 
 // Repeating galleries form a drive-through nave. A stone ceiling, transverse
 // vaults and ribs in perspective keep the inside distinct from the facade.
-function gallery(){
+export function gallery(){
   const {column,rib,glass,quad,pinnacle,finish}=abbeyKit.sculpture()
   // Modules repeat every 16 m. Keep the end lancets inside their own
   // bay; the old ±7 m centers overlapped their neighbors on one plane.
@@ -86,7 +87,8 @@ function gallery(){
       column(11.51*s,0,z,.68,13.21,.68,slate,.85,6)
       column(11.51*s,9.61,z,.72,.26,.72,brass,1,6)
       if(j===2){
-        column(s*10.94,1,z,1.22,3.61,1.22,brass,.51,6)
+        const {offset,y,width,height,taper,n}=galleryLamp
+        column(s*offset,y,z,width,height,width,brass,taper,n)
         column(s*10.94,4.51,z,1.33,.32,1.33,light,.85,6)
       }
     }
