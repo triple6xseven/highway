@@ -61,7 +61,7 @@ const create=runInNewContext(`
   const quickDrive=mode=>launches.push(mode)
   ${section('function screenChange(','function savedRun(){')}
   ${section('function hide(leaving=false){',"window.addEventListener('pagehide'")}
-  ${section('function showPage(){',"window.addEventListener('pageshow'")}
+  ${section('function showPage(',"window.addEventListener('pageshow'")}
   ${section('function warmCityFrom(','function begin({')}
   ${entry.replace(splitImport,'loadSplit()')}
   return {
