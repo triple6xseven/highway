@@ -28,6 +28,18 @@ try{
   await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort())
   await context.routeWebSocket('**/*',s=>s.close())
   await context.addInitScript(cityHandoff=>{
+    // The test injects pressure into FrameBudget below. Keep unrelated
+    // phone auto-pause from reacting to software WebGL stalls on the runner.
+    // Preserve native cadence above 10 Hz; no production clocks are changed.
+    const realFrame=requestAnimationFrame.bind(window)
+    let stamp,now=performance.now()
+    window.requestAnimationFrame=callback=>realFrame(t=>{
+      if(stamp!==t){
+        now+=stamp===undefined?1000/60:Math.min(100,t-stamp)
+        stamp=t
+      }
+      callback(now)
+    })
     if(cityHandoff)localStorage.setItem('highway.city.explore1','ridge4')
     Object.defineProperty(navigator,'onLine',{value:false})
     Object.defineProperty(navigator,'getGamepads',{value:()=>[]})
