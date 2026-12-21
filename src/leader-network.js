@@ -1,3 +1,4 @@
+import {globalPassSuffix} from './mountain-contract.js'
 import {ghostMax,readTape} from './world-ghost.js'
 
 const base=import.meta.env?.VITE_HIGHWAY_RECORDS||'https://highway-link.triple6xseven.workers.dev/records-v1'
@@ -48,6 +49,12 @@ export async function watchLeaderWithRefresh(initial,{download,refresh,current})
 
 export async function downloadLeader(id,key,film,leader){
   if(!uuid(film)||!leader)throw Error('No recording yet')
+  const [kind,,,course,...version]=id.split('/')
+  let layout
+  if(key!=='value'){
+    if(globalPassSuffix(kind,Number(course))!==[course,...version].join('/'))throw Error('Incompatible recording')
+    if(version.length)layout=Number(version[0].slice('layout'.length))
+  }
   const url=base+'/'+id+'?ghost='+key+'&id='+film
   const r=await fetch(url,{signal:AbortSignal.timeout(9000),cache:'no-store'})
   if(r.status===404||r.status===410){
@@ -74,8 +81,7 @@ export async function downloadLeader(id,key,film,leader){
       size+=value.byteLength
     }
   }finally{reader.releaseLock()}
-  const [kind,,,course]=id.split('/')
-  const tape=readTape(bytes.buffer.slice(0,size),kind,key==='value'?null:+course,leader)
+  const tape=readTape(bytes.buffer.slice(0,size),kind,key==='value'?null:+course,leader,layout)
   if(!tape)throw Error('Incompatible recording')
   return {...tape,id:film,key}
 }

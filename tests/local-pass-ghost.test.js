@@ -6,13 +6,14 @@ import {Drift} from '../src/drift.js'
 import {stepSeconds} from '../src/physics/version.js'
 import {profiles} from '../src/physics/profiles.js'
 import {startPass,activatePass,stepPass} from '../src/touge-run.js'
-import {PassRun,passEnabled} from '../src/pass-run.js'
+import {PassRun,passEnabled,passForecast,passDivision} from '../src/pass-run.js'
 import {PassRecorder} from '../src/leader-recorder.js'
 import {readTape,readLocalPassTape,markLocalPassTape} from '../src/world-ghost.js'
 import {saveLocalPassGhost,readLocalPassGhost} from '../src/local-pass-ghost.js'
 import {PassGhosts} from '../src/pass-ghosts.js'
 import {followRoad} from './pilot.js'
-import {isLocalPass,mountainRoute,passIndexFromPose,passStorageKey} from '../src/mountain-contract.js'
+import {globalPassSuffix,hasPreviousPassLayout,isSharedPass,mountainRoute,passIndexFromPose,passStorageKey} from '../src/mountain-contract.js'
+import {readLocalPassBoard} from '../src/local-pass-board.js'
 import {identity} from '../src/city/record-identity.js'
 import {categories,emptyTable,passTable,readTable,recordFinish,validFinish} from '../src/pass-standings.js'
 
@@ -42,9 +43,10 @@ function lap(){
 
 test('a real Orbital Descent finish can be restored as a personal ghost on the same road',()=>{
   const {tape,row}=lap(),storage=memory()
-  assert.equal(tape[24],0,'unmodified recorder output is not marked for local storage yet')
+  assert.equal(tape[24],0x47,'fresh extra-course finish belongs to its versioned world layout')
   assert.equal(saveLocalPassGhost(board,row,tape,['time'],storage),true)
-  assert.equal(tape[24],0,'saving a local copy does not mutate any potential upload')
+  assert.equal(tape[24],0x47,'saving a local copy does not mutate a potential Global upload')
+  assert(readTape(tape.buffer,'descent2',14,{...row,weather:'clear'},2))
   // Load into a fresh Ghost pack as a new launch or a page reload would.
   const clip=readLocalPassGhost(board,row,'time',storage)
   assert.equal(clip.personal,true)
@@ -136,23 +138,18 @@ function component(from,to){
   return boardsSource.slice(a,b)
 }
 const openBoard=runInNewContext(`
-({storage,PassRun,PassRecorder,PassGhosts,passEnabled,mountainRoute,passIndexFromPose,isLocalPass,passStorageKey,
+({storage,mode,PassRun,PassRecorder,PassGhosts,passEnabled,passForecast,passDivision,mountainRoute,passIndexFromPose,isSharedPass,globalPassSuffix,hasPreviousPassLayout,readLocalPassBoard,passStorageKey,
    identity,categories,emptyTable,passTable,readTable,recordFinish,validFinish,readLocalPassGhost,saveLocalPassGhost})=>{
-  const saved={quickMode:'solo'},leaders=new PassGhosts(),panel={open:false},chip={hidden:false},tables=new Map()
+  const saved={quickMode:mode},leaders=new PassGhosts(),panel={open:false},chip={hidden:false},cache=new Map(),network=[]
+  const navigator={onLine:true}
   const localStorage=storage,passIndex=14,nickname=()=>'Fresh Driver',passNickname=name=>name
   const isSoloNitroPractice=()=>false,foxfire=()=>false,enabled=()=>true
   let run,owner,active,detail,generation=0,pending=null,watchRequest=null,prior=null,current,referenceChecks=0
-  const game=()=>current,draw=()=>{},shareRuns=()=>false
-  const fetchBoard=()=>{throw Error('Local-only finish tried to publish or fetch')}
+  const game=()=>current,draw=()=>{}
+  ${component('  const shareRuns=', '  const enabled=')}
+  const fetchBoard=(b,entry,reload,pilot,tape)=>network.push({id:b.id,entry,tape})
   const fillPractice=()=>referenceChecks++
-  function book(index,g,direction){
-    const division='standard',city=!!g.city,table=passTable(direction,city),common=passStorageKey(table,'all',division,index)
-    if(!tables.has(common)){
-      const raw=storage.getItem(common),local=raw?readTable(JSON.parse(raw),division):emptyTable()
-      tables.set(common,{index,city,direction,division,common,local,localOnly:isLocalPass(index),forecast:'clear'})
-    }
-    return tables.get(common)
-  }
+  ${component('  function book(', '  function refresh(')}
   ${component('  function fillPersonal(','  function reflect(')}
   ${component('  async function autoPace(','  echo.onclick')}
   ${component('  function finish(','  function personal(')}
@@ -160,12 +157,13 @@ const openBoard=runInNewContext(`
   return {
     select(g){current=g;attach(g);active=book(run.index,g,run.direction);return autoPace()},
     tick,local:()=>leaders.timeLocal,pace:g=>leaders.pace(g,run),referenceChecks:()=>referenceChecks,
-    row:()=>active.local.time[0]
+    row:()=>active.local.time[0],finish,network
   }
 }
 `)
-function localBoard(storage){
-  return openBoard({storage,PassRun,PassRecorder,PassGhosts,passEnabled,mountainRoute,passIndexFromPose,isLocalPass,
+function localBoard(storage,mode='solo'){
+  return openBoard({storage,mode,PassRun,PassRecorder,PassGhosts,passEnabled,passForecast,passDivision,mountainRoute,passIndexFromPose,isSharedPass,globalPassSuffix,hasPreviousPassLayout,
+    readLocalPassBoard:(...args)=>readLocalPassBoard(...args,storage),
     passStorageKey,identity,categories,emptyTable,passTable,readTable,recordFinish,validFinish,
     readLocalPassGhost:(b,r,k)=>readLocalPassGhost(b,r,k,storage),
     saveLocalPassGhost:(b,r,t,k)=>saveLocalPassGhost(b,r,t,k,storage)})
@@ -194,4 +192,30 @@ test('shipping local board callbacks record a fresh run and reload its linked Gh
   assert.equal(ghost.tape.personal,true)
   assert.equal(ghost.tape.index,14)
   assert.equal(ghost.s,0)
+})
+
+test('a solo-drive Orbital finish uses the layout-bound Global board only in Global mode',async()=>{
+  const {receipt,tape}=lap()
+  for(const mode of ['global','solo','lan']){
+    const storage=memory(),app=localBoard(storage,mode),g=new Drift(668,1)
+    assert(startPass(g,'practice',1,{index:14}))
+    assert.equal(!!g.match,false,'unpaired downhill never relies on a multiplayer room')
+    await app.select(g)
+    app.finish({...receipt,valid:false},tape,g,'Fresh Driver')
+    assert.equal(app.network.length,0)
+    assert.equal(app.row(),undefined)
+    app.finish({...receipt},tape,g,'Fresh Driver')
+    assert.equal(app.row().time,receipt.time)
+    assert.equal(app.local().personal,true)
+    assert.equal(app.local().duration,receipt.time)
+    assert.equal(app.network.length,mode==='global'?1:0,mode)
+    if(mode==='global'){
+      const [post]=app.network
+      assert.equal(post.id,'descent2/clear/standard/14/layout2')
+      assert.equal(post.entry.name,'Fresh Driver')
+      assert.equal(post.entry.time,receipt.time)
+      assert.equal(post.tape,tape,'submit the recorded drive, not a local clone or bundled film')
+      assert(readTape(tape.buffer,'descent2',14,{...post.entry,weather:'clear'},2))
+    }
+  }
 })

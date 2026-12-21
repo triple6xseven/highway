@@ -31,7 +31,7 @@ function fixture({recording=false,details=recording,gpu=false,capped=false,hidde
     world:{target,widePassPacing:wide,renderer:{},requestCityVisuals:()=> 'ready',markers(){},adapt(...args){adaptation=args;return work('adapt',200,true)()},warmCockpit:work('warm',25,true),draw:drawThrows?()=>{work('draw',22)();throw Error('draw failed')}:work('draw',22)},
     pacer:{due:(...opts)=>{pacing=opts;return !capped}},dirtyFrame:false,race:{city,course,player:{ridge}},localFlight:()=>false,driverPending:()=>true,sync:work('sync',5),
     workshop:{showroom:{}},saved:{graphics:{target:fpsMode,saver}},device:{tier:'standard',ios:phone,android},driveStats:{hidden:true},wheel:{enabled:false},
-    wheelMeter:{hidden:true},visibleView:()=> 'driver',meet:{studio:false},inCabin:()=>false,standings:{pace:()=>null},
+    wheelMeter:{hidden:true},visibleView:()=> 'driver',meet:{studio:false},inCabin:()=>false,standings:{pace:()=>null},reflex:{pose:()=>null},
     touchLayout:{},lobbyProfile:{},hangar:{},showAssist:()=>events.push('assistChanged'),notify:()=>events.push('pressureWarning'),
     pause(){events.push('pressurePause');env.phase='pause';env.cityMap.visible=false},
     cityMap:{},streams:{pickerOpen:false},label:null,underwater:()=>false,input:{manualDriveActive:()=>false,look:{tick:()=>null}},rev:{preview:()=>null},flow:0,hud:work('hud',2),fps:{draw:work('fps',1)}}

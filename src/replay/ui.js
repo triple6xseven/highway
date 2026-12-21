@@ -152,7 +152,7 @@ export function instantReplay(saved,renderer,invalidate,radio){
     const title=get('filmLeader')
     get('leaderSpeed').hidden=title.hidden=false
     const leg=trace.mountain?(trace.direction===1?'DOWNHILL':'UPHILL'):'GLOBAL'
-    const badge=trace.reference?'PRACTICE':trace.personal?'LOCAL PB':'#1'
+    const badge=trace.reference?'RIVAL REPLAY':trace.personal?'LOCAL PB':'#1'
     title.firstChild.textContent=badge+' · '+leg+(trace.key==='drift'?' · DRIFT':'')
     title.lastChild.textContent=trace.leader.name+' · '+trace.leader.car
     panel.classList.add('worldRun')

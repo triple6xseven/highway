@@ -11,7 +11,7 @@ try{
   const [url]=server.resolvedUrls.local
   const origin=new URL(url).origin,requests=[],errors=[]
   browser=await chromium.launch(process.platform==='win32'?{channel:'chromium'}:
-    {args:['--enable-unsafe-swiftshader','--disable-dev-shm-usage']})
+    {executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:['--enable-unsafe-swiftshader','--disable-dev-shm-usage']})
   const {defaultBrowserType,...phone}=devices['iPhone 11 Pro Max landscape']
   const context=await browser.newContext({...phone,viewport:{width:896,height:414},
     deviceScaleFactor:1,serviceWorkers:'block'})
@@ -19,6 +19,11 @@ try{
     const location=new URL(r.request().url())
     if(location.origin===origin)return r.continue()
     requests.push(location.pathname)
+    if(location.pathname.startsWith('/records-v1/')){
+      assert.equal(r.request().method(),'GET')
+      const rows={time:[],drift:[]}
+      return r.fulfill({headers:{'access-control-allow-origin':'*'},json:{rows,overall:rows,ghosts:{}}})
+    }
     return r.abort('blockedbyclient')
   })
   await context.routeWebSocket('**/*',s=>s.close())
@@ -64,17 +69,20 @@ try{
     finally{await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})}
     assert.equal(await page.evaluate(()=>highwayReport().hits),0)
     await tap('passRanks')
-    assert.equal(await page.locator('#descentScope').inputValue(),'local')
-    assert(await page.locator('#descentScope').isDisabled())
-    assert.match(await page.locator('#descentRules').innerText(),/Solo · Local records/i)
+    assert.equal(await page.locator('#descentScope').inputValue(),'all')
+    assert(await page.locator('#descentScope').isEnabled())
+    await page.waitForFunction(()=>document.querySelector('#descentBoard footer').textContent.includes('Global'))
+    await page.locator('#descentScope').selectOption('local')
+    assert.match(await page.locator('#descentBoard footer').innerText(),/on this device/i)
+    assert(requests.includes('/records-v1/'+(direction===1?'descent2':'ascent2')+'/clear/standard/'+(8+i)+'/layout2'))
     await tap('leaveDescent')
     await tap('pause')
     await tap('home')
     await page.waitForFunction(()=>highwayReport().phase==='menu')
-    console.log(name+': '+(direction===1?'downhill':'uphill')+', touch driving, local board, unchanged Global preference')
+    console.log(name+': '+(direction===1?'downhill':'uphill')+', touch driving, versioned Global board and separate Local PB')
   }
-  assert(!requests.some(path=>/records-v1\/(descent|ascent)2\/[^/]+\/[^/]+\/(8|9|10)(?:\/|$)/.test(path)),
-    'the shipped server must never receive new local-only route IDs')
+  assert(!requests.some(path=>/records-v1\/(descent|ascent)2\/[^/]+\/[^/]+\/(8|9|10)$/.test(path)),
+    'never read a bare, unversioned board for a rebuilt road')
   assert.deepEqual(errors,[])
 }finally{
   await browser?.close()

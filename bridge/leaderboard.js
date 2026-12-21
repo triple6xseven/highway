@@ -2,7 +2,7 @@ import {isMountainBoard,forecasts,validFinish,recordFinish,emptyTable} from '../
 import {recording,updateFilms} from './recording.js'
 import {boardIds,cityBoardFor,validScore} from '../src/city/record-format.js'
 import {identity,validCar} from '../src/city/record-identity.js'
-import {isSharedPass} from '../src/mountain-contract.js'
+import {globalPassSuffix,passCourseLayout} from '../src/mountain-contract.js'
 
 const origin='https://triple6xseven.github.io'
 const headers={'Access-Control-Allow-Origin':origin,'Cache-Control':'no-store'}
@@ -12,14 +12,18 @@ const today=()=>Math.floor(Date.now()/86400000)
 export function boardKey(url){
   const [,kind,weather,physics,day]=url.pathname.split('/').slice(1)
   if(!forecasts.includes(weather)||!['standard','adrenaline'].includes(physics))return null
+  let suffix=day===undefined?'':'/'+day,layout
   if(isMountainBoard(kind)){
-    if(!/^(?:0|[1-9][0-9]*)$/.test(day)||!isSharedPass(Number(day)))return null
+    if(!/^(?:0|[1-9][0-9]*)$/.test(day))return null
+    const index=Number(day),course=globalPassSuffix(kind,index)
+    if(course===null)return null
+    suffix='/'+course
+    if(course!==day)layout=passCourseLayout(kind,index)
   }else if(kind==='daily'){
     if(day!==String(today())&&day!==String(today()-1))return null
   }else if(!boardIds.includes(kind)||(day!==undefined&&cityBoardFor(day)!==kind))return null
-  if(url.pathname!==['','records-v1',kind,weather,physics,...(day===undefined?[]:[day])].join('/'))return null
-  const suffix=day===undefined?'':'/'+day
-  return {kind,key:url.pathname,weather,physics,suffix,group:'/overall-v1/'+kind+suffix}
+  if(url.pathname!==['','records-v1',kind,weather,physics].join('/')+suffix)return null
+  return {kind,key:url.pathname,weather,physics,suffix,group:'/overall-v1/'+kind+suffix,...layout&&{layout}}
 }
 
 const lowerWins=kind=>['daily','pulse','slalom'].includes(kind)

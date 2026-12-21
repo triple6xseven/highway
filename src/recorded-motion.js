@@ -25,8 +25,8 @@ export function recordedMotion(tape){
   // Prefix data grows only as far as the furthest watched knot. Playback
   // speed, browser cadence, and seeks cannot change the wheel phase.
   const prefix=new Float32Array((last+1)*3),cuts=new Uint16Array(last+1)
-  const a={},b={},window=[{i:-1},{i:-1},{i:-1}]
-  let made=0
+  const window=[{i:-1},{i:-1},{i:-1}]
+  let made=0,arrivalEnd=-1,a={},b={}
   function pose(ms,out){
     if(!course)return cityPose(tape,ms,out)
     tape.sample(ms,out)
@@ -37,7 +37,7 @@ export function recordedMotion(tape){
     out.azimuth=angle(course.heading(out.s)+out.yaw)
     return out
   }
-  function measure(i){
+  function measure(i,catching=false){
     const out=window[i%window.length]
     if(out.i===i)return out
     out.i=i
@@ -46,7 +46,14 @@ export function recordedMotion(tape){
       return out
     }
     const start=i*step,end=Math.min(duration,start+step),seconds=(end-start)*.001
-    pose(start,a);pose(end,b)
+    if(catching){
+      // A late download or seek walks many complete intervals in one draw.
+      // Reuse an endpoint only within that walk, not across cuts or seeks.
+      if(arrivalEnd===i){const prev=a;a=b;b=prev}
+      else pose(start,a)
+      pose(end,b)
+      arrivalEnd=i+1
+    }else{pose(start,a);pose(end,b)}
     const dx=course?b.x-a.x:wrap(b.x-a.x),dz=course?b.z-a.z:wrap(b.z-a.z)
     const turn=angle(b.azimuth-a.azimuth),body=a.azimuth+.5*turn,steer=(a.steer+b.steer)*.5
     const longitudinal=dx*Math.sin(body)-dz*Math.cos(body),side=dx*Math.cos(body)+dz*Math.sin(body)
@@ -61,9 +68,11 @@ export function recordedMotion(tape){
   }
   function complete(through){
     // Within a moving replay this loop normally advances just one interval.
+    const catching=through-made>window.length
+    if(catching)arrivalEnd=-1
     while(made<through){
       const offset=made*3
-      const segment=measure(made)
+      const segment=measure(made,catching)
       prefix[offset+3]=prefix[offset]+segment.front
       prefix[offset+4]=prefix[offset+1]+segment.rear
       prefix[offset+5]=prefix[offset+2]+segment.length

@@ -276,7 +276,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   const frustum=new T.Frustum(),matrix=new T.Matrix4(),target=new T.Vector3()
   const mount=new DriveCamera(),mountainChase=passChase(),nitroView=new NitroView()
   let drive=0,roadRush=0,boom=9,yaw=0,base=0,last=null,warp=-1,previousView='',ignoreLaunch=null
-  function render(g,hero,view,w,h,quality,dt,flow,reduced,emerald,eco,shake,look,pacer,leader,passLens,summit){
+  function render(g,hero,view,w,h,quality,dt,flow,reduced,emerald,eco,shake,look,pacer,leader,passLens,summit,rivalCar,rival){
     tags=g.splitTags??defaultTags
     const p=g.player
     const test=p.prototype,air=test>bike
@@ -395,6 +395,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     commitCityProjection(camera,w,h,offset)
     camera.updateMatrixWorld()
     const viewProjection=matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+    let rivalVisible=false
     rain.apply(scene,g,eco,reduced)
     u.tideTime.value=g.time*(reduced ? .31 : 1)
     try{
@@ -413,6 +414,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       arena(g,camera,frustum,reduced,names)
       if(naming)names.finish()
       if(leader)pacer.draw(scene,leader,p,null,w,h)
+      if(rival)rivalVisible=rivalCar.draw(scene,rival,p,null,w,h)
       if(town.visible){
         blocks(p,eco,frustum,camera.position,busy,dt,reset,g,reduced)
         keep(g,frustum,eco,reduced)
@@ -441,7 +443,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       ridge.finish()
     }
     if(fp&&!test&&!fromSeat)overlay(p,rack.angle,emerald,reduced,look)
-    let visible=Number(hero.visible)+hangar.visible()
+    let visible=Number(hero.visible)+Number(rivalVisible)+hangar.visible()
     for(const rider of riders)if(rider.model?.visible)visible++
     return visible
   }

@@ -3,7 +3,7 @@
 // Pass coordinates are metres from the start line and right of the tangent.
 // Street coordinates use the nearest periodic image of the city.
 import {versions} from './physics/version.js'
-import {isSharedPass,mountainRoute,tougeLength,tougeVersion} from './mountain-contract.js'
+import {isSharedPass,passCourseLayout,tougeLength,tougeVersion} from './mountain-contract.js'
 import {cityScoring,cityVersion} from './city/record-format.js'
 import {carAt} from './city/record-identity.js'
 import {wrap,half} from './city/grid.js'
@@ -12,7 +12,7 @@ import {forecasts,isMountainBoard,uphillBoard} from './pass-standings.js'
 export const ghostHeader=32,poseSize=16,poseLimit=4001
 export const ghostMax=ghostHeader+poseLimit*poseSize
 const magic=0x48574731
-const localMark=0x4c
+const localMark=0x4c,worldLayoutMark=0x47
 const kinds=['descent1','ascent1','radar','pulse','slalom','drift','jump','flow','daily',
   'descent2','ascent2','ridgeDown2','ridgeUp2']
 const presets=['sport','pro','adrenaline','downhill']
@@ -53,21 +53,19 @@ export function stampTape(bytes,{kind,index,variant,duration,step,points,weather
   v.setUint8(21,index==null?cityScoring:versions.scoring)
   v.setUint8(22,versions.profiles)
   v.setUint8(23,versions.conditions)
-  if(local)markLocalPassTape(bytes,kind,index)
+  const layout=passCourseLayout(kind,index)
+  // Ordinary old shared boards keep their original, untagged HWG1 bytes.
+  const mark=layout?(local?localMark:!isSharedPass(index)?worldLayoutMark:0):0
+  v.setUint8(24,mark)
+  v.setUint8(25,mark?layout:0)
   return bytes
-}
-
-function localLayout(kind,index){
-  if(!['descent2','ascent2','ridgeDown2','ridgeUp2'].includes(kind))return
-  const route=mountainRoute(index)
-  if(route&&(!kind.startsWith('ridge')||route.pose!==null))return route.layout
 }
 
 // Clone before calling this on a finish that may also go to the server.
 // A local tape names its physical layout explicitly without changing the
 // byte format, eligibility or version of any public scores or recordings.
 export function markLocalPassTape(bytes,kind,index){
-  const layout=localLayout(kind,index)
+  const layout=passCourseLayout(kind,index)
   if(!layout||!(bytes instanceof Uint8Array)||bytes.byteLength<ghostHeader)return false
   const v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
   v.setUint8(24,localMark)
@@ -77,24 +75,28 @@ export function markLocalPassTape(bytes,kind,index){
 
 // The worker and viewer check the same bounded wire format against the
 // *current* winning row. A valid envelope is not proof of an honest drive.
-export function readTape(buffer,kind,index,leader){
-  return readGhostTape(buffer,kind,index,leader,false)
+export function readTape(buffer,kind,index,leader,layout){
+  return readGhostTape(buffer,kind,index,leader,false,layout)
 }
 
 export function readLocalPassTape(buffer,kind,index,leader){
   return readGhostTape(buffer,kind,index,leader,true)
 }
-function readGhostTape(buffer,kind,index,leader,local){
+function readGhostTape(buffer,kind,index,leader,local,worldLayout){
   if(!(buffer instanceof ArrayBuffer)||buffer.byteLength>ghostMax||!leader)return null
   const n=(buffer.byteLength-ghostHeader)/poseSize
   if(!Number.isInteger(n)||n<2)return null
   const v=new DataView(buffer),mountain=isMountainBoard(kind)
   const variant=v.getUint8(6),duration=v.getUint32(8),step=v.getUint16(16)
   const points=v.getUint32(12),weather=forecasts[v.getUint8(18)]
-  const layout=local?localLayout(kind,index):0
-  if(local?(!layout||v.getUint8(24)!==localMark||v.getUint8(25)!==layout):v.getUint8(24)===localMark)return null
+  const scoped=worldLayout!==undefined,mark=v.getUint8(24)
+  if(local||scoped){
+    const layout=passCourseLayout(kind,index)
+    if(!layout||mark!==(local?localMark:worldLayoutMark)||v.getUint8(25)!==layout||
+        scoped&&(worldLayout!==layout||isSharedPass(index)))return null
+  }else if(mark===localMark||mark===worldLayoutMark)return null
   if(v.getUint32(0)!==magic||!kinds.includes(kind)||kinds[v.getUint8(4)]!==kind||
-      (mountain?index!==v.getUint8(5)||!local&&!isSharedPass(index):v.getUint8(5)!==255)||
+      (mountain?index!==v.getUint8(5)||!local&&!scoped&&!isSharedPass(index):v.getUint8(5)!==255)||
       v.getUint8(19)!==(mountain?tougeVersion:cityVersion)||v.getUint8(20)!==versions.physics||
       v.getUint8(21)!==(mountain?versions.scoring:cityScoring)||v.getUint8(22)!==versions.profiles||
       v.getUint8(23)!==versions.conditions||!weather||leader.weather!==weather||

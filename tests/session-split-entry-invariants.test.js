@@ -43,7 +43,7 @@ const create=runInNewContext(`
     rewindConsumed=false,rearTouch=null,padMirror=false,last=0,idleTime=0,dirtyFrame=false
   const phonePressure=new SoloPhonePressure()
   const localFlightPose=inert,touchLayout=inert,
-    phoneFeel=inert,radio=inert,rev=inert,replay={active:false,show:idle},standings=inert,cityMap=inert,mirrorKeys=inert,
+    phoneFeel=inert,radio=inert,rev=inert,replay={active:false,show:idle},standings=inert,reflex=inert,cityMap=inert,mirrorKeys=inert,
     lobbyProfile=inert,meet=inert,academy=inert,mountain=inert,input=inert,buildStatus=inert,fps=inert,
     stats=inert,streams=inert,workshop=inert
   const rewind={active:false},garageFromRoom=false,flow=0

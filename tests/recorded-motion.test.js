@@ -96,3 +96,21 @@ test('Watch uses the validated recording model and real Solo vs City route witho
     assert.equal(g.setup.name,carAt(variant))
   }
 })
+
+test('late acquisition projects a shared road knot only once (Solo and City)',()=>{
+  for(const city of [false,true]){
+    const pack=Uint8Array.from(readFileSync(new URL('../public/'+(city?'paces.hwg':'solo-paces.hwg'),import.meta.url)))
+    const clip=unpackLines(pack.buffer,2,1,city).drift
+    let projected=0
+    const motion=recordedMotion({...clip,sample(ms,out){projected++;return clip.sample(ms,out)}})
+    const p={},rack={},at=ms=>motion.sample(ms,motion.pose(ms,p),rack)
+    const t=Math.floor(clip.duration*.8/clip.step)*clip.step
+    at(t)
+    // Includes the exact display pose and its separate live interval.
+    // Recovery cuts can need fewer knots.
+    assert(projected<=t/clip.step+4,projected+' projections for '+t/clip.step+' intervals')
+    const expected={...p,...rack}
+    at(0);at(clip.duration);at(t)
+    assert.deepEqual({...p,...rack},expected)
+  }
+})

@@ -30,6 +30,8 @@ import {mountainCard} from './mountain-cards.js'
 import { passes,selectPass,passIndex,tougeLength,isLocalPass } from './touge-track.js'
 import {acceptFront} from './city/climate.js'
 import {passEnabled,onPass,retryDirection} from './pass-run.js'
+import {ReflexRival} from './reflex-rival.js'
+import {reflexRivalControls} from './reflex-rival-controls.js'
 import {passBoards} from './pass-boards.js'
 import { installTouge } from './touge-ui.js'
 import { activateLesson, judgeLesson, startLesson } from './academy.js'
@@ -466,6 +468,7 @@ function watchLeader(trace){
   })
 }
 const standings=passBoards(saved,()=>race,parkCity,(m,i,d)=>room.recordChange(m,i,d),watchLeader,restartPass,save,(variant,key)=>world.warmGhost(variant,key))
+const reflex=reflexRivalControls(new ReflexRival(),saved,save,el('challengeReflexCore'),document.querySelector('#descentChip>strong'),standings.rivalFinish)
 const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,startPass:enterPass,startOrbitalDescent:enterOrbitalDescent,startStandaloneDescent:enterStandaloneDescent,standaloneBlock:standaloneCityBlock,teleportOrbit:teleportOrbitGate,orbitBlock:orbitalCityBlock,standings,watchLeader,
   park:parkCity
 })
@@ -924,6 +927,7 @@ function screenChange(next,keepSteering=false){
   if(next==='garage')rev.refresh()
   replay.show(next,race)
   standings.close()
+  if(next!=='drive'&&next!=='pause')reflex.clear()
   if(next!=='drive')standings.hide()
   cityMap.close()
   cityMap.clear()
@@ -1850,6 +1854,7 @@ function hide(leaving=false){
 }
 window.addEventListener('pagehide',event=>{
   try{hide(true)}finally{
+    reflex.clear()
     if(event.persisted)graphicsPage.hide()
     else try{
       split?.stop()
@@ -1934,7 +1939,10 @@ function run(dt){
     if(match?.mountain)match.advance(race,state)
     else race.step(step,command)
     if(pair?.active)pair.step()
-    if(race.city&&!race.arena?.active||race.course)standings.tick(race)
+    if(race.city&&!race.arena?.active||race.course){
+      standings.tick(race)
+      reflex.tick(race,standings.run,!pair?.active)
+    }else reflex.clear()
     rewind.record(race)
     if(!practice)replay.tape.tick(race,command,flow,underwater(),visibleView())
     if(race.pass){
@@ -2347,9 +2355,10 @@ function animate(now){
     const view=visibleView()
     const seated=!race.lookBack&&(inCabin(view)||view==='bonnet')
     const glance=playing()&&!race.cinematic&&!meet.studio?input.look.tick(Math.min(.1,step),saved.smooth,race.player.v,seated):null
+    const rival=reflex.pose(race,standings.run,playing()&&!pair?.active)
     try{
-      world.draw(race,menu,view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard,meet.studio,rev.preview(),glance,workshop.showroom,playing()?standings.pace(race):null,
-        race.city&&!saved.graphics.saver?cityMap.summitPreview:null,!race.city&&!seated&&localFlight()?localFlightPose.sample(race,clock.remainder):null)
+      world.draw(race,menu,view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard,meet.studio,rev.preview(),glance,workshop.showroom,playing()?standings.pace(race,!rival):null,
+        race.city&&!saved.graphics.saver?cityMap.summitPreview:null,!race.city&&!seated&&localFlight()?localFlightPose.sample(race,clock.remainder):null,rival)
       if(!menu&&view!=='driver')lastOutsideDriver=view
       if(pair?.active)pair.draw(Math.min(.1,step))
     }finally{if(timed)stats.gpu.end()}

@@ -31,7 +31,7 @@ HWG1 is separate from the local highlight ring. Its 32-byte header binds a recor
 
 **Show ghosts** enables both time and drift by default. Separate cursors sample two trajectories in the same frame and gameplay camera, including the rear view. Split screen shares clip downloads between seats. The chooser can prepare the first body before the timer starts. While standings load, two local lines run against the same clock. A verified world clip replaces its own line at the current elapsed time. Changing the route or hiding a category cancels its pending selection. When two paths coincide, the car shows amber on one half and cyan on the other, keeping both badges and the recorded lane positions.
 
-A shared world title uses one request and a Time + Drift badge. A missing second recording can use an unranked practice line. Only a true winning record is available in Watch #1. The Local board can separately watch its own saved best or the unranked reference. These films are not tied to the Global winner.
+A shared world title uses one request and a Time + Drift badge. A missing title recording can use a bundled ReflexCore film if the live AI is absent. Only a player’s winning record is available in Watch #1. The board can separately watch the saved AI result or, in Local, a personal best. A live ReflexCore rival runs its own fixed-step simulation rather than sampling any of these films.
 
 Global rides automatically record eligible challenges and upload only on a server grant for a leading score. Showing or hiding a ghost has no effect on recording. The bundled practice files have 32 runs each, covering eight passes, two directions and two objectives. Each input sequence must finish twice without a crash or warp and produce identical bytes. Each file keeps every fourth pose and the exact finish. The commands below update local files only.
 
@@ -40,9 +40,9 @@ Global rides automatically record eligible challenges and upload only on a serve
 | City portal | `public/paces.hwg` | 267,796 | `node scripts/pass-reference.mjs clear --training` |
 | Main menu | `public/solo-paces.hwg` | 264,452 | `node scripts/downhill-reference.mjs` |
 | Three rebuilt City passes | `public/city-extra-paces.hwg` | 96,724 | `node scripts/city-extra-pass-reference.mjs` |
-| Seven standalone local roads | `public/solo-extra-paces.hwg` | 216,356 | `node scripts/downhill-reference.mjs --local-extra` |
+| Seven additional standalone roads | `public/solo-extra-paces.hwg` | 216,356 | `node scripts/downhill-reference.mjs --local-extra` |
 
-A new local personal best keeps a layout-bound film in that browser. Time and drift keep the exact finish, car and forecast for their own metric, and can share bytes when they are the same run. Older results with no film keep their score. The extra practice packs are generated entirely offline; their streams are layout-bound and rejected by the Global server.
+A new local personal best keeps a layout-bound film in that browser. Time and drift keep the exact finish, car and forecast for their own metric, and can share bytes when they are the same run. Older results with no film keep their score. The offline AI packs are layout-bound and distinct from the versioned format for public submissions.
 
 The default interval is 50 ms. Long mountain runs repeatedly halve the existing sample count in place, up to 800 ms per knot. A complete run up to 30 minutes fits in 64,048 bytes. One trace covers the 2,400 m between timing lines. Distance, lateral offset and orientation follow the direction of travel. The reader checks the entry mode and direction. To show a recorded slide it compares the motion of the body with its recorded orientation and uses the sampled steering angle. The trace lacks per-wheel telemetry, so rolling is estimated, not replayed as measured wheelspin. City runs use `ridgeDown2` and `ridgeUp2`. Main menu runs use `descent2` and `ascent2`. A weather change keeps the same standings. Timed city events use the last gate interval from a fixed two-minute ring. Other events show a short approach to the result. Playback uses the nearest city image and shortest angle at seams.
 

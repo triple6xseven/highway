@@ -12,7 +12,7 @@ The elevation profile drops 139.2 m with three superimposed sine waves. Peak abs
 
 ## Stable route contract
 
-[Mountain IDs](../src/mountain-contract.js) define which route a saved result, City pose, replay or server request refers to. Entries keep their IDs when new roads are added. Eleven of fifteen use native City pass poses; Orbital Descent additionally has a City ring and map shortcut to its standalone practice drive. **City Map → Passes → Solo Downhill** opens Sunline FM, Lantern Rest and Black Sun in standalone practice and keeps a parking return. The original eight still own the existing standalone multiplayer/board slots. City and standalone starts remain distinct even when they use identical road geometry.
+[Mountain IDs](../src/mountain-contract.js) define which route a saved result, City pose, replay or server request refers to. Entries keep their IDs when new roads are added. Eleven of fifteen use native City pass poses; Orbital Descent additionally has a City ring and map shortcut to its standalone practice drive. **City Map → Passes → Solo Downhill** opens Sunline FM, Lantern Rest and Black Sun in standalone practice and keeps a parking return. The original eight still own the standalone multiplayer slots; the records service supports all starts. City and standalone starts remain distinct even when they use identical road geometry.
 
 City centreline preparation takes an explicit route sampler. Deferred work may yield between chunks without depending on the route selected in a separate menu or by a peer. Standalone visuals still use the selected-course facade. `node --test tests/mountain-contract.test.js` covers interleaved road generation, exact wire IDs and the difference between City passes and the hangar vehicle codes.
 
@@ -38,7 +38,7 @@ Run `node --test tests/touge.test.js` for rails, geometry, reversal, slope deriv
 
 The browser test steers with one captured pointer at an accelerated test cadence. It uses live telemetry and a map of the upcoming curvature. It must finish with zero hits, save a verified best, load a ghost, start uphill in the cockpit and return to Classic Drift. Its synthetic cadence tests integration, not real-time performance or how a driver learns the road.
 
-## Three rebuilt local layouts
+## Three rebuilt layouts
 
 The three additional routes have their own bend stations, height profile and distinct sector schedule; they no longer inherit the original tunnel and bridge stations.
 
@@ -46,14 +46,14 @@ The three additional routes have their own bend stations, height profile and dis
 - **Kestrel Shelf** is the alpine one: a deeper fall, successive switchbacks under ice formations and avalanche frames.
 - **Vesper Relay** passes through the signal bunker, opens onto the mechanical receivers, dipoles and elevated crossing, then tightens into a late series of bends.
 
-They are discoverable from Chertogi Goroda and selectable from **Downhill**. Keep the route ID/discovery; use a different local record layout for a different physical course. The original eight routes and their existing record keys are unchanged. Standalone and City records, uphill and downhill, and old and rebuilt layouts remain separate. On these seven newer routes the board is **Local**: records stay on the device even if Global is selected on the main menu. On the original eight, choose Global before an eligible finish to publish it; Solo and LAN results remain in **Local**. A **ReflexCore** practice reference is a separate comparison line, not a row on either leaderboard.
+They are discoverable from Chertogi Goroda and selectable from **Downhill**. Keep the route ID/discovery; use a different record layout for a different physical course. The original eight routes and their existing record keys are unchanged. Standalone and City records, uphill and downhill, and old and rebuilt layouts remain separate. Choose Global before an eligible finish on any course to publish it; Solo and LAN results remain in **Local**. On a timed solo pass, ReflexCore drives its own race with physical input and timing lines. Its recorded AI results are shown separately from player ranks.
 
-To repeat the 12 controlled finish runs, use `node tests/redesign-six-receipt.mjs`: each route in both directions in both City and solo. To compare to a pre-redesign checkout, run the script with that checkout's path and save its stdout as JSON, then pass the JSON path after the candidate checkout. The eight older profiles must match exactly. Competitive times from version 1 of the three rebuilt courses are available under **Records → Previous layout** and are not compared to the new layout. Parked v1 cars on those roads resume at the same entrance. City co-drivers must use the same release; the old world-standings service still serves the first eight only.
+To repeat the 12 controlled finish runs, use `node tests/redesign-six-receipt.mjs`: each route in both directions in both City and solo. To compare to a pre-redesign checkout, run the script with that checkout's path and save its stdout as JSON, then pass the JSON path after the candidate checkout. The eight older profiles must match exactly. Competitive times from version 1 of the three rebuilt courses are available under **Records → Previous layout** and are not compared to the new layout. Parked v1 cars on those roads resume at the same entrance. City co-drivers must use the same release. The world standings only compare runs on the same current layout.
 
 
 ## Sunline FM, Lantern Rest and Black Sun
 
-Find all three in **Downhill**, not on the City map. Each has separate solo
+Find all three in **Downhill** or **City Map → Passes → Solo Downhill**. They have no physical City entrances. Each has separate solo
 records in either direction and works on the same road in Split Screen.
 None consumes a City pose / 4-bit City replay slot or a world board ID.
 

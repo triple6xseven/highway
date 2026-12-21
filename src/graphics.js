@@ -33,14 +33,24 @@ export function renderPlan(device,quality,g){
   const target=g.saver?30:g.target==='auto'?(light?30:device.android?60:0):Number(g.target)
   const scale=g.saver?1:light?1.18:balanced?1.52:quality==='eco'?1.1:auto?2.1:quality==='ultra'?3:2.32
   const cap=g.saver?480000:light?610000:balanced?1210000:quality==='eco'?930000:quality==='ultra'?4200000:quality==='high'?3000000:2600000
-  return {target,eco,scale,cap,light,balanced,adaptiveQuality:g.adaptiveQuality!==false,lowFx:g.saver||g.effects==='low'||eco&&g.effects!=='full',
+  // Only the stock adaptive mobile profile trades supersampling for headroom.
+  // An explicit slider, AA, effects or frame-rate choice retains its ceiling.
+  const phoneAuto=auto&&!g.saver&&g.adaptiveQuality!==false&&(device.ios||device.android)&&
+    g.resolution===100&&g.target==='auto'&&g.aa==='auto'&&g.effects==='auto'&&g.shadows==='auto'&&g.reflections==='auto'
+  return {target,eco,scale,cap,light,balanced,phoneAuto,adaptiveQuality:g.adaptiveQuality!==false,lowFx:g.saver||g.effects==='low'||eco&&g.effects!=='full',
     resolution:g.saver?1:g.resolution/100,aa:g.saver?'fxaa':g.aa,shadows:g.saver?'near':g.shadows,
     simple:g.reflections==='simple'||g.saver||g.reflections==='auto'&&eco}
 }
 
-export function renderCeiling(plan,quality,dpr,width,height){
+export function renderCeiling(plan,quality,dpr,width,height,singleView=true){
   const pixels=Math.sqrt(plan.cap/(width*height))
-  const requested=Math.min(Math.max(quality==='ultra'?2:1.25,dpr),plan.scale,pixels)*plan.resolution
+  // Wide phone views submit more of the horizon to the 3D scene *and* to
+  // its full-screen resolve. Keep both passes below the old 2.1x startup
+  // spike, instead of waiting several slow windows to reduce the surface.
+  // The HUD and controls are DOM/CSS, independent of this buffer.
+  const landscape=plan.phoneAuto&&singleView&&height<=540&&width/height>=1.55
+  const scale=landscape?Math.min(plan.scale,1.75):plan.scale
+  const requested=Math.min(Math.max(quality==='ultra'?2:1.25,dpr),scale,pixels)*plan.resolution
   // Keep the existing adaptive scale (including its 110% headroom), but
   // do not reserve that headroom permanently when automatic relief is off.
   return plan.adaptiveQuality?requested:Math.min(requested,pixels)

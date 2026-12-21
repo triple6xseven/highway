@@ -72,7 +72,7 @@ export async function recording(storage,request,board,params,headers){
   // untouched; only a complete, validated recording consumes the offer.
   try{bytes=await body(request)}catch{return fail(400)}
   if(!bytes)return fail(413)
-  const course=isMountainBoard(board.kind)?Number(board.suffix.slice(1)):null
+  const course=isMountainBoard(board.kind)?Number(board.suffix.split('/')[1]):null
   const result=await storage.transaction(async tx=>{
     const index=await tx.get('filmIndex')
     const eligible=keys.filter(k=>admitted(index?.offers,k))
@@ -80,7 +80,7 @@ export async function recording(storage,request,board,params,headers){
     const rank=await tx.get('overall')
     const winner=first(rank,eligible[0])
     if(!winner||winner.weather!==board.weather||winner.division!==board.physics||
-      !eligible.every(k=>same(first(rank,k),winner))||!readTape(bytes,board.kind,course,winner))return 400
+      !eligible.every(k=>same(first(rank,k),winner))||!readTape(bytes,board.kind,course,winner,board.layout))return 400
     const id=crypto.randomUUID()
     for(const k of eligible){
       index.ids[k]=id

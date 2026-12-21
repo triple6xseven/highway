@@ -88,3 +88,15 @@ test('a second city driver uses the active world and detaches without entering t
   assert.equal(primary.companion,undefined)
   assert.equal(primary.localRiders,undefined)
 })
+
+test('a late companion times the primary’s physical road, not the current menu selection',()=>{
+  const primary=createGame('downhill',54,0,saved,0,-1,14)
+  selectPass(0)
+  const pair=new CoDrive(primary,'downhill',drivers,saved)
+  try{
+    assert.equal(primary.course.index,14)
+    assert.equal(primary.companion.course.index,14)
+    assert.equal(primary.companion.localPass.index,14)
+    assert.equal(primary.companion.localPass.direction,-1)
+  }finally{pair.disconnect()}
+})

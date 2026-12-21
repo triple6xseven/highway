@@ -8,7 +8,6 @@ import {wrap} from './city/grid.js'
 import {sameRoad} from './city/climbs.js'
 import {CityChallenges} from './city/challenges.js'
 import {localBook} from './city/records.js'
-import {passIndex} from './touge-track.js'
 import {stepPass} from './touge-run.js'
 import {PassRun} from './pass-run.js'
 
@@ -38,7 +37,7 @@ export class CoDrive{
     this.mode=mode
     this.road=localModes[mode].name
     this.profiles=profiles
-    const b=createGame(mode,a.seed,profiles[1].variant,saved,1,a.course?.direction)
+    const b=createGame(mode,a.seed,profiles[1].variant,saved,1,a.course?.direction,a.course?.index)
     this.games=[a,b]
     b.time=a.time
     Object.defineProperties(b,{
@@ -72,7 +71,7 @@ export class CoDrive{
     else other.contact=new RideContact()
     if(a.city||a.course){
       b.localPass=new PassRun(result=>{b.localResult=result})
-      b.localPass.bind(b,b.city?passIndexFromPose(b.player.ridge):passIndex)
+      b.localPass.bind(b,b.city?passIndexFromPose(b.player.ridge):b.course.index)
     }
     this.sync(performance.now())
   }

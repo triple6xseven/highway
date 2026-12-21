@@ -45,6 +45,19 @@ export const passIndexFromPose=pose=>routeFromPose(pose)?.index??-1
 export const isSharedPass=index=>mountainRoute(index)?.shared===true
 export const isLocalPass=index=>mountainRoute(index)?.shared===false
 
+// Global ranking eligibility is independent of real-time room support.
+// A fresh layout gets its own URL and Durable Object, never an old score.
+export function passCourseLayout(kind,index){
+  const route=mountainRoute(index)
+  if(!route)return
+  if(kind==='descent2'||kind==='ascent2'||(kind==='ridgeDown2'||kind==='ridgeUp2')&&route.pose!==null)return route.layout
+}
+export function globalPassSuffix(kind,index){
+  const layout=passCourseLayout(kind,index)
+  if(!layout)return (kind==='descent1'||kind==='ascent1')&&isSharedPass(index)?String(index):null
+  return isSharedPass(index)?String(index):index+'/layout'+layout
+}
+
 const hangarToReplay=[0,9,10,11]
 const replayToHangar=[0,0,0,0,0,0,0,0,0,1,2,3]
 export const replayRouteCode=(pose,prototype)=>routeFromPose(pose)?.replay??hangarToReplay[prototype]??0

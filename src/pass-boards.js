@@ -1,3 +1,4 @@
+import {rivalFilm,liveRivalResult} from './reflex-rival-result.js'
 import {dialogSession} from './dialog-session.js'
 import {bindRideTap} from './ride-tap.js'
 import {PassRecorder} from './leader-recorder.js'
@@ -7,7 +8,7 @@ import {PassGhosts,practiceLines,chooserPracticeCars} from './pass-ghosts.js'
 import {boardRequest,watchLeaderWithRefresh} from './leader-network.js'
 import {PassRun,passDivision,passForecast,passEnabled} from './pass-run.js'
 import {passes,passIndex} from './touge-track.js'
-import {tougeLength,isSharedPass,isLocalPass,mountainRoute,passIndexFromPose,hasPreviousPassLayout,passStorageKey} from './mountain-contract.js'
+import {tougeLength,isSharedPass,globalPassSuffix,mountainRoute,passIndexFromPose,hasPreviousPassLayout,passStorageKey} from './mountain-contract.js'
 import {categories,passTable,legacyPass,passTime,recordFinish,readTable,validFinish} from './pass-standings.js'
 import {initialPassMetric,initialPassScope,passNickname,readLocalPassBoard,usesLocalPassRows} from './local-pass-board.js'
 import {identity} from './city/records.js'
@@ -88,9 +89,12 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
       </select>
     </div>
     <div id="personalSplits"><span>Your best <b></b></span><span>World best <b></b></span></div>
-    <p id="passReference" hidden></p>
+    <section id="passReference" aria-label="AI opponent result" hidden>
+      <div><small>AI opponent</small><b>ReflexCore</b><span id="rivalCarInfo"></span></div>
+      <strong id="rivalBest"></strong><button id="watchPractice" aria-label="Watch ReflexCore AI replay">▶ Watch AI</button>
+    </section>
+    <p id="rivalLiveResult" hidden></p>
     <div id="localFilm" hidden>
-      <button id="watchPractice" hidden>▶ Watch ReflexCore</button>
       <button id="watchPersonal" hidden>▶ Watch my ghost</button>
     </div>
     <div id="rankFilm" hidden>
@@ -102,6 +106,8 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   document.body.append(panel)
   const list=panel.querySelector('ol'),note=panel.querySelector('footer')
   const splits=get('personalSplits').querySelectorAll('b'),reference=get('passReference')
+  const rivalCarInfo=get('rivalCarInfo'),rivalBest=get('rivalBest'),liveResult=get('rivalLiveResult')
+  const rivalResults=new WeakMap()
   const scope=get('descentScope'),localFilm=get('localFilm')
   const watchPractice=get('watchPractice'),watchPersonal=get('watchPersonal')
   let run,owner,active,detail,key='time',prior='',lastDeci=-1
@@ -114,7 +120,10 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   const leaders=new PassGhosts()
   let pending=null,generation=0,watchRequest=null
   const show=get('showLeader')
-  const shareRuns=index=>saved.quickMode==='global'&&isSharedPass(index)
+  // Room compatibility is not score compatibility: a solo ride can still
+  // be a Global run when the driver chose Global. Never publish Solo or LAN.
+  const shareRuns=b=>!b.localOnly&&!b.archive&&!b.previous&&saved.quickMode==='global'
+  const autoWorld=b=>!b.localOnly&&(saved.quickMode==='global'||isSharedPass(b.index))
   const enabled=metric=>saved.showLeader!==false&&saved.leaderFocus!==(metric==='time'?'drift':'time')
   const same=b=>leaders.has(b,'time')||leaders.has(b,'drift')||!!(b&&b===active&&(leaders.selected('time')||leaders.selected('drift')))
   function fillPersonal(b,pack,name){
@@ -271,7 +280,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
       if(watchRequest===request){watchRequest=null;if(panel.open&&detail)draw()}
     }
   }
-  const practiceFilm=b=>!b?.archive&&!b?.previous&&b?.lines?.[key]?.reference?b.lines[key]:null
+  const practiceFilm=b=>rivalFilm(b,key,scope.value)
   function personalFilm(b){
     if(!b||scope.value!=='local'||b.archive||b.previous)return null
     const name=identity(nickname()),prior=b.localFilm
@@ -282,7 +291,9 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     return b.localFilm.tape
   }
   function watchLocal(film){
-    if(!panel.open||watchRequest||pending||!film)return
+    // A selected local clip is already complete; a slow world fetch must not block it.
+    // Closing this session invalidates any outstanding network selection.
+    if(!panel.open||!film)return
     session.close()
     watchLeader(film)
   }
@@ -295,7 +306,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     draw()
     if(enabled(key)&&detail===active)session.close()
   }
-  const pace=g=>g===owner?leaders.pace(g,run):undefined
+  const pace=(g,includeReferences=true)=>g===owner?leaders.pace(g,run,includeReferences):undefined
   // Each half samples at its own elapsed time. Share the downloaded clips
   // with P1, even if P2 enters the pass first or takes the opposite route.
   function secondSeat(g,nick){
@@ -331,7 +342,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
       const k=(live.index+(g.city?33:1))*live.direction
       if(k!==previousKey){
         current=book(live.index,g,live.direction)
-        fetchBoard(current)
+        if(autoWorld(current))fetchBoard(current)
         pack.clear()
         request++
         previousKey=k
@@ -358,12 +369,13 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     return nickText
   }
   function book(index,g,direction,archive=false,previous=false){
-    const city=!!g.city,localOnly=isLocalPass(index)
+    const city=!!g.city
     previous=previous&&hasPreviousPassLayout(index)
-    archive=archive&&!localOnly
+    archive=archive&&isSharedPass(index)
     const table=archive?legacyPass(direction):passTable(direction,city)
     const division=passDivision(g),forecast=passForecast(g)
-    const id=[table,forecast,division,index].join('/')
+    const suffix=previous?null:globalPassSuffix(table,index)
+    const localOnly=suffix===null,id=localOnly?null:[table,forecast,division,suffix].join('/')
     const common=passStorageKey(table,'all',division,index,previous)
     if(cache.has(common)){
       const b=cache.get(common)
@@ -448,8 +460,8 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
       }catch{b.storageFailed=true}
       if(b===active)autoPace()
     }
-    if(shareRuns(b.index))fetchBoard(b,entry,false,game().match,tape)
-    else if(!b.localOnly)fetchBoard(b,null,true)
+    if(shareRuns(b))fetchBoard(b,entry,false,game().match,tape)
+    else if(autoWorld(b))fetchBoard(b,null,true)
     if(panel.open&&b===detail)draw()
   }
   function personal(b){
@@ -477,11 +489,17 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     text(splits[1],online&&b.loading&&!b.world?'…':val(online?b.world:b.local))
     const sample=practiceFilm(b),personalReplay=personalFilm(b)
     setHidden(reference,!sample)
-    if(sample)text(reference,sample.leader.name+' · Practice reference, not a ranked run · '+sample.leader.car+' · '+scores(key,sample.leader[key]))
-    setHidden(localFilm,!sample&&!personalReplay)
-    setHidden(watchPractice,!sample)
+    if(sample){
+      text(rivalCarInfo,sample.leader.car+' · '+sample.leader.handling)
+      text(rivalBest,(key==='time'?'Time ':'Drift ')+scores(key,sample.leader[key]))
+    }
+    const last=rivalResults.get(game())
+    const present=last&&!b.archive&&!b.previous&&last.index===b.index&&last.direction===b.direction&&
+      last.city===b.city&&(scope.value!=='class'||b.division==='standard')
+    setHidden(liveResult,!present)
+    if(present)text(liveResult,'This ride · AI finish · '+last.car+' · '+scores('time',last.time)+' · '+scores('drift',last.drift))
+    setHidden(localFilm,!personalReplay)
     setHidden(watchPersonal,!personalReplay)
-    watchPractice.disabled=watchPersonal.disabled=!!(pending||watchRequest)
     if(!b.archive&&!b.previous&&b.lines===undefined&&!b.referenceCheck){
       const read=b.reading??practiceLines(b.index,b.direction,b.city).catch(()=>null).then(lines=>{b.lines=lines})
       b.referenceCheck=read
@@ -522,18 +540,26 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     const position=rank>=0?'You · #'+(rank+1)+' / '+rows.length+'   ·   ':''
     text(note,b.previous?'Read-only · Not comparable to the rebuilt road':b.archive?position+'Previous rules · Both starting modes':b.missing?.[key]?'Recording unavailable · Retry later':all&&rows.length&&!film?
       position+'#1 has no recording yet':b.failed?'Upload failed · Check Local':b.storageFailed?'Device storage unavailable':online?
-      position+'Global · Unverified community scores':position+
-      (b.localOnly?'This device only · Global covers the original eight passes':'Best runs on this device'))
+      (b.offline?'World board unavailable · Your results stay in Local':position+'Global · Unverified community scores'):position+
+      'Best runs on this device')
+  }
+  function rivalFinish(g,run,pose){
+    const row=liveRivalResult(run,pose,!!g.city)
+    if(!row)return
+    rivalResults.set(g,row)
+    if(panel.open&&g===game()&&detail)draw()
   }
   function open(index=run?.index){
-    if(!Number.isInteger(index)||!passes[index]||!session.begin())return
+    const route=mountainRoute(index)
+    if(!route||game().city&&route.pose===null||!session.begin())return
     park()
     detail=book(index,game(),index===run?.index?run.direction:1)
     list.scrollTop=0
     const revised=hasPreviousPassLayout(index)
     scope.disabled=detail.localOnly&&!revised
     for(const option of scope.options){
-      const disabled=option.value==='layout'?!revised:detail.localOnly&&option.value!=='local'
+      const disabled=option.value==='layout'?!revised:
+        option.value==='archive'||option.value==='saved'?!isSharedPass(index):detail.localOnly&&option.value!=='local'
       option.hidden=option.disabled=disabled
     }
     scope.value=initialPassScope({localOnly:detail.localOnly,connected:navigator.onLine,global:saved.quickMode==='global'})
@@ -592,7 +618,9 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     leaders.clear()
     prior=null
     run=!isSoloNitroPractice(g)&&passEnabled(g)?new PassRun(finish):null
-    if(run)run.bind(g,g.city?passIndexFromPose(g.player.ridge):passIndex)
+    // The chooser is global, but a game/seat owns its actual road. A portal,
+    // replay or another driver's selection must never retag this run.
+    if(run)run.bind(g,g.city?passIndexFromPose(g.player.ridge):g.course.index??passIndex)
   }
   function tick(g){
     if(owner!==g)attach(g)
@@ -629,14 +657,14 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
       if(pending&&pending===active&&!panel.open){generation++;pending=null}
       const boardGame=handoff?{city:true,weather:{mode:forecast},handling:result.handling}:g
       active=book(index,boardGame,direction)
-      text(worldBest.firstChild,active.localOnly?'Local ':'World ')
+      text(worldBest.firstChild,autoWorld(active)?'World ':'Local ')
       leaders.prune(active)
       chip.dataset.direction=direction===1?'down':'up'
       showStage=foxfire(active)
       stage.hidden=!showStage
       chip.classList.toggle('foxfire',showStage)
       lastDeci=-1
-      if(!handoff){fetchBoard(active);autoPace()}
+      if(!handoff){if(autoWorld(active))fetchBoard(active);autoPace()}
     }else if(wasHidden&&!handoff)autoPace()
     const receipt=handoff?index:-1
     // These controls belong to the dashboard's visible board or finish
@@ -707,7 +735,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     if(lastScore!==current){text(points,count(current)+' pts');lastScore=current}
     const finished=!!result
     if(finished!==lastFinish){lastFinish=finished;chip.classList.toggle('finish',finished)}
-    const mine=personal(active),top=active.localOnly?active.local:active.world
+    const mine=personal(active),top=autoWorld(active)?active.world:active.local
     const world=active.loading&&!top?'…':best(top,'drift')
     if(mine.drift!==lastPersonal){
       text(personalPoints,count(mine.drift))
@@ -727,5 +755,5 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
       worldTime=global
     }
   }
-  return {open,render,tick,hide,refresh,pace,warm,secondSeat,get leader(){return (leaders.time??leaders.drift)?.leader.name},get leaders(){return {time:leaders.time?.leader.name,drift:leaders.drift?.leader.name,refTime:!!leaders.timeRef,refDrift:!!leaders.driftRef}},get run(){return run},get folded(){return folded},get visible(){return panel.open},close:session.close}
+  return {open,render,tick,hide,refresh,pace,warm,secondSeat,rivalFinish,get leader(){return (leaders.time??leaders.drift)?.leader.name},get leaders(){return {time:leaders.time?.leader.name,drift:leaders.drift?.leader.name,refTime:!!leaders.timeRef,refDrift:!!leaders.driftRef}},get run(){return run},get folded(){return folded},get visible(){return panel.open},close:session.close}
 }

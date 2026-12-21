@@ -31,7 +31,7 @@ try{
   await context.addInitScript(records=>{
     Object.defineProperty(navigator,'onLine',{value:true})
     Object.defineProperty(navigator,'getGamepads',{value:()=>[]})
-    localStorage.setItem('highway.afterglow.v1',JSON.stringify({quickMode:'global',nick:'Test driver',
+    localStorage.setItem('highway.afterglow.v1',JSON.stringify({quickMode:'solo',nick:'Test driver',
       muted:true,quality:'eco',handling:'sport',control:'touch',showLeader:false,
       graphics:{adaptiveQuality:false,target:'30',resolution:60,aa:'none',effects:'low'}}))
     for(const [key,value] of records)localStorage.setItem(key,value)
@@ -50,7 +50,7 @@ try{
     const r=highwayReport()
     return r.phase==='drive'&&r.course?.name==='Orbital Descent'&&r.descent
   })
-  assert.equal(await page.evaluate(()=>highwayReport().quickMode),'global')
+  assert.equal(await page.evaluate(()=>highwayReport().quickMode),'solo')
   assert.equal(await page.evaluate(()=>highwayReport().openLAN),false)
   const standings=page.locator('#passRanks')
   const scope=page.locator('#descentScope')
@@ -59,7 +59,7 @@ try{
   assert.equal(await scope.inputValue(),'local')
   assert.match(await rows.innerText(),/Test driver.*1:45\.000/s)
   assert.match(await page.locator('#personalSplits').innerText(),/Local best\s+1:45\.000/)
-  assert.match(await page.locator('#descentBoard footer').innerText(),/This device only/)
+  assert.match(await page.locator('#descentBoard footer').innerText(),/on this device/)
   await page.locator('#descentBoard [data-sort="drift"]').tap()
   assert.match(await rows.innerText(),/clean slide/)
   await page.locator('#leaveDescent').tap()
@@ -79,7 +79,7 @@ try{
   assert.match(await rows.innerText(),/Uphill profile.*2:00\.000/s)
   assert(!await rows.getByText('Archived profile',{exact:true}).count())
   assert.deepEqual(await page.evaluate(records=>records.map(([key])=>[key,localStorage.getItem(key)]),records),records)
-  assert(!requests.some(path=>path.includes('/records-v1/')), 'Orbital may not access the Global records service')
+  assert(!requests.some(path=>path.includes('/records-v1/')), 'Solo never fetches a board for this route unless asked')
   assert.deepEqual(errors,[])
   console.log('Orbital: current downhill, current uphill and previous layout are isolated; Local timing is visible, no Global access.')
 }finally{

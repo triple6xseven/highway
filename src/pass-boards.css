@@ -263,4 +263,17 @@
   #hud.passRoad #passMeter #descentChip.foxfire:not(.folded){width:130px}
 }
 
-#passReference{margin:2px 0 7px;color:#c9bafa;font-size:12px;line-height:1.35}
+#passReference:not([hidden]){display:flex;align-items:center;gap:8px;min-width:0;padding:5px 7px;
+  border:1px solid #6bddc151;border-radius:10px;background:#12332b80;color:#b8ffdf;font-size:12px;line-height:1.2}
+#passReference div{display:grid;grid-template-columns:auto 1fr;column-gap:5px;align-items:center;min-width:0}
+#passReference div small{color:#8ef8db;font-size:9px}
+#passReference div span{grid-column:1/-1;color:#cbd8d4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#passReference strong{margin-left:auto;text-align:right;font-size:11px;font-variant-numeric:tabular-nums}
+#descentBoard #watchPractice{flex:none;padding:0 6px;font-size:11px;height:33px;color:#adffe7}
+#rivalLiveResult{margin:0;color:#a6e2d4;font-size:11px}
+.reflexRivalPlate{color:#e1fff6;border-color:#76dfcc;background:#0a302ee8}
+.reflexRivalPlate small{color:#88f5da}
+.reflexRivalPlate::before{display:none}
+#descentChip:not(.folded):not(.practice):not(.finish):not(.foxfire)>strong[data-rival-gap]::after{
+  content:attr(data-rival-gap);color:#89efd8;font-size:9px;font-style:normal;line-height:2
+}

@@ -1,5 +1,6 @@
 import {lazyScene} from './lazy-scene.js'
 import {cityScenePreparation} from './city-scene-preparation.js'
+import {reflexRivalView} from './reflex-rival-view.js'
 import {echoPaint,leaderCar} from './leader-car.js'
 import {ghostCoverage} from './online-pause.js'
 import { Visibility,ranges,opacityAt } from './visibility.js'
@@ -256,7 +257,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     if(!echo&&!slot.jet)slot.jet=makeEffects(scene,true)
     echoPaint(car,echo,i===0)
   }
-  const pacer=leaderCar(u,camera)
+  const pacer=leaderCar(u,camera),rivalCar=reflexRivalView(u,camera)
   const traffic=makeTraffic(scene,u,at,visibility)
   scene.add(...cars,...bots)
   let legacyCabin,classicCabin
@@ -285,7 +286,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   let pending=0,nextQuality,mountainRide=false,surfaceSuspended=false
   const minimum=()=>(device.tier==='compact'||graphics.saver) ? .68 : .8
   budget.reset(plan.target,minimum(),plan.adaptiveQuality)
-  const maximum=()=>renderCeiling(plan,quality,devicePixelRatio,w,h)
+  const maximum=()=>renderCeiling(plan,quality,devicePixelRatio,w,h,singleView)
   const widePhonePass=()=>mountainRide&&device.ios&&w>=730&&aspect>=1.55&&!viewport&&!filmFormat&&
     graphics.target==='auto'&&plan.adaptiveQuality&&!graphics.saver
   // Reuse a single scene, multisample target and anti-alias pass.
@@ -318,7 +319,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     pending=0
     budget.rest()
   }
-  let filmFormat=0,viewport=null,rideTiming=null
+  let filmFormat=0,viewport=null,rideTiming=null,singleView=true
   function resize(){
     if(surfaceSuspended)return false
     const trace=rideTiming?.betweenFrames?rideTiming:null
@@ -326,7 +327,9 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     const x=filmFormat?filmFormat>1?1024:576:viewport?.clientWidth||innerWidth
     const stage=viewport?.clientHeight||(document.documentElement.classList.contains('installed')?canvas.clientHeight||innerHeight:innerHeight)
     const y=filmFormat?filmFormat>1?576:1024:stage
-    if(w===x&&h===y)return false
+    const single=!viewport&&!filmFormat
+    if(w===x&&h===y&&singleView===single)return false
+    singleView=single
     w=Math.max(1,x)
     h=Math.max(1,y)
     aspect=w/h; u.aspect.value=aspect
@@ -469,9 +472,10 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   let lastView='',lastRace
   const startPos=new T.Vector3()
   let startAngle=0,startFov=0,startX=.5,startHorizon=0,startSun=0,launch=false
-  function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null,preview=null,look=null,showroom=null,leader=null,summit=null,flightPose=null){
+  function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null,preview=null,look=null,showroom=null,leader=null,summit=null,flightPose=null,rival=null){
     const hero=playbackCar(race)
     if(!leader)pacer.park()
+    if(!rival)rivalCar.park()
     retainMenuPortrait(menu)
     if(rim)rim.visible=false
     const noDash=menu||!!race.player?.prototype||view!=='cockpit'||emerald==='3d'||!!studio||!!lookBack||!!race.cinematic&&rearFacing(race)
@@ -485,7 +489,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       orbitalHorizon.reset()
       nitroView.update(0,0,false)
       visibleTraffic=0
-      visibleVehicles=cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,lightFx,shakeRoad,look,pacer,leader,passLens,summit)
+      visibleVehicles=cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,lightFx,shakeRoad,look,pacer,leader,passLens,summit,rivalCar,rival)
       return
     }
     if(menu)idleScenery()
@@ -847,6 +851,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     // double-sample the whole road just because the bottle is open.
     const rush=reduced?0:Math.min(.46,.0018*p.v)*(bonnet?1.32:1)
     if(course&&leader)pacer.draw(scene,leader,p,pose,w,h)
+    if(course&&rival&&rivalCar.draw(scene,rival,p,pose,w,h))visibleVehicles++
     const staging=menu?passOwner:null
     const showFlight=(flightPose?.rise||flightPose?.pitch)&&hero.visible&&!studio&&!menu&&!rear&&!fp&&!bonnet
     // Effects and lamps read the authoritative pose. Present the local
@@ -922,6 +927,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     viewport(node){
       viewport=node
       pacer.mount(node)
+      rivalCar.mount(node)
       if(!viewport)cityScene.render?.resetTags()
       resize()
     },
@@ -933,6 +939,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
         lens.releaseGPU()
         renderer.setSize(1,1,false)
         pacer.dispose()
+        rivalCar.dispose()
         filmCar?.userData.release()
         passOwner?.release()
         for(const car of cars)car?.userData.release?.()

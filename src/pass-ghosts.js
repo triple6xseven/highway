@@ -56,7 +56,7 @@ export function unpackLines(bytes,index,direction,city=false){
     const slot=(4*index+(direction===1?1:0)+n)*4
     const a=v.getUint32(slot),b=v.getUint32(slot+4)
     if(a<132||b>v.byteLength||b-a<64)return
-    const leader={name:'ReflexCore',handling:'sport',weather:'clear',car:'Kaido',
+    const leader={name:'ReflexCore',handling:'sport',weather:'clear',car:carAt(v.getUint8(a+6)),
       time:v.getUint32(a+8),drift:v.getUint32(a+12)}
     const tape=readTape(bytes.slice(a,b),passTable(direction,city),index,leader)
     if(tape)return {...tape,id:'reference-'+slot,key,reference:true}
@@ -171,12 +171,14 @@ export class PassGhosts{
     const t=this[key]
     return !!(t&&b&&t.kind===passTable(b.direction,b.city)&&b.index===t.index&&b.direction===t.direction&&b.ghosts?.[key]===t.id)
   }
-  pace(g,run){
+  pace(g,run,includeReferences=true){
     if(!run?.active||run.waiting&&run.previous>0)return
-    const time=this.selected('time'),drift=this.selected('drift')
+    // Do not render bundled stand-ins alongside a live AI of the same name.
+    const time=includeReferences?this.selected('time'):this.time??this.timeLocal
+    const drift=includeReferences?this.selected('drift'):this.drift??this.driftLocal
     const both=time&&!time.reference&&sameFinish(time,drift)
     const a=sample(g,run,time,this.fast,both?'both':'time')
-    const b=sample(g,run,both?this.driftRef:drift,this.slide,'drift')
+    const b=sample(g,run,both?(includeReferences?this.driftRef:null):drift,this.slide,'drift')
     if(!a)return b||undefined
     a.other=b||null
     return a
