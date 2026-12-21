@@ -69,3 +69,24 @@ test('separately sliced tunnel and summit decks produce the same packed bytes as
     }finally{geometry.dispose();reference.dispose()}
   }
 })
+
+test('packed uninterrupted deck bands carry exact corner IDs across every adjacent row',()=>{
+  class CountWriter extends TileWriter {
+    calls=0
+    vertex(...v){this.calls++;return super.vertex(...v)}
+  }
+  for(const [index,from,to] of [[6,0,128],[3,1808,1928],[9,crest-120,end]]){
+    const direct=new CountWriter(),joined=new CountWriter(),g=climbs[index]
+    // The non-packed interface emits the same geometry one whole quad at
+    // a time. Back it with the original packing algorithm for exact IDs.
+    deck({quad:direct.quad.bind(direct),box:direct.box.bind(direct)},g,from,to)
+    deck(joined,g,from,to)
+    const a=direct.finish(),b=joined.finish()
+    try{
+      assert.deepEqual(b.index.array,a.index.array)
+      assert.deepEqual(b.attributes.position.array,a.attributes.position.array)
+      assert.deepEqual(b.attributes.tint.array,a.attributes.tint.array)
+      assert.equal(direct.calls-joined.calls,14*((to-from)/2-1))
+    }finally{a.dispose();b.dispose()}
+  }
+})

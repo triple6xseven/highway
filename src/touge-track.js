@@ -131,12 +131,18 @@ function legacyVertical(s) {
 
 function authoredVertical({drop,harmonics,crests}){
   const base=-drop/L
+  // The authored coefficients are immutable per route. Keep the same
+  // multiplication order, but don't rebuild them at each physics sample.
+  const bands=harmonics.map(([cycles,amplitude])=>{
+    const omega=cycles*radians
+    return {cycles,amplitude,slope:amplitude*omega,curve:-amplitude*omega*omega}
+  })
   const sample=(s,order)=>{
     const q=phase(s)*radians
     let value=!order?base*s:order===1?base:0
-    for(const [cycles,amplitude] of harmonics){
-      const omega=cycles*radians
-      value+=!order?amplitude*Math.sin(cycles*q):order===1?amplitude*omega*Math.cos(cycles*q):-amplitude*omega*omega*Math.sin(cycles*q)
+    for(let i=0;i<bands.length;i++){
+      const {cycles,amplitude,slope,curve}=bands[i],angle=cycles*q
+      value+=!order?amplitude*Math.sin(angle):order===1?slope*Math.cos(angle):curve*Math.sin(angle)
     }
     return value+swell(s,order,crests)
   }

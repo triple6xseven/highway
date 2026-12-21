@@ -1052,6 +1052,10 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
         body.material=margin>0&&delta.distanceToSquared(sphere.center)<margin*margin?near:solid
         body.visible=cull(body.geometry,chunk.userData.window,chunk.position,frustum,eye,range)
         if(extension)extension.showDeck(chunk.children[2],chunk.position,frustum,eye,range)
+        // A standalone section may still be in range with no visible layer.
+        // Leave the City frame with its fixed anchor and separate deck alone.
+        // The ordinary distance test reopens the group on the next pose.
+        if(!extension&&!body.visible&&!glows.visible)chunk.visible=false
         if(u.rideStats){
           const trace=u.rideStats,deck=chunk.children[2]
           if(body.visible){

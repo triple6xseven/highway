@@ -68,11 +68,28 @@ export function* deckSteps(m,g,from,to,sliced=true){
   const band=(l,h,r,k,col,mode=0,n=l,t=r)=>{
     m.quad(at(g,a,l,h,A),at(g,b,n,h,B),at(g,b,t,k,C),at(g,a,r,k,D),col,mode)
   }
+  // The asphalt and six rail faces run without gaps and meet at the
+  // same row, finish and transverse UV. A packed deck can carry their
+  // two far vertex IDs into the next strip instead of hashing them again.
+  // Never reuse a row between generators or for broken lines and caps.
+  const ends=m.vertex?new Int32Array(14).fill(-1):null
+  function id(q,w,y,col,mode,corner){
+    const p=at(g,q,w,y,A)
+    return m.vertex(p[0],p[1],p[2],col,mode,mode===11?corner:-1)
+  }
+  function joined(slot,l,h,r,k,col,mode,n,t){
+    if(!ends){band(l,h,r,k,col,mode,n,t);return}
+    const first=ends[slot]<0
+    const l0=first?id(a,l,h,col,mode,0):ends[slot],l1=id(b,n,h,col,mode,1),r1=id(b,t,k,col,mode,2)
+    const r0=first?id(a,r,k,col,mode,3):ends[slot+1]
+    m.face(l0,l1,r1,r0)
+    ends[slot]=l1;ends[slot+1]=r1
+  }
   for(let d=from;d<to;d+=2){
     if(sliced&&!(d%8))yield
     point(g,d+2,b)
     const w=a.width,W=b.width
-    band(-w,.033,w,.033,g.ink,11,-W,W)
+    joined(0,-w,.033,w,.033,g.ink,11,-W,W)
     if(d===approach||d===crest){
       // Each timing line serves as the finish and the opposite start.
       // Continue the checks across the full width of the summit bay.
@@ -96,9 +113,10 @@ export function* deckSteps(m,g,from,to,sliced=true){
       const light=side===1?g.ink:cyan
       const x=w*side,X=W*side
       const hi=d>=18&&d<98
-      band(x,-.3,x,.83,steel,4,X,X)
-      band(x,.8,x+side*.26,.8,0x927c99,4,X,X+side*.26)
-      band(x*.998,.58,x*.998,.71,light,2,X*.998,X*.998)
+      const slot=side<0?2:8
+      joined(slot,x,-.3,x,.83,steel,4,X,X)
+      joined(slot+2,x,.8,x+side*.26,.8,0x927c99,4,X,X+side*.26)
+      joined(slot+4,x*.998,.58,x*.998,.71,light,2,X*.998,X*.998)
       if(!hi){
         if(d<90)band(x+.26*side,-.51,x+.26*side,.8,steel,4,X+.26*side,X+.26*side)
         if(d>=98&&d%8===0){

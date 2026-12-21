@@ -27,6 +27,7 @@ test('Visible Downhill props get authored world poses on all eight routes and ac
         const expected=equalWorld(valley,root.matrixWorld)
         for(const chunk of valley.children){
           if(!chunk.visible){hidden++;continue}
+          assert(chunk.children.some(child=>child.visible),'A visible pass group must contribute a layer')
           shown++
           if(chunk.position.lengthSq()>1)translations++
           const parent=equalWorld(chunk,expected)
