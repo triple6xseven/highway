@@ -14,6 +14,7 @@ class Outgoing extends Events{
     this.expire=setTimeout(()=>this.close(),11000)
   }
   start(){
+    if(this.ended||this.chosen||this.parent.inactive)return
     this.wantsBridge=false
     clearTimeout(this.grace)
     this.grace=setTimeout(()=>this.fallback(),1950)
@@ -76,7 +77,7 @@ class Outgoing extends Events{
     this.fallback()
   }
   fallback(){
-    if(this.chosen||this.ended||this.alternate||this.retry)return
+    if(this.chosen||this.ended||this.parent.inactive||this.alternate||this.retry)return
     this.wantsBridge=true
     const relay=this.parent.bridge
     const dst=this.parent.shorten(this.peer)
@@ -179,7 +180,7 @@ export function linkTransport(Peer,scope,label,prefix){
               if(c.waitingDirect&&!c.alternate&&!c.chosen)c.start()
             }
           })
-          direct.on('connection',inbound)
+          direct.on('connection',c=>this.direct===direct?inbound(c):c.close())
           direct.on('error',error=>{
             if(this.direct!==direct)return
             if(error.type==='peer-unavailable'){
@@ -192,14 +193,17 @@ export function linkTransport(Peer,scope,label,prefix){
       }
       try{
         const bridge=this.bridge=new Bridge(scope,wire,label,expand)
-        bridge.on('connection',inbound)
+        const ownsBridge=()=>this.bridge===bridge&&!this.ended&&!this.inactive
+        bridge.on('connection',c=>ownsBridge()?inbound(c):c.close())
         bridge.on('open',()=>{
+          if(!ownsBridge())return
           if(this.direct&&!this.direct.open){
             this.headStart=setTimeout(notify,1750)
           }else notify()
           for(const c of this.pending.values())if(c.wantsBridge)c.fallback()
         })
         bridge.on('rooms',()=>{
+          if(!ownsBridge())return
           for(const c of this.pending.values())if(c.wantsBridge)c.fallback()
         })
         const ended=error=>{
@@ -219,7 +223,7 @@ export function linkTransport(Peer,scope,label,prefix){
       lost()
     }
     connect(id,options){
-      if(!this.open||this.ended||this.pending.has(id))return
+      if(!this.open||this.ended||this.inactive||this.pending.has(id))return
       const c=new Outgoing(this,id,options)
       this.pending.set(id,c)
       queueMicrotask(()=>{if(!c.ended)c.start()})
@@ -227,6 +231,9 @@ export function linkTransport(Peer,scope,label,prefix){
     }
     disconnect(){
       this.inactive=true
+      // Signalling can stand down without cutting the admitted transport.
+      // A pending directory dial, however, has no owner in the drive.
+      for(const c of this.pending.values())if(!c.chosen)c.close()
       this.direct?.disconnect()
       if(!Array.from(this.bridge?.channels.values()??[]).some(c=>c.open))this.bridge?.destroy()
     }

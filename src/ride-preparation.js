@@ -1,39 +1,34 @@
-// One local launch owns each pending animation slice. The caller still
-// defines mode eligibility and the renderer retains its reusable assets.
+import {createHandoffOwner} from './handoff-owner.js'
+
+// Each scheduled slice uses the same ticket as the local launch that
+// reserved it. Renderer caches remain reusable after the ticket is retired.
 const unchanged=()=>true
 const nothing=()=>{}
 export function createRidePreparation(
   schedule=callback=>requestAnimationFrame(callback),
-  unschedule=id=>cancelAnimationFrame(id)){
-  let pending=null
-  function finish(attempt,launch=false){
-    if(pending!==attempt)return
-    pending=null
-    if(attempt.frame!=null)unschedule(attempt.frame)
-    if(!attempt.active())return
-    attempt.settled()
-    if(launch&&!pending)attempt.launch()
-  }
-  function cancel(){
-    if(pending)finish(pending)
-  }
+  unschedule=id=>cancelAnimationFrame(id),
+  owner=createHandoffOwner()){
   function start({active=unchanged,valid,warm,waiting=nothing,settled=nothing,launch}){
-    cancel()
-    const attempt=pending={active,settled,launch,frame:null}
+    let frame=null,didSettle=false
+    const ticket=owner.begin('prepare',()=>{
+      if(frame!=null)unschedule(frame)
+      didSettle=active()
+      if(didSettle)settled()
+    },true)
+    if(!ticket)return
     function step(){
-      if(pending!==attempt)return
-      attempt.frame=null
-      if(!active()){pending=null;return}
-      const ready=valid()
-      if(!ready){finish(attempt);return}
-      if(pending!==attempt)return
-      if(warm()){finish(attempt,true);return}
-      if(pending!==attempt)return
+      if(!owner.owns(ticket))return
+      frame=null
+      // Validating or warming may synchronously invalidate this owner.
+      if(!active()||!valid()){owner.finish(ticket);return}
+      if(!owner.owns(ticket))return
+      if(warm()){owner.finish(ticket,()=>{if(didSettle)launch()});return}
+      if(!owner.owns(ticket))return
       waiting()
-      if(pending===attempt)attempt.frame=schedule(step)
+      if(owner.owns(ticket))frame=schedule(step)
     }
     // Preserve a ready launch in the input task, without waiting a frame.
     step()
   }
-  return {start,cancel}
+  return {start,cancel:()=>owner.cancel('prepare')}
 }

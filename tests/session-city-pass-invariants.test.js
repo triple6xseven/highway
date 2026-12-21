@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import {createRidePreparation} from '../src/ride-preparation.js'
+import {createHandoffOwner} from '../src/handoff-owner.js'
 import {City} from '../src/city/drive.js'
 import {climbs} from '../src/city/climbs.js'
 import {eventById,zones} from '../src/city/atlas.js'
@@ -59,14 +60,14 @@ function fixture(t){
     remove(){this.open=false}
   }
   const clock=new TickClock(),saved={quickMode:'solo',variant:0,handling:'sport',weather:'clear'}
-  const standings=localBoards()
+  const standings=localBoards(),localLaunch=createHandoffOwner()
   const ui={City,Drift,Race,courseLength,saved,createCityParkingSave,cityParkMatchesLayout,eventById,zones,handlingFor,
     setWeather,soloNitroBoost,startPass,passes,mountainSkies,mountainCard,mountainRoute,selectPass,isLocalPass,recordStore,clock,
     get passIndex(){return selectedPass},
     race:new Race(),phase:'menu',lost:false,pair:null,split:null,navigator:{onLine:false},
     world:{warmCity:()=>warm},cityAssetsAvailable:()=>true,
     document:{hidden:false,body:{append:node=>{chooser=node}},createElement:tag=>tag==='dialog'?new Dialog():{dataset:{}}},
-    localRidePreparation:createRidePreparation(cb=>{frames.set(++frame,cb);return frame},id=>frames.delete(id)),
+    localLaunch,localRidePreparation:createRidePreparation(cb=>{frames.set(++frame,cb);return frame},id=>frames.delete(id),localLaunch),
     el:id=>roots[id],click:(id,callback)=>buttons.set(id,callback),
     standings,mountain:{free:noop},cityMap:{attach:g=>attached.push(g)},
     radio:{unlock:noop,chord:noop},input:{recenter:noop},restoreMotion:noop,

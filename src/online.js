@@ -649,7 +649,8 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     get('quickWait').hidden=true
     get('lobby').hidden=false
   }
-  let retryCity=null
+  let retryCity=null,pageHidden=false,suspended=document.hidden
+  const roomHidden=()=>pageHidden||document.hidden
   function clearCityRetry(){
     const retry=retryCity
     retryCity=null
@@ -657,7 +658,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   }
   function rejoinCity(){
     const game=activeRace()
-    if(peer||quick||inside||!game.city||!game.openLAN?.instant||open!==game.openLAN||
+    if(roomHidden()||peer||quick||inside||!game.city||!game.openLAN?.instant||open!==game.openLAN||
        !world()||!available()||!navigator.onLine)return
     clearCityRetry()
     findRide(-5)
@@ -1062,15 +1063,18 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
         teardown()
         paired(true)
         sendProfile()
-        if(peer!==link)return
+        if(peer!==link||!link.connected)return
         if(host){
           const packet={type:'rules',data:rules,revision}
           if(open)send(packet)
           else ruleDelivery.send(packet)
         }
+        // Rules can close the native channel before send returns. Don't
+        // seed probes or replace a new room's clock from the retired host.
+        if(peer!==link||!link.connected)return
         lastRx=performance.now()
         probes.foreground(lastRx)
-        if(host&&peer.multi)probes.heard(peer.primary,lastRx)
+        if(host&&link.multi)probes.heard(link.primary,lastRx)
         let warnedAt
         function check(){
           if(link!==peer)return
@@ -1195,7 +1199,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     }
   }
   function search(){
-    if(!inside||method!=='lan'||peer||document.hidden)return
+    if(!inside||method!=='lan'||peer||roomHidden())return
     stopSearch()
     discovery=makeLink(LanLink,{group:saved[groupKey()],world:world(),ready:()=>nearbyStatus('Looking for rooms…'),rooms:presentRooms})
     nearbyStatus(world()?'Opening global rooms…':'Finding your network…')
@@ -1503,8 +1507,22 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       draw()
     }
   }
-  document.addEventListener('visibilitychange',()=>{
-    if(document.hidden){
+  document.addEventListener('visibilitychange',roomVisibility)
+  window.addEventListener('pagehide',()=>{
+    pageHidden=true
+    roomVisibility()
+  })
+  window.addEventListener('pageshow',()=>{
+    pageHidden=false
+    roomVisibility()
+  })
+  function roomVisibility(){
+    const hidden=roomHidden()
+    // A cached page gets two independent signals. Retire a pending search
+    // on either suspend edge, and wake once both have returned to foreground.
+    if(suspended===hidden)return
+    suspended=hidden
+    if(hidden){
       if(quick)close(quick.length===-5?'Backgrounded':undefined)
       records.flush()
       stopSearch()
@@ -1515,7 +1533,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       rejoinCity()
       search()
     }
-  })
+  }
   return {
     standDown,switchHandling,
     recordChange(driver,index,direction){
@@ -1523,7 +1541,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     },
     quickDrive(length){
       if(quick)return true
-      if(peer||!navigator.onLine||!available())return false
+      if(roomHidden()||peer||!navigator.onLine||!available())return false
       method='lan'
       rules=preferences()
       if(world()||length===-5||length===-4)findRide(length)

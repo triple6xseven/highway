@@ -6,6 +6,7 @@ import {Crew} from '../src/crew.js'
 import {Duel,profile} from '../src/duel.js'
 import {awayDelivery,idleDrive,receiveAway,setAway} from '../src/online-pause.js'
 import {LanParty,sendPacket} from '../src/party.js'
+import {resetRoadCar} from '../src/ride-contact.js'
 import {TickClock} from '../src/physics/version.js'
 
 function setup(t){
@@ -101,5 +102,45 @@ test('an in-flight Catch-up request belongs to the guest’s current Pause/Resum
   assert(guest.race.player.s>credit+warpGap)
   assert.equal(guest.race.player.s-guest.race.skipped,credit)
   assert.equal(guest.race.score,score)
+  assert.equal(guest.moves.length,1)
+})
+
+test('Recover retires a queued Catch-up approval without disturbing another seat',t=>{
+  const r=setup(t),[host,guest,other]=r.rooms
+  r.publish()
+  for(const seat of [guest,other])seat.match.convoy.action('catch')
+  r.drain(0)
+  const grant=(seat,seq)=>r.traffic.find(e=>e.from===0&&e.to===seat&&e.packet.kind==='arrive'&&e.packet.seq===seq)
+  assert(grant(1,1)&&grant(2,1),'real host approves both lane changes')
+  const {race,match}=guest,credit=race.player.s,score=race.score,tank=race.player.tank,session=match.id
+  const pauseSeq=match.awaySeq
+  resetRoadCar(race) // the Arcade gamepad Recover action calls this helper
+  assert.equal(race.warps,1)
+  assert.equal(race.player.invulnerable,1.5)
+  assert.equal(match.awaySeq,pauseSeq,'no Pause/Resume transition invalidates this grant')
+  assert(race.canCatchUp(performance.now()),'Recover leaves the approval otherwise usable')
+  const position={s:race.player.s,x:race.player.x,v:race.player.v,shield:race.player.invulnerable}
+
+  r.drain(2)
+  assert.equal(other.race.warps,1,'real grant for another seat still moves that car')
+  assert.equal(host.race.warps,0)
+  r.drain(1)
+  assert.equal(race.warps,1,'the delayed grant cannot overwrite the Recover')
+  assert.deepEqual({s:race.player.s,x:race.player.x,v:race.player.v,shield:race.player.invulnerable},position)
+  assert.deepEqual([race.score,race.player.tank,match.id],[score,tank,session])
+  assert.deepEqual(guest.moves,[])
+  assert.deepEqual(guest.notices,[])
+
+  r.advance(1600) // Existing retry cooldown and host reservation expire.
+  for(const {race} of r.rooms)race.time=26
+  r.publish()
+  match.convoy.action('catch')
+  r.drain(0)
+  assert(grant(1,2),'the same seat can ask again after Recover')
+  r.drain(1)
+  assert.equal(race.warps,2)
+  assert(race.player.s>credit+warpGap)
+  assert.equal(race.player.s-race.skipped,credit)
+  assert.deepEqual([race.score,race.player.tank,match.id],[score,tank,session])
   assert.equal(guest.moves.length,1)
 })

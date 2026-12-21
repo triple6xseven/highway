@@ -316,6 +316,9 @@ export class LanLink extends QuickLink {
     this.admit(c)
   }
   admit(c){
+    const entry=this.connections.get(c.peer),peer=this.peer
+    const owns=()=>!this.closed&&c.open&&entry?.c===c&&this.peer===peer&&this.connections.get(c.peer)===entry
+    if(!owns())return
     const first=!this.connected
     this.connected=true
     if(first)this.link=c
@@ -323,20 +326,26 @@ export class LanLink extends QuickLink {
     clearTimeout(this.timer)
     clearTimeout(this.manual)
     clearInterval(this.refresh)
-    const entry=this.connections.get(c.peer)
     clearAdmission(entry)
     clearTimeout(entry.previewRetry)
     if(!this.host||!this.multi){
       for(const {c:other} of this.connections.values())if(c!==other)this.drop(other)
-      if(!this.host)this.peer.bridge?.admitted()
-      else this.peer.bridge?.advertise(false)
-      this.peer.disconnect()
+      if(!owns())return
+      if(!this.host)peer.bridge?.admitted()
+      else peer.bridge?.advertise(false)
+      if(!owns())return
+      peer.disconnect()
     }else this.refreshPreview()
-    if(first)this.open()
-    else{
+    // Updating or disconnecting the directory can synchronously close the
+    // just-admitted channel. Only publish a still-current live seat.
+    if(!owns())return
+    if(!first){
       this.events.extraRequest(null)
-      this.events.joined(entry.seat,entry.driver)
+      if(!owns())return
     }
+    entry.published=true
+    if(first)this.open()
+    else this.events.joined(entry.seat,entry.driver)
   }
   drop(c,notifyList=true){
     const entry=this.connections.get(c.peer)
@@ -359,7 +368,10 @@ export class LanLink extends QuickLink {
         return this.fail('Your friend left the room.')
       }
       this.link=this.party.links.get(this.primary)
-      this.events.left(entry.seat,this.primary)
+      // A seat lost before onOpen/joined never entered the game roster.
+      // Publishing a departure would stand down the survivors' match.
+      if(entry.published)this.events.left(entry.seat,this.primary)
+      else if(!this.requested)this.events.extraRequest(null)
       this.refreshPreview()
       return
     }

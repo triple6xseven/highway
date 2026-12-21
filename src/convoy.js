@@ -73,7 +73,7 @@ export function convoy(match,{send,spread,direct,current,notify,horn,arrived}){
       if(match.host){
         if(!allocate(0,seq))notify('No clear lane yet. Try again.')
       }else if(performance.now()-requestAt>1250){
-        const request={seq:packet.seq,awaySeq:match.awaySeq}
+        const request={seq:packet.seq,race,warps:race.warps,awaySeq:match.awaySeq}
         if(send(packet)){
           pending=request
           requestAt=performance.now()
@@ -101,9 +101,10 @@ export function convoy(match,{send,spread,direct,current,notify,horn,arrived}){
       if(m.seq!==pending?.seq)return
       const request=pending
       pending=null
-      // An accepted catch-up belongs to the driving interval that requested
-      // it. Resuming must not allow a queued reply from before the pause.
-      if(match.localAway||match.awaySeq!==request.awaySeq||performance.now()-requestAt>1250)return
+      // An accepted catch-up belongs to the car pose and driving interval
+      // that requested it. Neither Recover nor resuming revives that request.
+      if(race!==request.race||race.warps!==request.warps||
+        match.localAway||match.awaySeq!==request.awaySeq||performance.now()-requestAt>1250)return
       const {slot,lead,lane,time}=m
       const validSlot=m.kind==='arrive'&&slot&&[slot.x,slot.s,slot.v,lead,lane,time].every(Number.isFinite)&&
         Math.abs(lane)<=16&&Math.abs(time-race.time)<.8&&lead<=race.time*travelLimit(race.match?.rules?.physics)+200&&

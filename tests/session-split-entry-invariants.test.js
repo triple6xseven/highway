@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import {createHandoffOwner} from '../src/handoff-owner.js'
+import {createRidePreparation} from '../src/ride-preparation.js'
 
 const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
 function section(from,to){
@@ -18,23 +19,28 @@ assert(entry.includes(splitImport),'Expected the actual split module boundary')
 // dynamic module's delivery and UI/render dependencies are substituted.
 const create=runInNewContext(`
 (loadSplit)=>{
-  ${section('const splitEntry=','const buildStatus=')}
+  const frames=[],launches=[]
+  const schedule=cb=>{frames.push(cb);return frames.length}
+  const unschedule=()=>{} // already-dispatched callbacks can still arrive
+  const createRidePreparation=(a=schedule,b=unschedule,owner)=>installRidePreparation(a,b,owner)
+  ${section('const localLaunch=','const buildStatus=')}
   const idle=()=>{}, inert=new Proxy({}, {get:()=>idle})
-  const nodes=new Map(), listeners=new Map()
+  const nodes=new Map(), listeners=new Map(),caption={textContent:'City'}
   const el=id=>{
-    if(!nodes.has(id))nodes.set(id,{disabled:false,focus:idle})
+    if(!nodes.has(id))nodes.set(id,{disabled:false,focus:idle,querySelector:()=>caption})
     return nodes.get(id)
   }
   const click=(id,fn)=>listeners.set(id,fn)
   const warnings=[],notifications=[],teamChanges=[],presenceChanges=[]
   const console={warn:(...args)=>warnings.push(args)}
   const notify=(message)=>notifications.push(message)
-  const saved={variant:0},device={},world={},splitKeys={}
+  let warmed=false
+  const saved={variant:0,quickMode:'solo'},device={},world={warmCity:()=>warmed},splitKeys={}
   const race={player:{}},document={hidden:false},models=[['Test car']]
-  let phase='menu',split=null,pair={pilot:{nick:'Local driver'},phase:idle}
+  let phase='menu',split=null,pair={pilot:{nick:'Local driver'},phase:idle,warm:()=>true}
   let lost=false,rewindKey=false,rewindTap=false,
     rewindConsumed=false,rearTouch=null,padMirror=false,last=0,idleTime=0,dirtyFrame=false
-  const localFlightPose=inert,localRidePreparation=inert,touchLayout=inert,
+  const localFlightPose=inert,touchLayout=inert,
     phoneFeel=inert,radio=inert,rev=inert,replay={active:false,show:idle},standings=inert,cityMap=inert,mirrorKeys=inert,
     lobbyProfile=inert,meet=inert,academy=inert,mountain=inert,input=inert,buildStatus=inert,fps=inert,
     stats=inert,streams=inert,workshop=inert
@@ -46,18 +52,22 @@ const create=runInNewContext(`
     setRear=idle,offerSave=idle,showNavigation=idle,text=idle,freePause=()=>false,sync=idle
   const setTeam=next=>{teamChanges.push(next);pair=next}
   const pause=idle,rememberCity=idle
+  const cityAssetsAvailable=()=>true,cityParkMatchesLayout=()=>false
+  const quickDrive=mode=>launches.push(mode)
   ${section('function screenChange(','function savedRun(){')}
   ${section('function hide(leaving=false){',"window.addEventListener('pagehide'")}
   ${section('function showPage(){',"window.addEventListener('pageshow'")}
+  ${section('function warmCityFrom(','function begin({')}
   ${entry.replace(splitImport,'loadSplit()')}
   return {
-    click:()=>listeners.get('splitStart')(),change:screenChange,
+    click:()=>listeners.get('splitStart')(),city:()=>listeners.get('city')(),change:screenChange,
+    heat(){warmed=true},frames,
     setHidden(hidden){document.hidden=hidden;if(hidden)hide();else showPage()},
     state:()=>({phase,split,pair,stoodDown,disabled:el('splitStart').disabled,
-      warnings,notifications,teamChanges,presenceChanges})
+      warnings,notifications,teamChanges,presenceChanges,launches,cityDisabled:el('city').disabled,caption:caption.textContent})
   }
 }
-`,{createHandoffOwner})
+`,{createHandoffOwner,installRidePreparation:createRidePreparation})
 function setup(){
   const imports=[],opened=[]
   const app=create(()=>new Promise((resolve,reject)=>imports.push({resolve,reject})))
@@ -153,4 +163,37 @@ test('a late exit from the previous Split leaves the current dialog and menu sta
   assert.strictEqual(game.state().split,active)
   assert.equal(game.state().presenceChanges.length,presence)
   assert.equal(game.state().notifications.length,0)
+})
+
+
+test('a newer cold City launch owns the menu even before its first warm frame',async()=>{
+  const game=setup(),pilot=game.state().pair
+  const abandoned=game.click()
+  game.city()
+  assert.equal(game.state().disabled,false)
+  assert.equal(game.state().cityDisabled,true)
+  game.finish(0)
+  await abandoned
+  assert.equal(game.opened.length,0)
+  assert.equal(game.state().stoodDown,0)
+  assert.equal(game.state().pair,pilot)
+  game.heat()
+  game.frames.shift()()
+  assert.deepEqual([...game.state().launches],[-5])
+  assert.equal(game.state().cityDisabled,false)
+})
+
+test('a newer Split launch retires a City warm frame before loading its module',async()=>{
+  const game=setup()
+  game.city()
+  assert.equal(game.state().cityDisabled,true)
+  const current=game.click()
+  assert.equal(game.state().cityDisabled,false)
+  assert.equal(game.state().caption,'City')
+  game.heat()
+  game.frames.shift()()
+  assert.deepEqual([...game.state().launches],[])
+  game.finish(0)
+  await current
+  assert.equal(game.opened.length,1)
 })

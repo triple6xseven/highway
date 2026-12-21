@@ -10,6 +10,12 @@ Run `node tests/global-directory.mjs` for a light, two-profile Global directory 
 
 Run `node tests/city-queue-connected.mjs` with Chromium installed (or set `CHROMIUM_EXECUTABLE`). Three fresh profiles create and join one Global 3D City party through the local Worker fixture. A test-only probe makes the host see a soft queue backlog on one guest link, leaving the other link and the actual packet path alone. The check compares host send cadence with validated guest sequence numbers, applies a shared weather preset while poses are being skipped, then releases the backlog after the host drives away and verifies the recovered guest gets a fresh position. It does not measure internet latency or native Hotspot/iPhone performance.
 
+## Split Screen and Wi-Fi LAN handoff
+
+With dependencies and Chromium installed, run `node tests/split-lan-handoff.mjs` (or set `CHROMIUM_EXECUTABLE` to an installed Chromium). It builds a test bundle and uses two isolated profiles and a local Worker. Arm the second local driver, start a Wi-Fi Free Roam, join from the second profile and check that both moving local cars reach the guest. The guest leaves and rejoins without resetting the host's two cars or ride clock. After closing the first ride and removing P2 through the menu, a replacement ride admits the guest without a stale third car.
+
+The Wi-Fi mode uses its production bridged fallback in this fixture. It does not check direct WebRTC, public discovery, or real network latency and frame pacing.
+
 ## Offline asset and update consistency
 
 After building, `node scripts/offline.mjs --check` rechecks the exact directory the Pages workflow uploads without rewriting it. The generated list hashes every emitted file, including lazy chunks below `assets/`; extra, changed or absent assets fail the check. This validates the contents of the built output, not whether a separate host has finished serving them.

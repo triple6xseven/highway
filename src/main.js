@@ -143,8 +143,8 @@ function notify(message,ms=2450){
 }
 
 let world, phase='menu', race=new Race(), motion=false, lost=false
-const localRidePreparation=createRidePreparation()
-const splitEntry=createHandoffOwner()
+const localLaunch=createHandoffOwner()
+const localRidePreparation=createRidePreparation(undefined,undefined,localLaunch)
 const buildStatus=installBuildStatus(el('menu'))
 buildStatus.show(true)
 const clock=new TickClock(),localFlightPose=new LocalFlightPose()
@@ -671,9 +671,13 @@ function appliedPreset(rules){
   return rules.physics??driveOptions(rules.length)[0]
 }
 function applyPhysics(preset){
-  const exitingRush=race.handling==='adrenaline'&&preset!=='adrenaline'
+  const previous=race.handling
+  const exitingRush=previous==='adrenaline'&&preset!=='adrenaline'
   if(!chooseDrive(race,preset,saved.tuning?.[saved.variant],saved.analog,true))return
   if(race.city){
+    // One Daily attempt belongs to one handling setup. Retire it at the
+    // accepted change, not the next tick: two Pause edits can cancel out.
+    if(previous!==race.handling)race.daily?.fail(race.time,'Handling changed')
     if(exitingRush)race.settle=race.player.v>16||race.player.airborne
     cityMap.attach(race)
   }
@@ -886,9 +890,8 @@ function sync(){
 }
 function screenChange(next,keepSteering=false){
   const previous=phase
-  splitEntry.cancel()
+  localLaunch.cancel()
   localFlightPose.clear()
-  localRidePreparation.cancel()
   if(split&&next!=='menu')split.stop()
   pair?.phase(next,race)
   touchLayout.cancel()
@@ -1018,7 +1021,7 @@ function persist(){
 // and checkpoints. Keep the parked city game in memory for the return.
 function chooseSummit(){
   if(phase!=='menu'||split||el('summits'))return
-  localRidePreparation.cancel()
+  localLaunch.cancel()
   const modal=document.createElement('dialog')
   modal.id='summits'
   modal.innerHTML='<header><b>MOUNTAIN PASSES</b><small>2.4 km · '+(saved.quickMode==='solo'?'Solo practice':!navigator.onLine?'Offline · Solo':saved.quickMode==='lan'?'LAN':'Global online')+'</small><button aria-label="Close">×</button></header><nav aria-label="Direction"><button data-side="1">↓ Downhill</button><button data-side="-1">↑ Uphill</button></nav><div></div>'
@@ -1075,7 +1078,7 @@ function turnPass(){
   notify(passes[passIndex][0]+(direction===1?' · Downhill':' · Uphill'),1800)
 }
 const saveCityParking=createCityParkingSave(saved,save)
-const rememberCity=()=>saveCityParking(race)
+const rememberCity=options=>saveCityParking(race,options)
 function recoverCity(){
   if(!playing()||!canRetry()||!passEnabled(race))return
   if(race.player.prototype)return selectRide(race.player.prototype,true)
@@ -1201,8 +1204,9 @@ function enterOrbitalDescent(){
   if(!world||lost||document.hidden||phase!=='drive'||orbitalCityBlock())return false
   // Use the ordinary durable City park; leaving free practice via Pause →
   // Menu and choosing City again resumes this position, not the blue ring.
-  if(!cityParkingPose(race)){notify('Return to a regular City drive to park here',2200);return false}
-  rememberCity()
+  const park={leaveUnstartedDaily:true}
+  if(!cityParkingPose(race,park)){notify('Return to a regular City drive to park here',2200);return false}
+  rememberCity(park)
   begin({slide:true,route:{event:'practice',direction:1,quick:true,pass:orbitalDescentIndex}})
   return true
 }
@@ -1260,6 +1264,7 @@ function beginCity(match=null,open=null,start=null,nitroRule,deferDrive=false){
 }
 function quickDrive(mode){
   if(!world||lost)return
+  localLaunch.cancel()
   pair?.prepare(mode)
   const localRoute=mode===-4&&isLocalPass(saved.mountainPass)
   const lan=saved.quickMode!=='solo'&&!localRoute
@@ -1781,8 +1786,7 @@ window.addEventListener('blur',()=>{
 })
 window.addEventListener('focus',()=>{if(!document.hidden)streams.visibility(phase)})
 function hide(leaving=false){
-  splitEntry.cancel()
-  localRidePreparation.cancel()
+  localLaunch.cancel()
   radio.listen(false)
   rev.stop()
   if(replay.active)replay.close()
@@ -2327,10 +2331,10 @@ click('splitLeave',()=>{setTeam(null);notify('One driver',1200)})
 click('splitStart',async()=>{
   if(split||!world||!splitKeys||lost||phase!=='menu'||document.hidden)return
   const button=el('splitStart')
-  const ticket=splitEntry.begin(()=>{button.disabled=false})
+  const ticket=localLaunch.begin('split',()=>{button.disabled=false})
   if(!ticket)return
   const entryWorld=world
-  const ownsEntry=()=>splitEntry.owns(ticket)&&world===entryWorld&&!split&&!lost&&
+  const ownsEntry=()=>localLaunch.owns(ticket)&&world===entryWorld&&!split&&!lost&&
     phase==='menu'&&!document.hidden
   button.disabled=true
   try{
@@ -2361,10 +2365,10 @@ click('splitStart',async()=>{
     split=opened
     buildStatus.show(false)
   }catch(error){
-    if(!splitEntry.owns(ticket))return
+    if(!localLaunch.owns(ticket))return
     console.warn('Split screen startup',error)
     notify('Could not start split screen. Try reloading the game.',4000)
-  }finally{splitEntry.finish(ticket)}
+  }finally{localLaunch.finish(ticket)}
 })
 async function start(){
   offerSave()
@@ -2379,9 +2383,8 @@ async function start(){
     event.preventDefault()
     if(lost)return
     lost=true
-    splitEntry.cancel()
+    localLaunch.cancel()
     recovery.lost()
-    localRidePreparation.cancel()
     split?.stop()
     if(pair)setTeam(null)
     stats.gpu.reset()
