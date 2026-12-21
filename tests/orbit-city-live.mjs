@@ -17,6 +17,7 @@ const brief=smoke||stale,positions=args.filter(a=>!a.startsWith('--'))
 const root=resolve(positions[0]??home),expected=positions[1]??(process.env.GITHUB_ACTIONS==='true'?process.env.GITHUB_SHA?.slice(0,10):undefined)
 const output=resolve(positions[2]??'.local/orbit-qa'),started=performance.now()
 const {elevation}=await import(pathToFileURL(resolve(root,'src/city/atlas.js')))
+const {orbitArrival,orbitGate}=await import(pathToFileURL(resolve(root,'src/city/orbit-gate.js')))
 const {cityRecordKey}=await import(pathToFileURL(resolve(root,'src/city/records.js')))
 const recordKey=cityRecordKey+'.combined',oldRecord=JSON.stringify({lists:{radar:[{name:'Orbit QA baseline',value:1000}]},flight:0,found:[]})
 if(!brief)await mkdir(output,{recursive:true})
@@ -111,7 +112,18 @@ try{
   mark('City loading');await tap('city')
   await wait(()=>{const r=highwayReport();return r.phase==='drive'&&!!r.city&&r.cityResident>0})
   assert.equal((await save()).orbit,null)
+  const start=await report()
   await p.evaluate(()=>{
+    // Capture the real gate write itself, even when the headless renderer
+    // advances several simulation ticks before Playwright can release gas.
+    const write=Storage.prototype.setItem
+    Storage.prototype.setItem=function(key,value){
+      if(this===localStorage&&key==='highway.city.orbit1'&&value==='1'&&!window.orbitFoundPose){
+        const {phase,city,speed,warps,hits}=highwayReport()
+        window.orbitFoundPose={phase,city,speed,warps,hits}
+      }
+      return write.call(this,key,value)
+    }
     const notice=document.getElementById('notice')
     window.orbitDiscoveryReceipts=[]
     new MutationObserver(()=>{
@@ -129,21 +141,32 @@ try{
   await p.keyboard.down('ArrowUp')
   try{await wait(()=>localStorage.getItem('highway.city.orbit1')==='1')}
   finally{await p.keyboard.up('ArrowUp')}
-  const found=await report()
-  mark('Brake near the discovered gate')
-  assert(found.city.pass==null&&found.city.spot==='orbital')
-  assert(Math.hypot(found.city.x+120,found.city.z-174)<17)
-  assert(found.speed>.4)
+  const found=await p.evaluate(()=>window.orbitFoundPose)
+  assert(found?.phase==='drive'&&found.city.pass==null&&found.city.spot==='orbital')
+  assert(Math.abs(found.city.x-orbitGate.x)<=orbitGate.radius&&Math.abs(found.city.z-orbitGate.z)<=orbitGate.radius)
+  assert(found.speed>.4&&!found.city.reverse)
+  assert.equal(found.warps,start.warps,'The physical discovery is not a map warp')
+  assert.equal(found.hits,start.hits,'Discover the ring without an impact')
   await wait(()=>window.orbitDiscoveryReceipts.length===1)
-  // Brake to rest so the City position can be compared on leaving.
-  await p.keyboard.down('ArrowDown')
-  try{await wait(()=>highwayReport().speed<.08)}
-  finally{await p.keyboard.up('ArrowDown')}
   mark('Unlocked Passes row');await choose12()
   assert.match(await route.textContent(),/Orbital Gauntlet/)
   assert.equal(await el('passSummit').textContent(),'Enter orbit')
   assert(await el('passSummit').isEnabled())
   assert(await el('passStandings').isHidden())
+  // Use the real solo Map teleport to give all arms a repeatable, parked
+  // return pose. A held key is not a parking brake: it engages reverse
+  // while a slow CI renderer may skip observing the brief zero crossing.
+  mark('Park at the entrance via the City Map');await tap('passOrbitTeleport')
+  await wait(warps=>{
+    const r=highwayReport()
+    return r.phase==='drive'&&r.city?.spot==='orbital'&&!r.city.map&&r.warps===warps+1
+  },found.warps)
+  const entrance=await report()
+  assert.deepEqual([entrance.city.x,entrance.city.z,entrance.city.pass??null],[orbitArrival.x,orbitArrival.z,null])
+  assert(entrance.physics.speed<.08&&!entrance.city.reverse)
+  assert.equal((await save()).orbit,'1','Parking cannot replace the physical discovery')
+  assert.equal(await p.evaluate(()=>window.orbitDiscoveryReceipts.length),1)
+  await choose12()
   if(stale){
     mark(staleTravel?'Choose another City stop while Orbit module is downloading':'Pause and resume while Orbit module is downloading')
     await tap('passSummit')
@@ -173,10 +196,13 @@ try{
     const current=await report()
     assert.equal(current.phase,'drive','Cancelled Orbit import must not reopen over the current City drive')
     if(staleTravel)assert.equal(current.city.spot,'long','The newer Tape Beach destination owns the City')
+    else assert.deepEqual([current.city.x,current.city.z,current.warps],
+      [entrance.city.x,entrance.city.z,entrance.warps],'Pausing while the import resolves must preserve the parked City')
     assert(!(await overlay.isVisible()))
     await choose12()
   }
   const parked=await report(),before=await save()
+  assert(parked.physics.speed<.08&&!parked.city.reverse,'Enter Orbit from a settled City pose')
   assert.equal(before.relic,oldRelics)
   assert.equal(before.record,oldRecord)
   assert(oldExplore.split('|').every(x=>before.places.includes(x)))
@@ -232,6 +258,7 @@ try{
   const after=await report(),restored=await save()
   assert.equal(after.city.spot,parked.city.spot)
   assert.equal(after.city.pass,parked.city.pass)
+  assert.equal(after.warps,parked.warps,'Returning from Orbit must not warp the City')
   assert(Math.hypot(after.city.x-parked.city.x,after.city.z-parked.city.z)<1,
     'Orbit did not return to same City pose: '+JSON.stringify([parked.city,after.city]))
   assert(Math.abs(after.metres-parked.metres)<1,'City progressed while Orbit was open')
@@ -277,9 +304,9 @@ try{
   assert(!requests.some(([host,path,m])=>m==='POST'||path.includes('/records-v1/')||path.includes('/v1/ride')))
   assert.deepEqual(errors,[])
   console.log(JSON.stringify({build:title.build,discoveredFrom:{x:-120,z:147},discoveredAt:[found.city.x,found.city.z],discoveryReceipts,
-    fall:fell,touchDrove,airborne,landed,parked:[parked.city.x,parked.city.z,parked.metres],returned:[after.city.x,after.city.z,after.metres],
+    entrancePark:[entrance.city.x,entrance.city.z,entrance.physics.speed],fall:fell,touchDrove,airborne,landed,parked:[parked.city.x,parked.city.z,parked.metres],returned:[after.city.x,after.city.z,after.metres],
     fresh,recordsPreserved:true,replaySampleDelta,archiveAbsent:true,shaderErrors:errors,
-    ...(brief?{offline:smoke,staleLaunch,orbitMetres,downhill,elapsedSeconds:Math.round((performance.now()-started)/1000)}:
+    ...(brief?{offline:smoke,staleLaunch,staleTravel,orbitMetres,downhill,elapsedSeconds:Math.round((performance.now()-started)/1000)}:
       {visual:resolve(output,'orbit-earth-real-run.jpg')})}))
 }catch(e){
  console.error('Highway state at failure ('+stage+'): ',await p.evaluate(()=>window.highwayReport?.()).catch(()=>null))
