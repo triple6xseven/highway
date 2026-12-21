@@ -370,7 +370,7 @@ export function openSplit({world,saved,device,keys,save,station,exit,arm,armed})
     if(armed)back.textContent='‹  Done'
     setup()
   }).catch(fail)
-  return {stop,frame(t){try{frame(t)}catch(error){fail(error)}},
+  return {stop,suspendAudio:effects.suspend,frame(t){try{frame(t)}catch(error){fail(error)}},
     report:()=>({phase,mode,route:+pass.value,ticks:race?.ticks,controller:pad.pads.map(p=>p?.index??null),
       screens:seats.map((s,i)=>{const g=race?.games[i],p=g?.player
         return {...s.profileOf(),x:p?.x,z:p?.z,s:p?.s,kmh:p?.v*3.6,rpm:p?.rpm,gear:p?.gear,

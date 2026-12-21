@@ -18,7 +18,8 @@
 #hud #descentChip.folded{color:#7afbea}
 #hud #descentChip.folded>:not(svg),#hud #descentChip:not(.folded)>svg{display:none}
 #hud #descentChip{
-  position:relative;width:141px;padding:8px 10px 9px;
+  --pass-score-row:20px;
+  position:relative;flex:none;width:141px;padding:8px 10px 9px;container-type:inline-size;
   color:#fff;background:linear-gradient(112deg,#110d2aeb,#292043dc);
   border:1px solid #ac9ce267;box-shadow:0 4px 16px #0e06162b;
   border-radius:14px 5px 14px 5px;font:700 12px/1.1 'Space Grotesk',sans-serif;
@@ -29,17 +30,24 @@
 @media(orientation:landscape) and (pointer:coarse){
   #hud.passRoad #passMeter{top:calc(var(--t) + 52px)}
 }
-#descentChip>span,#descentChip>div{display:flex;justify-content:space-between;align-items:center}
+#descentChip>span{display:flex;justify-content:space-between;align-items:center}
 #descentChip small{font-size:10px;letter-spacing:0;color:#7afbea;font-weight:700}
-#descentChip>strong{font-size:20px;letter-spacing:-.7px;font-style:italic;line-height:1;text-shadow:0 0 10px #ed72df73}
+/* Score and status occupy one fixed row. A floated Practice label used to
+   wrap big scores and resize the timer (also a reserved HUD obstacle). */
+#descentChip>strong{
+  display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;column-gap:3px;
+  block-size:var(--pass-score-row);white-space:nowrap;font-size:16px;font-size:clamp(14px,16cqi,var(--pass-score-row));
+  font-variant-numeric:tabular-nums;letter-spacing:-.5px;font-style:italic;line-height:1;text-shadow:0 0 10px #ed72df73
+}
 #descentChip[data-direction=up] small{color:#ffc795}
-#descentChip>strong::after{content:'−';float:right;font-size:16px;color:#ffa2d1;line-height:1.04}
-#descentChip>div{font-size:10px;color:#cebedc;font-weight:500;gap:5px}
-#descentChip>div b{display:block;color:#ffb6db;font-size:12px}
+#descentChip>strong::after{content:'−';font-size:16px;color:#ffa2d1;line-height:1.04}
+#descentChip>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));font-size:10px;color:#cebedc;font-weight:500;gap:5px}
+#descentChip>div b{display:block;color:#ffb6db;font-size:11px;font-size:clamp(10px,11cqi,12px);white-space:nowrap}
 #descentChip>div span+span{text-align:right}
 #descentChip>div span+span b{color:#ffd988}
 #descentChip>div em{display:block;color:#f6eeff;font:600 10px/1.26 'Space Grotesk',sans-serif;letter-spacing:-.24px;font-variant-numeric:tabular-nums}
-#descentChip.practice>strong::after{content:'Practice';color:#ffdc91;font-size:10px;font-style:normal;line-height:2}
+#descentChip.practice>strong{font-size:12px;font-size:clamp(11px,10.5cqi,14px)}
+#descentChip.practice>strong::after{content:'Practice';color:#ffdc91;font-size:10px;font-style:normal;line-height:1}
 #hud.passDash.city #cityCrew{top:calc(var(--t) + 157px)}
 .desktop #hud.passDash.city #passMeter{top:calc(var(--t) + 66px)}
 #descentChip i{position:absolute;bottom:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#ff649d,#7bffed);transform-origin:left}
@@ -81,17 +89,6 @@
 #descentBoard li>div{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #descentBoard li small{display:block;color:#d4c7ee;font-size:12px;text-transform:capitalize;letter-spacing:.02em}
 #descentBoard li.mine{background:#73ffe815}
-#descentBoard li.rivalRank:not(.mine){background:#73ffe809}
-#descentBoard li.rivalRank>div{white-space:normal}
-#descentBoard .aiBadge{
-  display:inline-block;vertical-align:1px;margin-left:5px;padding:1px 4px;
-  border:1px solid #78e7d069;border-radius:4px;color:#a6fce7;
-  font:700 9px/1.1 'Space Grotesk',sans-serif;letter-spacing:.04em;white-space:nowrap
-}
-#descentBoard .watchRankedRival{
-  height:27px;margin:2px 0 2px 5px;padding:0 6px;border-radius:6px;vertical-align:middle;
-  color:#b9ffec;border-color:#78e7d062;font-size:11px;line-height:1;white-space:nowrap
-}
 #descentBoard li>strong{margin-left:auto;white-space:nowrap;color:#90fcee}
 #descentBoard li.blank{padding:13px 0;color:#d4c7ee;font-size:14px}
 #descentBoard footer{font-size:12px;color:#bab4d7}
@@ -109,7 +106,7 @@
 @media (max-height:380px),(max-width:480px){
   #hud #descentChip:not(.folded){padding:6px 8px;gap:2px;width:133px}
   #hud #passMeter{gap:4px}
-  #hud #descentChip>strong{font-size:17px}
+  #hud #descentChip{--pass-score-row:17px}
 }
 
 #passActions{display:grid;grid-template-columns:repeat(2,40px);gap:6px;align-items:flex-start}
@@ -129,15 +126,32 @@
   background:linear-gradient(150deg,#103647eb,#21143be8)
 }
 #hud:has(#rearLabel:not([hidden])) #angleMeter{visibility:hidden}
-/* One score readout above both the shared and split-screen angle meters. */
+/* Leave space for the optional wall bonus without resizing the status. */
 .cleanDrift{
   position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);
-  display:flex;align-items:center;gap:7px;white-space:nowrap;pointer-events:none;
-  padding:4px 9px;border-radius:4px 10px;background:linear-gradient(112deg,#170e32ed,#211237bd);
-  color:#90fce6;font:700 12px/1 'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums
+  display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;pointer-events:none;
+  inline-size:144px;max-inline-size:calc(100vw - 24px);block-size:20px;padding:4px 5px;
+  border-radius:4px 10px;background:linear-gradient(112deg,#170e32ed,#211237bd);
+  color:#90fce6;font:700 11px/1 'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums
 }
 .cleanDrift.wall::after{content:'Wall +20%';color:#ffcb83}
+/* Split gauges sit against the outside of each seat; grow inward only. */
+#twoUp .seatAngle .cleanDrift{left:0;transform:none;max-inline-size:calc(50vw - 2 * var(--inset))}
+#twoUp .duoSide:nth-child(2) .seatAngle .cleanDrift{left:auto;right:0}
+@media (max-width:850px){
+  #twoUp .seatAngle .cleanDrift{bottom:calc(100% + 20px)}
+}
+@media (max-width:375px){
+  #twoUp .seatAngle .cleanDrift{font-size:9px;gap:3px}
+}
 #hud.city.passDash #angleMeter{top:max(var(--angle-top),calc(var(--t) + 52px))}
+/* With a short landscape HUD, the angle / status pair shares a row
+   with the left timer actions. Keep its left edge beyond that rail. */
+@media (orientation:landscape) and (max-width:620px){
+  #hud.passDash.passRoad:not(.city) #angleMeter{
+    left:clamp(50%,calc(var(--l) + 300px),calc(100% - var(--r) - 72px))
+  }
+}
 #hud #passGhost.empty:not([aria-pressed=true]){color:#c2b9db;border-color:#938bb269;background:#18122fc9}
 #hud #passGhost[aria-pressed=true]{color:#210929;background:linear-gradient(155deg,#fff1a7,#ffad7f 45%,#ff6fb7 78%,#b884ff);border-color:#ffe8b1;box-shadow:0 0 12px #ff56be42}
 #hud #passGhost svg{width:16px;height:16px;flex-shrink:1}
@@ -188,6 +202,10 @@
   #hud.passDash.passRoad:not(.city) #angleMeter i{width:min(32vw,122px)}
   #hud.passDash.passRoad:not(.city) #pass{top:calc(var(--t) + 199px)}
   #hud.passDash.passRoad:not(.city) #flow,#hud.passDash.passRoad:not(.city) #angleMeter{left:max(50%,180px)}
+  /* Foxfire has an extra timing row; leave the bottom buttons clear. */
+  #hud.passDash.passRoad:not(.city):has(#descentChip.foxfire:not(.folded)) #angleMeter{
+    left:clamp(50%,224px,calc(100% - var(--r) - 72px))
+  }
 }
 @media (max-width:354px) and (orientation:portrait){
   #hud.passRoad #passMeter #descentChip:not(.folded){width:121px;padding-inline:5px}
@@ -234,7 +252,7 @@
 /* Foxfire's timing slip: keep the clock in the same place from start to
    finish. Personal and world times are the targets; drift still scores. */
 #hud #descentChip.foxfire:not(.folded){
-  grid-template-columns:auto minmax(0,1fr);grid-template-areas:"tag tag" "time time" "gap pts" "bests bests";
+  grid-template-columns:minmax(0,1fr) 58px;grid-template-areas:"tag tag" "time time" "gap pts" "bests bests";
   align-items:baseline;gap:4px;padding-block:6px 7px;
   background:linear-gradient(112deg,#141625f7,#232235f2);
   border-color:#8e839eaa;border-radius:4px 11px 4px 7px
@@ -257,7 +275,7 @@
   grid-area:gap;color:#ffe1b2;font-size:10px;line-height:1.1;white-space:nowrap
 }
 #hud #descentChip.foxfire>strong{
-  grid-area:pts;justify-self:end;white-space:nowrap;color:#c9c4da;
+  display:block;grid-area:pts;justify-self:stretch;block-size:auto;text-align:right;white-space:nowrap;color:#c9c4da;
   font:500 10px/1.1 'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums;letter-spacing:0;text-shadow:none
 }
 #hud #descentChip.foxfire>strong::after{content:none}
@@ -272,19 +290,4 @@
 @media (max-width:354px) and (orientation:portrait){
   /* Match the three touch actions below: enough room for both full scores. */
   #hud.passRoad #passMeter #descentChip.foxfire:not(.folded){width:130px}
-}
-
-#passReference:not([hidden]){display:flex;align-items:center;gap:8px;min-width:0;padding:5px 7px;
-  border:1px solid #6bddc151;border-radius:10px;background:#12332b80;color:#b8ffdf;font-size:12px;line-height:1.2}
-#passReference div{display:grid;grid-template-columns:auto 1fr;column-gap:5px;align-items:center;min-width:0}
-#passReference div small{color:#8ef8db;font-size:9px}
-#passReference div span{grid-column:1/-1;color:#cbd8d4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#passReference strong{margin-left:auto;text-align:right;font-size:11px;font-variant-numeric:tabular-nums}
-#descentBoard #watchPractice{flex:none;padding:0 6px;font-size:11px;height:33px;color:#adffe7}
-#rivalLiveResult{margin:0;color:#a6e2d4;font-size:11px}
-.reflexRivalPlate{color:#e1fff6;border-color:#76dfcc;background:#0a302ee8}
-.reflexRivalPlate small{color:#88f5da}
-.reflexRivalPlate::before{display:none}
-#descentChip:not(.folded):not(.practice):not(.finish):not(.foxfire)>strong[data-rival-gap]::after{
-  content:attr(data-rival-gap);color:#89efd8;font-size:9px;font-style:normal;line-height:2
 }

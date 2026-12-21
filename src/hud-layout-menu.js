@@ -3,8 +3,6 @@ import './hud-layout-menu.css'
 
 const layerNames={
   highway:'Highway',city:'City streets',downhill:'Downhill','city-pass':'City pass',
-  'online-highway':'Highway · Online','online-city':'City streets · Online',
-  'online-downhill':'Downhill · Online','online-city-pass':'City pass · Online',
   academy:'Drift Academy','city-light':'City · Last Light'
 }
 

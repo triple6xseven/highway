@@ -274,6 +274,10 @@ export function makeRidge(scene,u,facade,inner){
     writer=null
     return false
   }
+  render.parkGPU=()=>{
+    finish()
+    draw.parkGPU()
+  }
   render.release=()=>{finish();staged.length=0;choose(null);residentGate=null;writer=null;draw.release()}
   return render
 }

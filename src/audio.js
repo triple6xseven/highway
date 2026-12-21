@@ -39,6 +39,12 @@ function follow(param, value, t, decay, tolerance = .0001) {
   param.setTargetAtTime(value, t, decay)
 }
 
+function quiet(param,t){
+  targets.delete(param)
+  param.cancelScheduledValues(t)
+  param.setValueAtTime(0,t)
+}
+
 // Preserve the original gain through 100%. The upper half of the dial
 // adds headroom for quiet streams and the original synth instruments.
 export function musicLevel(percent,stream=false){
@@ -50,19 +56,23 @@ export function musicLevel(percent,stream=false){
 // from clipping. Scale before WaveShaper so samples above unity survive.
 // The dry recording tap still excludes live internet radio.
 function speakerBus(ctx,seat){
-  let out=ctx.destination
+  // All output, including decoded live radio, passes this last gain.
+  const speaker=ctx.createGain()
+  speaker.gain.value=1
+  speaker.connect(ctx.destination)
+  let out=speaker
   if(seat){
     if(ctx.createStereoPanner){
       out=ctx.createStereoPanner()
       out.pan.value=seat*.6
-      out.connect(ctx.destination)
+      out.connect(speaker)
     }
     const balance=ctx.createGain()
     balance.gain.value=.7
     balance.connect(out)
     out=balance
   }
-  if(!ctx.createWaveShaper)return out
+  if(!ctx.createWaveShaper)return {output:out,speaker}
   const master=ctx.createGain(),soft=ctx.createWaveShaper()
   master.gain.value=.25
   const curve=new Float32Array(4097)
@@ -73,7 +83,7 @@ function speakerBus(ctx,seat){
   soft.curve=curve
   master.connect(soft)
   soft.connect(out)
-  return master
+  return {output:master,speaker}
 }
 
 function buildGraph(ctx, track, seat=0) {
@@ -105,7 +115,7 @@ function buildGraph(ctx, track, seat=0) {
   }
   // The mix loses high frequencies as the car descends. Reuse this filter
   // across dives, including rapid transitions at the water line.
-  const output=speakerBus(ctx,seat)
+  const {output,speaker}=speakerBus(ctx,seat)
   const water = filter(output, 'lowpass', 18000, 0.52)
   const master = gain(water, 0.68)
   // The original mix goes straight to the speakers at its original level.
@@ -150,7 +160,7 @@ function buildGraph(ctx, track, seat=0) {
   const bodyHit = tone(buses.impacts,'triangle')
   const tink = tone(buses.impacts)
 
-  const driving={thunder:makeThunder(ctx,buffer,buses.wind),output,radio,effects,buses,motor,engineGate,boostGate,
+  const driving={thunder:makeThunder(ctx,buffer,buses.wind),output,speaker,radio,effects,buses,motor,engineGate,boostGate,
     motorSound,engine:motorSound.engine,wind,tyres,swish,bell,crash,crunch,clack,bodyHit,tink,
     jet,spool,ignite,landing,water,splash}
   // The main player still owns the station and score. Split views only
@@ -283,6 +293,9 @@ export class Radio {
   landings = 0
   underwater = false
   tread = {pitch:0,volume:0}
+  pageOutput=true
+  pageEffects=true
+  transient=new Set()
 
   static splitEffects(levels,enabled){
     const voices=[new Radio(),new Radio()]
@@ -300,11 +313,18 @@ export class Radio {
       ctx=null
       for(const v of voices)v.g=v.ctx=null
     }
-    return {voices,resume(){if(ctx?.state==='suspended')ctx.resume().catch(()=>{})},
+    return {voices,resume(){
+      if(globalThis.document?.hidden)return
+      for(const voice of voices)voice.setPageSound(true,true,false)
+      voices[0].resumeContext(ctx,true)
+    },suspend(){
+      for(const voice of voices)voice.setPageSound(false,false,false)
+      voices[0].suspendContext(ctx)
+    },
       close(){ctx?.close().catch(()=>{});ctx=null}}
   }
-  unlock(stream=false) {
-    if (!stream && !this.music && !this.sfx) return
+  unlock(stream=false,gesture=false) {
+    if (!this.pageOutput||(!stream && !this.music && !this.sfx)) return
     const Audio = window.AudioContext || window.webkitAudioContext
     if (!Audio) return
     try {
@@ -313,11 +333,93 @@ export class Radio {
         this.g = buildGraph(this.ctx, this.track)
         this.mix()
       }
-      if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {})
+      this.resumeContext(this.ctx,gesture)
     } catch {
       this.ctx?.close().catch(() => {})
       this.ctx = this.g = null
     }
+  }
+
+  resumeContext(ctx,gesture=false){
+    if(!ctx||ctx.state==='closed'||ctx.state==='running'||!this.pageOutput)return
+    const now=performance.now(),previous=this.resuming
+    // Safari can leave a resume promise pending through an interruption.
+    // Do not queue one request for every compatibility event in a tap.
+    // A real gesture may still supersede an earlier automatic attempt.
+    if(previous?.ctx===ctx&&(!gesture||previous.gesture&&now-previous.at<750))return
+    const request=this.resuming={ctx,gesture,at:now}
+    const settled=()=>{if(this.resuming===request)this.resuming=null}
+    // A prior gesture may resolve after pagehide. It can never reopen the
+    // output gain, and its context should not be left running in silence.
+    ctx.resume().then(()=>{
+      settled()
+      if(this.ctx===ctx&&!this.pageOutput)this.suspendContext(ctx)
+    },settled)
+  }
+
+  suspendContext(ctx){
+    if(!ctx||ctx.state==='closed'||ctx.state==='suspended'||this.suspending===ctx)return
+    this.suspending=ctx
+    const settled=()=>{if(this.suspending===ctx)this.suspending=null}
+    ctx.suspend().then(()=>{
+      settled()
+      if(this.ctx===ctx&&this.pageOutput)this.resumeContext(ctx)
+    },settled)
+  }
+
+  setPageSound(output,effects,controlContext=true){
+    const changed=this.pageOutput!==output,effectsChanged=this.pageEffects!==effects
+    const stopEffects=effectsChanged&&!effects
+    this.pageOutput=output
+    this.pageEffects=effects
+    if(changed&&!output)this.resuming=null
+    const g=this.g
+    if(g&&(changed||effectsChanged)){
+      const t=this.ctx.currentTime
+      if(!output&&changed){
+        // Mute before WebKit can freeze the audio and JavaScript clocks.
+        // An automation ramp immediately followed by suspend can strand
+        // audible buffers mid-fade and play them against the new frame.
+        quiet(g.speaker.gain,t)
+        quiet(g.radio.gain,t)
+        for(const v of g.musicVoices??[]){
+          v.pitch.cancelScheduledValues(t)
+          quiet(v.volume,t)
+        }
+        this.next=0
+      }
+      if(stopEffects){
+        quiet(g.effects.gain,t)
+        this.previewing=this.previewBoost=this.driving=this.audition=false
+        this.updateAt=0
+        g.motorSound.reset(t)
+        for(const v of [g.wind,g.tyres,g.splash,g.landing,g.swish,g.bell,g.crash,g.crunch,g.clack,
+          g.bodyHit,g.tink,g.jet,g.spool,g.ignite])quiet(v.volume,t)
+        for(const stop of this.transient)stop()
+        g.thunder.cancel()
+      }
+      if(output&&changed)g.speaker.gain.setTargetAtTime(1,t,.012)
+      this.mix()
+    }
+    if(!output&&controlContext)this.suspendContext(this.ctx)
+  }
+
+  close(){
+    this.setPageSound(false,false,false)
+    const ctx=this.ctx
+    this.ctx=this.g=null
+    if(ctx&&ctx.state!=='closed')ctx.close().catch(()=>{})
+  }
+
+  oneShot(source,cleanup){
+    const finish=()=>{this.transient.delete(stop);cleanup()}
+    const stop=()=>{
+      source.onended=null
+      try{source.stop()}catch{}
+      finish()
+    }
+    this.transient.add(stop)
+    source.onended=finish
   }
 
   // Duplicate the two final game outputs only while encoding a replay.
@@ -397,8 +499,8 @@ export class Radio {
     for(const [name,bus] of Object.entries(this.g.buses)){
       bus.gain.setTargetAtTime((this.volumes[name]??100)/100,t,.024)
     }
-    this.g.radio.gain.setTargetAtTime(this.music && (this.driving || this.audition || this.menuMusic) ? musicLevel(this.volumes.music??100) : 0, t, 0.06)
-    this.g.effects.gain.setTargetAtTime(this.sfx ? 1 : 0, t, 0.025)
+    this.g.radio.gain.setTargetAtTime(this.pageOutput&&this.music && (this.driving || this.audition || this.menuMusic) ? musicLevel(this.volumes.music??100) : 0, t, 0.06)
+    this.g.effects.gain.setTargetAtTime(this.pageEffects&&this.sfx ? 1 : 0, t, 0.025)
     this.g.motor.gain.setTargetAtTime(this.driving ? 1 : 0, t, 0.06)
     this.g.boostGate.gain.setTargetAtTime(this.driving||this.previewBoost?1:0,t,.06)
     this.g.engineGate.gain.setTargetAtTime(this.driving || this.previewing ? 1 : 0, t, .026)
@@ -414,7 +516,7 @@ export class Radio {
   }
 
   sequence(t,flow=0,nitro=0,water=0,magic=0,ahead=.32) {
-    if(!this.music || this.ctx.state!=='running')return
+    if(!this.pageOutput||!this.music || this.ctx.state!=='running')return
     if(this.next<t)this.next=t+.02
     while(this.next<t+ahead){
       if(this.track==='classic')playClassic(this.g,this.step,this.next,flow)
@@ -425,7 +527,7 @@ export class Radio {
   }
 
   preview(car) {
-    if (!this.g || this.driving) return
+    if (!this.g || this.driving || !this.pageEffects) return
     const t=this.ctx.currentTime
     const previewBoost=car?.nitroDemo===true
     if(previewBoost!==!!this.previewBoost){
@@ -461,7 +563,7 @@ export class Radio {
   }
 
   tick(dt, player, flow = 0, driving, submerged = 0, magic = 0, rain = 0, forecast = null) {
-    if (!this.g) return
+    if (!this.g || !this.pageEffects) return
     if (this.driving !== driving) {
       this.driving = driving
       // The physics value is still high at the instant a drive is paused.
@@ -551,7 +653,7 @@ export class Radio {
   }
 
   pass(prism = 0) {
-    if (!this.g || !this.sfx) return
+    if (!this.g || !this.sfx || !this.pageEffects) return
     const t = this.ctx.currentTime
     const { swish, bell } = this.g
     swish.pitch.setValueAtTime(1400, t)
@@ -567,7 +669,7 @@ export class Radio {
   // Short, pitched replies to road and exploration events. No streaming
   // assets or permanent oscillators. Each note owns its decay.
   chord(notes,level=.079,step=.115){
-    if(!this.g||!this.sfx)return
+    if(!this.g||!this.sfx||!this.pageEffects)return
     const t=this.ctx.currentTime
     notes.forEach((note,i)=>{
       const start=t+i*step
@@ -579,14 +681,14 @@ export class Radio {
       gain.gain.exponentialRampToValueAtTime(.0001,start+1.18)
       voice.connect(gain)
       gain.connect(this.g.buses.signals)
-      voice.onended=()=>{voice.disconnect();gain.disconnect()}
+      this.oneShot(voice,()=>{voice.disconnect();gain.disconnect()})
       voice.start(start)
       voice.stop(start+1.2)
     })
   }
 
   horn(level=1) {
-    if(!this.g||!this.sfx)return
+    if(!this.g||!this.sfx||!this.pageEffects)return
     const t=this.ctx.currentTime
     const gain=this.ctx.createGain()
     gain.gain.value=0
@@ -599,7 +701,7 @@ export class Radio {
       tone.connect(gain)
       tone.start(t)
       tone.stop(t+.54)
-      tone.onended=()=>{tone.disconnect();gain.disconnect()}
+      this.oneShot(tone,()=>{tone.disconnect();gain.disconnect()})
     }
     for(const start of [t,t+.2]){
       gain.gain.setValueAtTime(0,start)
@@ -610,7 +712,7 @@ export class Radio {
   }
 
   debris(hit) {
-    if(!this.g||!this.sfx||!hit?.sound)return
+    if(!this.g||!this.sfx||!this.pageEffects||!hit?.sound)return
     const t=this.ctx.currentTime
     if(t<this.debrisAt)return
     this.debrisAt=t+.045
@@ -637,7 +739,7 @@ export class Radio {
   }
 
   crash(force=1) {
-    if (!this.g || !this.sfx) return
+    if (!this.g || !this.sfx || !this.pageEffects) return
     const t = this.ctx.currentTime
     const { crash, crunch } = this.g
     const power=Math.min(1,Math.max(.06,force))
@@ -653,10 +755,4 @@ export class Radio {
     envelope(crunch.volume,t,.31*power,.16+.10*power,.009)
   }
 
-  suspend() {
-    this.previewing = this.previewBoost = this.driving = false
-    if(this.g)this.releaseBoost(this.ctx.currentTime)
-    this.mix()
-    this.ctx?.suspend().catch(() => {})
-  }
 }

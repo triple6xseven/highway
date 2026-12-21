@@ -62,8 +62,10 @@ test('every showroom model has the same exhaust/intake in Garage, free ride and 
   assert.notEqual(left.g.engine.node,right.g.engine.node)
   const leftOut=left.g.output.edges[0],rightOut=right.g.output.edges[0]
   assert.ok(leftOut.pan.value<0 && rightOut.pan.value>0)
-  assert.equal(leftOut.edges[0],left.ctx.destination)
-  assert.equal(rightOut.edges[0],right.ctx.destination)
+  assert.equal(leftOut.edges[0],left.g.speaker)
+  assert.equal(rightOut.edges[0],right.g.speaker)
+  assert.equal(left.g.speaker.edges[0],left.ctx.destination)
+  assert.equal(right.g.speaker.edges[0],right.ctx.destination)
   const waves=r=>[r.g.engine.node.wave,r.g.motorSound.inlet.node.wave]
   const all=profiles.map((_,variant)=>{
     play(main,'garage',car(variant),variant+.2)

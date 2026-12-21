@@ -22,6 +22,14 @@ const dome=ocean+`
     float l=length(fract(uv)-.5);
     return smoothstep(.986,1.,n)*(1.-smoothstep(.012,.205,l));
   }
+  vec3 weatherHaze(vec3 col,float h,float clouds){
+    if(storm.z+squall.w>.001){
+      float sea=1.-smoothstep(.0,.39,h);
+      col=mix(col,haze,(.77*storm.z*sea+.13*squall.w)*(.91+.14*clouds));
+      col*=1.-squall.w*(.14+.24*clouds);
+    }
+    return col;
+  }
   void main(){
     vec3 ray=normalize(v);
     float t=clock;
@@ -36,6 +44,13 @@ const dome=ocean+`
     if(cameraPosition.y>24.&&ray.y<=hazeFloor&&deep<=.001&&abyss<=.002&&
         max(storm.x,max(storm.y,squall.x))<=.001&&storm.z+squall.w<=.001&&squall.y<=.002){
       gl_FragColor=sRGBTransferEOTF(vec4(haze,1.));
+      return;
+    }
+    // These rays also become pure haze in wet weather before fog grading.
+    // Keep the cloud taps and weather tint, not the overwritten stars,
+    // sun, or halo. Active lightning and reef water still need the full sky.
+    if(cameraPosition.y>24.&&ray.y<=hazeFloor&&deep<=.001&&abyss<=.002&&squall.y<=.002){
+      gl_FragColor=sRGBTransferEOTF(vec4(weatherHaze(haze,h,clouds),1.));
       return;
     }
     float glow=pow(max(0.,1.-1.59*abs(.25-h+clouds*.07)),4.);
@@ -75,11 +90,7 @@ const dome=ocean+`
     float ridge=sin(uv.x*52.)*.011+sin(uv.y*26.)*.026+sin(uv.x*19.)*.038+.039;
     col=mix(col,haze*.69,smoothstep(h-.004,h+.004,ridge)*.73);
     col=mix(haze,col,smoothstep(hazeFloor,.055,ray.y));
-    if(storm.z+squall.w>.001){
-      float sea=1.-smoothstep(.0,.39,h);
-      col=mix(col,haze,(.77*storm.z*sea+.13*squall.w)*(.91+.14*clouds));
-      col*=1.-squall.w*(.14+.24*clouds);
-    }
+    col=weatherHaze(col,h,clouds);
     if(squall.y>.002&&deep<.7){
       vec2 bearing=vec2(sin(squall.z),-cos(squall.z));
       float side=dot(ray.xz,vec2(-bearing.y,bearing.x));

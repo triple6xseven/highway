@@ -81,3 +81,20 @@ test('compact routes release only far GPU sections without losing look-back or r
     }finally{compact.draw.release();full.draw.release()}
   }
 })
+
+test('parking the surface releases uploaded sections but restores the same geometry without a rebuild',()=>{
+  const state=ride(0,1)
+  try{
+    const before=state.frame(180)
+    assert(state.bytes>0)
+    const built=state.built
+    state.draw.parkGPU()
+    assert.equal(state.bytes,0)
+    const releases=state.releases
+    state.draw.parkGPU()
+    assert.equal(state.releases,releases)
+    assert.deepEqual(state.frame(180),before)
+    assert.equal(state.built,built)
+    assert(state.bytes>0,'only the next visible draw reuploads buffers')
+  }finally{state.draw.release()}
+})

@@ -1,5 +1,6 @@
 // CHROMIUM_EXECUTABLE may point at a compatible stock browser.
 // All score writes go only to a freshly created, in-memory worker store.
+// Standings and replay use their shipped DOM; ghost appearance uses real Three meshes.
 import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {chromium,devices} from 'playwright'
@@ -45,7 +46,7 @@ let browser
 try{
   await server.listen()
   const [url]=server.resolvedUrls.local,fixture=url+'official-rank-fixture'
-  browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:['--disable-dev-shm-usage']})
+  browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:['--disable-dev-shm-usage','--enable-unsafe-swiftshader','--use-angle=swiftshader']})
   const {defaultBrowserType,screen,...phone}=devices['iPhone 11 Pro Max landscape']
   async function newViewer(){
     const context=await browser.newContext({...phone,screen:{width:896,height:414},viewport:{width:896,height:414},deviceScaleFactor:1,serviceWorkers:'block'})
@@ -56,15 +57,30 @@ try{
         <meta name="viewport" content="width=device-width, initial-scale=1"><base href="/">
         <link rel="stylesheet" href="/src/pass-boards.css"><style>:root{--l:12px;--r:12px;--t:12px;--b:12px}*{box-sizing:border-box}</style><div id="hud"></div>
         <button id="showLeader"></button><button id="pace-time"></button><button id="pace-drift"></button>
+        <canvas id="canvas"></canvas><div id="dash"></div>
+        <section id="options"><button id="close"></button></section>
+        <section id="results"><footer></footer></section><section id="passResult"><footer></footer></section>
+        <section id="lessonResult"><footer></footer></section>
         <script type="module">
           import {passBoards} from '/src/pass-boards.js';
+          import {instantReplay} from '/src/replay/ui.js';
+          import {ghostAppearance} from '/tests/reflex-ghost-appearance.js';
           const g={handling:'sport',weather:{mode:'clear'}};
-          const board=passBoards({quickMode:'global',nick:'Circuit Driver',showLeader:false},()=>g,()=>{},null,
+          const playback=instantReplay({},()=>({format(){},draw(scene){
+            const car=scene.player;
+            window.sampled={s:car.s,x:car.x,yaw:car.yaw,variant:car.variant,
+              angle:car.recordedRack.angle,front:car.recordedRack.frontSpin,rear:car.recordedRack.rearSpin};
+          }}),()=>{},{unlock(){},tick(){},debris(){}});
+          window.drawPlayback=()=>playback.draw(0,true);
+          const board=passBoards({quickMode:'global',nick:'Fixture Viewer',showLeader:false},()=>g,()=>{},null,
             clip=>{
               board.close();
+              window.trace=clip;
               window.played={name:clip.leader.name,time:clip.duration,kind:clip.kind,index:clip.index,
                 metric:clip.key,car:clip.leader.car,points:clip.points,official:!!(clip.official||clip.reference)};
-            });
+              playback.watch(clip);
+            },()=>{},()=>{window.ghostPrefsSaved=(window.ghostPrefsSaved??0)+1});
+          window.inspectGhost=()=>ghostAppearance(window.trace);
           window.openBoard=()=>board.open(3);
           openBoard();
         </script>`})
@@ -79,44 +95,75 @@ try{
     await context.routeWebSocket('**/*',socket=>socket.close())
     const page=await context.newPage()
     page.on('pageerror',error=>errors.push(error.message))
+    page.on('console',message=>{if(/Shader Error|INVALID_(?:OPERATION|VALUE|ENUM)|GL_OUT_OF_MEMORY|Context Lost/i.test(message.text()))errors.push(message.text())})
     await page.goto(fixture)
     return {page,context,errors}
   }
+  const rowStyle=node=>node.evaluate(li=>{
+    const css=n=>{const s=getComputedStyle(n);return [s.color,s.backgroundColor,s.fontWeight,s.fontFamily]};
+    return {shape:[...li.children].map(c=>c.tagName),class:li.className,styles:[li,li.firstChild,li.querySelector('b'),li.lastChild].map(css)}
+  })
   const ai=await newViewer(),rows=ai.page.locator('#descentBoard ol li')
-  await rows.first().locator('.aiBadge').waitFor()
+  await rows.first().getByText('ReflexCore',{exact:true}).waitFor()
   assert.equal(await ai.page.locator('#descentScope').inputValue(),'all')
   assert.equal(await rows.first().locator('i').innerText(),'01')
-  assert.match(await rows.first().innerText(),/ReflexCore/)
-  assert.match(await rows.first().locator('.aiBadge').innerText(),/^AI$/i)
-  assert.equal(await ai.page.locator('#passReference').isVisible(),false,'one ranked AI row, not a duplicate result')
-  const box=await rows.first().locator('.aiBadge').boundingBox()
-  assert(box.width>0&&box.x>=0&&box.x+box.width<=896)
+  assert.equal(await ai.page.locator('.rivalRank,.aiBadge,.watchRankedRival,#passReference,#rivalLiveResult').count(),0)
+  const reflexStyle=await rowStyle(rows.first())
   const watch=ai.page.locator('#watchRank')
   assert.match(await watch.innerText(),/Watch #1/)
-  await watch.click()
-  await ai.page.waitForFunction(()=>window.played)
+  const race=ai.page.locator('#raceRank'),ghostAction=await race.innerText()
+  assert.match(ghostAction,/Show time ghost/i)
+  await race.tap()
+  assert.equal(await race.getAttribute('aria-pressed'),'true')
+  assert.match(await race.innerText(),/Hide time ghost/i)
+  await race.tap()
+  assert.equal(await race.getAttribute('aria-pressed'),'false')
+  assert.equal(await race.innerText(),ghostAction)
+  assert.equal(await ai.page.evaluate(()=>ghostPrefsSaved),2)
+  await watch.tap()
+  await ai.page.locator('#cinema').waitFor({state:'visible'})
+  const readFilm=page=>page.locator('#filmLeader small').innerText()
+  const reflexLabel=await readFilm(ai.page)
+  assert.equal(reflexLabel,'#1 · DOWNHILL')
   const reflexClip=await ai.page.evaluate(()=>played)
   assert.equal(reflexClip.name,'ReflexCore')
   assert.equal(reflexClip.index,3)
   assert.equal(reflexClip.kind,'descent2')
   assert(reflexClip.official)
-  assert(!traffic.some(t=>t.ghost),'AI uses the shipped matching recording, not an uploaded player film')
+  assert(!traffic.some(t=>t.ghost),'ReflexCore uses the shipped matching recording, not an uploaded player film')
   assert(traffic.some(t=>t.official==='1'&&t.status===200))
+  const appearance=await ai.page.evaluate(()=>inspectGhost())
+  const {attr:reflexAttr,name:reflexName,...rest}=appearance.official,{attr:humanAttr,name:humanName,...humanAppearance}=appearance.human
+  assert(appearance.samePixels,'only the projected driver name differs; the recorded ghost car pixels must match')
+  assert.deepEqual(rest,humanAppearance)
+  assert(rest.visible&&rest.transparent&&rest.draws>0&&rest.painted>0,'renderer comparison must include actual painted car pixels')
+  assert.equal(reflexName,'ReflexCore')
+  assert.equal(humanName,'Circuit Driver')
+  assert.equal(reflexAttr,'Time world record · ReflexCore')
+  assert.equal(humanAttr,'Time world record · Circuit Driver')
+  const from=await ai.page.evaluate(()=>sampled)
+  await ai.page.locator('#filmTime').evaluate(n=>{n.value='3';n.dispatchEvent(new Event('input'))})
+  const to=await ai.page.evaluate(()=>{drawPlayback();return sampled})
+  assert.equal(to.variant,from.variant)
+  assert.notEqual(to.s,from.s,'seeking must display the recorded position at a new time')
+  assert.notEqual(to.front,from.front,'seeking must display the recorded wheel rotation')
+  await ai.page.locator('#filmExit').tap()
   await ai.page.evaluate(()=>{window.played=null;openBoard()})
-  await ai.page.locator('#descentBoard [data-sort="drift"]').click()
+  await ai.page.locator('#descentBoard [data-sort="drift"]').tap()
   assert.match(await rows.first().innerText(),/ReflexCore/)
-  await watch.click()
-  await ai.page.waitForFunction(()=>window.played)
+  await watch.tap()
+  await ai.page.locator('#cinema').waitFor({state:'visible'})
   const driftClip=await ai.page.evaluate(()=>played)
+  assert.equal(await readFilm(ai.page),'#1 · DOWNHILL · DRIFT')
   assert.equal(driftClip.metric,'drift')
   assert(driftClip.points>0&&driftClip.official)
+  await ai.page.locator('#filmExit').tap()
   await ai.page.evaluate(()=>openBoard())
   await ai.page.locator('#descentScope').selectOption('local')
-  await ai.page.locator('#passReference').waitFor({state:'visible'})
-  assert.equal(await ai.page.locator('#descentBoard ol .rivalRank').count(),0)
+  assert.equal(await rows.getByText('ReflexCore',{exact:true}).count(),0)
   assert.deepEqual(ai.errors,[])
   await ai.context.close()
-  console.log('Official ReflexCore #1 watches the exact winning Time and Drift recordings; Local stays separate.')
+  console.log('Ordinary ReflexCore rank, time/drift replay and exact recorded pose. Same ghost pixels and label style as another driver.')
 
   const {r,bytes}=timedFinish()
   assert(r.time<reflexClip.time,'fixture must beat the real ReflexCore time')
@@ -133,27 +180,20 @@ try{
   const player=await newViewer(),nextRows=player.page.locator('#descentBoard ol li')
   await nextRows.first().getByText('Circuit Driver',{exact:true}).waitFor()
   assert.equal(await nextRows.first().locator('i').innerText(),'01')
-  assert.equal(await nextRows.first().locator('.aiBadge').count(),0)
+  assert.deepEqual(await rowStyle(nextRows.first()),reflexStyle,'same #1 rank row and CSS for ReflexCore and another driver')
   assert.equal(await nextRows.nth(1).locator('i').innerText(),'02')
   assert.match(await nextRows.nth(1).innerText(),/ReflexCore/)
-  assert.equal(await nextRows.nth(1).locator('.aiBadge').count(),1)
-  await player.page.locator('#watchRank').click()
-  await player.page.waitForFunction(()=>window.played)
+  assert.equal(await nextRows.nth(1).getByRole('button').count(),0,'no exceptional row control')
+  assert.equal(await player.page.locator('#raceRank').innerText(),ghostAction)
+  await player.page.locator('#watchRank').tap()
+  await player.page.locator('#cinema').waitFor({state:'visible'})
   const humanClip=await player.page.evaluate(()=>played)
+  assert.equal(await readFilm(player.page),reflexLabel)
   assert.equal(humanClip.name,'Circuit Driver')
   assert.equal(humanClip.time,r.time)
   assert.equal(humanClip.index,3)
   assert(!humanClip.official)
   assert(traffic.some(t=>t.ghost==='time'&&t.method==='GET'&&t.status===200))
-  await player.page.setViewportSize({width:320,height:568})
-  await player.page.evaluate(()=>{window.played=null;openBoard()})
-  const lowerWatch=player.page.locator('#descentBoard .rivalRank .watchRankedRival')
-  await lowerWatch.waitFor()
-  assert(await lowerWatch.evaluate(button=>button.getBoundingClientRect().right<=button.parentElement.getBoundingClientRect().right),
-    'lower-ranked Watch remains fully visible in a narrow layout')
-  await lowerWatch.click()
-  await player.page.waitForFunction(()=>window.played)
-  assert.deepEqual(await player.page.evaluate(()=>played),reflexClip)
   assert.deepEqual(player.errors,[])
-  console.log('A faster player takes #1 and Watch #1; the #2 row still watches the same ReflexCore recording.')
+  console.log('Faster driver takes the same rank, Watch #1 control and replay title; ReflexCore is an ordinary #2 row.')
 }finally{await browser?.close();await server.close()}

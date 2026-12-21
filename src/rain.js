@@ -3,7 +3,13 @@ import * as T from 'three'
 // Each streak travels through a camera-relative volume. The shader expands
 // its length with speed and uses a real depth, so the car can cover it.
 const limit=1120
-export function rainCurtain(u,lens){
+// Weather can arrive between two otherwise identical frames. Bound the
+// phone's added transparent fragments before adaptive telemetry reacts.
+function mobileLimit(pixels,eco,reduced){
+  const max=reduced?44:eco?96:176
+  return Math.max(32,Math.floor(max*Math.min(1,Math.sqrt(770000/Math.max(1,pixels)))))
+}
+export function rainCurtain(u,lens,mobile=false){
   const storm=new T.Vector4()
   const squall=new T.Vector4()
   u.storm={value:storm}
@@ -11,6 +17,7 @@ export function rainCurtain(u,lens){
   u.paneRain={value:0}
   lens.storm(storm,squall)
   const geo=new T.InstancedBufferGeometry()
+  geo.instanceCount=0
   geo.setAttribute('position',new T.Float32BufferAttribute([-1,0,0,1,0,0,-1,1,0,1,1,0],3))
   geo.setIndex([0,1,2,2,1,3])
   const seeds=new Float32Array(limit*4)
@@ -76,10 +83,18 @@ export function rainCurtain(u,lens){
         }else gl_FragColor=vec4(.55,.78,1.,strength*max(0.,1.-abs(v*2.-1.)));
       }`})
   const curtain=new T.Mesh(geo,mat)
-  curtain.frustumCulled=false
+  curtain.frustumCulled=curtain.visible=false
   curtain.renderOrder=90
-  let allowed=true
-  function apply(scene,game,eco,reduced){
+  let allowed=true,owner=null,count=0,cap=0
+  function park(){
+    owner=null
+    count=0
+    geo.instanceCount=0
+    curtain.visible=false
+    curtain.removeFromParent()
+    u.paneRain.value=0
+  }
+  function apply(scene,game,eco,reduced,dt){
     const w=game?.weather
     if(w)storm.set(w.rain,w.wet,w.fog,w.dusk)
     else storm.set(0,0,0,0)
@@ -88,17 +103,32 @@ export function rainCurtain(u,lens){
       p.ridge&&p.climb<110||Math.abs(p.x-640)<19&&p.z>=33&&p.z<=103&&p.altitude<25))
     // Reduced motion and disabled weather effects also suppress lightning.
     squall.set(w?.snow||0,allowed&&!reduced&&!inside?w?.flash||0:0,w?.direction||0,w?.thunder||0)
-    const budget=allowed&&!inside?reduced?93:eco?286:limit:0
-    u.paneRain.value=budget&&!reduced?storm.x:0
-    const snow=Math.floor(budget*.53*squall.x)
-    mat.uniforms.flakes.value=snow
-    geo.instanceCount=snow+Math.floor(storm.x*(budget-snow))
-    curtain.visible=geo.instanceCount>0
-    if(curtain.visible){
-      if(curtain.parent!==scene)scene.add(curtain)
-      const speed=T.MathUtils.clamp(p.v/62,0,1)
-      motion.set((u.clock.value%300)*(reduced?.2:1),reduced?0:speed,p.steer??0,reduced?.43:1)
+    const {x:width,y:height}=u.resolution.value
+    cap=allowed&&!inside?mobile?mobileLimit(width*height,eco,reduced):reduced?93:eco?286:limit:0
+    // Keep the wet road and falling rain on phones. Do not start a second
+    // animated droplet pattern in the hero glass shader at the same time.
+    u.paneRain.value=cap&&!reduced&&!mobile?storm.x:0
+    const snow=Math.floor(cap*.53*squall.x)
+    const wanted=snow+Math.floor(storm.x*(cap-snow))
+    if(!wanted){
+      if(curtain.parent||count)park()
+      return
     }
+    if(owner!==scene){owner=scene;count=0}
+    // Ramp only presentation. Physics/weather, road wetness and timing
+    // are not changed. A long suspended frame cannot flood the GPU.
+    const delta=Number.isFinite(dt)?Math.max(0,Math.min(.035,dt)):0
+    count=mobile?Math.min(wanted,Math.max(1,count+340*delta)):wanted
+    const visible=Math.floor(count)
+    mat.uniforms.flakes.value=Math.floor(visible*snow/wanted)
+    geo.instanceCount=visible
+    curtain.visible=true
+    if(curtain.parent!==scene)scene.add(curtain)
+    const speed=T.MathUtils.clamp(p.v/62,0,1)
+    motion.set((u.clock.value%300)*(reduced?.2:1),reduced?0:speed,p.steer??0,reduced?.43:mobile?.72:1)
   }
-  return {apply,enable(on){allowed=on}}
+  function releaseGPU(){park();geo.dispose();mat.dispose()}
+  return {apply,park,releaseGPU,enable(on){allowed=on;if(!on)park()},shaderMeshes:[curtain],
+    get allowed(){return allowed},
+    report:()=>({curtain:geo.instanceCount,limit:cap,pane:u.paneRain.value,attached:curtain.parent!==null})}
 }

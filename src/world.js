@@ -1,6 +1,5 @@
 import {lazyScene} from './lazy-scene.js'
 import {cityScenePreparation} from './city-scene-preparation.js'
-import {reflexRivalView} from './reflex-rival-view.js'
 import {echoPaint,leaderCar} from './leader-car.js'
 import {ghostCoverage} from './online-pause.js'
 import { Visibility,ranges,opacityAt } from './visibility.js'
@@ -61,7 +60,7 @@ function releaseRenderer(renderer){
 }
 const abortReason=signal=>signal.reason??new DOMException('World startup aborted','AbortError')
 
-export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=normalizeGraphics(),initialQuality='auto',startup){
+export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=normalizeGraphics(),initialQuality='auto',startup,whenVisible){
   if(startup?.aborted)throw abortReason(startup)
   const plan=renderPlan(device,initialQuality,graphics)
   // Only the fullscreen lens touches the default framebuffer. All 3D
@@ -98,7 +97,11 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
       })
     ])
     const [art,islands,{instance}]=await (cancelled?Promise.race([assets,cancelled]):assets)
-    // An abort may have followed the last asset's resolution in the same turn.
+    // A loader may finish after the page was parked. Model/scene assembly
+    // stays off that page until it really returns, or its owner closes.
+    const visible=whenVisible?.()
+    if(visible!==undefined&&!(await (cancelled?Promise.race([visible,cancelled]):visible)))
+      throw new DOMException('World owner closed','AbortError')
     if(startup?.aborted)throw abortReason(startup)
     return assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,plan,art,islands,wasm:instance.exports,lifetime})
   }catch(error){
@@ -118,7 +121,8 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   const lens=makeLens(renderer)
   const road=surface(scene,wasm)
   const {u,at}=road
-  const rain=rainCurtain(u,lens)
+  const phone=!!(device.ios||device.android)
+  const rain=rainCurtain(u,lens,phone)
   const visibility=new Visibility(u)
   u.rough.value.anisotropy=Math.min(device.tier==='compact'?2:4,renderer.capabilities.getMaxAnisotropy())
   // Scenery generators scan increasing kilometre marks. Move their starting
@@ -257,7 +261,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     if(!echo&&!slot.jet)slot.jet=makeEffects(scene,true)
     echoPaint(car,echo,i===0)
   }
-  const pacer=leaderCar(u,camera),rivalCar=reflexRivalView(u,camera)
+  const pacer=leaderCar(u,camera)
   const traffic=makeTraffic(scene,u,at,visibility)
   scene.add(...cars,...bots)
   let legacyCabin,classicCabin
@@ -341,8 +345,15 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   function suspendSurface(){
     if(surfaceSuspended||lifetime.signal.aborted)return
     surfaceSuspended=true
+    rain.park()
     lens.shrink()
     renderer.setSize(1,1,false)
+    if(!gl.isContextLost()){
+      // These GPU allocations can be repopulated from their existing CPU
+      // data. Do not lose the context, rebuild the city or detach the ride.
+      cityScene.render?.parkGPU()
+      touge?.parkGPU()
+    }
   }
   function resumeSurface(){
     if(!surfaceSuspended||lifetime.signal.aborted)return false
@@ -407,12 +418,13 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   const mount=new DriveCamera(),nitroView=new NitroView()
   let shakeRoad=true,passLens=false
   const gl=renderer.getContext()
-  const effectWarm=createEffectShaderWarm({
+  const warmEffectOptions={
     enabled:()=>renderer.extensions.has('KHR_parallel_shader_compile'),
     lost:()=>gl.isContextLost(),
     link:(mesh,destination)=>lens.linkEffect(mesh,camera,destination,destination===scene),
     owns:program=>renderer.info.programs.includes(program)
-  })
+  }
+  const effectWarm=createEffectShaderWarm(warmEffectOptions),rainWarm=createEffectShaderWarm(warmEffectOptions)
   const cityScene=cityScenePreparation({
     assets:cityVisuals,
     *build(visuals,sliced,shellReady){
@@ -439,6 +451,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     failed:error=>console.error('City scene setup failed',error)
   })
   function warmCity(ms=3,park=null,ride=0){
+    if(surfaceSuspended||lifetime.signal.aborted)return false
     const deadline=performance.now()+ms
     const ready=cityScene.warm(deadline)
     const cityView3D=cityScene.render
@@ -475,10 +488,10 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   let lastView='',lastRace
   const startPos=new T.Vector3()
   let startAngle=0,startFov=0,startX=.5,startHorizon=0,startSun=0,launch=false
-  function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null,preview=null,look=null,showroom=null,leader=null,summit=null,flightPose=null,rival=null){
+  function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null,preview=null,look=null,showroom=null,leader=null,summit=null,flightPose=null){
+    if(surfaceSuspended||lifetime.signal.aborted)return
     const hero=playbackCar(race)
     if(!leader)pacer.park()
-    if(!rival)rivalCar.park()
     retainMenuPortrait(menu)
     if(rim)rim.visible=false
     const noDash=menu||!!race.player?.prototype||view!=='cockpit'||emerald==='3d'||!!studio||!!lookBack||!!race.cinematic&&rearFacing(race)
@@ -492,12 +505,12 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       orbitalHorizon.reset()
       nitroView.update(0,0,false)
       visibleTraffic=0
-      visibleVehicles=cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,lightFx,shakeRoad,look,pacer,leader,passLens,summit,rivalCar,rival)
+      visibleVehicles=cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,lightFx,shakeRoad,look,pacer,leader,passLens,summit)
       return
     }
     if(menu)idleScenery()
     else if(!race.course)selectScenery(null)
-    rain.apply(scene,menu?null:race,lightFx,reduced)
+    rain.apply(scene,menu?null:race,lightFx,reduced,dt)
     if(hero.parent!==scene)scene.add(hero)
     const p=race.player,s=p.s
     const match=race.match??race.ghost
@@ -854,7 +867,6 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     // double-sample the whole road just because the bottle is open.
     const rush=reduced?0:Math.min(.46,.0018*p.v)*(bonnet?1.32:1)
     if(course&&leader)pacer.draw(scene,leader,p,pose,w,h)
-    if(course&&rival&&rivalCar.draw(scene,rival,p,pose,w,h))visibleVehicles++
     const staging=menu?passOwner:null
     const showFlight=(flightPose?.rise||flightPose?.pitch)&&hero.visible&&!studio&&!menu&&!rear&&!fp&&!bonnet
     // Effects and lamps read the authoritative pose. Present the local
@@ -914,23 +926,34 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   canvas.addEventListener('webglcontextlost',()=>{if(gl.isContextLost())touge?.loseFarGPU()},{signal})
   canvas.addEventListener('webglcontextlost',cityScene.suspend,{signal})
   canvas.addEventListener('webglcontextlost',effectWarm.reset,{signal})
+  canvas.addEventListener('webglcontextlost',()=>{
+    rainWarm.reset()
+    if(gl.isContextLost())rain.releaseGPU()
+  },{signal})
   const observer=window.ResizeObserver?new ResizeObserver(resize):null
   if(observer){
     // Register the inverse first: an observe failure still owns a watcher.
     signal.addEventListener('abort',()=>observer.disconnect(),{once:true})
     observer.observe(canvas)
   }
-  return {renderer,draw,warmCity,requestCityVisuals:cityScene.requestDrive,
+  return {renderer,draw,warmCity,requestCityVisuals(ms){
+      return surfaceSuspended||signal.aborted?'pending':cityScene.requestDrive(ms)
+    },
     warmRideEffects(city){
-      if(viewport||filmFormat||graphics.saver||w<730||aspect<1.55)return
+      if(surfaceSuspended||signal.aborted||viewport||filmFormat||graphics.saver)return
+      // Only link one weather program on a spare menu callback, with
+      // KHR_parallel_shader_compile. Never gate play on compilation.
+      if(phone&&rain.allowed&&rainWarm.step(rain.shaderMeshes,scene))return
+      if(w<730||aspect<1.55)return
       if(city)cityScene.render?.warmEffects(effectWarm.step)
       else effectWarm.step(effects.shaderMeshes,scene)
     },
-    get cityVisualStatus(){return cityScene.state},warmGhost:pacer.warm,customize,markers,adapt,setQuality,setRange,weatherEffects:rain.enable,
+    get cityVisualStatus(){return cityScene.state},warmGhost(shape,key){
+      if(!surfaceSuspended&&!signal.aborted)pacer.warm(shape,key)
+    },customize,markers,adapt,setQuality,setRange,weatherEffects:rain.enable,
     viewport(node){
       viewport=node
       pacer.mount(node)
-      rivalCar.mount(node)
       if(!viewport)cityScene.render?.resetTags()
       resize()
     },
@@ -940,9 +963,9 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       lifetime.abort()
       try{
         lens.releaseGPU()
+        rain.releaseGPU()
         renderer.setSize(1,1,false)
         pacer.dispose()
-        rivalCar.dispose()
         filmCar?.userData.release()
         passOwner?.release()
         for(const car of cars)car?.userData.release?.()
@@ -954,9 +977,10 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
         groundShadow.material.dispose()
       }finally{releaseRenderer(renderer)}
     },
-    restoreGPU(){seatCamera.resetGPU();effectWarm.reset();cityScene.restore()},
+    restoreGPU(){seatCamera.resetGPU();effectWarm.reset();rainWarm.reset();cityScene.restore()},
     driverReady(redline=seatCamera.redline){return seatCamera.ready===redline},
     warmCockpit(view,theme,redline){
+      if(surfaceSuspended||signal.aborted)return false
       if(view==='driver')return seatCamera.warm(renderer,lens,redline)
       if(view==='cockpit'){
         if(theme==='3d')legacyCabin??=makeCabin(rim)
@@ -976,7 +1000,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     const {memory,render,programs}=renderer.info
     return {...memory,passStream:{...u.passStream},cityStream:{...u.cityStream},cityRiderPrep:u.cityRiders?.prepared??0,cityResident:u.cityResident?.value??0,wheel:rim?.report(),drawDistance:visibility.report(),shaders:programs.length,draws:render.calls,triangles:render.triangles,
       rackAngle:rack.angle,rackRate:rack.rate,visibleTraffic,visibleVehicles,
-      device:{...device},targetFps:this.target||'display',requestedFps:plan.target||'display',adaptive30:budget.capped,adaptation:{revision:budget.revision,reason:budget.reason,fps:budget.rate},relief:budget.reserve,widePassRelief:budget.wideRelief,lightFx,
+      device:{...device},weatherDraw:rain.report(),targetFps:this.target||'display',requestedFps:plan.target||'display',adaptive30:budget.capped,adaptation:{revision:budget.revision,reason:budget.reason,fps:budget.rate},relief:budget.reserve,widePassRelief:budget.wideRelief,lightFx,
       adaptiveQuality:plan.adaptiveQuality,renderScale:plan.resolution,shadows:u.shadowRange.value,reflections:!!u.fullMirror.value,aa:plan.aa,
       resolution:[canvas.width,canvas.height],quality,loadLevel:budget.level,samples:lens.samples()}
   }}

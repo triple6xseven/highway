@@ -182,17 +182,12 @@ export class PassGhosts{
     const t=this[key]
     return !!(t&&b&&t.kind===passTable(b.direction,b.city)&&b.index===t.index&&b.direction===t.direction&&b.ghosts?.[key]===t.id)
   }
-  pace(g,run,includeReferences=true,explicitAI){
+  pace(g,run){
     if(!run?.active||run.waiting&&run.previous>0)return
-    // A real AI may already be on the road. Only the player's explicit
-    // ghost selection may show its official ghost alongside the live car.
-    const time=includeReferences?this.selected('time'):
-      !this.time||this.time.official===true&&explicitAI!=='time'?this.timeLocal:this.time
-    const drift=includeReferences?this.selected('drift'):
-      !this.drift||this.drift.official===true&&explicitAI!=='drift'?this.driftLocal:this.drift
+    const time=this.selected('time'),drift=this.selected('drift')
     const both=time&&!time.reference&&sameFinish(time,drift)
     const a=sample(g,run,time,this.fast,both?'both':'time')
-    const b=sample(g,run,both?(includeReferences?this.driftRef:null):drift,this.slide,'drift')
+    const b=sample(g,run,both?this.driftRef:drift,this.slide,'drift')
     if(!a)return b||undefined
     a.other=b||null
     return a

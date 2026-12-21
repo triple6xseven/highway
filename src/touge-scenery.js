@@ -1169,6 +1169,14 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     orbital?.release()
     return false
   }
+  update.parkGPU=()=>{
+    // Dispose GPU copies without dropping section geometry, release-time
+    // counters or the authored CPU pose windows.
+    for(const chunk of valley.children){
+      chunk.traverse(node=>node.geometry?.dispose())
+      chunk.userData.submitted=false
+    }
+  }
   update.release=release
   update.loseFarGPU=()=>{sky.release();far?.lost();orbital?.lost()}
   return update

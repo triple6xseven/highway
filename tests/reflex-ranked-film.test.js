@@ -84,14 +84,42 @@ test('Watch/Race consume the real metric-winning tape or the human UUID, even wi
   assert.equal(ghosts.drift.official,true)
   const target=ghosts.drift.sample(100,{})
   const g={city:true,player:{x:0,z:0}},run={active:true,index:2,direction:1,elapsed:100,previous:target.a}
-  assert.equal(ghosts.pace(g,run,false),undefined,'live opponent hides its automatically selected ghost')
-  assert.equal(ghosts.pace(g,run,false,'drift')?.tape,ghosts.drift,'explicit Race AI ghost keeps its exact ranked run')
+  assert.equal(ghosts.pace(g,run)?.tape,ghosts.drift,'the standard ghost path races the exact ranked run')
   assert.equal(downloads,0,'never fetch an official synthetic id from the network')
   const human={...board.lines.drift.leader}
   board.world.drift=[human]
   board.ghosts={drift:'11111111-2222-3333-4444-555555555555'}
   ghosts.drift=await ghosts.read(board,'drift')
   assert.equal(ghosts.drift.official,undefined)
-  assert.equal(ghosts.pace(g,run,false)?.tape,ghosts.drift,'live AI never hides an untagged human with the same nickname')
+  assert.equal(ghosts.pace(g,run)?.tape,ghosts.drift,'a human with the same nickname has the same ghost flow')
   assert.equal(downloads,1)
+})
+
+
+test('an authored leader and the same recorded tape supplied by the relay produce identical sampled motion',async()=>{
+  for(const [city,direction,index] of [[false,1,14],[true,-1,10],[true,1,2]]){
+    const {board,official}=fixture(city,direction,index)
+    for(const key of ['time','drift']){
+      const row=official(key),encoded=board.lines[row.tapeMetric]
+      const verified=rankedReflexFilm(board,row,key,board.lines)
+      const normal={...encoded,reference:false,id:'ordinary-recording',key}
+      const exact=new PassGhosts(),relay=new PassGhosts()
+      exact[key]=verified
+      relay[key]=normal
+      const travelled=t=>{
+        // Supply exactly the same projected route distance and ride clock
+        // to the normal multiplayer and bundled leader film paths.
+        const recorded=normal.sample(t,{})
+        const g={city,player:{x:0,z:0}}
+        const run={active:true,index,direction,lap:0,elapsed:t,previous:recorded.a}
+        const clean=pose=>{
+          assert(pose,board.id+' '+key+' at '+t)
+          const {tape,other,...sample}=pose
+          return sample
+        }
+        assert.deepEqual(clean(exact.pace(g,run)),clean(relay.pace(g,run)))
+      }
+      for(const dt of [0,5,8,17,33,66,100,218,413])travelled(19000+dt)
+    }
+  }
 })

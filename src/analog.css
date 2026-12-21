@@ -164,18 +164,16 @@
 }
 #hud.editing .overlap{outline-color:#ff8cae!important}
 #hud.editing #cityStop span:empty::after{content:'City map'}
-#hud.editing #rideSocial span:empty::after{content:'Online'}
+#hud.editing #rideSocial span:empty::after{content:'Connection'}
 #hud.editing #cityRadar:before{content:'RADAR';display:block;position:static;background:none;text-align:center;width:100%;font-size:10px;letter-spacing:.2em;color:#e3dafb;padding-top:7px}
 #hud.editing #cityRadar i,#hud.editing #relic *{pointer-events:none}
-/* Timed online descent shows the roster instead of the practice timer.
-   Preview its real control alongside the other online options, not the
-   read-only counter from the timed HUD. */
-#hud.editing[data-layout-layer=online-downhill] #driveStats[data-layout-preview]{
+/* Preview the shared Downhill roster control without its read-only counter. */
+#hud.editing[data-layout-layer=downhill] #driveStats[data-layout-preview]{
   display:flex!important;left:calc(50% - 22px);right:auto;padding:0;gap:0;
   background:none;border:0;box-shadow:none
 }
-#hud.editing[data-layout-layer=online-downhill] #driveStats>:not(#rosterToggle,.hudLayoutSlot),
-#hud.editing[data-layout-layer=online-downhill] #driveStats::before{display:none!important}
+#hud.editing[data-layout-layer=downhill] #driveStats>:not(#rosterToggle,.hudLayoutSlot),
+#hud.editing[data-layout-layer=downhill] #driveStats::before{display:none!important}
 #hud #quickPhrases.hudPopupPlaced:not([hidden]){
   position:fixed;left:var(--hud-popup-x);top:var(--hud-popup-y);right:auto;
   max-width:calc(100vw - var(--l) - var(--r));max-height:var(--hud-popup-height);

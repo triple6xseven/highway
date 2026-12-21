@@ -22,12 +22,22 @@ test('airborne clear haze leaves both cloud derivatives unconditional',()=>{
   assert.match(glsl,/col=mix\(haze,col,smoothstep\(hazeFloor,\.055,ray\.y\)\)/)
 })
 
-test('old wet, precipitation, fog, lightning and reef shader paths remain eligible',()=>{
+test('dry shortcut and full lightning and reef shader paths remain eligible',()=>{
   const glsl=shader()
   const start=glsl.indexOf('if(cameraPosition.y>24.'),end=glsl.indexOf('{',start)
   assert(start>=0&&end>start)
   const guard=glsl.slice(start,end)
   for(const term of ['deep<=.001','abyss<=.002','max(storm.x,max(storm.y,squall.x))<=.001','storm.z+squall.w<=.001','squall.y<=.002'])
     assert(guard.includes(term),term+' must guard the fast exit')
-  assert.match(glsl,/if\(deep>\.001\)[\s\S]+if\(storm\.z\+squall\.w>\.001\)[\s\S]+if\(squall\.y>\.002&&deep<\.7\)[\s\S]+if\(abyss>\.002\)/)
+  assert.match(glsl,/if\(deep>\.001\)[\s\S]+col=weatherHaze\(col,h,clouds\)[\s\S]+if\(squall\.y>\.002&&deep<\.7\)[\s\S]+if\(abyss>\.002\)/)
+})
+
+
+test('wet lower haze keeps clouds and weather grading before skipping covered details',()=>{
+  const glsl=shader()
+  const clouds=glsl.indexOf('float clouds=noise('),shortcut=glsl.indexOf('gl_FragColor=sRGBTransferEOTF(vec4(weatherHaze(haze,h,clouds),1.));')
+  const guard=glsl.slice(glsl.lastIndexOf('if(cameraPosition',shortcut),shortcut)
+  assert(clouds>=0&&shortcut>clouds)
+  for(const term of ['ray.y<=hazeFloor','deep<=.001','abyss<=.002','squall.y<=.002'])assert(guard.includes(term),term)
+  assert.match(glsl,/vec3 weatherHaze[\s\S]*storm\.z\+squall\.w>\.001[\s\S]*clouds[\s\S]*return col;/)
 })

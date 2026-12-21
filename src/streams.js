@@ -252,13 +252,13 @@ export function installStreams({saved,radio,save,sync,notify}){
     playElement()
   }
   function resumed(){
-    if(context?.state!=='running'||document.hidden)return
+    if(unloaded||context?.state!=='running'||document.hidden||blurred)return
     if(current)ready?.()
     else if(phase)update(phase)
   }
   function wake(event){
-    if(!event.isTrusted||event.repeat||document.hidden)return
-    if(radio.ctx?.state!=='running')radio.unlock(!!saved.station&&saved.music&&!saved.muted)
+    if(unloaded||!event.isTrusted||event.repeat||document.hidden||blurred)return
+    if(radio.ctx?.state!=='running')radio.unlock(!!saved.station&&saved.music&&!saved.muted,true)
     const resume=retryAudio
     if(resume){
       retryAudio=null
@@ -283,6 +283,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     const away=document.hidden||blurred
     const inBackground=away&&allowedInBackground()
     const canPlay=!unloaded&&(!away||inBackground)
+    radio.setPageSound(canPlay,!unloaded&&!away)
     const wantsRadio=enabled&&id&&!fallback&&canPlay
     const listening=phase==='menu'||phase==='drive'||phase==='garage'||phase==='events'||preview||keepPlaying
     let play=wantsRadio&&listening
@@ -487,16 +488,26 @@ export function installStreams({saved,radio,save,sync,notify}){
     return {level:gain?.gain.value,aheadMs:audio.buffered.length?Math.round(Math.max(0,audio.buffered.end(audio.buffered.length-1)-audio.currentTime)*1000):0}
   }
   function visibility(nextPhase,leaving=false,blur=false){
-    unloaded=leaving
+    // Focus and pending statechange/stream callbacks can precede pageshow.
+    // Only restoration of the actual cached page can undo pagehide.
+    if(leaving)unloaded=true
     blurred=blur
-    if(leaving||blur||document.hidden)interruptSwipe()
-    if(!leaving&&(!document.hidden&&!blurred||allowedInBackground())){
+    if(unloaded||blur||document.hidden)interruptSwipe()
+    if(!unloaded&&(!document.hidden&&!blurred||allowedInBackground())){
       update(nextPhase)
       return
     }
+    radio.setPageSound(false,false)
     backgroundClock(false)
     stop()
-    radio.suspend()
   }
-  return {update,stop,visibility,volume,step,diagnostics,get pickerOpen(){return !picker.hidden},preview:()=>{preview=true}}
+  function close(){
+    unloaded=true
+    backgroundClock(false)
+    stop()
+    context?.removeEventListener('statechange',resumed)
+    radio.close()
+  }
+  return {update,stop,visibility,close,restore(){unloaded=false},volume,step,diagnostics,
+    get pickerOpen(){return !picker.hidden},preview:()=>{preview=true}}
 }

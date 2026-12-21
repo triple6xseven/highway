@@ -3,7 +3,8 @@
 // No room impulses, network audio, timers or new sample buffers.
 export function makeThunder(ctx,noise,bus){
   let struck=0
-  return w=>{
+  const tails=new Set()
+  function thunder(w){
     if(!w?.bolt||!w.thunder||struck===w.bolt||w.boltAge<w.delay||w.boltAge>w.delay+.36)return false
     struck=w.bolt
     const t=ctx.currentTime+.008
@@ -30,12 +31,20 @@ export function makeThunder(ctx,noise,bus){
         side.pan.linearRampToValueAtTime(-.45*stereo,a+length)
         gain.connect(side).connect(bus)
       }else gain.connect(bus)
-      crack.onended=()=>{
+      function release(){
+        tails.delete(cancel)
         crack.disconnect()
         filter.disconnect()
         gain.disconnect()
         side?.disconnect()
       }
+      function cancel(){
+        crack.onended=null
+        try{crack.stop()}catch{}
+        release()
+      }
+      crack.onended=release
+      tails.add(cancel)
       crack.start(a,(w.weight+offset*2.7)%noise.duration)
       crack.stop(a+length+.02)
     }
@@ -45,4 +54,6 @@ export function makeThunder(ctx,noise,bus){
     roll(.88+.21*far,3.4,.28,132,52,.67,.29,pan*.7)
     return true
   }
+  thunder.cancel=()=>{for(const cancel of tails)cancel()}
+  return thunder
 }

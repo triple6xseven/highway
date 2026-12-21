@@ -5,7 +5,7 @@ import {applyLayoutSize,layoutSize,layoutSizeDefault,layoutSizeMinimum,layoutSiz
   naturalLayoutSize,resizedLayoutRect,setLayoutSize,stepLayoutSize,usableLayoutSize} from './hud-layout-scale.js'
 import './hud-layout-scale.css'
 import {hudLayoutControls,hudLayoutLabel,hudLayoutLayers,hudLayoutItems,layoutRowKey,
-  optionalHudItems,hudItemVisible,hudLayerChoices,readHudLayout,saveHudLayoutRow,fixedThumbFromLayout,fitHudCenter,overlapsHud} from './hud-layout-registry.js'
+  optionalHudItems,hudItemVisible,hudLayerChoices,hasHudLayoutRow,readHudLayout,saveHudLayoutRow,fixedThumbFromLayout,fitHudCenter,overlapsHud} from './hud-layout-registry.js'
 
 // Landscape button layout measured from the in-game reference.
 const landscape={
@@ -13,13 +13,13 @@ const landscape={
   handbrake:[.790,.718],nitro:[.910,.715],radioGesture:[.824,.186]
 }
 const portraitRadio=[.89,.209]
-const protectedItems='#speed,#ridePing,#spotHint,#cityCrew,#flow,#angleMeter,#wheelMeter,#fps,#perfStats'
+const protectedItems='#speed,#ridePing,#spotHint,#cityCrew,#flow,#angleMeter,#angleMeter>.cleanDrift,#wheelMeter,#fps,#perfStats'
 const dockObstacles='#driveStats,#hint:not(:empty),#pass:not(:empty),#cityResult,#lightBar,#academyHud,#firstCityCoach'
 const siblingRows='.tools,#arrows,#pedals,#passActions,#passMeter,.stats,#academyHud,#lightBar'
 const visibleRect=b=>b.width>0&&b.height>0
 
 // Store centers as viewport fractions. Keep input, orientation and driving
-// layers independent. Old orientation rows are a read-only fallback.
+// roads independent of connection. Old layout rows are a read-only fallback.
 export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
   const get=id=>document.getElementById(id)
   const hud=get('hud'),veil=get('veil'),pad=get('thumbGuide'),meter=get('fps')
@@ -233,7 +233,7 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     const other=wide?'tall':'wide',otherKey=layoutRowKey(id,profile,other)
     const activeKey=layoutRowKey(id,profile,side)
     const alternate=pending?.[otherKey]??readHudLayout(saved,id,profile,other)
-    const ownRow=Object.hasOwn(saved.hudLayouts??{},activeKey)||
+    const ownRow=hasHudLayoutRow(saved,id,profile,side)||
       Object.hasOwn(saved.touchLayouts??{},profile+'-'+side)||edited?.has(activeKey)
     const defaults=wide&&profile==='touch'&&area.w>=730?landscape:{}
     const positions={...defaults,...custom}
@@ -512,7 +512,7 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     hud.classList.toggle(name,on)
   }
   function updatePreview(){
-    const road=layer.replace(/^online-/,'')
+    const road=layer
     const city=road.startsWith('city')
     const mountain=road==='city-pass'||road==='downhill'
     const editDevice=device()
@@ -523,7 +523,7 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     setPreviewClass('passRoad',road==='downhill')
     setPreviewClass('arcade',road==='highway')
     setPreviewClass('practice',road==='academy')
-    setPreviewClass('duel',layer.startsWith('online-'))
+    setPreviewClass('duel',false)
     setPreviewClass('analog',road!=='highway'||saved.handling!=='classic')
     if(!hud.classList.contains('analog'))ids.delete('handbrake')
     setPreviewClass('inLight',road==='city-light')
@@ -877,6 +877,10 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     observer.observe(safe)
     requestAnimationFrame(()=>{
       for(const id of ['quickChat','rideSocial','cityStop','ridePing','radioGesture','descentChip','fps'])if(get(id))observer.observe(get(id))
+      // The pill sits outside the gauge rect. Observe its initial showing
+      // or hiding, but its fixed dimensions stay unchanged as labels switch.
+      const driftStatus=hud.querySelector('#angleMeter>.cleanDrift')
+      if(driftStatus)observer.observe(driftStatus)
     })
   }
   if(typeof MutationObserver==='function'){

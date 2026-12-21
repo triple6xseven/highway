@@ -158,7 +158,7 @@ export function roadPair({dialog:setup,worlds,seats,keys,saved,effects,station,s
     effects.close()
     right.dispose()
   }
-  return {pilot,init,prepare,phase,leave,dispose,poll,release,
+  return {pilot,init,prepare,phase,leave,dispose,poll,release,suspendAudio:effects.suspend,
     warm(ms){return right.warmCity(ms,saved.cityPark)},
     get active(){return live},
     get requested(){return !!mode},

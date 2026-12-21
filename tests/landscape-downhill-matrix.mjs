@@ -51,7 +51,7 @@ assert(['eco','high','ultra'].includes(quality)&&['30','60','120'].includes(targ
 assert(['clear','rain'].includes(weather)&&['auto','low','full'].includes(effects))
 const server=await preview({root,configFile:false,base:'/highway/',logLevel:'error',preview:{host:'127.0.0.1',port:0}})
 const [url]=server.resolvedUrls.local,origin=new URL(url).origin
-const errors=[],writes=[],sockets=[],faults=[],rows=[],responses=[]
+const errors=[],writes=[],sockets=[],faults=[],rows=[],responses=[],rivalWorkers=[]
 let browser,ctx,p,touch,stage='load'
 const summary=r=>r?{phase:r.phase,resolution:r.resolution,quality:r.quality,target:r.targetFps,load:r.loadLevel,
   view:r.view,forecast:r.weather?.mode,rain:r.weather?.rain??0,dusk:r.weather?.dusk??0,rainFx:r.weather?.fx,
@@ -181,7 +181,8 @@ try{
   Object.defineProperty(navigator,'standalone',{value:true})
   const key='highway.afterglow.v1'
   if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({quickMode:'solo',quality,weather,rainFX:true,
-   muted:true,smooth:false,showLeader:false,variant:29,view:'chase',handling:'sport',control:'touch',
+   // Even a saved opt-in from the previous release must not bring back a live rival.
+   muted:true,smooth:false,showLeader:false,raceReflex:true,variant:29,view:'chase',handling:'sport',control:'touch',
    cityChallenges:false,passCamera:false,graphics:{adaptiveQuality:false,telemetry:false,target,effects}}))
   localStorage.setItem('highway.city.explore1',found)
  },{found:climbs.map(g=>g.id).join('|'),quality,target,weather,effects})
@@ -189,6 +190,9 @@ try{
  touch=await ctx.newCDPSession(p)
  p.setDefaultTimeout(30000)
  p.on('pageerror',e=>errors.push(e.message))
+ p.on('worker',worker=>{
+   if(/\/reflex-rival-worker(?:[-.]|$)/.test(new URL(worker.url()).pathname))rivalWorkers.push(worker.url())
+ })
  p.on('response',r=>{if(new URL(r.url()).origin===origin&&r.status()>=400)responses.push([r.status(),new URL(r.url()).pathname])})
  p.on('crash',()=>errors.push('Chromium renderer crashed'))
  p.on('console',m=>{if(/Shader Error|INVALID_(?:OPERATION|VALUE|ENUM)|GL_OUT_OF_MEMORY|Context Lost/i.test(m.text()))errors.push(m.text())})
@@ -207,6 +211,7 @@ try{
  }
  assert.deepEqual([errors,writes,sockets,responses],[[],[],[],[]])
  assert.deepEqual(faults,[])
+ assert.deepEqual(rivalWorkers,[],'No live rival worker in a normal timed pass')
  assert.equal(rows.length,modes.reduce((n,mode)=>n+indices[mode].length,0))
  console.error('PASS',rows.length,'local landscape routes, no writes/sockets/errors')
 }finally{

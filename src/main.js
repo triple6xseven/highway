@@ -31,8 +31,6 @@ import { passes,selectPass,passIndex,tougeLength,isLocalPass } from './touge-tra
 import {acceptFront} from './city/climate.js'
 import {passEnabled,onPass,retryDirection} from './pass-run.js'
 import {passRestartInput} from './pass-restart-input.js'
-import {ReflexRival} from './reflex-rival.js'
-import {reflexRivalControls} from './reflex-rival-controls.js'
 import {passBoards} from './pass-boards.js'
 import { installTouge } from './touge-ui.js'
 import { activateLesson, judgeLesson, startLesson } from './academy.js'
@@ -258,7 +256,7 @@ function showFirstDriveCoach(){
     !document.documentElement.classList.contains('desktop')&&!isSoloNitroPractice(race)})
 }
 const touchLayout=installLayout(saved,save,{getLayer:()=>phase==='pause'||playing()?hudLayoutLayer({
-  city:!!race.city,course:!!race.course,ridge:!!race.player?.ridge,connected:!!(race.match||race.openLAN),
+  city:!!race.city,course:!!race.course,ridge:!!race.player?.ridge,
   lesson:!!race.lesson,cityLight:!!(race.arena?.active||race.arena?.offered)
 }):'highway'})
 installHudLayoutMenu(touchLayout)
@@ -470,7 +468,6 @@ function watchLeader(trace){
   })
 }
 const standings=passBoards(saved,()=>race,parkCity,(m,i,d)=>room.recordChange(m,i,d),watchLeader,restartPass,save,(variant,key)=>world.warmGhost(variant,key))
-const reflex=reflexRivalControls(new ReflexRival(),saved,save,el('challengeReflexCore'),document.querySelector('#descentChip>strong'),standings.rivalFinish)
 const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,startPass:enterPass,startOrbitalDescent:enterOrbitalDescent,startStandaloneDescent:enterStandaloneDescent,standaloneBlock:standaloneCityBlock,teleportOrbit:teleportOrbitGate,orbitBlock:orbitalCityBlock,standings,watchLeader,
   park:parkCity
 })
@@ -929,7 +926,6 @@ function screenChange(next,keepSteering=false,holdPassGas=false){
   if(next==='garage')rev.refresh()
   replay.show(next,race)
   standings.close()
-  if(next!=='drive'&&next!=='pause')reflex.clear()
   if(next!=='drive')standings.hide()
   cityMap.close()
   cityMap.clear()
@@ -1858,11 +1854,16 @@ window.addEventListener('keydown',e=>{
   if(e.code==='Enter'&&document.activeElement===document.body&&phase==='results')race.trial?trial():race.match?toRoom():begin()
 })
 window.addEventListener('blur',()=>{
-  pause()
   if(!document.hidden)streams.visibility(phase,false,true)
+  split?.suspendAudio?.()
+  pair?.suspendAudio?.()
+  pause()
 })
 window.addEventListener('focus',()=>{if(!document.hidden)streams.visibility(phase)})
 function hide(leaving=false){
+  streams.visibility(phase,leaving)
+  split?.suspendAudio?.()
+  pair?.suspendAudio?.()
   localLaunch.cancel()
   radio.listen(false)
   rev.stop()
@@ -1871,30 +1872,39 @@ function hide(leaving=false){
   // moved since the previous save; pagehide still checks that last pose.
   if(leaving&&!playing())rememberCity()
   pause()
-  streams.visibility(phase,leaving)
 }
 window.addEventListener('pagehide',event=>{
-  try{hide(true)}finally{
-    reflex.clear()
-    if(event.persisted)graphicsPage.hide()
-    else try{
-      split?.stop()
-      if(pair)setTeam(null)
-    }finally{
-      graphicsStartup.abort()
-      graphicsPage.close()
+  // Park frame submission before storage or session cleanup. Terminal
+  // departure disposes the graphics and forbids late audio resume.
+  try{graphicsPage.freeze(event.persisted)}finally{
+    try{hide(true)}finally{
+      if(!event.persisted)try{
+        try{streams.close()}finally{
+          split?.stop()
+          if(pair)setTeam(null)
+        }
+      }finally{
+        graphicsStartup.abort()
+        graphicsPage.close()
+      }
     }
   }
 })
-function showPage(){
+function showPage(bfcache=false){
   if(graphicsPage.closed)return
-  graphicsPage.show()
+  if(bfcache)graphicsPage.thaw(document.hidden)
+  else graphicsPage.show()
+  if(graphicsPage.hidden)return
   fps.reset()
   streams.visibility(phase)
 }
-window.addEventListener('pageshow',e=>{if(e.persisted&&!document.hidden)showPage()})
+window.addEventListener('pageshow',e=>{
+  if(!e.persisted)return
+  streams.restore()
+  showPage(true)
+})
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden)try{hide()}finally{graphicsPage.hide()}
+  if(document.hidden)try{graphicsPage.hide()}finally{hide()}
   else showPage()
   last=0
 })
@@ -1960,10 +1970,7 @@ function run(dt){
     if(match?.mountain)match.advance(race,state)
     else race.step(step,command)
     if(pair?.active)pair.step()
-    if(race.city&&!race.arena?.active||race.course){
-      standings.tick(race)
-      reflex.tick(race,standings.run,!pair?.active)
-    }else reflex.clear()
+    if(race.city&&!race.arena?.active||race.course)standings.tick(race)
     rewind.record(race)
     if(!practice)replay.tape.tick(race,command,flow,underwater(),visibleView())
     if(race.pass){
@@ -2255,6 +2262,8 @@ const recordRide=installRideLog(el('rideLogToggle'),el('rideLogCopy'),el('rideLo
 })
 
 function animate(now){
+  // A callback already queued before pagehide must not submit or sample.
+  if(document.hidden||graphicsPage.hidden)return
   // Detailed diagnostics opt in to a fixed-size stopwatch. Never read a
   // new clock or allocate a sample in the ordinary animation callback.
   const timing=recordRide.timing
@@ -2263,7 +2272,7 @@ function animate(now){
   try{
     recordRide(now)
     timing?.mark(0)
-    if(lost||document.hidden||graphicsPage.closed)return
+    if(lost)return
     if(!playing()&&recordRide.active)recordRide.idle()
     if(split){
       if(radio.menuMusic&&radio.ctx?.state==='running')radio.sequence(radio.ctx.currentTime)
@@ -2376,10 +2385,9 @@ function animate(now){
     const view=visibleView()
     const seated=!race.lookBack&&(inCabin(view)||view==='bonnet')
     const glance=playing()&&!race.cinematic&&!meet.studio?input.look.tick(Math.min(.1,step),saved.smooth,race.player.v,seated):null
-    const rival=reflex.pose(race,standings.run,playing()&&!pair?.active)
     try{
-      world.draw(race,menu,view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard,meet.studio,rev.preview(),glance,workshop.showroom,playing()?standings.pace(race,!rival):null,
-        race.city&&!saved.graphics.saver?cityMap.summitPreview:null,!race.city&&!seated&&localFlight()?localFlightPose.sample(race,clock.remainder):null,rival)
+      world.draw(race,menu,view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard,meet.studio,rev.preview(),glance,workshop.showroom,playing()?standings.pace(race):null,
+        race.city&&!saved.graphics.saver?cityMap.summitPreview:null,!race.city&&!seated&&localFlight()?localFlightPose.sample(race,clock.remainder):null)
       if(!menu&&view!=='driver')lastOutsideDriver=view
       if(pair?.active)pair.draw(Math.min(.1,step))
     }finally{if(timed)stats.gpu.end()}
@@ -2483,7 +2491,9 @@ async function start(){
   offerSave()
   sync()
   rememberPreferenceDefaults(saved)
-  const ready=await makeWorld(el('canvas'),el('dash'),wheel,device,saved.graphics,saved.quality,graphicsStartup.signal)
+  if(document.hidden)graphicsPage.hide()
+  if(!await graphicsPage.whenVisible())return
+  const ready=await makeWorld(el('canvas'),el('dash'),wheel,device,saved.graphics,saved.quality,graphicsStartup.signal,graphicsPage.whenVisible)
   if(graphicsPage.closed){ready.dispose();return}
   world=ready
   workshop.refresh()

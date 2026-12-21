@@ -11,6 +11,8 @@ import { radioStations } from '../src/radio-stations.js'
 const root = new URL('../', import.meta.url)
 const dist = fileURLToPath(new URL('dist/', root))
 const files = await readdir(dist, {recursive:true, withFileTypes:true})
+assert(!files.some(entry => /(?:^|\/)reflex-rival-worker(?:[-.]|$)/.test(entry.name)),
+  'The offline Pages bundle must not ship the retired live opponent worker')
 const server = await preview({
   root:fileURLToPath(root), base:'/highway/',
   preview:{host:'127.0.0.1', port:0, strictPort:true, open:false}

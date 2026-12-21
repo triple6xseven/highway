@@ -49,7 +49,8 @@ try{
   await page.locator('#settings').tap()
   assert.match(await page.locator('#worldGhostHelp').textContent(),/what you see, not what you share/)
   assert.equal(await page.locator('#showLeader').getAttribute('aria-describedby'),'worldGhostHelp')
-  assert.match(await page.locator('#reflexRivalHelp').textContent(),/AI driver/)
+  assert.equal(await page.locator('#challengeReflexCore,#reflexRivalHelp').count(),0,
+    'Recorded ghosts use the regular setting without a separate live opponent')
   await page.locator('#close').tap()
   await page.locator('[data-net=solo]').tap()
   await page.locator('#online').tap()
