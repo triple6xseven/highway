@@ -74,3 +74,46 @@ test('Orbital art fits the existing batches and clears the whole driving envelop
   assert(maxFaces<=1350&&total<=22_000,`Bounded orbital scenery expected; got ${maxFaces}/${total} triangles`)
   assert(maxLights<=6,'The horizon must not depend on dense particle lights')
 })
+
+test('Helios array brackets connect both wing roots to the raked stanchion',()=>{
+  const length3=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]))
+  const distanceToAxis=(p,[a,b])=>{
+    const d=b.map((v,i)=>v-a[i]),dd=d.reduce((sum,v)=>sum+v*v,0)
+    const t=Math.max(0,Math.min(1,d.reduce((sum,v,i)=>sum+v*(p[i]-a[i]),0)/dd))
+    return length3(p,a.map((v,i)=>v+t*d[i]))
+  }
+  for(const [s,k] of [[276,-1],[1460,1],[1931,1],[2040,-1]]){
+    const {vertices,faces,lights}=section(Math.floor(s/span)*span)
+    // The painter's separate indexed parts let us inspect the actual square
+    // rods as two connected rings. Convert their y coordinates back to the
+    // level frame in which the artist creates the support and stringers.
+    const parents=vertices.map((_,i)=>i),root=i=>i===parents[i]?i:(parents[i]=root(parents[i]))
+    for(const [a,b,c] of faces){
+      parents[root(b)]=root(a)
+      parents[root(c)]=root(a)
+    }
+    const parts=new Map(),grade=route.grade(s)
+    vertices.forEach((v,i)=>{
+      if(v.s!==s)return
+      const key=root(i)
+      if(!parts.has(key))parts.set(key,[])
+      parts.get(key).push(v)
+    })
+    const level=({x,y,z})=>[x,y+grade*z,z]
+    const centre=row=>row.reduce((p,v)=>level(v).map((n,i)=>p[i]+n*.25),[0,0,0])
+    const rods=[...parts.values()].filter(row=>row.length===8).map(row=>[centre(row.slice(0,4)),centre(row.slice(4)),
+      length3(level(row[0]),level(row[1]))])
+    const stanchion=rods.find(([a,b])=>a[1]<-1.5&&b[1]-a[1]>9&&k*a[0]>halfWidth+5)
+    assert(stanchion,`a wing stanchion rises from the deck footing at ${s}m`)
+    const deck=rods.find(([a,b])=>Math.abs(k*a[0]-halfWidth-1.01)<.03&&length3(b,stanchion[0])<.025)
+    assert(deck,`the stanchion is bolted to a deck footing at ${s}m`)
+    const wings=rods.filter(([a,b,w])=>k*(b[0]-a[0])>13&&k*a[0]>halfWidth+5&&b[1]>a[1]+4&&w>.2)
+    assert.equal(wings.length,2,`both complete wings remain at ${s}m`)
+    for(const [hub] of wings){
+      assert(rods.some(([a,b])=>distanceToAxis(a,stanchion)<.025&&length3(b,hub)<.025),
+        `a continuous bracket meets the stanchion and wing hub at ${s}m`)
+    }
+    assert(lights.some(l=>l.s===s&&length3(stanchion[1],[l.x*width,l.y+grade*l.z,l.z])<.025),
+      `the beacon caps the stanchion rather than floating off its end at ${s}m`)
+  }
+})

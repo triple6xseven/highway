@@ -156,6 +156,10 @@ jobs:
         run: |
           set -o pipefail
           node tests/landscape-downhill-matrix.mjs --modes="$MODE" --expected-routes="$EXPECTED_ROUTES" --build="${GITHUB_SHA:0:10}" | tee "landscape-$MODE.jsonl"
+      - name: Recover from sustained frame stalls on a solo phone
+        if: matrix.mode == 'standalone'
+        timeout-minutes: 2
+        run: node tests/solo-phone-pressure-live.mjs
       - name: Check moving Ultra guardrail markings
         if: matrix.mode == 'city'
         run: node tests/rail-markings-motion.mjs

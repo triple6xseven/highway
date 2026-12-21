@@ -188,3 +188,14 @@ test('only a new profile with no saved drive defaults to Solo',()=>{
   assert.equal(profile().load().quickMode,undefined,'preserve legacy default routing')
   assert.equal(loadPreferences(()=>storage({[checkpointKey]:'old ride'})).quickMode,undefined)
 })
+
+test('two HUD editors merge independent visibility choices without rewriting layout rows',()=>{
+  const layouts={'city/touch-wide':{autoDrive:[.21,.43],_sizes:{nitro:120}}}
+  const p=profile({hudLayouts:layouts}),one=p.load(),two=p.load()
+  one.hudVisibility={autoDrive:true}
+  two.hudVisibility={driveHorn:false}
+  assert.equal(p.write(one),true)
+  assert.equal(p.write(two),true)
+  assert.deepEqual(p.read().hudVisibility,{autoDrive:true,driveHorn:false})
+  assert.deepEqual(p.read().hudLayouts,layouts)
+})

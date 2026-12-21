@@ -12,29 +12,51 @@ const layerNames={
 export function installHudLayoutMenu(layout){
   const get=id=>document.getElementById(id)
   const bar=get('layoutBar'),view=get('arrangeViewHud'),hud=get('hud')
-  const label=document.createElement('label')
-  label.id='hudLayoutLayerChoice'
-  label.htmlFor='hudLayoutLayer'
-  const caption=document.createElement('span')
-  caption.textContent='HUD layer'
-  const select=document.createElement('select')
-  select.id=label.htmlFor
-  for(const id of hudLayoutLayers){
-    const option=document.createElement('option')
-    option.value=id
-    option.textContent=layerNames[id]??id
-    select.add(option)
+  const row=document.createElement('div')
+  row.id='hudLayoutLayerChoice'
+  const trigger=document.createElement('button')
+  trigger.type='button'
+  trigger.id='hudLayoutLayer'
+  trigger.setAttribute('aria-controls','hudLayerOptions')
+  const visibility=document.createElement('button')
+  visibility.type='button'
+  visibility.id='hudLayoutVisibility'
+  visibility.addEventListener('click',()=>layout.toggleVisibility())
+  const choices=document.createElement('div')
+  choices.id='hudLayerOptions'
+  choices.setAttribute('role','group')
+  choices.setAttribute('aria-label','Preview another ride')
+  function expand(on){
+    choices.hidden=!on
+    trigger.setAttribute('aria-expanded',String(on))
   }
-  label.append(caption,select)
-  bar.prepend(label)
+  expand(false)
+  trigger.addEventListener('click',()=>expand(choices.hidden))
+  row.append(trigger,visibility,choices)
+  bar.prepend(row)
   bar.setAttribute('role','group')
   bar.setAttribute('aria-label','HUD layout editor')
   hud.addEventListener('hudlayoutlayer',({detail})=>{
-    const layer=detail?.layer
-    if(hudLayoutLayers.includes(layer))select.value=layer
+    if(!hudLayoutLayers.includes(detail.layer))return
+    const name=layerNames[detail.layer]
+    trigger.textContent=name+' ▾'
+    trigger.dataset.layer=detail.layer
+    trigger.setAttribute('aria-label','Editing '+name+'. Preview another ride')
+    choices.replaceChildren(...detail.choices.map(id=>{
+      const option=document.createElement('button')
+      option.type='button'
+      option.dataset.layer=id
+      option.textContent=layerNames[id]
+      option.setAttribute('aria-pressed',String(id===detail.layer))
+      option.onclick=()=>{
+        layout.selectLayer(id)
+        expand(false)
+        trigger.focus({preventScroll:true})
+      }
+      return option
+    }))
+    expand(false)
   })
-  select.addEventListener('change',()=>layout.selectLayer(select.value))
-
   const scale=document.createElement('div')
   scale.id='hudLayoutSize'
   scale.setAttribute('role','group')
@@ -58,8 +80,11 @@ export function installHudLayoutMenu(layout){
   }
   const smaller=step('hudLayoutSizeDown',-10,'Decrease'),larger=step('hudLayoutSizeUp',10,'Increase')
   scale.append(selection,smaller,value,larger)
-  label.after(scale)
+  row.after(scale)
   hud.addEventListener('hudlayoutsize',({detail})=>{
+    visibility.disabled=!detail.optional
+    visibility.textContent=detail.optional?(detail.visible?'Hide':'Show'):'Required'
+    visibility.setAttribute('aria-label',detail.optional?visibility.textContent+' '+detail.name+' while driving':detail.name+' is required')
     const current=detail?.value,enabled=detail?.enabled===true&&Number.isFinite(current)
     const display=enabled?current+'%':'—'
     if(value.value!==display)value.value=display
@@ -75,7 +100,7 @@ export function installHudLayoutMenu(layout){
     button.setAttribute('aria-controls',bar.id)
     button.addEventListener('click',event=>{
       if(event.detail===0)queueMicrotask(()=>{
-        if(layout.editing)select.focus({preventScroll:true})
+        if(layout.editing)trigger.focus({preventScroll:true})
       })
     })
   }

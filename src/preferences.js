@@ -8,7 +8,7 @@ const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value)
 const own=(value,key)=>object(value)&&Object.hasOwn(value,key)?value[key]:undefined
 const same=(a,b)=>a===b||JSON.stringify(a)===JSON.stringify(b)
 const personal=new Set(['best','driftBest','arcadeBest'])
-const independentMaps=new Set(['levels','hudLayouts','nitroLooks'])
+const independentMaps=new Set(['levels','hudLayouts','hudVisibility','nitroLooks'])
 const validId=value=>typeof value==='string'&&/^[0-9a-f]{32}$/.test(value)
 
 function book(raw){

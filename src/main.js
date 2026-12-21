@@ -20,6 +20,7 @@ import { installPhoneFeedback } from './phone-feedback.js'
 import { installGamepad,drivingPad } from './gamepad.js'
 import { draft } from './convoy.js'
 import {freePause,idleDrive,mayDropDriveTime} from './online-pause.js'
+import {SoloPhonePressure} from './solo-phone-pressure.js'
 import { installMeet } from './meet.js'
 import { startPass,activatePass,passCommand,stepPass,formatTime } from './touge-run.js'
 import {skies as mountainSkies} from './touge-sky.js'
@@ -54,7 +55,7 @@ import { LocalFlightPose } from './local-flight-pose.js'
 import { driftFeedback } from './physics/drift-score.js'
 import { installRideLog } from './ride-log.js'
 import { installLayout } from './touch-layout.js'
-import {hudLayoutLayer} from './hud-layout-registry.js'
+import {hudLayoutLayer,hudItemVisible} from './hud-layout-registry.js'
 import {installHudLayoutMenu} from './hud-layout-menu.js'
 import {installAnalog} from './analog.js'
 import {checkpointKey as runKey,loadPreferences,rememberPreferenceDefaults,writePreferences} from './preferences.js'
@@ -143,6 +144,8 @@ function notify(message,ms=2450){
 }
 
 let world, phase='menu', race=new Race(), motion=false, lost=false
+const phonePressure=new SoloPhonePressure()
+let quietPause=false
 const localLaunch=createHandoffOwner()
 const localRidePreparation=createRidePreparation(undefined,undefined,localLaunch)
 const buildStatus=installBuildStatus(el('menu'))
@@ -728,9 +731,9 @@ function sync(){
   const modes=selectablePhysics()
   el('citySetup').hidden=phase!=='settings'
   const citySelection=saved.adrenaline?'adrenaline':saved.cityDownhill?'downhill':'base'
-  text(el('cityPreset').firstElementChild,driveLabel(handlingFor(saved,-4)))
+  text(el('citySetupChoice'),citySelection==='base'?'Default':driveLabel(citySelection))
   for(const button of el('cityPreset').children)button.setAttribute('aria-pressed',String(button.dataset.value===citySelection))
-  text(el('cityTuneInfo'),citySelection==='base'?'Follow your driving style in the city.':info[citySelection])
+  text(el('cityTuneInfo'),citySelection==='base'?`Default uses ${driveLabel(handlingFor(saved,-4))} handling in the city.`:info[citySelection])
   el('city').classList.toggle('charged',saved.adrenaline)
   if(!el('city').classList.contains('sharedRide'))text(el('city').querySelector('span'),saved.adrenaline?'Adrenaline':saved.cityDownhill?'Downhill setup':'Open city')
   const policy=phase==='pause'&&activeRules()
@@ -836,9 +839,9 @@ function sync(){
     'Hold arrows to steer, Gas to accelerate or Brake to slow down. Hold Nitro to boost.'
   const slideHelp=control()==='thumb'?'Drag to steer, up for gas, slightly down to brake, further down for the handbrake.':'Tilt or hold arrows to steer. Hold Gas and tap E-brake to slide.'
   const arcadeHelp=control()==='thumb'?'Hold Nitro to boost. Slide up for gas, down to stop. Drag sideways to steer. Lift to coast.':'Steer with arrows or tilt. Hold Gas to drive, Brake to stop.'
-  text(el('guide'),(slide?slideHelp:wide?arcadeHelp:guide)+(wide?'':' Gas lock holds the throttle until you brake.'))
+  text(el('guide'),(slide?slideHelp:wide?arcadeHelp:guide)+(wide||!hudItemVisible(saved.hudVisibility,'autoDrive')?'':' Gas lock holds the throttle until you brake.'))
   if(prefs!=='classic'){
-    text(el('objective'),slide?'Turn in and tap E-brake. Steer against the slide and feed in gas to hold it.':'Slide up to accelerate, down to brake. Release to coast. Gas lock keeps the throttle open until you brake.')
+    text(el('objective'),slide?'Turn in and tap E-brake. Steer against the slide and feed in gas to hold it.':'Slide up to accelerate, down to brake. Release to coast.')
     text(el('guide'),(control()==='thumb'?'Drag sideways to steer.':'Use the arrows or tilt to steer.')+' Hold E-brake to break rear grip. Use Nitro for extra power.')
   }
   if(slide&&analog&&control()==='thumb'&&saved.analog.driftPull)text(el('guide'),'Steer and pull beyond full brake for E-brake. Slide up to release and add gas. ')
@@ -883,7 +886,7 @@ function sync(){
   if(choice()==='wheel')text(el('guide'),el('wheelGuide').textContent)
   else if(coarse&&!race.trial){
     if(analog&&control()==='thumb'&&saved.analog.pushNitro)text(el('guide'),el('guide').textContent+' At full gas, push farther up for nitro.')
-    text(el('guide'),el('guide').textContent+' Swipe up or down on '+(wide&&!analog?'Auto':'Gas lock')+' to cruise. Tap it or brake to stop cruise.')
+    if(hudItemVisible(saved.hudVisibility,'autoDrive'))text(el('guide'),el('guide').textContent+' Swipe up or down on '+(wide&&!analog?'Auto':'Gas lock')+' to cruise. Tap it or brake to stop cruise.')
   }
   if(race.lanFallback||race.quickStart)text(el('home'),'Menu')
   if(race.openLAN?.host&&!match)text(el('home'),'End ride')
@@ -893,6 +896,8 @@ function sync(){
   if(playing()||!touchLayout.editing)touchLayout.apply()
 }
 function screenChange(next,keepSteering=false){
+  phonePressure.reset()
+  quietPause=false
   const previous=phase
   localLaunch.cancel()
   localFlightPose.clear()
@@ -2194,6 +2199,21 @@ function animate(now){
     const delta=last?Math.max(0,(now-last)/1000):1/60
     const dt=Math.max(.0001,Math.min(.1,delta))
     last=now
+    // Leave the last road picture up. The ordinary pause controls, input
+    // polling and page lifecycle stay live without touching the 3D scene.
+    if(quietPause){
+      // An invitation can acquire the same car after it was parked.
+      if(race.match||race.openLAN||pair?.active)quietPause=false
+      else if(!replay.active)return
+    }
+    if(playing()&&(device.ios||device.android)&&
+       phonePressure.sample(race,delta,!!(pair?.active||replay.active||rewind.active))){
+      showAssist(false)
+      pause()
+      quietPause=true
+      notify('Drive paused: very low frame rate. Resume when ready.',6000)
+      return
+    }
     if(race.city&&(playing()||phase==='pause'&&race.match?.localAway)){
       // Local starts normally arrive warm. A cold open ride spreads the
       // same CPU preparation across callbacks instead of freezing the UI.

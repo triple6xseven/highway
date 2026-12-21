@@ -211,18 +211,23 @@ export function paintOrbital(first,end,width,api){
       beam(P(.43,a),P(L,a),.077,C.steel,C.shell,false)
       beam(P(.43,b),P(L,b),.082,C.steel,C.chrome,false)
     }
-    beam(P(-.58,0),P(L+.50,0),.32,C.carbon,C.ochre)
+    const root=P(-.58,0)
+    beam(root,P(L+.50,0),.32,C.carbon,C.ochre)
+    return root
   }
   function array(k,reach,level,spread){
-    const x=k*(edge+reach)
-    linear(foot(k*(edge+1.01),-1.10,-4.72),[x,-1.83,-2.61],1.41,.84,C.forged,C.chrome)
-    linear([x,-1.83,-2.61],[x-k*2.1,level+spread+4.0,1.52],1.62,.49,C.carbon,C.chrome)
+    const x=k*(edge+reach),base=[x,-1.83,-2.61],tip=[x-k*2.1,level+spread+4.0,1.52]
+    linear(foot(k*(edge+1.01),-1.10,-4.72),base,1.41,.84,C.forged,C.chrome)
+    linear(base,tip,1.62,.49,C.carbon,C.chrome)
     for(const [y,z,L,W,d] of [[level,1.3,17.1,12.4,.42],[level+spread,-.8,14.9,10.2,.60]]){
-      beam([x-k*2.1,y,1],[x+k*1.5,y,1],.52,C.ochre,C.amber)
-      panel(x,y,z,k,L,W,d)
+      const root=panel(x,y,z,k,L,W,d)
+      // Meet the raked stanchion at the actual wing root elevation, rather
+      // than keeping both brackets in an unrelated vertical plane.
+      const t=clamp((root[1]-base[1])/(tip[1]-base[1]),0,1)
+      beam(add(base,scale(sub(tip,base),t)),root,.52,C.ochre,C.amber)
     }
     annulus(x,level+1.08,-1.9,2.28,.49,.59,0,TAU,8,C.ceramic)
-    g([x-k*1.78,level+spread+3.99,.85],C.amber,1.91)
+    g(tip,C.amber,1.91)
   }
   on(276,()=>array(-1,8.5,4.32,6.45))
   on(1460,()=>array(1,9.8,3.8,4.8))

@@ -47,6 +47,23 @@ try {
   }
   await page.locator('#settings').click()
   assert.equal(await page.locator('#driveSetup').evaluate(e=>e.open),false)
+  const city=page.locator('#citySetup'),summary=city.locator('summary')
+  assert.equal(await city.evaluate(e=>e.open),false)
+  assert.equal(await city.locator('button:visible').count(),0)
+  assert.equal(await summary.textContent(),'City handling · Default')
+  // Reach the closed disclosure from the preceding world control; A opens it,
+  // then Down + A selects an actual City override without changing global handling.
+  await page.locator('#route').focus()
+  await press(13)
+  assert.ok(await summary.evaluate(el=>el===document.activeElement))
+  await press(0)
+  assert.equal(await city.evaluate(e=>e.open),true)
+  await press(13)
+  assert.ok(await city.locator('[data-value=downhill]').evaluate(el=>el===document.activeElement))
+  await press(0)
+  assert.equal(await summary.textContent(),'City handling · Downhill')
+  assert.equal(await city.locator('[data-value=downhill]').getAttribute('aria-pressed'),'true')
+  assert.equal(await page.locator('#handlingMode [data-value=sport]').getAttribute('aria-pressed'),'true')
   await downFrom('#hotCity')
   await page.locator('#driveSetup > summary').click()
   const slider=page.locator('#analog-speedAssist')

@@ -20,6 +20,10 @@ const tap=id=>page.locator('#'+id).tap()
 const shot=name=>page.screenshot({path:'.local/'+engine+'-arcade-'+name+'.png',scale:'css'})
 const ready=()=>page.waitForFunction(()=>window.highwayReport?.().draws>0)
 try{
+  await page.addInitScript(()=>{
+    const pref='highway.afterglow.v1'
+    if(!localStorage.getItem(pref))localStorage.setItem(pref,JSON.stringify({hudVisibility:{autoDrive:true}}))
+  })
   await page.goto(url)
   await ready()
   assert.equal((await report()).track,'classic')

@@ -66,7 +66,7 @@ In **Garage → Finish → Nitro look**, select a plume color and optionally Bub
 
 ## Stronger nitro test drive
 
-From the main menu open **Settings → Drive → Nitro test drive**. It starts a fresh Solo City session with the selected car, factory Sport handling and stronger nitro. Start on a dry street, compare a launch and a rolling burst, and hold the button until empty once: an empty tank must still give normal full throttle with no extra boost. This mode does not write route times, City challenge results, parking, or replay data. Ordinary City drives, Downhill rules and mixed online builds keep the stock boost model.
+From the main menu open **Settings → Drive → City handling → Nitro test drive**. It starts a fresh Solo City session with the selected car, factory Sport handling and stronger nitro. Start on a dry street, compare a launch and a rolling burst, and hold the button until empty once: an empty tank must still give normal full throttle with no extra boost. This mode does not write route times, City challenge results, parking, or replay data. Ordinary City drives, Downhill rules and mixed online builds keep the stock boost model.
 
 After building, `node tests/nitro-city-practice.mjs` verifies the separate entry, an actual boost from a touch button, the practice map guards and the return to ordinary City. The comparison bench measures game behavior rather than physical-phone frame timing.
 

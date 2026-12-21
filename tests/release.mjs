@@ -114,6 +114,15 @@ try {
     assert(await page.locator('#'+id).isVisible(), 'Missing selected Arrow control '+id)
   }
   assert.equal(await page.evaluate(() => highwayReport().speed), 0, 'Arcade starts parked')
+  assert(await page.locator('#autoDrive').isHidden(),'Gas Lock is opt-in on a fresh install')
+  await page.locator('#pause').tap()
+  await page.locator('#viewTab').tap()
+  await page.locator('#arrangeViewHud').tap()
+  for(let i=0;i<32&&await page.locator('#layoutSelection').textContent()!=='Gas lock';i++)
+    await page.locator('#layoutSelection').tap()
+  await page.getByRole('button',{name:'Show Gas lock while driving',exact:true}).tap()
+  await page.locator('#layoutBar').getByRole('button',{name:'Save',exact:true}).tap()
+  await page.locator('#resume').tap()
   await swipeLock(page)
   await page.waitForFunction(() => highwayReport().metres > 10)
   const frame = await page.evaluate(() => {

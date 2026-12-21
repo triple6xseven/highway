@@ -68,7 +68,7 @@ try{
   await context.addInitScript(()=>{
     Object.defineProperty(navigator,'onLine',{value:false})
     Object.defineProperty(navigator,'standalone',{value:true})
-    localStorage.setItem('highway.afterglow.v1',JSON.stringify({quickMode:'solo',quality:'eco',muted:true,
+    localStorage.setItem('highway.afterglow.v1',JSON.stringify({hudVisibility:{autoDrive:true},quickMode:'solo',quality:'eco',muted:true,
       control:'touch',graphics:{target:'30',resolution:60,effects:'low',shadows:'off',reflections:'simple'}}))
   })
   const page=await context.newPage(),errors=[]

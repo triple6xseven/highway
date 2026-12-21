@@ -5,7 +5,7 @@ import {applyLayoutSize,layoutSize,layoutSizeDefault,layoutSizeMinimum,layoutSiz
   naturalLayoutSize,resizedLayoutRect,setLayoutSize,stepLayoutSize,usableLayoutSize} from './hud-layout-scale.js'
 import './hud-layout-scale.css'
 import {hudLayoutControls,hudLayoutLabel,hudLayoutLayers,hudLayoutItems,layoutRowKey,
-  readHudLayout,saveHudLayoutRow,fixedThumbFromLayout,fitHudCenter,overlapsHud} from './hud-layout-registry.js'
+  optionalHudItems,hudItemVisible,hudLayerChoices,readHudLayout,saveHudLayoutRow,fixedThumbFromLayout,fitHudCenter,overlapsHud} from './hud-layout-registry.js'
 
 // Landscape button layout measured from the in-game reference.
 const landscape={
@@ -36,6 +36,7 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
   label.id='layoutSelection'
   label.title='Next item'
   toolbar.prepend(label)
+  reset.title='Reset positions and sizes for this layout'
   const guide=document.createElement('span')
   guide.id='layoutHelp'
   toolbar.append(guide)
@@ -51,6 +52,7 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
   hud.append(safe)
 
   let controls=[],editingPC=false,selected=null,previousTime=0,stick=null,actionTap=null,actionFallback=0
+  let visibility=null,contextLayer
   let draft=null,key,drag=null,mode,wasPinned,pending=null,edited,thumbMoves,layer,opener,previousHidden
   const scales=new Map(),slots=new Map(),previewHidden=new Map(),previewClass=new Map(),previewNodes=new Set()
   const meterPosition=['top','left','right','bottom','transform']
@@ -194,10 +196,24 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     key=layoutRowKey(id,profile,side)
     draft=pending[key]??=readHudLayout(saved,id,profile,side)
   }
+  function applyVisibility(){
+    for(const id of optionalHudItems){
+      const node=get(id)
+      if(node)node.classList.toggle('userHudHidden',!hudItemVisible(visibility??saved.hudVisibility,id))
+    }
+  }
+  function toggleVisibility(){
+    if(!draft||drag||!selected||!optionalHudItems.includes(selected.id))return
+    const id=selected.id
+    visibility[id]=!hudItemVisible(visibility,id)
+    applyVisibility()
+    showSize()
+  }
   function apply(){
     mobileButton.hidden=!desktopMode()
     const title=desktopMode()?'Arrange desktop HUD':'Move driving controls'
     if(button.textContent!==title)button.textContent=title
+    applyVisibility()
     if(hud.hidden)return
     const area=dimensions(),[id,profile,side]=context(area),wide=side==='wide'
     const limit=safe.getBoundingClientRect()
@@ -313,6 +329,21 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
       geometry.set(node,node.getBoundingClientRect())
       return true
     }
+    // A scaled/custom horn can extend into the stock rewind hitbox (or
+    // vice versa). Prefer moving the stock item. If *both* saved hitboxes
+    // actually intersect on this viewport, separate them only for this ride;
+    // never rewrite their saved centers or move a merely close custom pair.
+    const horn=get('driveHorn'),rewind=get('driveRewind')
+    if(!draft&&wide&&profile!=='desktop'&&!horn.hidden&&!rewind.hidden){
+      const hb=horn.getBoundingClientRect(),rb=rewind.getBoundingClientRect()
+      if(visibleRect(hb)&&visibleRect(rb)&&overlapsHud(hb,rb,6)){
+        const move=stock(rewind)?rewind:stock(horn)?horn:overlapsHud(hb,rb)?rewind:null
+        if(move){
+          const box=move===horn?hb:rb,occupied=parked(move)
+          dock(move,box,meterDock(box,limit,occupied,false,6))
+        }
+      }
+    }
     if(stockRecover){
       const occupied=parked(recover),arrow=geometry.get(get('left'))
       if(!dock(recover,recoverBox,steeringDock(recoverBox,limit,occupied,arrow))){
@@ -374,7 +405,8 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     const value=enabled?scaleOf(selected):layoutSizeDefault
     const natural=enabled?naturalLayoutSize(box,value):null
     hud.dispatchEvent(new CustomEvent('hudlayoutsize',{detail:{value,
-      min:layoutSizeMinimum(natural,touchFloor()),max:layoutSizeMax,enabled,name:label.textContent}}))
+      min:layoutSizeMinimum(natural,touchFloor()),max:layoutSizeMax,enabled,name:label.textContent,
+      optional:!!draft&&!!selected&&optionalHudItems.includes(selected.id),visible:hudItemVisible(visibility,selected?.id)}}))
   }
   function resizeSelected(delta){
     if(!draft||drag||!selected)return false
@@ -458,7 +490,7 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     setPreviewHidden(get('roster'),true)
     setPreviewHidden(get('radioPicker'),true)
     setPreviewHidden(get('quickPhrases'),true)
-    hud.dispatchEvent(new CustomEvent('hudlayoutlayer',{detail:{layer}}))
+    hud.dispatchEvent(new CustomEvent('hudlayoutlayer',{detail:{layer,choices:hudLayerChoices(contextLayer)}}))
   }
   function clearDrag(){
     const move=drag
@@ -488,7 +520,8 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     hideLines()
     clearDrag()
     drag=draft=pending=stick=null
-    edited=thumbMoves=null
+    edited=thumbMoves=visibility=null
+    applyVisibility()
     select(null)
     for(const [node,hidden] of previewHidden)node.hidden=hidden
     previewHidden.clear()
@@ -522,11 +555,13 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     mode=hud.dataset.control
     layer=hudLayoutLayers.includes(requested)?requested:getLayer()
     if(!hudLayoutLayers.includes(layer))layer=hudLayoutLayers[0]
+    contextLayer=layer
+    visibility=Object.fromEntries(optionalHudItems.filter(id=>typeof saved.hudVisibility?.[id]==='boolean').map(id=>[id,saved.hudVisibility[id]]))
     hud.classList.toggle('pcEditor',desktop)
     hud.classList.toggle('touchPreview',!desktop&&desktopMode())
     toolbar.classList.toggle('expanded',desktop||desktopMode())
     guide.textContent=document.documentElement.classList.contains('gamepad')
-      ?'D-pad selects · Stick moves · L2/R2 changes layer · A/B saves/cancels'
+      ?'D-pad selects · Stick moves · R3 shows/hides · L2/R2 previews · A/B saves/cancels'
       :'Drag or use arrows · Tab selects · Enter saves · Esc cancels'
     if(!desktop&&desktopMode())hud.dataset.control=saved.useMotion?'motion':saved.control
     wasPinned=hud.classList.contains('fixedPad')
@@ -582,37 +617,54 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
       }
       saveHudLayoutRow(saved,layout,row)
     }
+    if(Object.keys(visibility).length)saved.hudVisibility=visibility
     save()
     cancel()
   }
 
-  // A real finger release may not produce a compatibility click after
-  // dragging or rotating. Let native click/keyboard activation happen
-  // normally; fall back only after a short, clean touch on Save or Cancel.
-  for(const action of [done,back]){
-    const inside=e=>action.contains(document.elementFromPoint(e.clientX,e.clientY))
-    const moved=(e,tap)=>Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>12
-    action.addEventListener('pointerdown',e=>{
-      if(!e.isTrusted||e.pointerType!=='touch'||e.button!==0||!draft||drag||actionTap||!inside(e))return
-      clearActionTap()
-      actionTap={id:e.pointerId,x:e.clientX,y:e.clientY,draft,action}
-    })
-    action.addEventListener('pointermove',e=>{
-      if(actionTap?.id===e.pointerId&&actionTap.action===action&&moved(e,actionTap))clearActionTap()
-    })
-    for(const name of ['pointercancel','lostpointercapture'])action.addEventListener(name,e=>{
-      if(actionTap?.id===e.pointerId&&actionTap.action===action)clearActionTap()
-    })
-    action.addEventListener('pointerup',e=>{
-      const tap=actionTap
-      if(!tap||tap.action!==action||tap.id!==e.pointerId)return
-      clearActionTap()
-      if(!e.isTrusted||e.pointerType!=='touch'||draft!==tap.draft||drag||moved(e,tap)||!inside(e))return
-      actionFallback=setTimeout(()=>{
-        if(draft===tap.draft&&!drag&&!toolbar.hidden)action.click()
-      },350)
-    })
-  }
+  // Browsers can drop the compatibility click immediately after dragging
+  // a HUD item or rotating. Keep native buttons and keyboard behavior. If
+  // a trusted, stationary tap still has no click, activate exactly once.
+  let fallbackButton=null
+  const inside=(e,button)=>button.contains(document.elementFromPoint(e.clientX,e.clientY))
+  const moved=(e,tap)=>Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>12
+  toolbar.addEventListener('pointerdown',e=>{
+    if(!e.isTrusted)return
+    fallbackButton=null
+    const action=e.target.closest('button')
+    if(!action||action.disabled||e.pointerType!=='touch'||!e.isPrimary||e.button!==0||!draft||drag||!inside(e,action))return
+    clearActionTap()
+    actionTap={id:e.pointerId,x:e.clientX,y:e.clientY,draft,action,time:e.timeStamp}
+  })
+  toolbar.addEventListener('pointermove',e=>{
+    if(actionTap?.id===e.pointerId&&moved(e,actionTap))clearActionTap()
+  })
+  for(const name of ['pointercancel','lostpointercapture'])toolbar.addEventListener(name,e=>{
+    if(actionTap?.id===e.pointerId)clearActionTap()
+  })
+  toolbar.addEventListener('pointerup',e=>{
+    const tap=actionTap
+    if(!tap||tap.id!==e.pointerId)return
+    clearActionTap()
+    if(!e.isTrusted||e.pointerType!=='touch'||draft!==tap.draft||drag||moved(e,tap)||!inside(e,tap.action)||e.timeStamp-tap.time>750)return
+    actionFallback=setTimeout(()=>{
+      if(draft!==tap.draft||drag||toolbar.hidden||!tap.action.isConnected||tap.action.disabled||!tap.action.getClientRects().length)return
+      fallbackButton=tap.action
+      tap.action.click()
+    },350)
+  })
+  toolbar.addEventListener('click',e=>{
+    const action=e.target.closest('button')
+    if(fallbackButton&&action===fallbackButton&&e.isTrusted&&e.detail>0){
+      // A late compatibility click from that same contact. Fresh presses
+      // clear this guard on pointerdown; keyboard clicks have detail 0.
+      fallbackButton=null
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      return
+    }
+    clearActionTap()
+  },true)
   window.addEventListener('blur',clearActionTap)
   document.addEventListener('visibilitychange',()=>{if(document.hidden)clearActionTap()})
 
@@ -702,10 +754,10 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     if(pressed(0)){done.click();return}
     if(pressed(3)){reset.click();return}
     if(pressed(2))snap.click()
+    if(pressed(11))toggleVisibility()
     const previousLayer=pressed(6),nextLayer=pressed(7)
-    if(previousLayer||nextLayer)selectLayer(hudLayoutLayers[
-      (hudLayoutLayers.indexOf(layer)+(nextLayer?1:-1)+hudLayoutLayers.length)%hudLayoutLayers.length
-    ])
+    const choices=hudLayerChoices(contextLayer)
+    if(previousLayer||nextLayer)selectLayer(choices[(choices.indexOf(layer)+(nextLayer?1:-1)+choices.length)%choices.length])
     if(pressed(14)||pressed(12)||pressed(4))cycle(-1)
     if(pressed(15)||pressed(13)||pressed(5))cycle(1)
     const axis=n=>Math.sign(n)*Math.pow(Math.max(0,Math.abs(n)-.18)/.82,1.7)
@@ -715,8 +767,10 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
   }
   window.addEventListener('keydown',e=>{
     if(!draft)return
-    if(e.key!=='Escape'&&(e.target?.closest?.('#layoutBar select')||
-      e.target?.closest?.('#layoutBar button')&&['Tab','Enter',' '].includes(e.key)))return
+    if(e.key==='Escape'&&get('hudLayoutLayer')?.getAttribute('aria-expanded')==='true'){
+      e.preventDefault();e.stopImmediatePropagation();get('hudLayoutLayer').click();get('hudLayoutLayer').focus();return
+    }
+    if(e.target?.closest?.('#layoutBar button')&&['Tab','Enter',' '].includes(e.key))return
     e.stopImmediatePropagation()
     e.preventDefault()
     if(e.key==='Escape')cancel()
@@ -775,5 +829,5 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
       }
     })
   }
-  return {apply,reflow,open,selectLayer,resizeSelected,cancel,pad:usePad,measureRide(timing){rideTiming=timing},get editing(){return !!draft}}
+  return {apply,reflow,open,selectLayer,resizeSelected,toggleVisibility,cancel,pad:usePad,measureRide(timing){rideTiming=timing},get editing(){return !!draft}}
 }

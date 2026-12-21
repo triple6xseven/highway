@@ -88,9 +88,10 @@ try{
     if(await tool('Snap').getAttribute('aria-pressed')==='true')await tool('Snap').tap()
   }
   async function select(value){
-    await layer.selectOption(value)
+    await layer.tap()
+    await el('hudLayerOptions').locator('[data-layer="'+value+'"]').tap()
     await page.waitForFunction(x=>document.getElementById('hud').dataset.layoutLayer===x,value)
-    assert.equal(await layer.inputValue(),value)
+    assert.equal(await layer.getAttribute('data-layer'),value)
   }
   async function settle(){
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
@@ -103,7 +104,7 @@ try{
     // orientationchange (320/380 ms); do not tap a still-rotating toolbar.
     await page.waitForTimeout(420)
     if(savedLayer){
-      assert.equal(await layer.inputValue(),savedLayer)
+      assert.equal(await layer.getAttribute('data-layer'),savedLayer)
       assert.equal(await el('hud').getAttribute('data-layout-layer'),savedLayer)
     }
   }

@@ -244,17 +244,17 @@
               <small>Highway world</small>
               <button id="route" aria-label="Change starting world"><svg><use href="#i-wave"/></svg><span>Sunset Isles</span><svg><use href="#i-next"/></svg></button>
             </div>
-            <div id="citySetup">
-              <small>City handling</small>
+            <details id="citySetup">
+              <summary>City handling · <span id="citySetupChoice">Default</span></summary>
               <div id="cityPreset" class="group" role="group" aria-label="City handling">
-                <button data-value="base">Sport</button>
+                <button data-value="base">Default</button>
                 <button data-value="downhill">Downhill</button>
                 <button id="hotCity" data-value="adrenaline">Adrenaline</button>
               </div>
               <p id="cityTuneInfo"></p>
               <div class="switches"><button type="button" id="startNitroPractice" aria-describedby="nitroPracticeNote">Nitro test drive</button></div>
               <p id="nitroPracticeNote">Solo City · Sport handling · stronger launch and pull at speed. No records are saved.</p>
-            </div>
+            </details>
           </section>
           <section>
             <small>City display</small>
@@ -348,7 +348,7 @@
           <section id="viewHudLayout">
             <small>HUD layout</small>
             <button type="button" id="arrangeViewHud" aria-controls="layoutBar" aria-describedby="viewHudLayoutHint">Arrange driving HUD</button>
-            <p id="viewHudLayoutHint">Move the HUD buttons separately for different rides.</p>
+            <p id="viewHudLayoutHint">Tap a button to move, resize, hide or bring it back. Dim buttons are hidden while driving.</p>
           </section>
           <section>
             <small>Graphics preset</small>

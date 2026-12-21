@@ -110,3 +110,15 @@ test('safe area fitting treats exact abutment as valid and handles impossible ov
   assert.equal(overlapsHud(a,b),false)
   assert.equal(overlapsHud(a,b,1),true)
 })
+
+test('only explicit boolean choices hide optional controls or reveal Gas Lock; core inputs always survive',async()=>{
+  const {hudItemVisible,hudLayerChoices}=await import('../src/hud-layout-registry.js')
+  for(const old of [undefined,null,[],{autoDrive:[.5,.4]},{autoDrive:'true'},Object.create({autoDrive:true})])
+    assert.equal(hudItemVisible(old,'autoDrive'),false)
+  assert.equal(hudItemVisible({autoDrive:true},'autoDrive'),true)
+  assert.equal(hudItemVisible({driveHorn:false},'driveHorn'),false)
+  for(const id of ['left','right','gas','brake','thumbGuide','pause','lightJoin'])
+    assert.equal(hudItemVisible({[id]:false},id),true,id)
+  assert.deepEqual(hudLayerChoices('online-city'),['online-highway','online-city','online-downhill','online-city-pass'])
+  assert.deepEqual(hudLayerChoices('academy'),['academy','highway','city','downhill','city-pass'])
+})

@@ -1,17 +1,17 @@
-:is(#driveSetup,#analogSettings) {
+:is(#driveSetup,#analogSettings,#citySetup) {
   margin:8px 0 2px;padding:0 10px;border:1px solid var(--line);border-radius:12px;
   background:linear-gradient(130deg,#47ffed0f,#b335c708)
 }
-:is(#driveSetup,#analogSettings) summary {
+:is(#driveSetup,#analogSettings,#citySetup) summary {
   cursor:pointer;min-height:44px;line-height:44px;font-weight:700;font-size:14px;color:var(--mint)
 }
-:is(#driveSetup,#analogSettings)[open] summary {border-bottom:1px solid var(--line)}
+:is(#driveSetup,#analogSettings,#citySetup)[open] summary {border-bottom:1px solid var(--line)}
 :is(#driveSetup,#analogSettings) label {font-size:12px;gap:6px;white-space:nowrap;font-weight:700}
 :is(#driveSetup,#analogSettings) output {color:var(--mint);min-width:36px;text-align:right;font-variant-numeric:tabular-nums}
 :is(#driveSetup,#analogSettings) input {flex:1;min-width:56px;width:50%;height:38px;accent-color:var(--mint);margin:0}
 :is(#driveSetup,#analogSettings) p {font-size:12px;color:#d9d3ec}
 :is(#driveSetup,#analogSettings) .switches button {font-size:12px;padding:0 4px;white-space:nowrap}
-#driveSetup summary span {color:#ffa0cf}
+:is(#driveSetup,#citySetup) summary span {color:#ffa0cf}
 #driveSetup label {display:grid;grid-template-columns: 8.4em minmax(52px,1fr) 3.2em;align-items:center}
 #driveSetup input {width:100%;min-width:0}
 #driveSetup #responseReset {width:100%;margin:4px 0 10px;font-size:13px}

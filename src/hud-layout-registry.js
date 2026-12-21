@@ -28,7 +28,7 @@ const controls={
   gas:['Gas',null,'pedals'],brake:['Brake',null,'pedals'],
   nitro:['Nitro',null,'mobile'],handbrake:['E-brake',null,'mobile'],
   autoDrive:['Gas lock',null,'gasLock'],driveHorn:['Horn',null,'mobile'],
-  driveRewind:['Rewind',[...highway,'city','city-pass',...cityOnline]],
+  driveRewind:['Rewind',[...highway,'city','city-pass','downhill',...cityOnline]],
   radioGesture:['Radio stations'],
   recoverCity:['Recover car',[...cities,...passes].filter(l=>l!=='city-light')],
   rear:['Rear view',[...cities,'online-highway']],
@@ -49,6 +49,24 @@ export const hudLayoutLabel=id=>controls[id]?.[0]??''
 const supports=(type,device)=>type==='desktop'?device==='desktop':device!=='desktop'&&(
   type==='mobile'||type==='pedals'&&device!=='thumb'||type==='gasLock'&&device!=='wheel'||type===device
 )
+
+// Visibility is a single explicit user choice across rides and orientations.
+// Never let a stored position imply opt-in, or a corrupt save hide a core control.
+export const optionalHudItems=Object.freeze([
+  'autoDrive','nitro','handbrake','driveHorn','driveRewind','radioGesture','rear','switchView',
+  'recoverCity','cityStop','cityRadar','rideSocial','quickChat','warp','meet',
+  'descentChip','passRanks','passGhost','restartClimb','rosterToggle','relic'
+])
+export function hudItemVisible(visibility,id){
+  if(!optionalHudItems.includes(id))return true
+  if(isRow(visibility)&&Object.hasOwn(visibility,id)&&typeof visibility[id]==='boolean')return visibility[id]
+  return id!=='autoDrive'
+}
+export function hudLayerChoices(current){
+  const prefix=current?.startsWith('online-')?'online-':''
+  const choices=['highway','city','downhill','city-pass'].map(id=>prefix+id)
+  return hudLayoutLayers.includes(current)&&!choices.includes(current)?[current,...choices]:choices
+}
 
 export function hudLayoutItems(layer,device){
   return hudLayoutControls.filter(id=>{

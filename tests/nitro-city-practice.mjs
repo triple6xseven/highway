@@ -44,6 +44,8 @@ try{
   const before=await snapshot()
   await tap('#settings')
   await tap('#driveTab')
+  assert.equal(await page.locator('#startNitroPractice').isVisible(),false)
+  await tap('#citySetup > summary')
   await tap('#startNitroPractice')
   await page.waitForFunction(()=>highwayReport().phase==='drive'&&highwayReport().city?.nitroPractice===true)
   // A launch changes phase before the next paced HUD paint. Observe that
