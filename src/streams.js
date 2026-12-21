@@ -1,4 +1,5 @@
 import './tuner.css'
+import {guardRadioPopup} from './radio-popup-click.js'
 import {RadioSwipe} from './radio-swipe.js'
 import {stationArt} from './station-art.js'
 import {musicLevel} from './audio.js'
@@ -17,6 +18,7 @@ export function installStreams({saved,radio,save,sync,notify}){
   const panel=document.getElementById('stations')
   const gesture=document.getElementById('radioGesture')
   const picker=document.getElementById('radioPicker')
+  const popupClick=guardRadioPopup(picker)
   const rideStations=document.getElementById('rideStations')
   const switchHint=document.getElementById('radioGestureSetting')
   const badgeToggle=document.getElementById('radioStationName')
@@ -338,6 +340,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     if(phase==='drive')showStation(navigator.onLine===false?'':id)
   }
   function setPicker(open){
+    if(!open)popupClick.clear()
     picker.hidden=!open
     if(open){
       renderReceiver()
@@ -459,8 +462,10 @@ export function installStreams({saved,radio,save,sync,notify}){
     const touch=e.pointerType==='touch'||e.pointerType==='pen'
     suppressClick=touch||action.type!=='tap'
     if(action.type==='step')step(action.direction)
-    else if(action.type==='tap'&&touch&&gesture.contains(document.elementFromPoint(e.clientX,e.clientY)))
+    else if(action.type==='tap'&&touch&&gesture.contains(document.elementFromPoint(e.clientX,e.clientY))){
+      if(picker.hidden)popupClick.arm(e)
       setPicker(picker.hidden)
+    }
   }
   gesture.onclick=e=>{
     if(!canTune()||suppressClick&&e.detail)return
