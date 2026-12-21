@@ -315,7 +315,8 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   const peers=Array.from(panel.querySelectorAll('.mapPeer'))
   const onlineTab=get('driverView'),list=get('driverList'),notice=get('crewNotice')
   let driversOnly=false,pins=false,passPage=false,selection=0
-  let guide='',chosen=null,arrival=-1,passCount=-1
+  let guide='',scenic=null,chosen=null,arrival=-1,passCount=-1
+  const clearGuide=()=>{guide='';scenic=null}
   const passList=get('passList'),passPins=get('passPins'),directions=get('passGuide')
   const colour=g=>'#'+g.ink.toString(16).padStart(6,'0')
   const summit=get('passSummit'),passRecords=get('passStandings'),orbitHint=get('orbitEntryHint')
@@ -326,7 +327,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
       if(reason){notify(reason);return}
       if(startOrbit()===false)return
     }else if(!startPass(chosen,1))return
-    guide=''
+    clearGuide()
     close()
   }
   passRecords.onclick=()=>{
@@ -390,6 +391,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   directions.onclick=()=>{
     if(!chosen||!exploration.passes.has(chosen.id))return
     const p=game().player
+    scenic=null
     guide=guide===chosen.id||chosen!==orbitGate&&p.ridge===chosen.pose?'':chosen.id
     if(guide){
       active.goal=''
@@ -619,7 +621,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     const practice=isSoloNitroPractice(g)
     if(!practice)followCareer(g,saved,save)
     g.exploration??=exploration.follow(g)
-    guide=''
+    clearGuide()
     arrival=-1
     if(!saved.nick){saved.nick=get('nick').value;save()}
     assignBook(g)
@@ -679,8 +681,8 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     text(get('siteTip'),a.pocket?a.help:practice?'Nitro test drive · Challenges and records are off for this session.':active.enabled?a.help:'Free drive · Challenges are off on this device.')
     text(get('mapHint'),book.found.size+' / '+activities.length+' stops cleared')
     text(get('travelSpot'),meetSpots.some(meet=>meet.id===a.id)?'Join meet':'Go now')
-    text(get('markSpot'),active.goal===a.id?'Clear guide':'Guide me')
-    get('markSpot').hidden=!!a.pocket||!active.enabled
+    text(get('markSpot'),(a.pocket?scenic?.view===a:active.goal===a.id)?'Clear guide':'Guide me')
+    get('markSpot').hidden=a.pocket?!!game().player.prototype:!active.enabled
     get('allowEvents').disabled=practice
     get('allowEvents').setAttribute('aria-checked',String(active.enabled))
     move(flag,...position(a))
@@ -779,7 +781,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     const nearby=group(g.district)
     const vista=!g.player.ridge&&!g.player.prototype&&localPocket(g.player.x,g.player.z)
     const focus=eventById[active.goal]??viewpoints.find(v=>v.pocket===vista)??eventById[g.lastStop]
-    select(focus?.zone===g.district&&!focus.climb?focus:nearby[0])
+    select(scenic?.view??(focus?.zone===g.district&&!focus.climb?focus:nearby[0]))
     if(active.result)tab=active.result.kind
     selection=0
     text(notice,'')
@@ -807,13 +809,28 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   get('cityStop').onclick=open
   get('leaveMap').onclick=close
   get('markSpot').onclick=()=>{
-    guide=''
+    if(selected.pocket){
+      const on=scenic?.view===selected
+      clearGuide()
+      if(!on){
+        // A map compass to the same legal street entry as Go now. Scenic
+        // guides never become challenge IDs, score submissions or saved stops.
+        const entry=pocketEntry(selected.pocket,game()?.match?.seat)
+        scenic={view:selected,x:entry.x,z:entry.z}
+        active.goal=''
+        active.timer=0
+        if(game().player.ridge)notify('Descend first · The scenic guide starts on city streets')
+      }
+      close()
+      return
+    }
+    clearGuide()
     if(active.goal===selected.id){active.goal='';active.timer=0}
     else active.target(selected.id)
     close()
   }
   get('travelSpot').onclick=()=>{
-    guide=''
+    clearGuide()
     close()
     const vista=selected.pocket
     if(!vista){travel(selected.id);return}
@@ -823,7 +840,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     if(!active?.enabled||game()?.arena?.active||game()?.player?.prototype)return
     const route=dailyRide()
     close()
-    guide=''
+    clearGuide()
     travel(route.spot)
     const city=game()
     if(city?.city)city.daily=new DailyAttempt(route,city,daily,(ms,day)=>submit('daily',ms,day))
@@ -863,8 +880,12 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
       radio.chord([86,81,76,67,55],.066,.062)
     }
     if(guide&&guide===ridgeOf(p)?.id)guide=''
+    if(scenic&&refresh&&!panel.open&&!p.ridge&&!p.prototype&&!p.airborne&&distance(p.x,p.z,scenic.x,scenic.z)<24){
+      notify('Arrived · '+scenic.view.title)
+      scenic=null
+    }
     // A ridge or test vehicle never uses the street challenge arrow.
-    const focus=p.ridge||p.prototype?null:guide===orbitGate.id?orbitGate:eventById[guide]??active.focus()
+    const focus=p.ridge||p.prototype?null:scenic??(guide===orbitGate.id?orbitGate:eventById[guide]??active.focus())
     const lightOn=light.update(g,refresh)
     if(lightOn||saved.hideCityRadar||g.lookBack){
       if(!radar.hidden)radar.hidden=true
@@ -920,7 +941,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
       lastCrew=visible
       if(crew.hidden!==!visible)crew.hidden=!visible
     }
-    if(showDuel(g)||lightOn||p.ridge||p.prototype||!active.enabled&&!guide){
+    if(showDuel(g)||lightOn||p.ridge||p.prototype||!active.enabled&&!guide&&!scenic){
       setHidden(hint,true)
       setHidden(result,true)
       return
@@ -943,7 +964,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
           else if(p.x<395){x=386;z=154}
         }
         alignArrow(arrow,p,x,z)
-        label=(a===orbitGate?a.number+' · '+a.name:a.climb?a.climb.number+' · '+a.title:eventById[active.goal].title)+
+        label=(a===scenic?scenic.view.title:a===orbitGate?a.number+' · '+a.name:a.climb?a.climb.number+' · '+a.title:eventById[active.goal].title)+
           ' · '+metres(distance(p.x,p.z,x,z))
       }
       if(active.pulse)message=active.pulse+'/10 · '+(g.time-active.pulseAt).toFixed(2)+' s'

@@ -76,7 +76,7 @@ try{
     assert.equal(await page.locator('#mapSites [data-spot="'+v.id+'"]').getAttribute('aria-pressed'),'true')
     assert.match(await el('mapVistaEntry').textContent(),new RegExp(v.heading+' street entry'))
     assert(await el('mapVistaEntry').isVisible()&&await el('mapTarget').isHidden())
-    assert(await el('markSpot').isHidden()&&await el('spotRecords').isHidden())
+    assert(await el('markSpot').isVisible()&&await el('spotRecords').isHidden())
     if(expectPreviews){
       await el('mapVistaPreview').scrollIntoViewIfNeeded()
       await wait(()=>{const i=document.getElementById('mapVistaPreview');return !i.hidden&&i.complete&&i.naturalWidth>0})
@@ -139,6 +139,29 @@ try{
     assert(await el('mapVistaFields').isVisible()&&await el('mapVistaPins').isVisible())
   }
 
+  // A scenic compass is independent of score challenges. Select, drive
+  // toward and cancel it without teleporting or earning a discovery.
+  await tap('allowEvents')
+  await pin('windglass').tap()
+  const guideStart=await report()
+  await tap('markSpot')
+  await wait(()=>!document.getElementById('spotHint').hidden&&
+    document.getElementById('spotHint').textContent.includes('Windglass Reach'))
+  assert(await el('cityRadar').isVisible())
+  const guided=await report()
+  assert.equal(guided.city.x,guideStart.city.x)
+  assert.equal(guided.city.z,guideStart.city.z)
+  assert.equal(guided.warps,guideStart.warps)
+  assert.deepEqual(guided.city.discovered,guideStart.city.discovered)
+  assert.equal(guided.city.target,'')
+  await tap('cityStop')
+  assert.equal(await pin('windglass').getAttribute('aria-pressed'),'true')
+  assert.equal(await el('markSpot').textContent(),'Clear guide')
+  await tap('markSpot')
+  await wait(()=>document.getElementById('spotHint').hidden)
+  await tap('cityStop')
+  await tap('allowEvents')
+
   // Select the real pinned views and enter with the existing Go now flow.
   for(const [i,v] of cases.entries()){
     console.log('Vista map: Go now → '+v.name)
@@ -156,6 +179,13 @@ try{
     assert.equal(post.hits,pre.hits)
     assert(!post.city.pass&&!post.city.daily)
   }
+  // At the actual Moonchalk street entry, the navigation cue clears by
+  // proximity rather than turning a scenic drive into a scored gate.
+  await tap('cityStop')
+  await pin('moonchalk').tap()
+  await tap('markSpot')
+  await wait(()=>document.getElementById('notice').textContent==='Arrived · Moonchalk Basin')
+  assert.equal((await report()).city.target,'')
   // Last Light temporarily replaces Explore with a competitive map. Scenic
   // pins must not cover the arena or accept touch / focus during that mode.
   await tap('cityStop')

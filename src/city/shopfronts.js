@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {block,elevation,hash} from './atlas.js'
+import {block,elevation,hash,mapDistrict} from './atlas.js'
 
 // One 4:1 strip per business. All four interiors share the street mesh,
 // depth buffer and paint atlas. No text drawing during a ride.
@@ -8,6 +8,22 @@ const shops=[
   ['Little Sun','NIGHT    NOODLES','#ffda7e','#de5f32',0xffb557],
   ['Moonflower','BLOOMS   24 H','#ffb8ff','#337e85',0xf789ff],
   ['Blue Hour','REEF    CLUB','#91fff3','#187fd8',0x69faff]
+]
+// A district has an anchor trade, not a row of cloned shops. Indices use
+// mapDistrict (the player's map), not the separate legacy building-seed grid.
+const anchorTrade=[2,3,1,1,2,3,1,0,2]
+function tradeFor(x,z,serial){
+  const home=anchorTrade[mapDistrict(x,z)],roll=hash(37*serial+8)
+  return roll<.55?home:(home+1+Math.min(2,Math.floor((roll-.55)/.15)))%4
+}
+
+// Side and centre projections, fascia elevations and two roof panels.
+// Each silhouette still shares the tile's opaque, double-sided batch.
+const marquees=[
+  [.64,1.26,.19,.26,0x684061,0x45314f],   // records: arrow-nose marquee
+  [1.50,1.50,-.29,-.29,0xb64435,0xeeac73], // noodles: low two-tone canvas
+  [.78,1.52,.25,-.28,0x437363,0x6da782],  // flowers: petal folds
+  [1.43,.67,-.10,.34,0x316578,0x527989]  // aquarium: inverted bow
 ]
 const black='#180e32'
 export function shopSheet(){
@@ -166,7 +182,7 @@ export function storefront(m,b){
   const fx=x+sx*(w*.5+.32),fz=z+sz*(d*.5+.32)
   const y0=elevation(fx-half*sz,fz+half*sx),y1=elevation(fx+half*sz,fz-half*sx)
   if(Math.abs(y0-y1)>1.9||top<Math.max(y0,y1)+5.7)return
-  const style=Math.floor(hash(37*i+8)*4)
+  const style=tradeFor(x,z,i)
   const light=shops[style][4],ink=0x291832
   const h=half*.513
   const pt=(q,y,l)=>[fx+q*sz+l*sx,(y0+y1)*.5+(y1-y0)*q/(2*half)+y,fz-q*sx+l*sz]
@@ -174,21 +190,46 @@ export function storefront(m,b){
   panel(-half-.29,half+.29,-.61,h+.55,-.03,ink)
   panel(-half,half,.055,h,0,0xffffff,20+style)
   panel(-half,half,.051,.14,.01,light,2)
-  // Projecting canopy with a contrasting leading edge and a lit underside.
-  const awning=style===1||style===2
-  const end=awning?1.54:.7
-  const lip=awning?h-.15:h+.33
-  for(const [delta,c] of [[0,0x432647],[-.16,ink]]){
-    m.quad(pt(-half,h+.41+delta,-.09),pt(half,h+.41+delta,-.09),
-      pt(half,lip+delta,end),pt(-half,lip+delta,end),c)
-  }
-  panel(-half,half,lip-.21,lip,end,light,2)
+  const [edge,nose,eaveY,noseY,coatA,coatB]=marquees[style]
+  // Angle the fascia across the street-facing wall. The two existing glows
+  // follow the leading edge, not the wall, even on hills or turned facades.
   for(const s of [-1,1]){
     const q=s*half
     m.quad(pt(q,-.57,-.44),pt(q,-.57,.14),pt(q,h+.33,.14),pt(q,h+.33,-.44),ink)
-    panel(q-.11,q+.11,-.29,h+.4,.14,0x8c5673)
-    const lamp=pt(.76*q,lip-.29,end*.97)
+    const a=pt(q,h+.42,-.09),b=pt(0,h+.42,-.09)
+    const c=pt(0,h+noseY,nose),d=pt(q,h+eaveY,edge)
+    m.quad(a,b,c,d,s<0?coatA:coatB)
+    m.quad(d,c,pt(0,h+noseY-.21,nose),pt(q,h+eaveY-.21,edge),light,2)
+    const lamp=pt(.76*q,h+.76*eaveY+.24*noseY-.29,.76*edge+.24*nose)
     m.glow(...lamp,light,4.7)
+  }
+  // Three folded, double-sided faces below the canopy silhouette. These
+  // projecting shop signs read on approach, when the window is still edge-on.
+  // Never reach below pedestrian head height or extend outside the canopy.
+  const roofY=h+eaveY*.72+noseY*.28,span=Math.min(1.4,roofY-1.95)
+  if(span>.55){
+    const q=(i%2?.72:-.72)*half,depth=.72*edge+.28*nose
+    const at=(u,v)=>pt(q,roofY-span*v,.14+u*(depth-.19))
+    m.quad(pt(q,roofY,-.4),pt(q,roofY,depth),pt(q,roofY+.12,depth),pt(q,roofY+.12,-.4),ink)
+    const strip=(ax,ay,bx,by,cx,cy,dx,dy,color)=>m.quad(at(ax,ay),at(bx,by),at(cx,cy),at(dx,dy),color,2)
+    if(style===0){ // three luminous equalizer bars hanging from one eave
+      for(let j=0;j<3;j++){
+        const a=.07+j*.31,b=a+.22,v=j===0?.63:j===1?.98:.80
+        strip(a,0,b,0,b,v,a,v,j===1?0xffdbad:light)
+      }
+    }else if(style===1){ // amber paper lantern, narrow neck and stepped cap
+      strip(.31,0,.69,0,.69,.22,.31,.22,0xffdb95)
+      strip(.31,.22,.69,.22,.94,.76,.06,.76,light)
+      strip(.06,.76,.94,.76,.69,.96,.31,.96,0xff8653)
+    }else if(style===2){ // three tapered leaves, separated by open air
+      strip(.10,0,.24,0,.31,.37,.02,.68,light)
+      strip(.43,0,.58,0,.66,.48,.48,1,0x7affbb)
+      strip(.79,0,.91,0,.99,.63,.68,.42,light)
+    }else{ // pennant with a swallow tail like a fish
+      strip(.28,0,.36,0,.36,.34,.28,.34,0xbbf9ff)
+      strip(.04,.53,.37,.30,.79,.52,.39,.83,light)
+      strip(.76,.50,.98,.31,.98,.75,.76,.56,0xffae91)
+    }
   }
   m.brush(fx+sx*2.9,fz+sz*2.9,sx?7:half*1.1,sx?half*1.1:7,style===1?3:style===3?2:1,.88)
 }

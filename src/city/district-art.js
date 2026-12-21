@@ -2,6 +2,7 @@ import {block,elevation,hash} from './atlas.js'
 import {paintSouthGantry,southGantryZ} from './glassline-portal.js'
 import {paintGlasslineCourt} from './glassline-court.js'
 import {paintSkyglassWayfinding} from './skyglass-wayfinding.js'
+import {paintVistaLandmark} from './vista-landmarks.js'
 
 const ivory=0xbcb2ca,steel=0x342b52,smoke=0x21182f,mint=0x62ffe5
 const lemon=0xffca74,rose=0xff6fae,blue=0x7d99ff
@@ -51,6 +52,7 @@ function promenade(mesh,c){
   }
 }
 export function districtArt(mesh,tile){
+  paintVistaLandmark(mesh,tile)
   paintSkyglassWayfinding(mesh,tile)
   paintGlasslineCourt(mesh,tile)
   if(tile.walk!==undefined)promenade(mesh,tile)

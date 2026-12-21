@@ -126,7 +126,7 @@ Open **Map → Explore** to see a tinted outline, a selectable biome badge and i
 
 Their ground, roadside weathering and atmospheric palettes blend into the surrounding streets rather than switching at a district or tile line.
 
-**Go now** parks on a normal street. In a room up to four seats stagger along the lane. Vistas have a local visit mark but no challenge time, score gate or new collision surface. The original Challenge and Pass lists remain separate.
+**Go now** parks on a normal street. **Guide me** keeps you where you are and points toward that street; choose your own route and the guide clears near the arrival. It also works with Challenges off. In a room up to four seats stagger along the lane. Vistas have a local visit mark but no challenge time, score gate or new collision surface. The original Challenge and Pass lists remain separate. Look for the pale weather vane up the Windglass avenue, the amber lantern trellis at Copper Canopy, and the broken chalk crescent on the Moonchalk approach.
 
 ### Night meets and daily routes
 

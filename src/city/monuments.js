@@ -6,6 +6,7 @@ import {gateTile} from './climbs.js'
 import {statues} from './keep-plan.js'
 import {paintOrchidWash} from './orchid-wash-art.js'
 import {paintSirenDunes} from './siren-dune-art.js'
+import {paintSkylineCrown} from './skyline-crowns.js'
 import {paintWindglass,paintWindglassStation} from './biome-windglass.js'
 import {oceanDepth,size,block,street,hash,gates,elevation,region,hairpin} from './atlas.js'
 const pi=Math.PI,sides=[-1,1]
@@ -436,6 +437,7 @@ function horizon(m,c,zone){
   if(zone===0){
     for(let j=0;j<4;j++)gem(m,x+j*6,y+9*Math.sin(j),z+j*4,2+j*.4,7+j*2,j%2?rose:aqua)
   }else if(zone===2||zone===5){
+    if(paintSkylineCrown(m,c,zone))return
     const tint=zone===2?rose:aqua
     for(let j=0;j<3;j++){
       const X=x+j*6,Y=y+j*4
