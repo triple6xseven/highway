@@ -8,6 +8,7 @@ import {sendPacket} from '../src/party.js'
 import {Crew} from '../src/crew.js'
 import {matchRules} from '../src/duel.js'
 import {roomAttempt} from '../src/room-attempt.js'
+import {RoomProbes} from '../src/room-latency.js'
 import {lobbyRules} from '../src/lobby-rules.js'
 import {awayDelivery,peerSilenceMs} from '../src/online-pause.js'
 
@@ -31,9 +32,9 @@ function fixture(t){
     const nodes={readyRace:{}},get=id=>nodes[id]
     const records={reset(){},leaveRide(){},fork(){return this},connect(){}}
     const crew=new Crew(records)
-    let peer=link,friend={nick:'First driver'},match=null,inside=true,open=null,ready=false,rtt=0,offset=0
+    let peer=link,friend={nick:'First driver'},match=null,inside=true,open=null,ready=false,rtt=0
     let rules=matchRules({length:-5,weather:'clear'})
-    const pings=new Map(),vinyl={driver(){}},friends={refresh(){},unpair(){},pair(){}},ghost={disconnect(){},connect(){}}
+    const probes=new RoomProbes(),pings=probes.samples,vinyl={driver(){}},friends={refresh(){},unpair(){},pair(){}},ghost={disconnect(){},connect(){}}
     let friendCaps={},starts=0
     const draw=()=>{},stop=()=>{},notify=()=>{},status=()=>{},unlock=()=>{},endOpen=()=>{},close=()=>{},sendProfile=()=>{}
     const incompatible=()=>false,available=()=>true,needsFleet=()=>false,freeHandling=()=>true
@@ -51,7 +52,7 @@ function fixture(t){
       get ready(){return ready},get approved(){return [...crew.approved].sort()},get pending(){return preparation.id},
       get members(){return [...crew.members.keys()].sort()},receive,clickReady:()=>nodes.readyRace.onclick(),
       edit,joined,left,startParty,queueInitial(){ruleSync()},acceptFirst(seat,who){crew.add(seat,who,seat)}}
-  }`,{Crew,matchRules,roomAttempt:()=>roomAttempt({later,clear,next:()=>0,stop(){}}),awayDelivery,peerSilenceMs,
+  }`,{Crew,matchRules,RoomProbes,roomAttempt:()=>roomAttempt({later,clear,next:()=>0,stop(){}}),awayDelivery,peerSilenceMs,
     lobbyRules:current=>lobbyRules(current,{later,clear}),
     performance:{now:()=>tick},nextID:()=>++count})
   let host

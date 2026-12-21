@@ -9,6 +9,10 @@ import {protectedSelf,protectedDriver} from './online-pause.js'
 // The four face normals cover corner strikes as well as rear-end hits.
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
 const hit={}
+// Contact and the Arcade pilot must agree on when an old or parked seat
+// stops occupying a lane. A fresh packet only refreshes its own driver.
+export const unavailableRoadDriver=(driver,now)=>protectedDriver(driver,now)||now-driver.lastReceived>230
+
 export function contact(a,b,lead=0){
   const ds=b.s+b.v*lead-a.s
   if(Math.abs(ds)>4.69)return null
@@ -123,7 +127,7 @@ export class RideContact {
       return
     }
     const other=match.previous
-    if(!other||protectedDriver(match,now)||now-match.lastReceived>230)return
+    if(!other||unavailableRoadDriver(match,now))return
     const b=other.car
     const lag=race.time-other.time*.001
     if(Math.abs(lag)>.33)return
@@ -152,14 +156,14 @@ export class CrewContact {
     const drivers=race.localRiders??match.drivers
     for(let i=-1;i<drivers.length-1;i++){
       const left=drivers[i]
-      if(left?protectedDriver(left,now):protectedSelf(match,now))continue
+      if(left?unavailableRoadDriver(left,now):protectedSelf(match,now))continue
       const a=i<0?race.player:left.previous?.car
       const sa=i<0?0:left.remoteSeat
       if(!a||a.invulnerable>1.48||time-this.last[sa]<.085)continue
-      if(left&&(now-left.lastReceived>230||Math.abs(time-left.previous.time*.001)>.33))continue
+      if(left&&Math.abs(time-left.previous.time*.001)>.33)continue
       for(let j=i+1;j<drivers.length;j++){
         const right=drivers[j],b=right.previous?.car,sb=right.remoteSeat
-        if(!b||protectedDriver(right,now)||b.invulnerable>1.48||time-this.last[sb]<.085||now-right.lastReceived>230)continue
+        if(!b||unavailableRoadDriver(right,now)||b.invulnerable>1.48||time-this.last[sb]<.085)continue
         const lag=time-right.previous.time*.001
         if(Math.abs(lag)>.33)continue
         const dt=left?clamp(time-left.previous.time*.001,0,.115):0

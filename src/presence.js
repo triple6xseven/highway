@@ -206,34 +206,47 @@ export function installPresence(friends,enabled=()=>true,group=()=>undefined,wor
       const [scope,{Peer}] = await Promise.all([lanScope(group(),job.signal,world()), world()?{}:import('peerjs')])
       if (job.signal.aborted) return
       if(scope.world){
-        let counter,circle,redial,closed=false
+        let counter,circle,redial,recount,closed=false
         const dial=()=>{
           if(closed||job.signal.aborted||!friends?.size)return
           circle=new NearbyPlayers(null,scope.id,()=>{},()=>{
             if(!closed&&!job.signal.aborted)redial=setTimeout(dial,8000+Math.random()*3000)
           },friends,scope)
         }
+        function stopCount(){
+          clearTimeout(recount)
+          recount=undefined
+          const old=counter
+          counter=null
+          old?.destroy()
+          display(0)
+        }
         const close=()=>{
           if(closed)return
           closed=true
           clearTimeout(redial)
           circle?.close()
-          counter?.destroy()
-          display(0)
+          stopCount()
         }
-        const retry=()=>{if(!closed){close();again(retryDelay())}}
-        function count(){
+        // A badge outage must not tear down the separate friend links and
+        // discard invitations. Retry only the counter, within this session.
+        function countFailed(){
+          stopCount()
+          if(!closed&&!paired)recount=setTimeout(()=>{recount=undefined;count()},retryDelay())
+        }
+        function count(immediate=false){
+          if(closed)return
+          if(immediate){clearTimeout(recount);recount=undefined}
           // An admitted guest and a host are already counted by the relay.
           if(paired){
-            const old=counter
-            counter=null
-            old?.destroy()
-            display(0)
-          }else if(!counter&&!closed){
-            const current=counter=new Bridge(scope,'u'+randomWire().slice(0,16),'count')
+            stopCount()
+          }else if(!counter&&recount===undefined){
+            let current
+            try{current=counter=new Bridge(scope,'u'+randomWire().slice(0,16),'count')}
+            catch{countFailed();return}
             if(visits)observeVisits(current,visits,()=>!closed&&current===counter&&!job.signal.aborted)
-            current.on('disconnected',()=>{if(current===counter)retry()})
-            current.on('error',()=>{if(current===counter)retry()})
+            current.on('disconnected',()=>{if(current===counter)countFailed()})
+            current.on('error',()=>{if(current===counter)countFailed()})
             current.on('count',n=>{if(current===counter){failures=0;display(n)}})
           }
         }
@@ -265,6 +278,7 @@ export function installPresence(friends,enabled=()=>true,group=()=>undefined,wor
   // full backoff interval. Never tear down a healthy direct connection.
   get('lanRefresh')?.addEventListener('click',()=>{
     if(retry!==undefined){stop();refresh()}
+    else session?.count?.(true)
   },options)
   const method = new MutationObserver(refresh)
   if (get('methodLan')) method.observe(get('methodLan'),{attributeFilter:['aria-pressed']})

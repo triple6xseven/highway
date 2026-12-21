@@ -174,10 +174,11 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   let friendCaps={}
   const preferences=()=>matchRules({abyss:saved.abyss,physics:saved.handling,...saved.rules})
   let rules=preferences()
-  let timer,rtt=0,offset=0
+  let timer
   const probes=new RoomProbes(),pings=probes.samples,badge=get('ridePing')
   const lagValue=badge.querySelector('b'),lagRoute=badge.querySelector('small')
   const latency=seat=>posePeerRtt(pings,seat,host,performance.now())
+  const primaryLatency=()=>latency(host?(peer?.primary??1):0)
   const lag=(now=performance.now())=>readRoomLatency(peer,friend,open?.host,host,pings,now)
   let nextLag=0
   function drawPing(enabled){
@@ -328,7 +329,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
       notify(friend.nick+' joined Chertogi Goroda')
       return
     }
-    const game=new Duel(open.id,rules,host,friend,0,send,()=>{},()=>rtt)
+    const game=new Duel(open.id,rules,host,friend,0,send,()=>{},primaryLatency)
     if(rules.length===-4)game.drift=true
     game.openLAN=true
     game.seat=host?0:1
@@ -346,7 +347,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   // same timeline and the newly vacant seat becomes discoverable again.
   function vacant(){
     clearInterval(timer)
-    rtt=offset=nextLag=0
+    nextLag=0
     probes.clear()
     badge.hidden=true
     match?.passenger?.clear()
@@ -411,7 +412,6 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     vinyl.driver(seat,null)
     friends.refresh()
     if(promoted){
-      rtt=pings.get(primary)?.ms||0
       const entry=crew.members.get(primary)
       if(!entry){close('Room closed.');return}
       friends.unpair()
@@ -609,6 +609,10 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   function switchHandling(value){
     if(!host||!canSwitch(value))return
     if(friend&&!compatibleDrive()){notify('Update all games for shared physics.');return}
+    if(match&&!away.flushLocalPause(match)){
+      notify('Syncing your pause. Try the handling change again.')
+      return
+    }
     const next=revision+1
     if(match&&!spread({type:'handling',id:match.id,value,revision:next})){
       close('Connection lost while syncing physics.')
@@ -679,7 +683,6 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     statsOpen(false)
     ready=false
     host=true
-    rtt=offset=0
     nextLag=0
     probes.clear()
     badge.hidden=true
@@ -740,13 +743,13 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
           const {local,remote,winner}=game.result
           passFinish(game,local.finished||remote.finished?records.finish(winner):null)
         }
-      },()=>rtt)
+      },primaryLatency)
       launch(match)
       return
     }
     match=new Duel(id,rules,host,friend,at,m=>m.type==='state'?spread(m):send(m),(winner,mine,other)=>{
       finish(winner,mine,other,records.finish(winner))
-    },()=>rtt)
+    },primaryLatency)
     if(match.arcade){
       records.startRide()
       match.records=records
@@ -818,10 +821,6 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     if(m.type==='pong'){
       const sample=probes.reply(from,m.t,m.clock,now)
       if(!sample)return
-      if(!host||!peer?.multi||from===peer.primary){
-        rtt=sample.ms
-        offset=sample.offset
-      }
       if(inside&&!match&&friend)draw()
       return
     }
@@ -936,7 +935,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
         return
       }
       const now=performance.now()
-      const delay=rtt?Math.max(300,Math.min(3500,m.at-offset-now)):2900
+      const delay=probes.startDelay(m.at,now)
       startMatch(m.id,now+delay)
     }else if(m.type==='lobby'&&match&&match.id===m.id){
       endOpen()

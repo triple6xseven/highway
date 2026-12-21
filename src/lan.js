@@ -56,11 +56,27 @@ export class LanLink extends QuickLink {
     const data=this.preview()
     this.peer?.bridge?.advertise(!!data)
     if(!data&&this.requested)this.decline()
-    for(const {c,seat} of this.connections.values()){
-      if(seat)continue
-      if(!data)this.drop(c)
-      else if(c.open)send(c,{type:'preview',data})
+    for(const entry of this.connections.values()){
+      if(entry.seat)continue
+      if(!data)this.drop(entry.c)
+      else if(entry.c.open)this.publishPreview(entry,data,true)
     }
+  }
+  publishPreview(entry,data,retry){
+    const c=entry.c
+    // A watcher that has already knocked is waiting for consent, not cards.
+    if(entry.seat||this.requested===c||entry.previewRetry)return
+    if(!data||!c.open)return this.drop(c)
+    const snapshot=JSON.stringify(data)
+    if(snapshot===entry.lastPreview)return
+    if(send(c,{type:'preview',data})){entry.lastPreview=snapshot;return}
+    if(!retry||!c.open||this.connections.get(c.peer)!==entry)return this.drop(c)
+    // Coalesce refreshes from the roster, profile and rules. Retry once
+    // with the current room, then let discovery redial a stalled watcher.
+    entry.previewRetry=setTimeout(()=>{
+      entry.previewRetry=null
+      if(this.connections.get(c.peer)===entry)this.publishPreview(entry,this.preview(),false)
+    },300)
   }
   async start(host){
     this.host=host
@@ -174,8 +190,7 @@ export class LanLink extends QuickLink {
       })
       if(this.host){
         clearTimeout(entry.timeout)
-        const data=this.preview()
-        if(!data||!send(c,{type:'preview',data}))this.drop(c)
+        this.publishPreview(entry,this.preview(),false)
       }
     })
     c.on('data',raw=>{
@@ -281,6 +296,7 @@ export class LanLink extends QuickLink {
     clearInterval(this.refresh)
     const entry=this.connections.get(c.peer)
     clearTimeout(entry.timeout)
+    clearTimeout(entry.previewRetry)
     if(!this.host||!this.multi){
       for(const {c:other} of this.connections.values())if(c!==other)this.drop(other)
       if(!this.host)this.peer.bridge?.admitted()
@@ -298,6 +314,7 @@ export class LanLink extends QuickLink {
     if(entry?.c!==c)return
     this.connections.delete(c.peer)
     clearTimeout(entry.timeout)
+    clearTimeout(entry.previewRetry)
     c.close()
     if(this.closed)return
     if(this.host&&entry.seat){
@@ -336,6 +353,7 @@ export class LanLink extends QuickLink {
     super.close()
     for(const entry of entries){
       clearTimeout(entry.timeout)
+      clearTimeout(entry.previewRetry)
       if(entry.c!==this.link)entry.c.close()
     }
   }

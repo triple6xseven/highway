@@ -31,6 +31,12 @@ export class RoomProbes{
     this.samples.set(seat,sample)
     return sample
   }
+  startDelay(at,now){
+    // Start can arrive between pongs. The cheapest clock at the last
+    // reply may have expired since then, even if a newer one is fresh.
+    const hostClock=this.samples.get(0)?.clocks.find(c=>isFresh(c,now))
+    return hostClock?Math.max(300,Math.min(3500,at-hostClock.offset-now)):2900
+  }
   clear(){
     this.samples.clear()
     this.sent.fill(undefined)
@@ -38,9 +44,10 @@ export class RoomProbes{
   }
 }
 const measured=ms=>Number.isFinite(ms)&&ms>=0?Math.max(1,Math.round(ms)):null
+const isFresh=(sample,now)=>sample&&now>=sample.at&&now-sample.at<peerPingFreshMs
 function peerSample(samples,seat,now){
   const sample=samples.get(seat)
-  return sample&&now>=sample.at&&now-sample.at<peerPingFreshMs?sample:null
+  return isFresh(sample,now)?sample:null
 }
 const fresh=(samples,seat,now)=>measured(peerSample(samples,seat,now)?.ms)
 // A host has a separate path to each guest. A guest receives all poses

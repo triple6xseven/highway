@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import {LanParty} from '../src/party.js'
 import {roomAttempt} from '../src/room-attempt.js'
+import {RoomProbes} from '../src/room-latency.js'
 import {awayDelivery} from '../src/online-pause.js'
 import {lobbyRules} from '../src/lobby-rules.js'
 
@@ -31,7 +32,7 @@ const room=runInNewContext(`
   const edit=data=>{rules={...rules,...data};ruleSync()}
   const warmCity=()=>warm
   const open=null
-  let rtt=0,offset=0
+  const probes=new RoomProbes()
   ${code('  function ruleSync(){','  function extraRequest')}
   ${code('  function standDown(','  function receive(m,from=')}
   ${code('  const partyModes=','  for(const entry of get(\'format\').children)')}
@@ -41,7 +42,7 @@ const room=runInNewContext(`
   }
   return {receive,standDown,request:()=>startParty(-5),setWarm(value){warm=value},
     get id(){return preparation.id}, get match(){return match?.id}, get starts(){return starts}, get lobbies(){return lobbies}, get revision(){return revision}, get ready(){return ready}, get length(){return rules.length}}
-}`)
+}`,{RoomProbes})
 function setup(){
   const party=new LanParty(),toHost=[],sent=[],timers=new Set()
   const retry={later(fn,ms){assert.equal(ms,250);timers.add(fn);return fn},clear(fn){timers.delete(fn)}}

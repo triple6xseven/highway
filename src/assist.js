@@ -1,5 +1,6 @@
 import { belowDeck } from './arcade-track.js'
 import { thumbSteer } from './input.js'
+import { unavailableRoadDriver } from './ride-contact.js'
 
 // An assist remembers one lane per live race, never a reference to a past
 // session or a traffic object recycled by the procedural road.
@@ -8,16 +9,17 @@ const centre=i=>(i-3.5)*3.8
 const lane=x=>Math.max(0,Math.min(7,Math.round(x/3.8+3.5)))
 const cruise=47
 
-function obstacle(race,index){
+function obstacle(race,index,now){
   if(index>=0){
     const car=race.traffic[index]
     return race.ramps&&race.player.crestLoad!==undefined&&belowDeck(car)?null:car
   }
   const match=race.match
-  return (index===-1?match:match.extras[-index-2]).previous?.car
+  const driver=index===-1?match:match.extras[-index-2]
+  return unavailableRoadDriver(driver,now)?null:driver.previous?.car
 }
 
-function plan(race,memory,first){
+function plan(race,memory,first,now){
   const p=race.player
   const from=lane(p.x)
   const speed=p.v
@@ -31,7 +33,7 @@ function plan(race,memory,first){
     const span=length/6.6+.24
     let clear=4
     for(let i=first;i<race.traffic.length;i++){
-      const car=obstacle(race,i)
+      const car=obstacle(race,i,now)
       if(!car||car.alive===false)continue
       if(car.x<min||car.x>max)continue
       const d=car.s-p.s
@@ -83,8 +85,9 @@ export function assist(race,state,arcade,slide){
   // Include a waiting driver in gap checks only when the cars can touch.
   // Never add a remote vehicle to the shared traffic pool.
   const first=race.match?.contact?-1-(race.match.extras?.length??0):0
+  const now=first<0?performance.now():0
   if(time>=memory.planAt&&!p.airborne){
-    plan(race,memory,first)
+    plan(race,memory,first,now)
     memory.planAt=time+.125
   }
   const target=centre(memory.lane)
@@ -94,7 +97,7 @@ export function assist(race,state,arcade,slide){
   // only if the closing distance is shorter than the stopping margin.
   let gas=p.v<cruise
   for(let i=first;i<race.traffic.length;i++){
-    const car=obstacle(race,i)
+    const car=obstacle(race,i,now)
     if(!car||car.alive===false)continue
     const d=car.s-p.s
     if(d<0||d>100)continue

@@ -73,7 +73,15 @@ export function awayDelivery(currentMatch,destinations,{
       schedule()
     },250)
   }
-  return {cancel,send(packet,except){
+  // A shared handling change is accepted only while the host is away.
+  // Admit its prerequisite to every ordered link before the change itself.
+  function flushLocalPause(match){
+    if(!owns(match)||!match.localAway)return false
+    const seq=match.awaySeq,job=pending.get(undefined)
+    if(job){deliver(job);schedule()}
+    return owns(match)&&match.localAway&&match.awaySeq===seq&&!pending.has(undefined)
+  }
+  return {cancel,flushLocalPause,send(packet,except){
     const match=currentMatch()
     if(!match||match.finished||match.id!==packet.id)return
     if(match!==owner){cancel();owner=match}
