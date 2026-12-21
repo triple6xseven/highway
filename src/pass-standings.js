@@ -44,7 +44,7 @@ export function recordFinish(old,run,limit=50,keyFor=identity){
   }
   return result
 }
-export function readTable(raw,division){
+export function readTable(raw,division,acceptOfficial){
   const safe=emptyTable()
   for(const k of categories){
     if(!Array.isArray(raw?.[k]))continue
@@ -56,6 +56,12 @@ export function readTable(raw,division){
       if(division==='all'){
         if(!forecasts.includes(entry.weather))continue
         row.weather=entry.weather
+      }
+      if(entry.official===true&&acceptOfficial){
+        if(!acceptOfficial(entry,k,source))continue
+        row.official=true
+        row.weather=entry.weather
+        row.division=source
       }
       safe[k].push(row)
     }

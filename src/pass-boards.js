@@ -1,10 +1,11 @@
+import {rankedReflexId,rankedReflexResult} from './reflex-ranked.js'
 import {rivalFilm,liveRivalResult} from './reflex-rival-result.js'
 import {dialogSession} from './dialog-session.js'
 import {bindRideTap} from './ride-tap.js'
 import {PassRecorder} from './leader-recorder.js'
 import {readLocalPassGhost,saveLocalPassGhost} from './local-pass-ghost.js'
 import {isSoloNitroPractice} from './nitro-practice.js'
-import {PassGhosts,practiceLines,chooserPracticeCars} from './pass-ghosts.js'
+import {PassGhosts,practiceLines,chooserPracticeCars,readRankedReflexFilm} from './pass-ghosts.js'
 import {boardRequest,watchLeaderWithRefresh} from './leader-network.js'
 import {PassRun,passDivision,passForecast,passEnabled} from './pass-run.js'
 import {passes,passIndex} from './touge-track.js'
@@ -147,6 +148,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     watchRequest=null
     if(!enabled('time'))leaders.time=null
     if(!enabled('drift'))leaders.drift=null
+    if(active?.explicitAI&&!enabled(active.explicitAI))active.explicitAI=null
     leaders.local(leaders.localSource,enabled('time'),enabled('drift'))
     leaders.practice(active?.lines,enabled('time'),enabled('drift'))
     reflect()
@@ -163,7 +165,16 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   show.onclick=()=>setVisible(saved.showLeader===false)
   for(const metric of categories)get('pace-'+metric).onclick=()=>toggle(metric)
   function adopt(b,ids){
-    b.ghosts=ids
+    const titles={}
+    for(const key of categories){
+      const row=b.world?.[key]?.[0]
+      const official=rankedReflexResult(b,row,key)
+      // A film upload response may still carry the underlying human title.
+      // Never pair that UUID with a different leader's times or car.
+      if(official)titles[key]=rankedReflexId(official)
+      else if(ids?.[key])titles[key]=ids[key]
+    }
+    b.ghosts=titles
     b.missing={}
     if(b!==active)return
     leaders.prune(b)
@@ -190,7 +201,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   }
   // A slow leaderboard must not delay the start. Resolve the matching
   // offline lines in parallel, once per board across both local seats.
-  // Never write them to world rows or offer them as a Watch #1 replay.
+  // An authored replay is Watch #1 only when it matches the ranked official row.
   function fillPractice(b,pack,current){
     if(b.lines!==undefined){
       pack.practice(b.lines,enabled('time'),enabled('drift'))
@@ -299,14 +310,40 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   }
   watchPractice.onclick=()=>watchLocal(practiceFilm(detail))
   watchPersonal.onclick=()=>watchLocal(personalFilm(detail))
-  challenge.onclick=()=>{
-    if(!detail?.ghosts?.[key])return
-    if(detail.missing?.[key])delete detail.missing[key]
-    else toggle(key)
+  async function watchRival(row,rank){
+    const b=detail,metric=key,selection=scope.value,ride=game()
+    if(!panel.open||watchRequest||!b)return
+    const request=watchRequest={board:b}
     draw()
-    if(enabled(key)&&detail===active)session.close()
+    try{
+      const data=await readRankedReflexFilm(b,row,metric)
+      if(watchRequest!==request||!panel.open||game()!==ride||detail!==b||key!==metric||scope.value!==selection)return
+      const rows=(selection==='all'?b.world:b.filtered)?.[metric]
+      const current=rankedReflexResult(b,rows?.[rank-1],metric)
+      if(current&&rankedReflexId(current)===data.id){
+        b.rivalMissing?.delete(row)
+        watchLocal({...data,rank})
+      }
+    }catch{
+      if(watchRequest===request)(b.rivalMissing??=new WeakSet()).add(row)
+    }finally{
+      if(watchRequest===request){watchRequest=null;if(panel.open&&detail)draw()}
+    }
   }
-  const pace=(g,includeReferences=true)=>g===owner?leaders.pace(g,run,includeReferences):undefined
+  challenge.onclick=()=>{
+    const b=detail
+    if(!b?.ghosts?.[key])return
+    const official=b.world?.[key]?.[0]?.official===true
+    const retry=b.missing?.[key]
+    if(retry)delete b.missing[key]
+    if(official&&b.explicitAI!==key){
+      b.explicitAI=key
+      if(!enabled(key))toggle(key)
+    }else if(!retry)toggle(key)
+    draw()
+    if(enabled(key)&&b===active)session.close()
+  }
+  const pace=(g,includeReferences=true)=>g===owner?leaders.pace(g,run,includeReferences,active?.explicitAI):undefined
   // Each half samples at its own elapsed time. Share the downloaded clips
   // with P1, even if P2 enters the pass first or takes the opposite route.
   function secondSeat(g,nick){
@@ -413,12 +450,13 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
         adopt(b,ids)
         if(panel.open&&b===detail)draw()
         announce?.(pilot,b.index,b.direction)
-      })
+      },!b.archive)
       if(!Array.isArray(data?.rows?.time)||!Array.isArray(data?.rows?.drift))throw Error('Invalid board')
       if(seq===b.seq){
-        b.filtered=readTable(data.rows,b.division)
+        const official=(row,key,division)=>rankedReflexResult(b,row,key,division)
+        b.filtered=readTable(data.rows,b.division,official)
         b.world=Array.isArray(data.overall?.time)&&Array.isArray(data.overall?.drift)?
-          readTable(data.overall,'all'):null
+          readTable(data.overall,'all',official):null
         adopt(b,data.ghosts)
         if(!b.world)b.offline=true
         if(entry){
@@ -483,11 +521,12 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     for(const el of panel.querySelectorAll('[data-sort]'))el.setAttribute('aria-pressed',String(el.dataset.sort===key))
     const val=table=>best(table,key)?scores(key,best(table,key)):'—'
     const own=identity(nickname())
-    const mine=online?rows.find(row=>identity(row.name)===own)?.[key]:personal(b)[key]
+    const isOwn=row=>row.official!==true&&identity(row.name)===own
+    const mine=online?rows.find(isOwn)?.[key]:personal(b)[key]
     text(splits[0],mine?scores(key,mine):'—')
     text(splits[1].parentNode.firstChild,online?'World best ':'Local best ')
     text(splits[1],online&&b.loading&&!b.world?'…':val(online?b.world:b.local))
-    const sample=practiceFilm(b),personalReplay=personalFilm(b)
+    const sample=online?null:practiceFilm(b),personalReplay=personalFilm(b)
     setHidden(reference,!sample)
     if(sample){
       text(rivalCarInfo,sample.leader.car+' · '+sample.leader.handling)
@@ -500,7 +539,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     if(present)text(liveResult,'This ride · AI finish · '+last.car+' · '+scores('time',last.time)+' · '+scores('drift',last.drift))
     setHidden(localFilm,!personalReplay)
     setHidden(watchPersonal,!personalReplay)
-    if(!b.archive&&!b.previous&&b.lines===undefined&&!b.referenceCheck){
+    if(!online&&!b.archive&&!b.previous&&b.lines===undefined&&!b.referenceCheck){
       const read=b.reading??practiceLines(b.index,b.direction,b.city).catch(()=>null).then(lines=>{b.lines=lines})
       b.referenceCheck=read
       b.reading??=read
@@ -514,19 +553,36 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     get('rankFilm').hidden=!film
     if(film){
       text(watch,pending===b||watchRequest?.board===b?'Loading…':'▶ Watch #1')
-      text(challenge,b.missing?.[key]?'Retry ghost':(enabled(key)?'Hide ':'Show ')+key+' ghost')
+      const ai=rows[0].official===true,pacing=enabled(key)&&(!ai||b.explicitAI===key)
+      text(challenge,b.missing?.[key]?'Retry ghost':ai&&!pacing?'Race AI ghost':(pacing?'Hide ':'Show ')+key+' ghost')
       watch.disabled=challenge.disabled=!!(pending||watchRequest)
-      challenge.setAttribute('aria-pressed',String(enabled(key)))
+      challenge.setAttribute('aria-pressed',String(pacing))
     }
     list.replaceChildren()
     for(let i=0;i<rows.length;i++){
       const row=rows[i],item=document.createElement('li')
       item.innerHTML='<i></i><div><b></b><small></small></div><strong></strong>'
-      item.classList.toggle('mine',identity(row.name)===own)
+      item.classList.toggle('mine',isOwn(row))
+      item.classList.toggle('rivalRank',row.official===true)
       const [rank,person,metric]=item.children
       text(rank,String(i+1).padStart(2,'0'))
       text(person.firstChild,row.name)
+      if(row.official===true){
+        const badge=document.createElement('span')
+        badge.className='aiBadge'
+        text(badge,'AI')
+        person.firstChild.after(badge)
+      }
       text(person.lastChild,row.car+' · '+row.handling)
+      if(row.official===true&&(!all||i>0)){
+        const button=document.createElement('button')
+        button.className='watchRankedRival'
+        button.type='button'
+        button.disabled=!!watchRequest
+        text(button,b.rivalMissing?.has(row)?'Retry ReflexCore':'Watch ReflexCore')
+        button.onclick=()=>watchRival(row,i+1)
+        person.lastChild.before(button)
+      }
       text(metric,scores(key,row[key]))
       list.append(item)
     }
@@ -536,11 +592,11 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
       text(empty,online&&b.loading?'Checking records…':online&&b.offline?'World board offline':key==='time'?'Finish a full run to set a time':'Finish with a clean slide to set a score')
       list.append(empty)
     }
-    const rank=rows.findIndex(r=>identity(r.name)===own)
+    const rank=rows.findIndex(isOwn)
     const position=rank>=0?'You · #'+(rank+1)+' / '+rows.length+'   ·   ':''
     text(note,b.previous?'Read-only · Not comparable to the rebuilt road':b.archive?position+'Previous rules · Both starting modes':b.missing?.[key]?'Recording unavailable · Retry later':all&&rows.length&&!film?
       position+'#1 has no recording yet':b.failed?'Upload failed · Check Local':b.storageFailed?'Device storage unavailable':online?
-      (b.offline?'World board unavailable · Your results stay in Local':position+'Global · Unverified community scores'):position+
+      (b.offline?'World board unavailable · Your results stay in Local':position+'Global · Community scores unverified'):position+
       'Best runs on this device')
   }
   function rivalFinish(g,run,pose){

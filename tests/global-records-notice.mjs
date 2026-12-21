@@ -10,7 +10,7 @@ let browser
 try{
   await server.listen()
   const url=server.resolvedUrls.local[0]
-  browser=await chromium.launch({args:['--enable-unsafe-swiftshader']})
+  browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:['--enable-unsafe-swiftshader']})
   const ctx=await browser.newContext({viewport:{width:568,height:320},hasTouch:true,serviceWorkers:'block'})
   await ctx.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort())
   await ctx.routeWebSocket(/^wss?:\/\//,s=>s.close())
@@ -47,7 +47,9 @@ try{
   assert.equal(await notice.isVisible(),false)
   assert.equal(await page.locator('#globalReconnectNotice').isVisible(),false)
   await page.locator('#settings').tap()
-  assert.match(await page.locator('#worldGhostOptions p').textContent(),/what you see, not what you share/)
+  assert.match(await page.locator('#worldGhostHelp').textContent(),/what you see, not what you share/)
+  assert.equal(await page.locator('#showLeader').getAttribute('aria-describedby'),'worldGhostHelp')
+  assert.match(await page.locator('#reflexRivalHelp').textContent(),/AI driver/)
   await page.locator('#close').tap()
   await page.locator('[data-net=solo]').tap()
   await page.locator('#online').tap()

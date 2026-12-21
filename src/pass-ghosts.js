@@ -1,3 +1,4 @@
+import {rankedReflexFilm} from './reflex-ranked.js'
 import {passTable} from './pass-standings.js'
 import {readTape,readLocalPassTape} from './world-ghost.js'
 import {carAt} from './city/record-identity.js'
@@ -85,7 +86,7 @@ function distinct(a,b){
   return !a||!b||a.duration!==b.duration||a.points!==b.points||a.variant!==b.variant
 }
 function sameFinish(a,b){
-  if(!a||!b)return false
+  if(!a||!b||a.official!==b.official)return false
   if(a.id===b.id)return true
   // Our local PB may also be this Global title under a server-assigned
   // clip ID. Render one ghost when both tapes describe that exact finish.
@@ -111,6 +112,16 @@ function sample(g,run,tape,out,metric){
   return out
 }
 
+export async function readRankedReflexFilm(b,leader,metric){
+  if(!b.lines){
+    b.reading??=practiceLines(b.index,b.direction,b.city).then(lines=>{b.lines=lines}).finally(()=>{b.reading=null})
+    await b.reading
+  }
+  const data=rankedReflexFilm(b,leader,metric,b.lines)
+  if(!data)throw Error('Official recording unavailable')
+  return data
+}
+
 // The two titles have independent clocks on the same road. One finish can
 // own both, and then needs just one binary, one sampled pose and one car.
 export class PassGhosts{
@@ -123,13 +134,13 @@ export class PassGhosts{
     if(!id||!leader)throw Error('Missing leader')
     let task=this.clips.get(id)
     if(!task){
-      task=this.download(b.id,metric,id,leader)
+      task=leader.official===true?readRankedReflexFilm(b,leader,metric):this.download(b.id,metric,id,leader)
       if(this.clips.size===2)this.clips.delete(this.clips.keys().next().value)
       this.clips.set(id,task)
     }
     try{
       const data=await task
-      if(data.kind!==passTable(b.direction,b.city)||data.index!==b.index||data.direction!==b.direction||data.leader.name!==leader.name||
+      if(data.id!==id||data.kind!==passTable(b.direction,b.city)||data.index!==b.index||data.direction!==b.direction||data.leader.name!==leader.name||
           data.duration!==leader.time||data.points!==leader.drift||data.leader.car!==leader.car||
           data.leader.handling!==leader.handling||data.weather!==leader.weather)throw Error('Stale title')
       return metric===data.key?data:{...data,key:metric}
@@ -171,11 +182,14 @@ export class PassGhosts{
     const t=this[key]
     return !!(t&&b&&t.kind===passTable(b.direction,b.city)&&b.index===t.index&&b.direction===t.direction&&b.ghosts?.[key]===t.id)
   }
-  pace(g,run,includeReferences=true){
+  pace(g,run,includeReferences=true,explicitAI){
     if(!run?.active||run.waiting&&run.previous>0)return
-    // Do not render bundled stand-ins alongside a live AI of the same name.
-    const time=includeReferences?this.selected('time'):this.time??this.timeLocal
-    const drift=includeReferences?this.selected('drift'):this.drift??this.driftLocal
+    // A real AI may already be on the road. Only the player's explicit
+    // ghost selection may show its official ghost alongside the live car.
+    const time=includeReferences?this.selected('time'):
+      !this.time||this.time.official===true&&explicitAI!=='time'?this.timeLocal:this.time
+    const drift=includeReferences?this.selected('drift'):
+      !this.drift||this.drift.official===true&&explicitAI!=='drift'?this.driftLocal:this.drift
     const both=time&&!time.reference&&sameFinish(time,drift)
     const a=sample(g,run,time,this.fast,both?'both':'time')
     const b=sample(g,run,both?(includeReferences?this.driftRef:null):drift,this.slide,'drift')

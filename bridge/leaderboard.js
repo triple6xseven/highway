@@ -3,6 +3,7 @@ import {recording,updateFilms} from './recording.js'
 import {boardIds,cityBoardFor,validScore} from '../src/city/record-format.js'
 import {identity,validCar} from '../src/city/record-identity.js'
 import {globalPassSuffix,passCourseLayout} from '../src/mountain-contract.js'
+import {withOfficialStandings} from './official-standings.js'
 
 const origin='https://triple6xseven.github.io'
 const headers={'Access-Control-Allow-Origin':origin,'Cache-Control':'no-store'}
@@ -99,21 +100,23 @@ export async function records(storage,request,kind,board){
   const division=board?.physics??url.pathname.split('/')[4]
   const combined=board&&url.searchParams.get('scope')==='all'
   const unified=combined&&url.searchParams.get('group')==='handling'
+  const official=board&&isMountainBoard(kind)&&url.searchParams.get('official')==='1'
+  const standings=body=>reply(official?withOfficialStandings(board,body,unified):body)
   const classKey='handling/'+division
   if(board&&url.searchParams.has('ghost'))return recording(storage,request,board,url.searchParams,headers)
   if(request.method==='GET'){
-    if(!combined)return reply({rows:await storage.get(key)??empty(kind)})
+    if(!combined)return standings({rows:await storage.get(key)??empty(kind)})
     const source=unified?classKey:key
     const data=await storage.get([source,'overall','filmIndex'])
     const snapshot=(rows,data)=>({rows,overall:data.get('overall')??empty(kind),ghosts:data.get('filmIndex')?.ids??{}})
     if(unified&&data.get(source)===undefined){
       // Another finish may commit after the first read. Do not mix a newer
       // handling table with the previous winner or its now-retired film.
-      return reply(await storage.transaction(async tx=>snapshot(
+      return standings(await storage.transaction(async tx=>snapshot(
         await handlingTable(tx,kind,division,classKey),await tx.get(['overall','filmIndex'])
       )))
     }
-    return reply(snapshot(data.get(source)??empty(kind),data))
+    return standings(snapshot(data.get(source)??empty(kind),data))
   }
   async function save(change,card){
     const body=await storage.transaction(async tx=>{
@@ -136,7 +139,7 @@ export async function records(storage,request,kind,board){
       const films=await updateFilms(tx,board,all,next,offered)
       return combined?{rows:unified?grouped:rows,overall:next,...films}:{rows}
     })
-    return reply(body)
+    return standings(body)
   }
   let score
   try{

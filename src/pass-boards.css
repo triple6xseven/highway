@@ -81,6 +81,17 @@
 #descentBoard li>div{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #descentBoard li small{display:block;color:#d4c7ee;font-size:12px;text-transform:capitalize;letter-spacing:.02em}
 #descentBoard li.mine{background:#73ffe815}
+#descentBoard li.rivalRank:not(.mine){background:#73ffe809}
+#descentBoard li.rivalRank>div{white-space:normal}
+#descentBoard .aiBadge{
+  display:inline-block;vertical-align:1px;margin-left:5px;padding:1px 4px;
+  border:1px solid #78e7d069;border-radius:4px;color:#a6fce7;
+  font:700 9px/1.1 'Space Grotesk',sans-serif;letter-spacing:.04em;white-space:nowrap
+}
+#descentBoard .watchRankedRival{
+  height:27px;margin:2px 0 2px 5px;padding:0 6px;border-radius:6px;vertical-align:middle;
+  color:#b9ffec;border-color:#78e7d062;font-size:11px;line-height:1;white-space:nowrap
+}
 #descentBoard li>strong{margin-left:auto;white-space:nowrap;color:#90fcee}
 #descentBoard li.blank{padding:13px 0;color:#d4c7ee;font-size:14px}
 #descentBoard footer{font-size:12px;color:#bab4d7}

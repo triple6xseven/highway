@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
 import {createServer} from 'vite'
 import {boardKey,records,recordsRoute} from '../bridge/leaderboard.js'
+import {officialReflexResult} from '../src/reflex-official-results.js'
 
 const stores=new Map(),traffic=[]
 const service={getByName(key){
@@ -23,13 +24,14 @@ try{
   await server.listen()
   const [url]=server.resolvedUrls.local,fixture=url+'global-standings-fixture'
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:['--disable-dev-shm-usage']})
-  async function driver(mode){
+  async function driver(mode,legacy=false){
     const context=await browser.newContext({serviceWorkers:'block'})
     await context.route('**/*',async r=>{
       const u=new URL(r.request().url()),method=r.request().method()
       if(u.href===fixture)return r.fulfill({contentType:'text/html',body:'<div id="hud"></div><button id="showLeader"></button><button id="pace-time"></button><button id="pace-drift"></button>'})
       if(u.origin===new URL(url).origin)return r.continue()
       if(!u.pathname.startsWith('/records-v1/'))return r.abort()
+      if(legacy)u.searchParams.delete('official') // Simulate older clients / a rolling Worker deployment.
       const headers={...r.request().headers(),Origin:'https://triple6xseven.github.io'}
       // Node Headers merges duplicate case variants. Use exactly one test origin.
       delete headers.origin
@@ -51,7 +53,7 @@ try{
       let g=new Drift(668,1)
       if(!startPass(g,'practice',1,{index:14}))throw Error('Missing fixture route')
       window.board=passBoards({quickMode:mode,nick:'Fixture Driver',showLeader:false},()=>g,()=>{},null,
-        clip=>window.played={name:clip.leader.name,time:clip.duration,kind:clip.kind,index:clip.index,car:clip.leader.car})
+        clip=>window.played={name:clip.leader.name,time:clip.duration,kind:clip.kind,index:clip.index,car:clip.leader.car,official:!!clip.official})
       window.finish=()=>{
         activatePass(g,{throttle:.6})
         for(let n=0;n<17000&&!board.run?.result;n++){
@@ -74,16 +76,26 @@ try{
   const first=await driver('global'),time=await first.evaluate(()=>finish())
   for(let i=0;i<200&&!traffic.some(t=>t.ghost==='put');i++)await new Promise(r=>setTimeout(r,15))
   assert.deepEqual(traffic.filter(t=>t.method==='POST').map(t=>[t.path,t.ghost,t.status]),[[route,null,200],[route,'put',200]])
-  console.log('First browser: real finish and winning film uploaded.')
+  console.log('First browser: real finish and leading community film uploaded.')
   const viewer=await driver('global')
   await viewer.evaluate(()=>openBoard(14))
   assert.equal(await viewer.locator('#descentScope').inputValue(),'all')
   await viewer.locator('#descentBoard ol').getByText('Fixture Driver',{exact:true}).waitFor()
-  console.log('Second browser: verified human row; requesting its film.')
+  const ai=officialReflexResult('descent2','clear','standard',14,'time')
+  const aiLeads=ai.time<time
   await viewer.locator('#watchRank').click()
   await viewer.waitForFunction(()=>window.played)
   const clip=await viewer.evaluate(()=>played)
-  assert.deepEqual([clip.name,clip.time,clip.kind,clip.index],['Fixture Driver',time,'descent2',14])
+  assert.deepEqual([clip.name,clip.time,clip.kind,clip.index,clip.official],aiLeads?
+    ['ReflexCore',ai.time,'descent2',14,true]:['Fixture Driver',time,'descent2',14,false])
+  console.log('Second browser: Watch #1 replay matches the actual ranked winner.')
+  const old=await driver('global',true)
+  await old.evaluate(()=>openBoard(14))
+  await old.locator('#watchRank').click()
+  await old.waitForFunction(()=>window.played)
+  const human=await old.evaluate(()=>played)
+  assert.deepEqual([human.name,human.time,human.kind,human.index,human.official],['Fixture Driver',time,'descent2',14,false])
+  console.log('Legacy boards still return and replay the unchanged leading community film.')
   await viewer.locator('#descentScope').selectOption('local')
   assert.equal(await viewer.locator('#descentBoard ol').getByText('Fixture Driver',{exact:true}).count(),0)
   console.log('Independent Local PB verified; checking native City routes.')
@@ -94,5 +106,5 @@ try{
   assert.equal(await viewer.locator('#descentBoard ol').getByText('Fixture Driver',{exact:true}).count(),0)
   await viewer.evaluate(()=>openBoard(14,true))
   assert.equal(await viewer.locator('#descentBoard').isVisible(),false)
-  console.log('Global: a physically completed unpaired Orbital run → ranked upload → a second browser watches its film. The City board and viewer’s Local PB are separate.')
+  console.log('Global: a physically completed unpaired Orbital run is ranked, Watch #1 follows the actual winner, and the City board and Local PB remain separate.')
 }finally{await browser?.close();await server.close()}
