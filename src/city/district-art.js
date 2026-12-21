@@ -5,6 +5,8 @@ import {paintSkyglassWayfinding} from './skyglass-wayfinding.js'
 import {paintVistaLandmark} from './vista-landmarks.js'
 import {paintLyraSwitchback} from './lyra-switchback-art.js'
 import {paintAsterionCourt} from './asterion-court.js'
+import {paintInteriorGrounds,paintFieldPullIn} from './interior-grounds.js'
+import {paintRelayCommons} from './relay-commons.js'
 
 const ivory=0xbcb2ca,steel=0x342b52,smoke=0x21182f,mint=0x62ffe5
 const lemon=0xffca74,rose=0xff6fae,blue=0x7d99ff
@@ -54,6 +56,9 @@ function promenade(mesh,c){
   }
 }
 export function districtArt(mesh,tile){
+  paintInteriorGrounds(mesh,tile)
+  paintRelayCommons(mesh,tile)
+  paintFieldPullIn(mesh,tile)
   paintVistaLandmark(mesh,tile)
   paintLyraSwitchback(mesh,tile)
   paintAsterionCourt(mesh,tile)

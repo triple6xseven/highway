@@ -1,5 +1,7 @@
 import {clamp,wrap} from './atlas.js'
 import {solidsAt} from './blocks.js'
+import {rockContact,rockProfile} from './rock-footprints.js'
+import {mouthRailTopAt,mouthRailThickness} from './mouth-rails.js'
 
 // The garage bodies extend up to 2.37 m from the axle midpoint
 // and 1.13 m sideways at the mirrors. Round off the bumper corners.
@@ -9,7 +11,7 @@ const shapes=[[2.38-radius,1.14-radius,1.35],[1.21-radius,.44-radius,1.51],
 const reach=(forward,right,length,width)=>radius+length*Math.abs(forward)+width*Math.abs(right)
 const pressure=v=>v/Math.sqrt(v*v+.002)
 
-const rounded={nx:0,nz:0,depth:0,arm:0}
+const rounded={nx:0,nz:0,depth:0,arm:0},rockHit={}
 // The four SAT axes reject most pairs, but they overestimate the radius
 // between two corners. Only when the rectangular cores are separated
 // find their closest points. A vertex against each opposing box covers
@@ -91,7 +93,15 @@ export function boomLength(p,sn,cs,y,rise,length){
     if(Math.abs(x)>w+allowed)continue
     const z=wrap(b.z-p.z),d=.5*b.d+pad
     if(Math.abs(z)>d+allowed)continue
-    const x0=(x-w)*ix,x1=(x+w)*ix,z0=(z-d)*iz,z1=(z+d)*iz
+    let X=x,Z=z,W=w,D=d,I=ix,J=iz
+    const rail=b.mouthRail
+    if(rail){
+      X=x*rail.c-z*rail.s;Z=x*rail.s+z*rail.c
+      const dx=-sn*rail.c-cs*rail.s,dz=-sn*rail.s+cs*rail.c
+      I=Math.abs(dx)<1e-8?1e9:1/dx;J=Math.abs(dz)<1e-8?1e9:1/dz
+      W=rail.hw+pad;D=rail.hd+pad
+    }
+    const x0=(X-W)*I,x1=(X+W)*I,z0=(Z-D)*J,z1=(Z+D)*J
     const y0=(b.y-y-.28)*iy,y1=(b.top-y+.28)*iy
     const first=Math.max(0,Math.min(x0,x1),Math.min(y0,y1),Math.min(z0,z1))
     const last=Math.min(allowed,Math.max(x0,x1),Math.max(y0,y1),Math.max(z0,z1))
@@ -100,32 +110,58 @@ export function boomLength(p,sn,cs,y,rise,length){
   return allowed
 }
 
-// Static solids are axis aligned. Test the two street axes and both
-// vehicle axes. A thin pillar can meet a door between the two axles.
+// Test the two wall and two vehicle axes. A mouth rail projects just
+// that one contact into the visible face's coordinate frame.
 export function walls(game,previousY,nearby=solidsAt(game.player.x,game.player.z)){
-  const p=game.player,s=Math.sin(p.azimuth),c=Math.cos(p.azimuth)
-  const ac=Math.abs(c),as=Math.abs(s)
+  const p=game.player,sn=Math.sin(p.azimuth),cs=Math.cos(p.azimuth)
+  const ac=Math.abs(cs),as=Math.abs(sn)
   const shape=shapes[p.prototype||0]
   const length=shape[0],width=shape[1],height=shape[2]
-  const ex=reach(s,c,length,width),ez=reach(c,s,length,width)
+  const ex=reach(sn,cs,length,width),ez=reach(cs,sn,length,width)
   for(let i=0;i<nearby.length;i++){
     const b=nearby[i]
     if(p.altitude>=b.top-(b.kind==='deck'?.55:.035)||p.altitude+height<=b.y)continue
+    if(b.kind==='rock'){
+      const x=wrap(p.x-b.x),z=wrap(p.z-b.z)
+      if(Math.abs(x)>b.w*.66+ex||Math.abs(z)>b.d*.66+ez)continue
+      const profile=rockProfile(b)
+      if(profile){
+        if(rockContact(rockHit,profile,b,p.altitude,x,z,sn,cs,length,width,radius)){
+          const {nx,nz,depth}=rockHit,arm=Math.hypot(length,width)
+          strike(game,nx,nz,depth,sn*nx-cs*nz,cs*nx+sn*nz,-arm,arm,length,width)
+        }
+        continue
+      }
+    }
     const trim=b.kind==='tower'?.21:b.kind==='rib'?.14:0
-    const x=wrap(p.x-b.x),hw=b.w*.5+trim
-    const dx=hw+ex-Math.abs(x)
+    let x=wrap(p.x-b.x),hw=b.w*.5+trim
+    let dx=hw+ex-Math.abs(x)
     if(dx<=0)continue
-    const z=wrap(p.z-b.z),hd=b.d*.5+trim
-    const dz=hd+ez-Math.abs(z)
+    let z=wrap(p.z-b.z),hd=b.d*.5+trim
+    let dz=hd+ez-Math.abs(z)
     if(dz<=0)continue
+    let s=sn,c=cs,absS=as,absC=ac
+    const rail=b.mouthRail
+    if(rail){
+      const vx=x*rail.c-z*rail.s
+      z=x*rail.s+z*rail.c;x=vx
+      s=sn*rail.c+cs*rail.s;c=cs*rail.c-sn*rail.s
+      absS=Math.abs(s);absC=Math.abs(c)
+      hw=rail.hw;hd=rail.hd
+      dx=hw+reach(s,c,length,width)-Math.abs(x);dz=hd+reach(c,s,length,width)-Math.abs(z)
+      if(dx<=0||dz<=0)continue
+    }
     const u=x*s-z*c,v=x*c+z*s
-    const du=length+radius+as*hw+ac*hd-Math.abs(u)
-    const dv=width+radius+ac*hw+as*hd-Math.abs(v)
+    const du=length+radius+absS*hw+absC*hd-Math.abs(u)
+    const dv=width+radius+absC*hw+absS*hd-Math.abs(v)
     if(du<=0||dv<=0)continue
     const depth=Math.min(dx,dz,du,dv),shallow=depth<radius
     if(shallow&&!roundedContact(x,z,hw,hd,s,c,length,width))continue
-    if(previousY+height<=b.y&&p.airV>0){
-      p.altitude=b.y-height-.01
+    const top=rail?mouthRailTopAt(b,p.x,p.z):b.top
+    const bottom=rail?top-mouthRailThickness:b.y
+    if(rail&&(p.altitude>=top-.035||p.altitude+height<=bottom))continue
+    if(previousY+height<=bottom&&p.airV>0){
+      p.altitude=bottom-height-.01
       p.airV=-p.airV*.32
       p.pitchRate-=.36
       continue
@@ -139,13 +175,15 @@ export function walls(game,previousY,nearby=solidsAt(game.player.x,game.player.z
     // Where two corners really touch, use the normal of the rounded edge.
     if(shallow&&Math.abs(rounded.nx*nz-rounded.nz*nx)>1e-7){
       nx=rounded.nx;nz=rounded.nz
-      strike(game,nx,nz,rounded.depth,s*nx-c*nz,c*nx+s*nz,rounded.arm,rounded.arm,length,width)
+      strike(game,rail?nx*rail.c+nz*rail.s:nx,rail?nz*rail.c-nx*rail.s:nz,
+        rounded.depth,s*nx-c*nz,c*nx+s*nz,rounded.arm,rounded.arm,length,width)
       continue
     }
     const centre=z*nx-x*nz
     const span=hw*Math.abs(nz)+hd*Math.abs(nx)
     const corner=depth<Math.min(dx,dz)
     const pin=centre+hw*Math.sign(nx)*nz-hd*Math.sign(nz)*nx
-    strike(game,nx,nz,depth,s*nx-c*nz,c*nx+s*nz,corner?pin:centre-span,corner?pin:centre+span,length,width)
+    strike(game,rail?nx*rail.c+nz*rail.s:nx,rail?nz*rail.c-nx*rail.s:nz,
+      depth,s*nx-c*nz,c*nx+s*nz,corner?pin:centre-span,corner?pin:centre+span,length,width)
   }
 }

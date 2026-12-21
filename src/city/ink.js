@@ -82,6 +82,7 @@ export function* bakeStreetLight(uniforms){
   }
   let batches=0
   for(const b of obstacles){
+    if(b.kind==='sceneProp')continue
     if(++batches%16===0)yield
     const {x,z,w,d,h,kind}=b
     if(kind==='crown'||kind==='rib'||kind==='keep'&&b.y>0)continue

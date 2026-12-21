@@ -7,6 +7,7 @@ import {basilicaGalleryBypass,basilicaGalleryGap} from './basilica-roads.js'
 import {cityPockets,localPocket,pocketEntry} from './pockets.js'
 import {vistaEntryTransform,vistaMapMarkup} from './vista-map.js'
 import {exploration} from './exploration.js'
+import {fieldSites} from './offroad-discovery.js'
 import {orbitGate,orbitEntryBlock} from './orbit-gate.js'
 import {skies} from '../touge-sky.js'
 import {StreetRecorder} from '../leader-recorder.js'
@@ -666,23 +667,33 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
       button.lastElementChild.textContent=wins.length?'✦':''
     }
     text(get('districtName'),district.name+' · R '+game().hunt.remaining(a.zone)+' left')
-    const sites=[...group(a.zone),...viewpoints.filter(v=>v.zone===a.zone)]
+    const field=fieldSites.filter(v=>v.zone===a.zone)
+    const sites=[...field,...group(a.zone),...viewpoints.filter(v=>v.zone===a.zone)]
     const options=sites.map(site=>{
       const b=document.createElement('button')
       b.dataset.spot=site.id
       if(site.pocket)b.dataset.scenic=''
-      b.textContent=(site.pocket?'◈ ':book.found.has(site.id)?'✓ ':'')+site.title
+      if(site.fieldNote)b.dataset.fieldNote=''
+      const found=site.fieldNote?exploration.notes.found.has(site.id):book.found.has(site.id)
+      b.textContent=(found?'✓ ':site.pocket?'◈ ':site.fieldNote?'◆ ':'')+site.title
       b.setAttribute('aria-pressed',String(a===site))
       b.onclick=()=>select(site)
       return b
     })
     get('mapSites').replaceChildren(...options)
     const practice=isSoloNitroPractice(game())
-    text(get('siteTip'),a.pocket?a.help:practice?'Nitro test drive · Challenges and records are off for this session.':active.enabled?a.help:'Free drive · Challenges are off on this device.')
-    text(get('mapHint'),book.found.size+' / '+activities.length+' stops cleared')
+    const found=exploration.notes.found
+    const fieldTip=found.has(a.id)?a.note:
+      practice?'Field notes are saved in regular City free drive.':a.approach+' Stay inside the gold corners below 20 km/h for a moment.'
+    text(get('siteTip'),a.fieldNote?fieldTip:a.pocket?a.help:practice?'Nitro test drive · Challenges and records are off for this session.':active.enabled?a.help:'Free drive · Challenges are off on this device.')
+    text(get('mapHint'),a.fieldNote?
+      (found.has(a.id)?'Discovered · ':'Drive to discover · ')+found.size+' / '+fieldSites.length+' field notes':
+      book.found.size+' / '+activities.length+' stops cleared')
     text(get('travelSpot'),meetSpots.some(meet=>meet.id===a.id)?'Join meet':'Go now')
     text(get('markSpot'),(a.pocket?scenic?.view===a:active.goal===a.id)?'Clear guide':'Guide me')
-    get('markSpot').hidden=a.pocket?!!game().player.prototype:!active.enabled
+    get('routeActions').hidden=!!a.fieldNote
+    get('markSpot').hidden=!!a.fieldNote||(a.pocket?!!game().player.prototype:!active.enabled)
+    get('travelSpot').hidden=!!a.fieldNote
     get('allowEvents').disabled=practice
     get('allowEvents').setAttribute('aria-checked',String(active.enabled))
     move(flag,...position(a))
@@ -767,7 +778,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     get('mapBody').hidden=records
     get('cityBook').hidden=!records
     // Pins is the challenge page; never leave its Go now aimed at a vista.
-    if(pins&&selected?.pocket)select(group(selected.zone)[0])
+    if(pins&&(selected?.pocket||selected?.fieldNote))select(group(selected.zone)[0])
     else showBypass(selected?.zone)
     if(records)showBook(tab)
     stamp=-1
@@ -776,6 +787,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   function open(){
     const g=game()
     if(!g.city||panel.open||!active)return
+    exploration.notes.mergeStored()
     paintAtlas(get('districtGrid'))
     park()
     const nearby=group(g.district)
@@ -809,6 +821,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   get('cityStop').onclick=open
   get('leaveMap').onclick=close
   get('markSpot').onclick=()=>{
+    if(selected.fieldNote)return
     if(selected.pocket){
       const on=scenic?.view===selected
       clearGuide()
@@ -830,6 +843,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     close()
   }
   get('travelSpot').onclick=()=>{
+    if(selected.fieldNote)return
     clearGuide()
     close()
     const vista=selected.pocket
@@ -910,6 +924,8 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     }
     if(!refresh)return
     stamp=g.time
+    const field=g.exploration?.field.take()
+    if(field)notify('Field note found · '+field.title,2300)
     const discovery=g.exploration?.take()
     if(discovery){
       notify(discovery.gate.name+' · Pass found  '+discovery.count+'/'+exploration.routes)

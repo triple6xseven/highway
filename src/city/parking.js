@@ -9,6 +9,11 @@ const climbs=[
   {x:386,start:220,end:164,base:0},
   {x:454,start:162,end:198,base:7}
 ]
+const fascia=Object.freeze({kind:'sceneProp',x:400,y:7,z:220,w:6,h:6,d:.45})
+// Appended after the existing city solids so this facade doesn't renumber
+// parking decks, rooftops or the seeded buildings that come after them.
+export const parkingFasciaSolid=add=>add({...fascia})
+
 export function parkingSolids(add){
   for(const [a,b,c,d,top] of decks)add({kind:'deck',x:(a+b)/2,z:(c+d)/2,w:b-a,d:d-c,y:top-.46,h:.46})
   for(const [x,z,y] of [[386,140,7],[454,220,14]])
@@ -33,7 +38,7 @@ export function parkingFloor(x,z,altitude,out){
 const cyan=0x5fffea,pink=0xff579c
 export function paintParking(m,tile){
   for(const b of tile.solids){
-    if(b.kind==='rail')continue
+    if(b.kind==='rail'||b.kind==='sceneProp')continue
     const tint=b.top===7?cyan:pink
     m.box(b.x,b.y,b.z,b.w,b.h,b.d,0x443957,4)
     if(b.kind==='support'){
@@ -82,7 +87,7 @@ export function paintParking(m,tile){
     for(let i=-3;i<=3;i++)m.box(x+2*i,y+.46,z,1.43,.1,.25,color,2)
   }
   // Lit P on the street-facing fascia above the first ascent.
-  m.box(400,7,220,6,6,.45,0x211432)
+  m.box(fascia.x,fascia.y,fascia.z,fascia.w,fascia.h,fascia.d,0x211432)
   for(const [x,y,w,h] of [[399,10,.53,4],[400,11.8,2.4,.48],[400,10,2.4,.48],[401,11,.5,2]])
     m.box(x,y,220.3,w,h,.14,cyan,2)
 }

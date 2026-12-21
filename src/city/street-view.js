@@ -219,13 +219,17 @@ export function* makeStreetProps(scene,u,brush){
         // Keep a parasol or a pole between the bumper and the chase
         // camera from filling the screen while parking on the sidewalk.
         if(!broken&&d2<radius2+25){
-          const q=radius2>.5?T.MathUtils.clamp((x*ax+z*az)/radius2,0,1):0
+          const q=radius2>.5?(x*ax+z*az)/radius2:-1
           const height=p.y+(car.altitude+.9-p.y)*q-o.y
           const limit=kind==='table'?3.32:o.h
-          if(height>-.55&&height<limit+.72){
+          if(q>0&&q<1&&height>-.55&&height<limit+.72){
             const r=kind==='table'?2.46:kind==='lamp'?1.61:o.radius+.46
             const gap=(x-q*ax)**2+(z-q*az)**2
-            opacity*=T.MathUtils.smoothstep(gap,r*r*.62,r*r*1.41)
+            const faded=T.MathUtils.smoothstep(gap,r*r*.62,r*r*1.41)
+            // Fade only between the camera and car, and never erase a
+            // solid obstacle close enough to interact with either bumper.
+            const close=(x-ax)**2+(z-az)**2<5.3**2
+            opacity*=close?Math.max(.5,faded):faded
           }
         }
         if(opacity<.001)continue

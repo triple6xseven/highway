@@ -27,6 +27,7 @@ export const approach=128,crest=approach+tougeLength,end=crest+38
 export const entryGate={d:16,side:-3.35,radius:2.29}
 export const returnGate={d:crest+26,side:-11.6,radius:4.15}
 export const width=tougeHalfWidth
+export const mouthFlareEnd=16,mouthFlareSlope=.13,mouthGuardWidth=.26,mouthGuardHeight=.8
 export const ridgeOf=p=>climbs[routeFromPose(p.ridge)?.index]
 export const mountain=p=>p.ridge>0&&p.climb>58
 export const sameRoad=(a,b)=>a.ridge===b.ridge||(!mountain(a)&&!mountain(b))
@@ -35,7 +36,7 @@ export function mapPoint(p){
   return gate?{x:gate.x,z:gate.z+45*gate.dir}:p
 }
 export function sideAt(s){
-  if(s<16)return width+.13*(16-s)
+  if(s<mouthFlareEnd)return width+mouthFlareSlope*(mouthFlareEnd-s)
   if(s<crest-47)return width
   const t=Math.min(1,(s-crest+47)/52)
   return width+16*t*t*(3-2*t)

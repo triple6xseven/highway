@@ -1,12 +1,13 @@
 import {elevation} from './atlas.js'
 import {chunkIndex} from './blocks.js'
+import {dawnDial,dawnDialPlinth} from './site-solids.js'
+export {dawnDial} from './site-solids.js'
 
 const travertine=0xe6b788,stone=0xb5806e,basalt=0x594052
 const patina=0x44666a,copper=0xac6348,brass=0xe9aa5d,amber=0xf5c181
 
-// Between the columns on the west side of Temple Drift. The court is a
-// visual detail; it does not change the road, the gates or any colliders.
-export const dawnDial=Object.freeze({x:-513,z:76})
+// Between the columns on the west side of Temple Drift. The engraved
+// paving is separate from the solid plinth at its center.
 const tileIndex=chunkIndex(dawnDial.x,dawnDial.z)
 const octagon=[[8,4],[5,7],[-5,7],[-8,4],[-8,-4],[-5,-7],[5,-7],[8,-4]]
 
@@ -36,7 +37,7 @@ export function paintAsterionCourt(mesh,tile){
   }
   // A folded blade with real thickness: the split catches dawn light and
   // remains visible from both directions without a second material.
-  mesh.box(x,y+.43,z,2.77,.57,2.6,basalt,4)
+  mesh.box(x,y+dawnDialPlinth.offset,z,dawnDialPlinth.w,dawnDialPlinth.h,dawnDialPlinth.d,basalt,4)
   mesh.box(x,y+1,z,2.34,.32,2.12,stone,4)
   const blade=(u,v,w)=>p(.82*u-.57*w,v,.57*u+.82*w)
   const toe=blade(-1.06,1.30,0),crest=blade(.18,8.85,0),tail=blade(4.5,4.39,0)

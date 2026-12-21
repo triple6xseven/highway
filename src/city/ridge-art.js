@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {climbs,approach,crest,end,sideAt,returnGate} from './climbs.js'
+import {climbs,approach,crest,end,sideAt,returnGate,mouthGuardWidth,mouthGuardHeight} from './climbs.js'
 import {mouthHeight,sampleRoad} from './ridge-road.js'
 
 // A separate material range keeps route 09 distinct from the glowing
@@ -115,10 +115,10 @@ export function* deckSteps(m,g,from,to,sliced=true){
       const hi=d>=18&&d<98
       const slot=side<0?2:8
       joined(slot,x,-.3,x,.83,steel,4,X,X)
-      joined(slot+2,x,.8,x+side*.26,.8,0x927c99,4,X,X+side*.26)
+      joined(slot+2,x,mouthGuardHeight,x+side*mouthGuardWidth,mouthGuardHeight,0x927c99,4,X,X+side*mouthGuardWidth)
       joined(slot+4,x*.998,.58,x*.998,.71,light,2,X*.998,X*.998)
       if(!hi){
-        if(d<90)band(x+.26*side,-.51,x+.26*side,.8,steel,4,X+.26*side,X+.26*side)
+        if(d<90)band(x+mouthGuardWidth*side,-.51,x+mouthGuardWidth*side,mouthGuardHeight,steel,4,X+mouthGuardWidth*side,X+mouthGuardWidth*side)
         if(d>=98&&d%8===0){
           m.box(a.x-x*a.fz,a.y+.82,a.z+x*a.fx,.18,.24,.18,0xffc18c,2)
         }

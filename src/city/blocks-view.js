@@ -16,6 +16,7 @@ import {quarterArt,winterWalk} from './quarters.js'
 import {paintBiome,carvedBiome} from './biome-art.js'
 import {stations} from './skyrail.js'
 import {districtArt} from './district-art.js'
+import {canyonPiers} from './site-solids.js'
 import * as T from 'three'
 import {shopSheet,storefront} from './shopfronts.js'
 import {chunks,obstacles} from './blocks.js'
@@ -61,7 +62,7 @@ function distantCity(scene,u){
   const transform=new T.Matrix4()
   const sources=[]
   for(const b of obstacles){
-    if(b.top<5||b.kind==='keep'||b.kind==='portal')continue
+    if(b.top<5||b.kind==='keep'||b.kind==='portal'||b.kind==='sceneProp')continue
     transform.makeScale(b.w*.997,b.h*.998,b.d*.997).setPosition(b.x,b.y+b.h*.5,b.z)
     sources.push({x:b.x,z:b.z,y:b.y,top:b.y+b.h,dx:b.w*.5,dz:b.d*.5,matrix:transform.clone(),
       radius:Math.hypot(b.w,b.d)*.5})
@@ -333,9 +334,8 @@ function sidewalk(mesh,tile,gate){
 function canyonArch(mesh){
   const z=666,x=-480+hairpin(z),y=elevation(x,z)
   const stone=0x5b455c,trim=0x9c6e70,light=0xfeb86c
-  for(const side of [-1,1]){
-    const x0=x+side*12.7
-    mesh.box(x0,elevation(x0,z)-.35,z,3.15,8.5,3.7,stone,4)
+  for(const {x:x0,y:floor,w,h,d} of canyonPiers){
+    mesh.box(x0,floor,z,w,h,d,stone,4)
     mesh.box(x0,y+6.84,z,3.75,.39,4.35,trim)
     mesh.box(x0,y+7.25,z,2.52,2.37,2.71,stone,4)
     mesh.box(x0,y+8.94,z,1.61,.39,1.64,light,2)
@@ -603,7 +603,7 @@ export function* makeBlocks(scene,u,brush,mat,inner,gl,signal){
       paintTrail(mesh,c,elevation)
       winterWalk(mesh,c)
       paintMeet(mesh,c)
-      for(const b of c.solids)if(b.kind!=='portal'&&!quarterArt(mesh,b)&&!carvedBiome(mesh,b)){obstacle(mesh,b);storefront(mesh,b)}
+      for(const b of c.solids)if(b.kind!=='portal'&&b.kind!=='sceneProp'&&!quarterArt(mesh,b)&&!carvedBiome(mesh,b)){obstacle(mesh,b);storefront(mesh,b)}
       for(const r of ramps)if(r.x>=c.x-block*.5&&r.x<c.x+block*.5&&r.z>=c.z-block*.5&&r.z<c.z+block*.5)jump(mesh,r)
     }
     // Include both programs in the menu's existing compile queue.

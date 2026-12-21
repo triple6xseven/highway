@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {reefSwim,whalePockets} from './city/reef-wildlife.js'
 
 // Both meshes swim along local +X. The unwrapped angle around the torso
 // gives the whale shark its rows of glowing dots without a texture atlas.
@@ -183,7 +184,7 @@ export function makeFauna(scene,u,at,reef=false){
   const whales=group(scene,uniforms,true,reef?9:3)
   const shoals=group(scene,uniforms,false,160)
   const batches=[whales,shoals]
-  const dummy=new T.Object3D()
+  const dummy=new T.Object3D(),reefPose={}
   let scatter=0,lastTime=0
   function place(mesh,d,x,y,yaw,roll,size){
     at(d,x,dummy.position)
@@ -208,26 +209,15 @@ export function makeFauna(scene,u,at,reef=false){
       place(whales,63,18+6*Math.sin(t*.36),9+1.1*Math.cos(t*.56),.05,.14,1.04)
     }
     if(reef){
-      // Three migration channels, evaluated in world space even when
-      // approaching from the opposite shore. Reuse the same instanced mesh.
-      for(let lane=-1;lane<=1;lane++){
-        const crossing=lane>0?1075:lane<0?955:960
-        const nearest=6+Math.round((s-crossing)/192)
-        for(let n=nearest-1;n<=nearest+1;n++){
-          const phase=t*.093+n*2.4+lane*1.71
-          // Cross the open junctions between roofs at windscreen height.
-          const station=crossing+(n-6)*192
-          const d=station+13*Math.cos(phase)-s
-          if(Math.abs(d)>212)continue
-          const giant=n%2===0
-          const lateral=lane*79+23*Math.sin(phase)
-          // The shader is fully transparent beyond 158 m. Include the
-          // complete tail sweep and the camera's chase offset in the test.
-          if((lateral*1.52-player.x)**2+d*d>224**2)continue
-          const altitude=lane<0?(n===6?13:29):lane>0?10:giant?14:12
-          place(whales,d,lateral,altitude+3*Math.sin(phase*2),
-            Math.atan2(-.49*Math.sin(phase),Math.cos(phase)),.11*Math.sin(phase*3),giant?3.75:1.75)
-        }
+      // The coast adapter uses 175 - station for world Z, 1.52 times
+      // local X and +5 m for Y. Route position never follows the car.
+      for(const pocket of whalePockets){
+        const {x,y,z,yaw,roll}=reefSwim(pocket,t,reefPose)
+        const d=175-z-s
+        // Include the complete tail sweep and the camera's chase offset
+        // when testing against the shader's 158 m visibility range.
+        if((x-player.x)**2+d*d>224**2)continue
+        place(whales,d,x/1.52,y-5,yaw,roll,pocket.scale)
       }
     }else for(let n=Math.floor((s-55)/134);n*134<s+209;n++){
       const a=t*.22+n*2.399

@@ -1,6 +1,7 @@
 import {roadPulse} from './curbs.js'
 import {clamp,wrap} from './atlas.js'
 import {sites,contactsAt} from './street-plan.js'
+import {streetTouches} from './street-footprints.js'
 
 // Hangar rides don't run City challenges. Their invisible course markers
 // must not generate local hits or knock down another driver's visible gate.
@@ -50,13 +51,8 @@ export class StreetState {
       if(o.kind==='post'&&!challengeGatesActive(p,game.events?.enabled))continue
       const dx=wrap(o.x-p.x),dz=wrap(o.z-p.z)
       if(Math.abs(dx)>5||Math.abs(dz)>5||p.altitude>o.y+o.h||p.altitude+1.1<o.y)continue
-      // Closest point on the moving car's centreline against the oriented
-      // bounds. Account for travel in one fixed step at Adrenaline speed.
-      const along=clamp(dx*f-dz*c,-reach,1.4)
-      const x=dx-f*along,z=dz+c*along
-      const u=Math.max(0,Math.abs(x*o.cs-z*o.sn)-o.w)
-      const v=Math.max(0,Math.abs(x*o.sn+z*o.cs)-o.d)
-      if(u*u+v*v>.88||!this.knock(o,t,p.mx,p.mz,true))continue
+      // Test the swept car centreline against the visible lower surfaces.
+      if(!streetTouches(o,dx,dz,f,c,reach)||!this.knock(o,t,p.mx,p.mz,true))continue
       const tree=o.kind==='pine'||o.kind==='palm',mast=o.kind==='signal'
       const side=clamp(dx*c+dz*f,-1,1)
       const loss=Math.min(.12,(tree?1.64:mast?1.46:1)*o.mass/(game.setup.mass+o.mass))

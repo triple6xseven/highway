@@ -2,11 +2,12 @@ import * as T from 'three'
 import {eventById,wrap,size,hash,smooth} from './atlas.js'
 import {environment} from './paving.js'
 import {makeGarden} from './garden.js'
+import {mantaPockets,reefSwim} from './reef-wildlife.js'
 
 const notes=eventById.choir.gates
 
-// Reuse the folded wing mesh from the island ride. The broad waypoints
-// are fixed to the district. Each wing flexes progressively from the body
+// Reuse the folded wing mesh from the island ride, but swim in the
+// fixed reef pockets. Each wing flexes progressively from the body
 // to the tips and the tail follows half a beat later.
 function gliders(scene,u,geometry){
   const mat=new T.ShaderMaterial({uniforms:u,side:T.DoubleSide,vertexColors:true,
@@ -42,28 +43,24 @@ function gliders(scene,u,geometry){
         gl_FragColor=sRGBTransferEOTF(vec4(fogCity(color,distance(v,cameraPosition)),1.));
       }
     `})
-  const mesh=new T.InstancedMesh(geometry,mat,7)
+  const mesh=new T.InstancedMesh(geometry,mat,mantaPockets.length)
   mesh.frustumCulled=false
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   scene.add(mesh)
-  const pose=new T.Object3D()
+  const pose=new T.Object3D(),swim={}
   return (g,eco)=>{
     const p=g.player
     const t=u.tideTime.value
     mesh.count=0
-    for(let i=0;i<7;i++){
+    for(let i=0;i<mantaPockets.length;i++){
       if(eco&&i%2)continue
-      const a=i*1.864+t*(i%2 ? .17 : .11)
-      const scale=i===0||i===6?3.42:i%2?1.26:1.86
-      const r=i%2?19:31
-      const x=r*Math.sin(a)
-      const z=wrap(-377-i*45+18*Math.cos(a)-p.z)
-      const y=11+4.3*(i%2)+Math.sin(a*2.32)*1.84+u.choirChord.value*2
-      const fade=1-smooth(88,164,Math.hypot(x-p.x,z))
+      const pocket=mantaPockets[i],{x,y,z,yaw,roll,pitch}=reefSwim(pocket,t,swim)
+      const dx=wrap(x-p.x),dz=wrap(z-p.z)
+      const fade=1-smooth(88,164,Math.hypot(dx,dz))
       if(fade<.005)continue
-      pose.position.set(x,y,p.z+z)
-      pose.rotation.set(Math.sin(a*2.32)*.136,-Math.atan2(r*Math.cos(a),18*Math.sin(a)),.28*Math.cos(a),'YXZ')
-      pose.scale.setScalar(scale*fade*smooth(0,.64,u.abyss.value))
+      pose.position.set(p.x+dx,y+u.choirChord.value*2,p.z+dz)
+      pose.rotation.set(pitch,yaw-Math.PI/2,roll,'YXZ')
+      pose.scale.setScalar(pocket.scale*fade*smooth(0,.64,u.abyss.value))
       pose.updateMatrix()
       pose.matrix.elements[3]=i
       mesh.setMatrixAt(mesh.count++,pose.matrix)

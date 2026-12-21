@@ -1,6 +1,9 @@
 import {climbs} from './climbs.js'
-import {parkingSolids,parkingTile} from './parking.js'
+import {parkingFasciaSolid,parkingSolids,parkingTile} from './parking.js'
+import {mouthRailSolids,mouthRailContains,mouthRailTopAt,mouthRailThickness,legacyMouthPropClearance} from './mouth-rails.js'
 import {sanctumWalls} from './keep-plan.js'
+import {civicSolids} from './site-solids.js'
+import {tapeBandstandSolids} from './tape-beach-bandstand-plan.js'
 import {quarter,block,half,wrap,elevation,region,hash,roofs,hairpin,street} from './atlas.js'
 
 // Group static solids into the same 120 m sections the renderer uses. A
@@ -102,17 +105,29 @@ sanctumWalls(add)
 for(const g of climbs){
   const y=elevation(g.x,g.z)-1
   for(const k of [-1,1]){
-    add({x:g.x+k*7.1,z:g.z+g.dir*12,y,w:.64,d:13,h:2.4,kind:'portal'})
+    for(const rail of mouthRailSolids(g,k))add(rail)
     for(let d=18;d<90;d+=18)add({x:g.x+k*7,z:g.z+g.dir*(d+9),y,w:1.26,d:18,h:7.6+d*.092,kind:'portal'})
   }
   add({x:g.x,z:g.z+g.dir*89,y,w:14,d:2,h:16,kind:'portal'})
 }
+// Appended independently of seeded blocks: keep their ordering and IDs.
+for(const solid of civicSolids)add({...solid})
+for(const solid of tapeBandstandSolids)add({...solid})
+parkingFasciaSolid(add)
 export const solidsAt=(x,z)=>chunks[chunkIndex(x,z)].nearby
-export function insideSolid(x,y,z,margin=0){
+export function insideSolid(x,y,z,margin=0,propPlacement=false){
   const obstacles=solidsAt(x,z)
   for(let i=0;i<obstacles.length;i++){
     const b=obstacles[i]
-    if(y>b.y&&y<b.top&&Math.abs(wrap(x-b.x))<b.w*.5+margin&&Math.abs(wrap(z-b.z))<b.d*.5+margin)return true
+    if(propPlacement&&b.mouthRail){
+      if(legacyMouthPropClearance(b,x,y,z,margin))return true
+      continue
+    }
+    if(y<=b.y||y>=b.top||Math.abs(wrap(x-b.x))>=b.w*.5+margin||Math.abs(wrap(z-b.z))>=b.d*.5+margin)continue
+    if(!b.mouthRail)return true
+    if(!mouthRailContains(b,x,z,margin))continue
+    const top=mouthRailTopAt(b,x,z)
+    if(y<top&&y>top-mouthRailThickness)return true
   }
   return false
 }

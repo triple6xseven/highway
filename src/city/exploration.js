@@ -3,6 +3,7 @@ import {biomes} from './biomes.js'
 import {cityPockets,localPocket} from './pockets.js'
 import {climbs,ridgeOf} from './climbs.js'
 import {orbitGate,passesOrbitGate} from './orbit-gate.js'
+import {FieldNotes} from './offroad-discovery.js'
 import {isSoloNitroPractice} from '../nitro-practice.js'
 
 const key='highway.city.explore1'
@@ -15,6 +16,7 @@ const ids=new Set(climbs.map(g=>g.id))
 // record books. Only real entries unlock a pass, not joining a friend on it.
 export class Exploration{
   places=new Set()
+  notes=new FieldNotes()
   passes=new Set()
   orbitCleared=false
   get total(){return places.size}
@@ -34,6 +36,7 @@ export class Exploration{
   }
   load(storage,completed){
     this.storage=storage
+    this.notes.load(storage)
     this.mergeStored()
     for(const id of completed){
       const a=eventById[id]
@@ -92,9 +95,10 @@ class ExplorationRide{
   #x
   #z
   #ridge
-  constructor(book,game){this.book=book;this.game=game}
-  tick(){
+  constructor(book,game){this.book=book;this.game=game;this.field=book.notes.follow(game)}
+  tick(dt){
     const game=this.game
+    this.field.tick(dt)
     if(game.match?.localAway||game.match?.local===true)return
     const {x,z,ridge}=game.player
     const samplePlace=x!==this.#x||z!==this.#z||ridge!==this.#ridge

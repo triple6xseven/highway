@@ -6,6 +6,8 @@ import {sites} from '../src/city/street-plan.js'
 import {trailClear} from '../src/city/trails.js'
 import {districtArt} from '../src/city/district-art.js'
 import {dawnDial,paintAsterionCourt} from '../src/city/asterion-court.js'
+import {dawnDialFooting} from '../src/city/site-solids.js'
+import {City} from '../src/city/drive.js'
 
 const tile=chunks[chunkIndex(dawnDial.x,dawnDial.z)]
 function capture(tile,paint=paintAsterionCourt){
@@ -53,10 +55,34 @@ test('the entire court stays between the old columns and clear of all Temple Dri
     assert.ok(!trailClear(x,z,1),'no part of the detail reaches a trail')
     assert.ok(Math.abs(x-tile.x)<block*.5&&Math.abs(z-tile.z)<block*.5)
   }
-  for(const {x,z,w,d} of obstacles)
+  for(const {x,z,w,d,kind} of obstacles.filter(o=>o.kind!=='sceneProp'))
     assert.ok(x1+2<x-w/2||x0-2>x+w/2||z1+2<z-d/2||z0-2>z+d/2,'clear of static solids')
   for(const {x,z,w,d,radius=Math.max(w,d)} of sites)
     assert.ok(x1+2<x-radius||x0-2>x+radius||z1+2<z-radius||z0-2>z+radius,'clear of interactive props')
   for(const gate of gates.filter(g=>g.event==='drift'))
     assert.ok(x1+2<gate.x-gate.width||z1+2<gate.z||z0-2>gate.z,'clear of challenge gates')
+})
+
+test('the painted plinth blocks a car at its real edge, and beside it is clear',()=>{
+  const slab=tile.solids.find(s=>s.kind==='sceneProp'&&s.x===dawnDial.x&&s.z===dawnDial.z)
+  assert.ok(slab,'the real collision index includes the plinth')
+  assert.equal(slab.w,dawnDialFooting.w)
+  assert.equal(slab.d,dawnDialFooting.d)
+  assert.ok(capture(tile).calls.some(([x,y,z,w,h,d])=>x===slab.x&&z===slab.z&&w===slab.w&&d===slab.d&&Math.abs(y+h-slab.top)<.001))
+  function drive(z){
+    const game=new City(1),p=game.player
+    assert(game.travel('drift',0,{x:-507,z,azimuth:-Math.PI/2}))
+    let minX=p.x
+    for(let i=0;i<360;i++){
+      game.step(1/120,{throttle:.52})
+      minX=Math.min(minX,p.x)
+      if(game.hits||minX<-514)break
+    }
+    return {hits:game.hits,minX}
+  }
+  const impact=drive(dawnDial.z)
+  assert(impact.hits>0&&impact.minX>slab.x+slab.w/2,'stop at the visible plinth, not behind its face')
+  const bypass=drive(dawnDial.z+3.6)
+  assert.equal(bypass.hits,0)
+  assert(bypass.minX<-514,'off the visible side there is no invisible wall')
 })

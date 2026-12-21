@@ -7,6 +7,7 @@ import {makeRelics} from './relic-view.js'
 import {makeReefBoundary} from './reef-boundary.js'
 import {buildMeets} from './meet-view.js'
 import {skyRail} from './skyrail.js'
+import {makeSkylineFerries} from './skyline-ferries.js'
 import {lightNames} from './light-names.js'
 import {lastLightView} from './light-view.js'
 import {makeCityTraffic} from './traffic-view.js'
@@ -80,6 +81,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   yield
   const traffic=makeCityTraffic(scene,u)
   const shuttle=skyRail(scene,facade,Geometry)
+  const ferries=makeSkylineFerries(scene,facade)
   yield
   const meets=buildMeets(scene,facade)
   const relics=makeRelics(scene)
@@ -402,6 +404,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
         ground(p,frustum,camera.position)
         traffic(g,frustum,eco,reduced)
         shuttle(g,frustum)
+        ferries(g,camera.position,frustum,eco,reduced)
         meets(g,frustum,eco)
         relics(g,frustum,reduced)
         markers(g,frustum,eco,reduced)

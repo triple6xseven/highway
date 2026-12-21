@@ -57,7 +57,7 @@ function add(kind,x,z,yaw,seed,curated=false){
     if(zone===7&&Math.abs(x)<13)return
   }
   for(const g of climbs)if(Math.abs(x-g.x)<8+radius&&Math.abs(z-g.z-43*g.dir)<49+radius)return
-  if(insideSolid(x,y+.67,z,radius+1.4))return
+  if(insideSolid(x,y+.67,z,radius+1.4,true))return
   for(const ramp of ramps)if(Math.abs(wrap(x-ramp.x))<ramp.w*.5+radius+2&&
     Math.abs(wrap(z-ramp.z-(ramp.dir??1)*ramp.d*.5))<ramp.d*.5+4)return
   const bucket=streetsAt(x,z)

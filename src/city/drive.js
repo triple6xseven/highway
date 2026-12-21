@@ -17,6 +17,8 @@ import {stepVehicle} from '../physics/vehicle.js'
 import {gravity,touchdown,liftOff,airborneRotation} from '../physics/suspension.js'
 import {block,district,hairpin,clamp,wrap,angle,elevation,ramps,rampGrade,rampLevel,mapDistrict,street,eventById} from './atlas.js'
 import {walls} from './walls.js'
+import {rampWalls} from './ramp-walls.js'
+import {mouthRailContains,mouthRailTopAt} from './mouth-rails.js'
 import {savedVista} from './pockets.js'
 import {insideSolid,solidsAt} from './blocks.js'
 import {markCityTakeoff} from './takeoff-pose.js'
@@ -33,6 +35,12 @@ export function floorAt(x,z,altitude,out={}){
   out.structure=null
   out.ramp=null
   for(const slab of solidsAt(x,z)){
+    if(slab.mouthRail){
+      if(slab.top<=out.y||slab.y>altitude+.27||!mouthRailContains(slab,x,z))continue
+      const top=mouthRailTopAt(slab,x,z)
+      if(top>out.y&&top<=altitude+.27){out.y=top;out.structure=slab}
+      continue
+    }
     if(slab.top<=out.y||slab.top>altitude+.27)continue
     if(Math.abs(wrap(x-slab.x))<=slab.w*.5&&Math.abs(wrap(z-slab.z))<=slab.d*.5){
       out.y=slab.top
@@ -228,7 +236,10 @@ function flight(game,dt,prior,next){
   p.strut=p.dynamics.deflection
   p.strutRate=p.dynamics.heaveRate
   if(p.ridge)railContact(game,next)
-  else walls(game,oldY)
+  else{
+    walls(game,oldY)
+    rampWalls(game,oldY,prior,next)
+  }
   p.airY=Math.max(0,p.altitude-next.y)
   p.v=Math.hypot(p.mx,p.mz)
   p.heading=p.v>.18?Math.atan2(p.mx,-p.mz):p.azimuth
@@ -431,7 +442,7 @@ export class City {
     this.#stepPhysics(dt,command)
     // Observe the completed simulation pose, including any drive-through
     // portal. Unattached simulations cannot write player exploration.
-    this.exploration?.tick()
+    this.exploration?.tick(dt)
   }
   #stepPhysics(dt,command){
     const p=this.player

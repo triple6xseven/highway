@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {Geometry} from './prop-geometry.js'
+import {chairSeatX,chairSeatRim,fountainRim,potRim,tableRim,urnBelly} from './street-footprints.js'
 
 const iron=0x34304c,sky=0xb3d6e5,stem=0x135861,gold=0xf5ab63
 const walnut=0xae5d4b,sand=0xffcb98,cream=0xffefcf,night=0x19162d
@@ -91,7 +92,7 @@ function pot(m){
   m.group(0,.36,0)
   m.tube(0,0,0,.46,.66,.68,0xe4c3b4)
   m.tube(0,.6,0,.67,.67,.09,gold)
-  m.disc(0,.69,0,.69,.061,0xf2eeff,1,8)
+  m.disc(0,.69,0,potRim,.061,0xf2eeff,1,8)
   m.disc(0,.746,0,.55,.033,0x552247,0,8)
   for(let i=0;i<16;i++){
     const a=2.4*i,r=.34+.41*(i%3)*.5
@@ -154,13 +155,13 @@ function table(m){
   m.group(0,.63,0)
   m.disc(0,0,0,.4,.079,iron)
   m.tube(0,.071,0,.129,.054,.77,iron)
-  m.disc(0,.82,0,.68,.109,sand)
+  m.disc(0,.82,0,tableRim,.109,sand)
   m.tube(0,.925,0,.033,.036,2.1,cream)
   for(const s of signs){
-    const x=s*1.07
+    const x=s*chairSeatX
     m.group(x,.41,0)
     m.tube(x,.02,0,.22,.044,.46,iron)
-    m.disc(x,.46,0,.283,.11,0xf99b97,1)
+    m.disc(x,.46,0,chairSeatRim,.11,0xf99b97,1)
     m.beam([x+s*.21,.48,0],[x+s*.34,1.04,0],.07,iron)
     m.box(x+s*.32,.81,0,.084,.225,.556,sand)
     m.group(s*.29,1,0)
@@ -217,7 +218,7 @@ function lamp(m){
 }
 
 function urn(m){
-  const ring=[[.28,0],[.35,.17],[.225,.25],[.52,.72],[.579,1.13],[.3,1.44],[.231,1.72],[.36,1.8],[.399,1.887]]
+  const ring=[[.28,0],[.35,.17],[.225,.25],[.52,.72],[urnBelly,1.13],[.3,1.44],[.231,1.72],[.36,1.8],[.399,1.887]]
   for(let i=1;i<ring.length;i++){
     const [b,y]=ring[i-1],[t,h]=ring[i]
     m.group(0,(h+y)*.5,0)
@@ -310,7 +311,7 @@ function phone(m){
 }
 function fountain(m){
   m.group(0,.32,0)
-  m.disc(0,0,0,2.3,.46,iron,0,14)
+  m.disc(0,0,0,fountainRim,.46,iron,0,14)
   m.disc(0,.46,0,2.21,.09,sand,0,14)
   m.disc(0,.55,0,2.03,.024,0x42dbff,5,14)
   m.group(0,1.2,0)

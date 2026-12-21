@@ -144,7 +144,15 @@ The judge tests crossings against the segment between physics ticks. The slalom 
 
 Start at **Asterion → Dawn radar**, face south and follow the green-and-brass signs for **Tape Beach → Mount Lyra → Asterion**. The four corners form a 1.44 km loop on existing streets. This is free driving, not a race or a waypoint: the signs point to the next turn, and the runway and Moonshot ramp are not part of the loop.
 
-On a separate detour through Temple Drift, look for the Dawn Dial, a copper blade above an inlaid stone compass. Near Sunset Flight, three low retro shelters mark the beach approach. All are roadside scenery; there are no new gates, road surfaces or collision objects.
+On a separate detour through Temple Drift, look for the Dawn Dial, a copper blade above an inlaid stone compass. Near Sunset Flight, three low retro shelters mark the beach approach. There are no new gates or road surfaces. The Dawn Dial has a solid plinth; its inlaid apron remains open.
+
+### Beyond the avenues
+
+Open **Map → Explore** for three off-road stops: the Dawn Dial in Asterion, the waterfront Bandstand in Tape Beach and Relay Commons in Signal East. Follow the approach shown on the map, then stay between the gold ground marks below 20 km/h to save its field note. There is no timer, ranking or required order. Visits are local to the device and separate from challenge records.
+
+Away from the avenues, Orchid Maze, Asterion, Glassline and Night Basilica each have a different ground inlay. Two optional cuts connect existing cross streets: the cloister bend between the Siren Dunes and Basilica, and the amber service lane west of the Orrery's outer avenue. Neither cut changes the ground grip, shortcuts a scored course, or adds traffic. Existing streets remain the faster route. The bandstand has a solid stage and benches; the pull-in and the open space below the shell stay clear.
+
+In full effects, look above Opal, Lyra, Tape Beach and Moonchalk for service ferries. The small shared batch only draws when a ferry is in sight, is hidden in Eco, and holds still with reduced motion.
 
 ### Rendering and networking
 
@@ -153,7 +161,7 @@ Layout 4 wraps every 2,160 metres on each axis. Three extra 120 m blocks on each
 Street tiles share quad index buffers. Road, facade and prop passes cache nearby grid indices until the camera crosses a cell or the visibility radius changes. Exact per-tile distance and frustum checks still apply.
 Try the secondary roads immediately east and west of the centre for a series of short crests and a long climb. A 59 m high ridge feeds the lantern pass. On Mount Lyra, three clusters of cut stone mark different levels of the existing Lantern Run: warm stone above the first bend, blue in the middle and rose on the opposite verge lower down. They are scenery, not additional gates.
 
-The wheel probes and road vertices use the same periodic 3 m height field. CPU interpolation follows the terrain mesh diagonal. The turn offsets for the pass come from a second 1D field. The street grid, light atlas and periodic world transforms use the same block size. The city protocol includes the layout version. Clients need the same map to join.
+Civic piers use the same box footprints for rendering and contact. In Lyra the middle shrine sits back from the z=480 cross street, leaving the full crossing open. The wheel probes and road vertices use the same periodic 3 m height field. CPU interpolation follows the terrain mesh diagonal. The turn offsets for the pass come from a second 1D field. The street grid, light atlas and periodic world transforms use the same block size. The city protocol includes the layout version. Clients need the same map to join.
 
 Position and peer interpolation use the shortest displacement in each coordinate. The same gate data supplies judging and rendering. Mesh instances are filtered against the current view and distance range. Eco skips the extra glow pass. A marker is a trigger and can be driven through. Buildings and roof surfaces use the solid map.
 

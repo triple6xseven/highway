@@ -8,6 +8,8 @@ import {paintOrchidWash} from './orchid-wash-art.js'
 import {paintSirenDunes} from './siren-dune-art.js'
 import {paintSkylineCrown} from './skyline-crowns.js'
 import {paintTapeBeach} from './tape-beach-art.js'
+import {paintTapeBandstand} from './tape-beach-bandstand.js'
+import {lyraShrines,relayFootbridges} from './site-solids.js'
 import {paintWindglass,paintWindglassStation} from './biome-windglass.js'
 import {oceanDepth,size,block,street,hash,gates,elevation,region,hairpin} from './atlas.js'
 const pi=Math.PI,sides=[-1,1]
@@ -205,11 +207,12 @@ function flower(m,x,z,h,color,turn){
   gem(m,x,top+.018*h,z,.15*h,.31*h,0xffbc69)
   m.glow(x,top-1,z,0xff71db,h)
 }
-function shrine(m,x,z,y,w){
-  for(const s of sides){
+function shrine(m,{x,z,y,span:w,bases,posts}){
+  for(const [i,s] of sides.entries()){
     m.brush(x+w*s,z,3.8,6,0,.9)
-    m.box(x+w*s,y-1,z,.84,10.96,.97,0xcd2c3b,4)
-    m.box(x+w*s,y,z,1.24,2.2,1.45,0x25183c)
+    const post=posts[i],base=bases[i]
+    m.box(post.x,post.y,z,post.w,post.h,post.d,0xcd2c3b,4)
+    m.box(base.x,base.y,z,base.w,base.h,base.d,0x25183c)
     m.box(x+w*s,y+8.96,z,1.15,.42,1.4,gold,2)
     for(let j=0;j<3;j++){
       const a=[x+w*s*(1+j*.162),y+10+.107*j*j,z]
@@ -275,13 +278,14 @@ function observatory(m,x,z){
   gem(m,x,27,z+4,3.8,8,0xffcb65)
   m.glow(x,27,z+7,0xff5348,38)
 }
-function overpass(m,x,z,index){
+function overpass(m,{x,z,index,piers}){
   // The footbridges leave a clear view of the next slalom gate.
-  for(const side of sides){
+  for(const [i,side] of sides.entries()){
     const c=side===1?aqua:rose
     const y=13+(index%2)*2
     m.brush(x+side*13,z,7,10,side===1?2:1,.95)
-    m.box(x+side*15,-.6,z,1.5,y+5,2.1,black,4)
+    const pier=piers[i]
+    m.box(pier.x,pier.y,z,pier.w,pier.h,pier.d,black,4)
     m.box(x+side*14.37,0,z,.38,y+3.3,2.27,c,2)
     m.box(x+side*13.8,y+1,z,6.3,2,.81,black)
     m.box(x,y,z+1.6*side,37,1.2,.19,0x552c62,4)
@@ -363,6 +367,7 @@ function guardian(m,{x,z,side:s}){
 export function streetscape(m,c){
   const here=(x,z)=>x>=c.x-block*.5&&x<c.x+block*.5&&z>=c.z-block*.5&&z<c.z+block*.5
   paintTapeBeach(m,c)
+  paintTapeBandstand(m,c)
   if(here(480,480))basilica(m)
   for(const s of statues)if(here(s.x,s.z))guardian(m,s)
   for(const side of sides)for(const z of [338,531,594,666]){
@@ -388,12 +393,8 @@ export function streetscape(m,c){
     [-82,575,39,19],[118,644,32,8],[-572,36,49,22],[-419,-17,29,11],[-412,151,35,15]]){
     if(here(x,z))liftIsland(m,x,y,z,r)
   }
-  for(const z of [656,480,329])if(here(-480+hairpin(z),z))shrine(m,-480+hairpin(z),z,elevation(-480+hairpin(z),z),13)
-  for(let j=0;j<4;j++){
-    const z=-322-j*102
-    if(here(480,z))overpass(m,480,z,j)
-    if(here(600,z))overpass(m,600,z,j+1)
-  }
+  for(const site of lyraShrines)if(here(site.x,site.z))shrine(m,site)
+  for(const site of relayFootbridges)if(here(site.x,site.z))overpass(m,site)
   const zone=region(c.x,c.z)
   if(!paintWindglass(m,c)&&!paintSirenDunes(m,c)&&!paintOrchidWash(m,c))horizon(m,c,zone)
   paintWindglassStation(m,c)
@@ -422,7 +423,10 @@ function horizon(m,c,zone){
       }
     }
     for(let j=0;j<5;j++){
-      const X=x+32*Math.sin(seed+j*5),Z=z+34*Math.cos(seed+j*7)
+      const X=x+32*Math.sin(seed+j*5)
+      let Z=z+34*Math.cos(seed+j*7)
+      // Leave the waterfront bandstand's dry plot open; its kelp is the backdrop.
+      if(x===60&&z===780&&Z<780)Z=786+j*7
       if(gateTile(x,z)&&Math.abs(X-x)<18)continue
       if(Math.abs(X)>78&&Math.abs(X)<162&&[ -900,-780,1020 ].some(v=>Math.abs(v-Z)<39))continue
       const base=elevation(X,Z)
