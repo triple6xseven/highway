@@ -362,10 +362,12 @@ export function mountainRibbon(template,n,rows,split=false) {
   const stride=split?3:5,sectionStride=split?2:5,sectionOffset=split?0:3
   const origin={x:0,y:0,z:0},pos={x:0,y:0,z:0}
   let course=downhill,station=0,theta=0,c=1,b=0,lastIndex=-1,lastRear
+  let ready=0,width=1,banked=false,outer=0
   for(let v=0,i=sectionOffset;v<n*rows;v++,i+=sectionStride){
     const j=v*5+3,x=template[j]
     uv[i]=x-Math.sign(x)*(8.4-tougeHalfWidth)
     uv[i+1]=template[j+1]
+    outer=Math.max(outer,Math.abs(uv[i]))
   }
   function local(d,x){
     course.point(course.station(station+d),course.direction*x,pos)
@@ -374,7 +376,7 @@ export function mountainRibbon(template,n,rows,split=false) {
     pos.y-=origin.y
     pos.z=dz*c-dx*b
   }
-  function update(s,route,rear=false){
+  function select(s,route,rear=false){
     // The rack, preview, pause and camera can redraw at the same station.
     // The shared course facade can change index without changing identity.
     if(course===route&&station===s&&lastIndex===route.index&&lastRear===rear)return false
@@ -382,13 +384,19 @@ export function mountainRibbon(template,n,rows,split=false) {
     lastRear=rear
     course=route
     station=s
-    const width=course.halfWidth/tougeHalfWidth,banked=course.banked
+    width=course.halfWidth/tougeHalfWidth;banked=course.banked;ready=0
     theta=course.heading(s)
     c=Math.cos(theta)
     b=Math.sin(theta)
     course.point(course.station(s),0,origin)
-    for(let row=0;row<rows;row++){
-      const d=(row-16)*(rear?-2:2)
+    return true
+  }
+  function write(limit){
+    const s=station
+    const start=ready
+    if(start>=limit)return -1
+    for(let row=start;row<limit;row++){
+      const d=(row-16)*(lastRear?-2:2)
       local(d,0)
       const yaw=course.heading(s+d)-theta,co=Math.cos(yaw),sn=Math.sin(yaw)
       const cross=banked?Math.tan(course.bank(s+d)):0
@@ -401,7 +409,33 @@ export function mountainRibbon(template,n,rows,split=false) {
         vertices[i+2]=pos.z+sn*x
       }
     }
-    return true
+    ready=limit
+    return start
+  }
+  function update(s,route,rear=false){
+    const changed=select(s,route,rear)
+    return write(rows)>=0||changed
+  }
+  // The fragment shader discards the folded ribbon outside its radial range.
+  // Walk BACK from the last band, not forward from the player: a later
+  // hairpin can come back into view. The piecewise-linear centreline travels
+  // at most one horizontal metre per station metre; every vertex is at most
+  // the rail's half-width beyond that. Thus all triangles in sixteen 2 m
+  // bands fit inside the midpoint's horizontal disk (height is immaterial).
+  function visibleRows(eye,range){
+    // Outside normal play, extremely large lap translations can exhaust the
+    // Float64 error margin. Keep the original full ribbon in that case.
+    if(Math.abs(station)>1e10||!Number.isFinite(range)||range<=0)return rows
+    for(let end=rows-1;end>0;){
+      const start=Math.max(0,end-16)
+      const d=(start+end-32)*(lastRear?-1:1)
+      local(d,0)
+      const dx=pos.x-eye.x,dz=pos.z-eye.z
+      const radius=range+(end-start)+outer*width+.25
+      if(!(dx*dx+dz*dz>radius*radius))return end+1
+      end=start
+    }
+    return Math.min(rows,1)
   }
   function at(d,x,out){
     local(d,x)
@@ -419,5 +453,5 @@ export function mountainRibbon(template,n,rows,split=false) {
     const dx=anchor.x-origin.x,dz=anchor.z-origin.z
     return out.set(dx*c+dz*b,anchor.y-origin.y,dz*c-dx*b)
   }
-  return {vertices,uv,update,at,atHistory,yaw:d=>theta-course.heading(station+d)}
+  return {vertices,uv,update,select,write,visibleRows,at,atHistory,yaw:d=>theta-course.heading(station+d)}
 }

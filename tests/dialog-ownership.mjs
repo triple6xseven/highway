@@ -60,7 +60,35 @@ try{
         if(kind==='vinyl'){
           const open=()=>get('garageVinyl').click()
           open()
-          const d=get('vinylLab'),prior=waitClose(d)
+          const d=get('vinylLab')
+          const shelf=k=>[...d.querySelectorAll('[data-do='+k+'] canvas')]
+          const bytes=canvases=>canvases.reduce((v,c)=>v+c.width*c.height*4,0)
+          const art=shelf('art'),looks=shelf('looks'),packs=[...d.querySelector('[data-do=packs]').children]
+          const click=k=>d.querySelector('[data-do='+k+']').click()
+          // Compare every cover and sticker across a native close/reopen without
+          // depending on a machine-specific font rasterizer for a golden image.
+          async function digest(canvases){
+            return Promise.all(canvases.map(async c=>{
+              const data=c.getContext('2d').getImageData(0,0,c.width,c.height).data
+              return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),n=>n.toString(16).padStart(2,'0')).join('')
+            }))
+          }
+          const shots=[]
+          for(let round=0;round<3;round++){
+            const start={covers:bytes(looks),art:bytes(art)}
+            const packsPixels=[]
+            for(const b of packs){b.click();packsPixels.push(await digest(looks))}
+            click('stickers')
+            const stickers=await digest(art)
+            const hot=bytes(art)+bytes(looks)
+            const closed=waitClose(d);d.close();await closed
+            shots.push({start,hot,closed:bytes(art)+bytes(looks),packsPixels,stickers})
+            open()
+            if(packs.at(-1).getAttribute('aria-pressed')!=='true')throw Error('Studio lost selected pack')
+            if(!d.open||new Set(art).size!==26||!looks.every(c=>c.isConnected))throw Error('Studio gallery did not reopen')
+          }
+          diagnostics.gallery=shots
+          const prior=waitClose(d)
           d.close() // native close, rather than the studio's Cancel button
           open();await prior
           const active=d.open&&get('garage').classList.contains('printing')&&showroom.body
@@ -77,6 +105,21 @@ try{
         return d.open&&d.querySelector('[data-dir="-1"]').getAttribute('aria-pressed')==='true'&&
           get('descentTitle').textContent==='Kestrel Shelf'
       },kind)
+      if(kind==='vinyl'){
+        const rows=await page.evaluate(()=>diagnostics.gallery)
+        const old=process.env.VINYL_GALLERY_BASELINE==='1'
+        assert.equal(rows[0].packsPixels.flat().length,24);assert.equal(rows[0].stickers.length,26)
+        assert.equal(new Set(rows[0].packsPixels.flat()).size,24);assert.equal(new Set(rows[0].stickers).size,26)
+        for(const row of rows){
+          assert.deepEqual(row.packsPixels,rows[0].packsPixels);assert.deepEqual(row.stickers,rows[0].stickers)
+          assert.deepEqual(row.start,{covers:6*288*72*4,art:old?26*108*62*4:0})
+          assert.equal(row.hot,6*288*72*4+26*108*62*4)
+          assert.equal(row.closed,old?row.hot:0)
+        }
+        const {createHash}=await import('node:crypto')
+        console.log('Vinyl gallery:',JSON.stringify({open:rows[0].start,hot:rows[0].hot,closed:rows[0].closed,
+          cycles:rows.length,pixels:createHash('sha256').update(JSON.stringify([rows[0].packsPixels,rows[0].stickers])).digest('hex')}))
+      }
       results.push({kind,result,errors})
     }finally{await page.close()}
   }

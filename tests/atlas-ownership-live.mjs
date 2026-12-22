@@ -70,15 +70,19 @@ try{
     const board=document.querySelector('[data-do=sheet]')
     const covers=[...document.querySelectorAll('[data-do=looks] canvas')]
     // Omit separately owned print textures created by garage refresh.
-    return {owned:atlasProbe.edit?.map(c=>c.width*c.height*4),board:board.width*board.height*4,covers:await Promise.all(covers.map(atlasProbe.crc))}
+    return {owned:atlasProbe.edit?.map(c=>c.width*c.height*4),board:board.width*board.height*4,covers:await Promise.all(covers.map(c=>c.width?atlasProbe.crc(c):null))}
   })
   await page.evaluate(()=>{atlasProbe.edit=atlasProbe.sheets.filter(c=>c.width===512&&c.height===512);atlasProbe.track=false})
   const opened=await read()
+  if(!baseline)assert.ok(opened.covers.every(v=>v===null),'opening a saved design does not allocate unvisited covers')
+  await page.locator('[data-do=setsButton]').tap()
+  const shown=await read()
+  assert.ok(shown.covers.every(Boolean))
   await page.evaluate(()=>document.querySelector('#vinylLab').close())
   await wait(()=>!document.querySelector('#garage').classList.contains('printing'))
   const closed=await read()
   console.log('editor:',JSON.stringify({opened:opened.owned,closed:closed.owned,board:closed.board}))
-  assert.ok(opened.covers.every(Boolean))
+  if(!baseline)assert.ok(closed.covers.every(v=>v===null))
   assert.ok(opened.covers.length>=6)
   if(!baseline){assert.ok(closed.owned.every(v=>v===0));assert.equal(closed.board,0)}
   await page.locator('#garageVinyl').tap()

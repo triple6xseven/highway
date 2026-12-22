@@ -1,6 +1,7 @@
+import {forestPlaneMask,treeRadius} from './forest-window.js'
 import {ChangedRows} from './instance-rows.js'
 import * as T from 'three'
-import {size,wrap} from './atlas.js'
+import {size,half,block,wrap} from './atlas.js'
 import {forest} from './street-plan.js'
 import {regrow} from './street.js'
 import {pineModel} from './monuments.js'
@@ -144,7 +145,7 @@ export function* makePalms(scene,u,geometry,brush){
   }
   fir.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
   const matrix=new T.Matrix4(),axis=new T.Vector3(),tilt=new T.Matrix4()
-  const scale=new T.Vector3(),sphere=new T.Sphere(new T.Vector3(),16)
+  const scale=new T.Vector3(),center=new T.Vector3()
   const nearest=(a,b)=>a.range-b.range
   function* batch(geo,sites,cap,base){
     const trees=new T.InstancedMesh(geo,material,cap)
@@ -160,23 +161,56 @@ export function* makePalms(scene,u,geometry,brush){
       brush(tree.x+1,tree.z+2,tree.scale*3.3,tree.scale*4.2,0,.8)
       const x=Math.floor(tree.x/120)*120+60,z=Math.floor(tree.z/120)*120+60
       const key=x*2048+z
-      if(!tiles.has(key))tiles.set(key,{x,z,group:[]})
-      tiles.get(key).group.push(tree)
+      let tile=tiles.get(key)
+      if(!tile){
+        tile={x,z,group:[],bounds:new T.Box3()}
+        tiles.set(key,tile)
+      }
+      tile.group.push(tree)
+      tile.bounds.expandByPoint(center.set(tree.x,tree.y+tree.h*.46,tree.z))
     }
+    // Rebuild the ordered coarse list only when the player crosses a
+    // block (or changes reach). Its extra half-block covers any position
+    // inside that block; the old exact range and row order still apply.
+    let oldX,oldZ,oldSpan
+    const nearby=[]
     return (g,frustum,eco,reduced)=>{
       const p=g.player,damage=g.streets?.active
+      const cx=(Math.floor(p.x/block)+.5)*block,cz=(Math.floor(p.z/block)+.5)*block
+      const span=u.reach.value*.61+76
+      if(oldX!==cx||oldZ!==cz||oldSpan!==span){
+        oldX=cx;oldZ=cz;oldSpan=span
+        nearby.length=0
+        const cover=span+block/2+.0001
+        for(const tile of tiles.values()){
+          if(Math.abs(wrap(tile.x-cx))<=cover&&Math.abs(wrap(tile.z-cz))<=cover)nearby.push(tile)
+        }
+      }
       visible.length=0
       const limit=(u.reach.value*.61+16)**2
-      for(const tile of tiles.values()){
-        const dx=wrap(tile.x-p.x),dz=wrap(tile.z-p.z)
-        const span=u.reach.value*.61+76
+      for(const tile of nearby){
+        const tx=tile.x-p.x,tz=tile.z-p.z
+        const sx=size*Math.floor((tx+half)/size),sz=size*Math.floor((tz+half)/size)
+        const dx=tx-sx,dz=tz-sz
         if(Math.abs(dx)>span||Math.abs(dz)>span)continue
-        for(const tree of tile.group){
-          const x=wrap(tree.x-p.x),z=wrap(tree.z-p.z)
+        // Reject the same 16 m spheres in groups. A plane which accepts the
+        // least-favourable centre need not be visited for individual trees.
+        // Fall back to the original six planes when a half-world seam cuts
+        // through a tile. The tiny cushion only widens this broad phase.
+        const sameImage=Math.abs(dx)<half-60&&Math.abs(dz)<half-60
+        const mask=sameImage?forestPlaneMask(tile.bounds,sx,sz,frustum.planes):63
+        if(mask===-1)continue
+        nextTree:for(const tree of tile.group){
+          const x=sameImage?tree.x-p.x-sx:wrap(tree.x-p.x),z=sameImage?tree.z-p.z-sz:wrap(tree.z-p.z)
           const d=x*x+z*z
           if(d>limit)continue
-          sphere.center.set(p.x+x,tree.y+tree.h*.46,p.z+z)
-          if(!frustum.intersectsSphere(sphere))continue
+          if(mask){
+            center.set(p.x+x,tree.y+tree.h*.46,p.z+z)
+            for(let bits=mask;bits;bits&=bits-1){
+              const j=31-Math.clz32(bits&-bits)
+              if(frustum.planes[j].distanceToPoint(center)<-treeRadius)continue nextTree
+            }
+          }
           const hit=damage?.get(tree.id)
           const age=hit?g.time-hit.at:-1
           if(age>=0&&age<regrow&&(age>1.8||reduced))continue

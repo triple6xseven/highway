@@ -374,3 +374,20 @@ For lossless cold-entry comparisons, run
 Both check the exact output as well as time on CPU, not the whole rendered
 frame or physical iPhone FPS. The HUD fixture covers one film shared by
 both medals and different films attached to Time and Drift separately.
+
+## Continuous driving with the radio
+
+After `npm run build`, run `RADIO_SOAK_SECONDS=180 node tests/radio-driving-soak.mjs`
+with local ffmpeg/libmp3lame and Playwright Chromium available. Set
+`RADIO_SOAK_ROUTE=city` for the heavier City test. In each pair the engine
+and SFX are enabled in both sessions; only the station is turned on in
+the second. The production iOS audio path pulls a generated local MP3
+through the real decoder worker and Web Audio. External requests, online
+sockets and service workers are blocked.
+
+Compare early, middle and late windows for queued audio, underruns, ended
+sources, buffer and renderer residency, and callback tails. No forced GC
+occurs during a drive. Wall time and game simulation time are separate;
+software rendering and varying positions can prevent a meaningful
+frame-time comparison. This is not a physical iPhone thermal or WebKit
+test. Keep the muted transition soak as a separate regression check.

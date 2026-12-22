@@ -14,15 +14,24 @@ import {canopyStemRadius,inCanopyStem} from './canopy-stems.js'
 import {tapeBandstandSolids} from './tape-beach-bandstand-plan.js'
 import {tapeShelterMembers,cityShelterAdditions} from './tape-beach-shelter-plan.js'
 import {glasslineCourtSolids} from './glassline-court-plan.js'
-import {quarter,block,half,wrap,elevation,region,hash,roofs,hairpin,street} from './atlas.js'
+import {quarter,block,half,wrap,elevation,region,hash,roofs,ramps,hairpin,street} from './atlas.js'
 
 // Group static solids into the same 120 m sections the renderer uses. A
 // slightly generous border makes wall checks local even at the world seam.
 const count=2*half/block
 export const chunkIndex=(x,z)=>Math.floor((wrap(x)+half)/block)+count*Math.floor((wrap(z)+half)/block)
 export const chunks=Array.from({length:count*count},(_,i)=>({
-  x:i%count*block-half+block*.5,z:Math.floor(i/count)*block-half+block*.5,solids:[],nearby:[]
+  x:i%count*block-half+block*.5,z:Math.floor(i/count)*block-half+block*.5,solids:[],nearby:[],floorRamps:null
 }))
+// Landing checks already own the current tile. Index the painted ramp
+// decks once, preserving atlas order; the floor solver keeps its exact
+// footprint/height checks. Include a small margin around wrapped cell edges.
+for(const ramp of ramps){
+  const centerZ=ramp.z+(ramp.dir??1)*ramp.d*.5
+  const maxX=(ramp.w+block)*.5+.01,maxZ=(ramp.d+block)*.5+.01
+  for(const tile of chunks)if(Math.abs(wrap(ramp.x-tile.x))<=maxX&&Math.abs(wrap(centerZ-tile.z))<=maxZ)
+    (tile.floorRamps??=[]).push(ramp)
+}
 export const obstacles=[]
 const wrappedCell=i=>((i%count)+count)%count
 export function visitSolidChunks(item,visit){

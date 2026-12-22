@@ -646,7 +646,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     u.lift.value=air
     const behind=!!rear!==(!!look&&!fp&&!bonnet&&Math.abs(look.yaw)>Math.PI/2)
     facingBehind=behind
-    road.update(s,seed,drifting,arcade,behind,course)
+    road.update(s,seed,drifting,arcade,behind,course,true)
     u.plaza.value=showMeet&&s<230?1:0
     if(showMeet&&s<(behind?251:40))plaza??=makeMeetPlaza(original,at)
     plaza?.(showMeet,s,behind,!!studio)
@@ -906,6 +906,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     u.horizon.value=1-horizon-Math.tan(camera.rotation.x)*.5/Math.tan(camera.fov*Math.PI/360)
     camera.setViewOffset(w,h,(.5-targetX)*w,(.5-horizon)*h,w,h)
     if(course){
+      road.finishMountain(camera.position)
       touge??=makeTouge(mountains,u)
       selectScenery(touge)
       touge(camera,course,s,null,null,behind)

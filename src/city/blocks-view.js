@@ -61,17 +61,18 @@ function distantCity(scene,u){
       if(dist<reach*.55||dissolve(dist,.76*horizonRange,horizonRange))discard;
       gl_FragColor=sRGBTransferEOTF(vec4(mix(skylinePaint(n,dist),haze,.88*storm.z),1.));
     }`})
-  const mesh=new T.InstancedMesh(new T.BoxGeometry(),mat,obstacles.length)
-  mesh.count=0
-  mesh.frustumCulled=false
-  const transform=new T.Matrix4()
   const sources=[]
   for(const b of obstacles){
     if(b.top<5||b.kind==='keep'||b.kind==='portal'||b.kind==='sceneProp')continue
-    transform.makeScale(b.w*.997,b.h*.998,b.d*.997).setPosition(b.x,b.y+b.h*.5,b.z)
-    sources.push({x:b.x,z:b.z,y:b.y,top:b.y+b.h,dx:b.w*.5,dz:b.d*.5,matrix:transform.clone(),
+    sources.push({x:b.x,z:b.z,y:b.y,top:b.y+b.h,dx:b.w*.5,dz:b.d*.5,
+      sx:b.w*.997,sy:b.h*.998,sz:b.d*.997,cy:b.y+b.h*.5,
       radius:Math.hypot(b.w,b.d)*.5})
   }
+  // Only actual skyline buildings can occupy a row. Three initialises the
+  // rows to identity, and this batch owns all subsequent writes.
+  const mesh=new T.InstancedMesh(new T.BoxGeometry(),mat,sources.length)
+  mesh.count=0
+  mesh.frustumCulled=false
   // Draw last to let the depth buffer reject covered fragments.
   mesh.renderOrder=3
   scene.add(mesh)
@@ -106,7 +107,11 @@ function distantCity(scene,u){
       const i=mesh.count++
       if(occupants[i]===b)continue
       occupants[i]=b
-      mesh.setMatrixAt(i,b.matrix)
+      // A skyline box only scales and translates. Keep the identity
+      // off-diagonal entries instead of retaining a Matrix4 per building.
+      const k=i*16,a=attr.array
+      a[k]=b.sx;a[k+5]=b.sy;a[k+10]=b.sz
+      a[k+12]=b.x;a[k+13]=b.cy;a[k+14]=b.z
       writes.mark(i)
     }
     mesh.visible=mesh.count>0

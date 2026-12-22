@@ -14,12 +14,12 @@ const add=(el,name,run)=>{
   return b
 }
 const select=(buttons,index)=>buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
-function miniature(button,w,h){
+function miniature(button){
   const c=document.createElement('canvas')
-  c.width=w;c.height=h
+  c.width=c.height=0
   c.setAttribute('aria-hidden','true')
   button.prepend(c)
-  return c.getContext('2d')
+  return c
 }
 
 // A print session owns a draft, not a second renderer. Rotation and the
@@ -27,7 +27,7 @@ function miniature(button,w,h){
 export function vinylLab(saved,showroom,preview,refresh){
   let panel,session,variant,tune,draft,cursor,side,stamp,view,prior,frame,dirty,turn,move
   let types,finishes,colors,looks,under,over,stackDirty
-  let before,pack=0
+  let before,pack=0,showThumbnails,releaseThumbnails
   const by=key=>panel.querySelector('[data-do='+key+']')
   const active=()=>draft[cursor]
   const focus=b=>b?.focus({preventScroll:true})
@@ -37,6 +37,7 @@ export function vinylLab(saved,showroom,preview,refresh){
     showroom.tilt=side===3?.95:side>3?.12:.048
   }
   function show(next){
+    showThumbnails(next)
     view=next
     for(const k of ['art','sets','edit','position'])by(k).hidden=next!==k
     const editing=next==='edit'||next==='position'
@@ -280,13 +281,18 @@ export function vinylLab(saved,showroom,preview,refresh){
       }
       pick(cursor)
     }))
+    const paintStickers=[]
     types=motifs.map((name,i)=>{
       if(i===typeMark)return null
       const b=add(by('art'),name,()=>append(i))
-      const c=miniature(b,108,62)
-      c.translate(54,31)
-      const scale=[2,4,5,6,9,11,15,21,22,25].includes(i)?.95:.57
-      c.scale(scale,scale);mark(c,i,inkColors[[0,5,2,4][i%4]])
+      const canvas=miniature(b)
+      paintStickers.push(()=>{
+        canvas.width=108;canvas.height=62
+        const c=canvas.getContext('2d')
+        c.translate(54,31)
+        const scale=[2,4,5,6,9,11,15,21,22,25].includes(i)?.95:.57
+        c.scale(scale,scale);mark(c,i,inkColors[[0,5,2,4][i%4]])
+      })
       return b
     }).filter(Boolean)
     // Render only the selected six covers. All collections share the same
@@ -302,7 +308,7 @@ export function vinylLab(saved,showroom,preview,refresh){
         pick(draft.findIndex(layer=>layer[1]===0))
         focus(by('next'))
       })
-      miniature(b,288,72)
+      miniature(b)
       return b
     })
     function browse(i){
@@ -316,13 +322,27 @@ export function vinylLab(saved,showroom,preview,refresh){
         b.lastChild.textContent=look.name
         b.style.setProperty('--tag',inkHex(look.colors[0]))
         paintLeftCover(sheet,look.layers)
-        const c=b.firstChild.getContext('2d')
+        const tile=b.firstChild
+        if(!tile.width){tile.width=288;tile.height=72}
+        const c=tile.getContext('2d')
         c.clearRect(0,0,288,72)
         c.drawImage(sheet,0,0,512,128,0,0,288,72)
       })
       sheet.width=sheet.height=0
     }
-    browse(0)
+    // Gallery pixels belong to the open studio, not to the subsequent ride.
+    // Materialize a shelf only when it is actually shown. Keep it warm for
+    // switching tabs in one visit; restore the selected pack on the next visit.
+    showThumbnails=next=>{
+      if(next==='sets'&&!looks[0].firstChild.width)browse(pack)
+      if(next==='art'&&!types[0].firstChild.width)for(const draw of paintStickers)draw()
+    }
+    releaseThumbnails=()=>{
+      for(const buttons of [looks,types])for(const button of buttons){
+        const c=button.firstChild
+        if(c.width)c.width=c.height=0
+      }
+    }
     gestures()
     panel.onkeydown=e=>{
       e.stopPropagation()
@@ -335,6 +355,7 @@ export function vinylLab(saved,showroom,preview,refresh){
       // Preview borrowers are detached by refresh below; closing the draft
       // permanently ends ownership of these otherwise native backing stores.
       for(const canvas of [stamp,under,over,by('sheet')])if(canvas)canvas.width=canvas.height=0
+      releaseThumbnails()
       before=draft=tune=stamp=under=over=null
       Object.assign(showroom,prior)
       get('garage').classList.remove('printing')

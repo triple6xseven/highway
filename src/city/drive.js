@@ -22,7 +22,7 @@ import {chooseDrive} from '../physics/session.js'
 import {soloNitroBoost} from '../physics/nitro.js'
 import {stepVehicle} from '../physics/vehicle.js'
 import {gravity,touchdown,liftOff,airborneRotation} from '../physics/suspension.js'
-import {block,district,hairpin,clamp,wrap,angle,elevation,elevationGradient,ramps,rampGrade,rampLevel,mapDistrict,street,eventById} from './atlas.js'
+import {block,district,hairpin,clamp,wrap,angle,elevation,elevationGradient,rampGrade,rampLevel,mapDistrict,street,eventById} from './atlas.js'
 import {walls} from './walls.js'
 import {rampBlocksStop,rampWalls} from './ramp-walls.js'
 import {rockTopContains} from './rock-footprints.js'
@@ -73,8 +73,9 @@ export function floorAt(x,z,altitude,out={},shelters){
       out.structure=slab
     }
   }
-  for(let i=0;i<ramps.length;i++){
-    const r=ramps[i],l=(r.dir??1)*wrap(z-r.z)
+  const localRamps=tile.floorRamps
+  for(let i=0;i<(localRamps?.length??0);i++){
+    const r=localRamps[i],l=(r.dir??1)*wrap(z-r.z)
     if(l<0||l>r.d||Math.abs(wrap(x-r.x))>r.w*.5)continue
     const y=rampLevel(r,z)
     if(y>=out.y-.02&&y<=altitude+.68){

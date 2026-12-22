@@ -350,7 +350,22 @@ export function surface(scene,wasm,grain=asphalt()){
     // leaves ranges intact; a partial re-upload consumes/clears its range.
     if(strip.updateRanges.length){validRows=rows;strip.clearUpdateRanges()}
   })
-  return {u,at,update(s,seed,drift=false,arcade=false,rear=false,course=null){
+  // A pose change invalidates every row. At an unchanged station a wider
+  // view may need just the previously unprepared suffix. Merge a still-
+  // pending upload rather than losing it before Three consumes the range.
+  function finishMountain(eye=null){
+    if(!mountain||active!==mountain)return
+    const limit=eye?mountain.visibleRows(eye,u.valleyRange?.value??Infinity):rows
+    mountainMesh.setDrawRange(0,eye?(limit-1)*(n-1)*6:Infinity)
+    const first=mountain.write(limit)
+    if(first<0)return
+    const pitch=n*3
+    const start=Math.min(first*pitch,mountainPositions.updateRanges[0]?.start??Infinity)
+    mountainPositions.clearUpdateRanges()
+    mountainPositions.addUpdateRange(start,limit*pitch-start)
+    mountainPositions.needsUpdate=true
+  }
+  return {u,at,finishMountain,update(s,seed,drift=false,arcade=false,rear=false,course=null,deferMountain=false){
     u.direction.value=rear?-1:1
     u.wide.value=Number(arcade)
     u.circuit.value=Number(drift)
@@ -365,13 +380,15 @@ export function surface(scene,wasm,grain=asphalt()){
         mountain=mountainRibbon(data,n,rows,true)
         mountainMesh=new T.BufferGeometry()
         mountainPositions=new T.BufferAttribute(mountain.vertices,3).setUsage(T.DynamicDrawUsage)
+        mountainPositions.onUpload(()=>mountainPositions.clearUpdateRanges())
         mountainMesh.setIndex(ribbon.index)
         mountainMesh.setAttribute('station',ribbon.attributes.station)
         mountainMesh.setAttribute('position',mountainPositions)
         mountainMesh.setAttribute('uv',new T.BufferAttribute(mountain.uv,2))
       }
       active=mountain
-      if(mountain.update(s,course,rear))mountainPositions.needsUpdate=true
+      mountain.select(s,course,rear)
+      if(!deferMountain)finishMountain()
       if(road.geometry!==mountainMesh)road.geometry=mountainMesh
     }else if(road.geometry!==ribbon||!Object.is(s,lastStation)||seed!==lastSeed||
       rear!==lastRear||drift!==lastDrift||arcade!==lastArcade){

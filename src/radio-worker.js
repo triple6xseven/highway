@@ -7,6 +7,11 @@ let outputRate, sourceRate = 0, phase = 0, remaining = 0
 const left = new Float32Array(1155)
 const right = new Float32Array(1155)
 
+// The equal-rate middle sample starts at index 1 (two carried samples).
+// Full MPEG frames dominate a pull. Reuse these views of the private
+// decoder scratch; partial output-block seams still need an exact slice.
+const fullFrames=[]
+
 async function connect({url, decoder, rate}) {
   const [stream, module] = await Promise.all([
     fetch(url, {cache:'no-store'}),
@@ -39,9 +44,9 @@ async function refill() {
   }
 }
 
-async function nextFrame() {
+function nextFrame() {
   while (!remaining) {
-    if (end - start < 4096) await refill()
+    if (end - start < 4096) return refill().then(nextFrame)
     const consumed = mp3.decode(start, end - start)
     if (!consumed) throw Error('Invalid MP3')
     start += consumed
@@ -66,7 +71,12 @@ function cubic(data, i, t) {
 async function readBlock(l = new Float32Array(frames), r = new Float32Array(frames)) {
   let written = 0
   while (written < frames) {
-    if (!remaining) await nextFrame()
+    if (!remaining) {
+      // Most decoder frames already have compressed data in memory. Keep
+      // consuming those in this pull rather than yielding per MP3 frame.
+      const reading=nextFrame()
+      if(reading)await reading
+    }
     const limit = remaining * outputRate
     // If the station and mixer rates match, the cubic at integral phase
     // is simply its middle sample (including the carried history). Avoid
@@ -76,8 +86,15 @@ async function readBlock(l = new Float32Array(frames), r = new Float32Array(fram
     if(sourceRate===outputRate&&phase%outputRate===0&&phase<limit){
       const index=phase/outputRate+1
       const count=Math.min(remaining-index+1,frames-written)
-      l.set(left.subarray(index,index+count),written)
-      r.set(right.subarray(index,index+count),written)
+      if(index===1&&(count===576||count===1152)){
+        const key=count===1152?1:0
+        const pair=fullFrames[key]??=[left.subarray(1,count+1),right.subarray(1,count+1)]
+        l.set(pair[0],written)
+        r.set(pair[1],written)
+      }else{
+        l.set(left.subarray(index,index+count),written)
+        r.set(right.subarray(index,index+count),written)
+      }
       written+=count
       phase+=count*sourceRate
     }else while (phase < limit && written < frames) {

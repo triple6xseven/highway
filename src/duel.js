@@ -55,7 +55,8 @@ export const metric=(n,drift)=>number(n)+(drift?' pts':' m')
 const keys={s:[0,1e8],x:[-8,8],v:[0,140],vx:[-140,140],yaw:[-Math.PI,Math.PI],steer:[-1,1],
   strut:[-.14,.09],airY:[0,16],airPitch:[-.65,.65],pitch:[-.5,.5],roll:[-.6,.6],brake:[0,1],nitro:[0,1],
   invulnerable:[0,3],lives:[0,3],impact:[0,1],slip:[-Math.PI,Math.PI]}
-const poseFields=Object.entries(keys),poseKeys=Object.keys(keys)
+const poseFields=Object.entries(keys)
+const turnDelta=d=>Math.atan2(Math.sin(d),Math.cos(d))
 export function pose(p,arcade=false){
   const o={}
   for(const [k,[min,max]] of poseFields)o[k]=Math.round(limit(p?.[k]??0,min,max)*1000)*.001
@@ -117,12 +118,22 @@ export class Duel {
         this.remote.s+=this.remote.v*dt
         this.remote.x+=this.remote.vx*dt
       }
-      for(const key of poseKeys){
-        const target=key==='airY'&&this.arcade?predictLift(o.car,t):
-          o.car[key]+(key==='s'?o.car.v*t:key==='x'?o.car.vx*t:0)
-        const delta=target-this.remote[key]
-        this.remote[key]+=((key==='yaw'||key==='slip')?Math.atan2(Math.sin(delta),Math.cos(delta)):delta)*weight
-      }
+      // This runs per rider at the physics rate, not the slower packet rate.
+      // Keep direct numeric field loads here; wire quantization remains table-driven.
+      const r=this.remote,b=o.car
+      r.s+=(b.s+b.v*t-r.s)*weight
+      r.x+=(b.x+b.vx*t-r.x)*weight
+      r.v+=(b.v-r.v)*weight; r.vx+=(b.vx-r.vx)*weight
+      r.yaw+=turnDelta(b.yaw-r.yaw)*weight
+      r.steer+=(b.steer-r.steer)*weight
+      r.strut+=(b.strut-r.strut)*weight
+      r.airY+=((this.arcade?predictLift(b,t):b.airY)-r.airY)*weight
+      r.airPitch+=(b.airPitch-r.airPitch)*weight
+      r.pitch+=(b.pitch-r.pitch)*weight; r.roll+=(b.roll-r.roll)*weight
+      r.brake+=(b.brake-r.brake)*weight; r.nitro+=(b.nitro-r.nitro)*weight
+      r.invulnerable+=(b.invulnerable-r.invulnerable)*weight
+      r.lives+=(b.lives-r.lives)*weight; r.impact+=(b.impact-r.impact)*weight
+      r.slip+=turnDelta(b.slip-r.slip)*weight
       const body=this.remote.tumbleRoll||0
       if(body||o.car.tumbleRoll){
         const d=(o.car.tumbleRoll||0)-body,next=body+weight*Math.atan2(Math.sin(d),Math.cos(d))
