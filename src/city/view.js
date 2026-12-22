@@ -1,5 +1,6 @@
+import {liveTread,treadSmoke} from './tyre-cue.js'
 import {chaseMountAllowed,cityChaseBearing} from '../chase-mount.js'
-import {bodyRollLift,centerRollXZ} from '../tumble-presentation.js'
+import {chassisPose} from '../tumble-presentation.js'
 import {hangarView} from './hangar-models.js'
 import {bike,heli} from './test-rides.js'
 import {commitCityProjection,passChase} from './pass-camera.js'
@@ -247,14 +248,18 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
         continue
       }
       slot.active=true
-      const changed=slot.peer!==peer||slot.model!==slot.ready
+      const warp=peer.previous.warp||0
+      const changed=slot.peer!==peer||slot.model!==slot.ready||slot.warp!==warp
+      if(changed)slot.skid(null,0,0,false)
+      slot.warp=warp
       if(changed||slot.finish!==friend){
         slot.finish=friend
         slot.model=slot.ready
         slot.model.userData.customize(paintOf(friend),friend.stripe,rims[friend.rim][1],friend.plate,friend.kit,friend.ink)
       }
       const car=slot.model,p=peer.remote
-      slot.rack.update(p,dt,changed,reduced,game.time)
+      const tread=liveTread(peer,now)
+      slot.rack.update(p,dt,changed,reduced,game.time,undefined,tread)
       slot.peer=peer
       // A trailing driver can pass directly between a chase camera and the
       // car. Fade just the obstructing model, including during an orbit.
@@ -266,14 +271,13 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       }
       car.userData.coverage.set(0,coverage*ghostCoverage(peer,now))
       car.visible=peer.gap>1.25&&coverage>.001
-      car.position.set(game.player.x+wrap(p.x-game.player.x),p.altitude+bodyRollLift(car,p,p.tumbleRoll,p.airY,undefined,p.airPitch),game.player.z+wrap(p.z-game.player.z))
-      car.rotation.set(p.airPitch,-p.azimuth,p.tumbleRoll||0,'YXZ')
-      centerRollXZ(car,p.tumbleRoll)
+      chassisPose(car,p,game.player.x+wrap(p.x-game.player.x),p.altitude,game.player.z+wrap(p.z-game.player.z),
+        p.airPitch,-p.azimuth,0,p.airPitch,p.airY,undefined,p.tumbleRoll,p.tumblePitch)
       nameplate(i,peer,car,w,h)
-      car.userData.shadow.visible=!peer.away&&peer.gap<u.shadowRange.value&&p.airY<.1&&Math.abs(p.tumbleRoll||0)<.12
+      car.userData.shadow.visible=!peer.away&&peer.gap<u.shadowRange.value&&p.airY<.1&&Math.max(Math.abs(p.tumbleRoll||0),Math.abs(p.tumblePitch||0))<.12
       car.children[0].position.y=.347+(p.strut||0)
       car.userData.drive(slot.rack.angle,slot.rack.frontSpin,p.brake,p.roll,p.pitch,slot.rack.rearSpin)
-      slot.skid(p,dt,u.submerged.value,!peer.away&&car.visible&&peer.gap<(eco?36:78),true,reduced,game.player)
+      slot.skid(p,dt,u.submerged.value,!peer.away&&car.visible&&peer.gap<(eco?36:78),true,reduced,game.player,undefined,treadSmoke(tread,p.v))
       slot.jet.update(car,p,dt,false,reduced,!car.visible||peer.away,eco,u.submerged.value)
     }
     return prepared
@@ -287,8 +291,12 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     const test=p.prototype,air=test>bike
     hangar.begin()
     const newRide=g!==last||g.warps!==warp
-    const reset=newRide||view!==previousView
-    last=g;warp=g.warps;previousView=view
+    // The held rear view is an actual mount change even though the saved
+    // preference is untouched. Never interpolate a cockpit/bonnet heading
+    // from the reverse shot on the first frame after releasing the mirror.
+    const effectiveView=g.lookBack?'rear':view
+    const reset=newRide||effectiveView!==previousView
+    last=g;warp=g.warps;previousView=effectiveView
     const fp=(view==='cockpit'||view==='driver')&&!g.lookBack
     const fromSeat=fp&&view==='driver'&&!test
     if(fromSeat)seatCamera.update(p,dt,reset,reduced,look,rim?.side)
@@ -311,16 +319,15 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     const exterior=!fp&&!bonnet&&g.shot!=='rear'
     hero.visible=exterior&&!test
     const showFlight=!reset&&hero.visible&&!g.lookBack&&!g.cinematic&&
-      (flightPose?.rise||flightPose?.pitch||flightPose?.roll)
+      (flightPose?.rise||flightPose?.pitch||flightPose?.roll||flightPose?.end)
     if(exterior&&test)hangar.place(0,p,hero.userData.paint,p.x,p.z,dt)
     hero.children[0].position.y=.347+p.strut
-    const rollLift=bodyRollLift(hero,p,p.tumbleRoll,p.airY,g.setup.cgHeight,p.airPitch-p.grade,p.airPitch,p.bank)
-    hero.position.set(p.x,p.altitude+rollLift,p.z)
     const launch=cityTakeoffPose(g)
     if(reset||!exterior||test||g.cinematic||g.lookBack)ignoreLaunch=launch
-    hero.rotation.set(cityBodyPitch(g,launch===ignoreLaunch?null:launch),-p.azimuth,p.bank+(p.tumbleRoll||0),'YXZ')
-    centerRollXZ(hero,p.tumbleRoll,g.setup.cgHeight)
-    hero.userData.shadow.visible=u.shadowRange.value>0&&p.airY<.1&&Math.abs(p.tumbleRoll||0)<.12
+    const roadPitch=cityBodyPitch(g,launch===ignoreLaunch?null:launch)
+    chassisPose(hero,p,p.x,p.altitude,p.z,roadPitch,-p.azimuth,p.bank,p.airPitch-p.grade,p.airY,g.setup.cgHeight,
+      p.tumbleRoll,p.tumblePitch)
+    hero.userData.shadow.visible=u.shadowRange.value>0&&p.airY<.1&&Math.max(Math.abs(p.tumbleRoll||0),Math.abs(p.tumblePitch||0))<.12
     hero.userData.drive(rack.angle,rack.frontSpin,p.brake,p.roll,p.pitch,rack.rearSpin)
     hero.userData.lamps(u.lampOrigin.value,u.lampSpread.value)
     // Heading is unreliable at rest and wraps at a half turn. Weight the
@@ -452,13 +459,9 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       // present the fractional pose during submission, never to the solver.
       const x=hero.position.x,y=hero.position.y,z=hero.position.z,pitch=hero.rotation.x,roll=hero.rotation.z
       if(showFlight){
-        const rollOffset=(p.tumbleRoll||0)+(flightPose.roll||0)
-        hero.position.y=y+flightPose.rise+(rollOffset||p.tumbleRoll?bodyRollLift(hero,p,rollOffset,
-          p.airY+flightPose.rise,g.setup.cgHeight,p.airPitch-p.grade+flightPose.pitch,pitch+flightPose.pitch,p.bank)-rollLift:0)
-        hero.rotation.x=pitch+flightPose.pitch
-        hero.rotation.z=roll+(flightPose.roll||0)
-        hero.position.x=p.x;hero.position.z=p.z
-        centerRollXZ(hero,rollOffset,g.setup.cgHeight)
+        chassisPose(hero,p,p.x,p.altitude+flightPose.rise,p.z,roadPitch+flightPose.pitch,-p.azimuth,p.bank,
+          p.airPitch-p.grade+flightPose.pitch,p.airY+flightPose.rise,g.setup.cgHeight,
+          (p.tumbleRoll||0)+(flightPose.roll||0),(p.tumblePitch||0)+(flightPose.end||0))
         hero.updateMatrixWorld(true)
       }
       try{

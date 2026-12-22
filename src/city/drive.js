@@ -1,6 +1,7 @@
+import {endTouches} from '../physics/endwise.js'
 import {twoPedals} from '../physics/burnout.js'
 import {rampRoll} from '../physics/air-chassis.js'
-import {ruleset} from '../physics/version.js'
+import {hasDrive3Rules} from '../physics/version.js'
 import {enterRoad,roadFloor,railContact,validLocation,portalExit,passGrid,summitSpeed} from './ridge-road.js'
 import {ridgeOf,crest,entryGate} from './climbs.js'
 import {bike,rideValid,strip,rideBike,fly} from './test-rides.js'
@@ -203,7 +204,7 @@ function motion(game,dt,command,ground){
 
 function flight(game,dt,prior,next){
   const p=game.player
-  const setup=game.surface.version===ruleset&&!p.prototype?game.setup:null
+  const setup=hasDrive3Rules(game.surface.version)&&!p.prototype?game.setup:null
   const edge=prior.ramp&&!next.ramp||prior.structure&&prior.structure!==next.structure&&!next.ramp
   const vy=prior.gx*p.mx+prior.gz*p.mz
   const leaving=edge&&p.altitude-next.y>.12 || p.altitude+dt*vy-next.y>.115
@@ -221,7 +222,7 @@ function flight(game,dt,prior,next){
     // Older input tapes retain their original solver and presentation bridge.
     if(!setup){markCityTakeoff(game,dt);p.airPitch=p.grade}
     liftOff(p,0,setup)
-    if(prior.ramp)rampRoll(p,setup,wrap(p.x-prior.ramp.x),prior.ramp.w*.5,Math.cos(p.azimuth),Math.max(0,vy))
+    if(prior.ramp)rampRoll(p,setup,wrap(p.x-prior.ramp.x),prior.ramp.w*.5,Math.cos(p.azimuth),Math.max(0,vy),null,null,Math.sin(p.azimuth))
     // Roof transfers have short landing zones. The active wing produces
     // speed-squared downforce on these ramps. The open jump keeps full range.
     const assisted=prior.ramp?.name
@@ -236,7 +237,7 @@ function flight(game,dt,prior,next){
     p.airV-=g*dt
     airborneRotation(p,dt,Math.hypot(p.mx,p.mz))
     p.grade=follow(p.grade,p.airPitch,5.6,dt)
-    if(p.altitude<=next.y&&next.y<=oldY+.34){
+    if(next.y<=oldY+.34&&endTouches(p,setup,p.altitude-next.y,next.gx*p.mx+next.gz*p.mz-p.airV)){
       const impact=Math.max(0,next.gx*p.mx+next.gz*p.mz-p.airV)
       if(p.flight>.085||impact>2||p.launch!=='Crest')p.landings++
       p.landAt=game.time
@@ -393,6 +394,7 @@ export class City {
     }
     p.prototype=0
     if('tumbleRoll' in p)p.tumbleRoll=0
+    if('tumblePitch' in p)p.tumblePitch=0
     p.rollLatch=false
     p.barrel=p.stunts=0;p.spinDir=-1
     this.rideOrigin=null

@@ -322,3 +322,13 @@ test('only explicit garage Nitro drives the isolated boost audio gate',t=>{
   assert.ok(g.jet.volume.events.at(-1).value>0)
   assert.equal(ctx.nodes,nodes)
 })
+
+test('an airborne or inverted car can keep revving but does not squeal its tyres',t=>{
+  const r=player(t),a={...car,gear:2,handbrake:0,slip:.55}
+  const tick=()=>{r.ctx.currentTime+=.04;r.tick(.04,a,0,true);return r.g.tyres.volume.events.at(-1).value}
+  assert(tick()>.09,'grounded sliding wheels must be audible')
+  a.airborne=true;assert.equal(tick(),0)
+  a.airborne=false;a.tumbleRoll=Math.PI;a.dynamics={frontLoad:0,rearLoad:0};assert.equal(tick(),0)
+  assert(r.g.engine.volume.events.at(-1).value>0,'engine is separate from the tyre layer')
+  a.tumbleRoll=0;a.dynamics.frontLoad=3500;assert(tick()>.09,'tyre sound returns on contact')
+})

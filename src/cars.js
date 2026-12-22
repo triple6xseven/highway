@@ -1,6 +1,7 @@
 import {printMaterial} from './print-material.js'
 import {tailoredBody,kitValue,partAt} from './body-kit.js'
 import {buildSpecial} from './coachworks.js'
+import {appendZxcGlass,zxcGlassMaterial} from './zxc-glass.js'
 import {hasStampings,stampCoachwork} from './coachwork-stampings.js'
 import {ioneCooling,ioneTail} from './ione-coachwork.js'
 import {collection,ramanchikId} from './collection.js'
@@ -2192,7 +2193,7 @@ export function makeTraffic(scene,sky,at,visibility) {
   }
 }
 
-function tailGlow(shape) {
+function tailGlow(shape,body) {
   const geom=shared('glow'+shape,()=>{
     // Each lamp shares one centre and three circular rails. Preserve the
     // original corner colours and winding without collapsed centre quads
@@ -2201,6 +2202,15 @@ function tailGlow(shape) {
     const radius=[0,.42,.67,1],strength=[.81,.42,.046,0]
     for(const s of signs)for(const [x,y,z,rx,ry,gain] of optics[shape]){
       const root=positions.length/3
+      if(shape===31){
+        // Keep the original three radial ramps in the glazing shader. A
+        // four-vertex analytic halo pays for all six new window panes.
+        for(const [u,v] of [[0,0],[1,0],[1,1],[0,1]]){
+          positions.push(s*x+(2*u-1)*rx,y+(2*v-1)*ry,z);colors.push(u,v,gain)
+        }
+        faces.push(root,root+1,root+2,root,root+2,root+3)
+        continue
+      }
       for(let j=0;j<4;j++){
         const r=radius[j],v=strength[j]*gain
         for(let i=0;i<(j?24:1);i++){
@@ -2215,13 +2225,14 @@ function tailGlow(shape) {
       }
     }
     const geo=new THREE.BufferGeometry()
+    if(shape===31)appendZxcGlass(geo,positions,colors,faces)
     geo.setIndex(faces)
     geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3))
     geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3))
     geo.computeBoundingSphere()
     return geo
   })
-  return new THREE.Mesh(geom,new THREE.MeshBasicMaterial({
+  return new THREE.Mesh(geom,shape===31?zxcGlassMaterial(body):new THREE.MeshBasicMaterial({
     vertexColors:true,transparent:true,
     depthWrite:false,blending:THREE.AdditiveBlending,fog:false
   }))
@@ -2289,7 +2300,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
       stripe.value=stripes ? (r*.213+g*.715+b*.072>.37 ? -1:1) : 0
     }
     car.userData.lamps=lampAnchor(mesh,shape)
-    glow=tailGlow(shape)
+    glow=tailGlow(shape,material)
     mesh.add(glow)
     // The four transforms retain independent spin and Ackermann angles.
     // The shader uses the same normal transformation as separate meshes.

@@ -65,6 +65,8 @@ function validateShape(data, model) {
 
 function validateDriver(car, arcade = false, modern = false) {
   if(modern){
+    if(Object.hasOwn(car,'tumblePitch'))requireValid(Number.isFinite(car.tumblePitch)&&Math.abs(car.tumblePitch)<=Math.PI&&
+      Number.isFinite(car.dynamics?.endRate)&&Math.abs(car.dynamics.endRate)<=7)
     if(Object.hasOwn(car,'tumbleRoll'))requireValid(Number.isFinite(car.tumbleRoll)&&Math.abs(car.tumbleRoll)<=Math.PI)
     requireValid(Math.abs(car.vx)<=150 && Math.abs(car.yaw)<=Math.PI+.01 && Math.abs(car.slip)<=Math.PI+.01 &&
       object(car.dynamics) && Math.abs(car.dynamics.yawRate)<=100 &&

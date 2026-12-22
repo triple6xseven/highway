@@ -1,5 +1,5 @@
 import {ChaseMount,chaseMountAllowed} from './chase-mount.js'
-import {bodyRollLift,centerRollXZ} from './tumble-presentation.js'
+import {chassisPose} from './tumble-presentation.js'
 import {sceneryOwner} from './scenery-owner.js'
 import {lazyScene} from './lazy-scene.js'
 import {cityScenePreparation,releaseCityMaps} from './city-scene-preparation.js'
@@ -437,10 +437,9 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       model.rotation.set((airborne?Math.atan(otherDeck.grade):otherPlane.pitch)+(car.airPitch||0),
         -Math.atan2(tmp.x,-tmp.z)-(car.yaw||0),airborne?(car.bank??otherPlane.roll):otherPlane.roll,'YXZ')
     }else model.rotation.set(Math.atan(tmp.y)+(car.airPitch||0),-Math.atan2(tmp.x,-tmp.z)-(car.yaw||0),0,'YXZ')
-    if(car.tumbleRoll){
-      model.rotation.z+=car.tumbleRoll
-      model.position.y+=bodyRollLift(model,car,car.tumbleRoll,car.airY,undefined,car.airPitch,model.rotation.x,model.rotation.z-car.tumbleRoll)
-      centerRollXZ(model,car.tumbleRoll)
+    if(car.tumbleRoll||car.tumblePitch){
+      const o=model.rotation,v=model.position
+      chassisPose(model,car,v.x,v.y,v.z,o.x,o.y,o.z,car.airPitch||0,car.airY,undefined,car.tumbleRoll,car.tumblePitch)
       model.userData.shadow.visible=false
     }
     model.userData.drive(steering?.angle,steering?.frontSpin,car.brake,car.roll,car.pitch,steering?.rearSpin)
@@ -652,10 +651,8 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     ramps(race,menu,wet,behind)
     const flicker=car=>!reduced&&car.invulnerable>0&&Math.cos(car.invulnerable*25)<-.47
     hero.visible=!fp&&!bonnet&&race.shot!=='rear'&&!flicker(p)
-    const rollBody=p.tumbleRoll||0
-    const liftRoll=bodyRollLift(hero,p,rollBody,p.airY,race.setup?.cgHeight,p.airPitch,bodyGrade+p.airPitch,bodyBank)
-    const heroY=(banked?deckY+p.airY:p.airY)+liftRoll
-    hero.position.set(p.x,heroY,0)
+    const rollBody=p.tumbleRoll||0,endBody=p.tumblePitch||0
+    const bodyTilt=Math.max(Math.abs(rollBody),Math.abs(endBody)),heroY=banked?deckY+p.airY:p.airY
     const fitting=garage&&showroom?.body
     if(fitting){
       const offset=showroom.turn-showroom.angle
@@ -665,10 +662,10 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
         showroom.turn-Math.atan2(Math.sin(offset),Math.cos(offset))*remaining
       showroom.lift=showroom.tilt+((showroom.lift||0)-showroom.tilt)*remaining
     }else if(showroom)showroom.angle=showroom.lift=0
-    hero.rotation.set(bodyGrade+p.airPitch,fitting?showroom.angle:-p.yaw,bodyBank+rollBody,'YXZ')
-    centerRollXZ(hero,rollBody,race.setup?.cgHeight)
-    hero.userData.shadow.visible=u.shadowRange.value>0&&p.airY<.1&&Math.abs(rollBody)<.12
-    groundShadow.visible=u.shadowRange.value>0&&!menu&&(p.airY>=.1||Math.abs(rollBody)>=.12)&&race.shot!=='rear'
+    const modelYaw=fitting?showroom.angle:-p.yaw
+    chassisPose(hero,p,p.x,heroY,0,bodyGrade+p.airPitch,modelYaw,bodyBank,p.airPitch,p.airY,race.setup?.cgHeight,rollBody,endBody)
+    hero.userData.shadow.visible=u.shadowRange.value>0&&p.airY<.1&&bodyTilt<.12
+    groundShadow.visible=u.shadowRange.value>0&&!menu&&(p.airY>=.1||bodyTilt>=.12)&&race.shot!=='rear'
     groundShadow.position.x=p.x
     groundShadow.position.y=.018+deckY
     groundShadow.rotation.set(roadPitch,-p.yaw,roadRoll,'YXZ')
@@ -904,16 +901,13 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     const rush=reduced?0:Math.min(.46,.0018*p.v)*(bonnet?1.32:1)
     if(course&&leader)pacer.draw(scene,leader,p,pose,w,h)
     const staging=menu?retainedScenery.current:null
-    const showFlight=(flightPose?.rise||flightPose?.pitch||flightPose?.roll)&&hero.visible&&!studio&&!menu&&!rear&&!fp&&!bonnet
+    const showFlight=(flightPose?.rise||flightPose?.pitch||flightPose?.roll||flightPose?.end)&&hero.visible&&!studio&&!menu&&!rear&&!fp&&!bonnet
     // Effects and lamps read the authoritative pose. Present the local
     // exterior only at submission and restore its source transform after.
     if(showFlight){
-      hero.position.y=heroY+flightPose.rise+(rollBody||flightPose.roll?
-        bodyRollLift(hero,p,rollBody+(flightPose.roll||0),p.airY+flightPose.rise,race.setup?.cgHeight,p.airPitch+flightPose.pitch,bodyGrade+p.airPitch+flightPose.pitch,bodyBank)-liftRoll:0)
-      hero.rotation.x=bodyGrade+p.airPitch+flightPose.pitch
-      hero.rotation.z=bodyBank+rollBody+(flightPose.roll||0)
-      hero.position.x=p.x;hero.position.z=0
-      centerRollXZ(hero,rollBody+(flightPose.roll||0),race.setup?.cgHeight)
+      const pitch=p.airPitch+flightPose.pitch
+      chassisPose(hero,p,p.x,heroY+flightPose.rise,0,bodyGrade+pitch,modelYaw,bodyBank,pitch,
+        p.airY+flightPose.rise,race.setup?.cgHeight,rollBody+(flightPose.roll||0),endBody+(flightPose.end||0))
     }
     try{
       staging?.menu?.(scene)
@@ -922,11 +916,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
         fp&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,race.time,look):undefined)
     }finally{
       if(showFlight){
-        hero.position.y=heroY
-        hero.rotation.x=bodyGrade+p.airPitch
-        hero.rotation.z=bodyBank+rollBody
-        hero.position.x=p.x;hero.position.z=0
-        centerRollXZ(hero,rollBody,race.setup?.cgHeight)
+        chassisPose(hero,p,p.x,heroY,0,bodyGrade+p.airPitch,modelYaw,bodyBank,p.airPitch,p.airY,race.setup?.cgHeight,rollBody,endBody)
       }
       staging?.finish?.()
     }

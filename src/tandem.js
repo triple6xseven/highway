@@ -312,6 +312,11 @@ export class MountainMatch {
       const diff=(actual.tumbleRoll||0)-body,next=body+weight*Math.atan2(Math.sin(diff),Math.cos(diff))
       this.remote.tumbleRoll=Math.atan2(Math.sin(next),Math.cos(next))
     }
+    const pitch=this.remote.tumblePitch||0
+    if(pitch||actual.tumblePitch){
+      const diff=(actual.tumblePitch||0)-pitch,next=pitch+weight*Math.atan2(Math.sin(diff),Math.cos(diff))
+      this.remote.tumblePitch=Math.atan2(Math.sin(next),Math.cos(next))
+    }
     // Keep the channel open through the acknowledgement of both final inputs.
     // An early return to the lobby must not strand the other car at the line.
     if(this.mine.done && this.theirs.done && this.confirmed===this.local &&

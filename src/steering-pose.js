@@ -8,8 +8,10 @@ export class SteeringPose {
   frontSpin=0
   rearSpin=0
   time=0
+  frontExcess=0
+  rearExcess=0
 
-  update(car,dt,reset,reduced,time,radius=.345) {
+  update(car,dt,reset,reduced,time,radius=.345,remoteTread=0) {
     // A validated playback pose has already reconstructed the measured
     // rack. Live visual countersteer and time accumulation would alter it.
     if(car.recordedRack){
@@ -41,8 +43,19 @@ export class SteeringPose {
       this.angle=target+(error+transient)*decay
       this.rate=(this.rate-frequency*transient)*decay
     }
+    if (reset){this.frontExcess=this.rearExcess=0}
     if (reset || !d) {
-      this.frontSpin=this.rearSpin=car.s/radius%tau
+      // A ground pose still supplies ordinary travel. Only integrate the
+      // extra rotation of a measured spinning axle, and retain its phase
+      // on release instead of snapping the rim back to the parked angle.
+      if(remoteTread&&!reset&&dt>0&&time>this.time){
+        const excess=Math.max(0,Math.abs(remoteTread)-(car.v||0))*Math.min(.1,time-this.time)/radius
+        if(remoteTread<0)this.frontExcess=(this.frontExcess+excess)%tau
+        else this.rearExcess=(this.rearExcess+excess)%tau
+      }
+      const base=car.s/radius%tau
+      this.frontSpin=this.frontExcess?(base+this.frontExcess)%tau:base
+      this.rearSpin=this.rearExcess?(base+this.rearExcess)%tau:base
     } else if (time>this.time) {
       // A spinning driven axle and a locked handbrake can have very
       // different tread speeds even when the car slides at constant speed.

@@ -185,3 +185,26 @@ test('spark bursts expire, survive a brief reduced-motion toggle, and reset on t
   tick(1/60)
   assert.equal(sparks.visible,false)
 })
+
+test('lateral flight and roof slides cannot leave tyre smoke or marks; the same slip on tyres can',async()=>{
+  const {stepVehicle,initVehicle}=await import('../src/physics/vehicle.js')
+  const {ruleset,stepSeconds:dt}=await import('../src/physics/version.js')
+  const {getSetup}=await import('../src/physics/profiles.js')
+  for(const mode of ['road','roof','flight']){
+    const p=initVehicle({v:22,yaw:.55,airborne:mode==='flight',airY:mode==='flight'?7:0,tumbleRoll:mode==='roof'?Math.PI:0})
+    const road={preset:'pro',version:ruleset,grip:1},setup=getSetup(0)
+    const scene=new T.Scene(),draw=makeSkid(scene,(d,x,out)=>out.set(x,0,-d))
+    let maxClouds=0,marked=0
+    for(let i=0;i<36;i++){
+      stepVehicle(p,dt,{},setup,road)
+      const d=p.dynamics
+      assert.equal(d.frontLoad+d.rearLoad>0,mode==='road')
+      assert(Math.abs(p.slip)>.3)
+      draw(p,dt,0,true,true,false)
+      maxClouds=Math.max(maxClouds,scene.children[1].geometry.instanceCount)
+      if(scene.children[0].visible)marked++
+    }
+    assert.equal(maxClouds>0,mode==='road',mode+' smoke')
+    assert.equal(marked>0,mode==='road',mode+' tracks')
+  }
+})

@@ -1,3 +1,4 @@
+import {tyreContactFX} from './tyre-contact-fx.js'
 import {burnoutScrub} from './physics/burnout.js'
 import {makeLandingSound} from './landing-sound.js'
 import {makeThunder} from './thunder.js'
@@ -660,9 +661,10 @@ export class Radio {
     const slip = player.prototype>1?0:player.slip != null
       ? Math.min(1.65, (2.9*Math.abs(player.slip)+.48*player.handbrake)*Math.min(1,player.v/17))
       : player.airborne ? 0 : player.steer ** 2 * speed + player.brake
-    const tyre=Math.max(slip,Math.abs(burnoutScrub(player)))
+    const contact=tyreContactFX(player)
+    const tyre=contact?Math.max(slip,Math.abs(burnoutScrub(player))):0
     const tyrePitch=1250+(player.slip!=null?780:500)*tyre,tyreVolume=.095*tyre
-    const gravel=trailTyre(player,tyrePitch,tyreVolume,this.tread)
+    const gravel=contact&&trailTyre(player,tyrePitch,tyreVolume,this.tread)
     follow(tyres.pitch,gravel?this.tread.pitch:tyrePitch,t,.09,.5)
     follow(tyres.volume,gravel?this.tread.volume:tyreVolume,t,.07)
   }

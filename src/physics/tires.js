@@ -24,20 +24,35 @@ export function tire(d,p,setup,road,front,u,v,dt,boostFront,burn=0) {
   const wheel = front?d.frontWheel:d.rearWheel
   const scale = Math.sqrt(u*u+12)
   const spinning = clamp((Math.abs(wheel-u)/scale-.14)*2,0,1)
-  const alpha = Math.atan2(v,scale)
+  // scale is strictly positive; atan2(±0, scale) is exactly ±0.
+  // Never apply a deadband to a small but real sideslip.
+  const lateralWork=v!==0
+  const alpha=lateralWork?Math.atan2(v,scale):v
   let response=alpha,recovery=1
   if(d.deflection!=null){
     // Integrate lateral tread flex over distance. Release old flex on a
     // reversal before building force in the other direction. No lateral
     // work can be supplied by a contact pushing in the slip direction.
-    const length=(front ? .46 : .68)*(.67+.33*setup.mass/1460)
-    const k=1-Math.exp(-dt*Math.max(11,Math.abs(u))/length)
-    const stored=front?d.frontFlex:d.rearFlex
-    response=(alpha*stored>0?stored:0)*(1-k)+k*alpha
-    const scrub=clamp((Math.abs(alpha)-.087)*4.3,0,1)*clamp((Math.abs(u)-2)/8,0,1)
+    if(!lateralWork){
+      // Zero slip releases flex of either sign; the same interpolation
+      // evaluates to positive zero. Keep updating longitudinal slip and
+      // the independent scrub/recovery state after a slide.
+      response=0
+    }else{
+      const length=(front ? .46 : .68)*(.67+.33*setup.mass/1460)
+      const k=1-Math.exp(-dt*Math.max(11,Math.abs(u))/length)
+      const stored=front?d.frontFlex:d.rearFlex
+      response=(alpha*stored>0?stored:0)*(1-k)+k*alpha
+    }
     const before=front?d.frontSlide:d.rearSlide
-    const sliding=before+(scrub-before)*(scrub>before?scrubAttack(dt):scrubRelease(dt))
-    recovery-=sliding*(hot ? .043 : street ? (front?.048:.105) : front ? .063 : .086)
+    let sliding=0
+    // Below either onset the authored scrub target is exactly zero. Do
+    // not run an attack/release filter if its history is also empty.
+    if(before!==0||Math.abs(alpha)>.087&&Math.abs(u)>2){
+      const scrub=clamp((Math.abs(alpha)-.087)*4.3,0,1)*clamp((Math.abs(u)-2)/8,0,1)
+      sliding=before+(scrub-before)*(scrub>before?scrubAttack(dt):scrubRelease(dt))
+      recovery-=sliding*(hot ? .043 : street ? (front?.048:.105) : front ? .063 : .086)
+    }
     if(front){d.frontFlex=load>0?response:0;d.frontSlide=sliding}
     else{d.rearFlex=load>0?response:0;d.rearSlide=sliding}
   }
@@ -76,7 +91,7 @@ export function tire(d,p,setup,road,front,u,v,dt,boostFront,burn=0) {
   const tireRate=front?setup.frontTireRate:setup.rearTireRate
   if(tireRate)stiffness*=tireRate
   const shape=street?1.35:1.43
-  const side=-Math.sin(shape*Math.atan(stiffness*response))
+  const side=lateralWork?-Math.sin(shape*Math.atan(stiffness*response)):-response
   const hand = front?0:hot?linePressure(d,p):p.handbrake
   let torque = d.axleTorque*fraction*(1-hand)*(1-(1-setup.diff)*skew)
   // Limit launch spin without erasing the driver's ability to kick out the rear.

@@ -1,3 +1,4 @@
+import {encodeTread,readTread} from './city/tyre-cue.js'
 import {Duel,profile,pose} from './duel.js'
 import {driver,snapshot,readPose,moveCityDriver} from './city/session.js'
 import {CrewContact} from './ride-contact.js'
@@ -33,7 +34,10 @@ export class PassengerLink {
     }
     const car=g.city?snapshot(p,stopped):pose(p,m.arcade)
     if(stopped&&!g.city)car.v=car.vx=car.nitro=0
-    return {seq:++this.seq,car,who:this.pendingWho,warp:b.warps||0,safe:now<b.match.localSafeUntil||undefined}
+    const packet={seq:++this.seq,car,who:this.pendingWho,warp:b.warps||0,safe:now<b.match.localSafeUntil||undefined}
+    const tread=g.city&&encodeTread(p,stopped)
+    if(tread)packet.tread=tread
+    return packet
   }
   // The receiving peer cannot display an unknown seat from motion alone.
   // Keep the introduction, not a stale pose, until the transport accepts it.
@@ -69,6 +73,8 @@ export class PassengerLink {
       if(!d.previous||o.prototype!==car.prototype||o.ridge!==car.ridge||
          d.previous.warp!==data.warp||distance(o.x,o.z,car.x,car.z)>48)Object.assign(o,car)
       d.previous={car,warp:data.warp}
+      const tread=!m.away&&readTread(data.tread,car)
+      if(tread)d.previous.tread=tread
       d.lead=m.lead
     }else{
       const initial=!d.previous||data.warp!==d.previous.warps

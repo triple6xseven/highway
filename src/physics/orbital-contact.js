@@ -1,3 +1,4 @@
+import {endTouches} from './endwise.js'
 import {gravity,airborneRotation,liftOff,touchdown} from './suspension.js'
 
 const clamp=(value,lo,hi)=>Math.max(lo,Math.min(hi,value))
@@ -63,7 +64,7 @@ export function orbitalAir(p,course,road,dt,setup=null){
     p.airY+=from.y-here.y+(p.airV-.5*gravity*dt)*dt
     p.airV-=gravity*dt
     airborneRotation(p,dt,p.v,Math.atan(here.grade),.53)
-    if(p.airY>0)return
+    if(!endTouches(p,setup,p.airY,here.grade*p.v+here.crossSlope*p.vx-p.airV))return
     const relative=here.grade*p.v+here.crossSlope*p.vx-p.airV
     if(p.dynamics.airTime>.09)p.landings++
     p.v*=1-touchdown(p,relative,p.airPitch,setup)

@@ -1,4 +1,5 @@
-import {freeRoll,landRoll,settleRoll,tireSupport} from './air-chassis.js'
+import {bothAxes,landBoth,landEnd,settleBoth,settleEnd} from './endwise.js'
+import {freeRoll,landRoll,rollRadius2,settleRoll,tireSupport} from './air-chassis.js'
 import { clamp } from './assists.js'
 
 export const gravity = 9.81
@@ -91,8 +92,12 @@ export function touchdown(p,closing,pitchError,setup=null){
     p.pitchRate+=clamp((d.flightRate||0)*.64-(pitchError+p.pitch)*shock*.17,-1.05,1.05)*kick
   }else p.pitchRate+=clamp(pitchError*3.1+(d.flightRate||0)*.6,-.98,.98)*kick
   if(setup&&p.tumbleRoll!=null&&!p.prototype){
-    if(p.tumbleRoll)landRoll(p,setup,shock)
-    else d.bankRate=0
+    if(bothAxes(p))landBoth(p,setup,shock,rollRadius2(setup))
+    else{
+      if(p.tumbleRoll)landRoll(p,setup,shock)
+      else d.bankRate=0
+      if(p.tumblePitch!=null)landEnd(p,setup,shock,pitchError)
+    }
   }else p.rollRate+=clamp(d.bankRate||0,-.28,.28)*kick
   p.rollRate+=clamp(shock*.052*Math.sin(p.slip||0),-.76,.76)
   // Soft compression absorbs most vertical energy. Lateral scrub scales
@@ -147,8 +152,8 @@ export function loadAxles(p,d,setup,road,dt) {
   const front = clamp(setup.frontWeight*normal-lever*pitch/setup.wheelbase,
     .055*normal,.945*normal)
   // A car resting on its roof cannot drive through the chassis.
-  if(p.tumbleRoll&&!p.prototype){
-    const supported=tireSupport(p.tumbleRoll)
+  if((p.tumbleRoll||p.tumblePitch)&&!p.prototype){
+    const supported=tireSupport(p.tumbleRoll,p.tumblePitch)
     d.frontLoad=setup.mass*front*supported
     d.rearLoad=setup.mass*(normal-front)*supported
     d.transfer=clamp(setup.mass*roll/setup.track,-.48*setup.mass*normal,.48*setup.mass*normal)*supported
@@ -160,7 +165,13 @@ export function loadAxles(p,d,setup,road,dt) {
 }
 
 export function suspend(p,d,setup,dt) {
-  if(p.tumbleRoll!=null&&!p.prototype&&(p.tumbleRoll||d.bankRate))settleRoll(p,setup,dt)
+  if(!p.prototype&&(p.tumbleRoll||d.bankRate||p.tumblePitch||d.endRate)){
+    if(bothAxes(p))settleBoth(p,setup,dt,rollRadius2(setup))
+    else{
+      if(p.tumbleRoll!=null&&(p.tumbleRoll||d.bankRate))settleRoll(p,setup,dt)
+      if(p.tumblePitch!=null&&(p.tumblePitch||d.endRate))settleEnd(p,setup,dt)
+    }
+  }
   const w = setup.stiffness
   const damper = 2*w*setup.damping
   const roll = d.ay*setup.cgHeight/rollInertia(setup)

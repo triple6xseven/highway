@@ -5,9 +5,9 @@ import {passRestartInput} from '../src/pass-restart-input.js'
 import {City} from '../src/city/drive.js'
 import {climbs} from '../src/city/climbs.js'
 import {Drift} from '../src/drift.js'
-import {startPass,activatePass,stepPass} from '../src/touge-run.js'
+import {startPass,activatePass,passCommand,stepPass} from '../src/touge-run.js'
 import {resetPassCar} from '../src/ride-contact.js'
-import {stepSeconds} from '../src/physics/version.js'
+import {tuneRuleset,stepSeconds} from '../src/physics/version.js'
 
 function controls(t,getDrive){
   const nodes=Object.fromEntries(['hud','thumbGuide','stick','left','right','gas','brake','handbrake','nitro'].map(id=>[id,
@@ -113,3 +113,37 @@ for(const ended of ['pointerup','pointercancel','lostpointercapture','rejected',
     assert.equal(g.player.s,0)
   })
 }
+
+for(const release of [true,false])test('Pass Recover clears old actuator state, '+(release?'released gas stays parked':'held touch drives the very first tick'),t=>{
+  const g=new Drift(668,31)
+  assert(startPass(g,'practice',1,{index:0,preset:'pro'}))
+  const p=g.player,{input,gas}=controls(t,()=>g)
+  function step(){
+    const cmd=input.sample(stepSeconds)
+    assert(activatePass(g,cmd))
+    g.step(stepSeconds,passCommand(g,cmd));stepPass(g)
+    return cmd
+  }
+  gas('pointerdown')
+  for(let i=0;i<800&&!p.shift;i++)step()
+  assert(p.shift>0&&p.boost>.9,'recover during a real loaded upshift')
+  if(release)gas('pointerup')
+  resetPassCar(g,false)
+  const s=p.s
+  assert(p.v===0&&p.boost===0&&p.brake===0&&p.handbrake===0&&p.shift===0)
+  const first=step()
+  assert.equal(first.throttle,release?0:1)
+  assert.equal(p.boost>0,!release,'the next real sample reaches the engine')
+  for(let i=0;i<119;i++)step()
+  if(release)assert.equal(p.s,s,'must not coast from stale throttle on the sloping course')
+  else assert(p.s>s+1,'no second tap')
+})
+
+test('old recovery mechanics are preserved for archived sessions',()=>{
+  const g=new Drift(668,31)
+  assert(startPass(g,'practice',1,{index:0,preset:'sport'}))
+  g.surface.version=tuneRuleset
+  Object.assign(g.player,{boost:.75,brake:.6,handbrake:.4,shift:.12})
+  resetPassCar(g,false)
+  assert.deepEqual(['boost','brake','handbrake','shift'].map(key=>g.player[key]),[.75,.6,.4,.12])
+})

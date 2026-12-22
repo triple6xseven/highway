@@ -7,7 +7,14 @@ export function echoPaint(car,echo,prepare=true){
   // Match the striped horizon. Anchor the bands in body metres and fade
   // them below a pixel so the silhouette stays still at speed.
   const body=car.children[0].children[0]
-  body.children[0].visible=!echo
+  const glow=body.children[0],canopy=glow.material.uniforms?.echo
+  if(canopy){
+    // Replays tint the body with alpha: draw the glazing after it, but
+    // suppress the real tail bloom without hiding the two-in-one mesh.
+    canopy.value=echo?1:0
+    glow.renderOrder=echo?1:0
+  }
+  else glow.visible=!echo
   if(prepare){
     const mat=body.material
     if(!mat.uniforms.replay){

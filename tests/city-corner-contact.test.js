@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {City} from '../src/city/drive.js'
+import {configureDrive} from '../src/physics/session.js'
+import {drive3Ruleset,ruleset} from '../src/physics/version.js'
 import {walls} from '../src/city/walls.js'
 import {obstacles} from '../src/city/blocks.js'
 import {half,wrap} from '../src/city/atlas.js'
@@ -63,16 +65,35 @@ test('Angled corner across the toroidal seam rejects only the air gap; real cont
   assert.equal(race.hits,1)
 })
 
-test('A rounded underside near miss does not bounce, but a real roof underside retains vertical and hit behavior',()=>{
+for(const version of [drive3Ruleset,ruleset])test('A rounded underside near miss does not bounce, but a real roof underside retains vertical and hit behavior: '+version,()=>{
   const block={x:0,z:0,w:1,d:1,y:1.55,top:3}
   const race=new City(1,1,'sport'),p=race.player
+  assert(configureDrive(race,'sport',null,{},version))
+  race.surface.free=true
   const jump={altitude:.4,airV:5,pitchRate:0}
   Object.assign(p,jump,{x:block.w*.5+width+.115,z:block.d*.5+length+.130,azimuth:0})
   walls(race,.1,[block])
   assert.equal(p.altitude,jump.altitude)
   assert.equal(p.airV,jump.airV)
+  assert.equal(p.pitchRate,0)
   Object.assign(p,jump,{x:0,z:0})
   walls(race,.1,[block])
-  assert.ok(p.altitude<.21 && p.airV<0 && p.pitchRate<0)
+  assert.ok(p.altitude<.21 && p.airV<0)
+  assert.equal(p.airV,-1.6,'the vertical rebound is the same in both revisions')
+  if(version===drive3Ruleset){
+    assert.ok(p.pitchRate<0)
+    assert.equal(p.pitchRate,-.36)
+    assert.equal(p.dynamics.endRate,undefined)
+  }else{
+    assert.equal(p.pitchRate,0)
+    assert.equal(p.dynamics.endRate,0,'a centred slab does not have a pitching lever')
+    for(const z of [-1.6,1.6]){
+      Object.assign(p,jump,{z})
+      p.dynamics.endRate=0
+      walls(race,.1,[block])
+      assert.ok(p.altitude<.21 && z*p.dynamics.endRate<0)
+      assert.ok(Math.abs(p.airV+z*p.dynamics.endRate+1.6)<1e-10,'the local contact point rebounds once')
+    }
+  }
   assert.equal(race.hits,0)
 })

@@ -1,3 +1,4 @@
+import {ruleset} from './physics/version.js'
 import {createJudge} from './physics/drift-score.js'
 import {resetContact} from './physics/vehicle.js'
 import {overlap,resolve} from './physics/body-contact.js'
@@ -62,13 +63,18 @@ export function resetRoadCar(g){
   const p=g.player
   p.yaw=p.heading=p.slip=p.steer=p.vx=p.pitch=p.roll=p.pitchRate=p.rollRate=0
   if('tumbleRoll' in p)p.tumbleRoll=0
+  if('tumblePitch' in p)p.tumblePitch=0
   p.slipRate=p.wheel=p.impact=p.nitro=0
   p.v=!g.handling&&'bestChain' in g?12:0
   p.reverseSpeed=p.reverseHold=0
   p.reverse=false
   p.gear=1
   p.rpm=925
+  // Reposition a stationary car, not a loaded clutch. The input controller
+  // is untouched; a still-held pedal is sampled normally on the next tick.
+  if(g.surface?.version===ruleset)p.boost=p.brake=p.handbrake=p.shift=0
   p.x=Math.sign(p.x||1)*(g.updateRamps?1.9:1.55)
+  g.settleRecoveryDeck?.()
   // A road recovery moves across the bank, so end any old flight above
   // another lane and let the normal renderer sample the new tyre contact.
   if(g.course?.banked){

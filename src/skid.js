@@ -1,3 +1,4 @@
+import {tyreContactFX} from './tyre-contact-fx.js'
 import {burnoutScrub} from './physics/burnout.js'
 import * as T from 'three'
 import {uploadPrefix} from './buffer-prefix.js'
@@ -215,15 +216,16 @@ export function makeSkid(scene,at,space=null){
       spark.drift=.2+random()*5.6
     }
   }
-  function update(p,dt,wet,enabled,eco,reduced,eye=p,banked=null){
+  function update(p,dt,wet,enabled,eco,reduced,eye=p,banked=null,remoteScrub=0){
     if(!enabled){
       tread.visible=smoke.visible=sparks.visible=false
       previous=null
       return
     }
     const s=p.s,slip=p.slip||0
-    const scrub=burnoutScrub(p)
-    const amount=(space||banked)&&p.airY>.05?0:Math.max(Math.abs(scrub),fade(Math.abs(slip),.062,.45)*fade(p.v,3,18))
+    const contact=tyreContactFX(p)&&!((space||banked)&&p.airY>.05)
+    const scrub=contact?(remoteScrub||burnoutScrub(p)):0
+    const amount=!contact?0:Math.max(Math.abs(scrub),fade(Math.abs(slip),.062,.45)*fade(p.v,3,18))
     const reset=previous!==p||s<oldS||s-oldS>16||
       space&&(Math.abs(space.wrap(p.z-oldZ))>16||Math.abs(space.wrap(p.x-oldX))>16)
     if(reset){

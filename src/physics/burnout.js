@@ -1,10 +1,10 @@
 // A deliberate two-pedal, low-speed manoeuvre. These are pedal, brake and
 // contact-patch forces, never prescribed speed, yaw, steering or scored slip.
-import {ruleset} from './version.js'
+import {hasDrive3Rules} from './version.js'
 
 const unit=x=>Math.min(1,Math.max(0,x))
 export function twoPedals(p,road,input){
-  return road.version===ruleset&&!p.prototype&&!p.airborne&&!p.dynamics?.recovering&&p.gear===1&&!input.nitro&&
+  return hasDrive3Rules(road.version)&&!p.prototype&&!p.airborne&&!p.dynamics?.recovering&&p.gear===1&&!input.nitro&&
     (input.handbrake||0)<.08&&input.throttle>=.72&&input.brake>=.72
 }
 export function lineLock(p,d,road,input){

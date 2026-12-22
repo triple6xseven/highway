@@ -30,19 +30,59 @@ const crown=z=>Math.exp(-((z+1.405)**2)/.115)
 const shapeFront=z=>smooth((-.943-z)/.18)
 const endFace=(rear,x)=>bent(rear?2.20:-2.18,x)
 
+// The translucent skin and the opaque seals share the very same stations.
+// Only the two short sun bands stay opaque; the real seats and cage sit
+// behind all six panes. Nothing here runs during a frame.
+const frontPane=[-.927,-.326],backPane=[.758,1.375]
+const roofRail=(s,z,h,w)=>[[0,h,z],[s*.73*w,h-.01,z],
+  [s*(w-.036),h-.033,z],[s*w,h-.053,z],[s*(w-.004),h-.065,z]]
+const sill=(s,z,interpolate)=>[s*.854,interpolate(body,z)[1]-.011,z]
+const mixPoint=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t)
+export function zxcPanes(add,interpolate){
+  for(const [a,b] of [frontPane,backPane]){
+    const zs=[a,...cab.map(c=>c[0]).filter(z=>z>a&&z<b),b]
+    add(zs.map(z=>{
+      const [h,w]=interpolate(cab,z),edge=w-.036
+      // Centre and outer edges meet the stamped seal exactly; a shallow
+      // gutter gives the glass a continuous crown rather than a flat card.
+      return [-1,-.73*w/edge,-.39,0,.39,.73*w/edge,1].map(t=>{
+        const q=Math.abs(t)*edge,m=.73*w
+        const drop=q<=m?.01*(q/m)**2:.01+.023*(q-m)/(edge-m)
+        return [t*edge,h-drop,z]
+      })
+    }),[0,1,0])
+  }
+  for(const s of sides){
+    const upper=z=>{
+      if(z<=.703){const [h,w]=interpolate(cab,z);return roofRail(s,z,h,w)[4]}
+      // The forward-hooked C pillar defines the true quarter aperture.
+      const [h,w]=interpolate(cab,.703),end=sill(s,1.093,interpolate)
+      return mixPoint(roofRail(s,.703,h,w)[4],end,(z-.703)/.390)
+    }
+    const row=z=>{
+      const top=upper(z),low=sill(s,z,interpolate),mid=mixPoint(top,low,.5)
+      mid[0]+=s*Math.min(.009,.028*Math.max(0,top[1]-low[1]))
+      return [top,mid,low]
+    }
+    // Keep the 72 mm B post opaque and leave the hooked C post bare.
+    for(const zs of [[-.852,-.39,-.285,-.125,.27,.386],[.458,.557,.703,.897,1.093]])
+      add(zs.map(row),[s,0,0])
+  }
+}
+
 function cockpit(p,m,{interpolate,pipe}){
   const {paint,carbon,black,glass,steel,trim}=m, tube=trim(0xd8d5ca,.19),seat=trim(0x161a20,.06),rubberSeal=trim(0x272b2f,.11)
-  // Windshield and rear screen have a glazed lower band, tinted header and
-  // a clear centre. Real cage tubes and seats remain visible through them.
   for(const s of sides){
-    const roof=cab.map(([z,h,w])=>[[0,h,z],[s*.73*w,h-.01,z],
-      [s*(w-.036),h-.033,z],[s*w,h-.053,z],[s*(w-.004),h-.065,z]])
-    for(let i=1;i<roof.length;i++){
-      const clear=i===2||i===9,window=i===1||i===3||i===10
-      const mat=clear?null:window?glass:paint(1.05)
-      p.sweep([roof[i-1],roof[i]],[mat,mat,paint(.93),carbon])
+    const roof=cab.map(([z,h,w])=>roofRail(s,z,h,w))
+    const cuts=[...cab.map(c=>c[0]),...frontPane,...backPane].sort((a,b)=>a-b)
+    const strips=cuts.map(z=>roofRail(s,z,...interpolate(cab,z)))
+    for(let i=1;i<strips.length;i++){
+      const z=(cuts[i]+cuts[i-1])*.5
+      const clear=(z>frontPane[0]&&z<frontPane[1])||(z>backPane[0]&&z<backPane[1])
+      const screen=z<-.285||z>.703,mat=clear?null:screen?glass:paint(1.05)
+      p.sweep([strips[i-1],strips[i]],[mat,mat,paint(.93),carbon])
     }
-    const foot=(z,u=0)=>[s*(.854+u),interpolate(body,z)[1]-.011,z]
+    const foot=z=>sill(s,z,interpolate)
     const sideWindow=cab.map(([z,h,w])=>[[s*(w-.004),h-.065,z],foot(z)])
     // The E46's distinct forward-hooked C-pillar; the quarter window
     // ends in a short upkick instead of running to the base of the screen.

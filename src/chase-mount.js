@@ -36,7 +36,7 @@ export class ChaseMount {
   off(){this.ready=false;this.armed=false;this.driver=this.game=this.peer=null}
   update(g,dt,heading,lane,w,h,reset=false){
     const p=g.player,v=Number.isFinite(p.v)?Math.abs(p.v):0,pace=smooth(4,64,v),s=p.s||0,x=p.x||0,z=p.z||0
-    const now=g.time??0,peer=g.match??g.openLAN??null,air=p.airborne||p.airY>.14||Math.abs(p.tumbleRoll||0)>.24
+    const now=g.time??0,peer=g.match??g.openLAN??null,air=p.airborne||p.airY>.14||Math.max(Math.abs(p.tumbleRoll||0),Math.abs(p.tumblePitch||0))>.24
     reset=reset||!this.ready||this.game!==g||this.peer!==peer||this.driver!==p||this.w!==w||this.h!==h||
       (!Number.isFinite(dt)||dt<0||dt>.16)||now<this.clock||now-this.clock>.28||this.warps!==(g.warps||0)||
       Math.max(Math.abs(s-this.s),Math.abs(g.city?cityDelta(x-this.x):x-this.x),Math.abs(g.city?cityDelta(z-this.z):z-this.z))>Math.max(14,dt*(v+18)*2)

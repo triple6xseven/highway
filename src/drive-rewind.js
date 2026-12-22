@@ -5,12 +5,11 @@ import {freePause} from './online-pause.js'
 // branchable history only owns the local car and tyre integrators. World
 // clocks, other seats, consumables, purchases and discoveries never rewind.
 const rate=30,slots=rate*10+1
-const body='s x z altitude azimuth yaw heading slip v vx mx mz steer brake handbrake boost nitro rpm gear roll tumbleRoll rollRate pitch pitchRate bank airY airV airPitch grade strut strutRate airborne crestLoad shift flight slipRate recovery flightLength ridge climb wheel rearGrip backTimer kerbLift reverseSpeed reverseHold'.split(' ')
-const wheel='longitudinal lateral yawRate wheelAngle ax ay frontSlip rearSlip frontLongSlip rearLongSlip frontWheel rearWheel transfer turbo torque preLanding landing recovering deflection heaveRate airTime flightGravity flightAngle flightRate bankRate frontFlex rearFlex frontSlide rearSlide support'.split(' ')
+const body='s x z altitude azimuth yaw heading slip v vx mx mz steer brake handbrake boost nitro rpm roll tumbleRoll tumblePitch rollRate pitch pitchRate bank airY airV airPitch grade strut strutRate airborne crestLoad shift flight slipRate recovery flightLength climb wheel rearGrip backTimer kerbLift reverseSpeed reverseHold'.split(' ')
+const wheel='longitudinal lateral yawRate wheelAngle ax ay frontSlip rearSlip frontLongSlip rearLongSlip frontWheel rearWheel transfer turbo torque preLanding landing recovering deflection heaveRate airTime flightGravity flightAngle flightRate bankRate endRate frontFlex rearFlex frontSlide rearSlide support'.split(' ')
 const width=body.length+wheel.length
-const turn=new Set(['yaw','heading','azimuth','slip','tumbleRoll'])
+const turn=new Set(['yaw','heading','azimuth','slip','tumbleRoll','tumblePitch'])
 const flags=body.indexOf('airborne')
-const road=body.indexOf('ridge')
 const from=(index,back)=>((index-back+slots)%slots)*width
 
 export const allowsRewind=g=>!!(g?.player?.alive&&!g.player.prototype&&!g.arena?.active&&!g.trial&&!g.lesson&&
@@ -49,7 +48,9 @@ export class DriveRewind{
     this.index=(this.index+1)%slots
     let j=this.index*width
     for(const k of body)a[j++]=p[k]||0
-    a[this.index*width+flags]=(p.airborne?1:0)|(p.reverse?2:0)
+    // Gear (1..6), City road id (0..11) and held booleans are discrete.
+    // Reuse two words for the continuous pitch and its angular velocity.
+    a[this.index*width+flags]=(p.airborne?1:0)|(p.reverse?2:0)|((p.gear||0)<<2)|((p.ridge||0)<<5)
     if(p.dynamics)for(const k of wheel)a[j++]=p.dynamics[k]||0
     this.size=Math.min(slots,this.size+1)
   }
@@ -74,7 +75,7 @@ export class DriveRewind{
     const f=this.seconds*rate,n=Math.min(this.size-1,Math.floor(f))
     const a=this.data,i=from(this.index,n),j=from(this.index,Math.min(this.size-1,n+1))
     // A portal is a seam between two coordinate spaces. Do not mix them.
-    const blend=a[i+road]===a[j+road]?f-n:0
+    const blend=(a[i+flags]>>>5)===(a[j+flags]>>>5)?f-n:0
     const p=g.player
     for(let k=0;k<body.length;k++){
       const name=body[k]
@@ -82,12 +83,13 @@ export class DriveRewind{
         const bits=a[i+k]
         if('airborne' in p)p.airborne=!!(bits&1)
         if('reverse' in p)p.reverse=!!(bits&2)
+        if('gear' in p)p.gear=(bits>>2)&7
+        if('ridge' in p)p.ridge=bits>>>5
         continue
       }
       if(!(name in p))continue
       const u=a[i+k],v=a[j+k],d=v-u
-      if(name==='gear'||name==='ridge')p[name]=u
-      else if(turn.has(name))p[name]=angle(u+angle(d)*blend)
+      if(turn.has(name))p[name]=angle(u+angle(d)*blend)
       else if(g.city&&(name==='x'||name==='z'))p[name]=wrap(u+wrap(d)*blend)
       else p[name]=u+d*blend
     }

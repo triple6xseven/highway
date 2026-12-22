@@ -3,11 +3,12 @@
 // uses YXZ: R_y(yaw) R_x(pitch) R_z(bank + a). This includes the projected
 // forward component when pitching on a slope; it isn't a screen-space nudge.
 const pivotRise=(a,cg,pitch,bank)=>cg*Math.cos(pitch)*(Math.cos(bank)-Math.cos(bank+a))
-export function centerRollXZ(model,a,cg=.51){
-  if(!a)return
+export function centerRollXZ(model,a,cg=.51,end=0){
+  if(!a&&!end)return
   const {x:pitch,y:yaw,z:full}=model.rotation,bank=full-a
   const across=cg*(Math.sin(full)-Math.sin(bank))
-  const forward=cg*Math.sin(pitch)*(Math.cos(bank)-Math.cos(full))
+  const forward=end?cg*(Math.sin(pitch-end)*Math.cos(bank)-Math.sin(pitch)*Math.cos(full)):
+    cg*Math.sin(pitch)*(Math.cos(bank)-Math.cos(full))
   const c=Math.cos(yaw),s=Math.sin(yaw)
   model.position.x+=c*across+s*forward
   model.position.z+=c*forward-s*across
@@ -35,11 +36,15 @@ function hull(geometry){
   return h
 }
 
-export function bodyRollLift(model,p,a,airY,cg=.51,pitch=0,worldPitch=pitch,bank=0){
-  if(!a)return 0
-  const coarse=Math.max(pivotRise(a,cg,worldPitch,bank),
+export function bodyRollLift(model,p,a,airY,cg=.51,pitch=0,worldPitch=pitch,bank=0,end=0){
+  if(!a&&!end)return 0
+  const turn=Math.max(Math.abs(a),Math.abs(end))
+  const pivot=end?cg*(Math.cos(worldPitch)*Math.cos(bank)-Math.cos(worldPitch+end)*Math.cos(bank+a)):
+    pivotRise(a,cg,worldPitch,bank)
+  pitch+=end
+  const coarse=Math.max(pivot,
     .88*Math.abs(Math.sin(a))-1.28*Math.min(0,Math.cos(a))-Math.max(0,airY||0))
-  if(Math.abs(a)<=.10||airY>3.1)return coarse
+  if(turn<=.10||airY>3.1)return coarse
   const geometry=model.children[0]?.children[0]?.geometry
   if(!geometry)return coarse
   const h=hull(geometry),cp=Math.cos(pitch)
@@ -56,5 +61,14 @@ export function bodyRollLift(model,p,a,airY,cg=.51,pitch=0,worldPitch=pitch,bank
   }
   const wheels=1.025*Math.abs(nx)-Math.min(ny,0)*.68+1.72*Math.abs(nz)
   const support=Math.max(bound-offset,wheels)-Math.max(0,airY)
-  return coarse+Math.max(0,support-coarse)*Math.min(1,(Math.abs(a)-.10)/.22)
+  return coarse+Math.max(0,support-coarse)*Math.min(1,(turn-.10)/.22)
+}
+
+// Place the full body and unsprung wheels together. Keep the composed
+// orientation out of the camera and the fixed-step simulation. An existing
+// mesh can also use this after computing its usual (banked) remote pose.
+export function chassisPose(model,p,x,y,z,pitch,yaw,bank,relative,airY,cg,roll=0,end=0){
+  model.rotation.set(pitch+end,yaw,bank+roll,'YXZ')
+  model.position.set(x,y+bodyRollLift(model,p,roll,airY,cg,relative,pitch,bank,end),z)
+  centerRollXZ(model,roll,cg,end)
 }

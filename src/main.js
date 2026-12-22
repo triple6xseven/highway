@@ -54,7 +54,7 @@ import {isSoloNitroPractice} from './nitro-practice.js'
 import {orbitArrival,orbitEntryBlock,orbitalDescentIndex} from './city/orbit-gate.js'
 import {cityDescentBlock,cityStandaloneDescent} from './city/descent-entry.js'
 import {bindRideTap} from './ride-tap.js'
-import { TickClock,stepSeconds,presetName,scoreRulesetFor,ruleset } from './physics/version.js'
+import { TickClock,stepSeconds,presetName,scoreRulesetFor,hasDrive3Rules } from './physics/version.js'
 import { LocalFlightPose } from './local-flight-pose.js'
 import { driftFeedback } from './physics/drift-score.js'
 import { installRideLog } from './ride-log.js'
@@ -1923,7 +1923,7 @@ const parked={steer:0,throttle:0,brake:1,handbrake:0,boost:false,nitro:false}
 const cityPark={...parked,brake:0}
 const rideAtmosphere={stage:false,sea:0,magic:0}
 function localFlight(){
-  const cityFlight=!race.city||race.surface?.version===ruleset&&!race.player.prototype&&!race.localRiders?.length
+  const cityFlight=!race.city||hasDrive3Rules(race.surface?.version)&&!race.player.prototype&&!race.localRiders?.length
   return playing()&&cityFlight&&!race.match&&!race.openLAN&&!race.ghost&&!race.trial&&!race.lesson&&
     !race.cinematic&&!race.lookBack&&!pair?.active&&!rewind.active&&!replay.active&&!meet.studio
 }

@@ -1,10 +1,11 @@
+import {endTouches} from './endwise.js'
 import {conditionKey,forecasts} from '../conditions.js'
 import { arcadeHeight } from '../arcade-track.js'
 import { initVehicle, stepVehicle } from './vehicle.js'
 import {gravity,touchdown,liftOff,airborneRotation} from './suspension.js'
 import { getSetup, validateTuning } from './profiles.js'
 import { createJudge } from './drift-score.js'
-import { hasAirRules, hasAxleRules, hasWorkshopRules, firstRuleset, previousRuleset, presetName, ruleset, zxcRuleset, rulesetFor, scoreRulesetFor } from './version.js'
+import { hasAirRules, hasAxleRules, hasDrive3Rules, hasWorkshopRules, firstRuleset, previousRuleset, presetName, ruleset, zxcRuleset, rulesetFor, scoreRulesetFor } from './version.js'
 import {orbitalContact,orbitalAir} from './orbital-contact.js'
 
 const fraction=value=>Number.isFinite(value)?Math.min(1,Math.max(0,value)):1
@@ -21,13 +22,13 @@ function installDrive(race,preset,tuning,analog,version=ruleset){
   const tune=validateTuning(tuning)
   // A new parts loadout cannot be injected into an older checkpoint or
   // replay. Preserve its actual V1 offsets and the original car for that era.
-  const workshop=hasWorkshopRules(version),current=version===ruleset
+  const workshop=hasWorkshopRules(version),drive3=hasDrive3Rules(version)
   if(tune&&!workshop&&tune.version!==1)return false
   // The format of workshop tunes stays V2. This named setup did not
   // exist in Tune2 and only belongs to the ZXC, even in a restored save.
-  if(tune?.preset==='zxc-raw'&&(!current||p.variant!==31))return false
+  if(tune?.preset==='zxc-raw'&&(!drive3||p.variant!==31))return false
   const zxc2=version===zxcRuleset
-  const setup=getSetup(p.variant,tune,!hasAirRules(version),!workshop&&!zxc2,zxc2,!current)
+  const setup=getSetup(p.variant,tune,!hasAirRules(version),!workshop&&!zxc2,zxc2,!drive3)
   const road={preset,version,curvature:0,slope:0,vertical:0,grip:1,
     speedAssist:fraction(analog.speedAssist),lockAssist:fraction(analog.lockAssist),
     counterAssist:fraction(analog.counterAssist)}
@@ -36,9 +37,15 @@ function installDrive(race,preset,tuning,analog,version=ruleset){
     tune:{value:tune,configurable:true}, surface:{value:road,configurable:true}
   })
   if(!('empty' in p)){p.empty=false;p.tank=1}
-  if(current)p.tumbleRoll=0
+  if(drive3)p.tumbleRoll=0
   else delete p.tumbleRoll
   initVehicle(p,hasAxleRules(version),hasAirRules(version))
+  if(version===ruleset){
+    p.tumblePitch=p.dynamics.endRate=0
+  }else{
+    delete p.tumblePitch
+    delete p.dynamics.endRate
+  }
   if(version!==firstRuleset && 'bestChain' in race)race.judge=createJudge(p)
   return true
 }
@@ -90,6 +97,7 @@ export function chooseDrive(race,preset,tuning,analog={},inProgress=false){
   if(p.dynamics){
     delete p.dynamics
     delete p.tumbleRoll
+    delete p.tumblePitch
     for(const key of ['handling','setup','tune','surface'])delete race[key]
   }
   if(preset==='classic'){
@@ -165,7 +173,7 @@ export function driveCourse(race,dt,command){
     if(!p.s)p.reverseSpeed=0
   }
   stepVehicle(p,dt,command,race.setup,road)
-  const setup=road.version===ruleset?race.setup:null
+  const setup=hasDrive3Rules(road.version)?race.setup:null
   if(banked)orbitalAir(p,course,road,dt,setup)
   else if(course)passCrest(p,course,s,road,dt,setup)
 }
@@ -183,7 +191,7 @@ function passCrest(p,course,from,road,dt,setup){
     p.airY+=course.height(from)-course.height(p.s)+(p.airV-.5*gravity*dt)*dt
     p.airV-=gravity*dt
     airborneRotation(p,dt,p.v,Math.atan(grade))
-    if(p.airY<=0){
+    if(endTouches(p,setup,p.airY,grade*p.v-p.airV)){
       const relative=grade*p.v-p.airV
       if(p.dynamics.airTime>.09)p.landings++
       p.v*=1-touchdown(p,relative,p.airPitch,setup)

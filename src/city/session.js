@@ -1,3 +1,4 @@
+import {encodeTread,readTread} from './tyre-cue.js'
 import {localFront,acceptFront,validLayers,validFront} from './climate.js'
 import {routeFromPose} from '../mountain-contract.js'
 import {rideValid} from './test-rides.js'
@@ -16,7 +17,7 @@ import {parked} from './parked.js'
 // A room must agree on the playable City geometry and contact rules as
 // well as the pose fields. Bump this separately from City scores, local
 // saves and replay IDs when walls, drivable surfaces or contact change.
-const cityWorldRevision=36 // City body-roll pose extension; ordinary samples retain their compact layout.
+const cityWorldRevision=37 // Independent roll and pitch; upright samples retain their compact layout.
 export const cityProtocol='cg'+cityVersion+'-a'+cityWorldRevision
 const bounded=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max
 const flags=['brake','nitro','impact','afterglow']
@@ -26,14 +27,15 @@ const unit=()=>Object.fromEntries(poseKeys.map(name=>[name,0]))
 // forwarding a pose never needs another conversion or copies extra keys.
 export function readPose(words){
   const size=poseKeys.length+1
-  if(!Array.isArray(words)||!Number.isInteger(words[0])||words[0]<0||words[0]>3)return null
-  const rolling=!!(words[0]&2),length=words.length-Number(rolling)
+  if(!Array.isArray(words)||!Number.isInteger(words[0])||words[0]<0||words[0]>7)return null
+  const rolling=!!(words[0]&2),pitching=!!(words[0]&4),length=words.length-Number(rolling)-Number(pitching)
   if(length!==size&&length!==size+2&&length!==size+3)return null
   const testRide=length===size+3
-  const word=rolling?words[length]:0
-  if(rolling&&(testRide||!Number.isInteger(word)||Math.abs(word)>3142))return null
+  const word=rolling?words[length]:0,pitchWord=pitching?words[length+Number(rolling)]:0
+  if((rolling||pitching)&&testRide||!Number.isInteger(word)||Math.abs(word)>3142||
+      !Number.isInteger(pitchWord)||Math.abs(pitchWord)>3142)return null
   const data={adrenaline:!!(words[0]&1),ridge:0,climb:0,prototype:0,bank:0,
-    tumbleRoll:clamp(word/1000,-Math.PI,Math.PI)}
+    tumbleRoll:clamp(word/1000,-Math.PI,Math.PI),tumblePitch:clamp(pitchWord/1000,-Math.PI,Math.PI)}
   if(testRide){
     if(words[size]!==0||!rideValid(words[size+1])||!Number.isInteger(words[size+2])||Math.abs(words[size+2])>3142)return null
     data.prototype=words[size+1]
@@ -61,7 +63,8 @@ export function readPose(words){
 }
 export function snapshot(p,parked=false){
   const tumble=!p.prototype&&Number.isFinite(p.tumbleRoll)?Math.round(clamp(p.tumbleRoll,-Math.PI,Math.PI)*1000):0
-  const out=[(p.adrenaline===true?1:0)|(tumble?2:0)]
+  const pitch=!p.prototype&&Number.isFinite(p.tumblePitch)?Math.round(clamp(p.tumblePitch,-Math.PI,Math.PI)*1000):0
+  const out=[(p.adrenaline===true?1:0)|(tumble?2:0)|(pitch?4:0)]
   for(const key of poseKeys){
     const val=parked&&(key==='mx'||key==='mz'||key==='airV'||key==='nitro'||key==='afterglow')?0:p[key]??0
     out.push(Math.round(val*1000))
@@ -69,6 +72,7 @@ export function snapshot(p,parked=false){
   if(p.ridge)out.push(p.ridge,Math.round(p.climb*1000))
   else if(p.prototype)out.push(0,p.prototype,Math.round(p.bank*1000))
   if(tumble)out.push(tumble)
+  if(pitch)out.push(pitch)
   return out
 }
 export function introduction(id,race){
@@ -77,7 +81,7 @@ export function introduction(id,race){
 export const cityAdmission=(m,id)=>m.id===id&&m.version===cityProtocol&&bounded(m.time,0,1e7)&&(m.front===undefined||validFront(m.front,m.time))&&!!readPose(m.car)
 
 export function driver(who,seat){
-  const remote={...unit(),tumbleRoll:0,s:0,v:0,alive:true}
+  const remote={...unit(),tumbleRoll:0,tumblePitch:0,s:0,v:0,alive:true}
   return {friend:who,remoteSeat:seat,remote,previous:null,lastReceived:-1e8,remoteDistance:0,gap:Infinity}
 }
 
@@ -128,6 +132,7 @@ export function moveCityDriver(entry,p,dt,now,mix=1-Math.exp(-Math.min(.1,dt)*21
   o.brake+=mix*(b.brake-o.brake);o.nitro+=mix*(b.nitro-o.nitro)
   o.impact+=mix*(b.impact-o.impact);o.afterglow+=mix*(b.afterglow-o.afterglow)
   if(o.tumbleRoll||b.tumbleRoll)o.tumbleRoll=angle((o.tumbleRoll||0)+mix*angle((b.tumbleRoll||0)-(o.tumbleRoll||0)))
+  if(o.tumblePitch||b.tumblePitch)o.tumblePitch=angle((o.tumblePitch||0)+mix*angle((b.tumblePitch||0)-(o.tumblePitch||0)))
   o.prototype=b.prototype
   if(b.prototype){
     o.bank=angle(o.bank+mix*angle(b.bank-o.bank))
@@ -299,6 +304,8 @@ export class CityMatch {
     const car=readPose(m.car)
     if(!car)return
     const packet={type:'cityPose',version:cityProtocol,id:this.id,car,seq:m.seq,warp:m.warp}
+    const tread=!link.away&&readTread(m.tread,car)
+    if(tread)packet.tread=tread
     if(!link.away&&!car.ridge&&m.street)packet.street=race.streets?.receive(m.street,car,race.time,link)
     if(!this.host&&seat===0&&bounded(m.clock,0,1e10))packet.clock=m.clock
     const o=link.remote
@@ -336,9 +343,12 @@ export class CityMatch {
       this.poseAttemptAt=now
     }else this.poseAttemptAt=-Infinity
     const mate=this.passenger?.packet(race,now)
-    if(this.send({type:'cityPose',version:cityProtocol,id:this.id,mate,street,
+    const packet={type:'cityPose',version:cityProtocol,id:this.id,mate,street,
       seq:++this.seq,clock:this.host?Math.round((race.time+(race.trafficOffset||0))*1000):undefined,
-      warp:race.warps,car:snapshot(p,parked)})){
+      warp:race.warps,car:snapshot(p,parked)}
+    const tread=encodeTread(p,parked)
+    if(tread)packet.tread=tread
+    if(this.send(packet)){
       this.lastSend=now
       if(mate?.who)this.passenger?.accepted?.(mate.seq)
     }

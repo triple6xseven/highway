@@ -41,7 +41,7 @@ test('E46 nose has two separate framed kidney wells with blades and real inset l
   })
 })
 
-test('E46 retains split rectangular brake and indicator clusters, two open side pipes and an open cockpit',()=>{
+test('E46 retains split rectangular brake and indicator clusters, two open side pipes and a modelled cabin behind the glass',()=>{
   stock((_,sample)=>{
     for(const s of [-1,1]){
       const rear=(x,y)=>sample([s*x,y,3],[0,0,-1])
@@ -53,8 +53,9 @@ test('E46 retains split rectangular brake and indicator clusters, two open side 
       const bore=sample([2,.237,z],[-1,0,0]),rim=sample([2,.286,z],[-1,0,0])
       assert.equal(bore.tag,0);assert(rim.tag>0&&rim.tag<1&&rim.p.x-bore.p.x>.016)
     }
-    // In the middle of the windscreen the dashboard, not a continuation
-    // of the painted bonnet, must be the first visible surface.
+    // This helper probes only the opaque body. Behind the transparent
+    // windscreen there must still be a dashboard, not a painted bonnet
+    // or an empty hole to the road. Exterior pane coverage is tested separately.
     const dash=sample([.29,3,-.58],[0,-1,0]),floor=sample([0,3,.91],[0,-1,0])
     assert(dash.tag>=0&&dash.tag<1&&dash.p.y<.92)
     assert(floor.tag===0&&floor.p.y<.54)

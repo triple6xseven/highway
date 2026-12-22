@@ -13,10 +13,14 @@ export const axleRuleset='3.1.1.1.2.1.2'
 export const airRuleset=axleRuleset+'-air2'
 export const zxcRuleset=airRuleset+'-zxc2'
 export const tuneRuleset=zxcRuleset+'-tune2'
-export const ruleset=tuneRuleset+'-drive3'
+export const drive3Ruleset=tuneRuleset+'-drive3'
+export const ruleset=drive3Ruleset+'-end2'
+// The released Drive3 fleet, Raw tune, two-pedal controls and side roll
+// still apply to its recorded inputs. Only the newer integrator flips endwise.
+export const hasDrive3Rules=version=>version===drive3Ruleset||version===ruleset
 // Tune2 was the first release with parts and advanced settings. Drive3
 // changes stock fleet forces and adds handling features, not a new HWG1 format.
-export const hasWorkshopRules=version=>version===tuneRuleset||version===ruleset
+export const hasWorkshopRules=version=>version===tuneRuleset||hasDrive3Rules(version)
 // Air2 introduced free chassis rotation and the revised Bingo; ZXC changed
 // later. A stored input stream selects both its forces and its chassis model.
 export const hasAirRules=version=>version===airRuleset||version===zxcRuleset||hasWorkshopRules(version)

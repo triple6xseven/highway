@@ -1,7 +1,7 @@
 // Limited-run bodies use the same metre frame, material channels and indexed
 // draw as the production fleet. Everything here runs at mesh creation only.
 import { skyfin } from './skyfin.js'
-import { zxcMobile } from './zxc-coachwork.js'
+import { zxcMobile,zxcPanes } from './zxc-coachwork.js'
 
 const sides=[-1,1]
 const pi=Math.PI
@@ -473,6 +473,8 @@ function hotRod(p,parts){
   badge(p,.563,2.205)
   plate(p,.434,2.229)
 }
+
+export const zxcGlazing=add=>zxcPanes(add,interpolate)
 
 export function buildSpecial(name,parts){
   const p=new parts.Panels()

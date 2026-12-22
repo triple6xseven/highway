@@ -1,3 +1,4 @@
+import {endStrike,flyEnd,pitchRadius2} from './endwise.js'
 // Fixed-step roll DOF about the chassis centre. The racing solver already owns
 // world velocity, pitch and yaw. Keeping this coordinate out of the suspension
 // lets the entire vehicle (including the unsprung wheels) rotate through π.
@@ -14,9 +15,35 @@ function patchCoverage(x,halfWidth){
   const u=clamp((halfWidth+.14-Math.abs(x))/.28,0,1)
   return u*u*(3-2*u)
 }
-export function rampRoll(p,s,offset,halfWidth,across,normalSpeed,ramp=null,peers=null){
+function wheelPatch(x,half,ramp,peers){
+  let load=patchCoverage(x,half)
+  if(load<1&&peers)for(const peer of peers){
+    if(peer===ramp||peer.s!==ramp.s||peer.v!==ramp.v||peer.height!==ramp.height||peer.length!==ramp.length)continue
+    load=Math.max(load,patchCoverage(x+ramp.x-peer.x,half))
+  }
+  return load
+}
+export function rampRoll(p,s,offset,halfWidth,across,normalSpeed,ramp=null,peers=null,along=0){
   if(!s||!(normalSpeed>0)||p.prototype)return
   const arm=.5*s.track,projected=arm*across
+  if(p.tumblePitch!=null&&p.dynamics.endRate!=null&&Math.abs(along)>.035){
+    // Crossing a lip obliquely can put only the front or the rear axle on
+    // the deck. Weight actual tyre patches; a centred car has zero pitch
+    // arm because its static axle loads balance about its own CG.
+    const front=s.wheelbase*(1-s.frontWeight),rear=-s.wheelbase*s.frontWeight
+    if(Math.abs(offset)+Math.abs(projected)+Math.max(front,-rear)*Math.abs(along)<halfWidth-.14)return
+    const f=offset+front*along,r=offset+rear*along,F=s.frontWeight,R=1-F
+    const fl=F*wheelPatch(f-projected,halfWidth,ramp,peers),fr=F*wheelPatch(f+projected,halfWidth,ramp,peers)
+    const rl=R*wheelPatch(r-projected,halfWidth,ramp,peers),rr=R*wheelPatch(r+projected,halfWidth,ramp,peers)
+    const load=fl+fr+rl+rr
+    if(load<.002){p.airV-=normalSpeed;return}
+    const side=arm*((fr+rr)-(fl+rl))/load,end=(front*(fl+fr)+rear*(rl+rr))/load
+    const k=rollRadius2(s),j=pitchRadius2(s),dv=normalSpeed/(1+side*side/k+end*end/j)
+    p.airV-=normalSpeed-dv
+    p.dynamics.bankRate=clamp(p.dynamics.bankRate+.62*dv*side/k,-7,7)
+    if(Math.abs(end)>.008)p.dynamics.endRate=clamp(p.dynamics.endRate+.62*dv*end/j,-7,7)
+    return
+  }
   if(Math.abs(projected)<.12||Math.abs(offset)+Math.abs(projected)<halfWidth-.14)return
   let left=patchCoverage(offset-projected,halfWidth),right=patchCoverage(offset+projected,halfWidth)
   // Two multiplayer launch decks can be side by side at the same lip. A
@@ -46,6 +73,7 @@ export function freeRoll(p,dt,wind){
   d.flightRate=clamp(d.flightRate+p.pitchRate,-3.3,3.3)
   p.rollRate=p.pitchRate=0
   p.tumbleRoll=wrapRoll(p.tumbleRoll+d.bankRate*dt)
+  if(p.tumblePitch!=null&&d.endRate)flyEnd(p,dt,wind)
 }
 
 // Convert a real wall impulse (delta-v, body coordinates) into angular
@@ -54,14 +82,15 @@ export function freeRoll(p,dt,wind){
 // unload both inside tyres. Minor rubs remain in the existing suspension.
 export function tripContact(p,s,arm,sideDV,alongDV){
   const k=rollRadius2(s)
+  const end=p.tumblePitch!=null&&endStrike(p,s,arm,alongDV)
   if(p.airborne){
     p.dynamics.bankRate=clamp(p.dynamics.bankRate+sideDV*arm/k,-9,9)
-    p.dynamics.flightRate=clamp(p.dynamics.flightRate+alongDV*arm/(.17*s.wheelbase**2+s.cgHeight**2),-3.3,3.3)
+    if(!end)p.dynamics.flightRate=clamp(p.dynamics.flightRate+alongDV*arm/(.17*s.wheelbase**2+s.cgHeight**2),-3.3,3.3)
     return true
   }
   const corner=s.track*.5,edgeK=k+s.cgHeight*s.cgHeight+corner*corner
   const rate=sideDV*arm/edgeK
-  if(!p.tumbleRoll&&.5*edgeK*rate*rate<9.81*(Math.hypot(s.cgHeight,corner)-s.cgHeight))return false
+  if(!p.tumbleRoll&&.5*edgeK*rate*rate<9.81*(Math.hypot(s.cgHeight,corner)-s.cgHeight))return !!end
   p.tumbleRoll??=0
   p.dynamics.bankRate=clamp(p.dynamics.bankRate+rate,-8,8)
   return true
@@ -115,6 +144,9 @@ export function tumbleLift(a,airY,cg=.51,half=.88){
   return Math.max(cg*(1-c),half*sn-1.28*Math.min(0,c)-Math.max(0,airY||0))
 }
 
-export function tireSupport(a){
+export function tireSupport(a,end){
+  // The planar tyre solver still has the recorded yaw. Two half-turns
+  // look upright but reverse the axles; don't drive with false wheel axes.
+  if(end)return clamp((Math.min(Math.cos(a||0),Math.cos(end))-.33)/.60,0,1)
   return !a?1:clamp((Math.cos(a)-.33)/.60,0,1)
 }

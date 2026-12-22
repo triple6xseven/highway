@@ -64,6 +64,12 @@ IDs 27–30 retain earlier save indices. Sundial uses a stable oval chassis. Bin
 
 Run `node --test tests/garage-bench.test.js` to check the numbers shown in the garage. [bench.js](../src/physics/bench.js) includes the command to print the full fleet. The phone reads the stored measurements without running the benchmark in the game. To compare actual driving modes, run `node tests/bench-fleet-launch.mjs /path/to/previous-main` for all 33 cars in Highway, City and mountain practice, each in Sport and Pro.
 
+### Contact solver verification
+
+With an archived checkout, run `node tests/bench-fleet-contact.mjs /path/to/previous-main` to compare 33 chassis with identical installed hardware and three tyre compounds, in Sport/Pro and on the game's clear/rain surfaces. Each car launches from rest to 135 km/h, changes direction, and brakes. The same script checks three representative cars through the actual City entry and weather system. It compares full player states as well as acceleration, sideslip and axle load transfer.
+
+The 120 Hz tyre solver avoids evaluating zero slip through trigonometry and tread relaxation. It also skips an empty scrub filter only when its existing target is mathematically zero. No approximate slip threshold was added. `node tests/bench-neutral-contact-cpu.mjs /path/to/previous-main` reports solver-only CPU measurements and separate math-call counts; it does not measure phone FPS.
+
 ## Tuning
 
 Choose a car and open Tuning. Quick setup changes the seven original offsets; Parts & tuning groups the installed hardware and individual settings by system. Each dial has a short explanation of what increasing or decreasing it does. My setups saves up to eight named snapshots per model (up to 24 Unicode characters); load, replace, rename or delete a snapshot without changing another car. Reset tune returns the active build to factory parts and offsets without deleting saved snapshots. Reset paint remains independent.
@@ -100,7 +106,9 @@ Personal builds are available in eligible solo/free drive and pass practice. Ran
 
 ## Glazing
 
-The broad panes on all 31 road cars follow curved rails with a shared tangent at the windscreen centre. Glass reuses the body shader with its own finish tag. View-dependent cabin silhouettes, tint and highlights simulate depth without alpha sorting, extra draws, a cube map or an interior scene. The stock models add 28–96 triangles each and remain below 13,000 including the four wheels. The smaller traffic models use a separate raked cabin with a simpler reflection. The flight canopy keeps its radial cross sections.
+The broad panes on the road cars follow curved rails with a shared tangent at the windscreen centre. Most glass reuses the body shader with its own finish tag; view-dependent cabin silhouettes, tint and highlights simulate depth without alpha sorting, extra draws, a cube map or an interior scene. The stock models add 28–96 triangles each and remain below 13,000 including the four wheels. The smaller traffic models use a separate raked cabin with a simpler reflection. The flight canopy keeps its radial cross sections.
+
+ZXC mobile is the exception: the windscreen, rear screen, two door windows and two hooked quarter windows close the actual cabin, and the real seats and cage remain visible behind the tinted panes. The six panes share the existing transparent optical submission with the tail halos. Premultiplied glass and additive halo output coexist in one material; simplified analytic halo geometry offsets the extra panes (11,958 → 11,910 triangles stock, 12,990 → 12,942 maximum kit, four draws unchanged). The shared pane geometry lives as long as any ZXC instance uses it; ghost fade and halo suppression are per car. No new screen-copy/refraction pass or transparency sort per pane.
 
 ## Body kit assembly
 

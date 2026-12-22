@@ -55,6 +55,7 @@ export function resetContact(d){
   d.deflection=d.heaveRate=d.touchSpeed=d.airTime=d.flightGravity=0
   d.flightAngle=d.flightRate=d.bankRate=0
   if(d.wheelImpulse!=null)d.wheelImpulse=0
+  if(d.endRate!=null)d.endRate=0
   d.frontFlex=d.rearFlex=d.frontSlide=d.rearSlide=d.support=0
 }
 
@@ -107,7 +108,7 @@ export function stepVehicle(p,dt,command=empty,setup,road=empty) {
   // frame. Rotating velocity exactly avoids adding energy in tight bends.
   const speed=Math.sqrt(v*v+vx*vx)
   const resistance=(.6125*setup.drag*speed*speed+.014*(d.frontLoad+d.rearLoad))/setup.mass
-  const bodyScrub=!p.airborne&&p.tumbleRoll&&!p.prototype?5.4*(1-tireSupport(p.tumbleRoll)):0
+  const bodyScrub=!p.airborne&&(p.tumbleRoll||p.tumblePitch)&&!p.prototype?5.4*(1-tireSupport(p.tumbleRoll,p.tumblePitch)):0
   const keep=1-clamp((resistance+bodyScrub)*dt/Math.max(.001,speed),0,1)
   // Static hold keeps a parked vehicle on an incline. At walking speed
   // after a spin, turn it forward before re-engaging the drivetrain.

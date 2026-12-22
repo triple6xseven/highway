@@ -38,7 +38,7 @@ test('City omits steady-state overhead; a one-word extension carries wrapped rol
   assert.equal(readPose(body).tumbleRoll,Math.PI)
   for(const word of [3143,NaN,2.5,'18'])assert.equal(readPose([...body.slice(0,-1),word]),null)
   assert.equal(readPose(body.slice(0,-1)),null)
-  const flag=body.slice();flag[0]=4;assert.equal(readPose(flag),null)
+  const flag=body.slice();flag[0]=8;assert.equal(readPose(flag),null)
   const proto={...p,prototype:1,bank:.9}
   assert.equal(snapshot(proto)[0],0)
   assert.equal(readPose(snapshot(proto)).bank,.9)

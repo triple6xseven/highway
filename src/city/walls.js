@@ -1,4 +1,5 @@
-import {ruleset} from '../physics/version.js'
+import {undersideStrike} from '../physics/endwise.js'
+import {hasDrive3Rules} from '../physics/version.js'
 import {rollRadius2,tripContact} from '../physics/air-chassis.js'
 import {orchidBoom,orchidContact} from './orchid-stems.js'
 import {copperStemBoom,copperStemContact} from './copper-stems.js'
@@ -64,11 +65,11 @@ function strike(game,nx,nz,depth,forward,right,low,high,length,width,solid,botto
   // Where a low barrier catches a sill, its line of action misses the CG;
   // a tall, centred face doesn't get an invented rollover impulse. Use the
   // vertical overlap of the two collision hulls, not an impact animation.
-  const rollable=!p.prototype&&game.surface?.version===ruleset&&Number.isFinite(top)
+  const rollable=!p.prototype&&hasDrive3Rules(game.surface?.version)&&Number.isFinite(top)
   const cg=rollable?game.setup.cgHeight:0
   const hitY=rollable?.5*(Math.max(.09,bottom-p.altitude)+Math.min(1.19,top-p.altitude)):0
   const heightArm=rollable?cg-hitY:0
-  const rotMass=rollable&&(p.airborne||p.tumbleRoll||Math.abs(heightArm*right*speed)>1.9)?heightArm*heightArm*(right*right/rollRadius2(game.setup)+
+  const rotMass=rollable&&(p.airborne||p.tumbleRoll||Math.abs(heightArm*right*speed)>1.9||p.tumblePitch!=null&&(p.tumblePitch||Math.abs(heightArm*forward*speed)>3.2))?heightArm*heightArm*(right*right/rollRadius2(game.setup)+
     forward*forward/(.17*game.setup.wheelbase**2+cg*cg)):0
   const push=(1+bounce)*speed/(1+arm*arm*ratio+rotMass)
   const lever=reach(forward,right,length,width)
@@ -230,8 +231,14 @@ export function walls(game,previousY,nearby=solidsAt(game.player.x,game.player.z
     if(rail&&(p.altitude>=top-.035||p.altitude+height<=bottom))continue
     if(previousY+height<=bottom&&p.airV>0){
       p.altitude=bottom-height-.01
-      p.airV=-p.airV*.32
-      p.pitchRate-=.36
+      if(p.tumblePitch!=null&&p.dynamics.endRate!=null&&!p.prototype){
+        const span=hw*absS+hd*absC
+        const lever=.5*(Math.max(-length,-u-span)+Math.min(length,-u+span))
+        undersideStrike(p,game.setup,lever)
+      }else{
+        p.airV=-p.airV*.32
+        p.pitchRate-=.36
+      }
       continue
     }
     let nx,nz
