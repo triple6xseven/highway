@@ -46,3 +46,17 @@ export function quickChatDock(box,safe,occupied){
   const lane={left:(safe.left+safe.right)/2,right:safe.right,top:safe.top,bottom:safe.bottom}
   return meterDock(box,lane,occupied,false)??meterDock(box,safe,occupied,false)
 }
+
+// The feedback badge sits *outside* its gauge's bounding box. Keep their
+// relative positions and move the readout, not Retry or the steering buttons.
+// Called on layout changes only; a change in text doesn't move the controls.
+export function passReadoutDock(gauge,badge,safe,occupied){
+  if(!gauge?.width||!gauge.height)return null
+  const boxes=badge?.width&&badge.height?[gauge,badge]:[gauge]
+  const left=Math.min(...boxes.map(b=>b.left)),right=Math.max(...boxes.map(b=>b.right))
+  const top=Math.min(...boxes.map(b=>b.top)),bottom=Math.max(...boxes.map(b=>b.bottom))
+  if(!occupied.some(b=>left<b.right+1&&right>b.left-1&&top<b.bottom+1&&bottom>b.top-1))return null
+  const box={left,top,width:right-left,height:bottom-top}
+  const point=meterDock(box,safe,occupied,false,4)??meterDock(box,safe,occupied,false,1)
+  return point&&[point[0]-left,point[1]-top]
+}

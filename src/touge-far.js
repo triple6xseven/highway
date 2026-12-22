@@ -42,7 +42,9 @@ export function buildFarPass(route,sampler){
   const spec=scenes[route]
   if(!spec)return null
   const positions=[],colors=[],anchors=[],faces=[],slots=new WeakMap()
-  const color=new T.Color(),origin=new T.Vector3(),waterPoint=new T.Vector3()
+  // These facades use only a handful of authored paints. Decode each hex
+  // once per bake, respecting the current Three color-management settings.
+  const palette=new Map(),origin=new T.Vector3(),waterPoint=new T.Vector3()
   const [ink,shade,edge]=spec.ink
   let cos=1,sin=0,wet=0
   function at(s,x){
@@ -60,7 +62,8 @@ export function buildFarPass(route,sampler){
         slots.set(vertex,slot)
         positions.push(x,y,z)
         anchors.push(origin.x,origin.y,origin.z,wet)
-        color.setHex(c)
+        let color=palette.get(c)
+        if(!color){color=new T.Color().setHex(c);palette.set(c,color)}
         colors.push(color.r,color.g,color.b)
       }
       faces.push(slot)

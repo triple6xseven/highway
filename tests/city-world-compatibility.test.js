@@ -4,11 +4,11 @@ import {City} from '../src/city/drive.js'
 import {CityMatch,cityAdmission,cityProtocol,introduction,snapshot} from '../src/city/session.js'
 import {cityVersion,cityScoring} from '../src/city/record-format.js'
 
-const previous='cg4-a32'
+const previous='cg4-a33'
 test('the updated City world accepts normal current peers but rejects the previous collision revision',()=>{
   const id=91,host=new City(1),guest=new City(2)
   const hosts=introduction(id,host),guests=introduction(id,guest)
-  assert.equal(cityProtocol,'cg4-a33')
+  assert.equal(cityProtocol,'cg4-a34')
   assert.equal(cityVersion,4)
   assert.equal(cityScoring,1)
   for(const packet of [hosts,guests]){

@@ -7,6 +7,7 @@ import {mouthRailSolids,mouthRailContains,mouthRailTopAt,mouthRailThickness,lega
 import {galleryLampSolids,sanctumWalls} from './keep-plan.js'
 import {inGalleryLamp} from './gallery-lamps.js'
 import {civicSolids,meetGateSolids} from './site-solids.js'
+import {heliosPools} from './helios-pools.js'
 import {canopyStemRadius,inCanopyStem} from './canopy-stems.js'
 import {tapeBandstandSolids} from './tape-beach-bandstand-plan.js'
 import {tapeShelterMembers,cityShelterAdditions} from './tape-beach-shelter-plan.js'
@@ -138,6 +139,12 @@ for(const plant of rootedOrchids)add(orchidSolid(plant))
 for(const {solid,shelterId} of cityShelterAdditions)add({...solid,tapeBeachShelter:true,shelterId})
 for(const b of copperStemSolids)add({...b})
 for(const b of meetGateSolids)add({...b})
+for(const pool of heliosPools){
+  const tile=chunks[chunkIndex(pool.x,pool.z)]
+  tile.heliosPool=pool
+  add({...pool.mast})
+  for(const post of pool.lamps)add({...post})
+}
 export const solidsAt=(x,z)=>chunks[chunkIndex(x,z)].nearby
 export function insideSolid(x,y,z,margin=0,propPlacement=false,shelters){
   const obstacles=solidsAt(x,z)
@@ -150,7 +157,7 @@ export function insideSolid(x,y,z,margin=0,propPlacement=false,shelters){
       }
       continue
     }
-    if(propPlacement&&(b.marketCounter||b.meetGate))continue // Keep the original movable prop IDs.
+    if(propPlacement&&(b.marketCounter||b.meetGate||b.heliosPost))continue // Keep the original movable prop IDs.
     if(propPlacement&&b.mouthRail){
       if(legacyMouthPropClearance(b,x,y,z,margin))return true
       continue

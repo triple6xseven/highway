@@ -393,3 +393,13 @@
   #bodyParts{gap:2px}
   #bodyParts button{font-size:11px}
 }
+
+/* Factory is a reversible, whole-body choice beside the three style presets. */
+#bodyKits button{min-height:44px}
+#bodyKits #bodyStock[aria-pressed=true]{
+  color:#8affe9;background:#214549;box-shadow:inset 0 -2px #70edde;opacity:1
+}
+#workshop #bodyKitHint{flex:1;align-self:center;color:#e3ddfe;font-size:12px;line-height:1.25}
+@media (pointer:coarse) and (max-width:780px){
+  #bodyKits button{letter-spacing:0;padding-inline:1px}
+}

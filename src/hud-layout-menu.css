@@ -60,3 +60,11 @@
     overflow-y:auto
   }
 }
+
+/* A compact phone still needs the entire editor. Put it beside the timing
+   rail and above the pedals rather than shrinking either set of controls. */
+@media (pointer:coarse) and (orientation:landscape) and (min-width:620px) and (max-width:729px) and (min-height:350px) and (max-height:420px) {
+  body:has(#hud.editing.passDash) #layoutBar:has(#hudLayoutSize):not(.expanded):not(:has(#hudLayoutLayer[aria-expanded=true])){
+    left:calc(max(12px,env(safe-area-inset-left)) + 230px);top:calc(50% - 122px);transform:none
+  }
+}

@@ -1,7 +1,7 @@
 import {roadPulse} from './curbs.js'
 import {clamp,wrap} from './atlas.js'
 import {sites,contactsAt} from './street-plan.js'
-import {streetTouches} from './street-footprints.js'
+import {streetTouches,streetQueryRange} from './street-footprints.js'
 import {cityShelters,inShelterArea,shelterImpactSpeed,shelterRubbleSeconds} from './tape-beach-shelter-plan.js'
 
 // Hangar rides don't run City challenges. Their invisible course markers
@@ -89,7 +89,8 @@ export class StreetState {
     for(const o of contactsAt(p.x,p.z)){
       if(o.kind==='post'&&!challengeGatesActive(p,game.events?.enabled))continue
       const dx=wrap(o.x-p.x),dz=wrap(o.z-p.z)
-      if(Math.abs(dx)>5||Math.abs(dz)>5||p.altitude>o.y+o.h||p.altitude+1.1<o.y)continue
+      const range=streetQueryRange(o.kind)
+      if(Math.abs(dx)>range||Math.abs(dz)>range||p.altitude>o.y+o.h||p.altitude+1.1<o.y)continue
       // Test the swept car centreline against the visible lower surfaces.
       if(!streetTouches(o,dx,dz,f,c,reach)||!this.knock(o,t,p.mx,p.mz,true))continue
       const tree=o.kind==='pine'||o.kind==='palm',mast=o.kind==='signal'

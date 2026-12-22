@@ -1,6 +1,7 @@
 import {vinylLab} from './vinyl-lab.js'
 import {installGarageNitro} from './garage-nitro.js'
 import {isPrint} from './vinyl-book.js'
+import {toggleBodyStock,equipBodyKit,spareBodyKit} from './garage-body-stock.js'
 import {bodySlots,fitPart,partAt,kitValue} from './body-kit.js'
 import {collection,ramanchikId} from './collection.js'
 import { builds } from './arcade.js'
@@ -101,7 +102,7 @@ function installPanels(saved,commit,preview,audition){
     <div id="carPanels">
       <div id="finishPanel"><div class="tuneTitle">Classic Free Roam · Factory setup</div></div>
       <div id="bodyPanel" hidden>
-        <div id="bodyKits" role="group" aria-label="Full body kits"><button>Street</button><button>Touring</button><button>Rush</button></div>
+        <div id="bodyKits" role="group" aria-label="Full body kits"><button id="bodyStock" type="button" aria-label="Stock body kit" aria-describedby="bodyKitHint">Stock</button><button>Street</button><button>Touring</button><button>Rush</button></div>
         <div id="bodyParts"></div>
         <div class="turntable"><button aria-label="Turn car left">‹</button><span>Drag to rotate</span><button aria-label="Turn car right">›</button></div>
       </div>
@@ -150,12 +151,17 @@ function installPanels(saved,commit,preview,audition){
   const tuning=()=>saved.tuning[saved.variant]
   let page=0, fact=-1
   const packages=[85,170,255]
+  const stock=get('bodyStock'),hint=document.createElement('span')
+  hint.id='bodyKitHint'
+  hint.setAttribute('role','status')
+  reset.before(hint)
+  stock.onclick=()=>{if(toggleBodyStock(saved))commit()}
   function equip(code,angle){
-    saved.tunes[saved.variant].kit=code
+    equipBodyKit(saved,code)
     preview.turn=angle
     commit()
   }
-  const packagesUI=[...get('bodyKits').children]
+  const packagesUI=[...get('bodyKits').children].slice(1)
   packagesUI.forEach((b,i)=>b.onclick=()=>equip((kitValue(saved.tunes[saved.variant].kit)&~255)|packages[i],.69))
   const partsUI=bodySlots.map(([label,...options],slot)=>{
     const row=document.createElement('div')
@@ -179,6 +185,11 @@ function installPanels(saved,commit,preview,audition){
   })
   function describeKit(){
     const code=kitValue(saved.tunes[saved.variant].kit)
+    const spare=spareBodyKit(saved)
+    stock.setAttribute('aria-pressed',String(code===0))
+    stock.disabled=!code&&!spare
+    const note=code?'Stock keeps your kit for later.':spare?'Tap Stock again to restore your kit.':'All five parts are stock.'
+    if(hint.textContent!==note)hint.textContent=note
     partsUI.forEach((row,index)=>row.forEach((b,i)=>b.setAttribute('aria-pressed',String(partAt(code,index)===i))))
     packagesUI.forEach((b,i)=>b.setAttribute('aria-pressed',String(packages[i]===(code&255))))
   }
@@ -235,7 +246,9 @@ function installPanels(saved,commit,preview,audition){
       button.setAttribute('aria-pressed',String(i===page))
       get(button.getAttribute('aria-controls')).hidden=i!==page
     })
-    reset.textContent=['Reset paint','Reset kit','Overview','Reset tune'][index]
+    reset.hidden=index===1
+    hint.hidden=index!==1
+    reset.textContent=['Reset paint','','Overview','Reset tune'][index]
     get('carPanels').scrollTop=0
     redraw()
   }
@@ -264,8 +277,7 @@ function installPanels(saved,commit,preview,audition){
   reset.onclick=()=>{
     if(page===3)apply(selectPreset(null,'street'))
     else if(page===2){fact=-1;describeSetup()}
-    else if(page===1)equip(0,.69)
-    else {
+    else if(page===0){
       const tune=saved.tunes[saved.variant]
       delete tune.coat
       Object.assign(tune,stockFinish(saved.variant))

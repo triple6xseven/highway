@@ -1,5 +1,5 @@
 import {meterDock} from './fps-meter.js'
-import {connectionDock,gasLockDock,quickChatDock,steeringDock,steeringPair} from './drive-docks.js'
+import {passReadoutDock,connectionDock,gasLockDock,quickChatDock,steeringDock,steeringPair} from './drive-docks.js'
 import {stationTopDock} from './radio-dock.js'
 import {applyLayoutSize,layoutSize,layoutSizeDefault,layoutSizeMinimum,layoutSizeMax,
   naturalLayoutSize,resizedLayoutRect,setLayoutSize,stepLayoutSize,usableLayoutSize} from './hud-layout-scale.js'
@@ -54,6 +54,7 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
   let controls=[],editingPC=false,selected=null,previousTime=0,stick=null,actionTap=null,actionFallback=0
   let visibility=null,contextLayer
   let draft=null,key,drag=null,mode,wasPinned,pending=null,edited,thumbMoves,layer,opener,previousHidden
+  const angle=get('angleMeter')
   const scales=new Map(),slots=new Map(),previewHidden=new Map(),previewClass=new Map(),previewNodes=new Set()
   const meterPosition=['top','left','right','bottom','transform']
   const activeLayer=()=>draft?layer:getLayer()
@@ -215,6 +216,8 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     const title=desktopMode()?'Arrange desktop HUD':'Move driving controls'
     if(button.textContent!==title)button.textContent=title
     applyVisibility()
+    // Restore the authored position before measuring a different pass or orientation.
+    if(angle?.style.translate)angle.style.removeProperty('translate')
     if(hud.hidden)return
     const area=dimensions(),[id,profile,side]=context(area),wide=side==='wide'
     const limit=safe.getBoundingClientRect()
@@ -339,12 +342,12 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     // important touch control (radio) last; the read-only FPS counter
     // moves out of these controls' way afterwards. Treat ping as part of Connection.
     let geometry
-    function parked(except){
+    function parked(except,ignore){
       if(!geometry){
         const nodes=new Set([...reserved(null,!!draft),...hud.querySelectorAll(dockObstacles)])
         geometry=new Map([...nodes].map(n=>[n,n.getBoundingClientRect()]))
       }
-      return [...geometry].filter(([n,b])=>visibleRect(b)&&n!==meter&&n!==except&&!n.contains(except)&&!except.contains(n)&&
+      return [...geometry].filter(([n,b])=>visibleRect(b)&&n!==meter&&n!==except&&!ignore?.has(n)&&!n.contains(except)&&!except.contains(n)&&
         (n!==radio||!!custom.radioGesture)&&!(n.id==='ridePing'&&hostNode?.contains(n))).map(([,b])=>b)
     }
     function dock(node,box,point){
@@ -365,6 +368,35 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
         if(move){
           const box=move===horn?hb:rb,occupied=parked(move)
           dock(move,box,meterDock(box,limit,occupied,false,6))
+        }
+      }
+    }
+    // A very short preview displays mutually exclusive actions together.
+    // Keep its existing docks if packing the extra readouts can displace the radio onto pedals.
+    const crampedPreview=draft&&wide&&area.w<620&&area.h<350
+    if((id==='city-pass'||id==='downhill')&&profile!=='desktop'&&!crampedPreview){
+      // On a pass the timer and its three commands form one fixed rail. City
+      // invitations and radar normally live on those same rows; unlike a
+      // flat top offset, measured free space works with a notch, real
+      // invite text, an expanded timer and the editor's toolbar.
+      const radar=get('cityRadar'),badge=angle?.querySelector('.cleanDrift')
+      const pendingReadouts=new Set([angle,badge])
+      if(radar&&stock(radar))pendingReadouts.add(radar)
+      for(const node of [get('streetDuel'),radar]){
+        if(!node||!stock(node)||node.hidden)continue
+        pendingReadouts.delete(node)
+        const occupied=parked(node,pendingReadouts),b=geometry.get(node)
+        if(b&&visibleRect(b)&&occupied.some(o=>overlapsHud(o,b,1))){
+          dock(node,b,meterDock(b,limit,occupied,false,4)??meterDock(b,limit,occupied,false,1))
+        }
+      }
+      if(angle&&!angle.hidden){
+        const occupied=parked(angle)
+        const shift=passReadoutDock(geometry.get(angle),geometry.get(badge),limit,occupied)
+        if(shift){
+          angle.style.translate=shift[0]+'px '+shift[1]+'px'
+          geometry.set(angle,angle.getBoundingClientRect())
+          if(badge)geometry.set(badge,badge.getBoundingClientRect())
         }
       }
     }
@@ -876,7 +908,7 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     const observer=new ResizeObserver(()=>{if(!draft)reflow()})
     observer.observe(safe)
     requestAnimationFrame(()=>{
-      for(const id of ['quickChat','rideSocial','cityStop','ridePing','radioGesture','descentChip','fps'])if(get(id))observer.observe(get(id))
+      for(const id of ['quickChat','rideSocial','cityStop','ridePing','radioGesture','descentChip','streetDuel','fps'])if(get(id))observer.observe(get(id))
       // The pill sits outside the gauge rect. Observe its initial showing
       // or hiding, but its fixed dimensions stay unchanged as labels switch.
       const driftStatus=hud.querySelector('#angleMeter>.cleanDrift')

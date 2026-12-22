@@ -8,7 +8,7 @@ const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value)
 const own=(value,key)=>object(value)&&Object.hasOwn(value,key)?value[key]:undefined
 const same=(a,b)=>a===b||JSON.stringify(a)===JSON.stringify(b)
 const personal=new Set(['best','driftBest','arcadeBest'])
-const independentMaps=new Set(['levels','hudLayouts','hudVisibility','nitroLooks'])
+const independentMaps=new Set(['levels','hudLayouts','hudVisibility','nitroLooks','garageSpareKits'])
 const validId=value=>typeof value==='string'&&/^[0-9a-f]{32}$/.test(value)
 
 function book(raw){
@@ -41,6 +41,22 @@ function editMap(next,key,value,previous,apply=change){
   else delete next[key]
 }
 
+// Garage profiles are edited one field of one car at a time. A stale
+// paint or second-car edit must not re-equip a kit just put in storage.
+function editFinishes(current,before,after){
+  if(!Array.isArray(current)||!Array.isArray(before)||!Array.isArray(after)||before.length!==after.length)return after
+  const next=current.slice()
+  after.forEach((car,i)=>{
+    const prior=before[i]
+    if(same(car,prior))return
+    if(!object(car)||!object(prior)||!object(next[i])){next[i]=car;return}
+    const row={__proto__:null,...next[i]}
+    edits(row,prior,car,change)
+    next[i]=row
+  })
+  return next
+}
+
 function rebase(current,before,after){
   const next={__proto__:null,...current}
   edits(next,before,after,(into,key,value,previous)=>{
@@ -55,6 +71,7 @@ function rebase(current,before,after){
     })
     else if(key==='tandem')editMap(into,key,value,previous,(rows,group,result)=>score(rows,group,result,'tandem'))
     else if(independentMaps.has(key))editMap(into,key,value,previous)
+    else if(key==='tunes')change(into,key,editFinishes(into[key],previous,value))
     // Two newly opened empty profiles should adopt the identity that won
     // the first write, rather than orphaning its friends and duo history.
     else if(key!=='driverId'||validId(previous)||!validId(into.driverId))change(into,key,value)

@@ -1,3 +1,4 @@
+import {streetQueryRange} from './street-footprints.js'
 import {marbleSupports} from './marble-gate.js'
 import {intersections} from './signals.js'
 import {trailClear} from './trails.js'
@@ -262,11 +263,13 @@ export const marbleSupportIds=marbleSupports.map(({x,y,z,w,h,d})=>{
 for(const [i,id] of marbleSupportIds.entries())sites[id].sibling=marbleSupportIds[1-i]
 // A bumper can reach across a tile or the periodic world seam. Only
 // collision buckets overlap. Rendering keeps exactly one owner per site.
-// 20 m cells cover the 5 m probe with at most four references per prop.
+// Both the regular and long-fence probes span < 20 m in each axis,
+// so their corner bins cover every cell with at most four references.
 const side=size/20,contacts=new Array(side*side),empty=[]
 const bin=(x,z)=>Math.floor((wrap(x)+half)/20)+side*Math.floor((wrap(z)+half)/20)
 for(const o of sites){
-  for(const dx of [-5,5])for(const dz of [-5,5]){
+  const r=streetQueryRange(o.kind)
+  for(const dx of [-r,r])for(const dz of [-r,r]){
     const bucket=contacts[bin(o.x+dx,o.z+dz)]??=[]
     if(bucket[bucket.length-1]!==o)bucket.push(o)
   }

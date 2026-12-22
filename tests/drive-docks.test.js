@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {connectionDock,gasLockDock,quickChatDock,steeringDock,steeringPair} from '../src/drive-docks.js'
+import {passReadoutDock,connectionDock,gasLockDock,quickChatDock,steeringDock,steeringPair} from '../src/drive-docks.js'
 import {stationTopDock} from '../src/radio-dock.js'
 // DOMRect properties live on the prototype, not on the object.
 const rect=(left,top,width,height)=>Object.create({left,top,width,height,right:left+width,bottom:top+height})
@@ -67,4 +67,13 @@ test('paired City chat leaves the stock Nitro hitbox clear on a short notched sc
   const [x,y]=quickChatDock(chat,safe,occupied)
   assert(x>=safe.left+safe.width/2)
   assert(y>=status.bottom+5&&y+chat.height<=boost.top-5)
+})
+
+test('pass geometry moves the whole gauge only when it or its otherwise-outside badge collides',()=>{
+  const area=rect(16,53,382,800),gauge=rect(135,135,144,24),badge=rect(135,111,144,20)
+  const retry=rect(188,63,86,52),empty=rect(0,0,0,0)
+  assert.equal(passReadoutDock(gauge,empty,area,[retry]),null)
+  assert.equal(passReadoutDock(empty,badge,area,[retry]),null)
+  assert.deepEqual(passReadoutDock(gauge,badge,area,[retry]),[0,8])
+  assert.equal(passReadoutDock(gauge,badge,area,[area]),null,'No guessed position on a full screen')
 })

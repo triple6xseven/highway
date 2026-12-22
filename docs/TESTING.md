@@ -319,3 +319,15 @@ touch, and checks that the original contact still drives the car. Use
 the original contact and steering must stop; an accidental tap or cancel
 does not count as a reset. Chromium emulation validates app ownership and
 the browser event sequence; it does not replace physical iOS/WebKit testing.
+
+## Logged first-run journey
+
+Run `npm run build` then `node tests/fresh-profile-journey.mjs > journey.jsonl`.
+For a portrait repeat, pass `--viewport=390x844`; use `--seconds=15` for
+longer steady samples. Each run logs the build and separate transition
+and steady windows for Home, Garage, City, Downhill and Pause. It reports
+browser callbacks, draws, drawn-frame gaps, main-thread CPU time, V8 heap
+and counted scene resources. Compare matching sizes and conditions.
+This is a local test profile with external requests blocked; no report is
+sent to the game inbox. Software-rendered Chromium data is not iPhone
+FPS, GPU timing, process memory, or a temperature measurement.

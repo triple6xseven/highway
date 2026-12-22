@@ -93,9 +93,8 @@ export function districtArt(mesh,tile){
     }
     mesh.glow(480,y+13.1,z,tint,7.5)
   }
-  for(const [x,z,r] of [[-88,50,12],[92,55,11],[64,-76,10],[-58,-114,9],[120,29,8]]){
-    if(!here(x,z))continue
-    const base=elevation(x,z)
+  if(tile.heliosPool){
+    const {x,z,y:base,r,mast,lamps}=tile.heliosPool
     // Octagonal bands, inlaid paving and a cool blue pool below the rings.
     for(let i=0;i<12;i++){
       const a=i*tau/12,b=(i+1)*tau/12
@@ -104,13 +103,13 @@ export function districtArt(mesh,tile){
       mesh.quad(pt(a,r,.36),pt(b,r,.36),pt(b,r-.68,.36),pt(a,r-.68,.36),ivory)
       mesh.quad(pt(a,r-.69,.337),pt(b,r-.69,.337),pt(b,.35,.29),pt(a,.35,.29),0x357c9c,7)
       if(i%3===0){
-        const p=pt(a,r-.69,.36)
-        mesh.box(p[0],p[1],p[2],.37,2.4,.37,steel)
-        mesh.box(p[0],p[1]+2.33,p[2],.74,.19,.74,lemon,2)
-        mesh.glow(p[0],p[1]+2.54,p[2],lemon,3.4)
+        const p=lamps[i/3]
+        mesh.box(p.x,p.y,p.z,p.w,p.h,p.d,steel)
+        mesh.box(p.x,p.y+2.33,p.z,.74,.19,.74,lemon,2)
+        mesh.glow(p.x,p.y+2.54,p.z,lemon,3.4)
       }
     }
-    mesh.box(x,base+.24,z,.79,4.3,.79,smoke,4)
+    mesh.box(mast.x,mast.y,mast.z,mast.w,mast.h,mast.d,smoke,4)
     for(const i of [0,1,2])arc(mesh,x,base+4.4+i*1.26,z,2.15+i*.61,1.22+i*.68,i%2?mint:lemon,.08,18)
     mesh.glow(x,base+4.7,z,mint,8.2)
     mesh.brush(x,z,r,r,2,.77)

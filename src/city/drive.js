@@ -4,6 +4,7 @@ import {bike,rideValid,strip,rideBike,fly} from './test-rides.js'
 import {LastLight} from './last-light.js'
 import {RelicHunt} from './relics.js'
 import {parkingFloor} from './parking.js'
+import {poolFloor} from './helios-pools.js'
 import {dawnDialCourtFloor} from './site-solids.js'
 import {GreenStart} from './signals.js'
 import {TrafficPasses} from './traffic.js'
@@ -23,7 +24,7 @@ import {rampBlocksStop,rampWalls} from './ramp-walls.js'
 import {rockTopContains} from './rock-footprints.js'
 import {mouthRailContains,mouthRailTopAt} from './mouth-rails.js'
 import {savedVista} from './pockets.js'
-import {insideSolid,solidsAt} from './blocks.js'
+import {insideSolid,chunks,chunkIndex} from './blocks.js'
 import {markCityTakeoff} from './takeoff-pose.js'
 
 const still={}
@@ -49,7 +50,7 @@ export function floorAt(x,z,altitude,out={},shelters){
   out.y=ground
   out.structure=null
   out.ramp=null
-  const slabs=solidsAt(x,z)
+  const tile=chunks[chunkIndex(x,z)],slabs=tile.nearby
   for(let i=0;i<slabs.length;i++){
     const slab=slabs[i]
     if(slab.orchidStem)continue
@@ -83,6 +84,7 @@ export function floorAt(x,z,altitude,out={},shelters){
   }else if(out.structure){
     out.gx=out.gz=0
   }else elevationGradient(x,z,out)
+  if(tile.heliosPool)poolFloor(tile.heliosPool,x,z,altitude,out)
   dawnDialCourtFloor(x,z,altitude,out)
   parkingFloor(x,z,altitude,out)
   return out

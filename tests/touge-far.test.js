@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Group,Matrix4,PerspectiveCamera,Scene,Vector3} from 'three'
+import {Color,ColorManagement,Group,Matrix4,PerspectiveCamera,Scene,Vector3} from 'three'
 import {buildFarPass,farPassLimit,makeFarPass} from '../src/touge-far.js'
 import {mountainSampler,tougeCourse,tougeLength} from '../src/touge-track.js'
 import {makeTouge} from '../src/touge-scenery.js'
@@ -33,6 +33,35 @@ test('each authored distant pass is a bounded indexed batch with consistent lap 
     totals.add(bytes(geometry))
   }
   assert.equal(totals.size,5,'Authored routes must not re-label one terrain batch')
+})
+
+test('far valleys decode one entry per distinct paint, with no cross-bake color cache',()=>{
+  const enabled=ColorManagement.enabled,setHex=Color.prototype.setHex
+  try{
+    for(let route=8;route<=13;route++){
+      const bake=manage=>{
+        const decoded=new Set()
+        let calls=0
+        ColorManagement.enabled=manage
+        Color.prototype.setHex=function(hex,...rest){calls++;decoded.add(hex);return setHex.call(this,hex,...rest)}
+        try{
+          const g=buildFarPass(route,mountainSampler(route))
+          assert.equal(calls,decoded.size,'Only the first vertex of each hex needs conversion')
+          assert(calls>0&&calls<g.attributes.color.count/10)
+          return g.attributes.color.array
+        }finally{Color.prototype.setHex=setHex}
+      }
+      const raw=bake(false),linear=bake(true),ref=new Color()
+      assert.equal(raw.length,linear.length)
+      for(let i=0;i<raw.length;i+=3){
+        const hex=(Math.round(raw[i]*255)<<16)|(Math.round(raw[i+1]*255)<<8)|Math.round(raw[i+2]*255)
+        ref.setHex(hex)
+        assert.equal(linear[i],Math.fround(ref.r))
+        assert.equal(linear[i+1],Math.fround(ref.g))
+        assert.equal(linear[i+2],Math.fround(ref.b))
+      }
+    }
+  }finally{Color.prototype.setHex=setHex;ColorManagement.enabled=enabled}
 })
 
 test('far pass retains only the current route, preserves CPU data on context loss, and releases on exit',()=>{
