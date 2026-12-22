@@ -13,9 +13,12 @@ export function loadDriveProfile(saved){
   delete saved.cityHandling
 }
 export function selectHandling(saved,value){
+  const previous=saved.handling
   saved.handling=presetName(value)
-  // Retain the last free-steering profile when revisiting Classic.
+  // Loaded profiles may have no fallback (or an older one). The active
+  // free-steering choice takes precedence when switching to Classic.
   if(saved.handling!=='classic')saved.freeHandling=saved.handling
+  else if(previous==='sport'||previous==='pro')saved.freeHandling=previous
 }
 export function handlingFor(saved,length){
   if(length===-5&&saved.adrenaline)return 'adrenaline'
