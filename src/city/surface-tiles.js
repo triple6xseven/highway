@@ -114,10 +114,19 @@ const sharedRegions=shareCityBake(terrainRegionSteps)
 export function* surfaceTileSteps(scene,material,u,inner,sliced=true){
   const cells=yield* sharedRegions(sliced)
   const shapes=[0,1,2,4].map(patch)
+  // A tile appears at most once in the wrapped scan. Each material's flat
+  // bin only needs flat tiles, full detail needs only nonflat tiles, and
+  // the two simplified bins can never contain curved tiles.
+  let flat=0,simplified=0
+  for(const cell of cells){
+    if(cell.flat)flat++
+    else if(!cell.curved)simplified++
+  }
+  const capacities=[flat,cells.length-flat,simplified,simplified]
   // Separate fully opaque ground from the outer dissolve ring. Mobile
   // tile renderers can now skip hidden pavement under buildings and cars.
   const levels=[...shapes,...shapes].map((geometry,i)=>{
-    const mesh=new T.InstancedMesh(geometry,i<4?inner:material,cells.length)
+    const mesh=new T.InstancedMesh(geometry,i<4?inner:material,capacities[i%4])
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
     mesh.rows=new ChangedRows(mesh.instanceMatrix)
     mesh.frustumCulled=false
