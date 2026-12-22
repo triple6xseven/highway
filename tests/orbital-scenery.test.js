@@ -117,3 +117,25 @@ test('Helios array brackets connect both wing roots to the raked stanchion',()=>
       `the beacon caps the stanchion rather than floating off its end at ${s}m`)
   }
 })
+
+test('the parked Earthfall tram and return cargo arm have distinct open silhouettes in the original tile batches',()=>{
+  for(const [s,k] of [[812,-1],[1808,1]]){
+    const first=Math.floor(s/span)*span,{vertices,faces,lights}=section(first)
+    // Only the two anchored props reach past this lateral distance at their
+    // stations. The existing continuous chord and guide rail run underneath.
+    const prop=faces.filter(f=>f.every(i=>vertices[i].s===s)&&f.some(i=>k*vertices[i].x>halfWidth+3))
+    assert(prop.length>60&&prop.length<=190,'bounded solid art only, with no dense repeated subparts')
+    const pts=[...new Set(prop.flat())].map(i=>vertices[i])
+    assert(!lights.some(l=>l.s===s),'painted mint glints do not need more halo sprites')
+    assert(pts.every(v=>k*v.x>halfWidth))
+    const bounds=key=>Math.max(...pts.map(key))-Math.min(...pts.map(key))
+    const height=v=>v.y+route.grade(s)*v.z
+    if(s===812){
+      assert(bounds(v=>v.z)>34&&Math.max(...pts.map(height))<4,'a long, low parked observatory tram')
+      assert(pts.some(v=>v.c===0x40567c)&&pts.some(v=>v.c===0x83dbc7),'glazing and mint waistline')
+    }else{
+      assert(bounds(v=>v.x)>20&&Math.max(...pts.map(height))<12,'a low, outboard loading jib clear of the driver')
+      assert(pts.some(v=>v.c===0xe99597),'warm cargo-jib nose')
+    }
+  }
+})

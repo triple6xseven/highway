@@ -1,6 +1,6 @@
 // Fixed, world-space near Earth at a ~33° angular radius. A true sphere
 // intersection gives every visible pixel a real surface normal/lat/long.
-export const orbitalSkyPalette=Object.freeze([0x263e66,0x98d8ff,0x050b20,'Blue Marble · Orbital night'])
+export const orbitalSkyPalette=Object.freeze([0x413b60,0xe89ba1,0x18152e,'Blue Marble · Orbital afterglow'])
 
 export const orbitalSkyGLSL=`
   uniform sampler2D earthAtlas;
@@ -18,7 +18,14 @@ export const orbitalSkyGLSL=`
   }
   vec3 orbitalVoid(vec3 ray){
     vec2 az=vec2(atan(ray.x,-ray.z)*.15915494,ray.y);
-    vec3 sky=mix(vec3(.026,.037,.081),vec3(.014,.019,.052),smoothstep(-.36,.62,ray.y));
+    // The amber end of the belt is above the sunlit limb, offset from the line
+    // of travel. At the reciprocal lunar approach it falls back to cool indigo.
+    // These are directions on the sky sphere, not a screen-space colour wash.
+    float west=clamp(dot(ray.xz,vec2(-.64,-.768)),0.,1.);
+    float belt=1.-smoothstep(.028,.48,abs(ray.y-.095+.045*ray.x));
+    vec3 sky=mix(vec3(.082,.055,.144),vec3(.031,.029,.099),smoothstep(-.16,.65,ray.y));
+    vec3 afterglow=mix(vec3(.075,.070,.18),vec3(.65,.235,.295),west*west);
+    sky+=afterglow*belt*(.33+.67*west);
     // World-space knots; a seamless domain instead of noise in azimuth.
     float lat=dot(ray,vec3(.305,.903,.303));
     if(abs(lat)<.455){
@@ -27,20 +34,24 @@ export const orbitalSkyGLSL=`
       float silk=orbitNoise(p*vec2(13.9,19.5)+vec2(13.6,1.8));
       float band=1.-smoothstep(.028,.44,abs(lat+.122*(vapour-.55)));
       float broken=smoothstep(.22,.91,.66*vapour+.34*silk);
-      vec3 nebula=mix(vec3(.093,.30,.445),vec3(.411,.144,.461),smoothstep(.24,.76,vapour));
+      vec3 nebula=mix(vec3(.12,.29,.39),vec3(.45,.156,.39),smoothstep(.24,.76,vapour));
       sky+=nebula*band*(.13+.47*broken)*(1.-.72*exp(-48.*abs(lat+.039*(silk-.5))));
       sky+=vec3(.12,.12,.258)*band*smoothstep(.56,.94,silk)*.53;
     }
     vec2 st=vec2(az.x*509.,az.y*211.);
     vec2 id=floor(st);id.x=mod(id.x,509.);
     float seed=orbitHash(id);
-    vec2 centre=vec2(.17+.62*seed,.14+.72*fract(51.8*seed));
-    float dist=length(fract(st)-centre);
-    float radius=.063+.076*seed;
-    float mote=1.-smoothstep(radius*.2,radius+.053,dist);
-    float sparkle=step(.987,seed)*.10*exp(-10.*dist);
-    vec3 star=mix(vec3(.57,.74,1.),vec3(1.,.79,.65),fract(seed*17.));
-    sky+=step(.927,seed)*star*(mote*.68+sparkle)*(.57+.43*fract(seed*97.));
+    // Most cells contain no star. Only the participating cells need the
+    // distance field, warm/cool tint and stellar halo exponential.
+    if(seed>=.927){
+      vec2 centre=vec2(.17+.62*seed,.14+.72*fract(51.8*seed));
+      float dist=length(fract(st)-centre);
+      float radius=.063+.076*seed;
+      float mote=1.-smoothstep(radius*.2,radius+.053,dist);
+      float sparkle=step(.987,seed)*.10*exp(-10.*dist);
+      vec3 star=mix(vec3(.57,.74,1.),vec3(1.,.79,.65),fract(seed*17.));
+      sky+=star*(mote*.68+sparkle)*(.57+.43*fract(seed*97.));
+    }
     // A small moon greets the reciprocal (uphill) route. The crescent is
     // lit by the same sun vector as Earth, and dark maria remain visible.
     const vec3 moon=vec3(.225008,.290180,.930174);
@@ -88,7 +99,9 @@ export const orbitalSkyGLSL=`
     float light=dot(n,sun);
     float day=smoothstep(-.11,.22,light);
     float rimlight=.33+.67*smoothstep(-.56,.63,light);
-    vec3 atmosphere=mix(vec3(.065,.221,.570),vec3(.25,.65,1.),rimlight);
+    // A cool atmospheric shadow rounds into a narrow apricot-pink sunward
+    // limb. The atlas itself stays blue: no global LUT or extra texture.
+    vec3 atmosphere=mix(vec3(.135,.34,.64),vec3(1.,.54,.48),smoothstep(-.31,.45,light));
     vec3 rich=vec3(.081,.24,.46);
     float overcast=0.;
     if(earthReady>.5){
@@ -117,9 +130,9 @@ export const orbitalSkyGLSL=`
     vec3 night=rich*vec3(.092,.17,.29)+vec3(.012,.020,.038);
     vec3 globe=mix(night,rich*daylight,day);
     // Warm thin twilight, plus smooth optical haze stronger near tangent.
-    globe+=vec3(.254,.111,.048)*exp(-abs(light+.048)*16.)*(.25+.15*overcast);
+    globe+=vec3(.315,.120,.135)*exp(-abs(light+.048)*16.)*(.25+.15*overcast);
     float path=clamp(1.-sqrt(discriminant)/radius,0.,1.);
-    globe=mix(globe,atmosphere,(.085+.60*path*path*path)*rimlight);
+    globe=mix(globe,atmosphere,(.031+.67*path*path*path)*rimlight);
     globe+=atmosphere*.18*exp(-abs(side)*255.)*rimlight;
     if(side>aa)return globe;
     float edge=smoothstep(-aa,aa,side);

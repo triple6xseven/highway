@@ -1,5 +1,6 @@
 import {BufferAttribute,BufferGeometry,DoubleSide,Mesh,ShaderMaterial,Vector3} from 'three'
 import {tougeLength} from './mountain-contract.js'
+import {orbitalSilhouettes} from './course-design/orbital-silhouettes.js'
 import {coverageGLSL} from './visibility.js'
 
 export const orbitalFarCamera=760
@@ -18,23 +19,37 @@ export function buildOrbitalViaduct(sampler,halfWidth){
     [[-lip,-2.16],[lip,-2.16]]
   ]
   const edge=bands.length*2,blocks=tougeLength/spacing,vertPerBlock=edge*2,vertices=vertPerBlock*blocks
-  const position=new Float32Array(vertices*3),profile=new Float32Array(vertices*3)
-  const anchors=new Float32Array(vertices*3),indices=new Uint16Array(blocks*edge*3)
-  const p=new Vector3(),centre=new Vector3()
+  const world=orbitalSilhouettes(sampler),size=vertices*3+world.pos.length
+  // Station (0..2400), edge and material are exact integers. Horizon RGB is
+  // integral too. SHORT attributes arrive as floats without normalization.
+  const position=new Float32Array(size),profile=new Int16Array(size)
+  const anchors=new Float32Array(size),indices=new Uint16Array(blocks*edge*3+world.indices.length)
+  const centre=new Vector3(),offsets=[...new Set(bands.flat().map(end=>end[0]))]
+  const points=offsets.map(()=>new Vector3()),shape=bands.flat().map(([x,y])=>[offsets.indexOf(x),y])
+  let previous=new Float32Array(edge*3),next=new Float32Array(edge*3)
+  function sampleRow(s,row){
+    offsets.forEach((x,i)=>sampler.point(s,x,points[i]))
+    for(let i=0;i<edge;i++){
+      const [slot,y]=shape[i],p=points[slot],j=i*3
+      row[j]=p.x;row[j+1]=p.y+y;row[j+2]=p.z
+    }
+  }
+  sampleRow(0,previous)
   let vi=0,ii=0
   for(let block=0;block<blocks;block++){
     const begin=block*spacing
     sampler.point(begin+.5*spacing,0,centre)
     // Exactly one lap selection per primitive. If each end picked a lap
     // independently, its triangle could stretch across the visible gap.
+    sampleRow(begin+spacing,next)
+    position.set(previous,vi);position.set(next,vi+edge*3)
+    const temp=previous;previous=next;next=temp
     for(let row=0;row<2;row++){
       const station=begin+row*spacing
       for(let band=0;band<bands.length;band++)for(let end=0;end<2;end++){
-        const [x,y]=bands[band][end]
-        sampler.point(station,x,p)
-        position[vi]=p.x;anchors[vi]=centre.x;profile[vi++]=station
-        position[vi]=p.y+y;anchors[vi]=centre.y;profile[vi++]=end
-        position[vi]=p.z;anchors[vi]=centre.z;profile[vi++]=band
+        anchors[vi]=centre.x;profile[vi++]=station
+        anchors[vi]=centre.y;profile[vi++]=end
+        anchors[vi]=centre.z;profile[vi++]=band
       }
     }
     for(let band=0;band<bands.length;band++){
@@ -43,6 +58,8 @@ export function buildOrbitalViaduct(sampler,halfWidth){
       indices[ii++]=b;indices[ii++]=e;indices[ii++]=c
     }
   }
+  position.set(world.pos,vi);profile.set(world.profile,vi);anchors.set(world.anchors,vi)
+  for(const j of world.indices)indices[ii++]=vertices+j
   const g=new BufferGeometry()
   g.setAttribute('position',new BufferAttribute(position,3))
   g.setAttribute('orbitalProfile',new BufferAttribute(profile,3))
@@ -77,6 +94,13 @@ const fragment=coverageGLSL+`
   }
   void main(){
     float depth=length(vEye);
+    // Fixed installations share the existing depth-tested batch and fade out
+    // inside its far plane. No extra light, texture, pass or per-frame update.
+    if(vBand.z>5.5){
+      if(dissolve(depth,${outerStart}.0,${outerEnd}.0))discard;
+      gl_FragColor=sRGBTransferEOTF(vec4((vBand-vec3(0.,0.,6.))/255.,1.));
+      return;
+    }
     // Deliberately use the inverse of the normal road's radial / along
     // coverage at this pixel. The small overlap includes the tilted fascia;
     // a road around a tight bend can be close, but outside the rolling strip.

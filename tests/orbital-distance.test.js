@@ -7,13 +7,16 @@ import {buildOrbitalViaduct,makeOrbitalDistance,orbitalFarCamera} from '../src/t
 const sampler=mountainSampler(14),down=tougeCourse(1,14),up=tougeCourse(-1,14)
 test('orbital viaduct is one bounded indexed render batch using the actual route bank and loop',()=>{
   const g=buildOrbitalViaduct(sampler,down.halfWidth),p=g.attributes.position,q=g.attributes.orbitalProfile,a=g.attributes.orbitalAnchor
-  assert.equal(g.index.count/3,2880)
-  assert.equal(p.count,5760)
-  assert.equal(g.index.array.byteLength+p.array.byteLength+q.array.byteLength+a.array.byteLength,224640)
+  const roadVertices=5760,roadIndices=2880*3
+  assert.equal(g.index.count/3,2880+202)
+  assert.equal(p.count,roadVertices+474)
+  assert(q.array instanceof Int16Array&&!q.normalized,'All deck profile values are represented exactly')
+  assert.equal(g.index.array.byteLength+p.array.byteLength+q.array.byteLength+a.array.byteLength,205512)
   const pos=new Vector3(),earlier=new Vector3(),lap=sampler.point(tougeLength,0,new Vector3())
   for(let i=0;i<g.index.count;i+=3){
     const [j,k,l]=g.index.array.subarray(i,i+3)
     for(const f of ['getX','getY','getZ'])assert(a[f](j)===a[f](k)&&a[f](k)===a[f](l), 'One lap shift per triangle')
+    if(i>=roadIndices){assert(Math.min(j,k,l)>=roadVertices);continue}
     if(q.getZ(j)!==0)continue
     for(const v of [j,k,l]){
       const x=(q.getY(v)?1:-1)*(down.halfWidth+.21)
@@ -23,7 +26,7 @@ test('orbital viaduct is one bounded indexed render batch using the actual route
       assert(pos.distanceTo(earlier)<.00025,'The top follows the real bank at every 10m row')
     }
   }
-  const first=new Vector3().fromBufferAttribute(p,0),last=new Vector3().fromBufferAttribute(p,p.count-12)
+  const first=new Vector3().fromBufferAttribute(p,0),last=new Vector3().fromBufferAttribute(p,roadVertices-12)
   assert(first.add(lap).distanceTo(last)<.00025,'The repeated deck matches across the real route join')
   assert(orbitalFarCamera<800)
   g.dispose()

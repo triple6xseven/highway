@@ -123,17 +123,20 @@ export const tougeCurvature=s=>selectedSampler.curvature(s)
 // Raised bridge joints and old mountain pavement. Each rounded crest
 // meets the original profile with zero height, slope AND curvature.
 const swells=[[52,17,.47],[685,19,.47],[851,17,.51],[1587,18,.53],[2310,21,.58]]
-function swell(station,order,rows=swells){
-  const d=phase(station)
+function crestAt(d,rows){
   for(let i=0;i<rows.length;i++){
-    const row=rows[i],offset=d-row[0],w=row[1]
-    if(Math.abs(offset)>=w)continue
-    const x=offset/w,b=1-x*x
-    if(!order)return row[2]*b*b*b
-    if(order===1)return -6*row[2]*x*b*b/w
-    return -6*row[2]*b*(1-5*x*x)/(w*w)
+    const row=rows[i]
+    if(Math.abs(d-row[0])<row[1])return row
   }
-  return 0
+}
+const crestHeight=(h,b)=>h*b*b*b
+const crestGrade=(h,x,b,w)=>-6*h*x*b*b/w
+const crestCurve=(h,x,b,w)=>-6*h*b*(1-5*x*x)/(w*w)
+function swell(station,order,rows=swells){
+  const d=phase(station),row=crestAt(d,rows)
+  if(!row)return 0
+  const w=row[1],h=row[2],x=(d-row[0])/w,b=1-x*x
+  return !order?crestHeight(h,b):order===1?crestGrade(h,x,b,w):crestCurve(h,x,b,w)
 }
 
 function legacyHeight(s) {
@@ -166,7 +169,27 @@ function authoredVertical({drop,harmonics,crests}){
     }
     return value+swell(s,order,crests)
   }
-  return {height:s=>sample(s,0),grade:s=>sample(s,1),vertical:s=>sample(s,2)}
+  // A banked deck contact consumes all three derivatives at the exact same
+  // station. Share the phase, sine and crest search, not interpolated values.
+  // Keep the addition order of each scalar sampler (including its final +0).
+  const deck=(s,d,out)=>{
+    const q=d*radians
+    let y=base*s,grade=base,vertical=0
+    for(let i=0;i<bands.length;i++){
+      const {cycles,amplitude,slope,curve}=bands[i],angle=cycles*q,si=Math.sin(angle)
+      y+=amplitude*si
+      grade+=slope*Math.cos(angle)
+      vertical+=curve*si
+    }
+    const row=crestAt(d,crests)
+    let cy=0,cg=0,cv=0
+    if(row){
+      const w=row[1],h=row[2],x=(d-row[0])/w,b=1-x*x
+      cy=crestHeight(h,b);cg=crestGrade(h,x,b,w);cv=crestCurve(h,x,b,w)
+    }
+    out.y=y+cy;out.grade=grade+cg;out.vertical=vertical+cv
+  }
+  return {height:s=>sample(s,0),grade:s=>sample(s,1),vertical:s=>sample(s,2),deck}
 }
 const legacyVerticalFns=Object.freeze({height:legacyHeight,grade:legacyGrade,vertical:legacyVertical})
 export const tougeHeight=s=>selectedSampler.height(s)
@@ -199,8 +222,11 @@ function makeSampler(index){
     if(banked)return (b[1]-a[1])*rate5(t)/(b[0]-a[0])
     return (b[1]-a[1])*6*t*(1-t)/(b[0]-a[0])
   }
+  const deckProfile=banked?{}:null
   function surface(s,x,out,direction=1){
-    const d=phase(s),baseGrade=profile.grade(s)
+    const d=phase(s)
+    if(banked)profile.deck(s,d,deckProfile)
+    const baseGrade=banked?deckProfile.grade:profile.grade(s)
     let angle=0,cross=0,rate=0,accel=0,scale=1,scaleRate=0
     if(banked){
       bankSpan(d)
@@ -216,10 +242,10 @@ function makeSampler(index){
       scale=1-x*turn*rate5(u)/m
       scaleRate=-x*turn*accel5(u)/(m*m)
     }
-    const dy=baseGrade+x*rate,ddy=profile.vertical(s)+x*accel
+    const dy=baseGrade+x*rate,ddy=(banked?deckProfile.vertical:profile.vertical(s))+x*accel
     const grade=direction*dy/scale,side=direction*cross
     const normal=1/Math.hypot(side,1,grade)
-    out.y=profile.height(s)+x*cross
+    out.y=(banked?deckProfile.y:profile.height(s))+x*cross
     out.bank=direction*angle
     out.crossSlope=side
     out.grade=grade
@@ -277,7 +303,8 @@ function makeSampler(index){
     }
     return out
   }
-  return Object.freeze({heading,curvature,prepare,point,banked,bank,surface,...profile,section:s=>readSection(sections,s)})
+  return Object.freeze({heading,curvature,prepare,point,banked,bank,surface,height:profile.height,grade:profile.grade,
+    vertical:profile.vertical,section:s=>readSection(sections,s)})
 }
 export function mountainSampler(index){
   // Consumers inside the solver supply a validated City or standalone route.

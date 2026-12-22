@@ -15,9 +15,11 @@ export const orbitalRoadGLSL=`
 
     float inlay=repeatStripe(s,16.,.53,aa);
     float shine=.26+wet*.39;
-    vec3 seam=vec3(.072,.093,.149);
-    vec3 panel=mix(vec3(.073,.123,.208),vec3(.150,.229,.345),.46*grain+.54*center);
-    panel+=vec3(.049,.096,.16)*mineral+vec3(.108,.203,.27)*(shine*center)+vec3(.17,.18,.222)*light;
+    // Violet steel and a little rose at the wet grazing angle. The white
+    // dashed centre and continuous edge guides retain their own contrast.
+    vec3 seam=vec3(.078,.087,.148);
+    vec3 panel=mix(vec3(.082,.114,.204),vec3(.161,.221,.335),.46*grain+.54*center);
+    panel+=vec3(.061,.083,.15)*mineral+vec3(.162,.181,.258)*(shine*center)+vec3(.17,.18,.222)*light;
     panel*=1.-.12*tire;
     panel=mix(panel,seam,joint*.79);
     panel+=vec3(.049,.064,.088)*clamp(seamPitch-joint,0.,1.)*(.44+.56*center);
@@ -31,7 +33,7 @@ export const orbitalRoadGLSL=`
     // Read the lane from continuous fine edge light plus paired warm studs.
     panel+=beacon*(.48*stripe(a-4.55,.064)+.13*exp(-abs(a-4.57)*2.1));
     panel+=vec3(.96,.61,.262)*stripe(a-4.91,.094)*inlay*.87;
-    panel+=vec3(.28,.65,.82)*stripe(a-2.96,.053)*repeatStripe(s,8.,.12,aa)*.35;
+    panel+=vec3(.30,.70,.76)*stripe(a-2.96,.053)*repeatStripe(s,8.,.12,aa)*.35;
     return panel;
   }
 `

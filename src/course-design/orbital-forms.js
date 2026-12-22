@@ -1,3 +1,4 @@
+import {paintOrbitalTransit} from './orbital-evening-transit.js'
 import {mountainSampler} from '../touge-track.js'
 
 // The driven ribbon is suspended from the service ring by a visible train of
@@ -366,6 +367,7 @@ export function* paintOrbitalSteps(first,end,width,api,pause){
     }
     g([x-k*fw*.45,y+h*.40,-10.9],C.amber,2.20)
   }
+  for(const s of [812,1808])yield* on(s,()=>paintOrbitalTransit(s,edge,{foot,beam,linear,p,q,fan,face}))
   yield* on(1067,()=>dock(1,18,false))
   yield* on(1166,()=>dock(-1,11.8,false))
   yield* on(1304,()=>dock(1,14.8,true))
