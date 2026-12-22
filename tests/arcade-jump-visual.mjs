@@ -10,6 +10,7 @@ import {pathToFileURL} from 'node:url'
 // submissions after recording the world transforms (not the draw decisions).
 // node tests/arcade-jump-visual.mjs . /tmp/jump.json [--hz=60,90]
 const root=resolve(process.argv[2]??'.'),outfile=process.argv[3]
+const edge=process.argv.includes('--edge')
 const hz=(process.argv.find(s=>s.startsWith('--hz='))?.slice(5)??'60,90').split(',').map(Number)
 const req=createRequire(join(root,'package.json'))
 const {chromium}=req('playwright')
@@ -55,19 +56,19 @@ try{
     p.on('console',m=>{if(/Shader Error|INVALID_(?:OPERATION|VALUE|ENUM)|GL_OUT_OF_MEMORY|Context Lost/i.test(m.text()))errors.push(m.text())})
     await ctx.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort())
     await ctx.routeWebSocket('**/*',s=>s.close())
-    await p.addInitScript(()=>{
+    await p.addInitScript(edge=>{
       Object.defineProperty(navigator,'onLine',{value:false})
       Object.defineProperty(navigator,'getGamepads',{value:()=>[]})
       localStorage.setItem('highway.afterglow.v1',JSON.stringify({quickMode:'solo',quality:'high',muted:true,
         view:'chase',handling:'sport',weather:'clear',cityCameraShake:true,thumbDefaultsRevision:20,
         graphics:{adaptiveQuality:false,aa:'none',effects:'full',resolution:75,shadows:'auto',reflections:'full'}}))
-      const q=globalThis.jumpQa={seed:321,frames:[],ticks:[],painted:new Set()}
+      const q=globalThis.jumpQa={seed:321,edge,frames:[],ticks:[],painted:new Set()}
       q.tick=(g,p,command)=>{
         if(g.city||g.course||!q.capture)return
         const d=p.dynamics
         q.ticks.push({n:q.ticks.length,t:g.time,s:p.s,v:p.v,x:p.x,y:p.airY,alt:p.altitude,vy:p.airV,
           airborne:p.airborne,flight:p.flight,land:p.landings,hits:p.hits,pitch:p.pitch,roll:p.roll,
-          airPitch:p.airPitch,angle:d?.flightAngle,rate:d?.flightRate,heave:d?.deflection,
+          tumble:p.tumbleRoll||0,airPitch:p.airPitch,angle:d?.flightAngle,rate:d?.flightRate,heave:d?.deflection,
           front:d?.frontLoad,rear:d?.rearLoad,throttle:command.throttle,nitro:command.nitro})
       }
       q.sample=(g,m,c,w,h,dt,T,menu,air,shock)=>{
@@ -81,9 +82,23 @@ try{
         const points=[...[[0,.40,0],[0,.12,-2],[0,.12,2]].map(a=>body.localToWorld(new T.Vector3(...a))),
           new T.Vector3(p.x,0,0)]
         const project=(v,cam)=>v.clone().project(cam).toArray()
-        const tag=p.s<1?'rest':p.s<106?'ground':!p.airborne&&p.landings===0?'ramp':
+        const tag=q.edge?(p.airborne?(Math.abs(p.tumbleRoll)>2.7?'roof-up':Math.abs(p.tumbleRoll)>1?'side':'release'):p.landings?'land':p.s>1?'approach':'rest'):p.s<1?'rest':p.s<106?'ground':!p.airborne&&p.landings===0?'ramp':
           p.airborne?(p.airV>=0?'rise':'fall'):p.s<153?'land':'settled'
-        q.frames.push({tag,k:q.ticks.length,t:g.time,dt,s:p.s,body:m.position.toArray(),bodyAngles:m.rotation.toArray(),
+        // Probe the visible shell vertices against the local road plane in
+        // actual scene coordinates, including the camera-submitted prediction.
+        // Test-only, a small sample of frames during edge contact.
+        let minMesh=null
+        if(q.edge&&Math.abs(p.tumbleRoll||0)>.6&&p.airY<1.6&&q.frames.length%4===0){
+          const mesh=body.children[0],pos=mesh.geometry.getAttribute('position'),v=new T.Vector3()
+          const grade=m.rotation.x-p.airPitch
+          mesh.updateWorldMatrix(true,false)
+          minMesh=Infinity
+          for(let i=0;i<pos.count;i++){
+            v.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld)
+            minMesh=Math.min(minMesh,v.y+Math.tan(grade)*v.z)
+          }
+        }
+        q.frames.push({tag,minMesh,k:q.ticks.length,t:g.time,dt,s:p.s,body:m.position.toArray(),bodyAngles:m.rotation.toArray(),
           spring:body.position.toArray(),springAngles:body.rotation.toArray(),point:points.map(v=>v.toArray()),
           camera:c.position.toArray(),camAngles:c.rotation.toArray(),fov:c.fov,air,shock,
           physics:{v:p.v,air:p.airY,vy:p.airV,airborne:p.airborne,land:p.landings,flight:d?.flightAngle,pitch:p.pitch,heave:d?.deflection},
@@ -91,7 +106,7 @@ try{
         if(q.painted.has(tag))return false
         q.painted.add(tag);return true
       }
-    })
+    },edge)
     await p.goto(url);await p.waitForFunction(()=>window.jumpQa.animate&&window.highwayReport?.().draws>0)
     await p.locator('#arcade').click()
     await p.waitForFunction(()=>highwayReport().phase==='drive'&&highwayReport().arcade)
@@ -110,20 +125,39 @@ try{
       },{tickNow,frameMs,until,keyOff})
     }
     tickNow=await advance(0,true) // Parked negative control.
+    if(edge)await p.evaluate(()=>{
+      // Scenario placement only: NO angle, angular rate or impulse is
+      // injected. The shipping ramp, contacts, tyres and renderer take over.
+      const {race,p}=jumpQa.state(),r=race.ramps[0]
+      Object.assign(p,{x:r.x+1.56,s:r.s-r.length-1,v:85})
+      p.dynamics.longitudinal=p.dynamics.frontWheel=p.dynamics.rearWheel=p.v
+    })
     await p.keyboard.down('ArrowUp');await p.keyboard.down('ShiftLeft')
-    try{tickNow=await advance(177)}finally{await p.keyboard.up('ShiftLeft');await p.keyboard.up('ArrowUp')}
+    try{tickNow=await advance(edge?175.5:177)}finally{await p.keyboard.up('ShiftLeft');await p.keyboard.up('ArrowUp')}
     const receipt=await p.evaluate(()=>{
       const r=highwayReport(),gl=jumpQa.graphics.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info')
       return {build:r.build,phase:r.phase,arcade:r.arcade,handling:r.handling,hits:r.hits,lost:r.lost,
         glError:gl.getError(),backend:gl.getParameter(info?.UNMASKED_RENDERER_WEBGL??gl.RENDERER),
         ticks:jumpQa.ticks,frames:jumpQa.frames,painted:[...jumpQa.painted]}
     })
+    if(edge&&outfile)await writeFile(outfile,JSON.stringify([{fps,...receipt}])+'\n')
     assert.deepEqual(errors,[])
     assert.equal(receipt.handling,'sport')
-    assert.equal(receipt.phase,'drive');assert(receipt.arcade&&!receipt.hits&&!receipt.lost&&!receipt.glError)
-    assert.equal(receipt.painted.length,7)
-    assert(receipt.ticks.some(t=>t.throttle&&!t.airborne)&&receipt.ticks.some(t=>t.airborne&&t.vy>0)
-      &&receipt.ticks.some(t=>t.airborne&&t.vy<0)&&receipt.ticks.some(t=>t.land===1))
+    assert.equal(receipt.phase,'drive');assert(receipt.arcade&&!receipt.hits&&!receipt.lost&&!receipt.glError,JSON.stringify({hits:receipt.hits,lost:receipt.lost,glError:receipt.glError,last:receipt.ticks.at(-1)?.s}))
+    if(edge){
+      const samples=receipt.frames.filter(f=>f.minMesh!=null)
+      const spin=Math.max(...receipt.frames.map(f=>Math.abs(f.bodyAngles[2])))
+      assert(spin>2.65,'the renderer, not just the physics field, must turn over')
+      assert(samples.length>=3,'sample the real mesh as it approaches the road')
+      const clearance=Math.min(...samples.map(f=>f.minMesh))
+      assert(clearance>=-.005,'visible shell through deck: '+clearance)
+      assert(receipt.ticks.some(t=>t.land===1),'land through the production loop')
+      console.log(JSON.stringify({edge:true,fps,spin,clearance,samples:samples.length,land:receipt.ticks.find(t=>t.land===1).s}))
+    }else{
+      assert.equal(receipt.painted.length,7)
+      assert(receipt.ticks.some(t=>t.throttle&&!t.airborne)&&receipt.ticks.some(t=>t.airborne&&t.vy>0)
+        &&receipt.ticks.some(t=>t.airborne&&t.vy<0)&&receipt.ticks.some(t=>t.land===1))
+    }
     results.push({fps,...receipt})
     console.log(JSON.stringify({fps,ticks:receipt.ticks.length,frames:receipt.frames.length,painted:receipt.painted,
       lift:receipt.ticks.find(t=>t.airborne).s,land:receipt.ticks.find(t=>t.land===1).s,hits:receipt.hits}))

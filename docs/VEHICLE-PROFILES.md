@@ -22,21 +22,47 @@ Each profile supplies engine torque fractions by RPM, six forward gear ratios, f
 
 The Specs page shows Street reference runs, even with a custom tune selected. The test drives Sport at full throttle for two minutes on a flat, dry road without nitro. At the first simulation tick at or above 100 km/h, the benchmark copies the complete car and applies full braking until the copy stops. The distance includes brake actuation and residual throttle from the launch. The original continues to measure peak speed over the full run.
 
-| Model | 0–100 km/h (s) | Peak (km/h) | 100–0 km/h (m) |
-|---|---:|---:|---:|
-| Veloce | 3.93 | 319 | 36.6 |
-| Kaido | 4.86 | 268 | 38.6 |
-| Riot | 5.53 | 269 | 40.2 |
-| Orbit | 3.69 | 301 | 37.8 |
-| Vesper | 3.74 | 284 | 33.8 |
-| Sundial | 4.53 | 275 | 36.5 |
-| Bingo | 4.12 | 298 | 36.3 |
-| Nightclaw | 5.14 | 310 | 37.4 |
-| Emberjack | 4.56 | 228 | 39.0 |
+Compared with main at `72fc616`, the 32 non-ZXC cars reach 100 km/h 4.1–8.8% sooner on this bench (median 7.2%). Each keeps its own peak engine torque and horsepower, gearing, layout, mass, cornering grip and brakes. The change fills in low/mid-range torque, shortens interrupted shifts, and modestly improves the driven straight-line footprint under power; Pro still permits manual wheelspin. ZXC is the unchanged reference, not a target time for the rest of the garage. Classic and archived input tapes keep their period physics.
+
+| Model | Previous 0–100 (s) | Current 0–100 (s) | Peak (km/h) | 100–0 (m) |
+|---|---:|---:|---:|---:|
+| Veloce | 3.93 | 3.59 | 320 | 36.6 |
+| Kaido | 4.86 | 4.49 | 268 | 38.6 |
+| Riot | 5.53 | 5.11 | 269 | 40.2 |
+| Orbit | 3.69 | 3.53 | 301 | 37.8 |
+| Vesper | 3.74 | 3.49 | 284 | 33.8 |
+| Aurelia | 4.75 | 4.37 | 296 | 36.6 |
+| Ione | 3.46 | 3.22 | 322 | 34.8 |
+| Solstice | 4.03 | 3.76 | 277 | 35.4 |
+| Mistral | 3.92 | 3.72 | 268 | 37.0 |
+| Nocturne | 5.23 | 4.84 | 308 | 37.5 |
+| Xiphos | 3.73 | 3.41 | 306 | 34.1 |
+| Sable | 3.73 | 3.57 | 293 | 36.7 |
+| Koi | 5.18 | 4.80 | 246 | 38.3 |
+| Caldera | 5.22 | 4.83 | 288 | 38.9 |
+| Alcyon | 3.59 | 3.43 | 280 | 35.9 |
+| Cassette | 4.81 | 4.45 | 271 | 37.6 |
+| Seraph | 3.76 | 3.50 | 291 | 34.1 |
+| Vela | 4.15 | 3.87 | 271 | 36.5 |
+| Kestrel | 3.83 | 3.62 | 265 | 36.3 |
+| Carmine | 5.43 | 5.03 | 289 | 38.2 |
+| Parallax | 3.75 | 3.45 | 291 | 34.7 |
+| Mist | 3.80 | 3.63 | 301 | 36.3 |
+| Tsubaki | 5.41 | 5.01 | 255 | 39.2 |
+| Dune | 5.25 | 4.88 | 270 | 39.0 |
+| Nacre | 3.63 | 3.48 | 276 | 36.9 |
+| Prism | 5.28 | 4.89 | 250 | 37.8 |
+| Requiem | 3.93 | 3.66 | 279 | 35.0 |
+| Sundial | 4.53 | 4.20 | 275 | 36.5 |
+| Bingo | 4.12 | 3.83 | 298 | 36.3 |
+| Nightclaw | 5.14 | 4.74 | 310 | 37.4 |
+| Emberjack | 4.56 | 4.16 | 228 | 39.0 |
+| ZXC mobile | 1.99 | 1.99 | 318 | 36.8 |
+| RAMANCHIK | 7.37 | 6.91 | 239 | 40.5 |
 
 IDs 27–30 retain earlier save indices. Sundial uses a stable oval chassis. Bingo pairs its ladder wing with a 635 N·m turbo six (579 hp), 47° of steering lock, a 3.72 final drive and a wider useful rev range. The limited-slip clutch and self-aligning front rack make it easier to catch a slide without changing the car’s direction for the driver. Garage finishes and custom tunes remain in slot 28; the wire key for historic board entries remains `Skyfin`. Bingo uses the same title and garage presentation as the other cars, with common headroom for tall silhouettes in wide views. Its stock wing still gets extra road clearance in the driving chase camera. Nightclaw trades rear traction on launch for a strong top end. Emberjack puts more weight on the driven axle and loses speed to its exposed tyres and motor. The new bodies use a single indexed body draw per hero, including the louvers, chrome headers, truss wings and lamp housings.
 
-Run `node --test tests/garage-bench.test.js` to check the numbers shown in the garage. [bench.js](../src/physics/bench.js) includes the command to print the full fleet. The phone reads the stored measurements without running the benchmark in the game.
+Run `node --test tests/garage-bench.test.js` to check the numbers shown in the garage. [bench.js](../src/physics/bench.js) includes the command to print the full fleet. The phone reads the stored measurements without running the benchmark in the game. To compare actual driving modes, run `node tests/bench-fleet-launch.mjs /path/to/previous-main` for all 33 cars in Highway, City and mountain practice, each in Sport and Pro.
 
 ## Tuning
 
@@ -90,7 +116,7 @@ Editable stacks live in separate per-model storage entries. The validated profil
 
 ## Persistence and validation
 
-The garage stores cosmetics in `saved.tunes` and performance settings in `saved.tuning[vehicleId]`. The latter contains a version, a lowercase preset name and optionally a complete custom offset map. V2 additionally accepts sparse, strictly validated `parts` and `advanced` maps; omitted values are factory defaults. V1 retains its original wire structure and physics for historic sessions. Named local snapshots live in `saved.garageSetups[vehicleId]` and never enter an online packet or a record format. Preset names are `street`, `drift`, `grip`, `highway` and `custom`. Only integer offsets within the table bounds are accepted. The custom preset requires a complete map.
+The garage stores cosmetics in `saved.tunes` and performance settings in `saved.tuning[vehicleId]`. The latter contains a version, a lowercase preset name and optionally a complete custom offset map. V2 additionally accepts sparse, strictly validated `parts` and `advanced` maps; omitted values are factory defaults. V1 retains its original wire structure and physics for historic sessions. Named local snapshots live in `saved.garageSetups[vehicleId]` and never enter an online packet or a record format. Preset names are `street`, `drift`, `grip`, `highway` and `custom`. ZXC alone additionally accepts the V2 `zxc-raw` stock-build preset. Only integer offsets within the table bounds are accepted. The custom preset requires a complete map.
 
 `validateTuning(value)` returns a frozen defensive copy or null. Unknown keys, versions, incomplete maps, non-numeric entries and out-of-range values fail validation. `getSetup(id, tuning)` reconstructs the setup from the registry, falling back to Street on malformed local data. Callers handling incoming or replay data should reject invalid tuning before requesting a setup. LAN currently carries cosmetics only.
 
@@ -99,6 +125,8 @@ Treat registry IDs and the positional ghost wire format as a compatibility contr
 Run `node --test tests/profiles.test.js` to check profile invariants, horsepower, preset changes, serialization, validation and the boundaries of every control.
 
 ### ZXC mobile
+
+Choose **Garage → ZXC mobile → Tuning → Quick setup → ZXC Raw** to drive the 900 N·m ZXC as it handled before the Sport/Pro stabilization. Its original caster and power delivery are restored, including its tendency to spin under a sustained throttle kick. The garage keeps your installed parts, dials and custom offsets but does not apply them in Raw; pick another quick setup to use them again. Raw is available in drives that accept personal setups (including mountain practice), not verified mountain events. Sport and Pro remain unchanged unless you select Raw. This restores the original ordinary driving response; intentional two-pedal burnouts and rollovers still use the current game mechanics.
 
 ID 31 is the 1,345 kg silver and cobalt touring coupé. Its 900 Nm V8 drives the rear axle. On throttle the rear slicks provide stronger longitudinal bite when pointed straight; steering into a slide progressively trades that bite for wheelspin. Lateral forces still come from the normal combined-slip tyre model. Sport restores the earlier front-flow caster and progressive differential assistance so sustained steering and a handbrake flick do not freely spin the car. Pro uses a separate, more stable combined-slip and torque balance; opposite lock and throttle lift are still the driver’s choices. Neither the clutch nor the rack writes pose, yaw rate or speed.
 

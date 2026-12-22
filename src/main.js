@@ -54,7 +54,7 @@ import {isSoloNitroPractice} from './nitro-practice.js'
 import {orbitArrival,orbitEntryBlock,orbitalDescentIndex} from './city/orbit-gate.js'
 import {cityDescentBlock,cityStandaloneDescent} from './city/descent-entry.js'
 import {bindRideTap} from './ride-tap.js'
-import { TickClock,stepSeconds,presetName,scoreRulesetFor } from './physics/version.js'
+import { TickClock,stepSeconds,presetName,scoreRulesetFor,ruleset } from './physics/version.js'
 import { LocalFlightPose } from './local-flight-pose.js'
 import { driftFeedback } from './physics/drift-score.js'
 import { installRideLog } from './ride-log.js'
@@ -1923,7 +1923,8 @@ const parked={steer:0,throttle:0,brake:1,handbrake:0,boost:false,nitro:false}
 const cityPark={...parked,brake:0}
 const rideAtmosphere={stage:false,sea:0,magic:0}
 function localFlight(){
-  return playing()&&!race.city&&!race.match&&!race.openLAN&&!race.ghost&&!race.trial&&!race.lesson&&
+  const cityFlight=!race.city||race.surface?.version===ruleset&&!race.player.prototype&&!race.localRiders?.length
+  return playing()&&cityFlight&&!race.match&&!race.openLAN&&!race.ghost&&!race.trial&&!race.lesson&&
     !race.cinematic&&!race.lookBack&&!pair?.active&&!rewind.active&&!replay.active&&!meet.studio
 }
 function run(dt){
@@ -2407,7 +2408,7 @@ function animate(now){
     const glance=playing()&&!race.cinematic&&!meet.studio?input.look.tick(Math.min(.1,step),saved.smooth,race.player.v,seated):null
     try{
       world.draw(race,menu,view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard,meet.studio,rev.preview(),glance,workshop.showroom,playing()?standings.pace(race):null,
-        race.city&&!saved.graphics.saver?cityMap.summitPreview:null,!race.city&&!seated&&localFlight()?localFlightPose.sample(race,clock.remainder):null)
+        race.city&&!saved.graphics.saver?cityMap.summitPreview:null,!seated&&localFlight()?localFlightPose.sample(race,clock.remainder):null)
       if(!menu&&view!=='driver')lastOutsideDriver=view
       if(pair?.active)pair.draw(Math.min(.1,step))
     }finally{if(timed)stats.gpu.end()}

@@ -13,13 +13,13 @@ function cleanName(value){
   const name=value.normalize('NFC').trim().replace(/\s+/gu,' ')
   return [...name].length<=MAX_SETUP_NAME?name:''
 }
-function checkedRows(raw){
+function checkedRows(raw,variant){
   const rows=dict(),names=new Set()
   if(!object(raw))return rows
   for(const id of Object.keys(raw)){
     const row=raw[id]
     if(!localId(id)||!owns(row,'name')||!owns(row,'tuning'))continue
-    const name=cleanName(row.name),key=fold(name),tuning=validateTuning(row.tuning)
+    const name=cleanName(row.name),key=fold(name),tuning=validateTuning(row.tuning,variant)
     if(!name||!tuning||names.has(key))continue
     rows[id]={name,tuning};names.add(key)
     if(names.size===MAX_SAVED_SETUPS)break
@@ -30,12 +30,12 @@ export function normalizedSetupBook(raw){
   const book=dict()
   // The number of garage models bounds traversal even on malformed imports.
   for(let i=0;i<profiles.length;i++)if(owns(raw,i)){
-    const rows=checkedRows(raw[i])
+    const rows=checkedRows(raw[i],i)
     if(Object.keys(rows).length)book[i]=rows
   }
   return book
 }
-const rowsFor=(saved,v)=>car(v)&&owns(saved?.garageSetups,v)?checkedRows(saved.garageSetups[v]):dict()
+const rowsFor=(saved,v)=>car(v)&&owns(saved?.garageSetups,v)?checkedRows(saved.garageSetups[v],v):dict()
 export const listSetups=(saved,v)=>Object.entries(rowsFor(saved,v)).map(([id,row])=>({id,...row}))
 export const loadSetup=(saved,v,id)=>localId(id)?rowsFor(saved,v)[id]?.tuning??null:null
 function error(rows,variant,name,id){
@@ -62,7 +62,7 @@ function newId(){
   return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')
 }
 export function saveSetup(saved,variant,label,tune,id){
-  const name=cleanName(label),rows=rowsFor(saved,variant),tuning=validateTuning(tune)
+  const name=cleanName(label),rows=rowsFor(saved,variant),tuning=validateTuning(tune,variant)
   if(!object(saved)||!tuning||error(rows,variant,name,id))return null
   if(id==null){id=newId();if(owns(rows,id))return null}
   rows[id]={name,tuning};put(saved,variant,rows)

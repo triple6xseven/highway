@@ -7,7 +7,7 @@ import {bodySlots,fitPart,partAt,kitValue} from './body-kit.js'
 import {collection,ramanchikId} from './collection.js'
 import { builds } from './arcade.js'
 import {
-  profiles, getSetup, validateTuning, selectPreset
+  profiles, getSetup, validateTuning, selectPreset, ZXC_RAW_PRESET
 } from './physics/profiles.js'
 const finishes=[[0,0],[2,2],[1,1],[5,1],[3,3],[6,2],[5,3],...collection.map(c=>[c.paint,c.rim])]
 export const models=profiles.map(({name,description,drive},i)=>[name,description+' · '+drive,...finishes[i]])
@@ -18,39 +18,39 @@ export const carTitle=id=>id===ramanchikId?'TAXI RAMANCHIK':models[id]?.[0]
 // Sport + Street, level dry road. Reproduce with measureFleet() in physics/bench.js.
 // The garage reads the snapshot to avoid running the fleet simulation on a phone.
 export const streetBench=[
-  {name:'Veloce',secondsTo100:3.93,peakKmh:319,stopMetres:36.6},
-  {name:'Kaido',secondsTo100:4.86,peakKmh:268,stopMetres:38.6},
-  {name:'Riot',secondsTo100:5.53,peakKmh:269,stopMetres:40.2},
-  {name:'Orbit',secondsTo100:3.69,peakKmh:301,stopMetres:37.8},
-  {name:'Vesper',secondsTo100:3.74,peakKmh:284,stopMetres:33.8},
-  {name:'Aurelia',secondsTo100:4.75,peakKmh:296,stopMetres:36.6},
-  {name:'Ione',secondsTo100:3.46,peakKmh:322,stopMetres:34.7},
-  {name:'Solstice',secondsTo100:4.03,peakKmh:277,stopMetres:35.4},
-  {name:'Mistral',secondsTo100:3.92,peakKmh:268,stopMetres:37},
-  {name:'Nocturne',secondsTo100:5.23,peakKmh:307,stopMetres:37.5},
-  {name:'Xiphos',secondsTo100:3.73,peakKmh:305,stopMetres:34.2},
-  {name:'Sable',secondsTo100:3.73,peakKmh:292,stopMetres:36.8},
-  {name:'Koi',secondsTo100:5.18,peakKmh:246,stopMetres:38.2},
-  {name:'Caldera',secondsTo100:5.22,peakKmh:288,stopMetres:38.9},
-  {name:'Alcyon',secondsTo100:3.59,peakKmh:279,stopMetres:35.9},
-  {name:'Cassette',secondsTo100:4.81,peakKmh:271,stopMetres:37.6},
-  {name:'Seraph',secondsTo100:3.76,peakKmh:291,stopMetres:34.1},
-  {"name":"Vela","secondsTo100":4.15,"peakKmh":271,"stopMetres":36.5},
-  {"name":"Kestrel","secondsTo100":3.83,"peakKmh":265,"stopMetres":36.2},
-  {"name":"Carmine","secondsTo100":5.43,"peakKmh":288,"stopMetres":38.2},
-  {"name":"Parallax","secondsTo100":3.75,"peakKmh":291,"stopMetres":34.6},
-  {"name":"Mist","secondsTo100":3.8,"peakKmh":298,"stopMetres":36.3},
-  {"name":"Tsubaki","secondsTo100":5.41,"peakKmh":255,"stopMetres":39.2},
-  {"name":"Dune","secondsTo100":5.25,"peakKmh":270,"stopMetres":39},
-  {"name":"Nacre","secondsTo100":3.63,"peakKmh":276,"stopMetres":36.8},
-  {"name":"Prism","secondsTo100":5.28,"peakKmh":250,"stopMetres":37.8},
-  {"name":"Requiem","secondsTo100":3.93,"peakKmh":278,"stopMetres":35},
-  {name:'Sundial',secondsTo100:4.53,peakKmh:275,stopMetres:36.5},
-  {name:'Bingo',secondsTo100:4.12,peakKmh:298,stopMetres:36.3},
-  {name:'Nightclaw',secondsTo100:5.14,peakKmh:310,stopMetres:37.4},
-  {name:'Emberjack',secondsTo100:4.56,peakKmh:228,stopMetres:39},
+  {name:'Veloce',secondsTo100:3.59,peakKmh:320,stopMetres:36.6},
+  {name:'Kaido',secondsTo100:4.49,peakKmh:268,stopMetres:38.6},
+  {name:'Riot',secondsTo100:5.11,peakKmh:269,stopMetres:40.2},
+  {name:'Orbit',secondsTo100:3.53,peakKmh:301,stopMetres:37.8},
+  {name:'Vesper',secondsTo100:3.49,peakKmh:284,stopMetres:33.8},
+  {name:'Aurelia',secondsTo100:4.37,peakKmh:296,stopMetres:36.6},
+  {name:'Ione',secondsTo100:3.22,peakKmh:322,stopMetres:34.8},
+  {name:'Solstice',secondsTo100:3.76,peakKmh:277,stopMetres:35.4},
+  {name:'Mistral',secondsTo100:3.72,peakKmh:268,stopMetres:37},
+  {name:'Nocturne',secondsTo100:4.84,peakKmh:308,stopMetres:37.5},
+  {name:'Xiphos',secondsTo100:3.41,peakKmh:306,stopMetres:34.1},
+  {name:'Sable',secondsTo100:3.57,peakKmh:293,stopMetres:36.7},
+  {name:'Koi',secondsTo100:4.8,peakKmh:246,stopMetres:38.3},
+  {name:'Caldera',secondsTo100:4.83,peakKmh:288,stopMetres:38.9},
+  {name:'Alcyon',secondsTo100:3.43,peakKmh:280,stopMetres:35.9},
+  {name:'Cassette',secondsTo100:4.45,peakKmh:271,stopMetres:37.6},
+  {name:'Seraph',secondsTo100:3.5,peakKmh:291,stopMetres:34.1},
+  {name:'Vela',secondsTo100:3.87,peakKmh:271,stopMetres:36.5},
+  {name:'Kestrel',secondsTo100:3.62,peakKmh:265,stopMetres:36.3},
+  {name:'Carmine',secondsTo100:5.03,peakKmh:289,stopMetres:38.2},
+  {name:'Parallax',secondsTo100:3.45,peakKmh:291,stopMetres:34.7},
+  {name:'Mist',secondsTo100:3.63,peakKmh:301,stopMetres:36.3},
+  {name:'Tsubaki',secondsTo100:5.01,peakKmh:255,stopMetres:39.2},
+  {name:'Dune',secondsTo100:4.88,peakKmh:270,stopMetres:39},
+  {name:'Nacre',secondsTo100:3.48,peakKmh:276,stopMetres:36.9},
+  {name:'Prism',secondsTo100:4.89,peakKmh:250,stopMetres:37.8},
+  {name:'Requiem',secondsTo100:3.66,peakKmh:279,stopMetres:35},
+  {name:'Sundial',secondsTo100:4.2,peakKmh:275,stopMetres:36.5},
+  {name:'Bingo',secondsTo100:3.83,peakKmh:298,stopMetres:36.3},
+  {name:'Nightclaw',secondsTo100:4.74,peakKmh:310,stopMetres:37.4},
+  {name:'Emberjack',secondsTo100:4.16,peakKmh:228,stopMetres:39},
   {name:'ZXC mobile',secondsTo100:1.99,peakKmh:318,stopMetres:36.8},
-  {name:'RAMANCHIK',secondsTo100:7.37,peakKmh:237,stopMetres:40.5}
+  {name:'RAMANCHIK',secondsTo100:6.91,peakKmh:239,stopMetres:40.5}
 ]
 import {paints,validCoat,paintOf,swatch} from './paint.js'
 import {paintPicker} from './paint-picker.js'
@@ -178,7 +178,7 @@ function installPanels(saved,commit,preview,audition,saveTuning){
       'Base dry tyre friction before the fitted compound, axle balance and load changes. See Tuning for the fitted tyre figures. '+config.drift,
       percent(config.driveFront)+' drive to front · Final drive '+config.finalDrive.toFixed(2)+' · Gears '+config.gears.join(' / ')+'.'
     ]
-    get('setupTitle').textContent='Configuration · '+title(tuning().preset)+' setup'
+    get('setupTitle').textContent='Configuration · '+(tuning().preset===ZXC_RAW_PRESET?'ZXC Raw':title(tuning().preset))+' setup'
     facts.forEach((button,i)=>{
       button.querySelector('b').textContent=figures[i]
       button.setAttribute('aria-pressed',String(i===fact))
@@ -232,7 +232,7 @@ export function garage(saved,update,preview=update,audition,saveTuning){
   saved.variant=Number.isInteger(saved.variant)&&models[saved.variant]?saved.variant:0
   saved.plate=garagePlate(saved)
   saved.tunes=models.map((_,i)=>garageFinish(i,saved.tunes?.[i]))
-  saved.tuning=models.map((_,i)=>validateTuning(saved.tuning?.[i])??selectPreset(null,'street'))
+  saved.tuning=models.map((_,i)=>validateTuning(saved.tuning?.[i],i)??selectPreset(null,'street'))
   const showCoat=paintPicker(saved,hex=>{
     const t=saved.tunes[saved.variant]
     preview(saved.variant,hex,t.stripe,rims[t.rim][1],saved.plate,t.kit,t.ink)

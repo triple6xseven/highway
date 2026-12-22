@@ -1,3 +1,4 @@
+import {burnoutScrub} from './physics/burnout.js'
 import * as T from 'three'
 import {uploadPrefix} from './buffer-prefix.js'
 
@@ -165,7 +166,7 @@ export function makeSkid(scene,at,space=null){
   const smoke=layer(particles(2*samples),puffVertex,puffFragment,1)
   const sparks=layer(particles(maxSparks),sparkVertex,sparkFragment,6)
   const marks=tread.geometry.attributes,cloud=smoke.geometry.attributes,fire=sparks.geometry.attributes
-  const history=Array.from({length:samples},()=>({s:0,x:0,z:0,altitude:0,bank:0,grade:0,yaw:0,slip:0,amount:0,stamp:0,
+  const history=Array.from({length:samples},()=>({s:0,x:0,z:0,altitude:0,bank:0,grade:0,yaw:0,slip:0,amount:0,stamp:0,front:false,
     oriented:false,cos:1,sin:0,bankTangent:0,gradeTangent:0}))
   const pool=Array.from({length:maxSparks},()=>({s:0,x:0,z:0,y:0,sin:0,cos:1,side:1,start:-5,life:0,rise:0,length:0,drift:0}))
   // Two immutable world samples per recorded mountain row. The car, sparks
@@ -183,9 +184,10 @@ export function makeSkid(scene,at,space=null){
     project(d+1,x,forward,anchors?.[k+1]).sub(base).normalize()
     right.set(-forward.z,0,forward.x).normalize()
   }
-  function tire(side,c,s){
-    wheel.copy(base).addScaledVector(right,side*.865*c-1.38*s)
-      .addScaledVector(forward,-side*.865*s-1.38*c)
+  function tire(side,c,s,front=false){
+    const axle=front?1.32:-1.38
+    wheel.copy(base).addScaledVector(right,side*.865*c+axle*s)
+      .addScaledVector(forward,-side*.865*s+axle*c)
   }
   function burst(p,count){
     lastBurst=elapsed
@@ -220,7 +222,8 @@ export function makeSkid(scene,at,space=null){
       return
     }
     const s=p.s,slip=p.slip||0
-    const amount=(space||banked)&&p.airY>.05?0:fade(Math.abs(slip),.062,.45)*fade(p.v,3,18)
+    const scrub=burnoutScrub(p)
+    const amount=(space||banked)&&p.airY>.05?0:Math.max(Math.abs(scrub),fade(Math.abs(slip),.062,.45)*fade(p.v,3,18))
     const reset=previous!==p||s<oldS||s-oldS>16||
       space&&(Math.abs(space.wrap(p.z-oldZ))>16||Math.abs(space.wrap(p.x-oldX))>16)
     if(reset){
@@ -242,6 +245,9 @@ export function makeSkid(scene,at,space=null){
     uniforms.wet.value=wet
     uniforms.charged.value=p.adrenaline&&!reduced?1:0
     let next=used?history[first].s+spacing:s
+    // A held car has tread speed but no distance between ribbon rows. Feed
+    // the same fixed-size smoke history by time as well, at a bounded rate.
+    if(scrub&&used&&next>s&&elapsed-history[first].stamp>=1/18)next=s
     while(next<=s){
       const blend=s>oldS?Math.min(1,(next-oldS)/(s-oldS)):1
       first=(first+1)%samples
@@ -258,6 +264,7 @@ export function makeSkid(scene,at,space=null){
         h.x=lerp(oldX,p.x,blend)
         h.yaw=lerp(oldYaw,p.yaw,blend)
       }
+      h.front=scrub<0
       h.oriented=false
       h.slip=lerp(oldSlip,slip,blend)
       h.amount=lerp(oldAmount,amount,blend)
@@ -344,9 +351,10 @@ export function makeSkid(scene,at,space=null){
       const alpha=puff ? opacity*(1-fade(age,eco?.12:.1,duration))*(1-fade(-d,reach*.5,reach)) : 0
       for(let j=0;j<2;j++){
         const side=j*2-1
-        tire(side,c,sn)
+        const front=i?h.front:scrub<0
+        tire(side,c,sn,front)
         if(space){
-          wheel.y+=side*.865*bank-1.38*grade
+          wheel.y+=side*.865*bank+(front?1.32:-1.38)*grade
         }
         for(let edge=0;edge<2;edge++){
           const sign=edge*2-1,k=(i-begin)*4+j*2+edge

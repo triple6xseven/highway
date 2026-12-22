@@ -9,7 +9,11 @@ const gas = Object.freeze({throttle:1})
 const brake = Object.freeze({brake:1})
 
 export function measureCar(index, tuning) {
-  const setup = getSetup(index,tuning)
+  return measureSetup(getSetup(index,tuning))
+}
+
+// Used by replay/regression benches to measure an immutable period setup.
+export function measureSetup(setup) {
   const car = initVehicle({})
   let launch = 0, peak = 0, stop = 0
   for (let tick = 1; tick <= Math.round(120/dt); tick++) {

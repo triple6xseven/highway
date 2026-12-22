@@ -60,9 +60,11 @@ test('Ten actual lane drives cross both flanks, without impacts or a detour',()=
     assert(game.travel('keep',0,{x:entry,z,altitude:elevation(entry,z),azimuth:heading}))
     let peak=0,excursion=0
     for(let n=0;n<2600&&(exit-p.x)*dir>0;n++){
-      // Ordinary wheel corrections for the slope on the long eastbound
-      // block. No scripted teleport or state intervention after spawn.
-      const steer=clamp(angle(heading-p.azimuth)*.90+(z-p.z)*dir*.035,-.21,.21)
+      // Anticipate half a second of actual cross-lane velocity on the camber.
+      // Heading alone lags downhill tyre drift, especially under full nitro.
+      // Only the ordinary, bounded steering command is fed back to the game.
+      const laneError=z-p.z-.5*p.mz
+      const steer=clamp(angle(heading-p.azimuth)*.90+laneError*dir*.035,-.21,.21)
       game.step(1/120,{throttle:1,nitro:true,steer})
       peak=Math.max(peak,p.v)
       excursion=Math.max(excursion,Math.abs(p.z-z))

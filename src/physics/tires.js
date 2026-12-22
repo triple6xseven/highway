@@ -7,12 +7,12 @@ const scrubAttack=response(12),scrubRelease=response(4.7)
 
 // One equivalent driven/braked wheel per axle. Wheel speeds are tangential
 // speeds at the tread (angular velocity times tyre radius), in m/s.
-export function tire(d,p,setup,road,front,u,v,dt,boostFront) {
+export function tire(d,p,setup,road,front,u,v,dt,boostFront,burn=0) {
   const load = front?d.frontLoad:d.rearLoad
   const rest = setup.mass*gravity*(front?setup.frontWeight:1-setup.frontWeight)
   const street=road.citySport&&!road.reverse
-  const hot=road.preset==='adrenaline'&&!road.reverse
-  const split=hot?frontShare(d,setup):boostFront??setup.driveFront
+  const hot=road.preset==='adrenaline'&&!road.reverse&&!burn
+  const split=burn?boostFront:hot?frontShare(d,setup):boostFront??setup.driveFront
   const fraction = front?split:1-split
   const bias = front?setup.brakeBias:1-setup.brakeBias
   const balance = front?1+setup.balance:1-setup.balance
@@ -41,17 +41,27 @@ export function tire(d,p,setup,road,front,u,v,dt,boostFront) {
     if(front){d.frontFlex=load>0?response:0;d.frontSlide=sliding}
     else{d.rearFlex=load>0?response:0;d.rearSlide=sliding}
   }
+  const drivenBurn=burn&&(front?split>.5:split<=.5)?burn:0
+  const slideLimit=drivenBurn?1-drivenBurn*(.50*spinning):1
   const contact=load*setup.grip*recovery*clamp(road.grip??1,0,2)*balance*loadFactor*(1-.12*spinning)
   // The straight-line rear slick has a longitudinal peak, not extra
   // cornering grip. Its launch advantage fades as the contact patch slides.
   const bite=!front&&setup.rearDriveGrip&&!hot&&!road.reverse?
     (setup.rearDriveGrip-1)*p.boost*(1-p.handbrake)*clamp(1-Math.abs(alpha)*4,0,1):0
   let limit=hot?contact*longitudinalGrip(p,d):bite?contact*(1+bite):contact
+  if(drivenBurn)limit*=slideLimit
+  // A driven tyre's small straight-line footprint advantage is unloaded
+  // on lift, braking, turning, wheel lift or once the launch has passed.
+  const launch=!burn&&setup.launchBite&&fraction&&!hot&&!road.reverse&&!p.airborne&&u<42?
+    p.boost*(1-p.handbrake)*clamp(1-5*p.brake,0,1)*clamp((42-u)/11,0,1)*
+    clamp(1-5*Math.abs(p.steer)-5*Math.abs(alpha)-.8*Math.abs(d.yawRate),0,1):0
+  if(launch)limit*=1+setup.launchBite*launch
   let corner=hot?contact*driftGrip(d,p,setup,front):contact
   // Recover the old Sport lateral balance without taking grip or engine
   // torque off the rear slick in a straight launch. Relative tuning offsets
   // still apply to the two axles. Do not apply this to the newer Pro tune.
   if(setup.splitDrift&&road.preset==='sport')corner*=1+(front?.075:-.075)/balance
+  if(drivenBurn)corner*=slideLimit
   if(setup.compoundLong)limit*=setup.compoundLong
   const sideGrip=front?setup.compoundFront:setup.compoundRear
   if(sideGrip)corner*=sideGrip
@@ -74,7 +84,7 @@ export function tire(d,p,setup,road,front,u,v,dt,boostFront) {
   // At walking speed the driven axle can spin several times faster than
   // the car. A progressive city clutch keeps some traction for turning.
   // The pedal still requests torque and the tyre ellipse still limits it.
-  if(setup.rearDriveGrip&&!front&&!hot&&!road.reverse&&torque>0&&total>0){
+  if(!drivenBurn&&setup.rearDriveGrip&&!front&&!hot&&!road.reverse&&torque>0&&total>0){
     // Meter driven wheel torque at the contact patch. Neither clutch map
     // commands a yaw angle or overwrites the actual wheel speed.
     if(setup.splitDrift&&(road.preset==='sport'||road.preset==='pro')){
@@ -90,12 +100,12 @@ export function tire(d,p,setup,road,front,u,v,dt,boostFront) {
       const straight=(.43+.57*clamp(1-5*Math.abs(alpha)-.29*Math.abs(d.yawRate),0,1))*(1-hand)
       torque-=Math.max(0,torque-limit*setup.radius*1.012)*straight
     }
-  }else if(setup.driftPack&&!hot&&fraction&&total>0&&torque>0){
+  }else if(!drivenBurn&&setup.driftPack&&!hot&&fraction&&total>0&&torque>0){
     // Meter the locked differential against the rear tyre's force budget.
     // The torque cut only intervenes in wheelspin, without adding energy.
     const bite=setup.radius*limit*(1.015-.42*side*side+.105*hand)
     torque-=Math.max(0,torque-bite)*clamp((wheel-u)/scale*5.7,0,1)
-  }else if(!setup.rearDriveGrip&&street&&road.streetClutch&&fraction&&total>0&&torque>0){
+  }else if(!drivenBurn&&!setup.rearDriveGrip&&street&&road.streetClutch&&fraction&&total>0&&torque>0){
     const launch=clamp((21-u)/8,0,1)*clamp(1-Math.abs(p.slip)*4,0,1)
     const catchSlide=clamp((Math.abs(p.slip)-.105)*3.1,0,1)*
       clamp(1-p.slip*d.wheelAngle*5,0,1)*clamp(road.counterAssist??1,0,1)
@@ -103,9 +113,17 @@ export function tire(d,p,setup,road,front,u,v,dt,boostFront) {
     const bite=setup.radius*limit*(1.025-.39*side*side-.105*catchSlide)
     torque-=Math.max(0,torque-bite)*hold
   }
+  // A launch clutch limits wasteful wheelspin while pulling away straight.
+  // It can only trim surplus drive torque, never add it to an undriven axle.
+  if(launch&&torque>0&&total>0){
+    // Pro deliberately leaves clutch slip for the driver to modulate.
+    const blend=road.preset==='pro'?.62:1
+    torque-=Math.max(0,torque-setup.radius*limit*1.013)*launch*blend
+  }
   // Service brakes release pressure before lock. The hydraulic handbrake
   // bypasses this regulation and can stop the rear wheels altogether.
-  const hydraulic=setup.mass*gravity*(hot?3.4:1.63)*bias*p.brake
+  let hydraulic=setup.mass*gravity*(hot?3.4:1.63)*bias*p.brake
+  if(drivenBurn)hydraulic*=1-drivenBurn
   const service=(setup.brakeGain?hydraulic*setup.brakeGain:hydraulic)+d.overrun*fraction
   const brake = (road.freeFlight||p.airborne&&d.wheelImpulse!=null?service:Math.min(service,limit*(.96-.39*side*side)))+setup.mass*gravity*hand*(hot?3.1:1)
   const mass = .024*setup.mass

@@ -1,3 +1,5 @@
+import {rampRoll} from './physics/air-chassis.js'
+import {ruleset} from './physics/version.js'
 import {familyOf} from './collection.js'
 import { stepVehicle } from './physics/vehicle.js'
 import { gravity as roadGravity,touchdown,liftOff,airborneRotation } from './physics/suspension.js'
@@ -237,7 +239,7 @@ function touchesCab(dx, past, c, sn) {
     Math.abs(dx*sn + dz*c) < l + 1.36*a + 1.625*c
 }
 
-function rampContact(car, ramp, dt, previousY) {
+function rampContact(car, ramp, dt, previousY, setup, peers) {
   const past = car.s - ramp.s
   if (past < -ramp.length || past > 5.6 || car.airborne) return
   const dx = car.x - ramp.x
@@ -246,7 +248,8 @@ function rampContact(car, ramp, dt, previousY) {
   // on the crossing tick, so turning at speed cannot skip the launch.
   const approach = car.v - ramp.v
   if(approach<=0)return
-  const offset = Math.abs(dx - car.vx * clamp(past / approach, 0, dt))
+  const strikeX=dx-car.vx*clamp(past/approach,0,dt)
+  const offset=Math.abs(strikeX)
   const onDeck = offset <= deckHalfWidth + wheelTrackHalf*c &&
     (past < 0 || (previousY > .075 && past <= (approach + ramp.v*.13)*dt + 1e-7))
   if (!onDeck) {
@@ -262,10 +265,13 @@ function rampContact(car, ramp, dt, previousY) {
   car.flight = 0
   car.launchPitch = car.airPitch
   car.airV = car.dynamics?.wheelImpulse!=null?approach*ramp.height/ramp.length:10.1 + (car.v - minSpeed) * .032
-  if(car.dynamics?.deflection!=null)liftOff(car)
+  if(car.dynamics?.deflection!=null){
+    liftOff(car,0,setup)
+    rampRoll(car,setup,strikeX,deckHalfWidth,Math.cos(car.yaw),car.airV,ramp,peers)
+  }
 }
 
-function jump(car, ramps, trucks, dt) {
+function jump(car, ramps, trucks, dt, setup) {
   if (car.airborne) {
     car.flight += dt
     const g=car.dynamics?.wheelImpulse!=null?roadGravity:gravity
@@ -275,7 +281,7 @@ function jump(car, ramps, trucks, dt) {
     else car.airPitch = car.launchPitch + .044 * Math.sin(car.flight * 4.7) - car.flight * .155
     if (car.airY <= 0) {
       if(car.dynamics?.deflection!=null){
-        const loss=touchdown(car,-car.airV,car.airPitch)
+        const loss=touchdown(car,-car.airV,car.airPitch,setup)
         car.v*=1-loss
         car.vx*=1-loss
       }
@@ -288,15 +294,15 @@ function jump(car, ramps, trucks, dt) {
   const previousY = car.airY
   car.airY = 0
   car.airPitch = follow(car.airPitch, 0, 20, dt)
-  for (const ramp of ramps) rampContact(car, ramp, dt, previousY)
-  for (const truck of trucks) rampContact(car, truck, dt, previousY)
+  for (const ramp of ramps) rampContact(car, ramp, dt, previousY, setup,ramps)
+  for (const truck of trucks) rampContact(car, truck, dt, previousY, setup,trucks)
   if (previousY > .075 && car.airY === 0 && car.alive) {
     // Dropping off an edge before reaching the lip gives no launch boost.
     car.airborne = true
     car.flight = car.airV = 0
     car.airY = previousY
     car.launchPitch = car.airPitch
-    if(car.dynamics?.deflection!=null)liftOff(car)
+    if(car.dynamics?.deflection!=null)liftOff(car,0,setup)
   }
 }
 
@@ -502,7 +508,7 @@ export class Race {
       }
       if(!i&&this.handling)stepVehicle(car,dt,input,this.setup,this.surface)
       else drive(car, dt, i ? car.input : input)
-      jump(car, this.fixed, road.trucks, dt)
+      jump(car, this.fixed, road.trucks, dt,!i&&this.surface?.version===ruleset?this.setup:null)
       if (!car.alive) continue
       const extent=car.dynamics?.94*Math.abs(Math.cos(car.yaw))+2.11*Math.abs(Math.sin(car.yaw)):.88+1.3*Math.abs(car.yaw)
       if (Math.abs(car.x) + extent >= 8.4) {

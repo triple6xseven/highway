@@ -4,7 +4,7 @@ import { initVehicle, stepVehicle } from './vehicle.js'
 import {gravity,touchdown,liftOff,airborneRotation} from './suspension.js'
 import { getSetup, validateTuning } from './profiles.js'
 import { createJudge } from './drift-score.js'
-import { hasAirRules, hasAxleRules, firstRuleset, previousRuleset, presetName, ruleset, zxcRuleset, rulesetFor, scoreRulesetFor } from './version.js'
+import { hasAirRules, hasAxleRules, hasWorkshopRules, firstRuleset, previousRuleset, presetName, ruleset, zxcRuleset, rulesetFor, scoreRulesetFor } from './version.js'
 import {orbitalContact,orbitalAir} from './orbital-contact.js'
 
 const fraction=value=>Number.isFinite(value)?Math.min(1,Math.max(0,value)):1
@@ -21,9 +21,13 @@ function installDrive(race,preset,tuning,analog,version=ruleset){
   const tune=validateTuning(tuning)
   // A new parts loadout cannot be injected into an older checkpoint or
   // replay. Preserve its actual V1 offsets and the original car for that era.
-  if(tune&&version!==ruleset&&tune.version!==1)return false
+  const workshop=hasWorkshopRules(version),current=version===ruleset
+  if(tune&&!workshop&&tune.version!==1)return false
+  // The format of workshop tunes stays V2. This named setup did not
+  // exist in Tune2 and only belongs to the ZXC, even in a restored save.
+  if(tune?.preset==='zxc-raw'&&(!current||p.variant!==31))return false
   const zxc2=version===zxcRuleset
-  const setup=getSetup(p.variant,tune,!hasAirRules(version),version!==ruleset&&!zxc2,zxc2)
+  const setup=getSetup(p.variant,tune,!hasAirRules(version),!workshop&&!zxc2,zxc2,!current)
   const road={preset,version,curvature:0,slope:0,vertical:0,grip:1,
     speedAssist:fraction(analog.speedAssist),lockAssist:fraction(analog.lockAssist),
     counterAssist:fraction(analog.counterAssist)}
@@ -32,6 +36,8 @@ function installDrive(race,preset,tuning,analog,version=ruleset){
     tune:{value:tune,configurable:true}, surface:{value:road,configurable:true}
   })
   if(!('empty' in p)){p.empty=false;p.tank=1}
+  if(current)p.tumbleRoll=0
+  else delete p.tumbleRoll
   initVehicle(p,hasAxleRules(version),hasAirRules(version))
   if(version!==firstRuleset && 'bestChain' in race)race.judge=createJudge(p)
   return true
@@ -83,6 +89,7 @@ export function chooseDrive(race,preset,tuning,analog={},inProgress=false){
   }
   if(p.dynamics){
     delete p.dynamics
+    delete p.tumbleRoll
     for(const key of ['handling','setup','tune','surface'])delete race[key]
   }
   if(preset==='classic'){
@@ -158,15 +165,16 @@ export function driveCourse(race,dt,command){
     if(!p.s)p.reverseSpeed=0
   }
   stepVehicle(p,dt,command,race.setup,road)
-  if(banked)orbitalAir(p,course,road,dt)
-  else if(course)passCrest(p,course,s,road,dt)
+  const setup=road.version===ruleset?race.setup:null
+  if(banked)orbitalAir(p,course,road,dt,setup)
+  else if(course)passCrest(p,course,s,road,dt,setup)
 }
 
-function passCrest(p,course,from,road,dt){
+function passCrest(p,course,from,road,dt,setup){
   if(!p.airborne&&p.v>19&&road.vertical*p.v*p.v<-1.08*gravity&&p.dynamics.support<.3){
     p.airborne=true
     p.airV=p.v*road.slope+Math.min(.37,Math.max(0,p.dynamics.heaveRate))
-    liftOff(p,Math.atan(road.slope))
+    liftOff(p,Math.atan(road.slope),setup)
   }
   if(p.airborne){
     // The arriving grade affects airborne pitch and landing only; grounded
@@ -178,7 +186,7 @@ function passCrest(p,course,from,road,dt){
     if(p.airY<=0){
       const relative=grade*p.v-p.airV
       if(p.dynamics.airTime>.09)p.landings++
-      p.v*=1-touchdown(p,relative,p.airPitch)
+      p.v*=1-touchdown(p,relative,p.airPitch,setup)
       p.airV=p.airY=0
       p.airborne=false
     }

@@ -60,6 +60,9 @@ export function pose(p,arcade=false){
   const o={}
   for(const [k,[min,max]] of poseFields)o[k]=Math.round(limit(p?.[k]??0,min,max)*1000)*.001
   if(p?.dynamics?.deflection!=null)o.strut=limit(p.dynamics.deflection,-.14,.09)
+  // Only an active tumble needs an extra movement word; no change to
+  // ordinary pose bounds or to contact authority.
+  if(p?.tumbleRoll&&Number.isFinite(p.tumbleRoll))o.tumbleRoll=limit(Math.round(p.tumbleRoll*1000)*.001,-Math.PI,Math.PI)
   if(arcade){
     o.x=limit(p?.x,-15.1,15.1)
     if(p?.airborne===true&&Number.isFinite(p.airV)){
@@ -118,6 +121,11 @@ export class Duel {
           o.car[key]+(key==='s'?o.car.v*t:key==='x'?o.car.vx*t:0)
         const delta=target-this.remote[key]
         this.remote[key]+=((key==='yaw'||key==='slip')?Math.atan2(Math.sin(delta),Math.cos(delta)):delta)*weight
+      }
+      const body=this.remote.tumbleRoll||0
+      if(body||o.car.tumbleRoll){
+        const d=(o.car.tumbleRoll||0)-body,next=body+weight*Math.atan2(Math.sin(d),Math.cos(d))
+        this.remote.tumbleRoll=Math.atan2(Math.sin(next),Math.cos(next))
       }
       this.remote.alive=o.alive
     }
@@ -186,6 +194,7 @@ export class Duel {
       }
       if(this.theirs.warps>(this.previous?.warps??0)||Math.abs(car.s-this.remote.s)>95){
         Object.assign(this.remote,car)
+        this.remote.tumbleRoll=car.tumbleRoll||0
       }
     }
     this.previous={...this.theirs,car}

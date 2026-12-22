@@ -14,9 +14,9 @@ export function torqueFraction(curve,rpm) {
 
 // Automatic transmission with a slipping launch clutch. Shift decisions
 // use road speed, so a spinning tyre alone cannot walk through six gears.
-export function drivetrain(p,d,setup,road,dt,extra=0) {
+export function drivetrain(p,d,setup,road,dt,extra=0,burn=0) {
   const {gears,finalDrive,radius,redline,idle,driveFront} = setup
-  const hot=road.preset==='adrenaline'&&!road.reverse
+  const hot=road.preset==='adrenaline'&&!road.reverse&&!burn
   const scale = 30/Math.PI*finalDrive/radius*(hot?.84:1)
   const base = Math.max(0,d.longitudinal)*scale
   const driven = Math.max(0,d.frontWheel*driveFront+d.rearWheel*(1-driveFront))
@@ -36,7 +36,7 @@ export function drivetrain(p,d,setup,road,dt,extra=0) {
   d.turbo += (p.boost-d.turbo)*(setup.turbo ? 1-Math.exp(-dt/setup.turbo) : 1)
   const air = setup.turbo ? .60+.40*d.turbo : 1
   const throttle = setup.torque*torqueFraction(setup.curve,p.rpm)*air*p.boost
-  const mode = road.preset==='pro'?0:.70
+  const mode = road.preset==='pro'?0:burn?.70*(1-burn):.70
   const spin = (driven-d.longitudinal)/Math.max(4,Math.abs(d.longitudinal))
   const traction = 1-mode*clamp((spin-.095)*4,0,1)
   // A shorter power delivery in the city helps sprint between intersections.

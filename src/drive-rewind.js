@@ -5,11 +5,11 @@ import {freePause} from './online-pause.js'
 // branchable history only owns the local car and tyre integrators. World
 // clocks, other seats, consumables, purchases and discoveries never rewind.
 const rate=30,slots=rate*10+1
-const body='s x z altitude azimuth yaw heading slip v vx mx mz steer brake handbrake boost nitro rpm gear roll rollRate pitch pitchRate bank airY airV airPitch grade strut strutRate reverse airborne crestLoad shift flight slipRate recovery flightLength ridge climb wheel rearGrip backTimer kerbLift reverseSpeed reverseHold'.split(' ')
+const body='s x z altitude azimuth yaw heading slip v vx mx mz steer brake handbrake boost nitro rpm gear roll tumbleRoll rollRate pitch pitchRate bank airY airV airPitch grade strut strutRate airborne crestLoad shift flight slipRate recovery flightLength ridge climb wheel rearGrip backTimer kerbLift reverseSpeed reverseHold'.split(' ')
 const wheel='longitudinal lateral yawRate wheelAngle ax ay frontSlip rearSlip frontLongSlip rearLongSlip frontWheel rearWheel transfer turbo torque preLanding landing recovering deflection heaveRate airTime flightGravity flightAngle flightRate bankRate frontFlex rearFlex frontSlide rearSlide support'.split(' ')
 const width=body.length+wheel.length
-const turn=new Set(['yaw','heading','azimuth','slip'])
-const flags=new Set(['airborne','reverse'])
+const turn=new Set(['yaw','heading','azimuth','slip','tumbleRoll'])
+const flags=body.indexOf('airborne')
 const road=body.indexOf('ridge')
 const from=(index,back)=>((index-back+slots)%slots)*width
 
@@ -49,6 +49,7 @@ export class DriveRewind{
     this.index=(this.index+1)%slots
     let j=this.index*width
     for(const k of body)a[j++]=p[k]||0
+    a[this.index*width+flags]=(p.airborne?1:0)|(p.reverse?2:0)
     if(p.dynamics)for(const k of wheel)a[j++]=p.dynamics[k]||0
     this.size=Math.min(slots,this.size+1)
   }
@@ -77,10 +78,15 @@ export class DriveRewind{
     const p=g.player
     for(let k=0;k<body.length;k++){
       const name=body[k]
+      if(k===flags){
+        const bits=a[i+k]
+        if('airborne' in p)p.airborne=!!(bits&1)
+        if('reverse' in p)p.reverse=!!(bits&2)
+        continue
+      }
       if(!(name in p))continue
       const u=a[i+k],v=a[j+k],d=v-u
-      if(flags.has(name))p[name]=!!u
-      else if(name==='gear'||name==='ridge')p[name]=u
+      if(name==='gear'||name==='ridge')p[name]=u
       else if(turn.has(name))p[name]=angle(u+angle(d)*blend)
       else if(g.city&&(name==='x'||name==='z'))p[name]=wrap(u+wrap(d)*blend)
       else p[name]=u+d*blend

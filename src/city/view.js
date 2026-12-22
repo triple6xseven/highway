@@ -1,3 +1,5 @@
+import {chaseMountAllowed,cityChaseBearing} from '../chase-mount.js'
+import {bodyRollLift,centerRollXZ} from '../tumble-presentation.js'
 import {hangarView} from './hangar-models.js'
 import {bike,heli} from './test-rides.js'
 import {commitCityProjection,passChase} from './pass-camera.js'
@@ -264,10 +266,11 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       }
       car.userData.coverage.set(0,coverage*ghostCoverage(peer,now))
       car.visible=peer.gap>1.25&&coverage>.001
-      car.position.set(game.player.x+wrap(p.x-game.player.x),p.altitude,game.player.z+wrap(p.z-game.player.z))
+      car.position.set(game.player.x+wrap(p.x-game.player.x),p.altitude+bodyRollLift(car,p,p.tumbleRoll,p.airY,undefined,p.airPitch),game.player.z+wrap(p.z-game.player.z))
+      car.rotation.set(p.airPitch,-p.azimuth,p.tumbleRoll||0,'YXZ')
+      centerRollXZ(car,p.tumbleRoll)
       nameplate(i,peer,car,w,h)
-      car.rotation.set(p.airPitch,-p.azimuth,0,'YXZ')
-      car.userData.shadow.visible=!peer.away&&peer.gap<u.shadowRange.value&&p.airY<.1
+      car.userData.shadow.visible=!peer.away&&peer.gap<u.shadowRange.value&&p.airY<.1&&Math.abs(p.tumbleRoll||0)<.12
       car.children[0].position.y=.347+(p.strut||0)
       car.userData.drive(slot.rack.angle,slot.rack.frontSpin,p.brake,p.roll,p.pitch,slot.rack.rearSpin)
       slot.skid(p,dt,u.submerged.value,!peer.away&&car.visible&&peer.gap<(eco?36:78),true,reduced,game.player)
@@ -278,7 +281,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   const frustum=new T.Frustum(),matrix=new T.Matrix4(),target=new T.Vector3()
   const mount=new DriveCamera(),mountainChase=passChase(),nitroView=new NitroView()
   let drive=0,roadRush=0,boom=9,yaw=0,base=0,last=null,warp=-1,previousView='',ignoreLaunch=null
-  function render(g,hero,view,w,h,quality,dt,flow,reduced,emerald,eco,shake,look,pacer,leader,passLens,summit){
+  function render(g,hero,view,w,h,quality,dt,flow,reduced,emerald,eco,shake,look,pacer,leader,passLens,summit,chaseMount,flightPose){
     tags=g.splitTags??defaultTags
     const p=g.player
     const test=p.prototype,air=test>bike
@@ -307,13 +310,17 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     rack.update(p,dt,reset,reduced,g.time,g.setup.radius)
     const exterior=!fp&&!bonnet&&g.shot!=='rear'
     hero.visible=exterior&&!test
+    const showFlight=!reset&&hero.visible&&!g.lookBack&&!g.cinematic&&
+      (flightPose?.rise||flightPose?.pitch||flightPose?.roll)
     if(exterior&&test)hangar.place(0,p,hero.userData.paint,p.x,p.z,dt)
     hero.children[0].position.y=.347+p.strut
-    hero.position.set(p.x,p.altitude,p.z)
+    const rollLift=bodyRollLift(hero,p,p.tumbleRoll,p.airY,g.setup.cgHeight,p.airPitch-p.grade,p.airPitch,p.bank)
+    hero.position.set(p.x,p.altitude+rollLift,p.z)
     const launch=cityTakeoffPose(g)
     if(reset||!exterior||test||g.cinematic||g.lookBack)ignoreLaunch=launch
-    hero.rotation.set(cityBodyPitch(g,launch===ignoreLaunch?null:launch),-p.azimuth,p.bank,'YXZ')
-    hero.userData.shadow.visible=u.shadowRange.value>0&&p.airY<.1
+    hero.rotation.set(cityBodyPitch(g,launch===ignoreLaunch?null:launch),-p.azimuth,p.bank+(p.tumbleRoll||0),'YXZ')
+    centerRollXZ(hero,p.tumbleRoll,g.setup.cgHeight)
+    hero.userData.shadow.visible=u.shadowRange.value>0&&p.airY<.1&&Math.abs(p.tumbleRoll||0)<.12
     hero.userData.drive(rack.angle,rack.frontSpin,p.brake,p.roll,p.pitch,rack.rearSpin)
     hero.userData.lamps(u.lampOrigin.value,u.lampSpread.value)
     // Heading is unreliable at rest and wraps at a half turn. Weight the
@@ -322,7 +329,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     const trail=air?0:p.ridge?clamp(p.slip,-1.2,1.2):
       Math.sin(p.slip)*smooth(.9,6.1,p.v)*(1-.52*smooth(1.38,2.7,Math.abs(p.slip)))
     const direction=p.azimuth-(fp||p.reverse?0:trail*.44)+(g.lookBack?Math.PI:0)
-    const vertical=p.altitude+.45*p.strut*comfort
+    const vertical=p.altitude+.45*p.strut*comfort+(showFlight?flightPose.rise:0)
     if(reset){yaw=direction;base=vertical}
     else{
       // Catch the first turn promptly, but ride out small tyre corrections.
@@ -331,8 +338,11 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       yaw=angle(yaw+error*-Math.expm1(-dt*rate))
       base=T.MathUtils.damp(base,vertical,p.airborne?13:19,dt)
     }
+    const cinema=chaseMount&&chaseMountAllowed(view,reduced,look||g.lookBack||test||g.cinematic||g.splitTags)
+    if(cinema)chaseMount.update(g,dt,cityChaseBearing(p,direction),0,w,h,reset)
+    else chaseMount?.off()
     const turn=look?.yaw||0,tilt=look?.pitch||0
-    const bearing=yaw+(fp||bonnet?0:turn)
+    const bearing=(cinema?chaseMount.yaw:yaw)+(fp||bonnet?0:turn)+(cinema?chaseMount.shoulder/7:0)
     const sn=Math.sin(bearing),cs=Math.cos(bearing)
     const hot=p.adrenaline
     const speed=clamp((p.v-5)/(hot?65:48),0,1)
@@ -341,6 +351,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     const rushing=smooth(27,65,p.v)
     roadRush=reset?rushing:T.MathUtils.damp(roadRush,rushing,7,dt)
     camera.fov=(fp?64:portrait?64:53)+comfort*((fp||bonnet?12:7)*drive+4*roadRush+(hot?8.2+1.5*(p.afterglow||0):6.2)*push)
+    if(cinema)camera.fov=(portrait?64:53)+2.5*drive+chaseMount.lens+(hot?6:4.8)*push
     if(fromSeat){
       const {eye,offset}=seatCamera
       camera.fov=seatCamera.fov+(portrait?12:0)
@@ -354,9 +365,9 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     }else{
       const wing=!test&&hero.userData.tallWing&&!g.lookBack?1:0
       const chase=air?(portrait?17:11.2):test===bike?(portrait?5.85:4.7):portrait?7.53:6.14
-      let length=chase*(close?.84:1)+wing*(portrait?.83:1.54)+comfort*(.16*push-.32*drive)
+      let length=chase*(close?.84:1)+wing*(portrait?.83:1.54)+comfort*(.16*push-.32*drive)+(cinema?chaseMount.distance+chaseMount.portraitReach:0)
       const eye=air?(portrait?6.32:4.3):test===bike?2.06:portrait?2.78:2.32
-      const baseEye=eye+wing*(portrait?.94:1.26)-comfort*(.28*drive+.09*push+.15*roadRush)
+      const baseEye=eye+(cinema?chaseMount.height:0)+wing*(portrait?.94:1.26)-comfort*(.28*drive+.09*push+.15*roadRush)
       const height=baseEye+(wing?stockRackLift(length,baseEye):0)+Math.sin(tilt)*length
       length*=Math.cos(tilt)
       const grade=p.grade*Math.cos(turn)*(g.lookBack?-1:1)
@@ -378,7 +389,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       if(squeezed>0&&!p.ridge)length=boom=Math.min(boom,boomLength(p,sn,cs,base+1.12,rise-1.12,length,g.streets?.shelters))
       const x=p.x-length*sn,z=p.z+length*cs
       camera.position.set(x,Math.max(p.ridge?base-2:elevation(x,z)+.71,base+rise),z)
-      const ahead=(air?7:5)-3.85*squeezed
+      const ahead=(air?7:5)+(cinema?chaseMount.pace.value*1.6:0)-3.85*squeezed
       target.set(p.x+ahead*sn,base+(air?1.18+p.airPitch*1.6:.91)+wing*.43+ahead*(grade-Math.sin(tilt)),p.z-ahead*cs)
       // Raise the gaze on the long castle approach. The road and bonnet
       // stay aligned while the upper gallery enters the top of the frame.
@@ -390,9 +401,9 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
         target.y+=1.74*arrival*facing*(1-T.MathUtils.smoothstep(court,14,65))
       }
       camera.lookAt(target)
-      camera.rotateZ((test===heli?p.bank:p.roll)*comfort*(test?.115:.34))
+      camera.rotateZ(cinema?chaseMount.horizon:(test===heli?p.bank:p.roll)*comfort*(test?.115:.34))
     }
-    const offset=mountainChase(g,camera,w,h,look,close,hero.userData.tallWing,dt,comfort,flow,reset,passLens&&!fp&&!bonnet&&!test&&!g.cinematic,push,view)
+    const offset=mountainChase(g,camera,w,h,look,close,hero.userData.tallWing,dt,comfort,flow,reset,passLens&&!fp&&!bonnet&&!test&&!g.cinematic,push,view,cinema?chaseMount:null)
     mount.apply(camera,p,dt,shake&&!!comfort&&!g.cinematic&&!g.lookBack,reset,fp||bonnet,true,push)
     if(g.cinematic)positionShot(camera,g)
     commitCityProjection(camera,w,h,offset)
@@ -437,9 +448,26 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       jets.update(hero,p,dt,fp||g.shot==='rear',reduced,!!test,eco,u.submerged.value,false,push)
       const trafficRush=g.trafficFlow?Math.min(.18,g.trafficFlow.combo*.033)*clamp(g.trafficFlow.until-g.trafficFlow.clock,0,1):0
       for(const root of scene.children)if(root.visible&&root.matrixWorldAutoUpdate)root.updateMatrixWorld()
-      lens.draw(scene,camera,eco?0:comfort*(fromSeat?.43:1)*((bonnet?.43:close?.43:.39)*drive+.18*roadRush+trafficRush),
-        fromSeat?renderer=>seatCamera.render(renderer,p,rack.angle,hero.userData.paint,u.submerged.value,w,h,g.setup?.redline):
-        fp&&!test&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,g.time,look):undefined)
+      // Effects, collision and lamps use the authoritative tick above. Only
+      // present the fractional pose during submission, never to the solver.
+      const x=hero.position.x,y=hero.position.y,z=hero.position.z,pitch=hero.rotation.x,roll=hero.rotation.z
+      if(showFlight){
+        const rollOffset=(p.tumbleRoll||0)+(flightPose.roll||0)
+        hero.position.y=y+flightPose.rise+(rollOffset||p.tumbleRoll?bodyRollLift(hero,p,rollOffset,
+          p.airY+flightPose.rise,g.setup.cgHeight,p.airPitch-p.grade+flightPose.pitch,pitch+flightPose.pitch,p.bank)-rollLift:0)
+        hero.rotation.x=pitch+flightPose.pitch
+        hero.rotation.z=roll+(flightPose.roll||0)
+        hero.position.x=p.x;hero.position.z=p.z
+        centerRollXZ(hero,rollOffset,g.setup.cgHeight)
+        hero.updateMatrixWorld(true)
+      }
+      try{
+        lens.draw(scene,camera,eco?0:comfort*(fromSeat?.43:1)*((bonnet?.43:close?.43:.39)*drive+.18*roadRush+trafficRush),
+          fromSeat?renderer=>seatCamera.render(renderer,p,rack.angle,hero.userData.paint,u.submerged.value,w,h,g.setup?.redline):
+          fp&&!test&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,g.time,look):undefined)
+      }finally{
+        if(showFlight){hero.position.set(x,y,z);hero.rotation.x=pitch;hero.rotation.z=roll;hero.updateMatrixWorld(true)}
+      }
     }finally{
       ridge.finish()
     }

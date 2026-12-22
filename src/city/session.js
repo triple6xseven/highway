@@ -16,7 +16,7 @@ import {parked} from './parked.js'
 // A room must agree on the playable City geometry and contact rules as
 // well as the pose fields. Bump this separately from City scores, local
 // saves and replay IDs when walls, drivable surfaces or contact change.
-const cityWorldRevision=35 // Keep City floor and prop contact in sync across clients.
+const cityWorldRevision=36 // City body-roll pose extension; ordinary samples retain their compact layout.
 export const cityProtocol='cg'+cityVersion+'-a'+cityWorldRevision
 const bounded=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max
 const flags=['brake','nitro','impact','afterglow']
@@ -26,9 +26,14 @@ const unit=()=>Object.fromEntries(poseKeys.map(name=>[name,0]))
 // forwarding a pose never needs another conversion or copies extra keys.
 export function readPose(words){
   const size=poseKeys.length+1
-  if(!Array.isArray(words)||words.length!==size&&words.length!==size+2&&words.length!==size+3||words[0]!==0&&words[0]!==1)return null
-  const testRide=words.length===size+3
-  const data={adrenaline:words[0]===1,ridge:0,climb:0,prototype:0,bank:0}
+  if(!Array.isArray(words)||!Number.isInteger(words[0])||words[0]<0||words[0]>3)return null
+  const rolling=!!(words[0]&2),length=words.length-Number(rolling)
+  if(length!==size&&length!==size+2&&length!==size+3)return null
+  const testRide=length===size+3
+  const word=rolling?words[length]:0
+  if(rolling&&(testRide||!Number.isInteger(word)||Math.abs(word)>3142))return null
+  const data={adrenaline:!!(words[0]&1),ridge:0,climb:0,prototype:0,bank:0,
+    tumbleRoll:clamp(word/1000,-Math.PI,Math.PI)}
   if(testRide){
     if(words[size]!==0||!rideValid(words[size+1])||!Number.isInteger(words[size+2])||Math.abs(words[size+2])>3142)return null
     data.prototype=words[size+1]
@@ -45,7 +50,7 @@ export function readPose(words){
      !bounded(data.slip,-3.15,3.15)||!bounded(data.steer,-1,1)||
      !bounded(data.pitch,-.8,.8)||Math.abs(data.roll)>(testRide?1.06:.8)||!bounded(data.airPitch,-1,1)||
      !flags.every(k=>bounded(data[k],0,1)))return null
-  if(!testRide&&words.length>size){
+  if(!testRide&&length>size){
     const ridge=words[size],mm=words[size+1]
     if(!routeFromPose(ridge)||!Number.isSafeInteger(mm))return null
     data.ridge=ridge
@@ -55,13 +60,15 @@ export function readPose(words){
   return data
 }
 export function snapshot(p,parked=false){
-  const out=[p.adrenaline===true?1:0]
+  const tumble=!p.prototype&&Number.isFinite(p.tumbleRoll)?Math.round(clamp(p.tumbleRoll,-Math.PI,Math.PI)*1000):0
+  const out=[(p.adrenaline===true?1:0)|(tumble?2:0)]
   for(const key of poseKeys){
     const val=parked&&(key==='mx'||key==='mz'||key==='airV'||key==='nitro'||key==='afterglow')?0:p[key]??0
     out.push(Math.round(val*1000))
   }
   if(p.ridge)out.push(p.ridge,Math.round(p.climb*1000))
   else if(p.prototype)out.push(0,p.prototype,Math.round(p.bank*1000))
+  if(tumble)out.push(tumble)
   return out
 }
 export function introduction(id,race){
@@ -70,7 +77,7 @@ export function introduction(id,race){
 export const cityAdmission=(m,id)=>m.id===id&&m.version===cityProtocol&&bounded(m.time,0,1e7)&&(m.front===undefined||validFront(m.front,m.time))&&!!readPose(m.car)
 
 export function driver(who,seat){
-  const remote={...unit(),s:0,v:0,alive:true}
+  const remote={...unit(),tumbleRoll:0,s:0,v:0,alive:true}
   return {friend:who,remoteSeat:seat,remote,previous:null,lastReceived:-1e8,remoteDistance:0,gap:Infinity}
 }
 
@@ -120,6 +127,7 @@ export function moveCityDriver(entry,p,dt,now,mix=1-Math.exp(-Math.min(.1,dt)*21
   o.strut+=mix*(b.strut-o.strut);o.airV+=mix*(b.airV-o.airV)
   o.brake+=mix*(b.brake-o.brake);o.nitro+=mix*(b.nitro-o.nitro)
   o.impact+=mix*(b.impact-o.impact);o.afterglow+=mix*(b.afterglow-o.afterglow)
+  if(o.tumbleRoll||b.tumbleRoll)o.tumbleRoll=angle((o.tumbleRoll||0)+mix*angle((b.tumbleRoll||0)-(o.tumbleRoll||0)))
   o.prototype=b.prototype
   if(b.prototype){
     o.bank=angle(o.bank+mix*angle(b.bank-o.bank))

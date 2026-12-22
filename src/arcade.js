@@ -1,5 +1,6 @@
 import {collection} from './collection.js'
-import { travelLimit } from './physics/version.js'
+import {rampRoll} from './physics/air-chassis.js'
+import { travelLimit,ruleset } from './physics/version.js'
 import { stepWeather } from './conditions.js'
 import { driveArcade } from './physics/session.js'
 import {resetContact} from './physics/vehicle.js'
@@ -117,7 +118,7 @@ function drive(p,dt,input,traction){
   return slope
 }
 
-function jump(p,dt,ramps,slope,start){
+function jump(p,dt,ramps,slope,start,setup){
   const ground=arcadeHeight(p.s)
   const modern=p.dynamics?.deflection!=null
   p.recovery=Math.max(0,p.recovery-dt)
@@ -140,6 +141,9 @@ function jump(p,dt,ramps,slope,start){
       if(d< -ramp.length||start>ramp.s||Math.abs(p.x-ramp.x)>1.677+.84*Math.abs(Math.cos(p.yaw)))continue
       const surface=ramp.height*(1+Math.min(0,d)/ramp.length)
       if(p.airY>surface)continue
+      // A rising chassis can cross the ramp's footprint from underneath.
+      // It has not landed; do not zero its flight and launch it again.
+      if(setup&&p.airV>=p.v*(slope+ramp.height/ramp.length))continue
       p.airborne=false
       if(modern)p.dynamics.flightGravity=0
       p.airY=surface
@@ -149,7 +153,10 @@ function jump(p,dt,ramps,slope,start){
         p.altitude=ground+p.airY
         if(p.dynamics?.wheelImpulse!=null)p.dynamics.flightGravity=roadGravity
         p.airV=slope*p.v+(p.dynamics?.wheelImpulse!=null?p.v*ramp.height/ramp.length:Math.min(11.9,p.v*.24))
-        if(modern)liftOff(p,Math.atan(slope))
+        if(modern){
+          liftOff(p,Math.atan(slope),setup)
+          rampRoll(p,setup,p.x-ramp.x,1.677,Math.cos(p.yaw),p.v*ramp.height/ramp.length,ramp,ramps)
+        }
       }
       return
     }
@@ -157,7 +164,7 @@ function jump(p,dt,ramps,slope,start){
       p.airborne=false
       if(p.flight>.18)p.landings++
       if(modern){
-        const loss=touchdown(p,slope*p.v-p.airV,p.airPitch)
+        const loss=touchdown(p,slope*p.v-p.airV,p.airPitch,setup)
         p.v*=1-loss
         p.vx*=1-loss
         p.dynamics.flightGravity=0
@@ -167,6 +174,7 @@ function jump(p,dt,ramps,slope,start){
     }
     return
   }
+  let lip,lipX
   const old=p.airY
   p.airY=0
   p.airPitch=damp(p.airPitch,0,18,dt)
@@ -179,6 +187,7 @@ function jump(p,dt,ramps,slope,start){
     p.airY=ramp.height*(1+Math.min(0,d)/ramp.length)
     p.airPitch=Math.atan2(ramp.height,ramp.length)*clamp(p.airY/.36,0,1)
     if(d<0||!p.v)return
+    lip=ramp;lipX=x-ramp.x
     if(p.dynamics?.wheelImpulse!=null)p.dynamics.flightGravity=roadGravity
     p.airV=slope*p.v+(p.dynamics?.wheelImpulse!=null?p.v*ramp.height/ramp.length:Math.min(11.9,p.v*.24))
     p.airborne=true
@@ -199,7 +208,10 @@ function jump(p,dt,ramps,slope,start){
   }
   if(p.airborne){
     p.altitude=ground+p.airY;p.flight=0
-    if(modern)liftOff(p,Math.atan(slope))
+    if(modern){
+      liftOff(p,Math.atan(slope),setup)
+      if(lip)rampRoll(p,setup,lipX,1.677,Math.cos(p.yaw),p.v*lip.height/lip.length,lip,ramps)
+    }
   }
 }
 
@@ -607,6 +619,7 @@ export class Arcade {
       p.dynamics.frontWheel=p.dynamics.rearWheel=p.v
       p.dynamics.preLanding=p.dynamics.landing=p.dynamics.recovering=0
     }
+    if('tumbleRoll' in p)p.tumbleRoll=0
     this.skipped+=p.s-from
     if(warp)this.warps++
     this.collectedInSet=this.combo=this.comboTime=0
@@ -683,7 +696,7 @@ export class Arcade {
     const traction=stepWeather(this)
     const slope=this.handling?driveArcade(this,dt,input):drive(p,dt,input,traction)
     this.updateRamps()
-    jump(p,dt,this.ramps,slope,start)
+    jump(p,dt,this.ramps,slope,start,this.surface?.version===ruleset?this.setup:null)
     if(this.duel)sharedTraffic(this)
     else moveTraffic(this,dt)
     const c=Math.cos(p.yaw),s=Math.sin(p.yaw)

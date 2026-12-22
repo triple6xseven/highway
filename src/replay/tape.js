@@ -6,14 +6,14 @@ import {sampleWeather} from '../conditions.js'
 
 // Disposable visual samples. This is deliberately separate from a validated
 // competitive ghost. No method on a playback frame can send, score or save.
-export const replayVersion=6
+export const replayVersion=7
 const sampleTicks=6,rate=120/sampleTicks,seconds=30
 const slots=seconds*rate+1
 const head=26,carFields=[
   's','x','z','altitude','azimuth','yaw','heading','slip','v','vx','mx','mz',
-  'steer','brake','handbrake','boost','nitro','rpm','gear','roll','pitch','bank',
+  'steer','brake','handbrake','boost','nitro','rpm','gear','roll','tumbleRoll','pitch','bank',
   'airY','airV','airPitch','grade','strut','landings','impact','impactSpeed',
-  'invulnerable','tank','reverse','airborne','alive','hits','passes','closePasses',
+  'invulnerable','tank','airborne','alive','hits','passes','closePasses',
   'crestLoad','shift','flight','slipRate','recovery','landAt','flightLength','afterglow'
 ]
 const dataFields=['wheelAngle','frontWheel','rearWheel','yawRate','rpm','ax','ay']
@@ -30,14 +30,14 @@ const cityStart=head+width,bankCars=8,bankWidth=length*bankCars,rampWidth=ramps*
 const cityFields=Math.max(113,gates.length)
 const codes=['','Air time','Close pass','Drift chain','Transition','Contact','Tandem','Finish','Recovery','New district','Speed trap','Nitro','Afterglow','Street break']
 const weights=[0,5,4,6,6,2,7,5,5,2,4,3,7,4]
-const bools=new Set(['reverse','airborne','alive'])
+const bools=new Set(['alive'])
 const ints=new Set(['gear','landings','hits','passes','closePasses'])
-const angles=new Set(['azimuth','yaw','heading','slip','bank'])
+const angles=new Set(['azimuth','yaw','heading','slip','bank','tumbleRoll'])
 // Classify the wire fields once. Replay decodes this schema for up to four
 // cars each frame; naming a field should not require repeated Set lookups.
-const fieldKind={linear:0,boolean:1,integer:2,angle:3,world:4}
+const fieldKind={linear:0,boolean:1,integer:2,angle:3,world:4,driveFlags:5}
 const blendKinds=Uint8Array.from(carFields,name=>
-  bools.has(name)?fieldKind.boolean:ints.has(name)?fieldKind.integer:angles.has(name)?fieldKind.angle:
+  name==='airborne'?fieldKind.driveFlags:bools.has(name)?fieldKind.boolean:ints.has(name)?fieldKind.integer:angles.has(name)?fieldKind.angle:
   name==='x'||name==='z'?fieldKind.world:fieldKind.linear)
 const mix=(a,b,t)=>a+(b-a)*t
 const unit=(v)=>Number.isFinite(v)?v:0
@@ -50,7 +50,10 @@ const direction=(a,b,t)=>angle(a+angle(b-a)*t)
 function paintCar(dst,i,p,ref){
   dst[i++]=ref
   for(const key of carFields){
-    const val=key==='alive'?p.alive!==false:key==='strut'?p.dynamics?.deflection??p.strut:p[key]
+    // Both booleans use the earlier knot without interpolation. Packing
+    // them into one word keeps full roll inside the 55-float seat budget.
+    const val=key==='airborne'?(p.airborne?1:0)|(p.reverse?2:0):
+      key==='alive'?p.alive!==false:key==='strut'?p.dynamics?.deflection??p.strut:p[key]
     dst[i++]=typeof val==='boolean'?+val:unit(val)
   }
   // Style (2 bits), route (4) and centimetres (18) fit the exact integer
@@ -70,6 +73,7 @@ function readCar(data,a,b,t,car,city){
   for(let i=0;i<carFields.length;i++){
     const name=carFields[i],u=data[a++],v=data[b++]
     switch(blendKinds[i]){
+      case fieldKind.driveFlags: car.airborne=!!(u&1);car.reverse=!!(u&2);break
       case fieldKind.boolean: car[name]=!!u;break
       case fieldKind.integer: car[name]=u;break
       case fieldKind.angle: car[name]=direction(u,v,t);break

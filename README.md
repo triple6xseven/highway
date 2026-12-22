@@ -167,6 +167,8 @@ Open **Settings → Drive** or **Pause → Drive**. New players start on Sport. 
 
 In Sport and Pro, drag diagonally for progressive throttle or braking while steering. Lift to coast. Use the separate **E-brake** and **Nitro** buttons. On a keyboard use WASD or arrows, Space for the handbrake, Shift or N for nitro and F for gas lock. Braking cancels gas lock. Advanced controls include a left-handed layout, a pinned pad, sensitivity curves, dead zone and assist sliders.
 
+**Burnout and donuts (modern handling):** at a standstill, hold Gas and Brake together to spin the driven tyres against the holding axle. Keep both pedals down and steer to turn the burnout into a donut. Lift either pedal to return to normal driving. The assist fades as speed rises. Use separate touch pedals in Arrows mode, W+S (or ↑+↓) on a keyboard, or the controller’s assigned Gas and Brake buttons. A single Thumb swipe cannot request both pedals at once.
+
 In **Garage**, hold the rev button or **W** to hear the selected car in neutral. Tap for a quick throttle blip. Release at high RPM to hear the exhaust on overrun. Reduced motion keeps the car still and suppresses the flash. This preview uses the Engine volume slider.
 
 In **city Sport**, a developing slide eases the steering into a natural catch. Release the handbrake and point the wheels toward the exit. Use **Countersteer** in the control settings to reduce the help. Mountain handling is unchanged.

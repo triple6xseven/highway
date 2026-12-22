@@ -1,3 +1,5 @@
+import {ChaseMount,chaseMountAllowed} from './chase-mount.js'
+import {bodyRollLift,centerRollXZ} from './tumble-presentation.js'
 import {sceneryOwner} from './scenery-owner.js'
 import {lazyScene} from './lazy-scene.js'
 import {cityScenePreparation,releaseCityMaps} from './city-scene-preparation.js'
@@ -296,7 +298,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   dash.hidden=true
   const rack=new SteeringPose()
   const tmp=new T.Vector3()
-  const chaseLead=new MountainChaseLead()
+  const chaseLead=new MountainChaseLead(),chaseMount=new ChaseMount()
   let chaseX=-1.9, yaw=0, tilt=0, elasticity=0
   let w=1,h=1,aspect=1,quality=initialQuality,dirty=false,visibleTraffic=0,visibleVehicles=0,lightFx=false
   const desktopFacades=!device.ios&&!device.android
@@ -360,6 +362,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   function suspendSurface(){
     if(surfaceSuspended||lifetime.signal.aborted)return
     surfaceSuspended=true
+    chaseMount.off()
     classicCabin?.release()
     seatCamera.parkGPU()
     rain.park()
@@ -434,6 +437,12 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       model.rotation.set((airborne?Math.atan(otherDeck.grade):otherPlane.pitch)+(car.airPitch||0),
         -Math.atan2(tmp.x,-tmp.z)-(car.yaw||0),airborne?(car.bank??otherPlane.roll):otherPlane.roll,'YXZ')
     }else model.rotation.set(Math.atan(tmp.y)+(car.airPitch||0),-Math.atan2(tmp.x,-tmp.z)-(car.yaw||0),0,'YXZ')
+    if(car.tumbleRoll){
+      model.rotation.z+=car.tumbleRoll
+      model.position.y+=bodyRollLift(model,car,car.tumbleRoll,car.airY,undefined,car.airPitch,model.rotation.x,model.rotation.z-car.tumbleRoll)
+      centerRollXZ(model,car.tumbleRoll)
+      model.userData.shadow.visible=false
+    }
     model.userData.drive(steering?.angle,steering?.frontSpin,car.brake,car.roll,car.pitch,steering?.rearSpin)
   }
   const mount=new DriveCamera(),nitroView=new NitroView()
@@ -513,7 +522,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       orbitalHorizon.reset()
       nitroView.update(0,0,false)
       visibleTraffic=0
-      visibleVehicles=cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,lightFx,shakeRoad,look,pacer,leader,passLens,summit)
+      visibleVehicles=cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,lightFx,shakeRoad,look,pacer,leader,passLens,summit,chaseMount,flightPose)
       return
     }
     if(menu)retainedScenery.menuPaint()
@@ -643,7 +652,9 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     ramps(race,menu,wet,behind)
     const flicker=car=>!reduced&&car.invulnerable>0&&Math.cos(car.invulnerable*25)<-.47
     hero.visible=!fp&&!bonnet&&race.shot!=='rear'&&!flicker(p)
-    const heroY=banked?deckY+p.airY:p.airY
+    const rollBody=p.tumbleRoll||0
+    const liftRoll=bodyRollLift(hero,p,rollBody,p.airY,race.setup?.cgHeight,p.airPitch,bodyGrade+p.airPitch,bodyBank)
+    const heroY=(banked?deckY+p.airY:p.airY)+liftRoll
     hero.position.set(p.x,heroY,0)
     const fitting=garage&&showroom?.body
     if(fitting){
@@ -654,9 +665,10 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
         showroom.turn-Math.atan2(Math.sin(offset),Math.cos(offset))*remaining
       showroom.lift=showroom.tilt+((showroom.lift||0)-showroom.tilt)*remaining
     }else if(showroom)showroom.angle=showroom.lift=0
-    hero.rotation.set(bodyGrade+p.airPitch,fitting?showroom.angle:-p.yaw,bodyBank,'YXZ')
-    hero.userData.shadow.visible=u.shadowRange.value>0&&p.airY<.1
-    groundShadow.visible=u.shadowRange.value>0&&!menu&&p.airY>=.1&&race.shot!=='rear'
+    hero.rotation.set(bodyGrade+p.airPitch,fitting?showroom.angle:-p.yaw,bodyBank+rollBody,'YXZ')
+    centerRollXZ(hero,rollBody,race.setup?.cgHeight)
+    hero.userData.shadow.visible=u.shadowRange.value>0&&p.airY<.1&&Math.abs(rollBody)<.12
+    groundShadow.visible=u.shadowRange.value>0&&!menu&&(p.airY>=.1||Math.abs(rollBody)>=.12)&&race.shot!=='rear'
     groundShadow.position.x=p.x
     groundShadow.position.y=.018+deckY
     groundShadow.rotation.set(roadPitch,-p.yaw,roadRoll,'YXZ')
@@ -703,6 +715,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     let targetX=.5, horizon=.406
     const comfort=reduced?0:1
     if(menu){
+      chaseMount.off()
       const pan=fitting?0:Math.sin(u.clock.value*.23)*.025*comfort
       const angle=(portrait?.173:.38)+pan
       const depth=portrait?7.8:7.03
@@ -750,11 +763,16 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       const body=p.dynamics?Math.sin(p.yaw):p.yaw
       const slide=p.dynamics?Math.sin(p.slip):p.slip
       const nose=course&&!fp?mountainYaw(p.heading,p.slip,bend):drifting ? (fp?body*.45:p.heading*.28+slide*.075)+roadLook : body*(fp?.47:arcade?.28:.19)
+      const cinema=chaseMountAllowed(view,reduced,viewport||look||rear||studio||race.cinematic||p.prototype)
       yaw=damp(yaw,nose,drifting?11:9,dt)
+      if(cinema)chaseMount.update(race,dt,nose,p.x,w,h,changed)
+      else chaseMount.off()
+      const frameYaw=cinema?chaseMount.yaw:yaw
       tilt=damp(tilt,p.roll,5.5,dt)
       const span=mountainSpan(aspect)
-      const zoom=course?mountainZoom(p.slip,elasticity,cue,flow,land,comfort):1+(arcade?.047+comfort*elasticity*.082:0)+(drifting?.086+Math.abs(p.slip)*.08:0)+comfort*(elasticity*.137+cue*.116+flow*.032-land*.07)
-      camera.fov=2*Math.atan(span*(fp?.571:.493)*zoom)*180/Math.PI
+      const lensSpeed=cinema?elasticity*.46:elasticity
+      const zoom=course?mountainZoom(p.slip,lensSpeed,cue,flow,land,comfort):1+(arcade?.047+comfort*lensSpeed*.082:0)+(drifting?.086+Math.abs(p.slip)*.08:0)+comfort*(lensSpeed*.137+cue*.116+flow*.032-land*.07)
+      camera.fov=2*Math.atan(span*(fp?.571:.493)*zoom)*180/Math.PI+(cinema?chaseMount.lens:0)
       const heave=comfort*(travel*.39+(shakeRoad?shock*.75:0))
       let rackPitch=0
       if(fromSeat){
@@ -773,19 +791,20 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
         horizon=(portrait?.414:.363)-air*.012-(viewport?.091:0)
       }else{
         const high=hero.userData.tallWing
-        const depth=mountainDepth(close,portrait,high,viewport,comfort,cue,cameraAir)
-        const lateral=course?clamp(chaseX-depth*Math.sin(yaw)*.76,-4.18,4.18):drifting?clamp(chaseX-depth*Math.sin(yaw)*.82,-7.12,7.12):arcade?clamp(chaseX-depth*Math.sin(yaw)*.49,-15.1,15.1):chaseX
+        const depth=mountainDepth(close,portrait,high,viewport,comfort,cue,cameraAir)+(cinema?chaseMount.distance:0)
+        const rail=cinema?chaseMount.lane+chaseMount.shoulder:chaseX
+        const lateral=course?clamp(rail-depth*Math.sin(frameYaw)*.76,-4.18,4.18):drifting?clamp(rail-depth*Math.sin(frameYaw)*.82,-7.12,7.12):arcade?clamp(rail-depth*Math.sin(frameYaw)*.49,-15.1,15.1):rail
         const eye=Math.min(3.84,(arcade?2.79:drifting?2.74:2.35)*span)+(high?.98:0)
         const lift=high?stockRackLift(depth,eye):0
         if(lift)rackPitch=Math.atan2(lift,depth)
-        camera.position.set(lateral,eye+lift+heave+cameraAir*.94-depth*Math.tan(grade)*.89,depth)
+        camera.position.set(lateral,eye+lift+heave+cameraAir*.94+(cinema?chaseMount.height:0)-depth*Math.tan(grade)*.89,depth)
         horizon=(portrait?.428:.399)-cameraAir*.012-(viewport?(close?.107:.035):0)
       }
       if(fromSeat){
         yaw=Math.atan2(Math.sin(p.yaw),Math.cos(p.yaw))+seatCamera.yaw
         camera.rotation.set(grade*.9+p.airPitch*.62*comfort-seatCamera.tilt,-yaw,seatCamera.roll,'YXZ')
       }else if(rear)camera.rotation.set(-grade*.88,Math.PI-yaw,-tilt*.38*comfort,'YXZ')
-      else camera.rotation.set(grade*(fp?.88:.81)-rackPitch,-yaw,tilt*(fp?.51:.43)*comfort,'YXZ')
+      else camera.rotation.set(grade*(fp?.88:.81)-rackPitch,-frameYaw,cinema?chaseMount.horizon:tilt*(fp?.51:.43)*comfort,'YXZ')
       if(mountainChaseAllowed(course,view,aspect,comfort,viewport,look,rear,studio,race)){
         chaseLead.update(heading,s,headingNow,bend,p.v,p.slip,dt,changed)
         const depth=.32*chaseLead.opening
@@ -800,7 +819,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
         camera.rotation.z+=kick*(fp?.046:.064)
       }
       u.sun.value=.5+((course?.12*Math.cos(headingNow):drifting?-.22*headingAt(s):0)+.082*Math.sin(s*.0047)+.043*Math.sin(s*.0012)-
-        (fromSeat?Math.sin(yaw):yaw+chaseLead.yaw)*.83)/Math.max(1,aspect)
+        (fromSeat?Math.sin(yaw):frameYaw+chaseLead.yaw)*.83)/Math.max(1,aspect)
     }
     if(look&&!fromSeat){
       // Rotate the tether around the car. Only the viewpoint moves.
@@ -885,12 +904,16 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     const rush=reduced?0:Math.min(.46,.0018*p.v)*(bonnet?1.32:1)
     if(course&&leader)pacer.draw(scene,leader,p,pose,w,h)
     const staging=menu?retainedScenery.current:null
-    const showFlight=(flightPose?.rise||flightPose?.pitch)&&hero.visible&&!studio&&!menu&&!rear&&!fp&&!bonnet
+    const showFlight=(flightPose?.rise||flightPose?.pitch||flightPose?.roll)&&hero.visible&&!studio&&!menu&&!rear&&!fp&&!bonnet
     // Effects and lamps read the authoritative pose. Present the local
     // exterior only at submission and restore its source transform after.
     if(showFlight){
-      hero.position.y=heroY+flightPose.rise
+      hero.position.y=heroY+flightPose.rise+(rollBody||flightPose.roll?
+        bodyRollLift(hero,p,rollBody+(flightPose.roll||0),p.airY+flightPose.rise,race.setup?.cgHeight,p.airPitch+flightPose.pitch,bodyGrade+p.airPitch+flightPose.pitch,bodyBank)-liftRoll:0)
       hero.rotation.x=bodyGrade+p.airPitch+flightPose.pitch
+      hero.rotation.z=bodyBank+rollBody+(flightPose.roll||0)
+      hero.position.x=p.x;hero.position.z=0
+      centerRollXZ(hero,rollBody+(flightPose.roll||0),race.setup?.cgHeight)
     }
     try{
       staging?.menu?.(scene)
@@ -901,6 +924,9 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       if(showFlight){
         hero.position.y=heroY
         hero.rotation.x=bodyGrade+p.airPitch
+        hero.rotation.z=bodyBank+rollBody
+        hero.position.x=p.x;hero.position.z=0
+        centerRollXZ(hero,rollBody,race.setup?.cgHeight)
       }
       staging?.finish?.()
     }
@@ -1017,6 +1043,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     format(value){filmFormat=value;resize()},report(){
     const {memory,render,programs}=renderer.info
     return {...memory,passStream:{...u.passStream},cityStream:{...u.cityStream},cityRiderPrep:u.cityRiders?.prepared??0,cityResident:u.cityResident?.value??0,wheel:rim?.report(),drawDistance:visibility.report(),shaders:programs.length,draws:render.calls,triangles:render.triangles,
+      chaseCamera:chaseMount.armed?{boomOffset:chaseMount.distance,shoulder:chaseMount.shoulder,fov:camera.fov,bank:chaseMount.horizon,load:chaseMount.load.value}:null,
       rackAngle:rack.angle,rackRate:rack.rate,visibleTraffic,visibleVehicles,
       device:{...device},weatherDraw:rain.report(),targetFps:this.target||'display',requestedFps:plan.target||'display',adaptive30:budget.capped,adaptation:{revision:budget.revision,reason:budget.reason,fps:budget.rate},relief:budget.reserve,widePassRelief:budget.wideRelief,lightFx,
       adaptiveQuality:plan.adaptiveQuality,renderScale:plan.resolution,shadows:u.shadowRange.value,reflections:!!u.fullMirror.value,aa:plan.aa,

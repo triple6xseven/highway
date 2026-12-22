@@ -1,4 +1,4 @@
-import {getSetup,selectPreset,tuneCustom,tuneParts,tuneAdvanced,tuningPresets,tuningRanges} from './physics/profiles.js'
+import {ZXC_RAW_PRESET,getSetup,selectPreset,tuneCustom,tuneParts,tuneAdvanced,tuningPresets,tuningRanges} from './physics/profiles.js'
 import {upgradeSlots,advancedControls} from './physics/upgrade-parts.js'
 import {MAX_SAVED_SETUPS,MAX_SETUP_NAME,listSetups,saveSetup,loadSetup,renameSetup,deleteSetup,setupError} from './garage-setups.js'
 
@@ -23,7 +23,7 @@ const groups=[
 const advancedGroups={tires:['frontResponse','rearResponse'],powertrain:['gear1','gear2','gear3','gear4','gear5','gear6'],brakes:['brakePressure'],chassis:['rackSpeed']}
 const advancedEnds={frontResponse:['Front lateral force builds more gradually.','Front lateral force builds faster.'],rearResponse:['Rear lateral force builds more gradually.','Rear lateral force builds faster.'],rackSpeed:['Steering follows your input more slowly.','Steering follows your input more quickly.'],brakePressure:['Full braking requests less force.','Full braking requests more force; grip remains the limit.']}
 const gearEnds=['A taller gear travels farther per engine revolution.','A shorter gear accelerates harder at the same engine speed.']
-const presets={street:'Factory balance for everyday driving.',drift:'More steering travel and differential lock for longer slides.',grip:'Firmer suspension and a freer differential for precise cornering.',highway:'Taller gearing and gentler steering for fast, open roads.',custom:'Your own fine adjustments. Installed parts stay on the car when you change a quick setup.'}
+const presets={street:'Factory balance for everyday driving.',drift:'More steering travel and differential lock for longer slides.',grip:'Firmer suspension and a freer differential for precise cornering.',highway:'Taller gearing and gentler steering for fast, open roads.',[ZXC_RAW_PRESET]:'Original ZXC handling: the tail breaks loose under power and needs an early catch. Uses its original stock equipment; your workshop parts and adjustments are kept for other presets.',custom:'Your own fine adjustments. Installed parts stay on the car when you change a quick setup.'}
 const errors={name:`Enter a name between 1 and ${MAX_SETUP_NAME} characters.`,duplicate:'That name is already in use for this car.',limit:`All ${MAX_SAVED_SETUPS} slots are full. Replace or delete a setup.`,missing:'That saved setup is no longer available.'}
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n}
 function button(text){const b=el('button','',text);b.type='button';return b}
@@ -37,11 +37,12 @@ export function installSetupWorkshop(panel,saved,commit){
     <p class="setupNotice" role="status" hidden></p>
     <section data-view="quick" aria-label="Quick setup">
       <h3>Quick setup</h3><div id="tunePresets" role="group" aria-label="Handling preset"></div>
-      <p id="tunePresetHint"></p><p class="setupTip">Quick setups change fine adjustments, not installed parts.</p>
+      <p id="tunePresetHint"></p><p id="quickSetupTip" class="setupTip">Quick setups change fine adjustments, not installed parts.</p>
     </section>
     <section data-view="parts" aria-label="Parts and fine adjustments" hidden>
-      <label class="setupSys" for="tuneSystem"><span>System</span><select id="tuneSystem"></select></label>
-      <div id="tuneFittings"></div>
+      <p id="rawPartsNote" class="setupTip" hidden>ZXC Raw runs the original stock build. Select another quick setup to use or edit your stored parts.</p>
+      <div id="editableParts"><label class="setupSys" for="tuneSystem"><span>System</span><select id="tuneSystem"></select></label>
+      <div id="tuneFittings"></div></div>
     </section>
     <section data-view="saved" aria-label="Saved setups" hidden>
       <h3>My setups <small id="setupCount"></small></h3>
@@ -80,7 +81,7 @@ export function installSetupWorkshop(panel,saved,commit){
     undo=null;paint();return true
   }
   for(const key of Object.keys(presets)){
-    const b=button(title(key));b.dataset.preset=key;b.onclick=()=>{tell('');change(selectPreset(active(),key))};q('#tunePresets').append(b);stockButtons.push(b)
+    const b=button(key===ZXC_RAW_PRESET?'ZXC Raw':title(key));b.dataset.preset=key;b.onclick=()=>{tell('');change(selectPreset(active(),key))};q('#tunePresets').append(b);stockButtons.push(b)
   }
   function help(row,label,text){
     const id='tuneHelp-'+label.replace(/[^\w]+/g,'-'),h=button('?'),hint=el('div','setupHelpText');h.className='setupHelp';h.setAttribute('aria-label','Help: '+label);h.setAttribute('aria-controls',id);h.setAttribute('aria-expanded','false');hint.id=id;hint.hidden=true
@@ -155,8 +156,15 @@ export function installSetupWorkshop(panel,saved,commit){
     function figure(f,v,base){const d=Number((v-base).toFixed(f.digits));f.n.textContent=v.toFixed(f.digits)+' '+f.unit;f.change.textContent=d===0?'Stock':(d>0?'+':'−')+Math.abs(d).toFixed(f.digits)+' '+f.unit}
     for(const f of figures)figure(f,setup[f.key],stock[f.key])
     for(const f of gripFigures)figure(f,setup.grip*(setup[f.key]??1),stock.grip)
-    if(page==='quick'){for(const b of stockButtons)pressed(b,b.dataset.preset===tune.preset);q('#tunePresetHint').textContent=presets[tune.preset]}
-    if(page==='parts')for(const setter of setters)setter(setup,tune)
+    const raw=tune.preset===ZXC_RAW_PRESET
+    if(page==='quick'){
+      for(const b of stockButtons){b.hidden=b.dataset.preset===ZXC_RAW_PRESET&&saved.variant!==31;pressed(b,b.dataset.preset===tune.preset)}
+      q('#quickSetupTip').hidden=raw;q('#tunePresetHint').textContent=presets[tune.preset]
+    }
+    if(page==='parts'){
+      q('#rawPartsNote').hidden=!raw;q('#editableParts').hidden=raw
+      if(!raw)for(const setter of setters)setter(setup,tune)
+    }
   }
   function refresh(){if(variant!==saved.variant){variant=saved.variant;draft=null;undo=null;name.value='';tell('');syncLibrary('')}paint()}
   function show(next){cancelDraft();page=next;for(const b of nav)pressed(b,b.dataset.page===next);for(const v of views)v.hidden=v.dataset.view!==next;tell('');clearConfirm();if(next==='parts'&&!group)system();if(next==='saved')syncLibrary();panel.parentElement.scrollTop=0;refresh()}

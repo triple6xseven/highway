@@ -80,8 +80,25 @@ try{
   await touch('touchCancel')
   assert.equal(await page.evaluate(()=>restartHeld()),true)
   assert.equal((await read()).throttle,0,'restarted drive never resumes a cancelled touch')
+  // Two independently held road pedals are a deliberate stunt input in the
+  // current vehicle solver. Deliver both contacts, NOT a gas -> brake swipe.
+  const brake={id:33,x:155,y:25}
+  await touch('touchStart',gas,brake)
+  const both=await read()
+  assert.equal(both.throttle,1)
+  assert.equal(both.brake,1)
+  await touch('touchCancel')
+  const cancelled=await read()
+  assert.equal(cancelled.throttle,0)
+  assert.equal(cancelled.brake,0)
+  await page.keyboard.down('KeyW');await page.keyboard.down('KeyS')
+  const keys=await read()
+  assert.equal(keys.throttle,1);assert.equal(keys.brake,1)
+  await page.keyboard.up('KeyW');await page.keyboard.up('KeyS')
+  assert.equal((await read()).throttle,0)
+  assert.equal((await read()).brake,0)
   assert.deepEqual(errors,[])
-  console.log('A second finger leaves the parked accelerator intact; lifting or cancelling Gas clears it.')
+  console.log('Independent multitouch and keyboard throttle + brake survive sampling; all release paths clear them.')
 }finally{
   await Promise.all([browser?.close(),server.close()])
 }

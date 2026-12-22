@@ -1,3 +1,6 @@
+import {twoPedals} from '../physics/burnout.js'
+import {rampRoll} from '../physics/air-chassis.js'
+import {ruleset} from '../physics/version.js'
 import {enterRoad,roadFloor,railContact,validLocation,portalExit,passGrid,summitSpeed} from './ridge-road.js'
 import {ridgeOf,crest,entryGate} from './climbs.js'
 import {bike,rideValid,strip,rideBike,fly} from './test-rides.js'
@@ -92,9 +95,10 @@ export function floorAt(x,z,altitude,out={},shelters){
 
 function pedals(p,surface,command,dt,out){
   const brake=command.brake||0
-  p.backTimer=brake>.32&&p.v<.36&&!p.airborne?p.backTimer+dt:0
+  const overlap=brake>=.72&&twoPedals(p,surface,command)
+  p.backTimer=brake>.32&&p.v<.36&&!p.airborne&&!overlap?p.backTimer+dt:0
   if(p.backTimer>.38)p.reverse=true
-  if(p.reverse&&p.v<.4&&brake<.15)p.reverse=false
+  if(p.reverse&&p.v<.4&&(brake<.15||overlap))p.reverse=false
   surface.reverse=p.reverse
   if(!p.reverse)return command
   out.steer=command.steer||0
@@ -199,6 +203,7 @@ function motion(game,dt,command,ground){
 
 function flight(game,dt,prior,next){
   const p=game.player
+  const setup=game.surface.version===ruleset&&!p.prototype?game.setup:null
   const edge=prior.ramp&&!next.ramp||prior.structure&&prior.structure!==next.structure&&!next.ramp
   const vy=prior.gx*p.mx+prior.gz*p.mz
   const leaving=edge&&p.altitude-next.y>.12 || p.altitude+dt*vy-next.y>.115
@@ -211,9 +216,12 @@ function flight(game,dt,prior,next){
     p.launchX=p.x;p.launchZ=p.z;p.launchAt=p.s
     p.launch=prior.ramp?.name||(crest?'Crest':'Drop')
     p.flight=0
-    markCityTakeoff(game,dt)
-    p.airPitch=p.grade
-    liftOff(p)
+    // Keep the chassis' actual pitch and angular velocity. A suspension that
+    // hasn't quite reached the departure grade cannot snap there in free fall.
+    // Older input tapes retain their original solver and presentation bridge.
+    if(!setup){markCityTakeoff(game,dt);p.airPitch=p.grade}
+    liftOff(p,0,setup)
+    if(prior.ramp)rampRoll(p,setup,wrap(p.x-prior.ramp.x),prior.ramp.w*.5,Math.cos(p.azimuth),Math.max(0,vy))
     // Roof transfers have short landing zones. The active wing produces
     // speed-squared downforce on these ramps. The open jump keeps full range.
     const assisted=prior.ramp?.name
@@ -243,7 +251,7 @@ function flight(game,dt,prior,next){
       p.mx-=next.gx*impulse
       p.mz-=next.gz*impulse
       const grade=Math.atan(next.gx*Math.sin(p.azimuth)-next.gz*Math.cos(p.azimuth))
-      const loss=touchdown(p,shock,p.airPitch-grade)
+      const loss=touchdown(p,shock,p.airPitch-grade,setup)
       p.rollRate+=clamp((p.bank-Math.atan(next.gx*Math.cos(p.azimuth)+next.gz*Math.sin(p.azimuth)))*shock*.38,-.55,.55)
       p.mx*=1-loss
       p.mz*=1-loss
@@ -384,6 +392,7 @@ export class City {
       }
     }
     p.prototype=0
+    if('tumbleRoll' in p)p.tumbleRoll=0
     p.rollLatch=false
     p.barrel=p.stunts=0;p.spinDir=-1
     this.rideOrigin=null

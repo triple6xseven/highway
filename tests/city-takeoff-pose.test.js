@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {City} from '../src/city/drive.js'
-import {stepSeconds} from '../src/physics/version.js'
+import {configureDrive} from '../src/physics/session.js'
+import {ruleset,stepSeconds} from '../src/physics/version.js'
 import {markCityTakeoff,cityTakeoffPose,cityBodyPitch} from '../src/city/takeoff-pose.js'
 
 test('City body pitch correction is finite, leaves the player untouched and expires across warps',()=>{
@@ -22,8 +23,9 @@ test('City body pitch correction is finite, leaves the player untouched and expi
   assert.equal(cityBodyPitch(g,cityTakeoffPose(g)),player.airPitch)
 })
 
-test('the actual City roofs lift keeps useful pitch motion without the takeoff snap',()=>{
+function roofs(version){
   const g=new City(101,0,'sport')
+  if(version){assert(configureDrive(g,'sport',null,{},version));assert(!('tumbleRoll'in g.player));g.surface.free=true}
   g.travel('roofs')
   const p=g.player
   let prev=p.airPitch+p.pitch,canonical=prev,airborne=p.airborne
@@ -41,8 +43,23 @@ test('the actual City roofs lift keeps useful pitch motion without the takeoff s
     }
     prev=pose;canonical=actual;airborne=p.airborne
   }
+  return {takeoffs,largest,raw,airMotion}
+}
+
+test('historical City roofs lift retains its original solver and corrected visible pitch',()=>{
+  const tune2='3.1.1.1.2.1.2-air2-zxc2-tune2'
+  assert.notEqual(tune2,ruleset)
+  const {takeoffs,largest,raw,airMotion}=roofs(tune2)
   assert.equal(takeoffs,3)
-  assert(raw>4.5*Math.PI/180,'this fixture must contain the old authoritative snap')
-  assert(largest<.35*Math.PI/180,'the local body must not snap on the first flight tick')
+  assert(raw>4.5*Math.PI/180,'this historical fixture contains the old authoritative snap')
+  assert(largest<.35*Math.PI/180)
+  assert(airMotion>.05*Math.PI/180)
+})
+
+test('current City roofs transfer no longer snaps physical or visible pitch onto the ramp tangent',()=>{
+  const {takeoffs,largest,raw,airMotion}=roofs()
+  assert.equal(takeoffs,3)
+  assert(raw<.35*Math.PI/180,'the physics itself remains continuous on takeoff')
+  assert(largest<.35*Math.PI/180,'the renderer also stays continuous')
   assert(airMotion>.05*Math.PI/180,'continuous movement is retained, not frozen')
 })

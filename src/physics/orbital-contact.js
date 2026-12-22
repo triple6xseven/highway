@@ -47,7 +47,7 @@ export function orbitalOrientation(deck,yaw,out){
   return out
 }
 
-export function orbitalAir(p,course,road,dt){
+export function orbitalAir(p,course,road,dt,setup=null){
   const from=road.deck
   const here=deckAt(course,p,road)
   if(!p.airborne&&p.v>19&&road.normalAccel<-1.08*(road.deckGravity+road.deckAttraction)&&p.dynamics.support<.3){
@@ -55,7 +55,7 @@ export function orbitalAir(p,course,road,dt){
     p.airV=p.v*from.grade+p.vx*from.crossSlope+Math.min(.37,Math.max(0,p.dynamics.heaveRate))
     const attitude=orbitalOrientation(from,p.yaw,road.deckAttitude??={})
     p.bank=attitude.roll
-    liftOff(p,attitude.pitch)
+    liftOff(p,attitude.pitch,setup)
   }
   if(p.airborne){
     // Sample both longitudinal and lateral displacement: yaw can cross a
@@ -66,7 +66,7 @@ export function orbitalAir(p,course,road,dt){
     if(p.airY>0)return
     const relative=here.grade*p.v+here.crossSlope*p.vx-p.airV
     if(p.dynamics.airTime>.09)p.landings++
-    p.v*=1-touchdown(p,relative,p.airPitch)
+    p.v*=1-touchdown(p,relative,p.airPitch,setup)
     p.airV=p.airY=0
     p.airborne=false
   }else p.airPitch*=Math.exp(-dt*12)

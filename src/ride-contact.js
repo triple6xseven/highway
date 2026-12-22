@@ -61,6 +61,7 @@ export function applyContact(race,hit){
 export function resetRoadCar(g){
   const p=g.player
   p.yaw=p.heading=p.slip=p.steer=p.vx=p.pitch=p.roll=p.pitchRate=p.rollRate=0
+  if('tumbleRoll' in p)p.tumbleRoll=0
   p.slipRate=p.wheel=p.impact=p.nitro=0
   p.v=!g.handling&&'bestChain' in g?12:0
   p.reverseSpeed=p.reverseHold=0

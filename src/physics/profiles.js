@@ -129,7 +129,7 @@ const specials = {
     drift:'The rear differential favors smooth exits. Lift early and leave space to unwind.'}
 }
 
-export const profiles=Object.freeze([...stockProfiles,
+const previousProfiles=Object.freeze([...stockProfiles,
   define({...stockProfiles[2],name:'Aurelia',description:'Coachbuilt V8 grand tourer',style:'Brake early and let the long chassis settle before committing to the throttle.',
     drift:'The rear axle slides progressively, but the heavier chassis carries more momentum.',
     mass:1560,wheelbase:2.76,frontWeight:.52,inertia:2110,cgHeight:.48,
@@ -147,6 +147,26 @@ export const profiles=Object.freeze([...stockProfiles,
       drag:Math.round((.34+.3*height)*100)/100,...specials[name]})
   })
 ])
+
+// Keep the factory engine peaks, mass, gears, contact geometry and brake
+// system. A mild low/mid-range fill gives a small engine more help coming
+// onto cam/boost than a torque-rich V8; a quicker shift reduces dead time.
+// AWD already uses both contact patches. RWD gets slightly more driven
+// footprint under straight-line power, not a blanket grip/steering increase.
+function roadResponse(car){
+  const reserve=Math.min(1,Math.max(0,(.58-car.torque/car.mass)/.38))
+  const fill=.18+.14*reserve
+  const curve=car.curve.map(([rpm,torque])=>{
+    const low=Math.min(1,Math.max(0,(.69-rpm/car.redline)/.29))
+    return [rpm,torque+(1-torque)*fill*low]
+  })
+  return define({...car,curve,
+    launchBite:car.drive==='AWD'?.025:.035+.035*(1-reserve),
+    efficiency:car.efficiency*(1.021+.019*reserve),turbo:car.turbo*(.86-.10*reserve),
+    shiftTime:car.shiftTime*(.87-.09*reserve)})
+}
+// The point of comparison, not another recipient of the launch adjustment.
+export const profiles=Object.freeze(previousProfiles.map((car,id)=>id===31?car:roadResponse(car)))
 
 // Old verified input tapes and suspended drives can explicitly request their
 // original mechanics. This immutable slot is not selectable in the showroom.
@@ -170,18 +190,22 @@ export const tuningPresets = Object.freeze({
   grip: Object.freeze({balance:-1, brakeBias:1, diff:-12, lock:-2, finalDrive:3, stiffness:12, damping:6}),
   highway: Object.freeze({balance:-3, brakeBias:3, diff:-8, lock:-5, finalDrive:-10, stiffness:-9, damping:4})
 })
+// A ZXC-exclusive garage choice, not a global handling mode or a set of offsets.
+export const ZXC_RAW_PRESET='zxc-raw'
 const street = Object.freeze({version:TUNING_VERSION, preset:'street'})
 const record = value => value !== null && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype
 const has = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key)
 
 // Validate at the save boundary, never on a simulation tick. The optional
 // custom slot survives a switch back and forth between named presets.
-export function validateTuning(value) {
+export function validateTuning(value,variant) {
   if (!record(value) || !has(value,'version') || (value.version !== 1 && value.version !== TUNING_VERSION) ||
       !has(value,'preset') || typeof value.preset !== 'string') return null
   const {version,preset} = value
   const custom=has(value,'custom'), parts=version===2&&has(value,'parts'), advanced=version===2&&has(value,'advanced')
-  if (preset === 'custom' ? !custom : !has(tuningPresets,preset)) return null
+  if(preset===ZXC_RAW_PRESET){
+    if(version!==2||(variant!==undefined&&variant!==31))return null
+  }else if (preset === 'custom' ? !custom : !has(tuningPresets,preset)) return null
   if (Object.keys(value).length !== 2+Number(custom)+Number(parts)+Number(advanced)) return null
   const result={version,preset}
   if(custom){
@@ -207,14 +231,14 @@ export function validateTuning(value) {
 
 export function selectPreset(tuning, preset) {
   const prior = validateTuning(tuning) ?? street
-  const value = {...prior, preset}
-  if (preset === 'custom' && !prior.custom) value.custom = tuningPresets[prior.preset]
+  const value = {...prior, version:preset===ZXC_RAW_PRESET?2:prior.version, preset}
+  if (preset === 'custom' && !prior.custom) value.custom = tuningPresets[prior.preset]??tuningPresets.street
   return validateTuning(value)
 }
 
 export function tuneCustom(tuning, changes) {
   const prior = validateTuning(tuning) ?? street
-  const base = tuningPresets[prior.preset] ?? prior.custom
+  const base = tuningPresets[prior.preset] ?? prior.custom ?? tuningPresets.street
   return validateTuning({...prior, preset:'custom', custom:{...base, ...changes}})
 }
 
@@ -228,11 +252,16 @@ function tuneOptions(tuning,slot,changes){
 export const tuneParts=(tuning,changes)=>tuneOptions(tuning,'parts',changes)
 export const tuneAdvanced=(tuning,changes)=>tuneOptions(tuning,'advanced',changes)
 
-export function getSetup(variant, tuning, legacyBingo=false, legacyZxcTune=legacyBingo,zxc2=false) {
+export function getSetup(variant, tuning, legacyBingo=false, legacyZxcTune=legacyBingo,zxc2=false,legacyFleet=false) {
+  const fleet=legacyFleet?previousProfiles:profiles
   const base = legacyBingo&&variant===bingoId?legacySkyfin:
-    legacyZxcTune&&variant===31?legacyZxc:zxc2&&variant===31?zxc2Profile:Number.isInteger(variant) && profiles[variant] || profiles[0]
-  const valid = validateTuning(tuning)
+    legacyZxcTune&&variant===31?legacyZxc:zxc2&&variant===31?zxc2Profile:Number.isInteger(variant) && fleet[variant] || fleet[0]
+  const valid = validateTuning(tuning,variant)
   if (!valid) return base
+  // Raw is the original stock ZXC2 build, including its caster and clutch.
+  // Park optional workshop parts/dials rather than deleting them or adding
+  // their forces to the historical setup. Older input generations win.
+  if(valid.preset===ZXC_RAW_PRESET)return variant===31&&!legacyZxcTune&&!zxc2&&!legacyFleet?zxc2Profile:base
   let setup=base
   if(valid.preset!=='street'){
     const offsets = tuningPresets[valid.preset] ?? valid.custom

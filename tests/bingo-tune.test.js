@@ -3,7 +3,7 @@ import test from 'node:test'
 import {createHash} from 'node:crypto'
 import {bingoId} from '../src/collection.js'
 import {getSetup,selectPreset} from '../src/physics/profiles.js'
-import {measureCar} from '../src/physics/bench.js'
+import {measureCar,measureSetup} from '../src/physics/bench.js'
 import {carAt,recordCarTitle,validCar} from '../src/city/record-identity.js'
 import {City} from '../src/city/drive.js'
 import {stepSeconds as dt} from '../src/physics/version.js'
@@ -23,7 +23,8 @@ test('Bingo retains its saved slot, pre-rename HWG1 key and exact legacy mechani
 
 test('Street has broad boost while the Highway final drive can still pull sixth',()=>{
   const stock=measureCar(bingoId)
-  assert.deepEqual(stock,{name:'Bingo',secondsTo100:4.12,peakKmh:298,stopMetres:36.3})
+  assert.deepEqual(measureSetup(getSetup(bingoId,null,false,false,false,true)),{name:'Bingo',secondsTo100:4.12,peakKmh:298,stopMetres:36.3})
+  assert.deepEqual(stock,{name:'Bingo',secondsTo100:3.83,peakKmh:298,stopMetres:36.3})
   const highway=measureCar(bingoId,selectPreset(null,'highway'))
   assert(highway.peakKmh>stock.peakKmh)
   const drift=measureCar(bingoId,selectPreset(null,'drift'))

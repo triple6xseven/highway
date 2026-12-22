@@ -32,7 +32,9 @@ export function storePose(view,i,x,z,height,yaw,pitch,p,cut=false){
   view.setInt16(i+8,Math.round(angle(yaw)*32767/Math.PI))
   view.setUint16(i+10,clip(p.v*100,65535))
   view.setInt8(i+12,clip(pitch*96,127))
-  view.setInt8(i+13,clip((p.roll+(p.bank||0))*96,127))
+  // Keep the published HWG1 units. A full-turn live pose is clipped to
+  // this visual format's existing range; old recordings decode unchanged.
+  view.setInt8(i+13,clip((p.roll+(p.bank||0)+(p.tumbleRoll||0))*96,127))
   view.setInt8(i+14,clip((p.dynamics?.wheelAngle??p.steer)*128,127))
   view.setUint8(i+15,(cut?128:0)|(p.nitro>.1?64:0)|clip(p.brake*63,63))
 }

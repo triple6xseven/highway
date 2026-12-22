@@ -1,4 +1,6 @@
+import {tireSupport} from './air-chassis.js'
 import { clamp, controls } from './assists.js'
+import {lineLock,burnShare,holdAxle} from './burnout.js'
 import { drivetrain } from './drivetrain.js'
 import { tire } from './tires.js'
 import { loadAxles, suspend } from './suspension.js'
@@ -68,11 +70,12 @@ export function stepVehicle(p,dt,command=empty,setup,road=empty) {
   if (Math.abs(u-d.longitudinal)>3) d.frontWheel=d.rearWheel=u
   d.longitudinal=u
   d.lateral=w
-  controls(p,d,command,setup,road,dt)
+  const burn=lineLock(p,d,road,command)
+  controls(p,d,command,setup,road,dt,burn)
   const extra=activeSoloNitro(road,p)
-  drivetrain(p,d,setup,road,dt,extra)
+  drivetrain(p,d,setup,road,dt,extra,burn)
   loadAxles(p,d,setup,road,dt)
-  const boostFront=extra>0&&road.preset!=='adrenaline'?soloDriveShare(p,d,setup,extra):undefined
+  const boostFront=burn?burnShare(setup.driveFront):extra>0&&road.preset!=='adrenaline'?soloDriveShare(p,d,setup,extra):undefined
   const b=setup.wheelbase*setup.frontWeight
   const a=setup.wheelbase-b
   const steer=d.wheelAngle
@@ -80,13 +83,15 @@ export function stepVehicle(p,dt,command=empty,setup,road=empty) {
   const flying=p.airborne&&d.wheelImpulse!=null
   const spin=flying?d.frontWheel+d.rearWheel:0
   const side=w+a*d.yawRate
-  tire(d,p,setup,road,true,u*c+side*s,side*c-u*s,dt,boostFront)
-  tire(d,p,setup,road,false,u,w-b*d.yawRate,dt,boostFront)
+  tire(d,p,setup,road,true,u*c+side*s,side*c-u*s,dt,boostFront,burn)
+  tire(d,p,setup,road,false,u,w-b*d.yawRate,dt,boostFront,burn)
+
+  const brakeMoment=burn?holdAxle(p,d,setup,road,dt,burn,boostFront):0
 
   const frontY=d.frontFy*c+d.frontFx*s
   d.ax=(d.frontFx*c-d.frontFy*s+d.rearFx)/setup.mass
   d.ay=(frontY+d.rearFy)/setup.mass
-  const moment=a*frontY-b*d.rearFy
+  const moment=a*frontY-b*d.rearFy+brakeMoment
   const yawRate=d.yawRate
   d.yawRate+=moment/setup.inertia*dt
   if(flying){
@@ -102,11 +107,12 @@ export function stepVehicle(p,dt,command=empty,setup,road=empty) {
   // frame. Rotating velocity exactly avoids adding energy in tight bends.
   const speed=Math.sqrt(v*v+vx*vx)
   const resistance=(.6125*setup.drag*speed*speed+.014*(d.frontLoad+d.rearLoad))/setup.mass
-  const keep=1-clamp(resistance*dt/Math.max(.001,speed),0,1)
+  const bodyScrub=!p.airborne&&p.tumbleRoll&&!p.prototype?5.4*(1-tireSupport(p.tumbleRoll)):0
+  const keep=1-clamp((resistance+bodyScrub)*dt/Math.max(.001,speed),0,1)
   // Static hold keeps a parked vehicle on an incline. At walking speed
   // after a spin, turn it forward before re-engaging the drivetrain.
-  if (!road.free&&Math.abs(p.yaw)>1.15) d.recovering=1
-  if (!p.airborne && speed<.28) {
+  if (!burn&&!road.free&&Math.abs(p.yaw)>1.15) d.recovering=1
+  if (!burn&&!p.airborne && speed<.28) {
     if (d.recovering || (p.boost<.01 && (p.brake>.03 || p.handbrake>.03 || speed<.05))) {
       p.v=p.vx=p.heading=d.longitudinal=d.lateral=d.frontWheel=d.rearWheel=d.yawRate=0
       if (d.recovering) {

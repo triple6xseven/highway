@@ -4,7 +4,8 @@ import {sites,contactsAt} from '../src/city/street-plan.js'
 import {StreetReplay,StreetState} from '../src/city/street.js'
 import {City} from '../src/city/drive.js'
 import {handlingFor} from '../src/drive-profile.js'
-import {chooseDrive} from '../src/physics/session.js'
+import {chooseDrive,configureDrive} from '../src/physics/session.js'
+import {tuneRuleset} from '../src/physics/version.js'
 import {CityChallenges} from '../src/city/challenges.js'
 import {localBook} from '../src/city/records.js'
 import {biomes,influence} from '../src/city/biomes.js'
@@ -75,9 +76,16 @@ test('Street impacts are local, validated, shared once and rewind independently'
 
 const deck=roofs.find(r=>r.stage===3)
 const roofFinish=deck.z-deck.d*.5
-test('Adrenaline launches at least three times faster in the city and clears all roofs on boost',()=>{
-  function time(car,style){
+test('Adrenaline keeps its historic three-to-one launch baseline and clears every roof in the faster modern fleet',()=>{
+  function time(car,style,legacy=false){
     const game=new City(101,car,style)
+    if(legacy){
+      // Restore the archived chassis through the production ruleset selector,
+      // then select the City power map exactly as a driver does in that run.
+      assert(configureDrive(game,'sport',null,{},tuneRuleset))
+      game.surface.free=true
+      assert(chooseDrive(game,style))
+    }
     for(let i=1;i<=1200;i++){
       game.step(1/120,{throttle:1})
       if(game.player.v>=100/3.6)return i
@@ -85,12 +93,20 @@ test('Adrenaline launches at least three times faster in the city and clears all
     assert.fail('Could not reach 100 km/h')
   }
   for(let i=0;i<5;i++){
-    assert(3*time(i,'adrenaline')<=time(i,'sport'))
+    const oldSport=time(i,'sport',true),oldHot=time(i,'adrenaline',true)
+    const sport=time(i,'sport'),hot=time(i,'adrenaline')
+    assert.deepEqual([oldSport,oldHot],[[456,102],[564,113],[646,113],[348,116],[439,102]][i])
+    assert(3*oldHot<=oldSport,'Tune2 speed ratio')
+    // Orbit already sat exactly on 3:1. Sport now accelerates faster on
+    // purpose; preserve Adrenaline's absolute sub-second sprint, rather
+    // than buffing the fantasy motor to chase a moving denominator.
+    assert(hot<=oldHot&&hot<120&&sport<oldSport,'street gains must not slow the Adrenaline launch')
     const game=new City(101,i,'adrenaline')
     game.events=new CityChallenges(localBook(undefined,()=>{},'clear',true),'Nori',true,()=>{})
     game.travel('roofs')
     for(let n=0;n<1500&&game.player.z>roofFinish-32;n++)game.step(1/120,{throttle:1,nitro:true})
     assert(game.events.book.found.has('roofs'))
+    assert.equal(game.player.landings,3)
     assert.equal(game.hits,0)
   }
 })

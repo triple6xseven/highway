@@ -1,3 +1,4 @@
+import {wrapRoll} from './physics/air-chassis.js'
 import {stepSeconds} from './physics/version.js'
 
 // A presentation-only position for the fraction of a fixed step left in
@@ -23,18 +24,21 @@ export class LocalFlightPose {
     this.hits=p.hits
     this.gameHits=game.hits
     this.landings=p.landings
-    this.height=p.airY
+    this.height=game.city?p.altitude:p.airY
     this.pitch=p.airPitch
+    this.roll=p.tumbleRoll
   }
   sample(game,fraction){
     const p=game.player,result=this.output
     result.rise=result.pitch=0
+    if(p.tumbleRoll!=null)result.roll=0
+    else if(result.roll!=null)delete result.roll
     if(this.owner!==game||this.player!==p||this.course!==game.course||this.warps!==game.warps||
       this.hits!==p.hits||this.gameHits!==game.hits||this.landings!==p.landings||
       !p.airborne||!(Math.abs(game.time-this.time-stepSeconds)<=1e-6)||
       !(Math.abs(p.flight-this.flight-stepSeconds)<=1e-6)||
       !Number.isFinite(fraction)||fraction< -1e-8||fraction>1)return result
-    const dy=p.airY-this.height,dp=p.airPitch-this.pitch
+    const dy=(game.city?p.altitude:p.airY)-this.height,dp=p.airPitch-this.pitch
     // Do not anticipate contact, and reject a discontinuity instead of
     // pulling it forward into the current frame.
     if(!Number.isFinite(dy)||!Number.isFinite(dp)||p.airY<=0||
@@ -46,6 +50,10 @@ export class LocalFlightPose {
     const alpha=(fraction<1e-8?0:fraction)*lift*clearance
     result.rise=dy*alpha
     result.pitch=dp*alpha
+    if(p.tumbleRoll!=null&&this.roll!=null){
+      const dr=wrapRoll(p.tumbleRoll-this.roll)
+      if(Number.isFinite(dr)&&Math.abs(dr)<.10)result.roll=dr*alpha
+    }
     return result
   }
 }

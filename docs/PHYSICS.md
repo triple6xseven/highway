@@ -33,6 +33,8 @@ Compare Riot and Orbit with similar steering and throttle. The rear-driven Riot 
 
 The [tick clock](../src/physics/version.js) carries fractional ticks across render frames, including 90 Hz screens. The game samples input for the frame and uses it for the ticks due. A delay over half a second counts as an interruption. Solo play resumes with one fresh tick. A live match or ghost sprint pauses. A hidden document suspends rendering. Online Classic uses its own shared start time, guest clock correction and traffic synchronisation. Sport and Pro records are partitioned by handling preset and ruleset. A setup is part of the solo checkpoint.
 
+The current input integrator is `-tune2-drive3`. Replaying an older input tape or selecting **Continue** on a saved run keeps its original solver and fleet, including installed parts and advanced settings for `-tune2`. New personal presets are unavailable in archived runs. New and previous releases can display each other's positional HWG1 ghosts and use the same result boards; they must not simulate a shared modern race on different integrators. Verified mountain runs still use stock cars.
+
 ## Coordinates and units
 
 - The road centreline has world tangent **T** and right vector **R**. Position is centreline(`s`) + `x R`, plus road elevation and jump clearance. Both `s` and `x` are metres. Positive curvature bends right.

@@ -6,7 +6,7 @@ import {pathToFileURL} from 'node:url'
 
 const zxc=31,deg=180/Math.PI
 const pedal=Object.freeze({throttle:1,boost:true,nitro:false}) // Classic calls the gas button "boost".
-export async function driverBench(root='.'){
+export async function driverBench(root='.',passIndex=0){
   const load=name=>import(pathToFileURL(resolve(root,'src',name+'.js')).href)
   const [{Arcade},{City},{Drift},{activatePass,passCommand,startPass,stepPass},{chooseDrive},
     {stepSeconds:dt},{setWeather},{measureCar},{profiles}]=await Promise.all(
@@ -21,7 +21,7 @@ export async function driverBench(root='.'){
       assert(chooseDrive(game,preset))
     }else{
       game=new Drift(668,id)
-      assert(startPass(game,'practice',1,{index:0,preset}))
+      assert(startPass(game,'practice',1,{index:passIndex,preset}))
     }
     setWeather(game,'clear')
     return game

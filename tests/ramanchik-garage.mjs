@@ -81,7 +81,7 @@ try{
   await nameFits()
   await tap('garageSpecs')
   const figures=el('specPanel').locator('.carFacts b')
-  assert.deepEqual((await figures.allTextContents()).slice(0,5),['7.37 s','237 km/h','40.5 m','244 hp','1640 kg'])
+  assert.deepEqual((await figures.allTextContents()).slice(0,5),['6.91 s','239 km/h','40.5 m','244 hp','1640 kg'])
 
   await page.setViewportSize({width:896,height:414})
   await nameFits()

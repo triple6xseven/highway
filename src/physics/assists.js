@@ -75,7 +75,7 @@ function driftCaster(p,d,setup,road,steer,target){
   return clamp(target+(caster-target)*align,-setup.lock,setup.lock)
 }
 
-export function controls(p,d,command,setup,road,dt) {
+export function controls(p,d,command,setup,road,dt,overlap=0) {
   const pro = road.preset==='pro'
   const hot = road.preset==='adrenaline'
   const steer = clamp(Number.isFinite(command.steer)?command.steer:0,-1,1)
@@ -127,7 +127,7 @@ export function controls(p,d,command,setup,road,dt) {
   p.steer = clamp(d.wheelAngle/setup.lock,-1,1)
   const brake = unit(command.brake)
   const gas = command.nitro && !brake ? 1 : unit(command.throttle)
-  p.boost = mix(p.boost,gas*(1-brake)*(1-.14*rescue),hot?hotThrottle(dt):road.citySport?streetThrottle(dt):throttle(dt))
+  p.boost = mix(p.boost,gas*(overlap?1-brake*(1-overlap):1-brake)*(1-.14*rescue),hot?hotThrottle(dt):road.citySport?streetThrottle(dt):throttle(dt))
   p.brake = mix(p.brake,brake,brakePedal(dt))
   p.handbrake = mix(p.handbrake,unit(command.handbrake),handbrake(dt))
   if (!command.nitro || brake) {

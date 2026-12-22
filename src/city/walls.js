@@ -1,3 +1,5 @@
+import {ruleset} from '../physics/version.js'
+import {rollRadius2,tripContact} from '../physics/air-chassis.js'
 import {orchidBoom,orchidContact} from './orchid-stems.js'
 import {copperStemBoom,copperStemContact} from './copper-stems.js'
 import {clamp,wrap} from './atlas.js'
@@ -49,7 +51,7 @@ function roundedContact(x,z,hw,hd,s,c,length,width){
 // Normal points from masonry to body. The pressure centre moves from a
 // full side to the arriving corner, limited by the actual width of a pier.
 // Include angular velocity at that point, then remove tangential work.
-function strike(game,nx,nz,depth,forward,right,low,high,length,width,solid){
+function strike(game,nx,nz,depth,forward,right,low,high,length,width,solid,bottom,top){
   const p=game.player,d=p.dynamics
   p.x=wrap(p.x+nx*depth)
   p.z=wrap(p.z+nz*depth)
@@ -59,7 +61,16 @@ function strike(game,nx,nz,depth,forward,right,low,high,length,width,solid){
   if(solid?.tapeBeachShelter)game.streets?.fractureShelter(solid,game.time,speed,p.mx,p.mz)
   const ratio=p.prototype?3/(width*width+length*length):game.setup.mass/game.setup.inertia
   const bounce=.035+.17*speed/(speed+8)
-  const push=(1+bounce)*speed/(1+arm*arm*ratio)
+  // Where a low barrier catches a sill, its line of action misses the CG;
+  // a tall, centred face doesn't get an invented rollover impulse. Use the
+  // vertical overlap of the two collision hulls, not an impact animation.
+  const rollable=!p.prototype&&game.surface?.version===ruleset&&Number.isFinite(top)
+  const cg=rollable?game.setup.cgHeight:0
+  const hitY=rollable?.5*(Math.max(.09,bottom-p.altitude)+Math.min(1.19,top-p.altitude)):0
+  const heightArm=rollable?cg-hitY:0
+  const rotMass=rollable&&(p.airborne||p.tumbleRoll||Math.abs(heightArm*right*speed)>1.9)?heightArm*heightArm*(right*right/rollRadius2(game.setup)+
+    forward*forward/(.17*game.setup.wheelbase**2+cg*cg)):0
+  const push=(1+bounce)*speed/(1+arm*arm*ratio+rotMass)
   const lever=reach(forward,right,length,width)
   const spin=d.yawRate+push*arm*ratio
   const glide=p.mz*nx-p.mx*nz-lever*spin
@@ -67,8 +78,11 @@ function strike(game,nx,nz,depth,forward,right,low,high,length,width,solid){
   p.mx+=nx*push+nz*drag
   p.mz+=nz*push-nx*drag
   d.yawRate=clamp(spin+lever*drag*ratio,-4.8,4.8)
-  p.rollRate=clamp(p.rollRate-(push*right-drag*forward)*.059,-1.28,1.28)
-  p.pitchRate=clamp(p.pitchRate+(push*forward+drag*right)*.045,-.95,.95)
+  const across=push*right-drag*forward,along=push*forward+drag*right
+  if(!rollable||!tripContact(p,game.setup,heightArm,across,along)){
+    p.rollRate=clamp(p.rollRate-across*.059,-1.28,1.28)
+    p.pitchRate=clamp(p.pitchRate+along*.045,-.95,.95)
+  }
   if(Math.abs(glide)>8&&push>.012)p.scrape=.08
   if((speed>2.6&&p.invulnerable<=0)||p.scrape>0){
     p.hitArm=clamp(arm*right-lever*forward,-2.25,2.25)
@@ -230,7 +244,7 @@ export function walls(game,previousY,nearby=solidsAt(game.player.x,game.player.z
     if(shallow&&Math.abs(rounded.nx*nz-rounded.nz*nx)>1e-7){
       nx=rounded.nx;nz=rounded.nz
       strike(game,rail?nx*rail.c+nz*rail.s:nx,rail?nz*rail.c-nx*rail.s:nz,
-        rounded.depth,s*nx-c*nz,c*nx+s*nz,rounded.arm,rounded.arm,length,width,b)
+        rounded.depth,s*nx-c*nz,c*nx+s*nz,rounded.arm,rounded.arm,length,width,b,bottom,top)
       continue
     }
     const centre=z*nx-x*nz
@@ -238,6 +252,6 @@ export function walls(game,previousY,nearby=solidsAt(game.player.x,game.player.z
     const corner=depth<Math.min(dx,dz)
     const pin=centre+hw*Math.sign(nx)*nz-hd*Math.sign(nz)*nx
     strike(game,rail?nx*rail.c+nz*rail.s:nx,rail?nz*rail.c-nx*rail.s:nz,
-      depth,s*nx-c*nz,c*nx+s*nz,corner?pin:centre-span,corner?pin:centre+span,length,width,b)
+      depth,s*nx-c*nz,c*nx+s*nz,corner?pin:centre-span,corner?pin:centre+span,length,width,b,bottom,top)
   }
 }

@@ -1,3 +1,4 @@
+import {freeRoll,landRoll,settleRoll,tireSupport} from './air-chassis.js'
 import { clamp } from './assists.js'
 
 export const gravity = 9.81
@@ -26,9 +27,16 @@ function heave(d,setup,dt,accel,free){
 // slowly into the slipstream. Wheel torque can trim a jump, but cannot
 // steer the centre of mass or reduce gravity. Road-relative views subtract
 // the grade underneath the car only after integrating world pitch.
-export function liftOff(p,grade=0){
+export function liftOff(p,grade=0,setup=null){
   const d=p.dynamics
   d.flightAngle=p.airPitch+grade
+  if(setup&&!p.prototype){
+    p.tumbleRoll??=0
+    d.flightRate=clamp(p.pitchRate,-2.4,2.4)
+    d.bankRate=clamp((p.tumbleRoll?d.bankRate:0)+p.rollRate,-8,8)
+    p.pitchRate=p.rollRate=d.wheelImpulse=0
+    return
+  }
   if(d.wheelImpulse!=null&&!p.prototype){
     // The contact frame stays tilted when it leaves a sloped or banked lip.
     // Suspension angles remain as offsets, but their angular velocity now
@@ -48,9 +56,11 @@ export function airborneRotation(p,dt,speed,grade=0,bankLimit=.34){
     // Air resists cross-flow and angular velocity, not orientation to the
     // horizon. At very low speed the free chassis carries angular momentum.
     const wind=clamp(speed*speed/1600,0,2.4)
+    if(p.tumbleRoll!=null)freeRoll(p,dt,wind)
     d.flightRate+=dt*wind*(.92*clamp(path-(d.flightAngle+p.pitch),-.72,.72)-.56*d.flightRate)
     d.flightAngle=clamp(d.flightAngle+dt*d.flightRate,-.68,.64)
     p.airPitch=d.flightAngle-grade
+    if(p.tumbleRoll!=null)return
     d.bankRate*=Math.max(0,1-dt*(.09+.37*wind))
     p.roll=clamp(p.roll+d.bankRate*dt,-bankLimit,bankLimit)
     return
@@ -69,7 +79,7 @@ export function airborneRotation(p,dt,speed,grade=0,bankLimit=.34){
 
 // Touchdown velocity is relative to the arriving road. Long jumps on a
 // descending road can be kinder than a short jump onto a rising surface.
-export function touchdown(p,closing,pitchError){
+export function touchdown(p,closing,pitchError,setup=null){
   const d=p.dynamics
   const shock=clamp(closing,0,32)
   d.preLanding=d.touchSpeed=shock
@@ -80,7 +90,10 @@ export function touchdown(p,closing,pitchError){
     // a pitching kick. The heave spring below still absorbs the shock.
     p.pitchRate+=clamp((d.flightRate||0)*.64-(pitchError+p.pitch)*shock*.17,-1.05,1.05)*kick
   }else p.pitchRate+=clamp(pitchError*3.1+(d.flightRate||0)*.6,-.98,.98)*kick
-  p.rollRate+=clamp(d.bankRate||0,-.28,.28)*kick
+  if(setup&&p.tumbleRoll!=null&&!p.prototype){
+    if(p.tumbleRoll)landRoll(p,setup,shock)
+    else d.bankRate=0
+  }else p.rollRate+=clamp(d.bankRate||0,-.28,.28)*kick
   p.rollRate+=clamp(shock*.052*Math.sin(p.slip||0),-.76,.76)
   // Soft compression absorbs most vertical energy. Lateral scrub scales
   // with the difference between the tyre plane and the travel direction.
@@ -133,12 +146,21 @@ export function loadAxles(p,d,setup,road,dt) {
   const lever=road.preset==='adrenaline'?.31:1
   const front = clamp(setup.frontWeight*normal-lever*pitch/setup.wheelbase,
     .055*normal,.945*normal)
+  // A car resting on its roof cannot drive through the chassis.
+  if(p.tumbleRoll&&!p.prototype){
+    const supported=tireSupport(p.tumbleRoll)
+    d.frontLoad=setup.mass*front*supported
+    d.rearLoad=setup.mass*(normal-front)*supported
+    d.transfer=clamp(setup.mass*roll/setup.track,-.48*setup.mass*normal,.48*setup.mass*normal)*supported
+    return
+  }
   d.frontLoad = setup.mass*front
   d.rearLoad = setup.mass*(normal-front)
   d.transfer = clamp(setup.mass*roll/setup.track,-.48*setup.mass*normal,.48*setup.mass*normal)
 }
 
 export function suspend(p,d,setup,dt) {
+  if(p.tumbleRoll!=null&&!p.prototype&&(p.tumbleRoll||d.bankRate))settleRoll(p,setup,dt)
   const w = setup.stiffness
   const damper = 2*w*setup.damping
   const roll = d.ay*setup.cgHeight/rollInertia(setup)

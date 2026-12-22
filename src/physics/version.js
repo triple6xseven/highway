@@ -12,10 +12,14 @@ export const versions=Object.freeze({
 export const axleRuleset='3.1.1.1.2.1.2'
 export const airRuleset=axleRuleset+'-air2'
 export const zxcRuleset=airRuleset+'-zxc2'
-export const ruleset=zxcRuleset+'-tune2'
+export const tuneRuleset=zxcRuleset+'-tune2'
+export const ruleset=tuneRuleset+'-drive3'
+// Tune2 was the first release with parts and advanced settings. Drive3
+// changes stock fleet forces and adds handling features, not a new HWG1 format.
+export const hasWorkshopRules=version=>version===tuneRuleset||version===ruleset
 // Air2 introduced free chassis rotation and the revised Bingo; ZXC changed
 // later. A stored input stream selects both its forces and its chassis model.
-export const hasAirRules=version=>version===airRuleset||version===zxcRuleset||version===ruleset
+export const hasAirRules=version=>version===airRuleset||version===zxcRuleset||hasWorkshopRules(version)
 export const hasAxleRules=version=>version===axleRuleset||hasAirRules(version)
 // A resumed run keeps the axle model and scoring board it began with.
 // Revision 2 used separate keys before and after the Drift judge shipped.

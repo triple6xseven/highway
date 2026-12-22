@@ -16,7 +16,7 @@ export function commitCityProjection(camera,w,h,offset){
 export function passChase(){
   const here={},ahead={},farther={},lead=new MountainChaseLead()
   let last=0,sign=0,turn=0,lane=0,tilt=0,elastic=0
-  return (g,camera,w,h,look,close,high,dt,comfort,flow,reset,enabled,boost=g.player.nitro,view=null)=>{
+  return (g,camera,w,h,look,close,high,dt,comfort,flow,reset,enabled,boost=g.player.nitro,view=null,mount=null)=>{
     const p=g.player
     if(!enabled||!p.ridge||p.climb<38||p.climb>crest+40){
       last=0
@@ -59,13 +59,13 @@ export function passChase(){
       lead.preview(beyond,p.v,p.slip,dt)
     }else lead.reset()
     const oldDepth=rear?-(portrait?8.7:7.6):mountainDepth(close,portrait,high,!!g.splitTags,comfort,boost,p.airY)
-    const depth=oldDepth+.32*lead.opening
-    const lateral=clamp(lane-oldDepth*Math.sin(turn)*(rear?.5:.76)+lead.shoulder,-4.18,4.18)-sign*g.ground.side
+    const depth=oldDepth+.32*lead.opening+(mount?.distance??0)
+    const lateral=clamp(lane-oldDepth*Math.sin(turn)*(rear?.5:.76)+lead.shoulder+(mount?.shoulder??0),-4.18,4.18)-sign*g.ground.side
     const grade=sign*here.grade
     const pitch=(look?.pitch||0)*.76,orbit=look?.yaw||0
-    const height=rear?Math.min(4.4,3.15*span):Math.min(3.84,2.74*span)+(high?.98:0)+.10*lead.opening
+    const height=rear?Math.min(4.4,3.15*span):Math.min(3.84,2.74*span)+(high?.98:0)+.10*lead.opening+(mount?.height??0)
     const lift=!rear&&high?stockRackLift(depth,height):0
-    const fov=2*Math.atan(span*.493*mountainZoom(p.slip,elastic,boost,flow,0,comfort))*180/Math.PI
+    const fov=2*Math.atan(span*.493*mountainZoom(p.slip,mount?elastic*.46:elastic,boost,flow,0,comfort))*180/Math.PI+(mount?.lens??0)
     const tether=az+orbit,sn=Math.sin(tether),cs=Math.cos(tether)
     const x=p.x+lateral*cs-depth*Math.cos(pitch)*sn
     const z=p.z+lateral*sn+depth*Math.cos(pitch)*cs
@@ -77,8 +77,8 @@ export function passChase(){
     camera.fov+=(fov-camera.fov)*weight
     const targetPitch=Math.atan(grade)*(rear?-.88:.81)*Math.cos(orbit)-pitch-(lift?Math.atan2(lift,depth):0)
     rot.reorder('YXZ')
-    rot.set(rot.x+(targetPitch-rot.x)*weight,rot.y+angle((rear?Math.PI:0)-tether-turn-lead.yaw-rot.y)*weight,
-      rot.z+(tilt*comfort*(rear?-.38:.43)-rot.z)*weight,'YXZ')
+    rot.set(rot.x+(targetPitch-rot.x)*weight,rot.y+angle((rear?Math.PI:0)-tether-turn-lead.yaw-(mount?.lag??0)-rot.y)*weight,
+      rot.z+((mount?mount.horizon:tilt*comfort*(rear?-.38:.43))-rot.z)*weight,'YXZ')
     const horizon=(rear?(portrait?.414:.363):(portrait?.428:.399))-p.airY*.012-
       (g.splitTags?(rear?.091:close?.107:.035):0)-.012*lead.opening
     return (.5-horizon)*weight*h

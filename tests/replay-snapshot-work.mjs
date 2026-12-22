@@ -53,8 +53,11 @@ function recorded(Tape,city,seats,flow=false){
   return tape
 }
 function snapshot(s){
-  const peer=(s.match??s.ghost)?.drivers.map(({friend,remote,away,gap})=>({friend,remote,away,gap}))
-  return {player:s.player,peer,bots:s.bots,anchor:s.anchor,time:s.time,weather:s.weather,
+  // The earlier film had no full-roll field: non-tumbling samples are
+  // semantically upright even if that field was absent from its render pose.
+  const body=p=>({...p,tumbleRoll:p.tumbleRoll??0})
+  const peer=(s.match??s.ghost)?.drivers.map(({friend,remote,away,gap})=>({friend,remote:body(remote),away,gap}))
+  return {player:body(s.player),peer,bots:s.bots.map(body),anchor:s.anchor,time:s.time,weather:s.weather,
     controls:s.controls,ramps:s.ramps,traffic:s.traffic,warps:s.warps,lastStop:s.lastStop}
 }
 // The older recorder interleaved all 72 traffic slots in every mode. Compare
@@ -98,7 +101,10 @@ for(const [name,city,seats,flow] of [
   const candidate=recorded(ReplayTape,city,seats,flow)
   const baseline=Old&&recorded(Old,city,seats,flow)
   if(baseline){
-    assert.deepEqual(packed(candidate),packed(baseline))
+    // V7 packs reverse+airborne in one word and reuses the saved slot for
+    // body roll. Compare every decoded field across that schema change;
+    // only equal schemas have meaningful byte-for-byte lane parity.
+    if(candidate.report().version===baseline.report().version)assert.deepEqual(packed(candidate),packed(baseline))
     assert.deepEqual(new Uint8Array(candidate.stations.buffer),new Uint8Array(baseline.stations.buffer))
     assert.deepEqual(candidate.marks(),baseline.marks())
     // Timed, fractional, backwards and camera cuts through the ring.
