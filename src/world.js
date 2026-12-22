@@ -535,7 +535,10 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       visibleVehicles=cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,lightFx,shakeRoad,look,pacer,leader,passLens,summit,chaseMount,flightPose)
       return
     }
-    if(menu)retainedScenery.menuPaint()
+    if(menu){
+      retainedScenery.current?.pausePreview?.()
+      retainedScenery.menuPaint()
+    }
     else if(!race.course)selectScenery(null)
     rain.apply(scene,menu?null:race,lightFx,reduced,dt)
     if(hero.parent!==scene)scene.add(hero)
@@ -970,7 +973,11 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   window.addEventListener('resize',resize,{signal})
   canvas.addEventListener('webglcontextlost',lens.releaseLostGPU,{signal})
   canvas.addEventListener('webglcontextlost',()=>{if(gl.isContextLost())touge?.loseFarGPU()},{signal})
-  canvas.addEventListener('webglcontextlost',cityScene.suspend,{signal})
+  canvas.addEventListener('webglcontextlost',()=>{
+    cityScene.suspend()
+    // Unhook this craft generation before Three replaces its buffer cache.
+    if(gl.isContextLost())cityScene.render?.loseHangarGPU()
+  },{signal})
   canvas.addEventListener('webglcontextlost',effectWarm.reset,{signal})
   canvas.addEventListener('webglcontextlost',()=>{
     rainWarm.reset()
@@ -1003,7 +1010,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       if(!viewport)cityScene.render?.resetTags()
       resize()
     },
-    suspendSurface,resumeSurface,
+    suspendSurface,resumeSurface,pauseSceneryWarm:()=>cityScene.render?.pausePreview(),
     dispose(){
       if(signal.aborted)return
       lifetime.abort()

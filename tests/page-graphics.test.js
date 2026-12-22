@@ -103,3 +103,15 @@ test('late assets wait for a visible page and are rejected if their owner closes
   assert.equal(await abandoned,false)
   assert.equal(page.whenVisible(),false)
 })
+
+test('hiding either viewport cancels optional scene previews before any GPU parking',()=>{
+  for(const shrink of [true,false]){
+    const {world,page,calls}=fixture(shrink)
+    world.pauseSceneryWarm=()=>calls.push('cancel-preview')
+    page.attach(world,false)
+    page.hide();page.freeze(true);page.hide()
+    assert.deepEqual(calls,shrink?['start','stop','cancel-preview','shrink']:['start','stop','cancel-preview'])
+    page.thaw(false)
+    assert.equal(calls.filter(x=>x==='cancel-preview').length,1)
+  }
+})

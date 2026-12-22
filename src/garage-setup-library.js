@@ -49,10 +49,11 @@ export function installSetupLibrary(q,saved,active,change,commit,tell,notSaved){
     q('#setupCount').textContent=rows.length+' / '+MAX_SAVED_SETUPS
     shelf.hidden=!rows.length;fieldError(name);clearConfirm();manage.open=false;showChoice(rows.find(s=>s.id===slot.value))
   }
-  function editBook(edit,success){
+  const guard=(row,apply=false)=>({car:saved.variant,row,apply})
+  function editBook(edit,success,setupAction){
     const before=saved.garageSetups,chosen=slot.value,result=edit()
     if(!result){tell('Could not update this setup.');return}
-    if(commit()===false){if(before)saved.garageSetups=before;else delete saved.garageSetups;syncLibrary(chosen);tell(notSaved);return}
+    if(commit(setupAction)===false){if(before)saved.garageSetups=before;else delete saved.garageSetups;syncLibrary(chosen);tell(notSaved);return}
     syncLibrary(result.id??chosen);success(result)
     const next=shelf.hidden?q('#setupSave'):slot;next.focus()
   }
@@ -67,11 +68,11 @@ export function installSetupLibrary(q,saved,active,change,commit,tell,notSaved){
   }
   q('#setupLoad').onclick=()=>{
     const s=selected(),t=s&&loadSetup(saved,saved.variant,s.id)
-    if(t&&change(t))tell('Applied “'+s.name+'”.')
+    if(t&&change(t,guard(s,true)))tell('Applied “'+s.name+'”.')
   }
   function request(action){
     const s=selected();if(!s)return
-    pending={id:s.id,car:saved.variant,action,tuning:action==='replace'?active():null}
+    pending={row:s,car:saved.variant,action,tuning:action==='replace'?active():null}
     const named='“'+s.name+'”'
     q('#setupQuestion').textContent=action==='delete'?'Delete '+named+'? The current build stays on the car.':action==='replace'?'Replace '+named+' with the build currently on the car?':'Rename '+named+'? Its saved tuning will not change.'
     q('#setupConfirm').textContent=action==='rename'?'Save name':verb[action]+' setup'
@@ -85,12 +86,15 @@ export function installSetupLibrary(q,saved,active,change,commit,tell,notSaved){
   for(const action of Object.keys(verb))q('#setup'+verb[action]).onclick=()=>request(action)
   q('#setupCancel').onclick=cancel
   q('#setupConfirm').onclick=()=>{
-    const s=selected();if(!pending||pending.car!==saved.variant||s?.id!==pending.id)return clearConfirm()
-    if(pending.action==='delete')editBook(()=>deleteSetup(saved,saved.variant,s.id),()=>tell('Deleted “'+s.name+'”.'))
-    else if(pending.action==='replace')editBook(()=>saveSetup(saved,saved.variant,s.name,pending.tuning,s.id),()=>tell('Updated “'+s.name+'”.'))
-    else if(valid(rename,s.id))editBook(()=>renameSetup(saved,saved.variant,s.id,rename.value),row=>tell('Renamed to “'+row.name+'”.'))
+    const s=selected(),choice=pending
+    if(!manage.open||confirm.hidden||!choice||choice.car!==saved.variant||s?.id!==choice.row.id)return clearConfirm()
+    const setupAction=guard(choice.row)
+    if(choice.action==='delete')editBook(()=>deleteSetup(saved,saved.variant,s.id),()=>tell('Deleted “'+s.name+'”.'),setupAction)
+    else if(choice.action==='replace')editBook(()=>saveSetup(saved,saved.variant,s.name,choice.tuning,s.id),()=>tell('Updated “'+s.name+'”.'),setupAction)
+    else if(valid(rename,s.id))editBook(()=>renameSetup(saved,saved.variant,s.id,rename.value),row=>tell('Renamed to “'+row.name+'”.'),setupAction)
   }
   slot.onchange=()=>{clearConfirm();manage.open=false;tell('');showChoice(selected())}
+  manage.querySelector('summary').onclick=()=>{if(manage.open)clearConfirm()}
   manage.ontoggle=()=>{if(!manage.open)clearConfirm()}
   manage.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.isComposing&&pending){e.preventDefault();e.stopPropagation();cancel()}})
   for(const [input,action] of [[name,'#setupSave'],[rename,'#setupConfirm']]){

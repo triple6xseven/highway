@@ -73,7 +73,7 @@ export function makeRidge(scene,u,facade,inner){
   const anchor={},q={}
   const draw=makeTouge(root,u,{section,sectionSteps,showDeck,cancelSection:()=>writer?.reset()},0)
   root.visible=false
-  let writer,framesAway=0,residentGate,choice,choiceAt=0,choiceReady=false,roadSteps,roadReady=false,uploadNext
+  let writer,framesAway=0,residentGate,preparing
   function section(s,t,index){return sectionSteps(s,t,false,index).next().value}
   function* sectionSteps(s,t,sliced,index){
     const g=climbs[index],path=roadData(g)
@@ -145,35 +145,47 @@ export function makeRidge(scene,u,facade,inner){
     residentGate=g
     return draw.prepare(station,range,g.index)
   }
-  function choose(summit,entering=null){
-    if(choice===summit)return
-    const resume=choice&&choice===entering
-    choice=summit
-    choiceAt=performance.now()+140
-    roadSteps?.return()
-    roadSteps=uploadNext=null
-    choiceReady=roadReady=false
-    if(!resume)draw.discard()
+  function cancelPreview(entering=null,station=null){
+    if(!preparing)return
+    const job=preparing
+    preparing=null
+    job.roadSteps?.return()
+    if(job.gate!==entering||station!==null&&station!==job.station)draw.discard()
   }
-  function warmChoice(range,now){
-    if(choiceReady)return
-    if(residentGate&&residentGate!==choice&&draw.trim())return
-    // Let the GPU consume a completed section on a different frame from
-    // the CPU work. Empty preview draws upload only; scene detail stays put.
-    if(uploadNext){upload(uploadNext);uploadNext=null;return}
-    const deadline=now+2.6
-    for(let steps=0;steps<18&&performance.now()<deadline;steps++){
-      if(!roadReady){
-        roadSteps??=prepareRoadData(choice)
-        if(!roadSteps.next().done)continue
-        roadReady=true
-        roadSteps=null
+  function warmPreview(gate,station,range,chooser=false,urgent=false){
+    const now=performance.now()
+    if(!preparing||preparing.gate!==gate||preparing.station!==station){
+      if(preparing)cancelPreview()
+      else draw.discard() // The previous live valley may have warmed a distant section.
+      preparing={gate,station,chooser,at:now+(chooser?140:0),ready:false,roadReady:false}
+    }else if(preparing.chooser!==chooser){
+      // Aiming for the same endpoint inherits the map's partial work. A
+      // moving driver need not wait for the UI debounce or the 3-piece cap.
+      preparing.chooser=chooser
+      preparing.at=now+(chooser?140:0)
+      preparing.ready=false
+    }
+    const job=preparing
+    if(now<job.at||job.ready&&range<=job.range)return
+    job.range=range
+    if(residentGate&&residentGate!==gate&&draw.trim())return
+    // CPU assembly and GPU upload never share an optional preview frame.
+    if(job.uploadNext){upload(job.uploadNext);job.uploadNext=null;return}
+    // A portal jumps straight to the summit instead of taking the long
+    // lower ramp. Allow its last approach a little more budget.
+    const deadline=now+(chooser?2.6:urgent?2.35:1.2)
+    for(let i=0,steps=urgent?24:chooser?18:10;i<steps&&performance.now()<deadline;i++){
+      if(!job.roadReady){
+        job.roadSteps??=prepareRoadData(gate)
+        if(!job.roadSteps.next().done)continue
+        job.roadReady=true
+        job.roadSteps=null
       }
-      residentGate=choice
-      const part=draw.prepareStep(0,range,3,choice.index)
+      residentGate=gate
+      const part=draw.prepareStep(station,range,chooser?3:Infinity,gate.index)
       if(part===false)continue
-      if(part)uploadNext=part
-      else choiceReady=true
+      if(part)job.uploadNext=part
+      else job.ready=true
       break
     }
   }
@@ -189,39 +201,38 @@ export function makeRidge(scene,u,facade,inner){
       if(opening){
         const station=aim(p,opening)
         if(station!==undefined){
-          choose(null,opening)
           framesAway=0
-          const part=stage(opening,station,visibility.valley)
-          if(part)upload(part)
+          const urgent=station===0&&(opening.z-p.z)/p.mz<1.05
+          warmPreview(opening,station,visibility.valley,false,urgent)
           return false
         }
       }
-      // The chooser must not compete with a moving car or an actual
-      // approach. A quick Summit tap follows the normal immediate path.
-      choose(summit&&Math.hypot(p.mx,p.mz)<1.25?summit:null)
-      if(choice){
+      // A parked map can prewarm its chosen summit, but the road owns
+      // the same writer as soon as the driver is actually approaching.
+      if(summit&&Math.hypot(p.mx,p.mz)<1.25){
         framesAway=0
-        const now=performance.now()
-        if(now>=choiceAt)warmChoice(visibility.valley,now)
+        warmPreview(summit,0,visibility.valley,true)
         return false
       }
+      cancelPreview()
       // A quick U-turn reuses the loaded view. Once clear, release one
       // mountain section per frame instead of deleting the whole valley.
       if(framesAway>=72&&framesAway<96&&!render.trim())framesAway=96
       if(framesAway<96)framesAway++
       return false
     }
-    choose(null,gate)
     framesAway=0
     if(!root.visible){
       if(p.mz*gate.dir>0){
         const station=p.climb<17&&(p.x-gate.x)*gate.dir>1?0:tougeLength
-        residentGate=gate
-        const part=draw.prepare(station,visibility.valley,gate.index)
-        if(part)upload(part)
-      }
+        warmPreview(gate,station,visibility.valley)
+      }else cancelPreview()
       return false
     }
+    // A real valley frame never waits for optional work to complete.
+    // The existing writer can finish its partial section if it's visible.
+    const path=roadData(gate)
+    cancelPreview(gate)
     const [fog,accent,sky]=skies[gate.index]
     scene.fog.color.setHex(fog)
     scene.fog.near=23
@@ -233,7 +244,6 @@ export function makeRidge(scene,u,facade,inner){
     tint(u.haze.value,fog)
     tint(u.accent.value,accent)
     u.horizonColor.value.copy(u.haze.value)
-    const path=roadData(gate)
     sampleRoad(gate,p.climb,q)
     // Translate the whole valley over the wrap, not the driver's local frame.
     anchor.turn=gate.dir>0?0:Math.PI
@@ -245,9 +255,10 @@ export function makeRidge(scene,u,facade,inner){
     return true
   }
   render.finish=finish
+  render.pausePreview=()=>{finish();cancelPreview()}
   render.resume=(park,range)=>{
     if(!park?.ridge||!mountain(park)||!validLocation(park))return true
-    choose(null,ridgeOf(park))
+    cancelPreview(ridgeOf(park))
     const station=T.MathUtils.clamp(crest-park.climb,0,tougeLength)
     const part=stage(ridgeOf(park),station,range)
     if(part)staged.push(part)
@@ -268,16 +279,16 @@ export function makeRidge(scene,u,facade,inner){
   render.trim=()=>{
     finish()
     staged.length=0
-    choose(null)
+    cancelPreview()
     if(draw.trim())return true
     residentGate=null
     writer=null
     return false
   }
   render.parkGPU=()=>{
-    finish()
+    render.pausePreview()
     draw.parkGPU()
   }
-  render.release=()=>{finish();staged.length=0;choose(null);residentGate=null;writer=null;draw.release()}
+  render.release=()=>{finish();staged.length=0;cancelPreview();residentGate=null;writer=null;draw.release()}
   return render
 }

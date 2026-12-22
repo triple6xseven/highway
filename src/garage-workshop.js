@@ -64,30 +64,47 @@ export function installSetupWorkshop(panel,saved,commit){
     q(target).append(box);return {key,unit,digits,n,change}
   }
   const stockButtons=[],setters=[],scroll=q('.setupScroll'),presetReadout=q('#setupActive'),installedReadout=q('#setupInstalled')
-  let page='quick',preferredSystem='tires',variant=null,undo=null,draft=null
+  const garage=document.getElementById('garage'),editable=q('#editableParts'),blockedRanges=new WeakSet()
+  let page='quick',preferredSystem='tires',variant=null,undo=null,draft=null,contact=null
   const editingSystem=()=>page==='parts'||page==='adjust'
-  const active=()=>draft??saved.tuning[saved.variant]
+  const committed=()=>saved.tuning[saved.variant]
+  const active=()=>draft?.tuning??committed()
   function tell(text=''){notice.textContent=text;notice.hidden=!text}
   const notSaved='Not saved. Reload the page or check device storage.'
-  function cancelDraft(){if(draft){draft=null;paint()}}
-  // Preview is never a durable tune. An interrupted drag or navigation must
-  // not leak an uncommitted value into the next named setup or another car.
-  panel.addEventListener('pointercancel',cancelDraft)
-  document.getElementById('garage').addEventListener('click',e=>{if(!panel.contains(e.target))cancelDraft()},true)
-  window.addEventListener('blur',cancelDraft)
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelDraft()})
-  function change(tuning,persist=true){
+  // A native range delivers change after pointerup/lostpointercapture. Cancel
+  // invalidates that control until a fresh gesture or keyboard adjustment;
+  // simply clearing its draft would let a late input create a new one.
+  function cancelDraft(repaint=true){
+    if(contact)blockedRanges.add(contact.range)
+    if(draft){blockedRanges.add(draft.range);draft=null;if(repaint)paint()}
+  }
+  function leave(){cancelDraft();clearConfirm()}
+  function endContact(e){
+    if(contact?.id!==e.pointerId)return
+    if(e.type!=='pointerup')cancelDraft()
+    contact=null
+  }
+  window.addEventListener('pointerup',endContact,true)
+  window.addEventListener('pointercancel',endContact,true)
+  panel.addEventListener('lostpointercapture',endContact)
+  garage.addEventListener('click',e=>{if(!panel.contains(e.target))cancelDraft()},true)
+  // The OS may swallow the terminal pointer event on focus loss. Keep the
+  // cancelled DOM range blocked, but don't leave a ghost contact owning it.
+  window.addEventListener('blur',()=>{cancelDraft();contact=null})
+  function suspend(){leave();contact=null}
+  window.addEventListener('pagehide',suspend)
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()})
+  function change(tuning,setupAction){
     if(!tuning)return false
-    if(!persist){draft=tuning;paint();return true}
     // Reset and Undo remain available outside the library. Don't let an old
     // confirmation replace a named build with a different set of parts.
     clearConfirm()
     const before=saved.tuning[saved.variant];draft=null;saved.tuning[saved.variant]=tuning
-    if(commit()===false){saved.tuning[saved.variant]=before;paint();tell(notSaved);return false}
+    if(commit(setupAction)===false){saved.tuning[saved.variant]=before;paint();tell(notSaved);return false}
     undo=null;paint();return true
   }
   for(const key of Object.keys(presets)){
-    const b=button(presetLabel(key));b.dataset.preset=key;b.onclick=()=>{tell('');change(selectPreset(active(),key))};q('#tunePresets').append(b);stockButtons.push(b)
+    const b=button(presetLabel(key));b.dataset.preset=key;b.onclick=()=>{tell('');change(selectPreset(committed(),key))};q('#tunePresets').append(b);stockButtons.push(b)
   }
   function help(row,label,text){
     const id='tuneHelp-'+label.replace(/[^\w]+/g,'-'),h=button('?'),hint=el('div','setupHelpText');h.className='setupHelp';h.setAttribute('aria-label','Help: '+label);h.setAttribute('aria-controls',id);h.setAttribute('aria-expanded','false');hint.id=id;hint.hidden=true
@@ -99,7 +116,7 @@ export function installSetupWorkshop(panel,saved,commit){
     if(page==='parts')for(const key of group[2]){
       const spec=upgradeSlots.find(s=>s.key===key),card=el('div','setupCard'),head=el('div','setupRowHead'),label=el('label','',spec.label),select=el('select'),note=el('p','setupPartEffect');select.id='tunePart-'+key;label.htmlFor=select.id;note.id=select.id+'-effect';select.setAttribute('aria-describedby',note.id);head.append(label);const hint=help(head,spec.label,[spec.description,...spec.options.map(o=>o.label+': '+o.description)]);card.append(head,select,note,hint)
       for(const opt of spec.options)select.add(new Option(opt.label,String(opt.value)))
-      select.onchange=()=>{const opt=spec.options[select.selectedIndex];tell('');change(tuneParts(active(),{[key]:opt.value}))}
+      select.onchange=()=>{const opt=spec.options[select.selectedIndex];tell('');change(tuneParts(committed(),{[key]:opt.value}))}
       setters.push((config,tune)=>{const value=tune.parts?.[key]??spec.options[0].value;select.value=String(value);note.textContent=spec.options[select.selectedIndex]?.description??''});fit.append(card)
     }
     if(page!=='adjust')return
@@ -107,7 +124,9 @@ export function installSetupWorkshop(panel,saved,commit){
     const extra=advancedGroups[group[0]]
     if(extra){
       const detail=el('details','setupAdvanced'),gears=group[0]==='powertrain'
-      detail.append(el('summary','',gears?'Individual gear ratios':'Advanced adjustments'));fit.append(detail)
+      const summary=el('summary','',gears?'Individual gear ratios':'Advanced adjustments')
+      summary.onclick=()=>{if(detail.open&&detail.contains(draft?.range??contact?.range??null))cancelDraft()}
+      detail.append(summary);fit.append(detail)
       for(const key of extra)slider(detail,key,true)
     }
   }
@@ -123,11 +142,41 @@ export function installSetupWorkshop(panel,saved,commit){
     const hint=help(head,label,[info,'← '+left,'→ '+right]);range.setAttribute('aria-describedby',hint.id)
     less.setAttribute('aria-label','Decrease '+label);more.setAttribute('aria-label','Increase '+label)
     controls.append(less,range,more);card.append(head,controls,hint);parent.append(card)
-    function adjust(delta,persist=true){
-      tell('');const offset=Math.max(min,Math.min(max,range.valueAsNumber+delta))
-      change((advanced?tuneAdvanced:tuneCustom)(active(),{[key]:offset}),persist)
+    const eligible=()=>page==='adjust'&&variant===saved.variant&&range.isConnected&&
+      !document.hidden&&!garage.hidden&&!panel.hidden&&!editable.hidden&&!range.closest('[hidden],details:not([open])')
+    const owns=()=>eligible()&&!blockedRanges.has(range)&&(!contact||contact.range===range)
+    const tune=(base,delta)=> (advanced?tuneAdvanced:tuneCustom)(base,{[key]:Math.max(min,Math.min(max,range.valueAsNumber+delta))})
+    range.onpointerdown=e=>{
+      // Some platforms miss the old release on a focus transition. A fresh
+      // primary pointer of the same kind cannot be its still-held secondary.
+      const supersedes=contact&&contact.type===e.pointerType&&blockedRanges.has(contact.range)
+      if(!eligible()||contact&&!supersedes||!e.isPrimary||e.button!==0){
+        if(contact?.range!==range)blockedRanges.add(range)
+        e.preventDefault();return
+      }
+      blockedRanges.delete(range)
+      contact={range,id:e.pointerId,type:e.pointerType}
     }
-    range.oninput=()=>adjust(0,false);range.onchange=()=>{if(draft)adjust(0)};range.onblur=cancelDraft;less.onclick=()=>adjust(-step);more.onclick=()=>adjust(step)
+    range.onkeydown=e=>{
+      if(eligible()&&!contact&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown','Home','End'].includes(e.key))blockedRanges.delete(range)
+    }
+    range.oninput=()=>{
+      if(!owns()){if(eligible())paint();return}
+      tell('')
+      const tuning=tune(draft?.range===range?draft.tuning:committed(),0)
+      if(tuning){draft={range,tuning};paint()}
+    }
+    range.onchange=()=>{
+      if(owns()&&draft?.range===range)change(draft.tuning)
+      else if(eligible())paint()
+    }
+    range.onblur=()=>{if(draft?.range===range||contact?.range===range)cancelDraft()}
+    function nudge(delta){
+      if(!eligible())return
+      cancelDraft();tell('')
+      change(tune(committed(),delta))
+    }
+    less.onclick=()=>nudge(-step);more.onclick=()=>nudge(step)
     setters.push((config,tune)=>{
       const offset=advanced?tune.advanced?.[key]??0:(tuningPresets[tune.preset]??tune.custom)[key]
       const gear=key.startsWith('gear')?config.gears[Number(key.slice(4))-1]:null
@@ -147,7 +196,7 @@ export function installSetupWorkshop(panel,saved,commit){
     system()
   }
   sys.onchange=()=>{cancelDraft();tell('');preferredSystem=sys.value;system();paint();scroll.scrollTop=0}
-  const {syncLibrary,clearConfirm}=installSetupLibrary(q,saved,active,change,commit,tell,notSaved)
+  const {syncLibrary,clearConfirm}=installSetupLibrary(q,saved,committed,change,commit,tell,notSaved)
   function paint(){
     const tune=active(),setup=getSetup(saved.variant,tune),stock=getSetup(saved.variant)
     resetBtn.textContent=undo?'Undo reset':'Reset tune'
@@ -164,11 +213,11 @@ export function installSetupWorkshop(panel,saved,commit){
       q('#quickSetupTip').hidden=raw;q('#tunePresetHint').textContent=presets[tune.preset]
     }
     if(editingSystem()){
-      q('#rawPartsNote').hidden=!raw;q('#editableParts').hidden=raw
+      q('#rawPartsNote').hidden=!raw;editable.hidden=raw
       if(!raw)for(const setter of setters)setter(setup,tune)
     }
   }
-  function refresh(){if(variant!==saved.variant){variant=saved.variant;draft=null;undo=null;name.value='';tell('');syncLibrary('');scroll.scrollTop=0}paint()}
+  function refresh(){if(variant!==saved.variant){cancelDraft(false);variant=saved.variant;undo=null;name.value='';tell('');syncLibrary('');scroll.scrollTop=0}paint()}
   function show(next){
     cancelDraft();page=next
     for(const b of nav)pressed(b,b.dataset.page===next)
@@ -179,7 +228,7 @@ export function installSetupWorkshop(panel,saved,commit){
     scroll.scrollTop=0;refresh()
   }
   nav.forEach(b=>b.onclick=()=>show(b.dataset.page));for(const b of nav)pressed(b,b.dataset.page===page)
-  return {refresh,cancelDraft,scrollToStart(){scroll.scrollTop=0},reset(){
+  return {refresh,leave,scrollToStart(){scroll.scrollTop=0},reset(){
     const previous=saved.tuning[saved.variant],restore=undo
     if(!change(restore??selectPreset(null,'street')))return
     undo=restore?null:previous;paint();tell(restore?'Restored the build from before reset.':'Stock parts and fine adjustments restored. Saved setups are unchanged.')

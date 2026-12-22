@@ -11,7 +11,7 @@ const full=tuneAdvanced(tuneParts(tuneCustom(legacy,{diff:14}),hardware),dials)
 function profile(seed={}){
   const mem=new Map([[preferenceKey,JSON.stringify({thumbDefaultsRevision:1,...seed})]])
   const access=()=>({getItem:key=>mem.get(key)??null,setItem:(key,value)=>mem.set(key,value)})
-  return {load:()=>loadPreferences(access),save:p=>writePreferences(access,p),disk:()=>JSON.parse(mem.get(preferenceKey))}
+  return {load:()=>loadPreferences(access),save:(p,action)=>writePreferences(access,p,action),disk:()=>JSON.parse(mem.get(preferenceKey))}
 }
 
 test('v1 round trips unchanged; v2 defaults, named modes, offsets and parts stay independent',()=>{
@@ -118,4 +118,36 @@ test('Street defaults materialized in memory do not conflict with missing persis
   for(const s of [a,b]){s.tuning=[street,street];rememberPreferenceDefaults(s)}
   a.tuning[0]=full;b.tuning[1]=legacy
   assert.ok(io.save(a));assert.ok(io.save(b));assert.deepEqual(io.disk().tuning,[full,legacy])
+})
+
+test('fitting a chosen snapshot must observe the disk row and the fitted car, even for zero-delta writes',()=>{
+  const io=profile({tuning:[full]}),a=io.load()
+  const row=saveSetup(a,0,'Dry',full);assert.ok(io.save(a))
+  const b=io.load(),c=io.load(),different=tuneAdvanced(legacy,{gear2:2})
+  b.tuning[0]=different;assert.ok(io.save(b))
+  const action={car:0,row,apply:true}
+  assert.equal(io.save(a,action),false,'local no-op is not a durable apply')
+  assert.deepEqual(io.disk().tuning[0],different)
+  const d=io.load(),e=io.load()
+  d.tuning[0]=full;e.tuning[0]=full
+  assert.ok(io.save(d,action));assert.ok(io.save(e,action),'concurrent same desired state converges')
+  assert.deepEqual(io.disk().tuning[0],full)
+  assert.ok(deleteSetup(c,0,row.id));assert.ok(io.save(c))
+  const untouched=io.disk()
+  assert.equal(io.save(e,action),false,'a removed row cannot be fitted')
+  assert.deepEqual(io.disk(),untouched)
+})
+
+test('a stale no-op rename or replace cannot confirm a slot another tab replaced',()=>{
+  const io=profile(),a=io.load()
+  const row=saveSetup(a,0,'Dry',full);assert.ok(io.save(a))
+  const b=io.load()
+  assert.ok(saveSetup(b,0,row.name,legacy,row.id));assert.ok(io.save(b))
+  assert.ok(renameSetup(a,0,row.id,row.name))
+  assert.equal(io.save(a,{car:0,row}),false)
+  assert.deepEqual(loadSetup(io.load(),0,row.id),legacy)
+  assert.ok(saveSetup(a,0,'Adjacent',full))
+  assert.ok(io.save(a),'an unrelated add still merges after rejection')
+  assert.deepEqual(listSetups(io.load(),0).map(s=>s.name),['Dry','Adjacent'])
+  assert.deepEqual(loadSetup(io.load(),0,row.id),legacy)
 })

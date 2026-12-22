@@ -228,12 +228,23 @@ function comet(){
   return {body:p.geometry(),front:rotor(1.062,3,'z')}
 }
 
-// The ordinary garage never builds any of these meshes. Up to four
-// occupants reuse one set of buffers per type. Rotor phases live on the
-// visual model so a dropped network packet cannot stop the propeller.
+// The ordinary garage never builds these meshes. All worlds share the
+// immutable CPU payload; each renderer gets its own Three disposal handles.
 const fleet=[]
-function assemble(kind,u){
-  const geo=fleet[kind]??=(kind===bike?volt():kind===heli?halcyon():comet())
+function borrowGeometry(source){
+  function attribute(part){
+    const copy=new T.BufferAttribute(part.array,part.itemSize,part.normalized)
+    // The paint stream stores literal half-float bits, not uint16 values.
+    if(part.isFloat16BufferAttribute)copy.isFloat16BufferAttribute=true
+    return copy
+  }
+  const geo=new T.BufferGeometry()
+  geo.setIndex(attribute(source.index))
+  for(const [name,part] of Object.entries(source.attributes))geo.setAttribute(name,attribute(part))
+  geo.boundingSphere=source.boundingSphere.clone()
+  return geo
+}
+function assemble(kind,u,geo){
   const root=new T.Group(),pivot=new T.Group()
   const mat=bodyMaterial(0xffffff,u)
   const part=(g,x,y,z)=>{
@@ -283,12 +294,19 @@ function assemble(kind,u){
   return root
 }
 export function hangarView(scene,u){
-  const models=[[],[],[],[]],paintColor=new T.Color()
+  const models=[[],[],[],[]],paintColor=new T.Color(),local=[],resident=new Set()
   let count=0,warmed=new WeakSet()
+  function parts(type){
+    if(local[type])return local[type]
+    const source=fleet[type]??=(type===bike?volt():type===heli?halcyon():comet())
+    const owned={}
+    for(const [key,geometry] of Object.entries(source))owned[key]=borrowGeometry(geometry)
+    return local[type]=owned
+  }
   function modelFor(slot,type){
     let model=models[slot][type]
     if(!model){
-      model=assemble(type,u)
+      model=assemble(type,u,parts(type))
       model.visible=false
       models[slot][type]=model
       scene.add(model)
@@ -304,7 +322,10 @@ export function hangarView(scene,u){
     for(const part of model.children[0].children){
       const geometry=part.geometry
       if(warmed.has(geometry))continue
-      if(upload(geometry))warmed.add(geometry)
+      if(upload(geometry)){
+        warmed.add(geometry)
+        resident.add(type)
+      }
       return
     }
   }
@@ -315,8 +336,15 @@ export function hangarView(scene,u){
   function place(slot,p,color,x,z,dt,opacity=1){
     const model=modelFor(slot,p.prototype)
     model.userData.place(p,typeof color==='number'?paintColor.setHex(color):color,x,z,dt,opacity)
-    if(model.visible)count++
+    if(model.visible){count++;resident.add(p.prototype)}
     return model
   }
-  return {begin,place,warm,resetGPU(){warmed=new WeakSet()},visible:()=>count}
+  function resetGPU(){warmed=new WeakSet();resident.clear()}
+  function parkGPU(){
+    // Release only this renderer's submissions. Keep model pose/rotor
+    // phase, CPU arrays and the other split view's uploaded buffers.
+    for(const type of resident)for(const geometry of Object.values(local[type]))geometry.dispose()
+    resetGPU()
+  }
+  return {begin,place,warm,parkGPU,resetGPU,visible:()=>count}
 }

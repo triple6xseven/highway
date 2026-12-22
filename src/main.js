@@ -132,8 +132,9 @@ saved.rainFX=saved.rainFX!==false
 if(!['near','auto','far'].includes(saved.drawDistance))saved.drawDistance='auto'
 saved.controlSize=Number.isFinite(saved.controlSize)?Math.max(90,Math.min(400,saved.controlSize)):120
 let saveWarning=false
-function save(){
-  const durable=writePreferences(preferencesStorage,saved)
+function save(){return saveWithSetupGuard()}
+function saveWithSetupGuard(setupAction){
+  const durable=writePreferences(preferencesStorage,saved,setupAction)
   if(durable){
     saveWarning=false
   }else if(!saveWarning){
@@ -507,7 +508,7 @@ const previewPaint=(variant,color,stripe,rims,plate,kit,ink)=>{
   world?.customize(variant,color,stripe,rims,plate,kit,ink,nitroLook(saved,variant))
   if(phase==='garage')dirtyFrame=true
 }
-const workshop=garage(saved,(...args)=>{previewPaint(...args);rev.refresh();save()},previewPaint,rev,()=>{const durable=save();if(durable)rev.refresh();return durable})
+const workshop=garage(saved,(...args)=>{previewPaint(...args);rev.refresh();save()},previewPaint,rev,setupAction=>{const durable=saveWithSetupGuard(setupAction);if(durable)rev.refresh();return durable})
 const meter=el('nitro').querySelector('em')
 const amount=el('nitro').querySelector('b')
 let renderedNitroFill,renderedNitroPercent
@@ -949,7 +950,7 @@ function screenChange(next,keepSteering=false,holdPassGas=false){
   // BFCache keeps the same ride; a replaced ride must release its history.
   if(rewind.owner&&rewind.owner!==race)rewind.release()
   radio.listen(false)
-  if(phase==='garage'&&next!=='garage')rev.stop()
+  if(previous==='garage'&&next!=='garage'){workshop.leave();rev.stop()}
   if(next==='garage')rev.refresh()
   replay.show(next,race)
   standings.close()

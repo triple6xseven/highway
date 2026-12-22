@@ -10,6 +10,7 @@ export function pageGraphics(startLoop,{shrink=false,woke=()=>{}}={}){
   }
   function park(recoverable=true){
     world.renderer.setAnimationLoop(null)
+    world.pauseSceneryWarm?.()
     if(shrink&&recoverable)world.suspendSurface()
   }
   function sync(wasInactive,recoverable=true){

@@ -101,3 +101,47 @@ test('vertex upload is an invisible mesh with no renderer state leak, clear or a
   assert.deepEqual(seen.map(a=>a[1]),[body,propeller])
   assert.equal(seen[0][0].geometry,null,'do not retain model geometry on the private probe')
 })
+
+test('Hangar resource ownership is per renderer; park retains the identical CPU payload and craft phase',()=>{
+  const a=view(),b=view(),upload=g=>true
+  const p={...player,prototype:plane}
+  const left=a.models.place(0,p,0xff6214,5,12,1/60)
+  const partner=a.models.place(1,p,0xe89f70,-2,12,1/60)
+  const right=b.models.place(0,p,0xff6214,5,12,1/60)
+  const local=meshParts(left).map(m=>m.geometry),other=meshParts(right).map(m=>m.geometry)
+  const rotor=meshParts(left)[1].rotation.z
+  const dropped=[0,0]
+  for(let i=0;i<local.length;i++){
+    assert.equal(local[i],meshParts(partner)[i].geometry,'bays on one renderer reuse handles')
+    assert.notEqual(local[i],other[i],'no geometry crosses renderer ownership')
+    assert.deepEqual(local[i].boundingSphere,other[i].boundingSphere)
+    assert.notEqual(local[i].index,other[i].index)
+    assert.equal(local[i].index.array,other[i].index.array)
+    for(const [key,attr] of Object.entries(local[i].attributes)){
+      const pair=other[i].attributes[key]
+      assert.notEqual(attr,pair)
+      assert.equal(attr.array,pair.array)
+      assert.equal(attr.normalized,pair.normalized)
+      assert.equal(attr.isFloat16BufferAttribute,pair.isFloat16BufferAttribute)
+    }
+    assert.equal(local[i].attributes.finish.isFloat16BufferAttribute,true)
+    local[i].addEventListener('dispose',()=>dropped[0]++)
+    other[i].addEventListener('dispose',()=>dropped[1]++)
+  }
+  a.models.warm(plane,upload)
+  b.models.warm(plane,upload)
+  b.models.warm(plane,upload)
+  a.models.begin()
+  assert.deepEqual(dropped,[0,0],'a new City frame or Hide is not a GPU retirement')
+  a.models.parkGPU()
+  a.models.parkGPU()
+  assert.deepEqual(dropped,[2,0],'repeated park cannot drop a fresh or another world')
+  b.models.warm(plane,()=>assert.fail('the other renderer should remain warmed'))
+  a.models.warm(plane,g=>{assert.equal(g,local[0]);return true})
+  a.models.warm(plane,g=>{assert.equal(g,local[1]);return true})
+  assert.equal(a.models.place(0,p,0xff6214,5,12,0),left)
+  assert.equal(meshParts(left)[1].rotation.z,rotor)
+  assert.equal(meshParts(left)[1].geometry,local[1])
+  a.models.parkGPU()
+  assert.deepEqual(dropped,[4,0],'the new residency is released on the second exit')
+})

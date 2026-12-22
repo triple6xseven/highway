@@ -86,7 +86,18 @@ test('city summit previews upload at most one hidden section per draw and reuse 
     // the same city-mouth path without changing the last physics route.
     const arriving=climbs[7]
     Object.assign(game.player,{x:arriving.x,z:arriving.z-12*arriving.dir,mz:17*arriving.dir})
+    const beforeApproach=u.passStream.resident
     assert.equal(ridge(game,camera,valley,false,violet),false)
+    assert.equal(u.passStream.resident,beforeApproach-1)
+    assert.equal(built(),previousBuilds)
+    assert.equal(preview.visible,false)
+    for(let i=0;i<80&&!preview.visible;i++){
+      const before=built()
+      now+=16
+      assert.equal(ridge(game,camera,valley,false,violet),false)
+      assert.ok(built()-before<=1)
+      if(preview.visible)assert.equal(built(),before,'do not upload in the frame that bakes a hidden section')
+    }
     assert.equal(u.passStream.resident,1)
     assert.equal(built(),previousBuilds+1)
     assert.ok(preview.visible)
@@ -352,4 +363,53 @@ test('a hidden rolling City piece is sliced in both orientations, without delayi
       assert.deepEqual(paint(f),paint(ref))
     }finally{for(const view of [f,ref]){view.ridge.release();view.material.dispose()}}
   }
+})
+
+test('City approach does not synchronously bake a hidden deck and cancels abandoned work',t=>{
+  let now=1000,writes=0
+  t.mock.method(performance,'now',()=>now+=.035)
+  const quad=TileWriter.prototype.quad
+  t.mock.method(TileWriter.prototype,'quad',function(...args){writes++;return quad.apply(this,args)})
+  const f=fixture(),valley=f.scene.children[0].children[0],preview=f.scene.children.at(-1),range={valley:400}
+  const [midnight,foxfire]=[climbs[0],climbs[2]]
+  function draw(){return f.ridge(f.game,f.camera,range,false,null)}
+  function aim(g,x=0){Object.assign(f.game.player,{ridge:0,climb:0,x:g.x+x*g.dir,z:g.z-12*g.dir,mx:0,mz:17*g.dir})}
+  function leaveRoad(g){Object.assign(f.game.player,{x:g.x+72,mx:0,mz:0})}
+  try{
+    aim(midnight)
+    assert.equal(draw(),false)
+    assert.equal(f.u.passStream.built,0,'one optional frame must not create the entire deck')
+    assert.equal(preview.visible,false)
+    for(let n=0;n<100&&!writes;n++)assert.equal(draw(),false)
+    assert.ok(writes>0,'the abandoned route should have partial writing')
+    assert.equal(f.u.passStream.built,0)
+    leaveRoad(midnight)
+    const before=writes
+    for(let n=0;n<10;n++)assert.equal(draw(),false)
+    assert.equal(writes,before)
+    assert.equal(preview.visible,false)
+    // The next candidate is a different gate and must never inherit
+    // old parameters or upload the obsolete route in the new slot.
+    aim(foxfire)
+    for(let n=0;n<100&&!preview.visible;n++){
+      const built=f.u.passStream.built
+      assert.equal(draw(),false)
+      if(preview.visible)assert.equal(f.u.passStream.built,built)
+    }
+    assert.ok(preview.visible)
+    const warm=valley.children[0]
+    f.ridge.pausePreview()
+    assert.equal(preview.visible,false)
+    const ref=fixture()
+    try{
+      assert.equal(ref.ridge.resume(ridgePoint(foxfire,crest-2380),0),false)
+      const reference=ref.scene.children[0].children[0].children[0]
+      for(const [i,mesh] of warm.children.entries()){
+        const a=mesh.geometry,b=reference.children[i].geometry
+        assert.deepEqual(a.drawRange,b.drawRange)
+        assert.deepEqual(a.index?.array,b.index?.array)
+        for(const key of Object.keys(b.attributes))assert.deepEqual(a.attributes[key].array,b.attributes[key].array)
+      }
+    }finally{ref.ridge.release();ref.material.dispose()}
+  }finally{f.ridge.release();f.material.dispose()}
 })

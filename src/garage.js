@@ -194,7 +194,7 @@ function installPanels(saved,commit,preview,audition,saveTuning){
   function open(index){
     if(index!==0)audition?.stopNitro()
     preview.cancelDrag?.()
-    if(index!==3)setupWorkshop.cancelDraft()
+    if(index!==3)setupWorkshop.leave()
     page=index
     shop.classList.toggle('setupOpen',index===3)
     const wasRotating=preview.body
@@ -224,7 +224,7 @@ function installPanels(saved,commit,preview,audition,saveTuning){
     }
   }
   open(0)
-  return redraw
+  return {redraw,leave:setupWorkshop.leave}
 }
 
 import {garagePlate,plateText} from './plate.js'
@@ -316,7 +316,7 @@ export function garage(saved,update,preview=update,audition,saveTuning){
   }
   const showroom={body:false,turn:0,angle:0,tilt:0,dragging:false,lift:0}
   showroom.open=vinylLab(saved,showroom,(n,t,ink)=>preview(n,paintOf(t),t.stripe,rims[t.rim][1],saved.plate,t.kit,ink),refresh)
-  const redraw=installPanels(saved,refresh,showroom,audition,saveTuning)
+  const {redraw,leave}=installPanels(saved,refresh,showroom,audition,saveTuning)
   const tabs=[...get('specs').children]
   let selected=0
   function describe(){
@@ -420,5 +420,5 @@ export function garage(saved,update,preview=update,audition,saveTuning){
   window.addEventListener('blur',showroom.cancelDrag)
   room.addEventListener('pointercancel',cancel)
   room.addEventListener('lostpointercapture',cancel)
-  return {change,refresh,showroom}
+  return {change,refresh,showroom,leave}
 }

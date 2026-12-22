@@ -15,8 +15,8 @@ const panel=document.querySelector('#tunePanel');panel.innerHTML=savedSetupSecti
 const q=s=>panel.querySelector(s),io=()=>localStorage,state=loadPreferences(io);state.variant=0
 state.tuning??=[];state.tuning[0]??=selectPreset(null,'street');rememberPreferenceDefaults(state)
 q('section').hidden=false
-const current=()=>state.tuning[0],commit=()=>writePreferences(io,state)
-function change(t){const old=current();state.tuning[0]=t;if(commit()!==false)return true;state.tuning[0]=old;return false}
+const current=()=>state.tuning[0],commit=action=>writePreferences(io,state,action)
+function change(t,action){const old=current();state.tuning[0]=t;if(commit(action)!==false)return true;state.tuning[0]=old;q('.setupNotice').textContent='Not saved';return false}
 const library=installSetupLibrary(q,state,current,change,commit,text=>q('.setupNotice').textContent=text,'Not saved')
 library.syncLibrary()
 window.fixture={current,fit:(p,engine,gear)=>change(tuneAdvanced(tuneParts(selectPreset(null,p),{engine}),{gear2:gear}))}
@@ -57,6 +57,24 @@ try{
   await manage(a);await a.locator('#setupDelete').tap();await a.locator('#setupCancel').tap();assert.equal(await rows(a).then(x=>x.length),2)
   await a.locator('#setupDelete').tap();await a.getByRole('button',{name:'Delete setup',exact:true}).tap();assert.deepEqual(await rows(a),['Dry']);assert.deepEqual((await disk(a)).tuning[0],first)
   await a.reload();await a.waitForFunction(()=>window.fixture);assert.deepEqual(await rows(a),['Dry']);assert.deepEqual((await disk(a)).tuning[0],first)
+  // The fitted tune changed in another tab, but A still sees the same
+  // local values as the selected slot. This must not report a no-op success.
+  const newer=await open();await fit(newer,'highway',1,-2)
+  await a.getByRole('button',{name:'Apply to car'}).tap()
+  assert.equal(await a.locator('.setupNotice').innerText(),'Not saved','do not report a selected build as durably fitted on a stale no-op')
+  assert.deepEqual((await disk(a)).tuning[0],second)
+  // Prepare a confirmation, then update the same slot elsewhere. Even if
+  // replacing it would be a no-op in the first tab, don't claim success.
+  await manage(a);await a.locator('#setupReplace').tap()
+  await manage(newer);await newer.locator('#setupReplace').tap();await newer.locator('#setupConfirm').tap()
+  await a.locator('#setupConfirm').tap();assert.equal(await a.locator('.setupNotice').innerText(),'Not saved')
+  assert.deepEqual(byName(await disk(a),'Dry')[1].tuning,second)
+  await fit(newer,'drift',2,3)
+  const stale=await open()
+  await manage(newer);await newer.locator('#setupDelete').tap();await newer.locator('#setupConfirm').tap()
+  await stale.getByRole('button',{name:'Apply to car'}).tap()
+  assert.equal(await stale.locator('.setupNotice').innerText(),'Not saved','do not fit a snapshot removed after the tab rendered')
+  assert.deepEqual((await disk(newer)).tuning[0],first);assert.equal((await disk(stale)).garageSetups,undefined)
   assert.deepEqual(errors,[])
-  console.log('PASS touch and keyboard: save, preview without fitting, rename in place, duplicate, cancel, exact apply, safe replace/delete, conflicting second tab, reload')
+  console.log('PASS touch and keyboard: save, preview without fitting, rename in place, duplicate, cancel, exact apply, safe replace/delete, conflicting second tab, stale apply/replace, reload')
 }finally{await browser.close();await server.close()}

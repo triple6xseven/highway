@@ -1,5 +1,5 @@
 import {TUNING_VERSION,validateTuning} from './physics/profiles.js'
-import {mergeSetupBooks,normalizedSetupBook} from './garage-setups.js'
+import {listSetups,mergeSetupBooks,normalizedSetupBook} from './garage-setups.js'
 import {firstRunTouchOptions,resetThumbGesturesOnce} from './analog.js'
 
 export const preferenceKey='highway.afterglow.v1'
@@ -168,17 +168,27 @@ export function rememberPreferenceDefaults(saved){
   if(draft&&!draft.failed)draft.before=JSON.parse(JSON.stringify(saved))
 }
 
-export function writePreferences(getStorage,saved){
+// A selected snapshot is a read dependency as well as edited data. Checking
+// the same disk image that will be rebased also covers zero-delta UI actions.
+function ownsSetupAction(current,before,after,{car,row,apply}){
+  if(!same(listSetups(current,car).find(s=>s.id===row.id),row))return false
+  if(!apply)return true
+  const fitted=storedTune(current?.tuning?.[car])
+  return same(fitted,storedTune(before.tuning?.[car]))||same(fitted,storedTune(after.tuning?.[car]))
+}
+
+export function writePreferences(getStorage,saved,setupAction){
   const draft=drafts.get(saved)
   const failed=()=>{if(draft)draft.failed=true;return false}
   try{
     const storage=getStorage()
     const json=JSON.stringify(saved)
-    if(!draft){storage.setItem(preferenceKey,json);return true}
+    if(!draft){if(setupAction)return false;storage.setItem(preferenceKey,json);return true}
     const after=JSON.parse(json),raw=storage.getItem(preferenceKey)
     let current
     try{current=book(raw)}catch{if(raw!==draft.raw)return failed()}
     if(raw!==null&&!current&&raw!==draft.raw)return failed()
+    if(setupAction&&!ownsSetupAction(current,draft.before,after,setupAction))return false
     // localStorage has no compare-and-swap. This rebases sequential writes
     // from stale tabs, not simultaneous writes from separate processes.
     const cleared=raw===null&&draft.hadProfile

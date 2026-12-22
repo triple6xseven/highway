@@ -502,6 +502,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   render.resume=park=>ridge.resume(park,visibility.valley)
   render.menu=ridge.menu
   render.finish=ridge.finish
+  render.pausePreview=ridge.pausePreview
   function releaseRide(){
     // The ready City shell survives a mode change, not the previous ride.
     // Keep quick Home visits warm; the owner calls this on release or after
@@ -514,6 +515,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     releaseRiders()
     waterfall.clear()
     hangar.begin()
+    hangar.parkGPU()
   }
   render.trim=()=>{
     if(ridge.trim()||blocks.trim())return true
@@ -526,7 +528,9 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     releaseRide()
   }
   render.resetTags=()=>{tags=defaultTags;last=null}
+  render.loseHangarGPU=hangar.parkGPU
   render.parkGPU=()=>{
+    hangar.parkGPU()
     ridge.parkGPU()
     blocks.release()
   }
