@@ -8,13 +8,21 @@ const soft=value=>{
   return x*x*(3-2*x)
 }
 
+// The road renderer already adds the current road grade to p.airPitch.
+// Predicting deltas of that relative field would feed a changing road grade
+// back into the airborne body as a false pitch. The integrated world angle
+// is the rendered attitude for a modern road car; City already supplies its
+// absolute pitch, and classic cars have no integrated flight angle.
+const renderPitch=(game,p)=>!game.city&&p.dynamics?.deflection!=null&&
+  Number.isFinite(p.dynamics.flightAngle)?p.dynamics.flightAngle:p.airPitch
+
 export class LocalFlightPose {
   owner=null
   output={rise:0,pitch:0}
   clear(){this.owner=null}
   previous(game){
     const p=game.player
-    this.owner=p.airborne&&p.flight>=stepSeconds?game:null
+    this.owner=p.airborne&&Number.isFinite(p.flight)&&p.flight>=0?game:null
     if(!this.owner)return
     this.player=p
     this.course=game.course
@@ -25,7 +33,7 @@ export class LocalFlightPose {
     this.gameHits=game.hits
     this.landings=p.landings
     this.height=game.city?p.altitude:p.airY
-    this.pitch=p.airPitch
+    this.pitch=renderPitch(game,p)
     this.roll=p.tumbleRoll
     this.end=p.tumblePitch
   }
@@ -41,12 +49,15 @@ export class LocalFlightPose {
       !p.airborne||!(Math.abs(game.time-this.time-stepSeconds)<=1e-6)||
       !(Math.abs(p.flight-this.flight-stepSeconds)<=1e-6)||
       !Number.isFinite(fraction)||fraction< -1e-8||fraction>1)return result
-    const dy=(game.city?p.altitude:p.airY)-this.height,dp=p.airPitch-this.pitch
+    const dy=(game.city?p.altitude:p.airY)-this.height,dp=renderPitch(game,p)-this.pitch
     // Do not anticipate contact, and reject a discontinuity instead of
     // pulling it forward into the current frame.
     if(!Number.isFinite(dy)||!Number.isFinite(dp)||p.airY<=0||
       Math.abs(dy)>.3||Math.abs(dp)>.03)return result
-    const lift=soft((p.flight-2*stepSeconds)/(3*stepSeconds))
+    // The previous sample must already be airborne. Once that first
+    // verified upward step exists, easing the estimate over another three
+    // ticks leaves a visible 120 Hz staircase on 90 Hz screens.
+    const lift=dy>0?1:soft((p.flight-stepSeconds)/(2*stepSeconds))
     // Let go smoothly in the last few ticks of descent, before a predicted
     // pose could get below the surface or anticipate tyre contact.
     const clearance=dy<0?soft((p.airY / -dy-1)/2):1

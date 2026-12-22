@@ -165,12 +165,12 @@ export function loadAxles(p,d,setup,road,dt) {
   d.transfer = clamp(setup.mass*roll/setup.track,-.48*setup.mass*normal,.48*setup.mass*normal)
 }
 
-export function suspend(p,d,setup,dt,road) {
+export function suspend(p,d,setup,dt,road,bodyContact=false) {
   if(!p.prototype&&(p.tumbleRoll||d.bankRate||p.tumblePitch||d.endRate)){
     const continuous=continuousSupport(road?.version)
     if(bothAxes(p))settleBoth(p,setup,dt,rollRadius2(setup),continuous)
     else{
-      if(p.tumbleRoll!=null&&(p.tumbleRoll||d.bankRate))settleRoll(p,setup,dt)
+      if(!bodyContact&&p.tumbleRoll!=null&&(p.tumbleRoll||d.bankRate))settleRoll(p,setup,dt)
       if(p.tumblePitch!=null&&(p.tumblePitch||d.endRate))settleEnd(p,setup,dt,continuous)
     }
   }

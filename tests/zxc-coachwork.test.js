@@ -45,9 +45,9 @@ test('E46 retains split rectangular brake and indicator clusters, two open side 
   stock((_,sample)=>{
     for(const s of [-1,1]){
       const rear=(x,y)=>sample([s*x,y,3],[0,0,-1])
-      for(const [x,y] of [[.49,.71],[.70,.69]])assert.equal(rear(x,y).tag,2,'boot and fender brake sections both light up')
-      for(const [x,y] of [[.5,.75],[.85,.78]])assert(rear(x,y).tag>0&&rear(x,y).tag<1,'clear indicator is independent of braking')
-      assert.notEqual(rear(.635,.716).tag,2,'the boot shut separates the two lamp sections')
+      for(const [x,y] of [[.49,.681],[.70,.69],[.85,.70]])assert.equal(rear(x,y).tag,2,'boot and fender brake sections both light up')
+      for(const [x,y] of [[.5,.741],[.85,.789]])assert(rear(x,y).tag>0&&rear(x,y).tag<1,'clear indicator is independent of braking')
+      assert(rear(.629,.716).tag<.12,'the deep boot shut separates two lens housings')
     }
     for(const z of [.53,.688]){
       const bore=sample([2,.237,z],[-1,0,0]),rim=sample([2,.286,z],[-1,0,0])
@@ -75,15 +75,19 @@ test('ZXC boot is a stamped silver well with wrapped lamps and a full cobalt low
   stock((_,sample)=>{
     for(const s of [-1,1]){
       const rear=(x,y)=>sample([s*x,y,3],[0,0,-1])
-      const floor=rear(.28,.701),cheek=rear(.398,.701),handle=rear(.23,.840),glyph=rear(.14,.706)
+      const floor=rear(.28,.701),cheek=rear(.413,.701),handle=rear(.23,.840),glyph=rear(.14,.706)
       assert(floor.tag<0&&cheek.tag<0&&handle.tag<0,'all sides of the well retain the garage body colour')
       assert.equal(glyph.tag,4,'owner plate still visible and on the recessed mounting surface')
-      assert(cheek.p.z-floor.p.z>.048&&handle.p.z-glyph.p.z>.05&&glyph.p.z-floor.p.z>.018)
+      assert(cheek.p.z-floor.p.z>.048&&handle.p.z-glyph.p.z>.04&&glyph.p.z-floor.p.z>.018)
       for(const x of [.32,.66,.77,.806,.866]){
         const mid=rear(x,.234)
         assert.equal(mid.tag,6,'solid factory-lacquer bumper, no dark tailpipe pockets')
         assert(Math.abs(rear(x,.282).p.z-mid.p.z)<.012,'no projecting pipe rim')
       }
+      assert(rear(.32,.517).p.z-rear(.32,.422).p.z>.033,
+        'the projected horizontal rub beam has its own recessed wash below')
+      assert(rear(.32,.180).p.z-rear(.32,.325).p.z>.019,
+        'the trailing lower lip stands outside the lower bumper plane')
       // Sweep through the corner from the boot centre toward the rear arch:
       // no gap to the cabin/undertray where the coloured fascia turns.
       for(const y of [.23,.34,.49,.537]){
@@ -91,12 +95,12 @@ test('ZXC boot is a stamped silver well with wrapped lamps and a full cobalt low
         for(let i=0;i<=45;i++){
           const theta=i*Math.PI/90,dx=s*Math.sin(theta),dz=Math.cos(theta)
           const hit=sample([3*dx,y,1.81+3*dz],[-dx,0,-dz])
-          assert.equal(hit.tag,6)
-          if(previous)assert(previous.distanceTo(hit.p)<.052,'bumper corner has a break')
+          assert(hit.tag===6||hit.tag>.15&&hit.tag<.35,'blue stamped bumper or distinct graphite lip')
+          if(previous)assert(previous.distanceTo(hit.p)<.062,'bumper corner has a break')
           previous=hit.p
         }
       }
-      for(const z of [2.05,2.079,2.09]){
+      for(const z of [2.075,2.093,2.120]){
         const lens=sample([2*s,.736,z],[-s,0,0])
         assert.equal(lens.tag,2,'brake lens returns onto the actual rear quarter')
       }

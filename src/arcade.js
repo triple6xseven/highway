@@ -1,7 +1,7 @@
 import {endTouches} from './physics/endwise.js'
 import {collection} from './collection.js'
 import {rampRoll} from './physics/air-chassis.js'
-import { travelLimit,hasDrive3Rules,continuousSupport } from './physics/version.js'
+import { travelLimit,hasDrive3Rules,continuousSupport,hasBodyContactRules } from './physics/version.js'
 import { stepWeather } from './conditions.js'
 import { driveArcade } from './physics/session.js'
 import {resetContact} from './physics/vehicle.js'
@@ -119,7 +119,30 @@ function drive(p,dt,input,traction){
   return slope
 }
 
-function jump(p,dt,ramps,slope,start,setup,continuous){
+// Even at 290 km/h the ribbon advances less than a metre per tick. Test
+// the ballistic arc only over the part of that tick covered by the deck:
+// the air beyond the lip is not a horizontal extension of the ramp.
+const rampGap=(ramp,s,altitude,vy,pull,t)=>
+  altitude+(vy-.5*pull*t)*t-arcadeHeight(s)-ramp.height*(1+(s-ramp.s)/ramp.length)
+function airborneRampTouch(ramp,start,end,x0,x1,half,altitude,vy,pull,dt){
+  const ds=end-start,dx=x1-x0
+  let enter=0,exit=1
+  if(ds>0){
+    enter=Math.max(enter,(ramp.s-ramp.length-start)/ds)
+    exit=Math.min(exit,(ramp.s-start)/ds)
+  }
+  if(dx){
+    const a=(ramp.x-half-x0)/dx,b=(ramp.x+half-x0)/dx
+    enter=Math.max(enter,Math.min(a,b));exit=Math.min(exit,Math.max(a,b))
+  }else if(Math.abs(x0-ramp.x)>half)return false
+  if(exit<=enter)return false
+  // An overlap arriving under the inclined deck does not become a landing.
+  // Gyroscopic/body support remains an independent ground-plane contact.
+  return rampGap(ramp,start+ds*exit,altitude,vy,pull,dt*exit)<=0&&
+    rampGap(ramp,start+ds*enter,altitude,vy,pull,dt*enter)>=-1e-8
+}
+
+function jump(p,dt,ramps,slope,start,setup,continuous,bodyContact,startX){
   const ground=arcadeHeight(p.s)
   const modern=p.dynamics?.deflection!=null
   p.recovery=Math.max(0,p.recovery-dt)
@@ -130,6 +153,7 @@ function jump(p,dt,ramps,slope,start,setup,continuous){
     const heightLoad=Math.max(0,p.airY-3)
     const base=modern&&p.dynamics.flightGravity||gravity
     const pull=modern?base:base+heightLoad*(7+Math.max(0,p.airV-slope*p.v)*1.45)
+    const altitude=p.altitude,vy=p.airV
     p.altitude+=(p.airV-.5*pull*dt)*dt
     p.airV-=pull*dt
     p.airY=Math.max(0,p.altitude-ground)
@@ -139,16 +163,28 @@ function jump(p,dt,ramps,slope,start,setup,continuous){
     // Reconnect the tyres to the actual deck when descending onto it.
     for(const ramp of ramps){
       const d=p.s-ramp.s
-      if(d< -ramp.length||start>ramp.s||Math.abs(p.x-ramp.x)>1.677+.84*Math.abs(Math.cos(p.yaw)))continue
+      if(d< -ramp.length||start>ramp.s)continue
+      const half=1.677+.84*Math.abs(Math.cos(p.yaw))
       const surface=ramp.height*(1+Math.min(0,d)/ramp.length)
-      if(p.airY>surface)continue
+      // Only a deck still under the car at the end of the contact interval
+      // can replace the flight: a side swipe must not become deck support.
+      const supportX=bodyContact&&d>0?p.x-(p.x-startX)*d/(p.s-start):p.x
+      if(Math.abs(supportX-ramp.x)>half)continue
+      if(bodyContact ? !airborneRampTouch(ramp,start,p.s,startX,p.x,half,altitude,vy,pull,dt) : p.airY>surface)continue
       // A rising chassis can cross the ramp's footprint from underneath.
       // It has not landed; do not zero its flight and launch it again.
-      if(setup&&p.airV>=p.v*(slope+ramp.height/ramp.length))continue
+      const deckSlope=slope+ramp.height/ramp.length
+      if(setup&&p.airV>=p.v*deckSlope)continue
+      if(bodyContact){
+        const loss=touchdown(p,deckSlope*p.v-p.airV,p.airPitch-Math.atan2(ramp.height,ramp.length),setup,continuous)
+        p.v*=1-loss
+        p.vx*=1-loss
+      }
       p.airborne=false
       if(modern)p.dynamics.flightGravity=0
       p.airY=surface
       p.airV=p.flight=0
+      if(bodyContact)p.altitude=ground+p.airY
       if(d>=0&&p.v){
         p.airborne=true
         p.altitude=ground+p.airY
@@ -156,7 +192,14 @@ function jump(p,dt,ramps,slope,start,setup,continuous){
         p.airV=slope*p.v+(p.dynamics?.wheelImpulse!=null?p.v*ramp.height/ramp.length:Math.min(11.9,p.v*.24))
         if(modern){
           liftOff(p,Math.atan(slope),setup)
-          rampRoll(p,setup,p.x-ramp.x,1.677,Math.cos(p.yaw),p.v*ramp.height/ramp.length,ramp,ramps,Math.sin(p.yaw))
+          rampRoll(p,setup,supportX-ramp.x,1.677,Math.cos(p.yaw),p.v*ramp.height/ramp.length,ramp,ramps,Math.sin(p.yaw))
+        }
+        if(bodyContact){
+          // Advance only the fraction *after* leaving the real lip.
+          p.flight=dt*d/(p.s-start)
+          p.altitude=arcadeHeight(ramp.s)+ramp.height+(p.airV-.5*roadGravity*p.flight)*p.flight
+          p.airV-=roadGravity*p.flight
+          p.airY=Math.max(0,p.altitude-ground)
         }
       }
       return
@@ -706,12 +749,12 @@ export class Arcade {
     if(!this.comboTime){this.combo=0;this.multiplier=1}
     p.impact=Math.max(0,p.impact-dt/.33)
     p.invulnerable=Math.max(0,p.invulnerable-dt)
-    const start=p.s
+    const start=p.s,startX=p.x
     const landings=p.landings
     const traction=stepWeather(this)
     const slope=this.handling?driveArcade(this,dt,input):drive(p,dt,input,traction)
     this.updateRamps()
-    jump(p,dt,this.ramps,slope,start,hasDrive3Rules(this.surface?.version)?this.setup:null,continuousSupport(this.surface?.version))
+    jump(p,dt,this.ramps,slope,start,hasDrive3Rules(this.surface?.version)?this.setup:null,continuousSupport(this.surface?.version),hasBodyContactRules(this.surface?.version),startX)
     if(this.duel)sharedTraffic(this)
     else moveTraffic(this,dt)
     const c=Math.cos(p.yaw),s=Math.sin(p.yaw)

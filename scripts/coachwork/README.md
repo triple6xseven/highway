@@ -14,3 +14,28 @@ The pickup floor is cut into the original shell in `src/cars.js`. Its Blender be
 ```sh
 node --test tests/coachwork-stampings.test.js
 ```
+
+## ZXC Mobile: E46 GTR rear stamping
+
+Run from the repository root with Blender 4.3:
+
+```sh
+blender -b --python-exit-code 1 -P scripts/coachwork/e46-rear.py -- src/zxc-e46-rear.json /tmp/ZXC-E46-rear.blend
+blender -b --python-exit-code 1 -P scripts/coachwork/e46-rear.py -- --existing /tmp/ZXC-E46-rear.blend /tmp/e46-roundtrip.json
+cmp src/zxc-e46-rear.json /tmp/e46-roundtrip.json
+```
+
+The editable .blend has five named mesh objects and editable paired mirror
+modifiers. Edit the positive-X half of those objects; the exported asset
+mirrors it with corrected winding when baking the existing stock body.
+The mesh uses metres, joins the rear wheelhouse at body Z = 1.782 m, and
+leaves headlights, tire sweep, right-side exhaust mounts and chassis
+registration alone. Use the existing 13 material slots, in order, when
+sculpting a replacement panel. No original reference photographs are
+stored in the .blend or the exported mesh.
+
+The asset comes from Blender triangulation in millimetres, packed by finish
+with signed 16-bit normals. There is no model request, material, texture or
+draw added at runtime; the wire/bake format is shared with the Cassette
+and Caldera stampings. The .blend can be regenerated from the authoring
+script, so it need not ship in the PWA or be committed as a binary.

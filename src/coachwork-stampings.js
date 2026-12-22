@@ -2,9 +2,10 @@
 // precision as Panels' GPU buffer. No scene nodes, materials or work per frame.
 import stamps from './coachwork-stampings.json' with {type:'json'}
 export const hasStampings=name=>Object.hasOwn(stamps,name)
-export function stampCoachwork(p,name,finishes){
+export const stampCoachwork=(p,name,finishes)=>stampHalfMesh(p,stamps[name],finishes)
+export function stampHalfMesh(p,packed,finishes){
   // Keep the shipped atlas as text; only decode the selected model while building its shared mesh.
-  const bytes=atob(stamps[name]),words=new Int16Array(bytes.length/2)
+  const bytes=atob(packed),words=new Int16Array(bytes.length/2)
   for(let j=0;j<words.length;j++)words[j]=bytes.charCodeAt(2*j)|(bytes.charCodeAt(2*j+1)<<8)
   let cursor=5
   const stream=j=>{const a=cursor;cursor+=words[j];return words.subarray(a,cursor)}

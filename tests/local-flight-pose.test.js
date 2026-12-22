@@ -127,3 +127,26 @@ test('real Race and Arcade jumps keep physics exact and reduce substep height er
       (100*irregular.largest).toFixed(2)+' → '+(100*irregular.forecast).toFixed(2)+' cm on '+irregular.n+' airborne frames')
   }
 })
+
+test('a changing grade cannot leak relative pitch into the rendered modern airborne attitude',()=>{
+  const pose=new LocalFlightPose(),game=flight()
+  game.player.dynamics={deflection:0,flightAngle:.18}
+  pose.previous(game)
+  next(game,.08,-.041) // road grade changes by +.045, body rotates +.004
+  game.player.dynamics.flightAngle=.184
+  const snapshot=JSON.stringify(game)
+  assert.ok(Math.abs(pose.sample(game,.75).pitch-.003)<1e-10)
+  assert.ok(Math.abs(pose.sample(game,.75).rise-.06)<1e-10)
+  assert.equal(JSON.stringify(game),snapshot)
+})
+
+test('the first verified upward tick smooths display cadence without forecasting takeoff itself',()=>{
+  const pose=new LocalFlightPose(),game=flight()
+  game.player.flight=0
+  game.player.airY=0
+  pose.previous(game)
+  assert.equal(pose.sample(game,.75).rise,0)
+  next(game,.07,.004)
+  assert.ok(Math.abs(pose.sample(game,.75).rise-.0525)<1e-10)
+  assert.equal(game.player.airY,.07)
+})

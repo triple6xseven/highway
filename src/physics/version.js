@@ -20,8 +20,10 @@ export const supportRuleset=end2Ruleset+'-support2'
 export const sportRuleset=supportRuleset+'-sport2'
 // Pass touchdown previously attenuated only the forward component. Keep that
 // impulse available to stored inputs, even when their handling preset is Sport.
-export const ruleset=sportRuleset+'-contact2'
-export const hasContactRules=version=>version===ruleset
+export const contactRuleset=sportRuleset+'-contact2'
+export const ruleset=contactRuleset+'-body2'
+export const hasBodyContactRules=version=>version===ruleset
+export const hasContactRules=version=>version===contactRuleset||hasBodyContactRules(version)
 export const hasDriverSport=version=>version===sportRuleset||hasContactRules(version)
 export const continuousSupport=version=>version===supportRuleset||hasDriverSport(version)
 export const hasEndRules=version=>version===end2Ruleset||continuousSupport(version)

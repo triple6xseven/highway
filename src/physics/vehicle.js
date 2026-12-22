@@ -1,4 +1,6 @@
 import {tireSupport} from './air-chassis.js'
+import {rollBodyContact} from './roll-contact.js'
+import {hasBodyContactRules} from './version.js'
 import { clamp, controls } from './assists.js'
 import {lineLock,burnShare,holdAxle} from './burnout.js'
 import { drivetrain } from './drivetrain.js'
@@ -101,6 +103,8 @@ export function stepVehicle(p,dt,command=empty,setup,road=empty) {
   const moment=a*frontY-b*d.rearFy+brakeMoment
   const yawRate=d.yawRate
   d.yawRate+=moment/setup.inertia*dt
+  const body=!p.airborne&&(p.tumbleRoll||d.bankRate)&&!p.prototype&&
+    Math.abs(p.tumblePitch||0)<=.03&&hasBodyContactRules(road.version)
   if(flying){
     // No contact patch can pull the sprung body back to level in flight.
     // The torque exchanged with each equivalent wheel acts on the body.
@@ -108,18 +112,18 @@ export function stepVehicle(p,dt,command=empty,setup,road=empty) {
     const inertia=.17*setup.wheelbase**2+setup.cgHeight**2
     d.wheelImpulse=clamp(.024*setup.radius*(d.frontWheel+d.rearWheel-spin)/inertia,-.09,.09)
     d.flightRate+=d.wheelImpulse
-  }else suspend(p,d,setup,dt,road)
+  }else suspend(p,d,setup,dt,road,body)
 
   // Resolve forces in a fixed tangent before rotating into the next road
   // frame. Rotating velocity exactly avoids adding energy in tight bends.
   const speed=Math.sqrt(v*v+vx*vx)
   const resistance=(.6125*setup.drag*speed*speed+.014*(d.frontLoad+d.rearLoad))/setup.mass
-  const bodyScrub=!p.airborne&&(p.tumbleRoll||p.tumblePitch)&&!p.prototype?5.4*(1-tireSupport(p.tumbleRoll,p.tumblePitch)):0
+  const bodyScrub=!body&&!p.airborne&&(p.tumbleRoll||p.tumblePitch)&&!p.prototype?5.4*(1-tireSupport(p.tumbleRoll,p.tumblePitch)):0
   const keep=1-clamp((resistance+bodyScrub)*dt/Math.max(.001,speed),0,1)
   // Static hold keeps a parked vehicle on an incline. At walking speed
   // after a spin, turn it forward before re-engaging the drivetrain.
   if (!burn&&!road.free&&Math.abs(p.yaw)>1.15) d.recovering=1
-  if (!burn&&!p.airborne && speed<.28) {
+  if (!body&&!burn&&!p.airborne && speed<.28) {
     if (d.recovering || (p.boost<.01 && (p.brake>.03 || p.handbrake>.03 || speed<.05))) {
       p.v=p.vx=p.heading=d.longitudinal=d.lateral=d.frontWheel=d.rearWheel=d.yawRate=0
       if (d.recovering) {
@@ -130,9 +134,14 @@ export function stepVehicle(p,dt,command=empty,setup,road=empty) {
       return p
     }
   }
-  const forward=v*keep+dt*(d.ax*cs-d.ay*sn+d.gradeForce/setup.mass)
+  let forward=v*keep+dt*(d.ax*cs-d.ay*sn+d.gradeForce/setup.mass)
   const bank=p.airborne&&d.deflection!=null?0:(road.crossSlope||0)
-  const right=vx*keep+dt*(d.ay*cs+d.ax*sn-bank*9.81)
+  let right=vx*keep+dt*(d.ay*cs+d.ax*sn-bank*9.81)
+  if(body){
+    const skid=rollBodyContact(p,setup,road,dt,forward*cs+right*sn,right*cs-forward*sn,1-tireSupport(p.tumbleRoll,p.tumblePitch))
+    forward=skid.u*cs-skid.w*sn
+    right=skid.w*cs+skid.u*sn
+  }
   // The city advances both axes in the body's initial tangent, including
   // signed reverse travel. Its caller rotates the displacement back to XZ.
   if(road.free){
