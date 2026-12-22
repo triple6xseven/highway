@@ -1,3 +1,4 @@
+import {installSetupWorkshop} from './garage-workshop.js'
 import {vinylLab} from './vinyl-lab.js'
 import {installGarageNitro} from './garage-nitro.js'
 import {isPrint} from './vinyl-book.js'
@@ -6,7 +7,7 @@ import {bodySlots,fitPart,partAt,kitValue} from './body-kit.js'
 import {collection,ramanchikId} from './collection.js'
 import { builds } from './arcade.js'
 import {
-  profiles, getSetup, validateTuning, selectPreset, tuneCustom, tuningRanges, tuningPresets
+  profiles, getSetup, validateTuning, selectPreset
 } from './physics/profiles.js'
 const finishes=[[0,0],[2,2],[1,1],[5,1],[3,3],[6,2],[5,3],...collection.map(c=>[c.paint,c.rim])]
 export const models=profiles.map(({name,description,drive},i)=>[name,description+' · '+drive,...finishes[i]])
@@ -72,24 +73,7 @@ export function garageFinish(i,item){
 }
 const title=s=>s[0].toUpperCase()+s.slice(1)
 const percent=n=>Math.round(n*100)+'%'
-const tuningFields={
-  balance:['Grip balance',n=>n===0?'Neutral':percent(Math.abs(n))+(n>0?' front':' rear'),
-    'Shift grip forward to turn in sooner or rearward to steady the car on exits.'],
-  brakeBias:['Front brake bias',percent,
-    'More front braking steadies the rear but leaves less front grip for turning.'],
-  diff:['Differential lock',percent,
-    'More lock helps both driven wheels push together. Less lock makes tight turns easier.'],
-  lock:['Steering lock',n=>Math.round(n*180/Math.PI)+'°',
-    'Extra steering travel helps catch a slide. A shorter rack makes large inputs gentler.'],
-  finalDrive:['Final drive',n=>n.toFixed(2)+'∶1',
-    'A higher ratio multiplies wheel torque but reaches the rev limit sooner.'],
-  stiffness:['Spring frequency',n=>n.toFixed(1)+' rad/s',
-    'Firmer springs respond faster. Softer springs let the body settle over uneven roads.'],
-  damping:['Damping ratio',percent,
-    'Higher damping reduces bounce. Lower damping lets the suspension move more freely.']
-}
-
-function installPanels(saved,commit,preview,audition){
+function installPanels(saved,commit,preview,audition,saveTuning){
   const shop=get('workshop'), footer=shop.querySelector('footer')
   const finish=[get('specs'),get('specNote'),...shop.querySelectorAll('.finishRow')]
   footer.insertAdjacentHTML('beforebegin',`
@@ -107,7 +91,7 @@ function installPanels(saved,commit,preview,audition){
         <div class="turntable"><button aria-label="Turn car left">‹</button><span>Drag to rotate</span><button aria-label="Turn car right">›</button></div>
       </div>
       <div id="specPanel" hidden>
-        <div class="tuneTitle">Measured in Sport · Street setup</div>
+        <div class="tuneTitle">Stock benchmark · Sport / Street</div>
         <div class="carFacts">
           <button>0–100 km/h<b></b></button><button>Top speed<b></b></button><button>100–0 km/h<b></b></button>
         </div>
@@ -117,20 +101,7 @@ function installPanels(saved,commit,preview,audition){
         </div>
         <p id="carAdvice" aria-live="polite"></p>
       </div>
-      <div id="tunePanel" hidden>
-        <div class="tuneTitle active">Sport &amp; Pro · Solo driving and practice</div>
-        <div id="tunePresets" role="group" aria-label="Setup preset"></div>
-        <div id="tuneControls">
-          <select id="tuneField" aria-label="Tuning parameter"></select>
-          <output id="tuneReadout" for="tuneValue"></output>
-        </div>
-        <div id="tuneSlider">
-          <button id="tuneLess" aria-label="Decrease setting">−</button>
-          <input type="range" id="tuneValue" step="1" aria-describedby="tuneHint">
-          <button id="tuneMore" aria-label="Increase setting">+</button>
-        </div>
-        <p id="tuneHint"></p>
-      </div>
+      <div id="tunePanel" hidden></div>
     </div>`)
   get('finishPanel').append(...finish)
   const describeNitro=installGarageNitro(saved,commit,get('specNote'),audition)
@@ -146,8 +117,8 @@ function installPanels(saved,commit,preview,audition){
   }
   vinylButton.onclick=()=>preview.open()
   const facts=[...get('specPanel').querySelectorAll('button')]
-  const reset=get('resetCar'), field=get('tuneField'), range=get('tuneValue')
-  const presets=get('tunePresets')
+  const reset=get('resetCar')
+  const setupWorkshop=installSetupWorkshop(get('tunePanel'),saved,saveTuning??commit)
   const tuning=()=>saved.tuning[saved.variant]
   let page=0, fact=-1
   const packages=[85,170,255]
@@ -204,7 +175,7 @@ function installPanels(saved,commit,preview,audition){
       'Distance from the first tick at 100 km/h to a full stop under maximum braking.',
       config.torque+' N·m peak torque. Power comes from the engine curve before drivetrain losses.',
       percent(config.frontWeight)+' front weight · '+config.wheelbase.toFixed(2)+' m wheelbase · '+config.drag.toFixed(2)+' m² drag area.',
-      'Base dry tire friction before grip balance and load changes. '+config.drift,
+      'Base dry tyre friction before the fitted compound, axle balance and load changes. See Tuning for the fitted tyre figures. '+config.drift,
       percent(config.driveFront)+' drive to front · Final drive '+config.finalDrive.toFixed(2)+' · Gears '+config.gears.join(' / ')+'.'
     ]
     get('setupTitle').textContent='Configuration · '+title(tuning().preset)+' setup'
@@ -214,31 +185,18 @@ function installPanels(saved,commit,preview,audition){
     })
     get('carAdvice').textContent=details[fact]??config.style+' '+config.drift
   }
-  function describeTuning(){
-    const current=tuning()
-    const offsets=tuningPresets[current.preset]??current.custom
-    const key=field.value
-    const [label,format,info]=tuningFields[key]
-    const value=format(getSetup(saved.variant,current)[key])
-    for(const button of presets.children)button.setAttribute('aria-pressed',String(button.dataset.preset===current.preset))
-    range.min=-tuningRanges[key]
-    range.max=tuningRanges[key]
-    range.value=offsets[key]
-    range.setAttribute('aria-label',label)
-    range.setAttribute('aria-valuetext',value)
-    get('tuneReadout').textContent=value
-    get('tuneHint').textContent=info
-  }
   function redraw(){
     if(page===0)describeNitro()
     if(page===1)describeKit()
     if(page===2)describeSetup()
-    if(page===3)describeTuning()
+    if(page===3)setupWorkshop.refresh()
   }
   function open(index){
     if(index!==0)audition?.stopNitro()
     preview.cancelDrag?.()
+    if(index!==3)setupWorkshop.cancelDraft()
     page=index
+    shop.classList.toggle('setupOpen',index===3)
     const wasRotating=preview.body
     preview.body=index===1||index===3
     if(!preview.body||!wasRotating)preview.turn=preview.body?.69:0
@@ -252,30 +210,10 @@ function installPanels(saved,commit,preview,audition){
     get('carPanels').scrollTop=0
     redraw()
   }
-  function apply(value,persist=true){
-    if(!value)return
-    saved.tuning[saved.variant]=value
-    describeTuning()
-    if(persist)commit()
-  }
-  for(const name of [...Object.keys(tuningPresets),'custom']){
-    const button=document.createElement('button')
-    button.textContent=title(name)
-    button.dataset.preset=name
-    button.onclick=()=>apply(selectPreset(tuning(),name))
-    presets.append(button)
-  }
-  for(const [key,[label]] of Object.entries(tuningFields))field.add(new Option(label,key))
-  field.onchange=describeTuning
-  const adjust=(offset,persist)=>apply(tuneCustom(tuning(),{[field.value]:offset}),persist)
-  range.oninput=()=>adjust(range.valueAsNumber,false)
-  range.onchange=commit
-  get('tuneLess').onclick=()=>adjust(range.valueAsNumber-1)
-  get('tuneMore').onclick=()=>adjust(range.valueAsNumber+1)
   facts.forEach((button,i)=>button.onclick=()=>{fact=fact===i?-1:i;describeSetup()})
   pages.forEach((button,i)=>button.onclick=()=>open(i))
   reset.onclick=()=>{
-    if(page===3)apply(selectPreset(null,'street'))
+    if(page===3)setupWorkshop.reset()
     else if(page===2){fact=-1;describeSetup()}
     else if(page===0){
       const tune=saved.tunes[saved.variant]
@@ -290,7 +228,7 @@ function installPanels(saved,commit,preview,audition){
 
 import {garagePlate,plateText} from './plate.js'
 
-export function garage(saved,update,preview=update,audition){
+export function garage(saved,update,preview=update,audition,saveTuning){
   saved.variant=Number.isInteger(saved.variant)&&models[saved.variant]?saved.variant:0
   saved.plate=garagePlate(saved)
   saved.tunes=models.map((_,i)=>garageFinish(i,saved.tunes?.[i]))
@@ -377,7 +315,7 @@ export function garage(saved,update,preview=update,audition){
   }
   const showroom={body:false,turn:0,angle:0,tilt:0,dragging:false,lift:0}
   showroom.open=vinylLab(saved,showroom,(n,t,ink)=>preview(n,paintOf(t),t.stripe,rims[t.rim][1],saved.plate,t.kit,ink),refresh)
-  const redraw=installPanels(saved,refresh,showroom,audition)
+  const redraw=installPanels(saved,refresh,showroom,audition,saveTuning)
   const tabs=[...get('specs').children]
   let selected=0
   function describe(){

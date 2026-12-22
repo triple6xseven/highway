@@ -1,3 +1,5 @@
+import {TUNING_VERSION,validateTuning} from './physics/profiles.js'
+import {mergeSetupBooks,normalizedSetupBook} from './garage-setups.js'
 import {firstRunTouchOptions,resetThumbGesturesOnce} from './analog.js'
 
 export const preferenceKey='highway.afterglow.v1'
@@ -57,6 +59,28 @@ function editFinishes(current,before,after){
   return next
 }
 
+// A tune is one coherent solver input. Merge edits to different vehicles,
+// never combine half of one version's parts/custom settings with another.
+function storedTune(value){
+  // The garage normalizes missing/invalid slots to Street at startup.
+  // Never mistake a newer client's unknown format for an empty slot.
+  if(value?.version>TUNING_VERSION)return value
+  const tune=validateTuning(value)
+  if(!tune||tune.preset==='street'&&Object.keys(tune).length===2)return null
+  return tune
+}
+function editTunings(current,before,after){
+  if(!Array.isArray(after)||!Array.isArray(before))return after
+  const next=Array.isArray(current)?current.slice():[]
+  after.forEach((value,i)=>{
+    if(same(value,before[i]))return
+    const stored=storedTune(next[i])
+    if(!same(stored,storedTune(before[i]))&&!same(stored,storedTune(value)))throw Error('Car tune changed in another tab')
+    next[i]=value
+  })
+  return next
+}
+
 function rebase(current,before,after){
   const next={__proto__:null,...current}
   edits(next,before,after,(into,key,value,previous)=>{
@@ -71,6 +95,12 @@ function rebase(current,before,after){
     })
     else if(key==='tandem')editMap(into,key,value,previous,(rows,group,result)=>score(rows,group,result,'tandem'))
     else if(independentMaps.has(key))editMap(into,key,value,previous)
+    else if(key==='garageSetups'){
+      const book=mergeSetupBooks(into[key],previous,value)
+      if(!book)throw Error('Garage setup changed in another tab')
+      change(into,key,Object.keys(book).length?book:undefined)
+    }
+    else if(key==='tuning')change(into,key,editTunings(into[key],previous,value))
     else if(key==='tunes')change(into,key,editFinishes(into[key],previous,value))
     // Two newly opened empty profiles should adopt the identity that won
     // the first write, rather than orphaning its friends and duo history.
@@ -102,7 +132,10 @@ export function loadPreferences(getStorage,{touchOnly=false,reducedMotion=false}
     storage=getStorage()
     raw=storage.getItem(preferenceKey)
     existing=book(raw)
-    if(existing)saved={...saved,...existing}
+    if(existing){
+      saved={...saved,...existing}
+      if(Object.hasOwn(existing,'garageSetups'))saved.garageSetups=normalizedSetupBook(existing.garageSetups)
+    }
     else if(raw===null){
       const checkpoint=storage.getItem(checkpointKey)
       if(checkpoint===null)saved.quickMode='solo'

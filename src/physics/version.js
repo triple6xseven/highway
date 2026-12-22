@@ -7,12 +7,15 @@ export const versions=Object.freeze({
 })
 // HWG1 is a positional/paint format, also checked by the deployed records
 // worker. Version the input integrator independently of those wire bytes.
-export const axleRuleset=Object.values(versions).join('.')
+// Historic IDs are on disk (and in the board names). Do not reconstruct
+// them from today's tuning schema: V2 is a garage format, not a new board.
+export const axleRuleset='3.1.1.1.2.1.2'
 export const airRuleset=axleRuleset+'-air2'
-export const ruleset=airRuleset+'-zxc2'
+export const zxcRuleset=airRuleset+'-zxc2'
+export const ruleset=zxcRuleset+'-tune2'
 // Air2 introduced free chassis rotation and the revised Bingo; ZXC changed
 // later. A stored input stream selects both its forces and its chassis model.
-export const hasAirRules=version=>version===airRuleset||version===ruleset
+export const hasAirRules=version=>version===airRuleset||version===zxcRuleset||version===ruleset
 export const hasAxleRules=version=>version===axleRuleset||hasAirRules(version)
 // A resumed run keeps the axle model and scoring board it began with.
 // Revision 2 used separate keys before and after the Drift judge shipped.
@@ -21,7 +24,7 @@ export const previousRuleset='2.1.1.1.2.1.2'
 const driveVersion=race=>race.surface?.version||(race.course?ruleset:firstRuleset)
 const keyFor=(race,version)=>race.course?version+'-'+race.course.id+race.course.version:version
 export const rulesetFor=race=>keyFor(race,driveVersion(race))
-// A public record is a result, not a stream of commands. Keep both revisions
+// A public record is a result, not a stream of commands. Keep these revisions
 // in the existing board without changing the identity stored on any input tape.
 export function scoreRulesetFor(race){
   const version=driveVersion(race)

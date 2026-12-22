@@ -1,5 +1,5 @@
 import {familyOf} from './collection.js'
-import {profiles} from './physics/profiles.js'
+import {getSetup} from './physics/profiles.js'
 import {torqueFraction} from './physics/drivetrain.js'
 import {voiceFor} from './powertrain-sound.js'
 
@@ -12,7 +12,7 @@ export function installRev(saved,radio){
   let active=false,held=false,pointer=null,blip=0,tail=0,release=0,uiTime=0,demo=0
   const demoDuration=1.05
   let revKey='Square'
-  let spec
+  let spec,tuningRef
   const audioAvailable=!!(window.AudioContext||window.webkitAudioContext)
   function readout(){
     const muted=saved.muted||!saved.effects||saved.levels.engine===0
@@ -38,11 +38,19 @@ export function installRev(saved,radio){
     readout()
   }
   function refresh(){
+    const tune=saved.tuning?.[saved.variant]
     if(car.variant!==saved.variant){
       stop()
       car.variant=saved.variant
-      spec=profiles[car.variant]
+      spec=getSetup(car.variant,tune)
+      tuningRef=tune
       car.rpm=spec.idle
+    }else if(tune!==tuningRef){
+      // Tuning edits never rebuild the car or restart the neutral audition.
+      // Re-read the validated mechanical setup just once on a committed edit.
+      spec=getSetup(car.variant,tune)
+      tuningRef=tune
+      car.rpm=Math.max(spec.idle,Math.min(spec.redline,car.rpm))
     }
     readout()
   }

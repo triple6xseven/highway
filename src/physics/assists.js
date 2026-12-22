@@ -99,18 +99,27 @@ export function controls(p,d,command,setup,road,dt) {
   // Adrenaline also updates rear breakaway through the common hot rack.
   let target
   if(hot&&!road.reverse)target=streetRack(p,d,road,steer,limit,setup,dt)
-  if(setup.rackTrail&&!road.reverse){
+  const sportPack=setup.splitDrift&&road.preset==='sport'
+  if(setup.rackTrail&&!sportPack&&!road.reverse){
     // Modest mechanical trail, not a drift-angle target: the driver owns
     // countersteer. Trim the existing assist rather than steering the body.
     const u=d.longitudinal,front=setup.wheelbase*(1-setup.frontWeight)
     const flow=Math.atan2(d.lateral+front*d.yawRate,Math.max(4,u))
     const rate=d.yawRate-d.ay/Math.max(6,u)
-    const trail=setup.rackTrail*unit((Math.abs(p.slip)-.028)*4.3+.16*Math.abs(d.yawRate))*
+    // Pro gets more natural self-centring on release than while the player
+    // holds a steering input. Rate feedback damps a second, opposite spin;
+    // a countersteer still acts through the rack and the front tyre forces.
+    const driftPro=setup.splitDrift&&pro
+    const release=1-Math.abs(steer)
+    const strength=driftPro?.43+.42*release+.24*unit((Math.abs(p.slip)-.3)*2):setup.rackTrail
+    const trail=strength*unit((Math.abs(p.slip)-.028)*4.3+.16*Math.abs(d.yawRate))*
       unit(road.counterAssist??1)*unit((u-2)/6)
-    target=clamp(request+trail*(flow-.14*rate),-setup.lock,setup.lock)
+    const effort=driftPro?request*(1-.42*catchAngle):request
+    const damping=driftPro?.19+.08*release:.14
+    target=clamp(effort+trail*(flow-damping*rate),-setup.lock,setup.lock)
   }else{
     target??=clamp(request-recovery-reaction*streetCorrection*(1-.65*Math.abs(steer)),-setup.lock,setup.lock)
-    if(setup.driftPack&&!hot&&!road.reverse)target=driftCaster(p,d,setup,road,steer,target)
+    if((setup.driftPack||sportPack)&&!hot&&!road.reverse)target=driftCaster(p,d,setup,road,steer,target)
     else if(street&&road.streetClutch)target=cityCaster(d,p,setup,steer,target,road)
   }
   const step = setup.steeringRate*dt*(1+.19*rescue)*(hot?2.36:road.citySport?1.46:1)

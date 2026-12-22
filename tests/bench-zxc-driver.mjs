@@ -11,11 +11,11 @@ export async function driverBench(root='.'){
   const [{Arcade},{City},{Drift},{activatePass,passCommand,startPass,stepPass},{chooseDrive},
     {stepSeconds:dt},{setWeather},{measureCar},{profiles}]=await Promise.all(
     ['arcade','city/drive','drift','touge-run','physics/session','physics/version','conditions','physics/bench','physics/profiles'].map(load))
-  function entry(mode,preset,id){
+  function entry(mode,preset,id,cityZ=220,tuning=null){
     let game
     if(mode==='city'){
-      game=new City(8274,id,preset)
-      assert(game.travel('drift',0,{x:-480,z:220,azimuth:0}))
+      game=new City(8274,id,preset,tuning)
+      assert(game.travel('drift',0,{x:-480,z:cityZ,azimuth:0}))
     }else if(mode==='highway'){
       game=new Arcade(8274,id)
       assert(chooseDrive(game,preset))
@@ -46,7 +46,7 @@ export async function driverBench(root='.'){
   }
   const launch=(mode,preset,id=zxc)=>accelerate(entry(mode,preset,id),100/3.6)
   function slide(preset='sport',catchInput=-.7,sign=1,id=zxc){
-    const game=entry('city',preset,id),p=game.player
+    const game=entry('city',preset,id,205),p=game.player
     // Identical approach speed is earned under full throttle. Never seed the
     // slip, wheels, pose or scoring state; measure the angle of the real car.
     accelerate(game,19)
@@ -77,6 +77,39 @@ export async function driverBench(root='.'){
     return {entrySeconds:fork*dt,peakDeg:peak,heldSeconds:useful*dt,maxStepDeg:maxDelta,
       opposingRack:unexpectedLock,catchAngle,endDeg:Math.abs(p.slip)*deg,endKmh:p.v*3.6,x:p.x,z:p.z}
   }
+  // Full gas and a short e-brake flick: catch a power slide using actual
+  // steering, then let the rack and tyre loads settle on a clear Temple street.
+  function powerSlide(preset='pro',flick=true,sign=1,tuning=null){
+    const game=entry('city',preset,zxc,190,tuning),p=game.player
+    accelerate(game,17)
+    let held=0,peak=0,arc=0,catchAngle
+    for(let i=0;i<420;i++){
+      const t=i*dt
+      tick(game,{throttle:t<1.4?1:t<2?.36:.48,steer:sign*(t<1.4?.7:t<2?-.48:0),
+        handbrake:+(flick&&t>.12&&t<.29),nitro:false})
+      assert(!p.airborne&&p.nitro===0)
+      const angle=Math.abs(p.slip)*deg
+      if(t<1.4){
+        if(angle>=8&&angle<65)held++
+        arc+=Math.abs(p.dynamics.yawRate)*dt*deg
+      }
+      peak=Math.max(peak,angle)
+      if(i===239)catchAngle=p.slip*deg*sign
+    }
+    return {heldSeconds:held*dt,peakDeg:peak,arcDeg:arc,catchAngle,endDeg:Math.abs(p.slip)*deg,endKmh:p.v*3.6,hits:game.hits}
+  }
+  function passTurn(preset){
+    const game=entry('pass',preset,zxc),p=game.player
+    accelerate(game,16)
+    let peak=0
+    for(let i=0;i<117;i++){
+      const t=i*dt
+      tick(game,{throttle:t<.4?.7:.4,steer:t<.4?.7:t<.73?-.35:0,handbrake:+(t>.09&&t<.25)})
+      const angle=Math.abs(p.slip)*deg
+      peak=Math.max(peak,angle)
+    }
+    return {peakDeg:peak,endDeg:Math.abs(p.slip)*deg,hits:game.hits,ticks:game.pass.ticks}
+  }
   // Development-only cross-revision check: actual mode steps, non-constant
   // steering/pedals and sampled trajectories, not deep equality of setup data.
   function trace(id){
@@ -91,7 +124,7 @@ export async function driverBench(root='.'){
     }
     return samples
   }
-  return {launch,slide,trace,count:profiles.length,garage:()=>measureCar(zxc)}
+  return {launch,slide,powerSlide,passTurn,trace,count:profiles.length,garage:()=>measureCar(zxc)}
 }
 
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
@@ -103,7 +136,8 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
       result.secondsTo100[mode][preset]=current.launch(mode,preset)
     }
   }
-  for(const preset of ['sport','pro'])result.citySlide[preset]={countersteer:current.slide(preset),heldTurn:current.slide(preset,.8)}
+  for(const preset of ['sport','pro'])result.citySlide[preset]={countersteer:current.slide(preset),heldTurn:current.slide(preset,.8),
+    fullGas:current.powerSlide(preset),withoutHandbrake:current.powerSlide(preset,false),mountain:current.passTurn(preset)}
   if(process.argv[3]){
     const before=await driverBench(process.argv[3]);let unchanged=0
     assert.equal(current.count,before.count)

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {installRev} from '../src/rev.js'
+import {tuneParts} from '../src/physics/profiles.js'
 
 function fixture(t){
   const button=new EventTarget(),label={},detail={}
@@ -73,4 +74,23 @@ test('pressing Rev during Nitro preserves touch release and returns to idle',t=>
   pointer('pointerup')
   for(let i=0;i<320;i++)rev.tick(1/60)
   assert.equal(rev.preview(),null)
+})
+
+
+test('garage engine upgrade changes neutral rev response without changing car identity or starting an audition',t=>{
+  const {rev,calls,saved}=fixture(t)
+  const steps=()=>{for(let i=0;i<8;i++)rev.tick(1/120);return rev.preview().rpm}
+  rev.playNitro();const stock=steps();rev.stop()
+  saved.tuning=[tuneParts(null,{engine:3})]
+  rev.refresh()
+  assert.equal(rev.preview(),null)
+  const started=calls.filter(x=>x==='unlock').length
+  rev.playNitro();const modified=steps()
+  assert.ok(modified>stock+50,'a stronger engine revs faster with the same pedal and crank inertia')
+  assert.equal(rev.preview().variant,0)
+  saved.tuning=[tuneParts(null,{engine:1})]
+  const before=rev.preview().rpm
+  rev.refresh()
+  assert.equal(rev.preview().rpm,before,'changing a tune does not restart the engine preview')
+  assert.equal(calls.filter(x=>x==='unlock').length,started+1)
 })

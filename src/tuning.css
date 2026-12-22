@@ -403,3 +403,67 @@
 @media (pointer:coarse) and (max-width:780px){
   #bodyKits button{letter-spacing:0;padding-inline:1px}
 }
+
+/* Mechanical workshop. Navigation and car selection stay outside the one
+   vertical scroll area. Long option/preset names never widen the panel. */
+#garage #workshop.setupOpen{width:min(43%,490px)}
+#workshop.setupOpen #carPanels{overflow-x:hidden;overflow-y:auto;scrollbar-gutter:stable;scroll-padding-block:4px}
+#workshop.setupOpen #tunePanel{min-height:0;padding:1px 3px 4px 0;color:#e8e4f6}
+#tunePanel :is(input,select,button,summary){font-family:inherit;min-width:0}
+#tunePanel :is(button,input:not([type=range]),select,summary){min-height:44px}
+#tunePanel button{border:1px solid #bca2e53b;background:#242039;color:#ece6fa;border-radius:8px;font-size:13px;font-weight:650;line-height:1.15;padding:6px;touch-action:pan-y}
+#tunePanel :is(button,input,select,summary):focus-visible{outline:2px solid #ff9ccc;outline-offset:-2px}
+#tunePanel button:disabled{opacity:.42}
+#tunePanel .setupNav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:10px}
+#tunePanel .setupNav button[aria-pressed=true]{color:#aaffe9;border-color:#76e7d8;background:#154548;box-shadow:inset 0 -2px #71f1d7}
+#tunePanel h3{margin:0 0 7px;font-size:16px;line-height:1.2;color:#fff;letter-spacing:0}
+#tunePanel h3 small{font-size:11px;letter-spacing:.04em;color:#bbadca;margin-left:5px;font-weight:500}
+#tunePanel #tunePresets{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:4px}
+#tunePanel #tunePresets button{min-width:0;min-height:44px;padding-inline:3px}
+#tunePanel #tunePresets button[aria-pressed=true]{border-color:#ed8abe;background:#492141;color:#ffd9eb}
+#tunePanel .setupSummary{margin-top:14px;padding-top:10px;border-top:1px solid #b59cdb30}
+#tunePanel .setupSummary dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:0}
+#tunePanel .setupSummary dl>div{background:#ffffff08;border-radius:6px;padding:6px 4px;min-width:0}
+#tunePanel .setupSummary :is(dt,dd,small){display:block;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.3}
+#tunePanel .setupSummary h3 small{display:inline}
+#tunePanel .setupSummary dt{font-size:10px;color:#d4c6df}
+#tunePanel .setupSummary dd{font-size:clamp(11px,.94vw,14px);margin:2px 0;color:#fff;font-weight:700}
+#tunePanel .setupSummary dl small{font-size:10px;color:#8ce5da}
+#tunePanel .setupTip,#tunePanel .setupRules{color:#c6bbd4;font-size:12px;line-height:1.35}
+#tunePanel .setupRules{margin-top:9px}
+#tunePanel .setupNotice{padding:7px;border-radius:6px;color:#a6fbee;background:#17413e;margin:4px 0 7px}
+#tunePanel label,#tunePanel .setupSys span{font-size:13px;font-weight:700;color:#faf3ff}
+#tunePanel select,#tunePanel input[type=text]{min-width:0;width:100%;border:1px solid #c1a8da69;border-radius:8px;background:#1a1532;color:white;padding:5px 8px;line-height:1.2;font-family:inherit;font-size:16px;font-weight:600;touch-action:manipulation}
+#tunePanel input[type=text]{user-select:text;-webkit-user-select:text}
+#tunePanel .setupSys{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;margin:0 0 8px}
+#tunePanel #tuneFittings,#tunePanel .setupAdvanced[open]{display:grid;gap:6px}
+#tunePanel .setupCard{min-width:0;border:1px solid #b59cdb2c;border-radius:10px;background:#ffffff06;padding:5px 8px 8px}
+#tunePanel .setupRowHead{display:flex;align-items:center;gap:5px;min-width:0}
+#tunePanel .setupRowHead label{flex:1;min-width:0}
+#tunePanel .setupRowHead output{color:#83f5d9;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#tunePanel .setupRowHead .setupHelp{width:44px;height:44px;min-width:44px;padding:0;border:0;background:radial-gradient(circle,#50395e 0 11px,transparent 12px);color:#e5d7fd}
+#tunePanel .setupHelp[aria-expanded=true]{color:#8ffff0;background:radial-gradient(circle,#2f5960 0 11px,transparent 12px)}
+#tunePanel .setupHelpText{margin-top:4px;border-left:2px solid #8ccdc6;padding:2px 7px 4px;background:#12102a}
+#tunePanel .setupHelpText p{font-size:12px;line-height:1.35}
+#tunePanel .setupPartEffect{color:#d5c8e4;font-size:12px;line-height:1.35}
+#tunePanel .setupRange{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:4px}
+#tunePanel .setupRange button{padding:0;font-size:20px;color:#98f3dd}
+#tunePanel input[type=range]{width:100%;height:44px;margin:0;accent-color:#79ebd6;touch-action:none}
+#tunePanel .setupAdvanced summary{display:list-item;padding:12px 6px;color:#a3f4dc;cursor:pointer;font-size:13px;font-weight:700}
+#tunePanel .setupActions{display:flex;align-items:stretch;gap:4px;margin-top:3px;min-width:0}
+#tunePanel .setupActions input{flex:1 1 0%}
+#tunePanel .setupActions button{flex:0 0 auto}
+#tunePanel #setupSave,#tunePanel #setupLoad{color:#9dfbe6;border-color:#6db7a5}
+#tunePanel #setupLibrary{margin-top:10px}
+#tunePanel #setupLibrary select{margin:3px 0}
+#tunePanel .setupShelf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#tunePanel .setupConfirm{padding:6px 8px;margin-top:6px;border:1px solid #cf91aa;border-radius:8px}
+#tunePanel .setupConfirm p{margin:0 0 4px}
+#tunePanel #setupDelete,#tunePanel #setupConfirm{color:#ffb6d2}
+@media (max-aspect-ratio:94/100){#garage #workshop.setupOpen{width:min(94%,490px);max-height:68%}}
+@media (orientation:landscape) and (max-height:500px){#garage #workshop.setupOpen{max-width:calc(100% - var(--l) - var(--r) - 155px)}#workshop.setupOpen .chooser{padding-bottom:2px}#tunePanel .setupNav{margin-bottom:5px}}
+@media(max-width:350px){#tunePanel .setupShelf{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#tunePanel .setupSummary h4{margin:8px 0 3px;font-size:12px;color:#ddd4e8}
+#tunePanel .setupSummary h4 small{display:inline;font-size:9px;color:#b8accb}
+#tunePanel button:active{transform:none;background-color:#3c324f}

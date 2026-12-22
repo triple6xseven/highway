@@ -46,11 +46,25 @@ export function tire(d,p,setup,road,front,u,v,dt,boostFront) {
   // cornering grip. Its launch advantage fades as the contact patch slides.
   const bite=!front&&setup.rearDriveGrip&&!hot&&!road.reverse?
     (setup.rearDriveGrip-1)*p.boost*(1-p.handbrake)*clamp(1-Math.abs(alpha)*4,0,1):0
-  const limit=hot?contact*longitudinalGrip(p,d):bite?contact*(1+bite):contact
-  const corner=hot?contact*driftGrip(d,p,setup,front):contact
+  let limit=hot?contact*longitudinalGrip(p,d):bite?contact*(1+bite):contact
+  let corner=hot?contact*driftGrip(d,p,setup,front):contact
+  // Recover the old Sport lateral balance without taking grip or engine
+  // torque off the rear slick in a straight launch. Relative tuning offsets
+  // still apply to the two axles. Do not apply this to the newer Pro tune.
+  if(setup.splitDrift&&road.preset==='sport')corner*=1+(front?.075:-.075)/balance
+  if(setup.compoundLong)limit*=setup.compoundLong
+  const sideGrip=front?setup.compoundFront:setup.compoundRear
+  if(sideGrip)corner*=sideGrip
+  // The staggered ZXC Pro fronts still bite on entry. Only near their
+  // lateral peak do they roll off instead of overpowering the loose rear.
+  // This changes a tyre force, never the wheel angle or body yaw.
+  if(front&&setup.proFrontFalloff&&road.preset==='pro'&&!road.reverse)
+    corner*=1-setup.proFrontFalloff*Math.min(1,Math.abs(response)*5)
   // A wider peak gives Sport a progressive slide while keeping the rear
   // axle sensitive to trail braking and a lift under lateral load.
-  const stiffness=street?(front?10.3:10.15):(front?9.5:10.4)
+  let stiffness=street?(front?10.3:10.15):(front?9.5:10.4)
+  const tireRate=front?setup.frontTireRate:setup.rearTireRate
+  if(tireRate)stiffness*=tireRate
   const shape=street?1.35:1.43
   const side=-Math.sin(shape*Math.atan(stiffness*response))
   const hand = front?0:hot?linePressure(d,p):p.handbrake
@@ -61,11 +75,21 @@ export function tire(d,p,setup,road,front,u,v,dt,boostFront) {
   // the car. A progressive city clutch keeps some traction for turning.
   // The pedal still requests torque and the tyre ellipse still limits it.
   if(setup.rearDriveGrip&&!front&&!hot&&!road.reverse&&torque>0&&total>0){
-    // Feed the slick near peak longitudinal force when the rear is tracking
-    // straight. As the driver rotates the car the clutch gives back more
-    // torque; it never commands a slide angle or overwrites tyre speed.
-    const straight=(.43+.57*clamp(1-5*Math.abs(alpha)-.29*Math.abs(d.yawRate),0,1))*(1-hand)
-    torque-=Math.max(0,torque-limit*setup.radius*1.012)*straight
+    // Meter driven wheel torque at the contact patch. Neither clutch map
+    // commands a yaw angle or overwrites the actual wheel speed.
+    if(setup.splitDrift&&(road.preset==='sport'||road.preset==='pro')){
+      const pro=road.preset==='pro'
+      // The unladen straight-line clutch retains the fast launch. Once
+      // cornering loads the rear axle, leave lateral force in the budget.
+      const bend=clamp(Math.abs(side)*1.8,0,1)
+      const cap=limit*setup.radius*(1.012-(pro?.57:.42)*side*side+.105*hand)
+      const slip=clamp((wheel-u)/scale*5.7,0,1)
+      const clutch=1-bend+bend*(pro?.85+.15*slip:slip)
+      torque-=Math.max(0,torque-cap)*clutch
+    }else{
+      const straight=(.43+.57*clamp(1-5*Math.abs(alpha)-.29*Math.abs(d.yawRate),0,1))*(1-hand)
+      torque-=Math.max(0,torque-limit*setup.radius*1.012)*straight
+    }
   }else if(setup.driftPack&&!hot&&fraction&&total>0&&torque>0){
     // Meter the locked differential against the rear tyre's force budget.
     // The torque cut only intervenes in wheelspin, without adding energy.
@@ -81,7 +105,8 @@ export function tire(d,p,setup,road,front,u,v,dt,boostFront) {
   }
   // Service brakes release pressure before lock. The hydraulic handbrake
   // bypasses this regulation and can stop the rear wheels altogether.
-  const service = setup.mass*gravity*(hot?3.4:1.63)*bias*p.brake+d.overrun*fraction
+  const hydraulic=setup.mass*gravity*(hot?3.4:1.63)*bias*p.brake
+  const service=(setup.brakeGain?hydraulic*setup.brakeGain:hydraulic)+d.overrun*fraction
   const brake = (road.freeFlight||p.airborne&&d.wheelImpulse!=null?service:Math.min(service,limit*(.96-.39*side*side)))+setup.mass*gravity*hand*(hot?3.1:1)
   const mass = .024*setup.mass
   // The implicit linear longitudinal stiffness keeps wheel inertia stable

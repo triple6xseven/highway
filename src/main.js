@@ -501,7 +501,7 @@ const previewPaint=(variant,color,stripe,rims,plate,kit,ink)=>{
   world?.customize(variant,color,stripe,rims,plate,kit,ink,nitroLook(saved,variant))
   if(phase==='garage')dirtyFrame=true
 }
-const workshop=garage(saved,(...args)=>{previewPaint(...args);rev.refresh();save()},previewPaint,rev)
+const workshop=garage(saved,(...args)=>{previewPaint(...args);rev.refresh();save()},previewPaint,rev,()=>{const durable=save();if(durable)rev.refresh();return durable})
 const meter=el('nitro').querySelector('em')
 const amount=el('nitro').querySelector('b')
 let renderedNitroFill,renderedNitroPercent

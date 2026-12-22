@@ -1,21 +1,9 @@
 import {collection,bingoId} from '../collection.js'
+import {horsepower,validateUpgradeParts,applyUpgradeParts,validateAdvancedSettings,applyAdvancedSettings} from './upgrade-parts.js'
 // Array order is the existing garage, save and network vehicle ID.
 export const PROFILE_VERSION = 1
-export const TUNING_VERSION = 1
+export const TUNING_VERSION = 2
 const radians = Math.PI / 180
-
-// Peak mechanical horsepower from a piecewise linear torque curve. Power
-// can peak inside a segment when torque drops faster than RPM climbs.
-function horsepower({torque, curve}) {
-  let peak = 0
-  for (let i = 1; i < curve.length; i++) {
-    const [a, u] = curve[i - 1], [b, v] = curve[i]
-    const slope = (v - u) / (b - a)
-    const rpm = slope < 0 ? Math.max(a, Math.min(b, (a - u / slope) / 2)) : b
-    peak = Math.max(peak, rpm * (u + slope * (rpm - a)))
-  }
-  return Math.round(peak * torque * Math.PI / 30 / 745.699872)
-}
 
 function define(config) {
   config.curve.forEach(Object.freeze)
@@ -93,6 +81,13 @@ const legacyZxc=define({...stockProfiles[2],name:'ZXC mobile',description:'High-
   style:'Quick steering, a close-ratio V8 and tall second gear. Leave room for the wide rear track.',
   drift:'Flick in on power. Release the handbrake early and feed in gas to stretch the slide.'})
 
+// First quick-launch tune: old input tapes keep its driver-led rack on both presets.
+const zxc2Profile=define({...legacyZxc,torque:900,frontWeight:.465,balance:-.05,diff:.64,driftPack:false,
+  rearDriveGrip:1.61,rackTrail:.24,
+  curve:[[980,.64],[2200,.85],[3500,.98],[4860,1],[5780,.99],[7280,.92],[8230,.82],[8760,.735]],
+  style:'Open the throttle with the wheel straight. The rear slicks put the V8 down hard.',
+  drift:'Roll into the power to loosen the tail. Catch it with opposite lock and ease off to regain grip.'})
+
 // These chassis share engine families with the original fleet. Front load,
 // flywheel response, gearing, torque delivery and steering stay model-specific.
 const specials = {
@@ -116,11 +111,8 @@ const specials = {
     curve:[[800,.61],[1800,.8],[3000,.93],[4360,1],[5600,.945],[6400,.894],[6800,.812]],
     style:'Unwind the steering as the blower comes in. Use the tall upper gears on straights.',
     drift:'The big rear tyres take a set before breaking loose. Feed in power as the slide settles.'},
-  'ZXC mobile':{...legacyZxc,torque:900,frontWeight:.465,balance:-.05,diff:.64,driftPack:false,
-    rearDriveGrip:1.61,rackTrail:.24,
-    curve:[[980,.64],[2200,.85],[3500,.98],[4860,1],[5780,.99],[7280,.92],[8230,.82],[8760,.735]],
-    style:'Open the throttle with the wheel straight. The rear slicks put the V8 down hard.',
-    drift:'Roll into the power to loosen the tail. Catch it with opposite lock and ease off to regain grip.'},
+  'ZXC mobile':{...zxc2Profile,splitDrift:true,
+    drift:'Sport helps catch the tail. Pro leaves the steering in your hands; balance the slide on throttle.'},
   Emberjack:{wheelbase:2.67,inertia:1660,frontWeight:.478,cgHeight:.567,track:1.62,steeringRate:3.15,
     lock:38*radians,diff:.74,damping:.59,stiffness:8.9,brakeBias:.579,drag:.975,shiftTime:.217,
     engineBrake:79,redline:6300,gears:[2.78,1.91,1.47,1.14,.93,.797],
@@ -185,19 +177,32 @@ const has = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key)
 // Validate at the save boundary, never on a simulation tick. The optional
 // custom slot survives a switch back and forth between named presets.
 export function validateTuning(value) {
-  if (!record(value) || !has(value,'version') || value.version !== TUNING_VERSION ||
+  if (!record(value) || !has(value,'version') || (value.version !== 1 && value.version !== TUNING_VERSION) ||
       !has(value,'preset') || typeof value.preset !== 'string') return null
-  const {preset} = value
-  const custom = has(value,'custom')
+  const {version,preset} = value
+  const custom=has(value,'custom'), parts=version===2&&has(value,'parts'), advanced=version===2&&has(value,'advanced')
   if (preset === 'custom' ? !custom : !has(tuningPresets,preset)) return null
-  if (Object.keys(value).length !== (custom ? 3 : 2)) return null
-  if (!custom) return Object.freeze({version:TUNING_VERSION, preset})
-  const offsets = value.custom
-  if (!record(offsets) || Object.keys(offsets).length !== keys.length) return null
-  for (const key of keys) {
-    if (!has(offsets,key) || !Number.isInteger(offsets[key]) || Math.abs(offsets[key]) > tuningRanges[key]) return null
+  if (Object.keys(value).length !== 2+Number(custom)+Number(parts)+Number(advanced)) return null
+  const result={version,preset}
+  if(custom){
+    const offsets=value.custom
+    if (!record(offsets) || Object.keys(offsets).length !== keys.length) return null
+    for (const key of keys){
+      if (!has(offsets,key) || !Number.isInteger(offsets[key]) || Math.abs(offsets[key])>tuningRanges[key])return null
+    }
+    result.custom=Object.freeze({...offsets})
   }
-  return Object.freeze({version:TUNING_VERSION, preset, custom:Object.freeze({...offsets})})
+  if(parts){
+    const checked=validateUpgradeParts(value.parts)
+    if(!checked)return null
+    if(Object.keys(checked).length)result.parts=checked
+  }
+  if(advanced){
+    const checked=validateAdvancedSettings(value.advanced)
+    if(!checked)return null
+    if(Object.keys(checked).length)result.advanced=checked
+  }
+  return Object.freeze(result)
 }
 
 export function selectPreset(tuning, preset) {
@@ -210,22 +215,52 @@ export function selectPreset(tuning, preset) {
 export function tuneCustom(tuning, changes) {
   const prior = validateTuning(tuning) ?? street
   const base = tuningPresets[prior.preset] ?? prior.custom
-  return validateTuning({version:TUNING_VERSION, preset:'custom', custom:{...base, ...changes}})
+  return validateTuning({...prior, preset:'custom', custom:{...base, ...changes}})
 }
 
-export function getSetup(variant, tuning, legacyBingo=false, legacyZxcTune=legacyBingo) {
+// Keep legacy tunes on their exact wire format until a v2-only control is
+// used. The optional custom slot, hardware and dial settings are independent.
+function tuneOptions(tuning,slot,changes){
+  const prior=validateTuning(tuning)??street
+  if(!record(changes))return null
+  return validateTuning({...prior,version:TUNING_VERSION,[slot]:{...prior[slot],...changes}})
+}
+export const tuneParts=(tuning,changes)=>tuneOptions(tuning,'parts',changes)
+export const tuneAdvanced=(tuning,changes)=>tuneOptions(tuning,'advanced',changes)
+
+export function getSetup(variant, tuning, legacyBingo=false, legacyZxcTune=legacyBingo,zxc2=false) {
   const base = legacyBingo&&variant===bingoId?legacySkyfin:
-    legacyZxcTune&&variant===31?legacyZxc:Number.isInteger(variant) && profiles[variant] || profiles[0]
+    legacyZxcTune&&variant===31?legacyZxc:zxc2&&variant===31?zxc2Profile:Number.isInteger(variant) && profiles[variant] || profiles[0]
   const valid = validateTuning(tuning)
-  if (!valid || valid.preset === 'street') return base
-  const offsets = tuningPresets[valid.preset] ?? valid.custom
-  return Object.freeze({...base,
-    balance:base.balance + offsets.balance/100,
-    brakeBias:base.brakeBias + offsets.brakeBias/100,
-    diff:base.diff + offsets.diff/100,
-    lock:base.lock + offsets.lock*radians,
-    finalDrive:base.finalDrive * (1 + offsets.finalDrive/100),
-    stiffness:base.stiffness * (1 + offsets.stiffness/100),
-    damping:base.damping + offsets.damping/100
-  })
+  if (!valid) return base
+  let setup=base
+  if(valid.preset!=='street'){
+    const offsets = tuningPresets[valid.preset] ?? valid.custom
+    setup=Object.freeze({...base,
+      balance:base.balance + offsets.balance/100,
+      brakeBias:base.brakeBias + offsets.brakeBias/100,
+      diff:base.diff + offsets.diff/100,
+      lock:base.lock + offsets.lock*radians,
+      finalDrive:base.finalDrive * (1 + offsets.finalDrive/100),
+      stiffness:base.stiffness * (1 + offsets.stiffness/100),
+      damping:base.damping + offsets.damping/100
+    })
+  }
+  if(valid.parts){
+    setup=applyUpgradeParts(setup,valid.parts)
+    // On the ZXC the manual Pro rack lets the front axle fully load up.
+    // Staggering the compounds and moving the balance forward can then
+    // multiply the front/rear lateral peaks past a catchable breakaway.
+    // Compress only the excess ratio. Keep the rear tyre's chosen grip and
+    // leave the front's light-load turn-in and longitudinal force intact.
+    if(setup.splitDrift&&setup.compoundRear<setup.compoundFront){
+      const ratio=(1+setup.balance)*setup.compoundFront/((1-setup.balance)*setup.compoundRear)
+      const excess=ratio-.97 // onset of roll-off near neutral axle balance
+      if(excess>0){
+        const peak=.97+excess/(1+excess/.11) // approaches 1.08; remains tuneable
+        setup=Object.freeze({...setup,proFrontFalloff:1-peak/ratio})
+      }
+    }
+  }
+  return valid.advanced?applyAdvancedSettings(setup,valid.advanced):setup
 }

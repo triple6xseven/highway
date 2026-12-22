@@ -4,7 +4,7 @@ import { initVehicle, stepVehicle } from './vehicle.js'
 import {gravity,touchdown,liftOff,airborneRotation} from './suspension.js'
 import { getSetup, validateTuning } from './profiles.js'
 import { createJudge } from './drift-score.js'
-import { hasAirRules, hasAxleRules, firstRuleset, previousRuleset, presetName, ruleset, rulesetFor, scoreRulesetFor } from './version.js'
+import { hasAirRules, hasAxleRules, firstRuleset, previousRuleset, presetName, ruleset, zxcRuleset, rulesetFor, scoreRulesetFor } from './version.js'
 import {orbitalContact,orbitalAir} from './orbital-contact.js'
 
 const fraction=value=>Number.isFinite(value)?Math.min(1,Math.max(0,value)):1
@@ -19,7 +19,11 @@ export function configureDrive(race,preset,tuning,analog={},version=ruleset){
 function installDrive(race,preset,tuning,analog,version=ruleset){
   const p=race.player
   const tune=validateTuning(tuning)
-  const setup=getSetup(p.variant,tune,!hasAirRules(version),version!==ruleset)
+  // A new parts loadout cannot be injected into an older checkpoint or
+  // replay. Preserve its actual V1 offsets and the original car for that era.
+  if(tune&&version!==ruleset&&tune.version!==1)return false
+  const zxc2=version===zxcRuleset
+  const setup=getSetup(p.variant,tune,!hasAirRules(version),version!==ruleset&&!zxc2,zxc2)
   const road={preset,version,curvature:0,slope:0,vertical:0,grip:1,
     speedAssist:fraction(analog.speedAssist),lockAssist:fraction(analog.lockAssist),
     counterAssist:fraction(analog.counterAssist)}
@@ -62,7 +66,8 @@ export function chooseDrive(race,preset,tuning,analog={},inProgress=false){
   const p=race.player
   if(inProgress)Object.defineProperty(race,'mixed',{value:true,configurable:true})
   if(race.city)p.adrenaline=preset==='adrenaline'
-  // Assistance changes preserve wheel speed, yaw rate and weight transfer.
+  // Mode-specific rack and tyre response are selected by surface.preset at the
+  // next physics tick. Keep the equipped setup, wheel speed and weight transfer.
   if(race.handling&&preset!=='classic'){
     Object.defineProperty(race,'handling',{value:preset,configurable:true})
     race.surface.preset=preset
