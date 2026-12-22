@@ -48,6 +48,9 @@ def extrusion(tag,poly,back,normal,wall='graphite'):
  ctr=sum((Vector(v) for v in poly),Vector())/len(poly)
  for i,a in enumerate(poly):
   j=(i+1)%len(poly);b=poly[j]
+  # The mirrored half closes a centreline seam. Capping it twice leaves two
+  # back-to-back internal faces, both invisible after assembly.
+  if a[0]==0 and b[0]==0:continue
   f(wall,[a,b,q[j],q[i]],(Vector(a)+Vector(b))*.5-ctr)
 def tube(coords,r,tag='satin',segments=8):
  # Parallel-transport the section through the bend; use a fixed datum only for the first ring.
@@ -149,7 +152,10 @@ extrusion('graphite',poly,(0,0,-.038),(0,0,1),'satin')
 for j,(lo,hi) in enumerate([(.174,.333),(.348,.568),(.581,.771),(.786,.88)]):
  for k,tag in enumerate(['garnet','brake','rededge']):
   y=.649+k*.039
-  f('amber' if j==3 and k==2 else tag,[rp(lo,y,.006),rp(hi,y+.008,.006),rp(hi,y+.031,.006),rp(lo,y+.024,.006)],(0,0,1))
+  # Sweep the three light bars upwards as one ribbon, not four unrelated
+  # rectangles. Keep the amber tip and the separations cut into the casting.
+  lift=lambda x:.060*x**1.5-.023
+  f('amber' if j==3 and k==2 else tag,[rp(lo,y+lift(lo),.006),rp(hi,y+lift(hi),.006),rp(hi,y+.025+lift(hi),.006),rp(lo,y+.025+lift(lo),.006)],(0,0,1))
 group('Wrapped front bumper, radiator mouth and corner markers')
 # Period three-piece bumper: relieved centre for oil-cooler air, outer cheeks turn into amber markers.
 for (a,b,za,zb) in [(0,.421,-2.262,-2.261),(.421,.656,-2.261,-2.252),(.656,.807,-2.252,-2.222),(.807,.897,-2.222,-2.174)]:
@@ -167,9 +173,12 @@ for j in range(5):
   deck=.77+.067*(1.74/2.18)**3+.042*(1-((1.74-1.38)/.74)**2)-.009
   return 1.0976+(deck-1.0976)*(t-.9104)/.8296-.016*(x/.62)**2
  rings=[]
- for x in [0,.523,.605+.044*(z-.975)]:
-  rings.append([(x,g(x,z)+.047,z-.040),(x,g(x,z)+.054,z-.023),
-                (x,g(x,z)+.026,z+.053),(x,g(x,z)+.013,z+.053)])
+ for x,offset in [(0,.061),(.605+.044*(z-.975),0)]:
+  # Straight folded blades meet in a V at the centreline. The outer feet
+  # still reach the stock rails. No intermediate cuts on the flat vanes.
+  t=z+offset
+  rings.append([(x,g(x,t)+.047,t-.040),(x,g(x,t)+.054,t-.023),
+                (x,g(x,t)+.026,t+.053),(x,g(x,t)+.013,t+.053)])
  lane(['graphite','satin','rubber'],rings,[(0,1,-1),(0,1,0),(0,0,1)])
  f('graphite',rings[-1],(1,0,0))
 for z0,z1 in [(.938,1.30),(1.30,1.635)]:
@@ -215,12 +224,22 @@ for hub,rise in [(-1.38,.073),(1.38,.065)]:
   rr.append([(w+.013,q-.001,z),(w+.041+.013*v,q+.001,z),(w+.048+.019*v,q+.022+.025*v,z),(w+.015,q+.030+.046*v,z)])
  lane(['rubber','graphite','darkCoat'],rr,[(1,-1,0),(1,.1,0),(1,1,0)])
 group('Rear bumper corner steps')
-for y,d,mat in [(.259,.07,'graphite'),(.283,.067,'satin')]:
- poly=[(.427,y,2.222),(.483,y,2.268),(.775,y,2.282),(.885,y,2.252),(.92,y,2.192),(.815,y,2.162),(.452,y,2.166)]
- extrusion(mat,poly,(0,-d,0),(0,1,0),'graphite')
+# A single cast step: the old two stacked prisms had coplanar walls over
+# much of their depth. Keep the original sole and tread elevations.
+y=.283
+poly=[(.427,y,2.222),(.483,y,2.268),(.775,y,2.282),(.885,y,2.252),(.92,y,2.192),(.815,y,2.162),(.452,y,2.166)]
+extrusion('satin',poly,(0,-.094,0),(0,1,0),'graphite')
 group('Stamped gate handle and rear lighting')
 def gate(x,y,off=0):return (x,y,2.228+off-.018*max(0,(x-.67)/.22)**2)
-extrusion('darkCoat',[gate(0,.60),gate(.611,.60),gate(.661,.626),gate(.665,.750),gate(.603,.782),gate(0,.782)],(0,0,-.012),(0,0,1),'satin')
+# Fold the tailgate pressing into the panel itself. The bevel around its
+# long inset catches light across the full width in the chase camera.
+outer=[gate(x,y,.009) for x,y in [(0,.600),(.611,.600),(.661,.626),(.665,.750),(.603,.782),(0,.782)]]
+inner=[gate(x,y,-.002) for x,y in [(0,.624),(.594,.624),(.635,.643),(.638,.732),(.589,.755),(0,.755)]]
+for j in range(len(outer)-1):
+ a,b=outer[j:j+2]
+ f('satin',[a,b,(b[0],b[1],b[2]-.019),(a[0],a[1],a[2]-.019)],(a[0],(a[1]+b[1])/2-.691,0))
+ f('litCoat' if j<2 else 'darkCoat',[a,b,inner[j+1],inner[j]],(0,0,1))
+f('coat',inner,(0,0,1))
 f('rubber',[gate(0,.796,.004),gate(.151,.796,.004),gate(.181,.816,.004),gate(.166,.861,.004),gate(0,.861,.004)],(0,0,1))
 f('titanium',[gate(0,.835,.009),gate(.145,.835,.009),gate(.157,.851,.009),gate(0,.851,.009)],(0,0,1))
 poly=[gate(.696,.651,.006),gate(.882,.651,.006),gate(.924,.698,.006),gate(.925,.921,.006),gate(.898,.944,.006),gate(.709,.934,.006)]

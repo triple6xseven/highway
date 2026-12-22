@@ -38,6 +38,8 @@ test('Caldera has an open low load floor, wheel tubs, sport hoop and fitted gate
     assert(at(s*.704,1.42)>.912&&at(s*.704,1.42)<.940,'inner stamped wheel tub')
     assert(at(s*.49,.881)>1.445,'cab protection tube')
     assert(at(s*.54,2.095)>1.116,'gate supports the original customizable wing')
+    const gate=y=>cast([s*.25,y,3],[0,0,-1])?.z
+    assert(gate(.601)-gate(.70)>.009&&gate(.780)-gate(.70)>.009,'tailgate has a pressed, fully enclosed recess')
   }
   assert(m.geometry.index.count/3<=4600)
 }))
@@ -46,6 +48,9 @@ test('Cassette sealed-beam faces stand above the factory hood, with rear louvers
     assert(cast([s*.581,.807,-2.5],[0,0,1])?.z< -1.96,'front beam')
     assert(cast([s*.70,.710,2.6],[0,0,-1])?.z>2.238,'laminated rear lens')
     assert(cast([s*.28,2,1.262],[0,-1,0])?.y>1.003,'louver sits above the hatch glass')
+    const at=(x,z)=>cast([s*x,2,z],[0,-1,0])?.y
+    assert(at(.57,1.245)-at(.03,1.245)>.020&&at(.03,1.330)-at(.57,1.330)>.045,
+      'louver feet and centre cross the hatch at different stations, forming a visible chevron')
   }
   let draws=0;car.traverse(o=>{if(o.isMesh)draws++})
   assert.equal(draws,4);assert(m.geometry.index.count/3<=3750)

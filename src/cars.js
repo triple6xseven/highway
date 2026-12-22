@@ -1494,6 +1494,95 @@ const stampedFinish=[paint(.98),paint(1.13),paint(.78),trim(0x282837,.20),black,
   trim(0xee9b36,.16),red,filament,trim(0xff6330,.31),trim(0x292a32,.05),
   trim(0x3a4046,.13),lamp,trim(0x642138,.22)]
 
+// Mirrored stampings for the second-generation cars. Their siblings keep the
+// original reflector bowls. Position the face against the bumper roll, then lift
+// the optic a few mm out of its bezel. Flat stampings need no hidden box faces.
+const retooledFascias=new Set(['Kestrel','Carmine','Tsubaki','Parallax','Requiem','Vela','Nacre'])
+const amberLens=trim(0xf4a03e,.18),smokeLens=trim(0x413744,.24),coldLens=trim(0xc9e3ed,.12)
+function atelierFascia(p,name,s,dir,y){
+  const rear=dir>0, emitter=rear?red:lamp
+  // Heights are relative to the stock optical socket; both brake lights and
+  // their glow therefore follow the original, physical lamp centre.
+  const strip=(mat,x1,x2,lo1,lo2,h,lift=0)=>{
+    const at=(x,v)=>[s*x,y+v,dir*(2.227-.024*x**6+lift)]
+    const a=at(x1,lo1),b=at(x2,lo2),c=at(x2,lo2+h),d=at(x1,lo1+h)
+    if(s===dir)p.quad(mat,a,b,c,d)
+    else p.quad(mat,b,a,d,c)
+  }
+  if(name==='Kestrel'){
+    // A snow-rally hatch: square fog bank below the two inset ice lamps;
+    // upright tail cassettes with an amber cap on their outside edge.
+    strip(carbon,.47,.89,-.105,-.077,.187)
+    if(rear){
+      for(const x of [.527,.686]){
+        strip(red,x,x+.107,-.079,-.067,.135,.004)
+        strip(filament,x,x+.107,-.031,-.019,.018,.006)
+      }
+      strip(amberLens,.816,.865,.026,.031,.048,.004)
+    }else{
+      strip(lamp,.498,.653,-.056,-.045,.094,.004)
+      strip(coldLens,.683,.818,-.04,-.031,.096,.004)
+      strip(amberLens,.833,.871,-.032,-.026,.082,.004)
+      strip(steel,.038,.373,-.246,-.229,.132)
+      strip(carbon,.058,.355,-.235,-.221,.107,.002)
+      for(const x of [.073,.213])strip(lamp,x,x+.113,-.211,-.206,.062,.005)
+    }
+  }else if(name==='Carmine'){
+    // A low V8 express: recessed horizontal egg-crate nose, two broad
+    // outboard sealed beams, and a smoked tail mask with three slim blades.
+    strip(smokeLens,rear?.095:.428,.867,-.080,-.045,.143)
+    if(rear){
+      for(let i=0;i<3;i++)strip(i===1?filament:red,.20+.073*i,.833,
+        -.059+.032*i,-.039+.033*i,.021,.004)
+    }else{
+      for(const x of [.46,.65])strip(lamp,x,x+.155,-.047+(x-.46)*.08,
+        -.036+(x-.46)*.08,.070,.004)
+      strip(amberLens,.819,.852,-.022,-.019,.057,.004)
+      strip(black,.009,.395,-.075,-.061,.132)
+      for(const v of [-.045,-.012,.021])strip(steel,.017,.387,v,v+.014,.008,.003)
+    }
+  }else if(name==='Tsubaki'){
+    // A club notchback: straight, divided 80s lenses, not Koi's twin round
+    // buckets. The outer amber section is insulated from the brake circuit.
+    strip(carbon,.325,.889,-.072,-.073,.143)
+    strip(silver,.34,.872,-.06,-.061,.117,.002)
+    strip(smokeLens,.349,.861,-.052,-.053,.103,.004)
+    if(rear){
+      for(const x of [.371,.575])strip(red,x,x+.181,-.039,-.040,.077,.006)
+      strip(amberLens,.783,.849,-.038,-.039,.076,.006)
+    }else{
+      strip(lamp,.368,.572,-.036,-.036,.075,.006)
+      strip(coldLens,.597,.799,-.036,-.036,.075,.006)
+      strip(amberLens,.82,.850,-.035,-.035,.073,.006)
+    }
+  }else if(name==='Nacre'){
+    // A wide, continuous train-window light above a shorter return.
+    strip(smokeLens,0,.865,-.064,-.018,.102)
+    strip(emitter,0,.804,-.017,.021,.022,.004)
+    strip(emitter,.804,.851,.021,-.014,.022,.004)
+    strip(rear?filament:coldLens,.356,.774,-.039,-.013,.018,.006)
+  }else if(name==='Vela'){
+    // A coastal roadster's swept boat-tail lanterns, rather than Solstice's
+    // chrome circles. The bright upper lip curls into a deeper outside corner.
+    strip(smokeLens,.355,.846,-.059,-.012,.084)
+    strip(emitter,.376,.799,-.025,.046,.023,.004)
+    strip(emitter,.799,.844,.046,-.024,.023,.004)
+    strip(rear?filament:coldLens,.581,.836,-.032,-.032,.014,.006)
+  }else if(name==='Parallax'){
+    // Paired scissor blades leave a dark notch in the centre of each eye.
+    strip(carbon,.392,.88,-.067,.017,.099)
+    strip(emitter,.403,.651,.006,-.028,.028,.004)
+    strip(emitter,.651,.861,-.028,.056,.028,.004)
+    strip(rear?filament:coldLens,.690,.850,-.043,.021,.013,.005)
+  }else{
+    // Requiem's upright cathedral ribs make a crown when seen from behind.
+    strip(carbon,.42,.865,-.118,-.098,.176)
+    for(const [x,rise] of [[.47,.064],[.59,.099],[.71,.137],[.801,.157]])
+      strip(emitter,x,x+.039,-.087,-.069,rise,.004)
+    strip(rear?filament:coldLens,.454,.854,-.098,-.076,.021,.006)
+  }
+}
+
 function atelier(index){
   const {name}=collection[index]
   if(name==='Emberjack'||name==='Bingo'||name==='Nightclaw'||name==='ZXC mobile'){
@@ -1501,6 +1590,7 @@ function atelier(index){
   }
   if(index+7===ramanchikId)return buildTaxi({Panels,paint,trim,carbon,black,steel,silver,glass,red,lamp,lens,plate})
   const oval=name==='Sundial',caldera=name==='Caldera',cassette=name==='Cassette'
+  const namedFace=retooledFascias.has(name),kestrel=name==='Kestrel',carmine=name==='Carmine',tsubaki=name==='Tsubaki',nacre=name==='Nacre'
   const id=oval?4:index%10
   const {belt:h,height:H,a,b,c,accent}=collection[index]
   const p=new Panels(),inlay=trim(accent,.31)
@@ -1548,7 +1638,9 @@ function atelier(index){
       // Drop the deck itself (not an overlay) between cab and gate. The stamped ribs
       // meet a continuous floor and the shoulders still close over the wheel wells.
       const recess=caldera&&z>.724&&z<2.072?Math.min(1,(z-.724)/.038,(2.072-z)/.047):0
-      return [pt(0,recess?lerp(y,.737,recess):y),recess?pt(lerp(.58,.65,recess),lerp(y-.007,.737,recess)):pt(.58,y-.007),pt(w-.129,high-.014),pt(w-.044,high-.038),
+      // Carmine's raised bonnet is a fold in the pressed skin, not an overlay.
+      const rise=carmine&&z<start?.067*Math.sin(Math.PI*(z+2.18)/(start+2.18))**2:0
+      return [pt(0,recess?lerp(y,.737,recess):y+rise),recess?pt(lerp(.58,.65,recess),lerp(y-.007,.737,recess)):pt(.58-2*rise,y-.007+.78*rise),pt(w-.129,high-.014),pt(w-.044,high-.038),
         pt(w,high-.064),pt(w+.004,Math.max(arch+.021,high-.123)),
         pt(lip,arch+.018),pt(lip-.003,arch),pt(.746,arch),pt(.746,.14)]
     })
@@ -1561,9 +1653,12 @@ function atelier(index){
       p.sweep(skin.slice(start,end+1),[stampedFinish[13],stampedFinish[14]])
       p.sweep(skin.slice(end),skinMats.slice(0,2))
     }else p.sweep(skin,skinMats)
+    const roofEnd=tsubaki?b+.71*(c-b):c,roofBack=kestrel?b-.30:b
     const roof=id===0?[[start,h],[a-.13,H],[a,H-.012]]:
-      [[start,shoulderAt(start)[1]-.015],[a-.14,H-.063],[a,H],[b,H-.009],
-        [b+.32*(c-b),H-(H-h)*.16],[c,shoulderAt(c)[1]-.009]]
+      [[start,shoulderAt(start)[1]-.015],[a-.14,H-.063-(kestrel?.054:0)],
+        [a,H-(kestrel?.071:0)],[roofBack,H-(kestrel?.038:.009)],
+        [roofBack+(kestrel?.47:.32)*(c-roofBack),H-(H-h)*(kestrel?.35:.16)],
+        [roofEnd,shoulderAt(roofEnd)[1]-.009]]
     const cap=roof.map(([z,y],i)=>{
       const w=i===0||i===roof.length-1&&id!==0?.787:width
       const base=shoulderAt(z)[1]-.027
@@ -1571,9 +1666,19 @@ function atelier(index){
         [s*.822,base+.03,z],[s*.841,base,z]]
     })
     for(let j=1;j<cap.length;j++){
-      const top=j===3||j===4?([3,7,9].includes(id)?glass:paint(1.03)):glass
+      const top=j===3||j===4?(!nacre&&[3,7,9].includes(id)?glass:paint(1.03)):glass
       const post=j===1||j===5
-      p.sweep([cap[j-1],cap[j]],[top,top,carbon,post?paint(.77):glass,steel])
+      p.sweep([cap[j-1],cap[j]],[top,top,carbon,post||nacre&&j===4?paint(.77):glass,steel])
+    }
+    if(kestrel){
+      // A low snow-scoop occupies the space inside the old, taller roofline.
+      // Its lip attaches to the shortened roof instead of hovering over glass.
+      const intake=[[a+.04,H-.071,H-.013,.228],[a+.15,H-.068,H-.008,.224],
+        [a+.54,H-.057,H-.038,.12]].map(([z,base,top,w])=>
+        [[0,top,z],[s*w,top-.004,z],[s*(w+.027),base-.006,z]])
+      p.sweep(intake,[paint(1.08),paint(.80)])
+      const [x,y,z]=intake[0][2],face=intake[0]
+      p.quad(carbon,[0,y,z],[x,y,z],face[1],face[0])
     }
     // The window surround follows the sill instead of floating above it.
     p.sweep(cap.map(row=>{
@@ -1584,14 +1689,28 @@ function atelier(index){
       p.box(black,s*.392,h+.025,.085,.57,.084,.88)
       p.box(carbon,s*.399,h+.129,.431,.41,.26,.161)
       p.box(inlay,s*.399,h+.244,.439,.31,.053,.17)
-      const cowl=[[.49,.31],[.59,.37],[.79,.325],[1.45,.111],[1.87,.018]].map(([z,t])=>
-        [[s*.13,h,z],[s*.31,h+t,z],[s*.49,h+t,z],[s*.69,h,z]])
-      p.sweep(cowl,[paint(.81),paint(1.14),paint(.9)])
+      // Aft of Vela's seats the fairings taper to individual boat-tail points;
+      // Solstice keeps its broad parallel-sided twin cowls.
+      const boat=name==='Vela'
+      if(boat){
+        // Move the ridge outboard of each headrest and lean it towards the
+        // stern. The low inner step leaves a visible channel between the fins;
+        // the sunlit outer facets hold their silhouette even in one colour.
+        const fins=[[.49,.16,.51,.22],[.69,.37,.605,.40],[.95,.35,.636,.46],
+          [1.32,.235,.651,.58],[1.72,.092,.668,.72],[1.89,.015,.681,.83]]
+          .map(([z,t,x,f])=>[[s*(.17+.42*f),h,z],[s*(x-.113),h+.34*t,z],
+            [s*x,h+t,z],[s*(x+.045),h+.87*t,z],[s*(x+.187-.14*f),h,z]])
+        p.sweep(fins,[paint(.7),paint(.88),paint(1.14),paint(.93)])
+      }else{
+        const cowl=[[.49,.31],[.59,.37],[.79,.325],[1.45,.111],[1.87,.018]].map(([z,t])=>
+          [[s*.13,h,z],[s*.31,h+t,z],[s*.49,h+t,z],[s*.69,h,z]])
+        p.sweep(cowl,[paint(.81),paint(1.14),paint(.9)])
+      }
     }
     if([1,4,7].includes(id)){
       p.box(carbon,s*.797,h+.148,.29,.068,.35,.068)
       p.box(steel,s*.98,h-.142,.706,.027,.032,.17)
-      if(id===7)p.box(inlay,s*.56,H+.008,.51,.035,.036,1.73)
+      if(id===7&&!nacre)p.box(inlay,s*.56,H+.008,.51,.035,.036,1.73)
     }
     aeroMirror(p,s,h+.04,start+.34)
     const sill=[.94,1.014,.971,.989,1.002,1.056,1.083,1.012,1.027,1.04][id]
@@ -1628,7 +1747,7 @@ function atelier(index){
         [paint(1),paint(.99),paint(.95),paint(.88)])
       p.sweep([[end[4],end[5],end[6],end[7],end[8]],
         [edge[0],edge[2],edge[3],edge[5],edge[6]]],[paint(.76),paint(.62),carbon,black])
-      for(let j=0;j<3;j++){
+      if(!namedFace)for(let j=0;j<3;j++){
         const span=rear?.44:.336
         p.box(black,s*span*.5,.319+j*.034,dir*2.235,span,.019,.016)
       }
@@ -1638,7 +1757,9 @@ function atelier(index){
         const vertex=(a,b)=>[s*a,y+b-.119,plane]
         p.quad(mat,vertex(x,u),vertex(X,v),vertex(X,v+t),vertex(x,u+t))
       }
-      if(oval){
+      if(namedFace){
+        atelierFascia(p,name,s,dir,y-.119)
+      }else if(oval){
         // Recessed paired ovals with a thin, continuous running strip.
         for(const offset of [.485,.729])lens(p,s*offset,y-.117,[[.114,dir*2.206],[.103,dir*2.249],[.083,dir*2.264],[.067,dir*2.257],[0,dir*2.25]],[carbon,silver,led,rear?filament:lamp],18)
         strip(0,-.013,.355,-.013,.026,rear?red:inlay)
@@ -1692,9 +1813,24 @@ function atelier(index){
     if(id===3||id===5||id===9){
       p.beginWing()
       const top=id===5?1.09:id===9?1.24:1.04
-      p.box(carbon,s*.56,(top+h)/2,1.955,.038,top-h,.145)
-      p.box(id===5?paint(.99):carbon,s*.496,top,1.976,.992,.048,.29)
-      p.box(inlay,s*.972,top,1.987,.027,.16,.381)
+      if(name==='Parallax'||name==='Requiem'){
+        // Real planform: a swept V on the hill climber, a gull wing on the
+        // cathedral-fin car. The whole structure stays inside the stock wing
+        // envelope and is cut out as one unit by a custom spoiler.
+        const gull=name==='Requiem', stations=gull?
+          [[0,top-.063,1.895],[.49,top+.018,1.970],[.87,top-.024,2.035]]:
+          [[0,top-.029,2.017],[.36,top-.024,1.987],[.90,top+.018,1.847]]
+        const wing=stations.map(([x,v,z])=>[[s*x,v-.027,z-.091],[s*x,v+.004,z-.100],
+          [s*x,v+.018,z+.111],[s*x,v-.012,z+.116],[s*x,v-.027,z-.091]])
+        p.sweep(wing,[inlay,paint(.83),carbon,carbon])
+        p.quad(carbon,...wing.at(-1).slice(0,4))
+        const [,v,z]=stations[1]
+        p.box(carbon,s*stations[1][0],(v+h-.005)/2,z,.046,v-h-.005,.116)
+      }else{
+        p.box(carbon,s*.56,(top+h)/2,1.955,.038,top-h,.145)
+        p.box(id===5?paint(.99):carbon,s*.496,top,1.976,.992,.048,.29)
+        p.box(inlay,s*.972,top,1.987,.027,.16,.381)
+      }
       p.endWing()
     }
     if(id===3){
@@ -1727,10 +1863,10 @@ function atelier(index){
     }
     if(id===1||id===7){
       p.beginWing()
-      p.box(carbon,s*.403,H-.018,b+.175,.806,.055,.34)
+      p.box(carbon,s*.403,H-(kestrel?.042:.018),roofBack+(kestrel?.115:.175),.806,.055,kestrel?.26:.34)
       p.endWing()
     }
-    if(id===1)for(const x of [.121,.36])lens(p,s*x,.554,[ [ .108,-2.24],[.101,-2.304],[0,-2.31] ],[black,lamp],12)
+    if(id===1&&!kestrel)for(const x of [.121,.36])lens(p,s*x,.554,[ [ .108,-2.24],[.101,-2.304],[0,-2.31] ],[black,lamp],12)
     if(id===2)for(let j=0;j<4;j++)p.box(inlay,s*.977,.524,-.937+j*.055,.053,.164,.014)
     if((id===8&&!cassette)||id===9)for(let j=0;j<6;j++){
       const t=(j+1)/7
@@ -2105,7 +2241,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
   car.add(suspension,car.userData.shadow)
 
   const wheels=car.userData.wheels=[]
-  let glow,tyres,graphics,fading,wheelKey
+  let glow,tyres,graphics,fading,wheelKey,wheelRows
   if(hero) {
     const outlets=[[[.587,.213,2.28],[.737,.213,2.28]],[[.716,.222,2.29]],
       [[.562,.221,2.28],[.731,.221,2.28]],[[.575,.214,2.29],[.726,.214,2.29]],
@@ -2155,6 +2291,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
     }
     tyres=new THREE.InstancedMesh(tyreGeometry,material,4)
     tyres.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+    wheelRows=new ChangedRows(tyres.instanceMatrix)
     tyres.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.34,0),2.1)
     car.add(tyres)
     if(solid){
@@ -2194,19 +2331,24 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
     glow.material.opacity=(.57+brake*.41)*coverage.y
     // Both front tyres share a turning centre on the rear axle. The wheel
     // inside the turn takes the sharper angle. Mesh axes are +X and -Z.
-    if(lastRack===rack&&lastFront===frontSpin&&lastRear===rearSpin)return
+    const forced=lastRack===undefined // new wheel set or changed body-kit stance
+    const front=forced||lastRack!==rack||lastFront!==frontSpin,rear=forced||lastRear!==rearSpin
+    if(!front&&!rear)return
     lastRack=rack;lastFront=frontSpin;lastRear=rearSpin
-    const turn=Math.tan(rack)
-    let id=0
-    for(const rim of wheels) {
-      if(rim.position.z<0) {
+    const turn=front?Math.tan(rack):0
+    // A steering change or individually locked axle must not recompute or
+    // upload the other pair. Merge pending ranges until the next GPU draw.
+    for(let id=front?0:2,end=rear?4:2;id<end;id++){
+      const rim=wheels[id]
+      if(id<2){
         rim.rotation.x=-frontSpin
         rim.rotation.y=-Math.atan2(turn,1-turn*rim.position.x/2.76)
-      } else rim.rotation.x=-rearSpin
+      }else rim.rotation.x=-rearSpin
       rim.updateMatrix()
-      tyres.setMatrixAt(id++,rim.matrix)
+      tyres.setMatrixAt(id,rim.matrix)
+      wheelRows.mark(id)
     }
-    tyres.instanceMatrix.needsUpdate=true
+    wheelRows.flush()
   }
   car.userData.drive()
   if(hero){

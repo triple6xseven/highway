@@ -5,15 +5,22 @@ import {elevation,wrap} from './atlas.js'
 import {visitTraffic} from './traffic.js'
 import {uploadPrefix} from '../buffer-prefix.js'
 
-function body(truck,paint){
+const trafficPaint=[0xdd735f,0x68b4c7,0xd1a8cd,0x8188b3,0x7f9abb,0xdcae83].map(rgb=>
+  new T.Vector3((rgb>>16)/255,(rgb>>8&255)/255,(rgb&255)/255))
+const limitPerPaint=28
+
+function body(truck){
+  // Mode 1 marks bodywork; its paint comes from the instance, not a second
+  // copy of this shell. Trim, glass and lamps retain their baked colours.
+  const paint=0xffffff
   const m=new Geometry()
   const box=(...args)=>m.box(...args)
   const black=0x1b1935,glass=0x426580,trim=0x727d9f
   const w=truck?2.45:1.92,len=truck?10.4:4.11
-  box(0,.35,0,w,.57,len,paint)
+  box(0,.35,0,w,.57,len,paint,1)
   if(truck){
-    box(0,.91,.89,w,2.57,8.52,paint)
-    box(0,.91,-4.3,w,2.08,1.77,paint)
+    box(0,.91,.89,w,2.57,8.52,paint,1)
+    box(0,.91,-4.3,w,2.08,1.77,paint,1)
     m.quad([-1.055,1.91,-5.213],[1.055,1.91,-5.213],[1.055,2.61,-5.188],[-1.055,2.61,-5.188],glass,3)
     box(0,1.04,5.21,2.30,2.34,.04,trim)
     for(const s of [-1,1])box(s*.33,1.12,5.24,.052,2.18,.05,black)
@@ -23,16 +30,16 @@ function body(truck,paint){
     for(const dir of [-1,1]){
       const z=dir*.91-.17,b=dir*1.54-.17
       m.quad([-.847,.92,b],[.847,.92,b],[.706,1.467,z],[-.706,1.467,z],glass,3)
-      m.quad([-.706,1.467,z],[.706,1.467,z],[.683,1.50,z-dir*.08],[-.683,1.50,z-dir*.08],paint)
+      m.quad([-.706,1.467,z],[.706,1.467,z],[.683,1.50,z-dir*.08],[-.683,1.50,z-dir*.08],paint,1)
       for(const s of [-1,1]){
         const edge=[s*.847,.92,b],top=[s*.706,1.467,z]
         const foot=[s*.881,.92,b-dir*.21]
-        m.quad(edge,top,[s*.755,1.421,z-dir*.06],foot,paint)
+        m.quad(edge,top,[s*.755,1.421,z-dir*.06],foot,paint,1)
         m.quad(foot,top,[s*.706,1.467,-.17],[s*.881,.92,-.17],glass,3)
-        m.quad(top,[s*.706,1.467,-.17],[s*.683,1.50,-.17],[s*.683,1.50,z-dir*.08],paint)
+        m.quad(top,[s*.706,1.467,-.17],[s*.683,1.50,-.17],[s*.683,1.50,z-dir*.08],paint,1)
       }
     }
-    m.quad([-.683,1.50,-1.],[.683,1.50,-1.],[.683,1.50,.66],[-.683,1.50,.66],paint)
+    m.quad([-.683,1.50,-1.],[.683,1.50,-1.],[.683,1.50,.66],[-.683,1.50,.66],paint,1)
     box(0,.35,2.067,1.8,.24,.055,black)
   }
   for(const s of [-1,1]){
@@ -55,7 +62,7 @@ function body(truck,paint){
     }else{
       side(.97,-1.92,1.86,.42,.49,black)
       m.quad([s*.885,.92,-.19],[s*.885,.92,-.08],[s*.711,1.467,-.08],[s*.711,1.467,-.19],black)
-      box(s*.928,1.04,-.83,.24,.11,.21,paint)
+      box(s*.928,1.04,-.83,.24,.11,.21,paint,1)
     }
     if(truck)for(let i=0;i<5;i++)box(s*1.231,.88,-2+i*1.67,.022,.079,.20,0xffb255,2)
   }
@@ -65,16 +72,17 @@ function body(truck,paint){
 export function makeCityTraffic(scene,u){
   // Traffic uses flat paint and emissive lamps. Skip the storefront,
   // glass tower, texture atlas and advertising branches of the city shader.
-  const material=new T.ShaderMaterial({uniforms:u,side:T.DoubleSide,
+  const material=new T.ShaderMaterial({uniforms:{...u,trafficPaint:{value:trafficPaint}},side:T.DoubleSide,
     vertexShader:`
       attribute vec4 tint;
+      uniform vec3 trafficPaint[6];
       varying vec3 v,paint;
       flat varying float lamp;
       void main(){
         v=(instanceMatrix*vec4(position,1.)).xyz;
-        paint=tint.rgb/255.;
+        paint=tint.w==1.?trafficPaint[int(instanceMatrix[0].w)]:tint.rgb/255.;
         if(tint.w==2.&&position.z>0.)paint*=.64+instanceMatrix[1].w*.94;
-        lamp=tint.w;
+        lamp=tint.w==1.?0.:tint.w;
         gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
       }
     `,fragmentShader:environment+`
@@ -93,8 +101,9 @@ export function makeCityTraffic(scene,u){
       }
     `})
 
-  const batches=[0xdd735f,0x68b4c7,0xd1a8cd,0x8188b3,0x7f9abb,0xdcae83].map((paint,i)=>{
-    const mesh=new T.InstancedMesh(body(i>=4,paint),material,28)
+  const paintCounts=new Uint8Array(trafficPaint.length)
+  const batches=[false,true].map(truck=>{
+    const mesh=new T.InstancedMesh(body(truck),material,limitPerPaint*(truck?2:4))
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
     mesh.count=0
     mesh.frustumCulled=false
@@ -113,6 +122,7 @@ export function makeCityTraffic(scene,u){
   return (g,frustum,eco,quiet)=>{
     const time=g.trafficFlow?.clock??g.time,p=g.player
     const range=Math.min(u.reach.value*.84,eco?170:267)
+    paintCounts.fill(0)
     for(const m of batches)m.count=0
     visitTraffic(p,time,range,(car,z,gap,speed)=>{
       if(time<(g.trafficFlow?.hiddenUntil?.[car.id]||0))return
@@ -121,12 +131,15 @@ export function makeCityTraffic(scene,u){
       sphere.center.set(x,y+1,z)
       sphere.radius=car.truck?6:2.6
       if(!frustum.intersectsSphere(sphere))return
-      const m=batches[car.truck?4+car.id%2:car.id%4]
-      if(m.count===m.instanceMatrix.count)return
+      const paint=car.truck?4+car.id%2:car.id%4,m=batches[+car.truck]
+      if(paintCounts[paint]===limitPerPaint)return
+      paintCounts[paint]++
       const angle=Math.atan((elevation(x,z+2)-elevation(x,z-2))*.25)
       pose.rotation.set(-angle,car.speed>0?Math.PI:0,0,'XYZ')
       matrix.makeRotationFromEuler(pose.rotation).setPosition(x,y,z)
-      // The discarded homogeneous component stores brake intensity.
+      // The shader only uses xyz of the transformed point. The spare w
+      // components carry the palette entry and the existing brake signal.
+      matrix.elements[3]=paint
       matrix.elements[7]=Math.abs(speed)<Math.abs(car.speed)*.94?1:0
       m.setMatrixAt(m.count++,matrix)
     })

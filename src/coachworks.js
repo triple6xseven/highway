@@ -502,7 +502,10 @@ function zxcMobile(p,parts){
         pt(x-.013,high-.063),pt(x,high-.133),pt(x-.008,Math.max(arch+.024,y-.217)),
         pt(x-.014,arch+.027),pt(x-.022,arch),pt(.72,arch),pt(.71,.136)]
     })
-    p.sweep(skin,[paint(1.02),paint(.9),paint(1.09),paint(.91),paint(.86),paint(.77),
+    // The centre bonnet/deck strip is linear between body stations. The
+    // much denser wheel-cut grid only shapes the flanks, not this panel.
+    p.sweep(shape.map(([z,,y])=>[[0,y,z],[s*.487,y-.009,z]]),[paint(1.02)])
+    p.sweep(skin,[null,paint(.9),paint(1.09),paint(.91),paint(.86),paint(.77),
       paint(.89),navy,black,carbon])
     greenhouse(p,s,roof,shape,parts,true)
     aeroMirror(p,s,.954,-.691)
@@ -542,10 +545,17 @@ function zxcMobile(p,parts){
       const h=interpolate(shape,z)[1]
       return [[s*a,h+.009,z],[s*b,h+.006,z],[s*(b+.038),h+.006,z]]
     }),[blue,azure])
+    // Four folded, rear-facing cooling gills. At the ends each stamping
+    // runs flush into the bonnet; the visible lip and dark side of its
+    // mouth share a crease rather than stacking two closed boxes.
     for(let j=0;j<4;j++){
-      const z=-1.639+j*.112,y=interpolate(shape,z)[1]
-      p.box(carbon,s*.592,y+.007,z,.196,.035,.068)
-      p.box(silver,s*.591,y+.022,z+.027,.197,.012,.011)
+      const z=-1.67+j*.116
+      const blade=[[.522,.003,0],[.548,.036,-.006],[.681,.044,-.029],[.716,.003,-.04]]
+        .map(([x,h,rake])=>{
+          const point=(dz,lift)=>[s*x,interpolate(shape,z+rake+dz)[1]+lift,z+rake+dz]
+          return [point(-.035,-.002),point(.012,h),point(.023,h-.002),point(.024,-.002)]
+        })
+      p.sweep(blade,[carbon,silver,black])
     }
     for(const dir of sides){
       const rear=dir>0
@@ -561,14 +571,19 @@ function zxcMobile(p,parts){
         [paint(1),paint(.98),paint(.88),paint(.79),paint(.83),paint(.85),paint(.81),blue,carbon,black])
       const bar=(m,z,...pts)=>p.quad(m,...pts.map(([x,y])=>[s*x,y,dir*z]))
       if(rear){
-        bar(navy,2.235,[.284,.701],[.868,.614],[.896,.791],[.341,.803])
-        bar(red,2.241,[.35,.719],[.854,.68],[.879,.774],[.324,.781])
-        bar(filament,2.246,[.382,.752],[.85,.739],[.862,.764],[.347,.772])
-        for(let i=0;i<3;i++){
-          const x=.492+i*.125
-          bar(red,2.249,[x,.66],[x+.094,.644],[x+.117,.719],[x+.044,.724])
-        }
-        bar(lamp,2.25,[.366,.678],[.472,.656],[.483,.69],[.361,.709])
+        // A stepped light guide rises towards the outer shoulders. The
+        // smoked carrier, bevel and raised continuous brake core follow
+        // one profile, in contrast to Nightclaw's three isolated claws.
+        const optic=[[.295,.761,.007,2.235],[.35,.756,.025,2.249],
+          [.489,.755,.027,2.255],[.574,.688,.022,2.259],
+          [.664,.696,.027,2.26],[.852,.752,.032,2.25],[.886,.766,.012,2.242]]
+          .map(([x,y,r,z])=>{
+            const pt=(h,d)=>[s*x,y+h,z+d]
+            return [pt(-r-.018,-.015),pt(-r,-.006),pt(-r*.48,.002),
+              pt(r*.50,.004),pt(r,-.006),pt(r+.016,-.016)]
+          })
+        p.sweep(optic,[navy,red,filament,red,navy])
+        bar(lamp,2.244,[.351,.682],[.452,.681],[.468,.705],[.369,.708])
         bar(blue,2.241,[.409,.435],[.88,.311],[.877,.408],[.425,.443])
         bar(navy,2.237,[.139,.13],[.85,.13],[.825,.285],[.308,.29])
         for(const x of [.25,.456])p.box(carbon,s*x,.17,2.164,.036,.15,.25)
@@ -599,8 +614,18 @@ function zxcMobile(p,parts){
       return [pt(1.26,1.939),pt(1.298,1.93),pt(1.34,2.254),pt(1.303,2.283),pt(1.26,1.939)]
     })
     p.sweep(foil,[steel,carbon,blue,navy])
-    p.box(blue,s*1.058,1.335,2.033,.036,.192,.434)
-    p.box(azure,s*1.058,1.43,2.032,.04,.016,.424)
+    // Raked tip fence with a real daylight slot below the foil. Partition
+    // each face around the opening; there is no solid cap behind the hole.
+    const tip=[[1.815,1.268],[2.015,1.228],[2.229,1.245],[2.249,1.397],
+      [2.171,1.435],[1.889,1.409]]
+    const slot=[[1.874,1.279],[1.943,1.258],[2.047,1.257],[2.079,1.281],
+      [2.011,1.291],[1.908,1.301]]
+    const wall=[...tip,tip[0]].map(([z,y],i)=>{
+      const [u,h]=slot[i%slot.length]
+      return [[s*1.044,h,u],[s*1.044,y,z],[s*1.078,y,z],
+        [s*1.078,h,u],[s*1.044,h,u]]
+    })
+    p.sweep(wall,[navy,azure,blue,steel])
     p.endWing()
   }
   p.box(carbon,0,.14,0,1.51,.075,4.27)
