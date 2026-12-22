@@ -46,7 +46,16 @@ const accents=new Map([['bubbles',1],['butterflies',2],['hearts',3],['stars',4]]
 const shared = `
   uniform vec3 pipes[4], nitroColor;
   uniform int pipeCount, nitroShape;
-  uniform float nitroTint;
+  uniform float nitroTint, pipeSide;
+  // +Z is the standard rear outlet; a side outlet rotates its local wake
+  // (including the ground reflection and particles) about the actual tip.
+  vec3 orientJet(vec3 p, vec3 tip){
+    if(pipeSide!=0.){
+      vec2 d=p.xz-tip.xz;
+      p.xz=tip.xz+vec2(d.y,-d.x)*pipeSide;
+    }
+    return p;
+  }
   vec3 boostHue(){
     float peak=max(nitroColor.r,max(nitroColor.g,nitroColor.b));
     return nitroColor*(.80/max(.52,peak))+.025;
@@ -80,7 +89,7 @@ const jetVertex = `
       p.y+=t*(.042+.037*cos(w)+.23*afterburn)+.017;
       p.z+=t*reach+.014;
     }
-    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(orientJet(p,tip),1.);
   }
   void main(){
     if(tech<.5){classicJet();return;}
@@ -102,7 +111,7 @@ const jetVertex = `
       p.y+=.015+t*(.118+.071*afterburn+.048*wave);
       p.z+=t*reach*(.968+.032*wave)+.013;
     }
-    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(orientJet(p,tip),1.);
   }
 `
 
@@ -188,12 +197,12 @@ const sparkVertex = `
     vec2 quad=vec2(position.x,2.*position.y-1.);
     float phase=clock*(1.19+.57*scatter.w);
     float t=fract(scatter.x+phase);
-    vec3 p=pipes[gl_InstanceID%pipeCount];
+    vec3 tip=pipes[gl_InstanceID%pipeCount],p=tip;
     float loft=nitroShape==1 ? .40 : nitroShape==2 ? .27 : .11;
     p.x+=(scatter.y-.5)*(.16+.96*t);
     p.y+=.04+t*(loft+.24*scatter.z)-.13*t*t;
     p.z+=(.52+t*(1.46+.33*scatter.z))*(.69+.31*power);
-    vec4 center=modelViewMatrix*vec4(p,1.);
+    vec4 center=modelViewMatrix*vec4(orientJet(p,tip),1.);
     float eye=-center.z;
     uvFx=quad;
     vec3 hue=nitroShape==1?vec3(.24,.72,1.):
@@ -224,7 +233,7 @@ const sparkVertex = `
     tint=mix(tint,mix(vec3(.13,.96,1.),vec3(.96,.27,1.),scatter.z),surge);
     if(nitroTint>.5)tint=mix(tint,boostHue(),.72);
     tint*=power*smoothstep(.02,.26,t)*(1.-smoothstep(.43,1.,t))*(1.-.26*tech);
-    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(orientJet(p,tip),1.);
   }
 `
 
@@ -298,7 +307,7 @@ const emberFragment=streakFragment.replace('void main(){','void emberStreak(){')
 export function makeEffects(scene, rival = false) {
   const uniforms = {
     pipes: { value: Array.from({ length: 4 }, () => new T.Vector3()) },
-    nitroTint:{value:0}, nitroColor:{value:new T.Color()}, nitroShape:{value:0},
+    pipeSide:{value:0}, nitroTint:{value:0}, nitroColor:{value:new T.Color()}, nitroShape:{value:0},
     surge:{value:0},afterburn: {value:0}, pipeCount: { value: 1 }, power: { value: 0 }, speed: { value: 0 }, tech:{value:0},ignition:{value:0},
     depthMix: { value: 0 }, grounded: { value: 1 },
     clock: { value: 0 }, travel: { value: 0 }, road: { value: 0 }
@@ -379,6 +388,7 @@ export function makeEffects(scene, rival = false) {
     if (!firing) return
 
     uniforms.pipeCount.value = plumes.geometry.instanceCount = count
+    uniforms.pipeSide.value = hero.userData.exhaustSide===1?1:hero.userData.exhaustSide===-1?-1:0
     // The coupe body rotates around the axle line. Apply suspension before
     // the shared rigid transform so jets stay attached under acceleration.
     suspension.set(player.pitch, 0, player.roll)

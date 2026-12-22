@@ -1940,20 +1940,20 @@ function wheel(shape,close) {
     })
     p.sweep(face,[trim(0xffe8c1),trim(0xffe8c1),tire,alloy(1.38,.67)])
   }
-  const count=[5,9,5,7,12,8,6,10,6,16,5,9,4,8,12,3,7,8,7,6,10,9,5,8,6,5,10,7,5,10,5,7][shape], span=[1,.52,1.3,.81,.38,.48,.96,.46,.99,.29,1.36,.58,1.72,.75,.41,2.1,.69,.52,.71,.83,.44,.53,1.24,.72,.92,1.07,.42,.73,1.03,.493,1.21,.68][shape]
+  const count=[5,9,5,7,12,8,6,10,6,16,5,9,4,8,12,3,7,8,7,6,10,9,5,8,6,5,10,7,5,10,5,10][shape], span=[1,.52,1.3,.81,.38,.48,.96,.46,.99,.29,1.36,.58,1.72,.75,.41,2.1,.69,.52,.71,.83,.44,.53,1.24,.72,.92,1.07,.42,.73,1.03,.493,1.21,.68][shape]
   if(close)rotor(p,at,count>=9)
   for(let i=0;i<count;i++) {
     const t=tau*i/count
     for(const s of signs) {
       const a=s*span
       if(shape===31){
-        // Paired milled spokes with a recessed blue centre channel.
-        p.quad(alloy(.89,.43),at(t,.035,.15),at(t+.15*s,.062,.157),
-          at(t+.285*s,.223,.126),at(t+.16*s,.228,.143))
-        p.quad(alloy(1.38,.54),at(t,.062,.158),at(t+.04*s,.072,.16),
-          at(t+.196*s,.218,.153),at(t+.148*s,.222,.154))
-        p.quad(trim(0x1446bc,.34),at(t,.071,.149),at(t+.06*s,.122,.142),
-          at(t+.097*s,.214,.128),at(t+.032*s,.218,.126))
+        // A 20-ray centre-lock racing wheel. Each narrow split spoke
+        // changes its normal at the burnished ridge instead of filling the
+        // spaces between spokes with blue plastic. Both faces take owner tint.
+        p.quad(alloy(.62,.42),at(t+s*.015,.058,.147),at(t+s*.155,.086,.146),
+          at(t+s*.193,.221,.135),at(t+s*.105,.225,.149))
+        p.quad(alloy(.93,.48),at(t+s*.015,.058,.147),at(t+s*.105,.225,.149),
+          at(t+s*.055,.224,.151),at(t+s*.032,.088,.156))
         continue
       }
       if(id>=0){
@@ -1980,7 +1980,7 @@ function wheel(shape,close) {
     p.quad(steel,at(t-.42,.057,.154),at(t+.84,.057,.154),at(t+1.1,.008,.155),at(t-.6,.008,.155))
   }
   // Recessed lug seats and machined faces share the wheel draw.
-  for(let i=0;i<5;i++){
+  if(shape!==31)for(let i=0;i<5;i++){
     const a=tau*i/5
     const y=.037*Math.sin(a),z=.037*Math.cos(a)
     // Only the two nested faces are exposed on a flush wheel nut.
@@ -1990,7 +1990,13 @@ function wheel(shape,close) {
     inset(carbon,.1595,.0085)
     inset(alloy(1.25,.5),.164,.0055)
   }
-  p.box(shape===28?alloy(1.02,.35):trim(0xff8a30),.159,0,0,.008,.041,.041)
+  if(shape===31){
+    const hub=Array.from({length:13},(_,i)=>{
+      const t=tau*i/12
+      return [at(t,.076,.148),at(t,.058,.161),at(t,.033,.168),at(t,.029,.171),at(t,0,.171)]
+    })
+    p.sweep(hub,[alloy(.72,.42),alloy(1.03,.49),carbon,steel])
+  }else p.box(shape===28?alloy(1.02,.35):trim(0xff8a30),.159,0,0,.008,.041,.041)
   return p.geometry()
 }
 
@@ -2246,7 +2252,11 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
     const outlets=[[[.587,.213,2.28],[.737,.213,2.28]],[[.716,.222,2.29]],
       [[.562,.221,2.28],[.731,.221,2.28]],[[.575,.214,2.29],[.726,.214,2.29]],
       [[.467,.214,2.29],[.618,.214,2.29]],[[.59,.214,2.299]],[[.59,.214,2.299]]][shape]??[[.69,.211,2.292]]
-    car.userData.exhaust=signs.flatMap(s=>outlets.map(([x,y,z])=>[s*x,y,z]))
+    if(shape===31){
+      // Both side-exit mouths sit ahead of the same (right) rear tyre.
+      car.userData.exhaust=[[1.01,.237,.53],[1.01,.237,.688]]
+      car.userData.exhaustSide=1
+    }else car.userData.exhaust=signs.flatMap(s=>outlets.map(([x,y,z])=>[s*x,y,z]))
     const {paintColor,rimColor,stripe}=material.uniforms
     car.userData.paint=paintColor.value
     const setPlate=value=>{

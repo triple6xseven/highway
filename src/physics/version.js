@@ -8,16 +8,25 @@ export const versions=Object.freeze({
 // HWG1 is a positional/paint format, also checked by the deployed records
 // worker. Version the input integrator independently of those wire bytes.
 export const axleRuleset=Object.values(versions).join('.')
-export const ruleset=axleRuleset+'-air2'
+export const airRuleset=axleRuleset+'-air2'
+export const ruleset=airRuleset+'-zxc2'
+// Air2 introduced free chassis rotation and the revised Bingo; ZXC changed
+// later. A stored input stream selects both its forces and its chassis model.
+export const hasAirRules=version=>version===airRuleset||version===ruleset
+export const hasAxleRules=version=>version===axleRuleset||hasAirRules(version)
 // A resumed run keeps the axle model and scoring board it began with.
 // Revision 2 used separate keys before and after the Drift judge shipped.
 export const firstRuleset='2.1.1.1.1.1.2'
 export const previousRuleset='2.1.1.1.2.1.2'
-export const rulesetFor=race=>race.course?(race.surface?.version||ruleset)+'-'+race.course.id+race.course.version:
-  race.surface?.version||firstRuleset
-// Results remain browsable after an integrator update. Keep this separate
-// from simulation identity, which still gates network peers and input tapes.
-export const scoreRulesetFor=race=>rulesetFor(race).replace(ruleset,axleRuleset)
+const driveVersion=race=>race.surface?.version||(race.course?ruleset:firstRuleset)
+const keyFor=(race,version)=>race.course?version+'-'+race.course.id+race.course.version:version
+export const rulesetFor=race=>keyFor(race,driveVersion(race))
+// A public record is a result, not a stream of commands. Keep both revisions
+// in the existing board without changing the identity stored on any input tape.
+export function scoreRulesetFor(race){
+  const version=driveVersion(race)
+  return keyFor(race,hasAirRules(version)?axleRuleset:version)
+}
 export const presetName=value=>value==='sport'||value==='pro'?value:'classic'
 export const stepSeconds=1/120
 // Classic snapshots retain their tighter bound. Tuned modern cars can exceed

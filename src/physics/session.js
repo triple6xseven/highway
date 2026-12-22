@@ -4,7 +4,7 @@ import { initVehicle, stepVehicle } from './vehicle.js'
 import {gravity,touchdown,liftOff,airborneRotation} from './suspension.js'
 import { getSetup, validateTuning } from './profiles.js'
 import { createJudge } from './drift-score.js'
-import { axleRuleset, firstRuleset, previousRuleset, presetName, ruleset, rulesetFor, scoreRulesetFor } from './version.js'
+import { hasAirRules, hasAxleRules, firstRuleset, previousRuleset, presetName, ruleset, rulesetFor, scoreRulesetFor } from './version.js'
 import {orbitalContact,orbitalAir} from './orbital-contact.js'
 
 const fraction=value=>Number.isFinite(value)?Math.min(1,Math.max(0,value)):1
@@ -19,7 +19,7 @@ export function configureDrive(race,preset,tuning,analog={},version=ruleset){
 function installDrive(race,preset,tuning,analog,version=ruleset){
   const p=race.player
   const tune=validateTuning(tuning)
-  const setup=getSetup(p.variant,tune,version!==ruleset)
+  const setup=getSetup(p.variant,tune,!hasAirRules(version),version!==ruleset)
   const road={preset,version,curvature:0,slope:0,vertical:0,grip:1,
     speedAssist:fraction(analog.speedAssist),lockAssist:fraction(analog.lockAssist),
     counterAssist:fraction(analog.counterAssist)}
@@ -28,7 +28,7 @@ function installDrive(race,preset,tuning,analog,version=ruleset){
     tune:{value:tune,configurable:true}, surface:{value:road,configurable:true}
   })
   if(!('empty' in p)){p.empty=false;p.tank=1}
-  initVehicle(p,version===ruleset||version===axleRuleset,version===ruleset)
+  initVehicle(p,hasAxleRules(version),hasAirRules(version))
   if(version!==firstRuleset && 'bestChain' in race)race.judge=createJudge(p)
   return true
 }
@@ -40,7 +40,8 @@ export function driveConfig(race){
 }
 export function restoreDrive(race,config){
   if(config?.version===previousRuleset&&!('bestChain' in race))return false
-  if(![firstRuleset,previousRuleset,axleRuleset,ruleset].includes(config?.version)||(config.tune!==null&&!validateTuning(config.tune)))return false
+  if(!config||(!hasAxleRules(config.version)&&config.version!==firstRuleset&&config.version!==previousRuleset))return false
+  if(config.tune!==null&&!validateTuning(config.tune))return false
   for(const name of ['speedAssist','lockAssist','counterAssist']){
     if(fraction(config[name])!==config[name])return false
   }

@@ -1,0 +1,290 @@
+// E46 touring body for ZXC mobile. Stations share the production wheelbase;
+// all the formed panels, cockpit and optics bake into the stock body draw.
+import {gtrSkin,gtrEnd,gtrBlue} from './zxc-livery.js'
+
+const sides=[-1,1]
+// z, outer width, bonnet/deck height. The long bonnet breaks into a short,
+// upright cabin; the flares pinch back to a narrow waisted door.
+const body=[[-2.18,.944,.817],[-2.105,.98,.828],[-1.88,1.016,.86],[-1.55,1.049,.895],
+  [-1.34,1.054,.924],[-1.06,1.022,.945],[-.875,.963,.955],[-.70,.924,.961],
+  [-.35,.916,.948],[.37,.918,.941],[.68,.948,.946],[.91,1.015,.951],
+  [1.19,1.063,.963],[1.45,1.068,.963],[1.70,1.041,.949],[1.94,.994,.927],
+  [2.12,.962,.919],[2.20,.949,.91]]
+const cab=[[-.955,.959,.83],[-.852,1.039,.809],[-.39,1.359,.694],[-.285,1.409,.675],
+  [-.125,1.432,.672],[.27,1.445,.671],[.557,1.434,.677],[.703,1.412,.685],
+  [.815,1.359,.697],[1.272,1.039,.794],[1.407,.958,.834]]
+const bent=(z,x)=>z + .106*Math.max(0,1-(z+2.18)/.235)*(x/.944)**4
+  - .066*Math.max(0,1-(2.20-z)/.26)*(x/.949)**4
+const endFace=(rear,x)=>bent(rear?2.20:-2.18,x)
+
+function cockpit(p,m,{interpolate,pipe}){
+  const {paint,carbon,black,glass,steel,trim}=m, tube=trim(0xd8d5ca,.19),seat=trim(0x161a20,.06),rubberSeal=trim(0x272b2f,.11)
+  // Windshield and rear screen have a glazed lower band, tinted header and
+  // a clear centre. Real cage tubes and seats remain visible through them.
+  for(const s of sides){
+    const roof=cab.map(([z,h,w])=>[[0,h,z],[s*.73*w,h-.01,z],
+      [s*(w-.036),h-.033,z],[s*w,h-.053,z],[s*(w-.004),h-.065,z]])
+    for(let i=1;i<roof.length;i++){
+      const clear=i===2||i===9,window=i===1||i===3||i===10
+      const mat=clear?null:window?glass:paint(1.05)
+      p.sweep([roof[i-1],roof[i]],[mat,mat,paint(.93),carbon])
+    }
+    const foot=(z,u=0)=>[s*(.854+u),interpolate(body,z)[1]-.011,z]
+    const sideWindow=cab.map(([z,h,w])=>[[s*(w-.004),h-.065,z],foot(z)])
+    // The E46's distinct forward-hooked C-pillar; the quarter window
+    // ends in a short upkick instead of running to the base of the screen.
+    const outer=([x,y,z])=>[x+s*.004,y,z]
+    const kink=outer(foot(1.093)),turn=[s*.816,1.066,1.003]
+    p.quad(paint(.96),roof[7][3],roof[8][3],turn,kink)
+    p.quad(paint(.97),roof[8][3],roof[10][3],foot(1.407),turn)
+    p.quad(paint(.83),turn,foot(1.407),foot(1.093),kink)
+    p.sweep([sideWindow[0],sideWindow[1]],[paint(.92)])
+    // Thin B pillar inside a continuous sill/weatherstrip.
+    const rail=z=>{const [h,w]=interpolate(cab,z); return [[s*w,h-.054,z],foot(z)]}
+    p.sweep([rail(.386),rail(.458)],[carbon])
+    p.sweep(cab.map(([z])=>{const [x,y]=foot(z);return [[x,y+.016,z],[x+s*.014,y+.003,z],
+      [x+s*.01,y-.007,z]]}),[carbon,steel])
+    // A dark inner door card folds down to the interior floor. The narrow
+    // upper return hides the gap between the window sill and the outer skin.
+    p.sweep([-.955,-.74,.44,1.235,1.407].map(z=>{
+      const h=interpolate(body,z)[1]-.02
+      return [[s*.861,h,z],[s*.826,h-.011,z],[s*.797,h-.073,z],[s*.79,.519,z]]
+    }),[rubberSeal,seat,black])
+    // Roll hoop, front leg and rear cross-brace. Keep them inboard, not
+    // white marks projected onto the windows. The cabin floor hides the road.
+    pipe(p,tube,[[s*.737,.48,.37],[s*.729,1.039,.37],[s*.64,1.335,.36],[s*.58,1.363,.36],[0,1.373,.36]],.025,7)
+    pipe(p,tube,[[s*.61,1.351,.35],[s*.637,1.335,-.285],[s*.768,.983,-.876],[s*.78,.515,-.77]],.019,7)
+    pipe(p,tube,[[s*.73,.73,.96],[s*.725,.946,.878],[s*.626,1.33,.36]],.021,6)
+    pipe(p,tube,[[s*.64,.887,1.18],[-s*.603,1.331,.49]],.022,7)
+    const chair=[[-.04,.42,.18],[.24,.459,.203],[.337,.792,.19],[.425,.963,.115],[.451,1.038,.106]].map(([z,y,w])=>{
+      const x=.39*s;return [[x-w,y,z],[x-w*.72,y+.025,z-.042],[x+w*.72,y+.025,z-.042],[x+w,y,z]]
+    })
+    p.sweep(chair,[carbon,seat,carbon]);p.sweep(chair.map(r=>[r[0],r[3]]),[black])
+  }
+  p.box(black,0,.49,.05,1.69,.035,2.52)
+  p.box(seat,0,.837,-.639,1.54,.127,.398)
+  p.box(carbon,0,.882,1.128,1.54,.045,.36)
+}
+
+// Closed perimeter, with the carrier buried in the fascia and a genuinely
+// inset floor. The front cap is behind the pockets, never in front of them.
+function pocket(p,path,center,section,finishes,cap,point){
+  const rings=section.map(([rx,ry,z])=>path.map(([x,y])=>point(center[0]+(x-center[0])*rx,center[1]+(y-center[1])*ry,z)))
+  const rows=[...path,path[0]].map((_,i)=>rings.map(r=>r[i%path.length]))
+  p.sweep(rows,finishes)
+  const inner=rings.at(-1),c=point(...center,section.at(-1)[2]);
+  // Triangle fan with one vertex per rim corner (no degenerate quads).
+  const start=p.count;p.strip(cap,inner.length+1)
+  const nz=point(center[0],center[1],1)[2]>c[2]?1:-1
+  p.vertex(...c,0,0,nz)
+  for(const [x,y,z] of inner)p.vertex(x,y,z,0,0,nz)
+  for(let i=0;i<inner.length;i++)p.triangle(start,start+1+i,start+1+(i+1)%inner.length)
+}
+
+export function zxcMobile(p,m,helpers){
+  const {interpolate,pipe}=helpers
+  const {paint,carbon,black,steel,silver,trim,lens,plate,red,filament,lamp,aeroMirror}=m
+  const rubber=trim(0x191c24,.13),metal=trim(0x9cabb2,.55),clear=trim(0xd6e0df,.38),rim=trim(0x566169,.45)
+  const cuts=body.map(r=>r[0]);for(const hub of [-1.38,1.38]){
+    for(let i=0;i<=14;i++)cuts.push(hub-.393*Math.cos(i*Math.PI/14))
+    cuts.push(hub-.402,hub+.402)
+  }
+  cuts.sort((a,b)=>a-b)
+  for(const s of sides){
+    const makeRow=z=>{
+      const [x,y]=interpolate(body,z),a=Math.abs(Math.abs(z)-1.38)
+      const arch=a<=.39301?.344+Math.sqrt(Math.max(0,.393**2-a*a)):.165
+      const point=(w,h)=>[s*w,h,bent(z,w)]
+      return [point(0,y),point(.44,y+.006),point(.694,y-.013),point(x-.064,y-.009),
+        point(x-.015,y-.067),point(x-.008,Math.max(arch+.069,y-.129)),point(x-.019,Math.max(arch+.048,.577)),
+        point(x-.008,arch+.024),point(x-.021,arch),point(.721,arch),point(.715,.14)]
+    }
+    const skin=cuts.map(makeRow),frontGlass=cab[0][0],backGlass=cab.at(-1)[0]
+    const outer=[...body.map(a=>a[0]),frontGlass,frontGlass+.10,backGlass-.12,backGlass]
+      .sort((a,b)=>a-b).map(z=>{
+        const row=makeRow(z),a=row[2],b=row[3]
+        const w=Math.min(1,Math.max(0,(z-frontGlass)/.10),Math.max(0,(backGlass-z)/.12))
+        const t=Math.max(0,Math.min(1,(.847-Math.abs(a[0]))/(Math.abs(b[0])-Math.abs(a[0]))))*w
+        row[2]=a.map((v,i)=>v+(b[i]-v)*t);return row
+      })
+    // The paint is cut into the underlying panel. Do not feed wheel-arch
+    // stations through the angular bonnet artwork, or draw a false deck
+    // across the open cockpit: only the lower fenders follow the tyre cut.
+    for(const zs of [[...body.map(a=>a[0]).filter(z=>z<frontGlass),frontGlass],
+      [backGlass,...body.map(a=>a[0]).filter(z=>z>backGlass)]]){
+      gtrSkin(p,s,zs.map(makeRow),[paint(1.02),paint(1.05)],2)
+    }
+    gtrSkin(p,s,outer,[null,null,paint(.96),paint(.98)],3)
+    gtrSkin(p,s,skin,[null,null,null,null,paint(.86),paint(.78),paint(.82),rubber,black,carbon],3)
+    for(const hub of [-1.38,1.38]){
+      const hoop=Array.from({length:15},(_,j)=>{
+        const a=j*Math.PI/14
+        return [[.386,-.05],[.393,.014],[.411,.026],[.435,-.005]].map(([r,d])=>{
+          const z=hub+r*Math.cos(a);return [s*(interpolate(body,z)[0]+d),.344+r*Math.sin(a),z]
+        })
+      });p.sweep(hoop,[black,gtrBlue,gtrBlue])
+    }
+    // Recessed horizontal fender grille, side rubbing strip, door shut and
+    // side skirt with the real pair of right-hand side-exit exhausts.
+    const side=(z,y,d=0)=>[s*(interpolate(body,z)[0]+d),y,z]
+    // Break the single pressed opening with three actual metal blades.
+    // Stations track the narrowing front fender, so the blades cannot
+    // disappear behind its convex flank or a second rectangular decal.
+    const gill=[[-.949,.30],[-.918,1],[-.873,1],[-.7,.96],[-.581,.43]].map(([z,k])=>{
+      const mid=.682-.024*(z+.95)
+      return [[-.048,0],[-.038,.009],[-.030,.015],[-.020,.009],[-.012,.013],
+        [-.004,.016],[.006,.009],[.017,.014],[.027,.016],[.039,.009],[.048,0]]
+        .map(([h,d])=>side(z,mid+h*k,.006+d))
+    })
+    p.sweep(gill,[rubber,rim,black,rubber,metal,black,rubber,metal,black,rubber])
+    for(const z of [-.54,.611])p.quad(rubber,side(z,.255,.003),side(z+.009,.253,.003),
+      side(z+.069,.917,.001),side(z+.059,.917,.001))
+    const sill=[[-.989,.94,.18],[-.904,.979,.186],[-.48,.977,.174],[.35,.977,.174],
+      [.77,.983,.199],[.987,.963,.235]].map(([z,x,y])=>[[s*(x-.06),y+.091,z],
+        [s*x,y+.042,z],[s*(x+.021),y,z],[s*(x+.021),.125,z],[s*(x-.054),.127,z]])
+    gtrSkin(p,s,sill,[paint(.81),paint(1.02),paint(.85),carbon],0)
+    gtrSkin(p,s,[-.952,-.55,.29,.615,.945].map(z=>[side(z,.534,-.013),side(z,.551,.002),side(z,.569,-.009)]),[paint(.79),paint(1.02)],0)
+    p.box(metal,s*.925,.833,.496,.035,.021,.132)
+    aeroMirror(p,s,1.013,-.536)
+    if(s>0)for(const z of [.53,.688]){
+      // Obliquely cut tube, its lip and real dark bore facing outboard.
+      const rows=Array.from({length:13},(_,i)=>{
+        const a=i*Math.PI/6,dy=Math.cos(a),dz=Math.sin(a)
+        return [[.967,.054],[1.009,.055],[1.014,.045],[.987,.039],[.986,0]]
+          .map(([x,r])=>[x+r*dz*.10,.237+r*dy,z+r*dz])
+      });p.sweep(rows,[rim,metal,steel,black])
+    }
+    for(const dir of sides){
+      const rear=dir>0,z=rear?2.20:-2.18,[w,h]=interpolate(body,z),skinEnd=rear?skin.at(-1):skin[0]
+      const face=(x,y,d)=>[s*x,y,endFace(rear,x)+dir*d]
+      const roofline=skinEnd.slice(0,6).map(([x,y])=>[Math.abs(x),y])
+      const xs=[...new Set([...roofline.map(r=>r[0]),.21,.38,.57,.79,.855])].sort((a,b)=>a-b)
+      const bands=xs.map(x=>{
+        const y=interpolate(roofline,x)[0],k=1-.86*(x/w)**8
+        const pt=(v,d)=>face(x,v,k*d)
+        return rear?[pt(y,0),pt(.886,.008),pt(.841,-.008),pt(.618,-.013),pt(.583,.013),
+          pt(.558,.052),pt(.469,.057),pt(.437,.035),pt(.293,.033),pt(.226,.046),pt(.164,.052),pt(.136,-.077)]:
+          [pt(y,0),pt(.792-.089*(x/w)**6,-.035),pt(.619,-.043),pt(.587,.014),pt(.563,.076),
+            pt(.504,.079),pt(.478,.062),pt(.205,.092),pt(.173,.109),pt(.143,.118),pt(.126,-.081)]
+      })
+      const mats=rear?[paint(1.05),paint(.93),paint(.88),paint(.81),paint(1.04),paint(.87),paint(.67),
+        paint(.89),paint(.82),paint(.69),carbon]:[paint(.99),paint(.94),paint(.97),paint(1.07),paint(.84),
+        paint(1.03),null,paint(1.04),paint(.85),carbon]
+      gtrEnd(p,s,dir,bands,mats)
+      // Bumper returns fold behind the last body rail at the corners.
+      const flank=bands.at(-1),edge=xs.at(-1)
+      p.sweep([flank,flank.map(([x,y])=>[x-s*.007,y,endFace(rear,edge)-dir*.071])],
+        mats.map((m,i)=>i===mats.length-1?carbon:rear?gtrBlue:paint(.81)))
+      if(!rear){
+        // Two independent kidneys: dark inboard wells, rounded chrome
+        // returns and separate vertical blades, with daylight between frames.
+        const grid=[[.024,.802],[.041,.821],[.12,.829],[.268,.816],[.302,.796],
+          [.305,.763],[.274,.654],[.245,.637],[.094,.634],[.043,.649],[.028,.682]]
+        pocket(p,grid,[.16,.736],[[1,1,-.054],[1,1,.024],[.945,.905,.036],
+          [.88,.805,.025],[.84,.77,-.024]],[gtrBlue,metal,silver,rubber],black,face)
+        for(let i=0;i<6;i++){
+          const x=.061+.040*i,low=.653+(i===5?.016:0),top=.808-(i===5?.008:0)
+          const blade=[low,top].map((y,j)=>[face(x+.011*j,y,-.022),face(x+.007+.011*j,y,.014),
+            face(x+.012+.011*j,y,.016),face(x+.015+.011*j,y,-.017)])
+          p.sweep(blade,[rubber,rim,black])
+        }
+        // One horizontal housing per side. The two round projectors sit
+        // inside it; the outboard indicator wraps around the nose corner.
+        const light=[[.332,.794],[.376,.808],[.663,.814],[.835,.804],[.90,.771],
+          [.92,.706],[.9,.661],[.843,.642],[.667,.64],[.629,.657],[.583,.638],[.403,.64],[.357,.659]]
+        pocket(p,light,[.635,.725],[[1,1,-.055],[1,1,.015],[.982,.923,.023],
+          [.964,.834,.018],[.946,.794,-.012]],[paint(.91),metal,clear,rubber],black,face)
+        for(const [x,r] of [[.463,.066],[.663,.072]]){
+          const d=endFace(false,x)
+          lens(p,s*x,.723,[[r,d-.004],[r,d-.025],[r*.83,d-.030],[r*.69,d-.016],
+            [r*.43,d-.025],[0,d-.031]],[rubber,metal,clear,rim,lamp],16)
+        }
+        const indicator=[[.777,.776],[.838,.779],[.877,.752],[.889,.714],[.868,.672],[.784,.678]]
+        pocket(p,indicator,[.831,.728],[[1,1,-.006],[.98,.93,.018],[.9,.79,.027]],
+          [metal,clear],clear,face)
+        for(const y of [.689,.711,.746])p.quad(silver,face(.791,y,.029),face(.861,y+.004,.029),
+          face(.859,y+.011,.029),face(.791,y+.006,.029))
+        // Full-width silver crash beam, one huge central opening and a
+        // separate recessed brake duct at each corner (no central pillar).
+        for(const mouth of [[[0,.249,.451],[.324,.25,.447],[.483,.264,.436],[.538,.288,.421],
+          [.57,.345,.383],[.578,.365,.365]],[[.578,.365,.365],[.627,.321,.324],[.655,.271,.365],
+          [.697,.252,.38],[.813,.251,.381],[.856,.268,.368],[.877,.319,.336],[edge,.326,.326]]]){
+          const well=mouth.map(([x,b,t])=>{
+            const y=(b+t)/2,gap=(t-b)/2,k=1-.86*(x/w)**8
+            return [face(x,.478,k*.062),face(x,t,k*.075),face(x,y+gap*.83,k*.047),
+              face(x,y+gap*.67,-.028),face(x,y-gap*.67,-.028),face(x,y-gap*.85,k*.057),
+              face(x,b,k*.089),face(x,.205,k*.092)]
+          });p.sweep(well,[paint(1.0),paint(.83),rubber,black,rubber,paint(.83),paint(.97)])
+        }
+        for(const x of [.082,.169,.258,.348,.439,.708,.769,.814]){
+          const sideDuct=x>.65,y0=sideDuct?.298:.299,y1=sideDuct?.354:.401
+          p.quad(rim,face(x,y0,-.021),face(x+.004,y0,-.021),face(x+.017,y1,-.021),face(x+.013,y1,-.021))
+        }
+        if(s===1){const strap=trim(0xd24936,.17)
+          p.sweep([[.334,.593,.018],[.382,.586,.084],[.417,.57,.104],[.448,.574,.078]]
+            .map(([x,y,d])=>[face(x,y,d-.009),face(x,y+.008,d+.009)]),[strap])}
+      }else{
+        // E46 split lamp clusters. The clear indicator tops and inset boot
+        // halves are separated by an actual trunk shut, not a chevron decal.
+        const cluster=(stations)=>{
+          const rows=stations.map(([x,bot,split,top])=>{
+            const pt=(y,d)=>face(x,y,d)
+            return [pt(bot-.007,-.009),pt(bot,.026),pt(bot+.012,.033),pt(split-.011,.035),
+              pt(split,.031),pt(split+.008,.035),pt(top-.006,.029),pt(top,.019),pt(top+.009,-.007)]
+          });p.sweep(rows,[rubber,red,filament,red,rubber,clear,silver,rubber])
+          for(const i of [0,rows.length-1]){
+            const r=rows[i];p.sweep([r,r.map(([u,y])=>face(Math.abs(u),y,-.014))],Array(8).fill(rubber))
+          }
+        }
+        cluster([[.443,.66,.72,.737],[.474,.648,.729,.77],[.606,.646,.738,.771],[.628,.65,.739,.76]])
+        cluster([[.64,.649,.755,.777],[.67,.644,.759,.816],[.814,.649,.765,.832],
+          [.894,.659,.767,.818],[.923,.681,.763,.785]])
+        // Rear bumper corner screens and the horizontal blue rub bar.
+        pocket(p,[[.673,.268],[.893,.276],[.916,.263],[.917,.198],[.683,.195],[.658,.209]],
+          [.791,.236],[[1,1,.024],[1,1,.051],[.92,.76,.048],[.87,.60,.037]],
+          [gtrBlue,rubber,rim],black,face)
+        p.sweep([0,.31,.351,.387].map(x=>[face(x,.794,.015),face(x,.812,.033),face(x,.83,.024)]),[rubber,paint(1.05)])
+      }
+    }
+    // Long straight black race wing, thin twin blade mounts and small
+    // upright end fences. All factory aero is removable as one kit cut.
+    p.beginWing()
+    p.box(carbon,s*.352,.937,1.876,.088,.028,.226)
+    const post=x=>[[s*x,.935,1.813],[s*x,1.431,1.979],[s*x,1.439,2.067],[s*x,.935,1.919]]
+    p.sweep([post(.345),post(.365)],[rim,carbon,rubber]);p.quad(carbon,...post(.345));p.quad(carbon,...post(.365))
+    const foil=[0,.365,.82,1.062].map(x=>{
+      const pt=(h,z)=>[s*x,h-.012*x*x,z+.012*x*x]
+      return [pt(1.427,1.947),pt(1.457,1.952),pt(1.484,2.207),pt(1.461,2.217),pt(1.427,1.947)]
+    });p.sweep(foil,[steel,carbon,rubber,black])
+    const wall=x=>[[s*x,1.369,1.915],[s*x,1.499,1.916],[s*x,1.51,2.228],[s*x,1.366,2.228]]
+    p.sweep([wall(1.055),wall(1.073)].map(r=>[...r,r[0]]),[rubber,steel,rubber,rubber]);
+    p.quad(carbon,...wall(1.055));p.quad(carbon,...wall(1.073));p.endWing()
+  }
+  cockpit(p,m,helpers)
+  // Hood features follow its real pressing, not the windscreen or wheels.
+  for(const s of sides){
+    const hood=(x,z,d)=>[s*x,interpolate(body,z)[1]+.006-(x-.44)*.075+d,z]
+    const vent=[[-1.59,.393,.439],[-1.48,.404,.506],[-1.11,.48,.578],[-1.016,.512,.592]]
+    p.sweep(vent.map(([z,a,b])=>[hood(a-.011,z,.005),hood(a,z,.014),hood(b,z,.014),hood(b+.011,z,.005)]),[rim,black,rim])
+    for(let i=0;i<4;i++){
+      const z=-1.426+i*.088,a=.418+.198*(z+1.426),b=a+.08
+      p.sweep([a,b].map(x=>[hood(x,z,.016),hood(x,z+.015,.026),hood(x,z+.023,.016)]),[rubber,metal])
+    }
+  }
+  // Small four-sector enamel discs; no textures or additional draw calls.
+  for(const rear of [false,true]){
+    const y=rear?.868:.84,z=rear?2.221:-2.036,r=rear?.033:.037
+    const disc=(ratio,a,d)=>rear?[ratio*r*Math.cos(a),y+ratio*r*Math.sin(a),z+d]:
+      [ratio*r*Math.cos(a),y+ratio*r*Math.sin(a)*.14+d,z+ratio*r*Math.sin(a)]
+    const enamel=trim(0x398acb,.48)
+    for(let j=0;j<16;j++){
+      const a=j*Math.PI/8,b=(j+1)*Math.PI/8
+      p.quad(rubber,disc(1,a,0),disc(1,b,0),disc(.76,b,.001),disc(.76,a,.001))
+      const n=rear?[0,0,1]:[0,1,0],idx=p.count;p.strip((j>>2)%2?clear:enamel,3)
+      for(const v of [disc(0,0,.001),disc(.76,a,.001),disc(.76,b,.001)])p.vertex(...v,...n)
+      p.triangle(idx,idx+1,idx+2)
+    }
+  }
+  p.box(carbon,0,.139,.01,1.48,.062,4.27)
+  plate(p,.694,2.21)
+}

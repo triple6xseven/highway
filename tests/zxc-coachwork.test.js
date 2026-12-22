@@ -2,24 +2,63 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Raycaster,Vector3} from 'three'
 import {makeCar} from '../src/cars.js'
+import {fitPart} from '../src/body-kit.js'
 
-test('ZXC has a real slotted wing and distinct stepped brake optics in its existing body mesh',()=>{
-  const car=makeCar(0x888888,'hero',31,{closeCarDetail:true},true)
+function stock(check){
+  const car=makeCar(0xc5c8cb,'hero',31,{closeCarDetail:true},true)
   try{
-    car.userData.drive()
-    car.updateMatrixWorld(true)
-    const mesh=car.children[0].children[0]
-    const cast=(pt,dir)=>new Raycaster(new Vector3(...pt),new Vector3(...dir)).intersectObject(mesh,false)[0]
-    for(const s of [-1,1]){
-      const open=cast([s*2,1.278,1.970],[-s,0,0])
-      assert(open&&Math.abs(open.point.x)<.70,'the sideplate slot is genuinely open')
-      const solid=cast([s*2,1.395,1.970],[-s,0,0])
-      assert(solid&&Math.abs(solid.point.x)>1.07,'the top section of the sideplate is solid')
-      for(const [x,y] of [[.421,.756],[.619,.692],[.81,.739]]){
-        const lens=cast([s*x,y,2.7],[0,0,-1])
-        assert(lens&&mesh.geometry.attributes.finish.getW(lens.face.a)===2,'stepped lenses use the existing brake circuit')
-      }
+    car.userData.drive();car.updateMatrixWorld(true)
+    const mesh=car.children[0].children[0],ray=new Raycaster()
+    const sample=(pt,dir)=>{
+      ray.set(new Vector3(...pt),new Vector3(...dir))
+      const hit=ray.intersectObject(mesh,false)[0]
+      assert(hit,'sample ray must reach the attached body')
+      return {p:hit.point,tag:mesh.geometry.attributes.finish.getW(hit.face.a)}
     }
-    assert(mesh.geometry.index.count/3<=5142,'new detail does not increase the old ZXC body budget')
+    check(car,sample)
   }finally{car.userData.release()}
+}
+
+test('E46 nose has two separate framed kidney wells with blades and real inset lower ducts',()=>{
+  stock((_,sample)=>{
+    for(const s of [-1,1]){
+      const front=(x,y)=>sample([s*x,y,-3],[0,0,1])
+      const lip=front(.03,.736),floor=front(.09,.736),blade=front(.077,.736),bridge=front(.02,.736)
+      assert(lip.tag>0&&lip.tag<1&&floor.tag===0&&blade.tag>0&&blade.tag<1)
+      assert(floor.p.z-blade.p.z>.025&&floor.p.z-lip.p.z>.042,'vertical blade and rim project out of the black floor')
+      assert(bridge.tag===6&&bridge.p.z>lip.p.z+.04,'body-coloured nose between the two rims')
+      const main=front(.16,.35),wall=front(.62,.35),brakeDuct=front(.749,.32)
+      assert(main.tag===0&&brakeDuct.tag===0&&wall.tag<0)
+      assert(main.p.z-wall.p.z>.056&&brakeDuct.p.z-wall.p.z>.052)
+    }
+  })
+})
+
+test('E46 retains split rectangular brake and indicator clusters, two open side pipes and an open cockpit',()=>{
+  stock((_,sample)=>{
+    for(const s of [-1,1]){
+      const rear=(x,y)=>sample([s*x,y,3],[0,0,-1])
+      for(const [x,y] of [[.49,.71],[.70,.69]])assert.equal(rear(x,y).tag,2,'boot and fender brake sections both light up')
+      for(const [x,y] of [[.5,.75],[.85,.78]])assert(rear(x,y).tag>0&&rear(x,y).tag<1,'clear indicator is independent of braking')
+      assert.notEqual(rear(.635,.716).tag,2,'the boot shut separates the two lamp sections')
+    }
+    for(const z of [.53,.688]){
+      const bore=sample([2,.237,z],[-1,0,0]),rim=sample([2,.286,z],[-1,0,0])
+      assert.equal(bore.tag,0);assert(rim.tag>0&&rim.tag<1&&rim.p.x-bore.p.x>.016)
+    }
+    // In the middle of the windscreen the dashboard, not a continuation
+    // of the painted bonnet, must be the first visible surface.
+    const dash=sample([.29,3,-.58],[0,-1,0]),floor=sample([0,3,.91],[0,-1,0])
+    assert(dash.tag>=0&&dash.tag<1&&dash.p.y<.92)
+    assert(floor.tag===0&&floor.p.y<.54)
+  })
+})
+
+test('the wide black stock wing is removable throughout its span',()=>{
+  stock((car,sample)=>{
+    const ys=()=>[-.94,-.35,0,.35,.94].map(x=>sample([x,3,2.088],[0,-1,0]))
+    const stock=ys();assert(stock.every(({p,tag})=>p.y>1.44&&tag>=0&&tag<.1))
+    car.userData.customize(0xc5c8cb,false,0xffffff,'ZXC',fitPart(0,4,1))
+    assert(ys().every(({p})=>p.y<1),'both the foil and the uprights are cut from the stock mesh')
+  })
 })

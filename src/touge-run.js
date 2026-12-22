@@ -1,7 +1,7 @@
 import {profiles} from './physics/profiles.js'
 import { Drift } from './drift.js'
 import { configureDrive } from './physics/session.js'
-import { stepSeconds,ruleset,axleRuleset } from './physics/version.js'
+import { stepSeconds,ruleset,axleRuleset,hasAxleRules } from './physics/version.js'
 import {tougeVersion,mountainRoute} from './mountain-contract.js'
 import { tougeCourse,passIndex } from './touge-track.js'
 
@@ -26,11 +26,12 @@ export function formatTime(ticks) {
 // Reuse the same course and setup for the runner and a replay. Time Attack
 // records the precise quantized commands that were consumed, not a path.
 export function setupPass(game,direction,options={}) {
-  if(game.handling || ![1,-1].includes(direction))return false
+  const version=options.version??ruleset
+  if(game.handling || ![1,-1].includes(direction) || !hasAxleRules(version))return false
   game.course=tougeCourse(direction,options.index??passIndex)
   Object.assign(game.player,{s:0,x:0,v:0,gear:1,rpm:900})
   game.curvature=game.course.curvature(0)
-  return configureDrive(game,options.preset==='pro'?'pro':'sport',options.tuning,options.analog,options.version===axleRuleset?axleRuleset:ruleset)
+  return configureDrive(game,options.preset==='pro'?'pro':'sport',options.tuning,options.analog,version)
 }
 
 function write(buffer,index,command) {
@@ -124,7 +125,7 @@ export function decodePass(json,direction,index=passIndex) {
   try{
     const {format,course,index:storedIndex,layout,ruleset:version,direction:d,ticks,hits,profile,check,inputs}=JSON.parse(json)
     const expected=ghostLayout(index)
-    if(storedIndex!==expected.index || layout!==expected.layout || format!==ghostVersion || course!==tougeVersion || (version!==ruleset&&version!==axleRuleset) ||
+    if(storedIndex!==expected.index || layout!==expected.layout || format!==ghostVersion || course!==tougeVersion || !hasAxleRules(version) ||
        direction!==d || ![1,-1].includes(d) || !range(ticks,2400,frameLimit)||!range(hits,0,Math.floor(ticks/60)) ||
        !range(profile.variant,0,profiles.length-1)||!range(profile.rim,0,3)||!range(profile.paint,0,6)||
        typeof profile.stripe!=='boolean'||typeof inputs!=='string'||

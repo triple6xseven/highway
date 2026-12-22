@@ -76,12 +76,12 @@ The garage stores cosmetics in `saved.tunes` and performance settings in `saved.
 
 `validateTuning(value)` returns a frozen defensive copy or null. Unknown keys, versions, incomplete maps, non-numeric entries and out-of-range values fail validation. `getSetup(id, tuning)` reconstructs the setup from the registry, falling back to Street on malformed local data. Callers handling incoming or replay data should reject invalid tuning before requesting a setup. LAN currently carries cosmetics only.
 
-Increment `PROFILE_VERSION` when the stock registry changes and `TUNING_VERSION` when offset units, ranges, presets or the saved tuning schema change. Both participate in the physics ruleset. Keep IDs stable across save versions.
+Treat registry IDs and the positional ghost wire format as a compatibility contract. A change to a car’s stock mechanics versions the input ruleset and retains the old setup for historical input tapes; it does not by itself require a new positional format. Version tuning data when its offset units, ranges, presets or saved schema change. Keep IDs stable across save versions.
 
 Run `node --test tests/profiles.test.js` to check profile invariants, horsepower, preset changes, serialization, validation and the boundaries of every control.
 
 ### ZXC mobile
 
-ID 31 appends a 1,345 kg silver and cobalt touring coupé. The factory 743 Nm RWD tune has a close-ratio V8, short shifts, 49° of steering lock, more front grip and low engine braking. As rear slip builds, the steering rack aligns to flow at the front axle and the clutch limits excess wheelspin against the rear tyre budget. Reducing Countersteer restores more manual control. Neither system writes position, yaw or speed. Classic and Adrenaline retain their existing handling paths.
+ID 31 is the 1,345 kg silver and cobalt touring coupé. Its 900 Nm V8 drives the rear axle. On throttle the rear slicks provide stronger longitudinal bite when pointed straight; steering into a slide progressively trades that bite for wheelspin. Lateral forces still come from the normal combined-slip tyre model. A small, adjustable amount of rack trail responds to local front-wheel flow: opposite lock and throttle lift are the driver’s choices. Neither the clutch nor the rack writes pose, yaw rate or speed.
 
-The Sport / Street bench on dry level ground measures 4.28 s to 100 km/h, 312 km/h peak and 35.7 m braking from 100 km/h.
+On level, dry Sport / Street asphalt the bench measures **1.99 s to 100 km/h**, 318 km/h peak, and 36.8 m to stop from 100 km/h. This is measured under throttle without nitro; grades and surface grip change the result. Classic keeps its arcade donor rules and Adrenaline keeps the universal assisted launch. Earlier input tapes and suspended drives use the former 743 Nm setup, not the current tune.

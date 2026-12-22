@@ -48,7 +48,7 @@ export const streetBench=[
   {name:'Bingo',secondsTo100:4.12,peakKmh:298,stopMetres:36.3},
   {name:'Nightclaw',secondsTo100:5.14,peakKmh:310,stopMetres:37.4},
   {name:'Emberjack',secondsTo100:4.56,peakKmh:228,stopMetres:39},
-  {name:'ZXC mobile',secondsTo100:4.28,peakKmh:312,stopMetres:35.7},
+  {name:'ZXC mobile',secondsTo100:1.99,peakKmh:318,stopMetres:36.8},
   {name:'RAMANCHIK',secondsTo100:7.37,peakKmh:237,stopMetres:40.5}
 ]
 import {paints,validCoat,paintOf,swatch} from './paint.js'

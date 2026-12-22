@@ -73,8 +73,8 @@ function combine(base,parts,replaceWing){
 
 // Trunk height at the two mounting rails, in cm in model order. A hatch
 // places the lip on the roof edge instead of the glass, a pickup on the gate.
-const deck=[80,90,90,96,80,77,80,70,91,75,77,83,83,97,92,83,87,74,95,70,81,88,78,100,87,80,83,89,80,97,73,89]
-const lip=[80,91,90,81,81,80,79,68,90,73,76,81,82,113,91,83,86,72,94,68,80,86,77,116,87,80,82,89,80,97,68,88]
+const deck=[80,90,90,96,80,77,80,70,91,75,77,83,83,97,92,83,87,74,95,70,81,88,78,100,87,80,83,89,80,97,73,93]
+const lip=[80,91,90,81,81,80,79,68,90,73,76,81,82,113,91,83,86,72,94,68,80,86,77,116,87,80,82,89,80,97,68,92]
 
 function rearWing(p,shape,style,{body,edge,stripe,shade,carbon,black,silver}){
   const rod=shape===30,pickup=shape===13||shape===23,hatch=shape===3

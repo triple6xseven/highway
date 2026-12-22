@@ -82,6 +82,17 @@ const stockProfiles = [
   })
 ]
 
+// Input tapes recorded with ID 31 on older rulesets retain their original
+// engine, tyres and rack. Keep the donor and period specifications explicit.
+const legacyZxc=define({...stockProfiles[2],name:'ZXC mobile',description:'High-rev drift V8',
+  mass:1345,torque:743,grip:1.235,finalDrive:3.89,wheelbase:2.705,frontWeight:.504,inertia:1980,cgHeight:.445,track:1.75,steeringRate:5.52,
+  lock:49*radians,diff:.74,stiffness:10.45,damping:.73,brakeBias:.602,drag:.73,shiftTime:.086,
+  idle:980,redline:8760,engineBrake:36,balance:.025,driftPack:true,
+  gears:[2.74,1.976,1.54,1.259,1.075,.893],
+  curve:[[980,.42],[2200,.68],[3500,.89],[4860,.99],[5780,1],[7280,.92],[8230,.82],[8760,.735]],
+  style:'Quick steering, a close-ratio V8 and tall second gear. Leave room for the wide rear track.',
+  drift:'Flick in on power. Release the handbrake early and feed in gas to stretch the slide.'})
+
 // These chassis share engine families with the original fleet. Front load,
 // flywheel response, gearing, torque delivery and steering stay model-specific.
 const specials = {
@@ -105,13 +116,11 @@ const specials = {
     curve:[[800,.61],[1800,.8],[3000,.93],[4360,1],[5600,.945],[6400,.894],[6800,.812]],
     style:'Unwind the steering as the blower comes in. Use the tall upper gears on straights.',
     drift:'The big rear tyres take a set before breaking loose. Feed in power as the slide settles.'},
-  'ZXC mobile':{wheelbase:2.705,frontWeight:.504,inertia:1980,cgHeight:.445,track:1.75,steeringRate:5.52,
-    lock:49*radians,diff:.74,stiffness:10.45,damping:.73,brakeBias:.602,drag:.73,shiftTime:.086,
-    idle:980,redline:8760,engineBrake:36,balance:.025,driftPack:true,
-    gears:[2.74,1.976,1.54,1.259,1.075,.893],
-    curve:[[980,.42],[2200,.68],[3500,.89],[4860,.99],[5780,1],[7280,.92],[8230,.82],[8760,.735]],
-    style:'Quick steering, a close-ratio V8 and tall second gear. Leave room for the wide rear track.',
-    drift:'Flick in on power. Release the handbrake early and feed in gas to stretch the slide.'},
+  'ZXC mobile':{...legacyZxc,torque:900,frontWeight:.465,balance:-.05,diff:.64,driftPack:false,
+    rearDriveGrip:1.61,rackTrail:.24,
+    curve:[[980,.64],[2200,.85],[3500,.98],[4860,1],[5780,.99],[7280,.92],[8230,.82],[8760,.735]],
+    style:'Open the throttle with the wheel straight. The rear slicks put the V8 down hard.',
+    drift:'Roll into the power to loosen the tail. Catch it with opposite lock and ease off to regain grip.'},
   Emberjack:{wheelbase:2.67,inertia:1660,frontWeight:.478,cgHeight:.567,track:1.62,steeringRate:3.15,
     lock:38*radians,diff:.74,damping:.59,stiffness:8.9,brakeBias:.579,drag:.975,shiftTime:.217,
     engineBrake:79,redline:6300,gears:[2.78,1.91,1.47,1.14,.93,.797],
@@ -204,8 +213,9 @@ export function tuneCustom(tuning, changes) {
   return validateTuning({version:TUNING_VERSION, preset:'custom', custom:{...base, ...changes}})
 }
 
-export function getSetup(variant, tuning, legacyBingo=false) {
-  const base = legacyBingo&&variant===bingoId?legacySkyfin:Number.isInteger(variant) && profiles[variant] || profiles[0]
+export function getSetup(variant, tuning, legacyBingo=false, legacyZxcTune=legacyBingo) {
+  const base = legacyBingo&&variant===bingoId?legacySkyfin:
+    legacyZxcTune&&variant===31?legacyZxc:Number.isInteger(variant) && profiles[variant] || profiles[0]
   const valid = validateTuning(tuning)
   if (!valid || valid.preset === 'street') return base
   const offsets = tuningPresets[valid.preset] ?? valid.custom

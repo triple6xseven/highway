@@ -48,7 +48,8 @@ test('each garage body is distinct, bounded and cached',()=>{
     assert.equal(car.userData.shadow.parent,car)
     assert.equal(car.userData.exhaust.length,i===1||i>=5?2:4)
     for(const [x,y,z] of car.userData.exhaust){
-      assert.ok(Math.abs(x)<.95 && y>0 && y<.3 && z>2.25)
+      if(i===31)assert.ok(x>1&&x<1.10&&y>0&&y<.3&&z>.45&&z<.8&&car.userData.exhaustSide===1)
+      else assert.ok(Math.abs(x)<.95 && y>0 && y<.3 && z>2.25)
     }
     const geometries=new Set()
     let meshes=0,triangles=0
