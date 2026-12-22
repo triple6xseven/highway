@@ -2,6 +2,7 @@ import {environment} from './paving.js'
 import * as T from 'three'
 import {Geometry} from './prop-geometry.js'
 import {elevation,wrap} from './atlas.js'
+import {trafficRoadPose} from '../traffic-road-pose.js'
 import {visitTraffic} from './traffic.js'
 import {uploadPrefix} from '../buffer-prefix.js'
 
@@ -43,7 +44,7 @@ function body(truck){
     box(0,.35,2.067,1.8,.24,.055,black)
   }
   for(const s of [-1,1]){
-    for(const z of truck?[-3.72,2.75,4.01]:[-1.28,1.29])box(s*w*.47,.055,z,.28,.61,.69,black)
+    for(const z of truck?[-3.72,2.75,4.01]:[-1.28,1.29])box(s*w*.47,0,z,.28,.665,.69,black)
     box(s*w*.35,.62,len*.5+.022,.41,.154,.051,0xff2649,2)
     box(s*w*.35,.67,-len*.5-.022,.28,.15,.051,0xe9f9ff,2)
     const side=(x,z0,z1,y0,y1,color,kind=0)=>{
@@ -134,9 +135,14 @@ export function makeCityTraffic(scene,u){
       const paint=car.truck?4+car.id%2:car.id%4,m=batches[+car.truck]
       if(paintCounts[paint]===limitPerPaint)return
       paintCounts[paint]++
-      const angle=Math.atan((elevation(x,z+2)-elevation(x,z-2))*.25)
-      pose.rotation.set(-angle,car.speed>0?Math.PI:0,0,'XYZ')
-      matrix.makeRotationFromEuler(pose.rotation).setPosition(x,y,z)
+      // Fit the painted grade AND crossfall beneath the actual axles. Four
+      // heights cover a long truck as well as a sedan without a terrain scan.
+      const dir=car.speed>0?-1:1,halfWidth=(car.truck?2.45:1.92)*.47
+      const front=(car.truck?-3.72:-1.28)*dir,rear=(car.truck?4.01:1.29)*dir
+      const a=elevation(x-halfWidth,z+front),b=elevation(x+halfWidth,z+front)
+      const c=elevation(x-halfWidth,z+rear),d=elevation(x+halfWidth,z+rear)
+      const gx=(b-a+d-c)/(4*halfWidth),gz=((c-a)+(d-b))/(2*(rear-front))
+      trafficRoadPose(matrix,x,(a+b)*.5-gz*front,z,0,-dir,gx,gz)
       // The shader only uses xyz of the transformed point. The spare w
       // components carry the palette entry and the existing brake signal.
       matrix.elements[3]=paint

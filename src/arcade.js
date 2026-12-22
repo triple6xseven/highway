@@ -1,7 +1,7 @@
 import {endTouches} from './physics/endwise.js'
 import {collection} from './collection.js'
 import {rampRoll} from './physics/air-chassis.js'
-import { travelLimit,hasDrive3Rules,continuousSupport,hasBodyContactRules } from './physics/version.js'
+import { travelLimit,hasDrive3Rules,continuousSupport,hasBodyContactRules,hasCrestRules } from './physics/version.js'
 import { stepWeather } from './conditions.js'
 import { driveArcade } from './physics/session.js'
 import {resetContact} from './physics/vehicle.js'
@@ -142,7 +142,8 @@ function airborneRampTouch(ramp,start,end,x0,x1,half,altitude,vy,pull,dt){
     rampGap(ramp,start+ds*enter,altitude,vy,pull,dt*enter)>=-1e-8
 }
 
-function jump(p,dt,ramps,slope,start,setup,continuous,bodyContact,startX){
+function jump(p,dt,ramps,slope,start,setup,version,startX){
+  const continuous=continuousSupport(version),bodyContact=hasBodyContactRules(version)
   const ground=arcadeHeight(p.s)
   const modern=p.dynamics?.deflection!=null
   p.recovery=Math.max(0,p.recovery-dt)
@@ -246,10 +247,28 @@ function jump(p,dt,ramps,slope,start,setup,continuous,bodyContact,startX){
     p.airborne=true
   }
   const g=modern?roadGravity+.00048*p.v*p.v:gravity
-  if(!p.airborne&&p.v>(modern?22:48)&&!p.recovery&&p.crestLoad>g*1.12){
-    if(modern)p.dynamics.flightGravity=g
-    p.airV=slope*p.v+(modern?clamp(p.dynamics.heaveRate,.12,.58):.64)
-    p.airborne=true
+  if(!p.airborne&&p.v>(modern?22:48)&&!p.recovery){
+    if(p.crestLoad>g*1.12){
+      if(modern)p.dynamics.flightGravity=g
+      p.airV=slope*p.v+(modern?clamp(p.dynamics.heaveRate,.12,.58):.64)
+      p.airborne=true
+    }else if(hasCrestRules(version)&&p.crestLoad>g&&p.dynamics.support<.3){
+      // Removing the extra margin frees the tyres when the ribbon can no
+      // longer support the car, even with its existing aerodynamic load.
+      // Keep that same load in flight. Unlike the large, already supported
+      // jumps above, this marginal release needs no extra spring kick.
+      const grade=(arcadeHeight(p.s+1)-arcadeHeight(p.s-1))*.5
+      const delta=p.v*dt
+      // At the exact threshold, require that the next tangent really
+      // separates from the sampled deck. A sub-step zero-gap release
+      // must not toggle flight and consume the landing recovery window.
+      if(grade*delta-.5*g*dt*dt>arcadeHeight(p.s+delta)-ground+1e-6){
+        slope=grade
+        p.dynamics.flightGravity=g
+        p.airV=slope*p.v
+        p.airborne=true
+      }
+    }
   }
   if(p.airborne){
     p.altitude=ground+p.airY;p.flight=0
@@ -291,6 +310,7 @@ function courtesy(x,s,v,other){
 function moveTraffic(race,dt){
   const {traffic,player:p,ramps,seed}=race
   const width=1.94+1.6*Math.abs(Math.sin(p.yaw))
+  const worldFlight=hasCrestRules(race.surface?.version)
   for(let i=0;i<traffic.length;i++){
     const c=traffic[i]
     const d=c.s-p.s
@@ -334,17 +354,58 @@ function moveTraffic(race,dt){
     c.brake=target<c.v-.9||gap<9&&nearest<2?1:0
     c.v+=clamp(target-c.v,-10*dt,4*dt)
     c.v=Math.min(c.v,Math.max(0,nearest+(gap-6)/dt))
+    const start=c.s
     c.s+=c.v*dt
-    poseTraffic(c,ramps)
+    poseTraffic(c,ramps,worldFlight,start)
   }
 }
 
-function poseTraffic(c,ramps){
+// Lip geometry is immutable for a run; this cache is neither checkpoint nor
+// network state. The same station and speed always produce the same pose.
+const lipFrames=new WeakMap()
+const roadSlope=s=>(arcadeHeight(s+.125)-arcadeHeight(s-.125))*4
+function trafficRampPose(c,ramp,past){
+  let lip=lipFrames.get(ramp)
+  if(!lip){
+    const deckSlope=ramp.height/ramp.length,grade=roadSlope(ramp.s)
+    lip={height:arcadeHeight(ramp.s)+ramp.height,deckSlope,slope:grade+deckSlope}
+    lipFrames.set(ramp,lip)
+  }
+  if(past<=0){
+    c.airY=ramp.height*(1+past/ramp.length)
+    const grade=roadSlope(c.s)
+    c.airPitch=Math.atan(grade+lip.deckSlope)-Math.atan(grade)
+    return
+  }
+  if(c.v<=0)return
+  const t=past/c.v
+  // At <=36 m/s the greatest downward curvature of this highway demands
+  // <12 m/s². Relative clearance must already be negative after 1.3 s
+  // even at the fastest lane speed; never resurrect a landed car.
+  if(t>1.3)return
+  c.airY=Math.max(0,lip.height+past*lip.slope-.5*gravity*t*t-arcadeHeight(c.s))
+  if(c.airY){
+    const grade=roadSlope(c.s)
+    // Let the nose settle towards the receiving road instead of snapping
+    // level on the first grounded tick. The body does not point straight
+    // down when a slow driver rolls off a lip.
+    c.airPitch=(Math.atan(lip.slope)-Math.atan(grade)-.48*t)*clamp(c.airY/.25,0,1)
+  }
+}
+
+function poseTraffic(c,ramps,worldFlight=false,start=0){
+  const raised=c.airY>0
   c.airY=c.airPitch=0
   for(const ramp of ramps){
     if(Math.abs(ramp.x-c.x)>1.65)continue
     const past=c.s-ramp.s
-    if(past< -ramp.length||past>35)continue
+    if(past< -ramp.length||past>(worldFlight?47:35))continue
+    if(worldFlight){
+      // A stopped stream can restart within a metre of the lip. Once a
+      // car is grounded beyond it, gaining speed cannot create a jump.
+      if(start<=ramp.s||raised)trafficRampPose(c,ramp,past)
+      return
+    }
     if(past<0){
       c.airY=ramp.height*(1+past/ramp.length)
       c.airPitch=.117
@@ -754,7 +815,7 @@ export class Arcade {
     const traction=stepWeather(this)
     const slope=this.handling?driveArcade(this,dt,input):drive(p,dt,input,traction)
     this.updateRamps()
-    jump(p,dt,this.ramps,slope,start,hasDrive3Rules(this.surface?.version)?this.setup:null,continuousSupport(this.surface?.version),hasBodyContactRules(this.surface?.version),startX)
+    jump(p,dt,this.ramps,slope,start,hasDrive3Rules(this.surface?.version)?this.setup:null,this.surface?.version,startX)
     if(this.duel)sharedTraffic(this)
     else moveTraffic(this,dt)
     const c=Math.cos(p.yaw),s=Math.sin(p.yaw)

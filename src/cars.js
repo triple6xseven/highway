@@ -10,6 +10,7 @@ import {ocean} from './city/ocean.js'
 import { lampAnchor, optics } from './illumination.js'
 import {fadeBatch,put,flush} from './visibility.js'
 import {ChangedRows,uploadPrefix} from './buffer-prefix.js'
+import {trafficRoadPose} from './traffic-road-pose.js'
 import { belowDeck } from './arcade-track.js'
 import * as THREE from 'three'
 import {alphabet,writeGlyphs} from './plate.js'
@@ -2154,12 +2155,26 @@ export function makeTraffic(scene,sky,at,visibility) {
       const depth=rear?-d:d
       if(depth< -15||depth>=end||car.alive===false)continue
       if(arcade&&depth< -3.8&&Math.abs(car.x-player.x)<2.06)continue
-      at(d,car.x,pose.position)
-      at(d+1,car.x,tangent).sub(pose.position)
-      pose.position.y+=car.airY||0
-      pose.rotation.set(Math.atan(tangent.y)+(car.airPitch||0),
-        -Math.atan2(tangent.x,-tangent.z)-(car.yaw||0),0,'YXZ')
-      pose.updateMatrix()
+      if(car.airY||car.airPitch){
+        // Airborne/replay poses carry pitch relative to the local road.
+        at(d,car.x,pose.position)
+        at(d+1,car.x,tangent).sub(pose.position)
+        pose.position.y+=car.airY||0
+        pose.rotation.set(Math.atan(tangent.y)+(car.airPitch||0),
+          -Math.atan2(tangent.x,-tangent.z)-(car.yaw||0),0,'YXZ')
+        pose.updateMatrix()
+      }else{
+        // The flat-width ribbon shears sideways through the bends. Sample
+        // the wheelbase instead of inventing a bank from its steering yaw.
+        const back=at(d-1.377,car.x,pose.position),front=at(d+1.377,car.x,tangent)
+        let fx=front.x-back.x,fz=front.z-back.z
+        const gz=(front.y-back.y)/fz
+        if(car.yaw){
+          const c=Math.cos(car.yaw),s=Math.sin(car.yaw),x=fx
+          fx=c*x-s*fz;fz=s*x+c*fz
+        }
+        trafficRoadPose(pose.matrix,(back.x+front.x)*.5,(back.y+front.y)*.5,(back.z+front.z)*.5,fx,fz,0,gz)
+      }
       // Keep the original fleet's appearance when race IDs wrap past 39.
       const slot=car.id%capacity
       const shape=slot%3,paint=slot%4,mesh=bodies[shape],row=mesh.count

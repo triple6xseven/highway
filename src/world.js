@@ -1,6 +1,7 @@
 import {damageFlicker} from './visual-grace.js'
 import {ChaseMount,chaseMountAllowed} from './chase-mount.js'
 import {chassisPose} from './tumble-presentation.js'
+import {nearHighwaySupport,supportHighwayWheels} from './highway-wheel-support.js'
 import {sceneryOwner} from './scenery-owner.js'
 import {lazyScene} from './lazy-scene.js'
 import {cityScenePreparation,releaseCityMaps} from './city-scene-preparation.js'
@@ -919,13 +920,15 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       chassisPose(hero,p,p.x,heroY+flightPose.rise,0,bodyGrade+pitch,modelYaw,bodyBank,pitch,
         p.airY+flightPose.rise,race.setup?.cgHeight,rollBody+(flightPose.roll||0),endBody+(flightPose.end||0),supportX,supportZ)
     }
+    const supportExterior=arcade&&!race.cinematic&&!race.worldReplay&&!race.match&&!race.openLAN&&!race.localRiders?.length&&hero.visible&&!studio&&!rear&&
+      nearHighwaySupport(race.surface?.version,p,hero.position.y)&&supportHighwayWheels(hero,at,tmp,grade)
     try{
       staging?.menu?.(scene)
       lens.draw(scene,camera,fromSeat?rush*.48:rush,
         fromSeat?renderer=>seatCamera.render(renderer,p,rack.angle,hero.userData.paint,u.submerged.value,w,h,race.setup?.redline):
         fp&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,race.time,look):undefined)
     }finally{
-      if(showFlight){
+      if(showFlight||supportExterior){
         chassisPose(hero,p,p.x,heroY,0,bodyGrade+p.airPitch,modelYaw,bodyBank,p.airPitch,p.airY,race.setup?.cgHeight,rollBody,endBody,supportX,supportZ)
       }
       staging?.finish?.()

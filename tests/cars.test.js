@@ -140,8 +140,18 @@ test('traffic keeps the three bodies, independent paint and brakes within four d
       const d=car.s-player.s
       const pos=at(d,car.x,new T.Vector3())
       pos.y+=car.airY
-      const expected=new T.Matrix4().makeRotationFromEuler(new T.Euler(
-        Math.atan(.08)+car.airPitch,-Math.atan(.17),0,'YXZ')).setPosition(pos)
+      const expected=new T.Matrix4()
+      if(car.airY){
+        expected.makeRotationFromEuler(new T.Euler(
+          Math.atan(.08)+car.airPitch,-Math.atan(.17),0,'YXZ'))
+      }else{
+        // Independent orthonormal basis for the plane y=-.08*z.
+        // Each tyre rests on the same road, not just the centre point.
+        const f=new T.Vector3(.17,.08,-1).normalize()
+        const up=new T.Vector3(0,1,.08).normalize()
+        expected.makeBasis(new T.Vector3().crossVectors(f,up).normalize(),up,f.negate())
+      }
+      expected.setPosition(pos)
       assert(m.elements.every((v,n)=>Math.abs(v-expected.elements[n])<1e-5))
     }
   }

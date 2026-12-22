@@ -68,7 +68,7 @@ test('a descent onto the middle of the deck actually loads the springs next tick
 
 test('a natural crest arc clears generated ramp two without an artificial second launch',()=>{
   const results=[]
-  for(const version of [archived,ruleset]){
+  for(const version of [archived,archived+'-body2',ruleset]){
     const g=new Arcade(23,0,{seat:0,traffic:false})
     assert(chooseDrive(g,'sport'));g.surface.version=version
     const p=g.player,s=2890/7
@@ -79,9 +79,12 @@ test('a natural crest arc clears generated ramp two without an artificial second
       g.step(dt,{throttle:.7})
       if(p.airborne&&(!flying))crests++
       if(flying&&p.airborne&&p.flight<flight-.001)restarts++
+      // A new physical crest farther down the ribbon is not a relaunch
+      // on this lip. Stop once the tested crest arc really ended.
+      if(flying&&!p.airborne)break
     }
     assert.equal(crests,1);assert.equal(g.hits,0)
     results.push([restarts,p.landings])
   }
-  assert.deepEqual(results,[[1,0],[0,1]])
+  assert.deepEqual(results,[[1,0],[0,1],[0,1]])
 })
