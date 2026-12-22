@@ -18,8 +18,10 @@ try{
   const tap=s=>{console.log('Tap',s);return page.locator(s).tap()},load=()=>page.waitForFunction(()=>window.highwayReport?.().draws>0),book=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('highway.afterglow.v1')))
   const workshop=async()=>{await tap('#openGarage');await tap('#garageTuning')},raw='#tunePresets [data-preset=zxc-raw]'
   console.log('Open',base);await page.goto(base);await load();await workshop()
-  const parts='.setupNav [data-page=parts]',quick='.setupNav [data-page=quick]',library='.setupNav [data-page=saved]'
+  const parts='.setupNav [data-page=parts]',adjust='.setupNav [data-page=adjust]',quick='.setupNav [data-page=quick]',library='.setupNav [data-page=saved]'
   const checkGrip=async()=>{
+    if(!await page.locator('.setupSummary').evaluate(n=>n.open))await tap('.setupSummary > summary')
+    assert(await page.locator('#setupGrip').isVisible())
     const tune=(await book()).tuning[31],stock=nominalTyreGrip(getSetup(31)),fitted=nominalTyreGrip(getSetup(31,tune))
     const units=v=>v.toFixed(2)+' μ',keys=['frontLong','rearLong','frontCorner','rearCorner']
     const values=await page.locator('#setupGrip dd').allTextContents()
@@ -33,10 +35,13 @@ try{
   await page.locator('#tunePart-compound').selectOption('drag');const drag=await checkGrip()
   await page.locator('#tunePart-compound').selectOption('drift');const drift=await checkGrip()
   assert(+drag[0].split(' ')[0]>+drift[0].split(' ')[0])
-  await tap('button[aria-label="Increase Grip balance"]');assert.notDeepEqual(await checkGrip(),drift)
-  await page.locator('#tuneSystem').selectOption('powertrain');await page.locator('#tunePart-engine').selectOption('2')
+  await tap(adjust);assert.equal(await page.locator('#tuneSystem').inputValue(),'tires');await tap('button[aria-label="Increase Grip balance"]');assert.notDeepEqual(await checkGrip(),drift)
+  await tap(parts);await page.locator('#tuneSystem').selectOption('powertrain');await page.locator('#tunePart-engine').selectOption('2')
   await tap(quick);await tap(raw);assert.equal(await page.locator(raw).getAttribute('aria-pressed'),'true');assert.equal((await book()).tuning[31].parts.engine,2)
   const rawFigures=await checkGrip();await tap(parts);assert(await page.locator('#rawPartsNote').isVisible());assert(!await page.locator('#tunePart-engine').isVisible())
+  await tap(adjust);assert(await page.locator('#rawPartsNote').isVisible());assert(!await page.locator('#tuneFine-balance').isVisible())
+  assert.match(await page.locator('#setupActive').textContent(),/ZXC Raw/i)
+  assert.match(await page.locator('#setupInstalled').textContent(),/Stock/i)
   await tap(library);await page.locator('#setupName').fill('Raw + parked drift');await tap('#setupSave');assert.equal(await page.locator('#setupSlot option').count(),1)
   await tap(quick);await tap('#next');assert(!await page.locator(raw).isVisible());await tap('#prev');assert(await page.locator(raw).isVisible())
   await tap('#tunePresets [data-preset=street]');await tap(parts);assert.equal(await page.locator('#tunePart-engine').inputValue(),'2')

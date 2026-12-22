@@ -351,3 +351,20 @@ Check that a stopped sideways Sport car can regain forward travel, that a manual
 After building, `node tests/highway-touch-recovery-live.mjs` exercises the real Highway HUD. Use `--thumb` or `--portrait` for alternative layouts. The second finger must not steal steering from the first; no public endpoint is needed. `node tests/recovery-wings-live.mjs` checks the cue's motion, audio and retirement in Chromium.
 
 For the CPU-only scenery comparison, run `node tests/bench-coast-reflectors.mjs /path/to/old/checkout` with dependencies installed in both checkouts. It compares all coastline instance transforms and fades, then times just the coastline update. It does not report frame rate, physical iPhone thermals or GPU time.
+
+## Garage tuning and cold pass entry
+
+After `npm run build`, run `node tests/garage-tuning-fit-live.mjs`,
+`node tests/garage-workshop-ui.mjs`, and `node tests/zxc-raw-ui.mjs`.
+The fit check uses a clean touch profile, including compact landscape and
+portrait, and verifies that the page switcher stays accessible when a
+lower control is focused. The full flows cover tuning, saved builds and
+reloading into a real drive. `node tests/garage-library-actions.mjs`
+covers two-tab storage conflicts and confirm/cancel without a WebGL scene.
+
+For lossless cold-entry comparisons, run
+`node tests/bench-pass-prop-bake.mjs /path/to/old/checkout` and
+`node tests/bench-pass-hud-local-replays.mjs /path/to/old/checkout`.
+Both check the exact output as well as time on CPU, not the whole rendered
+frame or physical iPhone FPS. The HUD fixture covers one film shared by
+both medals and different films attached to Time and Drift separately.

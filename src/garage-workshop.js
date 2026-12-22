@@ -1,10 +1,11 @@
 import {nominalTyreGrip} from './garage-tyres.js'
 import {ZXC_RAW_PRESET,getSetup,selectPreset,tuneCustom,tuneParts,tuneAdvanced,tuningPresets,tuningRanges} from './physics/profiles.js'
 import {upgradeSlots,advancedControls} from './physics/upgrade-parts.js'
-import {MAX_SAVED_SETUPS,MAX_SETUP_NAME,listSetups,saveSetup,loadSetup,renameSetup,deleteSetup,setupError} from './garage-setups.js'
+import {installSetupLibrary,savedSetupSection} from './garage-setup-library.js'
 
 const percent=n=>Math.round(n*100)+'%'
 const title=s=>s[0].toUpperCase()+s.slice(1)
+const presetLabel=key=>key===ZXC_RAW_PRESET?'ZXC Raw':title(key)
 const fields={
   balance:['Grip balance',n=>n===0?'Neutral':percent(Math.abs(n))+(n>0?' front':' rear'),'Shifts available grip between the front and rear tyres, both for cornering and straight-line force. It does not move the car’s weight.','More rear grip steadies corner exits.','More front grip sharpens turn-in.'],
   brakeBias:['Front brake bias',percent,'Splits braking force between the front and rear wheels.','More rear braking helps the car rotate.','More front braking keeps the rear steadier.'],
@@ -25,7 +26,6 @@ const advancedGroups={tires:['frontResponse','rearResponse'],powertrain:['gear1'
 const advancedEnds={frontResponse:['Front lateral force builds more gradually.','Front lateral force builds faster.'],rearResponse:['Rear lateral force builds more gradually.','Rear lateral force builds faster.'],rackSpeed:['Steering follows your input more slowly.','Steering follows your input more quickly.'],brakePressure:['Full braking requests less force.','Full braking requests more force; grip remains the limit.']}
 const gearEnds=['A taller gear travels farther per engine revolution.','A shorter gear accelerates harder at the same engine speed.']
 const presets={street:'Factory balance for everyday driving.',drift:'More steering travel and differential lock for longer slides.',grip:'Firmer suspension and a freer differential for precise cornering.',highway:'Taller gearing and gentler steering for fast, open roads.',[ZXC_RAW_PRESET]:'Original ZXC handling: the tail breaks loose under power and needs an early catch. Uses its original stock equipment; your workshop parts and adjustments are kept for other presets.',custom:'Your own fine adjustments. Installed parts stay on the car when you change a quick setup.'}
-const errors={name:`Enter a name between 1 and ${MAX_SETUP_NAME} characters.`,duplicate:'That name is already in use for this car.',limit:`All ${MAX_SAVED_SETUPS} slots are full. Replace or delete a setup.`,missing:'That saved setup is no longer available.'}
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n}
 function button(text){const b=el('button','',text);b.type='button';return b}
 function pressed(b,yes){b.setAttribute('aria-pressed',String(yes))}
@@ -34,36 +34,38 @@ function pressed(b,yes){b.setAttribute('aria-pressed',String(yes))}
 // neither the DOM nor the car mesh is rebuilt on an animation frame or slider input.
 export function installSetupWorkshop(panel,saved,commit){
   panel.innerHTML=`
-    <div class="setupNav" role="group" aria-label="Tuning pages"><button type="button" data-page="quick">Quick setup</button><button type="button" data-page="parts">Parts &amp; tuning</button><button type="button" data-page="saved">My setups</button></div>
+    <div class="setupHeader"><span>Active preset <strong id="setupActive"></strong></span><span id="setupInstalled"></span></div>
+    <div class="setupNav" role="group" aria-label="Tuning pages">
+      <button type="button" data-page="quick" aria-controls="setupQuick">Presets</button>
+      <button type="button" data-page="parts" aria-controls="setupSystemPage">Parts</button>
+      <button type="button" data-page="adjust" aria-controls="setupSystemPage">Adjustments</button>
+      <button type="button" data-page="saved" aria-controls="setupSaved">My setups</button>
+    </div>
     <p class="setupNotice" role="status" hidden></p>
-    <section data-view="quick" aria-label="Quick setup">
-      <h3>Quick setup</h3><div id="tunePresets" role="group" aria-label="Handling preset"></div>
+    <div class="setupScroll">
+    <section id="setupQuick" data-view="quick" aria-label="Quick presets">
+      <div id="tunePresets" role="group" aria-label="Handling preset"></div>
       <p id="tunePresetHint"></p><p id="quickSetupTip" class="setupTip">Quick setups change fine adjustments, not installed parts.</p>
     </section>
-    <section data-view="parts" aria-label="Parts and fine adjustments" hidden>
+    <section id="setupSystemPage" data-view="system" aria-label="Parts and fine adjustments" hidden>
       <p id="rawPartsNote" class="setupTip" hidden>ZXC Raw runs the original stock build. Select another quick setup to use or edit your stored parts.</p>
       <div id="editableParts"><label class="setupSys" for="tuneSystem"><span>System</span><select id="tuneSystem"></select></label>
       <div id="tuneFittings"></div></div>
     </section>
-    <section data-view="saved" aria-label="Saved setups" hidden>
-      <h3>My setups <small id="setupCount"></small></h3>
-      <label for="setupName">Setup name</label><div class="setupActions"><input type="text" id="setupName" placeholder="e.g. Mountain drift" autocomplete="off" spellcheck="false"><button type="button" id="setupSave">Save new</button></div>
-      <p class="setupTip">Saves the fitted parts and fine adjustments for this car on this device.</p>
-      <div id="setupLibrary" hidden><label for="setupSlot">Saved setup</label><select id="setupSlot"></select>
-        <div class="setupActions setupShelf"><button type="button" id="setupLoad">Apply</button><button type="button" id="setupRename">Rename</button><button type="button" id="setupReplace">Replace</button><button type="button" id="setupDelete">Delete</button></div>
-        <div class="setupConfirm" hidden><p id="setupQuestion"></p><button type="button" id="setupConfirm">Confirm</button><button type="button" id="setupCancel">Cancel</button></div></div>
-    </section>
-    <section class="setupSummary" aria-label="Current setup figures"><h3>Current build <small>vs. stock</small></h3><dl id="setupMetrics"></dl><h4>Tyre grip <small>dry · by axle</small></h4><dl id="setupGrip"></dl><p class="setupTip">At each axle’s normal load, before weather, weight transfer and mode-specific assists. Higher μ means more force for the same load.</p></section>
-    <p class="setupRules">Tuning applies in eligible solo drives and practice. Competitive sessions use their event rules.</p>`
-  const q=s=>panel.querySelector(s),nav=[...panel.querySelectorAll('.setupNav button')],views=[...panel.querySelectorAll('[data-view]')],notice=q('.setupNotice'),sys=q('#tuneSystem'),fit=q('#tuneFittings'),name=q('#setupName'),slot=q('#setupSlot'),confirm=q('.setupConfirm'),shelf=q('#setupLibrary'),resetBtn=document.getElementById('resetCar')
+    ${savedSetupSection}
+    <details class="setupSummary"><summary>Compare with stock</summary><h4>Power &amp; weight</h4><dl id="setupMetrics"></dl><h4>Tyre grip <small>dry · by axle</small></h4><dl id="setupGrip"></dl><p class="setupTip">At each axle’s normal load, before weather, weight transfer and mode-specific assists. Higher μ means more force for the same load.</p></details>
+    <p class="setupRules">Tuning applies in eligible solo drives and practice. Competitive sessions use their event rules.</p>
+    </div>`
+  const q=s=>panel.querySelector(s),nav=[...panel.querySelectorAll('.setupNav button')],views=[...panel.querySelectorAll('[data-view]')],notice=q('.setupNotice'),sys=q('#tuneSystem'),fit=q('#tuneFittings'),name=q('#setupName'),resetBtn=document.getElementById('resetCar')
   const figures=[['Power','hp','hp',0],['Torque','torque','N·m',0],['Mass','mass','kg',0]].map(f=>makeFigure('#setupMetrics',f))
   const gripFigures=[['Front traction / braking','frontLong'],['Rear traction / braking','rearLong'],['Front cornering','frontCorner'],['Rear cornering','rearCorner']].map(([label,key])=>makeFigure('#setupGrip',[label,key,'μ',2]))
   function makeFigure(target,[label,key,unit,digits]){
     const box=el('div'),term=el('dt','',label),n=el('dd'),change=el('small');box.append(term,n,change)
     q(target).append(box);return {key,unit,digits,n,change}
   }
-  const stockButtons=[],setters=[]
-  let page='quick',group,variant=null,undo=null,pending=null,draft=null
+  const stockButtons=[],setters=[],scroll=q('.setupScroll'),presetReadout=q('#setupActive'),installedReadout=q('#setupInstalled')
+  let page='quick',preferredSystem='tires',variant=null,undo=null,draft=null
+  const editingSystem=()=>page==='parts'||page==='adjust'
   const active=()=>draft??saved.tuning[saved.variant]
   function tell(text=''){notice.textContent=text;notice.hidden=!text}
   const notSaved='Not saved. Reload the page or check device storage.'
@@ -85,7 +87,7 @@ export function installSetupWorkshop(panel,saved,commit){
     undo=null;paint();return true
   }
   for(const key of Object.keys(presets)){
-    const b=button(key===ZXC_RAW_PRESET?'ZXC Raw':title(key));b.dataset.preset=key;b.onclick=()=>{tell('');change(selectPreset(active(),key))};q('#tunePresets').append(b);stockButtons.push(b)
+    const b=button(presetLabel(key));b.dataset.preset=key;b.onclick=()=>{tell('');change(selectPreset(active(),key))};q('#tunePresets').append(b);stockButtons.push(b)
   }
   function help(row,label,text){
     const id='tuneHelp-'+label.replace(/[^\w]+/g,'-'),h=button('?'),hint=el('div','setupHelpText');h.className='setupHelp';h.setAttribute('aria-label','Help: '+label);h.setAttribute('aria-controls',id);h.setAttribute('aria-expanded','false');hint.id=id;hint.hidden=true
@@ -93,13 +95,14 @@ export function installSetupWorkshop(panel,saved,commit){
     h.onclick=()=>{hint.hidden=!hint.hidden;h.setAttribute('aria-expanded',String(!hint.hidden))};row.append(h);return hint
   }
   function system(){
-    group=groups.find(g=>g[0]===sys.value)??groups[0];fit.replaceChildren();setters.length=0
-    for(const key of group[2]){
+    const group=groups.find(g=>g[0]===sys.value)??groups[0];fit.replaceChildren();setters.length=0
+    if(page==='parts')for(const key of group[2]){
       const spec=upgradeSlots.find(s=>s.key===key),card=el('div','setupCard'),head=el('div','setupRowHead'),label=el('label','',spec.label),select=el('select'),note=el('p','setupPartEffect');select.id='tunePart-'+key;label.htmlFor=select.id;note.id=select.id+'-effect';select.setAttribute('aria-describedby',note.id);head.append(label);const hint=help(head,spec.label,[spec.description,...spec.options.map(o=>o.label+': '+o.description)]);card.append(head,select,note,hint)
       for(const opt of spec.options)select.add(new Option(opt.label,String(opt.value)))
       select.onchange=()=>{const opt=spec.options[select.selectedIndex];tell('');change(tuneParts(active(),{[key]:opt.value}))}
       setters.push((config,tune)=>{const value=tune.parts?.[key]??spec.options[0].value;select.value=String(value);note.textContent=spec.options[select.selectedIndex]?.description??''});fit.append(card)
     }
+    if(page!=='adjust')return
     for(const key of group[3])slider(fit,key,false)
     const extra=advancedGroups[group[0]]
     if(extra){
@@ -135,25 +138,16 @@ export function installSetupWorkshop(panel,saved,commit){
       card.hidden=key.startsWith('gear')&&Number(key.slice(4))>config.gears.length
     })
   }
-  for(const [key,label] of groups)sys.add(new Option(label,key))
-  sys.onchange=()=>{cancelDraft();tell('');system();paint()}
-  function clearConfirm(){pending=null;confirm.hidden=true}
-  function syncLibrary(id=slot.value){const rows=listSetups(saved,saved.variant);slot.replaceChildren(...rows.map(s=>new Option(s.name,s.id)));if(rows.some(s=>s.id===id))slot.value=id;q('#setupCount').textContent=rows.length+' / '+MAX_SAVED_SETUPS;shelf.hidden=!rows.length;clearConfirm()}
-  function selected(){return listSetups(saved,saved.variant).find(s=>s.id===slot.value)}
-  function editBook(edit,success){
-    const before=saved.garageSetups,chosen=slot.value,result=edit()
-    if(!result){tell('Could not update this setup.');return}
-    if(commit()===false){if(before)saved.garageSetups=before;else delete saved.garageSetups;syncLibrary(chosen);tell(notSaved);return}
-    syncLibrary(result.id??chosen);success(result)
+  function enterSystem(){
+    // Weight has equipment but no dials. Don't show an empty adjustments
+    // screen, or lose the selected parts system by writing back this fallback.
+    const options=groups.filter(g=>page==='parts'||g[3].length||advancedGroups[g[0]])
+    sys.replaceChildren(...options.map(([key,label])=>new Option(label,key)))
+    sys.value=options.some(g=>g[0]===preferredSystem)?preferredSystem:options[0][0]
+    system()
   }
-  function valid(id){const reason=setupError(saved,saved.variant,name.value,id);if(!reason)return true;tell(errors[reason]??'Could not save this setup.');name.focus();return false}
-  q('#setupSave').onclick=()=>{if(!valid())return;editBook(()=>saveSetup(saved,saved.variant,name.value,active()),row=>{name.value='';tell('Saved “'+row.name+'”.')})}
-  q('#setupLoad').onclick=()=>{const s=selected(),t=s&&loadSetup(saved,saved.variant,s.id);if(t){clearConfirm();if(change(t))tell('Applied “'+s.name+'”.')}}
-  function request(action){const s=selected();if(!s)return;pending={id:s.id,action,tuning:action==='replace'?active():null};q('#setupQuestion').textContent=(action==='delete'?'Delete “'+s.name+'”? The current build stays on the car.':'Replace “'+s.name+'” with the current parts and adjustments?');confirm.hidden=false;q('#setupCancel').focus()}
-  q('#setupDelete').onclick=()=>request('delete');q('#setupReplace').onclick=()=>request('replace');q('#setupCancel').onclick=()=>{clearConfirm();slot.focus()}
-  q('#setupConfirm').onclick=()=>{const s=selected();if(!s||s.id!==pending?.id)return clearConfirm();if(pending.action==='delete'){editBook(()=>deleteSetup(saved,saved.variant,s.id),()=>tell('Deleted “'+s.name+'”.'))}else editBook(()=>saveSetup(saved,saved.variant,s.name,pending.tuning,s.id),()=>tell('Updated “'+s.name+'”.'))}
-  q('#setupRename').onclick=()=>{const s=selected();if(!s||!valid(s.id))return;editBook(()=>renameSetup(saved,saved.variant,s.id,name.value),row=>{name.value='';tell('Renamed to “'+row.name+'”.')})}
-  slot.onchange=()=>{clearConfirm();tell('')};name.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();q('#setupSave').click()}})
+  sys.onchange=()=>{cancelDraft();tell('');preferredSystem=sys.value;system();paint();scroll.scrollTop=0}
+  const {syncLibrary,clearConfirm}=installSetupLibrary(q,saved,active,change,commit,tell,notSaved)
   function paint(){
     const tune=active(),setup=getSetup(saved.variant,tune),stock=getSetup(saved.variant)
     resetBtn.textContent=undo?'Undo reset':'Reset tune'
@@ -162,19 +156,30 @@ export function installSetupWorkshop(panel,saved,commit){
     const fittedGrip=nominalTyreGrip(setup),stockGrip=nominalTyreGrip(stock)
     for(const f of gripFigures)figure(f,fittedGrip[f.key],stockGrip[f.key])
     const raw=tune.preset===ZXC_RAW_PRESET
+    const upgraded=raw?0:Object.keys(tune.parts??{}).length
+    presetReadout.textContent=presetLabel(tune.preset)
+    installedReadout.textContent=upgraded?upgraded+(upgraded===1?' upgrade':' upgrades'):'Stock parts'
     if(page==='quick'){
       for(const b of stockButtons){b.hidden=b.dataset.preset===ZXC_RAW_PRESET&&saved.variant!==31;pressed(b,b.dataset.preset===tune.preset)}
       q('#quickSetupTip').hidden=raw;q('#tunePresetHint').textContent=presets[tune.preset]
     }
-    if(page==='parts'){
+    if(editingSystem()){
       q('#rawPartsNote').hidden=!raw;q('#editableParts').hidden=raw
       if(!raw)for(const setter of setters)setter(setup,tune)
     }
   }
-  function refresh(){if(variant!==saved.variant){variant=saved.variant;draft=null;undo=null;name.value='';tell('');syncLibrary('')}paint()}
-  function show(next){cancelDraft();page=next;for(const b of nav)pressed(b,b.dataset.page===next);for(const v of views)v.hidden=v.dataset.view!==next;tell('');clearConfirm();if(next==='parts'&&!group)system();if(next==='saved')syncLibrary();panel.parentElement.scrollTop=0;refresh()}
+  function refresh(){if(variant!==saved.variant){variant=saved.variant;draft=null;undo=null;name.value='';tell('');syncLibrary('');scroll.scrollTop=0}paint()}
+  function show(next){
+    cancelDraft();page=next
+    for(const b of nav)pressed(b,b.dataset.page===next)
+    for(const v of views)v.hidden=v.dataset.view!==(editingSystem()?'system':next)
+    tell('');clearConfirm()
+    if(editingSystem())enterSystem()
+    if(next==='saved')syncLibrary()
+    scroll.scrollTop=0;refresh()
+  }
   nav.forEach(b=>b.onclick=()=>show(b.dataset.page));for(const b of nav)pressed(b,b.dataset.page===page)
-  return {refresh,cancelDraft,reset(){
+  return {refresh,cancelDraft,scrollToStart(){scroll.scrollTop=0},reset(){
     const previous=saved.tuning[saved.variant],restore=undo
     if(!change(restore??selectPreset(null,'street')))return
     undo=restore?null:previous;paint();tell(restore?'Restored the build from before reset.':'Stock parts and fine adjustments restored. Saved setups are unchanged.')

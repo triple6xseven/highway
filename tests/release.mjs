@@ -119,6 +119,7 @@ try {
   const readGarage=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('highway.afterglow.v1')))
   assert.equal((await readGarage()).tuning[0].parts.compound,'drag')
   assert.notEqual(await page.locator('#setupGrip').textContent(),gripBefore)
+  await page.locator('.setupNav [data-page=adjust]').tap()
   await page.getByRole('button',{name:'Help: Grip balance'}).tap()
   assert.match(await page.locator('#tuneHelp-Grip-balance').textContent(),/←.*→/)
   await page.locator('.setupNav [data-page=saved]').tap()

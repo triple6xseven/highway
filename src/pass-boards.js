@@ -2,7 +2,7 @@ import {rankedReflexId,rankedReflexResult} from './reflex-ranked.js'
 import {dialogSession} from './dialog-session.js'
 import {bindRideTap} from './ride-tap.js'
 import {PassRecorder} from './leader-recorder.js'
-import {readLocalPassGhost,saveLocalPassGhost} from './local-pass-ghost.js'
+import {readLocalPassGhost,readLocalPassPair,saveLocalPassGhost} from './local-pass-ghost.js'
 import {isSoloNitroPractice} from './nitro-practice.js'
 import {PassGhosts,practiceLines,chooserPracticeCars} from './pass-ghosts.js'
 import {boardRequest,watchLeaderWithRefresh} from './leader-network.js'
@@ -121,8 +121,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     const who=identity(name),prior=pack.localSource
     if(!prior||prior.board!==b||prior.rows!==b.local||prior.who!==who){
       const own=row=>identity(row.name)===who
-      const time=readLocalPassGhost(b,b.local.time.find(own),'time')
-      const drift=readLocalPassGhost(b,b.local.drift.find(own),'drift')
+      const {time,drift}=readLocalPassPair(b,b.local.time.find(own),b.local.drift.find(own))
       pack.localSource={board:b,rows:b.local,who,time,drift}
     }
     pack.local(pack.localSource,enabled('time'),enabled('drift'))

@@ -404,24 +404,31 @@
   #bodyKits button{letter-spacing:0;padding-inline:1px}
 }
 
-/* Mechanical workshop. Navigation and car selection stay outside the one
-   vertical scroll area. Long option/preset names never widen the panel. */
-#garage #workshop.setupOpen{width:min(43%,490px)}
-#workshop.setupOpen #carPanels{overflow-x:hidden;overflow-y:auto;scrollbar-gutter:stable;scroll-padding-block:4px}
-#workshop.setupOpen #tunePanel{min-height:0;padding:1px 3px 4px 0;color:#e8e4f6}
+/* Only the controls beneath the section switcher scroll. The active build,
+   page switcher, car choice and garage footer never cover a focused control. */
+#garage #workshop.setupOpen{width:min(46%,510px)}
+#workshop.setupOpen #carPanels{display:flex;flex-direction:column;overflow:clip}
+#workshop.setupOpen #tunePanel{display:flex;flex-direction:column;min-height:0;min-width:0;color:#e8e4f6}
+#tunePanel .setupHeader{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex:none;padding:2px 3px 5px;color:#cebedc;font-size:12px;line-height:1.2}
+#tunePanel #setupActive{color:white;font-weight:700}
+#tunePanel #setupInstalled{color:#92e7d2}
+#tunePanel .setupScroll{min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;-webkit-overflow-scrolling:touch;scroll-padding-block:4px;padding:1px 3px 3px 1px}
 #tunePanel :is(input,select,button,summary){font-family:inherit;min-width:0}
 #tunePanel :is(button,input:not([type=range]),select,summary){min-height:44px}
 #tunePanel button{border:1px solid #bca2e53b;background:#242039;color:#ece6fa;border-radius:8px;font-size:13px;font-weight:650;line-height:1.15;padding:6px;touch-action:pan-y}
 #tunePanel :is(button,input,select,summary):focus-visible{outline:2px solid #ff9ccc;outline-offset:-2px}
 #tunePanel button:disabled{opacity:.42}
-#tunePanel .setupNav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:10px}
+#tunePanel .setupNav{display:grid;grid-template-columns:1fr .8fr 1.35fr 1.1fr;gap:4px;flex:none;margin-bottom:7px}
+#tunePanel .setupNav button{padding-inline:3px}
+@media (pointer:coarse){#garagePages button,#workshop.setupOpen footer button{min-height:44px}}
 #tunePanel .setupNav button[aria-pressed=true]{color:#aaffe9;border-color:#76e7d8;background:#154548;box-shadow:inset 0 -2px #71f1d7}
 #tunePanel h3{margin:0 0 7px;font-size:16px;line-height:1.2;color:#fff;letter-spacing:0}
 #tunePanel h3 small{font-size:11px;letter-spacing:.04em;color:#bbadca;margin-left:5px;font-weight:500}
 #tunePanel #tunePresets{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:4px}
 #tunePanel #tunePresets button{min-width:0;min-height:44px;padding-inline:3px}
 #tunePanel #tunePresets button[aria-pressed=true]{border-color:#ed8abe;background:#492141;color:#ffd9eb}
-#tunePanel .setupSummary{margin-top:14px;padding-top:10px;border-top:1px solid #b59cdb30}
+#tunePanel .setupSummary{margin-top:7px;border-top:1px solid #b59cdb30}
+#tunePanel .setupSummary summary{padding:12px 4px;color:#a6e9dc;font-size:13px;font-weight:700;line-height:20px;cursor:pointer}
 #tunePanel .setupSummary dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:0}
 #tunePanel #setupGrip{grid-template-columns:repeat(2,minmax(0,1fr))}
 #tunePanel .setupSummary dl>div{background:#ffffff08;border-radius:6px;padding:6px 4px;min-width:0}
@@ -432,7 +439,7 @@
 #tunePanel .setupSummary dl small{text-transform:none;font-size:10px;color:#8ce5da}
 #tunePanel .setupTip,#tunePanel .setupRules{color:#c6bbd4;font-size:12px;line-height:1.35}
 #tunePanel .setupRules{margin-top:9px}
-#tunePanel .setupNotice{padding:7px;border-radius:6px;color:#a6fbee;background:#17413e;margin:4px 0 7px}
+#tunePanel .setupNotice{flex:none;padding:5px 7px;border-radius:6px;color:#a6fbee;background:#17413e;margin:4px 0 7px}
 #tunePanel label,#tunePanel .setupSys span{font-size:13px;font-weight:700;color:#faf3ff}
 #tunePanel select,#tunePanel input[type=text]{min-width:0;width:100%;border:1px solid #c1a8da69;border-radius:8px;background:#1a1532;color:white;padding:5px 8px;line-height:1.2;font-family:inherit;font-size:16px;font-weight:600;touch-action:manipulation}
 #tunePanel input[type=text]{user-select:text;-webkit-user-select:text}
@@ -449,21 +456,23 @@
 #tunePanel .setupPartEffect{color:#d5c8e4;font-size:12px;line-height:1.35}
 #tunePanel .setupRange{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:4px}
 #tunePanel .setupRange button{padding:0;font-size:20px;color:#98f3dd}
-#tunePanel input[type=range]{width:100%;height:44px;margin:0;accent-color:#79ebd6;touch-action:none}
+#tunePanel input[type=range]{width:100%;height:44px;margin:0;accent-color:#79ebd6;touch-action:pan-y}
 #tunePanel .setupAdvanced summary{display:list-item;padding:12px 6px;color:#a3f4dc;cursor:pointer;font-size:13px;font-weight:700}
 #tunePanel .setupActions{display:flex;align-items:stretch;gap:4px;margin-top:3px;min-width:0}
 #tunePanel .setupActions input{flex:1 1 0%}
 #tunePanel .setupActions button{flex:0 0 auto}
 #tunePanel #setupSave,#tunePanel #setupLoad{color:#9dfbe6;border-color:#6db7a5}
-#tunePanel #setupLibrary{margin-top:10px}
-#tunePanel #setupLibrary select{margin:3px 0}
-#tunePanel .setupShelf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#tunePanel #setupLibrary{margin:0 0 12px}
+#tunePanel #setupManage summary{display:list-item;padding:12px 6px;font-size:13px;font-weight:650;color:#d9cfe5;cursor:pointer}
+#tunePanel #setupRenameName{display:block}
+#tunePanel .setupFieldError{display:block;margin:4px 0;color:#ffb6d2;font-size:12px}
+#tunePanel #setupLibrary select{flex:1 1 0%}
+#tunePanel .setupShelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 #tunePanel .setupConfirm{padding:6px 8px;margin-top:6px;border:1px solid #cf91aa;border-radius:8px}
 #tunePanel .setupConfirm p{margin:0 0 4px}
 #tunePanel #setupDelete,#tunePanel #setupConfirm{color:#ffb6d2}
 @media (max-aspect-ratio:94/100){#garage #workshop.setupOpen{width:min(94%,490px);max-height:68%}}
-@media (orientation:landscape) and (max-height:500px){#garage #workshop.setupOpen{max-width:calc(100% - var(--l) - var(--r) - 155px)}#workshop.setupOpen .chooser{padding-bottom:2px}#tunePanel .setupNav{margin-bottom:5px}}
-@media(max-width:350px){#tunePanel .setupShelf{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (orientation:landscape) and (max-height:500px){#garage #workshop.setupOpen{width:min(56%,510px);max-width:calc(100% - var(--l) - var(--r) - 145px)}#workshop.setupOpen .chooser{padding-bottom:2px}#tunePanel .setupNav{margin-bottom:5px}}
 
 #tunePanel .setupSummary h4{margin:8px 0 3px;font-size:12px;color:#ddd4e8}
 #tunePanel .setupSummary h4 small{display:inline;font-size:9px;color:#b8accb}

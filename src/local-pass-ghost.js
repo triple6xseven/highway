@@ -28,7 +28,13 @@ function encode(bytes){
   for(let i=0;i<bytes.length;i+=4096)raw+=String.fromCharCode(...bytes.subarray(i,i+4096))
   return btoa(raw)
 }
-const decode=raw=>Uint8Array.from(atob(raw),c=>c.charCodeAt(0)).buffer
+// The binary string already contains bytes. Do not collect an iterable of
+// string characters and call a mapper once per pose byte on the entry frame.
+function decode(raw){
+  const binary=atob(raw),bytes=new Uint8Array(binary.length)
+  for(let i=0;i<bytes.length;i++)bytes[i]=binary.charCodeAt(i)
+  return bytes.buffer
+}
 
 // Only the new local PB slots are replaced. Time and drift can belong to
 // different real runs; if one finish wins both they share the stored bytes.
@@ -58,16 +64,35 @@ export function saveLocalPassGhost(board,row,tape,metrics,storage){
 
 // A stale tape must not attach to a faster time (or a better drift), an
 // old-layout archive, a different car, or somebody else's finish row.
-export function readLocalPassGhost(board,row,metric,storage){
+function readFilm(board,row,metric,storage,pair){
   try{
     storage??=globalThis.localStorage
     const key=keyFor(board,row?.name),finish=validFinish(row,board?.division)
     if(!key||!finish||!categories.includes(metric)||!finish[metric])return null
-    const f=slot(load(storage,key),metric)
+    const bag=pair?.key===key?pair.bag:load(storage,key)
+    if(pair){pair.key=key;pair.bag=bag}
+    const f=slot(bag,metric)
     if(typeof f?.data!=='string'||f.data.length>maxText||!sameFinish(f.leader,finish))return null
+    const leader={...finish,weather:f.leader.weather}
+    // One finish can own both medals. Only reuse the same validated pose data
+    // after checking the second row, actual film slot, layout and identity.
+    if(pair?.film===f)return {...pair.tape,leader,key:metric}
     const kind=passTable(board.direction,board.city)
-    const t=readLocalPassTape(decode(f.data),kind,board.index,{...finish,weather:f.leader.weather})
+    const t=readLocalPassTape(decode(f.data),kind,board.index,leader)
     if(!t)return null
-    return {...t,id:[key,t.duration,t.points,t.variant,t.weather,t.leader.handling].join(':'),key:metric,personal:true}
+    const tape={...t,id:[key,t.duration,t.points,t.variant,t.weather,t.leader.handling].join(':'),key:metric,personal:true}
+    if(pair){pair.film=f;pair.tape=tape}
+    return tape
   }catch{return null}
+}
+
+export function readLocalPassGhost(board,row,metric,storage){
+  return readFilm(board,row,metric,storage)
+}
+
+// Keep the storage snapshot for this single synchronous HUD transition only.
+// Returning to a route must still see later saves, including another tab's.
+export function readLocalPassPair(board,timeRow,driftRow,storage){
+  const pair={}
+  return {time:readFilm(board,timeRow,'time',storage,pair),drift:readFilm(board,driftRow,'drift',storage,pair)}
 }

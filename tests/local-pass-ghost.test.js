@@ -9,7 +9,7 @@ import {startPass,activatePass,stepPass} from '../src/touge-run.js'
 import {PassRun,passEnabled,passForecast,passDivision} from '../src/pass-run.js'
 import {PassRecorder} from '../src/leader-recorder.js'
 import {readTape,readLocalPassTape,markLocalPassTape} from '../src/world-ghost.js'
-import {saveLocalPassGhost,readLocalPassGhost} from '../src/local-pass-ghost.js'
+import {saveLocalPassGhost,readLocalPassGhost,readLocalPassPair} from '../src/local-pass-ghost.js'
 import {PassGhosts} from '../src/pass-ghosts.js'
 import {followRoad} from './pilot.js'
 import {globalPassSuffix,hasPreviousPassLayout,isSharedPass,mountainRoute,passIndexFromPose,passStorageKey} from '../src/mountain-contract.js'
@@ -139,7 +139,7 @@ function component(from,to){
 }
 const openBoard=runInNewContext(`
 ({storage,mode,PassRun,PassRecorder,PassGhosts,passEnabled,passForecast,passDivision,mountainRoute,passIndexFromPose,isSharedPass,globalPassSuffix,hasPreviousPassLayout,readLocalPassBoard,passStorageKey,
-   identity,categories,emptyTable,passTable,readTable,recordFinish,validFinish,readLocalPassGhost,saveLocalPassGhost})=>{
+   identity,categories,emptyTable,passTable,readTable,recordFinish,validFinish,readLocalPassGhost,readLocalPassPair,saveLocalPassGhost})=>{
   const saved={quickMode:mode},leaders=new PassGhosts(),panel={open:false},chip={hidden:false},cache=new Map(),network=[]
   const navigator={onLine:true}
   const localStorage=storage,passIndex=14,nickname=()=>'Fresh Driver',passNickname=name=>name
@@ -165,6 +165,7 @@ function localBoard(storage,mode='solo'){
   return openBoard({storage,mode,PassRun,PassRecorder,PassGhosts,passEnabled,passForecast,passDivision,mountainRoute,passIndexFromPose,isSharedPass,globalPassSuffix,hasPreviousPassLayout,
     readLocalPassBoard:(...args)=>readLocalPassBoard(...args,storage),
     passStorageKey,identity,categories,emptyTable,passTable,readTable,recordFinish,validFinish,
+    readLocalPassPair:(b,t,d)=>readLocalPassPair(b,t,d,storage),
     readLocalPassGhost:(b,r,k)=>readLocalPassGhost(b,r,k,storage),
     saveLocalPassGhost:(b,r,t,k)=>saveLocalPassGhost(b,r,t,k,storage)})
 }
@@ -218,4 +219,33 @@ test('a solo-drive Orbital finish uses the layout-bound Global board only in Glo
       assert(readTape(tape.buffer,'descent2',14,{...post.entry,weather:'clear'},2))
     }
   }
+})
+
+test('reading both personal HUD slots shares only a verified finish for this entry',()=>{
+  const {tape,row}=lap(),storage=memory(),first={...row,drift:100},second={...row,drift:200}
+  function store(r,metrics){
+    const film=new Uint8Array(tape)
+    new DataView(film.buffer).setUint32(12,r.drift)
+    assert(saveLocalPassGhost(board,r,film,metrics,storage))
+  }
+  let reads=0
+  const source={getItem:key=>{reads++;return storage.getItem(key)}}
+  const pair=(a,b)=>{reads=0;return readLocalPassPair(board,a,b,source)}
+  store(first,['time','drift'])
+  const {time,drift}=pair(first,{...first,name:first.name.toUpperCase()})
+  assert.equal(reads,1);assert.equal(time.sample,drift.sample);assert.equal(time.id,drift.id)
+  assert.equal(time.key,'time');assert.equal(drift.key,'drift')
+  assert.equal(drift.leader.name,first.name.toUpperCase());assert.notEqual(time.leader,drift.leader)
+  assert.equal(pair(first,second).drift,null);assert.equal(reads,1)
+  assert.equal(pair({...first,name:'Another driver'},first).time,null);assert.equal(reads,2)
+  assert.deepEqual(pair(null,null),{time:null,drift:null});assert.equal(reads,0)
+  store(second,['drift'])
+  const two=pair(first,second)
+  assert.equal(reads,1);assert.notEqual(two.time.sample,two.drift.sample);assert.notEqual(two.time.id,two.drift.id)
+  assert.equal(two.drift.points,200)
+  const [key]=storage.values.keys(),bag=JSON.parse(storage.getItem(key))
+  bag.films[bag.time].data='invalid *'
+  storage.setItem(key,JSON.stringify(bag))
+  const corrupt=pair(first,second)
+  assert.equal(reads,1);assert.equal(corrupt.time,null);assert.equal(corrupt.drift.id,two.drift.id)
 })

@@ -207,7 +207,8 @@ function installPanels(saved,commit,preview,audition,saveTuning){
     reset.hidden=index===1
     hint.hidden=index!==1
     reset.textContent=['Reset paint','','Overview','Reset tune'][index]
-    get('carPanels').scrollTop=0
+    if(index===3)setupWorkshop.scrollToStart()
+    else get('carPanels').scrollTop=0
     redraw()
   }
   facts.forEach((button,i)=>button.onclick=()=>{fact=fact===i?-1:i;describeSetup()})

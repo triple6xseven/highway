@@ -57,19 +57,26 @@ const fragment=`
 class Triples{
   length=0
   constructor(Type,lanes){this.data=new Type(lanes);this.narrow=Type===Uint16Array}
+  grow(end,maxIndex){
+    let capacity=this.data.length
+    while(capacity<end)capacity*=2
+    const wide=this.narrow&&maxIndex>=65535
+    const next=wide?new Uint32Array(capacity):new this.data.constructor(capacity)
+    if(wide)this.narrow=false
+    next.set(this.data)
+    this.data=next
+  }
   push(x,y,z){
     const i=this.length
-    if(i===this.data.length){
-      const next=new this.data.constructor(i*2)
-      next.set(this.data)
-      this.data=next
-    }
-    if(this.narrow&&Math.max(x,y,z)>=65535){
-      this.data=new Uint32Array(this.data)
-      this.narrow=false
-    }
+    if(i===this.data.length||this.narrow&&Math.max(x,y,z)>=65535)this.grow(i+3,Math.max(x,y,z))
     this.data[i]=x;this.data[i+1]=y;this.data[i+2]=z
     this.length+=3
+  }
+  reserve(size,maxIndex=0){
+    const from=this.length,end=from+size
+    if(end>this.data.length||this.narrow&&maxIndex>=65535)this.grow(end,maxIndex)
+    this.length=end
+    return from
   }
   finish(size){
     const attribute=new T.BufferAttribute(this.data.slice(0,this.length),size)
@@ -77,6 +84,11 @@ class Triples{
     return attribute
   }
 }
+// All boxes have the same topology and eight fixed, deliberately different
+// corner shades. Reuse their exact original face order and float32 colours.
+const boxFaces=Uint8Array.of(0,1,2,0,2,3,4,7,6,4,6,5,3,2,6,3,6,7,
+  0,4,5,0,5,1,0,3,7,0,7,4,1,5,6,1,6,2)
+const boxShades=[.60,.79,1.04,.94,.49,.78,1.12,1.28]
 // Every conifer, roadside rock and roof reuses one of a few complete cone
 // profiles. Their angles, base ripple and shade depend only on side count.
 const coneProfiles=new Map()
@@ -238,20 +250,34 @@ function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
   function quad(a,b,c,d){faces.push(a,b,c);faces.push(a,c,d)}
   function box(x,y,z,w,h,d,col,slant=0){
     w*=.5;h*=.5;d*=.5
-    const a=v(x-w,y-h-slant,z-d,col,.60)
-    v(x+w,y-h+slant,z-d,col,.79)
-    v(x+w,y+h+slant,z-d,col,1.04)
-    v(x-w,y+h-slant,z-d,col,.94)
-    v(x-w,y-h-slant,z+d,col,.49)
-    v(x+w,y-h+slant,z+d,col,.78)
-    v(x+w,y+h+slant,z+d,col,1.12)
-    v(x-w,y+h-slant,z+d,col,1.28)
-    quad(a,a+1,a+2,a+3)
-    quad(a+4,a+7,a+6,a+5)
-    quad(a+3,a+2,a+6,a+7)
-    quad(a,a+4,a+5,a+1)
-    quad(a,a+3,a+7,a+4)
-    quad(a+1,a+5,a+6,a+2)
+    // Each X/Z corner occurs twice. Keep the original operation order
+    // (including the slanted Y before the grade) and write a contiguous box.
+    const start=coords.reserve(24),id=start/3,p=coords.data
+    const l=(x-w)*width,r=(x+w)*width,f=z-d,b=z+d
+    const xl=origin.x+l*cos,xr=origin.x+r*cos,zl=origin.z+l*sin,zr=origin.z+r*sin
+    const xf=f*sin,xb=b*sin,zf=f*cos,zb=b*cos,gf=grade*f,gb=grade*b
+    const yl=origin.y+(y-h-slant),yr=origin.y+(y-h+slant)
+    const tl=origin.y+(y+h-slant),tr=origin.y+(y+h+slant)
+    p[start]=p[start+9]=xl+xf;p[start+3]=p[start+6]=xr+xf
+    p[start+12]=p[start+21]=xl+xb;p[start+15]=p[start+18]=xr+xb
+    p[start+2]=p[start+11]=zl-zf;p[start+5]=p[start+8]=zr-zf
+    p[start+14]=p[start+23]=zl-zb;p[start+17]=p[start+20]=zr-zb
+    p[start+1]=yl+gf;p[start+4]=yr+gf;p[start+7]=tr+gf;p[start+10]=tl+gf
+    p[start+13]=yl+gb;p[start+16]=yr+gb;p[start+19]=tr+gb;p[start+22]=tl+gb
+    const paintStart=tones.reserve(24)
+    let swatch=scratch.boxPaints.get(col)
+    if(!swatch){
+      const dye=paint(col)
+      swatch=new Float32Array(24)
+      for(let i=0;i<8;i++){
+        const s=boxShades[i]
+        swatch[i*3]=dye.r*s;swatch[i*3+1]=dye.g*s;swatch[i*3+2]=dye.b*s
+      }
+      scratch.boxPaints.set(col,swatch)
+    }
+    tones.data.set(swatch,paintStart)
+    const offset=faces.reserve(36,id+7),dst=faces.data
+    for(let i=0;i<36;i++)dst[offset+i]=id+boxFaces[i]
   }
   // Road strips, shoulders and tunnel walls repeatedly visit the same 2 m
   // stations in this section. Cache the exact centre and across-road axis.
@@ -929,7 +955,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
         // This is a starting capacity, never a cap: denser future art grows
         // in the writer as usual. Keep capacities divisible by three.
         const lanes=!extension&&lookoutStyles[routeIndex]?18432:24576
-        scratch={bandEnds:new Int32Array(26),bandGrid:new Float64Array((span/2+1)*5),bandGrades:new Float64Array(span/2+1),palette:new Map(),coords:new Triples(Float32Array,lanes),tones:new Triples(Float32Array,lanes),faces:new Triples(Uint16Array,lanes),clearRoof}
+        scratch={bandEnds:new Int32Array(26),bandGrid:new Float64Array((span/2+1)*5),bandGrades:new Float64Array(span/2+1),palette:new Map(),boxPaints:new Map(),coords:new Triples(Float32Array,lanes),tones:new Triples(Float32Array,lanes),faces:new Triples(Uint16Array,lanes),clearRoof}
       }
       chunk=yield* bake(index,solid,halo,scratch,!!extension,sliced,routeIndex)
       if(extension)rememberScenery(key,chunk)
