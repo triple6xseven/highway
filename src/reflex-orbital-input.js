@@ -28,11 +28,14 @@ export function orbitalReferenceInput(direction,drift=false){
       slideTick=1
     }
     if(slideTick){
+      // Fresh Sport needs a slightly longer, less abrupt catch and more
+      // exit throttle. Keep the archived rack's original command trace.
+      const modern=game.surface.driverSport
       input.handbrake=slideTick<=36?.87:0
-      input.steer=slideTick<=51?.75*sign:clamp(-.54*sign-.77*p.slip-.09*p.vx,-1,1)
-      input.throttle=slideTick<=51?.72:.15
+      input.steer=slideTick<=51?.75*sign:clamp(-(modern ? .50 : .54)*sign-.77*p.slip-.09*p.vx,-1,1)
+      input.throttle=slideTick<=51 ? .72 : modern ? .21 : .15
       input.brake=0
-      if(++slideTick>105)slideTick=0
+      if(++slideTick>(modern ? 109 : 105))slideTick=0
     }
     return input
   }

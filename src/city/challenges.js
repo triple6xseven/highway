@@ -107,10 +107,10 @@ export class CityChallenges{
       if(this.goal===spot)this.goal=''
     }
     this.podium(kind,this.nick,value,true,carAt(game.player?.variant))
-    this.submitGlobal?.(kind,value,undefined,spot)
+    if(!this.book.noobies)this.submitGlobal?.(kind,value,undefined,spot)
     this.play(kind==='flow'?[55,67,74]:kind==='drift'?[60,67,72,79]:[62,69,76],.064,.075)
     const m=game.match
-    if(m?.city)m.send(recorded(m,++this.seq,kind,value,this.book.adrenaline,game.front?.rev))
+    if(m?.city&&!this.book.noobies)m.send(recorded(m,++this.seq,kind,value,this.book.adrenaline,game.front?.rev))
   }
   receive(link,m,now,match){
     if(typeof m.adrenaline!=='boolean'||m.v!==cityScoring||!validScore(m.kind,m.value)||!Number.isSafeInteger(m.seq)||
@@ -120,7 +120,7 @@ export class CityChallenges{
     // Rebuild using the admitted driver's seat. A host with challenges off
     // still relays clean packets to other drivers. No local UI or writes.
     if(match.host&&match.extras.length)match.send({...recorded(match,m.seq,m.kind,m.value,m.adrenaline,m.sky),via:link.remoteSeat},link.remoteSeat)
-    if(this.enabled&&m.adrenaline===this.book.adrenaline)this.podium(m.kind,link.friend.nick,m.value,false,carAt(link.friend.variant))
+    if(this.enabled&&!this.book.noobies&&m.adrenaline===this.book.adrenaline)this.podium(m.kind,link.friend.nick,m.value,false,carAt(link.friend.variant))
   }
   tick(game,x,z,dt){
     if(!this.enabled)return

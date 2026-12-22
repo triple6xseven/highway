@@ -79,14 +79,19 @@ export async function driverBench(root='.',passIndex=0){
   }
   // Full gas and a short e-brake flick: catch a power slide using actual
   // steering, then let the rack and tyre loads settle on a clear Temple street.
-  function powerSlide(preset='pro',flick=true,sign=1,tuning=null){
+  function powerSlide(preset='pro',flick=true,sign=1,tuning=null,catchAt=0){
     const game=entry('city',preset,zxc,190,tuning),p=game.player
     accelerate(game,17)
-    let held=0,peak=0,arc=0,catchAngle
+    let held=0,peak=0,arc=0,catchAngle,catching=false,recovered=false
     for(let i=0;i<420;i++){
       const t=i*dt
-      tick(game,{throttle:t<1.4?1:t<2?.36:.48,steer:sign*(t<1.4?.7:t<2?-.48:0),
-        handbrake:+(flick&&t>.12&&t<.29),nitro:false})
+      // A driver-led catch reacts to the measured tail angle rather than
+      // holding into the corner until a fixed time in every tyre setup.
+      if(catchAt&&p.slip*deg*sign>=catchAt)catching=true
+      if(catching&&p.slip*deg*sign<6)recovered=true
+      const steer=catchAt?(recovered?0:catching?-.56:.7):t<1.4?.7:t<2?-.48:0
+      const throttle=catchAt?(recovered?.52:catching?.33:1):t<1.4?1:t<2?.36:.48
+      tick(game,{throttle,steer:sign*steer,handbrake:+(flick&&!catching&&t>.12&&t<.29),nitro:false})
       assert(!p.airborne&&p.nitro===0)
       const angle=Math.abs(p.slip)*deg
       if(t<1.4){

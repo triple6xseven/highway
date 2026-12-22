@@ -122,6 +122,16 @@ export function controls(p,d,command,setup,road,dt,overlap=0) {
     if((setup.driftPack||sportPack)&&!hot&&!road.reverse)target=driftCaster(p,d,setup,road,steer,target)
     else if(street&&road.streetClutch)target=cityCaster(d,p,setup,steer,target,road)
   }
+  // Modern Sport leaves more of the loaded rack to the driver's hands.
+  // Fade with measured chassis sideslip, not the pressed button: tapping the
+  // handbrake on a straight cannot turn the car or change its launch.
+  if(road.driverSport && !road.reverse && !p.airborne && d.rearLoad>0 && d.longitudinal>3 && Math.abs(p.slip)>.035){
+    const slide=unit((Math.abs(p.slip)-.035)*5.5)*unit((d.longitudinal-3)/7)
+    // High-lock drift racks already align mechanically. The ordinary City
+    // rack has an additional active caster, so hand back more authority there.
+    const authority=setup.splitDrift || setup.driftPack ? .14 : street ? .29 : .08
+    target+=authority*slide*(request-target)
+  }
   const step = setup.steeringRate*dt*(1+.19*rescue)*(hot?2.36:road.citySport?1.46:1)
   d.wheelAngle += clamp((target-d.wheelAngle)*Math.min(1,dt*(hot?44:street?36:29)),-step,step)
   p.steer = clamp(d.wheelAngle/setup.lock,-1,1)

@@ -54,7 +54,7 @@ import {isSoloNitroPractice} from './nitro-practice.js'
 import {orbitArrival,orbitEntryBlock,orbitalDescentIndex} from './city/orbit-gate.js'
 import {cityDescentBlock,cityStandaloneDescent} from './city/descent-entry.js'
 import {bindRideTap} from './ride-tap.js'
-import { TickClock,stepSeconds,presetName,scoreRulesetFor,hasDrive3Rules } from './physics/version.js'
+import { TickClock,stepSeconds,presetName,scoreRulesetFor,hasDrive3Rules,hasDriverSport } from './physics/version.js'
 import { LocalFlightPose } from './local-flight-pose.js'
 import { driftFeedback } from './physics/drift-score.js'
 import { installRideLog } from './ride-log.js'
@@ -682,7 +682,8 @@ function selectablePhysics(){
     if(!freeHandling(rules.length)&&!race.openLAN)return []
     if(rules.physics!=='personal'&&!(race.openLAN??race.match).host)return []
   }
-  return driveOptions(race.city?-5:race.course?-4:rules?.length).filter(id=>id!=='personal')
+  return driveOptions(race.city?-5:race.course?-4:rules?.length).filter(id=>
+    id!=='personal'&&(id!=='noobies'||!race.surface||hasDriverSport(race.surface.version)))
 }
 function appliedPreset(rules){
   if(!rules||rules.physics==='personal')return saved.handling
@@ -734,10 +735,12 @@ function sync(){
   const analog=!!race.handling
   const prefs=phase==='pause'?race.handling||'classic':saved.handling
   const info={
-    classic:'Lane assist and Auto on the highway. Mountain practice uses '+(handlingFor(saved,-4)==='pro'?'Pro':'Sport')+'.',
+    classic:'Lane assist and Auto on the highway. Mountain practice uses '+driveLabel(handlingFor(saved,-4))+'.',
     downhill:'Downhill steering, boost and power delivery. Keep full freedom to turn and reverse.',
     adrenaline:'Hold gas and steer into a slide. Tap nitro as you straighten for an extra kick.',
-    sport:'Steering help with full control of the gas and brakes.',
+    sport:phase==='pause'&&race.surface&&!hasDriverSport(race.surface.version)?'Archived Sport. This resumed run keeps its original steering.':
+      'Driver-led handling. Catch the tail with countersteer and balance the slide on the throttle.',
+    noobies:'The previous Sport steering assists help catch and steady slides. Public records are off.',
     pro:'Less steering help. Catch slides with countersteer.'
   }
   const modes=selectablePhysics()
@@ -1512,7 +1515,7 @@ function teamFinish(match) {
 
 function solveTeamBest(match,team) {
   const valid=race.player.s>=race.course.length-.05 && match.remoteDistance>=race.course.length-.05
-  const key=scoreRulesetFor(race)+'-'+race.course.direction+(race.handling==='pro'?'-pro':'')
+  const key=scoreRulesetFor(race)+'-'+race.course.direction+(race.handling==='pro'||race.handling==='noobies'?'-'+race.handling:'')
   if(!saved.tandem||typeof saved.tandem!=='object'||Array.isArray(saved.tandem))saved.tandem={}
   const previous=saved.tandem[key]
   const best=Number.isSafeInteger(previous)&&previous>=0&&previous<=1e7?previous:0

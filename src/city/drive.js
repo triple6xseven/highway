@@ -155,7 +155,7 @@ function motion(game,dt,command,ground){
   // steering gain. Keep the final approach to a pass on the original tune.
   const stunt=z<240&&z>-272&&(Math.abs(wrap(x-480))<13||Math.abs(wrap(x-600))<13)
   r.practice=game.handling==='downhill'
-  r.citySport=game.handling==='sport'&&!stunt&&!p.ridge
+  r.citySport=r.preset==='sport'&&!stunt&&!p.ridge
   if(game.nitroRule===soloNitroBoost){
     const local=!game.match&&!game.openLAN&&!game.localRiders
     r.nitroRule=local&&!p.ridge&&!p.prototype&&!game.arena.active&&!game.arena.offered&&
@@ -309,7 +309,7 @@ export class City {
     if(!match&&!open&&nitroRule===soloNitroBoost)
       Object.defineProperty(this,'nitroRule',{value:nitroRule})
     this.player={variant,alive:true,name:'You'}
-    chooseDrive(this,['pro','adrenaline','downhill'].includes(preset)?preset:'sport',tuning,analog)
+    chooseDrive(this,['pro','adrenaline','downhill','noobies'].includes(preset)?preset:'sport',tuning,analog)
     this.surface.free=true
     this.ground={}
     this.future={}

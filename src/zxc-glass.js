@@ -99,8 +99,13 @@ export function zxcGlassMaterial(body){
           float border=min(min(sampleAt.x,1.-sampleAt.x),min(sampleAt.y,1.-sampleAt.y));
           float frit=1.-smoothstep(.002,.021,border);
           outputLight=mix(outputLight,vec3(.014,.023,.032),frit*.71);
-          alpha=(.32+.34*f+.13*frit+.04*sky)*mix(1.,clamp(coverage.y-coverage.x,0.,1.),echo);
-          gain=alpha;
+          // The neutral tint absorbs a little more light from the cabin
+          // behind the pane. Raising reflection opacity instead paints the
+          // same bright sky over the real seats and cage.
+          float reflectance=.32+.34*f+.13*frit+.04*sky;
+          float visible=mix(1.,clamp(coverage.y-coverage.x,0.,1.),echo);
+          alpha=mix(reflectance,1.,.14)*visible;
+          gain=reflectance*mix(.94,1.,f)*visible;
         }
         gl_FragColor=vec4(outputLight,alpha);
         #include <tonemapping_fragment>

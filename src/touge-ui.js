@@ -1,3 +1,4 @@
+import {driveLabel} from './duel.js'
 import { handlingFor } from './drive-profile.js'
 import { routePoint,tougeLength,passIndex } from './touge-track.js'
 import { formatTime,events,tougeKey,encodePass,passCheck } from './touge-run.js'
@@ -103,7 +104,7 @@ export function installTouge(saved,{launch,close,school,menu,online}) {
     for(const button of sides)button.setAttribute('aria-pressed',String(direction===+button.dataset.side))
     for(const button of modes)button.setAttribute('aria-pressed',String(event===button.dataset.event))
     get('routeArt').classList.toggle('ascent',direction<0)
-    text(modes[0].lastElementChild,handlingFor(saved,-4)==='pro'?'Pro':'Sport')
+    text(modes[0].lastElementChild,driveLabel(handlingFor(saved,-4)))
     text(get('passHint'),tips[events.indexOf(event)])
     text(get('passConfig'),event==='practice'?'Your tune · Time & drift boards':help)
   }

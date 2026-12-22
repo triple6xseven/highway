@@ -7,7 +7,7 @@ import {DailyAttempt,dailyBook,dailyRide} from '../src/city/daily.js'
 import {driveLabel,driveOptions,freeHandling} from '../src/duel.js'
 import {selectHandling} from '../src/drive-profile.js'
 import {chooseDrive} from '../src/physics/session.js'
-import {presetName} from '../src/physics/version.js'
+import {presetName,hasDriverSport} from '../src/physics/version.js'
 import {isSoloNitroPractice} from '../src/nitro-practice.js'
 
 const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
@@ -38,7 +38,7 @@ const mount=runInNewContext(`({race,saved,send})=>{
     ${code(online,"      if(m.type==='handling'){","      if(m.type==='passBoard')")}
   }
   return {race,saved,receive,choose:p=>menus.handlingMode.children.find(b=>b.dataset.value===p).onclick()}
-}`,{driveLabel,driveOptions,freeHandling,selectHandling,presetName,chooseDrive,isSoloNitroPractice})
+}`,{driveLabel,driveOptions,freeHandling,selectHandling,presetName,hasDriverSport,chooseDrive,isSoloNitroPractice})
 
 function driver(role,physics='personal',send=()=>true){
   const match=role==='solo'?null:{id:3,host:role==='host',localAway:true,away:true,rules:{length:-5,physics}}

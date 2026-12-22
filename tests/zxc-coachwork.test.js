@@ -65,8 +65,41 @@ test('E46 retains split rectangular brake and indicator clusters, two open side 
 test('the wide black stock wing is removable throughout its span',()=>{
   stock((car,sample)=>{
     const ys=()=>[-.94,-.35,0,.35,.94].map(x=>sample([x,3,2.088],[0,-1,0]))
-    const stock=ys();assert(stock.every(({p,tag})=>p.y>1.44&&tag>=0&&tag<.1))
+    const stock=ys();assert(stock.every(({p,tag})=>p.y>1.37&&p.y<1.42&&tag>=0&&tag<.1))
     car.userData.customize(0xc5c8cb,false,0xffffff,'ZXC',fitPart(0,4,1))
     assert(ys().every(({p})=>p.y<1),'both the foil and the uprights are cut from the stock mesh')
+  })
+})
+
+test('ZXC boot is a stamped silver well with wrapped lamps and a full cobalt lower valance',()=>{
+  stock((_,sample)=>{
+    for(const s of [-1,1]){
+      const rear=(x,y)=>sample([s*x,y,3],[0,0,-1])
+      const floor=rear(.28,.701),cheek=rear(.398,.701),handle=rear(.23,.840),glyph=rear(.14,.706)
+      assert(floor.tag<0&&cheek.tag<0&&handle.tag<0,'all sides of the well retain the garage body colour')
+      assert.equal(glyph.tag,4,'owner plate still visible and on the recessed mounting surface')
+      assert(cheek.p.z-floor.p.z>.048&&handle.p.z-glyph.p.z>.05&&glyph.p.z-floor.p.z>.018)
+      for(const x of [.32,.66,.77,.806,.866]){
+        const mid=rear(x,.234)
+        assert.equal(mid.tag,6,'solid factory-lacquer bumper, no dark tailpipe pockets')
+        assert(Math.abs(rear(x,.282).p.z-mid.p.z)<.012,'no projecting pipe rim')
+      }
+      // Sweep through the corner from the boot centre toward the rear arch:
+      // no gap to the cabin/undertray where the coloured fascia turns.
+      for(const y of [.23,.34,.49,.537]){
+        let previous
+        for(let i=0;i<=45;i++){
+          const theta=i*Math.PI/90,dx=s*Math.sin(theta),dz=Math.cos(theta)
+          const hit=sample([3*dx,y,1.81+3*dz],[-dx,0,-dz])
+          assert.equal(hit.tag,6)
+          if(previous)assert(previous.distanceTo(hit.p)<.052,'bumper corner has a break')
+          previous=hit.p
+        }
+      }
+      for(const z of [2.05,2.079,2.09]){
+        const lens=sample([2*s,.736,z],[-s,0,0])
+        assert.equal(lens.tag,2,'brake lens returns onto the actual rear quarter')
+      }
+    }
   })
 })

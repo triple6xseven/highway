@@ -5,7 +5,7 @@ import { initVehicle, stepVehicle } from './vehicle.js'
 import {gravity,touchdown,liftOff,airborneRotation} from './suspension.js'
 import { getSetup, validateTuning } from './profiles.js'
 import { createJudge } from './drift-score.js'
-import { hasAirRules, hasAxleRules, hasDrive3Rules, hasEndRules, continuousSupport, hasWorkshopRules, firstRuleset, previousRuleset, presetName, ruleset, zxcRuleset, rulesetFor, scoreRulesetFor } from './version.js'
+import { hasAirRules, hasAxleRules, hasDrive3Rules, hasEndRules, hasDriverSport, continuousSupport, hasWorkshopRules, firstRuleset, previousRuleset, presetName, ruleset, zxcRuleset, rulesetFor, scoreRulesetFor } from './version.js'
 import {orbitalContact,orbitalAir} from './orbital-contact.js'
 
 const fraction=value=>Number.isFinite(value)?Math.min(1,Math.max(0,value)):1
@@ -15,6 +15,13 @@ const fraction=value=>Number.isFinite(value)?Math.min(1,Math.max(0,value)):1
 export function configureDrive(race,preset,tuning,analog={},version=ruleset){
   if(presetName(preset)==='classic'||race.duel||race.match||race.trial||race.roads)return false
   return installDrive(race,preset,tuning,analog,version)
+}
+
+// Preset identity is persisted separately from the solver family: Noobies
+// runs the released Sport forces, including handbrake, tyre and drivetrain.
+function setPreset(road,preset,tune){
+  road.preset=preset==='noobies'?'sport':preset
+  road.driverSport=preset==='sport'&&hasDriverSport(road.version)&&tune?.preset!=='zxc-raw'
 }
 
 function installDrive(race,preset,tuning,analog,version=ruleset){
@@ -29,9 +36,11 @@ function installDrive(race,preset,tuning,analog,version=ruleset){
   if(tune?.preset==='zxc-raw'&&(!drive3||p.variant!==31))return false
   const zxc2=version===zxcRuleset
   const setup=getSetup(p.variant,tune,!hasAirRules(version),!workshop&&!zxc2,zxc2,!drive3)
-  const road={preset,version,curvature:0,slope:0,vertical:0,grip:1,
+  if(preset==='noobies'&&!hasDriverSport(version))return false
+  const road={version,curvature:0,slope:0,vertical:0,grip:1,
     speedAssist:fraction(analog.speedAssist),lockAssist:fraction(analog.lockAssist),
     counterAssist:fraction(analog.counterAssist)}
+  setPreset(road,preset,tune)
   Object.defineProperties(race,{
     handling:{value:preset,configurable:true}, setup:{value:setup,configurable:true},
     tune:{value:tune,configurable:true}, surface:{value:road,configurable:true}
@@ -77,13 +86,14 @@ export function chooseDrive(race,preset,tuning,analog={},inProgress=false){
   if((race.course||race.city)&&preset==='classic')return false
   if((race.handling||'classic')===preset)return true
   const p=race.player
+  if(preset==='noobies'&&race.surface&&!hasDriverSport(race.surface.version))return false
   if(inProgress)Object.defineProperty(race,'mixed',{value:true,configurable:true})
   if(race.city)p.adrenaline=preset==='adrenaline'
   // Mode-specific rack and tyre response are selected by surface.preset at the
   // next physics tick. Keep the equipped setup, wheel speed and weight transfer.
   if(race.handling&&preset!=='classic'){
     Object.defineProperty(race,'handling',{value:preset,configurable:true})
-    race.surface.preset=preset
+    setPreset(race.surface,preset,race.tune)
     return true
   }
   const drift='bestChain' in race

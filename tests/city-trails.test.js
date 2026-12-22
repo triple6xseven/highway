@@ -35,7 +35,7 @@ test('City Sport catches a brief brake flick without suppressing the entry or fo
   p.mz=-14;p.v=14
   let peak=0
   for(let i=0;i<324;i++){
-    game.step(1/120,{throttle:1,steer:i<120?1:0,handbrake:i>30&&i<59?1:0})
+    game.step(1/120,{throttle:1,steer:i<65?1:i<115?-.12:0,handbrake:i>30&&i<59?1:0})
     peak=Math.max(peak,Math.abs(p.slip))
   }
   assert.ok(peak>.36&&peak<.95)

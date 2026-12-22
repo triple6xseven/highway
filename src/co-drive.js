@@ -48,7 +48,7 @@ export class CoDrive{
     const other=b.match=link(b,2,a,0,profiles[0])
     if(a.city){
       regroup(b,a,1)
-      b.events=new CityChallenges(localBook(undefined,undefined,'clear',b.handling==='adrenaline'),
+      b.events=new CityChallenges(localBook(undefined,undefined,'clear',b.handling==='adrenaline',b.handling==='noobies'),
         profiles[1].nick,saved.cityChallenges!==false,()=>{})
       b.streets.active=a.streets.active
       b.streets.shelterState=a.streets.shelterState

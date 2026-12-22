@@ -24,8 +24,8 @@ const attempt=(name,value,car)=>validCar(car)?{name,value,car}:{name,value}
 const capacity=32
 const times=kind=>kind==='slalom'||kind==='pulse'
 const stopIds=new Set(activities.map(a=>a.id))
-export function localBook(storage,fail=()=>{},mode='clear',adrenaline=false){
-  const suffix=adrenaline?'.adrenaline2':''
+export function localBook(storage,fail=()=>{},mode='clear',adrenaline=false,noobies=false){
+  const suffix=noobies?'.noobies':adrenaline?'.adrenaline2':''
   const key=cityRecordKey+'.combined'+suffix
   const stamps=cityRecordKey+'.stops'
   const lists=Object.fromEntries(boardIds.map(k=>[k,[]]))
@@ -98,7 +98,7 @@ export function localBook(storage,fail=()=>{},mode='clear',adrenaline=false){
     }catch{warn()}
   }
   return {
-    mode,adrenaline,get flight(){return flight},get revision(){return revision},found,
+    mode,adrenaline,noobies,get flight(){return flight},get revision(){return revision},found,
     discover(spot){
       if(!stopIds.has(spot)||found.has(spot))return false
       refresh()

@@ -572,7 +572,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     resetWatch()
   }
   function submit(kind,value,day,spot){
-    if(saved.quickMode!=='global'||isSoloNitroPractice(game()))return
+    if(saved.quickMode!=='global'||game()?.handling==='noobies'||isSoloNitroPractice(game()))return
     const name=Array.from(active.nick.trim()).slice(0,14).join('')
     if(!name)return
     const run=game()
@@ -693,7 +693,8 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   const storageFail=()=>notify('City records unavailable · Device storage')
   let book=localBook(storage,storageFail)
   exploration.load(storage,book.found)
-  const daily=dailyBook(storage),dailyButton=get('dailyRide')
+  let daily=dailyBook(storage)
+  const dailyButton=get('dailyRide')
   const showDaily=()=>{
     const route=dailyRide(), best=daily.best(route.day)
     const g=game(),blocked=dailyBlock(g,active?.enabled,isSoloNitroPractice(g))
@@ -722,9 +723,11 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   function assignBook(g){
     const mode=g.weather?.mode??'clear'
     const hot=g.handling==='adrenaline'
-    if(book.adrenaline!==hot){
+    const noobies=g.handling==='noobies'
+    if(book.adrenaline!==hot||book.noobies!==noobies){
+      if(book.noobies!==noobies)daily=dailyBook(storage,noobies)
       const prior=book
-      book=localBook(storage,storageFail,mode,hot)
+      book=localBook(storage,storageFail,mode,hot,noobies)
       for(const id of prior.found)book.found.add(id)
     }else book.mode=mode
   }
@@ -760,7 +763,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     clear()
   }
   function recording(g=game()){
-    if(g?.city)g.recorder=saved.quickMode==='global'&&!g.arena?.active&&!isSoloNitroPractice(g)?new StreetRecorder():null
+    if(g?.city)g.recorder=saved.quickMode==='global'&&!g.arena?.active&&g.handling!=='noobies'&&!isSoloNitroPractice(g)?new StreetRecorder():null
   }
   function canGuideField(g){
     return g?.city&&!isSoloNitroPractice(g)&&!g.player.prototype&&!g.arena?.active&&
@@ -884,7 +887,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     revision=book.revision
     for(const b of bookTabs)b.setAttribute('aria-pressed',String(b.dataset.kind===tab))
     leaderboard(get('bookRows'),book,tab,active.nick,false)
-    text(bookTitle.firstElementChild,boards[tab].title+(book.adrenaline?' · Adrenaline':' · Sport + Pro'))
+    text(bookTitle.firstElementChild,boards[tab].title+(book.noobies?' · Noobies':book.adrenaline?' · Adrenaline':' · Sport + Pro'))
     text(bookTitle.lastElementChild,['slalom','pulse'].includes(tab)?'Fastest first':'Highest first')
     text(get('personalFlight'),book.flight?'Your longest flight · '+boards.jump.format(book.flight):'')
   }

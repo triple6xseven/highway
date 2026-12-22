@@ -15,9 +15,12 @@ export const zxcRuleset=airRuleset+'-zxc2'
 export const tuneRuleset=zxcRuleset+'-tune2'
 export const drive3Ruleset=tuneRuleset+'-drive3'
 export const end2Ruleset=drive3Ruleset+'-end2'
-export const ruleset=end2Ruleset+'-support2'
-export const hasEndRules=version=>version===end2Ruleset||version===ruleset
-export const continuousSupport=version=>version===ruleset
+export const supportRuleset=end2Ruleset+'-support2'
+// The previous Sport rack is still needed for archived inputs and Noobies.
+export const ruleset=supportRuleset+'-sport2'
+export const hasDriverSport=version=>version===ruleset
+export const continuousSupport=version=>version===supportRuleset||hasDriverSport(version)
+export const hasEndRules=version=>version===end2Ruleset||continuousSupport(version)
 // The released Drive3 fleet, Raw tune, two-pedal controls and side roll
 // still apply to its recorded inputs. Only the newer integrator flips endwise.
 export const hasDrive3Rules=version=>version===drive3Ruleset||hasEndRules(version)
@@ -41,11 +44,11 @@ export function scoreRulesetFor(race){
   const version=driveVersion(race)
   return keyFor(race,hasAirRules(version)?axleRuleset:version)
 }
-export const presetName=value=>value==='sport'||value==='pro'?value:'classic'
+export const presetName=value=>value==='sport'||value==='pro'||value==='noobies'?value:'classic'
 export const stepSeconds=1/120
 // Classic snapshots retain their tighter bound. Tuned modern cars can exceed
 // 85 m/s with a long downhill run and boost.
-export const travelLimit=physics=>['sport','pro','personal'].includes(physics)?140:86
+export const travelLimit=physics=>['sport','pro','noobies','personal'].includes(physics)?140:86
 
 // Accumulate fractional ticks even on 90 Hz screens. A suspension isn't a
 // series of fresh inputs. The caller pauses the session when this returns -1.

@@ -66,9 +66,9 @@ const nose=[
   edge(gtrBlue,[0,.1],[1.3,.1],[1.3,.17],[0,.17])
 ]
 const tail=[
-  edge(gtrBlue,[0,.05],[1.4,.05],[1.4,.488],[0,.488]),
-  edge(gtrBlue,[.365,.475],[1.4,.475],[1.4,1.15],[.66,1.15]),
-  edge(piping,[.354,.487],[.368,.487],[.663,1.15],[.649,1.15])
+  edge(gtrBlue,[0,.05],[1.4,.05],[1.4,.592],[0,.592]),
+  edge(gtrBlue,[.414,.592],[1.4,.592],[1.4,1.15],[.608,1.15]),
+  edge(piping,[.405,.592],[.414,.592],[.608,1.15],[.599,1.15])
 ]
 
 // A point stores projected uv plus barycentric coordinates on the original

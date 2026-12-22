@@ -19,7 +19,7 @@ const cab=[[-.955,.959,.83],[-.852,1.039,.809],[-.39,1.359,.694],[-.285,1.409,.6
 const noseArc=x=>{const t=Math.min(1,Math.abs(x)/.947),u=t*t;return u*(.148+u*(.092+.07*u*u))}
 const bent=(z,x)=>{
   const d=Math.max(0,-1.78-z),blend=(d<.07?d*d/.14:d-.035)/.365
-  return z+noseArc(x)*blend-.066*Math.max(0,1-(2.20-z)/.26)*(x/.949)**4
+  return z+noseArc(x)*blend-.102*Math.max(0,1-(2.20-z)/.26)*(x/.949)**4
 }
 const clamp=x=>Math.max(0,Math.min(1,x))
 const smooth=x=>{const t=clamp(x);return t*t*(3-2*t)}
@@ -28,6 +28,12 @@ const modFront=(x,y)=>y-.045*smooth((y-.50)/.29)+.013*(x/.947)**3*(1-smooth((y-.
 // rolls over the crown towards the wheel; both shoulders die into the hood.
 const crown=z=>Math.exp(-((z+1.405)**2)/.115)
 const shapeFront=z=>smooth((-.943-z)/.18)
+// The lower rear corners draw in and rise toward the bumper, instead of
+// dropping a vertical wall from the wide wheel arch to the road.
+const tailFoot=(w,y,t)=>{
+  const outer=Math.min(1,w/.949)**8*t
+  return [w-.048*outer*(1-smooth((y-.17)/.35)),y+.049*outer*(1-smooth((y-.17)/.13))]
+}
 const endFace=(rear,x)=>bent(rear?2.20:-2.18,x)
 
 // The translucent skin and the opaque seals share the very same stations.
@@ -148,7 +154,7 @@ export function zxcMobile(p,m,helpers){
     const makeRow=z=>{
       const [x,y]=interpolate(body,z),a=Math.abs(Math.abs(z)-1.38)
       const arch=a<=.39301?.344+Math.sqrt(Math.max(0,.393**2-a*a)):.165
-      const point=(w,h)=>[s*w,h,bent(z,w)]
+      const point=(w,h)=>{const [u,v]=z>1.782?tailFoot(w,h,smooth((z-1.782)/.31)):[w,h];return [s*u,v,bent(z,w)]}
       const f=shapeFront(z),b=crown(z)*f
       // Front tyre sweeps inward at steering lock. Taper the tub back to
       // the stock floor as soon as the tyre travel envelope ends.
@@ -177,8 +183,8 @@ export function zxcMobile(p,m,helpers){
       gtrSkin(p,s,zs.map(makeRow),[paint(1.02),paint(1.05)],2)
     }
     gtrSkin(p,s,outer,[null,null,paint(.96),paint(.98)],3)
-    const bumperJoint=-1.782 // lower front skin is supplied by the wraparound valance
-    gtrSkin(p,s,skin.filter(row=>row[0][2]>=bumperJoint-1e-6),[null,null,null,null,paint(.86),paint(.78),paint(.82),rubber,black,carbon],3)
+    const tailJoint=1.782,bumperJoint=-1.782 // lower front skin is supplied by the wraparound valance
+    gtrSkin(p,s,skin.filter(row=>row[0][2]>=bumperJoint-1e-6&&row[0][2]<=tailJoint+1e-6),[null,null,null,null,paint(.86),paint(.78),paint(.82),rubber,black,carbon],3)
     for(const hub of [-1.38,1.38]){
       const count=hub<0?22:14
       const hoop=Array.from({length:count+1},(_,j)=>{
@@ -227,27 +233,66 @@ export function zxcMobile(p,m,helpers){
       const rear=dir>0,z=rear?2.20:-2.18,[w,h]=interpolate(body,z),skinEnd=rear?skin.at(-1):skin[0]
       // Tuck the lower corners in as the beam wraps rearwards. Carry the
       // same transform into bezels and lower duct walls so nothing floats.
-      const face=(x,y,d)=>[s*(rear?x:x-.039*(x/.947)**4*(1-smooth((y-.14)/.49))),
-        rear?y:modFront(x,y),endFace(rear,x)+dir*d]
+      const face=(x,y,d)=>{
+        const [u,v]=rear?tailFoot(x,y,1):[x-.039*(x/.947)**4*(1-smooth((y-.14)/.49)),modFront(x,y)]
+        return [s*u,v,endFace(rear,x)+dir*d]
+      }
       const roofline=skinEnd.slice(0,6).map(([x,y])=>[Math.abs(x),y])
-      const xs=[...new Set([...roofline.map(r=>r[0]),.21,.38,.57,.79,.855,...(rear?[]:[.632,.892])])].sort((a,b)=>a-b)
+      const xs=[...new Set([...roofline.map(r=>r[0]),...(rear?[.27,.402,.813]:[.21,.38,.57,.79,.855,.632,.892])])].sort((a,b)=>a-b)
       const bands=xs.map(x=>{
         const y=interpolate(roofline,x)[0],k=1-.86*(x/w)**8
         const pt=(v,d)=>face(x,v,k*d)
-        return rear?[pt(y,0),pt(.886,.008),pt(.841,-.008),pt(.618,-.013),pt(.583,.013),
-          pt(.558,.052),pt(.469,.057),pt(.437,.035),pt(.293,.033),pt(.226,.046),pt(.164,.052),pt(.136,-.077)]:
+        // Stamp the trapezoidal boot recess into the shell itself. The
+        // real plate and its glyphs mount on the back of the well; the
+        // upper lip projects over it instead of the plate floating on a box.
+        const well=rear?smooth((.402-x)/.132):0
+        return rear?[pt(y,0),pt(.854,.018),pt(.818,.021),pt(.796,-.010-.068*well),
+          pt(.639-.029*well,-.008-.070*well),pt(.598,.002),pt(.584,.017),
+          pt(.562,.048),pt(.521,.053),pt(.499,.038),pt(.201,.006),
+          pt(.164,.046),pt(.143,-.067)]:
           [[s*x,y,endFace(false,x)],pt(.792-.089*(x/w)**6,-.035),pt(.619,-.043),pt(.587,.014),pt(.563,.076),
             pt(.504,.079),pt(.478,.062),pt(.205,.092),pt(.173,.109),pt(.143,.118),pt(.126,-.081)]
       })
-      if(!rear)for(const b of bands)b[1][1]=Math.min(b[0][1]-.012,b[1][1])
-      const mats=rear?[paint(1.05),paint(.93),paint(.88),paint(.81),paint(1.04),paint(.87),paint(.67),
-        paint(.89),paint(.82),paint(.69),carbon]:[paint(.99),paint(.94),paint(.97),paint(1.07),paint(.84),
+      for(const b of bands){
+        const last=rear?3:1
+        for(let i=1;i<=last;i++)b[i][1]=Math.min(b[i-1][1]-.012,b[i][1])
+      }
+      const mats=rear?[paint(1.05),paint(.98),paint(.66),paint(.85),paint(.89),paint(1.03),
+        paint(.84),paint(1.02),paint(.66),paint(.88),paint(.96),carbon]:[paint(.99),paint(.94),paint(.97),paint(1.07),paint(.84),
         paint(1.03),null,paint(1.04),paint(.85),carbon]
-      gtrEnd(p,s,dir,bands,mats)
+      gtrEnd(p,s,dir,bands,rear?mats.slice(0,6):mats)
       // Bumper returns fold behind the last body rail at the corners.
       const flank=bands.at(-1),edge=xs.at(-1)
-      if(rear)p.sweep([flank,flank.map(([x,y])=>[x-s*.007,y,endFace(true,edge)-.071])],
-        mats.map((m,i)=>i===mats.length-1?carbon:gtrBlue))
+      if(rear){
+        // A single cobalt sweep from the boot centre rounds the flank and
+        // ends on the open rails at the back of the wheel arch. The old
+        // cap and side skin met as two flat walls with a visible corner seam.
+        const join=makeRow(tailJoint)
+        const between=(a,b,t)=>a.map((v,k)=>v+(b[k]-v)*t)
+        const to=[join[5],between(join[5],join[6],.15),between(join[5],join[6],.32),
+          between(join[5],join[6],.41),between(join[5],join[6],.77),join[6],
+          between(join[6],join[7],.07),between(join[6],join[7],.13),between(join[6],join[7],.19),
+          between(join[6],join[7],.27),join[7],join[8],join[9]]
+        const ends=[2.12,1.94,tailJoint]
+        const sideRows=ends.map(z=>{
+          const row=makeRow(z),[wz]=interpolate(body,z),u=(2.20-z)/(2.20-tailJoint)
+          if(z===tailJoint)return to
+          return flank.map(([x,y,d],j)=>{
+            if(!j)return row[5]
+            const bump=(j===7||j===8?.011:j===9?.001:j===10?-.019:j===11?.005:0)*smooth(u/.24)
+            const a=[x+s*(wz-w+bump),y,bent(z,wz)+(d-endFace(true,edge))*(1-u)**2]
+            const v=[to[j][0]+s*(wz-interpolate(body,tailJoint)[0]),to[j][1],z]
+            return between(a,v,smooth((u-.34)/.66))
+          })
+        })
+        p.sweep([flank,...sideRows],mats.map((_,j)=>j<6?gtrBlue:null))
+        p.sweep([...bands,...sideRows].map(row=>row.slice(6)),[gtrBlue,gtrBlue,gtrBlue,gtrBlue,gtrBlue,carbon])
+        p.sweep([2.20,...ends].map(z=>makeRow(z)),[null,null,null,null,gtrBlue])
+        p.sweep([flank,...sideRows].map((r,i)=>{
+          const e=r[12],u=i/ends.length
+          return [e,between(e,[join[10][0],join[10][1],e[2]],u)]
+        }),[carbon])
+      }
       if(!rear){
         // The narrow front opening and its lower lip meet the front of the
         // wheel arch in two continuous stamped bands. Replace (don't cover)
@@ -334,39 +379,43 @@ export function zxcMobile(p,m,helpers){
           p.sweep([[.334,.593,.018],[.382,.586,.084],[.417,.57,.104],[.448,.574,.078]]
             .map(([x,y,d])=>[face(x,y,d-.009),face(x,y+.008,d+.009)]),[strap])}
       }else{
-        // E46 split lamp clusters. The clear indicator tops and inset boot
-        // halves are separated by an actual trunk shut, not a chevron decal.
-        const cluster=(stations)=>{
-          const rows=stations.map(([x,bot,split,top])=>{
-            const pt=(y,d)=>face(x,y,d)
-            return [pt(bot-.007,-.009),pt(bot,.026),pt(bot+.012,.033),pt(split-.011,.035),
+        // A small boot lamp and the taller quarter lens flank the shut.
+        // The quarter lens actually rounds the corner and tapers forward
+        // on the fender: it still reads as a stop lamp in a 3/4 chase view.
+        const cluster=(stations,wrap=false)=>{
+          const rows=stations.map(([x,bot,split,top,forward=0])=>{
+            const pt=(y,d)=>{const a=face(x,y,d);a[2]-=forward;return a}
+            return [pt(bot-.008,-.008),pt(bot,.026),pt(bot+.012,.033),pt(split-.011,.035),
               pt(split,.031),pt(split+.008,.035),pt(top-.006,.029),pt(top,.019),pt(top+.009,-.007)]
-          });p.sweep(rows,[rubber,red,filament,red,rubber,clear,silver,rubber])
+          })
+          // Smoked ruby lenses, not a flat orange light at rest. A
+          // darker top reflector stays independent of the red brake circuit.
+          p.sweep(rows,[rubber,trim(0x891624,2),trim(0xc72930,2),red,rubber,
+            trim(0xb9c0bd,.32),silver,rubber])
+          // Seal the two cut edges, including the forward-pointing return.
           for(const i of [0,rows.length-1]){
-            const r=rows[i];p.sweep([r,r.map(([u,y])=>face(Math.abs(u),y,-.014))],Array(8).fill(rubber))
+            const r=rows[i]
+            const inside=r.map(([u,y,z])=>wrap&&i?[u-s*.025,y,z]:[u,y,endFace(true,Math.abs(u))-.014])
+            p.sweep([r,inside],Array(8).fill(rubber))
           }
         }
-        cluster([[.443,.66,.72,.737],[.474,.648,.729,.77],[.606,.646,.738,.771],[.628,.65,.739,.76]])
-        cluster([[.64,.649,.755,.777],[.67,.644,.759,.816],[.814,.649,.765,.832],
-          [.894,.659,.767,.818],[.923,.681,.763,.785]])
-        // Rear bumper corner screens and the horizontal blue rub bar.
-        pocket(p,[[.673,.268],[.893,.276],[.916,.263],[.917,.198],[.683,.195],[.658,.209]],
-          [.791,.236],[[1,1,.024],[1,1,.051],[.92,.76,.048],[.87,.60,.037]],
-          [gtrBlue,rubber,rim],black,face)
-        p.sweep([0,.31,.351,.387].map(x=>[face(x,.794,.015),face(x,.812,.033),face(x,.83,.024)]),[rubber,paint(1.05)])
+        cluster([[.419,.665,.72,.737],[.47,.647,.732,.771],[.601,.645,.74,.772],[.628,.65,.739,.76]])
+        cluster([[.641,.649,.755,.777],[.67,.643,.758,.817],[.811,.648,.764,.838],
+          [.906,.656,.767,.827],[.954,.668,.761,.805,.023],[.98,.684,.747,.78,.093],
+          [.995,.709,.731,.747,.161]],true)
       }
     }
     // Long straight black race wing, thin twin blade mounts and small
     // upright end fences. All factory aero is removable as one kit cut.
     p.beginWing()
     p.box(carbon,s*.352,.937,1.876,.088,.028,.226)
-    const post=x=>[[s*x,.935,1.813],[s*x,1.431,1.979],[s*x,1.439,2.067],[s*x,.935,1.919]]
-    p.sweep([post(.345),post(.365)],[rim,carbon,rubber]);p.quad(carbon,...post(.345));p.quad(carbon,...post(.365))
+    const post=x=>[[s*x,.935,1.813],[s*x,1.374,1.963],[s*x,1.381,2.03],[s*x,.935,1.895]]
+    p.sweep([post(.345),post(.359)],[rim,carbon,rubber]);p.quad(carbon,...post(.345));p.quad(carbon,...post(.359))
     const foil=[0,.365,.82,1.062].map(x=>{
       const pt=(h,z)=>[s*x,h-.012*x*x,z+.012*x*x]
-      return [pt(1.427,1.947),pt(1.457,1.952),pt(1.484,2.207),pt(1.461,2.217),pt(1.427,1.947)]
+      return [pt(1.371,1.939),pt(1.392,1.95),pt(1.418,2.197),pt(1.402,2.207),pt(1.371,1.939)]
     });p.sweep(foil,[steel,carbon,rubber,black])
-    const wall=x=>[[s*x,1.369,1.915],[s*x,1.499,1.916],[s*x,1.51,2.228],[s*x,1.366,2.228]]
+    const wall=x=>[[s*x,1.326,1.915],[s*x,1.452,1.916],[s*x,1.462,2.22],[s*x,1.323,2.22]]
     p.sweep([wall(1.055),wall(1.073)].map(r=>[...r,r[0]]),[rubber,steel,rubber,rubber]);
     p.quad(carbon,...wall(1.055));p.quad(carbon,...wall(1.073));p.endWing()
   }
@@ -401,5 +450,5 @@ export function zxcMobile(p,m,helpers){
     }
   }
   p.box(carbon,0,.139,.01,1.48,.062,4.27)
-  plate(p,.694,2.21)
+  plate(p,.706,2.134)
 }

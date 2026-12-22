@@ -43,9 +43,10 @@ test('Bingo holds and catches a mirrored dry City slide in Sport and Pro without
     assert(ticks<335 && p.v>=19)
     for(let i=0;i<420;i++){
       const t=i*dt
-      const steer=sign*(t<.68?1:t<1.6?.45:t<2.25?-.26:0)
-      game.step(dt,{steer,throttle:t<.68?.62:t<1.6?.72:t<2.25?.37:.42,
-        handbrake:Number(t>.18 && t<.42)})
+      const turn=handling==='sport'?.4:.68, catchAt=handling==='sport'?1:1.6
+      const steer=sign*(t<turn?1:t<catchAt?.45:t<2.25?-.26:0)
+      game.step(dt,{steer,throttle:t<turn?.62:t<catchAt?.72:t<2.25?.37:.42,
+        handbrake:Number(t>.18 && t<(handling==='sport'?.33:.42))})
       const deg=Math.abs(p.slip)*180/Math.PI
       peak=Math.max(peak,deg)
       if(t<2.25 && deg>=9 && deg<=43)useful++

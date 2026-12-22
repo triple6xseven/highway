@@ -77,7 +77,7 @@ export function installAcademy(saved,save,{leave,play,back}) {
         b.setAttribute('aria-label',lessons[i][0]+(done?', completed':'')+'. '+lessons[i][1])
       }
       text(get('academyCount'),padded(completed)+' / 08   ·   Practice')
-      text(get('academyCar'),model+'  ·  '+(saved.handling==='pro'?'Pro':'Sport'))
+      text(get('academyCar'),model+'  ·  '+(saved.handling==='pro'?'Pro':saved.handling==='noobies'?'Noobies':'Sport'))
       toggle.setAttribute('aria-pressed',String(!!saved.practiceData))
     }
     if(!l)return

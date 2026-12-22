@@ -33,13 +33,13 @@ for(const preset of ['sport','pro'])test('ZXC '+preset+' gives the driver a mean
   assert.ok(Math.abs(mirror.endKmh-caught.endKmh)<.1)
 })
 
-for(const preset of ['sport','pro'])test('ZXC '+preset+' sustains a full-throttle City slide and recovers on a live mountain pass',()=>{
-  const city=bench.powerSlide(preset),pass=bench.passTurn(preset)
+for(const preset of ['noobies','sport','pro'])test('ZXC '+preset+' sustains a full-throttle City slide and recovers on a live mountain pass',()=>{
+  const city=bench.powerSlide(preset,true,1,null,preset==='sport'?24:0),pass=bench.passTurn(preset)
   assert.equal(city.hits,0,'road furniture must not be doing the catching')
   within(city.heldSeconds,.65,1.4,'time spent between 8 and 65 degrees under full gas')
   // Historic Sport peaked at 33.7° on this contact-free street. Retain the
   // broad old-school arc, not the intervening 179° spin. Pro has less caster.
-  within(city.peakDeg,preset==='sport'?27:15,preset==='sport'?42:48,'peak slip')
+  within(city.peakDeg,preset==='pro'?15:27,preset==='pro'?48:42,'peak slip')
   within(city.arcDeg,40,95,'car continues turning rather than locking straight')
   assert.ok(city.endDeg<3&&city.endKmh>55,'recover onto the next straight')
   const noFlick=bench.powerSlide(preset,false)
@@ -49,12 +49,12 @@ for(const preset of ['sport','pro'])test('ZXC '+preset+' sustains a full-throttl
   assert.ok(pass.ticks>=117&&pass.endDeg<3,'real pass advances during the recovery')
 })
 
-for(const mode of ['sport','pro'])test('ZXC '+mode+' can fit drift tyres with Street or Drift tuning and still catch a power slide',async()=>{
+for(const mode of ['noobies','sport','pro'])test('ZXC '+mode+' can fit drift tyres with Street or Drift tuning and still catch a power slide',async()=>{
   const {selectPreset,tuneParts}=await import('../src/physics/profiles.js')
-  const stock=bench.powerSlide(mode)
+  const catchAt=mode==='sport'?24:0,stock=bench.powerSlide(mode,true,1,null,catchAt)
   for(const [preset,engine] of [['street',0],['drift',0],['drift',1]]){
     const tuning=tuneParts(selectPreset(null,preset),{compound:'drift',engine})
-    const run=bench.powerSlide(mode,true,1,tuning)
+    const run=bench.powerSlide(mode,true,1,tuning,catchAt)
     const note=preset+' / drift tyres / engine '+engine
     assert.equal(run.hits,0,note+': no object should catch the car')
     within(run.peakDeg,stock.peakDeg+2,74,note+': easier to rotate than factory, still a recoverable arc')

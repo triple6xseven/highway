@@ -167,9 +167,14 @@ export function tailoredBody(base,code,shape,{Panels,paint,alloy,black,carbon,si
       const wide=skirt===3?.106:.058
       const root=rod?.708:waist-.122
       const sections=[[-.981,.026,.03],[-.81,0,.81],[-.57,.002,.96],[.42,.004,1],[.77,.044,1],[.964,.113,.62]]
+      // Drop the right-hand accessory sill locally beneath both GTR tips.
+      // The untouched run before/after the notch retains the kit's depth.
+      const sideExit=shape===31&&s===1
+      if(sideExit)sections.splice(4,1,[.465,.009,1],[.754,.042,1],[.816,.060,.91])
       p.sweep(sections.map(([z,r,q])=>{
         const w=waist+wide*q,drop=rod?.132:0
-        const pt=(x,y)=>[s*x,y+drop,z]
+        const underPipes=sideExit&&z>=.465&&z<=.754
+        const pt=(x,y)=>[s*x,underPipes ? .099+.33*(y-.099) : y+drop,z]
         const rise=r*(skirt===2?1.67:1)
         return [pt(root,.22+rise),pt(w-.024,.188+rise),
           pt(w+.006,.149+rise*.44),pt(w+.011,.136+rise*.44),
@@ -178,7 +183,8 @@ export function tailoredBody(base,code,shape,{Panels,paint,alloy,black,carbon,si
       if(skirt===3){
         for(let j=0;j<3;j++){
           const x=s*(waist+.102),y=rod?.26:.13,z=.38+.122*j
-          p.quad(shade,[x,y,z],[x*1.053,y-.012,z+.019],[x*1.046,y+.074,z+.196],[x*.925,y+.071,z+.178])
+          const h=v=>sideExit ? .099+.5*(v-.099) : v
+          p.quad(shade,[x,h(y),z],[x*1.053,h(y-.012),z+.019],[x*1.046,h(y+.074),z+.196],[x*.925,h(y+.071),z+.178])
         }
       }
     }

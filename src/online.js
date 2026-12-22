@@ -448,7 +448,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     room.scrollTop=0
   }
   const compatibleDrive=()=>friendCaps.handles&&(!host||[...crew.members.values()].every(item=>item.caps?.handles===true))
-  const needsDrive=()=>!!rules.physics&&rules.physics!==driveOptions(rules.length)[0]
+  const needsDrive=()=>!!rules.physics&&(rules.physics==='sport'||rules.physics!==driveOptions(rules.length)[0])
   const sharedSky=()=>!rules.weather||friendCaps.sky&&(!host||[...crew.members.values()].every(item=>item.caps?.sky))
   const sharedPause=()=>friendCaps.ghostPause&&(!host||[...crew.members.values()].every(item=>item.caps?.ghostPause))
   const needsFleet=()=>!!friend&&incompatibleMountainFleet(rules.length,!!open,saved.variant,friendCaps.fleet)

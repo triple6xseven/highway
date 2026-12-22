@@ -184,7 +184,7 @@ export class MountainMatch {
     this.latency=latency
     this.versus=rules.length===-4
     this.tandem=!this.versus
-    this.version=(this.versus?descentVersion:tandemProtocol)+(rules.physics==='pro'?'-pro':'')
+    this.version=(this.versus?descentVersion:tandemProtocol)+(rules.physics==='pro'||rules.physics==='noobies'?'-'+rules.physics:'')
     this.lead=this.versus?host:host===rules.hostLead
     this.practice=!rules.challenge
     this.team=new Formation(this.practice)

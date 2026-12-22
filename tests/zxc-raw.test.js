@@ -41,7 +41,7 @@ for(const mode of ['sport','pro'])test('ZXC Raw reproduces shipping '+mode+' pow
   assert.equal(run.hits,0)
   for(const [i,key] of ['peakDeg','arcDeg','endDeg','endKmh'].entries())
     assert(Math.abs(run[key]-old[mode][i])<1e-7,mode+' '+key+' differs from the original run: '+run[key])
-  const stable=bench.powerSlide(mode,true,1,null)
+  const stable=bench.powerSlide(mode,true,1,null,mode==='sport'?24:0)
   assert(stable.peakDeg<45&&stable.endDeg<1)
 })
 

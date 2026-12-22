@@ -31,7 +31,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   getHandling=()=>'classic',saved={},wheel=null,keys=null){
   const analog=()=>{
     const preset=getHandling()
-    return preset==='sport'||preset==='pro'||preset==='adrenaline'||preset==='downhill'
+    return preset==='sport'||preset==='noobies'||preset==='pro'||preset==='adrenaline'||preset==='downhill'
   }
   saved.analog=normalizeAnalog(saved.analog)
   const guide=document.getElementById('thumbGuide')

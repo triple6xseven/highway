@@ -173,7 +173,7 @@ export class PassRun{
       if(this.city&&s>=L){this.active=false;return}
       this.active=true
       if(s<=.001||s<=this.previous+.000001){this.previous=s;return}
-      this.valid=this.armed&&s<2&&this.previous<=.21
+      this.valid=g.handling!=='noobies'&&this.armed&&s<2&&this.previous<=.21
       this.started=g.time-stepSeconds*Math.min(1,s/(s-this.previous))
       this.reset(g,this.valid?0:s)
       this.waiting=false

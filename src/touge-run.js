@@ -31,7 +31,7 @@ export function setupPass(game,direction,options={}) {
   game.course=tougeCourse(direction,options.index??passIndex)
   Object.assign(game.player,{s:0,x:0,v:0,gear:1,rpm:900})
   game.curvature=game.course.curvature(0)
-  return configureDrive(game,options.preset==='pro'?'pro':'sport',options.tuning,options.analog,version)
+  return configureDrive(game,options.preset==='pro'||options.preset==='noobies'?options.preset:'sport',options.tuning,options.analog,version)
 }
 
 function write(buffer,index,command) {

@@ -46,13 +46,19 @@ const accents=new Map([['bubbles',1],['butterflies',2],['hearts',3],['stars',4]]
 const shared = `
   uniform vec3 pipes[4], nitroColor;
   uniform int pipeCount, nitroShape;
-  uniform float nitroTint, pipeSide;
+  uniform float nitroTint, pipeSide, pipeWake;
   // +Z is the standard rear outlet; a side outlet rotates its local wake
   // (including the ground reflection and particles) about the actual tip.
   vec3 orientJet(vec3 p, vec3 tip){
     if(pipeSide!=0.){
       vec2 d=p.xz-tip.xz;
-      p.xz=tip.xz+vec2(d.y,-d.x)*pipeSide;
+      // Start normal to the sill; bend only downstream of the mouth.
+      // Half-angle parametrization rotates the cross section without
+      // scaling it or adding trig, particles or another render pass.
+      float k=pipeWake*smoothstep(.02,.78,d.y);
+      vec2 cs=vec2(1.-k*k,2.*k)/(1.+k*k);
+      p.xz=tip.xz+vec2(pipeSide*cs.x*d.y+cs.y*d.x,
+                         cs.y*d.y-pipeSide*cs.x*d.x);
     }
     return p;
   }
@@ -307,7 +313,7 @@ const emberFragment=streakFragment.replace('void main(){','void emberStreak(){')
 export function makeEffects(scene, rival = false) {
   const uniforms = {
     pipes: { value: Array.from({ length: 4 }, () => new T.Vector3()) },
-    pipeSide:{value:0}, nitroTint:{value:0}, nitroColor:{value:new T.Color()}, nitroShape:{value:0},
+    pipeSide:{value:0}, pipeWake:{value:0}, nitroTint:{value:0}, nitroColor:{value:new T.Color()}, nitroShape:{value:0},
     surge:{value:0},afterburn: {value:0}, pipeCount: { value: 1 }, power: { value: 0 }, speed: { value: 0 }, tech:{value:0},ignition:{value:0},
     depthMix: { value: 0 }, grounded: { value: 1 },
     clock: { value: 0 }, travel: { value: 0 }, road: { value: 0 }
@@ -389,6 +395,14 @@ export function makeEffects(scene, rival = false) {
 
     uniforms.pipeCount.value = plumes.geometry.instanceCount = count
     uniforms.pipeSide.value = hero.userData.exhaustSide===1?1:hero.userData.exhaustSide===-1?-1:0
+    if(uniforms.pipeSide.value){
+      // In City, v is the speed magnitude even when reversing or sliding
+      // sideways. Project the interpolated world velocity onto the car.
+      const forward=city&&Number.isFinite(player.mx)&&Number.isFinite(player.mz)?
+        player.mx*Math.sin(player.azimuth)-player.mz*Math.cos(player.azimuth):player.v||0
+      // Small resting rake; signed airflow adds progressive rearward sweep.
+      uniforms.pipeWake.value=.085+.71*forward/(14+Math.abs(forward))
+    }else uniforms.pipeWake.value=0
     // The coupe body rotates around the axle line. Apply suspension before
     // the shared rigid transform so jets stay attached under acceleration.
     suspension.set(player.pitch, 0, player.roll)

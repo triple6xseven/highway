@@ -13,7 +13,7 @@ export const phases=['drive','pause','menu','garage','settings','room','events',
 export const views=['chase','close','bonnet','cockpit','driver']
 export const profiles=['auto','eco','high','ultra','saver']
 export const modes=['highway','city','cityPass','downhill','drift']
-export const controls=['classic','sport','pro','adrenaline','downhill']
+export const controls=['classic','sport','pro','adrenaline','downhill','noobies']
 export const links=['solo','lan','global']
 export const changes=['initial','profile','uncap','reserve','stall','pace30','recover','smaller','larger']
 // Append only: historical 0 means unclassified, not PC. The v8 row width is unchanged.

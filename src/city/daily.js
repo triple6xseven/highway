@@ -13,8 +13,8 @@ export function dailyRide(now=Date.now()){
 }
 
 const validTime=ms=>Number.isSafeInteger(ms)&&ms>500&&ms<=55000
-export function dailyBook(storage){
-  const key='highway.city.daily.1',capacity=14
+export function dailyBook(storage,noobies=false){
+  const key='highway.city.daily.1'+(noobies?'.noobies':''),capacity=14
   let rows=[]
   function refresh(){
     try{

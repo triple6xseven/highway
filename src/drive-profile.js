@@ -8,7 +8,7 @@ export function loadDriveProfile(saved){
   saved.adrenaline=saved.adrenaline===true
   saved.cityDownhill=saved.cityDownhill===true&&!saved.adrenaline
   const legacy=saved.cityHandling
-  saved.handling=['sport','classic','pro'].includes(saved.handling)?saved.handling:legacy==='pro'?'pro':'sport'
+  saved.handling=['sport','classic','pro','noobies'].includes(saved.handling)?saved.handling:legacy==='pro'?'pro':'sport'
   if(saved.handling==='classic'&&legacy==='pro')saved.freeHandling='pro'
   delete saved.cityHandling
 }
@@ -18,13 +18,13 @@ export function selectHandling(saved,value){
   // Loaded profiles may have no fallback (or an older one). The active
   // free-steering choice takes precedence when switching to Classic.
   if(saved.handling!=='classic')saved.freeHandling=saved.handling
-  else if(previous==='sport'||previous==='pro')saved.freeHandling=previous
+  else if(previous==='sport'||previous==='pro'||previous==='noobies')saved.freeHandling=previous
 }
 export function handlingFor(saved,length){
   if(length===-5&&saved.adrenaline)return 'adrenaline'
   if(length===-5&&saved.cityDownhill)return 'downhill'
   const choice=presetName(saved.handling)
-  if(choice==='classic'&&[-5,-4,-3].includes(length))return saved.freeHandling==='pro'?'pro':'sport'
+  if(choice==='classic'&&[-5,-4,-3].includes(length))return ['pro','noobies'].includes(saved.freeHandling)?saved.freeHandling:'sport'
   return choice
 }
 

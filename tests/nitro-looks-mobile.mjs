@@ -12,6 +12,7 @@ const root=fileURLToPath(new URL('../',import.meta.url))
 const server=await preview({root,base:'/highway/',logLevel:'error',preview:{host:'127.0.0.1',port:0,open:false}})
 const url=server.resolvedUrls.local[0],origin=new URL(url).origin
 const key='highway.afterglow.v1'
+const zxc=process.argv.includes('--zxc'),car=zxc?31:0
 const hex='#19e647',value=parseInt(hex.slice(1),16)
 const shape='stars',shapeIndex=4
 const effects=['stock','bubbles','butterflies','hearts','stars']
@@ -22,7 +23,7 @@ try{
   if(shots)await mkdir(shots,{recursive:true})
   const args=['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost']
   browser=await chromium.launch(process.platform==='win32'?
-    {channel:'chromium',args:[...args,'--enable-gpu','--use-angle=d3d11']}:{args:[...args,'--enable-unsafe-swiftshader']})
+    {channel:'chromium',args:[...args,'--enable-gpu','--use-angle=d3d11']}:{executablePath:process.env.CHROMIUM_EXECUTABLE,args:[...args,'--enable-unsafe-swiftshader']})
   const {defaultBrowserType,...phone}=devices['iPhone 11 Pro Max landscape']
   const context=await browser.newContext({...phone,viewport:{width:896,height:414},deviceScaleFactor:1,serviceWorkers:'block'})
   await context.route('**/*',r=>{
@@ -32,13 +33,13 @@ try{
     return r.abort('blockedbyclient')
   })
   await context.routeWebSocket('**/*',s=>{offOrigin.push(new URL(s.url()).origin);s.close()})
-  await context.addInitScript(key=>{
+  await context.addInitScript(({key,car})=>{
     Object.defineProperty(navigator,'onLine',{value:false})
     Object.defineProperty(navigator,'standalone',{value:true})
     Object.defineProperty(navigator,'getGamepads',{value:()=>[]})
     // Seed only fixture graphics and the existing Thumb controls. The car
     // and all per-car effects start stock, and no driving state is seeded.
-    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({quickMode:'solo',quality:'eco',
+    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({variant:car,quickMode:'solo',quality:'eco',
       muted:true,backgroundMusic:false,view:'chase',control:'thumb',handling:'sport',weather:'clear',
       analog:{layout:2,anywherePad:true,fixedPad:false,driftPull:true,pushNitro:true},
       graphics:{target:'30',adaptiveQuality:false}}))
@@ -51,7 +52,7 @@ try{
     // preference must reach the actual renderer, not only localStorage.
     const prototype=window.WebGL2RenderingContext?.prototype
     const locations=new WeakMap(),programs=new WeakMap(),current=new WeakMap()
-    const watched=new Set(['nitroShape','nitroTint','nitroColor','power'])
+    const watched=new Set(['nitroShape','nitroTint','nitroColor','power','pipeSide','pipeWake'])
     const tap=window.nitroLookGL={enabled:false,rows:[]}
     function see(name,after){
       const stock=prototype?.[name]
@@ -89,7 +90,7 @@ try{
       tap.rows.push({...state,count:args[arrays?2:1],instances,mode:args[0]})
       if(tap.rows.length>180)tap.rows.shift()
     })
-  },key)
+  },{key,car})
   page=await context.newPage()
   const touch=await context.newCDPSession(page)
   page.setDefaultTimeout(75000)
@@ -146,38 +147,44 @@ try{
   await ready()
   await garage()
   assert.deepEqual(await shapes.evaluateAll(items=>items.map(x=>x.dataset.effect)),effects)
-  await stock(0)
+  await stock(car)
   const preset=colours.and(page.locator('[data-color]:not([data-color="stock"])')).first()
   const selectedPreset=await preset.getAttribute('data-color')
   assert.match(selectedPreset,/^#[0-9a-f]{6}$/i)
   await preset.tap()
-  await waitPrefs(0,{color:parseInt(selectedPreset.slice(1),16),effect:'stock'})
+  await waitPrefs(car,{color:parseInt(selectedPreset.slice(1),16),effect:'stock'})
   await custom.fill(hex) // The real input/change path, without automating the OS color dialog.
-  await waitPrefs(0,{color:value,effect:'stock'})
+  await waitPrefs(car,{color:value,effect:'stock'})
   for(const id of effects.slice(1)){
     await effect(id).tap()
     assert.equal(await effect(id).getAttribute('aria-pressed'),'true')
-    await waitPrefs(0,{color:value,effect:id})
+    await waitPrefs(car,{color:value,effect:id})
   }
-  await changed(0)
+  await changed(car)
   await color('stock').tap()
-  await waitPrefs(0,{color:null,effect:shape})
+  await waitPrefs(car,{color:null,effect:shape})
   assert.equal(await effect(shape).getAttribute('aria-pressed'),'true')
   await custom.fill(hex)
-  await changed(0)
+  await changed(car)
+  if(zxc){
+    await page.evaluate(()=>{nitroLookGL.rows.length=0;nitroLookGL.enabled=true})
+    await tap('nitroLookPreview')
+    await page.waitForFunction(()=>nitroLookGL.rows.some(r=>r.pipeSide===1&&Math.abs(r.pipeWake-.085)<.001&&r.power>.1&&r.nitroShape===4))
+    await page.evaluate(()=>{nitroLookGL.enabled=false})
+  }
 
   await tap('next')
   await finish()
-  await stock(1)
+  await stock(car+1)
   await tap('prev')
   await finish()
-  await changed(0)
+  await changed(car)
   await tap('select')
   await phase('menu')
   await page.reload({waitUntil:'domcontentloaded'})
   await ready()
   await garage()
-  await changed(0)
+  await changed(car)
   console.log('GARAGE: custom color and all four effects work; stock color is independent; next car stays Stock; custom Stars survives reload.')
 
   if(!process.argv.includes('--ui-only')){
@@ -188,8 +195,8 @@ try{
       return r.phase==='drive'&&!!r.city&&!r.city.pass&&!r.city.nitroPractice
     })
     const parked=await report()
-    assert.equal(parked.variant,0)
-    assert.equal(parked.setup,'Veloce')
+    assert.equal(parked.variant,car)
+    assert.equal(parked.setup,zxc?'ZXC mobile':'Veloce')
     assert.equal(parked.control,'thumb')
     assert.equal(parked.mode,'solo')
     const point=await page.evaluate(()=>{
@@ -212,6 +219,7 @@ try{
       await page.waitForFunction(index=>{const r=highwayReport()
         return r.nitro>.22&&r.speed>1&&nitroLookGL.rows.some(row=>row.nitroShape===index&&row.nitroTint>.5&&row.power>.05&&row.count>0&&row.instances>0)
       },shapeIndex,{timeout:15000})
+      if(zxc)await page.waitForFunction(()=>nitroLookGL.rows.some(row=>row.pipeSide===1&&row.pipeWake>.19&&row.power>.2&&row.nitroShape===4))
       boosted=await report()
       gpu=await page.evaluate(index=>nitroLookGL.rows.findLast(row=>row.nitroShape===index&&row.nitroTint>.5&&row.power>.05&&row.count>0&&row.instances>0),shapeIndex)
       if(shots)await el('canvas').screenshot({path:join(shots,'city-stars.png'),style:'#hud{visibility:hidden!important}'})
@@ -224,6 +232,7 @@ try{
     // THREE.Color stores linear RGB; GL must use the actual custom color.
     const rgb=hex.slice(1).match(/../g).map(pair=>parseInt(pair,16)/255)
       .map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4)
+    if(zxc)assert(gpu.pipeSide===1&&gpu.pipeWake>.15,'moving ZXC plume should sweep further aft than its stationary preview')
     assert(gpu.mode===4&&gpu.count%3===0,'Shape was not submitted as actual triangles')
     assert(gpu.nitroColor?.length===3&&gpu.nitroColor.every((c,i)=>Math.abs(c-rgb[i])<.025),
       'Draw did not use the customized Nitro RGB')
@@ -235,16 +244,16 @@ try{
     await garage()
   }
 
-  await changed(0)
+  await changed(car)
   await tap('nitroLookReset')
-  await stock(0)
+  await stock(car)
   assert.equal((await prefs()).nitroLooks,undefined,'Reset should not leave a redundant root for no custom rows')
   await tap('select')
   await phase('menu')
   await page.reload({waitUntil:'domcontentloaded'})
   await ready()
   await garage()
-  await stock(0)
+  await stock(car)
   assert.deepEqual(errors,[]);assert.deepEqual(bad,[]);assert.deepEqual(offOrigin,[])
   console.log('PASS: Garage Nitro preferences are per-car; reset restores Stock after reload; no external request or runtime/WebGL error.')
 }catch(e){
