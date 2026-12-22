@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import {createInput} from '../src/input.js'
 import {RimInput} from '../src/rim-input.js'
 
-function controls(t,{mode='thumb',rim=false}={}){
-  const nodes=Object.fromEntries(['hud','thumbGuide','stick','left','right','gas','brake','handbrake','nitro'].map(id=>[id,
+function controls(t,{mode='thumb',rim=false,tricks=false}={}){
+  const nodes=Object.fromEntries(['hud','thumbGuide','stick','left','right','gas','brake','handbrake','nitro','burnout'].map(id=>[id,
     Object.assign(new EventTarget(),{id,closest:()=>null,setPointerCapture(){throw Error('capture unavailable')},
       classList:{toggle(){},add(){},remove(){}},style:{setProperty(){}},getBoundingClientRect:()=>({width:0,height:0})})]))
   const win=Object.assign(new EventTarget(),{innerWidth:800,innerHeight:400})
@@ -18,8 +18,9 @@ function controls(t,{mode='thumb',rim=false}={}){
   }
   const wheel=rim?new RimInput():null
   if(wheel){wheel.enabled=true;wheel.project(130,300,64,50,false,0)}
-  const input=createInput(()=>playing,()=>{},()=>{},()=>({x:0,v:0}),()=>mode,()=>false,()=>false,()=>'sport',
-    {analog:{layout:2,anywherePad:true},lookReturn:false},wheel)
+  const driver={x:0,v:0,alive:true,gear:1,dynamics:{longitudinal:0,lateral:0}}
+  const input=createInput(()=>playing,()=>{},()=>{},()=>driver,()=>mode,()=>false,()=>false,()=>'sport',
+    {analog:{layout:2,anywherePad:true},lookReturn:false},wheel,null,()=>tricks)
   function pointer(target,type,id,x,y,pointerType='touch'){
     const e=Object.assign(new Event(type),{pointerId:id,button:0,pointerType,clientX:x,clientY:y})
     if(target==='outside')win.dispatchEvent(e)
@@ -28,7 +29,8 @@ function controls(t,{mode='thumb',rim=false}={}){
   }
   function lastTouch(name,left=0){win.dispatchEvent(Object.assign(new Event(name),{touches:{length:left}}))}
   function key(type,code,repeat=false){win.dispatchEvent(Object.assign(new Event(type),{code,repeat}))}
-  return {input,wheel,pointer,lastTouch,key,doc,win,play(on){playing=on},read:()=>({...input.sample(1/60)})}
+  return {input,wheel,pointer,lastTouch,key,doc,win,driver,play(on){playing=on},allow(on){tricks=on},
+    read(locked=false){const axes=input.sample(1/60);if(locked)axes.throttle=1;input.burnout(axes);return {...axes}}}
 }
 
 for(const terminal of ['pointerup','pointercancel','touchend','touchcancel']){
@@ -248,4 +250,50 @@ test('a real release during the synchronous restart cannot become a buffered tap
     return true
   })
   assert.equal(read().throttle,0)
+})
+
+for(const mode of ['touch','thumb','wheel','motion']){
+  test('single burnout hold owns neither steering nor throttle after '+mode+' release',t=>{
+    const {pointer,key,input,read}=controls(t,{mode,tricks:true})
+    key('keydown','ArrowLeft')
+    pointer('burnout','pointerdown',1,335,220)
+    let axes=read();assert.deepEqual([axes.steer,axes.throttle,axes.brake,axes.handbrake,axes.nitro],[-1,1,1,0,false])
+    pointer('burnout','pointerup',1,335,220)
+    axes=read();assert.deepEqual([axes.steer,axes.throttle,axes.brake],[-1,0,0])
+    key('keydown','KeyW');key('keydown','KeyE')
+    assert.equal(read().brake,1)
+    key('keyup','KeyE')
+    axes=read();assert.deepEqual([axes.steer,axes.throttle,axes.brake],[-1,1,0])
+    key('keyup','KeyW')
+    pointer('burnout','pointerdown',2,335,220);read(true)
+    pointer('outside','pointercancel',2,335,220)
+    assert.equal(read(true).throttle,1,'an intentional gas latch is still owned by the driver')
+    input.clear()
+    assert(!input.manualDriveActive())
+  })
+}
+
+test('burnout never arms from an at-speed press or survives invalid modes, hidden page or a hot reset',t=>{
+  const {input,win,doc,key,read,allow,driver,pointer,lastTouch}=controls(t,{mode:'touch',tricks:true})
+  const d=driver.dynamics
+  d.lateral=12 // highway forward speed is zero but the car is still sliding
+  key('keydown','KeyE');d.lateral=0
+  assert.equal(read().throttle,0)
+  key('keyup','KeyE');key('keydown','KeyE')
+  assert.equal(read().brake,1)
+  d.lateral=7.1;assert.equal(read().brake,0);d.lateral=0;assert.equal(read().throttle,0)
+  for(const stop of [
+    ()=>{allow(false);read();allow(true)},()=>win.dispatchEvent(new Event('blur')),
+    ()=>win.dispatchEvent(new Event('pagehide')),()=>{doc.hidden=true;doc.dispatchEvent(new Event('visibilitychange'));doc.hidden=false},
+    ()=>input.restart(),()=>input.recover(),()=>input.pauseHeldPedals(),
+    ()=>lastTouch('touchcancel'),()=>pointer('burnout','lostpointercapture',5,300,220)
+  ]){
+    pointer('burnout','pointerdown',5,300,220)
+    assert.equal(read().brake,1)
+    stop()
+    assert.equal(read().throttle,0)
+    assert.equal(read().brake,0)
+  }
+  allow(false);key('keydown','KeyE');allow(true)
+  assert.equal(read().brake,0,'no pending input carried from an ineligible mode')
 })

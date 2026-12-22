@@ -5,7 +5,7 @@ export const driveKeys=[
     ['Throttle','KeyW','ArrowUp'],['Brake / reverse','KeyS','ArrowDown'],
     ['Steer left','KeyA','ArrowLeft'],['Steer right','KeyD','ArrowRight'],
     ['Handbrake','Space'],['Nitro','ShiftLeft','ShiftRight','KeyN'],
-    ['Gas lock','KeyF'],['Rewind','KeyQ'],['Recover','KeyX'],['Restart pass','KeyR']
+    ['Burnout / donut · hold','KeyE'],['Gas lock','KeyF'],['Rewind','KeyQ'],['Recover','KeyX'],['Restart pass','KeyR']
   ]],
   ['Camera',[
     ['Change view','KeyC'],['Rear view · hold','KeyV'],['Recenter','KeyB'],

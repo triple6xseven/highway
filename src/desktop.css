@@ -6,7 +6,7 @@
   background:radial-gradient(ellipse at 50% 49%,transparent 55%,#14031e2e 80%,#15041983 100%),
     linear-gradient(#09041f73,transparent 16%,transparent 80%,#10072173)
 }
-.desktop #hud:not(.touchPreview) :is(#speed,#thumbGuide,#stick,#nitro,#autoDrive,#handbrake,#arrows,#pedals){display:none!important}
+.desktop #hud:not(.touchPreview) :is(#speed,#thumbGuide,#stick,#nitro,#autoDrive,#handbrake,#burnout,#arrows,#pedals){display:none!important}
 .desktop #hud:is(:not(.cockpit),.pcEditor):not(.touchPreview) #relic{
   display:block;position:absolute;bottom:1.75vh;right:1.25vw;pointer-events:none;
   width:clamp(222px,min(22vw,40vh),405px);height:auto;fill:none;stroke:none;stroke-width:1;

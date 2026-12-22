@@ -4,12 +4,12 @@ import {createKeymap} from '../src/keyboard.js'
 
 test('keyboard swaps are bijective, persist across language changes and preserve secondary keys',()=>{
   const keys=createKeymap()
-  keys.swap('KeyW','KeyE')
+  keys.swap('KeyW','KeyU')
   keys.swap('KeyH','KeyM')
   keys.swap('Space','KeyH')
   const saved=createKeymap(JSON.parse(JSON.stringify(keys.serialize())))
   assert.equal(saved.code('KeyW'),undefined)
-  assert.equal(saved.code('KeyE'),'KeyW')
+  assert.equal(saved.code('KeyU'),'KeyW')
   assert.equal(saved.code('ArrowUp'),'ArrowUp')
   assert.equal(saved.code('KeyH'),'Space')
   assert.equal(saved.code('Space'),'KeyM')
@@ -23,7 +23,8 @@ test('keyboard swaps are bijective, persist across language changes and preserve
   assert.equal(legacy.code('KeyR'),'KeyB')
   legacy.swap('KeyR','KeyU')
   assert.equal(createKeymap(legacy.serialize()).code('KeyU'),'KeyR')
-  assert.equal(saved.code('KeyE'),undefined)
+  assert.equal(saved.code('KeyU'),undefined)
+  assert.equal(saved.code('KeyE'),'KeyE')
 })
 
 test('old and invalid saves cannot shadow escape or assign two actions to one key',()=>{
@@ -33,4 +34,14 @@ test('old and invalid saves cannot shadow escape or assign two actions to one ke
   assert.equal(keys.code('KeyC'),'KeyC')
   assert.equal(keys.code('Tab'),undefined)
   assert.equal(keys.code('Escape'),undefined)
+})
+
+test('a pre-burnout keyboard binding keeps E with the driver that already used it',()=>{
+  const keys=createKeymap({KeyW:'KeyE'})
+  assert.equal(keys.code('KeyE'),'KeyW')
+  assert.equal(keys.code('KeyW'),'KeyE')
+  assert.equal(keys.code('ArrowUp'),'ArrowUp')
+  const roundTrip=createKeymap(keys.serialize())
+  assert.equal(roundTrip.code('KeyE'),'KeyW')
+  assert.equal(roundTrip.code('KeyW'),'KeyE')
 })

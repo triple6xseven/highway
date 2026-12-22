@@ -17,8 +17,12 @@ export const drive3Ruleset=tuneRuleset+'-drive3'
 export const end2Ruleset=drive3Ruleset+'-end2'
 export const supportRuleset=end2Ruleset+'-support2'
 // The previous Sport rack is still needed for archived inputs and Noobies.
-export const ruleset=supportRuleset+'-sport2'
-export const hasDriverSport=version=>version===ruleset
+export const sportRuleset=supportRuleset+'-sport2'
+// Pass touchdown previously attenuated only the forward component. Keep that
+// impulse available to stored inputs, even when their handling preset is Sport.
+export const ruleset=sportRuleset+'-contact2'
+export const hasContactRules=version=>version===ruleset
+export const hasDriverSport=version=>version===sportRuleset||hasContactRules(version)
 export const continuousSupport=version=>version===supportRuleset||hasDriverSport(version)
 export const hasEndRules=version=>version===end2Ruleset||continuousSupport(version)
 // The released Drive3 fleet, Raw tune, two-pedal controls and side roll

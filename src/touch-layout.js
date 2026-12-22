@@ -371,6 +371,14 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
         }
       }
     }
+    // Keep the new two-finger manoeuvre clear of the existing pedals,
+    // steering, tools and readouts. Only stock placement can move.
+    const burn=get('burnout')
+    if(burn&&stock(burn)&&!burn.hidden&&!burn.classList.contains('userHudHidden')){
+      const occupied=parked(burn),b=geometry.get(burn)
+      if(b&&visibleRect(b)&&occupied.some(o=>overlapsHud(o,b,4)))
+        dock(burn,b,meterDock(b,limit,occupied,false,4))
+    }
     // A very short preview displays mutually exclusive actions together.
     // Keep its existing docks if packing the extra readouts can displace the radio onto pedals.
     const crampedPreview=draft&&wide&&area.w<620&&area.h<350
@@ -557,7 +565,7 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     setPreviewClass('practice',road==='academy')
     setPreviewClass('duel',false)
     setPreviewClass('analog',road!=='highway'||saved.handling!=='classic')
-    if(!hud.classList.contains('analog'))ids.delete('handbrake')
+    if(!hud.classList.contains('analog')){ids.delete('handbrake');ids.delete('burnout')}
     setPreviewClass('inLight',road==='city-light')
     for(const n of previewNodes){
       delete n.dataset.layoutPreview

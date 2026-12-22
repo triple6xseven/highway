@@ -6,6 +6,7 @@ import {SoloPhonePressure} from '../src/solo-phone-pressure.js'
 import {createHandoffOwner} from '../src/handoff-owner.js'
 import {createRidePreparation} from '../src/ride-preparation.js'
 import {passRestartInput} from '../src/pass-restart-input.js'
+import {clearRecoveryWings} from '../src/recovery-wings.js'
 
 const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
 function section(from,to){
@@ -72,7 +73,7 @@ const create=runInNewContext(`
       warnings,notifications,teamChanges,presenceChanges,launches,cityDisabled:el('city').disabled,caption:caption.textContent})
   }
 }
-`,{createHandoffOwner,installRidePreparation:createRidePreparation,SoloPhonePressure,passRestartInput})
+`,{createHandoffOwner,installRidePreparation:createRidePreparation,SoloPhonePressure,passRestartInput,clearRecoveryWings})
 function setup(){
   const imports=[],opened=[]
   const app=create(()=>new Promise((resolve,reject)=>imports.push({resolve,reject})))

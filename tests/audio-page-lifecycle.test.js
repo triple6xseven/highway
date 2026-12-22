@@ -198,3 +198,18 @@ test('hide clears continuous motor oscillators and gates before a paused visible
   r.tick(1/60,car,0,true,0,0,1)
   assert.equal(last(g.engine.volume),level,'unchanged RPM and load must rearm continuous sound')
 })
+
+test('active recovery motif follows pause/hide, Chimes zero, and Effects mute without audible tails',t=>{
+  for(const kind of ['background','effects','chimes']){
+    const r=audio(t),before=r.ctx.nodes.length
+    const stop=r.recoveryChime()
+    assert.equal(typeof stop,'function');assert.equal(r.transient.size,1)
+    assert.equal(r.recoveryChime(),undefined);assert.equal(r.ctx.nodes.length,before+4)
+    if(kind==='background')r.setPageSound(true,false)
+    if(kind==='effects')r.set(false,false)
+    if(kind==='chimes')r.setMix({signals:0})
+    assert.equal(r.transient.size,0)
+    assert(r.ctx.nodes.slice(before).every(n=>!n.edges.length))
+    stop();assert.equal(r.transient.size,0)
+  }
+})

@@ -8,6 +8,8 @@ import {createRidePreparation} from './ride-preparation.js'
 import {createHandoffOwner} from './handoff-owner.js'
 import {highwaySnapshot} from './highway-snapshot.js'
 import {resetRoadCar,resetPassCar} from './ride-contact.js'
+import {freeRoadRecovery,recoverFreeRoad} from './free-road-recovery.js'
+import {showRecoveryWings,clearRecoveryWings} from './recovery-wings.js'
 import {installKeyboard} from './keyboard.js'
 import {installSplitControls} from './split-input.js'
 import {paintOf} from './paint.js'
@@ -89,6 +91,7 @@ import {installLookPanel} from './look-panel.js'
 
 import { Arcade } from './arcade.js'
 import { assist } from './assist.js'
+import {burnoutRide} from './burnout-control.js'
 import { gasLock } from './gas-lock.js'
 import { installViewport } from './viewport.js'
 import { installRoster } from './roster.js'
@@ -245,7 +248,10 @@ const roster=installRoster(el('hud'),saved,save)
 const keys=installKeyboard(saved,save)
 const splitKeys=coarse&&!matchMedia('(any-pointer:fine)').matches?null:installSplitControls(saved,save)
 let split=null,pair=null
-const input=createInput(()=>playing()&&!cityMap.visible&&!standings.visible&&!lobbyProfile.visible,notify,on=>{motion=saved.useMotion=on;save();sync()},()=>race.player,control,()=>drift()||!!race.city,arcade,()=>race.handling||'classic',saved,wheel,keys)
+const burnoutButton=el('burnout')
+const burnoutAvailable=()=>burnoutRide(race,arcade())&&!pair?.active&&!countdown&&!rewind.active&&!replay.active&&!meet.studio
+const input=createInput(()=>playing()&&!cityMap.visible&&!standings.visible&&!lobbyProfile.visible,notify,on=>{motion=saved.useMotion=on;save();sync()},()=>race.player,control,()=>drift()||!!race.city,arcade,()=>race.handling||'classic',saved,wheel,keys,
+  ()=>burnoutAvailable()&&!touchLayout.editing&&!lost&&!document.hidden&&!hangar.visible&&!cityMap.visible&&!standings.visible&&!lobbyProfile.visible)
 const restartInput=passRestartInput(input)
 installLookPanel(saved,save)
 installAnalog(saved,save)
@@ -559,10 +565,20 @@ function showRewind(){
 function allowedRecovery(g){
   return (allowsRewind(g)||g.course&&passEnabled(g))&&!rewind.active&&!g.player.airborne
 }
-function resetOnRoad(g){
-  resetRoadCar(g)
+function hasRecoverButton(){
+  return passEnabled(race)||freeRoadRecovery(race,pair?.active)
+}
+function recoverSoloRoad(fromPause=false){
+  const result=recoverFreeRoad(race,pair?.active)
+  if(result!==true){if(result)notify(result,1000);return}
+  if(fromPause)resume()
   input.recover()
   showAssist(false)
+  didRecoverPosition()
+  notify('Back on the road',900)
+}
+function didRecoverPosition(){
+  showRecoveryWings(el('hud'),radio,saved.smooth)
 }
 function finishRewind(){
   if(!rewind.active)return
@@ -637,13 +653,17 @@ function driveAction(index){
   if(index===9)pause(true)
   if(index===10)rewindTap=true
   if(index===12){
-    if(race.city||race.course)el('recoverCity').click()
-    else if(arcade()||drift()){
-      if(allowedRecovery(race)){
-        resetOnRoad(race)
+    // Shared free Highway already supports recovery from physical controls.
+    // Keep that policy; the new HUD and Pause actions are for local drives.
+    if(!race.city&&!race.course&&(race.match||race.openLAN)&&(arcade()||drift())){
+      if(playing()&&canRetry()&&allowedRecovery(race)&&!race.match?.battle?.running){
+        resetRoadCar(race)
+        input.recover()
+        showAssist(false)
+        didRecoverPosition()
         notify('Back on the road',900)
       }
-    }
+    }else recoverCity()
   }
   if(index===13){
     if(!el('quickChat').hidden)el('quickChat').click()
@@ -841,7 +861,8 @@ function sync(){
   el('sound').setAttribute('aria-label',audible?'Mute sound':'Enable sound')
   el('muteAll').setAttribute('aria-pressed',String(!audible))
   text(el('muteAll'),audible?'Mute all':'Unmute')
-  el('recoverCity').hidden=!passEnabled(race)
+  el('recoverCity').hidden=!hasRecoverButton()
+  el('pauseRecover').hidden=phase!=='pause'||!freeRoadRecovery(race,pair?.active)
   el('rear').hidden=!(match?.arcade||race.city)
   el('speed').hidden=inCabin(visibleView())&&!race.lookBack&&!race.player?.prototype
   showGraphics()
@@ -963,6 +984,7 @@ function screenChange(next,keepSteering=false,holdPassGas=false){
   el('garageHangar').hidden=garageFromRoom
   el('garage').hidden=next!=='garage'
   el('hud').hidden=!playing()
+  if(!playing())clearRecoveryWings()
   el('veil').hidden=next==='menu'||next==='garage'||playing()
   el('options').hidden=next!=='settings'&&next!=='pause'
   el('results').hidden=next!=='results'
@@ -1111,7 +1133,8 @@ function turnPass(){
 const saveCityParking=createCityParkingSave(saved,save)
 const rememberCity=options=>saveCityParking(race,options)
 function recoverCity(){
-  if(!playing()||!canRetry()||!passEnabled(race))return
+  if(!playing()||!canRetry()||!hasRecoverButton())return
+  if(!passEnabled(race))return recoverSoloRoad()
   if(race.player.prototype)return selectRide(race.player.prototype,true)
   if(race.course||race.player.ridge){
     if(!race.city&&!allowedRecovery(race))return
@@ -1121,6 +1144,7 @@ function recoverCity(){
     }
     input.recover()
     showAssist(false)
+    didRecoverPosition()
     notify('Back on track · Clock running',1000)
     return
   }
@@ -1129,15 +1153,17 @@ function recoverCity(){
   if(!goSpot(race.lastStop,{...spot,vista:race.lastVista},false,true))return
   race.daily?.fail(race.time,'Recovered')
   race.player.invulnerable=2
+  didRecoverPosition()
   notify('Back on the road',1000)
 }
-bindRideTap(el('recoverCity'),recoverCity,()=>playing()&&canRetry()&&passEnabled(race))
+bindRideTap(el('recoverCity'),recoverCity,()=>playing()&&canRetry()&&hasRecoverButton())
 function afterCityTravel(retry=false,deferDrive=false,keepSteering=false){
   clock.reset()
   lastLanding=race.player.landings
   lastHits=race.hits
   zone=race.district
-  radio.chord(zones[zone].chord)
+  // A steering-preserving recovery plays its own cue after successful travel.
+  if(!keepSteering)radio.chord(zones[zone].chord)
   if(retry){
     parkCity(true)
     flow=0
@@ -1216,7 +1242,8 @@ function selectRide(id,recovery=false){
   lastHits=race.hits
   flow=0
   screenChange('drive',keepSteering)
-  radio.chord([45,52,59,64],.07,.08)
+  if(recovery)didRecoverPosition()
+  else radio.chord([45,52,59,64],.07,.08)
   notify(id?rideNames[id]+' · Map → Hangar to switch':'Back in your car',1600)
   return true
 }
@@ -1697,6 +1724,9 @@ click('home',()=>{
   if(race.lesson)return lessonsMenu()
   home()
 })
+click('pauseRecover',()=>{
+  if(phase==='pause'&&canRetry())recoverSoloRoad(true)
+})
 bindRideTap(el('pause'),()=>pause(true),()=>playing()&&!touchLayout.editing,{secondaryOnly:true})
 click('settings',()=>screenChange('settings'))
 click('close',()=>phase==='pause'?resume():screenChange('menu'))
@@ -1972,6 +2002,7 @@ function run(dt){
     else if(race.handling)state.throttle=1
     else assist(race,state,arcade(),drift())
   }
+  input.burnout(state)
   if(race.pass&&!activatePass(race,state))return
   const score=race.score
   const contactTime=match?.contact?performance.now():0
@@ -2166,6 +2197,12 @@ function hud(){
   const match=race.match,slide=drift(),wide=arcade()
   // A road portal can change the active layout without opening a screen or
   // toggling a timing button. A state comparison costs no DOM work per frame.
+  const hideBurnout=!burnoutAvailable()
+  if(burnoutButton.hidden!==hideBurnout){
+    burnoutButton.hidden=hideBurnout
+    if(hideBurnout)input.releaseBurnout()
+    touchLayout.reflow()
+  }
   const cityHudLayer=race.city?+!!p.ridge|(+!!(match||race.openLAN)<<1)|
     (+!!(race.arena?.active||race.arena?.offered)<<2):-1
   if(cityHudLayer!==lastCityHudLayer){

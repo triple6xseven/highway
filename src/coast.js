@@ -118,6 +118,27 @@ export function coastline(scene,assets,{u,at,visibility}){
     matrix.updateMatrix()
     put(mesh,matrix.matrix,depth,end,gain)
   }
+  // Reflectors come in pairs: same road station, fade and orientation, just
+  // different translations. On the highway their orientation is identity;
+  // the Switchback alone needs a rotation (once for both sides).
+  const markerPose=new T.Object3D()
+  function reflectors(d,end){
+    const depth=at.depth(d)
+    if(d< -28||depth>=end||marker.count>=marker.instanceMatrix.count)return
+    if(u.circuit.value){
+      markerPose.rotation.set(0,at.yaw(d),0,'YXZ')
+      markerPose.updateMatrix()
+    }else if(markerPose.rotation.y!==0){
+      markerPose.rotation.set(0,0,0,'YXZ')
+      markerPose.matrix.identity()
+    }
+    for(let side=1;side>=-1;side-=2){
+      at(d,side*8.62,markerPose.position)
+      markerPose.position.y+=.92
+      markerPose.matrix.setPosition(markerPose.position)
+      put(marker,markerPose.matrix,depth,end)
+    }
+  }
   // Fireflies glint in the sea mist. They share one wrap-around volume.
   const positions=new Float32Array(330*3)
   for(let i=0;i<positions.length;i+=3){
@@ -166,8 +187,7 @@ export function coastline(scene,assets,{u,at,visibility}){
       }
     }
     for(let i=Math.floor((s-15)/5.5);i*5.5<s+end;i++){
-      place(marker,i*5.5-s,8.62,.92,1)
-      place(marker,i*5.5-s,-8.62,.92,1)
+      reflectors(i*5.5-s,end)
     }
     for(let i=Math.floor((s-28)/21);i*21<s+end;i++){
       const sector=Math.floor(i/9)

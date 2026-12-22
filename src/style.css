@@ -1,6 +1,7 @@
 @import '@fontsource/space-grotesk/latin-500.css';
 @import '@fontsource/space-grotesk/latin-700.css';
 @import '@fontsource/mr-dafoe/latin-400.css';
+@import './recovery-wings.css';
 :root {
   --mint:#67ffeb; --pink:#ff38a0; --night:#0c0924; --line:#d5dcff40;
   --l:max(4.7vw,calc(env(safe-area-inset-left) + 10px));

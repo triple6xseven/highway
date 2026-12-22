@@ -1,4 +1,4 @@
-import {continuousSupport} from './version.js'
+import {continuousSupport,hasContactRules} from './version.js'
 import {endTouches} from './endwise.js'
 import {gravity,airborneRotation,liftOff,touchdown} from './suspension.js'
 
@@ -68,7 +68,9 @@ export function orbitalAir(p,course,road,dt,setup=null){
     if(!endTouches(p,setup,p.airY,here.grade*p.v+here.crossSlope*p.vx-p.airV,continuousSupport(road.version)))return
     const relative=here.grade*p.v+here.crossSlope*p.vx-p.airV
     if(p.dynamics.airTime>.09)p.landings++
-    p.v*=1-touchdown(p,relative,p.airPitch,setup,continuousSupport(road.version))
+    const retain=1-touchdown(p,relative,p.airPitch,setup,continuousSupport(road.version))
+    p.v*=retain
+    if(hasContactRules(road.version))p.vx*=retain
     p.airV=p.airY=0
     p.airborne=false
   }else p.airPitch*=Math.exp(-dt*12)

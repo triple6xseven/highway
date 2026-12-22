@@ -60,7 +60,7 @@ export function applyContact(race,hit){
   p.pitchRate=clamp((p.pitchRate||0)+hit.dv*.043,-.79,.52)
 }
 
-export function resetRoadCar(g){
+export function resetRoadCar(g,lane){
   const p=g.player
   p.yaw=p.heading=p.slip=p.steer=p.vx=p.pitch=p.roll=p.pitchRate=p.rollRate=0
   if('tumbleRoll' in p)p.tumbleRoll=0
@@ -74,7 +74,7 @@ export function resetRoadCar(g){
   // Reposition a stationary car, not a loaded clutch. The input controller
   // is untouched; a still-held pedal is sampled normally on the next tick.
   if(hasEndRules(g.surface?.version))p.boost=p.brake=p.handbrake=p.shift=0
-  p.x=Math.sign(p.x||1)*(g.updateRamps?1.9:1.55)
+  p.x=lane??Math.sign(p.x||1)*(g.updateRamps?1.9:1.55)
   g.settleRecoveryDeck?.()
   // A road recovery moves across the bank, so end any old flight above
   // another lane and let the normal renderer sample the new tyre contact.

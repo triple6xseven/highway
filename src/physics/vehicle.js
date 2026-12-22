@@ -75,6 +75,12 @@ export function stepVehicle(p,dt,command=empty,setup,road=empty) {
   controls(p,d,command,setup,road,dt,burn)
   const extra=activeSoloNitro(road,p)
   drivetrain(p,d,setup,road,dt,extra,burn)
+  // The Highway ribbon cannot roll backwards. Do not feed the surviving
+  // sideways component of a backwards launch into a throttle-powered skate.
+  // Leave pedal, existing wheel spin, genuine travelling slides and yaw alone.
+  if(road.forwardClutch&&d.recovering&&v===0&&cs<0&&!p.airborne&&!burn){
+    d.axleTorque=0
+  }
   loadAxles(p,d,setup,road,dt)
   const boostFront=burn?burnShare(setup.driveFront):extra>0&&road.preset!=='adrenaline'?soloDriveShare(p,d,setup,extra):undefined
   const b=setup.wheelbase*setup.frontWeight

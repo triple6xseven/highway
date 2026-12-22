@@ -23,10 +23,11 @@ const controls={
   left:['Steer left',null,'touch'],right:['Steer right',null,'touch'],
   gas:['Gas',null,'pedals'],brake:['Brake',null,'pedals'],
   nitro:['Nitro',null,'mobile'],handbrake:['E-brake',null,'mobile'],
+  burnout:['Donut / Burnout',['highway','city'],'mobile'],
   autoDrive:['Gas lock',null,'gasLock'],driveHorn:['Horn',null,'mobile'],
   driveRewind:['Rewind',roads],
   radioGesture:['Radio stations'],
-  recoverCity:['Recover car',[...cityRoads,'downhill']],
+  recoverCity:['Recover car',roads],
   rear:['Rear view',[...cities,...highway]],
   switchView:['Camera'],pause:['Pause'],
   cityStop:['City map',cities],cityRadar:['Radar',cities.filter(l=>l!=='city-light')],
@@ -49,7 +50,7 @@ const supports=(type,device)=>type==='desktop'?device==='desktop':device!=='desk
 // Visibility is a single explicit user choice across rides and orientations.
 // Never let a stored position imply opt-in, or a corrupt save hide a core control.
 export const optionalHudItems=Object.freeze([
-  'autoDrive','nitro','handbrake','driveHorn','driveRewind','radioGesture','rear','switchView',
+  'autoDrive','nitro','handbrake','burnout','driveHorn','driveRewind','radioGesture','rear','switchView',
   'recoverCity','cityStop','cityRadar','rideSocial','quickChat','warp','meet',
   'descentChip','passRanks','passGhost','restartClimb','rosterToggle','relic'
 ])

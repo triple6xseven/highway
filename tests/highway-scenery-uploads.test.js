@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {BoxGeometry,InstancedMesh,Matrix4,MeshBasicMaterial,Scene} from 'three'
-import {fadeBatch,flush,put} from '../src/visibility.js'
+import {BoxGeometry,InstancedMesh,Matrix4,MeshBasicMaterial,Object3D,Scene} from 'three'
+import {fadeBatch,flush,opacityAt,put} from '../src/visibility.js'
 import {coastline} from '../src/coast.js'
 import {mockBufferUploads} from './mock-buffer-uploads.js'
 
@@ -66,4 +66,33 @@ test('coastline pools keep their visible matrices and fades while transferring f
   }
   t.diagnostic(`${frames} coastline frames, warmed matrix+fade buffer updates: ${bytes} bytes vs ${full} for full buffers`)
   assert(bytes>0&&bytes<full)
+})
+
+test('paired coast reflectors preserve both verge poses/fades across rear, wet and circuit changes',()=>{
+  const scene=new Scene(),v={road:320,factor:.25}
+  const u={wide:{value:0},clock:{value:0},flow:{value:0},circuit:{value:0}}
+  let offset=0
+  const at=(d,x,out)=>out.set(x+Math.sign(x)*u.wide.value*7.6+Math.sin(d*.01),Math.sin((d-offset)*.017),offset-d)
+  const heading=d=>u.circuit.value?Math.sin((d-offset)*.017):0
+  at.yaw=heading;at.depth=d=>Math.abs(d-offset)
+  const tick=coastline(scene,{palm:new BoxGeometry(),manta:new BoxGeometry()},{u,at,visibility:v})
+  const marker=scene.children.find(m=>m.instanceMatrix?.count===182),reference=new Object3D(),stored=new Matrix4()
+  for(const [s,wide,circuit,range,rear] of [[0,0,0,320,false],[480,1,0,428,true],[1948,0,1,350,true],
+    [383.84,0,1,284,false],[1188.5,1,0,428,false],[-120.5,0,0,284,true],[1e6,0,1,428,false]]){
+    u.wide.value=wide;u.circuit.value=circuit;v.road=range;offset=rear?range:0
+    tick(s,54,false,false,'crown')
+    let idx=0
+    for(let i=Math.floor((s-15)/5.5);i*5.5<s+range;i++){
+      const d=i*5.5-s,depth=at.depth(d)
+      if(d< -28||depth>=range)continue
+      for(const x of [8.62,-8.62]){
+        at(d,x,reference.position);reference.position.y+=.92
+        reference.rotation.set(0,heading(d),0,'YXZ');reference.updateMatrix()
+        marker.getMatrixAt(idx,stored)
+        assert.deepEqual(Float32Array.from(stored.elements),Float32Array.from(reference.matrix.elements))
+        assert.equal(marker.geometry.attributes.hwOpacity.getX(idx++),Math.fround(opacityAt(depth,range)))
+      }
+    }
+    assert.equal(marker.count,idx)
+  }
 })

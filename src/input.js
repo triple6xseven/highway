@@ -1,3 +1,4 @@
+import {burnoutContact} from './burnout-control.js'
 import {axis} from './pad-controls.js'
 import { FreeLook } from './free-look.js'
 import { drivingPad } from './gamepad.js'
@@ -6,7 +7,7 @@ import { analogAxis, movePad, normalizeAnalog, startPad, touchRack } from './ana
 const clamp=x=>Math.min(1,Math.max(-1,x))
 const rad=Math.PI/180
 const bindings={
-  ShiftLeft:'nitro',ShiftRight:'nitro',KeyN:'nitro',
+  KeyE:'burnout',ShiftLeft:'nitro',ShiftRight:'nitro',KeyN:'nitro',
   KeyI:'panUp',KeyK:'panDown',KeyJ:'panLeft',KeyL:'panRight',
   ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',
   ArrowDown:'brake',KeyS:'brake',Space:'brake',ArrowUp:'gas',KeyW:'gas'
@@ -28,7 +29,7 @@ export function thumbSteer(target,car){
 }
 
 export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>false,arcade=()=>false,
-  getHandling=()=>'classic',saved={},wheel=null,keys=null){
+  getHandling=()=>'classic',saved={},wheel=null,keys=null,allowBurnout=()=>false){
   const analog=()=>{
     const preset=getHandling()
     return preset==='sport'||preset==='noobies'||preset==='pro'||preset==='adrenaline'||preset==='downhill'
@@ -41,7 +42,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   let drag=null, target=null, filteredTouch=0
   // Cancel native press-and-hold actions on drive surfaces only. Text
   // inputs, chat, menu buttons, the map and photo sharing stay native.
-  const surfaces='#arrows,#pedals,#nitro,#autoDrive,#handbrake,#driveHorn,#driveRewind'
+  const surfaces='#arrows,#pedals,#nitro,#autoDrive,#handbrake,#driveHorn,#driveRewind,#burnout'
   function driveContact(e){
     return playing()&&(e.target===hud||e.target.closest?.(surfaces))
   }
@@ -139,9 +140,10 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   for(const event of ['pointerup','pointercancel','lostpointercapture'])hud.addEventListener(event,e=>{
     endGesture(e.pointerId,event==='pointerup'&&playing()?e:null)
   })
-  const driveActions=['left','right','brake','gas','nitro','handbrake']
+  const driveActions=['left','right','brake','gas','nitro','handbrake','burnout']
   const buttons=driveActions.map(id=>document.getElementById(id)).filter(Boolean)
   const held=new Map()
+  let burnoutHeld=false
   // A deliberately paused mountain run may be immediately restarted without
   // lifting the accelerator. A parked contact is not live input: only the
   // successful, synchronous restart transaction may restore it.
@@ -165,9 +167,14 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   let center=null, tilt=0, filtered=0, enabled=false, serial=0, timeout
   let lastReading=0
   function press(id,action,startY){
+    if(action==='burnout'){
+      if(!allowBurnout())return
+      if(!burnoutContact(getPlayer())){notify('Burnout · Slow to a crawl first');return}
+    }
     const previous=held.get(id)?.action
     if(action)held.set(id,{action,startY,level:1,sampled:false})
     else held.delete(id)
+    if(action==='burnout'||previous==='burnout')burnoutHeld=down('burnout')
     for(const button of buttons)if(button.id===action||button.id===previous)
       button.classList.toggle('active',down(button.id))
     for(const button of buttons)if(button.id==='gas')
@@ -244,6 +251,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     if(keepKeys){
       for(const id of held.keys())if(typeof id==='number')held.delete(id)
     }else held.clear()
+    burnoutHeld=keepKeys&&down('burnout')
     touchContacts.clear()
     taps.clear()
     if(wheel){wheel.cancel();hud.classList.remove('gripping')}
@@ -256,7 +264,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     button.onpointerdown=e=>{
       if(!playing()||e.button!==0)return
       // An initial Nitro touch can still steer. A second touch is independent.
-      if(getMode()==='thumb'&&!(analog()&&(button.id==='handbrake'||(button.id==='nitro'&&drag))))return
+      if(button.id!=='burnout'&&getMode()==='thumb'&&!(analog()&&(button.id==='handbrake'||(button.id==='nitro'&&drag))))return
       e.preventDefault()
       capture(button,e)
       press(e.pointerId,button.id,e.clientY)
@@ -306,7 +314,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   window.addEventListener('keydown',e=>{
     if(!playing()||e.metaKey||e.ctrlKey||e.altKey||e.target?.matches?.('input,textarea,select,[contenteditable]'))return
     const code=keys?keys.code(e.code):e.code
-    if(!Object.hasOwn(bindings,code))return
+    if(!Object.hasOwn(bindings,code)||code==='KeyE'&&!allowBurnout())return
     e.preventDefault()
     if(!e.repeat){
       const space=analog()?'handbrake':drift()?'nitro':'brake'
@@ -443,6 +451,20 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     state.boost=tapGas>0||gas>.15||down('gas')||up>=14||state.nitro
     return state
   }
+  // Apply after ordinary pedals and Gas lock are resolved, so the synthetic
+  // brake cannot disable the driver's latch. A released hold owns no pedals.
+  function releaseBurnout(){
+    if(!burnoutHeld)return
+    for(const [id,key] of held)if(key.action==='burnout')release(id,false)
+  }
+  function burnout(command){
+    if(!burnoutHeld||command!==axes)return
+    if(!allowBurnout()||!burnoutContact(getPlayer(),true)){
+      releaseBurnout()
+      return
+    }
+    if(!command.nitro&&command.handbrake<.08)command.throttle=command.brake=1
+  }
   function manualDriveActive(){
     // Read the live owner, not a sampled command: buffered taps, tilt
     // filtering, automatic cruise and an old target are not held controls.
@@ -465,5 +487,5 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   // Some browser/PWA resizes cross the aspect boundary without firing
   // either orientation event. A toolbar-only resize keeps its held pedals.
   window.addEventListener('resize',()=>wide()!==wasWide?rotate():changeView())
-  return {clear,restart,recover,pauseHeldPedals,withHeldPedalRestart,motion,recenter,sample,manualDriveActive,changeView,look}
+  return {clear,restart,recover,pauseHeldPedals,withHeldPedalRestart,motion,recenter,sample,burnout,releaseBurnout,manualDriveActive,changeView,look}
 }

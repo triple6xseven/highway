@@ -342,3 +342,12 @@ and counted scene resources. Compare matching sizes and conditions.
 This is a local test profile with external requests blocked; no report is
 sent to the game inbox. Software-rendered Chromium data is not iPhone
 FPS, GPU timing, process memory, or a temperature measurement.
+
+## Highway recovery, stunt hold and coast reflectors
+
+Run `node --test tests/free-road-recovery.test.js tests/highway-spin-clutch.test.js tests/landing-direction.test.js tests/burnout-control.test.js tests/recovery-wings.test.js tests/highway-scenery-uploads.test.js`.
+Check that a stopped sideways Sport car can regain forward travel, that a manual reset preserves the ride clock and longitudinal position, and that airborne or blocked-lane resets do not grant a warp. Compare both ordinary and banked touchdown against an archived solver: the new landing keeps the impact loss on both horizontal components instead of skewing the velocity sideways.
+
+After building, `node tests/highway-touch-recovery-live.mjs` exercises the real Highway HUD. Use `--thumb` or `--portrait` for alternative layouts. The second finger must not steal steering from the first; no public endpoint is needed. `node tests/recovery-wings-live.mjs` checks the cue's motion, audio and retirement in Chromium.
+
+For the CPU-only scenery comparison, run `node tests/bench-coast-reflectors.mjs /path/to/old/checkout` with dependencies installed in both checkouts. It compares all coastline instance transforms and fades, then times just the coastline update. It does not report frame rate, physical iPhone thermals or GPU time.

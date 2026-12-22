@@ -1,0 +1,22 @@
+/* Small transparent crest over the car, not a screen flash. Nothing
+   intercepts the wheel, obscures the vanishing point, or changes HUD layout. */
+#hud .recovery-wings {
+  position:absolute;left:50%;top:61%;width:clamp(104px,17vmin,166px);
+  aspect-ratio:84/26;pointer-events:none;z-index:1;contain:layout paint;
+  transform:translateX(-50%);animation:recovery-rise .62s ease-out both;
+}
+#hud .recovery-wings svg {display:block;width:100%;height:100%;stroke:none}
+.recovery-feathers {transform-origin:32px 19px;animation:recovery-unfold .46s cubic-bezier(.16,.76,.26,1) both}
+@keyframes recovery-rise {
+  0% {opacity:0;transform:translate(-50%,3px)}
+  15%,58% {opacity:.94}
+  100% {opacity:0;transform:translate(-50%,-6px)}
+}
+@keyframes recovery-unfold {from{transform:translateX(1px) scale(.8,.66)}to{transform:none}}
+#hud .recovery-wings[data-still] {animation:recovery-still .54s linear both}
+.recovery-wings[data-still] .recovery-feathers {animation:none}
+@keyframes recovery-still {0%{opacity:0}16%,60%{opacity:.82}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce) {
+  #hud .recovery-wings {animation:recovery-still .54s linear both}
+  .recovery-wings .recovery-feathers {animation:none}
+}

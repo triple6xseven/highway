@@ -459,12 +459,14 @@ export class Radio {
 
   volumes={}
   setMix(volumes){
+    if(volumes.signals===0)this.stopRecovery?.()
     this.volumes=volumes
     this.mix()
   }
   set(music, sfx) {
     if (this.music === music && this.sfx === sfx) return
     if (this.sfx && !sfx && this.g) {
+      this.stopRecovery?.()
       this.releaseBoost(this.ctx.currentTime)
       this.g.motorSound.reset()
       this.g.touchdown.stop()
@@ -704,6 +706,51 @@ export class Radio {
       voice.start(start)
       voice.stop(start+1.2)
     })
+  }
+
+  // An original, clocked two-voice chip signature. A soft, band-limited
+  // pulse climbs in three steps; a triangle answers on the open fifth.
+  // Never unlock a muted/suspended context or attach a permanent oscillator.
+  recoveryChime(){
+    const ctx=this.ctx
+    if(!this.g||!this.sfx||!this.pageOutput||!this.pageEffects||ctx?.state!=='running'||
+        (this.volumes.signals??100)<=0||this.stopRecovery)return
+    const t=ctx.currentTime,voices=[],bus=this.g.buses.signals
+    const finish=()=>{
+      if(this.stopRecovery!==finish)return
+      this.stopRecovery=null
+      this.transient.delete(finish)
+      for(const [voice,gain] of voices){
+        voice.onended=null
+        try{voice.stop()}catch{}
+        voice.disconnect();gain.disconnect()
+      }
+    }
+    const add=(lead,notes,end)=>{
+      const voice=ctx.createOscillator(),gain=ctx.createGain(),v=gain.gain
+      if(lead){
+        this.g.recoveryWave??=ctx.createPeriodicWave(new Float32Array(6),Float32Array.of(0,1,.29,.12,0,.045))
+        voice.setPeriodicWave(this.g.recoveryWave)
+      }else voice.type='triangle'
+      v.value=0
+      for(const [at,note,level,release] of notes){
+        const beat=t+at
+        voice.frequency.setValueAtTime(hz(note),beat)
+        v.setValueAtTime(0,beat)
+        v.linearRampToValueAtTime(level,beat+.007)
+        v.exponentialRampToValueAtTime(.00012,beat+release-.002)
+        v.linearRampToValueAtTime(0,beat+release)
+      }
+      voice.connect(gain);gain.connect(bus)
+      voices.push([voice,gain])
+      if(!lead)voice.onended=finish
+      voice.start(t+notes[0][0]);voice.stop(t+end)
+    }
+    this.transient.add(finish)
+    this.stopRecovery=finish
+    add(true,[[0,64,.082,.065],[.071,71,.091,.073],[.152,73,.108,.234]],.390)
+    add(false,[[.034,57,.048,.095],[.168,64,.071,.255]],.427)
+    return finish
   }
 
   horn(level=1) {

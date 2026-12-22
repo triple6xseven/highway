@@ -215,3 +215,15 @@
   #hud.pcEditor .tools{gap:4px}
   #hud.pcEditor #cityStop{min-width:80px;max-width:110px}
 }
+
+/* A compact two-line hold pad. The same layout editor handles size,
+   mirroring and safe stock docking; no effects run when the pad is idle. */
+#burnout{position:absolute;right:calc(var(--r) + 22%);bottom:calc(var(--b) + 11%);z-index:2;
+  min-width:56px;min-height:44px;padding:4px 8px;line-height:1.04;border:1.5px solid #e2a56d;
+  border-radius:14px;background:#302032ed;color:#ffd9ad;touch-action:none}
+#burnout b,#burnout small{display:block;text-transform:uppercase}
+#burnout b{font-style:italic;font-size:12px}
+#burnout small{font-size:9px;letter-spacing:.04em}
+#burnout.active{color:#221429;background:#ffc985}
+#hud.leftHanded #burnout{left:calc(var(--l) + 22%);right:auto}
+#hud[data-control=gamepad]:not(.touchPreview) #burnout{display:none}

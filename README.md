@@ -72,6 +72,8 @@ The handbrake also uses **Space** or **Square** with the default bindings. The c
 
 The **Drift score** switch controls the live pink and cyan slip gauge in the city and in free drift. Passes always show the gauge until you return to town. Its pointer shows the direction of the slide, even before a scoring combo begins. The gauge works with City challenges off. Academy exercises keep their teaching aids.
 
+In solo **Highway** or **Switchback**, tap the circular arrow (default keyboard: **X**) to straighten a grounded car without restarting the run. The same action is available at **Pause → Recover car**, even with the HUD button hidden. You keep your distance, score and remaining nitro; the current combo ends. On Highway the car waits if there is no clear lane.
+
 Tap the circular arrow in the city toolbar to recover on a recently crossed street or at the current starting spot. Recovery interrupts timed attempts. Fast crests unload the tyres and landing forces follow the slope.
 
 - Select **LAN → Chertogi Goroda** on both devices. Discovery uses a shared public network identity. For isolated routers with different exits, open **Party → Link home devices · Copy link** once and open the link on each other device. It saves the group automatically in that browser. Anyone with the link can see its rides. Reset under Shared group → Auto. Internet is required for discovery.
@@ -167,7 +169,7 @@ Open **Settings → Drive** or **Pause → Drive**. New players start on driver-
 
 In Sport and Pro, drag diagonally for progressive throttle or braking while steering. Lift to coast. Use the separate **E-brake** and **Nitro** buttons. On a keyboard use WASD or arrows, Space for the handbrake, Shift or N for nitro and F for gas lock. Braking cancels gas lock. Advanced controls include a left-handed layout, a pinned pad, sensitivity curves, dead zone and assist sliders.
 
-**Burnout and donuts (modern handling):** at a standstill, hold Gas and Brake together to spin the driven tyres against the holding axle. Keep both pedals down and steer to turn the burnout into a donut. Lift either pedal to return to normal driving. The assist fades as speed rises. Use separate touch pedals in Arrows mode, W+S (or ↑+↓) on a keyboard, or the controller’s assigned Gas and Brake buttons. A single Thumb swipe cannot request both pedals at once.
+**Burnout and donuts (modern handling):** at a standstill, hold Gas and Brake together to spin the driven tyres against the holding axle. Keep both pedals down and steer to turn the burnout into a donut. Lift either pedal to return to normal driving. The assist fades as speed rises. Use separate touch pedals in Arrows mode, W+S (or ↑+↓) on a keyboard, or the controller’s assigned Gas and Brake buttons. In solo Highway and open City, hold **Donut / Burnout** (default keyboard: **E**) near a standstill to request those same two pedals, including in Thumb mode. Add steering for a donut. Releasing the button does not alter your normal pedal or Gas Lock settings. The dedicated hold is not available in competitive events or live rooms.
 
 In **Garage**, hold the rev button or **W** to hear the selected car in neutral. Tap for a quick throttle blip. Release at high RPM to hear the exhaust on overrun. Reduced motion keeps the car still and suppresses the flash. This preview uses the Engine volume slider.
 
