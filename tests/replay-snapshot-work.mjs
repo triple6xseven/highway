@@ -70,13 +70,14 @@ function packed(tape){
       const carStart=26+55
       dense.set(tape.data.subarray(from,from+carStart),to)
       tape.riderData.forEach((lane,n)=>dense.set(lane.subarray(i*55,(i+1)*55),to+carStart+n*55))
-      dense.set(tape.data.subarray(from+carStart,from+tape.rampStart),to+core)
+      dense.set(tape.data.subarray(from+carStart,from+(tape.rampStart??tape.stride)),to+core)
       tape.flowBanks.forEach((bank,n)=>dense.set(bank.subarray(i*64,(i+1)*64),to+core+n*64))
     }else{
       dense.set(tape.data.subarray(from,from+tape.rampStart),to)
       if(tape.flowData)dense.set(tape.flowData.subarray(i*traffic,(i+1)*traffic),to+core)
     }
-    dense.set(tape.data.subarray(from+tape.rampStart,from+tape.stride),to+core+traffic)
+    if(tape.rampData)dense.set(tape.rampData.subarray(i*ramp,(i+1)*ramp),to+core+traffic)
+    else if(tape.rampStart!==undefined)dense.set(tape.data.subarray(from+tape.rampStart,from+tape.stride),to+core+traffic)
   }
   return new Uint8Array(dense.buffer)
 }

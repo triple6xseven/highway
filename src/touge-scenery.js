@@ -92,6 +92,18 @@ function coneProfile(side){
   coneProfiles.set(side,profile)
   return profile
 }
+// All cedars share the same five staggered, sixteen-spoke crowns. Only the
+// direction is invariant; keep each tree's radius, height, paint and RNG local.
+let cedarDirections
+function cedarProfile(){
+  if(cedarDirections)return cedarDirections
+  const dirs=new Float64Array(5*16*2)
+  for(let i=0,k=0;i<5;i++)for(let j=0;j<16;j++,k+=2){
+    const a=j*Math.PI/8+.32*i
+    dirs[k]=Math.cos(a);dirs[k+1]=Math.sin(a)
+  }
+  return cedarDirections=dirs
+}
 // A section's vertices are already in valley coordinates. Its only local
 // move is to a neighbouring lap. Three otherwise composes these static
 // matrices and traverses invisible descendants on every scene update.
@@ -474,12 +486,13 @@ function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
     box(0,.08*h-2.7,0,.32,.72*h+5.4,.3,0x211730)
     const k=rng()
     const pine=routeIndex===7?(k<.5?0xc1ebff:0x7094b7):k<.5?0x162948:k<.79?0x203865:0x432450
-    for(let i=0;i<5;i++){
+    const dirs=cedarProfile()
+    for(let i=0,n=0;i<5;i++){
       const radius=h*(.18-i*.028),y=h*(.12+i*.146)
       const peak=v(0,y+.34*h,0,pine,1.49)
-      for(let j=0;j<16;j++){
-        const a=j*Math.PI/8+.32*i,r=radius*(j%2?.66:1+.16*rng())
-        const id=v(r*Math.cos(a),y+(j%2?h*.07:0)+.07*rng()*h,r*Math.sin(a),pine,.35+rng()*.52)
+      for(let j=0;j<16;j++,n+=2){
+        const r=radius*(j%2?.66:1+.16*rng())
+        const id=v(r*dirs[n],y+(j%2?h*.07:0)+.07*rng()*h,r*dirs[n+1],pine,.35+rng()*.52)
         faces.push(peak,id,j===15?peak+1:id+1)
       }
     }
@@ -496,8 +509,9 @@ function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
       const c=[0xff70ae,0xad427c,0x72346e,0xffa5ba][Math.floor(rng()*4)]
       const r=1.1+rng()*.85
       cone(tx,y,z,r,1+rng(),c,7,-1)
+      const spokes=coneProfile(7)
       for(let i=0;i<7;i++){
-        const a=2*Math.PI*i/7,bx=tx+r*.85*Math.sin(a),bz=z+r*.83*Math.cos(a)
+        const bx=tx+r*.85*spokes[4*i],bz=z+r*.83*spokes[4*i+1]
         const cy=y-.59+rng()*1.32
         const hue=i%3===1?0xff8cb8:c
         cone(bx,cy,bz,r*.49,.48,hue,5,-.51)

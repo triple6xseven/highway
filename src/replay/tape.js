@@ -23,7 +23,7 @@ const skyFields=['rain','snow','wet','dusk','fog','thunder','flash','direction',
 // The player's history is always present. Allocate each remote/bot lane on
 // its first real sample, and traffic in independent banks of eight cars.
 // Never grow and copy a previous ring on the driving thread.
-const cityStart=head+width,bankCars=8,bankWidth=length*bankCars
+const cityStart=head+width,bankCars=8,bankWidth=length*bankCars,rampWidth=ramps*5
 // City traffic is analytic; City and Downhill do not populate the ordinary
 // 72-car window. Keep the 30 s timeline, but buy its traffic ring only if
 // an actual car is sampled (including a first rear-only look-back).
@@ -106,7 +106,7 @@ export class ReplayTape{
   clear(){
     this.size=this.next=this.ticks=this.elapsed=0
     this.owner=this.scene=this.result=null
-    this.data=this.stations=this.riderData=this.flowBanks=null
+    this.data=this.stations=this.riderData=this.flowBanks=this.rampData=null
     this.extraBytes=0
     this.cars=this.jumps=this.bots=this.peers=this.rivals=null
     this.drivers.length=0
@@ -119,18 +119,19 @@ export class ReplayTape{
   offset(index){return mod(this.next-this.size+index)}
   begin(game){
     this.clear()
-    this.rampStart=cityStart+(game.city?cityFields:0)
-    this.stride=this.rampStart+ramps*5
+    this.stride=cityStart+(game.city?cityFields:0)
     this.data=new Float32Array(this.stride*slots)
     this.stations=new Float64Array(slots)
     this.riderData=new Array(3)
     this.flowBanks=new Array(Math.ceil(traffic/bankCars))
     this.owner=game
     this.scene=baseScene(game)
+    // Highway and Arcade can resume between ramps. Keep their allocation
+    // at ride setup instead of moving it into a later driving frame.
+    if(this.scene.roads||this.scene.freeway)this.reserveRamps()
     if(game.city)this.scene.streets=new StreetReplay()
     this.scene.anchor={}
     this.cars=pool(traffic,()=>({}))
-    this.jumps=pool(ramps,()=>({}))
     this.bots=pool(3,()=>({}))
     this.peers=pool(3,peers)
     this.rivals={...this.peers[0],extras:[],drivers:[],rules:{length:0}}
@@ -150,6 +151,11 @@ export class ReplayTape{
     this.team=false
     this.recovery=0
     this.result=null
+  }
+  reserveRamps(){
+    this.rampData=new Float32Array(slots*rampWidth)
+    this.extraBytes+=this.rampData.byteLength
+    this.jumps=pool(ramps,()=>({}))
   }
   referenceFor(friend){
     if(!friend)return -1
@@ -296,13 +302,19 @@ export class ReplayTape{
     src[i+22]=game.events?.seals||0
     src[i+23]=game.multiplier||1
     src[i+25]=game.city?stops.get(game.lastStop)??-1:-1
-    for(let n=0;n<lips;n++){
-      const c=game.ramps[n],j=i+this.rampStart+5*n
-      src[j]=c.s-p.s
-      src[j+1]=c.x
-      src[j+2]=c.length
-      src[j+3]=c.height
-      src[j+4]=Number(!!c.truck)
+    // These are moving highway ramps; City ramps live in the static map,
+    // and a mountain run has none. Keep their history only when sampled.
+    if(lips){
+      if(!this.rampData)this.reserveRamps()
+      const lane=this.rampData
+      for(let n=0,j=this.next*rampWidth;n<lips;n++,j+=5){
+        const c=game.ramps[n]
+        lane[j]=c.s-p.s
+        lane[j+1]=c.x
+        lane[j+2]=c.length
+        lane[j+3]=c.height
+        lane[j+4]=Number(!!c.truck)
+      }
     }
     this.next=(this.next+1)%slots
     this.size=Math.min(slots,this.size+1)
@@ -402,14 +414,15 @@ export class ReplayTape{
       }
     }
     g.ramps.length=data[a+19]
-    for(let i=0;i<g.ramps.length;i++){
-      const u=a+this.rampStart+i*5,v=b+this.rampStart+i*5,o=this.jumps[i]
-      const same=i<data[b+19]&&Math.abs(data[v]-data[u])<18&&data[u+1]===data[v+1]
-      o.s=same?p.s+mix(data[u],data[v],t):this.stations[index]+data[u]
-      o.x=data[u+1]
-      o.length=data[u+2]
-      o.height=data[u+3]
-      o.truck=!!data[u+4]
+    const lane=this.rampData
+    for(let i=0,u=index*rampWidth,v=next*rampWidth;i<g.ramps.length;i++,u+=5,v+=5){
+      const o=this.jumps[i]
+      const same=i<data[b+19]&&Math.abs(lane[v]-lane[u])<18&&lane[u+1]===lane[v+1]
+      o.s=same?p.s+mix(lane[u],lane[v],t):this.stations[index]+lane[u]
+      o.x=lane[u+1]
+      o.length=lane[u+2]
+      o.height=lane[u+3]
+      o.truck=!!lane[u+4]
       g.ramps[i]=o
     }
     if(g.city){

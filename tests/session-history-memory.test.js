@@ -5,6 +5,7 @@ import {DriveRewind} from '../src/drive-rewind.js'
 import {City} from '../src/city/drive.js'
 import {Drift} from '../src/drift.js'
 import {Race} from '../src/race.js'
+import {Arcade} from '../src/arcade.js'
 import {startPass} from '../src/touge-run.js'
 
 const tick=(t,g,count=6)=>{for(let i=0;i<count;i++)t.tick(g,{})}
@@ -110,4 +111,50 @@ test('ordinary traffic buys eight-car history banks on demand; late rear cars re
   game.lookBack=false
   tick(tape,game,3606)
   assert.equal(tape.read(0).traffic.length,8)
+})
+
+test('empty samples do not buy a ramp ring; late moving truck ramps survive wrap and reuse',()=>{
+  const hill=new Drift(312)
+  assert.ok(startPass(hill,'practice',1))
+  for(const game of [new City(41),hill]){
+    const tape=new ReplayTape()
+    tick(tape,game,3606)
+    const empty=tape.bytes,slots=601
+    const ramp={s:40,x:2,length:6,height:1.75,truck:true}
+    game.ramps.push(ramp)
+    tick(tape,game)
+    assert.equal(tape.bytes,empty+slots*9*5*4)
+    assert.deepEqual(tape.read(29.95).ramps,[])
+    assert.deepEqual(tape.read(30).ramps,[ramp])
+    ramp.s=44
+    tick(tape,game)
+    assert.equal(tape.read(29.975).ramps[0].s,42)
+    ramp.s=100
+    tick(tape,game)
+    assert.equal(tape.read(29.975).ramps[0].s,44,'cut instead of interpolating unrelated ramps')
+    game.ramps.length=0
+    tick(tape,game,3606)
+    assert.deepEqual(tape.read(0).ramps,[])
+    assert.deepEqual(tape.read(30).ramps,[])
+    tape.clear()
+    tick(tape,game)
+    assert.equal(tape.bytes,empty)
+  }
+})
+
+test('Highway and Arcade reserve the ramp lane at ride entry even when between ramps',()=>{
+  for(const game of [new Race(41),new Arcade(41)]){
+    // Isolate ramp allocation from traffic banks appearing in the first tick.
+    game.traffic=[];game.bots=[];game.ramps=[]
+    const tape=new ReplayTape()
+    tape.begin(game)
+    const atEntry=tape.bytes,storage=tape.rampData
+    assert.ok(storage instanceof Float32Array)
+    const ramp={s:40,x:2,length:6,height:1.75,truck:false}
+    game.ramps.push(ramp)
+    tick(tape,game)
+    assert.equal(tape.rampData,storage)
+    assert.equal(tape.bytes,atEntry)
+    assert.deepEqual(tape.read(0).ramps,[ramp])
+  }
 })
