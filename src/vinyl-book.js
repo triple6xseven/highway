@@ -3,24 +3,66 @@ import {canvasSheet,cleanLayer} from './vinyl.js'
 // The settings record only carries the current revision. Editing hundreds
 // of layers never makes ordinary settings saves or LAN poses more expensive.
 const storageKey=variant=>'highway.vinyl.v1.'+variant
+// Two direct-mapped transfer slots for the whole origin, not one per car.
+// A reader needs only one lookup; concurrent garage tabs cannot grow them.
+const transferSlots=['highway.vinyl.transfer.v1.0','highway.vinyl.transfer.v1.1']
+const slotFor=variant=>Number.isSafeInteger(variant)&&variant>=0&&variant<65536?transferSlots[variant%2]:null
 export const isPrint=id=>typeof id==='string'&&id.length===16&&/^[a-f0-9]+$/.test(id)
-export function readDesign(variant,id){
+export function readDesignRevision(variant,id){
   if(isPrint(id))try{
     const raw=JSON.parse(localStorage.getItem(storageKey(variant)))
-    if(raw?.id===id&&Array.isArray(raw.layers)&&raw.layers.every(cleanLayer))return raw.layers
+    if(raw?.id===id&&Array.isArray(raw.layers)&&raw.layers.every(cleanLayer))return {variant,id,layers:raw.layers}
   }catch{}
-  return []
+  return null
+}
+export function readDesign(variant,id){return readDesignRevision(variant,id)?.layers??[]}
+
+// The editable record, not the optional transfer slot, authorizes this ID.
+// Absent, overwritten or corrupt optional data always falls back to the master.
+export function localPrint(revision,canvas){
+  if(!revision)return ''
+  const {variant,id,layers}=revision
+  if(layers.length>vectorLimit){
+    const key=slotFor(variant),tag=variant+':'+id+'|'
+    if(key)try{
+      const cached=localStorage.getItem(key)
+      if(cached?.startsWith(tag)&&cached.length<=tag.length+maxPrintBytes){
+        const wire=cached.slice(tag.length)
+        if((wire[0]==='0'||wire[0]==='1'||wire[0]==='2')&&fromWire(wire))return wire
+      }
+    }catch{}
+  }
+  return printWire(layers,canvas)
+}
+// Garage-only: update a derived transfer for this slot, never an editor save.
+function rememberTransfer(variant,id,text){
+  const key=slotFor(variant)
+  if(!key)return
+  try{
+    if(text&&text.length<=maxPrintBytes)localStorage.setItem(key,variant+':'+id+'|'+text)
+    else if(localStorage.getItem(key)?.startsWith(variant+':'))localStorage.removeItem(key)
+  }catch{}
 }
 export function saveDesign(variant,layers,canvas){
   if(!layers.length){
     localStorage.removeItem(storageKey(variant))
+    rememberTransfer(variant,null,null)
     return ''
   }
   if(!layers.every(cleanLayer))throw Error('Invalid layer')
   const id=Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>v.toString(16).padStart(2,'0')).join('')
   // Pay for packing while in the garage, never for every joining guest.
   const text=printWire(layers,canvas)
-  localStorage.setItem(storageKey(variant),JSON.stringify({id,layers}))
+  const key=storageKey(variant),record=JSON.stringify({id,layers})
+  try{localStorage.setItem(key,record)}
+  catch(e){
+    // If optional data used the last quota, give it back to the editable
+    // master. A failed master retry is still reported to the garage.
+    if(e?.name!=='QuotaExceededError')throw e
+    for(const slot of transferSlots)try{localStorage.removeItem(slot)}catch{}
+    localStorage.setItem(key,record)
+  }
+  rememberTransfer(variant,id,layers.length>vectorLimit?text:null)
   prints.put(id,text)
   return id
 }

@@ -53,6 +53,7 @@ test('vista landmarks stay entirely off driving lanes and outside building footp
       assert.ok(Math.abs(x-tile.x)<block/2&&Math.abs(z-tile.z)<block/2)
     }
     for(const b of obstacles){
+      if(b.vistaSupport===item.id)continue // own grounded hardware, not neighbouring buildings
       assert.ok(x1+1<b.x-b.w/2||x0-1>b.x+b.w/2||z1+1<b.z-b.d/2||z0-1>b.z+b.d/2,
         `${item.id} conflicts with ${b.kind}:${b.serial}`)
     }

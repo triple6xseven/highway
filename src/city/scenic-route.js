@@ -147,6 +147,10 @@ function simplify(points){
   return reduced
 }
 
+// Full intersection-to-intersection links depend only on this build's static
+// street layout. Compute each direction on first demand (0 unknown, 1 blocked,
+// 2 clear); never cache a driver's short snap, a bent lane or a destination.
+const gridLinks=new Uint8Array(nodes*4)
 export function planScenicStreetRoute(from,entry){
   const start=streetLinks(from),end=streetLinks(entry)
   if(!start.length||!end.length)return null
@@ -179,12 +183,15 @@ export function planScenicStreetRoute(from,entry){
     closed[next]=1
     const exit=exits.get(next)
     if(exit&&min+exit.cost<best){best=min+exit.cost;finish=next}
-    const p=point(next),[x,z]=p
-    for(const q of [[wrap(x-block),z],[wrap(x+block),z],[x,wrap(z-block)],[x,wrap(z+block)]]){
-      const at=node(q),cost=min+block
-      if(!closed[at]&&cost<Math.min(best,dist[at])&&scenicStreetSegmentClear(p,q)){
-        dist[at]=cost;prev[at]=next
-      }
+    const col=next%side,rowStart=next-col,cost=min+block
+    // Keep the search and tie order west/east/north/south, including across
+    // a seam. A warm link needs no coordinate arrays or collision queries.
+    for(let d=0;d<4;d++){
+      const at=d===0?rowStart+(col+side-1)%side:d===1?rowStart+(col+1)%side:
+        d===2?(next+nodes-side)%nodes:(next+side)%nodes
+      if(closed[at]||cost>=Math.min(best,dist[at]))continue
+      const key=next*4+d,link=gridLinks[key]||(gridLinks[key]=scenicStreetSegmentClear(point(next),point(at))?2:1)
+      if(link===2){dist[at]=cost;prev[at]=next}
     }
   }
   if(finish>=0){
@@ -240,9 +247,8 @@ export class ScenicStreetGuide{
     const {points}=this,last=points.length-1
     let b=this.target
     while(this.next<last&&Math.hypot(wrap(x-b[0]),wrap(z-b[1]))<8)b=points[++this.next]
-    const field=this.view.fieldNote
-    if(this.next>=last&&Math.hypot(wrap(x-b[0]),wrap(z-b[1]))<(field?5:11)&&
-      (!field||Number.isFinite(altitude)&&Math.abs(altitude-elevation(x,z))<1.2))return 'arrived'
+    if(this.next>=last&&Math.hypot(wrap(x-b[0]),wrap(z-b[1]))<this.arrivalRadius&&
+      (!this.groundArrival||Number.isFinite(altitude)&&Math.abs(altitude-elevation(x,z))<1.2))return 'arrived'
     const a=points[this.next-1],dx=wrap(b[0]-a[0]),dz=wrap(b[1]-a[1])
     const px=wrap(x-a[0]),pz=wrap(z-a[1]),len=dx*dx+dz*dz
     const f=len?Math.max(0,Math.min(1,(px*dx+pz*dz)/len)):0

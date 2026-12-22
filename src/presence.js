@@ -111,12 +111,20 @@ export class NearbyPlayers {
     c.on('error', () => this.drop(link))
   }
   activate(link) {
+    const current=()=>this.links.get(link.c.peer)===link && link.c.open
+    // A native heartbeat/intro can synchronously close the channel. The
+    // count callback can also leave the lobby. Never publish an old link
+    // into the friends roster (or resume its sender after a fresh visit).
+    if (!current() || link.active) return
     if (this.leader) {
-      for (const other of this.links.values()) if (other.active) this.send(link,other.c.peer)
+      for (const other of this.links.values()) if (other.active) {
+        this.send(link,other.c.peer)
+        if (!current()) return
+      }
     }
     link.active = true
     this.publish()
-    this.friends?.nearby(link,this.peer.id,candidate => this.send(link,JSON.stringify(candidate)))
+    if (current()) this.friends?.nearby(link,this.peer.id,candidate => current() && this.send(link,JSON.stringify(candidate)))
   }
   send(link, payload) {
     try {

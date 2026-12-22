@@ -10,6 +10,12 @@ Run `node tests/global-directory.mjs` for a light, two-profile Global directory 
 
 Run `node tests/city-queue-connected.mjs` with Chromium installed (or set `CHROMIUM_EXECUTABLE`). Three fresh profiles create and join one Global 3D City party through the local Worker fixture. A test-only probe makes the host see a soft queue backlog on one guest link, leaving the other link and the actual packet path alone. The check compares host send cadence with validated guest sequence numbers, applies a shared weather preset while poses are being skipped, then releases the backlog after the host drives away and verifies the recovered guest gets a fresh position. It does not measure internet latency or native Hotspot/iPhone performance.
 
+Run `node tests/room-rejoin.mjs --city-rejoin-soak` for two Open City drivers through a 14-second receive gap, manual Pause, leave/rejoin and a further 18 seconds driving together. The report includes accepted poses, ticks, warps, send counts and rolling frame-time samples. The checks assert continued simulation, seat reuse and pose delivery, not a particular FPS on a shared software GPU.
+
+For a match-loop microbenchmark, run `node tests/bench-city-remote-pose.mjs /path/to/previous/checkout`. It checks equal remote-pose math and compares repeated three-seat updates, not full browser frames.
+
+For a cold large-livery comparison, run `node tests/vinyl-cold-peer.mjs /path/to/previous/checkout`. It reloads two isolated Canvas2D fixtures, checks identical transfer chunks and local art, and counts image readbacks. Small and uncached designs still use the existing transfer path.
+
 ## Split Screen and Wi-Fi LAN handoff
 
 With dependencies and Chromium installed, run `node tests/split-lan-handoff.mjs` (or set `CHROMIUM_EXECUTABLE` to an installed Chromium). It builds a test bundle and uses two isolated profiles and a local Worker. Arm the second local driver, start a Wi-Fi Free Roam, join from the second profile and check that both moving local cars reach the guest. The guest leaves and rejoins without resetting the host's two cars or ride clock. After closing the first ride and removing P2 through the menu, a replacement ride admits the guest without a stale third car.
@@ -81,6 +87,8 @@ For Glassline, `node tests/glassline-bypass-drive.mjs` drives all four turns in 
 ## City surfaces and breakable scenery
 
 Run `node scripts/city-collision-census.mjs` to sample the static and movable collision indices across all 324 City tiles. A scenery candidate is a lead, not a bug: foliage, thin decorations and drivable openings can intentionally lack hard collision. Confirm a suspicious surface with a real City drive and a nearby clear control; keep existing prop IDs, parking and discoveries.
+
+For City pass entry, run `node --test tests/city-pass-street-guide.test.js tests/city-vista-contacts.test.js`. The road cue must wait until the car is at street height and within 6 m, not take a turn from the roof. Compare `node tests/bench-city-street-routing.mjs /path/to/baseline` for repeated planning; that benchmark does not measure drive FPS.
 
 `node --test tests/city-pass-apron-surface.test.js` covers both entry directions and the actual pavement height across the eleven physical City approaches. The standalone courses linked from the map are not physical City ramps. After building, `node tests/city-photo-colliders-live.mjs` drives through City at a landscape phone size, including the raised Dawn Dial paving and the Marble Arcade entrance. Check shelter contact, shared split state, rebuild and replay retention with `node --test tests/city-tape-beach-shelter-break.test.js tests/city-shelter-isolation.test.js`. This does not substitute for a physical iPhone test or verify production multiplayer latency.
 

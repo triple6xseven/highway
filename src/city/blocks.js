@@ -7,6 +7,7 @@ import {mouthRailSolids,mouthRailContains,mouthRailTopAt,mouthRailThickness,lega
 import {galleryLampSolids,sanctumWalls} from './keep-plan.js'
 import {inGalleryLamp} from './gallery-lamps.js'
 import {civicSolids,meetGateSolids} from './site-solids.js'
+import {vistaLandmarks} from './vista-landmark-plan.js'
 import {heliosPools} from './helios-pools.js'
 import {canopyStemRadius,inCanopyStem} from './canopy-stems.js'
 import {tapeBandstandSolids} from './tape-beach-bandstand-plan.js'
@@ -145,6 +146,7 @@ for(const pool of heliosPools){
   add({...pool.mast})
   for(const post of pool.lamps)add({...post})
 }
+for(const item of vistaLandmarks)for(const solid of item.supports)add({...solid})
 export const solidsAt=(x,z)=>chunks[chunkIndex(x,z)].nearby
 export function insideSolid(x,y,z,margin=0,propPlacement=false,shelters){
   const obstacles=solidsAt(x,z)
@@ -157,7 +159,7 @@ export function insideSolid(x,y,z,margin=0,propPlacement=false,shelters){
       }
       continue
     }
-    if(propPlacement&&(b.marketCounter||b.meetGate||b.heliosPost))continue // Keep the original movable prop IDs.
+    if(propPlacement&&(b.marketCounter||b.meetGate||b.heliosPost||b.vistaSupport))continue // Keep the original movable prop IDs.
     if(propPlacement&&b.mouthRail){
       if(legacyMouthPropClearance(b,x,y,z,margin))return true
       continue

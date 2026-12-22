@@ -1,4 +1,4 @@
-import {prints,isPrint,maxPrintBytes,printWire,readDesign} from './vinyl-book.js'
+import {prints,isPrint,maxPrintBytes,localPrint,readDesignRevision} from './vinyl-book.js'
 
 // A receiver asks for the next slice only after the previous one arrives.
 // The room owner serves other seats from the same small cache. No artwork
@@ -70,7 +70,7 @@ export class PrintLink {
       let data
       const self=m.id===this.self?.id?this.self:this.passenger
       if(m.id===self?.id){
-        self.raw??=this.cache.records.get(m.id)??printWire(readDesign(self.variant,self.id))
+        self.raw??=this.cache.records.get(m.id)??localPrint(readDesignRevision(self.variant,self.id))
         data=self.raw
       }else if(host&&this.advertised(m.id))data=this.cache.records.get(m.id)
       if(!data||m.at>=data.length)return

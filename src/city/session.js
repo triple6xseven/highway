@@ -16,7 +16,7 @@ import {parked} from './parked.js'
 // A room must agree on the playable City geometry and contact rules as
 // well as the pose fields. Bump this separately from City scores, local
 // saves and replay IDs when walls, drivable surfaces or contact change.
-const cityWorldRevision=34 // Keep City floor and prop contact in sync across clients.
+const cityWorldRevision=35 // Keep City floor and prop contact in sync across clients.
 export const cityProtocol='cg'+cityVersion+'-a'+cityWorldRevision
 const bounded=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max
 const flags=['brake','nitro','impact','afterglow']
@@ -105,14 +105,21 @@ export function moveCityDriver(entry,p,dt,now,mix=1-Math.exp(-Math.min(.1,dt)*21
   // Integrate between corrections instead of chasing a moving target
   // from rest. Stop extrapolating if a tab or route is suspended.
   const advance=age<.13?Math.min(dt,.065):0
-  for(const key of poseKeys){
-    if(key==='x'||key==='z'){
-      const u=key==='x'?b.mx:b.mz
-      const predicted=o[key]+advance*(key==='x'?o.mx:o.mz)
-      o[key]=wrap(predicted+mix*wrap(b[key]+t*u-predicted))
-    }else if(key==='azimuth'||key==='slip')o[key]=angle(o[key]+mix*angle(b[key]-o[key]))
-    else o[key]+=mix*(b[key]-o[key])
-  }
+  // The wire codec is table-driven. Interpolation runs for every remote seat
+  // on every fixed tick: keep numeric field access monomorphic here instead
+  // of dispatching on field names. Advance with the PRE-correction velocity.
+  const x=o.x+advance*o.mx,z=o.z+advance*o.mz
+  o.x=wrap(x+mix*wrap(b.x+t*b.mx-x))
+  o.z=wrap(z+mix*wrap(b.z+t*b.mz-z))
+  o.azimuth=angle(o.azimuth+mix*angle(b.azimuth-o.azimuth))
+  o.slip=angle(o.slip+mix*angle(b.slip-o.slip))
+  o.altitude+=mix*(b.altitude-o.altitude)
+  o.mx+=mix*(b.mx-o.mx);o.mz+=mix*(b.mz-o.mz)
+  o.steer+=mix*(b.steer-o.steer);o.pitch+=mix*(b.pitch-o.pitch);o.roll+=mix*(b.roll-o.roll)
+  o.airPitch+=mix*(b.airPitch-o.airPitch);o.airY+=mix*(b.airY-o.airY)
+  o.strut+=mix*(b.strut-o.strut);o.airV+=mix*(b.airV-o.airV)
+  o.brake+=mix*(b.brake-o.brake);o.nitro+=mix*(b.nitro-o.nitro)
+  o.impact+=mix*(b.impact-o.impact);o.afterglow+=mix*(b.afterglow-o.afterglow)
   o.prototype=b.prototype
   if(b.prototype){
     o.bank=angle(o.bank+mix*angle(b.bank-o.bank))

@@ -64,7 +64,9 @@ function proveEntry(gate,points){
     if(arrived)return
     const result=guide.update(game)
     if(result==='arrived'){
-      assert(street(p.x,p.z)<8.5&&p.ridge===0)
+      const entry=passStreetEntry(gate)
+      assert(Math.hypot(wrap(p.x-entry.x),wrap(p.z-entry.z))<6,'the turn cue is at the actual crossing')
+      assert(Math.abs(p.altitude-elevation(p.x,p.z))<1.2&&street(p.x,p.z)<8.5&&!p.ridge)
       assert.match(guide.arrival,gate.dir<0?/Turn north/:/Turn south/)
       arrived=true
     }else assert.equal(result,'following')
@@ -153,4 +155,23 @@ test('a guide queued on a ridge survives the actual descent through its off-stre
     assert.deepEqual([game.hits,game.streets.total,game.warps],[0,0,warps])
   }
   assert(apron&&plotted)
+})
+
+test('all pass turns are announced only within six metres and at the height of the public crossing',()=>{
+  for(const gate of climbs)for(const side of [-1,1]){
+    const {x,z}=passStreetEntry(gate)
+    const game={city:true,player:streetPose(x+side*35,z),warps:1}
+    const guide=createPassStreetApproach(game,gate)
+    assert(guide)
+    for(const d of [10.5,8,6]){
+      game.player=streetPose(x+side*d,z)
+      assert.equal(guide.update(game),'following',gate.name+' should not announce the turn '+d+' m early')
+    }
+    game.player={...streetPose(x,z),altitude:elevation(x,z)+3}
+    assert.equal(guide.update(game),'following','upper deck is not the ground turnoff')
+    game.player={...streetPose(x,z),airborne:true}
+    assert.equal(guide.update(game),'following','no airborne pass turn')
+    game.player=streetPose(x+side*5.9,z)
+    assert.equal(guide.update(game),'arrived',gate.name+' reached the turnoff on the road')
+  }
 })

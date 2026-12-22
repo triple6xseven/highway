@@ -9,7 +9,8 @@ const root=fileURLToPath(new URL('../',import.meta.url))
 const out=resolve(root,'.local/room-rejoin')
 // Opt in to a City street outage/recovery run instead of the default Highway rejoin exercise.
 const fleetPromotion=process.argv.includes('--fleet-promotion')
-const cityGap=process.argv.includes('--city-receive-gap')
+const citySoak=process.argv.includes('--city-rejoin-soak')
+const cityGap=citySoak||process.argv.includes('--city-receive-gap')
 const receiveGap=cityGap||process.argv.includes('--receive-gap')
 const relay='ws://127.0.0.1:45841/v1/'
 process.env.VITE_HIGHWAY_BRIDGE=relay
@@ -84,6 +85,7 @@ async function exercise(){
     await protocol.send('Emulation.setFocusEmulationEnabled',{enabled:true})
     page.setDefaultTimeout(45000)
     page.on('pageerror',error=>errors.push(error.message))
+    if(citySoak)page.on('console',m=>{if(/GL_OUT_OF_MEMORY|INVALID_(?:OPERATION|VALUE|ENUM)|Shader Error|Context Lost/i.test(m.text()))errors.push(m.text())})
     const local=new URL(relay)
     const endpoint=new RegExp('^ws://'+local.hostname.replaceAll('.','\\.')+':'+local.port+'/v1/[a-f0-9]{32}/[a-z0-9]+$')
     await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort('blockedbyclient'))
@@ -276,6 +278,50 @@ async function exercise(){
         assert.deepEqual(errors,[])
         assert(stats.closed===closedBeforeGap&&stats.frames>20,'The same test Worker sockets must carry recovery')
         console.log('Validated fresh City poses and contact grace on recovery.',JSON.stringify({dropped:stale.dropped,...stats}))
+        if(citySoak){
+          await host.keyboard.up('w')
+          // Exercise a real leave/rejoin after the receive-gap recovery. Releasing
+          // the guest seat must not restart the host's session or leave frozen
+          // cars on either client. Local relay only; timings are diagnostics.
+          const sample=async p=>p.evaluate(()=>{
+            const r=highwayReport()
+            return {phase:r.phase,drivers:r.drivers,peer:r.peer,seen:globalThis.seenRoomPoses||0,
+              sent:r.transport.sent,skipped:r.transport.skipped,warps:r.warps,hits:r.hits,ticks:r.ticks,
+              ride:r.rideTime,seq:globalThis.lastRoomCityPose?.seq,
+              city:!!r.city,pass:!!r.city?.pass,x:r.city?.x,z:r.city?.z,
+              resolution:r.resolution,fps:r.fps,frameP95:r.frameMs?.p95,simP95:r.simulationAndGameMs?.p95,
+              submitP95:r.renderSubmissionMs?.p95,path:r.networkPath,away:r.ghostPause,lost:r.lost}
+          })
+          const recovered=await each(sample)
+          await openRidePanel(guest);await tap(guest,'rideLeave');await phase(guest,'room')
+          await host.waitForFunction(()=>{const r=highwayReport();return r.phase==='drive'&&r.city&&r.openLAN&&r.drivers===1})
+          const solo=await sample(host)
+          assert(solo.ticks>=recovered[0].ticks&&solo.ride>=recovered[0].ride)
+          await tap(guest,'lanRefresh');await join()
+          await each(p=>p.waitForFunction(()=>highwayReport().cityResident>0))
+          const rejoined=await each(sample)
+          // Both cars share one ordinary street, stay in the same document, and
+          // continue to receive fresh absolute poses even after the seat is reused.
+          await host.keyboard.down('w');await guest.keyboard.down('w')
+          let tail
+          try{
+            await host.waitForTimeout(18000)
+            tail=await each(sample)
+          }finally{await Promise.all([host,guest].map(p=>p.keyboard.up('w')))}
+          for(const [i,t] of tail.entries()){
+            const prev=rejoined[i]
+            assert(t.phase==='drive'&&t.city&&!t.pass&&t.drivers===2&&t.path==='bridge'&&!t.away&&!t.lost)
+            assert(t.ticks>prev.ticks+30&&t.ride>prev.ride)
+            assert(t.seen>prev.seen+2,'Peer poses stopped after seat reuse')
+            assert.equal(t.warps,prev.warps)
+            assert(Number.isFinite(t.x)&&Number.isFinite(t.z))
+            assert.deepEqual(t.resolution,prev.resolution)
+          }
+          assert.deepEqual(errors,[])
+          console.log('Open City recovered, left, rejoined, and drove on both profiles.',JSON.stringify({
+            dropped:stale.dropped,recovered,solo,rejoined,tail,relay:stats,
+            limits:'One shared software GPU and a loopback Worker, not physical phones, WAN, or real WebRTC.'}))
+        }
         return
       }
     }finally{

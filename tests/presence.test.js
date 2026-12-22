@@ -29,7 +29,7 @@ test('online count only accepts a selected, direct host pair',async()=>{
   assert.equal(await hostPair(pc),true)
 })
 
-function setup(t){
+function setup(t,friends,change){
   const events=[],calls=[]
   class Peer extends EventEmitter{
     constructor(id,options){
@@ -49,7 +49,7 @@ function setup(t){
     })
     return c
   }
-  const session=new NearbyPlayers(Peer,'f'.repeat(64),n=>events.push(n),()=>events.push('retry'))
+  const session=new NearbyPlayers(Peer,'f'.repeat(64),n=>{events.push(n);change?.(n)},()=>events.push('retry'),friends)
   t.after(()=>session.close())
   function visitor(n,pc){
     const c=channel(session.hub+'-'+n.toString(16).padStart(16,'0'),pc)
@@ -116,4 +116,72 @@ test('an occupied presence ID elects a visitor that retries after the introducer
   hub.close()
   assert.deepEqual(events,[1,0,'retry'])
   assert.equal(session.peer,null)
+})
+
+test('a guest whose introducer leaves on the first heartbeat does not reactivate its old friend route',async t=>{
+  const active=[]
+  const {session,events}=setup(t,{offline(){},nearby:link=>active.push(link.c.peer)})
+  session.peer.emit('error',{type:'unavailable-id'})
+  session.peer.emit('open')
+  const hub=session.links.get(session.hub).c
+  hub.emit('data','+')
+  // While the ordinary selected-path lookup was pending, the far end left.
+  // A native send may synchronously close or throw before returning.
+  hub.send=()=>{throw Error('Channel closed')}
+  await assert.doesNotReject(hub.listeners('open')[0]())
+  assert.deepEqual(events,[0,'retry'])
+  assert.deepEqual(active,[])
+  assert.equal(session.peer,null)
+  assert.equal(session.links.size,0)
+})
+
+test('a visitor lost during peer introduction stays offline, and a fresh visit with the same route can join',async t=>{
+  const roster=new Set()
+  const {session,events,visitor}=setup(t,{offline:link=>roster.delete(link.c),nearby:link=>roster.add(link.c)})
+  const first=visitor(1)
+  first.emit('data','+')
+  await Promise.resolve()
+  for(let n=0;n<128;n++){
+    const gone=visitor(2)
+    gone.send=packet=>{if(packet!=='+')gone.close()}
+    gone.emit('data','+')
+    await Promise.resolve()
+  }
+  assert.equal(roster.size,1,'Retired channel objects must not accumulate in the friends roster')
+  assert.deepEqual([...roster],[first])
+  assert.deepEqual(events,[1])
+  assert.equal(session.links.size,1)
+  const fresh=visitor(2)
+  fresh.emit('data','+')
+  await Promise.resolve()
+  assert.deepEqual([...roster],[first,fresh])
+  assert.deepEqual(events,[1,2])
+})
+
+test('leaving the lobby from the online-count callback cannot open a friend route afterwards',async t=>{
+  let session,opened=0
+  const fixture=setup(t,{offline(){},nearby(){opened++}},count=>{if(count)session.close()})
+  session=fixture.session
+  const c=session.peer.connect(session.hub+'-0000000000000005')
+  session.watch(c)
+  c.emit('data','+')
+  await assert.doesNotReject(c.listeners('open')[0]())
+  assert.equal(opened,0)
+  assert.deepEqual(fixture.events,[1,0])
+  assert.equal(session.peer,null)
+})
+
+test('a retired lobby cannot send from a delayed friend callback while its channel is still closing',async t=>{
+  let post
+  const {session,visitor}=setup(t,{offline(){},nearby(_link,_id,send){post=send}})
+  const c=visitor(1)
+  c.emit('data','+')
+  await Promise.resolve()
+  assert.equal(post({v:1}),true)
+  session.close()
+  // The transport can report open until the native close event is delivered.
+  assert.equal(c.open,true)
+  const sent=c.sent.length
+  assert.equal(post({v:2}),false)
+  assert.equal(c.sent.length,sent)
 })
