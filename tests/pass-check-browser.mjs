@@ -7,7 +7,7 @@ import {createServer} from 'vite'
 import {chromium,devices} from 'playwright'
 import {Drift} from '../src/drift.js'
 import {followRoad} from './pilot.js'
-import {startPass,activatePass,stepPass,passCommand,encodePass} from '../src/touge-run.js'
+import {startPass,activatePass,stepPass,passCommand,encodePass,formatTime} from '../src/touge-run.js'
 const root=resolve(process.argv[2]||'.'),baseline=process.argv.includes('--baseline')
 const g=new Drift(668,0)
 startPass(g,'attack',1)
@@ -126,8 +126,80 @@ try{
       f.ui.show('passResult',f.finished);window.dispatchEvent(new PageTransitionEvent('pagehide'))
       return [equal,document.getElementById('passBest').textContent,localStorage.getItem(f.key)===stored]
     })
-    assert.deepEqual(repeated,[['Best  ·  2:38.750',true],'Could not verify this run',true])
+    assert.deepEqual(repeated,[['Best  ·  '+formatTime(g.pass.ticks+240*g.hits),true],'Could not verify this run',true])
 
+  }
+  if(!baseline){
+    // Fresh document and real saved inputs. Drain only the verifier's zero-delay
+    // tasks explicitly: even callbacks delivered late by a browser must be inert.
+    await page.reload()
+    const life=await page.evaluate(async tape=>{
+      const [{installTouge},{tougeKey},{Drift}]=await Promise.all(
+        ['/src/touge-ui.js','/src/touge-run.js','/src/drift.js'].map(u=>import(u)))
+      const key=tougeKey('attack',1,0),saved={variant:0,tunes:[{}],handling:'sport'}
+      const ui=installTouge(saved,{}),g=new Drift(668,0),tasks=[]
+      const native=window.setTimeout,step=Drift.prototype.step
+      let steps=0,hidden=false
+      Object.defineProperty(document,'hidden',{configurable:true,get:()=>hidden})
+      const visibility=value=>{
+        hidden=value
+        document.dispatchEvent(new Event('visibilitychange'))
+      }
+      const transition=(type,persisted)=>window.dispatchEvent(new PageTransitionEvent(type,{persisted}))
+      const drain=async(limit=2500)=>{
+        for(let i=0;tasks.length&&i<limit;i++){
+          tasks.shift()()
+          await Promise.resolve()
+        }
+        await Promise.resolve()
+      }
+      window.setTimeout=(fn,ms,...a)=>ms===0?(tasks.push(()=>fn(...a)),0):native(fn,ms,...a)
+      Drift.prototype.step=function(...args){steps++;return step.apply(this,args)}
+      try{
+        localStorage.setItem(key,tape)
+        ui.show('touge',g)
+        await drain(1)
+        const partial=steps
+        transition('pagehide',true)
+        visibility(true)
+        await drain()
+        const hiddenSteps=steps-partial
+        visibility(false) // visible before restoration must not restart the check
+        await drain()
+        const beforeRestore=steps-partial-hiddenSteps
+        transition('pageshow',true)
+        await drain()
+        const afterRestore=steps-partial-hiddenSteps-beforeRestore
+        const title=document.querySelector('[data-event=attack] strong').textContent
+        // New immutable input defeats the successful-read cache each time.
+        localStorage.setItem(key,tape+' ')
+        transition('pagehide',true)
+        visibility(true)
+        transition('pageshow',true) // opposite ordering: still hidden
+        const prior=steps
+        await drain()
+        const earlyRestore=steps-prior
+        visibility(false)
+        await drain()
+        const afterVisible=steps-prior-earlyRestore
+        localStorage.setItem(key,tape+'  ')
+        transition('pagehide',false)
+        visibility(true);visibility(false)
+        transition('pageshow',false);transition('pageshow',true)
+        const terminalStart=steps
+        await drain()
+        return {partial,hiddenSteps,beforeRestore,afterRestore,title,earlyRestore,afterVisible,terminal:steps-terminalStart}
+      }finally{Drift.prototype.step=step;window.setTimeout=native;delete document.hidden}
+    },tape)
+    console.log(JSON.stringify({chooserLifecycle:life}))
+    assert(life.partial>0&&life.partial<g.pass.ticks)
+    assert.equal(life.hiddenSteps,0)
+    assert.equal(life.beforeRestore,0)
+    assert.equal(life.afterRestore,g.pass.ticks)
+    assert.match(life.title,/^\d:/)
+    assert.equal(life.earlyRestore,0)
+    assert.equal(life.afterVisible,g.pass.ticks)
+    assert.equal(life.terminal,0)
   }
   assert.deepEqual(errors,[])
   console.log(JSON.stringify({baseline,cpuThrottle:4,ticks:g.pass.ticks,open,finish,errors}))

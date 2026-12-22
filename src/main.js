@@ -1900,6 +1900,7 @@ window.addEventListener('blur',()=>{
 })
 window.addEventListener('focus',()=>{if(!document.hidden)streams.visibility(phase)})
 function hide(leaving=false){
+  stats.gpu.reset()
   streams.visibility(phase,leaving)
   split?.suspendAudio?.()
   pair?.suspendAudio?.()

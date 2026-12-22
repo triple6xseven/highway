@@ -66,3 +66,26 @@ test('Keeping the eye in the same wrapped cell and reach band does no index uplo
   assert.deepEqual(Array.from(rows(geometry)),retained,'Lamp damage cannot change spatial inclusion')
   assert.equal(geometry.index.version,before)
 })
+
+test('packet rejection preserves exact rows at radius equality, the world seam and partial packets',()=>{
+  const geometry=new BufferGeometry(),xyz=[]
+  // Include one tightly clustered packet at the exact square rejection limit,
+  // another spanning opposite periodic copies, and an incomplete packet.
+  const R=glowReach*600+.25
+  for(let i=0;i<101;i++){
+    const j=i>>5
+    xyz.push(j===0?60+R:j===1?(i%2?1083:-1078):j===2?660:-.25,
+      i*.5,j===0?28:j===1?(i%3?1076:-1082):j===2?-604:0)
+  }
+  geometry.setAttribute('position',new Float32BufferAttribute(xyz,3))
+  const trim=prepareGlowWindow(geometry),p=geometry.attributes.position
+  for(const [x,z] of [[30,30],[-1050,-1050],[1050,1050],[-1050-size,1050+size],[630,-630]]){
+    trim({x,z},600)
+    const expected=[]
+    for(let i=0;i<p.count;i++){
+      const dx=Math.max(0,Math.abs(wrap(p.getX(i)-x))-30),dz=Math.max(0,Math.abs(wrap(p.getZ(i)-z))-30)
+      if(dx*dx+dz*dz<=R*R)expected.push(i)
+    }
+    assert.deepEqual(Array.from(rows(geometry)),expected)
+  }
+})

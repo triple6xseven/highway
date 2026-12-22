@@ -3,7 +3,7 @@ import {prints,isPrint,maxPrintBytes,localPrint,readDesignRevision} from './viny
 // A receiver asks for the next slice only after the previous one arrives.
 // The room owner serves other seats from the same small cache. No artwork
 // in discovery adverts, connection offers, physics snapshots or ratings.
-const chunk=2304
+const chunk=2304,slotMs=85
 export class PrintLink {
   seats=new Map()
   pulls=new Map()
@@ -12,9 +12,18 @@ export class PrintLink {
     this.send=send
     this.cache=cache
   }
-  clear(){
+  stopClock(){
     clearTimeout(this.timer)
-    this.timer=null
+    this.timer=this.nextSlot=null
+  }
+  park(hidden){
+    if(!!this.parked===hidden)return
+    this.parked=hidden
+    if(hidden)this.stopClock()
+    else this.plan()
+  }
+  clear(){
+    this.stopClock()
     this.seats.clear()
     this.pulls.clear()
     this.sent.clear()
@@ -34,7 +43,7 @@ export class PrintLink {
     const old=this.seats.get(seat)
     if(id===old)return
     this.seats.delete(seat)
-    if(old&&!this.advertised(old))this.pulls.delete(old)
+    if(old&&!this.advertised(old)){this.pulls.delete(old);this.plan()}
     if(!isPrint(id))return
     this.seats.set(seat,id)
     if(this.cache.records.has(id)||this.pulls.has(id)||id===this.self?.id)return
@@ -46,17 +55,31 @@ export class PrintLink {
     return false
   }
   plan(){
-    if(this.pulls.size&&!this.timer)this.timer=setTimeout(()=>this.tick(),85)
+    if(this.parked||!this.pulls.size){this.stopClock();return}
+    const now=performance.now(),first=this.nextSlot??(now+slotMs)
+    let due=Infinity
+    for(const [id,p] of this.pulls){
+      due=Math.min(due,this.cache.records.has(id)||p.tries>=12?0:p.next)
+    }
+    // Same 85ms send slots and 720ms retry floor, but sleep through slots
+    // where no seat could possibly send. A fresh slice can wake us earlier.
+    const at=first+slotMs*Math.ceil(Math.max(0,now-first,due-first)/slotMs)
+    if(this.timer!=null&&this.wakeAt<=at)return
+    clearTimeout(this.timer)
+    this.wakeAt=at
+    const handle=this.timer=setTimeout(()=>{if(this.timer===handle)this.tick()},Math.max(0,at-now))
   }
   tick(){
     this.timer=null
+    if(this.parked)return
     const now=performance.now()
+    this.nextSlot=now+slotMs
     for(const [id,p] of this.pulls){
       if(this.cache.records.has(id)||p.tries>=12){this.pulls.delete(id);continue}
       if(now<p.next)continue
-      this.send(p.via,{type:'print',id,at:p.text.length})
       p.next=now+720
       p.tries++
+      this.send(p.via,{type:'print',id,at:p.text.length})
       break
     }
     this.plan()
@@ -88,5 +111,6 @@ export class PrintLink {
       this.pulls.delete(m.id)
       this.cache.put(m.id,p.text)
     }
+    this.plan()
   }
 }

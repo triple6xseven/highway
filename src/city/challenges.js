@@ -23,6 +23,8 @@ export class CityChallenges{
   enabled=true
   seq=0
   pulses=new Float32Array(gates.length)
+  pulseRevision=0
+  markPulse(index){this.pulses[index]=this.now;this.pulseRevision++}
   touched=new Float32Array(gates.length)
   goal='glass'
   result=null
@@ -49,6 +51,7 @@ export class CityChallenges{
     this.glass=false
     this.touched.fill(-100)
     this.pulses.fill(-100)
+    this.pulseRevision++
     this.timer=this.resultUntil=0
     this.result=null
     if(!p.ridge&&savedVista(game.lastStop,game.lastVista)){this.goal=this.status=''}
@@ -239,7 +242,7 @@ export class CityChallenges{
     if(this[id]&bit(g.order))return
     if(!this.keep||id!=='seals')this.goal=id
     this[id]|=bit(g.order)
-    this.pulses[g.index]=this.now
+    this.markPulse(g.index)
     const count=gateCount(id)
     if(this[id]===(1<<count)-1){
       this.prize(id,id==='seals'?'Black sun · Eclipse awakened':'Moon garden · Full bloom')
@@ -308,7 +311,7 @@ export class CityChallenges{
       if(dir<0||i>0&&i!==this.keep)return
       this.keep=i+1
       this.goal=id
-      this.pulses[g.index]=this.now
+      this.markPulse(g.index)
       const bell=[45,52,59,64,62,69,76][i]
       this.play([bell,bell+12,bell+19],.059,.063)
       if(this.keep===gateCount(id)){
@@ -327,7 +330,7 @@ export class CityChallenges{
       this.post(game,'radar',Math.round(p.v*36),id)
       this.hint(eventById[id].title)
     }
-    this.pulses[g.index]=this.now
+    this.markPulse(g.index)
   }
   bank(game){
     this.post(game,'drift',this.score,'drift')

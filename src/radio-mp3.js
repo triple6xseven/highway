@@ -8,6 +8,7 @@ export function playMp3(url, context, destination, signal, onPlaying, stats) {
     const rate = context.sampleRate
     let deadline = 0, timer, closed = false, spare = null
     const priming = []
+    let playedBuffer = null
     function stop() {
       if (closed) return
       closed = true
@@ -26,7 +27,7 @@ export function playMp3(url, context, destination, signal, onPlaying, stats) {
       }
       playing.clear()
       priming.length = 0
-      spare = null
+      playedBuffer = spare = null
       stats.until = 0
     }
     function abort() { stop(); resolve() }
@@ -48,7 +49,14 @@ export function playMp3(url, context, destination, signal, onPlaying, stats) {
       const node = context.createBufferSource()
       node.buffer = buffer
       node.connect(destination)
-      node.onended = () => { playing.delete(node); node.disconnect() }
+      node.onended = () => {
+        if (!playing.delete(node)) return
+        node.onended = null
+        node.disconnect()
+        // Only a delivered ended event gives the decoder ownership back.
+        // Keep one spare, not a growing pool after a stall or a station change.
+        if (!closed) playedBuffer = buffer
+      }
       playing.add(node)
       node.start(deadline / rate)
       deadline += buffer.length
@@ -73,7 +81,8 @@ export function playMp3(url, context, destination, signal, onPlaying, stats) {
       if (!data) return fail()
       try {
         const {l,r} = data
-        const buffer = context.createBuffer(2,l.length,rate)
+        const buffer = playedBuffer?.length===l.length ? playedBuffer : context.createBuffer(2,l.length,rate)
+        playedBuffer = null
         buffer.copyToChannel(l,0)
         buffer.copyToChannel(r,1)
         spare=data

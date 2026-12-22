@@ -15,11 +15,13 @@ class GpuSamples{
   next=0
   frames=0
   gl=null
-  current=null
+  query=null
+  pending=false
   latest=null
   reset(){
-    if(this.current&&!this.gl.isContextLost())this.gl.deleteQuery(this.current)
-    this.current=this.gl=null
+    if(this.query&&!this.gl.isContextLost())this.gl.deleteQuery(this.query)
+    this.query=this.gl=this.timer=null
+    this.pending=false
     this.frames=this.count=this.next=0
     this.latest=null
   }
@@ -31,13 +33,13 @@ class GpuSamples{
     }
     const gl=this.gl,ext=this.timer
     if(!ext||gl.isContextLost())return false
-    if(this.current){
-      if(!gl.getQueryParameter(this.current,gl.QUERY_RESULT_AVAILABLE))return false
+    if(this.pending){
+      if(!gl.getQueryParameter(this.query,gl.QUERY_RESULT_AVAILABLE))return false
       if(gl.getParameter(ext.GPU_DISJOINT_EXT)){
         this.latest=null
         this.count=this.next=0
       }else{
-        const ms=gl.getQueryParameter(this.current,gl.QUERY_RESULT)*1e-6
+        const ms=gl.getQueryParameter(this.query,gl.QUERY_RESULT)*1e-6
         if(ms>0&&Number.isFinite(ms)){
           this.latest=round(ms)
           this.samples[this.next]=ms
@@ -45,13 +47,15 @@ class GpuSamples{
           this.count=Math.min(this.count+1,this.samples.length)
         }
       }
-      gl.deleteQuery(this.current)
-      this.current=null
+      this.pending=false
     }
     if(gl.getQuery(ext.TIME_ELAPSED_EXT,gl.CURRENT_QUERY))return false
-    this.current=gl.createQuery()
-    if(!this.current)return false
-    gl.beginQuery(ext.TIME_ELAPSED_EXT,this.current)
+    // A completed object can be measured again, but an unavailable result
+    // must not be overwritten. Keep one driver allocation for this context.
+    this.query??=gl.createQuery()
+    if(!this.query)return false
+    gl.beginQuery(ext.TIME_ELAPSED_EXT,this.query)
+    this.pending=true
     return true
   }
   end(){

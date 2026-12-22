@@ -4,6 +4,7 @@ import {playMp3} from '../src/radio-mp3.js'
 
 function fixture(t,{failPost=false,failStart=0,failStop=0,state='running'}={}){
   const workers=[],nodes=[],listeners=new Set()
+  let allocated=0
   class Worker{
     posts=[]
     terminated=0
@@ -27,6 +28,7 @@ function fixture(t,{failPost=false,failStart=0,failStop=0,state='running'}={}){
     addEventListener(type,fn){assert.equal(type,'statechange');listeners.add(fn)},
     removeEventListener(type,fn){assert.equal(type,'statechange');listeners.delete(fn)},
     createBuffer(_channels,length){
+      allocated++
       const samples=[new Float32Array(length),new Float32Array(length)]
       return {length,copyToChannel(data,ch){samples[ch].set(data)},getChannelData(ch){return samples[ch]}}
     },
@@ -42,7 +44,7 @@ function fixture(t,{failPost=false,failStart=0,failStop=0,state='running'}={}){
   const ctrl=new AbortController(),stats={until:0,underruns:0}
   let playing=0
   const play=()=>playMp3('https://example.test/radio',context,{},ctrl.signal,()=>playing++,stats)
-  return {workers,context,nodes,listeners,ctrl,stats,play,playing:()=>playing}
+  return {workers,context,nodes,listeners,ctrl,stats,play,playing:()=>playing,allocated:()=>allocated}
 }
 
 test('decoder pulls recycle both channels without changing already scheduled samples',async t=>{
@@ -108,4 +110,48 @@ test('aborting primed playback while suspended removes its wakeup and all schedu
   assert.deepEqual(f.nodes.map(n=>[n.stopped,n.disconnected]),[[1,1],[1,1]])
   assert.equal(worker.terminated,1)
   assert.equal(f.stats.until,0)
+})
+
+test('a sustained station reuses ended PCM, never queued or priming buffers',async t=>{
+  const f=fixture(t),pending=f.play(),worker=f.workers[0]
+  let ended=0
+  for(let block=0;block<5000;block++){
+    // Deliver exactly one block per pull, keeping real samples that have
+    // not yet played in the queue. An ended callback can run well after
+    // hardware finished with its block; timestamps alone are not ownership.
+    if(block>2){
+      f.context.currentTime=(block-2)*.48+.07
+      const old=f.nodes[ended++]
+      old.onended()
+      assert.equal(old.disconnected,1)
+    }
+    const l=new Float32Array(48).fill(block+1),r=new Float32Array(48).fill(-block-1)
+    worker.onmessage({data:{l,r}})
+    for(let i=ended;i<f.nodes.length;i++){
+      const b=f.nodes[i].buffer
+      assert.equal(b.getChannelData(0)[7],i+1)
+      assert.equal(b.getChannelData(1)[7],-i-1)
+    }
+  }
+  assert.equal(f.stats.underruns,0)
+  assert.equal(f.allocated(),3)
+  f.ctrl.abort();await pending
+  assert.equal(f.nodes.filter(n=>!n.disconnected).length,0)
+})
+
+test('re-prime after a delayed ended event never reuses a still-owned buffer',async t=>{
+  const f=fixture(t),done=f.play(),worker=f.workers[0]
+  worker.block();worker.block()
+  const [a,b]=f.nodes
+  f.context.currentTime+=4
+  // Starvation makes a new 1.5s pre-roll. Only one old buffer has
+  // delivered ended; another is still owned despite the advanced clock.
+  a.onended()
+  for(let i=0;i<4;i++)worker.block()
+  assert.equal(f.stats.underruns,1)
+  assert.equal(f.nodes.length,6)
+  assert.equal(new Set(f.nodes.slice(1).map(n=>n.buffer)).size,5)
+  assert.equal(f.nodes[2].buffer,a.buffer)
+  assert.notEqual(f.nodes[2].buffer,b.buffer)
+  f.ctrl.abort();await done
 })

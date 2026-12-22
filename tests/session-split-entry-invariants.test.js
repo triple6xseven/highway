@@ -44,10 +44,11 @@ const create=runInNewContext(`
   let lost=false,rewindKey=false,rewindTap=false,
     rewindConsumed=false,rearTouch=null,padMirror=false,last=0,idleTime=0,dirtyFrame=false
   const phonePressure=new SoloPhonePressure()
+  let gpuResets=0
   const localFlightPose=inert,touchLayout=inert,
     phoneFeel=inert,radio=inert,rev=inert,replay={active:false,show:idle},standings=inert,reflex=inert,cityMap=inert,mirrorKeys=inert,
     lobbyProfile=inert,meet=inert,academy=inert,mountain=inert,input=inert,buildStatus=inert,fps=inert,
-    stats=inert,streams=inert,workshop=inert
+    stats={reset:idle,gpu:{reset:()=>gpuResets++}},streams=inert,workshop=inert
   const restartInput=passRestartInput(input)
   const rewind={active:false},garageFromRoom=false,flow=0
   const presence={update:next=>presenceChanges.push(next)}
@@ -69,7 +70,7 @@ const create=runInNewContext(`
     click:()=>listeners.get('splitStart')(),city:()=>listeners.get('city')(),change:screenChange,
     heat(){warmed=true},frames,
     setHidden(hidden){document.hidden=hidden;if(hidden)hide();else showPage()},
-    state:()=>({phase,split,pair,stoodDown,disabled:el('splitStart').disabled,
+    state:()=>({phase,split,pair,stoodDown,gpuResets,disabled:el('splitStart').disabled,
       warnings,notifications,teamChanges,presenceChanges,launches,cityDisabled:el('city').disabled,caption:caption.textContent})
   }
 }
@@ -141,6 +142,7 @@ test('a hide and foreground cycle discards a pending split launch without changi
   const game=setup()
   const pending=game.click()
   game.setHidden(true)
+  assert.equal(game.state().gpuResets,1,'Hidden menu releases an outstanding diagnostic query')
   assert.equal(game.state().disabled,false)
   await game.click()
   assert.equal(game.imports.length,1,'Hidden menu must not start another split download')

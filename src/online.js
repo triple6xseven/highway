@@ -650,6 +650,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     get('lobby').hidden=false
   }
   let retryCity=null,pageHidden=false,suspended=document.hidden,disposed=false
+  vinyl.park(suspended)
   const roomHidden=()=>disposed||pageHidden||document.hidden
   function clearCityRetry(){
     const retry=retryCity
@@ -1533,6 +1534,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     // on either suspend edge, and wake once both have returned to foreground.
     if(suspended===hidden)return
     suspended=hidden
+    vinyl.park(hidden)
     if(hidden){
       if(quick)close(quick.length===-5?'Backgrounded':undefined)
       records.flush()

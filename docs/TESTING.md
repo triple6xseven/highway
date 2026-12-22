@@ -130,6 +130,10 @@ After building, `node tests/solo-phone-pressure-live.mjs --capture-gap` injects 
 
 After building, `node tests/mobile-memory-lifecycle-live.mjs` opens the packaged game with Chromium using an iPhone profile. It drives into an ordinary descent, delivers controlled visibility and page-transition events, and checks that the hidden game submits no graphics work and keeps only a 1×1 surface. It then checks a restorable page transition, unchanged rendering resolution on return, and exactly one WebGL context release on a permanent exit even if the notification is repeated. The probe verifies the game lifecycle contract, not iOS system memory, thermal performance, or device-wide lag. For those, reproduce on a physical iPhone with the installed or Safari build and record the actual build ID and whether the app was backgrounded or its tab was closed.
 
+For late-session checks, `node --expose-gc tests/city-history-ride-soak.mjs` keeps one City, replay, and rewind owner for 32 simulated minutes. It reports retained history sizes across locations and weather changes, not GPU memory or phone temperature. The light-window A/B at `node tests/bench-city-light-window.mjs /path/to/old/checkout` compares exact ordered GPU index rows and CPU rebuild time. These checks complement the packaged browser run and do not replace a real device measurement.
+
+The extended Help log is manual and lives in the tab until sent or closed. A system kill or restart can erase the unfinished recording. A missing upload therefore does not rule out a stall; do not keep a hot device running to preserve one.
+
 `node tests/static-menu-scenery-live.mjs` checks Orbital Descent → Pause → Resume → Home → Settings → same descent. Pause keeps the route; a long stay on the static panel retires abandoned terrain without new draws. For a comparison, set `MENU_SCENERY_DIST` to an older packaged dist and append `--baseline`. Both runs block external traffic and measure submitted WebGL buffer sizes, not device-wide memory.
 
 

@@ -1,3 +1,4 @@
+import {GatePulses} from './gate-pulses.js'
 import {StreetReplay} from '../city/street.js'
 import {activities,wrap,angle,gates} from '../city/atlas.js'
 import {versions} from '../physics/version.js'
@@ -27,7 +28,8 @@ const cityStart=head+width,bankCars=8,bankWidth=length*bankCars,rampWidth=ramps*
 // City traffic is analytic; City and Downhill do not populate the ordinary
 // 72-car window. Keep the 30 s timeline, but buy its traffic ring only if
 // an actual car is sampled (including a first rear-only look-back).
-const cityFields=Math.max(113,gates.length)
+const cityWeather=cityStart+1,cityReturn=cityWeather+skyFields.length
+const cityFields=cityReturn+1-cityStart
 const codes=['','Air time','Close pass','Drift chain','Transition','Contact','Tandem','Finish','Recovery','New district','Speed trap','Nitro','Afterglow','Street break']
 const weights=[0,5,4,6,6,2,7,5,5,2,4,3,7,4]
 const ints=new Set(['gear','landings','hits','passes','closePasses'])
@@ -107,7 +109,7 @@ export class ReplayTape{
   clear(){
     this.size=this.next=this.ticks=this.elapsed=0
     this.owner=this.scene=this.result=null
-    this.data=this.stations=this.riderData=this.flowBanks=this.rampData=null
+    this.gatePulses=this.data=this.stations=this.riderData=this.flowBanks=this.rampData=null
     this.extraBytes=0
     this.cars=this.jumps=this.bots=this.peers=this.rivals=null
     this.drivers.length=0
@@ -116,7 +118,7 @@ export class ReplayTape{
     this.cursor=-1
   }
   get duration(){return Math.max(0,(this.size-1)/rate)}
-  get bytes(){return this.data?this.data.byteLength+this.stations.byteLength+this.extraBytes:0}
+  get bytes(){return this.data?this.data.byteLength+this.stations.byteLength+this.extraBytes+(this.gatePulses?.bytes||0):0}
   offset(index){return mod(this.next-this.size+index)}
   begin(game){
     this.clear()
@@ -130,7 +132,10 @@ export class ReplayTape{
     // Highway and Arcade can resume between ramps. Keep their allocation
     // at ride setup instead of moving it into a later driving frame.
     if(this.scene.roads||this.scene.freeway)this.reserveRamps()
-    if(game.city)this.scene.streets=new StreetReplay()
+    if(game.city){
+      this.scene.streets=new StreetReplay()
+      this.gatePulses=new GatePulses(slots,gates.length)
+    }
     this.scene.anchor={}
     this.cars=pool(traffic,()=>({}))
     this.bots=pool(3,()=>({}))
@@ -290,12 +295,11 @@ export class ReplayTape{
     }
     const lips=Math.min(ramps,game.ramps.length)
     // Analytic City traffic, gate pulses and changing weather use a compact lane.
-    if(game.city&&!count)for(let k=0;k<gates.length;k++)
-      src[i+cityStart+k]=game.events?.pulses?.[k]??-100
     if(game.city){
-      src[i+cityStart+95]=game.trafficOffset||0
-      for(let j=0;j<skyFields.length;j++)src[i+cityStart+96+j]=game.weather?.[skyFields[j]]??0
-      src[i+cityStart+112]=game.returnAt??-1
+      this.gatePulses.write(this.next,count?null:game.events)
+      src[i+cityStart]=game.trafficOffset||0
+      for(let j=0;j<skyFields.length;j++)src[i+cityWeather+j]=game.weather?.[skyFields[j]]??0
+      src[i+cityReturn]=game.returnAt??-1
     }
     src[i+19]=lips
     src[i+20]=game.events?.enabled?1:0
@@ -352,10 +356,10 @@ export class ReplayTape{
     if(g.city){
       g.weather??={}
       for(let j=0;j<skyFields.length;j++){
-        const key=skyFields[j],k=cityStart+96+j
+        const key=skyFields[j],k=cityWeather+j
         g.weather[key]=j<7?mix(data[a+k],data[b+k],t):data[a+k]
       }
-      g.returnAt=data[a+cityStart+112]
+      g.returnAt=data[a+cityReturn]
     }else if(g.weather){
       g.weather.offset=data[a+7]
       sampleWeather(g.weather,g.time)
@@ -428,9 +432,9 @@ export class ReplayTape{
     }
     if(g.city){
       g.trafficFlow??={clock:0}
-      g.trafficFlow.clock=g.time+mix(data[a+cityStart+95],data[b+cityStart+95],t)
+      g.trafficFlow.clock=g.time+mix(data[a+cityStart],data[b+cityStart],t)
       g.events??={pulses:new Float32Array(gates.length).fill(-100),focus:()=>null}
-      for(let k=0;k<gates.length;k++)g.events.pulses[k]=data[a+18]===0?data[a+cityStart+k]:-100
+      this.gatePulses.read(index,g.events.pulses)
       g.lastStop=activities[data[a+25]]?.id
       g.events.enabled=!!data[a+20]
       g.events.seeds=data[a+21]

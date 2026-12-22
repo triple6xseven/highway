@@ -73,7 +73,8 @@ export function installTouge(saved,{launch,close,school,menu,online}) {
   access.id='choosePass'
   access.innerHTML=`<svg viewBox="0 0 24 24"><path d="M1 19l7-12 5 7 3-10 7 15zM5 13l3 1 2-3"/></svg>Touge`
   get('academyMenu').querySelector('.heading').insertBefore(access,get('academyClose'))
-  let event='practice',direction=1,cache=null,reading=null,finishJob=null,parked=false
+  let event='practice',direction=1,cache=null,reading=null,finishJob=null,parked=document.hidden
+  let pageAway=false,departed=false
   const receipts=new WeakMap()
   const modes=[...panel.querySelectorAll('[data-event]')]
   const sides=[...panel.querySelectorAll('[data-side]')]
@@ -81,7 +82,7 @@ export function installTouge(saved,{launch,close,school,menu,online}) {
   partner.id='partnerAngle'
   get('angleMeter').querySelector('i').append(partner)
   function refresh(read=false){
-    if(read){
+    if(read&&!parked){
       const side=direction,index=passIndex,time=stored(tougeKey('attack',side,index))
       const owner={}
       reading=time?owner:null
@@ -151,12 +152,22 @@ export function installTouge(saved,{launch,close,school,menu,online}) {
     flush()
   }
   function wake(){
-    if(!parked||document.hidden)return
+    if(!parked||document.hidden||pageAway||departed)return
     parked=false
     if(!result.hidden||!panel.hidden)refresh(true)
   }
-  window.addEventListener('pagehide',park)
-  window.addEventListener('pageshow',wake)
+  // Visibility can return before the cached page is restored. Starting a
+  // saved ghost read on that edge can simulate a whole drive in a parked tab.
+  window.addEventListener('pagehide',event=>{
+    if(!event.persisted)departed=true
+    pageAway=true
+    park()
+  })
+  window.addEventListener('pageshow',event=>{
+    if(!event.persisted||departed)return
+    pageAway=false
+    wake()
+  })
   document.addEventListener('visibilitychange',()=>{if(document.hidden)park();else wake()})
   function checkFinish(race){
     const r=race.pass,old=receipts.get(r)
