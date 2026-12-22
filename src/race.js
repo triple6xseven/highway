@@ -1,6 +1,6 @@
 import {familyOf} from './collection.js'
 import { stepVehicle } from './physics/vehicle.js'
-import { touchdown,liftOff,airborneRotation } from './physics/suspension.js'
+import { gravity as roadGravity,touchdown,liftOff,airborneRotation } from './physics/suspension.js'
 import { settleImpact,trafficOverlap } from './physics/collision.js'
 
 // All distances are road-relative metres, all velocities metres per second.
@@ -261,15 +261,16 @@ function rampContact(car, ramp, dt, previousY) {
   car.airborne = true
   car.flight = 0
   car.launchPitch = car.airPitch
-  car.airV = 10.1 + (car.v - minSpeed) * .032
+  car.airV = car.dynamics?.wheelImpulse!=null?approach*ramp.height/ramp.length:10.1 + (car.v - minSpeed) * .032
   if(car.dynamics?.deflection!=null)liftOff(car)
 }
 
 function jump(car, ramps, trucks, dt) {
   if (car.airborne) {
     car.flight += dt
-    car.airY += (car.airV - .5 * gravity * dt) * dt
-    car.airV -= gravity * dt
+    const g=car.dynamics?.wheelImpulse!=null?roadGravity:gravity
+    car.airY += (car.airV - .5 * g * dt) * dt
+    car.airV -= g * dt
     if(car.dynamics?.deflection!=null)airborneRotation(car,dt,car.v)
     else car.airPitch = car.launchPitch + .044 * Math.sin(car.flight * 4.7) - car.flight * .155
     if (car.airY <= 0) {

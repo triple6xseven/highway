@@ -1,5 +1,6 @@
 import {oceanDepth} from '../city/atlas.js'
 import {depthAt,magicAt} from '../districts.js'
+import {recordCarTitle} from '../city/record-identity.js'
 import {leaderReplay} from './leader.js'
 import {ReplayTape} from './tape.js'
 import {cameraNames,shots} from './cameras.js'
@@ -154,7 +155,7 @@ export function instantReplay(saved,renderer,invalidate,radio){
     const leg=trace.mountain?(trace.direction===1?'DOWNHILL':'UPHILL'):'GLOBAL'
     const badge=trace.reference?'PRACTICE':trace.personal?'LOCAL PB':'#1'
     title.firstChild.textContent=badge+' · '+leg+(trace.key==='drift'?' · DRIFT':'')
-    title.lastChild.textContent=trace.leader.name+' · '+trace.leader.car
+    title.lastChild.textContent=trace.leader.name+' · '+recordCarTitle(trace.leader.car)
     panel.classList.add('worldRun')
     open()
   }

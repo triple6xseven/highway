@@ -1,3 +1,4 @@
+import {makeLandingSound} from './landing-sound.js'
 import {makeThunder} from './thunder.js'
 import {makePowertrain} from './powertrain-sound.js'
 import {trailTyre} from './city/trail-sound.js'
@@ -162,7 +163,7 @@ function buildGraph(ctx, track, seat=0) {
 
   const driving={thunder:makeThunder(ctx,buffer,buses.wind),output,speaker,radio,effects,buses,motor,engineGate,boostGate,
     motorSound,engine:motorSound.engine,wind,tyres,swish,bell,crash,crunch,clack,bodyHit,tink,
-    jet,spool,ignite,landing,water,splash}
+    jet,spool,ignite,landing,touchdown:makeLandingSound(ctx,buses.impacts,landing,envelope),water,splash}
   // The main player still owns the station and score. Split views only
   // synthesize vehicle and environment sounds in one temporary context.
   if(seat)return driving
@@ -407,6 +408,7 @@ export class Radio {
           g.bodyHit,g.tink,g.jet,g.spool,g.ignite])quiet(v.volume,t)
         for(const stop of this.transient)stop()
         g.thunder.cancel()
+        g.touchdown.stop()
       }
       if(output&&changed)g.speaker.gain.setTargetAtTime(1,t,.012)
       this.mix()
@@ -461,6 +463,8 @@ export class Radio {
     if (this.sfx && !sfx && this.g) {
       this.releaseBoost(this.ctx.currentTime)
       this.g.motorSound.reset()
+      this.g.touchdown.stop()
+      quiet(this.g.landing.volume,this.ctx.currentTime)
     }
     this.music = music
     this.sfx = sfx
@@ -580,11 +584,14 @@ export class Radio {
       // The physics value is still high at the instant a drive is paused.
       // Let that release rearm the cue instead of firing it again on resume.
       if(!driving){
+        this.g.touchdown.stop()
+        quiet(this.g.landing.volume,this.ctx.currentTime)
         this.burning=(player.nitro||0)>=.07
         this.releaseBoost(this.ctx.currentTime)
       }else if((player.nitro||0)<.07)this.burning=false
       this.g.motorSound.reset()
       this.landings = player.landings || 0
+      this.contactQuietUntil=-Infinity
       if(driving){
         // A restored pose isn't a new kerb hit or a dive. A pause carries
         // no depth sample, so leave the hysteresis alone until resuming.
@@ -632,13 +639,8 @@ export class Radio {
       ignite.pitch.exponentialRampToValueAtTime(rush?186:154,t+.085)
       envelope(ignite.volume,t,rush?.158:.125,rush?.087:.073,.024)
     }
-    if (landed) {
-      const strength=player.dynamics?.touchSpeed ? Math.min(1.3,.24+player.dynamics.touchSpeed*.077) : 1
-      landing.pitch.setValueAtTime(780+320*strength, t)
-      landing.pitch.exponentialRampToValueAtTime(145, t + .17)
-      envelope(landing.volume, t, .65*strength, .075+.045*strength, .003)
-    }
-    if(kerb){
+    if(landed&&(this.volumes.impacts??100)>0&&this.g.touchdown.play(t,player,rain))this.contactQuietUntil=t+.085
+    if(kerb&&t>=this.contactQuietUntil){
       landing.pitch.setValueAtTime(460,t)
       landing.pitch.exponentialRampToValueAtTime(102,t+.085)
       envelope(landing.volume,t,Math.min(.33,Math.abs(player.roadKick)*.28),.056,.003)

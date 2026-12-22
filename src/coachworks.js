@@ -616,7 +616,7 @@ export function buildSpecial(name,parts){
   const p=new parts.Panels()
   if(name==='Emberjack')hotRod(p,parts)
   else if(name==='ZXC mobile')zxcMobile(p,parts)
-  else if(name==='Skyfin')skyfin(p,parts)
+  else if(name==='Bingo')skyfin(p,parts)
   else nightclaw(p,parts)
   return p.geometry()
 }

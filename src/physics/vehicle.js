@@ -9,7 +9,7 @@ const wrap = a => a>Math.PI ? a-2*Math.PI : a< -Math.PI ? a+2*Math.PI : a
 
 // All transient state belongs to this car. Reinitialising a restored
 // checkpoint leaves the tyre speeds, yaw inertia and transmission intact.
-export function initVehicle(p,modern=true) {
+export function initVehicle(p,modern=true,freeChassis=modern) {
   p.v??=0
   p.vx??=0
   p.x??=0
@@ -41,6 +41,8 @@ export function initVehicle(p,modern=true) {
       turbo:0, torque:0, axleTorque:0, overrun:0, gradeForce:0, preLanding:0, landing:0, recovering:0
     }
     if(modern) resetContact(p.dynamics)
+    // Presence selects free chassis dynamics; legacy checkpoints have no field.
+    if(freeChassis)p.dynamics.wheelImpulse=0
   }
   return p
 }
@@ -50,6 +52,7 @@ export function initVehicle(p,modern=true) {
 export function resetContact(d){
   d.deflection=d.heaveRate=d.touchSpeed=d.airTime=d.flightGravity=0
   d.flightAngle=d.flightRate=d.bankRate=0
+  if(d.wheelImpulse!=null)d.wheelImpulse=0
   d.frontFlex=d.rearFlex=d.frontSlide=d.rearSlide=d.support=0
 }
 
@@ -74,6 +77,8 @@ export function stepVehicle(p,dt,command=empty,setup,road=empty) {
   const a=setup.wheelbase-b
   const steer=d.wheelAngle
   const c=Math.cos(steer), s=Math.sin(steer)
+  const flying=p.airborne&&d.wheelImpulse!=null
+  const spin=flying?d.frontWheel+d.rearWheel:0
   const side=w+a*d.yawRate
   tire(d,p,setup,road,true,u*c+side*s,side*c-u*s,dt,boostFront)
   tire(d,p,setup,road,false,u,w-b*d.yawRate,dt,boostFront)
@@ -84,7 +89,14 @@ export function stepVehicle(p,dt,command=empty,setup,road=empty) {
   const moment=a*frontY-b*d.rearFy
   const yawRate=d.yawRate
   d.yawRate+=moment/setup.inertia*dt
-  suspend(p,d,setup,dt)
+  if(flying){
+    // No contact patch can pull the sprung body back to level in flight.
+    // The torque exchanged with each equivalent wheel acts on the body.
+    // Brake pedal held AFTER the wheels stop cannot keep pitching the car.
+    const inertia=.17*setup.wheelbase**2+setup.cgHeight**2
+    d.wheelImpulse=clamp(.024*setup.radius*(d.frontWheel+d.rearWheel-spin)/inertia,-.09,.09)
+    d.flightRate+=d.wheelImpulse
+  }else suspend(p,d,setup,dt)
 
   // Resolve forces in a fixed tangent before rotating into the next road
   // frame. Rotating velocity exactly avoids adding energy in tight bends.

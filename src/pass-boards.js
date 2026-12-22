@@ -11,7 +11,7 @@ import {passes,passIndex} from './touge-track.js'
 import {tougeLength,isSharedPass,globalPassSuffix,mountainRoute,passIndexFromPose,hasPreviousPassLayout,passStorageKey} from './mountain-contract.js'
 import {categories,passTable,legacyPass,passTime,recordFinish,readTable,validFinish} from './pass-standings.js'
 import {initialPassMetric,initialPassScope,passNickname,readLocalPassBoard,usesLocalPassRows} from './local-pass-board.js'
-import {identity} from './city/records.js'
+import {identity,recordCarTitle} from './city/record-identity.js'
 import './pass-boards.css'
 
 const root=document.getElementById('hud')
@@ -517,7 +517,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
       const [rank,person,metric]=item.children
       text(rank,String(i+1).padStart(2,'0'))
       text(person.firstChild,row.name)
-      text(person.lastChild,row.car+' · '+row.handling)
+      text(person.lastChild,recordCarTitle(row.car)+' · '+row.handling)
       text(metric,scores(key,row[key]))
       list.append(item)
     }

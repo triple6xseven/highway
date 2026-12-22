@@ -44,7 +44,7 @@ export const streetBench=[
   {"name":"Prism","secondsTo100":5.28,"peakKmh":250,"stopMetres":37.8},
   {"name":"Requiem","secondsTo100":3.93,"peakKmh":278,"stopMetres":35},
   {name:'Sundial',secondsTo100:4.53,peakKmh:275,stopMetres:36.5},
-  {name:'Skyfin',secondsTo100:4.76,peakKmh:263,stopMetres:37.3},
+  {name:'Bingo',secondsTo100:4.12,peakKmh:298,stopMetres:36.3},
   {name:'Nightclaw',secondsTo100:5.14,peakKmh:310,stopMetres:37.4},
   {name:'Emberjack',secondsTo100:4.56,peakKmh:228,stopMetres:39},
   {name:'ZXC mobile',secondsTo100:4.28,peakKmh:312,stopMetres:35.7},
@@ -56,7 +56,7 @@ export {paints}
 export const rims=[['Silver',0xffffff],['Graphite',0x414358],['Gold',0xffbe5c],['Ice',0x70fffb]]
 const get=id=>document.getElementById(id)
 export const stockFinish=i=>({paint:models[i][2],rim:models[i][3],stripe:false,
-  ...(models[i][0]==='ZXC mobile'?{coat:0xc2cbd8}:models[i][0]==='Skyfin'?{coat:0x9954cd}:{})})
+  ...(models[i][0]==='ZXC mobile'?{coat:0xc2cbd8}:models[i][0]==='Bingo'?{coat:0x9954cd}:{})})
 // A saved palette index is a user choice even when it happens to match the
 // previous factory colour. Only fresh slots and Reset paint get a new coat.
 export function garageFinish(i,item){

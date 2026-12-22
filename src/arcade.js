@@ -147,7 +147,8 @@ function jump(p,dt,ramps,slope,start){
       if(d>=0&&p.v){
         p.airborne=true
         p.altitude=ground+p.airY
-        p.airV=slope*p.v+Math.min(11.9,p.v*.24)
+        if(p.dynamics?.wheelImpulse!=null)p.dynamics.flightGravity=roadGravity
+        p.airV=slope*p.v+(p.dynamics?.wheelImpulse!=null?p.v*ramp.height/ramp.length:Math.min(11.9,p.v*.24))
         if(modern)liftOff(p,Math.atan(slope))
       }
       return
@@ -178,7 +179,8 @@ function jump(p,dt,ramps,slope,start){
     p.airY=ramp.height*(1+Math.min(0,d)/ramp.length)
     p.airPitch=Math.atan2(ramp.height,ramp.length)*clamp(p.airY/.36,0,1)
     if(d<0||!p.v)return
-    p.airV=slope*p.v+Math.min(11.9,p.v*.24)
+    if(p.dynamics?.wheelImpulse!=null)p.dynamics.flightGravity=roadGravity
+    p.airV=slope*p.v+(p.dynamics?.wheelImpulse!=null?p.v*ramp.height/ramp.length:Math.min(11.9,p.v*.24))
     p.airborne=true
     break
   }
@@ -186,6 +188,7 @@ function jump(p,dt,ramps,slope,start){
     // Crossing the side of a ramp drops the car without the launch impulse.
     p.airY=old
     p.airV=slope*p.v
+    if(p.dynamics?.wheelImpulse!=null)p.dynamics.flightGravity=roadGravity
     p.airborne=true
   }
   const g=modern?roadGravity+.00048*p.v*p.v:gravity

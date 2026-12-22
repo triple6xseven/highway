@@ -23,7 +23,7 @@ const oldFleet=[
   'Veloce','Kaido','Riot','Orbit','Vesper','Aurelia','Ione','Solstice',
   'Mistral','Nocturne','Xiphos','Sable','Koi','Caldera','Alcyon','Cassette',
   'Seraph','Vela','Kestrel','Carmine','Parallax','Mist','Tsubaki','Dune',
-  'Nacre','Prism','Requiem','Sundial','Skyfin','Nightclaw','Emberjack','ZXC mobile'
+  'Nacre','Prism','Requiem','Sundial','Bingo','Nightclaw','Emberjack','ZXC mobile'
 ]
 
 test('RAMANCHIK appends at ID 32 with no moves in the saved and network fleet',()=>{
@@ -38,7 +38,7 @@ test('RAMANCHIK appends at ID 32 with no moves in the saved and network fleet',(
   assert.equal(familyOf(ramanchikId),1)
   assert.equal(paints[models[ramanchikId][2]][1],0xffb521)
   for(const [variant,name] of [...oldFleet,'RAMANCHIK'].entries()){
-    assert.equal(carAt(variant),name)
+    assert.equal(carAt(variant),variant===28?'Skyfin':name)
     assert.equal(profile({variant}).variant,variant)
   }
   for(const variant of [-1,33,255,'32',32.01,Infinity])assert.equal(profile({variant}).variant,0)

@@ -1,6 +1,6 @@
 // Append-only garage IDs 7–32. Family selects the base torque curve
 // and Classic handling. Roof stations are longitudinal metres and height.
-export const ramanchikId=32
+export const bingoId=28,ramanchikId=32
 export const collection=[
   ['Solstice','Open twin-cowl speedster',4,1145,481,1.26,4.19,1,1,.75,1.03,-.39,.18,.84,0x79ffff],
   ['Mistral','Alpine rally hatch',3,1390,492,1.19,4.08,5,2,.87,1.48,-.41,1.31,1.88,0xffcb49],
@@ -23,7 +23,7 @@ export const collection=[
   ['Prism','Glass wedge turbo',1,1175,461,1.16,4.22,3,2,.74,1.11,-.36,.72,1.84,0x7afff9],
   ['Requiem','Cathedral fin track special',4,1240,544,1.28,4.18,6,1,.74,1.08,-.66,.43,1.69,0xb38aff],
   ['Sundial','High-wing oval stock car',2,1505,688,1.21,3.98,1,1,.883,1.32,-.43,.57,1.69,0x53ffed],
-  ['Skyfin','Ladder-wing street tuner',1,1190,520,1.18,4.15,3,3,.83,1.34,-.39,.68,1.51,0x65ffe3],
+  ['Bingo','Ladder-wing street tuner',1,1190,520,1.18,4.15,3,3,.83,1.34,-.39,.68,1.51,0x65ffe3],
   ['Nightclaw','Widebody V8 coupe',2,1940,916,1.19,3.54,0,1,.948,1.423,-.19,.67,1.59,0xff983f],
   ['Emberjack','Chopped V8 hot rod',2,1280,694,1.13,3.72,6,0,.92,1.446,-.1,.84,1.22,0xffb664],
   ['ZXC mobile','High-rev drift V8',2,1345,743,1.235,3.89,5,0,.878,1.353,-.303,.664,1.572,0x3377ff],

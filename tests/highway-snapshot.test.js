@@ -5,7 +5,7 @@ import {Race} from '../src/race.js'
 import {Drift} from '../src/drift.js'
 import {conditionKey} from '../src/conditions.js'
 import {configureDrive,readArcadeBest,recordStore} from '../src/physics/session.js'
-import {rulesetFor} from '../src/physics/version.js'
+import {scoreRulesetFor} from '../src/physics/version.js'
 import {highwaySnapshot} from '../src/highway-snapshot.js'
 
 const freeze=value=>{
@@ -16,7 +16,7 @@ test('legacy diagnostics and runtime record scores are identical without read-si
   const modern=new Drift(66)
   assert.ok(configureDrive(modern,'sport',null))
   for(const race of [new Race(33),modern]){
-    const group=rulesetFor(race)+'-'+(race.handling||'classic')
+    const group=scoreRulesetFor(race)+'-'+(race.handling||'classic')
     for(const input of [
       {},
       {records:[]},

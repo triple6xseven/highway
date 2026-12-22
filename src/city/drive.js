@@ -173,13 +173,15 @@ function motion(game,dt,command,ground){
   // impulse at a discontinuity (e.g. wheels reset by impact).
   const d=p.dynamics
   r.freeFlight=p.airborne&&!p.ridge
-  const spin=d.frontWheel+d.rearWheel
+  const legacySpin=r.freeFlight&&d.wheelImpulse==null?d.frontWheel+d.rearWheel:0
   stepVehicle(p,dt,cmd,game.setup,r)
   if(r.freeFlight){
-    const {wheelbase,radius,cgHeight}=game.setup
-    const inertia=.28*wheelbase*wheelbase+cgHeight*cgHeight
-    const impulse=.024*radius*(d.frontWheel+d.rearWheel-spin)/inertia
-    d.flightRate+=clamp(impulse,-dt*.62,dt*.62)
+    if(d.wheelImpulse==null){
+      const {wheelbase,radius,cgHeight}=game.setup
+      const inertia=.28*wheelbase*wheelbase+cgHeight*cgHeight
+      const impulse=.024*radius*(d.frontWheel+d.rearWheel-legacySpin)/inertia
+      d.flightRate+=clamp(impulse,-dt*.62,dt*.62)
+    }
     const wind=clamp(p.v*p.v/2500,0,1.8)
     d.yawRate*=1-dt*(.09+.16*wind)
     d.bankRate+=dt*.23*wind*Math.sin(p.slip)

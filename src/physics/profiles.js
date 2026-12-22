@@ -1,4 +1,4 @@
-import {collection} from '../collection.js'
+import {collection,bingoId} from '../collection.js'
 // Array order is the existing garage, save and network vehicle ID.
 export const PROFILE_VERSION = 1
 export const TUNING_VERSION = 1
@@ -89,12 +89,16 @@ const specials = {
     diff:.51,drag:.83,damping:.73,stiffness:11.2,shiftTime:.14,
     style:'Carry a steady arc. The long tail likes an early line through fast corners.',
     drift:'Lift gently to rotate, then balance the rear axle with steady power.'},
-  Skyfin:{wheelbase:2.49,inertia:1485,frontWeight:.52,steeringRate:3.88,lock:42*radians,
-    turbo:.163,diff:.68,brakeBias:.59,drag:.81,shiftTime:.143,
-    gears:[3.32,2.14,1.56,1.24,1,.82],
-    curve:[[850,.37],[1850,.55],[3100,.97],[4400,1],[5900,.92],[7100,.86],[7800,.72]],
-    style:'Keep the turbo lit with short bursts between corners. The short wheelbase turns in quickly.',
-    drift:'Catch the initial slide with a small correction. Lift a little before linking the other way.'},
+  // A broad turbo plateau pulls through second and third without a mid-slide
+  // shift. Use the existing flow-aligning rack and limited-slip clutch; neither
+  // snaps yaw to the road. Keep the donor-based Classic rules in collection.
+  Bingo:{wheelbase:2.49,inertia:1550,frontWeight:.494,steeringRate:4.65,lock:47*radians,
+    torque:635,turbo:.103,diff:.66,grip:1.235,brakeBias:.595,drag:.715,shiftTime:.103,
+    finalDrive:3.72,engineBrake:45,damping:.72,driftPack:true,redline:8210,
+    gears:[3.02,2.06,1.56,1.26,1.12,.85],
+    curve:[[850,.47],[1800,.72],[2850,.93],[3920,1],[5440,.995],[6760,.925],[7590,.855],[8210,.72]],
+    style:'Keep second through a corner; the broad turbo six pulls hard without an extra shift.',
+    drift:'Tap the handbrake on entry, feed in throttle and let the rack unwind as the tail comes back.'},
   Nightclaw:{wheelbase:2.94,inertia:3310,frontWeight:.563,steeringRate:2.62,lock:35*radians,
     diff:.72,stiffness:10.1,drag:.82,shiftTime:.128,engineBrake:103,brakeBias:.639,
     gears:[3.15,2.06,1.51,1.19,.964,.767],
@@ -143,6 +147,16 @@ export const profiles=Object.freeze([...stockProfiles,
   })
 ])
 
+// Old verified input tapes and suspended drives can explicitly request their
+// original mechanics. This immutable slot is not selectable in the showroom.
+const legacySkyfin=define({...stockProfiles[1],name:'Skyfin',description:'Ladder-wing street tuner',
+  mass:1190,wheelbase:2.49,inertia:1485,frontWeight:.52,cgHeight:.4958,steeringRate:3.88,lock:42*radians,
+  torque:520,turbo:.163,diff:.68,grip:1.18,brakeBias:.59,drag:.81,shiftTime:.143,finalDrive:4.15,
+  gears:[3.32,2.14,1.56,1.24,1,.82],
+  curve:[[850,.37],[1850,.55],[3100,.97],[4400,1],[5900,.92],[7100,.86],[7800,.72]],
+  style:'Keep the turbo lit with short bursts between corners. The short wheelbase turns in quickly.',
+  drift:'Catch the initial slide with a small correction. Lift a little before linking the other way.'})
+
 // Integer offsets relative to each car's Street setup. Units are percentage
 // points for fractions, degrees for lock and percent for ratios / frequency.
 export const tuningRanges = Object.freeze({
@@ -190,8 +204,8 @@ export function tuneCustom(tuning, changes) {
   return validateTuning({version:TUNING_VERSION, preset:'custom', custom:{...base, ...changes}})
 }
 
-export function getSetup(variant, tuning) {
-  const base = Number.isInteger(variant) && profiles[variant] || profiles[0]
+export function getSetup(variant, tuning, legacyBingo=false) {
+  const base = legacyBingo&&variant===bingoId?legacySkyfin:Number.isInteger(variant) && profiles[variant] || profiles[0]
   const valid = validateTuning(tuning)
   if (!valid || valid.preset === 'street') return base
   const offsets = tuningPresets[valid.preset] ?? valid.custom

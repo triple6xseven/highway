@@ -23,6 +23,7 @@ import {gamesDock,lightHud} from './light-hud.js'
 import {districtName,reefOutline,activities,eventById,zones,wrap,angle,distance,hairpin,block,half,size,meetSpots} from './atlas.js'
 import {CityChallenges} from './challenges.js'
 import {timedStreet,gateReady,gateProgress,dailyBlock,dailyEntry,dailyStatus} from './challenge-entry.js'
+import {recordCarTitle} from './record-identity.js'
 import {boardIds,boards,carAt,identity,localBook,validCar} from './records.js'
 import './map.css'
 import './vista-map.css'
@@ -190,7 +191,7 @@ function leaderboard(list,book,kind,who,compact){
     if(validCar(data.car)){
       const car=document.createElement('small')
       car.className='recordCar'
-      car.textContent=data.car
+      car.textContent=recordCarTitle(data.car)
       name.append(car)
     }
     score.textContent=globalBoards[kind].format(data.value)
@@ -701,7 +702,17 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     dailyButton.disabled=!!blocked
   }
   let active,selected,tab='radar',stamp=-1,revision=-1,lastResult=null,lastCrew=-1
+  // Keep the expensive illustration warm across normal map open/close in
+  // one foreground ride. A discarded City or an actually parked page does
+  // not need its native canvas stores. A fresh open paints identical art.
+  function parkArt(){
+    if(panel.open)return
+    const chart=get('districtGrid').querySelector('.nightAtlas')
+    if(chart){chart.width=chart.height=0;chart.remove()}
+    light.parkArt()
+  }
   const clear=()=>{
+    if(!game()?.city)parkArt()
     light.clear()
     leaveRecords()
     call='';duel.hidden=duelFlag.hidden=result.hidden=hint.hidden=crew.hidden=radar.hidden=true
@@ -1194,6 +1205,6 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
       tab=kind
     }
   }
-  return {attach,open,close,update,clear,recording,get visible(){return panel.open},get book(){return book},
+  return {attach,open,close,update,clear,parkArt,recording,get visible(){return panel.open},get book(){return book},
     get summitPreview(){return panel.open&&passPage&&!soloPage&&chosen!==orbitGate&&!summit.hidden&&!summit.disabled?chosen:null}}
 }

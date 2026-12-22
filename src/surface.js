@@ -6,57 +6,7 @@ import * as T from 'three'
 import { arcadeHeight } from './arcade-track.js'
 import { mountainRibbon } from './touge-track.js'
 import { driftRibbon } from './drift-track.js'
-
-// Single repeating, trilinear noise field for the asphalt grain, puddles,
-// streak reflections and mist. All channels use different spatial scales.
-function asphalt() {
-  const N=512, size=N*N
-  const pixels=new Uint8Array(size*4)
-  let seed=147
-  function noise(){
-    seed=(Math.imul(seed,1664525)+1013904223)>>>0
-    return Math.fround(seed/4294967296)
-  }
-  // The finest octave samples its own lattice exactly. Keep the same
-  // float32 rounding and advance the same deterministic noise stream.
-  for(let i=0;i<size;i++)pixels[i*4]=255*noise()
-  let top=new Float64Array(N),bottom=new Float64Array(N)
-  function octave(n,channel,amp){
-    const grid=new Float32Array(n*n)
-    for(let i=0;i<grid.length;i++)grid[i]=noise()
-    // Expand a lattice row once rather than repeating both horizontal
-    // blends for every output scanline. Doubles preserve the original
-    // order and precision; channel bytes still accumulate per octave.
-    function expand(row,out){
-      const offset=row*n
-      for(let x=0;x<N;x++){
-        const f=x*n/N,a=Math.floor(f),u=f-a
-        out[x]=grid[offset+a]*(1-u)+grid[offset+(a+1)%n]*u
-      }
-    }
-    let previous=-1
-    for(let y=0;y<N;y++){
-      const f=y*n/N,b=Math.floor(f),v=f-b
-      if(b!==previous){
-        if(!y)expand(b,top)
-        else{const tmp=top;top=bottom;bottom=tmp}
-        expand((b+1)%n,bottom)
-        previous=b
-      }
-      for(let x=0,i=y*N*4+channel;x<N;x++,i+=4)
-        pixels[i]+=amp*(top[x]*(1-v)+bottom[x]*v)
-    }
-  }
-  octave(16,1,87); octave(32,1,60); octave(64,1,46); octave(128,1,32); octave(256,1,30)
-  octave(4,2,123); octave(11,2,70); octave(32,2,42); octave(64,2,20)
-  const tex=new T.DataTexture(pixels,N,N)
-  tex.wrapS=tex.wrapT=T.RepeatWrapping
-  tex.generateMipmaps=true
-  tex.minFilter=T.LinearMipmapLinearFilter
-  tex.magFilter=T.LinearFilter
-  tex.needsUpdate=true
-  return tex
-}
+import {asphalt} from './asphalt.js'
 
 const common=`
   uniform float submerged, nitro, run, magic, dream, finishIn;
@@ -323,11 +273,11 @@ const roadShader=common+coverageGLSL+`
   }
 `
 
-export function surface(scene,wasm){
+export function surface(scene,wasm,grain=asphalt()){
   const u={}
   for(const [name,value] of Object.entries({
     abyss:0,tideTime:0,tideMap:null,
-    passRoad:0,passPaint:0,plaza:0,wide:0,magic:0,dream:0,finishIn:-200,circuit:0,lapPosition:0,lift:0,detail:0,rough:asphalt(),horizonColor:new T.Vector3(),submerged:0,nitro:0,run:0,resolution:new T.Vector2(),aspect:1,clock:0,horizon:.5,sun:.5,
+    passRoad:0,passPaint:0,plaza:0,wide:0,magic:0,dream:0,finishIn:-200,circuit:0,lapPosition:0,lift:0,detail:0,rough:grain,horizonColor:new T.Vector3(),submerged:0,nitro:0,run:0,resolution:new T.Vector2(),aspect:1,clock:0,horizon:.5,sun:.5,
     fullMirror:1,shadowRange:116,lampOrigin:new T.Vector4(),lampSpread:new T.Vector3(),
     scale:1,distanceM:0,flow:0,tail:new T.Vector3(),dusk:0,direction:1
   }))u[name]={value}

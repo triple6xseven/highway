@@ -5,13 +5,19 @@ export const versions=Object.freeze({
   physics:3, profiles:PROFILE_VERSION, tuning:TUNING_VERSION, course:1,
   scoring:2, conditions:1, save:2
 })
-export const ruleset=Object.values(versions).join('.')
+// HWG1 is a positional/paint format, also checked by the deployed records
+// worker. Version the input integrator independently of those wire bytes.
+export const axleRuleset=Object.values(versions).join('.')
+export const ruleset=axleRuleset+'-air2'
 // A resumed run keeps the axle model and scoring board it began with.
 // Revision 2 used separate keys before and after the Drift judge shipped.
 export const firstRuleset='2.1.1.1.1.1.2'
 export const previousRuleset='2.1.1.1.2.1.2'
-export const rulesetFor=race=>race.course?ruleset+'-'+race.course.id+race.course.version:
+export const rulesetFor=race=>race.course?(race.surface?.version||ruleset)+'-'+race.course.id+race.course.version:
   race.surface?.version||firstRuleset
+// Results remain browsable after an integrator update. Keep this separate
+// from simulation identity, which still gates network peers and input tapes.
+export const scoreRulesetFor=race=>rulesetFor(race).replace(ruleset,axleRuleset)
 export const presetName=value=>value==='sport'||value==='pro'?value:'classic'
 export const stepSeconds=1/120
 // Classic snapshots retain their tighter bound. Tuned modern cars can exceed

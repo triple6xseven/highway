@@ -18,6 +18,7 @@ import { makeTouge } from './touge-scenery.js'
 import {orbitalFarCamera} from './touge-orbital-distance.js'
 import {SceneryRoot} from './scenery-root.js'
 import { surface } from './surface.js'
+import {prepareAsphalt} from './asphalt.js'
 import { coastline } from './coast.js'
 import { rims } from './garage.js'
 import {paintOf,driverMark,positionDriver} from './paint.js'
@@ -100,11 +101,22 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     const [art,islands,{instance}]=await (cancelled?Promise.race([assets,cancelled]):assets)
     // A loader may finish after the page was parked. Model/scene assembly
     // stays off that page until it really returns, or its owner closes.
-    const visible=whenVisible?.()
-    if(visible!==undefined&&!(await (cancelled?Promise.race([visible,cancelled]):visible)))
-      throw new DOMException('World owner closed','AbortError')
-    if(startup?.aborted)throw abortReason(startup)
-    return assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,plan,art,islands,wasm:instance.exports,lifetime})
+    async function visibleOwner(){
+      if(startup?.aborted)throw abortReason(startup)
+      const visible=whenVisible?.()
+      if(visible!==undefined&&!(await (cancelled?Promise.race([visible,cancelled]):visible)))
+        throw new DOMException('World owner closed','AbortError')
+      if(startup?.aborted)throw abortReason(startup)
+    }
+    await visibleOwner()
+    const texture=prepareAsphalt(async()=>{
+      if(globalThis.scheduler?.yield)await globalThis.scheduler.yield()
+      else await new Promise(resolve=>setTimeout(resolve,0))
+      await visibleOwner()
+    })
+    const grain=await (cancelled?Promise.race([texture,cancelled]):texture)
+    await visibleOwner()
+    return assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,plan,art,islands,wasm:instance.exports,lifetime,grain})
   }catch(error){
     // Ownership is still here until a complete World reaches the caller.
     // Abort, parse, semantic validation and late setup failures all release it.
@@ -115,12 +127,12 @@ export async function makeWorld(canvas,dash,rim,device=detectDevice(),graphics=n
     startup?.removeEventListener('abort',abort)
   }
 }
-function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,plan,art,islands,wasm,lifetime}){
+function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,plan,art,islands,wasm,lifetime,grain}){
   const scene=new T.Scene()
   const camera=new T.PerspectiveCamera(54,1,.1,520)
   scene.fog=new T.Fog(0xf478a3,45,338)
   const lens=makeLens(renderer)
-  const road=surface(scene,wasm)
+  const road=surface(scene,wasm,grain)
   const {u,at}=road
   const phone=!!(device.ios||device.android)
   const rain=rainCurtain(u,lens,phone)

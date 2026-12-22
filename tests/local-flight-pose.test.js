@@ -5,7 +5,7 @@ import {Arcade} from '../src/arcade.js'
 import {arcadeHeight} from '../src/arcade-track.js'
 import {configureDrive} from '../src/physics/session.js'
 import {LocalFlightPose} from '../src/local-flight-pose.js'
-import {TickClock,stepSeconds} from '../src/physics/version.js'
+import {TickClock,stepSeconds,axleRuleset} from '../src/physics/version.js'
 import {Pacer} from '../src/graphics.js'
 
 function flight(){
@@ -70,9 +70,11 @@ test('camera pose is not predicted on takeoff, ramp contact, landing, impact, pl
 
 function ramp(Ctor,modern){
   const game=new Ctor(19),p=game.player,r=game.ramps.find(item=>!item.truck)
-  if(modern)assert(configureDrive(game,'sport',null,{}))
+  if(modern)assert(configureDrive(game,'sport',null,{},modern==='old'?axleRuleset:undefined))
   game.traffic.length=game.bots.length=0
-  Object.assign(p,{x:r.x,s:r.s-12,v:49,altitude:Ctor===Arcade?arcadeHeight(r.s-12):0})
+  // The old fixed kick made the 49 m/s jump tall enough for this >2.1 m
+  // interpolation stress test; use a fast run on the actual 1.15:9 lip too.
+  Object.assign(p,{x:r.x,s:r.s-12,v:modern===true?72:49,altitude:Ctor===Arcade?arcadeHeight(r.s-12):0})
   return game
 }
 function cadence(Ctor,modern,intervals){
@@ -110,7 +112,7 @@ function cadence(Ctor,modern,intervals){
   return {largest,forecast,n,hops:[...hops].sort()}
 }
 test('real Race and Arcade jumps keep physics exact and reduce substep height error without changing normal 60 Hz draws',t=>{
-  for(const [Ctor,modern] of [[Race,false],[Arcade,false],[Arcade,true]]){
+  for(const [Ctor,modern] of [[Race,false],[Arcade,false],[Arcade,'old'],[Arcade,true]]){
     const jitter=[-.18,.43,-.59,.34].map(x=>1000/60+x)
     const irregular=cadence(Ctor,modern,jitter)
     const exact60=cadence(Ctor,modern,[1000/60])

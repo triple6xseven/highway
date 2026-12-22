@@ -1,7 +1,7 @@
 import {profiles} from './physics/profiles.js'
 import { Drift } from './drift.js'
 import { configureDrive } from './physics/session.js'
-import { stepSeconds,ruleset } from './physics/version.js'
+import { stepSeconds,ruleset,axleRuleset } from './physics/version.js'
 import {tougeVersion,mountainRoute} from './mountain-contract.js'
 import { tougeCourse,passIndex } from './touge-track.js'
 
@@ -16,7 +16,7 @@ export const events=['practice','attack','slide']
 const ghostLayout=index=>(mountainRoute(index)?.layout??1)>1?{index,layout:mountainRoute(index).layout}:{}
 export const tougeKey=(event,direction,index=passIndex)=>{
   const {layout}=ghostLayout(index)
-  return 'highway.touge.'+tougeVersion+'.'+ruleset+(layout?'.pass'+index+'.layout'+layout:'')+'.'+event+'.'+direction
+  return 'highway.touge.'+tougeVersion+'.'+axleRuleset+(layout?'.pass'+index+'.layout'+layout:'')+'.'+event+'.'+direction
 }
 export function formatTime(ticks) {
   const ms=Math.round(1000*ticks/120)
@@ -30,7 +30,7 @@ export function setupPass(game,direction,options={}) {
   game.course=tougeCourse(direction,options.index??passIndex)
   Object.assign(game.player,{s:0,x:0,v:0,gear:1,rpm:900})
   game.curvature=game.course.curvature(0)
-  return configureDrive(game,options.preset==='pro'?'pro':'sport',options.tuning,options.analog)
+  return configureDrive(game,options.preset==='pro'?'pro':'sport',options.tuning,options.analog,options.version===axleRuleset?axleRuleset:ruleset)
 }
 
 function write(buffer,index,command) {
@@ -114,7 +114,7 @@ export function encodePass(race,paint) {
   const data=r.input.subarray(0,r.ticks*5)
   let text=''
   for(let i=0;i<data.length;i+=4096)text+=String.fromCharCode(...data.subarray(i,i+4096))
-  return JSON.stringify({format:ghostVersion,course:tougeVersion,...ghostLayout(race.course.index),ruleset,direction:r.direction,
+  return JSON.stringify({format:ghostVersion,course:tougeVersion,...ghostLayout(race.course.index),ruleset:race.surface.version,direction:r.direction,
     ticks:r.ticks,hits:race.hits,profile:{variant:race.player.variant,paint:paint?.paint??0,rim:paint?.rim??0,stripe:!!paint?.stripe},
     check:hash(data),inputs:btoa(text)})
 }
@@ -124,7 +124,7 @@ export function decodePass(json,direction,index=passIndex) {
   try{
     const {format,course,index:storedIndex,layout,ruleset:version,direction:d,ticks,hits,profile,check,inputs}=JSON.parse(json)
     const expected=ghostLayout(index)
-    if(storedIndex!==expected.index || layout!==expected.layout || format!==ghostVersion || course!==tougeVersion || version!==ruleset ||
+    if(storedIndex!==expected.index || layout!==expected.layout || format!==ghostVersion || course!==tougeVersion || (version!==ruleset&&version!==axleRuleset) ||
        direction!==d || ![1,-1].includes(d) || !range(ticks,2400,frameLimit)||!range(hits,0,Math.floor(ticks/60)) ||
        !range(profile.variant,0,profiles.length-1)||!range(profile.rim,0,3)||!range(profile.paint,0,6)||
        typeof profile.stripe!=='boolean'||typeof inputs!=='string'||
@@ -138,7 +138,7 @@ export function decodePass(json,direction,index=passIndex) {
     if(hash(bytes)!==check)return null
     for(let i=0;i<bytes.length;i+=5)if(bytes[i]>254||bytes[i+4]>1)return null
     const game=new Drift(668,profile.variant)
-    setupPass(game,direction,{index})
+    setupPass(game,direction,{index,version})
     return {game,ticks,expectedHits:hits,profile:{variant:profile.variant,rim:profile.rim,paint:profile.paint,stripe:profile.stripe},
       command:copyCommand(),bytes}
   }catch{return null}

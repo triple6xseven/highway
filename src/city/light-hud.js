@@ -17,13 +17,14 @@ const overlay=`
     <em></em>
   </div>
   <button id="lightMinimap" type="button" aria-label="Last Light map" hidden>
-    <canvas width="222" height="222"></canvas><span></span>
+    <canvas width="0" height="0"></canvas><span></span>
   </button>`
 
 // One small, heading-up scope. On the full map use the same markers at
 // world scale, with a north-up compass and the complete storm perimeter.
 function chart(canvas,g,detail){
   const a=g.arena,h=a.field,p=g.player
+  if(!canvas.width)canvas.width=canvas.height=detail?564:222
   const ctx=canvas.getContext('2d')
   const w=canvas.width/2,pixels=w/(detail?half:338)
   const x=detail?0:p.x,z=detail?0:p.z
@@ -100,7 +101,7 @@ export function lightHud({panel,game,radio,notify,close,open,saved,save}){
   hud.insertAdjacentHTML('beforeend',overlay)
   const scope=get('lightMinimap'),bar=get('lightBar'),join=get('lightJoin'),sheet=get('lightOpen')
   const map=document.createElement('canvas')
-  map.id='lightWorld';map.width=map.height=564
+  map.id='lightWorld';map.width=map.height=0
   get('districtGrid').append(map)
   join.setAttribute('aria-label','Join Last Light')
   const [field,arrow,goal,,meter]=bar.children
@@ -282,5 +283,10 @@ export function lightHud({panel,game,radio,notify,close,open,saved,save}){
     hud.classList.toggle('inLight',a.active)
     return true
   }
-  return {clear,update}
+  function parkArt(){
+    for(const canvas of [map,scope.firstElementChild]){
+      if(canvas.width)canvas.width=canvas.height=0
+    }
+  }
+  return {clear,update,parkArt}
 }

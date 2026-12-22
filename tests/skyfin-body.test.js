@@ -4,7 +4,7 @@ import {Raycaster,Vector3,Color} from 'three'
 import {makeCar} from '../src/cars.js'
 import {fitPart} from '../src/body-kit.js'
 
-test('Skyfin stock bow contains five continuous blades and is removable as one assembly',()=>{
+test('Bingo stock bow contains five continuous blades and is removable as one assembly',()=>{
   const car=makeCar(0x9954cd,'hero',28),body=car.children[0].children[0]
   try{
     car.updateMatrixWorld(true)
@@ -44,7 +44,7 @@ test('Skyfin stock bow contains five continuous blades and is removable as one a
   }finally{car.userData.release()}
 })
 
-test('Skyfin clears both running axles and keeps its functional tail lights and exhausts',()=>{
+test('Bingo clears both running axles and keeps its functional tail lights and exhausts',()=>{
   const car=makeCar(0xb4e237,'hero',28)
   try{
     const {position:p,finish:f}=car.children[0].children[0].geometry.attributes

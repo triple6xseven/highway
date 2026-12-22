@@ -29,12 +29,32 @@ function heave(d,setup,dt,accel,free){
 export function liftOff(p,grade=0){
   const d=p.dynamics
   d.flightAngle=p.airPitch+grade
+  if(d.wheelImpulse!=null&&!p.prototype){
+    // The contact frame stays tilted when it leaves a sloped or banked lip.
+    // Suspension angles remain as offsets, but their angular velocity now
+    // belongs to the free body. Do not spend it twice on the first air tick.
+    d.flightRate=clamp(p.pitchRate,-.95,.95)
+    d.bankRate=clamp(p.rollRate,-.72,.72)
+    p.pitchRate=p.rollRate=d.wheelImpulse=0
+    return
+  }
   d.flightRate=clamp(p.pitchRate*.64+d.heaveRate*.058,-.52,.52)
   d.bankRate=clamp(p.rollRate*.55,-.33,.33)
 }
 export function airborneRotation(p,dt,speed,grade=0,bankLimit=.34){
   const d=p.dynamics
   const path=Math.atan2(p.airV,Math.max(9,speed))
+  if(d.wheelImpulse!=null&&!p.prototype){
+    // Air resists cross-flow and angular velocity, not orientation to the
+    // horizon. At very low speed the free chassis carries angular momentum.
+    const wind=clamp(speed*speed/1600,0,2.4)
+    d.flightRate+=dt*wind*(.92*clamp(path-(d.flightAngle+p.pitch),-.72,.72)-.56*d.flightRate)
+    d.flightAngle=clamp(d.flightAngle+dt*d.flightRate,-.68,.64)
+    p.airPitch=d.flightAngle-grade
+    d.bankRate*=Math.max(0,1-dt*(.09+.37*wind))
+    p.roll=clamp(p.roll+d.bankRate*dt,-bankLimit,bankLimit)
+    return
+  }
   const flow=clamp(speed*.022,.25,1.9)
   const trim=(p.boost||0)*.075-p.brake*.29-(p.handbrake||0)*.13
   const moment=flow*(1.9*(clamp(path,-.53,.53)-d.flightAngle)-1.12*d.flightRate)
@@ -54,7 +74,12 @@ export function touchdown(p,closing,pitchError){
   const shock=clamp(closing,0,32)
   d.preLanding=d.touchSpeed=shock
   const kick=Math.min(1,shock/8)
-  p.pitchRate+=clamp(pitchError*3.1+(d.flightRate||0)*.6,-.98,.98)*kick
+  if(d.wheelImpulse!=null&&!p.prototype){
+    // Nose-up lands rear-first: the upward reaction at the rear rotates the
+    // nose down, and vice versa. A flat two-axle touchdown doesn't invent
+    // a pitching kick. The heave spring below still absorbs the shock.
+    p.pitchRate+=clamp((d.flightRate||0)*.64-(pitchError+p.pitch)*shock*.17,-1.05,1.05)*kick
+  }else p.pitchRate+=clamp(pitchError*3.1+(d.flightRate||0)*.6,-.98,.98)*kick
   p.rollRate+=clamp(d.bankRate||0,-.28,.28)*kick
   p.rollRate+=clamp(shock*.052*Math.sin(p.slip||0),-.76,.76)
   // Soft compression absorbs most vertical energy. Lateral scrub scales

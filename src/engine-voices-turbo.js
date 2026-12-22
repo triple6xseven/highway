@@ -18,5 +18,5 @@ export const turboVoices={
   // A long-roof tourer with a soft pressure release over a mellow induction note.
   Nacre:                 [1.02, 1.04,  .76, 1.13,  .78,  .71],
   // High-spool tuner: the breath announces boost, not a second loud exhaust pop.
-  Skyfin:                [ .86,  .98, 1.03, 1.16,  .82,  .76],
+  Bingo:                [ .86,  .98, 1.03, 1.16,  .82,  .76],
 }

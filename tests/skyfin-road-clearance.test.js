@@ -4,7 +4,7 @@ import {Raycaster,Vector3} from 'three'
 import {makeCar} from '../src/cars.js'
 import {mountainDepth,mountainSpan,stockRackLift} from '../src/mountain-camera.js'
 
-test('each Skyfin wheel face clears the body and has an opaque liner behind it',()=>{
+test('each Bingo wheel face clears the body and has an opaque liner behind it',()=>{
   const car=makeCar(0xffffff,'hero',28,{},true)
   try {
     car.updateMatrixWorld(true)
@@ -23,7 +23,7 @@ test('each Skyfin wheel face clears the body and has an opaque liner behind it',
   }finally{car.userData.release()}
 })
 
-test('stock Skyfin rack leaves road sightlines open in wide and tall chase views',()=>{
+test('stock Bingo rack leaves road sightlines open in wide and tall chase views',()=>{
   const car=makeCar(0xffffff,'hero',28)
   try {
     car.updateMatrixWorld(true)

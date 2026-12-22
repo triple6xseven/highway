@@ -72,7 +72,7 @@ export function tire(d,p,setup,road,front,u,v,dt,boostFront) {
   // Service brakes release pressure before lock. The hydraulic handbrake
   // bypasses this regulation and can stop the rear wheels altogether.
   const service = setup.mass*gravity*(hot?3.4:1.63)*bias*p.brake+d.overrun*fraction
-  const brake = (road.freeFlight?service:Math.min(service,limit*(.96-.39*side*side)))+setup.mass*gravity*hand*(hot?3.1:1)
+  const brake = (road.freeFlight||p.airborne&&d.wheelImpulse!=null?service:Math.min(service,limit*(.96-.39*side*side)))+setup.mass*gravity*hand*(hot?3.1:1)
   const mass = .024*setup.mass
   // The implicit linear longitudinal stiffness keeps wheel inertia stable
   // near rest. A finite reference speed also regularises the slip angles.

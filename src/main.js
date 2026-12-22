@@ -54,7 +54,7 @@ import {isSoloNitroPractice} from './nitro-practice.js'
 import {orbitArrival,orbitEntryBlock,orbitalDescentIndex} from './city/orbit-gate.js'
 import {cityDescentBlock,cityStandaloneDescent} from './city/descent-entry.js'
 import {bindRideTap} from './ride-tap.js'
-import { TickClock,stepSeconds,presetName,rulesetFor } from './physics/version.js'
+import { TickClock,stepSeconds,presetName,scoreRulesetFor } from './physics/version.js'
 import { LocalFlightPose } from './local-flight-pose.js'
 import { driftFeedback } from './physics/drift-score.js'
 import { installRideLog } from './ride-log.js'
@@ -1512,7 +1512,7 @@ function teamFinish(match) {
 
 function solveTeamBest(match,team) {
   const valid=race.player.s>=race.course.length-.05 && match.remoteDistance>=race.course.length-.05
-  const key=rulesetFor(race)+'-'+race.course.direction+(race.handling==='pro'?'-pro':'')
+  const key=scoreRulesetFor(race)+'-'+race.course.direction+(race.handling==='pro'?'-pro':'')
   if(!saved.tandem||typeof saved.tandem!=='object'||Array.isArray(saved.tandem))saved.tandem={}
   const previous=saved.tandem[key]
   const best=Number.isSafeInteger(previous)&&previous>=0&&previous<=1e7?previous:0
@@ -1876,6 +1876,7 @@ function hide(leaving=false){
   // moved since the previous save; pagehide still checks that last pose.
   if(leaving&&!playing())rememberCity()
   pause()
+  cityMap.parkArt()
 }
 window.addEventListener('pagehide',event=>{
   if(graphicsPage.closed)return
@@ -2037,10 +2038,8 @@ function run(dt){
       celebrate('Close pass  ×'+Math.max(1,combo)+'  ·  +'+reward+'% nitro')
       radio.pass(Math.min(3,combo))
     }
-    if(p.landings>lastLanding){
-      lastLanding=p.landings
-      if(race.events?.enabled&&p.flightLength>6)radio.pass()
-    }
+    // The contact voice handles landings. Reserve the close-pass chime for traffic.
+    lastLanding=p.landings
     if(zone!==race.district){
       zone=race.district
       radio.chord(zones[zone].chord,.052,.125)

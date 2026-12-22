@@ -7,8 +7,8 @@ import {paintOf} from '../src/paint.js'
 import {profile} from '../src/duel.js'
 import {skyfinFinish} from '../src/skyfin-finish.js'
 
-const slot=models.findIndex(x=>x[0]==='Skyfin')
-test('Skyfin showroom keeps the existing palette and never repaints old saves',()=>{
+const slot=models.findIndex(x=>x[0]==='Bingo')
+test('Bingo showroom keeps the existing palette and never repaints old saves',()=>{
   assert.equal(slot,28)
   const fresh=garageFinish(slot)
   assert.deepEqual(fresh,{paint:3,rim:3,stripe:false,coat:0x9954cd,kit:0})

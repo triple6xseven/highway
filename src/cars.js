@@ -1496,7 +1496,7 @@ const stampedFinish=[paint(.98),paint(1.13),paint(.78),trim(0x282837,.20),black,
 
 function atelier(index){
   const {name}=collection[index]
-  if(name==='Emberjack'||name==='Skyfin'||name==='Nightclaw'||name==='ZXC mobile'){
+  if(name==='Emberjack'||name==='Bingo'||name==='Nightclaw'||name==='ZXC mobile'){
     return buildSpecial(name,{Panels,paint,carbon,black,steel,silver,glass,trim,lens,plate,red,filament,lamp,aeroMirror,badge})
   }
   if(index+7===ramanchikId)return buildTaxi({Panels,paint,trim,carbon,black,steel,silver,glass,red,lamp,lens,plate})
@@ -1826,7 +1826,7 @@ function wheel(shape,close) {
         const outer=t+twist+a*split
         const base=id===8?.129:id===6?.096:.062
         const face=[.91,.54,1.27,.41,.69,1.14,.42,1.03,.86,.54][id]
-        // Skyfin's turquoise five-spoke turbines read as broad cast blades.
+        // Bingo's turquoise five-spoke turbines read as broad cast blades.
         // Keep the same wheel contour, rotor opening and editable alloy tint.
         const rootWidth=shape===28?.55:.37,tipWidth=shape===28?.35:.21
         p.quad(alloy(face,.57),at(t,base,.153),at(t+a*rootWidth,base,.154),
