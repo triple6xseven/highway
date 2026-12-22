@@ -1,7 +1,7 @@
 import {signalAt} from './signals.js'
 import {nearbyCells} from './window.js'
 import * as T from 'three'
-import {block,wrap,hash} from './atlas.js'
+import {block,half,wrap,hash} from './atlas.js'
 import {chunks} from './blocks.js'
 import {districts,sites,streetKinds} from './street-plan.js'
 import {streetModel} from './street-models.js'
@@ -98,8 +98,14 @@ const fragment=environment+`
     gl_FragColor=sRGBTransferEOTF(vec4(fogCity(hue,length(v-cameraPosition)),1.));
   }
 `
+// Nearby coordinates normally need no periodic correction. Use the same
+// torus function near the exact half-world edge and at distant copies.
+const nearbyDelta=d=>d>=1-half&&d<half-1?d:wrap(d)
 const pigments=[0xff5eaf,0x68d3ff,0xd95189,0x52d5de,0xff8f72,0x976fef,0xf09f47,0xff536c,0x886395]
 
+// District membership is immutable after street-plan builds its catalogue.
+// Share this small render-only index across local seat renderers.
+const drawableDistricts=new Array(districts.length)
 export function* makeStreetProps(scene,u,brush){
   const mat=new T.ShaderMaterial({uniforms:u,vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide})
   const instances={}
@@ -127,6 +133,7 @@ export function* makeStreetProps(scene,u,brush){
   for(let i=0;i<districts.length;i++){
     if(i%36===0)yield
     const box=new T.Box3(),c=chunks[i],items=districts[i]
+    drawableDistricts[i]??=items.filter(o=>instances[o.kind])
     for(const o of items)box.expandByPoint(v.set(wrap(o.x-c.x),o.y+o.h*.5,wrap(o.z-c.z)))
     streets.push(box.expandByScalar(16))
   }
@@ -189,21 +196,24 @@ export function* makeStreetProps(scene,u,brush){
     const car=g.player,ax=wrap(car.x-p.x),az=wrap(car.z-p.z)
     const radius2=ax*ax+az*az
     const range=u.reach.value*(eco ? .33 : .456)
+    const extent=.5*block+range*1.33
+    const normal2=range*range,large=range*1.31,small=range*.76
+    const large2=large*large,small2=small*small,far2=(eco?52:82)**2
     for(const batch of batches)batch.mesh.count=0
-    for(const i of nearby(p,block*.5+range*1.33)){
+    for(const i of nearby(p,extent)){
+      const rows=drawableDistricts[i]
+      if(!rows.length)continue
       const c=chunks[i]
-      const extent=.5*block+range*1.33
-      const dx=wrap(c.x-p.x),dz=wrap(c.z-p.z)
-      if(!districts[i].length||Math.abs(dx)>extent||Math.abs(dz)>extent)continue
+      const dx=nearbyDelta(c.x-p.x),dz=nearbyDelta(c.z-p.z)
+      if(Math.abs(dx)>extent||Math.abs(dz)>extent)continue
       bounds.copy(streets[i]).translate(sphere.center.set(p.x+dx,0,p.z+dz))
       if(!frustum.intersectsBox(bounds))continue
-      for(const o of districts[i]){
+      for(const o of rows){
         const {id,cs,sn,kind}=o
-        if(!instances[kind])continue
-        const reach=range*(kind==='lamp'||kind==='signal'?1.31:(kind==='bin'||kind==='cone') ? .76 : 1)
-        const x=wrap(o.x-p.x),z=wrap(o.z-p.z)
+        const reach2=kind==='lamp'||kind==='signal'?large2:kind==='bin'||kind==='cone'?small2:normal2
+        const x=nearbyDelta(o.x-p.x),z=nearbyDelta(o.z-p.z)
         const d2=x*x+z*z
-        if(d2>=reach*reach)continue
+        if(d2>=reach2)continue
         const event=damage?.get(id)
         const age=event?time-event.at:regrow+3
         const broken=age>=0&&age<regrow
@@ -211,11 +221,11 @@ export function* makeStreetProps(scene,u,brush){
         sphere.radius=broken?16:kind==='signal'?7.8:kind==='lamp'?4.1:3.14
         sphere.center.set(p.x+x,o.y+o.h*.5,p.z+z)
         if(!frustum.intersectsSphere(sphere))continue
-        const distant=kind==='lamp'&&!broken&&d2>(eco?52:82)**2
+        const distant=kind==='lamp'&&!broken&&d2>far2
         const batch=instances[distant?'farLamp':kind]
         const {mesh,state,capacity,ids}=batch
         if(mesh.count>=capacity)continue
-        let opacity=Math.min(1,(1-d2/(reach*reach))*1.95)
+        let opacity=Math.min(1,(1-d2/reach2)*1.95)
         // Keep a parasol or a pole between the bumper and the chase
         // camera from filling the screen while parking on the sidewalk.
         if(!broken&&d2<radius2+25){

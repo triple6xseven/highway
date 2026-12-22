@@ -22,7 +22,7 @@ const fixtures=sites.filter(({x,z})=>Math.abs(x-871)<55&&Math.abs(z+978)<90).map
   const w=Math.abs(o.cs)*o.w+Math.abs(o.sn)*o.d,d=Math.abs(o.sn)*o.w+Math.abs(o.cs)*o.d
   return extent(o.x,o.y,o.z,w,o.h,d)
 })
-const solids=obstacles.filter(({x,z})=>Math.abs(x-871)<90&&Math.abs(z+978)<90)
+const solids=obstacles.filter(({x,z,districtFixture})=>districtFixture!=='wind-station'&&Math.abs(x-871)<90&&Math.abs(z+978)<90)
   .map(o=>extent(o.x,o.y,o.z,o.w*.5,o.h,o.d*.5))
 const cars=parked.filter(({x,z})=>Math.abs(x-871)<55&&Math.abs(z+978)<90)
   .map(o=>extent(o.x,o.y,o.z,Math.hypot(parkedWidth,parkedLength),2,Math.hypot(parkedWidth,parkedLength)))

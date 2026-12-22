@@ -82,18 +82,13 @@ export function paintWindglass(m,c){
 // in the protected strip between the existing rails and the low tower,
 // leaving the cross street's sidewalk and the avenue completely open.
 export function paintWindglassStation(m,c){
-  if(c.x!==900||c.z!==-1020)return false
-  const tower=c.solids.find(b=>b.kind==='tower'&&b.x<c.x-16&&b.z>c.z+16)
-  if(!tower)return false
-  // Keep both wings visible around the original kiosk and lamp.
-  const x=tower.x-tower.w*.5+14.05,z=tower.z+tower.d*.5+.58
-  const y=elevation(x+5,z+1.25)
+  const station=c.windStation
+  if(!station)return false
+  const {x,y,z,slab:plinth,posts,instrument}=station
   const slab=0x535f61,post=0x425c5e,dark=0x4b7678,green=0x729e97,light=0xaac0b1
-  const box=(u,h,v,w,H,d,paint)=>m.box(x+u,y+h,z+v,w,H,d,paint)
-  box(5.2,-.055,1.26,10.4,.41,2.52,slab)
-  box(1.05,.34,1.62,.28,2.53,.39,post)
-  box(4.98,.34,1.85,.30,2.59,.41,post)
-  box(9.49,.34,1.03,.30,2.04,.41,post)
+  const draw=(b,paint)=>m.box(b.x,b.y,b.z,b.w,b.h,b.d,paint)
+  draw(plinth,slab)
+  for(const b of posts)draw(b,post)
   // Two unequal banks of tilted baffles, with the longer wing raised
   // into the wind. Real gaps let the background show between the plates.
   const wing=(u,v,U,V,h,H,slats,inks)=>{
@@ -113,7 +108,7 @@ export function paintWindglassStation(m,c){
   wing(5.87,1.08,9.78,.74,2.18,1.68,[[.18,.37],[.46,.63],[.72,.97]],
     [0x476c6f,0x658e87,0x88a598])
   // A low wind instrument in the opening, not an illuminated sign.
-  box(5.55,.365,1.36,.41,1.40,.43,0x6d807a)
+  draw(instrument,0x6d807a)
   const a=[x+5.25,y+1.73,z+1.41],b=[x+5.77,y+1.74,z+1.37]
   m.quad(a,b,[x+5.94,y+1.93,z+1.17],[x+5.40,y+1.88,z+1.03],0x7ca8a3)
   m.quad(a,[x+5.40,y+1.88,z+1.03],[x+5.44,y+1.95,z+1.44],[x+5.26,y+1.84,z+1.61],oxidized)

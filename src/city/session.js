@@ -17,7 +17,7 @@ import {parked} from './parked.js'
 // A room must agree on the playable City geometry and contact rules as
 // well as the pose fields. Bump this separately from City scores, local
 // saves and replay IDs when walls, drivable surfaces or contact change.
-const cityWorldRevision=37 // Independent roll and pitch; upright samples retain their compact layout.
+const cityWorldRevision=38 // Shared contact for reef lock supports and Windglass station.
 export const cityProtocol='cg'+cityVersion+'-a'+cityWorldRevision
 const bounded=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max
 const flags=['brake','nitro','impact','afterglow']

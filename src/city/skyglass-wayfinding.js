@@ -1,6 +1,5 @@
 import {block,elevation,roofLane} from './atlas.js'
 import {glasslineBypass,glasslineNorthBypass} from './glassline-roads.js'
-import {basilicaGalleryBypass} from './basilica-roads.js'
 import {southLoopSigns} from './south-loop-signs.js'
 
 // The Glassline tower is a stunt, not a through street: the grade-level
@@ -34,7 +33,7 @@ export const glasslineNorthSigns=glasslineNorthBypass.junctions.map(junction=>{
 // On the reverse approach the last through street feeds the east avenue.
 // Mount ahead of the tower frontage so it cannot hide the arrowhead.
 const rearApproach={x:roofLane+18,z:glasslineNorthBypass.bypassZ-48,heading:1,turn:-1,note:'NO THRU',north:true}
-const signs=[rearApproach,...skyglassSigns,...skyglassCrossingSigns,...glasslineNorthSigns,...basilicaGalleryBypass.signs,...southLoopSigns]
+const signs=[rearApproach,...skyglassSigns,...skyglassCrossingSigns,...glasslineNorthSigns,...southLoopSigns]
 
 // Road-sign lettering is stitched into the opaque city tile. Block, sans
 // strokes read wider than a decorative font and need no extra atlas/draw.

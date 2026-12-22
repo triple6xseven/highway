@@ -3,6 +3,8 @@ import {vinylLab} from './vinyl-lab.js'
 import {installGarageNitro} from './garage-nitro.js'
 import {isPrint} from './vinyl-book.js'
 import {toggleBodyStock,equipBodyKit,spareBodyKit} from './garage-body-stock.js'
+import {installBodyLooks} from './garage-body-looks-ui.js'
+import {listBodyLooks,putBodyLook,deleteBodyLook} from './garage-body-looks.js'
 import {bodySlots,fitPart,partAt,kitValue,signaturePart,signatureName,signatureKit} from './body-kit.js'
 import {collection,ramanchikId} from './collection.js'
 import { builds } from './arcade.js'
@@ -75,18 +77,19 @@ const title=s=>s[0].toUpperCase()+s.slice(1)
 const percent=n=>Math.round(n*100)+'%'
 // A single open fitting bay keeps the preview, slot picker and back button
 // reachable on a landscape phone. Browsing rotates the car but never fits a part.
-function installBodyShop(saved,commit,preview){
+function installBodyShop(saved,commit,preview,leaveLooks){
   const stock=get('bodyStock'),modelKit=get('bodySignature'),hint=get('bodyKitHint')
   const slotPicker=get('bodySlot'),parts=get('bodyParts'),modelTitle=get('bodySeriesTitle')
   const presetButtons=[...get('bodyKits').children].slice(1)
   const angles=[2.26,1.105,1.38,.22,.62]
   const current=()=>kitValue(saved.tunes[saved.variant].kit)
   function equip(code,angle){
+    leaveLooks()
     equipBodyKit(saved,code)
     preview.turn=angle
     commit()
   }
-  stock.onclick=()=>{if(toggleBodyStock(saved))commit()}
+  stock.onclick=()=>{leaveLooks();if(toggleBodyStock(saved))commit()}
   // Street/Touring/Rush have always fitted four panels and left the wing alone.
   // Read them as slots, never as the low byte of a newer accessory code.
   const legacyPreset=(code,part)=>[0,1,2,3].reduce((kit,slot)=>fitPart(kit,slot,part),code)
@@ -153,7 +156,7 @@ function installBodyShop(saved,commit,preview){
     presetButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(legacyPreset(code,i+1)===code)))
   }
 }
-function installPanels(saved,commit,preview,audition,saveTuning){
+function installPanels(saved,commit,preview,audition,saveTuning,showKit){
   const shop=get('workshop'), footer=shop.querySelector('footer')
   const finish=[get('specs'),get('specNote'),...shop.querySelectorAll('.finishRow')]
   footer.insertAdjacentHTML('beforebegin',`
@@ -170,6 +173,7 @@ function installPanels(saved,commit,preview,audition,saveTuning){
         <div id="bodySeries"><div><small>COACHWORK</small><b id="bodySeriesTitle"></b></div><button id="bodySignature" type="button">Fit all 5</button></div>
         <div class="bodyBay"><label for="bodySlot">Edit part</label><select id="bodySlot" aria-controls="bodyParts"></select></div>
         <div id="bodyParts"></div>
+        <div id="bodyLooks"></div>
         <div class="turntable"><button aria-label="Turn car left">‹</button><span>Drag to rotate</span><button aria-label="Turn car right">›</button></div>
       </div>
       <div id="specPanel" hidden>
@@ -207,7 +211,48 @@ function installPanels(saved,commit,preview,audition,saveTuning){
   hint.id='bodyKitHint'
   hint.setAttribute('role','status')
   reset.before(hint)
-  const describeKit=installBodyShop(saved,commit,preview)
+  const durable=saveTuning??commit
+  let lookOwner=null
+  const bodyLooks=installBodyLooks(get('bodyLooks'),saved,{
+    onAction(action,row,car){
+      if(page!==1||get('garage').hidden||car!==saved.variant)return false
+      const tune=saved.tunes[car],oldKit=tune.kit,oldShelf=saved.garageBodyLooks,oldStash=saved.garageSpareKits
+      if(action!=='save'&&!listBodyLooks(saved,car).some(item=>item.id===row.id&&item.name===row.name&&item.kit===row.kit))return false
+      if(action==='save'){
+        if(!putBodyLook(saved,car,row))return false
+      }else if(action==='delete'){
+        if(!deleteBodyLook(saved,car,row.id))return false
+      }else if(action==='apply')equipBodyKit(saved,row.kit)
+      else return false
+      if(durable(action==='save'?undefined:{domain:'body',car,row,apply:action==='apply'})!==true){
+        tune.kit=oldKit
+        if(oldShelf===undefined)delete saved.garageBodyLooks
+        else saved.garageBodyLooks=oldShelf
+        if(oldStash===undefined)delete saved.garageSpareKits
+        else saved.garageSpareKits=oldStash
+        return false
+      }
+      if(action==='apply')describeKit()
+      return true
+    },
+    onPreview(kit){
+      if(kit===null){
+        const owner=lookOwner
+        lookOwner=null
+        if(owner===saved.variant)showKit(owner,null)
+      }else if(page===1&&!get('garage').hidden){
+        lookOwner=saved.variant
+        showKit(lookOwner,kit)
+      }
+    }
+  })
+  const describeKit=installBodyShop(saved,commit,preview,bodyLooks.leave)
+  function leave(){
+    setupWorkshop.leave()
+    bodyLooks.leave()
+  }
+  window.addEventListener('pagehide',bodyLooks.leave)
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)bodyLooks.leave()})
   function describeSetup(){
     const config=getSetup(saved.variant,tuning())
     const bench=streetBench[saved.variant]
@@ -231,7 +276,7 @@ function installPanels(saved,commit,preview,audition,saveTuning){
   }
   function redraw(){
     if(page===0)describeNitro()
-    if(page===1)describeKit()
+    if(page===1){describeKit();bodyLooks.refresh()}
     if(page===2)describeSetup()
     if(page===3)setupWorkshop.refresh()
   }
@@ -239,6 +284,7 @@ function installPanels(saved,commit,preview,audition,saveTuning){
     if(index!==0)audition?.stopNitro()
     preview.cancelDrag?.()
     if(index!==3)setupWorkshop.leave()
+    if(index!==1)bodyLooks.leave()
     page=index
     shop.classList.toggle('setupOpen',index===3)
     shop.classList.toggle('bodyOpen',index===1)
@@ -269,7 +315,7 @@ function installPanels(saved,commit,preview,audition,saveTuning){
     }
   }
   open(0)
-  return {redraw,leave:setupWorkshop.leave}
+  return {redraw,leave,settleBodyPreview:()=>{if(lookOwner!==null)bodyLooks.leave()}}
 }
 
 import {garagePlate,plateText} from './plate.js'
@@ -355,13 +401,18 @@ export function garage(saved,update,preview=update,audition,saveTuning){
   title.replaceWith(browse)
   browse.append(...title.childNodes)
   browse.onclick=()=>{
+    leave()
     choices.forEach((b,i)=>b.style.setProperty('--coat',swatch(paintOf(saved.tunes[i]))))
     catalog.showModal()
     choices[saved.variant].focus()
   }
   const showroom={body:false,turn:0,angle:0,tilt:0,dragging:false,lift:0}
-  showroom.open=vinylLab(saved,showroom,(n,t,ink)=>preview(n,paintOf(t),t.stripe,rims[t.rim][1],saved.plate,t.kit,ink),refresh)
-  const {redraw,leave}=installPanels(saved,refresh,showroom,audition,saveTuning)
+  const openVinyl=vinylLab(saved,showroom,(n,t,ink)=>preview(n,paintOf(t),t.stripe,rims[t.rim][1],saved.plate,t.kit,ink),refresh)
+  const {redraw,leave,settleBodyPreview}=installPanels(saved,refresh,showroom,audition,saveTuning,(n,kit)=>{
+    const t=saved.tunes[n]
+    preview(n,paintOf(t),t.stripe,rims[t.rim][1],saved.plate,kit??t.kit,t.ink)
+  })
+  showroom.open=()=>{leave();openVinyl()}
   const tabs=[...get('specs').children]
   let selected=0
   function describe(){
@@ -382,6 +433,7 @@ export function garage(saved,update,preview=update,audition,saveTuning){
   }
   tabs.forEach((b,i)=>b.onclick=()=>{selected=i;describe()})
   function refresh(){
+    settleBodyPreview()
     describe()
     redraw()
     const n=saved.variant

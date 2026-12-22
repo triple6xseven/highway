@@ -1,0 +1,30 @@
+/* One touch-sized accordion at rest; the existing fitting bay owns scrolling. */
+#bodyLooks{grid-column:1/-1;min-width:0}
+#bodyLooks #bodyLooksToggle{
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  min-height:44px;padding-inline:10px;text-align:left;background:#201c31;color:#f0e9fb;
+  border:1px solid #aa97c850;border-radius:8px;font-weight:650
+}
+#bodyLookCount{display:flex;align-items:center;gap:9px;color:#c1b5d4;font-size:12px;font-variant-numeric:tabular-nums}
+#bodyLookCount::after{content:'';width:7px;height:7px;margin-right:2px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translateY(-2px)}
+#bodyLooksToggle[aria-expanded=true] #bodyLookCount::after{transform:rotate(225deg) translate(-1px,-1px)}
+#bodyLooksShelf{display:grid;gap:9px;padding:8px;margin-top:3px;border:1px solid #a68fc43b;border-radius:8px;background:#171625;color:#e5dfef}
+#bodyLooksShelf label,#bodyLookWarning{font-size:12px;font-weight:650;line-height:1.3}
+#bodyLooksShelf .lookSave,#bodyLookConfirm{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:4px;align-items:stretch;margin:0}
+#bodyLooksShelf label,#bodyLookWarning{grid-column:1/-1}
+#bodyLookBrowse{display:grid;gap:4px;min-width:0}
+#bodyLooksShelf :is(input,select){
+  box-sizing:border-box;width:100%;min-width:0;min-height:44px;border:1px solid #a693bc7a;border-radius:7px;padding:5px 7px;
+  background:#262238;color:#f6f1ff;font:500 16px/1.2 'Space Grotesk',sans-serif
+}
+#bodyLooksShelf :is(button,input,select):focus-visible{outline:2px solid #ffbad9;outline-offset:-2px}
+#bodyLooksShelf input[aria-invalid=true]{border-color:#ffabaa}
+#bodyLooksShelf button{min-width:44px;min-height:44px;white-space:normal;overflow-wrap:anywhere;line-height:1.15}
+#bodyLooksShelf :disabled{opacity:.55}
+#bodyLookDetails,#bodyLooksStatus{font-size:12px;line-height:1.35;color:#ddd5ea;overflow-wrap:anywhere}
+#bodyLooksStatus:empty{margin-top:-9px}
+#bodyLookDetails{margin:2px 0 6px}
+#bodyLooksShelf .lookActions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#bodyLooksShelf #bodyLookApply{background:#234643;border-color:#68cbbb;color:#b9ffef}
+#bodyLookConfirm{border-top:1px solid #c090a866;padding-top:6px;margin-top:6px}
+#bodyLooksShelf #bodyLookDeleteConfirm{background:#572e40;border-color:#c78ba0;color:#ffe7ec}

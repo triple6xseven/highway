@@ -1,5 +1,6 @@
 import {TUNING_VERSION,validateTuning} from './physics/profiles.js'
 import {listSetups,mergeSetupBooks,normalizedSetupBook} from './garage-setups.js'
+import {listBodyLooks,mergeBodyLooks,normalizedBodyLooks} from './garage-body-looks.js'
 import {firstRunTouchOptions,resetThumbGesturesOnce} from './analog.js'
 
 export const preferenceKey='highway.afterglow.v1'
@@ -100,6 +101,11 @@ function rebase(current,before,after){
       if(!book)throw Error('Garage setup changed in another tab')
       change(into,key,Object.keys(book).length?book:undefined)
     }
+    else if(key==='garageBodyLooks'){
+      const book=mergeBodyLooks(previous,into[key],value)
+      if(!book)throw Error('Garage body look changed in another tab')
+      change(into,key,Object.keys(book).length?book:undefined)
+    }
     else if(key==='tuning')change(into,key,editTunings(into[key],previous,value))
     else if(key==='tunes')change(into,key,editFinishes(into[key],previous,value))
     // Two newly opened empty profiles should adopt the identity that won
@@ -134,6 +140,7 @@ export function loadPreferences(getStorage,{touchOnly=false,reducedMotion=false}
     existing=book(raw)
     if(existing){
       saved={...saved,...existing}
+      if(Object.hasOwn(existing,'garageBodyLooks'))saved.garageBodyLooks=normalizedBodyLooks(existing.garageBodyLooks)
       if(Object.hasOwn(existing,'garageSetups'))saved.garageSetups=normalizedSetupBook(existing.garageSetups)
     }
     else if(raw===null){
@@ -170,7 +177,20 @@ export function rememberPreferenceDefaults(saved){
 
 // A selected snapshot is a read dependency as well as edited data. Checking
 // the same disk image that will be rebased also covers zero-delta UI actions.
-function ownsSetupAction(current,before,after,{car,row,apply}){
+function bodyPair(saved,car){
+  // Absent legacy slots are Stock. Do not equate an unknown newer code
+  // with Stock: a client that cannot display it must not overwrite it.
+  return [saved?.tunes?.[car]?.kit??0,own(saved?.garageSpareKits,car)??0]
+}
+function ownsSetupAction(current,before,after,{domain,car,row,apply}){
+  if(domain==='body'){
+    if(!row||!listBodyLooks(current,car).some(r=>r.id===row.id&&r.name===row.name&&r.kit===row.kit))return false
+    if(!apply)return true
+    const fitted=bodyPair(current,car),desired=bodyPair(after,car)
+    // Fit may clear the reversible Stock spare. Guard the pair as one state,
+    // but independent paint/vinyl/HUD edits must still merge normally.
+    return desired[0]===row.kit&&(same(fitted,bodyPair(before,car))||same(fitted,desired))
+  }
   if(!same(listSetups(current,car).find(s=>s.id===row.id),row))return false
   if(!apply)return true
   const fitted=storedTune(current?.tuning?.[car])

@@ -116,6 +116,8 @@ The stock, Street, Touring and Rush parts keep their original four 2-bit slots (
 
 **Garage → Body → Fit all 5** fits all five model-specific parts. The part picker can mix individual Signature, legacy and stock parts. Choosing Street, Touring or Rush replaces the four body panels and leaves the wing alone. **Stock** can set the current kit aside and restore it for that car later; it does not reset paint, nitro, driving settings or another car.
 
+**Saved looks** in the Body screen stores up to six named body kits per car. Save equipped copies only the five fitted body options. Choosing a saved look previews it until **Apply look**. Closing the shelf, switching cars or leaving Body restores the fitted kit without saving the trial. Delete removes the named entry, not the parts on the car. Named performance setups and the existing Stock shortcut are separate.
+
 The first fitting measures bumper reach, arch widths and rocker clearance from the silhouette. Added panels use the existing paint, metal and carbon finishes and are packed into the existing opaque body draw. Only the fitted instance owns a private combined buffer. Changing kit, returning to stock or releasing the car disposes that buffer. Paint and plate edits keep it intact. Body kits do not alter collision, grip or drivetrain.
 
 ## Body graphics

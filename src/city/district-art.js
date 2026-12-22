@@ -1,3 +1,4 @@
+import {reefLocks} from './district-fixtures.js'
 import {block,elevation,hash} from './atlas.js'
 import {paintSouthGantry,southGantryZ} from './glassline-portal.js'
 import {paintGlasslineCourt} from './glassline-court.js'
@@ -134,17 +135,17 @@ export function districtArt(mesh,tile){
     mesh.brush(x,z,4.2,4.4,ink===rose?1:2,.77)
   }
   // Pressure locks mark the entrances to the suspended reef. The
-  // openings are large enough for traffic and never act as colliders.
-  for(const z of [-290,770])if(here(0,z)){
+  // openings stay clear. The south pair sits beyond existing breakaway
+  // furniture instead of encasing a lamp and a pot inside masonry.
+  for(const {z,piers} of reefLocks)if(here(0,z)){
     const ground=elevation(0,z)
-    for(const side of [-1,1]){
-      const x=side*12.7,y=elevation(x,z)
-      mesh.box(x,y-.18,z,3.8,.68,4.7,steel,4)
-      mesh.box(x,y+.44,z,2.1,8.75,2.62,ivory,4)
+    for(const {side,x,y,foot,upright,collar} of piers){
+      mesh.box(foot.x,foot.y,foot.z,foot.w,foot.h,foot.d,steel,4)
+      mesh.box(upright.x,upright.y,upright.z,upright.w,upright.h,upright.d,ivory,4)
       mesh.box(x-side*.95,y+.82,z+.43,.23,8.10,.77,mint,2)
       rib(mesh,[x,y+8.8,z],[side*7.7,ground+12.6,z],.41,ivory)
       rib(mesh,[x,y+8.5,z+.42],[side*7.7,ground+12.3,z+.42],.105,mint,2)
-      mesh.box(x,y+3.1,z+.02,2.44,.34,2.91,steel)
+      mesh.box(collar.x,collar.y,collar.z,collar.w,collar.h,collar.d,steel)
       mesh.glow(x,y+5.9,z,mint,7)
       mesh.brush(x,z,7,9,2,.81)
     }

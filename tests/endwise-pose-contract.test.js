@@ -14,7 +14,7 @@ import {storePose} from '../src/world-ghost.js'
 
 test('City accepts each independent tumble axis and exact old ordinary/ridge poses, never a prototype extension',()=>{
   const g=new City(1),p=g.player
-  assert.equal(cityProtocol,'cg4-a37')
+  assert.equal(cityProtocol,'cg4-a38')
   for(const onRidge of [false,true]){
     if(onRidge)assert(g.travel(climbs[1].id,0,ridgePoint(climbs[1],crest-80)))
     const ordinary=snapshot(p)

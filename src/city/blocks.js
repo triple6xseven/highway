@@ -1,3 +1,4 @@
+import {reefLocks,windStationAt} from './district-fixtures.js'
 import {rootedOrchids,orchidSolid,inOrchid} from './orchid-stems.js'
 import {copperStemSolids,inCopperStem} from './copper-stems.js'
 import {planTwilightMarket} from './twilight-market-plan.js'
@@ -147,6 +148,13 @@ for(const pool of heliosPools){
   for(const post of pool.lamps)add({...post})
 }
 for(const item of vistaLandmarks)for(const solid of item.supports)add({...solid})
+// Append, never re-seed: a break/replay/LAN ID must keep referring to
+// exactly the same street fixture. Only the touched 120 m buckets change.
+for(const lock of reefLocks)for(const pier of lock.piers)
+  for(const part of [pier.foot,pier.upright,pier.collar])add({...part})
+const stationTile=chunks[chunkIndex(900,-1020)]
+const station=stationTile.windStation=windStationAt(stationTile)
+if(station)for(const part of [station.slab,...station.posts,station.instrument])add({...part})
 export const solidsAt=(x,z)=>chunks[chunkIndex(x,z)].nearby
 export function insideSolid(x,y,z,margin=0,propPlacement=false,shelters){
   const obstacles=solidsAt(x,z)
@@ -159,7 +167,7 @@ export function insideSolid(x,y,z,margin=0,propPlacement=false,shelters){
       }
       continue
     }
-    if(propPlacement&&(b.marketCounter||b.meetGate||b.heliosPost||b.vistaSupport))continue // Keep the original movable prop IDs.
+    if(propPlacement&&(b.marketCounter||b.meetGate||b.heliosPost||b.vistaSupport||b.districtFixture))continue // Keep the original movable prop IDs.
     if(propPlacement&&b.mouthRail){
       if(legacyMouthPropClearance(b,x,y,z,margin))return true
       continue
