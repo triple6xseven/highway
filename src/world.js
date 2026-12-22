@@ -1,3 +1,4 @@
+import {sceneryOwner} from './scenery-owner.js'
 import {lazyScene} from './lazy-scene.js'
 import {cityScenePreparation,releaseCityMaps} from './city-scene-preparation.js'
 import {echoPaint,leaderCar} from './leader-car.js'
@@ -489,24 +490,9 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   }
   // Only one set of mountain sections can be retained. A quick trip
   // through Home should not throw them away and bake them again on
-  // the first frame back. Long menu visits drain one section per draw.
-  let passOwner,trimAfter=0
-  function selectScenery(next){
-    if(passOwner!==next){
-      passOwner?.release()
-      passOwner=next
-    }
-    trimAfter=0
-  }
-  function idleScenery(){
-    if(!passOwner)return
-    const now=performance.now()
-    if(!trimAfter)trimAfter=now+6000
-    else if(now>=trimAfter&&!passOwner.trim()){
-      passOwner=null
-      trimAfter=0
-    }
-  }
+  // the first frame back. Long menu visits gradually drain distant sections.
+  const retainedScenery=sceneryOwner()
+  const selectScenery=retainedScenery.select
   let lastView='',lastRace
   const startPos=new T.Vector3()
   let startAngle=0,startFov=0,startX=.5,startHorizon=0,startSun=0,launch=false
@@ -530,7 +516,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       visibleVehicles=cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,lightFx,shakeRoad,look,pacer,leader,passLens,summit)
       return
     }
-    if(menu)idleScenery()
+    if(menu)retainedScenery.menuPaint()
     else if(!race.course)selectScenery(null)
     rain.apply(scene,menu?null:race,lightFx,reduced,dt)
     if(hero.parent!==scene)scene.add(hero)
@@ -898,7 +884,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     // double-sample the whole road just because the bottle is open.
     const rush=reduced?0:Math.min(.46,.0018*p.v)*(bonnet?1.32:1)
     if(course&&leader)pacer.draw(scene,leader,p,pose,w,h)
-    const staging=menu?passOwner:null
+    const staging=menu?retainedScenery.current:null
     const showFlight=(flightPose?.rise||flightPose?.pitch)&&hero.visible&&!studio&&!menu&&!rear&&!fp&&!bonnet
     // Effects and lamps read the authoritative pose. Present the local
     // exterior only at submission and restore its source transform after.
@@ -967,7 +953,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     signal.addEventListener('abort',()=>observer.disconnect(),{once:true})
     observer.observe(canvas)
   }
-  return {renderer,draw,warmCity,requestCityVisuals(ms){
+  return {renderer,draw,warmCity,trimParkedScenery:retainedScenery.staticFrame,requestCityVisuals(ms){
       return surfaceSuspended||signal.aborted?'pending':cityScene.requestDrive(ms)
     },
     warmRideEffects(city){
@@ -999,7 +985,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
         renderer.setSize(1,1,false)
         pacer.dispose()
         filmCar?.userData.release()
-        passOwner?.release()
+        selectScenery(null)
         for(const car of cars)car?.userData.release?.()
         for(const slot of slots)for(const car of slot.cache)car?.userData.release?.()
         cityScene.render?.releaseCars()

@@ -2387,6 +2387,10 @@ function animate(now){
       Math.abs(table.turn-table.angle)>.0005||Math.abs(table.lift-table.tilt)>.0005)
     const menuFps=turning?(saved.graphics.saver?30:Infinity):saved.graphics.saver?12:device.tier==='compact'?18:24
     if(!resized&&!dirtyFrame&&!playing()&&(!showroom||idleTime<1/menuFps-.001)){
+      // A settings/event screen paints once, then keeps the page's ordinary
+      // callback for input. Retire abandoned scenery there without a draw.
+      // Pause, results and replay retain the current ride.
+      if(phase==='settings'||phase==='events'||phase==='room'||phase==='academy'||phase==='touge')world.trimParkedScenery(now)
       if(!pair?.active&&!saved.smooth&&(phase==='menu'||phase==='touge'))world.warmRideEffects(false)
       return
     }

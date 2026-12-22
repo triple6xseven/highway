@@ -56,7 +56,7 @@ const fragment=`
 // arrays while crossing the mountain instead of expanding JS arrays on bends.
 class Triples{
   length=0
-  constructor(Type){this.data=new Type(24576);this.narrow=Type===Uint16Array}
+  constructor(Type,lanes){this.data=new Type(lanes);this.narrow=Type===Uint16Array}
   push(x,y,z){
     const i=this.length
     if(i===this.data.length){
@@ -925,7 +925,11 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
           }
           clearRoof=roofClearance(samples)
         }
-        scratch={bandEnds:new Int32Array(26),bandGrid:new Float64Array((span/2+1)*5),bandGrades:new Float64Array(span/2+1),palette:new Map(),coords:new Triples(Float32Array),tones:new Triples(Float32Array),faces:new Triples(Uint16Array),clearRoof}
+        // Authored standalone sections omit the dense City summit balcony.
+        // This is a starting capacity, never a cap: denser future art grows
+        // in the writer as usual. Keep capacities divisible by three.
+        const lanes=!extension&&lookoutStyles[routeIndex]?18432:24576
+        scratch={bandEnds:new Int32Array(26),bandGrid:new Float64Array((span/2+1)*5),bandGrades:new Float64Array(span/2+1),palette:new Map(),coords:new Triples(Float32Array,lanes),tones:new Triples(Float32Array,lanes),faces:new Triples(Uint16Array,lanes),clearRoof}
       }
       chunk=yield* bake(index,solid,halo,scratch,!!extension,sliced,routeIndex)
       if(extension)rememberScenery(key,chunk)
@@ -946,6 +950,10 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     }
     chunk.visible=false
     valley.add(chunk)
+    // All geometry already owns its packed bytes. A complete valley cannot
+    // bake again until trim() removes a section, so retire the private writer
+    // and roof/palette caches instead of keeping them for the whole ride.
+    if(valley.children.length===count)scratch=null
     stream.resident++
     stream.built++
     return chunk

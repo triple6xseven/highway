@@ -54,3 +54,35 @@ test('abandoning a partially written authored chunk cannot contaminate the next 
     }
   }finally{a.release();b.release()}
 })
+
+test('a complete ridge can trim and rebuild a missing section without rebuilding its neighbours',()=>{
+  // Each completed part owns its final bytes; writing the missing summit
+  // after a full ridge, or abandoning it part-way, cannot mutate the rest.
+  for(const route of [5,14]){
+    const u={clock:{value:0},valleyRange:{value:270}}
+    const draw=makeTouge(new Scene(),u,null,route)
+    try{
+      const parts=Array.from({length:20},(_,i)=>draw.prepare(i*120+60,0,route))
+      const [gate,neighbour]=parts
+      const neighbourBytes=neighbour.children[0].geometry.attributes.position.array.slice()
+      assert.equal(u.passStream.resident,20)
+      assert.equal(draw.prepareStep(60,0,20,route),null)
+      assert.equal(draw.trim(),true)
+      assert.equal(u.passStream.resident,19)
+      assert.equal(draw.prepareStep(60,0,20,route),false)
+      draw.discard()
+      let restored
+      do{restored=draw.prepareStep(60,0,20,route)}while(restored===false)
+      assert.equal(u.passStream.resident,20)
+      assert.equal(u.passStream.built,21)
+      assert.deepEqual(restored.userData.window,gate.userData.window)
+      for(let i=0;i<2;i++){
+        const [g,h]=[restored,gate].map(part=>part.children[i].geometry)
+        assert.deepEqual(g.boundingSphere,h.boundingSphere)
+        for(const key of Object.keys(g.attributes))assert.deepEqual(g.attributes[key].array,h.attributes[key].array)
+        assert.deepEqual(g.index?.array,h.index?.array)
+      }
+      assert.deepEqual(neighbour.children[0].geometry.attributes.position.array,neighbourBytes)
+    }finally{draw.release()}
+  }
+})

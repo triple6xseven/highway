@@ -216,11 +216,21 @@ function makeSampler(index){
     bankSpan(d)
     return bankBase+bankTurn*ease5((d-bankStart)/(bankEnd-bankStart))
   }:zeroBank
+  // The contact patch and next tick's curvature usually occupy the same
+  // authored turn. Keep a physics cursor separate from the renderer, whose
+  // look-ahead ribbon seeks hundreds of metres away on each frame.
+  let turnStart=0,turnEnd=0,turnLength=0,turnDelta=0
+  function turnSpan(d){
+    if(turnStart<=d&&d<turnEnd)return
+    const i=segment(knots,d),a=knots[i],b=knots[i+1]
+    turnStart=a[0];turnEnd=b[0];turnLength=turnEnd-turnStart;turnDelta=b[1]-a[1]
+  }
   function curvature(s){
-    const d=phase(s),i=segment(knots,d),a=knots[i],b=knots[i+1]
-    const t=(d-a[0])/(b[0]-a[0])
-    if(banked)return (b[1]-a[1])*rate5(t)/(b[0]-a[0])
-    return (b[1]-a[1])*6*t*(1-t)/(b[0]-a[0])
+    const d=phase(s)
+    turnSpan(d)
+    const t=(d-turnStart)/turnLength
+    if(banked)return turnDelta*rate5(t)/turnLength
+    return turnDelta*6*t*(1-t)/turnLength
   }
   const deckProfile=banked?{}:null
   function surface(s,x,out,direction=1){
@@ -236,7 +246,8 @@ function makeSampler(index){
       const a=bankTurn*rate5(t)/n,sec2=1+cross*cross
       rate=sec2*a
       accel=sec2*(bankTurn*accel5(t)/(n*n)+2*cross*a*a)
-      const i=segment(knots,d),p=knots[i],q=knots[i+1],m=q[0]-p[0],u=(d-p[0])/m,turn=q[1]-p[1]
+      turnSpan(d)
+      const m=turnLength,u=(d-turnStart)/m,turn=turnDelta
       // ds describes the centreline. A point on a fixed lateral offset
       // travels (1-k*x)*ds along its own horizontal contact path.
       scale=1-x*turn*rate5(u)/m

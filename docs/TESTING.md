@@ -122,6 +122,9 @@ After building, `node tests/solo-phone-pressure-live.mjs --capture-gap` injects 
 
 After building, `node tests/mobile-memory-lifecycle-live.mjs` opens the packaged game with Chromium using an iPhone profile. It drives into an ordinary descent, delivers controlled visibility and page-transition events, and checks that the hidden game submits no graphics work and keeps only a 1×1 surface. It then checks a restorable page transition, unchanged rendering resolution on return, and exactly one WebGL context release on a permanent exit even if the notification is repeated. The probe verifies the game lifecycle contract, not iOS system memory, thermal performance, or device-wide lag. For those, reproduce on a physical iPhone with the installed or Safari build and record the actual build ID and whether the app was backgrounded or its tab was closed.
 
+`node tests/static-menu-scenery-live.mjs` checks Orbital Descent → Pause → Resume → Home → Settings → same descent. Pause keeps the route; a long stay on the static panel retires abandoned terrain without new draws. For a comparison, set `MENU_SCENERY_DIST` to an older packaged dist and append `--baseline`. Both runs block external traffic and measure submitted WebGL buffer sizes, not device-wide memory.
+
+
 ## Installed iPhone screen coverage
 
 Run `node tests/iphone-stage.mjs` after building to exercise the Home Screen layout with stale JS viewport metrics, phone rotation and nonzero safe insets. The canvas should cover the web view; the touch HUD should clear the notch and gesture area. An app cannot paint outside the viewport provided by iOS or remove the system Home indicator. On a physical phone, compare landscape directly after rotating from portrait and again after reopening from the Home Screen.

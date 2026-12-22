@@ -97,3 +97,11 @@ captures fixed cameras. Repeat from the candidate with
 `--reference=/tmp/orbital-before` to check frame differences and resource counts.
 `node tests/orbital-evening-parity.mjs /path/to/baseline /path/to/candidate` compares
 road samples, record paths and live input replays without contacting the records server.
+
+## Downhill performance checks
+
+`node tests/bench-downhill-curvature.mjs /path/to/baseline` compares the
+number of turn-span searches across all 15 routes and both directions, and
+times a separate, uninstrumented CPU loop. It does not measure phone FPS.
+The contact sampler shares its turn span with curvature, not with the
+renderer: exact seams and seeks still use the authored interval lookup.
