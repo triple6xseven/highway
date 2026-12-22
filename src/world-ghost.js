@@ -2,6 +2,7 @@
 // byte order. 32-byte version/finish card + 16 bytes per pose, at most 64 KiB.
 // Pass coordinates are metres from the start line and right of the tangent.
 // Street coordinates use the nearest periodic image of the city.
+import {taggedAttitude,taggedYaw,writeAttitude,readAttitude} from './recorded-attitude.js'
 import {versions} from './physics/version.js'
 import {isSharedPass,passCourseLayout,tougeLength,tougeVersion} from './mountain-contract.js'
 import {cityScoring,cityVersion} from './city/record-format.js'
@@ -19,24 +20,32 @@ const presets=['sport','pro','adrenaline','downhill']
 const angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
 const clip=(v,k)=>Math.max(-k,Math.min(k,Math.round(v||0)))
 const cm=(v,i)=>((v.getInt8(i)<<16)+v.getUint16(i+1))*.01
+// Shape-preserving Hermite slope, in radians/ms. Neighbours in the
+// opposite direction meet at rest; a recorded corner is never overshot.
+function joinSlope(left,right,hLeft,hRight){
+  if(left*right<=0)return 0
+  const w1=2*hRight+hLeft,w2=2*hLeft+hRight
+  return (w1+w2)/(w1/left+w2/right)
+}
 function coordinate(v,i,x){
   const n=Math.round(x*100)
   v.setInt8(i,n>>16)
   v.setUint16(i+1,n)
 }
 
-export function storePose(view,i,x,z,height,yaw,pitch,p,cut=false){
+export function storePose(view,i,x,z,height,yaw,pitch,p,cut=false,chassis=false){
   coordinate(view,i,x)
   coordinate(view,i+3,z)
   view.setInt16(i+6,clip(height*100,32767))
   view.setInt16(i+8,Math.round(angle(yaw)*32767/Math.PI))
   view.setUint16(i+10,clip(p.v*100,65535))
   view.setInt8(i+12,clip(pitch*96,127))
-  // Keep the published HWG1 units. A full-turn live pose is clipped to
-  // this visual format's existing range; old recordings decode unchanged.
-  view.setInt8(i+13,clip((p.roll+(p.bank||0)+(p.tumbleRoll||0))*96,127))
+  // Readers and callers without the optical tag keep the old clipped pose.
+  const baseRoll=p.roll+(p.bank||0)
+  view.setInt8(i+13,clip((baseRoll+(p.tumbleRoll||0))*96,127))
   view.setInt8(i+14,clip((p.dynamics?.wheelAngle??p.steer)*128,127))
   view.setUint8(i+15,(cut?128:0)|(p.nitro>.1?64:0)|clip(p.brake*63,63))
+  return chassis&&(p.tumbleRoll||p.tumblePitch)?writeAttitude(view,i,p,pitch||0,baseRoll||0):0
 }
 
 export function stampTape(bytes,{kind,index,variant,duration,step,points,weather,handling,local=false}){
@@ -106,9 +115,14 @@ function readGhostTape(buffer,kind,index,leader,local,worldLayout){
       points!==(mountain?leader.drift:leader.value)||!duration||duration>(mountain?1800000:120000)||
       (mountain?duration!==leader.time:['daily','pulse','slalom'].includes(kind)&&duration!==points)||
       ![50,100,200,400,800].includes(step)||n!==1+Math.ceil(duration/step))return null
+  const tagged=taggedAttitude(v)
   let x=0,z=0
   for(let i=ghostHeader;i<v.byteLength;i+=poseSize){
     const a=cm(v,i),b=cm(v,i+3)
+    if(tagged){
+      const f=v.getUint8(i+9)
+      if((f&3)===2||(f&12)===8||(f&3)&&v.getInt8(i+13)===-128||(f&12)&&v.getInt8(i+12)===-128)return null // no hemisphere without an active axis
+    }
     const limit=step*.19+2.5
     if(v.getUint16(i+10)>18000||Math.abs(v.getInt16(i+6))>30000)return null
     if(mountain){
@@ -118,9 +132,36 @@ function readGhostTape(buffer,kind,index,leader,local,worldLayout){
         i>ghostHeader&&Math.hypot(wrap(a-x),wrap(b-z))>limit)return null
     x=a;z=b
   }
-  // Several render frames usually lie between the same two recorded poses.
-  // Cache only their wrapped yaw span; seeking to any other knot invalidates it.
-  let headingFrame=-1,yaw,turn
+  // Bundled and decimated films can have 200 ms between samples. Show
+  // their recorded headings with a continuous angular velocity. Keep the
+  // shortest arc, observed extrema and every exact knot; never look
+  // through a recovery. Seek/late acquisition has no frame history.
+  const heading=tagged?i=>taggedYaw(v,i):i=>v.getInt16(i+8)*Math.PI/32767
+  let headingFrame=-1,yaw,turn,leftBend,rightBend
+  function smoothHeading(frame,a,b,f){
+    // Prefix/distance work reads whole knots: never build a curve for that.
+    if(!f)return heading(a)
+    if(f===1)return heading(b)
+    if(frame!==headingFrame){
+      headingFrame=frame
+      yaw=heading(a)
+      const next=heading(b),span=Math.min(step,duration-frame*step)
+      turn=angle(next-yaw)
+      const rate=turn/span
+      let left=turn,right=turn
+      if(frame>0){
+        left=v.getUint8(a+15)&128?0:
+          span*joinSlope(angle(yaw-heading(a-poseSize))/step,rate,step,span)
+      }
+      if(frame+2<n){
+        const c=b+poseSize,h=Math.min(step,duration-(frame+1)*step)
+        right=v.getUint8(c+15)&128?0:
+          span*joinSlope(rate,angle(heading(c)-next)/h,span,h)
+      }
+      leftBend=left-turn;rightBend=turn-right
+    }
+    return yaw+f*(turn+(1-f)*(leftBend*(1-f)+rightBend*f))
+  }
   function sample(ms,out,station,reach){
     const t=Math.max(0,Math.min(duration,ms))
     const frame=Math.min(n-2,Math.floor(t/step))
@@ -135,16 +176,17 @@ function readGhostTape(buffer,kind,index,leader,local,worldLayout){
     out.a=position
     const r=cm(v,a+3),right=cm(v,b+3)
     out.b=mountain?r+(right-r)*u:wrap(r+wrap(right-r)*u)
-    if(frame!==headingFrame){
-      headingFrame=frame
-      yaw=v.getInt16(a+8)*Math.PI/32767
-      turn=angle(v.getInt16(b+8)*Math.PI/32767-yaw)
-    }
-    out.yaw=yaw+turn*u
+    out.yaw=smoothHeading(frame,a,b,u)
     out.height=(v.getInt16(a+6)*(1-u)+v.getInt16(b+6)*u)*.01
     out.v=(v.getUint16(a+10)*(1-u)+v.getUint16(b+10)*u)*.01
-    out.airPitch=(v.getInt8(a+12)*(1-u)+v.getInt8(b+12)*u)/96
-    out.roll=(v.getInt8(a+13)*(1-u)+v.getInt8(b+13)*u)/96
+    if(tagged)readAttitude(v,a,b,u,out)
+    else{
+      out.airPitch=(v.getInt8(a+12)*(1-u)+v.getInt8(b+12)*u)/96
+      out.roll=(v.getInt8(a+13)*(1-u)+v.getInt8(b+13)*u)/96
+      // Same pass/renderer slot can follow a tagged film with an older one.
+      if(out.tumblePitch)out.tumblePitch=0
+      if(out.tumbleRoll)out.tumbleRoll=0
+    }
     out.steer=(v.getInt8(a+14)*(1-u)+v.getInt8(b+14)*u)/128
     const flags=v.getUint8((u<.5?a:b)+15)
     out.brake=(flags&63)/63

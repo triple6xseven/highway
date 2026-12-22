@@ -1,4 +1,4 @@
-import {City} from '../city/drive.js'
+import {City,floorAt} from '../city/drive.js'
 import {angle,mapDistrict,elevation} from '../city/atlas.js'
 import {ridgeOf} from '../city/climbs.js'
 import {setWeather,stepWeather} from '../conditions.js'
@@ -39,7 +39,16 @@ export function leaderReplay(trace){
     }else{
       p.s=trace.mountain?p.a:p.distance
       p.yaw=p.azimuth
-      if(!trace.mountain)p.airY=Math.max(0,p.altitude-elevation(p.x,p.z))
+      if(p.tumbleRoll||p.tumblePitch){
+        // Watch owns a private City which never steps its tyre/ground
+        // solver. Do not reuse the spawn tile's normal under a filmed car.
+        if(trace.mountain){
+          scene.ground.gx=p.fx*p.grade;scene.ground.gz=p.fz*p.grade
+        }else{
+          floorAt(p.x,p.z,p.altitude,scene.ground)
+          p.airY=Math.max(0,p.altitude-scene.ground.y)
+        }
+      }else if(!trace.mountain)p.airY=Math.max(0,p.altitude-elevation(p.x,p.z))
       p.grade=p.airPitch
       scene.district=ridgeOf(p)?.zone??mapDistrict(p.x,p.z)
       scene.trafficFlow.clock=time

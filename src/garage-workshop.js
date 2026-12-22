@@ -1,3 +1,4 @@
+import {nominalTyreGrip} from './garage-tyres.js'
 import {ZXC_RAW_PRESET,getSetup,selectPreset,tuneCustom,tuneParts,tuneAdvanced,tuningPresets,tuningRanges} from './physics/profiles.js'
 import {upgradeSlots,advancedControls} from './physics/upgrade-parts.js'
 import {MAX_SAVED_SETUPS,MAX_SETUP_NAME,listSetups,saveSetup,loadSetup,renameSetup,deleteSetup,setupError} from './garage-setups.js'
@@ -5,7 +6,7 @@ import {MAX_SAVED_SETUPS,MAX_SETUP_NAME,listSetups,saveSetup,loadSetup,renameSet
 const percent=n=>Math.round(n*100)+'%'
 const title=s=>s[0].toUpperCase()+s.slice(1)
 const fields={
-  balance:['Grip balance',n=>n===0?'Neutral':percent(Math.abs(n))+(n>0?' front':' rear'),'Moves grip between the two axles.','More rear grip steadies corner exits.','More front grip sharpens turn-in.'],
+  balance:['Grip balance',n=>n===0?'Neutral':percent(Math.abs(n))+(n>0?' front':' rear'),'Shifts available grip between the front and rear tyres, both for cornering and straight-line force. It does not move the car’s weight.','More rear grip steadies corner exits.','More front grip sharpens turn-in.'],
   brakeBias:['Front brake bias',percent,'Splits braking force between the front and rear wheels.','More rear braking helps the car rotate.','More front braking keeps the rear steadier.'],
   diff:['Differential lock',percent,'Changes how strongly the driven wheels turn together.','Less locking allows tighter turns.','More locking links the wheels under power.'],
   lock:['Steering lock',n=>Math.round(n*180/Math.PI)+'°','Sets the maximum angle of the steered wheels.','Less travel makes full input gentler.','More travel helps catch a bigger slide.'],
@@ -52,14 +53,14 @@ export function installSetupWorkshop(panel,saved,commit){
         <div class="setupActions setupShelf"><button type="button" id="setupLoad">Apply</button><button type="button" id="setupRename">Rename</button><button type="button" id="setupReplace">Replace</button><button type="button" id="setupDelete">Delete</button></div>
         <div class="setupConfirm" hidden><p id="setupQuestion"></p><button type="button" id="setupConfirm">Confirm</button><button type="button" id="setupCancel">Cancel</button></div></div>
     </section>
-    <section class="setupSummary" aria-label="Current setup figures"><h3>Current build <small>vs. stock</small></h3><dl id="setupMetrics"></dl><h4>Tyre grip <small>dry nominal</small></h4><dl id="setupGrip"></dl></section>
+    <section class="setupSummary" aria-label="Current setup figures"><h3>Current build <small>vs. stock</small></h3><dl id="setupMetrics"></dl><h4>Tyre grip <small>dry · by axle</small></h4><dl id="setupGrip"></dl><p class="setupTip">At each axle’s normal load, before weather, weight transfer and mode-specific assists. Higher μ means more force for the same load.</p></section>
     <p class="setupRules">Tuning applies in eligible solo drives and practice. Competitive sessions use their event rules.</p>`
   const q=s=>panel.querySelector(s),nav=[...panel.querySelectorAll('.setupNav button')],views=[...panel.querySelectorAll('[data-view]')],notice=q('.setupNotice'),sys=q('#tuneSystem'),fit=q('#tuneFittings'),name=q('#setupName'),slot=q('#setupSlot'),confirm=q('.setupConfirm'),shelf=q('#setupLibrary'),resetBtn=document.getElementById('resetCar')
-  const figures=[['Power','hp','hp',0],['Torque','torque','N·m',0],['Mass','mass','kg',0]].map(makeFigure)
-  const gripFigures=[['Straight','compoundLong','μ',2],['Front cornering','compoundFront','μ',2],['Rear cornering','compoundRear','μ',2]].map(makeFigure)
-  function makeFigure([label,key,unit,digits]){
+  const figures=[['Power','hp','hp',0],['Torque','torque','N·m',0],['Mass','mass','kg',0]].map(f=>makeFigure('#setupMetrics',f))
+  const gripFigures=[['Front traction / braking','frontLong'],['Rear traction / braking','rearLong'],['Front cornering','frontCorner'],['Rear cornering','rearCorner']].map(([label,key])=>makeFigure('#setupGrip',[label,key,'μ',2]))
+  function makeFigure(target,[label,key,unit,digits]){
     const box=el('div'),term=el('dt','',label),n=el('dd'),change=el('small');box.append(term,n,change)
-    q(key.startsWith('compound')?'#setupGrip':'#setupMetrics').append(box);return {key,unit,digits,n,change}
+    q(target).append(box);return {key,unit,digits,n,change}
   }
   const stockButtons=[],setters=[]
   let page='quick',group,variant=null,undo=null,pending=null,draft=null
@@ -76,6 +77,9 @@ export function installSetupWorkshop(panel,saved,commit){
   function change(tuning,persist=true){
     if(!tuning)return false
     if(!persist){draft=tuning;paint();return true}
+    // Reset and Undo remain available outside the library. Don't let an old
+    // confirmation replace a named build with a different set of parts.
+    clearConfirm()
     const before=saved.tuning[saved.variant];draft=null;saved.tuning[saved.variant]=tuning
     if(commit()===false){saved.tuning[saved.variant]=before;paint();tell(notSaved);return false}
     undo=null;paint();return true
@@ -145,9 +149,9 @@ export function installSetupWorkshop(panel,saved,commit){
   function valid(id){const reason=setupError(saved,saved.variant,name.value,id);if(!reason)return true;tell(errors[reason]??'Could not save this setup.');name.focus();return false}
   q('#setupSave').onclick=()=>{if(!valid())return;editBook(()=>saveSetup(saved,saved.variant,name.value,active()),row=>{name.value='';tell('Saved “'+row.name+'”.')})}
   q('#setupLoad').onclick=()=>{const s=selected(),t=s&&loadSetup(saved,saved.variant,s.id);if(t){clearConfirm();if(change(t))tell('Applied “'+s.name+'”.')}}
-  function request(action){const s=selected();if(!s)return;pending={id:s.id,action};q('#setupQuestion').textContent=(action==='delete'?'Delete “'+s.name+'”? The current build stays on the car.':'Replace “'+s.name+'” with the current parts and adjustments?');confirm.hidden=false;q('#setupCancel').focus()}
+  function request(action){const s=selected();if(!s)return;pending={id:s.id,action,tuning:action==='replace'?active():null};q('#setupQuestion').textContent=(action==='delete'?'Delete “'+s.name+'”? The current build stays on the car.':'Replace “'+s.name+'” with the current parts and adjustments?');confirm.hidden=false;q('#setupCancel').focus()}
   q('#setupDelete').onclick=()=>request('delete');q('#setupReplace').onclick=()=>request('replace');q('#setupCancel').onclick=()=>{clearConfirm();slot.focus()}
-  q('#setupConfirm').onclick=()=>{const s=selected();if(!s||s.id!==pending?.id)return clearConfirm();if(pending.action==='delete'){editBook(()=>deleteSetup(saved,saved.variant,s.id),()=>tell('Deleted “'+s.name+'”.'))}else editBook(()=>saveSetup(saved,saved.variant,s.name,active(),s.id),()=>tell('Updated “'+s.name+'”.'))}
+  q('#setupConfirm').onclick=()=>{const s=selected();if(!s||s.id!==pending?.id)return clearConfirm();if(pending.action==='delete'){editBook(()=>deleteSetup(saved,saved.variant,s.id),()=>tell('Deleted “'+s.name+'”.'))}else editBook(()=>saveSetup(saved,saved.variant,s.name,pending.tuning,s.id),()=>tell('Updated “'+s.name+'”.'))}
   q('#setupRename').onclick=()=>{const s=selected();if(!s||!valid(s.id))return;editBook(()=>renameSetup(saved,saved.variant,s.id,name.value),row=>{name.value='';tell('Renamed to “'+row.name+'”.')})}
   slot.onchange=()=>{clearConfirm();tell('')};name.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();q('#setupSave').click()}})
   function paint(){
@@ -155,7 +159,8 @@ export function installSetupWorkshop(panel,saved,commit){
     resetBtn.textContent=undo?'Undo reset':'Reset tune'
     function figure(f,v,base){const d=Number((v-base).toFixed(f.digits));f.n.textContent=v.toFixed(f.digits)+' '+f.unit;f.change.textContent=d===0?'Stock':(d>0?'+':'−')+Math.abs(d).toFixed(f.digits)+' '+f.unit}
     for(const f of figures)figure(f,setup[f.key],stock[f.key])
-    for(const f of gripFigures)figure(f,setup.grip*(setup[f.key]??1),stock.grip)
+    const fittedGrip=nominalTyreGrip(setup),stockGrip=nominalTyreGrip(stock)
+    for(const f of gripFigures)figure(f,fittedGrip[f.key],stockGrip[f.key])
     const raw=tune.preset===ZXC_RAW_PRESET
     if(page==='quick'){
       for(const b of stockButtons){b.hidden=b.dataset.preset===ZXC_RAW_PRESET&&saved.variant!==31;pressed(b,b.dataset.preset===tune.preset)}

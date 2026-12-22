@@ -34,27 +34,33 @@ try{
   await p.goto(url)
   await p.waitForFunction(()=>window.highwayReport?.().draws>0)
   const owners=()=>p.evaluate(()=>{const {created,active,feeds}=radioOwners;return {created,active,feeds}})
-  const level=n=>p.locator('#vol-music').evaluate((slider,val)=>{
-    slider.value=String(val);slider.dispatchEvent(new Event('input',{bubbles:true}))
-  },n)
   assert.deepEqual(await owners(),{created:0,active:0,feeds:0},'Launching at zero must not start a station decoder')
   await p.locator('#arcade').tap()
   await p.waitForFunction(()=>highwayReport().phase==='drive')
-  await level(35)
-  assert.equal((await owners()).active,1,'Raising the fader starts exactly one station')
-  await level(36)
-  assert.equal((await owners()).created,1,'Moving between nonzero levels keeps the stream')
-  await level(0)
-  assert.equal((await owners()).active,0,'Zero immediately releases the existing decoder')
-  await level(35)
-  assert.equal((await owners()).active,1)
-  await p.locator('#stations [data-id="nightride"]').evaluate(b=>b.click())
-  assert.equal((await owners()).feeds,1,'Pending now-playing stream is open')
-  await p.evaluate(()=>{Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'))})
-  assert.equal((await owners()).active,0)
-  assert.equal((await owners()).feeds,0,'Backgrounding cancels metadata immediately without a timer')
-  await p.evaluate(()=>{window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:false}));window.dispatchEvent(new Event('focus'))})
-  assert.equal((await owners()).active,0)
+  // The fake worker intentionally never delivers audio. Inspect the actual
+  // synchronous fader and lifecycle handlers as one task, so a slow software
+  // GPU cannot run the real 12 s station watchdog between test round trips.
+  const snapshots=await p.evaluate(()=>{
+    const slider=document.querySelector('#vol-music')
+    const read=()=>({...radioOwners})
+    const level=n=>{slider.value=String(n);slider.dispatchEvent(new Event('input',{bubbles:true}));return read()}
+    const row=[level(35),level(36),level(0),level(35)]
+    document.querySelector('#stations [data-id="nightride"]').click()
+    row.push(read())
+    Object.defineProperty(document,'hidden',{value:true,configurable:true})
+    document.dispatchEvent(new Event('visibilitychange'))
+    row.push(read())
+    window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:false}))
+    window.dispatchEvent(new Event('focus'))
+    row.push(read())
+    return row
+  })
+  assert.deepEqual(snapshots.slice(0,4).map(s=>[s.created,s.active]),[[1,1],[1,1],[1,0],[2,1]],
+    'Fader 35/36/0/35 must start, keep, release and restart the decoder once')
+  assert.equal(snapshots[4].feeds,1,'Pending now-playing stream is open')
+  assert.equal(snapshots[5].active,0)
+  assert.equal(snapshots[5].feeds,0,'Backgrounding cancels metadata immediately without a timer')
+  assert.equal(snapshots[6].active,0)
   assert.deepEqual(errors,[])
   await p.close()
   const cold=await ctx.newPage(),coldErrors=[]

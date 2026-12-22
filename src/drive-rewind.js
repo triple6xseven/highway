@@ -1,3 +1,4 @@
+import {repositionGrace} from './visual-grace.js'
 import {angle,wrap} from './city/atlas.js'
 import {freePause} from './online-pause.js'
 
@@ -102,7 +103,7 @@ export class DriveRewind{
       }
     }
     p.impact=p.impactSpeed=0
-    p.invulnerable=1
+    repositionGrace(p,1)
     g.retrace?.(false)
   }
   end(g){
@@ -116,7 +117,7 @@ export class DriveRewind{
     // Also cut interpolation on remote screens and in instant replay.
     this.warp=g.warps=(g.warps||0)+1
     const p=g.player
-    p.invulnerable=1.1
+    repositionGrace(p,1.1)
     p.roadSound=false
     if(p.dynamics)p.dynamics.touchSpeed=0
     g.events?.reset(g)

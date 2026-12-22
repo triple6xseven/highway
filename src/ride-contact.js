@@ -1,4 +1,5 @@
-import {ruleset} from './physics/version.js'
+import {repositionGrace} from './visual-grace.js'
+import {hasEndRules} from './physics/version.js'
 import {createJudge} from './physics/drift-score.js'
 import {resetContact} from './physics/vehicle.js'
 import {overlap,resolve} from './physics/body-contact.js'
@@ -72,7 +73,7 @@ export function resetRoadCar(g){
   p.rpm=925
   // Reposition a stationary car, not a loaded clutch. The input controller
   // is untouched; a still-held pedal is sampled normally on the next tick.
-  if(g.surface?.version===ruleset)p.boost=p.brake=p.handbrake=p.shift=0
+  if(hasEndRules(g.surface?.version))p.boost=p.brake=p.handbrake=p.shift=0
   p.x=Math.sign(p.x||1)*(g.updateRamps?1.9:1.55)
   g.settleRecoveryDeck?.()
   // A road recovery moves across the bank, so end any old flight above
@@ -82,7 +83,7 @@ export function resetRoadCar(g){
     p.airborne=false
     p.bank=g.course.bank(p.s)
   }
-  p.invulnerable=1.5
+  repositionGrace(p,1.5)
   g.warps=(g.warps||0)+1
   if(p.dynamics)for(const key in p.dynamics)p.dynamics[key]=0
   g.resetChain?.()

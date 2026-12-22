@@ -1,5 +1,6 @@
 import {Vector3} from 'three'
 import {makeCar} from './cars.js'
+import {chassisPose} from './tumble-presentation.js'
 import {wrap} from './city/grid.js'
 import {ghostPlateAnchor,stackGhostPlate} from './ghost-plate-anchor.js'
 
@@ -161,8 +162,14 @@ function slot(u,camera,id){
       car.visible=true
       car.userData.coverage.set(0,alpha)
       car.position.set(p.x+wrap(live.x-p.x),live.altitude,p.z+wrap(live.z-p.z))
-      car.rotation.set(live.airPitch,-live.azimuth,0,'YXZ')
       car.userData.drive(live.rack.angle??live.steer,live.rack.frontSpin,live.brake,live.roll,0,live.rack.rearSpin)
+      if(live.tumbleRoll||live.tumblePitch){
+        // Moving City pass rivals come from ridgePoint, with its tangent,
+        // slope and clearance ABOVE this deck (never altitude above sea).
+        const grade=live.grade||0
+        chassisPose(car,live,car.position.x,live.altitude,car.position.z,live.airPitch,-live.azimuth,0,
+          live.airPitch,live.airY,undefined,live.tumbleRoll,live.tumblePitch,(live.fx||0)*grade,(live.fz||0)*grade)
+      }else car.rotation.set(live.airPitch,-live.azimuth,0,'YXZ')
     }
     car.userData.shadow.visible=false
     if(overlap&&other?.anchor){

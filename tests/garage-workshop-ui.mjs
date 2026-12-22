@@ -17,12 +17,34 @@ async function test(label,w,h,mobile){
   const checkpoint=step=>console.log(label,step)
   const readNote=async(pattern)=>assert.match(await notice(),pattern)
   const garage=async()=>{await p.waitForFunction(()=>window.highwayReport?.().draws>0);await click('#openGarage');await click('#garageTuning')}
+  async function auditHelp(){
+    const covered=new Set()
+    for(const group of ['tires','powertrain','brakes','chassis','weight']){
+      await choose('#tuneSystem',group)
+      const rows=await at('#tuneFittings .setupCard').evaluateAll(cards=>cards.map(card=>{
+        const help=card.querySelector('.setupHelp'),control=card.querySelector('input,select'),hint=document.getElementById(help.getAttribute('aria-controls'))
+        return {key:control.id,label:help.getAttribute('aria-label'),sentences:[...hint.children].map(p=>p.textContent),
+          options:control.tagName==='SELECT'?[...control.options].map(o=>o.textContent):[],described:document.getElementById(control.getAttribute('aria-describedby'))?.textContent}
+      }))
+      for(const row of rows){
+        assert.ok(!covered.has(row.key)&&row.label.startsWith('Help: ')&&row.described?.length>5)
+        assert.ok(row.sentences[0].length>15)
+        if(row.options.length)assert.deepEqual(row.sentences.slice(1).map(text=>text.split(': ')[0]),row.options)
+        else{assert.ok(row.sentences[1].startsWith('← '));assert.ok(row.sentences[2].startsWith('→ '))}
+        covered.add(row.key)
+      }
+    }
+    assert.equal(covered.size,23,'six parts, seven offsets and ten advanced calibrations')
+  }
   async function layout(){const bad=await p.evaluate(()=>{const panel=document.querySelector('#carPanels'),s=document.querySelector('#workshop'),r=s.getBoundingClientRect(),width=document.documentElement.clientWidth,violations=[];if(panel.scrollWidth>panel.clientWidth+1||r.left<-.5||r.right>width+.5||r.bottom>innerHeight+1||r.top<-.5)violations.push([panel.scrollWidth,panel.clientWidth,r.x,r.y,r.right,r.bottom,width,innerHeight]);for(const n of document.querySelectorAll('#tunePanel button,#tunePanel select,#tunePanel input,#tunePanel summary')){if(!n.checkVisibility())continue;const box=n.getBoundingClientRect();if(box.height<43||box.width<39||box.left<r.left-1||box.right>r.right+1)violations.push([n.id||n.textContent,box.width,box.height,box.left,box.right])}return violations});assert.deepEqual(bad,[],label+' control sizing and overflow')}
   try{
-    await p.goto(base);await garage();await layout();checkpoint('Quick setup accessible');await click('#tunePresets [data-preset=drift]');assert.equal((await saved()).tuning[0].preset,'drift');await parts();await choose('#tuneSystem','tires');await choose('#tunePart-compound','drift');await click('#tuneFittings button[aria-label="Help: Grip balance"]');assert.match(await at('#tuneHelp-Grip-balance').textContent(),/←.*→/);assert.equal(await at('#tuneHelp-Grip-balance').isVisible(),true);await layout();checkpoint('Compound and balance help');
+    await p.goto(base);await garage();await layout();checkpoint('Quick setup accessible');await click('#tunePresets [data-preset=drift]');assert.equal((await saved()).tuning[0].preset,'drift');await parts();await auditHelp();await choose('#tuneSystem','tires');await choose('#tunePart-compound','drift');await click('#tuneFittings button[aria-label="Help: Grip balance"]');assert.match(await at('#tuneHelp-Grip-balance').textContent(),/←.*→/);assert.equal(await at('#tuneHelp-Grip-balance').isVisible(),true);await layout();checkpoint('Compound and balance help');
     await choose('#tuneSystem','powertrain');await choose('#tunePart-engine','2');await click('button[aria-label="Increase Final drive"]');await click('#tuneFittings summary');await click('button[aria-label="Increase Gear 2 ratio"]');let t=(await saved()).tuning[0];assert.equal(t.parts.engine,2);assert.equal(t.parts.compound,'drift');assert.equal(t.advanced.gear2,1);assert.equal(t.preset,'custom');assert.notEqual(await at('.setupSummary dl>div').first().locator('small').textContent(),'Stock');assert.match(await at('output[for=tuneFine-gear2]').textContent(),/:1 \(\+1%\)/);await layout();checkpoint('Powertrain and gear calibration');
     for(const [group,part] of [['brakes','brakes'],['chassis','suspension'],['weight','weight']]){await choose('#tuneSystem',group);assert.equal(await at('#tunePart-'+part).isVisible(),true);await layout()}
-    await choose('#tuneSystem','tires');await p.screenshot({path:out+'/'+label+'-parts.png'});await library();checkpoint('All five systems');await at('#setupName').fill('Mountain drift');await click('#setupSave');await readNote(/Saved/);await at('#setupName').fill('Mountain drift');await click('#setupSave');await readNote(/already in use/);await click('#resetCar');assert.equal((await saved()).tuning[0].preset,'street');await click('#resetCar');assert.equal((await saved()).tuning[0].parts.engine,2);await click('#resetCar');assert.equal(await at('#setupSlot option').count(),1);await click('#setupLoad');assert.equal((await saved()).tuning[0].parts.engine,2)
+    await choose('#tuneSystem','tires');await p.screenshot({path:out+'/'+label+'-parts.png'});await library();checkpoint('All five systems');await at('#setupName').fill('Mountain drift');await click('#setupSave');await readNote(/Saved/);await at('#setupName').fill('Mountain drift');await click('#setupSave');await readNote(/already in use/);
+    const protectedBook=(await saved()).garageSetups
+    await click('#setupReplace');assert.equal(await at('#setupConfirm').isVisible(),true)
+    await click('#resetCar');assert.equal(await at('#setupConfirm').isVisible(),false);assert.deepEqual((await saved()).garageSetups,protectedBook);assert.equal((await saved()).tuning[0].preset,'street');await click('#resetCar');assert.equal((await saved()).tuning[0].parts.engine,2);await click('#resetCar');assert.equal(await at('#setupSlot option').count(),1);await click('#setupLoad');assert.equal((await saved()).tuning[0].parts.engine,2)
     await click('#setupDelete');await click('#setupCancel');assert.equal(await at('#setupSlot option').count(),1);await layout();await p.screenshot({path:out+'/'+label+'-saved.png'});
     // Real storage refusal: never claim success, lose the current tune or remove a slot.
     await p.evaluate(()=>{window._write=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw new DOMException('Full','QuotaExceededError')}})

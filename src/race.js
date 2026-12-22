@@ -1,6 +1,6 @@
 import {endTouches} from './physics/endwise.js'
 import {rampRoll} from './physics/air-chassis.js'
-import {hasDrive3Rules} from './physics/version.js'
+import {hasDrive3Rules,continuousSupport} from './physics/version.js'
 import {familyOf} from './collection.js'
 import { stepVehicle } from './physics/vehicle.js'
 import { gravity as roadGravity,touchdown,liftOff,airborneRotation } from './physics/suspension.js'
@@ -272,7 +272,7 @@ function rampContact(car, ramp, dt, previousY, setup, peers) {
   }
 }
 
-function jump(car, ramps, trucks, dt, setup) {
+function jump(car, ramps, trucks, dt, setup, continuous) {
   if (car.airborne) {
     car.flight += dt
     const g=car.dynamics?.wheelImpulse!=null?roadGravity:gravity
@@ -280,9 +280,9 @@ function jump(car, ramps, trucks, dt, setup) {
     car.airV -= g * dt
     if(car.dynamics?.deflection!=null)airborneRotation(car,dt,car.v)
     else car.airPitch = car.launchPitch + .044 * Math.sin(car.flight * 4.7) - car.flight * .155
-    if (endTouches(car,setup,car.airY,-car.airV)) {
+    if (endTouches(car,setup,car.airY,-car.airV,continuous)) {
       if(car.dynamics?.deflection!=null){
-        const loss=touchdown(car,-car.airV,car.airPitch,setup)
+        const loss=touchdown(car,-car.airV,car.airPitch,setup,continuous)
         car.v*=1-loss
         car.vx*=1-loss
       }
@@ -509,7 +509,7 @@ export class Race {
       }
       if(!i&&this.handling)stepVehicle(car,dt,input,this.setup,this.surface)
       else drive(car, dt, i ? car.input : input)
-      jump(car, this.fixed, road.trucks, dt,!i&&hasDrive3Rules(this.surface?.version)?this.setup:null)
+      jump(car, this.fixed, road.trucks, dt,!i&&hasDrive3Rules(this.surface?.version)?this.setup:null,!i&&continuousSupport(this.surface?.version))
       if (!car.alive) continue
       const extent=car.dynamics?.94*Math.abs(Math.cos(car.yaw))+2.11*Math.abs(Math.sin(car.yaw)):.88+1.3*Math.abs(car.yaw)
       if (Math.abs(car.x) + extent >= 8.4) {

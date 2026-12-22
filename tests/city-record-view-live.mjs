@@ -3,7 +3,10 @@ import {fileURLToPath} from 'node:url'
 import {chromium,devices} from 'playwright'
 import {preview} from 'vite'
 import {carAt} from '../src/city/record-identity.js'
-import {ghostHeader,poseSize,stampTape} from '../src/world-ghost.js'
+import {City,floorAt} from '../src/city/drive.js'
+import {elevation} from '../src/city/atlas.js'
+import {StreetRecorder} from '../src/leader-recorder.js'
+import {physicalCityTitle} from './support/public-rotation-fixture.mjs'
 
 // Build with npm run build, then hold real UI requests and complete
 // them out of order. Neither scores nor ghost traffic reach a public Worker.
@@ -20,8 +23,8 @@ try{
   const film='00000000-0000-0000-0000-000000000001'
   const replacement='00000000-0000-0000-0000-000000000002'
   const newLeader={name:'New jump leader',value:1900,weather:'clear',handling:'sport',car:carAt(0)}
-  const clip=stampTape(new Uint8Array(ghostHeader+11*poseSize),
-    {kind:'jump',index:null,variant:0,duration:1000,points:1900,step:100,weather:'clear',handling:'sport'})
+  const {bytes:clip,player:finished}=physicalCityTitle(City,floorAt,elevation,StreetRecorder)
+  assert(Math.abs(finished.tumblePitch)>3.10)
   const headers={'access-control-allow-origin':'*'}
   const requests={},boards={}
   const key=url=>{
@@ -54,6 +57,7 @@ try{
   const page=await context.newPage()
   page.setDefaultTimeout(75000)
   const errors=[]
+  page.on('console',m=>{if(m.type()==='error'&&/City scene setup failed|Shader Error|GL_OUT_OF_MEMORY/.test(m.text()))console.error(m.text())})
   page.on('pageerror',error=>errors.push(error.message))
   const el=id=>page.locator('#'+id)
   const tab=kind=>page.locator('#bookTabs [data-kind="'+kind+'"]')
@@ -74,7 +78,11 @@ try{
   await page.waitForFunction(()=>window.highwayReport?.().draws>0)
   console.log('Menu drawn')
   await el('city').tap()
-  await page.waitForFunction(()=>highwayReport().phase==='drive'&&!!highwayReport().city)
+  try{await page.waitForFunction(()=>highwayReport().phase==='drive'&&!!highwayReport().city)}
+  catch(e){
+    console.error('City entry:',await page.evaluate(()=>({phase:highwayReport().phase,city:document.getElementById('city')?.innerText,busy:document.getElementById('city')?.disabled,notice:document.querySelector('#toast')?.innerText,dialog:document.querySelector('dialog[open]')?.id})),errors)
+    throw e
+  }
   console.log('Local City entered')
   await el('cityStop').tap()
   await el('bookView').tap()

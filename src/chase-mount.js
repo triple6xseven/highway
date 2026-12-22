@@ -28,23 +28,33 @@ export const chaseMountAllowed=(view,reduced,blocked)=>view==='chase'&&!reduced&
 export function cityChaseBearing(p,native){
   if(p.reverse||!Number.isFinite(p.heading))return native
   const guide=p.heading+.56*Math.sin(p.slip||0)
-  return angle(native+smooth(2,10,Math.abs(p.v))*angle(guide-native))
+  const speed=Math.abs(p.v),pace=smooth(2,10,speed)
+  // Even a slow moving drift can put the bonnet directly opposite travel.
+  // Choose travel before that antipodal seam rather than interpolating a
+  // half turn whose sign can switch on the next physics sample.
+  const drift=smooth(.55,1.95,Math.abs(p.slip||0))*smooth(.9,3.8,speed)
+  return angle(native+(pace+(1-pace)*drift)*angle(guide-native))
 }
 export class ChaseMount {
   aim=new Spring(); rail=new Spring(); pace=new Spring(); load=new Spring(); side=new Spring(); bank=new Spring()
-  game=null; ready=false; armed=false; distance=0; height=0; lens=0; shoulder=0; horizon=0; yaw=0; lag=0
+  game=null; ready=false; armed=false; distance=0; height=0; lens=0; shoulder=0; horizon=0; yaw=0
   off(){this.ready=false;this.armed=false;this.driver=this.game=this.peer=null}
   update(g,dt,heading,lane,w,h,reset=false){
     const p=g.player,v=Number.isFinite(p.v)?Math.abs(p.v):0,pace=smooth(4,64,v),s=p.s||0,x=p.x||0,z=p.z||0
     const now=g.time??0,peer=g.match??g.openLAN??null,air=p.airborne||p.airY>.14||Math.max(Math.abs(p.tumbleRoll||0),Math.abs(p.tumblePitch||0))>.24
-    reset=reset||!this.ready||this.game!==g||this.peer!==peer||this.driver!==p||this.w!==w||this.h!==h||
+    reset=reset||!this.ready||this.game!==g||this.peer!==peer||this.driver!==p||
       (!Number.isFinite(dt)||dt<0||dt>.16)||now<this.clock||now-this.clock>.28||this.warps!==(g.warps||0)||
       Math.max(Math.abs(s-this.s),Math.abs(g.city?cityDelta(x-this.x):x-this.x),Math.abs(g.city?cityDelta(z-this.z):z-this.z))>Math.max(14,dt*(v+18)*2)
+    // Rotating the same phone is not a new takeoff. Refit the projection
+    // and position, but keep the bearing actually seen before rotation.
+    // Warps, reconnects and cold joins must still use the new momentum.
+    const resized=this.w!==w||this.h!==h,keepAirYaw=!reset&&resized&&air&&this.inFlight
+    reset=reset||resized
     // A paused frame can be redrawn with a zero step (HUD, screenshot). Do
     // not silently replace a loaded spring with a snapped camera pose.
     if(!reset&&dt===0)return this
     if(reset){
-      const takeoff=air&&g.city&&!p.reverse&&p.mx*p.mx+p.mz*p.mz>4?Math.atan2(p.mx,-p.mz):heading
+      const takeoff=keepAirYaw?this.yaw:air&&g.city&&!p.reverse&&p.mx*p.mx+p.mz*p.mz>4?Math.atan2(p.mx,-p.mz):heading
       this.recovering=!!air;this.yaw=angle(takeoff);this.aim.set(takeoff);this.rail.set(lane);this.pace.set(pace);this.load.set(0);this.side.set(0);this.bank.set(0)
       // Reserve the width of a broadside coupe on tall, narrow phones. A
       // fixed aspect fit avoids pumping the lens during a linked drift.
@@ -53,6 +63,7 @@ export class ChaseMount {
     }else{
       // Do not orbit the roof during a barrel roll or follow an airborne
       // chassis spin. Hold the takeoff bearing; softly reacquire on landing.
+      if(air&&!this.inFlight)this.aim.set(this.yaw)
       const target=this.aim.target+(air?0:angle(heading-this.aim.target))
       this.aim.step(target,16-5*pace,dt);this.rail.step(lane,23-6*pace,dt);this.pace.step(pace,6.6,dt)
       const moving=smooth(.3,4,v),ax=p.dynamics?.ax??(v-this.speed)/dt,ay=p.dynamics?.ay??0
@@ -68,9 +79,16 @@ export class ChaseMount {
     // than snapping through the new ground limit in a single frame.
     const cap=.31-.15*pace,aim=air?angle(this.aim.value):angle(heading+clamp(angle(this.aim.value-heading),-cap,cap))
     if(air){this.recovering=true;this.yaw=aim}
-    else if(this.recovering&&!reset){const delta=angle(aim-this.yaw);this.yaw=angle(this.yaw+clamp(delta,-2.6*dt,2.6*dt));this.recovering=Math.abs(delta)>2.6*dt}
-    else this.yaw=aim
-    this.lag=clamp(angle(this.yaw-heading),-.12,.12)
+    else if(!reset){
+      // A low-speed slide can put velocity and bonnet exactly opposite.
+      // Their blended target changes branch at ±π. Bound the *rendered* eye,
+      // not just its spring: clamping target lag alone can jump a half turn.
+      // Explicit cuts and a newly selected mount still snap immediately.
+      const delta=angle(aim-this.yaw),limit=(this.recovering?2.6:5.7-.85*pace)*dt
+      this.yaw=angle(this.yaw+clamp(delta,-limit,limit))
+      if(this.recovering)this.recovering=Math.abs(delta)>limit
+    }else this.yaw=aim
+    this.inFlight=!!air
     this.shoulder=-.32*this.side.value;this.horizon=this.bank.value
     this.distance=.90*this.pace.value+.49*this.load.value
     this.height=.10*this.pace.value+.12*Math.max(0,-this.load.value)

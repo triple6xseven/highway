@@ -168,15 +168,15 @@ function installPanels(saved,commit,preview,audition,saveTuning){
     const config=getSetup(saved.variant,tuning())
     const bench=streetBench[saved.variant]
     const figures=[bench?bench.secondsTo100.toFixed(2)+' s':'—',bench?bench.peakKmh+' km/h':'—',bench?bench.stopMetres.toFixed(1)+' m':'—',
-      config.hp+' hp',config.mass+' kg',config.grip.toFixed(2)+' μ',config.drive]
+      config.hp+' hp',Math.round(config.mass)+' kg',config.grip.toFixed(2)+' μ',config.drive]
     const details=[
       'Time from rest to 100 km/h on a dry, level road at full throttle without nitro.',
       'Peak speed in a two-minute simulated run on a dry, level road without nitro.',
       'Distance from the first tick at 100 km/h to a full stop under maximum braking.',
-      config.torque+' N·m peak torque. Power comes from the engine curve before drivetrain losses.',
+      Math.round(config.torque)+' N·m peak torque. Power comes from the engine curve before drivetrain losses.',
       percent(config.frontWeight)+' front weight · '+config.wheelbase.toFixed(2)+' m wheelbase · '+config.drag.toFixed(2)+' m² drag area.',
       'Base dry tyre friction before the fitted compound, axle balance and load changes. See Tuning for the fitted tyre figures. '+config.drift,
-      percent(config.driveFront)+' drive to front · Final drive '+config.finalDrive.toFixed(2)+' · Gears '+config.gears.join(' / ')+'.'
+      percent(config.driveFront)+' drive to front · Final drive '+config.finalDrive.toFixed(2)+' · Gears '+config.gears.map(r=>r.toFixed(2)).join(' / ')+'.'
     ]
     get('setupTitle').textContent='Configuration · '+(tuning().preset===ZXC_RAW_PRESET?'ZXC Raw':title(tuning().preset))+' setup'
     facts.forEach((button,i)=>{

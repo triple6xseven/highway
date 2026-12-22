@@ -1,3 +1,5 @@
+import {contactLift} from './tumble-support.js'
+
 // The model origin sits between the tyre contact patches. For a changing
 // roll a, hold the vector to its CG fixed in WORLD coordinates. The root
 // uses YXZ: R_y(yaw) R_x(pitch) R_z(bank + a). This includes the projected
@@ -67,8 +69,16 @@ export function bodyRollLift(model,p,a,airY,cg=.51,pitch=0,worldPitch=pitch,bank
 // Place the full body and unsprung wheels together. Keep the composed
 // orientation out of the camera and the fixed-step simulation. An existing
 // mesh can also use this after computing its usual (banked) remote pose.
-export function chassisPose(model,p,x,y,z,pitch,yaw,bank,relative,airY,cg,roll=0,end=0){
+export function chassisPose(model,p,x,y,z,pitch,yaw,bank,relative,airY,cg=.51,roll=0,end=0,gx=0,gz=0){
   model.rotation.set(pitch+end,yaw,bank+roll,'YXZ')
-  model.position.set(x,y+bodyRollLift(model,p,roll,airY,cg,relative,pitch,bank,end),z)
+  model.position.set(x,y,z)
+  if(!roll&&!end)return
   centerRollXZ(model,roll,cg,end)
+  if(!end&&p.tumblePitch==null){
+    // Keep the published single-axis presentation for its original tapes.
+    model.position.y+=bodyRollLift(model,p,roll,airY,cg,relative,pitch,bank)
+    return
+  }
+  const pivot=cg*(Math.cos(pitch)*Math.cos(bank)-Math.cos(pitch+end)*Math.cos(bank+roll))
+  model.position.y+=airY>3.1*(1+Math.abs(gx)+Math.abs(gz))?pivot:contactLift(model,airY||0,gx,gz,pivot,model.position.x-x,model.position.z-z)
 }

@@ -5,7 +5,9 @@ import {hangarView} from './hangar-models.js'
 import {bike,heli} from './test-rides.js'
 import {commitCityProjection,passChase} from './pass-camera.js'
 import {makeRidge} from './ridge-view.js'
-import {sameRoad} from './climbs.js'
+import {sameRoad,ridgeOf} from './climbs.js'
+import {sampleRoad} from './ridge-road.js'
+import {floorAt} from './drive.js'
 import {makeRelics} from './relic-view.js'
 import {makeReefBoundary} from './reef-boundary.js'
 import {buildMeets} from './meet-view.js'
@@ -82,7 +84,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   yield
   const boundary=makeReefBoundary(scene,u)
   const space={wrap,angle}
-  const rack=new SteeringPose()
+  const rack=new SteeringPose(),peerGround={}
   yield
   const traffic=makeCityTraffic(scene,u)
   const shuttle=skyRail(scene,facade,Geometry)
@@ -271,12 +273,21 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       }
       car.userData.coverage.set(0,coverage*ghostCoverage(peer,now))
       car.visible=peer.gap>1.25&&coverage>.001
-      chassisPose(car,p,game.player.x+wrap(p.x-game.player.x),p.altitude,game.player.z+wrap(p.z-game.player.z),
-        p.airPitch,-p.azimuth,0,p.airPitch,p.airY,undefined,p.tumbleRoll,p.tumblePitch)
-      nameplate(i,peer,car,w,h)
-      car.userData.shadow.visible=!peer.away&&peer.gap<u.shadowRange.value&&p.airY<.1&&Math.max(Math.abs(p.tumbleRoll||0),Math.abs(p.tumblePitch||0))<.12
       car.children[0].position.y=.347+(p.strut||0)
       car.userData.drive(slot.rack.angle,slot.rack.frontSpin,p.brake,p.roll,p.pitch,slot.rack.rearSpin)
+      let gx=0,gz=0
+      if(p.tumblePitch!=null&&(p.tumbleRoll||p.tumblePitch)&&p.airY<3.1){
+        const ridge=p.ridge&&ridgeOf(p)
+        if(ridge){
+          sampleRoad(ridge,p.climb,peerGround);gx=peerGround.fx*peerGround.grade;gz=peerGround.fz*peerGround.grade
+        }else{
+          floorAt(p.x,p.z,p.altitude,peerGround,game.streets?.shelters);gx=peerGround.gx;gz=peerGround.gz
+        }
+      }
+      chassisPose(car,p,game.player.x+wrap(p.x-game.player.x),p.altitude,game.player.z+wrap(p.z-game.player.z),
+        p.airPitch,-p.azimuth,0,p.airPitch,p.airY,undefined,p.tumbleRoll,p.tumblePitch,gx,gz)
+      nameplate(i,peer,car,w,h)
+      car.userData.shadow.visible=!peer.away&&peer.gap<u.shadowRange.value&&p.airY<.1&&Math.max(Math.abs(p.tumbleRoll||0),Math.abs(p.tumblePitch||0))<.12
       slot.skid(p,dt,u.submerged.value,!peer.away&&car.visible&&peer.gap<(eco?36:78),true,reduced,game.player,undefined,treadSmoke(tread,p.v))
       slot.jet.update(car,p,dt,false,reduced,!car.visible||peer.away,eco,u.submerged.value)
     }
@@ -325,10 +336,10 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     const launch=cityTakeoffPose(g)
     if(reset||!exterior||test||g.cinematic||g.lookBack)ignoreLaunch=launch
     const roadPitch=cityBodyPitch(g,launch===ignoreLaunch?null:launch)
-    chassisPose(hero,p,p.x,p.altitude,p.z,roadPitch,-p.azimuth,p.bank,p.airPitch-p.grade,p.airY,g.setup.cgHeight,
-      p.tumbleRoll,p.tumblePitch)
-    hero.userData.shadow.visible=u.shadowRange.value>0&&p.airY<.1&&Math.max(Math.abs(p.tumbleRoll||0),Math.abs(p.tumblePitch||0))<.12
     hero.userData.drive(rack.angle,rack.frontSpin,p.brake,p.roll,p.pitch,rack.rearSpin)
+    chassisPose(hero,p,p.x,p.altitude,p.z,roadPitch,-p.azimuth,p.bank,p.airPitch-p.grade,p.airY,g.setup.cgHeight,
+      p.tumbleRoll,p.tumblePitch,g.ground.gx,g.ground.gz)
+    hero.userData.shadow.visible=u.shadowRange.value>0&&p.airY<.1&&Math.max(Math.abs(p.tumbleRoll||0),Math.abs(p.tumblePitch||0))<.12
     hero.userData.lamps(u.lampOrigin.value,u.lampSpread.value)
     // Heading is unreliable at rest and wraps at a half turn. Weight the
     // velocity by forward alignment so reversing or a spin never snaps
@@ -461,7 +472,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       if(showFlight){
         chassisPose(hero,p,p.x,p.altitude+flightPose.rise,p.z,roadPitch+flightPose.pitch,-p.azimuth,p.bank,
           p.airPitch-p.grade+flightPose.pitch,p.airY+flightPose.rise,g.setup.cgHeight,
-          (p.tumbleRoll||0)+(flightPose.roll||0),(p.tumblePitch||0)+(flightPose.end||0))
+          (p.tumbleRoll||0)+(flightPose.roll||0),(p.tumblePitch||0)+(flightPose.end||0),g.ground.gx,g.ground.gz)
         hero.updateMatrixWorld(true)
       }
       try{

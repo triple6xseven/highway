@@ -423,12 +423,13 @@
 #tunePanel #tunePresets button[aria-pressed=true]{border-color:#ed8abe;background:#492141;color:#ffd9eb}
 #tunePanel .setupSummary{margin-top:14px;padding-top:10px;border-top:1px solid #b59cdb30}
 #tunePanel .setupSummary dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:0}
+#tunePanel #setupGrip{grid-template-columns:repeat(2,minmax(0,1fr))}
 #tunePanel .setupSummary dl>div{background:#ffffff08;border-radius:6px;padding:6px 4px;min-width:0}
 #tunePanel .setupSummary :is(dt,dd,small){display:block;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.3}
 #tunePanel .setupSummary h3 small{display:inline}
 #tunePanel .setupSummary dt{font-size:10px;color:#d4c6df}
 #tunePanel .setupSummary dd{font-size:clamp(11px,.94vw,14px);margin:2px 0;color:#fff;font-weight:700}
-#tunePanel .setupSummary dl small{font-size:10px;color:#8ce5da}
+#tunePanel .setupSummary dl small{text-transform:none;font-size:10px;color:#8ce5da}
 #tunePanel .setupTip,#tunePanel .setupRules{color:#c6bbd4;font-size:12px;line-height:1.35}
 #tunePanel .setupRules{margin-top:9px}
 #tunePanel .setupNotice{padding:7px;border-radius:6px;color:#a6fbee;background:#17413e;margin:4px 0 7px}

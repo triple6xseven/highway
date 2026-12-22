@@ -68,7 +68,19 @@ async function readBlock(l = new Float32Array(frames), r = new Float32Array(fram
   while (written < frames) {
     if (!remaining) await nextFrame()
     const limit = remaining * outputRate
-    while (phase < limit && written < frames) {
+    // If the station and mixer rates match, the cubic at integral phase
+    // is simply its middle sample (including the carried history). Avoid
+    // per-sample divisions and interpolation on this common playback path.
+    // A previous differently-rated frame may leave fractional phase; that
+    // case must still use the resampler until the stream is aligned again.
+    if(sourceRate===outputRate&&phase%outputRate===0&&phase<limit){
+      const index=phase/outputRate+1
+      const count=Math.min(remaining-index+1,frames-written)
+      l.set(left.subarray(index,index+count),written)
+      r.set(right.subarray(index,index+count),written)
+      written+=count
+      phase+=count*sourceRate
+    }else while (phase < limit && written < frames) {
       const index = Math.floor(phase / outputRate)
       const t = (phase - index * outputRate) / outputRate
       l[written] = cubic(left, index, t)

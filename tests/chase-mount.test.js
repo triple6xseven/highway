@@ -43,3 +43,13 @@ test('only the normal external chase opts in: preserve cockpit, close, reduced a
   for(const name of ['cockpit','driver','bonnet','close','free','rear'])assert.equal(chaseMountAllowed(name,false,false),false)
   assert.ok(chaseMountAllowed('chase',false,false));assert.equal(chaseMountAllowed('chase',true,false),false);for(const preview of [true,{},['split']])assert.equal(chaseMountAllowed('chase',false,preview),false)
 })
+
+test('rotating a phone during a drifting takeoff preserves the seen bearing, but a warp reacquires momentum',()=>{
+  const rig=new ChaseMount(),g=game(),p=g.player
+  g.city=true;p.v=42;p.mx=0;p.mz=-42
+  step(rig,g,1/60,.55);p.airborne=true;step(rig,g,1/60,.55)
+  const takeoff=rig.yaw
+  for(const [w,h] of [[390,844],[896,414]]){step(rig,g,1/60,-2.61,w,h);assert.equal(rig.yaw,takeoff)}
+  g.warps++;step(rig,g,1/60,-2.61,390,844)
+  assert.equal(rig.yaw,0,'a teleport coincident with rotation must not retain an old heading')
+})

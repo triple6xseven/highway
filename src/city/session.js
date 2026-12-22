@@ -315,7 +315,9 @@ export class CityMatch {
     link.lead=clamp(this.latency(seat)*.0005,0,.085)
     link.previous=packet
     link.lastReceived=now
-    this.passenger?.receive(m.mate,now)
+    // A relay from another seat is its driver's pose, never an update (or
+    // absence announcement) for the primary remote browser's passenger.
+    if(link===this)this.passenger?.receive(m.mate,now,m.seq)
     if(this.host&&this.extras.length)this.send({...packet,car:m.car,via:seat},seat)
   }
   sendPose(race,p,now,interval){

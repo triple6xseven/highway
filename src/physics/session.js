@@ -5,7 +5,7 @@ import { initVehicle, stepVehicle } from './vehicle.js'
 import {gravity,touchdown,liftOff,airborneRotation} from './suspension.js'
 import { getSetup, validateTuning } from './profiles.js'
 import { createJudge } from './drift-score.js'
-import { hasAirRules, hasAxleRules, hasDrive3Rules, hasWorkshopRules, firstRuleset, previousRuleset, presetName, ruleset, zxcRuleset, rulesetFor, scoreRulesetFor } from './version.js'
+import { hasAirRules, hasAxleRules, hasDrive3Rules, hasEndRules, continuousSupport, hasWorkshopRules, firstRuleset, previousRuleset, presetName, ruleset, zxcRuleset, rulesetFor, scoreRulesetFor } from './version.js'
 import {orbitalContact,orbitalAir} from './orbital-contact.js'
 
 const fraction=value=>Number.isFinite(value)?Math.min(1,Math.max(0,value)):1
@@ -40,7 +40,7 @@ function installDrive(race,preset,tuning,analog,version=ruleset){
   if(drive3)p.tumbleRoll=0
   else delete p.tumbleRoll
   initVehicle(p,hasAxleRules(version),hasAirRules(version))
-  if(version===ruleset){
+  if(hasEndRules(version)){
     p.tumblePitch=p.dynamics.endRate=0
   }else{
     delete p.tumblePitch
@@ -191,10 +191,10 @@ function passCrest(p,course,from,road,dt,setup){
     p.airY+=course.height(from)-course.height(p.s)+(p.airV-.5*gravity*dt)*dt
     p.airV-=gravity*dt
     airborneRotation(p,dt,p.v,Math.atan(grade))
-    if(endTouches(p,setup,p.airY,grade*p.v-p.airV)){
+    if(endTouches(p,setup,p.airY,grade*p.v-p.airV,continuousSupport(road.version))){
       const relative=grade*p.v-p.airV
       if(p.dynamics.airTime>.09)p.landings++
-      p.v*=1-touchdown(p,relative,p.airPitch,setup)
+      p.v*=1-touchdown(p,relative,p.airPitch,setup,continuousSupport(road.version))
       p.airV=p.airY=0
       p.airborne=false
     }

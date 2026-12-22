@@ -178,3 +178,23 @@ test('a running transition not requested by the game cannot leave a hidden audio
     assert.equal(ctx.suspends.length,0,'visible / explicitly permitted output remains playable')
   }
 })
+
+test('hide clears continuous motor oscillators and gates before a paused visible return',t=>{
+  const r=audio(t),{ctx,g}=r
+  r.tick(1/60,car,0,true,0,0,1)
+  const level=last(g.engine.volume)
+  assert(level>0)
+  assert(last(g.engineGate.gain)>0)
+  r.setPageSound(false,false)
+  // The audio clock can stop immediately after visibilitychange. A scheduled
+  // fade is not a completed fade, so the sources must be silent at this time.
+  for(const param of [g.engine.volume,g.motorSound.inlet.volume,g.engineGate.gain,g.motor.gain,g.boostGate.gain]){
+    assert.equal(last(param),0)
+    assert.equal(future(param,ctx.currentTime),false)
+  }
+  r.setPageSound(true,true)
+  assert.equal(last(g.engine.volume),0,'opening the effects bus in the paused menu should not leak old revs')
+  ctx.currentTime++
+  r.tick(1/60,car,0,true,0,0,1)
+  assert.equal(last(g.engine.volume),level,'unchanged RPM and load must rearm continuous sound')
+})

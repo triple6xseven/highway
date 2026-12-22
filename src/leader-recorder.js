@@ -1,3 +1,4 @@
+import {markAttitude} from './recorded-attitude.js'
 import {ghostHeader,storePose,stampTape,poseSize,poseLimit} from './world-ghost.js'
 import {tougeLength} from './touge-track.js'
 import {passTable} from './pass-standings.js'
@@ -28,14 +29,16 @@ export class PassRecorder{
     this.pendingCut=false
     this.warp=g.warps
     if(!run.city){
-      storePose(this.v,offset,station,p.x,p.airY,p.yaw,p.airPitch,p,cut)
+      const f=storePose(this.v,offset,station,p.x,p.airY,p.yaw,p.airPitch,p,cut,true)
+      if(this.axes||f)(this.axes??=new Uint8Array(poseLimit))[this.count-1]=f
       return
     }
     const q=sampleRoad(climbs[run.index],p.climb,this.road)
     const lane=wrap(p.z-q.z)*q.fx-wrap(p.x-q.x)*q.fz
     const heading=Math.atan2(q.fx,-q.fz)+(run.direction===1?Math.PI:0)
-    storePose(this.v,offset,station,-run.direction*lane,p.altitude-q.y,angle(p.azimuth-heading),
-      p.airPitch-Math.atan(-run.direction*q.grade),p,cut)
+    const f=storePose(this.v,offset,station,-run.direction*lane,p.altitude-q.y,angle(p.azimuth-heading),
+      p.airPitch-Math.atan(-run.direction*q.grade),p,cut,true)
+    if(this.axes||f)(this.axes??=new Uint8Array(poseLimit))[this.count-1]=f
   }
   tick(g,run){
     if(run.elapsed+4<this.count*this.step)return
@@ -50,6 +53,7 @@ export class PassRecorder{
         const cut=this.buffer[from-1]&128,to=ghostHeader+i*poseSize
         this.buffer.copyWithin(to,from,from+poseSize)
         this.buffer[to+poseSize-1]|=cut
+        if(this.axes)this.axes[i]=this.axes[2*i]
       }
       this.count/=2
       this.step*=2
@@ -63,7 +67,8 @@ export class PassRecorder{
     if(this.count===n-1)this.write(g,run,tougeLength-(run.elapsed%this.step)*g.player.v*.001)
     this.count=n
     this.write(g,run,tougeLength)
-    return stampTape(this.buffer.slice(0,ghostHeader+this.count*poseSize),{
+    const bytes=markAttitude(this.buffer.slice(0,ghostHeader+this.count*poseSize),this.axes,this.count)
+    return stampTape(bytes,{
       kind:passTable(run.direction,run.city),index:run.index,variant:run.who,duration:run.elapsed,
       step:this.step,points:run.score,weather:run.mode,handling:run.preset
     })
@@ -91,7 +96,9 @@ export class StreetRecorder{
       this.origin=now
     }
     if(now+.01<this.origin+this.count*period)return
-    storePose(this.v,this.count++%capacity*poseSize,p.x,p.z,p.altitude,p.azimuth,p.airPitch,p)
+    const slot=this.count++%capacity
+    const f=storePose(this.v,slot*poseSize,p.x,p.z,p.altitude,p.azimuth,p.airPitch,p,false,true)
+    if(this.axes||f)(this.axes??=new Uint8Array(capacity))[slot]=f
     this.last=now
   }
   finish(g,kind,value){
@@ -109,7 +116,8 @@ export class StreetRecorder{
     const first=Math.min(n,capacity-from)
     tape.set(this.ring.subarray(from*poseSize,(from+first)*poseSize),ghostHeader)
     if(first<n)tape.set(this.ring.subarray(0,(n-first)*poseSize),ghostHeader+first*poseSize)
-    storePose(new DataView(tape.buffer),ghostHeader+poseSize*n,p.x,p.z,p.altitude,p.azimuth,p.airPitch,p)
+    const end=storePose(new DataView(tape.buffer),ghostHeader+poseSize*n,p.x,p.z,p.altitude,p.azimuth,p.airPitch,p,false,true)
+    markAttitude(tape,this.axes,n+1,from,end)
     return stampTape(tape,{kind,variant:p.variant,duration,step:period,points:value,
       weather:g.weather?.mode??'clear',handling:g.handling})
   }

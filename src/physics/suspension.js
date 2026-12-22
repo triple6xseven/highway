@@ -1,3 +1,4 @@
+import {continuousSupport} from './version.js'
 import {bothAxes,landBoth,landEnd,settleBoth,settleEnd} from './endwise.js'
 import {freeRoll,landRoll,rollRadius2,settleRoll,tireSupport} from './air-chassis.js'
 import { clamp } from './assists.js'
@@ -80,7 +81,7 @@ export function airborneRotation(p,dt,speed,grade=0,bankLimit=.34){
 
 // Touchdown velocity is relative to the arriving road. Long jumps on a
 // descending road can be kinder than a short jump onto a rising surface.
-export function touchdown(p,closing,pitchError,setup=null){
+export function touchdown(p,closing,pitchError,setup=null,continuous=false){
   const d=p.dynamics
   const shock=clamp(closing,0,32)
   d.preLanding=d.touchSpeed=shock
@@ -92,11 +93,11 @@ export function touchdown(p,closing,pitchError,setup=null){
     p.pitchRate+=clamp((d.flightRate||0)*.64-(pitchError+p.pitch)*shock*.17,-1.05,1.05)*kick
   }else p.pitchRate+=clamp(pitchError*3.1+(d.flightRate||0)*.6,-.98,.98)*kick
   if(setup&&p.tumbleRoll!=null&&!p.prototype){
-    if(bothAxes(p))landBoth(p,setup,shock,rollRadius2(setup))
+    if(bothAxes(p))landBoth(p,setup,shock,rollRadius2(setup),continuous)
     else{
       if(p.tumbleRoll)landRoll(p,setup,shock)
       else d.bankRate=0
-      if(p.tumblePitch!=null)landEnd(p,setup,shock,pitchError)
+      if(p.tumblePitch!=null)landEnd(p,setup,shock,pitchError,continuous)
     }
   }else p.rollRate+=clamp(d.bankRate||0,-.28,.28)*kick
   p.rollRate+=clamp(shock*.052*Math.sin(p.slip||0),-.76,.76)
@@ -164,12 +165,13 @@ export function loadAxles(p,d,setup,road,dt) {
   d.transfer = clamp(setup.mass*roll/setup.track,-.48*setup.mass*normal,.48*setup.mass*normal)
 }
 
-export function suspend(p,d,setup,dt) {
+export function suspend(p,d,setup,dt,road) {
   if(!p.prototype&&(p.tumbleRoll||d.bankRate||p.tumblePitch||d.endRate)){
-    if(bothAxes(p))settleBoth(p,setup,dt,rollRadius2(setup))
+    const continuous=continuousSupport(road?.version)
+    if(bothAxes(p))settleBoth(p,setup,dt,rollRadius2(setup),continuous)
     else{
       if(p.tumbleRoll!=null&&(p.tumbleRoll||d.bankRate))settleRoll(p,setup,dt)
-      if(p.tumblePitch!=null&&(p.tumblePitch||d.endRate))settleEnd(p,setup,dt)
+      if(p.tumblePitch!=null&&(p.tumblePitch||d.endRate))settleEnd(p,setup,dt,continuous)
     }
   }
   const w = setup.stiffness

@@ -1,7 +1,7 @@
 import {endTouches} from '../physics/endwise.js'
 import {twoPedals} from '../physics/burnout.js'
 import {rampRoll} from '../physics/air-chassis.js'
-import {hasDrive3Rules} from '../physics/version.js'
+import {hasDrive3Rules,continuousSupport} from '../physics/version.js'
 import {enterRoad,roadFloor,railContact,validLocation,portalExit,passGrid,summitSpeed} from './ridge-road.js'
 import {ridgeOf,crest,entryGate} from './climbs.js'
 import {bike,rideValid,strip,rideBike,fly} from './test-rides.js'
@@ -237,7 +237,7 @@ function flight(game,dt,prior,next){
     p.airV-=g*dt
     airborneRotation(p,dt,Math.hypot(p.mx,p.mz))
     p.grade=follow(p.grade,p.airPitch,5.6,dt)
-    if(next.y<=oldY+.34&&endTouches(p,setup,p.altitude-next.y,next.gx*p.mx+next.gz*p.mz-p.airV)){
+    if(next.y<=oldY+.34&&endTouches(p,setup,p.altitude-next.y,next.gx*p.mx+next.gz*p.mz-p.airV,continuousSupport(game.surface.version))){
       const impact=Math.max(0,next.gx*p.mx+next.gz*p.mz-p.airV)
       if(p.flight>.085||impact>2||p.launch!=='Crest')p.landings++
       p.landAt=game.time
@@ -252,7 +252,7 @@ function flight(game,dt,prior,next){
       p.mx-=next.gx*impulse
       p.mz-=next.gz*impulse
       const grade=Math.atan(next.gx*Math.sin(p.azimuth)-next.gz*Math.cos(p.azimuth))
-      const loss=touchdown(p,shock,p.airPitch-grade,setup)
+      const loss=touchdown(p,shock,p.airPitch-grade,setup,continuousSupport(game.surface.version))
       p.rollRate+=clamp((p.bank-Math.atan(next.gx*Math.cos(p.azimuth)+next.gz*Math.sin(p.azimuth)))*shock*.38,-.55,.55)
       p.mx*=1-loss
       p.mz*=1-loss

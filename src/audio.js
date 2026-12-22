@@ -402,10 +402,12 @@ export class Radio {
         this.next=0
       }
       if(stopEffects){
-        quiet(g.effects.gain,t)
+        // Reset the three subordinate gates synchronously as well. A
+        // resumed context must not briefly expose the last driving mix.
+        for(const gate of [g.effects,g.motor,g.engineGate,g.boostGate])quiet(gate.gain,t)
         this.previewing=this.previewBoost=this.driving=this.audition=false
         this.updateAt=0
-        g.motorSound.reset(t)
+        g.motorSound.silence(t,quiet)
         for(const v of [g.wind,g.tyres,g.splash,g.landing,g.swish,g.bell,g.crash,g.crunch,g.clack,
           g.bodyHit,g.tink,g.jet,g.spool,g.ignite])quiet(v.volume,t)
         for(const stop of this.transient)stop()

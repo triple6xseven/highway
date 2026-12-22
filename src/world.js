@@ -1,3 +1,4 @@
+import {damageFlicker} from './visual-grace.js'
 import {ChaseMount,chaseMountAllowed} from './chase-mount.js'
 import {chassisPose} from './tumble-presentation.js'
 import {sceneryOwner} from './scenery-owner.js'
@@ -45,7 +46,7 @@ import { arcadeHeight } from './arcade-track.js'
 import { makeArcadeCity } from './arcade-city.js'
 import { makePrisms } from './prisms.js'
 import { FrameBudget } from './frame-budget.js'
-import {detectDevice,normalizeGraphics,renderCeiling,renderPlan,stockWidePhoneSurface} from './graphics.js'
+import {detectDevice,normalizeGraphics,renderCeiling,renderPlan,stockWidePhoneSurface,wetRoadRelief} from './graphics.js'
 import {makeCabin,inCabin} from './cabin.js'
 import {DriverSeat} from './driver-seat.js'
 import {getSetup} from './physics/profiles.js'
@@ -304,12 +305,18 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   const desktopFacades=!device.ios&&!device.android
   if(desktopFacades)u.facadeRelief={value:0}
   const budget=new FrameBudget()
-  let pending=0,nextQuality,mountainRide=false,surfaceSuspended=false
+  let pending=0,nextQuality,mountainRide=false,roadDriving=false,wetRoadActive=false,surfaceSuspended=false
   const minimum=()=>(device.tier==='compact'||graphics.saver) ? .68 : .8
   budget.reset(plan.target,minimum(),plan.adaptiveQuality)
   const maximum=()=>renderCeiling(plan,quality,devicePixelRatio,w,h,singleView)
-  const widePhonePass=()=>mountainRide&&device.ios&&w>=730&&aspect>=1.55&&!viewport&&!filmFormat&&
-    graphics.target==='auto'&&plan.adaptiveQuality&&!graphics.saver
+  function updateWideRelief(){
+    // Thermal recovery may outlast the rain, but a dry street must not
+    // inherit the extra floor simply by arriving from a mountain pass.
+    wetRoadActive=roadDriving&&!mountainRide&&wetRoadRelief(plan,device,devicePixelRatio,w,h,singleView,
+      u.storm.value.x,wetRoadActive&&budget.wideRelief)
+    return budget.setWidePass((mountainRide||wetRoadActive)&&device.ios&&w>=730&&aspect>=1.55&&!viewport&&!filmFormat&&
+      graphics.target==='auto'&&plan.adaptiveQuality&&!graphics.saver)
+  }
   // Reuse a single scene, multisample target and anti-alias pass.
   // Coalesce rapid presets so the driver sees one buffer resize at rest.
   function size(){
@@ -321,7 +328,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       plan=renderPlan(device,quality,graphics)
       budget.reconfigure(plan.target,minimum(),previous,maximum(),plan.adaptiveQuality,graphics.target==='auto')
     }
-    budget.setWidePass(widePhonePass())
+    updateWideRelief()
     const ratio=budget.scale(maximum())
     const width=Math.round(w*ratio),height=Math.round(h*ratio)
     if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false)
@@ -399,7 +406,8 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   }
   function adaptResolution(dt,driving,mountain,phoneCadence,callbackRate){
     mountainRide=mountain
-    if(budget.setWidePass(widePhonePass())){size();return}
+    roadDriving=driving
+    if(updateWideRelief()){size();return}
     if(pending){
       pending-=dt
       if(pending<=0)size()
@@ -437,12 +445,14 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       model.rotation.set((airborne?Math.atan(otherDeck.grade):otherPlane.pitch)+(car.airPitch||0),
         -Math.atan2(tmp.x,-tmp.z)-(car.yaw||0),airborne?(car.bank??otherPlane.roll):otherPlane.roll,'YXZ')
     }else model.rotation.set(Math.atan(tmp.y)+(car.airPitch||0),-Math.atan2(tmp.x,-tmp.z)-(car.yaw||0),0,'YXZ')
+    model.userData.drive(steering?.angle,steering?.frontSpin,car.brake,car.roll,car.pitch,steering?.rearSpin)
     if(car.tumbleRoll||car.tumblePitch){
+      const inv=1/(Math.hypot(tmp.x,tmp.z)||1),fx=tmp.x*inv,fz=tmp.z*inv
+      const rise=paintedDeck?otherDeck.grade:tmp.y*inv,cross=paintedDeck?otherDeck.crossSlope:0
       const o=model.rotation,v=model.position
-      chassisPose(model,car,v.x,v.y,v.z,o.x,o.y,o.z,car.airPitch||0,car.airY,undefined,car.tumbleRoll,car.tumblePitch)
+      chassisPose(model,car,v.x,v.y,v.z,o.x,o.y,o.z,car.airPitch||0,car.airY,undefined,car.tumbleRoll,car.tumblePitch,rise*fx-cross*fz,rise*fz+cross*fx)
       model.userData.shadow.visible=false
     }
-    model.userData.drive(steering?.angle,steering?.frontSpin,car.brake,car.roll,car.pitch,steering?.rearSpin)
   }
   const mount=new DriveCamera(),nitroView=new NitroView()
   let shakeRoad=true,passLens=false
@@ -649,8 +659,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       spirits(local,magic,eco,menu)
     }
     ramps(race,menu,wet,behind)
-    const flicker=car=>!reduced&&car.invulnerable>0&&Math.cos(car.invulnerable*25)<-.47
-    hero.visible=!fp&&!bonnet&&race.shot!=='rear'&&!flicker(p)
+    hero.visible=!fp&&!bonnet&&race.shot!=='rear'&&!damageFlicker(p,reduced)
     const rollBody=p.tumbleRoll||0,endBody=p.tumblePitch||0
     const bodyTilt=Math.max(Math.abs(rollBody),Math.abs(endBody)),heroY=banked?deckY+p.airY:p.airY
     const fitting=garage&&showroom?.body
@@ -663,7 +672,11 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       showroom.lift=showroom.tilt+((showroom.lift||0)-showroom.tilt)*remaining
     }else if(showroom)showroom.angle=showroom.lift=0
     const modelYaw=fitting?showroom.angle:-p.yaw
-    chassisPose(hero,p,p.x,heroY,0,bodyGrade+p.airPitch,modelYaw,bodyBank,p.airPitch,p.airY,race.setup?.cgHeight,rollBody,endBody)
+    hero.children[0].position.y=.347+travel+shock*(p.dynamics ? .15 : .47)
+    const rev=garage&&preview&&!reduced?preview:null
+    hero.userData.drive(rack.angle,rack.frontSpin,p.brake,p.roll+(rev?.roll||0),p.pitch+shock*.19+(rev?.pitch||0),rack.rearSpin)
+    const supportX=banked?heroDeck.crossSlope:0,supportZ=banked?-heroDeck.grade:bodyTilt?-Math.tan(grade):0
+    chassisPose(hero,p,p.x,heroY,0,bodyGrade+p.airPitch,modelYaw,bodyBank,p.airPitch,p.airY,race.setup?.cgHeight,rollBody,endBody,supportX,supportZ)
     hero.userData.shadow.visible=u.shadowRange.value>0&&p.airY<.1&&bodyTilt<.12
     groundShadow.visible=u.shadowRange.value>0&&!menu&&(p.airY>=.1||bodyTilt>=.12)&&race.shot!=='rear'
     groundShadow.position.x=p.x
@@ -671,9 +684,6 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     groundShadow.rotation.set(roadPitch,-p.yaw,roadRoll,'YXZ')
     groundShadow.scale.setScalar(1+air*.057)
     groundShadow.material.uniforms.shade.value=Math.exp(-.162*air)
-    hero.children[0].position.y=.347+travel+shock*(p.dynamics ? .15 : .47)
-    const rev=garage&&preview&&!reduced?preview:null
-    hero.userData.drive(rack.angle,rack.frontSpin,p.brake,p.roll+(rev?.roll||0),p.pitch+shock*.19+(rev?.pitch||0),rack.rearSpin)
     hero.userData.lamps(u.lampOrigin.value,u.lampSpread.value)
     effects.update(hero,rev||p,dt,fp||race.shot==='rear',reduced,menu,eco,wet,!!rev,cue)
     driver.visible=shade.visible=menu&&!fitting
@@ -697,7 +707,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       const close=slot.model,far=bots[i]
       close.visible=far.visible=false
       slot.display=detail>=.5?close:far
-      if(!overlap&&!behind&&!flicker(car)){
+      if(!overlap&&!behind&&!damageFlicker(car,reduced)){
         const alpha=driver?ghostCoverage(driver,performance.now()):1
         if(detail>.001)pose(close,car,s,slot.rack,0,detail*alpha)
         if(detail<.999)pose(far,car,s,slot.rack,detail*alpha,alpha)
@@ -907,7 +917,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     if(showFlight){
       const pitch=p.airPitch+flightPose.pitch
       chassisPose(hero,p,p.x,heroY+flightPose.rise,0,bodyGrade+pitch,modelYaw,bodyBank,pitch,
-        p.airY+flightPose.rise,race.setup?.cgHeight,rollBody+(flightPose.roll||0),endBody+(flightPose.end||0))
+        p.airY+flightPose.rise,race.setup?.cgHeight,rollBody+(flightPose.roll||0),endBody+(flightPose.end||0),supportX,supportZ)
     }
     try{
       staging?.menu?.(scene)
@@ -916,7 +926,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
         fp&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,race.time,look):undefined)
     }finally{
       if(showFlight){
-        chassisPose(hero,p,p.x,heroY,0,bodyGrade+p.airPitch,modelYaw,bodyBank,p.airPitch,p.airY,race.setup?.cgHeight,rollBody,endBody)
+        chassisPose(hero,p,p.x,heroY,0,bodyGrade+p.airPitch,modelYaw,bodyBank,p.airPitch,p.airY,race.setup?.cgHeight,rollBody,endBody,supportX,supportZ)
       }
       staging?.finish?.()
     }

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
 import {createServer} from 'vite'
 import {ruleset} from '../src/physics/version.js'
+import {getSetup} from '../src/physics/profiles.js'
+import {nominalTyreGrip} from '../src/garage-tyres.js'
 const srv=await createServer({cacheDir:'.local/raw-vite',server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
 await srv.listen()
 let browser
@@ -16,12 +18,30 @@ try{
   const tap=s=>{console.log('Tap',s);return page.locator(s).tap()},load=()=>page.waitForFunction(()=>window.highwayReport?.().draws>0),book=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('highway.afterglow.v1')))
   const workshop=async()=>{await tap('#openGarage');await tap('#garageTuning')},raw='#tunePresets [data-preset=zxc-raw]'
   console.log('Open',base);await page.goto(base);await load();await workshop()
-  await tap('.setupNav [data-page=parts]');await page.locator('#tuneSystem').selectOption('powertrain');await page.locator('#tunePart-engine').selectOption('2')
-  await tap('.setupNav [data-page=quick]');await tap(raw)
-  assert.equal(await page.locator(raw).getAttribute('aria-pressed'),'true');assert.equal((await book()).tuning[31].parts.engine,2)
-  await tap('.setupNav [data-page=parts]');assert(await page.locator('#rawPartsNote').isVisible());assert(!await page.locator('#tunePart-engine').isVisible())
-  await tap('.setupNav [data-page=quick]');await tap('#next');assert(!await page.locator(raw).isVisible());await tap('#prev');assert(await page.locator(raw).isVisible())
-  await tap('#tunePresets [data-preset=street]');await tap('.setupNav [data-page=parts]');assert.equal(await page.locator('#tunePart-engine').inputValue(),'2')
+  const parts='.setupNav [data-page=parts]',quick='.setupNav [data-page=quick]',library='.setupNav [data-page=saved]'
+  const checkGrip=async()=>{
+    const tune=(await book()).tuning[31],stock=nominalTyreGrip(getSetup(31)),fitted=nominalTyreGrip(getSetup(31,tune))
+    const units=v=>v.toFixed(2)+' μ',keys=['frontLong','rearLong','frontCorner','rearCorner']
+    const values=await page.locator('#setupGrip dd').allTextContents()
+    assert.deepEqual(values,keys.map(k=>units(fitted[k])))
+    assert.deepEqual(await page.locator('#setupGrip small').allTextContents(),keys.map(k=>{
+      const delta=+(fitted[k]-stock[k]).toFixed(2);return delta?(delta>0?'+':'−')+units(Math.abs(delta)):'Stock'
+    }))
+    return values
+  }
+  await tap(parts)
+  await page.locator('#tunePart-compound').selectOption('drag');const drag=await checkGrip()
+  await page.locator('#tunePart-compound').selectOption('drift');const drift=await checkGrip()
+  assert(+drag[0].split(' ')[0]>+drift[0].split(' ')[0])
+  await tap('button[aria-label="Increase Grip balance"]');assert.notDeepEqual(await checkGrip(),drift)
+  await page.locator('#tuneSystem').selectOption('powertrain');await page.locator('#tunePart-engine').selectOption('2')
+  await tap(quick);await tap(raw);assert.equal(await page.locator(raw).getAttribute('aria-pressed'),'true');assert.equal((await book()).tuning[31].parts.engine,2)
+  const rawFigures=await checkGrip();await tap(parts);assert(await page.locator('#rawPartsNote').isVisible());assert(!await page.locator('#tunePart-engine').isVisible())
+  await tap(library);await page.locator('#setupName').fill('Raw + parked drift');await tap('#setupSave');assert.equal(await page.locator('#setupSlot option').count(),1)
+  await tap(quick);await tap('#next');assert(!await page.locator(raw).isVisible());await tap('#prev');assert(await page.locator(raw).isVisible())
+  await tap('#tunePresets [data-preset=street]');await tap(parts);assert.equal(await page.locator('#tunePart-engine').inputValue(),'2')
+  await page.locator('#tuneSystem').selectOption('tires');assert.equal(await page.locator('#tunePart-compound').inputValue(),'drift')
+  await tap(library);await tap('#setupLoad');assert.deepEqual(await checkGrip(),rawFigures);assert.equal((await book()).tuning[31].custom.balance,1)
   await tap('.setupNav [data-page=quick]');await tap(raw);await tap('#select');await page.reload();await load();await tap('#arcade');await page.waitForFunction(()=>highwayReport().phase==='drive')
   const report=await page.evaluate(()=>highwayReport());assert.equal(report.setup.preset,'zxc-raw');assert.equal(report.setup.name,'ZXC mobile');assert.equal(report.handling,'pro');assert.equal(report.ruleset,ruleset)
   // Input physics is covered against historical trajectories in zxc-raw.test.js;

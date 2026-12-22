@@ -108,3 +108,33 @@ test('a rolling City duel cuts rewind history without cutting casual invites or 
   rewindToFirst(game,history)
   assert.equal(game.player.s,firstFreeS)
 })
+
+test('releasing a real rewind keeps the local car visible through grace and expiry without Recover',async()=>{
+  const {damageFlicker}=await import('../src/visual-grace.js')
+  const {Arcade}=await import('../src/arcade.js')
+  for(const game of [practice(),new Drift(77),new Arcade(77,0),new City(77)]){
+    const p=game.player,h=new DriveRewind()
+    run(game,44,coast,h);assert(h.begin(game));h.step(game,.05)
+    assert.equal(damageFlicker(p,false),false)
+    h.end(game)
+    const warp=game.warps
+    assert.equal(p.invulnerable,1.1)
+    for(let i=0;i<151;i++){
+      assert.equal(damageFlicker(p,false),false)
+      game.step(dt,coast)
+    }
+    assert.equal(p.invulnerable,0);assert.equal(game.warps,warp)
+  }
+})
+test('recovery grace still protects a car and real damage retains its original flash pattern',async()=>{
+  const {damageFlicker}=await import('../src/visual-grace.js')
+  const {resetRoadCar}=await import('../src/ride-contact.js')
+  const game=practice(),p=game.player
+  resetRoadCar(game);assert.equal(p.invulnerable,1.5)
+  for(let i=0;i<190;i++){assert.equal(damageFlicker(p,false),false);game.step(dt,coast)}
+  assert.equal(p.invulnerable,0)
+  p.impact=.8;p.invulnerable=1.1
+  assert.equal(damageFlicker(p,false),true)
+  assert.equal(damageFlicker(p,true),false)
+  p.invulnerable=1;assert.equal(damageFlicker(p,false),false)
+})

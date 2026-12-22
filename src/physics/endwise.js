@@ -54,22 +54,28 @@ export function flyEnd(p,dt,wind){
 // Height of the mass centre when rocking over a rounded end. Its derivative
 // sets the signed moment arm for gravity (and for the arriving normal
 // impulse). There is no stable nose-standing pose or auto-righting timer.
-function contactArm(a,s){
+// End2 shortened both upper ends as soon as the roof pointed downward;
+// when the side of the bumper was lowest this discontinuously changed H.
+// The successor picks length by the direction of the longitudinal normal,
+// independently of which side of the vertical axis is pointing down. Thus
+// every semi-axis changes only where its squared coefficient vanishes.
+const endLength=(s,sin,down,continuous)=>(down||continuous)?s.wheelbase*(sin<0?1-s.frontWeight:s.frontWeight):s.wheelbase*.46
+function contactArm(a,s,continuous){
   const sin=Math.sin(a),cos=Math.cos(a)
   const h=cos>=0?s.cgHeight:1.28-s.cgHeight
-  const l=cos>=0?s.wheelbase*(sin<0?1-s.frontWeight:s.frontWeight):s.wheelbase*.46
+  const l=endLength(s,sin,cos>=0,continuous)
   return -(l*l-h*h)*sin*cos/Math.hypot(l*sin,h*cos)
 }
-export function landEnd(p,s,shock,gradeError){
+export function landEnd(p,s,shock,gradeError,continuous=false){
   const d=p.dynamics
   if(!p.tumblePitch&&!d.endRate)return
-  const arm=contactArm(p.tumblePitch+gradeError,s),k=pitchRadius2(s)
+  const arm=contactArm(p.tumblePitch+gradeError,s,continuous),k=pitchRadius2(s)
   const j=Math.max(0,shock-arm*d.endRate)/(1+arm*arm/k)
   d.endRate=clamp((d.endRate+j*arm/k)*.73,-7,7)
 }
-export function settleEnd(p,s,dt){
+export function settleEnd(p,s,dt,continuous=false){
   const d=p.dynamics,a=p.tumblePitch
-  const arm=contactArm(a,s),upright=Math.abs(a)<Math.PI/2
+  const arm=contactArm(a,s,continuous),upright=Math.abs(a)<Math.PI/2
   const target=upright?0:Math.sign(a)*Math.PI
   const near=angle(a-target),h=upright?s.cgHeight:1.28-s.cgHeight
   const k=pitchRadius2(s)+h*h+(.5*s.wheelbase)**2
@@ -85,13 +91,16 @@ export function settleEnd(p,s,dt){
 // Extra CG-to-plane clearance when an end rather than the tyres leads a
 // descent. Angular motion is resolved by landEnd; do not allow an early
 // landing on the way up or lift a parked car into a new jump.
-export function endTouches(p,s,height,closing){
+export function endTouches(p,s,height,closing,continuous=false){
   if(height<=0)return true
-  if(!s||!p.tumblePitch||closing<0)return false
-  if(bothAxes(p))return height+s.cgHeight<=combinedLever(p,s).y
+  if(!s||closing<0)return false
+  // Do not lose the lateral support when endwise rotation crosses zero.
+  if(continuous&&p.tumblePitch!=null&&p.tumbleRoll)return height+s.cgHeight<=combinedLever(p,s,true).y
+  if(!p.tumblePitch)return false
+  if(!continuous&&bothAxes(p))return height+s.cgHeight<=combinedLever(p,s,false).y
   const sin=Math.sin(p.tumblePitch),cos=Math.cos(p.tumblePitch)
   const h=cos>=0?s.cgHeight:1.28-s.cgHeight
-  const l=cos>=0?s.wheelbase*(sin<0?1-s.frontWeight:s.frontWeight):s.wheelbase*.46
+  const l=endLength(s,sin,cos>=0,continuous)
   return height+s.cgHeight<=Math.hypot(l*sin,h*cos)
 }
 
@@ -99,11 +108,11 @@ export function endTouches(p,s,height,closing){
 // This is an ellipsoidal support approximation (not two separate landings).
 // Its gravity moments are the negative derivatives of the same height H.
 const lever={roll:0,end:0,y:0}
-function combinedLever(p,s){
+function combinedLever(p,s,continuous){
   const r=p.tumbleRoll,e=p.tumblePitch
   const sr=Math.sin(r),cr=Math.cos(r),se=Math.sin(e),ce=Math.cos(e)
   const down=cr*ce>0,h=down?s.cgHeight:1.28-s.cgHeight,w=.5*s.track
-  const l=down?s.wheelbase*(se<0?1-s.frontWeight:s.frontWeight):s.wheelbase*.46
+  const l=endLength(s,se,down,continuous)
   const cross=w*w*sr*sr+h*h*cr*cr
   const y=Math.sqrt(cross*ce*ce+l*l*se*se)
   lever.y=y;lever.roll=-(w*w-h*h)*sr*cr*ce*ce/y
@@ -113,15 +122,15 @@ function combinedLever(p,s){
 export function bothAxes(p){
   return Math.abs(p.tumblePitch)>.03&&Math.abs(p.tumbleRoll)>.03
 }
-export function landBoth(p,s,shock,k){
-  const d=p.dynamics,c=combinedLever(p,s),j=pitchRadius2(s)
+export function landBoth(p,s,shock,k,continuous=false){
+  const d=p.dynamics,c=combinedLever(p,s,continuous),j=pitchRadius2(s)
   const relative=shock-c.roll*d.bankRate-c.end*d.endRate
   const dv=Math.max(0,relative)/(1+c.roll*c.roll/k+c.end*c.end/j)
   d.bankRate=clamp(.72*(d.bankRate+dv*c.roll/k),-8,8)
   d.endRate=clamp(.73*(d.endRate+dv*c.end/j),-7,7)
 }
-export function settleBoth(p,s,dt,k){
-  const d=p.dynamics,c=combinedLever(p,s),h2=c.y*c.y
+export function settleBoth(p,s,dt,k,continuous=false){
+  const d=p.dynamics,c=combinedLever(p,s,continuous),h2=c.y*c.y
   d.bankRate=clamp(d.bankRate+(9.81*c.roll/(k+h2+c.roll*c.roll)-1.4*d.bankRate)*dt,-9,9)
   d.endRate=clamp(d.endRate+(9.81*c.end/(pitchRadius2(s)+h2+c.end*c.end)-1.4*d.endRate)*dt,-7,7)
   p.tumbleRoll=angle(p.tumbleRoll+d.bankRate*dt)

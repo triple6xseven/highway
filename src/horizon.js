@@ -35,40 +35,54 @@ export function makeHorizon(scene,u){
       vec2 p=vec2((uv.x-sun)*aspect,uv.y-horizon)/scale;
       vec3 ray=normalize(vWorld-cameraPosition);
       vec2 n=ray.xy/(.4+abs(ray.z));
-      float a=length(p-vec2(0.,.047));
-      float solar=exp(-6.9*a);
-      float y=max(0.,p.y);
-      vec3 col=mix(vec3(.99,.31,.51),vec3(.69,.055,.47),smoothstep(.0,.148,y));
-      col=mix(col,vec3(.17,.035,.43),smoothstep(.09,.236,y));
-      col=mix(col,vec3(.023,.018,.17),smoothstep(.17,.34,y));
-      col+=solar*solar*vec3(1.,.51,.02);
-      vec2 q=vec2(n.x*.25+clock*.00084,n.y*1.35);
-      float c=noise(q)*.65+sharp(.68*q)*.35;
-      float wisps=smoothstep(.43,.64,c)*smoothstep(.05,.13,a);
-      col+=wisps*vec3(.6,.21,.23)*(.35+1.6*solar);
-      col-=smoothstep(.59,.76,c)*vec3(.42,.17,.13);
-      if(detail>.5){
-        vec2 stretch=n*vec2(.28,3.8)+vec2(clock*.002,0.);
-        float folds=noise(stretch)+.5*sharp(stretch*1.14)+.25*sharp(stretch*2.35);
-        col+=vec3(.53,.18,.135)*smoothstep(.915,1.18,folds)*smoothstep(.03,.135,a);
-        col+=vec3(.49,.26,.17)*exp(-abs(folds-1.09)*28.)*smoothstep(.03,.13,a);
+      // This is a draw-wide world blend, not screen-space coverage. Skip
+      // the world with zero contribution without breaking mip gradients at
+      // an edge or allocating another shader when the ride crosses water.
+      float stars=0.;
+      if(submerged<1.||magic>.001)stars=texture2D(rough,1.08*n,-1.).r;
+      vec3 col=vec3(0.);
+      if(submerged<1.){
+        float a=length(p-vec2(0.,.047));
+        float solar=exp(-6.9*a);
+        float y=max(0.,p.y);
+        col=mix(vec3(.99,.31,.51),vec3(.69,.055,.47),smoothstep(.0,.148,y));
+        col=mix(col,vec3(.17,.035,.43),smoothstep(.09,.236,y));
+        col=mix(col,vec3(.023,.018,.17),smoothstep(.17,.34,y));
+        col+=solar*solar*vec3(1.,.51,.02);
+        vec2 q=vec2(n.x*.25+clock*.00084,n.y*1.35);
+        float c=noise(q)*.65+sharp(.68*q)*.35;
+        float wisps=smoothstep(.43,.64,c)*smoothstep(.05,.13,a);
+        col+=wisps*vec3(.6,.21,.23)*(.35+1.6*solar);
+        col-=smoothstep(.59,.76,c)*vec3(.42,.17,.13);
+        if(detail>.5){
+          vec2 stretch=n*vec2(.28,3.8)+vec2(clock*.002,0.);
+          float folds=noise(stretch)+.5*sharp(stretch*1.14)+.25*sharp(stretch*2.35);
+          col+=vec3(.53,.18,.135)*smoothstep(.915,1.18,folds)*smoothstep(.03,.135,a);
+          col+=vec3(.49,.26,.17)*exp(-abs(folds-1.09)*28.)*smoothstep(.03,.13,a);
+        }
+        col+=smoothstep(.81,.985,stars)*smoothstep(.12,.32,y)*vec3(.77,.74,1.);
+        col=mix(col,col*vec3(.81,.69,1.14)+vec3(.04,.015,.11),dusk*.56);
+        if(submerged==0.){
+          gl_FragColor=sRGBTransferEOTF(vec4(col,1.));
+          return;
+        }
       }
-      float stars=texture2D(rough,1.08*n,-1.).r;
-      col+=smoothstep(.81,.985,stars)*smoothstep(.12,.32,y)*vec3(.77,.74,1.);
-      col=mix(col,col*vec3(.81,.69,1.14)+vec3(.04,.015,.11),dusk*.56);
       vec2 drift=n*vec2(.73,.081);
       float rays=pow(smoothstep(.34,.8,noise(drift+clock*.001)),2.);
-      float depth=smoothstep(-.012,.21,p.y);
-      vec3 deep=mix(vec3(.13,.065,.37),vec3(.014,.22,.46),depth);
-      deep+=vec3(.01,.58,.58)*smoothstep(.15,.43,p.y);
-      deep+=vec3(.15,.68,.77)*(depth+.18)*rays*.52;
-      deep+=vec3(.16,.76,.96)*exp(-length((p-vec2(0.,.28))*vec2(1.7,2.1))*4.2);
-      deep+=vec3(.55,.02,.54)*exp(-abs(p.y)*17.)*.42;
-      vec2 ocean=ray.xz/(max(.03,ray.y)+.07);
-      float surface=noise(ocean*.13+clock*.003)+sharp(ocean*.089-clock*.004);
-      deep+=vec3(.17,.55,.72)*smoothstep(.17,.72,ray.y)*pow(1.-min(1.,abs(surface-1.)),6.);
-      float shaft=noise(vec2(ray.x*.97,ray.z*.192)+vec2(.006*clock,.0));
-      deep+=vec3(.028,.12,.19)*smoothstep(.37,.72,shaft)*depth;
+      vec3 deep=vec3(0.);
+      if(magic<1.){
+        float depth=smoothstep(-.012,.21,p.y);
+        deep=mix(vec3(.13,.065,.37),vec3(.014,.22,.46),depth);
+        deep+=vec3(.01,.58,.58)*smoothstep(.15,.43,p.y);
+        deep+=vec3(.15,.68,.77)*(depth+.18)*rays*.52;
+        deep+=vec3(.16,.76,.96)*exp(-length((p-vec2(0.,.28))*vec2(1.7,2.1))*4.2);
+        deep+=vec3(.55,.02,.54)*exp(-abs(p.y)*17.)*.42;
+        vec2 ocean=ray.xz/(max(.03,ray.y)+.07);
+        float surface=noise(ocean*.13+clock*.003)+sharp(ocean*.089-clock*.004);
+        deep+=vec3(.17,.55,.72)*smoothstep(.17,.72,ray.y)*pow(1.-min(1.,abs(surface-1.)),6.);
+        float shaft=noise(vec2(ray.x*.97,ray.z*.192)+vec2(.006*clock,.0));
+        deep+=vec3(.028,.12,.19)*smoothstep(.37,.72,shaft)*depth;
+      }
       if(magic>.001){
         // A rotating ocean seen from below. Ripples pull the light into a
         // vortex while the occultation and the stars stay in focus.

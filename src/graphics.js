@@ -51,6 +51,14 @@ export function stockWidePhoneSurface(plan,dpr,width,height,singleView=true){
   return height<=540&&aspect>=1.55||height<=600&&aspect>=2&&dpr>=2
 }
 
+// A downpour on ordinary streets can exhaust the same last surface as a
+// mountain. This only makes the smaller buffer *eligible* for FrameBudget's
+// slow-window test, never a quality change merely because it started raining.
+export function wetRoadRelief(plan,device,dpr,width,height,singleView,rain,active){
+  return device.ios&&stockWidePhoneSurface(plan,dpr,width,height,singleView)&&
+    (rain>=.2||active)
+}
+
 export function renderCeiling(plan,quality,dpr,width,height,singleView=true){
   const pixels=Math.sqrt(plan.cap/(width*height))
   // Wide phone views submit more of the horizon to the 3D scene *and* to

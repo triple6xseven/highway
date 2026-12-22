@@ -10,7 +10,7 @@ import {pathToFileURL} from 'node:url'
 // submissions after recording the world transforms (not the draw decisions).
 // node tests/arcade-jump-visual.mjs . /tmp/jump.json [--hz=60,90]
 const root=resolve(process.argv[2]??'.'),outfile=process.argv[3]
-const end=process.argv.includes('--end'),edge=end||process.argv.includes('--edge')
+const compound=process.argv.includes('--compound-contact'),end=compound||process.argv.includes('--end'),edge=end||process.argv.includes('--edge')
 const hz=(process.argv.find(s=>s.startsWith('--hz='))?.slice(5)??'60,90').split(',').map(Number)
 const req=createRequire(join(root,'package.json'))
 const {chromium}=req('playwright')
@@ -56,13 +56,13 @@ try{
     p.on('console',m=>{if(/Shader Error|INVALID_(?:OPERATION|VALUE|ENUM)|GL_OUT_OF_MEMORY|Context Lost/i.test(m.text()))errors.push(m.text())})
     await ctx.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort())
     await ctx.routeWebSocket('**/*',s=>s.close())
-    await p.addInitScript(({edge,end})=>{
+    await p.addInitScript(({edge,end,compound})=>{
       Object.defineProperty(navigator,'onLine',{value:false})
       Object.defineProperty(navigator,'getGamepads',{value:()=>[]})
       localStorage.setItem('highway.afterglow.v1',JSON.stringify({quickMode:'solo',quality:'high',muted:true,
         view:'chase',handling:'sport',weather:'clear',cityCameraShake:true,thumbDefaultsRevision:20,
         graphics:{adaptiveQuality:false,aa:'none',effects:'full',resolution:75,shadows:'auto',reflections:'full'}}))
-      const q=globalThis.jumpQa={seed:321,edge,end,frames:[],ticks:[],painted:new Set()}
+      const q=globalThis.jumpQa={seed:321,edge,end,compound,frames:[],ticks:[],painted:new Set()}
       q.tick=(g,p,command)=>{
         if(g.city||g.course||!q.capture)return
         const d=p.dynamics
@@ -113,7 +113,7 @@ try{
             }
           }
         }
-        q.frames.push({tag,minMesh,minTyre,grade,k:q.ticks.length,t:g.time,dt,s:p.s,body:m.position.toArray(),bodyAngles:m.rotation.toArray(),
+        q.frames.push({tag,minMesh,minTyre,grade,roll:p.tumbleRoll,end:p.tumblePitch,k:q.ticks.length,t:g.time,dt,s:p.s,body:m.position.toArray(),bodyAngles:m.rotation.toArray(),
           spring:body.position.toArray(),springAngles:body.rotation.toArray(),point:points.map(v=>v.toArray()),
           camera:c.position.toArray(),camAngles:c.rotation.toArray(),fov:c.fov,air,shock,
           physics:{v:p.v,air:p.airY,vy:p.airV,airborne:p.airborne,land:p.landings,flight:d?.flightAngle,pitch:p.pitch,heave:d?.deflection},
@@ -121,7 +121,7 @@ try{
         if(q.painted.has(tag))return false
         q.painted.add(tag);return true
       }
-    },{edge,end})
+    },{edge,end,compound})
     await p.goto(url);await p.waitForFunction(()=>window.jumpQa.animate&&window.highwayReport?.().draws>0)
     await p.locator('#arcade').click()
     await p.waitForFunction(()=>highwayReport().phase==='drive'&&highwayReport().arcade)
@@ -144,12 +144,13 @@ try{
       // Set approach position/speed, and yaw on the oblique approach.
       // No pitch, roll, angular rate or impulse is injected.
       const {race,p}=jumpQa.state(),r=race.ramps[0]
-      if(jumpQa.end)Object.assign(p,{x:r.x+.8,s:r.s-.8,v:85,yaw:.85,airY:r.height*(1-.8/r.length)})
+      if(jumpQa.compound)Object.assign(p,{x:r.x+.72,s:r.s-.8,v:85,yaw:1.05,airY:r.height*(1-.8/r.length)})
+      else if(jumpQa.end)Object.assign(p,{x:r.x+.8,s:r.s-.8,v:85,yaw:.85,airY:r.height*(1-.8/r.length)})
       else Object.assign(p,{x:r.x+1.56,s:r.s-r.length-1,v:85})
       p.dynamics.longitudinal=p.dynamics.frontWheel=p.dynamics.rearWheel=p.v*Math.cos(p.yaw)
     })
     await p.keyboard.down('ArrowUp');await p.keyboard.down('ShiftLeft')
-    try{tickNow=await advance(end?334:edge?175.5:177)}finally{await p.keyboard.up('ShiftLeft');await p.keyboard.up('ArrowUp')}
+    try{tickNow=await advance(compound?338.85:end?334:edge?175.5:177)}finally{await p.keyboard.up('ShiftLeft');await p.keyboard.up('ArrowUp')}
     const receipt=await p.evaluate(()=>{
       const r=highwayReport(),gl=jumpQa.graphics.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info')
       return {build:r.build,phase:r.phase,arcade:r.arcade,handling:r.handling,hits:r.hits,lost:r.lost,
@@ -169,6 +170,13 @@ try{
       assert(clearance>=-.005,'visible shell through deck: '+clearance)
       const tyres=end?Math.min(...samples.map(f=>f.minTyre)):null
       if(end)assert(tyres>=-.005,'visible tyre through deck: '+tyres)
+      if(compound){
+        const near=samples.filter(f=>f.physics.land&&!f.physics.airborne&&Math.cos(f.roll)<-.94&&Math.cos(f.end)<-.94)
+        assert(near.length>=4,'actual dual inversion at touchdown')
+        const hover=Math.max(...near.map(f=>Math.min(f.minMesh,f.minTyre)))
+        assert(hover<.015,'air gap below the landed chassis: '+hover)
+        console.log(JSON.stringify({compound:true,nearGround:near.length,hover}))
+      }
       assert(receipt.ticks.some(t=>t.land===1),'land through the production loop')
       console.log(JSON.stringify({edge:true,end,fps,spin,clearance,tyres,samples:samples.length,land:receipt.ticks.find(t=>t.land===1).s}))
     }else{

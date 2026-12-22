@@ -26,18 +26,31 @@ export const environment=coverageGLSL+ocean+`
   // Advect two banks over the repeating world in whole spatial cycles.
   // Bright window cores penetrate farther than concrete at street level.
   vec3 veil(vec3 c, float range, vec3 world){
-    if(storm.z<.002||abyss>.99)return c;
-    vec2 p=world.xz*.002908882;
-    float current=sin(p.x*19.+p.y*11.+clock*.081);
-    float eddy=sin(p.y*33.-p.x*8.-clock*.063);
-    float layer=1.-smoothstep(1.,26.,world.y-cameraPosition.y+current*4.+eddy*3.);
-    float bank=layer*(.62+.23*current+.15*eddy);
+    if(storm.z<.002||abyss>.99||range<=6.)return c;
+    // The veil starts at six metres. Its two moving waves displace the
+    // top of the bank by at most 4+3 m. Above 26+7 m the layer is zero;
+    // past the last tint band even its moving hue is entirely overwritten.
+    bool above=world.y-cameraPosition.y>=33.;
+    bool distant=range>=.82*reach;
+    float current=0.,bank=0.;
+    if(!above||!distant){
+      vec2 p=world.xz*.002908882;
+      current=sin(p.x*19.+p.y*11.+clock*.081);
+      if(!above){
+        float eddy=sin(p.y*33.-p.x*8.-clock*.063);
+        float layer=1.-smoothstep(1.,26.,world.y-cameraPosition.y+current*4.+eddy*3.);
+        bank=layer*(.62+.23*current+.15*eddy);
+      }
+    }
     float reachFog=smoothstep(6.,66.,range);
     float thick=storm.z*(.25+.75*storm.z)*reachFog*(.26+.54*bank);
     float hot=smoothstep(.57,1.18,max(c.x,max(c.y,c.z)));
-    vec3 glow=mix(vec3(.21,.49,.59),vec3(.53,.19,.53),.5+.5*current);
-    vec3 cloud=mix(haze,glow,.48+.27*bank);
-    cloud=mix(cloud,haze,smoothstep(.44*reach,.82*reach,range));
+    vec3 cloud=haze;
+    if(!distant){
+      vec3 glow=mix(vec3(.21,.49,.59),vec3(.53,.19,.53),.5+.5*current);
+      cloud=mix(haze,glow,.48+.27*bank);
+      cloud=mix(cloud,haze,smoothstep(.44*reach,.82*reach,range));
+    }
     return mix(c,cloud,thick*(1.-.55*hot)*(1.-abyss));
   }
   vec3 fogCity(vec3 c, float range){

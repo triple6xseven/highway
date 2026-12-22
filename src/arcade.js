@@ -1,7 +1,7 @@
 import {endTouches} from './physics/endwise.js'
 import {collection} from './collection.js'
 import {rampRoll} from './physics/air-chassis.js'
-import { travelLimit,hasDrive3Rules } from './physics/version.js'
+import { travelLimit,hasDrive3Rules,continuousSupport } from './physics/version.js'
 import { stepWeather } from './conditions.js'
 import { driveArcade } from './physics/session.js'
 import {resetContact} from './physics/vehicle.js'
@@ -119,7 +119,7 @@ function drive(p,dt,input,traction){
   return slope
 }
 
-function jump(p,dt,ramps,slope,start,setup){
+function jump(p,dt,ramps,slope,start,setup,continuous){
   const ground=arcadeHeight(p.s)
   const modern=p.dynamics?.deflection!=null
   p.recovery=Math.max(0,p.recovery-dt)
@@ -161,12 +161,12 @@ function jump(p,dt,ramps,slope,start,setup){
       }
       return
     }
-    if(endTouches(p,setup,p.airY,slope*p.v-p.airV)){
+    if(endTouches(p,setup,p.airY,slope*p.v-p.airV,continuous)){
       p.airY=0
       p.airborne=false
       if(p.flight>.18)p.landings++
       if(modern){
-        const loss=touchdown(p,slope*p.v-p.airV,p.airPitch,setup)
+        const loss=touchdown(p,slope*p.v-p.airV,p.airPitch,setup,continuous)
         p.v*=1-loss
         p.vx*=1-loss
         p.dynamics.flightGravity=0
@@ -711,7 +711,7 @@ export class Arcade {
     const traction=stepWeather(this)
     const slope=this.handling?driveArcade(this,dt,input):drive(p,dt,input,traction)
     this.updateRamps()
-    jump(p,dt,this.ramps,slope,start,hasDrive3Rules(this.surface?.version)?this.setup:null)
+    jump(p,dt,this.ramps,slope,start,hasDrive3Rules(this.surface?.version)?this.setup:null,continuousSupport(this.surface?.version))
     if(this.duel)sharedTraffic(this)
     else moveTraffic(this,dt)
     const c=Math.cos(p.yaw),s=Math.sin(p.yaw)

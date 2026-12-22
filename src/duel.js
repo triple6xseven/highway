@@ -158,6 +158,9 @@ export class Duel {
         this.records?.sample(race.time,state,this.theirs)
         for(const entry of this.extras??[])entry.records?.sample(race.time,state,entry.theirs)
       }
+      // Open Downhill/Drift also have manual Recover/Retry. Ordinary
+      // unwarped poses keep their original wire size; older peers may omit it.
+      if(this.openLAN&&!this.arcade&&race.warps>0)state.warps=race.warps
       const car=pose(p,this.arcade)
       if(parked){
         car.v=car.vx=car.nitro=0
@@ -191,14 +194,22 @@ export class Duel {
       return
     }
     if(o.type!=='state'||this.theirs?.done||!o.car||!Number.isFinite(o.time)||o.time<(this.theirs?.time??0))return
+    const roam=this.arcade||this.openLAN
+    const warp=roam?Math.floor(limit(o.warps,0,1e12)):0,lastWarp=this.previous?.warps??0
+    // A restart is a new position at potentially the same simulation time.
+    // Once that generation arrived, no older car (or nested seat) can undo it.
+    if(roam&&warp<lastWarp)return
     const car=pose(o.car,this.arcade)
     const value=this.drift?limit(o.value,0,1e8):Math.floor(car.s)
     this.theirs={value,done:!this.openLAN&&!this.arcade&&o.done===true,alive:!!this.openLAN||this.arcade||o.alive===true,time:limit(o.time,0,this.arcade?1e15:1e9)}
     if(this.arcade){
-      for(const field of ['travel','hits','jumps','points','warps']){
+      for(const field of ['travel','hits','jumps','points']){
         this.theirs[field]=Math.floor(limit(o[field],0,1e12))
       }
-      if(this.theirs.warps>(this.previous?.warps??0)||Math.abs(car.s-this.remote.s)>95){
+    }
+    if(this.arcade||this.openLAN&&o.warps!==undefined){
+      this.theirs.warps=warp
+      if(warp>lastWarp||this.arcade&&Math.abs(car.s-this.remote.s)>95){
         Object.assign(this.remote,car)
         this.remote.tumbleRoll=car.tumbleRoll||0
         this.remote.tumblePitch=car.tumblePitch||0
@@ -207,7 +218,7 @@ export class Duel {
     this.previous={...this.theirs,car}
     this.remoteDistance=car.s
     this.lastReceived=performance.now()
-    this.passenger?.receive(o.mate,this.lastReceived)
+    this.passenger?.receive(o.mate,this.lastReceived,o.time)
     this.check()
   }
 

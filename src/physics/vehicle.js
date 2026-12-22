@@ -102,7 +102,7 @@ export function stepVehicle(p,dt,command=empty,setup,road=empty) {
     const inertia=.17*setup.wheelbase**2+setup.cgHeight**2
     d.wheelImpulse=clamp(.024*setup.radius*(d.frontWheel+d.rearWheel-spin)/inertia,-.09,.09)
     d.flightRate+=d.wheelImpulse
-  }else suspend(p,d,setup,dt)
+  }else suspend(p,d,setup,dt,road)
 
   // Resolve forces in a fixed tangent before rotating into the next road
   // frame. Rotating velocity exactly avoids adding energy in tight bends.

@@ -185,6 +185,9 @@ export class Drift {
   step(dt, input = idle) {
     const p = this.player
     this.time += dt
+    // Unlike Race/Arcade the old drift state has no shield until a real
+    // rewind or recovery. Leave untouched archives without that field.
+    if(p.invulnerable>0)p.invulnerable=Math.max(0,p.invulnerable-dt)
     this.cooldown = Math.max(0, this.cooldown-dt)
     p.impact = Math.max(0, p.impact-this.impactPeak*dt/.32)
     const traction=stepWeather(this)

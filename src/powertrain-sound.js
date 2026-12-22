@@ -137,6 +137,13 @@ export function makePowertrain(ctx,bus,{tone,filter,hiss,follow,envelope}){
     last=0
     nextBurst=0
   }
+  // A page may suspend the audio clock before a gain ramp can finish.
+  // Clear the sustained sources and invalidate their cached automation too;
+  // the next real drive sample re-arms them, even at exactly the old RPM.
+  function silence(t,quiet){
+    reset(t)
+    for(const voice of [engine,inlet,hissLoad,whine,rattle,flutter,...oneShots])quiet(voice.volume,t)
+  }
   function burst(now,amp,lifting){
     const t=now+(lifting ? .024 : 0)
     const snap=character?.transients??1
@@ -244,7 +251,7 @@ export function makePowertrain(ctx,bus,{tone,filter,hiss,follow,envelope}){
     follow(whine.pitch,spec.whine?cycle*(spec.ratio||24):550+pressure*rev*2170,t,spec.whine ? .035 : .114,2)
     follow(whine.volume,character?Math.min(.030,whineLevel)*(.77+.17*power)*shade:whineLevel,t,.067,.0002)
   }
-  return {engine,inlet,play,reset}
+  return {engine,inlet,play,reset,silence}
 }
 
 export const voiceFor=i=>engines[i]?.voice||engines[0].voice

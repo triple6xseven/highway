@@ -26,6 +26,10 @@ export class PassengerLink {
     const b=g.companion
     if(!b)return
     const m=this.match,p=b.player,stopped=!!m.localAway
+    // A replacement may use the very same name/finish and reset its warp
+    // counter. The usual first seat costs no bytes; subsequent lifetimes use
+    // their first sequence as an epoch, even if an introduction was lost.
+    if(this.local!==b)this.seatRun=this.seq?this.seq+1:0
     if(now>=this.nextWho||this.local!==b){
       this.local=b
       this.nextWho=now+(this.seq<4?180:1900)
@@ -35,6 +39,7 @@ export class PassengerLink {
     const car=g.city?snapshot(p,stopped):pose(p,m.arcade)
     if(stopped&&!g.city)car.v=car.vx=car.nitro=0
     const packet={seq:++this.seq,car,who:this.pendingWho,warp:b.warps||0,safe:now<b.match.localSafeUntil||undefined}
+    if(this.seatRun)packet.seatRun=this.seatRun
     const tread=g.city&&encodeTread(p,stopped)
     if(tread)packet.tread=tread
     return packet
@@ -44,18 +49,42 @@ export class PassengerLink {
   accepted(seq){
     if(seq===this.seq)this.pendingWho=undefined
   }
-  receive(data,now){
+  receive(data,now,carrier){
     const m=this.match
-    let d=this.peer
-    if(!data||!Number.isSafeInteger(data.seq)||data.seq<=(d?.sequence||0)||
-       !data.car||!Number.isInteger(data.warp)||data.warp<0||data.warp>1e8)return
     const g=this.race()
     if(g.match!==m||!m.previous)return
+    let d=this.peer
+    // Every authored primary snapshot includes its own passenger when present.
+    // Its first accepted omission is therefore a departure, not a 3.2 s wait.
+    // City sequences and road timestamps are already ordered at the decoder.
+    // Don't let a late equal-time road copy attach a retired passenger.
+    if(carrier!==undefined){
+      const last=this.lastCarrier??-1
+      if(carrier<last||carrier===last&&(this.absent||data===undefined))return
+      this.lastCarrier=carrier
+      if(data===undefined){
+        this.absent=true
+        if(d)this.removePeer()
+        return
+      }
+    }
+    if(!data||!Number.isSafeInteger(data.seq)||data.seq<=(this.receivedSeq||0)||
+       !data.car||!Number.isInteger(data.warp)||data.warp<0||data.warp>1e8)return
     const car=m.city?readPose(data.car):data.car
     if(!car||!m.city&&(!Number.isFinite(car.s)||!Number.isFinite(car.x)||!Number.isFinite(car.v)))return
+    const run=data.seatRun??0
+    if(!Number.isSafeInteger(run)||run<(this.receivedRun??0)||run>data.seq)return
+    if(d&&run!==(this.receivedRun??0)){this.removePeer();d=null}
+    this.receivedRun=run
+    const friend=data.who?profile(data.who):null
+    // A detach/rejoin can fit between two accepted carrier packets. Only
+    // compare sanitized profile fields on periodic introductions, never poses.
+    if(d&&friend&&JSON.stringify(d.friend)!==JSON.stringify(friend)){
+      this.removePeer()
+      d=null
+    }
     if(!d){
-      if(!data.who)return
-      const friend=profile(data.who)
+      if(!friend)return
       if(m.city)d=driver(friend,this.seat)
       else{
         // Reuse ordinary road interpolation without a second clock owner.
@@ -81,7 +110,8 @@ export class PassengerLink {
       d.receive({type:'state',id:m.id,time:m.previous.time,car,alive:true,warps:data.warp})
       if(initial)Object.assign(d.remote,d.previous.car)
     }
-    d.sequence=data.seq
+    this.absent=false
+    this.receivedSeq=d.sequence=data.seq
     d.lastReceived=now
     d.protection=data.safe===true?now+310:0
     d.safeUntil=Math.max(m.safeUntil||0,d.protection)

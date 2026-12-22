@@ -98,7 +98,11 @@ export class CoDrive{
     if(!this.#ownsRide())return
     delete a.companion
     delete a.sideDriver
-    delete a.localRiders
+    // We owned one local camera, not the online passenger on the other
+    // machine. Restore the same single-screen roster as a normal introduction.
+    const m=a.match,guest=a.secondGuest
+    if(guest&&m?.passenger?.peer===guest)a.localRiders=[...(m.drivers??[m]),guest]
+    else delete a.localRiders
   }
   sync(now){
     if(!this.#ownsRide())return
