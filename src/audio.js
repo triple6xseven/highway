@@ -323,17 +323,25 @@ export class Radio {
       for(const v of voices)v.g=v.ctx=null
     }
     return {voices,resume(){
-      if(globalThis.document?.hidden)return
+      if(!ctx||globalThis.document?.hidden)return
       for(const voice of voices)voice.setPageSound(true,true,false)
       voices[0].resumeContext(ctx,true)
     },suspend(){
+      if(!ctx)return
       for(const voice of voices)voice.setPageSound(false,false,false)
       voices[0].suspendContext(ctx)
-    },
-      close(){
-        ctx?.removeEventListener?.('statechange',voices[0].parkIfHidden)
-        ctx?.close().catch(()=>{});ctx=null
-      }}
+    },close(){
+      if(!ctx)return
+      const closing=ctx
+      ctx=null
+      // Retire both seat graphs before closing their one shared context.
+      // A late input, focus event or resume promise must not reach it.
+      try{voices[0].detachGraph()}finally{
+        try{voices[1].detachGraph()}finally{
+          if(closing.state!=='closed')closing.close().catch(()=>{})
+        }
+      }
+    }}
   }
   unlock(stream=false,gesture=false) {
     if (!this.pageOutput||(!stream && !this.music && !this.sfx)) return
@@ -420,16 +428,29 @@ export class Radio {
     if(!output&&controlContext)this.suspendContext(this.ctx)
   }
 
-  close(){
-    this.setPageSound(false,false,false)
+  detachGraph(){
     const ctx=this.ctx
-    ctx?.removeEventListener?.('statechange',this.parkIfHidden)
-    this.ctx=this.g=null
-    if(ctx&&ctx.state!=='closed')ctx.close().catch(()=>{})
+    try{this.setPageSound(false,false,false)}finally{
+      ctx?.removeEventListener?.('statechange',this.parkIfHidden)
+      this.ctx=this.g=this.resuming=this.suspending=null
+      this.transient.clear()
+      this.stopRecovery=null
+    }
+  }
+
+  close(){
+    const ctx=this.ctx
+    try{this.detachGraph()}finally{
+      if(ctx&&ctx.state!=='closed')ctx.close().catch(()=>{})
+    }
   }
 
   oneShot(source,cleanup){
-    const finish=()=>{this.transient.delete(stop);cleanup()}
+    const finish=()=>{
+      if(!this.transient.delete(stop))return
+      source.onended=null
+      cleanup()
+    }
     const stop=()=>{
       source.onended=null
       try{source.stop()}catch{}

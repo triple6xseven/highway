@@ -45,11 +45,24 @@ try{
         show()
         await until(()=>ctx.state==='running'&&ctx.currentTime>t,'visible restore did not tick')
       }
+      const [left,right]=seats.voices,{ctx}=left
+      const primary=radio.ctx
+      const create=ctx.createOscillator.bind(ctx)
+      let allocated=0
+      ctx.createOscillator=()=>{allocated++;return create()}
+      left.chord([43,55]);right.horn()
+      if(allocated!==4)throw Error('real transient voices were not started')
+      seats.close()
+      await until(()=>ctx.state==='closed','retired shared audio did not close')
+      seats.resume();seats.suspend();seats.close()
+      left.chord([44,56]);right.horn()
+      if(allocated!==4||left.ctx||right.ctx||left.g||right.g||primary.state!=='running')
+        throw Error('retired local seat changed after close')
     }finally{seats.close();radio.close()}
     return result
   })
   assert.deepEqual(result,[0,0])
-  console.log('Primary and two-seat contexts: both audio clocks stopped for the full 200ms after unsolicited resume, then advanced after restore.')
+  console.log('Primary and two-seat contexts: both audio clocks stopped for the full 200ms after unsolicited resume, then advanced after restore. Closing both seats released one shared context and ignored stale calls.')
 }finally{
   await browser?.close()
   await server.close()

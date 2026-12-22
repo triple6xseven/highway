@@ -25,7 +25,10 @@ export function createRecords(saved,save,storage,notify,shared){
   const id=saved.driverId
   let data={}
   if(!shared)try{data=JSON.parse(storage.getItem(key))||{}}catch{}
-  const pairs=shared??new Map()
+  // One disk key represents the whole profile, even when several crew seats
+  // have independent ride baselines. Any page/lobby flush must see all edits.
+  const ledger=shared??{pairs:new Map(),dirty:false,warned:false}
+  const {pairs}=ledger
   if(data.id===id&&Array.isArray(data.pairs)){
     for(const item of data.pairs){
       if(valid(item?.id)&&item.id!==id&&typeof item.nick==='string'){
@@ -33,16 +36,32 @@ export function createRecords(saved,save,storage,notify,shared){
       }
     }
   }
-  let peer=null,baseline=null,dirty=false,warned=false,nextWrite=0
+  let peer=null,baseline=null,nextWrite=0
   function flush(){
-    if(!dirty)return
+    if(!ledger.dirty)return
     try{
       storage.setItem(key,JSON.stringify({id,pairs:[...pairs.values()]}))
-      dirty=false
+      ledger.dirty=false
     }catch{
-      if(!warned)notify?.('Stats are only available for this session.')
-      warned=true
+      if(!ledger.warned)notify?.('Stats are only available for this session.')
+      ledger.warned=true
     }
+  }
+  function raise(row,key,value){
+    if(value>row[key]){row[key]=value;ledger.dirty=true}
+  }
+  function stageDriver(base,out,info){
+    if(!info)return
+    raise(out,'metres',base.metres+count(info.travel,1e12))
+    raise(out,'jumps',base.jumps+count(info.jumps))
+    raise(out,'hits',base.hits+count(info.hits))
+    raise(out,'best',count(info.points,1e12))
+  }
+  function stageRide(local,remote){
+    if(!peer||!baseline||!local)return
+    if(peer.rides!==baseline.rides+1){peer.rides=baseline.rides+1;ledger.dirty=true}
+    stageDriver(baseline.mine,peer.mine,local)
+    stageDriver(baseline.other,peer.other,remote)
   }
   function totals(except){
     let wins=0,losses=0,draws=0
@@ -62,14 +81,14 @@ export function createRecords(saved,save,storage,notify,shared){
     peer=baseline=null
   }
   return {
-    id,totals,stats,reset,flush,
-    fork:()=>createRecords(saved,save,storage,notify,pairs),
+    id,totals,stats,reset,flush,stageRide,
+    fork:()=>createRecords(saved,save,storage,notify,ledger),
     list:()=>[...pairs.values()].reverse().map(stats),
     // Only the accepted peer gets this ID and their own head-to-head record.
     connect(other,nick,send){
       if(!valid(other)||other===id)return
       if(peer){
-        if(peer.id===other&&nick!==peer.nick){peer.nick=nick;dirty=true;flush()}
+        if(peer.id===other&&nick!==peer.nick){peer.nick=nick;ledger.dirty=true;flush()}
         return
       }
       peer=pairs.get(other)??{id:other,...record()}
@@ -79,7 +98,7 @@ export function createRecords(saved,save,storage,notify,shared){
       const outside=totals(peer)
       send({type:'duo',for:other,from:id,mine:peer.mine,other:peer.other,
         draws:peer.draws,rides:peer.rides,away:outside.wins,home:outside.losses})
-      dirty=true
+      ledger.dirty=true
       flush()
     },
     receive(m){
@@ -91,7 +110,7 @@ export function createRecords(saved,save,storage,notify,shared){
       peer.rides=Math.max(peer.rides,copy.rides)
       peer.away=copy.away
       peer.home=copy.home
-      dirty=true
+      ledger.dirty=true
       flush()
     },
     finish(winner){
@@ -99,7 +118,7 @@ export function createRecords(saved,save,storage,notify,shared){
       const before=totals().rating
       if(winner===-1)peer.draws++
       else (winner===0?peer.mine:peer.other).wins++
-      dirty=true
+      ledger.dirty=true
       flush()
       const rating=totals().rating
       return {rating,delta:rating-before}
@@ -110,18 +129,7 @@ export function createRecords(saved,save,storage,notify,shared){
       nextWrite=0
     },
     sample(time,local,remote){
-      if(!peer||!baseline||!local)return
-      peer.rides=baseline.rides+1
-      for(const side of ['mine','other']){
-        const info=side==='mine'?local:remote
-        if(!info)continue
-        const base=baseline[side],out=peer[side]
-        out.metres=Math.max(out.metres,base.metres+count(info.travel,1e12))
-        out.jumps=Math.max(out.jumps,base.jumps+count(info.jumps))
-        out.hits=Math.max(out.hits,base.hits+count(info.hits))
-        out.best=Math.max(out.best,count(info.points,1e12))
-      }
-      dirty=true
+      stageRide(local,remote)
       if(time>=nextWrite){flush();nextWrite=time+5}
     },
     leaveRide(){flush();baseline=null}

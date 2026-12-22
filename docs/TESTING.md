@@ -134,6 +134,8 @@ For late-session checks, `node --expose-gc tests/city-history-ride-soak.mjs` kee
 
 The extended Help log is manual and lives in the tab until sent or closed. A system kill or restart can erase the unfinished recording. A missing upload therefore does not rule out a stall; do not keep a hot device running to preserve one.
 
+For the Highway sea change, `node tests/highway-sea-live.mjs` compares full frames against the previous mesh and counts submitted triangles. `node tests/bench-city-traffic-window.mjs /path/to/old/checkout --soak` compares ordered City vehicle matrices through 32 simulated minutes, including route seams and preset changes. Neither command measures iPhone temperature or hardware FPS.
+
 `node tests/static-menu-scenery-live.mjs` checks Orbital Descent → Pause → Resume → Home → Settings → same descent. Pause keeps the route; a long stay on the static panel retires abandoned terrain without new draws. For a comparison, set `MENU_SCENERY_DIST` to an older packaged dist and append `--baseline`. Both runs block external traffic and measure submitted WebGL buffer sizes, not device-wide memory.
 
 

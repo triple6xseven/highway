@@ -213,3 +213,31 @@ test('active recovery motif follows pause/hide, Chimes zero, and Effects mute wi
     stop();assert.equal(r.transient.size,0)
   }
 })
+
+test('retiring split audio releases both effects owners once and ignores delivered work from the retired pair',async t=>{
+  audio(t)
+  const split=Radio.splitEffects({},true),[left,right]=split.voices
+  const ctx=left.ctx,outputs=[left.g.speaker.gain,right.g.speaker.gain]
+  left.chord([43,55]);right.horn()
+  const transient=ctx.nodes.filter(n=>n.stops.length)
+  assert.equal(transient.length,4)
+  const ended=transient[0].onended
+  ctx.state='interrupted'
+  split.resume()
+  assert.equal(ctx.resumes.length,1)
+  split.close();split.close()
+  assert.equal(ctx.closes,1,'owned context closes exactly once')
+  assert.deepEqual(outputs.map(last),[0,0],'both output gates close before the native close settles')
+  assert(transient.every(n=>n.stops.length===2&&n.edges.length===0))
+  assert.deepEqual(split.voices.map(v=>[v.ctx,v.g,v.pageOutput,v.transient.size]),[[null,null,false,0],[null,null,false,0]])
+  const count=ctx.nodes.length
+  // A browser event or promise can already be queued when ownership ends.
+  ended()
+  ctx.resumes.shift()()
+  await wait()
+  split.suspend();split.resume();left.chord([46,58]);right.horn()
+  assert.equal(ctx.nodes.length,count)
+  assert.equal(ctx.resumes.length,0)
+  assert.equal(ctx.suspends.length,0)
+  assert.deepEqual(outputs.map(last),[0,0])
+})

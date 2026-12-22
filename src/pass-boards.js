@@ -4,7 +4,7 @@ import {bindRideTap} from './ride-tap.js'
 import {PassRecorder} from './leader-recorder.js'
 import {readLocalPassGhost,readLocalPassPair,saveLocalPassGhost} from './local-pass-ghost.js'
 import {isSoloNitroPractice} from './nitro-practice.js'
-import {PassGhosts,practiceLines,chooserPracticeCars} from './pass-ghosts.js'
+import {PassGhosts,readBoardPractice,chooserPracticeCars} from './pass-ghosts.js'
 import {boardRequest,watchLeaderWithRefresh} from './leader-network.js'
 import {PassRun,passDivision,passForecast,passEnabled} from './pass-run.js'
 import {passes,passIndex} from './touge-track.js'
@@ -215,11 +215,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
       return
     }
     if(pack.time&&pack.drift&&pack.time.id!==pack.drift.id)return
-    b.reading??=practiceLines(b.index,b.direction,b.city).catch(()=>null).then(lines=>{
-      b.lines=lines
-      b.reading=null
-    })
-    b.reading.then(()=>{
+    readBoardPractice(b,current).catch(()=>{if(current()&&b.lines===undefined)b.lines=null}).then(()=>{
       if(current())pack.practice(b.lines,enabled('time'),enabled('drift'))
     })
   }
@@ -230,7 +226,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     const b=active
     if(!b||owner!==game()||chip.hidden||panel.open||saved.showLeader===false)return
     fillPersonal(b,leaders,nickname())
-    fillPractice(b,leaders,()=>active===b&&owner===game()&&saved.showLeader!==false)
+    fillPractice(b,leaders,()=>active===b&&owner===game()&&run?.index===b.index&&run.direction===b.direction&&saved.showLeader!==false)
     if(b.localOnly||b.loading||pending)return
     const todo=categories.filter(k=>!b.offline&&navigator.onLine&&enabled(k)&&b.ghosts?.[k]&&!leaders.has(b,k)&&!b.missing?.[k])
     if(!todo.length)return
@@ -317,7 +313,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   const pace=g=>g===owner&&saved.showLeader!==false?leaders.pace(g,run,saved.showLeader!=='cars'):undefined
   // Each half samples at its own elapsed time. Share the downloaded clips
   // with P1, even if P2 enters the pass first or takes the opposite route.
-  function secondSeat(g,nick){
+  function secondSeat(g,nick,attached=()=>true){
     const live=g.localPass
     if(!live)return
     live.capture??=new PassRecorder()
@@ -333,20 +329,24 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
       for(const k of categories)if(!enabled(k))pack[k]=null
       if(saved.showLeader===false)return
       fillPersonal(b,pack,nick)
-      fillPractice(b,pack,()=>request===token&&saved.showLeader!==false)
+      const current=()=>attached()&&request===token&&live.active&&live.index===b.index&&live.direction===b.direction
+      fillPractice(b,pack,()=>current()&&saved.showLeader!==false)
       if(b.localOnly||b.loading||b.offline)return
       for(const k of categories){
         if(!enabled(k)||!b.ghosts?.[k]||pack.has(b,k))continue
         const id=b.ghosts[k]
         pack.read(b,k).then(data=>{
-          if(request!==token||b.ghosts?.[k]!==id||!enabled(k))return
+          if(!current()||b.ghosts?.[k]!==id||!enabled(k))return
           pack[k]=data
           pack.practice(b.lines,enabled('time'),enabled('drift'))
         }).catch(()=>{}) // A missing recording leaves the practice line in place.
       }
     }
     return ()=>{
-      if(!live.active||live.index<0)return
+      if(!live.active||live.index<0){
+        if(previousKey!==undefined){previousKey=undefined;request++;pack.clear()}
+        return
+      }
       const k=(live.index+(g.city?33:1))*live.direction
       if(k!==previousKey){
         current=book(live.index,g,live.direction)
@@ -601,7 +601,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     active=null
     leaders.clear()
     prior=null
-    run=!isSoloNitroPractice(g)&&passEnabled(g)?new PassRun(finish):null
+    run=g&&!isSoloNitroPractice(g)&&passEnabled(g)?new PassRun(finish):null
     // The chooser is global, but a game/seat owns its actual road. A portal,
     // replay or another driver's selection must never retag this run.
     if(run)run.bind(g,g.city?passIndexFromPose(g.player.ridge):g.course.index??passIndex)
@@ -729,5 +729,11 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
       worldTime=global
     }
   }
-  return {open,render,tick,hide,refresh,pace,warm,secondSeat,get leader(){return (leaders.time??leaders.drift)?.leader.name},get leaders(){return {time:leaders.time?.leader.name,drift:leaders.drift?.leader.name,refTime:!!leaders.timeRef,refDrift:!!leaders.driftRef}},get run(){return run},get folded(){return folded},get visible(){return panel.open},close:session.close}
+  // A manual pause or look-back still owns the same clock, scores and capture.
+  // Home and the event menus replace the game before hiding the board.
+  function hideScreen(){
+    hide()
+    if(owner&&owner!==game())attach(null)
+  }
+  return {open,render,tick,hide:hideScreen,refresh,pace,warm,secondSeat,get leader(){return (leaders.time??leaders.drift)?.leader.name},get leaders(){return {time:leaders.time?.leader.name,drift:leaders.drift?.leader.name,refTime:!!leaders.timeRef,refDrift:!!leaders.driftRef}},get run(){return run},get folded(){return folded},get visible(){return panel.open},close:session.close}
 }

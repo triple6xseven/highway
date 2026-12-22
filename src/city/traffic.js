@@ -22,32 +22,37 @@ export function visitTraffic(p,time,range,visit){
   }
 }
 
-// The contact narrow phase runs every physics tick. Road traffic has a fixed
-// lane and an analytic speed bound, so a short swept window can only gain
-// candidates from within this extra distance. Re-sample exact positions every
-// tick; never extrapolate impacts or change the traversal order.
-const contactRange=16,windowTravel=12,windowSeconds=.4
+// A car never leaves its lane or exceeds its timetable's cruise speed. Keep
+// a conservative list for a short sweep, then evaluate the exact position and
+// speed in timetable order at the caller's current time. Rendering and contact
+// each own a window; neither borrows the other's radius, clock or player.
+const windowTravel=12,windowSeconds=.4
 const fastest=Math.max(...fleet.map(car=>Math.abs(car.speed)))
-const sweptRange=contactRange+windowTravel+windowSeconds*fastest+.001
-export class TrafficContactWindow{
+const sweep=windowTravel+windowSeconds*fastest+.001
+export class TrafficWindow{
   cars=[]
   time=-Infinity
   collect=car=>this.cars.push(car)
-  visit(p,time,visit){
-    if(Math.abs(time-this.time)>windowSeconds||
+  within(p,time,range,visit){
+    if(range>this.range||Math.abs(time-this.time)>windowSeconds||
        Math.abs(wrap(p.x-this.x))>windowTravel||Math.abs(wrap(p.z-this.z))>windowTravel){
       this.time=time
+      this.range=range
       this.x=p.x
       this.z=p.z
       this.cars.length=0
-      visitTraffic(p,time,sweptRange,this.collect)
+      visitTraffic(p,time,range+sweep,this.collect)
     }
     for(const car of this.cars){
-      if(Math.abs(wrap(car.x-p.x))>contactRange)continue
+      if(Math.abs(wrap(car.x-p.x))>range)continue
       const gap=wrap(lanePosition(car,time)-p.z)
-      if(Math.abs(gap)<=contactRange)visit(car,p.z+gap,gap,laneSpeed(car,time))
+      if(Math.abs(gap)<=range)visit(car,p.z+gap,gap,laneSpeed(car,time))
     }
   }
+}
+
+export class TrafficContactWindow extends TrafficWindow{
+  visit(p,time,visit){this.within(p,time,16,visit)}
 }
 
 export class TrafficPasses{

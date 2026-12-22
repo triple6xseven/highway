@@ -55,6 +55,22 @@ try{
   }
   await context.routeWebSocket('**/*',s=>s.close())
   await context.addInitScript(({name,keys,garageSetups})=>{
+    // Count only actual copies of fetched pack buffers, not scene or save allocations.
+    const raw=new WeakMap(),read=Response.prototype.arrayBuffer,slice=ArrayBuffer.prototype.slice
+    window.fixturePracticeCopies={}
+    Response.prototype.arrayBuffer=async function(...args){
+      const b=await read.apply(this,args),name=new URL(this.url||location.href).pathname.split('/').pop()
+      if(name==='solo-paces.hwg'||name==='solo-extra-paces.hwg')raw.set(b,name)
+      return b
+    }
+    ArrayBuffer.prototype.slice=function(a,b){
+      const name=raw.get(this)
+      if(name){
+        const copies=window.fixturePracticeCopies[name]??=[]
+        copies.push(b-a)
+      }
+      return slice.apply(this,arguments)
+    }
     Object.defineProperty(navigator,'onLine',{value:false})
     Object.defineProperty(navigator,'getGamepads',{value:()=>[]})
     localStorage.setItem('highway.afterglow.v1',JSON.stringify({garageSetups,quickMode:'solo',nick:name,
@@ -100,8 +116,10 @@ try{
   await el('leaveDescent').tap()
   await el('pause').tap()
   await wait(()=>highwayReport().phase==='pause')
+  assert.equal(await page.evaluate(()=>highwayReport().descent.index),0,'manual pause must retain the current run')
   await el('home').tap()
   await wait(()=>highwayReport().phase==='menu')
+  const menuRun=await page.evaluate(()=>highwayReport().descent)
   for(const id of ['descentChip','passRanks','passGhost','restartClimb','descentBoard']){
     assert(await el(id).isHidden(),'retired HUD/control still visible: '+id)
   }
@@ -130,5 +148,21 @@ try{
   assert.deepEqual(await saved(),{keys,garageSetups})
   assert(!requests.some(([method,path])=>method==='POST'||path.includes('/records-v1/')),JSON.stringify(requests))
   assert.deepEqual(errors,[])
+  const staleCopies=await page.evaluate(()=>fixturePracticeCopies['solo-paces.hwg']??[])
+  console.log('menu run and late copied bytes',JSON.stringify({menuRun,staleCopies}))
+  assert.equal(menuRun,null,'the menu still owns the old ride and its pass recorder')
+  assert.deepEqual(staleCopies,[],'the departed route copied and validated fallbacks during the next ride')
+  assert.equal(await page.evaluate(()=>fixturePracticeCopies['solo-extra-paces.hwg'].length),2,'the active route needs both fallback lines')
+  // Re-enter the previous road: the skipped read did not poison the board cache.
+  await el('leaveDescent').tap()
+  await el('pause').tap();await el('home').tap()
+  await wait(()=>highwayReport().phase==='menu')
+  await el('downhill').tap()
+  await wait(()=>fixturePracticeCopies['solo-paces.hwg']?.length===2) // the active chooser warms verified model IDs
+  await page.locator('#summits nav [data-side="1"]').tap()
+  await page.locator('#summits [data-route-id="canyon"]').tap();await run(0)
+  await wait(()=>fixturePracticeCopies['solo-paces.hwg'].length===4) // the new board acquires its own sampleable lines
+  assert.equal(pending.get('solo-paces.hwg').seen,1,'return should use the existing raw pack')
+  assert.deepEqual(await saved(),{keys,garageSetups})
   console.log('PASS 896×414 A → menu → B, out-of-order practice, personal replay eligibility, current/previous layout and garage library unchanged')
 }finally{await browser?.close();await server.close()}

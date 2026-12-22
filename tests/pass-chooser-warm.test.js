@@ -57,3 +57,38 @@ test('chooser never warms a car from an invalid tape; playable lines still use c
   assert.equal(lines.time,undefined)
   assert(lines.drift.sample(0,{}))
 })
+
+test('one live seat or explicit ranked Watch keeps a shared read, but abandoned fallbacks are retriable',async t=>{
+  const {readBoardPractice,readRankedReflexFilm}=await import('../src/pass-ghosts.js?board-owners')
+  const {officialReflexResult}=await import('../src/reflex-official-results.js')
+  const files=new Map(['paces.hwg','solo-paces.hwg','solo-extra-paces.hwg'].map(name=>[name,
+    Uint8Array.from(readFileSync(new URL('../public/'+name,import.meta.url))).buffer]))
+  let release
+  const fetch=t.mock.method(globalThis,'fetch',url=>new Promise(resolve=>{
+    release=()=>resolve({ok:true,arrayBuffer:async()=>files.get(url.pathname.slice(1))})
+  }))
+  const old=Object.getOwnPropertyDescriptor(globalThis,'document')
+  Object.defineProperty(globalThis,'document',{value:{baseURI:'https://example.test/'},configurable:true})
+  t.after(()=>{if(old)Object.defineProperty(globalThis,'document',old);else delete globalThis.document})
+  const copy=t.mock.method(ArrayBuffer.prototype,'slice')
+  let first=true,second=true
+  const b={city:true,index:0,direction:1},a=readBoardPractice(b,()=>first)
+  const c=readBoardPractice(b,()=>second)
+  first=false;release();await Promise.all([a,c])
+  assert(b.lines.time.sample(0,{}));assert(b.lines.drift.sample(0,{}))
+  assert.equal(copy.mock.callCount(),2,'second seat still owns the same board')
+  const extra={city:false,index:14,direction:1}
+  const both=[readBoardPractice(extra,()=>first),readBoardPractice(extra,()=>second)]
+  second=false;release();await Promise.all(both)
+  assert.equal(copy.mock.callCount(),2)
+  assert.equal(extra.lines,undefined,'not a missing recording')
+  await readBoardPractice(extra,()=>true)
+  assert(extra.lines.drift.sample(3200,{}));assert.equal(copy.mock.callCount(),4)
+  const ranked={city:false,index:0,direction:1},row=officialReflexResult('descent2','clear','standard',0,'time')
+  const stale=readBoardPractice(ranked,()=>false),watch=readRankedReflexFilm(ranked,row,'time')
+  release();await stale
+  const film=await watch
+  assert(film.official&&film.sample(100,{}));assert.equal(film.duration,row.time)
+  assert.equal(copy.mock.callCount(),6)
+  assert.equal(fetch.mock.callCount(),3,'one request per pack, including re-entry')
+})

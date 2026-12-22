@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {TrafficContactWindow,visitTraffic} from '../src/city/traffic.js'
+import {TrafficContactWindow,TrafficWindow,visitTraffic} from '../src/city/traffic.js'
 import {timetable,lanePosition,avenues,period} from '../src/city/signals.js'
 import {size,wrap} from '../src/city/atlas.js'
 
@@ -44,4 +44,25 @@ test('cars at contact boundaries cannot enter unnoticed while the window is reus
       }
     }
   }
+})
+
+test('visible traffic stays exact across quality, reach, clock and seam changes',()=>{
+  const moving=new TrafficWindow(),parked=new TrafficWindow()
+  const oracle=(window,x,z,time,range)=>{
+    const actual=[],expected=[],p={x,z}
+    window.within(p,time,range,(car,at,dz,speed)=>actual.push([car.id,at,dz,speed]))
+    visitTraffic(p,time,range,(car,at,dz,speed)=>expected.push([car.id,at,dz,speed]))
+    assert.deepEqual(actual,expected)
+    return expected.length
+  }
+  let rendered=0
+  for(let i=0;i<2400;i++){
+    const [road]=avenues[Math.floor(i/240)%avenues.length]
+    const t=i/60-(i>=1200?13:0),x=road+28*Math.sin(i*.012)
+    const z=wrap(1060+i*.76)+(i>=1900?size:0)
+    const range=[267,170,134.4,267,198][Math.floor(i/17)%5]
+    rendered+=oracle(moving,x,z,t,range)
+    if(i%11===0)oracle(parked,-360,120,t*-.5,170)
+  }
+  assert.ok(rendered>40000,'the drives must actually exercise busy visible traffic')
 })

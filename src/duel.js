@@ -155,8 +155,10 @@ export class Duel {
         state.jumps=p.landings
         state.points=race.score
         state.warps=race.warps
+        // The host stores all peer histories in one archive. Stage the crew
+        // before the primary sample so a due save includes this entire tick.
+        for(const entry of this.extras??[])entry.records?.stageRide(state,entry.theirs)
         this.records?.sample(race.time,state,this.theirs)
-        for(const entry of this.extras??[])entry.records?.sample(race.time,state,entry.theirs)
       }
       // Open Downhill/Drift also have manual Recover/Retry. Ordinary
       // unwarped poses keep their original wire size; older peers may omit it.

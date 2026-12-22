@@ -3,7 +3,7 @@ import * as T from 'three'
 import {Geometry} from './prop-geometry.js'
 import {elevation,wrap} from './atlas.js'
 import {trafficRoadPose} from '../traffic-road-pose.js'
-import {visitTraffic} from './traffic.js'
+import {TrafficWindow} from './traffic.js'
 import {uploadPrefix} from '../buffer-prefix.js'
 
 const trafficPaint=[0xdd735f,0x68b4c7,0xd1a8cd,0x8188b3,0x7f9abb,0xdcae83].map(rgb=>
@@ -119,13 +119,14 @@ export function makeCityTraffic(scene,u){
   scene.add(chips)
   const pose=new T.Object3D()
   const chipColors=[0xffdc87,0xeb3978,0xff9b54].map(tint=>new T.Color(tint))
+  const traffic=new TrafficWindow()
   let chipStyle=0
   return (g,frustum,eco,quiet)=>{
     const time=g.trafficFlow?.clock??g.time,p=g.player
     const range=Math.min(u.reach.value*.84,eco?170:267)
     paintCounts.fill(0)
     for(const m of batches)m.count=0
-    visitTraffic(p,time,range,(car,z,gap,speed)=>{
+    traffic.within(p,time,range,(car,z,gap,speed)=>{
       if(time<(g.trafficFlow?.hiddenUntil?.[car.id]||0))return
       const x=p.x+wrap(car.x-p.x)
       const y=elevation(x,z)

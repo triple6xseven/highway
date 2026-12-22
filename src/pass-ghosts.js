@@ -32,12 +32,20 @@ function readPractice(bytes,index,direction,city){
   if(index===0&&direction===1)chooserCars[city?1:0]={time:lines.time?.variant,drift:lines.drift?.variant}
   return lines
 }
-export async function practiceLines(index,direction,city=false){
-  if(!isSharedPass(index)){
-    if(!isLocalPass(index)||city&&mountainRoute(index).pose===null||![-1,1].includes(direction))return null
-    return unpackExtraLines(await practicePack(city,true),index,direction,city)
-  }
-  return readPractice(await practicePack(city),index,direction,city)
+const decodeNow=decode=>decode()
+export async function practiceLines(index,direction,city=false,ready=decodeNow){
+  const extra=!isSharedPass(index)
+  if(extra&&(!isLocalPass(index)||city&&mountainRoute(index).pose===null||![-1,1].includes(direction)))return ready(()=>null)
+  const bytes=await practicePack(city,extra)
+  return ready(()=>extra?unpackExtraLines(bytes,index,direction,city):readPractice(bytes,index,direction,city))
+}
+// Share the raw fetch above. After it resolves, the first interested seat
+// (or ranked film) decodes both lines synchronously; everyone else reuses
+// them. No owner means no copies and no cached "missing" result on re-entry.
+export function readBoardPractice(b,current){
+  return practiceLines(b.index,b.direction,b.city,decode=>{
+    if(current()&&b.lines===undefined)b.lines=decode()
+  })
 }
 export async function chooserPracticeCars(city,active){
   const k=city?1:0
@@ -114,10 +122,7 @@ function sample(g,run,tape,out,metric,showName){
 }
 
 export async function readRankedReflexFilm(b,leader,metric){
-  if(!b.lines){
-    b.reading??=practiceLines(b.index,b.direction,b.city).then(lines=>{b.lines=lines}).finally(()=>{b.reading=null})
-    await b.reading
-  }
+  if(!b.lines)await practiceLines(b.index,b.direction,b.city,decode=>{b.lines??=decode()})
   const data=rankedReflexFilm(b,leader,metric,b.lines)
   if(!data)throw Error('Official recording unavailable')
   return data

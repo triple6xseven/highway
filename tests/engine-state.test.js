@@ -89,8 +89,11 @@ test('every showroom model has the same exhaust/intake in Garage, free ride and 
     assert.equal(last(left.g.radio.gain),0)
     assert.equal(last(right.g.radio.gain),0)
   }
+  const retired=left.ctx
   team.close()
-  assert.equal(left.ctx.state,'closed')
+  assert.equal(retired.state,'closed')
+  assert.equal(left.ctx,null)
+  assert.equal(right.ctx,null)
   assert.equal(main.ctx.state,'running')
 })
 

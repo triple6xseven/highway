@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {waveGrid,makeSeaGeometry,prepareSeaWindow} from './sea-window.js'
 
 const vars=`
   uniform float wide, detail, horizon, sun, scale, aspect, clock, distanceM, run, flow, dusk, submerged, magic, dream;
@@ -148,17 +149,19 @@ export function makeHorizon(scene,u){
     }`
   }))
   sun.frustumCulled=false
-  const sea=new T.Mesh(new T.PlaneGeometry(930,500,130,100).rotateX(-Math.PI/2),new T.ShaderMaterial({
+  const waves=makeSeaGeometry()
+  const trimSea=prepareSeaWindow(waves)
+  const sea=new T.Mesh(waves,new T.ShaderMaterial({
     uniforms:u,side:T.DoubleSide,
     vertexShader:vars+`
       varying vec3 vWorld;
       uniform float direction;
       void main(){
         vec3 p=position;
-        p.z-=204.*direction;
+        p.z-=${waveGrid.offset}.*direction;
         float t=p.z-run;
-        p.y=-3.6-55.*wide+sin(t*.58904862+clock*1.54+p.x*.18)*.28
-          +sin(t*.19634954+p.x*.45-clock*1.2)*.31;
+        p.y=${waveGrid.level}-${waveGrid.arcadeDrop}.*wide+sin(t*.58904862+clock*1.54+p.x*.18)*${waveGrid.swell}
+          +sin(t*.19634954+p.x*.45-clock*1.2)*${waveGrid.chop};
         vWorld=p;
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
       }`,
@@ -220,6 +223,7 @@ export function makeHorizon(scene,u){
   scene.add(sky,sun,sea)
   const dir=new T.Vector3(), right=new T.Vector3(),up=new T.Vector3()
   return function update(camera,s){
+    trimSea(camera,u.direction.value,u.wide.value)
     sky.position.copy(camera.position)
     const base=2*Math.tan(camera.fov*Math.PI/360)
     const k=338*base

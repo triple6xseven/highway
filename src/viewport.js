@@ -2,8 +2,25 @@ import './viewport.css'
 
 const editable='input, textarea, select, [contenteditable]'
 const interactive=editable+', button, label, a[href], [role="button"]'
-const driveSurface='#hud:not([hidden]):not(.editing), #twoUp[open][data-phase="drive"]'
-const nativeOverlay='dialog[open]:not(#twoUp[data-phase="drive"]), #veil:not([hidden]), :is(#ridePanel,#radioPicker,#quickPhrases):not([hidden])'
+// Read live owners synchronously: dialogs (including ones attached after boot)
+// can open or close in the same event turn. Do not query the entire scene's
+// SVG/HUD tree or rely on delayed mutation/resize notifications during a drag.
+function drivingSurface(){
+  const get=id=>document.getElementById(id)
+  const dialogs=document.getElementsByTagName('dialog')
+  const visible=id=>{const el=get(id);return el&&!el.hidden}
+  return ()=>{
+    const hud=get('hud'),split=get('twoUp')
+    const splitDriving=split?.open&&split.dataset.phase==='drive'
+    if(!splitDriving&&(!hud||hud.hidden||hud.classList.contains('editing')))return false
+    if(visible('veil')||visible('ridePanel')||visible('radioPicker')||visible('quickPhrases'))return false
+    for(let i=0;i<dialogs.length;i++){
+      const dialog=dialogs[i]
+      if(dialog.open&&!(dialog===split&&splitDriving))return false
+    }
+    return true
+  }
+}
 
 function prevent(event){
   if(event.cancelable)event.preventDefault()
@@ -125,14 +142,18 @@ export function installViewport(){
   const options={capture:true,passive:false}
   // Avoid browser gestures steering the car or resizing a live view. A
   // menu, editor, or modal should retain native browser magnification.
-  const driving=()=>!!document.querySelector(driveSurface)&&!document.querySelector(nativeOverlay)
+  const driving=drivingSurface()
   releaseMenuZoom(driving)
   const resetTap=()=>{tap=null}
+  window.addEventListener('touchcancel',resetTap,options)
   for(const [name,handler] of [['gesturestart',prevent],['gesturechange',prevent],
-    ['touchstart',touchPinch],['touchmove',touchPinch],['touchend',touchEnd],['touchcancel',resetTap],
+    ['touchstart',touchPinch],['touchmove',touchPinch],['touchend',touchEnd],
     ['dblclick',doubleClick],['wheel',wheel],['keydown',shortcut]]){
     window.addEventListener(name,event=>{
       if((name==='keydown'||name==='wheel')&&!event.ctrlKey&&!event.metaKey)return
+      // One finger cannot pinch. A preceding surface tap still needs its
+      // original cross-screen reset before it could count as a double tap.
+      if(!tap&&(name==='touchmove'||name==='touchstart')&&event.touches.length<2)return
       if(driving())handler(event)
       else if(name.startsWith('touch'))resetTap()
     },options)
