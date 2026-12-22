@@ -12,8 +12,8 @@ test('hidden-stream preparation yields inside the heavy authored landscapes, not
     const route=mountainSampler(index),course=tougeCourse(1,index)
     for(let start=0;start<2400;start+=120){
       let indices=0,next=1536,prev=0,verts=0
-      const api={anchor(){},glow(){},tri(){indices+=3},box(){indices+=36;verts+=8},v(){return verts++},
-        band(a,b){indices+=(b-a)/2*6},routePoint:route.point,tougeGrade:route.grade,isTunnel:course.tunnel}
+      const api={anchor(s,out){if(out)route.point(s,0,out);return route.grade(s)},glow(){},tri(){indices+=3},box(){indices+=36;verts+=8},v(){return verts++},
+        band(a,b){indices+=(b-a)/2*6},isTunnel:course.tunnel}
       const job=paintLookoutSteps(lookoutStyles[index],start,start+120,course.halfWidth/5.2,api,()=>{
         if(indices<next)return false
         next=indices+1536;return true

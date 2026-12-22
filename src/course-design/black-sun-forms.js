@@ -36,7 +36,7 @@ export function blackSunGround(s,side,x) {
 }
 
 export function* paintBlackSunSteps(first,end,width,api,pause){
-  const {anchor,band,box,v,tri,glow,isTunnel,tougeGrade}=api
+  const {anchor,band,box,v,tri,glow,isTunnel}=api
   const at=s=>anchor(s)
   const p=(x,y,z,c,m=1)=>v(x/width,y,z,c,m)
   const block=(x,y,z,w,h,d,c)=>box(x/width,y,z,w/width,h,d,c)
@@ -239,8 +239,7 @@ export function* paintBlackSunSteps(first,end,width,api,pause){
   // A dry bed of glassy ash, not water. Low ground contrasts keep a clear
   // road silhouette, with sparse irregular wind bands beyond the shoulders.
   for(let s=1220,i=0;s<1700;s+=23,i++)if(within(s)){
-    at(s)
-    const grade=tougeGrade(s)
+    const grade=at(s)
     for(const side of [-1,1]){
       const x=side*(22+4.4*Math.sin(s*.053+side)),z=(i%3-1)*3.9
       const len=2.3+3.1*(.5+.5*Math.sin(i*.48+side))

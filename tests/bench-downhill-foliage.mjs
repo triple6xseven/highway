@@ -29,6 +29,7 @@ for(const connected of [false,true]){
         for(let child=0;child<2;child++){
           const [a,b]=parts.map(part=>part.children[child].geometry)
           assert.deepEqual(a.boundingSphere,b.boundingSphere)
+          assert.deepEqual(a.userData,b.userData)
           assert.deepEqual(Object.keys(a.attributes),Object.keys(b.attributes))
           for(const name of [...Object.keys(a.attributes),'index']){
             const u=(a.attributes[name]??a[name])?.array,v=(b.attributes[name]??b[name])?.array
@@ -45,6 +46,11 @@ for(const connected of [false,true]){
   }
 }
 assert(result.some(r=>r.after<r.before))
-assert(result.filter(r=>[0,5,7].includes(r.route)).every(r=>r.after<r.before*.5),'lost foliage profile reuse')
+// This bench can also compare the later exact station-frame reuse on the
+// seven hand-authored routes; earlier procedural foliage stays unchanged.
+if(process.argv.includes('--authored-frames')){
+  assert(result.filter(r=>r.route>=8).every(r=>r.after<r.before))
+  assert(result.filter(r=>r.route<8).every(r=>r.after===r.before))
+}else assert(result.filter(r=>[0,5,7].includes(r.route)).every(r=>r.after<r.before*.5),'lost foliage profile reuse')
 assert(result.every(r=>r.after<=r.before))
 console.log(JSON.stringify({sections,matchingBytes:bytes,trigCalls:result},null,2))

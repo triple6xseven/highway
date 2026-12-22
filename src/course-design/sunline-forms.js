@@ -20,14 +20,14 @@ export function paintSunline(first,end,width,api){
   paintSunlineSteps(first,end,width,api).next()
 }
 export function* paintSunlineSteps(first,end,width,api,pause){
-  const {anchor,band,box,v,tri,glow,routePoint,tougeGrade}=api
+  const {anchor,band,box,v,tri,glow}=api
   const p=(x,y,z,c,m=1)=>v(x/width,y,z,c,m)
   const block=(x,y,z,w,h,d,c)=>box(x/width,y,z,w/width,h,d,c)
   const lamp=(x,y,z,c,r)=>glow(x/width,y,z,c,r)
   const q=(a,b,c,d)=>{tri(a,b,c);tri(a,c,d)}
   const here={}
   const strip=(a,b,x,y,X,Y,c,C=c)=>band(a,b,x/width,y,X/width,Y,c,C)
-  const at=s=>{anchor(s);routePoint(s,0,here)}
+  const at=s=>anchor(s,here)
   const dryPedestal=(x,z,y,w,d)=>block(x,y-1.6,z,w,3.2,d,plum)
 
   // Water is strictly level, including where the sampled road goes
@@ -68,8 +68,7 @@ export function* paintSunlineSteps(first,end,width,api,pause){
   // Brightness changes in clipped groups, not perpetual full screen lines.
   for(let s=first+4;s<end;s+=16){
     if(pause?.())yield
-    at(s)
-    const g=tougeGrade(s),wakeY=sea-here.y+.08
+    const g=at(s),wakeY=sea-here.y+.08
     for(const k of [-1,1]){
       const x=k*(36+14*Math.sin(.014*s+k)+8*Math.cos(s*.043))
       const weight=.52+.48*Math.sin(.0105*s+k*.85)**2

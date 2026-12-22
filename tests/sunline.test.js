@@ -86,9 +86,11 @@ test('Sunline roadside artwork is finite, streamed, world-flat and lane-clear',(
     const xyz=[],water=[],faces=[],lights=[]
     const near=[false,false]
     let chunkFaces=0,chunkVertices=0
-    function anchor(s){
+    function anchor(s,out){
       assert(s>=first&&s<=first+120)
       angle=heading(s);g=grade(s);point(s,0,origin)
+      if(out)Object.assign(out,origin)
+      return g
     }
     const here=(x,y,z)=>[origin.x+x*w*Math.cos(angle)+z*Math.sin(angle),origin.y+y+g*z,
       origin.z+x*w*Math.sin(angle)-z*Math.cos(angle)]
@@ -116,7 +118,7 @@ test('Sunline roadside artwork is finite, streamed, world-flat and lane-clear',(
       chunkFaces+=12;chunkVertices+=80
     }
     paintSunline(first,first+120,w,{anchor,band,box,v,tri,glow:(x,y,z,c,r)=>lights.push([...here(x,y,z),c,r]),
-      routePoint:point,tougeGrade:grade,isTunnel:down.tunnel})
+      isTunnel:down.tunnel})
     assert(xyz.flat().every(Number.isFinite)&&lights.flat().every(Number.isFinite))
     assert(faces.every(x=>x.every(i=>i>=0&&i<xyz.length)))
     // The leading 160 vertices are the shared samples of an opaque sea.

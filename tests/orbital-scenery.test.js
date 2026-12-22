@@ -34,7 +34,7 @@ function section(first){
   let station
   const finite=vals=>assert(vals.every(Number.isFinite),'Every baked art coordinate and tint must be finite')
   paintLookouts(orbitalStyle,first,first+span,width,{
-    anchor(s){station=s},tougeGrade:route.grade,
+    anchor(s){station=s;return route.grade(s)},
     v(x,y,z,c,b){
       finite([station,x,y,z,c,b]);return vertices.push({s:station,x:x*width,y,z,c})-1
     },

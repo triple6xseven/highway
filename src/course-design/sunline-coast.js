@@ -59,14 +59,14 @@ const turn=(s,a,b)=>clamp((s-a)/62,0,1)*clamp((b-s)/62,0,1)
 const TAU=Math.PI*2
 
 export function* paintSunlineCoastSteps(first,end,width,api,pause){
-  const {anchor,v,tri,box,glow,routePoint,tougeGrade}=api
+  const {anchor,v,tri,box,glow}=api
   const p=(x,y,z,c,m=1)=>v(x/width,y,z,c,m)
   const b=(x,y,z,w,h,d,c)=>box(x/width,y,z,w/width,h,d,c)
   const lit=(x,y,z,c,r)=>glow(x/width,y,z,c,r)
   const q=(a,b,c,d)=>{tri(a,b,c);tri(a,c,d)}
   const here={}
   const sea=-49,edge=12.35
-  const at=s=>{anchor(s);routePoint(s,0,here)}
+  const at=s=>anchor(s,here)
   const px=(s,x,y,paint,shade)=>{at(s);return p(x,y,0,paint,shade)}
   // Avoid thin discontinuous bars floating in the water. Land cross-sections
   // have a continuous near deck, a terraced shelf and a face down to sea.
@@ -339,8 +339,7 @@ export function* paintSunlineCoastSteps(first,end,width,api,pause){
   // Two moored catamarans use pointed cut hulls, cabins and signal masts.
   // Their silhouettes rise above the low road only near the final basin.
   function yacht(s,k,x,tall){
-    at(s)
-    const y=sea-here.y+.38
+    const grade=at(s),y=sea-here.y+.38
     for(const t of [-1,1]){
       const xx=k*x+t*2.35
       const rings=[
@@ -350,7 +349,7 @@ export function* paintSunlineCoastSteps(first,end,width,api,pause){
       ]
       let row
       for(let i=0;i<3;i++){
-        const next=rings[i].map(([x,z])=>p(xx+x,y+i*.74-tougeGrade(s)*z,z,i===0?C.ink:i===1?C.rose:C.cream))
+        const next=rings[i].map(([x,z])=>p(xx+x,y+i*.74-grade*z,z,i===0?C.ink:i===1?C.rose:C.cream))
         if(row)for(let j=0;j<5;j++){const a=(j+1)%5;q(row[j],next[j],next[a],row[a])}
         row=next
       }

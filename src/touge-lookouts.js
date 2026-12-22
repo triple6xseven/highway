@@ -45,11 +45,11 @@ export function* paintLookoutSteps(style,first,end,width,api,pause){
     if(pause?.())yield
     return paintNearAnchors(style.theme,first,end,width,api)
   }
-  const {anchor,band,box,v,tri,glow,routePoint,tougeGrade,isTunnel}=api
+  const {anchor,band,box,v,tri,glow,isTunnel}=api
   const {accent}=style
   let grade=0
   const here={}
-  const at=s=>{anchor(s);grade=tougeGrade(s);routePoint(s,0,here)}
+  const at=s=>{grade=anchor(s,here)}
   const block=(x,y,z,w,h,d,c,slant=0)=>box(x/width,y,z,w/width,h,d,c,slant)
   const p=(x,y,z,c,light=1)=>v(x/width,y,z,c,light)
   const lamp=(x,y,z,c,size)=>glow(x/width,y,z,c,size)

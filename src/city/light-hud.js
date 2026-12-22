@@ -5,6 +5,7 @@ import {captain,challengeRange} from './light-heat.js'
 
 const get=id=>document.getElementById(id)
 const text=(el,t)=>{if(el.textContent!==t)el.textContent=t}
+const hide=(el,on)=>{if(el.hidden!==on)el.hidden=on}
 const colors=['#beff70','#ff6dac','#71faf8','#ffe8a6']
 export const gamesDock=`<button id="lightOpen" type="button"><b>Last Light</b><small>Knockout</small></button><button type="button" id="cityLightMode" aria-label="Last Light bots" aria-pressed="true">Bots<i>On</i></button>`
 const overlay=`
@@ -179,8 +180,17 @@ export function lightHud({panel,game,radio,notify,close,open,saved,save}){
     key=mode=''
     lastRank=0
   }
+  // The rasters belong to a live local heat, not to the whole City ride.
+  // Keep them warm across map toggles / look-back. No canvas reads or size
+  // writes in ordinary free drive, even if a remote round is still running.
+  let hasChart=false
+  function drawChart(canvas,g,detail){
+    chart(canvas,g,detail)
+    hasChart=true
+  }
   function update(g,refresh){
     const a=g.arena,p=g.player,c=a?.mine,h=a?.field
+    if(hasChart&&!h)parkArt()
     if(!a)return false
     const waiting=lightWaiting(g)
     if(shownRequest&&!waiting&&!a.entered){
@@ -199,7 +209,7 @@ export function lightHud({panel,game,radio,notify,close,open,saved,save}){
       legend.hidden=map.hidden
       if(showStandings)text(back,!h||a.result?'Back to HUD':'Keep driving')
       if(!map.hidden){
-        chart(map,g,true)
+        drawChart(map,g,true)
         legend.children[1].hidden=h.solo
         standings(g,h,c)
       }else if(showStandings){
@@ -232,10 +242,12 @@ export function lightHud({panel,game,radio,notify,close,open,saved,save}){
     if(!refresh&&mode&&!!a.result===(mode==='victory'||mode==='out')&&bar.hidden===!!g.lookBack&&scope.hidden===hideScope)return true
     const cue=lightCue(g,nav)
     const {kind,charge=1}=cue
-    if(h&&c&&!a.result&&!panel.open&&!g.lookBack)chart(scope.firstElementChild,g,false)
-    bar.hidden=!!g.lookBack
-    scope.hidden=hideScope
-    join.hidden=!a.offered||waiting
+    if(h&&c&&!a.result&&!panel.open&&!g.lookBack)drawChart(scope.firstElementChild,g,false)
+    // These controls are also watched by the touch layout. Reconcile the
+    // actual attribute (the editor may own it); don't emit same-value mutations.
+    hide(bar,!!g.lookBack)
+    hide(scope,hideScope)
+    hide(join,!a.offered||waiting)
     if(!join.hidden)join.disabled=!!lightEntry(g,a.bots).disabled
     arrow.hidden=!nav||!!a.result||kind==='challenge'
     mode=kind
@@ -284,6 +296,7 @@ export function lightHud({panel,game,radio,notify,close,open,saved,save}){
     return true
   }
   function parkArt(){
+    hasChart=false
     for(const canvas of [map,scope.firstElementChild]){
       if(canvas.width)canvas.width=canvas.height=0
     }

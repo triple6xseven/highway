@@ -11,10 +11,9 @@ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 const unit=a=>mul(a,1/Math.hypot(...a))
 
 export function paintBlackSunObservatory(first,end,width,api,{station=2120,side=1,base=-3.15}={}){
-  const {anchor,v,tri,glow,isTunnel,tougeGrade}=api
+  const {anchor,v,tri,glow,isTunnel}=api
   if(station<first||station>=end||isTunnel?.(station))return
-  anchor(station)
-  const k=side<0?-1:1,grade=tougeGrade?.(station)??0,C=colour
+  const k=side<0?-1:1,grade=anchor(station),C=colour
   // Native route vertices add grade*z. Survey structures stay level.
   const p=(x,y,z,c,t=1)=>v(k*x/width,base+y-grade*z,z,c,t)
   const P=([x,y,z],c,t=1)=>p(x,y,z,c,t)

@@ -17,9 +17,10 @@ const percentage=n=>n+'%',km=n=>n/1000+' km',place=n=>n+' / 4'
 export function driveReadouts(distanceNode,rankNode,speedNode,{number,distance,formatTime}){
   const readout=field(distanceNode),rank=field(rankNode),speed=field(speedNode)
   let owner
-  const reset=()=>{readout.reset();rank.reset();speed.reset()}
+  // A screen sync may retire the ride without painting another driving HUD.
+  const reset=()=>{owner=undefined;readout.reset();rank.reset();speed.reset()}
   function draw(race,slide,wide,lap,countdown){
-    if(race!==owner){owner=race;reset()}
+    if(race!==owner){reset();owner=race}
     const p=race.player,match=race.match
     if(race.course){
       const timed=race.pass?.event==='attack'||match?.versus&&!match.practice

@@ -19,6 +19,15 @@ export function curbHeight(x,z){
   return high*.42*(d-curb.back+1)
 }
 
+// In every block the raised ring occupies a fixed band measured from the
+// nearest grid street. That distance changes by at most the wheel's reach
+// under any rotation, including when a patch crosses a block/world edge.
+export function tyresNearCurb(x,z,wheelbase,track,frontWeight){
+  const reach=track*.5+wheelbase*Math.max(frontWeight,1-frontWeight)+1e-8
+  const path=Math.min(Math.abs(x-block*Math.round(x/block)),Math.abs(z-block*Math.round(z/block)))
+  return path+reach>=block*.5-curb.edge&&path-reach<=block*.5-curb.back+1
+}
+
 export function roadPulse(p,kick,side,sound=false){
   p.roadPulse=(p.roadPulse||0)+1
   p.roadKick=kick
@@ -36,6 +45,16 @@ export class WheelContact {
     const p=game.player,d=p.dynamics
     if(p.airborne||ground.structure||ground.ramp){this.clear();return}
     const {wheelbase,track,frontWeight}=game.setup
+    const q=this.patches
+    // A previous nonzero patch still needs its falling-edge impulse. Loose
+    // ground has its own ripple even when every wheel is clear of the curb.
+    if(!p.loose&&Object.is(q[0],0)&&Object.is(q[1],0)&&Object.is(q[2],0)&&Object.is(q[3],0)&&
+       !tyresNearCurb(p.x,p.z,wheelbase,track,frontWeight)){
+      this.ready=true
+      p.kerbLift=0
+      p.altitude+=p.kerbLift
+      return
+    }
     const f=Math.sin(p.azimuth),c=Math.cos(p.azimuth)
     let up=0,tilt=0,bank=0,energy=0,height=0
     for(let i=0;i<4;i++){

@@ -47,13 +47,13 @@ const font={
 }
 
 export function* paintOrbitalSteps(first,end,width,api,pause){
-  const {anchor,v,tri,glow,tougeGrade}=api
+  const {anchor,v,tri,glow}=api
   const route=mountainSampler(14),edge=5.2*width
   // Scenery follows canonical bank regardless of driving direction. Horizontal
   // metres stay horizontal, and headings and grades belong only to the route.
   const roll=s=>Math.tan(route?.bank?.(s)??0)
   let grade=0,station=first
-  const at=s=>{anchor(s);station=s;grade=tougeGrade(s)}
+  const at=s=>{station=s;grade=anchor(s)}
   const p=(a,c,b=1)=>v(a[0]/width,a[1]-grade*a[2],a[2],c,b)
   const g=(a,c,r)=>glow(a[0]/width,a[1]-grade*a[2],a[2],c,r)
   const q=(a,b,c,d)=>{tri(a,b,c);tri(a,c,d)}

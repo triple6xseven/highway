@@ -28,15 +28,12 @@ export function paintLanternRest(first,end,width,api){
   paintLanternRestSteps(first,end,width,api).next()
 }
 export function* paintLanternRestSteps(first,end,width,api,pause){
-  const {anchor,v,tri,box,glow,routePoint,isTunnel}=api
+  const {anchor,v,tri,box,glow,isTunnel}=api
   const origin={}
   // Each rectangle closes inside its owner chunk. Its last two vertices
   // match the next rectangle's first edge, including the world-water Y.
   const quad=(a,b,c,d)=>{tri(a,b,c);tri(a,c,d)}
-  function at(s){
-    anchor(s)
-    routePoint(s,0,origin)
-  }
+  const at=s=>anchor(s,origin)
   function worldWater(s,offset,depth,col,shade){
     at(s)
     return v((edge(s)+offset)/width,height+depth-origin.y,0,col,shade)

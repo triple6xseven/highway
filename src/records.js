@@ -112,6 +112,7 @@ export function createRecords(saved,save,storage,notify,shared){
       peer.home=copy.home
       ledger.dirty=true
       flush()
+      return true
     },
     finish(winner){
       if(!peer)return

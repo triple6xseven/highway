@@ -24,12 +24,18 @@ try{
       const boundary='if(link===peer)receive(message,seat)'
       assert(code.includes(boundary),'Use the shipping app-level receive boundary')
       return code.replace(boundary,`if(link===peer){
+        if(message.type==='duo'&&globalThis.quietSeatProbe&&seat===2&&!globalThis.deliverHistory){
+          globalThis.deliverHistory=()=>{if(link===peer)receive(message,seat)}
+          return
+        }
         if(globalThis.quietSeatProbe?.hold&&seat===2){
           globalThis.quietSeatProbe.held++;
           return
         }
         if(globalThis.quietSeatProbe&&seat===1)globalThis.quietSeatProbe.healthy++;
-        receive(message,seat)
+        if(message.type==='pong'&&globalThis.watchLobbyPong){
+          globalThis.watchLobbyPong(()=>receive(message,seat))
+        }else receive(message,seat)
       }`)
     }
   }]})
@@ -52,7 +58,10 @@ try{
     await p.route('**/*',r=>new URL(r.request().url()).origin===origin&&r.request().method()==='GET'?r.continue():r.abort())
     await p.routeWebSocket(/^ws[s]?:\/\//,ws=>pattern.test(ws.url())?worker.upgrade(ws):ws.close())
     await p.addInitScript(nick=>{
-      localStorage.setItem('highway.afterglow.v1',JSON.stringify({nick,quality:'eco',muted:true,
+      const hostId='a'.repeat(32),driverId=nick==='Health Host'?hostId:(nick==='Quiet guest'?'b':'c').repeat(32)
+      if(nick==='Quiet guest')localStorage.setItem('highway.afterglow.v1.duos',JSON.stringify({id:driverId,
+        pairs:[{id:hostId,nick:'Health Host',mine:{wins:2},other:{wins:3}}]}))
+      localStorage.setItem('highway.afterglow.v1',JSON.stringify({nick,driverId,quality:'eco',muted:true,
         quickMode:'global',globalGroup:'QUIETSEATQA',weather:'clear',shareVisits:false,
         graphics:{adaptiveQuality:false,target:'30',resolution:60,effects:'low',reflections:'simple'}}))
       if(nick==='Health Host')globalThis.quietSeatProbe={hold:false,held:0,healthy:0}
@@ -75,6 +84,41 @@ try{
     await p.locator('#matchActions').waitFor()
   }
   await host.locator('#readyState').filter({hasText:'0/2'}).waitFor()
+  // The host is reading a shared history, while its guest is looking at
+  // room rules. Neither subtree belongs to the RTT clock. Observe only
+  // synchronous writes inside shipping receive(), not concurrent UI events.
+  await tap(host,'statsToggle')
+  await host.waitForFunction(()=>typeof deliverHistory==='function')
+  assert.deepEqual(await host.evaluate(()=>{
+    const total=()=>document.querySelector('.duoTotal').textContent.split(' MMR')[0]
+    const before=total()
+    deliverHistory()
+    return [before,total()]
+  }),['1000','1020'],'The late secondary-seat history updates the open ledger without waiting for a heartbeat')
+  for(const p of [host,good])await p.evaluate(()=>{
+    const room=document.querySelector('#room'),status=document.querySelector('#network')
+    globalThis.pongPaints=[]
+    globalThis.watchLobbyPong=deliver=>{
+      const observer=new MutationObserver(()=>{})
+      observer.observe(room,{attributes:true,childList:true,subtree:true,characterData:true})
+      deliver()
+      const writes=observer.takeRecords()
+      observer.disconnect()
+      pongPaints.push({other:writes.filter(change=>change.target!==status&&!status.contains(change.target)).length,
+        total:writes.length,label:status.textContent})
+    }
+  })
+  for(const [p,source] of [[host,'Max'],[good,'Host']]){
+    await p.waitForFunction(()=>pongPaints.length>=3)
+    const paints=await p.evaluate(()=>{delete globalThis.watchLobbyPong;return pongPaints})
+    console.log(source+' lobby ping writes:',JSON.stringify(paints))
+    for(const paint of paints){
+      assert.match(paint.label,new RegExp(source+' [0-9]+ ms'))
+      assert.equal(paint.other,0,'A ping may not rebuild records, crew, rules or driver cards')
+      assert(paint.total<=1,'Only a changed latency label needs a write')
+    }
+  }
+  await tap(host,'statsToggle')
   await Promise.all([good,quiet].map(p=>tap(p,'readyRace')))
   await host.locator('#readyState').filter({hasText:'2/2'}).waitFor()
   await tap(host,'readyRace')

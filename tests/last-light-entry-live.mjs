@@ -34,7 +34,7 @@ let browser
 try{
   await server.listen()
   const addr=server.resolvedUrls.local[0]
-  browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE,args:['--disable-dev-shm-usage']})
+  browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE,args:['--disable-gpu','--disable-dev-shm-usage']})
   for(const [width,height] of [[896,414],[667,375]]){
     const p=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,deviceScaleFactor:1})
     const errors=[]
@@ -88,6 +88,64 @@ try{
     await sel('lightBack').tap()
     assert.ok(await sel('cityMap').isHidden())
     assert.equal(await p.evaluate(()=>fixture.sent.length),4)
+    // Leave the round without leaving the city or backgrounding the page.
+    // Watching the canvas dimensions measures logical RGBA raster storage,
+    // not browser process memory (or the amount an OS driver will return).
+    const residency=await p.evaluate(()=>{
+      const {g,a,ui,draw}=fixture
+      a.clear(g);g.match=null
+      const panel=document.querySelector('dialog')
+      const canvases=[document.querySelector('#lightWorld'),document.querySelector('#lightMinimap canvas')]
+      const bytes=()=>canvases.reduce((n,c)=>n+c.width*c.height*4,0)
+      const changes=new MutationObserver(()=>{})
+      for(const canvas of canvases)changes.observe(canvas,{attributeFilter:['width','height']})
+      const watched=[...document.querySelectorAll('#lightBar,#lightJoin,#lightMinimap')]
+      const visibility=new MutationObserver(()=>{})
+      for(const node of watched)visibility.observe(node,{attributeFilter:['hidden']})
+      let original,identical=true,steadyWrites=0,unchangedHidden=0
+      const cold=[],warm=[]
+      for(let cycle=0;cycle<6;cycle++){
+        let seed=12345
+        a.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
+        if(!a.enter(g,true,true))throw Error('Local round failed to start')
+        draw();panel.showModal();draw()
+        const image=canvases.map(c=>c.toDataURL())
+        if(original)identical&&=image.every((d,i)=>d===original[i])
+        else original=image
+        warm.push(bytes())
+        visibility.takeRecords()
+        for(let i=0;i<30;i++)draw()
+        unchangedHidden+=visibility.takeRecords().length
+        changes.takeRecords()
+        panel.close();g.lookBack=true;draw();g.lookBack=false;draw()
+        // A temporary HUD clear with the same live field is not a departure.
+        ui.clear();draw();panel.showModal();draw();panel.close()
+        steadyWrites+=changes.takeRecords().length
+        // Explicit and automatic exits can arrive immediately after HUD clear.
+        if(cycle%2===0)ui.clear()
+        if(cycle<3)a.leave(g)
+        else {
+          a.heat.eliminate(a.mine,'storm')
+          a.update(g,performance.now())
+          g.time=a.result.until+1
+          a.update(g,performance.now())
+        }
+        // No refresh tick is needed to notice that the round has ended.
+        ui.update(g,false)
+        cold.push(bytes())
+        changes.takeRecords()
+        for(let i=0;i<120;i++)ui.update(g,i%5===0)
+        steadyWrites+=changes.takeRecords().length
+      }
+      changes.disconnect();visibility.disconnect()
+      return {warm,cold,steadyWrites,identical,unchangedHidden}
+    })
+    console.log('Last Light City raster',JSON.stringify(residency))
+    assert.ok(residency.warm.every(n=>n===(564**2+222**2)*4))
+    assert.ok(residency.cold.every(n=>n===0))
+    assert.equal(residency.unchangedHidden,0,'Stable controls must not wake the layout observer')
+    assert.ok(residency.identical,'Both charts must repaint identical seeded pixels')
+    assert.equal(residency.steadyWrites,0,'Map/peek/ordinary HUD refresh and idle must reuse their current surfaces')
     assert.deepEqual(errors,[])
     console.log(`${width}×${height}: sent, unconfirmed, travel cancelled, unsent, invited, joined, held, map, back`)
     await p.close()

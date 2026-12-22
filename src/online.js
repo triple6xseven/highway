@@ -443,6 +443,11 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     get('statsToggle').querySelector('span').textContent=open?'Back':records.totals().rating+' MMR'
     if(open)showRecords(get('duoStats'),records)
   }
+  function receiveHistory(book,packet){
+    // Each admitted seat shares the same ledger. Update its visible view
+    // on actual sync, including extra guests, independently of latency.
+    if(book?.receive(packet)&&inside&&!match)statsOpen(!get('duoStats').hidden)
+  }
   get('statsToggle').onclick=()=>{
     statsOpen(get('duoStats').hidden)
     room.scrollTop=0
@@ -461,7 +466,17 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     el.querySelector('strong').textContent=el.id==='roomCar'?'Garage · '+models[who.variant][0]:who.nick+' · '+heroes[who.hero]
     el.querySelector('span').textContent=(el.id==='roomCar'?'':models[who.variant][0]+' · ')+paintLabel(who)+' · '+rim[0]+(who.stripe?' · Stripes':'')+(who.plate?' · '+who.plate:'')
   }
-  function status(msg){get('network').textContent=msg}
+  const connectionStatus=get('network')
+  function status(msg){
+    if(connectionStatus.textContent!==msg)connectionStatus.textContent=msg
+  }
+  function drawConnectedStatus(now){
+    const group=crew.members.size>1,city=rules.length===-5,arcade=rules.length===-2
+    const hint=group?(host?((city?'3D City · ':'Free Roam · ')+(crew.members.size+1)+'/4'):'Host · '+friend.nick):host?(ready?friend.nick+' ready':'Waiting for '+friend.nick):
+      ready?'You are ready':arcade?'Tap Ready to ride':'Tap Ready to race'
+    const {ms,target}=lag(now)
+    status((method==='lan'?network()+' · ':'Connected · ')+(ms===null?'':(target==='max'?'Max ':target==='host'?'Host ':'Peer ')+ms+' ms · ')+hint)
+  }
   function togglePanel(button,panel){
     panel.hidden=!panel.hidden
     button.setAttribute('aria-expanded',String(!panel.hidden))
@@ -564,12 +579,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     const action=city?'Enter city':versus?'Start '+slope:tandem?'Start tandem':arcade?'Start ride':'Start duel'
     get('readyRace').textContent=preparation.id!==null?'Syncing…':host?(ready?action:'Waiting…'):ready?'Unready':'Ready'
     get('carBack').disabled=get('carForward').disabled=get('roomCar').disabled=nick.disabled=get('heroes').inert=preparation.id!==null||ready&&!host
-    if(connected){
-      const hint=group?(host?((city?'3D City · ':'Free Roam · ')+(crew.members.size+1)+'/4'):'Host · '+friend.nick):host?(ready?friend.nick+' ready':'Waiting for '+friend.nick):
-        ready?'You are ready':arcade?'Tap Ready to ride':'Tap Ready to race'
-      const {ms,target}=lag()
-      status((lan?network()+' · ':'Connected · ')+(ms===null?'':(target==='max'?'Max ':target==='host'?'Host ':'Peer ')+ms+' ms · ')+hint)
-    }
+    if(connected)drawConnectedStatus()
     else if(!lan)status(method==='code'?'Pick a shared code or leave it blank to create one. Uses PeerJS online.':'Same Wi-Fi or hotspot. Exchange two QR codes without a room service.')
     ghost.room(connected,!get('duoStats').hidden)
   }
@@ -876,7 +886,9 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     if(m.type==='pong'){
       const sample=probes.reply(from,m.t,m.clock,now)
       if(!sample)return
-      if(inside&&!match&&friend)draw()
+      // Only the latency label depends on this clock. Don't recreate the
+      // lobby, or overwrite the preparation's progress message, on a pong.
+      if(inside&&!match&&friend&&preparation.id===null)drawConnectedStatus(now)
       return
     }
     if(m.type==='profile'&&!match){
@@ -937,14 +949,13 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     }
     if(m.type==='social'&&match?.openLAN&&m.id===match.id){social.receive(m.data);return}
     if(host&&peer?.multi&&from!==peer.primary){
-      if(m.type==='duo'&&(!match||match.openLAN)){crew.members.get(from)?.book?.receive(m);return}
+      if(m.type==='duo'&&(!match||match.openLAN)){receiveHistory(crew.members.get(from)?.book,m);return}
       if(m.type==='friends'||m.type==='ghost')return
     }
     if(m.type==='friends'){friends.receive(m);return}
     if(m.type==='ghost'){ghost.receive(m);return}
     if(m.type==='duo'&&(!match||match.openLAN)){
-      records.receive(m)
-      draw()
+      receiveHistory(records,m)
       return
     }
     if(m.type==='rules'&&!host&&!match&&Number.isSafeInteger(m.revision)&&

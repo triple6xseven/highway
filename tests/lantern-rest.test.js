@@ -31,7 +31,7 @@ function scenery(first,width=6.4/5.2){
   const vertices=[],faces=[],boxes=[],halos=[]
   let s,originY
   const roadY=s=>-.047*s+.17*Math.sin(s*.01)
-  function anchor(a){s=a;originY=roadY(a)}
+  function anchor(a,out){s=a;originY=roadY(a);if(out)out.y=originY}
   paintLanternRest(first,first+120,width,{
     anchor,v(x,y,z,color,shade){
       return vertices.push({x:x*width,y:y+originY,station:s+z,color,shade})-1
@@ -39,7 +39,6 @@ function scenery(first,width=6.4/5.2){
     tri(a,b,c){faces.push([a,b,c])},
     box(x,y,z,w,h,d,color){boxes.push({x:x*width,y:y+originY,z:s+z,w:w*width,h,d,color})},
     glow(x,y,z,color,size){halos.push({x:x*width,y:y+originY,z:s+z,color,size})},
-    routePoint(s,x,out){out.y=roadY(s);return out},
     isTunnel:s=>route.tunnels.some(([a,b])=>a<=s&&s<b)
   })
   return {vertices,faces,boxes,halos}

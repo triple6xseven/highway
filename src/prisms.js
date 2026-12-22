@@ -2,19 +2,26 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { prismStation,prismLane } from './arcade.js'
 
-// Faceted sunstones, their two rings and their glints share a single draw.
-// The marker lives in world space so traffic correctly obscures it.
-export function makePrisms(scene,u,at){
+// Keep each part's exact triangle/attribute order, but don't duplicate a
+// ring vertex every time it appears in a neighbouring triangle.
+export function prismGeometry(){
   const pieces=[]
   function part(geometry,layer){
-    const g=geometry.index?geometry.toNonIndexed():geometry
-    g.setAttribute('layer',new T.BufferAttribute(new Float32Array(g.attributes.position.count).fill(layer),1))
-    pieces.push(g)
+    const count=geometry.attributes.position.count
+    if(!geometry.index)geometry.setIndex(Array.from({length:count},(_,i)=>i))
+    geometry.setAttribute('layer',new T.BufferAttribute(new Float32Array(count).fill(layer),1))
+    pieces.push(geometry)
   }
   part(new T.OctahedronGeometry(.52).scale(.84,1.42,.84),0)
   part(new T.TorusGeometry(.92,.048,5,32),1)
   part(new T.TorusGeometry(1.13,.027,4,36),2)
   part(new T.PlaneGeometry(3.75,3.75),3)
+  return mergeGeometries(pieces)
+}
+
+// Faceted sunstones, their two rings and their glints share a single draw.
+// The marker lives in world space so traffic correctly obscures it.
+export function makePrisms(scene,u,at){
   const material=new T.ShaderMaterial({
     transparent:true,depthWrite:false,uniforms:u,
     vertexShader:`
@@ -63,7 +70,7 @@ export function makePrisms(scene,u,at){
       }
     `
   })
-  const mesh=new T.InstancedMesh(mergeGeometries(pieces),material,3)
+  const mesh=new T.InstancedMesh(prismGeometry(),material,3)
   mesh.frustumCulled=false
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   const position=new T.Vector3(),matrix=new T.Matrix4()

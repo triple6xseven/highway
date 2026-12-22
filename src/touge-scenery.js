@@ -854,7 +854,14 @@ function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
     // Count work, not time; synchronous misses keep exactly the same order.
     let boundary=at+1536
     const pause=sliced?()=>{if(faces.length<boundary)return false;boundary=faces.length+1536;return true}:null
-    yield* paintLookoutSteps(lookout,first,end,width,{anchor,band,box,v,tri,glow,routePoint,tougeGrade,isTunnel},pause)
+    // The paint primitives already share this exact frame. Report its
+    // centre and slope to a landmark without re-sampling the mountain.
+    const centre=(station,out)=>{
+      anchor(station)
+      if(out){out.x=origin.x;out.y=origin.y;out.z=origin.z}
+      return grade
+    }
+    yield* paintLookoutSteps(lookout,first,end,width,{anchor:centre,band,box,v,tri,glow,isTunnel},pause)
     if(faces.length>at)scenery={start:at,count:faces.length-at}
   }
   if(sliced)yield

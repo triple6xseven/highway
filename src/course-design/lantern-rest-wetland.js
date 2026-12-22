@@ -42,11 +42,11 @@ const entryPool=(s,k)=>pools.find(([a,b,side])=>side===k&&a<=s&&s<=b)
 const fullness=([a,b],s)=>ease(clamp((s-a)/12))*ease(clamp((b-s)/14))
 
 export function* paintLanternWetlandSteps(first,end,width,api,slope,tarn,shoreEdge,pause){
-  const {anchor,v,tri,box,routePoint,isTunnel}=api
+  const {anchor,v,tri,box,isTunnel}=api
   const origin={}
   const quad=(a,b,c,d)=>{tri(a,b,c);tri(a,c,d)}
   const point=(x,y,z,ink,shade)=>v(x/width,y,z,ink,shade)
-  const at=s=>{anchor(s);routePoint(s,0,origin)}
+  const at=s=>anchor(s,origin)
   const rockRows=[[-.48,-.38],[.13,-.54],[.52,-.22],[.44,.36],[-.12,.51],[-.54,.12]]
   function rock(x,y,z,w,h,d,m){
     const A=[],B=[]
