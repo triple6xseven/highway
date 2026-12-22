@@ -138,9 +138,13 @@ export function tailoredBody(base,code,shape,{Panels,paint,alloy,black,carbon,si
       // An air dam wraps the apron. The raised ends turn into dive planes.
       const arc=[[0,.01,0],[.45,0,0],[.83,.078,.01],[.993,.223,.037],[1.014,.416,.074]]
       p.sweep(arc.map(([x,d,y])=>{
+        // The GTR’s deep outer return sits just in front of its steered
+        // tyre. Shorten only the hidden mounting flange at the last corner;
+        // the visible lip and every other chassis keep their silhouette.
+        const outerMount=shape===31&&x>1
         const pt=(a,b,c)=>[s*(w*x+a*x),y+b,z+c+d]
-        return [pt(-.08,.199,.23),pt(-.015,.15,.059),pt(.026,.139,.014),
-          pt(.024,.121,0),pt(.013,.094,.009),pt(-.104,.094,.22)]
+        return [pt(-.08,.199,outerMount?.073:.23),pt(-.015,.15,.059),pt(.026,.139,.014),
+          pt(.024,.121,0),pt(.013,.094,.009),pt(-.104,.094,outerMount?.063:.22)]
       }),[chin===1?body:shade,chin===2?carbon:edge,chin===1?carbon:stripe,carbon,black])
       if(rod){
         p.box(black,s*.241,.229,z+.286,.071,.15,.476)

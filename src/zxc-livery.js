@@ -40,19 +40,29 @@ const side=[
 ]
 // (z,half-width). Blue nose bridge rises around a tailored silver bonnet;
 // outboard fenders flank a silver shoulder. The roof remains unprinted.
-const upper=[
-  edge(gtrBlue,[-2.4,0],[-1.95,0],[-1.04,.39],[-1.04,.635],[-2.4,.385]),
-  edge(piping,[-1.95,0],[-1.92,0],[-1.04,.379],[-1.04,.392]),
+// z, inner and outer edge of the cobalt. A shallow radius on the silver
+// tongue leaves a broad tip over the grille, rather than a pointed chevron.
+// Each strip is a convex cut in the existing bonnet, not an overlaid decal.
+const bonnet=[[-2.40,0,.37],[-1.955,0,.433],[-1.941,.123,.435],
+  [-1.905,.191,.441],[-1.84,.238,.451],[-.965,.439,.602]]
+const upper=bonnet.slice(1).map(([z,inner,outer],i)=>{
+  const [last,inside,outside]=bonnet[i]
+  return edge(gtrBlue,[last,inside],[z,inner],[z,outer],[last,outside])
+}).concat([
+  edge(piping,[-1.84,.229],[-.965,.430],[-.965,.439],[-1.84,.238]),
   edge(gtrBlue,[-2.30,.83],[-1.73,.79],[-.97,.808],[-.77,.88],[-.77,1.5],[-2.30,1.5]),
   edge(gtrBlue,[.98,.83],[1.64,.581],[2.4,.485],[2.4,1.5],[.98,1.5]),
   edge(piping,[1.64,.57],[2.4,.475],[2.4,.487],[1.64,.582])
-]
+])
 // (half-width,height). Preserve the silver bumper beams from the photo; blue
 // corners connect them to the painted arches. The back is a dark full valance
 // under the tapering silver plate recess.
 const nose=[
   edge(gtrBlue,[0,.57],[.28,.57],[.42,.84],[0,1.14]),
-  edge(gtrBlue,[.82,.15],[1.4,.15],[1.4,.9],[.858,.9],[.807,.57]),
+  // The actual silver rub strip wraps around both front corners, rather
+  // than breaking abruptly against a vertical blue block under each lamp.
+  edge(gtrBlue,[.82,.15],[1.4,.15],[1.4,.465],[.81,.465]),
+  edge(gtrBlue,[.824,.592],[1.4,.592],[1.4,.95],[.852,.95]),
   edge(gtrBlue,[0,.1],[1.3,.1],[1.3,.17],[0,.17])
 ]
 const tail=[

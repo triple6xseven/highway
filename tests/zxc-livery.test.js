@@ -44,9 +44,11 @@ test('panel cuts tile both sides once, with owner silver, cobalt and a thin cont
   const checks={
     side:[[-1.435,.83,'blue'],[-.488,.865,'blue'],[.274,.68,'owner'],
       [.203,.445,'blue'],[.179,.712,'owner'],[.935,.51,'owner'],[1.639,.59,'blue']],
-    upper:[[-2.115,.123,'blue'],[-1.151,.103,'owner'],[-1.47,.461,'blue'],
+    upper:[[-2.115,.123,'blue'],[-1.916,.132,'owner'],[-1.851,.219,'owner'],
+      [-1.851,.251,'blue'],[-1.151,.103,'owner'],[-1.47,.461,'blue'],
       [-1.47,.71,'owner'],[-1.47,.908,'blue'],[1.953,.251,'owner'],[1.951,.793,'blue']],
-    nose:[[.113,.681,'blue'],[.614,.669,'owner'],[.44,.399,'owner'],[.921,.334,'blue']],
+    nose:[[.113,.681,'blue'],[.614,.669,'owner'],[.44,.399,'owner'],[.921,.334,'blue'],
+      [.913,.526,'owner'],[.906,.606,'blue']],
     tail:[[.303,.35,'blue'],[.216,.709,'owner'],[.808,.797,'blue']]
   }
   for(const s of [-1,1])for(const [mode,points] of Object.entries(checks)){

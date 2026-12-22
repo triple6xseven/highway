@@ -29,7 +29,14 @@ test('E46 nose has two separate framed kidney wells with blades and real inset l
       assert(bridge.tag===6&&bridge.p.z>lip.p.z+.04,'body-coloured nose between the two rims')
       const main=front(.16,.35),wall=front(.62,.35),brakeDuct=front(.749,.32)
       assert(main.tag===0&&brakeDuct.tag===0&&wall.tag<0)
-      assert(main.p.z-wall.p.z>.056&&brakeDuct.p.z-wall.p.z>.052)
+      // The whole fascia turns back at the shoulders. Measure recess depth
+      // against each duct's own painted upper and lower lip, at the same x.
+      for(const [x,well,y0,y1] of [[.16,main,.236,.450],[.749,brakeDuct,.238,.395]]){
+        for(const y of [y0,y1]){
+          const lip=front(x,y)
+          assert(lip.tag<0&&well.p.z-lip.p.z>.075,'duct must be recessed inside the painted bumper')
+        }
+      }
     }
   })
 })

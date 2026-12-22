@@ -5,16 +5,29 @@ import {gtrSkin,gtrEnd,gtrBlue} from './zxc-livery.js'
 const sides=[-1,1]
 // z, outer width, bonnet/deck height. The long bonnet breaks into a short,
 // upright cabin; the flares pinch back to a narrow waisted door.
-const body=[[-2.18,.944,.817],[-2.105,.98,.828],[-1.88,1.016,.86],[-1.55,1.049,.895],
-  [-1.34,1.054,.924],[-1.06,1.022,.945],[-.875,.963,.955],[-.70,.924,.961],
+const body=[[-2.18,.947,.772],[-2.126,.965,.79],[-2.038,.991,.815],[-1.918,1.014,.85],
+  [-1.787,1.031,.878],[-1.611,1.041,.906],[-1.406,1.048,.927],[-1.225,1.039,.935],[-1.06,1.022,.945],[-.875,.963,.955],[-.70,.924,.961],
   [-.35,.916,.948],[.37,.918,.941],[.68,.948,.946],[.91,1.015,.951],
   [1.19,1.063,.963],[1.45,1.068,.963],[1.70,1.041,.949],[1.94,.994,.927],
   [2.12,.962,.919],[2.20,.949,.91]]
 const cab=[[-.955,.959,.83],[-.852,1.039,.809],[-.39,1.359,.694],[-.285,1.409,.675],
   [-.125,1.432,.672],[.27,1.445,.671],[.557,1.434,.677],[.703,1.412,.685],
   [.815,1.359,.697],[1.272,1.039,.794],[1.407,.958,.834]]
-const bent=(z,x)=>z + .106*Math.max(0,1-(z+2.18)/.235)*(x/.944)**4
-  - .066*Math.max(0,1-(2.20-z)/.26)*(x/.949)**4
+// An oval leading edge, not a flat screen with two bevels. Fade the sweep
+// linearly until the last 7cm, then meet the untouched wheel opening tangent.
+// Even the outermost stations advance in Z (max sweep .310m / .365m).
+const noseArc=x=>{const t=Math.min(1,Math.abs(x)/.947),u=t*t;return u*(.148+u*(.092+.07*u*u))}
+const bent=(z,x)=>{
+  const d=Math.max(0,-1.78-z),blend=(d<.07?d*d/.14:d-.035)/.365
+  return z+noseArc(x)*blend-.066*Math.max(0,1-(2.20-z)/.26)*(x/.949)**4
+}
+const clamp=x=>Math.max(0,Math.min(1,x))
+const smooth=x=>{const t=clamp(x);return t*t*(3-2*t)}
+const modFront=(x,y)=>y-.045*smooth((y-.50)/.29)+.013*(x/.947)**3*(1-smooth((y-.205)/.35))
+// Width and lift of the *volume* over the wheel. The face of the guard
+// rolls over the crown towards the wheel; both shoulders die into the hood.
+const crown=z=>Math.exp(-((z+1.405)**2)/.115)
+const shapeFront=z=>smooth((-.943-z)/.18)
 const endFace=(rear,x)=>bent(rear?2.20:-2.18,x)
 
 function cockpit(p,m,{interpolate,pipe}){
@@ -61,7 +74,7 @@ function cockpit(p,m,{interpolate,pipe}){
     })
     p.sweep(chair,[carbon,seat,carbon]);p.sweep(chair.map(r=>[r[0],r[3]]),[black])
   }
-  p.box(black,0,.49,.05,1.69,.035,2.52)
+  p.box(black,0,.49,.165,1.69,.035,2.29) // front stops aft of the front wheel travel
   p.box(seat,0,.837,-.639,1.54,.127,.398)
   p.box(carbon,0,.882,1.128,1.54,.045,.36)
 }
@@ -83,10 +96,11 @@ function pocket(p,path,center,section,finishes,cap,point){
 
 export function zxcMobile(p,m,helpers){
   const {interpolate,pipe}=helpers
-  const {paint,carbon,black,steel,silver,trim,lens,plate,red,filament,lamp,aeroMirror}=m
+  const {paint,carbon,black,steel,silver,trim,plate,red,filament,lamp,aeroMirror}=m
   const rubber=trim(0x191c24,.13),metal=trim(0x9cabb2,.55),clear=trim(0xd6e0df,.38),rim=trim(0x566169,.45)
   const cuts=body.map(r=>r[0]);for(const hub of [-1.38,1.38]){
-    for(let i=0;i<=14;i++)cuts.push(hub-.393*Math.cos(i*Math.PI/14))
+    const count=hub<0?18:14
+    for(let i=0;i<=count;i++)cuts.push(hub-.393*Math.cos(i*Math.PI/count))
     cuts.push(hub-.402,hub+.402)
   }
   cuts.sort((a,b)=>a-b)
@@ -95,9 +109,17 @@ export function zxcMobile(p,m,helpers){
       const [x,y]=interpolate(body,z),a=Math.abs(Math.abs(z)-1.38)
       const arch=a<=.39301?.344+Math.sqrt(Math.max(0,.393**2-a*a)):.165
       const point=(w,h)=>[s*w,h,bent(z,w)]
-      return [point(0,y),point(.44,y+.006),point(.694,y-.013),point(x-.064,y-.009),
-        point(x-.015,y-.067),point(x-.008,Math.max(arch+.069,y-.129)),point(x-.019,Math.max(arch+.048,.577)),
-        point(x-.008,arch+.024),point(x-.021,arch),point(.721,arch),point(.715,.14)]
+      const f=shapeFront(z),b=crown(z)*f
+      // Front tyre sweeps inward at steering lock. Taper the tub back to
+      // the stock floor as soon as the tyre travel envelope ends.
+      const tub=.104*smooth((.52-Math.abs(z+1.38))/.12)
+      // The well rises inboard behind the fixed lip, leaving jounce room
+      // without changing the visible cut or poking through the bonnet.
+      const tubRoof=Math.min(.18,Math.max(0,y-.06-arch))*smooth((.402-Math.abs(z+1.38))/.07)
+      return [point(0,y+.016*b),point(.44,y+.006-.027*f),point(.694,y-.013-.025*f+.017*b),
+        point(x-.064-.056*b,y-.009+.018*f+.046*b),point(x-.015-.036*b,y-.067+.008*f+.064*b),
+        point(x-.008+.004*b,Math.max(arch+.069,y-.129)+.037*b),point(x-.019+.022*b,Math.max(arch+.048,.577)),
+        point(x-.008,arch+.024),point(x-.021,arch),point(.721-tub,arch+tubRoof),point(.715-tub,.14)]
     }
     const skin=cuts.map(makeRow),frontGlass=cab[0][0],backGlass=cab.at(-1)[0]
     const outer=[...body.map(a=>a[0]),frontGlass,frontGlass+.10,backGlass-.12,backGlass]
@@ -115,14 +137,21 @@ export function zxcMobile(p,m,helpers){
       gtrSkin(p,s,zs.map(makeRow),[paint(1.02),paint(1.05)],2)
     }
     gtrSkin(p,s,outer,[null,null,paint(.96),paint(.98)],3)
-    gtrSkin(p,s,skin,[null,null,null,null,paint(.86),paint(.78),paint(.82),rubber,black,carbon],3)
+    const bumperJoint=-1.782 // lower front skin is supplied by the wraparound valance
+    gtrSkin(p,s,skin.filter(row=>row[0][2]>=bumperJoint-1e-6),[null,null,null,null,paint(.86),paint(.78),paint(.82),rubber,black,carbon],3)
     for(const hub of [-1.38,1.38]){
-      const hoop=Array.from({length:15},(_,j)=>{
-        const a=j*Math.PI/14
-        return [[.386,-.05],[.393,.014],[.411,.026],[.435,-.005]].map(([r,d])=>{
-          const z=hub+r*Math.cos(a);return [s*(interpolate(body,z)[0]+d),.344+r*Math.sin(a),z]
+      const count=hub<0?22:14
+      const hoop=Array.from({length:count+1},(_,j)=>{
+        const a=j*Math.PI/count,k=Math.sin(a),bulge=.23+.77*k
+        const profile=hub<0?[[.386,-.047],[.394,.020*bulge],[.412,.045*bulge],
+          [.441,.049*bulge],[.477,.032*bulge],[.511,-.026]]:[[.386,-.05],[.393,.014],[.411,.026],[.435,-.005]]
+        return profile.map(([base,d])=>{
+          // Broad rolled flare at its crown; narrow feet merge into the
+          // valance rather than hanging a blue shelf across its silver rail.
+          const r=hub<0&&base>.394?.394+(base-.394)*(.19+.81*k):base
+          const z=hub+r*Math.cos(a);return [s*(interpolate(body,z)[0]+d),.344+r*k,z]
         })
-      });p.sweep(hoop,[black,gtrBlue,gtrBlue])
+      });p.sweep(hoop,hub<0?[black,gtrBlue,gtrBlue,gtrBlue,gtrBlue]:[black,gtrBlue,gtrBlue])
     }
     // Recessed horizontal fender grille, side rubbing strip, door shut and
     // side skirt with the real pair of right-hand side-exit exhausts.
@@ -156,26 +185,63 @@ export function zxcMobile(p,m,helpers){
     }
     for(const dir of sides){
       const rear=dir>0,z=rear?2.20:-2.18,[w,h]=interpolate(body,z),skinEnd=rear?skin.at(-1):skin[0]
-      const face=(x,y,d)=>[s*x,y,endFace(rear,x)+dir*d]
+      // Tuck the lower corners in as the beam wraps rearwards. Carry the
+      // same transform into bezels and lower duct walls so nothing floats.
+      const face=(x,y,d)=>[s*(rear?x:x-.039*(x/.947)**4*(1-smooth((y-.14)/.49))),
+        rear?y:modFront(x,y),endFace(rear,x)+dir*d]
       const roofline=skinEnd.slice(0,6).map(([x,y])=>[Math.abs(x),y])
-      const xs=[...new Set([...roofline.map(r=>r[0]),.21,.38,.57,.79,.855])].sort((a,b)=>a-b)
+      const xs=[...new Set([...roofline.map(r=>r[0]),.21,.38,.57,.79,.855,...(rear?[]:[.632,.892])])].sort((a,b)=>a-b)
       const bands=xs.map(x=>{
         const y=interpolate(roofline,x)[0],k=1-.86*(x/w)**8
         const pt=(v,d)=>face(x,v,k*d)
         return rear?[pt(y,0),pt(.886,.008),pt(.841,-.008),pt(.618,-.013),pt(.583,.013),
           pt(.558,.052),pt(.469,.057),pt(.437,.035),pt(.293,.033),pt(.226,.046),pt(.164,.052),pt(.136,-.077)]:
-          [pt(y,0),pt(.792-.089*(x/w)**6,-.035),pt(.619,-.043),pt(.587,.014),pt(.563,.076),
+          [[s*x,y,endFace(false,x)],pt(.792-.089*(x/w)**6,-.035),pt(.619,-.043),pt(.587,.014),pt(.563,.076),
             pt(.504,.079),pt(.478,.062),pt(.205,.092),pt(.173,.109),pt(.143,.118),pt(.126,-.081)]
       })
+      if(!rear)for(const b of bands)b[1][1]=Math.min(b[0][1]-.012,b[1][1])
       const mats=rear?[paint(1.05),paint(.93),paint(.88),paint(.81),paint(1.04),paint(.87),paint(.67),
         paint(.89),paint(.82),paint(.69),carbon]:[paint(.99),paint(.94),paint(.97),paint(1.07),paint(.84),
         paint(1.03),null,paint(1.04),paint(.85),carbon]
       gtrEnd(p,s,dir,bands,mats)
       // Bumper returns fold behind the last body rail at the corners.
       const flank=bands.at(-1),edge=xs.at(-1)
-      p.sweep([flank,flank.map(([x,y])=>[x-s*.007,y,endFace(rear,edge)-dir*.071])],
-        mats.map((m,i)=>i===mats.length-1?carbon:rear?gtrBlue:paint(.81)))
+      if(rear)p.sweep([flank,flank.map(([x,y])=>[x-s*.007,y,endFace(true,edge)-.071])],
+        mats.map((m,i)=>i===mats.length-1?carbon:gtrBlue))
       if(!rear){
+        // The narrow front opening and its lower lip meet the front of the
+        // wheel arch in two continuous stamped bands. Replace (don't cover)
+        // the formerly flat blue skin here. At the aft weld the return ends
+        // exactly on the same sill, arch, wheelhouse and floor vertices.
+        const frontZ=[...body.map(b=>b[0]).filter(v=>v>-2.18&&v<bumperJoint),-1.849,-1.81].sort((a,b)=>a-b)
+        const join=makeRow(bumperJoint)
+        const between=(a,b,t)=>a.map((v,k)=>v+(b[k]-v)*t)
+        const to=[join[5],between(join[5],join[6],.33),between(join[5],join[6],.68),join[6],
+          between(join[6],join[7],.07),between(join[6],join[7],.2),between(join[6],join[7],.275),
+          join[7],between(join[7],join[8],.45),join[8],join[9]]
+        const sideRows=[flank,...[...frontZ,bumperJoint].map(z=>{
+          const row=makeRow(z),[wz]=interpolate(body,z),u=(z+2.18)/(bumperJoint+2.18),t=smooth(u/.38)
+          const weld=smooth((u-.75)/.25)
+          const xs=[0,-.010,-.007,-.004,.009,.012,-.003,-.012,-.003,.003,-.09]
+          const ys=[row[5][1],row[5][1]-.036,.61,.587,.565,.503,.479,.203,.174,.144,.123]
+          return flank.map(([x0,y0,z0],j)=>{
+            if(!j)return row[5]
+            const wx=wz+(Math.abs(x0)-w)*(1-t)+xs[j]*t
+            const pt=[s*wx,y0+(ys[j]-y0)*t,bent(z,wx)+(z0-endFace(false,edge))*(1-u)**2]
+            // Blend into the existing fender surface in its own local frame.
+            const end=[to[j][0]+s*(wz-interpolate(body,bumperJoint)[0]),to[j][1],z]
+            return between(pt,end,weld)
+          })
+        })]
+        // The shoulder above the wrap follows the exact same stations.
+        gtrSkin(p,s,[-2.18,...frontZ,bumperJoint].map(makeRow),[null,null,null,null,paint(.86)],3)
+        p.sweep(sideRows,[gtrBlue,gtrBlue,gtrBlue,paint(1.05),paint(.9),paint(.97),gtrBlue,
+          paint(1.03),paint(.86),carbon])
+        const bottom=sideRows.map((r,j)=>{
+          const e=r[10],t=j/(sideRows.length-1)
+          return [e,between(e,[join[10][0],join[10][1],e[2]],t)]
+        })
+        p.sweep(bottom,[carbon])
         // Two independent kidneys: dark inboard wells, rounded chrome
         // returns and separate vertical blades, with daylight between frames.
         const grid=[[.024,.802],[.041,.821],[.12,.829],[.268,.816],[.302,.796],
@@ -195,9 +261,13 @@ export function zxcMobile(p,m,helpers){
         pocket(p,light,[.635,.725],[[1,1,-.055],[1,1,.015],[.982,.923,.023],
           [.964,.834,.018],[.946,.794,-.012]],[paint(.91),metal,clear,rubber],black,face)
         for(const [x,r] of [[.463,.066],[.663,.072]]){
-          const d=endFace(false,x)
-          lens(p,s*x,.723,[[r,d-.004],[r,d-.025],[r*.83,d-.030],[r*.69,d-.016],
-            [r*.43,d-.025],[0,d-.031]],[rubber,metal,clear,rim,lamp],16)
+          // Twelve facets resolve an individual 13cm projector; the housing
+          // and indicator, rather than tiny bulbs, define the silhouette.
+          const core=Array.from({length:13},(_,j)=>{
+            const a=j*Math.PI/6
+            return [[r,.004],[r,.025],[r*.83,.030],[r*.69,.016],[r*.43,.025],[0,.031]]
+              .map(([rad,d])=>face(x+rad*Math.cos(a),.723+rad*Math.sin(a),d))
+          });p.sweep(core,[rubber,metal,clear,rim,lamp])
         }
         const indicator=[[.777,.776],[.838,.779],[.877,.752],[.889,.714],[.868,.672],[.784,.678]]
         pocket(p,indicator,[.831,.728],[[1,1,-.006],[.98,.93,.018],[.9,.79,.027]],
@@ -206,7 +276,7 @@ export function zxcMobile(p,m,helpers){
           face(.859,y+.011,.029),face(.791,y+.006,.029))
         // Full-width silver crash beam, one huge central opening and a
         // separate recessed brake duct at each corner (no central pillar).
-        for(const mouth of [[[0,.249,.451],[.324,.25,.447],[.483,.264,.436],[.538,.288,.421],
+        for(const mouth of [[[0,.260,.438],[.324,.261,.436],[.483,.273,.427],[.538,.288,.421],
           [.57,.345,.383],[.578,.365,.365]],[[.578,.365,.365],[.627,.321,.324],[.655,.271,.365],
           [.697,.252,.38],[.813,.251,.381],[.856,.268,.368],[.877,.319,.336],[edge,.326,.326]]]){
           const well=mouth.map(([x,b,t])=>{
@@ -263,7 +333,12 @@ export function zxcMobile(p,m,helpers){
   cockpit(p,m,helpers)
   // Hood features follow its real pressing, not the windscreen or wheels.
   for(const s of sides){
-    const hood=(x,z,d)=>[s*x,interpolate(body,z)[1]+.006-(x-.44)*.075+d,z]
+    const hood=(x,z,d)=>{const a=makeBonnet(x,z);return [s*x,a+d,z]}
+    function makeBonnet(x,z){
+      const y=interpolate(body,z)[1],b=crown(z)*shapeFront(z)
+      return interpolate([[0,y+.016*b],[.44,y+.006-.027*shapeFront(z)],
+        [.694,y-.013-.025*shapeFront(z)+.017*b]],x)[0]
+    }
     const vent=[[-1.59,.393,.439],[-1.48,.404,.506],[-1.11,.48,.578],[-1.016,.512,.592]]
     p.sweep(vent.map(([z,a,b])=>[hood(a-.011,z,.005),hood(a,z,.014),hood(b,z,.014),hood(b+.011,z,.005)]),[rim,black,rim])
     for(let i=0;i<4;i++){
@@ -273,7 +348,7 @@ export function zxcMobile(p,m,helpers){
   }
   // Small four-sector enamel discs; no textures or additional draw calls.
   for(const rear of [false,true]){
-    const y=rear?.868:.84,z=rear?2.221:-2.036,r=rear?.033:.037
+    const y=rear?.868:interpolate(body,-2.036)[1]+.002,z=rear?2.221:-2.036,r=rear?.033:.037
     const disc=(ratio,a,d)=>rear?[ratio*r*Math.cos(a),y+ratio*r*Math.sin(a),z+d]:
       [ratio*r*Math.cos(a),y+ratio*r*Math.sin(a)*.14+d,z+ratio*r*Math.sin(a)]
     const enamel=trim(0x398acb,.48)
