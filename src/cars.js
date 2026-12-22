@@ -2298,8 +2298,8 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
       if(code!==car.userData.kit){
         if(mesh.geometry!==geometry)mesh.geometry.dispose()
         car.userData.tallWing=shape===28&&!partAt(code,4)
-        mesh.geometry=tailoredBody(geometry,code,shape===ramanchikId?taxiSedan:shape,vehicleParts)
-        const stance=[0,.028,.067,.073][partAt(code,2)]
+        mesh.geometry=tailoredBody(geometry,code,shape===ramanchikId?taxiSedan:shape,vehicleParts,shape)
+        const stance=[0,.028,.067,.073,.067][partAt(code,2)]
         for(const rim of wheels){
           const sign=Math.sign(rim.position.x)
           rim.position.x=sign*((rim.position.z<0?.849:.87)+stance)

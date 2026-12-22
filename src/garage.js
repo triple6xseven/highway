@@ -3,7 +3,7 @@ import {vinylLab} from './vinyl-lab.js'
 import {installGarageNitro} from './garage-nitro.js'
 import {isPrint} from './vinyl-book.js'
 import {toggleBodyStock,equipBodyKit,spareBodyKit} from './garage-body-stock.js'
-import {bodySlots,fitPart,partAt,kitValue} from './body-kit.js'
+import {bodySlots,fitPart,partAt,kitValue,signaturePart,signatureName,signatureKit} from './body-kit.js'
 import {collection,ramanchikId} from './collection.js'
 import { builds } from './arcade.js'
 import {
@@ -73,6 +73,86 @@ export function garageFinish(i,item){
 }
 const title=s=>s[0].toUpperCase()+s.slice(1)
 const percent=n=>Math.round(n*100)+'%'
+// A single open fitting bay keeps the preview, slot picker and back button
+// reachable on a landscape phone. Browsing rotates the car but never fits a part.
+function installBodyShop(saved,commit,preview){
+  const stock=get('bodyStock'),modelKit=get('bodySignature'),hint=get('bodyKitHint')
+  const slotPicker=get('bodySlot'),parts=get('bodyParts'),modelTitle=get('bodySeriesTitle')
+  const presetButtons=[...get('bodyKits').children].slice(1)
+  const angles=[2.26,1.105,1.38,.22,.62]
+  const current=()=>kitValue(saved.tunes[saved.variant].kit)
+  function equip(code,angle){
+    equipBodyKit(saved,code)
+    preview.turn=angle
+    commit()
+  }
+  stock.onclick=()=>{if(toggleBodyStock(saved))commit()}
+  // Street/Touring/Rush have always fitted four panels and left the wing alone.
+  // Read them as slots, never as the low byte of a newer accessory code.
+  const legacyPreset=(code,part)=>[0,1,2,3].reduce((kit,slot)=>fitPart(kit,slot,part),code)
+  presetButtons.forEach((b,i)=>b.onclick=()=>equip(legacyPreset(current(),i+1),.69))
+  const wholeSignature=signatureKit()
+  modelKit.onclick=()=>equip(wholeSignature,.69)
+  const rows=bodySlots.map(([label,...options],slot)=>{
+    slotPicker.add(new Option(label,String(slot)))
+    const row=document.createElement('div')
+    row.setAttribute('role','group')
+    row.setAttribute('aria-label',label)
+    row.style.setProperty('--choices',options.length)
+    row.hidden=slot!==0
+    const buttons=[]
+    function button(part,name){
+      const b=document.createElement('button')
+      b.type='button'
+      b.textContent=name
+      b.dataset.part=String(part)
+      b.setAttribute('aria-label',label+' · '+name)
+      b.onclick=()=>equip(fitPart(current(),slot,part),angles[slot])
+      buttons[part]=b
+      row.append(b)
+      return b
+    }
+    const signature=button(signaturePart(slot),'')
+    signature.className='signaturePart'
+    options.forEach((name,part)=>button(part,name))
+    parts.append(row)
+    return {row,buttons,signature}
+  })
+  slotPicker.onchange=()=>{
+    rows.forEach(({row},i)=>{row.hidden=i!==slotPicker.selectedIndex})
+    preview.turn=angles[slotPicker.selectedIndex]
+  }
+  get('bodyPanel').querySelectorAll('.turntable button').forEach((b,i)=>{
+    b.onclick=()=>{preview.turn+=(i?1:-1)*Math.PI/4}
+  })
+  let lastModel=-1
+  return function describeKit(){
+    const variant=saved.variant,code=current(),spare=spareBodyKit(saved)
+    if(lastModel!==variant){
+      lastModel=variant
+      const car=carTitle(variant)
+      modelTitle.textContent=car+' · Signature series'
+      modelKit.setAttribute('aria-label','Fit '+car+' signature kit')
+      rows.forEach(({signature},i)=>{
+        const name=signatureName(variant,i)
+        signature.textContent=name
+        signature.setAttribute('aria-label',bodySlots[i][0]+' · '+name)
+      })
+    }
+    stock.setAttribute('aria-pressed',String(code===0))
+    stock.disabled=!code&&!spare
+    const note=code?'Stock keeps your kit for later.':spare?'Tap Stock again to restore your kit.':'All five parts are stock.'
+    if(hint.textContent!==note)hint.textContent=note
+    rows.forEach(({buttons},i)=>{
+      const part=partAt(code,i)
+      buttons.forEach((b,n)=>b.setAttribute('aria-pressed',String(part===n)))
+      const shown=bodySlots[i][0]+' · '+buttons[part].textContent
+      if(slotPicker.options[i].text!==shown)slotPicker.options[i].text=shown
+    })
+    modelKit.setAttribute('aria-pressed',String(code===wholeSignature))
+    presetButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(legacyPreset(code,i+1)===code)))
+  }
+}
 function installPanels(saved,commit,preview,audition,saveTuning){
   const shop=get('workshop'), footer=shop.querySelector('footer')
   const finish=[get('specs'),get('specNote'),...shop.querySelectorAll('.finishRow')]
@@ -87,6 +167,8 @@ function installPanels(saved,commit,preview,audition,saveTuning){
       <div id="finishPanel"><div class="tuneTitle">Classic Free Roam · Factory setup</div></div>
       <div id="bodyPanel" hidden>
         <div id="bodyKits" role="group" aria-label="Full body kits"><button id="bodyStock" type="button" aria-label="Stock body kit" aria-describedby="bodyKitHint">Stock</button><button>Street</button><button>Touring</button><button>Rush</button></div>
+        <div id="bodySeries"><div><small>COACHWORK</small><b id="bodySeriesTitle"></b></div><button id="bodySignature" type="button">Fit all 5</button></div>
+        <div class="bodyBay"><label for="bodySlot">Edit part</label><select id="bodySlot" aria-controls="bodyParts"></select></div>
         <div id="bodyParts"></div>
         <div class="turntable"><button aria-label="Turn car left">‹</button><span>Drag to rotate</span><button aria-label="Turn car right">›</button></div>
       </div>
@@ -121,49 +203,11 @@ function installPanels(saved,commit,preview,audition,saveTuning){
   const setupWorkshop=installSetupWorkshop(get('tunePanel'),saved,saveTuning??commit)
   const tuning=()=>saved.tuning[saved.variant]
   let page=0, fact=-1
-  const packages=[85,170,255]
-  const stock=get('bodyStock'),hint=document.createElement('span')
+  const hint=document.createElement('span')
   hint.id='bodyKitHint'
   hint.setAttribute('role','status')
   reset.before(hint)
-  stock.onclick=()=>{if(toggleBodyStock(saved))commit()}
-  function equip(code,angle){
-    equipBodyKit(saved,code)
-    preview.turn=angle
-    commit()
-  }
-  const packagesUI=[...get('bodyKits').children].slice(1)
-  packagesUI.forEach((b,i)=>b.onclick=()=>equip((kitValue(saved.tunes[saved.variant].kit)&~255)|packages[i],.69))
-  const partsUI=bodySlots.map(([label,...options],slot)=>{
-    const row=document.createElement('div')
-    row.setAttribute('role','group')
-    row.setAttribute('aria-label',label)
-    const title=document.createElement('span')
-    title.textContent=label
-    row.append(title)
-    get('bodyParts').append(row)
-    return options.map((name,i)=>{
-      const b=document.createElement('button')
-      b.textContent=name
-      b.setAttribute('aria-label',label+' · '+name)
-      b.onclick=()=>equip(fitPart(saved.tunes[saved.variant].kit,slot,i),[2.26,1.105,1.38,.22,.62][slot])
-      row.append(b)
-      return b
-    })
-  })
-  get('bodyPanel').querySelectorAll('.turntable button').forEach((b,i)=>{
-    b.onclick=()=>{preview.turn+=(i?1:-1)*Math.PI/4}
-  })
-  function describeKit(){
-    const code=kitValue(saved.tunes[saved.variant].kit)
-    const spare=spareBodyKit(saved)
-    stock.setAttribute('aria-pressed',String(code===0))
-    stock.disabled=!code&&!spare
-    const note=code?'Stock keeps your kit for later.':spare?'Tap Stock again to restore your kit.':'All five parts are stock.'
-    if(hint.textContent!==note)hint.textContent=note
-    partsUI.forEach((row,index)=>row.forEach((b,i)=>b.setAttribute('aria-pressed',String(partAt(code,index)===i))))
-    packagesUI.forEach((b,i)=>b.setAttribute('aria-pressed',String(packages[i]===(code&255))))
-  }
+  const describeKit=installBodyShop(saved,commit,preview)
   function describeSetup(){
     const config=getSetup(saved.variant,tuning())
     const bench=streetBench[saved.variant]
@@ -197,6 +241,7 @@ function installPanels(saved,commit,preview,audition,saveTuning){
     if(index!==3)setupWorkshop.leave()
     page=index
     shop.classList.toggle('setupOpen',index===3)
+    shop.classList.toggle('bodyOpen',index===1)
     const wasRotating=preview.body
     preview.body=index===1||index===3
     if(!preview.body||!wasRotating)preview.turn=preview.body?.69:0

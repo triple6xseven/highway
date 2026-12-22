@@ -112,9 +112,11 @@ ZXC mobile is the exception: the windscreen, rear screen, two door windows and t
 
 ## Body kit assembly
 
-Four slots use two bits each, least significant first (splitter, side skirt, overfenders, rear diffuser). Values outside the integer range 0–255 fall back to stock. The first fitting measures bumper reach, arch widths and rocker clearance from the silhouette. New panels share the existing rim metal, carbon and paint tags. Only the driver fitting a kit gets a combined private buffer. Returning to stock, changing kit or releasing the car disposes that buffer. Paint and plate edits keep it intact. The optional profile byte travels with the appearance, never in the movement stream.
+The stock, Street, Touring and Rush parts keep their original four 2-bit slots (front, skirts, arches and rear). The older wing extension keeps its existing values too. The Signature series adds one independent high bit for each of the five slots; a selected Signature part has no value in its corresponding old field. Non-canonical integers fall back to stock. The packed integer travels with appearance, not movement or performance tuning. An older client can display stock for a Signature code it does not recognize.
 
-Removing degenerate triangles at hub centres and the hidden walls of the flush wheel hardware keeps even the full Rush build under 13,000 triangles for every model. Kits do not add a draw, alter the collision hull or confer a driving advantage.
+**Garage → Body → Fit all 5** fits all five model-specific parts. The part picker can mix individual Signature, legacy and stock parts. Choosing Street, Touring or Rush replaces the four body panels and leaves the wing alone. **Stock** can set the current kit aside and restore it for that car later; it does not reset paint, nitro, driving settings or another car.
+
+The first fitting measures bumper reach, arch widths and rocker clearance from the silhouette. Added panels use the existing paint, metal and carbon finishes and are packed into the existing opaque body draw. Only the fitted instance owns a private combined buffer. Changing kit, returning to stock or releasing the car disposes that buffer. Paint and plate edits keep it intact. Body kits do not alter collision, grip or drivetrain.
 
 ## Body graphics
 

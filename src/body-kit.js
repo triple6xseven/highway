@@ -1,5 +1,13 @@
-// Preserve original 8-bit kits. An explicit tag extends them with a rear wing.
-// A stock wing always serializes to the legacy number, even after editing.
+import {kitValue,partAt,signaturePart} from './body-kit-code.js'
+import {signatureFront,frontNames} from './body-front.js'
+import {coachworkSills,sillNames} from './coachwork-sills.js'
+import {signatureArches,archNames} from './body-arches.js'
+import {appendCoachRear,rearNames} from './body-rear.js'
+import {signatureWing,wingNames} from './coachwork-wing.js'
+export {kitValue,partAt,fitPart,signaturePart,signatureKit} from './body-kit-code.js'
+
+// Keep the factory and legacy option ordering. Model-specific pieces are
+// labeled separately and encoded by body-kit-code.js.
 export const bodySlots=[
   ['Front','Stock','Chin','Blade','Attack'],
   ['Skirts','Stock','Satin','Arrow','Sprint'],
@@ -7,17 +15,13 @@ export const bodySlots=[
   ['Rear','Stock','Sport','Venom','Jet'],
   ['Wing','Stock','None','Lip','GT','Twin']
 ]
-export const kitValue=x=>Number.isInteger(x)&&((x>=0&&x<=255)||(x>=0x900&&x<=0xcff))?x:0
-export const partAt=(code,slot)=>slot===4?(kitValue(code)>>8)&7:(kitValue(code)>>(slot*2))&3
-export function fitPart(code,slot,part){
-  const valid=kitValue(code)
-  if(slot===4)return (valid&255)|(part?0x800|(part<<8):0)
-  return (valid&~(3<<(slot*2)))|(part<<(slot*2))
-}
+const signatureNames=[frontNames,sillNames,archNames,rearNames,wingNames]
+const signatureMeshes=[signatureFront,coachworkSills,signatureArches,appendCoachRear,signatureWing]
+export const signatureName=(variant,slot)=>signatureNames[slot]?.[variant]??''
 
 // Calculate from the body alone. Ignore the mirrors, spoilers and wheels.
 // This accounts for individual shoulder flares, including the open rod.
-function measure(base){
+export function measureBodyKit(base){
   if(base.userData.sills)return base.userData.sills
   const p=base.attributes.position
   let front=.962,rear=.988,waist=.88,nose=2.16,tail=2.2
@@ -125,15 +129,22 @@ function rearWing(p,shape,style,{body,edge,stripe,shade,carbon,black,silver}){
   }
 }
 
-export function tailoredBody(base,code,shape,{Panels,paint,alloy,black,carbon,silver,trim}){
+export function tailoredBody(base,code,shape,{Panels,paint,alloy,black,carbon,silver,trim},variant=shape){
   if(!kitValue(code))return base
-  const {front,rear,nose,tail,waist}=measure(base),rod=shape===30
+  const dimensions=measureBodyKit(base),{front,rear,nose,tail,waist}=dimensions,rod=shape===30
   const p=new Panels()
   const chin=partAt(code,0),skirt=partAt(code,1),flair=partAt(code,2),diffuser=partAt(code,3)
   const stripe=alloy(.74,.37),body=paint(.94,.54),edge=paint(1.17,.65)
-  const shade=trim(0x28213c,.17)
+  const shade=trim(0x28213c,.17), finishes={body,edge,stripe,shade,carbon,black,silver}
+  const wing=partAt(code,4)
+  if(code>=0x1000){
+    const fitted=[chin,skirt,flair,diffuser,wing]
+    signatureMeshes.forEach((build,slot)=>{
+      if(fitted[slot]===signaturePart(slot))build(p,variant,dimensions,finishes)
+    })
+  }
   for(const s of [-1,1]){
-    if(chin){
+    if(chin&&chin<signaturePart(0)){
       const z=-(nose+[0,.045,.077,.098][chin]),w=rod?.598:front-.042
       // An air dam wraps the apron. The raised ends turn into dive planes.
       const arc=[[0,.01,0],[.45,0,0],[.83,.078,.01],[.993,.223,.037],[1.014,.416,.074]]
@@ -163,7 +174,7 @@ export function tailoredBody(base,code,shape,{Panels,paint,alloy,black,carbon,si
         p.quad(stripe,b,[x*1.033,.178,z+.096],[x*1.057,.316,z+.371],c)
       }
     }
-    if(skirt){
+    if(skirt&&skirt<signaturePart(1)){
       const wide=skirt===3?.106:.058
       const root=rod?.708:waist-.122
       const sections=[[-.981,.026,.03],[-.81,0,.81],[-.57,.002,.96],[.42,.004,1],[.77,.044,1],[.964,.113,.62]]
@@ -188,7 +199,7 @@ export function tailoredBody(base,code,shape,{Panels,paint,alloy,black,carbon,si
         }
       }
     }
-    if(flair){
+    if(flair&&flair<signaturePart(2)){
       for(const z of [-1.38,1.38]){
         const baseWidth=z<0?front:rear,tall=rod&&z>0
         const w=baseWidth+[0,.038,.071,.079][flair]
@@ -208,7 +219,7 @@ export function tailoredBody(base,code,shape,{Panels,paint,alloy,black,carbon,si
         }
       }
     }
-    if(diffuser){
+    if(diffuser&&diffuser<signaturePart(3)){
       const depth=[0,.024,.044,.062][diffuser]
       const w=rod?.625:rear
       const lip=[[0,.008,0],[.44,.016,.004],[.59,.188,.002],[.84,.184,.01],[.977,.242,.077]]
@@ -232,7 +243,6 @@ export function tailoredBody(base,code,shape,{Panels,paint,alloy,black,carbon,si
       }
     }
   }
-  const wing=partAt(code,4)
-  if(wing>=2)rearWing(p,shape,wing,{body,edge,stripe,shade,carbon,black,silver})
+  if(wing>=2&&wing<signaturePart(4))rearWing(p,shape,wing,finishes)
   return combine(base,p,wing!==0)
 }

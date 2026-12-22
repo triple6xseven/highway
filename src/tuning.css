@@ -338,70 +338,49 @@
   #workshop #plateRow button{padding:0 4px;min-width:29px}
 }
 
-/* Compact fittings stay in the scrollable middle of the garage. */
-#bodyPanel {
-  display:grid;
-  gap:6px;
-  align-content:start;
+/* One fitting bay, rather than a wall of tiny buttons. Each model's own
+   hardware is surfaced first; the rest of the showroom stays navigable. */
+#bodyPanel{display:grid;align-content:start;gap:6px;min-width:0}
+#bodyPanel button,#bodySlot{
+  min-width:0;min-height:44px;font:600 13px/1.15 'Space Grotesk',sans-serif;
+  color:#e4defd;background:#262039;border:1px solid #a68fc43b;border-radius:8px;
+  padding:4px 6px;touch-action:pan-y
 }
-#bodyKits,#bodyParts>div,.turntable {
-  display:flex;
-  align-items:center;
-  gap:3px;
-}
-#bodyPanel button {
-  flex:1;
-  min-width:0;
-  height:36px;
-  border-radius:7px;
-  font-size:clamp(11px,1vw,14px);
-  color:#e4defd;
-  background:#ffffff0b;
-  box-shadow:inset 0 0 0 1px #e4d7ff1a;
-}
-#bodyKits button {
-  text-transform:uppercase;
-  font-style:italic;
-  letter-spacing:.06em;
-  color:#ffb5d5;
-  background:linear-gradient(125deg,#64245165,#362c645c);
-}
-#bodyParts{display:grid;gap:3px}
-#bodyParts span {
-  width:16%;
-  color:#dfd3f8;
-  font-size:clamp(10px,1vw,13px);
-  font-weight:700;
-}
-#bodyParts button[aria-pressed=true] {
-  background:linear-gradient(115deg,#32757866,#21395499);
-  box-shadow:inset 0 0 0 1px #50e8df8a;
-  color:#74ffed;
-}
-#bodyKits button[aria-pressed=true]{color:white;box-shadow:inset 0 -2px #ff71bc;background:#8b2f6d85}
-.turntable span{flex:2;text-align:center;color:#e3ddfe;font-size:12px}
-#bodyPanel .turntable button{height:31px;color:#8effef;font-size:21px}
-@media (max-height:520px) and (orientation:landscape), (max-aspect-ratio:94/100) and (max-height:930px){
-  #bodyPanel{gap:5px;grid-template-columns:32px 1fr 32px}
+#bodyPanel :is(button,select):focus-visible{outline:2px solid #ff9ccc;outline-offset:-2px}
+#bodyKits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+#bodyKits button{font-style:italic;color:#ffbfdc;background:linear-gradient(125deg,#64245165,#362c645c)}
+#bodyKits button[aria-pressed=true]{color:white;border-color:#ee82bb;background:#672646}
+#bodyKits #bodyStock[aria-pressed=true]{color:#8affe9;background:#214549;border-color:#70edde;opacity:1}
+#bodySeries{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 4px 3px 10px;
+  border:1px solid #b677a055;border-radius:9px;background:linear-gradient(110deg,#3b2549,#221b36)}
+#bodySeries div{min-width:0}
+#bodySeries small{display:block;color:#ffb5d5;font-size:9px;font-weight:700;letter-spacing:.13em}
+#bodySeries b{display:block;color:#fff4fb;font-size:13px;line-height:1.15;overflow-wrap:anywhere}
+#bodyPanel #bodySignature{flex:none;padding-inline:8px;color:#ffe9f4;background:#603453;border-color:#ef91b96b}
+#bodyPanel #bodySignature[aria-pressed=true]{background:#244a47;border-color:#70edde;color:#a8ffed}
+.bodyBay{display:flex;gap:8px;align-items:center}
+.bodyBay label{font-size:12px;font-weight:bold;color:#dfd3f8;white-space:nowrap}
+#bodySlot{flex:1;color:#e3ffff;background:#1f2337;font-size:16px;touch-action:manipulation}
+#bodyParts>div{display:grid;grid-template-columns:repeat(var(--choices),minmax(0,1fr));gap:3px}
+#bodyParts .signaturePart{grid-column:1/-1;justify-content:space-between;gap:6px;
+  text-align:right;color:#f6dcea;border-color:#bc8aa855;background:linear-gradient(105deg,#513247,#29203c)}
+#bodyParts .signaturePart::before{content:'MODEL PART';flex:none;color:#f6b6d5;font-size:9px;letter-spacing:.09em}
+#bodyParts button[aria-pressed=true]{background:#204143;border-color:#65dccc;color:#a3fff1}
+.turntable{display:flex;align-items:center;justify-content:center;gap:8px}
+.turntable span{text-align:center;color:#e3ddfe;font-size:12px}
+#bodyPanel .turntable button{width:44px;color:#8effef;font-size:21px}
+#workshop #bodyKitHint{flex:1;align-self:center;color:#e3ddfe;font-size:12px;line-height:1.25}
+@media(min-width:740px) and (max-height:520px) and (orientation:landscape){
+  #garage #workshop.bodyOpen{width:min(39%,430px)}
+  #bodyPanel{grid-template-columns:44px minmax(0,1fr) 44px;row-gap:5px;column-gap:3px}
   #bodyKits{grid-column:2;grid-row:1}
-  #bodyParts{grid-column:1/-1}
+  #bodyKits button{padding-inline:1px}
+  #bodyPanel :is(#bodySeries,.bodyBay,#bodyParts){grid-column:1/-1}
   #bodyPanel .turntable{display:contents}
   #bodyPanel .turntable span{display:none}
   #bodyPanel .turntable button{grid-row:1}
+  #bodyPanel .turntable button:first-child{grid-column:1}
   #bodyPanel .turntable button:last-child{grid-column:3}
-  #bodyPanel button,#bodyPanel .turntable button{height:clamp(29px,3.8vh,35px)}
-  #bodyParts{gap:2px}
-  #bodyParts button{font-size:11px}
-}
-
-/* Factory is a reversible, whole-body choice beside the three style presets. */
-#bodyKits button{min-height:44px}
-#bodyKits #bodyStock[aria-pressed=true]{
-  color:#8affe9;background:#214549;box-shadow:inset 0 -2px #70edde;opacity:1
-}
-#workshop #bodyKitHint{flex:1;align-self:center;color:#e3ddfe;font-size:12px;line-height:1.25}
-@media (pointer:coarse) and (max-width:780px){
-  #bodyKits button{letter-spacing:0;padding-inline:1px}
 }
 
 /* Only the controls beneath the section switcher scroll. The active build,
