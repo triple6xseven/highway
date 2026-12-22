@@ -2451,6 +2451,11 @@ function setTeam(next){
   if(driver.nick!==saved.nick&&(saved.nick||driver.nick!=='Player 1'))room.rename(driver.nick)
   workshop.refresh()
   pair.init({pause,notify,restartPass,canRetry,secondSeat:standings.secondSeat,look:input.look,rear:on=>{if(!!race.lookBack!==on)setRear(on)},
+    secondaryLost(){
+      if(pair!==next)return
+      setTeam(null)
+      notify('Second view was lost. Split screen is off.',4500)
+    },
     map(){
       if(standings.visible)standings.close()
       else if(cityMap.visible)cityMap.close()

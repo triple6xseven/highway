@@ -141,7 +141,8 @@ export class LanLink extends QuickLink {
         this.timer=setTimeout(()=>this.fail(this.host?'Room expired. Create a new room.':'Search paused. Tap Refresh to look again.'),180000)
       }
       this.events.ready()
-      if(this.host)return
+      // A caller may switch roles or retire discovery from inside a callback.
+      if(this.host||!active())return
       const search=()=>{
         if(!active()||this.requested||document.hidden)return
         for(let i=0;i<this.limit;i++){
@@ -153,17 +154,23 @@ export class LanLink extends QuickLink {
           if(this.connections.has(target))continue
           try{
             const c=peer.connect(target,{label:protocol,metadata:{group:this.scope.tag},serialization:'json',reliable:true})
+            if(!active()){c?.close();return}
             if(c)this.watch(c)
-          }catch{return this.fail(unavailable)}
+          }catch{
+            if(active())this.fail(unavailable)
+            return
+          }
         }
       }
       this.rescan=()=>{
+        if(!active())return
         // A slow offer is not an absent room. Repeated taps must not cancel
         // a real handshake; timed-out or explicitly missing slots may retry.
         for(const {c} of this.connections.values())if(c.missingOffer)this.drop(c)
         search()
+        if(!active())return
         clearTimeout(this.manual)
-        this.manual=setTimeout(()=>this.list(),800)
+        this.manual=setTimeout(()=>{if(active())this.list()},800)
       }
       // A room may appear after a previous attempt for its slot expired.
       // React to the public directory immediately, including an empty list.
@@ -182,7 +189,7 @@ export class LanLink extends QuickLink {
         this.list()
       })
       search()
-      this.refresh=setInterval(search,8000)
+      if(active())this.refresh=setInterval(search,8000)
     })
   }
   watch(c){

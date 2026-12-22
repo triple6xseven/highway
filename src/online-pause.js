@@ -120,7 +120,8 @@ export function setAway(match,race,away,send,now){
       }
     }
   }else{
-    match.localSafeUntil=now+graceMs
+    // Resuming shortly after Recover must not shorten its contact protection.
+    match.localSafeUntil=Math.max(match.localSafeUntil||0,now+graceMs)
     if(match.arcade)match.checkReentry=true
   }
   send({type:'away',version:pauseVersion,id:match.id,away,seq:match.awaySeq})

@@ -13,6 +13,7 @@ export function roadPair({dialog:setup,worlds,seats,keys,saved,effects,station,s
   dialog.setAttribute('open','')
   dialog.append(...setup.children)
   const [main,right]=worlds,[left,second]=dialog.querySelectorAll('.duoSide')
+  const passengerCanvas=right.renderer.domElement
   const canvas=document.getElementById('canvas'),dash=document.getElementById('dash')
   const anchor=document.createComment('Single driver')
   const passenger=seats[1],sound=effects.voices[1]
@@ -23,7 +24,7 @@ export function roadPair({dialog:setup,worlds,seats,keys,saved,effects,station,s
   dialog.setAttribute('aria-label','Two drivers')
   dialog.dataset.phase='drive'
   const controls=splitInput(saved,keys,action)
-  let pair,api,live=false,mode,now=0,dt=0
+  let pair,api,live=false,disposed=false,mode,now=0,dt=0
   const release=()=>{
     controls.release()
     passenger.look.clear()
@@ -144,14 +145,23 @@ export function roadPair({dialog:setup,worlds,seats,keys,saved,effects,station,s
     if(!b.rear)passenger.look.stick(b.panX,b.panY,dt)
     if(!a.rear)api.look.stick(a.panX,a.panY,dt)
   }
+  // The split setup handed us this canvas and removed its loss listener.
+  // Only the owner can detach the second driver without ending the ride.
+  function secondaryLost(){
+    if(!disposed)api.secondaryLost()
+  }
   function init(callbacks){
     api=callbacks
     pause.onclick=api.pause
     pause.lastElementChild.textContent='Pause'
     window.addEventListener('keydown',key,true)
     window.addEventListener('keyup',key,true)
+    passengerCanvas.addEventListener('webglcontextlost',secondaryLost)
   }
   function dispose(){
+    if(disposed)return
+    disposed=true
+    passengerCanvas.removeEventListener('webglcontextlost',secondaryLost)
     leave()
     window.removeEventListener('keydown',key,true)
     window.removeEventListener('keyup',key,true)
