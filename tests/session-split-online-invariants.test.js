@@ -62,7 +62,7 @@ const makeRoom=runInNewContext(`
   const wireCity=match=>seen.wired.push(match)
   const clearInvite=no,stopSearch=no,unlock=no,update=no,waitForLan=no,drawPing=no,showDriver=no
   const clearInterval=no,finishQuick=no,setupConvoy=no,notify=no,sync=no,setRear=no
-  const paired=no,extraRequest=no,joined=no,left=no,latency=()=>0,primaryLatency=latency,horn=no
+  const paired=no,extraRequest=no,joined=no,left=no,latency=()=>0,primaryLatency=latency,motionLatency=latency,horn=no
   const el=()=>({}),get=el,room={driveVisible:no},playing=()=>true
   const vinyl={...cleared(),second:no,driver:no},badge={}
   const social=cleared(),crew={...cleared(),members:new Map()},probes=cleared()

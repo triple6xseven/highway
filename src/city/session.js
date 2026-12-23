@@ -112,7 +112,7 @@ export function rendezvous(leader,others=[],clock=0){
 
 export function moveCityDriver(entry,p,dt,now,mix=1-Math.exp(-Math.min(.1,dt)*21)){
   const o=entry.remote,b=entry.previous.car,age=.001*(now-entry.lastReceived)
-  const t=clamp(age+(entry.lead||0),0,.145)
+  const t=clamp(age+(entry.motionLead??entry.lead??0),0,.145)
   // Integrate between corrections instead of chasing a moving target
   // from rest. Stop extrapolating if a tab or route is suspended.
   const advance=age<.13?Math.min(dt,.065):0
@@ -159,8 +159,9 @@ export class CityMatch {
   finished=false
   lastSend=-1e8
   seq=0
-  constructor(id,rules,host,friend,goAt,peer,members,open=false,latency=()=>0,horn){
+  constructor(id,rules,host,friend,goAt,peer,members,open=false,latency=()=>0,horn,motionLatency){
     this.latency=latency
+    this.motionLatency=motionLatency
     this.direct=(seat,packet)=>peer.multi?peer.sendTo(seat,packet):peer.send(packet)
     this.contact=new CityContact(this.direct)
     this.battle=new StreetDuel(this,horn)
@@ -312,7 +313,10 @@ export class CityMatch {
     if(link.previous&&link.previous.warp!==m.warp&&o.ridge&&car.ridge===o.ridge&&((o.climb>=crest&&car.climb<55)||(o.climb<26&&car.climb>=crest-4)))
       link.safeUntil=Math.max(now+680,link.safeUntil||0)
     if(!link.previous||o.prototype!==car.prototype||o.ridge!==car.ridge||link.previous.warp!==m.warp||distance(o.x,o.z,car.x,car.z)>48)Object.assign(o,car)
-    link.lead=clamp(this.latency(seat)*.0005,0,.085)
+    // Keep host traffic clocks, contacts and competitive timing on their
+    // original RTT. Only the displayed remote car uses the motion estimate.
+    link.lead=clamp(this.latency(seat,now)*.0005,0,.085)
+    if(this.motionLatency)link.motionLead=clamp(this.motionLatency(seat,now)*.0005,0,.085)
     link.previous=packet
     link.lastReceived=now
     // A relay from another seat is its driver's pose, never an update (or

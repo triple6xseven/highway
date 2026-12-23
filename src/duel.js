@@ -148,6 +148,14 @@ export class Duel {
     }
   }
 
+  motionRetryDue(race,now,interval,parked){
+    const r=this.refusedMotion,b=race.companion
+    return !r||now-r.at>=interval||this.lastSend!==r.lastSend||race.warps!==r.warp||
+      parked!==r.parked||this.localSafeUntil!==r.safeUntil||!!b!==r.hasMate||
+      (b&&((b.warps||0)!==r.mateWarp||(now<b.match.localSafeUntil)!==r.mateSafe))||
+      (this.passenger&&this.passenger.needsIntroduction?.(race,now)!==false)
+  }
+
   update(race,dt,now){
     const p=race.player
     if(this.finished||this.paused)return
@@ -157,7 +165,8 @@ export class Duel {
     const distance=this.drift?courseLength:this.rules.length
     const done=!this.openLAN&&!this.arcade&&(!p.alive || (distance>0 && p.s>=distance))
     const parked=this.localAway&&(this.arcade||this.openLAN)
-    if(!this.mine?.done && (done||now-this.lastSend>=(parked?230:48))){
+    const interval=parked?230:48
+    if(!this.mine?.done && (done||now-this.lastSend>=interval&&(this.lastSend===-Infinity||this.motionRetryDue(race,now,interval,parked)))){
       const value=this.drift?race.score:Math.floor(p.s)
       const state={value,done,alive:p.alive,time:Math.round(race.time*1000)}
       if(this.arcade){
@@ -186,7 +195,16 @@ export class Duel {
       // One congested seat can reject a broadcast after healthy seats took
       // it. Pace replaceable party movement; never count a partial delivery
       // as confirmed or defer a finish, companion retry or forced warp.
-      if(sent||this.host&&this.arcade&&this.extras?.length&&mate===undefined)this.lastSend=now
+      if(sent||this.host&&this.arcade&&this.extras?.length&&mate===undefined){
+        this.lastSend=now
+        this.refusedMotion=null
+      }else if(!done&&!mate?.who){
+        // Keep the accepted clock/sample intact. Rebuild a fresh pose on the
+        // next movement tick, not on all 120 physics callbacks during a stall.
+        const r=this.refusedMotion??={}
+        r.at=now;r.lastSend=this.lastSend;r.warp=race.warps;r.parked=parked;r.safeUntil=this.localSafeUntil
+        r.hasMate=!!mate;r.mateWarp=mate?.warp;r.mateSafe=!!mate?.safe
+      }else this.refusedMotion=null
       if(sent){
         this.mine=state
         if(mate?.who)this.passenger?.accepted?.(mate.seq)

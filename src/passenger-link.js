@@ -105,6 +105,7 @@ export class PassengerLink {
       const tread=!m.away&&readTread(data.tread,car)
       if(tread)d.previous.tread=tread
       d.lead=m.lead
+      d.motionLead=m.motionLead
     }else{
       const initial=!d.previous||data.warp!==d.previous.warps
       d.receive({type:'state',id:m.id,time:m.previous.time,car,alive:true,warps:data.warp})

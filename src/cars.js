@@ -2348,8 +2348,10 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
 
   let lastRack,lastFront,lastRear
   car.userData.drive = (rack=0, frontSpin=0, brake=0, roll=0, pitch=0, rearSpin=frontSpin) => {
-    suspension.rotation.z=roll
-    suspension.rotation.x=pitch
+    // Three converts each Euler write into a quaternion immediately. Publish
+    // the final pose once per car, not two intermediate poses nobody draws.
+    const tilt=suspension.rotation
+    if(!Object.is(tilt.x,pitch)||!Object.is(tilt.z,roll))tilt.set(pitch,tilt.y,roll)
     material.uniforms.braking.value=brake
     if(!hero) return
     const coverage=material.uniforms.coverage.value
@@ -2377,8 +2379,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
     for(let id=front?0:2,end=rear?4:2;id<end;id++){
       const rim=wheels[id]
       if(id<2){
-        rim.rotation.x=-frontSpin
-        rim.rotation.y=-Math.atan2(turn,1-turn*rim.position.x/2.76)
+        rim.rotation.set(-frontSpin,-Math.atan2(turn,1-turn*rim.position.x/2.76),rim.rotation.z)
       }else rim.rotation.x=-rearSpin
       rim.updateMatrix()
       tyres.setMatrixAt(id,rim.matrix)

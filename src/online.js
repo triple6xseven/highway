@@ -28,7 +28,7 @@ import { PrintLink } from './vinyl-wire.js'
 import { Crew } from './crew.js'
 import { roomAttempt } from './room-attempt.js'
 import { lobbyRules } from './lobby-rules.js'
-import { readRoomLatency,posePeerRtt,RoomProbes,roomPingIntervalMs } from './room-latency.js'
+import { readRoomLatency,posePeerRtt,cityMotionRtt,RoomProbes,roomPingIntervalMs } from './room-latency.js'
 import { createRecords } from './records.js'
 import { showRecords } from './scoreboard.js'
 import './online.css'
@@ -178,7 +178,8 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
   let timer
   const probes=new RoomProbes(),pings=probes.samples,badge=get('ridePing')
   const lagValue=badge.querySelector('b'),lagRoute=badge.querySelector('small')
-  const latency=seat=>posePeerRtt(pings,seat,host,performance.now())
+  const latency=(seat,now=performance.now())=>posePeerRtt(pings,seat,host,now)
+  const motionLatency=(seat,now)=>cityMotionRtt(pings,seat,host,now)
   const primaryLatency=()=>latency(host?(peer?.primary??1):0)
   const lag=(now=performance.now())=>readRoomLatency(peer,friend,open?.host,host,pings,now)
   let nextLag=0
@@ -194,15 +195,16 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     if(badge.parentElement!==parent)parent.append(badge)
     if(open&&friend)social.drivers(1+(activeRace().localRiders?.length??1))
     if(world()&&open?.host&&!friend)social.connected(peer.hasHub)
-    const {ms,target}=lag(now),lost=!!friend&&now-lastRx>6000
+    const {ms,target,sampled,total}=lag(now),lost=!!friend&&now-lastRx>6000
+    const partial=target==='max'&&sampled>0&&sampled<total
     const quiet=target==='max'?probes.quiet(peer.seats,now):0
-    const quality=lost||ms>175?'bad':quiet||ms>85?'fair':ms===null?'pending':'good'
+    const quality=lost||ms>175?'bad':quiet||ms>85?'fair':ms===null||partial?'pending':'good'
     const value=lost?'…':ms===null?'—':ms+' ms'
     const route=target==='hub'?'Server':target==='max'?'Max':target==='peer'?'Peer':target==='host'?'Host':'Wait'
-    const pingLabel=quiet?route+' · '+quiet+' quiet':route
+    const pingLabel=quiet?route+' · '+quiet+' quiet':partial?route+' '+sampled+'/'+total:route
     const description=lost?'Connection interrupted':!friend?peer.hasHub?'Room server round trip':'Waiting for another driver':
-      target==='max'?'Slowest recently measured driver round trip':peer.path==='bridge'?'Player round trip via bridge':'Direct player round trip'
-    const title=quiet?description+' · No traffic from '+quiet+' of '+peer.seats.length+' drivers for over 6 seconds':description
+      target==='max'?(partial?'Fresh RTT for '+sampled+' of '+total+' drivers':'Slowest recently measured driver round trip'):peer.path==='bridge'?'Player round trip via bridge':'Direct player round trip'
+    const title=quiet?description+' · No traffic from '+quiet+' of '+total+' drivers for over 6 seconds':description
     if(badge.dataset.quality!==quality)badge.dataset.quality=quality
     if(badge.dataset.target!==target)badge.dataset.target=target
     if(lagValue.textContent!==value)lagValue.textContent=value
@@ -324,7 +326,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     finishQuick()
     if(rules.length===-5){
       if(activeRace().city)activeRace().retryCount=0
-      const game=new CityMatch(open.id,rules,host,friend,0,peer,crew.members,true,latency,horn)
+      const game=new CityMatch(open.id,rules,host,friend,0,peer,crew.members,true,latency,horn,motionLatency)
       game.passenger=new PassengerLink(game,activeRace,vinyl)
       game.trusted=()=>friends.mutual
       if(host&&!send(introduction(open.id,activeRace())))return close('Could not sync this city.')
@@ -474,8 +476,9 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     const group=crew.members.size>1,city=rules.length===-5,arcade=rules.length===-2
     const hint=group?(host?((city?'3D City · ':'Free Roam · ')+(crew.members.size+1)+'/4'):'Host · '+friend.nick):host?(ready?friend.nick+' ready':'Waiting for '+friend.nick):
       ready?'You are ready':arcade?'Tap Ready to ride':'Tap Ready to race'
-    const {ms,target}=lag(now)
-    status((method==='lan'?network()+' · ':'Connected · ')+(ms===null?'':(target==='max'?'Max ':target==='host'?'Host ':'Peer ')+ms+' ms · ')+hint)
+    const {ms,target,sampled,total}=lag(now)
+    const coverage=target==='max'&&sampled>0&&sampled<total?' ('+sampled+'/'+total+')':''
+    status((method==='lan'?network()+' · ':'Connected · ')+(ms===null?'':(target==='max'?'Max ':target==='host'?'Host ':'Peer ')+ms+' ms'+coverage+' · ')+hint)
   }
   function togglePanel(button,panel){
     panel.hidden=!panel.hidden
@@ -765,7 +768,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     extraRequest(null)
     statsOpen(false)
     if(rules.length===-5){
-      match=new CityMatch(id,rules,host,friend,performance.now(),peer,crew.members,false,latency,horn)
+      match=new CityMatch(id,rules,host,friend,performance.now(),peer,crew.members,false,latency,horn,motionLatency)
       launch(match)
       return
     }
@@ -1089,7 +1092,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
         if(host&&link.multi)probes.heard(link.primary,lastRx)
         let warnedAt
         function check(){
-          if(link!==peer)return
+          if(link!==peer||!link.connected||timer!==heartbeat)return
           const ping=performance.now()
           const action=peerSilenceAction(ping-lastRx,document.hidden,match,activeRace())
           if(action==='close'){
@@ -1107,8 +1110,10 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
           spread({type:'ping',t:ping})
         }
         clearInterval(timer)
+        // The first ping can synchronously drop the last guest. Give vacant()
+        // ownership of the interval before that send, even on a reusable host.
+        const heartbeat=timer=setInterval(check,roomPingIntervalMs)
         check()
-        if(link===peer)timer=setInterval(check,roomPingIntervalMs)
       }
     })
     return link

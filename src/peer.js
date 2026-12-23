@@ -1,3 +1,5 @@
+import {movementBlocked} from './party.js'
+
 // Manual signalling for the game's single data channel. Only the variable
 // fields of an application-only SDP travel in the QR code. Never treat a scan
 // as arbitrary SDP, a URL, or a request for media tracks.
@@ -222,7 +224,9 @@ export class Peer {
   }
   send(payload){
     const channel=this.channel
-    if(channel?.readyState!=='open'||channel.bufferedAmount>65536)return false
+    if(channel?.readyState!=='open')return false
+    const bytes=channel.bufferedAmount
+    if(bytes>65536||movementBlocked(0,bytes,payload))return false
     try{
       const data=JSON.stringify(payload)
       if(!data||data.length>maxMessage)return false

@@ -6,6 +6,9 @@ export const maxDrivers=4
 // Results, taps, collisions and world changes keep priority and ordering.
 export const transportStats={sent:0,skipped:0,peakQueued:0,lastChars:0}
 export const controlBlocked=(queue,bytes)=>queue>16||bytes>65536
+// Both transports reserve queue space for clocks, ordered input, events and finishes.
+export const movementBlocked=(queue,bytes,message)=>(queue>2||bytes>4096)&&
+  (message?.type==='cityPose'&&!message.street||message?.type==='state'&&message.done===false)
 function writable(c,message){
   if(!c?.open)return false
   const queue=c.bufferSize||0,bytes=c.dataChannel?.bufferedAmount||0
@@ -13,7 +16,7 @@ function writable(c,message){
   // A missed artwork slice is retried by the receiver. Movement and
   // control messages get the link first.
   if(message.type==='print'&&(queue>0||bytes>1536))return false
-  if((queue>2||bytes>4096)&&(message.type==='cityPose'&&!message.street||message.type==='state'&&message.done===false)){
+  if(movementBlocked(queue,bytes,message)){
     transportStats.skipped++
     return false
   }

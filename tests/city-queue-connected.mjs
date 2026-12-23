@@ -6,10 +6,12 @@ import {resolve} from 'node:path'
 import {chromium} from 'playwright'
 import {build,preview} from 'vite'
 import {localRelay} from './local-relay.js'
+import {timingPlugin,initTiming,runTiming} from './city-queue-timing.mjs'
 
-const root=fileURLToPath(new URL('../',import.meta.url)),out=resolve(root,'.local/city-queue-connected')
+const timing=process.argv.includes('--timing')
+const root=fileURLToPath(new URL('../',import.meta.url)),out=resolve(root,timing?'.local/city-queue-timing':'.local/city-queue-connected')
 process.env.VITE_HIGHWAY_BRIDGE='ws://127.0.0.1:45841/v1/'
-await build({root,logLevel:'error',build:{outDir:out,emptyOutDir:true},plugins:[{
+await build({root,logLevel:'error',build:{outDir:out,emptyOutDir:true},plugins:timing?[timingPlugin]:[{
   name:'city-queue-probe',transformIndexHtml:{order:'pre',handler:()=>[
     {tag:'script',attrs:{type:'module',src:'/tests/city-queue-probe.js'},injectTo:'head'}
   ]}
@@ -29,6 +31,7 @@ async function profile(name){
   pages.push(p)
   p.setDefaultTimeout(45000)
   p.on('pageerror',err=>errors.push(name+': '+err.message))
+  p.on('console',m=>{if(/Shader Error|INVALID_(?:OPERATION|VALUE|ENUM)|GL_OUT_OF_MEMORY|Context Lost/i.test(m.text()))errors.push(name+': '+m.text())})
   await p.route('**/*',r=>new URL(r.request().url()).origin===origin&&r.request().method()==='GET'?r.continue():r.abort())
   await p.routeWebSocket(/^wss?:\/\//,ws=>/^ws:\/\/127\.0\.0\.1:45841\/v1\/[a-f0-9]{32}\/[a-z0-9]+$/.test(ws.url())?upgrade(ws):ws.close())
   await p.addInitScript(name=>{
@@ -37,13 +40,14 @@ async function profile(name){
       graphics:{adaptiveQuality:false,target:'30',resolution:60,effects:'low',reflections:'simple'}}))
     globalThis.RTCPeerConnection=class{constructor(){throw Error('Local Global test must not use WebRTC')}}
   },name)
+  if(timing&&name==='City Host')await p.addInitScript(initTiming)
   await p.goto(url)
-  await wait(p,()=>window.highwayReport?.().draws>0&&window.cityQueueProbe)
+  await wait(p,t=>window.highwayReport?.().draws>0&&(t||window.cityQueueProbe),timing)
   await tap(p,'online')
   await wait(p,()=>highwayReport().phase==='room')
   return p
 }
-try{
+async function run(){
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,
     args:['--enable-webgl','--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage',
       '--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows',
@@ -65,6 +69,7 @@ try{
   await host.locator('#readyState').filter({hasText:'2/2'}).waitFor()
   await tap(host,'readyRace')
   await each(p=>wait(p,()=>{const r=highwayReport();return r.phase==='drive'&&!!r.city&&r.duel&&r.drivers===3&&r.networkPath==='bridge'}))
+  if(timing)return runTiming({host,delayed,pages,stats,errors,wait})
   await Promise.all([healthy,delayed].map(p=>wait(p,()=>cityQueueProbe.accepted.length>=3)))
   console.log('Both guests accepted validated host poses through the local relay')
   // Park until the low-traffic cadence is visible on the real game clock.
@@ -117,7 +122,8 @@ try{
       heldFromSeq:start,heldThroughSeq:last,firstRecoveredSeq:first.seq,weather:'Neon mist',relay:stats}))
   }finally{await host.keyboard.up('w')}
   assert.deepEqual(errors,[])
-}catch(error){
+}
+try{await run()}catch(error){
   console.error('City queue failure',await each(p=>p.evaluate(()=>{
     const r=window.highwayReport?.(),q=window.cityQueueProbe
     return {phase:r?.phase,city:!!r?.city,drivers:r?.drivers,away:r?.ghostPause,path:r?.networkPath,
