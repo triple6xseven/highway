@@ -25,18 +25,32 @@ function mask(mat,pts){
 }
 const edge=(m,...xy)=>mask(m,xy)
 
-// (z,height). The two broad, tapering door flags meet the belt at the rear
-// of the door. White is just a narrow painted edge, not a second blue hue.
+// (z,height). Wheelbase-normalised landmarks from the real E46 GTR
+// side profile: the broad diagonal runs down to a rounded lower return,
+// rather than tapering to a sharp triangle. Each strip shares its end
+// coordinates with the next, so clipping the curved shell never introduces
+// a discontinuity or extra overlay. z increases toward the rear.
+function flag(rows,outline=.018){
+  const sections=rows.slice(1).map(([h,lo,hi],i)=>{
+    const [prev,a,b]=rows[i]
+    return [
+      ...(a> -2.4||lo> -2.4?[edge(piping,[a-outline,prev],[a,prev],[lo,h],[lo-outline,h])]:[]),
+      ...(b<2.4||hi<2.4?[edge(piping,[b,prev],[b+outline,prev],[hi+outline,h],[hi,h])]:[]),
+      edge(gtrBlue,[a,prev],[b,prev],[hi,h],[lo,h])
+    ]
+  })
+  return sections.flat()
+}
 const side=[
-  edge(piping,[-.87,.16],[-.83,.16],[-.79,.53],[-.81,.535]),
-  edge(piping,[-.81,.535],[-.79,.53],[.68,.948],[.64,.948]),
-  edge(gtrBlue,[-2.5,.05],[-.865,.05],[-.81,.54],[-.81,.929],[-.99,1.10],[-2.5,1.10]),
-  edge(gtrBlue,[-.81,.54],[.66,.958],[.66,.961],[-.81,.929]),
-  edge(piping,[-.691,.12],[-.668,.12],[.89,.944],[.867,.944]),
-  edge(piping,[-.061,.12],[-.037,.12],[.925,.944],[.902,.944]),
-  edge(gtrBlue,[-.679,.12],[-.048,.12],[.918,.944],[.88,.944]),
-  edge(piping,[1.015,.10],[1.04,.10],[1.265,.99],[1.24,.99]),
-  edge(gtrBlue,[1.034,.10],[2.5,.10],[2.5,1.10],[1.274,1.10])
+  // Silver lower door gives way to the broad blue front shoulder at the
+  // shallow elbow above the rocker. The small white keyline follows it.
+  ...flag([[.08,-2.5,-.889],[.34,-2.5,-.876],
+    [.425,-2.5,-.838],[.82,-2.5,.57],[1.10,-2.5,.57]]),
+  // Width grows gradually down the door; the leading edge straightens
+  // at the rolled skirt and has a six-centimetre-radius visual return.
+  ...flag([[.08,-.485,.035],[.195,-.480,.143],[.26,-.419,.261],
+    [.70,.731,.971],[.85,1.145,1.16],[1.10,1.145,1.16]]),
+  ...flag([[.08,1.062,2.5],[.32,1.13,2.5],[.58,1.35,2.5],[.85,1.48,2.5],[1.10,1.48,2.5]],.012),
 ]
 // (z,half-width). Blue nose bridge rises around a tailored silver bonnet;
 // outboard fenders flank a silver shoulder. The roof remains unprinted.

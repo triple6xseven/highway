@@ -75,10 +75,10 @@ function letterTexture(){
   return letters
 }
 
-function bodyMaterial(color, sky, solid=false) {
+function bodyMaterial(color, sky, solid=false, periodCoat=false) {
   const paintDepth=solid&&sky.paintDepth
   return new THREE.ShaderMaterial({
-    defines:solid?(paintDepth?{SOLID_COAT:1,PAINT_DEPTH:1}:{SOLID_COAT:1}):{},
+    defines:{...(solid?(paintDepth?{SOLID_COAT:1,PAINT_DEPTH:1}:{SOLID_COAT:1}):{}),...(periodCoat?{PERIOD_COAT:1}:{})},
     uniforms: {
       ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
       ...(paintDepth?{paintDepth}:{}),
@@ -154,8 +154,15 @@ function bodyMaterial(color, sky, solid=false) {
           float facing = abs(n.y);
           base *= (.56+.5*facing) * smoothstep(-.075,.75,position.y);
           base += paintColor * .089;
+          #ifdef PERIOD_COAT
+          // The E46 uses a neutral silver metallic substrate. Keep a little
+          // blue/pink bounce for Highway, but no permanently magenta primer.
+          base += vec3(.020,.022,.025) * (1.-facing);
+          base += vec3(.042,.044,.047) * facing;
+          #else
           base += vec3(.038,.002,.023) * (1.-facing);
           base += vec3(.052,.031,.003) * facing;
+          #endif
         }
         if(finish.w > 1. && finish.w <= 2.) base += braking * vec3(.6,.21,.095);
         coat = vec4(base, finish.w > 1. ? 0. : abs(finish.w));
@@ -174,7 +181,11 @@ function bodyMaterial(color, sky, solid=false) {
         // so the owner's stripes and vinyl project over them like bare paint.
         if(finish.w==6.){
           panel.y=position.y;
+          #ifdef PERIOD_COAT
+          coat=vec4(finish.rgb*(.78+.22*abs(n.y)),.38);
+          #else
           coat=vec4(finish.rgb,.36);
+          #endif
         }
         if(finish.w==4.){
           // A single atlas for every plate. Each character has one quad
@@ -247,6 +258,18 @@ function bodyMaterial(color, sky, solid=false) {
           env += rail*wash*(.18+.71*submerged);
           if(submerged>0.)env += vec3(.08,.58,.86)*sky*pow(.5+.5*sin(phase+12.*R.y),5.)*.46*submerged;
         }
+        #ifdef PERIOD_COAT
+        // Layer a broad, neutral overhead reflection over the racing
+        // environment. This exposes rolled panel curvature instead of
+        // saturating the whole flank; submerged reflections stay intact.
+        vec3 studio=mix(vec3(.022,.028,.039),vec3(.47,.52,.59),sky);
+        float box=1.-smoothstep(.06,.19,abs(R.y-.19+.13*R.x));
+        float window=1.-smoothstep(.08,.24,abs(R.y-.61-.09*R.z));
+        studio+=vec3(.90,.95,1.)*box*box+vec3(.63,.67,.73)*window;
+        studio+=vec3(.76,.80,.85)*band*band+vec3(.36,.40,.45)*streak;
+        studio+=vec3(.86,.89,.92)*glare*glare*glare;
+        env=mix(env,studio,.61*(1.-submerged));
+        #endif
         vec3 base = coat.rgb * mix(vec3(1.),vec3(.83,.96,1.08),submerged);
         float gloss=max(0.,coat.a);
         #if !defined(SOLID_COAT) || !defined(USE_INSTANCING)
@@ -2261,7 +2284,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
   const shape = Math.abs(Math.trunc(variant) % (hero?optics.length:3)) || 0
   const key = hero ? 'hero'+shape : rival ? 'rival' : 'traffic'+shape
   const geometry = shared(key,hero ? (shape>=7 ? ()=>atelier(shape-7) : shape>=5 ? ()=>coachbuilt(shape===6) : shape>=3 ? ()=>concept(shape===3) : shape ? ()=>coupe(shape===1) : heroCar) : ()=>distantCar(rival,shape))
-  const material = bodyMaterial(color,sky,solid)
+  const material = bodyMaterial(color,sky,solid,hero&&shape===31)
   const suspension = new THREE.Group()
   suspension.position.y=.347
   const mesh = new THREE.Mesh(geometry,material)
@@ -2360,7 +2383,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
       // Only a distant or paused peer needs a screen-door fade. Leave
       // the normal shader free of discard for early depth rejection.
       if(!full&&!fading){
-        fading=bodyMaterial(0xffffff,sky)
+        fading=bodyMaterial(0xffffff,sky,false,shape===31)
         fading.uniforms=material.uniforms
       }
       const paint=full?material:fading
