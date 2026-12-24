@@ -5,7 +5,7 @@ import { initVehicle, stepVehicle } from './vehicle.js'
 import {gravity,touchdown,liftOff,airborneRotation} from './suspension.js'
 import { getSetup, validateTuning } from './profiles.js'
 import { createJudge } from './drift-score.js'
-import { hasContactRules, hasAirRules, hasAxleRules, hasDrive3Rules, hasEndRules, hasDriverSport, continuousSupport, hasWorkshopRules, firstRuleset, previousRuleset, presetName, ruleset, zxcRuleset, rulesetFor, scoreRulesetFor } from './version.js'
+import { hasPivotRules, hasContactRules, hasAirRules, hasAxleRules, hasDrive3Rules, hasEndRules, hasDriverSport, continuousSupport, hasWorkshopRules, firstRuleset, previousRuleset, presetName, ruleset, zxcRuleset, rulesetFor, scoreRulesetFor } from './version.js'
 import {orbitalContact,orbitalAir} from './orbital-contact.js'
 
 const fraction=value=>Number.isFinite(value)?Math.min(1,Math.max(0,value)):1
@@ -137,7 +137,8 @@ export function driveArcade(race,dt,command){
   const centre=arcadeHeight(p.s),before=arcadeHeight(p.s-1),after=arcadeHeight(p.s+1)
   road.slope=(after-before)*.5
   road.vertical=before+after-2*centre
-  road.forwardClutch=road.driverSport&&hasContactRules(road.version)
+  road.brakePivot=hasPivotRules(road.version)&&(road.driverSport||road.preset==='pro'&&race.tune?.preset!=='zxc-raw')
+  road.forwardClutch=road.brakePivot||road.driverSport&&hasContactRules(road.version)
   p.crestLoad=-road.vertical*p.v*p.v
   stepVehicle(p,dt,command,race.setup,road)
   return road.slope

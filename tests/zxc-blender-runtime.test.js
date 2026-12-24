@@ -16,7 +16,7 @@ test('ZXC rear shell stays in the shared body draw and respects the body-kit bud
     const body=shell(car),stock=body.geometry,optics=body.children[0]
     assert.equal(stock,shell(peer).geometry,'the rear shares the stock cache between cars')
     assert.equal(draws(car),draws(control),'no extra shell or glass draws for the new asset')
-    assert(stock.index.count/3<=9000&&bytes(stock)<=400000,'stock body mobile budget')
+    assert(stock.index.count/3<=15800&&bytes(stock)<=650000,'high-detail stock body budget')
     const fullKit=0xff
     for(let wing=0;wing<=4;wing++){
       const kit=fitPart(fullKit,4,wing)
@@ -24,7 +24,7 @@ test('ZXC rear shell stays in the shared body draw and respects the body-kit bud
       const g=body.geometry
       assert.equal(body.children[0],optics)
       assert.equal(draws(car),draws(control))
-      assert(g.index.count/3<=10300&&bytes(g)<=465000,'maximum-fit mobile budget')
+      assert(g.index.count/3<=16900&&bytes(g)<=700000,'high-detail maximum-fit body budget')
       for(const field of Object.values(g.attributes))
         assert(field.array.every(Number.isFinite),'generated channels contain no NaN or Infinity')
       assert(g.index.array.every(i=>i<g.attributes.position.count),'every triangle index reaches an existing vertex')

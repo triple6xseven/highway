@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import {zxcGlazing} from './coachworks.js'
 export function appendZxcGlass(geometry,positions,colors,indices){
   const lamps=positions.length/3,normal=Array(lamps*3).fill(0),glazing=Array(lamps).fill(0)
-  zxcGlazing((rows,axis)=>{
+  zxcGlazing((rows,axis,kind=1)=>{
     const start=positions.length/3,w=rows[0].length,h=rows.length
     let flip=false
     for(let i=0;i<h;i++)for(let j=0;j<w;j++){
@@ -17,7 +17,7 @@ export function appendZxcGlass(geometry,positions,colors,indices){
       if(len>1e-8)flip=(nx*axis[0]+ny*axis[1]+nz*axis[2])<0
       const k=(flip?-1:1)/(len||1)
       normal.push(len?nx*k:axis[0],len?ny*k:axis[1],len?nz*k:axis[2])
-      positions.push(...rows[i][j]);glazing.push(1)
+      positions.push(...rows[i][j]);glazing.push(kind)
       // Side panes run top to bottom; both screens left to right.
       colors.push(j/(w-1),i/(h-1),axis[1])
       if(i&&j){
@@ -103,8 +103,16 @@ export function zxcGlassMaterial(body){
           // behind the pane. Raising reflection opacity instead paints the
           // same bright sky over the real seats and cage.
           float reflectance=.32+.34*f+.13*frit+.04*sky;
+          if(sampleAt.a>1.5){
+            // Clear molded headlight covers share the window draw, but
+            // have glass-like Fresnel sparkle rather than cabin tint.
+            // One shallow ribbon crosses both recessed reflector bowls.
+            outputLight=mix(vec3(.045,.054,.06),vec3(.46,.51,.55),sky*.7);
+            outputLight+=vec3(.36,.40,.42)*ribbon;
+            reflectance=.058+.24*f+.08*ribbon;
+          }
           float visible=mix(1.,clamp(coverage.y-coverage.x,0.,1.),echo);
-          alpha=mix(reflectance,1.,.14)*visible;
+          alpha=mix(reflectance,1.,sampleAt.a>1.5?.012:.14)*visible;
           gain=reflectance*mix(.94,1.,f)*visible;
         }
         gl_FragColor=vec4(outputLight,alpha);

@@ -27,13 +27,15 @@ for(const garage of [true,false])test('the ZXC '+(garage?'showroom':'driving she
     car.updateMatrixWorld(true)
     for(const zSign of [-1,1]){
       const name=zSign===-1?'windscreen':'rear window'
-      for(const pt of rect([-.52,-.19,.06,.47],[1.10,1.18,1.27],(x,y)=>[x,y,3*zSign])){
+      // Start aft probes just beyond the rear screen, ahead of the low
+      // touring foil: a solid wing correctly occludes higher sightlines.
+      for(const pt of rect([-.52,-.19,.06,.47],[.97,1.035,1.09],(x,y)=>[x,y,zSign===1?1.75:-3])){
         const p=probe(body,pt,[0,0,-zSign],name)
         assert(p.z*zSign>(zSign===-1?.34:.76),name+' intersected far side of the cabin')
       }
     }
-    for(const side of [-1,1])for(const [name,zs] of [['door',[-.43,-.17,.08,.28]],['quarter',[.54,.72]]]){
-      for(const pt of rect(zs,[1.035,1.11,1.18],(z,y)=>[side*2,y,z])){
+    for(const side of [-1,1])for(const [name,zs] of [['door',[-.30,-.17,.08,.28]],['quarter',[.70,.88]]]){
+      for(const pt of rect(zs,[.97,1.035,1.09],(z,y)=>[side*2,y,z])){
         const p=probe(body,pt,[-side,0,0],(side<0?'left ':'right ')+name+' window')
         assert(p.x*side>.65,'a ray through an open door hit the far window instead')
       }
@@ -42,6 +44,6 @@ for(const garage of [true,false])test('the ZXC '+(garage?'showroom':'driving she
     const opaque=(from,aim)=>{const start=body.localToWorld(new Vector3(...from)),dir=new Vector3(...aim).transformDirection(body.matrixWorld);return new Raycaster(start,dir).intersectObject(body,true)[0]?.object}
     assert.equal(opaque([.21,3,.12],[0,-1,0]),body)
     assert.equal(opaque([.22,3,-1.23],[0,-1,0]),body)
-    for(const side of [-1,1])assert.equal(opaque([2*side,1.12,.42],[-side,0,0]),body)
+    for(const side of [-1,1])assert.equal(opaque([2*side,1.04,.57],[-side,0,0]),body)
   }finally{car.userData.release()}
 })

@@ -132,6 +132,15 @@ export function controls(p,d,command,setup,road,dt,overlap=0) {
     const authority=setup.splitDrift || setup.driftPack ? .14 : street ? .29 : .08
     target+=authority*slide*(request-target)
   }
+  // With the rear tyres locked and both brakes applied, the driver can hold
+  // the rack into a rotation. Yield only the automatic countersteer: there
+  // is no extra steering lock, yaw impulse or target angle. Opposite lock
+  // and either pedal's release hand control back to the ordinary rack.
+  if(road.brakePivot&&!p.airborne&&d.rearLoad>0&&steer*d.yawRate>0){
+    const braking=Math.min(p.brake,p.handbrake)
+    const skid=unit((braking-.10)*2)*unit((-d.rearLongSlip*Math.sign(d.longitudinal)-.15)*3)
+    target+=skid*(request-target)
+  }
   const step = setup.steeringRate*dt*(1+.19*rescue)*(hot?2.36:road.citySport?1.46:1)
   d.wheelAngle += clamp((target-d.wheelAngle)*Math.min(1,dt*(hot?44:street?36:29)),-step,step)
   p.steer = clamp(d.wheelAngle/setup.lock,-1,1)

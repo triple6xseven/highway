@@ -8,6 +8,7 @@ Coordinate convention: body (X,Y,Z), Blender (X,-Z,Y), in metres.
 import base64, json, math, pathlib, struct, sys
 import bpy
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 args = sys.argv[sys.argv.index('--') + 1:]
 # Names and order also bind the game material palette.
@@ -24,6 +25,21 @@ def bl_to_body(p):
 
 def vec(a,b,t):
     return tuple(x+(y-x)*t for x,y in zip(a,b))
+
+def corner_fans(mesh):
+    # Average within one finish only, never across the hard lip of a stamping.
+    # Shared corner normals avoid splitting the flat sides into needless GPU
+    # vertices. Use the same rule for the editable .blend and the packed bake.
+    fans={}
+    for poly in mesh.polygons:
+        for idx in poly.vertices:
+            fans.setdefault((idx,poly.material_index),[]).append(poly)
+    def normal(poly,idx):
+        n=sum((q.normal*q.area for q in fans[idx,poly.material_index]
+               if q.normal.dot(poly.normal)>.81),Vector())
+        if abs(mesh.vertices[idx].co.x)<.0005:n.x=0
+        return n.normalized()
+    return normal
 
 class Part:
     def __init__(self, name):
@@ -58,6 +74,10 @@ class Part:
         for mat in materials:
             mesh.materials.append(mat)
         mesh.polygons.foreach_set('material_index', self.tags)
+        normal=corner_fans(mesh)
+        mesh.polygons.foreach_set('use_smooth',[True]*len(mesh.polygons))
+        mesh.normals_split_custom_set([normal(poly,mesh.loops[i].vertex_index)
+            for poly in mesh.polygons for i in poly.loop_indices])
         obj = bpy.data.objects.new(self.name, mesh)
         collection.objects.link(obj)
         flip = obj.modifiers.new('Symmetric shell', 'MIRROR')
@@ -80,168 +100,281 @@ def build():
         bsdf.inputs['Roughness'].default_value = .3 if len(materials)<12 else .7
         materials.append(mat)
 
-    # Straight E46 deck shoulders, dropped boot face and squared quarter
-    # edge. First section locks to the existing chassis aft of wheel arch.
-    joint = 1.782
-    wx = 1.041 + (joint-1.70)/.24 * (.994-1.041)
-    h = .949 + (joint-1.70)/.24 * (.927-.949)
-    seam = [
-        (0,h,joint),(.44,h+.006,joint),(.694,h-.013,joint),
-        (wx-.064,h-.009,joint),(wx-.015,h-.067,joint),(wx-.008,h-.129,joint),
-        (wx-.019,.577,joint),(wx-.008,.189,joint),(wx-.021,.165,joint),
-        (.721,.165,joint),(.715,.14,joint),
-    ]
-    deck = Part('01 · stamped deck and shoulder')
-    # The silver stripe has its own rail; it meets the existing paint cut
-    # at the arch joint. No overlay or extra face shares the same surface.
-    panel = vec(seam[1],seam[2],(.56-.44)/(.694-.44))
-    deck_front = [*seam[:2],panel,*seam[2:6]]
-    deck_tail = [(0,.948,2.222),(.416,.947,2.222),(.519,.941,2.221),
-                 (.688,.936,2.214),(.831,.923,2.202),(.913,.896,2.168),(.975,.844,2.099)]
-    mid = [(0,.949,1.98),(.427,.950,1.982),(.547,.942,1.981),(.69,.938,1.975),
-           (.921,.926,1.971),(.98,.891,1.969),(1.003,.833,1.966)]
-    deck.skin([deck_front,mid,deck_tail],[0,0,2,2,2,3],(0,1,0))
+    # All measurements are authored in body metres. The forward boundary
+    # is the shared C-pillar / rear arch station in zxc-coachwork.js. The
+    # upper boot narrows toward the back, above the wide touring bumper.
+    joint=1.782
+    seam=[(x,y,joint) for x,y in [(0,.924),(.44,.930),(.694,.911),
+        (1.017,.915),(1.066,.857),(1.073,.795),(1.062,.577),
+        (1.073,.189),(1.060,.165),(.721,.165),(.715,.140)]]
+    def interpolate(points,x):
+        for (u,y),(v,z) in zip(points,points[1:]):
+            if x<=v:return y+(z-y)*(x-u)/(v-u)
+        return points[-1][1]
+    xs=[0,.265,.329,.407,.49,.539,.622,.635,.688,.80,.85,.90,.946,.98,1.012]
+    arc=[(0,2.218),(.54,2.216),(.70,2.212),(.80,2.204),(.90,2.181),
+         (.946,2.156),(.98,2.128),(1.012,2.082)]
+    crown=[(0,.928),(.40,.926),(.54,.924),(.70,.918),(.80,.912),
+           (.90,.886),(.946,.863),(.98,.837),(1.012,.799)]
+    crest=[(x,interpolate(crown,x),interpolate(arc,x)) for x in xs]
+    deck=Part('01 · curved boot crown and rear quarter tops')
+    def deck_row(anchor):
+        # Same panel rail count throughout, including each exact wheelhouse
+        # vertex. Keep the silver lacquer as part of the curved outer skin.
+        keys=[0,.407,.539,.688,.90,.98,1.012]
+        return [vec(anchor[k-1],anchor[k],(v-keys[k-1])/(keys[k]-keys[k-1]))
+            for v in xs for k in [next(q for q in range(1,len(keys)) if v<=keys[q])]]
+    a,b=seam[1],seam[2]
+    stripe=vec(a,b,(.56-.44)/(.694-.44))
+    front=deck_row([seam[0],a,stripe,b,seam[3],seam[4],seam[5]])
+    middle1=deck_row([(0,.924,1.87),(.44,.929,1.87),(.555,.925,1.87),(.695,.919,1.87),
+        (1.009,.913,1.87),(1.059,.861,1.87),(1.065,.800,1.87)])
+    middle2=deck_row([(0,.929,2.005),(.43,.931,2.005),(.55,.925,2.005),(.692,.920,2.003),
+        (.993,.902,1.997),(1.042,.855,1.987),(1.047,.800,1.982)])
+    middle3=deck_row([(0,.931,2.115),(.417,.929,2.115),(.545,.926,2.114),(.69,.921,2.112),
+        (.940,.891,2.076),(1.022,.850,2.052),(1.031,.798,2.041)])
+    deck.skin([front,middle1,middle2,middle3,crest],
+        [0 if midpoint<=.539 else 2 for midpoint in xs[1:]],(0,1,0))
     deck.object(coll,materials)
 
-    boot = Part('02 · lid, plate well and outer tail panel')
-    # In rear silhouette the boot lip is horizontal. The plate recess has
-    # four real walls; its outer rim is broad above and narrower at the heel.
-    crest = [(0,.948,2.222),(.329,.947,2.222),(.416,.947,2.222),(.519,.941,2.221),
-             (.630,.938,2.216),(.688,.936,2.214),(.831,.923,2.202),
-             (.913,.896,2.168),(.975,.844,2.099)]
-    trunk_rows = []
+    lid=Part('02 · pressed registration tub and curved lid shut')
+    trunk_rows=[]
+    # Rearward-curving roll at the upper face; a broad handle with tapered
+    # chrome-free ends and a finger recess; silver paint narrows at its heel.
     for x,y,z in crest:
-        top = min(y-.012,.871)
-        cap_x = x
-        z_upper = z+.006
-        inwell = x < .33
-        corner = max(0,(x-.865)/(.975-.865))
-        boot_shut = .614 < x < .64
-        floor_z = z-.074 if inwell else z-.022 if boot_shut else z-.013
-        floor_y = .617 if inwell else .628
-        trunk_rows.append([
-            (x,y,z),(cap_x,top,z_upper),(x,.817-min(.015,.03*corner),z+.003),
-            (x,.784-min(.021,.028*corner),floor_z),
-            (x,floor_y-.012*corner,floor_z),
-            (x,.598-.008*corner,z+.008),(x,.573-.001*corner,z+.001),
-        ])
-    # The cut line remains visible below and above the E46's split lens.
+        grip=interpolate([(0,1),(.265,1),(.329,.96),(.407,0),(1.012,0)],x)
+        well=interpolate([(0,1),(.329,1),(.407,0),(1.012,0)],x)
+        taper=interpolate([(0,0),(.407,0),(.539,-.068),(.622,0),(1.012,0)],x)
+        flare=interpolate([(0,0),(.85,0),(.946,.017),(1.012,.038)],x)
+        # At the outer ends of the curved lid, height rows compress rather
+        # than leaving the lens cluster suspended above the thin boot edge.
+        def pt(h,depth,t=0):
+            pinch=.026*interpolate([(0,0),(.93,0),(1.012,1)],x)*math.sin(math.pi*t)
+            return (x+taper*t+flare*t*t*t-pinch,h,z+depth)
+        mid=min(.866,y-.011)
+        rows=[pt(y,0),pt(y-.005,.009),pt(y-.015,.015),pt(mid,.014,.1),
+              pt(mid-.025,.017+.024*grip,.22),pt(mid-.038,.013+.029*grip,.34),
+              pt(mid-.053,.004-.014*grip,.43),pt(mid-.079,-.008-.056*well,.55),
+              pt(.627,-.009-.056*well,.91),pt(.608,.002,.96),
+              pt(.593,.008,.98),pt(.585,.011,1),pt(.579,.006,1),pt(.573,.004,1)]
+        trunk_rows.append(rows)
     for i,(a,b) in enumerate(zip(trunk_rows,trunk_rows[1:])):
-        mats = [0,0,1,0,0,3]
-        if i>=3:
-            mats = [2,2,2,2,2,3]
-        boot.skin([a,b],mats,(0,0,1))
-    # The E46's proper boot shut: separate black press line with clear air
-    # between light blocks, not one lamp with a narrow black slash.
-    seal = [(x,y,z) for x,y,z in [(.414,.881,2.231),(.430,.877,2.230),(.634,.785,2.228),
-            (.640,.619,2.237),(.622,.617,2.239),(.618,.773,2.229)]]
-    boot.face(6,seal,(0,0,1))
-    boot.object(coll,materials)
+        mat=0 if xs[i+1]<=.539 else 2
+        mats=[mat]*11+[6 if i<9 else 3,3]
+        if xs[i]==.622:mats=[6]*12+[3]
+        if xs[i]<.407:
+            lid.skin([a,b],mats,(0,0,1))
+        else:
+            # Keep full detail at the handle and curved lip, but don't carry
+            # its finger-return stations through the empty quarter pressing.
+            keep=[0,1,2,3,7,8,9,10,11,12,13]
+            for k,l in zip(keep,keep[1:]):
+                if xs[i]==.407 and l-k>1:
+                    lid.face(mats[k],[a[k],b[k],b[l]],(0,0,1))
+                    for v in range(k,l):lid.face(mats[k],[a[v],b[l],a[v+1]],(0,0,1))
+                else:lid.face(mats[k],[a[k],b[k],b[l],a[l]],(0,0,1))
+    lid.object(coll,materials)
 
-    fascia = Part('03 · rectangular bumper, impact rail and graphite lip')
-    tags = [3,4,4,3,4,3,4,5,5,12]
-    rows = []
-    for x,y,z in crest:
-        # Keep the rub rail near-horizontal through the bevel, a separate
-        # low splitter nearly square left-to-right, and a truly recessed
-        # dark horizontal wash beneath the impact face.
-        q=min(1,(x/.98)**10)
-        zs = [z+.001,z+.036,z+.058,z+.056,z+.025,z+.018,z+.035,z+.045,
-              z+.055,z+.032,z-.116]
-        ys = [.573-.001*q,.548,.526,.496,.483,.431,.237+.011*q,.185+.028*q,
-              .161+.029*q,.144+.037*q,.143+.037*q]
-        rows.append([(x-.018*q*max(0,(.42-hh)/.28),hh,zz) for hh,zz in zip(ys,zs)])
-    # Planar bumper centre, two genuine chamfer corners. This loop wraps
-    # the rail to the actual wheel opening and terminates on the existing
-    # shoulder, bottom edge, wheelhouse and undertray stations.
-    to = [vec(seam[5],seam[6],v) for v in [0,.12,.19,.28,.35,.47,.77]]
-    to += [seam[6],seam[7],seam[8],seam[9]]
-    blend = []
-    for weight,z,x in [(.44,1.981,1.001),(.76,1.878,1.01)]:
+    # Allocate the swept outside body once. It joins the deck's real side
+    # edge, and the same lower edge is the upper rail of the bumper. No slab
+    # stops at a second corner, and no dark floating skirt covers the join.
+    quarter=Part('03 · curved rear haunch and wheelhouse bumper')
+    side_top=[crest[-1],middle3[-1],middle2[-1],middle1[-1],seam[5]]
+    side_heel=[trunk_rows[-1][-1],(1.075,.573,2.033),(1.082,.575,1.977),
+        (1.077,.576,1.867),seam[6]]
+    qrows=[[trunk_rows[-1][k] for k in [0,1,2,3,7,8,9,10,11,12,13]]]
+    for i,(top,bottom) in enumerate(zip(side_top[1:],side_heel[1:])):
+        # The upper lamp socket is narrower than the broad lower arch.
+        # Pinch the sheet metal gradually through the roll rather than
+        # mounting the optical glazing outside an oversized square slab.
+        pinch=[.052,.020,.006,0][i]
         rr=[]
-        for i,(a,b) in enumerate(zip(rows[-1],to)):
-            xyz=vec(a,b,weight)
-            rr.append((x-((i>=8)*.020+(i==10)*.24),xyz[1],z+.02*(i==2)))
-        blend.append(rr)
-    fascia.skin([*rows,*blend,to],tags,lambda j,a,b:(1,0,0) if a[0][0]>.95 else (0,0,1) if j<9 else (0,-1,0))
-    # Fill outer tail corner above the rub rail. Reaches the actual deck,
-    # not a black gap under or outside the lamp's wide shoulder.
-    quarter = [[deck_tail[-1],trunk_rows[-1][3],trunk_rows[-1][4],rows[-1][0]],
-               [mid[-1],vec(mid[-1],blend[0][0],.28),vec(mid[-1],blend[0][0],.7),blend[0][0]],
-               [seam[5],vec(seam[5],to[0],.28),vec(seam[5],to[0],.7),to[0]]]
-    # At the welded front section the upper panel becomes a single point.
-    for a,b in zip(quarter,quarter[1:]):
-        for i in range(3):
-            p=[a[i],a[i+1],b[i+1],b[i]]
-            if p[-1]==p[-2]:p.pop()
-            fascia.face(2,p,(1,0,0))
-    fascia.object(coll,materials)
+        for v in qrows[0]:
+            t=(crest[-1][1]-v[1])/(crest[-1][1]-.573)
+            x,y,z=vec(top,bottom,t)
+            rr.append((x-pinch*math.sin(math.pi*t),y,z))
+        qrows.append(rr)
+    quarter.skin(qrows,[2]*10,(1,0,0))
 
-    # Both halves are separate objects with independent boot-mounted and
-    # quarter-mounted lenses. Compact, ruled 3D trapezoids with flat faces,
-    # and broad red/clear horizontal cells (not sculpted red ovals).
-    def lamp(name,stations,outer):
-        block=Part(name)
-        rows=[]
-        for x,start,red_top,end,z in stations:
-            hh=end-start
-            t=.013 if hh>.060 else .008
-            rows.append([
-                (x,start-.012,z-.011),(x,start,z),(x,start+t,z+.013),
-                (x,red_top-.013,z+.017),(x,red_top,z+.015),
-                (x,red_top+.010,z+.016),(x,end-.004,z+.013),
-                (x,end,z+.005),(x,end+.006,z-.014),
-            ])
-        block.skin(rows,[6,7,8,7,10,9,11,6],(0,0,1))
-        for rr in (rows[0],rows[-1]):
-            rw=[(x+(.002 if outer else 0),y,z-.022) for x,y,z in rr]
-            block.skin([rr,rw],[6]*8,(1 if rr is rows[-1] else -1,0,0))
+    # Bumper runs along the entire curved perimeter: its raised bumper beam
+    # follows the belt, the centre is hollowed beneath that rail, and the
+    # broad lower rolling edge follows the actual BMW GTR touring kit. Extra
+    # cross-section stations are concentrated where the metal turns or where
+    # the openings are pressed; no texture, alpha or draw added at runtime.
+    contour=[r[-1] for r in trunk_rows]+side_heel[1:]
+    # The outer boot face is narrow up top. Under it, the widened race arch
+    # rolls toward the camera. The two genuine grilles are stamped INTO this
+    # cross section rather than mounted as rectangular overlays.
+    ys=[.573,.560,.544,.524,.505,.487,.470,.445,.414,.365,.325,.294,
+        .270,.252,.240,.209,.197,.183,.170,.156,.145,.143]
+    profile=[0,.021,.043,.052,.045,.026,-.008,-.020,-.017,-.010,-.006,.002,
+        .013,.020,.025,.026,.032,.034,.039,.028,.012,-.09]
+    def vent_weight(station,j):
+        x=xs[station] if station<len(xs) else 1.06
+        h=interpolate([(0,0),(.197,0),(.209,1),(.252,1),(.270,0),(.573,0)],ys[j])
+        lo=interpolate([(0,0),(.49,0),(.539,1),(.80,1),(.85,0),(1.1,0)],x)
+        # Dark vertical outlet close to the back of the wide arch; straight
+        # exhaust pipes remain exclusively in the right sill of the car.
+        v=interpolate([(0,0),(.85,0),(.90,1),(.946,1),(.98,1),(1.012,.35),(1.06,0)],x)
+        vv=interpolate([(0,0),(.156,0),(.170,1),(.365,1),(.414,0),(.573,0)],ys[j])
+        return max(lo*h,v*vv)
+    bumper=[]
+    for i,(x,y,z) in enumerate(contour):
+        prev=contour[max(0,i-1)];nxt=contour[min(len(contour)-1,i+1)]
+        tx=nxt[0]-prev[0];tz=nxt[2]-prev[2];ln=math.hypot(tx,tz);nx=-tz/ln;nz=tx/ln
+        # Side shoulder length controls the blend out of the bumper only at
+        # the final 90 mm before the arch. The seam itself stays exact.
+        fade=min(1,max(0,(z-joint)/.09))
+        broad=math.sin(min(1,i/15)*math.pi/2)
+        row=[]
+        for j,(yy,depth) in enumerate(zip(ys,profile)):
+            if j==0:
+                row.append(contour[i]);continue
+            # Extra fullness at the touring arch; lower rolling edge tucks
+            # inward. Keep the measured wheel envelope completely unchanged.
+            bevel=(1-(max(0,(.38-yy)/.24))**2)
+            delta=depth+.020*broad*bevel
+            delta-=.039*vent_weight(i,j)
+            pos=(x+nx*delta,yy,nz*delta+z)
+            if i>=len(xs)-1:
+                # Explicit inboard underfloor and exact seam lower returns.
+                if j<=16:
+                    station=vec(seam[6],seam[7],(.577-yy)/(.577-.189))
+                else:
+                    station=[seam[7],vec(seam[7],seam[8],.5),seam[8],seam[9],seam[10]][j-17]
+                base=(station[0],station[1],z)
+                pos=vec(base,pos,fade)
+                if j==len(ys)-1:pos=vec((.715,.140,z),(x-.19,.143,z-.055),fade)
+            elif j==len(ys)-1:pos=(x-.050*broad,.143,z-.092)
+            row.append(pos)
+        if i==len(contour)-1:row[0]=seam[6]
+        bumper.append(row)
+    for i,(a,b) in enumerate(zip(bumper,bumper[1:])):
+        nx=a[0][0]+b[0][0];out=(.8,0,1) if nx>1.8 else (0,0,1)
+        if i>=len(xs)-1:out=(1,0,0)
+        for j in range(len(ys)-1):
+            mat=4
+            if j in [0,5,6,7]:mat=3
+            if j>=18:mat=5
+            if j==20:mat=12
+            v0=min(vent_weight(i,j),vent_weight(i+1,j),vent_weight(i,j+1),vent_weight(i+1,j+1))
+            if v0>.95:mat=6
+            elif v0>.2:mat=3
+            quad=[a[j],a[j+1],b[j+1],b[j]]
+            quarter.face(mat,quad,out if j<len(ys)-2 else (0,-1,0))
+            if mat==6:
+                # Three fine horizontal strands inside each dark floor patch.
+                # Unlike a crossed oversize decal they remain on the actual
+                # cooling recess and do not cross its rounded rim.
+                normal=(Vector(quad[1])-Vector(quad[0])).cross(Vector(quad[2])-Vector(quad[0])).normalized()
+                if normal.dot(Vector(out))<0:normal=-normal
+                def point(u,v):return tuple(Vector(vec(vec(quad[0],quad[3],u),vec(quad[1],quad[2],u),v))+normal*.002)
+                height=(Vector(quad[1])-Vector(quad[0])).length
+                n=max(1,round(height/.012))
+                for k in range(n):
+                    v=(k+.5)/n;w=min(.12/n,.0015/max(height,.001))
+                    quarter.face(12,[point(.008,v-w),point(.992,v-w),point(.992,v+w),point(.008,v+w)],out)
+    quarter.object(coll,materials)
+
+    # Project the lamp seating rim to the actual pressed sheet metal. The
+    # nominal loft is in metres; intersecting these two Blender meshes avoids
+    # detached tips or partial occlusion as the E46 lens curves onto the side.
+    metal_verts=[];metal_faces=[]
+    for panel in [lid,quarter]:
+        start=len(metal_verts);metal_verts.extend(panel.verts)
+        metal_faces.extend([[start+i for i in f] for f in panel.faces])
+    seating=BVHTree.FromPolygons(metal_verts,metal_faces,all_triangles=False)
+    # Lamp housings use the E46's pre-facelift upright trapezoid shape.
+    # Two distinct chambers per light and fine optical prisms under the
+    # continuous incandescent red cover, never a modern LED signature.
+    def lamp(name,stations):
+        block=Part(name);rows=[];tags=[6,7,8,8,8,8,8,7,10,9,11,9,6]
+        for i,(x,lo,split,hi,z,bowl) in enumerate(stations):
+            before=stations[max(0,i-1)];after=stations[min(i+1,len(stations)-1)]
+            dx,dz=after[0]-before[0],after[4]-before[4];ln=math.hypot(dx,dz);nx,nz=-dz/ln,dx/ln
+            # The glass crowns shallowly at its centre, while the gasket
+            # and outer edge return to the panel. No floating orange strip.
+            def pt(y,dep):
+                t=max(0,min(1,(y-lo)/(hi-lo)))
+                # Both sides of the tall quarter lens incline inward at its
+                # crown. After reaching the side of the car, the red glass
+                # tapers down around the object rather than taking the wide
+                # modern pale strip onto the whole quarter.
+                if name.startswith('05'):
+                    shift=interpolate([(.644,.030),(.706,.009),(.767,0),(.83,-.008),(.90,-.025),(.997,-.006)],x)
+                    shift*=t*t
+                else:shift=.012*t*t if x<.49 else -.012*t*t
+                direction=Vector(body_to_bl((nx,0,nz)))
+                base=Vector(body_to_bl((x+shift,y,z)))
+                point,normal,_,_=seating.ray_cast(base+direction*.22,-direction,.42)
+                if point is None or (point-base).length>.12:
+                    raise ValueError(f'{name}: optical seating misses its quarter panel')
+                # Incandescent cover is only millimetres proud of its panel.
+                if name.startswith('05') and x>.90 and dep>0:
+                    dep*=max(.35,1-(x-.90)/.11)
+                return bl_to_body(point+direction*dep)
+            r=split-lo;c=hi-split
+            rows.append([pt(lo-.006,-.006),pt(lo,-.001),pt(lo+.08*r,.008),
+                pt(lo+.27*r,.013),pt(lo+.46*r,.011+.009*bowl),
+                pt(lo+.69*r,.010+.007*bowl),pt(lo+.74*r,.009+.007*bowl),
+                pt(split-.010,.010),pt(split-.003,.009),pt(split+.005,.008),
+                pt(split+.36*c,.014),pt(split+.68*c,.010),pt(hi-.004,.005),pt(hi+.004,-.006)])
+        for i,(a,b) in enumerate(zip(rows,rows[1:])):
+            mats=tags if stations[i][0]<.925 else [6,7,8,8,8,8,8,7,7,8,8,7,6]
+            if i==len(rows)-2 and name.startswith('05'):mats=[6,7,7,7,7,7,7,7,7,7,7,7,6]
+            block.skin([a,b],mats,(0,0,1))
+        for idx,direction in [(0,-1),(-1,1)]:
+            a=rows[idx];x,lo,split,hi,z,_=stations[idx]
+            # Rounded, recessed lamp ends have a true black bucket wall.
+            back=tuple(sum(v[k] for v in a)/len(a) for k in range(3)); back=(back[0]-.008 if idx==-1 else back[0],back[1],back[2]-.012)
+            for j in range(len(a)-1):block.face(6,[a[j],a[j+1],back],(direction,0,0))
         block.object(coll,materials)
 
-    lamp('04 · split lid / reverse lenses',[(.447,.641,.709,.749,2.228),
-        (.472,.631,.709,.762,2.230),(.589,.631,.713,.765,2.233),
-        (.614,.632,.711,.757,2.228)], False)
-    lamp('05 · outer stop-lamp trapezoids',[(.646,.629,.749,.791,2.227),
-        (.674,.621,.751,.818,2.229),(.847,.625,.756,.824,2.215),
-        (.913,.643,.759,.815,2.194),(.952,.650,.756,.804,2.166),
-        (.976,.665,.755,.795,2.122),(.998,.694,.752,.781,2.048)], True)
+    lamp('04 · split lid / red stop and white reverse lens',[
+       (.437,.655,.714,.738,2.218,0),(.456,.637,.716,.748,2.222,.12),
+       (.49,.631,.719,.753,2.224,.7),(.535,.628,.719,.756,2.224,.9),
+       (.586,.633,.721,.759,2.223,.3),(.622,.646,.720,.758,2.222,0)])
+    lamp('05 · tall tapering quarter lamp with two filament cells',[
+       (.644,.630,.747,.785,2.224,0),(.662,.614,.750,.821,2.226,.2),
+       (.688,.611,.754,.853,2.227,.65),(.706,.610,.756,.864,2.226,1),
+       (.735,.609,.757,.864,2.225,.62),(.767,.609,.757,.863,2.220,0),
+       (.798,.609,.758,.862,2.216,.6),(.830,.609,.757,.851,2.209,1),
+       (.86,.610,.751,.834,2.198,.65),(.893,.611,.747,.811,2.184,.27),
+       (.921,.614,.747,.789,2.169,.28),(.946,.625,.738,.770,2.147,.18),
+       (.969,.644,.723,.749,2.120,.08),(.985,.664,.713,.738,2.094,0),
+       (.991,.682,.711,.728,2.073,0)])
     return coll
 
 def export(coll, path):
     groups, tris, pos, pmap, normals, nmap = {}, [], [], {}, [], {}
     for o in sorted(coll.objects, key=lambda ob: ob.name):
         mesh = o.data
-        # Read Blender triangulation (including ngon lamp bucket / pressed
-        # seal), rather than duplicating authoring Python geometry in JS.
+        # Read Blender triangulation rather than duplicating the stamping in JS.
         mesh.calc_loop_triangles()
         normal_matrix=o.matrix_world.to_3x3().inverted().transposed()
-        curve=o.name[:2] in ('01','03')
-        adj={}
-        if curve:
-            for poly in mesh.polygons:
-                for idx in poly.vertices:
-                    adj.setdefault((idx,poly.material_index),[]).append(poly)
+        normal=corner_fans(mesh)
         for tri in mesh.loop_triangles:
             poly=mesh.polygons[tri.polygon_index]
             tag=poly.material_index
             arr=[]
-            for idx in tri.vertices:
-                p=tuple(round(v*1000) for v in bl_to_body(o.matrix_world @ mesh.vertices[idx].co))
-                n=poly.normal
-                if curve:
-                    # Blender's quad normal avoids diagonal shading on the
-                    # stamping; share only same-finish gentle joins. Abrupt
-                    # bumper steps retain their hard highlights by design.
-                    n=sum((q.normal*q.area for q in adj[idx,tag] if q.normal.dot(n)>.81),Vector())
-                    if p[0]==0:
-                        n.x=0
-                n=n.normalized()
+            # Runtime positions are integer millimetres. Compute their
+            # actual triangle plane too, since tiny optical/rim facets can
+            # rotate a small amount after quantization. Never emit a normal
+            # inconsistent with its packed face winding.
+            q=[tuple(round(v*1000) for v in bl_to_body(o.matrix_world @ mesh.vertices[idx].co)) for idx in tri.vertices]
+            quantized=(Vector(q[1])-Vector(q[0])).cross(Vector(q[2])-Vector(q[0]))
+            if quantized.length_squared==0:raise ValueError(f'{o.name}: export collapsed within 1 mm')
+            quantized.normalize()
+            for idx,p in zip(tri.vertices,q):
+                n=normal(poly,idx)
                 if n.dot(tri.normal)<.82:
                     # On the isolated twisted underside/corner cells, use
                     # the true Blender triangle plane instead of biasing
                     # across the sharp turn or flipping a shading normal.
                     n=tri.normal
-                n=tuple(round(v*32767) for v in bl_to_body((normal_matrix @ n).normalized()))
+                n=Vector(bl_to_body((normal_matrix @ n).normalized()))
+                if n.dot(quantized)<.82:n=quantized
+                n=tuple(round(v*32767) for v in n)
                 if p not in pmap:
                     pmap[p]=len(pos)
                     pos.append(p)

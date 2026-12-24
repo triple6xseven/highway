@@ -43,7 +43,7 @@ function coverage(g,s,mode,x,y){
 test('panel cuts tile both sides once, with owner silver, cobalt and a thin contrasting door edge',()=>{
   const checks={
     side:[[-1.435,.83,'blue'],[-.488,.865,'blue'],[.274,.68,'owner'],
-      [.203,.445,'blue'],[.179,.712,'owner'],[.935,.51,'owner'],[1.639,.59,'blue']],
+      [.375,.445,'blue'],[-.414,.220,'blue'],[.265,.220,'owner'],[.415,.712,'owner'],[.935,.51,'owner'],[1.639,.59,'blue']],
     upper:[[-2.115,.123,'blue'],[-1.916,.132,'owner'],[-1.851,.219,'owner'],
       [-1.851,.251,'blue'],[-1.151,.103,'owner'],[-1.47,.461,'blue'],
       [-1.47,.71,'owner'],[-1.47,.908,'blue'],[1.953,.251,'owner'],[1.951,.793,'blue']],
@@ -60,7 +60,7 @@ test('panel cuts tile both sides once, with owner silver, cobalt and a thin cont
         assert.equal(coverage(g,s,mode,-2.163+z*.117,.168+y*.0627).length,1)
       assert.ok(g.attributes.finish.getW(0)<0)
       assert.ok([...g.attributes.finish.array].some(v=>v===0x4600)) // factory tag 6
-      assert.deepEqual(coverage(g,s,mode,.11,.792),['piping'])
+      assert.deepEqual(coverage(g,s,mode,.736,.705),['piping'])
     }
     g.dispose()
   }
@@ -85,4 +85,20 @@ test('E46 wheels, side exhausts and owner paint use the standard garage car',()=
     }
     assert.equal(gtrBlue[3],6)
   }finally{car.userData.release()}
+})
+
+test('the neutral period clearcoat is scoped to ZXC and survives a visibility fade',()=>{
+  const shell=car=>car.children[0].children[0]
+  const zxc=makeCar(0xc2cbd8,'hero',31,{},true),other=makeCar(0xc2cbd8,'hero',28,{},true)
+  try{
+    assert.equal(shell(zxc).material.defines.PERIOD_COAT,1)
+    assert.equal(shell(other).material.defines.PERIOD_COAT,undefined)
+    zxc.userData.coverage.set(.1,.8)
+    zxc.userData.drive()
+    assert.equal(shell(zxc).material.defines.SOLID_COAT,undefined)
+    assert.equal(shell(zxc).material.defines.PERIOD_COAT,1)
+    zxc.userData.coverage.set(0,1)
+    zxc.userData.drive()
+    assert.equal(shell(zxc).material.defines.SOLID_COAT,1)
+  }finally{zxc.userData.release();other.userData.release()}
 })

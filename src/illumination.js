@@ -15,7 +15,9 @@ export const optics=[
     RAMANCHIK:[[.660,.728,2.295,.31,.152,.79]],
     Bingo:[[.672,.693,2.267,.32,.13,.87]],
     Nightclaw:[[.529,.843,2.266,.52,.155,.86]],
-    'ZXC mobile':[[.704,.717,2.263,.31,.145,.83]],
+    // The re-stamped E46 has two independent lower red cells. Keep
+    // bloom on the red glass instead of washing across the clear strip.
+    'ZXC mobile':[[.520,.680,2.230,.082,.056,.44],[.760,.690,2.228,.158,.066,.60]],
     Emberjack:[[.849,.594,2.278,.147,.194,.79]]
   })[c.name]??[[[.659,.69,.66,.64,.58,.639,.787,.759,.549,.62][i%10],
     c.belt-.117+[-.068,.042,-.079,.047,-.045,0,.012,.086,.067,.096][i%10],2.267,

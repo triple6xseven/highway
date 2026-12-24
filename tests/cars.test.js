@@ -61,7 +61,8 @@ test('each garage body is distinct, bounded and cached',()=>{
       geometries.add(o.geometry)
       for(const attr of Object.values(o.geometry.attributes))assert.ok(attr.array.every(Number.isFinite))
     })
-    assert.ok(meshes<=7 && triangles<13000)
+    const triangleLimit=i===31?22000:13000
+    assert.ok(meshes<=7 && triangles<triangleLimit)
     const attr=body(car).geometry.attributes
     let pane=0
     for(let i=0;i<attr.position.count;i++){
@@ -69,7 +70,19 @@ test('each garage body is distinct, bounded and cached',()=>{
       if(attr.position.getX(i)===0)assert.ok(Math.abs(attr.normal.getX(i))<.001)
       pane++
     }
-    assert.ok(pane>0)
+    if(i===31){
+      // ZXC's real transparent cabin and headlight covers share the halo
+      // draw, rather than baking opaque stand-in glass into its shell.
+      const optics=body(car).children[0].geometry.attributes
+      let cabin=0,headlamps=0
+      for(let j=0;j<optics.position.count;j++){
+        const kind=optics.glazing.getX(j)
+        if(kind===1)cabin++
+        if(kind===2)headlamps++
+        if(kind===1&&Math.abs(optics.position.getX(j))<1e-6)assert.ok(Math.abs(optics.normal.getX(j))<.002)
+      }
+      assert(cabin>0&&headlamps>0)
+    }else assert.ok(pane>0)
     const material=body(car).material
     const {paintColor,stripe,rimColor}=material.uniforms
     const paint=paintColor.value,rim=rimColor.value,version=material.version
@@ -87,7 +100,7 @@ test('each garage body is distinct, bounded and cached',()=>{
     const kit=body(car).geometry
     assert.notEqual(kit,stock)
     assert.equal(body(second).geometry,stock)
-    assert.ok(triangles+(kit.index.count-stock.index.count)/3<13000)
+    assert.ok(triangles+(kit.index.count-stock.index.count)/3<triangleLimit)
     assert.ok(kit.index.count>stock.index.count)
     let releases=0
     kit.addEventListener('dispose',()=>releases++)
@@ -102,7 +115,7 @@ test('each garage body is distinct, bounded and cached',()=>{
       assert.equal(fitPart(chosen,4,0),255)
       car.userData.customize(0xff00ff,false,0x444444,'',chosen)
       const fitted=body(car).geometry
-      assert.ok(triangles+(fitted.index.count-stock.index.count)/3<13000)
+      assert.ok(triangles+(fitted.index.count-stock.index.count)/3<triangleLimit)
       if(style===1&&stock.userData.wingCuts)assert.ok(fitted.index.count<kit.index.count)
     }
     car.userData.customize(0xff00ff)

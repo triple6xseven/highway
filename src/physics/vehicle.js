@@ -123,6 +123,12 @@ export function stepVehicle(p,dt,command=empty,setup,road=empty) {
   // Static hold keeps a parked vehicle on an incline. At walking speed
   // after a spin, turn it forward before re-engaging the drivetrain.
   if (!burn&&!road.free&&Math.abs(p.yaw)>1.15) d.recovering=1
+  // Crossing 180 degrees armed the ribbon's stalled-car recovery. A driver
+  // who caught the slide at speed no longer needs it. Require travelling
+  // forward, grip on both axles and small sideslip AND yaw velocity, so just
+  // passing through the forward heading mid-rotation cannot clear the latch.
+  if(road.brakePivot&&d.recovering&&!body&&!p.airborne&&d.frontLoad>0&&d.rearLoad>0&&
+    u>5&&v>5&&Math.abs(p.yaw)<.30&&Math.abs(p.slip)<.08&&Math.abs(d.yawRate)<.35)d.recovering=0
   if (!body&&!burn&&!p.airborne && speed<.28) {
     if (d.recovering || (p.boost<.01 && (p.brake>.03 || p.handbrake>.03 || speed<.05))) {
       p.v=p.vx=p.heading=d.longitudinal=d.lateral=d.frontWheel=d.rearWheel=d.yawRate=0

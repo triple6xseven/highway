@@ -22,8 +22,11 @@ export const sportRuleset=supportRuleset+'-sport2'
 // impulse available to stored inputs, even when their handling preset is Sport.
 export const contactRuleset=sportRuleset+'-contact2'
 export const bodyRuleset=contactRuleset+'-body2'
-export const ruleset=bodyRuleset+'-crest2'
-export const hasCrestRules=version=>version===ruleset
+// Freeze the launch/contact revision for saved runs and input ghosts.
+export const crestRuleset=bodyRuleset+'-crest2'
+export const ruleset=crestRuleset+'-pivot2'
+export const hasPivotRules=version=>version===ruleset
+export const hasCrestRules=version=>version===crestRuleset||hasPivotRules(version)
 export const hasBodyContactRules=version=>version===bodyRuleset||hasCrestRules(version)
 export const hasContactRules=version=>version===contactRuleset||hasBodyContactRules(version)
 export const hasDriverSport=version=>version===sportRuleset||hasContactRules(version)
