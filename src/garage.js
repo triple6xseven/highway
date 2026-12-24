@@ -75,17 +75,24 @@ export function garageFinish(i,item){
 }
 const title=s=>s[0].toUpperCase()+s.slice(1)
 const percent=n=>Math.round(n*100)+'%'
-// One direct row per slot, as in the original fitting board. Updating a
-// selection never re-creates the controls or changes the car’s inspection angle.
+// One direct row per slot, as in the original fitting board. Give a newly
+// edited category its inspection angle once; subsequent swaps keep the orbit.
 function installBodyShop(saved,commit,preview,leaveLooks){
   const stock=get('bodyStock'),modelKit=get('bodySignature'),hint=get('bodyKitHint')
   const parts=get('bodyParts'),modelTitle=get('bodySeriesTitle')
   const presetButtons=[...get('bodyKits').children].slice(1)
   const current=()=>kitValue(saved.tunes[saved.variant].kit)
-  function equip(code){
+  const focusAngles=[2.26,1.105,1.38,.22,.62]
+  let fittedSlot=-1
+  function equip(code,slot){
     leaveLooks()
     if(code===current())return
     equipBodyKit(saved,code)
+    if(slot!==undefined&&slot!==fittedSlot){
+      fittedSlot=slot
+      preview.orbitHeld=true
+      preview.turn=focusAngles[slot]
+    }
     commit()
   }
   stock.onclick=()=>{leaveLooks();if(toggleBodyStock(saved))commit()}
@@ -112,7 +119,7 @@ function installBodyShop(saved,commit,preview,leaveLooks){
       b.textContent=name
       b.dataset.part=String(part)
       b.setAttribute('aria-label',label+' · '+name)
-      b.onclick=()=>equip(fitPart(current(),slot,part))
+      b.onclick=()=>equip(fitPart(current(),slot,part),slot)
       buttons[part]=b
       row.append(b)
       return b
@@ -131,6 +138,7 @@ function installBodyShop(saved,commit,preview,leaveLooks){
     const variant=saved.variant,code=current(),spare=spareBodyKit(saved)
     if(lastModel!==variant){
       lastModel=variant
+      fittedSlot=-1
       const car=carTitle(variant)
       modelTitle.textContent=car+' · Signature series'
       modelKit.setAttribute('aria-label','Fit '+car+' signature kit')

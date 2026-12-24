@@ -53,15 +53,46 @@ try{
   })
   assert.ok(start,'No free strip of showroom for native orbit gesture')
   const finger=(type,dx)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:start.x+dx,y:start.y,id:1}]})
-  await finger('touchStart',0);for(const dx of [24,48,72,96])await finger('touchMove',dx);await finger('touchEnd',96)
-  const chosen=(await pose()).angle;assert.ok(Math.abs(chosen-factory.angle)>.6,'The touch must turn the rendered car')
-  let checks=0
-  async function same(label,kit){
-    const row=await pose()
-    assert.ok(row&&Math.abs(row.angle-chosen)<1e-5,label+': heading '+row?.angle+' expected '+chosen)
-    if(kit!=null)assert.equal(row.kit,kit,label);checks++
+  async function orbit(steps){
+    const before=(await pose()).angle
+    await finger('touchStart',steps[0])
+    try{for(const dx of steps.slice(1))await finger('touchMove',dx)}
+    finally{await finger('touchEnd',steps.at(-1))}
+    const after=(await pose()).angle
+    assert.ok(Math.abs(after-before)>.6,'The touch must turn the rendered car')
+    return after
   }
-  await el('bodyParts').locator('[role=group][aria-label=Front] button[data-part="1"]').tap();await same('Single panel',1)
+  const swipeRight=[0,24,48,72],swipeLeft=[72,48,24,0]
+  const part=(group,choice)=>el('bodyParts').locator('[role=group][aria-label="'+group+'"] button[data-part="'+choice+'"]').tap()
+  let chosen=factory.angle,checks=0
+  async function at(label,angle,kit){
+    const row=await pose()
+    assert.ok(row&&Math.abs(row.angle-angle)<1e-5,label+': heading '+row?.angle+' expected '+angle)
+    if(kit!=null)assert.equal(row.kit,kit,label)
+    checks++
+  }
+  const same=(label,kit)=>at(label,chosen,kit)
+  await part('Front',1);await at('First changed Front focuses without a prior drag',2.26,1)
+  await tap('garageFinish');await at('Automatic inspection angle survives Finish',2.26,1)
+  await tap('garageBody');await at('Returning to Body keeps that angle',2.26,1)
+  chosen=await orbit(swipeLeft)
+  await part('Front',1);await same('No-op in the current category',1)
+  await part('Skirts',0);await same('No-op in another category does not focus or re-arm',1)
+  await part('Front',2);await same('Same-category swap preserves the new manual orbit',2)
+
+  await tap('garageTuning')
+  await p.locator('#tunePanel [data-page=adjust]').tap()
+  const range=el('tuneFine-balance'),value=await range.inputValue()
+  await range.press('ArrowRight')
+  assert.notEqual(await range.inputValue(),value,'The actual tuning range must change')
+  await same('Tuning adjustment preserves orbit',2)
+  await tap('garageBody')
+  await part('Front',3);await same('Tuning does not re-arm the same body category',3)
+  await part('Skirts',1);await at('First changed Skirts focuses once',1.105,7)
+  chosen=await orbit(swipeRight)
+  await part('Skirts',2);await same('Subsequent Skirts part preserves orbit',11)
+  await part('Front',1);await at('Returning to a different changed category focuses again',2.26,9)
+  chosen=await orbit(swipeLeft)
   await tap('bodySignature');await same('Whole signature',0x1f000)
   await tap('bodyStock');await same('Stock',0);await tap('bodyStock');await same('Restore',0x1f000)
   await tap('bodyLooksToggle');await el('bodyLookSelect').selectOption({label:'Old street'});await same('Preview',85)
