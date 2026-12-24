@@ -105,7 +105,7 @@ try{
       assert.ok(Math.abs(turned.heading-body.heading)>.1,'Body turntable did not turn')
       await tap('garageFinish')
       const restored=await shot(i,'garage','return'),original=garage.at(-1)
-      assert.equal(restored.heading,original.heading)
+      assert.equal(restored.heading,turned.heading,'Finish must retain the angle chosen on the turntable')
       assert.deepEqual(restored.camera,original.camera)
       assert.ok(restored.driver&&restored.silhouette>100,'Finish did not restore the driver')
     }

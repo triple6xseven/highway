@@ -1,8 +1,9 @@
+import {controlInterfaceSize,interfaceSize} from './interface-size.js'
 import {meterDock} from './fps-meter.js'
 import {passReadoutDock,connectionDock,gasLockDock,quickChatDock,steeringDock,steeringPair} from './drive-docks.js'
 import {stationTopDock} from './radio-dock.js'
 import {applyLayoutSize,layoutSize,layoutSizeDefault,layoutSizeMinimum,layoutSizeMax,
-  naturalLayoutSize,resizedLayoutRect,setLayoutSize,stepLayoutSize,usableLayoutSize} from './hud-layout-scale.js'
+  interfaceLayoutSize,naturalLayoutSize,resizedLayoutRect,setLayoutSize,stepLayoutSize,usableLayoutSize} from './hud-layout-scale.js'
 import './hud-layout-scale.css'
 import {hudLayoutControls,hudLayoutLabel,hudLayoutLayers,hudLayoutItems,layoutRowKey,
   optionalHudItems,hudItemVisible,hudLayerChoices,hasHudLayoutRow,readHudLayout,saveHudLayoutRow,fixedThumbFromLayout,fitHudCenter,overlapsHud} from './hud-layout-registry.js'
@@ -243,14 +244,14 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     // Avoid inheriting right-handed defaults over the mirrored CSS layout.
     if(hud.classList.contains('leftHanded'))for(const id in defaults)if(!(id in custom))delete positions[id]
     const inherit=!ownRow&&profile!=='desktop',fixedPad=hud.classList.contains('fixedPad')
-    const radio=get('radioGesture'),boxes=new Map()
+    const radio=get('radioGesture'),boxes=new Map(),ui=interfaceSize(saved.interfaceScale)
     radio.classList.remove('compactDock')
     for(const node of controls){
       const id=node.id
       // An untouched flow control needs no initial rectangle. Collision
       // scans still read all reserved live controls when a dock needs them.
       const placeable=(node!==pad||fixedPad)&&(positions[id]||inherit&&alternate[id])
-      if(placeable||node===radio||scales.has(node)||layoutSize(custom,id)!==layoutSizeDefault)
+      if(ui!==100||placeable||node===radio||scales.has(node)||layoutSize(custom,id)!==layoutSizeDefault)
         boxes.set(node,node.getBoundingClientRect())
     }
     // Measure again only for the user's rescaled controls. Untouched HUD
@@ -261,8 +262,9 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     const floor=touchFloor()
     for(const [node,box] of boxes){
       const previous=scaleOf(node)
-      if(previous===layoutSizeDefault&&layoutSize(custom,node.id)===layoutSizeDefault)continue
-      const next=usableLayoutSize(custom,node.id,naturalLayoutSize(box,previous),floor)
+      if(ui===100&&previous===layoutSizeDefault&&layoutSize(custom,node.id)===layoutSizeDefault)continue
+      const natural=naturalLayoutSize(box,previous),base=interfaceLayoutSize(natural,controlInterfaceSize(node.id,ui),floor)
+      const next=base.percent*usableLayoutSize(custom,node.id,base,floor)/100
       if(next!==previous){
         setSize(node,next)
         boxes.set(node,node.getBoundingClientRect())
@@ -503,8 +505,8 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
   function showSize(){
     const box=selected?.getBoundingClientRect()
     const enabled=!!(draft&&selected&&visibleRect(box))
-    const value=enabled?scaleOf(selected):layoutSizeDefault
-    const natural=enabled?naturalLayoutSize(box,value):null
+    const natural=enabled?interfaceLayoutSize(naturalLayoutSize(box,scaleOf(selected)),controlInterfaceSize(selected.id,interfaceSize(saved.interfaceScale)),touchFloor()):null
+    const value=enabled?usableLayoutSize(draft,selected.id,natural,touchFloor()):layoutSizeDefault
     hud.dispatchEvent(new CustomEvent('hudlayoutsize',{detail:{value,
       min:layoutSizeMinimum(natural,touchFloor()),max:layoutSizeMax,enabled,name:label.textContent,
       optional:!!draft&&!!selected&&optionalHudItems.includes(selected.id),visible:hudItemVisible(visibility,selected?.id)}}))
@@ -514,9 +516,9 @@ export function installLayout(saved,save,{getLayer=()=>hudLayoutLayers[0]}={}){
     finishStick()
     const node=selected,frame=beginMove(node),{box,area,limit}=frame
     if(!visibleRect(box))return false
-    const current=scaleOf(node)
     const x=box.left+box.width/2,y=box.top+box.height/2
-    const natural=naturalLayoutSize(box,current)
+    const natural=interfaceLayoutSize(naturalLayoutSize(box,scaleOf(node)),controlInterfaceSize(node.id,interfaceSize(saved.interfaceScale)),touchFloor())
+    const current=usableLayoutSize(draft,node.id,natural,touchFloor())
     const next=stepLayoutSize(draft,node.id,delta,natural,touchFloor())
     if(next===current)return false
     const preview=resizedLayoutRect({...natural,left:x-natural.width/2,top:y-natural.height/2},next)

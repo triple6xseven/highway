@@ -603,7 +603,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   const bookTitle=panel.querySelector('.bookTitle')
   const self=get('mapMe'),flag=get('mapTarget')
   const radar=get('cityRadar'),radarMarks=[...radar.children].map(node=>({node,behind:false,shown:!node.hidden}))
-  const symbols={radar:'◉',jump:'↗',drift:'◇',pulse:'ϟ',slalom:'⋈',flow:'≈'}
+  const symbols={radar:'◉',jump:'↑',drift:'◇',pulse:'ϟ',slalom:'⋈',flow:'≈'}
   function spotBoard(a){
     if(!a?.card&&a?.id!=='rush')return
     global=true
@@ -862,7 +862,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
         if(!classOnly&&clip&&watchable()){
           watch.hidden=false
           watch.disabled=watching
-          text(watch,watching?'Loading drive…':'▶  Watch #1  ·  '+clip.driver.name)
+          text(watch,watching?'Loading drive…':'Watch #1 · '+clip.driver.name)
           watch.onclick=()=>read.watch(current=>watchLeaderWithRefresh(clip,{
             current:()=>current()&&watchable(),
             download:tape=>downloadLeader(tape.board,'value',tape.id,tape.driver),

@@ -667,15 +667,18 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     const rollBody=p.tumbleRoll||0,endBody=p.tumblePitch||0
     const bodyTilt=Math.max(Math.abs(rollBody),Math.abs(endBody)),heroY=banked?deckY+p.airY:p.airY
     const fitting=garage&&showroom?.body
-    if(fitting){
+    // An inspected angle belongs to the garage, not to the mesh being fitted.
+    // Finish/Specs keep their character and composition; driving and Home never borrow the pose.
+    const orbit=garage&&(fitting||showroom?.orbitHeld)
+    if(orbit){
       const offset=showroom.turn-showroom.angle
       const remaining=reduced?0:Math.exp(-15*dt)
       // Stay on the target's turn count even when the shortest arc crosses ±π.
       showroom.angle=showroom.dragging?showroom.turn:
         showroom.turn-Math.atan2(Math.sin(offset),Math.cos(offset))*remaining
       showroom.lift=showroom.tilt+((showroom.lift||0)-showroom.tilt)*remaining
-    }else if(showroom)showroom.angle=showroom.lift=0
-    const modelYaw=fitting?showroom.angle:-p.yaw
+    }
+    const modelYaw=orbit?showroom.angle:-p.yaw
     hero.children[0].position.y=.347+travel+shock*(p.dynamics ? .15 : .47)
     const rev=garage&&preview&&!reduced?preview:null
     hero.userData.drive(rack.angle,rack.frontSpin,p.brake,p.roll+(rev?.roll||0),p.pitch+shock*.19+(rev?.pitch||0),rack.rearSpin)
@@ -727,7 +730,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     const comfort=reduced?0:1
     if(menu){
       chaseMount.off()
-      const pan=fitting?0:Math.sin(u.clock.value*.23)*.025*comfort
+      const pan=orbit?0:Math.sin(u.clock.value*.23)*.025*comfort
       const angle=(portrait?.173:.38)+pan
       const depth=portrait?7.8:7.03
       const wideShowroom=!portrait&&!fitting&&!showroom?.split

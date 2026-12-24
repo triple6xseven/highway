@@ -57,6 +57,10 @@
 #vinylLab .inkLine span b {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #vinylLab .inkLine small{font-size:10px;color:#a6e5ec;font-variant-numeric:tabular-nums}
 #vinylLab .inkLine button {font-size:19px;color:#9cf4f4}
+#vinylLab button svg{width:17px;height:17px;pointer-events:none}
+#vinylLab :is([data-do=prior],[data-do=left]) svg{transform:rotate(180deg)}
+#vinylLab [data-do=lower] svg{transform:rotate(90deg)}
+#vinylLab [data-do=raise] svg{transform:rotate(-90deg)}
 #vinylLab .inkLine [data-do=copy]{font-size:12px;flex:1.28}
 #vinylLab .inkLine [data-do=delete]{color:#ff86ae}
 #vinylLab [data-do=faces] button{font-size:12px;height:32px}

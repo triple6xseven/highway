@@ -545,7 +545,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     get('startOpen').hidden=connected||method!=='lan'||!(arcade||city||drift||versus&&rules.direction===1)
     get('startOpen').textContent='Open '+(drift?'Free Drift':format)+' now · 1 guest can join'
     get('lives').hidden=arcade
-    get('lives').querySelector('b').textContent=arcade?'':rules.lives===3?'♥ ♥ ♥':'♥'
+    get('lives').querySelector('b').textContent=arcade?'':rules.lives===3?'3':'1'
     const traffic=get('traffic')
     traffic.querySelector('b').textContent=rules.traffic?'On':'Off'
     traffic.setAttribute('aria-pressed',String(rules.traffic))
@@ -1242,7 +1242,8 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     const scan=job.scan
     job.scan=job.joining=null
     clearTimeout(job.timeout)
-    job.timeout=null
+    clearTimeout(job.knockRetry)
+    job.knockRetry=job.timeout=null
     if(scan!==peer)scan?.close()
   }
   picker.querySelector('button').onclick=()=>close()
@@ -1258,6 +1259,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     if(job!==quick||job.scan||peer)return
     prompt.textContent='Finding a driver…'
     const ownsScan=()=>job===quick&&job.scan===scan&&!peer
+    let rechecked=false
     const claim=()=>{
       if(!ownsScan()||job.joining===scan)return
       job.seen=new Set(scan.peer?.bridge?.rooms)
@@ -1269,7 +1271,18 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     const scan=job.scan=makeLink(LanLink,{
       world:world(),group:saved[groupKey()],
       ready(){
-        if(ownsScan()&&job.timeout===null)job.timeout=setTimeout(claim,world()?9000:3400)
+        if(!ownsScan()||job.timeout!==null)return
+        const delay=world()?9000:3400
+        job.timeout=setTimeout(()=>{
+          if(!ownsScan())return
+          // City is already playable locally during this search. Don't
+          // abandon a real but slow host and permanently fork the two rides.
+          // Bound the grace to the preview channel's own timeout; no new
+          // polling, and an empty Global directory can still claim at once.
+          if(job.length===-5&&(scan.awaitingPreview||job.knockRetry!=null)){
+            job.timeout=setTimeout(claim,13000-delay)
+          }else claim()
+        },delay)
       },
       rooms(list){
         if(!ownsScan()||job.joining===scan)return
@@ -1289,7 +1302,21 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
         let joined
         try{joined=best.join(me())}
         finally{if(job.joining===scan)job.joining=null}
-        if(!ownsScan()||!joined)return
+        if(!ownsScan())return
+        if(!joined){
+          // A full outgoing queue can refuse the knock *before* it is sent.
+          // Re-read the current cards once, never replay a sent request or
+          // retain a stale host/card after the driver leaves or cancels.
+          if(job.length===-5&&!rechecked){
+            rechecked=true
+            job.knockRetry=setTimeout(()=>{
+              job.knockRetry=null
+              if(ownsScan())scan.list()
+            },300)
+          }
+          return
+        }
+        clearTimeout(job.knockRetry)
         clearTimeout(job.timeout)
         job.timeout=null
         host=false

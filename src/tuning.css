@@ -22,7 +22,6 @@
   color:#d5cdec;
 }
 @media(max-width:980px){#garagePages button{font-size:12px}}
-#garagePages #garageVinyl::after {content:'↗';margin-left:2px;font-size:.73em;color:#e3acd7}
 #garagePages button[aria-pressed=true] {
   background:linear-gradient(112deg,#583669,#392b61);
   color:#fff;
@@ -331,6 +330,7 @@
 #workshop #plateRow button{height:34px;min-width:32px;padding:0 5px;font-size:15px;
   border:1px solid #7ae9fa59;border-radius:7px;color:var(--mint);background:#201c47}
 #workshop #plateRow button:nth-of-type(2){color:#ff99d2}
+#workshop #plateRow svg{width:1em;height:1em}
 #workshop #plateRow button:last-child{font-size:12px}
 @media (max-width:780px){
   #plateRow{gap:3px}
@@ -338,10 +338,10 @@
   #workshop #plateRow button{padding:0 4px;min-width:29px}
 }
 
-/* One fitting bay, rather than a wall of tiny buttons. Each model's own
-   hardware is surfaced first; the rest of the showroom stays navigable. */
+/* Direct fitting board. Named model parts sit beside the legacy choices;
+   on narrower panels the choices wrap instead of shrinking the hit area. */
 #bodyPanel{display:grid;align-content:start;gap:6px;min-width:0}
-#bodyPanel button,#bodySlot{
+#bodyPanel button{
   min-width:0;min-height:44px;font:600 13px/1.15 'Space Grotesk',sans-serif;
   color:#e4defd;background:#262039;border:1px solid #a68fc43b;border-radius:8px;
   padding:4px 6px;touch-action:pan-y
@@ -358,13 +358,14 @@
 #bodySeries b{display:block;color:#fff4fb;font-size:13px;line-height:1.15;overflow-wrap:anywhere}
 #bodyPanel #bodySignature{flex:none;padding-inline:8px;color:#ffe9f4;background:#603453;border-color:#ef91b96b}
 #bodyPanel #bodySignature[aria-pressed=true]{background:#244a47;border-color:#70edde;color:#a8ffed}
-.bodyBay{display:flex;gap:8px;align-items:center}
-.bodyBay label{font-size:12px;font-weight:bold;color:#dfd3f8;white-space:nowrap}
-#bodySlot{flex:1;color:#e3ffff;background:#1f2337;font-size:16px;touch-action:manipulation}
-#bodyParts>div{display:grid;grid-template-columns:repeat(var(--choices),minmax(0,1fr));gap:3px}
-#bodyParts .signaturePart{grid-column:1/-1;justify-content:space-between;gap:6px;
-  text-align:right;color:#f6dcea;border-color:#bc8aa855;background:linear-gradient(105deg,#513247,#29203c)}
-#bodyParts .signaturePart::before{content:'MODEL PART';flex:none;color:#f6b6d5;font-size:9px;letter-spacing:.09em}
+#bodyParts{display:grid;gap:6px;min-width:0;container-type:inline-size}
+#bodyParts>div{display:grid;grid-template-columns:repeat(var(--choices),minmax(0,1fr)) minmax(0,1.35fr);gap:3px;align-items:stretch}
+#bodyParts .bodyPartLabel{grid-column:1/-1;color:#ded6ef;font-size:12px;font-weight:650;line-height:1.15}
+#bodyParts button{padding:3px 2px;white-space:normal;overflow-wrap:anywhere;line-height:1.1}
+#bodyParts .signaturePart{color:#f6dcea;border-color:#bc8aa855;background:linear-gradient(105deg,#513247,#29203c)}
+@container (max-width:299px){
+  #bodyParts>div{grid-template-columns:repeat(auto-fit,minmax(min(100%,58px),1fr))}
+}
 #bodyParts button[aria-pressed=true]{background:#204143;border-color:#65dccc;color:#a3fff1}
 .turntable{display:flex;align-items:center;justify-content:center;gap:8px}
 .turntable span{text-align:center;color:#e3ddfe;font-size:12px}
@@ -375,7 +376,7 @@
   #bodyPanel{grid-template-columns:44px minmax(0,1fr) 44px;row-gap:5px;column-gap:3px}
   #bodyKits{grid-column:2;grid-row:1}
   #bodyKits button{padding-inline:1px}
-  #bodyPanel :is(#bodySeries,.bodyBay,#bodyParts){grid-column:1/-1}
+  #bodyPanel :is(#bodySeries,#bodyParts){grid-column:1/-1}
   #bodyPanel .turntable{display:contents}
   #bodyPanel .turntable span{display:none}
   #bodyPanel .turntable button{grid-row:1}
@@ -432,7 +433,19 @@
 #tunePanel .setupHelp[aria-expanded=true]{color:#8ffff0;background:radial-gradient(circle,#2f5960 0 11px,transparent 12px)}
 #tunePanel .setupHelpText{margin-top:4px;border-left:2px solid #8ccdc6;padding:2px 7px 4px;background:#12102a}
 #tunePanel .setupHelpText p{font-size:12px;line-height:1.35}
-#tunePanel .setupPartEffect{color:#d5c8e4;font-size:12px;line-height:1.35}
+#tunePanel .setupPartCard{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:3px}
+#tunePanel .partHeading{display:contents}
+#tunePanel .partHeading>span:first-child{grid-row:1;grid-column:1/-1;color:#f0e9fb;font-size:12px;font-weight:650}
+#tunePanel .partCurrent{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#tunePanel .partChoices{grid-row:2;grid-column:1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px}
+#tunePanel .partChoices button{padding:3px;white-space:normal;overflow-wrap:anywhere}
+#tunePanel .partChoices button[aria-pressed=true]{color:#aaffe9;border-color:#76e7d8;background:#154548}
+#tunePanel .partHeading .setupHelp{grid-column:2;grid-row:2;min-width:44px;color:#d9c7ef}
+#tunePanel .setupPartCard .setupHelpText{grid-column:1/-1}
+#tunePanel #editableParts{container-type:inline-size}
+@container(max-width:295px){
+  #tunePanel .partChoices{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(min(100%,52px),1fr))}
+}
 #tunePanel .setupRange{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:4px}
 #tunePanel .setupRange button{padding:0;font-size:20px;color:#98f3dd}
 #tunePanel input[type=range]{width:100%;height:44px;margin:0;accent-color:#79ebd6;touch-action:pan-y}

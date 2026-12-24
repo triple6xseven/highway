@@ -113,11 +113,39 @@ export function installSetupWorkshop(panel,saved,commit){
   }
   function system(){
     const group=groups.find(g=>g[0]===sys.value)??groups[0];fit.replaceChildren();setters.length=0
-    if(page==='parts')for(const key of group[2]){
-      const spec=upgradeSlots.find(s=>s.key===key),card=el('div','setupCard'),head=el('div','setupRowHead'),label=el('label','',spec.label),select=el('select'),note=el('p','setupPartEffect');select.id='tunePart-'+key;label.htmlFor=select.id;note.id=select.id+'-effect';select.setAttribute('aria-describedby',note.id);head.append(label);const hint=help(head,spec.label,[spec.description,...spec.options.map(o=>o.label+': '+o.description)]);card.append(head,select,note,hint)
-      for(const opt of spec.options)select.add(new Option(opt.label,String(opt.value)))
-      select.onchange=()=>{const opt=spec.options[select.selectedIndex];tell('');change(tuneParts(committed(),{[key]:opt.value}))}
-      setters.push((config,tune)=>{const value=tune.parts?.[key]??spec.options[0].value;select.value=String(value);note.textContent=spec.options[select.selectedIndex]?.description??''});fit.append(card)
+    if(page==='parts'){
+      // A single board for all six systems. Swaps update these persistent
+      // buttons in place; no modal, category change or loss of scroll/focus.
+      for(const spec of upgradeSlots){
+        const {key,label,options}=spec,card=el('div','setupPartCard'),head=el('div','partHeading')
+        const id='tunePart-'+key,heading=el('span','',label),choices=el('div','partChoices'),note=el('span','partCurrent')
+        heading.id=id+'-label';note.id=id+'-effect';choices.id=id
+        choices.setAttribute('role','group');choices.setAttribute('aria-labelledby',heading.id)
+        choices.setAttribute('aria-describedby',note.id);head.append(heading,note)
+        const hint=help(head,label,[spec.description,...options.map(o=>o.label+': '+o.description)])
+        const buttons=new Map()
+        let selected=null
+        for(const opt of options){
+          const b=button(opt.label);b.dataset.value=String(opt.value);b.title=opt.description
+          b.setAttribute('aria-label',label+' · '+opt.label);pressed(b,false)
+          b.onclick=()=>{
+            if(page!=='parts'||variant!==saved.variant||garage.hidden||panel.hidden||editable.hidden||!choices.isConnected)return
+            preferredSystem=groups.find(g=>g[2].includes(key))[0]
+            if((committed().parts?.[key]??options[0].value)===opt.value)return
+            tell('');change(tuneParts(committed(),{[key]:opt.value}))
+          }
+          buttons.set(opt.value,b);choices.append(b)
+        }
+        setters.push((config,tune)=>{
+          const value=tune.parts?.[key]??options[0].value
+          if(value===selected)return
+          if(selected!==null)pressed(buttons.get(selected),false)
+          pressed(buttons.get(value),true);selected=value
+          note.textContent=options.find(opt=>opt.value===value)?.description??''
+        })
+        card.append(head,choices,hint);fit.append(card)
+      }
+      return
     }
     if(page!=='adjust')return
     for(const key of group[3])slider(fit,key,false)
@@ -190,9 +218,12 @@ export function installSetupWorkshop(panel,saved,commit){
   function enterSystem(){
     // Weight has equipment but no dials. Don't show an empty adjustments
     // screen, or lose the selected parts system by writing back this fallback.
-    const options=groups.filter(g=>page==='parts'||g[3].length||advancedGroups[g[0]])
-    sys.replaceChildren(...options.map(([key,label])=>new Option(label,key)))
-    sys.value=options.some(g=>g[0]===preferredSystem)?preferredSystem:options[0][0]
+    sys.parentElement.hidden=page!=='adjust'
+    if(page==='adjust'){
+      const options=groups.filter(g=>g[3].length||advancedGroups[g[0]])
+      sys.replaceChildren(...options.map(([key,label])=>new Option(label,key)))
+      sys.value=options.some(g=>g[0]===preferredSystem)?preferredSystem:options[0][0]
+    }
     system()
   }
   sys.onchange=()=>{cancelDraft();tell('');preferredSystem=sys.value;system();paint();scroll.scrollTop=0}

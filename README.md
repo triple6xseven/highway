@@ -179,7 +179,7 @@ In Sport and Pro, use the throttle to unload the suspension over a crest. The ca
 
 In **Garage → Body**, **Vinyl** or **Tuning**, drag the car or scroll over it to rotate the preview. Scrolling over the panel still scrolls the controls. Click the model name for the collection, use the arrows to browse, Enter to select and Esc to return to the garage.
 
-Open **Garage → Specs** for measured straight-line figures. Tap a value for its test conditions. **Tuning** saves Street, Drift, Grip, Highway or custom settings independently for each car. Performance changes apply to solo Sport and Pro. See [physics](docs/PHYSICS.md) and [vehicle profiles](docs/VEHICLE-PROFILES.md) for the equations, trade-offs and reproduction steps.
+Open **Garage → Specs** for measured straight-line figures. Tap a value for its test conditions. **Tuning** saves Street, Drift, Grip, Highway or custom settings independently for each car. Open **Parts** for all six mechanical systems on one fitting board. Tap a part to fit it; the highlighted choice is the installed one. **Adjustments** opens the matching system when it has controls. Performance changes apply to solo Sport and Pro. See [physics](docs/PHYSICS.md) and [vehicle profiles](docs/VEHICLE-PROFILES.md) for the equations, trade-offs and reproduction steps.
 
 ## Cars and solo driving
 
@@ -398,7 +398,7 @@ Third-party notices cover [nanomp3-core](public/nanomp3-license.txt), [Three.js]
 
 ### Body kits
 
-In **Garage → Body**, tap **Stock** to fit the factory front, skirts, arches, rear and wing together. Tap Stock again to restore the previous kit, even after reloading. Paint, vinyl, nitro and driving setup stay unchanged. Choose Street, Touring or Rush to fit a different body kit. Mix front splitters, skirts, overfenders and diffusers independently. **Wing** can keep or remove the factory spoiler, add a painted lip or fit a GT or twin-deck wing. Changing the other four parts or selecting a package keeps your wing. Drag the car to turn it or use the two turn buttons. **Reset kit** only clears the body parts. Settings follow each car, including when you change cars from the lobby. Other drivers see the kit at full vehicle detail in LAN and Global. These changes are cosmetic.
+In **Garage → Body**, tap **Stock** to fit the factory front, skirts, arches, rear and wing together. Tap Stock again to restore the previous kit, even after reloading. Paint, vinyl, nitro and driving setup stay unchanged. Choose Street, Touring or Rush to fit a different body kit. All five fitting rows stay open: tap any named part to install it immediately, including the model-specific option at the end of each row. **Wing** can keep or remove the factory spoiler, add a painted lip or fit a GT or twin-deck wing. Changing the other four parts or selecting a package keeps your wing. Drag the car to turn it or use the two turn buttons. Saved looks remain in their own foldout. Settings follow each car, including when you change cars from the lobby. Other drivers see the kit at full vehicle detail in LAN and Global. These changes are cosmetic.
 
 ### Vinyl Studio
 

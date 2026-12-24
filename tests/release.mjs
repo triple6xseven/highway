@@ -113,9 +113,9 @@ try {
   // Do not hydrate a tune in storage directly or bypass the mobile controls.
   await page.locator('#garageTuning').tap()
   await page.locator('.setupNav [data-page=parts]').tap()
-  await page.locator('#tuneSystem').selectOption('tires')
+  assert(await page.locator('#tuneSystem').isHidden())
   const gripBefore=await page.locator('#setupGrip').textContent()
-  await page.locator('#tunePart-compound').selectOption('drag')
+  await page.locator('#tunePart-compound button[data-value=drag]').tap()
   const readGarage=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('highway.afterglow.v1')))
   assert.equal((await readGarage()).tuning[0].parts.compound,'drag')
   assert.notEqual(await page.locator('#setupGrip').textContent(),gripBefore)

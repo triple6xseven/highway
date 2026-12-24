@@ -8,6 +8,8 @@ const sizeBag=row=>{
   const bag=row?._sizes
   return bag&&typeof bag==='object'&&!Array.isArray(bag)?bag:null
 }
+// A composed global × item scale is a runtime value, not a stored 10% step.
+const rendered=percent=>Number.isFinite(percent)&&percent>0
 const measured=box=>Number.isFinite(box?.width)&&box.width>0&&Number.isFinite(box.height)&&box.height>0
 
 export function layoutSize(row,id){
@@ -56,23 +58,30 @@ export function stepLayoutSize(row,id,delta,box,floor){
   return Math.abs(delta)===layoutSizeStep&&measured(box)&&valid(next)&&next>=layoutSizeMinimum(box,floor)?next:current
 }
 
+// First protect the natural target when compacting the whole interface. The
+// item editor's independent increments apply to this base, not its stored row.
+export function interfaceLayoutSize(box,percent=100,floor=44){
+  const base=Math.max(percent,layoutSizeMinimum(box,floor))
+  return {width:box.width*base/100,height:box.height*base/100,percent:base}
+}
+
 // Individual CSS scale is visual: no flex rewrap and no extra layout node.
 // A placed control's CSS left/top use its natural metrics; safe bounds and
 // hit testing use the visible scaled box.
 export function naturalLayoutSize(box,percent){
-  const factor=(valid(percent)?percent:layoutSizeDefault)/layoutSizeDefault
+  const factor=(rendered(percent)?percent:layoutSizeDefault)/layoutSizeDefault
   return {width:box.width/factor,height:box.height/factor}
 }
 
 export function resizedLayoutRect(box,percent){
-  const factor=(valid(percent)?percent:layoutSizeDefault)/layoutSizeDefault
+  const factor=(rendered(percent)?percent:layoutSizeDefault)/layoutSizeDefault
   const width=box.width*factor,height=box.height*factor
   const left=box.left+(box.width-width)/2,top=box.top+(box.height-height)/2
   return {left,top,right:left+width,bottom:top+height,width,height}
 }
 
 export function applyLayoutSize(node,percent){
-  if(!valid(percent)||percent===layoutSizeDefault){
+  if(!rendered(percent)||percent===layoutSizeDefault){
     if(node.classList.contains('hudControlScaled')){
       node.classList.remove('hudControlScaled')
       node.style.removeProperty('--hud-control-scale')

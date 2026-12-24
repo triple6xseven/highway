@@ -103,7 +103,7 @@ try{
   await card(host,'Nami · Shark','Vesper · Lagoon · Gold · Stripes',2)
   assert.equal(await guest.locator('#stage b').textContent(),'Neon Deep')
   assert.equal(await guest.locator('#traffic b').textContent(),'Off')
-  assert.equal(await guest.locator('#lives b').textContent(),'♥ ♥ ♥')
+  assert.equal(await guest.locator('#lives b').textContent(),'3')
   assert(await guest.locator('#ruleBox').evaluate(el=>el.inert))
   console.log(lan?'Wi-Fi discovery':quick?'Short code':'QR and text import','direct connection, profiles and rules passed')
   await ready()
@@ -187,7 +187,7 @@ try{
   await tap(host,'stage')
   await tap(host,'lives')
   await guest.waitForFunction(()=>document.querySelector('#stage b').textContent==='Moonfall'&&
-    document.querySelector('#lives b').textContent==='♥')
+    document.querySelector('#lives b').textContent==='1')
   await ready()
   await tap(host,'readyRace')
   await stages('drive')

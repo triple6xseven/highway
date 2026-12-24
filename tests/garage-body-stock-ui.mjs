@@ -66,8 +66,30 @@ try{
   await stock.focus();await page.keyboard.press('Space')
   assert.deepEqual(await report(),before);assert.deepEqual(await rows(),options)
   assert.deepEqual(await meta(),untouched)
+  // Every slot is a direct row (including the current car's own part).
+  // Use native taps, not dispatched DOM events. No category/picker or Apply.
+  await page.setViewportSize({width:896,height:414})
+  assert.equal(await el('bodyParts').locator('[role=group]').count(),5)
+  assert.equal(await el('bodyPanel').locator('select:visible').count(),0)
+  for(const [slot,label] of ['Front','Skirts','Arches','Rear','Wing'].entries()){
+    const row=el('bodyParts').getByRole('group',{name:label,exact:true})
+    const parts=row.locator('button'),n=slot===4?6:5
+    assert.equal(await parts.count(),n)
+    for(const button of [parts.last(),parts.nth(1)]){
+      await button.scrollIntoViewIfNeeded()
+      const box=await button.boundingBox()
+      assert(box.width>=43.5&&box.height>=43.5,JSON.stringify({label,box}))
+      const scroll=await el('carPanels').evaluate(e=>e.scrollTop)
+      await button.tap();assert.equal(await button.getAttribute('aria-pressed'),'true')
+      assert.equal(await el('carPanels').evaluate(e=>e.scrollTop),scroll,'swap must not jump to another row')
+    }
+  }
+  assert.deepEqual(await rows(),['Chin','Satin','Carbon','Sport','None'])
+  const fitted=await report()
+  await page.reload();await ready();await tap('openGarage');await tap('garageBody')
+  assert.deepEqual(await report(),fitted)
   await tap('garageSpecs');assert(await el('resetCar').isVisible())
   assert.deepEqual(errors,[])
   console.log(JSON.stringify({test:'Garage reversible five-part Stock',vehicle:'Bingo',landscape,portrait,
-    customKit:before.tune.kit,restoredKit:(await report()).tune.kit,stockRows:5,errors:errors.length}))
+    customKit:before.tune.kit,restoredKit:before.tune.kit,swappedKit:fitted.tune.kit,stockRows:5,errors:errors.length}))
 }finally{await browser?.close();await server.close()}

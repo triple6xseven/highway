@@ -16,8 +16,8 @@ function part(from,to){
 // Real Quick callbacks and LAN channel ownership, with an in-memory
 // transport that can close synchronously while attempting a knock.
 const create=runInNewContext(`
-({LanLink,world,setTimeout,clearTimeout})=>{
-  const stops=[],prompt={}
+({LanLink,world,setTimeout,clearTimeout,length})=>{
+  const stops=[],prompt={},activeRace=()=>({city:true,openLAN:{instant:true}})
   const idle=()=>{},picker={showModal:idle,close:idle}
   const unlock=idle,update=idle,available=()=>true,stopSearch=idle,nearbyStatus=idle,live=idle
   const saved={},groupKey=()=>'group',rideCompatibility=()=>1,quickRules=(_,length)=>({length}),matchRules=value=>value
@@ -28,33 +28,34 @@ const create=runInNewContext(`
   ${part('  function makeLink(','  function hideLobby(')}
   ${part('  function finishQuick()','  picker.querySelector(\'button\')')}
   ${part('  function scanQuick(job)','  function rideCompatibility(')}
-  return {start:()=>findRide(-1),close,state:()=>({quick,peer,open,host,prompt:prompt.textContent,stops})}
+  return {start:()=>findRide(length),close,state:()=>({quick,peer,open,host,prompt:prompt.textContent,stops})}
 }`,{sameRide})
 
-function setup(t,world=true){
+function setup(t,world=true,length=-1){
   t.mock.timers.enable({apis:['setTimeout']})
   const scans=[]
   class FixtureLink extends LanLink{
     start(host){
       this.host=host
+      this.prefix='r'
       this.peer={bridge:{rooms:new Set(['r0'])},destroy(){}}
       scans.push(this)
       this.events.ready()
     }
   }
-  const game=create({LanLink:FixtureLink,world:()=>world,setTimeout,clearTimeout})
+  const game=create({LanLink:FixtureLink,world:()=>world,setTimeout,clearTimeout,length})
   game.start()
   t.after(()=>game.close())
-  function offer(scan,id,{fail=false}={}){
+  function offer(scan,id,{fail=false,buffer=0}={}){
     const c=Object.assign(new EventEmitter(),{
-      peer:'r0',open:true,packets:[],
+      peer:'r0',open:true,packets:[],bufferSize:buffer,
       close(){if(this.open){this.open=false;this.emit('close')}},
       send(raw){this.packets.push(JSON.parse(raw));if(fail)this.close()}
     })
     scan.watch(c)
     c.emit('open')
     c.emit('data',JSON.stringify({type:'preview',
-      data:{rules:{length:-1},driver:{nick:'host'},rideId:id,openRide:1}}))
+      data:{rules:{length},driver:{nick:'host'},rideId:id,openRide:1}}))
     return c
   }
   return {...game,scans,offer}
@@ -135,4 +136,77 @@ test('cancelled quick searches cannot start hosting or join a later job',t=>{
   assert.equal(game.state().stops.length,1)
   assert.equal(game.state().peer,null)
   assert.equal(game.state().prompt,'Finding a driver…')
+})
+
+for(const global of [true,false])test((global?'Global':'LAN')+' City card keeps a real pending room long enough for a late preview',t=>{
+  const game=setup(t,global,-5),[scan]=game.scans
+  t.mock.timers.tick(global?9700:4100)
+  assert.equal(game.state().stops.length,0, 'Do not fork a new room before a known host replies')
+  const chan=game.offer(scan,88)
+  assert.deepEqual(chan.packets.map(p=>p.type),['knock'])
+  assert.equal(game.state().open.id,88)
+  t.mock.timers.tick(13000-(global?9700:4100))
+  assert.equal(game.state().stops.length,0)
+})
+test('unanswered City room cannot keep the local driver searching indefinitely',t=>{
+  const game=setup(t,true,-5)
+  t.mock.timers.tick(9000)
+  assert.equal(game.state().stops.length,0)
+  t.mock.timers.tick(4000)
+  assert.equal(game.state().stops.at(-1),'attempted to host')
+})
+for(const [kind,info] of [
+  ['wrong map',{openRide:1,rules:{length:-2},rideId:1}],
+  ['manual admission',{rules:{length:-5}}],
+  ['occupied pair',{openRide:1,rules:{length:-5},rideId:1,size:2}],
+  ['other version',{openRide:1,rules:{length:-5},rideId:1,compat:'older'}],
+  ['empty directory',null]
+])test('quick City does not wait or autojoin: '+kind,t=>{
+  const game=setup(t,true,-5),[scan]=game.scans
+  if(!info)scan.peer.bridge.rooms.clear()
+  scan.events.rooms(info?[{info,join(){assert.fail('wrong ride')}}]:[])
+  assert.equal(game.state().stops.at(-1),'attempted to host')
+})
+test('unanswered vacant LAN probes do not delay opening your own City',t=>{
+  const game=setup(t,false,-5),[scan]=game.scans
+  scan.peer.bridge.rooms.clear()
+  scan.connections.set('r0',{c:{open:false,close(){}},card:null})
+  t.mock.timers.tick(3400)
+  assert.equal(game.state().stops.at(-1),'attempted to host')
+})
+
+test('a refused unsent City knock is retried once from the current card after pressure clears',t=>{
+  const game=setup(t,true,-5),[scan]=game.scans
+  t.mock.timers.tick(8950) // The retry crosses the old nine-second host-election deadline.
+  const channel=game.offer(scan,52,{buffer:17})
+  assert.equal(game.state().peer,null)
+  assert.equal(channel.packets.length,0)
+  channel.bufferSize=0
+  t.mock.timers.tick(300)
+  assert.equal(game.state().peer,scan)
+  assert.deepEqual(channel.packets.map(p=>[p.type,p.rideId]),[['knock',52]])
+  t.mock.timers.tick(9600)
+  assert.equal(channel.packets.length,1)
+  assert.equal(game.state().stops.length,0)
+})
+test('an unsent knock cannot attach after cancellation',t=>{
+  const game=setup(t,true,-5),[scan]=game.scans
+  const channel=game.offer(scan,55,{buffer:17})
+  game.close()
+  channel.bufferSize=0
+  t.mock.timers.tick(301)
+  assert.deepEqual(channel.packets,[])
+  assert.equal(game.state().peer,null)
+})
+
+test('a withdrawn City card with a refused knock is not reused by the retry',t=>{
+  const game=setup(t,true,-5),[scan]=game.scans
+  const channel=game.offer(scan,56,{buffer:17})
+  scan.peer.bridge.rooms.clear()
+  scan.drop(channel)
+  channel.bufferSize=0
+  t.mock.timers.tick(1000)
+  assert.deepEqual(channel.packets,[])
+  assert.equal(game.state().peer,null)
+  assert.equal(game.state().stops.at(-1),'attempted to host')
 })

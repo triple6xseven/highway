@@ -22,13 +22,14 @@ async function test(label,w,h,mobile){
     const covered=new Set()
     for(const section of ['parts','adjust']){
       await (section==='parts'?parts:adjust)()
-      const groups=section==='parts'?['tires','powertrain','brakes','chassis','weight']:['tires','powertrain','brakes','chassis']
+      const groups=section==='parts'?[null]:['tires','powertrain','brakes','chassis']
       for(const group of groups){
-        await choose('#tuneSystem',group)
-        const rows=await at('#tuneFittings .setupCard').evaluateAll(cards=>cards.map(card=>{
-          const help=card.querySelector('.setupHelp'),control=card.querySelector('input,select'),hint=document.getElementById(help.getAttribute('aria-controls'))
+        if(group)await choose('#tuneSystem',group)
+        else assert(await at('#tuneSystem').isHidden())
+        const rows=await at('#tuneFittings .setupCard,#tuneFittings .setupPartCard').evaluateAll(cards=>cards.map(card=>{
+          const help=card.querySelector('.setupHelp'),control=card.querySelector('input,.partChoices'),hint=document.getElementById(help.getAttribute('aria-controls'))
           return {key:control.id,label:help.getAttribute('aria-label'),sentences:[...hint.children].map(p=>p.textContent),
-            options:control.tagName==='SELECT'?[...control.options].map(o=>o.textContent):[],described:document.getElementById(control.getAttribute('aria-describedby'))?.textContent}
+            options:[...control.querySelectorAll('button')].map(b=>b.textContent),described:document.getElementById(control.getAttribute('aria-describedby'))?.textContent}
         }))
         for(const row of rows){
           assert.ok(!covered.has(row.key)&&row.label.startsWith('Help: ')&&row.described?.length>5)
@@ -53,13 +54,13 @@ async function test(label,w,h,mobile){
     assert.equal(original.preset,'drift')
     await auditHelp()
     assert.deepEqual((await saved()).tuning[0],original,'Browsing every part and adjustment must not modify the car')
-    await parts();await choose('#tuneSystem','tires');await choose('#tunePart-compound','drift')
+    await parts();await click('#tunePart-compound [data-value=drift]')
     await adjust();assert.equal(await at('#tuneSystem').inputValue(),'tires')
     await click('#tuneFittings button[aria-label="Help: Grip balance"]')
     assert.match(await at('#tuneHelp-Grip-balance').textContent(),/←.*→/)
     assert.equal(await at('#tuneHelp-Grip-balance').isVisible(),true)
     await layout();checkpoint('Compound and balance help')
-    await parts();await choose('#tuneSystem','powertrain');await choose('#tunePart-engine','2')
+    await parts();await click('#tunePart-engine [data-value="2"]')
     await adjust();assert.equal(await at('#tuneSystem').inputValue(),'powertrain')
     await click('button[aria-label="Increase Final drive"]');await click('#tuneFittings summary')
     await click('button[aria-label="Increase Gear 2 ratio"]')
@@ -75,12 +76,13 @@ async function test(label,w,h,mobile){
     assert.match(await at('output[for=tuneFine-gear2]').textContent(),/:1 \(\+1%\)/)
     await layout();checkpoint('Powertrain and gear calibration')
     await parts()
-    for(const [group,part] of [['brakes','brakes'],['chassis','suspension'],['weight','weight']]){
-      await choose('#tuneSystem',group);assert.equal(await at('#tunePart-'+part).isVisible(),true);await layout()
+    for(const part of ['brakes','suspension','weight']){
+      const choice='#tunePart-'+part+' [data-value="0"]'
+      assert.equal(await at(choice).isVisible(),true);await click(choice);await layout()
     }
     await adjust();assert.equal(await at('#tuneSystem').inputValue(),'tires')
-    await parts();assert.equal(await at('#tuneSystem').inputValue(),'weight')
-    await choose('#tuneSystem','tires');await p.screenshot({path:out+'/'+label+'-parts.png'})
+    await parts();assert(await at('#tuneSystem').isHidden())
+    await p.screenshot({path:out+'/'+label+'-parts.png'})
     await library();checkpoint('All five systems')
     await at('#setupName').fill('Mountain drift');await click('#setupSave');await readNote(/Saved/)
     await at('#setupName').fill('Mountain drift');await click('#setupSave');await readNote(/already in use/)

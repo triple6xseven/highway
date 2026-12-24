@@ -109,6 +109,8 @@ import './body-looks.css'
 import './garage-nitro.css'
 import './vinyl-lab.css'
 import './controls.css'
+import './interface-size.css'
+import {installInterfaceSize} from './interface-size.js'
 import {desktop} from './desktop.js'
 import {navigation} from './navigation.js'
 
@@ -123,6 +125,7 @@ const saved=loadPreferences(preferencesStorage,{
   touchOnly:coarse&&!matchMedia('(any-pointer:fine)').matches,
   reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches
 })
+installInterfaceSize(saved,save,el('interfaceScale'),document.documentElement)
 if(!['classic','afterglow'].includes(saved.track))saved.track='classic'
 loadDriveProfile(saved)
 const device=detectDevice(navigator),pacer=new Pacer(),stats=new FrameStats()
@@ -618,7 +621,7 @@ function scrub(dt){
   rewind.step(race,Math.min(.075,dt))
   if(race.match)idleDrive(race,clock,performance.now(),true)
   else race.time+=dt
-  text(rewindTag,'◀◀   REWIND   −'+rewind.seconds.toFixed(1)+' s')
+  text(rewindTag,'REWIND   −'+rewind.seconds.toFixed(1)+' s')
   return true
 }
 const keyActions={KeyC:3,KeyF:5,KeyM:8,KeyX:12,KeyY:13,BracketLeft:1,BracketRight:15}
@@ -679,7 +682,7 @@ function showAssist(on){
   const button=el('autoDrive')
   button.setAttribute('aria-pressed',String(on))
   text(button.firstElementChild,arcade()&&!race.handling?'Auto':'Gas lock')
-  text(button.lastElementChild,on?'On':'↕')
+  text(button.lastElementChild,on?'On':'Off')
   button.setAttribute('aria-label',on?'Tap to turn off cruise':'Swipe up or down to enable cruise or press '+keys.label('KeyF'))
 }
 function toggleAssist(){

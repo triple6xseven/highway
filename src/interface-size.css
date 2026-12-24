@@ -1,0 +1,46 @@
+/* A layout zoom on the UI owners reflows the panels inside their existing
+   viewport (unlike a transform on body). Keep scene canvases, world-projected
+   nameplates, drag coordinates, browser pinch and split-screen views 1:1. */
+html[data-interface-size] :is(#menu,#garage,#veil,#notice),
+html[data-interface-size] body > dialog:not(#twoUp):not(#cinema):not(#vinylLab),
+html[data-interface-size] #vinylLab > section{
+  zoom:var(--interface-scale)
+}
+html.installed[data-interface-size] :is(#menu,#garage,#veil){height:100%}
+html[data-interface-size] body > dialog:not(#twoUp):not(#cinema):not(#vinylLab){
+  max-inline-size:calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right) - 8px);
+  max-block-size:calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 8px)
+}
+/* Static readouts can scale without becoming a coordinate parent of any
+   movable controls. Measured HUD buttons use the touch-layout floor. */
+html[data-interface-size] #hud :is(#speed,#flow,#hint,#pass,#rearLabel){
+  scale:var(--interface-scale)
+}
+html[data-interface-size] #hud #driveStats > div:not([id]){scale:var(--interface-scale);transform-origin:top left}
+html[data-interface-size] #hud #speed{transform-origin:bottom center}
+#interfaceScale button{font-variant-numeric:tabular-nums}
+@media (pointer:coarse){
+  #options #interfaceScale button{min-height:max(44px,calc(44px / var(--interface-scale,1)))}
+  html[data-interface-size] :is(#options,#garage,#menu,#vinylLab,#catalog) :is(button,summary){
+    min-block-size:calc(44px / var(--interface-scale))
+  }
+  html[data-interface-size] #garage :is(#bodyPanel,#garagePages,#tunePanel) button{
+    min-block-size:calc(44px / var(--interface-scale))
+  }
+  html[data-interface-size] :is(#options,#garage,#menu,#vinylLab,#catalog) :is(input:not([type=range]),textarea,select){
+    font-size:max(16px,calc(16px / var(--interface-scale)))
+  }
+}
+/* A 92vw launch grid can otherwise grow past the notch at 110% in
+   portrait. Insets are a hardware boundary, not something to miniaturize. */
+html[data-interface-size] #menu #grid{
+  max-inline-size:calc(100% - var(--l) - var(--r))
+}
+#viewInterfaceSize{grid-column:1/-1}
+@media (orientation:landscape){
+  html.installed.edgePhone[data-interface-size] :is(#menu,#garage){
+    --l:calc(max(50px,env(safe-area-inset-left) + 7px) / var(--interface-scale));
+    --r:calc(max(50px,env(safe-area-inset-right) + 7px) / var(--interface-scale));
+    --b:calc(max(25px,env(safe-area-inset-bottom) + 7px) / var(--interface-scale))
+  }
+}

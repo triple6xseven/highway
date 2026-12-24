@@ -34,7 +34,8 @@ function paint(row, car, name, metres, score, result, lives, arcade = false, gap
   text(row.name, name)
   const distance = format.format(Math.floor(metres)) + ' m'
   text(row.value, score == null ? distance : format.format(Math.floor(score)) + ' pts')
-  text(row.detail, gap != null ? gapLabel(gap) : score != null ? distance : lives ? '♥ ' + Math.round(car.lives) : '')
+  const remaining = lives ? Math.round(car.lives) : 0
+  text(row.detail, gap != null ? gapLabel(gap) : score != null ? distance : lives ? remaining + (remaining === 1 ? ' life' : ' lives') : '')
   row.progress = score ?? metres
 }
 

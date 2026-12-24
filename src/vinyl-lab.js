@@ -200,11 +200,11 @@ export function vinylLab(saved,showroom,preview,refresh){
           <div data-do="art"></div>
           <div data-do="edit">
             <div class="inkLine">
-              <button data-do="prior" aria-label="Previous layer">‹</button>
+              <button data-do="prior" aria-label="Previous layer"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
               <span><b data-do="kind"></b><small data-do="ordinal"></small></span>
-              <button data-do="next" aria-label="Next layer">›</button>
-              <button data-do="lower" aria-label="Move layer down" title="Move down">↓</button>
-              <button data-do="raise" aria-label="Move layer up" title="Move up">↑</button>
+              <button data-do="next" aria-label="Next layer"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
+              <button data-do="lower" aria-label="Move layer down" title="Move down"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
+              <button data-do="raise" aria-label="Move layer up" title="Move up"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
               <button data-do="copy">Copy</button>
               <button data-do="delete" aria-label="Delete layer">×</button>
             </div>
@@ -227,7 +227,7 @@ export function vinylLab(saved,showroom,preview,refresh){
         </div>
         <span data-do="message" role="status" hidden></span>
       </section>
-      <div class="orbit"><button data-do="left" aria-label="Turn left">‹</button><span>Drag car to rotate</span><button data-do="right" aria-label="Turn right">›</button></div>`
+      <div class="orbit"><button data-do="left" aria-label="Turn left"><svg aria-hidden="true"><use href="#i-next"/></svg></button><span>Drag car to rotate</span><button data-do="right" aria-label="Turn right"><svg aria-hidden="true"><use href="#i-next"/></svg></button></div>`
     document.body.append(panel)
     by('cancel').onclick=cancel
     by('save').onclick=apply

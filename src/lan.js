@@ -55,6 +55,17 @@ export class LanLink extends QuickLink {
     if(this.connected&&!arcade)return
     return {...info,size:this.party.size,max:arcade?maxDrivers:2}
   }
+  // At the quick timer an unqueried slot is not evidence that a room
+  // exists. An advertisement from this scope or an open connection waiting
+  // for its first preview is. Do not extend scans for empty Wi-Fi slots.
+  get awaitingPreview(){
+    if(this.closed||this.host||this.requested||this.connected)return false
+    for(const entry of this.connections.values())if(entry.c.open&&!entry.card)return true
+    for(const id of this.peer?.bridge?.rooms??[]){
+      if(!this.connections.get(this.prefix+id.slice(1))?.card)return true
+    }
+    return false
+  }
   setLobby(open){
     this.lobby=!!open
     this.refreshPreview()

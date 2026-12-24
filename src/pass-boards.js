@@ -89,10 +89,10 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     </div>
     <div id="personalSplits"><span>Your best <b></b></span><span>World best <b></b></span></div>
     <div id="localFilm" hidden>
-      <button id="watchPersonal" hidden>▶ Watch my ghost</button>
+      <button id="watchPersonal" hidden>Watch my ghost</button>
     </div>
     <div id="rankFilm" hidden>
-      <button id="watchRank">▶ Watch #1</button>
+      <button id="watchRank">Watch #1</button>
       <button id="raceRank">Race ghost</button>
     </div>
     <ol aria-label="Mountain standings"></ol>
@@ -503,7 +503,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     const film=!b.archive&&all&&rows.length&&b.ghosts?.[key]
     get('rankFilm').hidden=!film
     if(film){
-      text(watch,pending===b||watchRequest?.board===b?'Loading…':'▶ Watch #1')
+      text(watch,pending===b||watchRequest?.board===b?'Loading…':'Watch #1')
       text(challenge,b.missing?.[key]?'Retry ghost':(enabled(key)?'Hide ':'Show ')+key+' ghost')
       watch.disabled=challenge.disabled=!!(pending||watchRequest)
       challenge.setAttribute('aria-pressed',String(enabled(key)))

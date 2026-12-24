@@ -75,58 +75,56 @@ export function garageFinish(i,item){
 }
 const title=s=>s[0].toUpperCase()+s.slice(1)
 const percent=n=>Math.round(n*100)+'%'
-// A single open fitting bay keeps the preview, slot picker and back button
-// reachable on a landscape phone. Browsing rotates the car but never fits a part.
+// One direct row per slot, as in the original fitting board. Updating a
+// selection never re-creates the controls or changes the car’s inspection angle.
 function installBodyShop(saved,commit,preview,leaveLooks){
   const stock=get('bodyStock'),modelKit=get('bodySignature'),hint=get('bodyKitHint')
-  const slotPicker=get('bodySlot'),parts=get('bodyParts'),modelTitle=get('bodySeriesTitle')
+  const parts=get('bodyParts'),modelTitle=get('bodySeriesTitle')
   const presetButtons=[...get('bodyKits').children].slice(1)
-  const angles=[2.26,1.105,1.38,.22,.62]
   const current=()=>kitValue(saved.tunes[saved.variant].kit)
-  function equip(code,angle){
+  function equip(code){
     leaveLooks()
+    if(code===current())return
     equipBodyKit(saved,code)
-    preview.turn=angle
     commit()
   }
   stock.onclick=()=>{leaveLooks();if(toggleBodyStock(saved))commit()}
   // Street/Touring/Rush have always fitted four panels and left the wing alone.
   // Read them as slots, never as the low byte of a newer accessory code.
   const legacyPreset=(code,part)=>[0,1,2,3].reduce((kit,slot)=>fitPart(kit,slot,part),code)
-  presetButtons.forEach((b,i)=>b.onclick=()=>equip(legacyPreset(current(),i+1),.69))
+  presetButtons.forEach((b,i)=>b.onclick=()=>equip(legacyPreset(current(),i+1)))
   const wholeSignature=signatureKit()
-  modelKit.onclick=()=>equip(wholeSignature,.69)
+  modelKit.onclick=()=>equip(wholeSignature)
   const rows=bodySlots.map(([label,...options],slot)=>{
-    slotPicker.add(new Option(label,String(slot)))
     const row=document.createElement('div')
     row.setAttribute('role','group')
     row.setAttribute('aria-label',label)
     row.style.setProperty('--choices',options.length)
-    row.hidden=slot!==0
+    const heading=document.createElement('span')
+    heading.className='bodyPartLabel'
+    heading.textContent=label
+    row.append(heading)
     const buttons=[]
     function button(part,name){
       const b=document.createElement('button')
       b.type='button'
+      b.setAttribute('aria-pressed','false')
       b.textContent=name
       b.dataset.part=String(part)
       b.setAttribute('aria-label',label+' · '+name)
-      b.onclick=()=>equip(fitPart(current(),slot,part),angles[slot])
+      b.onclick=()=>equip(fitPart(current(),slot,part))
       buttons[part]=b
       row.append(b)
       return b
     }
+    options.forEach((name,part)=>button(part,name))
     const signature=button(signaturePart(slot),'')
     signature.className='signaturePart'
-    options.forEach((name,part)=>button(part,name))
     parts.append(row)
-    return {row,buttons,signature}
+    return {buttons,signature,selected:null}
   })
-  slotPicker.onchange=()=>{
-    rows.forEach(({row},i)=>{row.hidden=i!==slotPicker.selectedIndex})
-    preview.turn=angles[slotPicker.selectedIndex]
-  }
   get('bodyPanel').querySelectorAll('.turntable button').forEach((b,i)=>{
-    b.onclick=()=>{preview.turn+=(i?1:-1)*Math.PI/4}
+    b.onclick=()=>{preview.orbitHeld=true;preview.turn+=(i?1:-1)*Math.PI/4}
   })
   let lastModel=-1
   return function describeKit(){
@@ -146,11 +144,12 @@ function installBodyShop(saved,commit,preview,leaveLooks){
     stock.disabled=!code&&!spare
     const note=code?'Stock keeps your kit for later.':spare?'Tap Stock again to restore your kit.':'All five parts are stock.'
     if(hint.textContent!==note)hint.textContent=note
-    rows.forEach(({buttons},i)=>{
+    rows.forEach((row,i)=>{
       const part=partAt(code,i)
-      buttons.forEach((b,n)=>b.setAttribute('aria-pressed',String(part===n)))
-      const shown=bodySlots[i][0]+' · '+buttons[part].textContent
-      if(slotPicker.options[i].text!==shown)slotPicker.options[i].text=shown
+      if(row.selected===part)return
+      row.buttons[row.selected]?.setAttribute('aria-pressed','false')
+      row.buttons[part].setAttribute('aria-pressed','true')
+      row.selected=part
     })
     modelKit.setAttribute('aria-pressed',String(code===wholeSignature))
     presetButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(legacyPreset(code,i+1)===code)))
@@ -170,9 +169,8 @@ function installPanels(saved,commit,preview,audition,saveTuning,showKit){
       <div id="finishPanel"><div class="tuneTitle">Classic Free Roam · Factory setup</div></div>
       <div id="bodyPanel" hidden>
         <div id="bodyKits" role="group" aria-label="Full body kits"><button id="bodyStock" type="button" aria-label="Stock body kit" aria-describedby="bodyKitHint">Stock</button><button>Street</button><button>Touring</button><button>Rush</button></div>
-        <div id="bodySeries"><div><small>COACHWORK</small><b id="bodySeriesTitle"></b></div><button id="bodySignature" type="button">Fit all 5</button></div>
-        <div class="bodyBay"><label for="bodySlot">Edit part</label><select id="bodySlot" aria-controls="bodyParts"></select></div>
         <div id="bodyParts"></div>
+        <div id="bodySeries"><div><small>COACHWORK</small><b id="bodySeriesTitle"></b></div><button id="bodySignature" type="button">Fit all 5</button></div>
         <div id="bodyLooks"></div>
         <div class="turntable"><button aria-label="Turn car left">‹</button><span>Drag to rotate</span><button aria-label="Turn car right">›</button></div>
       </div>
@@ -288,9 +286,8 @@ function installPanels(saved,commit,preview,audition,saveTuning,showKit){
     page=index
     shop.classList.toggle('setupOpen',index===3)
     shop.classList.toggle('bodyOpen',index===1)
-    const wasRotating=preview.body
+    // Tabs control their layout, not the turntable's chosen angle.
     preview.body=index===1||index===3
-    if(!preview.body||!wasRotating)preview.turn=preview.body?.69:0
     pages.forEach((button,i)=>{
       button.setAttribute('aria-pressed',String(i===page))
       get(button.getAttribute('aria-controls')).hidden=i!==page
@@ -352,8 +349,7 @@ export function garage(saved,update,preview=update,audition,saveTuning){
   })
   for(const key of get('plateRow').querySelectorAll('button')){
     key.onclick=()=>{
-      if(key.textContent==='Reset')plate.value=''
-      else plate.value=(plate.value+key.textContent).slice(0,8)
+      plate.value=key.value?(plate.value+key.value).slice(0,8):''
       letter()
     }
   }
@@ -406,7 +402,8 @@ export function garage(saved,update,preview=update,audition,saveTuning){
     catalog.showModal()
     choices[saved.variant].focus()
   }
-  const showroom={body:false,turn:0,angle:0,tilt:0,dragging:false,lift:0}
+  const showroom={body:false,turn:.69,angle:0,tilt:0,dragging:false,lift:0,orbitHeld:false}
+  let shownCar=saved.variant
   const openVinyl=vinylLab(saved,showroom,(n,t,ink)=>preview(n,paintOf(t),t.stripe,rims[t.rim][1],saved.plate,t.kit,ink),refresh)
   const {redraw,leave,settleBodyPreview}=installPanels(saved,refresh,showroom,audition,saveTuning,(n,kit)=>{
     const t=saved.tunes[n]
@@ -433,6 +430,15 @@ export function garage(saved,update,preview=update,audition,saveTuning){
   }
   tabs.forEach((b,i)=>b.onclick=()=>{selected=i;describe()})
   function refresh(){
+    if(shownCar!==saved.variant){
+      // A deliberately different car starts in its factory presentation.
+      // Rebuilding the current mesh (parts, paint, looks, vinyl) never does.
+      showroom.cancelDrag?.()
+      showroom.orbitHeld=false
+      showroom.turn=.69
+      showroom.angle=showroom.lift=showroom.tilt=0
+      shownCar=saved.variant
+    }
     settleBodyPreview()
     describe()
     redraw()
@@ -491,6 +497,7 @@ export function garage(saved,update,preview=update,audition,saveTuning){
     if(!wheel)return
     e.preventDefault()
     const delta=wheel*(e.deltaMode===0?.004:e.deltaMode===1?.12:.65)
+    if(e.target===room)showroom.orbitHeld=true
     showroom.turn+=Math.max(-.7,Math.min(.7,delta))
   },{passive:false})
   room.addEventListener('pointerdown',e=>{
@@ -503,7 +510,11 @@ export function garage(saved,update,preview=update,audition,saveTuning){
     room.setPointerCapture?.(e.pointerId)
   })
   room.addEventListener('pointermove',e=>{
-    if(showroom.body&&drag?.id===e.pointerId)showroom.turn=drag.turn+(e.clientX-drag.x)*.012
+    if(showroom.body&&drag?.id===e.pointerId){
+      const dx=e.clientX-drag.x
+      if(dx)showroom.orbitHeld=true
+      showroom.turn=drag.turn+dx*.012
+    }
   })
   room.addEventListener('pointerup',e=>{
     if(drag?.id!==e.pointerId)return
