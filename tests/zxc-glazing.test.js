@@ -27,7 +27,9 @@ for(const garage of [true,false])test('the ZXC '+(garage?'showroom':'driving she
     car.updateMatrixWorld(true)
     for(const zSign of [-1,1]){
       const name=zSign===-1?'windscreen':'rear window'
-      for(const pt of rect([-.52,-.19,.06,.47],[1.10,1.18,1.27],(x,y)=>[x,y,3*zSign])){
+      // Start aft probes just beyond the rear screen, ahead of the low
+      // touring foil: a solid wing correctly occludes the 1.27 m sightline.
+      for(const pt of rect([-.52,-.19,.06,.47],[1.10,1.18,1.27],(x,y)=>[x,y,zSign===1?1.64:-3])){
         const p=probe(body,pt,[0,0,-zSign],name)
         assert(p.z*zSign>(zSign===-1?.34:.76),name+' intersected far side of the cabin')
       }

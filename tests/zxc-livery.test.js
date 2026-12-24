@@ -43,7 +43,7 @@ function coverage(g,s,mode,x,y){
 test('panel cuts tile both sides once, with owner silver, cobalt and a thin contrasting door edge',()=>{
   const checks={
     side:[[-1.435,.83,'blue'],[-.488,.865,'blue'],[.274,.68,'owner'],
-      [.203,.445,'blue'],[.179,.712,'owner'],[.935,.51,'owner'],[1.639,.59,'blue']],
+      [.203,.445,'blue'],[-.414,.220,'blue'],[.105,.220,'owner'],[.179,.712,'owner'],[.935,.51,'owner'],[1.639,.59,'blue']],
     upper:[[-2.115,.123,'blue'],[-1.916,.132,'owner'],[-1.851,.219,'owner'],
       [-1.851,.251,'blue'],[-1.151,.103,'owner'],[-1.47,.461,'blue'],
       [-1.47,.71,'owner'],[-1.47,.908,'blue'],[1.953,.251,'owner'],[1.951,.793,'blue']],

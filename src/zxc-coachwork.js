@@ -16,9 +16,10 @@ const body=[[-2.18,.947,.772],[-2.126,.965,.79],[-2.038,.991,.815],[-1.918,1.014
   [-.35,.916,.948],[.37,.918,.941],[.68,.948,.946],[.91,1.015,.951],
   [1.19,1.063,.963],[1.45,1.068,.963],[1.70,1.041,.949],[1.94,.994,.927],
   [2.12,.962,.919],[2.20,.949,.91]]
-const cab=[[-.955,.959,.83],[-.852,1.039,.809],[-.39,1.359,.694],[-.285,1.409,.675],
-  [-.125,1.432,.672],[.27,1.445,.671],[.557,1.434,.677],[.703,1.412,.685],
-  [.815,1.359,.697],[1.272,1.039,.794],[1.407,.958,.834]]
+const roofHeight=y=>y-.18*Math.max(0,y-.955)
+const cab=[[-.955,.959,.83],[-.852,1.044,.809],[-.39,1.361,.699],[-.285,1.403,.687],
+  [-.125,1.429,.68],[.155,1.444,.678],[.395,1.443,.68],[.557,1.428,.686],[.703,1.396,.697],
+  [.825,1.35,.711],[1.03,1.224,.748],[1.272,1.039,.794],[1.407,.958,.834]].map(([z,h,w])=>[z,roofHeight(h),w])
 // An oval leading edge, not a flat screen with two bevels. Fade the sweep
 // linearly until the last 7cm, then meet the untouched wheel opening tangent.
 // Even the outermost stations advance in Z (max sweep .310m / .365m).
@@ -46,10 +47,21 @@ const sill=(s,z,interpolate)=>[s*.854,interpolate(body,z)[1]-.011,z]
 const mixPoint=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t)
 // The substantial E46 C-pillar starts with an upright dogleg just ahead
 // of the shelf, not a long tapered fastback aperture across the quarter.
-const quarterHook=.805,quarterHeel=1.093
-const quarterEdge=(s,z,interpolate)=>z<=quarterHook?roofRail(s,z,...interpolate(cab,z))[4]:
-  mixPoint(roofRail(s,quarterHook,...interpolate(cab,quarterHook))[4],sill(s,quarterHeel,interpolate),
-    clamp((z-quarterHook)/(quarterHeel-quarterHook)))
+// The glass is not a triangle: its trailing edge first rakes aft, then
+// returns forward to the sill. One grid describes the glass AND the rubber
+// seal so a lit background never shines through a crack between them.
+const hook=.825,heel=1.044
+const quarterProfile=[[0,hook],[.46,1.003],[.68,1.107],[.78,1.123],[.88,1.115],[.96,1.087],[1,heel]]
+function quarterColumn(s,z,interpolate) {
+  const top=roofRail(s,z,...interpolate(cab,z))[4],low=sill(s,z,interpolate)
+  const span=smooth((z-.458)/(hook-.458))
+  return quarterProfile.map(([t,end])=>{
+    const v=mixPoint(top,low,t)
+    v[0]+=s*.009*4*t*(1-t)
+    v[2]+=span*(end-hook)
+    return v
+  })
+}
 export function zxcPanes(add,interpolate){
   for(const [a,b] of [frontPane,backPane]){
     const zs=[a,...cab.map(c=>c[0]).filter(z=>z>a&&z<b),b]
@@ -66,36 +78,41 @@ export function zxcPanes(add,interpolate){
   }
   for(const s of sides){
     const row=z=>{
-      const top=quarterEdge(s,z,interpolate),low=sill(s,z,interpolate),mid=mixPoint(top,low,.5)
+      const top=roofRail(s,z,...interpolate(cab,z))[4],low=sill(s,z,interpolate),mid=mixPoint(top,low,.5)
       mid[0]+=s*Math.min(.009,.028*Math.max(0,top[1]-low[1]))
       return [top,mid,low]
     }
     // Keep the 72 mm B post opaque and leave the hooked C post bare.
-    for(const zs of [[-.852,-.39,-.285,-.125,.27,.386],[.458,.557,.703,quarterHook,.897,quarterHeel]])
-      add(zs.map(row),[s,0,0])
+    add([-.852,-.39,-.285,-.125,.155,.386].map(row),[s,0,0])
+    add([.458,.557,.703,hook].map(z=>quarterColumn(s,z,interpolate)),[s,0,0])
   }
 }
 
 function cockpit(p,m,{interpolate,pipe}){
   const {paint,carbon,black,glass,steel,trim}=m, tube=trim(0xd8d5ca,.19),seat=trim(0x161a20,.06),rubberSeal=trim(0x272b2f,.11)
+  const cage=(path,r,n)=>pipe(p,tube,path.map(([x,y,z])=>[x,roofHeight(y),z]),r,n)
   for(const s of sides){
     const cuts=[...cab.map(c=>c[0]),...frontPane,...backPane].sort((a,b)=>a-b)
     const strips=cuts.map(z=>roofRail(s,z,...interpolate(cab,z)))
-    for(let i=1;i<strips.length;i++){
-      const z=(cuts[i]+cuts[i-1])*.5
-      const clear=(z>frontPane[0]&&z<frontPane[1])||(z>backPane[0]&&z<backPane[1])
-      const screen=z<-.285||z>.703,mat=clear?null:screen?glass:paint(1.05)
-      p.sweep([strips[i-1],strips[i]],[mat,mat,paint(.93),carbon])
-    }
+    // Continuous cant rail. Splitting each pair of rows into its own draw
+    // input used to give every cabin station a different, flat reflection.
+    p.sweep(strips,[null,null,paint(.93),carbon])
+    const roofBands=[[cab[0][0],frontPane[0],glass],[frontPane[1],-.285,glass],
+      [-.285,.703,paint(1.05)],[.703,backPane[0],glass],[backPane[1],cab.at(-1)[0],glass]]
+    for(const [a,b,mat] of roofBands)
+      p.sweep(strips.filter((_,i)=>cuts[i]>=a&&cuts[i]<=b),[mat,mat])
     const foot=z=>sill(s,z,interpolate)
     const sideWindow=cab.map(([z,h,w])=>[[s*(w-.004),h-.065,z],foot(z)])
     // The E46's distinct forward-hooked C-pillar; the quarter window
     // ends in a short upkick instead of running to the base of the screen.
-    const pillars=[quarterHook,.815,.897,quarterHeel,1.272,1.407].map(z=>{
-      const top=roofRail(s,z,...interpolate(cab,z))[3],low=z<=quarterHeel?quarterEdge(s,z,interpolate):foot(z)
-      return [top,[low[0]+s*.003,low[1]-.003,low[2]]]
+    const edge=quarterColumn(s,hook,interpolate)
+    const screenEdge=cab.filter(r=>r[0]>=hook).map(([z,h,w])=>[h-.053,z,w]).reverse()
+    const strip=edge.map(([x,y,z],i)=>{
+      const t=quarterProfile[i][0],outsideZ=interpolate(screenEdge,y)[0]
+      const outer=i===edge.length-1?foot(1.407):roofRail(s,outsideZ,...interpolate(cab,outsideZ))[3]
+      return [outer,[x+s*.003,y+.0005,z+.013*Math.sin(t*Math.PI/2)],[x,y,z]]
     })
-    p.sweep(pillars,[paint(.97)])
+    p.sweep(strip,[paint(.97),rubberSeal])
     p.sweep([sideWindow[0],sideWindow[1]],[paint(.92)])
     // Thin B pillar inside a continuous sill/weatherstrip.
     const rail=z=>{const [h,w]=interpolate(cab,z); return [[s*w,h-.054,z],foot(z)]}
@@ -110,10 +127,10 @@ function cockpit(p,m,{interpolate,pipe}){
     }),[rubberSeal,seat,black])
     // Roll hoop, front leg and rear cross-brace. Keep them inboard, not
     // white marks projected onto the windows. The cabin floor hides the road.
-    pipe(p,tube,[[s*.737,.48,.37],[s*.729,1.039,.37],[s*.64,1.335,.36],[s*.58,1.363,.36],[0,1.373,.36]],.025,7)
-    pipe(p,tube,[[s*.61,1.351,.35],[s*.637,1.335,-.285],[s*.768,.983,-.876],[s*.78,.515,-.77]],.019,7)
-    pipe(p,tube,[[s*.73,.73,.96],[s*.725,.946,.878],[s*.626,1.33,.36]],.021,6)
-    pipe(p,tube,[[s*.64,.887,1.18],[-s*.603,1.331,.49]],.022,7)
+    cage([[s*.737,.48,.37],[s*.729,1.039,.37],[s*.64,1.335,.36],[s*.58,1.363,.36],[0,1.373,.36]],.025,6)
+    cage([[s*.61,1.351,.35],[s*.637,1.335,-.285],[s*.768,.983,-.876],[s*.78,.515,-.77]],.019,5)
+    cage([[s*.73,.73,.96],[s*.725,.946,.878],[s*.626,1.33,.36]],.021,5)
+    cage([[s*.64,.887,1.18],[-s*.603,1.331,.49]],.022,5)
     const chair=[[-.04,.42,.18],[.24,.459,.203],[.337,.792,.19],[.425,.963,.115],[.451,1.038,.106]].map(([z,y,w])=>{
       const x=.39*s;return [[x-w,y,z],[x-w*.72,y+.025,z-.042],[x+w*.72,y+.025,z-.042],[x+w,y,z]]
     })
@@ -141,7 +158,7 @@ function pocket(p,path,center,section,finishes,cap,point){
 
 export function zxcMobile(p,m,helpers){
   const {interpolate,pipe}=helpers
-  const {paint,carbon,black,steel,silver,trim,plate,lamp,aeroMirror}=m
+  const {paint,carbon,black,steel,silver,trim,plate,aeroMirror}=m
   const rubber=trim(0x191c24,.13),metal=trim(0x9cabb2,.55),clear=trim(0xd6e0df,.38),rim=trim(0x566169,.45)
   const cuts=body.map(r=>r[0]);for(const hub of [-1.38,1.38]){
     const count=hub<0?18:14
@@ -201,24 +218,88 @@ export function zxcMobile(p,m,helpers){
     // Recessed horizontal fender grille, side rubbing strip, door shut and
     // side skirt with the real pair of right-hand side-exit exhausts.
     const side=(z,y,d=0)=>[s*(interpolate(body,z)[0]+d),y,z]
-    // Break the single pressed opening with three actual metal blades.
-    // Stations track the narrowing front fender, so the blades cannot
-    // disappear behind its convex flank or a second rectangular decal.
-    const gill=[[-.949,.30],[-.918,1],[-.873,1],[-.7,.96],[-.581,.43]].map(([z,k])=>{
-      const mid=.682-.024*(z+.95)
-      return [[-.048,0],[-.038,.009],[-.030,.015],[-.020,.009],[-.012,.013],
-        [-.004,.016],[.006,.009],[.017,.014],[.027,.016],[.039,.009],[.048,0]]
-        .map(([h,d])=>side(z,mid+h*k,.006+d))
+    // Register the rubbing strip, door shuts, handle and refuelling parts
+    // to the actual tapered face rather than hanging them off a bounding box.
+    const flank=(z,y,d=0)=>{
+      const r=makeRow(z)
+      for(let j=3;j<8;j++){
+        const a=r[j],b=r[j+1]
+        if(y>=b[1]&&y<=a[1]){
+          const t=(a[1]-y)/Math.max(.00001,a[1]-b[1])
+          return [a[0]+(b[0]-a[0])*t+s*d,y,z]
+        }
+      }
+      return side(z,y,d-.015)
+    }
+    const brushed=trim(0xa6aeb2,.28)
+    // Slender E46 gill: blades are part of the one slotted casting.
+    const gill=[[-.956,.57],[-.929,1],[-.68,1],[-.632,.62]].map(([z,k])=>{
+      const mid=.739-.017*(z+.95)
+      return [[-.038,0],[-.031,.006],[-.019,.011],[-.010,.003],
+        [.002,.011],[.011,.003],[.024,.011],[.034,.005],[.038,0]]
+        .map(([h,d])=>flank(z,mid+h*k,.003+d))
     })
-    p.sweep(gill,[rubber,rim,black,rubber,metal,black,rubber,metal,black,rubber])
-    for(const z of [-.54,.611])p.quad(rubber,side(z,.255,.003),side(z+.009,.253,.003),
-      side(z+.069,.917,.001),side(z+.059,.917,.001))
-    const sill=[[-.989,.94,.18],[-.904,.979,.186],[-.48,.977,.174],[.35,.977,.174],
-      [.77,.983,.199],[.987,.963,.235]].map(([z,x,y])=>[[s*(x-.06),y+.091,z],
-        [s*x,y+.042,z],[s*(x+.021),y,z],[s*(x+.021),.125,z],[s*(x-.054),.127,z]])
-    gtrSkin(p,s,sill,[paint(.81),paint(1.02),paint(.85),carbon],0)
-    gtrSkin(p,s,[-.952,-.55,.29,.615,.945].map(z=>[side(z,.534,-.013),side(z,.551,.002),side(z,.569,-.009)]),[paint(.79),paint(1.02)],0)
-    p.box(metal,s*.925,.833,.496,.035,.021,.132)
+    p.sweep(gill,[rubber,brushed,black,brushed,black,brushed,black,rubber])
+    // Rounded rocker runs up into the rear arch. Keep the two separate
+    // right-side pipe lips outside the radius, including with a fitted kit.
+    const sill=[[-.989,.94,.18],[-.904,.979,.177],[-.47,.977,.165],[.36,.977,.166],
+      [.77,.983,.186],[.987,.963,.235]].map(([z,width,y])=>{
+      const x=width-(s>0&&z>=.36&&z<=.77?.029:0) // pressed landing behind the two open pipes
+      return [[s*(x-.063),y+.104,z],
+        [s*(x-.012),y+.079,z],[s*(x+.011),y+.048,z],[s*(x+.019),y+.013,z],
+        [s*(x+.014),.131,z],[s*(x-.045),.127,z]]})
+    gtrSkin(p,s,sill,[paint(.81),paint(1.02),paint(.93),paint(.79),carbon],0)
+    // Continuous, shallow door gutter. Its back edge actually meets the B
+    // pillar, while its nose turns inboard at the foot of the A pillar.
+    const shut=trim(0x363b43,.1)
+    const door=[[-.786,.918],[-.709,.79],[-.632,.43],[-.609,.302],[-.583,.28],
+      [.295,.28],[.345,.305],[.394,.47],[.447,.78],[.439,.881],[.42,.918]]
+    p.sweep(door.map(([z,y],i)=>{
+      const [u,v]=door[Math.min(i+1,door.length-1)],[a,b]=door[Math.max(0,i-1)],n=Math.hypot(u-a,v-b)
+      return [-.0028,.0028].map(t=>flank(z+(v-b)*t/n,y-(u-a)*t/n,.003))
+    }),[shut])
+    // The thin bodyside molding dies into the quarter rather than forming
+    // a raised rectangle across the door. Its colour follows the livery.
+    gtrSkin(p,s,[-.93,-.62,.26,.45,.69,.906].map(z=>{
+      const y=.554+.012*z
+      return [flank(z,y-.013,.003),flank(z,y+.001,.016),flank(z,y+.015,.002)]
+    }),[paint(.8),paint(1.03)],0)
+    // Paired moulded pull: dark scallop with a silver bridge above the
+    // finger space. Ends rejoin the sheet rather than a floating chrome box.
+    const pull=[[.201,.18],[.214,.73],[.237,1],[.325,1],[.352,.72],[.362,.16]]
+    p.sweep(pull.map(([z,k])=>[flank(z,.85-.023*k,.004),flank(z,.85-.013*k,.005),
+      flank(z,.85+.005*k,.007),flank(z,.85+.017*k,.015)]),[shut,rubber,paint(.80)])
+    p.sweep(pull.map(([z,k])=>[flank(z,.854+.002*k,.008),flank(z,.854+.008*k,.027*k+.006),
+      flank(z,.854+.017*k,.021*k+.006)]),[steel,paint(1.06)])
+    // Two capped quick-fill sockets in one black mounting plate. The
+    // stamping aft of the 1.782 m seam is mirrored, but the fitting isn't.
+    // These few section widths follow that Blender shoulder at 78/83/88cm.
+    if(s>0){
+      const section=[[1.84,1.012,1.008,.993],[1.90,1.006,1.006,.988],[1.96,1.002,1.003,.985],
+        [2.02,.991,.992,.967],[2.08,.981,.980,.948],[2.12,.972,.963,.933]]
+      const port=(z,y,d)=>{
+        const [low,mid,high]=interpolate(section,z)
+        return [(y>.83?mid+(y-.83)*(high-mid)/.05:low+(y-.78)*(mid-low)/.05)+d,y,z]
+      }
+      const top=.837
+      p.sweep([[1.835,.45],[1.853,.92],[1.895,1],[1.998,1],[2.057,.94],[2.093,.55]].map(([z,r])=>
+        [port(z,top-.061*r,.009),port(z,top,.009),port(z,top+.061*r,.009)]),[rubber,rubber])
+      for(const z of [1.907,2.028]){
+        const cup=Array.from({length:11},(_,i)=>{
+          const a=i*Math.PI/5,cs=Math.cos(a),sn=Math.sin(a)
+          return [[.058,.012],[.056,.023],[.045,.025],[0,.016]]
+            .map(([r,d])=>port(z+r*cs,top+.86*r*sn,d))
+        })
+        p.sweep(cup,[shut,rim,black])
+        p.quad(rubber,...[[-.029,-.012],[-.029,-.005],[.029,.015],[.029,.008]]
+          .map(([dz,dy])=>port(z+dz,top+dy,.023)))
+      }
+    }
+    // The mirrors need a real foot at the A pillar, not a cap hovering
+    // next to the window. Both returns are visible around the inset glass.
+    const strut=(z,h)=>[[s*.852,.961,z],[s*.866,.981,z-.019],
+      [s*.928,1.017,z+h],[s*.925,1.002,z+h+.014]]
+    p.quad(rubber,...strut(-.605,.066));p.quad(steel,...strut(-.652,.093))
     aeroMirror(p,s,1.013,-.536)
     if(s>0)for(const z of [.53,.688]){
       // Obliquely cut tube, its lip and real dark bore facing outboard.
@@ -232,7 +313,7 @@ export function zxcMobile(p,m,helpers){
       const dir=-1,[w]=interpolate(body,-2.18)
       const face=(x,y,d)=>[s*(x-.039*(x/.947)**4*(1-smooth((y-.14)/.49))),modFront(x,y),frontFace(x)-d]
       const roofline=skin[0].slice(0,6).map(([x,y])=>[Math.abs(x),y])
-      const xs=[...new Set([...roofline.map(r=>r[0]),.21,.38,.57,.79,.855,.632,.892])].sort((a,b)=>a-b)
+      const xs=[...new Set([...roofline.map(r=>r[0]),.22,.58,.79,.855])].sort((a,b)=>a-b)
       const bands=xs.map(x=>{
         const y=interpolate(roofline,x)[0],k=1-.86*(x/w)**8
         const pt=(v,d)=>face(x,v,k*d)
@@ -295,15 +376,18 @@ export function zxcMobile(p,m,helpers){
       const light=[[.332,.794],[.376,.808],[.663,.814],[.835,.804],[.90,.771],
         [.92,.706],[.9,.661],[.843,.642],[.667,.64],[.629,.657],[.583,.638],[.403,.64],[.357,.659]]
       pocket(p,light,[.635,.725],[[1,1,-.055],[1,1,.015],[.982,.923,.023],
-        [.964,.834,.018],[.946,.794,-.012]],[paint(.91),metal,clear,rubber],black,face)
+        [.964,.834,.018],[.946,.794,-.012]],[paint(.91),rubber,rim,black],black,face)
       for(const [x,r] of [[.463,.066],[.663,.072]]){
-        // Twelve facets resolve an individual 13cm projector; the housing
-        // and indicator, rather than tiny bulbs, define the silhouette.
-        const core=Array.from({length:13},(_,j)=>{
-          const a=j*Math.PI/6
-          return [[r,.004],[r,.025],[r*.83,.030],[r*.69,.016],[r*.43,.025],[0,.031]]
+        // A separate dark projector in a shallow reflector bowl, not two
+        // glowing white discs. A short catchlight stays on the upper rim.
+        const optic=trim(0x354752,.32),bowl=trim(0x87929b,.40)
+        const core=Array.from({length:11},(_,j)=>{
+          const a=j*Math.PI/5
+          return [[r,.006],[r*.89,.024],[r*.70,.011],[r*.52,.018],[0,.029]]
             .map(([rad,d])=>face(x+rad*Math.cos(a),.723+rad*Math.sin(a),d))
-        });p.sweep(core,[rubber,metal,clear,rim,lamp])
+        });p.sweep(core,[rim,bowl,rubber,optic])
+        p.quad(clear,face(x-r*.32,.723+r*.28,.027),face(x-r*.22,.723+r*.43,.027),
+          face(x+r*.16,.723+r*.47,.026),face(x+r*.04,.723+r*.33,.028))
       }
       const indicator=[[.777,.776],[.838,.779],[.877,.752],[.889,.714],[.868,.672],[.784,.678]]
       pocket(p,indicator,[.831,.728],[[1,1,-.006],[.98,.93,.018],[.9,.79,.027]],
@@ -334,13 +418,15 @@ export function zxcMobile(p,m,helpers){
     // upright end fences. All factory aero is removable as one kit cut.
     p.beginWing()
     p.box(carbon,s*.352,.937,1.876,.088,.028,.226)
-    const post=x=>[[s*x,.935,1.813],[s*x,1.374,1.963],[s*x,1.381,2.03],[s*x,.935,1.895]]
-    p.sweep([post(.345),post(.359)],[rim,carbon,rubber]);p.quad(carbon,...post(.345));p.quad(carbon,...post(.359))
+    // Low aluminium pylons rake forward from the deck; the 2005 wing
+    // stands below the coupe roof rather than on the tall modern GT uprights.
+    const post=x=>[[s*x,.935,1.81],[s*x,1.236,1.958],[s*x,1.247,2.049],[s*x,.935,1.912]]
+    p.sweep([post(.344),post(.362)],[rim,carbon,rubber]);p.quad(carbon,...post(.344));p.quad(carbon,...post(.362))
     const foil=[0,.365,.82,1.062].map(x=>{
       const pt=(h,z)=>[s*x,h-.012*x*x,z+.012*x*x]
-      return [pt(1.371,1.939),pt(1.392,1.95),pt(1.418,2.197),pt(1.402,2.207),pt(1.371,1.939)]
+      return [pt(1.235,1.939),pt(1.256,1.95),pt(1.282,2.197),pt(1.266,2.207),pt(1.235,1.939)]
     });p.sweep(foil,[steel,carbon,rubber,black])
-    const wall=x=>[[s*x,1.326,1.915],[s*x,1.452,1.916],[s*x,1.462,2.22],[s*x,1.323,2.22]]
+    const wall=x=>[[s*x,1.19,1.915],[s*x,1.316,1.916],[s*x,1.326,2.22],[s*x,1.187,2.22]]
     p.sweep([wall(1.055),wall(1.073)].map(r=>[...r,r[0]]),[rubber,steel,rubber,rubber]);
     p.quad(carbon,...wall(1.055));p.quad(carbon,...wall(1.073));p.endWing()
   }

@@ -65,7 +65,7 @@ test('E46 retains split rectangular brake and indicator clusters, two open side 
 test('the wide black stock wing is removable throughout its span',()=>{
   stock((car,sample)=>{
     const ys=()=>[-.94,-.35,0,.35,.94].map(x=>sample([x,3,2.088],[0,-1,0]))
-    const stock=ys();assert(stock.every(({p,tag})=>p.y>1.37&&p.y<1.42&&tag>=0&&tag<.1))
+    const stock=ys();assert(stock.every(({p,tag})=>p.y>1.23&&p.y<1.285&&tag>=0&&tag<.1))
     car.userData.customize(0xc5c8cb,false,0xffffff,'ZXC',fitPart(0,4,1))
     assert(ys().every(({p})=>p.y<1),'both the foil and the uprights are cut from the stock mesh')
   })
