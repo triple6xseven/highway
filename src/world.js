@@ -512,6 +512,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   // the first frame back. Long menu visits gradually drain distant sections.
   const retainedScenery=sceneryOwner()
   const selectScenery=retainedScenery.select
+  const rampFoot=new T.Vector3(),rampLip=new T.Vector3()
   let lastView='',lastRace
   const startPos=new T.Vector3()
   let startAngle=0,startFov=0,startX=.5,startHorizon=0,startSun=0,launch=false
@@ -664,6 +665,8 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     }
     ramps(race,menu,wet,behind)
     hero.visible=!fp&&!bonnet&&race.shot!=='rear'&&!damageFlicker(p,reduced)
+    const sprung=!changed&&hero.visible&&!studio&&!menu&&!rear&&!fp&&!bonnet?flightPose?.body:null
+    const lane=p.x+(sprung?.lane||0)
     const rollBody=p.tumbleRoll||0,endBody=p.tumblePitch||0
     const bodyTilt=Math.max(Math.abs(rollBody),Math.abs(endBody)),heroY=banked?deckY+p.airY:p.airY
     const fitting=garage&&showroom?.body
@@ -768,26 +771,27 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       const boost=clamp((p.v-25)/49,0,1)
       if(changed){chaseX=p.x;yaw=tilt=0;elasticity=boost}
       elasticity=damp(elasticity,boost,3,dt)
-      chaseX=damp(chaseX,p.x,arcade?14:11,dt)
+      chaseX=damp(chaseX,lane,arcade?14:11,dt)
       const headingNow=course?heading(s):0
       const bend=course?heading(s+14)-headingNow:0
       const roadLook=drifting?(course?bend*.57:(heading(s+20)-heading(s))*.41):0
       // Wrapped body angles can jump by 2π during a full spin. Following
       // their lateral projection keeps both cameras continuous across it.
-      const body=p.dynamics?Math.sin(p.yaw):p.yaw
+      const drawnYaw=p.yaw+(sprung?.yaw||0)
+      const body=p.dynamics?Math.sin(drawnYaw):drawnYaw
       const slide=p.dynamics?Math.sin(p.slip):p.slip
       const nose=course&&!fp?mountainYaw(p.heading,p.slip,bend):drifting ? (fp?body*.45:p.heading*.28+slide*.075)+roadLook : body*(fp?.47:arcade?.28:.19)
       const cinema=chaseMountAllowed(view,reduced,viewport||look||rear||studio||race.cinematic||p.prototype)
       yaw=damp(yaw,nose,drifting?11:9,dt)
-      if(cinema)chaseMount.update(race,dt,nose,p.x,w,h,changed)
+      if(cinema)chaseMount.update(race,dt,nose,lane,w,h,changed)
       else chaseMount.off()
       const frameYaw=cinema?chaseMount.yaw:yaw
-      tilt=damp(tilt,p.roll,5.5,dt)
+      tilt=damp(tilt,p.roll+(sprung?.roll||0),5.5,dt)
       const span=mountainSpan(aspect)
       const lensSpeed=cinema?elasticity*.46:elasticity
       const zoom=course?mountainZoom(p.slip,lensSpeed,cue,flow,land,comfort):1+(arcade?.047+comfort*lensSpeed*.082:0)+(drifting?.086+Math.abs(p.slip)*.08:0)+comfort*(lensSpeed*.137+cue*.116+flow*.032-land*.07)
       camera.fov=2*Math.atan(span*(fp?.571:.493)*zoom)*180/Math.PI+(cinema?chaseMount.lens:0)
-      const heave=comfort*(travel*.39+(shakeRoad?shock*.75:0))
+      const heave=comfort*((travel+(sprung?.heave||0))*.39+(shakeRoad?shock*.75:0))
       let rackPitch=0
       if(fromSeat){
         camera.fov=seatCamera.fov+(portrait?12:0)
@@ -919,22 +923,39 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     const rush=reduced?0:Math.min(.46,.0018*p.v)*(bonnet?1.32:1)
     if(course&&leader)pacer.draw(scene,leader,p,pose,w,h)
     const staging=menu?retainedScenery.current:null
-    const showFlight=(flightPose?.rise||flightPose?.pitch||flightPose?.roll||flightPose?.end)&&hero.visible&&!studio&&!menu&&!rear&&!fp&&!bonnet
+    const showFlight=!changed&&(sprung||flightPose?.rise||flightPose?.pitch||flightPose?.roll||flightPose?.end)&&hero.visible&&!studio&&!menu&&!rear&&!fp&&!bonnet
     // Effects and lamps read the authoritative pose. Present the local
     // exterior only at submission and restore its source transform after.
+    // Keep both the camera and hero in the same fractional road frame. A
+    // fixed ramp is drawn along its foot/lip chord (ramps.js). Its centre
+    // line, local road rise and longitudinal travel must all move together;
+    // moving Y alone would leave the tyres floating over the deck.
+    const deck=showFlight&&flightPose.deck,cz=camera.position.z,cx=camera.position.x,cy=camera.position.y
+    let dx=0,dy=0,dz=0
+    if(deck){
+      const d=deck.s-s
+      at(d,deck.x,rampLip);at(d-deck.length,deck.x,rampFoot)
+      dz=-flightPose.advance
+      dx=(rampLip.x-rampFoot.x)*flightPose.advance/deck.length
+      dy=(rampLip.y-rampFoot.y)*flightPose.advance/deck.length
+      camera.position.set(cx+dx,cy+dy,cz+dz)
+    }
     if(showFlight){
       const pitch=p.airPitch+flightPose.pitch
-      chassisPose(hero,p,p.x,heroY+flightPose.rise,0,bodyGrade+pitch,modelYaw,bodyBank,pitch,
+      chassisPose(hero,p,lane+dx,heroY+flightPose.rise+dy,dz,bodyGrade+pitch,modelYaw-(sprung?.yaw||0),bodyBank,pitch,
         p.airY+flightPose.rise,race.setup?.cgHeight,rollBody+(flightPose.roll||0),endBody+(flightPose.end||0),supportX,supportZ)
     }
     const supportExterior=arcade&&!race.cinematic&&!race.worldReplay&&!race.match&&!race.openLAN&&!race.localRiders?.length&&hero.visible&&!studio&&!rear&&
       nearHighwaySupport(race.surface?.version,p,hero.position.y)&&supportHighwayWheels(hero,at,tmp,grade)
     try{
+      sprung?.apply(hero.children[0])
       staging?.menu?.(scene)
       lens.draw(scene,camera,fromSeat?rush*.48:rush,
         fromSeat?renderer=>seatCamera.render(renderer,p,rack.angle,hero.userData.paint,u.submerged.value,w,h,race.setup?.redline):
         fp&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,race.time,look):undefined)
     }finally{
+      if(deck){camera.position.set(cx,cy,cz);camera.updateMatrixWorld()}
+      sprung?.restore(hero.children[0])
       if(showFlight||supportExterior){
         chassisPose(hero,p,p.x,heroY,0,bodyGrade+p.airPitch,modelYaw,bodyBank,p.airPitch,p.airY,race.setup?.cgHeight,rollBody,endBody,supportX,supportZ)
       }

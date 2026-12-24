@@ -16,14 +16,38 @@ const soft=value=>{
 const renderPitch=(game,p)=>!game.city&&p.dynamics?.deflection!=null&&
   Number.isFinite(p.dynamics.flightAngle)?p.dynamics.flightAngle:p.airPitch
 
+// One borrowed snapshot per local presenter. Only the sprung child moves;
+// preserve any independently computed landing shock and restore it exactly.
+class BodyRemainder {
+  apply(spring){
+    this.height=spring.position.y;this.tilt=spring.rotation.x;this.lean=spring.rotation.z
+    spring.position.y=this.height+this.heave
+    spring.rotation.set(this.tilt+this.pitch,spring.rotation.y,this.lean+this.roll)
+  }
+  restore(spring){
+    spring.position.y=this.height
+    spring.rotation.set(this.tilt,spring.rotation.y,this.lean)
+  }
+}
+
 export class LocalFlightPose {
   owner=null
   output={rise:0,pitch:0}
+  body=new BodyRemainder()
   clear(){this.owner=null}
   previous(game){
     const p=game.player
-    this.owner=p.airborne&&Number.isFinite(p.flight)&&p.flight>=0?game:null
-    if(!this.owner)return
+    this.owner=game
+    this.airborne=p.airborne
+    this.setup=game.setup
+    this.pulse=p.roadPulse
+    this.s=p.s
+    this.deckPitch=p.airPitch
+    this.x=p.x
+    this.yaw=p.yaw
+    this.bodyPitch=p.pitch
+    this.bodyRoll=p.roll
+    this.heave=p.dynamics?.deflection??p.strut??0
     this.player=p
     this.course=game.course
     this.warps=game.warps
@@ -44,11 +68,51 @@ export class LocalFlightPose {
     else if(result.end!=null)delete result.end
     if(p.tumbleRoll!=null)result.roll=0
     else if(result.roll!=null)delete result.roll
+    if(result.body)result.body=null
+    if(result.deck)result.deck=null
     if(this.owner!==game||this.player!==p||this.course!==game.course||this.warps!==game.warps||
       this.hits!==p.hits||this.gameHits!==game.hits||this.landings!==p.landings||
-      !p.airborne||!(Math.abs(game.time-this.time-stepSeconds)<=1e-6)||
-      !(Math.abs(p.flight-this.flight-stepSeconds)<=1e-6)||
+      p.airborne!==this.airborne||!(Math.abs(game.time-this.time-stepSeconds)<=1e-6)||
       !Number.isFinite(fraction)||fraction< -1e-8||fraction>1)return result
+    // The suspension and yaw are still moving between ticks on the road and
+    // in the air. Submit a bounded secant for the remaining fraction only.
+    // Do not anticipate a bump, rigid-body contact or a changed setup. In
+    // City the camera and hero already share one x/z translation; on a
+    // banked pass the existing deck sample owns the lateral contact point.
+    if(fraction>1e-8&&this.setup===game.setup&&this.pulse===p.roadPulse&&p.alive!==false&&!(p.recovery>0)&&!(p.railGap<.65)&&
+      !p.prototype&&!p.tumbleRoll&&!p.tumblePitch&&!this.roll&&!this.end&&
+      (!p.airborne||(this.flight>=0&&Math.abs(p.flight-this.flight-stepSeconds)<=1e-6&&p.airY>.40))){
+      const x=game.city||game.course?.banked?0:p.x-this.x,yaw=game.course?.banked?0:wrapRoll(p.yaw-this.yaw)
+      const pitch=p.pitch-this.bodyPitch,roll=p.roll-this.bodyRoll,heave=(p.dynamics?.deflection??p.strut??0)-this.heave
+      if(Math.abs(x)<.65&&Math.abs(yaw)<.12&&Math.abs(pitch)<.03&&Math.abs(roll)<.04&&Math.abs(heave)<.035&&
+        (x||yaw||pitch||roll||heave)){
+        const body=this.body
+        body.lane=x*fraction;body.yaw=yaw*fraction;body.heave=heave*fraction
+        body.pitch=pitch*fraction;body.roll=roll*fraction
+        result.body=body
+      }
+    }
+    // A car going up a real stationary launch deck is supported, not yet in
+    // free flight. Move *along* that very same face only after two on-deck
+    // samples. Never lift vertically off the tyres, predict a different deck,
+    // cross the lip or extend a side swipe / moving transporter.
+    if(!p.airborne&&fraction>1e-8&&!game.city&&!game.course&&this.height>0&&p.airY>this.height&&
+      p.alive!==false&&!p.recovery&&!p.tumbleRoll&&!p.tumblePitch&&this.setup===game.setup&&this.pulse===p.roadPulse){
+      const ds=p.s-this.s
+      if(ds>0&&ds<1.3)for(const r of game.ramps||[]){
+        if(r.truck||!(r.length>0&&r.height>0&&Math.abs(this.x-r.x)<=1.4&&
+          Math.abs(p.x-r.x)+Math.abs(p.x-this.x)<=1.4))continue
+        const lip=r.s-p.s,grade=r.height/r.length
+        if(!(lip>0&&lip+ds<=r.length&&Math.abs(p.airY-(r.height-lip*grade))<=1e-6&&
+          Math.abs(this.height-(r.height-(lip+ds)*grade))<=1e-6))continue
+        result.deck=r
+        result.advance=Math.min(ds*fraction,lip)
+        result.rise=result.advance*grade
+        result.pitch=Math.min(Math.max(0,Math.atan(grade)-p.airPitch),Math.max(0,p.airPitch-this.deckPitch)*result.advance/ds)
+        break
+      }
+    }
+    if(!p.airborne||!(this.flight>=0&&Math.abs(p.flight-this.flight-stepSeconds)<=1e-6))return result
     const dy=(game.city?p.altitude:p.airY)-this.height,dp=renderPitch(game,p)-this.pitch
     // Do not anticipate contact, and reject a discontinuity instead of
     // pulling it forward into the current frame.
