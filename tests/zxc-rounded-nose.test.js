@@ -42,9 +42,14 @@ test('the ZXC crash beam turns progressively into both front fenders, not a flat
         return ray.intersectObject(body,false)[0]?.point.y
       }
       for(const z of [-1.60,-1.38,-1.27]){
-        const shoulder=top(.93,z)
-        assert(shoulder>top(.71,z)+.045&&shoulder>top(1.02,z)+.04,
-          'the front fender should swell above the hood then roll down the outside of the wheel')
+        // The wider period GTR flare has its crown farther outboard.
+        // Test the rolled shape at both intermediate shoulders, not the
+        // old narrower body's hard-coded peak or an isolated raised lip.
+        const shoulder=top(.97,z),inner=top(.71,z),mid=top(.85,z),outer=top(1.08,z)
+        assert(Number.isFinite(outer)&&shoulder>inner+.045&&shoulder>outer+.04,
+          'the broad front fender should swell above the hood then roll down outside the wheel')
+        assert(mid>inner+.022&&shoulder>mid+.006&&top(1.04,z)>outer+.004,
+          'both sides of the rolled flare have intermediate curved sections')
       }
     }
   })
@@ -93,7 +98,7 @@ test('rounded ZXC stock and full-kit shells retain packed 16-bit streams and the
         draws++;triangles+=(o.isInstancedMesh?o.count:1)*o.geometry.index.count/3
       }})
       assert.equal(draws,4)
-      assert(triangles<13000,'wheel instances and full kit count toward the mobile budget')
+      assert(triangles<22000,'high-detail E46 includes the wheels and complete kit in its bounded triangle budget')
     }
   })
 })

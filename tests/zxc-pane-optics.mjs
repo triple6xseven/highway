@@ -32,8 +32,8 @@ try{
     }
     const views=[]
     for(const [name,eye,aim] of [
-      ['front',[0,1.18,-4],[0,1.18,-.6]],['rear',[0,1.18,4],[0,1.18,1]],
-      ...[-1,1].flatMap(s=>[-.17,.64].map(z=>['side '+s+':'+z,[s*4,1.13,z],[0,1.13,z]]))
+      ['front',[0,1.065,-4],[0,1.065,-.5]],['rear',[0,1.065,4],[0,1.065,1.4]],
+      ...[-1,1].flatMap(s=>[-.17,.75].map(z=>['side '+s+':'+z,[s*4,1.055,z],[0,1.055,z]]))
     ]){
       cam.position.set(...eye);cam.lookAt(...aim)
       const black=sample(0),white=sample(1)
