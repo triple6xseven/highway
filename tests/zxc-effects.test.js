@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {Object3D,Scene} from 'three'
+import {Object3D,Scene,Raycaster,Vector3} from 'three'
+import {makeCar} from '../src/cars.js'
 import {makeEffects} from '../src/effects.js'
 import {optics} from '../src/illumination.js'
 
@@ -30,11 +31,27 @@ test('Side-exit jets and all associated effects share one direction and reset wh
   assert.equal(rush.material.uniforms.pipeSide,uniforms.pipeSide)
 })
 
-test('ZXC combined rear lamp glow sits over its split GTR tail-lamp assembly',()=>{
-  const [[x,y,z,rx,ry]]=optics[31]
-  assert(x>.68&&x<.73&&y>.69&&y<.75)
-  assert(x-rx<.45&&x+rx>.91&&z>2.24&&z<2.30)
-  assert(y-ry<.645&&y+ry>.80)
+test('ZXC two restrained tail-light halos follow the individual lower E46 red cells',()=>{
+  const [inner,outer]=optics[31]
+  assert.equal(optics[31].length,2)
+  assert(inner[0]>.47&&inner[0]<.56&&outer[0]>.70&&outer[0]<.81)
+  for(const [x,y,z,rx,ry,gain] of [inner,outer]){
+    assert(y-ry>.60&&y+ry<=.7561,'halo never washes over the upper clear strip')
+    assert(z>2.21&&z<2.24&&rx<.2&&gain<.65)
+  }
+  assert(inner[0]+inner[3]<outer[0]+outer[3],'separate cell extents')
+  const car=makeCar(0xc2cbd8,'hero',31,{},true),ray=new Raycaster()
+  try{
+    car.updateMatrixWorld(true)
+    const body=car.children[0].children[0]
+    for(const s of [-1,1])for(const [x,y,z] of optics[31]){
+      ray.set(new Vector3(s*x,y,3),new Vector3(0,0,-1))
+      const hit=ray.intersectObject(body,false)[0]
+      assert(hit&&body.geometry.attributes.finish.getW(hit.face.a)===2,'each halo is centred on real red glazing')
+      assert(hit.point.z<=z+.002&&z-hit.point.z<.065,'halo stays near the lamp depth')
+    }
+  }finally{car.userData.release()}
+
 })
 
 test('side wake follows longitudinal slipstream rather than camera, City speed magnitude or rush overlay',()=>{

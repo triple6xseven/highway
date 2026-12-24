@@ -45,3 +45,34 @@ test('bumper impact moulding wraps around the quarter at belt height, with a tuc
     assert(rail-width(.18)>.020,'lower bumper rolls inboard below the strip')
   }
 }))
+
+test('touring bumper has two recessed lower grilles and tall outboard brake-air meshes',()=>body(hit=>{
+  const grate=({finish})=>finish>=0&&finish<.15
+  for(const s of [-1,1]){
+    // Cooling outlets are separate from the centre valance and the actual
+    // side-mounted exhausts. Probe the floor, rolled lower rim and upper rim.
+    for(const x of [.55,.66,.77]){
+      const slot=hit(s*x,.225),heel=hit(s*x,.196),lip=hit(s*x,.271)
+      assert(grate(slot),'horizontal race grille has a dark mesh floor')
+      assert.equal(heel.finish,6);assert.equal(lip.finish,6)
+      assert(heel.z-slot.z>.027&&lip.z-slot.z>.019,'both sides of the grille are physically recessed')
+    }
+    for(const x of [.93,.95,.97])for(const y of [.245,.33])
+      assert(grate(hit(s*x,y)),'outer vertical opening spans the widebody corner')
+    assert.equal(hit(s*.32,.234).finish,6,'center remains solid with no rear tailpipes')
+  }
+}))
+
+test('upright E46 lens has a tapered upper clear chamber, and the wide quarter extends beyond it',()=>body((hit,side)=>{
+  for(const s of [-1,1]){
+    const upper=hit(s*.75,.85),red=hit(s*.75,.62),taper=hit(s*.93,.79)
+    assert(upper.finish>0&&upper.finish<1,'tall pale chamber extends beyond a narrow modern light stripe')
+    assert.equal(red.finish,2,'wide red base')
+    assert.equal(taper.finish,6,'upper chamber slopes inward and leaves room for the wide fender')
+    assert.equal(hit(s*.93,.70).finish,2,'lower red lens is wider than its upper clear chamber')
+    assert(hit(s*1.06,.517).z>2.12,'the wide bumper return extends beyond the lamp body')
+    assert.equal(side(s,.706,2.104).finish,2,'red optical cover wraps across the real shoulder')
+    const cap=side(s,.706,2.060)
+    assert.notEqual(cap.finish,2,'wrapped lens closes without a projecting red spear')
+  }
+}))
