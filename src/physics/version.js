@@ -29,8 +29,13 @@ export const pivotRuleset=crestRuleset+'-pivot2'
 export const taxiRuleset=pivotRuleset+'-taxi2'
 // A rolling, physically settled drift can re-enter scoring after a spin.
 // Freeze earlier input tapes: this latch also participates in low-speed forces.
-export const ruleset=taxiRuleset+'-rejoin2'
-export const hasRollingRecoveryRules=version=>version===ruleset
+export const rejoinRuleset=taxiRuleset+'-rejoin2'
+// The earlier catch required a nearly straight pose, and the score judge
+// treated +pi to -pi as a discontinuity. A new revision preserves all
+// existing tapes and saves while allowing an actual controlled catch.
+export const ruleset=rejoinRuleset+'-catch3'
+export const hasCatchRules=version=>version===ruleset
+export const hasRollingRecoveryRules=version=>version===rejoinRuleset||hasCatchRules(version)
 export const hasTaxiTuneRules=version=>version===taxiRuleset||hasRollingRecoveryRules(version)
 export const hasPivotRules=version=>version===pivotRuleset||hasTaxiTuneRules(version)
 export const hasCrestRules=version=>version===crestRuleset||hasPivotRules(version)

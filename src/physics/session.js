@@ -5,7 +5,7 @@ import { initVehicle, stepVehicle } from './vehicle.js'
 import {gravity,touchdown,liftOff,airborneRotation} from './suspension.js'
 import { getSetup, validateTuning } from './profiles.js'
 import { createJudge } from './drift-score.js'
-import { hasRollingRecoveryRules, hasTaxiTuneRules, hasPivotRules, hasContactRules, hasAirRules, hasAxleRules, hasDrive3Rules, hasEndRules, hasDriverSport, continuousSupport, hasWorkshopRules, firstRuleset, previousRuleset, presetName, ruleset, zxcRuleset, rulesetFor, scoreRulesetFor } from './version.js'
+import { hasCatchRules, hasRollingRecoveryRules, hasTaxiTuneRules, hasPivotRules, hasContactRules, hasAirRules, hasAxleRules, hasDrive3Rules, hasEndRules, hasDriverSport, continuousSupport, hasWorkshopRules, firstRuleset, previousRuleset, presetName, ruleset, zxcRuleset, rulesetFor, scoreRulesetFor } from './version.js'
 import {orbitalContact,orbitalAir} from './orbital-contact.js'
 
 const fraction=value=>Number.isFinite(value)?Math.min(1,Math.max(0,value)):1
@@ -59,6 +59,7 @@ function installDrive(race,preset,tuning,analog,version=ruleset){
     // Drift/Downhill share the ribbon solver, not the Highway brake-pivot
     // controls. Independently allow a physically caught spin to release.
     road.rollingRecovery=hasRollingRecoveryRules(version)
+    road.controlledRecovery=hasCatchRules(version)
     race.judge=createJudge(p)
   }
   return true
@@ -190,9 +191,16 @@ export function driveCourse(race,dt,command){
     if(!p.s)p.reverseSpeed=0
   }
   stepVehicle(p,dt,command,race.setup,road)
+  // The wheel solver has integrated the displacement using these exact
+  // velocities. Landing attenuation happens *after* that integration.
+  // Emit a one-tick internal proof only at an actual touchdown; never
+  // serialize it or accept it in input/record packets.
+  const air=p.airborne,landingV=p.v,landingVX=p.vx
   const setup=hasDrive3Rules(road.version)?race.setup:null
   if(banked)orbitalAir(p,course,road,dt,setup)
   else if(course)passCrest(p,course,s,road,dt,setup)
+  if(air&&!p.airborne&&hasCatchRules(road.version))
+    return {v:landingV,vx:landingVX,s:p.s,x:p.x}
 }
 
 function passCrest(p,course,from,road,dt,setup){

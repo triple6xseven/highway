@@ -128,7 +128,15 @@ export function stepVehicle(p,dt,command=empty,setup,road=empty) {
   // forward, grip on both axles and small sideslip AND yaw velocity, so just
   // passing through the forward heading mid-rotation cannot clear the latch.
   if((road.brakePivot||road.rollingRecovery)&&d.recovering&&!body&&!p.airborne&&d.frontLoad>0&&d.rearLoad>0&&
-    u>5&&v>5&&Math.abs(p.yaw)<.30&&Math.abs(p.slip)<.08&&Math.abs(d.yawRate)<.35)d.recovering=0
+    u>5&&v>5&&Math.abs(d.yawRate)<.35){
+    const straight=Math.abs(p.yaw)<.30&&Math.abs(p.slip)<.08
+    // A genuine forward catch may still be a shallow controlled slide.
+    // Requiring perfectly straight tyres prevented another legal drift;
+    // a spinning, airborne or wall-scraping car still cannot qualify.
+    const controlled=road.controlledRecovery&&Math.abs(p.yaw)<.60&&Math.abs(p.slip)<.42&&
+      Math.abs(p.heading)<.22&&(p.railGap==null||p.railGap>.05)&&p.impact<.02
+    if(straight||controlled)d.recovering=0
+  }
   if (!body&&!burn&&!p.airborne && speed<.28) {
     if (d.recovering || (p.boost<.01 && (p.brake>.03 || p.handbrake>.03 || speed<.05))) {
       p.v=p.vx=p.heading=d.longitudinal=d.lateral=d.frontWheel=d.rearWheel=d.yawRate=0

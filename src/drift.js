@@ -3,6 +3,7 @@ import { stepWeather } from './conditions.js'
 import { driveCourse } from './physics/session.js'
 import { railContact,settleImpact } from './physics/collision.js'
 import { scoreDrift } from './physics/drift-score.js'
+import { hasCatchRules } from './physics/version.js'
 import { curvatureAt } from './drift-track.js'
 
 // All angles are radians, positive to the right. The velocity heading and
@@ -159,8 +160,8 @@ export class Drift {
     return true
   }
 
-  award(dt,rail=false) {
-    if(this.judge)return scoreDrift(this,dt,rail)
+  award(dt,rail=false,landing=null,angularProof=false) {
+    if(this.judge)return scoreDrift(this,dt,rail,landing,angularProof)
     const p = this.player
     const slip = Math.abs(p.slip)
     const sign = Math.sign(p.slip)
@@ -200,8 +201,18 @@ export class Drift {
     this.cooldown = Math.max(0, this.cooldown-dt)
     p.impact = Math.max(0, p.impact-this.impactPeak*dt/.32)
     const traction=stepWeather(this)
-    const fromX=p.x
-    if(this.handling)driveCourse(this,dt,input)
+    const fromX=p.x,fromS=p.s
+    // Rare large angular transitions (e.g. a spinning airborne car just
+    // after a rail impulse) can exceed the old per-tick angle ceiling.
+    // Capture the actual starting state before integrating, and bind it
+    // to the judge's previous observed pose. A pose jump between steps
+    // cannot acquire this internal continuity witness.
+    const fromSlip=p.slip,fromYaw=p.yaw,fromHeading=p.heading,fromRate=p.dynamics?.yawRate
+    const fromV=p.v,fromVX=p.vx,fromCurvature=this.curvature
+    const j=this.judge,continuous=hasCatchRules(this.surface?.version)&&j&&
+      j.s===fromS&&j.x===fromX&&j.slip===fromSlip
+    let landing
+    if(this.handling)landing=driveCourse(this,dt,input)
     else {
       const setup = setups[familyOf(p.variant)] || setups[0]
       const accel = drive(p, setup, input, dt, traction)
@@ -209,6 +220,16 @@ export class Drift {
     }
     this.curvature = this.course?this.course.curvature(p.s):curvatureAt(p.s)
     const rail=this.guardrail(fromX)
-    this.award(dt,rail)
+    let angularProof=false
+    if(continuous&&!rail&&dt>0&&dt<=.05&&Math.abs(p.slip-fromSlip)>.03+dt*6&&
+      Math.abs(p.slip)<=Math.PI&&Math.abs(fromSlip)<=Math.PI&&
+      Math.abs(Math.atan2(fromVX,fromV)-fromHeading)<.012&&Math.cos(fromYaw-fromHeading-fromSlip)>.99992){
+      // Independent kinematic check of the actual integrator rotation,
+      // with the road tangent removed. Only the exact physical step can
+      // explain a large angular change; the spatial gates remain intact.
+      const error=p.yaw-fromYaw-.5*(fromRate+p.dynamics.yawRate)*dt+fromCurvature*(p.s-fromS)
+      angularProof=Math.abs(Math.atan2(Math.sin(error),Math.cos(error)))<.003
+    }
+    this.award(dt,rail,landing,angularProof)
   }
 }

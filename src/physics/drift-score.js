@@ -1,4 +1,5 @@
 import { clamp } from './assists.js'
+import { hasCatchRules } from './version.js'
 
 // The judge observes the simulation. It never writes to the car or its inputs.
 // Only numbers and booleans are stored so a saved chain can resume mid-corner.
@@ -33,20 +34,30 @@ function breakChain(race,reason) {
 }
 
 const corridor={min:0,max:0,lane:0}
-export function scoreDrift(race,dt,hitRail=false) {
+export function scoreDrift(race,dt,hitRail=false,landing=null,angularProof=false) {
   const p=race.player,d=p.dynamics,j=race.judge
   const ds=p.s-j.s, dx=p.x-j.x, angle=Math.abs(p.slip)
-  const delta=p.slip-j.slip
+  const rawDelta=p.slip-j.slip
+  // Slip is canonical on a circle. The same 2-degree physical motion at
+  // the ±pi seam must not become a 358-degree fraudulent pose jump.
+  // Non-canonical injected values must still fail the original gate.
+  const circular=hasCatchRules(race.surface?.version)&&Math.abs(p.slip)<=Math.PI&&Math.abs(j.slip)<=Math.PI
+  const delta=circular?(rawDelta>Math.PI?rawDelta-2*Math.PI:rawDelta< -Math.PI?rawDelta+2*Math.PI:rawDelta):rawDelta
   j.s=p.s
   j.x=p.x
   j.slip=p.slip
   const k=race.curvature
   const advance=ds*(1-k*p.x)
+  const touched=hasCatchRules(race.surface?.version)&&landing!=null
+  const contactProof=touched&&!hitRail&&landing.s===p.s&&landing.x===p.x&&
+    Number.isFinite(landing.v)&&Number.isFinite(landing.vx)
+  const expectedV=contactProof?landing.v:p.v,expectedVX=contactProof?landing.vx:p.vx
+  const angularWitness=hasCatchRules(race.surface?.version)&&angularProof===true
   const plausible=dt>0 && dt<=.05 && advance>=0 &&
-    Math.abs(advance-p.v*dt)<.018+dt*dt*60 && Math.abs(dx-p.vx*dt)<.018+dt*dt*60 &&
-    Math.abs(delta)<.03+dt*6 && Math.abs(Math.atan2(p.vx,p.v)-p.heading)<.012 &&
+    Math.abs(advance-expectedV*dt)<.018+dt*dt*60 && Math.abs(dx-expectedVX*dt)<.018+dt*dt*60 &&
+    (Math.abs(delta)<.03+dt*6 || angularWitness) && Math.abs(Math.atan2(p.vx,p.v)-p.heading)<.012 &&
     Math.cos(p.yaw-p.heading-p.slip)>.99992
-  if(!plausible || race.cooldown>0 || !p.alive || p.airborne || d.recovering ||
+  if(!plausible || race.cooldown>0 || !p.alive || p.airborne || touched || (angularWitness&&Math.abs(delta)>=.03+dt*6) || d.recovering ||
      angle>1.08 || Math.abs(d.yawRate)>3.6 || p.v<5 || Math.abs(p.heading)>.65) {
     // Side impacts project the car onto the rail after integration. The
     // normal impulse can change pose discontinuously, never forward progress.
