@@ -534,7 +534,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   const selectScenery=retainedScenery.select
   const rampFoot=new T.Vector3(),rampLip=new T.Vector3()
   let lastView='',lastRace,musicReactiveLast=false
-  const startPos=new T.Vector3()
+  const startPos=new T.Vector3(),eclipseCameraBounds={}
   let startAngle=0,startFov=0,startX=.5,startHorizon=0,startSun=0,launch=false
   function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null,preview=null,look=null,showroom=null,leader=null,summit=null,flightPose=null,spectrum=null){
     if(surfaceSuspended||lifetime.signal.aborted)return
@@ -579,10 +579,12 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     const match=race.match??race.ghost
     const arcade=!menu&&(race instanceof Arcade||race.freeway===true)
     const course=menu?null:race.course
-    const far=course?.index===14?orbitalFarCamera:520
+    const far=course?.index===14?orbitalFarCamera:course?.index===15?720:520
     if(camera.far!==far){camera.near=.1;camera.far=far;camera.updateProjectionMatrix()}
     original.visible=!course
     mountains.visible=!!course
+    const eclipse=course?.index===15
+    if(eclipse)course.corridorBounds(s,p.x,eclipseCameraBounds)
     const heading=course?course.heading:headingAt
     const grade=course?Math.atan(course.grade(s)):arcade?Math.atan((arcadeHeight(s+1)-arcadeHeight(s-1))*.5):0
     const banked=paintedDeck=course?.banked===true?course:null
@@ -843,7 +845,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
         horizon=.432+p.pitch*.51*comfort-.25*p.airPitch*comfort-.013*p.airY
       }else if(rear){
         const depth=portrait?8.7:7.6
-        const lateral=clamp(chaseX+depth*Math.sin(yaw)*.5,-15.1,15.1)
+        const lateral=clamp(chaseX+depth*Math.sin(yaw)*.5,eclipse?eclipseCameraBounds.min+1.6:-15.1,eclipse?eclipseCameraBounds.max-1.6:15.1)
         const height=Math.min(4.4,3.15*span)+air*.94+heave
         camera.position.set(lateral,height+(arcade?arcadeHeight(s+depth)-arcadeHeight(s):depth*Math.tan(grade)*.89),-depth)
         horizon=(portrait?.414:.363)-air*.012-(viewport?.091:0)
@@ -851,8 +853,8 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
         const high=hero.userData.tallWing
         const depth=mountainDepth(close,portrait,high,viewport,comfort,cue,cameraAir)+(cinema?chaseMount.distance:0)
         const rail=cinema?chaseMount.lane+chaseMount.shoulder:chaseX
-        const limit=course?.index===15?13:course?.index===16?10.3:4.18
-        const lateral=course?clamp(rail-depth*Math.sin(frameYaw)*.76,-limit,limit):drifting?clamp(rail-depth*Math.sin(frameYaw)*.82,-7.12,7.12):arcade?clamp(rail-depth*Math.sin(frameYaw)*.49,-15.1,15.1):rail
+        const limit=course?.index===16?10.3:4.18
+        const lateral=course?clamp(rail-depth*Math.sin(frameYaw)*.76,eclipse?eclipseCameraBounds.min+1.6:-limit,eclipse?eclipseCameraBounds.max-1.6:limit):drifting?clamp(rail-depth*Math.sin(frameYaw)*.82,-7.12,7.12):arcade?clamp(rail-depth*Math.sin(frameYaw)*.49,-15.1,15.1):rail
         const eye=Math.min(3.84,(arcade?2.79:drifting?2.74:2.35)*span)+(high?.98:0)
         const lift=high?stockRackLift(depth,eye):0
         if(lift)rackPitch=Math.atan2(lift,depth)
@@ -868,8 +870,8 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
         chaseLead.update(heading,s,headingNow,bend,p.v,p.slip,dt,changed)
         const depth=.32*chaseLead.opening
         camera.rotation.y-=chaseLead.yaw
-        const limit=course?.index===15?13:course?.index===16?10.3:4.18
-        camera.position.x=clamp(camera.position.x+chaseLead.shoulder,-limit,limit)
+        const limit=course?.index===16?10.3:4.18
+        camera.position.x=clamp(camera.position.x+chaseLead.shoulder,eclipse?eclipseCameraBounds.min+1.6:-limit,eclipse?eclipseCameraBounds.max-1.6:limit)
         camera.position.z+=depth
         camera.position.y+=.10*chaseLead.opening-depth*Math.tan(grade)*.89
         horizon-=.012*chaseLead.opening

@@ -1,7 +1,9 @@
-import {eclipseIndex,eclipseFork} from './course-design/eclipse-cathedral.js'
+import {eclipseIndex} from './course-design/eclipse-cathedral-contract.js'
+import {cathedralDiagram} from './eclipse-cathedral-map.js'
+import {mountainRoute} from './mountain-contract.js'
 import {driveLabel} from './duel.js'
 import { handlingFor } from './drive-profile.js'
-import { routePoint,tougeLength,passIndex } from './touge-track.js'
+import { mountainSampler,tougeLength,passIndex } from './touge-track.js'
 import { formatTime,events,tougeKey,encodePass,passCheck } from './touge-run.js'
 import './touge.css'
 
@@ -18,32 +20,30 @@ function stored(key){
   try{return localStorage.getItem(key)}catch{return null}
 }
 
-export function paintPassMap(){
-  const p={},x=[],z=[]
+function routeMapSvg(name,line,markers,branches=[]){
+  return `<svg id="routeMap" viewBox="0 0 480 130" aria-label="${name}" role="img">
+    <defs><linearGradient id="passInk"><stop stop-color="#6ffff1"/><stop offset="1" stop-color="#ff78b9"/></linearGradient></defs>
+    <polyline stroke="#9464fc" opacity=".17" stroke-width="14" points="${line}"/>
+    <polyline stroke="url(#passInk)" stroke-width="3.6" points="${line}"/>
+    ${branches.map(({color,points})=>`<polyline fill="none" stroke="${color}" stroke-width="2.4" points="${points}"/>`).join('')}
+    ${markers.map((point,i)=>`<circle cx="${point.split(',')[0]}" cy="${point.split(',')[1]}" r="${i%4?3:6}" fill="${i%4?'#faf8ff':i?'#ff8fc4':'#63ffeb'}" stroke="#1b1640" stroke-width="2"/>`).join('')}
+  </svg>`
+}
+
+export function paintPassMap(index=passIndex){
+  if(index===eclipseIndex){
+    const {line,branches,markers}=cathedralDiagram()
+    return routeMapSvg('Eclipse Cathedral three-path course map',line,markers,branches)
+  }
+  const track=mountainSampler(index),p={},x=[],z=[]
   for(let i=0;i<=tougeLength;i+=5){
-    routePoint(i,0,p)
+    track.point(i,0,p)
     x.push(p.x)
     z.push(-p.z)
   }
   const low=Math.min(...x),high=Math.max(...x)
-  const point=index=>[16+z[index]*448/z.at(-1),17+(high-x[index])*95/(high-low)].map(v=>v.toFixed(2)).join(',')
-  const branches=passIndex===eclipseIndex?[-10.6,0,10.6].map((lane,i)=>{
-    const points=[]
-    for(let station=eclipseFork[0];station<=eclipseFork[3];station+=5){
-      const blend=Math.max(0,Math.min(1,(station-eclipseFork[0])/160,(eclipseFork[3]-station)/160))
-      routePoint(station,lane*blend,p)
-      const q=p
-      points.push([16-q.z*448/z.at(-1),17+(high-q.x)*95/(high-low)].map(v=>v.toFixed(2)).join(','))
-    }
-    return `<polyline stroke="${['#e9b789','#ff81d6','#78eaff'][i]}" stroke-width="2.4" points="${points.join(' ')}"/>`
-  }).join(''):''
-  return `<svg id="routeMap" viewBox="0 0 480 130" aria-label="${passIndex===eclipseIndex?'Eclipse Cathedral three-path course map':'Midnight Touge course map'}" role="img">
-    <defs><linearGradient id="passInk"><stop stop-color="#6ffff1"/><stop offset="1" stop-color="#ff78b9"/></linearGradient></defs>
-    <polyline stroke="#9464fc" opacity=".17" stroke-width="14" points="${x.map((_,i)=>point(i)).join(' ')}"/>
-    <polyline stroke="url(#passInk)" stroke-width="3.6" points="${x.map((_,i)=>point(i)).join(' ')}"/>
-    ${branches}
-    ${[0,120,240,360,480].map((j,i)=>`<circle cx="${point(j).split(',')[0]}" cy="${point(j).split(',')[1]}" r="${i%4?3:6}" fill="${i%4?'#faf8ff':i?'#ff8fc4':'#63ffeb'}" stroke="#1b1640" stroke-width="2"/>`).join('')}
-  </svg>`
+  const point=index=>[16+z[index]*448/z.at(-1),17+(high-x[index])*95/Math.max(1e-6,high-low)].map(v=>v.toFixed(2)).join(',')
+  return routeMapSvg(mountainRoute(index).name+' course map',x.map((_,i)=>point(i)).join(' '),[0,120,240,360,480].map(point))
 }
 
 function writeSlideBest(race){
@@ -63,7 +63,7 @@ export function installTouge(saved,{launch,close,school,menu,online}) {
   panel.setAttribute('role','dialog')
   panel.setAttribute('aria-labelledby','passTitle')
   panel.hidden=true
-  panel.innerHTML=`<div class="heading"><div><small>2.40 km · 139 m elevation</small><h2 id="passTitle">Midnight Touge</h2></div>
+  panel.innerHTML=`<div class="heading"><div><small id="passElevation">2.40 km · 139 m elevation</small><h2 id="passTitle">Midnight Touge</h2></div>
     <button id="leavePass" class="round" aria-label="Close Touge"><svg><use href="#i-close"/></svg></button></div>
     <div class="passBody">
     <div id="routeArt"><div id="passLabels"><span>Moon Gate</span><span>Lower Shrine</span></div>
@@ -86,7 +86,7 @@ export function installTouge(saved,{launch,close,school,menu,online}) {
   access.innerHTML=`<svg viewBox="0 0 24 24"><path d="M1 19l7-12 5 7 3-10 7 15zM5 13l3 1 2-3"/></svg>Touge`
   get('academyMenu').querySelector('.heading').insertBefore(access,get('academyClose'))
   let event='practice',direction=1,cache=null,reading=null,finishJob=null,parked=document.hidden
-  let pageAway=false,departed=false
+  let pageAway=false,departed=false,mapIndex=-1
   const receipts=new WeakMap()
   const modes=[...panel.querySelectorAll('[data-event]')]
   const sides=[...panel.querySelectorAll('[data-side]')]
@@ -94,6 +94,16 @@ export function installTouge(saved,{launch,close,school,menu,online}) {
   partner.id='partnerAngle'
   get('angleMeter').querySelector('i').append(partner)
   function refresh(read=false){
+    if(mapIndex!==passIndex){
+      mapIndex=passIndex
+      const track=mountainSampler(mapIndex)
+      get('routeMap').outerHTML=paintPassMap(mapIndex)
+      text(get('passTitle'),mountainRoute(mapIndex).name)
+      text(get('passElevation'),'2.40 km · '+Math.round(track.height(0)-track.height(tougeLength))+' m elevation')
+      const ends=get('passLabels').children
+      text(ends[0],track.section(0).name)
+      text(ends[1],track.section(tougeLength-.001).name)
+    }
     if(read&&!parked){
       const side=direction,index=passIndex,time=stored(tougeKey('attack',side,index))
       const owner={}

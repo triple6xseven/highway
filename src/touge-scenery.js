@@ -9,7 +9,7 @@ import { haloBounds,trimHalo } from './touge-halo-window.js'
 import {makeFarPass} from './touge-far.js'
 import {makeOrbitalDistance} from './touge-orbital-distance.js'
 import {basslineStyle,paintBasslineSteps,makeBasslineMeters} from './course-design/bassline-highway-scenery.js'
-import {eclipseStyle,paintEclipseSteps,eclipseEmergence,eclipseRiseOffset,eclipseHeavy,eclipseLodWeight,eclipseDistance,eclipseLodNear,eclipseLodFar} from './course-design/eclipse-cathedral-scenery.js'
+import {eclipseStyle,paintEclipseSteps,eclipseEmergence,eclipseRiseOffset,eclipseHeavy,eclipseMarks,eclipseHeroX,eclipseLodBlend,eclipseDistance,eclipseLodNear,eclipseLodFar} from './course-design/eclipse-cathedral-scenery.js'
 
 // Terrain is authored in route coordinates and batched into 120 m sections.
 // Each section is built once on first approach. On a new lap the mesh moves
@@ -91,7 +91,10 @@ function eclipseBody(range,poses,blend,fade){
         ${fade?'hwEye=(modelViewMatrix*vec4(transformed,1.)).xyz;':''}
       `)
     shader.fragmentShader='varying float eclipseClear; varying vec2 eclipseLOD;\n'+shader.fragmentShader
-      .replace('.72*hwRange','.90*hwRange')
+      .replace('.72*hwRange,hwRange','.94*hwRange,.995*hwRange')
+      .replace('#include <color_fragment>',`#include <color_fragment>
+        ${fade?'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.026,.019,.046),.62*smoothstep(.56*hwRange,.99*hwRange,length(hwEye)));':''}
+      `)
       .replace(/void\s+main\s*\(\s*\)\s*\{/,`$&
         if(eclipseClear<0.) discard;
         if(eclipseLOD.y!=0.){
@@ -116,11 +119,22 @@ function eclipseMaterials(u){
       .replace('hue=tint*fade;','fade*=smoothstep(0.,.65,eclipseLevel(position)); hue=tint*fade;'),
     fragmentShader:fragment})
   let lastStation
-  return {solid:eclipseBody(u.valleyRange,uniform,blend,true),near:eclipseBody(u.valleyRange,uniform,blend,false),halo,update(station){
-    if(station===lastStation)return
-    lastStation=station
-    eclipseEmergence.forEach((mark,i)=>{pose[2*i+2]=eclipseRiseOffset(station,mark)})
-    eclipseHeavy.forEach((mark,i)=>{blend.value[i]=eclipseLodWeight(station,mark)})
+  // The branches can be 130 metres apart even at the same station. Drive
+  // on the other road and a monument must use its *radial* cheaper detail.
+  const places=eclipseHeavy.map(s=>route.point(s,eclipseHeroX(...eclipseMarks.find(mark=>mark[0]===s)),new T.Vector3()))
+  const distances=new Float32Array(eclipseHeavy.length),delta=new T.Vector3()
+  const body=eclipseBody(u.valleyRange,uniform,blend,true)
+  return {solid:body,near:body,halo,distance(mark){return distances[eclipseHeavy.indexOf(mark)]},update(station,eye,lap){
+    if(station!==lastStation){
+      lastStation=station
+      eclipseEmergence.forEach((mark,i)=>{pose[2*i+2]=eclipseRiseOffset(station,mark)})
+    }
+    const lengthSq=lap.lengthSq()
+    for(let i=0;i<places.length;i++){
+      delta.subVectors(eye,places[i])
+      const d=distances[i]=delta.addScaledVector(lap,-Math.round(delta.dot(lap)/lengthSq)).length()
+      blend.value[i]=eclipseLodBlend(d)
+    }
   }}
 }
 // Draw-window and halo bounds use the swept interval from plinth to standing
@@ -1269,7 +1283,6 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     sync(course.index??passIndex)
     const station=course.station(s),theta=anchor?.turn??course.heading(s)
     const materials=active===15||active===16?materialsFor(active):null
-    materials?.update?.(station)
     if(anchor){
       const p=valley.position
       if(valley.rotation.y!==theta||p.x!==anchor.x||p.y!==anchor.y||p.z!==anchor.z){
@@ -1286,6 +1299,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
       eye.copy(camera.position).applyAxisAngle(up,-theta).add(p)
       valley.updateMatrix()
     }
+    materials?.update?.(station,eye,lap)
     // Test the same section bounds on both mountain modes. Move the
     // frustum into the valley frame once, including a reversed lap.
     if(active===14)orbital?.update(sampler,course,station,behind,valley.matrix,eye,lap)
@@ -1312,7 +1326,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
       const cycle=anchor?0:Math.round(delta.dot(lap)/period)
       const d2=delta.addScaledVector(lap,-cycle).lengthSq()
       let chunk=chunks[k]
-      if(d2>(range+154)**2){
+      if(d2>(range+(active===15?186:154))**2){
         if(chunk){
           chunk.visible=false
           if(compact&&chunk.userData.submitted&&d2>cold&&retryDistance[k]>620**2){
@@ -1326,7 +1340,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
         // Keep unseen sections behind the camera off the critical path.
         // Cover both shoulders, valley houses and the longer end caps.
         guard.center.copy(centres[k]).addScaledVector(lap,cycle)
-        guard.radius=anchor&&!k?264:anchor&&k===count-1?202:184
+        guard.radius=anchor&&!k?264:anchor&&k===count-1?202:active===15?214:184
         if(!frustum.intersectsSphere(guard)){
           if(d2<best){warm=k;best=d2}
           continue
@@ -1349,7 +1363,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
         body.material=margin>0&&delta.distanceToSquared(sphere.center)<margin*margin?materials?.near??near:materials?.solid??solid
         const lod=chunk.userData.lod
         if(lod){
-          const d=eclipseDistance(station,lod.station)
+          const d=materials?.distance?.(lod.station)??eclipseDistance(station,lod.station)
           const selected=d<=eclipseLodNear?lod.close:d>=eclipseLodFar?lod.distant:lod.both
           // drawWindow emits local range offsets into the selected immutable
           // section of the one full index buffer.

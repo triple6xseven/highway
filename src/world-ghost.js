@@ -5,11 +5,12 @@ import {recoveryLifetime} from './recovery-pulse.js'
 // Street coordinates use the nearest periodic image of the city.
 import {taggedAttitude,taggedRecovery,taggedYaw,writeAttitude,readAttitude} from './recorded-attitude.js'
 import {versions} from './physics/version.js'
-import {isSharedPass,passCourseLayout,tougeLength,tougeVersion} from './mountain-contract.js'
+import {mountainRoute,isSharedPass,passCourseLayout,tougeLength,tougeVersion} from './mountain-contract.js'
 import {cityScoring,cityVersion} from './city/record-format.js'
 import {carAt} from './city/record-identity.js'
 import {wrap,half} from './city/grid.js'
 import {forecasts,isMountainBoard,uphillBoard} from './pass-standings.js'
+import {eclipseIndex,eclipseBranchCenter,eclipseBranchBounds,eclipseCorridorBounds,eclipseSeparated} from './course-design/eclipse-cathedral-contract.js'
 
 export const ghostHeader=32,poseSize=16,poseLimit=4001
 export const ghostMax=ghostHeader+poseLimit*poseSize
@@ -80,6 +81,10 @@ export function markLocalPassTape(bytes,kind,index){
   const layout=passCourseLayout(kind,index)
   if(!layout||!(bytes instanceof Uint8Array)||bytes.byteLength<ghostHeader)return false
   const v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
+  // Rebuilt numbered layouts already have a source layout mark. An old
+  // world/personal film cannot be relabelled as a new physical ride.
+  if(mountainRoute(index)?.previousLayout>1&&
+    (v.getUint8(5)!==index||v.getUint8(25)!==layout||![worldLayoutMark,localMark].includes(v.getUint8(24))))return false
   v.setUint8(24,localMark)
   v.setUint8(25,layout)
   return true
@@ -117,7 +122,13 @@ function readGhostTape(buffer,kind,index,leader,local,worldLayout){
       (mountain?duration!==leader.time:['daily','pulse','slalom'].includes(kind)&&duration!==points)||
       ![50,100,200,400,800].includes(step)||n!==1+Math.ceil(duration/step))return null
   const tagged=taggedAttitude(v),halo=taggedRecovery(v)
-  let x=0,z=0
+  const cathedral=mountain&&index===eclipseIndex&&passCourseLayout(kind,index)===3
+  const station=uphillBoard(kind)?a=>tougeLength-a:a=>a
+  const branch={}
+  // Centimetre coordinates and the station-derived corridor edges can
+  // differ by a rounding unit. No multi-metre shoulder/gap allowance.
+  const rounding=.035
+  let x=0,z=0,priorLane=0,priorSplit=false
   for(let i=ghostHeader;i<v.byteLength;i+=poseSize){
     const a=cm(v,i),b=cm(v,i+3)
     if(tagged){
@@ -127,8 +138,18 @@ function readGhostTape(buffer,kind,index,leader,local,worldLayout){
     const limit=step*.19+2.5
     if(v.getUint16(i+10)>18000||Math.abs(v.getInt16(i+6))>30000)return null
     if(mountain){
-      if(a<0||a>tougeLength||Math.abs(b)>18||i===ghostHeader&&a!==0||
+      if(a<0||a>tougeLength||i===ghostHeader&&a!==0||
         i+poseSize===v.byteLength&&a!==tougeLength||i>ghostHeader&&Math.abs(a-x)>limit)return null
+      if(cathedral){
+        const s=station(a),split=eclipseSeparated(s)
+        const {min,max,lane}=eclipseCorridorBounds(s,b,branch)
+        if(b<min-rounding||b>max+rounding)return null
+        // At most one split span can be sampled per knot pair under the
+        // existing longitudinal displacement bound. Don't interpolate a
+        // non-recovery teleport across two already-separate roads.
+        if(split&&priorSplit&&lane!==priorLane&&!(v.getUint8(i+15)&128))return null
+        priorLane=lane;priorSplit=split
+      }else if(Math.abs(b)>18)return null
     }else if(Math.max(Math.abs(a),Math.abs(b))>half+.01||
         i>ghostHeader&&Math.hypot(wrap(a-x),wrap(b-z))>limit)return null
     x=a;z=b
@@ -163,6 +184,34 @@ function readGhostTape(buffer,kind,index,leader,local,worldLayout){
     }
     return yaw+f*(turn+(1-f)*(leftBend*(1-f)+rightBend*f))
   }
+  function filmLane(s,x){
+    if(eclipseSeparated(s))return eclipseCorridorBounds(s,x,branch).lane
+    // At a split approached during a recorded recovery choose the strip
+    // nearest the actual saved pose, rather than always jumping to centre.
+    let lane=0,distance=Infinity
+    for(let i=-1;i<=1;i++){
+      const d=Math.abs(x-eclipseBranchCenter(s,i))
+      if(d<distance){distance=d;lane=i}
+    }
+    return lane
+  }
+  function lateral(a,b,from,to,position,u,cut){
+    const sa=station(a),sb=station(b),s=station(position)
+    if(u===1)return to
+    if(!u&&sa===s)return from
+    const splitA=eclipseSeparated(sa),splitB=eclipseSeparated(sb),split=eclipseSeparated(s)
+    let lane=0,value=from+(to-from)*u
+    if(splitA||splitB||split){
+      lane=splitA||cut?filmLane(sa,from):splitB?filmLane(sb,to):filmLane(sa,from)
+      // Interpolate offsets on the curved, moving branch rather than
+      // drawing a straight chord across its canyon at 400/800 ms steps.
+      const offsetA=from-eclipseBranchCenter(sa,lane)
+      const offsetB=cut?offsetA:to-eclipseBranchCenter(sb,lane)
+      value=eclipseBranchCenter(s,lane)+offsetA+(offsetB-offsetA)*u
+    }
+    const bounds=split?eclipseBranchBounds(s,lane,branch):eclipseCorridorBounds(s,value,branch)
+    return Math.max(bounds.min,Math.min(bounds.max,value))
+  }
   function sample(ms,out,station,reach){
     const t=Math.max(0,Math.min(duration,ms))
     const frame=Math.min(n-2,Math.floor(t/step))
@@ -176,7 +225,8 @@ function readGhostTape(buffer,kind,index,leader,local,worldLayout){
     if(mountain&&reach!==undefined&&Math.abs(position-station)>reach)return
     out.a=position
     const r=cm(v,a+3),right=cm(v,b+3)
-    out.b=mountain?r+(right-r)*u:wrap(r+wrap(right-r)*u)
+    out.b=cathedral?lateral(l,left,r,right,position,u,!!(v.getUint8(b+15)&128)):
+      mountain?r+(right-r)*u:wrap(r+wrap(right-r)*u)
     out.yaw=smoothHeading(frame,a,b,u)
     out.height=(v.getInt16(a+6)*(1-u)+v.getInt16(b+6)*u)*.01
     out.v=(v.getUint16(a+10)*(1-u)+v.getUint16(b+10)*u)*.01

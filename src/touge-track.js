@@ -9,7 +9,7 @@ import lanternRest from './course-design/lantern-rest.js'
 import {blackSunDesign} from './course-design/black-sun.js'
 import orbitalDescent from './course-design/orbital-descent.js'
 import basslineHighway from './course-design/bassline-highway.js'
-import eclipseCathedral,{eclipseIndex,eclipseHalfWidth,eclipseCorridorGap,eclipseCorridorBounds,eclipseCorridors} from './course-design/eclipse-cathedral.js'
+import eclipseCathedral,{eclipseIndex,eclipseHalfWidth,eclipseCorridorGap,eclipseCorridorBounds,eclipseCorridors,eclipseBranchHalfWidth,eclipseBranchBounds} from './course-design/eclipse-cathedral.js'
 
 // Midnight Touge. s is horizontal arc length, x is positive to the right.
 // Uphill follows the same centreline in reverse. Each 2.4 km extension is
@@ -342,8 +342,13 @@ function defineCourse(direction,index){
     get divided(){return indexNow()===eclipseIndex},
     corridors:s=>indexNow()===eclipseIndex?eclipseCorridors(station(s)):[[-halfWidth(),halfWidth()]],
     corridorBounds:(s,x,out={})=>{
-      if(indexNow()===eclipseIndex)return eclipseCorridorBounds(station(s),x,out)
+      if(indexNow()===eclipseIndex){
+        eclipseCorridorBounds(station(s),x,out)
+        out.minSlope*=direction;out.maxSlope*=direction
+        return out
+      }
       out.min=-halfWidth();out.max=halfWidth();out.lane=0
+      out.minSlope=out.maxSlope=0
       return out
     },
     get layout(){return mountainRoutes[indexNow()].layout},
@@ -379,7 +384,7 @@ export function mountainRibbon(template,n,rows,split=false,divided=false) {
       const lane=Math.floor(i/n)-1,j=i%n,c=j*5,x=template[c+3],h=template[c+4]
       stripOffsets[i]=Math.sign(x)*(Math.abs(x)-railSource)
       stripHeights[i]=h
-      stripUV[i]=lane*10+Math.sign(x)*5+stripOffsets[i]
+      stripUV[i]=lane*(2*eclipseBranchHalfWidth)+Math.sign(x)*eclipseBranchHalfWidth+stripOffsets[i]
     }
     rowIndexCount=3*(n-1)*6
     indices=new Uint16Array((rows-1)*rowIndexCount)
@@ -430,6 +435,7 @@ export function mountainRibbon(template,n,rows,split=false,divided=false) {
     course.point(course.station(s),0,origin)
     return true
   }
+  const branch={}
   function write(limit){
     const s=station
     const start=ready
@@ -440,16 +446,19 @@ export function mountainRibbon(template,n,rows,split=false,divided=false) {
       const yaw=course.heading(s+d)-theta,co=Math.cos(yaw),sn=Math.sin(yaw)
       const cross=banked?Math.tan(course.bank(s+d)):0
       if(divided){
-        const gap=eclipseCorridorGap(course.station(s+d)),internal=gap/.9
-        const inner=5-2*gap/3,outer=5+4*gap/3
-        for(let col=0;col<n;col++){
-          const lane=Math.floor(col/stripCols)-1,right=col%stripCols>=stripCols/2
-          const border=lane===-1?(right?-outer:-eclipseHalfWidth):lane===0?(right?inner:-inner):(right?eclipseHalfWidth:outer)
-          const shape=lane===-1&&!right||lane===1&&right?1:internal
-          const x=border+stripOffsets[col]*shape,i=stride*(row*n+col)
-          vertices[i]=pos.x+co*x
-          vertices[i+1]=pos.y+stripHeights[col]*shape
-          vertices[i+2]=pos.z+sn*x
+        const physical=course.station(s+d)
+        const gap=eclipseCorridorGap(physical),internal=Math.min(1,gap/.9)
+        for(let lane=-1;lane<=1;lane++){
+          eclipseBranchBounds(physical,lane,branch)
+          for(let offset=0;offset<stripCols;offset++){
+            const col=(lane+1)*stripCols+offset,right=offset>=stripCols/2
+            const border=right?branch.max:branch.min
+            const shape=lane===-1&&!right||lane===1&&right?1:internal
+            const x=border+stripOffsets[col]*shape,i=stride*(row*n+col)
+            vertices[i]=pos.x+co*x
+            vertices[i+1]=pos.y+stripHeights[col]*shape
+            vertices[i+2]=pos.z+sn*x
+          }
         }
         continue
       }

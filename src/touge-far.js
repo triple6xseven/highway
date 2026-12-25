@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {eclipseBranchBounds} from './course-design/eclipse-cathedral.js'
 
 // Standalone routes own one extra depth-tested batch beyond their detailed
 // 120 m sections. These are distant landforms, never substitutes for the
@@ -28,9 +29,8 @@ const scenes={
     [203,-93,96,63,12],[425,122,115,84,20],[711,-140,144,68,13],[986,99,99,66,14],
     [1181,-132,116,75,12],[1503,116,125,66,17],[1761,-140,129,85,11],[1974,131,116,91,15],[2208,-115,114,49,15]]},
   15:{style:'cathedral',ink:[0x161323,0x35283f,0x5d456c],haze:0x382951,marks:[
-    [235,-160,80,74,90],[385,178,100,100,75],[580,-185,103,84,108],[750,204,120,115,98],
-    [925,-154,88,84,100],[1130,182,104,104,110],[1345,-190,105,95,119],[1535,209,124,111,125],
-    [1740,-167,90,90,108],[1950,172,111,100,98],[2190,-150,82,70,94],[2300,160,91,88,80]]},
+    [170,-178,80,71,86],[420,185,91,91,80],[730,-185,103,84,108],
+    [995,205,120,106,98],[1585,195,104,96,116],[1880,-199,105,95,119]]},
   16:{style:'bassline',ink:[0x0b1626,0x1e3650,0x466280],haze:0x15283d,marks:[
     [120,-148,78,66,100],[290,170,102,72,86],[510,-161,112,86,117],[710,178,106,82,102],[892,-166,108,74,128],[1100,164,94,83,98],[1272,-177,116,83,108],[1475,186,95,86,114],[1670,-174,92,76,108],[1880,172,111,85,134],[2075,-156,112,91,105],[2280,172,114,82,100]]},
   13:{style:'caldera',ink:[0x252839,0x434259,0x666477],haze:0x58546b,marks:[
@@ -118,7 +118,10 @@ export function buildFarPass(route,sampler){
   }
   const marks=spec.marks
   for(let i=0;i<marks.length;i++){
-    const [s,x,w,d,h]=marks[i];at(s,x)
+    const [s,sourceX,w,d,h]=marks[i]
+    let x=sourceX
+    if(route===15){const side=Math.sign(x),road=eclipseBranchBounds(s,side);x=(side<0?road.min:road.max)+sourceX-15*side}
+    at(s,x)
     const y=origin.y,k=Math.sign(x),turn=i%3
     if(spec.style==='salt'){
       plateau(y-10,w,d,h,0,0,k*5)
@@ -244,6 +247,28 @@ export function buildFarPass(route,sampler){
     }else{
       plateau(y-18,w,d,h,0,0,k*8)
       terrace(y+h*.38-18,w*.66,d*.54,h*.27,-w*.07,7,shade,edge)
+    }
+  }
+  if(route===15){
+    // Back ridge underlaps the near terrain, then climbs into the hazed
+    // horizon. Its longitudinal profile follows the actual branch edge, so
+    // a fork never opens a view straight into the end of a shared platform.
+    // 240 additional triangles, still one immutable depth-tested batch.
+    const water=new T.Vector3(),f=(s,k,t)=>Math.sin(Math.PI*2*s/2400*k+t)
+    for(const sign of [-1,1]){
+      for(let s=0;s<2400;s+=120){
+        at(s+60,0)
+        const row=t=>{
+          const road=eclipseBranchBounds(t,sign),outer=sign<0?road.min:road.max
+          const crest=39+13*f(t,4,sign*.91)+18*f(t,7,sign*.7)
+          return [[90,-21,ink],[118,5+crest*.48,shade],[181,crest+22,edge],[247,4+crest*.40,ink]].map(([r,Y,C])=>{
+            sampler.point(t,outer+sign*r,water)
+            return [water.x,water.y+Y,water.z,C]
+          })
+        }
+        const a=row(s),b=row(s+120)
+        for(let i=0;i<3;i++)quad(a[i],b[i],b[i+1],a[i+1])
+      }
     }
   }
   if(route===11){

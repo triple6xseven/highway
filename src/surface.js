@@ -47,7 +47,9 @@ const roadShader=common+coverageGLSL+`
   ${blackSunRoadGLSL}
   ${orbitalRoadGLSL}
   void main(){
-    float x=crossSection.x;
+    // The widened Cathedral has a 19m nominal lane pitch; keep each
+    // branch's optical markings in its original ten-unit coordinate.
+    float x=crossSection.x*(passPaint==5.?10./19.:1.);
     float h=crossSection.y;
     float a=abs(x);
     float d=along;
@@ -148,22 +150,45 @@ const roadShader=common+coverageGLSL+`
           col+=neon*(.20+.22*musicPulse)*stripe(a-4.35,.043)*repeatStripe(s,9.,1.15,alongAA);
           col+=vec3(.65,.75,.80)*stripe(a-4.04,.032)*repeatStripe(s,6.,.32,alongAA)*.52;
         }else if(passPaint==5.){
-          // Three continuous mineral decks; each has its own restrained
-          // metallic enamel, inlaid runes and two guide lines. Geometry
-          // (not a painted illusion) defines the narrowing/rejoining gaps.
-          float center=x< -5.?-10.6:x>5.?10.6:0.;
+          // Physically separated locations, not three paint stripes on a
+          // single platform. Each authored branch has its own road material.
+          float center=x< -5.?-10.:x>5.?10.:0.;
           float lane=abs(x-center);
-          vec3 mineral=x< -5.?vec3(.103,.078,.099):x>5.?vec3(.060,.086,.143):vec3(.116,.059,.126);
-          float seam=repeatStripe(s,8.,.065,alongAA);
-          float inlay=stripe(lane-3.65,.067);
           float dash=repeatStripe(s,18.,2.8,alongAA);
-          float hatch=stripe(lane-4.1,.10)*repeatStripe(s,3.,.22,alongAA);
-          col=mineral*(.86+.44*grain.g+.13*fleck)+vec3(.075,.067,.082)*wet;
-          col*=1.-.20*seam;
-          col+=neon*(.37*inlay+.10*exp(-abs(lane-3.65)*2.9)+.25*hatch);
-          col+=vec3(.64,.59,.56)*stripe(x-center,.038)*dash*.72;
-          col+=neon*stripe(lane-2.85,.055)*repeatStripe(s,36.,.78,alongAA)*.38;
-          col+=vec3(.27,.20,.28)*light;
+          float seam=repeatStripe(s,8.,.065,alongAA);
+          if(x< -5.){
+            // Weathered basalt sett joints and brass route guides in the
+            // Gothic valley; subtle masonry, not featureless grey road.
+            float joint=repeatStripe(s,2.7,.045,alongAA);
+            float across=repeatStripe(x+floor(s/2.7)*.34,.83,.035,.64*fwidth(x));
+            col=vec3(.103,.082,.114)+vec3(.093,.074,.092)*(grain.g+.23*fleck);
+            col*=1.-.19*max(joint,across);
+            col+=vec3(.16,.12,.17)*wet+vec3(.32,.23,.22)*light;
+            col+=vec3(.86,.61,.34)*stripe(lane-4.15,.048)*.43;
+            col+=vec3(.73,.65,.56)*stripe(x-center,.045)*dash*.75;
+          }else if(x>5.){
+            // Obsidian mineral deck with faint crystalline tessellation,
+            // cold inlays at the edges and paired specimen LEDs.
+            float facets=repeatStripe(s,8.,.04,alongAA);
+            col=vec3(.045,.054,.107)+vec3(.065,.067,.117)*(grain.g+.40*fleck);
+            col*=1.-.22*seam;
+            col+=vec3(.101,.104,.178)*wet+vec3(.25,.22,.35)*light;
+            col+=vec3(.43,.64,.98)*stripe(lane-4.15,.072)*(.46+.25*wet);
+            col+=vec3(.69,.77,.98)*stripe(x-center,.035)*dash*.54;
+            col+=vec3(.60,.42,.90)*stripe(lane-3.68,.038)*facets*.66;
+          }else{
+            // The Neon valley uses polished midnight expressway asphalt,
+            // white lane markers, alternating magenta/cyan border inlay.
+            col=vec3(.070,.073,.131)+vec3(.074,.081,.128)*(grain.g+.36*fleck);
+            col*=1.-.17*seam;
+            col+=vec3(.13,.11,.21)*wet+vec3(.27,.20,.31)*light;
+            col+=vec3(.78,.80,.89)*stripe(x-center,.038)*dash*.72;
+            vec3 tint=x<center?vec3(.22,.90,.96):vec3(.97,.31,.72);
+            col+=tint*(.48*stripe(lane-4.12,.061)+.09*exp(-abs(lane-4.12)*2.8));
+            col+=tint*stripe(lane-3.65,.041)*repeatStripe(s,10.,.65,alongAA)*.49;
+          }
+          // Common plaza still has clear, consistent directional guidance.
+          col+=neon*.20*stripe(lane-4.65,.07)*repeatStripe(s,14.,.44,alongAA);
         }else if(passPaint==1.){
           // Analog expressway: two lanes per direction, dashed white ink
           // and separate cyan/rose shoulder strips. No extra texture taps.

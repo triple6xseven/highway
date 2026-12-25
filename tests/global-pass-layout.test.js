@@ -68,7 +68,7 @@ function complete(kind,index){
 test('two isolated clients share new ranked finishes and their matching winner film, not private or previous-layout films',async()=>{
   for(const [kind,index] of [['descent2',14],['descent2',15],['descent2',16],['ridgeUp2',10]]){
     const env=namespace(),id=kind+'/rain/standard/'+globalPassSuffix(kind,index)
-    const {bytes,row}=complete(kind,index)
+    const {bytes,row}=complete(kind,index),layout=mountainRoutes[index].layout
     const req=(id,qs='',body,grant)=>{
       const url=new URL(base+id+'?'+qs),options=body?{method:'POST',headers:{Origin:origin,...grant&&{'X-Run':grant}},body}:{}
       return recordsRoute(new Request(url,options),env,url)
@@ -79,11 +79,11 @@ test('two isolated clients share new ranked finishes and their matching winner f
     const {grant,overall}=await write.json()
     assert(grant&&overall.time[0].name===row.name&&overall.drift[0].drift===row.drift)
     assert.equal(bytes[24],0x47)
-    assert(readTape(bytes.buffer,kind,index,row,2))
+    assert(readTape(bytes.buffer,kind,index,row,layout))
     assert.equal(readTape(bytes.buffer,kind,index,row),null)
     assert.equal(readLocalPassTape(bytes.buffer,kind,index,row),null)
-    for(const [marker,layout] of [[0x4c,2],[0x47,1],[0,0]]){
-      const other=bytes.slice();other[24]=marker;other[25]=layout
+    for(const [marker,markerLayout] of [[0x4c,layout],[0x47,layout-1],[0,0]]){
+      const other=bytes.slice();other[24]=marker;other[25]=markerLayout
       assert.equal((await req(id,'ghost=put',other,grant)).status,400)
     }
     const {ghosts}=await (await req(id,'ghost=put',bytes,grant)).json()
@@ -94,8 +94,8 @@ test('two isolated clients share new ranked finishes and their matching winner f
     assert.deepEqual(read.rows,{time:[],drift:[]})
     assert.equal(read.ghosts.drift,ghosts.time)
     const clip=await req(viewer,'ghost=drift&id='+ghosts.drift)
-    assert(readTape(await clip.arrayBuffer(),kind,index,read.overall.drift[0],2))
+    assert(readTape(await clip.arrayBuffer(),kind,index,read.overall.drift[0],layout))
     assert.equal(env.stores.size,1,'class and overall snapshots share a single layout-specific DO')
-    assert.equal((await req(id.replace('layout2','layout1'))).status,404)
+    assert.equal((await req(id.replace('layout'+layout,'layout'+(layout-1)))).status,404)
   }
 })

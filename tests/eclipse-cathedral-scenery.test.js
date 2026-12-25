@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3,Scene} from 'three'
 import {mountainSampler,tougeCourse} from '../src/touge-track.js'
-import {eclipseMarks,eclipseStyle,paintEclipseSteps} from '../src/course-design/eclipse-cathedral-scenery.js'
+import {eclipseMarks,eclipseStyle,paintEclipseSteps,eclipseLayoutProfile,eclipseTerrainRows,eclipseTerrainHeight,eclipseSeparated} from '../src/course-design/eclipse-cathedral-scenery.js'
 import {makeTouge} from '../src/touge-scenery.js'
 
 const route=mountainSampler(15),course=tougeCourse(1,15),width=course.halfWidth/5.2,span=120
@@ -44,7 +44,7 @@ function roadIntrudes(a,b,c,w){
 
 test('the authored Eclipse route has distinct rooted landmark art and no legacy narrow shoulders',()=>{
   assert.equal(eclipseStyle.standaloneShoulders,true)
-  assert.equal(course.halfWidth,15)
+  assert(course.halfWidth>=74.5)
   assert(eclipseMarks.some(mark=>mark[2]==='cathedral'))
   assert(eclipseMarks.some(mark=>mark[2]==='pyramid'))
   assert(eclipseMarks.some(mark=>mark[2]==='floating'))
@@ -58,10 +58,35 @@ test('the authored Eclipse route has distinct rooted landmark art and no legacy 
         'Eclipse near art must clear every drivable corridor: '+s+'m '+JSON.stringify([t.vertices[a],t.vertices[b],t.vertices[c]]))
     }
   }
-  assert(max<=11_000&&total<=110_000,`Bounded batches: ${max} / ${total} triangles`)
+  assert(max<=15_000&&total<=160_000,`Bounded batches: ${max} / ${total} triangles`)
   assert(lights<=40,`Eclipse landmarks should not depend on particles: ${lights}`)
   console.log(`Eclipse: ${total} faces, ${max} maximum per 120m tile, ${lights} light markers max`)
 })
+test('valley terrain strictly occupies the two physical gaps and outer hills; seamless at lap wrap',()=>{
+  let high=-Infinity,low=Infinity
+  for(let s=0;s<2400;s+=10){
+    const [a,b,c]=eclipseLayoutProfile(s),rows=eclipseTerrainRows(s)
+    for(const [k,l,r] of [[1,a.max,b.min],[2,b.max,c.min]]){
+      const gap=r-l
+      assert(rows[k].every(([x,y])=>x>=l-1e-8&&x<=r+1e-8&&Number.isFinite(y)))
+      if(gap>40){
+        const y=eclipseTerrainHeight(s,(l+r)*.5)
+        high=Math.max(high,y);low=Math.min(low,y)
+        assert(eclipseSeparated(s))
+      }
+    }
+    assert(rows[0].at(-1)[0]<=a.min-90&&rows[3].at(-1)[0]>=c.max+90)
+    for(const road of [a,b,c])assert.equal(eclipseTerrainHeight(s,road.center),-.25)
+  }
+  assert(high>15&&low<2,`Inter-branch terrain must undulate, got ${low}…${high}`)
+  const start=eclipseTerrainRows(0),end=eclipseTerrainRows(2400)
+  for(let i=0;i<start.length;i++)for(let j=0;j<start[i].length;j++){
+    assert(Math.abs(start[i][j][0]-end[i][j][0])<1e-7)
+    assert(Math.abs(start[i][j][1]-end[i][j][1])<1e-7)
+    assert.equal(start[i][j][2],end[i][j][2])
+  }
+})
+
 test('Eclipse art has the same geometry when prepared directly or through sliced work',()=>{
   function make(){return makeTouge(new Scene(),{clock:{value:0},valleyRange:{value:335}},null,15)}
   const one=make(),two=make()

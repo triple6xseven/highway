@@ -30,15 +30,16 @@ try{
   await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort())
   await page.goto(origin+'/eclipse-fixture')
   const result=await page.evaluate(async()=>{
-    const [T,{makeTouge},{asphalt},{tougeCourse},{eclipseEmergence,eclipseRiseOffset}]=await Promise.all([
+    const [T,{makeTouge},{asphalt},{tougeCourse},{eclipseEmergence,eclipseRiseOffset},{eclipseBranchCenter}]=await Promise.all([
       import('/node_modules/three/build/three.module.js'),import('/src/touge-scenery.js'),import('/src/asphalt.js'),
-      import('/src/touge-track.js'),import('/src/course-design/eclipse-cathedral-scenery.js')])
+      import('/src/touge-track.js'),import('/src/course-design/eclipse-cathedral-scenery.js'),import('/src/course-design/eclipse-cathedral-contract.js')])
     const renderer=new T.WebGLRenderer({preserveDrawingBuffer:true}),scene=new T.Scene(),camera=new T.PerspectiveCamera(61,16/9,.1,850)
     renderer.setSize(960,540,false)
     const noise=asphalt(),u={clock:{value:0},rough:{value:noise},valleyRange:{value:335},resolution:{value:new T.Vector2(960,540)}}
     const stream=makeTouge(scene,u,null,15),course=tougeCourse(1,15),gl=renderer.getContext()
     const rows=[]
-    for(const [s,x] of [[30,0],[90,0],[120,0],[155,0],[189,0],[550,-10.6],[580,-10.6],[620,-10.6],[674,-10.6],[620,-10.6]]){
+    for(const [s,lane] of [[30,0],[155,0],[550,-1],[620,-1],[674,-1],[620,-1]]){
+      const x=eclipseBranchCenter(s,lane)
       camera.position.set(x,5.1,10)
       camera.lookAt(x,2.4,-55)
       for(let i=0;i<5;i++){stream(camera,course,s);renderer.render(scene,camera)}

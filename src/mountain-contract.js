@@ -25,13 +25,16 @@ export const mountainRoutes=Object.freeze([
   [12,'ridge12','Lantern Rest',null,null,2],
   [13,'ridge13','Black Sun',null,null,2],
   [14,'ridge14','Orbital Descent',null,null,2,1],
-  [15,'ridge15','Eclipse Cathedral',null,null,2],
+  [15,'ridge15','Eclipse Cathedral',null,null,3,2],
   [16,'ridge16','Bassline Highway',null,null,2]
 ].map(([index,id,name,pose,replay,layout=1,previousLayout=null])=>Object.freeze({
   index,id,name,pose,replay,layout,previousLayout,number:String(index+1).padStart(2,'0'),shared:index<sharedPassCount
 })))
 export const cityMountainRoutes=Object.freeze(mountainRoutes.filter(route=>route.pose!==null))
-export const hasPreviousPassLayout=index=>mountainRoute(index)?.previousLayout===1
+export const hasPreviousPassLayout=index=>{
+  const route=mountainRoute(index)
+  return Number.isInteger(route?.previousLayout)&&route.previousLayout>=1&&route.previousLayout<route.layout
+}
 const byIndex=[],byPose=[],byReplay=[]
 for(const route of mountainRoutes){
   byIndex[route.index]=route
@@ -78,7 +81,8 @@ export function cityParkMatchesLayout(park){
 // New and rebuilt physical routes use an explicit local PB namespace. Original
 // keys remain available as a separate, read-only previous-layout board.
 export function passStorageKey(table,weather,division,index,previous=false){
-  const layout=mountainRoute(index)?.layout??1
-  const prefix=layout>1&&!previous?table+'.layout'+layout:table
+  const route=mountainRoute(index)
+  const layout=(previous?route?.previousLayout:route?.layout)??1
+  const prefix=layout>1?table+'.layout'+layout:table
   return 'highway.'+[prefix,weather,division,index].join('/')
 }

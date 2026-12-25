@@ -905,7 +905,7 @@ function sync(){
     text(el('distance').previousElementSibling,match?.tandem?'Team':timed?'Time':'Score')
     text(el('rank').previousElementSibling,match?.tandem?'Role':timed?'Hits':'Route')
     text(el('objective'),(passes[race.course.index]?.[0]??'Midnight Touge')+' · '+(race.course.direction===1?'Downhill':'Uphill')+' · '+(timed?'Each hit adds 2 seconds.':'Brake before hairpins and accelerate out.'))
-    if(race.course.index===cathedralDescentIndex&&!match)text(el('objective'),'Eclipse Cathedral · Choose Gothic / Neon / Astral before the fork. Roads reunite before the finish.')
+    if(race.course.index===cathedralDescentIndex&&!match)text(el('objective'),'Eclipse Cathedral · Explore Gothic / Neon / Astral valleys. Change routes at the shared plazas.')
     if(race.course.index===basslineDescentIndex&&!match)text(el('objective'),'Bassline Highway · Architecture follows audible radio bass and frequency bands. Two pulse ramps.')
     if(match?.versus)text(el('objective'),(passes[race.course.index]?.[0]??'Midnight Touge')+' · '+(match.practice?'Free practice together. Follow the gap to find your friend.':'Fastest corrected time wins. Rail hits add 2 seconds. Six-minute limit.')+' Leave room for contact.')
     if(match?.tandem)text(el('objective'),'Tandem · '+(match.lead?'Lead and set the line.':'Follow your friend’s line.')+' Hold matching slides '+(match.practice?'5–24':'5–16')+' m apart. Line up your white marker with the pink partner marker. Swap roles in Lobby.')
@@ -1116,7 +1116,8 @@ function chooseSummit(){
     const card=mountainCard(index,angles,mountainSkies[index][3])
     button.dataset.routeId=mountainRoute(index).id
     if(card.family)button.dataset.course=card.family
-    button.innerHTML='<svg viewBox="0 0 120 32" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="2" points="'+card.line+'"/></svg>'+name+'<small>'+card.subtitle+(isLocalPass(index)?' · Solo':'')+'</small>'
+    const branches=(card.branches??[]).map(({color,points})=>'<polyline fill="none" stroke="'+color+'" stroke-width="1.7" points="'+points+'"/>').join('')
+    button.innerHTML='<svg viewBox="0 0 120 32" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="2" opacity="'+(branches?0.42:1)+'" points="'+card.line+'"/>'+branches+'</svg>'+name+'<small>'+card.subtitle+(isLocalPass(index)?' · Solo':'')+'</small>'
     if(index===shared?.index){
       sharedButton=button
       button.querySelector('small').append(' · Shared')

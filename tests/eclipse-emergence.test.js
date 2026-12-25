@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Scene,Vector3} from 'three'
+import {Scene,Vector3,PerspectiveCamera} from 'three'
 import {makeTouge} from '../src/touge-scenery.js'
 import {mountainSampler,tougeCourse} from '../src/touge-track.js'
-import {eclipseEmergence,eclipseRiseNear,eclipseRiseFar,eclipseRiseOffset} from '../src/course-design/eclipse-cathedral-scenery.js'
+import {eclipseEmergence,eclipseHeavy,eclipseRiseNear,eclipseRiseFar,eclipseRiseOffset} from '../src/course-design/eclipse-cathedral-scenery.js'
 import {packedWindowStride} from '../src/draw-window.js'
 
 test('emergence is a continuous pose function, independent of direction, lap and seek order',()=>{
@@ -64,7 +64,7 @@ test('only enchanted original mesh vertices and their own lamps move, with safe 
       }
     }
     assert.equal(seen.size,eclipseEmergence.length)
-    assert(bytes<150000,`One compact slot per vertex; got ${bytes} extra bytes for the full route`)
+    assert(bytes<190000,`One compact slot per vertex; got ${bytes} extra bytes for the full route`)
     console.log(`Animated landmark slots: ${seen.size}; extra attribute bytes: ${bytes}`)
     const old=stream.prepare(720,0,14)
     assert(!old.children[0].geometry.hasAttribute('eclipseId'))
@@ -97,7 +97,26 @@ test('large landmarks use a shared indexed LOD window with exactly one copy of t
       nearFaces+=close[1];farFaces+=far[2]
       assert.equal(chunk.children.length,2)
     }
-    assert.equal(tiles,6)
+    assert.equal(tiles,eclipseHeavy.length)
     console.log(`Large landmarks: ${nearFaces} original triangles vs ${farFaces} far-LOD triangles`)
+  }finally{stream.release()}
+})
+
+test('same station selects the physical near or far hero LOD from the occupied branch',()=>{
+  const stream=makeTouge(new Scene(),{clock:{value:0},valleyRange:{value:360}},null,15)
+  const camera=new PerspectiveCamera(61,1.7,.1,850),course=tougeCourse(1,15)
+  try{
+    const chunk=stream.prepare(720,0,15),lod=chunk.userData.lod
+    assert.equal(lod.station,720)
+    const update=x=>{
+      camera.position.set(x,5.1,10);camera.lookAt(x,2.4,-55)
+      stream(camera,course,720)
+      assert(chunk.visible&&chunk.children[0].visible)
+      return lod.draw.from
+    }
+    assert.equal(update(-65),lod.close.from)
+    assert.equal(update(65),lod.distant.from)
+    assert.equal(update(-65),lod.close.from)
+    assert.notEqual(lod.close.from,lod.distant.from)
   }finally{stream.release()}
 })

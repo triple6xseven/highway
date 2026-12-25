@@ -1,4 +1,6 @@
 import {mountainSampler,tougeKnots,tougeLength} from './touge-track.js'
+import {cathedralDiagram} from './eclipse-cathedral-map.js'
+import {eclipseIndex} from './course-design/eclipse-cathedral-contract.js'
 
 const cards=new Map([
   [8,{family:'saltglass',tag:'Salt flats · Open causeway'}],
@@ -19,6 +21,10 @@ export function mountainCard(index,angles,legacySubtitle){
   if(!card)return {line:angles.map((a,i)=>i*5+','+(16-a*10)).join(' '),subtitle:legacySubtitle}
   const track=mountainSampler(index)
   const drop=Math.round(track.height(0)-track.height(tougeLength))
+  if(index===eclipseIndex){
+    const {line,branches}=cathedralDiagram(120,32,4,3,20)
+    return {line,branches,family:card.family,subtitle:card.tag+' · '+drop+' m'}
+  }
   const line=tougeKnots(index).map(([station,bearing])=>
     [4+112*station/tougeLength,16-bearing*8.2].map(n=>n.toFixed(2)).join(',')).join(' ')
   return {line,family:card.family,subtitle:card.tag+' · '+drop+' m'}
