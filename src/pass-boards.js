@@ -1,3 +1,4 @@
+import {ghostFinishSource} from './ghost-finish-capture.js'
 import {rankedReflexId,rankedReflexResult} from './reflex-ranked.js'
 import {dialogSession} from './dialog-session.js'
 import {bindRideTap} from './ride-tap.js'
@@ -316,7 +317,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
   function secondSeat(g,nick,attached=()=>true){
     const live=g.localPass
     if(!live)return
-    live.capture??=new PassRecorder()
+    live.capture??=new PassRecorder(ghostFinishSource(saved))
     live.finish=(result,bytes)=>{
       g.localResult=result
       finish(result,bytes,g,nick)
@@ -610,7 +611,7 @@ export function passBoards(saved,game,park,announce,watchLeader,restart,save,war
     if(owner!==g)attach(g)
     if(!run)return
     const index=g.city?passIndexFromPose(g.player.ridge):run.index
-    if(!run.capture&&mountainRoute(index))run.capture=new PassRecorder()
+    if(!run.capture&&mountainRoute(index))run.capture=new PassRecorder(ghostFinishSource(saved))
     run.tick(g)
   }
   function hide(){

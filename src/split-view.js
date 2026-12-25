@@ -1,4 +1,5 @@
 import {nitroLook} from './nitro-looks.js'
+import {garagePlate} from './plate.js'
 import {driftGauge} from './drift-gauge.js'
 import {models,rims} from './garage.js'
 import {paints,paintOf,swatch} from './paint.js'
@@ -54,14 +55,17 @@ export function createSeat(i,node,world,saved,keys,profile,sound){
   for(const [model] of models)list.add(new Option(model,list.length))
   const profileOf=()=>({variant,paint,nick:name.value.trim().slice(0,16)||label(i),view})
   function driver(){
-    const d={...saved.tunes[variant],variant,plate:saved.plate,nick:profileOf().nick}
+    const d={...saved.tunes[variant],variant,plate:garagePlate(saved),nick:profileOf().nick}
+    const look=nitroLook(saved,variant)
+    if(look)d.nitroLook=look
+    else delete d.nitroLook
     if(paint>=0){d.paint=paint;delete d.coat}
     return d
   }
   function refresh(){
     scene.player.variant=variant
     const d=driver()
-    world.customize(variant,paintOf(d),d.stripe,rims[d.rim][1],d.plate,d.kit,d.ink,nitroLook(saved,variant))
+    world.customize(variant,paintOf(d),d.stripe,rims[d.rim][1],d.plate,d.kit,d.ink,d.nitroLook)
     list.value=String(variant)
     text(q('strong'),models[variant][0])
     text(q('.seatCar span'),models[variant][1])

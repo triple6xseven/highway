@@ -1,4 +1,3 @@
-import {driverFinish} from './plate.js'
 import {incompatibleMountainFleet} from './fleet-compat.js'
 import { passes } from './touge-track.js'
 import {isSharedPass,globalPassSuffix} from './mountain-contract.js'
@@ -22,7 +21,7 @@ import { models,rims } from './garage.js'
 import {paintOf,paintLabel} from './paint.js'
 import {weatherVersion,weatherName,nextWeather} from './conditions.js'
 import { ruleset } from './physics/version.js'
-import { Duel,profile,matchRules,heroes,driveOptions,driveLabel,freeHandling,mountainMode } from './duel.js'
+import { Duel,profile,localDriverProfile,matchRules,heroes,driveOptions,driveLabel,freeHandling,mountainMode } from './duel.js'
 import {PassengerLink} from './passenger-link.js'
 import { PrintLink } from './vinyl-wire.js'
 import { Crew } from './crew.js'
@@ -228,7 +227,7 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     return except===undefined?[packet=>peer===link&&link.send(packet)]:[]
   })
   const vinyl=new PrintLink((seat,m)=>host&&peer?.multi?peer.sendTo(seat,m):send(m))
-  const me=()=>profile({nick:nick.value,hero:saved.hero,variant:saved.variant,...driverFinish(saved)})
+  const me=()=>localDriverProfile(saved,nick.value)
   let open=null
   const quickText=['Teleport to me','Follow me','Wait here','Nice drift!']
   const chat=document.createElement('button')
@@ -373,8 +372,9 @@ export function online(saved,{save,changeCar,openGarage,launch,stop,live,rideOff
     notify('Guest left · Your ride is open')
   }
   function sendProfile(){
-    vinyl.local(me())
-    const data={type:'profile',pause:pauseVersion,sky:weatherVersion,city:cityProtocol,drive:handlingProtocol,tandem:tandemProtocol,descent:descentVersion,fleet:models.length,arcade:true,friends:true,driverId:records.id,data:me()}
+    const self=me()
+    vinyl.local(self)
+    const data={type:'profile',pause:pauseVersion,sky:weatherVersion,city:cityProtocol,drive:handlingProtocol,tandem:tandemProtocol,descent:descentVersion,fleet:models.length,arcade:true,friends:true,driverId:records.id,data:self}
     if(host&&peer?.multi){
       for(const seat of peer.seats)peer.sendTo(seat,{...data,friends:seat===peer.primary})
       peer.refreshPreview()

@@ -40,7 +40,7 @@ function localBoards(){
     const leaders={clear(){}},shareRuns=()=>false,finish=()=>{}
     ${code('  function attach(g){','  function hide(){',boards)}
     ({get run(){return run},tick,warm(){}})
-  `,{PassRun,PassRecorder,passEnabled,isSoloNitroPractice,mountainRoute,passIndexFromPose,get passIndex(){return selectedPass}})
+  `,{saved:{},ghostFinishSource:()=>undefined,PassRun,PassRecorder,passEnabled,isSoloNitroPractice,mountainRoute,passIndexFromPose,get passIndex(){return selectedPass}})
 }
 
 // Real launch/return handlers plus simulation, fixed-step clock and storage

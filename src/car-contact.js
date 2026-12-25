@@ -45,7 +45,10 @@ function shadowMaterial(profile,airborne=false){
           float wheel=.72*(1.-smoothstep(.10,1.,dot(tire,tire)));
           alpha+=(1.-alpha)*max(chassis,wheel);
         }`:''}
-        gl_FragColor=vec4(.006,.009,.023,${strength}*opacity);
+        // Contact is occlusion, not a local light source. Alpha-blending
+        // black attenuates the existing road/light colour without injecting
+        // blue into dark asphalt. Lamps and exhaust keep their own passes.
+        gl_FragColor=vec4(0.,0.,0.,${strength}*opacity);
       }
     `
   })

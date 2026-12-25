@@ -2,8 +2,7 @@ import {CoDrive} from './co-drive.js'
 import {restartLocalPass} from './split-game.js'
 import {onPass} from './pass-run.js'
 import {splitInput} from './split-input.js'
-import {driverFinish} from './plate.js'
-import {profile} from './duel.js'
+import {localDriverProfile,profile} from './duel.js'
 
 // Hold on to the preview's second canvas. The primary game still owns its
 // menu, simulation clock, pause, map, online peer and radio.
@@ -34,7 +33,7 @@ export function roadPair({dialog:setup,worlds,seats,keys,saved,effects,station,s
     if(!mode)return
     if(pair?.games[0]!==g){
       pair?.disconnect()
-      const first=profile({...driverFinish(saved),nick:saved.nick,variant:saved.variant})
+      const first=localDriverProfile(saved)
       const guest=profile(passenger.driver())
       if(guest.nick==='Player 2')guest.nick=Array.from(first.nick).slice(0,10).join('')+' · 2'
       if(first.nick===guest.nick)guest.nick=Array.from(guest.nick).slice(0,11).join('')+' P2'

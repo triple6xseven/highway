@@ -11,17 +11,25 @@ import { models,paints,rims } from './garage.js'
 export const heroes=['ZXC','Manta','Shark']
 const limit=(n,min,max)=>Number.isFinite(n)?Math.min(max,Math.max(min,n)):min
 const choice=(n,list)=>Number.isInteger(n)&&n>=0&&n<list.length?n:0
-import {plateText} from './plate.js'
+import {driverFinish,plateText} from './plate.js'
+import {nitroLook,readNitroLook} from './nitro-looks.js'
 import {isPrint} from './vinyl-book.js'
 import {kitValue} from './body-kit.js'
 import {validCoat} from './paint.js'
 
 export function profile(data){
   const plate=plateText(data?.plate)
+  const look=data&&readNitroLook(Object.getOwnPropertyDescriptor(data,'nitroLook')?.value)
   const nick=typeof data?.nick==='string'?Array.from(data.nick.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,'').trim()).slice(0,14).join(''):''
   return {nick:nick||'Driver',hero:choice(data?.hero,heroes),variant:choice(data?.variant,models),
-    ...(isPrint(data?.ink)?{ink:data.ink}:{}),
+    ...(isPrint(data?.ink)?{ink:data.ink}:{}),...(look?{nitroLook:look}:{}),
     ...(kitValue(data?.kit)?{kit:data.kit}:{}),...(validCoat(data?.coat)?{coat:data.coat}:{}),paint:choice(data?.paint,paints),rim:choice(data?.rim,rims),stripe:data?.stripe===true,...(plate?{plate}:{})}
+}
+
+// The garage intentionally keeps nitro separate from body/physics tuning.
+// Only the selected car's normalized finish leaves the device, on introduction.
+export function localDriverProfile(saved,nick=saved.nick,variant=saved.variant){
+  return profile({...driverFinish(saved,variant),nick,hero:saved.hero,variant,nitroLook:nitroLook(saved,variant)})
 }
 
 export const mountainMode=n=>n===-3||n===-4

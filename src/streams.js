@@ -3,6 +3,7 @@ import {guardRadioPopup} from './radio-popup-click.js'
 import {RadioSwipe} from './radio-swipe.js'
 import {stationArt} from './station-art.js'
 import {musicLevel} from './audio.js'
+import {radioPreset} from './radio-preset.js'
 import {playMp3} from './radio-mp3.js'
 import {radioStations as stations,stationURL} from './radio-stations.js'
 
@@ -13,7 +14,7 @@ const stationName=id=>id==='plaza'?stations[id].label:provider(id)+' · '+statio
 export function installStreams({saved,radio,save,sync,notify}){
   // A station toggle only silences this visit. Explicit master mute and
   // a zero Music fader still take priority on the next launch.
-  saved.station='chillsynth'
+  const preset=radioPreset(saved)
   saved.music=true
   const panel=document.getElementById('stations')
   const gesture=document.getElementById('radioGesture')
@@ -24,6 +25,8 @@ export function installStreams({saved,radio,save,sync,notify}){
   const badgeToggle=document.getElementById('radioStationName')
   const background=document.getElementById('backgroundMusic')
   const hint=document.getElementById('backgroundHint')
+  const remember=document.getElementById('rememberRadio')
+  const circuit=document.getElementById('nightCircuit')
   let backgroundBeat=null,unloaded=false,blurred=false
   const faderOn=()=>(saved.levels?.music??100)>0
   const musicOn=()=>saved.music&&!saved.muted&&faderOn()
@@ -294,6 +297,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     if(phase!=='settings'&&phase!=='pause')preview=false
     const keep=saved.backgroundMusic===true
     background.setAttribute('aria-pressed',String(keep))
+    remember?.setAttribute('aria-pressed',String(preset.remembering()))
     hint.hidden=!keep
     const away=document.hidden||blurred
     const inBackground=away&&allowedInBackground()
@@ -343,7 +347,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     radio.listen(false)
     preview=true
     failed=''
-    saved.station=id
+    preset.choose(id)
     saved.music=true
     saved.muted=false
     save()
@@ -483,6 +487,18 @@ export function installStreams({saved,radio,save,sync,notify}){
     if(!canTune()||suppressClick&&e.detail)return
     setPicker(picker.hidden)
   }
+  if(remember)remember.onclick=()=>{
+    preset.toggleMemory()
+    save()
+    sync()
+  }
+  if(circuit)circuit.onclick=()=>{
+    const active=circuit.getAttribute('aria-pressed')!=='true'
+    circuit.setAttribute('aria-pressed',String(active))
+    const nightStations=['ebsm','horrorsynth','darksynth','datawave','rekt','rektify','rektory','flux-techno']
+    for(const button of panel.children)button.hidden=active&&!nightStations.includes(button.dataset.id)
+    panel.scrollTop=0
+  }
   background.onclick=()=>{
     saved.backgroundMusic=saved.backgroundMusic!==true
     save()
@@ -521,6 +537,6 @@ export function installStreams({saved,radio,save,sync,notify}){
     context=null
     try{gain?.disconnect()}finally{gain=null;radio.close()}
   }
-  return {update,stop,visibility,close,restore(){unloaded=false},volume,step,diagnostics,
+  return {update,stop,visibility,close,chooseLocal:()=>preset.choose(''),orbital:preset.orbital,restore(){unloaded=false},volume,step,diagnostics,
     get pickerOpen(){return !picker.hidden},preview:()=>{preview=true}}
 }

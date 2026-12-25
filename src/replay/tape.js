@@ -5,12 +5,15 @@ import {activities,wrap,angle,gates} from '../city/atlas.js'
 import {versions} from '../physics/version.js'
 import {replayRouteCode,poseFromReplay,prototypeFromReplay} from '../mountain-contract.js'
 import {sampleWeather} from '../conditions.js'
+import {kitValue} from '../body-kit-code.js'
+import {isPrint} from '../vinyl-book.js'
+import {FilmPrints} from './print.js'
 
 // Disposable visual samples. This is deliberately separate from a validated
 // competitive ghost. No method on a playback frame can send, score or save.
-export const replayVersion=8
+export const replayVersion=9
 const sampleTicks=6,rate=120/sampleTicks,seconds=30
-const slots=seconds*rate+1
+const slots=seconds*rate+1,filmBudget=2*1024*1024-1
 const head=26,carFields=[
   's','x','z','altitude','azimuth','yaw','heading','slip','v','vx','mx','mz',
   'steer','brake','handbrake','boost','nitro','rpm','gear','roll','tumbleRoll','tumblePitch','pitch','bank',
@@ -37,15 +40,39 @@ const ints=new Set(['gear','landings','hits','passes','closePasses'])
 const angles=new Set(['azimuth','yaw','heading','slip','bank','tumbleRoll','tumblePitch'])
 // Classify the wire fields once. Replay decodes this schema for up to four
 // cars each frame; naming a field should not require repeated Set lookups.
-const fieldKind={linear:0,integer:2,angle:3,world:4,driveFlags:5}
+const fieldKind={linear:0,integer:2,angle:3,world:4,driveFlags:5,nitro:6}
 const blendKinds=Uint8Array.from(carFields,name=>
-  name==='airborne'?fieldKind.driveFlags:ints.has(name)?fieldKind.integer:angles.has(name)?fieldKind.angle:
+  name==='airborne'?fieldKind.driveFlags:name==='nitro'?fieldKind.nitro:ints.has(name)?fieldKind.integer:angles.has(name)?fieldKind.angle:
   name==='x'||name==='z'?fieldKind.world:fieldKind.linear)
 const mix=(a,b,t)=>a+(b-a)*t
 const unit=(v)=>Number.isFinite(v)?v:0
 const pool=(n,fn)=>Array.from({length:n},fn)
 const stops=new Map(activities.map((spot,i)=>[spot.id,i]))
 const inputFields=['steer','throttle','brake','handbrake','nitro']
+// Only bounded visual primitives cross into film. Do not retain the live
+// profile, editor canvas, print payload, or physics setup.
+const identityFields=['nick','variant','paint','coat','rim','rimColor','stripe','hero','plate','kit','ink']
+const wireInk=id=>isPrint(id)?id:undefined
+const sampleValue=(friend,key)=>key==='kit'?(friend.kit==null?undefined:kitValue(friend.kit)):key==='ink'?wireInk(friend.ink):friend[key]
+function sameFinish(copy,friend,print){
+  if((copy.replayInk??null)!==print)return false
+  const next=friend.nitroLook
+  if(copy.nitroLook?.effect!==next?.effect||copy.nitroLook?.color!==next?.color)return false
+  for(const key of identityFields)if(copy[key]!==sampleValue(friend,key))return false
+  return true
+}
+function copyFinish(friend,print){
+  const copy={}
+  for(const key of identityFields){
+    const value=sampleValue(friend,key)
+    if(key!=='rimColor'||value!==undefined)copy[key]=value
+  }
+  // Explicit null means no accepted image at this sample. The renderer
+  // must not use a later garage design or a newly arrived packet instead.
+  if(copy.ink)copy.replayInk=print
+  if(friend.nitroLook)copy.nitroLook=Object.freeze({color:friend.nitroLook.color,effect:friend.nitroLook.effect})
+  return Object.freeze(copy)
+}
 const peers=()=>({remote:{},friend:null,gap:0,lastReceived:0,previous:true})
 const mod=(n)=>((n%slots)+slots)%slots
 const direction=(a,b,t)=>angle(a+angle(b-a)*t)
@@ -63,9 +90,9 @@ function paintCar(dst,i,p,ref){
   dst[i++]=style+4*replayRouteCode(p.ridge,p.prototype)+(p.ridge?64*Math.round(p.climb*100):0)
   for(const key of dataFields)dst[i++]=unit(p.dynamics?.[key])
 }
-function readCar(data,a,b,t,car,city){
+function readCar(data,a,b,t,car,city,sameDriver=false){
   const meta=a+carFields.length+1,word=data[meta],next=data[b+carFields.length+1]
-  if(data[a]!==data[b]||city&&((word^next)&60)||Math.abs(data[a+1]-data[b+1])>32)t=0
+  if(!sameDriver&&data[a]!==data[b]||city&&((word^next)&60)||Math.abs(data[a+1]-data[b+1])>32)t=0
   const route=(word>>2)&15
   car.prototype=prototypeFromReplay(route)
   car.ridge=poseFromReplay(route)
@@ -80,6 +107,9 @@ function readCar(data,a,b,t,car,city){
         // Never leak a future recovery backwards into the preceding shot.
         car.recoveryFx=(right>left?left:mix(left,right,t))*.001
       }break
+      // A seek just before a recorded ignition is still a non-firing car;
+      // blend intensity only after the nozzle is actually seen firing.
+      case fieldKind.nitro: car.nitro=u===0&&v>0?0:mix(u,v,t);break
       case fieldKind.integer: car[name]=u;break
       case fieldKind.angle: car[name]=direction(u,v,t);break
       case fieldKind.world: car[name]=city?wrap(u+wrap(v-u)*t):mix(u,v,t);break
@@ -111,7 +141,8 @@ function baseScene(game){
 
 export class ReplayTape{
   drivers=[]
-  constructor(){this.clear()}
+  filmPrints=new FilmPrints()
+  constructor(localFinish=null){this.localFinish=localFinish;this.clear()}
   clear(){
     this.size=this.next=this.ticks=this.elapsed=0
     this.owner=this.scene=this.result=null
@@ -119,12 +150,18 @@ export class ReplayTape{
     this.extraBytes=0
     this.cars=this.jumps=this.bots=this.peers=this.rivals=null
     this.drivers.length=0
+    this.filmPrints.clear()
+    this.freeRefs=[]
+    this.actorSeed=0
+    this.lastRef=[0,0,0,0]
+    this.lastSource=[null,null,null,null]
     this.highlights=[]
     this.generation=0
     this.cursor=-1
   }
   get duration(){return Math.max(0,(this.size-1)/rate)}
-  get bytes(){return this.data?this.data.byteLength+this.stations.byteLength+this.extraBytes+(this.gatePulses?.bytes||0):0}
+  get bytes(){return this.ringBytes+this.filmPrints.bytes}
+  get ringBytes(){return this.data?this.data.byteLength+this.stations.byteLength+this.extraBytes+(this.gatePulses?.bytes||0):0}
   offset(index){return mod(this.next-this.size+index)}
   begin(game){
     this.clear()
@@ -135,6 +172,7 @@ export class ReplayTape{
     this.flowBanks=new Array(Math.ceil(traffic/bankCars))
     this.owner=game
     this.scene=baseScene(game)
+    this.sceneVariant=game.player.variant
     // Highway and Arcade can resume between ramps. Keep their allocation
     // at ride setup instead of moving it into a later driving frame.
     if(this.scene.roads||this.scene.freeway)this.reserveRamps()
@@ -169,13 +207,34 @@ export class ReplayTape{
     this.extraBytes+=this.rampData.byteLength
     this.jumps=pool(ramps,()=>({}))
   }
-  referenceFor(friend){
-    if(!friend)return -1
-    let i=this.drivers.findIndex(d=>d.source===friend)
-    if(i>=0)return i+1
-    if(this.drivers.length===24)return 0
-    this.drivers.push({source:friend,copy:{nick:friend.nick,variant:friend.variant,paint:friend.paint,coat:friend.coat,rim:friend.rim,stripe:friend.stripe,hero:friend.hero,plate:friend.plate,kit:friend.kit,ink:friend.ink}})
-    return this.drivers.length
+  // Every positive ref owns one immutable appearance. A float already
+  // reserved in each seat points to it; release it when that ring cell is
+  // overwritten. Even nonstop profile changes cost at most 4 × 601 live
+  // revisions plus one temporary during replacement, never the whole ride.
+  referenceFor(friend,seat,old){
+    let ref=0
+    if(friend){
+      const last=this.lastRef[seat],row=last&&this.drivers[last-1]
+      const print=friend.ink?this.filmPrints.capture(friend.ink,filmBudget-this.ringBytes):null
+      if(row&&this.lastSource[seat]===friend&&sameFinish(row.copy,friend,print))ref=last
+      else{
+        ref=this.freeRefs.pop()??(this.drivers.length+1)
+        // Cosmetic changes in place must not freeze motion for 50 ms.
+        // But never blend across different drivers who share a seat.
+        const actor=row&&this.lastSource[seat]===friend?row.actor:++this.actorSeed
+        this.drivers[ref-1]={copy:copyFinish(friend,print),uses:0,actor}
+      }
+    }
+    if(ref!==old){
+      if(ref)this.drivers[ref-1].uses++
+      if(old>0&&!--this.drivers[old-1].uses){
+        this.drivers[old-1]=null
+        this.freeRefs.push(old)
+      }
+    }
+    this.lastRef[seat]=ref
+    this.lastSource[seat]=friend||null
+    return ref
   }
   note(code,weight=weights[code]){
     const at=this.elapsed
@@ -235,7 +294,7 @@ export class ReplayTape{
     if(this.ticks++%sampleTicks!==0&&game.player.alive!==false)return
     this.elapsed=Math.ceil((this.ticks-1)/sampleTicks)/rate
     const src=this.data,i=this.next*this.stride,p=game.player
-    const others=game.match??game.ghost
+    const others=game.match??game.ghost,riders=game.localRiders
     this.observe(game)
     this.scene.streets?.record(game.streets,game.time)
     while(this.highlights[0]?.at<this.elapsed-seconds)this.highlights.shift()
@@ -248,7 +307,7 @@ export class ReplayTape{
     src[i+5]=game.hits||0
     src[i+6]=game.district||0
     src[i+7]=game.weather?.offset||0
-    src[i+8]=game.ghost?2:game.match?1:0
+    src[i+8]=riders?(riders.length?1:0):game.match?1:game.ghost?2:0
     src[i+9]=others?.rules?.length??0
     src[i+10]=view==='driver'?2:view==='cockpit'?1:0
     src[i+11]=+!!game.lookBack
@@ -260,14 +319,19 @@ export class ReplayTape{
     src[i+16]=Number(flick?input?.nitro:input?.handbrake)||0
     src[i+17]=+!!(!flick&&input?.nitro)
     src[i+24]=0 // three-bit mask of parked or braking online drivers
-    paintCar(src,i+head,p,1)
+    const local=this.localFinish?.()
+    const ownRef=this.referenceFor(local&&local.variant===p.variant?local:null,0,Math.max(0,src[i+head]-1))
+    const ownWord=ownRef?ownRef+1:p.variant===this.sceneVariant?1:-(p.variant+1)
+    paintCar(src,i+head,p,ownWord)
     for(let n=0;n<3;n++){
-      const other=n?others?.extras?.[n-1]:others
-      const car=others?other?.remote:game.bots[n]
-      const ref=car&&(!game.city||other.previous&&performance.now()-other.lastReceived<1700)?
-        this.referenceFor(other?.friend):0
-      if(other?.away)src[i+24]|=1<<n
+      // Match may contain only network drivers while the actual screen
+      // also shows the second local driver (and the remote passenger).
+      const other=riders?riders[n]:n?others?.extras?.[n-1]:others
+      const car=riders||others?other?.remote:game.bots[n]
+      const visible=!!car&&(!game.city||other?.previous&&performance.now()-other.lastReceived<1700)
       let lane=this.riderData[n]
+      const ref=this.referenceFor(visible?other?.friend:null,n+1,Math.max(0,lane?.[this.next*width]||0))||(visible?-1:0)
+      if(other?.away)src[i+24]|=1<<n
       if(ref){
         if(!lane){
           lane=this.riderData[n]=new Float32Array(slots*width)
@@ -327,6 +391,9 @@ export class ReplayTape{
         lane[j+4]=Number(!!c.truck)
       }
     }
+    // New traffic/seat/gate lanes always take priority over optional art.
+    // Charge two bytes per JS string code unit, including for ASCII wires.
+    if(this.filmPrints.bytes)this.filmPrints.trim(filmBudget-this.ringBytes)
     this.next=(this.next+1)%slots
     this.size=Math.min(slots,this.size+1)
   }
@@ -370,7 +437,13 @@ export class ReplayTape{
       g.weather.offset=data[a+7]
       sampleWeather(g.weather,g.time)
     }
-    const p=readCar(data,a+head,b+head,t,g.player,g.city)
+    const ownWord=data[a+head],nextWord=data[b+head]
+    g.replayFinish=ownWord>1?this.drivers[ownWord-2].copy:null
+    const model=g.replayFinish?.variant??(ownWord<0?-ownWord-1:this.sceneVariant)
+    const nextModel=nextWord===ownWord?model:nextWord>1?this.drivers[nextWord-2].copy.variant:
+      nextWord<0?-nextWord-1:this.sceneVariant
+    const p=readCar(data,a+head,b+head,t,g.player,g.city,model===nextModel)
+    p.variant=model
     p.s=mix(this.stations[index],this.stations[next],t)
     g.view=data[a+10]===2?'driver':data[a+10]?'cockpit':'chase'
     g.lookBack=!!data[a+11]
@@ -392,7 +465,9 @@ export class ReplayTape{
         const driver=this.peers[group.drivers.length]
         driver.friend=this.drivers[ref-1].copy
         driver.away=!!(data[a+24]&(1<<i))
-        const remote=readCar(lane,u,v,t,driver.remote,g.city)
+        const nextRef=lane[v]
+        const sameDriver=nextRef===ref||nextRef>0&&this.drivers[nextRef-1].actor===this.drivers[ref-1].actor
+        const remote=readCar(lane,u,v,t,driver.remote,g.city,sameDriver)
         group.drivers.push(driver)
         if(driver!==group)group.extras.push(driver)
         if(g.city){

@@ -17,6 +17,7 @@ export function leaderReplay(trace){
   const p=scene.player,d=p.dynamics
   p.recordedRack={}
   scene.worldReplay=true
+  scene.recordedAppearance=trace.appearance??null
   scene.cinematic=true
   scene.anchor={}
   scene.controls={}

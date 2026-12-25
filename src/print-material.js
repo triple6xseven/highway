@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {isRecordedPrint,recordedPrintWire} from './replay/print.js'
 import {canvasSheet} from './vinyl.js'
 import {fromWire,readDesignRevision,localPrint,prints,isPrint} from './vinyl-book.js'
 
@@ -33,13 +34,16 @@ export function printMaterial(uniforms,variant){
   return {
     set(ink){
       if(current===ink){
-        if(ink&&typeof ink!=='string')uniforms.printMap.value.needsUpdate=true
+        if(ink&&typeof ink.getContext==='function')uniforms.printMap.value.needsUpdate=true
         return
       }
       clear()
       current=ink
       if(ink&&typeof ink.getContext==='function')bind(ink)
-      else if(isPrint(ink)){
+      else if(isRecordedPrint(ink)){
+        const wire=recordedPrintWire(ink)
+        if(wire)bind(fromWire(wire,true),true)
+      }else if(isPrint(ink)){
         const revision=readDesignRevision(variant,ink)
         if(revision?.layers.length){
           const sheet=canvasSheet(revision.layers)

@@ -1,4 +1,6 @@
-import {Vector3} from 'three'
+import {applyGhostFinish,releaseGhostFinish} from './ghost-finish-render.js'
+import {makeEffects} from './effects.js'
+import {Group,Vector3} from 'three'
 import {makeCar} from './cars.js'
 import {chassisPose} from './tumble-presentation.js'
 import {wrap} from './city/grid.js'
@@ -26,7 +28,12 @@ export function echoPaint(car,echo,prepare=true){
       mat.needsUpdate=true
       mat.fragmentShader='uniform float replay;\nvarying vec2 sunsetXY;\n'+mat.fragmentShader.replace(
         '#include <tonemapping_fragment>',`
-        if(replay>.5){
+        if(replay>3.5){
+          // Keep the actual paint, wheel colour, and printed layers. The
+          // ghost signature is a narrow silhouette and translucent body.
+          gl_FragColor.rgb+=vec3(.17,.08,.23)*pow(rim,4.);
+          gl_FragColor.a=coverage.y;
+        }else if(replay>.5){
           float sunsetY=sunsetXY.y;
           float h=clamp(sunsetY*.86,0.,1.);
           vec3 dusk=mix(vec3(.32,.021,.84),vec3(1.,.04,.37),smoothstep(.07,.49,h));
@@ -96,8 +103,26 @@ function slot(u,camera,id,crests,crestSlot){
   tag.append(badge,nick)
   let car,practice,official,tape
   const anchor=new Vector3(),bodyPoint=new Vector3(),roofPoint=new Vector3(),screen={}
-  let fit
+  let fit,jet,jetRoot,jetTape,jetTime
+  function stopJet(){
+    if(!jetTape)return
+    jet.retire();jetRoot.removeFromParent();jetTape=null
+  }
+  function flight(scene,live,reduced){
+    if(!live.nitro||!car.visible)return stopJet()
+    if(!jet){jetRoot=new Group();jet=makeEffects(jetRoot,true)}
+    if(jetRoot.parent!==scene)scene.add(jetRoot)
+    const now=live.filmMs||0,changed=live.tape!==jetTape||now<jetTime||now-jetTime>250
+    jet.update(car,live,changed?0:(now-jetTime)*.001,false,reduced,false,true,u.submerged?.value||0,false,live.nitro,changed)
+    jetTime=now;jetTape=live.tape
+  }
+  function release(model){
+    if(!model)return
+    releaseGhostFinish(model)
+    model.userData.release()
+  }
   function park(){
+    stopJet()
     crests?.hide(crestSlot)
     api.anchor=null
     if(car){
@@ -118,7 +143,7 @@ function slot(u,camera,id,crests,crestSlot){
     if(official?.shape===shape){
       // A downloaded run can use the same car as the local line.
       if(local){
-        practice?.model.userData.release()
+        release(practice?.model)
         practice=official
         official=null
         return select(practice.model)
@@ -129,9 +154,9 @@ function slot(u,camera,id,crests,crestSlot){
     // Keep the common local reference through official arrivals and board
     // refreshes. An older title is not a third resident per render slot.
     const previous=local?practice:official
-    previous?.model.userData.release()
+    release(previous?.model)
     const model=makeCar(0xff674f,'hero',shape,u)
-    model.userData.customize(0xff4b76,false,0xffdb94,'WORLD')
+    applyGhostFinish(model,null,true)
     // Keep sunset stripes stable even as the bodies pass one another.
     const body=model.children[0].children[0],material=body.material
     material.defines.SOLID_COAT=1
@@ -151,14 +176,16 @@ function slot(u,camera,id,crests,crestSlot){
     api.anchor=null
     if(!live||Math.abs(live.gap)>142)return park()
     prepare(live.tape.variant??live.variant,live.metric,live.tape.reference||live.tape.personal)
-    if(!other)car.children[0].children[0].material.uniforms.replay.value=overlap?3:1
+    const look=live.tape.appearance
+    applyGhostFinish(car,look,true)
+    car.children[0].children[0].material.uniforms.replay.value=look?4:!other&&overlap?3:other?2:1
     const distance=Math.abs(live.gap)
     if(car.parent!==scene)scene.add(car)
     const lateral=live.separation
     const alpha=Math.min(.96,.13+.17*lateral,(142-distance)*.029)
     if(pose){
       pose(car,live,p.s,live.rack,0,alpha)
-      if(!car.visible){crests?.hide(crestSlot);return conceal()}
+      if(!car.visible){stopJet();crests?.hide(crestSlot);return conceal()}
     }else{
       car.visible=true
       car.userData.coverage.set(0,alpha)
@@ -180,6 +207,7 @@ function slot(u,camera,id,crests,crestSlot){
       anchor.copy(other.anchor)
     }else car.getWorldPosition(anchor)
     api.anchor=anchor
+    flight(scene,live,reduced)
     crests?.draw(scene,crestSlot,car,remaining,reduced)
     // When two cars draw in the same view, both need their own name.
     // Otherwise the only visible plate looks like it belongs to its neighbor.
@@ -214,8 +242,10 @@ function slot(u,camera,id,crests,crestSlot){
   }
   function conceal(){if(!tag.hidden)tag.hidden=true}
   function dispose(){
-    practice?.model.userData.release()
-    official?.model.userData.release()
+    stopJet()
+    for(const mesh of jetRoot?.children??[]){mesh.geometry.dispose();mesh.material.dispose()}
+    release(practice?.model)
+    release(official?.model)
     car=practice=official=tape=null
     tag.remove()
   }

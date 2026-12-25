@@ -18,7 +18,14 @@ const text=(el,value)=>{if(el.textContent!==value)el.textContent=value}
 const formats=[0,9/16,16/9]
 
 export function instantReplay(saved,renderer,invalidate,radio){
-  const own=new ReplayTape()
+  // The actual displayed finish (including split paint overrides) arrives
+  // from the same commit as world.customize, not the current garage save.
+  let localFinish=null
+  function setFinish(variant,coat,stripe,rimColor,plate,kit,ink,nitroLook){
+    // Editor draft canvases are transient and never borrowed by a film.
+    localFinish={variant,coat,stripe,rimColor,plate,kit,ink:typeof ink==='string'?ink:undefined,nitroLook}
+  }
+  const own=new ReplayTape(()=>localFinish)
   let tape=own,leaveLeader=null
   const canvas=get('canvas'),dash=get('dash')
   const panel=document.createElement('dialog')
@@ -335,7 +342,7 @@ export function instantReplay(saved,renderer,invalidate,radio){
     if(e.code==='ArrowRight'||e.code==='ArrowLeft'){e.preventDefault();seek(time+(e.code==='ArrowLeft'?-1:1))}
   },true)
   return {
-    tape:own,watch,show,draw,close,get active(){return panel.open},
+    tape:own,setFinish,watch,show,draw,close,get active(){return panel.open},
     report:()=>({...own.report(),leader:tape.trace?.leader.name,active:panel.open,playing:running,position:time,speed,camera:shot.value,
       format:formats[frame],recording:capture.recording,video:capture.ready&&!get('filmVideo').hidden})
   }

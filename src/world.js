@@ -1,3 +1,5 @@
+import {applyGhostFinish,releaseGhostFinish} from './ghost-finish-render.js'
+import {replayInk} from './replay/print.js'
 import {createRecoveryCrests} from './recovery-crest.js'
 import {damageFlicker} from './visual-grace.js'
 import {ChaseMount,chaseMountAllowed} from './chase-mount.js'
@@ -189,7 +191,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   const heroSky=Object.assign(Object.create(replaySky),{closeCarDetail:true})
   const cars=[makeCar(0xff3721,'hero',0,heroSky,true)]
   const seatCamera=new DriverSeat(rim)
-  let garageHero=cars[0],filmCar,filmVariant,garageRedline
+  let garageHero=cars[0],filmCar,filmVariant,filmMode,filmFinish,garageRedline
   function customize(index,color,stripe,rims,plate,kit,ink,nitroCosmetic=null){
     if(garageHero!==cars[index])garageHero.removeFromParent()
     garageHero.visible=false
@@ -208,20 +210,28 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   }
   customize(0,0xff3527,false,0xffffff)
   function playbackCar(race){
-    if(!race.worldReplay){
+    const mode=race.worldReplay?'world':race.replayFinish?'instant':null
+    if(!mode){
       filmCar?.removeFromParent()
       seatCamera.redline=garageRedline
       return garageHero
     }
     garageHero.removeFromParent()
-    const {variant}=race.player
-    if(filmVariant!==variant){
-      filmCar?.userData.release()
-      filmCar=makeCar(0x45daca,'hero',variant,replaySky,true)
-      filmCar.userData.customize(0x45daca,true,0xe3f6ff,'WORLD')
+    const {variant}=race.replayFinish??race.player
+    if(filmVariant!==variant||filmMode!==mode){
+      if(filmCar){releaseGhostFinish(filmCar);filmCar.userData.release()}
+      filmCar=makeCar(0x45daca,'hero',variant,mode==='instant'?heroSky:replaySky,true)
       filmVariant=variant
+      filmMode=mode
+      filmFinish=null
     }
-    seatCamera.redline=race.setup.redline
+    if(mode==='world')applyGhostFinish(filmCar,race.recordedAppearance??null)
+    else if(filmFinish!==race.replayFinish){
+      const f=filmFinish=race.replayFinish
+      filmCar.userData.customize(f.coat,f.stripe,f.rimColor,f.plate,f.kit,replayInk(f))
+      filmCar.userData.nitroLook=f.nitroLook??null
+    }
+    seatCamera.redline=race.setup?.redline??getSetup(variant).redline
     return filmCar
   }
   art.colorSpace=T.SRGBColorSpace
@@ -275,7 +285,8 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       car.visible=false
       scene.add(car)
     }
-    car.userData.customize(paintOf(friend),friend.stripe,rims[friend.rim][1],friend.plate,friend.kit,friend.ink)
+    car.userData.customize(paintOf(friend),friend.stripe,rims[friend.rim][1],friend.plate,friend.kit,replayInk(friend))
+    car.userData.remoteNitroLook=friend.nitroLook??null
     trimCars(slot.cache,n)
     slot.model=car
     if(!echo&&!slot.jet)slot.jet=makeEffects(scene,true)
@@ -1066,7 +1077,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
         renderer.setSize(1,1,false)
         pacer.dispose()
         crests.dispose()
-        filmCar?.userData.release()
+        if(filmCar){releaseGhostFinish(filmCar);filmCar.userData.release()}
         selectScenery(null)
         for(const car of cars)car?.userData.release?.()
         for(const slot of slots)for(const car of slot.cache)car?.userData.release?.()

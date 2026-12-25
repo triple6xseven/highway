@@ -1,3 +1,4 @@
+import {capturedFinish,cleanGhostFinish,finishMax} from './ghost-finish.js'
 import {identity} from './city/record-identity.js'
 import {mountainRoute,passStorageKey} from './mountain-contract.js'
 import {categories,forecasts,passTable,validFinish} from './pass-standings.js'
@@ -13,7 +14,7 @@ const keyFor=(board,name)=>{
 }
 function load(storage,key){
   const text=storage.getItem(key)
-  if(!text||text.length>2*maxText+768)return null
+  if(!text||text.length>2*(maxText+finishMax)+768)return null
   try{
     const b=JSON.parse(text)
     if(Array.isArray(b?.films)&&b.films.length<=2)return b
@@ -49,7 +50,7 @@ export function saveLocalPassGhost(board,row,tape,metrics,storage){
     const kind=passTable(board.direction,board.city),bytes=new Uint8Array(tape)
     const leader={...finish,weather}
     if(!markLocalPassTape(bytes,kind,board.index)||!readLocalPassTape(bytes.buffer,kind,board.index,leader))return false
-    const prior=load(storage,key),film={leader,data:encode(bytes)},films=[]
+    const prior=load(storage,key),film={leader,data:encode(bytes),appearance:capturedFinish(tape)??undefined},films=[]
     const bag={films}
     for(const k of categories){
       const f=keys.includes(k)?film:slot(prior,k)
@@ -80,7 +81,7 @@ function readFilm(board,row,metric,storage,pair){
     const kind=passTable(board.direction,board.city)
     const t=readLocalPassTape(decode(f.data),kind,board.index,leader)
     if(!t)return null
-    const tape={...t,id:[key,t.duration,t.points,t.variant,t.weather,t.leader.handling].join(':'),key:metric,personal:true}
+    const tape={...t,appearance:cleanGhostFinish(f.appearance,t.variant),id:[key,t.duration,t.points,t.variant,t.weather,t.leader.handling].join(':'),key:metric,personal:true}
     if(pair){pair.film=f;pair.tape=tape}
     return tape
   }catch{return null}

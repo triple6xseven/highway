@@ -1,10 +1,12 @@
-import {kitValue,partAt,signaturePart} from './body-kit-code.js'
+import {kitValue,partAt,signaturePart,workshopPart} from './body-kit-code.js'
+import {stampTidalAero,workshopNames} from './tidal-aero.js'
 import {signatureFront,frontNames} from './body-front.js'
 import {coachworkSills,sillNames} from './coachwork-sills.js'
 import {signatureArches,archNames} from './body-arches.js'
 import {appendCoachRear,rearNames} from './body-rear.js'
 import {signatureWing,wingNames} from './coachwork-wing.js'
-export {kitValue,partAt,fitPart,signaturePart,signatureKit} from './body-kit-code.js'
+export {workshopNames}
+export {kitValue,partAt,fitPart,signaturePart,signatureKit,workshopPart} from './body-kit-code.js'
 
 // Keep the factory and legacy option ordering. Model-specific pieces are
 // labeled separately and encoded by body-kit-code.js.
@@ -143,6 +145,8 @@ export function tailoredBody(base,code,shape,{Panels,paint,alloy,black,carbon,si
       if(fitted[slot]===signaturePart(slot))build(p,variant,dimensions,finishes)
     })
   }
+  if(chin===workshopPart)stampTidalAero(p,0,variant,dimensions,finishes)
+  if(diffuser===workshopPart)stampTidalAero(p,3,variant,dimensions,finishes)
   for(const s of [-1,1]){
     if(chin&&chin<signaturePart(0)){
       const z=-(nose+[0,.045,.077,.098][chin]),w=rod?.598:front-.042

@@ -116,6 +116,7 @@ function sample(g,run,tape,out,metric,showName){
   recordedMotion(tape).sample(run.elapsed,out)
   out.showName=showName
   out.metric=metric
+  out.filmMs=run.elapsed
   out.tape=tape
   out.other=null
   return out

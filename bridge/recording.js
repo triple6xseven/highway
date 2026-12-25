@@ -1,3 +1,4 @@
+import {filmMax,packGhostFilm,unpackGhostFilm} from '../src/ghost-finish.js'
 import {ghostMax,readTape} from '../src/world-ghost.js'
 import {isMountainBoard} from '../src/pass-standings.js'
 
@@ -29,22 +30,25 @@ export async function updateFilms(tx,board,old,next,offered){
     index.offers[key]={grant,until:Date.now()+90000}
     changed=true
   }
-  for(const id of discard)if(!Object.values(index.ids).includes(id))await tx.delete('film:'+id)
+  for(const id of discard)if(!Object.values(index.ids).includes(id)){
+    await tx.delete('film:'+id)
+    await tx.delete('look:'+id)
+  }
   if(changed)await tx.put('filmIndex',index)
-  return {ghosts:index.ids,grant}
+  return {ghosts:index.ids,grant,...(grant&&{appearanceFormat:1})}
 }
 
-async function body(request){
-  if(Number(request.headers.get('Content-Length'))>ghostMax)return
+async function body(request,limit){
+  if(Number(request.headers.get('Content-Length'))>limit)return
   const reader=request.body?.getReader()
   if(!reader)return
-  const bytes=new Uint8Array(ghostMax)
+  const bytes=new Uint8Array(limit)
   let length=0
   try{
     for(;;){
       const {value,done}=await reader.read()
       if(done)return bytes.buffer.slice(0,length)
-      if(length+value.length>ghostMax){await reader.cancel();return}
+      if(length+value.length>limit){await reader.cancel();return}
       bytes.set(value,length)
       length+=value.length
     }
@@ -52,7 +56,7 @@ async function body(request){
 }
 
 export async function recording(storage,request,board,params,headers){
-  const keys=slots(board.kind),slot=params.get('ghost')
+  const keys=slots(board.kind),slot=params.get('ghost'),withLook=params.get('appearance')==='1'
   const fail=status=>new Response(null,{status,headers})
   if(request.method==='GET'){
     const id=params.get('id')
@@ -60,18 +64,24 @@ export async function recording(storage,request,board,params,headers){
     const index=await storage.get('filmIndex')
     if(index?.ids[slot]!==id)return fail(404)
     const bytes=await storage.get('film:'+id)
-    return bytes?new Response(bytes,{headers:{...headers,'Content-Type':'application/octet-stream'}}):fail(404)
+    if(!bytes)return fail(404)
+    const look=withLook?await storage.get('look:'+id):null
+    const film=look&&packGhostFilm(new Uint8Array(bytes),look)
+    return new Response(film||bytes,{headers:{...headers,'Content-Type':'application/octet-stream'}})
   }
   const grant=request.headers.get('X-Run')
   if(slot!=='put'||grant?.length!==36)return fail(403)
   const admitted=(offers,k)=>offers?.[k]?.grant===grant&&offers[k].until>Date.now()
   const pending=await storage.get('filmIndex')
   if(!keys.some(k=>admitted(pending?.offers,k)))return fail(409)
-  let bytes
+  let buffer
   // A phone can disconnect mid-upload. Leave its existing finish and offer
   // untouched; only a complete, validated recording consumes the offer.
-  try{bytes=await body(request)}catch{return fail(400)}
-  if(!bytes)return fail(413)
+  try{buffer=await body(request,withLook?filmMax:ghostMax)}catch{return fail(400)}
+  if(!buffer)return fail(413)
+  const packet=withLook?unpackGhostFilm(buffer):{bytes:buffer,appearance:null}
+  if(!packet||withLook&&!packet.appearance)return fail(400)
+  const {bytes,appearance}=packet
   const course=isMountainBoard(board.kind)?Number(board.suffix.split('/')[1]):null
   const result=await storage.transaction(async tx=>{
     const index=await tx.get('filmIndex')
@@ -87,6 +97,7 @@ export async function recording(storage,request,board,params,headers){
       delete index.offers[k]
     }
     await tx.put('film:'+id,bytes)
+    if(appearance)await tx.put('look:'+id,appearance)
     await tx.put('filmIndex',index)
     return {ghosts:index.ids}
   })

@@ -78,3 +78,20 @@ test('no local garage look leaks to a rival effect',()=>{
   assert.equal(uniforms.nitroTint.value,0)
   assert.equal(uniforms.nitroShape.value,0)
 })
+
+test('a validated rival finish controls only its own boost and resets on legacy peers',()=>{
+  const {hero,tick,uniforms,scene,p}=rig(true)
+  hero.userData.nitroLook=look('stars',0xaa44ff)
+  hero.userData.remoteNitroLook=look('hearts',0x4488ee)
+  tick()
+  assert.equal(scene.children.length,2)
+  assert.equal(uniforms.nitroTint.value,1)
+  assert.equal(uniforms.nitroShape.value,3)
+  hero.userData.remoteNitroLook=null
+  tick()
+  assert.equal(uniforms.nitroTint.value,0)
+  assert.equal(uniforms.nitroShape.value,0)
+  p.nitro=0
+  tick()
+  assert.equal(uniforms.nitroTint.value,0)
+})

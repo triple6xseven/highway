@@ -58,8 +58,9 @@
   #receiver{gap:4px}
 }
 
-#radioStationName{width:100%;margin-top:7px}
-#radioStationName[aria-pressed=true]{color:var(--mint);border-color:#6bfbe699}
+#radioStationName,#rememberRadio,#nightCircuit{width:100%;margin-top:7px}
+#options #stations button[hidden]{display:none}
+#radioStationName[aria-pressed=true],#rememberRadio[aria-pressed=true],#nightCircuit[aria-pressed=true]{color:var(--mint);border-color:#6bfbe699}
 #rideStations em{border-bottom:0;padding:0}
 #rideStations em svg,.fmLabel i svg{
   width:23px;height:23px;display:block;fill:none;stroke:currentColor;stroke-width:1.75

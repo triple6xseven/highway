@@ -5,7 +5,7 @@ import {isPrint} from './vinyl-book.js'
 import {toggleBodyStock,equipBodyKit,spareBodyKit} from './garage-body-stock.js'
 import {installBodyLooks} from './garage-body-looks-ui.js'
 import {listBodyLooks,putBodyLook,deleteBodyLook} from './garage-body-looks.js'
-import {bodySlots,fitPart,partAt,kitValue,signaturePart,signatureName,signatureKit} from './body-kit.js'
+import {bodySlots,fitPart,partAt,kitValue,signaturePart,signatureName,signatureKit,workshopPart,workshopNames} from './body-kit.js'
 import {collection,ramanchikId} from './collection.js'
 import { builds } from './arcade.js'
 import {
@@ -106,7 +106,7 @@ function installBodyShop(saved,commit,preview,leaveLooks){
     const row=document.createElement('div')
     row.setAttribute('role','group')
     row.setAttribute('aria-label',label)
-    row.style.setProperty('--choices',options.length)
+    row.style.setProperty('--choices',options.length+(workshopNames[slot]?1:0))
     const heading=document.createElement('span')
     heading.className='bodyPartLabel'
     heading.textContent=label
@@ -127,6 +127,7 @@ function installBodyShop(saved,commit,preview,leaveLooks){
     options.forEach((name,part)=>button(part,name))
     const signature=button(signaturePart(slot),'')
     signature.className='signaturePart'
+    if(workshopNames[slot])button(workshopPart,workshopNames[slot])
     parts.append(row)
     return {buttons,signature,selected:null}
   })

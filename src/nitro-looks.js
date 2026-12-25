@@ -20,7 +20,7 @@ function record(value){
 // not a preference, even if it happens to contain a valid-looking color.
 const own=(source,key)=>Object.getOwnPropertyDescriptor(source,key)?.value
 
-function normalize(look){
+export function readNitroLook(look){
   if(!record(look))return null
   const rgb=own(look,'color'),id=own(look,'effect')
   const color=Number.isInteger(rgb)&&rgb>=0&&rgb<=0xffffff?rgb|0:null
@@ -33,14 +33,14 @@ function normalize(look){
 export function nitroLook(saved,variant){
   if(!validVariant(variant)||!record(saved))return null
   const looks=own(saved,'nitroLooks')
-  return record(looks)?normalize(own(looks,variant)):null
+  return record(looks)?readNitroLook(own(looks,variant)):null
 }
 
 // Replace this car's appearance only. Null (or both stock values) removes
 // the override; other cars and preferences are never modified in place.
 export function setNitroLook(saved,variant,config){
   if(!validVariant(variant)||!record(saved))return null
-  const look=normalize(config),looks=own(saved,'nitroLooks')
+  const look=readNitroLook(config),looks=own(saved,'nitroLooks')
   const key=String(variant),hasLooks=record(looks)
   if(!look&&(!hasLooks||!Object.hasOwn(looks,key)))return null
   const next={}

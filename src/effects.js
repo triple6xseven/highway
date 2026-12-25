@@ -444,9 +444,9 @@ export function makeEffects(scene, rival = false) {
       uniforms.particleRelease.value=particleRelease
     }else clearEmission()
     embers.visible=firing&&!reduced&&(power>.22||tech&&particleAge>0&&particleRelease<1)
-    // Cosmetics apply to local live boost and its explicit Garage preview.
+    // Cosmetics follow the validated displayed driver, including peers and films.
     // Neutral-rev overrun never takes this branch.
-    const look=tech&&firing&&!rival?hero.userData.nitroLook:null
+    const look=tech&&firing?(rival?hero.userData.remoteNitroLook:hero.userData.nitroLook):null
     const ink=look?.color
     const tint=Number.isInteger(ink)&&ink>=0&&ink<=0xffffff
     uniforms.nitroTint.value=+tint

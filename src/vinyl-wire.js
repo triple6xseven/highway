@@ -38,20 +38,26 @@ export class PrintLink {
     this.self=isPrint(driver.ink)?{id:driver.ink,variant:driver.variant}:null
   }
   driver(seat,driver,via=seat){
-    if(!Number.isInteger(seat)||seat<0||seat>3)return
-    const id=driver?.ink
-    const old=this.seats.get(seat)
-    if(id===old)return
-    this.seats.delete(seat)
-    if(old&&!this.advertised(old)){this.pulls.delete(old);this.plan()}
-    if(!isPrint(id))return
-    this.seats.set(seat,id)
-    if(this.cache.records.has(id)||this.pulls.has(id)||id===this.self?.id)return
+    if(!Number.isInteger(seat)||seat<0||seat>3||!Number.isInteger(via)||via<0||via>3)return
+    const id=isPrint(driver?.ink)?driver.ink:null,old=this.seats.get(seat)
+    if(id===old?.id&&via===old.via)return
+    if(id)this.seats.set(seat,{id,via})
+    else this.seats.delete(seat)
+    const previous=old&&this.pulls.get(old.id)
+    if(previous&&!this.advertised(old.id,previous.via)){
+      const owner=this.advertised(old.id)
+      // Never splice two senders' partial artwork. Ignore late slices from
+      // the departed route, then restart at offset zero on a surviving seat.
+      if(owner)this.pulls.set(old.id,{via:owner.via,size:0,text:'',next:0,tries:0})
+      else this.pulls.delete(old.id)
+      this.plan()
+    }
+    if(!id||this.cache.records.has(id)||this.pulls.has(id)||id===this.self?.id)return
     this.pulls.set(id,{via,size:0,text:'',next:0,tries:0})
     this.plan()
   }
-  advertised(id){
-    for(const key of this.seats.values())if(key===id)return true
+  advertised(id,via){
+    for(const seat of this.seats.values())if(seat.id===id&&(via===undefined||seat.via===via))return seat
     return false
   }
   plan(){

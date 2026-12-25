@@ -1,4 +1,4 @@
-import {bodySlots,partAt,signaturePart,signatureName,kitValue} from './body-kit.js'
+import {bodySlots,partAt,signaturePart,signatureName,kitValue,workshopPart,workshopNames} from './body-kit.js'
 import {listBodyLooks,makeBodyLook,bodyLookError,MAX_BODY_LOOKS,MAX_BODY_LOOK_NAME} from './garage-body-looks.js'
 
 const same=(a,b)=>a&&b&&a.id===b.id&&a.name===b.name&&a.kit===b.kit
@@ -139,7 +139,7 @@ export function installBodyLooks(host,saved,{onAction,onPreview}){
     tools.hidden=false
     details.textContent=bodySlots.map(([label,...options],slot)=>{
       const part=partAt(row.kit,slot)
-      return label+': '+(part===signaturePart(slot)?signatureName(owner,slot):options[part])
+      return label+': '+(part===signaturePart(slot)?signatureName(owner,slot):part===workshopPart?workshopNames[slot]:options[part])
     }).join(' · ')
     onPreview(row.kit)
     showStatus('Preview only. Apply changes the five body parts, not paint or tuning.')

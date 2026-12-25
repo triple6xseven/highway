@@ -1,3 +1,4 @@
+import {replayInk} from '../replay/print.js'
 import {liveTread,treadSmoke} from './tyre-cue.js'
 import {chaseMountAllowed,cityChaseBearing} from '../chase-mount.js'
 import {chassisPose} from '../tumble-presentation.js'
@@ -152,7 +153,8 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       return true
     }
     if(car.userData.kit!==(friend.kit||0)){
-      car.userData.customize(paintOf(friend),friend.stripe,rims[friend.rim][1],friend.plate,friend.kit,friend.ink)
+      car.userData.customize(paintOf(friend),friend.stripe,rims[friend.rim][1],friend.plate,friend.kit,replayInk(friend))
+      car.userData.remoteNitroLook=friend.nitroLook??null
       return true
     }
     let geometry
@@ -260,7 +262,8 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       if(changed||slot.finish!==friend){
         slot.finish=friend
         slot.model=slot.ready
-        slot.model.userData.customize(paintOf(friend),friend.stripe,rims[friend.rim][1],friend.plate,friend.kit,friend.ink)
+        slot.model.userData.customize(paintOf(friend),friend.stripe,rims[friend.rim][1],friend.plate,friend.kit,replayInk(friend))
+        slot.model.userData.remoteNitroLook=friend.nitroLook??null
       }
       const car=slot.model,p=peer.remote
       const tread=liveTread(peer,now)

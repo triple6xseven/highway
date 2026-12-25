@@ -141,6 +141,7 @@ const openBoard=runInNewContext(`
 ({storage,mode,PassRun,PassRecorder,PassGhosts,passEnabled,passForecast,passDivision,mountainRoute,passIndexFromPose,isSharedPass,globalPassSuffix,hasPreviousPassLayout,readLocalPassBoard,passStorageKey,
    identity,categories,emptyTable,passTable,readTable,recordFinish,validFinish,readLocalPassGhost,readLocalPassPair,saveLocalPassGhost})=>{
   const saved={quickMode:mode},leaders=new PassGhosts(),panel={open:false},chip={hidden:false},cache=new Map(),network=[]
+  const ghostFinishSource=()=>variant=>({v:1,variant,color:0x112233,rims:0xffbe5c,stripe:false,kit:3,plate:'NIGHT',art:'',nitroLook:null})
   const navigator={onLine:true}
   const localStorage=storage,passIndex=14,nickname=()=>'Fresh Driver',passNickname=name=>name
   const isSoloNitroPractice=()=>false,foxfire=()=>false,enabled=()=>true
@@ -183,6 +184,7 @@ test('shipping local board callbacks record a fresh run and reload its linked Gh
   }
   assert(first.row(),'production board callback did not save a real elapsed time')
   assert.equal(first.local().duration,first.row().time)
+  assert.equal(first.local().appearance.color,0x112233)
   assert(first.referenceChecks()>0,'Local boards may still try the separate practice fallback')
 
   const restarted=localBoard(storage),next=new Drift(668,1)

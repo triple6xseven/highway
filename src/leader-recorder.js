@@ -1,3 +1,4 @@
+import {withGhostFinish} from './ghost-finish.js'
 import {markAttitude} from './recorded-attitude.js'
 import {ghostHeader,storePose,stampTape,poseSize,poseLimit} from './world-ghost.js'
 import {tougeLength} from './touge-track.js'
@@ -20,12 +21,14 @@ function haloFlag(rec,p,consume=true){
 // Translate both connected passes and standalone Downhill into the same
 // frame. A pass recovery cuts lateral interpolation but keeps the clock.
 export class PassRecorder{
-  constructor(){
+  constructor(finishSource){
+    this.finishSource=finishSource
     this.road={}
     this.buffer=new Uint8Array(ghostHeader+poseLimit*poseSize)
     this.v=new DataView(this.buffer.buffer)
   }
   start(g,run){
+    this.appearance=this.finishSource?.(g.player.variant)
     this.step=period
     this.count=0
     this.warp=g.warps
@@ -83,10 +86,10 @@ export class PassRecorder{
     this.count=n
     this.write(g,run,tougeLength)
     const bytes=markAttitude(this.buffer.slice(0,ghostHeader+this.count*poseSize),this.axes,this.count)
-    return stampTape(bytes,{
+    return withGhostFinish(stampTape(bytes,{
       kind:passTable(run.direction,run.city),index:run.index,variant:run.who,duration:run.elapsed,
       step:this.step,points:run.score,weather:run.mode,handling:run.preset
-    })
+    }),this.appearance)
   }
 }
 
@@ -94,7 +97,8 @@ export class PassRecorder{
 // jumps get a short approach, timed courses start at their first gate.
 const capacity=120000/period+2
 export class StreetRecorder{
-  constructor(){
+  constructor(finishSource){
+    this.finishSource=finishSource
     this.ring=new Uint8Array(capacity*poseSize)
     this.v=new DataView(this.ring.buffer)
     this.count=0
@@ -105,6 +109,7 @@ export class StreetRecorder{
       this.variant!==p.variant||this.handling!==g.handling||this.revision!==g.weather?.revision){
       this.count=0
       this.warp=g.warps
+      this.appearance=this.finishSource?.(p.variant)
       this.variant=p.variant
       this.handling=g.handling
       this.revision=g.weather?.revision
@@ -136,8 +141,8 @@ export class StreetRecorder{
     // Keep an event already consumed by tick() rather than losing it.
     const omitted=firstSample+n===this.count-1?(this.axes?.[(this.count-1)%capacity]??0)&16:0
     markAttitude(tape,this.axes,n+1,from,end|omitted)
-    return stampTape(tape,{kind,variant:p.variant,duration,step:period,points:value,
-      weather:g.weather?.mode??'clear',handling:g.handling})
+    return withGhostFinish(stampTape(tape,{kind,variant:p.variant,duration,step:period,points:value,
+      weather:g.weather?.mode??'clear',handling:g.handling}),this.appearance)
   }
 }
 

@@ -35,7 +35,7 @@ try{
   await ctx.route('**/radio-catalog-fixture',r=>r.fulfill({contentType:'text/html',body:`
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <link rel="stylesheet" href="/src/style.css">
-    <div id="options"><div id="stations"></div></div>
+    <div id="options"><button id="nightCircuit" aria-pressed="false"></button><button id="rememberRadio"></button><div id="stations"></div></div>
     <main id="hud">
       <button id="radioGesture"><span class="fmSlide">‹ ♪ ›</span><span class="fmLabel"><i></i><b><small></small><strong></strong></b></span></button>
       <section id="radioPicker" hidden>
@@ -77,6 +77,33 @@ try{
     sync()
     window.radioTest={saved,stats,streams,sync}
   })
+  // Route defaults, filters and memory are controls, not user playback gestures.
+  // With mute/zero fader they must not instantiate a decoder, even on Orbital.
+  await page.evaluate(()=>{
+    const {saved,streams,sync}=radioTest
+    saved.levels.music=0
+    streams.orbital(true); sync(); streams.orbital(true); sync()
+  })
+  assert.equal(await page.locator('#stations [data-id="ebsm"]').getAttribute('aria-pressed'),'true')
+  await page.evaluate(()=>{
+    const {saved,streams,sync}=radioTest
+    saved.muted=false
+    sync() // The zero fader alone still blocks music.
+    streams.orbital(false); sync()
+    saved.muted=true
+    saved.levels.music=1
+    sync()
+  })
+  assert.equal(await page.locator('#stations [data-id="chillsynth"]').getAttribute('aria-pressed'),'true')
+  await page.locator('#rememberRadio').evaluate(b=>b.click())
+  assert.equal(await page.evaluate(()=>radioTest.saved.radioPreset),'chillsynth')
+  await page.locator('#rememberRadio').evaluate(b=>b.click())
+  assert.equal(await page.evaluate(()=>Object.hasOwn(radioTest.saved,'radioPreset')),false)
+  await page.locator('#nightCircuit').evaluate(b=>b.click())
+  assert.equal(await page.locator('#stations [data-id="chillsynth"]').evaluate(b=>b.hidden),true)
+  assert.equal(await page.locator('#stations button:not([hidden])').count(),8)
+  await page.locator('#nightCircuit').evaluate(b=>b.click())
+  assert.deepEqual(await page.evaluate(()=>radioTest.stats.played),[])
   assert.deepEqual(await page.locator('#stations button').evaluateAll(nodes=>nodes.map(b=>b.dataset.id)),ids)
   assert.deepEqual(await page.locator('#rideStations button').evaluateAll(nodes=>nodes.map(b=>b.dataset.id||b.dataset.track)),
     [...ids,'classic','afterglow'])
@@ -285,7 +312,7 @@ try{
   await page.clock.fastForward(12010)
   assert.match(await recovered.textContent(),/Techno Underground.*Classic offline/)
   await ctx.close()
-  console.log('Radio catalog: 13 original + 10 new, mute/default, full/compact/hidden HUD, tuning, two phone layouts, offline/local tracks, trusted gestures across pause/rotate/widget-hide/blur/pagehide, untouched steering keys and classification of trusted playback retries passed.')
+  console.log('Radio catalog: 23 existing stations, Orbital preset, Night Circuit filter, memory opt-in/out, mute/default, full/compact/hidden HUD, tuning, two phone layouts, offline/local tracks, trusted gestures across pause/rotate/widget-hide/blur/pagehide, untouched steering keys and classification of trusted playback retries passed.')
 
   if(process.argv.includes('--live')){
     const live=await browser.newPage({serviceWorkers:'block'})

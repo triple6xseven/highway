@@ -1,3 +1,4 @@
+import {ghostFinishSource} from '../ghost-finish-capture.js'
 import {isSoloNitroPractice} from '../nitro-practice.js'
 import {driverLocation,driverReady,metres,regroup} from './crew.js'
 import {climbs,ridgeOf,sameRoad,mapPoint} from './climbs.js'
@@ -763,7 +764,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     clear()
   }
   function recording(g=game()){
-    if(g?.city)g.recorder=saved.quickMode==='global'&&!g.arena?.active&&g.handling!=='noobies'&&!isSoloNitroPractice(g)?new StreetRecorder():null
+    if(g?.city)g.recorder=saved.quickMode==='global'&&!g.arena?.active&&g.handling!=='noobies'&&!isSoloNitroPractice(g)?new StreetRecorder(ghostFinishSource(saved)):null
   }
   function canGuideField(g){
     return g?.city&&!isSoloNitroPractice(g)&&!g.player.prototype&&!g.arena?.active&&

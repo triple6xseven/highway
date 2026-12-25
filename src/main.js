@@ -510,7 +510,9 @@ const rev=installRev(saved,radio)
 const previewPaint=(variant,color,stripe,rims,plate,kit,ink)=>{
   if(pair&&phase==='garage')pairFinish(saved,null)
   else if(pair&&variant===saved.variant)color=paintOf(driverFinish(saved))
-  world?.customize(variant,color,stripe,rims,plate,kit,ink,nitroLook(saved,variant))
+  const look=nitroLook(saved,variant)
+  world?.customize(variant,color,stripe,rims,plate,kit,ink,look)
+  replay.setFinish(variant,color,stripe,rims,plate,kit,ink,look)
   if(phase==='garage')dirtyFrame=true
 }
 const workshop=garage(saved,(...args)=>{previewPaint(...args);rev.refresh();save()},previewPaint,rev,setupAction=>{const durable=saveWithSetupGuard(setupAction);if(durable)rev.refresh();return durable})
@@ -752,6 +754,7 @@ function cameraControls(){
   el('speed').hidden=fp
 }
 function sync(){
+  streams.orbital((phase==='drive'||phase==='pause'||phase==='passResult')&&race.course?.index===orbitalDescentIndex)
   totals.reset()
   const slide=drift(),wide=arcade(),match=race.match
   el('turnPass').hidden=!(phase==='pause'&&race.pass?.event==='practice'&&!race.openLAN&&!race.match)
@@ -1788,7 +1791,7 @@ for(const button of el('dashboard').children)button.onclick=()=>{
 let listenUntil=0
 for(const button of el('track').children)button.onclick=()=>{
   const stop=radio.audition&&saved.track===button.dataset.value
-  saved.station=''
+  streams.chooseLocal()
   saved.track=button.dataset.value
   saved.music=true
   saved.muted=false

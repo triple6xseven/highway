@@ -39,3 +39,29 @@ with signed 16-bit normals. There is no model request, material, texture or
 draw added at runtime; the wire/bake format is shared with the Cassette
 and Caldera stampings. The .blend can be regenerated from the authoring
 script, so it need not ship in the PWA or be committed as a binary.
+
+## Tidal Series: Tideknife splitter / Pelagic twin diffuser
+
+Two independent Workshop parts, not a change to any factory or Signature kit.
+Select **Garage → Body → Front → Tideknife** or **Rear → Pelagic**.
+The scimitar blade, raised vane, standoffs and bumper clevises are separate
+surfaces. The rear forms two tapered, open bellmouths, an undertray flange
+and six swept skegs. Each part is registered to the stock bumper, keeping the
+rear plate and exhaust open. The open-wheel Emberjack uses two inboard front
+mounts rather than a full-width fictitious bumper.
+
+Blender builds the editable, mirrored half assemblies in metres; the game
+bakes the selected two halves into the existing opaque body buffer. All
+material slots resolve to existing finishes. The shape does not enter the
+physics model. Generate the runtime atlas and optional editable source:
+
+```sh
+blender -b -t 1 --python-exit-code 1 -P scripts/coachwork/tidal-aero.py -- src/tidal-aero.json /tmp/Tidal.blend
+node --test tests/tidal-aero.test.js
+npm run build
+CHROMIUM_EXECUTABLE=/path/to/chromium node tests/tidal-aero-live.mjs /tmp/tidal-shots
+```
+
+Front/rear option 5 uses bits 18/19 respectively. Components may be mixed
+with all previous parts; the old byte, wing and Signature codes retain their
+meaning. Unused bits and multiple spellings of a chosen part are rejected.

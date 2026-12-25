@@ -392,10 +392,13 @@
             <small>Soundtrack · Tap to listen</small>
             <div class="group" id="track" role="group" aria-label="Soundtrack"><button data-value="classic">Classic · 100</button><button data-value="afterglow">Afterglow · 126</button></div>
             <div id="stationChip"><i></i><div><small>Afterglow FM</small><p id="radioStatus" aria-live="polite"></p></div></div>
+            <button type="button" id="nightCircuit" aria-controls="stations" aria-pressed="false">Night Circuit · dark &amp; industrial presets</button>
             <div class="group" id="stations" role="group" aria-label="Internet radio"></div>
           </section>
           <section>
             <details id="mixBoard"><summary>Volume mixer</summary></details>
+            <button type="button" id="rememberRadio" aria-pressed="false" aria-describedby="radioPresetHint">Remember last radio station</button>
+            <p id="radioPresetHint">Your pick overrides the Orbital Descent EBSM preset. With memory off, the next launch starts on Chillsynth.</p>
             <button type="button" id="backgroundMusic" aria-pressed="false">Keep music in background</button>
             <p id="backgroundHint" hidden>Radio uses data in the background. Your device may suspend playback.</p>
             <button type="button" id="radioGestureSetting" aria-pressed="true">Radio swipe shortcut</button>
