@@ -145,15 +145,17 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   const camera=new T.PerspectiveCamera(54,1,.1,520)
   scene.fog=new T.Fog(0xf478a3,45,338)
   const lens=makeLens(renderer,{mobileSafePc:device.ios===true})
-  const pcAir=makePcAtmosphere({mobileSafe:device.ios===true})
+  const pcAir=makePcAtmosphere({mobileSafe:device.ios===true||device.android===true})
   const road=surface(scene,wasm,grain)
   const {u,at}=road
   u.pcEffects={value:0}
   u.pcHeavyEffects={value:0}
+  u.pcFullEffects={value:0}
   const pcShadows=makePcShadows(renderer)
+  pcAir.setShadows(pcShadows.uniforms)
   const pcSun=new T.Vector3(-.44,.39,-.81).normalize()
   Object.assign(u,pcShadows.uniforms)
-  let pcMotion,pcMotionTaps=0,releaseCityPc=()=>{}
+  let pcMotion,pcMotionTaps=0,releaseCityPc=()=>{},releaseCityMotion=()=>{}
   function clearPcMotion(){pcMotionTaps=0;if(pcMotion){pcMotion.dispose();pcMotion=undefined}}
   const phone=!!(device.ios||device.android)
   const rain=rainCurtain(u,lens,phone)
@@ -366,13 +368,15 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     const pc=pcEffectBudget(plan,budget.level)
     u.pcEffects.value=+pc.active
     u.pcHeavyEffects.value=+pc.heavy
+    u.pcFullEffects.value=+pc.desktopFull
     road.setPcEffects(!!u.pcEffects.value)
     setPcCitySurface(u,!!u.pcEffects.value)
     if(!pc.active)releaseCityPc()
+    if(!pc.extraMotionActors)releaseCityMotion()
     if(!pc.heavy)pcAir.dispose()
     if(!pc.heavy){sky.releasePc();clearPcMotion()}
     if(!pc.heavy||plan.shadows!=='auto')pcShadows.dispose()
-    lens.resize(width,height,pressure||plan.eco?'eco':quality,pressure&&plan.aa!=='none'?'fxaa':plan.aa,!!u.pcEffects.value)
+    lens.resize(width,height,pressure||plan.eco?'eco':quality,pressure&&plan.aa!=='none'?'fxaa':plan.aa,!!u.pcEffects.value,pc.ambientOcclusion)
     u.resolution.value.set(width,height)
     u.detail.value=pressure||plan.eco?0:quality==='ultra'?2:quality==='high'||(quality==='auto'&&plan.scale>=1.8)?1:0
     if(desktopFacades)u.facadeRelief.value=!lightFx&&!plan.eco&&(quality==='high'||quality==='ultra')?1:0
@@ -543,6 +547,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     failed:error=>console.error('City scene setup failed',error)
   })
   releaseCityPc=()=>cityScene.render?.releasePc?.()
+  releaseCityMotion=()=>cityScene.render?.releaseMotion?.()
   function warmCity(ms=3,park=null,ride=0){
     if(surfaceSuspended||lifetime.signal.aborted)return false
     const deadline=performance.now()+ms
@@ -592,8 +597,10 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       nitroView.update(0,0,false)
       visibleTraffic=0
       visibleVehicles=cityView3D(race,hero,view,w,h,quality,dt,flow,reduced,emerald,lightFx,shakeRoad,look,pacer,leader,passLens,summit,chaseMount,flightPose)
+      pcMotionTaps=cityView3D.motionTaps?.()??0
       return
     }
+    if(lastView==='city')cityScene.render?.releaseMotion?.()
     if(menu){
       retainedScenery.current?.pausePreview?.()
       retainedScenery.menuPaint()
@@ -1191,6 +1198,6 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       rackAngle:rack.angle,rackRate:rack.rate,visibleTraffic,visibleVehicles,
       device:{...device},weatherDraw:rain.report(),targetFps:this.target||'display',requestedFps:plan.target||'display',adaptive30:budget.capped,adaptation:{revision:budget.revision,reason:budget.reason,fps:budget.rate},relief:budget.reserve,widePassRelief:budget.wideRelief,lightFx,
       adaptiveQuality:plan.adaptiveQuality,renderScale:plan.resolution,shadows:u.shadowRange.value,reflections:!!u.fullMirror.value,aa:plan.aa,
-      resolution:[canvas.width,canvas.height],quality,graphicsPreset:plan.pc?'pc':baseQuality,pcEffects:!!u.pcEffects.value,pcHeavyEffects:!!u.pcHeavyEffects.value,pcShadowReady:!!pcShadows.uniforms.pcShadowReady.value,pcMotionTaps,loadLevel:budget.level,samples:lens.samples()}
+      resolution:[canvas.width,canvas.height],quality,graphicsPreset:plan.pc?'pc':baseQuality,pcEffects:!!u.pcEffects.value,pcHeavyEffects:!!u.pcHeavyEffects.value,pcFullEffects:!!u.pcFullEffects.value,pcAmbientOcclusion:lens.ambientActive?.()??false,pcEnvironmentShadow:pcShadows.report?.()??null,pcShadowReady:!!pcShadows.uniforms.pcShadowReady.value,pcMotionTaps,loadLevel:budget.level,samples:lens.samples()}
   }}
 }

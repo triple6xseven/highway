@@ -110,7 +110,7 @@ export class FrameStats{
     const a=this.report(),b=world.report(),d=car.dynamics
     const degree=180/Math.PI
     element.textContent=[
-      Math.round(a.fps||0)+' FPS · '+b.resolution.join('×')+' · L'+b.loadLevel+(b.graphicsPreset==='pc'?(b.pcEffects?(b.pcHeavyEffects===false?' · PC light':' · PC'):' · PC off'):''),
+      Math.round(a.fps||0)+' FPS · '+b.resolution.join('×')+' · L'+b.loadLevel+(b.graphicsPreset==='pc'?(b.pcEffects?(b.pcHeavyEffects===false?' · PC light':b.pcFullEffects?' · PC full':' · PC compact'):' · PC off'):''),
       'Frame p95 '+a.frameMs.p95+' ms · callbacks '+Math.round(a.callbackFps||0)+'/s',
       'Sim '+a.simulationAndGameMs.p50+' · CPU draw '+a.renderSubmissionMs.p50,
       ...(a.gpuMs?['GPU '+a.gpuMs.p50+' · p95 '+a.gpuMs.p95+' ms']:[]),

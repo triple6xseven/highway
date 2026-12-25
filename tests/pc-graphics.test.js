@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {FrameBudget} from '../src/frame-budget.js'
 import {detectDevice,normalizeGraphics,renderPlan,renderCeiling,displayProfile,selectProfile,effectiveQuality,pcEffectBudget} from '../src/graphics.js'
 const devices=[detectDevice(),detectDevice({userAgent:'Mozilla (iPhone)'}),detectDevice({userAgent:'Android',deviceMemory:4})]
 test('PC is explicit, available on all devices and reversible without altering existing options',()=>{
@@ -38,12 +39,36 @@ test('Saver overrides PC and restores it; normal preset leaves PC; Light effects
   assert.equal(normalizeGraphics({pc:'true'}).pc,false)
 })
 
-test('adaptive PC separates costly passes from material detail, without enabling PC in stock profiles',()=>{
-  const device=devices[1],g=normalizeGraphics({pc:true}),plan=renderPlan(device,'auto',g)
-  assert.deepEqual([0,1,2,3,4].map(level=>pcEffectBudget(plan,level)),[
-    {active:true,heavy:true},{active:true,heavy:false},{active:false,heavy:false},{active:false,heavy:false},{active:false,heavy:false}])
-  for(const settings of [{pc:false},{pc:true,saver:true},{pc:true,effects:'low'}])
-    assert.deepEqual(pcEffectBudget(renderPlan(device,'auto',normalizeGraphics(settings)),0),{active:false,heavy:false})
+const featureBudget=(active,heavy,full=false,worldShadows=full)=>({active,heavy,desktopFull:full,
+  ambientOcclusion:full,environmentCasters:worldShadows,shadowedFog:worldShadows,extraMotionActors:full})
+test('adaptive PC separates desktop-only passes from compact PC and material detail',()=>{
+  for(const device of [...devices,detectDevice({platform:'MacIntel',maxTouchPoints:5})]){
+    const g=normalizeGraphics({pc:true}),plan=renderPlan(device,'auto',g),mobile=device.ios||device.android
+    assert.equal(plan.pcTier,mobile?'compact':'full')
+    assert.deepEqual([0,1,2,3,4].map(level=>pcEffectBudget(plan,level)),[
+      featureBudget(true,true,!mobile),featureBudget(true,false),featureBudget(false,false),featureBudget(false,false),featureBudget(false,false)])
+    for(const settings of [{pc:false},{pc:true,saver:true},{pc:true,effects:'low'}]){
+      const inactive=renderPlan(device,'auto',normalizeGraphics(settings))
+      assert.deepEqual(pcEffectBudget(inactive,0),featureBudget(false,false))
+      if(!inactive.pc)assert.equal(inactive.pcTier,'off')
+    }
+  }
+})
+
+test('full desktop PC obeys shadow choices; lock keeps numeric settings without unlocking desktop passes on phones',()=>{
+  for(const device of devices){
+    for(const shadows of ['auto','near','off']){
+      const g=normalizeGraphics({pc:true,adaptiveQuality:false,target:'60',resolution:70,aa:'msaa',reflections:'simple',shadows})
+      const before={...g},plan=renderPlan(device,'auto',g),full=!device.ios&&!device.android
+      const budget=new FrameBudget()
+      budget.reset(plan.target,.8,plan.adaptiveQuality)
+      for(let i=0;i<80;i++)assert.equal(budget.sample(.1,false),false)
+      assert.equal(budget.level,0)
+      assert.deepEqual(pcEffectBudget(plan,budget.level),featureBudget(true,true,full,full&&shadows==='auto'))
+      assert.deepEqual(g,before);assert.equal(plan.target,60);assert.equal(plan.resolution,.7)
+      assert.equal(plan.shadows,shadows);assert.equal(plan.aa,'msaa');assert.equal(plan.simple,true)
+    }
+  }
 })
 
 test('adaptive iOS PC limits initial 3D surface without mutating saved resolution or desktop/stock/locked plans',()=>{

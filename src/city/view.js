@@ -17,6 +17,7 @@ import {makeSkylineFerries} from './skyline-ferries.js'
 import {lightNames} from './light-names.js'
 import {lastLightView} from './light-view.js'
 import {makeCityTraffic} from './traffic-view.js'
+import {createObjectMotionBlur} from '../pc-object-motion.js'
 import {stockRackLift} from '../mountain-camera.js'
 import {DriveCamera} from '../drive-camera.js'
 import {NitroView} from '../nitro-view.js'
@@ -36,7 +37,7 @@ import {groundSteps} from './paving.js'
 import {makePalms} from './nightlife.js'
 import {Geometry} from './prop-geometry.js'
 import {makeBlocks,facadeMaterial} from './blocks-view.js'
-import {angle,clamp,elevation,smooth,wrap} from './atlas.js'
+import {angle,clamp,elevation,smooth,wrap,size} from './atlas.js'
 import {boomLength} from './walls.js'
 import {makeSkid} from '../skid.js'
 import {makeEffects} from '../effects.js'
@@ -108,6 +109,8 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   const skid=makeSkid(scene,null,space,u.pcHeavyEffects),jets=makeEffects(scene),waterfall=makeWaterfallContact(scene,signal)
   const hangar=hangarView(scene,u)
   const riders=Array.from({length:3},()=>({rack:new SteeringPose(),cache:[]}))
+  let pcMotion,pcMotionTaps=0
+  function releaseMotion(){pcMotionTaps=0;pcMotion?.dispose();pcMotion=undefined}
   const riderStream=u.cityRiders={prepared:0}
   const defaultTags=[...document.querySelectorAll('#names i')]
   let tags=defaultTags
@@ -129,6 +132,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     warmMesh.material=facade
   }
   function releaseRiders(){
+    releaseMotion()
     // Detach borrowed car attributes before dropping the proxy's own VAO.
     // Disposing while they were still attached could delete a shared buffer.
     clearRiderProxy()
@@ -490,8 +494,25 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       try{
         crests?.draw(scene,0,hero,p.recoveryFx,reduced)
         pcAir?.update(scene,!!u.pcHeavyEffects?.value,u.clock.value,u.submerged.value,town.visible?pcSun:null)
+        pcMotionTaps=0
+        const motionEnabled=!!u.pcFullEffects?.value&&town.visible&&!reduced&&!test&&!g.cinematic&&!g.lookBack&&!fp&&!bonnet
+        if(motionEnabled){
+          pcMotion??=createObjectMotionBlur(scene,null,{capacity:5,worldPeriod:size})
+          if(pcMotion.begin(camera,0,dt,u.resolution.value,true,reset)){
+            for(let i=0;i<riders.length;i++){
+              const slot=riders[i],peer=slot.peer,car=slot.model
+              if(slot.active&&car?.visible&&peer&&!peer.away)
+                pcMotionTaps+=pcMotion.observeWorld(i,car,car.position,peer,slot.warp??0)
+            }
+            for(let i=0;i<2;i++){
+              const candidate=traffic.motionCandidates[i]
+              if(candidate.row>=0)pcMotionTaps+=pcMotion.observeInstanceWorld(i+3,candidate.mesh,candidate.row,candidate,candidate.owner)
+            }
+          }
+        }else releaseMotion()
         const shadowPrepass=pcShadows&&!!u.pcHeavyEffects?.value&&u.shadowRange.value>38
-          ?()=>pcShadows.draw(true,camera,[hero,...riders.map(r=>r.model)],town.visible?pcSun:pcRoadSun):undefined
+          ?()=>pcShadows.draw(true,camera,[hero,...riders.map(r=>r.model)],town.visible?pcSun:pcRoadSun,
+            town.visible&&u.pcFullEffects?.value?[...blocks.shadowCasters(),...palms.shadowCasters()]:[]):undefined
         if(!shadowPrepass&&pcShadows?.uniforms.pcShadowNear.value)pcShadows.dispose()
         if(u.pcHeavyEffects?.value&&!reduced&&!test&&!g.lookBack&&!fp&&!bonnet&&hero.visible&&u.submerged.value<.05)
           lens.heat(camera,hero,u.clock.value,Math.min(1,.18+.78*Math.max(0,p.nitro||0)+.18*Math.min(1,(p.v||0)/40)))
@@ -499,6 +520,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
           fromSeat?renderer=>seatCamera.render(renderer,p,rack.angle,hero.userData.paint,u.submerged.value,w,h,g.setup?.redline):
           fp&&!test&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,g.time,look):undefined,shadowPrepass)
       }finally{
+        pcMotion?.end()
         if(showFlight){
           body?.restore(hero.children[0])
           hero.position.set(x,y,z);hero.rotation.set(pitch,heading,roll,'YXZ');hero.updateMatrixWorld(true)
@@ -514,9 +536,12 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   }
   render.warmEffects=warm=>warm(jets.shaderMeshes,scene)
   render.effectMeshes=jets.shaderMeshes
-  render.releasePc=()=>palms.releasePc()
+  render.releasePc=()=>{palms.releasePc();releaseMotion()}
+  render.releaseMotion=releaseMotion
+  render.motionTaps=()=>pcMotionTaps
   render.warmHangar=type=>hangar.warm(type,lens.uploadGeometry)
   render.restoreGPU=()=>{
+    releaseMotion()
     waterfall.clear()
     hangar.resetGPU()
     uploaded=new WeakSet()
@@ -556,6 +581,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   render.loseHangarGPU=hangar.parkGPU
   render.retireEffects=()=>{jets.retire();for(const rider of riders)rider.jet?.retire()}
   render.parkGPU=()=>{
+    releaseMotion()
     palms.releasePc()
     render.retireEffects()
     hangar.parkGPU()

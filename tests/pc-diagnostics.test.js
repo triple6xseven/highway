@@ -7,16 +7,17 @@ test('PC diagnostics records selected vs active and actual resolution without ch
   trace.recordGraphics(0,base)
   assert.equal(trace.graphicsDetail(),undefined)
   trace.recordGraphics(100,{...base,graphicsPreset:'pc',pcEffects:true,pcHeavyEffects:true})
-  trace.recordGraphics(200,{...base,graphicsPreset:'pc',pcEffects:true,pcHeavyEffects:true})
+  trace.recordGraphics(200,{...base,graphicsPreset:'pc',pcEffects:true,pcHeavyEffects:true,pcFullEffects:true,pcAmbientOcclusion:true})
   trace.recordGraphics(300,{...base,graphicsPreset:'pc',pcEffects:true,loadLevel:1,resolution:[1000,460]})
   trace.recordGraphics(400,{...base,graphicsPreset:'pc',loadLevel:2,resolution:[900,414]})
   trace.recordGraphics(500,base)
   assert.deepEqual(trace.graphicsDetail().transitions,[
-    [0,'ultra',false,false,0,1194,552,2],
-    [100,'pc',true,true,0,1194,552,2],
-    [300,'pc',true,false,1,1000,460,2],
-    [400,'pc',false,false,2,900,414,2],
-    [500,'ultra',false,false,0,1194,552,2]])
+    [0,'ultra',false,false,0,1194,552,2,false,false],
+    [100,'pc',true,true,0,1194,552,2,false,false],
+    [200,'pc',true,true,0,1194,552,2,true,true],
+    [300,'pc',true,false,1,1000,460,2,false,false],
+    [400,'pc',false,false,2,900,414,2,false,false],
+    [500,'ultra',false,false,0,1194,552,2,false,false]])
   for(let i=0;i<30;i++)trace.recordGraphics(600+i,{...base,graphicsPreset:'pc',loadLevel:i})
   assert.equal(trace.graphicsDetail().transitions.length,12)
   assert.equal(trace.graphicsDetail().transitions[0][0],0)

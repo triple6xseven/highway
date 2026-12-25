@@ -35,6 +35,7 @@ try{
       assert.equal(await el('pcPreset').getAttribute('aria-pressed'),'true');await wait(true)
       assert.equal(await page.evaluate(()=>highwayReport().requestedFps),before)
       assert.equal(await page.evaluate(()=>highwayReport().samples),0)
+      assert.equal(await page.evaluate(()=>highwayReport().pcFullEffects),!mobile)
       await click('saver');await wait(false)
       assert.equal(await el('pcPreset').getAttribute('aria-pressed'),'false')
       assert.equal(await page.evaluate(()=>highwayReport().requestedFps),30)
@@ -44,6 +45,7 @@ try{
       await page.waitForFunction(()=>highwayReport().phase==='drive'&&!!highwayReport().course&&highwayReport().draws>0)
       await wait(true)
       await page.waitForFunction(()=>highwayReport().pcShadowReady===true)
+      await page.waitForFunction(mobile=>highwayReport().pcAmbientOcclusion===!mobile,mobile)
       // Let the actual scene submit twice, without claiming physical phone FPS.
       await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
       await click('pause');await click('viewTab');await click('pcPreset');await wait(false)

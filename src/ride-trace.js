@@ -175,14 +175,14 @@ export class RideTrace{
     const preset=report?.graphicsPreset
     if(typeof preset!=='string'||!Array.isArray(report.resolution)||report.resolution.length!==2)return
     if(preset==='pc')this.sawPc=true
-    const values=[preset,!!report.pcEffects,!!report.pcHeavyEffects,report.loadLevel,...report.resolution,report.samples]
+    const values=[preset,!!report.pcEffects,!!report.pcHeavyEffects,report.loadLevel,...report.resolution,report.samples,!!report.pcFullEffects,!!report.pcAmbientOcclusion]
     const rows=this.graphicsTransitions,previous=rows.at(-1)
     if(previous&&values.every((v,i)=>v===previous[i+1]))return
     if(rows.length===12)rows.splice(1,1)
     rows.push([Math.round(now-this.begin),...values])
   }
   graphicsDetail(){
-    return this.sawPc?{columns:'ms,preset,materialFx,heavyFx,loadLevel,width,height,samples',transitions:this.graphicsTransitions.map(row=>row.slice())}:undefined
+    return this.sawPc?{columns:'ms,preset,materialFx,heavyFx,loadLevel,width,height,samples,fullFx,ambientOcclusion',transitions:this.graphicsTransitions.map(row=>row.slice())}:undefined
   }
   sample(now){
     const {state:v,details:d,audio,transport,extra}=this.read(now,true)

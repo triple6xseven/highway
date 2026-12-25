@@ -27,7 +27,8 @@ import {size,block,wrap,hash,elevation,hairpin,ramps,rampLevel} from './atlas.js
 import {curb,paved} from './curbs.js'
 import {environment} from './paving.js'
 import {installPcCitySurface,pcCityAsphaltGLSL} from './pc-surface.js'
-import {pcShadowGLSL} from '../pc-shadows.js'
+import {pcShadowGLSL,pcSurfaceShadowGLSL} from '../pc-shadows.js'
+import {leafTransmissionGLSL} from './leaf-light.js'
 import {drownedHall,carved,streetscape,marquee} from './monuments.js'
 import {lightbox,lights} from './nightlife.js'
 import {prepareGlowWindow} from './glow-window.js'
@@ -122,7 +123,7 @@ function distantCity(scene,u){
     writes.flush()
   }
 }
-function facadeShader(pc=false){return skyline+reflection+(pc?pcCityAsphaltGLSL+pcShadowGLSL:'')+`
+function facadeShader(pc=false){return skyline+reflection+(pc?pcCityAsphaltGLSL+pcShadowGLSL+pcSurfaceShadowGLSL+leafTransmissionGLSL+'\nuniform float pcFullEffects;\n':'')+`
   varying vec3 v,paint;
   varying vec2 streetUV,tile;
   uniform sampler2D adverts,stores,passes;
@@ -272,7 +273,9 @@ ${pc?`    // The local City UV survives the transform into the folded valley.
     }else if(kind<10.5){
       color*=.45+.53*tile.y+.17*rim+.1*sin(1.7*clock+.4*v.y);
       color+=.13*accent*pow(tile.x,3.);
-    }else if(kind<11.5){
+${pc?`      if(kind==10.)color=ornamentalLeafTransmission(color,v,cross(dpX,dpY),
+        (1.-submerged)*(1.-abyss)*(1.-.78*storm.z),tile);
+`:''}    }else if(kind<11.5){
       // Ridge deck vertices share edges using only the across-road UV.
       vec3 grain=texture2D(rough,streetUV/17.).rgb;
       float lane=abs(tile.y-.5)*2.;
@@ -306,7 +309,7 @@ ${pc?`      color=cityAsphalt(color,reliefUV,dpX,dpY,duX,duY,v,dist,clamp(.24+.6
       float scan=.91+.09*sin(tile.y*104.+clock*3.);
       color*=mix(scan,1.,smoothstep(20.,100.,dist));
     }
-${pc?`    if(solidFace||kind==11.)color*=pcShadow(v);
+${pc?`    if(solidFace)color*=pcFullEffects>.5?pcSurfaceShadow(v,dpX,dpY):pcShadow(v);else if(kind==11.)color*=pcShadow(v);
 `:''}    if(abyss>.01&&dist<reach){
       float pattern=filteredSun(v+vec3(v.y*.44,0.,v.y*.07));
       color+=abyss*vec3(.18,.79,1.)*pattern*(.3+.44*max(0.,n.y)+.38*rim);
@@ -484,6 +487,7 @@ function jump(m,r){
   m.box(r.x,r.base,r.z,r.w,r.h,.14,0x152151)
 }
 export function facadeMaterial(u,opaque=false,desktop=false){
+  u.pcFullEffects??={value:0}
   u.passes??={value:null}
   u.marbleArch??={value:archMatrices()}
   u.shelterParts??={value:shelterMatrices()}
@@ -862,6 +866,10 @@ export function* makeBlocks(scene,u,brush,mat,inner,gl,signal){
   // The connected ridge hides the town without changing renderer owners.
   // Retire town buffers only after a short committed ride, not a U-turn at
   // the tunnel mouth. Draws continue to use full City data upon return.
+  // The visible tile list is the only structural environment shadow input.
+  // The caster controller owns its filtered CPU geometry and excludes
+  // fade-range surfaces; never lend an evictable GL buffer or skyline batch.
+  draw.shadowCasters=()=>visible
   draw.hide=(now=performance.now())=>{
     awaySince??=now
     if(now-awaySince>=1500)draw.trim()

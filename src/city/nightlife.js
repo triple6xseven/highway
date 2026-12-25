@@ -262,6 +262,7 @@ export function* makePalms(scene,u,geometry,brush){
       poses.flush()
     }
     update.releasePc=releasePc
+    update.shadowCaster=()=>trees.visible&&trees.count>0?trees:null
     return update
   }
   const palms=yield* batch(geometry,forest.palm,48,.12,'palm')
@@ -271,5 +272,6 @@ export function* makePalms(scene,u,geometry,brush){
     pines(g,frustum,eco,reduced)
   }
   update.releasePc=()=>{palms.releasePc();pines.releasePc()}
+  update.shadowCasters=()=>[palms.shadowCaster(),pines.shadowCaster()].filter(Boolean)
   return update
 }

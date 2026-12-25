@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {pcShadowGLSL} from './pc-shadows.js'
 
 // Six depth-tested samples of participating air (three on mobile-safe), back to front in
 // one transparent draw. The perspective grid evaluates scattering at vertices,
@@ -33,7 +34,8 @@ function slices(bounds){
   return geo
 }
 
-const vertexShader=`
+const vertexShader=shadowed=>`
+  ${shadowed?pcShadowGLSL:''}
   attribute float thickness;
   uniform float seconds,dry;
   uniform vec3 sunlight;
@@ -58,12 +60,21 @@ const vertexShader=`
     if(sunlight.y>.02){
       // Project each 3D sample along the authored sun direction onto a
       // drifting procedural cloud field. Clearings illuminate columns of fog.
-      // Scene objects *occlude the view*, not the sun-to-sample light path.
+      // On the desktop path, the existing cascade maps independently test
+      // the sun-to-medium path. Camera depth still tests the view-to-medium path.
       vec2 cloud=(world.xz-world.y*sunlight.xz/sunlight.y)*.048;
       cloud+=vec2(.047,-.032)*seconds;
       float aperture=.55*sin(cloud.x+.46*cloud.y)+.3*cos(.71*cloud.y)+.15*sin(1.71*cloud.x-.89*cloud.y);
       float facing=max(0.,dot(normalize(delta),sunlight));
       float shafts=smoothstep(.04,.67,aperture)*(.18+.82*facing*facing);
+      ${shadowed?`
+      // pcShadow is a ground-shading multiplier: its 0.56 extinction
+      // coefficient leaves artistic fill at full occlusion. Recover
+      // incident visibility for the direct scattering term; ambient and
+      // the integrated extinction remain independent of shadow.
+      if(shafts>.002)
+        shafts*=clamp(1.-(1.-pcShadow(world))/.56,0.,1.);
+      `:''}
       scattering+=vec3(1.25,.67,.29)*shafts;
     }
     medium=vec4(scattering*alpha,alpha);
@@ -77,7 +88,21 @@ const fragmentShader=`
 // 'sun' is an optional normalized WORLD direction. Omit it for an unauthored
 // sun, eclipsed sky or space scene; this prevents invented off-axis beams.
 export function makePcAtmosphere({mobileSafe=false}={}){
-  let mesh
+  let mesh,shadowUniforms
+  function setShadows(uniforms){
+    // Compact devices retain their exact prior shader, and never sample
+    // shadow maps from the atmospheric pass. Desktop shares references,
+    // not textures/copies, with the same renderer's existing light prepass.
+    if(mobileSafe||uniforms===shadowUniforms)return
+    if(mesh){
+      const material=mesh.material
+      if(shadowUniforms)for(const key of Object.keys(shadowUniforms))delete material.uniforms[key]
+      Object.assign(material.uniforms,uniforms)
+      material.vertexShader=vertexShader(!!uniforms)
+      material.needsUpdate=true
+    }
+    shadowUniforms=uniforms
+  }
   function disable(){
     if(!mesh)return
     mesh.removeFromParent()
@@ -90,8 +115,8 @@ export function makePcAtmosphere({mobileSafe=false}={}){
     const dry=1-T.MathUtils.clamp(submersion,0,1)
     if(dry<.001){if(mesh)mesh.visible=false;return}
     if(!mesh){
-      const uniforms={seconds:{value:0},dry:{value:1},sunlight:{value:new T.Vector3()}}
-      const material=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,
+      const uniforms={seconds:{value:0},dry:{value:1},sunlight:{value:new T.Vector3()},...shadowUniforms}
+      const material=new T.ShaderMaterial({uniforms,vertexShader:vertexShader(!!shadowUniforms),fragmentShader,
         transparent:true,premultipliedAlpha:true,depthTest:true,depthWrite:false,toneMapped:false})
       mesh=new T.Mesh(slices(mobileSafe?mobileBounds:fullBounds),material)
       mesh.name='PC atmospheric scattering'
@@ -107,5 +132,5 @@ export function makePcAtmosphere({mobileSafe=false}={}){
     if(sun)u.sunlight.value.copy(sun)
     else u.sunlight.value.set(0,0,0)
   }
-  return {update,dispose:disable}
+  return {update,setShadows,dispose:disable}
 }

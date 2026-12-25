@@ -121,10 +121,14 @@ export function makeCityTraffic(scene,u){
   const chipColors=[0xffdc87,0xeb3978,0xff9b54].map(tint=>new T.Color(tint))
   const traffic=new TrafficWindow()
   let chipStyle=0
-  return (g,frustum,eco,quiet)=>{
+  // At most the nearest visible sedan and truck. Reuse two records and
+  // keep their stable fleet IDs independent of compacted instance rows.
+  const motionCandidates=batches.map(mesh=>({mesh,row:-1,owner:-1,x:0,y:0,z:0,distance:Infinity}))
+  const update=(g,frustum,eco,quiet)=>{
     const time=g.trafficFlow?.clock??g.time,p=g.player
     const range=Math.min(u.reach.value*.84,eco?170:267)
     paintCounts.fill(0)
+    for(const candidate of motionCandidates){candidate.row=-1;candidate.distance=Infinity}
     for(const m of batches)m.count=0
     traffic.within(p,time,range,(car,z,gap,speed)=>{
       if(time<(g.trafficFlow?.hiddenUntil?.[car.id]||0))return
@@ -148,6 +152,13 @@ export function makeCityTraffic(scene,u){
       // components carry the palette entry and the existing brake signal.
       matrix.elements[3]=paint
       matrix.elements[7]=Math.abs(speed)<Math.abs(car.speed)*.94?1:0
+      if(u.pcFullEffects?.value&&!quiet){
+        const candidate=motionCandidates[+car.truck],d2=(x-p.x)**2+gap*gap
+        if(d2<candidate.distance||(d2===candidate.distance&&car.id<candidate.owner)){
+          candidate.row=m.count;candidate.owner=car.id;candidate.distance=d2
+          candidate.x=matrix.elements[12];candidate.y=matrix.elements[13];candidate.z=matrix.elements[14]
+        }
+      }
       m.setMatrixAt(m.count++,matrix)
     })
     chips.count=0
@@ -189,4 +200,6 @@ export function makeCityTraffic(scene,u){
       m.instanceMatrix.needsUpdate=true
     }
   }
+  update.motionCandidates=motionCandidates
+  return update
 }

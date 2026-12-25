@@ -41,19 +41,26 @@ export function renderPlan(device,quality,g){
   // Only the stock adaptive mobile profile trades supersampling for headroom.
   // An explicit slider, AA, effects or frame-rate choice retains its ceiling.
   const pcPhone=pc&&device.ios===true
+  // New GPU passes are opt-in on desktop. Phone profiles keep the compact
+  // PC implementation, even when the owner locks adaptive quality off.
+  const pcTier=!pc?'off':device.ios||device.android?'compact':'full'
   const phoneAuto=auto&&!g.saver&&g.adaptiveQuality!==false&&(device.ios||device.android)&&
     g.resolution===100&&g.target==='auto'&&g.aa==='auto'&&g.effects==='auto'&&g.shadows==='auto'&&g.reflections==='auto'
-  return {target,eco,scale,cap,light,balanced,phoneAuto,pc,pcPhone,pcEffects:pc&&g.effects!=='low',adaptiveQuality:g.adaptiveQuality!==false,lowFx:g.saver||g.effects==='low'||eco&&g.effects!=='full',
+  return {target,eco,scale,cap,light,balanced,phoneAuto,pc,pcPhone,pcTier,pcEffects:pc&&g.effects!=='low',adaptiveQuality:g.adaptiveQuality!==false,lowFx:g.saver||g.effects==='low'||eco&&g.effects!=='full',
     resolution:g.saver?1:g.resolution/100,aa:g.saver?'fxaa':g.aa,shadows:g.saver?'near':g.shadows,
     simple:g.reflections==='simple'||g.saver||g.reflections==='auto'&&eco}
 }
 
-// Keep the expensive multi-pass PC features separate from the material tier.
-// Manual quality lock leaves both on; adaptive level 1 retires heavy extras
-// before level 2 sheds close-up material and lighting changes.
+// Manual lock keeps level zero; it cannot bypass the mobile compatibility
+// tier. Adaptive level one retires all extra passes before level two sheds
+// the PC materials. Shadow-related passes also honor the selected shadow mode.
 export function pcEffectBudget(plan,level){
   const active=plan.pcEffects===true&&!plan.lowFx&&level<2
-  return {active,heavy:active&&level===0}
+  const heavy=active&&level===0
+  const desktopFull=heavy&&plan.pcTier==='full'
+  const worldShadows=desktopFull&&plan.shadows==='auto'
+  return {active,heavy,desktopFull,ambientOcclusion:desktopFull,
+    environmentCasters:worldShadows,shadowedFog:worldShadows,extraMotionActors:desktopFull}
 }
 
 export function stockWidePhoneSurface(plan,dpr,width,height,singleView=true){
@@ -299,7 +306,7 @@ export function installGraphics(saved,device,apply){
     get('adaptiveQualityInfo').textContent=g.adaptiveQuality?
       'On. The game may lower resolution, smoothing and effects to keep driving smoother.':
       'Off. Graphics stay at your selected settings within device limits. High settings can lower FPS.'+
-        (device.ios&&g.pc?' PC effects may severely reduce frame rate; turn Adaptive quality on for automatic relief.':'')
+        ((device.ios||device.android)&&active==='pc'?' PC effects may severely reduce frame rate; turn Adaptive quality on for automatic relief.':'')
     controls.disabled=g.saver
     controls.hidden=g.saver
     slider.value=g.resolution
@@ -308,17 +315,22 @@ export function installGraphics(saved,device,apply){
     const hz=plan.target?plan.target+' FPS':g.target==='unlimited'?'Unlimited':'Display FPS'
     const base=title[saved.quality]
     const profile=active==='custom'?'Custom · '+base:title[active]
+    const compact=plan.pcTier==='compact'
+    const pcDescription=!plan.pcEffects?'PC is selected, but Light effects turns off its enhancements. Choose Full or Auto effects to enable them.':
+      compact?('PC compact: enhanced materials and lighting with the mobile effect budget. Full desktop passes are not enabled on phones. '+
+        (device.ios?'Uses compatible color buffers and FXAA instead of MSAA. ':'Uses FXAA for stable HDR. ')+
+        'Adaptive quality may reduce effects for smoother driving. Tap PC again to restore the previous preset.'):
+        'PC full: enhanced materials, lighting and additional desktop rendering passes. Uses FXAA for stable HDR and may reduce FPS. Tap PC again to restore the previous preset.'
     const detail={eco:'Light effects and simple reflections.',auto:'Starts at a level chosen for this device.',
       high:'Detailed lighting and extra smoothing.',ultra:'Maximum detail and higher resolution.',
       saver:'30 FPS, nearby shadows and light effects. Tap again to restore settings.',
-      pc:device.ios?'Enhanced materials and lighting. On iOS, PC uses compatible color buffers and FXAA instead of MSAA. Adaptive quality may reduce effects for smoother driving. Tap PC again to restore the previous preset.':
-        'Enhanced materials and lighting. Uses FXAA for stable HDR and may reduce FPS. Tap PC again to restore the previous preset.',
+      pc:pcDescription,
       custom:'Manual settings replace the corresponding '+base+' defaults.'}
     description.firstElementChild.textContent=profile
     description.lastElementChild.textContent=detail[active]
     panel.querySelector('b').textContent=hz
     get('planInfo').textContent=g.saver?'Battery saver uses light graphics and a 30 FPS cap. Turn it off to edit the other settings.':
-      (active==='pc'?'PC uses Ultra as its base with additional effects. ':'Auto follows '+base+'. ' )+'Selecting a preset saves manual changes under Custom. '+(g.adaptiveQuality?
+      (active==='pc'?'PC '+(compact?'compact':'full')+' uses Ultra as its base. ':'Auto follows '+base+'. ' )+'Selecting a preset saves manual changes under Custom. '+(g.adaptiveQuality?
         'Frame rate and resolution are ceilings. Only FPS Auto can lower the cap to 30. Resolution climbs back gradually.':
         'FPS Auto can still pace at 30 under load. A numeric FPS cap stays selected; actual FPS can be lower.')+
       ' Unlimited removes the game cap, not the browser/display refresh limit. Telemetry shows received callbacks.'

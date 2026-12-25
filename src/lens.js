@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js'
+import {makeScreenAO,screenAOResolve} from './screen-ao.js'
 
 // The scene target has exactly one mip. Use explicit LOD in the edge
 // search so derivatives remain defined when neighbouring pixels exit at
@@ -104,6 +105,9 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
       `+'uniform sampler2D bloom, region; uniform float masked, amount, rush, filtered; uniform vec4 sky,squall;\n'+resolveFilter(FXAAShader.fragmentShader).replace(
       /void main\(\s*\)/,
       `
+      #ifdef PC_AO
+      ${screenAOResolve}
+      #endif
       #ifdef PC_FILM
       uniform vec4 heatSpan[2],heatProfile[2],heatGuard;
       bool heatSafe(vec2 p){
@@ -165,6 +169,9 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
           image.rb+=vec2(.031,.085)*edge*edge;
         }
       }
+      #ifdef PC_AO
+      image.rgb=resolveSceneAO(image.rgb,vUv);
+      #endif
       if(amount>0. && (masked<.5 ||
         texelFetch(region,ivec2(vUv*vec2(textureSize(bloom,0))*.5),0).r>.5)){
         vec2 p=resolution*6.;
@@ -323,13 +330,14 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
     }
   }
   renderer.info.autoReset=false
-  let pcFilm=false,pcFormat
+  let pcFilm=false,pcFormat,ao,aoActive=false,aoLast=false
   function highRangeFormat(){
     // RGBA16F renderability is optional even on WebGL2. PC no longer
     // requests multisample HDR, avoiding the problematic resolve path.
     return {hdr:!!gl.getExtension('EXT_color_buffer_float')}
   }
-  function resize(w,h,quality,aa='auto',pc=false){
+  function resize(w,h,quality,aa='auto',pc=false,ambient=false){
+    aoLast=false
     clearHeat()
     const requested=aa==='msaa'?2:aa==='auto'&&(quality==='high'||quality==='ultra')?4:0
     const limit=Math.min(requested,renderer.capabilities.maxSamples)
@@ -342,9 +350,14 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
     // for all PC targets until that combination is separately qualified.
     const samples=pc?0:limit
     const changeFormat=target.texture.type!==type
-    if(pc!==pcFilm||changeFormat){
+    const wantAO=!!(pc&&ambient&&!mobileSafePc&&samples===0),changeAO=wantAO!==aoActive
+    if(wantAO&&!ao){
+      ao=makeScreenAO()
+      Object.assign(material.uniforms,ao.uniforms)
+    }
+    if(pc!==pcFilm||changeFormat||changeAO){
       pcFilm=pc
-      material.defines=pc?{PC_FILM:1,...(format?.hdr?{HDR_RESOLVE:1}:{})}:{}
+      material.defines=pc?{PC_FILM:1,...(format?.hdr?{HDR_RESOLVE:1}:{}),...(wantAO?{PC_AO:1}:{})}:{}
       material.needsUpdate=true
     }
     if(changeFormat){
@@ -356,7 +369,15 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
     material.uniforms.filtered.value=aa==='none'?0:1
     // Release the old framebuffer with its original multisample configuration.
     if(target.width!==w||target.height!==h)target.setSize(w,h)
-    else if(changeFormat||target.samples!==samples)target.dispose()
+    else if(changeFormat||target.samples!==samples||changeAO)target.dispose()
+    if(changeAO){
+      // Dispose the old framebuffer *before* replacing its depth
+      // attachment; Three owns its GPU allocation and disposal listener.
+      target.depthTexture=wantAO?ao.depth:null
+      aoActive=wantAO
+      if(!wantAO)ao.releaseGPU()
+    }
+    if(aoActive)ao.resize(w,h)
     target.texture.type=type
     target.samples=samples
     const glow=pc||quality==='ultra'||quality==='high'
@@ -369,6 +390,7 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
     material.uniforms.resolution.value.set(1/w,1/h)
   }
   function draw(scene,view,rush=0,interior,prepass){
+    aoLast=false
     if(!pcFilm||interior)clearHeat()
     try{
       material.uniforms.rush.value=rush
@@ -377,9 +399,19 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
       renderer.setRenderTarget(target)
       renderer.render(scene,view)
       interior?.(renderer)
-      // The color resolve is the last consumer. Let tile GPUs retire
-      // this frame's private depth without storing it to system memory.
-      gl.invalidateFramebuffer(gl.DRAW_FRAMEBUFFER,transientDepth)
+      // Without AO the color resolve is the last consumer. Let tile GPUs
+      // retire the private depth without storing it to system memory.
+      const useAO=aoActive&&!interior
+      if(ao)ao.uniforms.aoLive.value=+useAO
+      if(useAO){
+        // Keep the depth attachment alive only for the active desktop AO.
+        // Switch targets before sampling it; no framebuffer feedback.
+        ao.prepare(view)
+        quad.material=ao.material
+        renderer.setRenderTarget(ao.buffer)
+        renderer.render(quad,camera)
+        quad.material=material
+      }else gl.invalidateFramebuffer(gl.DRAW_FRAMEBUFFER,transientDepth)
       if(material.uniforms.amount.value){
         quad.material=lighting
         renderer.setRenderTarget(bloom)
@@ -393,7 +425,8 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
       }
       renderer.setRenderTarget(null)
       renderer.render(quad,camera)
-    }finally{clearHeat()}
+      aoLast=useAO
+    }finally{quad.material=material;clearHeat()}
   }
   function warm(scene,view,queue,first){
     const previous=renderer.getRenderTarget()
@@ -452,16 +485,20 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
     }
   }
   function shrink(){
+    aoLast=false
     clearHeat()
     renderer.setRenderTarget(null)
     target.setSize(1,1)
+    if(aoActive)ao.buffer.setSize(1,1)
     bloom.setSize(1,1)
     coverage.setSize(1,1)
   }
   function releaseGPU(){
+    aoLast=false
     clearHeat()
     renderer.setRenderTarget(null)
     target.dispose()
+    ao?.releaseGPU()
     bloom.dispose()
     coverage.dispose()
     classify.dispose()
@@ -481,5 +518,5 @@ export function makeLens(renderer,{mobileSafePc=false}={}){
     releaseGPU()
   }
   return {draw,heat,resize,warm,linkEffect,uploadGeometry,shrink,releaseGPU,releaseLostGPU,
-    storm(value,squall){material.uniforms.sky={value};material.uniforms.squall={value:squall}},samples:()=>target.samples}
+    storm(value,squall){material.uniforms.sky={value};material.uniforms.squall={value:squall}},samples:()=>target.samples,ambientActive:()=>aoLast}
 }

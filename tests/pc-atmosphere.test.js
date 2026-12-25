@@ -46,3 +46,29 @@ test('mobile-safe slabs halve geometry and blended coverage without halving medi
   assert.equal(compact.vertex,full.vertex)
   assert.equal(compact.fragment,full.fragment)
 })
+
+test('desktop medium borrows the same cascade uniforms; compact and detached paths do not sample maps',()=>{
+  const uniforms={pcShadowReady:{value:0},pcShadowNear:{value:null},pcShadowFar:{value:null},
+    pcShadowNearView:{value:{}},pcShadowFarView:{value:{}}}
+  const sun=new Vector3(-.171,.19,-1).normalize()
+  const a=new Scene(),b=new Scene(),full=makePcAtmosphere(),compact=makePcAtmosphere({mobileSafe:true})
+  compact.setShadows(uniforms);compact.update(b,true,20,0,sun)
+  full.update(a,true,20,0,sun)
+  const {geometry,material}=a.children[0],stock=material.vertexShader
+  const handheld=b.children[0].material
+  assert.equal(handheld.vertexShader,stock)
+  assert.equal(handheld.uniforms.pcShadowReady,undefined)
+  full.setShadows(uniforms)
+  assert.equal(a.children[0].geometry,geometry)
+  assert.equal(a.children[0].material,material)
+  assert(material.vertexShader.includes('pcShadow(world)'))
+  for(const key of Object.keys(uniforms))assert.equal(material.uniforms[key],uniforms[key])
+  uniforms.pcShadowReady.value=1
+  assert.equal(material.uniforms.pcShadowReady.value,1)
+  full.setShadows(null)
+  assert.equal(material.vertexShader,stock)
+  for(const key of Object.keys(uniforms))assert.equal(material.uniforms[key],undefined)
+  full.setShadows(uniforms);full.dispose()
+  full.update(a,true,21,0,sun);assert.equal(a.children[0].material.uniforms.pcShadowReady,uniforms.pcShadowReady)
+  compact.dispose();full.dispose()
+})
