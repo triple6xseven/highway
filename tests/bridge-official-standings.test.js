@@ -36,6 +36,14 @@ test('all current standalone and City directions opt in without mislabeling a fo
     const kind=passTable(direction,city),i=route.index,{data,send}=stand()
     const clip=exact('time',kind,i),rain=path(kind,i,'rain'),adrenaline=path(kind,i,'rain','adrenaline')
     const authored=(await (await send(rain,opt)).json())
+    if(route.index===15){
+      assert.equal(clip,null)
+      assert.deepEqual(authored.rows,{time:[],drift:[]})
+      assert.deepEqual(authored.overall,{time:[],drift:[]})
+      assert.deepEqual(authored.ghosts,{})
+      boards++
+      continue
+    }
     assert.deepEqual(authored.rows.time,[asRow(clip)])
     assert.deepEqual(authored.overall.time,[asRow(clip)])
     assert.deepEqual(authored.overall.drift,exact('drift',kind,i)?[asRow(exact('drift',kind,i))]:[])
@@ -48,7 +56,7 @@ test('all current standalone and City directions opt in without mislabeling a fo
     assert.deepEqual([...data.keys()].sort(),['handling/adrenaline','handling/standard'])
     boards++
   }
-  assert.equal(boards,52)
+  assert.equal(boards,54)
   const {send}=stand()
   assert.deepEqual((await (await send(path('descent1',0),opt)).json()).overall,{time:[],drift:[]})
 })

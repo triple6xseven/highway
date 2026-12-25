@@ -1,3 +1,4 @@
+import {cathedralArrival,cathedralGate,cathedralDescentIndex} from './city/cathedral-gate.js'
 import {startRecovery,stepRecovery} from './recovery-pulse.js'
 import {cityParkMatchesLayout,mountainRoute} from './mountain-contract.js'
 import {cityParkingPose,createCityParkingSave} from './city/parking-save.js'
@@ -480,7 +481,7 @@ function watchLeader(trace){
   })
 }
 const standings=passBoards(saved,()=>race,parkCity,(m,i,d)=>room.recordChange(m,i,d),watchLeader,restartPass,save,(variant,key)=>world.warmGhost(variant,key))
-const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,startPass:enterPass,startOrbitalDescent:enterOrbitalDescent,startStandaloneDescent:enterStandaloneDescent,standaloneBlock:standaloneCityBlock,teleportOrbit:teleportOrbitGate,orbitBlock:orbitalCityBlock,standings,watchLeader,
+const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,startPass:enterPass,startOrbitalDescent:enterOrbitalDescent,startStandaloneDescent:enterStandaloneDescent,standaloneBlock:standaloneCityBlock,teleportOrbit:teleportOrbitGate,teleportCathedral:teleportCathedralGate,orbitBlock:orbitalCityBlock,standings,watchLeader,
   park:parkCity
 })
 const cityAssetMessage='City assets could not load. Reload the game to retry.'
@@ -754,7 +755,7 @@ function cameraControls(){
   el('speed').hidden=fp
 }
 function sync(){
-  streams.orbital((phase==='drive'||phase==='pause'||phase==='passResult')&&race.course?.index===orbitalDescentIndex)
+  streams.orbital((phase==='drive'||phase==='pause'||phase==='passResult')&&(race.course?.index===orbitalDescentIndex||race.course?.index===cathedralDescentIndex))
   totals.reset()
   const slide=drift(),wide=arcade(),match=race.match
   el('turnPass').hidden=!(phase==='pause'&&race.pass?.event==='practice'&&!race.openLAN&&!race.match)
@@ -902,6 +903,7 @@ function sync(){
     text(el('distance').previousElementSibling,match?.tandem?'Team':timed?'Time':'Score')
     text(el('rank').previousElementSibling,match?.tandem?'Role':timed?'Hits':'Route')
     text(el('objective'),'Midnight Touge · '+(race.course.direction===1?'Downhill':'Uphill')+' · '+(timed?'Each hit adds 2 seconds.':'Brake before hairpins and accelerate out.'))
+    if(race.course.index===cathedralDescentIndex&&!match)text(el('objective'),'Eclipse Cathedral · Choose Gothic / Neon / Astral before the fork. Roads reunite before the finish.')
     if(match?.versus)text(el('objective'),'Midnight Touge · '+(match.practice?'Free practice together. Follow the gap to find your friend.':'Fastest corrected time wins. Rail hits add 2 seconds. Six-minute limit.')+' Leave room for contact.')
     if(match?.tandem)text(el('objective'),'Tandem · '+(match.lead?'Lead and set the line.':'Follow your friend’s line.')+' Hold matching slides '+(match.practice?'5–24':'5–16')+' m apart. Line up your white marker with the pink partner marker. Swap roles in Lobby.')
     el('driftSummary').hidden=true
@@ -936,7 +938,7 @@ function sync(){
     if(analog&&control()==='thumb'&&saved.analog.pushNitro)text(el('guide'),el('guide').textContent+' At full gas, push farther up for nitro.')
     if(hudItemVisible(saved.hudVisibility,'autoDrive'))text(el('guide'),el('guide').textContent+' Swipe up or down on '+(wide&&!analog?'Auto':'Gas lock')+' to cruise. Tap it or brake to stop cruise.')
   }
-  if(race.lanFallback||race.quickStart)text(el('home'),'Menu')
+  if(!race.returnCity&&(race.lanFallback||race.quickStart))text(el('home'),'Menu')
   if(race.openLAN?.host&&!match)text(el('home'),'End ride')
   if(race.city&&race.openLAN?.instant)text(el('home'),'Save & exit')
   if(!saved.station)text(el('radioStatus'),saved.track==='classic'?'Original Highway theme · 100 BPM · Default':'Afterglow · 126 BPM · Reactive underwater mix')
@@ -1308,6 +1310,16 @@ function teleportOrbitGate(){
   if(race.events){race.events.goal='';race.events.timer=0}
   afterCityTravel()
   notify('Orbital Descent entrance · Map → Passes to drive',2300)
+  return true
+}
+function teleportCathedralGate(){
+  const route=cityStandaloneDescent(cathedralDescentIndex)
+  if(!world||lost||document.hidden||phase!=='drive'||!route||standaloneCityBlock(route))return false
+  if(!race.travel(cathedralGate.travel,0,cathedralArrival)){notify('The entrance lane is blocked',2200);return false}
+  race.player.invulnerable=1.5
+  if(race.events){race.events.goal='';race.events.timer=0}
+  afterCityTravel()
+  notify('Eclipse Cathedral entrance · Map → Passes to drive',2300)
   return true
 }
 function wireCity(match){

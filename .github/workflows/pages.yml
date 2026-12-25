@@ -151,7 +151,7 @@ jobs:
           - mode: city
             expected_routes: 11
           - mode: standalone
-            expected_routes: 15
+            expected_routes: 16
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6

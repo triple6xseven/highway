@@ -69,6 +69,7 @@ const roadShader=common+coverageGLSL+`
     else if(passPaint==2.)neon=vec3(.81,.59,.35);
     else if(passPaint==3.)neon=mix(vec3(.67,.37,1.),vec3(.20,.80,1.),step(0.,x));
     else if(passPaint==4.)neon=vec3(.30,.73,.96);
+    else if(passPaint==5.)neon=x< -5.?vec3(.77,.52,.24):x>5.?vec3(.28,.65,.95):vec3(.91,.25,.58);
     else if(passRoad>.5)neon=mix(vec3(.96,.24,.25),vec3(.39,.75,.99),float(x>0.));
     else{
       neon=mix(vec3(1.,.045,.4),vec3(.035,.87,1.),float(x>0.));
@@ -78,10 +79,14 @@ const roadShader=common+coverageGLSL+`
       neon=mix(neon,vec3(.18,1.,.84),flow*(.63+.32*beat));
     }
     vec3 col;
-    if (a>8.3999+7.6*wide-3.2*passRoad && h>.0001){
+    if ((passPaint==5.||a>8.3999+7.6*wide-3.2*passRoad)&&h>.0001){
       // The vertical rail shares the continuous footprint with the curb.
       float seam=repeatStripe(s,4.,.044,alongAA);
-      if(passPaint==1.){
+      if(passPaint==5.){
+        col=vec3(.067,.041,.086)*(1.-.52*seam)+vec3(.04,.035,.057)*h;
+        col+=neon*(.55*stripe(h-.64,.035)+.08*exp(-abs(h-.64)*11.));
+        col+=vec3(.72,.58,.47)*stripe(h-.17,.04)*repeatStripe(s,10.,.38,alongAA);
+      }else if(passPaint==1.){
         col=vec3(.16,.084,.173)*(1.-.33*seam);
         col+=neon*(.75*stripe(h-.64,.029)+.13*exp(-abs(h-.64)*8.));
         col+=vec3(.94,.68,.77)*stripe(h-.11,.048)*repeatStripe(s,8.,.31,alongAA);
@@ -121,7 +126,24 @@ const roadShader=common+coverageGLSL+`
         float tire=1.-smoothstep(.1,.72,abs(abs(a-2.28)-.88));
         float reach=smoothstep(.2,3.8,d)*(1.-smoothstep(8.,39.,d));
         float light=exp(-pow(abs(x-tail.x-sin(tail.y)*d*.42)/(2.3+.04*max(0.,d)),2.))*reach;
-        if(passPaint==1.){
+        if(passPaint==5.){
+          // Three continuous mineral decks; each has its own restrained
+          // metallic enamel, inlaid runes and two guide lines. Geometry
+          // (not a painted illusion) defines the narrowing/rejoining gaps.
+          float center=x< -5.?-10.6:x>5.?10.6:0.;
+          float lane=abs(x-center);
+          vec3 mineral=x< -5.?vec3(.103,.078,.099):x>5.?vec3(.060,.086,.143):vec3(.116,.059,.126);
+          float seam=repeatStripe(s,8.,.065,alongAA);
+          float inlay=stripe(lane-3.65,.067);
+          float dash=repeatStripe(s,18.,2.8,alongAA);
+          float hatch=stripe(lane-4.1,.10)*repeatStripe(s,3.,.22,alongAA);
+          col=mineral*(.86+.44*grain.g+.13*fleck)+vec3(.075,.067,.082)*wet;
+          col*=1.-.20*seam;
+          col+=neon*(.37*inlay+.10*exp(-abs(lane-3.65)*2.9)+.25*hatch);
+          col+=vec3(.64,.59,.56)*stripe(x-center,.038)*dash*.72;
+          col+=neon*stripe(lane-2.85,.055)*repeatStripe(s,36.,.78,alongAA)*.38;
+          col+=vec3(.27,.20,.28)*light;
+        }else if(passPaint==1.){
           // Analog expressway: two lanes per direction, dashed white ink
           // and separate cyan/rose shoulder strips. No extra texture taps.
           float contrast=.64+.32*wet+.16*grain.g;
@@ -300,7 +322,7 @@ export function surface(scene,wasm,grain=asphalt()){
     }
   }
   const track=driftRibbon(data,n,rows)
-  let mountain=null,active=track,mountainMesh=null,mountainPositions=null
+  let mountain=null,active=track,mountainMesh=null,mountainPositions=null,mountainDivided=false
   const strip=new T.InterleavedBuffer(data,5).setUsage(T.DynamicDrawUsage)
   const ribbon=new T.BufferGeometry()
   const longitudinal=Float32Array.from({length:rows*n},(_,i)=>Math.floor(i/n)*2-32)
@@ -356,10 +378,10 @@ export function surface(scene,wasm,grain=asphalt()){
   function finishMountain(eye=null){
     if(!mountain||active!==mountain)return
     const limit=eye?mountain.visibleRows(eye,u.valleyRange?.value??Infinity):rows
-    mountainMesh.setDrawRange(0,eye?(limit-1)*(n-1)*6:Infinity)
+    mountainMesh.setDrawRange(0,eye?(limit-1)*(mountain.rowIndexCount??(n-1)*6):Infinity)
     const first=mountain.write(limit)
     if(first<0)return
-    const pitch=n*3
+    const pitch=(mountain.columns??n)*3
     const start=Math.min(first*pitch,mountainPositions.updateRanges[0]?.start??Infinity)
     mountainPositions.clearUpdateRanges()
     mountainPositions.addUpdateRange(start,limit*pitch-start)
@@ -371,18 +393,21 @@ export function surface(scene,wasm,grain=asphalt()){
     u.circuit.value=Number(drift)
     u.passRoad.value=course?1:0
     const pass=course?.index
-    u.passPaint.value=pass>=11&&pass<=14?pass-10:0
+    u.passPaint.value=pass>=11&&pass<=15?pass-10:0
     u.lapPosition.value=s%(course?.length??1680)
     if(drift&&course){
-      if(!mountain){
+      const divided=pass===15
+      if(!mountain||mountainDivided!==divided){
+        mountainMesh?.dispose()
+        mountainDivided=divided
         // Downhill cross-section coordinates never move. Keep them on a
         // static attribute and stream only XYZ through the rolling ribbon.
-        mountain=mountainRibbon(data,n,rows,true)
+        mountain=mountainRibbon(data,n,rows,true,divided)
         mountainMesh=new T.BufferGeometry()
         mountainPositions=new T.BufferAttribute(mountain.vertices,3).setUsage(T.DynamicDrawUsage)
         mountainPositions.onUpload(()=>mountainPositions.clearUpdateRanges())
-        mountainMesh.setIndex(ribbon.index)
-        mountainMesh.setAttribute('station',ribbon.attributes.station)
+        mountainMesh.setIndex(divided?new T.BufferAttribute(mountain.indices,1):ribbon.index)
+        mountainMesh.setAttribute('station',divided?new T.BufferAttribute(Float32Array.from({length:rows*mountain.columns},(_,i)=>Math.floor(i/mountain.columns)*2-32),1):ribbon.attributes.station)
         mountainMesh.setAttribute('position',mountainPositions)
         mountainMesh.setAttribute('uv',new T.BufferAttribute(mountain.uv,2))
       }

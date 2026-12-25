@@ -15,7 +15,8 @@ const flag=name=>process.argv.find(s=>s.startsWith('--'+name+'='))?.slice(name.l
 const offline=process.argv.includes('--offline'),portrait=process.argv.includes('--portrait'),wide=process.argv.includes('--wide')
 const expected=flag('build'),shots=flag('shots')
 assert(!(portrait&&wide))
-assert.equal(mountainRoutes.length,15)
+assert.equal(mountainRoutes.length,16)
+assert.equal(mountainRoutes[15].id,'ridge15')
 const target=mountainRoutes[14], routeName='Orbital Descent'
 assert.deepEqual([target.index,target.id,target.name,target.shared,target.pose],[14,'ridge14',routeName,false,null])
 const viewport=portrait?{width:414,height:896}:wide?{width:896,height:414}:{width:667,height:375}
@@ -109,7 +110,7 @@ try{
   note('legacy link selects normal Downhill card, not a new game mode')
   await tap('downhill')
   await select.waitFor({state:'visible'})
-  assert.equal(await el('summits').locator('div button').count(),15,'The picker has just the fifteen ordinary road buttons')
+  assert.equal(await el('summits').locator('div button').count(),mountainRoutes.length,'The picker contains every ordinary road exactly once')
   assert.equal(await down.getAttribute('aria-pressed'),'true','Legacy link preselects ordinary Downhill instead of stored Uphill')
   assert(await select.evaluate(node=>document.activeElement===node),'Legacy link focuses its remapped normal road card')
   assert.equal((await snapshot()).passDirection,-1,'Viewing the hint does not save settings')

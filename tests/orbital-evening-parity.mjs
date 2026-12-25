@@ -17,7 +17,8 @@ async function load(root){
 const [before,after]=await Promise.all(roots.map(load)),rows=[]
 let samples=0,boardPaths=0,ticks=0,landings=0
 assert.strictEqual(before.mountainRoutes.length,15)
-for(const key of ['mountainRoutes','cityMountainRoutes','climbs','entryGate','returnGate','orbitGate','orbitArrival','orbitalDescentIndex','tougeLength','tougeVersion','ruleset','stepSeconds'])assert.deepEqual(after[key],before[key],key)
+assert.deepEqual(after.mountainRoutes.slice(0,before.mountainRoutes.length),before.mountainRoutes)
+for(const key of ['cityMountainRoutes','climbs','entryGate','returnGate','orbitGate','orbitArrival','orbitalDescentIndex','tougeLength','tougeVersion','ruleset','stepSeconds'])assert.deepEqual(after[key],before[key],key)
 for(const {index} of before.mountainRoutes)for(const direction of [1,-1]){
   const a=before.tougeCourse(direction,index),b=after.tougeCourse(direction,index)
   for(const prop of ['id','index','version','layout','length','halfWidth','banked'])assert.equal(b[prop],a[prop])

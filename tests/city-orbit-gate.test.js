@@ -20,7 +20,7 @@ function store(entries=[]){
 test('the 12th Passes row is discovered by a real unranked City drive and keeps legacy saved IDs',()=>{
   const progress=store([['highway.city.explore1','Helios Plaza|canyon|ridge5'],['highway.city.orbitClear1','1']])
   const book=new Exploration().load(progress,[])
-  assert.equal(book.routes,12)
+  assert.equal(book.routes,13)
   assert.equal(climbs.length,11)
   assert.equal(passes[orbitalDescentIndex]?.[0],orbitGate.name)
   const route=mountainRoute(orbitalDescentIndex)

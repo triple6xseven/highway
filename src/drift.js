@@ -123,14 +123,23 @@ export class Drift {
     this.drifting = false
   }
 
-  guardrail() {
-    if(this.course&&this.handling)return railContact(this)
+  guardrail(fromX=this.player.x) {
+    if(this.course&&this.handling)return railContact(this,fromX)
     const p = this.player
     const extent = Math.abs(Math.cos(p.yaw)) + 2.16*Math.abs(Math.sin(p.yaw))
-    const limit = (this.course?.halfWidth??8.4)-extent
-    if (Math.abs(p.x)<limit) return
-    const side = Math.sign(p.x)
-    p.x = side*(limit-.045)
+    let side
+    if(this.course?.divided){
+      const {min,max}=this.course.corridorBounds(p.s,fromX)
+      const left=p.x-min-extent,right=max-p.x-extent
+      if(Math.min(left,right)>0)return
+      side=left<right?-1:1
+      p.x=(side===1?max-extent:min+extent)-side*.045
+    }else{
+      const limit = (this.course?.halfWidth??8.4)-extent
+      if (Math.abs(p.x)<limit) return
+      side=Math.sign(p.x)
+      p.x=side*(limit-.045)
+    }
     const impact = clamp((Math.abs(p.vx)+.09*p.v)/11, .26, 1)
     if (this.cooldown <= 0) {
       this.hits++
@@ -191,6 +200,7 @@ export class Drift {
     this.cooldown = Math.max(0, this.cooldown-dt)
     p.impact = Math.max(0, p.impact-this.impactPeak*dt/.32)
     const traction=stepWeather(this)
+    const fromX=p.x
     if(this.handling)driveCourse(this,dt,input)
     else {
       const setup = setups[familyOf(p.variant)] || setups[0]
@@ -198,7 +208,7 @@ export class Drift {
       turn(p, this.curvature, setup, dt, accel, traction)
     }
     this.curvature = this.course?this.course.curvature(p.s):curvatureAt(p.s)
-    const rail=this.guardrail()
+    const rail=this.guardrail(fromX)
     this.award(dt,rail)
   }
 }

@@ -54,7 +54,11 @@ export function applyContact(race,hit){
   p.vx=clamp(vx+hit.dvx,-Math.max(12,Math.abs(vx)),Math.max(12,Math.abs(vx)))
   const w=race.course?.halfWidth??(race.impact?15.98:8.4)
   const edge=w-.94-2.11*Math.abs(Math.sin(p.yaw))
-  p.x=clamp(p.x+hit.dx,-edge,edge)
+  if(race.course?.divided){
+    const {min,max}=race.course.corridorBounds(p.s,p.x)
+    const extent=.94+2.11*Math.abs(Math.sin(p.yaw))
+    p.x=clamp(p.x+hit.dx,min+extent,max-extent)
+  }else p.x=clamp(p.x+hit.dx,-edge,edge)
   if(p.dynamics)p.dynamics.yawRate=clamp(p.dynamics.yawRate+(hit.yaw||0),-4,4)
   p.rollRate=clamp((p.rollRate||0)+hit.dvx*.061,-1.2,1.2)
   p.pitchRate=clamp((p.pitchRate||0)+hit.dv*.043,-.79,.52)
@@ -74,7 +78,10 @@ export function resetRoadCar(g,lane){
   // Reposition a stationary car, not a loaded clutch. The input controller
   // is untouched; a still-held pedal is sampled normally on the next tick.
   if(hasEndRules(g.surface?.version))p.boost=p.brake=p.handbrake=p.shift=0
-  p.x=lane??Math.sign(p.x||1)*(g.updateRamps?1.9:1.55)
+  if(g.course?.divided&&lane===undefined){
+    const {min,max}=g.course.corridorBounds(p.s,p.x)
+    p.x=max-min<g.course.halfWidth*2?(min+max)*.5:Math.sign(p.x||1)*1.55
+  }else p.x=lane??Math.sign(p.x||1)*(g.updateRamps?1.9:1.55)
   g.settleRecoveryDeck?.()
   // A road recovery moves across the bank, so end any old flight above
   // another lane and let the normal renderer sample the new tyre contact.

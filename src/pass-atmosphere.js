@@ -2,7 +2,7 @@
 // This only changes the existing Three fog uniforms. Far geometry, clipping,
 // covered pixels, colour palettes and the final hidden margin stay owned by
 // the normal scenery/visibility path. The marsh keeps its damp local haze.
-const clarity=[.88,.94,.85,.58,.86,1]
+const clarity=[.88,.94,.85,.58,.86,1,.96]
 export function framePassFog(fog,index,aspect,range,storm){
   const shoulder=clarity[index-9]
   const wide=shoulder?Math.min(1,Math.max(0,(aspect-1.28)/.56)):0

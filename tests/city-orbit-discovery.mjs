@@ -88,9 +88,9 @@ try{
   await launch()
   if(!blind){
     await open()
-    assert.equal(await el('passList').locator('button').count(),12)
+    assert.equal(await el('passList').locator('button').count(),13)
     assert.equal(await row.locator('span').textContent(),name)
-    assert.equal(await el('passAside').locator('.passHeading span').textContent(),'8 / 12')
+    assert.equal(await el('passAside').locator('.passHeading span').textContent(),'8 / 13')
     assert.match(await el('passAside').locator('strong').textContent(),/Helios Plaza.*West road/)
     assert.match(await el('orbitEntryHint').textContent(),/Solo practice.*No discovery required/i)
     assert(await pin.isVisible())
@@ -184,7 +184,7 @@ try{
   await launch()
   await open()
   assert.equal(await row.locator('span').textContent(),name)
-  assert.equal(await el('passAside').locator('.passHeading span').textContent(),'9 / 12')
+  assert.equal(await el('passAside').locator('.passHeading span').textContent(),'9 / 13')
   assert(await pin.isVisible())
   assert.equal(await el('passSummit').textContent(),'Start descent')
   assert(await el('passSummit').isEnabled())
@@ -203,7 +203,7 @@ try{
   assert.deepEqual(boardRequests,[])
   assert.deepEqual(errors,[])
   console.log(JSON.stringify({name,courseId,physical:[found.city.x,found.city.z],oldDiscoveriesPreserved:true,
-    discoveryCount:'8/12 → 9/12',launchAfterDiscovery:true,map:mapReceipt}))
+    discoveryCount:'8/13 → 9/13',launchAfterDiscovery:true,map:mapReceipt}))
 }finally{
   await browser?.close()
   await server.close()

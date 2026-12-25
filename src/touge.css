@@ -121,3 +121,7 @@
 #summits button[data-route-id=ridge14]{border-color:#86bfe288;background:radial-gradient(ellipse at 50% 138%,#2d658e9e 12%,#172f4a91 41%,#131424f0 69%)}
 #summits button[data-route-id=ridge14] svg{color:#9edbfc}
 #summits button[data-route-id=ridge14]:is(:focus-visible,:hover){border-color:#c3edff;box-shadow:inset 0 0 0 1px #8cd2ff50}
+
+#summits button[data-course=eclipse-cathedral]{border-color:#e4ba8d99;background:radial-gradient(ellipse at 50% -23%,#ddaf6b45 0%,#261c3494 35%,#110f20f5 69%)}
+#summits button[data-course=eclipse-cathedral] svg{color:#f2cfa0}
+#summits button[data-course=eclipse-cathedral]:is(:focus-visible,:hover){border-color:#ffe8ce;box-shadow:inset 0 0 0 1px #e6a97665}

@@ -1,3 +1,4 @@
+import {eclipseIndex,eclipseFork} from './course-design/eclipse-cathedral.js'
 import {driveLabel} from './duel.js'
 import { handlingFor } from './drive-profile.js'
 import { routePoint,tougeLength,passIndex } from './touge-track.js'
@@ -26,10 +27,21 @@ export function paintPassMap(){
   }
   const low=Math.min(...x),high=Math.max(...x)
   const point=index=>[16+z[index]*448/z.at(-1),17+(high-x[index])*95/(high-low)].map(v=>v.toFixed(2)).join(',')
-  return `<svg id="routeMap" viewBox="0 0 480 130" aria-label="Midnight Touge course map" role="img">
+  const branches=passIndex===eclipseIndex?[-10.6,0,10.6].map((lane,i)=>{
+    const points=[]
+    for(let station=eclipseFork[0];station<=eclipseFork[3];station+=5){
+      const blend=Math.max(0,Math.min(1,(station-eclipseFork[0])/160,(eclipseFork[3]-station)/160))
+      routePoint(station,lane*blend,p)
+      const q=p
+      points.push([16-q.z*448/z.at(-1),17+(high-q.x)*95/(high-low)].map(v=>v.toFixed(2)).join(','))
+    }
+    return `<polyline stroke="${['#e9b789','#ff81d6','#78eaff'][i]}" stroke-width="2.4" points="${points.join(' ')}"/>`
+  }).join(''):''
+  return `<svg id="routeMap" viewBox="0 0 480 130" aria-label="${passIndex===eclipseIndex?'Eclipse Cathedral three-path course map':'Midnight Touge course map'}" role="img">
     <defs><linearGradient id="passInk"><stop stop-color="#6ffff1"/><stop offset="1" stop-color="#ff78b9"/></linearGradient></defs>
     <polyline stroke="#9464fc" opacity=".17" stroke-width="14" points="${x.map((_,i)=>point(i)).join(' ')}"/>
     <polyline stroke="url(#passInk)" stroke-width="3.6" points="${x.map((_,i)=>point(i)).join(' ')}"/>
+    ${branches}
     ${[0,120,240,360,480].map((j,i)=>`<circle cx="${point(j).split(',')[0]}" cy="${point(j).split(',')[1]}" r="${i%4?3:6}" fill="${i%4?'#faf8ff':i?'#ff8fc4':'#63ffeb'}" stroke="#1b1640" stroke-width="2"/>`).join('')}
   </svg>`
 }
@@ -106,7 +118,7 @@ export function installTouge(saved,{launch,close,school,menu,online}) {
     for(const button of modes)button.setAttribute('aria-pressed',String(event===button.dataset.event))
     get('routeArt').classList.toggle('ascent',direction<0)
     text(modes[0].lastElementChild,driveLabel(handlingFor(saved,-4)))
-    text(get('passHint'),tips[events.indexOf(event)])
+    text(get('passHint'),passIndex===eclipseIndex?'Choose Gothic, Neon or Astral before the fork. Rejoin before the finish. '+tips[events.indexOf(event)]:tips[events.indexOf(event)])
     text(get('passConfig'),event==='practice'?'Your tune · Time & drift boards':help)
   }
   for(const button of sides)button.onclick=()=>{direction=+button.dataset.side;refresh(true)}

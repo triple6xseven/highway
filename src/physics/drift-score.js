@@ -32,6 +32,7 @@ function breakChain(race,reason) {
   if(reason)explain(race,reason,.6)
 }
 
+const corridor={min:0,max:0,lane:0}
 export function scoreDrift(race,dt,hitRail=false) {
   const p=race.player,d=p.dynamics,j=race.judge
   const ds=p.s-j.s, dx=p.x-j.x, angle=Math.abs(p.slip)
@@ -97,10 +98,15 @@ export function scoreDrift(race,dt,hitRail=false) {
   race.multiplier=Math.min(5,1+race.links+Math.floor(race.comboTime/2.5))
 
   const extent=Math.abs(Math.cos(p.yaw))+2.16*Math.abs(Math.sin(p.yaw))
-  const width=race.course?.halfWidth??8.4
-  const margin=width-Math.abs(p.x)-extent
+  let width=race.course?.halfWidth??8.4,across=p.x
+  if(race.course?.divided){
+    const {min,max}=race.course.corridorBounds(p.s,p.x,corridor)
+    width=(max-min)*.5
+    across=p.x-(min+max)*.5
+  }
+  const margin=width-Math.abs(across)-extent
   const aligned=k*sign>.004
-  const onLine=aligned && p.x*sign>.23*width
+  const onLine=aligned && across*sign>.23*width
   if(aligned && j.arc!==sign) {
     j.arc=sign
     j.arcs++
