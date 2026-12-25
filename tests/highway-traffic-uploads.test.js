@@ -79,3 +79,21 @@ test('moving Highway traffic sends changing paint/brakes and visible shadow tran
   t.diagnostic('120 frames, warmed traffic paint/brake and shadow-buffer bytes: '+bytes+' vs '+full+' full')
   assert(bytes>0&&bytes<full/3)
 })
+
+test('desktop fleet motion candidates follow visible opaque actor identity through row compaction',()=>{
+  const flag={value:0},scene=new Scene(),player={s:600,x:0},tick=makeTraffic(scene,{pcFleetMotion:flag},(d,x,out)=>out.set(x,0,-d))
+  const cars=[{id:0,s:650,x:1},{id:3,s:625,x:2,brake:.7},{id:1,s:615,x:-2},{id:2,s:850,x:3},{id:5,s:900,x:1}]
+  const candidates=tick.motionCandidates
+  tick(cars,player,false,false,false);assert(candidates.every(c=>c.row===-1))
+  flag.value=1;tick(cars,player,false,false,false)
+  assert.deepEqual(candidates.map(c=>[c.owner,c.row]),[[3,1],[1,0],[-1,-1]])
+  assert.equal(candidates[0].mesh.geometry.attributes.hwOpacity.getX(1),1)
+  assert.equal(candidates[0].mesh.geometry.attributes.livery.getW(1),Math.fround(.7))
+  cars[0].alive=false;tick(cars,player,false,false,false)
+  assert.equal(candidates[0].owner,3);assert.equal(candidates[0].row,0)
+  assert.equal(candidates[0].mesh.geometry.attributes.livery.getW(0),Math.fround(.7))
+  tick([],player,true,false,false);assert(candidates.every(c=>c.row===-1))
+  tick([],player,false,false,false,true,[{id:3,s:575,x:1}])
+  assert.equal(candidates[0].epoch,1)
+  flag.value=0;tick(cars,player,false,false,false);assert(candidates.every(c=>c.row===-1))
+})

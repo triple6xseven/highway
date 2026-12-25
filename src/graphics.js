@@ -59,8 +59,13 @@ export function pcEffectBudget(plan,level){
   const heavy=active&&level===0
   const desktopFull=heavy&&plan.pcTier==='full'
   const worldShadows=desktopFull&&plan.shadows==='auto'
+  // These optional passes inherit the same full-PC gate; the ordinary
+  // reflections, smoke, facade shading and motion paths remain unchanged.
+  // Simple reflections must never schedule the new scene capture.
+  const dynamicCarReflection=desktopFull&&!plan.simple
   return {active,heavy,desktopFull,ambientOcclusion:desktopFull,
-    environmentCasters:worldShadows,shadowedFog:worldShadows,extraMotionActors:desktopFull}
+    environmentCasters:worldShadows,shadowedFog:worldShadows,extraMotionActors:desktopFull,
+    dynamicCarReflection,illuminatedSmoke:desktopFull,facadeRelief:desktopFull,highwayFleetMotion:desktopFull}
 }
 
 export function stockWidePhoneSurface(plan,dpr,width,height,singleView=true){

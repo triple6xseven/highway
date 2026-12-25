@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Scene} from 'three'
+import {Scene,Vector3} from 'three'
 import {makeSkid} from '../src/skid.js'
 import {createGhostDriftSmoke} from '../src/ghost-drift-smoke.js'
-import {tyreVolumeVertex,tyreVolumeFragment} from '../src/pc-tyre-volume.js'
+import {tyreVolumeVertex,tyreVolumeFragment,tyreVolumeLitFragment} from '../src/pc-tyre-volume.js'
 
 const point=(d,x,out)=>out.set(x,0,-d)
 const car=()=>({s:80,x:0,yaw:.55,slip:.52,v:22,impact:0,airY:0})
@@ -72,4 +72,26 @@ test('ghost smoke uses the same profile at full quality and retires without new 
   flag.value=0;tick(240);assert.equal(material.fragmentShader,original)
   assert.equal(scene.children[0],mesh)
   fx.dispose();assert.equal(scene.children.length,0)
+})
+
+test('desktop smoke lighting toggles hero and ghost independently of their particle geometry',()=>{
+  const flag={value:1},full={value:0},sun=new Vector3(0,1,0),scene=new Scene(),step=makeSkid(scene,point,null,flag,full,sun)
+  const smoke=scene.children[1],geometry=smoke.geometry,material=smoke.material,p=car()
+  p.s+=1;step(p,1/60,0,true,false,false)
+  assert.equal(material.fragmentShader,tyreVolumeFragment);assert.equal(material.uniforms.smokeSun,undefined)
+  full.value=1;p.s+=1;step(p,1/60,0,true,false,false)
+  assert.equal(material.fragmentShader,tyreVolumeLitFragment)
+  const uniform=material.uniforms.smokeSun,version=material.version
+  sun.set(1,0,0);p.s+=1;step(p,1/60,0,true,false,false)
+  assert.equal(material.version,version);assert.equal(material.uniforms.smokeSun,uniform)
+  assert.deepEqual(uniform.value.toArray(),[1,0,0])
+  full.value=0;p.s+=1;step(p,1/60,0,true,false,false)
+  assert.equal(material.fragmentShader,tyreVolumeFragment);assert.equal(smoke.geometry,geometry)
+  const ghostScene=new Scene(),ghost=createGhostDriftSmoke(point,flag,full,sun),eye={s:80}
+  ghost.update(ghostScene,p,eye,{time:0,source:p})
+  const gm=ghostScene.children[0].material
+  full.value=1;p.s+=1;ghost.update(ghostScene,p,eye,{time:48,source:p})
+  assert.equal(gm.fragmentShader,tyreVolumeLitFragment)
+  full.value=0;p.s+=1;ghost.update(ghostScene,p,eye,{time:96,source:p})
+  assert.equal(gm.fragmentShader,tyreVolumeFragment);ghost.dispose()
 })

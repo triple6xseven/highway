@@ -38,7 +38,8 @@ import {rearFacing,positionShot} from './replay/cameras.js'
 import {rainCurtain} from './rain.js'
 import { makeLens } from './lens.js'
 import {makePcAtmosphere} from './pc-atmosphere.js'
-import {makePcShadows} from './pc-shadows.js'
+import {makePcShadows,pcDirectionalShadow} from './pc-shadows.js'
+import {makePcEnvironmentReflection} from './pc-environment-reflection.js'
 import {createObjectMotionBlur} from './pc-object-motion.js'
 import {setPcCitySurface,releasePcCitySurface} from './city/pc-surface.js'
 import { makeFauna } from './fauna.js'
@@ -151,10 +152,15 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   u.pcEffects={value:0}
   u.pcHeavyEffects={value:0}
   u.pcFullEffects={value:0}
+  u.pcIlluminatedSmoke={value:0}
+  u.pcFacadeDetail={value:0}
+  u.pcDynamicReflection={value:0}
+  u.pcFleetMotion={value:0}
   const pcShadows=makePcShadows(renderer)
+  const pcEnvironment=makePcEnvironmentReflection(renderer)
   pcAir.setShadows(pcShadows.uniforms)
-  const pcSun=new T.Vector3(-.44,.39,-.81).normalize()
-  Object.assign(u,pcShadows.uniforms)
+  const shadowSun=new T.Vector3(),smokeSun=new T.Vector3()
+  Object.assign(u,pcShadows.uniforms,pcEnvironment.uniforms)
   let pcMotion,pcMotionTaps=0,releaseCityPc=()=>{},releaseCityMotion=()=>{}
   function clearPcMotion(){pcMotionTaps=0;if(pcMotion){pcMotion.dispose();pcMotion=undefined}}
   const phone=!!(device.ios||device.android)
@@ -197,7 +203,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   const nightSky=new T.Vector3(.025,.205,.322)
   const effects=makeEffects(scene)
   const ramps=makeRamps(scene,at,visibility)
-  const skid=makeSkid(scene,at,null,u.pcHeavyEffects)
+  const skid=makeSkid(scene,at,null,u.pcHeavyEffects,u.pcIlluminatedSmoke,smokeSun)
   const paintDepth=device.ios||device.android?null:{value:0}
   const contactDetail=contactProfile(device)
   // The replay keeps its original paint/contact profile. Only the player's
@@ -282,7 +288,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   // paint. Geometry is shared by makeCar. Reuse the three single-mesh bots
   // for distant drivers instead of drawing wheels at subpixel sizes.
   const slots=bots.map(bot=>({
-    cache:[],model:null,display:bot,friend:null,jet:null,rack:new SteeringPose(),smoke:createGhostDriftSmoke(at,u.pcHeavyEffects),
+    cache:[],model:null,display:bot,friend:null,jet:null,rack:new SteeringPose(),smoke:createGhostDriftSmoke(at,u.pcHeavyEffects,u.pcIlluminatedSmoke,smokeSun),
     farPaint:bot.children[0].children[0].material.uniforms.paintColor.value,
     x:0,y:0,tag:false
   }))
@@ -369,6 +375,11 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     u.pcEffects.value=+pc.active
     u.pcHeavyEffects.value=+pc.heavy
     u.pcFullEffects.value=+pc.desktopFull
+    u.pcIlluminatedSmoke.value=+pc.illuminatedSmoke
+    u.pcFacadeDetail.value=+pc.facadeRelief
+    u.pcDynamicReflection.value=+pc.dynamicCarReflection
+    if(!pc.dynamicCarReflection)pcEnvironment.dispose()
+    u.pcFleetMotion.value=+pc.highwayFleetMotion
     road.setPcEffects(!!u.pcEffects.value)
     setPcCitySurface(u,!!u.pcEffects.value)
     if(!pc.active)releaseCityPc()
@@ -427,6 +438,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     pcAir.dispose()
     sky.releasePc()
     pcShadows.dispose()
+    pcEnvironment.dispose()
     clearPcMotion()
     releaseCityPc()
     renderer.setSize(1,1,false)
@@ -529,7 +541,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       try{
         const shell=yield* visuals.cityShellSteps(u,desktopFacades,sliced)
         shellReady(shell.scene)
-        const render=yield* visuals.makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell,rim,gl,seatCamera,lifetime.signal,crests,pcAir,pcShadows)
+        const render=yield* visuals.makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell,rim,gl,seatCamera,lifetime.signal,crests,pcAir,pcShadows,pcEnvironment)
         complete=typeof render==='function'
         return {scene:shell.scene,render,dispose:()=>lifetime.abort()}
       }finally{if(!complete)lifetime.abort()}
@@ -600,7 +612,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       pcMotionTaps=cityView3D.motionTaps?.()??0
       return
     }
-    if(lastView==='city')cityScene.render?.releaseMotion?.()
+    if(lastView==='city'){cityScene.render?.releaseMotion?.();pcEnvironment.dispose()}
     if(menu){
       retainedScenery.current?.pausePreview?.()
       retainedScenery.menuPaint()
@@ -710,6 +722,9 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       scene.fog.far=visibility.road*(.98-.19*wet)*(1-.46*u.storm.value.z)
     }
     u.dusk.value=.5-.5*Math.cos(s*.00264)
+    const shadowStrength=u.pcHeavyEffects.value&&!menu?pcDirectionalShadow(u,course?'pass':'highway',
+      course?.index??-1,!!course?.tunnel?.(s),shadowSun,course?course.heading(s):0):0
+    if(shadowStrength>0)smokeSun.copy(shadowSun);else smokeSun.set(0,0,0)
     u.tail.value.set(p.x,p.yaw,p.brake)
     u.lift.value=air
     const behind=!!rear!==(!!look&&!fp&&!bonnet&&Math.abs(look.yaw)>Math.PI/2)
@@ -1042,16 +1057,20 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       pcAir.update(scene,!!u.pcHeavyEffects.value&&!menu&&course?.index!==14,u.clock.value,u.submerged.value)
       pcMotionTaps=0
       const pcMotionEnabled=!!u.pcHeavyEffects.value&&!menu&&!reduced&&!studio&&!race.cinematic&&!race.ghost&&!race.worldReplay
-      if(pcMotionEnabled)pcMotion??=createObjectMotionBlur(scene,at)
+      if(pcMotionEnabled)pcMotion??=createObjectMotionBlur(scene,at,{capacity:phone?3:6})
       if(pcMotionEnabled&&pcMotion.begin(camera,s,dt,u.resolution.value,true,changed)){
         for(let i=0;i<3;i++){
           const remote=race.localRiders?race.localRiders[i]:i===0?match:match?.extras?.[i-1]
           if(remote&&!remote.away)pcMotionTaps+=pcMotion.observe(i,slots[i].display,remote.remote,remote,remote.previous?.warp??0)
           else if(!remote&&!match&&race.bots[i])pcMotionTaps+=pcMotion.observe(i,bots[i],race.bots[i],race,0)
         }
+        if(u.pcFleetMotion.value)for(let i=0;i<3;i++){
+          const candidate=traffic.motionCandidates[i]
+          if(candidate.row>=0)pcMotionTaps+=pcMotion.observeInstanceRoad(3+i,candidate.mesh,candidate.row,candidate,candidate.owner,candidate.epoch)
+        }
       }else if(!pcMotionEnabled)clearPcMotion()
-      const shadowPrepass=!!u.pcHeavyEffects.value&&!menu&&!studio&&course?.index!==14&&u.shadowRange.value>38
-        ?()=>pcShadows.draw(true,camera,[hero,...bots,...slots.map(slot=>slot.model)],pcSun):undefined
+      const shadowPrepass=!!u.pcHeavyEffects.value&&!menu&&!studio&&shadowStrength>0&&u.shadowRange.value>38
+        ?()=>pcShadows.draw(true,camera,[hero,...bots,...slots.map(slot=>slot.model)],shadowSun,[],shadowStrength):undefined
       if(!shadowPrepass&&pcShadows.uniforms.pcShadowNear.value)pcShadows.dispose()
       if(u.pcHeavyEffects.value&&!menu&&!reduced&&!studio&&!rear&&!fp&&!bonnet&&hero.visible&&u.submerged.value<.05)
         lens.heat(camera,hero,u.clock.value,Math.min(1,.18+.78*Math.max(0,p.nitro||0)+.18*Math.min(1,(p.v||0)/40)))
@@ -1103,7 +1122,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   const {signal}=lifetime
   window.addEventListener('resize',resize,{signal})
   canvas.addEventListener('webglcontextlost',lens.releaseLostGPU,{signal})
-  canvas.addEventListener('webglcontextlost',()=>{pcAir.dispose();sky.releasePc();clearPcMotion();pcShadows.dispose();releaseCityPc()},{signal})
+  canvas.addEventListener('webglcontextlost',()=>{pcAir.dispose();sky.releasePc();clearPcMotion();pcShadows.dispose();pcEnvironment.dispose();releaseCityPc()},{signal})
   canvas.addEventListener('webglcontextlost',()=>{if(gl.isContextLost())touge?.loseFarGPU()},{signal})
   canvas.addEventListener('webglcontextlost',()=>{
     cityScene.suspend()
@@ -1152,6 +1171,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
         sky.releasePc()
         clearPcMotion()
         pcShadows.dispose()
+        pcEnvironment.dispose()
         releaseCityPc()
         releasePcCitySurface(u)
         road.setPcEffects(false)
@@ -1198,6 +1218,6 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       rackAngle:rack.angle,rackRate:rack.rate,visibleTraffic,visibleVehicles,
       device:{...device},weatherDraw:rain.report(),targetFps:this.target||'display',requestedFps:plan.target||'display',adaptive30:budget.capped,adaptation:{revision:budget.revision,reason:budget.reason,fps:budget.rate},relief:budget.reserve,widePassRelief:budget.wideRelief,lightFx,
       adaptiveQuality:plan.adaptiveQuality,renderScale:plan.resolution,shadows:u.shadowRange.value,reflections:!!u.fullMirror.value,aa:plan.aa,
-      resolution:[canvas.width,canvas.height],quality,graphicsPreset:plan.pc?'pc':baseQuality,pcEffects:!!u.pcEffects.value,pcHeavyEffects:!!u.pcHeavyEffects.value,pcFullEffects:!!u.pcFullEffects.value,pcAmbientOcclusion:lens.ambientActive?.()??false,pcEnvironmentShadow:pcShadows.report?.()??null,pcShadowReady:!!pcShadows.uniforms.pcShadowReady.value,pcMotionTaps,loadLevel:budget.level,samples:lens.samples()}
+      resolution:[canvas.width,canvas.height],quality,graphicsPreset:plan.pc?'pc':baseQuality,pcEffects:!!u.pcEffects.value,pcHeavyEffects:!!u.pcHeavyEffects.value,pcFullEffects:!!u.pcFullEffects.value,pcAmbientOcclusion:lens.ambientActive?.()??false,pcEnvironmentShadow:pcShadows.report?.()??null,pcDynamicReflection:pcEnvironment.report?.()??null,pcReflectionReady:!!u.pcEnvironmentReady?.value,pcIlluminatedSmoke:!!u.pcIlluminatedSmoke.value,pcFacadeDetail:!!u.pcFacadeDetail.value,pcFleetMotion:!!u.pcFleetMotion.value,pcSunShadowStrength:pcShadows.uniforms.pcShadowStrength?.value??0,pcShadowReady:!!pcShadows.uniforms.pcShadowReady.value,pcMotionTaps,loadLevel:budget.level,samples:lens.samples()}
   }}
 }

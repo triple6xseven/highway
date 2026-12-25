@@ -76,10 +76,10 @@ function letterTexture(){
   return letters
 }
 
-function bodyMaterial(color, sky, solid=false, periodCoat=false, lacquerUniforms=null) {
+function bodyMaterial(color, sky, solid=false, periodCoat=false, lacquerUniforms=null, liveEnvironment=false) {
   const paintDepth=solid&&sky.paintDepth
   return new THREE.ShaderMaterial({
-    defines:{...(solid?(paintDepth?{SOLID_COAT:1,PAINT_DEPTH:1}:{SOLID_COAT:1}):{}),...(periodCoat?{PERIOD_COAT:1}:{})},
+    defines:{...(solid?(paintDepth?{SOLID_COAT:1,PAINT_DEPTH:1}:{SOLID_COAT:1}):{}),...(periodCoat?{PERIOD_COAT:1}:{}),...(liveEnvironment?{PC_ENVIRONMENT:1}:{})},
     uniforms: lacquerUniforms ?? {
       ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
       ...(paintDepth?{paintDepth}:{}),
@@ -392,7 +392,7 @@ function bodyMaterial(color, sky, solid=false, periodCoat=false, lacquerUniforms
           env+=abyss*(.55*wash+vec3(.02,.13,.15)*sky);
         }
         gl_FragColor = vec4(base + gloss * env * (.31+rim*rim),1.);
-        ${lacquerUniforms?'gl_FragColor.rgb = pcCarLacquer(gl_FragColor.rgb,base,env,N,-V,eye,panel,printPanel,painted);':''}
+        ${lacquerUniforms?'gl_FragColor.rgb = pcCarLacquer(gl_FragColor.rgb,base,env,N,-V,eye,panel,printPanel,painted,gloss);':''}
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         #include <fog_fragment>
@@ -2189,7 +2189,11 @@ export function makeTraffic(scene,sky,at,visibility) {
   const tangent=new THREE.Vector3()
   const ground=new THREE.Matrix4().makeTranslation(0,.018,0)
   const shadow=new THREE.Matrix4()
-  return function update(traffic,player,menu,eco,arcade,rear=false,rearTraffic){
+  // One stable, opaque fleet actor per body batch. The row can change
+  // with visibility; identity and road coordinates never depend on it.
+  const motionCandidates=bodies.map(mesh=>({mesh,row:-1,owner:-1,epoch:0,s:0,x:0,airY:0,distance:Infinity}))
+  function update(traffic,player,menu,eco,arcade,rear=false,rearTraffic){
+    for(const candidate of motionCandidates){candidate.row=-1;candidate.distance=Infinity}
     for(const mesh of batches)mesh.count=0
     let visible=0
     // Both streams feed the same batches. Nearby vehicles already present
@@ -2239,6 +2243,13 @@ export function makeTraffic(scene,sky,at,visibility) {
         changed.mark(row)
       }
       put(mesh,pose.matrix,depth,end)
+      if(sky.pcFleetMotion?.value&&mesh.count===row+1&&mesh.geometry.attributes.hwOpacity.getX(row)===1){
+        const candidate=motionCandidates[shape],d2=d*d+(car.x-player.x)**2
+        if(d2<candidate.distance||(d2===candidate.distance&&car.id<candidate.owner)){
+          candidate.row=row;candidate.owner=car.id;candidate.epoch=Number(i>=traffic.length);candidate.distance=d2
+          candidate.s=car.s;candidate.x=car.x;candidate.airY=car.airY||0
+        }
+      }
       if(!car.airY&&Math.abs(depth)<(sky.shadowRange?.value??116)){
         shadow.multiplyMatrices(pose.matrix,ground)
         shadows.setMatrixAt(shadows.count++,shadow)
@@ -2254,6 +2265,8 @@ export function makeTraffic(scene,sky,at,visibility) {
     }
     return visible
   }
+  update.motionCandidates=motionCandidates
+  return update
 }
 
 function tailGlow(shape,body) {
@@ -2322,7 +2335,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
 
   const wheels=car.userData.wheels=[]
   const pcEffects=hero&&solid&&sky.closeCarDetail===true&&sky.pcEffects
-  let glow,tyres,graphics,fading,lacquer,wheelKey,wheelRows
+  let glow,tyres,graphics,fading,lacquer,environmentLacquer,wheelKey,wheelRows
   if(hero) {
     const outlets=[[[.587,.213,2.28],[.737,.213,2.28]],[[.716,.222,2.29]],
       [[.562,.221,2.28],[.731,.221,2.28]],[[.575,.214,2.29],[.726,.214,2.29]],
@@ -2416,8 +2429,20 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
       // Never compile the optional shader for traffic, network cars, wheels,
       // or a device that has not opted in. Both finishes share live uniforms
       // (including vinyl and brake lamps), and toggle without rebuilding geometry.
-      if(full&&pcEffects?.value&&!lacquer)lacquer=bodyMaterial(0xffffff,sky,true,shape===31,material.uniforms)
-      mesh.material=full&&pcEffects?.value?lacquer:paint
+      if(full&&pcEffects?.value){
+        const captured=sky.pcFullEffects?.value&&sky.pcEnvironmentReady?.value&&sky.pcEnvironmentMap?.value
+        if(captured){
+          if(!environmentLacquer){
+            Object.assign(material.uniforms,{
+              pcEnvironmentMap:sky.pcEnvironmentMap,
+              pcEnvironmentReady:sky.pcEnvironmentReady,
+              pcEnvironmentMaxMip:sky.pcEnvironmentMaxMip??{value:0}
+            })
+            environmentLacquer=bodyMaterial(0xffffff,sky,true,shape===31,material.uniforms,true)
+          }
+          mesh.material=environmentLacquer
+        }else mesh.material=lacquer??=bodyMaterial(0xffffff,sky,true,shape===31,material.uniforms)
+      }else mesh.material=paint
       tyres.material=paint
     }
     glow.material.opacity=(.57+brake*.41)*coverage.y
@@ -2452,6 +2477,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
       material.dispose()
       fading?.dispose()
       lacquer?.dispose()
+      environmentLacquer?.dispose()
       if(mesh.geometry!==geometry)mesh.geometry.dispose()
       graphics.clear()
       tyres.dispose()

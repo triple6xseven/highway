@@ -26,13 +26,42 @@ export const tyreVolumeVertex=`
     gl_Position=projectionMatrix*vec4(proxyEye,1.);
   }`
 
-export const tyreVolumeFragment=`
+// Both integrators use the same normalized spatial field. Explicit
+// texture LOD is retained to keep samples valid inside the raymarch branches.
+const densityGLSL=`
+      vec2 uv=.41*vec2(p.x+.53*p.z,p.y-.38*p.z)+seed;
+      float cloud=textureLod(clouds,uv,1.).r;
+      float billow=smoothstep(.22,.72,cloud+.1*sin(dot(p,vec3(3.1,-2.5,4.7))+mist.w));
+      float density=max(0.,1.-dot(p,p))*billow;`
+const directLightGLSL=`
+  uniform vec3 smokeSun;
+  float densityAt(vec3 p,vec2 seed){${densityGLSL}
+    return density;
+  }
+  float lightTransmission(vec3 p,vec3 lightRay,vec2 seed){
+    // Solve the exit along the incident light ray through this same puff.
+    // Midpoint quadrature samples its actual heterogeneous density, not
+    // an analytic dark-side paint gradient or another shadow framebuffer.
+    float pDotLight=dot(p,lightRay);
+    float exitDistance=max(0.,-pDotLight+sqrt(max(0.,pDotLight*pDotLight+1.-dot(p,p))));
+    const int lightSteps=3;
+    float dl=exitDistance/float(lightSteps);
+    vec3 lightSample=p+lightRay*dl*.5;
+    float opticalDepth=0.;
+    for(int j=0;j<lightSteps;j++){
+      opticalDepth+=densityAt(lightSample,seed);
+      lightSample+=lightRay*dl;
+    }
+    return exp(-2.15*mist.x*dl*opticalDepth);
+  }
+`
+const volumeFragment=lit=>`
   uniform sampler2D clouds;
   uniform float wet,charged;
   flat varying vec4 volume;
   flat varying vec4 mist;
   varying vec3 proxyEye;
-  void main(){
+${lit?directLightGLSL:''}  void main(){
     vec3 ray=normalize(proxyEye), center=volume.xyz;
     float radius=volume.w;
     float t=dot(ray,center);
@@ -53,25 +82,38 @@ export const tyreVolumeFragment=`
     mat2 curl=mat2(c,s,-s,c);
     vec2 seed=mix(vec2(.19,.59),vec2(.48,.26),mist.y)+mist.w*.09;
     vec3 reflected=mix(vec3(.74,.16,.51),vec3(.11,.47,.97),mist.y);
-    float transmittance=1.;
+${lit?`
+    // Authored world light transformed with the same curl as the density.
+    // An absent light preserves the compact ambient-only appearance.
+    float sunLength2=dot(smokeSun,smokeSun);
+    bool hasDirect=sunLength2>.5;
+    vec3 lightRay=smokeSun*inversesqrt(max(1.e-8,sunLength2));
+    float mu=clamp(dot(localRay,lightRay),-1.,1.);
+    // Bounded Henyey-Greenstein lobe (g=.35), normalized to its peak.
+    float phase=pow(.4225/(1.1225-.70*mu),1.5);
+    lightRay.xz=curl*lightRay.xz;
+`:''}    float transmittance=1.;
     vec3 light=vec3(0.);
     for(int i=0;i<steps;i++){
       vec3 p=sampleAt;
       p.xz=curl*p.xz;
       // The texture is a repeatable noise field; the sampled depth and a
-      // second independent spatial wave produce a 3D, advecting scalar.
-      vec2 uv=.41*vec2(p.x+.53*p.z,p.y-.38*p.z)+seed;
-      float cloud=textureLod(clouds,uv,1.).r;
-      float billow=smoothstep(.22,.72,cloud+.1*sin(dot(p,vec3(3.1,-2.5,4.7))+mist.w));
-      float density=max(0.,1.-dot(p,p))*billow;
+      // second independent spatial wave produce a 3D, advecting scalar.${densityGLSL}
       float absorption=1.-exp(-2.15*density*mist.x*ds);
       vec3 tint=mix(reflected,vec3(.68,.73,.92),.28+.61*cloud);
       tint=mix(tint,vec3(.18,.75,1.),wet*.68);
       tint+=charged*(reflected*.43+vec3(.08,.013,.047))*cloud;
       // Ambient attenuation varies through the medium rather than painting
       // an opaque dark outline. No claim of per-light smoke shadow maps.
-      tint*=.42+.32*cloud+.31*smoothstep(-1.,1.,p.y);
-      light+=transmittance*absorption*tint;
+${lit?`      float ambientGrade=.42+.32*cloud+.31*smoothstep(-1.,1.,p.y);
+      if(hasDirect&&absorption>.0001){
+        float incident=lightTransmission(p,lightRay,seed);
+        // Ambient fill follows the established grade. Only direct irradiance
+        // is extinguished along the sun path; alpha belongs to the view ray.
+        tint*=vec3(.62*ambientGrade)+vec3(1.,.88,.75)*(.78*(.3+.7*phase)*incident);
+      }else tint*=ambientGrade;
+`:`      tint*=.42+.32*cloud+.31*smoothstep(-1.,1.,p.y);
+`}      light+=transmittance*absorption*tint;
       transmittance*=1.-absorption;
       sampleAt+=localRay*ds;
     }
@@ -80,3 +122,8 @@ export const tyreVolumeFragment=`
     // Preserve the established standard alpha blend and render order.
     gl_FragColor=vec4(light/alpha,alpha);
   }`
+
+// The expensive secondary integration is compiled only for the full tier.
+// Existing PC volume and non-PC shader switching remain untouched.
+export const tyreVolumeFragment=volumeFragment(false)
+export const tyreVolumeLitFragment=volumeFragment(true)

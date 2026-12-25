@@ -37,7 +37,7 @@ const variation=Array.from({length:ghostSmokeCapacity},(_,i)=>{
   const phase=i*2.39
   return {phase,sin:Math.sin(phase),cos:Math.cos(phase),tone:.5+.48*Math.sin(phase*3.81)}
 })
-export function createGhostDriftSmoke(at=null,pcEffects=null){
+export function createGhostDriftSmoke(at=null,pcEffects=null,pcLit=null,sun=null){
   let mesh,scene,owner,cut,road,clock=-Infinity,lastBirth=-Infinity,first=0,used=0,wasDrifting=false
   // Allocated once per renderer slot, only once it sees a genuine slide.
   let rows,base,forward,right,sideways
@@ -122,7 +122,7 @@ export function createGhostDriftSmoke(at=null,pcEffects=null){
         count++
       }
     }
-    if(pcEffects)setTyreSmokeVolume(mesh,!!pcEffects.value&&!eco&&!reduced)
+    if(pcEffects)setTyreSmokeVolume(mesh,!!pcEffects.value&&!eco&&!reduced,!!pcLit?.value,sun)
     mesh.geometry.instanceCount=count
     if(!count){mesh.visible=false;mesh.removeFromParent();used=0;return 0}
     mesh.material.uniforms.wet.value=wet

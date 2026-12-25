@@ -6,8 +6,61 @@ import * as T from 'three'
 const split=18,blend=2,far=56,mapSize=512,lightDepth=256
 const nearBounds=[.1,split+blend],farBounds=[split-blend,far]
 const defaultDirection=new T.Vector3(-.43,.78,-.46).normalize()
+
+// Directional CSM is a direct-light effect, not another contact shadow.
+// A stylized nighttime disk, moon, aura or sky glow does not imply a sun.
+// These three standalone skies explicitly author a single solar axis; the
+// Saffron glow is antipodal (sign(ray.z)) and has no unique incident direction.
+const solarCourses=Object.freeze({
+  3:Object.freeze({axis:[.48,.16,-1],power:.46}), // Pearl Viaduct dawn
+  8:Object.freeze({axis:[-.55,.09,-.835],power:.38}), // Saltglass low sun
+  11:Object.freeze({axis:[.025,.145,-1],power:.42}) // Sunline FM world sun
+})
+const minimumSunShadow=.015
+const unit=n=>Number.isFinite(n)?Math.max(0,Math.min(1,n)):0
+function smooth(a,b,n){const t=unit((n-a)/(b-a));return t*t*(3-2*t)}
+
+// Read already-published lighting/forecast uniforms, never the player's
+// camera direction. A rear view or camera orbit must not toggle sunlight.
+// Pass heading is the SAME Y rotation as passSky (City uses anchor.turn).
+export function pcDirectionalShadow(u,mode,routeIndex=-1,tunnel=false,directionOut=null,heading=0){
+  directionOut?.set(0,0,0)
+  if(tunnel)return 0
+  let x=0,y=0,z=0,power=0
+  if(mode==='city'){
+    x=-.171;y=.19;z=-1
+    // City atmosphere publishes .34+.66*night from its actual zone/biome
+    // blending. Keep a softer sunset shadow and retire it in moonlit areas.
+    const twilight=u?.twilight?.value??.34
+    if(!Number.isFinite(twilight))return 0
+    power=.52*(1-smooth(.53,.94,twilight))
+  }else if(mode==='highway'){
+    // Highway's disk is a decorative camera-framed sunset. Do not copy its
+    // screen motion to the scene light, and keep only a soft dry dusk shadow.
+    x=-.44;y=.39;z=-.81
+    const dusk=u?.dusk?.value??0
+    if(!Number.isFinite(dusk))return 0
+    power=.42*(1-smooth(.52,.96,dusk))
+  }else if(mode==='pass'){
+    const sun=Number.isInteger(routeIndex)?solarCourses[routeIndex]:null
+    if(!sun||!Number.isFinite(heading))return 0
+    const axis=sun.axis,c=Math.cos(heading),s=Math.sin(heading)
+    x=c*axis[0]+s*axis[2];y=axis[1];z=c*axis[2]-s*axis[0];power=sun.power
+  }else return 0
+  // Weather's dusk is the actual cloud front darkness; road surface wetness
+  // is deliberately NOT used. Sun may return while a road is still slick.
+  const storm=u?.storm?.value,squall=u?.squall?.value
+  const overcast=Math.max(unit(storm?.x),unit(storm?.z),unit(storm?.w),.78*unit(squall?.x),unit(squall?.w))
+  const water=Math.max(unit(u?.submerged?.value),unit(u?.abyss?.value))
+  const eclipse=mode==='highway'?unit(u?.magic?.value):0
+  power*= (1-smooth(.20,.82,overcast))*(1-smooth(.05,.58,water))*(1-smooth(.12,.48,eclipse))
+  // Skip both existing GPU passes when the darkest change is <1%.
+  if(power<minimumSunShadow)return 0
+  directionOut?.set(x,y,z).normalize()
+  return power
+}
 export const pcShadowGLSL=`
-  uniform float pcShadowReady;
+  uniform float pcShadowReady,pcShadowStrength;
   uniform sampler2D pcShadowNear,pcShadowFar;
   uniform mat4 pcShadowNearView,pcShadowFarView;
   float pcShadowSample(sampler2D image,mat4 lightView,vec3 world,float bias){
@@ -32,7 +85,7 @@ export const pcShadowGLSL=`
     if(d<${split+blend}.)nearVisibility=pcShadowSample(pcShadowNear,pcShadowNearView,world,.045/${lightDepth}.);
     if(d>${split-blend}.)farVisibility=pcShadowSample(pcShadowFar,pcShadowFarView,world,.11/${lightDepth}.);
     float visible=mix(nearVisibility,farVisibility,smoothstep(${split-blend}.,${split+blend}.,d));
-    return 1.-.56*(1.-visible)*(1.-smoothstep(${far-5}.,${far}.,d));
+    return 1.-.56*pcShadowStrength*(1.-visible)*(1.-smoothstep(${far-5}.,${far}.,d));
   }
 `
 // Concatenate after pcShadowGLSL in fragment receivers only. The caller
@@ -73,7 +126,7 @@ export const pcSurfaceShadowGLSL=`
     if(d<${split+blend}.)nearVisibility=pcSurfaceSample(pcShadowNear,nearUV,sn,.045/${lightDepth}.);
     if(d>${split-blend}.)farVisibility=pcSurfaceSample(pcShadowFar,farUV,sf,.11/${lightDepth}.);
     float visible=mix(nearVisibility,farVisibility,smoothstep(${split-blend}.,${split+blend}.,d));
-    return 1.-.56*(1.-visible)*(1.-smoothstep(${far-5}.,${far}.,d));
+    return 1.-.56*pcShadowStrength*(1.-visible)*(1.-smoothstep(${far-5}.,${far}.,d));
   }
 `
 
@@ -319,7 +372,7 @@ function makeEnvironmentCasterPass(scene){
 }
 
 export function makePcShadows(renderer){
-  const uniforms={pcShadowReady:{value:0},pcShadowNear:{value:null},pcShadowFar:{value:null},
+  const uniforms={pcShadowReady:{value:0},pcShadowStrength:{value:0},pcShadowNear:{value:null},pcShadowFar:{value:null},
     pcShadowNearView:{value:new T.Matrix4()},pcShadowFarView:{value:new T.Matrix4()}}
   let scene,material,maps,cameras,environment
   const mirrors=new Map()
@@ -332,6 +385,7 @@ export function makePcShadows(renderer){
   }
   function dispose(){
     uniforms.pcShadowReady.value=0
+    uniforms.pcShadowStrength.value=0
     uniforms.pcShadowNear.value=uniforms.pcShadowFar.value=null
     if(!maps)return
     for(const mirror of mirrors.values())drop(mirror)
@@ -374,9 +428,11 @@ export function makePcShadows(renderer){
       mirror.count=mesh.count
     }
   }
-  function draw(enabled,camera,objects,sun=defaultDirection,environmentMeshes){
+  function draw(enabled,camera,objects,sun=defaultDirection,environmentMeshes,strength=1){
     uniforms.pcShadowReady.value=0
-    if(!enabled){dispose();return false}
+    uniforms.pcShadowStrength.value=0
+    strength=unit(strength)
+    if(!enabled||strength<minimumSunShadow){dispose();return false}
     if(!camera||!sun||!Number.isFinite(sun.x+sun.y+sun.z)||sun.y<=.01||renderer.getContext().isContextLost())return false
     if(!maps){
       scene=new T.Scene()
@@ -411,6 +467,7 @@ export function makePcShadows(renderer){
         renderer.clear(false,true,false)
         renderer.render(scene,cameras[i])
       }
+      uniforms.pcShadowStrength.value=strength
       uniforms.pcShadowReady.value=1
       return true
     }finally{

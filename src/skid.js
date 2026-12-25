@@ -2,7 +2,7 @@ import {tyreContactFX} from './tyre-contact-fx.js'
 import {burnoutScrub} from './physics/burnout.js'
 import * as T from 'three'
 import {uploadPrefix} from './buffer-prefix.js'
-import {tyreVolumeVertex,tyreVolumeFragment} from './pc-tyre-volume.js'
+import {tyreVolumeVertex,tyreVolumeFragment,tyreVolumeLitFragment} from './pc-tyre-volume.js'
 
 // One repeatable, tileable density field. Two moving samples give the smoke
 // a rolling surface without allocating a render target for each wheel.
@@ -80,9 +80,14 @@ const puffFragment=`
 `
 // The old source stays byte-for-byte identical until the opt-in flag changes.
 // Change the same material, not the geometry, blending, or layer ownership.
-export function setTyreSmokeVolume(mesh,enabled){
+export function setTyreSmokeVolume(mesh,enabled,full=false,sun=null){
   const material=mesh.material
-  const fragment=enabled?tyreVolumeFragment:puffFragment
+  const fragment=enabled?full?tyreVolumeLitFragment:tyreVolumeFragment:puffFragment
+  if(enabled&&full){
+    const light=material.uniforms.smokeSun??={value:new T.Vector3()}
+    if(sun)light.value.copy(sun)
+    else light.value.set(0,0,0)
+  }
   if(material.fragmentShader===fragment)return
   material.vertexShader=enabled?tyreVolumeVertex:puffVertex
   material.fragmentShader=fragment
@@ -173,7 +178,7 @@ function tracks(){
 
 // Samples are stored in road coordinates. World positions are reconstructed
 // from the *current* bend every frame, including after the origin moves.
-export function makeSkid(scene,at,space=null,pcEffects=null){
+export function makeSkid(scene,at,space=null,pcEffects=null,pcLit=null,sun=null){
   const uniforms={charged:{value:0},clouds:{value:densityMap()},wet:{value:0}}
   function layer(geometry,vertexShader,fragmentShader,order){
     const mesh=new T.Mesh(geometry,new T.ShaderMaterial({
@@ -242,7 +247,7 @@ export function makeSkid(scene,at,space=null,pcEffects=null){
   }
   function update(p,dt,wet,enabled,eco,reduced,eye=p,banked=null,remoteScrub=0){
     const volume=!!pcEffects?.value&&!eco&&!reduced
-    if(pcEffects)setTyreSmokeVolume(smoke,volume)
+    if(pcEffects)setTyreSmokeVolume(smoke,volume,!!pcLit?.value,sun)
     if(!enabled){
       tread.visible=smoke.visible=sparks.visible=false
       previous=null

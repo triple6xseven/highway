@@ -36,6 +36,8 @@ try{
       assert.equal(await page.evaluate(()=>highwayReport().requestedFps),before)
       assert.equal(await page.evaluate(()=>highwayReport().samples),0)
       assert.equal(await page.evaluate(()=>highwayReport().pcFullEffects),!mobile)
+      const flags=await page.evaluate(()=>{const r=highwayReport();return [r.pcIlluminatedSmoke,r.pcFacadeDetail,r.pcFleetMotion,r.pcReflectionReady]})
+      assert.deepEqual(flags,[!mobile,!mobile,!mobile,false])
       await click('saver');await wait(false)
       assert.equal(await el('pcPreset').getAttribute('aria-pressed'),'false')
       assert.equal(await page.evaluate(()=>highwayReport().requestedFps),30)
@@ -44,7 +46,9 @@ try{
       await page.locator('#summits div button').filter({hasText:'Foxfire Steps'}).click()
       await page.waitForFunction(()=>highwayReport().phase==='drive'&&!!highwayReport().course&&highwayReport().draws>0)
       await wait(true)
-      await page.waitForFunction(()=>highwayReport().pcShadowReady===true)
+      // Foxfire is a moon/firefly route: a permanent sunny shadow was a
+      // user-visible defect. Keep its contact shadow, not a directional map.
+      await page.waitForFunction(()=>highwayReport().pcShadowReady===false&&highwayReport().pcSunShadowStrength===0)
       await page.waitForFunction(mobile=>highwayReport().pcAmbientOcclusion===!mobile,mobile)
       // Let the actual scene submit twice, without claiming physical phone FPS.
       await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))

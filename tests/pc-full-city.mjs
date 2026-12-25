@@ -31,14 +31,14 @@ try{
       function report(){
         const r=w.report()
         return {full:r.pcFullEffects,ao:r.pcAmbientOcclusion,shadow:r.pcShadowReady,
-          environment:r.pcEnvironmentShadow,motion:r.pcMotionTaps,samples:r.samples,draws:r.draws,error:gl.getError()}
+          environment:r.pcEnvironmentShadow,sunStrength:r.pcSunShadowStrength,contactRange:r.shadows,motion:r.pcMotionTaps,samples:r.samples,draws:r.draws,error:gl.getError()}
       }
       function view(pc){gfx.pc=pc;w.setQuality('ultra',true);for(let n=0;n<5;n++)w.draw(g,false,'chase',0,0,false);return report()}
       const read=()=>{const p=new Uint8Array(gl.drawingBufferWidth*gl.drawingBufferHeight*4);gl.readPixels(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight,gl.RGBA,gl.UNSIGNED_BYTE,p);return p}
       const count=(a,b)=>{let n=0;for(let i=0;i<a.length;i+=4)n+=a[i]!==b[i]||a[i+1]!==b[i+1]||a[i+2]!==b[i+2];return n}
       const cases=[]
       try{
-        for(const [name,x,z,azimuth] of [['Solstice',846,-921,Math.atan2(12,16)],['Orchid',-420,-495,0],['Glassline',480,225,0]]){
+        for(const [name,x,z,azimuth] of [['Solstice',846,-921,Math.atan2(12,16)],['Orchid',-420,-495,0],['Asterion',-480,220,0]]){
           if(!g.travel('glass',0,{x,z,azimuth}))throw Error('Invalid City parking: '+name)
           g.time=20;g.trafficFlow.clock=20;g.weather={rain:0,wet:0,fog:0,dusk:.2,snow:0,flash:0,thunder:0,direction:.2}
           view(false);const a=view(false),base=read();for(let n=0;n<5;n++)w.draw(g,false,'chase',0,0,false);const repeat=read(),b=view(true),full=read()
@@ -77,14 +77,16 @@ try{
       assert.equal(c.off.full,false);assert.equal(c.off.ao,false)
       assert.equal(c.off.shadow,false)
       assert.equal(c.stock.error,0);assert.equal(c.pc.error,0);assert.equal(c.off.error,0)
+      assert(c.pc.sunStrength>=0&&c.pc.sunStrength<=.52)
     }
-    assert(result.cases.some(c=>c.pc.environment?.draws>0&&c.pc.environment?.triangles>0),'actual visible City geometry should cast')
+    assert(result.cases.some(c=>c.pc.environment?.draws>0&&c.pc.environment?.triangles>0&&c.pc.sunStrength>0),'actual visible sunlit City geometry should cast')
+    assert(result.cases.some(c=>!c.pc.shadow&&c.pc.sunStrength===0&&c.pc.contactRange>0),'a night district should keep contact range without directional maps')
     for(const c of result.cases){
       const e=c.pc.environment
       assert(e.nearDraws<=8&&e.farDraws<=8&&e.nearTriangles<=12000&&e.farTriangles<=12000)
     }
     assert(result.motion>0,'actual City traffic should submit motion samples')
-    assert.equal(result.disabledShadows.shadow,false)
+    assert.equal(result.disabledShadows.shadow,false);assert.equal(result.disabledShadows.contactRange,0)
     assert.equal(result.disabledShadows.ao,true)
     assert.equal(result.disabled.full,false);assert.equal(result.disabled.ao,false)
   }finally{await ctx.close()}

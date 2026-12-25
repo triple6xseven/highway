@@ -29,6 +29,7 @@ import {environment} from './paving.js'
 import {installPcCitySurface,pcCityAsphaltGLSL} from './pc-surface.js'
 import {pcShadowGLSL,pcSurfaceShadowGLSL} from '../pc-shadows.js'
 import {leafTransmissionGLSL} from './leaf-light.js'
+import {pcFacadeReliefGLSL} from './pc-facade-relief.js'
 import {drownedHall,carved,streetscape,marquee} from './monuments.js'
 import {lightbox,lights} from './nightlife.js'
 import {prepareGlowWindow} from './glow-window.js'
@@ -123,7 +124,7 @@ function distantCity(scene,u){
     writes.flush()
   }
 }
-function facadeShader(pc=false){return skyline+reflection+(pc?pcCityAsphaltGLSL+pcShadowGLSL+pcSurfaceShadowGLSL+leafTransmissionGLSL+'\nuniform float pcFullEffects;\n':'')+`
+function facadeShader(pc=false){return skyline+reflection+(pc?pcCityAsphaltGLSL+pcFacadeReliefGLSL+pcShadowGLSL+pcSurfaceShadowGLSL+leafTransmissionGLSL+'\nuniform float pcFullEffects,pcFacadeDetail;\n':'')+`
   varying vec3 v,paint;
   varying vec2 streetUV,tile;
   uniform sampler2D adverts,stores,passes;
@@ -309,7 +310,8 @@ ${pc?`      color=cityAsphalt(color,reliefUV,dpX,dpY,duX,duY,v,dist,clamp(.24+.6
       float scan=.91+.09*sin(tile.y*104.+clock*3.);
       color*=mix(scan,1.,smoothstep(20.,100.,dist));
     }
-${pc?`    if(solidFace)color*=pcFullEffects>.5?pcSurfaceShadow(v,dpX,dpY):pcShadow(v);else if(kind==11.)color*=pcShadow(v);
+${pc?`    if(pcFacadeDetail>.5&&(kind==0.||kind==4.||kind==5.))color=pcFacadeRelief(color,v,dpX,dpY,kind,dist,storm.y);
+    if(solidFace)color*=pcFullEffects>.5?pcSurfaceShadow(v,dpX,dpY):pcShadow(v);else if(kind==11.)color*=pcShadow(v);
 `:''}    if(abyss>.01&&dist<reach){
       float pattern=filteredSun(v+vec3(v.y*.44,0.,v.y*.07));
       color+=abyss*vec3(.18,.79,1.)*pattern*(.3+.44*max(0.,n.y)+.38*rim);
@@ -488,6 +490,7 @@ function jump(m,r){
 }
 export function facadeMaterial(u,opaque=false,desktop=false){
   u.pcFullEffects??={value:0}
+  u.pcFacadeDetail??={value:0}
   u.passes??={value:null}
   u.marbleArch??={value:archMatrices()}
   u.shelterParts??={value:shelterMatrices()}

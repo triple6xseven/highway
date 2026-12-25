@@ -6,7 +6,9 @@ import {hangarView} from './hangar-models.js'
 import {bike,heli} from './test-rides.js'
 import {commitCityProjection,passChase} from './pass-camera.js'
 import {makeRidge} from './ridge-view.js'
-import {sameRoad,ridgeOf} from './climbs.js'
+import {sameRoad,ridgeOf,crest} from './climbs.js'
+import {tougeCourse} from '../touge-track.js'
+import {pcDirectionalShadow} from '../pc-shadows.js'
 import {sampleRoad} from './ridge-road.js'
 import {floorAt} from './drive.js'
 import {makeRelics} from './relic-view.js'
@@ -62,10 +64,9 @@ export function* cityShellSteps(u,desktopFacades=false,sliced=true){
   const markers=makeMarkers(scene,u),facade=facadeMaterial(u,false,desktopFacades)
   return {scene,sky,ground,markers,facade}
 }
-export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell,rim,gl,seatCamera,signal,crests,pcAir,pcShadows){
+export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell,rim,gl,seatCamera,signal,crests,pcAir,pcShadows,pcEnvironment){
   const {scene,sky,ground,markers,facade}=shell
-  const pcSun=new T.Vector3(-.171,.19,-1).normalize()
-  const pcRoadSun=new T.Vector3(-.44,.39,-.81).normalize()
+  const shadowSun=new T.Vector3(),smokeSun=new T.Vector3()
   // The city root is fixed at identity. Skip off-screen subtrees, including
   // parked vehicle variants. Newly visible roots update before submission.
   scene.updateMatrixWorld(true)
@@ -106,10 +107,11 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   yield
   const ridge=makeRidge(scene,u,facade,inner)
   yield
-  const skid=makeSkid(scene,null,space,u.pcHeavyEffects),jets=makeEffects(scene),waterfall=makeWaterfallContact(scene,signal)
+  const skid=makeSkid(scene,null,space,u.pcHeavyEffects,u.pcIlluminatedSmoke,smokeSun),jets=makeEffects(scene),waterfall=makeWaterfallContact(scene,signal)
   const hangar=hangarView(scene,u)
   const riders=Array.from({length:3},()=>({rack:new SteeringPose(),cache:[]}))
-  let pcMotion,pcMotionTaps=0
+  let pcMotion,pcMotionTaps=0,pcReflectActive=false
+  function releaseReflection(){if(pcReflectActive){pcEnvironment?.dispose();pcReflectActive=false}}
   function releaseMotion(){pcMotionTaps=0;pcMotion?.dispose();pcMotion=undefined}
   const riderStream=u.cityRiders={prepared:0}
   const defaultTags=[...document.querySelectorAll('#names i')]
@@ -184,7 +186,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       return true
     }
     if(!slot.skid){
-      slot.skid=makeSkid(scene,null,space,u.pcHeavyEffects)
+      slot.skid=makeSkid(scene,null,space,u.pcHeavyEffects,u.pcIlluminatedSmoke,smokeSun)
       return true
     }
     trimCars(slot.cache,id) // a prepared cache hit is the latest selection too
@@ -315,6 +317,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     const test=p.prototype,air=test>bike
     hangar.begin()
     const newRide=g!==last||g.warps!==warp
+    if(newRide)releaseReflection()
     // The held rear view is an actual mount change even though the saved
     // preference is untouched. Never interpolate a cockpit/bonnet heading
     // from the reverse shot on the first frame after releasing the mirror.
@@ -445,6 +448,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     u.tideTime.value=g.time*(reduced ? .31 : 1)
     try{
       town.visible=!ridge(g,camera,visibility,reduced,summit,viewProjection)
+
       if(town.visible){
         // The connected valley uses its own local planes. Last Light also
         // rejects ridge frames, so only the visible City uses these planes.
@@ -453,6 +457,14 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
         scene.fog.far=2000
         sky(p,camera,eco)
       }
+      // Derive the directional light from the actual authored sky, not
+      // a permanent sun painted onto every City/valley car.
+      const gate=town.visible?null:ridgeOf(p),course=gate?tougeCourse(1,gate.index):null
+      const indoors=!!course?.tunnel(crest-p.climb)||!!(p.ridge&&p.climb<110)||
+        town.visible&&Math.abs(p.x-640)<19&&p.z>=33&&p.z<=103&&p.altitude<25
+      const shadowStrength=u.pcHeavyEffects?.value?pcDirectionalShadow(u,town.visible?'city':'pass',gate?.index??-1,
+        indoors,shadowSun,gate?.dir<0?Math.PI:0):0
+      if(shadowStrength>0)smokeSun.copy(shadowSun);else smokeSun.set(0,0,0)
       naming=names.begin(g,camera,w,h)
       const busy=friends(g,dt,eco,reduced,w,h)
       beacon(g)
@@ -493,7 +505,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       }
       try{
         crests?.draw(scene,0,hero,p.recoveryFx,reduced)
-        pcAir?.update(scene,!!u.pcHeavyEffects?.value,u.clock.value,u.submerged.value,town.visible?pcSun:null)
+        pcAir?.update(scene,!!u.pcHeavyEffects?.value,u.clock.value,u.submerged.value,shadowStrength>0?shadowSun:null)
         pcMotionTaps=0
         const motionEnabled=!!u.pcFullEffects?.value&&town.visible&&!reduced&&!test&&!g.cinematic&&!g.lookBack&&!fp&&!bonnet
         if(motionEnabled){
@@ -510,15 +522,21 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
             }
           }
         }else releaseMotion()
-        const shadowPrepass=pcShadows&&!!u.pcHeavyEffects?.value&&u.shadowRange.value>38
-          ?()=>pcShadows.draw(true,camera,[hero,...riders.map(r=>r.model)],town.visible?pcSun:pcRoadSun,
-            town.visible&&u.pcFullEffects?.value?[...blocks.shadowCasters(),...palms.shadowCasters()]:[]):undefined
+        const reflectionEnabled=pcEnvironment&&!!u.pcDynamicReflection?.value&&town.visible&&!test&&!g.lookBack&&!fp&&!bonnet&&hero.visible&&u.abyss.value<.05
+        if(!reflectionEnabled)releaseReflection();else pcReflectActive=true
+        const shadowPrepass=pcShadows&&!!u.pcHeavyEffects?.value&&shadowStrength>0&&u.shadowRange.value>38
+          ?()=>pcShadows.draw(true,camera,[hero,...riders.map(r=>r.model)],shadowSun,
+            town.visible&&u.pcFullEffects?.value?[...blocks.shadowCasters(),...palms.shadowCasters()]:[],shadowStrength):undefined
         if(!shadowPrepass&&pcShadows?.uniforms.pcShadowNear.value)pcShadows.dispose()
+        const prepass=reflectionEnabled?()=>{
+          shadowPrepass?.()
+          pcEnvironment.draw(true,scene,camera,hero,{sources:[...blocks.shadowCasters(),...palms.shadowCasters()],time:g.time,epoch:g.warps})
+        }:shadowPrepass
         if(u.pcHeavyEffects?.value&&!reduced&&!test&&!g.lookBack&&!fp&&!bonnet&&hero.visible&&u.submerged.value<.05)
           lens.heat(camera,hero,u.clock.value,Math.min(1,.18+.78*Math.max(0,p.nitro||0)+.18*Math.min(1,(p.v||0)/40)))
         lens.draw(scene,camera,eco||u.pcEffects?.value?0:comfort*(fromSeat?.43:1)*((bonnet?.43:close?.43:.39)*drive+.18*roadRush+trafficRush),
           fromSeat?renderer=>seatCamera.render(renderer,p,rack.angle,hero.userData.paint,u.submerged.value,w,h,g.setup?.redline):
-          fp&&!test&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,g.time,look):undefined,shadowPrepass)
+          fp&&!test&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,g.time,look):undefined,prepass)
       }finally{
         pcMotion?.end()
         if(showFlight){
@@ -536,7 +554,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   }
   render.warmEffects=warm=>warm(jets.shaderMeshes,scene)
   render.effectMeshes=jets.shaderMeshes
-  render.releasePc=()=>{palms.releasePc();releaseMotion()}
+  render.releasePc=()=>{palms.releasePc();releaseMotion();releaseReflection()}
   render.releaseMotion=releaseMotion
   render.motionTaps=()=>pcMotionTaps
   render.warmHangar=type=>hangar.warm(type,lens.uploadGeometry)
@@ -552,6 +570,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   render.finish=ridge.finish
   render.pausePreview=ridge.pausePreview
   function releaseRide(){
+    releaseReflection()
     palms.releasePc()
     // The ready City shell survives a mode change, not the previous ride.
     // Keep quick Home visits warm; the owner calls this on release or after
@@ -581,7 +600,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   render.loseHangarGPU=hangar.parkGPU
   render.retireEffects=()=>{jets.retire();for(const rider of riders)rider.jet?.retire()}
   render.parkGPU=()=>{
-    releaseMotion()
+    releaseMotion();releaseReflection()
     palms.releasePc()
     render.retireEffects()
     hangar.parkGPU()

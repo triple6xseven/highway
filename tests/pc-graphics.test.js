@@ -39,8 +39,9 @@ test('Saver overrides PC and restores it; normal preset leaves PC; Light effects
   assert.equal(normalizeGraphics({pc:'true'}).pc,false)
 })
 
-const featureBudget=(active,heavy,full=false,worldShadows=full)=>({active,heavy,desktopFull:full,
-  ambientOcclusion:full,environmentCasters:worldShadows,shadowedFog:worldShadows,extraMotionActors:full})
+const featureBudget=(active,heavy,full=false,worldShadows=full,reflection=full)=>({active,heavy,desktopFull:full,
+  ambientOcclusion:full,environmentCasters:worldShadows,shadowedFog:worldShadows,extraMotionActors:full,
+  dynamicCarReflection:reflection,illuminatedSmoke:full,facadeRelief:full,highwayFleetMotion:full})
 test('adaptive PC separates desktop-only passes from compact PC and material detail',()=>{
   for(const device of [...devices,detectDevice({platform:'MacIntel',maxTouchPoints:5})]){
     const g=normalizeGraphics({pc:true}),plan=renderPlan(device,'auto',g),mobile=device.ios||device.android
@@ -64,9 +65,26 @@ test('full desktop PC obeys shadow choices; lock keeps numeric settings without 
       budget.reset(plan.target,.8,plan.adaptiveQuality)
       for(let i=0;i<80;i++)assert.equal(budget.sample(.1,false),false)
       assert.equal(budget.level,0)
-      assert.deepEqual(pcEffectBudget(plan,budget.level),featureBudget(true,true,full,full&&shadows==='auto'))
+      assert.deepEqual(pcEffectBudget(plan,budget.level),featureBudget(true,true,full,full&&shadows==='auto',false))
       assert.deepEqual(g,before);assert.equal(plan.target,60);assert.equal(plan.resolution,.7)
       assert.equal(plan.shadows,shadows);assert.equal(plan.aa,'msaa');assert.equal(plan.simple,true)
+    }
+  }
+})
+
+test('new desktop full effects require L0; Simple reflections suppress only the optional car capture',()=>{
+  const allDevices=[...devices,detectDevice({platform:'MacIntel',maxTouchPoints:5})]
+  for(const device of allDevices)for(const reflections of ['auto','simple','full'])for(const adaptiveQuality of [true,false]){
+    const g=normalizeGraphics({pc:true,reflections,adaptiveQuality,target:'120',resolution:85,shadows:'near'})
+    const saved={...g},plan=renderPlan(device,'auto',g),desktop=!device.ios&&!device.android
+    const full=desktop&&reflections!=='simple'
+    assert.deepEqual(pcEffectBudget(plan,0),featureBudget(true,true,desktop,false,full))
+    assert.deepEqual(pcEffectBudget(plan,1),featureBudget(true,false))
+    assert.deepEqual(pcEffectBudget(plan,2),featureBudget(false,false))
+    assert.deepEqual(g,saved);assert.equal(plan.target,120);assert.equal(plan.resolution,.85)
+    assert.equal(plan.simple,reflections==='simple')
+    for(const settings of [{pc:false},{pc:true,saver:true},{pc:true,effects:'low'}]){
+      assert.deepEqual(pcEffectBudget(renderPlan(device,'auto',normalizeGraphics({...g,...settings})),0),featureBudget(false,false))
     }
   }
 })

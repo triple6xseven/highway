@@ -73,7 +73,7 @@ const vertexShader=shadowed=>`
       // incident visibility for the direct scattering term; ambient and
       // the integrated extinction remain independent of shadow.
       if(shafts>.002)
-        shafts*=clamp(1.-(1.-pcShadow(world))/.56,0.,1.);
+        shafts*=clamp(1.-(1.-pcShadow(world))/(.56*max(pcShadowStrength,1.e-4)),0.,1.);
       `:''}
       scattering+=vec3(1.25,.67,.29)*shafts;
     }
