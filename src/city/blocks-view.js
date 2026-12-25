@@ -125,7 +125,7 @@ const fragment=skyline+reflection+`
   varying vec2 streetUV,tile;
   uniform sampler2D adverts,stores,passes;
   uniform vec3 carEye;
-  uniform float lift,flow,nitro;
+  uniform float lift;
   flat varying float kind;
   #ifdef FACADE_RELIEF
     uniform float facadeRelief;
@@ -275,7 +275,7 @@ const fragment=skyline+reflection+`
       color+=edge*sheen+.082*accent*pow(1.-lane,5.);
       color+=vec3(.78,.93,1.)*exp(-.073*abs(longitudinal)-abs(side-.72)/max(.4,.1*longitudinal+.32))
         *smoothstep(1.,3.,longitudinal)*.56*exp(-lift);
-      color+=rearLight(v.xz,noise,.42,carEye.x,lift,flow+nitro*.88);
+      color+=rearLight(v.xz,noise,.42,carEye.x,lift);
       float pad=max(.001,fwidth(lane));
       color+=vec3(.63,.59,.56)*(1.-smoothstep(.007,.007+pad,abs(lane-.914)))*(.009/(.009+pad));
     }else if(kind==32.){

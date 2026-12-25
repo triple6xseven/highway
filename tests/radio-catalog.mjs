@@ -128,6 +128,13 @@ try{
   })
   assert.equal(await readout.isHidden(),true)
   assert.equal(await compact.isVisible(),true)
+  assert.equal(await compact.locator('svg path').getAttribute('d'),await readout.locator('svg path').getAttribute('d'))
+  // A station change updates both representations while staying muted.
+  const oldArt=await compact.locator('svg path').getAttribute('d')
+  await page.evaluate(()=>{radioTest.saved.station='ebsm';radioTest.sync()})
+  assert.notEqual(await compact.locator('svg path').getAttribute('d'),oldArt)
+  assert.equal(await compact.locator('svg path').getAttribute('d'),await readout.locator('svg path').getAttribute('d'))
+  await page.evaluate(()=>{radioTest.saved.station='chillsynth';radioTest.sync()})
   await page.evaluate(()=>{
     radioTest.saved.hideRadioGesture=true
     radioTest.sync()
@@ -136,6 +143,14 @@ try{
   await page.locator('#radioGestureSetting').evaluate(b=>b.click())
   assert.equal(await compact.isVisible(),true)
   await page.locator('#radioStationName').evaluate(b=>b.click())
+  assert.equal(await readout.isVisible(),true)
+  // Crowded automatic layout shrinks the button, rather than discarding
+  // its station artwork or changing the user's preference.
+  await dial.evaluate(e=>e.classList.add('compactDock'))
+  assert.equal(await readout.isHidden(),true)
+  assert.equal(await compact.locator('svg').isVisible(),true)
+  assert.equal(await compact.locator('svg path').getAttribute('d'),oldArt)
+  await dial.evaluate(e=>e.classList.remove('compactDock'))
   assert.equal(await readout.isVisible(),true)
   assert.deepEqual(await page.evaluate(()=>radioTest.stats.played),[])
   assert.deepEqual(await page.evaluate(()=>{

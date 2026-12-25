@@ -65,6 +65,20 @@
 #rideStations em svg,.fmLabel i svg{
   width:23px;height:23px;display:block;fill:none;stroke:currentColor;stroke-width:1.75
 }
+/* The old station emblem remains legible without the title in compact
+   docks. Keep the existing button dimensions and hit rectangle; no new
+   control, extra swipe target or independent layout item is introduced. */
+.fmSlide{display:inline-flex;align-items:center;justify-content:center;gap:2px;line-height:1;height:100%;
+  color:var(--tone);pointer-events:none}
+.fmSlide svg{width:21px;height:21px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:1.75;
+  filter:drop-shadow(0 0 5px currentColor)}
+.fmSlide::before,.fmSlide::after{content:"";width:4px;height:4px;flex:none;border:solid currentColor;
+  border-width:0 1.5px 1.5px 0;opacity:.72}
+.fmSlide::before{transform:rotate(135deg)}
+.fmSlide::after{transform:rotate(-45deg)}
+#radioGesture[data-swipe=left] .fmSlide::before,#radioGesture[data-swipe=right] .fmSlide::after{
+  opacity:1;color:#e7fff9;filter:drop-shadow(0 0 3px currentColor)
+}
 .fmLabel{display:none}
 #radioGesture.withStation .fmSlide{display:none}
 #hud #radioGesture.withStation,.desktop #hud:not(.touchPreview) #radioGesture.withStation{
@@ -95,4 +109,4 @@
    not change the station-title preference or a user's saved position. */
 #hud #radioGesture.withStation.compactDock{width:54px;height:44px;padding:0 6px}
 #radioGesture.withStation.compactDock .fmLabel{display:none}
-#radioGesture.withStation.compactDock .fmSlide{display:block}
+#radioGesture.withStation.compactDock .fmSlide{display:inline-flex}

@@ -304,7 +304,7 @@ const roadShader=common+coverageGLSL+`
         vec3 reflections=neon*exp(-abs(a-4.32-7.6*wide)*.53);
         col=mix(col,col*.76+reflections*(.16+.2*wet)+vec3(.19,.47,.74)*spark,storm.y);
       }
-      col+=rearLight(local.xz,fleck,wet,tail.z,lift,flow+nitro*.88);
+      col+=rearLight(local.xz,fleck,wet,tail.z,lift);
       // The rear camera sees the pair of lights spilling onto wet asphalt.
       if(direction<0. && d>1.8 && d<8.){
         float offset=abs(x-tail.x-sin(tail.y)*d+.09*fleck)-.61;

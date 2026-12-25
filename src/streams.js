@@ -49,6 +49,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     }
   }
   const badge=gesture.querySelector('.fmLabel')
+  const compactBadge=gesture.querySelector('.fmSlide')
   badge.id='radioStationReadout'
   const card=document.getElementById('radioCard')
   const status=document.getElementById('radioStatus')
@@ -90,15 +91,20 @@ export function installStreams({saved,radio,save,sync,notify}){
     const visible=(saved.stationLabel??true)&&!saved.hideRadioGesture
     gesture.classList.toggle('withStation',visible)
     badgeToggle.setAttribute('aria-pressed',String(visible))
-    if(!visible){gesture.removeAttribute('aria-describedby');return}
-    if(!gesture.hasAttribute('aria-describedby'))gesture.setAttribute('aria-describedby',badge.id)
+    if(!visible)gesture.removeAttribute('aria-describedby')
+    else if(!gesture.hasAttribute('aria-describedby'))gesture.setAttribute('aria-describedby',badge.id)
     const id=saved.station,offline=!!id&&(failed===id||navigator.onLine===false)
     const source=offline?'classic':id||saved.track
     if(source!==lastBadge){
       lastBadge=source
-      badge.firstElementChild.innerHTML=stationArt(source)
+      const art=stationArt(source),tone=stations[source]?.tone||'#ffc786'
+      badge.firstElementChild.innerHTML=art
+      // Compact is a layout choice, not a different station. Retain the
+      // exact original badge glyph even when its title has to fit elsewhere.
+      compactBadge.innerHTML=art
+      compactBadge.style.setProperty('--tone',tone)
       badge.querySelector('strong').textContent=stations[source]?.label??(source==='classic'?'Classic':'Afterglow')
-      badge.style.setProperty('--tone',stations[source]?.tone||'#ffc786')
+      badge.style.setProperty('--tone',tone)
     }
     const label=!musicOn()?'MUTED':offline?'OFFLINE':!id?'LOCAL':status.textContent.endsWith('LIVE')?'ON AIR':'TUNING'
     if(badge.querySelector('small').textContent!==label)badge.querySelector('small').textContent=label

@@ -132,7 +132,7 @@ const fragment=pocketShader+environment+reflection+glasslinePaint+`
   uniform vec3 groundTint;
   uniform sampler2D cityInk;
   uniform vec3 carEye;
-  uniform float lift,flow,nitro,courtPulse,shadowRange;
+  uniform float lift,courtPulse,shadowRange;
   void main(){
     const float span=${size}.,edge=${half}.,area=${district}.,pitch=${block}.;
     vec2 coord=v.xz,p=coord;
@@ -511,7 +511,7 @@ const fragment=pocketShader+environment+reflection+glasslinePaint+`
     float front=-(delta.y*lampOrigin.z-delta.x*lampOrigin.w)-2.15;
     float side=abs(dot(delta,lampOrigin.zw));
     if(front>1.)color+=vec3(.78,.93,1.)*exp(-.073*front-abs(side-.72)/max(.4,.1*front+.32))*smoothstep(1.,3.,front)*(.29+.29*twilight)*exp(-lift);
-    color+=rearLight(coord,fleck,wet,carEye.x,lift,flow+nitro*.88);
+    color+=rearLight(coord,fleck,wet,carEye.x,lift);
     if(storm.z>.002){
       float cone=1.-smoothstep(.56,1.,side/(2.4+max(0.,front)*.33));
       color+=storm.z*(vec3(.13,.21,.25)*cone*smoothstep(.5,6.,front)*(1.-smoothstep(8.,32.,front))+.36*ink);
