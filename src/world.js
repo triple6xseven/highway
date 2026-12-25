@@ -369,8 +369,14 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     if(trace)trace.viewportResize(performance.now()-started)
     return true
   }
+  function retireEffects(){
+    effects.retire()
+    for(const slot of slots)slot.jet?.retire()
+    cityScene.render?.retireEffects?.()
+  }
   function suspendSurface(){
     if(surfaceSuspended||lifetime.signal.aborted)return
+    retireEffects()
     surfaceSuspended=true
     chaseMount.off()
     classicCabin?.release()
@@ -532,6 +538,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       if(!cityScene.prepare())return
       const cityView3D=cityScene.render
       selectScenery(cityView3D)
+      if(lastView!=='city'){effects.retire();for(const slot of slots)slot.jet?.retire()}
       lastView='city'
       orbitalHorizon.reset()
       nitroView.update(0,0,false)
@@ -698,7 +705,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     groundShadow.scale.setScalar(1+air*.057)
     groundShadow.material.uniforms.shade.value=Math.exp(-.162*air)
     hero.userData.lamps(u.lampOrigin.value,u.lampSpread.value)
-    effects.update(hero,rev||p,dt,fp||race.shot==='rear',reduced,menu,eco,wet,!!rev,cue)
+    effects.update(hero,rev||p,dt,fp||race.shot==='rear',reduced,menu,eco,wet,!!rev,cue,changed,!!match?.localAway||!hero.visible)
     driver.visible=shade.visible=menu&&!fitting
     for(let i=0;i<3;i++){
       const driver=race.localRiders?race.localRiders[i]:i===0?match:match?.extras?.[i-1]
@@ -708,7 +715,8 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
         crests.hide(1+i)
         if(menu||match||!race.bots[i])bots[i].visible=false
         else pose(bots[i],race.bots[i],s)
-        slot.jet?.update(hero,p,dt,false,reduced,true,eco,wet)
+        slot.jet?.retire()
+        slot.jetPeer=null
         continue
       }
       const car=driver.remote
@@ -729,7 +737,12 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       crests.draw(scene,1+i,slot.display,car.recoveryFx,reduced)
       if(echo||driver?.away)close.userData.shadow.visible=false
       const noJet=echo||driver?.away||detail<.5||!close.visible||depth<0||!car.nitro
-      slot.jet?.update(close,car,dt,false,reduced,noJet,eco,wet)
+      if(slot.jet){
+        const warp=driver.previous?.warp||0
+        const resetJet=changed||slot.jetPeer!==driver||slot.jetWarp!==warp
+        slot.jetPeer=driver;slot.jetWarp=warp
+        slot.jet.update(close,car,dt,false,reduced,noJet,eco,wet,false,car.nitro,resetJet)
+      }
     }
     visibleTraffic=traffic(race.traffic,p,menu,eco,arcade,behind,race.rearTraffic)
     visibleVehicles=visibleTraffic+Number(hero.visible)
@@ -954,6 +967,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       nearHighwaySupport(race.surface?.version,p,hero.position.y)&&supportHighwayWheels(hero,at,tmp,grade)
     try{
       sprung?.apply(hero.children[0])
+      if(showFlight||supportExterior||sprung)effects.attach(hero,rev||p)
       staging?.menu?.(scene)
       crests.draw(scene,0,hero,menu?0:p.recoveryFx,reduced)
       lens.draw(scene,camera,fromSeat?rush*.48:rush,
@@ -1041,7 +1055,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       if(!viewport)cityScene.render?.resetTags()
       resize()
     },
-    suspendSurface,resumeSurface,pauseSceneryWarm:()=>cityScene.render?.pausePreview(),
+    suspendSurface,resumeSurface,pauseSceneryWarm:()=>{retireEffects();cityScene.render?.pausePreview()},
     dispose(){
       if(signal.aborted)return
       lifetime.abort()

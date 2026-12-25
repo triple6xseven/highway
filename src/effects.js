@@ -67,14 +67,17 @@ const shared = `
     return nitroColor*(.80/max(.52,peak))+.025;
   }
   uniform float power, speed, clock, travel, road, depthMix, grounded, afterburn, surge, tech, ignition;
+  uniform float emissionAge, particleAge, particleRelease;
   varying vec2 uvFx;
 `
 
 const jetVertex = `
   varying vec2 layerSeed;
+  varying float frontier;
   void classicJet(){
     float x=position.x, t=position.y;
     uvFx=position.xy;
+    frontier=1.;
     vec3 tip=pipes[gl_InstanceID];
     vec3 p=tip;
     float phase=scatter.x*6.283;
@@ -97,25 +100,52 @@ const jetVertex = `
     }
     gl_Position=projectionMatrix*modelViewMatrix*vec4(orientJet(p,tip),1.);
   }
+  vec3 jetCenter(vec3 tip,float t,float reach,float phase){
+    float wave=sin(clock*19.-t*12.+phase);
+    float ripple=sin(clock*31.-t*23.+phase*.71);
+    return tip+vec3(t*(.031*wave+.013*ripple),
+      .009+t*(.091+.091*afterburn+.036*wave),
+      .012+t*reach*(.982+.018*wave));
+  }
   void main(){
     if(tech<.5){classicJet();return;}
     float x=position.x,t=position.y,phase=scatter.x*6.283;
     uvFx=position.xy;
     layerSeed=vec2(position.z,phase);
+    frontier=1.;
     vec3 tip=pipes[gl_InstanceID],p=tip;
+    // Finite gas propagation, not a fully formed ribbon suddenly appearing.
+    // Evaluate the shader at its actual downstream coordinate, so growing
+    // the front never compresses the hot-to-cold pressure core.
+    float travel=.015+emissionAge*14.;
     if(position.z<.5){
+      float reach=2.7*(.48+.52*power);
+      frontier=min(1.,travel/reach);
+      t*=frontier;uvFx.y=t;
       p.x+=x*(.31+.12*surge)*grounded;
       p.y=.022;
-      p.z+=(t*2.7-.41)*(.48+.52*power);
+      p.z+=.012+t*reach;
     }else if(position.z<1.5){
       p+=vec3(.29*x,.25*(2.*t-1.),.048)*(1.+.32*ignition);
     }else{
-      float w=clock*17.-t*11.+phase;
-      float wave=sin(w);
       float reach=(.22+1.48*power)*(1.+.39*afterburn+.22*surge+.30*ignition);
-      p.x+=x*(.218+.115*t)+t*.045*wave;
-      p.y+=.015+t*(.118+.071*afterburn+.048*wave);
-      p.z+=t*reach*(.968+.032*wave)+.013;
+      frontier=min(1.,travel/max(.10,reach));
+      t*=frontier;uvFx.y=t;
+      p=jetCenter(tip,t,reach,phase);
+      vec3 center=orientJet(p,tip);
+      vec3 ahead=orientJet(jetCenter(tip,t+.012,reach,phase),tip);
+      vec4 eye=modelViewMatrix*vec4(center,1.);
+      vec3 tangent=(modelViewMatrix*vec4(ahead-center,0.)).xyz;
+      // Billboard the local cross-section along the curved jet axis, not
+      // the entire jet. A side-on chase camera still sees a volume. No extra
+      // layer, texture, pass or per-frame particle buffer is required.
+      vec3 across=cross(tangent,-eye.xyz);
+      if(dot(across,across)<1.e-10)across=cross(tangent,vec3(0.,1.,0.));
+      if(dot(across,across)<1.e-10)across=vec3(1.,0.,0.);
+      float width=mix(.218,.162,abs(pipeSide))+.16*t;
+      eye.xyz+=normalize(across)*x*width;
+      gl_Position=projectionMatrix*eye;
+      return;
     }
     gl_Position=projectionMatrix*modelViewMatrix*vec4(orientJet(p,tip),1.);
   }
@@ -123,6 +153,7 @@ const jetVertex = `
 
 const jetFragment = `
   varying vec2 layerSeed;
+  varying float frontier;
   void classicJet(){
     float x=uvFx.x, t=uvFx.y, seed=layerSeed.y;
     vec3 blue=vec3(.038,.42,1.);
@@ -181,19 +212,26 @@ const jetFragment = `
     }else{
       // The bright pressure core is short and partially transparent; a
       // slower convecting wake opens into the less saturated outer gas.
-      float wave=sin(clock*17.-t*11.+layerSeed.y);
-      float dist=abs(x+t*.075*wave);
-      float radius=(.27+.23*t-.36*t*t)*(1.+.12*wave*t);
-      float aa=clamp(fwidth(dist)*.7,.015,.24);
-      float fade=1.-smoothstep(.41,1.,t);
-      float body=(1.-smoothstep(radius*.31,radius+aa,dist))*fade;
-      float core=(1.-smoothstep(0.,radius*.47+aa,dist))*(1.-smoothstep(.08,.57,t));
-      float veil=(1.-smoothstep(.12,radius*1.9+aa,dist))*fade;
-      vec3 arc=mix(blue,copper,smoothstep(.28,.91,t+.07*wave));
+      float wave=sin(clock*19.-t*12.+layerSeed.y);
+      float detail=sin(clock*31.-t*23.+layerSeed.y*.71+x*7.);
+      float dist=abs(x+t*.055*wave);
+      float diamonds=.5+.5*cos(t*36.-clock*4.+layerSeed.y);
+      float radius=(.265+.36*t-.49*t*t)*(1.+t*(.09*wave+.06*detail));
+      float aa=clamp(fwidth(dist)*.7,.015,.20);
+      float fade=1.-smoothstep(.45,1.,t);
+      float body=(1.-smoothstep(radius*.36,radius+aa,dist))*fade;
+      float core=(1.-smoothstep(0.,radius*(.37+.08*diamonds)+aa,dist))*(1.-smoothstep(.10,.59,t));
+      float veil=(1.-smoothstep(.10,radius*1.85+aa,dist))*fade;
+      vec3 arc=mix(blue,copper,smoothstep(.32,.91,t+.06*wave));
       vec3 hull=mix(arc,vec3(.19,.28,.66),min(.32,.23*surge));
-      vec3 light=hull*(.46*body+.11*veil)+coreColor*core*(.65+.25*ignition);
-      gl_FragColor=vec4(light*power,body*power*.31);
+      vec3 light=hull*(.55*body+.16*veil)+coreColor*core*(.75+.17*diamonds+.21*ignition);
+      gl_FragColor=vec4(light*power,body*power*.36);
     }
+    // A soft leading edge belongs to the travelling gas, and fade its
+    // premultiplied light as well as alpha when the camera intersects it.
+    if(frontier<.999)gl_FragColor*=1.-smoothstep(max(0.,frontier-.09),frontier,t);
+    if(layerSeed.x>.5&&layerSeed.x<1.5)gl_FragColor*=smoothstep(0.,.035,emissionAge);
+    gl_FragColor*=smoothstep(.42,1.35,1./gl_FragCoord.w);
   }
 `
 
@@ -201,44 +239,57 @@ const sparkVertex = `
   varying vec3 tint;
   void ornament(){
     vec2 quad=vec2(position.x,2.*position.y-1.);
-    float phase=clock*(1.19+.57*scatter.w);
-    float t=fract(scatter.x+phase);
+    float rate=1.19+.57*scatter.w;
+    float t=fract(scatter.x+clock*rate);
+    float age=t/rate;
+    // A random phase alone would populate the entire wake on the first
+    // activation. Only a particle born in this emission may be visible.
+    if(age>particleAge||age<particleRelease){gl_Position=vec4(2.,2.,2.,1.);tint=vec3(0.);return;}
     vec3 tip=pipes[gl_InstanceID%pipeCount],p=tip;
     float loft=nitroShape==1 ? .40 : nitroShape==2 ? .27 : .11;
-    p.x+=(scatter.y-.5)*(.16+.96*t);
-    p.y+=.04+t*(loft+.24*scatter.z)-.13*t*t;
-    p.z+=(.52+t*(1.46+.33*scatter.z))*(.69+.31*power);
+    p.x+=(scatter.y-.5)*t*(.75+.45*t);
+    p.y+=.012+t*(loft+.29*scatter.z)-.13*t*t;
+    p.z+=.012+t*(2.03+.36*scatter.z);
     vec4 center=modelViewMatrix*vec4(orientJet(p,tip),1.);
     float eye=-center.z;
     uvFx=quad;
     vec3 hue=nitroShape==1?vec3(.24,.72,1.):
       nitroShape==2?vec3(.63,.39,.91):nitroShape==3?vec3(.96,.27,.54):vec3(1.,.79,.32);
     if(nitroTint>.5)hue=mix(vec3(.32),boostHue(),.78);
-    tint=hue*power*(.66+.21*scatter.y)*smoothstep(.015,.23,t)*(1.-smoothstep(.57,1.,t));
+    tint=hue*power*smoothstep(.015,.22,power)*(.79+.23*scatter.y)*smoothstep(.015,.18,t)*(1.-smoothstep(.55,1.,t));
     // Keep near-plane intersections and close-ups from expanding into a
     // screen splash. These quads still share the car's actual depth.
     if(eye<.42){gl_Position=vec4(2.,2.,2.,1.);return;}
-    float size=min(.141+.051*scatter.z,eye*.020);
-    tint*=smoothstep(.006,.014,size/eye);
+    float size=min(.169+.053*scatter.z,eye*.024)*( .25+.75*smoothstep(.0,.19,t));
+    tint*=smoothstep(.006,.014,size/eye)*smoothstep(.42,.85,eye);
     if(nitroShape==2)quad.x*=.76+.23*sin(clock*15.+scatter.x*6.283);
     center.xy+=quad*size;
     gl_Position=projectionMatrix*center;
   }
   void main(){
     if(nitroShape>0){ornament();return;}
-    float t=fract(scatter.x+clock*(2.5+floor(scatter.w*4.)*.5));
+    float rate=2.5+floor(scatter.w*4.)*.5;
+    float t=fract(scatter.x+clock*rate);
     float path=t+position.y*(.033+.092*scatter.z);
+    if(tech>.5){
+      float age=t/rate;
+      if(age>particleAge||age<particleRelease){gl_Position=vec4(2.,2.,2.,1.);tint=vec3(0.);return;}
+      // The trailing vertex cannot get ahead of an emitted particle.
+      // Its position is age-driven, not scaled by declining motor power.
+      path=max(0.,t-(1.-position.y)*(.033+.092*scatter.z));
+    }
     vec3 tip=pipes[gl_InstanceID%pipeCount];
     vec3 p=tip;
     p.x+=path*(scatter.y-.5)*1.44+position.x*(.011+.016*scatter.w);
     p.y+=path*(.06+.88*scatter.z)-.52*path*path;
-    p.z+=(.59+path*2.7)*power*(1.+.62*afterburn)*(1.-.39*tech);
+    p.z+=tech>.5?.012+path*(2.17+.38*scatter.z):(.59+path*2.7)*power*(1.+.62*afterburn);
     uvFx=position.xy;
     tint=mix(vec3(1.,.28,.028),vec3(1.,.83,.41),scatter.y);
     tint=mix(tint,vec3(.13,1.,.88),depthMix);
     tint=mix(tint,mix(vec3(.13,.96,1.),vec3(.96,.27,1.),scatter.z),surge);
     if(nitroTint>.5)tint=mix(tint,boostHue(),.72);
-    tint*=power*smoothstep(.02,.26,t)*(1.-smoothstep(.43,1.,t))*(1.-.26*tech);
+    tint*=power*smoothstep(.02,tech>.5?.22:.26,t)*(1.-smoothstep(.43,1.,t))*(1.-.26*tech);
+    if(tech>.5)tint*=smoothstep(.015,.22,power);
     gl_Position=projectionMatrix*modelViewMatrix*vec4(orientJet(p,tip),1.);
   }
 `
@@ -316,7 +367,8 @@ export function makeEffects(scene, rival = false) {
     pipeSide:{value:0}, pipeWake:{value:0}, nitroTint:{value:0}, nitroColor:{value:new T.Color()}, nitroShape:{value:0},
     surge:{value:0},afterburn: {value:0}, pipeCount: { value: 1 }, power: { value: 0 }, speed: { value: 0 }, tech:{value:0},ignition:{value:0},
     depthMix: { value: 0 }, grounded: { value: 1 },
-    clock: { value: 0 }, travel: { value: 0 }, road: { value: 0 }
+    clock: { value: 0 }, travel: { value: 0 }, road: { value: 0 },
+    emissionAge:{value:0},particleAge:{value:0},particleRelease:{value:0}
   }
   const plumes = ribbons(scene, uniforms, [1, 1, 16], 4, jetVertex, jetFragment, 3)
   const embers = ribbons(scene, uniforms, [1], 48, sparkVertex, emberFragment, 4)
@@ -325,10 +377,29 @@ export function makeEffects(scene, rival = false) {
 
   // Brief lift and shift flames use the same nozzles as boost. These run
   // from vehicle state, so muting the speakers never disables the effect.
-  let previous=null,charge=0,gear=0,cut=0,flame=0,priorBoost=0,lastTint=-1
-  function update(hero, player, dt, fp, reduced, menu, eco, submerged = 0, preview = false, visualBoost = player.nitro) {
+  let previous=null,previousHero=null,previousEmitters=null,previousPreview=false
+  let charge=0,gear=0,cut=0,flame=0,priorBoost=0,lastTint=-1
+  let emissionAge=0,particleAge=0,particleRelease=0
+  function clearEmission(){
+    emissionAge=particleAge=particleRelease=0
+    uniforms.emissionAge.value=uniforms.particleAge.value=uniforms.particleRelease.value=0
+  }
+  function retire(){
+    clearEmission()
+    charge=cut=flame=priorBoost=gear=0
+    previous=previousHero=previousEmitters=null
+    uniforms.ignition.value=uniforms.tech.value=uniforms.power.value=0
+    plumes.visible=embers.visible=false
+    if(rush)rush.visible=false
+  }
+  function update(hero, player, dt, fp, reduced, menu, eco, submerged = 0, preview = false, visualBoost = player.nitro, reset = false, suppress = false) {
+    dt=Number.isFinite(dt)?Math.max(0,Math.min(.1,dt)):0
+    const emitters=hero.userData.exhaust
+    const count=Math.min(4,emitters?.length||0)
+    const changed=reset||previous!==player||previousHero!==hero||previousEmitters!==emitters||previousPreview!==preview
+    if(changed)retire()
     const load=player.boost||0
-    if(reduced||menu||fp||player.airborne||previous!==player){
+    if(reduced||menu||fp||suppress||player.airborne||changed){
       charge=flame=0
       cut=0
     }else{
@@ -341,24 +412,38 @@ export function makeEffects(scene, rival = false) {
       charge=Math.max(load,charge-dt*3)
     }
     const boost=player.nitro||0,power=Math.max(boost,flame*1.95)
-    const tech=!reduced&&(!menu||preview&&player.nitroDemo)&&!fp&&boost>.015&&boost===power
+    const tech=!reduced&&(!menu||preview&&player.nitroDemo)&&!fp&&!suppress&&boost>.015&&boost===power
     uniforms.tech.value=+tech
     // Read a physical rise as well as the lagging lens cue. A view change
     // can reset the cue during sustained boost; that must not ignite again.
-    const rise=tech&&previous===player?(boost-priorBoost)/Math.max(.004,Math.min(.1,dt)):0
+    const rise=tech&&!changed?(boost-priorBoost)/Math.max(.004,dt):0
     uniforms.ignition.value=T.MathUtils.clamp(Math.min((boost-(visualBoost||0))*1.65,rise*.13),0,1)
     priorBoost=boost
     previous=player
+    previousHero=hero
+    previousEmitters=emitters
+    previousPreview=preview
     gear=player.gear
     flame=Math.max(0,flame-dt)
     const city=player.azimuth!=null
     uniforms.afterburn.value=city&&!reduced?power:0
     uniforms.surge.value=player.adrenaline&&!reduced?power*(1+.72*(player.afterglow||0)):0
-    const emitters = hero.userData.exhaust
-    const count = Math.min(4, emitters?.length || 0)
-    const firing = (!menu || preview) && !fp && power > .015 && count > 0
+    const firing = (!menu || preview) && !fp && !suppress && power > .015 && count > 0
     plumes.visible = firing
-    embers.visible = firing && !reduced && power > .22
+    if(tech&&firing){
+      // Ages are bounded to the longest possible lifetime. Start from the
+      // pipe on every new owner/visible boost. After a drop below the spark
+      // threshold no new particles are born; existing gas keeps travelling.
+      emissionAge=Math.min(1,emissionAge+dt)
+      if(power>.22||particleAge>0){
+        particleAge=Math.min(1,particleAge+dt)
+        particleRelease=power>.22?0:Math.min(1,particleRelease+dt)
+      }
+      uniforms.emissionAge.value=emissionAge
+      uniforms.particleAge.value=particleAge
+      uniforms.particleRelease.value=particleRelease
+    }else clearEmission()
+    embers.visible=firing&&!reduced&&(power>.22||tech&&particleAge>0&&particleRelease<1)
     // Cosmetics apply to local live boost and its explicit Garage preview.
     // Neutral-rev overrun never takes this branch.
     const look=tech&&firing&&!rival?hero.userData.nitroLook:null
@@ -372,7 +457,7 @@ export function makeEffects(scene, rival = false) {
     const shape=embers.visible?(accents.get(look?.effect)??0):0
     uniforms.nitroShape.value=shape
     if(rush){
-      const active=!menu&&!reduced
+      const active=!menu&&!reduced&&!suppress
       const speed=active?T.MathUtils.smoothstep(player.v,city?15:26,city?49:65):0
       // Keep the normal sparse peripheral airflow. The jet and the
       // existing damped camera give boost feedback, not full-frame lines.
@@ -403,19 +488,28 @@ export function makeEffects(scene, rival = false) {
       // Small resting rake; signed airflow adds progressive rearward sweep.
       uniforms.pipeWake.value=.085+.71*forward/(14+Math.abs(forward))
     }else uniforms.pipeWake.value=0
-    // The coupe body rotates around the axle line. Apply suspension before
-    // the shared rigid transform so jets stay attached under acceleration.
-    suspension.set(player.pitch, 0, player.roll)
-    for (let i = 0; i < count; i++) {
-      const tip = uniforms.pipes.value[i].fromArray(emitters[i])
-      tip.y -= .347
-      tip.applyEuler(suspension)
-      tip.y += hero.children[0]?.position.y??.347
+    attach(hero,player)
+  }
+  function attach(hero,player){
+    if(!plumes.visible)return
+    const emitters=hero.userData.exhaust,body=hero.children[0]
+    const count=Math.min(4,emitters?.length||0)
+    suspension.set(player.pitch||0,0,player.roll||0)
+    for(let i=0;i<count;i++){
+      const tip=uniforms.pipes.value[i].fromArray(emitters[i])
+      tip.y-=.347
+      // The visible car body can have an interpolated flight/support pose.
+      // Use that exact transform rather than reconstructing the solver's
+      // pitch and roll. A pose-only reattach must never advance a particle.
+      if(body)tip.applyQuaternion(body.quaternion).add(body.position)
+      else{tip.applyEuler(suspension);tip.y+=.347}
     }
     plumes.position.copy(hero.position)
     plumes.quaternion.copy(hero.quaternion)
     embers.position.copy(hero.position)
     embers.quaternion.copy(hero.quaternion)
+    plumes.updateMatrixWorld(true)
+    embers.updateMatrixWorld(true)
   }
-  return {update,shaderMeshes:rush?[rush,plumes,embers]:[]}
+  return {update,attach,retire,shaderMeshes:rush?[rush,plumes,embers]:[]}
 }
