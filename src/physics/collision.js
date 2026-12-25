@@ -23,12 +23,23 @@ export const railReach=(c,s)=>radius+width*Math.abs(c)+length*Math.abs(s)
 // A rounded body meets the mountain rail at a bumper or along the sill.
 // Resolve normal and friction impulses at the point of contact. The centre
 // velocity and yaw momentum change together. Never assign a new body angle.
-export function railContact(race){
+const corridor={min:0,max:0,lane:0}
+export function railContact(race,fromX=race.player.x){
   const p=race.player,d=p.dynamics
-  const side=Math.sign(p.x)
+  let side=Math.sign(p.x)
   const c=Math.cos(p.yaw),s=Math.sin(p.yaw)
   const extent=railReach(c,s)
-  const depth=Math.abs(p.x)+extent-race.course.halfWidth
+  let depth=Math.abs(p.x)+extent-race.course.halfWidth
+  if(race.course.divided){
+    // Use the corridor occupied immediately before integration. A large
+    // lateral velocity cannot cross a median by selecting a different lane
+    // at the end of the same step. At the pointed fork the previous side
+    // selects the nearer corridor, consistently in both travel directions.
+    const {min,max}=race.course.corridorBounds(p.s,fromX,corridor)
+    const left=min+extent-p.x,right=p.x+extent-max
+    side=left>right?-1:1
+    depth=Math.max(left,right)
+  }
   p.railGap=Math.max(0,-depth)
   if(depth<0)return false
   const {mass,inertia}=race.setup

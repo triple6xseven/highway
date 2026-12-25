@@ -66,10 +66,10 @@ try{
     const position=()=>page.evaluate(()=>{const r=highwayReport();return [r.city.x,r.city.z,r.warps]})
     try{
       await launch();console.log(g.number,'city open');await open()
-      assert.equal(await el('passList').locator('button').count(),12)
+      assert.equal(await el('passList').locator('button').count(),13)
       assert.equal(await row.locator('span').textContent(),'Hidden pass')
       assert.equal(await row.locator('b').textContent(),g.number)
-      assert.equal(await el('passAside').locator('.passHeading span').textContent(),'8 / 12')
+      assert.equal(await el('passAside').locator('.passHeading span').textContent(),'8 / 13')
       assert.equal(await el('passAside').locator('strong').textContent(),g.clue)
       assert(await el('passPins').locator('button').nth(g.index).isHidden())
       assert(await el('passGuide').isDisabled())

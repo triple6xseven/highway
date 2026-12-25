@@ -840,7 +840,8 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
         const high=hero.userData.tallWing
         const depth=mountainDepth(close,portrait,high,viewport,comfort,cue,cameraAir)+(cinema?chaseMount.distance:0)
         const rail=cinema?chaseMount.lane+chaseMount.shoulder:chaseX
-        const lateral=course?clamp(rail-depth*Math.sin(frameYaw)*.76,-4.18,4.18):drifting?clamp(rail-depth*Math.sin(frameYaw)*.82,-7.12,7.12):arcade?clamp(rail-depth*Math.sin(frameYaw)*.49,-15.1,15.1):rail
+        const limit=course?.index===15?13:4.18
+        const lateral=course?clamp(rail-depth*Math.sin(frameYaw)*.76,-limit,limit):drifting?clamp(rail-depth*Math.sin(frameYaw)*.82,-7.12,7.12):arcade?clamp(rail-depth*Math.sin(frameYaw)*.49,-15.1,15.1):rail
         const eye=Math.min(3.84,(arcade?2.79:drifting?2.74:2.35)*span)+(high?.98:0)
         const lift=high?stockRackLift(depth,eye):0
         if(lift)rackPitch=Math.atan2(lift,depth)
@@ -856,7 +857,8 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
         chaseLead.update(heading,s,headingNow,bend,p.v,p.slip,dt,changed)
         const depth=.32*chaseLead.opening
         camera.rotation.y-=chaseLead.yaw
-        camera.position.x=clamp(camera.position.x+chaseLead.shoulder,-4.18,4.18)
+        const limit=course?.index===15?13:4.18
+        camera.position.x=clamp(camera.position.x+chaseLead.shoulder,-limit,limit)
         camera.position.z+=depth
         camera.position.y+=.10*chaseLead.opening-depth*Math.tan(grade)*.89
         horizon-=.012*chaseLead.opening

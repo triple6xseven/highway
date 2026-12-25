@@ -42,7 +42,7 @@ try{
   assert.deepEqual([left.x,left.z],[360,0])
   await tap('cityStop')
   await tap('passView')
-  assert.equal(await el('passList').locator('button').count(),12,'The native City list keeps its original entries')
+  assert.equal(await el('passList').locator('button').count(),13,'The City list retains original rows and includes the new landmark')
   await tap('soloDescentScope')
   assert.equal(await el('passPins').isHidden(),true,'Solo-only tracks have no synthetic City pins')
   assert.deepEqual(await el('soloDescentList').locator('button').allTextContents(),cityStandaloneDescents.map(route=>route.name))
@@ -71,7 +71,7 @@ try{
   assert.deepEqual(await parking(),left)
   assert.deepEqual(await notes(),discovered,'Opening a local course does not award City discovery')
   assert.deepEqual(errors,[])
-  console.log('City solo routes: three real entries, compact touch targets, Lantern Rest round trip and exact parking')
+  console.log('City solo routes: four real entries, compact touch targets, Lantern Rest round trip and exact parking')
 }finally{
   await browser?.close()
   await new Promise(resolve=>server.httpServer.close(resolve))

@@ -4,6 +4,11 @@ import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {chromium} from 'playwright'
 import {createServer} from 'vite'
+import {motifs,typeMark} from '../src/vinyl.js'
+
+// The catalog is append-only. Every published non-text motif must have
+// its own stable canvas, including stickers introduced after this probe.
+const stickerNames=motifs.filter((_,index)=>index!==typeMark)
 
 const root=fileURLToPath(new URL('../',import.meta.url))
 const server=await createServer({root,appType:'custom',logLevel:'error',server:{host:'127.0.0.1',port:0,hmr:false,watch:null}})
@@ -38,7 +43,7 @@ try{
     try{
       await page.goto(origin+'/__dialog_ownership')
       await page.waitForFunction(()=>!!window.diagnostics)
-      const result=await page.evaluate(async kind=>{
+      const result=await page.evaluate(async ({kind,stickerNames})=>{
         const {saved,showroom,board}=diagnostics,get=id=>document.getElementById(id)
         const waitClose=d=>new Promise((resolve,reject)=>{
           const timer=setTimeout(()=>reject(new Error('Missing close event: '+d.id)),5000)
@@ -65,6 +70,12 @@ try{
           const bytes=canvases=>canvases.reduce((v,c)=>v+c.width*c.height*4,0)
           const art=shelf('art'),looks=shelf('looks'),packs=[...d.querySelector('[data-do=packs]').children]
           const click=k=>d.querySelector('[data-do='+k+']').click()
+          const sameShelf=(key,canvases)=>{
+            const current=shelf(key)
+            return current.length===canvases.length&&current.every((c,i)=>c===canvases[i]&&c.isConnected)
+          }
+          if(new Set(art).size!==stickerNames.length||
+            !art.every((c,i)=>c.parentElement.textContent===stickerNames[i]))throw Error('Studio sticker catalog mismatch')
           // Compare every cover and sticker across a native close/reopen without
           // depending on a machine-specific font rasterizer for a golden image.
           async function digest(canvases){
@@ -85,7 +96,7 @@ try{
             shots.push({start,hot,closed:bytes(art)+bytes(looks),packsPixels,stickers})
             open()
             if(packs.at(-1).getAttribute('aria-pressed')!=='true')throw Error('Studio lost selected pack')
-            if(!d.open||new Set(art).size!==26||!looks.every(c=>c.isConnected))throw Error('Studio gallery did not reopen')
+            if(!d.open||!sameShelf('art',art)||!sameShelf('looks',looks))throw Error('Studio gallery did not reopen')
           }
           diagnostics.gallery=shots
           const prior=waitClose(d)
@@ -104,16 +115,16 @@ try{
         d.querySelector('[data-dir="-1"]').click()
         return d.open&&d.querySelector('[data-dir="-1"]').getAttribute('aria-pressed')==='true'&&
           get('descentTitle').textContent==='Kestrel Shelf'
-      },kind)
+      },{kind,stickerNames})
       if(kind==='vinyl'){
         const rows=await page.evaluate(()=>diagnostics.gallery)
         const old=process.env.VINYL_GALLERY_BASELINE==='1'
-        assert.equal(rows[0].packsPixels.flat().length,24);assert.equal(rows[0].stickers.length,26)
-        assert.equal(new Set(rows[0].packsPixels.flat()).size,24);assert.equal(new Set(rows[0].stickers).size,26)
+        assert.equal(rows[0].packsPixels.flat().length,24);assert.equal(rows[0].stickers.length,stickerNames.length)
+        assert.equal(new Set(rows[0].packsPixels.flat()).size,24);assert.equal(new Set(rows[0].stickers).size,stickerNames.length)
         for(const row of rows){
           assert.deepEqual(row.packsPixels,rows[0].packsPixels);assert.deepEqual(row.stickers,rows[0].stickers)
-          assert.deepEqual(row.start,{covers:6*288*72*4,art:old?26*108*62*4:0})
-          assert.equal(row.hot,6*288*72*4+26*108*62*4)
+          assert.deepEqual(row.start,{covers:6*288*72*4,art:old?stickerNames.length*108*62*4:0})
+          assert.equal(row.hot,6*288*72*4+stickerNames.length*108*62*4)
           assert.equal(row.closed,old?row.hot:0)
         }
         const {createHash}=await import('node:crypto')

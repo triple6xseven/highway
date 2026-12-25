@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { passIndex,mountainSampler,tougeCourse,tougeLength } from './touge-track.js'
-import { packedWindowSteps,drawWindow,drawPassWindow } from './draw-window.js'
+import { packedWindowSteps,packedWindowStride,groupBounds,drawWindow,drawPassWindow } from './draw-window.js'
 import { radialFade } from './visibility.js'
 import { passSky } from './touge-sky.js'
 import { roofClearance } from './roof-clearance.js'
@@ -8,6 +8,7 @@ import { lookoutStyles,paintLookoutSteps } from './touge-lookouts.js'
 import { haloBounds,trimHalo } from './touge-halo-window.js'
 import {makeFarPass} from './touge-far.js'
 import {makeOrbitalDistance} from './touge-orbital-distance.js'
+import {eclipseStyle,paintEclipseSteps,eclipseEmergence,eclipseRiseOffset,eclipseHeavy,eclipseLodWeight,eclipseDistance,eclipseLodNear,eclipseLodFar} from './course-design/eclipse-cathedral-scenery.js'
 
 // Terrain is authored in route coordinates and batched into 120 m sections.
 // Each section is built once on first approach. On a new lap the mesh moves
@@ -51,6 +52,103 @@ const fragment=`
     gl_FragColor=vec4(hue,glow);
   }
 `
+
+// Only route 15 uses the one-byte landmark slot. Uniforms are filled once per
+// pose for the few selected landmarks, not per vertex, mesh or repeated draw.
+// The shaders lift the complete original geometry, clipping exactly at the
+// plinth. The terrain, gates, rails and road use slot zero (no movement).
+const eclipseSlots=eclipseEmergence.length+1
+const eclipseVertex=`
+  attribute float eclipseId;
+  uniform vec2 eclipsePose[${eclipseSlots}];
+  float eclipseLevel(vec3 point) {
+    int id=int(mod(eclipseId,16.));
+    return id==0?1000.:point.y-eclipsePose[id].x-eclipsePose[id].y;
+  }
+  vec3 eclipsePosition(vec3 point) {
+    point.y-=eclipsePose[int(mod(eclipseId,16.))].x;
+    return point;
+  }
+`
+function eclipseBody(range,poses,blend,fade){
+  const material=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true})
+  if(fade)radialFade(material,range)
+  const before=material.onBeforeCompile
+  const key=material.customProgramCacheKey()+'-eclipse-lift-v1'
+  material.customProgramCacheKey=()=>key
+  material.onBeforeCompile=function(shader,renderer){
+    before.call(this,shader,renderer)
+    shader.uniforms.eclipsePose=poses
+    shader.uniforms.eclipseBlend=blend
+    const lodVertex=`uniform float eclipseBlend[${eclipseHeavy.length}];\nvarying vec2 eclipseLOD;\n`
+    shader.vertexShader=eclipseVertex+lodVertex+'varying float eclipseClear;\n'+shader.vertexShader
+      .replace('#include <begin_vertex>',`#include <begin_vertex>
+        transformed=eclipsePosition(position);
+        eclipseClear=eclipseLevel(position);
+        float code=floor(eclipseId/16.);
+        eclipseLOD=code>0.?vec2(eclipseBlend[int(max(0.,floor((code-1.)*.5)))],mod(code,2.)>0.?1.:-1.):vec2(1.,0.);
+        ${fade?'hwEye=(modelViewMatrix*vec4(transformed,1.)).xyz;':''}
+      `)
+    shader.fragmentShader='varying float eclipseClear; varying vec2 eclipseLOD;\n'+shader.fragmentShader
+      .replace('.72*hwRange','.90*hwRange')
+      .replace(/void\s+main\s*\(\s*\)\s*\{/,`$&
+        if(eclipseClear<0.) discard;
+        if(eclipseLOD.y!=0.){
+          float gate=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+          if(eclipseLOD.y>0.?gate>=eclipseLOD.x:gate<eclipseLOD.x) discard;
+        }
+      `)
+  }
+  return material
+}
+function eclipseMaterials(u){
+  const pose=new Float32Array(eclipseSlots*2),uniform={value:pose}
+  const blend={value:new Float32Array(eclipseHeavy.length)}
+  const route=mountainSampler(15)
+  eclipseEmergence.forEach(({station,foot},i)=>{
+    pose[2*i+2]=eclipseEmergence[i].depth
+    pose[2*i+3]=route.height(station)+foot
+  })
+  const halo=new T.ShaderMaterial({uniforms:{...u,eclipsePose:uniform},transparent:true,blending:T.AdditiveBlending,
+    depthWrite:false,vertexShader:eclipseVertex+vertex
+      .replace('vec4 pos=modelViewMatrix*vec4(position,1.);','vec4 pos=modelViewMatrix*vec4(eclipsePosition(position),1.);')
+      .replace('hue=tint*fade;','fade*=smoothstep(0.,.65,eclipseLevel(position)); hue=tint*fade;'),
+    fragmentShader:fragment})
+  let lastStation
+  return {solid:eclipseBody(u.valleyRange,uniform,blend,true),near:eclipseBody(u.valleyRange,uniform,blend,false),halo,update(station){
+    if(station===lastStation)return
+    lastStation=station
+    eclipseEmergence.forEach((mark,i)=>{pose[2*i+2]=eclipseRiseOffset(station,mark)})
+    eclipseHeavy.forEach((mark,i)=>{blend.value[i]=eclipseLodWeight(station,mark)})
+  }}
+}
+// Draw-window and halo bounds use the swept interval from plinth to standing
+// pose. Geometry that is below the plinth is always discarded. Conservatively
+// extend precisely the touched index/point blocks, including the group union
+// and bounding sphere. No bounds, vertices or GPU uploads change per frame.
+function revealBounds(geometry,ranges,bounds,points=false){
+  const p=geometry.attributes.position.array
+  const slots=new Uint8Array(p.length/3)
+  const stride=points?8:packedWindowStride
+  const sphere=geometry.boundingSphere
+  const {x,y,z}=sphere.center
+  let radius2=sphere.radius*sphere.radius
+  for(const item of ranges){
+    const from=points?item.p0:item.v0,to=points?item.p1:item.v1
+    slots.fill(points?item.slot:item.slot+(item.lod??0)*16,from,to)
+    if(!item.slot)continue
+    const begin=points?from:item.i0,end=points?to:item.i1
+    if(from===to)continue
+    for(let i=Math.floor(begin/stride)*6;i<=Math.floor((end-1)/stride)*6;i+=6)
+      bounds[i+1]=Math.min(item.base,bounds[i+1])
+    for(let n=from*3;n<to*3;n+=3){
+      const dx=p[n]-x,dy=item.base-y,dz=p[n+2]-z
+      radius2=Math.max(radius2,dx*dx+dy*dy+dz*dz)
+    }
+  }
+  if(ranges.length)sphere.radius=Math.sqrt(radius2)
+  geometry.setAttribute('eclipseId',new T.BufferAttribute(slots,1))
+}
 
 // Each completed chunk owns a copy of the active range. Reuse staging
 // arrays while crossing the mountain instead of expanding JS arrays on bends.
@@ -191,6 +289,48 @@ function copyScenery(source,solid,halo){
   return part
 }
 
+// Reorder the one immutable tile index buffer into [close, common, far].
+// The common scenery is submitted exactly once at every distance, even
+// during the dither transition. A second draw or duplicate GPU vertex buffer
+// is unnecessary. The three precomputed windows retain original frustum
+// tests and clipped emergence bounds.
+function* lodWindows(geo,heavy,sliced){
+  const original=geo.index.array,{near,far,station}=heavy
+  const indices=new original.constructor(original.length)
+  const n=near.i1-near.i0,f=far.i1-far.i0
+  indices.set(original.subarray(near.i0,near.i1),0)
+  indices.set(original.subarray(0,near.i0),n)
+  indices.set(original.subarray(far.i1),near.i1)
+  indices.set(original.subarray(far.i0,far.i1),original.length-f)
+  // The two consecutive stamp ranges meet exactly; both cover every
+  // alternate triangle, while their shared index ranges never overlap.
+  if(near.i1!==far.i0)throw Error('Noncontiguous Eclipse LOD stamps')
+  geo.setIndex(new T.BufferAttribute(indices,1))
+  const ids=geo.attributes.eclipseId.array
+  const route=mountainSampler(15)
+  const base=eclipseEmergence.map(({station,foot})=>route.height(station)+foot)
+  const boundsFor=function*(from,to){
+    const sample=new T.BufferGeometry()
+    sample.setAttribute('position',geo.attributes.position)
+    sample.setIndex(new T.BufferAttribute(indices.subarray(from,to),1))
+    const result=yield* packedWindowSteps(sample,null,sliced)
+    const b=result.bounds
+    for(let i=from,k=0;i<to;i+=packedWindowStride,k+=6){
+      for(let j=i;j<Math.min(i+packedWindowStride,to);j++){
+        const slot=ids[indices[j]]%16
+        if(slot)b[k+1]=Math.min(b[k+1],base[slot-1])
+      }
+    }
+    result.coarse=groupBounds(result)
+    return {from,window:result}
+  }
+  const both=yield* boundsFor(0,indices.length)
+  const close=yield* boundsFor(0,indices.length-f)
+  const distant=yield* boundsFor(n,indices.length)
+  const draw={from:0,setDrawRange(start,count){geo.setDrawRange(this.from+start,count)}}
+  return {station,close,both,distant,draw}
+}
+
 function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
   const {point:routePoint,heading:tougeHeading,grade:tougeGrade,banked,bank}=mountainSampler(routeIndex)
   const {tunnel:isTunnel,bridge:isBridge,lookout:isLookout,halfWidth}=tougeCourse(1,routeIndex)
@@ -199,6 +339,8 @@ function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
   let seed=(index+1)*8087+routeIndex*17431
   const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   const {coords,tones,faces}=scratch,points=[],sizes=[],tints=[]
+  const emergence=[]
+  let heavy
   const origin=new T.Vector3()
   // The same handful of paints covers thousands of vertices. Decode
   // each sRGB paint once per pass and apply per-vertex shading in linear light.
@@ -373,7 +515,8 @@ function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
   }
   // A single batched silhouette language for each ridge. All bases stay
   // outside the shoulder and overhead structures clear the driving ribbon.
-  const lookout=lookoutStyles[routeIndex]
+  const eclipse=routeIndex===15
+  const lookout=eclipse?eclipseStyle:lookoutStyles[routeIndex]
   const accent=lookout?.accent??[0xff8a66,0xffbb4e,0x89ffab,0x7affff,0xd18aff,0xffb1d6,0xff6027,0x94efff][routeIndex]
   function ring(x,y,r,z,tint,flat=1){
     // Adjacent panels share both position and tint at their common spoke.
@@ -605,6 +748,7 @@ function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
   }
   // A low-cost deck keeps the road connected across the ravine, including
   // parts outside the dynamic ribbon or behind the driver in a hairpin.
+  if(!eclipse){
   band(first,end,-5.27,-.19,5.27,-.19,0x211c39,0x333059)
   for(const k of [-1,1])band(first,end,5.15*k,-.18,5.27*k,-.18,k===1?0x4a9cbc:0xc35065)
   for(let s=first;!lookout?.standaloneShoulders&&s<end;s+=8){
@@ -844,6 +988,8 @@ function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
   if(routeIndex===foxfirePass)for(const [s,x,hero] of foxfireSteles)
     if(s>=first&&s<end)foxfireStele(s,x,hero)
 
+  }
+
   let scenery
   if(lookout){
     if(sliced)yield
@@ -861,7 +1007,25 @@ function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
       if(out){out.x=origin.x;out.y=origin.y;out.z=origin.z}
       return grade
     }
-    yield* paintLookoutSteps(lookout,first,end,width,{anchor:centre,band,box,v,tri,glow,isTunnel},pause)
+    const tagged=(slot,lod,stamp)=>{
+      const base=slot?origin.y+eclipseEmergence[slot-1].foot:0
+      const v0=coords.length/3,i0=faces.length,p0=points.length/3
+      stamp()
+      const range={slot,lod,base,v0,i0,p0,v1:coords.length/3,i1:faces.length,p1:points.length/3}
+      emergence.push(range)
+      return range
+    }
+    const emerge=(slot,stamp)=>tagged(slot,0,stamp)
+    const landmark=(slot,which,station,stamp)=>{
+      // By authoring contract only one large building can occupy a tile.
+      // Keep the near & far indices contiguous, sharing the same static deck.
+      if(heavy)throw Error('Two major Eclipse landmarks in one tile')
+      const near=tagged(slot,which*2+1,()=>stamp('close',true))
+      const far=tagged(slot,which*2+2,()=>stamp('far',false))
+      heavy={station,near,far}
+    }
+    if(eclipse)yield* paintEclipseSteps(first,end,width,{anchor:centre,v,tri,glow,emerge,landmark},pause)
+    else yield* paintLookoutSteps(lookout,first,end,width,{anchor:centre,band,box,v,tri,glow,isTunnel},pause)
     if(faces.length>at)scenery={start:at,count:faces.length-at}
   }
   if(sliced)yield
@@ -872,7 +1036,15 @@ function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
   geo.setAttribute('color',tones.finish(3))
   geo.setIndex(faces.finish(1))
   if(sliced)yield
-  part.userData.window=yield* packedWindowSteps(geo,null,sliced)
+  const window=part.userData.window=yield* packedWindowSteps(geo,null,sliced)
+  if(eclipse){
+    revealBounds(geo,emergence,window.bounds)
+    if(emergence.length)window.coarse=groupBounds(window)
+    if(heavy){
+      part.userData.lod=yield* lodWindows(geo,heavy,sliced)
+      part.userData.window=part.userData.lod.both.window
+    }
+  }
   const body=new T.Mesh(geo,solid)
   body.matrixAutoUpdate=false
   part.add(body)
@@ -883,6 +1055,7 @@ function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
   lamps.setAttribute('tint',new T.Float32BufferAttribute(tints,3))
   lamps.computeBoundingSphere()
   lamps.userData.haloBounds=haloBounds(lamps.attributes.position)
+  if(eclipse)revealBounds(lamps,emergence,lamps.userData.haloBounds,true)
   const glowCloud=new T.Points(lamps,halo)
   glowCloud.matrixAutoUpdate=false
   glowCloud.renderOrder=2
@@ -904,6 +1077,8 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
   const near=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true})
   const halo=new T.ShaderMaterial({uniforms:u,transparent:true,blending:T.AdditiveBlending,
     depthWrite:false,vertexShader:vertex,fragmentShader:fragment})
+  let emergenceMaterials
+  const materialsFor=route=>route===15?(emergenceMaterials??=eclipseMaterials(u)):{solid,near,halo}
   let active=initial,sampler=mountainSampler(initial)
   const lap=sampler.point(tougeLength,0,new T.Vector3())
   const p=new T.Vector3(),eye=new T.Vector3(),delta=new T.Vector3()
@@ -942,7 +1117,8 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     // entry omits 48 m and adds its balcony. The other nineteen sections
     // may borrow an existing City bake without retaining any standalone
     // source. GPU handles, ranges and visibility stay local to each view.
-    const source=(extension||index!==0)&&findScenery(key)
+    const {solid,halo}=materialsFor(routeIndex)
+    const source=routeIndex!==15&&(extension||index!==0)&&findScenery(key)
     let chunk
     if(source)chunk=copyScenery(source,solid,halo)
     else{
@@ -950,7 +1126,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
         let clearRoof
         // The authored lookouts replace valley houses entirely.
         // Only their procedural neighbours need the road-under-roof grid.
-        if(!lookoutStyles[routeIndex]){
+        if(routeIndex!==15&&!lookoutStyles[routeIndex]){
           const samples=new Float32Array((tougeLength/8+1)*3),position=new T.Vector3()
           for(let d=0;d<=tougeLength;d+=8){
             if(sliced&&!(d%384))yield
@@ -961,11 +1137,11 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
         // Authored standalone sections omit the dense City summit balcony.
         // This is a starting capacity, never a cap: denser future art grows
         // in the writer as usual. Keep capacities divisible by three.
-        const lanes=!extension&&lookoutStyles[routeIndex]?18432:24576
+        const lanes=!extension&&(routeIndex===15||lookoutStyles[routeIndex])?18432:24576
         scratch={bandEnds:new Int32Array(26),bandGrid:new Float64Array((span/2+1)*5),bandGrades:new Float64Array(span/2+1),palette:new Map(),boxPaints:new Map(),coords:new Triples(Float32Array,lanes),tones:new Triples(Float32Array,lanes),faces:new Triples(Uint16Array,lanes),clearRoof}
       }
       chunk=yield* bake(index,solid,halo,scratch,!!extension,sliced,routeIndex)
-      if(extension)rememberScenery(key,chunk)
+      if(extension&&routeIndex!==15)rememberScenery(key,chunk)
     }
     if(extension){
       const start=index*span,end=start+span
@@ -1072,6 +1248,8 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
   function update(camera,course,s,anchor=null,viewProjection=null,behind=false){
     sync(course.index??passIndex)
     const station=course.station(s),theta=anchor?.turn??course.heading(s)
+    const materials=active===15?materialsFor(active):null
+    materials?.update(station)
     if(anchor){
       const p=valley.position
       if(valley.rotation.y!==theta||p.x!==anchor.x||p.y!==anchor.y||p.z!==anchor.z){
@@ -1146,9 +1324,17 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
         glows.visible=delta.distanceToSquared(bounds.center)<(lightRange+bounds.radius)**2&&
           trimHalo(lamps,lamps.userData.haloBounds,delta,lightRange,frustum.planes[5],chunk.position)
         // All fragments inside the fade radius are fully opaque.
-        const margin=.72*range-sphere.radius-.1
-        body.material=margin>0&&delta.distanceToSquared(sphere.center)<margin*margin?near:solid
-        body.visible=cull(body.geometry,chunk.userData.window,chunk.position,frustum,eye,range)
+        const margin=(materials ? .90 : .72)*range-sphere.radius-.1
+        body.material=margin>0&&delta.distanceToSquared(sphere.center)<margin*margin?materials?.near??near:materials?.solid??solid
+        const lod=chunk.userData.lod
+        if(lod){
+          const d=eclipseDistance(station,lod.station)
+          const selected=d<=eclipseLodNear?lod.close:d>=eclipseLodFar?lod.distant:lod.both
+          // drawWindow emits local range offsets into the selected immutable
+          // section of the one full index buffer.
+          lod.draw.from=selected.from
+          body.visible=cull(lod.draw,selected.window,chunk.position,frustum,eye,range)
+        }else body.visible=cull(body.geometry,chunk.userData.window,chunk.position,frustum,eye,range)
         if(extension)extension.showDeck(chunk.children[2],chunk.position,frustum,eye,range)
         // A standalone section may still be in range with no visible layer.
         // Leave the City frame with its fixed anchor and separate deck alone.

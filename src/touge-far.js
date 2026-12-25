@@ -27,6 +27,10 @@ const scenes={
   12:{style:'rest',ink:[0x26373e,0x3e5551,0x607271],haze:0x52665f,marks:[
     [203,-93,96,63,12],[425,122,115,84,20],[711,-140,144,68,13],[986,99,99,66,14],
     [1181,-132,116,75,12],[1503,116,125,66,17],[1761,-140,129,85,11],[1974,131,116,91,15],[2208,-115,114,49,15]]},
+  15:{style:'cathedral',ink:[0x161323,0x35283f,0x5d456c],haze:0x382951,marks:[
+    [235,-160,80,74,90],[385,178,100,100,75],[580,-185,103,84,108],[750,204,120,115,98],
+    [925,-154,88,84,100],[1130,182,104,104,110],[1345,-190,105,95,119],[1535,209,124,111,125],
+    [1740,-167,90,90,108],[1950,172,111,100,98],[2190,-150,82,70,94],[2300,160,91,88,80]]},
   13:{style:'caldera',ink:[0x252839,0x434259,0x666477],haze:0x58546b,marks:[
     [147,-94,106,82,26],[347,139,124,100,28],[556,-128,120,67,29],[865,111,112,92,29],
     [1207,-129,131,72,29],[1495,119,106,82,30],[1639,-147,132,77,31],[1851,103,113,74,27],[2149,-116,102,57,24]]}
@@ -140,6 +144,66 @@ export function buildFarPass(route,sampler){
       tri(L,B,rear);tri(B,C,rear);tri(C,L,rear)
       const focus=p(-8*k,Y+9,8,edge)
       tri(rim[1],focus,rim[2]);tri(foot,focus,disc)
+    }else if(spec.style==='cathedral'){
+      // Long-range skyline, distinct from the facade-scale Blender models:
+      // elevated black masonry islands, tall paired steeples and crystalline
+      // pyramid complexes. One immutable vertex-color batch.
+      plateau(y-30,w,d,21,0,0,k*5)
+      const floor=y-14
+      if(x<0){
+        terrace(floor,w*.66,d*.58,h*.50,0,0,shade,edge)
+        for(const side of [-1,1]){
+          const X=side*w*.26,Z=-d*.19
+          terrace(floor,w*.19,d*.21,h*.75,X,Z,ink,shade)
+          const base=ring(ledges,floor+h*.75,w*.25,d*.26,X,Z,shade)
+          for(let j=0;j<4;j++)tri(base[j],base[(j+1)%4],p(X,floor+h,Z,edge))
+        }
+        // The large far masses still show a few architectural landmarks:
+        // pointed lancets in both elevations and smaller belfry openings.
+        // Tessellate them onto the sloped wall, not as floating sprites.
+        function lancet(X,Y,W,H,Z,depth,height,side,paint){
+          const wallZ=q=>Z+side*(depth*.5*(1.-.06*(q-floor)/height)+.09)
+          const a=p(X-W*.5,Y,wallZ(Y),paint),b=p(X+W*.5,Y,wallZ(Y),paint)
+          const shoulder=Y+H*.69,top=Y+H
+          const c=p(X+W*.5,shoulder,wallZ(shoulder),paint),e=p(X-W*.5,shoulder,wallZ(shoulder),paint)
+          quad(a,b,c,e);tri(e,c,p(X,top,wallZ(top),paint))
+        }
+        for(const side of [-1,1]){
+          for(const j of [-1,1]){
+            lancet(j*w*.135,floor+h*.12,w*.17,h*.29,0,d*.58,h*.50,side,ink)
+            lancet(j*w*.26,floor+h*.47,w*.086,h*.19,-d*.19,d*.21,h*.75,side,ink)
+          }
+          // The side wall remains articulated as the road bends around it.
+          const wallX=q=>side*(w*.33*(1.-.06*(q-floor)/(h*.50))+.09)
+          const Y=floor+h*.11,H=h*.29,Z=d*.14,S=Y+H*.69
+          const a=p(wallX(Y),Y,-Z,ink),b=p(wallX(Y),Y,Z,ink)
+          const c=p(wallX(S),S,Z,ink),e=p(wallX(S),S,-Z,ink)
+          quad(a,b,c,e);tri(e,c,p(wallX(Y+H),Y+H,0,ink))
+        }
+        const roof=ring(ledges,floor+h*.50,w*.7,d*.62,0,0,shade)
+        tri(roof[0],roof[1],p(0,floor+h*.72,-d*.31,edge))
+        tri(roof[2],roof[3],p(0,floor+h*.72,d*.31,edge))
+        quad(roof[1],roof[2],p(0,floor+h*.72,d*.31,edge),p(0,floor+h*.72,-d*.31,edge))
+        quad(roof[3],roof[0],p(0,floor+h*.72,-d*.31,edge),p(0,floor+h*.72,d*.31,edge))
+      }else{
+        const base=ring(ledges,floor,w*.82,d*.82,0,0,shade)
+        const cap=p(0,floor+h*.81,0,edge)
+        for(let j=0;j<4;j++){
+          const next=(j+1)%4
+          tri(base[j],base[next],cap)
+          // Two inset bands on each pyramid face give the stepped temple
+          // a deliberate scale reference, rather than a bare triangle.
+          const [a,b]=ledges[j],[c,e]=ledges[next]
+          const face=(t,r,paint)=>p((a+(c-a)*t)*w*.82*(1.-r)*1.002,
+            floor+h*.81*r,(b+(e-b)*t)*d*.82*(1.-r)*1.002,paint)
+          for(const [low,high] of [[.23,.260],[.64,.661]]){
+            quad(face(.035,low,edge),face(.965,low,edge),face(.965,high,edge),face(.035,high,edge))
+          }
+        }
+        const top=ring(ledges,floor+h*.87,w*.13,d*.13,0,0,edge)
+        const crystal=p(0,floor+h,0,0xc58a7b)
+        for(let j=0;j<4;j++)tri(top[j],top[(j+1)%4],crystal)
+      }
     }else if(spec.style==='sunline'){
       plateau(sea+16+(y*.26),w,d,h,0,0,k*6)
       const summit=sea+16+y*.26+h*.74,step=w*k*(turn===2?.11:-.08)
@@ -191,8 +255,15 @@ export function buildFarPass(route,sampler){
 export function makeFarPass(parent){
   const eye={value:new T.Vector3()},lap={value:new T.Vector3()},mist={value:new T.Color()},reach={value:maxReach}
   const material=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,fog:false})
-  material.customProgramCacheKey=()=> 'highway-pass-far-1'
-  material.onBeforeCompile=shader=>{
+  // Cathedral's far landmarks never approach the drivable deck. They can
+  // stay solid at their closest point, with a continuous twilight haze at
+  // their far limit rather than peppering the horizon with discarded pixels.
+  // The forced single transparent pass draws *after* the opaque sky and
+  // uses ordinary depth to remain behind all local roads and arches.
+  const twilight=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,fog:false,transparent:true,forceSinglePass:true})
+  function configure(mat,cathedral){
+    mat.customProgramCacheKey=()=>cathedral?'highway-pass-far-cathedral-2':'highway-pass-far-1'
+    mat.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,{farEye:eye,farLap:lap,farMist:mist,farReach:reach})
     shader.vertexShader=`attribute vec4 farAnchor; uniform vec3 farEye,farLap; varying vec3 farView; varying float farWet;\n`+
       shader.vertexShader.replace('#include <project_vertex>',`
@@ -203,15 +274,23 @@ export function makeFarPass(parent){
         gl_Position=projectionMatrix*mvPosition;
       `)
     shader.fragmentShader=`uniform vec3 farMist; uniform float farReach; varying vec3 farView; varying float farWet;\n`+
-      shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      shader.fragmentShader.replace('#include <color_fragment>',cathedral?`#include <color_fragment>
+        float d=length(farView);
+        if(d>=farReach)discard;
+        diffuseColor.rgb=mix(diffuseColor.rgb,farMist,.40+.49*smoothstep(115.,farReach,d));
+        diffuseColor.a*=1.-smoothstep(392.,farReach,d);
+      `:`#include <color_fragment>
         float d=length(farView);
         float rings=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
         if(d>390. && smoothstep(390.,farReach,d)>rings)discard;
         if(farWet<.5 && d<167. && smoothstep(126.,167.,d)<rings)discard;
         diffuseColor.rgb=mix(diffuseColor.rgb,farMist,smoothstep(126.,farReach,d)*.58);
       `)
+    }
   }
-  let mesh=null,route=-1,materialOwned=false
+  configure(material,false);configure(twilight,true)
+  const materialFor=index=>index===15?twilight:scenes[index]?material:null
+  let mesh=null,route=-1,materialOwned=null
   function release(next){
     // Adjacent authored passes use the *same* program and uniforms. Drop
     // old vertex buffers now, but don't unlink the shared program merely
@@ -223,9 +302,9 @@ export function makeFarPass(parent){
       mesh=null
     }
     route=-1
-    if(materialOwned&&!scenes[next]){
-      material.dispose()
-      materialOwned=false
+    if(materialOwned&&materialOwned!==materialFor(next)){
+      materialOwned.dispose()
+      materialOwned=null
     }
   }
   return {update(index,sampler,translation,observer,lapOffset){
@@ -235,12 +314,12 @@ export function makeFarPass(parent){
       const geometry=buildFarPass(index,sampler)
       if(!geometry)return
       mist.value.setHex(scenes[index].haze)
-      mesh=new T.Mesh(geometry,material)
-      materialOwned=true
+      materialOwned=materialFor(index)
+      mesh=new T.Mesh(geometry,materialOwned)
       // The vertices shift to the nearest lap via the same route basis as
       // the detailed sections, so unshifted CPU bounds are not applicable.
       mesh.frustumCulled=mesh.matrixAutoUpdate=false
-      mesh.renderOrder=90
+      mesh.renderOrder=index===15?-100:90
       parent.add(mesh)
     }
     if(!mesh)return
@@ -254,7 +333,7 @@ export function makeFarPass(parent){
   },lost(){
     // Restorable Three objects keep all their CPU data and replay only the
     // buffer/program upload; detach renderer-generation callbacks on loss.
-    if(mesh){mesh.geometry.dispose();material.dispose()}
+    if(mesh){mesh.geometry.dispose();mesh.material.dispose()}
     else release()
   }}
 }

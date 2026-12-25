@@ -10,7 +10,22 @@ import {recordedMotion} from './recorded-motion.js'
 
 const pose=()=>({rack:{}})
 const packs=[],chooserCars=[]
-const localDirectory=(4*(mountainRoutes.length-sharedPassCount)+1)*4
+// The published extra files contain exactly seven routes. Later courses
+// need not have a recorded reference yet. Infer the bounded route count
+// from the first offset, not the current runtime's course registry.
+export function extraPaceDirectory(bytes){
+  if(!(bytes instanceof ArrayBuffer)||bytes.byteLength<116||bytes.byteLength>560000)return null
+  const v=new DataView(bytes),base=v.getUint32(0),count=(base-4)/16
+  if(!Number.isInteger(count)||count<7||count>mountainRoutes.length-sharedPassCount||
+    base>bytes.byteLength||v.getUint32(base-4)!==bytes.byteLength)return null
+  let previous=base
+  for(let i=4;i<base;i+=4){
+    const offset=v.getUint32(i)
+    if(offset<previous||offset>bytes.byteLength)return null
+    previous=offset
+  }
+  return {base,count}
+}
 // A missing historical replay cannot be reconstructed from a score.
 // Use a separate, clearly identified practice run. Never enter it into a
 // ranked board, attach it to the winner's name or offer it as Watch #1.
@@ -20,7 +35,7 @@ function practicePack(city,extra=false){
   packs[k]??=fetch(new URL(file,document.baseURI)).then(async response=>{
     if(!response.ok)throw Error('Missing practice runs')
     const data=await response.arrayBuffer()
-    if(data.byteLength<(extra?localDirectory:132)||data.byteLength>560000)throw Error('Invalid practice pack')
+    if(data.byteLength>560000||(extra?!extraPaceDirectory(data):data.byteLength<132))throw Error('Invalid practice pack')
     return data
   }).catch(error=>{packs[k]=null;throw error})
   return packs[k]
@@ -75,13 +90,14 @@ export function unpackLines(bytes,index,direction,city=false){
 // Local-only routes have four optional slots each, in the same metric and
 // direction order as the base pack. The tape binds its exact layout and car.
 export function unpackExtraLines(bytes,index,direction,city=false){
-  if(!(bytes instanceof ArrayBuffer)||bytes.byteLength<localDirectory||
-      !isLocalPass(index)||city&&mountainRoute(index).pose===null||![-1,1].includes(direction))return null
+  const directory=extraPaceDirectory(bytes)
+  if(!directory||!isLocalPass(index)||index-sharedPassCount>=directory.count||
+    city&&mountainRoute(index).pose===null||![-1,1].includes(direction))return null
   const v=new DataView(bytes)
   const read=(key,n)=>{
     const slot=(4*(index-sharedPassCount)+(direction===1?1:0)+n)*4
     const a=v.getUint32(slot),b=v.getUint32(slot+4)
-    if(a<localDirectory||b>v.byteLength||b-a<64)return undefined
+    if(a<directory.base||b>v.byteLength||b-a<64)return undefined
     const leader={name:'ReflexCore',handling:'sport',weather:'clear',car:carAt(v.getUint8(a+6)),
       time:v.getUint32(a+8),drift:v.getUint32(a+12)}
     const tape=readLocalPassTape(bytes.slice(a,b),passTable(direction,city),index,leader)

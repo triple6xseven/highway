@@ -1,21 +1,21 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {test} from 'node:test'
-import {unpackExtraLines} from '../src/pass-ghosts.js'
+import {unpackExtraLines,extraPaceDirectory} from '../src/pass-ghosts.js'
 import {mountainRoutes,sharedPassCount} from '../src/mountain-contract.js'
 import {passTable} from '../src/pass-standings.js'
 import {readTape} from '../src/world-ghost.js'
 
 const pack=Uint8Array.from(readFileSync(new URL('../public/solo-extra-paces.hwg',import.meta.url))).buffer
 const cityPack=Uint8Array.from(readFileSync(new URL('../public/city-extra-paces.hwg',import.meta.url))).buffer
-const first=(mountainRoutes.length-sharedPassCount)*16+4
+const first=116,covered=7
 const slot=(i,d,k=0)=>16*(i-sharedPassCount)+(d===1?4:0)+k
 
 test('new standalone references expose only exact, complete unranked ReflexCore runs',()=>{
   const view=new DataView(pack),vehicles=new Set()
   assert.equal(view.getUint32(0),first)
   assert.equal(view.getUint32(first-4),pack.byteLength)
-  for(const {index,layout} of mountainRoutes.slice(sharedPassCount))for(const direction of [-1,1]){
+  for(const {index,layout} of mountainRoutes.slice(sharedPassCount,sharedPassCount+covered))for(const direction of [-1,1]){
     const lines=unpackExtraLines(pack,index,direction)
     if(index===14)assert(lines?.time&&lines?.drift,'Orbital has distinct physical time and drift runs in each direction')
     for(const [key,increment] of [['time',0],['drift',8]]){
@@ -66,5 +66,18 @@ test('native City and standalone practice lines do not substitute for each other
       assert.equal(unpackExtraLines(pack,index,direction,true),null)
     }
     assert.equal(unpackExtraLines(cityPack,14,direction,true),null)
+  }
+})
+
+test('published extra packs have no synthetic slots for later routes; malformed directories are refused',()=>{
+  for(const payload of [pack,cityPack]){
+    assert.deepEqual(extraPaceDirectory(payload),{base:116,count:7})
+    for(const {index} of mountainRoutes.slice(sharedPassCount+covered))for(const direction of [1,-1])
+      assert.equal(unpackExtraLines(payload,index,direction,payload===cityPack),null)
+    for(const base of [1,100,117,132+16*mountainRoutes.length,0xffffffff]){
+      const copy=payload.slice(0)
+      new DataView(copy).setUint32(0,base)
+      assert.equal(extraPaceDirectory(copy),null)
+    }
   }
 })

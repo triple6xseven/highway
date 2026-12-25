@@ -15,7 +15,8 @@ const flag=name=>process.argv.find(s=>s.startsWith('--'+name+'='))?.slice(name.l
 const offline=process.argv.includes('--offline'),portrait=process.argv.includes('--portrait'),wide=process.argv.includes('--wide')
 const expected=flag('build'),shots=flag('shots')
 assert(!(portrait&&wide))
-assert.equal(mountainRoutes.length,15)
+assert.equal(mountainRoutes.length,16)
+assert.equal(mountainRoutes[15].id,'ridge15')
 const target=mountainRoutes[14], routeName='Orbital Descent'
 assert.deepEqual([target.index,target.id,target.name,target.shared,target.pose],[14,'ridge14',routeName,false,null])
 const viewport=portrait?{width:414,height:896}:wide?{width:896,height:414}:{width:667,height:375}

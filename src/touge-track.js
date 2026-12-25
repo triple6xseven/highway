@@ -8,6 +8,7 @@ import sunline from './course-design/sunline.js'
 import lanternRest from './course-design/lantern-rest.js'
 import {blackSunDesign} from './course-design/black-sun.js'
 import orbitalDescent from './course-design/orbital-descent.js'
+import eclipseCathedral,{eclipseIndex,eclipseHalfWidth,eclipseCorridorGap,eclipseCorridorBounds,eclipseCorridors} from './course-design/eclipse-cathedral.js'
 
 // Midnight Touge. s is horizontal arc length, x is positive to the right.
 // Uphill follows the same centreline in reverse. Each 2.4 km extension is
@@ -33,7 +34,7 @@ const bearings={
   ridge6:[0,0,1.06,.36,-1.25,-1.25,.73,-.83,-.83,.56,-.42,-1.16,1.18,1.18,.38,-.22,-.22,-.97,.65,.65,-.84,.98,.48,0,0],
   ridge7:[0,0,-.31,-.64,-1.13,-1.13,.48,.12,.12,-.79,.65,1.23,.54,.54,-.54,-1.14,-1.14,.93,-1.26,-1.26,1.17,-.87,.47,0,0],
 }
-const designs={ridge8:saltglass,ridge9:kestrel,ridge10:vesper,ridge11:sunline,ridge12:lanternRest,ridge13:blackSunDesign,ridge14:orbitalDescent}
+const designs={ridge8:saltglass,ridge9:kestrel,ridge10:vesper,ridge11:sunline,ridge12:lanternRest,ridge13:blackSunDesign,ridge14:orbitalDescent,ridge15:eclipseCathedral}
 const samplers=[]
 // Track whose geometry is selected for unbound scenery and legacy previews.
 export let passIndex=0
@@ -332,10 +333,18 @@ function defineCourse(direction,index){
   const station=s=>direction===1?s:L-s
   const sampler=()=>index===undefined?selectedSampler:mountainSampler(index)
   const indexNow=()=>index??passIndex
+  const halfWidth=()=>designs[mountainRoutes[indexNow()].id]?.halfWidth??tougeHalfWidth
   return Object.freeze({
     id:'touge',version:tougeVersion,length:L,direction,station,
-    get halfWidth(){return designs[mountainRoutes[indexNow()].id]?.halfWidth??tougeHalfWidth},
+    get halfWidth(){return halfWidth()},
     get index(){return indexNow()},
+    get divided(){return indexNow()===eclipseIndex},
+    corridors:s=>indexNow()===eclipseIndex?eclipseCorridors(station(s)):[[-halfWidth(),halfWidth()]],
+    corridorBounds:(s,x,out={})=>{
+      if(indexNow()===eclipseIndex)return eclipseCorridorBounds(station(s),x,out)
+      out.min=-halfWidth();out.max=halfWidth();out.lane=0
+      return out
+    },
     get layout(){return mountainRoutes[indexNow()].layout},
     get banked(){return sampler().banked},
     bank:s=>direction*sampler().bank(station(s)),
@@ -356,7 +365,30 @@ export const downhill=defineCourse(1),uphill=defineCourse(-1)
 const courses=mountainRoutes.map(({index})=>[defineCourse(1,index),defineCourse(-1,index)])
 export const tougeCourse=(direction,index=passIndex)=>courses[index]?.[direction===-1?1:0]
 
-export function mountainRibbon(template,n,rows,split=false) {
+export function mountainRibbon(template,n,rows,split=false,divided=false) {
+  const stripCols=n
+  let indices,stripOffsets,stripHeights,stripUV,rowIndexCount=(n-1)*6
+  if(divided){
+    if(!split||n%2||rows*n*3>65535)throw Error('Invalid divided ribbon template')
+    const columns=n*3
+    stripUV=new Float32Array(columns)
+    stripOffsets=new Float32Array(columns);stripHeights=new Float32Array(columns)
+    const railSource=template[(n/2-1)*5+3]*-1
+    for(let i=0;i<columns;i++){
+      const lane=Math.floor(i/n)-1,j=i%n,c=j*5,x=template[c+3],h=template[c+4]
+      stripOffsets[i]=Math.sign(x)*(Math.abs(x)-railSource)
+      stripHeights[i]=h
+      stripUV[i]=lane*10+Math.sign(x)*5+stripOffsets[i]
+    }
+    rowIndexCount=3*(n-1)*6
+    indices=new Uint16Array((rows-1)*rowIndexCount)
+    for(let row=0,at=0;row<rows-1;row++)for(let lane=0;lane<3;lane++)for(let c=0;c<n-1;c++){
+      const k=row*columns+lane*n+c
+      indices[at++]=k;indices[at++]=k+1;indices[at++]=k+columns
+      indices[at++]=k+columns;indices[at++]=k+1;indices[at++]=k+columns+1
+    }
+    n=columns
+  }
   const vertices=split?new Float32Array(n*rows*3):template.slice()
   const uv=split?new Float32Array(n*rows*2):vertices
   const stride=split?3:5,sectionStride=split?2:5,sectionOffset=split?0:3
@@ -364,11 +396,17 @@ export function mountainRibbon(template,n,rows,split=false) {
   let course=downhill,station=0,theta=0,c=1,b=0,lastIndex=-1,lastRear
   let ready=0,width=1,banked=false,outer=0
   for(let v=0,i=sectionOffset;v<n*rows;v++,i+=sectionStride){
-    const j=v*5+3,x=template[j]
-    uv[i]=x-Math.sign(x)*(8.4-tougeHalfWidth)
-    uv[i+1]=template[j+1]
+    if(divided){
+      const col=v%n
+      uv[i]=stripUV[col];uv[i+1]=stripHeights[col]
+    }else{
+      const j=v*5+3,x=template[j]
+      uv[i]=x-Math.sign(x)*(8.4-tougeHalfWidth)
+      uv[i+1]=template[j+1]
+    }
     outer=Math.max(outer,Math.abs(uv[i]))
   }
+  if(divided)outer=(eclipseHalfWidth+.56)*tougeHalfWidth/eclipseHalfWidth
   function local(d,x){
     course.point(course.station(station+d),course.direction*x,pos)
     const dx=pos.x-origin.x,dz=pos.z-origin.z
@@ -400,6 +438,20 @@ export function mountainRibbon(template,n,rows,split=false) {
       local(d,0)
       const yaw=course.heading(s+d)-theta,co=Math.cos(yaw),sn=Math.sin(yaw)
       const cross=banked?Math.tan(course.bank(s+d)):0
+      if(divided){
+        const gap=eclipseCorridorGap(course.station(s+d)),internal=gap/.9
+        const inner=5-2*gap/3,outer=5+4*gap/3
+        for(let col=0;col<n;col++){
+          const lane=Math.floor(col/stripCols)-1,right=col%stripCols>=stripCols/2
+          const border=lane===-1?(right?-outer:-eclipseHalfWidth):lane===0?(right?inner:-inner):(right?eclipseHalfWidth:outer)
+          const shape=lane===-1&&!right||lane===1&&right?1:internal
+          const x=border+stripOffsets[col]*shape,i=stride*(row*n+col)
+          vertices[i]=pos.x+co*x
+          vertices[i+1]=pos.y+stripHeights[col]*shape
+          vertices[i+2]=pos.z+sn*x
+        }
+        continue
+      }
       for(let i=stride*row*n,j=sectionStride*row*n+sectionOffset,end=stride*(row+1)*n;i<end;i+=stride,j+=sectionStride){
         // Keep texture coordinates canonical; scale only physical positions.
         const x=uv[j]*width
@@ -453,5 +505,5 @@ export function mountainRibbon(template,n,rows,split=false) {
     const dx=anchor.x-origin.x,dz=anchor.z-origin.z
     return out.set(dx*c+dz*b,anchor.y-origin.y,dz*c-dx*b)
   }
-  return {vertices,uv,update,select,write,visibleRows,at,atHistory,yaw:d=>theta-course.heading(station+d)}
+  return {vertices,uv,columns:n,rowIndexCount,indices,update,select,write,visibleRows,at,atHistory,yaw:d=>theta-course.heading(station+d)}
 }
