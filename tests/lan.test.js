@@ -84,6 +84,10 @@ test('guest sees direct rooms, chooses one and drops stale rooms and unrelated a
   for(const item of [a,b,c])item.input({type:'preview',data:{driver:{nick:item.peer}}})
   const stale=events.cards[1]
   assert.equal(events.cards.length,3)
+  const firstKey=events.cards[0].key
+  assert(firstKey,'discovery card carries a live entry identity')
+  a.input({type:'preview',data:{driver:{nick:'Renamed'}}})
+  assert.equal(events.cards[0].key,firstKey,'new previews retain entry identity')
   b.close()
   assert.equal(events.cards.length,2)
   assert(!stale.join({nick:'Sky'}))

@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import {SoloPhonePressure} from '../src/solo-phone-pressure.js'
 import {mobileRideDelta,recoveryGap} from '../src/mobile-frame-recovery.js'
+import {Pacer} from '../src/graphics.js'
 
 const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
 // Exercise the actual user-facing callback with controlled slow subsystems.
@@ -134,6 +135,33 @@ test('single-view phone Auto and Saver protect scarce callbacks in the actual dr
     assert.deepEqual(pacing,[100,30,'saver'])
     assert.equal(adaptation[3],false,'Saver does not inherit Auto quality adaptation')
   }
+})
+
+test('compact Android Auto spends its 30 Hz slots on uneven browser callbacks without touching fixed caps',()=>{
+  const compact={android:true,fpsMode:'auto',beforeFrame(env){
+    env.device.tier='compact';env.saved.quality='auto';env.world.requestedTarget=30
+  }}
+  const mode=fixture(compact).pacing[2]
+  assert.equal(mode,'saver','a permanent automatic compact cap needs the bounded slot recovery')
+  assert.equal(fixture({...compact,fpsMode:'30'}).pacing[2],false)
+  assert.equal(fixture({...compact,paired:true}).pacing[2],false)
+  assert.equal(fixture({...compact,wide:true}).pacing[2],'wide')
+  const temporary=fixture({...compact,beforeFrame(env){compact.beforeFrame(env);env.world.requestedTarget=60}})
+  assert.equal(temporary.pacing[2],true,'a temporary adaptive cap must not change its probe behavior')
+  function measure(guard,cycle){
+    const pacer=new Pacer(),draws=[]
+    let t=1000
+    for(let i=0;i<800;i++){
+      t+=cycle[i%cycle.length]*1000/60
+      if(pacer.due(t,30,guard)&&i>=160)draws.push(t)
+    }
+    const gaps=draws.slice(1).map((t,i)=>t-draws[i]).sort((a,b)=>a-b)
+    return {hz:(draws.length-1)*1000/(draws.at(-1)-draws[0]),p95:gaps[Math.ceil(.95*gaps.length)-1]}
+  }
+  const cycle=[1,2,1,2,1,3],old=measure(true,cycle),next=measure(mode,cycle)
+  assert(old.hz<19&&old.p95>66,'negative control reproduces missed submissions')
+  assert(next.hz>29.5&&next.hz<30.1&&next.p95<51)
+  for(const regular of [[1],[2]])assert(Math.abs(measure(mode,regular).hz-30)<.12)
 })
 
 test('a failed draw still closes its opted-in GPU timer',()=>{
