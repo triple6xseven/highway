@@ -14,10 +14,10 @@ args=sys.argv[sys.argv.index('--')+1:]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc=bpy.context.scene
 palette={
- 'black':0x170e35,'deep':0x2d1f58,'blue':0x463897,'shell':0x6d5bbc,'steel':0xa195d4,
- 'chrome':0xd0bced,'rim':0x756da9,'violet':0xad6dff,'pink':0xff4cbd,'white':0xffecdf,
+ 'black':0x170e35,'deep':0x251936,'blue':0x342659,'shell':0x59457e,'steel':0xa2a6bd,
+ 'chrome':0xd5c4d9,'rim':0x6f578e,'violet':0xad6dff,'pink':0xff4cbd,'white':0xffecdf,
  'amber':0xffa45d,'cyan':0x47f3ff,'glass':0x24478c,
- 'darkpink':0xa8378e,'speaker':0x332454,'cone':0x6650ae,'rubber':0x17112f
+ 'darkpink':0xa8378e,'speaker':0x332454,'cone':0x56408e,'rubber':0x17112f
 }
 emit={'cyan','pink','amber','white','violet'}
 names=list(palette)
@@ -104,225 +104,303 @@ class Part:
     def glint(self,x,y,z,tag,r):
         self.lights.append([x,y,z,palette[tag],r])
 
+# Analytical surfaces are authored as editable Blender mesh objects, then
+# baked. Radial rails and lens contours are actual three-dimensional forms.
+def ellipse(cx,y,cz,rx,rz,n,power=1):
+    return [(cx+rx*math.copysign(abs(cos(t))**power,cos(t)),y,
+             cz+rz*math.copysign(abs(sin(t))**power,sin(t))) for t in (i*2*pi/n for i in range(n))]
+def round_tower(a,x,z,rows,n=20,power=.72,caps=True):
+    rings=[ellipse(x,y,z,rx,rz,n,power) for y,rx,rz,k in rows]
+    if caps:a.face(rows[0][3],rings[0][::-1])
+    for j in range(len(rings)-1):
+        A,B=rings[j:j+2]
+        for i in range(n):
+            k=(i+1)%n;ink=rows[j][3]
+            # A metal façade has differently oriented folded vertical ribs,
+            # not a single flat unbroken sheet of polygon paint.
+            if ink=='shell' and i%max(2,n//6)==0:ink='rim'
+            a.q(ink,A[i],A[k],B[k],B[i])
+    if caps:a.face(rows[-1][3],rings[-1])
+def wrap(a,x,y,z,rx,rz,h,n,ink,windows=False,power=.72,phase=0):
+    # A strip on a continuous curved architectural edge. High detail uses
+    # divided panes and a recessed warm/cool inset; far retains its bands.
+    for i in range(n):
+        U=(i+(0.10 if windows else 0))*2*pi/n;V=(i+1-(.10 if windows else 0))*2*pi/n
+        def p(t,Y):return (x+(rx+.025)*math.copysign(abs(cos(t))**power,cos(t)),Y,
+                          z+(rz+.025)*math.copysign(abs(sin(t))**power,sin(t)))
+        color=(['glass','cyan','darkpink','violet','amber','blue'][(i+phase)%6] if windows else ink)
+        if windows and a.far:color=(['glass','violet','glass','cyan'][(i+phase)%4])
+        a.q(color,p(U,y),p(V,y),p(V,y+h),p(U,y+h))
+def tube(a,points,r,ink,n=8,depth=1):
+    path=[Vector(p) for p in points];rings=[]
+    for i,p in enumerate(path):
+        t=(path[min(i+1,len(path)-1)]-path[max(0,i-1)]).normalized()
+        U=t.cross(Vector((0,0,1)))
+        if U.length_squared<1e-8:U=t.cross(Vector((0,1,0)))
+        U.normalize();V=t.cross(U).normalized()
+        rings.append([tuple(p+U*(cos(j*2*pi/n)*r)+V*(sin(j*2*pi/n)*r*depth)) for j in range(n)])
+    slots=ink if isinstance(ink,tuple) else (ink,)
+    a.face(slots[0],rings[0][::-1]);a.face(slots[0],rings[-1])
+    for A,B in zip(rings,rings[1:]):
+        for i in range(n):j=(i+1)%n;a.q(slots[i%len(slots)],A[i],A[j],B[j],B[i])
+def crossed_tube(a,points,r,ink):
+    # The two diagonal sheets are constructed from exactly the close,
+    # four-sided tube's opposing radial endpoints. This keeps the true
+    # projected extrema around each bend, unlike arbitrary XY billboards.
+    path=[Vector(p) for p in points];rings=[]
+    for i,p in enumerate(path):
+        t=(path[min(i+1,len(path)-1)]-path[max(0,i-1)]).normalized()
+        U=t.cross(Vector((0,0,1)))
+        if U.length_squared<1e-8:U=t.cross(Vector((0,1,0)))
+        U.normalize();V=t.cross(U).normalized()
+        rings.append([tuple(p+q*r) for q in (U,V,-U,-V)])
+    for A,B in zip(rings,rings[1:]):
+        a.q(ink,A[0],A[2],B[2],B[0])
+        a.q(ink,A[1],A[3],B[3],B[1])
+def filament(a,points,r,ink):
+    V=Vector((0,0,1))
+    rings=[]
+    path=[Vector(p) for p in points]
+    for i,p in enumerate(path):
+        t=(path[min(i+1,len(path)-1)]-path[max(0,i-1)]).normalized()
+        u=t.cross(V)
+        if u.length_squared<1e-8:u=t.cross(Vector((0,1,0)))
+        u.normalize();rings.append((tuple(p-u*r),tuple(p+u*r)))
+    for A,B in zip(rings,rings[1:]):a.q(ink,A[0],A[1],B[1],B[0])
+def disk(a,cx,cy,cz,profile,n=24,tilt=0):
+    # Real machined radial profile. Each ring defines different depth and
+    # radius: record grooves, rounded rim, inner bevel and through-hole.
+    C=cos(tilt);S=sin(tilt)
+    rings=[]
+    for R,Z,col in profile:
+        rings.append([(cx+R*cos(t)*C+Z*S,cy+R*sin(t),cz+Z*C-R*cos(t)*S) for t in (i*2*pi/n for i in range(n))])
+    for k in range(len(rings)-1):
+        A,B=rings[k:k+2];ink=profile[k][2]
+        for i in range(n):j=(i+1)%n;a.q(ink,A[i],A[j],B[j],B[i])
+def arc_strip(a,points,width,ink,z):
+    # Planar continuous inlay on a solid curved girder. The arch itself
+    # is the load-bearing geometry; the colour strip reads as embedded light.
+    for j in range(len(points)-1):
+        X,Y=points[j];P,Q=points[j+1]
+        a.q(ink,(X,Y-width*.5,z),(P,Q-width*.5,z),(P,Q+width*.5,z),(X,Y+width*.5,z))
 def studio(far=False):
     a=Part('studio',far)
-    # Urban broadcast exchange: stepped aluminium tower banks with raised
-    # studio pods, coherent utility cores and luminous roofline crown.
-    a.tiers(0,0,[(0,24,17),(.65,24,17),(.84,23,16)],['deep','chrome'],.55)
-    a.box(0,.84,0,21.5,4.2,14.4,'blue',.7)
-    a.box(0,5.04,-.2,22.2,.35,14.9,'steel',.6)
-    for s,h in [(-1,25.9),(1,23.8)]:
-        x=s*7.7;z=1.3
-        a.tiers(x,z,[(5.39,7.3,9.3),(14.6,7.3,9.3),(15.1,7.8,9.7),(15.50,7.8,9.7),
-                     (h-3.0,6.1,7.6),(h-2.7,6.5,8.0),(h-2.3,6.5,8.0),(h-2.1,4.2,5.9),
-                     (h-.48,4.2,5.9),(h,2.4,2.6)],['shell','rim','chrome','blue','steel','shell','chrome','glass','steel'],.45)
-        for k in ([-1,1] if not far else []):
-            a.box(x+.46*k*7.3,5.4,z-3.9,.26,9.14,.6,'chrome',.09)
-            a.box(x+.38*k*6.1,15.48,z-3.4,.22,h-18,.5,'steel',.09)
-        # Camera-visible rows of rectangular smoked studio glass, vertically
-        # controlled warm and blue illuminated rooms.
-        for floor in range(0,5 if not far else 2):
-            y=6.9+floor*(1.46 if not far else 2.92)
-            a.panel(x,y,z-4.652,6.15,.84,'glass')
-            for k in [-2,-1,0,1,2] if not far else [-1,1]:
-                a.panel(x+k*(1.16 if not far else 1.6),y+.08,z-4.67,.66,.55,
-                        ['cyan','violet','darkpink','pink'][(floor+k+2)%4])
-        # Sculpted tower corner lines, roof-deck crown and three folded
-        # chrome-purple panels. These glow in different frequency bands.
-        for k in [-1,1]:
-            a.panel(x+k*3.48,5.6,z-4.68,.125,8.75,'cyan' if s>0 else 'pink')
-            if not far:a.panel(x+k*2.99,15.56,z-3.85,.13,h-18.2,'violet')
-        a.panel(x,14.95,z-4.90,7.44,.14,'pink' if s<0 else 'cyan')
-        a.panel(x,h-2.67,z-4.04,6.18,.16,'cyan' if s>0 else 'pink')
+    N=8 if far else 16
+    # Rounded stylised broadcasting hotel, with two unequal, curved alloy
+    # towers that narrow into the city skyline; a real elliptical entrance
+    # hall and suspended skyway instead of six simple rectangular screens.
+    round_tower(a,0,0,[(0,12,8.5,'deep'),(.78,11.7,8.25,'black')],N,.46)
+    round_tower(a,0,-.8,[(.78,10.7,6.9,'deep'),(4.22,11.15,7.3,'chrome'),(4.62,10.65,7.0,'blue')],N,.48)
+    if not far:wrap(a,0,4.0,-.8,11.05,7.18,.18,N,'pink',power=.48)
+    # A low cylindrical entrance foyer is divided by arc-shaped glass.
+    round_tower(a,0,-3.15,[(4.62,4.45,3.8,'glass'),(9.18,4.78,4.18,'chrome')] if far else [(4.62,4.45,3.8,'glass'),(8.76,4.78,4.18,'steel'),(9.18,4.16,3.8,'chrome')],N)
+    wrap(a,0,5.07,-3.15,4.45,3.8,2.85,6 if far else 12,'glass',True,power=1)
+    if not far:wrap(a,0,8.57,-3.15,4.64,4.04,.16,N,'cyan',power=1)
+    for s,h,phase in [(-1,28.07,0),(1,25.05,2)]:
+        x=s*6.58;z=1.15
+        # Broad shoulders, setback bronze crown, fluted curved wall; each
+        # layer has a deliberate metallic lip that catches baked viewpoint.
+        main=[(4.62,4.5,4.82,'deep'),(5.46,4.32,4.64,'shell'),(17.2,4.32,4.64,'steel'),
+              (17.48,4.48,4.80,'chrome'),(17.84,4.28,4.48,'blue'),
+              (h-2.75,3.76,4.12,'rim'),(h-2.48,3.35,3.68,'glass'),(h,1.58,1.72,'chrome')]
+        if far:main=[main[i] for i in [0,1,2,5,7]]
+        round_tower(a,x,z,main,N,.59)
+        for floor in range(1 if far else 4):
+            Y=6.4+floor*(5.2 if far else 2.85)
+            wrap(a,x,Y,z,4.32,4.64,1.30,8 if far else 12,'glass',True,.59,phase+floor)
+            if floor%2==0 or not far:wrap(a,x,Y-0.18,z,4.34,4.66,.08,N,'cyan' if s>0 else 'pink',power=.59)
+        # Actual machined corner fins run up the body, bending into the
+        # taper at the top. On the dark façade they're illuminated ribs.
         for side in [-1,1]:
-            tr=lambda P,side=side:(x+side*3.69,P[1],z+P[0])
-            if not far:a.panel(0,14.42,0,8.9,.13,'cyan' if side>0 else 'pink',tr)
-        # Two side elevations with broadcast glazing and uninterrupted
-        # chrome corner lines remain legible as the vehicle passes.
-        for side in [-1,1]:
-            for floor in range(0,5 if not far else 2):
-                y=6.9+floor*(1.46 if not far else 3.65)
-                tr=lambda P,side=side:(x+side*3.67,P[1],z+P[0])
-                a.panel(0,y,-.035,7.66,.84,'glass',tr)
-                tr2=lambda P,side=side:(x+side*3.70,P[1],z+P[0])
-                for k in [-2,-1,0,1,2] if not far else [-1,1]:
-                    a.panel(k*(1.42 if not far else 1.8),y+.08,-.05,.72,.56,
-                            ['cyan','violet','darkpink','pink'][(floor+k+2)%4],tr2)
-        a.box(x,h-.16,z,.42,1.9,.42,'steel',.1)
-        a.box(x,h+1.74,z,.28,.43,.28,'pink' if s<0 else 'cyan',.05)
-        a.glint(x,h+1.90,z,'pink' if s<0 else 'cyan',.80)
-    # Narrow enclosed skywalk joins the two studio towers above the
-    # broadcast hall. This is a true elevated connector with underside,
-    # dark structural frame and separate frequency-controlled glazed bays.
-    a.box(0,17.35,1.3,9.0,1.84,2.85,'deep',.12)
-    if not far:
-        a.panel(0,17.48,-.17,8.52,1.36,'glass')
-        a.panel(0,19.01,-.19,8.94,.12,'cyan')
-    for j in range(1 if far else 7):
-        x=(j-(0 if far else 3))*1.12
-        a.panel(x,17.66,-.20,.83,1.01,('cyan','violet','pink')[(j+1)%3])
-    # Low central broadcast hall, giant non-repeating speaker pair under the
-    # arching canopy. Clear working cavities are distinguishable from windows.
-    a.tiers(0,-2.0,[(5.39,9.1,9.4),(12.8,9.1,9.4),(13.1,9.5,9.8),(13.6,9.5,9.8),
-                      (14.2,7.4,8.0),(15.3,7.4,8.0)],['blue','steel','chrome','shell','glass'],.60)
-    for s in [-1,1]:a.lens(s*2.15,9.9,-6.79,1.77,'pink' if s<0 else 'cyan')
-    a.panel(0,6.25,-6.78,8.2,.36,'cyan')
-    a.panel(0,12.76,-6.92,9.12,.14,'pink')
-    for s in [-1,1]:
-        a.panel(s*4.29,6.2,-6.76,.14,6.1,'violet')
-    for s in [-1,1]:
-        a.bar((s*9.9,1.9,-7.27),(s*9.9,4.75,-7.27),.16,'pink')
-        a.bar((s*9.9,4.75,-7.27),(s*5.2,4.75,-7.27),.12,'pink')
-    # Drive-in studio consoles styled after vintage broadcast meters.
-    for j in range(5 if not far else 3):
-        x=(j-(2 if not far else 1))*(1.28 if not far else 2.2);a.panel(x,1.6,-7.267,1.06,2.2,'glass')
-        a.panel(x,3.52,-7.29,1.0,.11,'amber')
-    a.flush('Studio towers, broadcast hall and integrated VU consoles');return a
+            X=x+side*2.88;Z=z-3.91
+            path=[(X,5.48,Z),(X,14.4,Z),(x+side*2.20,19.5,z-3.44),(x+side*1.35,h-1.6,z-1.80)]
+            filament(a,path,.125,'chrome')
+        wrap(a,x,h-2.67,z,3.66,4.02,.16,N,'pink' if s<0 else 'cyan',power=.59)
+        a.glint(x,h-.16,z,'pink' if s<0 else 'cyan',.84)
+    # Suspended, rounded glazed bridge with scalloped roof and ribbed
+    # windows. Its connection between towers is a recognisable detail.
+    a.tiers(0,1.1,[(19.0,8.50,3.18),(21.03,8.0,2.85)] if far else [(19.0,8.50,3.18),(19.25,8.50,3.18),(20.8,8.2,3.05),(21.03,8.0,2.85)],
+            ['rim','glass','chrome'],.64)
+    for j in range(3 if far else 6):
+        X=(j-(1 if far else 2.5))*(2.25 if far else 1.22)
+        a.panel(X,19.42,-.50,.95,1.08,['cyan','violet','amber'][j%3])
+    a.panel(0,20.80,-.48,7.72,.13,'pink')
+    # Entrance is a concentric art-deco dial set into a drum, rather than a
+    # pair of loudspeaker rectangles. Windows surround the center lens.
+    n=8 if far else 16
+    disk(a,0,6.8,-7.10,[(1.45,.0,'chrome'),(1.12,-.17,'cyan'),(.68,-.08,'blue'),(.10,-.18,'glass')] if far else [(1.45,.0,'chrome'),(1.34,-.16,'cyan'),(1.12,-.17,'glass'),
+                          (.68,-.08,'blue'),(.29,-.18,'amber'),(.10,-.18,'glass')],n)
+    a.flush('Rounded Deco studio arcology, fluted crowns and floating glazed skyway');return a
 
 def stack(far=False):
     a=Part('stack',far)
-    # Folded metal speaker monument. Larger subwoofers sit low, midrange
-    # modules retreat above them, horn cells point outward from the crown.
-    a.tiers(0,0,[(0,13,7.0),(.62,13,7.0),(.88,12.4,6.5)],['black','steel'],.48)
-    tiers=[(1.0,5.9,5.5,5.7,2.30),(6.88,5.45,4.8,4.5,1.85),(12.1,4.75,4.25,3.9,1.34)]
-    for j,(y,w,h,d,r) in enumerate(tiers):
-        for s in [-1,1]:
-            x=s*(w*.5+.13);z=.1+j*.35
-            if far:
-                a.tiers(x,z,[(y,w,d),(y+h-.18,w,d),(y+h,w-.34,d-.26)],['deep','chrome'],.42)
-            else:
-                a.tiers(x,z,[(y,w,d),(y+.26,w,d),(y+h-.18,w,d),(y+h,w-.34,d-.26)],['rim','deep','chrome'],.42)
-            # Fixed cone enclosure and floating bright arcs embedded into lip.
-            a.lens(x,y+h*.51,z-d*.5-.045,r,('pink','cyan','amber')[j])
-            a.panel(x,y+.28,z-d*.5-.053,w-.89,.11,'pink' if s<0 else 'cyan')
-            a.panel(x,y+h-.23,z-(d-.12)*.5-.06,w-.48,.12,'violet')
-            if not far:
-                for k in [-1,1]:a.panel(x+k*(w*.5-.35),y+.51,z-d*.5-.055,.125,h-1.0,'pink' if s<0 else 'cyan')
-    a.panel(0,1.22,-2.62,.135,14.55,'violet')
-    # A scalloped top horn paired with flattened Art Deco fins.
+    # A vertical sculpture of three giant record rotors. The inner
+    # apertures are truly empty; alternating anodised rings indicate the
+    # grooves and exposed circular spindle. This is not a speaker cabinet.
+    N=12 if far else 20
+    round_tower(a,0,0,[(0,6.5,3.5,'deep'),(.90,5.7,3.0,'chrome')] if far else [(0,6.5,3.5,'deep'),(.38,6.5,3.5,'steel'),(.60,6.1,3.2,'blue'),
+                      (.90,5.7,3.0,'chrome')],N,.50)
+    # Twin sculptured supports running to the top crown; angled step away
+    # from each platter leaving deep clear space between sculptures.
     for s in [-1,1]:
-        a.tiers(s*2.37,1.36,[(16.35,4.5,3.0),(16.65,4.48,3.0),(17.3,2.7,1.4)],['steel','shell'],.24)
-    a.box(0,16.3,-1.05,.48,1.65,.34,'chrome',.08)
-    a.glint(0,16.92,-1.35,'pink',.95)
-    a.flush('Stacked acoustic chambers and sculpted driver diaphragms');return a
+        path=[(s*5.12,.88,1.7),(s*4.74,5.75,1.5),(s*4.17,10.4,1.2),
+              (s*3.48,14.31,1.0),(s*2.65,17.1,.54)]
+        tube(a,path,.39,'rim',4 if far else 6)
+        filament(a,[(x,y,z-.32) for x,y,z in path],.10,'cyan' if s>0 else 'pink')
+    for j,(x,Y,R,z,tilt) in enumerate([(-.32,4.17,3.45,-.18,-.16),(.44,10.05,2.87,.15,.13),(-.32,15.10,2.12,.43,-.14)]):
+        ink=['pink','cyan','amber'][j]
+        profile=[(R,.24,'rim'),(R+.06,-.07,'chrome'),(R-.15,-.34,ink),
+                 (R-.39,-.37,'deep'),(.66*R,-.25,'cone'),(.29*R,-.15,'glass'),(.25*R,.24,'rim')]
+        if far:profile=[profile[i] for i in [0,2,5,6]]
+        disk(a,x,Y,z,profile,N,tilt)
+        if not far:
+            # Thin concentric vinyl groove traces on the real platter.
+            for f,ink0 in [(.58,'pink')]:
+                disk(a,x,Y,z,[(f*R,-.41,ink0),(f*R-.055,-.41,ink0)],N,tilt)
+        # Exposed center hub and angled balancing spokes. The open annulus
+        # lets the background show through at oblique camera angles.
+        for i in range(3):
+            t=i*2*pi/3+.46;u=cos(t);v=sin(t)
+            filament(a,[(x+.10*u,Y+.10*v,z+.30),(x+.29*R*u,Y+.29*R*v,z+.19)],.08,'chrome')
+        disk(a,x,Y,z,[(.18,.35,'chrome'),(.045,-.38,ink)] if far else [(.18,.35,'chrome'),(.18,-.30,ink),(.045,-.38,'chrome')],4 if far else 12,tilt)
+        a.glint(x,Y,z-.40,ink,.50)
+    # Raised overhead fin unifies the tall form with the kinetic lights.
+    a.bar((-2.64,17.10,.54),(2.64,17.10,.54),.28,'chrome')
+    a.flush('Three concentric open vinyl rotors, spindle grooves and curved supports');return a
 
 def cassette(far=False):
     a=Part('cassette',far)
-    # Analogue transport turned into an entrance. Towers carry the entire
-    # raised tape shell, wide underpass stays genuinely empty.
+    # Three nested curved chromed vaults on two tapered piers. The vehicle
+    # crossing is completely open beneath and the apertures read in 3D.
+    n=8 if far else 16
     for s in [-1,1]:
-        x=s*11.15
-        a.tiers(x,0,[(0,4.7,5.5),(.48,4.7,5.5),(.78,4.3,4.9),(7.7,3.55,4.2),(8.0,4.05,4.8)],
-                ['black','steel','blue','chrome'],.34)
-        for k in [-1,1]:
-            a.box(x+k*1.42,.82,.22,.21,6.55,4.15,'rim',.07)
-        a.panel(x,1.4,-2.53,2.6,.16,'pink');a.panel(x,2.1,-2.25,2.4,4.65,'glass')
-        for q in range(4 if not far else 2):
-            a.panel(x,2.4+q*(1.0 if not far else 2.),-2.27,1.23,.27,'cyan' if s>0 else 'amber')
-    # Cassette body with radiused corners, polished top rails and framed window.
-    a.tiers(0,0,[(8.0,26.8,4.75),(8.32,27.0,5.05),(11.95,27.0,5.05),(12.24,26.5,4.67)],
-            ['rim','shell','chrome'],.76)
-    a.panel(0,8.71,-2.56,19.5,2.53,'glass')
-    a.panel(0,11.38,-2.57,24.5,.18,'chrome')
-    a.panel(0,11.67,-2.57,24.25,.13,'pink')
-    a.panel(0,8.42,2.56,24.2,.15,'cyan')
-    for s in [-1,1]:
-        x=s*5.9
-        a.lens(x,10.03,-2.62,1.11,'cyan' if s>0 else 'pink',False)
-        # Six spokes of the tape reel with a real central hub.
-        for i in range(6 if not far else 3):
-            t=i*2*pi/(6 if not far else 3)
-            a.bar((x+.17*cos(t),10.03+.17*sin(t),-2.73),(x+.76*cos(t),10.03+.76*sin(t),-2.73),.14,'steel')
-    a.panel(0,9.48,-2.59,7.0,.75,'black')
-    for i in range(8 if not far else 4):
-        x=-2.83+i*(.80 if not far else 1.62);a.panel(x,9.72,-2.61,.46,.24,['violet','cyan','pink','amber'][i%4])
-    a.panel(0,8.10,-2.58,20.0,.12,'cyan')
-    # Distinct pressed fastener shoulders and an underside rib, not signs.
-    for s in [-1,1]:
-        a.box(s*10.4,8.30,-2.55,1.65,1.85,.13,'chrome',.21)
-        a.panel(s*10.4,8.80,-2.68,.74,.72,'deep')
-    a.glint(-6.0,10.0,-2.81,'pink',.85);a.glint(6.0,10.0,-2.81,'cyan',.85)
-    a.flush('Cantilever tape-transport bridge with operative road aperture');return a
+        X=s*11.3
+        round_tower(a,X,0,[(0,2.20,2.75,'deep'),(5.40,1.82,2.10,'blue'),(7.85,1.98,2.30,'shell')] if far else [(0,2.20,2.75,'deep'),(.78,2.01,2.55,'rim'),(5.40,1.82,2.10,'blue'),
+                           (7.23,1.65,1.86,'chrome'),(7.85,1.98,2.30,'shell')],n,.52)
+        for st in ([1.32] if far else [1.32,4.02]):
+            wrap(a,X,st,0,1.91 if st<2 else 1.88,2.37 if st<2 else 2.25,.25,8 if far else 16,'pink' if s<0 else 'cyan',power=.52)
+        path=[(s*11.95,1.05,-2.14),(s*11.15,4.30,-1.91),(s*10.86,7.72,-1.62)]
+        filament(a,path,.16,'cyan' if s>0 else 'pink')
+    # Semicircular vault has a deliberately low sweeping crown, not a
+    # generic flat sign beam. Three continuous arches are offset in depth.
+    N=8 if far else 16
+    for j,(Z,R,H,r,ink) in enumerate([(-1.78,10.98,4.62,.39,'chrome'),
+        (0,11.22,5.17,.52,'shell'),(1.78,10.98,4.62,.39,'chrome')]):
+        pts=[(R*cos(i*pi/N),7.88+H*sin(i*pi/N),Z) for i in range(N+1)]
+        if far and j!=1:
+            filament(a,pts,r,ink)
+            for P,Q in zip(pts,pts[1:]):a.q(ink,(P[0],P[1],P[2]-r*.94),(Q[0],Q[1],Q[2]-r*.94),(Q[0],Q[1],Q[2]+r*.94),(P[0],P[1],P[2]+r*.94))
+        else:tube(a,pts,r,ink,4,.94)
+        # Face-integrated inlay; the center hoop carries amber terminal
+        # markings, front/rear hoops have cyan and magenta light pipes.
+        arc_strip(a,[(X,Y) for X,Y,z in pts],.105,('cyan','amber','pink')[j],Z-r*.92)
+    for j in range(1,N):
+        if j%(4 if far else 3):continue
+        t=j*pi/N;X=10.98*cos(t);Y=7.88+4.62*sin(t)
+        filament(a,[(X,Y,-1.78),(X,Y,1.78)],.12,'steel')
+    # Decorative outer crown lens is above the clear road envelope.
+    disk(a,0,12.58,-1.99,[(.58,0,'chrome'),(.46,-.08,'pink'),
+                     (.31,-.06,'glass'),(.13,-.13,'cyan')],12 if far else 20)
+    a.glint(0,12.55,-2.0,'cyan',.84)
+    a.flush('Triple chromed frequency vault with curved support piers');return a
 
 def pylon(far=False):
     a=Part('pylon',far)
-    a.tiers(0,0,[(0,5.0,4.7),(.42,5.0,4.7),(.62,4.4,4.1),(1.2,3.5,3.1)],['black','steel','shell'],.38)
-    # Twin inclined monopoles with ceramic sleeves and high-span crosshead.
+    N=8 if far else 12
+    round_tower(a,0,0,[(0,2.5,2.35,'black'),(.36,2.5,2.35,'rim'),(1.1,1.68,1.61,'shell')] if far else [(0,2.5,2.35,'black'),(.36,2.5,2.35,'rim'),(.56,2.19,2.11,'chrome'),
+                      (1.1,1.68,1.61,'shell')],N,.66)
+    # Fluid wave spire: opposing fins twist around a tapered central
+    # mast. Viewed from different angles the emissive curve is still
+    # continuous, physically connected to a chrome antenna observatory.
+    round_tower(a,0,0,[(1.1,.75,.70,'deep'),(14.20,.31,.29,'chrome')] if far else [(1.1,.75,.70,'deep'),(6.6,.64,.59,'steel'),
+                       (11.8,.46,.43,'rim'),(14.20,.31,.29,'chrome')],N,caps=not far)
+    n=13 if far else 16
     for s in [-1,1]:
-        A=(s*1.75,1.18,0);B=(s*.84,12.3,0)
-        a.bar(A,B,.73,'shell',1.22);a.bar((s*1.75,1.24,-.64),(s*.84,12.29,-.64),.13,'cyan')
-        a.bar((s*1.66,2.0,.7),(-s*.89,11.8,.7),.24,'rim')
-    for y in [4.1,8.4,12.2]:
-        a.box(0,y,-.04,3.9-y*.11,.29,1.50,'steel',.17)
-    a.tiers(0,0,[(12.6,3.1,2.5),(13.0,4.25,3.1),(14.1,4.25,3.1),(14.35,3.6,2.4)],
-            ['chrome','blue','rim'],.38)
-    for s in [-1,1]:
-        a.box(s*1.42,14.37,0,.25,1.55,.29,'steel',.06)
-        a.box(s*1.42,15.92,0,.38,.32,.38,'pink',.10)
-    a.panel(0,13.07,-1.57,3.20,.28,'amber')
-    a.glint(0,13.35,-1.65,'amber',.75)
-    a.flush('Inclined dual-rail lighting and transformer pylon');return a
+        path=[]
+        for i in range(n+1):
+            t=i/n;phi=t*2*pi+(.18 if s>0 else pi+.18);R=1.57*(1-.28*t)
+            path.append((R*cos(phi),1.1+12.8*t,R*sin(phi)))
+        if far:
+            # One genuine compact solid tube; an emissive face on its
+            # profile replaces the separate fine illuminated ribbon.
+            tube(a,path,.34,('shell','cyan' if s>0 else 'pink','shell','rim'),4)
+        else:
+            tube(a,path,.32,'shell',4)
+            filament(a,[(x*.99,y,z-.18) for x,y,z in path],.09,'cyan' if s>0 else 'pink')
+    for Y,R in [(5.0,1.47),(10.1,1.18),(14.38,1.42)]:
+        if far and Y<14:
+            a.face('chrome',ellipse(0,Y,0,R,R,N))
+            a.q('violet',(-R,Y-.11,0),(R,Y-.11,0),(R*.82,Y+.17,0),(-R*.82,Y+.17,0))
+            a.q('violet',(0,Y-.11,-R),(0,Y-.11,R),(0,Y+.17,R*.82),(0,Y+.17,-R*.82))
+        else:round_tower(a,0,0,[(Y-.11,R,R,'chrome'),(Y+.17,R*.82,R*.82,'violet')],N)
+    round_tower(a,0,0,[(14.55,.29,.29,'steel'),(16.24,.12,.12,'chrome')] if far else [(14.55,.29,.29,'steel'),(15.96,.29,.29,'amber'),
+                      (16.24,.12,.12,'chrome')],8 if far else 12)
+    a.glint(0,15.96,0,'amber',.59)
+    a.flush('Waveform double-helix antenna with machined silver cuffs');return a
 
 def skyline(far=False):
     a=Part('skyline',far)
-    a.box(0,0,0,31.0,.85,15.0,'black',.8)
-    # Six separate buildings different silhouettes; a vintage oceanfront
-    # midnight city block, not repeated box rows. Main setback tower is 21m.
-    buildings=[(-11,-1.8,6.0,8.4,12.1),(-4.6,2.0,6.2,7.1,17.4),(2.18,-.9,7.3,10.6,21.2),
-               (10.4,2.1,7.5,6.1,15.3),(-10.5,4.7,5.2,3.5,16.4),(9.8,-4.5,6.2,3.5,8.4)]
-    for i,(x,z,w,d,h) in enumerate(buildings):
-        ink=['blue','shell','glass','blue','deep','rim'][i]
-        a.tiers(x,z,[(.85,w,d),(h*.59,w,d),(h*.62,w+.25,d+.25),(h*.65,w*.82,d*.85),
-                    (h*.88,w*.82,d*.85),(h*.90,w*.85,d*.89),(h,w*.53,d*.58)],
-                [ink,'chrome','steel',ink,'rim','shell'],.33)
-        # The stepped crown and top-floor seam continue the deco skyline.
-        if not far:a.panel(x,h*.60,z-d*.5-.145,w*.90,.13,'violet')
-        a.panel(x,h*.90,z-d*.445-.18,w*.78,.14,'cyan' if i%2 else 'pink')
+    N=8 if far else 12
+    round_tower(a,0,0,[(0,15.5,7.5,'deep'),(.46,15.5,7.5,'chrome'),(.85,15.0,7.2,'black')],N,.46)
+    # Curved Deco city blocks, offset in plan and skyline heights, with
+    # crown shapes based on individual forms rather than copied boxes.
+    buildings=[
+      (-11.0,-1.2,4.05,4.30,13.1,.64,0),(-5.3,2.23,3.92,4.30,17.3,.80,1),
+      (1.85,-.55,4.58,5.10,21.2,.56,2),(10.40,1.95,4.30,4.15,16.0,.90,3),
+      (-10.0,4.6,2.52,2.55,17.3,.72,4)]
+    for i,(x,z,rx,rz,h,power,ph) in enumerate(buildings):
+        ink=['blue','shell','glass','blue','deep'][i]
+        rows=[(.85,rx,rz,ink),(h*.62,rx,rz,'chrome'),(h*.68,rx*.83,rz*.87,ink),
+             (h*.91,rx*.78,rz*.82,'shell'),(h,rx*.44,rz*.51,'chrome')]
+        if far:rows=[rows[j] for j in [0,1,4]]
+        round_tower(a,x,z,rows,N,power)
+        for floor in range(2 if far else 3):
+            Y=2.1+floor*h*(.21 if far else .17)
+            wrap(a,x,Y,z,rx,rz,h*.07,6 if far else 10,'glass',True,power,ph+floor)
+        wrap(a,x,h*.62,z,rx*1.02,rz*1.02,.11,N,'cyan' if i%2 else 'pink',power)
         if i in (0,2,4):
-            a.box(x,h,z,w*.18,.95,d*.20,'chrome',.11)
-            a.box(x,h+.95,z,.30,.67,.30,'pink',.07)
-        # Coarse glass strips retain the tier silhouette rather than glowing
-        # every window uniformly. In near view alternate small pin lights.
-        for row in range(3 if far else 6):
-            Y=1.85+row*(h*.076 if not far else h*.158)
-            a.panel(x,Y,z-d*.5-.032,w*.79,h*.052,'glass')
-            for j in [-1,0,1] if not far else [0]:
-                if (row+j+i)%3:
-                    a.panel(x+j*w*.24,Y+.04,z-d*.5-.055,w*.14,h*.04,['cyan','violet','amber','pink'][(i+j+row)%4])
-        # Side windows contribute depth in 3/4 views without adding a mesh.
-        for side in [-1,1]:
-            tr=lambda P,side=side:(x+side*(w*.5+.032),P[1],z+P[0])
-            tr2=lambda P,side=side:(x+side*(w*.5+.055),P[1],z+P[0])
-            for row in range(3 if far else 6):
-                Y=1.85+row*(h*.076 if not far else h*.158)
-                a.panel(0,Y,-.032,d*.77,h*.052,'glass',tr)
-                for k in [-1,1] if not far else [0]:
-                    a.panel(k*d*.19,Y+.04,-.055,d*.17,h*.04,['cyan','violet','amber','pink'][(i+k+row)%4],tr2)
-            a.bar((x+side*w*.43,1.21,z-d*.5-.05),(x+side*w*.43,h*.60,z-d*.5-.05),.13,
-                'cyan' if i%2 else 'pink')
-    a.glint(2.18,22.36,-.9,'pink',.75)
-    a.flush('Stepped deco city block with different roof crowns');return a
+            if far:a.box(x,h,z,rx*.18,1.62,rz*.18,'pink',0)
+            else:round_tower(a,x,z,[(h,rx*.18,rz*.18,'chrome'),(h+1.25,rx*.09,rz*.09,'pink'),
+                               (h+1.62,.09,.09,'steel')],12)
+        for s in [-1,1]:
+            path=[(x+s*rx*.70,1.0,z-rz*.71),(x+s*rx*.70,h*.61,z-rz*.71),
+                  (x+s*rx*.56,h*.66,z-rz*.60)]
+            filament(a,path,.075,'pink' if i%2 else 'cyan')
+    a.glint(1.85,22.56,-.55,'pink',.76)
+    a.flush('Unequal sculpted night skyline towers with wraparound glazing');return a
 
 def relay(far=False):
     a=Part('relay',far)
-    a.tiers(0,0,[(0,12,8),(.42,12,8),(.66,11.6,7.8)],['black','chrome'],.36)
-    a.tiers(0,.5,[(.66,10.6,6.5),(5.0,10.6,6.5),(5.32,11.2,7.0),(6.2,9.4,6.0)],['blue','steel','shell'],.42)
-    a.panel(0,1.64,-2.77,9.4,2.8,'glass')
-    a.lens(-2.87,3.02,-2.81,1.10,'cyan')
-    a.lens(2.87,3.02,-2.81,1.10,'pink')
-    for i in range(6 if not far else 3):
-        x=-1.24+i*(.50 if not far else 1.0);h=.55+.19*((i*3)%5)
-        a.panel(x,2.15,-2.84,.23,1.66,'rubber');a.panel(x,2.24,-2.86,.19,h,['pink','amber','cyan'][i%3])
-    a.panel(0,4.65,-2.78,9.35,.17,'chrome')
-    a.panel(0,5.18,-3.04,10.5,.14,'pink')
-    for k in [-1,1]:a.panel(k*4.97,1.08,-2.79,.15,3.8,'cyan')
+    N=8 if far else 16
+    # Rounded observatory bowl and a mechanical parabolic dish pointing
+    # out towards the highway. Rings, feed tripod and rear braces create
+    # real depth and an entirely different silhouette from the record stack.
+    round_tower(a,0,0,[(0,6,4,'deep'),(1.58,5.31,3.41,'chrome')] if far else [(0,6,4,'deep'),(.38,6,4,'steel'),(.68,5.78,3.81,'black'),
+             (1.35,5.78,3.81,'shell'),(1.58,5.31,3.41,'chrome')],N,.53)
+    round_tower(a,0,0,[(1.58,3.85,2.77,'blue'),(3.68,4.12,2.97,'rim'),(3.91,3.65,2.70,'chrome')] if far else [(1.58,3.85,2.77,'blue'),(3.41,3.85,2.77,'glass'),
+            (3.68,4.12,2.97,'rim'),(3.91,3.65,2.70,'chrome')],N,.71)
+    wrap(a,0,1.95,0,3.85,2.77,1.17,8 if far else 16,'glass',True,.71,2)
+    for s in [-1,1]:
+        a.bar((s*2.71,3.82,.35),(s*1.53,5.41,.63),.38,'steel')
+    R=3.54;Y=5.84;Z=-.10;C=cos(.20);S=sin(.20)
+    def p(R,D,t):return (R*cos(t),Y+R*sin(t)*C-D*S,Z+D*C+R*sin(t)*S)
+    radial=[(.18,.48,'deep'),(.68,.46,'glass'),(1.80,.24,'shell'),
+            (2.78,-.22,'steel'),(R,-.78,'chrome'),(R+.13,-.84,'cyan'),(R+.18,-.62,'rim')]
+    if far:radial=[radial[0],radial[2],radial[5],radial[6]]
+    n=12 if far else 24
+    for j,((r,d,ink),(r2,d2,_)) in enumerate(zip(radial,radial[1:])):
+        for i in range(n):
+            t=i*2*pi/n;u=(i+1)*2*pi/n
+            a.q(ink,p(r,d,t),p(r,d,u),p(r2,d2,u),p(r2,d2,t))
+    # Internal dish spokes and a lens receiver on a little truss.
     for i in range(3):
-        X=-3.3+i*3.3
-        a.box(X,5.95,1.1,1.6,.28,2.2,'deep',.16)
-        a.box(X,6.23,1.1,1.25,1.32,1.7,'rim',.12)
-        a.box(X,7.55,1.1,.95,.19,1.46,'cyan' if i==1 else 'pink',.07)
-    a.glint(0,7.68,1.1,'cyan',.55)
-    a.flush('Three-console directional relay and cooling bank');return a
+        t=i*2*pi/3+.48
+        if far:filament(a,[p(R-.11,-.72,t),p(.18,-2.04,t)],.08,'chrome')
+        else:a.bar(p(R-.11,-.72,t),p(.18,-2.04,t),.12,'chrome')
+    disk(a,0,Y+.42,Z-2.01,[(.39,0,'chrome'),(.31,-.15,'pink'),(.17,-.20,'glass'),
+                      (.08,-.21,'amber')],12 if far else 20)
+    a.glint(0,Y+.42,Z-2.21,'pink',.67)
+    a.flush('Concave radio telescope, feed tripod and domed observatory gallery');return a
 
 models=[studio,stack,cassette,pylon,skyline,relay]
 close=[f() for f in models]
@@ -333,7 +411,12 @@ def pack(p):
         me=o.data;me.calc_loop_triangles()
         for t in me.loop_triangles:
             tag=names[t.material_index];n=Vector(game(t.normal))
-            shade=12 if tag in emit else round(12*(.66+.25*abs(n.y)+.10*abs(n.x)))
+            if tag in emit:shade=12
+            else:
+                key=abs(n.dot(Vector((.64,.72,-.26)).normalized()))
+                sheen=abs(n.dot(Vector((-.34,.22,.91)).normalized()))
+                if tag in ('chrome','steel','rim'):shade=max(6,min(13,round(12*(.53+.29*key+.22*sheen**6))))
+                else:shade=max(6,min(13,round(12*(.53+.25*key+.18*abs(n.y)))))
             tone=(palette[tag],shade)
             if tone not in colors:colors.append(tone)
             ci=colors.index(tone)

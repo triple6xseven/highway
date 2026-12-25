@@ -32,7 +32,7 @@ const scenes={
   15:{style:'cathedral',ink:[0x161323,0x35283f,0x5d456c],haze:0x382951,marks:[
     [170,-178,80,71,86],[420,185,91,91,80],[730,-185,103,84,108],
     [995,205,120,106,98],[1585,195,104,96,116],[1880,-199,105,95,119]]},
-  16:{style:'bassline',ink:[0x080a24,0x16123c,0x392275],haze:0x201152,marks:[
+  16:{style:'bassline',ink:[0x091225,0x1a294d,0x513773],haze:0x241857,marks:[
     [120,-148,78,66,100],[290,170,102,72,86],[510,-161,112,86,117],[710,178,106,82,102],[892,-166,108,74,128],[1100,164,94,83,98],[1272,-177,116,83,108],[1475,186,95,86,114],[1670,-174,92,76,108],[1880,172,111,85,134],[2075,-156,112,91,105],[2280,172,114,82,100]]},
   13:{style:'caldera',ink:[0x252839,0x434259,0x666477],haze:0x58546b,marks:[
     [147,-94,106,82,26],[347,139,124,100,28],[556,-128,120,67,29],[865,111,112,92,29],
@@ -211,26 +211,56 @@ export function buildFarPass(route,sampler){
         for(let j=0;j<4;j++)tri(top[j],top[(j+1)%4],crystal)
       }
     }else if(spec.style==='bassline'){
-      // Architectural skyline mass, not another road or solid wall at its
-      // draw-range edge. Each city block has an asymmetric three-stack
-      // silhouette, a few pale strips and an elevated deck below the road.
-      // Reuse the fourth anchor channel for facade/crown/trim on this
-      // dedicated route16 material. No new vertex buffer or triangles.
-      wet=0
-      terrace(y-37,w,d,21,0,0,ink,shade)
-      for(let j=0;j<3;j++){
-        const X=(j-1)*w*.31,Z=(j===1?-1:1)*d*.14,H=h*[.57,.96,.72][(j+turn)%3],W=w*.25,D=d*.37
-        const hue=(i+j)%3===0?0xb535ae:(i+j)%3===1?0x208ccd:0x703acf
-        wet=1
-        terrace(y-16,W,D,H,X,Z,shade,edge)
-        wet=2
-        terrace(y-16+H,W*.74,D*.81,3.8,X,Z,ink,hue)
-        wet=3
-        for(const z of [-1,1]){
-          const face=Z+D*z*.488,y0=y-3,y1=y0+H*.52
-          quad(p(X-W*.34,y0,face,hue),p(X-W*.12,y0,face,hue),p(X-W*.12,y1,face,hue),p(X-W*.34,y1,face,hue))
-        }
+      // Twelve individually composed arcology clusters. Spend the old 82
+      // triangle/block allowance on real silhouette design instead of three
+      // rectangular towers and floating window decals. Two chamfered/leaning
+      // lofts, a suspended interchange, and a slender crown beacon all
+      // share the existing immutable city batch and lap ownership.
+      const bevel=[[-.50,-.29],[-.27,-.50],[.50,-.50],[.50,.29],[.27,.50],[-.50,.50]]
+      const lens=[[-.50,0],[-.25,-.50],[.25,-.50],[.50,0],[.25,.50],[-.25,.50]]
+      const style=i%4,centre=y-23
+      // Kind and analyzer-band index are exact shared-face integer tags.
+      // No new attributes, material groups, or per-frame geometry edits.
+      const tag=(kind,bin)=>{wet=kind*16+(bin+16)%16}
+      tag(0,i);terrace(y-38,w,d,15,0,0,ink,shade)
+      const sign=i%2?-1:1,xa=-w*.235,xb=w*.235,za=-.07*d*sign,zb=.07*d*sign
+      const ha=h*[1,.92,1.10,.81][style],hb=h*[.76,.94,.62,1.05][style]
+      const wa=w*[.39,.32,.40,.34][style],wb=w*[.30,.40,.30,.40][style]
+      const da=d*[.48,.46,.54,.42][style],db=d*[.43,.49,.38,.50][style]
+      const paintA=i%2?0x2a4663:0x35234f,paintB=i%3?0x25335a:0x402658
+      function tier(shape,Y,W,D,X,Z,col,twist=0){
+        const co=Math.cos(twist),sn=Math.sin(twist)
+        return shape.map(([a,b])=>p(X+a*W*co-b*D*sn,Y,Z+a*W*sn+b*D*co,col))
       }
+      function tower(X,Z,H,W,D,paint,high,bin){
+        const shape=(style+high)%3===1?lens:bevel
+        const turn=style===3?.15:style===2?-.14:0
+        const middle=style===1?.37:style===3?.73:.58
+        const shoulder=style===1?.71:style===2?1.05:style===3?.80:.94
+        const tipWidth=style===0?.52:style===1?.71:style===2?.41:.66
+        const lean=(high?1:-1)*sign*W*(style===2?.28:.12)
+        tag(1,bin)
+        const foot=tier(shape,centre,W,D,X,Z,ink)
+        const step=tier(shape,centre+H*middle,W*shoulder,D*(style===1?.77:.95),X+lean*.32,Z,paint,turn*.38)
+        const top=tier(shape,centre+H,W*tipWidth,D*(style===2?.55:.73),X+lean,Z+sign*D*.07,edge,turn)
+        wall(foot,step);wall(step,top);cap(top)
+        return [X+lean,Z+sign*D*.07,centre+H]
+      }
+      const crownA=tower(xa,za,ha,wa,da,paintA,0,(i*3+1)%16)
+      const crownB=tower(xb,zb,hb,wb,db,paintB,1,(i*3+7)%16)
+      // The glass bridge joins the two actual shafts, rather than hovering
+      // over the road. Different levels and offsets give every district a
+      // different silhouette and mid-band transit stripe.
+      tag(2,(i*5+5)%16)
+      const crossY=centre+Math.min(ha,hb)*[.43,.64,.36,.57][style]
+      terrace(crossY,xb-xa+w*.18,d*.22,h*.075,0,0,0x192940,0x695392)
+      // Needle / crown fin: four sloping reflective faces, no billboard.
+      const crown=ha>=hb?crownA:crownB
+      const tipW=w*.12,tipD=d*.15
+      tag(3,10+i%6)
+      const rails=ring(ledges,crown[2]-.1,tipW,tipD,crown[0],crown[1],0x48387d)
+      const tip=p(crown[0]+sign*tipW*.18,crown[2]+h*(style===1?.15:.21),crown[1],0x3a90a9)
+      for(let j=0;j<4;j++)tri(rails[j],rails[(j+1)%4],tip)
       wet=0
     }else if(spec.style==='sunline'){
       plateau(sea+16+(y*.26),w,d,h,0,0,k*6)
@@ -345,53 +375,105 @@ export function makeFarPass(parent,u={}){
   const bassline=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,fog:false,transparent:true,forceSinglePass:true})
   configure(bassline,true)
   const baseCompile=bassline.onBeforeCompile,music=basslineMusicUniforms(u)
-  bassline.customProgramCacheKey=()=> 'highway-pass-far-bassline-city-1'
+  // New analyser vectors are optional for isolated fixtures and old hosts.
+  // Their phase is supplied by the actual music clock, never wall time.
+  const farEnergy=u.musicEnergy??{value:new T.Vector3()},farPhase=u.musicPhase??{value:new T.Vector3()}
+  bassline.customProgramCacheKey=()=> 'highway-pass-far-bassline-arcologies-2'
   bassline.onBeforeCompile=shader=>{
     baseCompile(shader)
-    Object.assign(shader.uniforms,music)
+    Object.assign(shader.uniforms,music,{farEnergy,farPhase})
     shader.vertexShader='varying vec3 bassLocal; varying float bassSeed;\n'+shader.vertexShader.replace(
       'farWet=farAnchor.w;',`farWet=farAnchor.w;
       bassLocal=transformed-farAnchor.xyz;
       bassSeed=fract(sin(dot(farAnchor.xz,vec2(.1271,.3117)))*43758.5453);`)
     shader.fragmentShader=`${basslineMusicGLSL}
+      uniform vec3 farEnergy,farPhase;
       varying vec3 bassLocal;
       varying float bassSeed;
       float cityHash(float n){n=fract(n*.1031);n*=n+33.33;n*=n+n;return fract(n);}
+      float cityLine(float a,float width,float aa){return 1.-smoothstep(width,width+max(.003,aa),abs(a));}
       `+shader.fragmentShader.replace(
       'diffuseColor.rgb=mix(diffuseColor.rgb,farMist,.40+.49*smoothstep(115.,farReach,d));',`
-      vec4 energy=basslineEnergy();
-      vec3 hue=bassSeed<.48?vec3(.035,.76,1.):vec3(1.,.04,.42);
-      float facade=step(.5,farWet)*(1.-step(1.5,farWet));
-      float trim=step(1.5,farWet);
-      // The procedural window lattice uses metres on the individual wall,
-      // not screen coordinates. Roofs/platforms remain unlit, and a
-      // distant window naturally antialiases out instead of flickering.
+      vec4 envelope=basslineEnergy();
+      vec3 energy=max(envelope.xyz,clamp(farEnergy,0.,1.));
+      vec3 phase=fract(farPhase);
+      float kind=floor((farWet+.01)*.0625),bin=mod(floor(farWet+.5),16.);
+      float slot=clamp(musicBands[int(bin)],0.,1.);
+      float district=cityHash(bassSeed*131.);
+      vec3 indigo=vec3(.11,.08,.28),teal=vec3(.025,.43,.70),magenta=vec3(.55,.055,.32);
+      vec3 hue=mix(teal,magenta,smoothstep(.27,.73,district));
+      vec3 copper=vec3(.68,.28,.055),silver=vec3(.20,.36,.55);
+      // Position derivatives give the actual oriented wall, including the
+      // bevels and slanted lofts. This is stable in world metres and does
+      // not turn a facade into a screen-aligned equalizer rectangle.
       vec3 dx=dFdx(bassLocal),dy=dFdy(bassLocal);
       vec3 n=cross(dx,dy);n/=max(length(n),.00001);
       vec2 along=vec2(-n.z,n.x)/max(.001,length(n.xz));
-      vec2 lattice=vec2(dot(bassLocal.xz,along)*.175,bassLocal.y*.204);
-      vec2 cell=floor(lattice),small=abs(fract(lattice)-.5);
-      float lit=step(.42,cityHash(cell.x+cell.y*13.+bassSeed*177.));
-      float vertical=smoothstep(.22,.62,1.-abs(n.y));
-      float windows=lit*(1.-smoothstep(.17,.28+fwidth(lattice.x),small.x))
-        *(1.-smoothstep(.12,.22+fwidth(lattice.y),small.y))*facade*vertical;
-      float resolve=1.-smoothstep(.30,.87,max(fwidth(lattice.x),fwidth(lattice.y)));
-      float district=.34+.66*cityHash(cell.y+bassSeed*29.);
-      float intensity=.54+.25*energy.y*district+.15*energy.z+.04*energy.w;
-      // Fine tinted mullions and periodic floor slabs give silent towers
-      // depth before the radio starts. Stay quieter than the lit windows.
-      float ribs=(1.-smoothstep(.018,.075+fwidth(lattice.x),abs(fract(lattice.x*.5)-.08)))*facade*vertical;
-      float cornice=(1.-smoothstep(.018,.065+fwidth(lattice.y),abs(fract(lattice.y*.25)-.03)))*facade*vertical;
-      float crownFlow=.5+.5*sin(bassLocal.y*.065+bassSeed*9.);
-      float rim=trim*(.13+.16*energy.x*(.52+.48*crownFlow)+.06*basslinePulse());
-      // An alluvial platform catches the city's coloured light. This
-      // reflected wash means the landscape itself can breathe even if a
-      // tight portrait frame sees foundations rather than upper windows.
-      float ground=1.-step(.5,farWet);
-      float reflection=ground*(.016+.036*energy.x+.020*energy.y)*(.63+.37*district);
-      vec3 midnight=mix(vec3(.006,.007,.038),vec3(.024,.009,.071),bassSeed);
-      vec3 building=diffuseColor.rgb*.47+midnight+hue*(windows*intensity*resolve+rim+reflection+.025*ribs+.042*cornice);
-      diffuseColor.rgb=mix(building,farMist,.09+.49*smoothstep(145.,farReach,d));`)
+      float forward=dot(bassLocal.xz,along);
+      vec2 lattice=vec2(forward*.26,bassLocal.y*.23);
+      vec2 fw=max(vec2(.003),fwidth(lattice));
+      vec2 cell=floor(lattice),local=fract(lattice)-.5;
+      float resolve=1.-smoothstep(.38,1.04,max(fw.x,fw.y));
+      float vertical=smoothstep(.24,.69,1.-abs(n.y));
+      float facade=step(.5,kind)*(1.-step(1.5,kind))*vertical;
+      float connector=step(1.5,kind)*(1.-step(2.5,kind));
+      float beacon=step(2.5,kind);
+      float floorDeck=1.-step(.5,kind);
+      // Glass bays have their own dark glazing, mullions and warm/cool
+      // window occupancy. Less saturated blue-grey glass separates the
+      // luminous interiors from the building's violet edge accents.
+      float bay=cityLine(local.x,.345,fw.x)*cityLine(local.y,.265,fw.y)*facade;
+      float occupancy=cityHash(cell.x*1.73+cell.y*13.9+bassSeed*117.+bin*21.);
+      float window=cityLine(local.x,.265,fw.x)*cityLine(local.y,.178,fw.y)*facade*step(.40,occupancy)*resolve;
+      float frame=bay*(1.-cityLine(local.x,.284,fw.x)*cityLine(local.y,.213,fw.y));
+      float glass=.48+.31*cityHash(floor(cell.x*.5)+bassSeed*61.)+.14*cos(cell.y*.61);
+      float facing=.64+.36*abs(dot(n,normalize(vec3(.48,.32,.82))));
+      vec3 midnight=mix(vec3(.007,.012,.036),vec3(.022,.012,.078),district);
+      vec3 body=diffuseColor.rgb*.61+midnight+indigo*.055*glass;
+      body*=facing;
+      body=mix(body,mix(vec3(.009,.028,.064),vec3(.027,.011,.061),district)*glass,bay*.76);
+      body+=silver*frame*.085;
+      // Different rows answer different real bins. Phase never advances in
+      // this material; no fake time animation when audio is stopped.
+      float rowBin=mod(bin+floor(cell.y*.4)+floor(cell.x*.37),16.);
+      float rowBand=clamp(musicBands[int(rowBin)],0.,1.);
+      vec3 lamp=mix(mix(silver,hue,.70),copper,step(.87,occupancy));
+      float floorWave=cityLine(fract(bassLocal.y*.027-phase.y+bassSeed*.38)-.5,.045,.18)*energy.y;
+      float room=.36+.17*slot+.26*rowBand+.21*floorWave;
+      body+=lamp*window*room;
+      // Treble can still trace a few glass lintels when the actual antenna
+      // is hidden by the road or camera. No random flash or exposure change.
+      float lintel=window*step(.72,occupancy)*cityLine(local.y+.14,.034,fw.y);
+      float glint=cityLine(fract(forward*.052+bassLocal.y*.009-phase.z+bassSeed)-.5,.065,.14)*energy.z;
+      body+=mix(hue,silver,.46)*lintel*(.06+.24*glint);
+      // Extruded ribs, service floors and split luminous spines visually
+      // articulate the canted glass towers without new polygons.
+      float column=fract(lattice.x*.25);
+      float rib=cityLine(column-.09,.035,fw.x*.25)*facade;
+      float course=cityLine(fract(lattice.y*.20)-.08,.036,fw.y*.20)*facade;
+      float seam=cityLine(fract(lattice.x*.5)-.08,.014,fw.x*.5)*facade;
+      // A low-band express elevator runs along the vertical conduit; the
+      // mid-band glass floor wave is independent of it. Both are visible
+      // to a parked observer, including on the larger silhouettes.
+      float scan=cityLine(fract(bassLocal.y*.027-phase.x+bassSeed*.6)-.5,.065,.18)*energy.x;
+      float bandRail=cityLine(fract(lattice.y*.20)-.08,.014,fw.y*.20)*facade;
+      float leanTrack=cityLine(fract(lattice.x*.19+(district-.5)*lattice.y*.042)-.29,.018,.012+fw.x*.19)*facade;
+      body+=hue*(rib*(.105+.32*scan)+bandRail*(.12+.18*floorWave)+leanTrack*(.046+.15*scan)+.022*seam);
+      body+=silver*course*.055;
+      // The suspended transit deck has its own moving mid-band tracers,
+      // independent of the vertical towers and treble crown fin.
+      float bridgeEdge=cityLine(fract(bassLocal.y*.30)-.11,.095,.075)*connector;
+      float bridgeGlass=cityLine(fract(bassLocal.y*.22)-.5,.27,.12)*connector*vertical;
+      float posts=cityLine(fract(forward*.19)-.5,.13,.07);
+      float transit=cityLine(fract(forward*.065-phase.y+bassSeed)-.5,.075,.18)*energy.y;
+      body+=mix(hue,teal,.68)*(bridgeEdge*(.20+.28*transit+.10*slot)+bridgeGlass*(1.-posts)*(.055+.18*transit));
+      float beaconStrip=cityLine(fract(bassLocal.y*.22-phase.z)-.5,.12,.17)*energy.z;
+      body+=mix(hue,copper,.26)*beacon*(.115+.28*beaconStrip+.12*slot);
+      // Distant terraces collect an understated bass reflection, extending
+      // the glow beyond the road but never flashing the whole landscape.
+      float reflected=floorDeck*(.012+.036*energy.x)*(.55+.45*district);
+      body+=hue*reflected;
+      diffuseColor.rgb=mix(body,farMist,.07+.55*smoothstep(135.,farReach,d));`)
   }
   const materialFor=index=>index===16?bassline:index===15?twilight:scenes[index]?material:null
   let mesh=null,route=-1,materialOwned=null

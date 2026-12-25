@@ -9,7 +9,7 @@ export const basslineStyle=Object.freeze({
   shelf:[0x30214f,0x160f34],cliff:[0x332045,0x29214f,0x120a32],
   bridge:[0x7966b0,0x2d1f58,0x47f3ff],bank:0
 })
-const chrome=0xc6a2e8, dark=0x201638, glass=0x3e286f, lip=0x7660b8, chassis=0x170c32
+const chrome=0xb6a3c4, dark=0x21162c, glass=0x342448, lip=0x6a4e86, chassis=0x190f29
 const tones=[0x48f5ff,0x54ffc9,0x9064ff,0xff62cc,0xffae6d,0xffeed4]
 const phase=s=>s<520?0:s<1160?1:s<1910?2:3
 const palette=(s,k)=>tones[(phase(s)+(k>0?2:0))%tones.length]
@@ -18,20 +18,21 @@ const gates=Object.freeze([64,664,1364,2012])
 // separated antenna platforms and distant city masses. Clear the complete
 // 24.8m driving deck rather than scaling a narrow existing road.
 const landmarks=Object.freeze([
-  [24,-1,'studio',.93],[150,1,'relay',1.25],[226,-1,'pylon',1.14],[382,1,'studio',1.15],
-  [420,0,'cassette',1.55],[528,-1,'skyline',1.13],[581,-1,'studio',.89],[623,1,'stack',1.26],[738,-1,'pylon',1.24],
-  [842,0,'cassette',1.55],[911,1,'relay',1.1],[1038,-1,'studio',1.03],[1133,1,'stack',1.30],
-  [1178,1,'relay',1.29],[1203,-1,'pylon',1.20],[1248,-1,'studio',1.25],[1307,1,'skyline',1.37],[1431,0,'cassette',1.55],[1518,1,'pylon',1.3],
-  [1650,-1,'skyline',1.15],[1724,1,'studio',1.16],[1862,-1,'stack',1.08],[1934,0,'cassette',1.55],
+  [28,1,'studio',.88,4],[150,-1,'relay',1.25],[226,-1,'pylon',1.14],[382,1,'studio',1.15],
+  [420,0,'cassette',1.55],[487,1,'skyline',1.13],[586,-1,'studio',.83,6],[623,1,'stack',1.26],[738,-1,'pylon',1.24],
+  [842,0,'cassette',1.55],[911,1,'relay',1.1],[1038,-1,'studio',1.03],[1105,-1,'stack',1.30],
+  [1185,1,'relay',1.29],[1203,-1,'pylon',1.20],[1248,-1,'studio',1.25],[1307,1,'skyline',1.37],[1431,0,'cassette',1.55],[1518,1,'pylon',1.3],
+  [1650,-1,'skyline',1.15],[1724,1,'studio',1.16],[1882,-1,'stack',1.08],[1934,0,'cassette',1.55],
   [2070,1,'studio',1.18],[2181,-1,'skyline',1.12],[2220,0,'cassette',1.55],[2316,1,'stack',1.17]
 ])
 
-// Each authored display is one integrated rectangular meter housing. The
-// 16 bins across a gate (8 per roadside screen, together covering all bins)
-// are ordered low to high frequency, never keyed by frame count or distance.
+// The four broadcast bridges keep a narrow, integrated instrument strip,
+// not a giant equalizer billboard. Sculptural vaults and ordinary façade
+// light do the rest of the music-led environment.
+
 export function* basslineDisplays(halfWidth){
   for(const s of gates){
-    yield {s,x:0,y:8.8,z:0,w:2*halfWidth+2.6,h:3.9,d:1.75,first:0,bins:16,palette:palette(s,-1),kind:'gate'}
+    yield {s,x:0,y:10.15,z:0,w:2*halfWidth+2.6,h:2.06,d:1.35,first:0,bins:16,palette:palette(s,-1),kind:'gate'}
   }
 
 }
@@ -59,40 +60,37 @@ function framePaint(first,end,width,api,pause){
     join(a,b);join(b,c);join(c,d0);for(let i=1;i<7;i++)tri(d0[0],d0[i],d0[i+1])
   }
   function frame(display){
-    const {x,y,z,w,h,d,palette:ink,kind}=display
-    // Panel plate fills the same measured extent as the reactive glass.
+    const {x,y,z,w,h,d,palette:ink}=display
+    // A compact instrument spans between load-bearing sculpted pylons.
+    // The open space above and below exposes the atmospheric horizon.
     block(x,y+h*.5,z,w,h,d,chassis,glass)
-    const border=kind==='gate'?.20:.32
-    for(const sign of [-1,1]){
-      block(x+sign*(w*.5+border*.5),y+h*.5,z,border,h+border*2,d+.14,chrome)
-      block(x,y+h*.5+sign*(h*.5+border*.5),z,w+border*2,border,d+.15,chrome)
-      // Amber/cyan marker slots are static guidance; spectrum never drives
-      // physical road markings, supports, silhouettes or directional cues.
-      block(x+sign*(w*.5+.15),y+h*.5,z,.12,h*.74,d+.22,ink)
-    }
-    block(x,y-.42,z,w+.7,.35,d+.46,dark,chrome)
-    // The light pipe belongs to the signal gantry's enclosure.
-    signal(kind==='gate'?2:((display.first+4)%16),15,()=>{
-      block(x,y+h+.32,z,w+1.10,.10,d+.38,ink)
-      block(x,y-.22,z,w+.40,.08,d+.33,ink)
-    })
-    if(kind==='gate'){
-      for(const sign of [-1,1]){
-        const X=sign*(half+2.45)
-        pier(X,0,1.72,2.1,-4,y+h+.6)
-        block(X-sign*1.35,y-.4,0,3.8,.34,2.2,chrome)
-        signal(sign<0?1:3,15,()=>block(X,y*.42,0,.18,y*.60,1.96,ink))
-        // Cantilever shoulders carry the sign across the deck; no strut
-        // extends below its measured safe deck clearance.
-        tri(p(X-sign*.2,y-.46,-1.0,chrome),p(X-sign*3.0,y-.46,-1.0,chrome),p(X-sign*.2,y-2.6,-1.0,lip))
+    for(const s of [-1,1]){
+      const X=s*(half+2.65)
+      pier(X,0,1.58,2.1,-4,y+h+.66,dark)
+      // Tapered polished support fins and angled braces carry the beam.
+      block(x+s*(w*.5+.08),y+h*.5,z,.20,h+.18,d+.18,chrome)
+      block(x,y+h*.5+s*h*.52,z,w+.37,.11,d+.20,s<0?lip:chrome)
+      signal(s<0?1:3,15,()=>block(X,y*.42,0,.18,y*.60,1.96,ink))
+      const A=[X,y-2.60,-.98],B=[X-s*1.35,y-.20,-.98],C=[X-s*3.2,y-.12,-.98]
+      face(A,B,C,[X,y-.35,-.98],chrome)
+      // Faceted tension arch built from a sequence of distinct coloured
+      // physical lengths, evenly rising to the shared roofline.
+      let prev
+      for(let j=0;j<=6;j++){
+        const t=j/6,Xj=s*(half+2.40)*(1-t),Yj=y+h+.55+1.00*Math.sin(t*Math.PI*.5)
+        const now=[p(Xj,Yj,-.76,chrome,.92),p(Xj,Yj-.24,-.76,lip),p(Xj,Yj,.76,chrome,.75),p(Xj,Yj-.24,.76,dark)]
+        if(prev){q(prev[0],prev[2],now[2],now[0]);q(prev[0],prev[1],now[1],now[0]);q(prev[2],prev[3],now[3],now[2])}
+        signal((s<0?j:10+j)%16,13,()=>{
+          if(j<6){
+            const T=(j+1)/6,A=s*(half+2.40)*(1-T),B=y+h+.55+1.00*Math.sin(T*Math.PI*.5)
+            face([Xj,Yj-.08,-.78],[A,B-.08,-.78],[A,B-.17,-.78],[Xj,Yj-.17,-.78],ink)
+          }
+        })
+        prev=now
       }
+      glow(s*(half+.5)/width,y-.55,z,0x88f5ff,1.45)
     }
-    // A few restrained white lamps frame the structure rather than putting
-    // an additive sprite over every audio bin.
-    if(kind==='gate'){
-      glow((x-w*.5)/width,y-.6,z,0x97eaff,2.1)
-      glow((x+w*.5)/width,y-.6,z,0x97eaff,2.1)
-    }
+    signal(2,15,()=>{block(x,y+h+.17,z,w+.55,.08,d+.24,ink);block(x,y-.22,z,w+.40,.08,d+.23,ink)})
   }
   // The illuminated conduits are only 18–22cm high. A 6m
   // chord follows their curve within a few cm, but shares each station
@@ -175,8 +173,8 @@ export function* paintBasslineSteps(first,end,width,api,pause){
   }
   for(const [s,k,id,factor,spread] of [[91,1,'pylon',1.18,7],[314,-1,'relay',1.0,12],
       [562,1,'pylon',1.16,23],[808,-1,'stack',.92,16],[1014,1,'pylon',1.26,9],
-      [1378,-1,'skyline',1.05,22],[1566,-1,'relay',1.10,14],[1811,1,'pylon',1.34,8],
-      [2162,1,'stack',.90,15],[2346,-1,'relay',1.02,13]]){
+      [1378,1,'skyline',1.05,22],[1566,-1,'relay',1.10,14],[1811,1,'pylon',1.34,8],
+      [2139,-1,'stack',.90,15],[2365,-1,'relay',1.02,13]]){
     if(s<first||s>=end)continue
     landmark(s,k,id,factor,spread,'far')
     if(pause?.())yield

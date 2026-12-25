@@ -26,8 +26,12 @@ export const bodyRuleset=contactRuleset+'-body2'
 export const crestRuleset=bodyRuleset+'-crest2'
 export const pivotRuleset=crestRuleset+'-pivot2'
 // The taxi Race-engine swap changes only eligible tuned solo inputs.
-export const ruleset=pivotRuleset+'-taxi2'
-export const hasTaxiTuneRules=version=>version===ruleset
+export const taxiRuleset=pivotRuleset+'-taxi2'
+// A rolling, physically settled drift can re-enter scoring after a spin.
+// Freeze earlier input tapes: this latch also participates in low-speed forces.
+export const ruleset=taxiRuleset+'-rejoin2'
+export const hasRollingRecoveryRules=version=>version===ruleset
+export const hasTaxiTuneRules=version=>version===taxiRuleset||hasRollingRecoveryRules(version)
 export const hasPivotRules=version=>version===pivotRuleset||hasTaxiTuneRules(version)
 export const hasCrestRules=version=>version===crestRuleset||hasPivotRules(version)
 export const hasBodyContactRules=version=>version===bodyRuleset||hasCrestRules(version)

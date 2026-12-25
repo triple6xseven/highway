@@ -5,7 +5,7 @@ import { initVehicle, stepVehicle } from './vehicle.js'
 import {gravity,touchdown,liftOff,airborneRotation} from './suspension.js'
 import { getSetup, validateTuning } from './profiles.js'
 import { createJudge } from './drift-score.js'
-import { hasTaxiTuneRules, hasPivotRules, hasContactRules, hasAirRules, hasAxleRules, hasDrive3Rules, hasEndRules, hasDriverSport, continuousSupport, hasWorkshopRules, firstRuleset, previousRuleset, presetName, ruleset, zxcRuleset, rulesetFor, scoreRulesetFor } from './version.js'
+import { hasRollingRecoveryRules, hasTaxiTuneRules, hasPivotRules, hasContactRules, hasAirRules, hasAxleRules, hasDrive3Rules, hasEndRules, hasDriverSport, continuousSupport, hasWorkshopRules, firstRuleset, previousRuleset, presetName, ruleset, zxcRuleset, rulesetFor, scoreRulesetFor } from './version.js'
 import {orbitalContact,orbitalAir} from './orbital-contact.js'
 
 const fraction=value=>Number.isFinite(value)?Math.min(1,Math.max(0,value)):1
@@ -55,7 +55,12 @@ function installDrive(race,preset,tuning,analog,version=ruleset){
     delete p.tumblePitch
     delete p.dynamics.endRate
   }
-  if(version!==firstRuleset && 'bestChain' in race)race.judge=createJudge(p)
+  if(version!==firstRuleset && 'bestChain' in race){
+    // Drift/Downhill share the ribbon solver, not the Highway brake-pivot
+    // controls. Independently allow a physically caught spin to release.
+    road.rollingRecovery=hasRollingRecoveryRules(version)
+    race.judge=createJudge(p)
+  }
   return true
 }
 

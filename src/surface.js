@@ -36,7 +36,8 @@ function makeRoadShader(reactive){return common+coverageGLSL+`
   varying float along;
   uniform float circuit, lapPosition, direction, passRoad, plaza;
 ${reactive?`  uniform float passPaint,musicPulse,musicBass,musicLevel,musicActive;
-  uniform float musicBands[16];
+  uniform float musicBands[16],musicRoadStation,musicRoadDirection;
+  uniform vec3 musicEnergy,musicPhase;
 `:`  uniform float passPaint,musicPulse;
 `}  varying vec2 crossSection;
   varying vec3 local;
@@ -59,10 +60,59 @@ ${reactive?`  }
     int hi=min(lo+1,15);
     return mix(musicBands[lo],musicBands[hi],fract(cell))*musicActive;
   }
+  const float musicTau=6.28318530718;
+  // All spatial periods divide the rolling 960m longitudinal UV interval,
+  // so its wrap cannot teleport a light pattern. Reversing the camera
+  // keeps the patterns anchored to the road, not to the screen.
   float basslineWave(float x,float s){
-    // A real transient moves the imprinted resonance in world coordinates;
-    // a sustained tone holds its pattern still, silence has no envelope.
-    return .55+.45*cos(s*.105-x*.93+musicBass*3.1-musicPulse*2.7);
+    float phase=s/48.-musicPhase.x-.10*cos(x*.67+musicTau*musicPhase.x);
+    return .5+.5*cos(musicTau*phase);
+  }
+  float basslineTrace(float x,float s,float aa){
+    // Midrange travels a succession of etched shoulder chevrons.
+    float p=s-32.*musicPhase.y+sign(x)*(abs(x)-4.07)*5.5;
+    return repeatStripe(p,8.,.66,max(aa,.64*fwidth(p)));
+  }
+  float basslineGlitter(float x,float s,float aa,vec3 grain){
+    float r=cos(musicTau*(s/3.2+x*1.72-musicPhase.z));
+    float q=cos(musicTau*(s/6.4-x*2.1+musicPhase.z));
+    float spark=smoothstep(.72,.96,max(0.,r)*max(0.,q));
+    // Fine treble glints disappear before they become subpixel aliases.
+    return spark*(1.-smoothstep(.20,.64,max(aa,1.9*fwidth(x))))*(.44+.56*grain.g);
+  }
+  vec3 basslineGloss(vec3 neon,float x,float s,float wet,vec3 grain,vec3 grit){
+    vec3 incoming=normalize(local-cameraPosition);
+    float grazing=1.-clamp(abs(incoming.y),0.,1.);
+    float fresnel=grazing*grazing*grazing;
+    float clearcoat=(.22+.42*wet)*(.46+.54*fresnel);
+    // Analytic chromatic night-sky reflection. Full mode reflects the
+    // actual sloping deck normal, perturbed by existing asphalt samples;
+    // simple mode keeps the cheap horizon sheen on resource-limited phones.
+    vec3 reflected=vec3(incoming.x,abs(incoming.y),incoming.z);
+    if(fullMirror>.5){
+      vec3 n=cross(dFdx(local),dFdy(local));
+      float lens=max(dot(n,n),.0000001);
+      reflected=reflect(incoming,n*inversesqrt(lens));
+      reflected.y=abs(reflected.y)+(grain.b-.5)*.060;
+      reflected.x+=(grit.g-.5)*.049;
+    }
+    float bearing=.5+.5*clamp(reflected.x,-1.,1.);
+    vec3 night=mix(vec3(.70,.14,.83),vec3(.085,.67,.95),bearing);
+    float skyBand=exp(-abs(reflected.y-.09)*5.4);
+    float arc=5.5*reflected.x;
+    float ripple=mix(cos(arc),cos(arc-musicTau*musicPhase.x),musicEnergy.x);
+    float veil=exp(-abs(reflected.y-.24-.032*ripple)*18.);
+    vec3 skylight=mix(horizonColor,night,.66)*skyBand+vec3(.32,.23,.79)*veil*(.32+.34*musicEnergy.x);
+    // Actual roadside display housings occupy +32m on the left and +84m
+    // on the right in every 120m section. Rough specular streaks follow
+    // those fixed world positions, not a random screen-space glint.
+    float station=x<0.?32.:84.;
+    float d=abs(mod(s-station+60.,120.)-60.);
+    float spread=5.8+9.2*fresnel+5.0*wet;
+    float streak=exp(-d*d/(spread*spread));
+    float shoulder=exp(-abs(abs(x)-4.62)*(.72+.42*(1.-fresnel)));
+    float luminous=.54+.28*musicEnergy.x+.20*musicEnergy.y;
+    return skylight*clearcoat+neon*shoulder*streak*(.13+.34*wet+.25*fresnel)*luminous;
 `:``}  }
   ${blackSunRoadGLSL}
   ${orbitalRoadGLSL}
@@ -107,17 +157,23 @@ ${reactive?`    else if(passPaint==6.)neon=mix(vec3(.075,.96,1.),vec3(1.,.12,.84
       // The vertical rail shares the continuous footprint with the curb.
       float seam=repeatStripe(s,4.,.044,alongAA);
       if(passPaint==6.){
-${reactive?`        // Black anodised rail, violet metal and recessed optical guides.
-        // Keep the guide visible in silence; actual music pushes coloured
-        // resonance into the trim and the closely adjoining metal.
-        float band=basslineBand(x);
-        float energy=musicActive*(.34*musicBass+.26*musicPulse+.26*musicLevel)+.14*band;
-        float wave=basslineWave(x,s);
-        col=vec3(.035,.018,.079)*(1.-.53*seam)+vec3(.065,.032,.104)*h;
-        col+=neon*(.68*stripe(h-.64,.031)+.24*exp(-abs(h-.64)*8.))*(.87+.28*energy);
-        col+=neon*(.11+.18*energy*wave)*stripe(h-.36,.041)*repeatStripe(s,7.,1.9,alongAA);
-        col+=neon*.16*energy*wave*exp(-abs(h-.58)*3.2);
-        col+=vec3(.60,.54,.79)*stripe(h-.15,.032)*repeatStripe(s,10.,.38,alongAA);
+${reactive?`        // Rounded metal catches the crest; a second segmented optical rib
+        // travels independently with the midrange instead of flickering
+        // both at the same brightness.
+        float mx=x*musicRoadDirection,ms=musicRoadStation+d*musicRoadDirection;
+        float band=basslineBand(mx);
+        float low=musicEnergy.x,mid=musicEnergy.y,high=musicEnergy.z;
+        float energy=musicActive*(.34*low+.26*musicPulse+.15*musicLevel)+.15*band+.10*mid;
+        float crest=smoothstep(.32,.82,basslineWave(mx,ms));
+        col=vec3(.035,.016,.079)*(1.-.53*seam)+vec3(.085,.040,.126)*h;
+        float expanded=.031+.022*low+.012*musicPulse;
+        col+=neon*(.69*stripe(h-.64,expanded)+.23*exp(-abs(h-.64)*8.))*(.86+.25*energy);
+        col+=neon*.16*low*crest*exp(-abs(h-.58)*3.2);
+        vec3 trace=mix(neon,vec3(.67,.46,1.),.37);
+        col+=trace*(.10+.42*mid*basslineTrace(mx,ms,alongAA))*stripe(h-.36,.041);
+        float spark=repeatStripe(ms-16.*musicPhase.z,3.2,.15,alongAA);
+        col+=vec3(.77,.73,1.)*high*spark*stripe(h-.49,.018)*.34;
+        col+=vec3(.65,.56,.83)*stripe(h-.15,.032)*repeatStripe(s,10.,.38,alongAA);
 `:`        // Brushed-black express rail, thin lighting in its recessed metal.
         // Energy is local to the strip; never flash the entire roadway.
         col=vec3(.057,.071,.112)*(1.-.48*seam)+vec3(.04,.04,.06)*h;
@@ -175,33 +231,51 @@ ${reactive?`          // Dark amethyst pavement and structured cold/hot light we
           // shoulders, fine metallic lane inlays and a separate beat strip.
 `}          float paint=repeatStripe(s,18.,2.7,alongAA);
           float seam=repeatStripe(s,12.,.055,alongAA);
-${reactive?`          float band=basslineBand(x);
-          float energy=musicActive*(.33*musicBass+.22*musicPulse+.24*musicLevel)+.21*band;
-          float wave=basslineWave(x,s);
-          float edgeBleed=exp(-abs(a-4.65)*1.42);
-          vec3 mineral=vec3(.035,.013,.081)+vec3(.061,.035,.115)*(grain.g+.33*fleck);
-          col=mineral*(1.-.13*tire)*(1.-.22*seam)+vec3(.064,.036,.134)*wet;
+${reactive?`          float mx=x*musicRoadDirection,ms=musicRoadStation+d*musicRoadDirection;
+          float band=basslineBand(mx);
+          float low=musicEnergy.x,mid=musicEnergy.y,high=musicEnergy.z;
+          float energy=musicActive*(.28*low+.18*musicPulse+.24*musicLevel)+.19*band+.11*mid;
+          float wave=basslineWave(mx,ms),edgeBleed=exp(-abs(a-4.65)*1.42);
+          vec3 mineral=vec3(.027,.011,.061)+vec3(.073,.033,.128)*(grain.g+.33*fleck);
+          col=mineral*(1.-.13*tire)*(1.-.22*seam)+vec3(.048,.025,.104)*wet;
           col+=vec3(.24,.22,.38)*light;
-          // Broad, bounded music-dependent chromatic sheen across the road.
-          // At zero energy both the moving pattern and the bloom vanish.
-          vec3 resonance=mix(vec3(.32,.23,.90),neon,.66);
-          col+=resonance*energy*(.18+.16*wet+.08*grain.g)*(.34+.66*wave);
-          col+=neon*edgeBleed*(.10+.17*wet+.18*energy*wave);
-          // Each lane is a different frequency range. Ink stays readable in
-          // standby, and a narrow resonance surrounds its metallic inset.
+          col+=basslineGloss(neon,mx,ms,wet,grain,grit);
+          // SUB BASS: a cross-road liquid wave widens under the kick, with
+          // curved luminous streams following each lane.
+          float crest=smoothstep(.20-.13*musicPulse,.90,wave);
+          float waveX=mx-.29*sin(musicTau*(ms/48.-musicPhase.x));
+          float laneDistance=min(abs(abs(waveX)-1.67),abs(abs(waveX)-3.34));
+          float expansion=.13+.34*low+.16*musicPulse;
+          float current=exp(-laneDistance*laneDistance/(expansion*expansion));
+          vec3 resonance=mix(vec3(.34,.20,.94),neon,.70);
+          col+=resonance*(.220+.150*wet)*low*crest*(.32+.68*current);
+          col+=resonance*(.078+.114*wet)*energy*(.40+.60*crest);
+          col+=neon*edgeBleed*(.10+.21*wet+.15*low*crest);
+          // MIDRANGE: moving segmented traces, rather than a brightness
+          // sinusoid. They do not occupy the driver's directional marks.
+          float trace=basslineTrace(mx,ms,alongAA);
+          float traceMask=(stripe(a-3.99,.22)+.65*stripe(a-3.02,.142)+.48*stripe(a-1.37,.12))*(1.-curb);
+          vec3 wire=mix(neon,vec3(.70,.50,1.),.42);
+          col+=wire*traceMask*trace*mid*(.39+.26*band);
+          col+=wire*exp(-abs(a-4.00)*7.)*trace*mid*(.06+.10*wet);
+          // TREBLE: fine, low-amplitude caustic glints in the clearcoat;
+          // separate phase, fading before the distant pixel grid.
+          float sparkle=basslineGlitter(mx,ms,alongAA,grit);
+          vec3 crystal=mix(vec3(.65,.45,1.),neon,.48);
+          col+=crystal*sparkle*high*(.17+.24*wet)*(.34+.66*max(current,edgeBleed));
+          // Metallic directional markings remain stable even at maximal
+          // audio energy. Their surrounding radiance breathes with music.
           float laneInk=stripe(a-1.67,.039)+stripe(a-3.34,.039);
           float laneHalo=exp(-12.*abs(a-1.67))+exp(-12.*abs(a-3.34));
           vec3 marker=mix(vec3(.74,.78,.96),mix(neon,vec3(.76,.60,1.),.24),.32+.25*band);
-          col+=marker*laneInk*paint*(.62+.20*energy*wave);
-          col+=neon*laneHalo*paint*(.04+.15*energy*wave);
+          col+=marker*laneInk*paint*(.64+.16*energy*crest);
+          col+=neon*laneHalo*paint*(.04+.14*low*crest);
           col+=vec3(.77,.60,1.)*(stripe(a-.050,.024)+stripe(a-.142,.024))*.64;
           col+=vec3(.68,.24,.92)*.07*exp(-abs(x)*2.8);
-          col=mix(col,vec3(.094,.042,.18)+vec3(.067,.038,.11)*fleck+neon*.06*energy,curb*.87);
+          col=mix(col,vec3(.094,.042,.18)+vec3(.067,.038,.11)*fleck+neon*.06*energy,curb*.84);
           col+=neon*(.64*stripe(a-4.70,.061)+.23*exp(-abs(a-4.70)*3.5))*(.85+.22*energy);
-          col+=neon*(.33+.36*energy*wave)*stripe(a-4.36,.055)*repeatStripe(s,9.,1.30,alongAA);
-          // Syncopated short shoulder panels reveal the spatial crest of
-          // the actual measured transient, never a clock-timed screen flash.
-          col+=neon*(.22+.40*energy*wave)*stripe(a-4.10,.046)*repeatStripe(s,6.,.48,alongAA);
+          col+=neon*(.33+.32*low*crest)*stripe(a-4.36,.055)*repeatStripe(s,9.,1.30,alongAA);
+          col+=wire*(.24+.38*mid*trace)*stripe(a-4.10,.046)*repeatStripe(s,6.,.48,alongAA);
 `:`          vec3 mineral=vec3(.068,.086,.129)+vec3(.071,.077,.102)*(grain.g+.33*fleck);
           col=mineral*(1.-.13*tire)*(1.-.19*seam)+vec3(.081,.109,.166)*wet;
           col+=vec3(.24,.27,.34)*light;
@@ -407,18 +481,38 @@ const roadShader=makeRoadShader(false),basslineRoadShader=makeRoadShader(true)
 // The road, architecture and sky borrow these exact uniform objects. A
 // frame cannot leave a last-loud value behind on a paused or different ride.
 const musicUnit=value=>Number.isFinite(value)?Math.min(1,Math.max(0,value)):0
-export function applyMusicScene(u,spectrum,enabled){
+export function applyMusicScene(u,spectrum,enabled,dt=0){
   const active=enabled===true&&spectrum?.active===true&&spectrum.bands?.length===16
   if(active){
     const bins=u.musicBands.value
-    for(let i=0;i<16;i++)bins[i]=musicUnit(spectrum.bands[i])
+    let low=0,mid=0,high=0
+    for(let i=0;i<16;i++){
+      const n=bins[i]=musicUnit(spectrum.bands[i])
+      if(i<4)low+=n
+      else if(i<10)mid+=n
+      else high+=n
+    }
     u.musicBass.value=musicUnit(spectrum.bass)
     u.musicPulse.value=musicUnit(spectrum.pulse)
     u.musicLevel.value=musicUnit(spectrum.level)
     u.musicActive.value=1
+    low=Math.max(u.musicBass.value,low*.25);mid/=6;high/=6
+    u.musicEnergy?.value.set(low,mid,high)
+    // Render delta is not a metronome: actual frequency energy determines
+    // movement. An idle frequency cannot move its own motif, and a suspended
+    // device never catches up with a sudden jump.
+    const elapsed=Number.isFinite(dt)&&dt>0&&dt<=.25?dt:0
+    const phase=u.musicPhase?.value
+    if(phase&&elapsed){
+      phase.x=(phase.x+elapsed*(.25*low+.10*u.musicPulse.value))%1
+      phase.y=(phase.y+elapsed*.42*mid)%1
+      phase.z=(phase.z+elapsed*.84*high)%1
+    }
   }else if(u.musicActive.value){
     u.musicBands.value.fill(0)
     u.musicBass.value=u.musicPulse.value=u.musicLevel.value=u.musicActive.value=0
+    u.musicEnergy?.value.set(0,0,0)
+    u.musicPhase?.value.set(0,0,0)
   }
   return active
 }
@@ -427,7 +521,7 @@ export function surface(scene,wasm,grain=asphalt()){
   const u={}
   for(const [name,value] of Object.entries({
     abyss:0,tideTime:0,tideMap:null,
-    passRoad:0,passPaint:0,musicPulse:0,musicBass:0,musicLevel:0,musicActive:0,musicBands:new Float32Array(16),plaza:0,wide:0,magic:0,dream:0,finishIn:-200,circuit:0,lapPosition:0,lift:0,detail:0,rough:grain,horizonColor:new T.Vector3(),submerged:0,nitro:0,run:0,resolution:new T.Vector2(),aspect:1,clock:0,horizon:.5,sun:.5,
+    passRoad:0,passPaint:0,musicPulse:0,musicBass:0,musicLevel:0,musicActive:0,musicBands:new Float32Array(16),musicEnergy:new T.Vector3(),musicPhase:new T.Vector3(),musicRoadStation:0,musicRoadDirection:1,plaza:0,wide:0,magic:0,dream:0,finishIn:-200,circuit:0,lapPosition:0,lift:0,detail:0,rough:grain,horizonColor:new T.Vector3(),submerged:0,nitro:0,run:0,resolution:new T.Vector2(),aspect:1,clock:0,horizon:.5,sun:.5,
     fullMirror:1,shadowRange:116,lampOrigin:new T.Vector4(),lampSpread:new T.Vector3(),
     scale:1,distanceM:0,flow:0,tail:new T.Vector3(),dusk:0,direction:1
   }))u[name]={value}
@@ -527,6 +621,10 @@ export function surface(scene,wasm,grain=asphalt()){
       road.material.needsUpdate=true
     }
     u.passPaint.value=pass>=11&&pass<=16?pass-10:0
+    if(musicRoad){
+      u.musicRoadStation.value=((course.station(s)%960)+960)%960
+      u.musicRoadDirection.value=course.direction
+    }
     u.lapPosition.value=s%(course?.length??1680)
     if(drift&&course){
       const divided=pass===15

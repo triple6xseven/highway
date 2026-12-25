@@ -9,6 +9,7 @@ import { haloBounds,trimHalo } from './touge-halo-window.js'
 import {makeFarPass} from './touge-far.js'
 import {makeOrbitalDistance} from './touge-orbital-distance.js'
 import {basslineStyle,paintBasslineSteps,makeBasslineMeters} from './course-design/bassline-highway-scenery.js'
+import {makeBasslineKinetic} from './course-design/bassline-kinetic.js'
 import {eclipseStyle,paintEclipseSteps,eclipseEmergence,eclipseRiseOffset,eclipseHeavy,eclipseMarks,eclipseHeroX,eclipseLodBlend,eclipseDistance,eclipseLodNear,eclipseLodFar} from './course-design/eclipse-cathedral-scenery.js'
 
 // Terrain is authored in route coordinates and batched into 120 m sections.
@@ -1104,7 +1105,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
   scene.add(valley,skyRoot)
   const sky=passSky(skyRoot,u),far=extension?null:makeFarPass(scene,u)
   const orbital=extension?null:makeOrbitalDistance(scene,u.valleyRange)
-  const meterLayer=makeBasslineMeters(scene,u)
+  const meterLayer=makeBasslineMeters(scene,u),kinetic=makeBasslineKinetic(scene,u)
   const chunks=Array(count)
   const stream=u.passStream??={resident:0,built:0}
   const solid=radialFade(new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),u.valleyRange)
@@ -1114,19 +1115,21 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
   let emergenceMaterials,bassMaterials
   function basslineMaterials(){
     const body=radialFade(new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),u.valleyRange)
-    const previous=body.onBeforeCompile,key=body.customProgramCacheKey()+'-bassline-luminous-architecture'
-    const quiet={value:new Float32Array(16)},silent={value:0}
+    const previous=body.onBeforeCompile,key=body.customProgramCacheKey()+'-bassline-kinetic-lit-architecture'
+    const quiet={value:new Float32Array(16)},silent={value:0},still={value:new T.Vector3()}
     body.customProgramCacheKey=()=>key
     body.onBeforeCompile=function(shader,renderer){
       previous.call(this,shader,renderer)
       Object.assign(shader.uniforms,{
         musicBands:u.musicBands??quiet,musicPulse:u.musicPulse??silent,
-        musicBass:u.musicBass??silent,musicLevel:u.musicLevel??silent
+        musicBass:u.musicBass??silent,musicLevel:u.musicLevel??silent,
+        musicEnergy:u.musicEnergy??still,musicPhase:u.musicPhase??still
       })
       shader.vertexShader=`
         attribute float bassSignal;
         uniform float musicBands[16],musicBass,musicLevel,musicPulse;
-        varying float bassGlow;
+        uniform vec3 musicEnergy,musicPhase;
+        varying float bassGlow,bassSweep,bassHue;
         float boundedMusic(float x){return x>=0.&&x<=1.?x:0.;}
       `+shader.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
         float energy=floor(bassSignal*.0625)/15.;
@@ -1134,16 +1137,32 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
         float frequency=boundedMusic(musicBands[int(bin+.5)]);
         float low=max(boundedMusic(musicBass),.25*(boundedMusic(musicBands[0])+boundedMusic(musicBands[1])+boundedMusic(musicBands[2])+boundedMusic(musicBands[3])));
         float pulse=boundedMusic(musicPulse),level=boundedMusic(musicLevel);
-        bassGlow=energy*clamp(.60*frequency+.42*low+.21*pulse+.12*level,0.,1.);
+        // Fixed world coordinates, so a parked observer sees the same
+        // continuous choreographed light travelling up a facade and along
+        // its physical seams. Each spatial wavelength follows one measured
+        // band's phase; if the meter is inactive there is no moving light.
+        vec3 E=clamp(musicEnergy,0.,1.);
+        vec3 P=6.2831853*musicPhase;
+        float vertical=sin(position.y*.36+position.z*.025-P.y+bin*.16);
+        float traverse=cos(position.x*.13+position.z*.082-P.x+bin*.24);
+        float glint=sin(position.y*1.17-position.z*.138+P.z+bin*.61);
+        float wave=.48+.52*traverse;
+        float scan=smoothstep(.22,.91,vertical);
+        float fine=smoothstep(.72,.97,glint);
+        bassGlow=energy*clamp(.49*frequency+.22*low+.17*pulse+.10*level+.26*E.x*wave,0.,1.);
+        bassSweep=energy*clamp(.60*E.y*scan+.28*E.z*fine+.10*pulse*wave,0.,1.);
+        bassHue=clamp(.48+.30*vertical+.19*traverse,0.,1.);
       `)
-      shader.fragmentShader='varying float bassGlow;\n'+shader.fragmentShader
+      shader.fragmentShader='varying float bassGlow,bassSweep,bassHue;\n'+shader.fragmentShader
         .replace('.72*hwRange,hwRange','.94*hwRange,.995*hwRange')
         .replace('#include <color_fragment>',`#include <color_fragment>
           // Real fascia, glazing, speaker cones, light pipes and trim.
           // Preserve their dark night-time design in silence; add energy
           // only to tagged physical surfaces instead of flashing the view.
           float e=clamp(bassGlow,0.,1.);
-          diffuseColor.rgb=diffuseColor.rgb*(1.+1.65*e)+e*vec3(.14,.025,.23);
+          vec3 spectral=mix(vec3(.08,.78,1.),vec3(1.,.06,.53),bassHue);
+          diffuseColor.rgb=diffuseColor.rgb*(1.+1.45*e)+e*vec3(.14,.028,.24)
+            +spectral*bassSweep*(.11+.30*e);
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.020,.008,.057),.47*smoothstep(.70*hwRange,.98*hwRange,length(hwEye)));
         `)
     }
@@ -1298,7 +1317,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     discard()
     far?.release(next)
     orbital?.release()
-    meterLayer.release()
+    meterLayer.release();kinetic.release()
     if(bassMaterials){bassMaterials.solid.dispose();bassMaterials=null}
     valley.traverse(node=>node.geometry?.dispose())
     stream.resident-=valley.children.length
@@ -1343,7 +1362,10 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     // frustum into the valley frame once, including a reversed lap.
     if(active===14)orbital?.update(sampler,course,station,behind,valley.matrix,eye,lap)
     else far?.update(active,sampler,valley.matrix,eye,lap)
-    if(active===16)meterLayer.update(sampler,course.halfWidth,valley.matrix,eye,lap)
+    if(active===16){
+      meterLayer.update(sampler,course.halfWidth,valley.matrix,eye,lap)
+      kinetic.update(sampler,course.halfWidth,valley.matrix,eye,lap)
+    }
     if(!anchor)camera.updateMatrixWorld()
     if(anchor&&viewProjection)pv.multiplyMatrices(viewProjection,valley.matrix)
     else pv.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(valley.matrix)
@@ -1491,7 +1513,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     scratch=null
     far?.release()
     orbital?.release()
-    meterLayer.release()
+    meterLayer.release();kinetic.release()
     if(bassMaterials){bassMaterials.solid.dispose();bassMaterials=null}
     return false
   }
@@ -1505,9 +1527,9 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     sky.parkGPU()
     far?.parkGPU()
     orbital?.parkGPU()
-    meterLayer.parkGPU()
+    meterLayer.parkGPU();kinetic.parkGPU()
   }
   update.release=release
-  update.loseFarGPU=()=>{sky.release();far?.lost();orbital?.lost();meterLayer.lost()}
+  update.loseFarGPU=()=>{sky.release();far?.lost();orbital?.lost();meterLayer.lost();kinetic.lost()}
   return update
 }

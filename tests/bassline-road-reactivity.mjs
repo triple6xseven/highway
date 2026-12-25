@@ -123,9 +123,35 @@ try{
     const held=capture(1,road,s,low,'pass',713.4)
     const restored=capture(1,road,s,quiet,'pass',782.3)
     const frames=[baseline,a,b,c,d,e,held,restored]
+    // Stationary, fixed-pose choreography. The camera, road pose, clock
+    // and spectrum are held; advance only audio-conditioned render delta.
+    // The three motifs must move independently, with no geometry upload.
+    const choreography=[],movementPhotos={}
+    const u=builds[1].road.u
+    for(let group=0;group<3;group++){
+      const frame={active:true,bands:Float32Array.from({length:16},(_,i)=>
+        group===0?Number(i<4):group===1?Number(i>=4&&i<10):Number(i>=10)),
+        bass:group===0?.85:0,pulse:0,level:.4}
+      after.applyMusicScene(u,null,false)
+      const start=capture(1,road,s,frame),initialPhase=u.musicPhase.value.toArray()
+      for(let tick=0;tick<36;tick++)after.applyMusicScene(u,frame,true,1/60)
+      const moved=capture(1,road,s,frame),phase=u.musicPhase.value.toArray()
+      const still=capture(1,road,s,frame,'pass',713.4)
+      choreography.push({group,initialPhase,phase,changed:compare(start,moved),hold:compare(moved,still),uploads:moved.uploads,draws:moved.draws})
+      const name=['bass-wave','mid-traces','treble-caustics'][group]
+      movementPhotos[name+'-start']=png(start.bytes);movementPhotos[name+'-moved']=png(moved.bytes)
+    }
+    const sustained={active:true,bands:new Float32Array(16).fill(.80),bass:.80,pulse:.13,level:.80}
+    after.applyMusicScene(u,sustained,true)
+    u.musicPhase.value.set(.99995,.99995,.99995)
+    const wrapA=capture(1,road,s,sustained)
+    u.musicPhase.value.set(.00005,.00005,.00005)
+    const wrapB=capture(1,road,s,sustained)
+    const quietAfter=capture(1,road,s,quiet)
     const rows={palette:compare(baseline,a),low:compare(a,b),bands:compare(b,c),peak:compare(a,d),scalar:compare(a,e),held:compare(b,held),restore:compare(a,restored),
+      choreography,phaseWrap:compare(wrapA,wrapB),quietAfter:compare(a,quietAfter),
       exactClassicSource,oldRoad:others,stats:frames.map(({draws,tris,uploads})=>({draws,tris,uploads})),gl:gl.getError(),lost:gl.isContextLost()}
-    const photos=Object.fromEntries([['old-quiet',baseline],['quiet',a],['low',b],['high',c],['peak',d]].map(([key,frame])=>[key,png(frame.bytes)]))
+    const photos={...movementPhotos,...Object.fromEntries([['old-quiet',baseline],['quiet',a],['low',b],['high',c],['peak',d]].map(([key,frame])=>[key,png(frame.bytes)]))}
     target.dispose();renderer.dispose();return {rows,photos}
   })
   assert.deepEqual(errors,[]);const {rows,photos}=result
@@ -142,4 +168,11 @@ try{
   assert.equal(rows.held.changed,0,'A sustained spectrum cannot invent a periodically animated beat')
   assert.equal(rows.restore.changed,0,'No sound restores exact original quiet frame')
   assert(rows.stats.every(s=>s.draws===1&&s.tris===rows.stats[0].tris&&s.uploads===0))
+  for(const row of rows.choreography){
+    assert(row.initialPhase.every(x=>x===0)&&row.phase[row.group]>0)
+    assert(row.phase.every((x,i)=>i===row.group||x===0))
+    assert(row.changed.changed>100&&row.hold.changed===0&&row.uploads===0&&row.draws===1)
+  }
+  assert(rows.phaseWrap.large<5&&rows.phaseWrap.mean<.3,'No visible jump at the wrapped phase seam')
+  assert.equal(rows.quietAfter.changed,0,'Mute resets the moving visual field exactly')
 }finally{await browser?.close();await server.close();await rm(cache,{recursive:true,force:true})}

@@ -1,18 +1,22 @@
 // Bassline Highway: chromatic midnight above a living neon metropolis.
-// The atmosphere and windows breathe on different frequency bands. The
-// radio affects bounded emission and the shape of the aurora, not exposure,
+// A colossal Frequency Star rises over the skyline. The radio animates
+// solar plasma, chromatic corona waves and the atmosphere, not exposure,
 // camera motion, physics or the driver's ability to read the road.
 export const basslineSkyPalette=Object.freeze([0x211c58,0xb046e4,0x140b38,'Bassline Highway · Electric midnight'])
 
 export function basslineMusicUniforms(u={}){
   return {
     musicBass:u.musicBass??{value:0},musicLevel:u.musicLevel??{value:0},
-    musicPulse:u.musicPulse??{value:0},musicBands:u.musicBands??{value:new Float32Array(16)}
+    musicPulse:u.musicPulse??{value:0},musicBands:u.musicBands??{value:new Float32Array(16)},
+    // Shared, energy-driven phase clocks. Isolated/older renderers retain
+    // a quiet zero fallback, without allocating anything per frame.
+    musicEnergy:u.musicEnergy??{value:new Float32Array(3)},musicPhase:u.musicPhase??{value:new Float32Array(3)}
   }
 }
 export const basslineMusicGLSL=`
   uniform float musicBass,musicLevel,musicPulse;
   uniform float musicBands[16];
+  uniform vec3 musicEnergy,musicPhase;
   vec4 basslineEnergy(){
     float low=clamp(max(musicBass,(musicBands[0]+musicBands[1]+musicBands[2]+musicBands[3])*.25),0.,1.);
     float mid=clamp((musicBands[4]+musicBands[5]+musicBands[6]+musicBands[7]+musicBands[8]+musicBands[9])*.166667,0.,1.);
@@ -44,89 +48,167 @@ export const basslineSkyGLSL=`
     return step(.969,seed)*(1.-smoothstep(.028,.075+aa,d))*.54;
   }
 
+  // The sun axis is part of the world, not a screen overlay or one of
+  // the near roadside assets. The warm/cool composition has a real east
+  // and west; a corner reveals different clouds without repositioning it.
+  vec3 bassSolarAxis(){return normalize(vec3(.045,.092,-1.));}
+  vec3 bassMotion(vec4 beat){return max(beat.xyz*.68,clamp(musicEnergy,0.,1.));}
+  vec3 bassPhases(){return bassTau*fract(musicPhase);}
+  float bassGlow(float distance,float width){return exp(-abs(distance)*width);}
+  float bassSlice(float y,float middle,float thick,float aa){return 1.-smoothstep(thick-aa,thick+aa,abs(y-middle));}
+
   vec3 bassAtmosphere(vec3 r,float az,vec4 beat){
     float y=r.y;
-    float facing=.5+.5*dot(r.xz,normalize(vec2(.09,-1.)));
-    float longitude=.5+.5*sin(az+.25);
-    vec3 cyan=vec3(.085,.67,.91),violet=vec3(.49,.12,.89),rose=vec3(.95,.12,.48);
-    vec3 glow=mix(rose,cyan,smoothstep(.15,.80,longitude));
-    vec3 zenith=mix(vec3(.045,.018,.14),vec3(.10,.055,.26),facing);
-    float horizon=exp(-abs(y-.032)*5.5);
-    float plasma=exp(-abs(y-.096-.033*sin(az*3.+.2))*14.);
-    vec3 sky=zenith+glow*horizon*(.52+.15*facing+.075*beat.w)+violet*plasma*.16;
-
-    // Two translucent curtains follow the skyline like charged clouds.
-    // Bass changes the height/width of a long wave; mids and highs change
-    // different layers of plasma filaments. Nothing blinks as a solid sheet.
-    float slow=clock*.038;
-    vec2 noiseUV=vec2(az/bassTau*3.+slow*.012,y*1.35);
-    vec3 grain=texture2D(rough,noiseUV+vec2(.31,.07)).rgb;
-    float wave=sin(az*2.+.45+slow*.32)+.43*sin(az*5.-.8-slow*.16);
-    float centre=.20+.062*wave+.020*beat.x*wave;
-    float ripple=(grain.b-.5)*(.038+.014*beat.x);
-    float distance=y-centre+ripple;
-    float veil=exp(-abs(distance)*(14.-3.5*beat.x));
-    float filament=exp(-abs(distance+.019+.021*sin(az*8.+.7))*48.);
-    float ribs=.52+.48*sin(az*11.+grain.g*4.+slow*.25);
-    vec3 aurora=mix(vec3(.17,.95,.81),vec3(.48,.25,1.),.5+.5*sin(az*2.-.42));
-    sky+=aurora*veil*(.34+.16*beat.x+.04*beat.w)*mix(.48,1.,ribs);
-    sky+=aurora*filament*(.39+.20*beat.y)*(.64+.36*grain.r);
-    float fold=exp(-abs(distance-.055-.022*sin(az*4.-slow*.13))*32.);
-    sky+=mix(vec3(.82,.18,.89),vec3(.11,.83,1.),longitude)*fold*(.19+.13*beat.y)*(.58+.42*ribs);
-    float arc=.37+.054*cos(az*2.-.7)+.025*sin(az*6.+slow*.18);
-    float upper=exp(-abs(y-arc+(grain.r-.5)*.045)*25.);
-    float sparks=exp(-abs(y-arc-.024)*69.)*(.44+.56*grain.g);
-    sky+=mix(vec3(.75,.16,.66),vec3(.32,.44,1.),longitude)*upper*(.16+.15*beat.y);
-    sky+=vec3(.36,.65,1.)*sparks*(.14+.15*beat.z);
-    sky+=vec3(.66,.83,1.)*bassStars(vec2(az/bassTau*900.,y*300.))*smoothstep(.12,.29,y)*(.76+.24*beat.z);
+    vec3 pole=bassSolarAxis();
+    float facing=.5+.5*dot(normalize(r.xz+vec2(.0001)),normalize(pole.xz));
+    float warm=pow(facing,4.4);
+    vec3 energy=bassMotion(beat),phase=bassPhases();
+    float slow=clock*.045;
+    float haze=exp(-max(0.,y+.042)*3.45);
+    vec3 dusk=mix(vec3(.055,.31,.76),vec3(.91,.077,.42),warm);
+    vec3 night=mix(vec3(.049,.024,.20),vec3(.13,.035,.28),warm);
+    vec3 sky=mix(night,dusk,.95*haze);
+    float solar=max(0.,dot(r,pole));
+    // A broad permanent warm sky from the star; preserve saturated dark
+    // blues off-axis. The single bass accent does not change exposure.
+    sky+=vec3(.19,.027,.089)*pow(solar,7.)*(.75+.25*haze);
+    sky+=vec3(.11,.14,.36)*exp(-abs(y-.38)*4.)*(1.-warm)*.52;
+    // Three advecting elongated noise fields, sharing the published grain
+    // texture. Different spatial frequencies give believable cloud scales,
+    // scalloped strata, grazing light and soft shadow instead of flat bars.
+    vec2 uv=vec2(az/bassTau*3.+fract(slow*.012),y*1.35);
+    vec3 broad=texture2D(rough,uv+vec2(.29,.06)).rgb;
+    vec3 grain=texture2D(rough,vec2(az/bassTau*2.+fract(slow*.021),y*5.7)+vec2(.17,.48)).rgb;
+    float folds=texture2D(rough,vec2(az/bassTau*4.-fract(slow*.016),y*9.3)+vec2(.39,.17)).b;
+    float curl=sin(az*2.+.72+slow)+.40*sin(az*5.-.7-slow*.5);
+    float crest=.345+.052*curl+.028*energy.x*sin(4.*az+phase.x)+.035*(broad.b-.5);
+    float cloud=y-crest;
+    float field=grain.b*.53+grain.g*.26+folds*.21;
+    float deck=exp(-abs(cloud)*(10.5-2.0*energy.x));
+    float shadow=deck*smoothstep(.38,.72,field);
+    vec3 twilight=mix(vec3(.14,.25,.58),vec3(.49,.05,.30),warm);
+    sky=mix(sky,twilight,shadow*.62);
+    float ribbons=deck*smoothstep(.46,.69,field);
+    float silver=deck*bassGlow(field-.565,29.);
+    vec3 lit=mix(vec3(.13,.74,1.),vec3(1.,.18,.52),warm);
+    sky+=lit*ribbons*(.40+.13*energy.y)+lit*silver*(.23+.13*energy.z);
+    // Long, twisted bright stratum, like a magnetic ribbon grazing the
+    // planet's horizon. Bass bends its long curve; mids advect folds and
+    // highs animate the thin iridescent filaments rather than flash the sky.
+    float wind=.16+.045*sin(az*3.+.6+slow*.43)+.019*sin(az*7.-slow*.38);
+    float layer=y-wind+(broad.b-.5)*.069+.018*energy.x*sin(az*4.-phase.x);
+    float veil=exp(-abs(layer)*(15.-3.2*energy.x));
+    float fiber=.57+.43*sin(az*19.+grain.g*7.+energy.y*.8*sin(phase.y)+slow*.58);
+    float iridescence=.5+.5*sin(az*3.+slow*.19+2.6*(broad.g-.5));
+    vec3 plasma=mix(vec3(.69,.17,.95),mix(vec3(.19,.85,1.),vec3(1.,.29,.70),.26+.54*warm),iridescence);
+    sky+=plasma*veil*(.22+.16*energy.x)*(.68+.32*fiber);
+    float strand=bassGlow(layer-.020*sin(az*11.+slow*.68+phase.y),57.);
+    float needle=bassGlow(layer+.020+.009*sin(az*19.-phase.z),105.);
+    sky+=plasma*strand*(.19+.20*energy.y)*(.63+.37*folds);
+    sky+=vec3(.53,.71,1.)*needle*(.075+.16*energy.z)*(.48+.52*fiber);
+    // Distinct opal arc crosses the softer magenta decks. It is an
+    // atmospheric front with textured banks, not a second flat halo.
+    float aurora=y-(.315+.056*cos(az*2.+.41+slow*.32)+.018*sin(az*5.-slow*.24));
+    aurora+=(grain.b-.5)*.069+.018*energy.y*sin(az*7.+phase.y);
+    float opalFog=bassGlow(aurora,19.)*smoothstep(.34,.71,field);
+    float opalThread=bassGlow(aurora+.018,62.)*(.46+.54*folds);
+    vec3 opal=mix(vec3(.17,.73,1.),vec3(.87,.41,1.),.3+.38*warm);
+    sky+=opal*(opalFog*(.40+.12*energy.y)+opalThread*(.21+.15*energy.z));
+    // Thin stretched upper cirrus marks remain visible at quiet. Their
+    // cooler edges help the sun read as a genuinely hot central landmark.
+    float highCloud=y-(.56+.048*cos(az*3.-.4+slow*.25));
+    float cirrus=exp(-abs(highCloud)*15.)*smoothstep(.42,.73,field);
+    sky+=mix(vec3(.22,.38,.9),vec3(.65,.12,.58),warm)*cirrus*(.38+.10*energy.y);
+    float stars=bassStars(vec2(az/bassTau*900.,y*300.));
+    sky+=vec3(.72,.86,1.)*stars*smoothstep(.17,.48,y)*(1.-shadow*.6)*(.85+.15*energy.z);
     return sky;
   }
 
-  // A giant chrome-vinyl moon: real spherical shading, grooves and
-  // refracted apertures, not a flat screen-space graphic. Bass and pulse
-  // expand two broken rings by a few percent while its orbit stays fixed.
-  vec3 bassMoon(vec3 sky,vec3 r,vec4 beat){
-    vec3 pole=normalize(vec3(.048,.151,-1.));
+  // Frequency Star — an enormous molten orb with a continuously moving
+  // chromatic magnetic corona. The bass gently expands its radius and
+  // pushes concentric shockwaves outward; mids twist the plasma loops;
+  // treble excites only thin radial strands. Never use a full-frame flash.
+  vec3 bassSun(vec3 sky,vec3 r,vec4 beat){
+    vec3 pole=bassSolarAxis();
     float toward=dot(r,pole);
-    if(toward<.89)return sky;
+    if(toward<.81)return sky;
     vec3 right=normalize(cross(pole,vec3(0.,1.,0.)));
-    vec2 q=vec2(dot(r,right),dot(r,cross(right,pole)))/(toward*.168);
-    float d=length(q),aa=max(.0016,.72*fwidth(d));
-    float pulse=basslinePulse();
-    float flare=exp(-(3.35-.34*beat.x)*max(0.,d-1.));
-    float angle=atan(q.y,q.x);
-    vec3 corona=mix(vec3(.85,.12,.69),vec3(.16,.76,1.),smoothstep(-.5,.7,q.y));
-    sky+=corona*flare*(.32+.13*beat.x+.06*pulse);
-    float shell=1.10+.024*beat.x+.008*pulse;
-    float rail=exp(-abs(d-shell)*(110.-19.*beat.x))*smoothstep(-.15,.42,sin(angle+.44));
-    float outer=exp(-abs(d-(1.26+.021*beat.y))*147.)*smoothstep(.15,.6,cos(angle-1.28));
-    float groove=exp(-abs(d-(1.17+.012*beat.z))*171.)*smoothstep(.15,.74,sin(angle-1.1));
-    sky+=vec3(.14,.81,1.)*rail*(.64+.23*beat.x)+vec3(1.,.22,.72)*outer*(.55+.18*beat.y)
-      +vec3(.37,.57,1.)*groove*(.40+.21*beat.z);
+    vec3 energy=bassMotion(beat),phase=bassPhases();
+    float pulse=basslinePulse(),slow=clock*.14;
+    float expansion=1.+.065*energy.x+.008*pulse;
+    // More than twice the old moon's projected area. Keep the low centre
+    // above the city, with a bright unobscured equator on the chase view.
+    vec2 q=vec2(dot(r,right),dot(r,cross(right,pole)))/(toward*.245*expansion);
+    float d=length(q),aa=max(.0016,.75*fwidth(d));
+    float phi=atan(q.y,q.x),outside=max(0.,d-1.);
+    if(d>2.65)return sky;
+    vec3 ember=vec3(1.,.255,.18),gold=vec3(1.,.75,.31),pink=vec3(1.,.10,.48),violet=vec3(.58,.14,1.),ice=vec3(.19,.78,1.);
+    vec3 corona=mix(ember,pink,.5+.5*sin(phi-.45));
+    float halo=exp(-outside*(3.28-.48*energy.x));
+    float outerHalo=exp(-outside*6.8);
+    sky+=corona*halo*(.32+.095*energy.x+.012*pulse)+gold*outerHalo*.12;
+    // A magnetic field of individually bent radial streamers, broad low
+    // lobes with fine high-energy filaments and chromatic outer edges.
+    float twist=phi+.115*sin(phi*6.-d*3.4+slow+.28*energy.y*sin(phase.y));
+    float solarWind=.5+.5*sin(twist*13.+.74*sin(phi*5.+slow*.65)-d*4.8);
+    float stream=pow(solarWind,5.)*exp(-outside*(5.6-1.05*energy.x));
+    float finePhase=twist*41.-d*13.+slow*.87+energy.z*.8*sin(phase.z);
+    float fine=pow(.5+.5*sin(finePhase),7.)*exp(-outside*8.6)*(1.-smoothstep(.75,2.4,fwidth(finePhase)));
+    float lobe=.27+.73*pow(.5+.5*cos(phi*5.+.43*sin(phi*3.-slow)+energy.y*.8*sin(phase.y)),2.);
+    float flareMask=smoothstep(.985,1.055,d)*(1.-smoothstep(1.47,1.94,d));
+    sky+=mix(ember,gold,solarWind)*stream*lobe*flareMask*(.57+.22*energy.y);
+    sky+=mix(pink,ice,.5+.5*sin(phi*4.-slow*.7))*fine*flareMask*(.22+.40*energy.z);
+    // Separate concentric rings, with continuously travelling wavefronts.
+    // Their width/phase move more than emission, so they read as animated
+    // objects even at moderate listening volume, not equalizer columns.
+    float wave=sin(phi*5.+slow*.72+energy.y*.9*sin(phase.y));
+    float ringshift=.055*energy.x+.007*pulse;
+    float ring1=1.095+ringshift+.011*wave+.013*energy.y*sin(phi*9.-phase.y);
+    float ring2=1.245+ringshift*1.3+.021*sin(phi*3.-slow*.49+energy.x*.7*sin(phase.x));
+    float ring3=1.435+ringshift*1.58+.014*sin(phi*7.+slow*.31);
+    float t1=bassGlow(d-ring1,74.-15.*energy.x),t2=bassGlow(d-ring2,91.-14.*energy.x);
+    float t3=bassGlow(d-ring3,113.);
+    float sweep=.40+.60*pow(.5+.5*cos(phi*2.-slow*.75-phase.y),2.);
+    float chro=.5+.5*sin(phi*2.+.9+slow*.28);
+    sky+=mix(gold,pink,chro)*t1*(.73+.16*energy.x);
+    sky+=mix(pink,ice,chro)*t2*(.38+.27*energy.y)*(.64+.36*sweep);
+    sky+=mix(violet,ice,1.-chro)*t3*(.30+.24*energy.z)*(.42+.58*sweep);
+    // A coherent expanding ripple train lives exclusively outside the
+    // solar edge. Every frequency phase is periodic and never adds jitter.
+    float wavePhase=(d-1.04)*23.-slow*3.8-phase.x;
+    float ripple=pow(.5+.5*cos(wavePhase+.31*sin(phi*3.)),9.);
+    ripple*=smoothstep(1.02,1.10,d)*(1.-smoothstep(1.42,1.79,d));
+    ripple*=1.-smoothstep(.8,2.7,fwidth(wavePhase));
+    sky+=mix(ember,pink,chro)*ripple*(.09+.38*energy.x);
     float disk=1.-smoothstep(1.-aa,1.+aa,d);
     if(d>1.+aa)return sky;
-    vec3 n=vec3(q,sqrt(max(0.,1.-d*d)));
-    vec3 stone=texture2D(rough,q*.37+.56).rgb;
-    float clouds=texture2D(rough,q*.88+.21).b;
-    float latitude=.957*q.y+.29*q.x;
-    float slopeAA=max(.002,.66*fwidth(latitude));
-    float gap=1.-smoothstep(.013-slopeAA,.013+slopeAA,abs(latitude+.06));
-    gap=max(gap,1.-smoothstep(.022-slopeAA,.022+slopeAA,abs(latitude+.208)));
-    gap=max(gap,1.-smoothstep(.031-slopeAA,.031+slopeAA,abs(latitude+.358)));
-    gap=max(gap,1.-smoothstep(.041-slopeAA,.041+slopeAA,abs(latitude+.522)));
-    gap=max(gap,1.-smoothstep(.054-slopeAA,.054+slopeAA,abs(latitude+.710)));
-    gap=max(gap,1.-smoothstep(.063-slopeAA,.063+slopeAA,abs(latitude+.910)));
-    float plate=mix(.88,1.,smoothstep(.23,.71,stone.b));
-    vec3 face=mix(vec3(1.,.25,.67),vec3(.29,.83,1.),smoothstep(-.74,.64,latitude));
-    face=mix(face,vec3(.95,.98,1.),.39*smoothstep(.35,.91,latitude));
-    float terrain=.89+.16*plate+.06*clouds-.15*smoothstep(.50,.73,stone.g);
-    float ringWave=sin(d*141.-.32*sin(angle*4.));
-    float ringInk=pow(.5+.5*ringWave,7.)*(1.-smoothstep(.09,.45,fwidth(d)*141.));
-    face*=terrain*(.78+.22*n.z);
-    face+=corona*(.06+.045*beat.z)*ringInk;
-    float rim=pow(1.-n.z,5.);
-    face+=vec3(.43,.64,.97)*rim*(.46+.10*beat.z);
-    return mix(sky,face,disk*(1.-gap));
+    float nz=sqrt(max(0.,1.-d*d));
+    // The upper plate is incandescent amber, not blue stone. A pair of
+    // slowly circulating convection fields creates textured faculae and
+    // narrow magnetic filaments in a clean, unmistakable synthwave disc.
+    vec2 advect=vec2(cos(slow*.29),sin(slow*.29))*.035;
+    vec3 flow=texture2D(rough,q*.41+.52+advect).rgb;
+    vec3 cell=texture2D(rough,q*.85+.21-advect+vec2(.019,.011)*energy.y*sin(phase.y)).rgb;
+    float field=flow.b*.66+cell.g*.34;
+    float latitude=q.y+.040*sin(q.x*3.+slow)+.012*energy.y*sin(q.x*11.+phase.y);
+    vec3 face=mix(vec3(1.,.095,.38),vec3(1.,.52,.095),smoothstep(-.74,.33,latitude));
+    face=mix(face,vec3(1.,.98,.70),smoothstep(.16,.94,latitude));
+    face*=.91+.13*smoothstep(.23,.77,field)+.04*nz;
+    float hot=bassGlow(field-.56,31.)*(.30+.70*cell.b);
+    face+=gold*hot*(.07+.10*energy.y);
+    float loop=sin(phi*5.+4.7*d-2.3*field+slow*.35+energy.y*.6*sin(phase.y));
+    face+=vec3(.19,.045,.02)*pow(.5+.5*loop,9.)*cell.b;
+    face+=vec3(1.,.23,.14)*pow(1.-nz,5.)*.26;
+    // Lower chromatic scan slices, curved subtly by convection, rather
+    // than the menu's exact flat bands or the previous diagonal moon cuts.
+    float cutY=q.y+.027*sin(q.x*3.+slow*.38)+.009*energy.x*sin(q.x*7.+phase.x);
+    float rowAA=max(.002,.72*fwidth(cutY));
+    float gap=bassSlice(cutY,-.195,.012,rowAA);
+    gap=max(gap,bassSlice(cutY,-.366,.020,rowAA));
+    gap=max(gap,bassSlice(cutY,-.548,.028,rowAA));
+    gap=max(gap,bassSlice(cutY,-.742,.041,rowAA));
+    gap=max(gap,bassSlice(cutY,-.924,.045,rowAA));
+    return mix(sky,clamp(face,0.,1.),disk*(1.-gap*.97));
   }
 
   // The farther skyline is lit by the atmospheric veil. Broad silhouettes,
@@ -216,7 +298,7 @@ export const basslineSkyGLSL=`
     if(r.y<=-.18)return floorInk;
     float az=atan(r.x,-r.z),y=r.y;
     vec4 beat=basslineEnergy();
-    vec3 sky=bassMoon(bassAtmosphere(r,az,beat),r,beat);
+    vec3 sky=bassSun(bassAtmosphere(r,az,beat),r,beat);
     sky=bassDistantCity(sky,az,y,beat);
     if(y<.242){
       float aa=max(.001,.85*fwidth(y));

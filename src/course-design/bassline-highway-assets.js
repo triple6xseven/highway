@@ -12,10 +12,10 @@ function words(encoded,signed){
 export const basslineAssetBounds=Object.freeze(Object.fromEntries(
   Object.entries(raw).filter(([name])=>!name.endsWith('-lod')).map(([name,a])=>[name,Object.freeze(a.bounds.map(range=>range[1]-range[0]))])))
 // Semantic lighting registration from the exact authored finish and the
-// physical module. Low drivers, midrange and tweeters retain their own bins;
+// physical module. Low, middle and upper concentric rotors retain their own bins;
 // windows are arranged by storey and façade, not random flashing pixels.
 const emissive=new Set([0x47f3ff,0xff4cbd,0xffa45d,0xffecdf,0xad6dff])
-const chrome=new Set([0xa195d4,0xd0bced,0x756da9,0x6650ae])
+const chrome=new Set([0xa2a6bd,0xd5c4d9,0x6f578e,0x56408e])
 export function basslineAssetSignal(kind,x,y,color){
   let bin
   if(kind==='stack')bin=(y<6.88?0:y<12.1?6:11)+(x<0?1:3)
@@ -25,7 +25,7 @@ export function basslineAssetSignal(kind,x,y,color){
   else if(kind==='skyline')bin=4+Math.floor(Math.abs(x*.51+y*.7))%12
   else bin=Math.min(15,Math.floor(Math.abs(x+6)*1.25))
   // Deliberate, restrained whole-building pulse, stronger on light
-  // strips, speaker cones and machined chrome than on wall backing.
+  // strips, vinyl grooves and machined chrome than on wall backing.
   const strength=emissive.has(color)?15:chrome.has(color)?6:color===0x24478c?8:4
   return bin+strength*16
 }

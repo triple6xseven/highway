@@ -1,0 +1,246 @@
+import * as T from 'three'
+import {coverageGLSL} from '../visibility.js'
+
+// A sculpture garden commissioned by the stations on the expressway. Each
+// district has three instruments: the signal crowns, folded wave ribbons and
+// crystal relays. Real bass, middle and treble energy drive distinct geometry;
+// their silhouettes and materials are still intentional when the radio is off.
+// This entire 2.4km layer is one opaque, depth-tested indexed draw, not a
+// network of independently animated meshes, emitters, point lights or clocks.
+const tau=2*Math.PI
+const metal=[0x30294f,0x645d9e,0xb7c9ea,0x201c39]
+const warm=[0xffa474,0xff62bd,0x9b75ff],cool=[0x46f9ff,0x65ffd2,0xa0adff]
+const stations={
+  tower:[86,300,460,716,962,1196,1470,1748,2002,2246],
+  ribbon:[160,352,588,844,1082,1318,1594,1854,2114,2324],
+  crystal:[36,224,515,652,900,1148,1394,1678,1916,2172]
+}
+const order=['tower','ribbon','crystal']
+// Public design anchors and conservative horizontal motion envelopes also
+// serve the spatial proof. Offset is measured from the real driving deck; no
+// tuning of route physics or other modes is needed to place these instruments.
+export function* basslineKineticAnchors(halfWidth){
+  for(const [kindIndex,kind] of order.entries()){
+    const offset=[59.6,42.6,36.6][kindIndex],radius=[17,22,17][kindIndex]
+    for(const [i,s] of stations[kind].entries()){
+      const side=(i+kindIndex)%2?1:-1
+      const x=side*(halfWidth+offset+(i%3-1)*3),scale=.92+(i%4)*.06
+      yield {kind,s,x,side,scale,radius:radius*scale,i}
+    }
+  }
+}
+
+// Builder stores vertices in each instrument's local frame. Per-vertex station
+// anchor and orientation permit cyclic nearest-lap placement in the shader,
+// just like the roadside meters, with no dynamic uploads or CPU matrix arrays.
+export function buildBasslineKinetic(sampler,halfWidth){
+  const positions=[],colors=[],anchors=[],bases=[],signals=[],indices=[]
+  const color=new T.Color(),origin=new T.Vector3()
+  let ax=0,ay=0,az=0,C=1,S=0,scale=1
+  let movement=0,bin=0,group=0
+  function at(mark,y=0,yaw=0){
+    const {s,x}=mark
+    sampler.point(s,x,origin)
+    scale=mark.scale;ax=origin.x;ay=origin.y+y*scale;az=origin.z
+    const theta=sampler.heading(s)+yaw
+    C=Math.cos(theta);S=Math.sin(theta)
+  }
+  function mode(kind,frequency=0,bandGroup=0){movement=kind;bin=frequency;group=bandGroup}
+  function v(x,y,z,ink,glow=0,shade=1){
+    const q=positions.length/3
+    positions.push(x*scale,y*scale,z*scale)
+    color.setHex(ink).multiplyScalar(shade)
+    colors.push(color.r,color.g,color.b);anchors.push(ax,ay,az);bases.push(C,S)
+    signals.push(movement,bin,group,glow)
+    return q
+  }
+  const face=(a,b,c)=>indices.push(a,b,c)
+  const quad=(a,b,c,d)=>indices.push(a,b,c,a,c,d)
+  // Deliberately bevel the plinths rather than using a floating sphere or a
+  // glowing billboard. Alternating reflective facets read as ceramic alloy.
+  function pedestal(rows,sides=8){
+    let last
+    for(const [y,r,ink,glow=0] of rows){
+      const ring=[]
+      for(let j=0;j<sides;j++){
+        const a=tau*(j+.5)/sides
+        ring.push(v(Math.cos(a)*r,y,Math.sin(a)*r,ink,glow,.65+.13*(j%4)))
+      }
+      if(last)for(let j=0;j<sides;j++)quad(last[j],last[(j+1)%sides],ring[(j+1)%sides],ring[j])
+      else for(let j=1;j<sides-1;j++)face(ring[0],ring[j+1],ring[j])
+      last=ring
+    }
+    for(let j=1;j<sides-1;j++)face(last[0],last[j],last[j+1])
+  }
+  function ring(radius,width,segments,tilt,phase,ink,accent){
+    // Triangular section: chrome outside, an enamel band and a narrow
+    // phosphor edge. The wedge glints as the real hoop tilts, even unlit.
+    const start=positions.length/3
+    const co=Math.cos(tilt),si=Math.sin(tilt)
+    for(let j=0;j<segments;j++){
+      const a=tau*j/segments+phase,arc=j%9
+      for(const [k,[rr,z]] of [[-width*.7,.24],[width*.62,.02],[-width*.24,-.55]].entries()){
+        const x=(radius+rr)*Math.cos(a),y=(radius+rr)*Math.sin(a)
+        const paint=k===0?(arc<3?accent:ink):k===1?metal[2]:ink
+        v(x,y*co-z*si,y*si+z*co,paint,k===0?(arc<3?1:.52):k===1?.06:.28,k===1?.73:1)
+      }
+    }
+    for(let j=0;j<segments;j++)for(let k=0;k<3;k++)quad(start+j*3+k,start+((j+1)%segments)*3+k,start+((j+1)%segments)*3+(k+1)%3,start+j*3+(k+1)%3)
+  }
+  function tower(mark,ink,accent){
+    mode(0);at(mark,0,mark.side*.20)
+    // Grounded support (negative footing belongs inside the distant valley),
+    // waist, luminous collar and tapered spire underneath the two gyroscopes.
+    pedestal([[-25,3.8,metal[3]],[-2.2,4.4,metal[0]],[-1.2,4.4,metal[2]],
+      [-.82,3.5,metal[3]],[1.3,3.2,metal[0]],[7,1.14,metal[1]],
+      [25,.65,accent,.42],[29,.18,metal[2]]],6)
+    at(mark,24.5,mark.side*.28)
+    mode(mark.side<0?1:2,mark.i%4,0);ring(12.1,.94,16,.22,mark.i*.4,ink,accent)
+    mode(mark.side<0?2:1,4+mark.i%4,1);ring(8.35,.72,14,-.43,mark.i*.24+.22,accent,ink)
+  }
+  function ribbon(mark,ink,accent){
+    mode(0);at(mark,0,mark.side*.18)
+    pedestal([[-21,3,metal[3]],[-1,3.8,metal[0]],[-.1,3.8,metal[2]],[1.6,3.2,metal[3]],[11,1.1,metal[1]]],4)
+    // Two interleaved folded-metal ribbons, like the double trace of an
+    // analogue oscilloscope rendered as three-dimensional origami. They
+    // stretch, twist and curl to middle/high frequency phase, not time alone.
+    for(let band=0;band<2;band++){
+      at(mark,13+band*4,mark.side*(.29+band*.13))
+      mode(band===0?3:4,4+(mark.i*2+band*5)%10,band+1)
+      const start=positions.length/3,count=12
+      for(let j=0;j<=count;j++){
+        const t=j/count,a=t*tau+band*1.8,bend=Math.sin(a),z=(t-.5)*34
+        const x=5.1*bend+mark.side*(band*2.6-1.3),y=3.8*Math.sin(a*1.45+.32)+3+band*.7
+        const width=1.6+.7*Math.sin(t*Math.PI)
+        for(const [k,d] of [-1,0,1].entries()){
+          v(x+d*width,y+Math.abs(d)*(.35+1.5*Math.cos(a)),z+d*.75*Math.sin(a),
+            k===1?metal[2]:band?ink:accent,k===1?.24:.87,.74+.23*(k===1))
+        }
+      }
+      for(let j=0;j<count;j++)for(let k=0;k<2;k++)quad(start+3*j+k,start+3*(j+1)+k,start+3*(j+1)+k+1,start+3*j+k+1)
+    }
+  }
+  function crystal(mark,ink,accent){
+    mode(0);at(mark,0,mark.side*.18)
+    pedestal([[-23,3.4,metal[3]],[-1,5.6,metal[1]],[.05,5.6,metal[2]],[.54,4.5,metal[0]],[8,1.4,metal[2]],[11,.7,ink,.5]],4)
+    for(let j=0;j<5;j++){
+      at(mark,14+(j%2)*2.8,mark.side*.30)
+      mode(mark.side<0?5:6,10+(j+mark.i)%6,2)
+      const a=tau*j/5+mark.i*.37,r=j===0?4.5:8.1,cx=Math.cos(a)*r,cz=Math.sin(a)*r
+      const y=j===0?4.3:0,radius=j===0?2.45:1.75,h=j===0?5.8:3.9
+      // Two four-face pyramids share a girdle; each facet has its own
+      // material so the specular-like color separation survives silence.
+      for(let k=0;k<4;k++){
+        const a0=a+k*Math.PI*.5,a1=a0+Math.PI*.5
+        const c0=[cx+radius*Math.cos(a0),y,cz+radius*Math.sin(a0)]
+        const c1=[cx+radius*Math.cos(a1),y,cz+radius*Math.sin(a1)]
+        const glow=k%2?.24:.83,col=k%2?metal[2]:j%2?ink:accent
+        face(v(cx,y+h,cz,metal[2],.44),v(...c0,col,glow,.62+k*.10),v(...c1,col,glow,.80))
+        face(v(cx,y-h*.72,cz,ink,.58),v(...c1,metal[1],.3),v(...c0,col,glow,.68))
+      }
+    }
+  }
+  for(const mark of basslineKineticAnchors(halfWidth)){
+    const palette=mark.side<0?cool:warm
+    const ink=palette[mark.i%3],accent=palette[(mark.i+1)%3]
+    if(mark.kind==='tower')tower(mark,ink,accent)
+    else if(mark.kind==='ribbon')ribbon(mark,ink,accent)
+    else crystal(mark,ink,accent)
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+  g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  g.setAttribute('kineticAnchor',new T.Float32BufferAttribute(anchors,3))
+  g.setAttribute('kineticBasis',new T.Float32BufferAttribute(bases,2))
+  g.setAttribute('kineticSignal',new T.Float32BufferAttribute(signals,4))
+  g.setIndex(new T.Uint16BufferAttribute(indices,1))
+  return g
+}
+
+const vertexShader=`
+  uniform vec3 observer,lap,musicEnergy,musicPhase;
+  uniform float musicBands[16],musicBass,musicLevel,musicPulse,musicActive;
+  attribute vec3 kineticAnchor;
+  attribute vec2 kineticBasis;
+  attribute vec4 kineticSignal;
+  varying vec3 eye,hue;
+  float bounded(float v){return v>=0.&&v<=1.?v:0.;}
+  vec2 rot(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(c*p.x-s*p.y,s*p.x+c*p.y);}
+  void main(){
+    float on=bounded(musicActive),kind=kineticSignal.x;
+    int group=int(kineticSignal.z+.5);
+    float band=bounded(musicBands[int(kineticSignal.y+.5)])*on;
+    float energy=bounded(musicEnergy[group])*on,phase=bounded(musicPhase[group])*on*6.28318530718;
+    float pulse=bounded(musicPulse)*on,level=bounded(musicLevel)*on,bass=bounded(musicBass)*on;
+    vec3 q=position;
+    float motion=clamp(.65*energy+.35*band,0.,1.);
+    if(kind==1.||kind==2.){
+      // Independent, opposite gimbal axes with concentric envelopes. A kick
+      // opens the crown; phase advances only with measured energy.
+      float sign=kind==1.?1.:-1.;
+      q*=1.+.105*pulse+.035*motion;
+      if(kind==1.){q.xz=rot(q.xz,phase*sign);q.yz=rot(q.yz,.14*motion*sin(phase));}
+      else{q.yz=rot(q.yz,phase*sign);q.xz=rot(q.xz,.19*motion*sin(phase));}
+    }else if(kind==3.||kind==4.){
+      float sign=kind==3.?1.:-1.;
+      // For ribbons, bend the actual shell. Phase is cyclic and all
+      // displacement vanishes when the corresponding band falls silent.
+      float a=phase+sign*q.z*.145;
+      q.y+=motion*(2.6*sin(a)+1.2*sin(2.*a))+pulse*.85;
+      q.x+=motion*1.9*cos(a+sign*1.2);
+      q.xy=rot(q.xy,sign*.15*motion*cos(a));
+    }else if(kind>=5.){
+      float sign=kind==5.?1.:-1.;
+      q.xz=rot(q.xz*(1.+.24*pulse+.09*motion),sign*phase);
+      q.y+=1.55*motion*sin(phase+sign*position.z*.22)+.75*pulse;
+    }
+    float emission=kineticSignal.w*clamp(.97*band+.64*energy+.46*pulse+.22*level+.17*bass,0.,1.25);
+    hue=color*(1.+.62*emission);
+    float n=floor(dot(observer-kineticAnchor,lap)/max(dot(lap,lap),1.)+.5);
+    vec2 b=kineticBasis;
+    vec3 p=kineticAnchor+n*lap+vec3(q.x*b.x+q.z*b.y,q.y,q.x*b.y-q.z*b.x);
+    vec4 pos=modelViewMatrix*vec4(p,1.);eye=pos.xyz;
+    gl_Position=projectionMatrix*pos;
+  }
+`
+const fragmentShader=`
+  uniform float valleyRange;
+  varying vec3 eye,hue;
+  ${coverageGLSL}
+  void main(){
+    // These are larger mid-distance silhouettes rather than foreground road
+    // details. Preserve that tier on mobile while dissolving into the valley.
+    float d=length(eye),reach=1.35*valleyRange;
+    if(dissolve(d,.82*reach,reach))discard;
+    vec3 col=mix(hue,vec3(.018,.006,.040),.69*smoothstep(.57*reach,reach,d));
+    gl_FragColor=vec4(col,1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`
+
+// Same ownership as the route meters. Shared uniforms keep split/replay view
+// state local, and all CPU/GPU data remains bounded across Park/Lost/Release.
+export function makeBasslineKinetic(parent,u){
+  let mesh=null
+  const observer={value:new T.Vector3()},lap={value:new T.Vector3()}
+  return {update(sampler,halfWidth,transform,eye,offset){
+    if(!mesh){
+      const silent={value:0},idle={value:new T.Vector3()}
+      const material=new T.ShaderMaterial({side:T.DoubleSide,vertexColors:true,
+        uniforms:{observer,lap,valleyRange:u.valleyRange,
+          musicBands:u.musicBands??{value:new Float32Array(16)},musicBass:u.musicBass??silent,
+          musicLevel:u.musicLevel??silent,musicPulse:u.musicPulse??silent,musicActive:u.musicActive??silent,
+          musicEnergy:u.musicEnergy??idle,musicPhase:u.musicPhase??idle},
+        vertexShader,fragmentShader,depthTest:true,depthWrite:true})
+      mesh=new T.Mesh(buildBasslineKinetic(sampler,halfWidth),material)
+      mesh.name='Bassline Kinetic Sculptures';mesh.frustumCulled=mesh.matrixAutoUpdate=false
+      parent.add(mesh)
+    }
+    observer.value.copy(eye);lap.value.copy(offset)
+    mesh.matrix.copy(transform);mesh.matrixWorldNeedsUpdate=true
+  },release(){
+    if(!mesh)return
+    mesh.removeFromParent();mesh.geometry.dispose();mesh.material.dispose();mesh=null
+  },parkGPU(){mesh?.geometry.dispose()},lost(){mesh?.geometry.dispose();mesh?.material.dispose()}}
+}

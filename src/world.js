@@ -544,7 +544,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     // One bounded numeric frame for the actual Bassline ride, shared by
     // asphalt, architectural lights and sky. Preview/reduced motion/other
     // modes never keep the preceding station's energy or invent a tempo.
-    applyMusicScene(u,spectrum,!menu&&race.course?.index===16&&!race.cinematic&&!reduced)
+    applyMusicScene(u,spectrum,!menu&&race.course?.index===16&&!race.cinematic&&!reduced,dt)
     const hero=playbackCar(race)
     if(!leader)pacer.park()
     retainMenuPortrait(menu)
