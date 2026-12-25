@@ -61,3 +61,31 @@ test('diagnostics distinguish received animation callbacks from actual submitted
     stats.reset();assert.equal(stats.report().callbackFps,null)
   }
 })
+
+test('Unlimited does not inherit pacing debt across refresh changes, jitter or a foreground restart',()=>{
+  const p=new Pacer(),stats=new FrameStats()
+  let now=1000
+  for(let i=0;i<240;i++){
+    now+=1000/240
+    p.due(now,60)
+  }
+  // Variable refresh and a few delayed callbacks should each submit once,
+  // including the very first callback after changing the setting.
+  const gaps=[1000/59.94,1000/143.98,5.7,12.4,8.2,38,4.2,7.1]
+  for(let i=0;i<360;i++){
+    now+=gaps[i%gaps.length]
+    stats.simulation(1,1)
+    assert(p.due(now,0))
+    stats.record(now,2)
+  }
+  assert.equal(stats.report().fps,stats.report().callbackFps)
+  // The actual page resets observations when a ride is resumed. A hidden
+  // interval must not be reported as a slow monitor or an active game cap.
+  stats.reset();now+=30000
+  for(let i=0;i<240;i++){
+    now+=1000/144
+    stats.simulation(1,1);assert(p.due(now,0));stats.record(now,2)
+  }
+  assert.equal(stats.report().fps,144)
+  assert.equal(stats.report().callbackFps,144)
+})
