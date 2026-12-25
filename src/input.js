@@ -1,4 +1,4 @@
-import {burnoutContact} from './burnout-control.js'
+import {burnoutContact,DonutGesture} from './burnout-control.js'
 import {axis} from './pad-controls.js'
 import { FreeLook } from './free-look.js'
 import { drivingPad } from './gamepad.js'
@@ -143,7 +143,8 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
   const driveActions=['left','right','brake','gas','nitro','handbrake','burnout']
   const buttons=driveActions.map(id=>document.getElementById(id)).filter(Boolean)
   const held=new Map()
-  let burnoutHeld=false
+  const donut=new DonutGesture()
+  let burnoutHeld=false,manualGas=0,sampleTime=0
   // A deliberately paused mountain run may be immediately restarted without
   // lifting the accelerator. A parked contact is not live input: only the
   // successful, synchronous restart transaction may restore it.
@@ -247,6 +248,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     }finally{restartingPedals=null}
   }
   function resetInput(keepKeys){
+    donut.reset()
     look.clear()
     if(keepKeys){
       for(const id of held.keys())if(typeof id==='number')held.delete(id)
@@ -428,6 +430,7 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
         rim.boosting=axes.nitro
         rim.sliding=axes.handbrake>.15
       }
+      manualGas=axes.throttle;sampleTime=dt
       return axes
     }
     if(manual||getMode()!=='thumb')target=null
@@ -458,7 +461,9 @@ export function createInput(playing,notify,onMotion,getPlayer,getMode,drift=()=>
     for(const [id,key] of held)if(key.action==='burnout')release(id,false)
   }
   function burnout(command){
-    if(!burnoutHeld||command!==axes)return
+    if(command!==axes){if(donut.side)donut.reset();return}
+    if(donut.apply(command,getPlayer,burnoutHeld,manualGas,sampleTime,allowBurnout))return
+    if(!burnoutHeld)return
     if(!allowBurnout()||!burnoutContact(getPlayer(),true)){
       releaseBurnout()
       return

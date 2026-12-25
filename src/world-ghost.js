@@ -1,8 +1,9 @@
+import {recoveryLifetime} from './recovery-pulse.js'
 // HWG1 is a visual trace, never a simulation or a source of scores. Network
 // byte order. 32-byte version/finish card + 16 bytes per pose, at most 64 KiB.
 // Pass coordinates are metres from the start line and right of the tangent.
 // Street coordinates use the nearest periodic image of the city.
-import {taggedAttitude,taggedYaw,writeAttitude,readAttitude} from './recorded-attitude.js'
+import {taggedAttitude,taggedRecovery,taggedYaw,writeAttitude,readAttitude} from './recorded-attitude.js'
 import {versions} from './physics/version.js'
 import {isSharedPass,passCourseLayout,tougeLength,tougeVersion} from './mountain-contract.js'
 import {cityScoring,cityVersion} from './city/record-format.js'
@@ -115,7 +116,7 @@ function readGhostTape(buffer,kind,index,leader,local,worldLayout){
       points!==(mountain?leader.drift:leader.value)||!duration||duration>(mountain?1800000:120000)||
       (mountain?duration!==leader.time:['daily','pulse','slalom'].includes(kind)&&duration!==points)||
       ![50,100,200,400,800].includes(step)||n!==1+Math.ceil(duration/step))return null
-  const tagged=taggedAttitude(v)
+  const tagged=taggedAttitude(v),halo=taggedRecovery(v)
   let x=0,z=0
   for(let i=ghostHeader;i<v.byteLength;i+=poseSize){
     const a=cm(v,i),b=cm(v,i+3)
@@ -189,7 +190,20 @@ function readGhostTape(buffer,kind,index,leader,local,worldLayout){
     }
     out.steer=(v.getInt8(a+14)*(1-u)+v.getInt8(b+14)*u)/128
     const flags=v.getUint8((u<.5?a:b)+15)
-    out.brake=(flags&63)/63
+    // Position and effect share the playback clock: seek can enter the
+    // middle of a pulse, pause freezes it, and sampling never fires events.
+    out.recoveryFx=0
+    if(halo){
+      const knot=t===duration?n-1:frame,msLife=recoveryLifetime*1000
+      for(let j=knot;j>=0;j--){
+        const age=ms-Math.min(duration,j*step)
+        if(age>=msLife)break
+        if(age>=0&&(v.getUint8(ghostHeader+j*poseSize+15)&1)){
+          out.recoveryFx=(msLife-age)*.001;break
+        }
+      }
+    }
+    out.brake=halo?(flags&62)/62:(flags&63)/63
     out.nitro=(flags>>6)&1
     out.variant=variant
     return out

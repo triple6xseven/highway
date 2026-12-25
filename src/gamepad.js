@@ -1,4 +1,5 @@
 import {readGamepads} from './browser-gamepads.js'
+import {gamepadPrompts} from './cockpit-prompts.js'
 import {PadFeedback} from './pad-feedback.js'
 import {padDefaults,padBindings,rawLayout,normalizePad,controllerLabels,padLabels} from './pad-controls.js'
 
@@ -6,7 +7,7 @@ let pad=null
 let menuMode=false
 export const drivingPad=()=>menuMode?null:pad
 
-function mountBindings(host,{keys,rawKeys,saved,save,labels,standard}){
+function mountBindings(host,{keys,rawKeys,saved,save,labels,standard,hints}){
   const names=padLabels
   const actions=['Nitro','Previous station','Handbrake','Camera','Rear view · hold','Gas lock','Brake','Throttle','Map','Pause','Rewind','HUD focus','Recover car','Chat / Retry pass','Horn','Next station']
   const panel=document.createElement('details')
@@ -31,6 +32,7 @@ function mountBindings(host,{keys,rawKeys,saved,save,labels,standard}){
     selects.forEach((el,i)=>el.selectedIndex=keys[i])
     saved.padVersion=2
     saved.padKeys=keys
+    hints()
     save()
   }
   const reset=document.createElement('button')
@@ -48,7 +50,7 @@ function mountBindings(host,{keys,rawKeys,saved,save,labels,standard}){
     const select=document.createElement('select')
     for(let n=i<16?0:32;n<sources.length;n++)select.add(new Option(sources[n],String(n)))
     select.value=String(rawKeys[i])
-    select.onchange=()=>{rawKeys[i]=+select.value;saved.rawPad=rawKeys;save()}
+    select.onchange=()=>{rawKeys[i]=+select.value;saved.rawPad=rawKeys;hints();save()}
     row.append(select)
     rawSetup.append(row)
     return select
@@ -111,7 +113,8 @@ export function installGamepad({driving,connected,action,saved,save,rev,layoutEd
   feel.open=true
   host.append(feel)
   let labels=padLabels,standard=false,updateBindings
-  const mount=()=>{updateBindings=mountBindings(host,{keys,rawKeys,saved,save,labels,standard})}
+  const hints=()=>gamepadPrompts(keys,labels,standard?null:rawKeys)
+  const mount=()=>{updateBindings=mountBindings(host,{keys,rawKeys,saved,save,labels,standard,hints})}
   if(host.hidden){
     // Both the device selector and the Controls-tab shortcut reveal this
     // panel via hidden. Build its options once, before the next paint.
@@ -173,6 +176,7 @@ export function installGamepad({driving,connected,action,saved,save,rev,layoutEd
       labels=controllerLabels(pad)
       standard=pad?.mapping==='standard'
       updateBindings?.(labels,standard)
+      if(pad)hints()
       menuConfirm=false
     }
     feedback.bind(pad)

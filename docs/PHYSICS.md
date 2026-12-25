@@ -83,3 +83,26 @@ Prior Sport and Pro checkpoints retain their original solver and score key. ID 3
 The city tests two street axes and two car axes against nearby building slabs. The shared body has a 2.38 m half-length, 1.14 m half-width and a rounded bumper allowance. It covers the mirror tips and splitters measured on the exterior models. Narrow supports limit the pressure centre. The normal impulse uses the velocity at contact and the mass and yaw inertia of the selected car. Tangential work is limited to 17 percent of the normal impulse. A light scrape can spark and buzz without repeatedly firing the crash event. A clipped chase camera retracts along the line of sight and returns on a damped spring.
 
 Connected pass rails retain their previous response. Standalone Downhill uses its existing road-coordinate rail and vehicle solver. All 16 Cycle reference times and their drift scores reproduced exactly after the city contact change.
+
+### Deliberate free-drive donut gesture
+
+Hold gas, handbrake and near-full steering from a crawl for 280 ms (or
+the dedicated burnout control and steering). The input layer first
+allows a short controlled roll into the turn, then uses the existing
+ordinary throttle/brake commands. Release any part of the chord to
+release assistance immediately. An emergency high-speed slide cannot
+arm the gesture as it slows. Reversing, flight, tumbling, service
+braking, nitro, Gas Lock alone and ineligible ranked/lockstep modes do
+not arm it. The simulation, collision response, scoring and physics
+revision are unchanged; recorded delivered pedal commands reproduce
+the drive without a new replay/physics field.
+
+On the same owned City Sport fixture the previous gas/handbrake/turn
+gesture produced under 1° of rotation; the new gesture gave 826° in
+12 seconds. In 528 staged drives across 33 cars, eight City/Highway and
+handling combinations and both directions, each completed at least
+one rotation; three Highway drives contacted a real obstacle, without
+bypassing collision. Keyboard and standard virtual Gamepad API browser
+tests rotated about 776° in ten seconds and released the synthetic
+brake on the next tick. See `tests/donut-gesture.test.js` and
+`tests/burnout-input-live.mjs`.

@@ -10,14 +10,17 @@ const feather=`<path fill="#392657" d="M1 1h2v2h3v2h4v1h6v1h6V6h5v1h3v2h2v3h1v4h
 <path fill="#7ef5e1" d="M3 4h3v2h5v1h6v1h5V7h4v2h-4v1h-8V9H9V8H6V7H4zM10 12h6v1h5v2h-4v-1h-5v-1h-2zM19 17h4v1h3v1h-5v-1h-2zM25 10h3v1h2v3h1v3h-2v-3h-2v-2h-2z"/>
 <path fill="#f3f6e5" d="M2 2h2v2h3v1h3v1h6v1h5v1h-7V7H9V6H6V5H4V4H2zM22 7h5v1h2v2h-3V9h-4z"/>`
 
-export function showRecoveryWings(hud,radio,reduced=false){
+export function showRecoveryWings(hud,radio,reduced=false,worldCue=false){
   const doc=hud?.ownerDocument
   if(!doc||hud.hidden||doc.hidden||retire)return false
   const win=doc.defaultView,node=doc.createElement('span')
   node.className='recovery-wings'
   node.setAttribute('aria-hidden','true')
   if(reduced)node.dataset.still=''
-  node.innerHTML=`<svg viewBox="0 0 84 26" shape-rendering="crispEdges" focusable="false"><g class="recovery-feathers">${feather}</g><g transform="translate(84 0) scale(-1 1)"><g class="recovery-feathers">${feather}</g></g><path fill="#57405f" d="M38 5h8v1h3v4h-3v1h-8v-1h-3V6h3z"/><path fill="#ffda91" d="M38 5h8v1h2v2h-2v1h-8V8h-2V6h2zm1 1v2h6V6z" fill-rule="evenodd"/><path fill="#fff5c3" d="M39 5h5v1h-5z"/></svg>`
+  // In exterior views the car owns the world-space visual. Keep the existing one-shot
+  // sound/lifecycle gate but don't paint the angel a second time in the middle of the HUD.
+  if(worldCue)node.hidden=true
+  else node.innerHTML=`<svg viewBox="0 0 84 26" shape-rendering="crispEdges" focusable="false"><g class="recovery-feathers">${feather}</g><g transform="translate(84 0) scale(-1 1)"><g class="recovery-feathers">${feather}</g></g><path fill="#57405f" d="M38 5h8v1h3v4h-3v1h-8v-1h-3V6h3z"/><path fill="#ffda91" d="M38 5h8v1h2v2h-2v1h-8V8h-2V6h2zm1 1v2h6V6z" fill-rule="evenodd"/><path fill="#fff5c3" d="M39 5h5v1h-5z"/></svg>`
   hud.append(node)
   const stop=radio?.recoveryChime()
   const clear=()=>{

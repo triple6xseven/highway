@@ -1,3 +1,4 @@
+import {startRecovery,stepRecovery} from './recovery-pulse.js'
 import {City} from './city/drive.js'
 import {CityContact} from './city/contact.js'
 import {wrap} from './city/grid.js'
@@ -120,6 +121,7 @@ export class SplitGame{
     }else if(g.localPass){
       if(!g.localPass.recover(g,resetRoadCar))return
     }else resetRoadCar(g)
+    startRecovery(g.player)
     g.player.invulnerable=1.5
     g.match.localSafeUntil=this.now+1500
   }
@@ -144,6 +146,7 @@ export class SplitGame{
         const before=g.player.s
         g.lookBack=states[i].rear
         g.step(stepSeconds,states[i])
+        stepRecovery(g.player,stepSeconds)
         if(g.pass)stepPass(g)
         g.localPass?.tick(g)
         const finish=this.rules.distance

@@ -1,3 +1,4 @@
+import {startRecovery,stepRecovery} from './recovery-pulse.js'
 import {cityParkMatchesLayout,mountainRoute} from './mountain-contract.js'
 import {cityParkingPose,createCityParkingSave} from './city/parking-save.js'
 import {driftGauge} from './drift-gauge.js'
@@ -583,7 +584,9 @@ function recoverSoloRoad(fromPause=false){
   notify('Back on the road',900)
 }
 function didRecoverPosition(){
-  showRecoveryWings(el('hud'),radio,saved.smooth)
+  // Lockstep mountain queues the input; its actual executed tick owns the pulse.
+  if(!race.match?.mountain)startRecovery(race.player)
+  showRecoveryWings(el('hud'),radio,saved.smooth,!inCabin(visibleView())&&visibleView()!=='bonnet'&&!race.player?.prototype)
 }
 function finishRewind(){
   if(!rewind.active)return
@@ -2020,6 +2023,7 @@ function run(dt){
     const command=race.pass?passCommand(race,state):state
     if(match?.mountain)match.advance(race,state)
     else race.step(step,command)
+    stepRecovery(p,step)
     if(pair?.active)pair.step()
     if(race.city&&!race.arena?.active||race.course)standings.tick(race)
     rewind.record(race)

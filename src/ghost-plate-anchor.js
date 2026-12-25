@@ -1,9 +1,9 @@
 // Screen-space X belongs to the displayed chassis. Projecting the label's
 // taller point for X as well shifts it sideways with camera bank/pitch.
-export function ghostPlateAnchor(anchor,camera,w,h,body,roof,out){
+export function ghostPlateAnchor(anchor,camera,w,h,body,roof,out,labelHeight=1.85){
   body.copy(anchor).y+=.72
   body.project(camera)
-  roof.copy(anchor).y+=1.85
+  roof.copy(anchor).y+=labelHeight
   roof.project(camera)
   if(body.z>=1||body.z<0||Math.abs(body.x)>.95||roof.y>.7||roof.y<-.4)return false
   out.x=Math.round((1+body.x)*w*.5)

@@ -1,3 +1,4 @@
+import {createRecoveryCrests} from './recovery-crest.js'
 import {damageFlicker} from './visual-grace.js'
 import {ChaseMount,chaseMountAllowed} from './chase-mount.js'
 import {chassisPose} from './tumble-presentation.js'
@@ -280,7 +281,8 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     if(!echo&&!slot.jet)slot.jet=makeEffects(scene,true)
     echoPaint(car,echo,i===0)
   }
-  const pacer=leaderCar(u,camera)
+  const crests=createRecoveryCrests()
+  const pacer=leaderCar(u,camera,crests)
   const traffic=makeTraffic(scene,u,at,visibility)
   scene.add(...cars,...bots)
   let legacyCabin,classicCabin
@@ -374,6 +376,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     classicCabin?.release()
     seatCamera.parkGPU()
     rain.park()
+    crests.clear()
     lens.shrink()
     renderer.setSize(1,1,false)
     if(!gl.isContextLost()){
@@ -475,7 +478,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       try{
         const shell=yield* visuals.cityShellSteps(u,desktopFacades,sliced)
         shellReady(shell.scene)
-        const render=yield* visuals.makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell,rim,gl,seatCamera,lifetime.signal)
+        const render=yield* visuals.makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell,rim,gl,seatCamera,lifetime.signal,crests)
         complete=typeof render==='function'
         return {scene:shell.scene,render,dispose:()=>lifetime.abort()}
       }finally{if(!complete)lifetime.abort()}
@@ -702,6 +705,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       const slot=slots[i],echo=!!race.ghost
       if(slot.friend!==driver?.friend)setChallenger(slot,i,driver?.friend,echo)
       if(!driver){
+        crests.hide(1+i)
         if(menu||match||!race.bots[i])bots[i].visible=false
         else pose(bots[i],race.bots[i],s)
         slot.jet?.update(hero,p,dt,false,reduced,true,eco,wet)
@@ -722,6 +726,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
         if(detail>.001)pose(close,car,s,slot.rack,0,detail*alpha)
         if(detail<.999)pose(far,car,s,slot.rack,detail*alpha,alpha)
       }
+      crests.draw(scene,1+i,slot.display,car.recoveryFx,reduced)
       if(echo||driver?.away)close.userData.shadow.visible=false
       const noJet=echo||driver?.away||detail<.5||!close.visible||depth<0||!car.nitro
       slot.jet?.update(close,car,dt,false,reduced,noJet,eco,wet)
@@ -921,7 +926,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     // Acceleration is read from the lens framing and the car's jet. Don't
     // double-sample the whole road just because the bottle is open.
     const rush=reduced?0:Math.min(.46,.0018*p.v)*(bonnet?1.32:1)
-    if(course&&leader)pacer.draw(scene,leader,p,pose,w,h)
+    if(course&&leader)pacer.draw(scene,leader,p,pose,w,h,reduced)
     const staging=menu?retainedScenery.current:null
     const showFlight=!changed&&(sprung||flightPose?.rise||flightPose?.pitch||flightPose?.roll||flightPose?.end)&&hero.visible&&!studio&&!menu&&!rear&&!fp&&!bonnet
     // Effects and lamps read the authoritative pose. Present the local
@@ -950,6 +955,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     try{
       sprung?.apply(hero.children[0])
       staging?.menu?.(scene)
+      crests.draw(scene,0,hero,menu?0:p.recoveryFx,reduced)
       lens.draw(scene,camera,fromSeat?rush*.48:rush,
         fromSeat?renderer=>seatCamera.render(renderer,p,rack.angle,hero.userData.paint,u.submerged.value,w,h,race.setup?.redline):
         fp&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,race.time,look):undefined)
@@ -972,7 +978,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
         continue
       }
       tmp.copy(model.position)
-      tmp.y+=1.55
+      tmp.y+=crests.labelHeight(1+i,1.55)
       tmp.project(camera)
       const depth=-model.position.z*u.direction.value
       // Keep the follower's marker on screen even when a steep grade
@@ -1045,6 +1051,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
         rain.releaseGPU()
         renderer.setSize(1,1,false)
         pacer.dispose()
+        crests.dispose()
         filmCar?.userData.release()
         selectScenery(null)
         for(const car of cars)car?.userData.release?.()

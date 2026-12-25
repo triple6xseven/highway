@@ -5,7 +5,11 @@
 const unit=Math.PI/32767,tag=0x41585331,signature=0x4654 // AXS1FT
 const half=Math.PI*.5,tau=Math.PI*2
 const foldScale=55/(half-.75)
-export const taggedAttitude=v=>v.getUint32(26)===tag&&v.getUint16(30)===signature
+// REC1 carries only recoveries; AXR1 combines them with full chassis attitude.
+// Old clients can still validate/play the same HWG1 envelope and cut poses.
+const recoveryTag=0x52454331,combinedTag=0x41585231
+export const taggedAttitude=v=>(v.getUint32(26)===tag||v.getUint32(26)===combinedTag)&&v.getUint16(30)===signature
+export const taggedRecovery=v=>(v.getUint32(26)===recoveryTag||v.getUint32(26)===combinedTag)&&v.getUint16(30)===signature
 
 // Preserve old 1/96 rad units for small visual angles. The remaining bins
 // reach ±π/2 without saturation. Reflect each second quadrant; neighbours
@@ -27,21 +31,23 @@ export function writeAttitude(v,i,p,basePitch,baseRoll){
 export function markAttitude(bytes,flags,n,start=0,last=null){
   if(!flags&&!last)return bytes
   const capacity=flags?.length??0,stored=last===null?n:n-1
-  let any=!!last
-  if(flags&&!any)for(let i=0,k=start;i<stored;i++){
-    if(flags[k]){any=true;break}
+  let axes=(last??0)&15,halo=(last??0)&16
+  if(flags)for(let i=0,k=start;i<stored&&(!axes||!halo);i++){
+    axes|=flags[k]&15;halo|=flags[k]&16
     if(++k===capacity)k=0
   }
-  if(!any)return bytes
+  if(!axes&&!halo)return bytes
   const v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
-  v.setUint32(26,tag);v.setUint16(30,signature)
+  v.setUint32(26,halo?(axes?combinedTag:recoveryTag):tag);v.setUint16(30,signature)
   for(let i=0,k=start;i<n;i++){
-    const at=32+i*16+8
-    // Yaw stays in the same signed interval; 12 bits retain a resolution
-    // of 0.088 degrees. Only visual yaw gives up precision on stunt films.
-    const bucket=Math.max(-2048,Math.min(2047,Math.round(v.getInt16(at)/16)))
-    const bits=i===stored?last:flags?.[k]??0
-    v.setInt16(at,bucket*16+bits)
+    const at=32+i*16+8,bits=i===stored?last:flags?.[k]??0
+    if(axes){
+      const bucket=Math.max(-2048,Math.min(2047,Math.round(v.getInt16(at)/16)))
+      v.setInt16(at,bucket*16+(bits&15))
+    }
+    // Only a film containing an actual recovery donates one of six optical
+    // brake bits. No change in length, station, timing, integration or score.
+    if(halo)v.setUint8(at+7,(v.getUint8(at+7)&254)|((bits>>4)&1))
     if(++k===capacity)k=0
   }
   return bytes

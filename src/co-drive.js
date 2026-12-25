@@ -1,3 +1,4 @@
+import {startRecovery,stepRecovery} from './recovery-pulse.js'
 import {passIndexFromPose} from './mountain-contract.js'
 import {createGame,localModes} from './split-game.js'
 import {stepSeconds} from './physics/version.js'
@@ -160,6 +161,7 @@ export class CoDrive{
     if(b.duel)b.updateRear(state.rear)
     else b.lookBack=state.rear
     b.step(stepSeconds,state)
+    stepRecovery(b.player,stepSeconds)
     if(b.pass)stepPass(b)
     b.localPass?.tick(b)
     this.sync(now)
@@ -185,6 +187,7 @@ export class CoDrive{
     }else if(b.localPass){
       if(!b.localPass.recover(b,resetRoadCar))return false
     }else resetRoadCar(b)
+    startRecovery(b.player)
     b.player.invulnerable=1.5
     b.match.localSafeUntil=performance.now()+1500
     return true

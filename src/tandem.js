@@ -1,3 +1,4 @@
+import {startRecovery,stepRecovery} from './recovery-pulse.js'
 import {contact,applyContact,resetPassCar} from './ride-contact.js'
 import { Drift } from './drift.js'
 import { setupPass } from './touge-run.js'
@@ -219,6 +220,7 @@ export class MountainMatch {
     const slot=n%tandemBuffer
     this.inputs[slot]=this.localAway?awayBrake:this.resetInput||packDrive(command)
     this.resetInput=0
+    if(this.inputs[slot]===returnToLane)startRecovery(race.player)
     passStep(race,this.inputs[slot],this.cmd,this.lead)
     this.local++
     this.mine.value=race.score
@@ -255,6 +257,7 @@ export class MountainMatch {
 
   update(race,elapsed,now) {
     if(this.paused || this.finished)return
+    stepRecovery(this.remote,elapsed)
     this.flush(now)
     let corrected=false
     const warps=this.peer.warps
@@ -262,6 +265,10 @@ export class MountainMatch {
     while(this.consumed<until){
       const i=this.consumed++%tandemBuffer
       if(this.theirs.done)continue
+      if(this.pending[i]===returnToLane){
+        startRecovery(this.remote)
+        stepRecovery(this.remote,(until-this.consumed)*dt)
+      }
       passStep(this.peer,this.pending[i],this.peerCmd,!this.lead)
       if(this.consumed<=this.local){
         const self=this.verified,other=this.peer

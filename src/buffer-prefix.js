@@ -1,10 +1,20 @@
+// Three consumes updateRanges synchronously and clears the array. Keep one
+// descriptor with its owning attribute rather than allocating another object
+// for every drive frame. Never share descriptors between attributes.
+const span=Symbol('highway upload range')
+function queueSpan(attribute,start,count){
+  const range=attribute[span]??={start:0,count:0}
+  range.start=start;range.count=count
+  attribute.updateRanges.push(range)
+}
+
 // The caller overwrote the entire visible prefix. Older pending ranges may
 // include now-hidden rows; if those rows return they will be written again.
 // First allocation/restoration still uploads the whole array in Three.
 export function uploadPrefix(attribute,rows){
   const count=rows*attribute.itemSize
   attribute.clearUpdateRanges()
-  if(count<attribute.array.length)attribute.addUpdateRange(0,count)
+  if(count<attribute.array.length)queueSpan(attribute,0,count)
   attribute.needsUpdate=true
 }
 
@@ -35,7 +45,7 @@ export class ChangedRows {
       const offset=Math.min(pending.start,start)
       pending.count=Math.max(pending.start+pending.count,end)-offset
       pending.start=offset
-    }else a.addUpdateRange(start,end-start)
+    }else queueSpan(a,start,end-start)
     a.needsUpdate=true
     this.first=a.count
     this.last=-1

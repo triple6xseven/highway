@@ -1,3 +1,4 @@
+import {recoveryLifetime} from '../recovery-pulse.js'
 import {GatePulses} from './gate-pulses.js'
 import {StreetReplay} from '../city/street.js'
 import {activities,wrap,angle,gates} from '../city/atlas.js'
@@ -53,7 +54,7 @@ function paintCar(dst,i,p,ref){
   for(const key of carFields){
     // Three discrete flags use the same held sample. Packing them leaves
     // full precision for two continuous angles in the existing seat ring.
-    const val=key==='airborne'?(p.airborne?1:0)|(p.reverse?2:0)|(p.alive!==false?4:0):key==='strut'?p.dynamics?.deflection??p.strut:p[key]
+    const val=key==='airborne'?(p.airborne?1:0)|(p.reverse?2:0)|(p.alive!==false?4:0)|((Math.round(Math.max(0,Math.min(recoveryLifetime,p.recoveryFx||0))*1000))<<3):key==='strut'?p.dynamics?.deflection??p.strut:p[key]
     dst[i++]=typeof val==='boolean'?+val:unit(val)
   }
   // Style (2 bits), route (4) and centimetres (18) fit the exact integer
@@ -73,7 +74,12 @@ function readCar(data,a,b,t,car,city){
   for(let i=0;i<carFields.length;i++){
     const name=carFields[i],u=data[a++],v=data[b++]
     switch(blendKinds[i]){
-      case fieldKind.driveFlags: car.airborne=!!(u&1);car.reverse=!!(u&2);car.alive=!!(u&4);break
+      case fieldKind.driveFlags:{
+        car.airborne=!!(u&1);car.reverse=!!(u&2);car.alive=!!(u&4)
+        const left=u>>>3,right=v>>>3
+        // Never leak a future recovery backwards into the preceding shot.
+        car.recoveryFx=(right>left?left:mix(left,right,t))*.001
+      }break
       case fieldKind.integer: car[name]=u;break
       case fieldKind.angle: car[name]=direction(u,v,t);break
       case fieldKind.world: car[name]=city?wrap(u+wrap(v-u)*t):mix(u,v,t);break

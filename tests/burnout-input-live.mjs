@@ -29,9 +29,10 @@ try{
       axes:[0,0,0,0],buttons:Array.from({length:17},()=>({value:0,pressed:false}))}
     const pads=[],binding=padBindings(saved)
     Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>pads})
-    window.trigger=(gas,brake)=>{
+    window.trigger=(gas,brake,hand=0,steer=0)=>{
       pads[0]=controller
-      for(const [id,value] of [[binding[7],gas],[binding[6],brake]])Object.assign(controller.buttons[id],{value,pressed:!!value})
+      controller.axes[0]=steer
+      for(const [id,value] of [[binding[7],gas],[binding[6],brake],[binding[2],hand]])Object.assign(controller.buttons[id],{value,pressed:!!value})
     }
     window.runs=(n)=>{
       let command,arc=0
@@ -40,7 +41,7 @@ try{
         command=input.sample(1/120);input.burnout(command);game.step(1/120,command);arc+=game.player.dynamics.yawRate/120
       }
       const p=game.player,d=p.dynamics
-      return {gas:command.throttle,brake:command.brake,body:p.v,spin:d.rearWheel-d.longitudinal,reverse:p.reverse,arc}
+      return {gas:command.throttle,brake:command.brake,hand:command.handbrake,body:p.v,spin:d.rearWheel-d.longitudinal,reverse:p.reverse,arc}
     }
     window.mode=id=>mode=id
     window.reset=()=>game.travel('drift',0,{x:-480,z:190,azimuth:0})
@@ -85,5 +86,19 @@ try{
     assert(exit.gas===1&&exit.brake===0&&exit.body>4,JSON.stringify(exit))
     if(kind==='keyboard')await page.keyboard.up('KeyW')
     console.log(kind,{held,exit})
+  }
+  for(const kind of ['keyboard','gamepad']){
+    await page.evaluate(()=>{window.trigger(0,0);window.reset()})
+    if(kind==='keyboard'){
+      for(const key of ['KeyW','Space','ArrowLeft'])await page.keyboard.down(key)
+    }else await page.evaluate(()=>window.trigger(.95,0,1,-.96))
+    const held=await page.evaluate(()=>window.runs(1200))
+    assert(held.arc< -2*Math.PI&&held.hand===0&&held.brake===1,JSON.stringify(held))
+    if(kind==='keyboard')await page.keyboard.up('Space')
+    else await page.evaluate(()=>window.trigger(.95,0,0,-.96))
+    const exit=await page.evaluate(()=>window.runs(1))
+    assert(exit.gas>.9&&exit.brake===0&&exit.hand===0,JSON.stringify(exit))
+    if(kind==='keyboard')for(const key of ['KeyW','ArrowLeft'])await page.keyboard.up(key)
+    console.log('Donut gesture',kind,{held,exit})
   }
 }finally{await browser?.close();await server.close()}

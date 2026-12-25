@@ -1,3 +1,4 @@
+import {putRecovery,takeRecovery} from './recovery-pulse.js'
 import {encodeTread,readTread} from './city/tyre-cue.js'
 import {Duel,profile,pose} from './duel.js'
 import {driver,snapshot,readPose,moveCityDriver} from './city/session.js'
@@ -39,6 +40,7 @@ export class PassengerLink {
     const car=g.city?snapshot(p,stopped):pose(p,m.arcade)
     if(stopped&&!g.city)car.v=car.vx=car.nitro=0
     const packet={seq:++this.seq,car,who:this.pendingWho,warp:b.warps||0,safe:now<b.match.localSafeUntil||undefined}
+    if(!stopped)putRecovery(packet,p)
     if(this.seatRun)packet.seatRun=this.seatRun
     const tread=g.city&&encodeTread(p,stopped)
     if(tread)packet.tread=tread
@@ -102,13 +104,14 @@ export class PassengerLink {
       if(!d.previous||o.prototype!==car.prototype||o.ridge!==car.ridge||
          d.previous.warp!==data.warp||distance(o.x,o.z,car.x,car.z)>48)Object.assign(o,car)
       d.previous={car,warp:data.warp}
+      if(!m.away)takeRecovery(d,data.halo,now)
       const tread=!m.away&&readTread(data.tread,car)
       if(tread)d.previous.tread=tread
       d.lead=m.lead
       d.motionLead=m.motionLead
     }else{
       const initial=!d.previous||data.warp!==d.previous.warps
-      d.receive({type:'state',id:m.id,time:m.previous.time,car,alive:true,warps:data.warp})
+      d.receive({type:'state',id:m.id,time:m.previous.time,car,alive:true,warps:data.warp,halo:!m.away?data.halo:undefined})
       if(initial)Object.assign(d.remote,d.previous.car)
     }
     this.absent=false

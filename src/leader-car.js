@@ -57,8 +57,8 @@ export function echoPaint(car,echo,prepare=true){
 
 // Lazily create the second car only when different runs own the titles.
 // No contact body, shadow, particle system or extra scene pass.
-export function leaderCar(u,camera){
-  const time=slot(u,camera,'ghostPlate'),drift=slot(u,camera,'ghostDriftPlate')
+export function leaderCar(u,camera,crests){
+  const time=slot(u,camera,'ghostPlate',crests,4),drift=slot(u,camera,'ghostDriftPlate',crests,5)
   let parent
   return {
     mount(root){parent=root;time.park();drift.park()},
@@ -67,7 +67,7 @@ export function leaderCar(u,camera){
     warm(variant,metric){(metric==='drift'?drift:time).warm(variant,metric)},
     park(){time.park();drift.park()},
     dispose(){time.dispose();drift.dispose()},
-    draw(scene,live,p,pose,w,h){
+    draw(scene,live,p,pose,w,h,reduced=false){
       const a=live.metric==='drift'?null:live
       const b=a?live.other:live
       // Keep the true recorded positions. Where two trajectories overlap
@@ -75,8 +75,8 @@ export function leaderCar(u,camera){
       const overlap=a&&b&&a.variant===b.variant&&Math.abs(a.a-b.a)<.42&&Math.abs(a.b-b.b)<.17
       const distinct=!!(a&&b&&!overlap)
       if(live.showName!==false)camera.updateMatrixWorld()
-      time.draw(scene,a,p,pose,w,h,parent,null,overlap,distinct)
-      drift.draw(scene,b,p,pose,w,h,parent,time,overlap,distinct)
+      time.draw(scene,a,p,pose,w,h,parent,null,overlap,distinct,overlap?Math.max(a.recoveryFx||0,b.recoveryFx||0):a?.recoveryFx,reduced)
+      drift.draw(scene,b,p,pose,w,h,parent,time,overlap,distinct,overlap?0:b?.recoveryFx,reduced)
       if(u.rideStats){
         // Bits 0/1 are Time/Drift poses and 2/3 are the local fallbacks.
         u.rideStats.mask=(a?1:0)|(b?2:0)|(a?.tape.reference?4:0)|(b?.tape.reference?8:0)
@@ -85,7 +85,7 @@ export function leaderCar(u,camera){
   }
 }
 
-function slot(u,camera,id){
+function slot(u,camera,id,crests,crestSlot){
   const tag=document.createElement('span')
   tag.id=id
   tag.className='recordPlate'
@@ -98,6 +98,7 @@ function slot(u,camera,id){
   const anchor=new Vector3(),bodyPoint=new Vector3(),roofPoint=new Vector3(),screen={}
   let fit
   function park(){
+    crests?.hide(crestSlot)
     api.anchor=null
     if(car){
       car.visible=false
@@ -146,7 +147,7 @@ function slot(u,camera,id){
   function warm(shape,category){
     if(!car)prepare(shape,category,true)
   }
-  function draw(scene,live,p,pose,w,h,root,other,overlap,distinct){
+  function draw(scene,live,p,pose,w,h,root,other,overlap,distinct,remaining,reduced){
     api.anchor=null
     if(!live||Math.abs(live.gap)>142)return park()
     prepare(live.tape.variant??live.variant,live.metric,live.tape.reference||live.tape.personal)
@@ -157,7 +158,7 @@ function slot(u,camera,id){
     const alpha=Math.min(.96,.13+.17*lateral,(142-distance)*.029)
     if(pose){
       pose(car,live,p.s,live.rack,0,alpha)
-      if(!car.visible)return conceal()
+      if(!car.visible){crests?.hide(crestSlot);return conceal()}
     }else{
       car.visible=true
       car.userData.coverage.set(0,alpha)
@@ -179,10 +180,11 @@ function slot(u,camera,id){
       anchor.copy(other.anchor)
     }else car.getWorldPosition(anchor)
     api.anchor=anchor
+    crests?.draw(scene,crestSlot,car,remaining,reduced)
     // When two cars draw in the same view, both need their own name.
     // Otherwise the only visible plate looks like it belongs to its neighbor.
     if(live.showName===false||(!distinct&&(lateral<2.25||distance>117))||
-      !ghostPlateAnchor(anchor,camera,w,h,bodyPoint,roofPoint,screen))return conceal()
+      !ghostPlateAnchor(anchor,camera,w,h,bodyPoint,roofPoint,screen,crests?.labelHeight(overlap?4:crestSlot,1.85)))return conceal()
     const holder=root||document.getElementById('hud')
     if(tag.parentNode!==holder){
       tag.id=root?.previousElementSibling?.classList.contains('duoSide')?id+'P2':id

@@ -8,6 +8,8 @@ function dial(){
     const a=135+i*5.4
     return `<path stroke="${i>=43?'#ff7186':i%5?'#b9add2':'#ffe6c5'}" stroke-width="${i%5?.7:1.55}" d="M${at(a,i%5?80:74)}L${at(a,84)}"/>`
   }).join('')
+  // Cut enamel dividers once; only the original fill path changes on charge.
+  const cuts=Array.from({length:19},(_,i)=>'M'+(82+10*i)+' 233l4-9').join('')
   return `<svg id="relic" viewBox="0 0 346 270" aria-hidden="true">
     <defs>
       <linearGradient id="silver" x2="0" y2="1">
@@ -15,6 +17,9 @@ function dial(){
         <stop offset=".41" stop-color="#fee2cd"/><stop offset=".8" stop-color="#724664"/><stop offset="1" stop-color="#fedbba"/>
       </linearGradient>
       <linearGradient id="revLight"><stop stop-color="var(--aura)"/><stop offset=".56" stop-color="#ecdbff"/><stop offset=".8" stop-color="#fe638c"/><stop offset="1" stop-color="#ff224b"/></linearGradient>
+      <linearGradient id="chargeFoil" gradientUnits="userSpaceOnUse" x1="72" y1="0" x2="274" y2="0">
+        <stop stop-color="#8856ff"/><stop offset=".46" stop-color="#c780ff"/><stop offset=".83" stop-color="#ff9bdd"/><stop offset="1" stop-color="#ffeac4"/>
+      </linearGradient>
       <radialGradient id="enamel"><stop stop-color="#341832" stop-opacity=".87"/><stop offset=".78" stop-color="#0b081d" stop-opacity=".94"/><stop offset="1" stop-color="#231126"/></radialGradient>
       <linearGradient id="ruby" x2=".85" y2="1"><stop stop-color="#ffbdaf"/><stop offset=".39" stop-color="#ff2663"/><stop offset="1" stop-color="#460725"/></linearGradient>
       <g id="wing" stroke="url(#silver)" fill="#170a21" stroke-width="1.1">
@@ -41,11 +46,15 @@ function dial(){
     <text id="pcSpeed" x="171" y="157" font-size="61" letter-spacing="-3" font-style="italic"></text>
     <text x="174" y="176" font-size="11.5" letter-spacing="3" fill="var(--aura)">KM/H</text>
     <text id="pcRev" x="173" y="199" font-size="12" letter-spacing="1.1" fill="#ffe5d1"></text>
-    <path d="M43 213L96 220 124 211H222L250 220 303 213 282 230 225 238H121L64 230Z" fill="#160d24" stroke="url(#silver)" stroke-width="1"/>
-    <path d="M71 225H275" stroke="#493050" stroke-width="6"/>
-    <path id="boostArc" d="M71 225H275" stroke="var(--aura)" stroke-width="6" pathLength="100"/>
+    <path d="M39 213L91 220 122 209H224L255 220 307 213 286 232 225 239H121L60 232Z" fill="#160d24" stroke="url(#silver)" stroke-width="1.25"/>
+    <path d="M49 218l16 5 17-2m215-3-16 5-17-2M105 218l17-6h23m96 6-17-6h-23" stroke="#ae829c" stroke-width=".8"/>
+    <path d="M63 224H283L276 234H70Z" fill="#1e1532" stroke="#9e769a" stroke-width=".85"/>
+    <path d="M73 229H273" stroke="#503756" stroke-width="6.5"/>
+    <path id="boostArc" d="M73 229H273" stroke="url(#chargeFoil)" stroke-width="6.5" pathLength="100"/>
+    <path d="${cuts}" stroke="#1b102c" stroke-width="2.1"/>
+    <path d="M72 225h202m-137 10v2m36-2v2m36-2v2" stroke="#ffdda8" opacity=".65" stroke-width=".7"/>
     <path d="M107 239L151 243 173 261 195 243 239 239 214 245 173 266 132 245Z" fill="#1e0e2e" stroke="url(#silver)"/>
-    <text id="pcBoost" x="173" y="232" font-size="11" stroke="#110d23" stroke-width="5" paint-order="stroke"></text>
+    <text id="pcBoost" x="173" y="220" font-size="10.5" letter-spacing="1.2" fill="#ffe1ec"></text>
     <path d="M173 241L181 249 173 258 165 249Z" fill="url(#ruby)" stroke="#ffbf9d"/>
   </svg>`
 }

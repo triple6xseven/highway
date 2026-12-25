@@ -1,3 +1,4 @@
+import {putRecovery,takeRecovery,sampleRecovery} from '../recovery-pulse.js'
 import {encodeTread,readTread} from './tyre-cue.js'
 import {localFront,acceptFront,validLayers,validFront} from './climate.js'
 import {routeFromPose} from '../mountain-contract.js'
@@ -111,6 +112,7 @@ export function rendezvous(leader,others=[],clock=0){
 }
 
 export function moveCityDriver(entry,p,dt,now,mix=1-Math.exp(-Math.min(.1,dt)*21)){
+  sampleRecovery(entry,now)
   const o=entry.remote,b=entry.previous.car,age=.001*(now-entry.lastReceived)
   const t=clamp(age+(entry.motionLead??entry.lead??0),0,.145)
   // Integrate between corrections instead of chasing a moving target
@@ -305,6 +307,7 @@ export class CityMatch {
     const car=readPose(m.car)
     if(!car)return
     const packet={type:'cityPose',version:cityProtocol,id:this.id,car,seq:m.seq,warp:m.warp}
+    if(!link.away)takeRecovery(link,m.halo,now,packet)
     const tread=!link.away&&readTread(m.tread,car)
     if(tread)packet.tread=tread
     if(!link.away&&!car.ridge&&m.street)packet.street=race.streets?.receive(m.street,car,race.time,link)
@@ -352,6 +355,7 @@ export class CityMatch {
     const packet={type:'cityPose',version:cityProtocol,id:this.id,mate,street,
       seq:++this.seq,clock:this.host?Math.round((race.time+(race.trafficOffset||0))*1000):undefined,
       warp:race.warps,car:snapshot(p,parked)}
+    if(!parked)putRecovery(packet,p)
     const tread=encodeTread(p,parked)
     if(tread)packet.tread=tread
     if(this.send(packet)){

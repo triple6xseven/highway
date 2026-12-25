@@ -1,3 +1,4 @@
+import {putRecovery,takeRecovery,sampleRecovery} from './recovery-pulse.js'
 // Every active road pair can make physical contact. Impact messages
 // are separate from replaceable movement snapshots.
 import {isSharedPass} from './mountain-contract.js'
@@ -101,6 +102,7 @@ export class Duel {
   }
 
   animateRemote(race,dt,now){
+    sampleRecovery(this,now)
     if(this.previous){
       const o=this.previous
       const age=Math.max(0,(now-this.lastReceived)*.001)
@@ -191,6 +193,7 @@ export class Duel {
         delete car.flightGravity
       }
       const mate=this.passenger?.packet(race,now)
+      if(!parked)putRecovery(state,p)
       const sent=this.send({type:'state',id:this.id,...state,car,mate})
       // One congested seat can reject a broadcast after healthy seats took
       // it. Pace replaceable party movement; never count a partial delivery
@@ -249,6 +252,7 @@ export class Duel {
     this.previous={...this.theirs,car}
     this.remoteDistance=car.s
     this.lastReceived=performance.now()
+    if(roam&&Number.isSafeInteger(o.warps)&&o.warps>=0&&o.warps<=1e12)takeRecovery(this,o.halo,this.lastReceived,this.previous)
     this.passenger?.receive(o.mate,this.lastReceived,o.time)
     this.check()
   }

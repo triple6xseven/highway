@@ -1,3 +1,5 @@
+import {keyboardPrompts} from './cockpit-prompts.js'
+
 // The first code in each slot is its stable id. All keys use physical
 // positions, so changing the OS input language never changes a turn.
 export const driveKeys=[
@@ -142,6 +144,7 @@ export function installKeyboard(saved,save){
   const get=id=>document.getElementById(id)
   const keys=createKeymap(saved.keyboard)
   function hints(){
+    keyboardPrompts(keys)
     for(const el of get('helpPage').querySelectorAll('[data-key]'))el.textContent=keys.label(el.dataset.key)
     for(const [id,name,key] of [['cityStop','City map','KeyM'],['rear','Look back','KeyV'],['warp','Catch up','KeyT']]){
       get(id).title=name+' ('+keys.label(key)+')'

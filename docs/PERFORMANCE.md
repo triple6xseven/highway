@@ -405,3 +405,27 @@ On City streets, the moving fog bank has zero contribution within six metres and
 Standalone Downhill and legacy Drift used to retain the post-rewind invulnerability phase indefinitely. Their presentation interpreted the shield as a damage blink, so an intact car could remain invisible until Recover. The duration now expires, and deliberate repositioning is visually distinct from a collision flash. In `tests/rewind-car-mobile.mjs`, a real mobile touch release on Foxfire Steps submitted the exterior mesh in 0/54 subsequent frames before the fix and 54/54 afterward, while 216 simulation ticks ran and no second warp or Reset occurred.
 
 The connected-pass chase mount now changes the direction of its road blend only while that blend is zero, holds its actual takeoff bearing rather than a spinning chassis, and bounds the rendered yaw while reacquiring the road. At 60 Hz on a matched Foxfire spin, the largest single-frame turn fell from 128.73° to 0.90° in the air; the maximum ground U-turn step fell from 119.38° to 3.44°. In-flight viewport rotation preserves the bearing; explicit teleports, room changes and camera changes still cut. These are matched route/rig samples, not a hardware FPS claim.
+
+### Abyss Choir and long-session allocation work (25 December)
+
+The translucent underwater shafts already fade to zero strength at 147 m.
+Restrict their index submission to a conservative range of original quads
+whose vertices could still contribute; preserve wrap, vertex IDs, order,
+sway, reflection and graphics settings. At 18 fixed WebGL camera poses
+(`node tests/city-reef-shaft-pixels.mjs`), 2,448 → 860 shaft triangles
+were submitted (64.9% fewer). All 1,244,160 RGBA pixels matched, including
+279,365 lit pixels, with no GL error. The vertex-window regression covers
+1,489 camera positions, altitude, seam and Eco controls.
+
+Three consumes and clears partial update ranges synchronously. Each
+attribute now owns its range descriptor instead of allocating a fresh
+object for each upload; no descriptors are shared across attributes.
+A five-minute-equivalent 60 Hz scripted City camera flight through the
+real street-prop renderer
+(`node tests/bench-city-range-allocation.mjs <baseline-checkout>`)
+produced 210,460 identical ranges and 25,167,252 identical payload bytes;
+distinct descriptor objects fell from 210,460 to 57. This is measured
+allocation churn, neither a hardware FPS prediction nor evidence of an
+iOS system-memory leak. No change to scenery or draw distance. The new
+world-space recovery sprite adds one shared texture and one draw per
+visible active car, with no additional draws outside its short pulse.

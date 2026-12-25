@@ -8,6 +8,15 @@ import {sampleRoad,ridgePoint} from './city/ridge-road.js'
 
 const period=50
 
+// A change of warp alone is not evidence that the player used Recover.
+// Store exactly one optical marker per accepted event, including when
+// the two-minute City window restarted on the same recovery.
+function haloFlag(rec,p,consume=true){
+  if(!p.recoveryFx||!p.recoveryPulse||p===rec.haloOwner&&p.recoveryPulse===rec.haloId)return 0
+  if(consume){rec.haloOwner=p;rec.haloId=p.recoveryPulse}
+  return 16
+}
+
 // Translate both connected passes and standalone Downhill into the same
 // frame. A pass recovery cuts lateral interpolation but keeps the clock.
 export class PassRecorder{
@@ -21,6 +30,8 @@ export class PassRecorder{
     this.count=0
     this.warp=g.warps
     this.pendingCut=false
+    this.pendingHalo=0
+    this.haloId=0
     this.write(g,run,0)
   }
   write(g,run,station){
@@ -28,8 +39,10 @@ export class PassRecorder{
     const cut=this.pendingCut||this.warp!==g.warps
     this.pendingCut=false
     this.warp=g.warps
+    const halo=this.pendingHalo|haloFlag(this,p)
+    this.pendingHalo=0
     if(!run.city){
-      const f=storePose(this.v,offset,station,p.x,p.airY,p.yaw,p.airPitch,p,cut,true)
+      const f=storePose(this.v,offset,station,p.x,p.airY,p.yaw,p.airPitch,p,cut,true)|halo
       if(this.axes||f)(this.axes??=new Uint8Array(poseLimit))[this.count-1]=f
       return
     }
@@ -37,7 +50,7 @@ export class PassRecorder{
     const lane=wrap(p.z-q.z)*q.fx-wrap(p.x-q.x)*q.fz
     const heading=Math.atan2(q.fx,-q.fz)+(run.direction===1?Math.PI:0)
     const f=storePose(this.v,offset,station,-run.direction*lane,p.altitude-q.y,angle(p.azimuth-heading),
-      p.airPitch-Math.atan(-run.direction*q.grade),p,cut,true)
+      p.airPitch-Math.atan(-run.direction*q.grade),p,cut,true)|halo
     if(this.axes||f)(this.axes??=new Uint8Array(poseLimit))[this.count-1]=f
   }
   tick(g,run){
@@ -47,13 +60,14 @@ export class PassRecorder{
       // and every other knot on the new (still uniform) time grid.
       // A discarded odd knot may be the only indication of recovery.
       // Cut at the next retained knot, including the first future write.
+      this.pendingHalo=(this.axes?.[this.count-1]??0)&16
       this.pendingCut=!!(this.buffer[ghostHeader+this.count*poseSize-1]&128)
       for(let i=1;i<this.count/2;i++){
         const from=ghostHeader+2*i*poseSize
         const cut=this.buffer[from-1]&128,to=ghostHeader+i*poseSize
         this.buffer.copyWithin(to,from,from+poseSize)
         this.buffer[to+poseSize-1]|=cut
-        if(this.axes)this.axes[i]=this.axes[2*i]
+        if(this.axes)this.axes[i]=this.axes[2*i]|(this.axes[2*i-1]&16)
       }
       this.count/=2
       this.step*=2
@@ -65,6 +79,7 @@ export class PassRecorder{
     // The last 120 Hz tick can cross both a sample boundary and the line.
     if(this.count<n-1||n>=poseLimit)return null
     if(this.count===n-1)this.write(g,run,tougeLength-(run.elapsed%this.step)*g.player.v*.001)
+    if(this.count>n)this.pendingHalo|=(this.axes?.[n]??0)&16
     this.count=n
     this.write(g,run,tougeLength)
     const bytes=markAttitude(this.buffer.slice(0,ghostHeader+this.count*poseSize),this.axes,this.count)
@@ -97,7 +112,7 @@ export class StreetRecorder{
     }
     if(now+.01<this.origin+this.count*period)return
     const slot=this.count++%capacity
-    const f=storePose(this.v,slot*poseSize,p.x,p.z,p.altitude,p.azimuth,p.airPitch,p,false,true)
+    const f=storePose(this.v,slot*poseSize,p.x,p.z,p.altitude,p.azimuth,p.airPitch,p,false,true)|haloFlag(this,p)
     if(this.axes||f)(this.axes??=new Uint8Array(capacity))[slot]=f
     this.last=now
   }
@@ -112,12 +127,15 @@ export class StreetRecorder{
     const tape=new Uint8Array(ghostHeader+(n+1)*poseSize)
     // Align the head to the first gate, within half a sample.
     const delta=Math.round((g.time*1000-this.origin-duration)/period)
-    const from=Math.min(this.count-n,Math.max(0,delta))%capacity
+    const firstSample=Math.min(this.count-n,Math.max(0,delta)),from=firstSample%capacity
     const first=Math.min(n,capacity-from)
     tape.set(this.ring.subarray(from*poseSize,(from+first)*poseSize),ghostHeader)
     if(first<n)tape.set(this.ring.subarray(0,(n-first)*poseSize),ghostHeader+first*poseSize)
-    const end=storePose(new DataView(tape.buffer),ghostHeader+poseSize*n,p.x,p.z,p.altitude,p.azimuth,p.airPitch,p,false,true)
-    markAttitude(tape,this.axes,n+1,from,end)
+    const end=storePose(new DataView(tape.buffer),ghostHeader+poseSize*n,p.x,p.z,p.altitude,p.azimuth,p.airPitch,p,false,true)|haloFlag(this,p,false)
+    // The actual final pose replaces the regular knot at that instant.
+    // Keep an event already consumed by tick() rather than losing it.
+    const omitted=firstSample+n===this.count-1?(this.axes?.[(this.count-1)%capacity]??0)&16:0
+    markAttitude(tape,this.axes,n+1,from,end|omitted)
     return stampTape(tape,{kind,variant:p.variant,duration,step:period,points:value,
       weather:g.weather?.mode??'clear',handling:g.handling})
   }

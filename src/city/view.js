@@ -60,7 +60,7 @@ export function* cityShellSteps(u,desktopFacades=false,sliced=true){
   const markers=makeMarkers(scene,u),facade=facadeMaterial(u,false,desktopFacades)
   return {scene,sky,ground,markers,facade}
 }
-export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell,rim,gl,seatCamera,signal){
+export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell,rim,gl,seatCamera,signal,crests){
   const {scene,sky,ground,markers,facade}=shell
   // The city root is fixed at identity. Skip off-screen subtrees, including
   // parked vehicle variants. Newly visible roots update before submission.
@@ -189,13 +189,15 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     if(!tag)return
     if(naming){
       if(!tag.hidden)tag.hidden=true
-      if(car.visible)names.mark(peer.remoteSeat,car.position.x,car.position.y+(car.userData.tallWing?3.12:1.55),car.position.z,peer.gap)
+      const normal=car.userData.tallWing?3.12:1.55
+      if(car.visible)names.mark(peer.remoteSeat,car.position.x,car.position.y+(crests?.labelHeight(1+i,normal)??normal),car.position.z,peer.gap)
       return
     }
     let shown=false
     if(car.visible&&peer.gap<110){
       anchor.copy(car.position)
-      anchor.y+=peer.remote.prototype===heli||car.userData.tallWing?3.12:2.25
+      const normal=peer.remote.prototype===heli||car.userData.tallWing?3.12:2.25
+      anchor.y+=crests?.labelHeight(1+i,normal)??normal
       anchor.project(camera)
       if(anchor.z<1&&anchor.z>0&&Math.abs(anchor.x)<1&&Math.abs(anchor.y)<1){
         shown=true
@@ -233,6 +235,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
         (ride||slot.ready&&slot.ready===slot.cache[friend.variant])
       if(slot.model)slot.model.visible=false
       if(!visible||ride){
+        crests?.hide(1+i)
         if(!visible&&tags[i]&&!tags[i].hidden)tags[i].hidden=true
         if(!peer)slot.peer=null
         if(slot.active){
@@ -286,6 +289,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       }
       chassisPose(car,p,game.player.x+wrap(p.x-game.player.x),p.altitude,game.player.z+wrap(p.z-game.player.z),
         p.airPitch,-p.azimuth,0,p.airPitch,p.airY,undefined,p.tumbleRoll,p.tumblePitch,gx,gz)
+      crests?.draw(scene,1+i,car,p.recoveryFx,reduced)
       nameplate(i,peer,car,w,h)
       car.userData.shadow.visible=!peer.away&&peer.gap<u.shadowRange.value&&p.airY<.1&&Math.max(Math.abs(p.tumbleRoll||0),Math.abs(p.tumblePitch||0))<.12
       slot.skid(p,dt,u.submerged.value,!peer.away&&car.visible&&peer.gap<(eco?36:78),true,reduced,game.player,undefined,treadSmoke(tread,p.v))
@@ -445,7 +449,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       beacon(g)
       arena(g,camera,frustum,reduced,names)
       if(naming)names.finish()
-      if(leader)pacer.draw(scene,leader,p,null,w,h)
+      if(leader)pacer.draw(scene,leader,p,null,w,h,reduced)
       if(town.visible){
         blocks(p,eco,frustum,camera.position,busy,dt,reset,g,reduced)
         keep(g,frustum,eco,reduced)
@@ -478,6 +482,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
         hero.updateMatrixWorld(true)
       }
       try{
+        crests?.draw(scene,0,hero,p.recoveryFx,reduced)
         lens.draw(scene,camera,eco?0:comfort*(fromSeat?.43:1)*((bonnet?.43:close?.43:.39)*drive+.18*roadRush+trafficRush),
           fromSeat?renderer=>seatCamera.render(renderer,p,rack.angle,hero.userData.paint,u.submerged.value,w,h,g.setup?.redline):
           fp&&!test&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,g.time,look):undefined)

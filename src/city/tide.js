@@ -130,9 +130,11 @@ function plankton(scene,u){
 // Depth-tested planes intersect the sea floor, ancient pillars and wings.
 // The wider beams are only present near the road. No screen-space pass.
 function shafts(scene,u){
-  const source=[],uv=[],index=[]
-  for(let i=0;i<68;i++){
-    const z=-244-7*i
+  const source=[],uv=[],index=[],count=68,start=-244,step=7,reach=147
+  const middle=start-step*(count-1)/2
+  let minOffset=0,maxOffset=0
+  for(let i=0;i<count;i++){
+    const z=start-step*i
     const side=i%2?1:-1
     const x=side*(8+hash(i+81)*54)
     const w=2.3+hash(i+673)*6
@@ -140,7 +142,9 @@ function shafts(scene,u){
     const k=source.length/3
     for(const [a,b] of [[-1,0],[1,0],[1,1],[-1,1]]){
       const extent=w*(1-.42*b)
+      const offset=a*extent*.3-b*8
       source.push(x+a*extent+b*16,h*b-.9,z+a*extent*.3-b*8)
+      minOffset=Math.min(minOffset,offset);maxOffset=Math.max(maxOffset,offset)
       uv.push(a,b)
     }
     index.push(k,k+1,k+2,k,k+2,k+3)
@@ -149,6 +153,8 @@ function shafts(scene,u){
   geo.setAttribute('position',new T.Float32BufferAttribute(source,3))
   geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   geo.setIndex(index)
+  geo.computeBoundingBox()
+  const {min,max}=geo.boundingBox
   const mat=new T.ShaderMaterial({uniforms:u,transparent:true,blending:T.AdditiveBlending,side:T.DoubleSide,
     forceSinglePass:true,depthWrite:false,vertexShader:`
       uniform float tideTime;
@@ -161,7 +167,7 @@ function shafts(scene,u){
         float phase=float(gl_VertexID/4)*51.35+tideTime*.68;
         p.x+=sin(phase)*(1.43-uv.y);
         float d=distance(cameraPosition,p);
-        strength=(.61+.28*cos(phase*.86))*(1.-smoothstep(58.,147.,d))*smoothstep(3.,16.,d);
+        strength=(.61+.28*cos(phase*.86))*(1.-smoothstep(58.,${reach}.,d))*smoothstep(3.,16.,d);
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
       }
     `,fragmentShader:`
@@ -179,7 +185,24 @@ function shafts(scene,u){
   const beam=new T.Mesh(geo,mat)
   beam.frustumCulled=false
   scene.add(beam)
-  return eco=>{beam.visible=!eco}
+  return (eco,eye)=>{
+    beam.visible=false
+    if(eco)return
+    // strength is zero at and beyond reach. Reject only quads whose
+    // *every vertex* is outside that sphere; alpha then interpolates zero
+    // across both triangles. Include shader sway and float rounding slack.
+    const dx=Math.max(0,min.x-eye.x-1.44,eye.x-max.x-1.44)
+    const dy=Math.max(0,min.y-eye.y,eye.y-max.y)
+    const left=(reach+.02)**2-dx*dx-dy*dy
+    if(left<0)return
+    const radius=Math.sqrt(left),z=middle+wrap(eye.z-middle)
+    const first=Math.max(0,Math.ceil((start+minOffset-z-radius)/step))
+    const last=Math.min(count-1,Math.floor((start+maxOffset-z+radius)/step))
+    if(first>last)return
+    // Use the original index, vertex IDs and transparent primitive order.
+    geo.setDrawRange(first*6,(last-first+1)*6)
+    beam.visible=true
+  }
 }
 
 export function makeTide(scene,u,islands,brush){
@@ -212,6 +235,6 @@ export function makeTide(scene,u,islands,brush){
     reef(cam,frustum,eco)
     rays(g,eco)
     bubbles(eco,reduced)
-    beams(eco)
+    beams(eco,cam)
   }
 }
