@@ -134,7 +134,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     for(const rider of riders){
       if(rider.active){
         rider.skid(null,0,0,false)
-        rider.jet.update(rider.model,{},0,false,true,true,true)
+        rider.jet.retire()
       }
       for(const car of rider.cache)car?.userData.release?.()
       rider.cache.length=0
@@ -240,7 +240,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
         if(!peer)slot.peer=null
         if(slot.active){
           slot.skid(null,0,0,false)
-          slot.jet.update(slot.model,{},0,false,true,true,true)
+          slot.jet.retire()
           slot.active=false
         }
         if(visible){
@@ -293,7 +293,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       nameplate(i,peer,car,w,h)
       car.userData.shadow.visible=!peer.away&&peer.gap<u.shadowRange.value&&p.airY<.1&&Math.max(Math.abs(p.tumbleRoll||0),Math.abs(p.tumblePitch||0))<.12
       slot.skid(p,dt,u.submerged.value,!peer.away&&car.visible&&peer.gap<(eco?36:78),true,reduced,game.player,undefined,treadSmoke(tread,p.v))
-      slot.jet.update(car,p,dt,false,reduced,!car.visible||peer.away,eco,u.submerged.value)
+      slot.jet.update(car,p,dt,false,reduced,!car.visible||peer.away,eco,u.submerged.value,false,p.nitro,changed)
     }
     return prepared
   }
@@ -468,7 +468,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       }else blocks.hide()
       waterfall.update(p,dt,newRide,town.visible&&!g.cinematic&&!test,eco,reduced)
       skid(p,dt,u.submerged.value,!reset&&!test,eco,reduced)
-      jets.update(hero,p,dt,fp||g.shot==='rear',reduced,!!test,eco,u.submerged.value,false,push)
+      jets.update(hero,p,dt,fp||g.shot==='rear',reduced,!!test,eco,u.submerged.value,false,push,reset,!!g.match?.localAway||!hero.visible)
       const trafficRush=g.trafficFlow?Math.min(.18,g.trafficFlow.combo*.033)*clamp(g.trafficFlow.until-g.trafficFlow.clock,0,1):0
       for(const root of scene.children)if(root.visible&&root.matrixWorldAutoUpdate)root.updateMatrixWorld()
       // Effects, collision and lamps use the authoritative tick above. Only
@@ -480,6 +480,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
           (p.tumbleRoll||0)+(flightPose.roll||0),(p.tumblePitch||0)+(flightPose.end||0),g.ground.gx,g.ground.gz)
         body?.apply(hero.children[0])
         hero.updateMatrixWorld(true)
+        jets.attach(hero,p)
       }
       try{
         crests?.draw(scene,0,hero,p.recoveryFx,reduced)
@@ -522,6 +523,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
     tags=defaultTags
     naming=false
     names.clear()
+    jets.retire()
     releaseRiders()
     waterfall.clear()
     hangar.begin()
@@ -539,7 +541,9 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
   }
   render.resetTags=()=>{tags=defaultTags;last=null}
   render.loseHangarGPU=hangar.parkGPU
+  render.retireEffects=()=>{jets.retire();for(const rider of riders)rider.jet?.retire()}
   render.parkGPU=()=>{
+    render.retireEffects()
     hangar.parkGPU()
     ridge.parkGPU()
     blocks.release()
