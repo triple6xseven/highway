@@ -33,7 +33,7 @@ for(const city of [false,true]){
     }
     // New render-only axle/heading data can differ from the baseline.
     // The existing poses, title identity, and range culling must still match.
-    const motion=new Set(['rack','heading','slip','reverse','mx','mz','longitudinal','lateral','yawRate','airV','distance','cuts'])
+    const motion=new Set(['rack','heading','slip','reverse','mx','mz','longitudinal','lateral','yawRate','airV','distance','cuts','observedDrift'])
     const show=(a)=>a?Object.fromEntries(Object.entries(a).filter(([k])=>!motion.has(k))
       .map(([k,v])=>[k,k==='tape'?v.id:k==='other'?show(v):v])):null
     const update=(track,i)=>{

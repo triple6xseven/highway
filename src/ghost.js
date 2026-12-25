@@ -1,3 +1,4 @@
+import {directionSlip} from './observed-drift.js'
 import {driverFinish} from './plate.js'
 import { profile } from './duel.js'
 import { models } from './garage.js'
@@ -91,6 +92,15 @@ export function sampleGhost(run,ticks,p){
   p.v=ticks>=run.ticks?0:(view.getUint16(b)-view.getUint16(a))/64*ticksPerSecond/span
   p.x=((1-u)*view.getInt16(a+2)+u*view.getInt16(b+2))/128
   p.yaw=((1-u)*view.getInt8(a+4)+u*view.getInt8(b+4))/100
+  // Legacy exchanged sprint films already have body yaw and independent
+  // position knots. Use those, not steering/brake, and abstain on very
+  // sparse intervals where a bend/slide cannot be distinguished.
+  const lateral=(view.getInt16(b+2)-view.getInt16(a+2))/128*ticksPerSecond/span
+  const heading=Math.atan2(lateral,p.v)
+  const mid=directionSlip((view.getInt8(a+4)+view.getInt8(b+4))/200,heading)
+  const local=directionSlip(p.yaw,heading)
+  p.observedDrift=ticks>=run.ticks||span>48||p.v<.5||local*mid<=0?0:
+    Math.sign(local)*Math.min(Math.abs(local),Math.abs(mid))
   p.airY=((1-u)*view.getUint8(a+5)+u*view.getUint8(b+5))*10/255
   p.airPitch=((1-u)*view.getInt8(a+6)+u*view.getInt8(b+6))/100
   p.steer=((1-u)*view.getInt8(a+7)+u*view.getInt8(b+7))/120

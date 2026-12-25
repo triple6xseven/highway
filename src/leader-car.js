@@ -1,3 +1,4 @@
+import {createGhostDriftSmoke} from './ghost-drift-smoke.js'
 import {applyGhostFinish,releaseGhostFinish} from './ghost-finish-render.js'
 import {makeEffects} from './effects.js'
 import {Group,Vector3} from 'three'
@@ -63,9 +64,9 @@ export function echoPaint(car,echo,prepare=true){
 }
 
 // Lazily create the second car only when different runs own the titles.
-// No contact body, shadow, particle system or extra scene pass.
-export function leaderCar(u,camera,crests){
-  const time=slot(u,camera,'ghostPlate',crests,4),drift=slot(u,camera,'ghostDriftPlate',crests,5)
+// No contact body or shadow; observed slides own one optical smoke layer.
+export function leaderCar(u,camera,crests,at){
+  const time=slot(u,camera,'ghostPlate',crests,4,at),drift=slot(u,camera,'ghostDriftPlate',crests,5,at)
   let parent
   return {
     mount(root){parent=root;time.park();drift.park()},
@@ -74,7 +75,7 @@ export function leaderCar(u,camera,crests){
     warm(variant,metric){(metric==='drift'?drift:time).warm(variant,metric)},
     park(){time.park();drift.park()},
     dispose(){time.dispose();drift.dispose()},
-    draw(scene,live,p,pose,w,h,reduced=false){
+    draw(scene,live,p,pose,w,h,reduced=false,eco=false){
       const a=live.metric==='drift'?null:live
       const b=a?live.other:live
       // Keep the true recorded positions. Where two trajectories overlap
@@ -82,8 +83,8 @@ export function leaderCar(u,camera,crests){
       const overlap=a&&b&&a.variant===b.variant&&Math.abs(a.a-b.a)<.42&&Math.abs(a.b-b.b)<.17
       const distinct=!!(a&&b&&!overlap)
       if(live.showName!==false)camera.updateMatrixWorld()
-      time.draw(scene,a,p,pose,w,h,parent,null,overlap,distinct,overlap?Math.max(a.recoveryFx||0,b.recoveryFx||0):a?.recoveryFx,reduced)
-      drift.draw(scene,b,p,pose,w,h,parent,time,overlap,distinct,overlap?0:b?.recoveryFx,reduced)
+      time.draw(scene,a,p,pose,w,h,parent,null,overlap,distinct,overlap?Math.max(a.recoveryFx||0,b.recoveryFx||0):a?.recoveryFx,reduced,eco)
+      drift.draw(scene,b,p,pose,w,h,parent,time,overlap,distinct,overlap?0:b?.recoveryFx,reduced,eco)
       if(u.rideStats){
         // Bits 0/1 are Time/Drift poses and 2/3 are the local fallbacks.
         u.rideStats.mask=(a?1:0)|(b?2:0)|(a?.tape.reference?4:0)|(b?.tape.reference?8:0)
@@ -92,7 +93,8 @@ export function leaderCar(u,camera,crests){
   }
 }
 
-function slot(u,camera,id,crests,crestSlot){
+function slot(u,camera,id,crests,crestSlot,at){
+  const smoke=createGhostDriftSmoke(at)
   const tag=document.createElement('span')
   tag.id=id
   tag.className='recordPlate'
@@ -122,6 +124,7 @@ function slot(u,camera,id,crests,crestSlot){
     model.userData.release()
   }
   function park(){
+    smoke.retire()
     stopJet()
     crests?.hide(crestSlot)
     api.anchor=null
@@ -172,7 +175,7 @@ function slot(u,camera,id,crests,crestSlot){
   function warm(shape,category){
     if(!car)prepare(shape,category,true)
   }
-  function draw(scene,live,p,pose,w,h,root,other,overlap,distinct,remaining,reduced){
+  function draw(scene,live,p,pose,w,h,root,other,overlap,distinct,remaining,reduced,eco){
     api.anchor=null
     if(!live||Math.abs(live.gap)>142)return park()
     prepare(live.tape.variant??live.variant,live.metric,live.tape.reference||live.tape.personal)
@@ -185,7 +188,7 @@ function slot(u,camera,id,crests,crestSlot){
     const alpha=Math.min(.96,.13+.17*lateral,(142-distance)*.029)
     if(pose){
       pose(car,live,p.s,live.rack,0,alpha)
-      if(!car.visible){stopJet();crests?.hide(crestSlot);return conceal()}
+      if(!car.visible){smoke.retire();stopJet();crests?.hide(crestSlot);return conceal()}
     }else{
       car.visible=true
       car.userData.coverage.set(0,alpha)
@@ -208,6 +211,8 @@ function slot(u,camera,id,crests,crestSlot){
     }else car.getWorldPosition(anchor)
     api.anchor=anchor
     flight(scene,live,reduced)
+    smoke.update(scene,live,p,{time:live.filmMs,source:live.tape,epoch:live.cuts,onRoad:!!pose,
+      enabled:car.visible,eco,reduced,opacity:alpha,wet:u.submerged?.value||0})
     crests?.draw(scene,crestSlot,car,remaining,reduced)
     // When two cars draw in the same view, both need their own name.
     // Otherwise the only visible plate looks like it belongs to its neighbor.
@@ -242,6 +247,7 @@ function slot(u,camera,id,crests,crestSlot){
   }
   function conceal(){if(!tag.hidden)tag.hidden=true}
   function dispose(){
+    smoke.dispose()
     stopJet()
     for(const mesh of jetRoot?.children??[]){mesh.geometry.dispose();mesh.material.dispose()}
     release(practice?.model)

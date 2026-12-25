@@ -33,7 +33,8 @@ for(const city of [false,true]){
     const poses=[]
     for(const f of [.9,.92,.35,1,0,.9]){
       t.read(f*t.duration)
-      poses.push([{...t.p},{...t.rack}])
+      const {observedDrift,...pose}=t.p // new optical-only evidence; pose fields must match
+      poses.push([pose,{...t.rack}])
     }
     return poses
   }))

@@ -77,6 +77,19 @@ const puffFragment=`
     gl_FragColor=vec4(smoke*(.48+.85*cloud),alpha);
   }
 `
+// A remote ghost needs only the cloud layer, not a second ribbon/spark
+// simulation. Share the existing smoke field and shader; one transparent
+// instanced draw, no per-ghost density texture or render target.
+export function makeTyreSmoke(count){
+  const uniforms={charged:{value:0},clouds:{value:densityMap()},wet:{value:0}}
+  const mesh=new T.Mesh(particles(count),new T.ShaderMaterial({
+    uniforms,vertexShader:puffVertex,fragmentShader:puffFragment,transparent:true,
+    depthWrite:false,side:T.DoubleSide,forceSinglePass:true
+  }))
+  mesh.frustumCulled=mesh.visible=false
+  mesh.renderOrder=1
+  return mesh
+}
 const sparkVertex=`
   attribute vec4 origin,params;
   varying vec2 uvSpark;

@@ -452,7 +452,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       beacon(g)
       arena(g,camera,frustum,reduced,names)
       if(naming)names.finish()
-      if(leader)pacer.draw(scene,leader,p,null,w,h,reduced)
+      if(leader)pacer.draw(scene,leader,p,null,w,h,reduced,eco)
       if(town.visible){
         blocks(p,eco,frustum,camera.position,busy,dt,reset,g,reduced)
         keep(g,frustum,eco,reduced)

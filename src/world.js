@@ -9,6 +9,7 @@ import {sceneryOwner} from './scenery-owner.js'
 import {lazyScene} from './lazy-scene.js'
 import {cityScenePreparation,releaseCityMaps} from './city-scene-preparation.js'
 import {echoPaint,leaderCar} from './leader-car.js'
+import {createGhostDriftSmoke,liveGhostSmoking} from './ghost-drift-smoke.js'
 import {ghostCoverage} from './online-pause.js'
 import { Visibility,ranges,opacityAt } from './visibility.js'
 import {framePassFog} from './pass-atmosphere.js'
@@ -267,11 +268,12 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   // paint. Geometry is shared by makeCar. Reuse the three single-mesh bots
   // for distant drivers instead of drawing wheels at subpixel sizes.
   const slots=bots.map(bot=>({
-    cache:[],model:null,display:bot,friend:null,jet:null,rack:new SteeringPose(),
+    cache:[],model:null,display:bot,friend:null,jet:null,rack:new SteeringPose(),smoke:createGhostDriftSmoke(at),
     farPaint:bot.children[0].children[0].material.uniforms.paintColor.value,
     x:0,y:0,tag:false
   }))
   function setChallenger(slot,i,friend,echo){
+    slot.smoke.retire()
     if(slot.model)slot.model.visible=false
     slot.friend=friend
     slot.model=null
@@ -293,7 +295,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     echoPaint(car,echo,i===0)
   }
   const crests=createRecoveryCrests()
-  const pacer=leaderCar(u,camera,crests)
+  const pacer=leaderCar(u,camera,crests,at)
   const traffic=makeTraffic(scene,u,at,visibility)
   scene.add(...cars,...bots)
   let legacyCabin,classicCabin
@@ -382,7 +384,8 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   }
   function retireEffects(){
     effects.retire()
-    for(const slot of slots)slot.jet?.retire()
+    for(const slot of slots){slot.jet?.retire();slot.smoke.retire()}
+    pacer.park()
     cityScene.render?.retireEffects?.()
   }
   function suspendSurface(){
@@ -553,7 +556,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       if(!cityScene.prepare())return
       const cityView3D=cityScene.render
       selectScenery(cityView3D)
-      if(lastView!=='city'){effects.retire();for(const slot of slots)slot.jet?.retire()}
+      if(lastView!=='city'){effects.retire();for(const slot of slots){slot.jet?.retire();slot.smoke.retire()}}
       lastView='city'
       orbitalHorizon.reset()
       nitroView.update(0,0,false)
@@ -724,6 +727,9 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     hero.userData.lamps(u.lampOrigin.value,u.lampSpread.value)
     effects.update(hero,rev||p,dt,fp||race.shot==='rear',reduced,menu,eco,wet,!!rev,cue,changed,!!match?.localAway||!hero.visible)
     driver.visible=shade.visible=menu&&!fitting
+    // Instant replay has immutable accepted motion samples but no ongoing
+    // road packet timestamps. Its visual effects follow the film clock.
+    const recordedPeer=!!race.cinematic&&Number.isFinite(race.presentAt)
     for(let i=0;i<3;i++){
       const driver=race.localRiders?race.localRiders[i]:i===0?match:match?.extras?.[i-1]
       const slot=slots[i],echo=!!race.ghost
@@ -733,6 +739,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
         if(menu||match||!race.bots[i])bots[i].visible=false
         else pose(bots[i],race.bots[i],s)
         slot.jet?.retire()
+        slot.smoke.retire()
         slot.jetPeer=null
         continue
       }
@@ -753,6 +760,11 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
       }
       crests.draw(scene,1+i,slot.display,car.recoveryFx,reduced)
       if(echo||driver?.away)close.userData.shadow.visible=false
+      if(changed)slot.smoke.retire()
+      slot.smoke.update(scene,car,p,{time:(recordedPeer?race.presentAt:race.time)*1000,source:driver,
+        epoch:recordedPeer?race.warps:driver.previous?.warp??driver.previous?.warps??0,
+        enabled:!menu&&close.visible&&detail>=.5&&(echo||recordedPeer||liveGhostSmoking(driver,performance.now()))&&!driver.away,
+        eco,reduced,opacity:close.userData.coverage.y,wet})
       const noJet=echo||driver?.away||detail<.5||!close.visible||depth<0||!car.nitro
       if(slot.jet){
         const warp=driver.previous?.warp||0
@@ -958,7 +970,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
     // Acceleration is read from the lens framing and the car's jet. Don't
     // double-sample the whole road just because the bottle is open.
     const rush=reduced?0:Math.min(.46,.0018*p.v)*(bonnet?1.32:1)
-    if(course&&leader)pacer.draw(scene,leader,p,pose,w,h,reduced)
+    if(course&&leader)pacer.draw(scene,leader,p,pose,w,h,reduced,eco)
     const staging=menu?retainedScenery.current:null
     const showFlight=!changed&&(sprung||flightPose?.rise||flightPose?.pitch||flightPose?.roll||flightPose?.end)&&hero.visible&&!studio&&!menu&&!rear&&!fp&&!bonnet
     // Effects and lamps read the authoritative pose. Present the local
@@ -1088,7 +1100,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
         if(filmCar){releaseGhostFinish(filmCar);filmCar.userData.release()}
         selectScenery(null)
         for(const car of cars)car?.userData.release?.()
-        for(const slot of slots)for(const car of slot.cache)car?.userData.release?.()
+        for(const slot of slots){slot.smoke.dispose();for(const car of slot.cache)car?.userData.release?.()}
         cityScene.render?.releaseCars()
         cityScene.close()
         seatCamera.dispose()

@@ -2,6 +2,7 @@ import {cityPose} from './leader-recorder.js'
 import {tougeCourse} from './touge-track.js'
 import {angle,wrap} from './city/atlas.js'
 import {getSetup} from './physics/profiles.js'
+import {foldSlip} from './observed-drift.js'
 import {passTable} from './pass-standings.js'
 
 const tau=2*Math.PI
@@ -42,7 +43,7 @@ export function recordedMotion(tape){
     if(out.i===i)return out
     out.i=i
     if(tape.cutAt(i+1)){
-      out.vx=out.vz=out.vertical=out.turn=out.front=out.rear=out.length=0
+      out.vx=out.vz=out.vertical=out.turn=out.front=out.rear=out.length=out.side=out.observedDrift=0
       return out
     }
     const start=i*step,end=Math.min(duration,start+step),seconds=(end-start)*.001
@@ -64,6 +65,9 @@ export function recordedMotion(tape){
     out.front=longitudinal*Math.cos(steer)+(side+front*turn)*Math.sin(steer)
     out.rear=longitudinal
     out.length=Math.hypot(dx,dz)
+    // Prefix walks on late acquisition need only wheel/distance totals.
+    // Resolve the optical angle lazily for the displayed segment instead.
+    out.side=side;out.observedDrift=undefined
     return out
   }
   function complete(through){
@@ -102,6 +106,12 @@ export function recordedMotion(tape){
     const reverse=Math.abs(skid)>Math.PI*.65
     out.heading=course?angle(heading-tangent):heading
     out.slip=reverse?angle(skid-Math.sign(skid)*Math.PI):skid
+    // A chord across a normal curve is not itself a drift. Require the
+    // segment's measured mean body direction and the local interpolated
+    // direction to agree on the sign and magnitude of actual lateral slip.
+    const ordinary=foldSlip(skid),observed=segment.observedDrift??=(foldSlip(Math.atan2(-segment.side,segment.rear)))
+    out.observedDrift=!broken&&t<duration&&ms>=0&&ordinary*observed>0?
+      Math.sign(ordinary)*Math.min(Math.abs(ordinary),Math.abs(observed)):0
     out.reverse=reverse
     out.mx=vx;out.mz=vz
     out.longitudinal=vx*Math.sin(body)-vz*Math.cos(body)
