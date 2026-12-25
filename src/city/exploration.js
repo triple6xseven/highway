@@ -2,16 +2,13 @@ import {districtName,zones,quarters,eventById} from './atlas.js'
 import {biomes} from './biomes.js'
 import {cityPockets,localPocket} from './pockets.js'
 import {climbs,ridgeOf} from './climbs.js'
-import {orbitGate,passesOrbitGate} from './orbit-gate.js'
-import {cathedralGate,passesCathedralGate} from './cathedral-gate.js'
+import {streetGateReceipts,streetGuide} from './street-descent-gates.js'
 import {FieldNotes} from './offroad-discovery.js'
 import {isSoloNitroPractice} from '../nitro-practice.js'
 
 const key='highway.city.explore1'
 // Keep the physical ring discovery across upgrades, independently of the
 // standalone road. The retired platform-mode clear is deliberately untouched.
-const orbitKey='highway.city.orbit1'
-const cathedralKey='highway.city.cathedral1'
 const places=new Set([...zones.map(z=>z.name),...quarters,...biomes.map(b=>b.title),...cityPockets.map(b=>b.title)])
 const ids=new Set(climbs.map(g=>g.id))
 
@@ -22,11 +19,10 @@ export class Exploration{
   notes=new FieldNotes()
   passes=new Set()
   get total(){return places.size}
-  get routes(){return climbs.length+2}
+  get routes(){return climbs.length+streetGateReceipts.length}
   mergeStored(){
     try{
-      if(this.storage?.getItem(orbitKey)==='1')this.passes.add(orbitGate.id)
-      if(this.storage?.getItem(cathedralKey)==='1')this.passes.add(cathedralGate.id)
+      for(const row of streetGateReceipts)if(this.storage?.getItem(row.storage)==='1')this.passes.add(row.gate.id)
       const data=this.storage?.getItem(key)
       if(data&&data.length<=1024)for(const value of data.split('|')){
         if(ids.has(value))this.passes.add(value)
@@ -62,21 +58,17 @@ export class Exploration{
       this.passes.add(g.id)
       pass=g
     }else{
-      if(!this.passes.has(orbitGate.id)&&passesOrbitGate(game)){
+      for(const row of streetGateReceipts){
+        const {gate}=row
+        if(this.passes.has(gate.id)||!row.passes(game))continue
         this.mergeStored()
-        if(!this.passes.has(orbitGate.id)){
-          this.passes.add(orbitGate.id)
-          pass=orbitGate
-          try{this.storage?.setItem(orbitKey,'1')}catch{}
+        if(!this.passes.has(gate.id)){
+          this.passes.add(gate.id)
+          pass=gate
+          try{this.storage?.setItem(row.storage,'1')}catch{}
         }
-      }
-      if(!this.passes.has(cathedralGate.id)&&passesCathedralGate(game)){
-        this.mergeStored()
-        if(!this.passes.has(cathedralGate.id)){
-          this.passes.add(cathedralGate.id)
-          pass=cathedralGate
-          try{this.storage?.setItem(cathedralKey,'1')}catch{}
-        }
+        // Physical bands are distinct; one receipt per actual street pose.
+        break
       }
       if(!samplePlace||this.places.size===places.size)return pass
       const name=districtName(p.x,p.z),pocket=localPocket(p.x,p.z)
@@ -86,7 +78,7 @@ export class Exploration{
     }
     // A resumed tab must not discard discoveries another drive already saved.
     this.mergeStored()
-    const mountain=[...this.passes].filter(id=>id!==orbitGate.id&&id!==cathedralGate.id)
+    const mountain=[...this.passes].filter(id=>!streetGuide(id))
     try{this.storage?.setItem(key,[...this.places,...mountain].join('|'))}catch{}
     return pass
   }

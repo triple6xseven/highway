@@ -34,7 +34,7 @@ test('mountain wire/save/board IDs and hangar replay slots are frozen',()=>{
   }
   assert.deepEqual(mountainRoutes.slice(11).map(({index,id,pose,replay,shared,number})=>[index,id,pose,replay,shared,number]),[
     [11,'ridge11',null,null,false,'12'],[12,'ridge12',null,null,false,'13'],[13,'ridge13',null,null,false,'14'],
-    [14,'ridge14',null,null,false,'15'],[15,'ridge15',null,null,false,'16']
+    [14,'ridge14',null,null,false,'15'],[15,'ridge15',null,null,false,'16'],[16,'ridge16',null,null,false,'17']
   ])
   assert.deepEqual(mountainRoutes.filter(r=>hasPreviousPassLayout(r.index)).map(r=>r.index),[8,9,10,14])
   assert.equal(routeFromPose(12),undefined)
@@ -44,7 +44,7 @@ test('mountain wire/save/board IDs and hangar replay slots are frozen',()=>{
     assert.equal(poseFromReplay(8+ride),0)
     assert.equal(prototypeFromReplay(8+ride),ride)
   }
-  for(const bad of [null,NaN,Infinity,-1,16,0.5,'1','length','__proto__']){
+  for(const bad of [null,NaN,Infinity,-1,17,0.5,'1','length','__proto__']){
     assert.equal(mountainRoute(bad),undefined)
     assert.equal(isSharedPass(bad),false)
     assert.equal(isLocalPass(bad),false)

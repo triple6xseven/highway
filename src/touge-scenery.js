@@ -8,6 +8,7 @@ import { lookoutStyles,paintLookoutSteps } from './touge-lookouts.js'
 import { haloBounds,trimHalo } from './touge-halo-window.js'
 import {makeFarPass} from './touge-far.js'
 import {makeOrbitalDistance} from './touge-orbital-distance.js'
+import {basslineStyle,paintBasslineSteps,makeBasslineMeters} from './course-design/bassline-highway-scenery.js'
 import {eclipseStyle,paintEclipseSteps,eclipseEmergence,eclipseRiseOffset,eclipseHeavy,eclipseLodWeight,eclipseDistance,eclipseLodNear,eclipseLodFar} from './course-design/eclipse-cathedral-scenery.js'
 
 // Terrain is authored in route coordinates and batched into 120 m sections.
@@ -516,7 +517,8 @@ function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
   // A single batched silhouette language for each ridge. All bases stay
   // outside the shoulder and overhead structures clear the driving ribbon.
   const eclipse=routeIndex===15
-  const lookout=eclipse?eclipseStyle:lookoutStyles[routeIndex]
+  const bassline=routeIndex===16
+  const lookout=eclipse?eclipseStyle:bassline?basslineStyle:lookoutStyles[routeIndex]
   const accent=lookout?.accent??[0xff8a66,0xffbb4e,0x89ffab,0x7affff,0xd18aff,0xffb1d6,0xff6027,0x94efff][routeIndex]
   function ring(x,y,r,z,tint,flat=1){
     // Adjacent panels share both position and tint at their common spoke.
@@ -749,8 +751,8 @@ function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
   // A low-cost deck keeps the road connected across the ravine, including
   // parts outside the dynamic ribbon or behind the driver in a hairpin.
   if(!eclipse){
-  band(first,end,-5.27,-.19,5.27,-.19,0x211c39,0x333059)
-  for(const k of [-1,1])band(first,end,5.15*k,-.18,5.27*k,-.18,k===1?0x4a9cbc:0xc35065)
+  band(first,end,-5.27,-.19,5.27,-.19,bassline?0x162438:0x211c39,bassline?0x1d2b3c:0x333059)
+  for(const k of [-1,1])band(first,end,5.15*k,-.18,5.27*k,-.18,bassline?0x50758a:k===1?0x4a9cbc:0xc35065)
   for(let s=first;!lookout?.standaloneShoulders&&s<end;s+=8){
     if(connected&&s<48)continue
     if(sliced)yield
@@ -1025,6 +1027,7 @@ function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
       heavy={station,near,far}
     }
     if(eclipse)yield* paintEclipseSteps(first,end,width,{anchor:centre,v,tri,glow,emerge,landmark},pause)
+    else if(bassline)yield* paintBasslineSteps(first,end,width,{anchor:centre,v,tri,band,glow},pause)
     else yield* paintLookoutSteps(lookout,first,end,width,{anchor:centre,band,box,v,tri,glow,isTunnel},pause)
     if(faces.length>at)scenery={start:at,count:faces.length-at}
   }
@@ -1071,14 +1074,29 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
   scene.add(valley,skyRoot)
   const sky=passSky(skyRoot,u),far=extension?null:makeFarPass(scene)
   const orbital=extension?null:makeOrbitalDistance(scene,u.valleyRange)
+  const meterLayer=makeBasslineMeters(scene,u)
   const chunks=Array(count)
   const stream=u.passStream??={resident:0,built:0}
   const solid=radialFade(new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),u.valleyRange)
   const near=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true})
   const halo=new T.ShaderMaterial({uniforms:u,transparent:true,blending:T.AdditiveBlending,
     depthWrite:false,vertexShader:vertex,fragmentShader:fragment})
-  let emergenceMaterials
-  const materialsFor=route=>route===15?(emergenceMaterials??=eclipseMaterials(u)):{solid,near,halo}
+  let emergenceMaterials,bassMaterials
+  function basslineMaterials(){
+    const body=radialFade(new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),u.valleyRange)
+    const previous=body.onBeforeCompile,key=body.customProgramCacheKey()+'-bassline-haze'
+    body.customProgramCacheKey=()=>key
+    body.onBeforeCompile=function(shader,renderer){
+      previous.call(this,shader,renderer)
+      shader.fragmentShader=shader.fragmentShader
+        .replace('.72*hwRange,hwRange','.94*hwRange,.995*hwRange')
+        .replace('#include <color_fragment>',`#include <color_fragment>
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012,.025,.048),.74*smoothstep(.57*hwRange,.98*hwRange,length(hwEye)));
+        `)
+    }
+    return {solid:body,near:body,halo}
+  }
+  const materialsFor=route=>route===15?(emergenceMaterials??=eclipseMaterials(u)):route===16?(bassMaterials??=basslineMaterials()):{solid,near,halo}
   let active=initial,sampler=mountainSampler(initial)
   const lap=sampler.point(tougeLength,0,new T.Vector3())
   const p=new T.Vector3(),eye=new T.Vector3(),delta=new T.Vector3()
@@ -1126,7 +1144,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
         let clearRoof
         // The authored lookouts replace valley houses entirely.
         // Only their procedural neighbours need the road-under-roof grid.
-        if(routeIndex!==15&&!lookoutStyles[routeIndex]){
+        if(routeIndex!==15&&routeIndex!==16&&!lookoutStyles[routeIndex]){
           const samples=new Float32Array((tougeLength/8+1)*3),position=new T.Vector3()
           for(let d=0;d<=tougeLength;d+=8){
             if(sliced&&!(d%384))yield
@@ -1137,7 +1155,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
         // Authored standalone sections omit the dense City summit balcony.
         // This is a starting capacity, never a cap: denser future art grows
         // in the writer as usual. Keep capacities divisible by three.
-        const lanes=!extension&&(routeIndex===15||lookoutStyles[routeIndex])?18432:24576
+        const lanes=!extension&&(routeIndex===15||routeIndex===16||lookoutStyles[routeIndex])?18432:24576
         scratch={bandEnds:new Int32Array(26),bandGrid:new Float64Array((span/2+1)*5),bandGrades:new Float64Array(span/2+1),palette:new Map(),boxPaints:new Map(),coords:new Triples(Float32Array,lanes),tones:new Triples(Float32Array,lanes),faces:new Triples(Uint16Array,lanes),clearRoof}
       }
       chunk=yield* bake(index,solid,halo,scratch,!!extension,sliced,routeIndex)
@@ -1227,6 +1245,8 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     discard()
     far?.release(next)
     orbital?.release()
+    meterLayer.release()
+    if(bassMaterials){bassMaterials.solid.dispose();bassMaterials=null}
     valley.traverse(node=>node.geometry?.dispose())
     stream.resident-=valley.children.length
     valley.clear()
@@ -1248,8 +1268,8 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
   function update(camera,course,s,anchor=null,viewProjection=null,behind=false){
     sync(course.index??passIndex)
     const station=course.station(s),theta=anchor?.turn??course.heading(s)
-    const materials=active===15?materialsFor(active):null
-    materials?.update(station)
+    const materials=active===15||active===16?materialsFor(active):null
+    materials?.update?.(station)
     if(anchor){
       const p=valley.position
       if(valley.rotation.y!==theta||p.x!==anchor.x||p.y!==anchor.y||p.z!==anchor.z){
@@ -1270,6 +1290,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     // frustum into the valley frame once, including a reversed lap.
     if(active===14)orbital?.update(sampler,course,station,behind,valley.matrix,eye,lap)
     else far?.update(active,sampler,valley.matrix,eye,lap)
+    if(active===16)meterLayer.update(sampler,course.halfWidth,valley.matrix,eye,lap)
     if(!anchor)camera.updateMatrixWorld()
     if(anchor&&viewProjection)pv.multiplyMatrices(viewProjection,valley.matrix)
     else pv.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(valley.matrix)
@@ -1417,6 +1438,8 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     scratch=null
     far?.release()
     orbital?.release()
+    meterLayer.release()
+    if(bassMaterials){bassMaterials.solid.dispose();bassMaterials=null}
     return false
   }
   update.parkGPU=()=>{
@@ -1429,8 +1452,9 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
     sky.parkGPU()
     far?.parkGPU()
     orbital?.parkGPU()
+    meterLayer.parkGPU()
   }
   update.release=release
-  update.loseFarGPU=()=>{sky.release();far?.lost();orbital?.lost()}
+  update.loseFarGPU=()=>{sky.release();far?.lost();orbital?.lost();meterLayer.lost()}
   return update
 }

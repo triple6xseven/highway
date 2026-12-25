@@ -533,11 +533,22 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   const retainedScenery=sceneryOwner()
   const selectScenery=retainedScenery.select
   const rampFoot=new T.Vector3(),rampLip=new T.Vector3()
-  let lastView='',lastRace
+  let lastView='',lastRace,musicReactiveLast=false
   const startPos=new T.Vector3()
   let startAngle=0,startFov=0,startX=.5,startHorizon=0,startSun=0,launch=false
-  function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null,preview=null,look=null,showroom=null,leader=null,summit=null,flightPose=null){
+  function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null,preview=null,look=null,showroom=null,leader=null,summit=null,flightPose=null,spectrum=null){
     if(surfaceSuspended||lifetime.signal.aborted)return
+    const reactive=!menu&&race.course?.index===16&&!race.cinematic&&!reduced&&spectrum?.active===true
+    // A single immutable-sized uniform buffer. No audio data or history
+    // reaches physics, replay files, network or record submissions.
+    if(reactive){
+      u.musicBands.value.set(spectrum.bands)
+      u.musicPulse.value=spectrum.pulse
+    }else if(musicReactiveLast){
+      u.musicBands.value.fill(0)
+      u.musicPulse.value=0
+    }
+    musicReactiveLast=reactive
     const hero=playbackCar(race)
     if(!leader)pacer.park()
     retainMenuPortrait(menu)
@@ -840,7 +851,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
         const high=hero.userData.tallWing
         const depth=mountainDepth(close,portrait,high,viewport,comfort,cue,cameraAir)+(cinema?chaseMount.distance:0)
         const rail=cinema?chaseMount.lane+chaseMount.shoulder:chaseX
-        const limit=course?.index===15?13:4.18
+        const limit=course?.index===15?13:course?.index===16?10.3:4.18
         const lateral=course?clamp(rail-depth*Math.sin(frameYaw)*.76,-limit,limit):drifting?clamp(rail-depth*Math.sin(frameYaw)*.82,-7.12,7.12):arcade?clamp(rail-depth*Math.sin(frameYaw)*.49,-15.1,15.1):rail
         const eye=Math.min(3.84,(arcade?2.79:drifting?2.74:2.35)*span)+(high?.98:0)
         const lift=high?stockRackLift(depth,eye):0
@@ -857,7 +868,7 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
         chaseLead.update(heading,s,headingNow,bend,p.v,p.slip,dt,changed)
         const depth=.32*chaseLead.opening
         camera.rotation.y-=chaseLead.yaw
-        const limit=course?.index===15?13:4.18
+        const limit=course?.index===15?13:course?.index===16?10.3:4.18
         camera.position.x=clamp(camera.position.x+chaseLead.shoulder,-limit,limit)
         camera.position.z+=depth
         camera.position.y+=.10*chaseLead.opening-depth*Math.tan(grade)*.89

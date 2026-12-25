@@ -34,6 +34,7 @@ import {paintMoonchalk} from './biome-moonchalk.js'
 import {paintBasilicaPerimeter} from './basilica-perimeter.js'
 import {paintOrbitalMarker} from './orbit-marker.js'
 import {paintCathedralMarker} from './cathedral-marker.js'
+import {paintBasslineMarker} from './bassline-marker.js'
 import {paintBiomeTransitions} from './biome-transitions.js'
 import {isShelterKind,prepareShelterTile,shelterMatrices,shelterRenderBase,shelterRenderEnd,
   shelterTile,updateShelterTile} from './tape-beach-shelter-render.js'
@@ -640,6 +641,7 @@ export function* makeBlocks(scene,u,brush,mat,inner,gl,signal){
       paintBasilicaPerimeter(mesh,c)
       paintOrbitalMarker(mesh,c)
       paintCathedralMarker(mesh,c)
+      paintBasslineMarker(mesh,c)
       paintBiomeTransitions(mesh,c)
       paintTrail(mesh,c,elevation)
       winterWalk(mesh,c)

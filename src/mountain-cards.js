@@ -8,7 +8,8 @@ const cards=new Map([
   [12,{family:'lantern-rest',tag:'Flooded forest · Marsh cabins'}],
   [13,{family:'black-sun',tag:'Total eclipse · Remote caldera'}],
   [14,{family:'orbital-descent',tag:'Mag-clamp viaduct · Banked turns'}],
-  [15,{family:'eclipse-cathedral',tag:'3 paths · Gothic / Neon / Astral'}]
+  [15,{family:'eclipse-cathedral',tag:'3 paths · Gothic / Neon / Astral'}],
+  [16,{family:'bassline-highway',tag:'Neon spectrum · High-speed expressway'}]
 ])
 
 // Bearing diagram, not a geographical map. Use the actual station for

@@ -33,10 +33,10 @@ function verify({mesh,n,rows},other,eye,range){
   }
   return rows-1-bands
 }
-test('all 16 folded ribbons: omit only a fully invisible suffix, including reverse laps and lateral camera seeks',()=>{
+test('all 17 folded ribbons: omit only a fully invisible suffix, including reverse laps and lateral camera seeks',()=>{
   const full=make(),limited=make(),eye=new Vector3()
   let removed=0,all=0
-  for(let r=0;r<16;r++)for(const dir of [-1,1])for(const rear of [false,true]){
+  for(let r=0;r<17;r++)for(const dir of [-1,1])for(const rear of [false,true]){
     const course=tougeCourse(dir,r)
     for(const s of [-1,.07,75.4,365,905.75,1473.4,1702.41,2399.94,2400.02,1e8]){
       full.road.update(s,71,true,false,rear,course)

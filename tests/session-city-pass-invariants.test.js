@@ -203,7 +203,7 @@ test('Downhill uses a separate owner and returning restores City parking, not st
 
 test('City standalone descents use regular Solo course identities and restore the exact outbound park',t=>{
   const f=fixture(t),{ui}=f
-  assert.deepEqual(cityStandaloneDescents.map(route=>route.name),['Sunline FM','Lantern Rest','Black Sun','Eclipse Cathedral'])
+  assert.deepEqual(cityStandaloneDescents.map(route=>route.name),['Sunline FM','Lantern Rest','Black Sun','Eclipse Cathedral','Bassline Highway'])
   for(const route of cityStandaloneDescents){
     assert.equal(route.pose,null)
     assert.equal(route.replay,null)
@@ -246,7 +246,7 @@ test('shared, split, active-event and stale route requests never replace the Cit
   ui.pair={}
   assert(!ui.enterStandaloneDescent(11))
   ui.pair=null
-  for(const index of [0,10,14,16,-1,'11',undefined])assert(!ui.enterStandaloneDescent(index))
+  for(const index of [0,10,14,17,-1,'11',undefined])assert(!ui.enterStandaloneDescent(index))
   ui.document.hidden=true
   assert(!ui.enterStandaloneDescent(12))
   ui.document.hidden=false

@@ -1,3 +1,4 @@
+import {basslineArrival,basslineGate,basslineDescentIndex} from './city/bassline-gate.js'
 import {cathedralArrival,cathedralGate,cathedralDescentIndex} from './city/cathedral-gate.js'
 import {startRecovery,stepRecovery} from './recovery-pulse.js'
 import {cityParkMatchesLayout,mountainRoute} from './mountain-contract.js'
@@ -481,7 +482,7 @@ function watchLeader(trace){
   })
 }
 const standings=passBoards(saved,()=>race,parkCity,(m,i,d)=>room.recordChange(m,i,d),watchLeader,restartPass,save,(variant,key)=>world.warmGhost(variant,key))
-const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,startPass:enterPass,startOrbitalDescent:enterOrbitalDescent,startStandaloneDescent:enterStandaloneDescent,standaloneBlock:standaloneCityBlock,teleportOrbit:teleportOrbitGate,teleportCathedral:teleportCathedralGate,orbitBlock:orbitalCityBlock,standings,watchLeader,
+const cityMap=installCityMap({saved,save,radio,notify,game:()=>race,travel:goSpot,startPass:enterPass,startOrbitalDescent:enterOrbitalDescent,startStandaloneDescent:enterStandaloneDescent,standaloneBlock:standaloneCityBlock,teleportOrbit:teleportOrbitGate,teleportCathedral:teleportCathedralGate,teleportBassline:teleportBasslineGate,orbitBlock:orbitalCityBlock,standings,watchLeader,
   park:parkCity
 })
 const cityAssetMessage='City assets could not load. Reload the game to retry.'
@@ -755,7 +756,8 @@ function cameraControls(){
   el('speed').hidden=fp
 }
 function sync(){
-  streams.orbital((phase==='drive'||phase==='pause'||phase==='passResult')&&(race.course?.index===orbitalDescentIndex||race.course?.index===cathedralDescentIndex))
+  streams.orbital((phase==='drive'||phase==='pause'||phase==='passResult')&&(race.course?.index===orbitalDescentIndex||race.course?.index===cathedralDescentIndex||race.course?.index===basslineDescentIndex))
+  streams.reactive(phase==='drive'&&race.course?.index===basslineDescentIndex)
   totals.reset()
   const slide=drift(),wide=arcade(),match=race.match
   el('turnPass').hidden=!(phase==='pause'&&race.pass?.event==='practice'&&!race.openLAN&&!race.match)
@@ -902,9 +904,10 @@ function sync(){
     const timed=race.pass?.event==='attack'||match?.versus&&!match.practice
     text(el('distance').previousElementSibling,match?.tandem?'Team':timed?'Time':'Score')
     text(el('rank').previousElementSibling,match?.tandem?'Role':timed?'Hits':'Route')
-    text(el('objective'),'Midnight Touge · '+(race.course.direction===1?'Downhill':'Uphill')+' · '+(timed?'Each hit adds 2 seconds.':'Brake before hairpins and accelerate out.'))
+    text(el('objective'),(passes[race.course.index]?.[0]??'Midnight Touge')+' · '+(race.course.direction===1?'Downhill':'Uphill')+' · '+(timed?'Each hit adds 2 seconds.':'Brake before hairpins and accelerate out.'))
     if(race.course.index===cathedralDescentIndex&&!match)text(el('objective'),'Eclipse Cathedral · Choose Gothic / Neon / Astral before the fork. Roads reunite before the finish.')
-    if(match?.versus)text(el('objective'),'Midnight Touge · '+(match.practice?'Free practice together. Follow the gap to find your friend.':'Fastest corrected time wins. Rail hits add 2 seconds. Six-minute limit.')+' Leave room for contact.')
+    if(race.course.index===basslineDescentIndex&&!match)text(el('objective'),'Bassline Highway · Architecture follows audible radio bass and frequency bands. Two pulse ramps.')
+    if(match?.versus)text(el('objective'),(passes[race.course.index]?.[0]??'Midnight Touge')+' · '+(match.practice?'Free practice together. Follow the gap to find your friend.':'Fastest corrected time wins. Rail hits add 2 seconds. Six-minute limit.')+' Leave room for contact.')
     if(match?.tandem)text(el('objective'),'Tandem · '+(match.lead?'Lead and set the line.':'Follow your friend’s line.')+' Hold matching slides '+(match.practice?'5–24':'5–16')+' m apart. Line up your white marker with the pink partner marker. Swap roles in Lobby.')
     el('driftSummary').hidden=true
   }
@@ -1320,6 +1323,16 @@ function teleportCathedralGate(){
   if(race.events){race.events.goal='';race.events.timer=0}
   afterCityTravel()
   notify('Eclipse Cathedral entrance · Map → Passes to drive',2300)
+  return true
+}
+function teleportBasslineGate(){
+  const route=cityStandaloneDescent(basslineDescentIndex)
+  if(!world||lost||document.hidden||phase!=='drive'||!route||standaloneCityBlock(route))return false
+  if(!race.travel(basslineGate.travel,0,basslineArrival)){notify('The entrance lane is blocked',2200);return false}
+  race.player.invulnerable=1.5
+  if(race.events){race.events.goal='';race.events.timer=0}
+  afterCityTravel()
+  notify('Bassline Highway entrance · Map → Passes to drive',2300)
   return true
 }
 function wireCity(match){
@@ -2475,7 +2488,8 @@ function animate(now){
     const glance=playing()&&!race.cinematic&&!meet.studio?input.look.tick(Math.min(.1,step),saved.smooth,race.player.v,seated):null
     try{
       world.draw(race,menu,view,playing()?Math.min(.1,step):showroom?Math.min(.085,step):0,flow,saved.smooth,underwater(),phase==='garage',!!race.lookBack,saved.dashboard,meet.studio,rev.preview(),glance,workshop.showroom,playing()?standings.pace(race):null,
-        race.city&&!saved.graphics.saver?cityMap.summitPreview:null,!seated&&localFlight()?localFlightPose.sample(race,clock.remainder):null)
+        race.city&&!saved.graphics.saver?cityMap.summitPreview:null,!seated&&localFlight()?localFlightPose.sample(race,clock.remainder):null,
+        phase==='drive'&&race.course?.index===basslineDescentIndex?streams.spectrum(now,!saved.smooth):null)
       if(!menu&&view!=='driver')lastOutsideDriver=view
       if(pair?.active)pair.draw(Math.min(.1,step))
     }finally{if(timed)stats.gpu.end()}

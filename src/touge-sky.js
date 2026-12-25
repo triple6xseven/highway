@@ -4,6 +4,7 @@ import {sunlineSkyGLSL} from './touge-sunline-sky.js'
 import {blackSunPalette,blackSunSkyGLSL} from './touge-eclipse-sky.js'
 import {orbitalSkyPalette,orbitalSkyGLSL} from './touge-orbital-sky.js'
 import {cathedralSkyPalette,cathedralSkyGLSL} from './touge-cathedral-sky.js'
+import {basslineSkyPalette,basslineSkyGLSL} from './touge-bassline-sky.js'
 import {lanternRestSky as lanternPalette} from './course-design/lantern-rest.js'
 
 export const skies=[
@@ -19,7 +20,7 @@ export const skies=[
   [0x627c93,0xb7d2df,0x243b59,'Slate switchbacks · Cliff overlooks'],
   [0x304267,0x6982b6,0x0b163b,'Observatory ridge · Planet walk'],
   [0x953784,0xff8679,0x211144,'Sunline · Analog sunset'],
-  lanternPalette,blackSunPalette,orbitalSkyPalette,cathedralSkyPalette
+  lanternPalette,blackSunPalette,orbitalSkyPalette,cathedralSkyPalette,basslineSkyPalette
 ]
 
 // Scene-linear multipliers for the existing painted range vertices.
@@ -155,6 +156,20 @@ const cathedralSkyFragment=`
   ${cathedralSkyGLSL}
   void main(){
     gl_FragColor=sRGBTransferEOTF(vec4(cathedralSky(normalize(ray)),1.));
+  }
+`
+
+const basslineSkyFragment=`
+  uniform sampler2D rough;
+  varying vec3 ray;
+  ${basslineSkyGLSL}
+  void main(){
+    vec3 r=normalize(ray);
+    vec3 sky=sRGBTransferEOTF(vec4(bassSky(r),1.)).rgb;
+    // The existing lens resolves an 8-bit linear target. Break up its dark
+    // contours by less than one *linear* output code, without alpha holes.
+    float noise=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
+    gl_FragColor=vec4(clamp(sky+noise*.0039*smoothstep(-.18,-.12,r.y),0.,1.),1.);
   }
 `
 
@@ -492,12 +507,12 @@ export function passSky(parent,u) {
     special=null
     releaseEarth()
     const palette=skies[route]
-    if(route===13||route===14||route===15){
+    if(route===13||route===14||route===15||route===16){
       // Link high-detail skies only on their own route. They share exactly
       // the same mesh and single background draw.
       const orbit=route===14
       special=new T.ShaderMaterial({uniforms:orbit?{...classic.uniforms,earthAtlas,earthReady}:classic.uniforms,side:T.BackSide,depthWrite:false,
-        vertexShader:classic.vertexShader,fragmentShader:orbit?orbitalSkyFragment:route===15?cathedralSkyFragment:eclipseSkyFragment})
+        vertexShader:classic.vertexShader,fragmentShader:orbit?orbitalSkyFragment:route===15?cathedralSkyFragment:route===16?basslineSkyFragment:eclipseSkyFragment})
       sky.material=special
       if(orbit)loadEarth()
     }else sky.material=route>=11?standalone:route>=8?late:classic

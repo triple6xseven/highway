@@ -5,6 +5,7 @@ import {runInNewContext} from 'node:vm'
 import {cityStandaloneDescents,cityDescentBlock} from '../src/city/descent-entry.js'
 import {orbitGate} from '../src/city/orbit-gate.js'
 import {cathedralGate} from '../src/city/cathedral-gate.js'
+import {basslineGate} from '../src/city/bassline-gate.js'
 
 const source=readFileSync(new URL('../src/city/map.js',import.meta.url),'utf8')
 const first=source.indexOf("  const passList=get('passList')"),last=source.indexOf('  directions.onclick=',first)
@@ -15,7 +16,7 @@ assert(first>=0&&last>first,'Find production City pass controls')
 const setup=runInNewContext(`(city)=>{
   const panel={open:true},nodes=new Map(),launched=[],closed=[]
   const localGate={id:'ridge2',pose:3,index:2,number:'03',name:'Foxfire Steps',ink:0xffffff}
-  const passEntries=[localGate,orbitGate,cathedralGate],exploration={passes:new Set([localGate.id]),routes:13},book={found:new Set()}
+  const passEntries=[localGate,orbitGate,cathedralGate,basslineGate],exploration={passes:new Set([localGate.id]),routes:14},book={found:new Set()}
   let chosen=null,soloPage=false,soloChosen=cityStandaloneDescents[0],passPage=true,passCount=0,guide=''
   const node=()=>({children:[],dataset:{},style:{setProperty(){}},attrs:{},classList:{toggle(){}},
     setAttribute(k,v){this.attrs[k]=v},append(n){this.children.push(n)},
@@ -33,20 +34,20 @@ const setup=runInNewContext(`(city)=>{
   const startStandaloneDescent=i=>{launched.push(['solo',i]);return true}
   const startOrbitalDescent=()=>{launched.push(['orbital']);return true}
   const startPass=(route,side)=>{launched.push([route.id,side]);return true}
-  const streetDescent=g=>g===orbitGate||g===cathedralGate
-  const teleportOrbit=()=>true,teleportCathedral=()=>{launched.push(['cathedralTeleport']);return true},notify=()=>{},standings={open(){}}
+  const streetDescent=g=>g===orbitGate||g===cathedralGate||g===basslineGate
+  const teleportOrbit=()=>true,teleportCathedral=()=>{launched.push(['cathedralTeleport']);return true},teleportBassline=()=>{launched.push(['basslineTeleport']);return true},notify=()=>{},standings={open(){}}
   const clearGuide=()=>{guide=''},close=()=>{panel.open=false;closed.push(true)}
   ${source.slice(first,last)}
   chooseGate(localGate)
   return {get,city,panel,header,launched,closed,updateStandalonePass,localGate}
-}`,{cityStandaloneDescents,cityDescentBlock,orbitGate,cathedralGate})
+}`,{cityStandaloneDescents,cityDescentBlock,orbitGate,cathedralGate,basslineGate})
 
 test('the real City Passes scope exposes standalone starts without touching native rows or pins',()=>{
   const gui=setup({city:true,player:{}})
   const {get,header}=gui
   const scope=get('soloDescentScope'),list=get('soloDescentList')
-  assert.equal(get('passPins').children.length,3)
-  assert.equal(get('passList').children.length,3)
+  assert.equal(get('passPins').children.length,4)
+  assert.equal(get('passList').children.length,4)
   scope.onclick()
   assert.equal(scope.attrs['aria-pressed'],'true')
   assert.equal(get('passPins').hidden,true)
@@ -64,7 +65,7 @@ test('the real City Passes scope exposes standalone starts without touching nati
   scope.onclick()
   assert.equal(get('passPins').hidden,false)
   assert.equal(get('passGuide').hidden,false)
-  assert.equal(header.nextElementSibling.textContent,'1 / 13')
+  assert.equal(header.nextElementSibling.textContent,'1 / 14')
   scope.onclick()
   assert.equal(header.textContent,'Black Sun','Changing scopes remembers the previously chosen standalone track')
   get('passSummit').onclick()
@@ -114,4 +115,23 @@ test('Cathedral has an always-visible landmark and separate direct start and tel
   gui.get('passSummit').onclick();gui.get('passOrbitTeleport').onclick()
   assert.equal(gui.panel.open,true)
   assert.equal(gui.launched.length,0)
+})
+
+test('Bassline gives distinct direct start, teleport and guide without borrowing Cathedral or Orbital',()=>{
+  let gui=setup({city:true,player:{}})
+  const select=()=>gui.get('passList').children[3].onclick()
+  select()
+  assert.match(gui.header.textContent,/Signal East.*West avenue/)
+  assert.equal(gui.get('passList').children[3].lastElementChild.textContent,'Bassline Highway')
+  assert.equal(gui.get('passPins').children[3].hidden,false)
+  assert.equal(gui.get('passStandings').hidden,true)
+  assert.equal(gui.get('passGuide').disabled,false)
+  assert.match(gui.get('passGuide').title,/neon equalizer/)
+  gui.get('passSummit').onclick()
+  assert.deepEqual(Array.from(gui.launched,row=>Array.from(row)),[['solo',16]])
+  gui=setup({city:true,player:{}});select();gui.get('passOrbitTeleport').onclick()
+  assert.deepEqual(Array.from(gui.launched,row=>Array.from(row)),[['basslineTeleport']])
+  gui=setup({city:true,player:{}});select();gui.city.daily={status:'running'}
+  gui.get('passSummit').onclick();gui.get('passOrbitTeleport').onclick()
+  assert.equal(gui.panel.open,true);assert.equal(gui.launched.length,0)
 })

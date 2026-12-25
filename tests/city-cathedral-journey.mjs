@@ -67,7 +67,7 @@ try{
   // elevation/bearing card. No inherited menu-course alias.
   await tap('downhill')
   const card=p.locator('#summits [data-route-id=ridge15]')
-  assert.match(await card.textContent(),/Eclipse Cathedral.*Total eclipse/)
+  assert.match(await card.textContent(),/Eclipse Cathedral.*3 paths/)
   assert.equal(await card.getAttribute('data-course'),'eclipse-cathedral')
   await p.locator('#summits header button').tap()
   await tap('city')

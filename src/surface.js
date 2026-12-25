@@ -31,7 +31,7 @@ const roadShader=common+coverageGLSL+`
   uniform float roadRange,valleyRange;
   varying float along;
   uniform float circuit, lapPosition, direction, passRoad, plaza;
-  uniform float passPaint;
+  uniform float passPaint,musicPulse;
   varying vec2 crossSection;
   varying vec3 local;
   float stripe(float x,float width){
@@ -70,6 +70,7 @@ const roadShader=common+coverageGLSL+`
     else if(passPaint==3.)neon=mix(vec3(.67,.37,1.),vec3(.20,.80,1.),step(0.,x));
     else if(passPaint==4.)neon=vec3(.30,.73,.96);
     else if(passPaint==5.)neon=x< -5.?vec3(.77,.52,.24):x>5.?vec3(.28,.65,.95):vec3(.91,.25,.58);
+    else if(passPaint==6.)neon=mix(vec3(.16,.88,.94),vec3(.91,.27,.87),step(0.,x));
     else if(passRoad>.5)neon=mix(vec3(.96,.24,.25),vec3(.39,.75,.99),float(x>0.));
     else{
       neon=mix(vec3(1.,.045,.4),vec3(.035,.87,1.),float(x>0.));
@@ -82,7 +83,13 @@ const roadShader=common+coverageGLSL+`
     if ((passPaint==5.||a>8.3999+7.6*wide-3.2*passRoad)&&h>.0001){
       // The vertical rail shares the continuous footprint with the curb.
       float seam=repeatStripe(s,4.,.044,alongAA);
-      if(passPaint==5.){
+      if(passPaint==6.){
+        // Brushed-black express rail, thin lighting in its recessed metal.
+        // Energy is local to the strip; never flash the entire roadway.
+        col=vec3(.057,.071,.112)*(1.-.48*seam)+vec3(.04,.04,.06)*h;
+        col+=neon*(.44*stripe(h-.64,.031)+.10*exp(-abs(h-.64)*11.))*(.88+.22*musicPulse);
+        col+=vec3(.62,.67,.73)*stripe(h-.16,.033)*repeatStripe(s,10.,.38,alongAA);
+      }else if(passPaint==5.){
         col=vec3(.067,.041,.086)*(1.-.52*seam)+vec3(.04,.035,.057)*h;
         col+=neon*(.55*stripe(h-.64,.035)+.08*exp(-abs(h-.64)*11.));
         col+=vec3(.72,.58,.47)*stripe(h-.17,.04)*repeatStripe(s,10.,.38,alongAA);
@@ -126,7 +133,21 @@ const roadShader=common+coverageGLSL+`
         float tire=1.-smoothstep(.1,.72,abs(abs(a-2.28)-.88));
         float reach=smoothstep(.2,3.8,d)*(1.-smoothstep(8.,39.,d));
         float light=exp(-pow(abs(x-tail.x-sin(tail.y)*d*.42)/(2.3+.04*max(0.,d)),2.))*reach;
-        if(passPaint==5.){
+        if(passPaint==6.){
+          // Six wide lanes: polished midnight asphalt, dark anodised
+          // shoulders, fine metallic lane inlays and a separate beat strip.
+          float paint=repeatStripe(s,18.,2.7,alongAA);
+          float seam=repeatStripe(s,12.,.055,alongAA);
+          vec3 mineral=vec3(.068,.086,.129)+vec3(.071,.077,.102)*(grain.g+.33*fleck);
+          col=mineral*(1.-.13*tire)*(1.-.19*seam)+vec3(.081,.109,.166)*wet;
+          col+=vec3(.24,.27,.34)*light;
+          col+=vec3(.76,.80,.85)*(stripe(a-1.67,.031)+stripe(a-3.34,.031))*paint*.76;
+          col+=vec3(.82,.67,.83)*(stripe(a-.048,.025)+stripe(a-.14,.025))*.65;
+          col=mix(col,vec3(.13,.15,.23)+.09*fleck,curb*.88);
+          col+=neon*(.35*stripe(a-4.70,.052)+.10*exp(-abs(a-4.70)*3.3));
+          col+=neon*(.20+.22*musicPulse)*stripe(a-4.35,.043)*repeatStripe(s,9.,1.15,alongAA);
+          col+=vec3(.65,.75,.80)*stripe(a-4.04,.032)*repeatStripe(s,6.,.32,alongAA)*.52;
+        }else if(passPaint==5.){
           // Three continuous mineral decks; each has its own restrained
           // metallic enamel, inlaid runes and two guide lines. Geometry
           // (not a painted illusion) defines the narrowing/rejoining gaps.
@@ -299,7 +320,7 @@ export function surface(scene,wasm,grain=asphalt()){
   const u={}
   for(const [name,value] of Object.entries({
     abyss:0,tideTime:0,tideMap:null,
-    passRoad:0,passPaint:0,plaza:0,wide:0,magic:0,dream:0,finishIn:-200,circuit:0,lapPosition:0,lift:0,detail:0,rough:grain,horizonColor:new T.Vector3(),submerged:0,nitro:0,run:0,resolution:new T.Vector2(),aspect:1,clock:0,horizon:.5,sun:.5,
+    passRoad:0,passPaint:0,musicPulse:0,musicBands:new Float32Array(16),plaza:0,wide:0,magic:0,dream:0,finishIn:-200,circuit:0,lapPosition:0,lift:0,detail:0,rough:grain,horizonColor:new T.Vector3(),submerged:0,nitro:0,run:0,resolution:new T.Vector2(),aspect:1,clock:0,horizon:.5,sun:.5,
     fullMirror:1,shadowRange:116,lampOrigin:new T.Vector4(),lampSpread:new T.Vector3(),
     scale:1,distanceM:0,flow:0,tail:new T.Vector3(),dusk:0,direction:1
   }))u[name]={value}
@@ -393,7 +414,7 @@ export function surface(scene,wasm,grain=asphalt()){
     u.circuit.value=Number(drift)
     u.passRoad.value=course?1:0
     const pass=course?.index
-    u.passPaint.value=pass>=11&&pass<=15?pass-10:0
+    u.passPaint.value=pass>=11&&pass<=16?pass-10:0
     u.lapPosition.value=s%(course?.length??1680)
     if(drift&&course){
       const divided=pass===15

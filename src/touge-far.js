@@ -31,6 +31,8 @@ const scenes={
     [235,-160,80,74,90],[385,178,100,100,75],[580,-185,103,84,108],[750,204,120,115,98],
     [925,-154,88,84,100],[1130,182,104,104,110],[1345,-190,105,95,119],[1535,209,124,111,125],
     [1740,-167,90,90,108],[1950,172,111,100,98],[2190,-150,82,70,94],[2300,160,91,88,80]]},
+  16:{style:'bassline',ink:[0x0b1626,0x1e3650,0x466280],haze:0x15283d,marks:[
+    [120,-148,78,66,100],[290,170,102,72,86],[510,-161,112,86,117],[710,178,106,82,102],[892,-166,108,74,128],[1100,164,94,83,98],[1272,-177,116,83,108],[1475,186,95,86,114],[1670,-174,92,76,108],[1880,172,111,85,134],[2075,-156,112,91,105],[2280,172,114,82,100]]},
   13:{style:'caldera',ink:[0x252839,0x434259,0x666477],haze:0x58546b,marks:[
     [147,-94,106,82,26],[347,139,124,100,28],[556,-128,120,67,29],[865,111,112,92,29],
     [1207,-129,131,72,29],[1495,119,106,82,30],[1639,-147,132,77,31],[1851,103,113,74,27],[2149,-116,102,57,24]]}
@@ -204,6 +206,20 @@ export function buildFarPass(route,sampler){
         const crystal=p(0,floor+h,0,0xc58a7b)
         for(let j=0;j<4;j++)tri(top[j],top[(j+1)%4],crystal)
       }
+    }else if(spec.style==='bassline'){
+      // Architectural skyline mass, not another road or solid wall at its
+      // draw-range edge. Each city block has an asymmetric three-stack
+      // silhouette, a few pale strips and an elevated deck below the road.
+      terrace(y-37,w,d,21,0,0,ink,shade)
+      for(let j=0;j<3;j++){
+        const X=(j-1)*w*.31,Z=(j===1?-1:1)*d*.14,H=h*[.57,.96,.72][(j+turn)%3],W=w*.25,D=d*.37
+        terrace(y-16,W,D,H,X,Z,shade,edge)
+        terrace(y-16+H,W*.74,D*.81,3.8,X,Z,ink,edge)
+        for(const z of [-1,1]){
+          const face=Z+D*z*.488,y0=y-3,y1=y0+H*.52
+          quad(p(X-W*.34,y0,face,edge),p(X-W*.12,y0,face,edge),p(X-W*.12,y1,face,edge),p(X-W*.34,y1,face,edge))
+        }
+      }
     }else if(spec.style==='sunline'){
       plateau(sea+16+(y*.26),w,d,h,0,0,k*6)
       const summit=sea+16+y*.26+h*.74,step=w*k*(turn===2?.11:-.08)
@@ -289,7 +305,7 @@ export function makeFarPass(parent){
     }
   }
   configure(material,false);configure(twilight,true)
-  const materialFor=index=>index===15?twilight:scenes[index]?material:null
+  const materialFor=index=>index===15||index===16?twilight:scenes[index]?material:null
   let mesh=null,route=-1,materialOwned=null
   function release(next){
     // Adjacent authored passes use the *same* program and uniforms. Drop
@@ -319,7 +335,7 @@ export function makeFarPass(parent){
       // The vertices shift to the nearest lap via the same route basis as
       // the detailed sections, so unshifted CPU bounds are not applicable.
       mesh.frustumCulled=mesh.matrixAutoUpdate=false
-      mesh.renderOrder=index===15?-100:90
+      mesh.renderOrder=index===15||index===16?-100:90
       parent.add(mesh)
     }
     if(!mesh)return

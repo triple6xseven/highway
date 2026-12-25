@@ -113,16 +113,16 @@ try{
     return list.scrollTop>0&&end.bottom<=box.bottom+1&&end.top>=box.top-1&&document.getElementById('cityMap').scrollTop===0
   })
   assert(listScroll,'Last pass should scroll into its own list without pushing the action row out of view')
-  assert.equal(await last.locator('span').textContent(),'Eclipse Cathedral','The new special route advertises its entrance before discovery')
-  assert.equal(await rows.nth(rowCount-3).locator('span').textContent(),'Hidden pass','Unknown mountain passes stay unnamed')
+  assert.equal(await last.locator('span').textContent(),'Bassline Highway','The new special route advertises its entrance before discovery')
+  assert.equal(await rows.nth(rowCount-4).locator('span').textContent(),'Hidden pass','Unknown mountain passes stay unnamed')
   await page.keyboard.press('Enter')
   assert.equal(await last.getAttribute('aria-pressed'),'true')
-  assert(await el('passSummit').isVisible(),'Cathedral solo access is independent of discovery')
-  assert(await el('passOrbitTeleport').isVisible(),'Cathedral offers distinct teleport and direct-entry actions')
-  assert(await el('passStandings').isHidden(),'Orbital is not a ranked City pass')
-  await rows.nth(rowCount-3).tap()
+  assert(await el('passSummit').isVisible(),'Bassline solo access is independent of discovery')
+  assert(await el('passOrbitTeleport').isVisible(),'Bassline offers distinct teleport and direct-entry actions')
+  assert(await el('passStandings').isHidden(),'Bassline is not a ranked City pass')
+  await rows.nth(rowCount-4).tap()
   assert(await el('passSummit').isHidden(),'Ordinary undiscovered passes still cannot launch from the map')
-  assert(await el('passOrbitTeleport').isHidden(),'The Orbital teleport must not spill onto other entries')
+  assert(await el('passOrbitTeleport').isHidden(),'Street-descent teleport must not spill onto ordinary entries')
 
   const compactWidth=(await el('districtGrid').boundingBox()).width
   await tap('mapView')

@@ -4,6 +4,7 @@ import {RadioSwipe} from './radio-swipe.js'
 import {stationArt} from './station-art.js'
 import {musicLevel} from './audio.js'
 import {radioPreset} from './radio-preset.js'
+import {radioSpectrum} from './radio-spectrum.js'
 import {playMp3} from './radio-mp3.js'
 import {radioStations as stations,stationURL} from './radio-stations.js'
 
@@ -60,6 +61,25 @@ export function installStreams({saved,radio,save,sync,notify}){
   let pcm,context,primed=false,primeTimer,ready
   let current='',preview=false,gain,serial=0,timer,retryAudio=null
   let phase,cardTimer,metadata,maxCardTime,failed='',keepPlaying=false
+  // Optional Bassline visual consumer. Sampling never changes playback or
+  // unlocks audio, so silent/blocked stations cannot fake a synchronized beat.
+  const meter=radioSpectrum()
+  let reactiveRide=false,streamLive=false
+  const canReact=()=>reactiveRide&&phase==='drive'&&!saved.smooth&&musicOn()&&
+    !unloaded&&!blurred&&!document.hidden&&navigator.onLine!==false
+  function reactive(active){
+    reactiveRide=active===true
+    if(!canReact())meter.release()
+  }
+  function spectrum(now=performance.now(),enabled=true){
+    if(!enabled||!canReact())return meter.release()
+    // Both desktop media element and iOS PCM decoder feed the same gain.
+    // The local path, when already selected/playing, has its own post-fader
+    // music-only bus. The effects/master bus must never enter this analyser.
+    const live=current===saved.station&&streamLive&&gain
+    const local=(!saved.station||failed===saved.station)&&radio.music&&radio.driving&&radio.g?.radio
+    return meter.sample(live||local,radio.ctx,now)
+  }
   const identity=document.getElementById('radioIdentity')
   const toggleButton=document.getElementById('toggleFM')
   let trackLabel='',trackStation='',trackAt=0
@@ -110,6 +130,8 @@ export function installStreams({saved,radio,save,sync,notify}){
     toggleButton.textContent=saved.music&&!saved.muted?'Mute music':'Play music'
   }
   function stop(){
+    streamLive=false
+    meter.release()
     if(!current)return
     clearTimeout(timer)
     clearTimeout(primeTimer)
@@ -185,6 +207,8 @@ export function installStreams({saved,radio,save,sync,notify}){
     }
   }
   function start(id){
+    meter.release()
+    streamLive=false
     keepPlaying=true
     current=id
     const token=++serial
@@ -206,12 +230,17 @@ export function installStreams({saved,radio,save,sync,notify}){
       notify('Radio unavailable · Classic soundtrack',2400)
     }
     const waiting=()=>{
+      if(token!==serial)return
+      streamLive=false
+      meter.release()
       clearTimeout(timer)
       status.textContent=stations[id].label+' · Connecting…'
       refreshBadge()
       timer=setTimeout(fail,12000)
     }
     const playing=()=>{
+      if(token!==serial)return
+      streamLive=true
       clearTimeout(timer)
       status.textContent=stationName(id)+' · LIVE'
       refreshBadge()
@@ -291,6 +320,7 @@ export function installStreams({saved,radio,save,sync,notify}){
   function update(nextPhase){
     if(nextPhase==='menu'&&phase!=='menu')failed=''
     phase=nextPhase
+    if(!canReact())meter.release()
     const id=saved.station,enabled=musicOn()
     audibleFader=faderOn()
     const fallback=!!id&&(failed===id||navigator.onLine===false)
@@ -317,7 +347,7 @@ export function installStreams({saved,radio,save,sync,notify}){
       }
       if(primed&&context?.state!=='running')play=false
     }
-    if(!play||current!==id)stop()
+    if(current&&(!play||current!==id))stop()
     if(play&&!current)start(id)
     if(id&&!play)status.textContent=stations[id].label+' · '+(!enabled?'Muted':fallback?'Unavailable · Playing Classic offline':'Ready')
     for(const group of [panel,rideStations]){
@@ -519,7 +549,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     // Only restoration of the actual cached page can undo pagehide.
     if(leaving)unloaded=true
     blurred=blur
-    if(unloaded||blur||document.hidden){interruptSwipe();hideCard()}
+    if(unloaded||blur||document.hidden){meter.release();interruptSwipe();hideCard()}
     if(!unloaded&&(!document.hidden&&!blurred||allowedInBackground())){
       update(nextPhase)
       return
@@ -530,6 +560,7 @@ export function installStreams({saved,radio,save,sync,notify}){
   }
   function close(){
     unloaded=true
+    meter.release()
     hideCard()
     backgroundClock(false)
     stop()
@@ -537,6 +568,6 @@ export function installStreams({saved,radio,save,sync,notify}){
     context=null
     try{gain?.disconnect()}finally{gain=null;radio.close()}
   }
-  return {update,stop,visibility,close,chooseLocal:()=>preset.choose(''),orbital:preset.orbital,restore(){unloaded=false},volume,step,diagnostics,
+  return {update,stop,visibility,close,reactive,spectrum,chooseLocal:()=>preset.choose(''),orbital:preset.orbital,restore(){unloaded=false},volume,step,diagnostics,
     get pickerOpen(){return !picker.hidden},preview:()=>{preview=true}}
 }

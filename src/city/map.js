@@ -14,6 +14,8 @@ import {fieldSites} from './offroad-discovery.js'
 import {SouthLoopGuide,canFollowSouthLoop,southLoopLength,southLoopPath,southLoopStart} from './south-loop-guide.js'
 import {orbitGate,orbitEntryBlock} from './orbit-gate.js'
 import {cathedralGate} from './cathedral-gate.js'
+import {basslineGate} from './bassline-gate.js'
+import {streetGates,streetDescent,streetGuide} from './street-descent-gates.js'
 import {skies} from '../touge-sky.js'
 import {StreetRecorder} from '../leader-recorder.js'
 import {downloadLeader,watchLeaderWithRefresh} from '../leader-network.js'
@@ -52,9 +54,7 @@ const styles=[
 ]
 const icons=styles.map(d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`)
 const group=i=>activities.filter(a=>a.zone===i&&!a.climb)
-const passEntries=[...climbs,orbitGate,cathedralGate]
-const streetDescent=g=>g===orbitGate||g===cathedralGate
-const streetGuide=id=>id===orbitGate.id?orbitGate:id===cathedralGate.id?cathedralGate:null
+const passEntries=[...climbs,...streetGates]
 const viewpoints=cityPockets.map(p=>({id:p.id,title:p.title,zone:p.zone,x:p.x,z:p.z,help:p.help,pocket:p}))
 const point=x=>100*(wrap(x)+half)/size+'%'
 function roads(){
@@ -229,7 +229,7 @@ function alignArrow(el,p,x,z){
   el.style.transform=`rotate(${bearing}rad)`
 }
 
-export function installCityMap({saved,save,game,park,travel,startPass,startOrbitalDescent=()=>false,startStandaloneDescent=()=>false,standaloneBlock=route=>cityDescentBlock(game(),route.name),teleportOrbit=()=>false,teleportCathedral=()=>false,orbitBlock=()=>orbitEntryBlock(game()),radio,notify,standings,watchLeader}){
+export function installCityMap({saved,save,game,park,travel,startPass,startOrbitalDescent=()=>false,startStandaloneDescent=()=>false,standaloneBlock=route=>cityDescentBlock(game(),route.name),teleportOrbit=()=>false,teleportCathedral=()=>false,teleportBassline=()=>false,orbitBlock=()=>orbitEntryBlock(game()),radio,notify,standings,watchLeader}){
   const panel=document.createElement('dialog')
   panel.className='panel'
   panel.id='cityMap'
@@ -393,7 +393,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
   soloScope.onclick=()=>{if(panel.open&&passPage&&soloChosen)selectSoloPage(!soloPage)}
   function gateBlock(g){
     if(g===orbitGate)return orbitBlock()
-    if(g===cathedralGate){
+    if(streetDescent(g)){
       const route=cityStandaloneDescents.find(route=>route.index===g.index)
       return route?standaloneBlock(route):'Route unavailable on this build'
     }
@@ -410,14 +410,16 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
       if(!soloChosen||standaloneBlock(soloChosen)||!startStandaloneDescent(soloChosen.index))return
     }else if(!chosen)return
     else if(streetDescent(chosen)){
-      const start=chosen===orbitGate?startOrbitalDescent:()=>startStandaloneDescent(cathedralGate.index)
+      const start=chosen===orbitGate?startOrbitalDescent:()=>startStandaloneDescent(chosen.index)
       if(!streetAction(start))return
     }else if(!exploration.passes.has(chosen.id)||!startPass(chosen,1))return
     clearGuide()
     close()
   }
   teleport.onclick=()=>{
-    if(!panel.open||!passPage||soloPage||!streetDescent(chosen)||teleport.disabled||!streetAction(chosen===orbitGate?teleportOrbit:teleportCathedral))return
+    if(!panel.open||!passPage||soloPage||!streetDescent(chosen)||teleport.disabled)return
+    const action=chosen===orbitGate?teleportOrbit:chosen===cathedralGate?teleportCathedral:chosen===basslineGate?teleportBassline:null
+    if(!action||!streetAction(action))return
     clearGuide()
     close()
   }
@@ -463,7 +465,7 @@ export function installCityMap({saved,save,game,park,travel,startPass,startOrbit
     directions.disabled=!known&&!orbit
     updatePassAction(g,known)
     text(directions,guide===g.id?'Clear guide':!known&&!orbit?'Find the entrance by car':here?'Resume':'Guide')
-    directions.title=orbit?(g===orbitGate?'Mark the blue ring on the west road in Helios Plaza':'Mark the golden eclipse monument on the east avenue'):!known?'Explore the streets to reveal this pass':
+    directions.title=orbit?(g===orbitGate?'Mark the blue ring on the west road in Helios Plaza':g.guideTitle??'Mark the golden eclipse monument on the east avenue'):!known?'Explore the streets to reveal this pass':
       'Follow public streets to the marked pass turnoff'
   }
   // Keep the selected route visible without moving focus or scrolling the map.

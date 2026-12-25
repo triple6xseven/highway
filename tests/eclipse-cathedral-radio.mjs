@@ -9,6 +9,8 @@ import {chromium,devices} from 'playwright'
 import {preview} from 'vite'
 const args=Object.fromEntries(process.argv.slice(2).map(s=>s.slice(2).split('=')))
 const root=resolve(args.root||fileURLToPath(new URL('../',import.meta.url)))
+const route=args.route||'ridge15',name=({ridge15:'Eclipse Cathedral',ridge16:'Bassline Highway'})[route]
+assert(name,'Expected a cosmic radio preset route')
 const out=resolve(args.out||await mkdtemp(join(tmpdir(),'cathedral-radio-')))
 await mkdir(out,{recursive:true})
 const server=await preview({root,configFile:false,base:'/highway/',logLevel:'error',preview:{host:'127.0.0.1',port:0}})
@@ -53,8 +55,8 @@ try{
   const select=async()=>{
     await phase('menu');await tap('downhill')
     await el('summits').locator('[data-side="1"]').tap()
-    await el('summits').locator('[data-route-id="ridge15"]').tap()
-    await wait(()=>window.highwayReport?.().course?.name==='Eclipse Cathedral'&&highwayReport().phase==='drive'&&highwayReport().draws>0)
+    await el('summits').locator('[data-route-id="'+route+'"]').tap()
+    await wait(name=>window.highwayReport?.().course?.name===name&&highwayReport().phase==='drive'&&highwayReport().draws>0,name)
   }
   await p.goto(url);stage='cold start';await select()
   assert.equal(await hud(),'EBSM')
@@ -75,7 +77,7 @@ try{
   assert.equal(actual,'horrorsynth')
   await p.screenshot({path:join(out,'restored-hud.png'),animations:'disabled'})
   assert.deepEqual(errors,[]);assert.deepEqual(outboundMedia,[])
-  const result={cold:'EBSM',manual:'Horrorsynth',restored:actual,route:'ridge15',externalMediaRequests:outboundMedia.length,errors}
+  const result={cold:'EBSM',manual:'Horrorsynth',restored:actual,route,externalMediaRequests:outboundMedia.length,errors}
   console.log(result);await writeFile(join(out,'radio.json'),JSON.stringify(result,null,2))
 }catch(e){console.error(stage,await p?.evaluate(()=>({state:window.highwayReport?.()?.phase,dialogs:[...document.querySelectorAll('dialog[open]')].map(e=>e.id)})).catch(()=>null));throw e}
 finally{await context?.close();await browser?.close();await server.close()}

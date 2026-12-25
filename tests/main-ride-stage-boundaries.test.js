@@ -5,6 +5,7 @@ import {runInNewContext} from 'node:vm'
 import {SoloPhonePressure} from '../src/solo-phone-pressure.js'
 import {mobileRideDelta,recoveryGap} from '../src/mobile-frame-recovery.js'
 import {Pacer} from '../src/graphics.js'
+import {basslineIndex} from '../src/course-design/bassline-highway.js'
 
 const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
 // Exercise the actual user-facing callback with controlled slow subsystems.
@@ -12,7 +13,7 @@ const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
 const animate=main.slice(main.indexOf('function animate(now){'),main.indexOf('\nfunction setTeam('))
 function fixture({recording=false,details=recording,gpu=false,capped=false,hidden=false,pageClosed=false,pageFrozen=false,replay=false,phone=false,android=false,city=true,ridge=false,course=null,wide=false,paired=false,target=30,fpsMode=undefined,saver=false,drawThrows=false,frameTimes=[100],beforeFrame}={}){
   let wall=100,reads=0,from=0,kind,pacing,adaptation
-  const deltas=[]
+  const deltas=[],spectrumCalls=[]
   const marks=new Map(),events=[]
   const work=(name,ms,output)=>()=>{events.push(name);wall+=ms;return output}
   const record=Object.assign((...args)=>{
@@ -35,13 +36,13 @@ function fixture({recording=false,details=recording,gpu=false,capped=false,hidde
     wheelMeter:{hidden:true},visibleView:()=> 'driver',meet:{studio:false},inCabin:()=>false,standings:{pace:()=>null},reflex:{pose:()=>null},
     touchLayout:{},lobbyProfile:{},hangar:{},showAssist:()=>events.push('assistChanged'),notify:()=>events.push('pressureWarning'),
     pause(){events.push('pressurePause');env.phase='pause';env.cityMap.visible=false},
-    cityMap:{},streams:{pickerOpen:false},label:null,underwater:()=>false,input:{manualDriveActive:()=>false,look:{tick:()=>null}},rev:{preview:()=>null},flow:0,hud:work('hud',2),fps:{draw:work('fps',1)}}
+    cityMap:{},streams:{pickerOpen:false,spectrum(now,enabled){spectrumCalls.push([now,enabled]);return {bands:new Float32Array(16),pulse:0,active:false}}},basslineDescentIndex:basslineIndex,label:null,underwater:()=>false,input:{manualDriveActive:()=>false,look:{tick:()=>null}},rev:{preview:()=>null},flow:0,hud:work('hud',2),fps:{draw:work('fps',1)}}
   let error
   try{
     const frame=runInNewContext(`${animate}\nanimate`,env)
     frameTimes.forEach((now,index)=>{beforeFrame?.(env,index);frame(now)})
   }catch(e){if(!drawThrows)throw e;error=e.message}
-  return {reads,kind,marks,events,pacing,adaptation,error,deltas,phase:env.phase,mapOpen:env.cityMap.visible}
+  return {reads,kind,marks,events,pacing,adaptation,error,deltas,spectrumCalls,phase:env.phase,mapOpen:env.cityMap.visible}
 }
 
 test('marks run around actual callback phases and include the FPS strip before done',()=>{
@@ -68,6 +69,13 @@ test('ordinary play has no detailed clock, no timer probe and no new work',()=>{
   assert.equal(run.marks.size,0)
   assert.ok(!run.events.includes('gpuSetup')&&!run.events.includes('finishLog'))
   assert.ok(run.events.includes('sim')&&run.events.includes('draw')&&run.events.includes('hud'))
+})
+
+test('only an actual Bassline driving submission samples the existing radio spectrum',()=>{
+  const route={index:basslineIndex,direction:1}
+  assert.deepEqual(fixture({city:false,course:route}).spectrumCalls,[[100,true]])
+  assert.deepEqual(fixture({city:false,course:route,capped:true}).spectrumCalls,[])
+  assert.deepEqual(fixture({city:false,course:{index:14,direction:1}}).spectrumCalls,[])
 })
 
 test('cap skips, replay and hidden callbacks cannot masquerade as submitted driving',()=>{
