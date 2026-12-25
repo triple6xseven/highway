@@ -765,8 +765,8 @@ function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
   // A low-cost deck keeps the road connected across the ravine, including
   // parts outside the dynamic ribbon or behind the driver in a hairpin.
   if(!eclipse){
-  band(first,end,-5.27,-.19,5.27,-.19,bassline?0x162438:0x211c39,bassline?0x1d2b3c:0x333059)
-  for(const k of [-1,1])band(first,end,5.15*k,-.18,5.27*k,-.18,bassline?0x50758a:k===1?0x4a9cbc:0xc35065)
+  band(first,end,-5.27,-.19,5.27,-.19,bassline?0x1e1239:0x211c39,bassline?0x26164b:0x333059)
+  for(const k of [-1,1])band(first,end,5.15*k,-.18,5.27*k,-.18,bassline?0x9656d9:k===1?0x4a9cbc:0xc35065)
   for(let s=first;!lookout?.standaloneShoulders&&s<end;s+=8){
     if(connected&&s<48)continue
     if(sliced)yield
@@ -1006,7 +1006,7 @@ function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
 
   }
 
-  let scenery
+  let scenery,musicTags
   if(lookout){
     if(sliced)yield
     const at=faces.length
@@ -1041,7 +1041,18 @@ function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
       heavy={station,near,far}
     }
     if(eclipse)yield* paintEclipseSteps(first,end,width,{anchor:centre,v,tri,glow,emerge,landmark},pause)
-    else if(bassline)yield* paintBasslineSteps(first,end,width,{anchor:centre,v,tri,band,glow},pause)
+    else if(bassline){
+      // A one-byte immutable semantic lane per scenery vertex. No additional
+      // objects, draws, streamed updates or music metadata for old routes.
+      musicTags=[]
+      const tag=(i,code)=>{musicTags[i]=code}
+      const signal=(bin,weight,paint)=>{
+        const from=coords.length/3,code=bin+16*weight
+        paint()
+        for(let i=from,end=coords.length/3;i<end;i++)musicTags[i]=code
+      }
+      yield* paintBasslineSteps(first,end,width,{anchor:centre,v,tri,band,glow,tag,signal},pause)
+    }
     else yield* paintLookoutSteps(lookout,first,end,width,{anchor:centre,band,box,v,tri,glow,isTunnel},pause)
     if(faces.length>at)scenery={start:at,count:faces.length-at}
   }
@@ -1051,6 +1062,11 @@ function* bake(index,solid,halo,scratch,connected,sliced,routeIndex){
   if(scenery)geo.userData.lookouts=scenery
   geo.setAttribute('position',coords.finish(3))
   geo.setAttribute('color',tones.finish(3))
+  if(musicTags){
+    const slots=new Uint8Array(geo.attributes.position.count)
+    for(let i=0;i<musicTags.length;i++)slots[i]=musicTags[i]??0
+    geo.setAttribute('bassSignal',new T.BufferAttribute(slots,1))
+  }
   geo.setIndex(faces.finish(1))
   if(sliced)yield
   const window=part.userData.window=yield* packedWindowSteps(geo,null,sliced)
@@ -1086,7 +1102,7 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
   const cull=extension?drawPassWindow:drawWindow
   const valley=new PassGroup(),skyRoot=new T.Group()
   scene.add(valley,skyRoot)
-  const sky=passSky(skyRoot,u),far=extension?null:makeFarPass(scene)
+  const sky=passSky(skyRoot,u),far=extension?null:makeFarPass(scene,u)
   const orbital=extension?null:makeOrbitalDistance(scene,u.valleyRange)
   const meterLayer=makeBasslineMeters(scene,u)
   const chunks=Array(count)
@@ -1098,14 +1114,37 @@ export function makeTouge(scene,u,extension=null,initial=passIndex){
   let emergenceMaterials,bassMaterials
   function basslineMaterials(){
     const body=radialFade(new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),u.valleyRange)
-    const previous=body.onBeforeCompile,key=body.customProgramCacheKey()+'-bassline-haze'
+    const previous=body.onBeforeCompile,key=body.customProgramCacheKey()+'-bassline-luminous-architecture'
+    const quiet={value:new Float32Array(16)},silent={value:0}
     body.customProgramCacheKey=()=>key
     body.onBeforeCompile=function(shader,renderer){
       previous.call(this,shader,renderer)
-      shader.fragmentShader=shader.fragmentShader
+      Object.assign(shader.uniforms,{
+        musicBands:u.musicBands??quiet,musicPulse:u.musicPulse??silent,
+        musicBass:u.musicBass??silent,musicLevel:u.musicLevel??silent
+      })
+      shader.vertexShader=`
+        attribute float bassSignal;
+        uniform float musicBands[16],musicBass,musicLevel,musicPulse;
+        varying float bassGlow;
+        float boundedMusic(float x){return x>=0.&&x<=1.?x:0.;}
+      `+shader.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
+        float energy=floor(bassSignal*.0625)/15.;
+        float bin=mod(bassSignal,16.);
+        float frequency=boundedMusic(musicBands[int(bin+.5)]);
+        float low=max(boundedMusic(musicBass),.25*(boundedMusic(musicBands[0])+boundedMusic(musicBands[1])+boundedMusic(musicBands[2])+boundedMusic(musicBands[3])));
+        float pulse=boundedMusic(musicPulse),level=boundedMusic(musicLevel);
+        bassGlow=energy*clamp(.60*frequency+.42*low+.21*pulse+.12*level,0.,1.);
+      `)
+      shader.fragmentShader='varying float bassGlow;\n'+shader.fragmentShader
         .replace('.72*hwRange,hwRange','.94*hwRange,.995*hwRange')
         .replace('#include <color_fragment>',`#include <color_fragment>
-          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012,.025,.048),.74*smoothstep(.57*hwRange,.98*hwRange,length(hwEye)));
+          // Real fascia, glazing, speaker cones, light pipes and trim.
+          // Preserve their dark night-time design in silence; add energy
+          // only to tagged physical surfaces instead of flashing the view.
+          float e=clamp(bassGlow,0.,1.);
+          diffuseColor.rgb=diffuseColor.rgb*(1.+1.65*e)+e*vec3(.14,.025,.23);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.020,.008,.057),.47*smoothstep(.70*hwRange,.98*hwRange,length(hwEye)));
         `)
     }
     return {solid:body,near:body,halo}

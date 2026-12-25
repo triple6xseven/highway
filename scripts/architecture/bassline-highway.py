@@ -14,10 +14,10 @@ args=sys.argv[sys.argv.index('--')+1:]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc=bpy.context.scene
 palette={
- 'black':0x211c38,'deep':0x333354,'blue':0x475476,'shell':0x7881a3,'steel':0x9ca7c0,
- 'chrome':0xcddcec,'rim':0x8992bf,'violet':0x9775df,'pink':0xff76c9,'white':0xffecdf,
- 'amber':0xffb37b,'cyan':0x80f6f7,'glass':0x36538a,
- 'darkpink':0x8c3d7c,'speaker':0x393e57,'cone':0x606887,'rubber':0x21233a
+ 'black':0x170e35,'deep':0x2d1f58,'blue':0x463897,'shell':0x6d5bbc,'steel':0xa195d4,
+ 'chrome':0xd0bced,'rim':0x756da9,'violet':0xad6dff,'pink':0xff4cbd,'white':0xffecdf,
+ 'amber':0xffa45d,'cyan':0x47f3ff,'glass':0x24478c,
+ 'darkpink':0xa8378e,'speaker':0x332454,'cone':0x6650ae,'rubber':0x17112f
 }
 emit={'cyan','pink','amber','white','violet'}
 names=list(palette)
@@ -121,12 +121,22 @@ def studio(far=False):
             a.box(x+.38*k*6.1,15.48,z-3.4,.22,h-18,.5,'steel',.09)
         # Camera-visible rows of rectangular smoked studio glass, vertically
         # controlled warm and blue illuminated rooms.
-        for floor in range(0,5 if not far else 3):
+        for floor in range(0,5 if not far else 2):
             y=6.9+floor*(1.46 if not far else 2.92)
             a.panel(x,y,z-4.652,6.15,.84,'glass')
             for k in [-2,-1,0,1,2] if not far else [-1,1]:
                 a.panel(x+k*(1.16 if not far else 1.6),y+.08,z-4.67,.66,.55,
                         ['cyan','violet','darkpink','pink'][(floor+k+2)%4])
+        # Sculpted tower corner lines, roof-deck crown and three folded
+        # chrome-purple panels. These glow in different frequency bands.
+        for k in [-1,1]:
+            a.panel(x+k*3.48,5.6,z-4.68,.125,8.75,'cyan' if s>0 else 'pink')
+            if not far:a.panel(x+k*2.99,15.56,z-3.85,.13,h-18.2,'violet')
+        a.panel(x,14.95,z-4.90,7.44,.14,'pink' if s<0 else 'cyan')
+        a.panel(x,h-2.67,z-4.04,6.18,.16,'cyan' if s>0 else 'pink')
+        for side in [-1,1]:
+            tr=lambda P,side=side:(x+side*3.69,P[1],z+P[0])
+            if not far:a.panel(0,14.42,0,8.9,.13,'cyan' if side>0 else 'pink',tr)
         # Two side elevations with broadcast glazing and uninterrupted
         # chrome corner lines remain legible as the vehicle passes.
         for side in [-1,1]:
@@ -141,12 +151,25 @@ def studio(far=False):
         a.box(x,h-.16,z,.42,1.9,.42,'steel',.1)
         a.box(x,h+1.74,z,.28,.43,.28,'pink' if s<0 else 'cyan',.05)
         a.glint(x,h+1.90,z,'pink' if s<0 else 'cyan',.80)
+    # Narrow enclosed skywalk joins the two studio towers above the
+    # broadcast hall. This is a true elevated connector with underside,
+    # dark structural frame and separate frequency-controlled glazed bays.
+    a.box(0,17.35,1.3,9.0,1.84,2.85,'deep',.12)
+    if not far:
+        a.panel(0,17.48,-.17,8.52,1.36,'glass')
+        a.panel(0,19.01,-.19,8.94,.12,'cyan')
+    for j in range(1 if far else 7):
+        x=(j-(0 if far else 3))*1.12
+        a.panel(x,17.66,-.20,.83,1.01,('cyan','violet','pink')[(j+1)%3])
     # Low central broadcast hall, giant non-repeating speaker pair under the
     # arching canopy. Clear working cavities are distinguishable from windows.
     a.tiers(0,-2.0,[(5.39,9.1,9.4),(12.8,9.1,9.4),(13.1,9.5,9.8),(13.6,9.5,9.8),
                       (14.2,7.4,8.0),(15.3,7.4,8.0)],['blue','steel','chrome','shell','glass'],.60)
     for s in [-1,1]:a.lens(s*2.15,9.9,-6.79,1.77,'pink' if s<0 else 'cyan')
     a.panel(0,6.25,-6.78,8.2,.36,'cyan')
+    a.panel(0,12.76,-6.92,9.12,.14,'pink')
+    for s in [-1,1]:
+        a.panel(s*4.29,6.2,-6.76,.14,6.1,'violet')
     for s in [-1,1]:
         a.bar((s*9.9,1.9,-7.27),(s*9.9,4.75,-7.27),.16,'pink')
         a.bar((s*9.9,4.75,-7.27),(s*5.2,4.75,-7.27),.12,'pink')
@@ -172,6 +195,10 @@ def stack(far=False):
             # Fixed cone enclosure and floating bright arcs embedded into lip.
             a.lens(x,y+h*.51,z-d*.5-.045,r,('pink','cyan','amber')[j])
             a.panel(x,y+.28,z-d*.5-.053,w-.89,.11,'pink' if s<0 else 'cyan')
+            a.panel(x,y+h-.23,z-(d-.12)*.5-.06,w-.48,.12,'violet')
+            if not far:
+                for k in [-1,1]:a.panel(x+k*(w*.5-.35),y+.51,z-d*.5-.055,.125,h-1.0,'pink' if s<0 else 'cyan')
+    a.panel(0,1.22,-2.62,.135,14.55,'violet')
     # A scalloped top horn paired with flattened Art Deco fins.
     for s in [-1,1]:
         a.tiers(s*2.37,1.36,[(16.35,4.5,3.0),(16.65,4.48,3.0),(17.3,2.7,1.4)],['steel','shell'],.24)
@@ -197,6 +224,8 @@ def cassette(far=False):
             ['rim','shell','chrome'],.76)
     a.panel(0,8.71,-2.56,19.5,2.53,'glass')
     a.panel(0,11.38,-2.57,24.5,.18,'chrome')
+    a.panel(0,11.67,-2.57,24.25,.13,'pink')
+    a.panel(0,8.42,2.56,24.2,.15,'cyan')
     for s in [-1,1]:
         x=s*5.9
         a.lens(x,10.03,-2.62,1.11,'cyan' if s>0 else 'pink',False)
@@ -246,6 +275,9 @@ def skyline(far=False):
         a.tiers(x,z,[(.85,w,d),(h*.59,w,d),(h*.62,w+.25,d+.25),(h*.65,w*.82,d*.85),
                     (h*.88,w*.82,d*.85),(h*.90,w*.85,d*.89),(h,w*.53,d*.58)],
                 [ink,'chrome','steel',ink,'rim','shell'],.33)
+        # The stepped crown and top-floor seam continue the deco skyline.
+        if not far:a.panel(x,h*.60,z-d*.5-.145,w*.90,.13,'violet')
+        a.panel(x,h*.90,z-d*.445-.18,w*.78,.14,'cyan' if i%2 else 'pink')
         if i in (0,2,4):
             a.box(x,h,z,w*.18,.95,d*.20,'chrome',.11)
             a.box(x,h+.95,z,.30,.67,.30,'pink',.07)
@@ -282,6 +314,8 @@ def relay(far=False):
         x=-1.24+i*(.50 if not far else 1.0);h=.55+.19*((i*3)%5)
         a.panel(x,2.15,-2.84,.23,1.66,'rubber');a.panel(x,2.24,-2.86,.19,h,['pink','amber','cyan'][i%3])
     a.panel(0,4.65,-2.78,9.35,.17,'chrome')
+    a.panel(0,5.18,-3.04,10.5,.14,'pink')
+    for k in [-1,1]:a.panel(k*4.97,1.08,-2.79,.15,3.8,'cyan')
     for i in range(3):
         X=-3.3+i*3.3
         a.box(X,5.95,1.1,1.6,.28,2.2,'deep',.16)

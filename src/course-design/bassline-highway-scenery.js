@@ -1,28 +1,27 @@
 import * as T from 'three'
-import {stampBasslineAsset} from './bassline-highway-assets.js'
+import {stampBasslineAsset,basslineAssetBounds} from './bassline-highway-assets.js'
 import {coverageGLSL} from '../visibility.js'
 
 // The six-lane expressway is carried by a chrome-and-ceramic viaduct. The
 // coloured meter housings belong to this infrastructure, not to the sky or HUD.
 export const basslineStyle=Object.freeze({
   theme:'bassline',standaloneShoulders:true,accent:0x89eafd,
-  shelf:[0x283952,0x102033],cliff:[0x15243a,0x172b40,0x091727],
-  bridge:[0xb9c7d7,0x202c42,0x73cef2],bank:0
+  shelf:[0x30214f,0x160f34],cliff:[0x332045,0x29214f,0x120a32],
+  bridge:[0x7966b0,0x2d1f58,0x47f3ff],bank:0
 })
-const span=120
-const chrome=0xa4b9ce, dark=0x172638, glass=0x263954, lip=0x55738d, chassis=0x0d1e2c
-const tones=[0x54d8ff,0x43f5e1,0x798cff,0xe3b4ff,0xeca5c2,0xf9d3a6]
+const chrome=0xc6a2e8, dark=0x201638, glass=0x3e286f, lip=0x7660b8, chassis=0x170c32
+const tones=[0x48f5ff,0x54ffc9,0x9064ff,0xff62cc,0xffae6d,0xffeed4]
 const phase=s=>s<520?0:s<1160?1:s<1910?2:3
 const palette=(s,k)=>tones[(phase(s)+(k>0?2:0))%tones.length]
-const gates=Object.freeze([64,268,476,664,964,1172,1364,1584,1792,2012,2268,2376])
+const gates=Object.freeze([64,664,1364,2012])
 // Densest around the broadcast studios; the two sweep stretches open onto
 // separated antenna platforms and distant city masses. Clear the complete
 // 24.8m driving deck rather than scaling a narrow existing road.
 const landmarks=Object.freeze([
   [24,-1,'studio',.93],[150,1,'relay',1.25],[226,-1,'pylon',1.14],[382,1,'studio',1.15],
-  [420,0,'cassette',1.55],[528,-1,'skyline',1.13],[623,1,'stack',1.26],[738,-1,'pylon',1.24],
+  [420,0,'cassette',1.55],[528,-1,'skyline',1.13],[581,-1,'studio',.89],[623,1,'stack',1.26],[738,-1,'pylon',1.24],
   [842,0,'cassette',1.55],[911,1,'relay',1.1],[1038,-1,'studio',1.03],[1133,1,'stack',1.30],
-  [1248,-1,'studio',1.25],[1307,1,'skyline',1.37],[1431,0,'cassette',1.55],[1518,1,'pylon',1.3],
+  [1178,1,'relay',1.29],[1203,-1,'pylon',1.20],[1248,-1,'studio',1.25],[1307,1,'skyline',1.37],[1431,0,'cassette',1.55],[1518,1,'pylon',1.3],
   [1650,-1,'skyline',1.15],[1724,1,'studio',1.16],[1862,-1,'stack',1.08],[1934,0,'cassette',1.55],
   [2070,1,'studio',1.18],[2181,-1,'skyline',1.12],[2220,0,'cassette',1.55],[2316,1,'stack',1.17]
 ])
@@ -34,23 +33,11 @@ export function* basslineDisplays(halfWidth){
   for(const s of gates){
     yield {s,x:0,y:8.8,z:0,w:2*halfWidth+2.6,h:3.9,d:1.75,first:0,bins:16,palette:palette(s,-1),kind:'gate'}
   }
-  for(let base=0;base<2400;base+=span){
-    for(const k of [-1,1]){
-      const s=base+(k<0?32:84)
-      const boulevard=s>=1160&&s<1530
-      const w=boulevard?9.0:7.7,h=boulevard?10.2:7.1
-      yield {s,x:k*(halfWidth+8),y:1.0,z:0,w,h,d:2.1,first:k<0?0:8,bins:8,palette:palette(s,k),kind:'side'}
-      // Tall frequency stacks make the distant city legible. Screen sits
-      // between the piers of its independently modelled transmitter bank.
-      if(base%240===0){
-        yield {s:base+100,x:k*(halfWidth+27),y:9.1,z:0,w:11.2,h:21,d:3,first:k<0?0:8,bins:8,palette:palette(s,k),kind:'tower'}
-      }
-    }
-  }
+
 }
 
 function framePaint(first,end,width,api,pause){
-  const half=5.2*width,{anchor,v,tri,band,glow}=api
+  const half=5.2*width,{anchor,v,tri,band,glow,signal=(bin,weight,fn)=>fn(),tag}=api
   let grade=0
   const at=s=>{grade=anchor(s)}
   const p=(x,y,z,ink,shade=1)=>v(x/width,y-grade*z,z,ink,shade)
@@ -83,23 +70,21 @@ function framePaint(first,end,width,api,pause){
       // physical road markings, supports, silhouettes or directional cues.
       block(x+sign*(w*.5+.15),y+h*.5,z,.12,h*.74,d+.22,ink)
     }
-    block(x,y-.42,z,w+.7,.35,d+.46,lip,chrome)
+    block(x,y-.42,z,w+.7,.35,d+.46,dark,chrome)
+    // The light pipe belongs to the signal gantry's enclosure.
+    signal(kind==='gate'?2:((display.first+4)%16),15,()=>{
+      block(x,y+h+.32,z,w+1.10,.10,d+.38,ink)
+      block(x,y-.22,z,w+.40,.08,d+.33,ink)
+    })
     if(kind==='gate'){
       for(const sign of [-1,1]){
         const X=sign*(half+2.45)
         pier(X,0,1.72,2.1,-4,y+h+.6)
         block(X-sign*1.35,y-.4,0,3.8,.34,2.2,chrome)
+        signal(sign<0?1:3,15,()=>block(X,y*.42,0,.18,y*.60,1.96,ink))
         // Cantilever shoulders carry the sign across the deck; no strut
         // extends below its measured safe deck clearance.
         tri(p(X-sign*.2,y-.46,-1.0,chrome),p(X-sign*3.0,y-.46,-1.0,chrome),p(X-sign*.2,y-2.6,-1.0,lip))
-      }
-    }else{
-      for(const side of [-1,1])pier(x+side*w*.32,z,kind==='tower'?3:1.35,kind==='tower'?5:2.1,-6,y,glass)
-      block(x,-.25,z,w+1.6,.6,d+2.6,dark,chrome)
-      if(kind==='tower'){
-        // Telecommunications crown and antennae read at long distance.
-        block(x,y+h+1.45,z,w+1.4,1.6,d+1.5,glass,chrome)
-        for(const sign of [-1,1])block(x+sign*w*.42,y+h+4,z,.22,6,.22,chrome)
       }
     }
     // A few restrained white lamps frame the structure rather than putting
@@ -109,37 +94,73 @@ function framePaint(first,end,width,api,pause){
       glow((x+w*.5)/width,y-.6,z,0x97eaff,2.1)
     }
   }
-  const landmark=(s,k,kind,scale)=>{
-    at(s)
-    const x=k*(half+(kind==='pylon'?13:kind==='relay'?25:kind==='stack'?32:45))
-    const yaw=k===0?0:k*Math.PI*.09
-    const foot=k===0?0:-2.3
-    if(k)block(x,foot-.65,0,kind==='skyline'?41:kind==='studio'?28:kind==='stack'?16:14,1.3,kind==='studio'?22:kind==='skyline'?23:12,dark,chrome)
-    stampBasslineAsset(kind,{v,tri,glow},{x,y:foot,scale,width,grade,yaw,lod:k&&kind==='skyline'?'far':'close'})
+  // The illuminated conduits are only 18–22cm high. A 6m
+  // chord follows their curve within a few cm, but shares each station
+  // across neighbouring spans; no 2m double ribbon at every band break.
+  function conduit(first,end,k,A,B,weight,phaseOffset,ink){
+    let previous
+    for(let s=first;;s=Math.min(end,s+6)){
+      at(s)
+      const bin=(Math.floor(s/12)+(k<0?0:8)+phaseOffset)%16
+      const color=ink??palette(s,k)
+      const ids=[p(k*A[0],A[1],0,color),p(k*B[0],B[1],0,color)]
+      for(const id of ids)tag?.(id,bin+16*weight)
+      if(previous)q(previous[0],previous[1],ids[1],ids[0])
+      if(s===end)break
+      previous=ids
+    }
   }
-  return {at,block,pier,frame,band,half,landmark}
+  const landmark=(s,k,kind,scale,extra=0,mode='close')=>{
+    at(s)
+    const [W,,D]=basslineAssetBounds[kind]
+    // Facades address the road in 3/4 view, with a different scale and
+    // setback for each functional district. Keep beyond the full deck &
+    // safety rail, instead of leaving pale empty platforms next to it.
+    const yaw=k*Math.PI*.16,reach=scale*(W*Math.abs(Math.cos(yaw))+D*Math.abs(Math.sin(yaw)))*.5
+    const setback=kind==='skyline'?13:kind==='studio'?7:kind==='stack'?4.8:kind==='relay'?4:3.9
+    const x=k*(half+reach+setback+extra)
+    const foot=k===0?0:kind==='skyline'?-5.2:kind==='studio'?-1.4:-.85
+    if(k){
+      // Blender already contains the individual plinth. Dark pylons drop
+      // from that slab; avoid another floating rectangular platform.
+      for(const a of [-1,1]){
+        const X=x+a*Math.min(W*scale*.28,6.8)
+        pier(X,0,Math.max(1.05,W*scale*.09),Math.max(2,D*scale*.36),foot-14,foot-.38,dark)
+        signal((Math.round(s/36)+(a<0?0:8))%16,12,
+          ()=>block(X,foot-3.85,-D*scale*.18,.22,6.6,.22,palette(s,k)))
+      }
+    }
+    stampBasslineAsset(kind,{v,tri,glow,tag},{x,y:foot,scale,width,grade,yaw,lod:k&&kind==='skyline'?'far':mode})
+  }
+  return {at,block,pier,frame,band,half,landmark,signal,conduit}
 }
 
 export function* paintBasslineSteps(first,end,width,api,pause){
-  const {at,block,pier,frame,band,half,landmark}=framePaint(first,end,width,api,pause)
+  const {at,block,pier,frame,band,half,landmark,signal,conduit}=framePaint(first,end,width,api,pause)
   for(const k of [-1,1]){
     // All curves follow the same sampled route ribbon, meeting at section
     // boundaries. Continuous fascia silhouettes conceal the streaming edge.
     const sign=x=>k*x/width
-    band(first,end,sign(half+.13),-.22,sign(half+3.45),-.31,0x31445b,0x3c5167)
-    band(first,end,sign(half+3.45),-.31,sign(half+3.45),-2.8,lip,chassis)
+    band(first,end,sign(half+.13),-.22,sign(half+3.45),-.31,0x2b1d50,0x493265)
+    band(first,end,sign(half+3.45),-.31,sign(half+3.45),-2.8,0x5c368c,chassis)
     band(first,end,sign(half+3.41),.70,sign(half+3.52),.70,chrome)
     band(first,end,sign(half+3.52),.70,sign(half+3.52),.53,chrome)
-    band(first,end,sign(half+3.52),.53,sign(half+3.52),.42,0x2a8799)
+    // Two differently oriented light pipes are cast into the road's
+    // physical outer fascia. They follow actual curved section stations.
+    // The lane markings / collision surface stay unchanged.
+    conduit(first,end,k,[half+3.52,.53],[half+3.52,.31],15,0)
+    conduit(first,end,k,[half+3.51,-1.10],[half+3.51,-1.29],12,4)
     for(let s=first+4;s<end;s+=16){
       at(s)
       block(k*(half+3.42),.17,0,.19,1.15,.22,lip,chrome)
+      signal((Math.floor(s/16)+(k<0?0:8))%16,12,()=>block(k*(half+3.435),.56,0,.20,.27,.25,palette(s,k)))
       // Alternating support fins and technical islands create a sense of
       // speed at eye height as the broad skyline remains farther away.
       if((s-first)%32===4){
         pier(k*(half+2.25),0,1.6,3.6,-16,-2.9)
         block(k*(half+5.25),-.67,0,3.25,.78,6.6,dark,chrome)
         block(k*(half+5.25),-.04,0,2.65,.38,5.7,glass)
+        signal((Math.floor(s/32)+(k<0?0:8))%16,14,()=>block(k*(half+5.25),.17,0,2.13,.09,4.90,palette(s,k)))
       }
       if(pause?.())yield
     }
@@ -150,6 +171,14 @@ export function* paintBasslineSteps(first,end,width,api,pause){
   }
   for(const mark of landmarks)if(mark[0]>=first&&mark[0]<end){
     landmark(...mark)
+    if(pause?.())yield
+  }
+  for(const [s,k,id,factor,spread] of [[91,1,'pylon',1.18,7],[314,-1,'relay',1.0,12],
+      [562,1,'pylon',1.16,23],[808,-1,'stack',.92,16],[1014,1,'pylon',1.26,9],
+      [1378,-1,'skyline',1.05,22],[1566,-1,'relay',1.10,14],[1811,1,'pylon',1.34,8],
+      [2162,1,'stack',.90,15],[2346,-1,'relay',1.02,13]]){
+    if(s<first||s>=end)continue
+    landmark(s,k,id,factor,spread,'far')
     if(pause?.())yield
   }
 }
@@ -223,9 +252,9 @@ const fragmentShader=`
     float level=signal.y*11.;
     float on=clamp(level-floor(row)+.12,0.,1.);
     float standby=.07*(1.-smoothstep(0.,1.,row));
-    float brightness=(.014+.78*on+standby)*gap;
+    float brightness=(.035+1.08*on+standby)*gap;
     vec3 outColor=hue*brightness+vec3(.004,.008,.013);
-    outColor=mix(outColor,vec3(.012,.025,.048),.74*smoothstep(.57*valleyRange,.98*valleyRange,d));
+    outColor=mix(outColor,vec3(.020,.008,.057),.47*smoothstep(.70*valleyRange,.98*valleyRange,d));
     gl_FragColor=vec4(outColor,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>

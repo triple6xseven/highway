@@ -25,7 +25,7 @@ import {skies as mountainSkies} from './touge-sky.js'
 import { makeTouge } from './touge-scenery.js'
 import {orbitalFarCamera} from './touge-orbital-distance.js'
 import {SceneryRoot} from './scenery-root.js'
-import { surface } from './surface.js'
+import { surface,applyMusicScene } from './surface.js'
 import {prepareAsphalt} from './asphalt.js'
 import { coastline } from './coast.js'
 import { rims } from './garage.js'
@@ -533,22 +533,15 @@ function assembleWorld({renderer,canvas,dash,rim,device,graphics,initialQuality,
   const retainedScenery=sceneryOwner()
   const selectScenery=retainedScenery.select
   const rampFoot=new T.Vector3(),rampLip=new T.Vector3()
-  let lastView='',lastRace,musicReactiveLast=false
+  let lastView='',lastRace
   const startPos=new T.Vector3(),eclipseCameraBounds={}
   let startAngle=0,startFov=0,startX=.5,startHorizon=0,startSun=0,launch=false
   function draw(race,menu,view,dt,flow,reduced,abyss=false,garage=false,lookBack=false,emerald=false,studio=null,preview=null,look=null,showroom=null,leader=null,summit=null,flightPose=null,spectrum=null){
     if(surfaceSuspended||lifetime.signal.aborted)return
-    const reactive=!menu&&race.course?.index===16&&!race.cinematic&&!reduced&&spectrum?.active===true
-    // A single immutable-sized uniform buffer. No audio data or history
-    // reaches physics, replay files, network or record submissions.
-    if(reactive){
-      u.musicBands.value.set(spectrum.bands)
-      u.musicPulse.value=spectrum.pulse
-    }else if(musicReactiveLast){
-      u.musicBands.value.fill(0)
-      u.musicPulse.value=0
-    }
-    musicReactiveLast=reactive
+    // One bounded numeric frame for the actual Bassline ride, shared by
+    // asphalt, architectural lights and sky. Preview/reduced motion/other
+    // modes never keep the preceding station's energy or invent a tempo.
+    applyMusicScene(u,spectrum,!menu&&race.course?.index===16&&!race.cinematic&&!reduced)
     const hero=playbackCar(race)
     if(!leader)pacer.park()
     retainMenuPortrait(menu)

@@ -4,7 +4,7 @@ import {sunlineSkyGLSL} from './touge-sunline-sky.js'
 import {blackSunPalette,blackSunSkyGLSL} from './touge-eclipse-sky.js'
 import {orbitalSkyPalette,orbitalSkyGLSL} from './touge-orbital-sky.js'
 import {cathedralSkyPalette,cathedralSkyGLSL} from './touge-cathedral-sky.js'
-import {basslineSkyPalette,basslineSkyGLSL} from './touge-bassline-sky.js'
+import {basslineSkyPalette,basslineSkyGLSL,basslineMusicUniforms} from './touge-bassline-sky.js'
 import {lanternRestSky as lanternPalette} from './course-design/lantern-rest.js'
 
 export const skies=[
@@ -161,6 +161,7 @@ const cathedralSkyFragment=`
 
 const basslineSkyFragment=`
   uniform sampler2D rough;
+  uniform float clock;
   varying vec3 ray;
   ${basslineSkyGLSL}
   void main(){
@@ -511,7 +512,7 @@ export function passSky(parent,u) {
       // Link high-detail skies only on their own route. They share exactly
       // the same mesh and single background draw.
       const orbit=route===14
-      special=new T.ShaderMaterial({uniforms:orbit?{...classic.uniforms,earthAtlas,earthReady}:classic.uniforms,side:T.BackSide,depthWrite:false,
+      special=new T.ShaderMaterial({uniforms:orbit?{...classic.uniforms,earthAtlas,earthReady}:route===16?{...classic.uniforms,...basslineMusicUniforms(u)}:classic.uniforms,side:T.BackSide,depthWrite:false,
         vertexShader:classic.vertexShader,fragmentShader:orbit?orbitalSkyFragment:route===15?cathedralSkyFragment:route===16?basslineSkyFragment:eclipseSkyFragment})
       sky.material=special
       if(orbit)loadEarth()

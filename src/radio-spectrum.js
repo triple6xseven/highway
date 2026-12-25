@@ -2,50 +2,73 @@
 // Never opens a decoder, creates an oscillator or resumes an AudioContext.
 // Only compact, ephemeral display metrics leave this module.
 export const spectrumBands=16
-export const spectrumInterval=1000/25
+// A 30 Hz read remains bounded even at unlimited rendering. At 30 fps,
+// 25 Hz sampling previously alternated between 33 and 67 ms, enough to
+// miss short transients. The visual envelope has its own time constants.
+export const spectrumInterval=1000/30
 const fftSize=2048
 const clamp=n=>Math.min(1,Math.max(0,n))
-const loHz=32,hiHz=12_000
+const minDb=-96,maxDb=-6,displayFloor=-82,lowestDb=-120,highestDb=12
+const byteScale=(maxDb-minDb)/255
 
-// Frequency bands are log-spaced, at the actual AudioContext sample rate.
-// At low bins a very narrow log band can share a bin, but never samples
-// DC or ventures outside Nyquist. The bass range is kept independent.
+// Each non-DC bin belongs to exactly one display band from the first
+// representable frequency to Nyquist. At phone/desktop rates we keep all
+// 16 bands nonempty; the final band no longer stops at 12 kHz.
 export function spectrumLayout(rate,count){
-  const hz=rate/(count*2)
-  const bounds=new Uint16Array(spectrumBands*2)
+  const hz=rate/(count*2),bounds=new Uint16Array(spectrumBands*2)
+  let from=1
   for(let i=0;i<spectrumBands;i++){
-    const low=loHz*(Math.min(hiHz,rate*.48)/loHz)**(i/spectrumBands)
-    const high=loHz*(Math.min(hiHz,rate*.48)/loHz)**((i+1)/spectrumBands)
-    const from=Math.min(count-1,Math.max(1,Math.floor(low/hz)))
-    const to=Math.min(count,Math.max(from+1,Math.ceil(high/hz)))
+    const remaining=spectrumBands-i-1
+    const to=i===spectrumBands-1?count:Math.min(count-remaining,Math.max(from+1,Math.round(count**((i+1)/spectrumBands))))
     bounds[2*i]=from
     bounds[2*i+1]=to
+    from=to
   }
-  return {bounds,bassLow:Math.min(count-1,Math.max(1,Math.ceil(43/hz))),
-    bassHigh:Math.min(count,Math.max(2,Math.ceil(185/hz)))}
+  return {bounds,bassLow:Math.min(count-1,Math.max(1,Math.ceil(35/hz))),
+    bassHigh:Math.min(count,Math.max(2,Math.ceil(220/hz)))}
 }
-function energy(bins,from,to){
-  let sum=0
+
+// Half-decibel power lookup. Summing actual energies is more meaningful
+// than treating normalized dB bytes as amplitudes. Keep the table shared
+// and immutable inside the module; no per-read exponentiation/allocation.
+const powers=Float64Array.from({length:2*(highestDb-lowestDb)+1},(_,i)=>10**((lowestDb+i*.5)/10))
+function levelDb(value,bytes){
+  const db=bytes?minDb+value*byteScale:value
+  return Number.isFinite(db)?Math.max(lowestDb,Math.min(highestDb,db)):lowestDb
+}
+function power(db){return powers[Math.round((db-lowestDb)*2)]}
+function bandDb(bins,from,to,bytes){
+  let sum=0,peak=lowestDb
   for(let i=from;i<to;i++){
-    // The byte FFT is normalized decibels, not waveform amplitude. Ignore
-    // the floor rather than exaggerating decoder noise into visible motion.
-    const n=Math.max(0,bins[i]-24)/231
-    sum+=n*n
+    const db=levelDb(bins[i],bytes)
+    peak=Math.max(peak,db)
+    sum+=power(db)
   }
-  return from<to?Math.sqrt(sum/(to-from)):0
+  // An isolated 19 kHz tone should still be seen in a wider high band.
+  // Blend its peak with its RMS instead of diluting it by hundreds of bins.
+  const rms=10*Math.log10(sum/(to-from))
+  return peak+.35*(rms-peak)
+}
+function display(db,reference){
+  const top=Math.max(-60,Math.min(-8,reference+4))
+  return clamp((db-displayFloor)/(top-displayFloor))
 }
 
 export function radioSpectrum(){
   const bands=new Float32Array(spectrumBands)
   const frame={bands,bass:0,pulse:0,level:0,active:false}
-  let source,context,analyser,bins,layout,last=-Infinity,next=-Infinity,previousBass=0,first=true
+  const raw=new Float32Array(spectrumBands)
+  let source,context,analyser,bins,layout,bassBins,byteData=true,last=-Infinity,next=-Infinity,first=true
+  let previousBass=lowestDb,reference=lowestDb,fluxMean=0,fluxDev=0,lastOnset=-Infinity,warmUntil=-Infinity
   let blockedSource,blockedContext
   function zero(){
     bands.fill(0)
     frame.bass=frame.pulse=frame.level=0
     frame.active=false
-    previousBass=0
-    last=next=-Infinity
+    raw.fill(lowestDb)
+    previousBass=reference=lowestDb
+    fluxMean=fluxDev=0
+    warmUntil=lastOnset=last=next=-Infinity
     first=true
   }
   function contextState(){if(context?.state!=='running')detach()}
@@ -57,7 +80,7 @@ export function radioSpectrum(){
       try{source.disconnect(analyser)}catch{}
       try{analyser.disconnect()}catch{}
     }
-    source=context=analyser=bins=layout=null
+    source=context=analyser=bins=layout=bassBins=null
     zero()
   }
   function release(){
@@ -79,19 +102,24 @@ export function radioSpectrum(){
     try{
       node=nextContext.createAnalyser()
       node.fftSize=fftSize
-      node.minDecibels=-90
-      node.maxDecibels=-18
-      node.smoothingTimeConstant=.32
+      node.minDecibels=minDb
+      node.maxDecibels=maxDb
+      // Visual smoothing below is time-based; FFT smoothing would smear
+      // the very transient we need. Float readings avoid a saturated -18 dB
+      // ceiling on compressed, loud music. Retain the byte-only fallback.
+      node.smoothingTimeConstant=0
       const count=node.frequencyBinCount
       if(count!==fftSize/2||!Number.isFinite(nextContext.sampleRate)||nextContext.sampleRate<8000)throw Error('Unsupported radio analyser')
-      const data=new Uint8Array(count),mapping=spectrumLayout(nextContext.sampleRate,count)
+      const bytes=typeof node.getFloatFrequencyData!=='function'
+      const data=bytes?new Uint8Array(count):new Float32Array(count),mapping=spectrumLayout(nextContext.sampleRate,count)
+      const history=new Float32Array(mapping.bassHigh-mapping.bassLow)
       nextSource.connect(node)
-      source=nextSource;context=nextContext;analyser=node;bins=data;layout=mapping
+      source=nextSource;context=nextContext;analyser=node;bins=data;layout=mapping;bassBins=history;byteData=bytes
       context.addEventListener?.('statechange',contextState)
       return true
     }catch{
       if(node){try{nextSource.disconnect(node)}catch{}try{node.disconnect()}catch{}}
-      source=context=analyser=bins=layout=null
+      source=context=analyser=bins=layout=bassBins=null
       blockedSource=nextSource;blockedContext=nextContext
       return false
     }
@@ -102,42 +130,78 @@ export function radioSpectrum(){
     // The caller supplies its monotonic render clock, not the song/ride time.
     // Repeated RAFs between samples incur no decoder/FFT read or allocation.
     if(!Number.isFinite(now))return frame
-    if(now>=last&&(now<next-.01||now-last<1000/30-.01))return frame
+    if(now>=last&&(now<next-.01||now-last<spectrumInterval-.01))return frame
     const reset=first||now<last||now-last>200
-    const elapsed=reset?spectrumInterval:Math.max(1000/30,Math.min(200,now-last))
-    // Preserve the scheduled cadence rather than rounding up every sample
-    // to the next RAF (which would turn 25Hz into 15Hz on 30fps phones).
-    // No catch-up bursts after a long frame: 30Hz maximum instantaneous.
+    // A freshly connected analyser starts with a partially filled FFT
+    // window. Its apparent initial ramp is not a new bass hit.
+    if(first||now<last)warmUntil=now+1000*fftSize/context.sampleRate
+    const primed=now>=warmUntil&&last>=warmUntil
+    const elapsed=reset?spectrumInterval:Math.max(spectrumInterval,Math.min(200,now-last))
+    // Never catch up with multiple FFT reads after a renderer stall.
+    // Preserve the phase while bounding every pair of reads to 30 Hz.
     next=reset||now>next+spectrumInterval?now+spectrumInterval:next+spectrumInterval
     last=now
-    try{analyser.getByteFrequencyData(bins)}catch{
+    try{if(byteData)analyser.getByteFrequencyData(bins);else analyser.getFloatFrequencyData(bins)}catch{
       const a=source,c=context
       detach()
       blockedSource=a;blockedContext=c
       return frame
     }
-    // Time-constant smoothing keeps the same visual envelope at 30/60/120Hz
-    // render rates and prevents a long background suspension inflating a beat.
-    const attack=1-Math.exp(-elapsed/36),decay=1-Math.exp(-elapsed/125)
+    // One FFT read, one complete band pass, one tiny independent bass
+    // span. No hidden beat clock, BPM extrapolation or future samples.
     const {bounds,bassLow,bassHigh}=layout
-    let level=0
+    let peak=lowestDb
     for(let i=0;i<spectrumBands;i++){
-      const n=energy(bins,bounds[2*i],bounds[2*i+1])
-      const old=bands[i]
-      bands[i]=old+(n-old)*(n>old?attack:decay)
-      level+=bands[i]
+      const n=bandDb(bins,bounds[2*i],bounds[2*i+1],byteData)
+      raw[i]=n
+      peak=Math.max(peak,n)
     }
-    const bass=energy(bins,bassLow,bassHigh)
-    const rise=first?0:Math.max(0,bass-previousBass-.055)
-    const former=frame.bass
-    frame.bass=clamp(former+(bass-former)*(bass>former?attack:decay))
-    // Positive spectral flux, not a synthetic oscillator or periodic beat.
-    // A constant tone or stationary bass line ceases producing transients.
-    frame.pulse=clamp(Math.max(rise*3.2,frame.pulse*Math.exp(-elapsed/105)))
-    frame.level=clamp(level/spectrumBands)
-    frame.active=frame.level>.012||frame.bass>.025||frame.pulse>.025
-    if(!frame.active){frame.bass=frame.pulse=frame.level=0;bands.fill(0)}
+    let sum=0,positive=0
+    for(let i=bassLow,j=0;i<bassHigh;i++,j++){
+      const db=levelDb(bins[i],byteData),p=power(db)
+      sum+=p
+      if(!reset)positive+=p*Math.max(0,db-bassBins[j])
+      bassBins[j]=db
+    }
+    const bass=10*Math.log10(sum/(bassHigh-bassLow))
+    if(reset){
+      reference=peak;fluxMean=fluxDev=0;lastOnset=-Infinity
+      frame.pulse=0
+    }else{
+      // Quiet passages get a useful range without raising the absolute
+      // noise floor. Slowly follow sustained loudness, not every kick.
+      reference+=(peak-reference)*(1-Math.exp(-elapsed/(peak>reference?260:1800)))
+      const delta=bass-previousBass
+      const rise=Math.max(0,delta,positive/sum)
+      const threshold=Math.max(1.15,fluxMean+2.7*fluxDev+.35)
+      frame.pulse*=Math.exp(-elapsed/85)
+      // A pulse is emitted only on a measured, audible positive bass
+      // transition. The total bass energy must rise as well as local
+      // bins: constant-energy pitch changes and treble alone are not kicks.
+      const onset=primed&&bass>-76&&delta>.55&&rise>threshold&&now-lastOnset>=75
+      if(onset){
+        frame.pulse=Math.max(frame.pulse,clamp(.32+.26*(rise-threshold)))
+        lastOnset=now
+      }else if(primed&&now-lastOnset>=75){
+        const noise=1-Math.exp(-elapsed/600)
+        const candidate=Math.min(threshold,rise)
+        fluxDev+=(Math.abs(candidate-fluxMean)-fluxDev)*noise
+        fluxMean+=(candidate-fluxMean)*noise
+      }
+    }
     previousBass=bass
+    const attack=1-Math.exp(-elapsed/24),decay=1-Math.exp(-elapsed/110)
+    let level=0,highest=0
+    for(let i=0;i<spectrumBands;i++){
+      const n=display(raw[i],reference),old=bands[i]
+      bands[i]=old+(n-old)*(n>old?attack:decay)
+      level+=bands[i];highest=Math.max(highest,bands[i])
+    }
+    const n=display(bass,reference),former=frame.bass
+    frame.bass=clamp(former+(n-former)*(n>former?attack:decay))
+    frame.level=clamp(level/spectrumBands)
+    frame.active=highest>.035||frame.bass>.025||frame.pulse>.025
+    if(!frame.active){frame.bass=frame.pulse=frame.level=0;bands.fill(0)}
     first=false
     return frame
   }

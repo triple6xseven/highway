@@ -68,7 +68,7 @@ export function installStreams({saved,radio,save,sync,notify}){
   // Optional Bassline visual consumer. Sampling never changes playback or
   // unlocks audio, so silent/blocked stations cannot fake a synchronized beat.
   const meter=radioSpectrum()
-  let reactiveRide=false,streamLive=false
+  let reactiveRide=false,streamLive=false,spectrumStation=''
   const canReact=()=>reactiveRide&&phase==='drive'&&!saved.smooth&&musicOn()&&
     !unloaded&&!blurred&&!document.hidden&&(navigator.onLine!==false||!!localTrack(saved.station))
   function reactive(active){
@@ -76,7 +76,11 @@ export function installStreams({saved,radio,save,sync,notify}){
     if(!canReact())meter.release()
   }
   function spectrum(now=performance.now(),enabled=true){
-    if(!enabled||!canReact())return meter.release()
+    if(!enabled||!canReact()){spectrumStation='';return meter.release()}
+    // Several original stations reuse the same native music gain. A retune
+    // must not treat a new song's initial level as a transient of the old one.
+    const station=saved.station||saved.track
+    if(station!==spectrumStation){meter.release();spectrumStation=station}
     // Both desktop media element and iOS PCM decoder feed the same gain.
     // The local path, when already selected/playing, has its own post-fader
     // music-only bus. The effects/master bus must never enter this analyser.

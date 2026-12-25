@@ -36,7 +36,7 @@ try{
       import('/src/asphalt.js'),import('/src/touge-track.js')])
     const renderer=new T.WebGLRenderer({preserveDrawingBuffer:true}),scene=new T.Scene(),camera=new T.PerspectiveCamera(61,1,.1,850)
     const noise=asphalt(),u={clock:{value:0},rough:{value:noise},valleyRange:{value:335},resolution:{value:new T.Vector2()},
-      musicBands:{value:new Float32Array(16)},musicPulse:{value:0}}
+      musicBands:{value:new Float32Array(16)},musicPulse:{value:0},musicBass:{value:0},musicLevel:{value:0},musicActive:{value:0}}
     const stream=makeTouge(scene,u,null,16),course=tougeCourse(1,16),gl=renderer.getContext(),rows=[],shots=[]
     for(const [w,h,s,x] of [[834,468,28,0],[834,468,226,-4],[834,468,1190,0],[468,834,28,0]]){
       renderer.setSize(w,h,false);u.resolution.value.set(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()
@@ -52,14 +52,14 @@ try{
         shots.push({name:s+'-'+w+'-'+name,png})
         return {rgba,calls:renderer.info.render.calls,tris:renderer.info.render.triangles,textures:renderer.info.memory.textures}
       }
-      const clear=()=>{u.musicBands.value.fill(0);u.musicPulse.value=0}
+      const clear=()=>{u.musicBands.value.fill(0);u.musicPulse.value=u.musicBass.value=u.musicLevel.value=u.musicActive.value=0}
       clear();const idle=snapshot('idle')
-      u.musicBands.value.fill(.94,0,8);const low=snapshot('low')
-      clear();u.musicBands.value.fill(.94,8,16);const high=snapshot('high')
-      clear();u.musicPulse.value=1;const pulse=snapshot('transient')
+      u.musicBands.value.fill(.94,0,8);u.musicBass.value=.86;u.musicLevel.value=.5;u.musicActive.value=1;const low=snapshot('low')
+      clear();u.musicBands.value.fill(.94,8,16);u.musicLevel.value=.5;u.musicActive.value=1;const high=snapshot('high')
+      clear();u.musicPulse.value=1;u.musicActive.value=1;const pulse=snapshot('transient')
       clear();const restored=snapshot('restored')
       mesh.visible=false;const absent=snapshot('no-meter')
-      u.musicBands.value.fill(1);u.musicPulse.value=1
+      u.musicBands.value.fill(1);u.musicPulse.value=u.musicBass.value=u.musicLevel.value=u.musicActive.value=1
       const absentLoud=snapshot('no-meter-loud')
       clear();mesh.visible=true
       const diff=(a,b,i)=>Math.max(Math.abs(a.rgba[i]-b.rgba[i]),Math.abs(a.rgba[i+1]-b.rgba[i+1]),Math.abs(a.rgba[i+2]-b.rgba[i+2]))
@@ -87,7 +87,7 @@ try{
   for(const row of data.rows){
     console.log(JSON.stringify(row))
     assert(row.lowChanged>100&&row.highChanged>100&&row.bandsDiffer>200&&row.pulseChanged>10)
-    assert.equal(row.outside,0);assert.equal(row.restoreChanged,0)
+    assert(row.outside>1000,'physical architecture continues to respond with dedicated meter mesh hidden');assert.equal(row.restoreChanged,0)
     assert.equal(row.calls[0],row.calls[1]);assert.equal(row.calls[0]-row.calls[2],1)
     assert(row.addedTris<=2700)
   }

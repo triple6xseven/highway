@@ -26,12 +26,13 @@ test('sixteen deterministic log bands respect actual desktop and phone sample ra
   for(const rate of [8000,22050,44100,48000,96000]){
     const {bounds,bassLow,bassHigh}=spectrumLayout(rate,1024)
     assert.equal(bounds.length,32)
-    let prior=0
+    let prior=1
     for(let i=0;i<32;i+=2){
       const a=bounds[i],b=bounds[i+1]
-      assert(a>=1&&a>=prior&&a<b&&b<=1024)
-      prior=a
+      assert(a===prior&&a>=1&&a<b&&b<=1024)
+      prior=b
     }
+    assert.equal(prior,1024,'every non-DC bin through Nyquist is covered once')
     assert(bassLow>=1&&bassHigh>bassLow&&bassHigh<=1024)
   }
 })
@@ -45,8 +46,8 @@ test('passive analysis is lazy, throttled and reuses a compact frame across 120H
     assert.equal(got,frame)
     assert.equal(got.bands,exact)
   }
-  assert(f.stats.reads<=251,'No more than 25Hz across ten seconds')
-  assert(f.stats.reads>=200)
+  assert(f.stats.reads<=301,'No more than 30Hz across ten seconds')
+  assert(f.stats.reads>=300)
   assert.equal(f.stats.creates,1)
   assert.equal(f.source.edges.size,2)
   assert.equal(f.listeners.size,1)
@@ -61,27 +62,27 @@ test('passive analysis is lazy, throttled and reuses a compact frame across 120H
 })
 test('actual bass-bin transients create pulses; constant energy, treble and silence cannot invent one',()=>{
   const f=fixture(),{frame}=f.meter
-  f.sample(0)
+  f.sample(0);f.sample(40);f.sample(80)
   const {bassLow,bassHigh}=spectrumLayout(48000,1024)
   f.bins.fill(255,bassLow,bassHigh)
-  f.sample(40)
+  f.sample(120)
   assert(frame.bass>.6&&frame.pulse>.9&&frame.active)
-  for(let n=2;n<26;n++)f.sample(n*40)
+  for(let n=4;n<28;n++)f.sample(n*40)
   assert(frame.bass>.95)
   assert(frame.pulse<.001,'Steady bass produces no repeating beat')
   f.bins.fill(0)
-  for(let n=26;n<51;n++)f.sample(n*40)
+  for(let n=28;n<53;n++)f.sample(n*40)
   assert.equal(frame.active,false)
   assert.equal(frame.pulse,0)
   assert(frame.bands.every(x=>x===0))
   const {bounds}=spectrumLayout(48000,1024)
   f.bins.fill(220,bounds[30],bounds[31])
-  f.sample(2040)
+  f.sample(2120)
   assert(frame.bands[15]>.4)
   assert.equal(frame.bass,0)
   assert.equal(frame.pulse,0)
   // Very low values are detector floor, not animated energy.
-  f.meter.release();f.bins.fill(20);f.sample(2080)
+  f.meter.release();f.bins.fill(20);f.sample(2160)
   assert.equal(frame.active,false)
 })
 test('suspension, source replacement, read errors and repeated release leave the music path intact',()=>{
@@ -115,7 +116,7 @@ test('suspension, source replacement, read errors and repeated release leave the
   assert.equal(newRelease,1)
   assert.equal(f.listeners.size,0)
 })
-test('25Hz target retains responsive sampling even at a 30fps battery-saver render rate',()=>{
+test('30Hz target keeps every battery-saver frame responsive without FFT read bursts',()=>{
   for(const fps of [30,60,120]){
     const f=fixture()
     let last=-Infinity
@@ -124,10 +125,11 @@ test('25Hz target retains responsive sampling even at a 30fps battery-saver rend
       f.sample(now)
       if(f.stats.reads!==before){
         assert(now-last>=1000/30-.02,'Never burst above 30 Hz')
+        if(Number.isFinite(last))assert(now-last<=1000/30+.02,'No alternating 67ms holes on steady render rates')
         last=now
       }
     }
-    assert(f.stats.reads>=240&&f.stats.reads<=251,`${fps}fps: ${f.stats.reads} samples in 10 seconds`)
+    assert(f.stats.reads>=300&&f.stats.reads<=301,`${fps}fps: ${f.stats.reads} samples in 10 seconds`)
     f.meter.release()
   }
 })

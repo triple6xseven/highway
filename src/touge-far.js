@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {eclipseBranchBounds} from './course-design/eclipse-cathedral.js'
+import {basslineMusicUniforms,basslineMusicGLSL} from './touge-bassline-sky.js'
 
 // Standalone routes own one extra depth-tested batch beyond their detailed
 // 120 m sections. These are distant landforms, never substitutes for the
@@ -31,7 +32,7 @@ const scenes={
   15:{style:'cathedral',ink:[0x161323,0x35283f,0x5d456c],haze:0x382951,marks:[
     [170,-178,80,71,86],[420,185,91,91,80],[730,-185,103,84,108],
     [995,205,120,106,98],[1585,195,104,96,116],[1880,-199,105,95,119]]},
-  16:{style:'bassline',ink:[0x0b1626,0x1e3650,0x466280],haze:0x15283d,marks:[
+  16:{style:'bassline',ink:[0x080a24,0x16123c,0x392275],haze:0x201152,marks:[
     [120,-148,78,66,100],[290,170,102,72,86],[510,-161,112,86,117],[710,178,106,82,102],[892,-166,108,74,128],[1100,164,94,83,98],[1272,-177,116,83,108],[1475,186,95,86,114],[1670,-174,92,76,108],[1880,172,111,85,134],[2075,-156,112,91,105],[2280,172,114,82,100]]},
   13:{style:'caldera',ink:[0x252839,0x434259,0x666477],haze:0x58546b,marks:[
     [147,-94,106,82,26],[347,139,124,100,28],[556,-128,120,67,29],[865,111,112,92,29],
@@ -213,16 +214,24 @@ export function buildFarPass(route,sampler){
       // Architectural skyline mass, not another road or solid wall at its
       // draw-range edge. Each city block has an asymmetric three-stack
       // silhouette, a few pale strips and an elevated deck below the road.
+      // Reuse the fourth anchor channel for facade/crown/trim on this
+      // dedicated route16 material. No new vertex buffer or triangles.
+      wet=0
       terrace(y-37,w,d,21,0,0,ink,shade)
       for(let j=0;j<3;j++){
         const X=(j-1)*w*.31,Z=(j===1?-1:1)*d*.14,H=h*[.57,.96,.72][(j+turn)%3],W=w*.25,D=d*.37
+        const hue=(i+j)%3===0?0xb535ae:(i+j)%3===1?0x208ccd:0x703acf
+        wet=1
         terrace(y-16,W,D,H,X,Z,shade,edge)
-        terrace(y-16+H,W*.74,D*.81,3.8,X,Z,ink,edge)
+        wet=2
+        terrace(y-16+H,W*.74,D*.81,3.8,X,Z,ink,hue)
+        wet=3
         for(const z of [-1,1]){
           const face=Z+D*z*.488,y0=y-3,y1=y0+H*.52
-          quad(p(X-W*.34,y0,face,edge),p(X-W*.12,y0,face,edge),p(X-W*.12,y1,face,edge),p(X-W*.34,y1,face,edge))
+          quad(p(X-W*.34,y0,face,hue),p(X-W*.12,y0,face,hue),p(X-W*.12,y1,face,hue),p(X-W*.34,y1,face,hue))
         }
       }
+      wet=0
     }else if(spec.style==='sunline'){
       plateau(sea+16+(y*.26),w,d,h,0,0,k*6)
       const summit=sea+16+y*.26+h*.74,step=w*k*(turn===2?.11:-.08)
@@ -293,7 +302,7 @@ export function buildFarPass(route,sampler){
   return geometry
 }
 
-export function makeFarPass(parent){
+export function makeFarPass(parent,u={}){
   const eye={value:new T.Vector3()},lap={value:new T.Vector3()},mist={value:new T.Color()},reach={value:maxReach}
   const material=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,fog:false})
   // Cathedral's far landmarks never approach the drivable deck. They can
@@ -330,7 +339,61 @@ export function makeFarPass(parent){
     }
   }
   configure(material,false);configure(twilight,true)
-  const materialFor=index=>index===15||index===16?twilight:scenes[index]?material:null
+  // Bassline's city is the same one transparent horizon batch, but owns
+  // a separate facade program so no other route acquires music uniforms,
+  // changes its shader key or pays per-fragment band work.
+  const bassline=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,fog:false,transparent:true,forceSinglePass:true})
+  configure(bassline,true)
+  const baseCompile=bassline.onBeforeCompile,music=basslineMusicUniforms(u)
+  bassline.customProgramCacheKey=()=> 'highway-pass-far-bassline-city-1'
+  bassline.onBeforeCompile=shader=>{
+    baseCompile(shader)
+    Object.assign(shader.uniforms,music)
+    shader.vertexShader='varying vec3 bassLocal; varying float bassSeed;\n'+shader.vertexShader.replace(
+      'farWet=farAnchor.w;',`farWet=farAnchor.w;
+      bassLocal=transformed-farAnchor.xyz;
+      bassSeed=fract(sin(dot(farAnchor.xz,vec2(.1271,.3117)))*43758.5453);`)
+    shader.fragmentShader=`${basslineMusicGLSL}
+      varying vec3 bassLocal;
+      varying float bassSeed;
+      float cityHash(float n){n=fract(n*.1031);n*=n+33.33;n*=n+n;return fract(n);}
+      `+shader.fragmentShader.replace(
+      'diffuseColor.rgb=mix(diffuseColor.rgb,farMist,.40+.49*smoothstep(115.,farReach,d));',`
+      vec4 energy=basslineEnergy();
+      vec3 hue=bassSeed<.48?vec3(.035,.76,1.):vec3(1.,.04,.42);
+      float facade=step(.5,farWet)*(1.-step(1.5,farWet));
+      float trim=step(1.5,farWet);
+      // The procedural window lattice uses metres on the individual wall,
+      // not screen coordinates. Roofs/platforms remain unlit, and a
+      // distant window naturally antialiases out instead of flickering.
+      vec3 dx=dFdx(bassLocal),dy=dFdy(bassLocal);
+      vec3 n=cross(dx,dy);n/=max(length(n),.00001);
+      vec2 along=vec2(-n.z,n.x)/max(.001,length(n.xz));
+      vec2 lattice=vec2(dot(bassLocal.xz,along)*.175,bassLocal.y*.204);
+      vec2 cell=floor(lattice),small=abs(fract(lattice)-.5);
+      float lit=step(.42,cityHash(cell.x+cell.y*13.+bassSeed*177.));
+      float vertical=smoothstep(.22,.62,1.-abs(n.y));
+      float windows=lit*(1.-smoothstep(.17,.28+fwidth(lattice.x),small.x))
+        *(1.-smoothstep(.12,.22+fwidth(lattice.y),small.y))*facade*vertical;
+      float resolve=1.-smoothstep(.30,.87,max(fwidth(lattice.x),fwidth(lattice.y)));
+      float district=.34+.66*cityHash(cell.y+bassSeed*29.);
+      float intensity=.54+.25*energy.y*district+.15*energy.z+.04*energy.w;
+      // Fine tinted mullions and periodic floor slabs give silent towers
+      // depth before the radio starts. Stay quieter than the lit windows.
+      float ribs=(1.-smoothstep(.018,.075+fwidth(lattice.x),abs(fract(lattice.x*.5)-.08)))*facade*vertical;
+      float cornice=(1.-smoothstep(.018,.065+fwidth(lattice.y),abs(fract(lattice.y*.25)-.03)))*facade*vertical;
+      float crownFlow=.5+.5*sin(bassLocal.y*.065+bassSeed*9.);
+      float rim=trim*(.13+.16*energy.x*(.52+.48*crownFlow)+.06*basslinePulse());
+      // An alluvial platform catches the city's coloured light. This
+      // reflected wash means the landscape itself can breathe even if a
+      // tight portrait frame sees foundations rather than upper windows.
+      float ground=1.-step(.5,farWet);
+      float reflection=ground*(.016+.036*energy.x+.020*energy.y)*(.63+.37*district);
+      vec3 midnight=mix(vec3(.006,.007,.038),vec3(.024,.009,.071),bassSeed);
+      vec3 building=diffuseColor.rgb*.47+midnight+hue*(windows*intensity*resolve+rim+reflection+.025*ribs+.042*cornice);
+      diffuseColor.rgb=mix(building,farMist,.09+.49*smoothstep(145.,farReach,d));`)
+  }
+  const materialFor=index=>index===16?bassline:index===15?twilight:scenes[index]?material:null
   let mesh=null,route=-1,materialOwned=null
   function release(next){
     // Adjacent authored passes use the *same* program and uniforms. Drop

@@ -8,6 +8,7 @@ import {fileURLToPath} from 'node:url'
 import {createServer} from 'vite'
 import {chromium} from 'playwright'
 const root=fileURLToPath(new URL('../',import.meta.url))
+const baseline=process.argv.includes('--baseline')
 const output=process.argv.find(s=>s.startsWith('--photos='))?.slice(9)
 const cache=await mkdtemp(join(tmpdir(),'bassline-world-'))
 const server=await createServer({root,configFile:false,base:'/',cacheDir:cache,logLevel:'error',appType:'custom',
@@ -39,9 +40,10 @@ try{
         const game=new Drift(519,29),gl=world.renderer.getContext()
         world.customize(29,0x3665af,false,0xccccff)
         setWeather(game,'clear'); game.player.v=29;game.time=22
-        const quiet={bands:new Float32Array(16),pulse:0,active:false}
-        const bass={bands:Float32Array.from({length:16},(_,i)=>i<4?.98:.15),pulse:.84,active:true}
-        const treble={bands:Float32Array.from({length:16},(_,i)=>i>9?.98:.10),pulse:.08,active:true}
+        const quiet={bands:new Float32Array(16),bass:0,level:0,pulse:0,active:false}
+        const bass={bands:Float32Array.from({length:16},(_,i)=>i<4?.98:.15),bass:.98,level:.43,pulse:.84,active:true}
+        const treble={bands:Float32Array.from({length:16},(_,i)=>i>9?.98:.10),bass:.10,level:.42,pulse:.08,active:true}
+        const mid={bands:Float32Array.from({length:16},(_,i)=>i>=4&&i<10?.94:.13),bass:.16,level:.43,pulse:.17,active:true}
         const capture=async (s,x,index,spectrum,reduced=false)=>{
           if(game.course?.index!==index){selectPass(index);game.course=tougeCourse(1,index)}
           game.player.s=s;game.player.x=x
@@ -58,15 +60,24 @@ try{
           return {bytes,png:canvas.toDataURL('image/png').split(',')[1],stats:{w,h,draws:report.draws,triangles:report.triangles,textures:report.textures,geometries:report.geometries,gl:gl.getError()}}
         }
         const compare=(a,b)=>{
-          let changed=0,large=0
-          for(let i=0;i<a.bytes.length;i+=4){const d=Math.max(Math.abs(a.bytes[i]-b.bytes[i]),Math.abs(a.bytes[i+1]-b.bytes[i+1]),Math.abs(a.bytes[i+2]-b.bytes[i+2]));if(d)changed++;if(d>90)large++}
-          return {changed,large,pixels:a.bytes.length/4}
+          let changed=0,large=0,mean=0,lumA=0,lumB=0,colorA=0,colorB=0
+          const regions=Array.from({length:9},()=>({hits:0,pixels:0})),w=a.stats.w,h=a.stats.h
+          for(let i=0;i<a.bytes.length;i+=4){
+            const ar=a.bytes[i],ag=a.bytes[i+1],ab=a.bytes[i+2],br=b.bytes[i],bg=b.bytes[i+1],bb=b.bytes[i+2]
+            const d=Math.max(Math.abs(ar-br),Math.abs(ag-bg),Math.abs(ab-bb));if(d)changed++;if(d>90)large++;mean+=d
+            lumA+=.2126*ar+.7152*ag+.0722*ab;lumB+=.2126*br+.7152*bg+.0722*bb
+            colorA+=Math.max(ar,ag,ab)-Math.min(ar,ag,ab);colorB+=Math.max(br,bg,bb)-Math.min(br,bg,bb)
+            const x=(i/4)%w,y=h-1-Math.floor((i/4)/w),r=regions[3*Math.min(2,Math.floor(y*3/h))+Math.min(2,Math.floor(x*3/w))]
+            r.pixels++;if(d>=3)r.hits++
+          }
+          const pixels=a.bytes.length/4
+          return {changed,large,pixels,mean:mean/pixels,luma:[lumA/pixels,lumB/pixels],chroma:[colorA/pixels,colorB/pixels],regions:regions.map(r=>r.hits/r.pixels)}
         }
         const rows=[]
         for(const [s,x] of [[45,0],[540,-3],[1150,5],[1830,0]]){
-          const a=await capture(s,x,16,quiet),b=await capture(s,x,16,bass),t=await capture(s,x,16,treble),q=await capture(s,x,16,quiet)
-          rows.push({s,x,delta:compare(a,b),bands:compare(b,t),return:compare(a,q),
-            stats:[a.stats,b.stats,t.stats,q.stats],photos:[a.png,b.png,t.png]})
+          const a=await capture(s,x,16,quiet),b=await capture(s,x,16,bass),m=await capture(s,x,16,mid),t=await capture(s,x,16,treble),q=await capture(s,x,16,quiet)
+          rows.push({s,x,delta:compare(a,b),bands:compare(b,t),mid:compare(a,m),midTreble:compare(m,t),return:compare(a,q),
+            stats:[a.stats,b.stats,m.stats,t.stats,q.stats],photos:[a.png,b.png,m.png,t.png]})
         }
         const old=await capture(100,0,11,quiet),oldBass=await capture(100,0,11,bass)
         const reducedA=await capture(540,0,16,quiet,true),reducedB=await capture(540,0,16,bass,true)
@@ -77,16 +88,21 @@ try{
       assert.deepEqual(errors,[])
       assert.equal(result.old.changed,0,'old route must ignore music spectrum')
       assert.equal(result.reduced.changed,0,'reduced motion stays calm')
-      if(output)for(const row of result.rows)for(const [i,png] of row.photos.entries())await writeFile(join(resolve(output),layout+'-'+row.s+'-'+['quiet','bass','treble'][i]+'.png'),Buffer.from(png,'base64'))
+      if(output)for(const row of result.rows)for(const [i,png] of row.photos.entries())await writeFile(join(resolve(output),layout+'-'+row.s+'-'+['quiet','bass','mid','treble'][i]+'.png'),Buffer.from(png,'base64'))
       console.log(JSON.stringify({layout,rows:result.rows.map(({photos,...r})=>r),old:result.old,reduced:result.reduced}))
       assert(result.rows.some(r=>r.delta.changed>500),'Bassline must visibly react to input spectrum')
       assert(result.rows.some(r=>r.bands.changed>500),'different bands should make different pixels')
+      if(!baseline){
+        assert(result.rows.some(r=>r.delta.regions.slice(0,3).some(x=>x>.015)&&r.delta.regions.slice(6).some(x=>x>.015)),'sky and foreground road both respond')
+        assert(result.rows.some(r=>r.delta.regions.filter(x=>x>.015).length>=6),'music reaches much more than roadside EQ panels')
+        assert(result.rows.some(r=>r.midTreble.changed>10000),'mid and treble worlds respond differently')
+      }
       for(const row of result.rows){
         assert(row.delta.large<row.delta.pixels*.25,'localized EQ not a screen-wide flash')
         assert.equal(row.return.changed,0,'quiet frame restores without persistent effects')
         assert(row.stats.every(s=>s.gl===0))
         assert.equal(new Set(row.stats.map(s=>s.draws)).size,1,'fixed draw count across spectra')
-        if(output)for(const [i,png] of row.photos.entries())await writeFile(join(resolve(output),layout+'-'+row.s+'-'+['quiet','bass','treble'][i]+'.png'),Buffer.from(png,'base64'))
+        if(output)for(const [i,png] of row.photos.entries())await writeFile(join(resolve(output),layout+'-'+row.s+'-'+['quiet','bass','mid','treble'][i]+'.png'),Buffer.from(png,'base64'))
         console.log(JSON.stringify({layout,s:row.s,delta:row.delta,bands:row.bands,return:row.return,stats:row.stats}))
       }
       console.log(JSON.stringify({layout,old:result.old,reduced:result.reduced}))

@@ -11,7 +11,26 @@ function words(encoded,signed){
 }
 export const basslineAssetBounds=Object.freeze(Object.fromEntries(
   Object.entries(raw).filter(([name])=>!name.endsWith('-lod')).map(([name,a])=>[name,Object.freeze(a.bounds.map(range=>range[1]-range[0]))])))
-export function stampBasslineAsset(kind,{v,tri,glow},{x=0,y=0,z=0,scale=1,yaw=0,width=1,grade=0,lod='close'}={}){
+// Semantic lighting registration from the exact authored finish and the
+// physical module. Low drivers, midrange and tweeters retain their own bins;
+// windows are arranged by storey and façade, not random flashing pixels.
+const emissive=new Set([0x47f3ff,0xff4cbd,0xffa45d,0xffecdf,0xad6dff])
+const chrome=new Set([0xa195d4,0xd0bced,0x756da9,0x6650ae])
+export function basslineAssetSignal(kind,x,y,color){
+  let bin
+  if(kind==='stack')bin=(y<6.88?0:y<12.1?6:11)+(x<0?1:3)
+  else if(kind==='studio')bin=y<6?Math.floor(Math.abs(x)*.61)%4:4+Math.floor(y*.61+Math.abs(x)*.39)%12
+  else if(kind==='cassette')bin=Math.max(0,Math.min(15,Math.floor((x+13.5)*16/27)))
+  else if(kind==='pylon')bin=Math.min(15,Math.floor(y*.91))
+  else if(kind==='skyline')bin=4+Math.floor(Math.abs(x*.51+y*.7))%12
+  else bin=Math.min(15,Math.floor(Math.abs(x+6)*1.25))
+  // Deliberate, restrained whole-building pulse, stronger on light
+  // strips, speaker cones and machined chrome than on wall backing.
+  const strength=emissive.has(color)?15:chrome.has(color)?6:color===0x24478c?8:4
+  return bin+strength*16
+}
+export function stampBasslineAsset(kind,{v,tri,glow,tag},{x=0,y=0,z=0,scale=1,yaw=0,width=1,grade=0,lod='close'}={}){
+  const module=kind
   kind=lod==='far'?kind+'-lod':kind
   if(!Object.hasOwn(raw,kind))throw new Error('Unknown Bassline architecture: '+kind)
   let a=decoded.get(kind)
@@ -24,6 +43,7 @@ export function stampBasslineAsset(kind,{v,tri,glow},{x=0,y=0,z=0,scale=1,yaw=0,
     const X=x+s*(C*p[i]+S*p[i+2]),Z=z+s*(C*p[i+2]-S*p[i])
     const [color,tone]=a.tones[p[i+3]]
     ids[j]=v(X/width,y+s*p[i+1]-grade*Z,Z,color,tone/12)
+    if(tag)tag(ids[j],basslineAssetSignal(module,p[i]*.01,p[i+1]*.01,color))
   }
   for(let i=0;i<a.indices.length;i+=3)tri(ids[a.indices[i]],ids[a.indices[i+1]],ids[a.indices[i+2]])
   if(glow)for(const [A,B,D,color,r] of a.lights){

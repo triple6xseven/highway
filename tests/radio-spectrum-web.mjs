@@ -44,7 +44,7 @@ try{
       const check=(pass,reason)=>{if(!pass)throw Error(reason)}
       let online=true
       Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>online})
-      let playCalls=0,stops=0,started=0,workerCloses=0,reads=0,creates=0,unlocks=0
+      let playCalls=0,stops=0,started=0,workerCloses=0,reads=0,creates=0,unlocks=0,currentTrack=''
       const media=[],workers=[],bufferNodes=[],gains=[],analyserNodes=[],listeners=new Set()
       window.Audio=class{
         constructor(){media.push(this)}
@@ -90,7 +90,7 @@ try{
         }
       }
       const radio={ctx:audioCtx,g:{radio:localGain,output:masterGain},music:false,driving:true,
-        unlock(){unlocks++},listen(){},setPageSound(){},close(){},set(local){this.music=local},setTrack(){},setMenuMusic(){}}
+        unlock(){unlocks++},listen(){},setPageSound(){},close(){},set(local){this.music=local},setTrack(id){currentTrack=id},setMenuMusic(){}}
       const saved={station:'',muted:true,track:'classic',effects:false,levels:{music:100},smooth:false}
       let phase='drive',streams
       const sync=()=>streams.update(phase)
@@ -117,8 +117,10 @@ try{
       const liveGain=gains.at(-1),firstTap=analyserNodes.at(-1)
       check(firstTap.owner===liveGain&&liveGain.edges.has(masterGain),'Never detach main music graph')
       const r=reads,attempts=unlocks
-      for(let i=101;i<140;i++)sample(i)
+      for(let i=101;i<133;i++)sample(i)
       check(reads===r&&unlocks===attempts,'No FFT spam or context unlock while rendering')
+      sample(134);sample(135)
+      check(reads===r+1&&unlocks===attempts,'One bounded 30Hz read when the next window is due')
       streams.reactive(false)
       check(count()===0&&!frame.active&&liveGain.edges.has(masterGain)&&liveGain.edges.size===1,'Route exit detaches tap only')
       streams.reactive(true);sample(140)
@@ -150,22 +152,43 @@ try{
       check(count()===1,'Visible again')
       online=false;dispatchEvent(new Event('offline'))
       check(count()===0&&!sample(420).active,'Offline returns silent visuals even with fallback audio')
+      // A network failure must not impersonate a live stream. The three
+      // published offline originals, however, really play through the local
+      // gain and can be analyzed without creating a media/PCM connection.
+      const priorPlay=playCalls,priorWorkers=workers.length
+      const originals=[]
+      let previousTap=null
+      for(const [i,id] of ['iron-circuit','black-signal','ghost-port'].entries()){
+        const button=document.querySelector('#rideStations [data-id="'+id+'"]')
+        check(button&&button.dataset.localTrack===id,'Missing original station '+id)
+        button.click()
+        const got=sample(460+i*40)
+        check(got===frame&&got.active&&got.bands===fixed&&count()===1&&analyserNodes.at(-1).owner===localGain&&radio.music,
+          'Offline original must own only local post-fader tap: '+id)
+        check(currentTrack===id&&saved.station===id,'Selected real offline track: '+id)
+        const tap=analyserNodes.at(-1)
+        check(tap!==previousTap&&(!previousTap||!previousTap.owner)&&got.pulse===0,'Retune resets onset history on the shared native gain')
+        previousTap=tap
+        check(playCalls===priorPlay&&workers.length===priorWorkers&&localGain.edges.has(speaker),'Original did not start a network stream')
+        originals.push(id)
+      }
       online=true
       streams.chooseLocal();sync()
-      sample(460)
+      sample(580)
       check(frame.active&&analyserNodes.at(-1).owner===localGain&&radio.music,'Existing local soundtrack uses its music-only gain')
       saved.levels.music=0;streams.volume()
-      check(count()===0&&!sample(500).active,'Zero fader detaches tap without stealing output')
-      saved.levels.music=100;streams.volume();sample(540)
+      check(count()===0&&!sample(620).active,'Zero fader detaches tap without stealing output')
+      saved.levels.music=100;streams.volume();sample(660)
       check(count()===1,'Positive fader resumes local analysis')
       streams.visibility(phase,true)
-      check(count()===0&&!sample(580).active,'Pagehide releases and late samples cannot reopen')
+      check(count()===0&&!sample(700).active,'Pagehide releases and late samples cannot reopen')
       streams.close()
       check(count()===0&&masterGain.edges.has(speaker)&&localGain.edges.has(speaker),'Closing does not cut an unrelated output edge')
-      return {mobile,creates,reads,playCalls,started,stops,workerCloses,frameStable:frame.bands===fixed}
+      return {mobile,creates,reads,playCalls,started,stops,workerCloses,originals,frameStable:frame.bands===fixed}
     },{mobile})
     console.log(result)
     assert.equal(result.frameStable,true)
+    assert.deepEqual(result.originals,['iron-circuit','black-signal','ghost-port'])
     assert.deepEqual(unexpected,[],'No external streams or metadata accessed')
     await context.close()
   }
