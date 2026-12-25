@@ -1,0 +1,39 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {detectDevice,normalizeGraphics,renderPlan,renderCeiling,displayProfile,selectProfile,effectiveQuality} from '../src/graphics.js'
+const devices=[detectDevice(),detectDevice({userAgent:'Mozilla (iPhone)'}),detectDevice({userAgent:'Android',deviceMemory:4})]
+test('PC is explicit, available on all devices and reversible without altering existing options',()=>{
+  for(const device of devices){
+    const graphics=normalizeGraphics({target:'60',aa:'fxaa',resolution:80,telemetry:true})
+    const saved={quality:'high',graphics,drawDistance:'near'}
+    const before={...graphics},plan=renderPlan(device,saved.quality,graphics)
+    assert.equal(plan.pc,false);assert.equal(plan.pcEffects,false)
+    selectProfile(saved,'pc')
+    assert.equal(displayProfile(saved),'pc')
+    const pc=renderPlan(device,saved.quality,graphics)
+    assert.equal(effectiveQuality(saved.quality,graphics),'ultra')
+    assert.equal(pc.pcEffects,true);assert.equal(pc.target,60);assert.equal(pc.aa,'fxaa')
+    assert.equal(pc.resolution,.8);assert.equal(pc.adaptiveQuality,true);assert.equal(pc.phoneAuto,false)
+    assert.equal(pc.cap,4200000);assert.equal(saved.drawDistance,'near')
+    assert.equal(normalizeGraphics(JSON.parse(JSON.stringify(graphics))).pc,true)
+    assert(Number.isFinite(renderCeiling(pc,saved.quality,3,1194,552)))
+    selectProfile(saved,'pc')
+    assert.deepEqual(graphics,before);assert.equal(displayProfile(saved),'custom')
+    assert.deepEqual(renderPlan(device,saved.quality,graphics),plan)
+  }
+})
+test('Saver overrides PC and restores it; normal preset leaves PC; Light effects disables enhancements',()=>{
+  const graphics=normalizeGraphics({pc:true}),saved={quality:'auto',graphics,drawDistance:'auto'}
+  for(const device of devices){
+    selectProfile(saved,'saver')
+    const saver=renderPlan(device,saved.quality,graphics)
+    assert.equal(saver.pcEffects,false);assert.equal(saver.target,30)
+    assert.equal(displayProfile(saved),'saver');assert.equal(graphics.pc,true)
+    selectProfile(saved,'saver');assert.equal(displayProfile(saved),'pc')
+    graphics.effects='low';assert.equal(renderPlan(device,saved.quality,graphics).pcEffects,false)
+    graphics.effects='auto'
+  }
+  selectProfile(saved,'high')
+  assert.equal(graphics.pc,false);assert.equal(saved.quality,'high')
+  assert.equal(normalizeGraphics({pc:'true'}).pc,false)
+})

@@ -6,7 +6,7 @@ import * as T from 'three'
 import { arcadeHeight } from './arcade-track.js'
 import { mountainRibbon } from './touge-track.js'
 import { driftRibbon } from './drift-track.js'
-import {asphalt} from './asphalt.js'
+import {asphalt,asphaltRelief} from './asphalt.js'
 
 const common=`
   uniform float submerged, nitro, run, magic, dream, finishIn;
@@ -27,11 +27,57 @@ const common=`
   }
 `
 
+// A distinct program: legacy quality modes never allocate this map, execute
+// these fetches, or require its extra sampler. Coordinates follow road metres,
+// not camera or screen; the 8m tile repeats exactly at the 960m station wrap.
+const pcRoadGLSL=`
+  uniform sampler2D pcAsphalt;
+  vec2 pcParallax(vec2 uv,vec2 stride){
+    // March through the height field until the ray is below the surface,
+    // then linearly intersect the last bracket instead of snapping layers.
+    float before=1.-textureLod(rough,uv,2.).g;
+    for(int i=1;i<=6;i++){
+      uv-=stride;
+      float after=(1.-textureLod(rough,uv,2.).g)-float(i)/6.;
+      if(after<=0.)return uv+stride*clamp(-after/max(before-after,.0001),0.,1.);
+      before=after;
+    }
+    return uv;
+  }
+  vec3 pcShadeAsphalt(vec3 col,vec2 uv,vec3 dpX,vec3 dpY,vec2 duX,vec2 duY,float eye,float wet){
+    if(eye>62.)return col;
+    float det=duX.x*duY.y-duX.y*duY.x;
+    if(abs(det)<1.e-12)return col;
+    vec3 T=normalize((dpX*duY.y-dpY*duX.y)*sign(det));
+    vec3 B=(dpY*duX.x-dpX*duY.x)*sign(det);
+    B=normalize(B-T*dot(B,T));
+    vec3 N=normalize(cross(T,B));N*=N.y<0.?-1.:1.;
+    vec3 V=(cameraPosition-local)/max(eye,.001);
+    float footprint=max(length(duX),length(duY))*128.;
+    float close=(1.-smoothstep(8.,24.,eye))*(1.-smoothstep(.75,2.,footprint));
+    if(close>.001){
+      // Clamp at grazing angles. Never displace geometry, paint UVs or
+      // driveable boundaries. Explicit LOD is safe inside a divergent march.
+      vec2 stepUV=vec2(dot(V,T),dot(V,B))*(.16/8./6.)/max(dot(V,N),.24);
+      uv=pcParallax(uv,stepUV*close);
+    }
+    vec4 mat=textureGrad(pcAsphalt,uv,duX,duY);
+    vec2 xy=mat.rg*2.-1.;
+    vec3 normal=normalize(T*xy.x+B*xy.y+N*sqrt(max(.001,1.-dot(xy,xy))));
+    vec3 L=normalize(vec3(-.44,.39,-.81)),H=normalize(V+L);
+    float roughness=mix(mat.b,max(.20,mat.b*.60),wet);
+    float gloss=pow(max(0.,dot(H,normal)),mix(78.,6.,roughness*roughness));
+    float diffuse=clamp(dot(normal,L)-dot(N,L),-.6,.6);
+    float weight=(1.-smoothstep(35.,62.,eye))*(1.-smoothstep(.38,.85,max(col.r,max(col.g,col.b))));
+    vec3 lit=col*(1.+.62*diffuse)*mix(.45,1.,mat.a)+vec3(.09,.064,.08)*gloss*(1.-roughness);
+    return mix(col,lit,weight);
+  }
+`
 // Keep the classic road shader independent of music. The
 // extra spectrum analysis lives in a route-16-only program (same material,
 // geometry, draw and textures), so shader compiler changes cannot affect
 // precision or performance on another course.
-function makeRoadShader(reactive){return common+coverageGLSL+`
+function makeRoadShader(reactive,pc=false){return common+coverageGLSL+`
   uniform float roadRange,valleyRange;
   varying float along;
   uniform float circuit, lapPosition, direction, passRoad, plaza;
@@ -209,7 +255,7 @@ ${reactive?`  }
     float luminous=.54+.28*musicEnergy.x+.20*musicEnergy.y;
     return skylight*clearcoat+neon*shoulder*streak*(.13+.34*wet+.25*fresnel)*luminous;
 `:``}  }
-  ${blackSunRoadGLSL}
+${pc?pcRoadGLSL:''}  ${blackSunRoadGLSL}
   ${orbitalRoadGLSL}
   void main(){
     // The widened Cathedral has a 19m nominal lane pitch; keep each
@@ -219,7 +265,10 @@ ${reactive?`  }
     float a=abs(x);
     float d=along;
     float s=d+distanceM;
-    float alongAA=.0005+.64*fwidth(d);
+${pc?`    vec2 pcUv=vec2(crossSection.x,s)*.125;
+    vec2 duX=dFdx(pcUv),duY=dFdy(pcUv);
+    vec3 dpX=dFdx(local),dpY=dFdy(local);
+`:''}    float alongAA=.0005+.64*fwidth(d);
     vec2 scr=gl_FragCoord.xy/resolution;
     // Flow is a draw-wide uniform. No oscillation is visible at zero.
     float beat=flow>0.?sin(.327249235*s-clock*4.5):0.;
@@ -566,7 +615,8 @@ ${reactive?`          float mx=x*musicRoadDirection,ms=musicRoadStation+d*musicR
         vec3 reflections=neon*exp(-abs(a-4.32-7.6*wide)*.53);
         col=mix(col,col*.76+reflections*(.16+.2*wet)+vec3(.19,.47,.74)*spark,storm.y);
       }
-      col+=rearLight(local.xz,fleck,wet,tail.z,lift);
+${pc?`      col=pcShadeAsphalt(col,pcUv,dpX,dpY,duX,duY,eye,wet);
+`:''}      col+=rearLight(local.xz,fleck,wet,tail.z,lift);
       // The rear camera sees the pair of lights spilling onto wet asphalt.
       if(direction<0. && d>1.8 && d<8.){
         float offset=abs(x-tail.x-sin(tail.y)*d+.09*fleck)-.61;
@@ -578,6 +628,7 @@ ${reactive?`          float mx=x*musicRoadDirection,ms=musicRoadStation+d*musicR
   }
 `}
 const roadShader=makeRoadShader(false),basslineRoadShader=makeRoadShader(true)
+let pcRoadShader,pcBasslineRoadShader
 
 // The road, architecture and sky borrow these exact uniform objects. A
 // frame cannot leave a last-loud value behind on a paused or different ride.
@@ -697,6 +748,29 @@ export function surface(scene,wasm,grain=asphalt()){
   at.history=(d,x,out,anchor)=>u.circuit.value&&active===mountain?mountain.atHistory(d,x,out,anchor):at(d,x,out)
   at.yaw=d=>u.circuit.value?active.yaw(d):0
   let lastStation=NaN,lastSeed,lastRear,lastDrift,lastArcade,validRows=0,musicRoad=false
+  let pc=false
+  function selectRoadShader(){
+    road.material.fragmentShader=pc
+      ?(musicRoad?(pcBasslineRoadShader??=makeRoadShader(true,true)):(pcRoadShader??=makeRoadShader(false,true)))
+      :(musicRoad?basslineRoadShader:roadShader)
+    road.material.needsUpdate=true
+  }
+  // The world disposes its grain when suspending GPU resources. Keep its
+  // companion in the same lifecycle; Three uploads both on the next draw.
+  const parkPcAsphalt=()=>u.pcAsphalt?.value.dispose()
+  function setPcEffects(enabled){
+    const next=enabled===true
+    if(next===pc)return
+    if(next){
+      u.pcAsphalt={value:asphaltRelief(grain)}
+      grain.addEventListener('dispose',parkPcAsphalt)
+    }else{
+      grain.removeEventListener('dispose',parkPcAsphalt)
+      parkPcAsphalt();delete u.pcAsphalt
+    }
+    pc=next
+    selectRoadShader()
+  }
   strip.onUpload(()=>{
     // Three 0.187 initializes a new GL buffer with the entire array and
     // leaves ranges intact; a partial re-upload consumes/clears its range.
@@ -717,7 +791,7 @@ export function surface(scene,wasm,grain=asphalt()){
     mountainPositions.addUpdateRange(start,limit*pitch-start)
     mountainPositions.needsUpdate=true
   }
-  return {u,at,finishMountain,update(s,seed,drift=false,arcade=false,rear=false,course=null,deferMountain=false){
+  return {u,at,finishMountain,setPcEffects,update(s,seed,drift=false,arcade=false,rear=false,course=null,deferMountain=false){
     u.direction.value=rear?-1:1
     u.wide.value=Number(arcade)
     u.circuit.value=Number(drift)
@@ -725,8 +799,7 @@ export function surface(scene,wasm,grain=asphalt()){
     const pass=course?.index,newMusicRoad=pass===16
     if(newMusicRoad!==musicRoad){
       musicRoad=newMusicRoad
-      road.material.fragmentShader=musicRoad?basslineRoadShader:roadShader
-      road.material.needsUpdate=true
+      selectRoadShader()
     }
     u.passPaint.value=pass>=11&&pass<=16?pass-10:0
     if(musicRoad){

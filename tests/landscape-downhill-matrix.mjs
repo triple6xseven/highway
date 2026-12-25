@@ -44,7 +44,7 @@ function installHealthyFrameClock(){
 const {defaultBrowserType,screen,...phone}=devices['iPhone 11 Pro Max landscape']
 const width=Number(flag('width')??544),height=Number(flag('height')??252),dpr=Number(flag('dpr')??1)
 const quality=flag('quality')??'eco',target=flag('fps')??'60',minDistance=Number(flag('metres')??12)
-const weather=flag('weather')??'clear',effects=flag('effects')??'auto'
+const weather=flag('weather')??'clear',effects=flag('effects')??'auto',pc=flag('pc')==='true'
 assert(Number.isInteger(width)&&Number.isInteger(height)&&width>height&&height>=240&&width<=1920)
 assert(Number.isFinite(dpr)&&dpr>=1&&dpr<=3&&Number.isFinite(minDistance)&&minDistance>=12&&minDistance<=120)
 assert(['eco','high','ultra'].includes(quality)&&['30','60','120'].includes(target))
@@ -53,7 +53,7 @@ const server=await preview({root,configFile:false,base:'/highway/',logLevel:'err
 const [url]=server.resolvedUrls.local,origin=new URL(url).origin
 const errors=[],writes=[],sockets=[],faults=[],rows=[],responses=[],rivalWorkers=[]
 let browser,ctx,p,touch,stage='load'
-const summary=r=>r?{phase:r.phase,resolution:r.resolution,quality:r.quality,target:r.targetFps,load:r.loadLevel,
+const summary=r=>r?{phase:r.phase,resolution:r.resolution,quality:r.quality,graphicsPreset:r.graphicsPreset,pcEffects:r.pcEffects,target:r.targetFps,load:r.loadLevel,
   view:r.view,forecast:r.weather?.mode,rain:r.weather?.rain??0,dusk:r.weather?.dusk??0,rainFx:r.weather?.fx,
   city:r.city?.pass,course:r.course?.name,direction:r.course?.direction??r.descent?.direction,
   climb:r.city?.climb,metres:r.metres,speed:r.speed,throttle:r.physics?.throttle,ticks:r.ticks,hits:r.hits,warps:r.warps,lost:r.lost,
@@ -103,6 +103,7 @@ async function route(mode,index){
   return r.phase==='drive'&&r.draws>0&&(mode==='city'?r.city?.pass===name&&!r.city.map:r.course?.name===name&&r.course.direction===1)
  },{mode,name},55000)
  const before=await capture()
+ if(pc){assert.equal(before.graphicsPreset,'pc');assert.equal(before.pcEffects,effects!=='low')}
  const start=mode==='city'?crest-before.city.climb:before.metres
  const targetStation=Math.max(start,mode==='city'?0:start)+minDistance
  let prev=before,after
@@ -175,7 +176,7 @@ try{
  })
  await ctx.routeWebSocket('**/*',s=>{sockets.push(s.url());s.close()})
  if(modes.length===1&&modes[0]==='city'&&weather==='rain')await ctx.addInitScript(installHealthyFrameClock)
- await ctx.addInitScript(({found,quality,target,weather,effects})=>{
+ await ctx.addInitScript(({found,quality,target,weather,effects,pc})=>{
   Object.defineProperty(navigator,'onLine',{value:false})
   Object.defineProperty(navigator,'getGamepads',{value:()=>[]})
   Object.defineProperty(navigator,'standalone',{value:true})
@@ -183,9 +184,9 @@ try{
   if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({quickMode:'solo',quality,weather,rainFX:true,
    // Even a saved opt-in from the previous release must not bring back a live rival.
    muted:true,smooth:false,showLeader:false,raceReflex:true,variant:29,view:'chase',handling:'sport',control:'touch',
-   cityChallenges:false,passCamera:false,graphics:{adaptiveQuality:false,telemetry:false,target,effects}}))
+   cityChallenges:false,passCamera:false,graphics:{adaptiveQuality:false,telemetry:false,target,effects,pc}}))
   localStorage.setItem('highway.city.explore1',found)
- },{found:climbs.map(g=>g.id).join('|'),quality,target,weather,effects})
+ },{found:climbs.map(g=>g.id).join('|'),quality,target,weather,effects,pc})
  p=await ctx.newPage()
  touch=await ctx.newCDPSession(p)
  p.setDefaultTimeout(30000)
@@ -200,6 +201,7 @@ try{
  const report=await capture()
  if(expected)assert(report.build.startsWith(expected),'unexpected release revision')
  assert.equal(report.loadLevel,0)
+ if(pc){assert.equal(report.graphicsPreset,'pc');assert.equal(report.pcEffects,effects!=='low')}
  console.error('Loaded',report.build,report.resolution,'landscape',width,height,dpr,quality,target,weather,effects)
  for(const mode of modes)for(const index of indices[mode]){
    try{await route(mode,index)}

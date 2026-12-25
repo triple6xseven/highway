@@ -1,3 +1,4 @@
+import {lacquerGLSL} from './car-lacquer.js'
 import {printMaterial} from './print-material.js'
 import {tailoredBody,kitValue,partAt} from './body-kit.js'
 import {buildSpecial} from './coachworks.js'
@@ -75,11 +76,11 @@ function letterTexture(){
   return letters
 }
 
-function bodyMaterial(color, sky, solid=false, periodCoat=false) {
+function bodyMaterial(color, sky, solid=false, periodCoat=false, lacquerUniforms=null) {
   const paintDepth=solid&&sky.paintDepth
   return new THREE.ShaderMaterial({
     defines:{...(solid?(paintDepth?{SOLID_COAT:1,PAINT_DEPTH:1}:{SOLID_COAT:1}):{}),...(periodCoat?{PERIOD_COAT:1}:{})},
-    uniforms: {
+    uniforms: lacquerUniforms ?? {
       ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
       ...(paintDepth?{paintDepth}:{}),
       paintColor: { value: new THREE.Color(color) },
@@ -199,7 +200,7 @@ function bodyMaterial(color, sky, solid=false, periodCoat=false) {
         #endif
       }
     `,
-    fragmentShader: ocean+`
+    fragmentShader: ocean+(lacquerUniforms?lacquerGLSL:'')+`
       #include <fog_pars_fragment>
       varying vec4 coat;
       varying vec2 panel;
@@ -389,6 +390,7 @@ function bodyMaterial(color, sky, solid=false, periodCoat=false) {
           env+=abyss*(.55*wash+vec3(.02,.13,.15)*sky);
         }
         gl_FragColor = vec4(base + gloss * env * (.31+rim*rim),1.);
+        ${lacquerUniforms?'gl_FragColor.rgb = pcCarLacquer(gl_FragColor.rgb,base,env,N,-V,eye,panel,printPanel,painted);':''}
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         #include <fog_fragment>
@@ -2296,7 +2298,8 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
   car.add(suspension,car.userData.shadow)
 
   const wheels=car.userData.wheels=[]
-  let glow,tyres,graphics,fading,wheelKey,wheelRows
+  const pcEffects=hero&&solid&&sky.closeCarDetail===true&&sky.pcEffects
+  let glow,tyres,graphics,fading,lacquer,wheelKey,wheelRows
   if(hero) {
     const outlets=[[[.587,.213,2.28],[.737,.213,2.28]],[[.716,.222,2.29]],
       [[.562,.221,2.28],[.731,.221,2.28]],[[.575,.214,2.29],[.726,.214,2.29]],
@@ -2387,7 +2390,12 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
         fading.uniforms=material.uniforms
       }
       const paint=full?material:fading
-      if(mesh.material!==paint)mesh.material=tyres.material=paint
+      // Never compile the optional shader for traffic, network cars, wheels,
+      // or a device that has not opted in. Both finishes share live uniforms
+      // (including vinyl and brake lamps), and toggle without rebuilding geometry.
+      if(full&&pcEffects?.value&&!lacquer)lacquer=bodyMaterial(0xffffff,sky,true,shape===31,material.uniforms)
+      mesh.material=full&&pcEffects?.value?lacquer:paint
+      tyres.material=paint
     }
     glow.material.opacity=(.57+brake*.41)*coverage.y
     // Both front tyres share a turning centre on the rear axle. The wheel
@@ -2420,6 +2428,7 @@ export function makeCar(color = 0xff4021, detail = 'hero', variant = 0, sky = {}
       car.removeFromParent()
       material.dispose()
       fading?.dispose()
+      lacquer?.dispose()
       if(mesh.geometry!==geometry)mesh.geometry.dispose()
       graphics.clear()
       tyres.dispose()

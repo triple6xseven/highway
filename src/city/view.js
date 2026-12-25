@@ -61,8 +61,9 @@ export function* cityShellSteps(u,desktopFacades=false,sliced=true){
   const markers=makeMarkers(scene,u),facade=facadeMaterial(u,false,desktopFacades)
   return {scene,sky,ground,markers,facade}
 }
-export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell,rim,gl,seatCamera,signal,crests){
+export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rain,shell,rim,gl,seatCamera,signal,crests,pcAir){
   const {scene,sky,ground,markers,facade}=shell
+  const pcSun=new T.Vector3(-.171,.19,-1).normalize()
   // The city root is fixed at identity. Skip off-screen subtrees, including
   // parked vehicle variants. Newly visible roots update before submission.
   scene.updateMatrixWorld(true)
@@ -487,6 +488,7 @@ export function* makeCityView(u,lens,camera,cabin,overlay,visibility,islands,rai
       }
       try{
         crests?.draw(scene,0,hero,p.recoveryFx,reduced)
+        pcAir?.update(scene,!!u.pcEffects?.value,u.clock.value,u.submerged.value,town.visible?pcSun:null)
         lens.draw(scene,camera,eco?0:comfort*(fromSeat?.43:1)*((bonnet?.43:close?.43:.39)*drive+.18*roadRush+trafficRush),
           fromSeat?renderer=>seatCamera.render(renderer,p,rack.angle,hero.userData.paint,u.submerged.value,w,h,g.setup?.redline):
           fp&&!test&&emerald==='3d'?renderer=>cabin(renderer,p,rack.angle,u.submerged.value>.55,w,h,reduced,g.time,look):undefined)

@@ -11,7 +11,7 @@ export function detectDevice(nav={}){
 }
 const defaults={
   target:'auto',aa:'auto',effects:'auto',reflections:'auto',shadows:'auto',
-  saver:false,telemetry:false,adaptiveQuality:true,resolution:100
+  saver:false,pc:false,telemetry:false,adaptiveQuality:true,resolution:100
 }
 export function normalizeGraphics(source){
   const g={...defaults}
@@ -19,13 +19,17 @@ export function normalizeGraphics(source){
     if(groups[key].choices.some(([v])=>v===source?.[key]))g[key]=source[key]
   }
   g.saver=source?.saver===true
+  g.pc=source?.pc===true
   g.telemetry=source?.telemetry===true
   g.adaptiveQuality=source?.adaptiveQuality!==false
   const scale=source?.resolution
   if(Number.isFinite(scale))g.resolution=Math.max(60,Math.min(110,Math.round(scale/5)*5))
   return g
 }
+export function effectiveQuality(quality,g){return g.pc===true&&!g.saver?'ultra':quality}
 export function renderPlan(device,quality,g){
+  const pc=g.pc===true&&!g.saver
+  quality=effectiveQuality(quality,g)
   const auto=quality==='auto'
   const light=auto&&device.tier==='compact'
   const balanced=auto&&device.tier==='balanced'
@@ -38,7 +42,7 @@ export function renderPlan(device,quality,g){
   // An explicit slider, AA, effects or frame-rate choice retains its ceiling.
   const phoneAuto=auto&&!g.saver&&g.adaptiveQuality!==false&&(device.ios||device.android)&&
     g.resolution===100&&g.target==='auto'&&g.aa==='auto'&&g.effects==='auto'&&g.shadows==='auto'&&g.reflections==='auto'
-  return {target,eco,scale,cap,light,balanced,phoneAuto,adaptiveQuality:g.adaptiveQuality!==false,lowFx:g.saver||g.effects==='low'||eco&&g.effects!=='full',
+  return {target,eco,scale,cap,light,balanced,phoneAuto,pc,pcEffects:pc&&g.effects!=='low',adaptiveQuality:g.adaptiveQuality!==false,lowFx:g.saver||g.effects==='low'||eco&&g.effects!=='full',
     resolution:g.saver?1:g.resolution/100,aa:g.saver?'fxaa':g.aa,shadows:g.saver?'near':g.shadows,
     simple:g.reflections==='simple'||g.saver||g.reflections==='auto'&&eco}
 }
@@ -67,7 +71,7 @@ export function renderCeiling(plan,quality,dpr,width,height,singleView=true){
   // spike, instead of waiting several slow windows to reduce the surface.
   // The HUD and controls are DOM/CSS, independent of this buffer.
   const scale=stockWidePhoneSurface(plan,dpr,width,height,singleView)?Math.min(plan.scale,1.75):plan.scale
-  const requested=Math.min(Math.max(quality==='ultra'?2:1.25,dpr),scale,pixels)*plan.resolution
+  const requested=Math.min(Math.max(quality==='ultra'||plan.pc?2:1.25,dpr),scale,pixels)*plan.resolution
   // Keep the existing adaptive scale (including its 110% headroom), but
   // do not reserve that headroom permanently when automatic relief is off.
   return plan.adaptiveQuality?requested:Math.min(requested,pixels)
@@ -214,17 +218,18 @@ const groups={
   shadows:{name:'Car shadows',choices:[['auto','Auto'],['near','Nearby'],['off','Off']]}
 }
 const profiles=['eco','auto','high','ultra']
-const title={eco:'Eco',auto:'Auto',high:'High',ultra:'Ultra',custom:'Custom',saver:'Battery saver'}
+const title={eco:'Eco',auto:'Auto',high:'High',ultra:'Ultra',custom:'Custom',saver:'Battery saver',pc:'PC'}
 const tuning=['resolution',...Object.keys(groups)]
 function modified(saved){
   return tuning.some(k=>saved.graphics[k]!==defaults[k])||saved.drawDistance!=='auto'
 }
 export function displayProfile(saved){
-  return saved.graphics.saver?'saver':modified(saved)?'custom':saved.quality
+  return saved.graphics.saver?'saver':saved.graphics.pc?'pc':modified(saved)?'custom':saved.quality
 }
 export function selectProfile(saved,id){
   const g=saved.graphics
   if(id==='saver'){g.saver=!g.saver;return}
+  if(id==='pc'){g.pc=g.saver||!g.pc;g.saver=false;return}
   if(!profiles.includes(id)&&id!=='custom')return
   const backup=saved.customGraphics
   if(id==='custom'&&!profiles.includes(backup?.base))return
@@ -234,7 +239,7 @@ export function selectProfile(saved,id){
   // Retain the shared graphics object, and keep global toggles independent
   // of presets and the single remembered Custom setup.
   const {telemetry,adaptiveQuality}=g
-  Object.assign(g,id==='custom'?normalizeGraphics(backup):defaults,{saver:false,telemetry,adaptiveQuality})
+  Object.assign(g,id==='custom'?normalizeGraphics(backup):defaults,{saver:false,pc:false,telemetry,adaptiveQuality})
   saved.quality=id==='custom'?backup.base:id
   saved.drawDistance=id==='custom'&&['near','far'].includes(backup.range)?backup.range:'auto'
 }
@@ -276,6 +281,7 @@ export function installGraphics(saved,device,apply){
     get('restoreCustom').hidden=active!=='custom'&&!profiles.includes(saved.customGraphics?.base)
     get('restoreCustom').setAttribute('aria-pressed',String(active==='custom'))
     for(const id of ['saver','telemetry'])get(id).setAttribute('aria-pressed',String(g[id]))
+    get('pcPreset').setAttribute('aria-pressed',String(active==='pc'))
     adaptive.setAttribute('aria-pressed',String(g.adaptiveQuality))
     get('adaptiveQualityInfo').textContent=g.adaptiveQuality?
       'On. The game may lower resolution, smoothing and effects to keep driving smoother.':
@@ -291,12 +297,13 @@ export function installGraphics(saved,device,apply){
     const detail={eco:'Light effects and simple reflections.',auto:'Starts at a level chosen for this device.',
       high:'Detailed lighting and extra smoothing.',ultra:'Maximum detail and higher resolution.',
       saver:'30 FPS, nearby shadows and light effects. Tap again to restore settings.',
+      pc:'Enhanced materials and lighting. Available on phones; may reduce FPS. Tap PC again to restore the previous preset.',
       custom:'Manual settings replace the corresponding '+base+' defaults.'}
     description.firstElementChild.textContent=profile
     description.lastElementChild.textContent=detail[active]
     panel.querySelector('b').textContent=hz
     get('planInfo').textContent=g.saver?'Battery saver uses light graphics and a 30 FPS cap. Turn it off to edit the other settings.':
-      'Auto follows '+base+'. Selecting a preset saves manual changes under Custom. '+(g.adaptiveQuality?
+      (active==='pc'?'PC uses Ultra as its base with additional effects. ':'Auto follows '+base+'. ' )+'Selecting a preset saves manual changes under Custom. '+(g.adaptiveQuality?
         'Frame rate and resolution are ceilings. Only FPS Auto can lower the cap to 30. Resolution climbs back gradually.':
         'FPS Auto can still pace at 30 under load. A numeric FPS cap stays selected; actual FPS can be lower.')+
       ' Unlimited removes the game cap, not the browser/display refresh limit. Telemetry shows received callbacks.'
@@ -308,12 +315,13 @@ export function installGraphics(saved,device,apply){
   }
   for(const button of quality.children)button.onclick=()=>choose(button.dataset.value)
   function choose(id){
-    if(id===displayProfile(saved)&&id!=='saver')return
+    if(id===displayProfile(saved)&&id!=='saver'&&id!=='pc')return
     selectProfile(saved,id)
     apply()
   }
   get('restoreCustom').onclick=()=>choose('custom')
   get('saver').onclick=()=>choose('saver')
+  get('pcPreset').onclick=()=>choose('pc')
   adaptive.onclick=()=>{
     saved.graphics.adaptiveQuality=!saved.graphics.adaptiveQuality
     apply()

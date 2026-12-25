@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict'
+import {chromium,devices} from 'playwright'
+import {createServer} from 'vite'
+const server=await createServer({logLevel:'error',server:{host:'127.0.0.1',port:0,hmr:false}})
+let browser
+try{
+  await server.listen()
+  const url=server.resolvedUrls.local[0]
+  browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,
+    args:['--enable-webgl','--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage']})
+  for(const mobile of [true,false]){
+    const context=await browser.newContext({...mobile?devices['iPhone 11 Pro Max landscape']:{viewport:{width:960,height:540}},deviceScaleFactor:1,serviceWorkers:'block'})
+    try{
+      await context.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort())
+      await context.routeWebSocket(/^wss?:\/\/(?!127\.0\.0\.1[:/])/,s=>s.close())
+      await context.addInitScript(()=>{
+        Object.defineProperty(navigator,'onLine',{value:false})
+        Object.defineProperty(navigator,'getGamepads',{value:()=>[]})
+        if(!localStorage.getItem('highway.afterglow.v1'))localStorage.setItem('highway.afterglow.v1',
+          JSON.stringify({quickMode:'solo',quality:'eco',muted:true,music:false,effects:false,graphics:{adaptiveQuality:false,target:'60',resolution:80}}))
+      })
+      const page=await context.newPage()
+      page.setDefaultTimeout(75000)
+      const errors=[]
+      page.on('pageerror',e=>errors.push(e.message))
+      page.on('console',m=>{if(m.type()==='error'&&/shader|webgl|framebuffer|three\./i.test(m.text()))errors.push(m.text())})
+      const el=id=>page.locator('#'+id),click=id=>el(id).click()
+      async function wait(pc,active=pc){
+        await page.waitForFunction(([pc,active])=>window.highwayReport?.().draws>0&&
+          (highwayReport().graphicsPreset==='pc')===pc&&highwayReport().pcEffects===active,[pc,active])
+      }
+      await page.goto(url);await wait(false)
+      const before=await page.evaluate(()=>highwayReport().requestedFps)
+      await click('settings');await click('viewTab');await click('pcPreset')
+      assert.equal(await el('pcPreset').getAttribute('aria-pressed'),'true');await wait(true)
+      assert.equal(await page.evaluate(()=>highwayReport().requestedFps),before)
+      await click('saver');await wait(false)
+      assert.equal(await el('pcPreset').getAttribute('aria-pressed'),'false')
+      assert.equal(await page.evaluate(()=>highwayReport().requestedFps),30)
+      await click('saver');await wait(true)
+      await click('close');await click('downhill')
+      await page.locator('#summits div button').filter({hasText:'Foxfire Steps'}).click()
+      await page.waitForFunction(()=>highwayReport().phase==='drive'&&!!highwayReport().course&&highwayReport().draws>0)
+      await wait(true)
+      // Let the actual scene submit twice, without claiming physical phone FPS.
+      await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
+      await click('pause');await click('viewTab');await click('pcPreset');await wait(false)
+      await click('pcPreset');await wait(true)
+      await page.reload();await wait(true)
+      await click('settings');await click('viewTab');assert.equal(await el('pcPreset').getAttribute('aria-pressed'),'true')
+      await click('pcPreset');await wait(false)
+      assert.equal(await page.evaluate(()=>highwayReport().requestedFps),before)
+      assert.deepEqual(errors,[])
+      console.log(mobile?'landscape touch':'desktop', 'PC, saver, recovery, reload and downhill passed')
+    }finally{await context.close()}
+  }
+}finally{await browser?.close();await server.close()}

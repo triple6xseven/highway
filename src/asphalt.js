@@ -89,12 +89,48 @@ export async function prepareAsphalt(pause,clock=()=>performance.now()){
     }
   }finally{steps.return()}
 }
-function texture(pixels){
-  const tex=new DataTexture(pixels,512,512)
+function texture(pixels,n=512){
+  const tex=new DataTexture(pixels,n,n)
   tex.wrapS=tex.wrapT=RepeatWrapping
   tex.generateMipmaps=true
   tex.minFilter=LinearMipmapLinearFilter
   tex.magFilter=LinearFilter
   tex.needsUpdate=true
   return tex
+}
+
+// PC-only companion to the original procedural grain. Register it to mip 2
+// of the green asphalt height field: one material texel covers 4x4 heights.
+// RG = tangent-space normal XY, B = perceptual roughness, A = local sky
+// visibility. The latter is a short-radius height-field horizon bake, not
+// screen-space or scene ambient occlusion.
+export function asphaltRelief(grain){
+  const image=grain.image
+  if(image?.width!==512||image?.height!==512||image?.data?.length!==512*512*4)
+    throw new TypeError('Asphalt relief needs the original 512 x 512 grain')
+  const n=128,mask=n-1,heights=new Float32Array(n*n)
+  const pixels=image.data,packed=new Uint8Array(n*n*4)
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    let sum=0
+    for(let j=0;j<4;j++)for(let i=0;i<4;i++)sum+=pixels[((4*y+j)*512+4*x+i)*4+1]
+    heights[y*n+x]=sum/(16*255)
+  }
+  const height=(x,y)=>heights[(y&mask)*n+(x&mask)]
+  // 8-metre tile, up to 16 cm of aggregate/patch relief. Use actual
+  // metres for slopes so normal, occlusion and shader depth agree.
+  const scale=.16/(8/n),axes=[[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[-1,-1],[1,-1]]
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    const c=height(x,y),dx=(height(x-1,y)-height(x+1,y))*.5*scale
+    const dy=(height(x,y-1)-height(x,y+1))*.5*scale,inv=1/Math.hypot(dx,dy,1)
+    let blocked=0
+    for(const [a,b] of axes){
+      const slope=Math.max(0,height(x+a,y+b)-c,(height(x+2*a,y+2*b)-c)*.5)*scale*(a&&b?Math.SQRT1_2:1)
+      blocked+=slope/Math.sqrt(1+slope*slope)
+    }
+    const p=(y*n+x)*4
+    packed[p]=Math.round(127.5*(1+dx*inv));packed[p+1]=Math.round(127.5*(1+dy*inv))
+    packed[p+2]=Math.round(255*Math.min(.92,.28+.60*c+.60*(1-inv)))
+    packed[p+3]=Math.round(255*(1-blocked/axes.length))
+  }
+  return texture(packed,n)
 }

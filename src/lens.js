@@ -47,7 +47,13 @@ export function makeLens(renderer){
         vec3 total=vec3(0.);
         for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
           vec3 p=texture2D(frame,vUv+vec2(float(i),float(j))*texel).rgb;
+          #ifdef HDR_BLOOM
+          // Keep the energy above diffuse white, not a halo around every pale wall.
+          float peak=max(p.r,max(p.g,p.b));
+          total+=p*(max(peak-1.,0.)/max(peak,.0001));
+          #else
           total+=smoothstep(.42,.88,max(p.r,max(p.g,p.b)))*p;
+          #endif
         }
         gl_FragColor=vec4(total/9.,float(any(greaterThan(total,vec3(0.)))));
       }`
@@ -76,7 +82,10 @@ export function makeLens(renderer){
   const material=new T.ShaderMaterial({
     uniforms:T.UniformsUtils.clone(FXAAShader.uniforms),
     vertexShader:FXAAShader.vertexShader,
-    fragmentShader:'uniform sampler2D bloom, region; uniform float masked, amount, rush, filtered; uniform vec4 sky,squall;\n'+resolveFilter(FXAAShader.fragmentShader).replace(
+    fragmentShader:`#if defined(PC_FILM) && !defined(TONE_MAPPING)
+      #include <tonemapping_pars_fragment>
+      #endif
+      `+'uniform sampler2D bloom, region; uniform float masked, amount, rush, filtered; uniform vec4 sky,squall;\n'+resolveFilter(FXAAShader.fragmentShader).replace(
       'gl_FragColor = ApplyFXAA( tDiffuse, resolution.xy, vUv );',
       `vec4 image;
       if(filtered>.5)image=ApplyFXAA(tDiffuse,resolution.xy,vUv);
@@ -100,7 +109,11 @@ export function makeLens(renderer){
         vec3 hot=textureLod(bloom,vUv,0.).rgb*.38;
         hot+=.155*(textureLod(bloom,vUv+p,0.).rgb+textureLod(bloom,vUv-p,0.).rgb+
           textureLod(bloom,vUv+q,0.).rgb+textureLod(bloom,vUv-q,0.).rgb);
+        #ifdef PC_FILM
+        image.rgb+=amount*hot;
+        #else
         image.rgb+=amount*hot*(1.-image.rgb);
+        #endif
       }
       // Tint the existing resolve. Keep bright lamps legible in the dark.
       if(sky.w+sky.z>.002){
@@ -115,6 +128,9 @@ export function makeLens(renderer){
       if(squall.y>.001){
         image.rgb+=(vec3(.11,.14,.24)+image.rgb*.21)*(1.-image.rgb)*squall.y;
       }
+      #ifdef PC_FILM
+      image.rgb=ACESFilmicToneMapping(max(image.rgb,vec3(0.)));
+      #endif
       gl_FragColor=sRGBTransferOETF(image);`
     ),
     depthWrite:false,depthTest:false
@@ -129,17 +145,43 @@ export function makeLens(renderer){
   material.uniforms.amount={value:0}
   material.uniforms.rush={value:0}
   material.uniforms.filtered={value:1}
+  material.uniforms.toneMappingExposure={value:1}
   renderer.info.autoReset=false
-  function resize(w,h,quality,aa='auto'){
+  let pcFilm=false,pcFormat
+  function highRangeFormat(){
+    // RGBA16F renderability is optional even on WebGL2; global maxSamples
+    // can exceed the sample counts supported by this particular format.
+    if(!gl.getExtension('EXT_color_buffer_float'))return {hdr:false,samples:[]}
+    const counts=format=>gl.getInternalformatParameter(gl.RENDERBUFFER,format,gl.SAMPLES)??[]
+    const depth=counts(gl.DEPTH_COMPONENT24)
+    return {hdr:true,samples:Array.from(counts(gl.RGBA16F)).filter(n=>depth.includes(n))}
+  }
+  function resize(w,h,quality,aa='auto',pc=false){
     const requested=aa==='msaa'?2:aa==='auto'&&(quality==='high'||quality==='ultra')?4:0
-    const samples=Math.min(requested,renderer.capabilities.maxSamples)
+    const limit=Math.min(requested,renderer.capabilities.maxSamples)
+    const format=pc?(pcFormat??=highRangeFormat()):null
+    const type=format?.hdr?T.HalfFloatType:T.UnsignedByteType
+    const samples=format?.hdr?Math.max(0,...format.samples.filter(n=>n<=limit)):limit
+    if(pc!==pcFilm){
+      pcFilm=pc
+      material.defines=pc?{PC_FILM:1}:{}
+      material.needsUpdate=true
+    }
+    const changeFormat=target.texture.type!==type
+    if(changeFormat){
+      bloom.dispose()
+      bloom.texture.type=type
+      lighting.defines=format?.hdr?{HDR_BLOOM:1}:{}
+      lighting.needsUpdate=true
+    }
     material.uniforms.filtered.value=aa==='none'?0:1
     // Release the old framebuffer with its original multisample configuration.
     if(target.width!==w||target.height!==h)target.setSize(w,h)
-    else if(target.samples!==samples)target.dispose()
+    else if(changeFormat||target.samples!==samples)target.dispose()
+    target.texture.type=type
     target.samples=samples
-    const glow=quality==='ultra'||quality==='high'
-    material.uniforms.amount.value=glow?.175:0
+    const glow=pc||quality==='ultra'||quality==='high'
+    material.uniforms.amount.value=pc?.28:glow?.175:0
     bloom.setSize(glow?Math.ceil(w/5):1,glow?Math.ceil(h/5):1)
     const masked=glow&&w>=64&&h>=64
     material.uniforms.masked.value=+masked
@@ -245,6 +287,7 @@ export function makeLens(renderer){
   }
   function releaseLostGPU(){
     if(!gl.isContextLost())return
+    pcFormat=undefined
     // Three replaces its GPU caches on restoration. Unhook the old cache's
     // disposal listeners while the context is still lost, before a later
     // resize would try to delete framebuffer objects from its generation.

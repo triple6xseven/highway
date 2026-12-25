@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {attachPcSea} from './pc-sea.js'
 import {waveGrid,makeSeaGeometry,prepareSeaWindow} from './sea-window.js'
 
 const vars=`
@@ -195,6 +196,7 @@ export function makeHorizon(scene,u){
       }`
   }))
   sea.frustumCulled=false
+  const updatePcSea=attachPcSea(sea,u)
   const ranges=[]
   for(let i=0;i<2;i++){
     const g=new T.PlaneGeometry(960,1,420,1)
@@ -222,8 +224,9 @@ export function makeHorizon(scene,u){
   }
   scene.add(sky,sun,sea)
   const dir=new T.Vector3(), right=new T.Vector3(),up=new T.Vector3()
-  return function update(camera,s){
+  function update(camera,s,allowPcSea=true){
     trimSea(camera,u.direction.value,u.wide.value)
+    updatePcSea(allowPcSea&&!!u.pcEffects?.value&&u.fullMirror?.value!==0)
     sky.position.copy(camera.position)
     const base=2*Math.tan(camera.fov*Math.PI/360)
     const k=338*base
@@ -244,4 +247,6 @@ export function makeHorizon(scene,u){
       ranges[i].position.z=(-290+i*47)*u.direction.value
     }
   }
+  update.releasePc=()=>updatePcSea(false)
+  return update
 }
