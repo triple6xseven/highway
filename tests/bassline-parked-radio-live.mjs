@@ -40,18 +40,23 @@ try{
   await wait(()=>window.nativeRadioProof.active>=2)
   stage='braking'
   await page.keyboard.down('ArrowDown');await wait(()=>highwayReport().speed<.35)
+  // Brake is also reverse after stopping. Holding it during a slow
+  // software-renderer screenshot can drive the car backward, not park it.
+  await page.keyboard.up('ArrowDown');await page.keyboard.down('Space')
+  await wait(()=>highwayReport().speed<.12)
+  await page.waitForTimeout(400)
   const stopped=await report(),first=await page.evaluate(()=>({...window.nativeRadioProof}))
   await page.screenshot({path:join(out,'parked-a.png')});await page.waitForTimeout(1400)
   const second=await report();await page.screenshot({path:join(out,'parked-b.png')})
   const live=await page.evaluate(()=>({...window.nativeRadioProof}))
-  assert.equal(stopped.phase,'drive');assert.equal(second.phase,'drive');assert(second.speed<.5&&Math.abs(second.metres-stopped.metres)<1.2)
+  assert.equal(stopped.phase,'drive');assert.equal(second.phase,'drive');assert(second.speed<.5&&Math.abs(second.metres-stopped.metres)<1.2,JSON.stringify({stopped:[stopped.metres,stopped.speed],second:[second.metres,second.speed]}))
   assert(live.active>first.active&&live.reads>first.reads,'actual song continues to feed analyser while stopped')
   // Muting in the driving radio picker releases the tap without switching phases.
   await el('radioGesture').click();await el('toggleFM').click();await el('radioPicker').getByRole('button',{name:'Close radio stations'}).click()
   await page.waitForTimeout(500);const off=await page.evaluate(()=>({...window.nativeRadioProof}));await page.waitForTimeout(600)
   const still=await page.evaluate(()=>({...window.nativeRadioProof}));assert.equal(still.reads,off.reads)
   await page.screenshot({path:join(out,'parked-muted.png')});assert.equal((await report()).phase,'drive')
-  await page.keyboard.up('ArrowDown');assert.deepEqual(errors,[]);assert.deepEqual(media,[])
+  await page.keyboard.up('Space');assert.deepEqual(errors,[]);assert.deepEqual(media,[])
   console.log(JSON.stringify({build:stopped.build,station:'Iron Circuit',stopped:{s:stopped.metres,v:stopped.speed},after:{s:second.metres,v:second.speed},analysis:{first,live,off,still},out}))
 }catch(e){console.error(stage,await page?.evaluate(()=>({report:window.highwayReport?.(),proof:window.nativeRadioProof,status:document.querySelector('#radioStatus')?.textContent,saved:JSON.parse(localStorage.getItem('highway.afterglow.v1')||'{}').radioPreset})).catch(()=>null));throw e}
 finally{await ctx?.close();await browser?.close();await server.close()}
