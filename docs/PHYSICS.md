@@ -106,3 +106,43 @@ bypassing collision. Keyboard and standard virtual Gamepad API browser
 tests rotated about 776° in ten seconds and released the synthetic
 brake on the next tick. See `tests/donut-gesture.test.js` and
 `tests/burnout-input-live.mjs`.
+
+### TAXI RAMANCHIK Race powertrain swap
+
+The factory taxi and ECU/Sport stages stay unchanged, with the original
+1640 kg body, naturally aspirated 244 hp and existing fleet identity.
+Equipping the already saved Race engine (stage 3) now fits the high-rev
+turbo powertrain, close gearing, rear-biased contact balance, 49° rack in
+Drift and wider rear drift tyres. The full Race/Drift parts combination
+keeps the previous 1459.6 kg reduced mass, 2349.6 kg·m² yaw inertia and
+2.82 m wheelbase. Actual tyre contact, spring response, slip-dependent
+clutch and rack generate yaw; no rotation target or pose correction was
+added. The ordinary pre-existing workshop options, eligibility rules,
+other cars and competitive stock setups are unchanged.
+
+Same locked 120 Hz straight-line bench used by the garage:
+
+| Six upgrades, Drift preset | Before | Race swap |
+|---|---:|---:|
+| Power | 288 hp | 901 hp |
+| Torque | 386 Nm | 979 Nm |
+| 0–100 km/h | 6.19 s | 2.49 s |
+| Peak bench speed | 224 km/h | 303 km/h |
+| 100–0 km/h | 40.5 m | 37.8 m |
+
+The same equipment in Highway reaches 358 km/h in the bench, 0–100 in
+2.14 s; not a claimed road speed on every actual route. At 19 m/s entry,
+the former max Drift tune spun with the matched turn/flick input;
+the swap peaks at 31.6° Sport / 56.0° Pro, then exits at 108/76.8 km/h
+with near-zero slip and no contact. A separately varied mirrored
+15/19/23/24 m/s City panel catches all 16 slides. The harder 26 m/s
+left Sport entry on this field still physically hits an obstacle; no
+collision avoidance or hidden yaw assistance bypass was added.
+`tests/ramanchik-race-swap.test.js` covers the bench, stock/fleet invariance,
+new and archival saves, mirrored drift and real-contact control.
+
+The new input-ruleset suffix preserves `pivot2` and earlier archived
+checkpoints' original 18% engine upgrade exactly through replay.
+Public positional ghosts, board/garage IDs and the garage tune wire
+format are unchanged. The tuned car is available under existing
+solo/practice tuning eligibility, not by unlocking competitive tuning.

@@ -24,8 +24,11 @@ export const contactRuleset=sportRuleset+'-contact2'
 export const bodyRuleset=contactRuleset+'-body2'
 // Freeze the launch/contact revision for saved runs and input ghosts.
 export const crestRuleset=bodyRuleset+'-crest2'
-export const ruleset=crestRuleset+'-pivot2'
-export const hasPivotRules=version=>version===ruleset
+export const pivotRuleset=crestRuleset+'-pivot2'
+// The taxi Race-engine swap changes only eligible tuned solo inputs.
+export const ruleset=pivotRuleset+'-taxi2'
+export const hasTaxiTuneRules=version=>version===ruleset
+export const hasPivotRules=version=>version===pivotRuleset||hasTaxiTuneRules(version)
 export const hasCrestRules=version=>version===crestRuleset||hasPivotRules(version)
 export const hasBodyContactRules=version=>version===bodyRuleset||hasCrestRules(version)
 export const hasContactRules=version=>version===contactRuleset||hasBodyContactRules(version)

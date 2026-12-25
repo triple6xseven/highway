@@ -2,11 +2,11 @@
 // thousandths of the selected print area. Layers are stored back to front.
 // [motif, face, x, y, width %, angle degrees, sRGB, optional type]
 export const motifs=['Horizon','Flash','Raptor','Blossom','Race flag','Comet','Flames','Monogram','Shooting star','Vector','Ring','Stripes','Peak','Number disc','Diamond','Band','Type',
-  'Breaker','Palm','Crescent','Moth','Circuit','Skyline','Nova','Koi','Flight','Crown']
+  'Breaker','Palm','Crescent','Moth','Circuit','Skyline','Nova','Koi','Flight','Crown','СЕЛА ДАЛА']
 export const faces=['Both','Left','Right','Top','Nose','Tail']
 export const inkColors=[0xfdf6ee,0x151026,0xf43a70,0xff8844,0xffd24b,0x20ffd9,0x4794ff,0xa273ff]
 // Persisted layer IDs never move when the library grows.
-export const typeMark=16
+export const typeMark=16,selaDalaMark=27
 export const atlasSize=512
 // x, y, width, height. Keep the two end caps in their own short row.
 const panes=[[0,0,512,128],[0,0,512,128],[0,128,512,128],[0,256,512,192],[0,448,256,64],[256,448,256,64]]
@@ -156,6 +156,35 @@ function plot(c,d){
   c.fill(shapes.get(d),'evenodd')
 }
 
+// Die-cut Cyrillic lettering, not canvas fonts: the letterforms and their
+// counters are identical on every phone and when reconstructed by a LAN peer.
+const lettering={
+  С:'M2 0H8V2.6H3.5L2.7 3.4V8.6L3.5 9.4H8V12H2L0 10V2Z',
+  Е:'M0 0H8V2.6H2.7V4.7H7.2V7.1H2.7V9.4H8V12H0Z',
+  Л:'M3.3 0H8V12H5.3V2.7H5L2.8 12H0Z',
+  А:'M3.2 0H6L9.1 12H6.3L5.8 9.6H3.3L2.7 12H0ZM3.8 7.3H5.4L4.6 3.7Z',
+  Д:'M2.8 0H9V9.4H10V14H7.6V12H2.5V14H0V9.4H1.1ZM3.7 9.4H6.3V2.6H4.9Z'
+}
+const doorScript=[['С',0],['Е',9.5],['Л',19],['А',28.5],['Д',42],['А',53.5],['Л',64],['А',73.5]]
+function selaDala(c,color){
+  c.save()
+  // Light backing for dark inks; dark plum backing for bright inks.
+  const dark=(color>>16)*.2126+(color>>8&255)*.7152+(color&255)*.0722<115
+  c.fillStyle='#ff4c85'
+  plot(c,'M-49 10L-42 -8L-34 -11H49L44 5L39 10H17L12 13H-27L-23 10Z')
+  c.fillStyle=dark?'#fff1d2':'#21132c'
+  plot(c,'M-49 6L-43 -9L-35 -12H49L44 3L39 8H16L12 10H-20L-17 8H-45Z')
+  c.fillStyle=dark?'#ad1a54':'#ffb852'
+  plot(c,'M-42 -10L-31 -14H-9L-13 -12H-33ZM20 5H40L37 7H17Z')
+  c.fillStyle=inkHex(color)
+  c.translate(-40.5,-8.4)
+  c.transform(1,0,-.17,1,0,0)
+  for(const [letter,x] of doorScript){
+    c.save();c.translate(x,0);plot(c,lettering[letter]);c.restore()
+  }
+  c.restore()
+}
+
 // Normalized 100-unit motifs. Paths are authored locally. Peers supply a
 // motif index and numeric parameters only, never markup or drawing code.
 export function mark(c,id,color,label){
@@ -219,6 +248,7 @@ export function mark(c,id,color,label){
       plot(c,'M-50 5Q-28 1 -14 -10H50L39 -5H0L34 -4L22 1H-8L17 2L5 7H-16L-1 8L-21 13Z');break
     case 26:
       plot(c,'M-48 18Q-16 13 -5 -33L10 -13L29 -36L26 -11L48 -26L30 19H-42ZM-20 12L-4 -14L-3 5L18 -16L9 9L34 -11L24 13ZM-36 24H30L26 32H-43Z');break
+    case selaDalaMark:selaDala(c,color);break
     case 16:
       c.save()
       c.font='italic 900 60px Arial, sans-serif'
@@ -243,7 +273,7 @@ function lay(c,layer,f){
   c.translate(x+(mirror?1000-cx:cx)*w*.001,y+cy*h*.001)
   c.rotate(angle*(mirror?-1:1)*Math.PI/180)
   const factor=w*size/10000
-  c.scale(mirror&&id!==typeMark?-factor:factor,factor)
+  c.scale(mirror&&id!==typeMark&&id!==selaDalaMark?-factor:factor,factor)
   mark(c,id,color,label)
   c.restore()
 }

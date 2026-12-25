@@ -1,3 +1,4 @@
+import {ramanchikId} from './collection.js'
 import {nominalTyreGrip} from './garage-tyres.js'
 import {ZXC_RAW_PRESET,getSetup,selectPreset,tuneCustom,tuneParts,tuneAdvanced,tuningPresets,tuningRanges} from './physics/profiles.js'
 import {upgradeSlots,advancedControls} from './physics/upgrade-parts.js'
@@ -124,7 +125,9 @@ export function installSetupWorkshop(panel,saved,commit){
         choices.setAttribute('aria-describedby',note.id);head.append(heading,note)
         const hint=help(head,label,[spec.description,...options.map(o=>o.label+': '+o.description)])
         const buttons=new Map()
-        let selected=null
+        const describe=opt=>key==='engine'&&opt.value===3&&saved.variant===ramanchikId?
+          'RAMANCHIK race powertrain swap: high-rev turbo, close ratios, limited-slip differential and wider drift rear tyres. Factory engines stay unchanged.':opt.description
+        let selected=null,shownVariant=null
         for(const opt of options){
           const b=button(opt.label);b.dataset.value=String(opt.value);b.title=opt.description
           b.setAttribute('aria-label',label+' · '+opt.label);pressed(b,false)
@@ -138,10 +141,16 @@ export function installSetupWorkshop(panel,saved,commit){
         }
         setters.push((config,tune)=>{
           const value=tune.parts?.[key]??options[0].value
-          if(value===selected)return
+          if(shownVariant!==saved.variant){
+            shownVariant=saved.variant
+            for(const [i,opt] of options.entries()){
+              buttons.get(opt.value).title=describe(opt)
+              hint.children[i+1].textContent=opt.label+': '+describe(opt)
+            }
+          }else if(value===selected)return
           if(selected!==null)pressed(buttons.get(selected),false)
           pressed(buttons.get(value),true);selected=value
-          note.textContent=options.find(opt=>opt.value===value)?.description??''
+          note.textContent=describe(options.find(opt=>opt.value===value)??{description:''})
         })
         card.append(head,choices,hint);fit.append(card)
       }

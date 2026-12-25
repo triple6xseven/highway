@@ -1,9 +1,10 @@
 import {dialogSession} from './dialog-session.js'
-import {collections,motifs,faces,inkColors,typeMark,mark,liveries,inkHex,pane,words,canvasSheet,paintSheet,paintLeftCover} from './vinyl.js'
+import {collections,motifs,faces,inkColors,typeMark,selaDalaMark,mark,liveries,inkHex,pane,words,canvasSheet,paintSheet,paintLeftCover} from './vinyl.js'
 import {saveDesign,readDesign} from './vinyl-book.js'
 import {paintOf} from './paint.js'
 
 const get=id=>document.getElementById(id)
+const wideMark=id=>[2,4,5,6,9,11,15,21,22,25,selaDalaMark].includes(id)
 const clamp=n=>Math.min(1000,Math.max(0,Math.round(n)))
 const add=(el,name,run)=>{
   const b=document.createElement('button')
@@ -153,7 +154,7 @@ export function vinylLab(saved,showroom,preview,refresh){
   function append(i){
     remember()
     const type=i===typeMark
-    const long=[2,4,5,6,9,11,15,21,22,25].includes(i)
+    const long=wideMark(i)
     const layer=[i,side,side===3?164:500,side<3?610:500,long?52:side>=4?19:14,side===3?90:0,inkColors[0]]
     if(type)layer.push('AFTERGLOW')
     draft.push(layer)
@@ -290,7 +291,7 @@ export function vinylLab(saved,showroom,preview,refresh){
         canvas.width=108;canvas.height=62
         const c=canvas.getContext('2d')
         c.translate(54,31)
-        const scale=[2,4,5,6,9,11,15,21,22,25].includes(i)?.95:.57
+        const scale=wideMark(i)?.95:.57
         c.scale(scale,scale);mark(c,i,inkColors[[0,5,2,4][i%4]])
       })
       return b

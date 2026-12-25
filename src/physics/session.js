@@ -5,7 +5,7 @@ import { initVehicle, stepVehicle } from './vehicle.js'
 import {gravity,touchdown,liftOff,airborneRotation} from './suspension.js'
 import { getSetup, validateTuning } from './profiles.js'
 import { createJudge } from './drift-score.js'
-import { hasPivotRules, hasContactRules, hasAirRules, hasAxleRules, hasDrive3Rules, hasEndRules, hasDriverSport, continuousSupport, hasWorkshopRules, firstRuleset, previousRuleset, presetName, ruleset, zxcRuleset, rulesetFor, scoreRulesetFor } from './version.js'
+import { hasTaxiTuneRules, hasPivotRules, hasContactRules, hasAirRules, hasAxleRules, hasDrive3Rules, hasEndRules, hasDriverSport, continuousSupport, hasWorkshopRules, firstRuleset, previousRuleset, presetName, ruleset, zxcRuleset, rulesetFor, scoreRulesetFor } from './version.js'
 import {orbitalContact,orbitalAir} from './orbital-contact.js'
 
 const fraction=value=>Number.isFinite(value)?Math.min(1,Math.max(0,value)):1
@@ -35,7 +35,7 @@ function installDrive(race,preset,tuning,analog,version=ruleset){
   // exist in Tune2 and only belongs to the ZXC, even in a restored save.
   if(tune?.preset==='zxc-raw'&&(!drive3||p.variant!==31))return false
   const zxc2=version===zxcRuleset
-  const setup=getSetup(p.variant,tune,!hasAirRules(version),!workshop&&!zxc2,zxc2,!drive3)
+  const setup=getSetup(p.variant,tune,!hasAirRules(version),!workshop&&!zxc2,zxc2,!drive3,!hasTaxiTuneRules(version))
   if(preset==='noobies'&&!hasDriverSport(version))return false
   const road={version,curvature:0,slope:0,vertical:0,grip:1,
     speedAssist:fraction(analog.speedAssist),lockAssist:fraction(analog.lockAssist),

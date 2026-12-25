@@ -1,4 +1,4 @@
-import {collection,bingoId} from '../collection.js'
+import {collection,bingoId,ramanchikId} from '../collection.js'
 import {horsepower,validateUpgradeParts,applyUpgradeParts,validateAdvancedSettings,applyAdvancedSettings} from './upgrade-parts.js'
 // Array order is the existing garage, save and network vehicle ID.
 export const PROFILE_VERSION = 1
@@ -168,6 +168,18 @@ function roadResponse(car){
 // The point of comparison, not another recipient of the launch adjustment.
 export const profiles=Object.freeze(previousProfiles.map((car,id)=>id===31?car:roadResponse(car)))
 
+// The taxi's Race engine is a complete powertrain swap, not an arcade
+// multiplier on the stock sedan. Keep its long wheelbase and yaw inertia.
+// Earlier saved input runs select the original equivalent 18% upgrade.
+const taxiRaceBase=define({...profiles[ramanchikId],
+  torque:830,idle:950,redline:8210,turbo:.095,engineBrake:50,shiftTime:.115,
+  curve:[[950,.54],[1800,.75],[3000,.94],[4350,1],[5650,.994],[6900,.94],[7800,.84],[8210,.74]],
+  gears:[2.98,2.13,1.58,1.22,1.02,.85],finalDrive:3.58,
+  grip:1.245,frontWeight:.50,balance:-.13,diff:.56,lock:42*radians,steeringRate:4.7,
+  rearDriveGrip:1.39,rackTrail:.24,splitDrift:true,stiffness:10.1,damping:.79,brakeBias:.625
+})
+
+
 // Old verified input tapes and suspended drives can explicitly request their
 // original mechanics. This immutable slot is not selectable in the showroom.
 const legacySkyfin=define({...stockProfiles[1],name:'Skyfin',description:'Ladder-wing street tuner',
@@ -252,7 +264,7 @@ function tuneOptions(tuning,slot,changes){
 export const tuneParts=(tuning,changes)=>tuneOptions(tuning,'parts',changes)
 export const tuneAdvanced=(tuning,changes)=>tuneOptions(tuning,'advanced',changes)
 
-export function getSetup(variant, tuning, legacyBingo=false, legacyZxcTune=legacyBingo,zxc2=false,legacyFleet=false) {
+export function getSetup(variant, tuning, legacyBingo=false, legacyZxcTune=legacyBingo,zxc2=false,legacyFleet=false,legacyTaxiTune=false) {
   const fleet=legacyFleet?previousProfiles:profiles
   const base = legacyBingo&&variant===bingoId?legacySkyfin:
     legacyZxcTune&&variant===31?legacyZxc:zxc2&&variant===31?zxc2Profile:Number.isInteger(variant) && fleet[variant] || fleet[0]
@@ -262,21 +274,26 @@ export function getSetup(variant, tuning, legacyBingo=false, legacyZxcTune=legac
   // Park optional workshop parts/dials rather than deleting them or adding
   // their forces to the historical setup. Older input generations win.
   if(valid.preset===ZXC_RAW_PRESET)return variant===31&&!legacyZxcTune&&!zxc2&&!legacyFleet?zxc2Profile:base
-  let setup=base
+  const equipped=variant===ramanchikId&&valid.parts?.engine===3&&!legacyFleet&&!legacyTaxiTune?taxiRaceBase:base
+  let setup=equipped
   if(valid.preset!=='street'){
     const offsets = tuningPresets[valid.preset] ?? valid.custom
-    setup=Object.freeze({...base,
-      balance:base.balance + offsets.balance/100,
-      brakeBias:base.brakeBias + offsets.brakeBias/100,
-      diff:base.diff + offsets.diff/100,
-      lock:base.lock + offsets.lock*radians,
-      finalDrive:base.finalDrive * (1 + offsets.finalDrive/100),
-      stiffness:base.stiffness * (1 + offsets.stiffness/100),
-      damping:base.damping + offsets.damping/100
+    setup=Object.freeze({...equipped,
+      balance:equipped.balance + offsets.balance/100,
+      brakeBias:equipped.brakeBias + offsets.brakeBias/100,
+      diff:equipped.diff + offsets.diff/100,
+      lock:equipped.lock + offsets.lock*radians,
+      finalDrive:equipped.finalDrive * (1 + offsets.finalDrive/100),
+      stiffness:equipped.stiffness * (1 + offsets.stiffness/100),
+      damping:equipped.damping + offsets.damping/100
     })
   }
   if(valid.parts){
     setup=applyUpgradeParts(setup,valid.parts)
+    // Wider rear drift tyres on the swapped taxi keep its heavy rear axle
+    // progressive under power. Other compounds and cars retain their ratios.
+    if(equipped===taxiRaceBase&&valid.parts.compound==='drift')
+      setup=Object.freeze({...setup,compoundRear:.96})
     // On the ZXC the manual Pro rack lets the front axle fully load up.
     // Staggering the compounds and moving the balance forward can then
     // multiply the front/rear lateral peaks past a catchable breakaway.
