@@ -30,7 +30,8 @@ export function renderPlan(device,quality,g){
   const light=auto&&device.tier==='compact'
   const balanced=auto&&device.tier==='balanced'
   const eco=g.saver||quality==='eco'||light
-  const target=g.saver?30:g.target==='auto'?(light?30:device.android?60:0):Number(g.target)
+  // Zero means render each animation callback, not an unbounded timer.
+  const target=g.saver?30:g.target==='unlimited'?0:g.target==='auto'?(light?30:device.android?60:0):Number(g.target)
   const scale=g.saver?1:light?1.18:balanced?1.52:quality==='eco'?1.1:auto?2.1:quality==='ultra'?3:2.32
   const cap=g.saver?480000:light?610000:balanced?1210000:quality==='eco'?930000:quality==='ultra'?4200000:quality==='high'?3000000:2600000
   // Only the stock adaptive mobile profile trades supersampling for headroom.
@@ -206,7 +207,7 @@ export class Pacer{
 }
 
 const groups={
-  target:{name:'Frame rate',choices:[['auto','Auto'],['30','30'],['60','60'],['120','120']]},
+  target:{name:'Frame rate',choices:[['auto','Auto'],['30','30'],['60','60'],['120','120'],['unlimited','Unlimited']]},
   aa:{name:'Anti-aliasing',choices:[['auto','Auto'],['none','Off'],['fxaa','FXAA'],['msaa','2× MSAA']]},
   effects:{name:'Effects',choices:[['auto','Auto'],['low','Light'],['full','Full']]},
   reflections:{name:'Reflections',choices:[['auto','Auto'],['simple','Simple'],['full','Full']]},
@@ -284,7 +285,7 @@ export function installGraphics(saved,device,apply){
     slider.value=g.resolution
     slider.nextElementSibling.value=g.resolution+'%'
     const plan=renderPlan(device,saved.quality,g)
-    const hz=plan.target?plan.target+' FPS':'Display FPS'
+    const hz=plan.target?plan.target+' FPS':g.target==='unlimited'?'Unlimited':'Display FPS'
     const base=title[saved.quality]
     const profile=active==='custom'?'Custom · '+base:title[active]
     const detail={eco:'Light effects and simple reflections.',auto:'Starts at a level chosen for this device.',
@@ -297,7 +298,8 @@ export function installGraphics(saved,device,apply){
     get('planInfo').textContent=g.saver?'Battery saver uses light graphics and a 30 FPS cap. Turn it off to edit the other settings.':
       'Auto follows '+base+'. Selecting a preset saves manual changes under Custom. '+(g.adaptiveQuality?
         'Frame rate and resolution are ceilings. Only FPS Auto can lower the cap to 30. Resolution climbs back gradually.':
-        'FPS Auto can still pace at 30 under load. A numeric FPS cap stays selected; actual FPS can be lower.')
+        'FPS Auto can still pace at 30 under load. A numeric FPS cap stays selected; actual FPS can be lower.')+
+      ' Unlimited removes the game cap, not the browser/display refresh limit. Telemetry shows received callbacks.'
   }
   for(const button of buttons)button.onclick=()=>{
     if(saved.graphics.saver)return

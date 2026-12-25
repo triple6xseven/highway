@@ -71,12 +71,15 @@ export class FrameStats{
   sim=new Float32Array(capacity)
   render=new Float32Array(capacity)
   ticks=new Uint16Array(capacity)
+  callbacks=new Uint32Array(capacity)
   constructor(){this.reset()}
   reset(){
     this.gpu.reset()
-    this.n=this.index=this.since=this.steps=this.cost=this.last=0
+    this.n=this.index=this.since=this.steps=this.cost=this.last=this.arrivals=0
   }
   simulation(ms,ticks){
+    // Called on every driving animation callback, even when pacing skips a draw.
+    this.arrivals++
     this.steps+=Math.max(0,ticks)
     this.cost+=ms
   }
@@ -86,17 +89,18 @@ export class FrameStats{
       this.frame[i]=now-this.last
       this.sim[i]=this.cost
       this.ticks[i]=this.steps
+      this.callbacks[i]=this.arrivals
       this.render[i]=submit
       this.n=Math.min(capacity,this.n+1)
       this.index=(i+1)%capacity
     }
     this.last=now
-    this.steps=this.cost=0
+    this.steps=this.cost=this.arrivals=0
   }
   report(){
-    let elapsed=0,steps=0
-    for(let i=0;i<this.n;i++){elapsed+=this.frame[i];steps+=this.ticks[i]}
-    return {gpuMs:this.gpu.report(),fps:elapsed?round(1000*this.n/elapsed):null,timingSamples:this.n,
+    let elapsed=0,steps=0,arrivals=0
+    for(let i=0;i<this.n;i++){elapsed+=this.frame[i];steps+=this.ticks[i];arrivals+=this.callbacks[i]}
+    return {gpuMs:this.gpu.report(),fps:elapsed?round(1000*this.n/elapsed):null,callbackFps:elapsed?round(1000*arrivals/elapsed):null,timingSamples:this.n,
       frameMs:distribution(this.frame,this.n),simulationAndGameMs:distribution(this.sim,this.n),
       renderSubmissionMs:distribution(this.render,this.n),physicsTicksPerFrame:this.n?round(steps/this.n):0}
   }
@@ -107,7 +111,7 @@ export class FrameStats{
     const degree=180/Math.PI
     element.textContent=[
       Math.round(a.fps||0)+' FPS · '+b.resolution.join('×')+' · L'+b.loadLevel,
-      'Frame p95 '+a.frameMs.p95+' ms',
+      'Frame p95 '+a.frameMs.p95+' ms · callbacks '+Math.round(a.callbackFps||0)+'/s',
       'Sim '+a.simulationAndGameMs.p50+' · CPU draw '+a.renderSubmissionMs.p50,
       ...(a.gpuMs?['GPU '+a.gpuMs.p50+' · p95 '+a.gpuMs.p95+' ms']:[]),
       b.draws+' calls · '+Math.round(b.triangles/1000)+'k tris',
