@@ -55,7 +55,7 @@ try{
   assert.equal(await muted(),'MUTED')
   await dial.tap()
   await p.locator('#radioPicker').waitFor({state:'visible'})
-  await p.locator('#radioPicker header button').tap()
+  await p.locator('#radioPicker [aria-label="Close radio stations"]').tap()
   await begin()
   await touch('touchEnd',[])
   assert.equal(await station(),'plaza','Fresh swipe picks the next station exactly once')

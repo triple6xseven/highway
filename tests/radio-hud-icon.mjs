@@ -77,7 +77,7 @@ try{
         assert.deepEqual(compact.paths,[expectedPath]);assert(compact.centerReachable)
         await page.locator('#radioGesture')[mobile?'tap':'click']()
         await page.locator('#radioPicker').waitFor({state:'visible'})
-        await page.locator('#radioPicker header button').evaluate(e=>e.click())
+        await page.locator('#radioPicker [aria-label="Close radio stations"]').evaluate(e=>e.click())
       }
       await page.locator('#radioStationName').evaluate(e=>e.click())
       await settle()

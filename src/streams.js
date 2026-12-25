@@ -9,6 +9,8 @@ import {playMp3} from './radio-mp3.js'
 import {radioStations as stations,stationURL} from './radio-stations.js'
 
 const ids=['',...Object.keys(stations)]
+const localTrack=id=>stations[id]?.localTrack
+const offlineStation=(id,failed)=>!!id&&!localTrack(id)&&(failed===id||navigator.onLine===false)
 const provider=id=>stations[id]?.provider||'Nightride FM'
 const stationName=id=>id==='plaza'?stations[id].label:provider(id)+' · '+stations[id].label
 
@@ -28,6 +30,7 @@ export function installStreams({saved,radio,save,sync,notify}){
   const hint=document.getElementById('backgroundHint')
   const remember=document.getElementById('rememberRadio')
   const circuit=document.getElementById('nightCircuit')
+  const rideCircuit=document.getElementById('rideNightCircuit')
   let backgroundBeat=null,unloaded=false,blurred=false
   const faderOn=()=>(saved.levels?.music??100)>0
   const musicOn=()=>saved.music&&!saved.muted&&faderOn()
@@ -67,7 +70,7 @@ export function installStreams({saved,radio,save,sync,notify}){
   const meter=radioSpectrum()
   let reactiveRide=false,streamLive=false
   const canReact=()=>reactiveRide&&phase==='drive'&&!saved.smooth&&musicOn()&&
-    !unloaded&&!blurred&&!document.hidden&&navigator.onLine!==false
+    !unloaded&&!blurred&&!document.hidden&&(navigator.onLine!==false||!!localTrack(saved.station))
   function reactive(active){
     reactiveRide=active===true
     if(!canReact())meter.release()
@@ -78,7 +81,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     // The local path, when already selected/playing, has its own post-fader
     // music-only bus. The effects/master bus must never enter this analyser.
     const live=current===saved.station&&streamLive&&gain
-    const local=(!saved.station||failed===saved.station)&&radio.music&&radio.driving&&radio.g?.radio
+    const local=(!saved.station||localTrack(saved.station)||failed===saved.station)&&radio.music&&radio.driving&&radio.g?.radio
     return meter.sample(live||local,radio.ctx,now)
   }
   const identity=document.getElementById('radioIdentity')
@@ -93,7 +96,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     badgeToggle.setAttribute('aria-pressed',String(visible))
     if(!visible)gesture.removeAttribute('aria-describedby')
     else if(!gesture.hasAttribute('aria-describedby'))gesture.setAttribute('aria-describedby',badge.id)
-    const id=saved.station,offline=!!id&&(failed===id||navigator.onLine===false)
+    const id=saved.station,offline=offlineStation(id,failed)
     const source=offline?'classic':id||saved.track
     if(source!==lastBadge){
       lastBadge=source
@@ -106,7 +109,7 @@ export function installStreams({saved,radio,save,sync,notify}){
       badge.querySelector('strong').textContent=stations[source]?.label??(source==='classic'?'Classic':'Afterglow')
       badge.style.setProperty('--tone',tone)
     }
-    const label=!musicOn()?'MUTED':offline?'OFFLINE':!id?'LOCAL':status.textContent.endsWith('LIVE')?'ON AIR':'TUNING'
+    const label=!musicOn()?'MUTED':offline?'OFFLINE':!id||localTrack(id)?'LOCAL':status.textContent.endsWith('LIVE')?'ON AIR':'TUNING'
     if(badge.querySelector('small').textContent!==label)badge.querySelector('small').textContent=label
   }
   badgeToggle.onclick=()=>{
@@ -124,12 +127,12 @@ export function installStreams({saved,radio,save,sync,notify}){
   }
   function renderReceiver(){
     const id=saved.station,playing=musicOn()
-    const offline=!!id&&(failed===id||navigator.onLine===false)
+    const offline=offlineStation(id,failed)
     const active=!!id&&!offline
     const name=active?stations[id].label:offline||saved.track==='classic'?'Classic':'Afterglow'
     picker.style.setProperty('--fm',active?stations[id].tone:'#ffc786')
     identity.firstElementChild.textContent=!playing?'MUTED':!active?offline?'OFFLINE · ORIGINAL':'LOCAL SOUNDTRACK':
-      status.textContent.endsWith('LIVE')?'ON AIR · '+provider(id):'TUNING'
+      localTrack(id)?'ORIGINAL · OFFLINE READY':status.textContent.endsWith('LIVE')?'ON AIR · '+provider(id):'TUNING'
     identity.children[1].textContent=name
     identity.lastElementChild.textContent=active?
       (trackStation===id&&performance.now()-trackAt<110000?trackLabel:stations[id].genre):'Highway Afterglow'
@@ -181,11 +184,11 @@ export function installStreams({saved,radio,save,sync,notify}){
   function showStation(id){
     hideCard()
     card.firstElementChild.textContent=id?stationName(id):'Highway Afterglow'
-    card.lastElementChild.textContent=id?'Live radio':failed||navigator.onLine===false&&saved.station||saved.track==='classic'?'Original Highway theme':'Afterglow'
+    card.lastElementChild.textContent=localTrack(id)?stations[id].genre+' · Original / offline':id?'Live radio':failed||navigator.onLine===false&&saved.station||saved.track==='classic'?'Original Highway theme':'Afterglow'
     card.hidden=false
     cardTimer=setTimeout(hideCard,3000)
     maxCardTime=performance.now()+4500
-    if(!musicOn()||document.hidden||blurred||unloaded)return
+    if(!musicOn()||document.hidden||blurred||unloaded||localTrack(id))return
     if(id==='plaza'){
       const request=new AbortController()
       metadata={close:()=>request.abort()}
@@ -310,7 +313,7 @@ export function installStreams({saved,radio,save,sync,notify}){
   }
   function wake(event){
     if(unloaded||!event.isTrusted||event.repeat||document.hidden||blurred)return
-    if(radio.ctx?.state!=='running')radio.unlock(!!saved.station&&musicOn(),true)
+    if(radio.ctx?.state!=='running')radio.unlock(!!saved.station&&!localTrack(saved.station)&&musicOn(),true)
     const resume=retryAudio
     if(resume){
       retryAudio=null
@@ -329,7 +332,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     if(!canReact())meter.release()
     const id=saved.station,enabled=musicOn()
     audibleFader=faderOn()
-    const fallback=!!id&&(failed===id||navigator.onLine===false)
+    const original=localTrack(id),fallback=offlineStation(id,failed)
     if(phase!=='settings'&&phase!=='pause')preview=false
     const keep=saved.backgroundMusic===true
     background.setAttribute('aria-pressed',String(keep))
@@ -339,7 +342,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     const inBackground=away&&allowedInBackground()
     const canPlay=!unloaded&&(!away||inBackground)
     radio.setPageSound(canPlay,!unloaded&&!away)
-    const wantsRadio=enabled&&id&&!fallback&&canPlay
+    const wantsRadio=enabled&&id&&!original&&!fallback&&canPlay
     const listening=phase==='menu'||phase==='drive'||phase==='garage'||phase==='events'||preview||keepPlaying
     let play=wantsRadio&&listening
     if(ios&&play&&!current){
@@ -355,7 +358,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     }
     if(current&&(!play||current!==id))stop()
     if(play&&!current)start(id)
-    if(id&&!play)status.textContent=stations[id].label+' · '+(!enabled?'Muted':fallback?'Unavailable · Playing Classic offline':'Ready')
+    if(id&&!play)status.textContent=stations[id].label+' · '+(!enabled?'Muted':original?'Original · Offline ready':fallback?'Unavailable · Playing Classic offline':'Ready')
     for(const group of [panel,rideStations]){
       for(const button of group.children){
         const selected=button.dataset.track?!id&&button.dataset.track===saved.track:button.dataset.id===id
@@ -371,8 +374,8 @@ export function installStreams({saved,radio,save,sync,notify}){
     switchHint.setAttribute('aria-pressed',String(!gesture.hidden))
     refreshBadge()
     if(phase!=='drive'||!enabled||away||unloaded)hideCard()
-    radio.setTrack(fallback?'classic':saved.track)
-    const local=enabled&&(!id||fallback)
+    radio.setTrack(original|| (fallback?'classic':saved.track))
+    const local=enabled&&(!id||original||fallback)
     radio.set(local,!away&&!saved.muted&&saved.effects)
     radio.setMenuMusic(local&&canPlay&&(phase==='menu'||phase==='garage'||phase==='events'||
       keep&&(phase==='pause'||phase==='settings'||inBackground)))
@@ -389,7 +392,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     save()
     sync()
     radio.unlock()
-    if(phase==='drive')showStation(navigator.onLine===false?'':id)
+    if(phase==='drive')showStation(navigator.onLine===false&&!localTrack(id)?'':id)
   }
   function setPicker(open){
     if(!open)popupClick.clear()
@@ -405,7 +408,7 @@ export function installStreams({saved,radio,save,sync,notify}){
     setPicker(false)
     gesture.focus({preventScroll:true})
   }
-  picker.querySelector('button').onclick=closePicker
+  ;(picker.querySelector('[aria-label="Close radio stations"]')||picker.querySelector('button')).onclick=closePicker
   window.addEventListener('keydown',e=>{
     if(e.code!=='Escape'||picker.hidden)return
     e.stopImmediatePropagation()
@@ -425,6 +428,7 @@ export function installStreams({saved,radio,save,sync,notify}){
   for(const [id,{label,tone}] of Object.entries(stations)){
     const button=document.createElement('button')
     button.dataset.id=id
+    if(localTrack(id))button.dataset.localTrack=localTrack(id)
     button.style.setProperty('--tone',tone)
     button.textContent=label
     button.onclick=()=>select(id)
@@ -528,13 +532,18 @@ export function installStreams({saved,radio,save,sync,notify}){
     save()
     sync()
   }
-  if(circuit)circuit.onclick=()=>{
-    const active=circuit.getAttribute('aria-pressed')!=='true'
-    circuit.setAttribute('aria-pressed',String(active))
-    const nightStations=['ebsm','horrorsynth','darksynth','datawave','rekt','rektify','rektory','flux-techno']
-    for(const button of panel.children)button.hidden=active&&!nightStations.includes(button.dataset.id)
-    panel.scrollTop=0
+  const nightStations=new Set(['ebsm','horrorsynth','darksynth','datawave','rekt','rektify','rektory','flux-techno','iron-circuit','black-signal','ghost-port'])
+  function toggleCircuit(){
+    const active=(circuit||rideCircuit).getAttribute('aria-pressed')!=='true'
+    for(const toggle of [circuit,rideCircuit])toggle?.setAttribute('aria-pressed',String(active))
+    for(const group of [panel,rideStations]){
+      group.classList.toggle('nightCircuitActive',active)
+      for(const button of group.children)button.hidden=active&&!nightStations.has(button.dataset.id)
+      group.scrollTop=0
+    }
   }
+  if(circuit)circuit.onclick=toggleCircuit
+  if(rideCircuit)rideCircuit.onclick=toggleCircuit
   background.onclick=()=>{
     saved.backgroundMusic=saved.backgroundMusic!==true
     save()

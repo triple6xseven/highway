@@ -58,14 +58,14 @@ try {
     return id
   }
   const expectedStationCards = [
-    ...Object.entries(radioStations).map(([id,{label}]) => ({id,kind:'live',label,icons:[true]})),
+    ...Object.entries(radioStations).map(([id,{label,localTrack}]) => ({id,kind:localTrack?'local':'live',label,icons:[true]})),
     {id:'classic',kind:'local',label:'Classic',icons:[true]},
     {id:'afterglow',kind:'local',label:'Afterglow',icons:[true]}
   ]
   const verifyStationCards = async () => {
     const cards = await page.locator('#rideStations > button').evaluateAll(buttons => buttons.map(button => ({
       id:button.dataset.id ?? button.dataset.track,
-      kind:button.hasAttribute('data-id') ? 'live' : 'local',
+      kind:button.hasAttribute('data-id')&&!button.hasAttribute('data-local-track') ? 'live' : 'local',
       label:button.querySelector('b')?.textContent,
       icons:[...button.querySelectorAll('em svg path')].map(path => !!path.getAttribute('d')?.trim())
     })))

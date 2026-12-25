@@ -8,7 +8,10 @@ import {radioStations,stationURL} from '../src/radio-stations.js'
 const legacy=['chillsynth','plaza','chillhop','nightride','datawave','spacesynth',
   'd-notive','darksynth','horrorsynth','ebsm','rekt','rektify','rektory']
 const ids=Object.keys(radioStations)
-const added=ids.slice(legacy.length)
+const added=ids.filter(id=>id.startsWith('flux-'))
+const originals=['iron-circuit','black-signal','ghost-port']
+assert.deepEqual(ids.slice(-3),originals)
+for(const id of originals){assert.equal(stationURL(id),null);assert.equal(radioStations[id].localTrack,id)}
 assert.deepEqual(ids.slice(0,legacy.length),legacy)
 assert.equal(added.length,10)
 assert.equal(new Set(added.map(stationURL)).size,added.length)
@@ -39,7 +42,7 @@ try{
     <main id="hud">
       <button id="radioGesture"><span class="fmSlide">‹ ♪ ›</span><span class="fmLabel"><i></i><b><small></small><strong></strong></b></span></button>
       <section id="radioPicker" hidden>
-        <header><button>Close</button></header>
+        <header><button id="rideNightCircuit" aria-pressed="false">Night Circuit</button><button aria-label="Close radio stations">Close</button></header>
         <div id="receiver">
           <div id="radioArt"></div>
           <div id="radioIdentity"><span></span><b></b><small></small></div>
@@ -101,8 +104,11 @@ try{
   assert.equal(await page.evaluate(()=>Object.hasOwn(radioTest.saved,'radioPreset')),false)
   await page.locator('#nightCircuit').evaluate(b=>b.click())
   assert.equal(await page.locator('#stations [data-id="chillsynth"]').evaluate(b=>b.hidden),true)
-  assert.equal(await page.locator('#stations button:not([hidden])').count(),8)
-  await page.locator('#nightCircuit').evaluate(b=>b.click())
+  assert.equal(await page.locator('#stations button:not([hidden])').count(),11)
+  assert.equal(await page.locator('#rideStations button:not([hidden])').count(),11)
+  assert.equal(await page.locator('#rideNightCircuit').getAttribute('aria-pressed'),'true')
+  await page.locator('#rideNightCircuit').evaluate(b=>b.click())
+  assert.equal(await page.locator('#nightCircuit').getAttribute('aria-pressed'),'false')
   assert.deepEqual(await page.evaluate(()=>radioTest.stats.played),[])
   assert.deepEqual(await page.locator('#stations button').evaluateAll(nodes=>nodes.map(b=>b.dataset.id)),ids)
   assert.deepEqual(await page.locator('#rideStations button').evaluateAll(nodes=>nodes.map(b=>b.dataset.id||b.dataset.track)),
@@ -196,7 +202,7 @@ try{
   await page.locator('#toggleFM').evaluate(b=>b.click())
   assert.equal(await page.evaluate(()=>radioTest.saved.music),false)
   assert.equal(await readout.locator('small').textContent(),'MUTED')
-  await page.locator('#radioPicker header button').evaluate(b=>b.click())
+  await page.locator('#radioPicker [aria-label="Close radio stations"]').evaluate(b=>b.click())
   assert.equal(await page.locator('#radioPicker').isHidden(),true)
   assert.equal(await page.evaluate(()=>document.activeElement?.id),'radioGesture')
   const native=await ctx.newCDPSession(page)
@@ -234,7 +240,7 @@ try{
     assert(await picker.isHidden(),'Vertical or cancelled contact must not open the receiver')
     await finger(3,3)
     await picker.waitFor({state:'visible'})
-    await picker.locator('header button').evaluate(b=>b.click())
+    await picker.locator('[aria-label="Close radio stations"]').evaluate(b=>b.click())
     assert(await picker.isHidden(),'A tap still opens the receiver, and Close dismisses it')
   }
   // Keep the physical contact down throughout these round trips. Guarding
@@ -280,7 +286,7 @@ try{
     assert(await picker.isHidden(),cause+' during a tap must not open the picker on release')
     await finger(1,1)
     await picker.waitFor({state:'visible'})
-    await picker.locator('header button').evaluate(b=>b.click())
+    await picker.locator('[aria-label="Close radio stations"]').evaluate(b=>b.click())
   }
   const beforeArrowKeys=await state()
   await dial.focus()
@@ -326,8 +332,26 @@ try{
   assert.match(await recovered.textContent(),/Techno Underground.*Connecting/)
   await page.clock.fastForward(12010)
   assert.match(await recovered.textContent(),/Techno Underground.*Classic offline/)
+  // Original channels must not allocate a stream or metadata request, even
+  // after a failed provider attempt and with the network offline.
+  const before=await page.evaluate(()=>({played:radioTest.stats.played.length,metadata:radioTest.stats.metadata.length}))
+  await page.evaluate(()=>Object.defineProperty(navigator,'onLine',{value:false}))
+  for(const id of originals){
+    await page.locator(`#stations [data-id=${id}]`).evaluate(b=>b.click())
+    assert.equal(await page.evaluate(()=>radioTest.stats.tracks.at(-1)),id)
+    assert.equal(await readout.locator('small').textContent(),'LOCAL')
+    assert.equal(await readout.locator('strong').textContent(),radioStations[id].label)
+    assert.match(await recovered.textContent(),/Original · Offline ready/)
+  }
+  assert.deepEqual(await page.evaluate(()=>({played:radioTest.stats.played.length,metadata:radioTest.stats.metadata.length})),before)
+  const persisted=await page.evaluate(async()=>{
+    const {radioPreset}=await import('/src/radio-preset.js')
+    const saved={radioPreset:'ghost-port'};const p=radioPreset(saved)
+    p.orbital(true);return saved.station
+  })
+  assert.equal(persisted,'ghost-port')
   await ctx.close()
-  console.log('Radio catalog: 23 existing stations, Orbital preset, Night Circuit filter, memory opt-in/out, mute/default, full/compact/hidden HUD, tuning, two phone layouts, offline/local tracks, trusted gestures across pause/rotate/widget-hide/blur/pagehide, untouched steering keys and classification of trusted playback retries passed.')
+  console.log('Radio catalog: 26 stations including three original offline channels, Orbital preset, Night Circuit filter, memory opt-in/out, mute/default, full/compact/hidden HUD, tuning, two phone layouts, offline/local tracks, trusted gestures across pause/rotate/widget-hide/blur/pagehide, untouched steering keys and classification of trusted playback retries passed.')
 
   if(process.argv.includes('--live')){
     const live=await browser.newPage({serviceWorkers:'block'})

@@ -30,6 +30,10 @@ export const radioStations={
   'flux-techno':flux('Techno Underground','Underground techno','#f3ab7e','techno-underground'),
   'flux-beach-house':flux('Berlin Beach House','Deep house','#76f0d7','berlin-beach-house'),
   'flux-electronic-chillout':flux('Electronic Chillout','Ambient electronica','#93d4ff','electronic-chillout'),
-  'flux-chillout':flux('Chillout Radio','Downtempo','#b7ed9f','chillout-radio')
+  'flux-chillout':flux('Chillout Radio','Downtempo','#b7ed9f','chillout-radio'),
+  // Original in-game channels: the existing audio clock and graph, no network.
+  'iron-circuit':{label:'Iron Circuit',genre:'Industrial · EBM',tone:'#ff9d67',provider:'Afterglow Originals',localTrack:'iron-circuit'},
+  'black-signal':{label:'Black Signal',genre:'Horror synth',tone:'#e96a9b',provider:'Afterglow Originals',localTrack:'black-signal'},
+  'ghost-port':{label:'Ghost Port',genre:'Hacker techno',tone:'#68f4c9',provider:'Afterglow Originals',localTrack:'ghost-port'}
 }
-export const stationURL=id=>radioStations[id]?.url||'https://stream.nightride.fm/'+id+'.mp3'
+export const stationURL=id=>radioStations[id]?.localTrack?null:radioStations[id]?.url||'https://stream.nightride.fm/'+id+'.mp3'
