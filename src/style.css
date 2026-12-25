@@ -103,6 +103,11 @@ nav button svg:last-child { color:#bdb9db; width:17px!important }
   #speed small { display:block; font-size:10px }
   #flow { top:calc(var(--t) + 58px); font-size:16px }
 }
+/* Compact browser tabs can be landscape too. A fixed viewport margin must
+   not override the native notch when the phone rotates. */
+@media (max-width:600px) and (orientation:landscape){
+  #hud { --l:max(4.3vw,calc(env(safe-area-inset-left) + 9px)); --r:max(4.3vw,calc(env(safe-area-inset-right) + 9px)) }
+}
 #veil { background:#0e0928ad; display:grid;place-items:center; padding:max(9px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(9px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); grid-template-rows:minmax(0,1fr) }
 .panel { background:linear-gradient(135deg,#211843f7,#0c0a23fa); border:1px solid #bfacec59; box-shadow:0 20px 60px #0602166e; padding:clamp(20px,3vw,34px); border-radius:24px; width:min(100%,670px); max-height:100%; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin }
 #hud,#hud * { touch-action:none }
